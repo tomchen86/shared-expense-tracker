@@ -22,10 +22,7 @@ import {
 import { decrypt } from '@shared-expense/domain/crypto';
 import { notifyExpensesChanged } from '../ledger/expenses';
 import { sendApiRequest, type ApiResult } from '../sharing/api-request';
-import {
-  readDeviceIdentity,
-  readStoredDevice,
-} from '../sharing/device-identity';
+import { readDeviceIdentity, storedDeviceId } from '../sharing/device-identity';
 import {
   finishTransfer,
   showTransferRefusal,
@@ -696,7 +693,7 @@ async function syncAndFollow(
   const { groupId } = target;
   const start = localDataReplacements(database);
   const round: Round = {
-    deviceId: (await readStoredDevice(database))?.deviceId ?? null,
+    deviceId: await storedDeviceId(database),
     check() {
       if (localDataReplacements(database) !== start) throw new RoundEnded();
     },
