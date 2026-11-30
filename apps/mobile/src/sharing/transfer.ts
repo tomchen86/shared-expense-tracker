@@ -23,20 +23,7 @@ import {
   type TransferGroupKey,
 } from '@shared-expense/domain/crypto';
 import { getRandomValues } from 'expo-crypto';
-import { writeExportFile } from '../backup/export';
-import {
-  NewerExportFile,
-  readExportFile,
-  replaceWithExportFile,
-} from '../backup/import';
 import type { Database, SqlExecutor } from '../storage';
-import {
-  createTemporaryDirectory,
-  openDatabaseFile,
-  readFileBytes,
-  removePath,
-  writeFileBytes,
-} from '../storage/expo-files';
 import { syncGroup } from '../sync/loop';
 import { sharedGroup, writeLocalChange } from '../sync/records';
 import { applyRoster } from '../sync/roster';
@@ -65,6 +52,22 @@ export type CreateTransferCodeResult =
   /** After the sync the phone is in no shared ledger. */
   | { outcome: 'not-in-a-group' }
   | { outcome: 'failed'; reason: 'offline' | 'unsent' | 'too-large' | 'error' };
+
+/**
+ * The phone's files and the export file's code. They bring Expo's native modules, so they
+ * load when a transfer runs: what loads this capability without them, such as the sync
+ * tests in Node, goes on as before.
+ */
+function loadFiles() {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  return {
+    ...(require('../storage/expo-files') as typeof import('../storage/expo-files')),
+    ...(require('../backup/export') as typeof import('../backup/export')),
+    ...(require('../backup/import') as typeof import('../backup/import')),
+  };
+  /* eslint-enable @typescript-eslint/no-require-imports */
+}
+type Files = ReturnType<typeof loadFiles>;
 
 /** The most bytes a bundle has: 256 chunks of 262,103 bytes (SHARING-344.1). */
 const BUNDLE_LIMIT =
@@ -95,9 +98,10 @@ type Made =
 async function makeBundle(
   database: Database,
   directory: string,
+  files: Files,
 ): Promise<Made> {
-  const path = await writeExportFile(database, directory);
-  const file = await openDatabaseFile(path);
+  const path = await files.writeExportFile(database, directory);
+  const file = await files.openDatabaseFile(path);
   let groups: TransferGroup[];
   let unsent: number;
   try {
@@ -124,7 +128,7 @@ async function makeBundle(
   // ponytail: the whole file and bundle are in memory, 128 MB at the limit; read the
   // file in pieces if phones run short.
   const bundle = encodeTransferBundle({
-    file: await readFileBytes(path),
+    file: await files.readFileBytes(path),
     keys,
   });
   if (bundle.length > BUNDLE_LIMIT)
@@ -204,15 +208,16 @@ export async function createTransferCode(
     const end = await syncGroup(database, { apiUrl: url, groupId });
     if (end.noAnswer) return { outcome: 'failed', reason: 'offline' };
   }
-  const directory = await createTemporaryDirectory();
+  const files = loadFiles();
+  const directory = await files.createTemporaryDirectory();
   try {
-    const made = await makeBundle(database, directory);
+    const made = await makeBundle(database, directory, files);
     if ('outcome' in made) return made;
     return await uploadBundle(database, url, made.bundle, made.groups);
   } catch {
     return { outcome: 'failed', reason: 'error' };
   } finally {
-    await removePath(directory).catch(() => undefined);
+    await files.removePath(directory).catch(() => undefined);
   }
 }
 
@@ -423,15 +428,18 @@ export async function moveWithTransferCode(
   const bundle = decodeTransferBundle(bytes);
   if (!bundle) return fail('unusable');
 
-  const directory = await createTemporaryDirectory();
+  const files = loadFiles();
+  const directory = await files.createTemporaryDirectory();
   try {
     const path = `${directory}/transfer.sqlite`;
-    await writeFileBytes(path, bundle.file);
+    await files.writeFileBytes(path, bundle.file);
     let summary;
     try {
-      summary = await readExportFile(database, path);
+      summary = await files.readExportFile(database, path);
     } catch (error) {
-      return fail(error instanceof NewerExportFile ? 'newer' : 'unusable');
+      return fail(
+        error instanceof files.NewerExportFile ? 'newer' : 'unusable',
+      );
     }
     // Every ledger the file is in needs the key of the epoch it records (SHARING-349.1).
     if (
@@ -458,8 +466,11 @@ export async function moveWithTransferCode(
       for (const { groupId, epoch, key } of bundle.keys)
         await storeGroupKey(groupId, epoch, key);
       await storeTransferSecret(transferId, token);
-      await replaceWithExportFile(database, path, replaceLocalData, (tx) =>
-        takeOver(tx, own, device.boxKey),
+      await files.replaceWithExportFile(
+        database,
+        path,
+        replaceLocalData,
+        (tx) => takeOver(tx, own, device.boxKey),
       );
     } catch {
       for (const { groupId, epoch } of bundle.keys)
@@ -468,7 +479,7 @@ export async function moveWithTransferCode(
       return fail('not-written');
     }
   } finally {
-    await removePath(directory).catch(() => undefined);
+    await files.removePath(directory).catch(() => undefined);
   }
   return finishMove(database);
 }
