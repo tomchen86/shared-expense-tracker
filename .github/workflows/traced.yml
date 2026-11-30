@@ -65,3 +65,11 @@ jobs:
           name: coverage
           path: reports/coverage/
           if-no-files-found: ignore
+      # Each test's time, such as that of the first test on a platform after a cold start.
+      - name: Test report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit
+          path: reports/junit/
+          if-no-files-found: ignore
