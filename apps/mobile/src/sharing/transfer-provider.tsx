@@ -190,7 +190,9 @@ export function TransferProvider({ children }: { children: ReactNode }) {
   useEffect(
     () =>
       onTransferLink((code) => {
-        // The Settings root goes under it, also when the link starts the app.
+        // Only the Settings root goes under it, also when the link starts the app.
+        router.navigate('/settings');
+        if (router.canDismiss()) router.dismissAll();
         router.navigate('/settings/move', { withAnchor: true });
         if (running.current) return;
         void database
