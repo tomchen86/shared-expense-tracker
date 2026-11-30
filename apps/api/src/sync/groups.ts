@@ -28,7 +28,7 @@ export interface LockedGroup {
 export type EventMembershipRefusal = {
   error: 'not-a-member';
   /** What replaced the device in this group, when something did (SHARING-305.1, 317.1). */
-  replaced: 'takeover' | 'transfer' | undefined;
+  replaced: 'takeover' | 'transfer' | null;
 };
 
 async function lockGroupForDevice(
@@ -80,7 +80,7 @@ async function lockEventGroup(
   operation: 'upload' | 'download',
 ): Promise<LockedGroup | EventMembershipRefusal> {
   const group = await lockGroupForDevice(tx, groupId, deviceId, operation);
-  if (!group) return { error: 'not-a-member', replaced: undefined };
+  if (!group) return { error: 'not-a-member', replaced: null };
   const [access] = await tx<
     { member: boolean; replaced: 'takeover' | 'transfer' | null }[]
   >`
@@ -94,7 +94,7 @@ async function lockEventGroup(
     END AS replaced`;
   return access.member
     ? group
-    : { error: 'not-a-member', replaced: access.replaced ?? undefined };
+    : { error: 'not-a-member', replaced: access.replaced };
 }
 
 /**

@@ -55,7 +55,7 @@ export function makeTransferCode(random: Uint8Array): string {
 
 /** The code as it is shown: groups of four with `-` between them. */
 export function formatTransferCode(code: string): string {
-  return code.match(/.{1,4}/g)?.join('-') ?? '';
+  return code.replace(/(.{4})(?=.)/g, '$1-');
 }
 
 /** The standard form of the code the text holds, or undefined when it holds none. */

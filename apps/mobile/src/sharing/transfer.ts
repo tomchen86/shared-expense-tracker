@@ -30,7 +30,11 @@ import { applyRoster } from '../sync/roster';
 import { GIVE_UP_AFTER_MS, jsonIn, readGroupKey } from '../sync/transport';
 import { apiUrl } from './api-address';
 import { sendApiRequest, type ApiResult } from './api-request';
-import { ensureDevice, readStoredDevice } from './device-identity';
+import {
+  ensureDevice,
+  readStoredDevice,
+  storedDeviceId,
+} from './device-identity';
 import { deleteGroupKey, storeGroupKey } from './group-key';
 import { renewBeforeCopyConfirmation } from './join-requests';
 import {
@@ -145,7 +149,7 @@ async function uploadBundle(
 ): Promise<CreateTransferCodeResult> {
   const code = makeTransferCode(getRandomValues(new Uint8Array(28)));
   const { bundleKey, transferId } = transferSecrets(code);
-  const deviceId = (await readStoredDevice(database))?.deviceId ?? null;
+  const deviceId = await storedDeviceId(database);
   const count = Math.max(
     1,
     Math.ceil(bundle.length / TRANSFER_CHUNK_PLAINTEXT_LIMIT),
