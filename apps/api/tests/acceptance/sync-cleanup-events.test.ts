@@ -55,8 +55,8 @@ import {
 
 useSyncApi();
 
-describe('SYNC-134.1', () => {
-  test('[SYNC-134.1] deletes the events every member device has sent a cursor for; [SYNC-136.2] a cursor before them then needs a snapshot, and the one at their end gets a page', async () => {
+describe('SYNC-134.2', () => {
+  test('[SYNC-134.2] deletes the events every member device has sent a cursor for; [SYNC-136.2] a cursor before them then needs a snapshot, and the one at their end gets a page', async () => {
     const [taylor, casey] = await bothInBrisbane();
     const sent = await store(taylor, 3);
     await reach(taylor, 3);
@@ -72,7 +72,7 @@ describe('SYNC-134.1', () => {
     }
   });
 
-  test('[SYNC-134.1] deletes only up to the cursor of the member device that is furthest behind', async () => {
+  test('[SYNC-134.2] deletes only up to the cursor of the member device that is furthest behind', async () => {
     const [taylor, casey] = await bothInBrisbane();
     const sent = await store(taylor, 5);
     await reach(taylor, 5);
@@ -88,7 +88,7 @@ describe('SYNC-134.1', () => {
     });
   });
 
-  test('[SYNC-134.1] does not count a page a phone was given until the phone sends the cursor after it', async () => {
+  test('[SYNC-134.2] does not count a page a phone was given until the phone sends the cursor after it', async () => {
     const [taylor, casey] = await bothInBrisbane();
     const sent = await store(taylor, 3);
     const page = {
@@ -107,7 +107,7 @@ describe('SYNC-134.1', () => {
     await expectDeleted(...sent);
   });
 
-  test("[SYNC-134.1] keeps an event its own uploader has sent no cursor for: an upload does not move the uploader's progress", async () => {
+  test("[SYNC-134.2] keeps an event its own uploader has sent no cursor for: an upload does not move the uploader's progress", async () => {
     const [taylor, casey] = await bothInBrisbane();
     await reach(taylor, 0);
     const [a] = await store(taylor, 1);
@@ -118,7 +118,7 @@ describe('SYNC-134.1', () => {
     await expectKept(a);
   });
 
-  test('[SYNC-134.1] deletes nothing by this rule while a member device has no progress', async () => {
+  test('[SYNC-134.2] deletes nothing by this rule while a member device has no progress', async () => {
     const [taylor] = await bothInBrisbane();
     const sent = await store(taylor, 3);
     await reach(taylor, 3);
@@ -128,7 +128,7 @@ describe('SYNC-134.1', () => {
     await expectKept(...sent);
   });
 
-  test('[SYNC-134.1] deletes the events of a group with one member device once that one has sent a cursor for them', async () => {
+  test('[SYNC-134.2] deletes the events of a group with one member device once that one has sent a cursor for them', async () => {
     const [taylor] = await taylorWithBrisbaneAndCasey();
     const sent = await store(taylor, 2);
     await reach(taylor, 2);
@@ -138,7 +138,7 @@ describe('SYNC-134.1', () => {
     await expectDeleted(...sent);
   });
 
-  test('[SYNC-134.1] goes by the progress recorded when it runs, also when a phone has sent a smaller cursor since', async () => {
+  test('[SYNC-134.2] goes by the progress recorded when it runs, also when a phone has sent a smaller cursor since', async () => {
     const [taylor, casey] = await bothInBrisbane();
     const sent = await store(taylor, 5);
     await reach(taylor, 5);
@@ -155,7 +155,7 @@ describe('SYNC-134.1', () => {
     });
   });
 
-  test('[SYNC-134.1] takes each group by its own member devices', async () => {
+  test('[SYNC-134.2] takes each group by its own member devices', async () => {
     const [taylor, casey] = await bothInBrisbane();
     expectCreated(await createGroup(taylor, TOKYO), TOKYO);
     const inBrisbane = await store(taylor, 2);
@@ -171,7 +171,7 @@ describe('SYNC-134.1', () => {
     await expectKept(...inTokyo);
   });
 
-  test('[SYNC-134.1] changes nothing when it runs again, and nothing when there is nothing to delete', async () => {
+  test('[SYNC-134.2] changes nothing when it runs again, and nothing when there is nothing to delete', async () => {
     const [taylor, casey] = await bothInBrisbane();
     const sent = await store(taylor, 3);
     await reach(taylor, 2);
@@ -250,7 +250,7 @@ describe('SYNC-135.1', () => {
     [3, 3],
     [0, 1],
   ])(
-    '[SYNC-135.1] with [SYNC-134.1] deletes up to the higher number of the two rules: every phone at cursor %i and one event over 30 days, up to number %i',
+    '[SYNC-135.1] with [SYNC-134.2] deletes up to the higher number of the two rules: every phone at cursor %i and one event over 30 days, up to number %i',
     async (cursor, cleared) => {
       const [taylor, casey] = await bothInBrisbane();
       const [a] = await store(taylor, 1);
@@ -318,7 +318,7 @@ describe('SYNC-136.2', () => {
     }
   });
 
-  test('[SYNC-136.2] records the cursor and the time as the progress of the phone it tells so, and [SYNC-134.1] keeps the events after that cursor for it', async () => {
+  test('[SYNC-136.2] records the cursor and the time as the progress of the phone it tells so, and [SYNC-134.2] keeps the events after that cursor for it', async () => {
     const [taylor, casey] = await bothInBrisbane();
     await store(taylor, 5);
     await reach(taylor, 5);
@@ -464,8 +464,8 @@ describe('SYNC-139.1', () => {
   });
 });
 
-describe('SYNC-141.3', () => {
-  test('[SYNC-141.3] leaves a phone that has not synced for a year a member device, with its key and its progress', async () => {
+describe('SYNC-141.4', () => {
+  test('[SYNC-141.4] leaves a phone that has not synced for a year a member device, with its key and its progress', async () => {
     const [taylor, casey] = await bothInBrisbane();
     await reach(casey, 0);
     setTime(T + 364 * DAY);
@@ -487,7 +487,7 @@ describe('SYNC-141.3', () => {
     });
   });
 
-  test('[SYNC-141.3] leaves a group its key epoch and its last sequence number when every event of it is deleted', async () => {
+  test('[SYNC-141.4] leaves a group its key epoch and its last sequence number when every event of it is deleted', async () => {
     const [taylor] = await bothInBrisbane();
     await store(taylor, 3);
 

@@ -197,7 +197,7 @@ export async function createGroup(
  * Stores the events of an upload that the group does not have yet, under the group's
  * next sequence numbers in the order of the request, and resolves with the number of
  * every event of the request (SYNC-50.1, 51.1), or with why none was stored
- * (SYNC-49.2, 55.1, 56.1, SHARING-256.1).
+ * (SYNC-49.3, 55.1, 56.1, SHARING-256.1).
  *
  * It is one transaction that holds the lock on the group's row from its first statement
  * to its commit, so the uploads of a group commit in the order of their sequence

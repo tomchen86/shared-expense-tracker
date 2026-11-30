@@ -109,7 +109,7 @@ const isSqliteDatabase = (file: string) =>
   fs.readFileSync(file).subarray(0, 16).toString('latin1') ===
   'SQLite format 3\0';
 
-test('[SHELL-71.1] shows DATA after APP, with Export Data, Import Data and the note below them', async () => {
+test('[SHELL-71.2] shows DATA after APP, with Export Data, Import Data and the note below them', async () => {
   await startOn(phone);
 
   const layout = [
@@ -125,7 +125,7 @@ test('[SHELL-71.1] shows DATA after APP, with Export Data, Import Data and the n
   expect(inOrder(layout)).toEqual(layout);
 });
 
-test('[SHELL-71.1] reads Export Data and Import Data out as buttons', async () => {
+test('[SHELL-71.2] reads Export Data and Import Data out as buttons', async () => {
   await startOn(phone);
 
   expect(dataRow('Export Data')).toBeOnTheScreen();
@@ -133,7 +133,7 @@ test('[SHELL-71.1] reads Export Data and Import Data out as buttons', async () =
 });
 
 test.each(['Export Data', 'Import Data'] as const)(
-  '[SHELL-71.1] stays on the Settings root when %s is pressed',
+  '[SHELL-71.2] stays on the Settings root when %s is pressed',
   async (row) => {
     const app = await startOn(phone);
 

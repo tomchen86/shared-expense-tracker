@@ -16,7 +16,7 @@ export type ReadOnlyCopyReason = 'not-a-member' | 'left' | 'lapsed';
 export interface ReadOnlyCopy {
   reason: ReadOnlyCopyReason;
   unsent: number;
-  /** Whether the API said that another phone took this phone's place (SYNC-330.1). */
+  /** Whether the API said that another phone took this phone's place (SYNC-330.2). */
   takenOver?: boolean;
 }
 

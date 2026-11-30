@@ -1619,7 +1619,7 @@ describe('SHARING-330.1', () => {
     expect(taxi).toMatchObject({ epoch: 2, status: 200 });
   });
 
-  test('[SHARING-330.1] [SYNC-330.1] leaves the old phone a read-only copy that knows it was taken over, with no key', async () => {
+  test('[SHARING-330.1] [SYNC-330.2] leaves the old phone a read-only copy that knows it was taken over, with no key', async () => {
     const { dana, brisbane, taylor } = await takenOver();
     await addExpense(taylor, { title: 'Taxi' });
     await sync(taylor);
@@ -1722,11 +1722,11 @@ describe('SHARING-330.1', () => {
   });
 });
 
-describe('SYNC-330.1', () => {
+describe('SYNC-330.2', () => {
   /** Taylor's phone and Dana's, and what Dana's phone holds of Brisbane as a copy. */
   const replacedHeader = (value: string) => ({ [REPLACED]: value });
 
-  test('[SYNC-330.1] records with the copy that the phone was taken over when the refusal of its download says so', async () => {
+  test('[SYNC-330.2] records with the copy that the phone was taken over when the refusal of its download says so', async () => {
     const { dana, brisbane } = await danaIn();
     answerNext('GET', 403, NOT_A_MEMBER, replacedHeader('takeover'));
 
@@ -1738,7 +1738,7 @@ describe('SYNC-330.1', () => {
     });
   });
 
-  test('[SYNC-330.1] records it when the refusal of its upload says so, and keeps the change that was not sent', async () => {
+  test('[SYNC-330.2] records it when the refusal of its upload says so, and keeps the change that was not sent', async () => {
     const { dana, brisbane } = await danaIn();
     await addExpense(dana, { title: 'Lunch' });
     answerNext('POST', 403, NOT_A_MEMBER, replacedHeader('takeover'));
@@ -1753,7 +1753,7 @@ describe('SYNC-330.1', () => {
     expect(await titles(dana)).toContain('Lunch');
   });
 
-  test('[SYNC-330.1] records nothing of a takeover when its leave is refused, and records it for the refusal of a download', async () => {
+  test('[SYNC-330.2] records nothing of a takeover when its leave is refused, and records it for the refusal of a download', async () => {
     const { dana, taylor, brisbane } = await danaIn();
     noAnswerTo('GET');
     // The API puts no header on this refusal (SHARING-305.1); one that is there is not read.
@@ -1779,7 +1779,7 @@ describe('SYNC-330.1', () => {
     ['1', '1'],
     ['takeover-2', 'takeover-2'],
   ])(
-    '[SYNC-330.1] records nothing of a takeover for a refusal with %s, and records it for takeover',
+    '[SYNC-330.2] records nothing of a takeover for a refusal with %s, and records it for takeover',
     async (_, value) => {
       const { dana, taylor, brisbane } = await danaIn();
       answerNext(
@@ -1801,7 +1801,7 @@ describe('SYNC-330.1', () => {
     },
   );
 
-  test('[SYNC-330.1] records it when a space follows the value: the phone reads the value without it', async () => {
+  test('[SYNC-330.2] records it when a space follows the value: the phone reads the value without it', async () => {
     const { dana, brisbane } = await danaIn();
     answerNext('GET', 403, NOT_A_MEMBER, replacedHeader('takeover '));
 
@@ -1813,7 +1813,7 @@ describe('SYNC-330.1', () => {
     });
   });
 
-  test('[SYNC-330.1] keeps what it recorded through a restart, and in an export file that is imported again', async () => {
+  test('[SYNC-330.2] keeps what it recorded through a restart, and in an export file that is imported again', async () => {
     const { dana, brisbane } = await danaIn();
     answerNext('GET', 403, NOT_A_MEMBER, replacedHeader('takeover'));
     await sync(dana);

@@ -64,7 +64,7 @@ const statement = (app: {
 });
 
 describe('apple-app-site-association', () => {
-  test('[SHARING-60.1] names the configured iOS app and the invite paths, as JSON, with no redirect', async () => {
+  test('[SHARING-60.2] names the configured iOS app and the invite paths, as JSON, with no redirect', async () => {
     const response = await (await api.start(EVERYTHING)).fetch(ASSOCIATION);
 
     expect(response.status).toBe(200);
@@ -72,7 +72,7 @@ describe('apple-app-site-association', () => {
     expect(await response.json()).toEqual(association(IOS_APP));
   });
 
-  test('[SHARING-60.1] lists two iOS apps in one entry, in the configured order', async () => {
+  test('[SHARING-60.2] lists two iOS apps in one entry, in the configured order', async () => {
     const other = 'FGHIJ67890.com.example.other';
     const response = await (
       await api.start({ iosAppIds: [IOS_APP, other] })
@@ -87,7 +87,7 @@ describe('apple-app-site-association', () => {
     ['an empty list of iOS apps', { iosAppIds: [] }],
     ['only an Android app', { androidApps: [ANDROID_APP] }],
   ])(
-    '[SHARING-60.1] has no details when the environment has %s',
+    '[SHARING-60.2] has no details when the environment has %s',
     async (_, appLinks) => {
       const response = await (await api.start(appLinks)).fetch(ASSOCIATION);
 

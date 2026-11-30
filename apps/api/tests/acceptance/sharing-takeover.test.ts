@@ -1281,8 +1281,8 @@ describe('SHARING-305.1', () => {
   });
 });
 
-describe('SYNC-49.2', () => {
-  test('[SYNC-49.2] answers a device that was replaced as it answers one that never was a member device, and marks only its answers with the header', async () => {
+describe('SYNC-49.3', () => {
+  test('[SYNC-49.3] answers a device that was replaced as it answers one that never was a member device, and marks only its answers with the header', async () => {
     const world = await caseyAsksWithDanaIn();
     const { taylor, casey, dana } = world;
     const takeover = caseyForDana(world);
@@ -1347,7 +1347,7 @@ describe('SHARING-306.1', () => {
     expect(await timesStored('Dana-Kim')).toBe(0);
   });
 
-  test('[SHARING-306.1] [SYNC-61.5] keeps one row for the device that was replaced, which names neither the device that replaced it nor the one that approved', async () => {
+  test('[SHARING-306.1] [SYNC-61.6] keeps one row for the device that was replaced, which names neither the device that replaced it nor the one that approved', async () => {
     const world = await caseyAsksWithDanaIn();
     const { taylor, casey, dana } = world;
     await reach(dana, 0);
