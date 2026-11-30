@@ -84,7 +84,9 @@ export function transferSecrets(code: string): TransferSecrets {
 
 /** `https://<host of the API's URL>/t#<code>`. */
 export function transferLink(apiUrl: string, code: string): string {
-  return `https://${new URL(apiUrl).host}/t#${code}`;
+  // The host with its port: what follows the scheme, up to the path.
+  const host = apiUrl.replace(/^[^:]*:\/\//, '').split(/[/?#]/)[0];
+  return `https://${host}/t#${code}`;
 }
 
 /** The standard form of the code a transfer link carries, or undefined for any other link. */
