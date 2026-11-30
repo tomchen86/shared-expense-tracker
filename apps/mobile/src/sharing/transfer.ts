@@ -50,6 +50,7 @@ import {
   deleteTransferSecret,
   finishTransfer,
   storeTransferSecret,
+  type FinishOutcome,
 } from './transfer-finish';
 
 // Moving a phone with a transfer code (docs/specs/sharing/spec.md, SHARING-340.1 to
@@ -372,14 +373,22 @@ async function syncMoved(database: Database, url: string) {
     void syncGroup(database, { apiUrl: url, groupId }).catch(() => undefined);
 }
 
-/** The finish request, and what its answer makes of the move (SHARING-354.1 to 356.1). */
-export async function finishMove(database: Database): Promise<MoveResult> {
+/** Sends the request that finishes the transfer, and syncs once it is finished (SHARING-354.1, SHARING-357.1). */
+export async function finishWaitingTransfer(
+  database: Database,
+): Promise<FinishOutcome> {
   const url = apiUrl();
-  const finished = url ? await finishTransfer(database, url) : 'no-answer';
-  if (finished === 'finished' || finished === 'none') {
-    if (url) await syncMoved(database, url);
+  if (!url) return 'no-answer';
+  const finished = await finishTransfer(database, url);
+  if (finished === 'finished') await syncMoved(database, url);
+  return finished;
+}
+
+/** The finish request, and what its answer makes of the move (SHARING-354.1 to 356.1). */
+async function finishMove(database: Database): Promise<MoveResult> {
+  const finished = await finishWaitingTransfer(database);
+  if (finished === 'finished' || finished === 'none')
     return { outcome: 'moved' };
-  }
   return { outcome: finished === 'refused' ? 'not-moved' : 'waiting' };
 }
 

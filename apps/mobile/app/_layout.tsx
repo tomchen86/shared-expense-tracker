@@ -1,6 +1,7 @@
 import { useColorScheme } from 'react-native';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { InviteLinkSheet } from '../src/sharing/invite-link-sheet';
+import { TransferProvider } from '../src/sharing/transfer-provider';
 import { formPresentation } from '../src/ui/form-presentation';
 import { nativeStatusBarStyle } from '../src/ui/appearance';
 import { PhoneLocalData } from '../src/shell/phone-local-data';
@@ -43,7 +44,9 @@ export default function RootLayout() {
   return (
     <PhoneLocalData>
       <TrashProvider>
-        <ThemedStack />
+        <TransferProvider>
+          <ThemedStack />
+        </TransferProvider>
       </TrashProvider>
     </PhoneLocalData>
   );

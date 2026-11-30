@@ -85,14 +85,32 @@ function refusedForGood(status: number, said: unknown) {
 }
 
 const refusals = new WeakSet<Database>();
+const held = new WeakSet<Database>();
 
-/** Shows that the shared groups were not moved, once for each refusal (SHARING-356.1). */
+/**
+ * Shows that the shared groups were not moved, once for each refusal (SHARING-356.1).
+ * While a move holds it, it waits until the move has gone back to the loaded app.
+ */
 export function showTransferRefusal(database: Database) {
-  if (!refusals.delete(database)) return;
+  if (held.has(database) || !refusals.delete(database)) return;
   Alert.alert(
     "Shared Groups Weren't Moved",
     "Your data is on this phone, but your shared groups couldn't be moved here. They are read-only copies on this phone, and your old phone still has access. To move them, create a new code on your old phone.",
   );
+}
+
+/** Holds back a refusal's alert while `work` runs, and shows it afterwards. */
+export async function holdingTransferRefusal<T>(
+  database: Database,
+  work: () => Promise<T>,
+): Promise<T> {
+  held.add(database);
+  try {
+    return await work();
+  } finally {
+    held.delete(database);
+    showTransferRefusal(database);
+  }
 }
 
 async function finishOnce(

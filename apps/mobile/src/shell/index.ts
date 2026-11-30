@@ -4,6 +4,7 @@ export {
   useListOrder,
   useLocalIdentity,
   useLocalDatabase,
+  useReloadLocalData,
   useReplaceLocalData,
   useSaveChartType,
 } from './local-data-gate';
