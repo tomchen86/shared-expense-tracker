@@ -16,5 +16,6 @@ test('the migrations that have merged keep their names and their order', () => {
     'sync/0004-add-snapshot-needed-time',
     'sharing/0005-create-key-boxes',
     'sharing/0006-create-replaced-devices',
+    'sharing/0007-create-transfers',
   ]);
 });
