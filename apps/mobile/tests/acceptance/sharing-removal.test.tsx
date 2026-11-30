@@ -630,8 +630,8 @@ describe('GROUPS-152.1', () => {
   });
 });
 
-describe('SHARING-276.1', () => {
-  test('[SHARING-276.1] syncs, leaves on the API, closes Members and shows the group as a copy you left', async () => {
+describe('SHARING-276.2', () => {
+  test('[SHARING-276.2] syncs, leaves on the API, closes Members and shows the group as a copy you left', async () => {
     const { brisbane } = await inMembersWithDana();
     await askToLeave();
     const from = mark();

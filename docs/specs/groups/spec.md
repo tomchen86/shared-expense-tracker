@@ -2204,7 +2204,7 @@ WHEN 使用者在未封存的共同帳本的 Members，在別支手機代表的�
 
 ### Requirement: GROUPS-151.1 移除別支手機代表的成員和退出的時候鎖住 Members
 
-WHILE 別支手機代表的成員在移除中，也就是按了「Remove」之後、移除有結果之前，the mobile app SHALL 讓他那一列的第二行顯示「Removing…」，不顯示「Joined」，無障礙名稱是他的名稱、逗號、空格和「Removing…」，並照 GROUPS-27.2 鎖住 Members；WHILE 退出中，也就是按了「Leave」之後、退出有結果之前，SHALL 讓你那一列的第二行顯示「Leaving…」，無障礙名稱是你那一列原本的名稱、逗號、空格和「Leaving…」，也照 GROUPS-27.2 鎖住 Members。移除好了時 Members 不再列出他，並解開；退出好了時 Members 關閉（SHARING-276.1）；沒成功時解開，並照 SHARING-274.1 或 SHARING-277.1 跳出提示框。
+WHILE 別支手機代表的成員在移除中，也就是按了「Remove」之後、移除有結果之前，the mobile app SHALL 讓他那一列的第二行顯示「Removing…」，不顯示「Joined」，無障礙名稱是他的名稱、逗號、空格和「Removing…」，並照 GROUPS-27.2 鎖住 Members；WHILE 退出中，也就是按了「Leave」之後、退出有結果之前，SHALL 讓你那一列的第二行顯示「Leaving…」，無障礙名稱是你那一列原本的名稱、逗號、空格和「Leaving…」，也照 GROUPS-27.2 鎖住 Members。移除好了時 Members 不再列出他，並解開；退出好了時 Members 關閉（SHARING-276.2）；沒成功時解開，並照 SHARING-274.1 或 SHARING-277.1 跳出提示框。
 
 #### Scenario: 移除中
 
@@ -2228,7 +2228,7 @@ WHILE 別支手機代表的成員在移除中，也就是按了「Remove」之�
 
 ### Requirement: GROUPS-152.1 退出之前先確認，並寫出你還沒結清的金額
 
-WHEN 使用者在共同帳本裡你的選單選「Leave Group」，the mobile app SHALL 跳出提示框：標題「Leave <群組名稱>?」；訊息依序是這幾段，段落之間空一行：「This phone keeps a read-only copy. You won't see new expenses or be able to change this group.」；你在這個群組的淨額有不是 0 的幣別時，GROUPS-69.4 的那一行或兩行，也就是「You owe: …」、「You're owed: …」或兩行都有，中間換行；名冊裡沒有別支手機代表任何一位成員時，「No other phone has joined this group, so nobody else will have its expenses.」。按鈕是「Cancel」和破壞性的「Leave」。按「Leave」才照 sharing 的 SHARING-276.1 退出，這要連上線；按「Cancel」關閉提示框，什麼都不做，Android 上按返回鍵或點提示框外面也一樣。退出不必先結清，也不必別的成員同意。
+WHEN 使用者在共同帳本裡你的選單選「Leave Group」，the mobile app SHALL 跳出提示框：標題「Leave <群組名稱>?」；訊息依序是這幾段，段落之間空一行：「This phone keeps a read-only copy. You won't see new expenses or be able to change this group.」；你在這個群組的淨額有不是 0 的幣別時，GROUPS-69.4 的那一行或兩行，也就是「You owe: …」、「You're owed: …」或兩行都有，中間換行；名冊裡沒有別支手機代表任何一位成員時，「No other phone has joined this group, so nobody else will have its expenses.」。按鈕是「Cancel」和破壞性的「Leave」。按「Leave」才照 sharing 的 SHARING-276.2 退出，這要連上線；按「Cancel」關閉提示框，什麼都不做，Android 上按返回鍵或點提示框外面也一樣。退出不必先結清，也不必別的成員同意。
 
 #### Scenario: 你欠別人
 
@@ -2271,7 +2271,7 @@ WHILE 群組是唯讀副本（sync），the mobile app SHALL 讓它的卡片留�
 
 ### Requirement: GROUPS-155.3 唯讀副本的畫面用橫幅說明，沒有 Restore Group
 
-WHILE 群組是唯讀副本，the mobile app SHALL 在它的畫面的大標題下面顯示橫幅，文字依它成為唯讀副本的原因（sync 的 SYNC-300.1、SYNC-301.1，sharing 的 SHARING-276.1）：不是成員是「You're no longer a member of this group. This copy is read-only and won't update.」，這支手機記著它是被接手的時候（sync 的 SYNC-330.2）改成「Another phone took over your place in this group. This copy is read-only and won't update.」，記著它是被換機取代的時候改成「You moved this group to another phone. This copy is read-only and won't update.」；退出是「You left this group. This copy is read-only and won't update.」；授權失效是「This phone can't sync this group anymore. This copy is read-only and won't update.」。它有待上傳的事件時，橫幅下面多一行：一個時是「1 change made on this phone was never sent to the group.」，其他時候是「<個數> changes made on this phone were never sent to the group.」。這個畫面沒有「Restore Group」，封存的唯讀副本也沒有；也不顯示封存群組的那句提示（GROUPS-55.2）、等 app 更新和群組滿了的那兩句話（SYNC-75.1、SYNC-83.1、SYNC-169.1）、需要確認的按鈕（GROUPS-107.2）、沒有套用的變更的按鈕（GROUPS-170.2）和想加入的按鈕（GROUPS-130.1）。
+WHILE 群組是唯讀副本，the mobile app SHALL 在它的畫面的大標題下面顯示橫幅，文字依它成為唯讀副本的原因（sync 的 SYNC-300.1、SYNC-301.1，sharing 的 SHARING-276.2）：不是成員是「You're no longer a member of this group. This copy is read-only and won't update.」，這支手機記著它是被接手的時候（sync 的 SYNC-330.2）改成「Another phone took over your place in this group. This copy is read-only and won't update.」，記著它是被換機取代的時候改成「You moved this group to another phone. This copy is read-only and won't update.」；退出是「You left this group. This copy is read-only and won't update.」；授權失效是「This phone can't sync this group anymore. This copy is read-only and won't update.」。它有待上傳的事件時，橫幅下面多一行：一個時是「1 change made on this phone was never sent to the group.」，其他時候是「<個數> changes made on this phone were never sent to the group.」。這個畫面沒有「Restore Group」，封存的唯讀副本也沒有；也不顯示封存群組的那句提示（GROUPS-55.2）、等 app 更新和群組滿了的那兩句話（SYNC-75.1、SYNC-83.1、SYNC-169.1）、需要確認的按鈕（GROUPS-107.2）、沒有套用的變更的按鈕（GROUPS-170.2）和想加入的按鈕（GROUPS-130.1）。
 
 #### Scenario: 被移除
 

@@ -35,6 +35,7 @@ import {
   type Phone,
 } from './backup-app';
 import {
+  chooseForMember,
   goBackFrom,
   isOpen,
   membersShown,
@@ -62,7 +63,11 @@ import {
   failSecureStoreWrites,
   secureStoreWorks,
 } from './sharing-app';
-import { startDecisionApi, syncs } from './sharing-decision-app';
+import {
+  WENT_WRONG as TRY_LATER,
+  startDecisionApi,
+  syncs,
+} from './sharing-decision-app';
 import {
   keepAnswersBack,
   requestsHold,
@@ -73,7 +78,14 @@ import {
   receiveLink,
   startAppFromLink,
 } from './sharing-invite-link-app';
-import { rotations, startRemovalApi } from './sharing-removal-app';
+import {
+  LEAVE,
+  LEAVE_GROUP,
+  UNABLE_TO_LEAVE,
+  leaves,
+  rotations,
+  startRemovalApi,
+} from './sharing-removal-app';
 import {
   CODE,
   CONNECT,
@@ -811,7 +823,7 @@ describe('SHARING-352.1', () => {
     expect(device).not.toBe(dana.device);
     expect(await copyOn(phone, brisbane)).toBeUndefined();
     expect(finishes()[0].deviceId).toBe(device);
-    // Every record but the two roster entries keeps the stamps Dana's phone gave it.
+    // Every record but the roster's entries keeps the stamps Dana's phone gave it.
     const notRoster = (rows: string[]) =>
       rows.filter((row) => !row.includes('"type":"device"'));
     expect(notRoster(data.sync_records)).toEqual(
@@ -934,7 +946,6 @@ describe('SHARING-352.1', () => {
     // Only Brisbane waits to finish: the request names no other group.
     expect((await unsentOn(phone)).map(({ groupId }) => groupId)).toEqual([
       dana.groups.Brisbane,
-      dana.groups.Brisbane,
     ]);
   });
 });
@@ -950,7 +961,7 @@ describe('SHARING-353.1', () => {
     return { ...made, device: (await deviceOn(made.phone))! };
   }
 
-  test('[SHARING-353.1] writes the roster entry of this phone for the member the old phone stood for, and the old phone’s entry as nobody’s', async () => {
+  test('[SHARING-353.1] writes the roster entry of this phone for the member the old phone stood for, and leaves the old phone’s entry to the rotation', async () => {
     const { dana, brisbane, phone, device } = await replaced();
 
     const events = (await unsentOn(phone)).map(
@@ -973,20 +984,15 @@ describe('SHARING-353.1', () => {
           },
         },
       },
-      {
-        version: 1,
-        type: 'device',
-        id: dana.device,
-        stamp: { ms: T + 60_000, counter: expect.any(Number), device },
-        units: {
-          member: {
-            value: null,
-            base: { ms: T - 60_000, counter: 0, device: OTHER_DEVICE },
-          },
-        },
-      },
     ]);
-    expect(events[1].stamp.counter).toBe(events[0].stamp.counter + 1);
+    // The old phone's entry still stands for Dana: the phone that rotates the key changes it.
+    const oldEntry = (rows: string[]) =>
+      rows.filter(
+        (row) => row.includes('"type":"device"') && row.includes(dana.device),
+      );
+    const before = oldEntry(dataIn(dana.phone.database).sync_records);
+    expect(before).not.toEqual([]);
+    expect(oldEntry(dataIn(phone.database).sync_records)).toEqual(before);
     await tapTab('Groups');
     await openGroup('Brisbane');
     await openMembers('Brisbane');
@@ -1010,7 +1016,7 @@ describe('SHARING-353.1', () => {
     });
   });
 
-  test('[SHARING-353.1] writes the two events for each shared ledger, every one with an ID of its own', async () => {
+  test('[SHARING-353.1] writes one event for each shared ledger, each with an ID of its own and one stamp after the other', async () => {
     const { dana, phone } = await replaced({
       shared: { Brisbane: ['Taylor', 'Casey', 'Blake'], Tokyo: [] },
     });
@@ -1018,14 +1024,13 @@ describe('SHARING-353.1', () => {
     const events = await unsentOn(phone);
 
     expect(events.map(({ groupId }) => groupId).sort()).toEqual(
-      [
-        dana.groups.Brisbane,
-        dana.groups.Brisbane,
-        dana.groups.Tokyo,
-        dana.groups.Tokyo,
-      ].sort(),
+      [dana.groups.Brisbane, dana.groups.Tokyo].sort(),
     );
-    expect(new Set(events.map(({ id }) => id)).size).toBe(4);
+    expect(new Set(events.map(({ id }) => id)).size).toBe(2);
+    const counters = events
+      .map(({ content }) => (content as unknown as Roster).stamp.counter)
+      .sort((a, b) => a - b);
+    expect(counters[1]).toBe(counters[0] + 1);
   });
 
   test('[SHARING-353.1] bases this phone’s entry on the stamp that made it nobody’s, when the phone was in the group before', async () => {
@@ -1088,7 +1093,7 @@ describe('SHARING-353.1', () => {
 });
 
 describe('SHARING-354.1', () => {
-  test('[SHARING-354.1] finishes the transfer as this phone, with the token and the two roster events under the group’s key, and then holds no token and nothing unsent', async () => {
+  test('[SHARING-354.1] finishes the transfer as this phone, with the token and its roster event under the group’s key, and then holds no token and nothing unsent', async () => {
     const { dana, brisbane, phone } = await ready();
     await toConfirmation();
     const alerts = alertsShown().length;
@@ -1107,12 +1112,10 @@ describe('SHARING-354.1', () => {
     );
     expect(opened.map((event) => [event?.type, event?.id])).toEqual([
       ['device', device],
-      ['device', dana.device],
     ]);
     expect(opened[0]!.units.member.value).toMatchObject({
       memberId: dana.you[brisbane],
     });
-    expect(opened[1]!.units.member.value).toBeNull();
     await waitFor(async () => expect(await unsentOn(phone)).toEqual([]));
     expect(storeHoldsToken()).toBe(false);
     expect(selectedTab()).toBe('Expenses');
@@ -1130,6 +1133,8 @@ describe('SHARING-354.1', () => {
 
     await waitFor(() => expect(rotations()).toHaveLength(1));
     expect(rotations()[0]).toMatchObject({ epoch: 2, remove: [] });
+    // The one event makes the old phone's roster entry nobody's (SHARING-271.1).
+    expect(rotations()[0].events).toHaveLength(1);
     await waitFor(() => expect(keyEntry(brisbane, 2)).toBeDefined());
     const sent = linesSince(from);
     expect(
@@ -1139,16 +1144,16 @@ describe('SHARING-354.1', () => {
     ).toBeGreaterThan(sent.findIndex((line) => line.endsWith('/finish')));
   });
 
-  test('[SHARING-354.1] sends the same two events when it finishes again, and uploads a change made meanwhile only afterwards', async () => {
+  test('[SHARING-354.1] sends the same event when it finishes again, and uploads a change made meanwhile only afterwards', async () => {
     const { dana, brisbane, phone, from } = await ready();
     const restore = noNetworkFor(isFinishSent);
     await toConfirmation();
     await replace();
-    const [first, second] = await unsentOn(phone);
+    const [first] = await unsentOn(phone);
     await onPhone(phone, (database) =>
       applySeed(database, dana.identity, { expenses: [LUNCH] }),
     );
-    expect(await unsentOn(phone)).toHaveLength(3);
+    expect(await unsentOn(phone)).toHaveLength(2);
     restore();
 
     await syncs();
@@ -1156,7 +1161,6 @@ describe('SHARING-354.1', () => {
 
     expect(finishes()[0].groups[0].events.map(({ id }) => id)).toEqual([
       first.id,
-      second.id,
     ]);
     await waitFor(async () => expect(await unsentOn(phone)).toEqual([]));
     const sent = linesSince(from);
@@ -1193,7 +1197,7 @@ describe('SHARING-355.1', () => {
 
   test('[SHARING-355.1] [SYNC-68.3] finishes by itself when the app starts again with a network, and downloads only after that', async () => {
     const { brisbane, phone, app, restore, from } = await waiting();
-    const [first, second] = await unsentOn(phone);
+    const [first] = await unsentOn(phone);
     await close(app);
     restore();
 
@@ -1203,9 +1207,7 @@ describe('SHARING-355.1', () => {
     expect(finishes()[0]).toMatchObject({
       transferId: secretsOf(CODE).transferId,
       token: hex(secretsOf(CODE).token),
-      groups: [
-        { groupId: brisbane, events: [{ id: first.id }, { id: second.id }] },
-      ],
+      groups: [{ groupId: brisbane, events: [{ id: first.id }] }],
     });
     await waitFor(() => expect(groupRequests(brisbane, from)).not.toEqual([]));
     const sent = linesSince(from);
@@ -1226,9 +1228,9 @@ describe('SHARING-355.1', () => {
     await syncs();
 
     const unsent = await unsentOn(phone);
-    expect(unsent).toHaveLength(3);
+    expect(unsent).toHaveLength(2);
     expect(
-      (unsent[2].content as unknown as { stamp: { device: string } }).stamp
+      (unsent[1].content as unknown as { stamp: { device: string } }).stamp
         .device,
     ).toBe(device);
     expect(groupRequests(brisbane, from)).toEqual([]);
@@ -1288,6 +1290,73 @@ describe('SHARING-355.1', () => {
 
     await waitFor(() => expect(finishes()).toHaveLength(1));
   });
+
+  /** Opens Brisbane's Members and chooses Leave Group in your own menu: the confirmation is up. */
+  async function askToLeave() {
+    await tapTab('Groups');
+    await openGroup('Brisbane');
+    await openMembers('Brisbane');
+    await chooseForMember('Dana (You)', LEAVE_GROUP);
+  }
+
+  test('[SHARING-276.2] [SHARING-355.1] sends no leave request and says to connect when Leave is pressed while the request that finishes has no answer', async () => {
+    const { brisbane, phone } = await waiting();
+    await askToLeave();
+    const from = mark();
+
+    await pressAlertButton(LEAVE);
+
+    await waitFor(() =>
+      expect(alertsShown().at(-1)).toEqual([UNABLE_TO_LEAVE, CONNECT]),
+    );
+    expect(leaves(from)).toEqual([]);
+    expect(await copyOn(phone, brisbane)).toBeUndefined();
+    await showMove();
+    expect(moveLines()).toEqual([WAITING_TEXT, TRY_AGAIN]);
+  });
+
+  test('[SHARING-276.2] [SHARING-355.1] sends no leave request and says something went wrong when the request that finishes is answered 500', async () => {
+    const { brisbane, phone, restore } = await waiting();
+    await askToLeave();
+    restore();
+    apiAnswersNext(isFinish, 500, '');
+    const from = mark();
+
+    await pressAlertButton(LEAVE);
+
+    await waitFor(() =>
+      expect(alertsShown().at(-1)).toEqual([UNABLE_TO_LEAVE, TRY_LATER]),
+    );
+    expect(leaves(from)).toEqual([]);
+    expect(await copyOn(phone, brisbane)).toBeUndefined();
+    await showMove();
+    expect(moveLines()).toEqual([WAITING_TEXT, TRY_AGAIN]);
+  });
+
+  test('[SHARING-276.2] [SHARING-355.1] finishes the transfer, downloads, and only then leaves, when Leave is pressed once there is a network', async () => {
+    const { brisbane, phone, restore } = await waiting();
+    await askToLeave();
+    restore();
+    const from = mark();
+
+    await pressAlertButton(LEAVE);
+
+    await waitFor(() => expect(leaves(from)).toHaveLength(1));
+    const sent = linesSince(from);
+    const finished = sent.findIndex((line) => line.endsWith('/finish'));
+    const downloaded = sent.findIndex((line) =>
+      line.startsWith(`GET /groups/${brisbane}/events`),
+    );
+    const left = sent.findIndex((line) =>
+      line.startsWith(`POST /groups/${brisbane}/leave`),
+    );
+    expect(finished).toBeGreaterThan(-1);
+    expect(downloaded).toBeGreaterThan(finished);
+    expect(left).toBeGreaterThan(downloaded);
+    await waitFor(async () =>
+      expect(await copyOn(phone, brisbane)).toMatchObject({ reason: 'left' }),
+    );
+  });
 });
 
 describe('SHARING-356.1', () => {
@@ -1301,12 +1370,12 @@ describe('SHARING-356.1', () => {
     return { ...made, alerts };
   }
 
-  test('[SHARING-356.1] makes the ledger a read-only copy with its two events unsent, holds no token, and says the old phone still has access, when the transfer is stale', async () => {
+  test('[SHARING-356.1] makes the ledger a read-only copy with its event unsent, holds no token, and says the old phone still has access, when the transfer is stale', async () => {
     const { brisbane, phone, alerts } = await refused(409, 'transfer-stale');
 
     expect(await alertNumber(alerts + 1)).toEqual(NOT_MOVED);
     const copy = await copyOn(phone, brisbane);
-    expect(copy).toEqual({ reason: 'not-a-member', unsent: 2 });
+    expect(copy).toEqual({ reason: 'not-a-member', unsent: 1 });
     expect(storeHoldsToken()).toBe(false);
     expect(screen.getByText('Coffee')).toBeOnTheScreen();
     await tapTab('Groups');

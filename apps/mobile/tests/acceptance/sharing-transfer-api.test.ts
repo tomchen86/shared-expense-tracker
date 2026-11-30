@@ -184,6 +184,23 @@ const personalTitles = async (phone: Phone) =>
     )
   ).map(({ title }) => title);
 
+describe('SHARING-341.1', () => {
+  test('[SHARING-341.1] makes a code on another member’s phone after a transfer: its sync gets the key the new phone rotated to', async () => {
+    const { invite, taylor, dana, brisbane } = await danaIn();
+    const { newer } = await movesTo(dana, await makesCode(dana), invite);
+    await sync(newer);
+    await sync(newer);
+    expect(await epochOf(brisbane)).toBe(2);
+    // Taylor's phone has not synced since: it knows nothing of the new key.
+    expect(secureStoreEntry(taylor, keyEntry(brisbane, 2))).toBeUndefined();
+
+    await makesCode(taylor);
+
+    expect(secureStoreEntry(taylor, keyEntry(brisbane, 2))).toBeDefined();
+    expect(keyOf(taylor, brisbane, 2)).toEqual(keyOf(newer, brisbane, 2));
+  });
+});
+
 describe('SHARING-360.1', () => {
   test('[SHARING-360.1] leaves the new phone the member the old phone was, with every phone’s ledger the same as before and the group under a new key', async () => {
     const { invite, taylor, dana, D, brisbane } = await danaIn();

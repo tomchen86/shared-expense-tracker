@@ -5375,9 +5375,9 @@ WHEN 一個共同帳本的一次同步結束，而它的下載或上傳被拒絕
 - **WHEN** Dana 的手機退出之後，Taylor 的手機的 secure store 裡沒有它在 Brisbane 的鑰匙世代的群組鑰匙；它同步
 - **THEN** API 收到 Brisbane 的下載，拒絕它，原因是需要換鑰匙；之後沒有收到換鑰匙的請求，也沒有收到別的請求
 
-### Requirement: SHARING-276.1 確認退出之後同步、送退出的請求，群組成為唯讀副本
+### Requirement: SHARING-276.2 確認退出之後同步、送退出的請求，群組成為唯讀副本
 
-WHEN 使用者在退出的確認框按「Leave」（GROUPS-152.1），the mobile app SHALL 先同步這個共同帳本一次（SYNC-68.3），讓還沒上傳的變更先送出去，這次同步不管做完了沒有都接著做；再送退出的請求（SHARING-254.1）。API 回答退出好了之後，這個共同帳本在這支手機上成為唯讀副本，原因是退出（SYNC-300.1）；Members 關閉，群組的畫面顯示唯讀副本的橫幅（GROUPS-155.3）。IF API 拒絕退出的請求，原因是不是成員，THEN the mobile app SHALL 讓它成為唯讀副本，原因是不是成員：這支手機已經被移除了。退出不寫事件：誰離開了，由留下來替群組換鑰匙的手機寫下（SHARING-271.1）。
+WHEN 使用者在退出的確認框按「Leave」（GROUPS-152.1），the mobile app SHALL 先同步這個共同帳本一次（SYNC-68.3），讓還沒上傳的變更先送出去，這次同步不管做完了沒有都接著做；再送退出的請求（SHARING-254.1）。IF 這個共同帳本等著完成換機（SHARING-355.1），而這次同步沒有得到換機好了的回答，THEN the mobile app SHALL 不送退出的請求，這個共同帳本仍等著完成換機，並跳出 SHARING-277.1 的「Unable to Leave Group」：完成換機的請求沒有得到回應時訊息是「Connect to the internet and try again.」，其他情況是「Something went wrong. Try again later.」；完成換機被拒絕、它成為唯讀副本時（SHARING-356.1），只跳出那裡的提示框。這時 API 可能還沒有把這支手機當成成員手機，也可能已經當了而回應沒有送到：不管退出成功還是被拒絕，這個帳本都會和同一個換機的其他帳本對不上，之後完成換機的請求就被拒絕。API 回答退出好了之後，這個共同帳本在這支手機上成為唯讀副本，原因是退出（SYNC-300.1）；Members 關閉，群組的畫面顯示唯讀副本的橫幅（GROUPS-155.3）。IF API 拒絕退出的請求，原因是不是成員，THEN the mobile app SHALL 讓它成為唯讀副本，原因是不是成員：這支手機已經被移除了。退出不寫事件：誰離開了，由留下來替群組換鑰匙的手機寫下（SHARING-271.1）。
 
 #### Scenario: 退出
 
@@ -5398,6 +5398,21 @@ WHEN 使用者在退出的確認框按「Leave」（GROUPS-152.1），the mobile
 
 - **WHEN** Taylor 的手機按「Leave」；退出之前的同步 API 照常回答，退出的請求送到之前，Dana 的手機把它移除了
 - **THEN** API 依序收到 Brisbane 的下載和退出的請求，拒絕退出的請求，原因是不是成員；Brisbane 成為唯讀副本，原因是不是成員
+
+#### Scenario: 等著完成換機時沒有網路
+
+- **WHEN** 新手機用 Dana 的換機碼取代資料時沒有網路，Brisbane 等著完成換機；仍沒有網路，在 Members 點「Dana (You)」，選「Leave Group」，再按「Leave」
+- **THEN** 跳出「Unable to Leave Group」，訊息是「Connect to the internet and try again.」；API 沒有收到退出的請求；Brisbane 仍等著完成換機，不是唯讀副本
+
+#### Scenario: 等著完成換機時 API 一時回答不了
+
+- **WHEN** Brisbane 等著完成換機；按「Leave」，完成換機的請求得到 500
+- **THEN** 訊息是「Something went wrong. Try again later.」；API 沒有收到退出的請求；Brisbane 仍等著完成換機
+
+#### Scenario: 等著完成換機，這一次完成了
+
+- **WHEN** Brisbane 等著完成換機；有了網路，按「Leave」
+- **THEN** API 依序收到完成換機的請求、Brisbane 的下載和退出的請求；Brisbane 成為唯讀副本，原因是退出
 
 #### Scenario: 留下來的手機看到的
 
@@ -6688,7 +6703,7 @@ IF 完成換機的請求有下面任何一種情況，THEN the API SHALL 拒絕�
 
 ### Requirement: SHARING-316.1 完成換機的手機再送一次，得到一樣的回答
 
-WHEN 完成過一個換機的那支手機，再對它送完成換機的請求，`token` 的 SHA-256 是那個換機 ID，`groups` 列的群組和事件 ID 和它完成時的一樣，the API SHALL 回答換機好了，回應和第一次的一樣：每個事件的序號是它存下時的序號；什麼都不改，事件不再存一次，群組不因此又需要換鑰匙。所以新手機沒有收到回應時，再送就知道其實已經成功。API 記著完成它的裝置 ID 到清除刪掉這筆紀錄為止（sync 的 SYNC-322.1）。IF `token` 對不上，THEN 原因是沒有這個換機；IF `groups` 列的群組不一樣，或有一個事件 ID 不是那個群組存著的事件的，THEN 原因是內容不對。別支手機得到的是換機用過了（SHARING-313.1）。
+WHEN 完成過一個換機的那支手機，再對它送完成換機的請求，`token` 的 SHA-256 是那個換機 ID，`groups` 列的群組和事件 ID 和它完成時的一樣，the API SHALL 回答換機好了，回應和第一次的一樣：每個事件的序號是它存下時的序號；什麼都不改，事件不再存一次，群組不因此又需要換鑰匙。所以新手機沒有收到回應時，再送就知道其實已經成功。API 記著完成它的裝置 ID，和它完成時替每個群組存下的每個事件的事件 ID 與序號，到清除刪掉這筆紀錄為止（sync 的 SYNC-322.1）：只要這支手機還是那個換機的任何一個群組的成員手機，紀錄就留著，不管過了多久，也不管那些事件是不是已經被清除刪掉。IF `token` 對不上，THEN 原因是沒有這個換機；IF `groups` 列的群組不一樣，或有一個群組的事件 ID 不是剛好它完成時替那個群組存下的那些，THEN 原因是內容不對。別支手機得到的是換機用過了（SHARING-313.1）。
 
 #### Scenario: 回應沒送到
 
@@ -6829,7 +6844,7 @@ IF 換機 API 的請求寫得不對，THEN the API SHALL 拒絕，原因是內�
 
 ### Requirement: SHARING-329.1 關於換機，API 只存換機 ID、裝置 ID、時間、群組的三項和加密的分塊
 
-The API SHALL 關於一個換機只存這些：換機 ID；開始它的裝置 ID；塊數；開始的時間；每個群組的群組 ID、鑰匙世代和 cursor；每一塊的編號、內容和大小；它完成過時，完成它的裝置 ID 和時間，這時分塊都不存著；以及 SHARING-314.1 說的群組的變動、每支被換機取代的手機的群組 ID 和裝置 ID，和 SHARING-318.1 要算的每支手機得到沒有這個換機的時間。token、換機碼、打包金鑰和請求的其他標頭都不存：完成換機的請求帶的 token 只拿來算 SHA-256；被拒絕的請求帶的內容不存；已經有的那一塊再上傳時帶來的不同內容不存。換機碼和打包金鑰不在任何請求裡，所以 API 解不開任何一塊。刪除了的換機，分塊的內容不留在資料庫裡。
+The API SHALL 關於一個換機只存這些：換機 ID；開始它的裝置 ID；塊數；開始的時間；每個群組的群組 ID、鑰匙世代和 cursor；每一塊的編號、內容和大小；它完成過時，完成它的裝置 ID 和時間，和它替每個群組存下的每個事件的事件 ID 與序號，這時分塊都不存著；以及 SHARING-314.1 說的群組的變動、每支被換機取代的手機的群組 ID 和裝置 ID，和 SHARING-318.1 要算的每支手機得到沒有這個換機的時間。token、換機碼、打包金鑰和請求的其他標頭都不存：完成換機的請求帶的 token 只拿來算 SHA-256；被拒絕的請求帶的內容不存；已經有的那一塊再上傳時帶來的不同內容不存。換機碼和打包金鑰不在任何請求裡，所以 API 解不開任何一塊。刪除了的換機，分塊的內容不留在資料庫裡。
 
 #### Scenario: 上傳之後的資料庫
 
@@ -6939,7 +6954,7 @@ WHEN 使用者在 Settings 根畫面點「Move to a New Phone」（shell 的 SHE
 
 ### Requirement: SHARING-341.1 按 Create Transfer Code 時先同步，共同帳本有沒送出的變更就不產生
 
-WHEN 使用者按「Create Transfer Code」或「Create New Code」，the mobile app SHALL 先把這支手機在裡面的每個共同帳本同步一次（SYNC-68.3），一個接一個，都結束之後才往下做（SHARING-342.1）。IF 有一次同步停在沒有得到回應的請求（SYNC-316.2），或 app 建置時沒有給 API 的網址，THEN the mobile app SHALL 不產生換機碼，跳出提示框，標題「Unable to Create Transfer Code」，內容「Connect to the internet and try again.」。IF 同步都得到了回應，而這支手機在裡面的共同帳本還有待上傳的事件，THEN the mobile app SHALL 不產生換機碼，跳出同一個標題的提示框，內容「Some changes in your shared groups haven't been sent yet. Try again later.」：打包裡不能有還沒上傳的事件，新手機沒辦法替舊手機上傳它們（sync 的 SYNC-65.1）。IF 同步之後這支手機不在任何共同帳本裡，THEN the mobile app SHALL 不產生換機碼，不跳出提示框，畫面照 SHARING-340.1 成為輸入換機碼的那一邊。唯讀副本待上傳的事件不算，它們不會上傳（SYNC-302.1）。這兩種提示框跳出時什麼都沒有上傳，本機資料除了同步寫下的都不變。
+WHEN 使用者按「Create Transfer Code」或「Create New Code」，the mobile app SHALL 先把這支手機在裡面的每個共同帳本同步一次（SYNC-68.3），連同那次同步結束時照 SHARING-275.1 和 SHARING-278.1 接著做的換鑰匙、拿鑰匙和再一次同步，一個接一個，都結束之後才往下做（SHARING-342.1）：第 0 塊要列群組現在的鑰匙世代（SHARING-311.1），別支手機換過鑰匙時，這支手機要先拿到那把鑰匙。IF 有一次同步停在沒有得到回應的請求（SYNC-316.2），或 app 建置時沒有給 API 的網址，THEN the mobile app SHALL 不產生換機碼，跳出提示框，標題「Unable to Create Transfer Code」，內容「Connect to the internet and try again.」。IF 同步都得到了回應，而寫成匯出檔的那個時間點的資料裡（SHARING-342.1），這支手機在裡面的共同帳本還有待上傳的事件，或 API 確認過、cursor 還沒有涵蓋的事件（sync 的 SYNC-161.1），THEN the mobile app SHALL 不產生換機碼，刪掉這一次的暫存檔，跳出同一個標題的提示框，內容「Some changes in your shared groups haven't been sent yet. Try again later.」：打包裡不能有還沒上傳的事件，新手機沒辦法替舊手機上傳它們（sync 的 SYNC-65.1）；確認過而 cursor 還沒有涵蓋的事件之後可能變回待上傳的事件，所以也不能有。看的是匯出檔的那個時間點，所以同步之後、寫匯出檔之前存下的變更也算。IF 同步之後這支手機不在任何共同帳本裡，THEN the mobile app SHALL 不產生換機碼，不跳出提示框，畫面照 SHARING-340.1 成為輸入換機碼的那一邊。唯讀副本待上傳的事件不算，它們不會上傳（SYNC-302.1）。這兩種提示框跳出時什麼都沒有上傳，本機資料除了同步寫下的都不變。
 
 #### Scenario: 先同步
 
@@ -6965,6 +6980,11 @@ WHEN 使用者按「Create Transfer Code」或「Create New Code」，the mobile
 
 - **WHEN** Dana 的手機離線時在 Brisbane 新增了 Lunch；有網路之後按「Create Transfer Code」
 - **THEN** 同步上傳了 Lunch 的事件，接著照常產生換機碼
+
+#### Scenario: 別的成員換機之後
+
+- **WHEN** Dana 用換機碼搬到新手機，新手機替 Brisbane 換了鑰匙；Taylor 的手機在那之後還沒有同步過，按「Create Transfer Code」
+- **THEN** Taylor 的手機的下載停在鑰匙世代 2 的事件前，它拿到鑰匙世代 2 的群組鑰匙，再同步一次，之後才上傳第 0 塊；照常產生換機碼
 
 #### Scenario: 同步時發現自己被移除
 
@@ -7251,24 +7271,24 @@ WHEN 使用者在確認框按「Replace」，the mobile app SHALL 先把打包�
 - **WHEN** 打包裡的匯出檔少了最後一筆 migration
 - **THEN** 取代之後本機資料跑過那一筆，Brisbane 等著完成換機
 
-### Requirement: SHARING-353.1 完成換機要帶的事件把名冊裡的舊手機換成這支手機
+### Requirement: SHARING-353.1 完成換機要帶的事件讓這支手機在名冊裡代表原本那位成員
 
-WHEN 取代資料的 transaction 寫下完成換機要帶的事件（SHARING-352.1），the mobile app SHALL 替每個等著完成換機的共同帳本依序寫這些事件，各有新的事件 ID，都是它待上傳的事件：這支手機的名冊紀錄的事件，紀錄的 ID 是這支手機的裝置 ID，代表的是你在這個共同帳本裡的那位成員的成員 ID（sync 的 SYNC-251.2，照匯出檔說的）、匯出檔的本機身分的使用者 ID，和這支手機的 box 公開金鑰（SHARING-136.1），名冊裡已經有這支手機的紀錄時帶著根據的版本；匯出檔的名冊裡有舊手機的紀錄時，也就是 ID 是匯出檔記著舊手機在這個共同帳本裡用的裝置 ID 的那一筆，再一個把它改成不代表任何人的事件，帶著根據的版本，名冊裡沒有它時沒有這個事件。沒有成員紀錄的事件：那位成員的名稱和「是否被移出群組」都不改，換機前後都有手機代表他（SHARING-323.1 的同一個做法）。每個事件的格式版本是 1，判定為可以套用，時間戳記是用校正後的時間和這支手機的裝置 ID 取的新時間戳記（SYNC-2.1），一個接一個，比匯出檔記著的手機看過的最新時間戳記大；這兩筆名冊紀錄在同一個 transaction 裡照事件改好。所以取代一完成，這支手機上你仍是原本那位成員。
+WHEN 取代資料的 transaction 寫下完成換機要帶的事件（SHARING-352.1），the mobile app SHALL 替每個等著完成換機的共同帳本寫一個事件，各有新的事件 ID，是它待上傳的事件：這支手機的名冊紀錄的事件，紀錄的 ID 是這支手機的裝置 ID，代表的是你在這個共同帳本裡的那位成員的成員 ID（sync 的 SYNC-251.2，照匯出檔說的）、匯出檔的本機身分的使用者 ID，和這支手機的 box 公開金鑰（SHARING-136.1），名冊裡已經有這支手機的紀錄時帶著根據的版本。舊手機的名冊紀錄不改，仍代表那位成員：換機好了之後替群組換鑰匙的手機，照 SHARING-271.1 把它當成要離開的手機，寫下把它改成不代表任何人的事件，用新的鑰匙世代加密；所以每支成員手機下載到那個事件時，都照 SHARING-278.1 拿到新的群組鑰匙，沒有手機的鑰匙世代落在後面。沒有成員紀錄的事件：那位成員的名稱和「是否被移出群組」都不改，換機前後都有手機代表他（SHARING-323.1 的同一個做法）。每個事件的格式版本是 1，判定為可以套用，時間戳記是用校正後的時間和這支手機的裝置 ID 取的新時間戳記（SYNC-2.1），有好幾個共同帳本時一個接一個，比匯出檔記著的手機看過的最新時間戳記大；這筆名冊紀錄在同一個 transaction 裡照事件改好。所以取代一完成，這支手機上你仍是原本那位成員。
 
 #### Scenario: Dana 的換機
 
 - **WHEN** 手機的時鐘和 API 的時間是 T+60,000；新手機用 Dana 的換機碼按了「Replace」
-- **THEN** Brisbane 有兩個待上傳的事件，依序是：名冊紀錄 N（新手機的裝置 ID）的第一個事件，代表 Dana 的成員 ID、Dana 的手機的使用者 ID 和新手機的 box 公開金鑰，沒有根據的版本；名冊紀錄 D 的事件，把代表改成不代表任何人，帶著根據的版本。兩個時間戳記的毫秒都是 T+60,000，裝置 ID 都是 N，後一個的計數器比前一個大 1；沒有成員紀錄的事件；Members 上是「Dana (You)」
+- **THEN** Brisbane 有一個待上傳的事件：名冊紀錄 N（新手機的裝置 ID）的第一個事件，代表 Dana 的成員 ID、Dana 的手機的使用者 ID 和新手機的 box 公開金鑰，沒有根據的版本；時間戳記的毫秒是 T+60,000，裝置 ID 是 N；沒有成員紀錄的事件，名冊紀錄 D 仍代表 Dana；Members 上是「Dana (You)」
 
 #### Scenario: 建立群組的手機沒有自己的名冊紀錄
 
 - **WHEN** 舊手機是建立 Brisbane 的那一支，匯出檔的名冊裡沒有它的紀錄；新手機用它的換機碼按了「Replace」
-- **THEN** Brisbane 只有一個待上傳的事件：名冊紀錄 N 的第一個事件，代表建立群組的那位成員
+- **THEN** Brisbane 的那個待上傳的事件是名冊紀錄 N 的第一個事件，代表建立群組的那位成員
 
 #### Scenario: 兩個共同帳本
 
 - **WHEN** 舊手機在 Brisbane 和 Tokyo 裡
-- **THEN** 兩個共同帳本各有自己的兩個事件，事件 ID 都不同
+- **THEN** 兩個共同帳本各有自己的一個事件，事件 ID 不同，時間戳記一個接一個
 
 #### Scenario: 這支手機以前在這個群組裡
 
@@ -7282,21 +7302,21 @@ WHEN 取代資料的 transaction 完成，the mobile app SHALL 送完成換機�
 #### Scenario: 完成
 
 - **WHEN** 新手機用 Dana 的換機碼按了「Replace」
-- **THEN** API 收到 `POST /transfers/<換機 ID>/finish`，是新手機簽的，`token` 是那組換機碼的 token，`groups` 只有 Brisbane，它的兩個事件用 Brisbane 鑰匙世代 1 的群組鑰匙解得開，是 SHARING-353.1 的那兩個；API 回答換機好了之後，Brisbane 不再等著完成換機，沒有待上傳的事件；secure store 裡沒有 token；選中 Expenses 分頁，清單上有 Coffee，沒有提示框
+- **THEN** API 收到 `POST /transfers/<換機 ID>/finish`，是新手機簽的，`token` 是那組換機碼的 token，`groups` 只有 Brisbane，它的一個事件用 Brisbane 鑰匙世代 1 的群組鑰匙解得開，是 SHARING-353.1 的那一個；API 回答換機好了之後，Brisbane 不再等著完成換機，沒有待上傳的事件；secure store 裡沒有 token；選中 Expenses 分頁，清單上有 Coffee，沒有提示框
 
 #### Scenario: 好了之後同步並換鑰匙
 
 - **WHEN** 接著的同步裡，API 對 Brisbane 回答需要換鑰匙
-- **THEN** 新手機送換鑰匙的請求，`epoch` 是 2，`remove` 是空的；換好之後 secure store 裡有 Brisbane 鑰匙世代 2 的群組鑰匙
+- **THEN** 新手機送換鑰匙的請求，`epoch` 是 2，`remove` 是空的，帶著一個事件：名冊紀錄 D 改成不代表任何人；換好之後 secure store 裡有 Brisbane 鑰匙世代 2 的群組鑰匙
 
 #### Scenario: 等著的時候新增的支出不在請求裡
 
 - **WHEN** 完成換機的請求第一次沒有得到回應；使用者在 Brisbane 新增 Lunch；再送完成換機的請求
-- **THEN** 兩次請求的 `events` 都只有那兩個名冊的事件，事件 ID 一樣；換機好了之後的同步才上傳 Lunch
+- **THEN** 兩次請求的 `events` 都只有那一個名冊的事件，事件 ID 一樣；換機好了之後的同步才上傳 Lunch
 
 ### Requirement: SHARING-355.1 等著完成換機的共同帳本不下載也不上傳，同步它時先送完成換機的請求
 
-WHILE 一個共同帳本等著完成換機，the mobile app SHALL 不替它送下載、上傳、快照、拿鑰匙和換鑰匙的請求；WHEN 它要同步（SYNC-88.1、SYNC-89.2、SYNC-318.1，和別的 requirement 說的「先同步」），the mobile app SHALL 改送完成換機的請求（SHARING-354.1），同一個換機的幾個共同帳本同時要同步時只送一個；API 回答換機好了，才照常同步（sync 的 SYNC-68.3）。API 這時還沒有把這支手機當成成員手機：它替這個群組送的別的請求——列出申請和成員手機、邀請、同意、移除和退出——會被拒絕，原因是不是成員，照各自的 requirement 處理。這個請求算這次同步的請求：它沒有得到回應時，這次同步停在沒有得到回應的請求，畫面照 sync 的 SYNC-316.2 說明。所以 app 下次打開時自己再試一次，不必使用者做什麼。等著完成換機的共同帳本照常記帳和修改，寫下的事件等換機好了才上傳（SYNC-165.1 的同一個做法）；它不是唯讀副本，Members 和群組的畫面照共同帳本顯示。IF 請求得到的不是換機好了，也不是 SHARING-356.1 的拒絕——沒有得到回應、5xx、看不懂的回應、請求太多、時鐘或猜太多次——THEN the mobile app SHALL 讓那些共同帳本仍等著完成換機，token 留著，下次同步再送。
+WHILE 一個共同帳本等著完成換機，the mobile app SHALL 不替它送下載、上傳、快照、拿鑰匙和換鑰匙的請求；WHEN 它要同步（SYNC-88.1、SYNC-89.2、SYNC-318.1，和別的 requirement 說的「先同步」），the mobile app SHALL 改送完成換機的請求（SHARING-354.1），同一個換機的幾個共同帳本同時要同步時只送一個；API 回答換機好了，才照常同步（sync 的 SYNC-68.3）。API 這時還沒有把這支手機當成成員手機：它替這個群組送的別的請求——列出申請和成員手機、邀請、同意和移除——會被拒絕，原因是不是成員，照各自的 requirement 處理，都不改本機資料；退出的請求在換機好了之前不送（SHARING-276.2）。這個請求算這次同步的請求：它沒有得到回應時，這次同步停在沒有得到回應的請求，畫面照 sync 的 SYNC-316.2 說明。所以 app 下次打開時自己再試一次，不必使用者做什麼。等著完成換機的共同帳本照常記帳和修改，寫下的事件等換機好了才上傳（SYNC-165.1 的同一個做法）；它不是唯讀副本，Members 和群組的畫面照共同帳本顯示。IF 請求得到的不是換機好了，也不是 SHARING-356.1 的拒絕——沒有得到回應、5xx、看不懂的回應、請求太多、時鐘或猜太多次——THEN the mobile app SHALL 讓那些共同帳本仍等著完成換機，token 留著，下次同步再送。
 
 #### Scenario: 沒有網路時取代了資料
 
@@ -7335,7 +7355,7 @@ IF 完成換機的請求被拒絕，原因是沒有這個換機、換機過期�
 #### Scenario: 作廢
 
 - **WHEN** 新手機按「Replace」；API 對完成換機的請求回答換機作廢了
-- **THEN** Brisbane 是唯讀副本，橫幅是「You're no longer a member of this group. This copy is read-only and won't update.」，它的兩個名冊的事件仍是待上傳的事件；secure store 裡沒有 token；清單上有 Coffee；跳出「Shared Groups Weren't Moved」和那段內容
+- **THEN** Brisbane 是唯讀副本，橫幅是「You're no longer a member of this group. This copy is read-only and won't update.」，它那個名冊的事件仍是待上傳的事件；secure store 裡沒有 token；清單上有 Coffee；跳出「Shared Groups Weren't Moved」和那段內容
 
 #### Scenario: 每一種原因
 
@@ -7436,7 +7456,7 @@ WHEN 新手機用換機碼搬好了（SHARING-348.1 到 SHARING-354.1），而�
 #### Scenario: 別的成員手機先換鑰匙
 
 - **WHEN** 新手機搬好之後還沒有同步，Taylor 的手機先同步
-- **THEN** Taylor 的手機下載到那兩個名冊的事件，替群組換鑰匙，`boxes` 是給它自己和新手機的；之後新手機同步，照 SHARING-278.1 拿到鑰匙世代 2 的群組鑰匙，兩支手機的資料一模一樣
+- **THEN** Taylor 的手機下載到新手機的名冊紀錄的事件，替群組換鑰匙，`boxes` 是給它自己和新手機的，帶著把名冊紀錄 D 改成不代表任何人的事件；之後新手機同步，下載停在那個事件前，照 SHARING-278.1 拿到鑰匙世代 2 的群組鑰匙，兩支手機的資料一模一樣
 
 #### Scenario: 只有一支成員手機的群組
 
@@ -7445,7 +7465,7 @@ WHEN 新手機用換機碼搬好了（SHARING-348.1 到 SHARING-354.1），而�
 
 ### Requirement: SHARING-361.1 (manual) 兩支真的手機：用換機碼搬到新手機
 
-WHEN 使用者在一支真的手機上產生換機碼，用另一支真的手機的相機掃它的 QR code，the mobile app SHALL 在新手機打開 Move to a New Phone 並下載、確認、取代資料和完成換機；新手機沒有裝 app 時先開下載頁，裝好之後再掃一次；之後新手機是原本那位成員，舊手機的共同帳本是唯讀副本，橫幅是被換機取代的那一句。
+WHEN 使用者在一支真的手機上產生換機碼，用另一支真的手機的相機掃它的 QR code，iPhone 和 Android 手機各當一次新手機，the mobile app SHALL 在新手機打開 Move to a New Phone 並下載、確認、取代資料和完成換機；新手機沒有裝 app 時先開下載頁，裝好之後再掃一次；之後新手機是原本那位成員，舊手機的共同帳本是唯讀副本，橫幅是被換機取代的那一句。
 
 ### Requirement: SHARING-362.1 授權失效的手機輸入換機碼時，先換一個新的裝置身分
 

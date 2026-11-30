@@ -29,7 +29,7 @@ export interface RemoveResult {
   outcome: 'removed' | 'no-answer' | 'failed';
 }
 
-/** How leaving a shared ledger ended (SHARING-276.1, SHARING-277.1). */
+/** How leaving a shared ledger ended (SHARING-276.2, SHARING-277.1). */
 export interface LeaveResult {
   /**
    * `left`: the ledger is a read-only copy on this phone now, also when the API says the
@@ -97,7 +97,7 @@ export async function removeMemberDevices(
   }
 }
 
-/** Leaves the shared ledger, as pressing Leave in the confirmation does (SHARING-276.1). */
+/** Leaves the shared ledger, as pressing Leave in the confirmation does (SHARING-276.2). */
 export async function leaveSharedGroup(
   database: Database,
   groupId: string,

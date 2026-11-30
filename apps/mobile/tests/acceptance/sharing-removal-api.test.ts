@@ -626,8 +626,8 @@ describe('SHARING-275.1', () => {
   });
 });
 
-describe('SHARING-276.1', () => {
-  test('[SHARING-276.1] syncs, leaves on the API with a request that carries nothing, and keeps the group as a copy it left', async () => {
+describe('SHARING-276.2', () => {
+  test('[SHARING-276.2] syncs, leaves on the API with a request that carries nothing, and keeps the group as a copy it left', async () => {
     const world = await danaIn();
     const { dana, brisbane, D } = world;
     const from = mark();
@@ -643,7 +643,7 @@ describe('SHARING-276.1', () => {
     expect(await hasGroup(dana)).toBe(true);
   });
 
-  test('[SHARING-276.1] uploads what the phone had not sent before it leaves', async () => {
+  test('[SHARING-276.2] uploads what the phone had not sent before it leaves', async () => {
     const world = await danaIn();
     const { taylor, dana, brisbane } = world;
     goOffline();
@@ -657,7 +657,7 @@ describe('SHARING-276.1', () => {
     expect(await titles(taylor)).toContain('Taxi');
   });
 
-  test('[SHARING-276.1] becomes a copy of a phone that is no member when it was removed before it left', async () => {
+  test('[SHARING-276.2] becomes a copy of a phone that is no member when it was removed before it left', async () => {
     const world = await danaIn();
     const { dana, brisbane, ids } = world;
     expect(await remove(world, ids.Dana)).toEqual({ outcome: 'removed' });
@@ -669,7 +669,7 @@ describe('SHARING-276.1', () => {
     });
   });
 
-  test('[SHARING-276.1] becomes a copy of a phone that is no member when the API refuses the leave itself: the phone was removed after its sync', async () => {
+  test('[SHARING-276.2] becomes a copy of a phone that is no member when the API refuses the leave itself: the phone was removed after its sync', async () => {
     const world = await danaIn();
     const { taylor, dana, brisbane, A, D } = world;
     // Taylor's phone removes it as soon as the API has answered the download of the sync
@@ -712,7 +712,7 @@ describe('SHARING-276.1', () => {
     });
   });
 
-  test('[SHARING-276.1] lets the phone that stays see the member gone once it has rotated', async () => {
+  test('[SHARING-276.2] lets the phone that stays see the member gone once it has rotated', async () => {
     const world = await danaIn();
     const { taylor, dana, brisbane } = world;
     expect(await leave(taylor, brisbane)).toEqual({ outcome: 'left' });

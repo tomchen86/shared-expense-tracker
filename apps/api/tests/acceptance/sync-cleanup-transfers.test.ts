@@ -1,10 +1,12 @@
 import { T, databaseContents, registered, setTime } from './sharing-api';
 import { bothInBrisbane } from './sharing-invites-api';
+import { expectLeft, leave } from './sharing-removal-api';
 import {
   HOUR,
   NO_TRANSFER,
   TRANSFER,
   askFor,
+  brisbane,
   chunksStored,
   expectFinished,
   expectStored,
@@ -19,12 +21,25 @@ import {
   uploadChunk,
 } from './sharing-transfers-api';
 import { replacedOn } from './sharing-takeover-api';
-import { BRISBANE, eventsPath, useSyncApi } from './sync-api';
-import { THIRTY_DAYS, cleanUpAt } from './sync-cleanup-api';
+import {
+  BRISBANE,
+  TOKYO,
+  createGroup,
+  eventsPath,
+  expectCreated,
+  useSyncApi,
+} from './sync-api';
+import {
+  THIRTY_DAYS,
+  cleanUpAt,
+  expectDeleted,
+  expectKept,
+} from './sync-cleanup-api';
 
 // What the cleanup does with transfers (ADR-0048): it deletes one that expired unused,
-// the record of one that was finished more than 30 days before, and the record of each
-// "no such transfer" once it is an hour old. Casey's phone is the old one here.
+// the record of a finished one once the device that finished it is in none of its groups,
+// and the record of each "no such transfer" once it is an hour old. Casey's phone is the
+// old one here.
 
 useSyncApi();
 
@@ -46,6 +61,23 @@ async function caseyMoved() {
     [[1]],
   );
   return { ...world, finishing };
+}
+
+/** Casey's phone is in Brisbane and in Tokyo, which it made, and a new phone finished its transfer of both at T. */
+async function caseyMovedBoth() {
+  const [, casey] = await bothInBrisbane();
+  expectCreated(await createGroup(casey, TOKYO), TOKYO);
+  const moving = transferOf(casey, {
+    groups: [brisbane(), { groupId: TOKYO, epoch: 1, cursor: 0 }],
+  });
+  await uploadAll(moving);
+  const fresh = await registered();
+  const finishing = finishOf(moving);
+  expectFinished(await finish(fresh, moving.id, finishing), finishing, [
+    [1],
+    [1],
+  ]);
+  return { casey, fresh, moving, finishing };
 }
 
 describe('SYNC-321.1', () => {
@@ -88,22 +120,26 @@ describe('SYNC-321.1', () => {
 });
 
 describe('SYNC-322.1', () => {
-  test('[SYNC-322.1] keeps the record of a transfer finished 30 days before: the device that finished it is answered as the first time', async () => {
+  test('[SYNC-322.1] keeps the record of a finished transfer however long ago: the device that finished it is answered as the first time, after the cleanup deleted the event it stored', async () => {
     const { fresh, moving, finishing } = await caseyMoved();
-
-    await cleanUpAt(T + THIRTY_DAYS);
-
-    setTime(T + THIRTY_DAYS);
-    expectFinished(await finish(fresh, moving.id, finishing), finishing, [[1]]);
-  });
-
-  test('[SYNC-322.1] deletes the record of a transfer finished more than 30 days before, and keeps the record of the device it replaced', async () => {
-    const { casey, fresh, moving, finishing } = await caseyMoved();
-    expect(await timesIdStored(moving.id)).toBeGreaterThan(0);
+    await expectKept(...finishing.groups[0].events);
 
     await cleanUpAt(T + THIRTY_DAYS + 1);
 
+    // The event the transfer stored is gone: it was received more than 30 days before.
+    await expectDeleted(...finishing.groups[0].events);
     setTime(T + THIRTY_DAYS + 1);
+    expectFinished(await finish(fresh, moving.id, finishing), finishing, [[1]]);
+  });
+
+  test('[SYNC-322.1] deletes the record of a finished transfer once the device that finished it has left its group, and keeps the record of the device it replaced', async () => {
+    const { casey, fresh, moving, finishing } = await caseyMoved();
+    expectLeft(await leave(fresh, BRISBANE), fresh);
+    expect(await timesIdStored(moving.id)).toBeGreaterThan(0);
+
+    await cleanUpAt(T + 60_000);
+
+    setTime(T + 60_000);
     expectTransferRefused(
       await finish(fresh, moving.id, finishing),
       NO_TRANSFER,
@@ -112,6 +148,19 @@ describe('SYNC-322.1', () => {
     expect(
       await replacedOn(casey, { path: `${eventsPath(BRISBANE)}?after=0` }),
     ).toBe(TRANSFER);
+  });
+
+  test('[SYNC-322.1] keeps the record while the device that finished the transfer is still in one of its groups', async () => {
+    const { fresh, moving, finishing } = await caseyMovedBoth();
+    expectLeft(await leave(fresh, BRISBANE), fresh);
+
+    await cleanUpAt(T + 60_000);
+
+    setTime(T + 60_000);
+    expectFinished(await finish(fresh, moving.id, finishing), finishing, [
+      [1],
+      [1],
+    ]);
   });
 
   test('[SYNC-322.1] deletes the record of a "no such transfer" once it is an hour old, and not a millisecond before', async () => {
