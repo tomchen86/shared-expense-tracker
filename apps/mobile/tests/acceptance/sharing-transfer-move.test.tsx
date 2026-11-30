@@ -4,7 +4,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { ActionSheetIOS, Alert } from 'react-native';
-import { screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { decrypt } from '@shared-expense/domain/crypto';
 import { listGroups } from '../../src/groups';
 import { sendApiRequest } from '../../src/sharing';
@@ -473,6 +473,46 @@ describe('SHARING-346.1', () => {
     await receiveLink(`shared-expense-tracker://t#${CODE}`);
     await waitFor(() => expect(isOpen(TITLE)).toBe(true));
   });
+
+  test('[SHARING-346.1] leaves only the root and Move to a New Phone on the Settings tab when another screen was open there', async () => {
+    await danasTransfer();
+    await startNewPhone();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Manage Categories' }),
+    );
+    await waitFor(() =>
+      expect(navigationBarTitles(tab('Settings'))).toEqual([
+        'Settings',
+        'Manage Categories',
+      ]),
+    );
+
+    await receiveLink(LINK);
+
+    await waitFor(() =>
+      expect(navigationBarTitles(tab('Settings'))).toEqual(['Settings', TITLE]),
+    );
+    expect(codeField()!.props.value).toBe(shownCode(CODE));
+  });
+
+  test('[SHARING-346.1] only opens the screen, and asks the API nothing, while a ledger waits to finish a transfer', async () => {
+    await ready();
+    noNetworkFor(isFinishSent);
+    await toConfirmation();
+    await replace();
+    const before = alertsShown().length;
+    const from = mark();
+
+    await receiveLink(`${API}/t#${OTHER_CODE}`);
+
+    await waitFor(() => expect(selectedTab()).toBe('Settings'));
+    await waitFor(() => expect(moveLines()).toEqual([WAITING_TEXT, TRY_AGAIN]));
+    await settle();
+    expect(codeField()).toBeUndefined();
+    expect(transferRequests(from)).toEqual([]);
+    await settle();
+    expect(alertsShown()).toHaveLength(before);
+  });
 });
 
 describe('SHARING-347.1', () => {
@@ -646,6 +686,23 @@ describe('SHARING-349.1', () => {
 
     await expectCannotMove(CONNECT, made);
     goOnline();
+  });
+
+  test('[SHARING-349.1] says to connect, and asks the API nothing, when the build names no API', async () => {
+    await danasTransfer();
+    delete process.env.EXPO_PUBLIC_API_URL;
+    const { phone } = await startNewPhone();
+    await openMove();
+    const before = alertsShown().length;
+    const data = tablesBut(phone, 'device_identity');
+    const from = mark();
+
+    await enter();
+
+    expect(await alertNumber(before + 1)).toEqual([UNABLE_TO_MOVE, CONNECT]);
+    expect(received().slice(from)).toEqual([]);
+    expect(tablesBut(phone, 'device_identity')).toEqual(data);
+    expect(codeField()!.props.value).toBe(shownCode(CODE));
   });
 
   test('[SHARING-349.1] says to connect when a chunk gets no answer', async () => {
