@@ -120,7 +120,7 @@ module.exports = {
     './apps/mobile/src/sharing/received-requests.ts': { branches: 94.59 },
     './apps/mobile/src/groups/join-requests.tsx': { branches: 95 },
     // The foreground timers that refresh join requests on a visible screen (ADR-0046).
-    './apps/mobile/src/sharing/request-refresh.ts': { branches: 86.66 },
+    './apps/mobile/src/sharing/request-refresh.ts': { branches: 100 },
     // The event API: what stores a shared ledger's events, numbers them and hands them
     // out, and the checks of its bodies that the phone and the API share (ADR-0016,
     // ADR-0024).

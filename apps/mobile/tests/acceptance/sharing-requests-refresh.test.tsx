@@ -52,7 +52,11 @@ import {
   secondsPass,
   shownLink,
 } from './sharing-invite-app';
-import { comesToForeground, goesToBackground } from './sharing-refresh-app';
+import {
+  becomesInactive,
+  comesToForeground,
+  goesToBackground,
+} from './sharing-refresh-app';
 import { tapTab } from './shell-tabs-app';
 import {
   LATER,
@@ -563,5 +567,32 @@ describe('SHARING-290.2', () => {
     await secondsPass(1);
 
     expect(lists(away)).toHaveLength(2);
+  });
+
+  test('[SHARING-290.2] goes on listing while the app is inactive and has not gone to the background', async () => {
+    await onBrisbane();
+    await becomesInactive();
+    const from = received().length;
+
+    await secondsPass(9.5);
+
+    expect(lists(from)).toHaveLength(3);
+  });
+
+  test('[SHARING-290.2] does not count the 2 minutes anew when the app is active again without having gone to the background', async () => {
+    await onBrisbane();
+    await secondsPass(125);
+    await becomesInactive();
+    await comesToForeground();
+    const back = received().length;
+
+    await secondsPass(8);
+
+    // Still 30 seconds apart from the screen being shown: the next list is due at 150.
+    expect(lists(back)).toEqual([]);
+
+    await secondsPass(18);
+
+    expect(lists(back)).toHaveLength(1);
   });
 });
