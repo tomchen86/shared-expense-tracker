@@ -109,7 +109,13 @@ export function MoveScreen() {
             accessibilityLabel="Transfer code QR code"
           />
         </View>
-        <Text selectable style={[text, styles.code]}>
+        {/* One line, so the code never breaks inside a group of four. */}
+        <Text
+          selectable
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[text, styles.code]}
+        >
           {formatTransferCode(shown.code)}
         </Text>
         <Text style={[text, styles.center]}>
