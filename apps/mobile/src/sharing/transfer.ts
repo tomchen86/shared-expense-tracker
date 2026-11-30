@@ -45,7 +45,7 @@ import {
 } from './transfer-finish';
 
 // Moving a phone with a transfer code (docs/specs/sharing/spec.md, SHARING-340.1 to
-// 362.1; ADR-0048): the old phone packs its data and group keys and parks them on the
+// 362.2; ADR-0048): the old phone packs its data and group keys and parks them on the
 // API in encrypted chunks; the new phone fetches them, replaces its data and asks the API
 // to finish the transfer.
 
@@ -395,7 +395,10 @@ export async function finishWaitingTransfer(
 
 /** The finish request, and what its answer makes of the move (SHARING-354.1 to 356.1). */
 async function finishMove(database: Database): Promise<MoveResult> {
-  const finished = await finishWaitingTransfer(database);
+  // The data is replaced whatever happens now: an error leaves the ledgers waiting.
+  const finished = await finishWaitingTransfer(database).catch(
+    () => 'failed' as const,
+  );
   if (finished === 'finished' || finished === 'none')
     return { outcome: 'moved' };
   return { outcome: finished === 'refused' ? 'not-moved' : 'waiting' };

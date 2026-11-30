@@ -29,13 +29,16 @@ export async function cleanUp(sql: Sql, now: number): Promise<void> {
     await tx`DELETE FROM device_registrations
       WHERE registered_at_ms <= ${now - REGISTRATION_WINDOW_MS}`;
     // Before the groups' lock: a finish holds its transfer's lock while it waits for
-    // its groups. Deleting a transfer deletes its groups, chunks and events.
+    // its groups. Deleting a transfer deletes its groups, chunks and events. Two
+    // statements: a finish that commits while the first waits for its row is not
+    // judged again with the members the first one read before it.
+    await tx`DELETE FROM transfers
+      WHERE finished_by IS NULL AND started_at_ms <= ${now - TRANSFER_LIFETIME_MS}`;
     await tx`DELETE FROM transfers t
-      WHERE (t.finished_by IS NULL AND t.started_at_ms <= ${now - TRANSFER_LIFETIME_MS})
-        OR (t.finished_by IS NOT NULL AND NOT EXISTS (
-          SELECT FROM transfer_groups tg JOIN group_members m
-            ON m.group_id = tg.group_id AND m.device_id = t.finished_by
-          WHERE tg.transfer_id = t.id))`;
+      WHERE t.finished_by IS NOT NULL AND NOT EXISTS (
+        SELECT FROM transfer_groups tg JOIN group_members m
+          ON m.group_id = tg.group_id AND m.device_id = t.finished_by
+        WHERE tg.transfer_id = t.id)`;
     await tx`DELETE FROM transfer_misses
       WHERE missed_at_ms <= ${now - TRANSFER_GUESS_WINDOW_MS}`;
 

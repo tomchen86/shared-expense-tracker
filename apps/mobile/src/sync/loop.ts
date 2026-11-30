@@ -542,15 +542,19 @@ async function upload(
 ): Promise<boolean> {
   for (;;) {
     // An event saved since the last page was stored has not been checked (SYNC-84.1).
-    const unsent = await database.transaction(async (tx) => ({
-      moved: await checkUnsentStamps(tx),
-      rows: await tx.all<UnsentRow & { epoch: number }>(
-        `SELECT o.id, o.content, g.epoch FROM ${UNSENT_EVENTS} o
-         JOIN sync_groups g ON g.groupId = o.groupId
-         WHERE o.groupId = ? ORDER BY o.sendPosition, o.position LIMIT ?`,
-        [groupId, UPLOAD_EVENT_LIMIT],
-      ),
-    }));
+    // The unsent events of data an import brought in are no round's to send.
+    const unsent = await database.transaction(async (tx) => {
+      round.check();
+      return {
+        moved: await checkUnsentStamps(tx),
+        rows: await tx.all<UnsentRow & { epoch: number }>(
+          `SELECT o.id, o.content, g.epoch FROM ${UNSENT_EVENTS} o
+           JOIN sync_groups g ON g.groupId = o.groupId
+           WHERE o.groupId = ? ORDER BY o.sendPosition, o.position LIMIT ?`,
+          [groupId, UPLOAD_EVENT_LIMIT],
+        ),
+      };
+    });
     notify(database, unsent.moved);
     if (unsent.rows.length === 0) return true;
     const [{ epoch }] = unsent.rows;
@@ -749,8 +753,10 @@ async function syncAndFollow(
     }
   } catch (error) {
     if (!(error instanceof RoundEnded)) throw error;
+    // A round whose data was replaced ended as no sync did: nothing follows it.
+    return { downloaded: false, uploaded: false, noAnswer: false };
   }
-  return first ?? { downloaded: false, uploaded: false, noAnswer: false };
+  return first!;
 }
 
 // One sync at a time
