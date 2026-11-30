@@ -143,7 +143,7 @@ interface Follow {
 
 /** How a sync ended, for what follows one: listing join requests, and approving one. */
 export interface SyncEnd {
-  /** The download that begins the sync ran to its end, so the sync went on to upload (SYNC-68.2). */
+  /** The download that begins the sync ran to its end, so the sync went on to upload (SYNC-68.3). */
   downloaded: boolean;
   /** The API confirmed an upload of this sync. */
   uploaded: boolean;
@@ -703,7 +703,7 @@ const turns = new WeakMap<Database, Map<string, Turn>>();
 
 /**
  * Syncs one shared ledger with the API at `apiUrl`. It downloads, uploads the ledger's
- * unsent events and downloads again after a confirmed upload (SYNC-68.2, SYNC-160.2).
+ * unsent events and downloads again after a confirmed upload (SYNC-68.3, SYNC-160.2).
  * Resolves when the sync ends, with how it ended; what it did shows in the local data.
  * Rejects when the local data cannot be read or written.
  *

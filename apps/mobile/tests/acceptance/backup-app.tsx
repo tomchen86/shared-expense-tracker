@@ -254,6 +254,12 @@ export const phoneFiles = {
     fs.copyFileSync(picked, copy);
     return copy;
   },
+  async readFileBytes(file: string) {
+    return new Uint8Array(fs.readFileSync(file));
+  },
+  async writeFileBytes(file: string, bytes: Uint8Array) {
+    fs.writeFileSync(file, bytes);
+  },
 } satisfies typeof import('../../src/storage/expo-files');
 
 /** The phone has no room for a new temporary directory. */
@@ -374,10 +380,11 @@ export async function appState(): Promise<{
 // Settings
 
 export const NOTE =
-  'Export saves all the data on this phone to a file. The file is not encrypted, so anyone who has it can read it. Import replaces all the data on this phone with the data in a file.';
+  'Export saves all the data on this phone to a file. The file is not encrypted, so anyone who has it can read it. Import replaces all the data on this phone with the data in a file. Move to a New Phone moves everything, including your place in shared groups, with a one-time code.';
 
-export const dataRow = (name: 'Export Data' | 'Import Data') =>
-  screen.getByRole('button', { name });
+export const dataRow = (
+  name: 'Export Data' | 'Import Data' | 'Move to a New Phone',
+) => screen.getByRole('button', { name });
 
 /** Presses a DATA row and lets the app answer. */
 export async function pressRow(name: 'Export Data' | 'Import Data') {

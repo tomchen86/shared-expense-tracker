@@ -1772,12 +1772,71 @@ describe('SYNC-330.2', () => {
     expect(await copyOn(taylor, brisbane)).toMatchObject({ takenOver: true });
   });
 
+  test('[SYNC-330.2] records with the copy that a transfer moved the phone’s place when the refusal of its download says so', async () => {
+    const { dana, brisbane } = await danaIn();
+    answerNext('GET', 403, NOT_A_MEMBER, replacedHeader('transfer'));
+
+    await sync(dana);
+
+    const copy = await copyOn(dana, brisbane);
+    expect(copy).toMatchObject({ reason: 'not-a-member', transferred: true });
+    expect(copy!.takenOver ?? false).toBe(false);
+  });
+
+  test('[SYNC-330.2] records the transfer when the refusal of its upload says so, and keeps the change that was not sent', async () => {
+    const { dana, brisbane } = await danaIn();
+    await addExpense(dana, { title: 'Lunch' });
+    answerNext('POST', 403, NOT_A_MEMBER, replacedHeader('transfer'));
+
+    await sync(dana);
+
+    expect(await copyOn(dana, brisbane)).toMatchObject({
+      reason: 'not-a-member',
+      transferred: true,
+      unsent: 1,
+    });
+    expect(await titles(dana)).toContain('Lunch');
+  });
+
+  test('[SYNC-330.2] records a takeover on one phone and a transfer on another, each as the API said it', async () => {
+    const { dana, taylor, brisbane } = await danaIn();
+    answerNext('GET', 403, NOT_A_MEMBER, replacedHeader('takeover'));
+    answerNext('GET', 403, NOT_A_MEMBER, replacedHeader('transfer'));
+
+    await sync(dana);
+    await sync(taylor);
+
+    const taken = await copyOn(dana, brisbane);
+    const moved = await copyOn(taylor, brisbane);
+    expect(taken).toMatchObject({ takenOver: true });
+    expect(taken!.transferred ?? false).toBe(false);
+    expect(moved).toMatchObject({ transferred: true });
+    expect(moved!.takenOver ?? false).toBe(false);
+  });
+
+  test('[SYNC-330.2] keeps that a transfer moved the phone’s place in an export file that is imported again', async () => {
+    const { dana, brisbane } = await danaIn();
+    answerNext('GET', 403, NOT_A_MEMBER, replacedHeader('transfer'));
+    await sync(dana);
+    expect(await copyOn(dana, brisbane)).toMatchObject({ transferred: true });
+
+    await importData(dana, await copyOfData(dana));
+
+    expect(await copyOn(dana, brisbane)).toMatchObject({
+      reason: 'not-a-member',
+      transferred: true,
+    });
+  });
+
   test.each([
     ['no header', undefined],
     ['Takeover', 'Takeover'],
     ['take over', 'take over'],
     ['1', '1'],
     ['takeover-2', 'takeover-2'],
+    ['Transfer', 'Transfer'],
+    ['transfers', 'transfers'],
+    ['takeover, transfer', 'takeover, transfer'],
   ])(
     '[SYNC-330.2] records nothing of a takeover for a refusal with %s, and records it for takeover',
     async (_, value) => {
@@ -1796,6 +1855,7 @@ describe('SYNC-330.2', () => {
       const copy = await copyOn(dana, brisbane);
       expect(copy).toMatchObject({ reason: 'not-a-member' });
       expect(copy!.takenOver ?? false).toBe(false);
+      expect(copy!.transferred ?? false).toBe(false);
       // The control, on the other phone, with the header as the API writes it.
       expect(await copyOn(taylor, brisbane)).toMatchObject({ takenOver: true });
     },

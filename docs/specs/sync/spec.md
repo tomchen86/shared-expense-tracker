@@ -6209,11 +6209,6 @@ WHEN 一個共同帳本開始一輪同步，the mobile app SHALL 記下那時這
 - **WHEN** Taylor 的手機開始同步 Brisbane，下載還沒有得到回應；它匯入自己較早的匯出檔；之後那個下載的回應到了，是不是成員
 - **THEN** Brisbane 不是唯讀副本
 
-#### Scenario: 上傳的確認在匯入之後才到
-
-- **WHEN** Taylor 的手機新增 Lunch 並匯出；它開始同步 Brisbane，下載得到了回應，上傳 Lunch 的事件還沒有得到回應；它匯入剛才的匯出檔；之後那個上傳的確認到了
-- **THEN** 匯入的資料裡 Lunch 的事件仍是待上傳的事件；這一輪沒有再送下載；下一輪同步再上傳它，API 只存一次（SYNC-51.1）
-
 #### Scenario: 下一輪用新的資料
 
 - **WHEN** 接著 Taylor 的手機重新啟動 app

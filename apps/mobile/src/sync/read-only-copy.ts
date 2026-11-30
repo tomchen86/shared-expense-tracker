@@ -18,6 +18,11 @@ export interface ReadOnlyCopy {
   unsent: number;
   /** Whether the API said that another phone took this phone's place (SYNC-330.2). */
   takenOver?: boolean;
+  /**
+   * Whether the API said that a transfer moved this phone's place to another phone
+   * (SYNC-330.2). #145: nothing records it yet.
+   */
+  transferred?: boolean;
 }
 
 /** What makes the group a read-only copy on this phone; undefined when it is none. */

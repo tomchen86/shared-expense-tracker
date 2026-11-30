@@ -36,3 +36,11 @@ export {
   type LeaveResult,
   type RemoveResult,
 } from './removal';
+// Moving to a new phone with a transfer code, for callers outside this folder.
+export {
+  createTransferCode,
+  moveWithTransferCode,
+  type CreateTransferCodeResult,
+  type MoveResult,
+  type TransferSummary,
+} from './transfer';

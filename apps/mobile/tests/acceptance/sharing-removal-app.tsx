@@ -32,6 +32,8 @@ export const NO_MEMBER_BANNER =
   "You're no longer a member of this group. This copy is read-only and won't update.";
 export const TAKEN_OVER_BANNER =
   "Another phone took over your place in this group. This copy is read-only and won't update.";
+export const TRANSFERRED_BANNER =
+  "You moved this group to another phone. This copy is read-only and won't update.";
 export const LEFT_BANNER =
   "You left this group. This copy is read-only and won't update.";
 export const LAPSED_BANNER =

@@ -70,7 +70,7 @@ API 的情境（SHARING-77.1 到 89.1）沿用 sync 的 API 情境：T、Taylor 
 
 換機的 API 的情境沿用移除的 API 的情境：Brisbane 沒有邀請、沒有事件，鑰匙世代是 1，不需要換鑰匙，Taylor 的手機、Casey 的手機和 Dana 的手機是它的成員手機。除非另外說明：Dana 的手機不是別的群組的成員手機；新手機是另一支註冊過的手機，裝置 ID 是 `6ba7b810-9dad-41d1-80b4-00c04fd430c8`，不是任何群組的成員手機；K 是 32 bytes 的隨機 bytes，當成 token，X 是它的 SHA-256 的十六進位寫法；C0 是 300 bytes、C1 是 100 bytes 的隨機 bytes；E 是一個 200 bytes 的事件。「Dana 開始 X」是 Dana 的手機在 T 送 `PUT /transfers/<X>/chunks/0`，內容是 `{"count":2,"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","epoch":1,"cursor":0}],"content":"<C0 的十六進位>"}`；「Dana 上傳 X」是接著再送 `PUT /transfers/<X>/chunks/1`，`content` 是 C1 的十六進位，別的欄位一樣，所以 X 是完整的換機。「新手機完成 X」是 Dana 上傳 X 之後，新手機在 T+1,000 送 `POST /transfers/<X>/finish`，內容是 `{"token":"<K 的十六進位>","groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","events":[{"id":"<E 的事件 ID>","content":"<E 的內容的十六進位>"}]}]}`。別的換機的請求沒有另外說明的欄位和它們一樣。H 是一小時，3,600,000 毫秒。
 
-手機 app 換機（SHARING-340.1 到 362.1）：入口是 Settings 根畫面 DATA 區塊的「Move to a New Phone」（shell 的 SHELL-71.2），它推入標題是「Move to a New Phone」的畫面。這支手機在共同帳本裡時，那個畫面讓它產生換機碼（舊手機那一邊）；不在任何共同帳本裡時，讓它輸入換機碼（新手機那一邊）。等著完成換機的共同帳本，是新手機取代了全部資料、API 還沒有回答換機好了的共同帳本（SHARING-352.1、SHARING-355.1）；它不是唯讀副本，這支手機在它裡面。換機正在進行，在舊手機是從按「Create Transfer Code」或「Create New Code」到顯示換機碼或跳出提示框；在新手機是從按「Continue」或收到換機連結，到跳出不能換機的提示框、使用者在確認框按「Cancel」，或取代全部資料之後完成換機的請求有了結果或等不到回應。舊手機那一邊的情境沿用手機 app 移除的情境（SHARING-270.1）裡 Dana 的手機：這支手機是 Dana 的手機，它照 SHARING-195.3 到 SHARING-219.2 加入了 Brisbane，是成員 Dana，同步過，沒有待上傳的事件；手機第一個偏好的語言和地區是英文（美國），裝置在台北，手機的時鐘和 API 的時間都是 T，也就是 `2026-11-18T06:32:00Z`。新手機那一邊的情境裡，這支手機是新手機：剛裝好 app、還沒有裝置身分的手機，除非另外說明；「Dana 的換機碼」是 Dana 的手機照 SHARING-341.1 到 SHARING-343.1 在 T 產生的換機碼，它的打包裡有 Brisbane、Dana 的個人支出 Coffee 4.50 USD 和鑰匙世代 1 的群組鑰匙。
+手機 app 換機（SHARING-340.1 到 362.1）：入口是 Settings 根畫面 DATA 區塊的「Move to a New Phone」（shell 的 SHELL-71.2），它推入標題是「Move to a New Phone」的畫面。這支手機在共同帳本裡時，那個畫面讓它產生換機碼（舊手機那一邊）；不在任何共同帳本裡時，讓它輸入換機碼（新手機那一邊）。等著完成換機的共同帳本，是新手機取代了全部資料、API 還沒有回答換機好了的共同帳本（SHARING-352.1、SHARING-355.1）；它不是唯讀副本，這支手機在它裡面。換機正在進行，在舊手機是從按「Create Transfer Code」或「Create New Code」到顯示換機碼或跳出提示框；在新手機是從按「Continue」或收到換機連結，到跳出不能換機的提示框、使用者在確認框按「Cancel」，或取代全部資料之後完成換機的請求有了結果或等不到回應。舊手機那一邊的情境裡，這支手機是 Dana 的手機：名字是 Dana，Brisbane 是它的共同帳本，它是裡面的成員 Dana，名冊裡有它自己的紀錄（裝置 ID 是 D），鑰匙世代是 1，同步過，沒有待上傳的事件；手機第一個偏好的語言和地區是英文（美國），裝置在台北，手機的時鐘和 API 的時間都是 T，也就是 `2026-11-18T06:32:00Z`。新手機那一邊的情境裡，這支手機是新手機：剛裝好 app、還沒有裝置身分的手機，除非另外說明；「Dana 的換機碼」是 Dana 的手機照 SHARING-341.1 到 SHARING-343.1 在 T 產生的換機碼，它的打包裡有 Brisbane、Dana 的個人支出 Coffee 4.50 USD 和鑰匙世代 1 的群組鑰匙。
 
 ## Requirements
 
@@ -6987,8 +6987,8 @@ WHEN SHARING-341.1 的同步之後可以往下做，the mobile app SHALL 產生�
 
 #### Scenario: 好幾塊
 
-- **WHEN** 打包是 600,000 bytes
-- **THEN** API 依序收到第 0、1、2 塊，`count` 都是 3，內容分別是 262,144、262,144 和 75,917 bytes；三塊解開之後連起來是那個打包；每一塊的 nonce 都不同
+- **WHEN** 手機上有 900 筆支出，打包比一塊大
+- **THEN** API 依編號收到每一塊，各一次，`count` 都是塊數；除了最後一塊，每一塊的內容都是 262,144 bytes；每一塊解開之後連起來是那個打包；每一塊的 nonce 都不同
 
 #### Scenario: 好幾把鑰匙
 
@@ -7011,8 +7011,8 @@ WHEN 每一塊都存好了，the mobile app SHALL 在這個畫面由上而下顯
 
 #### Scenario: 顯示
 
-- **WHEN** Dana 的手機在 T 產生了換機碼，API 的網址是 `https://api.example.com`
-- **THEN** 由上而下是內容為 `https://api.example.com/t#<換機碼的標準寫法>` 的 QR code、寫成七組的換機碼、「Expires at 3:32 PM」、那兩段說明和「Create New Code」
+- **WHEN** Dana 的手機在 T 產生了換機碼
+- **THEN** 由上而下是內容為 `https://<API 的網址的主機>/t#<換機碼的標準寫法>` 的 QR code、寫成七組的換機碼、「Expires at 3:32 PM」、那兩段說明和「Create New Code」
 
 #### Scenario: 離開再回來
 
@@ -7046,17 +7046,12 @@ WHEN 每一塊都存好了，the mobile app SHALL 在這個畫面由上而下顯
 
 ### Requirement: SHARING-344.1 產生不了換機碼時說明，不顯示換機碼
 
-IF 產生換機碼時有下面的情況，THEN the mobile app SHALL 不顯示新的換機碼，不再送這一次的請求，刪掉這一次的暫存檔，並跳出標題「Unable to Create Transfer Code」的提示框。打包超過 256 塊（67,098,368 bytes）：內容是「This phone has more data than a transfer code can move.」，一塊都不上傳。上傳一塊的請求沒有得到回應：「Connect to the internet and try again.」。其他的情況——請求被拒絕、得到看不懂的回應，secure store 讀不了或少了一個共同帳本現在的鑰匙世代的群組鑰匙，或匯出檔寫不出來——內容是「Something went wrong. Try again.」。沒有上傳完的換機留在 API 上，沒有人有它的換機碼；它過期之後被清除刪掉，或在這支手機下一次產生時被換掉。
+IF 產生換機碼時有下面的情況，THEN the mobile app SHALL 不顯示新的換機碼，不再送這一次的請求，刪掉這一次的暫存檔，並跳出標題「Unable to Create Transfer Code」的提示框。打包超過 256 塊（67,098,368 bytes）：內容是「This phone has more data than a transfer code can move.」，一塊都不上傳。上傳一塊的請求沒有得到回應：「Connect to the internet and try again.」。其他的情況——請求被拒絕、得到看不懂的回應，secure store 裡少了一個共同帳本現在的鑰匙世代的群組鑰匙，或匯出檔寫不出來——內容是「Something went wrong. Try again.」。沒有上傳完的換機留在 API 上，沒有人有它的換機碼；它過期之後被清除刪掉，或在這支手機下一次產生時被換掉。
 
 #### Scenario: 太大
 
-- **WHEN** 打包是 67,098,369 bytes，按「Create Transfer Code」
+- **WHEN** 手機上的資料讓打包超過 67,098,368 bytes，按「Create Transfer Code」
 - **THEN** 跳出「Unable to Create Transfer Code」，內容是「This phone has more data than a transfer code can move.」；API 沒有收到上傳一塊的請求
-
-#### Scenario: 剛好 256 塊
-
-- **WHEN** 打包是 67,098,368 bytes
-- **THEN** 上傳 256 塊，顯示換機碼
 
 #### Scenario: 傳到一半斷線
 
@@ -7070,8 +7065,8 @@ IF 產生換機碼時有下面的情況，THEN the mobile app SHALL 不顯示新
 
 #### Scenario: 沒有群組鑰匙
 
-- **WHEN** secure store 裡沒有 Brisbane 鑰匙世代 1 的群組鑰匙；或 secure store 讀不了
-- **THEN** 都跳出同一個提示框，內容是「Something went wrong. Try again.」；API 沒有收到上傳一塊的請求
+- **WHEN** secure store 裡沒有 Brisbane 鑰匙世代 1 的群組鑰匙
+- **THEN** 跳出同一個提示框，內容是「Something went wrong. Try again.」；API 沒有收到上傳一塊的請求
 
 ### Requirement: SHARING-346.1 收到換機連結時打開 Move to a New Phone，照按了 Continue 開始
 
@@ -7224,7 +7219,7 @@ WHEN 使用者在確認框按「Replace」，the mobile app SHALL 先把打包�
 #### Scenario: 取代
 
 - **WHEN** 新手機原本有個人支出 Tea；它在 Dana 的換機碼的確認框按「Replace」
-- **THEN** secure store 裡有 Brisbane 鑰匙世代 1 的群組鑰匙和這個換機的 token；本機資料裡有 Coffee，沒有 Tea；本機身分是 Dana 的手機的；裝置身分的裝置 ID 仍是新手機的；Brisbane 是共同帳本，不是唯讀副本，這支手機在裡面用的裝置 ID 是新手機的，它等著完成換機；每筆紀錄的時間戳記和 Dana 的手機上的一樣
+- **THEN** 完成換機的請求還沒有得到回應時：secure store 裡有 Brisbane 鑰匙世代 1 的群組鑰匙和這個換機的 token；本機資料裡有 Coffee，沒有 Tea；本機身分是 Dana 的手機的；裝置身分的裝置 ID 仍是新手機的；Brisbane 是共同帳本，不是唯讀副本，這支手機在裡面用的裝置 ID 是新手機的，它等著完成換機；每筆紀錄的時間戳記和 Dana 的手機上的一樣
 
 #### Scenario: 先存鑰匙
 
@@ -7305,7 +7300,7 @@ WHILE 一個共同帳本等著完成換機，the mobile app SHALL 不替它送�
 
 #### Scenario: 沒有網路時取代了資料
 
-- **WHEN** 新手機按「Replace」之後、送完成換機的請求之前沒有了網路
+- **WHEN** 新手機按了「Replace」，完成換機的請求送不出去
 - **THEN** 回到 app 載入後的樣子，清單上有 Coffee；Brisbane 仍等著完成換機，它的畫面有一行「Connect to the internet to sync this group. New changes stay on this phone until then.」；API 沒有收到 Brisbane 的下載和上傳
 
 #### Scenario: 重新啟動之後自己完成

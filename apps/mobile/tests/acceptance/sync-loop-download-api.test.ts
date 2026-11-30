@@ -175,8 +175,8 @@ describe('SYNC-95.1', () => {
   });
 });
 
-describe('SYNC-68.2', () => {
-  test('[SYNC-68.2] downloads, then uploads what is unsent, then downloads again, and sends nothing else', async () => {
+describe('SYNC-68.3', () => {
+  test('[SYNC-68.3] downloads, then uploads what is unsent, then downloads again, and sends nothing else', async () => {
     const { a, brisbane, key } = await twoPhones();
     await addExpense(a);
     const [dinner] = await unsent(a);
@@ -200,7 +200,7 @@ describe('SYNC-68.2', () => {
     expect(await unsent(a)).toEqual([]);
   });
 
-  test('[SYNC-68.2] sends no upload when nothing is unsent', async () => {
+  test('[SYNC-68.3] sends no upload when nothing is unsent', async () => {
     const { a, brisbane } = await twoPhones();
     const from = mark();
 
@@ -211,7 +211,7 @@ describe('SYNC-68.2', () => {
     ]);
   });
 
-  test('[SYNC-68.2] applies what another phone uploaded before it uploads its own change', async () => {
+  test('[SYNC-68.3] applies what another phone uploaded before it uploads its own change', async () => {
     const setup = await twoPhones();
     const { a, b, brisbane, key } = setup;
     const [lunch] = await uploadAs(b, key, [await expenseOf(setup, 'Lunch')]);
@@ -232,7 +232,7 @@ describe('SYNC-68.2', () => {
     ).toEqual([lunch, dinner.id]);
   });
 
-  test('[SYNC-68.2] syncs the one ledger, and leaves the other ledgers and the personal data alone', async () => {
+  test('[SYNC-68.3] syncs the one ledger, and leaves the other ledgers and the personal data alone', async () => {
     const { a, brisbane, tokyo } = await twoPhones({ tokyoShared: true });
     await addExpense(a);
     await addExpense(a, { title: 'Sushi', group: tokyo });
