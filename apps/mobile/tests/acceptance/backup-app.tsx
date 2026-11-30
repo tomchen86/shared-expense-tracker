@@ -852,13 +852,25 @@ export async function withAnExportTimeThatIsNoTime(
  * export has in the tables and columns that version had, and the export's own
  * tables as they are. A table that a later migration makes is left for the upgrade.
  */
-export async function fromBeforeChartTypes(file: string): Promise<string> {
-  const copy = path.join(outside(), path.basename(file));
-  const chartTypes = appMigrations.findIndex((sql) =>
-    sql.includes('chartType'),
+export const fromBeforeChartTypes = (file: string): Promise<string> =>
+  fromBefore(
+    file,
+    appMigrations.findIndex((sql) => sql.includes('chartType')),
   );
+
+/**
+ * `file` as the version of the app before its last migration would have exported it,
+ * made as `fromBeforeChartTypes` makes its file: it has whatever that version had, so a
+ * shared ledger of the file is still one.
+ */
+export const fromBeforeLastMigration = (file: string): Promise<string> =>
+  fromBefore(file, appMigrations.length - 1);
+
+/** `file` as the version of the app that had only the first `count` migrations would have exported it. */
+async function fromBefore(file: string, count: number): Promise<string> {
+  const copy = path.join(outside(), path.basename(file));
   const older = openNodeDatabase(copy);
-  await runMigrations(older, appMigrations.slice(0, chartTypes));
+  await runMigrations(older, appMigrations.slice(0, count));
   await older.close();
   const known = await appTables();
 

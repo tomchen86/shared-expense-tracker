@@ -1,9 +1,9 @@
 import { Buffer } from 'node:buffer';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { Alert } from 'react-native';
+import { ActionSheetIOS, Alert } from 'react-native';
 import { screen, waitFor } from '@testing-library/react-native';
 import { decrypt } from '@shared-expense/domain/crypto';
 import { listGroups } from '../../src/groups';
@@ -22,7 +22,7 @@ import {
   failWritesAfter,
   fileWith,
   fromANewerVersion,
-  fromBeforeChartTypes,
+  fromBeforeLastMigration,
   importFile,
   lastAlertButtons,
   newPhone,
@@ -56,11 +56,12 @@ import {
   registrationsReceived,
   removeWorld,
   resetWorld,
-  secureStore,
   secureStoreEntries,
   settled,
   addSecureStoreEntry,
+  failSecureStoreDeletes,
   failSecureStoreWrites,
+  failSecureStoreWritesExcept,
   secureStoreWorks,
 } from './sharing-app';
 import {
@@ -224,6 +225,10 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.useFakeTimers({ now: T });
   jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  // Members' menus are action sheets on iOS; the tests read and answer what they were given.
+  jest
+    .spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
+    .mockImplementation(() => undefined);
   resetPhones();
   resetPhone();
   resetWorld();
@@ -259,6 +264,35 @@ const MANY = Array.from({ length: 900 }, (_, index) => ({
 }));
 
 type Options = Parameters<typeof danasTransfer>[0];
+
+/**
+ * Brisbane's roster on Dana's phone also has the phone that let Dana's in, standing for
+ * Taylor. The API names that phone among the member devices when the group needs a
+ * rotation, and a phone rotates only for devices its roster knows (SHARING-275.1).
+ */
+const withTaylorsPhone: Options = {
+  then: async (database, { groups }) => {
+    const taylor = (await listGroups(database))
+      .find(({ id }) => id === groups.Brisbane)!
+      .members.find(({ name }) => name === 'Taylor')!;
+    await applySyncEvents(database, groups.Brisbane, [
+      relayed(
+        created(
+          'device' as never,
+          OTHER_DEVICE,
+          { ms: T - 70_000, counter: 0, device: OTHER_DEVICE },
+          {
+            member: {
+              memberId: taylor.id,
+              userId: randomUUID(),
+              boxKey: hex(new Uint8Array(randomBytes(32))),
+            },
+          },
+        ),
+      ),
+    ]);
+  },
+};
 
 interface Ready {
   dana: Uploaded;
@@ -704,7 +738,7 @@ describe('SHARING-349.1', () => {
       change: async ({ file }) => ({
         file: new Uint8Array(
           fs.readFileSync(
-            await fromBeforeChartTypes(fileWith('older.sqlite', file)),
+            await fromBeforeLastMigration(fileWith('older.sqlite', file)),
           ),
         ),
       }),
@@ -839,9 +873,7 @@ describe('SHARING-352.1', () => {
     const before = dataIn(phone.database);
     // The first write of the replacement fails, and nothing can be deleted from the secure
     // store: what it holds afterwards is what the app stored before it wrote any data.
-    jest
-      .spyOn(secureStore, 'deleteItemAsync')
-      .mockRejectedValue(new Error('The secure store cannot delete'));
+    failSecureStoreDeletes();
     failWritesAfter(0);
 
     await pressAlertButton('Replace');
@@ -879,14 +911,8 @@ describe('SHARING-352.1', () => {
     await toConfirmation();
     const before = alertsShown().length;
     const data = dataIn(phone.database);
-    const store = secureStore.setItemAsync.bind(secureStore);
-    jest
-      .spyOn(secureStore, 'setItemAsync')
-      .mockImplementation((key: string, ...rest: [string, object?]) =>
-        key.startsWith('group-key.')
-          ? store(key, ...rest)
-          : Promise.reject(new Error('The secure store is full')),
-      );
+    // The group key is stored, and the token after it is not.
+    failSecureStoreWritesExcept('group-key.');
 
     await pressAlertButton('Replace');
 
@@ -1126,7 +1152,7 @@ describe('SHARING-354.1', () => {
   });
 
   test('[SHARING-354.1] syncs the ledger once the transfer is finished, and rotates its key when the API says it needs one', async () => {
-    const { brisbane, from } = await ready();
+    const { brisbane, from } = await ready(withTaylorsPhone);
     await toConfirmation();
 
     await replace();
@@ -1145,7 +1171,7 @@ describe('SHARING-354.1', () => {
   });
 
   test('[SHARING-354.1] sends the same event when it finishes again, and uploads a change made meanwhile only afterwards', async () => {
-    const { dana, brisbane, phone, from } = await ready();
+    const { dana, brisbane, phone, from } = await ready(withTaylorsPhone);
     const restore = noNetworkFor(isFinishSent);
     await toConfirmation();
     await replace();

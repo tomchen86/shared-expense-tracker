@@ -94,7 +94,8 @@ export type Route = (
 interface World {
   entries: Map<string, StoreEntry>;
   storeReads: 'work' | 'fail';
-  storeWrites: 'work' | 'fail';
+  /** `except`: only entries whose name starts with it are stored. */
+  storeWrites: 'work' | 'fail' | { except: string };
   storeDeletes: 'work' | 'fail';
   /** While a test holds the secure store's writes, they wait for this. */
   writesHeld: Promise<void> | undefined;
@@ -171,7 +172,11 @@ function storeSet(key: string, value: unknown, options?: object) {
       'Invalid value provided to SecureStore. Values must be strings; consider JSON-encoding your values if they are serializable.',
     );
   }
-  if (world().storeWrites === 'fail') {
+  const writes = world().storeWrites;
+  if (
+    writes === 'fail' ||
+    (typeof writes === 'object' && !key.startsWith(writes.except))
+  ) {
     throw new Error('Could not encrypt the value for SecureStore');
   }
   const kept = { ...(options as Record<string, unknown> | undefined) };
@@ -238,6 +243,14 @@ export function emptySecureStore() {
 
 export function failSecureStoreWrites() {
   world().storeWrites = 'fail';
+}
+
+/**
+ * From now on writing an entry whose name does not start with `prefix` reports an error.
+ * Entries whose name does are stored, and deleting works.
+ */
+export function failSecureStoreWritesExcept(prefix: string) {
+  world().storeWrites = { except: prefix };
 }
 
 /** From now on reading the secure store reports an error, as before the first unlock. */
