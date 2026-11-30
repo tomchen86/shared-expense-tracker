@@ -160,6 +160,7 @@ export function MoveScreen() {
             editable={!transfer.busy}
             autoCorrect={false}
             autoCapitalize="characters"
+            keyboardType="ascii-capable"
             spellCheck={false}
             style={[styles.field, { color: colors.text }]}
           />
@@ -196,5 +197,6 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   note: { fontSize: 15, lineHeight: 20 },
   button: { minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' },
-  field: { fontSize: 17, minHeight: 44, paddingHorizontal: 16 },
+  // 15 points: at 17 an iPhone's field cuts a whole code short (34 characters).
+  field: { fontSize: 15, minHeight: 44, paddingHorizontal: 16 },
 });
