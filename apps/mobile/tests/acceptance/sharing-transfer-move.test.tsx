@@ -166,7 +166,7 @@ import { changed, created, relayed } from './sync-app';
 import { OTHER_DEVICE, startEventApi } from './sync-screens-app';
 import { pullDown } from './sync-status-app';
 
-// Runs on iOS. The new phone's side of a transfer (SHARING-346.1 to 362.1, ADR-0048). The
+// Runs on iOS. The new phone's side of a transfer (SHARING-346.1 to 362.2, ADR-0048). The
 // API holds the transfer of Dana's phone, put together here from the export file that
 // phone's app makes (sharing-transfer-app). The whole app then starts on another phone,
 // which was never used unless a test says otherwise, and the tests enter the code on Move
@@ -1536,7 +1536,7 @@ describe('SHARING-359.1', () => {
   });
 });
 
-describe('SHARING-362.1', () => {
+describe('SHARING-362.2', () => {
   /** A phone that imported the export file of Dana's phone: its authorization has lapsed, and Brisbane is a copy. */
   async function lapsed() {
     const dana = await danasTransfer();
@@ -1549,7 +1549,7 @@ describe('SHARING-362.1', () => {
     return { dana, phone };
   }
 
-  test('[SHARING-362.1] registers a new device identity on a phone whose authorization lapsed, and asks for the transfer with it', async () => {
+  test('[SHARING-362.2] registers a new device identity on a phone whose authorization lapsed, and asks for the transfer with it', async () => {
     const { dana } = await lapsed();
     const registered = registrationsReceived().length;
 
@@ -1566,7 +1566,7 @@ describe('SHARING-362.1', () => {
     expect(received().filter(isChunkDownload)).not.toEqual([]);
   });
 
-  test('[SHARING-362.1] holds the ledger as a shared ledger of the new device once the transfer is finished', async () => {
+  test('[SHARING-362.2] holds the ledger as a shared ledger of the new device once the transfer is finished', async () => {
     const { dana, phone } = await lapsed();
     await toConfirmation();
 
@@ -1576,5 +1576,29 @@ describe('SHARING-362.1', () => {
     expect(await copyOn(phone, dana.groups.Brisbane)).toBeUndefined();
     expect(finishes()[0].deviceId).toBe(await deviceOn(phone));
     expect(finishes()[0].deviceId).not.toBe(dana.device);
+  });
+
+  test('[SHARING-362.2] says the data could not be moved, sends nothing and stays as it was, when the phone cannot get a new device identity', async () => {
+    const { dana, phone } = await lapsed();
+    const registered = registrationsReceived().length;
+    const from = mark();
+    const before = alertsShown().length;
+    const device = await deviceOn(phone);
+    failSecureStoreWrites();
+
+    await enter();
+
+    expect(await alertNumber(before + 1)).toEqual([
+      UNABLE_TO_MOVE,
+      NOT_WRITTEN,
+    ]);
+    secureStoreWorks();
+    expect(registrationsReceived()).toHaveLength(registered);
+    expect(transferRequests(from)).toEqual([]);
+    expect(await deviceOn(phone)).toBe(device);
+    expect(await copyOn(phone, dana.groups.Brisbane)).toMatchObject({
+      reason: 'lapsed',
+    });
+    expect(codeField()!.props.value).toBe(shownCode(CODE));
   });
 });

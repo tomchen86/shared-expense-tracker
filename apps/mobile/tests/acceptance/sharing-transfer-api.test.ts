@@ -180,7 +180,7 @@ const copyOn = (phone: Phone, brisbane: string) =>
 const personalTitles = async (phone: Phone) =>
   (
     await phone.database.all<{ title: string }>(
-      'SELECT title FROM expenses WHERE groupId IS NULL',
+      'SELECT title FROM expenses WHERE spaceId NOT IN (SELECT id FROM groups)',
     )
   ).map(({ title }) => title);
 
@@ -263,10 +263,15 @@ describe('SHARING-360.1', () => {
       expect(all.filter((title) => title === 'Lunch')).toHaveLength(1);
       expect(all.filter((title) => title === 'Tram')).toHaveLength(1);
     }
+    // Lunch and Tram, and what the rotation left each phone to send: both revoke the
+    // invite Taylor's phone made before the old phone left the roster (SHARING-284.1).
     const added = (await storedEvents(brisbane)).slice(stored);
-    expect(added).toHaveLength(2);
-    expect(added.map(({ epoch }) => epoch)).toEqual([2, 2]);
+    expect(added.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(added.map(({ epoch }) => epoch))).toEqual(new Set([2]));
     expect(added.map(({ deviceId: by }) => by)).toContain(N);
+    expect(added.map(({ deviceId: by }) => by)).toContain(
+      await deviceId(taylor),
+    );
   });
 
   test('[SHARING-360.1] leaves the old phone a read-only copy that knows it was moved, with no key, and its personal expenses as they were', async () => {
