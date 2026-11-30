@@ -7112,6 +7112,16 @@ WHEN 系統把一條換機連結（SHARING-333.1）交給 app，不管是用它�
 - **WHEN** 系統交來 `shared-expense-tracker://t#0123`
 - **THEN** 沒有打開 Move to a New Phone，也沒有打開 Join Group
 
+#### Scenario: Settings 已經打開了別的畫面
+
+- **WHEN** 新手機在 Settings 分頁打開了 Manage Categories，系統交來 Dana 的換機連結
+- **THEN** Settings 分頁只有根畫面和 Move to a New Phone，沒有 Manage Categories；文字欄位是那組換機碼寫成七組的樣子
+
+#### Scenario: 等著完成換機時
+
+- **WHEN** 新手機取代了資料，完成換機的請求送不出去，Brisbane 等著完成換機；系統交來另一組換機碼的換機連結
+- **THEN** 選中 Settings 分頁，Move to a New Phone 是「Try Again」那一邊，沒有文字欄位；沒有跳出提示框，API 沒有收到換機的請求
+
 ### Requirement: SHARING-347.1 文字欄位裡是換機碼時才能按 Continue
 
 WHILE 文字欄位的文字照 SHARING-331.1 讀不是換機碼，the mobile app SHALL 讓「Continue」停用；是換機碼時可以按。輸入時不改使用者打的字：小寫、空白和 `-` 都留著。
@@ -7173,6 +7183,11 @@ IF 問換機或下載一塊的請求沒有成功，或下載的東西用不了�
 
 - **WHEN** 新手機沒有網路，按「Continue」；或問到了換機，下載第 0 塊時沒有得到回應
 - **THEN** 都跳出「Unable to Move Data」，內容是「Connect to the internet and try again.」；本機資料沒有變
+
+#### Scenario: 沒有 API 的網址
+
+- **WHEN** app 建置時沒有給 API 的網址，新手機輸入換機碼，按「Continue」
+- **THEN** 跳出同一個提示框；API 沒有收到任何請求，本機資料沒有變，文字欄位的字還在
 
 #### Scenario: 解不開或不是打包
 

@@ -63,7 +63,8 @@ The owner decided on 2026-11-30, after the measurements below:
 
 ### A sync in flight
 
-- Every request of a sync round is made as the device, and for the ledger, that the round read when it began. When the local data has been replaced since, by an import or a transfer, the round ends: it sends nothing more, writes nothing, and does not make the ledger a read-only copy. The next round reads the new data.
+- The downloads and uploads of a sync round are made as the device, and for the ledger, that the round read when it began. When the local data has been replaced since, by an import or a transfer, the round ends: it starts no further download, uploads none of the events the replacement brought in, writes nothing of a page, a confirmation or a refusal that arrives late, and does not make the ledger a read-only copy. The next round reads the new data.
+- The rule stops at downloads and uploads. A snapshot being fetched, keys being fetched, a rotation, a snapshot being uploaded for another device, or a revocation of invites that is under way when the data is replaced runs to its end, and the round ends after it. A key is the group's whichever data the phone holds, and a snapshot is merged only into a ledger whose cursor is behind it, so neither is wrong for the data it lands in. Binding them to the round would pass it through every request and write of the two modules that removal and approval also use, for a case that only an import during one of those requests reaches: a new phone is in no shared ledger before a transfer replaces its data.
 
 ## Consequences
 
