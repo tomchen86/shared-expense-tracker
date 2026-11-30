@@ -411,7 +411,7 @@ export async function moveWithTransferCode(
   confirm: (summary: TransferSummary) => Promise<boolean>,
 ): Promise<MoveResult> {
   const fail = (reason: Failure): MoveResult => ({ outcome: 'failed', reason });
-  // A lapsed identity is renewed first, which makes its ledgers copies (SHARING-362.1).
+  // A lapsed identity is renewed first, which makes its ledgers copies (SHARING-362.2).
   if (
     !(await renewBeforeCopyConfirmation(database).then(
       () => true,
