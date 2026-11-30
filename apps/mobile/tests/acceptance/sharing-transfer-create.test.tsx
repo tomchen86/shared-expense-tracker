@@ -114,7 +114,7 @@ import {
 // whole app starts on Dana's phone, which is in the shared ledger Brisbane and has synced
 // (sharing-transfer-app), and the tests make a transfer code on Move to a New Phone and
 // read what the app uploads. At the end, what a sync in flight does once an import has
-// replaced the local data (SYNC-323.1).
+// replaced the local data (SYNC-323.2).
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: () =>
@@ -863,7 +863,7 @@ describe('SHARING-359.1', () => {
   });
 });
 
-describe('SYNC-323.1', () => {
+describe('SYNC-323.2', () => {
   const isDownload =
     (group: string) => (request: { method: string; path: string }) =>
       request.method === 'GET' &&
@@ -912,7 +912,7 @@ describe('SYNC-323.1', () => {
     body: '{"error":"not-a-member"}',
   });
 
-  test('[SYNC-323.1] writes nothing of a page that arrives after an import replaced the local data, and sends nothing more for that round', async () => {
+  test('[SYNC-323.2] writes nothing of a page that arrives after an import replaced the local data, and sends nothing more for that round', async () => {
     const { dana, brisbane, file, from } = await syncHeldAfterExport(
       ({ groups, keys }) => ({
         status: 200,
@@ -934,7 +934,7 @@ describe('SYNC-323.1', () => {
     );
   });
 
-  test('[SYNC-323.1] does not make the ledger a read-only copy for a refusal that arrives after an import replaced the local data', async () => {
+  test('[SYNC-323.2] does not make the ledger a read-only copy for a refusal that arrives after an import replaced the local data', async () => {
     const { dana, brisbane, file } = await syncHeldAfterExport(NOT_A_MEMBER);
 
     await importFile(file);
@@ -945,7 +945,7 @@ describe('SYNC-323.1', () => {
     expect(await copyOn(dana.phone, brisbane)).toBeUndefined();
   });
 
-  test('[SYNC-323.1] syncs the imported data from its own cursor the next time the app opens', async () => {
+  test('[SYNC-323.2] syncs the imported data from its own cursor the next time the app opens', async () => {
     const { dana, brisbane, file, app } =
       await syncHeldAfterExport(NOT_A_MEMBER);
     await importFile(file);
