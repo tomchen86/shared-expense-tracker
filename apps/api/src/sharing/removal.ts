@@ -30,11 +30,11 @@ type RemovalRefusal = EventApiRefusal | RotationRefusal;
  * devices, with their progress and whether they wait for a snapshot, the snapshots made
  * for them, their boxes and their handovers (SHARING-250.1, SHARING-254.1).
  */
-async function forgetDevices(
+export async function forgetDevices(
   tx: TransactionSql,
   groupId: string,
   deviceIds: readonly string[],
-  reason: 'rotation' | 'takeover' | 'leave',
+  reason: 'rotation' | 'takeover' | 'transfer' | 'leave',
 ) {
   // The IDs go as one JSON text, as an upload's event IDs do.
   const gone = tx`
@@ -45,8 +45,12 @@ async function forgetDevices(
       WHERE group_id = ${groupId} AND device_id = ANY (ARRAY(${gone}))
       RETURNING group_id, device_id
     ), replaced AS (
+      -- A member device has no replacement on record: admission forgot it (sharing/0007).
       INSERT INTO group_replaced_devices (group_id, device_id)
       SELECT group_id, device_id FROM members WHERE ${reason === 'takeover'}
+    ), transferred AS (
+      INSERT INTO group_transferred_devices (group_id, device_id)
+      SELECT group_id, device_id FROM members WHERE ${reason === 'transfer'}
     ), snapshots AS (
       DELETE FROM group_snapshots
       WHERE group_id = ${groupId} AND recipient = ANY (ARRAY(${gone}))

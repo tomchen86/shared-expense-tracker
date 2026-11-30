@@ -27,7 +27,8 @@ export interface LockedGroup {
 /** Only event uploads and downloads use the replacement mark in their response. */
 export type EventMembershipRefusal = {
   error: 'not-a-member';
-  replaced: boolean;
+  /** What replaced the device in this group, when something did (SHARING-305.1, 317.1). */
+  replaced: 'takeover' | 'transfer' | undefined;
 };
 
 async function lockGroupForDevice(
@@ -43,9 +44,11 @@ async function lockGroupForDevice(
     FROM groups g
     WHERE g.id = ${groupId} AND (
       EXISTS (SELECT FROM group_members WHERE group_id = g.id AND device_id = ${deviceId})
-      OR (${operation !== 'member'} AND EXISTS (
+      OR (${operation !== 'member'} AND (EXISTS (
         SELECT FROM group_replaced_devices WHERE group_id = g.id AND device_id = ${deviceId}
-      ))
+      ) OR EXISTS (
+        SELECT FROM group_transferred_devices WHERE group_id = g.id AND device_id = ${deviceId}
+      )))
     )
     ${operation === 'download' ? tx`FOR SHARE OF g` : tx`FOR UPDATE OF g`}`;
   return group;
@@ -77,16 +80,21 @@ async function lockEventGroup(
   operation: 'upload' | 'download',
 ): Promise<LockedGroup | EventMembershipRefusal> {
   const group = await lockGroupForDevice(tx, groupId, deviceId, operation);
-  if (!group) return { error: 'not-a-member', replaced: false };
-  const [access] = await tx<{ member: boolean; replaced: boolean }[]>`
+  if (!group) return { error: 'not-a-member', replaced: undefined };
+  const [access] = await tx<
+    { member: boolean; replaced: 'takeover' | 'transfer' | null }[]
+  >`
     SELECT EXISTS (
       SELECT FROM group_members WHERE group_id = ${groupId} AND device_id = ${deviceId}
-    ) AS member, EXISTS (
-      SELECT FROM group_replaced_devices WHERE group_id = ${groupId} AND device_id = ${deviceId}
-    ) AS replaced`;
+    ) AS member, CASE
+      WHEN EXISTS (SELECT FROM group_replaced_devices
+        WHERE group_id = ${groupId} AND device_id = ${deviceId}) THEN 'takeover'
+      WHEN EXISTS (SELECT FROM group_transferred_devices
+        WHERE group_id = ${groupId} AND device_id = ${deviceId}) THEN 'transfer'
+    END AS replaced`;
   return access.member
     ? group
-    : { error: 'not-a-member', replaced: access.replaced };
+    : { error: 'not-a-member', replaced: access.replaced ?? undefined };
 }
 
 /**

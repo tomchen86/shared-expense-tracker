@@ -106,9 +106,16 @@ export async function leaveSharedGroup(
   if (!url) return { outcome: 'failed' };
   try {
     // Changes not uploaded yet go first, whether or not this sync runs to its end.
-    await syncGroup(database, { apiUrl: url, groupId });
-    // That sync was told that this phone is no member device any more.
+    const synced = await syncGroup(database, { apiUrl: url, groupId });
+    // That sync was told that this phone is no member device any more, or that the
+    // transfer it waited to finish was refused (SHARING-356.1).
     if (await readOnlyCopyOf(database, groupId)) return { outcome: 'left' };
+    // Until the transfer is finished, the API may or may not count this phone in.
+    const [waiting] = await database.all(
+      'SELECT 1 FROM sync_groups WHERE groupId = ? AND transferEvent IS NOT NULL',
+      [groupId],
+    );
+    if (waiting) return { outcome: synced.noAnswer ? 'no-answer' : 'failed' };
     const answer = await sendApiRequest(database, {
       apiUrl: url,
       method: 'POST',

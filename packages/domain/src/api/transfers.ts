@@ -1,5 +1,11 @@
-import { GROUP_REFUSAL_STATUS, type UploadedEvent } from './group-events';
+import {
+  GROUP_REFUSAL_STATUS,
+  isUploadEventsRequest,
+  isUploadEventsResponse,
+  type UploadedEvent,
+} from './group-events';
 import { JOIN_REQUEST_REFUSAL_STATUS } from './join-requests';
+import { hasExactly, isHexContent, isId, isWhole } from './wire';
 
 // What the transfer API takes and answers (ADR-0048): an old phone uploads its bundle
 // in chunks under a transfer ID, and a new phone asks for it, downloads it and finishes
@@ -92,59 +98,126 @@ export const transferChunkPath = (transferId: string, index: number) =>
 export const transferFinishPath = (transferId: string) =>
   `/transfers/${transferId}/finish`;
 
-// #145: the implementer writes these. Until then each one throws, so the acceptance
-// tests fail on what they check.
-const todo = (): never => {
-  throw new Error('Not implemented: the transfer API (#145)');
-};
+const TRANSFER_ID = /^[0-9a-f]{64}$/;
+const isChunk = (value: unknown) => isHexContent(value, 41, 262_144);
+const isIndex = (value: unknown) =>
+  isWhole(value, 0) && value < TRANSFER_CHUNK_COUNT_LIMIT;
+
+/** Whether `items` has 1 to `limit` items, each passing `isItem`, holes included. */
+const isList = (
+  items: unknown,
+  limit: number,
+  isItem: (item: unknown) => boolean,
+): items is unknown[] =>
+  Array.isArray(items) &&
+  items.length >= 1 &&
+  items.length <= limit &&
+  [...items].every(isItem);
+
+const distinct = (ids: string[]) => new Set(ids).size === ids.length;
 
 /** Whether `value` is a transfer ID: 64 lowercase hexadecimal characters. */
 export function isTransferId(value: unknown): value is string {
-  void value;
-  return todo();
+  return typeof value === 'string' && TRANSFER_ID.test(value);
 }
 
 export function isUploadTransferChunkRequest(
   value: unknown,
 ): value is UploadTransferChunkRequest {
-  void value;
-  return todo();
+  return (
+    hasExactly(value, ['count', 'groups', 'content']) &&
+    isWhole(value.count, 1) &&
+    value.count <= TRANSFER_CHUNK_COUNT_LIMIT &&
+    isList(
+      value.groups,
+      TRANSFER_GROUP_LIMIT,
+      (group) =>
+        hasExactly(group, ['groupId', 'epoch', 'cursor']) &&
+        isId(group.groupId) &&
+        isWhole(group.epoch, 1) &&
+        isWhole(group.cursor, 0),
+    ) &&
+    distinct((value.groups as TransferGroup[]).map((group) => group.groupId)) &&
+    isChunk(value.content)
+  );
 }
 
 export function isTransferChunkStoredResponse(
   value: unknown,
 ): value is TransferChunkStoredResponse {
-  void value;
-  return todo();
+  return (
+    hasExactly(value, ['index', 'expiresAtMs']) &&
+    isIndex(value.index) &&
+    isWhole(value.expiresAtMs, 0)
+  );
 }
 
 export function isTransferResponse(value: unknown): value is TransferResponse {
-  void value;
-  return todo();
+  return (
+    hasExactly(value, ['count']) &&
+    isWhole(value.count, 1) &&
+    value.count <= TRANSFER_CHUNK_COUNT_LIMIT
+  );
 }
 
 export function isTransferChunkResponse(
   value: unknown,
 ): value is TransferChunkResponse {
-  void value;
-  return todo();
+  return hasExactly(value, ['content']) && isChunk(value.content);
 }
 
 export function isFinishTransferRequest(
   value: unknown,
 ): value is FinishTransferRequest {
-  void value;
-  return todo();
+  if (
+    !hasExactly(value, ['token', 'groups']) ||
+    !isTransferId(value.token) ||
+    !isList(
+      value.groups,
+      TRANSFER_GROUP_LIMIT,
+      (group) =>
+        hasExactly(group, ['groupId', 'events']) &&
+        isId(group.groupId) &&
+        // As an upload's events (SYNC-53.1).
+        isUploadEventsRequest({ epoch: 1, events: group.events }),
+    )
+  )
+    return false;
+  const groups = value.groups as FinishTransferRequest['groups'];
+  return (
+    distinct(groups.map((group) => group.groupId)) &&
+    distinct(groups.flatMap((group) => group.events.map((event) => event.id)))
+  );
 }
 
 export function isFinishTransferResponse(
   value: unknown,
 ): value is FinishTransferResponse {
-  void value;
-  return todo();
+  return (
+    hasExactly(value, ['groups']) &&
+    Array.isArray(value.groups) &&
+    [...value.groups].every(
+      (group) =>
+        hasExactly(group, ['groupId', 'events']) &&
+        isId(group.groupId) &&
+        isUploadEventsResponse({ events: group.events }),
+    )
+  );
 }
 
 export function isTransferRefusal(value: unknown): value is TransferRefusal {
-  void value;
-  return todo();
+  if (hasExactly(value, ['error'])) {
+    return (
+      value.error === 'no-transfer' ||
+      value.error === 'transfer-expired' ||
+      value.error === 'transfer-used' ||
+      value.error === 'transfer-stale'
+    );
+  }
+  return (
+    hasExactly(value, ['error', 'retryAfterMs']) &&
+    value.error === 'too-many-guesses' &&
+    isWhole(value.retryAfterMs, 1) &&
+    value.retryAfterMs <= TRANSFER_GUESS_WINDOW_MS
+  );
 }

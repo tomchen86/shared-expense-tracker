@@ -1,4 +1,8 @@
 import type { Sql } from './database/connect';
+import {
+  TRANSFER_GUESS_WINDOW_MS,
+  TRANSFER_LIFETIME_MS,
+} from '@shared-expense/domain/api';
 import { CLOCK_TOLERANCE_MS, REGISTRATION_WINDOW_MS } from './sharing/devices';
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1_000;
@@ -7,7 +11,10 @@ const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1_000;
  * Clears event prefixes, old request and registration records, and the cards and join
  * requests of expired invites (ADR-0033, SYNC-134.2 to SYNC-144.1, SYNC-151.1).
  * A snapshot goes when the group is cleared past it or it began over 30 days ago
- * (SYNC-147.1, SYNC-148.1). `now` is the API's time in milliseconds since the Unix epoch.
+ * (SYNC-147.1, SYNC-148.1). An unused transfer goes once it expires, a used one's
+ * record once the device that finished it is in none of its groups, and a guess after an
+ * hour (SYNC-321.1, SYNC-322.1). `now` is the API's time in milliseconds since the Unix
+ * epoch.
  *
  * It runs on Node as on Workers, on whatever client it is given. Only the Workers entry
  * file knows that a Cron trigger starts it (SYNC-145.2).
@@ -21,6 +28,16 @@ export async function cleanUp(sql: Sql, now: number): Promise<void> {
       WHERE accepted_at_ms < ${now - 2 * CLOCK_TOLERANCE_MS}`;
     await tx`DELETE FROM device_registrations
       WHERE registered_at_ms <= ${now - REGISTRATION_WINDOW_MS}`;
+    // Before the groups' lock: a finish holds its transfer's lock while it waits for
+    // its groups. Deleting a transfer deletes its groups, chunks and events.
+    await tx`DELETE FROM transfers t
+      WHERE (t.finished_by IS NULL AND t.started_at_ms <= ${now - TRANSFER_LIFETIME_MS})
+        OR (t.finished_by IS NOT NULL AND NOT EXISTS (
+          SELECT FROM transfer_groups tg JOIN group_members m
+            ON m.group_id = tg.group_id AND m.device_id = t.finished_by
+          WHERE tg.transfer_id = t.id))`;
+    await tx`DELETE FROM transfer_misses
+      WHERE missed_at_ms <= ${now - TRANSFER_GUESS_WINDOW_MS}`;
 
     // Uploads lock their group FOR UPDATE and downloads lock it FOR SHARE. The daily
     // sweep covers all groups, including any created while it waited for this lock.
@@ -29,7 +46,15 @@ export async function cleanUp(sql: Sql, now: number): Promise<void> {
     await tx`
       WITH cutoffs AS MATERIALIZED (
         SELECT g.id, greatest(
-          (SELECT min(coalesce(progress_cursor, 0)) FROM group_members WHERE group_id = g.id),
+          -- An unused transfer that has not expired counts as a member device's progress
+          -- (SYNC-134.2).
+          least(
+            (SELECT min(coalesce(progress_cursor, 0)) FROM group_members WHERE group_id = g.id),
+            (SELECT min(tg.cursor) FROM transfer_groups tg
+             JOIN transfers t ON t.id = tg.transfer_id
+             WHERE tg.group_id = g.id AND t.finished_by IS NULL
+               AND t.started_at_ms > ${now - TRANSFER_LIFETIME_MS})
+          ),
           (SELECT max(sequence) FROM group_events
            WHERE group_id = g.id AND received_at_ms < ${retainFromMs})
         ) AS through

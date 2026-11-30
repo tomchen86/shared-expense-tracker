@@ -1,7 +1,6 @@
 import {
   CONTINUE_STATUS,
   GROUP_REFUSAL_STATUS,
-  REPLACED_BY_TAKEOVER,
   REPLACED_HEADER,
   REFUSAL_STATUS,
   SNAPSHOT_NEEDED_BY_HEADER,
@@ -45,7 +44,7 @@ function refuse(
       {
         status,
         headers: refusal.replaced
-          ? { [REPLACED_HEADER]: REPLACED_BY_TAKEOVER }
+          ? { [REPLACED_HEADER]: refusal.replaced }
           : undefined,
       },
     );

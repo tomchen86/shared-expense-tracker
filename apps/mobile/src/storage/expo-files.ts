@@ -72,13 +72,9 @@ export async function pickFile(): Promise<string | undefined> {
   return picked.canceled ? undefined : toPath(picked.assets[0].uri);
 }
 
-// #145: the transfer reads the export file it packs and writes the one it downloads.
-// The implementer writes these two. Until then each throws.
-
 /** Resolves with the bytes of the file at `path`. */
 export async function readFileBytes(path: string): Promise<Uint8Array> {
-  void path;
-  throw new Error('Not implemented: reading a file (#145)');
+  return new File(toUri(path)).bytes();
 }
 
 /** Writes `bytes` as the file at `path`, replacing a file that is there. */
@@ -86,7 +82,5 @@ export async function writeFileBytes(
   path: string,
   bytes: Uint8Array,
 ): Promise<void> {
-  void path;
-  void bytes;
-  throw new Error('Not implemented: writing a file (#145)');
+  new File(toUri(path)).write(bytes);
 }

@@ -18,12 +18,12 @@ export interface ReadOnlyCopy {
   unsent: number;
   /** Whether the API said that another phone took this phone's place (SYNC-330.2). */
   takenOver?: boolean;
-  /**
-   * Whether the API said that a transfer moved this phone's place to another phone
-   * (SYNC-330.2). #145: nothing records it yet.
-   */
+  /** Whether the API said that a transfer moved this phone's place to another phone (SYNC-330.2). */
   transferred?: boolean;
 }
+
+/** What replaced this phone in a group, as the API's refusal said (SYNC-330.2). */
+export type Replacement = 'takeover' | 'transfer' | undefined;
 
 /** What makes the group a read-only copy on this phone; undefined when it is none. */
 export async function readOnlyCopyOf(
@@ -34,15 +34,21 @@ export async function readOnlyCopyOf(
     reason: ReadOnlyCopyReason;
     unsent: number;
     takenOver: number | null;
+    transferred: number | null;
   }>(
-    `SELECT s.readOnly AS reason, s.takenOver,
+    `SELECT s.readOnly AS reason, s.takenOver, s.transferred,
        (SELECT COUNT(*) FROM ${UNSENT_EVENTS} o WHERE o.groupId = s.groupId) AS unsent
      FROM sync_groups s WHERE s.groupId = ? AND s.readOnly IS NOT NULL`,
     [groupId],
   );
   if (!copy) return undefined;
-  const { reason, unsent, takenOver } = copy;
-  return { reason, unsent, ...(takenOver === 1 && { takenOver: true }) };
+  const { reason, unsent, takenOver, transferred } = copy;
+  return {
+    reason,
+    unsent,
+    ...(takenOver === 1 && { takenOver: true }),
+    ...(transferred === 1 && { transferred: true }),
+  };
 }
 
 /**
@@ -55,11 +61,17 @@ export async function makeReadOnlyCopy(
   database: SqlExecutor,
   groupId: string,
   reason: ReadOnlyCopyReason,
-  takenOver = false,
+  replacedBy?: Replacement,
 ): Promise<void> {
   await database.run(
-    'UPDATE sync_groups SET readOnly = ?, takenOver = ? WHERE groupId = ? AND readOnly IS NULL',
-    [reason, takenOver ? 1 : null, groupId],
+    `UPDATE sync_groups SET readOnly = ?, takenOver = ?, transferred = ?, transferEvent = NULL
+     WHERE groupId = ? AND readOnly IS NULL`,
+    [
+      reason,
+      replacedBy === 'takeover' ? 1 : null,
+      replacedBy === 'transfer' ? 1 : null,
+      groupId,
+    ],
   );
 }
 
@@ -92,16 +104,19 @@ export async function becomeReadOnlyCopy(
   database: Database,
   groupId: string,
   reason: ReadOnlyCopyReason,
-  takenOver = false,
+  replacedBy?: Replacement,
+  /** Throws, inside the transaction, when the copy is no longer this caller's to make. */
+  guard?: () => void,
 ): Promise<void> {
   const epoch = await database.transaction(async (tx) => {
+    guard?.();
     // 0 for a group whose keys are not this change's to delete.
     const [{ epoch }] = await tx.all<{ epoch: number }>(
       `SELECT COALESCE((SELECT epoch FROM sync_groups
          WHERE groupId = ? AND readOnly IS NULL), 0) AS epoch`,
       [groupId],
     );
-    await makeReadOnlyCopy(tx, groupId, reason, takenOver);
+    await makeReadOnlyCopy(tx, groupId, reason, replacedBy);
     return epoch;
   });
   await deleteGroupKeys(groupId, epoch);

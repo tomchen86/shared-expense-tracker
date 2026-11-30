@@ -5,6 +5,7 @@ import {
   EVENT_CONTENT_MINIMUM,
   GROUP_REFUSAL_STATUS,
   REPLACED_BY_TAKEOVER,
+  REPLACED_BY_TRANSFER,
   SNAPSHOT_NEEDED_STATUS,
   UPLOAD_EVENT_LIMIT,
   isContinueResponse,
@@ -21,7 +22,14 @@ import {
 import { decrypt } from '@shared-expense/domain/crypto';
 import { notifyExpensesChanged } from '../ledger/expenses';
 import { sendApiRequest, type ApiResult } from '../sharing/api-request';
-import { readDeviceIdentity } from '../sharing/device-identity';
+import {
+  readDeviceIdentity,
+  readStoredDevice,
+} from '../sharing/device-identity';
+import {
+  finishTransfer,
+  showTransferRefusal,
+} from '../sharing/transfer-finish';
 import type { Database, SqlExecutor } from '../storage';
 import {
   applyReceivedEvents,
@@ -34,12 +42,18 @@ import {
   rotateForGroup,
 } from './key-rotation';
 import { recordSyncEnd } from './notices';
-import { becomeReadOnlyCopy, type ReadOnlyCopyReason } from './read-only-copy';
+import {
+  becomeReadOnlyCopy,
+  type ReadOnlyCopyReason,
+  type Replacement,
+} from './read-only-copy';
 import {
   CONFIRMED_EVENT_IDS,
   UNSENT_EVENTS,
   requeueConfirmedEvents,
+  storeConfirmation,
 } from './records';
+import { localDataReplacements } from './replacements';
 import { fetchSnapshot, sendSnapshot } from './snapshots';
 import { checkUnsentStamps, recheckStamps, takeUploadedStamps } from './stamps';
 import {
@@ -86,10 +100,13 @@ function groupRefusalIn(
   )
     return undefined;
   if (said.error === 'not-a-member') {
-    follow.copy = {
-      reason: 'not-a-member',
-      takenOver: answer.replacedBy === REPLACED_BY_TAKEOVER,
-    };
+    const replacedBy: Replacement =
+      answer.replacedBy === REPLACED_BY_TAKEOVER
+        ? 'takeover'
+        : answer.replacedBy === REPLACED_BY_TRANSFER
+          ? 'transfer'
+          : undefined;
+    follow.copy = { reason: 'not-a-member', replacedBy };
   } else if (said.error === 'rotation-needed')
     follow.rotationFor = said.devices;
   return said;
@@ -109,6 +126,24 @@ interface Ledger {
 interface SyncTarget {
   apiUrl: string;
   groupId: string;
+}
+
+/** Ends a round whose local data an import or a transfer replaced (SYNC-323.1). */
+class RoundEnded extends Error {}
+
+/**
+ * A round of syncs of one ledger, with what follows them: every request is made as the
+ * device stored when it began, and once the local data has been replaced since, the
+ * round sends and writes nothing more (SYNC-323.1).
+ */
+interface Round {
+  deviceId: string | null;
+  /** Throws `RoundEnded` when the local data was replaced since the round began. */
+  check(): void;
+}
+
+interface RoundTarget extends SyncTarget {
+  round: Round;
 }
 
 async function readLedger(
@@ -131,7 +166,7 @@ async function readLedger(
  */
 interface Follow {
   /** Why the ledger becomes a read-only copy (SYNC-300.1, SYNC-301.1). */
-  copy?: { reason: ReadOnlyCopyReason; takenOver?: boolean };
+  copy?: { reason: ReadOnlyCopyReason; replacedBy?: Replacement };
   /** The member devices the API listed when it said the group needs a rotation (SHARING-275.1). */
   rotationFor?: string[];
   /**
@@ -272,6 +307,7 @@ async function storePage(
   page: EventsPageResponse,
   { events, stamps, stopped, maxEpoch, openedEpoch }: OpenedPage,
   receipt: { after: number; receivedAt: number },
+  round: Round,
 ): Promise<'next page' | 'downloaded' | 'end'> {
   // An empty page ends the download whatever it says: the cursor would not move.
   const ended = !page.more || page.events.length === 0;
@@ -280,6 +316,7 @@ async function storePage(
     ? page.events[0].sequence - 1
     : receipt.after;
   const stored = await database.transaction(async (tx) => {
+    round.check();
     const ledger = await readLedger(tx, groupId);
     // Against the cursor the database holds now: an import can have taken it back while
     // the page was on its way.
@@ -339,8 +376,10 @@ async function continueFrom(
   database: Database,
   groupId: string,
   after: number,
+  round: Round,
 ) {
   const requeued = await database.transaction(async (tx) => {
+    round.check();
     const { changes } = await tx.run(
       'UPDATE sync_groups SET cursor = ? WHERE groupId = ? AND cursor < ?',
       [after, groupId, after],
@@ -353,12 +392,12 @@ async function continueFrom(
 /** Downloads to the last page (SYNC-69.2) and returns its snapshot recipients, or nothing on an early end. */
 async function download(
   database: Database,
-  target: SyncTarget,
+  target: RoundTarget,
   phase: 'before upload' | 'after upload',
   end: SyncEnd,
   follow: Follow,
 ): Promise<string[] | undefined> {
-  const { apiUrl, groupId } = target;
+  const { apiUrl, groupId, round } = target;
   const keys = new Map<number, Uint8Array | undefined>();
   let tookSnapshot = false;
   let continued = false;
@@ -369,9 +408,10 @@ async function download(
       apiUrl,
       method: 'GET',
       path: `${eventsPath(groupId)}?after=${ledger.cursor}`,
-      deviceId: ledger.identity,
+      deviceId: round.deviceId,
       giveUpAfterMs: GIVE_UP_AFTER_MS,
     });
+    round.check();
     const receivedAt = Date.now();
     end.noAnswer = answer.outcome === 'no-answer';
     // Nothing was sent: the phone holds a device ID whose seed is gone (SYNC-301.1). It
@@ -386,16 +426,21 @@ async function download(
         answer.status === SNAPSHOT_NEEDED_STATUS &&
         isSnapshotNeededResponse(body)
       ) {
-        const { changes } = await database.run(
-          'UPDATE sync_groups SET waitsForSnapshot = 1 WHERE groupId = ? AND readOnly IS NULL AND waitsForSnapshot = 0',
-          [groupId],
-        );
+        const { changes } = await database.transaction((tx) => {
+          round.check();
+          return tx.run(
+            'UPDATE sync_groups SET waitsForSnapshot = 1 WHERE groupId = ? AND readOnly IS NULL AND waitsForSnapshot = 0',
+            [groupId],
+          );
+        });
         if (changes) notifyApplied(database, groupId);
         if (tookSnapshot) return;
         const snapshot = await fetchSnapshot(database, {
-          ...target,
+          apiUrl,
+          groupId,
           catchUp: true,
         });
+        round.check();
         end.noAnswer = snapshot.outcome === 'no-answer';
         // The snapshot it waits for is under a key epoch it has no key for (SYNC-170.1).
         if (snapshot.outcome === 'no-key') follow.keyMissing = {};
@@ -405,17 +450,21 @@ async function download(
       }
       if (answer.status === CONTINUE_STATUS && isContinueResponse(body)) {
         if (continued) return;
-        await continueFrom(database, groupId, body.after);
+        await continueFrom(database, groupId, body.after, round);
         continued = true;
         continue;
       }
     }
     if (answer.status !== 200 || !isEventsPageResponse(body)) return;
     const opened = await openPage(groupId, body, keys, ledger.maxEpoch);
-    const next = await storePage(database, groupId, body, opened, {
-      after: ledger.cursor,
-      receivedAt,
-    });
+    const next = await storePage(
+      database,
+      groupId,
+      body,
+      opened,
+      { after: ledger.cursor, receivedAt },
+      round,
+    );
     if (next === 'end') return;
     if (opened.stopped === 'key')
       follow.keyMissing = { stoppedAt: opened.stoppedAt };
@@ -484,40 +533,13 @@ function confirmedEvents(answer: ApiResult, events: readonly UnsentRow[]) {
     }));
 }
 
-/** Keep each confirmed event whose sequence is ahead of the cursor (SYNC-161.1). */
-async function storeConfirmation(
-  tx: SqlExecutor,
-  groupId: string,
-  events: readonly (UnsentRow & { sequence: number })[],
-) {
-  // Match the sent content too. A backup restored in flight can hold an earlier stamp.
-  const retained = await tx.run(
-    `WITH sent(id, content, sequence) AS (VALUES ${events.map(() => '(?, ?, ?)').join(', ')})
-     INSERT INTO sync_uploaded_events (eventId)
-     SELECT o.id FROM sent JOIN ${UNSENT_EVENTS} o ON o.id = sent.id AND o.content = sent.content
-     JOIN sync_groups g ON g.groupId = o.groupId
-     WHERE o.groupId = ? AND sent.sequence > g.cursor
-     ON CONFLICT (eventId) DO UPDATE SET resendPosition = NULL`,
-    [
-      ...events.flatMap(({ id, content, sequence }) => [id, content, sequence]),
-      groupId,
-    ],
-  );
-  const covered = await tx.run(
-    `DELETE FROM sync_outbox WHERE groupId = ? AND id NOT IN (${CONFIRMED_EVENT_IDS})
-     AND (id, content) IN (VALUES ${events.map(() => '(?, ?)').join(', ')})`,
-    [groupId, ...events.flatMap(({ id, content }) => [id, content])],
-  );
-  return retained.changes + covered.changes;
-}
-
 /**
  * Resolves with whether every unsent event went up. Even a partial upload can require a
  * second download, but only a completed one can send snapshots.
  */
 async function upload(
   database: Database,
-  { apiUrl, groupId }: SyncTarget,
+  { apiUrl, groupId, round }: RoundTarget,
   end: SyncEnd,
   follow: Follow,
 ): Promise<boolean> {
@@ -539,7 +561,12 @@ async function upload(
 
     const identity = await readDeviceIdentity(database);
     const key = await readGroupKey(groupId, epoch);
-    if (identity.status !== 'ready' || !key) break;
+    if (
+      identity.status !== 'ready' ||
+      identity.deviceId !== round.deviceId ||
+      !key
+    )
+      break;
     const { deviceId } = identity;
     const ids = events.map(({ id }) => id);
     const send = (underEpoch: number, underKey: Uint8Array) =>
@@ -567,6 +594,7 @@ async function upload(
       });
 
     let answer = await send(epoch, key);
+    round.check();
     let refusal = groupRefusalIn(answer, follow);
     if (refusal?.error === 'epoch') {
       // Once for a request, and only with the key of the epoch the API names (SYNC-79.1).
@@ -576,6 +604,7 @@ async function upload(
         break;
       }
       answer = await send(refusal.epoch, named);
+      round.check();
       refusal = groupRefusalIn(answer, follow);
     }
     end.noAnswer = answer.outcome === 'no-answer';
@@ -586,6 +615,7 @@ async function upload(
     if (confirmed) end.uploaded = true;
 
     const after = await database.transaction(async (tx) => {
+      round.check();
       const uploaded = confirmed
         ? await storeConfirmation(tx, groupId, confirmed)
         : 0;
@@ -609,10 +639,21 @@ async function upload(
 /** One sync of the ledger: a download, the uploads, and a download after a confirmed upload. */
 async function syncOnce(
   database: Database,
-  ledger: SyncTarget,
+  ledger: RoundTarget,
   follow: Follow,
 ): Promise<SyncEnd> {
   const end = { downloaded: false, uploaded: false, noAnswer: false };
+  // A ledger that waits to finish a transfer finishes it first (SHARING-355.1).
+  const [waiting] = await database.all(
+    'SELECT 1 FROM sync_groups WHERE groupId = ? AND transferEvent IS NOT NULL',
+    [ledger.groupId],
+  );
+  if (waiting) {
+    const finished = await finishTransfer(database, ledger.apiUrl);
+    ledger.round.check();
+    end.noAnswer = finished === 'no-answer';
+    if (finished !== 'finished') return end;
+  }
   let recipients = await download(
     database,
     ledger,
@@ -631,7 +672,12 @@ async function syncOnce(
   }
   if (!complete) return end;
   for (const deviceId of recipients) {
-    const snapshot = await sendSnapshot(database, { ...ledger, deviceId });
+    ledger.round.check();
+    const snapshot = await sendSnapshot(database, {
+      apiUrl: ledger.apiUrl,
+      groupId: ledger.groupId,
+      deviceId,
+    });
     if (snapshot.outcome !== 'uploaded') break;
   }
   return end;
@@ -645,51 +691,69 @@ async function syncOnce(
  */
 async function syncAndFollow(
   database: Database,
-  ledger: SyncTarget,
+  target: SyncTarget,
 ): Promise<SyncEnd> {
-  const { groupId } = ledger;
+  const { groupId } = target;
+  const start = localDataReplacements(database);
+  const round: Round = {
+    deviceId: (await readStoredDevice(database))?.deviceId ?? null,
+    check() {
+      if (localDataReplacements(database) !== start) throw new RoundEnded();
+    },
+  };
+  const ledger: RoundTarget = { ...target, round };
   let first: SyncEnd | undefined;
   let fetched = false;
   let rotated = false;
-  for (;;) {
-    const follow: Follow = {};
-    const end = await syncOnce(database, ledger, follow);
-    first ??= end;
-    if (follow.copy)
-      await becomeReadOnlyCopy(
-        database,
-        groupId,
-        follow.copy.reason,
-        follow.copy.takenOver,
-      );
-    await recordSyncEnd(database, groupId, end.noAnswer);
-    if (follow.copy) break;
-    if (follow.keyMissing && !fetched) {
-      fetched = true;
-      const saved = await fetchGroupKeys(
-        database,
-        ledger,
-        follow.keyMissing.stoppedAt,
-      ).catch(() => 0);
-      if (saved > 0) continue;
+  try {
+    for (;;) {
+      const follow: Follow = {};
+      const end = await syncOnce(database, ledger, follow);
+      first ??= end;
+      round.check();
+      if (follow.copy)
+        await becomeReadOnlyCopy(
+          database,
+          groupId,
+          follow.copy.reason,
+          follow.copy.replacedBy,
+          () => round.check(),
+        );
+      await recordSyncEnd(database, groupId, end.noAnswer);
+      // A refusal to finish a transfer is told once its sync has ended (SHARING-356.1).
+      showTransferRefusal(database);
+      if (follow.copy) break;
+      if (follow.keyMissing && !fetched) {
+        fetched = true;
+        const saved = await fetchGroupKeys(
+          database,
+          ledger,
+          follow.keyMissing.stoppedAt,
+        ).catch(() => 0);
+        round.check();
+        if (saved > 0) continue;
+      }
+      if (follow.rotationFor && !rotated) {
+        rotated = true;
+        const again = await rotateForGroup(
+          database,
+          ledger,
+          follow.rotationFor,
+        ).catch(() => false);
+        round.check();
+        if (again) continue;
+      }
+      // A device that left knows the invites made before it did (SHARING-284.1).
+      if (end.downloaded)
+        await revokeInvitesOfThoseWhoLeft(database, ledger).catch(
+          () => undefined,
+        );
+      break;
     }
-    if (follow.rotationFor && !rotated) {
-      rotated = true;
-      const again = await rotateForGroup(
-        database,
-        ledger,
-        follow.rotationFor,
-      ).catch(() => false);
-      if (again) continue;
-    }
-    // A device that left knows the invites made before it did (SHARING-284.1).
-    if (end.downloaded)
-      await revokeInvitesOfThoseWhoLeft(database, ledger).catch(
-        () => undefined,
-      );
-    break;
+  } catch (error) {
+    if (!(error instanceof RoundEnded)) throw error;
   }
-  return first;
+  return first ?? { downloaded: false, uploaded: false, noAnswer: false };
 }
 
 // One sync at a time

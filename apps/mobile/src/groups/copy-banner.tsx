@@ -27,7 +27,9 @@ export function CopyBanner({
       <Text style={{ color: colors.text, fontSize: 16 }}>
         {copy.takenOver
           ? "Another phone took over your place in this group. This copy is read-only and won't update."
-          : COPY_BANNERS[copy.reason]}
+          : copy.transferred
+            ? "You moved this group to another phone. This copy is read-only and won't update."
+            : COPY_BANNERS[copy.reason]}
       </Text>
       {copy.unsent > 0 && (
         <Text style={[styles.unsent, { color: colors.textMuted }]}>
