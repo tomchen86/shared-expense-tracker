@@ -235,7 +235,7 @@ const ATTACHED = 'export_file';
  * the later of the phone's and the file's latest sync stamps (BACKUP-13.3, BACKUP-27.1),
  * and then runs `adjust` in the same transaction. `replaceLocalData` runs the writes in
  * one transaction on the phone's connection, so a failure leaves the local data as it was.
- * A sync that began before ends with nothing written (SYNC-323.1).
+ * A sync that began before writes no answer to its downloads and uploads (SYNC-323.2).
  */
 export async function replaceWithExportFile(
   database: Database,

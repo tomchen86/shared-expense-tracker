@@ -125,13 +125,14 @@ interface SyncTarget {
   groupId: string;
 }
 
-/** Ends a round whose local data an import or a transfer replaced (SYNC-323.1). */
+/** Ends a round whose local data an import or a transfer replaced (SYNC-323.2). */
 class RoundEnded extends Error {}
 
 /**
- * A round of syncs of one ledger, with what follows them: every request is made as the
- * device stored when it began, and once the local data has been replaced since, the
- * round sends and writes nothing more (SYNC-323.1).
+ * A round of syncs of one ledger, with what follows them: its downloads and uploads are
+ * made as the device stored when it began. Once the local data has been replaced since,
+ * the round writes no answer to them and ends; a fetch of keys or a snapshot, a rotation
+ * or a revocation under way finishes first (SYNC-323.2).
  */
 interface Round {
   deviceId: string | null;
@@ -580,14 +581,17 @@ async function upload(
         giveUpAfterMs: GIVE_UP_AFTER_MS,
         // The stamps were checked against a clock the API has just corrected (SYNC-87.1).
         bodyAfterClockCorrection: async () => {
-          const checked = await database.transaction(async (tx) => ({
-            moved: await recheckStamps(tx, ids),
-            rows: await tx.all<UnsentRow>(
-              `SELECT o.id, o.content FROM json_each(?) sent
-               JOIN ${UNSENT_EVENTS} o ON o.id = sent.value ORDER BY sent.key`,
-              [JSON.stringify(ids)],
-            ),
-          }));
+          const checked = await database.transaction(async (tx) => {
+            round.check();
+            return {
+              moved: await recheckStamps(tx, ids),
+              rows: await tx.all<UnsentRow>(
+                `SELECT o.id, o.content FROM json_each(?) sent
+                 JOIN ${UNSENT_EVENTS} o ON o.id = sent.value ORDER BY sent.key`,
+                [JSON.stringify(ids)],
+              ),
+            };
+          });
           notify(database, checked.moved);
           events = checked.rows;
           return uploadBody(groupId, deviceId, underEpoch, underKey, events);
@@ -745,10 +749,12 @@ async function syncAndFollow(
         if (again) continue;
       }
       // A device that left knows the invites made before it did (SHARING-284.1).
-      if (end.downloaded)
+      if (end.downloaded) {
         await revokeInvitesOfThoseWhoLeft(database, ledger).catch(
           () => undefined,
         );
+        round.check();
+      }
       break;
     }
   } catch (error) {
