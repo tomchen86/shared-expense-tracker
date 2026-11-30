@@ -19,6 +19,8 @@ function appStateListeners() {
 
 async function appHears(state: AppStateStatus) {
   await act(async () => {
+    // React Native's AppState holds the new state before it tells the listeners.
+    (AppState as { currentState: AppStateStatus }).currentState = state;
     for (const hear of appStateListeners()) hear(state);
   });
   await settle();
@@ -26,6 +28,9 @@ async function appHears(state: AppStateStatus) {
 
 /** The user leaves the app: it hears, as React Native tells it, that it is in the background. */
 export const goesToBackground = () => appHears('background');
+
+/** The app stops being active without going to the background, as under Control Center on iOS. */
+export const becomesInactive = () => appHears('inactive');
 
 /** The user comes back to the app: it hears that it is active again. */
 export const comesToForeground = () => appHears('active');
