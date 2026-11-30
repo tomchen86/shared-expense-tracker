@@ -68,6 +68,8 @@ The owner decided on 2026-11-30, after the measurements below:
 - Personal expenses recorded on the old phone after the code was made are not in the bundle. The screen says so, and the code lasts an hour.
 - A shared-ledger change that the old phone records offline after the code was made, and has not uploaded when the transfer finishes, stays in the old phone's read-only copy. The banner counts it.
 - Between the import and the finish request the new phone shows the shared ledgers but does not sync them. When the request is refused for good, the new phone holds the moved data with read-only copies, and the move is done again from the old phone.
+- A new phone whose finish request succeeded while its answer was lost, and that does not open the app for 30 days, is told that no such transfer exists and turns its ledgers into read-only copies, while the API has it as the member device. It gets back in through an invite, as a phone that lost access does (ADR-0042).
+- The finish request is refused once the code has expired, so a move that was cut off after the import has to finish within the code's hour or be done again from the old phone.
 - A pending join request stays with the old phone, which can still be approved under its own identity.
 - The code is not stored, so restarting the app on the old phone means making a new code.
 - There is no way to cancel a code other than making a new one, which replaces it.

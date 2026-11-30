@@ -48,7 +48,9 @@ const ASSET_LINKS = '/.well-known/assetlinks.json';
 const INVITE = `/i/${CODE}`;
 
 const association = (...appIDs: string[]) => ({
-  applinks: { details: [{ appIDs, components: [{ '/': '/i/*' }] }] },
+  applinks: {
+    details: [{ appIDs, components: [{ '/': '/i/*' }, { '/': '/t' }] }],
+  },
 });
 
 const statement = (app: {
@@ -64,7 +66,7 @@ const statement = (app: {
 });
 
 describe('apple-app-site-association', () => {
-  test('[SHARING-60.2] names the configured iOS app and the invite paths, as JSON, with no redirect', async () => {
+  test('[SHARING-60.2] names the configured iOS app, the invite paths and the path of a transfer link, as JSON, with no redirect', async () => {
     const response = await (await api.start(EVERYTHING)).fetch(ASSOCIATION);
 
     expect(response.status).toBe(200);

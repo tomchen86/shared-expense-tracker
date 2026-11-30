@@ -11,6 +11,19 @@ import {
   bothInBrisbane,
   taylorWithBrisbaneAndCasey,
 } from './sharing-invites-api';
+import { rotationNeeded } from './sharing-removal-api';
+import {
+  HOUR,
+  TRANSFER,
+  brisbane,
+  expectFinished,
+  expectStored,
+  finish,
+  finishOf,
+  transferOf,
+  uploadAll,
+  uploadChunk,
+} from './sharing-transfers-api';
 import {
   BRISBANE,
   EMPTY_PAGE,
@@ -22,6 +35,7 @@ import {
   SMALLEST,
   TOKYO,
   answerHeaders,
+  callForHeaders,
   createGroup,
   download,
   downloadWith,
@@ -188,6 +202,62 @@ describe('SYNC-134.2', () => {
     await cleanUpAt();
     await cleanUpAt();
     expect(await databaseContents()).toEqual(cleared);
+  });
+
+  test('[SYNC-134.2] keeps the events after the cursor of a transfer that nobody has used yet, as it would for a member device', async () => {
+    const [taylor, casey] = await bothInBrisbane();
+    const sent = await store(taylor, 5);
+    await reach(taylor, 5);
+    await reach(casey, 5);
+    await uploadAll(transferOf(casey, { groups: [brisbane(1, 2)] }));
+
+    await cleanUpAt(T + 1_000);
+
+    await expectDeleted(sent[0], sent[1]);
+    await expectKept(sent[2], sent[3], sent[4]);
+  });
+
+  test("[SYNC-134.2] goes by the new device's progress once the transfer is finished: it deletes what that device has, and keeps the event the finish brought", async () => {
+    const [taylor, casey] = await bothInBrisbane();
+    const sent = await store(taylor, 5);
+    await reach(taylor, 5);
+    await reach(casey, 5);
+    const moving = transferOf(casey, { groups: [brisbane(1, 2)] });
+    await uploadAll(moving);
+    await cleanUpAt(T + 1_000);
+    const fresh = await registered();
+    const finishing = finishOf(moving);
+    const [brought] = finishing.groups[0].events;
+    expectFinished(await finish(fresh, moving.id, finishing), finishing, [[6]]);
+    expectPage(await download(fresh, BRISBANE, 2), {
+      events: [
+        ...relayedFrom(3, sent.slice(2), { by: taylor, at: T }),
+        relayed(brought, { sequence: 6, by: fresh, at: T }),
+      ],
+      more: false,
+    });
+    await reach(fresh, 5);
+
+    await cleanUpAt(T + 2_000);
+
+    await expectDeleted(...sent);
+    await expectKept(brought);
+  });
+
+  test('[SYNC-134.2] counts a transfer that lacks a chunk until it expires, and no transfer that has expired', async () => {
+    const [taylor, casey] = await bothInBrisbane();
+    const sent = await store(taylor, 5);
+    await reach(taylor, 5);
+    await reach(casey, 5);
+    const moving = transferOf(casey, { groups: [brisbane(1, 2)] });
+    expectStored(await uploadChunk(moving, 0), 0, T + HOUR);
+
+    await cleanUpAt(T + HOUR - 1);
+    await expectDeleted(sent[0], sent[1]);
+    await expectKept(sent[2], sent[3], sent[4]);
+
+    await cleanUpAt(T + HOUR);
+    await expectDeleted(...sent);
   });
 });
 
@@ -496,5 +566,28 @@ describe('SYNC-141.4', () => {
     const next = events(1);
     expectGroupRefused(await upload(taylor, BRISBANE, next, 2), wrongEpoch(1));
     expectUploaded(await upload(taylor, BRISBANE, next), next, [4]);
+  });
+
+  test('[SYNC-141.4] leaves the record of a device a transfer replaced, and the group its need of a rotation, after a year', async () => {
+    const [taylor, casey] = await bothInBrisbane();
+    const moving = transferOf(casey);
+    await uploadAll(moving);
+    const fresh = await registered();
+    const finishing = finishOf(moving);
+    expectFinished(await finish(fresh, moving.id, finishing), finishing, [[1]]);
+
+    await cleanUpAt(T + 365 * DAY);
+
+    setTime(T + 365 * DAY);
+    const answer = await callForHeaders(casey, {
+      path: `${eventsPath(BRISBANE)}?after=0`,
+    });
+    expect(answer.status).toBe(403);
+    expect(answer.body).toEqual(NOT_A_MEMBER);
+    expect(answer.headers.get('x-replaced')).toBe(TRANSFER);
+    expect(await upload(taylor, BRISBANE, [event()])).toEqual({
+      status: 409,
+      body: rotationNeeded(taylor, fresh),
+    });
   });
 });
