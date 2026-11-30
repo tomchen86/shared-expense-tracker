@@ -18,6 +18,7 @@ import {
   CODE_A,
   NOT_SENT,
   NOT_SENT_OFFLINE,
+  SEND,
   TITLE,
   WAITING,
   WAITING_TEXT,
@@ -26,6 +27,7 @@ import {
   cancellations,
   eachTestGetsAJoiningPhone,
   isCancelling,
+  isSending,
   joinLines,
   openLink,
   openRequest,
@@ -274,6 +276,57 @@ describe('SHARING-291.1', () => {
     // The question the app asks as it comes back (SHARING-210.1).
     await waitFor(() => expect(asked()).toHaveLength(before + 1));
     await secondsPass(2.5);
+
+    expect(asked()).toHaveLength(before + 1);
+
+    await secondsPass(1);
+
+    expect(asked()).toHaveLength(before + 2);
+  });
+
+  test('[SHARING-291.1] does not ask when the request starts waiting while the app is in the background, and starts when the app comes back', async () => {
+    brisbaneInvites();
+    await startAs();
+    await openLink(BRISBANE_LINK);
+    const sent = keepAnswersBack(isSending);
+    await pressInJoin(SEND);
+    await goesToBackground();
+    await sent();
+    await expectJoinLines(WAITING_FOR_BRISBANE);
+    const before = asked().length;
+
+    await secondsPass(60);
+
+    expect(asked()).toHaveLength(before);
+
+    await comesToForeground();
+    // The question the app asks as it comes back (SHARING-210.1).
+    await waitFor(() => expect(asked()).toHaveLength(before + 1));
+    await secondsPass(2.5);
+
+    expect(asked()).toHaveLength(before + 1);
+
+    await secondsPass(1);
+
+    expect(asked()).toHaveLength(before + 2);
+  });
+
+  test('[SHARING-291.1] lets the time come and go while the question the app asked as it came back has no answer, and asks at the next time after it', async () => {
+    await waitingOpen();
+    await goesToBackground();
+    const answer = keepAnswersBack(isAsking);
+    const before = asked().length;
+    await comesToForeground();
+    // The question the app asks as it comes back (SHARING-210.1), kept without an answer.
+    await waitFor(() => expect(asked()).toHaveLength(before + 1));
+
+    await secondsPass(4);
+
+    expect(asked()).toHaveLength(before + 1);
+
+    // The time at 3 seconds ended at once, so the next one is at 6, not 3 seconds after this answer.
+    await answer();
+    await secondsPass(1.5);
 
     expect(asked()).toHaveLength(before + 1);
 

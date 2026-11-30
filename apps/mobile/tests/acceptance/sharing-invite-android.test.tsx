@@ -10,6 +10,7 @@ import {
   eachTestGetsAnInvitingPhone,
   shared,
   startAt,
+  tap,
   until,
 } from './sharing-invite-app';
 import { settle } from './shell-appearance-app';
@@ -108,8 +109,9 @@ async function invite() {
   await until(hasResult, 'Invite to show a link or a reason');
 }
 
+/** Presses the button a screen reader finds, through that view alone (tap). */
 async function press(name: string) {
-  await fireEvent.press(buttonsNamed(name)[0]);
+  await tap(buttonsNamed(name)[0]);
   await settle();
 }
 
@@ -129,7 +131,7 @@ test('[SHARING-98.1] shows Share Link and Revoke Link as one button each on Andr
     expect(buttonsNamed(name)[0]).toBeEnabled();
   }
 
-  // The button is what takes the press.
+  // The button itself takes the press.
   await press('Share Link');
   expect(shared()).toHaveLength(1);
   expect(Object.values(shared()[0] as object)).toContain(link);

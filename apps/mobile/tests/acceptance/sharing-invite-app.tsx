@@ -828,11 +828,32 @@ export const inviteButton = (name: string) =>
     )
     .at(0);
 
-/** Presses a button in Invite's content and lets the app take it in. */
+/**
+ * Presses `button` as a finger does: the touch goes to the button's own view, whose
+ * responder calls what the button was given, as with userEvent.press. fireEvent.press
+ * would also find an onPress of a component around the view, which the view may never
+ * call. Unlike userEvent.press, which holds the touch for 130 ms, no time passes.
+ */
+export async function tap(
+  button: NonNullable<ReturnType<typeof inviteButton>>,
+) {
+  // As React Native's touch events carry them (and RNTL's userEvent builds them).
+  const touch = (registrationName: string) => ({
+    persist: () => {},
+    currentTarget: { measure: () => {} },
+    dispatchConfig: { registrationName },
+    nativeEvent: { timestamp: Date.now(), touches: [], changedTouches: [] },
+  });
+  expect(button.props.onStartShouldSetResponder?.()).toBe(true);
+  await fireEvent(button, 'responderGrant', touch('onResponderGrant'));
+  await fireEvent(button, 'responderRelease', touch('onResponderRelease'));
+}
+
+/** Presses a button in Invite's content (tap) and lets the app take it in. */
 export async function pressInInvite(name: string) {
   const button = inviteButton(name);
   if (button === undefined) throw new Error(`No ${name} in Invite`);
-  await fireEvent.press(button);
+  await tap(button);
   await settle();
 }
 
