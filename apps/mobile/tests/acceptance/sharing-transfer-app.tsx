@@ -55,7 +55,7 @@ import {
   groupNeedsRotation,
 } from './sync-screens-app';
 
-// The transfer tests (docs/specs/sharing/spec.md, SHARING-340.1 to 362.1; ADR-0048) start
+// The transfer tests (docs/specs/sharing/spec.md, SHARING-340.1 to 362.2; ADR-0048) start
 // the whole app on a phone of its own, as the backup tests do (backup-app), with the
 // secure store, the random source and the API of sharing-app, and in front of that API
 // the event API of sync-screens-app, so a shared ledger syncs. This file adds the

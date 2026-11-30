@@ -2,7 +2,7 @@
 
 ## Purpose
 
-共同帳本靠金鑰認手機，內容加密之後才離開手機（ADR-0015、ADR-0022）。這裡有十六塊：`packages/domain` 的加密工具（SHARING-1.1 到 16.1）；手機 app 的裝置身分，和它怎麼替送給 API 的每個請求簽名（SHARING-19.2 到 30.1、43.1、45.1、46.1）；API 怎麼替手機註冊、檢查簽名和限制請求（SHARING-31.2 到 42.1、44.1、47.1 到 51.1）；邀請連結的基礎（SHARING-60.2 到 76.1）；API 怎麼替共同帳本存下邀請和它的名片（SHARING-77.1 到 89.1）；手機 app 怎麼讓群組變成共同帳本、建立和撤回邀請（SHARING-90.1 到 111.1）；API 怎麼替邀請存下加入的申請（SHARING-112.1 到 122.1）；手機 app 怎麼讓拿到邀請連結的人看到群組、選自己是誰、送出申請並等待同意（SHARING-123.1 到 145.1）；API 怎麼讓成員手機列出、同意和拒絕申請，並告訴申請的手機結果（SHARING-170.1 到 188.1）；手機 app 怎麼讓成員同意或拒絕申請、讓申請的手機得知結果並加入（SHARING-190.2 到 229.1）；API 怎麼讓成員手機移除別的成員手機、退出和換鑰匙（SHARING-250.1 到 265.1）；手機 app 怎麼移除有手機的成員、退出、替群組換鑰匙和拿到新的鑰匙（SHARING-270.1 到 289.1）；API 怎麼讓成員手機在同一個請求裡同意接手、移除舊手機和換鑰匙（SHARING-300.1 到 308.1）；和手機 app 怎麼讓人接手已經有手機的成員、讓成員同意接手，以及授權失效的手機怎麼換一個新的裝置身分（SHARING-320.1 到 330.1）；換機碼、打包和換機的 API（SHARING-309.1 到 319.1、329.1、331.1 到 338.1）；和手機 app 怎麼產生換機碼、用換機碼把資料和共同帳本裡的位置搬到新手機（SHARING-340.1 到 362.1）。手機 app 和 API 用 `packages/domain` 的同一個函式組出要簽的 bytes（SHARING-17.1、18.1）。裝置身分和簽名沒有畫面：授權失效的手機除了不能邀請（SHARING-106.1）之外畫面上顯示什麼，不在這裡。
+共同帳本靠金鑰認手機，內容加密之後才離開手機（ADR-0015、ADR-0022）。這裡有十六塊：`packages/domain` 的加密工具（SHARING-1.1 到 16.1）；手機 app 的裝置身分，和它怎麼替送給 API 的每個請求簽名（SHARING-19.2 到 30.1、43.1、45.1、46.1）；API 怎麼替手機註冊、檢查簽名和限制請求（SHARING-31.2 到 42.1、44.1、47.1 到 51.1）；邀請連結的基礎（SHARING-60.2 到 76.1）；API 怎麼替共同帳本存下邀請和它的名片（SHARING-77.1 到 89.1）；手機 app 怎麼讓群組變成共同帳本、建立和撤回邀請（SHARING-90.1 到 111.1）；API 怎麼替邀請存下加入的申請（SHARING-112.1 到 122.1）；手機 app 怎麼讓拿到邀請連結的人看到群組、選自己是誰、送出申請並等待同意（SHARING-123.1 到 145.1）；API 怎麼讓成員手機列出、同意和拒絕申請，並告訴申請的手機結果（SHARING-170.1 到 188.1）；手機 app 怎麼讓成員同意或拒絕申請、讓申請的手機得知結果並加入（SHARING-190.2 到 229.1）；API 怎麼讓成員手機移除別的成員手機、退出和換鑰匙（SHARING-250.1 到 265.1）；手機 app 怎麼移除有手機的成員、退出、替群組換鑰匙和拿到新的鑰匙（SHARING-270.1 到 289.1）；API 怎麼讓成員手機在同一個請求裡同意接手、移除舊手機和換鑰匙（SHARING-300.1 到 308.1）；和手機 app 怎麼讓人接手已經有手機的成員、讓成員同意接手，以及授權失效的手機怎麼換一個新的裝置身分（SHARING-320.1 到 330.1）；換機碼、打包和換機的 API（SHARING-309.1 到 319.1、329.1、331.1 到 338.1）；和手機 app 怎麼產生換機碼、用換機碼把資料和共同帳本裡的位置搬到新手機（SHARING-340.1 到 362.2）。手機 app 和 API 用 `packages/domain` 的同一個函式組出要簽的 bytes（SHARING-17.1、18.1）。裝置身分和簽名沒有畫面：授權失效的手機除了不能邀請（SHARING-106.1）之外畫面上顯示什麼，不在這裡。
 
 加密工具：用鑰匙加密和解密內容、用私鑰簽名、把內容裝成只有另一支手機打得開的 box，以及從密鑰材料導出金鑰。工具放在 `packages/domain` 自己的入口，給手機 app 用；它不存任何東西、不連網路，也不自己產生鑰匙、私鑰、nonce 或 salt（SHARING-14.1）。演算法是 XChaCha20-Poly1305（draft-irtf-cfrg-xchacha-03）、Ed25519（RFC 8032）、X25519（RFC 7748）和 HKDF-SHA-256（RFC 5869）。bytes 是一個 `Uint8Array`，以十六進位寫出：`0x01` 是一個 byte，沒有 `0x` 的一串是依序的 bytes，`…` 是省略的部分。鑰匙是 32 bytes 的對稱金鑰。nonce 是呼叫者給的 24 bytes，每次加密或裝 box 都要是新的隨機值。附加資料是一段不加密、但解密時要給出一模一樣的 bytes，可以是空的。密文是 SHARING-1.1 的格式，它的第一個 byte 是格式版本。簽名私鑰是 32 bytes 的 Ed25519 私鑰，box 私鑰是 32 bytes 的 X25519 私鑰，各有一把 32 bytes 的公開金鑰（SHARING-5.1、7.1）。共享密鑰是 X25519 用一把 box 私鑰和另一把 box 公開金鑰算出的 32 bytes。box 是交出方裝給收受方的密文（SHARING-8.1）：情境是裝 box 時給的一段 bytes，可以是空的；salt 是裝 box 時可以再給的 32 bytes；打開時兩者都要和裝的時候一樣。密鑰材料是導出金鑰的來源，用途是用來區分金鑰的一段 bytes，兩者都可以是字串（SHARING-12.1）。解密密文或打開 box 有兩種失敗：解不開（SHARING-3.1、10.1、11.1）和不認得格式版本（SHARING-4.2），兩種都不回傳任何內容。`packages/domain` 拒絕，是丟出錯誤，不產出任何結果。不是 bytes 的輸入一律先被拒絕（SHARING-16.1），只有導出金鑰的密鑰材料和用途也可以是字串；其他的規則說的都是這樣的輸入。沒給一個輸入，是指沒有它，或它是 `undefined`；只有 salt 可以不給。SHARING-15.1 列出的輸入（鑰匙、私鑰、nonce、box 的 salt 和裝 box 時收受方的公開金鑰）長度不對時也一律先被拒絕；要解密的 bytes、要打開的 box 和交出方的公開金鑰不管多長，都照其他的規則回報。
 
@@ -70,7 +70,7 @@ API 的情境（SHARING-77.1 到 89.1）沿用 sync 的 API 情境：T、Taylor 
 
 換機的 API 的情境沿用移除的 API 的情境：Brisbane 沒有邀請、沒有事件，鑰匙世代是 1，不需要換鑰匙，Taylor 的手機、Casey 的手機和 Dana 的手機是它的成員手機。除非另外說明：Dana 的手機不是別的群組的成員手機；新手機是另一支註冊過的手機，裝置 ID 是 `6ba7b810-9dad-41d1-80b4-00c04fd430c8`，不是任何群組的成員手機；K 是 32 bytes 的隨機 bytes，當成 token，X 是它的 SHA-256 的十六進位寫法；C0 是 300 bytes、C1 是 100 bytes 的隨機 bytes；E 是一個 200 bytes 的事件。「Dana 開始 X」是 Dana 的手機在 T 送 `PUT /transfers/<X>/chunks/0`，內容是 `{"count":2,"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","epoch":1,"cursor":0}],"content":"<C0 的十六進位>"}`；「Dana 上傳 X」是接著再送 `PUT /transfers/<X>/chunks/1`，`content` 是 C1 的十六進位，別的欄位一樣，所以 X 是完整的換機。「新手機完成 X」是 Dana 上傳 X 之後，新手機在 T+1,000 送 `POST /transfers/<X>/finish`，內容是 `{"token":"<K 的十六進位>","groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","events":[{"id":"<E 的事件 ID>","content":"<E 的內容的十六進位>"}]}]}`。別的換機的請求沒有另外說明的欄位和它們一樣。H 是一小時，3,600,000 毫秒。
 
-手機 app 換機（SHARING-340.1 到 362.1）：入口是 Settings 根畫面 DATA 區塊的「Move to a New Phone」（shell 的 SHELL-71.2），它推入標題是「Move to a New Phone」的畫面。這支手機在共同帳本裡時，那個畫面讓它產生換機碼（舊手機那一邊）；不在任何共同帳本裡時，讓它輸入換機碼（新手機那一邊）。等著完成換機的共同帳本，是新手機取代了全部資料、API 還沒有回答換機好了的共同帳本（SHARING-352.1、SHARING-355.1）；它不是唯讀副本，這支手機在它裡面。換機正在進行，在舊手機是從按「Create Transfer Code」或「Create New Code」到顯示換機碼或跳出提示框；在新手機是從按「Continue」或收到換機連結，到跳出不能換機的提示框、使用者在確認框按「Cancel」，或取代全部資料之後完成換機的請求有了結果或等不到回應。舊手機那一邊的情境裡，這支手機是 Dana 的手機：名字是 Dana，Brisbane 是它的共同帳本，它是裡面的成員 Dana，名冊裡有它自己的紀錄（裝置 ID 是 D），鑰匙世代是 1，同步過，沒有待上傳的事件；手機第一個偏好的語言和地區是英文（美國），裝置在台北，手機的時鐘和 API 的時間都是 T，也就是 `2026-11-18T06:32:00Z`。新手機那一邊的情境裡，這支手機是新手機：剛裝好 app、還沒有裝置身分的手機，除非另外說明；「Dana 的換機碼」是 Dana 的手機照 SHARING-341.1 到 SHARING-343.1 在 T 產生的換機碼，它的打包裡有 Brisbane、Dana 的個人支出 Coffee 4.50 USD 和鑰匙世代 1 的群組鑰匙。
+手機 app 換機（SHARING-340.1 到 362.2）：入口是 Settings 根畫面 DATA 區塊的「Move to a New Phone」（shell 的 SHELL-71.2），它推入標題是「Move to a New Phone」的畫面。這支手機在共同帳本裡時，那個畫面讓它產生換機碼（舊手機那一邊）；不在任何共同帳本裡時，讓它輸入換機碼（新手機那一邊）。等著完成換機的共同帳本，是新手機取代了全部資料、API 還沒有回答換機好了的共同帳本（SHARING-352.1、SHARING-355.1）；它不是唯讀副本，這支手機在它裡面。換機正在進行，在舊手機是從按「Create Transfer Code」或「Create New Code」到顯示換機碼或跳出提示框；在新手機是從按「Continue」或收到換機連結，到跳出不能換機的提示框、使用者在確認框按「Cancel」，或取代全部資料之後完成換機的請求有了結果或等不到回應。舊手機那一邊的情境裡，這支手機是 Dana 的手機：名字是 Dana，Brisbane 是它的共同帳本，它是裡面的成員 Dana，名冊裡有它自己的紀錄（裝置 ID 是 D），鑰匙世代是 1，同步過，沒有待上傳的事件；手機第一個偏好的語言和地區是英文（美國），裝置在台北，手機的時鐘和 API 的時間都是 T，也就是 `2026-11-18T06:32:00Z`。新手機那一邊的情境裡，這支手機是新手機：剛裝好 app、還沒有裝置身分的手機，除非另外說明；「Dana 的換機碼」是 Dana 的手機照 SHARING-341.1 到 SHARING-343.1 在 T 產生的換機碼，它的打包裡有 Brisbane、Dana 的個人支出 Coffee 4.50 USD 和鑰匙世代 1 的群組鑰匙。
 
 ## Requirements
 
@@ -7133,7 +7133,7 @@ WHILE 文字欄位的文字照 SHARING-331.1 讀不是換機碼，the mobile app
 
 ### Requirement: SHARING-348.1 按 Continue 時問換機、一塊一塊下載並解開
 
-WHEN 使用者按「Continue」，而這支手機沒有被 SHARING-362.1 和 SHARING-350.1 的第一項處理，the mobile app SHALL 從文字欄位的換機碼導出三個值（SHARING-332.1），送問換機的請求——這支手機沒有裝置身分時，這是它第一個請求，所以先產生裝置身分並註冊（SHARING-20.1、SHARING-22.1）——得到塊數之後依編號一塊一塊下載，前一塊下載好了才送下一塊，每一塊用打包金鑰和 SHARING-334.1 的附加資料解開（SHARING-2.1），連起來讀成打包（SHARING-334.1）。下載和解開都不寫本機資料和 secure store；匯出檔的 bytes 寫成暫存檔，換機結束之後刪掉（backup 的 BACKUP-21.1）。換機碼、token 和打包金鑰不在這些請求裡：路徑裡只有換機 ID。
+WHEN 使用者按「Continue」，而這支手機沒有被 SHARING-362.2 和 SHARING-350.1 的第一項處理，the mobile app SHALL 從文字欄位的換機碼導出三個值（SHARING-332.1），送問換機的請求——這支手機沒有裝置身分時，這是它第一個請求，所以先產生裝置身分並註冊（SHARING-20.1、SHARING-22.1）——得到塊數之後依編號一塊一塊下載，前一塊下載好了才送下一塊，每一塊用打包金鑰和 SHARING-334.1 的附加資料解開（SHARING-2.1），連起來讀成打包（SHARING-334.1）。下載和解開都不寫本機資料和 secure store；匯出檔的 bytes 寫成暫存檔，換機結束之後刪掉（backup 的 BACKUP-21.1）。換機碼、token 和打包金鑰不在這些請求裡：路徑裡只有換機 ID。
 
 #### Scenario: 下載
 
@@ -7467,9 +7467,9 @@ WHEN 新手機用換機碼搬好了（SHARING-348.1 到 SHARING-354.1），而�
 
 WHEN 使用者在一支真的手機上產生換機碼，用另一支真的手機的相機掃它的 QR code，iPhone 和 Android 手機各當一次新手機，the mobile app SHALL 在新手機打開 Move to a New Phone 並下載、確認、取代資料和完成換機；新手機沒有裝 app 時先開下載頁，裝好之後再掃一次；之後新手機是原本那位成員，舊手機的共同帳本是唯讀副本，橫幅是被換機取代的那一句。
 
-### Requirement: SHARING-362.1 授權失效的手機輸入換機碼時，先換一個新的裝置身分
+### Requirement: SHARING-362.2 授權失效的手機輸入換機碼時，先換一個新的裝置身分
 
-WHEN 使用者按「Continue」或 app 收到換機連結，而這支手機授權失效（SHARING-29.1），the mobile app SHALL 先照 SHARING-321.1 替這支手機換一個新的裝置身分，再照常繼續：它上面還不是唯讀副本的共同帳本成為唯讀副本，原因是授權失效，本機資料存著的每個申請連同 secure store 裡記在它們底下的東西都刪掉，所以它不被 SHARING-350.1 擋下。換不成時照 SHARING-321.1 說明，不往下做。
+WHEN 使用者按「Continue」或 app 收到換機連結，而這支手機授權失效（SHARING-29.1），the mobile app SHALL 先照 SHARING-321.1 替這支手機換一個新的裝置身分，再照常繼續：它上面還不是唯讀副本的共同帳本成為唯讀副本，原因是授權失效，本機資料存著的每個申請連同 secure store 裡記在它們底下的東西都刪掉，所以它不被 SHARING-350.1 擋下。IF 換不成，也就是 SHARING-321.1 說的那幾種情況，THEN the mobile app SHALL 讓這支手機和之前一樣是授權失效，裝置 ID、共同帳本和申請都不變（SHARING-321.1），不送任何請求，不跳出確認框，並跳出標題「Unable to Move Data」、內容「Your data could not be moved. Your data was not changed.」的提示框，不是 SHARING-141.2 送申請時的那一個；關掉之後畫面仍是輸入換機碼的那一邊，文字欄位的字還在。
 
 #### Scenario: 匯入過舊手機的匯出檔的手機
 
@@ -7480,3 +7480,8 @@ WHEN 使用者按「Continue」或 app 收到換機連結，而這支手機授�
 
 - **WHEN** 接著按「Replace」，API 回答換機好了
 - **THEN** Brisbane 是共同帳本，不是唯讀副本，這支手機在裡面用的裝置 ID 是新的那一個
+
+#### Scenario: 換不成新的裝置身分
+
+- **WHEN** 那支授權失效的手機的 secure store 存不了東西；輸入 Dana 的換機碼，按「Continue」
+- **THEN** 跳出「Unable to Move Data」，內容是「Your data could not be moved. Your data was not changed.」；API 沒有收到註冊和問換機的請求；裝置 ID 不變，Brisbane 仍是唯讀副本，原因是授權失效；文字欄位的字還在
