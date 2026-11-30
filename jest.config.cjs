@@ -165,16 +165,34 @@ module.exports = {
     './apps/api/src/sharing/removal.ts': { branches: 100 },
     './apps/api/src/sharing/removal-routes.ts': { branches: 100 },
     './apps/mobile/src/sync/key-rotation.ts': { branches: 88.23 },
-    './apps/mobile/src/sync/read-only-copy.ts': { branches: 91.66 },
-    './apps/mobile/src/sharing/removal.ts': { branches: 87.5 },
+    './apps/mobile/src/sync/read-only-copy.ts': { branches: 92.85 },
+    './apps/mobile/src/sharing/removal.ts': { branches: 88.88 },
     './apps/mobile/src/sharing/join-keys.ts': { branches: 100 },
-    './apps/mobile/src/groups/copy-banner.tsx': { branches: 87.5 },
+    './apps/mobile/src/groups/copy-banner.tsx': { branches: 90 },
     './apps/mobile/src/groups/members-screen.tsx': { branches: 88.59 },
     './apps/mobile/src/groups/use-group.ts': { branches: 82.6 },
     './apps/mobile/src/backup/use-backup.ts': { branches: 95 },
     './apps/mobile/src/categories/manage-categories-screen.tsx': {
       branches: 89.83,
     },
+    // Moving a phone with a transfer code (ADR-0048): the code and the bundle, the API's
+    // transfers, the phone's making of a code, its move and the request that finishes it,
+    // the sync round that ends once the data is replaced, and Move to a New Phone. Left
+    // are guards no acceptance test reaches: a byte past ASCII in a bundle's keys, a
+    // repeated finish of a group with more than one event, a failure inside the finish's
+    // transaction that is no refusal, a secret, identity or key gone from under a waiting
+    // ledger, a request that is not sent, a press while a transfer runs, a link while one
+    // runs, and a provider used outside its tree.
+    './packages/domain/src/api/transfers.ts': { branches: 100 },
+    './packages/domain/src/crypto/transfer.ts': { branches: 97.43 },
+    './apps/api/src/sharing/transfers.ts': { branches: 97.46 },
+    './apps/api/src/sharing/transfer-routes.ts': { branches: 100 },
+    './apps/mobile/src/sharing/transfer.ts': { branches: 92.3 },
+    './apps/mobile/src/sharing/transfer-finish.ts': { branches: 89.13 },
+    './apps/mobile/src/sharing/transfer-provider.tsx': { branches: 80.76 },
+    './apps/mobile/src/sharing/transfer-links.ts': { branches: 83.33 },
+    './apps/mobile/src/sharing/move-screen.tsx': { branches: 93.1 },
+    './apps/mobile/src/sync/replacements.ts': { branches: 100 },
   },
   testTimeout: 15000,
 };
