@@ -7156,8 +7156,8 @@ WHILE 新手機顯示著 QR code 或驗證碼（SHARING-378.1），the mobile ap
 
 #### Scenario: 送過 ready 之後
 
-- **WHEN** 新手機送過 `ready`；手機的時鐘走到 T+600,000
-- **THEN** 沒有提示框，連線還開著
+- **WHEN** 新手機顯示著驗證碼，對方在 T+590,000 送來對的 box，新手機回了 `ready`；手機的時鐘走到 T+600,000
+- **THEN** 沒有「QR Code Expired」，連線還開著，畫面仍是「Waiting for your old phone…」
 
 #### Scenario: 再顯示一次
 
@@ -7485,7 +7485,7 @@ IF 舊手機連上房間之後有下面的情況，THEN the mobile app SHALL 不
 
 ### Requirement: SHARING-348.2 新手機收到 start 之後一塊一塊收、解開並確認
 
-WHEN 新手機送過 `ready` 之後收到 `start`，the mobile app SHALL 記下塊數；之後每收到一則二進位訊息，把它當成下一個編號的那一塊，用打包金鑰和 SHARING-334.1 的附加資料解開（SHARING-2.1），解得開就送 `{"type":"ack","index":<它的編號>}`；收滿塊數之後把解開的連起來讀成打包（SHARING-334.1），照 SHARING-349.2 檢查，可以用就照 SHARING-351.2 確認。收和解開都不寫本機資料和 secure store；匯出檔的 bytes 寫成暫存檔，換機結束之後刪掉（backup 的 BACKUP-21.1）。收滿之後這支手機不再需要對方：連線這時關閉，接下來的事照常。
+WHEN 新手機送過 `ready` 之後收到 `start`，the mobile app SHALL 記下塊數；之後每收到一則二進位訊息，把它當成下一個編號的那一塊，用打包金鑰和 SHARING-334.1 的附加資料解開（SHARING-2.1），解得開就送 `{"type":"ack","index":<它的編號>}`；收滿塊數之後把解開的連起來讀成打包（SHARING-334.1），照 SHARING-349.2 檢查，可以用就照 SHARING-351.2 確認。收和解開都不寫本機資料和 secure store；匯出檔的 bytes 寫成暫存檔，換機結束之後刪掉（backup 的 BACKUP-21.1）。收滿之後這支手機不再需要對方：對方再送來的訊息不看，連線這時被關閉也不算斷了（SHARING-384.1），接下來的事照常。
 
 #### Scenario: 一塊
 
@@ -7502,6 +7502,11 @@ WHEN 新手機送過 `ready` 之後收到 `start`，the mobile app SHALL 記下�
 - **WHEN** 確認框跳出之後連線關閉；使用者按「Replace」
 - **THEN** 沒有提示框；照 SHARING-352.2 取代資料，照 SHARING-354.2 送完成換機的請求
 
+#### Scenario: 收滿之後對方再送來訊息
+
+- **WHEN** 塊數是 1，確認框跳出之後，對方又送來一塊，再送來 `{"type":"start","count":2}`
+- **THEN** 確認框還在，沒有別的提示框；新手機沒有送 `stop`，本機資料沒有變
+
 ### Requirement: SHARING-349.2 收到的東西用不了時告訴對方，並說明，資料不變
 
 IF 新手機在收滿每一塊之前，或檢查打包時有下面的情況，THEN the mobile app SHALL 結束這一次換機：對方連著時送 `{"type":"stop"}`，關閉連線，不跳出確認框，本機資料和 secure store 都不變（裝置身分除外，SHARING-373.1），刪掉這一次的暫存檔，畫面回到 SHARING-340.2，並跳出標題「Unable to Move Data」的提示框，內容照原因。對方送來的不是這時該有的訊息——第一則不是 `hello`、不是 SHARING-366.1 的訊息、種類不是這時等的那一個、`start` 之前就來了二進位訊息——或有一塊解不開（SHARING-3.1、SHARING-4.2）、解開的不是打包（SHARING-334.1）、打包裡的匯出檔照 backup 的 BACKUP-15.1、BACKUP-24.1 或 BACKUP-16.2 不能用，或打包少了匯出檔裡一個不是唯讀副本的共同帳本記著的鑰匙世代的群組鑰匙：「The data from your old phone can't be used. Show a new QR code and try again. Your data was not changed.」。第五個打不開的 box 照 SHARING-380.1 的那一句。打包裡的匯出檔比 app 新時（backup 的 BACKUP-17.1）：「Your old phone has a newer version of the app. Update the app on this phone, then try again. Your data was not changed.」；比 app 舊的照 BACKUP-18.1 升級之後匯入。
@@ -7513,7 +7518,7 @@ IF 新手機在收滿每一塊之前，或檢查打包時有下面的情況，TH
 
 #### Scenario: 順序不對
 
-- **WHEN** 新手機顯示著驗證碼，對方送來第二則 `hello`；或送來 `start`；或新手機送過 `ready` 之後，對方沒有送 `start` 就送來一則二進位訊息；或塊數是 1，對方送來第二塊
+- **WHEN** 新手機顯示著驗證碼，對方送來第二則 `hello`；或送來 `start`；或新手機送過 `ready` 之後，對方沒有送 `start` 就送來一則二進位訊息
 - **THEN** 都是同一個提示框；本機資料沒有變
 
 #### Scenario: 解不開或不是打包
@@ -7822,12 +7827,12 @@ WHEN 舊手機的每一塊都被確認之後，對方送來 `done`，the mobile 
 
 ### Requirement: SHARING-384.1 取消、對方停下來和連線斷了的時候，兩支手機的資料都不變
 
-WHEN 使用者在換機進行中按「Cancel」，the mobile app SHALL 結束這一次換機：對方連著時送 `{"type":"stop"}`，關閉連線，刪掉暫存檔，畫面回到 SHARING-340.2，不跳出提示框。WHEN 對方送來 `stop`，the mobile app SHALL 關閉連線，刪掉暫存檔，畫面回到 SHARING-340.2，並跳出標題「Unable to Move Data」的提示框：舊手機上的內容是「The move was stopped on your new phone. Nothing was moved from this phone.」，新手機上是「The move was stopped on your old phone. Your data was not changed.」。WHEN 連線關閉，而這支手機沒有先送出或收到 `stop` 或 `done`，或等對方等了 60,000 毫秒（SHARING-359.2），the mobile app SHALL 照連線斷了處理：關閉連線，刪掉暫存檔，畫面回到 SHARING-340.2，並跳出提示框。舊手機在每一塊都被確認之前，標題是「Unable to Move Data」，內容「The connection to your new phone was lost. Nothing was moved from this phone. Show a new QR code on the new phone and try again.」；每一塊都被確認之後，標題是「Check Your New Phone」，內容「The connection to your new phone was lost. Look at the new phone to see whether the move finished.」。新手機在收滿每一塊之前，標題是「Unable to Move Data」，內容「The connection was lost. Your data was not changed. Show a new QR code and try again.」；收滿之後連線關閉不算斷了（SHARING-348.2）。這幾種情況兩支手機原本的資料都不變，新手機還沒有按「Replace」，舊手機仍在它的共同帳本裡；要再搬就從新手機再顯示一次 QR code。
+WHEN 使用者在換機進行中按「Cancel」，the mobile app SHALL 結束這一次換機：對方連著時送 `{"type":"stop"}`，關閉連線，刪掉暫存檔，畫面回到 SHARING-340.2，不跳出提示框。新手機還沒有收到 `hello` 時沒有對方，不送任何訊息。WHEN 對方送來 `stop`，the mobile app SHALL 關閉連線，刪掉暫存檔，畫面回到 SHARING-340.2，並跳出標題「Unable to Move Data」的提示框：舊手機上的內容是「The move was stopped on your new phone. Nothing was moved from this phone.」，新手機上是「The move was stopped on your old phone. Your data was not changed.」。WHEN 連線關閉，而這支手機沒有先送出或收到 `stop` 或 `done`，或等對方等了 60,000 毫秒（SHARING-359.2），the mobile app SHALL 照連線斷了處理：關閉連線，刪掉暫存檔，畫面回到 SHARING-340.2，並跳出提示框。舊手機在每一塊都被確認之前，標題是「Unable to Move Data」，內容「The connection to your new phone was lost. Nothing was moved from this phone. Show a new QR code on the new phone and try again.」；每一塊都被確認之後，標題是「Check Your New Phone」，內容「The connection to your new phone was lost. Look at the new phone to see whether the move finished.」。新手機在收滿每一塊之前，標題是「Unable to Move Data」，內容「The connection was lost. Your data was not changed. Show a new QR code and try again.」；收滿之後連線關閉不算斷了（SHARING-348.2）。這幾種情況兩支手機原本的資料都不變，新手機還沒有按「Replace」，舊手機仍在它的共同帳本裡；要再搬就從新手機再顯示一次 QR code。
 
 #### Scenario: 新手機按 Cancel
 
 - **WHEN** 新手機顯示著 QR code，按「Cancel」；或顯示著驗證碼時按；或顯示「Receiving… 33%」時按
-- **THEN** 連線關閉，後兩種對方先收到 `{"type":"stop"}`；畫面是新手機那一邊，沒有提示框；本機資料沒有變，手機上沒有留下暫存檔
+- **THEN** 連線關閉，後兩種對方先收到 `{"type":"stop"}`，第一種新手機沒有送出任何訊息；畫面是新手機那一邊，沒有提示框；本機資料沒有變，手機上沒有留下暫存檔
 
 #### Scenario: 舊手機按 Cancel
 
