@@ -1152,9 +1152,9 @@ The mobile app SHALL 讓左滑露出的動作是紅色的圓形，裡面是白�
 - **WHEN** 把 Coffee run 的卡片往左滑超過 60%，不放手滑回 60% 以內再放開
 - **THEN** Coffee run 還在支出清單，只露出「Delete」
 
-### Requirement: SHELL-71.2 Settings 根畫面的 DATA 區塊
+### Requirement: SHELL-71.3 Settings 根畫面的 DATA 區塊
 
-The mobile app SHALL 在 Settings 根畫面的 APP 區塊後面顯示 DATA 區塊：「Export Data」、「Import Data」和「Move to a New Phone」三列，螢幕閱讀器把它們讀成名稱是「Export Data」、「Import Data」和「Move to a New Phone」的按鈕；區塊下方說明「Export saves all the data on this phone to a file. The file is not encrypted, so anyone who has it can read it. Import replaces all the data on this phone with the data in a file. Move to a New Phone moves everything, including your place in shared groups, with a one-time code.」；點前兩列不推入畫面，做的事見 BACKUP-1.1 和 BACKUP-10.1；點「Move to a New Phone」推入它的畫面（sharing 的 SHARING-340.1）。
+The mobile app SHALL 在 Settings 根畫面的 APP 區塊後面顯示 DATA 區塊：「Export Data」、「Import Data」和「Move to a New Phone」三列，螢幕閱讀器把它們讀成名稱是「Export Data」、「Import Data」和「Move to a New Phone」的按鈕；區塊下方說明「Export saves all the data on this phone to a file. The file is not encrypted, so anyone who has it can read it. Import replaces all the data on this phone with the data in a file. Move to a New Phone moves everything, including your place in shared groups, to another phone.」；點前兩列不推入畫面，做的事見 BACKUP-1.1 和 BACKUP-10.1；點「Move to a New Phone」推入它的畫面（sharing 的 SHARING-340.2）。
 
 #### Scenario: 打開 Settings
 

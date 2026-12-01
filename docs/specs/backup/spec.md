@@ -2,7 +2,7 @@
 
 ## Purpose
 
-手動匯出入：把這支手機的全部資料存成一個檔案，以及用一個檔案的內容取代這支手機的資料。兩者都只讀寫手機上的東西，不連任何伺服器（ADR-0005）。入口是 Settings 根畫面 DATA 區塊的「Export Data」和「Import Data」兩列（SHELL-71.2）。
+手動匯出入：把這支手機的全部資料存成一個檔案，以及用一個檔案的內容取代這支手機的資料。兩者都只讀寫手機上的東西，不連任何伺服器（ADR-0005）。入口是 Settings 根畫面 DATA 區塊的「Export Data」和「Import Data」兩列（SHELL-71.3）。
 
 全部資料是本機資料（shell）裡的所有內容：個人和群組的支出連同它們的付款、分攤和最後修改時間，垃圾桶裡的也算，以及支出清單和每個群組的畫面的排序、篩選和存起來的篩選（ledger）；每個空間的分類，封存的也算（categories）；群組和成員，封存的群組和前成員也算（groups）；本機身分和它的名字、外觀選項（shell）和 Insights 的圖表類型（insights）；以及這份資料跑過的 migration 紀錄（ADR-0006）。匯出檔是 app 匯出時產生的檔案：一個 SQLite 資料庫檔，內容是全部資料在同一個時間點的複本，另外記著匯出時間，也就是產生它的那一刻（ADR-0020）。匯出檔的版本是它的 migration 紀錄：紀錄是 app 的 migration 清單開頭的一部分，就是比 app 舊；紀錄包含整份清單，後面還有 app 沒有的 migration，就是比 app 新。
 
@@ -14,7 +14,7 @@ Scenario 裡「Taylor 的資料」是指：名字是「Taylor」，外觀選項�
 
 唯讀副本和授權失效都和 sync、sharing 的定義一樣。這支手機在一個共同帳本裡，是指那個共同帳本在這支手機上不是唯讀副本：API 還把這支手機當成它的成員手機。匯入有兩處要看共同帳本（ADR-0042）：這支手機在裡面的共同帳本，匯入之後會不見時，不讓它匯入（BACKUP-28.1）；匯入之後這支手機授權失效時，匯出檔裡的共同帳本成為唯讀副本（BACKUP-29.1）。兩處都只看本機資料、匯出檔和 secure store，不連任何伺服器。
 
-換機（sharing 的 SHARING-340.1 到 362.2）用同一種匯出檔把資料搬到新手機：舊手機照 BACKUP-3.1 和 BACKUP-4.1 寫出匯出檔，放進打包；新手機照 BACKUP-15.1 到 BACKUP-18.1 和 BACKUP-24.1 檢查它，照 BACKUP-11.2 的寫法顯示摘要，取代資料時和匯入不同的地方見 SHARING-352.1。換機、匯出和匯入一次只進行一個（SHARING-358.1）。這裡的 requirement 說的都是「Export Data」和「Import Data」。
+換機（sharing 的 SHARING-340.2 到 SHARING-385.1）用同一種匯出檔把資料搬到新手機：舊手機照 BACKUP-3.1 和 BACKUP-4.1 寫出匯出檔，放進打包；新手機照 BACKUP-15.1 到 BACKUP-18.1 和 BACKUP-24.1 檢查它，照 BACKUP-11.2 的寫法顯示摘要，取代資料時和匯入不同的地方見 SHARING-352.2。換機、匯出和匯入一次只進行一個（SHARING-358.2）。這裡的 requirement 說的都是「Export Data」和「Import Data」。
 
 有共同帳本的 Scenario 裡，T 是 `2026-11-18T06:32:00Z` 的毫秒數；Taylor 的手機的裝置 ID 是 `phone-a`，別支手機是 `phone-b`；Brisbane 是 Taylor 建立、依序加入 Casey 和 Blake 的群組，在校正後的時間 T 變成共同帳本，Tokyo 是另一個群組，不是共同帳本；時間戳記的寫法和 sync 一樣，例如 `T+60000/0/phone-a`。Lunch 是 `phone-b` 新增的 Brisbane 的支出，3000 USD，除非另外說明，Casey 付款、Taylor 和 Casey 各分攤 1500，收到時間是它的時間戳記的毫秒。
 
