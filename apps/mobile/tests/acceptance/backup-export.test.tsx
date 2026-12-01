@@ -110,7 +110,7 @@ const isSqliteDatabase = (file: string) =>
   fs.readFileSync(file).subarray(0, 16).toString('latin1') ===
   'SQLite format 3\0';
 
-test('[SHELL-71.2] shows DATA after APP, with Export Data, Import Data, Move to a New Phone and the note below them', async () => {
+test('[SHELL-71.3] shows DATA after APP, with Export Data, Import Data, Move to a New Phone and the note below them', async () => {
   await startOn(phone);
 
   const layout = [
@@ -127,7 +127,7 @@ test('[SHELL-71.2] shows DATA after APP, with Export Data, Import Data, Move to 
   expect(inOrder(layout)).toEqual(layout);
 });
 
-test('[SHELL-71.2] reads Export Data, Import Data and Move to a New Phone out as buttons', async () => {
+test('[SHELL-71.3] reads Export Data, Import Data and Move to a New Phone out as buttons', async () => {
   await startOn(phone);
 
   expect(dataRow('Export Data')).toBeOnTheScreen();
@@ -135,7 +135,7 @@ test('[SHELL-71.2] reads Export Data, Import Data and Move to a New Phone out as
   expect(dataRow('Move to a New Phone')).toBeOnTheScreen();
 });
 
-test('[SHELL-71.2] pushes Move to a New Phone on the Settings tab when its row is pressed, and Back returns to the Settings root', async () => {
+test('[SHELL-71.3] pushes Move to a New Phone on the Settings tab when its row is pressed, and Back returns to the Settings root', async () => {
   await startOn(phone);
 
   await fireEvent.press(dataRow('Move to a New Phone'));
@@ -152,7 +152,7 @@ test('[SHELL-71.2] pushes Move to a New Phone on the Settings tab when its row i
 });
 
 test.each(['Export Data', 'Import Data'] as const)(
-  '[SHELL-71.2] stays on the Settings root when %s is pressed',
+  '[SHELL-71.3] stays on the Settings root when %s is pressed',
   async (row) => {
     const app = await startOn(phone);
 

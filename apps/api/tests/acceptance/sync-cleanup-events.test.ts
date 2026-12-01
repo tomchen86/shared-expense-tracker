@@ -6,6 +6,7 @@ import {
   registered,
   setTime,
   timesPublicKeyStored,
+  type Phone,
 } from './sharing-api';
 import {
   bothInBrisbane,
@@ -15,14 +16,16 @@ import { rotationNeeded } from './sharing-removal-api';
 import {
   HOUR,
   TRANSFER,
+  approve,
   brisbane,
+  expectApproved,
   expectFinished,
-  expectStored,
+  expectOpened,
   finish,
   finishOf,
-  transferOf,
-  uploadAll,
-  uploadChunk,
+  newId,
+  open,
+  type TransferGroup,
 } from './sharing-transfers-api';
 import {
   BRISBANE,
@@ -69,8 +72,17 @@ import {
 
 useSyncApi();
 
-describe('SYNC-134.2', () => {
-  test('[SYNC-134.2] deletes the events every member device has sent a cursor for; [SYNC-136.2] a cursor before them then needs a snapshot, and the one at their end gets a page', async () => {
+/** A new phone opens a transfer at T, and Casey's phone approves it at T, naming `groups`. */
+async function caseyApprovedAtT(casey: Phone, groups: TransferGroup[]) {
+  const fresh = await registered();
+  const id = newId();
+  expectOpened(await open(fresh, id), T);
+  expectApproved(await approve(casey, id, groups), T);
+  return { fresh, id };
+}
+
+describe('SYNC-134.3', () => {
+  test('[SYNC-134.3] deletes the events every member device has sent a cursor for; [SYNC-136.2] a cursor before them then needs a snapshot, and the one at their end gets a page', async () => {
     const [taylor, casey] = await bothInBrisbane();
     const sent = await store(taylor, 3);
     await reach(taylor, 3);
@@ -86,7 +98,7 @@ describe('SYNC-134.2', () => {
     }
   });
 
-  test('[SYNC-134.2] deletes only up to the cursor of the member device that is furthest behind', async () => {
+  test('[SYNC-134.3] deletes only up to the cursor of the member device that is furthest behind', async () => {
     const [taylor, casey] = await bothInBrisbane();
     const sent = await store(taylor, 5);
     await reach(taylor, 5);
@@ -102,7 +114,7 @@ describe('SYNC-134.2', () => {
     });
   });
 
-  test('[SYNC-134.2] does not count a page a phone was given until the phone sends the cursor after it', async () => {
+  test('[SYNC-134.3] does not count a page a phone was given until the phone sends the cursor after it', async () => {
     const [taylor, casey] = await bothInBrisbane();
     const sent = await store(taylor, 3);
     const page = {
@@ -121,7 +133,7 @@ describe('SYNC-134.2', () => {
     await expectDeleted(...sent);
   });
 
-  test("[SYNC-134.2] keeps an event its own uploader has sent no cursor for: an upload does not move the uploader's progress", async () => {
+  test("[SYNC-134.3] keeps an event its own uploader has sent no cursor for: an upload does not move the uploader's progress", async () => {
     const [taylor, casey] = await bothInBrisbane();
     await reach(taylor, 0);
     const [a] = await store(taylor, 1);
@@ -132,7 +144,7 @@ describe('SYNC-134.2', () => {
     await expectKept(a);
   });
 
-  test('[SYNC-134.2] deletes nothing by this rule while a member device has no progress', async () => {
+  test('[SYNC-134.3] deletes nothing by this rule while a member device has no progress', async () => {
     const [taylor] = await bothInBrisbane();
     const sent = await store(taylor, 3);
     await reach(taylor, 3);
@@ -142,7 +154,7 @@ describe('SYNC-134.2', () => {
     await expectKept(...sent);
   });
 
-  test('[SYNC-134.2] deletes the events of a group with one member device once that one has sent a cursor for them', async () => {
+  test('[SYNC-134.3] deletes the events of a group with one member device once that one has sent a cursor for them', async () => {
     const [taylor] = await taylorWithBrisbaneAndCasey();
     const sent = await store(taylor, 2);
     await reach(taylor, 2);
@@ -152,7 +164,7 @@ describe('SYNC-134.2', () => {
     await expectDeleted(...sent);
   });
 
-  test('[SYNC-134.2] goes by the progress recorded when it runs, also when a phone has sent a smaller cursor since', async () => {
+  test('[SYNC-134.3] goes by the progress recorded when it runs, also when a phone has sent a smaller cursor since', async () => {
     const [taylor, casey] = await bothInBrisbane();
     const sent = await store(taylor, 5);
     await reach(taylor, 5);
@@ -169,7 +181,7 @@ describe('SYNC-134.2', () => {
     });
   });
 
-  test('[SYNC-134.2] takes each group by its own member devices', async () => {
+  test('[SYNC-134.3] takes each group by its own member devices', async () => {
     const [taylor, casey] = await bothInBrisbane();
     expectCreated(await createGroup(taylor, TOKYO), TOKYO);
     const inBrisbane = await store(taylor, 2);
@@ -185,7 +197,7 @@ describe('SYNC-134.2', () => {
     await expectKept(...inTokyo);
   });
 
-  test('[SYNC-134.2] changes nothing when it runs again, and nothing when there is nothing to delete', async () => {
+  test('[SYNC-134.3] changes nothing when it runs again, and nothing when there is nothing to delete', async () => {
     const [taylor, casey] = await bothInBrisbane();
     const sent = await store(taylor, 3);
     await reach(taylor, 2);
@@ -204,12 +216,12 @@ describe('SYNC-134.2', () => {
     expect(await databaseContents()).toEqual(cleared);
   });
 
-  test('[SYNC-134.2] keeps the events after the cursor of a transfer that nobody has used yet, as it would for a member device', async () => {
+  test('[SYNC-134.3] keeps the events after the cursor of an approved transfer that was not finished, as it would for a member device', async () => {
     const [taylor, casey] = await bothInBrisbane();
     const sent = await store(taylor, 5);
     await reach(taylor, 5);
     await reach(casey, 5);
-    await uploadAll(transferOf(casey, { groups: [brisbane(1, 2)] }));
+    await caseyApprovedAtT(casey, [brisbane(1, 2)]);
 
     await cleanUpAt(T + 1_000);
 
@@ -217,18 +229,16 @@ describe('SYNC-134.2', () => {
     await expectKept(sent[2], sent[3], sent[4]);
   });
 
-  test("[SYNC-134.2] goes by the new device's progress once the transfer is finished: it deletes what that device has, and keeps the event the finish brought", async () => {
+  test("[SYNC-134.3] goes by the new phone's progress once the transfer is finished: it deletes what that phone has, and keeps the event the finish brought", async () => {
     const [taylor, casey] = await bothInBrisbane();
     const sent = await store(taylor, 5);
     await reach(taylor, 5);
     await reach(casey, 5);
-    const moving = transferOf(casey, { groups: [brisbane(1, 2)] });
-    await uploadAll(moving);
+    const { fresh, id } = await caseyApprovedAtT(casey, [brisbane(1, 2)]);
     await cleanUpAt(T + 1_000);
-    const fresh = await registered();
-    const finishing = finishOf(moving);
+    const finishing = finishOf();
     const [brought] = finishing.groups[0].events;
-    expectFinished(await finish(fresh, moving.id, finishing), finishing, [[6]]);
+    expectFinished(await finish(fresh, id, finishing), finishing, [[6]]);
     expectPage(await download(fresh, BRISBANE, 2), {
       events: [
         ...relayedFrom(3, sent.slice(2), { by: taylor, at: T }),
@@ -244,13 +254,12 @@ describe('SYNC-134.2', () => {
     await expectKept(brought);
   });
 
-  test('[SYNC-134.2] counts a transfer that lacks a chunk until it expires, and no transfer that has expired', async () => {
+  test('[SYNC-134.3] counts an approved transfer until it expires, and none that has expired', async () => {
     const [taylor, casey] = await bothInBrisbane();
     const sent = await store(taylor, 5);
     await reach(taylor, 5);
     await reach(casey, 5);
-    const moving = transferOf(casey, { groups: [brisbane(1, 2)] });
-    expectStored(await uploadChunk(moving, 0), 0, T + HOUR);
+    await caseyApprovedAtT(casey, [brisbane(1, 2)]);
 
     await cleanUpAt(T + HOUR - 1);
     await expectDeleted(sent[0], sent[1]);
@@ -320,7 +329,7 @@ describe('SYNC-135.1', () => {
     [3, 3],
     [0, 1],
   ])(
-    '[SYNC-135.1] with [SYNC-134.2] deletes up to the higher number of the two rules: every phone at cursor %i and one event over 30 days, up to number %i',
+    '[SYNC-135.1] with [SYNC-134.3] deletes up to the higher number of the two rules: every phone at cursor %i and one event over 30 days, up to number %i',
     async (cursor, cleared) => {
       const [taylor, casey] = await bothInBrisbane();
       const [a] = await store(taylor, 1);
@@ -388,7 +397,7 @@ describe('SYNC-136.2', () => {
     }
   });
 
-  test('[SYNC-136.2] records the cursor and the time as the progress of the phone it tells so, and [SYNC-134.2] keeps the events after that cursor for it', async () => {
+  test('[SYNC-136.2] records the cursor and the time as the progress of the phone it tells so, and [SYNC-134.3] keeps the events after that cursor for it', async () => {
     const [taylor, casey] = await bothInBrisbane();
     await store(taylor, 5);
     await reach(taylor, 5);
@@ -570,11 +579,9 @@ describe('SYNC-141.4', () => {
 
   test('[SYNC-141.4] leaves the record of a device a transfer replaced, and the group its need of a rotation, after a year', async () => {
     const [taylor, casey] = await bothInBrisbane();
-    const moving = transferOf(casey);
-    await uploadAll(moving);
-    const fresh = await registered();
-    const finishing = finishOf(moving);
-    expectFinished(await finish(fresh, moving.id, finishing), finishing, [[1]]);
+    const { fresh, id } = await caseyApprovedAtT(casey, [brisbane()]);
+    const finishing = finishOf();
+    expectFinished(await finish(fresh, id, finishing), finishing, [[1]]);
 
     await cleanUpAt(T + 365 * DAY);
 
