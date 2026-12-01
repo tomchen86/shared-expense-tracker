@@ -2,8 +2,11 @@
  * What a phone keeps of a shared ledger. `ownMemberId` is the member this phone is while
  * its own roster entry names none of the ledger's (SYNC-251.2): the one it created the
  * group as, or the one it joined as. `readOnly` is why the ledger is a read-only copy on
- * this phone, and empty while it is none (SYNC-302.1). `maxEpoch` is the highest key epoch
- * among the events of the pages the phone has stored (SYNC-304.1).
+ * this phone, and empty while it is none (SYNC-302.1); `takenOver` and `transferred` say
+ * which replaced the phone, when the API said so (SYNC-330.2). `maxEpoch` is the highest
+ * key epoch among the events of the pages the phone has stored (SYNC-304.1).
+ * `transferEvent` is the roster event that finishes a transfer, while the ledger waits
+ * to finish it (SHARING-353.1, SHARING-355.1).
  */
 export const syncMigration = `
   CREATE TABLE sync_groups (
@@ -15,7 +18,9 @@ export const syncMigration = `
     snapshotNeedingUpdate TEXT,
     readOnly TEXT CHECK (readOnly IN ('not-a-member', 'left', 'lapsed')),
     takenOver INTEGER CHECK (takenOver IS NULL OR (takenOver = 1 AND readOnly IS 'not-a-member')),
-    maxEpoch INTEGER NOT NULL DEFAULT 0
+    transferred INTEGER CHECK (transferred IS NULL OR (transferred = 1 AND readOnly IS 'not-a-member')),
+    maxEpoch INTEGER NOT NULL DEFAULT 0,
+    transferEvent TEXT CHECK (transferEvent IS NULL OR readOnly IS NULL)
   );
   CREATE TABLE sync_clock (
     singleton INTEGER PRIMARY KEY CHECK (singleton = 1),

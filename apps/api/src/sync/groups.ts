@@ -27,7 +27,8 @@ export interface LockedGroup {
 /** Only event uploads and downloads use the replacement mark in their response. */
 export type EventMembershipRefusal = {
   error: 'not-a-member';
-  replaced: boolean;
+  /** What replaced the device in this group, when something did (SHARING-305.1, 317.1). */
+  replaced: 'takeover' | 'transfer' | null;
 };
 
 async function lockGroupForDevice(
@@ -43,9 +44,11 @@ async function lockGroupForDevice(
     FROM groups g
     WHERE g.id = ${groupId} AND (
       EXISTS (SELECT FROM group_members WHERE group_id = g.id AND device_id = ${deviceId})
-      OR (${operation !== 'member'} AND EXISTS (
+      OR (${operation !== 'member'} AND (EXISTS (
         SELECT FROM group_replaced_devices WHERE group_id = g.id AND device_id = ${deviceId}
-      ))
+      ) OR EXISTS (
+        SELECT FROM group_transferred_devices WHERE group_id = g.id AND device_id = ${deviceId}
+      )))
     )
     ${operation === 'download' ? tx`FOR SHARE OF g` : tx`FOR UPDATE OF g`}`;
   return group;
@@ -77,13 +80,18 @@ async function lockEventGroup(
   operation: 'upload' | 'download',
 ): Promise<LockedGroup | EventMembershipRefusal> {
   const group = await lockGroupForDevice(tx, groupId, deviceId, operation);
-  if (!group) return { error: 'not-a-member', replaced: false };
-  const [access] = await tx<{ member: boolean; replaced: boolean }[]>`
+  if (!group) return { error: 'not-a-member', replaced: null };
+  const [access] = await tx<
+    { member: boolean; replaced: 'takeover' | 'transfer' | null }[]
+  >`
     SELECT EXISTS (
       SELECT FROM group_members WHERE group_id = ${groupId} AND device_id = ${deviceId}
-    ) AS member, EXISTS (
-      SELECT FROM group_replaced_devices WHERE group_id = ${groupId} AND device_id = ${deviceId}
-    ) AS replaced`;
+    ) AS member, CASE
+      WHEN EXISTS (SELECT FROM group_replaced_devices
+        WHERE group_id = ${groupId} AND device_id = ${deviceId}) THEN 'takeover'
+      WHEN EXISTS (SELECT FROM group_transferred_devices
+        WHERE group_id = ${groupId} AND device_id = ${deviceId}) THEN 'transfer'
+    END AS replaced`;
   return access.member
     ? group
     : { error: 'not-a-member', replaced: access.replaced };
@@ -197,7 +205,7 @@ export async function createGroup(
  * Stores the events of an upload that the group does not have yet, under the group's
  * next sequence numbers in the order of the request, and resolves with the number of
  * every event of the request (SYNC-50.1, 51.1), or with why none was stored
- * (SYNC-49.2, 55.1, 56.1, SHARING-256.1).
+ * (SYNC-49.3, 55.1, 56.1, SHARING-256.1).
  *
  * It is one transaction that holds the lock on the group's row from its first statement
  * to its commit, so the uploads of a group commit in the order of their sequence

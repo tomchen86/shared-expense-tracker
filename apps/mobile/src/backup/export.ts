@@ -33,6 +33,30 @@ function fileName(instant: Date): string {
 }
 
 /**
+ * Writes all the local data, as of one moment, to an export file in `directory`, and
+ * resolves with its path (BACKUP-3.1, BACKUP-4.1).
+ */
+export async function writeExportFile(
+  database: Database,
+  directory: string,
+): Promise<string> {
+  const now = new Date();
+  const path = `${directory}/${fileName(now)}`;
+  // One statement reads one snapshot, so a change saved meanwhile is in the copy
+  // whole or not at all.
+  await database.run('VACUUM INTO ?', [path]);
+  const file = await openDatabaseFile(path);
+  try {
+    await file.exec(
+      `${CREATE_EXPORT_TABLE}; INSERT INTO ${EXPORT_TABLE} VALUES (${now.getTime()})`,
+    );
+  } finally {
+    await file.close();
+  }
+  return path;
+}
+
+/**
  * Writes all the local data to an export file and hands it to the share sheet.
  * Resolves once the sheet has closed, and leaves the file for the app that took it
  * (BACKUP-6.1). When it fails, nothing of this export is left on the phone.
@@ -41,20 +65,7 @@ export async function exportData(database: Database): Promise<void> {
   await removeTemporaryFiles().catch(() => undefined);
   const directory = await createTemporaryDirectory();
   try {
-    const now = new Date();
-    const path = `${directory}/${fileName(now)}`;
-    // One statement reads one snapshot, so a change saved meanwhile is in the copy
-    // whole or not at all.
-    await database.run('VACUUM INTO ?', [path]);
-    const file = await openDatabaseFile(path);
-    try {
-      await file.exec(
-        `${CREATE_EXPORT_TABLE}; INSERT INTO ${EXPORT_TABLE} VALUES (${now.getTime()})`,
-      );
-    } finally {
-      await file.close();
-    }
-    await shareFile(path);
+    await shareFile(await writeExportFile(database, directory));
   } catch (error) {
     await removePath(directory).catch(() => undefined);
     throw error;

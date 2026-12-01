@@ -6,7 +6,7 @@ export const appLinkRoutes = new Hono<AppEnv>()
   .get('/.well-known/apple-app-site-association', (c) => {
     const appIDs = c.env.appLinks.iosAppIds ?? [];
     const details = appIDs.length
-      ? [{ appIDs, components: [{ '/': '/i/*' }] }]
+      ? [{ appIDs, components: [{ '/': '/i/*' }, { '/': '/t' }] }]
       : [];
     return c.json({ applinks: { details } });
   })
@@ -25,5 +25,10 @@ export const appLinkRoutes = new Hono<AppEnv>()
   })
   .get('/i/:code', async (c) => {
     c.header('Content-Security-Policy', await downloadPagePolicy());
-    return c.html(downloadPage(c.env.appLinks));
+    return c.html(downloadPage(c.env.appLinks, 'invite'));
+  })
+  // The path of a transfer link, and nothing below it (SHARING-338.1).
+  .get('/t', async (c) => {
+    c.header('Content-Security-Policy', await downloadPagePolicy());
+    return c.html(downloadPage(c.env.appLinks, 'transfer'));
   });

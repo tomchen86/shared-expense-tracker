@@ -65,10 +65,16 @@ test(
       'group_members',
       'group_replaced_devices',
       'group_snapshots',
+      'group_transferred_devices',
       'groups',
       'invite_handovers',
       'invite_join_requests',
       'snapshot_chunks',
+      'transfer_chunks',
+      'transfer_events',
+      'transfer_groups',
+      'transfer_misses',
+      'transfers',
     ]);
     for (const { tablename } of tables) {
       await expect(

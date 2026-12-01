@@ -27,8 +27,18 @@
             },
             {
               "scheme": "https",
+              "host": "shared-expense-tracker-api-staging.tomchen86.workers.dev",
+              "path": "/t"
+            },
+            {
+              "scheme": "https",
               "host": "shared-expense-tracker-api-production.tomchen86.workers.dev",
               "pathPrefix": "/i/"
+            },
+            {
+              "scheme": "https",
+              "host": "shared-expense-tracker-api-production.tomchen86.workers.dev",
+              "path": "/t"
             }
           ]
         }

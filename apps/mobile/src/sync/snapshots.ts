@@ -270,7 +270,10 @@ class NotTakenIn extends Error {}
 interface SnapshotGroup {
   apiUrl: string;
   groupId: string;
-  /** Catching up only takes a snapshot ahead of the cursor and records its update notice. */
+  /**
+   * Catching up only takes a snapshot ahead of a shared ledger's cursor, and records its
+   * update notice.
+   */
   catchUp?: boolean;
 }
 
@@ -283,7 +286,7 @@ async function takeAtSequence(
 ): Promise<TakeSnapshotResult | NoAnswer> {
   if (group.catchUp) {
     const behind = await tx.all(
-      'SELECT 1 FROM sync_groups WHERE groupId = ? AND cursor < ?',
+      'SELECT 1 FROM sync_groups WHERE groupId = ? AND readOnly IS NULL AND cursor < ?',
       [group.groupId, sequence],
     );
     if (behind.length === 0) return { outcome: 'none' };

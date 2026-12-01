@@ -71,3 +71,16 @@ export async function pickFile(): Promise<string | undefined> {
   const picked = await getDocumentAsync({ copyToCacheDirectory: true });
   return picked.canceled ? undefined : toPath(picked.assets[0].uri);
 }
+
+/** Resolves with the bytes of the file at `path`. */
+export async function readFileBytes(path: string): Promise<Uint8Array> {
+  return new File(toUri(path)).bytes();
+}
+
+/** Writes `bytes` as the file at `path`, replacing a file that is there. */
+export async function writeFileBytes(
+  path: string,
+  bytes: Uint8Array,
+): Promise<void> {
+  new File(toUri(path)).write(bytes);
+}

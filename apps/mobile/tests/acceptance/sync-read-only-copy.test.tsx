@@ -71,6 +71,7 @@ import {
   NO_MEMBER_BANNER,
   READ_ONLY_COPY,
   TAKEN_OVER_BANNER,
+  TRANSFERRED_BANNER,
   neverSent,
   startRemovalApi,
   thisPhoneIsRemoved,
@@ -421,8 +422,8 @@ describe('GROUPS-153.1', () => {
   });
 });
 
-describe('GROUPS-155.2', () => {
-  test('[GROUPS-155.2] says under the title why the group is a read-only copy, with no Restore Group', async () => {
+describe('GROUPS-155.3', () => {
+  test('[GROUPS-155.3] says under the title why the group is a read-only copy, with no Restore Group', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsRemoved();
     await tapTab('Groups');
@@ -439,7 +440,7 @@ describe('GROUPS-155.2', () => {
     expect(textsOn('Brisbane')).not.toContain(READ_ONLY);
   });
 
-  test('[GROUPS-155.2] [SYNC-330.1] says that another phone took the place of this one, when the API said so as it refused the phone', async () => {
+  test('[GROUPS-155.3] [SYNC-330.2] says that another phone took the place of this one, when the API said so as it refused the phone', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsTakenOver();
     await tapTab('Groups');
@@ -456,10 +457,39 @@ describe('GROUPS-155.2', () => {
     expect(textsOn('Brisbane')).not.toContain(NO_MEMBER_BANNER);
   });
 
-  test('[GROUPS-155.2] [SYNC-330.1] keeps the banner of a removed phone when the header says anything else, and still says after a restart that a phone was taken over', async () => {
-    let app = await startSynced(GROUPS, ['Brisbane', 'Tokyo']);
+  test('[GROUPS-155.3] [SYNC-330.2] says that you moved the group to another phone, above the change that was never sent, when the API said so as it refused the phone', async () => {
+    await startSynced(GROUPS);
+    goOffline();
+    await showMembers('Brisbane');
+    await addMember('Dana');
+    await leaveMembers('Brisbane');
+    goOnline();
     await thisPhoneIsTakenOver('Brisbane', 'transfer');
+    await tapTab('Groups');
+
+    await openGroup('Brisbane');
+
+    await waitFor(() =>
+      expect(textsOn('Brisbane')).toEqual([
+        TRANSFERRED_BANNER,
+        neverSent(1),
+        DELETE_COPY,
+        NO_EXPENSES,
+      ]),
+    );
+    expect(await copyOf('Brisbane')).toMatchObject({
+      reason: 'not-a-member',
+      transferred: true,
+    });
+    expect((await copyOf('Brisbane'))?.takenOver ?? false).toBe(false);
+  });
+
+  test('[GROUPS-155.3] [SYNC-330.2] keeps the banner of a removed phone when the header says anything else, and still says after a restart which phone was taken over and which was moved', async () => {
+    const groups = { ...GROUPS, Osaka: [] };
+    let app = await startSynced(groups, ['Brisbane', 'Tokyo', 'Osaka']);
+    await thisPhoneIsTakenOver('Brisbane', 'other');
     await thisPhoneIsTakenOver('Tokyo');
+    await thisPhoneIsTakenOver('Osaka', 'transfer');
     await tapTab('Groups');
 
     await openGroup('Brisbane');
@@ -467,16 +497,21 @@ describe('GROUPS-155.2', () => {
       expect(textsOn('Brisbane')).toContain(NO_MEMBER_BANNER),
     );
     expect(textsOn('Brisbane')).not.toContain(TAKEN_OVER_BANNER);
+    expect(textsOn('Brisbane')).not.toContain(TRANSFERRED_BANNER);
 
     app = await restart(app);
     expect(app).toBeDefined();
     await tapTab('Groups');
     await openGroup('Tokyo');
-
     await waitFor(() => expect(textsOn('Tokyo')).toContain(TAKEN_OVER_BANNER));
+    expect(textsOn('Tokyo')).not.toContain(TRANSFERRED_BANNER);
+    await goBackFrom('Tokyo');
+    await openGroup('Osaka');
+    await waitFor(() => expect(textsOn('Osaka')).toContain(TRANSFERRED_BANNER));
+    expect(textsOn('Osaka')).not.toContain(TAKEN_OVER_BANNER);
   });
 
-  test('[GROUPS-155.2] shows no button for the changes that were not applied, which the copy keeps', async () => {
+  test('[GROUPS-155.3] shows no button for the changes that were not applied, which the copy keeps', async () => {
     await startSynced(GROUPS);
     await aChangeWasNotApplied(await groupId('Brisbane'));
     await tapTab('Groups');
@@ -501,7 +536,7 @@ describe('GROUPS-155.2', () => {
     [1, ['Dana']],
     [3, ['Dana', 'Evan', 'Finn']],
   ])(
-    '[GROUPS-155.2] says how many changes were never sent: %s',
+    '[GROUPS-155.3] says how many changes were never sent: %s',
     async (count, added) => {
       await startSynced(GROUPS);
       goOffline();
@@ -525,7 +560,7 @@ describe('GROUPS-155.2', () => {
     },
   );
 
-  test('[GROUPS-155.2] shows the banner of the copy, not the notice of an archived group, on an archived read-only copy', async () => {
+  test('[GROUPS-155.3] shows the banner of the copy, not the notice of an archived group, on an archived read-only copy', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsRemoved();
     await archiveGroup('Brisbane');
@@ -538,6 +573,32 @@ describe('GROUPS-155.2', () => {
     );
     expect(textsOn('Brisbane')).not.toContain(READ_ONLY);
     expect(textsOn('Brisbane')).not.toContain('Restore Group');
+  });
+});
+
+describe('SYNC-330.2', () => {
+  test('[SYNC-330.2] records with the copy that a transfer moved the phone’s place, through two restarts, and asks the API nothing more about it', async () => {
+    let app = await startSynced(GROUPS);
+    const brisbane = await groupId('Brisbane');
+    const from = mark();
+
+    await thisPhoneIsTakenOver('Brisbane', 'transfer');
+
+    expect(requestsFor(brisbane, from)).toEqual([
+      `GET /groups/${brisbane}/events?after=0`,
+    ]);
+    expect(await copyOf('Brisbane')).toMatchObject({
+      reason: 'not-a-member',
+      transferred: true,
+    });
+    expect((await copyOf('Brisbane'))?.takenOver ?? false).toBe(false);
+    const later = mark();
+    app = await restart(app);
+    app = await restart(app);
+    expect(app).toBeDefined();
+    await settle();
+    expect(requestsFor(brisbane, later)).toEqual([]);
+    expect(await copyOf('Brisbane')).toMatchObject({ transferred: true });
   });
 });
 

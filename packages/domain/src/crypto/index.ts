@@ -208,3 +208,5 @@ export function deriveKey(input: {
   if (input.salt !== undefined) abytes(input.salt);
   return hkdf(sha256, secret, input.salt, purpose, KEY_LENGTH);
 }
+
+export * from './transfer';

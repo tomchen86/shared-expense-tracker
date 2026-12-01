@@ -79,6 +79,11 @@ interface LocalDataContextValue extends LocalData {
   replaceData: (
     replace: (transaction: SqlExecutor) => Promise<void>,
   ) => Promise<void>;
+  /**
+   * Starts everything inside the gate again on the local data as it is, for data a
+   * transfer replaced in a transaction of its own (SHARING-354.1).
+   */
+  reloadData: () => Promise<void>;
   saveName: (name: string) => Promise<void>;
   saveAppearance: (appearance: AppearanceOption) => Promise<void>;
   saveChartType: (chartType: InsightChartPreference) => Promise<void>;
@@ -180,10 +185,17 @@ export function LocalDataGate({
     async function replaceData(
       replace: (transaction: SqlExecutor) => Promise<void>,
     ) {
-      const data = await database.transaction(async (transaction) => {
-        await replace(transaction);
-        return readLocalData(transaction);
-      });
+      startAgain(
+        await database.transaction(async (transaction) => {
+          await replace(transaction);
+          return readLocalData(transaction);
+        }),
+      );
+    }
+    async function reloadData() {
+      startAgain(await database.transaction(readLocalData));
+    }
+    function startAgain(data: Awaited<ReturnType<typeof readLocalData>>) {
       afterCommit(() => applyAppearanceOption(data.appearance));
       afterCommit(() => onReplaced?.());
       setStartup((current) =>
@@ -256,6 +268,7 @@ export function LocalDataGate({
           value={{
             ...startup.data,
             replaceData,
+            reloadData,
             saveName,
             saveAppearance,
             saveChartType,
@@ -304,6 +317,9 @@ export function useLocalDatabase(): Database {
 }
 export function useReplaceLocalData(): LocalDataContextValue['replaceData'] {
   return useLocalData().replaceData;
+}
+export function useReloadLocalData(): LocalDataContextValue['reloadData'] {
+  return useLocalData().reloadData;
 }
 export function useSaveLocalName(): LocalDataContextValue['saveName'] {
   return useLocalData().saveName;

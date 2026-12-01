@@ -254,6 +254,12 @@ export const phoneFiles = {
     fs.copyFileSync(picked, copy);
     return copy;
   },
+  async readFileBytes(file: string) {
+    return new Uint8Array(fs.readFileSync(file));
+  },
+  async writeFileBytes(file: string, bytes: Uint8Array) {
+    fs.writeFileSync(file, bytes);
+  },
 } satisfies typeof import('../../src/storage/expo-files');
 
 /** The phone has no room for a new temporary directory. */
@@ -374,10 +380,11 @@ export async function appState(): Promise<{
 // Settings
 
 export const NOTE =
-  'Export saves all the data on this phone to a file. The file is not encrypted, so anyone who has it can read it. Import replaces all the data on this phone with the data in a file.';
+  'Export saves all the data on this phone to a file. The file is not encrypted, so anyone who has it can read it. Import replaces all the data on this phone with the data in a file. Move to a New Phone moves everything, including your place in shared groups, with a one-time code.';
 
-export const dataRow = (name: 'Export Data' | 'Import Data') =>
-  screen.getByRole('button', { name });
+export const dataRow = (
+  name: 'Export Data' | 'Import Data' | 'Move to a New Phone',
+) => screen.getByRole('button', { name });
 
 /** Presses a DATA row and lets the app answer. */
 export async function pressRow(name: 'Export Data' | 'Import Data') {
@@ -845,13 +852,25 @@ export async function withAnExportTimeThatIsNoTime(
  * export has in the tables and columns that version had, and the export's own
  * tables as they are. A table that a later migration makes is left for the upgrade.
  */
-export async function fromBeforeChartTypes(file: string): Promise<string> {
-  const copy = path.join(outside(), path.basename(file));
-  const chartTypes = appMigrations.findIndex((sql) =>
-    sql.includes('chartType'),
+export const fromBeforeChartTypes = (file: string): Promise<string> =>
+  fromBefore(
+    file,
+    appMigrations.findIndex((sql) => sql.includes('chartType')),
   );
+
+/**
+ * `file` as the version of the app before its last migration would have exported it,
+ * made as `fromBeforeChartTypes` makes its file: it has whatever that version had, so a
+ * shared ledger of the file is still one.
+ */
+export const fromBeforeLastMigration = (file: string): Promise<string> =>
+  fromBefore(file, appMigrations.length - 1);
+
+/** `file` as the version of the app that had only the first `count` migrations would have exported it. */
+async function fromBefore(file: string, count: number): Promise<string> {
+  const copy = path.join(outside(), path.basename(file));
   const older = openNodeDatabase(copy);
-  await runMigrations(older, appMigrations.slice(0, chartTypes));
+  await runMigrations(older, appMigrations.slice(0, count));
   await older.close();
   const known = await appTables();
 

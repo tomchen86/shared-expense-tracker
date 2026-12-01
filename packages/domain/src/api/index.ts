@@ -9,3 +9,4 @@ export * from './join-requests';
 export * from './join-decisions';
 export * from './group-rotation';
 export * from './group-takeover';
+export * from './transfers';

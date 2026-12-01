@@ -7,6 +7,7 @@ import { inviteRoutes, publicInviteRoutes } from './sharing/invite-routes';
 import { removalRoutes } from './sharing/removal-routes';
 import { appLinkRoutes } from './sharing/routes';
 import { signedRequests } from './sharing/signed-requests';
+import { transferRoutes } from './sharing/transfer-routes';
 import { syncRoutes } from './sync/routes';
 
 /** What the entry file gives every request, as `c.env` (ADR-0007, ADR-0022, ADR-0023). */
@@ -45,4 +46,5 @@ export const app = new Hono<AppEnv>()
   .route('/', inviteRoutes)
   .route('/', decisionRoutes)
   .route('/', removalRoutes)
+  .route('/', transferRoutes)
   .route('/', syncRoutes);
