@@ -73,6 +73,7 @@ export type TransferRefusal =
   | { error: 'transfer-expired' }
   | { error: 'transfer-used' }
   | { error: 'transfer-stale' }
+  | { error: 'transfer-taken' }
   | { error: 'too-many-guesses'; retryAfterMs: number };
 
 export type TransferRefusalReason = TransferRefusal['error'];
@@ -83,6 +84,7 @@ export const TRANSFER_REFUSAL_STATUS: Record<TransferRefusalReason, number> = {
   'transfer-expired': 410,
   'transfer-used': 409,
   'transfer-stale': 409,
+  'transfer-taken': 409,
   'too-many-guesses': 429,
 };
 
@@ -220,4 +222,56 @@ export function isTransferRefusal(value: unknown): value is TransferRefusal {
     isWhole(value.retryAfterMs, 1) &&
     value.retryAfterMs <= TRANSFER_GUESS_WINDOW_MS
   );
+}
+
+// What follows is for a move that a new phone's QR code starts (ADR-0051, SHARING-335.2
+// and 366.1). The three functions are stubs: the implementer writes them, and removes
+// from this file what only the transfer code used.
+
+/** The body of `POST /transfers/<transfer ID>/approval`. */
+export interface ApproveTransferRequest {
+  groups: TransferGroup[];
+}
+
+/** What the API answers once a transfer is opened, and once it is approved. */
+export interface TransferExpiryResponse {
+  expiresAtMs: number;
+}
+
+/** A text message the two phones send each other through a transfer's room. */
+export type TransferMessage =
+  | { type: 'hello'; boxKey: string }
+  | { type: 'key'; box: string }
+  | { type: 'wrong-code' }
+  | { type: 'ready' }
+  | { type: 'start'; count: number }
+  | { type: 'ack'; index: number }
+  | { type: 'done' }
+  | { type: 'stop' };
+
+export const transferApprovalPath = (transferId: string) =>
+  `/transfers/${transferId}/approval`;
+export const transferSocketPath = (transferId: string) =>
+  `/transfers/${transferId}/socket`;
+
+function notImplemented(...unused: unknown[]): never {
+  void unused;
+  throw new Error('Not implemented yet: #276');
+}
+
+export function isApproveTransferRequest(
+  value: unknown,
+): value is ApproveTransferRequest {
+  return notImplemented(value);
+}
+
+export function isTransferExpiryResponse(
+  value: unknown,
+): value is TransferExpiryResponse {
+  return notImplemented(value);
+}
+
+/** The message `text` is, or undefined when it is none of them (SHARING-366.1). */
+export function readTransferMessage(text: string): TransferMessage | undefined {
+  return notImplemented(text);
 }

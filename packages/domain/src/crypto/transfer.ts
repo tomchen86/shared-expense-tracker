@@ -196,3 +196,75 @@ export function transferChunkAssociatedData(chunk: {
     `shared-expense/transfer/v1\n${chunk.transferId}\n${chunk.index}\n${chunk.count}`,
   );
 }
+
+// What follows is for a move that a new phone's QR code starts (ADR-0051, SHARING-363.1
+// to 365.1). These are stubs: the implementer writes them, and removes the transfer code
+// above together with what used it.
+
+/** What a pairing code holds. */
+export interface TransferPairing {
+  /** 64 lowercase hexadecimal characters, chosen by the new phone. */
+  transferId: string;
+  /** The new phone's box public key: 32 bytes. */
+  boxPublicKey: Uint8Array;
+}
+
+function notImplemented(...unused: unknown[]): never {
+  void unused;
+  throw new Error('Not implemented yet: #276');
+}
+
+/** `semove1-<transfer ID>-<box public key>` (SHARING-363.1). */
+export function transferPairingCode(pairing: TransferPairing): string {
+  return notImplemented(pairing);
+}
+
+/** What the pairing code in `text` holds, or undefined when the text is none (SHARING-363.1). */
+export function readTransferPairingCode(
+  text: string,
+): TransferPairing | undefined {
+  return notImplemented(text);
+}
+
+/**
+ * The six digits of 4 random bytes, or undefined when they give none and the caller has
+ * to draw 4 more (SHARING-364.1).
+ */
+export function transferVerificationCode(
+  random: Uint8Array,
+): string | undefined {
+  return notImplemented(random);
+}
+
+/** Whether `text` is a verification code: exactly six digits (SHARING-364.1). */
+export function isTransferVerificationCode(text: string): boolean {
+  return notImplemented(text);
+}
+
+/** The salt of the box that carries the bundle key (SHARING-364.1). */
+export function transferVerificationSalt(code: string): Uint8Array {
+  return notImplemented(code);
+}
+
+/** The bundle key in a box for the new phone, which opens only with `code` (SHARING-365.1). */
+export function sealTransferKey(input: {
+  senderSecretKey: Uint8Array;
+  recipientPublicKey: Uint8Array;
+  transferId: string;
+  code: string;
+  nonce: Uint8Array;
+  bundleKey: Uint8Array;
+}): Uint8Array {
+  return notImplemented(input);
+}
+
+/** The bundle key the box holds, or undefined when it does not open (SHARING-365.1). */
+export function openTransferKey(input: {
+  recipientSecretKey: Uint8Array;
+  senderPublicKey: Uint8Array;
+  transferId: string;
+  code: string;
+  box: Uint8Array;
+}): Uint8Array | undefined {
+  return notImplemented(input);
+}
