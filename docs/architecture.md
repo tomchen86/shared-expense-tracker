@@ -26,7 +26,8 @@ Name top-level directories only. File paths go stale.
 - A rule every client applies lives once, in `packages/domain`; no client redefines it (ADR-0002).
 - The API never applies bookkeeping rules. Each client validates the events and snapshots it receives (ADR-0003).
 - The API stores data only in PostgreSQL, in tests too (ADR-0002).
-- The API's code runs unchanged on Node and on Cloudflare Workers; only one entry file per runtime knows which (ADR-0007).
+- The API's code runs unchanged on Node and on Cloudflare Workers; only one entry file per runtime, and the room it imports, knows which (ADR-0007, ADR-0050).
+- The API takes a WebSocket connection only on a route a requirement names, checks its upgrade as it checks any request, and hands it to a room, which passes messages between its connections and stores none. On Workers a room is a Durable Object; on Node, where the tests run, it is an object in the process (ADR-0050).
 - The API runs in a staging and a production environment, each with its own Worker, Hyperdrive configuration, and database; a deploy runs the migrations before it uploads the Worker, and no request runs them (ADR-0019).
 - The API checks every request's signature before routing, unless the route is public; a refused request changes nothing in its database (ADR-0022).
 - The phone sends every request to the API through one function, which signs it with the phone's own key (ADR-0015, ADR-0022).
@@ -43,6 +44,7 @@ Name top-level directories only. File paths go stale.
 - A device leaves a shared ledger in one request, and a phone that stays gives the group a new key before the API stores anything else for it. A phone that lost access keeps what it held as a read-only copy (ADR-0041).
 - A phone that lost access comes back through an invite: the snapshot replaces the copy it held, and a member adds a returning person back as the member they were. An import is refused while it would leave a member device without its ledger, and a shared ledger from a file syncs only where the phone holds its seed (ADR-0042).
 - A member who lost their phone gets their place back from a new one: a member's phone approves, removes the old device, rotates the key and admits the new device in one request, and the roster then names the new device for the same member. A request says in its content that it takes a member over, and the API tells a device that was replaced so with a header on its refusals (ADR-0047).
+- A member moves to a new phone while both are in hand: the new phone shows a QR code, the old phone scans it in the app and is given six digits from the new phone's screen, and its data and group keys go to the new phone through a room, encrypted for that phone and stored nowhere on the way. The new phone replaces its data and then asks the API to put it in the old device's place in every group, in one request (ADR-0048, ADR-0051).
 - Ledger content reaches the server only end-to-end encrypted; the API never holds a key that opens it (ADR-0015).
 - Every phone merges sync events with pure functions in `packages/domain` and reaches the same result, whatever order the events arrive in (ADR-0016).
 - A phone takes back its own event that every phone refuses, from the result of what it has received, and lists it for its user until dismissed (ADR-0043).
