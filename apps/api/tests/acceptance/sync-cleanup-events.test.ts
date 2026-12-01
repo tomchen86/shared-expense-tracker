@@ -534,8 +534,8 @@ describe('SYNC-139.1', () => {
   });
 });
 
-describe('SYNC-141.4', () => {
-  test('[SYNC-141.4] leaves a phone that has not synced for a year a member device, with its key and its progress', async () => {
+describe('SYNC-141.5', () => {
+  test('[SYNC-141.5] leaves a phone that has not synced for a year a member device, with its key and its progress', async () => {
     const [taylor, casey] = await bothInBrisbane();
     await reach(casey, 0);
     setTime(T + 364 * DAY);
@@ -557,7 +557,7 @@ describe('SYNC-141.4', () => {
     });
   });
 
-  test('[SYNC-141.4] leaves a group its key epoch and its last sequence number when every event of it is deleted', async () => {
+  test('[SYNC-141.5] leaves a group its key epoch and its last sequence number when every event of it is deleted', async () => {
     const [taylor] = await bothInBrisbane();
     await store(taylor, 3);
 
@@ -568,7 +568,7 @@ describe('SYNC-141.4', () => {
     expectUploaded(await upload(taylor, BRISBANE, next), next, [4]);
   });
 
-  test('[SYNC-141.4] leaves the record of a device a transfer replaced, and the group its need of a rotation, after a year', async () => {
+  test('[SYNC-141.5] leaves the record of a device a transfer replaced, and the group its need of a rotation, after a year', async () => {
     const [taylor, casey] = await bothInBrisbane();
     const moving = transferOf(casey);
     await uploadAll(moving);

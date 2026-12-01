@@ -93,7 +93,6 @@ import {
   wrongEpoch,
 } from './sync-api';
 import {
-  THIRTY_DAYS,
   cleanUpAt,
   expectSnapshotNeeded,
   reach,
@@ -1401,16 +1400,18 @@ describe('SHARING-185.1', () => {
 
 describe('SHARING-185.1', () => {
   test('[SHARING-185.1] keeps the handover when the device is told that it needs a snapshot', async () => {
-    const { taylor, casey, P, S } = await caseyAsked();
-    const approval = approvalOf(P, S);
+    const { taylor, casey, P, S } = await caseyAsked({ events: 1 });
+    const approval = approvalOf(P, S, { cursor: 1 });
     expectApproved(
       await approve(taylor, BRISBANE, casey, approval),
       casey,
       approval,
-      [1],
+      [2],
     );
-    await reach(taylor, 1);
-    await cleanUpAt(T + THIRTY_DAYS + 1);
+    // Both devices have the first event, so the cleanup clears the group to 1. It
+    // runs before the approval is 30 days old (SYNC-152.1).
+    await reach(taylor, 2);
+    await cleanUpAt();
 
     expectSnapshotNeeded(await download(casey, BRISBANE, 0));
 
