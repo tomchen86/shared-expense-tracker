@@ -4080,7 +4080,7 @@ WHILE 收到的申請是下面任何一種，the mobile app SHALL 不讓它被�
 
 ### Requirement: SHARING-195.3 按 Approve 時同步、上傳快照，再送同意
 
-WHEN 使用者在不是要接手的申請的選單按「Approve」，the mobile app SHALL 依序做這些事，前一步沒做成就不做下一步（要接手的申請照 SHARING-322.1，它最後送的是接手的請求）：同步這個共同帳本（SYNC-68.3），這次同步上傳了事件時再同步一次，讓這支手機的 cursor 到自己剛上傳的事件之後：第一次同步上傳之後的下載（SYNC-160.2）沒有得到回應時也照樣再同步，同步做成了沒有，只看最後這一次：它開頭的下載做完了，而且它不是停在一個沒有得到回應的請求，就是做成了（SHARING-200.2）；然後在同一個 SQLite transaction 裡，照那一刻的本機資料再看一次這個申請能不能同意（SHARING-194.2）、記下這支手機在這個共同帳本的 cursor、備好同意要寫下的事件（SHARING-196.2），並讀出快照的內容（SHARING-197.1、SYNC-114.3）；替申請的手機上傳那份快照；送同意的請求（SHARING-173.2），路徑帶著群組 ID 和申請的裝置 ID，`request` 是選單打開時那一列的申請的內容的 SHA-256，`cursor` 是那個 transaction 裡記下的 cursor，也就是那份快照涵蓋的序號，`snapshotId` 是剛上傳的那份快照的，`epoch` 是這支手機在這個共同帳本的鑰匙世代，`senderKey` 和 `box` 照 SHARING-198.1。所以檢查、事件、快照和 `cursor` 是同一刻的：這之後別的同步——app 回到前景，或存下變更——讓這支手機的 cursor 往前了，送出的仍是記下的那一個，API 就說沒有跟上（SHARING-176.1），這支手機照 SHARING-200.2 再看一次，不會照它沒有檢查過的資料同意。`request` 指名的是成員看到的那一份：申請的手機在選單打開之後換了內容，API 就說沒有這個申請（SHARING-174.1）。上傳快照和送同意的請求的這段時間，這個共同帳本照常同步（SYNC-88.1、SYNC-89.2），不等同意做完。API 回答同意好了之前，本機資料不因為這次同意而變：沒有多的成員、名冊紀錄和待上傳的事件。
+WHEN 使用者在不是要接手的申請的選單按「Approve」，the mobile app SHALL 依序做這些事，前一步沒做成就不做下一步（要接手的申請照 SHARING-322.1，它最後送的是接手的請求）：同步這個共同帳本（SYNC-68.3），這次同步上傳了事件時再同步一次，讓這支手機的 cursor 到自己剛上傳的事件之後：第一次同步上傳之後的下載（SYNC-160.2）沒有得到回應時也照樣再同步，同步做成了沒有，只看最後這一次：它開頭的下載做完了，而且它不是停在一個沒有得到回應的請求，就是做成了（SHARING-200.2）；然後在同一個 SQLite transaction 裡，照那一刻的本機資料再看一次這個申請能不能同意（SHARING-194.2）、記下這支手機在這個共同帳本的 cursor、備好同意要寫下的事件（SHARING-196.2），並讀出快照的內容（SHARING-197.1、SYNC-114.3）；替申請的手機上傳那份快照；送同意的請求（SHARING-173.2），路徑帶著群組 ID 和申請的裝置 ID，`request` 是選單打開時那一列的申請的內容的 SHA-256，`cursor` 是那個 transaction 裡記下的 cursor，也就是那份快照涵蓋的序號，`snapshotId` 是剛上傳的那份快照的，`epoch` 是這支手機在這個共同帳本的鑰匙世代，`senderKey` 和 `box` 照 SHARING-198.1。所以檢查、事件、快照和 `cursor` 是同一刻的：這之後別的同步——app 回到前景，或存下變更——讓這支手機的 cursor 往前了，送出的仍是記下的那一個，API 就說沒有跟上（SHARING-176.1），這支手機照 SHARING-200.2 再看一次，不會照它沒有檢查過的資料同意。`request` 指名的是成員看到的那一份：申請的手機在選單打開之後換了內容，API 就說沒有這個申請（SHARING-174.1）。上傳快照和送同意的請求的這段時間，這個共同帳本照常同步（SYNC-88.1、SYNC-89.3），不等同意做完。API 回答同意好了之前，本機資料不因為這次同意而變：沒有多的成員、名冊紀錄和待上傳的事件。
 
 #### Scenario: 同意 Dana
 
@@ -6063,7 +6063,7 @@ WHEN 使用者在表單按「Send Request」而它沒有被 SHARING-127.1、SHAR
 
 #### Scenario: 換身分的途中開始的同步
 
-- **WHEN** 授權失效的手機上，Paris 還不是唯讀副本，Brisbane 是唯讀副本；它打開 Brisbane 的新邀請的連結，按「Send Request」；新的 seed 還沒存進 secure store 時，使用者離開 app 又回來，app 開始同步 Paris（SYNC-89.2）；之後在提示框按「Cancel」
+- **WHEN** 授權失效的手機上，Paris 還不是唯讀副本，Brisbane 是唯讀副本；它打開 Brisbane 的新邀請的連結，按「Send Request」；新的 seed 還沒存進 secure store 時，使用者離開 app 又回來，app 開始同步 Paris（SYNC-89.3）；之後在提示框按「Cancel」
 - **THEN** 這支手機的裝置 ID 是新的，還沒有註冊；Paris 是唯讀副本，原因是授權失效；從按下去起，API 沒有收到任何請求
 
 #### Scenario: 舊的申請刪掉
@@ -7212,9 +7212,14 @@ WHEN 使用者按「Scan QR Code」，the mobile app SHALL 在系統還沒有決
 - **WHEN** 系統問相機的權限時使用者不允許；或之前就不允許，按「Scan QR Code」
 - **THEN** 都沒有打開掃描器；跳出「Camera Access Needed」，內容是「To scan, allow camera access for this app in the Settings app. You can also paste the code instead.」
 
+#### Scenario: 相機權限的說明
+
+- **WHEN** 讀 app 的設定
+- **THEN** 給 iOS 的相機用途說明是「The camera scans the QR code on your new phone when you move your data to it.」
+
 #### Scenario: 連結不開始換機
 
-- **WHEN** 系統把 `shared-expense-tracker://t#<P>` 交給 Dana 的手機的 app
+- **WHEN** 系統把 `shared-expense-tracker://t#<P>` 交給 Dana 的手機的 app；或 `shared-expense-tracker://t#0123456789ABCDEFGHJKMNPQRSTV`
 - **THEN** 沒有打開 Move to a New Phone，也沒有打開 Join Group；API 沒有收到任何請求
 
 ### Requirement: SHARING-347.2 文字欄位裡是配對碼時才能按 Continue
@@ -7653,7 +7658,7 @@ WHEN 取代資料的 transaction 完成，the mobile app SHALL 送完成換機�
 
 ### Requirement: SHARING-355.2 等著完成換機的共同帳本不下載也不上傳，同步它時先送完成換機的請求
 
-WHILE 一個共同帳本等著完成換機，the mobile app SHALL 不替它送下載、上傳、快照、拿鑰匙和換鑰匙的請求；WHEN 它要同步（SYNC-88.1、SYNC-89.2、SYNC-318.1，和別的 requirement 說的「先同步」），the mobile app SHALL 改送完成換機的請求（SHARING-354.2），同一個換機的幾個共同帳本同時要同步時只送一個；API 回答換機好了，才照常同步（sync 的 SYNC-68.3）。API 這時還沒有把這支手機當成成員手機：它替這個群組送的別的請求——列出申請和成員手機、邀請、同意和移除——會被拒絕，原因是不是成員，照各自的 requirement 處理，都不改本機資料；退出的請求在換機好了之前不送（SHARING-276.2）。這個請求算這次同步的請求：它沒有得到回應時，這次同步停在沒有得到回應的請求，畫面照 sync 的 SYNC-316.2 說明。所以 app 下次打開時自己再試一次，不必使用者做什麼。等著完成換機的共同帳本照常記帳和修改，寫下的事件等換機好了才上傳（SYNC-165.1 的同一個做法）；它不是唯讀副本，Members 和群組的畫面照共同帳本顯示。IF 請求得到的不是換機好了，也不是 SHARING-356.2 的拒絕——沒有得到回應、5xx、看不懂的回應、請求太多或時鐘——THEN the mobile app SHALL 讓那些共同帳本仍等著完成換機，換機 ID 留著，下次同步再送。完成換機的請求只靠這支手機的簽名和本機資料記著的換機 ID，所以等著完成換機時匯出的檔案，之後在同一支手機匯入，也照這一條再送一次。
+WHILE 一個共同帳本等著完成換機，the mobile app SHALL 不替它送下載、上傳、快照、拿鑰匙和換鑰匙的請求；WHEN 它要同步（SYNC-88.1、SYNC-89.3、SYNC-318.1，和別的 requirement 說的「先同步」），the mobile app SHALL 改送完成換機的請求（SHARING-354.2），同一個換機的幾個共同帳本同時要同步時只送一個；API 回答換機好了，才照常同步（sync 的 SYNC-68.3）。API 這時還沒有把這支手機當成成員手機：它替這個群組送的別的請求——列出申請和成員手機、邀請、同意和移除——會被拒絕，原因是不是成員，照各自的 requirement 處理，都不改本機資料；退出的請求在換機好了之前不送（SHARING-276.2）。這個請求算這次同步的請求：它沒有得到回應時，這次同步停在沒有得到回應的請求，畫面照 sync 的 SYNC-316.2 說明。所以 app 下次打開時自己再試一次，不必使用者做什麼。等著完成換機的共同帳本照常記帳和修改，寫下的事件等換機好了才上傳（SYNC-165.1 的同一個做法）；它不是唯讀副本，Members 和群組的畫面照共同帳本顯示。IF 請求得到的不是換機好了，也不是 SHARING-356.2 的拒絕——沒有得到回應、5xx、看不懂的回應、請求太多或時鐘——THEN the mobile app SHALL 讓那些共同帳本仍等著完成換機，換機 ID 留著，下次同步再送。完成換機的請求只靠這支手機的簽名和本機資料記著的換機 ID，所以等著完成換機時匯出的檔案，之後在同一支手機匯入，也照這一條再送一次。
 
 #### Scenario: 沒有網路時取代了資料
 
@@ -7692,7 +7697,7 @@ WHILE 一個共同帳本等著完成換機，the mobile app SHALL 不替它送�
 
 ### Requirement: SHARING-356.2 完成換機被拒絕時，那些共同帳本成為唯讀副本，並說明舊手機還能用
 
-IF 完成換機的請求被拒絕，原因是沒有這個換機、換機過期了、換機用過了、換機作廢了、已經是成員、群組滿了或內容不對，THEN the mobile app SHALL 在一個 SQLite transaction 裡把每個等著完成換機的共同帳本記成唯讀副本，原因是不是成員（sync 的 SYNC-302.1），不再等著完成換機，不再記著換機 ID，沒有記著被接手或被換機取代（sync 的 SYNC-330.2）；並跳出提示框，標題「Shared Groups Weren't Moved」，內容「Your data is on this phone, but your shared groups couldn't be moved here. They are read-only copies on this phone, and your old phone still has access. To move them, show a new QR code on this phone and scan it with your old phone.」。舊手機沒有被換掉（SHARING-315.2），照常同步；使用者從這支手機再顯示一次 QR code，再搬一次，那一次取代這支手機上的全部資料，連同這些副本。這個提示框在 app 回到載入後的樣子之後跳出（SHARING-354.2）；同步時才被拒絕的（SHARING-355.2），在那次同步結束時跳出。
+IF 完成換機的請求被拒絕，原因是沒有這個換機、換機過期了、換機作廢了、已經是成員、群組滿了或內容不對，THEN the mobile app SHALL 在一個 SQLite transaction 裡把每個等著完成換機的共同帳本記成唯讀副本，原因是不是成員（sync 的 SYNC-302.1），不再等著完成換機，不再記著換機 ID，沒有記著被接手或被換機取代（sync 的 SYNC-330.2）；並跳出提示框，標題「Shared Groups Weren't Moved」，內容「Your data is on this phone, but your shared groups couldn't be moved here. They are read-only copies on this phone, and your old phone still has access. To move them, show a new QR code on this phone and scan it with your old phone.」。API 不會對開始換機的手機回答換機用過了：它完成過的換機，再送得到的是同一個回答（SHARING-316.2）。舊手機沒有被換掉（SHARING-315.2），照常同步；使用者從這支手機再顯示一次 QR code，再搬一次，那一次取代這支手機上的全部資料，連同這些副本。這個提示框在 app 回到載入後的樣子之後跳出（SHARING-354.2）；同步時才被拒絕的（SHARING-355.2），在那次同步結束時跳出。
 
 #### Scenario: 作廢
 
@@ -7701,7 +7706,7 @@ IF 完成換機的請求被拒絕，原因是沒有這個換機、換機過期�
 
 #### Scenario: 每一種原因
 
-- **WHEN** API 回答沒有這個換機；換機過期了；換機用過了；已經是成員；群組滿了；或內容不對
+- **WHEN** API 回答沒有這個換機；換機過期了；已經是成員；群組滿了；或內容不對
 - **THEN** 每一種 Brisbane 都成為唯讀副本，都跳出同一個提示框
 
 #### Scenario: 過了一小時才連上線
@@ -7798,7 +7803,7 @@ IF 開始、同意或完成換機的請求送出 60,000 毫秒之後還沒有得
 
 ### Requirement: SHARING-383.1 新手機說換機好了時，舊手機同步並說明
 
-WHEN 舊手機的每一塊都被確認之後，對方送來 `done`，the mobile app SHALL 關閉連線，刪掉暫存檔，把這支手機在裡面的每個共同帳本同步一次（SYNC-68.3）：API 回答它不是成員、帶著 `x-replaced: transfer` 的那些成為唯讀副本，記著被換機取代（sync 的 SYNC-330.2）；同步都結束之後，不管結果，跳出標題「Move Complete」、內容「Your data is on your new phone. This phone keeps your personal expenses and a read-only copy of each shared group.」的提示框，畫面照 SHARING-340.2。`done` 本身不改本機資料：共同帳本只因為 API 的回答成為唯讀副本，那次同步沒有得到回應時，到下一次同步才會。
+WHEN 舊手機的每一塊都被確認之後，對方送來 `done`，the mobile app SHALL 關閉連線，刪掉暫存檔，把這支手機在裡面的每個共同帳本同步一次（SYNC-68.3、SYNC-89.3）：API 回答它不是成員、帶著 `x-replaced: transfer` 的那些成為唯讀副本，記著被換機取代（sync 的 SYNC-330.2）；同步都結束之後，不管結果，跳出標題「Move Complete」、內容「Your data is on your new phone. This phone keeps your personal expenses and a read-only copy of each shared group.」的提示框，畫面照 SHARING-340.2。`done` 本身不改本機資料：共同帳本只因為 API 的回答成為唯讀副本，那次同步沒有得到回應時，到下一次同步才會。
 
 #### Scenario: 好了
 
@@ -7851,7 +7856,7 @@ WHEN 使用者在換機進行中按「Cancel」，the mobile app SHALL 結束這
 
 ### Requirement: SHARING-385.1 換機進行中螢幕保持開著
 
-WHILE 換機正在進行——新手機從顯示 QR code 起，舊手機從連上房間起，到這一次結束為止——the mobile app SHALL 請系統不要自動鎖定螢幕；這一次結束之後不再這樣請求。螢幕鎖定會讓 app 離開前景、連線關閉，換機就要重來。
+WHILE 換機正在進行——新手機從按「Show QR Code」起，舊手機從讀到配對碼起，到這一次結束為止——the mobile app SHALL 請系統不要自動鎖定螢幕；這一次結束之後不再這樣請求。螢幕鎖定會讓 app 離開前景、連線關閉，換機就要重來。
 
 #### Scenario: 新手機
 
@@ -7861,7 +7866,7 @@ WHILE 換機正在進行——新手機從顯示 QR code 起，舊手機從連�
 #### Scenario: 舊手機
 
 - **WHEN** Dana 的手機讀到 P，準備好了；之後搬完了，跳出「Move Complete」
-- **THEN** 連上房間之後 app 請系統保持螢幕開著；「Move Complete」跳出時不再請求
+- **THEN** 讀到 P 之後、顯示驗證碼的欄位時，app 請系統保持螢幕開著；「Move Complete」跳出時不再請求
 
 #### Scenario: 沒有開始就不請求
 

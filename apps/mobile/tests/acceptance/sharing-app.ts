@@ -102,6 +102,7 @@ interface World {
   draws: Draw[];
   drawn: number;
   nextSeeds: Uint8Array[];
+  nextFours: Uint8Array[];
   received: Received[];
   /** Every call of `fetch`, answered or not. */
   attempts: number;
@@ -130,6 +131,7 @@ const newWorld = (): World => ({
   draws: [],
   drawn: 0,
   nextSeeds: [],
+  nextFours: [],
   received: [],
   attempts: 0,
   online: true,
@@ -326,7 +328,9 @@ function draw(how: Draw['how'], length: number): Uint8Array {
   const bytes =
     length === 32 && how !== 'randomUUID' && state.nextSeeds.length > 0
       ? state.nextSeeds.shift()!
-      : nextBytes(length);
+      : length === 4 && how !== 'randomUUID' && state.nextFours.length > 0
+        ? state.nextFours.shift()!
+        : nextBytes(length);
   state.draws.push({ how, bytes: Uint8Array.from(bytes) });
   return Uint8Array.from(bytes);
 }
@@ -425,6 +429,14 @@ export const drewFromTheRandomSource = (bytes: Uint8Array) =>
 /** The next 32 bytes the app asks the random source for are `seed`. */
 export function nextSeedIs(seed: Uint8Array) {
   world().nextSeeds.push(Uint8Array.from(seed));
+}
+
+/** The next draws of 4 bytes the app asks the random source for are these, in order. */
+export function nextFourBytesAre(...fours: Uint8Array[]) {
+  for (const four of fours) {
+    if (four.length !== 4) throw new Error('A draw of 4 bytes has 4 bytes');
+    world().nextFours.push(Uint8Array.from(four));
+  }
 }
 
 // Keys, worked out with Node's crypto
@@ -721,6 +733,9 @@ export function goOffline() {
 export function goOnline() {
   world().online = true;
 }
+
+/** Whether the phone has a network, for what stands in for something other than `fetch`. */
+export const isOnline = () => world().online;
 
 /** From now on the API's time is the phone's clock plus `ms`. */
 export function apiIsAhead(ms: number) {
