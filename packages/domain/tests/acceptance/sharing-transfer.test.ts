@@ -394,8 +394,11 @@ const manyEvents = (count: number) =>
     content: content(41),
   }));
 
-test('[SHARING-335.2] the limits are 256 chunks and 100 groups a transfer', () => {
+test('[SHARING-366.1] a transfer has at most 256 chunks', () => {
   expect(TRANSFER_CHUNK_COUNT_LIMIT).toBe(256);
+});
+
+test('[SHARING-335.2] a transfer has at most 100 groups', () => {
   expect(TRANSFER_GROUP_LIMIT).toBe(100);
 });
 

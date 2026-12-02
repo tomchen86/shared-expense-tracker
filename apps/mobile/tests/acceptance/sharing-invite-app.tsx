@@ -589,10 +589,12 @@ const writingsOf = (bytes: Uint8Array) => {
   ];
 };
 
-/** Whether any request the API received, registrations included, holds `bytes` in its URL, its four fields or its body. */
+/**
+ * Whether any request the API received, registrations aside, holds `bytes` in its URL, its
+ * four fields or its body; a text is looked for as it is, in hexadecimal and in Base64.
+ */
 export function requestsHold(bytes: Uint8Array | string): boolean {
-  const writings =
-    typeof bytes === 'string' ? [bytes, toHex(utf8(bytes))] : writingsOf(bytes);
+  const writings = writingsOf(typeof bytes === 'string' ? utf8(bytes) : bytes);
   return requestsReceived().some((request) => {
     const text = [
       request.url,

@@ -540,6 +540,15 @@ function route(request: Received) {
     if (transfer.answer !== undefined)
       return { status: 200, body: transfer.answer };
     if (expired(transfer)) return json(410, { error: 'transfer-expired' });
+    // The groups of a finish are the approval's (SHARING-319.2).
+    if (
+      sent.groups.length !== transfer.groups!.length ||
+      sent.groups.some(
+        ({ groupId }) =>
+          !transfer.groups!.some((each) => each.groupId === groupId),
+      )
+    )
+      return json(400, { error: 'request' });
     const answer = JSON.stringify({
       groups: sent.groups.map(({ groupId, events }) => {
         const { epoch } = transfer.groups!.find(

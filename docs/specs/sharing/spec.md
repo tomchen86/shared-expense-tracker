@@ -6724,7 +6724,7 @@ WHEN 一支註冊過的手機送連上一個換機的請求，也就是 `GET /tr
 
 ### Requirement: SHARING-370.1 房間把一邊的訊息原樣轉給另一邊，一邊關了另一邊也關
 
-WHILE 一個換機的房間兩邊都連著，the API SHALL 把一邊送來的每一則訊息原樣送給另一邊，除了 SHARING-371.1 不轉送的：文字訊息還是文字訊息，二進位訊息還是二進位訊息，內容一個 byte 都不變，順序和送來的一樣。API 不解讀訊息的內容，也不存。WHEN 一邊的連線關閉，不管是誰關的、為什麼關，the API SHALL 關閉另一邊的連線。收的一邊在送的一邊連上之前送的訊息不轉送，也不留到之後。
+WHILE 一個換機的房間兩邊都連著，the API SHALL 把一邊送來的每一則訊息原樣送給另一邊，除了 SHARING-371.1 不轉送的：文字訊息還是文字訊息，二進位訊息還是二進位訊息，內容一個 byte 都不變，順序和送來的一樣。API 不解讀訊息的內容，也不存。WHEN 一邊的連線關閉，不管是誰關的、為什麼關，the API SHALL 關閉另一邊的連線；房間關閉一條連線時，那一邊就空出來，不等連線真的斷了，所以接著的升級請求不會因為它得到換機被佔用了（SHARING-369.1）。收的一邊在送的一邊連上之前送的訊息不轉送，也不留到之後。
 
 #### Scenario: 轉送
 
@@ -6753,7 +6753,7 @@ WHILE 一個換機的房間兩邊都連著，the API SHALL 把一邊送來的每
 
 ### Requirement: SHARING-371.1 房間裡最多一塊在等，超過限制就關閉兩條連線
 
-The API SHALL 讓一個換機的房間裡，送的一邊的二進位訊息一次只有一則在等收的一邊：它轉送一則二進位訊息之後，收的一邊送來任何一則訊息之前，送的一邊又送來二進位訊息時，不轉送那一則，並關閉兩條連線。IF 任何一邊送的一則文字訊息超過 1,024 bytes，或送的一邊的一則二進位訊息不到 41 bytes 或超過 262,144 bytes，或收的一邊送了二進位訊息，或任何一條連線送來的訊息超過 300 則，THEN the API SHALL 不轉送那一則，並關閉兩條連線。所以不管手機的資料多大、收的一邊多慢，房間裡等著的不超過一塊；一個換機最多轉送 256 塊，64 MiB。
+The API SHALL 讓一個換機的房間裡，送的一邊的二進位訊息一次只有一則在等收的一邊：它轉送一則二進位訊息之後，收的一邊送來任何一則訊息之前，送的一邊又送來二進位訊息時，不轉送那一則，並關閉兩條連線。IF 任何一邊送的一則文字訊息超過 1,024 bytes，或送的一邊的一則二進位訊息不到 41 bytes 或超過 262,144 bytes，或收的一邊送了二進位訊息，或任何一條連線送來的訊息超過 300 則，THEN the API SHALL 不轉送那一則，並關閉兩條連線。所以不管手機的資料多大、收的一邊多慢，房間裡等著的不超過一塊。房間不數塊數：一個換機最多 256 塊是手機自己守的（SHARING-342.2、SHARING-366.1），300 則只是擋住送個不停的連線。
 
 #### Scenario: 一塊確認了才有下一塊
 
@@ -7663,7 +7663,7 @@ WHEN 取代資料的 transaction 完成，the mobile app SHALL 送完成換機�
 
 ### Requirement: SHARING-355.2 等著完成換機的共同帳本不下載也不上傳，同步它時先送完成換機的請求
 
-WHILE 一個共同帳本等著完成換機，the mobile app SHALL 不替它送下載、上傳、快照、拿鑰匙和換鑰匙的請求；WHEN 它要同步（SYNC-88.1、SYNC-89.3、SYNC-318.1，和別的 requirement 說的「先同步」），the mobile app SHALL 改送完成換機的請求（SHARING-354.2），同一個換機的幾個共同帳本同時要同步時只送一個；API 回答換機好了，才照常同步（sync 的 SYNC-68.3）。API 這時還沒有把這支手機當成成員手機：它替這個群組送的別的請求——列出申請和成員手機、邀請、同意和移除——會被拒絕，原因是不是成員，照各自的 requirement 處理，都不改本機資料；退出的請求在換機好了之前不送（SHARING-276.2）。這個請求算這次同步的請求：它沒有得到回應時，這次同步停在沒有得到回應的請求，畫面照 sync 的 SYNC-316.2 說明。所以 app 下次打開時自己再試一次，不必使用者做什麼。等著完成換機的共同帳本照常記帳和修改，寫下的事件等換機好了才上傳（SYNC-165.1 的同一個做法）；它不是唯讀副本，Members 和群組的畫面照共同帳本顯示。IF 請求得到的不是換機好了，也不是 SHARING-356.2 的拒絕——沒有得到回應、5xx、看不懂的回應、請求太多或時鐘——THEN the mobile app SHALL 讓那些共同帳本仍等著完成換機，換機 ID 留著，下次同步再送。完成換機的請求只靠這支手機的簽名和本機資料記著的換機 ID，所以等著完成換機時匯出的檔案，之後在同一支手機匯入，也照這一條再送一次。
+WHILE 一個共同帳本等著完成換機，the mobile app SHALL 不替它送下載、上傳、快照、拿鑰匙和換鑰匙的請求；WHEN 它要同步（SYNC-88.1、SYNC-89.3、SYNC-318.1，和別的 requirement 說的「先同步」），the mobile app SHALL 改送完成換機的請求（SHARING-354.2），同一個換機的幾個共同帳本同時要同步時只送一個；API 回答換機好了，才照常同步（sync 的 SYNC-68.3）。API 這時還沒有把這支手機當成成員手機：它替這個群組送的別的請求——列出申請和成員手機、邀請、同意和移除——會被拒絕，原因是不是成員，照各自的 requirement 處理，都不改本機資料；退出的請求在換機好了之前不送（SHARING-276.2）。這個請求算這次同步的請求：它沒有得到回應時，這次同步停在沒有得到回應的請求，畫面照 sync 的 SYNC-316.2 說明。所以 app 下次打開時自己再試一次，不必使用者做什麼。等著完成換機的共同帳本照常記帳和修改，寫下的事件等換機好了才上傳（SYNC-165.1 的同一個做法）；它不是唯讀副本，Members 和群組的畫面照共同帳本顯示。IF 請求得到的不是換機好了，也不是 SHARING-356.2 的拒絕——沒有得到回應、5xx、看不懂的回應、請求太多或時鐘——THEN the mobile app SHALL 讓那些共同帳本仍等著完成換機，換機 ID 留著，下次同步再送。IF 要送完成換機的請求時這支手機授權失效（SHARING-29.1），THEN the mobile app SHALL 不送它，在一個 SQLite transaction 裡把每個等著完成換機的共同帳本記成唯讀副本，原因是授權失效（sync 的 SYNC-301.1、SYNC-302.1），不再等著完成換機，不再記著換機 ID，不跳出提示框：這支手機簽不了請求，再等也完成不了。匯入讓這支手機授權失效時（backup 的 BACKUP-29.1），匯出檔裡等著完成換機的共同帳本在匯入完成時就是這樣，不等同步。之後這支手機沒有等著完成換機的共同帳本，Move to a New Phone 照 SHARING-340.2。完成換機的請求只靠這支手機的簽名和本機資料記著的換機 ID，所以等著完成換機時匯出的檔案，之後在同一支手機匯入，也照這一條再送一次。
 
 #### Scenario: 沒有網路時取代了資料
 
@@ -7700,6 +7700,16 @@ WHILE 一個共同帳本等著完成換機，the mobile app SHALL 不替它送�
 - **WHEN** Brisbane 等著完成換機時按「Export Data」；之後有了網路，換機好了；再在這支手機匯入那個匯出檔
 - **THEN** Brisbane 又等著完成換機；接著的同步送完成換機的請求，換機 ID 和事件 ID 和第一次的一樣；API 回答換機好了之後，Brisbane 不再等著完成換機，照常同步
 
+#### Scenario: 備份還原到另一支手機
+
+- **WHEN** Brisbane 等著完成換機；這支手機的本機資料被複製到另一支手機，那支手機的 secure store 是空的；在那支手機上打開 app
+- **THEN** Brisbane 是唯讀副本，原因是授權失效，本機資料不再記著換機 ID；app 沒有發出任何網路請求，沒有提示框；Move to a New Phone 是新手機那一邊，有「Show QR Code」，沒有「Try Again」
+
+#### Scenario: 等著的時候匯出，在另一支手機匯入
+
+- **WHEN** Brisbane 等著完成換機時按「Export Data」；一支 secure store 裡沒有那個 seed 的手機匯入那個匯出檔
+- **THEN** 匯入完成時 Brisbane 就是唯讀副本，原因是授權失效，本機資料不記著換機 ID；Move to a New Phone 是新手機那一邊
+
 ### Requirement: SHARING-356.2 完成換機被拒絕時，那些共同帳本成為唯讀副本，並說明舊手機還能用
 
 IF 完成換機的請求被拒絕，原因是沒有這個換機、換機過期了、換機作廢了、已經是成員、群組滿了或內容不對，THEN the mobile app SHALL 在一個 SQLite transaction 裡把每個等著完成換機的共同帳本記成唯讀副本，原因是不是成員（sync 的 SYNC-302.1），不再等著完成換機，不再記著換機 ID，沒有記著被接手或被換機取代（sync 的 SYNC-330.2）；並跳出提示框，標題「Shared Groups Weren't Moved」，內容「Your data is on this phone, but your shared groups couldn't be moved here. They are read-only copies on this phone, and your old phone still has access. To move them, show a new QR code on this phone and scan it with your old phone.」。API 不會對開始換機的手機回答換機用過了：它完成過的換機，再送得到的是同一個回答（SHARING-316.2）。舊手機沒有被換掉（SHARING-315.2），照常同步；使用者從這支手機再顯示一次 QR code，再搬一次，那一次取代這支手機上的全部資料，連同這些副本。這個提示框在 app 回到載入後的樣子之後跳出（SHARING-354.2）；同步時才被拒絕的（SHARING-355.2），在那次同步結束時跳出。
@@ -7726,7 +7736,7 @@ IF 完成換機的請求被拒絕，原因是沒有這個換機、換機過期�
 
 ### Requirement: SHARING-357.2 有等著完成換機的共同帳本時，Move to a New Phone 說明並可以再試
 
-WHILE 這支手機有等著完成換機的共同帳本，the mobile app SHALL 讓 Move to a New Phone 由上而下顯示「Your data is on this phone. Connect to the internet to finish moving your shared groups.」和角色為 button、名稱為「Try Again」的按鈕，沒有「Show QR Code」、「Scan QR Code」、文字欄位和「Continue」。WHEN 使用者按「Try Again」，the mobile app SHALL 送完成換機的請求（SHARING-354.2），結果照 SHARING-354.2 到 SHARING-356.2；沒有得到回應時跳出標題「Unable to Move Data」、內容「Connect to the internet and try again.」的提示框。不再有等著完成換機的共同帳本時，畫面照 SHARING-340.2。
+WHILE 這支手機有等著完成換機的共同帳本，the mobile app SHALL 讓 Move to a New Phone 由上而下顯示「Your data is on this phone. Connect to the internet to finish moving your shared groups.」和角色為 button、名稱為「Try Again」的按鈕，沒有「Show QR Code」、「Scan QR Code」、文字欄位和「Continue」。WHEN 使用者按「Try Again」，the mobile app SHALL 送完成換機的請求（SHARING-354.2），結果照 SHARING-354.2 到 SHARING-356.2；沒有得到回應時跳出標題「Unable to Move Data」、內容「Connect to the internet and try again.」的提示框；這支手機授權失效時照 SHARING-355.2，不送請求，也不跳出提示框。不再有等著完成換機的共同帳本時，畫面照 SHARING-340.2。
 
 #### Scenario: 等著完成
 
@@ -7742,6 +7752,11 @@ WHILE 這支手機有等著完成換機的共同帳本，the mobile app SHALL �
 
 - **WHEN** 沒有網路，按「Try Again」
 - **THEN** 跳出「Unable to Move Data」，內容是「Connect to the internet and try again.」；畫面不變
+
+#### Scenario: 再試時才知道授權失效
+
+- **WHEN** Brisbane 等著完成換機，Move to a New Phone 開著；secure store 裡這支手機的 seed 不見了；按「Try Again」
+- **THEN** API 沒有收到請求；Brisbane 是唯讀副本，原因是授權失效；畫面是新手機那一邊，沒有提示框
 
 ### Requirement: SHARING-358.2 換機、匯出和匯入一次只進行一個
 
@@ -7772,9 +7787,9 @@ WHILE 換機正在進行，the mobile app SHALL 讓 Move to a New Phone 上沒�
 - **WHEN** 點「Export Data」，分享畫面還開著
 - **THEN** 「Move to a New Phone」是停用的；分享畫面關閉之後恢復
 
-### Requirement: SHARING-359.2 換機的請求和對方的回答等不到時在 60 秒後放棄
+### Requirement: SHARING-359.2 換機的請求和對方的回答等不到時，到期限就放棄
 
-IF 開始、同意或完成換機的請求送出 60,000 毫秒之後還沒有得到回應，或房間的連線 60,000 毫秒還沒有連上，THEN the mobile app SHALL 放棄它，照沒有得到回應或連不上處理（SHARING-373.1、SHARING-377.1、SHARING-344.2、SHARING-355.2），之後才到的回應不算。IF 手機等著對方自己會回的訊息——舊手機送了 `key` 之後等 `ready` 或 `wrong-code`，送了一塊之後等它的 `ack`；新手機送了 `ready` 之後等 `start`，送了 `ack` 之後等下一塊——60,000 毫秒沒有等到，THEN the mobile app SHALL 照連線斷了處理（SHARING-384.1）。等使用者的時候不算：新手機等舊手機連上、等 `key`，到 QR code 過期為止（SHARING-374.1）；舊手機等使用者輸入驗證碼，和每一塊都被確認之後等 `done`，都沒有期限。
+IF 開始、同意或完成換機的請求送出 60,000 毫秒之後還沒有得到回應，或房間的連線 60,000 毫秒還沒有連上，THEN the mobile app SHALL 放棄它，照沒有得到回應或連不上處理（SHARING-373.1、SHARING-377.1、SHARING-344.2、SHARING-355.2），之後才到的回應不算。IF 手機等著對方自己會回的訊息——舊手機送了 `key` 之後等 `ready` 或 `wrong-code`，送了一塊之後等它的 `ack`；新手機收到 `start` 之後等第 0 塊，送了 `ack` 之後等下一塊——60,000 毫秒沒有等到，THEN the mobile app SHALL 照連線斷了處理（SHARING-384.1）。新手機送了 `ready` 之後等 `start`，等的是舊手機的同意的請求，舊手機可能還要再同步、再打包、再送一次（SHARING-381.1），所以等得比較久：IF 手機校正後的時間到了開始換機的回應的 `expiresAtMs` 加 60,000 毫秒，還沒有等到 `start`，THEN the mobile app SHALL 照連線斷了處理；API 過了 `expiresAtMs` 就不接受同意（SHARING-313.2），在那之前送出的同意的請求最多再等 60,000 毫秒，所以到那時還沒有 `start`，就不會有了。舊手機的每一塊都被確認之後等 `done`，等的是新手機的使用者按「Replace」：IF 手機校正後的時間到了 API 回答同意了的那個回應的 `expiresAtMs`，還沒有等到 `done`，THEN the mobile app SHALL 照連線斷了處理，也就是 SHARING-384.1 的「Check Your New Phone」；過了那時新手機完成不了這個換機（SHARING-313.2），`done` 不會來了。等使用者的時候不算：新手機等舊手機連上、等 `key`，到 QR code 過期為止（SHARING-374.1）；舊手機等使用者輸入驗證碼，沒有期限。
 
 #### Scenario: 開始換機
 
@@ -7796,15 +7811,25 @@ IF 開始、同意或完成換機的請求送出 60,000 毫秒之後還沒有得
 - **WHEN** Dana 的手機送了 `key`，對方一直沒有回；或它送了第 0 塊，對方一直沒有回 `ack`
 - **THEN** 59,999 毫秒時畫面不變；60,000 毫秒時跳出 SHARING-384.1 連線斷了的提示框
 
-#### Scenario: 舊手機不送
+#### Scenario: 舊手機不送 start
 
-- **WHEN** 新手機送了 `ready`，對方一直沒有送 `start`；或它送了第 0 塊的 `ack`，對方一直沒有送第 1 塊
-- **THEN** 60,000 毫秒時跳出 SHARING-384.1 連線斷了的提示框
+- **WHEN** 新手機顯示了 QR code，開始換機的回應的 `expiresAtMs` 是 E；它在 T+30,000 送了 `ready`，對方一直沒有送 `start`
+- **THEN** E+59,999 時畫面仍是「Waiting for your old phone…」，沒有提示框，連線還開著；E+60,000 時跳出 SHARING-384.1 連線斷了的提示框
+
+#### Scenario: 舊手機送到一半不送
+
+- **WHEN** 新手機收到 `start`，對方一直沒有送第 0 塊；或它送了第 0 塊的 `ack`，對方一直沒有送第 1 塊
+- **THEN** 59,999 毫秒時畫面不變；60,000 毫秒時跳出 SHARING-384.1 連線斷了的提示框
 
 #### Scenario: 等使用者的時候
 
 - **WHEN** Dana 的手機顯示著驗證碼的欄位，使用者五分鐘沒有按；或它的每一塊都被確認了，對方五分鐘沒有送 `done`
 - **THEN** 都沒有提示框，連線還開著
+
+#### Scenario: 新手機一直沒有說好了
+
+- **WHEN** Dana 的手機的每一塊都被確認了，API 回答同意了的回應的 `expiresAtMs` 是 A；對方一直沒有送 `done`
+- **THEN** A 的前一毫秒畫面仍是「Waiting for your new phone…」，沒有提示框；到了 A，跳出「Check Your New Phone」，連線關閉，Brisbane 仍是共同帳本
 
 ### Requirement: SHARING-383.1 新手機說換機好了時，舊手機同步並說明
 
@@ -7827,7 +7852,7 @@ WHEN 舊手機的每一塊都被確認之後，對方送來 `done`，the mobile 
 
 ### Requirement: SHARING-384.1 取消、對方停下來和連線斷了的時候，兩支手機的資料都不變
 
-WHEN 使用者在換機進行中按「Cancel」，the mobile app SHALL 結束這一次換機：對方連著時送 `{"type":"stop"}`，關閉連線，刪掉暫存檔，畫面回到 SHARING-340.2，不跳出提示框。新手機還沒有收到 `hello` 時沒有對方，不送任何訊息。WHEN 對方送來 `stop`，the mobile app SHALL 關閉連線，刪掉暫存檔，畫面回到 SHARING-340.2，並跳出標題「Unable to Move Data」的提示框：舊手機上的內容是「The move was stopped on your new phone. Nothing was moved from this phone.」，新手機上是「The move was stopped on your old phone. Your data was not changed.」。WHEN 連線關閉，而這支手機沒有先送出或收到 `stop` 或 `done`，或等對方等了 60,000 毫秒（SHARING-359.2），the mobile app SHALL 照連線斷了處理：關閉連線，刪掉暫存檔，畫面回到 SHARING-340.2，並跳出提示框。舊手機在每一塊都被確認之前，標題是「Unable to Move Data」，內容「The connection to your new phone was lost. Nothing was moved from this phone. Show a new QR code on the new phone and try again.」；每一塊都被確認之後，標題是「Check Your New Phone」，內容「The connection to your new phone was lost. Look at the new phone to see whether the move finished.」。新手機在收滿每一塊之前，標題是「Unable to Move Data」，內容「The connection was lost. Your data was not changed. Show a new QR code and try again.」；收滿之後連線關閉不算斷了（SHARING-348.2）。這幾種情況兩支手機原本的資料都不變，新手機還沒有按「Replace」，舊手機仍在它的共同帳本裡；要再搬就從新手機再顯示一次 QR code。
+WHEN 使用者在換機進行中按「Cancel」，the mobile app SHALL 結束這一次換機：對方連著時送 `{"type":"stop"}`，關閉連線，刪掉暫存檔，畫面回到 SHARING-340.2，不跳出提示框。新手機還沒有收到 `hello` 時沒有對方，不送任何訊息。WHEN 對方送來 `stop`，the mobile app SHALL 關閉連線，刪掉暫存檔，畫面回到 SHARING-340.2，並跳出標題「Unable to Move Data」的提示框：舊手機上的內容是「The move was stopped on your new phone. Nothing was moved from this phone.」，新手機上是「The move was stopped on your old phone. Your data was not changed.」。WHEN 連線關閉，而這支手機沒有先送出或收到 `stop` 或 `done`，或等對方等到了期限（SHARING-359.2），the mobile app SHALL 照連線斷了處理：關閉連線，刪掉暫存檔，畫面回到 SHARING-340.2，並跳出提示框。舊手機在每一塊都被確認之前，標題是「Unable to Move Data」，內容「The connection to your new phone was lost. Nothing was moved from this phone. Show a new QR code on the new phone and try again.」；每一塊都被確認之後，標題是「Check Your New Phone」，內容「The connection to your new phone was lost. Look at the new phone to see whether the move finished.」。新手機在收滿每一塊之前，標題是「Unable to Move Data」，內容「The connection was lost. Your data was not changed. Show a new QR code and try again.」；收滿之後連線關閉不算斷了（SHARING-348.2）。這幾種情況兩支手機原本的資料都不變，新手機還沒有按「Replace」，舊手機仍在它的共同帳本裡；要再搬就從新手機再顯示一次 QR code。
 
 #### Scenario: 新手機按 Cancel
 
@@ -7914,7 +7939,7 @@ WHEN 新手機搬好了（SHARING-373.1 到 SHARING-354.2），而每支成員�
 
 ### Requirement: SHARING-361.2 (manual) 兩支真的手機：掃 QR code 搬到新手機
 
-WHEN 使用者在一支真的手機上按「Show QR Code」，用另一支在共同帳本裡的真的手機按「Scan QR Code」掃它，iPhone 和 Android 手機各當一次新手機，the mobile app SHALL 在舊手機第一次按時由系統問相機的權限，掃到之後舊手機顯示驗證碼的欄位、新手機顯示六位數字；輸入並按「Move to New Phone」之後兩支手機都顯示進度，新手機跳出確認框，按「Replace」之後它是原本那位成員，舊手機當場跳出「Move Complete」，它的共同帳本是唯讀副本，橫幅是被換機取代的那一句；從顯示 QR code 到結束，兩支手機放著不碰都不會自動鎖定螢幕。另外做一次不用相機的：新手機按「Share Code」把配對碼傳到舊手機，在舊手機貼上、按「Continue」，一樣搬得過去。
+WHEN 使用者在一支真的手機上按「Show QR Code」，用另一支在共同帳本裡的真的手機按「Scan QR Code」掃它，iPhone 和 Android 手機各當一次新手機，the mobile app SHALL 在舊手機第一次按時由系統問相機的權限，掃到之後舊手機顯示驗證碼的欄位、新手機顯示六位數字；輸入並按「Move to New Phone」之後兩支手機都顯示進度，新手機跳出確認框，按「Replace」之後它是原本那位成員，舊手機當場跳出「Move Complete」，它的共同帳本是唯讀副本，橫幅是被換機取代的那一句；從顯示 QR code 到結束，兩支手機放著不碰都不會自動鎖定螢幕。系統只問相機的權限，不問麥克風的。另外做一次不用相機的：新手機按「Share Code」把配對碼傳到舊手機，在舊手機貼上、按「Continue」，一樣搬得過去。再做一次兩支手機都用行動網路的：QR code 顯示了大約九分鐘才掃，一樣搬得過去，連線沒有因為閒著而斷。
 
 ### Requirement: SHARING-362.3 授權失效的手機按 Show QR Code 時，先換一個新的裝置身分
 

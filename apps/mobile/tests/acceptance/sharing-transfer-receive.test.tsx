@@ -58,6 +58,7 @@ import {
   T,
   addSecureStoreEntry,
   apiAnswersNext,
+  emptySecureStore,
   failSecureStoreDeletes,
   failSecureStoreWrites,
   failSecureStoreWritesExcept,
@@ -68,6 +69,7 @@ import {
   received,
   registeredKeyOf,
   registrationsReceived,
+  removeSecureStoreEntry,
   removeWorld,
   resetWorld,
   secureStoreEntries,
@@ -447,10 +449,21 @@ function boxKeysOf(device: string) {
   return { seed, secret, publicKey: hex(boxPublicKey(secret)) };
 }
 
-/** Whether some value of the phone's local data holds `text`. */
+/** Whether some value of the phone's local data holds `text`: as text, or in a BLOB as the bytes `text` writes in hexadecimal. */
 const localDataHolds = (phone: Phone, text: string) =>
   Object.values(dataIn(phone.database)).some((rows) =>
-    rows.some((row) => row.includes(text)),
+    rows.some(
+      (row) =>
+        row.includes(text) ||
+        Object.values(JSON.parse(row) as Record<string, unknown>).some(
+          (stored) =>
+            typeof stored === 'object' &&
+            stored !== null &&
+            Buffer.from(Object.values(stored) as number[])
+              .toString('hex')
+              .includes(text),
+        ),
+    ),
   );
 
 const keyEntry = (group: string, epoch = 1) =>
@@ -1792,6 +1805,13 @@ describe('SHARING-355.2', () => {
     await tapTab('Settings');
     await importFile(exported.copy);
 
+    // Brisbane waits again, and nothing is sent until the next sync (BACKUP-11.2).
+    expect(localDataHolds(phone, finishes()[0].transferId)).toBe(true);
+    await showMove();
+    expect(moveLines()).toEqual([WAITING_TEXT, TRY_AGAIN]);
+    expect(finishes()).toHaveLength(1);
+    await syncs();
+
     await waitFor(() => expect(finishes()).toHaveLength(2));
     const [first, second] = finishes();
     expect(second.transferId).toBe(first.transferId);
@@ -1811,6 +1831,47 @@ describe('SHARING-355.2', () => {
     await openMembers('Brisbane');
     await chooseForMember('Dana (You)', LEAVE_GROUP);
   }
+
+  test('[SHARING-355.2] makes the waiting ledger a read-only copy of a lapsed phone, and sends nothing, when the data is restored on a phone with an empty secure store', async () => {
+    const { brisbane, phone, app, restore, transferId } = await waiting();
+    await close(app);
+    restore();
+    // A backup restored on another phone brings the local data and no secure store.
+    emptySecureStore();
+    const from = mark();
+    const alerts = alertsShown().length;
+
+    await startOn(phone);
+    await settle();
+    await settle();
+
+    await waitFor(async () =>
+      expect(await copyOn(phone, brisbane)).toMatchObject({ reason: 'lapsed' }),
+    );
+    expect(localDataHolds(phone, transferId)).toBe(false);
+    expect(received().slice(from)).toEqual([]);
+    expect(alertsShown()).toHaveLength(alerts);
+    await showMove();
+    expect(moveLines()).toEqual(NEW_SIDE);
+    expect(moveButton(TRY_AGAIN)).toBeUndefined();
+  });
+
+  test('[SHARING-355.2] makes the waiting ledger of a file a read-only copy of a lapsed phone as soon as a phone without that seed imports it', async () => {
+    const { brisbane, app, transferId } = await waiting();
+    await tapTab('Settings');
+    const exported = await exportData();
+    await close(app);
+    // The phone that imports it has none of the first phone's secure store.
+    emptySecureStore();
+    const { phone } = await startNewPhone();
+
+    await importFile(exported.copy);
+
+    expect(await copyOn(phone, brisbane)).toMatchObject({ reason: 'lapsed' });
+    expect(localDataHolds(phone, transferId)).toBe(false);
+    await showMove();
+    expect(moveLines()).toEqual(NEW_SIDE);
+  });
 
   test('[SHARING-276.2] [SHARING-355.2] sends no leave request and says to connect when Leave is pressed while the request that finishes has no answer', async () => {
     const { brisbane, phone } = await waiting();
@@ -1922,14 +1983,15 @@ describe('SHARING-356.2', () => {
   test('[SHARING-356.2] makes the ledger a copy, and says so once that sync ends, when the phone first connects after the transfer has expired', async () => {
     const { dana, brisbane, phone, app } = await ready();
     const restore = noNetworkFor(isFinish);
-    await toConfirmation(dana);
+    const { pairing } = await toConfirmation(dana);
     await replace();
     await close(app);
     const alerts = alertsShown().length;
-    jest.setSystemTime(T + HOUR);
+    const expires = transferOnApi(pairing.transferId)!.approvedAtMs! + HOUR;
+    jest.setSystemTime(expires);
     restore();
 
-    await startOn(phone, { now: new Date(T + HOUR).toISOString() });
+    await startOn(phone, { now: new Date(expires).toISOString() });
 
     expect(await alertNumber(alerts + 1)).toEqual(NOT_MOVED);
     expect(await copyOn(phone, brisbane)).toMatchObject({
@@ -1987,6 +2049,21 @@ describe('SHARING-357.2', () => {
 
     expect(await alertNumber(before + 1)).toEqual([UNABLE_TO_MOVE, CONNECT]);
     expect(moveLines()).toEqual([WAITING_TEXT, TRY_AGAIN]);
+  });
+
+  test('[SHARING-357.2] [SHARING-355.2] sends nothing and shows the new phone’s side, with no alert, when Try Again finds the phone’s authorization lapsed', async () => {
+    const { brisbane, phone, restore } = await waiting();
+    restore();
+    for (const { key } of secureStoreEntries()) removeSecureStoreEntry(key);
+    const from = mark();
+    const before = alertsShown().length;
+
+    await pressInMove(TRY_AGAIN);
+
+    await waitFor(() => expect(moveLines()).toEqual(NEW_SIDE));
+    expect(await copyOn(phone, brisbane)).toMatchObject({ reason: 'lapsed' });
+    expect(transferRequests(from)).toEqual([]);
+    expect(alertsShown()).toHaveLength(before);
   });
 });
 
@@ -2087,10 +2164,33 @@ describe('SHARING-359.2', () => {
     await waitFor(() => expect(moveButton(SCAN)).toBeDefined());
   });
 
-  test('[SHARING-359.2] [SHARING-384.1] treats the connection as lost 60 seconds after ready when start does not come', async () => {
+  test('[SHARING-359.2] [SHARING-384.1] waits for start until 60 seconds after the transfer could last be approved, not after, and then treats the connection as lost', async () => {
     await ready();
     const pairing = await showQr();
     await toReady(oldPhone(), pairing);
+    const before = alertsShown().length;
+    const expires = transferOnApi(pairing.transferId)!.openedAtMs + TEN_MINUTES;
+
+    await clockTo(expires + 59_999);
+    expect(alertsShown()).toHaveLength(before);
+    expect(theConnection().state).toBe('open');
+    expect(moveLines()).toEqual([WAITING_FOR_OLD, CANCEL]);
+    await msPass(1);
+
+    expect(await alertNumber(before + 1)).toEqual([
+      UNABLE_TO_MOVE,
+      LOST_ON_NEW,
+    ]);
+    expect(theConnection().state).toBe('closed by the app');
+    expect(moveLines()).toEqual(NEW_SIDE);
+  });
+
+  test('[SHARING-359.2] [SHARING-384.1] treats the connection as lost 60 seconds after start, not before, when chunk 0 does not come', async () => {
+    await ready();
+    const pairing = await showQr();
+    await toReady(oldPhone(), pairing);
+    await peerSends({ type: 'start', count: 3 });
+    await waitFor(() => expect(moveLines()).toEqual([receiving(0), CANCEL]));
     const before = alertsShown().length;
 
     await msPass(59_999);
@@ -2103,7 +2203,6 @@ describe('SHARING-359.2', () => {
       LOST_ON_NEW,
     ]);
     expect(theConnection().state).toBe('closed by the app');
-    expect(moveLines()).toEqual(NEW_SIDE);
   });
 
   test('[SHARING-359.2] [SHARING-384.1] treats the connection as lost 60 seconds after an acknowledgement when the next chunk does not come', async () => {

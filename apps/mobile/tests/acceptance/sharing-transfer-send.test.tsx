@@ -85,6 +85,7 @@ import {
   CONNECT,
   CONTINUE,
   ENTER_CODE,
+  HOUR,
   INCORRECT,
   LOST_ON_OLD,
   MOVE,
@@ -149,6 +150,7 @@ import {
   startTransferApi,
   theConnection,
   timesAskedForTheCamera,
+  transferOnApi,
   typeIn,
   unsentOn,
   until,
@@ -961,11 +963,12 @@ describe('SHARING-341.2', () => {
     const upload = indexOf(isUploadTo(brisbane), from);
     expect(upload).toBeGreaterThanOrEqual(from);
     expect(upload).toBeLessThan(theConnection().after);
+    // One sync: its download, and the one after its upload was taken (SYNC-160.2).
     expect(
       received()
         .slice(from, theConnection().after)
         .filter(isDownloadOf(brisbane)),
-    ).toHaveLength(1);
+    ).toHaveLength(2);
     expect(await unsentOn(dana.phone)).toEqual([]);
   });
 
@@ -1207,14 +1210,21 @@ describe('SHARING-379.1', () => {
   });
 
   test('[SHARING-379.1] puts the code and the bundle key in no request, and the code in no message', async () => {
-    await startDana();
+    const dana = await startDana();
     await openMove();
     const peer = await prepared();
-    peer.answersKeys = false;
+    const from = mark();
+    const before = alertsShown().length;
 
-    await move('482915');
-    await until(() => peer.bundleKey !== undefined, 'the key');
+    await sent(peer);
+    await peerSends({ type: 'done' });
+    await alertNumber(before + 1);
 
+    // The requests of a whole move: the approval, and the sync after `done`.
+    expect(approvals(from)).toHaveLength(1);
+    expect(indexOf(isDownloadOf(dana.brisbane), from)).toBeGreaterThanOrEqual(
+      from,
+    );
     expect(requestsHold('482915')).toBe(false);
     expect(requestsHold(peer.bundleKey!)).toBe(false);
     expect(messagesHold('482915')).toBe(false);
@@ -1418,9 +1428,16 @@ describe('SHARING-381.1', () => {
     const dana = await startDana();
     await openMove();
     const peer = await prepared();
+    const from = mark();
+    const before = alertsShown().length;
 
     await sent(peer);
+    await peerSends({ type: 'done' });
+    await alertNumber(before + 1);
 
+    expect(indexOf(isDownloadOf(dana.brisbane), from)).toBeGreaterThanOrEqual(
+      from,
+    );
     expect(peer.bundleKey).toBeDefined();
     expect(requestsHold(peer.bundleKey!)).toBe(false);
     expect(requestsHold(seedInTheSecureStore())).toBe(false);
@@ -1678,7 +1695,7 @@ describe('SHARING-383.1', () => {
 
     await peerSends({ type: 'done' });
 
-    await alertNumber(before + 1);
+    expect(await alertNumber(before + 1)).toEqual(MOVE_COMPLETE);
     expect(indexOf(isDownloadOf(dana.brisbane), from)).toBeGreaterThanOrEqual(
       from,
     );
@@ -1929,7 +1946,7 @@ describe('SHARING-359.2', () => {
     expect(moveField(CODE_FIELD)).toBeDefined();
   });
 
-  test('[SHARING-359.2] waits for done with no time limit once every chunk is acknowledged', async () => {
+  test('[SHARING-359.2] waits for done for minutes once every chunk is acknowledged', async () => {
     await startDana();
     await openMove();
     const peer = await prepared();
@@ -1942,6 +1959,25 @@ describe('SHARING-359.2', () => {
     expect(alertsShown()).toHaveLength(before);
     expect(connected()).toBe(true);
     expect(moveLines()).toEqual([WAITING_FOR_NEW]);
+  });
+
+  test('[SHARING-359.2] [SHARING-384.1] waits for done until the approval expires, not after, and then says to check the new phone', async () => {
+    const dana = await startDana();
+    await openMove();
+    const peer = await prepared();
+    await sent(peer);
+    await waitFor(() => expect(moveLines()).toEqual([WAITING_FOR_NEW]));
+    const before = alertsShown().length;
+    const expires = transferOnApi(peer.transferId)!.approvedAtMs! + HOUR;
+
+    await msPass(expires - 1 - Date.now());
+    expect(alertsShown()).toHaveLength(before);
+    expect(connected()).toBe(true);
+    await msPass(1);
+
+    expect(await alertNumber(before + 1)).toEqual(CHECK_NEW_PHONE);
+    expect(theConnection().state).toBe('closed by the app');
+    expect(await copyOn(dana.phone, dana.brisbane)).toBeUndefined();
   });
 });
 

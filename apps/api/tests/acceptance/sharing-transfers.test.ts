@@ -683,7 +683,8 @@ describe('SHARING-369.1', () => {
   test('[SHARING-369.1] refuses an upgrade with no signature as any request with none, and connects the same upgrade once it is signed', async () => {
     const { fresh, X } = await freshOpened();
 
-    expectRefused(await upgrade(undefined, X), { error: 'signature' });
+    const { status, body } = await upgrade(undefined, X);
+    expectRefused({ status, body }, { error: 'signature' });
 
     expectUpgraded(await upgrade(fresh, X));
   });
@@ -826,8 +827,9 @@ describe('SHARING-370.1', () => {
     await receiver.closed;
 
     const again = await connected(world.fresh, world.X);
-    expectUpgraded(await upgrade(world.dana, world.X));
+    const sender2 = await connected(world.dana, world.X);
     expect(again.isOpen).toBe(true);
+    expect(sender2.isOpen).toBe(true);
   });
 });
 
