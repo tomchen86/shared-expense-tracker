@@ -60,8 +60,8 @@ const NONCE_LENGTH = 24;
 interface SyncTarget {
   apiUrl: string;
   groupId: string;
-  /** Called when a request made for this target got no answer. */
-  onNoAnswer?: () => void;
+  /** Told how each request of a key fetch or a rotation made for this target ended. */
+  onOutcome?: (outcome: string) => void;
 }
 
 const rotationSalt = (previousKey: Uint8Array) =>
@@ -163,7 +163,7 @@ function keyIn(
  */
 async function fetchBoxes(
   database: Database,
-  { apiUrl, groupId, onNoAnswer }: SyncTarget,
+  { apiUrl, groupId, onOutcome }: SyncTarget,
   device: SigningDevice,
   after: number,
   save: (epoch: number, key: Uint8Array) => Promise<void>,
@@ -179,7 +179,7 @@ async function fetchBoxes(
       deviceId: device.deviceId,
       giveUpAfterMs: GIVE_UP_AFTER_MS,
     });
-    if (answer.outcome === 'no-answer') onNoAnswer?.();
+    onOutcome?.(answer.outcome);
     if (answer.outcome !== 'answered' || answer.status !== 200) return saved;
     const page = jsonIn(answer.body);
     if (!isGroupKeysResponse(page)) return saved;
@@ -526,7 +526,7 @@ export async function rotateForGroup(
   devices: readonly string[],
 ): Promise<boolean> {
   const result = await rotateGroupKey(database, target, { devices });
-  if (result.outcome === 'no-answer') target.onNoAnswer?.();
+  target.onOutcome?.(result.outcome);
   if (result.outcome === 'epoch') {
     if (!(await readGroupKey(target.groupId, result.epoch)))
       await fetchGroupKeys(database, target);

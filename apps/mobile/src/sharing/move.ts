@@ -33,7 +33,7 @@ import { sharedGroup, writeLocalChange } from '../sync/records';
 import { applyRoster } from '../sync/roster';
 import { GIVE_UP_AFTER_MS, jsonIn, readGroupKey } from '../sync/transport';
 import { apiUrl } from './api-address';
-import { openSignedSocket, sendApiRequest } from './api-request';
+import { sendApiRequest } from './api-request';
 import {
   ensureDevice,
   readCorrectedTime,
@@ -41,6 +41,7 @@ import {
 } from './device-identity';
 import { deleteGroupKey, storeGroupKey } from './group-key';
 import { renewBeforeCopyConfirmation } from './join-requests';
+import { openSignedSocket } from './signed-socket';
 import { finishTransfer, type FinishOutcome } from './transfer-finish';
 
 // Moving to a new phone from a QR code the new phone shows (docs/specs/sharing/spec.md,

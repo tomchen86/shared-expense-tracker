@@ -273,14 +273,16 @@ async function check(base: string): Promise<boolean> {
     [
       'a second chunk before the receiver answers closes both connections',
       async () => {
+        // In this order: the two connections reach the room apart from each other.
         from!.send(randomBytes(100));
+        await to!.next();
         to!.send('ack');
         await from!.next();
         from!.send(randomBytes(100));
         from!.send(randomBytes(100));
         await bothClose();
-        if (to!.unread !== 2) {
-          throw new Error(`The receiver got ${to!.unread} chunks, not 2`);
+        if (to!.unread !== 1) {
+          throw new Error(`The receiver got ${to!.unread} more chunks, not 1`);
         }
       },
     ],

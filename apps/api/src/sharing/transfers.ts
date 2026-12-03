@@ -28,7 +28,8 @@ export type TransferApiRefusal =
 // approved take turns on a lock of that device: a device has one transfer open and one
 // approved, and a finish sees the approval it read (SHARING-337.2).
 const TRANSFER_LOCKS = 3;
-const lockKey = (uuid: string) => Number.parseInt(uuid.slice(0, 8), 16) | 0;
+/** A lock's number for an ID written in hexadecimal: a device's, or a transfer's. */
+const lockKey = (id: string) => Number.parseInt(id.slice(0, 8), 16) | 0;
 const lockDevice = (tx: TransactionSql, deviceId: string) =>
   tx`SELECT pg_advisory_xact_lock(${TRANSFER_LOCKS}, ${lockKey(deviceId)})`;
 
@@ -98,26 +99,26 @@ export function openTransfer(
     'isolation level read committed',
     async (tx) => {
       await lockDevice(tx, deviceId);
+      // Two devices that open one ID together take turns: the second reads the first's.
+      await tx`SELECT pg_advisory_xact_lock(${TRANSFER_LOCKS}, ${lockKey(transferId)})`;
       const time = now();
-      // Two devices that open one ID together: one inserts, the other waits and reads it.
-      const [opened] = await tx`
-        INSERT INTO live_transfers (id, opened_by, opened_at_ms)
-        VALUES (${transferId}, ${deviceId}, ${time})
-        ON CONFLICT DO NOTHING RETURNING id`;
-      if (opened) {
-        // Deleting a transfer deletes its approval and its groups.
-        await tx`
-          DELETE FROM live_transfers
-          WHERE opened_by = ${deviceId} AND finished_at_ms IS NULL AND id <> ${transferId}`;
-        return { expiresAtMs: time + TRANSFER_OPEN_MS };
-      }
       const transfer = await findTransfer(tx, transferId);
-      // Deleted between the two statements: the device sends it again.
-      if (!transfer) return { error: 'no-transfer' };
-      const refused = unusable(transfer, time);
-      if (refused) return refused;
-      if (transfer.opened_by !== deviceId) return { error: 'transfer-taken' };
-      return { expiresAtMs: Number(transfer.opened_at_ms) + TRANSFER_OPEN_MS };
+      if (transfer) {
+        const refused = unusable(transfer, time);
+        if (refused) return refused;
+        if (transfer.opened_by !== deviceId) return { error: 'transfer-taken' };
+        return {
+          expiresAtMs: Number(transfer.opened_at_ms) + TRANSFER_OPEN_MS,
+        };
+      }
+      // Deleting a transfer deletes its approval and its groups.
+      await tx`
+        DELETE FROM live_transfers
+        WHERE opened_by = ${deviceId} AND finished_at_ms IS NULL`;
+      await tx`
+        INSERT INTO live_transfers (id, opened_by, opened_at_ms)
+        VALUES (${transferId}, ${deviceId}, ${time})`;
+      return { expiresAtMs: time + TRANSFER_OPEN_MS };
     },
   ) as Promise<TransferExpiryResponse | TransferApiRefusal>;
 }
@@ -350,8 +351,8 @@ async function repeatedFinish(
     WHERE transfer_id = ${transferId}`;
   const kept = new Map<string, Map<string, number>>();
   for (const row of rows) {
-    if (!kept.has(row.group_id)) kept.set(row.group_id, new Map());
-    kept.get(row.group_id)!.set(row.event_id, Number(row.sequence));
+    const sequences = kept.get(row.group_id) ?? new Map<string, number>();
+    kept.set(row.group_id, sequences.set(row.event_id, Number(row.sequence)));
   }
   const same =
     finish.groups.length === kept.size &&

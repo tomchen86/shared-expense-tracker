@@ -123,8 +123,8 @@ interface Ledger {
 interface SyncTarget {
   apiUrl: string;
   groupId: string;
-  /** Called when a fetch of keys or a rotation that follows a sync got no answer. */
-  onNoAnswer?: () => void;
+  /** Told how each request of a fetch of keys or a rotation that follows a sync ended. */
+  onOutcome?: (outcome: string) => void;
 }
 
 /** Ends a round whose local data an import or a transfer replaced (SYNC-323.2). */
@@ -658,7 +658,7 @@ async function syncOnce(
   follow: Follow,
 ): Promise<RoundEnd> {
   const end = { downloaded: false, uploaded: false, noAnswer: false };
-  // A ledger that waits to finish a transfer finishes it first (SHARING-355.1).
+  // A ledger that waits to finish a transfer finishes it first (SHARING-355.2).
   const [waiting] = await database.all(
     'SELECT 1 FROM sync_groups WHERE groupId = ? AND transferEvent IS NOT NULL',
     [ledger.groupId],
@@ -720,8 +720,8 @@ async function syncAndFollow(
   const ledger: RoundTarget = {
     ...target,
     round,
-    onNoAnswer: () => {
-      unanswered = true;
+    onOutcome: (outcome) => {
+      unanswered ||= outcome === 'no-answer';
     },
   };
   let first: RoundEnd | undefined;
@@ -743,7 +743,7 @@ async function syncAndFollow(
           () => round.check(),
         );
       await recordSyncEnd(database, groupId, end.noAnswer);
-      // A refusal to finish a transfer is told once its sync has ended (SHARING-356.1).
+      // A refusal to finish a transfer is told once its sync has ended (SHARING-356.2).
       showTransferRefusal(database);
       if (follow.copy) break;
       if (follow.keyMissing && !fetched) {
