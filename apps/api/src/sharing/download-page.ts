@@ -43,20 +43,12 @@ export async function downloadPagePolicy(): Promise<string> {
   ].join('; '));
 }
 
-/** The page for an invite link, or for a transfer link (SHARING-62.1, SHARING-338.1). */
-export function downloadPage(
-  { iosDownloadUrl, androidDownloadUrl }: AppLinks,
-  link: 'invite' | 'transfer',
-) {
-  const purpose =
-    link === 'invite'
-      ? "You've been invited to join a group."
-      : 'Move your data to this phone.';
-  const instruction = !(iosDownloadUrl || androidDownloadUrl)
-    ? "Don't have the app? It isn't available to download yet."
-    : link === 'invite'
+/** The page for an invite link (SHARING-62.1). */
+export function downloadPage({ iosDownloadUrl, androidDownloadUrl }: AppLinks) {
+  const instruction =
+    iosDownloadUrl || androidDownloadUrl
       ? "Don't have the app? Install it, then tap your invite link again."
-      : "Don't have the app? Install it, then scan the code on your old phone again.";
+      : "Don't have the app? It isn't available to download yet.";
   const iphone =
     iosDownloadUrl && html`<a href="${iosDownloadUrl}">Download for iPhone</a>`;
   const android =
@@ -76,7 +68,7 @@ export function downloadPage(
       <body>
         <main>
           <h1>${title}</h1>
-          <p>${purpose}</p>
+          <p>You've been invited to join a group.</p>
           <a id="open-app">Open in App</a>
           <p>${instruction}</p>
           <div class="downloads">${iphone} ${android}</div>

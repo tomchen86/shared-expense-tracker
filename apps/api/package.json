@@ -7,16 +7,19 @@
     "dev:workers": "wrangler dev",
     "migrate": "tsx src/node.ts migrate",
     "check:hyperdrive": "tsx tests/hyperdrive/check.ts",
+    "check:rooms": "tsx tests/rooms/check.ts",
     "typecheck": "tsc6 --noEmit && tsc6 --noEmit --project tsconfig.test.json"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.6",
     "@shared-expense/domain": "workspace:*",
     "hono": "^4.13.16",
-    "postgres": "^3.4.9"
+    "postgres": "^3.4.9",
+    "ws": "^8.22.0"
   },
   "devDependencies": {
     "@types/jsdom": "^21.1.7",
+    "@types/ws": "^8.18.2",
     "jsdom": "^26.1.0",
     "tsx": "^4.23.15",
     "wrangler": "^4.158.0"
