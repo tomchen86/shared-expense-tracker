@@ -2,7 +2,7 @@ import { STATUS_CODES, type IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { ReadableStream } from 'node:stream/web';
 import { serve } from '@hono/node-server';
-import { app, type AppEnv } from './app';
+import { app } from './app';
 import { connect } from './database/connect';
 import { runMigrations } from './database/migrate';
 import { migrations } from './migrations';
@@ -100,7 +100,7 @@ export function startServer(options: NodeServerOptions): Promise<NodeServer> {
                 );
               }
             },
-          } satisfies AppEnv['Bindings']),
+          }),
         hostname,
         port: options.port ?? 0,
       },
@@ -136,7 +136,7 @@ export function startServer(options: NodeServerOptions): Promise<NodeServer> {
                 return new Response(null);
               },
             },
-          } satisfies AppEnv['Bindings']);
+          });
           if (accept) (accept as AcceptUpgrade)(incoming, socket, head);
           else await refuseUpgrade(socket, response);
         } catch {

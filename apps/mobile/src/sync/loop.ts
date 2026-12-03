@@ -123,6 +123,8 @@ interface Ledger {
 interface SyncTarget {
   apiUrl: string;
   groupId: string;
+  /** Called when a fetch of keys or a rotation that follows a sync got no answer. */
+  onNoAnswer?: () => void;
 }
 
 /** Ends a round whose local data an import or a transfer replaced (SYNC-323.2). */
@@ -185,7 +187,15 @@ export interface SyncEnd {
    * included. The snapshots it uploads for other devices once it is done do not count.
    */
   noAnswer: boolean;
+  /**
+   * A request of this sync, or of what followed it before `syncGroup` resolved (a fetch
+   * of keys, a rotation, the sync after them), got no answer (SHARING-341.2).
+   */
+  unanswered: boolean;
 }
+
+/** How one sync of a round ended. */
+type RoundEnd = Omit<SyncEnd, 'unanswered'>;
 
 type SyncEndListener = (groupId: string, end: SyncEnd) => void;
 // ponytail: one listener a database, which is all the app has. Keep a set of them, as
@@ -392,7 +402,7 @@ async function download(
   database: Database,
   target: RoundTarget,
   phase: 'before upload' | 'after upload',
-  end: SyncEnd,
+  end: RoundEnd,
   follow: Follow,
 ): Promise<string[] | undefined> {
   const { apiUrl, groupId, round } = target;
@@ -538,7 +548,7 @@ function confirmedEvents(answer: ApiResult, events: readonly UnsentRow[]) {
 async function upload(
   database: Database,
   { apiUrl, groupId, round }: RoundTarget,
-  end: SyncEnd,
+  end: RoundEnd,
   follow: Follow,
 ): Promise<boolean> {
   for (;;) {
@@ -646,7 +656,7 @@ async function syncOnce(
   database: Database,
   ledger: RoundTarget,
   follow: Follow,
-): Promise<SyncEnd> {
+): Promise<RoundEnd> {
   const end = { downloaded: false, uploaded: false, noAnswer: false };
   // A ledger that waits to finish a transfer finishes it first (SHARING-355.1).
   const [waiting] = await database.all(
@@ -706,8 +716,15 @@ async function syncAndFollow(
       if (localDataReplacements(database) !== start) throw new RoundEnded();
     },
   };
-  const ledger: RoundTarget = { ...target, round };
-  let first: SyncEnd | undefined;
+  let unanswered = false;
+  const ledger: RoundTarget = {
+    ...target,
+    round,
+    onNoAnswer: () => {
+      unanswered = true;
+    },
+  };
+  let first: RoundEnd | undefined;
   let fetched = false;
   let rotated = false;
   try {
@@ -715,6 +732,7 @@ async function syncAndFollow(
       const follow: Follow = {};
       const end = await syncOnce(database, ledger, follow);
       first ??= end;
+      unanswered ||= end.noAnswer;
       round.check();
       if (follow.copy)
         await becomeReadOnlyCopy(
@@ -760,9 +778,14 @@ async function syncAndFollow(
   } catch (error) {
     if (!(error instanceof RoundEnded)) throw error;
     // A round whose data was replaced ended as no sync did: nothing follows it.
-    return { downloaded: false, uploaded: false, noAnswer: false };
+    return {
+      downloaded: false,
+      uploaded: false,
+      noAnswer: false,
+      unanswered: false,
+    };
   }
-  return first!;
+  return { ...first!, unanswered };
 }
 
 // One sync at a time

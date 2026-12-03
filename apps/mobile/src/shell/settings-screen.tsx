@@ -25,7 +25,7 @@ import { useThemeColors } from '../ui/theme';
 import { useKeyboardInset } from '../ui/use-keyboard-inset';
 import { useTabRootBack } from '../ui/use-tab-root-back';
 import { useBackup } from '../backup';
-import { useTransfer } from '../sharing/transfer-provider';
+import { useMove } from '../sharing/move-provider';
 import { useGroups } from '../groups/use-groups';
 import { useExpenses } from '../ledger/use-expenses';
 import {
@@ -57,7 +57,7 @@ export function SettingsScreen() {
   const appearance = useAppearanceOption();
   const saveAppearance = useSaveAppearanceOption();
   const backup = useBackup();
-  const transfer = useTransfer();
+  const move = useMove();
   const [name, setName] = useState(identity.name);
   // What the field holds now, which Return and losing focus save. `name` can be older:
   // when the phone is busy, the keys typed just before Return or a tap elsewhere reach
@@ -314,9 +314,9 @@ export function SettingsScreen() {
         <GroupedSection>
           {(
             [
-              // One of export, import and a transfer at a time (SHARING-358.1).
-              ['Export Data', backup.exportData, backup.busy || transfer.busy],
-              ['Import Data', backup.importData, backup.busy || transfer.busy],
+              // One of export, import and a move at a time (SHARING-358.2).
+              ['Export Data', backup.exportData, backup.busy || move.busy],
+              ['Import Data', backup.importData, backup.busy || move.busy],
               [
                 'Move to a New Phone',
                 () => router.push('/settings/move'),
@@ -359,8 +359,7 @@ export function SettingsScreen() {
           Export saves all the data on this phone to a file. The file is not
           encrypted, so anyone who has it can read it. Import replaces all the
           data on this phone with the data in a file. Move to a New Phone moves
-          everything, including your place in shared groups, with a one-time
-          code.
+          everything, including your place in shared groups, to another phone.
         </Text>
       </ScrollView>
     </SafeAreaView>

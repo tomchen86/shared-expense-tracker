@@ -27,18 +27,8 @@
             },
             {
               "scheme": "https",
-              "host": "shared-expense-tracker-api-staging.tomchen86.workers.dev",
-              "path": "/t"
-            },
-            {
-              "scheme": "https",
               "host": "shared-expense-tracker-api-production.tomchen86.workers.dev",
               "pathPrefix": "/i/"
-            },
-            {
-              "scheme": "https",
-              "host": "shared-expense-tracker-api-production.tomchen86.workers.dev",
-              "path": "/t"
             }
           ]
         }
@@ -48,7 +38,18 @@
       "expo-router",
       [
         "expo-secure-store",
-        { "configureAndroidBackup": false, "faceIDPermission": false }
+        {
+          "configureAndroidBackup": false,
+          "faceIDPermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "The camera scans the QR code on your new phone when you move your data to it.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
       ],
       "./plugins/android-backup-rules.cjs"
     ]

@@ -142,17 +142,14 @@ function refusalIn(answer: Answer): Refusal | undefined {
     : undefined;
 }
 
-/**
- * Signs the request as of this moment, with the corrected time and a new nonce, and sends
- * it once (SHARING-25.1). Resolves with the API's answer, or with nothing when there was
- * none, or none in full within `giveUpAfterMs`.
- */
-async function sendSigned(
+/** The four fields that sign a request as of this moment (SHARING-25.1). */
+async function signatureHeaders(
   database: Database,
   device: SigningDevice,
-  { apiUrl, method, path, body, contentType }: Outgoing,
-  giveUpAfterMs: number | undefined,
-): Promise<Answer | undefined> {
+  method: string,
+  path: string,
+  body: Uint8Array,
+): Promise<Record<string, string>> {
   // A retry can wake after a join replaced this device. Check the ID again before signing.
   const timestampMs = await readCorrectedTime(database, device.deviceId);
   const nonce = bytesToHex(getRandomValues(new Uint8Array(NONCE_LENGTH)));
@@ -166,12 +163,81 @@ async function sendSigned(
       nonce,
     }),
   );
-  const headers: Record<string, string> = {
+  return {
     [SIGNED_REQUEST_HEADERS.deviceId]: device.deviceId,
     [SIGNED_REQUEST_HEADERS.timestamp]: String(timestampMs),
     [SIGNED_REQUEST_HEADERS.nonce]: nonce,
     [SIGNED_REQUEST_HEADERS.signature]: bytesToHex(signature),
   };
+}
+
+/** `WebSocket` as React Native has it: a third argument carries the upgrade's headers. */
+type PhoneWebSocket = new (
+  url: string,
+  protocols: string[] | undefined,
+  options: { headers: Record<string, string> },
+) => WebSocket;
+
+/**
+ * Opens a WebSocket connection to `path`, whose upgrade is a request signed as any other
+ * is, with no body (SHARING-25.1), by the device identity this phone has. Resolves with
+ * the open connection, which gives a binary message as an `ArrayBuffer`, or with nothing
+ * when it did not open within `giveUpAfterMs`: a phone is not told why (ADR-0050).
+ */
+export async function openSignedSocket(
+  database: Database,
+  {
+    apiUrl,
+    path,
+    giveUpAfterMs,
+  }: { apiUrl: string; path: string; giveUpAfterMs: number },
+): Promise<WebSocket | undefined> {
+  assertSignable('GET', path);
+  const device = await inDeviceTurn(() => ensureDevice(database));
+  if (device === 'lost') return undefined;
+  const headers = await signatureHeaders(
+    database,
+    device,
+    'GET',
+    path,
+    new Uint8Array(0),
+  );
+  return new Promise((resolve) => {
+    let socket: WebSocket;
+    try {
+      socket = new (WebSocket as unknown as PhoneWebSocket)(
+        `${apiUrl.replace(/^http/, 'ws')}${path}`,
+        undefined,
+        { headers },
+      );
+    } catch {
+      return resolve(undefined);
+    }
+    socket.binaryType = 'arraybuffer';
+    const settle = (opened: boolean) => {
+      clearTimeout(timer);
+      socket.onopen = socket.onerror = socket.onclose = null;
+      if (!opened) socket.close();
+      resolve(opened ? socket : undefined);
+    };
+    const timer = setTimeout(() => settle(false), giveUpAfterMs);
+    socket.onopen = () => settle(true);
+    socket.onerror = socket.onclose = () => settle(false);
+  });
+}
+
+/**
+ * Signs the request as of this moment, with the corrected time and a new nonce, and sends
+ * it once (SHARING-25.1). Resolves with the API's answer, or with nothing when there was
+ * none, or none in full within `giveUpAfterMs`.
+ */
+async function sendSigned(
+  database: Database,
+  device: SigningDevice,
+  { apiUrl, method, path, body, contentType }: Outgoing,
+  giveUpAfterMs: number | undefined,
+): Promise<Answer | undefined> {
+  const headers = await signatureHeaders(database, device, method, path, body);
   // Said outright: left to itself, iOS calls a body with no type a submitted form.
   if (body.length > 0) headers['content-type'] = contentType;
   return fetchAnswer(

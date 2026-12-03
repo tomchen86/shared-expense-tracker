@@ -309,7 +309,7 @@ export async function importData(
           'SELECT groupId, epoch FROM sync_groups WHERE readOnly IS NULL',
         );
         await transaction.run(
-          "UPDATE sync_groups SET readOnly = 'lapsed', transferEvent = NULL WHERE readOnly IS NULL",
+          "UPDATE sync_groups SET readOnly = 'lapsed', transferEvent = NULL, transferId = NULL WHERE readOnly IS NULL",
         );
       }
     },
