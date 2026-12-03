@@ -84,7 +84,7 @@ module.exports = {
     // ADR-0022).
     './packages/domain/src/api/signed-request.ts': { branches: 100 },
     './packages/domain/src/api/join-requests.ts': { branches: 100 },
-    './apps/api/src/node.ts': { branches: 63.63 },
+    './apps/api/src/node.ts': { branches: 67.64 },
     // What every run reaches. The branch left needs two registrations of one device ID to
     // race, so a run that measures 100 reached it by its timing: leave this where it is.
     './apps/api/src/sharing/devices.ts': { branches: 92.85 },
@@ -164,7 +164,7 @@ module.exports = {
     './packages/domain/src/api/group-takeover.ts': { branches: 100 },
     './apps/api/src/sharing/removal.ts': { branches: 100 },
     './apps/api/src/sharing/removal-routes.ts': { branches: 100 },
-    './apps/mobile/src/sync/key-rotation.ts': { branches: 88.23 },
+    './apps/mobile/src/sync/key-rotation.ts': { branches: 88.88 },
     './apps/mobile/src/sync/read-only-copy.ts': { branches: 92.85 },
     './apps/mobile/src/sharing/removal.ts': { branches: 88.88 },
     './apps/mobile/src/sharing/join-keys.ts': { branches: 100 },
@@ -175,20 +175,29 @@ module.exports = {
     './apps/mobile/src/categories/manage-categories-screen.tsx': {
       branches: 89.83,
     },
-    // Moving a phone with a transfer code (ADR-0048): the code and the bundle, the API's
-    // transfers, the phone's making of a code, its move and the request that finishes it,
-    // the sync round that ends once the data is replaced, and Move to a New Phone. Left
-    // are guards no acceptance test reaches: a byte past ASCII in a bundle's keys, a
-    // repeated finish of a group with more than one event, a failure inside the finish's
-    // transaction that is no refusal, a secret, identity or key gone from under a waiting
-    // ledger, a request that is not sent, a press while a transfer runs, a link while one
-    // runs, and a provider used outside its tree.
+    // Moving a phone from a QR code the new phone shows (ADR-0050, ADR-0051): the pairing
+    // code, the digits and the bundle, the API's transfers and the rules of their room,
+    // the Node room, the two sides of the move on the phone, the request that finishes
+    // it, and Move to a New Phone. Left are guards no acceptance test reaches: a byte past
+    // ASCII in a bundle's keys, a failure inside the finish's transaction that is no
+    // refusal, an upgrade whose socket or room is gone before it is done, an identity or
+    // a key gone from under a move or a waiting ledger, a request that is not sent, a
+    // Cancel between two steps, a press while a move runs, and a provider used outside
+    // its tree. The Durable Object of workers-room.ts runs only in workerd, where
+    // tests/rooms-check.test.ts sends it the room's scenarios; Jest measures none of it.
     './packages/domain/src/api/transfers.ts': { branches: 100 },
-    './packages/domain/src/crypto/transfer.ts': { branches: 97.43 },
-    './apps/api/src/sharing/transfers.ts': { branches: 97.46 },
+    './packages/domain/src/crypto/transfer.ts': { branches: 97.67 },
+    './apps/api/src/sharing/transfers.ts': { branches: 98.61 },
     './apps/api/src/sharing/transfer-routes.ts': { branches: 100 },
-    './apps/mobile/src/sharing/transfer-finish.ts': { branches: 89.13 },
-    './apps/mobile/src/sharing/move-screen.tsx': { branches: 93.1 },
+    './apps/api/src/sharing/transfer-room.ts': { branches: 100 },
+    './apps/api/src/node-room.ts': { branches: 75 },
+    './apps/api/src/workers-room.ts': { branches: 0 },
+    './apps/mobile/src/sharing/move.ts': { branches: 93.4 },
+    './apps/mobile/src/sharing/signed-socket.ts': { branches: 83.33 },
+    './apps/mobile/src/sharing/transfer-finish.ts': { branches: 90 },
+    './apps/mobile/src/sharing/move-provider.tsx': { branches: 85.71 },
+    './apps/mobile/src/sharing/move-screen.tsx': { branches: 97.67 },
+    './apps/mobile/src/sharing/move-scanner.tsx': { branches: 100 },
     './apps/mobile/src/sync/replacements.ts': { branches: 100 },
   },
   testTimeout: 15000,
