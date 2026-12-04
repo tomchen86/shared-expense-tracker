@@ -184,6 +184,7 @@ export function startDoorbell(
   }
 
   function retry(line: Line) {
+    if (line.ended) return;
     const wait = RETRY_MS[Math.min(line.failures, RETRY_MS.length - 1)];
     line.failures += 1;
     line.state = 'waiting';
@@ -225,19 +226,22 @@ export function startDoorbell(
     } else void ask(line.name).catch(() => undefined);
   }
 
+  /** What a notice starts, by the kind of connection and of notice. */
+  const onNotice: Record<string, (name: string) => unknown> = {
+    'group ledger': sync,
+    'group requests': list,
+    'invite requests': ask,
+  };
+
   function heard(line: Line, data: unknown) {
     if (data === ROOM_PONG) {
       line.awaitingPong = false;
       return;
     }
-    const notice = typeof data === 'string' ? readRoomNotice(data) : undefined;
-    const { kind, name } = line;
-    if (kind === 'group' && notice === 'ledger')
-      paced(`sync ${name}`, () => sync(name));
-    else if (kind === 'group' && notice === 'requests')
-      paced(`list ${name}`, () => list(name));
-    else if (kind === 'invite' && notice === 'requests')
-      paced(`ask ${name}`, () => ask(name));
+    // Anything else that is no notice, or one this connection is not told, does nothing.
+    const what = `${line.kind} ${readRoomNotice(String(data))}`;
+    const act = onNotice[what];
+    if (act) paced(`${what} ${line.name}`, () => act(line.name));
   }
 
   async function attempt(line: Line) {
@@ -253,7 +257,6 @@ export function startDoorbell(
       const stored = await readStoredDevice(database);
       const device =
         stored && (await inDeviceTurn(() => ensureDevice(database)));
-      if (line.ended) return;
       if (device === 'lost') {
         // Authorization lapsed: nothing is sent, and nothing waits (SYNC-370.1).
         line.state = 'dormant';
@@ -270,9 +273,9 @@ export function startDoorbell(
       );
     } catch {
       // A secure store that cannot be read for the moment is an attempt that failed.
-      if (!line.ended) failed(line);
-      return;
+      return failed(line);
     }
+    // Stopped, or no longer wanted, while it read and signed.
     if (line.ended) return;
     const socket = new (WebSocket as unknown as PhoneWebSocket)(
       `${apiUrl.replace(/^http/, 'ws')}${path}`,
@@ -304,14 +307,21 @@ export function startDoorbell(
        AND (outcome IS NULL OR outcome = 'choose-again') ORDER BY position`,
     );
     if (stopped) return;
-    const may = (name: string) => allowed === 'all' || allowed.has(name);
-    const wanted = new Map<string, Pick<Line, 'kind' | 'name'>>();
-    for (const { groupId, live } of ledgers)
-      if (live && may(groupId))
-        wanted.set(keyOf('group', groupId), { kind: 'group', name: groupId });
-    for (const { code } of requests)
-      if (may(code))
-        wanted.set(keyOf('invite', code), { kind: 'invite', name: code });
+    const may = ({ name }: Pick<Line, 'name'>) =>
+      allowed === 'all' || allowed.has(name);
+    const wanted = new Map(
+      [
+        ...ledgers
+          .filter(({ live }) => live)
+          .map(({ groupId }) => ({ kind: 'group' as const, name: groupId })),
+        ...requests.map(({ code }) => ({
+          kind: 'invite' as const,
+          name: code,
+        })),
+      ]
+        .filter(may)
+        .map((target) => [keyOf(target.kind, target.name), target]),
+    );
     for (const [key, line] of lines) if (!wanted.has(key)) end(line);
     for (const [key, { kind, name }] of wanted) {
       if (lines.has(key)) continue;
