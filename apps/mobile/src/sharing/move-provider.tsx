@@ -100,7 +100,7 @@ const SEND_FAILURES: Record<SendMoveFailure, [string, string]> = {
   ],
 };
 
-/** How far a move is, for the screen (SHARING-373.1 to 382.1). */
+/** How far a move is, for the screen (SHARING-373.1 to 382.2). */
 export type MoveStage =
   | { at: 'preparing' }
   // The new phone
@@ -108,6 +108,7 @@ export type MoveStage =
   | { at: 'digits'; code: string }
   | { at: 'waiting-for-old' }
   | { at: 'receiving'; received: number; count: number }
+  | { at: 'finishing' }
   // The old phone
   | { at: 'entering'; checking: boolean }
   | { at: 'starting' }
@@ -219,7 +220,9 @@ export function MoveProvider({ children }: { children: ReactNode }) {
               setStage(
                 at === 'waiting'
                   ? { at: 'waiting-for-old' }
-                  : { at: 'receiving', ...at },
+                  : at === 'finishing'
+                    ? { at: 'finishing' }
+                    : { at: 'receiving', ...at },
               ),
             confirm: (summary) => confirmReplace(describe(summary)),
             replaceLocalData: (replace) => database.transaction(replace),

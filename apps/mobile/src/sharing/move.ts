@@ -74,9 +74,11 @@ export interface ReceiveMoveSteps {
   ): Promise<void>;
   /**
    * How far the move is, once the box has opened: waiting for the old phone, or how many
-   * of its chunks have arrived (SHARING-382.1).
+   * of its chunks have arrived (SHARING-382.2).
    */
-  progress?(at: 'waiting' | { received: number; count: number }): void;
+  progress?(
+    at: 'waiting' | 'finishing' | { received: number; count: number },
+  ): void;
   /** The user's Cancel (SHARING-384.1). */
   cancelled?: AbortSignal;
 }
@@ -115,12 +117,13 @@ export type ReceiveMoveResult =
 export interface SendMoveSteps {
   /**
    * Asks the user for the six digits the new phone shows, and again after digits the new
-   * phone's box did not open with (SHARING-377.1, SHARING-379.1). Undefined cancels.
+   * phone's box did not open with (SHARING-377.1, SHARING-379.1). A Cancel comes
+   * through `cancelled`.
    */
-  askCode(): Promise<string | undefined>;
+  askCode(): Promise<string>;
   /**
    * How far the move is, once the new phone is ready: before the first chunk, how many
-   * chunks it has acknowledged, or all of them (SHARING-382.1).
+   * chunks it has acknowledged, or all of them (SHARING-382.2).
    */
   progress?(
     at: 'starting' | 'sent' | { acknowledged: number; count: number },
@@ -263,7 +266,7 @@ class Room {
    * once `ms` have passed with none of them.
    */
   async next(ms?: number): Promise<Incoming> {
-    if (!this.ready && (ms === undefined || ms > 0)) await this.arrival(ms);
+    if (ms === undefined || ms > 0) await this.arrival(ms);
     if (this.cancelled?.aborted) return { end: 'cancelled' };
     return this.arrived.shift() ?? { end: this.open ? 'timeout' : 'closed' };
   }
@@ -291,6 +294,33 @@ const connect = async (
   return socket && new Room(socket, cancelled);
 };
 
+const CANCELLED = Symbol('cancelled');
+
+/**
+ * What `start` resolves with, or `CANCELLED` at once when the user cancels first, or has
+ * already: then `start` is not called, and what a request that was under way resolves
+ * with later goes to `late`, and to nobody else (SHARING-386.1).
+ */
+function unlessCancelled<T>(
+  cancelled: AbortSignal | undefined,
+  start: () => Promise<T>,
+  late?: (value: T) => void,
+): Promise<T | typeof CANCELLED> {
+  if (cancelled?.aborted) return Promise.resolve(CANCELLED);
+  const work = start();
+  return new Promise((resolve, reject) => {
+    const abandon = () => {
+      resolve(CANCELLED);
+      work.then(late, () => undefined);
+    };
+    // Once the work has its result, a later Cancel is no longer about it.
+    const done = () => cancelled?.removeEventListener('abort', abandon);
+    cancelled?.addEventListener('abort', abandon);
+    work.then(done, done);
+    work.then(resolve, reject);
+  });
+}
+
 /** How long until the phone's corrected time reaches `atMs`. */
 const msUntil = async (database: Database, atMs: number) =>
   atMs - (await readCorrectedTime(database));
@@ -312,8 +342,7 @@ interface Bundle {
   bundle: Uint8Array;
   groups: TransferGroup[];
 }
-type Made =
-  Bundle | Exclude<SendMoveResult, { outcome: 'moved' | 'cancelled' }>;
+type Made = Bundle | Exclude<SendMoveResult, { outcome: 'moved' }>;
 
 const failed = <Reason extends string>(reason: Reason) =>
   ({ outcome: 'failed', reason }) as const;
@@ -369,10 +398,13 @@ async function prepare(
   database: Database,
   url: string,
   files: Files,
+  cancelled: AbortSignal | undefined,
 ): Promise<Made> {
   for (let attempt = 1; ; attempt += 1) {
     for (const { groupId } of await sharedLedgersIn(database)) {
       const end = await syncGroup(database, { apiUrl: url, groupId });
+      // After a Cancel the sync under way ends as any sync, and nothing follows it.
+      if (cancelled?.aborted) return { outcome: 'cancelled' };
       if (end.unanswered) return failed('offline');
     }
     const directory = await files.createTemporaryDirectory();
@@ -438,14 +470,22 @@ async function sendThrough(
   const url = apiUrl();
   if (!url) return failed('offline');
   const files = loadFiles();
-  const cancelled = () => steps.cancelled?.aborted === true;
+  const { cancelled } = steps;
 
-  let made = await prepare(database, url, files);
+  let made = await unlessCancelled(cancelled, () =>
+    prepare(database, url, files, cancelled),
+  );
+  if (made === CANCELLED) return { outcome: 'cancelled' };
   if ('outcome' in made) return made;
-  if (cancelled()) return { outcome: 'cancelled' };
   const device = await ensureDevice(database).catch(() => 'lost' as const);
   if (device === 'lost') return failed('error');
-  const room = await connect(database, url, transferId, steps.cancelled);
+  // A connection that opens after a Cancel is closed at once.
+  const room = await unlessCancelled(
+    cancelled,
+    () => connect(database, url, transferId, cancelled),
+    (late) => late?.close(),
+  );
+  if (room === CANCELLED) return { outcome: 'cancelled' };
   if (!room) return failed('not-reached');
   held.room = room;
 
@@ -480,7 +520,6 @@ async function sendThrough(
       room.arrival().then(() => null),
     ]);
     if (code === null) return unexpected(await room.next(0));
-    if (code === undefined) return end({ outcome: 'cancelled' });
     bundleKey ??= getRandomValues(new Uint8Array(32));
     let box: Uint8Array;
     try {
@@ -507,15 +546,17 @@ async function sendThrough(
   let expiresAtMs: number;
   for (let attempt = 1; ; attempt += 1) {
     const body: ApproveTransferRequest = { groups: made.groups };
-    const answer = await sendApiRequest(database, {
-      apiUrl: url,
-      method: 'POST',
-      path: transferApprovalPath(transferId),
-      body: JSON.stringify(body),
-      deviceId: device.deviceId,
-      giveUpAfterMs: GIVE_UP_AFTER_MS,
-    });
-    if (cancelled()) return end({ outcome: 'cancelled' });
+    const answer = await unlessCancelled(cancelled, () =>
+      sendApiRequest(database, {
+        apiUrl: url,
+        method: 'POST',
+        path: transferApprovalPath(transferId),
+        body: JSON.stringify(body),
+        deviceId: device.deviceId,
+        giveUpAfterMs: GIVE_UP_AFTER_MS,
+      }),
+    );
+    if (answer === CANCELLED) return end({ outcome: 'cancelled' });
     if (answer.outcome === 'no-answer') return end(failed('offline'));
     if (answer.outcome !== 'answered') return end(failed('error'));
     const said = jsonIn(answer.body);
@@ -526,7 +567,10 @@ async function sendThrough(
     const why = approvalRefused(answer.status, said);
     if (why !== 'stale' || attempt === 2)
       return end(failed(why === 'stale' ? 'error' : why));
-    const again = await prepare(database, url, files);
+    const again = await unlessCancelled(cancelled, () =>
+      prepare(database, url, files, cancelled),
+    );
+    if (again === CANCELLED) return end({ outcome: 'cancelled' });
     if ('outcome' in again) return end(again);
     made = again;
   }
@@ -653,9 +697,30 @@ export async function finishWaitingTransfer(
  * digits, receives the bundle, and once `confirm` agrees replaces the local data and asks
  * the API to finish the transfer.
  */
-export async function receiveMove(
+export function receiveMove(
   database: Database,
   steps: ReceiveMoveSteps,
+): Promise<ReceiveMoveResult> {
+  const held: ReceiveHeld = { failure: 'error' };
+  // Whatever fails before the data is replaced, the move ends as one that cannot go on
+  // does (SHARING-349.2): the old phone is told, and its screen does not wait for nothing.
+  return receiveThrough(database, steps, held).catch(() => {
+    held.room?.send({ type: 'stop' });
+    held.room?.close();
+    return failed(held.failure);
+  });
+}
+
+/** The room of a move under way, and what the user is told when something fails in it. */
+interface ReceiveHeld {
+  room?: Room;
+  failure: ReceiveMoveFailure;
+}
+
+async function receiveThrough(
+  database: Database,
+  steps: ReceiveMoveSteps,
+  held: ReceiveHeld,
 ): Promise<ReceiveMoveResult> {
   // A lapsed identity is renewed first, which makes its ledgers copies (SHARING-362.3).
   if (
@@ -670,12 +735,15 @@ export async function receiveMove(
   if (!url) return failed('offline');
 
   const transferId = bytesToHex(getRandomValues(new Uint8Array(32)));
-  const opened = await sendApiRequest(database, {
-    apiUrl: url,
-    method: 'PUT',
-    path: transferPath(transferId),
-    giveUpAfterMs: GIVE_UP_AFTER_MS,
-  }).catch(() => undefined);
+  const opened = await unlessCancelled(steps.cancelled, () =>
+    sendApiRequest(database, {
+      apiUrl: url,
+      method: 'PUT',
+      path: transferPath(transferId),
+      giveUpAfterMs: GIVE_UP_AFTER_MS,
+    }).catch(() => undefined),
+  );
+  if (opened === CANCELLED) return { outcome: 'cancelled' };
   if (opened?.outcome === 'no-answer') return failed('offline');
   const opening =
     opened?.outcome === 'answered' && opened.status === 200
@@ -685,12 +753,17 @@ export async function receiveMove(
   const device = await ensureDevice(database).catch(() => 'lost' as const);
   const own = await readStoredDevice(database);
   if (device === 'lost' || !own) return failed('error');
-  const room = await connect(database, url, transferId, steps.cancelled);
+  // A connection that opens after a Cancel is closed at once.
+  const room = await unlessCancelled(
+    steps.cancelled,
+    () => connect(database, url, transferId, steps.cancelled),
+    (late) => late?.close(),
+  );
+  if (room === CANCELLED) return { outcome: 'cancelled' };
   if (!room) return failed('offline');
-  if (steps.cancelled?.aborted) {
-    room.close();
-    return { outcome: 'cancelled' };
-  }
+  held.room = room;
+  // From here a QR code is shown: a failure is about the data, not about showing it.
+  held.failure = 'not-written';
   steps.showPairing(
     transferPairingCode({
       transferId,
@@ -777,14 +850,21 @@ export async function receiveMove(
   }
 
   // Every chunk is here: the old phone is needed no more, and what it sends or whether
-  // its connection lasts changes nothing (SHARING-348.2).
+  // its connection lasts changes nothing (SHARING-348.2). From here the user cancels in
+  // the confirmation (SHARING-382.2).
+  steps.progress?.({ received: count, count });
   const bundle = decodeTransferBundle(concatBytes(...pieces));
   if (!bundle) return end(failed('unusable'));
   const files = loadFiles();
-  const directory = await files.createTemporaryDirectory();
+  // A phone with no room for the file fails here first (SHARING-387.1).
+  let directory: string | undefined;
+  const path = await (async () => {
+    directory = await files.createTemporaryDirectory();
+    await files.writeFileBytes(`${directory}/transfer.sqlite`, bundle.file);
+    return `${directory}/transfer.sqlite`;
+  })().catch(() => undefined);
   try {
-    const path = `${directory}/transfer.sqlite`;
-    await files.writeFileBytes(path, bundle.file);
+    if (path === undefined) return end(failed('not-written'));
     let summary;
     try {
       summary = await files.readExportFile(database, path);
@@ -808,6 +888,7 @@ export async function receiveMove(
       expenses: summary.expenses,
     });
     if (!agreed) return end({ outcome: 'cancelled' });
+    steps.progress?.('finishing');
 
     // The keys come first: replaced data never lacks them (SHARING-352.2).
     try {
@@ -825,7 +906,8 @@ export async function receiveMove(
       return end(failed('not-written'));
     }
   } finally {
-    await files.removePath(directory).catch(() => undefined);
+    if (directory !== undefined)
+      await files.removePath(directory).catch(() => undefined);
   }
 
   // The data is replaced whatever happens now: an error leaves the ledgers waiting.

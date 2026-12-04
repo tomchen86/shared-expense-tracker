@@ -24,7 +24,7 @@ import { useMove, type MoveStage } from './move-provider';
 
 type Side = 'send' | 'receive' | 'waiting';
 
-/** The line that says how far a move is (SHARING-382.1). */
+/** The line that says how far a move is (SHARING-382.2). */
 function progressOf(stage: MoveStage): string | undefined {
   switch (stage.at) {
     case 'preparing':
@@ -33,6 +33,8 @@ function progressOf(stage: MoveStage): string | undefined {
       return 'Waiting for your old phone…';
     case 'receiving':
       return `Receiving… ${Math.floor((stage.received * 100) / stage.count)}%`;
+    case 'finishing':
+      return 'Finishing…';
     case 'starting':
       return 'Starting…';
     case 'sending':
@@ -174,8 +176,12 @@ export function MoveScreen() {
     content = (
       <>
         <Text style={text}>{progressOf(stage)}</Text>
-        {/* Once the new phone has it all, what happens next is its user's. */}
-        {stage.at !== 'waiting-for-new' && cancel}
+        {/* Once the new phone has it all, what happens next is its user's: on the old
+            phone nothing, on the new one the confirmation (SHARING-382.2). */}
+        {stage.at !== 'waiting-for-new' &&
+          stage.at !== 'finishing' &&
+          !(stage.at === 'receiving' && stage.received === stage.count) &&
+          cancel}
       </>
     );
   else if (side === 'waiting')
