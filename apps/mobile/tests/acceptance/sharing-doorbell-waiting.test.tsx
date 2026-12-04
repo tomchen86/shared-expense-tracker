@@ -168,8 +168,8 @@ async function expectJoinedQuietly() {
   expect(isOpen(TITLE)).toBe(false);
 }
 
-describe('SHARING-393.1', () => {
-  test('[SHARING-393.1] connects for a request once it waits for approval, with an upgrade the phone signs, and asks about it once as the connection opens', async () => {
+describe('SHARING-393.2', () => {
+  test('[SHARING-393.2] connects for a request once it waits for approval, with an upgrade the phone signs, and asks about it once as the connection opens', async () => {
     const { connection, before } = await waitingOpen();
 
     expect(connection.kind).toBe('invite');
@@ -183,7 +183,7 @@ describe('SHARING-393.1', () => {
     expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
   });
 
-  test('[SHARING-393.1] [SYNC-370.1] asks at once when the room says the requests changed, joins the group a member approved it for with no screen opened, and connects to the group in place of the request', async () => {
+  test('[SHARING-393.2] [SYNC-370.2] asks at once when the room says the requests changed, joins the group a member approved it for with no screen opened, and connects to the group in place of the request', async () => {
     const { connection, before } = await waitingClosed();
     memberApproves();
 
@@ -199,7 +199,7 @@ describe('SHARING-393.1', () => {
     expect(attemptsOn(CODE_A)).toHaveLength(1);
   });
 
-  test('[SHARING-393.1] keeps a connection for each request that waits, and asks only about the one whose room says the requests changed', async () => {
+  test('[SHARING-393.2] keeps a connection for each request that waits, and asks only about the one whose room says the requests changed', async () => {
     await waitingClosed();
     tokyoInvites();
     await openLink(TOKYO_LINK);
@@ -221,7 +221,7 @@ describe('SHARING-393.1', () => {
     ).toEqual([`/invites/${CODE_B}/request`]);
   });
 
-  test('[SHARING-393.1] shows on the open Join Group that the request was declined as soon as the room says the requests changed, and connects no more for it', async () => {
+  test('[SHARING-393.2] shows on the open Join Group that the request was declined as soon as the room says the requests changed, and connects no more for it', async () => {
     const { connection } = await waitingOpen();
     memberRejects();
     const told = Date.now();
@@ -236,7 +236,7 @@ describe('SHARING-393.1', () => {
     expect(attemptsOn(CODE_A)).toHaveLength(1);
   });
 
-  test('[SHARING-393.1] shows that the invite is no longer valid when the room says the requests changed and the invite was revoked', async () => {
+  test('[SHARING-393.2] shows that the invite is no longer valid when the room says the requests changed and the invite was revoked', async () => {
     const { connection } = await waitingOpen();
     revokedByAnotherPhone(CODE_A);
     const told = Date.now();
@@ -248,7 +248,7 @@ describe('SHARING-393.1', () => {
     expect(connection.state).toBe('closed by the app');
   });
 
-  test('[SHARING-393.1] asks once and stays connected when the room says the requests changed and its own still waits', async () => {
+  test('[SHARING-393.2] asks once and stays connected when the room says the requests changed and its own still waits', async () => {
     const { connection, before } = await waitingClosed();
 
     await roomTells(CODE_A, REQUESTS);
@@ -262,7 +262,7 @@ describe('SHARING-393.1', () => {
     expect(alertsShown()).toEqual([]);
   });
 
-  test('[SHARING-393.1] stays connected for a request that has to be chosen again, and asks on the next notice too', async () => {
+  test('[SHARING-393.2] stays connected for a request that has to be chosen again, and asks on the next notice too', async () => {
     const { connection, before } = await waitingClosed();
     cardBecomes([
       ...BRISBANE_CARD.members,
@@ -287,7 +287,7 @@ describe('SHARING-393.1', () => {
     expect(attemptsOn(CODE_A)).toHaveLength(1);
   });
 
-  test('[SHARING-393.1] asks once more, after a question that is still under way has an answer, when the room says the requests changed meanwhile', async () => {
+  test('[SHARING-393.2] asks once more, after a question that is still under way has an answer, when the room says the requests changed meanwhile', async () => {
     const { before } = await waitingClosed();
     const answer = keepAnswersBack(isAsking);
     await roomTells(CODE_A, REQUESTS);
@@ -306,7 +306,7 @@ describe('SHARING-393.1', () => {
     await expectJoinedQuietly();
   });
 
-  test('[SHARING-393.1] asks no more after a question that ended the waiting, though the room said the requests changed while it was under way', async () => {
+  test('[SHARING-393.2] asks no more after a question that ended the waiting, though the room said the requests changed while it was under way', async () => {
     const { before } = await waitingClosed();
     memberApproves();
     const answer = keepAnswersBack(isAsking);
@@ -321,7 +321,7 @@ describe('SHARING-393.1', () => {
     expect(asked()).toHaveLength(before + 1);
   });
 
-  test('[SHARING-393.1] lets 5 seconds pass between the starts of two questions that notices start: notices in between add one question, at the end of the 5 seconds', async () => {
+  test('[SHARING-393.2] lets 5 seconds pass between the starts of two questions that notices start: notices in between add one question, at the end of the 5 seconds', async () => {
     const { before } = await waitingClosed();
     await roomTells(CODE_A, REQUESTS);
     const told = Date.now();
@@ -340,7 +340,7 @@ describe('SHARING-393.1', () => {
     expect(asked()).toHaveLength(before + 2);
   });
 
-  test('[SHARING-393.1] still asks when the 5 seconds are up though the room closed the connection meanwhile: a request approved 2 seconds after a notice is found then, and the phone joins', async () => {
+  test('[SHARING-393.2] still asks when the 5 seconds are up though the room closed the connection meanwhile: a request approved 2 seconds after a notice is found then, and the phone joins', async () => {
     const { before } = await waitingClosed();
     await roomTells(CODE_A, REQUESTS);
     const told = Date.now();
@@ -364,7 +364,7 @@ describe('SHARING-393.1', () => {
     await expectJoinedQuietly();
   });
 
-  test('[SHARING-393.1] drops the question a notice is waiting to start when the app goes to the background, and asks as the app and the connection open on coming back', async () => {
+  test('[SHARING-393.2] drops the question a notice is waiting to start when the app goes to the background, and asks as the app and the connection open on coming back', async () => {
     const { before } = await waitingClosed();
     await roomTells(CODE_A, REQUESTS);
     await waitFor(() => expect(asked()).toHaveLength(before + 1));
@@ -385,7 +385,7 @@ describe('SHARING-393.1', () => {
     expect(asked()).toHaveLength(before + 3);
   });
 
-  test('[SHARING-393.1] closes the connection of a request that is approved and has not finished joining, and connects no more for it', async () => {
+  test('[SHARING-393.2] closes the connection of a request that is approved and has not finished joining, and connects no more for it', async () => {
     const { connection } = await waitingClosed();
     // Approved, and the API has no snapshot for the phone to join with.
     memberApproves({ snapshot: false });
@@ -401,7 +401,7 @@ describe('SHARING-393.1', () => {
     expect(attemptsOn(CODE_A)).toHaveLength(1);
   });
 
-  test('[SHARING-393.1] [SYNC-373.1] connects again a second after its connection is lost, and asks once as it is back: an approval given meanwhile is found', async () => {
+  test('[SHARING-393.2] [SYNC-373.1] connects again a second after its connection is lost, and asks once as it is back: an approval given meanwhile is found', async () => {
     const { before } = await waitingClosed();
 
     await roomCloses(CODE_A);
@@ -419,7 +419,7 @@ describe('SHARING-393.1', () => {
     expect(alertsShown()).toEqual([]);
   });
 
-  test('[SHARING-393.1] closes the connection in the background, tries none there, and connects and asks again when the app comes back', async () => {
+  test('[SHARING-393.2] closes the connection in the background, tries none there, and connects and asks again when the app comes back', async () => {
     const { connection, before } = await waitingClosed();
 
     await goesToBackground();
@@ -436,7 +436,7 @@ describe('SHARING-393.1', () => {
     expect(asked()).toHaveLength(before + 2);
   });
 
-  test('[SHARING-393.1] connects and asks for a request it holds when the app starts', async () => {
+  test('[SHARING-393.2] connects and asks for a request it holds when the app starts', async () => {
     const { app, before } = await waitingClosed();
 
     await restart(app);
@@ -449,7 +449,7 @@ describe('SHARING-393.1', () => {
     expect(asked()).toHaveLength(before + 2);
   });
 
-  test('[SHARING-393.1] does not connect for a request that was not sent, and connects once it is', async () => {
+  test('[SHARING-393.2] does not connect for a request that was not sent, and connects once it is', async () => {
     brisbaneInvites();
     await startAs();
     await openLink(BRISBANE_LINK);
@@ -468,7 +468,7 @@ describe('SHARING-393.1', () => {
     expect(attemptsOn(CODE_A)).toHaveLength(1);
   });
 
-  test('[SHARING-393.1] closes the connection of a request its user cancels, and connects no more for it', async () => {
+  test('[SHARING-393.2] closes the connection of a request its user cancels, and connects no more for it', async () => {
     const { connection } = await waitingOpen();
 
     await pressInJoin(CANCEL);
@@ -481,7 +481,7 @@ describe('SHARING-393.1', () => {
     expect(attemptsOn(CODE_A)).toHaveLength(1);
   });
 
-  test('[SHARING-393.1] sends no upgrade for a request from a phone whose authorization has lapsed', async () => {
+  test('[SHARING-393.2] sends no upgrade for a request from a phone whose authorization has lapsed', async () => {
     const { app } = await waitingClosed();
     for (const { key } of secureStoreEntries()) removeSecureStoreEntry(key);
 
@@ -493,7 +493,7 @@ describe('SHARING-393.1', () => {
     expect(attemptsOn(CODE_A)).toHaveLength(1);
   });
 
-  test('[SHARING-393.1] [SYNC-373.1] tries a refused connection for a request again after 1, 5 and 15 seconds, says nothing, and asks nothing for a refusal', async () => {
+  test('[SHARING-393.2] [SYNC-373.1] tries a refused connection for a request again after 1, 5 and 15 seconds, says nothing, and asks nothing for a refusal', async () => {
     roomsAre('none');
     brisbaneInvites();
     await startAs();
@@ -513,7 +513,7 @@ describe('SHARING-393.1', () => {
     expect(alertsShown()).toEqual([]);
   });
 
-  test('[SHARING-393.1] [SYNC-374.1] sends a ping every 30 seconds on the connection of a request', async () => {
+  test('[SHARING-393.2] [SYNC-374.1] sends a ping every 30 seconds on the connection of a request', async () => {
     const { connection, before } = await waitingClosed();
 
     await untilMsAfter(connection, 29_999);
