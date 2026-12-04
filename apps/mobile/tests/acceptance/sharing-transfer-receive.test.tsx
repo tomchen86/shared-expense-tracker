@@ -190,7 +190,7 @@ import {
 } from './shell-appearance-app';
 import { selectedTab, tapTab } from './shell-tabs-app';
 import { changed, created, relayed } from './sync-app';
-import { attemptsOn, comesToRest } from './sync-doorbell-app';
+import { attemptsOn, attemptsSoFar, comesToRest } from './sync-doorbell-app';
 import { OTHER_DEVICE, startEventApi } from './sync-screens-app';
 import { pullDown } from './sync-status-app';
 
@@ -2504,15 +2504,29 @@ describe('SHARING-387.1', () => {
 // tests above the API has no room, as everywhere a test does not say otherwise; here it
 // has rooms, and takes every signed upgrade.
 describe('SYNC-370.1', () => {
-  /** Waits until the app's last connection to the room of `group` is open, and resolves with it. */
-  async function expectDoorbell(group: string) {
-    await waitFor(() => expect(attemptsOn(group).at(-1)?.state).toBe('open'));
-    return attemptsOn(group).at(-1)!;
+  /**
+   * `ready()`, and a mark to read this phone's connections from. `ready()` starts Dana's
+   * own app to export her data: Brisbane is a shared ledger there, so that app connects
+   * to Brisbane's room and closes the connection as it is closed (SYNC-370.1). The world
+   * keeps the connections of every phone, so the tests read the ones begun after it.
+   */
+  async function readyWithRooms() {
+    roomsAre('open');
+    const made = await ready();
+    return { ...made, mine: attemptsSoFar() };
   }
 
-  /** The connections to the room of `group` that are open now. */
-  const openOn = (group: string) =>
-    attemptsOn(group).filter(({ state }) => state === 'open');
+  /** Waits until the last connection to the room of `group` begun since `from` is open, and resolves with it. */
+  async function expectDoorbell(group: string, from: number) {
+    await waitFor(() =>
+      expect(attemptsOn(group, from).at(-1)?.state).toBe('open'),
+    );
+    return attemptsOn(group, from).at(-1)!;
+  }
+
+  /** The connections to the room of `group` begun since `from` that are open now. */
+  const openOn = (group: string, from: number) =>
+    attemptsOn(group, from).filter(({ state }) => state === 'open');
 
   const downloadsOf = (group: string, from: number) =>
     linesSince(from).filter((line) =>
@@ -2520,24 +2534,22 @@ describe('SYNC-370.1', () => {
     );
 
   test('[SYNC-370.1] [SYNC-371.1] connects to the room of a ledger a move brought once the transfer is finished, as the device it now is there, and syncs it', async () => {
-    roomsAre('open');
-    const { dana, brisbane, phone, from } = await ready();
+    const { dana, brisbane, phone, from, mine } = await readyWithRooms();
     await toConfirmation(dana);
-    expect(attemptsOn(brisbane)).toEqual([]);
+    expect(attemptsOn(brisbane, mine)).toEqual([]);
 
     await replace();
 
-    const connection = await expectDoorbell(brisbane);
+    const connection = await expectDoorbell(brisbane, mine);
     await comesToRest();
     expect(finishes()).toHaveLength(1);
-    expect(openOn(brisbane)).toHaveLength(1);
+    expect(openOn(brisbane, mine)).toHaveLength(1);
     expect(connection.request.deviceId).toBe(await deviceOn(phone));
     expect(downloadsOf(brisbane, from).length).toBeGreaterThan(0);
   });
 
   test('[SYNC-370.1] opens no connection for a ledger that waits to finish a move, when its data comes in and when the app starts again, and connects it once the transfer is finished', async () => {
-    roomsAre('open');
-    const { dana, brisbane, phone, app } = await ready();
+    const { dana, brisbane, phone, app, mine } = await readyWithRooms();
     const restore = noNetworkFor(isFinish);
     await toConfirmation(dana);
 
@@ -2545,38 +2557,37 @@ describe('SYNC-370.1', () => {
     await comesToRest();
     await msPass(30_000);
 
-    expect(attemptsOn(brisbane)).toEqual([]);
+    expect(attemptsOn(brisbane, mine)).toEqual([]);
 
     await close(app);
     await startOn(phone);
     await comesToRest();
     await msPass(30_000);
 
-    expect(attemptsOn(brisbane)).toEqual([]);
+    expect(attemptsOn(brisbane, mine)).toEqual([]);
     expect(finishes()).toEqual([]);
 
     restore();
     await syncs();
 
     await waitFor(() => expect(finishes()).toHaveLength(1));
-    await expectDoorbell(brisbane);
+    await expectDoorbell(brisbane, mine);
     await comesToRest();
-    expect(openOn(brisbane)).toHaveLength(1);
+    expect(openOn(brisbane, mine)).toHaveLength(1);
   });
 
   test('[SYNC-370.1] closes every connection when an import replaces the data, opens none for the ledgers the file holds and sends the API nothing, and connects them when the app next comes to the front', async () => {
-    roomsAre('open');
-    const { dana, brisbane } = await ready();
+    const { dana, brisbane, mine } = await readyWithRooms();
     await toConfirmation(dana);
     await replace();
-    await expectDoorbell(brisbane);
+    await expectDoorbell(brisbane, mine);
     await tapTab('Settings');
     const exported = await exportData();
     // Left and opened again, as the other tests that import a file of this phone's do.
     await syncs();
-    const connection = await expectDoorbell(brisbane);
+    const connection = await expectDoorbell(brisbane, mine);
     await comesToRest();
-    const attempts = attemptsOn(brisbane).length;
+    const attempts = attemptsOn(brisbane, mine).length;
     await tapTab('Settings');
     const before = mark();
 
@@ -2585,13 +2596,13 @@ describe('SYNC-370.1', () => {
     // Brisbane is a shared ledger of the file, and of this phone as before (BACKUP-29.1).
     expect(connection.state).toBe('closed by the app');
     await msPass(HOUR);
-    expect(attemptsOn(brisbane)).toHaveLength(attempts);
+    expect(attemptsOn(brisbane, mine)).toHaveLength(attempts);
     expect(linesSince(before)).toEqual([]);
 
     await syncs();
 
-    await expectDoorbell(brisbane);
-    expect(attemptsOn(brisbane)).toHaveLength(attempts + 1);
+    await expectDoorbell(brisbane, mine);
+    expect(attemptsOn(brisbane, mine)).toHaveLength(attempts + 1);
     expect(downloadsOf(brisbane, before).length).toBeGreaterThan(0);
   });
 });

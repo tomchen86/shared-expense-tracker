@@ -105,7 +105,7 @@ import {
   watchQueries,
 } from './sync-rooms-api';
 
-// The room of a group (ADR-0050; docs/specs/sync/spec.md, SYNC-360.1 to 364.1): a member
+// The room of a group (ADR-0050; docs/specs/sync/spec.md, SYNC-360.2 to 364.1): a member
 // device keeps a connection to it, and the API tells the room when the group has new
 // events. The tests open real connections to the Node entry file, as a phone would. The
 // room tells a phone nothing but that something changed, so a test that says a
@@ -125,8 +125,11 @@ async function uploadsOne(phone: Phone, sequence: number) {
   return sent;
 }
 
-describe('SYNC-360.1', () => {
-  test("[SYNC-360.1] connects a member device to its group's room, and keeps the connection open", async () => {
+/** The refusal of a request whose signature does not match what the API received (SHARING-34.2). */
+const SIGNATURE = { error: 'signature' } as const;
+
+describe('SYNC-360.2', () => {
+  test("[SYNC-360.2] connects a member device to its group's room, and keeps the connection open", async () => {
     const [taylor, casey] = await bothInBrisbane();
 
     const socket = await asMember(taylor, BRISBANE);
@@ -136,7 +139,7 @@ describe('SYNC-360.1', () => {
     expect(await socket.next()).toBe(LEDGER);
   });
 
-  test('[SYNC-360.1] refuses an upgrade with no signature as any request with none, and connects the same upgrade once it is signed', async () => {
+  test('[SYNC-360.2] refuses an upgrade with no signature as any request with none, and connects the same upgrade once it is signed', async () => {
     const [taylor] = await bothInBrisbane();
 
     const { status, body } = await upgradeOn(undefined, groupSocket(BRISBANE));
@@ -145,7 +148,7 @@ describe('SYNC-360.1', () => {
     expectUpgraded(await upgradeOn(taylor, groupSocket(BRISBANE)));
   });
 
-  test('[SYNC-360.1] refuses a registered phone that is no member device, with the answer a group that does not exist gets', async () => {
+  test('[SYNC-360.2] refuses a registered phone that is no member device, with the answer a group that does not exist gets', async () => {
     const [taylor, casey] = await taylorWithBrisbaneAndCasey();
 
     const noMember = await upgradeOn(casey, groupSocket(BRISBANE));
@@ -161,9 +164,8 @@ describe('SYNC-360.1', () => {
     ['a group ID in capitals', groupSocket(BRISBANE.toUpperCase())],
     ['a group ID that is no version-4 UUID', groupSocket('brisbane')],
     ['a query', groupSocket(BRISBANE, '?after=0')],
-    ['an empty query', groupSocket(BRISBANE, '?')],
   ])(
-    '[SYNC-360.1] refuses an upgrade written with %s as malformed, from a member device and from any other',
+    '[SYNC-360.2] refuses an upgrade written with %s as malformed, from a member device and from any other',
     async (_, path) => {
       const [taylor, casey] = await taylorWithBrisbaneAndCasey();
 
@@ -175,7 +177,25 @@ describe('SYNC-360.1', () => {
     },
   );
 
-  test("[SYNC-360.1] refuses a GET of the room's path that asks for no upgrade as malformed", async () => {
+  test('[SYNC-360.2] refuses an upgrade whose path ends in a bare ? for its signature, before any route: such a path cannot be signed (SHARING-18.1)', async () => {
+    const [taylor, casey] = await taylorWithBrisbaneAndCasey();
+
+    // Not "malformed": the checks of a signed request come first (SHARING-34.2).
+    expectNotUpgraded(
+      await upgradeOn(taylor, groupSocket(BRISBANE, '?')),
+      401,
+      SIGNATURE,
+    );
+    expectNotUpgraded(
+      await upgradeOn(casey, groupSocket(BRISBANE, '?')),
+      401,
+      SIGNATURE,
+    );
+    // The same path with no ? is taken.
+    expectUpgraded(await upgradeOn(taylor, groupSocket(BRISBANE)));
+  });
+
+  test("[SYNC-360.2] refuses a GET of the room's path that asks for no upgrade as malformed", async () => {
     const [taylor] = await bothInBrisbane();
 
     const plain = await upgradeOn(taylor, groupSocket(BRISBANE), {
@@ -187,7 +207,7 @@ describe('SYNC-360.1', () => {
   });
 
   test.each(['POST', 'PUT', 'DELETE'])(
-    "[SYNC-360.1] takes a %s of the room's path for a request to a path with no route",
+    "[SYNC-360.2] takes a %s of the room's path for a request to a path with no route",
     async (method) => {
       const [taylor] = await bothInBrisbane();
 
@@ -197,7 +217,7 @@ describe('SYNC-360.1', () => {
     },
   );
 
-  test('[SYNC-360.1] negotiates no compression when the upgrade asks for it', async () => {
+  test('[SYNC-360.2] negotiates no compression when the upgrade asks for it', async () => {
     const [taylor] = await bothInBrisbane();
 
     const answer = await upgradeOn(taylor, groupSocket(BRISBANE), {
@@ -211,7 +231,7 @@ describe('SYNC-360.1', () => {
     expect(answer.headers['sec-websocket-extensions']).toBeUndefined();
   });
 
-  test("[SYNC-360.1] counts the upgrade as one of the phone's 60 requests a minute, and none of the pings after it", async () => {
+  test("[SYNC-360.2] counts the upgrade as one of the phone's 60 requests a minute, and none of the pings after it", async () => {
     const [taylor] = await bothInBrisbane();
     // A minute after the registration, so that only what follows counts.
     aMinuteLater();
@@ -230,7 +250,7 @@ describe('SYNC-360.1', () => {
     );
   });
 
-  test('[SYNC-360.1] closes the connection a device had when the same device connects again, and tells the new one', async () => {
+  test('[SYNC-360.2] closes the connection a device had when the same device connects again, and tells the new one', async () => {
     const [taylor, casey] = await bothInBrisbane();
     const first = await asMember(taylor, BRISBANE);
 
@@ -241,7 +261,7 @@ describe('SYNC-360.1', () => {
     expect(await second.next()).toBe(LEDGER);
   });
 
-  test('[SYNC-360.1] keeps the connections of two member devices side by side', async () => {
+  test('[SYNC-360.2] keeps the connections of two member devices side by side', async () => {
     const [taylor, casey] = await bothInBrisbane();
 
     const taylors = await asMember(taylor, BRISBANE);
@@ -251,7 +271,7 @@ describe('SYNC-360.1', () => {
     await expectStillOpen(caseys);
   });
 
-  test('[SYNC-360.1] connects every one of the 20 member devices a group can have', async () => {
+  test('[SYNC-360.2] connects every one of the 20 member devices a group can have', async () => {
     const [taylor, casey] = await bothInBrisbane();
     const others = [casey];
     while (others.length < MOST_MEMBER_DEVICES - 1) {
@@ -267,7 +287,7 @@ describe('SYNC-360.1', () => {
     for (const socket of sockets) expect(await socket.next()).toBe(LEDGER);
   });
 
-  test('[SYNC-360.1] connects a member device of a group that needs a new key', async () => {
+  test('[SYNC-360.2] connects a member device of a group that needs a new key', async () => {
     const { taylor, dana } = await threeWithAnInvite();
     expectLeft(await leave(dana, BRISBANE), dana);
 
@@ -941,7 +961,7 @@ describe('SYNC-364.1', () => {
   });
 });
 
-test('[SYNC-360.1] [SHARING-390.1] a request that was sent for the invite does not let its device connect as a member device', async () => {
+test('[SYNC-360.2] [SHARING-390.2] a request that was sent for the invite does not let its device connect as a member device', async () => {
   const { taylor } = await threeWithAnInvite();
   const { phone: evan } = await someoneAsks();
   // A member device is let in on this path.

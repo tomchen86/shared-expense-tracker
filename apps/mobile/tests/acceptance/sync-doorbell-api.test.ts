@@ -16,6 +16,7 @@ import {
   NOW,
   addExpense,
   apiUrl,
+  mark,
   memberIds,
   setApiTime,
   setClock,
@@ -26,8 +27,8 @@ import {
 
 // Runs in Node against the real API (sharing-approval-app): phones that keep a
 // connection to their group's room learn of each other's changes with nothing done on
-// them (ADR-0050; docs/specs/sync/spec.md, SYNC-360.1 to 374.1; docs/specs/sharing/spec.md,
-// SHARING-390.1 to 393.1). Taylor's phone made Brisbane and Dana's phone joined it. Each
+// them (ADR-0050; docs/specs/sync/spec.md, SYNC-360.2 to 374.1; docs/specs/sharing/spec.md,
+// SHARING-390.2 to 393.1). Taylor's phone made Brisbane and Dana's phone joined it. Each
 // phone keeps its connections through what the sharing capability gives the app,
 // `startDoorbell`, over Node's own WebSocket and the real API's room. A test never syncs
 // a phone, lists its requests or asks about its request to see a change: it waits until
@@ -198,7 +199,8 @@ test('[SYNC-361.1] [SYNC-372.1] the phone that uploaded is told of the other pho
 
 test("[SHARING-391.1] [SHARING-392.1] a connected member's phone lists the group's requests once another phone has asked to join, with nothing done on it", async () => {
   const { invite, taylor, brisbane } = await bothConnected();
-  const from = (await linesBy(taylor)).length;
+  // A mark in the log every phone shares, which is what `linesBy` reads from.
+  const from = mark();
   const evan = await phoneOf('Evan', invite);
 
   await asks(evan, invite, { memberId: null });

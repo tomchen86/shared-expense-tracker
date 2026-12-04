@@ -473,7 +473,7 @@ const OPENING = /^\/transfers\/([0-9a-f]{64})$/;
 const APPROVAL = /^\/transfers\/([0-9a-f]{64})\/approval$/;
 const SOCKET = /^\/transfers\/([0-9a-f]{64})\/socket$/;
 const FINISH = /^\/transfers\/([0-9a-f]{64})\/finish$/;
-/** The paths of a group's room (docs/specs/sync/spec.md, SYNC-360.1; sharing, SHARING-390.1). */
+/** The paths of a group's room (docs/specs/sync/spec.md, SYNC-360.2; sharing, SHARING-390.2). */
 const GROUP_ROOM = /^\/(groups|invites)\/[^/]+\/socket$/;
 
 const bodyOf = <T,>({ body }: Received) =>

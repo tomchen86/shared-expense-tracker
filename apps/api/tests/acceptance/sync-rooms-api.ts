@@ -24,7 +24,7 @@ import { threeInBrisbane } from './sharing-removal-api';
 import { BRISBANE } from './sync-api';
 
 // The tests of a group's room stand in for phones that keep a connection to it (ADR-0050;
-// docs/specs/sync/spec.md, SYNC-360.1 to 364.1; docs/specs/sharing/spec.md, SHARING-390.1
+// docs/specs/sync/spec.md, SYNC-360.2 to 364.1; docs/specs/sharing/spec.md, SHARING-390.2
 // and 391.1). The paths and the notices are put together here as the specs word them, not
 // with the functions the API itself uses. A test waits for a message or a close for two
 // seconds at most, and never for a message not to come: where a connection must get
