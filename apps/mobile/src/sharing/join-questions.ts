@@ -25,31 +25,27 @@ const askers = new WeakMap<Database, Asker>();
 export function askWith(database: Database, asker: Asker) {
   askers.set(database, asker);
   return () => {
-    if (askers.get(database) === asker) askers.delete(database);
+    askers.delete(database);
   };
 }
 
-/** Asks once with nothing on a screen to show: a question on its way is the one waited for. */
+/** Asks once with nothing on a screen to show it. */
 function askQuietly(database: Database, code: string) {
   const questions = questionsOf(database);
-  let job = questions.get(code);
-  if (!job) {
-    job = askJoinResult(database, code).finally(() => {
-      questions.delete(code);
-    });
-    questions.set(code, job);
-  }
+  const job = askJoinResult(database, code).finally(() => {
+    questions.delete(code);
+  });
+  questions.set(code, job);
   return job;
 }
 
 /**
- * Asks about the request under `code` once more, after the question that is on its way,
- * if one is: what made the phone ask happened after that one was sent (SHARING-393.1).
+ * Asks about the request under `code` once more, after the questions that are on their
+ * way, if any are: what made the phone ask happened after those were sent (SHARING-393.1).
  */
 export async function askAgain(database: Database, code: string) {
-  await questionsOf(database)
-    .get(code)
-    ?.catch(() => undefined);
-  const asker = askers.get(database);
-  await (asker ? asker(code) : askQuietly(database, code));
+  const questions = questionsOf(database);
+  for (let job = questions.get(code); job; job = questions.get(code))
+    await job.catch(() => undefined);
+  await (askers.get(database) ?? ((each) => askQuietly(database, each)))(code);
 }

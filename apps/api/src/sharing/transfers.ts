@@ -10,11 +10,7 @@ import {
 } from '@shared-expense/domain/api';
 import type { TransactionSql } from 'postgres';
 import type { Sql } from '../database/connect';
-import {
-  storeLockedGroupEvents,
-  storedNew,
-  type LockedGroup,
-} from '../sync/groups';
+import { storeLockedGroupEvents, type LockedGroup } from '../sync/groups';
 import { RoomNews } from '../sync/room-news';
 import { forgetDevices } from './removal';
 
@@ -326,9 +322,7 @@ export async function finishTransfer(
             )
             UPDATE groups SET rotation_needed = true WHERE id = ${groupId}`;
           finished.outOfGroup(groupId, transfer.approved_by);
-          if (storedNew(group, stored)) {
-            await finished.toMembers(tx, groupId, 'ledger', deviceId);
-          }
+          await finished.ledgerIfNew(tx, groupId, group, stored, deviceId);
         }
         await tx`
           WITH kept AS (

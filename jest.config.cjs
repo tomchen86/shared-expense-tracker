@@ -71,7 +71,7 @@ module.exports = {
     './apps/mobile/src/sync/migrations.ts': { branches: 100 },
     './apps/mobile/src/sync/stamps.ts': { branches: 96.42 },
     './apps/mobile/src/sync/use-sync-notices.ts': { branches: 87.5 },
-    './apps/mobile/src/sync/use-sync-triggers.ts': { branches: 93.75 },
+    './apps/mobile/src/sync/use-sync-triggers.ts': { branches: 100 },
     // No acceptance test decodes a character that is cut short; utf8.test.ts reaches every branch.
     './apps/mobile/src/sync/utf8.ts': { branches: 95.83 },
     './apps/mobile/src/ledger/merged-expense.ts': { branches: 100 },
@@ -188,7 +188,7 @@ module.exports = {
     './apps/api/src/sharing/transfers.ts': { branches: 98.61 },
     './apps/api/src/sharing/transfer-routes.ts': { branches: 100 },
     './apps/api/src/sharing/transfer-room.ts': { branches: 100 },
-    './apps/api/src/node-room.ts': { branches: 75 },
+    './apps/api/src/node-room.ts': { branches: 81.25 },
     './apps/api/src/workers-room.ts': { branches: 0 },
     './apps/mobile/src/sharing/move.ts': { branches: 94.23 },
     './apps/mobile/src/sharing/signed-socket.ts': { branches: 83.33 },
@@ -197,6 +197,19 @@ module.exports = {
     './apps/mobile/src/sharing/move-screen.tsx': { branches: 97.91 },
     './apps/mobile/src/sharing/move-scanner.tsx': { branches: 100 },
     './apps/mobile/src/sync/replacements.ts': { branches: 100 },
+    // The doorbell (ADR-0052), part of offline sync: the paths and notices both sides
+    // share, a group's room and the routes that connect to it, what a request tells the
+    // room, and the phone's connections and what starts them. Left are guards no
+    // acceptance test reaches: a HEAD of a socket's path, and a doorbell stopped or a
+    // connection ended while it read the identity, signed or waited for a list.
+    './packages/domain/src/api/group-rooms.ts': { branches: 100 },
+    './apps/api/src/sync/group-room.ts': { branches: 100 },
+    './apps/api/src/sync/room-news.ts': { branches: 100 },
+    './apps/api/src/sync/room-routes.ts': { branches: 90.9 },
+    './apps/mobile/src/sharing/doorbell.ts': { branches: 94.2 },
+    './apps/mobile/src/sharing/doorbell-signal.ts': { branches: 100 },
+    './apps/mobile/src/sharing/join-questions.ts': { branches: 100 },
+    './apps/mobile/src/sharing/use-doorbell.ts': { branches: 100 },
   },
   testTimeout: 15000,
 };

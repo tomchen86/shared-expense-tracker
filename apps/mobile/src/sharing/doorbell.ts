@@ -7,7 +7,7 @@ import {
 } from '@shared-expense/domain/api';
 import type { Database } from '../storage';
 import { subscribeToSyncEnds, syncGroup } from '../sync/loop';
-import { inDeviceTurn, signatureHeaders } from './api-request';
+import { signatureHeaders } from './api-request';
 import { ensureDevice, readStoredDevice } from './device-identity';
 import { listenForDoorbell } from './doorbell-signal';
 import { askAgain, questionsOf } from './join-questions';
@@ -253,10 +253,11 @@ export function startDoorbell(
     let headers: Record<string, string>;
     try {
       // A phone with no device identity, or one not registered yet, has nothing to
-      // connect with: its sync makes and registers one, and a later try connects.
+      // connect with: its sync makes and registers one, and a later try connects. The
+      // identity is read as it is now, without waiting for the turn of whatever is
+      // making or replacing one: what lapsed sends nothing and waits for nothing.
       const stored = await readStoredDevice(database);
-      const device =
-        stored && (await inDeviceTurn(() => ensureDevice(database)));
+      const device = stored && (await ensureDevice(database));
       if (device === 'lost') {
         // Authorization lapsed: nothing is sent, and nothing waits (SYNC-370.1).
         line.state = 'dormant';

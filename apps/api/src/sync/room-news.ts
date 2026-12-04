@@ -1,8 +1,11 @@
-import type { RoomNotice } from '@shared-expense/domain/api';
+import type {
+  RoomNotice,
+  UploadEventsResponse,
+} from '@shared-expense/domain/api';
 import type { ISql } from 'postgres';
 import type { Rooms } from '../app';
 import type { ApplicantFilter, RoomOrder } from './group-room';
-import { memberDevices } from './groups';
+import { memberDevices, storedNew, type LockedGroup } from './groups';
 
 /**
  * What a request will tell the rooms of its groups once it has stored what it stores
@@ -33,6 +36,22 @@ export class RoomNews {
       members: await memberDevices(tx, groupId),
       ...(except === undefined ? {} : { except }),
     });
+  }
+
+  /**
+   * The `ledger` notice to the group's member devices but the one that sent the request,
+   * when `stored`, what storing its events in the locked `group` answered, holds an event
+   * the group did not have (SYNC-361.1).
+   */
+  async ledgerIfNew(
+    tx: ISql,
+    groupId: string,
+    group: LockedGroup,
+    stored: UploadEventsResponse,
+    sender: string,
+  ) {
+    if (storedNew(group, stored))
+      await this.toMembers(tx, groupId, 'ledger', sender);
   }
 
   /** The notice to one member device's connection. */

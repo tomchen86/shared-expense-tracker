@@ -18,7 +18,6 @@ import {
   lockMemberGroup,
   rotationNeeded,
   storeLockedGroupEvents,
-  storedNew,
   type EventApiRefusal,
 } from '../sync/groups';
 import type { RoomNews } from '../sync/room-news';
@@ -242,9 +241,7 @@ export function approveJoinRequest(
       for (const replaced of takeover?.remove ?? []) {
         news.outOfGroup(groupId, replaced);
       }
-      if (storedNew(group, stored)) {
-        await news.toMembers(tx, groupId, 'ledger', deviceId);
-      }
+      await news.ledgerIfNew(tx, groupId, group, stored, deviceId);
       await news.toMembers(tx, groupId, 'requests', deviceId);
       const asked = { code: invite.code, deviceId: applicant };
       news.toApplicants(groupId, asked);

@@ -234,11 +234,12 @@ export function storeEvents(
     );
     if ('error' in group) return group;
     const stored = await storeLockedGroupEvents(transaction, group, upload);
-    if (!('error' in stored) && storedNew(group, stored)) {
-      await news.toMembers(
+    if (!('error' in stored)) {
+      await news.ledgerIfNew(
         transaction,
         upload.groupId,
-        'ledger',
+        group,
+        stored,
         upload.deviceId,
       );
     }

@@ -13,7 +13,6 @@ import {
   memberDevices,
   stillMember,
   storeLockedGroupEvents,
-  storedNew,
   type EventApiRefusal,
   type LockedGroup,
 } from '../sync/groups';
@@ -230,9 +229,7 @@ export function rotateKey(
       );
       if ('error' in stored) return stored;
       for (const removed of rotation.remove) news.outOfGroup(groupId, removed);
-      if (storedNew(group, stored)) {
-        await news.toMembers(tx, groupId, 'ledger', deviceId);
-      }
+      await news.ledgerIfNew(tx, groupId, group, stored, deviceId);
       return stored;
     },
   ) as Promise<RotateKeyResponse | RemovalRefusal>;
