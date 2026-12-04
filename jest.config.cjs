@@ -106,7 +106,7 @@ module.exports = {
     './apps/mobile/src/sharing/join-invite.ts': { branches: 100 },
     './apps/mobile/src/sharing/join-requests.ts': { branches: 94.52 },
     './apps/mobile/src/sharing/refresh-invite-card.ts': { branches: 96.87 },
-    './apps/mobile/src/sharing/use-join-group.ts': { branches: 89.84 },
+    './apps/mobile/src/sharing/use-join-group.ts': { branches: 90.81 },
     './apps/mobile/src/sync/invites.ts': { branches: 75 },
     // Admitting a phone (ADR-0039): the roster, the API's four requests about a join request,
     // and what the member's phone and the applicant's phone do with them. No acceptance test
@@ -117,7 +117,7 @@ module.exports = {
     './apps/api/src/sharing/join-decisions.ts': { branches: 100 },
     './apps/mobile/src/sync/roster.ts': { branches: 100 },
     './apps/mobile/src/sharing/join-decisions.ts': { branches: 94.98 },
-    './apps/mobile/src/sharing/received-requests.ts': { branches: 94.59 },
+    './apps/mobile/src/sharing/received-requests.ts': { branches: 97.05 },
     './apps/mobile/src/groups/join-requests.tsx': { branches: 95 },
     // The event API: what stores a shared ledger's events, numbers them and hands them
     // out, and the checks of its bodies that the phone and the API share (ADR-0016,
