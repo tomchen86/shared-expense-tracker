@@ -29,7 +29,10 @@ import type { Database } from '../../src/storage';
 // code the app uses.
 //
 // The app reaches the API with the runtime's global `fetch`, as the spec's Purpose says,
-// so that is what the API here takes the place of.
+// so that is what the API here takes the place of. It reaches a room of the API (ADR-0050)
+// with the runtime's global `WebSocket`, which this file replaces too: unless a test says
+// otherwise the API here has no room, so every upgrade is refused and no test reaches the
+// network.
 //
 // The doubles keep their state on `globalThis`: starting the app again resets Jest's
 // modules, this one included, and the phone must outlive that.
@@ -117,6 +120,12 @@ interface World {
   publicRoutes: Route[];
   mistakes: string[];
   fetchBefore: typeof fetch | undefined;
+  rooms: 'none' | 'open' | 'silent';
+  /** Which upgrades the rooms refuse while they are open. */
+  roomRefuses: ((connection: RoomConnection) => boolean) | undefined;
+  roomAnswersPings: boolean;
+  roomConnections: RoomConnection[];
+  webSocketBefore: unknown;
   root: string;
   phones: number;
   databases: Database[];
@@ -144,6 +153,11 @@ const newWorld = (): World => ({
   publicRoutes: [],
   mistakes: [],
   fetchBefore: undefined,
+  rooms: 'none',
+  roomRefuses: undefined,
+  roomAnswersPings: true,
+  roomConnections: [],
+  webSocketBefore: undefined,
   root: '',
   phones: 0,
   databases: [],
@@ -794,6 +808,237 @@ export function apiLosesNextAnswer(when: When) {
 /** What the app did that no phone could do; empty when all is well. */
 export const mistakes = () => world().mistakes.slice();
 
+// The rooms, in place of `WebSocket`
+
+/** A connection the app opened to a room of the API, or tried to open. */
+export interface RoomConnection {
+  /**
+   * What the path names: a group's room for `/groups/<group ID>/socket`, the room of an
+   * invite's group for `/invites/<code>/socket`, and nothing for any other path.
+   */
+  kind: 'group' | 'invite' | undefined;
+  /** The group ID or the invite's code in the path. */
+  name: string | undefined;
+  /** The upgrade request, as the API would have received it. */
+  request: Received;
+  state: 'connecting' | 'open' | 'refused' | 'closed by the app' | 'closed';
+  /** The text messages the app sent on it, in order. */
+  fromApp: string[];
+  /** The room's end of the connection. */
+  room: {
+    /** The room sends the app a text message. */
+    tells(text: string): void;
+    /** The room closes the connection, or it is lost on the way. */
+    closes(): void;
+  };
+}
+
+const ROOM_PATH = /^\/(groups|invites)\/([^/?]+)\/socket$/;
+
+type RoomListener = (event: Record<string, unknown>) => void;
+
+/**
+ * Stands in for `WebSocket`, as React Native gives it: the third argument carries the
+ * headers of the upgrade. While the rooms are open, a connection opens when the API would
+ * answer 101 as far as these tests can tell: the phone has a network, the path is a
+ * room's, the upgrade carries the signature of a registered device, made at the API's
+ * time, and the test has not said the API refuses it. A refused upgrade tells the app
+ * nothing but that it failed (ADR-0050). The room answers `ping` with `pong`, and closes
+ * a connection that sends anything else, which is also the app's mistake.
+ */
+class RoomSocket {
+  static readonly CONNECTING = 0;
+  static readonly OPEN = 1;
+  static readonly CLOSING = 2;
+  static readonly CLOSED = 3;
+  readonly CONNECTING = 0;
+  readonly OPEN = 1;
+  readonly CLOSING = 2;
+  readonly CLOSED = 3;
+  readyState = 0;
+  binaryType = 'blob';
+  bufferedAmount = 0;
+  extensions = '';
+  protocol = '';
+  onopen: RoomListener | null = null;
+  onmessage: RoomListener | null = null;
+  onclose: RoomListener | null = null;
+  onerror: RoomListener | null = null;
+  readonly url: string;
+  private readonly listeners = new Map<string, Set<RoomListener>>();
+  private readonly connection: RoomConnection;
+
+  constructor(
+    url: string,
+    protocols?: unknown,
+    options?: { headers?: Record<string, string> },
+  ) {
+    void protocols;
+    this.url = String(url);
+    const state = world();
+    const headers = new Map(
+      Object.entries(options?.headers ?? {}).map(([name, value]) => [
+        name.toLowerCase(),
+        String(value),
+      ]),
+    );
+    const header = (name: string) => headers.get(name.toLowerCase()) ?? null;
+    const target = new URL(this.url);
+    const api = new URL(API);
+    if (target.protocol !== 'wss:' || target.host !== api.host) {
+      state.mistakes.push(`The app opened a connection to ${this.url}`);
+    }
+    const room = target.search ? null : ROOM_PATH.exec(target.pathname);
+    this.connection = {
+      kind: room ? (room[1] === 'groups' ? 'group' : 'invite') : undefined,
+      name: room?.[2],
+      request: {
+        method: 'GET',
+        url: this.url,
+        path: target.pathname + target.search,
+        body: new Uint8Array(0),
+        deviceId: header(SIGNED_REQUEST_HEADERS.deviceId),
+        timestamp: header(SIGNED_REQUEST_HEADERS.timestamp),
+        nonce: header(SIGNED_REQUEST_HEADERS.nonce),
+        signature: header(SIGNED_REQUEST_HEADERS.signature),
+        at: Date.now(),
+      },
+      state: 'connecting',
+      fromApp: [],
+      room: {
+        tells: (text) => this.deliver(text),
+        closes: () => this.end(),
+      },
+    };
+    state.roomConnections.push(this.connection);
+    void Promise.resolve().then(() => this.answer());
+  }
+
+  private accepted(): boolean {
+    const state = world();
+    const { kind, request } = this.connection;
+    const key = request.deviceId && state.devices.get(request.deviceId);
+    return (
+      state.online &&
+      state.rooms === 'open' &&
+      kind !== undefined &&
+      !!key &&
+      NONCE.test(request.nonce ?? '') &&
+      TIME.test(request.timestamp ?? '') &&
+      Math.abs(Number(request.timestamp) - apiTime()) <= 300_000 &&
+      SIGNATURE.test(request.signature ?? '') &&
+      verifiesNow(request, key) &&
+      !state.roomRefuses?.(this.connection)
+    );
+  }
+
+  private answer() {
+    // The app gave the attempt up meanwhile, or no answer ever comes.
+    if (this.readyState !== 0) return;
+    if (world().online && world().rooms === 'silent') return;
+    if (!this.accepted()) {
+      this.readyState = 3;
+      this.connection.state = 'refused';
+      this.emit('error', { message: 'The connection could not be opened' });
+      this.emit('close', { code: 1006, reason: '', wasClean: false });
+      return;
+    }
+    this.readyState = 1;
+    this.connection.state = 'open';
+    this.emit('open', {});
+  }
+
+  addEventListener(type: string, listener: RoomListener) {
+    if (!this.listeners.has(type)) this.listeners.set(type, new Set());
+    this.listeners.get(type)!.add(listener);
+  }
+
+  removeEventListener(type: string, listener: RoomListener) {
+    this.listeners.get(type)?.delete(listener);
+  }
+
+  private emit(type: string, event: Record<string, unknown>) {
+    const whole = { type, target: this, ...event };
+    (this as unknown as Record<string, RoomListener | null>)[`on${type}`]?.(
+      whole,
+    );
+    for (const listener of [...(this.listeners.get(type) ?? [])]) {
+      listener(whole);
+    }
+  }
+
+  send(data: unknown) {
+    const state = world();
+    if (this.readyState !== 1) {
+      state.mistakes.push(
+        'The app sent a message on a connection to a room that is not open',
+      );
+      throw new Error('INVALID_STATE_ERR');
+    }
+    if (typeof data !== 'string') {
+      state.mistakes.push('The app sent a room a message that is not text');
+      this.end();
+      return;
+    }
+    this.connection.fromApp.push(data);
+    if (data !== 'ping') {
+      state.mistakes.push(`The app sent a room the message ${data}`);
+      this.end();
+      return;
+    }
+    if (!state.roomAnswersPings) return;
+    void Promise.resolve().then(() => {
+      if (this.readyState === 1) this.emit('message', { data: 'pong' });
+    });
+  }
+
+  close(code = 1000, reason = '') {
+    if (this.readyState >= 2) return;
+    this.readyState = 3;
+    this.connection.state = 'closed by the app';
+    void Promise.resolve().then(() =>
+      this.emit('close', { code, reason, wasClean: true }),
+    );
+  }
+
+  private deliver(text: string) {
+    if (this.readyState !== 1) {
+      throw new Error("The app's connection to the room is not open");
+    }
+    this.emit('message', { data: text });
+  }
+
+  private end() {
+    if (this.readyState >= 2) return;
+    this.readyState = 3;
+    this.connection.state = 'closed';
+    this.emit('close', { code: 1006, reason: '', wasClean: false });
+  }
+}
+
+/**
+ * From now on the API has rooms (`open`), has none, so that every upgrade is refused
+ * (`none`, as a test starts), or gives an upgrade no answer at all (`silent`).
+ */
+export function roomsAre(rooms: 'none' | 'open' | 'silent') {
+  world().rooms = rooms;
+}
+
+/** While the rooms are open, the API refuses the upgrades `refuses` picks; none when undefined. */
+export function roomsRefuse(
+  refuses: ((connection: RoomConnection) => boolean) | undefined,
+) {
+  world().roomRefuses = refuses;
+}
+
+/** From now on a room answers a ping with a pong, or with nothing. */
+export function roomsAnswerPings(answer: boolean) {
+  world().roomAnswersPings = answer;
+}
+
+/** Every connection to a room the app has opened or tried to open, in order. */
+export const roomConnections = () => world().roomConnections.slice();
+
 // Phones and the app
 
 export interface Phone {
@@ -958,7 +1203,7 @@ export async function settled<R>(work: Promise<R>): Promise<R> {
 
 /**
  * Call from beforeEach: a world with no phones, an empty secure store, an API that knows
- * no device, and the phone's clock at T on fake timers.
+ * no device and has no room, and the phone's clock at T on fake timers.
  */
 export function resetWorld() {
   holder.sharingTestWorld = newWorld();
@@ -966,12 +1211,18 @@ export function resetWorld() {
   state.root = fs.mkdtempSync(path.join(os.tmpdir(), 'sharing-'));
   state.fetchBefore = globalThis.fetch;
   globalThis.fetch = fetchFromTheApi as typeof fetch;
+  const runtime = globalThis as { WebSocket: unknown };
+  state.webSocketBefore = runtime.WebSocket;
+  runtime.WebSocket = RoomSocket;
 }
 
 /** Call from afterEach: closes what the tests left open and deletes every phone. */
 export async function removeWorld() {
   const state = world();
   if (state.fetchBefore) globalThis.fetch = state.fetchBefore;
+  if (state.fetchBefore) {
+    (globalThis as { WebSocket: unknown }).WebSocket = state.webSocketBefore;
+  }
   for (const database of state.databases) {
     await database.close().catch(() => undefined);
   }

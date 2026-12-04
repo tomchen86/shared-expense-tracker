@@ -79,7 +79,8 @@ import {
 //   API answers, without its limits;
 // - the room: `WebSocket` is replaced by a connection that opens only for a signed
 //   upgrade the API would accept, and whose other end is the test. Every test runs one
-//   phone, so the test plays the other one;
+//   phone, so the test plays the other one. A connection to a group's room stays with
+//   sharing-app, where the API has no room unless a test says so;
 // - the camera and the screen lock, in place of `expo-camera` and `expo-keep-awake`;
 // - what a pairing code, a verification code, a key box and a bundle are, worked out here
 //   from the spec and not with the code the app uses;
@@ -472,6 +473,8 @@ const OPENING = /^\/transfers\/([0-9a-f]{64})$/;
 const APPROVAL = /^\/transfers\/([0-9a-f]{64})\/approval$/;
 const SOCKET = /^\/transfers\/([0-9a-f]{64})\/socket$/;
 const FINISH = /^\/transfers\/([0-9a-f]{64})\/finish$/;
+/** The paths of a group's room (docs/specs/sync/spec.md, SYNC-360.1; sharing, SHARING-390.1). */
+const GROUP_ROOM = /^\/(groups|invites)\/[^/]+\/socket$/;
 
 const bodyOf = <T,>({ body }: Received) =>
   JSON.parse(Buffer.from(body).toString('utf8')) as T;
@@ -589,7 +592,24 @@ export function startTransferApi() {
     awake: new Set(),
   };
   apiRoutes(route);
-  (globalThis as { WebSocket: unknown }).WebSocket = RoomSocket;
+  // A group's room is not this file's: the app's connection to one goes to the stand-in
+  // sharing-app put in place, so `connections` holds the connections of a move only.
+  const runtime = globalThis as { WebSocket: unknown };
+  const GroupRoomSocket = runtime.WebSocket as typeof RoomSocket;
+  runtime.WebSocket = Object.assign(
+    function (
+      url: string,
+      protocols?: unknown,
+      options?: { headers?: Record<string, string> },
+    ) {
+      return new (
+        GROUP_ROOM.test(new URL(String(url)).pathname)
+          ? GroupRoomSocket
+          : RoomSocket
+      )(url, protocols, options);
+    },
+    { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 },
+  );
 }
 
 /** What the app did that the room cannot take; a test's afterEach expects none. */
