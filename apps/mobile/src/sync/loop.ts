@@ -123,6 +123,8 @@ interface Ledger {
 interface SyncTarget {
   apiUrl: string;
   groupId: string;
+  /** Told how each request of a fetch of keys or a rotation that follows a sync ended. */
+  onOutcome?: (outcome: string) => void;
 }
 
 /** Ends a round whose local data an import or a transfer replaced (SYNC-323.2). */
@@ -185,7 +187,15 @@ export interface SyncEnd {
    * included. The snapshots it uploads for other devices once it is done do not count.
    */
   noAnswer: boolean;
+  /**
+   * A request of this sync, or of what followed it before `syncGroup` resolved (a fetch
+   * of keys, a rotation, the sync after them), got no answer (SHARING-341.2).
+   */
+  unanswered: boolean;
 }
+
+/** How one sync of a round ended. */
+type RoundEnd = Omit<SyncEnd, 'unanswered'>;
 
 type SyncEndListener = (groupId: string, end: SyncEnd) => void;
 // ponytail: one listener a database, which is all the app has. Keep a set of them, as
@@ -392,10 +402,10 @@ async function download(
   database: Database,
   target: RoundTarget,
   phase: 'before upload' | 'after upload',
-  end: SyncEnd,
+  end: RoundEnd,
   follow: Follow,
 ): Promise<string[] | undefined> {
-  const { apiUrl, groupId, round } = target;
+  const { apiUrl, groupId, round, onOutcome } = target;
   const keys = new Map<number, Uint8Array | undefined>();
   let tookSnapshot = false;
   let continued = false;
@@ -412,6 +422,7 @@ async function download(
     round.check();
     const receivedAt = Date.now();
     end.noAnswer = answer.outcome === 'no-answer';
+    onOutcome?.(answer.outcome);
     // Nothing was sent: the phone holds a device ID whose seed is gone (SYNC-301.1). It
     // was not sent for another identity either, but that one may hold the ledger (BACKUP-29.1).
     if (answer.outcome === 'authorization-lost')
@@ -537,8 +548,8 @@ function confirmedEvents(answer: ApiResult, events: readonly UnsentRow[]) {
  */
 async function upload(
   database: Database,
-  { apiUrl, groupId, round }: RoundTarget,
-  end: SyncEnd,
+  { apiUrl, groupId, round, onOutcome }: RoundTarget,
+  end: RoundEnd,
   follow: Follow,
 ): Promise<boolean> {
   for (;;) {
@@ -613,6 +624,7 @@ async function upload(
       refusal = groupRefusalIn(answer, follow);
     }
     end.noAnswer = answer.outcome === 'no-answer';
+    onOutcome?.(answer.outcome);
     // The unsent events stay, and what follows the sync is not another try (SYNC-78.2).
     const full = refusal?.error === 'group-full';
     const confirmed = confirmedEvents(answer, events);
@@ -646,9 +658,9 @@ async function syncOnce(
   database: Database,
   ledger: RoundTarget,
   follow: Follow,
-): Promise<SyncEnd> {
+): Promise<RoundEnd> {
   const end = { downloaded: false, uploaded: false, noAnswer: false };
-  // A ledger that waits to finish a transfer finishes it first (SHARING-355.1).
+  // A ledger that waits to finish a transfer finishes it first (SHARING-355.2).
   const [waiting] = await database.all(
     'SELECT 1 FROM sync_groups WHERE groupId = ? AND transferEvent IS NOT NULL',
     [ledger.groupId],
@@ -706,8 +718,15 @@ async function syncAndFollow(
       if (localDataReplacements(database) !== start) throw new RoundEnded();
     },
   };
-  const ledger: RoundTarget = { ...target, round };
-  let first: SyncEnd | undefined;
+  let unanswered = false;
+  const ledger: RoundTarget = {
+    ...target,
+    round,
+    onOutcome: (outcome) => {
+      unanswered ||= outcome === 'no-answer';
+    },
+  };
+  let first: RoundEnd | undefined;
   let fetched = false;
   let rotated = false;
   try {
@@ -715,6 +734,7 @@ async function syncAndFollow(
       const follow: Follow = {};
       const end = await syncOnce(database, ledger, follow);
       first ??= end;
+      unanswered ||= end.noAnswer;
       round.check();
       if (follow.copy)
         await becomeReadOnlyCopy(
@@ -725,7 +745,7 @@ async function syncAndFollow(
           () => round.check(),
         );
       await recordSyncEnd(database, groupId, end.noAnswer);
-      // A refusal to finish a transfer is told once its sync has ended (SHARING-356.1).
+      // A refusal to finish a transfer is told once its sync has ended (SHARING-356.2).
       showTransferRefusal(database);
       if (follow.copy) break;
       if (follow.keyMissing && !fetched) {
@@ -760,9 +780,14 @@ async function syncAndFollow(
   } catch (error) {
     if (!(error instanceof RoundEnded)) throw error;
     // A round whose data was replaced ended as no sync did: nothing follows it.
-    return { downloaded: false, uploaded: false, noAnswer: false };
+    return {
+      downloaded: false,
+      uploaded: false,
+      noAnswer: false,
+      unanswered: false,
+    };
   }
-  return first!;
+  return { ...first!, unanswered };
 }
 
 // One sync at a time

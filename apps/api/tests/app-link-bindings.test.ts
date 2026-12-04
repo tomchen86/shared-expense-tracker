@@ -9,6 +9,9 @@ test('the Worker serves its app-link binding without opening Hyperdrive', async 
       get HYPERDRIVE(): never {
         throw new Error('The public route accessed Hyperdrive');
       },
+      get ROOMS(): never {
+        throw new Error('The public route accessed the rooms');
+      },
     },
     { waitUntil: jest.fn(), passThroughOnException: jest.fn(), props: {} },
   );

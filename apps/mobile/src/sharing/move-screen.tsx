@@ -1,41 +1,72 @@
 import { useCallback, useState } from 'react';
 import {
+  Alert,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { Camera } from 'expo-camera';
+import { router } from 'expo-router';
 import {
-  formatTransferCode,
-  readTransferCode,
-  transferLink,
+  isTransferVerificationCode,
+  readTransferPairingCode,
 } from '@shared-expense/domain/crypto';
-import { formatMoment } from '../backup/use-backup';
 import { useLocalDatabase } from '../shell';
 import { useSyncedFocusEffect } from '../sync/use-synced-focus-effect';
 import { GroupedSection } from '../ui/grouped-section';
 import { QrCode } from '../ui/qr-code';
 import { useThemeColors } from '../ui/theme';
-import { useDisplayLocale } from '../ui/use-display-locale';
-import { apiUrl } from './api-address';
-import { readCorrectedTime } from './device-identity';
-import { useTransfer } from './transfer-provider';
+import { useMove, type MoveStage } from './move-provider';
 
-type Side = 'create' | 'enter' | 'waiting';
+type Side = 'send' | 'receive' | 'waiting';
+
+/** The line that says how far a move is (SHARING-382.2). */
+function progressOf(stage: MoveStage): string | undefined {
+  switch (stage.at) {
+    case 'preparing':
+      return 'Preparing…';
+    case 'waiting-for-old':
+      return 'Waiting for your old phone…';
+    case 'receiving':
+      return `Receiving… ${Math.floor((stage.received * 100) / stage.count)}%`;
+    case 'finishing':
+      return 'Finishing…';
+    case 'starting':
+      return 'Starting…';
+    case 'sending':
+      return `Sending… ${Math.floor((stage.acknowledged * 100) / stage.count)}%`;
+    case 'waiting-for-new':
+      return 'Waiting for your new phone…';
+  }
+}
+
+/** Opens the scanner once the system lets the app use the camera (SHARING-376.1). */
+async function openScanner() {
+  let permission = await Camera.getCameraPermissionsAsync();
+  if (!permission.granted && permission.status === 'undetermined')
+    permission = await Camera.requestCameraPermissionsAsync();
+  if (permission.granted) router.push('/move-scan');
+  else
+    Alert.alert(
+      'Camera Access Needed',
+      'To scan, allow camera access for this app in the Settings app. You can also paste the code instead.',
+    );
+}
 
 /**
- * Move to a New Phone (SHARING-340.1): on a phone in a shared ledger it makes a transfer
- * code, on any other it takes one, and while a moved ledger waits to finish it offers
- * Try Again. It follows the local data while it is open.
+ * Move to a New Phone (SHARING-340.2): a phone in a shared ledger scans the QR code of
+ * the new phone, any other shows one, and while a moved ledger waits to finish it offers
+ * Try Again. It follows the local data while it is open, and a move in progress.
  */
 export function MoveScreen() {
   const database = useLocalDatabase();
   const colors = useThemeColors();
-  const locale = useDisplayLocale();
-  const transfer = useTransfer();
-  const { shown, forgetShown } = transfer;
+  const move = useMove();
+  const { stage } = move;
   const [side, setSide] = useState<Side>();
 
   useSyncedFocusEffect(
@@ -43,27 +74,24 @@ export function MoveScreen() {
     undefined,
     useCallback(() => {
       let active = true;
-      void Promise.all([
-        database.all<{ waiting: number; member: number }>(
+      void database
+        .all<{ waiting: number; member: number }>(
           `SELECT EXISTS (SELECT 1 FROM sync_groups WHERE transferEvent IS NOT NULL) AS waiting,
              EXISTS (SELECT 1 FROM sync_groups WHERE readOnly IS NULL) AS member`,
-        ),
-        readCorrectedTime(database),
-      ]).then(([[{ waiting, member }], now]) => {
-        if (!active) return;
-        // The code goes once it expires or the phone is in no shared ledger (SHARING-343.1).
-        if (shown && (now >= shown.expiresAtMs || !member)) forgetShown();
-        setSide(waiting ? 'waiting' : member ? 'create' : 'enter');
-      });
+        )
+        .then(([{ waiting, member }]) => {
+          if (active)
+            setSide(waiting ? 'waiting' : member ? 'send' : 'receive');
+        });
       return () => {
         active = false;
       };
-    }, [database, shown, forgetShown]),
+    }, [database]),
   );
 
   const text = { color: colors.text, fontSize: 17, lineHeight: 22 };
   const muted = [styles.note, { color: colors.textMuted }];
-  const button = (label: string, onPress: () => void, enabled: boolean) => (
+  const button = (label: string, onPress: () => void, enabled = true) => (
     <GroupedSection>
       <Pressable
         accessibilityRole="button"
@@ -87,52 +115,86 @@ export function MoveScreen() {
       </Pressable>
     </GroupedSection>
   );
+  const cancel = button('Cancel', move.cancel);
 
-  const url = apiUrl();
   let content = null;
-  if (side === 'waiting')
+  if (stage?.at === 'qr')
+    content = (
+      <>
+        <View style={styles.qr}>
+          <QrCode value={stage.pairing} accessibilityLabel="Move QR code" />
+        </View>
+        <Text style={text}>
+          On your old phone, go to Settings &gt; Move to a New Phone and scan
+          this code.
+        </Text>
+        {button(
+          'Share Code',
+          () => void Share.share({ message: stage.pairing }).catch(() => {}),
+        )}
+        <Text style={muted}>
+          If the old phone can&apos;t scan, share the code to it and paste it
+          there.
+        </Text>
+        {cancel}
+      </>
+    );
+  else if (stage?.at === 'digits')
+    content = (
+      <>
+        <Text style={text}>Enter this code on your old phone.</Text>
+        <Text selectable style={[text, styles.digits]}>
+          {`${stage.code.slice(0, 3)} ${stage.code.slice(3)}`}
+        </Text>
+        {cancel}
+      </>
+    );
+  else if (stage?.at === 'entering')
+    content = (
+      <>
+        <Text style={text}>Enter the code shown on your new phone.</Text>
+        <GroupedSection>
+          <TextInput
+            accessibilityLabel="Verification Code"
+            value={move.digits}
+            onChangeText={move.setDigits}
+            editable={!stage.checking}
+            keyboardType="number-pad"
+            maxLength={6}
+            style={[styles.field, styles.digitsField, { color: colors.text }]}
+          />
+        </GroupedSection>
+        {button(
+          'Move to New Phone',
+          move.submitDigits,
+          !stage.checking && isTransferVerificationCode(move.digits),
+        )}
+        {cancel}
+      </>
+    );
+  else if (stage)
+    content = (
+      <>
+        <Text style={text}>{progressOf(stage)}</Text>
+        {/* Once the new phone has it all, what happens next is its user's: on the old
+            phone nothing, on the new one the confirmation (SHARING-382.2). */}
+        {stage.at !== 'waiting-for-new' &&
+          stage.at !== 'finishing' &&
+          !(stage.at === 'receiving' && stage.received === stage.count) &&
+          cancel}
+      </>
+    );
+  else if (side === 'waiting')
     content = (
       <>
         <Text style={text}>
           Your data is on this phone. Connect to the internet to finish moving
           your shared groups.
         </Text>
-        {button('Try Again', transfer.tryAgain, !transfer.busy)}
+        {button('Try Again', move.tryAgain, !move.busy)}
       </>
     );
-  else if (side === 'create' && shown)
-    content = (
-      <>
-        <View style={styles.qr}>
-          <QrCode
-            value={transferLink(url ?? '', shown.code)}
-            accessibilityLabel="Transfer code QR code"
-          />
-        </View>
-        {/* One line, so the code never breaks inside a group of four. */}
-        <Text
-          selectable
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          style={[text, styles.code]}
-        >
-          {formatTransferCode(shown.code)}
-        </Text>
-        <Text style={[text, styles.center]}>
-          {`Expires at ${formatMoment(shown.expiresAtMs, locale, { timeStyle: 'short' })}`}
-        </Text>
-        <Text style={muted}>
-          On your new phone, scan this code with the camera, or go to Settings
-          &gt; Move to a New Phone and enter it.
-        </Text>
-        <Text style={muted}>
-          Personal expenses you add on this phone from now on won&apos;t be
-          moved. To include them, create a new code.
-        </Text>
-        {button('Create New Code', transfer.create, !transfer.busy)}
-      </>
-    );
-  else if (side === 'create')
+  else if (side === 'send')
     content = (
       <>
         <Text style={text}>
@@ -140,40 +202,52 @@ export function MoveScreen() {
           your shared groups. Afterward, this phone keeps your personal expenses
           and a read-only copy of each shared group.
         </Text>
-        {button('Create Transfer Code', transfer.create, !transfer.busy)}
-      </>
-    );
-  else if (side === 'enter')
-    content = (
-      <>
         <Text style={text}>
-          Enter the transfer code shown on your old phone. To get one, go to
-          Settings &gt; Move to a New Phone on the old phone.
+          On the new phone, go to Settings &gt; Move to a New Phone and tap Show
+          QR Code. Then scan it here.
+        </Text>
+        {button('Scan QR Code', () => void openScanner(), !move.busy)}
+        <Text style={muted}>
+          Can&apos;t scan? On the new phone, tap Share Code, send the code to
+          this phone, and paste it here.
         </Text>
         <GroupedSection>
           <TextInput
-            accessibilityLabel="Transfer Code"
-            placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+            accessibilityLabel="Code from New Phone"
+            placeholder="Paste code"
             placeholderTextColor={colors.textMuted}
-            value={transfer.text}
-            onChangeText={transfer.setText}
-            editable={!transfer.busy}
+            value={move.text}
+            onChangeText={move.setText}
+            editable={!move.busy}
             autoCorrect={false}
-            autoCapitalize="characters"
-            keyboardType="ascii-capable"
+            autoCapitalize="none"
             spellCheck={false}
             style={[styles.field, { color: colors.text }]}
           />
         </GroupedSection>
         {button(
           'Continue',
-          transfer.move,
-          !transfer.busy && readTransferCode(transfer.text) !== undefined,
+          move.sendTyped,
+          !move.busy && readTransferPairingCode(move.text) !== undefined,
         )}
+      </>
+    );
+  else if (side === 'receive')
+    content = (
+      <>
+        <Text style={text}>
+          Move everything from your old phone to this one, including your place
+          in your shared groups.
+        </Text>
+        <Text style={text}>
+          Tap Show QR Code. Then, on your old phone, go to Settings &gt; Move to
+          a New Phone and scan it.
+        </Text>
+        {button('Show QR Code', move.showQr, !move.busy)}
         <Text style={muted}>
-          A transfer code moves a phone that is in a shared group. To move only
-          personal expenses, use Export Data on the old phone and Import Data on
-          this one.
+          This moves a phone that is in a shared group. To move only personal
+          expenses, use Export Data on the old phone and Import Data on this
+          one.
         </Text>
       </>
     );
@@ -193,10 +267,15 @@ export function MoveScreen() {
 const styles = StyleSheet.create({
   content: { padding: 20, gap: 16 },
   qr: { alignItems: 'center' },
-  code: { textAlign: 'center', fontSize: 22, fontVariant: ['tabular-nums'] },
-  center: { textAlign: 'center' },
+  digits: {
+    textAlign: 'center',
+    fontSize: 34,
+    lineHeight: 41,
+    fontVariant: ['tabular-nums'],
+  },
   note: { fontSize: 15, lineHeight: 20 },
   button: { minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' },
-  // 15 points: at 17 an iPhone's field cuts a whole code short (34 characters).
+  // 15 points: at 17 an iPhone's field cuts a pairing code shorter than it need be.
   field: { fontSize: 15, minHeight: 44, paddingHorizontal: 16 },
+  digitsField: { fontSize: 22, fontVariant: ['tabular-nums'] },
 });

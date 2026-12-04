@@ -232,4 +232,44 @@ export const sharingMigrations: readonly Migration[] = [
       CREATE INDEX group_members_device ON group_members (device_id);
     `,
   },
+  {
+    name: 'sharing/0008-create-live-transfers',
+    // A transfer that a new phone opens and an old phone approves (ADR-0051). The tables
+    // of sharing/0007 that held a transfer code's bundle stay for the Worker deployed
+    // before this one (ADR-0019); nothing writes them any more. A group is named with
+    // no reference: one that is deleted still makes its transfer stale (SHARING-313.2).
+    sql: `
+      CREATE TABLE live_transfers (
+        id text PRIMARY KEY CHECK (id ~ '^[0-9a-f]{64}$'),
+        opened_by uuid NOT NULL REFERENCES devices (id),
+        opened_at_ms bigint NOT NULL,
+        approved_by uuid REFERENCES devices (id),
+        approved_at_ms bigint,
+        finished_at_ms bigint,
+        CHECK ((approved_by IS NULL) = (approved_at_ms IS NULL)),
+        CHECK (finished_at_ms IS NULL OR approved_by IS NOT NULL)
+      );
+      CREATE INDEX live_transfers_opened_by ON live_transfers (opened_by);
+      CREATE INDEX live_transfers_approved_by ON live_transfers (approved_by);
+
+      CREATE TABLE live_transfer_groups (
+        transfer_id text NOT NULL REFERENCES live_transfers (id) ON DELETE CASCADE,
+        position integer NOT NULL,
+        group_id uuid NOT NULL,
+        epoch bigint NOT NULL,
+        cursor bigint NOT NULL,
+        PRIMARY KEY (transfer_id, group_id),
+        UNIQUE (transfer_id, position)
+      );
+      CREATE INDEX live_transfer_groups_group ON live_transfer_groups (group_id);
+
+      CREATE TABLE live_transfer_events (
+        transfer_id text NOT NULL REFERENCES live_transfers (id) ON DELETE CASCADE,
+        group_id uuid NOT NULL,
+        event_id uuid NOT NULL,
+        sequence bigint NOT NULL,
+        PRIMARY KEY (transfer_id, group_id, event_id)
+      );
+    `,
+  },
 ];

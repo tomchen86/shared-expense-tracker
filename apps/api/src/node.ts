@@ -1,9 +1,12 @@
+import { STATUS_CODES, type IncomingMessage } from 'node:http';
+import type { Duplex } from 'node:stream';
 import { ReadableStream } from 'node:stream/web';
 import { serve } from '@hono/node-server';
 import { app } from './app';
 import { connect } from './database/connect';
 import { runMigrations } from './database/migrate';
 import { migrations } from './migrations';
+import { NodeRooms, type AcceptUpgrade } from './node-room';
 import type { AppLinks } from './sharing/app-links';
 
 // The PostgreSQL in compose.yaml.
@@ -31,24 +34,61 @@ export interface NodeServerOptions {
   appLinks?: AppLinks;
 }
 
+/** The request of a WebSocket upgrade, which the server hands over before any body. */
+function upgradeRequest(incoming: IncomingMessage): Request {
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(incoming.headers)) {
+    for (const each of [value ?? []].flat()) headers.append(name, each);
+  }
+  return new Request(
+    `http://${incoming.headers.host ?? 'localhost'}${incoming.url}`,
+    { method: incoming.method, headers },
+  );
+}
+
+/** Answers an upgrade that was not taken, on its raw socket, and closes it. */
+async function refuseUpgrade(socket: Duplex, response: Response) {
+  const body = Buffer.from(await response.arrayBuffer());
+  const head = [
+    `HTTP/1.1 ${response.status} ${STATUS_CODES[response.status] ?? ''}`,
+    ...[...response.headers]
+      .filter(([name]) => name !== 'content-length' && name !== 'connection')
+      .map(([name, value]) => `${name}: ${value}`),
+    `Content-Length: ${body.length}`,
+    'Connection: close',
+    '',
+    '',
+  ].join('\r\n');
+  socket.end(Buffer.concat([Buffer.from(head), body]));
+}
+
 /** Serves the API on Node, with one client and its connections for every request. */
 export function startServer(options: NodeServerOptions): Promise<NodeServer> {
   const sql = connect(options.databaseUrl);
   const appLinks = options.appLinks ?? {};
   const hostname = '127.0.0.1';
+  const rooms = new NodeRooms();
+  const bindings = (
+    request: Request,
+    incoming: { socket: { remoteAddress?: string } },
+  ) => ({
+    sql,
+    now: options.now ?? Date.now,
+    // Never an address the request itself claims in a header (SHARING-41.1).
+    clientIp: options.clientIp
+      ? options.clientIp(request)
+      : incoming.socket.remoteAddress,
+    ipHashKey: options.ipHashKey,
+    appLinks,
+  });
   return new Promise((resolve, reject) => {
     const server = serve(
       {
         fetch: (request, { incoming }) =>
           app.fetch(request, {
-            sql,
-            now: options.now ?? Date.now,
-            // Never an address the request itself claims in a header (SHARING-41.1).
-            clientIp: options.clientIp
-              ? options.clientIp(request)
-              : incoming.socket.remoteAddress,
-            ipHashKey: options.ipHashKey,
-            appLinks,
+            ...bindings(request, incoming),
+            // The server hands an upgrade to the listener below, never to this one.
+            rooms: { join: async () => new Response(null, { status: 426 }) },
             get incomingBody() {
               if (
                 incoming.headers['content-length'] ||
@@ -69,12 +109,39 @@ export function startServer(options: NodeServerOptions): Promise<NodeServer> {
         resolve({
           url: `http://${hostname}:${port}`,
           close: async () => {
+            rooms.closeAll();
             await new Promise<void>((closed, failed) =>
               server.close((error) => (error ? failed(error) : closed())),
             );
             await sql.end();
           },
         });
+      },
+    );
+    // An upgrade is a request like any other until a route hands it to a room (ADR-0050).
+    server.on(
+      'upgrade',
+      async (incoming: IncomingMessage, socket: Duplex, head: Buffer) => {
+        socket.on('error', () => undefined);
+        try {
+          const request = upgradeRequest(incoming);
+          let accept: AcceptUpgrade | undefined;
+          const response = await app.fetch(request, {
+            ...bindings(request, incoming),
+            rooms: {
+              join: async (name, side) => {
+                const joined = rooms.join(name, side);
+                if (joined instanceof Response) return joined;
+                accept = joined;
+                return new Response(null);
+              },
+            },
+          });
+          if (accept) (accept as AcceptUpgrade)(incoming, socket, head);
+          else await refuseUpgrade(socket, response);
+        } catch {
+          socket.destroy();
+        }
       },
     );
     server.once('error', reject);

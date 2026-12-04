@@ -1,7 +1,7 @@
 import type { Sql } from './database/connect';
 import {
-  TRANSFER_GUESS_WINDOW_MS,
-  TRANSFER_LIFETIME_MS,
+  TRANSFER_APPROVED_MS,
+  TRANSFER_OPEN_MS,
 } from '@shared-expense/domain/api';
 import { CLOCK_TOLERANCE_MS, REGISTRATION_WINDOW_MS } from './sharing/devices';
 
@@ -9,12 +9,11 @@ const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1_000;
 
 /**
  * Clears event prefixes, old request and registration records, and the cards and join
- * requests of expired invites (ADR-0033, SYNC-134.2 to SYNC-144.1, SYNC-151.1).
+ * requests of expired invites (ADR-0033, SYNC-134.3 to SYNC-144.1, SYNC-151.1).
  * A snapshot goes when the group is cleared past it or it began over 30 days ago
- * (SYNC-147.1, SYNC-148.1). An unused transfer goes once it expires, a used one's
- * record once the device that finished it is in none of its groups, and a guess after an
- * hour (SYNC-321.1, SYNC-322.1). `now` is the API's time in milliseconds since the Unix
- * epoch.
+ * (SYNC-147.1, SYNC-148.1). An unfinished transfer goes once it expires, and a finished
+ * one's record once the device that finished it is in none of its groups (SYNC-321.2,
+ * SYNC-322.2). `now` is the API's time in milliseconds since the Unix epoch.
  *
  * It runs on Node as on Workers, on whatever client it is given. Only the Workers entry
  * file knows that a Cron trigger starts it (SYNC-145.2).
@@ -29,18 +28,18 @@ export async function cleanUp(sql: Sql, now: number): Promise<void> {
     await tx`DELETE FROM device_registrations
       WHERE registered_at_ms <= ${now - REGISTRATION_WINDOW_MS}`;
     // Before the groups' lock: a finish holds its transfer's lock while it waits for
-    // its groups. Deleting a transfer deletes its groups, chunks and events. Two
-    // statements: a finish that commits while the first waits for its row is not
-    // judged again with the members the first one read before it.
-    await tx`DELETE FROM transfers
-      WHERE finished_by IS NULL AND started_at_ms <= ${now - TRANSFER_LIFETIME_MS}`;
-    await tx`DELETE FROM transfers t
-      WHERE t.finished_by IS NOT NULL AND NOT EXISTS (
-        SELECT FROM transfer_groups tg JOIN group_members m
-          ON m.group_id = tg.group_id AND m.device_id = t.finished_by
+    // its groups. Deleting a transfer deletes its groups and events. Two statements: a
+    // finish that commits while the first waits for its row is not judged again with
+    // the members the first one read before it.
+    await tx`DELETE FROM live_transfers
+      WHERE finished_at_ms IS NULL AND (
+        approved_at_ms <= ${now - TRANSFER_APPROVED_MS}
+        OR (approved_at_ms IS NULL AND opened_at_ms <= ${now - TRANSFER_OPEN_MS}))`;
+    await tx`DELETE FROM live_transfers t
+      WHERE t.finished_at_ms IS NOT NULL AND NOT EXISTS (
+        SELECT FROM live_transfer_groups tg JOIN group_members m
+          ON m.group_id = tg.group_id AND m.device_id = t.opened_by
         WHERE tg.transfer_id = t.id)`;
-    await tx`DELETE FROM transfer_misses
-      WHERE missed_at_ms <= ${now - TRANSFER_GUESS_WINDOW_MS}`;
 
     // Uploads lock their group FOR UPDATE and downloads lock it FOR SHARE. The daily
     // sweep covers all groups, including any created while it waited for this lock.
@@ -49,14 +48,14 @@ export async function cleanUp(sql: Sql, now: number): Promise<void> {
     await tx`
       WITH cutoffs AS MATERIALIZED (
         SELECT g.id, greatest(
-          -- An unused transfer that has not expired counts as a member device's progress
-          -- (SYNC-134.2).
+          -- An approved transfer that is not finished and has not expired counts as a
+          -- member device's progress (SYNC-134.3).
           least(
             (SELECT min(coalesce(progress_cursor, 0)) FROM group_members WHERE group_id = g.id),
-            (SELECT min(tg.cursor) FROM transfer_groups tg
-             JOIN transfers t ON t.id = tg.transfer_id
-             WHERE tg.group_id = g.id AND t.finished_by IS NULL
-               AND t.started_at_ms > ${now - TRANSFER_LIFETIME_MS})
+            (SELECT min(tg.cursor) FROM live_transfer_groups tg
+             JOIN live_transfers t ON t.id = tg.transfer_id
+             WHERE tg.group_id = g.id AND t.finished_at_ms IS NULL
+               AND t.approved_at_ms > ${now - TRANSFER_APPROVED_MS})
           ),
           (SELECT max(sequence) FROM group_events
            WHERE group_id = g.id AND received_at_ms < ${retainFromMs})

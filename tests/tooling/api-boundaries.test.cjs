@@ -67,6 +67,8 @@ const rejected = [
   [portable, "import { startServer } from '../node';", onlyInEntryFiles],
   [portable, "import { startServer } from '../node.js';", onlyInEntryFiles],
   [portable, "import worker from '../workers';", onlyInEntryFiles],
+  [portable, "import { NodeRooms } from '../node-room';", onlyInEntryFiles],
+  [portable, "import { Room } from '../workers-room';", onlyInEntryFiles],
   [portable, "import { useApi } from '../../tests/support/api';", onlySrc],
   [portable, "import * as m from '../../../mobile/src/any';", onlySrc],
   [portable, 'process.env.DATABASE_URL;', onlyInEntryFiles],
@@ -181,6 +183,11 @@ const rejected = [
     "import { runMigrations } from './database/migrate';",
     noRequestMigrates,
   ],
+  [
+    'apps/api/src/workers-room.ts',
+    "import { runMigrations } from './database/migrate';",
+    noRequestMigrates,
+  ],
   // The module, not one name in it.
   [
     'apps/api/src/app.ts',
@@ -277,6 +284,12 @@ const allowed = [
   ],
   ['apps/api/src/workers.ts', "await import('cloudflare:sockets');"],
   ['apps/api/src/workers.ts', 'self; caches.default; new WebSocketPair();'],
+  // The room each entry file imports (ADR-0050).
+  [
+    'apps/api/src/node-room.ts',
+    "import { WebSocketServer } from 'ws'; Buffer.from('text');",
+  ],
+  ['apps/api/src/workers-room.ts', 'new WebSocketPair();'],
   ['apps/api/tests/any.test.ts', "import fs from 'node:fs'; process.env.CI;"],
   [
     'apps/api/tests/any.test.ts',

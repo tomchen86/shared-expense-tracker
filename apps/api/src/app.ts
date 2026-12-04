@@ -7,8 +7,19 @@ import { inviteRoutes, publicInviteRoutes } from './sharing/invite-routes';
 import { removalRoutes } from './sharing/removal-routes';
 import { appLinkRoutes } from './sharing/routes';
 import { signedRequests } from './sharing/signed-requests';
+import type { RoomSide } from './sharing/transfer-room';
 import { transferRoutes } from './sharing/transfer-routes';
 import { syncRoutes } from './sync/routes';
+
+/** The rooms of the runtime the API runs on (ADR-0050). */
+export interface Rooms {
+  /**
+   * Hands the WebSocket upgrade `request` to the room of this name, as the connection of
+   * this side. Resolves with the runtime's answer that the connection is taken, or with
+   * the room's refusal.
+   */
+  join(name: string, side: RoomSide, request: Request): Promise<Response>;
+}
 
 /** What the entry file gives every request, as `c.env` (ADR-0007, ADR-0022, ADR-0023). */
 export interface AppEnv {
@@ -25,6 +36,8 @@ export interface AppEnv {
     ipHashKey: string | undefined;
     /** What this environment's verification files and download page say. */
     appLinks: AppLinks;
+    /** The rooms that pass messages between open connections (ADR-0050). */
+    rooms: Rooms;
     /** The Node request stream, which can be cancelled without closing the socket. */
     readonly incomingBody?: ReadableStream<Uint8Array>;
   };

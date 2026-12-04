@@ -8,9 +8,10 @@ import {
   utf8ToBytes,
 } from '@noble/hashes/utils.js';
 
-// The transfer code and what is made from it (ADR-0048, SHARING-331.1 to 334.1). Only
-// the mobile app imports this, through the crypto entry point. Every random byte comes
-// from the caller.
+// What a move to a new phone is made of (ADR-0051, SHARING-334.1, SHARING-363.1 to
+// 364.1): the pairing code a QR code holds, the six digits, and the bundle. Only the
+// mobile app imports this, through the crypto entry point, which adds the box that
+// carries the bundle key. Every random byte comes from the caller.
 
 /** The most plaintext bytes of one chunk, so that a chunk's content is at most 256 KiB. */
 export const TRANSFER_CHUNK_PLAINTEXT_LIMIT = 262_103;
@@ -29,72 +30,21 @@ export interface TransferBundle {
   keys: TransferGroupKey[];
 }
 
-/** The three values a transfer code gives. */
-export interface TransferSecrets {
-  /** 32 bytes. Only the request that finishes the transfer carries it. */
-  token: Uint8Array;
-  /** 32 bytes. It encrypts the bundle's chunks and never leaves the phone. */
-  bundleKey: Uint8Array;
-  /** The SHA-256 of the token: 64 lowercase hexadecimal characters. */
+/** What a pairing code holds. */
+export interface TransferPairing {
+  /** 64 lowercase hexadecimal characters, chosen by the new phone. */
   transferId: string;
+  /** The new phone's box public key: 32 bytes. */
+  boxPublicKey: Uint8Array;
 }
 
-const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-const CODE_LENGTH = 28;
-const CODE = /^[0-9A-HJKMNP-TV-Z]{28}$/;
 const BUNDLE_VERSION = 1;
+const TRANSFER_ID = /^[0-9a-f]{64}$/;
+const PAIRING = /^semove1-([0-9a-f]{64})-([0-9a-f]{64})$/;
+const VERIFICATION_CODE = /^[0-9]{6}$/;
 const KEY_HEX = /^[0-9a-f]{64}$/;
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-
-/** A transfer code from 28 random bytes: its 28 characters, the standard form. */
-export function makeTransferCode(random: Uint8Array): string {
-  abytes(random, CODE_LENGTH, 'Random bytes');
-  return Array.from(random, (byte) => ALPHABET[byte & 31]).join('');
-}
-
-/** The code as it is shown: groups of four with `-` between them. */
-export function formatTransferCode(code: string): string {
-  return code.replace(/(.{4})(?=.)/g, '$1-');
-}
-
-/** The standard form of the code the text holds, or undefined when it holds none. */
-export function readTransferCode(text: string): string | undefined {
-  const code = text
-    .replace(/[\s-]/g, '')
-    // Only ASCII letters: a wider uppercase can turn one character into two.
-    .replace(/[a-z]/g, (letter) => letter.toUpperCase())
-    .replace(/O/g, '0')
-    .replace(/[IL]/g, '1');
-  return CODE.test(code) ? code : undefined;
-}
-
-/** The token, the bundle key and the transfer ID of a code in its standard form. */
-export function transferSecrets(code: string): TransferSecrets {
-  // SHARING-12.1's derivation with no salt, written out: index.ts re-exports this file.
-  const derive = (purpose: string) =>
-    hkdf(sha256, utf8ToBytes(code), undefined, utf8ToBytes(purpose), 32);
-  const token = derive('shared-expense/transfer/token/v1');
-  return {
-    token,
-    bundleKey: derive('shared-expense/transfer/bundle/v1'),
-    transferId: bytesToHex(sha256(token)),
-  };
-}
-
-/** `https://<host of the API's URL>/t#<code>`. */
-export function transferLink(apiUrl: string, code: string): string {
-  // The host with its port: what follows the scheme, up to the path.
-  const host = apiUrl.replace(/^[^:]*:\/\//, '').split(/[/?#]/)[0];
-  return `https://${host}/t#${code}`;
-}
-
-/** The standard form of the code a transfer link carries, or undefined for any other link. */
-export function readTransferLink(link: string): string | undefined {
-  const match =
-    /^(?:https:\/\/[^/?#]+\/t|shared-expense-tracker:\/\/t)#(.*)$/.exec(link);
-  return match ? readTransferCode(match[1]) : undefined;
-}
 
 /** The bundle's bytes: version, the group keys as JSON with their length, then the file. */
 export function encodeTransferBundle(bundle: TransferBundle): Uint8Array {
@@ -195,4 +145,67 @@ export function transferChunkAssociatedData(chunk: {
   return utf8ToBytes(
     `shared-expense/transfer/v1\n${chunk.transferId}\n${chunk.index}\n${chunk.count}`,
   );
+}
+
+/** Throws unless `transferId` is 64 lowercase hexadecimal characters. */
+export function requireTransferId(transferId: string): void {
+  if (!TRANSFER_ID.test(transferId)) throw new Error('Not a transfer ID');
+}
+
+/** `semove1-<transfer ID>-<box public key>` (SHARING-363.1). */
+export function transferPairingCode(pairing: TransferPairing): string {
+  requireTransferId(pairing.transferId);
+  abytes(pairing.boxPublicKey, 32, 'Box public key');
+  return `semove1-${pairing.transferId}-${bytesToHex(pairing.boxPublicKey)}`;
+}
+
+/** What the pairing code in `text` holds, or undefined when the text is none (SHARING-363.1). */
+export function readTransferPairingCode(
+  text: string,
+): TransferPairing | undefined {
+  const match = PAIRING.exec(text.replace(/[ \t\r\n]/g, ''));
+  if (match) {
+    return { transferId: match[1], boxPublicKey: hexToBytes(match[2]) };
+  }
+}
+
+/**
+ * The six digits of 4 random bytes, or undefined when they give none and the caller has
+ * to draw 4 more (SHARING-364.1).
+ */
+export function transferVerificationCode(
+  random: Uint8Array,
+): string | undefined {
+  abytes(random, 4, 'Random bytes');
+  const number = new DataView(random.buffer, random.byteOffset).getUint32(0);
+  // Below a multiple of a million, so that every code is as likely as any other.
+  if (number < 4_294_000_000) {
+    return String(number % 1_000_000).padStart(6, '0');
+  }
+}
+
+/** Whether `text` is a verification code: exactly six digits (SHARING-364.1). */
+export function isTransferVerificationCode(text: string): boolean {
+  return VERIFICATION_CODE.test(text);
+}
+
+/** The salt of the box that carries the bundle key (SHARING-364.1). */
+export function transferVerificationSalt(code: string): Uint8Array {
+  if (!isTransferVerificationCode(code)) {
+    throw new Error('Not a verification code');
+  }
+  // SHARING-12.1's derivation with no salt, written out: index.ts re-exports this file.
+  return hkdf(
+    sha256,
+    utf8ToBytes(code),
+    undefined,
+    utf8ToBytes('shared-expense/transfer/verification/v1'),
+    32,
+  );
+}
+
+/** The context of the box that carries a transfer's bundle key (SHARING-365.1). */
+export function transferKeyContext(transferId: string): Uint8Array {
+  requireTransferId(transferId);
+  return utf8ToBytes(`shared-expense/transfer/key/v1\n${transferId}`);
 }

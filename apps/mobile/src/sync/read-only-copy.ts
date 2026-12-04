@@ -64,7 +64,8 @@ export async function makeReadOnlyCopy(
   replacedBy?: Replacement,
 ): Promise<void> {
   await database.run(
-    `UPDATE sync_groups SET readOnly = ?, takenOver = ?, transferred = ?, transferEvent = NULL
+    `UPDATE sync_groups SET readOnly = ?, takenOver = ?, transferred = ?, transferEvent = NULL,
+       transferId = NULL
      WHERE groupId = ? AND readOnly IS NULL`,
     [
       reason,

@@ -1,4 +1,3 @@
-import { bytesToHex } from '@noble/hashes/utils.js';
 import {
   FINISH_TRANSFER_SHARED_REFUSAL_STATUS,
   REFUSAL_STATUS,
@@ -9,7 +8,6 @@ import {
   transferFinishPath,
   type FinishTransferRequest,
 } from '@shared-expense/domain/api';
-import * as SecureStore from 'expo-secure-store';
 import { Alert } from 'react-native';
 import type { Database } from '../storage';
 import { notifyApplied } from '../sync/apply';
@@ -22,56 +20,33 @@ import {
   readGroupKey,
 } from '../sync/transport';
 import { sendApiRequest } from './api-request';
-import { SEED_OPTIONS, readDeviceIdentity } from './device-identity';
+import { readDeviceIdentity } from './device-identity';
 
-// The request that finishes a transfer on the new phone (SHARING-354.1 to 356.1): sent
+// The request that finishes a transfer on the new phone (SHARING-354.2 to 356.2): sent
 // once the local data is replaced, again whenever a ledger that waits for it syncs, and
-// on Try Again. The transfer ID and the token wait in the secure store until the API has
-// answered for good.
-
-const SECRET_ENTRY = 'transfer-finish';
-
-/** Stores the transfer ID and the token the finish request needs. */
-export function storeTransferSecret(transferId: string, token: Uint8Array) {
-  return SecureStore.setItemAsync(
-    SECRET_ENTRY,
-    `${transferId}:${bytesToHex(token)}`,
-    SEED_OPTIONS,
-  );
-}
-
-export function deleteTransferSecret() {
-  return SecureStore.deleteItemAsync(SECRET_ENTRY, SEED_OPTIONS);
-}
-
-async function readTransferSecret() {
-  const held = await SecureStore.getItemAsync(SECRET_ENTRY, SEED_OPTIONS);
-  const match = held && /^([0-9a-f]{64}):([0-9a-f]{64})$/.exec(held);
-  return match ? { transferId: match[1], token: match[2] } : undefined;
-}
+// on Try Again. The transfer's ID waits in the local data, with the ledgers, until the
+// API has answered for good.
 
 /**
  * How a finish request ended: the API finished the transfer, refused it for good, or it
- * got no answer or none the phone can use, and the ledgers still wait. `none` when no
- * ledger waits.
+ * got no answer or none the phone can use, and the ledgers still wait. `lapsed` when the
+ * phone can no longer sign it, and `none` when no ledger waits.
  */
 export type FinishOutcome =
-  'finished' | 'refused' | 'no-answer' | 'failed' | 'none';
+  'finished' | 'refused' | 'lapsed' | 'no-answer' | 'failed' | 'none';
 
 interface WaitingLedger {
+  transferId: string;
   groupId: string;
   epoch: number;
   id: string;
   content: string;
 }
 
-/** Whether the answer is a refusal that ends the transfer for this phone (SHARING-356.1). */
+/** Whether the answer is a refusal that ends the transfer for this phone (SHARING-356.2). */
 function refusedForGood(status: number, said: unknown) {
   if (isTransferRefusal(said))
-    return (
-      said.error !== 'too-many-guesses' &&
-      TRANSFER_REFUSAL_STATUS[said.error] === status
-    );
+    return TRANSFER_REFUSAL_STATUS[said.error] === status;
   if (isRefusal(said))
     return said.error === 'request' && REFUSAL_STATUS.request === status;
   const shared = said as { error?: unknown } | null;
@@ -88,14 +63,14 @@ const refusals = new WeakSet<Database>();
 const held = new WeakSet<Database>();
 
 /**
- * Shows that the shared groups were not moved, once for each refusal (SHARING-356.1).
+ * Shows that the shared groups were not moved, once for each refusal (SHARING-356.2).
  * While a move holds it, it waits until the move has gone back to the loaded app.
  */
 export function showTransferRefusal(database: Database) {
   if (held.has(database) || !refusals.delete(database)) return;
   Alert.alert(
     "Shared Groups Weren't Moved",
-    "Your data is on this phone, but your shared groups couldn't be moved here. They are read-only copies on this phone, and your old phone still has access. To move them, create a new code on your old phone.",
+    "Your data is on this phone, but your shared groups couldn't be moved here. They are read-only copies on this phone, and your old phone still has access. To move them, show a new QR code on this phone and scan it with your old phone.",
   );
 }
 
@@ -113,19 +88,40 @@ export async function holdingTransferRefusal<T>(
   }
 }
 
+/** Makes every ledger that waits a read-only copy for `reason`, and forgets its keys. */
+async function stopWaiting(
+  database: Database,
+  ledgers: WaitingLedger[],
+  reason: 'not-a-member' | 'lapsed',
+) {
+  await database.transaction(async (tx) => {
+    for (const { groupId } of ledgers)
+      await makeReadOnlyCopy(tx, groupId, reason);
+  });
+  for (const { groupId, epoch } of ledgers) {
+    await deleteGroupKeys(groupId, epoch);
+    notifyApplied(database, groupId);
+  }
+}
+
 async function finishOnce(
   database: Database,
   apiUrl: string,
 ): Promise<FinishOutcome> {
   const ledgers = await database.all<WaitingLedger>(
-    `SELECT s.groupId, s.epoch, o.id, o.content FROM sync_groups s
+    `SELECT s.transferId, s.groupId, s.epoch, o.id, o.content FROM sync_groups s
      JOIN sync_outbox o ON o.id = s.transferEvent
      WHERE s.readOnly IS NULL ORDER BY s.groupId`,
   );
   if (ledgers.length === 0) return 'none';
-  const secret = await readTransferSecret().catch(() => undefined);
   const identity = await readDeviceIdentity(database).catch(() => undefined);
-  if (!secret || identity?.status !== 'ready') return 'failed';
+  // A phone that cannot sign never finishes: its ledgers are copies of a phone whose
+  // authorization has lapsed, and nothing is sent (SHARING-355.2).
+  if (identity?.status === 'lost') {
+    await stopWaiting(database, ledgers, 'lapsed');
+    return 'lapsed';
+  }
+  if (identity?.status !== 'ready') return 'failed';
   const groups: FinishTransferRequest['groups'] = [];
   for (const { groupId, epoch, id, content } of ledgers) {
     const key = await readGroupKey(groupId, epoch);
@@ -137,11 +133,11 @@ async function finishOnce(
       ]),
     });
   }
-  const body: FinishTransferRequest = { token: secret.token, groups };
+  const body: FinishTransferRequest = { groups };
   const answer = await sendApiRequest(database, {
     apiUrl,
     method: 'POST',
-    path: transferFinishPath(secret.transferId),
+    path: transferFinishPath(ledgers[0].transferId),
     body: JSON.stringify(body),
     deviceId: identity.deviceId,
     giveUpAfterMs: GIVE_UP_AFTER_MS,
@@ -167,27 +163,18 @@ async function finishOnce(
           { ...ledger, sequence: said.groups[index].events[0].sequence },
         ]);
         await tx.run(
-          'UPDATE sync_groups SET transferEvent = NULL WHERE groupId = ?',
+          'UPDATE sync_groups SET transferEvent = NULL, transferId = NULL WHERE groupId = ?',
           [ledger.groupId],
         );
       }
     });
-    await deleteTransferSecret().catch(() => undefined);
     for (const { groupId } of ledgers) notifyApplied(database, groupId);
     return 'finished';
   }
 
   if (!refusedForGood(answer.status, said)) return 'failed';
   // The old phone keeps its access: these are copies here, and the move is made again.
-  await database.transaction(async (tx) => {
-    for (const { groupId } of ledgers)
-      await makeReadOnlyCopy(tx, groupId, 'not-a-member');
-  });
-  for (const { groupId, epoch } of ledgers) {
-    await deleteGroupKeys(groupId, epoch);
-    notifyApplied(database, groupId);
-  }
-  await deleteTransferSecret().catch(() => undefined);
+  await stopWaiting(database, ledgers, 'not-a-member');
   refusals.add(database);
   return 'refused';
 }
@@ -196,7 +183,7 @@ const finishing = new WeakMap<Database, Promise<FinishOutcome>>();
 
 /**
  * Sends the request that finishes the transfer every waiting ledger waits for, and does
- * what its answer says. Ledgers that ask together share one request (SHARING-355.1).
+ * what its answer says. Ledgers that ask together share one request (SHARING-355.2).
  */
 export function finishTransfer(
   database: Database,
