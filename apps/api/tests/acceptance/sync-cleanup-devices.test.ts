@@ -71,7 +71,14 @@ import {
   reach,
   store,
 } from './sync-cleanup-api';
-import { chunksStored, snapshotOf, uploadAll } from './sync-snapshot-api';
+import {
+  NO_SNAPSHOT,
+  ask,
+  chunksStored,
+  expectSnapshotRefused,
+  snapshotOf,
+  uploadAll,
+} from './sync-snapshot-api';
 
 // The one kind of member device the cleanup takes out of its group (ADR-0049): a device
 // that was approved, or approved to take over, and has not downloaded a page of the
@@ -147,7 +154,7 @@ describe('SYNC-152.1', () => {
     expect(await timesStored(bytesOf(boxFor(rotation, taylor)))).toBe(1);
   });
 
-  test('[SYNC-152.1] counts the 30 days from a later download that was told it needs a snapshot', async () => {
+  test('[SYNC-152.1] counts the 30 days from a later download that was told it needs a snapshot, and not from a later question for a snapshot', async () => {
     const asked = await caseyAsked({ events: 1 });
     const { taylor, casey } = asked;
     const approval = await approved(asked, { cursor: 1 }, 2);
@@ -159,6 +166,10 @@ describe('SYNC-152.1', () => {
 
     await cleanUpAt(T + THIRTY_DAYS + 1);
     expectHandover(await askResult(casey, CODE_A), BRISBANE, taylor, approval);
+    // That cleanup deleted S. Asking for a snapshot marks the device as waiting for
+    // one, and does not count as progress.
+    setTime(T + 40 * DAY);
+    expectSnapshotRefused(await ask(casey, BRISBANE), NO_SNAPSHOT);
     await cleanUpAt(T + 50 * DAY);
     expectHandover(await askResult(casey, CODE_A), BRISBANE, taylor, approval);
     await cleanUpAt(T + 50 * DAY + 1);

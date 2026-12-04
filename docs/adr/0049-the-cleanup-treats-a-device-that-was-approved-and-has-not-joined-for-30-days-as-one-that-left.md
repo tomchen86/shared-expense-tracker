@@ -5,7 +5,7 @@
 
 ## Context
 
-#234 was opened for two things the cleanup of ADR-0033 did not delete yet: the join requests of expired invites, and expired transfers. Both were built with the features that store them (SYNC-151.1 with #140, SYNC-321.1 and SYNC-322.1 with #145). What the earlier decisions still leave to #234 is one kind of member device:
+#234 was opened for two things the cleanup of ADR-0033 did not delete yet: the join requests of expired invites, and expired transfers. Both were built with the features that store them (SYNC-151.1 with #140, SYNC-321.1 and SYNC-322.1 with #145, now SYNC-321.2 and SYNC-322.2). What the earlier decisions still leave to #234 is one kind of member device:
 
 - ADR-0039 keeps a handover for a device that was approved until that device first downloads a page of the group's events, and leaves to #234 when one that nobody fetched goes. It asks #234 to keep it for as long as the device is a member device that has not downloaded, or to say what such a phone does once it is gone.
 - ADR-0041 deletes a device's handover and boxes when the device is removed or leaves, keeps a box with no time limit while its device is a member device, and notes that #234 can add a limit.
@@ -32,7 +32,7 @@ Also considered:
 - The cleanup removes no other device. A device with no handover has created the group, has downloaded a page, or finished a transfer: it stays a member device however long it is away, and its boxes wait for it with no time limit (ADR-0033, ADR-0041).
 - The API tells the device nothing. Its phone learns it at its next question: the invite it was approved through is past its 7 days, so the answer is that there is no such invite, and the phone drops the request and says that the invite is no longer valid. A phone that had taken its snapshot in and never downloaded is refused as no member, and keeps a read-only copy (ADR-0041).
 
-This supersedes one sentence of ADR-0033, that the cleanup removes no member device, for this one kind of device. It narrows the proposal's rule to phones that have joined.
+This supersedes one sentence of ADR-0033, that the cleanup removes no member device and no group, for this one kind of device and for a group it was the last member device of. It narrows the proposal's rule to phones that have joined.
 
 ## Consequences
 
@@ -42,5 +42,5 @@ This supersedes one sentence of ADR-0033, that the cleanup removes no member dev
 - A phone whose approver left before it joined is no longer stuck for good: after 30 days it is told that the invite is no longer valid.
 - An approved device whose snapshot the cleanup deleted now gets another from a member (ADR-0034) only in the time between 30 days after that snapshot began and 30 days after the approval, or when it downloaded since. Those rules stay, since the API cannot tell why a device has no snapshot.
 - The cleanup now changes who is a member device, inside the same transaction and under the same lock as the rest (ADR-0033). It is offline sync, a level-2 area, and one Cron run has 10 ms of CPU, so it stays a few statements of SQL.
-- A used transfer's record goes at the cleanup after the device that finished it is in none of its groups (ADR-0048). A device that finished a transfer has no handover, so this decision never removes one.
+- A used transfer's record goes at the cleanup after the device that finished it is in none of its groups (ADR-0048, ADR-0051). A device that finished a transfer has no handover, so this decision never removes one.
 - The list of member devices (ADR-0045) shows such a device with the time it was approved as its last sync, until the cleanup removes it.
