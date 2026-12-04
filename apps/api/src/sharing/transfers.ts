@@ -10,7 +10,12 @@ import {
 } from '@shared-expense/domain/api';
 import type { TransactionSql } from 'postgres';
 import type { Sql } from '../database/connect';
-import { storeLockedGroupEvents, type LockedGroup } from '../sync/groups';
+import {
+  storeLockedGroupEvents,
+  storedNew,
+  type LockedGroup,
+} from '../sync/groups';
+import { RoomNews } from '../sync/room-news';
 import { forgetDevices } from './removal';
 
 // A transfer (ADR-0051): a new device opens it, an old device approves it, naming its
@@ -242,7 +247,11 @@ export async function finishTransfer(
   deviceId: string,
   finish: FinishTransferRequest,
   now: () => number,
+  /** Gets the notices of each group it finishes (SYNC-361.1, SYNC-362.1). */
+  news: RoomNews,
 ): Promise<FinishResult> {
+  // Kept apart until the transaction is done: a refusal that undoes it tells nobody.
+  const finished = new RoomNews();
   try {
     return (await sql.begin<FinishResult>(
       'isolation level read committed',
@@ -316,6 +325,10 @@ export async function finishTransfer(
               VALUES (${groupId}, ${deviceId}, ${cursors.get(groupId)!}, ${time})
             )
             UPDATE groups SET rotation_needed = true WHERE id = ${groupId}`;
+          finished.outOfGroup(groupId, transfer.approved_by);
+          if (storedNew(group, stored)) {
+            await finished.toMembers(tx, groupId, 'ledger', deviceId);
+          }
         }
         await tx`
           WITH kept AS (
@@ -326,6 +339,7 @@ export async function finishTransfer(
               jsonb_array_elements(g->'events') AS e
           )
           UPDATE live_transfers SET finished_at_ms = ${time} WHERE id = ${transferId}`;
+        news.take(finished);
         return answer;
       },
     )) as FinishResult;

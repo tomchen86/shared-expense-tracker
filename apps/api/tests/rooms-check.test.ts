@@ -3,9 +3,9 @@ import { migrations } from '../src/migrations';
 import { startCommand } from './support/command';
 import { useTestDatabase } from './support/database';
 
-// The acceptance tests connect to the Node room. This runs the room's scenarios against
-// the Durable Object in Wrangler's local runtime, as `pnpm --filter api check:rooms local`
-// does (ADR-0050).
+// The acceptance tests connect to the Node room. This runs the rooms' scenarios, a
+// transfer's and a group's, against the Durable Object in Wrangler's local runtime, as
+// `pnpm --filter api check:rooms local` does (ADR-0050, ADR-0052).
 const COMMAND_TIMEOUT_MS = 180_000;
 
 const database = useTestDatabase();
@@ -29,11 +29,24 @@ test(
     expect(output).toContain('ok    both sides connect');
     expect(output).toContain('ok    the largest transfer: 256 chunks');
     expect(output).toContain(
-      'ok    remove the phones and the transfer the check made\n',
+      "ok    a member device connects to the group's room",
+    );
+    expect(output).toContain(
+      'ok    the last member device leaves, which deletes the group and closes its connection\n',
+    );
+    expect(output).toContain(
+      'ok    remove the phones, the transfer and the group the check made\n',
     );
     expect(output).not.toContain('FAIL  ');
     expect(code).toBe(0);
-    for (const table of ['devices', 'device_requests', 'live_transfers']) {
+    for (const table of [
+      'devices',
+      'device_requests',
+      'live_transfers',
+      'groups',
+      'group_invites',
+      'invite_join_requests',
+    ]) {
       await expect(
         database.sql`SELECT 1 FROM ${database.sql(table)} LIMIT 1`,
       ).resolves.toEqual([]);

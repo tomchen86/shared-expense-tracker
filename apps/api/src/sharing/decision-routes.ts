@@ -14,6 +14,7 @@ import {
 } from '@shared-expense/domain/api';
 import { Hono, type Handler } from 'hono';
 import type { AppEnv } from '../app';
+import { RoomNews } from '../sync/room-news';
 import {
   approveJoinRequest,
   listJoinRequests,
@@ -71,16 +72,18 @@ function approveWith(
     ) {
       return answer({ error: 'request' });
     }
-    return answer(
-      await approveJoinRequest(
-        c.env.sql,
-        groupId,
-        c.var.deviceId,
-        applicant,
-        approval,
-        c.env.now,
-      ),
+    const news = new RoomNews();
+    const approved = await approveJoinRequest(
+      c.env.sql,
+      groupId,
+      c.var.deviceId,
+      applicant,
+      approval,
+      c.env.now,
+      news,
     );
+    await news.tell(c.env.rooms);
+    return answer(approved);
   };
 }
 
@@ -119,16 +122,18 @@ export const decisionRoutes = new Hono<AppEnv>()
     ) {
       return answer({ error: 'request' });
     }
-    return answer(
-      await rejectJoinRequest(
-        c.env.sql,
-        groupId,
-        c.var.deviceId,
-        applicant,
-        request,
-        c.env.now,
-      ),
+    const news = new RoomNews();
+    const rejected = await rejectJoinRequest(
+      c.env.sql,
+      groupId,
+      c.var.deviceId,
+      applicant,
+      request,
+      c.env.now,
+      news,
     );
+    await news.tell(c.env.rooms);
+    return answer(rejected);
   })
   .post(
     '/groups/:groupId/requests/:deviceId/approval',

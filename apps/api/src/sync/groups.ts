@@ -10,8 +10,9 @@ import {
   type UploadEventsRequest,
   type UploadEventsResponse,
 } from '@shared-expense/domain/api';
-import type { TransactionSql } from 'postgres';
+import type { ISql, TransactionSql } from 'postgres';
 import type { Sql } from '../database/connect';
+import type { RoomNews } from './room-news';
 import { membersWithSnapshots } from './snapshots';
 
 /** Why the event API refuses a request that passed the checks before routing. */
@@ -127,7 +128,7 @@ export async function isMemberDevice(
 
 /** The group's member devices as the API lists them: the smallest device ID first. */
 export async function memberDevices(
-  transaction: TransactionSql,
+  transaction: ISql,
   groupId: string,
 ): Promise<string[]> {
   const rows = await transaction<{ device_id: string }[]>`
@@ -219,6 +220,8 @@ export function storeEvents(
     /** The API's time, which is the receive time of every event stored. */
     now: number;
   },
+  /** Gets the notice to the group's other member devices when it stores a new event. */
+  news: RoomNews,
 ): Promise<UploadEventsResponse | GroupRefusal | EventMembershipRefusal> {
   return sql.begin<
     UploadEventsResponse | GroupRefusal | EventMembershipRefusal
@@ -230,9 +233,25 @@ export function storeEvents(
       'upload',
     );
     if ('error' in group) return group;
-    return storeLockedGroupEvents(transaction, group, upload);
+    const stored = await storeLockedGroupEvents(transaction, group, upload);
+    if (!('error' in stored) && storedNew(group, stored)) {
+      await news.toMembers(
+        transaction,
+        upload.groupId,
+        'ledger',
+        upload.deviceId,
+      );
+    }
+    return stored;
   }) as Promise<UploadEventsResponse | GroupRefusal | EventMembershipRefusal>;
 }
+
+/**
+ * Whether `stored`, what storing an upload in `group` answered, holds an event the group
+ * did not have: the new ones are numbered after the last number the locked group had.
+ */
+export const storedNew = (group: LockedGroup, stored: UploadEventsResponse) =>
+  stored.events.some(({ sequence }) => sequence > Number(group.last_sequence));
 
 /**
  * What `storeEvents` does once its transaction holds the group's lock, for an approval
@@ -321,6 +340,14 @@ type DownloadResult =
 const SNAPSHOT_REQUEST_WINDOW_MS = 30 * 24 * 60 * 60 * 1_000;
 
 /**
+ * Whether a device that is marked as waiting for a snapshot at `now` starts to wait then
+ * (SYNC-363.1): it was not marked before, or so long ago that the others are no longer
+ * told that it waits (SYNC-162.1).
+ */
+export const startsToWait = (markedAtMs: string | null, now: number) =>
+  markedAtMs === null || Number(markedAtMs) < now - SNAPSHOT_REQUEST_WINDOW_MS;
+
+/**
  * Records the requested cursor and whether the device is waiting for a snapshot.
  * A page discards the recipient's snapshot when the cursor reaches its sequence, and the
  * handover the device was approved with: it has its snapshot in by now (SHARING-185.1).
@@ -328,6 +355,8 @@ const SNAPSHOT_REQUEST_WINDOW_MS = 30 * 24 * 60 * 60 * 1_000;
 export function readPage(
   sql: Sql,
   download: { groupId: string; deviceId: string; after: number; now: number },
+  /** Gets the notice to the group's other member devices when the device starts to wait. */
+  news: RoomNews,
 ): Promise<DownloadResult> {
   const { groupId, deviceId, after, now } = download;
   return sql.begin<DownloadResult>(
@@ -346,19 +375,28 @@ export function readPage(
 
       // The cleared prefix ends just before the first retained event, or at the last
       // assigned number when none remain. Read it after acquiring the group lock.
-      const [progress] = await tx<{ cleared_to: string }[]>`
+      // What it was marked with before is read in the statement's own snapshot.
+      const [progress] = await tx<
+        { cleared_to: string; marked_at_ms: string | null }[]
+      >`
         WITH cleared AS (
           SELECT coalesce(min(sequence) - 1, ${member.last_sequence}::bigint) AS cleared_to
           FROM group_events WHERE group_id = ${groupId}
+        ), before AS (
+          SELECT snapshot_needed_at_ms AS marked_at_ms FROM group_members
+          WHERE group_id = ${groupId} AND device_id = ${deviceId}
         )
         UPDATE group_members SET progress_cursor = ${after}, progress_at_ms = ${now},
           snapshot_needed_at_ms = CASE WHEN ${after}::bigint < cleared_to THEN ${now}::bigint END
-        FROM cleared
+        FROM cleared, before
         WHERE group_id = ${groupId} AND device_id = ${deviceId}
-        RETURNING cleared_to`;
+        RETURNING cleared_to, before.marked_at_ms`;
       const clearedTo = Number(progress.cleared_to);
       const members = membersWithSnapshots(tx, groupId);
       if (after < clearedTo) {
+        if (startsToWait(progress.marked_at_ms, now)) {
+          await news.toMembers(tx, groupId, 'ledger', deviceId);
+        }
         // Other downloads share the group lock. Check their marks, cursors and
         // complete snapshots in one statement so all three see the same commits.
         const [group] = await tx<{ can_continue: boolean }[]>`

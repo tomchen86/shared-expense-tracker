@@ -7,6 +7,7 @@ import {
 } from '@shared-expense/domain/api';
 import { Hono } from 'hono';
 import type { AppEnv } from '../app';
+import { RoomNews } from '../sync/room-news';
 import { leaveGroup, readKeys, rotateKey } from './removal';
 import { jsonOf } from './signed-requests';
 
@@ -49,9 +50,17 @@ export const removalRoutes = new Hono<AppEnv>()
     ) {
       return answer({ error: 'request' });
     }
-    return answer(
-      await rotateKey(c.env.sql, groupId, c.var.deviceId, rotation, c.env.now),
+    const news = new RoomNews();
+    const rotated = await rotateKey(
+      c.env.sql,
+      groupId,
+      c.var.deviceId,
+      rotation,
+      c.env.now,
+      news,
     );
+    await news.tell(c.env.rooms);
+    return answer(rotated);
   })
   .post('/groups/:groupId/leave', async (c) => {
     const groupId = c.req.param('groupId');
@@ -62,7 +71,10 @@ export const removalRoutes = new Hono<AppEnv>()
     ) {
       return answer({ error: 'request' });
     }
-    return answer(await leaveGroup(c.env.sql, groupId, c.var.deviceId));
+    const news = new RoomNews();
+    const left = await leaveGroup(c.env.sql, groupId, c.var.deviceId, news);
+    await news.tell(c.env.rooms);
+    return answer(left);
   })
   .get('/groups/:groupId/keys', async (c, next) => {
     // Hono brings a HEAD here as well. It fetches no key (SHARING-264.1).

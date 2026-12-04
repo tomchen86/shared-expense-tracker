@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { runMigrations } from '../../src/database/migrate';
 import { migrations } from '../../src/migrations';
 import { createGroup } from '../../src/sync/groups';
+import { RoomNews } from '../../src/sync/room-news';
 import { readSnapshot, storeChunk } from '../../src/sync/snapshots';
 import { useTestDatabase } from '../support/database';
 
@@ -33,6 +34,7 @@ test('two replacements leave exactly one binary chunk, which a retry cannot over
       attempt.chunk,
       { ...metadata, content: attempt.content },
       () => 1_000,
+      new RoomNews(),
     );
   expect(await Promise.all(attempts.map(put))).toEqual(
     attempts.map(({ chunk }) => chunk),

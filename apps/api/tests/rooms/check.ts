@@ -1,10 +1,14 @@
-// The check of a transfer's room on Workers (ADR-0050), run by `pnpm --filter api
+// The check of the rooms on Workers (ADR-0050, ADR-0052), run by `pnpm --filter api
 // check:rooms`: the acceptance tests reach the Node room only, so this sends the Durable
-// Object a part of the room's scenarios (SHARING-369.1 to 371.1), as two phones of its
-// own: who may connect, passing on, one chunk at a time, one size limit, closing, and the
-// largest transfer. What becomes of each message is decided by code both rooms share,
-// which the acceptance tests cover.
-import { createHash, randomBytes } from 'node:crypto';
+// Object a part of the rooms' scenarios, as two phones of its own. A transfer's room
+// (SHARING-369.1 to 371.1): who may connect, passing on, one chunk at a time, one size
+// limit, closing, and the largest transfer. A group's room (SYNC-360.1 to 364.1,
+// SHARING-390.1 and 391.1): who may connect, ping and pong, a notice to a member device
+// and to a device with a request, a second connection of one device, a message that
+// closes a connection, and the connections a request closes. What becomes of each
+// message and notice is decided by code both rooms share, which the acceptance tests
+// cover.
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
@@ -14,6 +18,9 @@ import {
   DEVICES_PATH,
   TRANSFER_CHUNK_COUNT_LIMIT,
   TRANSFER_CHUNK_MAX_BYTES,
+  groupSocketPath,
+  inviteSocketPath,
+  roomNoticeText,
   transferPath,
   transferSocketPath,
 } from '@shared-expense/domain/api';
@@ -140,6 +147,8 @@ async function check(base: string): Promise<boolean> {
   const receiver = newPhone();
   const sender = newPhone();
   const transferId = randomBytes(32).toString('hex');
+  const groupId = randomUUID();
+  const code = randomBytes(16).toString('base64url');
   const socketPath = transferSocketPath(transferId);
   const sign = (phone: Phone, input: RequestInput) =>
     signedBy(phone, { ...input, timestampMs: Date.now() });
@@ -159,10 +168,10 @@ async function check(base: string): Promise<boolean> {
       );
     }
   };
-  const connect = async (phone: Phone) => {
-    const signed = sign(phone, { path: socketPath });
+  const connect = async (phone: Phone, path = socketPath) => {
+    const signed = sign(phone, { path });
     const socket = new NodeWebSocket(
-      new URL(socketPath, base).href.replace(/^http/, 'ws'),
+      new URL(path, base).href.replace(/^http/, 'ws'),
       { headers: signed.headers },
     );
     const connection = new Socket(socket, () => socket.extensions);
@@ -170,9 +179,9 @@ async function check(base: string): Promise<boolean> {
     return connection;
   };
   /** The status and body of an upgrade the API refuses: a WebSocket client shows neither. */
-  const refusal = (phone: Phone) =>
+  const refusal = (phone: Phone, path = socketPath) =>
     new Promise<string>((resolve, reject) => {
-      const url = new URL(socketPath, base);
+      const url = new URL(path, base);
       const outgoing = (url.protocol === 'https:' ? httpsRequest : httpRequest)(
         url,
         {
@@ -181,7 +190,7 @@ async function check(base: string): Promise<boolean> {
             Upgrade: 'websocket',
             'Sec-WebSocket-Version': '13',
             'Sec-WebSocket-Key': randomBytes(16).toString('base64'),
-            ...sign(phone, { path: socketPath }).headers,
+            ...sign(phone, { path }).headers,
           },
           agent: false,
           timeout: WAIT_MS,
@@ -200,8 +209,12 @@ async function check(base: string): Promise<boolean> {
       outgoing.on('error', reject);
       outgoing.end();
     });
-  const expectRefusal = async (phone: Phone, expected: string) => {
-    const got = await refusal(phone);
+  const expectRefusal = async (
+    phone: Phone,
+    expected: string,
+    path = socketPath,
+  ) => {
+    const got = await refusal(phone, path);
     if (got !== expected) throw new Error(`Got ${got}, not ${expected}`);
   };
   const expectNext = async (
@@ -332,6 +345,116 @@ async function check(base: string): Promise<boolean> {
       },
     ],
   ];
+
+  // A group's room. The receiver makes the group, as its only member device, with an
+  // invite; the sender asks to join under it.
+  const member = receiver;
+  const applicant = sender;
+  const groupPath = groupSocketPath(groupId);
+  const invitePath = inviteSocketPath(code);
+  const asked = randomBytes(64).toString('hex');
+  let first: Socket | undefined;
+  let second: Socket | undefined;
+  let asking: Socket | undefined;
+  const pong = async (socket: Socket, what: string) => {
+    socket.send('ping');
+    await expectNext(socket, 'pong', `The answer to ${what}'s ping`);
+  };
+  const closedAlone = async (socket: Socket, what: string) => {
+    await socket.closed();
+    if (socket.unread !== 0) throw new Error(`${what} got a message`);
+  };
+  steps.push(
+    [
+      "one phone makes a group with an invite, and the other is refused the group's room",
+      async () => {
+        await send(member, { method: 'PUT', path: `/groups/${groupId}` });
+        await send(member, {
+          method: 'PUT',
+          path: `/groups/${groupId}/invites/${code}`,
+          body: JSON.stringify({
+            cursor: 0,
+            card: randomBytes(64).toString('hex'),
+          }),
+        });
+        await expectRefusal(
+          applicant,
+          '403 {"error":"not-a-member"}',
+          groupPath,
+        );
+        await expectRefusal(
+          applicant,
+          '404 {"error":"no-request"}',
+          invitePath,
+        );
+      },
+    ],
+    [
+      "a member device connects to the group's room, with no compression, and its pings are answered",
+      async () => {
+        first = await connect(member, groupPath);
+        for (let each = 0; each < 3; each += 1) await pong(first, 'a member');
+        if (first.extensions() === '') return;
+        if (!local) throw new Error(`Negotiated ${first.extensions()}`);
+        return "a member device connects to the group's room, and its pings are answered (the local runtime negotiates compression despite the flag)";
+      },
+    ],
+    [
+      'a request is told to the member device, and the device that asked connects',
+      async () => {
+        await send(applicant, {
+          method: 'PUT',
+          path: `/invites/${code}/request`,
+          body: JSON.stringify({ request: asked }),
+        });
+        await expectNext(first!, roomNoticeText('requests'), 'The notice');
+        asking = await connect(applicant, invitePath);
+        await pong(asking, 'the device that asked');
+      },
+    ],
+    [
+      'a second connection of a device closes its first, and a message other than ping closes only its own',
+      async () => {
+        second = await connect(member, groupPath);
+        await closedAlone(first!, 'The first connection');
+        // Binary, though it says ping: the room does not answer it by itself.
+        asking!.send(new TextEncoder().encode('ping'));
+        await closedAlone(asking!, 'The connection that sent it');
+        await pong(second, 'the second connection');
+        asking = await connect(applicant, invitePath);
+        asking.send('ping ');
+        await closedAlone(asking, 'The connection that sent it');
+        asking = await connect(applicant, invitePath);
+        await pong(asking, 'the device that asked');
+      },
+    ],
+    [
+      'a rejection is told to the device that asked, whose connection it closes',
+      async () => {
+        const hash = createHash('sha256')
+          .update(Buffer.from(asked, 'hex'))
+          .digest('hex');
+        await send(member, {
+          method: 'DELETE',
+          path: `/groups/${groupId}/requests/${applicant.deviceId}?request=${hash}`,
+        });
+        await expectNext(asking!, roomNoticeText('requests'), 'The notice');
+        await asking!.closed();
+        // The device that rejected is told nothing, and stays connected.
+        await pong(second!, 'the device that rejected');
+      },
+    ],
+    [
+      'the last member device leaves, which deletes the group and closes its connection',
+      async () => {
+        await send(member, {
+          method: 'POST',
+          path: `/groups/${groupId}/leave`,
+        });
+        await closedAlone(second!, 'The connection of the device that left');
+      },
+    ],
+  );
   for (const [name, action] of steps) {
     try {
       console.log(`ok    ${(await action()) ?? name}`);
@@ -344,21 +467,27 @@ async function check(base: string): Promise<boolean> {
       break;
     }
   }
-  to?.close();
-  from?.close();
-  await remove(base, [receiver, sender]);
+  for (const socket of [to, from, first, second, asking]) socket?.close();
+  await remove(base, [receiver, sender], groupId, code);
   return ok;
 }
 
 /**
  * Removes what the check's phones stored. Only a local database can be reached: on a
  * deployed API the unapproved transfer goes with the daily cleanup once it is ten minutes
- * old (SYNC-321.2), and the two registered devices stay, as any phone's does.
+ * old (SYNC-321.2), the group went when its last member device left, the code of its
+ * invite stays used, as every deleted group's does (SHARING-255.1), and the two
+ * registered devices stay, as any phone's does.
  */
-async function remove(base: string, phones: Phone[]) {
+async function remove(
+  base: string,
+  phones: Phone[],
+  groupId: string,
+  code: string,
+) {
   if (new URL(base).hostname !== '127.0.0.1') {
     console.log(
-      'left  two registered devices, and an unapproved transfer that the daily cleanup deletes',
+      "left  two registered devices, an unapproved transfer that the daily cleanup deletes, and the used code of the deleted group's invite",
     );
     return;
   }
@@ -369,13 +498,20 @@ async function remove(base: string, phones: Phone[]) {
   try {
     const ids = phones.map(({ deviceId }) => deviceId);
     await sql`DELETE FROM live_transfers WHERE opened_by = ANY (${ids}::uuid[])`;
+    // What a step that failed may have left of the group, which leaving deletes.
+    await sql`DELETE FROM invite_join_requests WHERE code = ${code}`;
+    await sql`DELETE FROM group_invites WHERE code = ${code}`;
+    await sql`DELETE FROM group_members WHERE group_id = ${groupId}`;
+    await sql`DELETE FROM groups WHERE id = ${groupId}`;
     await sql`DELETE FROM device_requests WHERE device_id = ANY (${ids}::uuid[])`;
     await sql`DELETE FROM device_registrations WHERE device_id = ANY (${ids}::uuid[])`;
     await sql`DELETE FROM devices WHERE id = ANY (${ids}::uuid[])`;
-    console.log('ok    remove the phones and the transfer the check made');
+    console.log(
+      'ok    remove the phones, the transfer and the group the check made',
+    );
   } catch (error) {
     console.log(
-      `FAIL  remove the phones and the transfer the check made: ${String(error)}`,
+      `FAIL  remove the phones, the transfer and the group the check made: ${String(error)}`,
     );
     process.exitCode = 1;
   } finally {

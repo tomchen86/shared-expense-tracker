@@ -8,6 +8,7 @@ import {
 } from '@shared-expense/domain/api';
 import { Hono, type Context } from 'hono';
 import type { AppEnv } from '../app';
+import { RoomNews } from '../sync/room-news';
 import { jsonOf } from './signed-requests';
 import {
   approveTransfer,
@@ -92,13 +93,15 @@ export const transferRoutes = new Hono<AppEnv>()
     const transferId = target(c);
     const finish = jsonOf(new Uint8Array(await c.req.arrayBuffer()));
     if (!transferId || !isFinishTransferRequest(finish)) return answer(REQUEST);
-    return answer(
-      await finishTransfer(
-        c.env.sql,
-        transferId,
-        c.var.deviceId,
-        finish,
-        c.env.now,
-      ),
+    const news = new RoomNews();
+    const finished = await finishTransfer(
+      c.env.sql,
+      transferId,
+      c.var.deviceId,
+      finish,
+      c.env.now,
+      news,
     );
+    await news.tell(c.env.rooms);
+    return answer(finished);
   });

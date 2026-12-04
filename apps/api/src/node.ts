@@ -88,7 +88,11 @@ export function startServer(options: NodeServerOptions): Promise<NodeServer> {
           app.fetch(request, {
             ...bindings(request, incoming),
             // The server hands an upgrade to the listener below, never to this one.
-            rooms: { join: async () => new Response(null, { status: 426 }) },
+            rooms: {
+              join: async () => new Response(null, { status: 426 }),
+              joinGroup: async () => new Response(null, { status: 426 }),
+              tell: async (groupId, orders) => rooms.tell(groupId, orders),
+            },
             get incomingBody() {
               if (
                 incoming.headers['content-length'] ||
@@ -135,6 +139,11 @@ export function startServer(options: NodeServerOptions): Promise<NodeServer> {
                 accept = joined;
                 return new Response(null);
               },
+              joinGroup: async (groupId, seat) => {
+                accept = rooms.joinGroup(groupId, seat);
+                return new Response(null);
+              },
+              tell: async (groupId, orders) => rooms.tell(groupId, orders),
             },
           });
           if (accept) (accept as AcceptUpgrade)(incoming, socket, head);

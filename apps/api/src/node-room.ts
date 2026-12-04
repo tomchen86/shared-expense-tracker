@@ -9,10 +9,17 @@ import {
   type RoomSeat,
   type RoomSide,
 } from './sharing/transfer-room';
+import {
+  answerOf,
+  carryOut,
+  sameSeat,
+  type GroupSeat,
+  type RoomOrder,
+} from './sync/group-room';
 
-// The rooms of a Node process (ADR-0050): each is an object in memory that holds its
-// connections and passes messages between them, by the rules the Durable Object of
-// workers-room.ts follows. Only node.ts imports this file.
+// The rooms of a Node process (ADR-0050, ADR-0052): each is an object in memory that holds
+// its connections, and passes messages between them or tells them what the API says, by
+// the rules the Durable Object of workers-room.ts follows. Only node.ts imports this file.
 
 interface Connection {
   seat: RoomSeat;
@@ -21,6 +28,12 @@ interface Connection {
 }
 
 type Room = Map<RoomSide, Connection>;
+
+/** A connection to a group's room (ADR-0052). */
+interface GroupConnection {
+  seat: GroupSeat;
+  socket: WebSocket;
+}
 
 /** Finishes the upgrade of a request the room took, on its raw socket. */
 export type AcceptUpgrade = (
@@ -31,6 +44,8 @@ export type AcceptUpgrade = (
 
 export class NodeRooms {
   private readonly rooms = new Map<string, Room>();
+  /** The rooms of groups, by group ID: each holds the connections that are open. */
+  private readonly groups = new Map<string, Set<GroupConnection>>();
   private readonly server = new WebSocketServer({
     noServer: true,
     // What a room carries is ciphertext (ADR-0050).
@@ -101,9 +116,66 @@ export class NodeRooms {
     for (const { socket } of connections) socket?.close();
   }
 
+  /**
+   * Takes one upgrade into the room of the group of this ID, as the connection of `seat`,
+   * and resolves with what finishes it. Once it is open, it takes the place of the
+   * connection that seat had (SYNC-360.1).
+   */
+  joinGroup(groupId: string, seat: GroupSeat): AcceptUpgrade {
+    return (incoming, socket, head) => {
+      if (socket.destroyed) return;
+      this.server.handleUpgrade(incoming, socket, head, (opened) => {
+        for (const held of [...(this.groups.get(groupId) ?? [])]) {
+          if (sameSeat(seat, held.seat)) this.leave(groupId, held, true);
+        }
+        const room = this.groups.get(groupId) ?? new Set<GroupConnection>();
+        this.groups.set(groupId, room);
+        const connection: GroupConnection = { seat, socket: opened };
+        room.add(connection);
+        opened.on('message', (data, binary) => {
+          if (!this.groups.get(groupId)?.has(connection)) return;
+          const bytes = Array.isArray(data) ? Buffer.concat(data) : data;
+          const answer = answerOf(
+            binary ? new Uint8Array(bytes as Buffer) : bytes.toString(),
+          );
+          if (answer === 'close') this.leave(groupId, connection, true);
+          else opened.send(answer);
+        });
+        const gone = () => this.leave(groupId, connection, false);
+        opened.on('close', gone);
+        opened.on('error', gone);
+      });
+    };
+  }
+
+  /** Carries out what the API tells the room of the group of this ID. */
+  tell(groupId: string, orders: RoomOrder[]) {
+    const room = this.groups.get(groupId);
+    if (!room) return;
+    carryOut(
+      [...room].map((connection) => ({ connection, seat: connection.seat })),
+      orders,
+      {
+        send: (connection, text) => connection.socket.send(text),
+        close: (connection) => this.leave(groupId, connection, true),
+      },
+    );
+  }
+
+  /** Takes a connection out of its group's room, and closes it when `close` says so. */
+  private leave(groupId: string, connection: GroupConnection, close: boolean) {
+    const room = this.groups.get(groupId);
+    if (!room?.delete(connection)) return;
+    if (room.size === 0) this.groups.delete(groupId);
+    if (close) connection.socket.close();
+  }
+
   /** Ends every connection, without waiting for the other end: the server closes. */
   closeAll() {
     for (const [name, room] of [...this.rooms]) this.close(name, room);
+    for (const [groupId, room] of [...this.groups]) {
+      for (const connection of [...room]) this.leave(groupId, connection, true);
+    }
     for (const socket of this.server.clients) socket.terminate();
   }
 }

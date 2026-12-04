@@ -13,9 +13,11 @@ import {
   memberDevices,
   stillMember,
   storeLockedGroupEvents,
+  storedNew,
   type EventApiRefusal,
   type LockedGroup,
 } from '../sync/groups';
+import type { RoomNews } from '../sync/room-news';
 
 // Taking a device out of a group (ADR-0041): a member device rotates the group's key and
 // removes others with the same request, leaves, or fetches the boxes of the rotations it
@@ -85,9 +87,13 @@ async function forgetMembers(
  * Takes each device of `gone`, a query of `group_id` and `device_id`, out of its group as
  * its own leave does (SHARING-254.1): a group that keeps member devices needs a rotation
  * from then on; one that keeps none is deleted with everything the API stores for it,
- * except that the codes of its invites stay used (SHARING-255.1).
+ * except that the codes of its invites stay used (SHARING-255.1). Resolves with the IDs
+ * of the groups it deleted.
  */
-export async function leaveGroups(tx: TransactionSql, gone: Fragment) {
+export async function leaveGroups(
+  tx: TransactionSql,
+  gone: Fragment,
+): Promise<string[]> {
   const left = JSON.stringify(await forgetMembers(tx, gone, 'leave'));
   const vacated = tx`SELECT jsonb_array_elements_text(${left}::text::jsonb)::uuid`;
   const emptied = await tx<{ id: string }[]>`
@@ -99,7 +105,7 @@ export async function leaveGroups(tx: TransactionSql, gone: Fragment) {
     SELECT id FROM groups g
     WHERE id = ANY (ARRAY(${vacated}))
       AND NOT EXISTS (SELECT FROM group_members WHERE group_id = g.id)`;
-  if (emptied.length === 0) return;
+  if (emptied.length === 0) return [];
   const ids = tx`SELECT jsonb_array_elements_text(
     ${JSON.stringify(emptied.map(({ id }) => id))}::text::jsonb)::uuid`;
   // Revoking an invite deletes its requests (sharing/0003). Deleting a snapshot
@@ -122,6 +128,7 @@ export async function leaveGroups(tx: TransactionSql, gone: Fragment) {
     )
     DELETE FROM group_events WHERE group_id = ANY (ARRAY(${ids}))`;
   await tx`DELETE FROM groups WHERE id = ANY (ARRAY(${ids}))`;
+  return emptied.map(({ id }) => id);
 }
 
 /** Both rotations and takeovers must name exactly the current devices and the next epoch. */
@@ -191,6 +198,8 @@ export function rotateKey(
   deviceId: string,
   rotation: RotateKeyRequest,
   now: () => number,
+  /** Gets the notices of the devices it removes and of its events (SYNC-361.1, 362.1). */
+  news: RoomNews,
 ): Promise<RotateKeyResponse | RemovalRefusal> {
   return sql.begin<RotateKeyResponse | RemovalRefusal>(
     'isolation level read committed',
@@ -210,7 +219,7 @@ export function rotateKey(
         return { error: 'rotation-not-needed' };
       }
 
-      return storeRotation(
+      const stored = await storeRotation(
         tx,
         groupId,
         deviceId,
@@ -219,6 +228,12 @@ export function rotateKey(
         now(),
         'rotation',
       );
+      if ('error' in stored) return stored;
+      for (const removed of rotation.remove) news.outOfGroup(groupId, removed);
+      if (storedNew(group, stored)) {
+        await news.toMembers(tx, groupId, 'ledger', deviceId);
+      }
+      return stored;
     },
   ) as Promise<RotateKeyResponse | RemovalRefusal>;
 }
@@ -233,6 +248,8 @@ export function leaveGroup(
   sql: Sql,
   groupId: string,
   deviceId: string,
+  /** Gets what the group's room is told of the leave (SYNC-362.1, 363.1, SHARING-391.1). */
+  news: RoomNews,
 ): Promise<LeaveGroupResponse | RemovalRefusal> {
   return sql.begin<LeaveGroupResponse | RemovalRefusal>(
     'isolation level read committed',
@@ -240,10 +257,19 @@ export function leaveGroup(
       if (!(await lockMemberGroup(tx, groupId, deviceId))) {
         return { error: 'not-a-member' };
       }
-      await leaveGroups(
+      const deleted = await leaveGroups(
         tx,
         tx`SELECT ${groupId}::uuid AS group_id, ${deviceId}::uuid AS device_id`,
       );
+      news.closeMember(groupId, deviceId);
+      if (deleted.length === 0) {
+        // The others sync, and learn that the group needs a new key.
+        await news.toMembers(tx, groupId, 'ledger', deviceId);
+      } else {
+        // The devices that asked learn that the invite is no longer valid.
+        news.toApplicants(groupId, {});
+        news.closeApplicants(groupId, {});
+      }
       return { deviceId };
     },
   ) as Promise<LeaveGroupResponse | RemovalRefusal>;

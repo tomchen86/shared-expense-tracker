@@ -8,7 +8,8 @@ import {
 } from '@shared-expense/domain/api';
 import type { ISql } from 'postgres';
 import type { Sql } from '../database/connect';
-import { lockMemberGroup, type EventApiRefusal } from './groups';
+import { lockMemberGroup, startsToWait, type EventApiRefusal } from './groups';
+import type { RoomNews } from './room-news';
 
 type Refusal = SnapshotRefusal | EventApiRefusal;
 
@@ -20,6 +21,8 @@ export function storeChunk(
   chunk: SnapshotChunkStoredResponse,
   upload: UploadSnapshotChunkRequest,
   now: () => number,
+  /** Gets the notice to the recipient when this chunk completes its snapshot (SYNC-363.1). */
+  news: RoomNews,
 ): Promise<SnapshotChunkStoredResponse | Refusal> {
   const { snapshotId, index } = chunk;
   const { deviceId: recipient, sequence, epoch, count, content } = upload;
@@ -58,8 +61,17 @@ export function storeChunk(
           (group_id, id, uploader, recipient, epoch, sequence, chunk_count, started_at_ms)
           VALUES (${groupId}, ${snapshotId}, ${uploader}, ${recipient}, ${epoch}, ${sequence}, ${count}, ${now()})`;
       }
-      await tx`INSERT INTO snapshot_chunks (group_id, snapshot_id, chunk_index, content)
-        VALUES (${groupId}, ${snapshotId}, ${index}, decode(${content}, 'hex'))`;
+      // A chunk it already had was answered above, so this one completes the snapshot
+      // when it makes the count.
+      const [complete] = await tx`
+        WITH added AS (
+          INSERT INTO snapshot_chunks (group_id, snapshot_id, chunk_index, content)
+          VALUES (${groupId}, ${snapshotId}, ${index}, decode(${content}, 'hex'))
+        )
+        SELECT 1 FROM snapshot_chunks
+        WHERE group_id = ${groupId} AND snapshot_id = ${snapshotId}
+        HAVING count(*) + 1 = ${count}`;
+      if (complete) news.toDevice(groupId, recipient, 'ledger');
       return chunk;
     },
   ) as Promise<SnapshotChunkStoredResponse | Refusal>;
@@ -83,6 +95,8 @@ export async function readSnapshot(
   groupId: string,
   recipient: string,
   request: number | SnapshotChunkStoredResponse,
+  /** Gets the notice to the others when the question starts the device's wait (SYNC-363.1). */
+  news?: RoomNews,
 ): Promise<SnapshotResponse | SnapshotChunkResponse | Refusal> {
   const member = sql`
     SELECT * FROM (${membersWithSnapshots(sql, groupId)}) m
@@ -106,6 +120,7 @@ export async function readSnapshot(
       epoch: string;
       sequence: string;
       chunk_count: number;
+      snapshot_needed_at_ms: string | null;
     }[]
   >`
     WITH member AS (${member}), marked AS (
@@ -113,9 +128,15 @@ export async function readSnapshot(
       FROM member WHERE m.group_id = ${groupId} AND m.device_id = member.device_id
         AND member.id IS NULL
     )
-    SELECT id, uploader, epoch, sequence, chunk_count FROM member`;
+    SELECT id, uploader, epoch, sequence, chunk_count, snapshot_needed_at_ms
+    FROM member`;
   if (!row) return { error: 'not-a-member' };
-  if (!row.id) return { error: 'no-snapshot' };
+  if (!row.id) {
+    if (news && startsToWait(row.snapshot_needed_at_ms, request)) {
+      await news.toMembers(sql, groupId, 'ledger', recipient);
+    }
+    return { error: 'no-snapshot' };
+  }
   return {
     snapshotId: row.id,
     deviceId: row.uploader,
