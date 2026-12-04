@@ -1583,8 +1583,8 @@ describe('SHARING-344.2', () => {
   });
 });
 
-describe('SHARING-382.1', () => {
-  test('[SHARING-382.1] shows Preparing…, Starting…, Sending… by the chunks acknowledged, then Waiting for your new phone… without Cancel', async () => {
+describe('SHARING-382.2', () => {
+  test('[SHARING-382.2] shows Preparing…, Starting…, Sending… by the chunks acknowledged, then Waiting for your new phone… without Cancel', async () => {
     const dana = await startDana(FOUR_CHUNKS);
     await openMove();
     const peer = newPhoneShowsQr();
@@ -2080,5 +2080,105 @@ describe('SYNC-323.2', () => {
       ),
     );
     expect(await copyOn(dana.phone, brisbane)).toBeUndefined();
+  });
+});
+
+describe('SHARING-386.1', () => {
+  /** Dana's phone has read P, and the API keeps back its answer to the download of Brisbane. */
+  async function syncHeld() {
+    const dana = await startDana();
+    await openMove();
+    const peer = newPhoneShowsQr();
+    const before = alertsShown().length;
+    const from = mark();
+    const release = keepAnswersBack(isDownloadOf(dana.brisbane));
+    await read(peer.pairing);
+    await until(
+      () => groupRequests(dana.brisbane, from).length > 0,
+      'the sync',
+    );
+    expect(moveLines()).toEqual([PREPARING, CANCEL]);
+    return { dana, peer, before, release };
+  }
+
+  test('[SHARING-386.1] goes back at once, shows no alert, connects to no room and leaves no temporary file when Cancel is pressed while the sync has no answer and the answer comes later', async () => {
+    const { dana, peer, before, release } = await syncHeld();
+
+    await pressInMove(CANCEL);
+
+    await waitFor(() => expect(moveLines()).toEqual(SEND_LINES));
+    await release();
+    await settle();
+    await settle();
+    expect(alertsShown()).toHaveLength(before);
+    expect(connections()).toEqual([]);
+    expect(peer.got).toEqual([]);
+    expect(moveLines()).toEqual(SEND_LINES);
+    expect(temporaryFiles(dana.phone)).toEqual([]);
+  });
+
+  test('[SHARING-386.1] shows no alert and connects to no room when Cancel is pressed while the sync has no answer, even 60 seconds later', async () => {
+    const { before } = await syncHeld();
+
+    await pressInMove(CANCEL);
+
+    await waitFor(() => expect(moveLines()).toEqual(SEND_LINES));
+    await msPass(60_000);
+    await settle();
+    expect(alertsShown()).toHaveLength(before);
+    expect(connections()).toEqual([]);
+    expect(moveLines()).toEqual(SEND_LINES);
+  });
+
+  test('[SHARING-386.1] tells the new phone, closes and goes back at once when Cancel is pressed while the approval has no answer, and sends neither start nor a chunk when the API then approves', async () => {
+    const dana = await startDana();
+    await openMove();
+    const peer = await prepared();
+    const from = mark();
+    const before = alertsShown().length;
+    const release = keepAnswersBack(isApproval);
+    await move();
+    await until(() => approvals(from).length === 1, 'the approval');
+
+    await pressInMove(CANCEL);
+
+    await waitFor(() => expect(moveLines()).toEqual(SEND_LINES));
+    expect(peer.texts().at(-1)).toEqual({ type: 'stop' });
+    expect(theConnection().state).toBe('closed by the app');
+    await release();
+    await settle();
+    await settle();
+    expect(alertsShown()).toHaveLength(before);
+    expect(peer.count).toBeUndefined();
+    expect(peer.chunks).toEqual([]);
+    expect(temporaryFiles(dana.phone)).toEqual([]);
+  });
+
+  test('[SHARING-386.1] sends no second approval when Cancel is pressed while the sync after a stale approval has no answer', async () => {
+    const dana = await startDana();
+    await openMove();
+    const peer = await prepared();
+    apiAnswersNext(isApproval, 409, '{"error":"transfer-stale"}');
+    const from = mark();
+    const before = alertsShown().length;
+    const release = keepAnswersBack(isDownloadOf(dana.brisbane));
+    await move();
+    await until(
+      () =>
+        approvals(from).length === 1 &&
+        groupRequests(dana.brisbane, from).length > 0,
+      'the sync after the stale approval',
+    );
+
+    await pressInMove(CANCEL);
+
+    await waitFor(() => expect(moveLines()).toEqual(SEND_LINES));
+    expect(peer.texts().at(-1)).toEqual({ type: 'stop' });
+    expect(theConnection().state).toBe('closed by the app');
+    await release();
+    await settle();
+    await settle();
+    expect(approvals(from)).toHaveLength(1);
+    expect(alertsShown()).toHaveLength(before);
   });
 });

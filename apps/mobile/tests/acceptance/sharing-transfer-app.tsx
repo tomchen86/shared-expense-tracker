@@ -161,6 +161,7 @@ export const sending = (percent: number) => `Sending… ${percent}%`;
 export const WAITING_FOR_NEW = 'Waiting for your new phone…';
 export const WAITING_FOR_OLD = 'Waiting for your old phone…';
 export const receiving = (percent: number) => `Receiving… ${percent}%`;
+export const FINISHING = 'Finishing…';
 
 export const UNABLE_TO_SHOW = 'Unable to Show QR Code';
 export const UNABLE_TO_MOVE = 'Unable to Move Data';

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-共同帳本靠金鑰認手機，內容加密之後才離開手機（ADR-0015、ADR-0022）。這裡有十六塊：`packages/domain` 的加密工具（SHARING-1.1 到 16.1）；手機 app 的裝置身分，和它怎麼替送給 API 的每個請求簽名（SHARING-19.2 到 30.1、43.1、45.1、46.1）；API 怎麼替手機註冊、檢查簽名和限制請求（SHARING-31.2 到 42.1、44.1、47.1 到 51.1）；邀請連結的基礎（SHARING-60.3 到 76.1）；API 怎麼替共同帳本存下邀請和它的名片（SHARING-77.1 到 89.1）；手機 app 怎麼讓群組變成共同帳本、建立和撤回邀請（SHARING-90.1 到 111.1）；API 怎麼替邀請存下加入的申請（SHARING-112.1 到 122.1）；手機 app 怎麼讓拿到邀請連結的人看到群組、選自己是誰、送出申請並等待同意（SHARING-123.1 到 145.1）；API 怎麼讓成員手機列出、同意和拒絕申請，並告訴申請的手機結果（SHARING-170.1 到 188.1）；手機 app 怎麼讓成員同意或拒絕申請、讓申請的手機得知結果並加入（SHARING-190.2 到 229.1）；API 怎麼讓成員手機移除別的成員手機、退出和換鑰匙（SHARING-250.1 到 265.1）；手機 app 怎麼移除有手機的成員、退出、替群組換鑰匙和拿到新的鑰匙（SHARING-270.1 到 289.1）；API 怎麼讓成員手機在同一個請求裡同意接手、移除舊手機和換鑰匙（SHARING-300.1 到 308.1）；和手機 app 怎麼讓人接手已經有手機的成員、讓成員同意接手，以及授權失效的手機怎麼換一個新的裝置身分（SHARING-320.1 到 330.1）；配對碼、驗證碼、打包、換機的 API 和它的房間（SHARING-311.2 到 319.2、329.2、334.1 到 337.2、363.1 到 371.1）；和手機 app 怎麼顯示和掃 QR code、把資料和共同帳本裡的位置即時搬到新手機（SHARING-340.2 到 362.3、373.1 到 385.1）。手機 app 和 API 用 `packages/domain` 的同一個函式組出要簽的 bytes（SHARING-17.1、18.1）。裝置身分和簽名沒有畫面：授權失效的手機除了不能邀請（SHARING-106.1）之外畫面上顯示什麼，不在這裡。
+共同帳本靠金鑰認手機，內容加密之後才離開手機（ADR-0015、ADR-0022）。這裡有十六塊：`packages/domain` 的加密工具（SHARING-1.1 到 16.1）；手機 app 的裝置身分，和它怎麼替送給 API 的每個請求簽名（SHARING-19.2 到 30.1、43.1、45.1、46.1）；API 怎麼替手機註冊、檢查簽名和限制請求（SHARING-31.2 到 42.1、44.1、47.1 到 51.1）；邀請連結的基礎（SHARING-60.3 到 76.1）；API 怎麼替共同帳本存下邀請和它的名片（SHARING-77.1 到 89.1）；手機 app 怎麼讓群組變成共同帳本、建立和撤回邀請（SHARING-90.1 到 111.1）；API 怎麼替邀請存下加入的申請（SHARING-112.1 到 122.1）；手機 app 怎麼讓拿到邀請連結的人看到群組、選自己是誰、送出申請並等待同意（SHARING-123.1 到 145.1）；API 怎麼讓成員手機列出、同意和拒絕申請，並告訴申請的手機結果（SHARING-170.1 到 188.1）；手機 app 怎麼讓成員同意或拒絕申請、讓申請的手機得知結果並加入（SHARING-190.2 到 229.1）；API 怎麼讓成員手機移除別的成員手機、退出和換鑰匙（SHARING-250.1 到 265.1）；手機 app 怎麼移除有手機的成員、退出、替群組換鑰匙和拿到新的鑰匙（SHARING-270.1 到 289.1）；API 怎麼讓成員手機在同一個請求裡同意接手、移除舊手機和換鑰匙（SHARING-300.1 到 308.1）；和手機 app 怎麼讓人接手已經有手機的成員、讓成員同意接手，以及授權失效的手機怎麼換一個新的裝置身分（SHARING-320.1 到 330.1）；配對碼、驗證碼、打包、換機的 API 和它的房間（SHARING-311.2 到 319.2、329.2、334.1 到 337.2、363.1 到 371.1）；和手機 app 怎麼顯示和掃 QR code、把資料和共同帳本裡的位置即時搬到新手機（SHARING-340.2 到 362.3、373.1 到 387.1）。手機 app 和 API 用 `packages/domain` 的同一個函式組出要簽的 bytes（SHARING-17.1、18.1）。裝置身分和簽名沒有畫面：授權失效的手機除了不能邀請（SHARING-106.1）之外畫面上顯示什麼，不在這裡。
 
 加密工具：用鑰匙加密和解密內容、用私鑰簽名、把內容裝成只有另一支手機打得開的 box，以及從密鑰材料導出金鑰。工具放在 `packages/domain` 自己的入口，給手機 app 用；它不存任何東西、不連網路，也不自己產生鑰匙、私鑰、nonce 或 salt（SHARING-14.1）。演算法是 XChaCha20-Poly1305（draft-irtf-cfrg-xchacha-03）、Ed25519（RFC 8032）、X25519（RFC 7748）和 HKDF-SHA-256（RFC 5869）。bytes 是一個 `Uint8Array`，以十六進位寫出：`0x01` 是一個 byte，沒有 `0x` 的一串是依序的 bytes，`…` 是省略的部分。鑰匙是 32 bytes 的對稱金鑰。nonce 是呼叫者給的 24 bytes，每次加密或裝 box 都要是新的隨機值。附加資料是一段不加密、但解密時要給出一模一樣的 bytes，可以是空的。密文是 SHARING-1.1 的格式，它的第一個 byte 是格式版本。簽名私鑰是 32 bytes 的 Ed25519 私鑰，box 私鑰是 32 bytes 的 X25519 私鑰，各有一把 32 bytes 的公開金鑰（SHARING-5.1、7.1）。共享密鑰是 X25519 用一把 box 私鑰和另一把 box 公開金鑰算出的 32 bytes。box 是交出方裝給收受方的密文（SHARING-8.1）：情境是裝 box 時給的一段 bytes，可以是空的；salt 是裝 box 時可以再給的 32 bytes；打開時兩者都要和裝的時候一樣。密鑰材料是導出金鑰的來源，用途是用來區分金鑰的一段 bytes，兩者都可以是字串（SHARING-12.1）。解密密文或打開 box 有兩種失敗：解不開（SHARING-3.1、10.1、11.1）和不認得格式版本（SHARING-4.2），兩種都不回傳任何內容。`packages/domain` 拒絕，是丟出錯誤，不產出任何結果。不是 bytes 的輸入一律先被拒絕（SHARING-16.1），只有導出金鑰的密鑰材料和用途也可以是字串；其他的規則說的都是這樣的輸入。沒給一個輸入，是指沒有它，或它是 `undefined`；只有 salt 可以不給。SHARING-15.1 列出的輸入（鑰匙、私鑰、nonce、box 的 salt 和裝 box 時收受方的公開金鑰）長度不對時也一律先被拒絕；要解密的 bytes、要打開的 box 和交出方的公開金鑰不管多長，都照其他的規則回報。
 
@@ -70,7 +70,7 @@ API 的情境（SHARING-77.1 到 89.1）沿用 sync 的 API 情境：T、Taylor 
 
 換機的 API 的情境沿用移除的 API 的情境：Brisbane 沒有邀請、沒有事件，鑰匙世代是 1，不需要換鑰匙，Taylor 的手機、Casey 的手機和 Dana 的手機是它的成員手機。除非另外說明：Dana 的手機不是別的群組的成員手機；新手機是另一支註冊過的手機，裝置 ID 是 `6ba7b810-9dad-41d1-80b4-00c04fd430c8`，不是任何群組的成員手機；X 是 32 bytes 的隨機 bytes 的十六進位寫法，當成換機 ID；E 是一個 200 bytes 的事件。「新手機開始 X」是新手機在 T 送 `PUT /transfers/<X>`，沒有內容。「Dana 同意 X」是新手機開始 X 之後，Dana 的手機在 T+500 送 `POST /transfers/<X>/approval`，內容是 `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","epoch":1,"cursor":0}]}`。「新手機完成 X」是 Dana 同意 X 之後，新手機在 T+1,000 送 `POST /transfers/<X>/finish`，內容是 `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","events":[{"id":"<E 的事件 ID>","content":"<E 的內容的十六進位>"}]}]}`。「連上 X」是送 `GET /transfers/<X>/socket` 的升級請求；「連著 X」是它得到了 101，連線還開著；除非另外說明，新手機先連上，Dana 的手機再連上。別的換機的請求沒有另外說明的欄位和它們一樣。H 是一小時，3,600,000 毫秒。
 
-手機 app 換機（SHARING-340.2 到 362.3、SHARING-373.1 到 385.1）：入口是 Settings 根畫面 DATA 區塊的「Move to a New Phone」（shell 的 SHELL-71.3），它推入標題是「Move to a New Phone」的畫面。這支手機在共同帳本裡時，那個畫面讓它掃新手機的 QR code（舊手機那一邊）；不在任何共同帳本裡時，讓它顯示 QR code（新手機那一邊）。等著完成換機的共同帳本，是新手機取代了全部資料、API 還沒有回答換機好了的共同帳本（SHARING-352.2、SHARING-355.2）；它不是唯讀副本，這支手機在它裡面。換機正在進行，在新手機是從按「Show QR Code」起，在舊手機是從讀到配對碼起（掃到它，或按「Continue」），到這一次結束：使用者按「Cancel」、跳出結束這一次的提示框，或新手機取代全部資料之後完成換機的請求有了結果或等不到回應。舊手機那一邊的情境裡，這支手機是 Dana 的手機：名字是 Dana，Brisbane 是它的共同帳本，它是裡面的成員 Dana，名冊裡有它自己的紀錄（裝置 ID 是 D），鑰匙世代是 1，同步過，沒有待上傳的事件，系統已經允許 app 用相機；手機第一個偏好的語言和地區是英文（美國），裝置在台北，手機的時鐘和 API 的時間都是 T，也就是 `2026-11-18T06:32:00Z`。那裡的對方是測試扮演的新手機：它開始了換機 X，連著 X，P 是 X 和它的 box 公開金鑰寫成的配對碼，它畫面上的驗證碼是 `482915`；除非另外說明，API 照 SHARING-368.1 回答同意了，對方收到用 `482915` 裝的 box 回 `ready`、用別的驗證碼裝的回 `wrong-code`，每收到一塊回它的 `ack`。「Dana 的手機讀到 P」是在掃描器讀到內容是 P 的 QR code；「準備好了」是它照 SHARING-341.2、SHARING-342.2 和 SHARING-377.1 做到顯示驗證碼的欄位；「搬完了」是接著輸入 `482915`、按「Move to New Phone」，每一塊都被確認，對方再送 `done`。新手機那一邊的情境裡，這支手機是新手機：剛裝好 app、還沒有裝置身分的手機，除非另外說明；「顯示了 QR code」是它在 T 按「Show QR Code」，API 回答開始了，連上了房間。那裡的對方是測試扮演的 Dana 的手機：「Dana 的手機送來資料」是對方連上 X、送 `hello`，用新手機畫面上的驗證碼裝好打包金鑰的 box 送 `key`，收到 `ready` 之後送 `start`，再一塊一塊送，每一塊收到 `ack` 才送下一塊；它的打包裡有 Brisbane、Dana 的個人支出 Coffee 4.50 USD 和鑰匙世代 1 的群組鑰匙，API 上 Dana 的手機同意了 X。
+手機 app 換機（SHARING-340.2 到 362.3、SHARING-373.1 到 387.1）：入口是 Settings 根畫面 DATA 區塊的「Move to a New Phone」（shell 的 SHELL-71.3），它推入標題是「Move to a New Phone」的畫面。這支手機在共同帳本裡時，那個畫面讓它掃新手機的 QR code（舊手機那一邊）；不在任何共同帳本裡時，讓它顯示 QR code（新手機那一邊）。等著完成換機的共同帳本，是新手機取代了全部資料、API 還沒有回答換機好了的共同帳本（SHARING-352.2、SHARING-355.2）；它不是唯讀副本，這支手機在它裡面。換機正在進行，在新手機是從按「Show QR Code」起，在舊手機是從讀到配對碼起（掃到它，或按「Continue」），到這一次結束：使用者按「Cancel」、跳出結束這一次的提示框，或新手機取代全部資料之後完成換機的請求有了結果或等不到回應。舊手機那一邊的情境裡，這支手機是 Dana 的手機：名字是 Dana，Brisbane 是它的共同帳本，它是裡面的成員 Dana，名冊裡有它自己的紀錄（裝置 ID 是 D），鑰匙世代是 1，同步過，沒有待上傳的事件，系統已經允許 app 用相機；手機第一個偏好的語言和地區是英文（美國），裝置在台北，手機的時鐘和 API 的時間都是 T，也就是 `2026-11-18T06:32:00Z`。那裡的對方是測試扮演的新手機：它開始了換機 X，連著 X，P 是 X 和它的 box 公開金鑰寫成的配對碼，它畫面上的驗證碼是 `482915`；除非另外說明，API 照 SHARING-368.1 回答同意了，對方收到用 `482915` 裝的 box 回 `ready`、用別的驗證碼裝的回 `wrong-code`，每收到一塊回它的 `ack`。「Dana 的手機讀到 P」是在掃描器讀到內容是 P 的 QR code；「準備好了」是它照 SHARING-341.2、SHARING-342.2 和 SHARING-377.1 做到顯示驗證碼的欄位；「搬完了」是接著輸入 `482915`、按「Move to New Phone」，每一塊都被確認，對方再送 `done`。新手機那一邊的情境裡，這支手機是新手機：剛裝好 app、還沒有裝置身分的手機，除非另外說明；「顯示了 QR code」是它在 T 按「Show QR Code」，API 回答開始了，連上了房間。那裡的對方是測試扮演的 Dana 的手機：「Dana 的手機送來資料」是對方連上 X、送 `hello`，用新手機畫面上的驗證碼裝好打包金鑰的 box 送 `key`，收到 `ready` 之後送 `start`，再一塊一塊送，每一塊收到 `ack` 才送下一塊；它的打包裡有 Brisbane、Dana 的個人支出 Coffee 4.50 USD 和鑰匙世代 1 的群組鑰匙，API 上 Dana 的手機同意了 X。
 
 ## Requirements
 
@@ -7069,7 +7069,7 @@ WHEN 完成換機的請求和別的請求同時到——同一個請求再送一
 
 ### Requirement: SHARING-340.2 Move to a New Phone 照這支手機在不在共同帳本裡顯示
 
-WHEN 使用者在 Settings 根畫面點「Move to a New Phone」（shell 的 SHELL-71.3），the mobile app SHALL 在 Settings 分頁推入標題是「Move to a New Phone」的畫面，內容照打開時的本機資料，之後本機資料變了也跟著變。這支手機有等著完成換機的共同帳本時照 SHARING-357.2；換機正在進行時照那時的那一條（SHARING-373.1、SHARING-377.1、SHARING-378.1 和 SHARING-382.1）。否則，這支手機在至少一個共同帳本裡時，是舊手機那一邊，由上而下是：「Move everything on this phone to a new phone, including your place in your shared groups. Afterward, this phone keeps your personal expenses and a read-only copy of each shared group.」；「On the new phone, go to Settings > Move to a New Phone and tap Show QR Code. Then scan it here.」；角色為 button、名稱為「Scan QR Code」的按鈕；「Can't scan? On the new phone, tap Share Code, send the code to this phone, and paste it here.」；一個文字欄位，無障礙名稱是「Code from New Phone」，提示文字是「Paste code」，不自動修正拼字，也不自動大寫；和角色為 button、名稱為「Continue」的按鈕。否則是新手機那一邊，由上而下是：「Move everything from your old phone to this one, including your place in your shared groups.」；「Tap Show QR Code. Then, on your old phone, go to Settings > Move to a New Phone and scan it.」；角色為 button、名稱為「Show QR Code」的按鈕；和「This moves a phone that is in a shared group. To move only personal expenses, use Export Data on the old phone and Import Data on this one.」。打開這個畫面不送任何請求，也不問相機的權限。
+WHEN 使用者在 Settings 根畫面點「Move to a New Phone」（shell 的 SHELL-71.3），the mobile app SHALL 在 Settings 分頁推入標題是「Move to a New Phone」的畫面，內容照打開時的本機資料，之後本機資料變了也跟著變。這支手機有等著完成換機的共同帳本時照 SHARING-357.2；換機正在進行時照那時的那一條（SHARING-373.1、SHARING-377.1、SHARING-378.1 和 SHARING-382.2）。否則，這支手機在至少一個共同帳本裡時，是舊手機那一邊，由上而下是：「Move everything on this phone to a new phone, including your place in your shared groups. Afterward, this phone keeps your personal expenses and a read-only copy of each shared group.」；「On the new phone, go to Settings > Move to a New Phone and tap Show QR Code. Then scan it here.」；角色為 button、名稱為「Scan QR Code」的按鈕；「Can't scan? On the new phone, tap Share Code, send the code to this phone, and paste it here.」；一個文字欄位，無障礙名稱是「Code from New Phone」，提示文字是「Paste code」，不自動修正拼字，也不自動大寫；和角色為 button、名稱為「Continue」的按鈕。否則是新手機那一邊，由上而下是：「Move everything from your old phone to this one, including your place in your shared groups.」；「Tap Show QR Code. Then, on your old phone, go to Settings > Move to a New Phone and scan it.」；角色為 button、名稱為「Show QR Code」的按鈕；和「This moves a phone that is in a shared group. To move only personal expenses, use Export Data on the old phone and Import Data on this one.」。打開這個畫面不送任何請求，也不問相機的權限。
 
 #### Scenario: 在共同帳本裡的手機
 
@@ -7093,7 +7093,7 @@ WHEN 使用者在 Settings 根畫面點「Move to a New Phone」（shell 的 SHE
 
 ### Requirement: SHARING-373.1 按 Show QR Code 時開始換機、連上房間，顯示配對碼的 QR code
 
-WHEN 使用者按「Show QR Code」，而這支手機沒有被 SHARING-362.3 擋下，the mobile app SHALL 用 `expo-crypto` 的 `getRandomValues` 或 `getRandomBytesAsync` 給的 32 bytes 當換機 ID（寫成 64 個小寫十六進位字元），送開始換機的請求（SHARING-367.1）——這支手機沒有裝置身分時，這是它第一個請求，所以先產生裝置身分並註冊（SHARING-20.1、SHARING-22.1）——API 回答開始了之後，連上那個換機的房間（SHARING-369.1），升級請求帶著和別的請求一樣寫法的簽名（SHARING-25.1），沒有內容；連上之後畫面由上而下顯示：配對碼（SHARING-363.1；換機 ID 和這支手機的 box 公開金鑰，SHARING-136.1）的 QR code，無障礙名稱是「Move QR code」；「On your old phone, go to Settings > Move to a New Phone and scan this code.」；角色為 button、名稱為「Share Code」的按鈕；「If the old phone can't scan, share the code to it and paste it there.」；和角色為 button、名稱為「Cancel」的按鈕。從按下到連上之前，畫面是 SHARING-382.1 的「Preparing…」。seed 和 box 私鑰不在配對碼裡，也不在任何請求和訊息裡。IF 開始換機的請求沒有得到回應、app 建置時沒有給 API 的網址，或房間連不上，THEN the mobile app SHALL 不顯示 QR code，跳出標題「Unable to Show QR Code」的提示框，內容「Connect to the internet and try again.」；IF 開始換機的請求被拒絕或得到看不懂的回應，THEN 內容是「Something went wrong. Try again.」。這兩種之後畫面回到 SHARING-340.2 的新手機那一邊，本機資料除了裝置身分都不變。
+WHEN 使用者按「Show QR Code」，而這支手機沒有被 SHARING-362.3 擋下，the mobile app SHALL 用 `expo-crypto` 的 `getRandomValues` 或 `getRandomBytesAsync` 給的 32 bytes 當換機 ID（寫成 64 個小寫十六進位字元），送開始換機的請求（SHARING-367.1）——這支手機沒有裝置身分時，這是它第一個請求，所以先產生裝置身分並註冊（SHARING-20.1、SHARING-22.1）——API 回答開始了之後，連上那個換機的房間（SHARING-369.1），升級請求帶著和別的請求一樣寫法的簽名（SHARING-25.1），沒有內容；連上之後畫面由上而下顯示：配對碼（SHARING-363.1；換機 ID 和這支手機的 box 公開金鑰，SHARING-136.1）的 QR code，無障礙名稱是「Move QR code」；「On your old phone, go to Settings > Move to a New Phone and scan this code.」；角色為 button、名稱為「Share Code」的按鈕；「If the old phone can't scan, share the code to it and paste it there.」；和角色為 button、名稱為「Cancel」的按鈕。從按下到連上之前，畫面是 SHARING-382.2 的「Preparing…」。seed 和 box 私鑰不在配對碼裡，也不在任何請求和訊息裡。IF 開始換機的請求沒有得到回應、app 建置時沒有給 API 的網址，或房間連不上，THEN the mobile app SHALL 不顯示 QR code，跳出標題「Unable to Show QR Code」的提示框，內容「Connect to the internet and try again.」；IF 開始換機的請求被拒絕或得到看不懂的回應，THEN 內容是「Something went wrong. Try again.」。這兩種之後畫面回到 SHARING-340.2 的新手機那一邊，本機資料除了裝置身分都不變。
 
 #### Scenario: 顯示
 
@@ -7316,7 +7316,7 @@ WHEN SHARING-341.2 的同步之後可以往下做，the mobile app SHALL 把這�
 
 ### Requirement: SHARING-377.1 打包好了之後連上房間、送 hello，等使用者輸入驗證碼
 
-WHEN 打包好了，the mobile app SHALL 連上配對碼的換機 ID 的房間（SHARING-369.1），升級請求帶著和別的請求一樣寫法的簽名（SHARING-25.1），連上之後送 `{"type":"hello","boxKey":"<這支手機的 box 公開金鑰>"}`（SHARING-136.1、SHARING-366.1），畫面由上而下顯示：「Enter the code shown on your new phone.」；一個文字欄位，無障礙名稱是「Verification Code」，用數字鍵盤；角色為 button、名稱為「Move to New Phone」的按鈕，欄位裡是驗證碼（SHARING-364.1）時才可以按；和角色為 button、名稱為「Cancel」的按鈕。從讀到配對碼到這裡，畫面是 SHARING-382.1 的「Preparing…」。IF 房間連不上，THEN the mobile app SHALL 刪掉暫存檔，跳出標題「Unable to Move Data」的提示框，內容「This phone couldn't reach your new phone. Make sure it still shows the QR code, or show a new one, then try again.」，畫面回到 SHARING-340.2。到這裡這支手機送出去的只有它的 box 公開金鑰。
+WHEN 打包好了，the mobile app SHALL 連上配對碼的換機 ID 的房間（SHARING-369.1），升級請求帶著和別的請求一樣寫法的簽名（SHARING-25.1），連上之後送 `{"type":"hello","boxKey":"<這支手機的 box 公開金鑰>"}`（SHARING-136.1、SHARING-366.1），畫面由上而下顯示：「Enter the code shown on your new phone.」；一個文字欄位，無障礙名稱是「Verification Code」，用數字鍵盤；角色為 button、名稱為「Move to New Phone」的按鈕，欄位裡是驗證碼（SHARING-364.1）時才可以按；和角色為 button、名稱為「Cancel」的按鈕。從讀到配對碼到這裡，畫面是 SHARING-382.2 的「Preparing…」。IF 房間連不上，THEN the mobile app SHALL 刪掉暫存檔，跳出標題「Unable to Move Data」的提示框，內容「This phone couldn't reach your new phone. Make sure it still shows the QR code, or show a new one, then try again.」，畫面回到 SHARING-340.2。到這裡這支手機送出去的只有它的 box 公開金鑰。
 
 #### Scenario: 連上並送 hello
 
@@ -7388,7 +7388,7 @@ WHEN 使用者按「Move to New Phone」，the mobile app SHALL 用打包金鑰�
 
 ### Requirement: SHARING-380.1 新手機打開 box：對了回 ready，不對回 wrong-code，第五次不對就結束
 
-WHEN 新手機顯示著驗證碼，對方送來 `key`，the mobile app SHALL 照 SHARING-365.1 用這支手機的 box 私鑰、`hello` 的公開金鑰、換機 ID 和畫面上的驗證碼打開它的 box：打得開時記下打包金鑰，送 `{"type":"ready"}`，畫面照 SHARING-382.1；打不開時送 `{"type":"wrong-code"}`，畫面和驗證碼都不變。IF 這是這一次換機第五個打不開的 box，THEN the mobile app SHALL 不送 `wrong-code`，照 SHARING-349.2 結束這一次換機，提示框的內容是「The wrong code was entered too many times. Show a new QR code and try again. Your data was not changed.」。所以不知道畫面上那六個數字的手機，一次換機最多試五次。
+WHEN 新手機顯示著驗證碼，對方送來 `key`，the mobile app SHALL 照 SHARING-365.1 用這支手機的 box 私鑰、`hello` 的公開金鑰、換機 ID 和畫面上的驗證碼打開它的 box：打得開時記下打包金鑰，送 `{"type":"ready"}`，畫面照 SHARING-382.2；打不開時送 `{"type":"wrong-code"}`，畫面和驗證碼都不變。IF 這是這一次換機第五個打不開的 box，THEN the mobile app SHALL 不送 `wrong-code`，照 SHARING-349.2 結束這一次換機，提示框的內容是「The wrong code was entered too many times. Show a new QR code and try again. Your data was not changed.」。所以不知道畫面上那六個數字的手機，一次換機最多試五次。
 
 #### Scenario: 對的驗證碼
 
@@ -7546,14 +7546,24 @@ IF 新手機在收滿每一塊之前，或檢查打包時有下面的情況，TH
 - **WHEN** 打包裡的匯出檔的 migration 紀錄比這支手機的 app 少最後一筆
 - **THEN** 照常跳出確認框，按「Replace」之後本機資料是升級過的
 
-### Requirement: SHARING-382.1 換機進行中，兩支手機都顯示進行到哪裡
+### Requirement: SHARING-382.2 換機進行中，兩支手機都顯示進行到哪裡
 
-WHILE 換機正在進行，而畫面不是 QR code（SHARING-373.1）、驗證碼（SHARING-378.1）或驗證碼的欄位（SHARING-377.1），the mobile app SHALL 在 Move to a New Phone 顯示一行進度和角色為 button、名稱為「Cancel」的按鈕，沒有能開始另一次換機的按鈕。新手機：從按「Show QR Code」到連上是「Preparing…」；送過 `ready`、還沒有收到 `start` 是「Waiting for your old phone…」；收到 `start` 之後是「Receiving… <百分比>%」，百分比是解開了的塊數乘以 100 除以塊數，無條件捨去。舊手機：從讀到配對碼到顯示驗證碼的欄位是「Preparing…」；對方回 `ready` 之後、送 `start` 之前是「Starting…」；送了 `start` 之後是「Sending… <百分比>%」，百分比是對方確認了的塊數乘以 100 除以塊數，無條件捨去；每一塊都被確認之後是「Waiting for your new phone…」，這時沒有「Cancel」：資料都在新手機上了，接下來由它決定。
+WHILE 換機正在進行，而畫面不是 QR code（SHARING-373.1）、驗證碼（SHARING-378.1）或驗證碼的欄位（SHARING-377.1），the mobile app SHALL 在 Move to a New Phone 顯示一行進度，沒有能開始另一次換機的按鈕；那一行底下是角色為 button、名稱為「Cancel」的按鈕，下面說沒有的那幾個時候除外。新手機：從按「Show QR Code」到連上是「Preparing…」；送過 `ready`、還沒有收到 `start` 是「Waiting for your old phone…」；收到 `start` 之後是「Receiving… <百分比>%」，百分比是解開了的塊數乘以 100 除以塊數，無條件捨去；收滿每一塊之後是「Receiving… 100%」，到使用者回答確認框（SHARING-351.2）或這一次換機結束為止，這時沒有「Cancel」：要取消就按確認框的「Cancel」；使用者按了「Replace」之後是「Finishing…」，到這一次換機結束為止，也沒有「Cancel」：資料已經取代了，等的只有完成換機的請求（SHARING-354.2、SHARING-355.2）。舊手機：從讀到配對碼到顯示驗證碼的欄位是「Preparing…」；對方回 `ready` 之後、送 `start` 之前是「Starting…」；送了 `start` 之後是「Sending… <百分比>%」，百分比是對方確認了的塊數乘以 100 除以塊數，無條件捨去；每一塊都被確認之後是「Waiting for your new phone…」，這時沒有「Cancel」：資料都在新手機上了，接下來由它決定。
 
 #### Scenario: 新手機收三塊
 
 - **WHEN** 新手機送過 `ready`；對方送 `{"type":"start","count":3}`，再一塊一塊送
 - **THEN** 收到 `start` 之前是「Waiting for your old phone…」；之後依序是「Receiving… 0%」、「Receiving… 33%」和「Receiving… 66%」，第三塊之後跳出確認框；這幾行底下都有「Cancel」，沒有「Show QR Code」
+
+#### Scenario: 新手機收滿之後
+
+- **WHEN** Dana 的手機送來資料，打包是一塊；確認框開著
+- **THEN** 那一行是「Receiving… 100%」，底下沒有「Cancel」，也沒有「Show QR Code」
+
+#### Scenario: 按了 Replace 之後
+
+- **WHEN** 接著按「Replace」，完成換機的請求還沒有得到回應
+- **THEN** 那一行是「Finishing…」，底下沒有「Cancel」，也沒有「Show QR Code」
 
 #### Scenario: 舊手機送四塊
 
@@ -7902,6 +7912,54 @@ WHILE 換機正在進行——新手機從按「Show QR Code」起，舊手機�
 
 - **WHEN** 打開 Move to a New Phone，什麼都沒有按
 - **THEN** app 沒有請系統保持螢幕開著
+
+### Requirement: SHARING-386.1 請求還沒有結果時按 Cancel，當下就結束，之後不再送這一次換機的請求和訊息
+
+WHEN 使用者按「Cancel」時，這一次換機有請求還沒有結果——註冊、開始換機的請求、SHARING-341.2 的同步和它接著做的那些、連上房間的升級請求，或同意的請求——the mobile app SHALL 當下就照 SHARING-384.1 結束這一次換機，不等那個請求：畫面在按下時回到 SHARING-340.2，對方連著時送 `{"type":"stop"}` 再關閉連線，刪掉暫存檔；那個請求之後不管是成功、被拒絕、沒有得到回應還是等到了期限（SHARING-359.2），都不跳出提示框。按下之後，這一次換機還沒有送出的請求和訊息都不送，那一則 `stop` 除外：不送開始換機的請求，不連上房間，不送 `hello`，不送同意的請求——SHARING-381.1 再做一次的那一個也是——不送 `start` 和任何一塊。升級請求在按下之後才得到 101 的，連線馬上關閉，不送任何訊息。已經送出的請求不收回：開始了的換機和送到了的同意留在 API 上，沒有人用，到它們過期（SHARING-313.2）；同步寫下的本機資料和註冊好的裝置身分照常留著（SHARING-373.1）。按下之後就可以開始另一次換機。使用者按了取消之後，app 不替他送出同意，也不拿一個他已經放棄的請求的結果來打擾他。
+
+#### Scenario: 新手機，開始換機的請求一直沒有回應
+
+- **WHEN** 新手機按「Show QR Code」，開始換機的請求還沒有得到回應；按「Cancel」；之後 60,000 毫秒過去
+- **THEN** 按下時畫面就是新手機那一邊；一直沒有提示框；API 沒有收到連上的請求
+
+#### Scenario: 新手機，取消之後 API 才回答
+
+- **WHEN** 新手機按「Show QR Code」，開始換機的請求還沒有得到回應；按「Cancel」；之後 API 回答開始了
+- **THEN** 沒有 QR code，沒有提示框；API 沒有收到連上的請求
+
+#### Scenario: 取消之後再顯示一次
+
+- **WHEN** 接著再按「Show QR Code」，API 照常回答
+- **THEN** 顯示 QR code，它的換機 ID 和前一個不同
+
+#### Scenario: 舊手機準備中
+
+- **WHEN** Dana 的手機讀到 P，Brisbane 的下載還沒有得到回應；按「Cancel」；之後下載得到回應
+- **THEN** 按下時畫面就是舊手機那一邊；沒有提示框；API 沒有收到連上 X 的請求；手機上沒有留下暫存檔
+
+#### Scenario: 舊手機準備中，同步一直沒有回應
+
+- **WHEN** Dana 的手機讀到 P，Brisbane 的下載還沒有得到回應；按「Cancel」；之後 60,000 毫秒過去
+- **THEN** 一直沒有提示框；API 沒有收到連上 X 的請求
+
+#### Scenario: 同意的請求還沒有回答
+
+- **WHEN** 對方回 `ready` 之後，同意的請求還沒有得到回應；Dana 的手機按「Cancel」；之後 API 回答同意了
+- **THEN** 按下時對方收到 `{"type":"stop"}`，連線關閉，畫面是舊手機那一邊；沒有提示框；對方沒有收到 `start` 和任何一塊
+
+#### Scenario: 再做一次的時候
+
+- **WHEN** API 對第一個同意的請求回答換機作廢了，Dana 的手機再同步，Brisbane 的下載還沒有得到回應；按「Cancel」；之後下載得到回應
+- **THEN** 對方收到 `{"type":"stop"}`，連線關閉；API 只收到一個同意的請求；沒有提示框
+
+### Requirement: SHARING-387.1 新手機收滿之後寫不出暫存檔時告訴對方，並說明，資料不變
+
+IF 新手機收滿每一塊之後，打包裡的匯出檔寫不成暫存檔（SHARING-348.2）——放它的資料夾建不出來也算——THEN the mobile app SHALL 照 SHARING-349.2 結束這一次換機：對方連著時送 `{"type":"stop"}`，關閉連線，不跳出確認框，本機資料和 secure store 都不變，刪掉這一次已經寫下的暫存檔，畫面回到 SHARING-340.2，並跳出標題「Unable to Move Data」的提示框，內容「Your data could not be moved. Your data was not changed.」，和 SHARING-352.2 寫不進去時的同一句。手機沒有空間時最先碰到的就是這裡：打包最多 64 MiB。舊手機照 SHARING-384.1 得知對方停下來了，仍在它的共同帳本裡。
+
+#### Scenario: 手機沒有空間放暫存檔
+
+- **WHEN** 新手機沒有空間放暫存檔；Dana 的手機送來資料
+- **THEN** 沒有確認框；跳出「Unable to Move Data」，內容是「Your data could not be moved. Your data was not changed.」；對方收到 `{"type":"stop"}`，連線關閉；畫面是新手機那一邊；本機資料沒有變
 
 ### Requirement: SHARING-360.2 換機之後，新手機就是原本那位成員，每支手機一模一樣
 
