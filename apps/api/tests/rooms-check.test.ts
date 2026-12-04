@@ -27,6 +27,9 @@ test(
     const code = await new Promise((resolve) => child.once('exit', resolve));
 
     expect(output).toContain('ok    both sides connect');
+    expect(output).toContain(
+      "ok    an upgrade that names a room's kind, seat or side in headers of its own is refused as one with none\n",
+    );
     expect(output).toContain('ok    the largest transfer: 256 chunks');
     expect(output).toContain(
       "ok    a member device connects to the group's room",

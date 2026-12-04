@@ -17,7 +17,11 @@ export const ROOM_TEXT_MAX_BYTES = 1_024;
 /** The most messages one connection sends. */
 export const ROOM_MESSAGE_LIMIT = 300;
 
-/** The header that tells a room which side an upgrade is for. */
+/**
+ * The header that tells a room which side an upgrade is for. Like every header the
+ * Worker tells a room something in, it starts with `x-room-`, which the Worker drops
+ * from what a phone sends (workers-room.ts).
+ */
 export const ROOM_SIDE_HEADER = 'x-room-side';
 
 /**

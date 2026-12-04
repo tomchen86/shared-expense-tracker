@@ -48,11 +48,33 @@ declare const WebSocketRequestResponsePair: new (
   response: string,
 ) => unknown;
 
-/** The header that tells a room it is a group's, and the tag of a group's connections. */
+/**
+ * What the Worker tells a room is in headers that start with this: the kind of room, a
+ * transfer connection's side (`ROOM_SIDE_HEADER`) and a group connection's seat. Only the
+ * Worker sets them: every request to a room drops the ones the phone sent (`toRoom`).
+ */
+const ROOM_HEADER_PREFIX = 'x-room-';
+/** The header that says which kind of room a request is for. */
+const ROOM_KIND_HEADER = `${ROOM_HEADER_PREFIX}kind`;
+/** The kinds of room, and the tag of a group's connections. */
 const GROUP = 'group';
-const ROOM_KIND_HEADER = 'x-room-kind';
+const TRANSFER = 'transfer';
 /** The header of an upgrade to a group's room: the connection's seat, as JSON. */
-const GROUP_SEAT_HEADER = 'x-room-seat';
+const GROUP_SEAT_HEADER = `${ROOM_HEADER_PREFIX}seat`;
+
+/**
+ * `request` as the Worker hands it to a room: without any `x-room-` header the phone sent,
+ * which would otherwise choose the room's kind, a seat or a side, and with the Worker's.
+ */
+function toRoom(request: Request, said: Record<string, string>): Request {
+  const headers = new Headers();
+  for (const [name, value] of request.headers) {
+    if (!name.toLowerCase().startsWith(ROOM_HEADER_PREFIX))
+      headers.append(name, value);
+  }
+  for (const [name, value] of Object.entries(said)) headers.set(name, value);
+  return new Request(request, { headers });
+}
 
 const isGroup = (
   attachment: Attachment | null,
@@ -72,11 +94,12 @@ export function joinRoom(
   side: RoomSide,
   request: Request,
 ): Promise<Response> {
-  const headers = new Headers(request.headers);
-  headers.set(ROOM_SIDE_HEADER, side);
-  return rooms
-    .get(rooms.idFromName(name))
-    .fetch(new Request(request, { headers }));
+  return rooms.get(rooms.idFromName(name)).fetch(
+    toRoom(request, {
+      [ROOM_KIND_HEADER]: TRANSFER,
+      [ROOM_SIDE_HEADER]: side,
+    }),
+  );
 }
 
 /**
@@ -93,10 +116,12 @@ export function joinGroupRoom(
   seat: GroupSeat,
   request: Request,
 ): Promise<Response> {
-  const headers = new Headers(request.headers);
-  headers.set(ROOM_KIND_HEADER, GROUP);
-  headers.set(GROUP_SEAT_HEADER, JSON.stringify(seat));
-  return groupRoom(rooms, groupId).fetch(new Request(request, { headers }));
+  return groupRoom(rooms, groupId).fetch(
+    toRoom(request, {
+      [ROOM_KIND_HEADER]: GROUP,
+      [GROUP_SEAT_HEADER]: JSON.stringify(seat),
+    }),
+  );
 }
 
 /** Tells the room of the group of this ID what the API says. */
@@ -106,11 +131,13 @@ export async function tellGroupRoom(
   orders: RoomOrder[],
 ): Promise<void> {
   const answer = await groupRoom(rooms, groupId).fetch(
-    new Request('https://room/', {
-      method: 'POST',
-      headers: { [ROOM_KIND_HEADER]: GROUP },
-      body: JSON.stringify(orders),
-    }),
+    toRoom(
+      new Request('https://room/', {
+        method: 'POST',
+        body: JSON.stringify(orders),
+      }),
+      { [ROOM_KIND_HEADER]: GROUP },
+    ),
   );
   await answer.body?.cancel();
 }
@@ -150,10 +177,14 @@ export class Room {
   }
 
   async fetch(request: Request): Promise<Response> {
-    if (request.headers.get(ROOM_KIND_HEADER) === GROUP) {
-      return this.group(request);
+    // Only the Worker reaches a room, and it always says the kind and, for a transfer,
+    // the side: anything else is no request of its.
+    const kind = request.headers.get(ROOM_KIND_HEADER);
+    if (kind === GROUP) return this.group(request);
+    const side = request.headers.get(ROOM_SIDE_HEADER);
+    if (kind !== TRANSFER || (side !== 'receiver' && side !== 'sender')) {
+      return new Response(null, { status: 400 });
     }
-    const side = request.headers.get(ROOM_SIDE_HEADER) as RoomSide;
     const refusal = joinRefusal(
       (['receiver', 'sender'] as const).filter(
         (each) => this.open(each).length > 0,

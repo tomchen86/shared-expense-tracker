@@ -179,7 +179,11 @@ async function check(base: string): Promise<boolean> {
     return connection;
   };
   /** The status and body of an upgrade the API refuses: a WebSocket client shows neither. */
-  const refusal = (phone: Phone, path = socketPath) =>
+  const refusal = (
+    phone: Phone,
+    path = socketPath,
+    extra: Record<string, string> = {},
+  ) =>
     new Promise<string>((resolve, reject) => {
       const url = new URL(path, base);
       const outgoing = (url.protocol === 'https:' ? httpsRequest : httpRequest)(
@@ -190,6 +194,7 @@ async function check(base: string): Promise<boolean> {
             Upgrade: 'websocket',
             'Sec-WebSocket-Version': '13',
             'Sec-WebSocket-Key': randomBytes(16).toString('base64'),
+            ...extra,
             ...sign(phone, { path }).headers,
           },
           agent: false,
@@ -213,8 +218,9 @@ async function check(base: string): Promise<boolean> {
     phone: Phone,
     expected: string,
     path = socketPath,
+    extra: Record<string, string> = {},
   ) => {
-    const got = await refusal(phone, path);
+    const got = await refusal(phone, path, extra);
     if (got !== expected) throw new Error(`Got ${got}, not ${expected}`);
   };
   const expectNext = async (
@@ -272,6 +278,29 @@ async function check(base: string): Promise<boolean> {
       async () => {
         await expectRefusal(receiver, '409 {"error":"transfer-taken"}');
         await expectRefusal(sender, '409 {"error":"transfer-taken"}');
+      },
+    ],
+    [
+      "an upgrade that names a room's kind, seat or side in headers of its own is refused as one with none",
+      async () => {
+        // What the Worker tells a room in headers is the Worker's alone: a phone that sends
+        // them chooses neither the kind of room nor its place in it.
+        const seat = JSON.stringify({
+          kind: 'member',
+          deviceId: receiver.deviceId,
+        });
+        for (const extra of <Record<string, string>[]>[
+          { 'x-room-kind': 'group', 'x-room-seat': seat },
+          { 'x-room-kind': 'group' },
+          { 'x-room-seat': seat },
+          { 'x-room-side': 'sender' },
+        ])
+          await expectRefusal(
+            receiver,
+            '409 {"error":"transfer-taken"}',
+            socketPath,
+            extra,
+          );
       },
     ],
     [
