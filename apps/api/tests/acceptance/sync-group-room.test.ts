@@ -16,6 +16,7 @@ import {
   approve,
   caseyAsked,
   expectApproved,
+  isMemberDevice,
   reject,
 } from './sharing-decisions-api';
 import {
@@ -600,6 +601,36 @@ describe('SYNC-362.1', () => {
 
     expect(await caseys.next()).toBe(REQUESTS);
     await expectClosedAfter(danas, []);
+  });
+
+  test('[SYNC-362.1] [SYNC-363.1] tells no room when the cleanup takes a device out as one that left: the devices that stay hear nothing of it, and its connection is closed at the next notice', async () => {
+    // The device SYNC-152.1 takes out: approved, and 30 days later it has downloaded nothing.
+    const asked = await caseyAsked();
+    const { taylor, casey } = asked;
+    const dana = await registered(DANA);
+    await addMember(BRISBANE, dana);
+    const approval = approvalOf(asked.P, asked.S);
+    expectApproved(
+      await approve(taylor, BRISBANE, casey, approval),
+      casey,
+      approval,
+      [1],
+    );
+    const taylors = await asMember(taylor, BRISBANE);
+    const caseys = await asMember(casey, BRISBANE);
+
+    await cleanUpAt(T + THIRTY_DAYS + 1);
+    setTime(T + THIRTY_DAYS + 1);
+
+    expect(await isMemberDevice(BRISBANE, casey)).toBe(false);
+    // Nothing reached Taylor's connection: the next thing on it is the answer to its ping.
+    await expectStillOpen(taylors);
+
+    expectSnapshotRefused(await ask(dana, BRISBANE), NO_SNAPSHOT);
+
+    expect(await taylors.next()).toBe(LEDGER);
+    await expectStillOpen(taylors);
+    await expectClosedAfter(caseys, []);
   });
 });
 
