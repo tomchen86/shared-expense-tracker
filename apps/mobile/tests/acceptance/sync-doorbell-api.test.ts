@@ -28,7 +28,7 @@ import {
 // Runs in Node against the real API (sharing-approval-app): phones that keep a
 // connection to their group's room learn of each other's changes with nothing done on
 // them (ADR-0050; docs/specs/sync/spec.md, SYNC-360.2 to 374.1; docs/specs/sharing/spec.md,
-// SHARING-390.2 to 393.1). Taylor's phone made Brisbane and Dana's phone joined it. Each
+// SHARING-390.2 to 393.2). Taylor's phone made Brisbane and Dana's phone joined it. Each
 // phone keeps its connections through what the sharing capability gives the app,
 // `startDoorbell`, over Node's own WebSocket and the real API's room. A test never syncs
 // a phone, lists its requests or asks about its request to see a change: it waits until
