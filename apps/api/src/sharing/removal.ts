@@ -6,7 +6,7 @@ import {
   type RotateKeyResponse,
   type RotationRefusal,
 } from '@shared-expense/domain/api';
-import type { TransactionSql } from 'postgres';
+import type { Fragment, TransactionSql } from 'postgres';
 import type { Sql } from '../database/connect';
 import {
   lockMemberGroup,
@@ -37,13 +37,28 @@ export async function forgetDevices(
   reason: 'rotation' | 'takeover' | 'transfer' | 'leave',
 ) {
   // The IDs go as one JSON text, as an upload's event IDs do.
-  const gone = tx`
-    SELECT jsonb_array_elements_text(${JSON.stringify(deviceIds)}::text::jsonb)::uuid`;
-  await tx`
-    WITH members AS (
-      DELETE FROM group_members
-      WHERE group_id = ${groupId} AND device_id = ANY (ARRAY(${gone}))
-      RETURNING group_id, device_id
+  await forgetMembers(
+    tx,
+    tx`SELECT ${groupId}::uuid AS group_id, id::uuid AS device_id
+      FROM jsonb_array_elements_text(${JSON.stringify(deviceIds)}::text::jsonb) AS ids (id)`,
+    reason,
+  );
+}
+
+/**
+ * `forgetDevices` for each row of `gone`, a query of `group_id` and `device_id`, in one
+ * statement. Resolves with the groups it took a device out of.
+ */
+async function forgetMembers(
+  tx: TransactionSql,
+  gone: Fragment,
+  reason: 'rotation' | 'takeover' | 'transfer' | 'leave',
+): Promise<string[]> {
+  const groups = await tx<{ group_id: string }[]>`
+    WITH gone AS MATERIALIZED (${gone}), members AS (
+      DELETE FROM group_members m USING gone
+      WHERE m.group_id = gone.group_id AND m.device_id = gone.device_id
+      RETURNING m.group_id, m.device_id
     ), replaced AS (
       -- A member device has no replacement on record: admission forgot it (sharing/0007).
       INSERT INTO group_replaced_devices (group_id, device_id)
@@ -52,15 +67,61 @@ export async function forgetDevices(
       INSERT INTO group_transferred_devices (group_id, device_id)
       SELECT group_id, device_id FROM members WHERE ${reason === 'transfer'}
     ), snapshots AS (
-      DELETE FROM group_snapshots
-      WHERE group_id = ${groupId} AND recipient = ANY (ARRAY(${gone}))
+      DELETE FROM group_snapshots s USING gone
+      WHERE s.group_id = gone.group_id AND s.recipient = gone.device_id
     ), boxes AS (
-      DELETE FROM group_key_boxes
-      WHERE group_id = ${groupId} AND device_id = ANY (ARRAY(${gone}))
+      DELETE FROM group_key_boxes b USING gone
+      WHERE b.group_id = gone.group_id AND b.device_id = gone.device_id
+    ), handovers AS (
+      DELETE FROM invite_handovers h USING group_invites i, gone
+      WHERE h.code = i.code AND i.group_id = gone.group_id
+        AND h.device_id = gone.device_id
     )
-    DELETE FROM invite_handovers h USING group_invites i
-    WHERE h.code = i.code AND i.group_id = ${groupId}
-      AND h.device_id = ANY (ARRAY(${gone}))`;
+    SELECT DISTINCT group_id FROM members`;
+  return groups.map(({ group_id }) => group_id);
+}
+
+/**
+ * Takes each device of `gone`, a query of `group_id` and `device_id`, out of its group as
+ * its own leave does (SHARING-254.1): a group that keeps member devices needs a rotation
+ * from then on; one that keeps none is deleted with everything the API stores for it,
+ * except that the codes of its invites stay used (SHARING-255.1).
+ */
+export async function leaveGroups(tx: TransactionSql, gone: Fragment) {
+  const left = JSON.stringify(await forgetMembers(tx, gone, 'leave'));
+  const vacated = tx`SELECT jsonb_array_elements_text(${left}::text::jsonb)::uuid`;
+  const emptied = await tx<{ id: string }[]>`
+    WITH marked AS (
+      UPDATE groups g SET rotation_needed = true
+      WHERE id = ANY (ARRAY(${vacated}))
+        AND EXISTS (SELECT FROM group_members WHERE group_id = g.id)
+    )
+    SELECT id FROM groups g
+    WHERE id = ANY (ARRAY(${vacated}))
+      AND NOT EXISTS (SELECT FROM group_members WHERE group_id = g.id)`;
+  if (emptied.length === 0) return;
+  const ids = tx`SELECT jsonb_array_elements_text(
+    ${JSON.stringify(emptied.map(({ id }) => id))}::text::jsonb)::uuid`;
+  // Revoking an invite deletes its requests (sharing/0003). Deleting a snapshot
+  // deletes its chunks.
+  await tx`
+    WITH handovers AS (
+      DELETE FROM invite_handovers h USING group_invites i
+      WHERE h.code = i.code AND i.group_id = ANY (ARRAY(${ids}))
+    ), requests AS (
+      DELETE FROM invite_join_requests r USING group_invites i
+      WHERE r.code = i.code AND i.group_id = ANY (ARRAY(${ids}))
+    ), invites AS (
+      UPDATE group_invites
+      SET group_id = NULL, revoked = true, card = NULL, cursor = NULL
+      WHERE group_id = ANY (ARRAY(${ids}))
+    ), boxes AS (
+      DELETE FROM group_key_boxes WHERE group_id = ANY (ARRAY(${ids}))
+    ), snapshots AS (
+      DELETE FROM group_snapshots WHERE group_id = ANY (ARRAY(${ids}))
+    )
+    DELETE FROM group_events WHERE group_id = ANY (ARRAY(${ids}))`;
+  await tx`DELETE FROM groups WHERE id = ANY (ARRAY(${ids}))`;
 }
 
 /** Both rotations and takeovers must name exactly the current devices and the next epoch. */
@@ -179,34 +240,10 @@ export function leaveGroup(
       if (!(await lockMemberGroup(tx, groupId, deviceId))) {
         return { error: 'not-a-member' };
       }
-      await forgetDevices(tx, groupId, [deviceId], 'leave');
-      const [marked] = await tx`
-        UPDATE groups SET rotation_needed = true
-        WHERE id = ${groupId}
-          AND EXISTS (SELECT FROM group_members WHERE group_id = ${groupId})
-        RETURNING id`;
-      if (!marked) {
-        // Revoking an invite deletes its requests (sharing/0003). Deleting a snapshot
-        // deletes its chunks.
-        await tx`
-          WITH handovers AS (
-            DELETE FROM invite_handovers h USING group_invites i
-            WHERE h.code = i.code AND i.group_id = ${groupId}
-          ), requests AS (
-            DELETE FROM invite_join_requests r USING group_invites i
-            WHERE r.code = i.code AND i.group_id = ${groupId}
-          ), invites AS (
-            UPDATE group_invites
-            SET group_id = NULL, revoked = true, card = NULL, cursor = NULL
-            WHERE group_id = ${groupId}
-          ), boxes AS (
-            DELETE FROM group_key_boxes WHERE group_id = ${groupId}
-          ), snapshots AS (
-            DELETE FROM group_snapshots WHERE group_id = ${groupId}
-          )
-          DELETE FROM group_events WHERE group_id = ${groupId}`;
-        await tx`DELETE FROM groups WHERE id = ${groupId}`;
-      }
+      await leaveGroups(
+        tx,
+        tx`SELECT ${groupId}::uuid AS group_id, ${deviceId}::uuid AS device_id`,
+      );
       return { deviceId };
     },
   ) as Promise<LeaveGroupResponse | RemovalRefusal>;

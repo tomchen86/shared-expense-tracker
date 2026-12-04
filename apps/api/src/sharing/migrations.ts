@@ -16,7 +16,7 @@ import type { Migration } from '../database/migrate';
  *   box. It goes when that device first downloads a page of the group's events.
  * - `group_key_boxes`: a box that holds the key of one key epoch for one member device
  *   (SHARING-263.1), with the box public key of the phone that made it. It goes when its
- *   device has saved that key or is no member device any more (SHARING-260.1).
+ *   device has saved that key or is no member device any more (SHARING-260.2).
  * - `group_replaced_devices` and `group_transferred_devices`: the devices a takeover, and
  *   those a transfer, removed from each group, until they rejoin or the group is
  *   deleted (SHARING-305.1, SHARING-306.1, SHARING-317.1). A device is in one of the two
