@@ -271,8 +271,9 @@ export async function sendJoinRequest(
   try {
     return await sendOnce(...args);
   } finally {
-    // A request the API took waits for approval, and keeps a connection (SHARING-393.1).
-    tellDoorbell(args[0]);
+    // A request the API took waits for approval, and keeps a connection, also after all
+    // the data was replaced (SHARING-393.2).
+    tellDoorbell(args[0], { kind: 'sent', code: args[1].code });
   }
 }
 
@@ -375,7 +376,7 @@ export async function cancelJoinRequest(
   try {
     return await cancelOnce(db, request);
   } finally {
-    // A cancelled request keeps no connection (SHARING-393.1).
+    // A cancelled request keeps no connection (SHARING-393.2).
     tellDoorbell(db);
   }
 }

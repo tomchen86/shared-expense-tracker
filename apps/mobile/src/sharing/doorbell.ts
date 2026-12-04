@@ -79,8 +79,8 @@ const elapsed = () => performance.now();
  * Connects this phone to the room of each shared ledger it holds and of each request of
  * its own that waits for an answer (ADR-0050), keeps those connections up, and does what
  * a room's notice says: it syncs the ledger, lists its requests, or asks what became of
- * the request (docs/specs/sync/spec.md, SYNC-370.1 to 374.1; docs/specs/sharing/spec.md,
- * SHARING-392.1 and 393.1). Starting it is the app opening: it syncs each shared ledger
+ * the request (docs/specs/sync/spec.md, SYNC-370.2 to 374.1; docs/specs/sharing/spec.md,
+ * SHARING-392.1 and 393.2). Starting it is the app opening: it syncs each shared ledger
  * once, as its connection opens or cannot be made, and after 2 seconds at the latest
  * (SYNC-89.4, SYNC-371.1).
  */
@@ -89,8 +89,14 @@ export function startDoorbell(
   { apiUrl }: { apiUrl: string },
 ): Doorbell {
   let stopped = false;
-  /** The ledgers and requests it may connect: after a replacement, only finished transfers'. */
-  let allowed: Set<string> | 'all' = 'all';
+  /**
+   * The connections the data asked for when all of it was last replaced, by key: they wait
+   * for the next opening of the app (SYNC-370.2, SHARING-393.2). What becomes a shared
+   * ledger or a waiting request afterwards connects as at any other time.
+   */
+  let heldBack = new Set<string>();
+  /** A replacement whose data has not been read yet: nothing connects meanwhile. */
+  let replacing = false;
   const lines = new Map<string, Line>();
   const paces = new Map<string, Pace>();
   /** The ledgers whose sync of the opening waits for their first attempt. */
@@ -259,7 +265,7 @@ export function startDoorbell(
       const stored = await readStoredDevice(database);
       const device = stored && (await ensureDevice(database));
       if (device === 'lost') {
-        // Authorization lapsed: nothing is sent, and nothing waits (SYNC-370.1).
+        // Authorization lapsed: nothing is sent, and nothing waits (SYNC-370.2).
         line.state = 'dormant';
         if (line.kind === 'group') syncOpening(line.name);
         return;
@@ -298,7 +304,12 @@ export function startDoorbell(
 
   // Which connections to keep.
 
-  async function lookAgain(opens: boolean) {
+  /**
+   * Every shared ledger the phone holds, and the connections its data asks for, by key:
+   * each shared ledger that is no read-only copy and waits for no move, and each request
+   * that waits for approval or has to be chosen again.
+   */
+  async function readTargets() {
     const ledgers = await database.all<{ groupId: string; live: number }>(
       `SELECT groupId, (readOnly IS NULL AND transferId IS NULL) AS live
        FROM sync_groups ORDER BY rowid`,
@@ -307,10 +318,7 @@ export function startDoorbell(
       `SELECT code FROM join_requests WHERE code IS NOT NULL AND sent = 1
        AND (outcome IS NULL OR outcome = 'choose-again') ORDER BY position`,
     );
-    if (stopped) return;
-    const may = ({ name }: Pick<Line, 'name'>) =>
-      allowed === 'all' || allowed.has(name);
-    const wanted = new Map(
+    const targets = new Map(
       [
         ...ledgers
           .filter(({ live }) => live)
@@ -319,9 +327,16 @@ export function startDoorbell(
           kind: 'invite' as const,
           name: code,
         })),
-      ]
-        .filter(may)
-        .map((target) => [keyOf(target.kind, target.name), target]),
+      ].map((target) => [keyOf(target.kind, target.name), target]),
+    );
+    return { ledgers, targets };
+  }
+
+  async function lookAgain(opens: boolean) {
+    const { ledgers, targets } = await readTargets();
+    if (stopped) return;
+    const wanted = new Map(
+      [...targets].filter(([key]) => !replacing && !heldBack.has(key)),
     );
     for (const [key, line] of lines) if (!wanted.has(key)) end(line);
     for (const [key, { kind, name }] of wanted) {
@@ -358,13 +373,21 @@ export function startDoorbell(
 
   const unlisten = listenForDoorbell(database, (signal) => {
     if (signal.kind === 'replaced') {
-      allowed = new Set();
+      replacing = true;
       for (const line of [...lines.values()]) end(line);
       dropWaiting();
+      // What the new data asks for waits for the next opening. Until it is read nothing
+      // connects, and if it cannot be read nothing does until then either.
+      looking = looking
+        .then(async () => {
+          heldBack = new Set((await readTargets()).targets.keys());
+          replacing = false;
+        })
+        .catch(() => undefined);
       return;
     }
-    if (signal.kind === 'finished' && allowed !== 'all')
-      for (const groupId of signal.groupIds) allowed.add(groupId);
+    // A request the user sends waits for approval from then on, as at any other time.
+    if (signal.kind === 'sent') heldBack.delete(keyOf('invite', signal.code));
     look();
   });
   // A sync can make a ledger a read-only copy, or finish a move.

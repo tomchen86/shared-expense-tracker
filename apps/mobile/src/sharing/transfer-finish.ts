@@ -170,11 +170,8 @@ async function finishOnce(
       }
     });
     for (const { groupId } of ledgers) notifyApplied(database, groupId);
-    // The API counts this phone among their member devices now (SYNC-370.1).
-    tellDoorbell(database, {
-      kind: 'finished',
-      groupIds: ledgers.map(({ groupId }) => groupId),
-    });
+    // The API counts this phone among their member devices now (SYNC-370.2).
+    tellDoorbell(database);
     return 'finished';
   }
 

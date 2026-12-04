@@ -98,7 +98,7 @@ export function useJoinGroup() {
   const active = useRef<InviteCredentials | undefined>(undefined);
   const [sending] = useState(() => new Map<string, Promise<SendResult>>());
   const [cancelling] = useState(() => new Map<string, Promise<CancelResult>>());
-  // Shared with the doorbell, which asks too (SHARING-393.1).
+  // Shared with the doorbell, which asks too (SHARING-393.2).
   const asking = questionsOf(db);
   // The card each request's last question read, for the form that chooses again, or why
   // it read none. In memory only (SHARING-212.2).
@@ -235,7 +235,7 @@ export function useJoinGroup() {
     [db, sending, cancelling, asking, cards, close, pageFor],
   );
 
-  // A question the doorbell asks shows here as this screen's own do (SHARING-393.1).
+  // A question the doorbell asks shows here as this screen's own do (SHARING-393.2).
   useEffect(() => askWith(db, (code) => askAbout(code)), [db, askAbout]);
 
   const showSendResult = useCallback(

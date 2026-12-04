@@ -1,20 +1,18 @@
 import type { Database } from '../storage';
 
 // What the code that changes this phone's shared ledgers and requests tells the doorbell
-// (doorbell.ts), which keeps a connection for each of them that it should (SYNC-370.1,
-// SHARING-393.1). It has no timer to look again by itself.
+// (doorbell.ts), which keeps a connection for each of them that it should (SYNC-370.2,
+// SHARING-393.2). It has no timer to look again by itself.
 
 /**
  * - `changed`: a ledger or a request may have come, gone or changed state: look again.
  * - `replaced`: all of the phone's data was replaced, by an import or a move. Close every
- *   connection and open none until the app next opens.
- * - `finished`: the API finished the transfer these ledgers waited for: connect them,
- *   even after a replacement.
+ *   connection; what the new data asks for connects at the next opening of the app.
+ * - `sent`: the user sent the request under this code, which waits for approval from
+ *   then on: look again, and hold it back no more.
  */
 export type DoorbellSignal =
-  | { kind: 'changed' }
-  | { kind: 'replaced' }
-  | { kind: 'finished'; groupIds: readonly string[] };
+  { kind: 'changed' } | { kind: 'replaced' } | { kind: 'sent'; code: string };
 
 type Listener = (signal: DoorbellSignal) => void;
 

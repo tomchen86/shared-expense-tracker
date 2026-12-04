@@ -5,7 +5,7 @@ import { apiUrl } from './api-address';
 import { startDoorbell, type Doorbell } from './doorbell';
 
 /**
- * Keeps the doorbell going while the app is in the foreground (ADR-0052, SYNC-370.1): it
+ * Keeps the doorbell going while the app is in the foreground (ADR-0052, SYNC-370.2): it
  * starts when the app opens, which is when it starts and when it comes back from the
  * background, and stops when the app goes to the background. An app that is only
  * inactive, and has not been in the background, keeps it. Starting it syncs each shared

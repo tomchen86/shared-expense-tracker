@@ -3,7 +3,7 @@ import { askJoinResult, type JoinResult } from './join-decisions';
 
 // The questions this phone has on their way about its own requests (SHARING-210.1), one
 // at a time for a request, whoever asked: Join Group, the opening of the app, or the
-// doorbell (SHARING-393.1). Join Group asks with what it shows; it says so here while it
+// doorbell (SHARING-393.2). Join Group asks with what it shows; it says so here while it
 // is there, so that a question the doorbell asks shows on it too.
 
 const onTheirWay = new WeakMap<Database, Map<string, Promise<JoinResult>>>();
@@ -41,7 +41,7 @@ function askQuietly(database: Database, code: string) {
 
 /**
  * Asks about the request under `code` once more, after the questions that are on their
- * way, if any are: what made the phone ask happened after those were sent (SHARING-393.1).
+ * way, if any are: what made the phone ask happened after those were sent (SHARING-393.2).
  */
 export async function askAgain(database: Database, code: string) {
   const questions = questionsOf(database);

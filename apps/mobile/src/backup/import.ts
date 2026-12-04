@@ -277,8 +277,8 @@ export async function replaceWithExportFile(
       }
       await adjust(transaction);
     });
-    // No connection outlasts the data it was for, and none opens for the new data until
-    // the app next opens (SYNC-370.1).
+    // No connection outlasts the data it was for, and what the new data holds connects
+    // only when the app next opens (SYNC-370.2).
     tellDoorbell(database, { kind: 'replaced' });
   } finally {
     await database.exec(`DETACH DATABASE ${ATTACHED}`).catch(() => undefined);
