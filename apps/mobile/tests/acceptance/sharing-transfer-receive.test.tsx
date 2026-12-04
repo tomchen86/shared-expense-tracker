@@ -26,6 +26,7 @@ import {
   dataRow,
   exportData,
   failWritesAfter,
+  leaveNoRoomForTemporaryFiles,
   fileWith,
   fromANewerVersion,
   fromBeforeLastMigration,
@@ -97,6 +98,7 @@ import {
   CANCEL,
   CONNECT,
   ENTER_ON_OLD,
+  FINISHING,
   HOUR,
   LOST_ON_NEW,
   NEWER,
@@ -1197,8 +1199,8 @@ describe('SHARING-349.2', () => {
   });
 });
 
-describe('SHARING-382.1', () => {
-  test('[SHARING-382.1] says it waits for the old phone, then how much it has received, with Cancel and no Show QR Code', async () => {
+describe('SHARING-382.2', () => {
+  test('[SHARING-382.2] says it waits for the old phone, then how much it has received, with Cancel and no Show QR Code', async () => {
     const { dana } = await ready({ seed: { expenses: THREE } });
     const pairing = await showQr();
     const old = oldPhone();
@@ -1226,6 +1228,31 @@ describe('SHARING-382.1', () => {
     await peerSends(chunks[2]);
 
     expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+  });
+
+  test('[SHARING-382.2] shows Receiving… 100% with neither Cancel nor Show QR Code while the confirmation is open', async () => {
+    const { dana } = await ready();
+
+    await toConfirmation(dana);
+
+    expect(moveLines()).toEqual([receiving(100)]);
+    expect(moveButton(CANCEL)).toBeUndefined();
+    expect(moveButton(SHOW)).toBeUndefined();
+  });
+
+  test('[SHARING-382.2] shows Finishing… with neither Cancel nor Show QR Code after Replace, while the request that finishes has no answer', async () => {
+    const { dana } = await ready();
+    await toConfirmation(dana);
+    const release = keepAnswersBack(isFinish);
+
+    await pressAlertButton('Replace');
+    await until(() => finishes().length > 0, 'the request that finishes');
+
+    expect(moveLines()).toEqual([FINISHING]);
+    expect(moveButton(CANCEL)).toBeUndefined();
+    expect(moveButton(SHOW)).toBeUndefined();
+    await release();
+    await settle();
   });
 });
 
@@ -2389,5 +2416,84 @@ describe('SHARING-362.3', () => {
       reason: 'lapsed',
     });
     expect(moveLines()).toEqual(NEW_SIDE);
+  });
+});
+
+describe('SHARING-386.1', () => {
+  /** Show QR Code is pressed and the opening has reached the API, which keeps its answer back. */
+  async function openingHeld() {
+    await ready();
+    const before = alertsShown().length;
+    const release = keepAnswersBack(isOpening);
+    await pressInMove(SHOW);
+    await until(() => openings().length === 1, 'the opening');
+    expect(moveLines()).toEqual([PREPARING, CANCEL]);
+    return { before, release };
+  }
+
+  test('[SHARING-386.1] goes back at once, shows no alert and connects to no room when Cancel is pressed while the opening has no answer, even 60 seconds later', async () => {
+    const { before } = await openingHeld();
+
+    await pressInMove(CANCEL);
+
+    await waitFor(() => expect(moveLines()).toEqual(NEW_SIDE));
+    await msPass(60_000);
+    await settle();
+    expect(alertsShown()).toHaveLength(before);
+    expect(connections()).toEqual([]);
+    expect(moveLines()).toEqual(NEW_SIDE);
+  });
+
+  test('[SHARING-386.1] shows no QR code and no alert, and connects to no room, when the API answers the opening after Cancel', async () => {
+    const { before, release } = await openingHeld();
+
+    await pressInMove(CANCEL);
+
+    await waitFor(() => expect(moveLines()).toEqual(NEW_SIDE));
+    await release();
+    await settle();
+    await settle();
+
+    expect(qrCodes()).toEqual([]);
+    expect(alertsShown()).toHaveLength(before);
+    expect(connections()).toEqual([]);
+    expect(moveLines()).toEqual(NEW_SIDE);
+  });
+
+  test('[SHARING-386.1] shows a QR code of another transfer when Show QR Code is pressed after such a Cancel', async () => {
+    const { release } = await openingHeld();
+    await pressInMove(CANCEL);
+    await release();
+    await settle();
+
+    const pairing = await showQr();
+
+    expect(openings()).toHaveLength(2);
+    expect(pairing.transferId).toBe(openings()[1].transferId);
+    expect(pairing.transferId).not.toBe(openings()[0].transferId);
+  });
+});
+
+describe('SHARING-387.1', () => {
+  test('[SHARING-387.1] asks nothing, tells the old phone, says the data could not be moved and changes nothing when the phone has no room for the temporary file', async () => {
+    const { dana, phone } = await ready();
+    const before = alertsShown().length;
+    await showQr();
+    const data = tablesBut(phone, 'device_identity');
+    leaveNoRoomForTemporaryFiles();
+
+    await danaSendsData(dana);
+
+    expect(await alertNumber(before + 1)).toEqual([
+      UNABLE_TO_MOVE,
+      NOT_WRITTEN,
+    ]);
+    expect(typesSent().at(-1)).toBe('stop');
+    expect(theConnection().state).toBe('closed by the app');
+    expect(moveLines()).toEqual(NEW_SIDE);
+    await settle();
+    expect(alertsShown()).toHaveLength(before + 1);
+    expect(tablesBut(phone, 'device_identity')).toEqual(data);
+    expect(temporaryFiles(phone)).toEqual([]);
   });
 });
