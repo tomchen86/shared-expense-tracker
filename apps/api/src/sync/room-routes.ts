@@ -9,7 +9,7 @@ import { Hono, type Context } from 'hono';
 import type { AppEnv } from '../app';
 
 // The routes on which a phone connects to a group's room (ADR-0052): a member device on
-// the group's path (SYNC-360.1), a device with a request on its invite's (SHARING-390.1).
+// the group's path (SYNC-360.2), a device with a request on its invite's (SHARING-390.2).
 // Each decides who may connect, and hands the upgrade to the room, which asks the
 // database nothing afterwards.
 
@@ -27,7 +27,7 @@ const refuse = (refusal: Refusal) =>
     headers: { 'Cache-Control': 'no-store' },
   });
 
-/** Whether the request is a WebSocket upgrade with no query (SYNC-360.1, SHARING-390.1). */
+/** Whether the request is a WebSocket upgrade with no query (SYNC-360.2, SHARING-390.2). */
 const upgradeWithNoQuery = (c: Context<AppEnv>) =>
   !c.req.url.includes('?') &&
   c.req.header('upgrade')?.toLowerCase() === 'websocket';

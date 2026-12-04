@@ -2,8 +2,8 @@
 // check:rooms`: the acceptance tests reach the Node room only, so this sends the Durable
 // Object a part of the rooms' scenarios, as two phones of its own. A transfer's room
 // (SHARING-369.1 to 371.1): who may connect, passing on, one chunk at a time, one size
-// limit, closing, and the largest transfer. A group's room (SYNC-360.1 to 364.1,
-// SHARING-390.1 and 391.1): who may connect, ping and pong, a notice to a member device
+// limit, closing, and the largest transfer. A group's room (SYNC-360.2 to 364.1,
+// SHARING-390.2 and 391.1): who may connect, ping and pong, a notice to a member device
 // and to a device with a request, a second connection of one device, a message that
 // closes a connection, and the connections a request closes. What becomes of each
 // message and notice is decided by code both rooms share, which the acceptance tests

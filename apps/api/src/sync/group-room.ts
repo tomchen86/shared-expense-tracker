@@ -5,7 +5,7 @@ import {
   type RoomNotice,
 } from '@shared-expense/domain/api';
 
-// The rules of a group's room (ADR-0052; SYNC-360.1 to 364.1, SHARING-390.1 and 391.1),
+// The rules of a group's room (ADR-0052; SYNC-360.2 to 364.1, SHARING-390.2 and 391.1),
 // for the room of either runtime: the entry file's room holds the connections, and asks
 // here what becomes of a new connection, of a message and of what the API tells it. The
 // room asks the database nothing: whoever tells it what to do read the database first.
@@ -43,7 +43,7 @@ export type RoomOrder =
   /** Closes these connections of devices with a request. */
   | { close: 'applicants'; applicants: ApplicantFilter };
 
-/** Whether a new connection of `seat` takes the place of the one `held` has (SYNC-360.1). */
+/** Whether a new connection of `seat` takes the place of the one `held` has (SYNC-360.2). */
 export function sameSeat(seat: GroupSeat, held: GroupSeat): boolean {
   if (seat.kind !== held.kind || seat.deviceId !== held.deviceId) return false;
   return seat.kind === 'member' || seat.code === (held as typeof seat).code;

@@ -119,7 +119,7 @@ export class NodeRooms {
   /**
    * Takes one upgrade into the room of the group of this ID, as the connection of `seat`,
    * and resolves with what finishes it. Once it is open, it takes the place of the
-   * connection that seat had (SYNC-360.1).
+   * connection that seat had (SYNC-360.2).
    */
   joinGroup(groupId: string, seat: GroupSeat): AcceptUpgrade {
     return (incoming, socket, head) => {
