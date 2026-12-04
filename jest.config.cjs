@@ -206,7 +206,7 @@ module.exports = {
     './apps/api/src/sync/group-room.ts': { branches: 100 },
     './apps/api/src/sync/room-news.ts': { branches: 100 },
     './apps/api/src/sync/room-routes.ts': { branches: 90.9 },
-    './apps/mobile/src/sharing/doorbell.ts': { branches: 94.2 },
+    './apps/mobile/src/sharing/doorbell.ts': { branches: 95.65 },
     './apps/mobile/src/sharing/doorbell-signal.ts': { branches: 100 },
     './apps/mobile/src/sharing/join-questions.ts': { branches: 100 },
     './apps/mobile/src/sharing/use-doorbell.ts': { branches: 100 },
