@@ -81,7 +81,7 @@ interface LocalDataContextValue extends LocalData {
   ) => Promise<void>;
   /**
    * Starts everything inside the gate again on the local data as it is, for data a
-   * transfer replaced in a transaction of its own (SHARING-354.1).
+   * transfer replaced in a transaction of its own (SHARING-354.2).
    */
   reloadData: () => Promise<void>;
   saveName: (name: string) => Promise<void>;

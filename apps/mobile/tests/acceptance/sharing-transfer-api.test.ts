@@ -28,11 +28,12 @@ import {
   type Phone,
 } from './sync-loop-app';
 
-// Runs in Node against the real API (sharing-approval-app): a member makes a transfer
-// code on the phone they have and moves to a new phone with it (ADR-0015, ADR-0048).
-// Taylor's phone made Brisbane, Dana's phone joined it and is the one that is moved, and
-// the new phone is one that has the app and nothing else. The phones do it through what
-// the sharing capability gives the screen: `createTransferCode` and `moveWithTransferCode`.
+// Runs in Node against the real API (sharing-approval-app): a member moves from the
+// phone they have to a new one that shows its QR code (ADR-0015, ADR-0051). Taylor's
+// phone made Brisbane, Dana's phone joined it and is the one that is moved, and the new
+// phone is one that has the app and nothing else. The two phones run at once, each
+// through what the sharing capability gives its side of the screen: `receiveMove` and
+// `sendMove`. Their messages go through the real API's room, over Node's own WebSocket.
 // No test here adds or removes a member device by hand.
 
 jest.mock(
@@ -54,7 +55,7 @@ jest.mock(
 
 jest.mock('../../src/storage/expo', () => ({}));
 
-// The phone's files, on this machine: what a transfer packs and what it downloads.
+// The phone's files, on this machine: what a move packs and what it receives.
 jest.mock('../../src/storage/expo-files', () => {
   const fs = jest.requireActual<typeof import('node:fs')>('node:fs');
   const os = jest.requireActual<typeof import('node:os')>('node:os');
@@ -88,8 +89,33 @@ jest.mock('../../src/storage/expo-files', () => {
   };
 });
 
-beforeEach(startApprovalWorld);
-afterEach(endApprovalWorld);
+const NodeWebSocket = globalThis.WebSocket;
+
+/**
+ * `WebSocket` as React Native gives it to the app, over Node's: the third argument
+ * carries the headers of the upgrade, which the phone signs (SHARING-373.1, 377.1).
+ */
+class PhoneWebSocket extends NodeWebSocket {
+  constructor(
+    url: string | URL,
+    protocols?: string | string[] | null,
+    options?: { headers?: Record<string, string> },
+  ) {
+    super(url, {
+      protocols: protocols ?? [],
+      headers: options?.headers ?? {},
+    } as unknown as string[]);
+  }
+}
+
+beforeEach(async () => {
+  await startApprovalWorld();
+  globalThis.WebSocket = PhoneWebSocket as typeof WebSocket;
+});
+afterEach(async () => {
+  globalThis.WebSocket = NodeWebSocket;
+  await endApprovalWorld();
+});
 
 const LATER = NOW + MINUTE;
 
@@ -134,37 +160,50 @@ async function danaIn(): Promise<Joined> {
   return { invite, taylor, dana, D, brisbane };
 }
 
-/** The phone makes a transfer code, as Create Transfer Code does, and resolves with the code. */
-async function makesCode(phone: Phone): Promise<string> {
-  const made = await on(phone, () =>
-    phone.sharing.createTransferCode(phone.database),
-  );
-  expect(made).toMatchObject({ outcome: 'created' });
-  return (made as { code: string }).code;
+/** A promise and the function that settles it, for what one phone's screen shows the other's user. */
+function shown<V>() {
+  let show!: (value: V) => void;
+  const seen = new Promise<V>((resolve) => {
+    show = resolve;
+  });
+  return { show, seen };
 }
 
 /**
- * A phone that has the app and nothing else moves the old phone's data here with the
- * code, as Continue and then Replace do. Resolves with the phone as it is afterwards: its
+ * The old phone moves to a phone that has the app and nothing else, as the two sides of
+ * Move to a New Phone do it: the new phone shows its pairing code and then its digits,
+ * the old phone is given the one as its scanner reads it and the other as its user types
+ * them, and the new phone's user agrees to replace its data, after `beforeReplace` if a
+ * test has something happen first. Resolves with the new phone as it is afterwards: its
  * local identity is the old phone's.
  */
 async function movesTo(
   old: Phone,
-  code: string,
   invite: Inviting,
+  beforeReplace: (fresh: Phone) => Promise<void> = async () => undefined,
 ): Promise<{ newer: Phone; N: string }> {
   const fresh = await phoneOf('Newer', invite);
   setClock(fresh, LATER);
-  expect(
-    await on(fresh, () =>
-      fresh.sharing.moveWithTransferCode(
-        fresh.database,
-        code,
-        (replace) => fresh.database.transaction(replace),
-        async () => true,
-      ),
+  const pairing = shown<string>();
+  const code = shown<string>();
+  const receiving = on(fresh, () =>
+    fresh.sharing.receiveMove(fresh.database, {
+      showPairing: pairing.show,
+      showCode: code.show,
+      confirm: async () => {
+        await beforeReplace(fresh);
+        return true;
+      },
+      replaceLocalData: (replace) => fresh.database.transaction(replace),
+    }),
+  );
+  const sending = pairing.seen.then((read) =>
+    on(old, () =>
+      old.sharing.sendMove(old.database, read, { askCode: () => code.seen }),
     ),
-  ).toEqual({ outcome: 'moved' });
+  );
+  expect(await receiving).toEqual({ outcome: 'moved' });
+  expect(await sending).toEqual({ outcome: 'moved' });
   const newer = { ...fresh, identity: { ...old.identity } };
   return { newer, N: await deviceId(newer) };
 }
@@ -184,25 +223,29 @@ const personalTitles = async (phone: Phone) =>
     )
   ).map(({ title }) => title);
 
-describe('SHARING-341.1', () => {
-  test('[SHARING-341.1] makes a code on another member’s phone after a transfer: its sync gets the key the new phone rotated to', async () => {
+describe('SHARING-341.2', () => {
+  test('[SHARING-341.2] moves another member’s phone after a move: its sync gets the key the new phone rotated to before it packs', async () => {
     const { invite, taylor, dana, brisbane } = await danaIn();
-    const { newer } = await movesTo(dana, await makesCode(dana), invite);
+    const { newer } = await movesTo(dana, invite);
     await sync(newer);
     await sync(newer);
     expect(await epochOf(brisbane)).toBe(2);
     // Taylor's phone has not synced since: it knows nothing of the new key.
     expect(secureStoreEntry(taylor, keyEntry(brisbane, 2))).toBeUndefined();
+    let keyBeforeReplace: Uint8Array | undefined;
 
-    await makesCode(taylor);
+    await movesTo(taylor, invite, async () => {
+      // The bundle has arrived, and nothing is replaced yet: Taylor's phone still holds
+      // its keys, the new one among them.
+      keyBeforeReplace = keyOf(taylor, brisbane, 2);
+    });
 
-    expect(secureStoreEntry(taylor, keyEntry(brisbane, 2))).toBeDefined();
-    expect(keyOf(taylor, brisbane, 2)).toEqual(keyOf(newer, brisbane, 2));
+    expect(keyBeforeReplace).toEqual(keyOf(newer, brisbane, 2));
   });
 });
 
-describe('SHARING-360.1', () => {
-  test('[SHARING-360.1] leaves the new phone the member the old phone was, with every phone’s ledger the same as before and the group under a new key', async () => {
+describe('SHARING-360.2', () => {
+  test('[SHARING-360.2] leaves the new phone the member the old phone was, with every phone’s ledger the same as before and the group under a new key', async () => {
     const { invite, taylor, dana, D, brisbane } = await danaIn();
     await addExpense(dana, { title: 'Supper' });
     await addPersonalExpense(dana, 'Coffee');
@@ -211,7 +254,7 @@ describe('SHARING-360.1', () => {
     const before = await ledgerOf(taylor);
     const members = await membersOn(dana);
 
-    const { newer, N } = await movesTo(dana, await makesCode(dana), invite);
+    const { newer, N } = await movesTo(dana, invite);
     await sync(newer);
     await sync(newer);
     await sync(taylor);
@@ -234,22 +277,22 @@ describe('SHARING-360.1', () => {
     expect(await personalTitles(newer)).toContain('Coffee');
   });
 
-  test('[SHARING-360.1] has, after its sync, what another member recorded between the code and the move', async () => {
+  test('[SHARING-360.2] has, after its sync, what another member recorded between the bundle and Replace', async () => {
     const { invite, taylor, dana } = await danaIn();
-    const code = await makesCode(dana);
-    await addExpense(taylor, { title: 'Taxi' });
-    await sync(taylor);
 
-    const { newer } = await movesTo(dana, code, invite);
+    const { newer } = await movesTo(dana, invite, async () => {
+      await addExpense(taylor, { title: 'Taxi' });
+      await sync(taylor);
+    });
     await sync(newer);
     await sync(newer);
 
     expect(await titles(newer)).toContain('Taxi');
   });
 
-  test('[SHARING-360.1] syncs what each phone records afterwards, once each, under the new key', async () => {
+  test('[SHARING-360.2] syncs what each phone records afterwards, once each, under the new key', async () => {
     const { invite, taylor, dana, brisbane } = await danaIn();
-    const { newer, N } = await movesTo(dana, await makesCode(dana), invite);
+    const { newer, N } = await movesTo(dana, invite);
     await sync(newer);
     await sync(taylor);
     const stored = (await storedEvents(brisbane)).length;
@@ -274,22 +317,23 @@ describe('SHARING-360.1', () => {
     );
   });
 
-  test('[SHARING-360.1] leaves the old phone a read-only copy that knows it was moved, with no key, and its personal expenses as they were', async () => {
+  test('[SHARING-360.2] [SHARING-383.1] leaves the old phone, as soon as the new one says it is done, a read-only copy that knows it was moved, with no key, and its personal expenses as they were', async () => {
     const { invite, taylor, dana, brisbane } = await danaIn();
     await addPersonalExpense(dana, 'Coffee');
-    const { newer } = await movesTo(dana, await makesCode(dana), invite);
-    await sync(newer);
-    await addExpense(taylor, { title: 'Tram' });
-    await sync(taylor);
 
-    await sync(dana);
+    const { newer } = await movesTo(dana, invite);
 
+    // The old phone synced when it was told: no sync of the test's own before this.
     expect(await copyOn(dana, brisbane)).toMatchObject({
       reason: 'not-a-member',
       transferred: true,
     });
-    expect(await titles(dana)).not.toContain('Tram');
     expect(secureStoreEntry(dana, keyEntry(brisbane, 1))).toBeUndefined();
+    await sync(newer);
+    await addExpense(taylor, { title: 'Tram' });
+    await sync(taylor);
+    await sync(dana);
+    expect(await titles(dana)).not.toContain('Tram');
     expect(await personalTitles(dana)).toEqual(['Coffee']);
     await addPersonalExpense(dana, 'Tea');
     expect(await personalTitles(dana)).toEqual(
@@ -297,9 +341,9 @@ describe('SHARING-360.1', () => {
     );
   });
 
-  test('[SHARING-360.1] gets the new key from the API when another member’s phone rotated first', async () => {
+  test('[SHARING-360.2] gets the new key from the API when another member’s phone rotated first', async () => {
     const { invite, taylor, dana, brisbane } = await danaIn();
-    const { newer } = await movesTo(dana, await makesCode(dana), invite);
+    const { newer } = await movesTo(dana, invite);
 
     await sync(taylor);
     await sync(taylor);
@@ -311,14 +355,14 @@ describe('SHARING-360.1', () => {
     expect(await ledgerOf(newer)).toEqual(await ledgerOf(taylor));
   });
 
-  test('[SHARING-360.1] rotates the key itself in a group whose only member device it now is, and goes on uploading', async () => {
+  test('[SHARING-360.2] rotates the key itself in a group whose only member device it now is, and goes on uploading', async () => {
     const invite = await taylorInvites();
     const { taylor, brisbane } = invite;
     setApiTime(LATER);
     setClock(taylor, LATER);
     await sync(taylor);
 
-    const { newer, N } = await movesTo(taylor, await makesCode(taylor), invite);
+    const { newer, N } = await movesTo(taylor, invite);
     await sync(newer);
     await sync(newer);
 

@@ -36,11 +36,13 @@ export {
   type LeaveResult,
   type RemoveResult,
 } from './removal';
-// Moving to a new phone with a transfer code, for callers outside this folder.
+// Moving to a new phone from the QR code it shows, for callers outside this folder.
 export {
-  createTransferCode,
-  moveWithTransferCode,
-  type CreateTransferCodeResult,
-  type MoveResult,
+  receiveMove,
+  sendMove,
+  type ReceiveMoveResult,
+  type ReceiveMoveSteps,
+  type SendMoveResult,
+  type SendMoveSteps,
   type TransferSummary,
-} from './transfer';
+} from './move';

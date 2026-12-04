@@ -88,6 +88,34 @@ test('a deploy runs the migrations before it uploads the Worker', () => {
   expect(upload).toBeGreaterThan(migrate);
 });
 
+test.each([
+  ['the top level, for local development', () => wrangler],
+  ...environments.map((name) => [name, () => wrangler.env[name]]),
+])('%s binds the rooms to the one class the migration creates', (_, config) => {
+  // Not inherited: each environment has to say so itself (ADR-0050).
+  expect(config().durable_objects).toEqual({
+    bindings: [{ name: 'ROOMS', class_name: 'Room' }],
+  });
+  // The Free plan has Durable Objects only with the SQLite storage backend.
+  expect(wrangler.migrations).toEqual([
+    { tag: 'v1', new_sqlite_classes: ['Room'] },
+  ]);
+  expect(read('apps/api/src/workers.ts')).toContain('export { Room }');
+});
+
+test('no connection of the Worker negotiates compression', () => {
+  expect(wrangler.compatibility_flags).toContain('no_web_socket_compression');
+});
+
+test('a deploy checks the rooms of the Worker it uploaded', () => {
+  const upload = workflow.indexOf('wrangler deploy');
+  const check = workflow.indexOf(
+    'pnpm --filter api check:rooms "$ENVIRONMENT"',
+  );
+
+  expect(check).toBeGreaterThan(upload);
+});
+
 test('only a job that names its environment reads secrets', () => {
   const jobs = workflow.slice(workflow.indexOf('\njobs:'));
   const withSecrets = jobs

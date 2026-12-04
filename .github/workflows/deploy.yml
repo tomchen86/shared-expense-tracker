@@ -79,3 +79,7 @@ jobs:
             "$RUNNER_TEMP/deploy.ndjson")
           curl --fail-with-body --silent --show-error --max-time 30 \
             --retry 8 --retry-delay 5 --retry-all-errors "$url/health"
+      # A room is a Durable Object, which runs on Cloudflare only once it is deployed
+      # (ADR-0050): two phones of the check's own send it the room's scenarios.
+      - name: Check the rooms of the deployed Worker
+        run: pnpm --filter api check:rooms "$ENVIRONMENT"

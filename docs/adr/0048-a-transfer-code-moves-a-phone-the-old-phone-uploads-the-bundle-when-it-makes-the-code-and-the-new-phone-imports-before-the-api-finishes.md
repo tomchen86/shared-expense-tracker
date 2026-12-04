@@ -1,7 +1,7 @@
 # ADR-0048: A transfer code moves a phone: the old phone uploads the bundle when it makes the code, and the new phone imports before the API finishes
 
 - Date: 2026-11-30
-- Status: Accepted
+- Status: Accepted; parts are superseded by ADR-0051
 
 ## Context
 

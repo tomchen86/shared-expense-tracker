@@ -218,7 +218,7 @@ async function replaceLapsedJoinDevice(
         'SELECT groupId, epoch FROM sync_groups WHERE readOnly IS NULL',
       );
       await tx.run(
-        "UPDATE sync_groups SET readOnly = 'lapsed', transferEvent = NULL WHERE readOnly IS NULL",
+        "UPDATE sync_groups SET readOnly = 'lapsed', transferEvent = NULL, transferId = NULL WHERE readOnly IS NULL",
       );
       await tx.run(
         'DELETE FROM join_requests WHERE code IS NULL OR code IN (SELECT value FROM json_each(?))',

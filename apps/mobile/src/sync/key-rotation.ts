@@ -60,6 +60,8 @@ const NONCE_LENGTH = 24;
 interface SyncTarget {
   apiUrl: string;
   groupId: string;
+  /** Told how each request of a key fetch or a rotation made for this target ended. */
+  onOutcome?: (outcome: string) => void;
 }
 
 const rotationSalt = (previousKey: Uint8Array) =>
@@ -161,7 +163,7 @@ function keyIn(
  */
 async function fetchBoxes(
   database: Database,
-  { apiUrl, groupId }: SyncTarget,
+  { apiUrl, groupId, onOutcome }: SyncTarget,
   device: SigningDevice,
   after: number,
   save: (epoch: number, key: Uint8Array) => Promise<void>,
@@ -177,6 +179,7 @@ async function fetchBoxes(
       deviceId: device.deviceId,
       giveUpAfterMs: GIVE_UP_AFTER_MS,
     });
+    onOutcome?.(answer.outcome);
     if (answer.outcome !== 'answered' || answer.status !== 200) return saved;
     const page = jsonIn(answer.body);
     if (!isGroupKeysResponse(page)) return saved;
@@ -523,6 +526,7 @@ export async function rotateForGroup(
   devices: readonly string[],
 ): Promise<boolean> {
   const result = await rotateGroupKey(database, target, { devices });
+  target.onOutcome?.(result.outcome);
   if (result.outcome === 'epoch') {
     if (!(await readGroupKey(target.groupId, result.epoch)))
       await fetchGroupKeys(database, target);

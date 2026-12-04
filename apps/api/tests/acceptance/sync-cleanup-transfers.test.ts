@@ -1,24 +1,23 @@
-import { T, databaseContents, registered, setTime } from './sharing-api';
+import { T, registered, setTime, type Phone } from './sharing-api';
 import { bothInBrisbane } from './sharing-invites-api';
 import { expectLeft, leave } from './sharing-removal-api';
 import {
   HOUR,
   NO_TRANSFER,
+  TEN_MINUTES,
   TRANSFER,
-  askFor,
+  approve,
   brisbane,
-  chunksStored,
+  expectApproved,
   expectFinished,
-  expectStored,
+  expectOpened,
   expectTransferRefused,
-  expectWaiting,
   finish,
   finishOf,
+  newId,
+  open,
   timesIdStored,
-  transferOf,
-  unknownId,
-  uploadAll,
-  uploadChunk,
+  type TransferGroup,
 } from './sharing-transfers-api';
 import { replacedOn } from './sharing-takeover-api';
 import {
@@ -36,92 +35,90 @@ import {
   expectKept,
 } from './sync-cleanup-api';
 
-// What the cleanup does with transfers (ADR-0048): it deletes one that expired unused,
-// the record of a finished one once the device that finished it is in none of its groups,
-// and the record of each "no such transfer" once it is an hour old. Casey's phone is the
-// old one here.
+// What the cleanup does with transfers (ADR-0051): it deletes one that expired before it
+// was finished, and the record of a finished one once the phone that finished it is in
+// none of its groups. Casey's phone is the old one here.
 
 useSyncApi();
 
-/** Brisbane with Taylor's and Casey's phones, the complete transfer of Casey's phone, and a new phone. */
-async function caseyUploaded() {
+/** Brisbane with Taylor's and Casey's phones, and a new phone that opened a transfer at T. */
+async function freshOpenedAtT() {
   const [taylor, casey] = await bothInBrisbane();
-  const moving = transferOf(casey);
-  await uploadAll(moving);
-  return { taylor, casey, moving, fresh: await registered() };
+  const fresh = await registered();
+  const id = newId();
+  expectOpened(await open(fresh, id), T);
+  return { taylor, casey, fresh, id };
 }
 
-/** The same once the new phone has finished the transfer, at T. */
-async function caseyMoved() {
-  const world = await caseyUploaded();
-  const finishing = finishOf(world.moving);
+/** The new phone opened a transfer at T, and Casey's phone approved it at `approvedAt`, naming `groups`. */
+async function caseyApproved(
+  approvedAt: number,
+  groups: TransferGroup[] = [brisbane()],
+  before: (casey: Phone) => Promise<void> = async () => undefined,
+) {
+  const world = await freshOpenedAtT();
+  await before(world.casey);
+  setTime(approvedAt);
+  expectApproved(await approve(world.casey, world.id, groups), approvedAt);
+  return world;
+}
+
+/** The same once the new phone has finished it at T with one event for each group. */
+async function caseyMoved(
+  groups: TransferGroup[] = [brisbane()],
+  before?: (casey: Phone) => Promise<void>,
+) {
+  const world = await caseyApproved(T, groups, before);
+  const finishing = finishOf(...groups.map(({ groupId }) => groupId));
   expectFinished(
-    await finish(world.fresh, world.moving.id, finishing),
+    await finish(world.fresh, world.id, finishing),
     finishing,
-    [[1]],
+    groups.map(() => [1]),
   );
   return { ...world, finishing };
 }
 
-/** Casey's phone is in Brisbane and in Tokyo, which it made, and a new phone finished its transfer of both at T. */
-async function caseyMovedBoth() {
-  const [, casey] = await bothInBrisbane();
-  expectCreated(await createGroup(casey, TOKYO), TOKYO);
-  const moving = transferOf(casey, {
-    groups: [brisbane(), { groupId: TOKYO, epoch: 1, cursor: 0 }],
-  });
-  await uploadAll(moving);
-  const fresh = await registered();
-  const finishing = finishOf(moving);
-  expectFinished(await finish(fresh, moving.id, finishing), finishing, [
-    [1],
-    [1],
-  ]);
-  return { casey, fresh, moving, finishing };
-}
+describe('SYNC-321.2', () => {
+  test('[SYNC-321.2] deletes a transfer nobody approved once its ten minutes are over, and not a millisecond before', async () => {
+    const { fresh, id } = await freshOpenedAtT();
 
-describe('SYNC-321.1', () => {
-  test('[SYNC-321.1] deletes a transfer nobody used once it has expired, with its chunks, and not a millisecond before', async () => {
-    const { fresh, moving } = await caseyUploaded();
+    await cleanUpAt(T + TEN_MINUTES - 1);
 
-    await cleanUpAt(T + HOUR - 1);
+    expect(await timesIdStored(id)).toBeGreaterThan(0);
+    expectOpened(await open(fresh, id), T);
 
-    expect(await chunksStored(moving)).toBe(2);
-    expect(await timesIdStored(moving.id)).toBeGreaterThan(0);
-    expectWaiting(await askFor(fresh, moving.id), 2);
+    await cleanUpAt(T + TEN_MINUTES);
 
-    await cleanUpAt(T + HOUR);
-
-    expect(await chunksStored(moving)).toBe(0);
-    expect(await timesIdStored(moving.id)).toBe(0);
+    expect(await timesIdStored(id)).toBe(0);
   });
 
-  test('[SYNC-321.1] deletes an expired transfer that lacks a chunk too', async () => {
-    const [, casey] = await bothInBrisbane();
-    const moving = transferOf(casey);
-    expectStored(await uploadChunk(moving, 0), 0, T + HOUR);
-    expect(await chunksStored(moving)).toBe(1);
+  test('[SYNC-321.2] deletes an approved transfer with its approval an hour after the approval, and not a millisecond before', async () => {
+    const { casey, id } = await caseyApproved(T + 500);
 
-    await cleanUpAt(T + HOUR);
+    await cleanUpAt(T + 500 + HOUR - 1);
 
-    expect(await chunksStored(moving)).toBe(0);
-    expect(await timesIdStored(moving.id)).toBe(0);
+    expect(await timesIdStored(id)).toBeGreaterThan(0);
+    expectApproved(await approve(casey, id), T + 500);
+
+    await cleanUpAt(T + 500 + HOUR);
+
+    expect(await timesIdStored(id)).toBe(0);
   });
 
-  test('[SYNC-321.1] has no transfer for a device that asks for one the cleanup deleted: it does not say that it expired', async () => {
-    const { fresh, moving } = await caseyUploaded();
-    await cleanUpAt(T + HOUR);
-    setTime(T + HOUR);
+  test('[SYNC-321.2] has no transfer for the phone that opened one the cleanup deleted: it does not say that it expired', async () => {
+    const { fresh, id } = await caseyApproved(T + 500);
+    await cleanUpAt(T + 500 + HOUR);
+    setTime(T + 500 + HOUR);
 
-    const answer = await askFor(fresh, moving.id);
+    const answer = await finish(fresh, id, finishOf());
 
     expectTransferRefused(answer, NO_TRANSFER);
   });
 });
 
-describe('SYNC-322.1', () => {
-  test('[SYNC-322.1] keeps the record of a finished transfer however long ago: the device that finished it is answered as the first time, after the cleanup deleted the event it stored', async () => {
-    const { fresh, moving, finishing } = await caseyMoved();
+describe('SYNC-322.2', () => {
+  test('[SYNC-322.2] keeps the record of a finished transfer however long ago: the phone that finished it is answered as the first time, after the cleanup deleted the event it stored', async () => {
+    const { fresh, id, finishing } = await caseyMoved();
     await expectKept(...finishing.groups[0].events);
 
     await cleanUpAt(T + THIRTY_DAYS + 1);
@@ -129,55 +126,36 @@ describe('SYNC-322.1', () => {
     // The event the transfer stored is gone: it was received more than 30 days before.
     await expectDeleted(...finishing.groups[0].events);
     setTime(T + THIRTY_DAYS + 1);
-    expectFinished(await finish(fresh, moving.id, finishing), finishing, [[1]]);
+    expectFinished(await finish(fresh, id, finishing), finishing, [[1]]);
   });
 
-  test('[SYNC-322.1] deletes the record of a finished transfer once the device that finished it has left its group, and keeps the record of the device it replaced', async () => {
-    const { casey, fresh, moving, finishing } = await caseyMoved();
+  test('[SYNC-322.2] deletes the record of a finished transfer once the phone that finished it has left its group, and keeps the record of the phone it replaced', async () => {
+    const { casey, fresh, id, finishing } = await caseyMoved();
     expectLeft(await leave(fresh, BRISBANE), fresh);
-    expect(await timesIdStored(moving.id)).toBeGreaterThan(0);
+    expect(await timesIdStored(id)).toBeGreaterThan(0);
 
     await cleanUpAt(T + 60_000);
 
     setTime(T + 60_000);
-    expectTransferRefused(
-      await finish(fresh, moving.id, finishing),
-      NO_TRANSFER,
-    );
-    expect(await timesIdStored(moving.id)).toBe(0);
+    expectTransferRefused(await finish(fresh, id, finishing), NO_TRANSFER);
+    expect(await timesIdStored(id)).toBe(0);
     expect(
       await replacedOn(casey, { path: `${eventsPath(BRISBANE)}?after=0` }),
     ).toBe(TRANSFER);
   });
 
-  test('[SYNC-322.1] keeps the record while the device that finished the transfer is still in one of its groups', async () => {
-    const { fresh, moving, finishing } = await caseyMovedBoth();
+  test('[SYNC-322.2] keeps the record while the phone that finished the transfer is still in one of its groups', async () => {
+    const { fresh, id, finishing } = await caseyMoved(
+      [brisbane(), { groupId: TOKYO, epoch: 1, cursor: 0 }],
+      async (casey) => {
+        expectCreated(await createGroup(casey, TOKYO), TOKYO);
+      },
+    );
     expectLeft(await leave(fresh, BRISBANE), fresh);
 
     await cleanUpAt(T + 60_000);
 
     setTime(T + 60_000);
-    expectFinished(await finish(fresh, moving.id, finishing), finishing, [
-      [1],
-      [1],
-    ]);
-  });
-
-  test('[SYNC-322.1] deletes the record of a "no such transfer" once it is an hour old, and not a millisecond before', async () => {
-    const fresh = await registered();
-    // A minute after the registration, so that the cleanups below delete nothing else between them.
-    const asked = T + 60_000;
-    setTime(asked);
-    expectTransferRefused(await askFor(fresh, unknownId()), NO_TRANSFER);
-
-    await cleanUpAt(asked + HOUR - 1);
-    const kept = await databaseContents();
-    await cleanUpAt(asked + HOUR);
-    const left = await databaseContents();
-
-    expect(left).not.toEqual(kept);
-    for (const [table, rows] of Object.entries(left)) {
-      expect(kept[table]).toEqual(expect.arrayContaining(rows));
-    }
+    expectFinished(await finish(fresh, id, finishing), finishing, [[1], [1]]);
   });
 });

@@ -380,7 +380,7 @@ export async function appState(): Promise<{
 // Settings
 
 export const NOTE =
-  'Export saves all the data on this phone to a file. The file is not encrypted, so anyone who has it can read it. Import replaces all the data on this phone with the data in a file. Move to a New Phone moves everything, including your place in shared groups, with a one-time code.';
+  'Export saves all the data on this phone to a file. The file is not encrypted, so anyone who has it can read it. Import replaces all the data on this phone with the data in a file. Move to a New Phone moves everything, including your place in shared groups, to another phone.';
 
 export const dataRow = (
   name: 'Export Data' | 'Import Data' | 'Move to a New Phone',
