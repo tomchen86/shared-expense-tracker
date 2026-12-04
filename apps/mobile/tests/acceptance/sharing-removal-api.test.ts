@@ -23,6 +23,7 @@ import {
   NOW,
   addExpense,
   answerNext,
+  apiSql,
   copyOfData,
   created,
   drewFromTheRandomSource,
@@ -1141,20 +1142,25 @@ describe('SHARING-281.1', () => {
 
   /**
    * Evan's phone was approved and has not joined. Dana is removed since, so Brisbane is at
-   * key epoch 2. 31 days on, the cleanup has deleted the snapshot the approval left: Evan's
-   * phone asks and is told there is none, and Taylor's phone, which keeps up, uploads
-   * another, under key epoch 2. Evan's handover still holds the key of epoch 1 alone.
+   * key epoch 2. The test dates the snapshot the approval left a day before the approval.
+   * 30 days after the approval the cleanup has deleted that snapshot, and Evan's phone is
+   * still a member device (SYNC-152.1): it asks and is told there is none, and Taylor's
+   * phone, which keeps up, uploads another, under key epoch 2. Evan's handover still holds
+   * the key of epoch 1 alone.
    */
   async function approvedBeforeARotation() {
     const world = await danaIn();
     const { invite, taylor, ids } = world;
-    const { phone: evan } = await joins(invite, 'Evan', {
+    const { phone: evan, device: E } = await joins(invite, 'Evan', {
       memberId: ids.Casey,
       join: false,
     });
     expect(await remove(world, ids.Dana)).toEqual({ outcome: 'removed' });
     await sync(taylor);
-    const away = LATER + 31 * DAY;
+    await apiSql()`
+      UPDATE group_snapshots SET started_at_ms = started_at_ms - ${DAY}
+      WHERE recipient = ${E}`;
+    const away = LATER + 30 * DAY;
     setApiTime(away);
     setClock(taylor, away);
     setClock(evan, away);

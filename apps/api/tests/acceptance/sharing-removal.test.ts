@@ -977,8 +977,8 @@ describe('SHARING-259.1', () => {
   });
 });
 
-describe('SHARING-260.1', () => {
-  test('[SHARING-260.1] keeps a box through a year of cleanups, until its phone fetches it', async () => {
+describe('SHARING-260.2', () => {
+  test('[SHARING-260.2] keeps a box through a year of cleanups, until its phone fetches it', async () => {
     const [taylor, casey] = await threeInBrisbane();
     const rotation = removingDana(taylor, casey);
     expectRotated(await rotate(taylor, BRISBANE, rotation), rotation, [1]);
@@ -991,7 +991,7 @@ describe('SHARING-260.1', () => {
     ]);
   });
 
-  test('[SHARING-260.1] deletes the box of a phone that leaves the group', async () => {
+  test('[SHARING-260.2] deletes the box of a phone that leaves the group', async () => {
     const [taylor, casey] = await threeInBrisbane();
     const rotation = removingDana(taylor, casey);
     expectRotated(await rotate(taylor, BRISBANE, rotation), rotation, [1]);
