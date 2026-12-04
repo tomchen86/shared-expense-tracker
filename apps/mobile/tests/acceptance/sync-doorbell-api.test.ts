@@ -34,7 +34,7 @@ import {
 // a phone, lists its requests or asks about its request to see a change: it waits until
 // the phone has it. Only `Date` is faked here, so the phone's intervals run on real time:
 // a notice that comes within 5 seconds of the sync an earlier notice started is acted on
-// when those 5 seconds are up (SYNC-372.1, SHARING-392.1, SHARING-393.1), and whether an
+// when those 5 seconds are up (SYNC-372.1, SHARING-392.1, SHARING-393.2), and whether an
 // earlier notice started one is not for a test to know. So a wait lasts 15 seconds, three
 // times the interval, and a test may take two of them.
 
@@ -63,7 +63,7 @@ const NodeWebSocket = globalThis.WebSocket;
 
 /**
  * `WebSocket` as React Native gives it to the app, over Node's: the third argument
- * carries the headers of the upgrade, which the phone signs (SYNC-370.1).
+ * carries the headers of the upgrade, which the phone signs (SYNC-370.2).
  */
 class PhoneWebSocket extends NodeWebSocket {
   constructor(
@@ -215,7 +215,7 @@ test("[SHARING-391.1] [SHARING-392.1] a connected member's phone lists the group
   ).toEqual([]);
 });
 
-test('[SHARING-391.1] [SHARING-393.1] a phone that waits for approval joins once a member has approved it, with nothing done on it', async () => {
+test('[SHARING-391.1] [SHARING-393.2] a phone that waits for approval joins once a member has approved it, with nothing done on it', async () => {
   const { invite, taylor, brisbane } = await bothConnected();
   const evan = await phoneOf('Evan', invite);
   setClock(evan, LATER);

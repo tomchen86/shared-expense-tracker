@@ -640,14 +640,22 @@ export const groupKeys = () =>
  * instead of shown. The test file itself puts the doubles in place of `expo-secure-store`
  * and `expo-crypto`, as Jest needs.
  */
+/**
+ * Gives the world's API the invite routes, with no invite yet: for a test file that sets
+ * its own world up, after `resetWorld`.
+ */
+export function startInviteApi() {
+  holder.inviteTestApi = undefined;
+  apiPublicRoutes(readInvite);
+  apiRoutes(route);
+}
+
 export function eachTestGetsAnInvitingPhone(prefix: string) {
   const apiUrlBefore = process.env.EXPO_PUBLIC_API_URL;
   eachTestGetsAPhone(prefix);
   beforeEach(() => {
     resetWorld();
-    holder.inviteTestApi = undefined;
-    apiPublicRoutes(readInvite);
-    apiRoutes(route);
+    startInviteApi();
     process.env.EXPO_PUBLIC_API_URL = API;
     jest
       .spyOn(Share, 'share')

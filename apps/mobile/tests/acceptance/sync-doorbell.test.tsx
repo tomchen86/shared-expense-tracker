@@ -207,8 +207,8 @@ async function notConnected() {
   return { app, brisbane, attempt, attempts, from: mark() };
 }
 
-describe('SYNC-370.1', () => {
-  test("[SYNC-370.1] connects to the room of each shared ledger when the app starts, with an upgrade signed as the phone's requests are, and to no other group's", async () => {
+describe('SYNC-370.2', () => {
+  test("[SYNC-370.2] connects to the room of each shared ledger when the app starts, with an upgrade signed as the phone's requests are, and to no other group's", async () => {
     const first = await startedAtRest({ ...WITH_TOKYO, Osaka: [] }, [
       'Brisbane',
       'Tokyo',
@@ -231,7 +231,7 @@ describe('SYNC-370.1', () => {
     expect(attemptsOn(brisbane, attempts)).toHaveLength(1);
   });
 
-  test('[SYNC-370.1] connects an archived shared ledger too', async () => {
+  test('[SYNC-370.2] connects an archived shared ledger too', async () => {
     const first = await startedAtRest();
     const brisbane = await groupId('Brisbane');
     await archiveGroup('Brisbane');
@@ -242,7 +242,7 @@ describe('SYNC-370.1', () => {
     await expectConnected(brisbane, attempts);
   });
 
-  test('[SYNC-370.1] opens no connection and makes no device identity on a phone with no shared ledger, and connects a group once it becomes one, with no restart', async () => {
+  test('[SYNC-370.2] opens no connection and makes no device identity on a phone with no shared ledger, and connects a group once it becomes one, with no restart', async () => {
     const first = await startedAtRest(WITH_TOKYO, []);
     await restart(first);
     await leaveAndComeBack();
@@ -260,7 +260,7 @@ describe('SYNC-370.1', () => {
     expect(roomsConnected()).toEqual([tokyo]);
   });
 
-  test('[SYNC-370.1] keeps one connection for a ledger while its user saves, syncs and moves between its screens', async () => {
+  test('[SYNC-370.2] keeps one connection for a ledger while its user saves, syncs and moves between its screens', async () => {
     const { brisbane, attempts } = await connected();
 
     await addDinner();
@@ -273,7 +273,7 @@ describe('SYNC-370.1', () => {
     expect(openConnectionOn(brisbane)).toBeDefined();
   });
 
-  test('[SYNC-370.1] closes every connection when the app goes to the background, tries none there, and connects again when it comes back', async () => {
+  test('[SYNC-370.2] closes every connection when the app goes to the background, tries none there, and connects again when it comes back', async () => {
     const { brisbane, connection, attempts } = await connected(WITH_TOKYO, [
       'Brisbane',
       'Tokyo',
@@ -296,7 +296,7 @@ describe('SYNC-370.1', () => {
     expect(attemptsOn(tokyo, attempts)).toHaveLength(2);
   });
 
-  test('[SYNC-370.1] keeps its connection while the app is inactive and has not gone to the background', async () => {
+  test('[SYNC-370.2] keeps its connection while the app is inactive and has not gone to the background', async () => {
     const { brisbane, connection, attempts } = await connected();
 
     await becomesInactive();
@@ -308,7 +308,7 @@ describe('SYNC-370.1', () => {
     expect(attemptsOn(brisbane, attempts)).toHaveLength(1);
   });
 
-  test('[SYNC-370.1] opens no connection in a build that names no API, and connects in one that does', async () => {
+  test('[SYNC-370.2] opens no connection in a build that names no API, and connects in one that does', async () => {
     const first = await startedAtRest();
     const brisbane = await groupId('Brisbane');
     setBuiltApiUrl(undefined);
@@ -325,7 +325,7 @@ describe('SYNC-370.1', () => {
     await expectConnected(brisbane, attempts);
   });
 
-  test('[SYNC-370.1] closes the connection of a ledger that becomes a read-only copy, and does not connect it again', async () => {
+  test('[SYNC-370.2] closes the connection of a ledger that becomes a read-only copy, and does not connect it again', async () => {
     const { brisbane, connection, attempts } = await connected();
     apiDropsThisPhone(brisbane);
 
@@ -339,7 +339,7 @@ describe('SYNC-370.1', () => {
     expect(attemptsOn(brisbane, attempts)).toHaveLength(1);
   });
 
-  test('[SYNC-370.1] sends no upgrade from a phone whose authorization has lapsed', async () => {
+  test('[SYNC-370.2] sends no upgrade from a phone whose authorization has lapsed', async () => {
     const { app, brisbane, attempts } = await connected();
     const seed = secureStoreEntries().find(
       ({ key }) => !key.startsWith('group-key.'),
@@ -355,7 +355,7 @@ describe('SYNC-370.1', () => {
     expect(attemptsOn(brisbane, attempts)).toHaveLength(1);
   });
 
-  test('[SYNC-370.1] [SYNC-373.1] sends no upgrade while the secure store cannot be read, takes that for an attempt that failed, and connects at a later try once it can be read, with no restart', async () => {
+  test('[SYNC-370.2] [SYNC-373.1] sends no upgrade while the secure store cannot be read, takes that for an attempt that failed, and connects at a later try once it can be read, with no restart', async () => {
     const { app, brisbane, attempts } = await connected();
     failSecureStoreReads();
 
