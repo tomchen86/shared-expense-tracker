@@ -16,6 +16,7 @@ import {
   NOW,
   addExpense,
   apiUrl,
+  memberIds,
   setApiTime,
   setClock,
   sync,
@@ -225,5 +226,22 @@ test('[SHARING-391.1] [SHARING-393.1] a phone that waits for approval joins once
   await eventually(async () => expect(await hasGroup(evan)).toBe(true));
   await eventually(async () =>
     expect(await titles(evan)).toEqual(['Dinner', 'Supper']),
+  );
+});
+
+test('[SYNC-362.1] [SYNC-372.1] a connected phone that a member removes from the group has a read-only copy of it at once, with nothing done on the phone itself', async () => {
+  const { taylor, dana, brisbane } = await bothConnected();
+  const { Dana } = await memberIds(taylor);
+
+  expect(
+    await on(taylor, () =>
+      taylor.sharing.removeMemberDevices(taylor.database, brisbane, Dana),
+    ),
+  ).toEqual({ outcome: 'removed' });
+
+  await eventually(async () =>
+    expect(
+      await dana.sync.readOnlyCopyOf(dana.database, brisbane),
+    ).toMatchObject({ reason: 'not-a-member' }),
   );
 });

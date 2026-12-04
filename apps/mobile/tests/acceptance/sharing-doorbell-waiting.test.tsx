@@ -251,6 +251,8 @@ describe('SHARING-393.1', () => {
     await waitFor(() =>
       expect(linesIn(requestCard('Brisbane')!)).toContain(CHOOSE_CARD),
     );
+    // Past the 5 seconds between two questions that notices start.
+    await msPass(5_000);
     await roomTells(CODE_A, REQUESTS);
     await comesToRest();
 
@@ -263,16 +265,38 @@ describe('SHARING-393.1', () => {
     const { before } = await waitingClosed();
     const answer = keepAnswersBack(isAsking);
     await roomTells(CODE_A, REQUESTS);
+    const told = Date.now();
     await waitFor(() => expect(asked()).toHaveLength(before + 1));
 
     // The first question was answered "waiting" before the member approved.
     memberApproves();
     await roomTells(CODE_A, REQUESTS);
+    await msPass(told + 6_000 - Date.now());
+    // Its time has come, but the first question has no answer yet.
     expect(asked()).toHaveLength(before + 1);
     await answer();
 
     await waitFor(() => expect(asked()).toHaveLength(before + 2));
     await expectJoinedQuietly();
+  });
+
+  test('[SHARING-393.1] lets 5 seconds pass between the starts of two questions that notices start: notices in between add one question, at the end of the 5 seconds', async () => {
+    const { before } = await waitingClosed();
+    await roomTells(CODE_A, REQUESTS);
+    const told = Date.now();
+    await waitFor(() => expect(asked()).toHaveLength(before + 1));
+
+    await msPass(1_000);
+    await roomTells(CODE_A, REQUESTS);
+    await roomTells(CODE_A, REQUESTS);
+    await msPass(told + 4_999 - Date.now());
+    expect(asked()).toHaveLength(before + 1);
+
+    await msPass(1);
+    await comesToRest();
+    expect(asked()).toHaveLength(before + 2);
+    await msPass(60_000);
+    expect(asked()).toHaveLength(before + 2);
   });
 
   test('[SHARING-393.1] [SYNC-373.1] connects again a second after its connection is lost, and asks once as it is back: an approval given meanwhile is found', async () => {

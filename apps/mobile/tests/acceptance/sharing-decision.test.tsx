@@ -1382,7 +1382,7 @@ describe('SHARING-204.1', () => {
     await waitFor(() => expect(lists(from)).toHaveLength(1));
 
     await secondsPass(65);
-    // The open Members may have listed again on its timer since (SHARING-290.2).
+    // Whatever the open Members has listed since is counted from here.
     const sent = lists(from).length;
     await leaveMembers('Brisbane');
     await showMembers('Brisbane');

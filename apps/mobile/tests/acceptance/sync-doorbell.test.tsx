@@ -1,5 +1,6 @@
 import { waitFor } from '@testing-library/react-native';
 import { readDeviceIdentity } from '../../src/sharing';
+import { readOnlyCopyOf } from '../../src/sync';
 import { alertsShown, openGroup } from './group-details-app';
 import { restart } from './ledger-expense-app';
 import { addGroupExpense, archiveGroup } from './ledger-group-expense-app';
@@ -41,6 +42,7 @@ import {
   openConnectionOn,
   pingsOn,
   roomCloses,
+  roomTakes,
   roomTells,
   roomsConnected,
   startRooms,
@@ -68,10 +70,6 @@ import {
 // app), unless a test takes them away: the app connects by itself, and the test plays the
 // room, which tells the app that the ledger changed, closes the connection, or refuses
 // it. No test opens the app again, saves or pulls down to see a change, unless it says so.
-//
-// What the app does when its first connection after it opens is taken is not in these
-// tests (issue 277 decides it with the order of the sync that opens the app): each test
-// lets the app come to rest first, and reads what it sends from then on.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>
@@ -687,5 +685,179 @@ describe('SYNC-374.1', () => {
 
     // At 0; given up at 10, again at 11; given up at 21, again at 26.
     expect(gaps(attemptsOn(brisbane, attempts))).toEqual([11_000, 15_000]);
+  });
+});
+
+describe('SYNC-371.1', () => {
+  /** The app has started again on Brisbane as a shared ledger; resolves with the marks from before it did. */
+  async function startsAgain(
+    groups: Record<string, readonly string[]> = BRISBANE,
+    shared: readonly string[] = ['Brisbane'],
+  ) {
+    const first = await startSynced(groups, shared);
+    const brisbane = await groupId('Brisbane');
+    const attempts = attemptsSoFar();
+    const from = mark();
+    const app = await restart(first);
+    await waitFor(() => expect(attemptsOn(brisbane, attempts)).toHaveLength(1));
+    const [attempt] = attemptsOn(brisbane, attempts);
+    return { app, brisbane, attempts, from, attempt };
+  }
+
+  test('[SYNC-371.1] [SYNC-89.4] syncs a ledger once when the app starts and its connection is taken at once: the sync that opens the app is the one of the connection', async () => {
+    const { brisbane, attempts, from } = await startsAgain();
+
+    await expectConnected(brisbane, attempts);
+    await waitFor(() =>
+      expect(eventRequests(from)).toEqual([download(brisbane)]),
+    );
+    await msPass(HOUR);
+
+    expect(eventRequests(from)).toEqual([download(brisbane)]);
+  });
+
+  test('[SYNC-371.1] [SYNC-89.4] downloads only once the connection is taken, not while the upgrade has no answer', async () => {
+    roomsAre('silent');
+    const { brisbane, attempt, from } = await startsAgain();
+
+    await untilMsAfter(attempt, 1_000);
+    expect(eventRequests(from)).toEqual([]);
+    await roomTakes(brisbane);
+
+    expect(attempt.state).toBe('open');
+    await waitFor(() =>
+      expect(eventRequests(from)).toEqual([download(brisbane)]),
+    );
+    await msPass(HOUR);
+    expect(eventRequests(from)).toEqual([download(brisbane)]);
+  });
+
+  test('[SYNC-371.1] starts the sync that opens the app at once when the upgrade is refused', async () => {
+    roomsAre('none');
+    const { brisbane, attempt, from } = await startsAgain();
+
+    await waitFor(() =>
+      expect(eventRequests(from)).toEqual([download(brisbane)]),
+    );
+
+    expect(attempt.state).toBe('refused');
+    // Before the next try, a second later, and long before the 2 seconds are over.
+    expect(Date.now() - attempt.request.at).toBeLessThan(1_000);
+  });
+
+  test('[SYNC-371.1] waits 2 seconds for an upgrade that has no answer, and then syncs without it', async () => {
+    roomsAre('silent');
+    const { brisbane, attempt, from } = await startsAgain();
+
+    await untilMsAfter(attempt, 1_999);
+    expect(eventRequests(from)).toEqual([]);
+    await msPass(1);
+
+    await waitFor(() =>
+      expect(eventRequests(from)).toEqual([download(brisbane)]),
+    );
+    expect(attempt.state).toBe('connecting');
+  });
+
+  test('[SYNC-371.1] syncs once more when the connection is taken after the 2 seconds', async () => {
+    roomsAre('silent');
+    const { brisbane, attempt, from } = await startsAgain();
+    await untilMsAfter(attempt, 3_000);
+    await waitFor(() => expect(downloads(from)).toHaveLength(1));
+
+    await roomTakes(brisbane);
+
+    await waitFor(() => expect(downloads(from)).toHaveLength(2));
+    await msPass(HOUR);
+    expect(downloads(from)).toHaveLength(2);
+  });
+
+  test('[SYNC-371.1] lets each ledger wait for its own connection', async () => {
+    roomsAre('silent');
+    const { brisbane, attempt, from, attempts } = await startsAgain(
+      WITH_TOKYO,
+      ['Brisbane', 'Tokyo'],
+    );
+    const tokyo = await groupId('Tokyo');
+    await waitFor(() => expect(attemptsOn(tokyo, attempts)).toHaveLength(1));
+
+    await roomTakes(brisbane);
+    await waitFor(() =>
+      expect(eventRequests(from)).toEqual([download(brisbane)]),
+    );
+    await untilMsAfter(attempt, 1_999);
+    expect(eventRequests(from)).toEqual([download(brisbane)]);
+    await msPass(1);
+
+    await waitFor(() =>
+      expect(eventRequests(from)).toEqual([
+        download(brisbane),
+        download(tokyo),
+      ]),
+    );
+  });
+
+  test('[SYNC-371.1] [SYNC-89.4] syncs a ledger once when the app comes back from the background and its new connection is taken', async () => {
+    const { brisbane, attempts } = await connected();
+    await goesToBackground();
+    const from = mark();
+
+    await comesToForeground();
+    await expectConnected(brisbane, attempts);
+    await comesToRest();
+    await msPass(HOUR);
+
+    expect(eventRequests(from)).toEqual([download(brisbane)]);
+  });
+
+  test('[SYNC-371.1] syncs a group once as its connection is taken after it became a shared ledger', async () => {
+    const first = await startSynced(WITH_TOKYO, ['Brisbane']);
+    await restart(first);
+    await comesToRest();
+    const from = mark();
+
+    const tokyo = await shareAsInvited('Tokyo');
+    await expectConnected(tokyo);
+    await comesToRest();
+
+    expect(downloads(from)).toEqual([download(tokyo)]);
+  });
+
+  test('[SYNC-371.1] does not wait on a phone whose authorization has lapsed: its ledger is a read-only copy at once', async () => {
+    const { app, brisbane, attempts } = await connected();
+    const seed = secureStoreEntries().find(
+      ({ key }) => !key.startsWith('group-key.'),
+    )!;
+    removeSecureStoreEntry(seed.key);
+
+    await restart(app);
+    const started = Date.now();
+    await waitFor(async () =>
+      expect(await readOnlyCopyOf(appDatabase(), brisbane)).toMatchObject({
+        reason: 'lapsed',
+      }),
+    );
+
+    expect(Date.now() - started).toBeLessThan(2_000);
+    expect(attemptsOn(brisbane, attempts)).toHaveLength(1);
+  });
+});
+
+describe('SYNC-89.4', () => {
+  test('[SYNC-89.4] sends the API nothing and opens no connection for two hours with its connection up and no notice: it only pings', async () => {
+    const { brisbane, connection, attempts, from } = await connected();
+    const calls = fetchCalls();
+
+    await msPass(HOUR);
+    await tapTab('Groups');
+    await tapTab('Expenses');
+    await msPass(HOUR);
+
+    expect(fetchCalls()).toBe(calls);
+    expect(eventRequests(from)).toEqual([]);
+    expect(attemptsOn(brisbane, attempts)).toHaveLength(1);
+    expect(connection.state).toBe('open');
+    expect(pingsOn(connection)).toBeGreaterThanOrEqual(239);
+    expect(new Set(connection.fromApp)).toEqual(new Set(['ping']));
   });
 });

@@ -9,6 +9,7 @@ import {
   registered,
   serverUrl,
   signedBy,
+  sql,
   type Phone,
 } from './sharing-api';
 import {
@@ -390,4 +391,17 @@ export async function someoneAsks(code = CODE_A) {
   const content = joinRequest();
   expectRequestAnswered(await sendRequest(phone, code, content), code);
   return { phone, content };
+}
+
+/**
+ * From now on the database does not count `phone` among the group's member devices, and
+ * no request told the group's room so: what the daily cleanup, or anything else that is
+ * no request, leaves behind. The test's own SQL does it, as `addMember` adds one.
+ */
+export async function takenOutWithNoRequest(groupId: string, phone: Phone) {
+  const taken = await sql()`
+    DELETE FROM group_members
+    WHERE group_id = ${groupId} AND device_id = ${phone.deviceId}
+    RETURNING device_id`;
+  expect(taken).toHaveLength(1);
 }

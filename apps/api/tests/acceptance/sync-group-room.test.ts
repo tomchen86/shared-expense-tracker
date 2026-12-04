@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import {
   NO_ROUTE,
+  T,
   expectPassed,
   expectRefused,
   registered,
@@ -13,6 +14,7 @@ import {
   MOST_MEMBER_DEVICES,
   approvalOf,
   approve,
+  caseyAsked,
   expectApproved,
   reject,
 } from './sharing-decisions-api';
@@ -50,6 +52,7 @@ import {
   addMember,
   call,
   createGroup,
+  download,
   event,
   events,
   expectCreated,
@@ -60,6 +63,21 @@ import {
   useSyncApi,
   wrongEpoch,
 } from './sync-api';
+import {
+  DAY,
+  THIRTY_DAYS,
+  cleanUpAt,
+  expectSnapshotNeeded,
+} from './sync-cleanup-api';
+import {
+  NO_SNAPSHOT,
+  ask,
+  expectSnapshotRefused,
+  expectStored,
+  snapshotOf,
+  uploadAll,
+  uploadChunk,
+} from './sync-snapshot-api';
 import {
   LEDGER,
   REQUESTS,
@@ -73,6 +91,7 @@ import {
   groupSocket,
   someoneAsks,
   storingNothingElse,
+  takenOutWithNoRequest,
   threeWithAnInvite,
   upgradeOn,
   useRoomSockets,
@@ -444,7 +463,7 @@ describe('SYNC-361.1', () => {
 });
 
 describe('SYNC-362.1', () => {
-  test('[SYNC-362.1] closes the connection of a device that a rotation removes, refuses it afterwards, and leaves the others connected', async () => {
+  test('[SYNC-362.1] tells the device a rotation removes, then closes its connection and refuses it, and leaves the others connected', async () => {
     const { taylor, casey, dana } = await threeWithAnInvite();
     const danas = await asMember(dana, BRISBANE);
     const caseys = await asMember(casey, BRISBANE);
@@ -452,7 +471,7 @@ describe('SYNC-362.1', () => {
 
     expectRotated(await rotate(taylor, BRISBANE, rotation), rotation, [1]);
 
-    expect(await danas.closed).toBe(true);
+    await expectClosedAfter(danas, [LEDGER]);
     expectNotUpgraded(
       await upgradeOn(dana, groupSocket(BRISBANE)),
       403,
@@ -460,6 +479,19 @@ describe('SYNC-362.1', () => {
     );
     expect(await caseys.next()).toBe(LEDGER);
     await expectStillOpen(caseys);
+  });
+
+  test('[SYNC-362.1] tells the device a rotation removes, and closes its connection, when the rotation carries no event, and tells the devices that stay nothing', async () => {
+    const { taylor, casey, dana } = await threeWithAnInvite();
+    const danas = await asMember(dana, BRISBANE);
+    const caseys = await asMember(casey, BRISBANE);
+    const rotation = removingDana(taylor, casey, { events: [] });
+
+    expectRotated(await rotate(taylor, BRISBANE, rotation), rotation, []);
+
+    await expectClosedAfter(danas, [LEDGER]);
+    await someoneAsks();
+    expect(await caseys.next()).toBe(REQUESTS);
   });
 
   test('[SYNC-362.1] closes the connection of a device that leaves, and tells it nothing of its own request', async () => {
@@ -470,10 +502,12 @@ describe('SYNC-362.1', () => {
     expectLeft(await leave(dana, BRISBANE), dana);
 
     await expectClosedAfter(danas, []);
+    // The device that stays is told that the group has something for its next sync.
+    expect(await caseys.next()).toBe(LEDGER);
     await expectStillOpen(caseys);
   });
 
-  test('[SYNC-362.1] closes the connection of the device whose place a takeover gives away, and refuses it afterwards', async () => {
+  test('[SYNC-362.1] tells the device whose place a takeover gives away, then closes its connection and refuses it', async () => {
     const world = await caseyAsksWithDanaIn();
     const danas = await asMember(world.dana, BRISBANE);
     const takeover = takeoverOf(world.P, world.S, {
@@ -488,7 +522,7 @@ describe('SYNC-362.1', () => {
       [1],
     );
 
-    expect(await danas.closed).toBe(true);
+    await expectClosedAfter(danas, [LEDGER]);
     expectNotUpgraded(
       await upgradeOn(world.dana, groupSocket(BRISBANE)),
       403,
@@ -496,7 +530,7 @@ describe('SYNC-362.1', () => {
     );
   });
 
-  test('[SYNC-362.1] closes the connection of the old device once a transfer is finished, and connects the new one', async () => {
+  test('[SYNC-362.1] tells the old device once a transfer is finished, then closes its connection, and connects the new one', async () => {
     const world = await danaApproved();
     const danas = await asMember(world.dana, BRISBANE);
     const sent = finishOf();
@@ -504,7 +538,7 @@ describe('SYNC-362.1', () => {
     setTime(world.opened + 1_000);
     expectFinished(await finish(world.fresh, world.X, sent), sent, [[1]]);
 
-    expect(await danas.closed).toBe(true);
+    await expectClosedAfter(danas, [LEDGER]);
     expectNotUpgraded(
       await upgradeOn(world.dana, groupSocket(BRISBANE)),
       403,
@@ -535,8 +569,154 @@ describe('SYNC-362.1', () => {
 
     expectRotated(await rotate(taylor, BRISBANE, rotation), rotation, [1]);
 
-    expect(await inBrisbane.closed).toBe(true);
+    await expectClosedAfter(inBrisbane, [LEDGER]);
     await expectStillOpen(inTokyo);
+  });
+
+  test('[SYNC-362.1] sends no notice of new events to a device that is no member device any more though no request took it out, and closes its connection', async () => {
+    const { taylor, casey, dana } = await threeWithAnInvite();
+    const danas = await asMember(dana, BRISBANE);
+    const caseys = await asMember(casey, BRISBANE);
+    await takenOutWithNoRequest(BRISBANE, dana);
+
+    await uploadsOne(taylor, 1);
+
+    expect(await caseys.next()).toBe(LEDGER);
+    await expectClosedAfter(danas, []);
+    expectNotUpgraded(
+      await upgradeOn(dana, groupSocket(BRISBANE)),
+      403,
+      NOT_A_MEMBER,
+    );
+  });
+
+  test('[SYNC-362.1] sends no notice of requests to such a device either, and closes its connection', async () => {
+    const { casey, dana } = await threeWithAnInvite();
+    const danas = await asMember(dana, BRISBANE);
+    const caseys = await asMember(casey, BRISBANE);
+    await takenOutWithNoRequest(BRISBANE, dana);
+
+    await someoneAsks();
+
+    expect(await caseys.next()).toBe(REQUESTS);
+    await expectClosedAfter(danas, []);
+  });
+});
+
+describe('SYNC-363.1', () => {
+  /** The time the scenarios are at once the group's events are over 30 days old. */
+  const LATER = T + 31 * DAY;
+
+  /**
+   * 「Casey 的手機落後了」: Brisbane's five events are cleared for their age, the group is
+   * cleared to 5, and the API's time is LATER. Nobody has been told anything yet.
+   */
+  async function caseyIsBehind() {
+    const world = await threeWithAnInvite();
+    const sent = events(5);
+    expectUploaded(
+      await upload(world.taylor, BRISBANE, sent),
+      sent,
+      [1, 2, 3, 4, 5],
+    );
+    await cleanUpAt(T + THIRTY_DAYS + 1);
+    setTime(LATER);
+    return world;
+  }
+
+  test('[SYNC-363.1] tells the member devices that stay when a device leaves, though the group has no new event', async () => {
+    const { taylor, casey, dana } = await threeWithAnInvite();
+    const taylors = await asMember(taylor, BRISBANE);
+    const caseys = await asMember(casey, BRISBANE);
+    const danas = await asMember(dana, BRISBANE);
+
+    expectLeft(await leave(dana, BRISBANE), dana);
+
+    expect(await taylors.next()).toBe(LEDGER);
+    expect(await caseys.next()).toBe(LEDGER);
+    await expectClosedAfter(danas, []);
+  });
+
+  test('[SYNC-363.1] tells the other member devices when a device is first told that it needs a snapshot, and not that device', async () => {
+    const { taylor, casey } = await caseyIsBehind();
+    const taylors = await asMember(taylor, BRISBANE);
+    const caseys = await asMember(casey, BRISBANE);
+
+    expectSnapshotNeeded(await download(casey, BRISBANE, 2));
+
+    expect(await taylors.next()).toBe(LEDGER);
+    await someoneAsks();
+    expect(await caseys.next()).toBe(REQUESTS);
+  });
+
+  test('[SYNC-363.1] tells nobody when a device that waits for a snapshot is told so again, or asks for one that is not there', async () => {
+    const { taylor, casey } = await caseyIsBehind();
+    const taylors = await asMember(taylor, BRISBANE);
+    expectSnapshotNeeded(await download(casey, BRISBANE, 2));
+    expect(await taylors.next()).toBe(LEDGER);
+    await someoneAsks();
+
+    expectSnapshotNeeded(await download(casey, BRISBANE, 2));
+    expectSnapshotRefused(await ask(casey, BRISBANE), NO_SNAPSHOT);
+    await someoneAsks();
+
+    expect(await taylors.nextOf(2)).toEqual([REQUESTS, REQUESTS]);
+  });
+
+  test('[SYNC-363.1] tells the other member devices when a device that did not wait asks for a snapshot and has none', async () => {
+    const { taylor, casey } = await threeWithAnInvite();
+    const taylors = await asMember(taylor, BRISBANE);
+
+    expectSnapshotRefused(await ask(casey, BRISBANE), NO_SNAPSHOT);
+
+    expect(await taylors.next()).toBe(LEDGER);
+  });
+
+  test('[SYNC-363.1] tells the other member devices when a device is told to go on from where the group is cleared to', async () => {
+    // Two member devices, both behind the cleared events.
+    const [taylor, casey] = await bothInBrisbane();
+    const sent = events(5);
+    expectUploaded(await upload(taylor, BRISBANE, sent), sent, [1, 2, 3, 4, 5]);
+    await cleanUpAt(T + THIRTY_DAYS + 1);
+    setTime(LATER);
+    expectSnapshotNeeded(await download(casey, BRISBANE, 2));
+    const caseys = await asMember(casey, BRISBANE);
+
+    const answer = await download(taylor, BRISBANE, 2);
+
+    expect(answer).toEqual({
+      status: 410,
+      body: { error: 'continue', after: 5 },
+    });
+    expect(await caseys.next()).toBe(LEDGER);
+  });
+
+  test('[SYNC-363.1] tells the device a snapshot is for once the snapshot is complete, not before, not again, and nobody else', async () => {
+    const { taylor, casey } = await caseyIsBehind();
+    expectSnapshotNeeded(await download(casey, BRISBANE, 2));
+    const taylors = await asMember(taylor, BRISBANE);
+    const caseys = await asMember(casey, BRISBANE);
+    const S = snapshotOf(taylor, casey, { sequence: 5 });
+
+    expectStored(await uploadChunk(BRISBANE, S, 0), S, 0);
+    expectStored(await uploadChunk(BRISBANE, S, 1), S, 1);
+    await someoneAsks();
+    expectStored(await uploadChunk(BRISBANE, S, 2), S, 2);
+    expectStored(await uploadChunk(BRISBANE, S, 2), S, 2);
+    await someoneAsks();
+
+    expect(await caseys.nextOf(3)).toEqual([REQUESTS, LEDGER, REQUESTS]);
+    expect(await taylors.nextOf(2)).toEqual([REQUESTS, REQUESTS]);
+  });
+
+  test('[SYNC-363.1] sends no notice of a complete snapshot to a device that is connected for its request', async () => {
+    const { taylor, casey, P, S } = await caseyAsked({ sequence: false });
+    const caseys = await asApplicant(casey, CODE_A);
+
+    await uploadAll(BRISBANE, S);
+    expect((await reject(taylor, BRISBANE, casey, P)).status).toBe(200);
+
+    await expectClosedAfter(caseys, [REQUESTS]);
   });
 });
 

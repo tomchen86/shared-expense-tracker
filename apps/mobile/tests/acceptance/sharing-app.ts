@@ -830,6 +830,8 @@ export interface RoomConnection {
     tells(text: string): void;
     /** The room closes the connection, or it is lost on the way. */
     closes(): void;
+    /** The API answers an upgrade it had given no answer: it takes it, or refuses it as it would any. */
+    takes(): void;
   };
 }
 
@@ -908,35 +910,37 @@ class RoomSocket {
       room: {
         tells: (text) => this.deliver(text),
         closes: () => this.end(),
+        takes: () => this.answer(true),
       },
     };
     state.roomConnections.push(this.connection);
     void Promise.resolve().then(() => this.answer());
   }
 
-  private accepted(): boolean {
+  private accepted(late = false): boolean {
     const state = world();
     const { kind, request } = this.connection;
     const key = request.deviceId && state.devices.get(request.deviceId);
     return (
       state.online &&
-      state.rooms === 'open' &&
+      (state.rooms === 'open' || (late && state.rooms === 'silent')) &&
       kind !== undefined &&
       !!key &&
       NONCE.test(request.nonce ?? '') &&
       TIME.test(request.timestamp ?? '') &&
-      Math.abs(Number(request.timestamp) - apiTime()) <= 300_000 &&
+      // An answer that comes late is to a request that was signed when it was sent.
+      (late || Math.abs(Number(request.timestamp) - apiTime()) <= 300_000) &&
       SIGNATURE.test(request.signature ?? '') &&
       verifiesNow(request, key) &&
       !state.roomRefuses?.(this.connection)
     );
   }
 
-  private answer() {
-    // The app gave the attempt up meanwhile, or no answer ever comes.
+  private answer(late = false) {
+    // The app gave the attempt up meanwhile, or no answer comes until a test says so.
     if (this.readyState !== 0) return;
-    if (world().online && world().rooms === 'silent') return;
-    if (!this.accepted()) {
+    if (world().online && world().rooms === 'silent' && !late) return;
+    if (!this.accepted(late)) {
       this.readyState = 3;
       this.connection.state = 'refused';
       this.emit('error', { message: 'The connection could not be opened' });

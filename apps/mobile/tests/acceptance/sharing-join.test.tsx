@@ -2957,9 +2957,9 @@ describe('SHARING-145.1', () => {
     brisbaneInvites();
     await startAs();
     await requested();
-    // The API has taken the cancellation, so the question the open Join Group asks on
-    // its timer afterwards (SHARING-291.1) would find no request: its answer is kept
-    // back too, and what the phone does on giving the cancellation up is all that shows.
+    // The API has taken the cancellation, so a question the phone asks about the request
+    // afterwards would find none: its answer is kept back too, and what the phone does
+    // on giving the cancellation up is all that shows.
     keepAnswersBack(
       (request) =>
         isCancelling(request) ||

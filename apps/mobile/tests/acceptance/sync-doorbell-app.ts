@@ -60,6 +60,19 @@ export async function roomTells(name: string, text: string) {
   await settle();
 }
 
+/**
+ * The API, which had given the app's last upgrade for `name`'s room no answer, takes it
+ * now, and the app comes to rest.
+ */
+export async function roomTakes(name: string) {
+  const attempt = attemptsOn(name).at(-1);
+  if (attempt?.state !== 'connecting') {
+    throw new Error(`No upgrade for ${name} waits for an answer`);
+  }
+  await act(async () => attempt.room.takes());
+  await settle();
+}
+
 /** The room closes the app's connection to `name`'s room, or the network drops it. */
 export async function roomCloses(name: string) {
   await act(async () => theOpenConnectionOn(name).room.closes());

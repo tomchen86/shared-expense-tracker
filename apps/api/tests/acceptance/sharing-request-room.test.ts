@@ -506,32 +506,84 @@ describe('SHARING-391.1', () => {
     expect(await inTokyo.next()).toBe(LEDGER);
   });
 
-  test('[SHARING-391.1] closes the connection of every device with a request when the invite is revoked, and refuses them afterwards', async () => {
-    const { taylor, casey } = await caseyAsked();
+  test('[SHARING-391.1] tells every device with a request, and then closes its connection, when the invite is revoked, tells the other member devices, and not the one that revoked', async () => {
+    const { taylor, casey, dana } = await caseyAsksWithDanaIn();
     const { phone: evan } = await someoneAsks();
     const caseys = await asApplicant(casey, CODE_A);
     const evans = await asApplicant(evan, CODE_A);
     const taylors = await asMember(taylor, BRISBANE);
+    const danas = await asMember(dana, BRISBANE);
 
     expectRevoked(await revokeInvite(taylor, BRISBANE, CODE_A), CODE_A);
 
-    expect(await caseys.closed).toBe(true);
-    expect(await evans.closed).toBe(true);
+    await expectClosedAfter(caseys, [REQUESTS]);
+    await expectClosedAfter(evans, [REQUESTS]);
     expectNotUpgraded(
       await upgradeOn(casey, inviteSocket(CODE_A)),
       404,
       NO_INVITE,
     );
-    await expectStillOpen(taylors);
+    expect(await danas.next()).toBe(REQUESTS);
+    await uploadsOne(dana, 1);
+    expect(await taylors.next()).toBe(LEDGER);
   });
 
-  test("[SHARING-391.1] closes the connection of a device with a request when the group's last member device leaves and the group is deleted", async () => {
+  test('[SHARING-391.1] tells nobody of a revocation that changes nothing, and closes no connection', async () => {
+    const { taylor, casey, dana } = await caseyAsksWithDanaIn();
+    const taylors = await asMember(taylor, BRISBANE);
+    const caseys = await asApplicant(casey, CODE_A);
+
+    expectRevoked(await revokeInvite(dana, BRISBANE, CODE_B), CODE_B);
+    await uploadsOne(dana, 1);
+
+    expect(await taylors.next()).toBe(LEDGER);
+    await expectStillOpen(caseys);
+    expect(caseys.unread).toEqual([]);
+  });
+
+  test("[SHARING-391.1] tells the devices with a request, and keeps them connected, when a member device replaces the invite's card, and tells no member device of it", async () => {
+    const { taylor, casey, dana, P } = await caseyAsksWithDanaIn();
+    const taylors = await asMember(taylor, BRISBANE);
+    const caseys = await asApplicant(casey, CODE_A);
+
+    // A card labelled with the cursor the stored one has replaces it (SHARING-78.1).
+    expect((await putInvite(dana, BRISBANE, CODE_A, card(), 0)).status).toBe(
+      200,
+    );
+
+    expect(await caseys.next()).toBe(REQUESTS);
+    await expectStillOpen(caseys);
+    await uploadsOne(dana, 1);
+    // The next message of the other member device is about the upload, not the card.
+    expect(await taylors.next()).toBe(LEDGER);
+    expectRejected(await reject(taylor, BRISBANE, casey, P), casey);
+    await expectClosedAfter(caseys, [REQUESTS]);
+  });
+
+  test('[SHARING-391.1] tells nobody of a card the API does not take, one labelled with a lower cursor than the card it has', async () => {
+    const { taylor, casey, dana, P } = await caseyAsksWithDanaIn();
+    await uploadsOne(dana, 1);
+    const caseys = await asApplicant(casey, CODE_A);
+    expect((await putInvite(dana, BRISBANE, CODE_A, card(), 1)).status).toBe(
+      200,
+    );
+    expect(await caseys.next()).toBe(REQUESTS);
+
+    const kept = await putInvite(taylor, BRISBANE, CODE_A, card(), 0);
+    expect(kept).toMatchObject({ status: 200, body: { cursor: 1 } });
+    expectRejected(await reject(taylor, BRISBANE, casey, P), casey);
+
+    // All it was sent after the card that was taken is the notice of its rejection.
+    await expectClosedAfter(caseys, [REQUESTS]);
+  });
+
+  test("[SHARING-391.1] tells a device with a request, and then closes its connection, when the group's last member device leaves and the group is deleted", async () => {
     const { taylor, casey } = await caseyAsked();
     const caseys = await asApplicant(casey, CODE_A);
 
     expectLeft(await leave(taylor, BRISBANE), taylor);
 
-    expect(await caseys.closed).toBe(true);
+    await expectClosedAfter(caseys, [REQUESTS]);
     expectNotUpgraded(
       await upgradeOn(casey, inviteSocket(CODE_A)),
       404,
