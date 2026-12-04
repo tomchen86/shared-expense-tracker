@@ -405,7 +405,7 @@ async function download(
   end: RoundEnd,
   follow: Follow,
 ): Promise<string[] | undefined> {
-  const { apiUrl, groupId, round } = target;
+  const { apiUrl, groupId, round, onOutcome } = target;
   const keys = new Map<number, Uint8Array | undefined>();
   let tookSnapshot = false;
   let continued = false;
@@ -422,6 +422,7 @@ async function download(
     round.check();
     const receivedAt = Date.now();
     end.noAnswer = answer.outcome === 'no-answer';
+    onOutcome?.(answer.outcome);
     // Nothing was sent: the phone holds a device ID whose seed is gone (SYNC-301.1). It
     // was not sent for another identity either, but that one may hold the ledger (BACKUP-29.1).
     if (answer.outcome === 'authorization-lost')
@@ -547,7 +548,7 @@ function confirmedEvents(answer: ApiResult, events: readonly UnsentRow[]) {
  */
 async function upload(
   database: Database,
-  { apiUrl, groupId, round }: RoundTarget,
+  { apiUrl, groupId, round, onOutcome }: RoundTarget,
   end: RoundEnd,
   follow: Follow,
 ): Promise<boolean> {
@@ -623,6 +624,7 @@ async function upload(
       refusal = groupRefusalIn(answer, follow);
     }
     end.noAnswer = answer.outcome === 'no-answer';
+    onOutcome?.(answer.outcome);
     // The unsent events stay, and what follows the sync is not another try (SYNC-78.2).
     const full = refusal?.error === 'group-full';
     const confirmed = confirmedEvents(answer, events);

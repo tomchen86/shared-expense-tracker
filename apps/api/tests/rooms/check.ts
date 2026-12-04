@@ -1,6 +1,9 @@
 // The check of a transfer's room on Workers (ADR-0050), run by `pnpm --filter api
-// check:rooms`: the acceptance tests reach the Node room only, so this sends the room's
-// scenarios (SHARING-369.1 to 371.1) to the Durable Object, as two phones of its own.
+// check:rooms`: the acceptance tests reach the Node room only, so this sends the Durable
+// Object a part of the room's scenarios (SHARING-369.1 to 371.1), as two phones of its
+// own: who may connect, passing on, one chunk at a time, one size limit, closing, and the
+// largest transfer. What becomes of each message is decided by code both rooms share,
+// which the acceptance tests cover.
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
@@ -264,9 +267,10 @@ async function check(base: string): Promise<boolean> {
         const chunk = randomBytes(300);
         from!.send('{"type":"hello"}');
         from!.send(chunk);
-        to!.send('{"type":"ready"}');
         await expectNext(to!, '{"type":"hello"}', 'A text message');
         await expectNext(to!, chunk, 'A binary message');
+        // After the chunk: the receiver's message is what lets the next chunk through.
+        to!.send('{"type":"ready"}');
         await expectNext(from!, '{"type":"ready"}', "The receiver's message");
       },
     ],

@@ -246,11 +246,6 @@ class Room {
     });
   }
 
-  /** Whether the connection is still open. */
-  get isOpen() {
-    return this.open;
-  }
-
   /** Sends a message while the connection is open. */
   send(message: TransferMessage | Uint8Array) {
     if (!this.open) return;
@@ -416,10 +411,26 @@ function approvalRefused(
  * connects, and once the user's digits open the new phone's box approves the transfer
  * and sends the bundle.
  */
-export async function sendMove(
+export function sendMove(
   database: Database,
   pairing: string,
   steps: SendMoveSteps,
+): Promise<SendMoveResult> {
+  const held: { room?: Room } = {};
+  // Whatever fails, the move ends as one that cannot go on does (SHARING-344.2): the
+  // new phone is told, and the connection does not stay open behind a screen that left.
+  return sendThrough(database, pairing, steps, held).catch(() => {
+    held.room?.send({ type: 'stop' });
+    held.room?.close();
+    return failed('error');
+  });
+}
+
+async function sendThrough(
+  database: Database,
+  pairing: string,
+  steps: SendMoveSteps,
+  held: { room?: Room },
 ): Promise<SendMoveResult> {
   const read = readTransferPairingCode(pairing);
   if (!read) return failed('bad-qr');
@@ -436,6 +447,7 @@ export async function sendMove(
   if (device === 'lost') return failed('error');
   const room = await connect(database, url, transferId, steps.cancelled);
   if (!room) return failed('not-reached');
+  held.room = room;
 
   /** Ends the move here: the new phone is told unless it is the one that ended it. */
   const end = (result: SendMoveResult, tell = true): SendMoveResult => {

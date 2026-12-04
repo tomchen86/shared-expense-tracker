@@ -96,12 +96,20 @@ export class Room {
     if (verdict === 'forward') peer?.socket.send(message);
   }
 
-  webSocketClose() {
-    this.closeAll();
+  webSocketClose(socket: RoomSocket) {
+    this.left(socket);
   }
 
-  webSocketError() {
-    this.closeAll();
+  webSocketError(socket: RoomSocket) {
+    this.left(socket);
+  }
+
+  /**
+   * A connection ended. One the room closed itself has no attachment: its end, which
+   * can arrive after new connections took the sides, closes nothing.
+   */
+  private left(socket: RoomSocket) {
+    if (socket.deserializeAttachment()) this.closeAll();
   }
 
   /** Closes every connection. Its sides are free at once (SHARING-370.1). */

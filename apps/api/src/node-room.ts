@@ -54,14 +54,17 @@ export class NodeRooms {
       // The room closed meanwhile: this side's place is no longer this upgrade's.
       if (room.get(side) !== connection) return void socket.destroy();
       if (socket.destroyed) return this.close(name, room);
+      const closed = () => {
+        if (room.get(side) === connection) this.close(name, room);
+      };
+      // Also when the handshake is one `ws` refuses: it answers and ends the socket
+      // itself, and the side it held is free again.
+      socket.once('close', closed);
       this.server.handleUpgrade(incoming, socket, head, (opened) => {
         connection.socket = opened;
         opened.on('message', (data, binary) =>
           this.pass(name, room, connection, data, binary),
         );
-        const closed = () => {
-          if (room.get(side) === connection) this.close(name, room);
-        };
         opened.on('close', closed);
         opened.on('error', closed);
         if (room.get(side) !== connection) opened.close();
