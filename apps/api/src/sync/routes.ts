@@ -210,11 +210,13 @@ export const syncRoutes = new Hono<AppEnv>()
     const chunk = requestedChunk(snapshotId, index);
     if (!validSnapshotPath(c.req.url, groupId) || !chunk)
       return snapshotDownloadResponse({ error: 'request' });
+    // Reading a chunk changes nothing, so it tells no room.
     const result = await readSnapshot(
       c.env.sql,
       groupId,
       c.var.deviceId,
       chunk,
+      new RoomNews(),
     );
     return snapshotDownloadResponse(result);
   });

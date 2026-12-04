@@ -70,6 +70,7 @@ import {
   storedDeviceId,
   type SigningDevice,
 } from './device-identity';
+import { tellDoorbell } from './doorbell-signal';
 import { storeGroupKey } from './group-key';
 import type { InviteCredentials } from './invite-card';
 import { readInviteCard, type CardUnread, type JoinCard } from './join-invite';
@@ -1071,6 +1072,19 @@ export async function askJoinResult(
   database: Database,
   code: string,
   progress: JoinProgress = {},
+): Promise<JoinResult> {
+  try {
+    return await askOnce(database, code, progress);
+  } finally {
+    // The request may have ended, and the phone may have joined its group.
+    tellDoorbell(database);
+  }
+}
+
+async function askOnce(
+  database: Database,
+  code: string,
+  progress: JoinProgress,
 ): Promise<JoinResult> {
   // The request is asked about for the identity it was read with (SHARING-321.1).
   const { request, signer } = await database.transaction(async (tx) => ({

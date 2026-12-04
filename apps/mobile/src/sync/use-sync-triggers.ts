@@ -1,42 +1,20 @@
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
 import { apiUrl } from '../sharing/api-address';
 import type { Database } from '../storage';
 import { syncGroup } from './loop';
 import { UNSENT_EVENTS, subscribeToUnsentEvents } from './records';
 
 /**
- * Starts syncs of ledgers the phone holds (ADR-0027): each shared ledger once when the
- * app opens, which is when it starts and when it comes back from the background
- * (SYNC-89.3), and a ledger once this phone has saved an unsent event of it (SYNC-88.1).
- * Opening the app and saving do not wait for a sync. A build that names no API starts
- * none, and reads nothing for one (SYNC-93.1).
+ * Starts a sync of a ledger once this phone has saved an unsent event of it (SYNC-88.1).
+ * Saving does not wait for it. The syncs of the app's opening are the doorbell's, which
+ * waits for each ledger's connection first (SYNC-89.4, SYNC-371.1; sharing/use-doorbell.ts).
+ * A build that names no API starts none, and reads nothing for one (SYNC-93.1).
  */
 export function useSyncTriggers(database: Database | undefined) {
   useEffect(() => {
     if (!database) return undefined;
     const sync = (groupId: string, url: string) =>
       void syncGroup(database, { apiUrl: url, groupId }).catch(() => undefined);
-    const syncAll = () => {
-      const url = apiUrl();
-      if (!url) return;
-      void database
-        .all<{ groupId: string }>('SELECT groupId FROM sync_groups')
-        .then(
-          (ledgers) => ledgers.forEach(({ groupId }) => sync(groupId, url)),
-          () => undefined,
-        );
-    };
-
-    syncAll();
-    let away = false;
-    const appState = AppState.addEventListener('change', (state) => {
-      if (state === 'background') away = true;
-      else if (state === 'active' && away) {
-        away = false;
-        syncAll();
-      }
-    });
 
     const asked = new Set<string>();
     const unsubscribe = subscribeToUnsentEvents((groupId, position) => {
@@ -58,9 +36,6 @@ export function useSyncTriggers(database: Database | undefined) {
           () => asked.delete(groupId),
         );
     });
-    return () => {
-      appState.remove();
-      unsubscribe();
-    };
+    return unsubscribe;
   }, [database]);
 }

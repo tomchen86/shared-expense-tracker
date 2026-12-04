@@ -198,18 +198,21 @@ export interface SyncEnd {
 type RoundEnd = Omit<SyncEnd, 'unanswered'>;
 
 type SyncEndListener = (groupId: string, end: SyncEnd) => void;
-// ponytail: one listener a database, which is all the app has. Keep a set of them, as
-// `subscribeToAppliedEvents` does, when a second one wants to hear.
-const endListeners = new WeakMap<Database, SyncEndListener>();
+const endListeners = new WeakMap<Database, Set<SyncEndListener>>();
 
 /** Calls `listener` each time a sync of a shared ledger has ended. Returns the function that ends it. */
 export function subscribeToSyncEnds(
   database: Database,
   listener: SyncEndListener,
 ) {
-  endListeners.set(database, listener);
+  let listeners = endListeners.get(database);
+  if (!listeners) {
+    listeners = new Set();
+    endListeners.set(database, listeners);
+  }
+  listeners.add(listener);
   return () => {
-    endListeners.delete(database);
+    listeners.delete(listener);
   };
 }
 
@@ -828,10 +831,12 @@ export function syncGroup(
     running: syncAndFollow(database, ledger)
       .finally(() => byGroup.delete(groupId))
       .then((end) => {
-        try {
-          endListeners.get(database)?.(groupId, end);
-        } catch {
-          // The sync has ended whatever its listener does about it.
+        for (const listener of endListeners.get(database) ?? []) {
+          try {
+            listener(groupId, end);
+          } catch {
+            // The sync has ended whatever its listener does about it.
+          }
         }
         return end;
       }),

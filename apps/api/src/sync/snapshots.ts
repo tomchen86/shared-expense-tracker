@@ -96,7 +96,7 @@ export async function readSnapshot(
   recipient: string,
   request: number | SnapshotChunkStoredResponse,
   /** Gets the notice to the others when the question starts the device's wait (SYNC-363.1). */
-  news?: RoomNews,
+  news: RoomNews,
 ): Promise<SnapshotResponse | SnapshotChunkResponse | Refusal> {
   const member = sql`
     SELECT * FROM (${membersWithSnapshots(sql, groupId)}) m
@@ -132,7 +132,7 @@ export async function readSnapshot(
     FROM member`;
   if (!row) return { error: 'not-a-member' };
   if (!row.id) {
-    if (news && startsToWait(row.snapshot_needed_at_ms, request)) {
+    if (startsToWait(row.snapshot_needed_at_ms, request)) {
       await news.toMembers(sql, groupId, 'ledger', recipient);
     }
     return { error: 'no-snapshot' };

@@ -23,6 +23,7 @@ import {
   readDeviceIdentity,
   type SigningDevice,
 } from './device-identity';
+import { tellDoorbell } from './doorbell-signal';
 import type { InviteCredentials } from './invite-card';
 import { cannotUse, wentWrong } from './join-invite';
 import { discardJoinKeysForIdentityChange } from './join-keys';
@@ -265,6 +266,17 @@ export type SendResult =
  * replace what it chose (SHARING-212.2): the row changes once the API has the new content.
  */
 export async function sendJoinRequest(
+  ...args: Parameters<typeof sendOnce>
+): Promise<SendResult> {
+  try {
+    return await sendOnce(...args);
+  } finally {
+    // A request the API took waits for approval, and keeps a connection (SHARING-393.1).
+    tellDoorbell(args[0]);
+  }
+}
+
+async function sendOnce(
   db: Database,
   request: JoinRequest,
   userId: string,
@@ -357,6 +369,18 @@ export type CancelResult =
 
 /** A confirmed DELETE is safe to repeat if removing its local row failed. */
 export async function cancelJoinRequest(
+  db: Database,
+  request: JoinRequest,
+): Promise<CancelResult> {
+  try {
+    return await cancelOnce(db, request);
+  } finally {
+    // A cancelled request keeps no connection (SHARING-393.1).
+    tellDoorbell(db);
+  }
+}
+
+async function cancelOnce(
   db: Database,
   request: JoinRequest,
 ): Promise<CancelResult> {

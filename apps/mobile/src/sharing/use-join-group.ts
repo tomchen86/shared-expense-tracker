@@ -25,7 +25,7 @@ import {
   type JoinCard,
   type JoinCopy,
 } from './join-invite';
-import { refreshWhileShown } from './request-refresh';
+import { askWith, questionsOf } from './join-questions';
 import {
   alreadyIn,
   cancelJoinRequest,
@@ -98,7 +98,8 @@ export function useJoinGroup() {
   const active = useRef<InviteCredentials | undefined>(undefined);
   const [sending] = useState(() => new Map<string, Promise<SendResult>>());
   const [cancelling] = useState(() => new Map<string, Promise<CancelResult>>());
-  const [asking] = useState(() => new Map<string, Promise<JoinResult>>());
+  // Shared with the doorbell, which asks too (SHARING-393.1).
+  const asking = questionsOf(db);
   // The card each request's last question read, for the form that chooses again, or why
   // it read none. In memory only (SHARING-212.2).
   const [cards] = useState(() => new Map<string, JoinCard | CardUnread>());
@@ -234,21 +235,8 @@ export function useJoinGroup() {
     [db, sending, cancelling, asking, cards, close, pageFor],
   );
 
-  const waiting =
-    page?.kind === 'request' &&
-    page.request.sent &&
-    !page.reason &&
-    !page.request.outcome
-      ? page.link
-      : undefined;
-  useEffect(() => {
-    if (!waiting) return;
-    return refreshWhileShown(async () => {
-      // An existing question belongs to its own trigger. This timer skips that turn.
-      if (active.current === waiting && !asking.has(waiting.code))
-        await askAbout(waiting.code);
-    });
-  }, [waiting, asking, askAbout]);
+  // A question the doorbell asks shows here as this screen's own do (SHARING-393.1).
+  useEffect(() => askWith(db, (code) => askAbout(code)), [db, askAbout]);
 
   const showSendResult = useCallback(
     async (

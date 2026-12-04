@@ -49,7 +49,9 @@ test('two replacements leave exactly one binary chunk, which a retry cannot over
     winner.chunk,
   );
   expect(await readChunks()).toEqual(rows);
-  expect(await readSnapshot(sql, groupId, recipient, winner.chunk)).toEqual({
+  expect(
+    await readSnapshot(sql, groupId, recipient, winner.chunk, new RoomNews()),
+  ).toEqual({
     content: winner.content,
   });
 });
