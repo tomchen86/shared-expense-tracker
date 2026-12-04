@@ -189,8 +189,9 @@ export function startDoorbell(
     lines.delete(keyOf(line.kind, line.name));
   }
 
+  // Only a line that has not ended fails, is lost or tries again: its socket's handlers
+  // and its timers go when it ends, and an attempt looks at `ended` after its awaits.
   function retry(line: Line) {
-    if (line.ended) return;
     const wait = RETRY_MS[Math.min(line.failures, RETRY_MS.length - 1)];
     line.failures += 1;
     line.state = 'waiting';
@@ -250,28 +251,22 @@ export function startDoorbell(
     if (act) paced(`${what} ${line.name}`, () => act(line.name));
   }
 
-  async function attempt(line: Line) {
-    line.state = 'connecting';
-    const path =
-      line.kind === 'group'
-        ? groupSocketPath(line.name)
-        : inviteSocketPath(line.name);
-    let headers: Record<string, string>;
+  /**
+   * The signed headers of an upgrade to `path`, or why none is sent: the authorization
+   * lapsed, or the attempt fails. A phone with no device identity, or one not registered
+   * yet, has nothing to connect with: its sync makes and registers one, and a later try
+   * connects. The identity is read as it is now, without waiting for the turn of
+   * whatever is making or replacing one: what lapsed sends nothing and waits for nothing.
+   */
+  async function signUpgrade(
+    path: string,
+  ): Promise<Record<string, string> | 'lapsed' | 'failed'> {
     try {
-      // A phone with no device identity, or one not registered yet, has nothing to
-      // connect with: its sync makes and registers one, and a later try connects. The
-      // identity is read as it is now, without waiting for the turn of whatever is
-      // making or replacing one: what lapsed sends nothing and waits for nothing.
       const stored = await readStoredDevice(database);
       const device = stored && (await ensureDevice(database));
-      if (device === 'lost') {
-        // Authorization lapsed: nothing is sent, and nothing waits (SYNC-370.2).
-        line.state = 'dormant';
-        if (line.kind === 'group') syncOpening(line.name);
-        return;
-      }
-      if (!device?.registered) return failed(line);
-      headers = await signatureHeaders(
+      if (device === 'lost') return 'lapsed';
+      if (!device?.registered) return 'failed';
+      return await signatureHeaders(
         database,
         device,
         'GET',
@@ -280,10 +275,26 @@ export function startDoorbell(
       );
     } catch {
       // A secure store that cannot be read for the moment is an attempt that failed.
-      return failed(line);
+      return 'failed';
     }
-    // Stopped, or no longer wanted, while it read and signed.
+  }
+
+  async function attempt(line: Line) {
+    line.state = 'connecting';
+    const path =
+      line.kind === 'group'
+        ? groupSocketPath(line.name)
+        : inviteSocketPath(line.name);
+    const headers = await signUpgrade(path);
+    // Stopped, or no longer wanted, while it read and signed: nothing more for it.
     if (line.ended) return;
+    if (headers === 'lapsed') {
+      // Nothing is sent, and nothing waits (SYNC-370.2).
+      line.state = 'dormant';
+      if (line.kind === 'group') syncOpening(line.name);
+      return;
+    }
+    if (headers === 'failed') return failed(line);
     const socket = new (WebSocket as unknown as PhoneWebSocket)(
       `${apiUrl.replace(/^http/, 'ws')}${path}`,
       undefined,
