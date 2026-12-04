@@ -4,6 +4,7 @@ import {
   TRANSFER_OPEN_MS,
 } from '@shared-expense/domain/api';
 import { CLOCK_TOLERANCE_MS, REGISTRATION_WINDOW_MS } from './sharing/devices';
+import { leaveGroups } from './sharing/removal';
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1_000;
 
@@ -13,7 +14,9 @@ const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1_000;
  * A snapshot goes when the group is cleared past it or it began over 30 days ago
  * (SYNC-147.1, SYNC-148.1). An unfinished transfer goes once it expires, and a finished
  * one's record once the device that finished it is in none of its groups (SYNC-321.2,
- * SYNC-322.2). `now` is the API's time in milliseconds since the Unix epoch.
+ * SYNC-322.2). A device that was approved and has not downloaded a page for over 30 days
+ * leaves its group (SYNC-152.1); no other device does (SYNC-141.5). `now` is the API's
+ * time in milliseconds since the Unix epoch.
  *
  * It runs on Node as on Workers, on whatever client it is given. Only the Workers entry
  * file knows that a Cron trigger starts it (SYNC-145.2).
@@ -45,6 +48,15 @@ export async function cleanUp(sql: Sql, now: number): Promise<void> {
     // sweep covers all groups, including any created while it waited for this lock.
     // Read the cutoffs in a fresh statement so they include progress committed during the wait.
     await tx`LOCK TABLE groups IN EXCLUSIVE MODE`;
+    // A device approved over 30 days ago that has not downloaded a page since leaves,
+    // before the cutoffs, so that its progress holds no event back (SYNC-152.1).
+    await leaveGroups(
+      tx,
+      tx`SELECT m.group_id, m.device_id FROM group_members m
+        WHERE m.progress_at_ms < ${retainFromMs} AND EXISTS (
+          SELECT FROM invite_handovers h JOIN group_invites i ON i.code = h.code
+          WHERE i.group_id = m.group_id AND h.device_id = m.device_id)`,
+    );
     await tx`
       WITH cutoffs AS MATERIALIZED (
         SELECT g.id, greatest(
