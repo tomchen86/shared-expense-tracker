@@ -79,7 +79,7 @@ import {
 
 // A device that has a request under an invite keeps a connection to the room of that
 // invite's group, and the API tells the room when the group's requests change (ADR-0050;
-// docs/specs/sharing/spec.md, SHARING-390.1 and 391.1). The tests open real connections
+// docs/specs/sharing/spec.md, SHARING-390.2 and 391.1). The tests open real connections
 // to the Node entry file. Where a connection must not be told, the test has something
 // else sent to it afterwards, or reads all it was sent once the room has closed it.
 
@@ -89,14 +89,17 @@ useSyncApi();
 const tooManyRequests = (retryAfterMs: number) =>
   ({ error: 'too-many-requests', retryAfterMs }) as const;
 
+/** The refusal of a request whose signature does not match what the API received (SHARING-34.2). */
+const SIGNATURE = { error: 'signature' } as const;
+
 /** `phone` uploads one new event to `groupId`, which gets the number `sequence`. */
 async function uploadsOne(phone: Phone, sequence: number, groupId = BRISBANE) {
   const sent = [event()];
   expectUploaded(await upload(phone, groupId, sent), sent, [sequence]);
 }
 
-describe('SHARING-390.1', () => {
-  test("[SHARING-390.1] connects a device that has a request under the invite to the room of the invite's group, and keeps the connection open", async () => {
+describe('SHARING-390.2', () => {
+  test("[SHARING-390.2] connects a device that has a request under the invite to the room of the invite's group, and keeps the connection open", async () => {
     const { taylor, casey, P } = await caseyAsked();
 
     const socket = await asApplicant(casey, CODE_A);
@@ -106,7 +109,7 @@ describe('SHARING-390.1', () => {
     expect(await socket.next()).toBe(REQUESTS);
   });
 
-  test('[SHARING-390.1] refuses an upgrade with no signature as any request with none, and connects the same upgrade once it is signed', async () => {
+  test('[SHARING-390.2] refuses an upgrade with no signature as any request with none, and connects the same upgrade once it is signed', async () => {
     const { casey } = await caseyAsked();
 
     const { status, body } = await upgradeOn(undefined, inviteSocket(CODE_A));
@@ -115,7 +118,7 @@ describe('SHARING-390.1', () => {
     expectUpgraded(await upgradeOn(casey, inviteSocket(CODE_A)));
   });
 
-  test('[SHARING-390.1] refuses a registered device that has no request under the invite', async () => {
+  test('[SHARING-390.2] refuses a registered device that has no request under the invite', async () => {
     const { casey } = await caseyAsked();
     const stranger = await registered();
 
@@ -127,7 +130,7 @@ describe('SHARING-390.1', () => {
     expectUpgraded(await upgradeOn(casey, inviteSocket(CODE_A)));
   });
 
-  test("[SHARING-390.1] refuses a member device of the invite's group as a member already", async () => {
+  test("[SHARING-390.2] refuses a member device of the invite's group as a member already", async () => {
     const { taylor, casey } = await caseyAsked();
 
     expectNotUpgraded(
@@ -138,7 +141,7 @@ describe('SHARING-390.1', () => {
     expectUpgraded(await upgradeOn(casey, inviteSocket(CODE_A)));
   });
 
-  test('[SHARING-390.1] refuses a device once its request was approved: it is a member device', async () => {
+  test('[SHARING-390.2] refuses a device once its request was approved: it is a member device', async () => {
     const { taylor, casey, P, S } = await caseyAsked();
     expectUpgraded(await upgradeOn(casey, inviteSocket(CODE_A)));
     const approval = approvalOf(P, S);
@@ -170,7 +173,7 @@ describe('SHARING-390.1', () => {
         expectRejected(await reject(taylor, BRISBANE, casey, P), casey),
     ],
   ])(
-    '[SHARING-390.1] refuses a device whose request was %s: it has none',
+    '[SHARING-390.2] refuses a device whose request was %s: it has none',
     async (_, end) => {
       const world = await caseyAsked();
       expectUpgraded(await upgradeOn(world.casey, inviteSocket(CODE_A)));
@@ -185,7 +188,7 @@ describe('SHARING-390.1', () => {
     },
   );
 
-  test('[SHARING-390.1] has no invite under a code nobody made, or under one that was revoked, for a device with a request and for a member device alike', async () => {
+  test('[SHARING-390.2] has no invite under a code nobody made, or under one that was revoked, for a device with a request and for a member device alike', async () => {
     const { taylor, casey } = await caseyAsked();
     expectUpgraded(await upgradeOn(casey, inviteSocket(CODE_A)));
 
@@ -209,7 +212,7 @@ describe('SHARING-390.1', () => {
     );
   });
 
-  test('[SHARING-390.1] connects a millisecond before the invite expires, and has no invite once it has', async () => {
+  test('[SHARING-390.2] connects a millisecond before the invite expires, and has no invite once it has', async () => {
     const { casey } = await caseyAsked();
 
     setTime(T + WEEK - 1);
@@ -223,7 +226,7 @@ describe('SHARING-390.1', () => {
     );
   });
 
-  test("[SHARING-390.1] refuses a device on another group's invite, under which it has no request", async () => {
+  test("[SHARING-390.2] refuses a device on another group's invite, under which it has no request", async () => {
     const { taylor, casey } = await caseyAsked();
     expectCreated(await createGroup(taylor, TOKYO), TOKYO);
     expect((await putInvite(taylor, TOKYO, CODE_B, card())).status).toBe(200);
@@ -245,9 +248,8 @@ describe('SHARING-390.1', () => {
     ],
     ['a code with a dot in it', inviteSocket('3q2-7wEjRWe.q83vEjRWeA')],
     ['a query', inviteSocket(CODE_A, '?x=1')],
-    ['an empty query', inviteSocket(CODE_A, '?')],
   ])(
-    '[SHARING-390.1] refuses an upgrade written with %s as malformed',
+    '[SHARING-390.2] refuses an upgrade written with %s as malformed',
     async (_, path) => {
       const { casey } = await caseyAsked();
 
@@ -257,7 +259,20 @@ describe('SHARING-390.1', () => {
     },
   );
 
-  test('[SHARING-390.1] finds an upgrade malformed before it looks for the invite, and before it looks at the device', async () => {
+  test('[SHARING-390.2] refuses an upgrade whose path ends in a bare ? for its signature, before any route: such a path cannot be signed (SHARING-18.1)', async () => {
+    const { casey } = await caseyAsked();
+
+    // Not "malformed": the checks of a signed request come first (SHARING-34.2).
+    expectNotUpgraded(
+      await upgradeOn(casey, inviteSocket(CODE_A, '?')),
+      401,
+      SIGNATURE,
+    );
+    // The same path with no ? is taken.
+    expectUpgraded(await upgradeOn(casey, inviteSocket(CODE_A)));
+  });
+
+  test('[SHARING-390.2] finds an upgrade malformed before it looks for the invite, and before it looks at the device', async () => {
     const { taylor, casey } = await caseyAsked();
 
     // Before "no invite": a code nobody made, with a query.
@@ -285,7 +300,7 @@ describe('SHARING-390.1', () => {
     );
   });
 
-  test('[SHARING-390.1] refuses a GET of the path that asks for no upgrade as malformed, and takes another method for a request to a path with no route', async () => {
+  test('[SHARING-390.2] refuses a GET of the path that asks for no upgrade as malformed, and takes another method for a request to a path with no route', async () => {
     const { casey } = await caseyAsked();
 
     expectNotUpgraded(
@@ -299,7 +314,7 @@ describe('SHARING-390.1', () => {
     expectUpgraded(await upgradeOn(casey, inviteSocket(CODE_A)));
   });
 
-  test('[SHARING-390.1] negotiates no compression when the upgrade asks for it', async () => {
+  test('[SHARING-390.2] negotiates no compression when the upgrade asks for it', async () => {
     const { casey } = await caseyAsked();
 
     const answer = await upgradeOn(casey, inviteSocket(CODE_A), {
@@ -313,7 +328,7 @@ describe('SHARING-390.1', () => {
     expect(answer.headers['sec-websocket-extensions']).toBeUndefined();
   });
 
-  test("[SHARING-390.1] counts the upgrade as one of the device's 60 requests a minute, and none of the pings after it", async () => {
+  test("[SHARING-390.2] counts the upgrade as one of the device's 60 requests a minute, and none of the pings after it", async () => {
     const { casey } = await caseyAsked();
     // A minute after the registration and the request, so that only what follows counts.
     aMinuteLater();
@@ -332,7 +347,7 @@ describe('SHARING-390.1', () => {
     );
   });
 
-  test('[SHARING-390.1] closes the connection a device had when the same device connects again, and tells the new one', async () => {
+  test('[SHARING-390.2] closes the connection a device had when the same device connects again, and tells the new one', async () => {
     const { taylor, casey, P } = await caseyAsked();
     const first = await asApplicant(casey, CODE_A);
 
@@ -343,7 +358,7 @@ describe('SHARING-390.1', () => {
     expect(await second.next()).toBe(REQUESTS);
   });
 
-  test('[SHARING-390.1] [SYNC-364.1] closes a connection of a device with a request that sends anything but a ping, and leaves the member devices connected', async () => {
+  test('[SHARING-390.2] [SYNC-364.1] closes a connection of a device with a request that sends anything but a ping, and leaves the member devices connected', async () => {
     const { taylor, casey } = await caseyAsked();
     const taylors = await asMember(taylor, BRISBANE);
     const caseys = await asApplicant(casey, CODE_A);

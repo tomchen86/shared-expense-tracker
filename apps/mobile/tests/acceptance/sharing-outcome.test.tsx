@@ -562,6 +562,56 @@ describe('SHARING-212.2', () => {
     await expectCard(['Brisbane', CHOOSE_CARD]);
   });
 
+  test('[SHARING-212.2] says something went wrong, with Try Again, when the question about a request to choose again is answered with what the phone cannot read, and shows the form once it can', async () => {
+    const app = await waiting('Casey');
+    cardBecomes(taken(CASEY_ID));
+    await comesBack();
+    await expectCard(['Brisbane', CHOOSE_CARD]);
+    // The question the app asks as it starts, and the one it asks as the request opens.
+    apiAnswersNext(isAsking, 500, '');
+    apiAnswersNext(isAsking, 500, '');
+    const before = asked().length;
+    await restart(app);
+    setClock(T);
+    await waitFor(() => expect(asked()).toHaveLength(before + 1));
+    await expectCard(['Brisbane', CHOOSE_CARD]);
+
+    await openRequest('Brisbane');
+
+    await expectJoinLines([WENT_WRONG, 'Try Again']);
+    expect(alertsShown()).toEqual([]);
+    await pressInJoin('Try Again');
+
+    await waitFor(() => expect(joinLines()[0]).toBe(CHOOSE_AGAIN));
+    expect(nameField().props.value).toBe('Dana');
+    await closeJoin();
+    await expectCard(['Brisbane', CHOOSE_CARD]);
+  });
+
+  test('[SHARING-212.2] asks for a connection, with Try Again, when the question is answered and reading the invite for its card gets no answer', async () => {
+    const app = await waiting('Casey');
+    cardBecomes(taken(CASEY_ID));
+    await comesBack();
+    await expectCard(['Brisbane', CHOOSE_CARD]);
+    // The read that follows the question as the app starts, and as the request opens.
+    apiLosesNextAnswer(isRead);
+    apiLosesNextAnswer(isRead);
+    const before = asked().length;
+    await restart(app);
+    setClock(T);
+    await waitFor(() => expect(asked()).toHaveLength(before + 1));
+    await expectCard(['Brisbane', CHOOSE_CARD]);
+
+    await openRequest('Brisbane');
+
+    await expectJoinLines([OFFLINE, 'Try Again']);
+    await pressInJoin('Try Again');
+
+    await waitFor(() => expect(joinLines()[0]).toBe(CHOOSE_AGAIN));
+    await closeJoin();
+    await expectCard(['Brisbane', CHOOSE_CARD]);
+  });
+
   test('[SHARING-212.2] keeps the request as it was when the new choice cannot be sent, and sends that choice on Try Again', async () => {
     await waiting('Casey');
     cardBecomes(taken(CASEY_ID));
