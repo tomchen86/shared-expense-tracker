@@ -30,8 +30,14 @@ import {
 // SHARING-390.1 to 393.1). Taylor's phone made Brisbane and Dana's phone joined it. Each
 // phone keeps its connections through what the sharing capability gives the app,
 // `startDoorbell`, over Node's own WebSocket and the real API's room. A test never syncs
-// a phone, lists its requests or asks about its request to see a change: it waits, for up
-// to five seconds, until the phone has it.
+// a phone, lists its requests or asks about its request to see a change: it waits until
+// the phone has it. Only `Date` is faked here, so the phone's intervals run on real time:
+// a notice that comes within 5 seconds of the sync an earlier notice started is acted on
+// when those 5 seconds are up (SYNC-372.1, SHARING-392.1, SHARING-393.1), and whether an
+// earlier notice started one is not for a test to know. So a wait lasts 15 seconds, three
+// times the interval, and a test may take two of them.
+
+jest.setTimeout(60_000);
 
 jest.mock(
   'expo-secure-store',
@@ -94,9 +100,12 @@ async function staysConnected(phone: Phone) {
   );
 }
 
-/** Waits, for up to five seconds, until `check` holds. */
+/**
+ * Waits until `check` holds, for up to 15 seconds: well past the 5 seconds a phone may
+ * hold a notice back, so a correct phone passes whichever notice came first.
+ */
 async function eventually(check: () => Promise<void>) {
-  const end = performance.now() + 5_000;
+  const end = performance.now() + 15_000;
   for (;;) {
     try {
       await check();
@@ -149,8 +158,9 @@ async function danaIn(): Promise<Joined> {
 
 /**
  * Both phones keep their connections, and Taylor's has shown that its own is up: it has
- * the expense Dana's phone uploaded since. Whatever a phone does as its connection opens
- * has ended by then.
+ * the expense Dana's phone uploaded since. Whether the sync of the connection opening or
+ * one a notice started brought it is not known, so the next notice to Taylor's phone may
+ * have to wait out the 5 seconds: `eventually` allows for that.
  */
 async function bothConnected(): Promise<Joined> {
   const joined = await danaIn();

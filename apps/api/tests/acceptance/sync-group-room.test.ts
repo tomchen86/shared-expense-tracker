@@ -21,7 +21,10 @@ import {
 } from './sharing-decisions-api';
 import {
   CODE_A,
+  CODE_B,
   bothInBrisbane,
+  card,
+  putInvite,
   taylorWithBrisbaneAndCasey,
 } from './sharing-invites-api';
 import {
@@ -39,10 +42,13 @@ import {
   takeoverOf,
 } from './sharing-takeover-api';
 import {
+  brisbane,
   danaApproved,
   expectFinished,
   finish,
   finishOf,
+  transferWorld,
+  type TransferGroup,
 } from './sharing-transfers-api';
 import {
   BRISBANE,
@@ -271,6 +277,20 @@ describe('SYNC-360.1', () => {
   });
 });
 
+/** Tokyo as an approval names it: key epoch 1 and cursor 0. */
+const TOKYO_MOVED: TransferGroup = { groupId: TOKYO, epoch: 1, cursor: 0 };
+
+/**
+ * The start of a transfer with Tokyo too, which Dana's phone created and Casey's phone is
+ * a member device of: no event, key epoch 1.
+ */
+async function danaInTwoGroups() {
+  const world = await transferWorld();
+  expectCreated(await createGroup(world.dana, TOKYO), TOKYO);
+  await addMember(TOKYO, world.casey);
+  return world;
+}
+
 describe('SYNC-361.1', () => {
   test('[SYNC-361.1] tells the other member devices connected to the room, in one text message with no content, once an upload stored a new event', async () => {
     const { taylor, casey, dana } = await threeWithAnInvite();
@@ -450,6 +470,21 @@ describe('SYNC-361.1', () => {
     expect(await caseys.next()).toBe(LEDGER);
   });
 
+  test('[SYNC-361.1] tells the room of every group a finished transfer names, not the first one only', async () => {
+    const world = await danaInTwoGroups();
+    await danaApproved([brisbane(), TOKYO_MOVED], world);
+    const inBrisbane = await asMember(world.taylor, BRISBANE);
+    const inTokyo = await asMember(world.casey, TOKYO);
+    // Tokyo first: the room of the request's second group is told too.
+    const sent = finishOf(TOKYO, BRISBANE);
+
+    setTime(T + 1_000);
+    expectFinished(await finish(world.fresh, world.X, sent), sent, [[1], [1]]);
+
+    expect(await inBrisbane.next()).toBe(LEDGER);
+    expect(await inTokyo.next()).toBe(LEDGER);
+  });
+
   test('[SYNC-361.1] answers an upload the same with nobody connected', async () => {
     const [taylor] = await bothInBrisbane();
 
@@ -548,6 +583,21 @@ describe('SYNC-362.1', () => {
     expectUpgraded(await upgradeOn(world.fresh, groupSocket(BRISBANE)));
   });
 
+  test('[SYNC-362.1] tells the old device in the room of every group of a finished transfer, and closes each of its connections', async () => {
+    const world = await danaInTwoGroups();
+    await danaApproved([brisbane(), TOKYO_MOVED], world);
+    const inBrisbane = await asMember(world.dana, BRISBANE);
+    const inTokyo = await asMember(world.dana, TOKYO);
+    const sent = finishOf(BRISBANE, TOKYO);
+
+    setTime(T + 1_000);
+    expectFinished(await finish(world.fresh, world.X, sent), sent, [[1], [1]]);
+
+    await expectClosedAfter(inBrisbane, [LEDGER]);
+    await expectClosedAfter(inTokyo, [LEDGER]);
+    expectUpgraded(await upgradeOn(world.fresh, groupSocket(TOKYO)));
+  });
+
   test("[SYNC-362.1] closes the connection of a group's last member device when it leaves and the group is deleted", async () => {
     const [taylor, casey] = await taylorWithBrisbaneAndCasey();
     const socket = await asMember(taylor, BRISBANE);
@@ -640,7 +690,9 @@ describe('SYNC-363.1', () => {
 
   /**
    * 「Casey 的手機落後了」: Brisbane's five events are cleared for their age, the group is
-   * cleared to 5, and the API's time is LATER. Nobody has been told anything yet.
+   * cleared to 5, and the API's time is LATER. Code A's invite ended 24 days before, so
+   * Taylor's phone has made the one under code B at LATER: 「有人申請」 is under code B
+   * in these scenarios. Nobody has been told anything yet.
    */
   async function caseyIsBehind() {
     const world = await threeWithAnInvite();
@@ -652,6 +704,9 @@ describe('SYNC-363.1', () => {
     );
     await cleanUpAt(T + THIRTY_DAYS + 1);
     setTime(LATER);
+    expect(
+      (await putInvite(world.taylor, BRISBANE, CODE_B, card())).status,
+    ).toBe(200);
     return world;
   }
 
@@ -668,15 +723,17 @@ describe('SYNC-363.1', () => {
     await expectClosedAfter(danas, []);
   });
 
-  test('[SYNC-363.1] tells the other member devices when a device is first told that it needs a snapshot, and not that device', async () => {
-    const { taylor, casey } = await caseyIsBehind();
+  test('[SYNC-363.1] tells each of the other member devices when a device is first told that it needs a snapshot, and not that device', async () => {
+    const { taylor, casey, dana } = await caseyIsBehind();
     const taylors = await asMember(taylor, BRISBANE);
     const caseys = await asMember(casey, BRISBANE);
+    const danas = await asMember(dana, BRISBANE);
 
     expectSnapshotNeeded(await download(casey, BRISBANE, 2));
 
     expect(await taylors.next()).toBe(LEDGER);
-    await someoneAsks();
+    expect(await danas.next()).toBe(LEDGER);
+    await someoneAsks(CODE_B);
     expect(await caseys.next()).toBe(REQUESTS);
   });
 
@@ -685,13 +742,32 @@ describe('SYNC-363.1', () => {
     const taylors = await asMember(taylor, BRISBANE);
     expectSnapshotNeeded(await download(casey, BRISBANE, 2));
     expect(await taylors.next()).toBe(LEDGER);
-    await someoneAsks();
+    await someoneAsks(CODE_B);
 
     expectSnapshotNeeded(await download(casey, BRISBANE, 2));
     expectSnapshotRefused(await ask(casey, BRISBANE), NO_SNAPSHOT);
-    await someoneAsks();
+    await someoneAsks(CODE_B);
 
     expect(await taylors.nextOf(2)).toEqual([REQUESTS, REQUESTS]);
+  });
+
+  test('[SYNC-363.1] tells the other member devices again when a device asks once the API has stopped listing it: over 30 days after it was last told to wait, not at 30 days', async () => {
+    const { taylor, casey } = await caseyIsBehind();
+    const taylors = await asMember(taylor, BRISBANE);
+    expectSnapshotNeeded(await download(casey, BRISBANE, 2));
+    expect(await taylors.next()).toBe(LEDGER);
+
+    // Exactly 30 days on it is still listed (SYNC-162.1): nothing new to tell. This answer
+    // is now the last time it was told to wait.
+    setTime(LATER + THIRTY_DAYS);
+    expectSnapshotRefused(await ask(casey, BRISBANE), NO_SNAPSHOT);
+    await expectStillOpen(taylors);
+
+    setTime(LATER + 2 * THIRTY_DAYS + 1);
+    expectSnapshotRefused(await ask(casey, BRISBANE), NO_SNAPSHOT);
+
+    expect(await taylors.next()).toBe(LEDGER);
+    await expectStillOpen(taylors);
   });
 
   test('[SYNC-363.1] tells the other member devices when a device that did not wait asks for a snapshot and has none', async () => {
@@ -722,22 +798,25 @@ describe('SYNC-363.1', () => {
     expect(await caseys.next()).toBe(LEDGER);
   });
 
-  test('[SYNC-363.1] tells the device a snapshot is for once the snapshot is complete, not before, not again, and nobody else', async () => {
-    const { taylor, casey } = await caseyIsBehind();
+  test('[SYNC-363.1] tells the device a snapshot is for once the snapshot is complete, not before, not again, and nobody else: not the device that uploaded it, and not a third member device', async () => {
+    const { taylor, casey, dana } = await caseyIsBehind();
     expectSnapshotNeeded(await download(casey, BRISBANE, 2));
     const taylors = await asMember(taylor, BRISBANE);
     const caseys = await asMember(casey, BRISBANE);
+    const danas = await asMember(dana, BRISBANE);
     const S = snapshotOf(taylor, casey, { sequence: 5 });
 
     expectStored(await uploadChunk(BRISBANE, S, 0), S, 0);
     expectStored(await uploadChunk(BRISBANE, S, 1), S, 1);
-    await someoneAsks();
+    await someoneAsks(CODE_B);
     expectStored(await uploadChunk(BRISBANE, S, 2), S, 2);
     expectStored(await uploadChunk(BRISBANE, S, 2), S, 2);
-    await someoneAsks();
+    await someoneAsks(CODE_B);
 
     expect(await caseys.nextOf(3)).toEqual([REQUESTS, LEDGER, REQUESTS]);
     expect(await taylors.nextOf(2)).toEqual([REQUESTS, REQUESTS]);
+    // "Every member connection but the sender's" would have told Dana's phone.
+    expect(await danas.nextOf(2)).toEqual([REQUESTS, REQUESTS]);
   });
 
   test('[SYNC-363.1] sends no notice of a complete snapshot to a device that is connected for its request', async () => {

@@ -18,9 +18,11 @@ import {
   BRISBANE_LINK,
   CANCEL,
   CODE_A,
+  CODE_B,
   NOT_SENT,
   NOT_SENT_OFFLINE,
   TITLE,
+  TOKYO_LINK,
   WAITING,
   WAITING_TEXT,
   brisbaneInvites,
@@ -33,8 +35,10 @@ import {
   rowsWith,
   send,
   startAs,
+  tokyoInvites,
 } from './sharing-join-app';
 import {
+  APPROVED_CARD,
   CHOOSE_CARD,
   DECLINED,
   INVALID,
@@ -67,8 +71,8 @@ import {
 // join Brisbane, as sharing-outcome.test.tsx does. Here the API has rooms (sync-doorbell-
 // app): the phone connects for its request, a member's phone answers on the API behind
 // `fetch` (sharing-outcome-app), and the test plays the room, which tells the phone that
-// the requests changed. No test opens the request again, leaves the app or lets enough
-// time pass for Join Group to ask by itself, unless it says so.
+// the requests changed. Join Group asks the API when it is opened, and not as time
+// passes: no test opens the request again or leaves the app, unless it says so.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>
@@ -147,7 +151,7 @@ async function waitingOpen() {
   return { app, connection, before: asked().length };
 }
 
-/** The same, with Join Group closed and the Groups tab shown, where nothing asks by itself. */
+/** The same, with Join Group closed and the Groups tab shown. */
 async function waitingClosed() {
   const { app, connection } = await waitingOpen();
   await closeJoin();
@@ -195,6 +199,28 @@ describe('SHARING-393.1', () => {
     expect(attemptsOn(CODE_A)).toHaveLength(1);
   });
 
+  test('[SHARING-393.1] keeps a connection for each request that waits, and asks only about the one whose room says the requests changed', async () => {
+    await waitingClosed();
+    tokyoInvites();
+    await openLink(TOKYO_LINK);
+    await send();
+    await expectJoinLines([WAITING, 'Tokyo', WAITING_TEXT, CANCEL]);
+    await closeJoin();
+    await waitFor(() => expect(attemptsOn(CODE_B).at(-1)?.state).toBe('open'));
+    await comesToRest();
+    expect(openConnectionOn(CODE_A)).toBeDefined();
+    const before = asked().length;
+
+    await roomTells(CODE_B, REQUESTS);
+    await comesToRest();
+
+    expect(
+      asked()
+        .slice(before)
+        .map(({ path }) => path),
+    ).toEqual([`/invites/${CODE_B}/request`]);
+  });
+
   test('[SHARING-393.1] shows on the open Join Group that the request was declined as soon as the room says the requests changed, and connects no more for it', async () => {
     const { connection } = await waitingOpen();
     memberRejects();
@@ -203,7 +229,7 @@ describe('SHARING-393.1', () => {
     await roomTells(CODE_A, REQUESTS);
 
     await expectJoinLines(DECLINED);
-    // Before Join Group could have asked by itself.
+    // Within the second, with nothing touched.
     expect(Date.now() - told).toBeLessThan(1_000);
     expect(connection.state).toBe('closed by the app');
     await msPass(HOUR);
@@ -280,6 +306,21 @@ describe('SHARING-393.1', () => {
     await expectJoinedQuietly();
   });
 
+  test('[SHARING-393.1] asks no more after a question that ended the waiting, though the room said the requests changed while it was under way', async () => {
+    const { before } = await waitingClosed();
+    memberApproves();
+    const answer = keepAnswersBack(isAsking);
+    await roomTells(CODE_A, REQUESTS);
+    await waitFor(() => expect(asked()).toHaveLength(before + 1));
+    await roomTells(CODE_A, REQUESTS);
+
+    await answer();
+
+    await expectJoinedQuietly();
+    await msPass(60_000);
+    expect(asked()).toHaveLength(before + 1);
+  });
+
   test('[SHARING-393.1] lets 5 seconds pass between the starts of two questions that notices start: notices in between add one question, at the end of the 5 seconds', async () => {
     const { before } = await waitingClosed();
     await roomTells(CODE_A, REQUESTS);
@@ -297,6 +338,67 @@ describe('SHARING-393.1', () => {
     expect(asked()).toHaveLength(before + 2);
     await msPass(60_000);
     expect(asked()).toHaveLength(before + 2);
+  });
+
+  test('[SHARING-393.1] still asks when the 5 seconds are up though the room closed the connection meanwhile: a request approved 2 seconds after a notice is found then, and the phone joins', async () => {
+    const { before } = await waitingClosed();
+    await roomTells(CODE_A, REQUESTS);
+    const told = Date.now();
+    await waitFor(() => expect(asked()).toHaveLength(before + 1));
+    await msPass(2_000);
+
+    // A member approves it: the room tells the phone and closes its connection at once
+    // (SHARING-391.1), and the API takes no upgrade for a request that is no more.
+    memberApproves();
+    await roomTells(CODE_A, REQUESTS);
+    roomsAre('none');
+    await roomCloses(CODE_A);
+    await msPass(told + 4_999 - Date.now());
+
+    expect(asked()).toHaveLength(before + 1);
+    expect(hasBrisbane()).toBe(false);
+
+    await msPass(1);
+
+    await waitFor(() => expect(asked()).toHaveLength(before + 2));
+    await expectJoinedQuietly();
+  });
+
+  test('[SHARING-393.1] drops the question a notice is waiting to start when the app goes to the background, and asks as the app and the connection open on coming back', async () => {
+    const { before } = await waitingClosed();
+    await roomTells(CODE_A, REQUESTS);
+    await waitFor(() => expect(asked()).toHaveLength(before + 1));
+    await msPass(1_000);
+    await roomTells(CODE_A, REQUESTS);
+
+    await goesToBackground();
+    await msPass(HOUR);
+
+    expect(asked()).toHaveLength(before + 1);
+
+    await comesToForeground();
+    await expectConnected();
+    await comesToRest();
+    await msPass(60_000);
+
+    // Once as the app opens (SHARING-210.1), once as the connection opens, and no third.
+    expect(asked()).toHaveLength(before + 3);
+  });
+
+  test('[SHARING-393.1] closes the connection of a request that is approved and has not finished joining, and connects no more for it', async () => {
+    const { connection } = await waitingClosed();
+    // Approved, and the API has no snapshot for the phone to join with.
+    memberApproves({ snapshot: false });
+
+    await roomTells(CODE_A, REQUESTS);
+
+    await waitFor(() =>
+      expect(linesIn(requestCard('Brisbane')!)).toContain(APPROVED_CARD),
+    );
+    expect(hasBrisbane()).toBe(false);
+    await waitFor(() => expect(connection.state).toBe('closed by the app'));
+    await msPass(HOUR);
+    expect(attemptsOn(CODE_A)).toHaveLength(1);
   });
 
   test('[SHARING-393.1] [SYNC-373.1] connects again a second after its connection is lost, and asks once as it is back: an approval given meanwhile is found', async () => {

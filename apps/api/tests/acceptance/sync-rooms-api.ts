@@ -364,6 +364,7 @@ export async function watchQueries() {
       await observer<{ pid: number; started: string | null }[]>`
         SELECT pid, query_start::text AS started FROM pg_stat_activity
         WHERE datname = current_database() AND pid <> pg_backend_pid()
+          AND backend_type = 'client backend'
         ORDER BY pid`
     ).map(({ pid, started }) => `${pid} ${started}`);
   return { seen, end: () => observer.end() };

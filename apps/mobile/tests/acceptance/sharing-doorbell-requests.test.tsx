@@ -15,6 +15,7 @@ import {
   received,
   removeWorld,
   resetWorld,
+  roomsAre,
 } from './sharing-app';
 import {
   APPROVE,
@@ -40,6 +41,7 @@ import {
   attemptsOn,
   comesToRest,
   msPass,
+  roomCloses,
   roomTells,
   startRooms,
 } from './sync-doorbell-app';
@@ -49,8 +51,9 @@ import { shareAsInvited, startEventApi } from './sync-screens-app';
 // phone, with Brisbane a shared ledger that syncs and holds an invite another member's
 // phone made. Here the API has rooms (sync-doorbell-app): the app is connected to
 // Brisbane's, other phones' requests to join are put in the API, and the test plays the
-// room, which tells the app that the requests changed. No test opens a screen again,
-// syncs, or lets enough time pass for a screen to ask by itself, unless it says so.
+// room, which tells the app that the requests changed. No screen asks the API by itself
+// as time passes: a list a test sees is one the notice started, unless the test opens a
+// screen again or syncs and says so.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>
@@ -159,7 +162,7 @@ describe('SHARING-392.1', () => {
 
     await waitFor(() => expect(lists(from)).toHaveLength(1));
     await expectJoinCount('Brisbane', 1);
-    // Before a screen that asks by itself could have asked.
+    // Within the second, with nothing touched.
     expect(Date.now() - shown).toBeLessThan(1_000);
   });
 
@@ -269,6 +272,30 @@ describe('SHARING-392.1', () => {
     expect(lists(from)).toHaveLength(2);
   });
 
+  test('[SHARING-392.1] still lists when the 5 seconds are up though the connection was lost meanwhile and no new one opens', async () => {
+    const { brisbane, from } = await connected();
+    await roomTells(brisbane, REQUESTS);
+    const started = Date.now();
+    await waitFor(() => expect(lists(from)).toHaveLength(1));
+    await msPass(1_000);
+    await asks();
+
+    await roomTells(brisbane, REQUESTS);
+    roomsAre('none');
+    await roomCloses(brisbane);
+    await msPass(started + 4_999 - Date.now());
+
+    expect(lists(from)).toHaveLength(1);
+
+    await msPass(1);
+    await comesToRest();
+
+    expect(lists(from)).toHaveLength(2);
+    await tapTab('Groups');
+    await openGroup('Brisbane');
+    await expectJoinCount('Brisbane', 1);
+  });
+
   test('[SHARING-392.1] lists once more, after a list that is still under way has ended, when the room says the requests changed meanwhile', async () => {
     const { brisbane, from } = await connected();
     holdDecisions('list');
@@ -309,7 +336,7 @@ describe('SHARING-392.1', () => {
     await openGroup('Brisbane');
     await expectJoinCount('Brisbane', 1);
 
-    // Away from the group's screen, which asks by itself while it shows.
+    // Away from the group's screen, so that what follows is seen on opening it again.
     await tapTab('Expenses');
     goOnline();
     await asks({ name: 'Evan', deviceId: E, userId: EVAN_USER });

@@ -46,6 +46,9 @@ test.each<[string, string]>([
   ['the answer to a ping', 'pong'],
   ['an array', '["ledger"]'],
   ['a string', '"ledger"'],
+  // JSON, and no object: there is nothing to look for a type in.
+  ['null', 'null'],
+  ['a number', '1'],
   ['an object with no type', '{}'],
   ['a type that is neither', '{"type":"events"}'],
   ['a type in capitals', '{"type":"Ledger"}'],
