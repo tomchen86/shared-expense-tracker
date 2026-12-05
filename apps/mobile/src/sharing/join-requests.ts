@@ -38,7 +38,7 @@ export interface JoinRequest extends InviteCredentials {
   takeover?: boolean;
   sent: number;
   /**
-   * What asking the API has found since (SHARING-210.1): that the person has to choose
+   * What asking the API has found since (SHARING-210.2): that the person has to choose
    * again, or that a member approved and joining has not finished. Nothing while the
    * request is unsent or waits.
    */

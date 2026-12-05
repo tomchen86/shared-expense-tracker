@@ -5,6 +5,7 @@ export {
   useLocalIdentity,
   useLocalDatabase,
   useReloadLocalData,
+  useStartedOnImport,
   useReplaceLocalData,
   useSaveChartType,
 } from './local-data-gate';
