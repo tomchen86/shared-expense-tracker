@@ -61,8 +61,10 @@ import {
 } from './sync-app';
 import { openGroup } from './group-details-app';
 import {
-  deletedRow,
-  deletedRowCounts,
+  DELETED_EXPENSES,
+  deletedCounts,
+  groupMenuBadged,
+  groupMenuTitles,
   expectDeleted,
   openDeletedExpenses,
 } from './ledger-trash-app';
@@ -398,17 +400,20 @@ async function taylorsWithLunchDeletedElsewhere() {
   return taylors;
 }
 
-/** Opens Brisbane on the Groups tab; its Deleted Expenses row shows no count, and Deleted Expenses lists Lunch. */
+/** Opens Brisbane on the Groups tab: no dot on Group actions and no count on its Deleted Expenses, which lists Lunch. */
 async function expectLunchSeen() {
   await tapTab('Groups');
   await openGroup('Brisbane');
-  await waitFor(() => expect(deletedRow('Brisbane')).toBeDefined());
-  expect(deletedRowCounts('Brisbane')).toEqual([]);
+  await waitFor(() =>
+    expect(groupMenuTitles('Brisbane')).toContain(DELETED_EXPENSES),
+  );
+  expect(deletedCounts('Brisbane')).toEqual([]);
+  expect(groupMenuBadged('Brisbane')).toBe(false);
   await openDeletedExpenses('Brisbane');
   await expectDeleted(['Lunch']);
 }
 
-test('[GROUPS-175.1] counts as seen every expense in the trash of a file exported before the app kept what it has seen, and lists it on Deleted Expenses', async () => {
+test('[GROUPS-175.2] counts as seen every expense in the trash of a file exported before the app kept what it has seen, and lists it on Deleted Expenses', async () => {
   const taylors = await taylorsWithLunchDeletedElsewhere();
   const { file } = await exportFrom(taylors, iso(T + 2 * MINUTE));
   await startOn(phone);
@@ -422,7 +427,7 @@ test('[GROUPS-175.1] counts as seen every expense in the trash of a file exporte
   await expectLunchSeen();
 });
 
-test('[GROUPS-175.1] counts as seen every expense in the trash when the phone itself upgrades to the version that keeps what it has seen', async () => {
+test('[GROUPS-175.2] counts as seen every expense in the trash when the phone itself upgrades to the version that keeps what it has seen', async () => {
   const taylors = await taylorsWithLunchDeletedElsewhere();
   const older = await fromBeforeSeenDeletions(
     fileWith('phone.sqlite', fs.readFileSync(taylors.database)),

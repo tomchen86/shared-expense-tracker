@@ -2,7 +2,7 @@
 
 ## Purpose
 
-記帳：金額規則（每個幣別的小數位數、金額文字怎麼解析和轉回文字、金額上限、平均分攤和支出日期），以及手機 app 上新增和修改支出的支出表單、和群組分攤、存著的支出、Expenses 分頁的支出清單和支出的明細。金額規則放在 `packages/domain`，每個客戶端都照同一套套用（ADR-0002、ADR-0004）；手機 app 把支出存在本機資料裡（ADR-0006）。支出表單是新增支出的 New Expense 和修改支出的 Edit Expense。個人支出是屬於本機身分的個人空間、付款和分攤都是個人 participant 的支出（SHELL-2.1）。群組支出是屬於一個群組的空間的支出，付款和分攤都記在這個群組的成員的成員 ID 下；成員、你的成員、前成員和成員現在的名稱見 groups。你的 participant 是個人 participant，以及每個群組裡你的成員；一筆支出裡你付的，是它的付款裡你的 participant 的金額總和，你的份額是它的分攤裡你的 participant 的金額總和。和你有關的群組支出，是付款或分攤裡有你的 participant 的群組支出，分攤的金額是 0 也算。表單的空間在「Split with others」開著並選了群組時是那個群組，其他時候是個人空間；分攤的欄位是「Split with others」、群組、付款人和分攤的人；表單的清單是分類清單、Select Group、Who Paid? 和 Split Between：iOS 上是系統選單（LEDGER-100.1），Android 上是 sheet（LEDGER-101.1）；關閉清單是不選任何一項就離開清單，iOS 上是按 sheet 裡選單外面的地方，Android 上是按 Cancel 或 Done，或按返回鍵。分攤的順序是分攤的人被選的先後（LEDGER-49.2），存下之後是存著的順序（LEDGER-58.1）。手機地區的幣別是手機第一個偏好的語言和地區所用的幣別。表單的幣別在 New Expense 是新支出的幣別（LEDGER-15.1），在 Edit Expense 是打開表單時這筆支出的幣別（LEDGER-16.1）；金額欄位的文字經 LEDGER-19.1 轉換後，依 LEDGER-2.1 到 LEDGER-4.1 能換成表單幣別的最小單位，就是合法的金額。表單有變更，是指金額、標題、分類、日期、備註或分攤的欄位（LEDGER-59.1）有任何一欄和打開表單時不同；比較金額、標題和備註時不管頭尾空白。裝置所在的時區是 JavaScript 執行環境回報的時區，今天是裝置所在時區的今天（LEDGER-8.1）。支出清單是 Expenses 分頁的根畫面，上方是期間列（LEDGER-108.2）和清單上方的總額（LEDGER-35.6），下面是期間裡的支出的卡片；明細是點卡片後推入、顯示一筆支出的畫面。期間是支出清單或群組的畫面現在顯示的那一段日期：某個月、某一年、最近三個月、自訂範圍或全部期間（LEDGER-107.2），兩個畫面各有自己的期間；這個月是今天所在的月份，上個月是它的前一個月，今年是今天所在的年份；期間的名稱是期間列上顯示的名稱（LEDGER-108.2）。一個畫面可列的支出，是不看期間時它會列出的支出：支出清單是不在垃圾桶裡的個人支出和不在垃圾桶裡、和你有關的群組支出，群組的畫面是這個群組不在垃圾桶裡的支出。清單上方的總額是期間列下面的那一行，支出清單的見 LEDGER-35.6，群組的畫面的見 GROUPS-68.6。Filters 是從支出清單或群組的畫面打開、設定那個畫面顯示哪些支出的畫面（LEDGER-109.2）。篩選是支出清單或群組的畫面上，期間和搜尋以外用來縮小卡片的條件：Category、Ledger（支出清單）或 Paid by（群組的畫面）、支出清單的 Paid by Me、Amount 和 Currency（LEDGER-129.1），兩個畫面各有自己的篩選；一個條件有選擇、開關開著或有數字時是開著的，有篩選是指至少一個條件開著，一筆支出通過篩選是指它符合每一個開著的條件；期間和排序都不算篩選。帳本是個人空間或一個群組。膠囊列是有篩選時卡片上方的那一列條件（LEDGER-133.2）。存起來的篩選是使用者取了名稱存下來的一組條件（LEDGER-143.3），支出清單和每個群組的畫面各有自己的。手機的語言不影響 app 顯示的金額和日期：手機地區的貨幣格式，是英文加手機的地區用來顯示一個幣別的金額的格式，手機回報不出地區或平台沒有這個地區的英文格式時只用英文；手機的地區是手機設定的地區，不是語言標籤裡的地區；手機地區的日期格式見 LEDGER-30.2。刪除支出是把它移到垃圾桶：本機資料把它標成在垃圾桶裡，它的其他資料都不變，所以垃圾桶裡的支出仍是存著的支出，仍算使用它的分類（CATEGORIES-34.1、35.1、40.1）；還原是拿掉這個標記，永久刪除是把這筆支出和它的付款、分攤從本機資料刪掉，只有個人支出能永久刪除（LEDGER-80.2、LEDGER-81.3）。Undo 提示是支出移到垃圾桶之後，顯示在畫面底部、可以按 Undo 的提示；Undo 時間是 5 秒，螢幕閱讀器開著時是 15 秒，螢幕閱讀器是 iOS 的 VoiceOver 或 Android 的 TalkBack。Trash 是 Settings 分頁上列出垃圾桶裡的個人支出的畫面；Deleted Expenses 是從一個群組的畫面推入、列出這個群組在垃圾桶裡的支出的畫面（groups 的 GROUPS-174.1）；唯讀明細是在 Trash 或 Deleted Expenses 點卡片後推入、顯示垃圾桶裡一筆支出的畫面。需要確認的支出，和它現在的那一組、你的那一組，都和 sync 的定義一樣（SYNC-129.1 到 SYNC-133.1）；標記是需要確認的支出的卡片上多的那一行（LEDGER-151.1）和明細最上面的區塊（LEDGER-152.1）。
+記帳：金額規則（每個幣別的小數位數、金額文字怎麼解析和轉回文字、金額上限、平均分攤和支出日期），以及手機 app 上新增和修改支出的支出表單、和群組分攤、存著的支出、Expenses 分頁的支出清單和支出的明細。金額規則放在 `packages/domain`，每個客戶端都照同一套套用（ADR-0002、ADR-0004）；手機 app 把支出存在本機資料裡（ADR-0006）。支出表單是新增支出的 New Expense 和修改支出的 Edit Expense。個人支出是屬於本機身分的個人空間、付款和分攤都是個人 participant 的支出（SHELL-2.1）。群組支出是屬於一個群組的空間的支出，付款和分攤都記在這個群組的成員的成員 ID 下；成員、你的成員、前成員和成員現在的名稱見 groups。你的 participant 是個人 participant，以及每個群組裡你的成員；一筆支出裡你付的，是它的付款裡你的 participant 的金額總和，你的份額是它的分攤裡你的 participant 的金額總和。和你有關的群組支出，是付款或分攤裡有你的 participant 的群組支出，分攤的金額是 0 也算。表單的空間在「Split with others」開著並選了群組時是那個群組，其他時候是個人空間；分攤的欄位是「Split with others」、群組、付款人和分攤的人；表單的清單是分類清單、Select Group、Who Paid? 和 Split Between：iOS 上是系統選單（LEDGER-100.1），Android 上是 sheet（LEDGER-101.1）；關閉清單是不選任何一項就離開清單，iOS 上是按 sheet 裡選單外面的地方，Android 上是按 Cancel 或 Done，或按返回鍵。分攤的順序是分攤的人被選的先後（LEDGER-49.2），存下之後是存著的順序（LEDGER-58.1）。手機地區的幣別是手機第一個偏好的語言和地區所用的幣別。表單的幣別在 New Expense 是新支出的幣別（LEDGER-15.1），在 Edit Expense 是打開表單時這筆支出的幣別（LEDGER-16.1）；金額欄位的文字經 LEDGER-19.1 轉換後，依 LEDGER-2.1 到 LEDGER-4.1 能換成表單幣別的最小單位，就是合法的金額。表單有變更，是指金額、標題、分類、日期、備註或分攤的欄位（LEDGER-59.1）有任何一欄和打開表單時不同；比較金額、標題和備註時不管頭尾空白。裝置所在的時區是 JavaScript 執行環境回報的時區，今天是裝置所在時區的今天（LEDGER-8.1）。支出清單是 Expenses 分頁的根畫面，上方是期間列（LEDGER-108.2）和清單上方的總額（LEDGER-35.6），下面是期間裡的支出的卡片；明細是點卡片後推入、顯示一筆支出的畫面。期間是支出清單或群組的畫面現在顯示的那一段日期：某個月、某一年、最近三個月、自訂範圍或全部期間（LEDGER-107.2），兩個畫面各有自己的期間；這個月是今天所在的月份，上個月是它的前一個月，今年是今天所在的年份；期間的名稱是期間列上顯示的名稱（LEDGER-108.2）。一個畫面可列的支出，是不看期間時它會列出的支出：支出清單是不在垃圾桶裡的個人支出和不在垃圾桶裡、和你有關的群組支出，群組的畫面是這個群組不在垃圾桶裡的支出。清單上方的總額是期間列下面的那一行，支出清單的見 LEDGER-35.6，群組的畫面的見 GROUPS-68.6。Filters 是從支出清單或群組的畫面打開、設定那個畫面顯示哪些支出的畫面（LEDGER-109.2）。篩選是支出清單或群組的畫面上，期間和搜尋以外用來縮小卡片的條件：Category、Ledger（支出清單）或 Paid by（群組的畫面）、支出清單的 Paid by Me、Amount 和 Currency（LEDGER-129.1），兩個畫面各有自己的篩選；一個條件有選擇、開關開著或有數字時是開著的，有篩選是指至少一個條件開著，一筆支出通過篩選是指它符合每一個開著的條件；期間和排序都不算篩選。帳本是個人空間或一個群組。膠囊列是有篩選時卡片上方的那一列條件（LEDGER-133.2）。存起來的篩選是使用者取了名稱存下來的一組條件（LEDGER-143.3），支出清單和每個群組的畫面各有自己的。手機的語言不影響 app 顯示的金額和日期：手機地區的貨幣格式，是英文加手機的地區用來顯示一個幣別的金額的格式，手機回報不出地區或平台沒有這個地區的英文格式時只用英文；手機的地區是手機設定的地區，不是語言標籤裡的地區；手機地區的日期格式見 LEDGER-30.2。刪除支出是把它移到垃圾桶：本機資料把它標成在垃圾桶裡，它的其他資料都不變，所以垃圾桶裡的支出仍是存著的支出，仍算使用它的分類（CATEGORIES-34.1、35.1、40.1）；還原是拿掉這個標記，永久刪除是把這筆支出和它的付款、分攤從本機資料刪掉，只有個人支出能永久刪除（LEDGER-80.2、LEDGER-81.3）。Undo 提示是支出移到垃圾桶之後，顯示在畫面底部、可以按 Undo 的提示；Undo 時間是 5 秒，螢幕閱讀器開著時是 15 秒，螢幕閱讀器是 iOS 的 VoiceOver 或 Android 的 TalkBack。Trash 是 Settings 分頁上列出垃圾桶裡的個人支出的畫面；Deleted Expenses 是從一個群組的畫面推入、列出這個群組在垃圾桶裡的支出的畫面（groups 的 GROUPS-174.2）；唯讀明細是在 Trash 或 Deleted Expenses 點卡片後推入、顯示垃圾桶裡一筆支出的畫面。需要確認的支出，和它現在的那一組、你的那一組，都和 sync 的定義一樣（SYNC-129.1 到 SYNC-133.1）；標記是需要確認的支出的卡片上多的那一行（LEDGER-151.1）和明細最上面的區塊（LEDGER-152.1）。
 
 ## Requirements
 
@@ -211,7 +211,7 @@ The mobile app SHALL 以網址 `/expenses/new` 打開 New Expense，以 `/expens
 
 ### Requirement: LEDGER-13.2 支出表單的內容
 
-The mobile app SHALL 讓支出表單的標題列有取消「Cancel」和確認，確認在 New Expense 是「Add」、在 Edit Expense 是「Save」（SHELL-47.2、SHELL-48.2）；表單上依序是名稱是「Expense title」的標題欄位、表單幣別的代碼和它右邊名稱是「Amount in <表單幣別>」並用數字和小數點鍵盤的金額欄位、名稱是「Category, <分類名稱>」的分類按鈕、名稱是「Date」的日期欄位，以及名稱是「Expense note」的備註欄位；標題輸入後是粗體；打開表單時沒有欄位取得焦點，要打字時才有鍵盤。
+The mobile app SHALL 讓支出表單的標題列有取消「Cancel」和確認，確認在 New Expense 是「Add」、在 Edit Expense 是「Save」（SHELL-47.2、SHELL-48.3）；表單上依序是名稱是「Expense title」的標題欄位、表單幣別的代碼和它右邊名稱是「Amount in <表單幣別>」並用數字和小數點鍵盤的金額欄位、名稱是「Category, <分類名稱>」的分類按鈕、名稱是「Date」的日期欄位，以及名稱是「Expense note」的備註欄位；標題輸入後是粗體；打開表單時沒有欄位取得焦點，要打字時才有鍵盤。
 
 #### Scenario: New Expense
 
@@ -1883,7 +1883,7 @@ WHEN 使用者按個人支出或未封存群組的支出的卡片左滑露出的
 
 ### Requirement: LEDGER-72.2 明細的 Expense actions 選單
 
-The mobile app SHALL 在個人支出和群組支出的明細的標題列、「Edit」的右邊放一個名稱是「Expense actions」的選單（SHELL-47.2、SHELL-48.2），裡面只有破壞性的「Delete」（SHELL-53.1）；選「Delete」時，SHALL 把這筆支出移到垃圾桶（LEDGER-71.3），存好後返回推入明細的支出清單或群組的畫面，存好之前再選一次也只返回一次。
+The mobile app SHALL 在個人支出和群組支出的明細的標題列、「Edit」的右邊放一個名稱是「Expense actions」的選單（SHELL-47.2、SHELL-48.3），裡面只有破壞性的「Delete」（SHELL-53.1）；選「Delete」時，SHALL 把這筆支出移到垃圾桶（LEDGER-71.3），存好後返回推入明細的支出清單或群組的畫面，存好之前再選一次也只返回一次。
 
 #### Scenario: iOS
 
@@ -2137,7 +2137,7 @@ The mobile app SHALL 在 Trash 依移到垃圾桶的先後，最後移入的在�
 
 ### Requirement: LEDGER-78.5 點 Trash 的卡片推入唯讀明細
 
-WHEN 使用者點 Trash 的卡片，the mobile app SHALL 在 Settings 分頁推入這筆支出的唯讀明細，網址是 `/settings/trash/<支出的 ID>`，標題是「Expense」，最上面是「This expense is in the Trash.」，下面是名稱為「Restore」的按鈕，再下面是和明細一樣的支出的內容（LEDGER-37.3）；標題列沒有「Edit」，只有名稱是「Expense actions」的選單（SHELL-47.2、SHELL-48.2），裡面只有破壞性的「Delete Permanently」（SHELL-53.1）。連點兩次也只推入一個唯讀明細，返回時回到 Trash；從推入到讀完支出，都不顯示「Expense not found.」。唯讀明細跟著存著的支出：網址裡的 ID 不是垃圾桶裡的個人支出——不是支出、不在垃圾桶裡，或是群組支出（它的唯讀明細照 LEDGER-242.1）——或打開之後那一筆因為別處的操作（例如 Undo 提示的 Undo）離開了垃圾桶時，SHALL 只顯示「Expense not found.」，標題列沒有選單。
+WHEN 使用者點 Trash 的卡片，the mobile app SHALL 在 Settings 分頁推入這筆支出的唯讀明細，網址是 `/settings/trash/<支出的 ID>`，標題是「Expense」，最上面是「This expense is in the Trash.」，下面是名稱為「Restore」的按鈕，再下面是和明細一樣的支出的內容（LEDGER-37.3）；標題列沒有「Edit」，只有名稱是「Expense actions」的選單（SHELL-47.2、SHELL-48.3），裡面只有破壞性的「Delete Permanently」（SHELL-53.1）。連點兩次也只推入一個唯讀明細，返回時回到 Trash；從推入到讀完支出，都不顯示「Expense not found.」。唯讀明細跟著存著的支出：網址裡的 ID 不是垃圾桶裡的個人支出——不是支出、不在垃圾桶裡，或是群組支出（它的唯讀明細照 LEDGER-242.1）——或打開之後那一筆因為別處的操作（例如 Undo 提示的 Undo）離開了垃圾桶時，SHALL 只顯示「Expense not found.」，標題列沒有選單。
 
 #### Scenario: 點卡片
 
@@ -2342,7 +2342,7 @@ IF 移到垃圾桶、Undo、Restore、Delete Permanently 或 Empty Trash 存不�
 
 ### Requirement: LEDGER-241.1 群組的 Deleted Expenses 列出這個群組在垃圾桶裡的支出
 
-The mobile app SHALL 在一個群組的 Deleted Expenses，也就是從它的畫面的入口推入、標題是「Deleted Expenses」的畫面（groups 的 GROUPS-174.1），依移到垃圾桶的先後，最後移入的在最上面，由上而下列出這個群組在垃圾桶裡每筆支出的卡片：和你無關的也列出，別的群組的支出和個人支出不列；不管是在支出清單、群組的畫面還是明細刪的，也不管是這支手機刪的，還是套用別支手機的事件而進到垃圾桶的（sync 的 SYNC-29.3），所以共同帳本的每位成員在自己的手機上都看得到被刪的支出；不管群組是不是共同帳本，封存的群組和唯讀副本的也照樣列出。卡片顯示的內容和螢幕閱讀器讀出的，都和群組的畫面上的卡片一樣（GROUPS-61.6）：金額是支出的全額，分類那一行的右邊是「Paid by <付款人的名稱>」；卡片都不能左滑，也沒有「Delete expense」動作；每一段連續同一天的卡片上方照 LEDGER-102.1 顯示這一天的日期，和 Trash 一樣。這個畫面沒有期間列、總額、搜尋、篩選、排序和「Add expense」按鈕，也沒有永久刪除或清空的按鈕（LEDGER-80.2）：清單不分期間，列出每一筆。這個群組沒有在垃圾桶裡的支出時，SHALL 只顯示「No deleted expenses.」，但讀完存著的支出之前不顯示這句話。清單跟著存著的支出：它開著時有支出進到或離開這個群組的垃圾桶，不必重新打開就照新的資料顯示。
+The mobile app SHALL 在一個群組的 Deleted Expenses，也就是從它的畫面的 Group actions 推入、標題是「Deleted Expenses」的畫面（groups 的 GROUPS-174.2），依移到垃圾桶的先後，最後移入的在最上面，由上而下列出這個群組在垃圾桶裡每筆支出的卡片：和你無關的也列出，別的群組的支出和個人支出不列；不管是在支出清單、群組的畫面還是明細刪的，也不管是這支手機刪的，還是套用別支手機的事件而進到垃圾桶的（sync 的 SYNC-29.3），所以共同帳本的每位成員在自己的手機上都看得到被刪的支出；不管群組是不是共同帳本，封存的群組和唯讀副本的也照樣列出。卡片顯示的內容和螢幕閱讀器讀出的，都和群組的畫面上的卡片一樣（GROUPS-61.6）：金額是支出的全額，分類那一行的右邊是「Paid by <付款人的名稱>」；卡片都不能左滑，也沒有「Delete expense」動作；每一段連續同一天的卡片上方照 LEDGER-102.1 顯示這一天的日期，和 Trash 一樣。這個畫面沒有期間列、總額、搜尋、篩選、排序和「Add expense」按鈕，也沒有永久刪除或清空的按鈕（LEDGER-80.2）：清單不分期間，列出每一筆。這個群組沒有在垃圾桶裡的支出時，SHALL 只顯示「No deleted expenses.」，但讀完存著的支出之前不顯示這句話。清單跟著存著的支出：它開著時有支出進到或離開這個群組的垃圾桶，不必重新打開就照新的資料顯示。
 
 #### Scenario: 依移入的先後
 
@@ -2457,38 +2457,48 @@ WHEN 使用者在 Deleted Expenses 的唯讀明細按「Restore」，the mobile 
 - **WHEN** 今天是 `2026-10-30`，Brisbane 的畫面的期間是 October 2026，垃圾桶裡有它 `2026-09-12` 的 Lunch；在 Deleted Expenses 還原 Lunch，返回 Brisbane 的畫面
 - **THEN** Brisbane 的畫面的期間列是「September 2026」，有 Lunch 的卡片
 
-### Requirement: LEDGER-244.1 Deleted Expenses 把超過 30 天沒有寫入的支出收在 Older 下面
+### Requirement: LEDGER-244.2 Deleted Expenses 把超過 30 天沒有寫入的支出收合在 Older 下面
 
-WHILE 群組的 Deleted Expenses 裡有支出的最後修改時間（LEDGER-120.1）比手機的時鐘早超過 30 天，也就是早超過 2,592,000,000 毫秒，the mobile app SHALL 把這些支出列在清單的最後、一行標題「Older」的下面，其餘的列在「Older」上面，兩邊各自照 LEDGER-241.1 的先後；沒有最後修改時間的支出也在「Older」下面。「Older」是標題，不是按鈕，螢幕閱讀器把它讀成標題。沒有這樣的支出時 SHALL 不顯示「Older」；每一筆都是時，「Older」在清單的最上面。移到垃圾桶算寫入這筆支出，這支手機刪的記的是手機的時鐘當下的時刻，套用別支手機把它移到垃圾桶的事件時是那個事件的時間戳記的毫秒（LEDGER-120.1），所以剛刪的支出在「Older」上面；看的是 Deleted Expenses 打開時和它照新的資料顯示時（LEDGER-241.1）手機的時鐘。
+WHILE 群組的 Deleted Expenses 裡有支出的最後修改時間（LEDGER-120.1）比手機的時鐘早超過 30 天，也就是早超過 2,592,000,000 毫秒，the mobile app SHALL 把這些支出收在清單最後、可以收合的「Older」區段裡，其餘的列在「Older」上面，兩邊各自照 LEDGER-241.1 的先後；沒有最後修改時間的支出也在「Older」裡。「Older」區段的標題是一列，照 iOS 備忘錄的可收合區段：左邊是「Older」，右邊是表示收合或展開的箭頭；這一列角色為 button，無障礙名稱是「Older」，無障礙狀態是收合或展開。每次打開 Deleted Expenses 時它是收合的，只顯示這一列，它下面的支出的卡片都不顯示；按一下展開，依先後列出它們；再按一下收合。展開或收合不記住：返回再打開 Deleted Expenses，又是收合的；Deleted Expenses 開著、照新的資料顯示時（LEDGER-241.1），維持那時的展開或收合。沒有這樣的支出時 SHALL 不顯示「Older」；每一筆都是時，「Older」這一列在清單的最上面。移到垃圾桶算寫入這筆支出，這支手機刪的記的是手機的時鐘當下的時刻，套用別支手機把它移到垃圾桶的事件時是那個事件的時間戳記的毫秒（LEDGER-120.1），所以剛刪的支出在「Older」上面；看的是 Deleted Expenses 打開時和它照新的資料顯示時手機的時鐘。
 
 #### Scenario: 30 天
 
-- **WHEN** 手機的時鐘是 `2026-10-30T04:00:00Z` 時把 Brisbane 的 Dinner 移到垃圾桶；時鐘是 `2026-11-28T04:00:00Z` 時把 Taxi 移到垃圾桶；時鐘是 `2026-11-29T03:59:00Z` 時打開 Brisbane 的 Deleted Expenses；返回，時鐘是 `2026-11-29T04:01:00Z` 時再打開
-- **THEN** 第一次由上而下是 Taxi 和 Dinner 的卡片，沒有「Older」：Dinner 差 1 分鐘滿 30 天；第二次由上而下是 Taxi 的卡片、「Older」和 Dinner 的卡片
+- **WHEN** 手機的時鐘是 `2026-10-30T04:00:00Z` 時把 Brisbane 的 Dinner 移到垃圾桶；時鐘是 `2026-11-28T04:00:00Z` 時把 Taxi 移到垃圾桶；時鐘是 `2026-11-29T03:59:00Z` 時打開 Brisbane 的 Deleted Expenses；返回，時鐘是 `2026-11-29T04:01:00Z` 時再打開，按「Older」
+- **THEN** 第一次由上而下是 Taxi 和 Dinner 的卡片，沒有「Older」：Dinner 差 1 分鐘滿 30 天；第二次由上而下是 Taxi 的卡片和收合的「Older」，沒有 Dinner 的卡片；按了之後「Older」展開，下面是 Dinner 的卡片
 
 #### Scenario: 兩邊各自的先後
 
-- **WHEN** 依序把 Brisbane 的 A 和 B 移到垃圾桶，40 天後依序把 C 和 D 移到垃圾桶，打開 Brisbane 的 Deleted Expenses
-- **THEN** 由上而下是 D、C、「Older」、B、A
+- **WHEN** 依序把 Brisbane 的 A 和 B 移到垃圾桶，40 天後依序把 C 和 D 移到垃圾桶，打開 Brisbane 的 Deleted Expenses，按「Older」
+- **THEN** 按之前由上而下是 D、C 和收合的「Older」；按了之後是 D、C、「Older」、B、A
 
-#### Scenario: 每一筆都是
+#### Scenario: 收合和展開
 
-- **WHEN** 把 Brisbane 的 Dinner 移到垃圾桶，40 天後打開 Brisbane 的 Deleted Expenses
-- **THEN** 由上而下是「Older」和 Dinner 的卡片；螢幕閱讀器把「Older」讀成標題
+- **WHEN** 把 Brisbane 的 Dinner 移到垃圾桶，40 天後打開 Brisbane 的 Deleted Expenses；按「Older」；再按一次
+- **THEN** 打開時只有「Older」這一列，它是按鈕，無障礙狀態是收合；按了之後下面是 Dinner 的卡片，無障礙狀態是展開；再按之後又只有這一列，無障礙狀態是收合
+
+#### Scenario: 不記住
+
+- **WHEN** 展開「Older」之後返回 Brisbane 的畫面，再打開 Deleted Expenses
+- **THEN** 「Older」是收合的，沒有 Dinner 的卡片
+
+#### Scenario: 開著時有新的資料
+
+- **WHEN** 展開「Older」，Deleted Expenses 開著時，到 Expenses 分頁把 Brisbane 的 Lunch 移到垃圾桶，再回來
+- **THEN** 由上而下是 Lunch 的卡片、展開的「Older」和 Dinner 的卡片
 
 #### Scenario: 別支手機刪的
 
-- **WHEN** Brisbane 是共同帳本，手機的時鐘是 T+3,000,000,000 時，套用把 Dinner 移到垃圾桶的事件，它的時間戳記是 `T+120000/0/phone-b`；之後這支手機把 Taxi 移到垃圾桶，打開 Brisbane 的 Deleted Expenses
+- **WHEN** Brisbane 是共同帳本，手機的時鐘是 T+3,000,000,000 時，套用把 Dinner 移到垃圾桶的事件，它的時間戳記是 `T+120000/0/phone-b`；之後這支手機把 Taxi 移到垃圾桶，打開 Brisbane 的 Deleted Expenses，按「Older」
 - **THEN** 由上而下是 Taxi、「Older」和 Dinner
 
 #### Scenario: 沒有最後修改時間
 
-- **WHEN** 匯入一個 app 在支出有最後修改時間之前所匯出的匯出檔，裡面 Brisbane 的 Dinner 在垃圾桶裡；打開 Brisbane 的 Deleted Expenses
-- **THEN** 由上而下是「Older」和 Dinner 的卡片
+- **WHEN** 匯入一個 app 在支出有最後修改時間之前所匯出的匯出檔，裡面 Brisbane 的 Dinner 在垃圾桶裡；打開 Brisbane 的 Deleted Expenses，按「Older」
+- **THEN** 按之前只有收合的「Older」；按了之後下面是 Dinner 的卡片
 
 #### Scenario: 還原之後再刪
 
-- **WHEN** 把 Dinner 移到垃圾桶，40 天後在 Deleted Expenses 還原它，再把它移到垃圾桶，打開 Brisbane 的 Deleted Expenses
+- **WHEN** 把 Dinner 移到垃圾桶，40 天後在 Deleted Expenses 展開「Older」、還原 Dinner，再把它移到垃圾桶，打開 Brisbane 的 Deleted Expenses
 - **THEN** 有 Dinner 的卡片，沒有「Older」
 
 ### Requirement: LEDGER-83.1 (manual) 手機上的 Undo 提示
@@ -2922,7 +2932,7 @@ The mobile app SHALL 在支出清單的卡片上方顯示期間列，群組的�
 
 ### Requirement: LEDGER-109.2 在 Filters 的 Date 選期間
 
-The mobile app SHALL 在支出清單和群組的畫面的標題列放名稱是「Filters」的篩選動作（SHELL-72.2），這個畫面有篩選時它的名稱是「Filters, on」（LEDGER-132.1），找不到群組或畫面讀不出本機資料（SHELL-60.1）時沒有；按一下就開啟從畫面底部升起、蓋在這個畫面上的 Filters，標題是「Filters」，標題列只有確認「Done」（SHELL-47.2、SHELL-48.2），按 Done、把 Filters 往下滑或按 Android 的返回鍵就關閉。Filters 裡有一列名稱是「Date, <值>」：這個畫面沒有存起來的篩選時它是最上面的一列，有的時候最上面是 SAVED FILTERS 那一區（LEDGER-144.1），Date 在那一區的下面；Date 下面是每個條件的列（LEDGER-131.1）、「Save Current Filter…」和「Clear Filters」（LEDGER-143.3、LEDGER-139.1）。Date 的值是這個畫面現在的期間：這個月是「This Month」，上個月是「Last Month」，最近三個月是「Last 3 Months」，今年是「This Year」，全部期間是「All Time」，自訂範圍是「Custom Range」，其他的月或年是期間的名稱（LEDGER-108.2）；按這一列就打開標題是「Date」的清單，依序列出這六個選項，只標出現在的期間那一個，現在的期間是其他的月或年時都不標出；選一個選項就關閉清單，立即把這個畫面的期間換成它，Filters 仍開著。期間是自訂範圍時，Date 下面再有名稱是「From」和「To」的兩列日期欄位，和期間列下面的是同一組日期（LEDGER-112.2）。Date 的清單和支出表單的清單一樣，iOS 上是從那一列彈出的系統選單，Android 上是 sheet（LEDGER-100.1、LEDGER-101.1）。
+The mobile app SHALL 在支出清單和群組的畫面的標題列放名稱是「Filters」的篩選動作（SHELL-72.2），這個畫面有篩選時它的名稱是「Filters, on」（LEDGER-132.1），找不到群組或畫面讀不出本機資料（SHELL-60.1）時沒有；按一下就開啟從畫面底部升起、蓋在這個畫面上的 Filters，標題是「Filters」，標題列只有確認「Done」（SHELL-47.2、SHELL-48.3），按 Done、把 Filters 往下滑或按 Android 的返回鍵就關閉。Filters 裡有一列名稱是「Date, <值>」：這個畫面沒有存起來的篩選時它是最上面的一列，有的時候最上面是 SAVED FILTERS 那一區（LEDGER-144.1），Date 在那一區的下面；Date 下面是每個條件的列（LEDGER-131.1）、「Save Current Filter…」和「Clear Filters」（LEDGER-143.3、LEDGER-139.1）。Date 的值是這個畫面現在的期間：這個月是「This Month」，上個月是「Last Month」，最近三個月是「Last 3 Months」，今年是「This Year」，全部期間是「All Time」，自訂範圍是「Custom Range」，其他的月或年是期間的名稱（LEDGER-108.2）；按這一列就打開標題是「Date」的清單，依序列出這六個選項，只標出現在的期間那一個，現在的期間是其他的月或年時都不標出；選一個選項就關閉清單，立即把這個畫面的期間換成它，Filters 仍開著。期間是自訂範圍時，Date 下面再有名稱是「From」和「To」的兩列日期欄位，和期間列下面的是同一組日期（LEDGER-112.2）。Date 的清單和支出表單的清單一樣，iOS 上是從那一列彈出的系統選單，Android 上是 sheet（LEDGER-100.1、LEDGER-101.1）。
 
 #### Scenario: 開啟
 
@@ -5377,9 +5387,9 @@ WHILE 群組是唯讀副本，the mobile app SHALL 不讓它出現在 Select Gro
 - **WHEN** Dinner 在垃圾桶裡時 Brisbane 成為唯讀副本；在 Brisbane 的 Deleted Expenses 點 Dinner 的卡片
 - **THEN** 唯讀明細上「Restore」是停用的；Dinner 仍在垃圾桶裡，沒有多的待上傳的事件
 
-### Requirement: LEDGER-230.1 支出的沒有套用的變更的區塊
+### Requirement: LEDGER-230.2 支出的沒有套用的變更的區塊
 
-The mobile app SHALL 在 Changes Not Applied（GROUPS-171.1）替事件指的是支出、原因不是結構的沒有套用的變更（sync）這樣顯示。事件帶著支出的六個單位時，區塊的標題是「Expense not added」，內容是「YOU ENTERED」和事件帶的值。其他時候區塊的標題是「Expense change not applied」，內容先是「EXPENSE」和退回之後（SYNC-351.1）這支手機存著的這筆支出現在的標題，垃圾桶裡的也算，這支手機沒有這筆支出時沒有這兩行；再是「YOU ENTERED」和事件帶的值。事件帶的值只列事件改的單位，依這個順序：標題；金額那一組的三行，寫法和 LEDGER-152.1 的一組一樣；日期，用手機地區的日期格式（LEDGER-30.2）；分類，是事件帶著的名稱；備註，沒有備註時是「No note」；在不在垃圾桶裡，是的時候是「Moved to Trash」，否的時候是「Restored from Trash」，帶著六個單位的事件不列這一行。事件帶的金額那一組的幣別不支援（SYNC-7.1）或加總不對（SYNC-8.1）時，不列金額那一組的三行：原因是幣別或加總時是這樣，原因是裝置或時鐘、而那一組另外有這兩種問題時也一樣（SYNC-10.2）。永久刪除支出的事件沒有「YOU ENTERED」和它下面的值。成員改了名之後，「Paid by」和「Split between」跟著用現在的名稱。
+The mobile app SHALL 在 Changes Not Applied（GROUPS-171.1）替事件指的是支出、原因不是結構的沒有套用的變更（sync）這樣顯示。事件帶著支出的六個單位時，區塊的標題是「Expense not added」，內容是「YOU ENTERED」和事件帶的值。其他時候區塊的標題是「Expense change not applied」，內容先是「EXPENSE」和退回之後（SYNC-351.1）這支手機存著的這筆支出現在的標題，垃圾桶裡的也算，這支手機沒有這筆支出時沒有這兩行；再是「YOU ENTERED」和事件帶的值。事件帶的值只列事件改的單位，依這個順序：標題；金額那一組的三行，寫法和 LEDGER-152.1 的一組一樣；日期，用手機地區的日期格式（LEDGER-30.2）；分類，是事件帶著的名稱；備註，沒有備註時是「No note」；在不在垃圾桶裡，是的時候是「Deleted」，否的時候是「Restored」，帶著六個單位的事件不列這一行：沒有套用的變更都是共同帳本的，它的支出移到垃圾桶是進群組的 Deleted Expenses（LEDGER-241.1），不是 Trash。事件帶的金額那一組的幣別不支援（SYNC-7.1）或加總不對（SYNC-8.1）時，不列金額那一組的三行：原因是幣別或加總時是這樣，原因是裝置或時鐘、而那一組另外有這兩種問題時也一樣（SYNC-10.2）。永久刪除支出的事件沒有「YOU ENTERED」和它下面的值。成員改了名之後，「Paid by」和「Split between」跟著用現在的名稱。
 
 #### Scenario: 新增的支出
 
@@ -5409,7 +5419,7 @@ The mobile app SHALL 在 Changes Not Applied（GROUPS-171.1）替事件指的是
 #### Scenario: 移到垃圾桶和還原
 
 - **WHEN** 有 Lunch；把 Lunch 移到垃圾桶，自己的事件不套用；或 Lunch 已經在垃圾桶裡（別支手機移的），在 Brisbane 的 Deleted Expenses 還原它，自己的事件不套用
-- **THEN** 「EXPENSE」下面都是「Lunch」；「YOU ENTERED」下面分別是「Moved to Trash」和「Restored from Trash」
+- **THEN** 「EXPENSE」下面都是「Lunch」；「YOU ENTERED」下面分別是「Deleted」和「Restored」
 
 #### Scenario: 成員改了名
 

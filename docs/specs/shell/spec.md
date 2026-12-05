@@ -726,9 +726,9 @@ WHERE iOS，the mobile app SHALL 把畫面給的標題列動作放進原生標�
 - **WHEN** 打開支出的明細
 - **THEN** 標題列的「Edit」是文字按鈕，沒有圖示
 
-### Requirement: SHELL-48.2 Android 的標題列動作
+### Requirement: SHELL-48.3 Android 的標題列動作
 
-WHERE Android，the mobile app SHALL 把畫面給的標題列動作顯示成至少 48×48 dp 的 Material Symbols 圖示按鈕，無障礙名稱是動作的名稱：取消是左邊的 `close`，確認是右邊強調色的 `check`，其他動作最多三個，收進最右邊、名稱是選單名稱的 `more_vert`，按下後跳出標題是選單名稱的系統對話框，這些動作是它的按鈕：一行放得下時由左而右依序排列，放不下時由系統改成直排；列出的動作不到三個時另外有「Cancel」。
+WHERE Android，the mobile app SHALL 把畫面給的標題列動作顯示成至少 48×48 dp 的 Material Symbols 圖示按鈕，無障礙名稱是動作的名稱：取消是左邊的 `close`，確認是右邊強調色的 `check`，其他動作不論幾個，都收進最右邊、名稱是選單名稱的 `more_vert`。按下 `more_vert` 時跳出 Material 的列表對話框：標題是選單名稱，下面依序每個動作一列，最後是「Cancel」按鈕；每一列和「Cancel」都是按鈕，無障礙名稱是它的文字，一列另外顯示畫面給的附加文字（例如筆數）時是「<動作>, <附加文字>」。選一列就關掉對話框，執行那個動作一次；按「Cancel」就關掉對話框，不執行任何動作。全 app 用 `more_vert` 的畫面都是這樣，動作的數目沒有上限。
 
 #### Scenario: 取消和確認
 
@@ -738,12 +738,22 @@ WHERE Android，the mobile app SHALL 把畫面給的標題列動作顯示成至�
 #### Scenario: 其他動作
 
 - **WHEN** 畫面給名稱是「Group actions」的選單，裡面依序是「Members」和「Delete」，然後按名稱「Group actions」的 `more_vert`
-- **THEN** 跳出標題「Group actions」的對話框，按鈕是「Members」和「Delete」，另外有「Cancel」
+- **THEN** 跳出標題「Group actions」的列表對話框，依序是「Members」和「Delete」兩列，最後是「Cancel」
 
-#### Scenario: 三個動作
+#### Scenario: 四個動作
 
-- **WHEN** 畫面給名稱是「Group actions」的選單，裡面依序是「Members」、「Rename Group」和「Categories」，然後按名稱「Group actions」的 `more_vert`
-- **THEN** 跳出標題「Group actions」的對話框，按鈕是這三個動作，沒有「Cancel」
+- **WHEN** 畫面給名稱是「Group actions」的選單，裡面依序是「Members」、「Rename Group」、「Categories」和「Deleted Expenses」，然後按名稱「Group actions」的 `more_vert`
+- **THEN** 列表對話框依序是這四列，最後是「Cancel」；沒有哪一個動作被丟掉
+
+#### Scenario: 選一列
+
+- **WHEN** 在列表對話框選「Categories」
+- **THEN** 對話框關掉；執行 Categories 的動作一次，其他動作都沒有執行
+
+#### Scenario: 附加文字
+
+- **WHEN** 選單裡「Deleted Expenses」帶著附加文字「2」
+- **THEN** 那一列右邊是「2」，無障礙名稱是「Deleted Expenses, 2」
 
 #### Scenario: 確認和選單
 

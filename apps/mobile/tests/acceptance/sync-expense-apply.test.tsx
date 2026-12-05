@@ -4,7 +4,6 @@ import {
   addExpense,
   editExpense,
   fillForm,
-  nameOf,
   restart,
   storedExpenses,
 } from './ledger-expense-app';
@@ -41,8 +40,11 @@ import {
   OLDER,
   deleteByAction,
   deletedLines,
-  deletedRow,
-  deletedRowCounts,
+  deletedCounts,
+  groupMenuBadged,
+  groupMenuName,
+  groupMenuTitles,
+  pressOlder,
   expectCards,
   expectDeleted,
   expectTrash,
@@ -1118,14 +1120,29 @@ async function dinnerLunchAndTaxi() {
 }
 
 /** Waits until the group's screen, open on the Groups tab, shows `counts` on its Deleted Expenses row. */
-async function expectRowCounts(group: string, counts: string[]) {
+/**
+ * Waits until the group's screen, open on the Groups tab, shows `count` new deleted
+ * expenses (GROUPS-175.2): the dot on Group actions and its name, and the count on the
+ * menu's Deleted Expenses; with no count, neither.
+ */
+async function expectNewDeleted(group: string, count?: string) {
   await showGroup(group);
-  await waitFor(() => expect(deletedRow(group)).toBeDefined());
-  await waitFor(() => expect(deletedRowCounts(group)).toEqual(counts));
+  await waitFor(() =>
+    expect(groupMenuTitles(group)).toContain(DELETED_EXPENSES),
+  );
+  await waitFor(() =>
+    expect(deletedCounts(group)).toEqual(count === undefined ? [] : [count]),
+  );
+  expect(groupMenuBadged(group)).toBe(count !== undefined);
+  expect(groupMenuName(group)).toBe(
+    count === undefined
+      ? 'Group actions'
+      : 'Group actions, new deleted expenses',
+  );
 }
 
-describe('GROUPS-175.1', () => {
-  test('[GROUPS-175.1] shows how many expenses another phone deleted on the Deleted Expenses row, and none once the list was opened, also after a restart', async () => {
+describe('GROUPS-175.2', () => {
+  test('[GROUPS-175.2] puts a dot on Group actions and the number of expenses another phone deleted on its Deleted Expenses, and neither once the list was opened, also after a restart', async () => {
     const app = await startShared();
     const brisbane = await groupId('Brisbane');
     const { dinner, lunch } = await dinnerLunchAndTaxi();
@@ -1136,21 +1153,19 @@ describe('GROUPS-175.1', () => {
       trashedByOther(lunch, LATER + 2000),
     );
 
-    await expectRowCounts('Brisbane', ['2']);
-    expect(nameOf(deletedRow('Brisbane')!)).toBe(`${DELETED_EXPENSES}, 2`);
+    await expectNewDeleted('Brisbane', '2');
 
     await openDeletedExpenses('Brisbane');
     await expectDeleted(['Lunch', 'Dinner']);
     await goBackFrom(DELETED_EXPENSES);
 
-    await expectRowCounts('Brisbane', []);
-    expect(nameOf(deletedRow('Brisbane')!)).toBe(DELETED_EXPENSES);
+    await expectNewDeleted('Brisbane');
     await restart(app);
     await tapTab('Groups');
-    await expectRowCounts('Brisbane', []);
+    await expectNewDeleted('Brisbane');
   });
 
-  test('[GROUPS-175.1] counts none of the expenses this phone deleted, in a shared ledger or a group that is not one', async () => {
+  test('[GROUPS-175.2] counts none of the expenses this phone deleted, in a shared ledger or a group that is not one', async () => {
     await startShared({ Brisbane: ['Casey', 'Blake'], Tokyo: ['Dana'] });
     await dinnerLunchAndTaxi();
     await addGroupExpense({
@@ -1164,14 +1179,14 @@ describe('GROUPS-175.1', () => {
     await deleteByAction('Taxi');
     await deleteByAction('Ramen');
 
-    await expectRowCounts('Brisbane', []);
+    await expectNewDeleted('Brisbane');
     await goBackFrom('Brisbane');
-    await expectRowCounts('Tokyo', []);
+    await expectNewDeleted('Tokyo');
     await openDeletedExpenses('Tokyo');
     await expectDeleted(['Ramen']);
   });
 
-  test('[GROUPS-175.1] counts an expense another phone deletes after the list was opened', async () => {
+  test('[GROUPS-175.2] counts an expense another phone deletes after the list was opened', async () => {
     await startShared();
     const brisbane = await groupId('Brisbane');
     const { dinner, lunch, taxi } = await dinnerLunchAndTaxi();
@@ -1186,10 +1201,10 @@ describe('GROUPS-175.1', () => {
 
     await receive(brisbane, trashedByOther(taxi, LATER + 3000));
 
-    await expectRowCounts('Brisbane', ['1']);
+    await expectNewDeleted('Brisbane', '1');
   });
 
-  test('[GROUPS-175.1] counts none of what another phone deletes while Deleted Expenses is open and shows it', async () => {
+  test('[GROUPS-175.2] counts none of what another phone deletes while Deleted Expenses is open and shows it', async () => {
     await startShared();
     const brisbane = await groupId('Brisbane');
     const { taxi } = await dinnerLunchAndTaxi();
@@ -1199,10 +1214,10 @@ describe('GROUPS-175.1', () => {
     await expectDeleted(['Taxi']);
     await goBackFrom(DELETED_EXPENSES);
 
-    await expectRowCounts('Brisbane', []);
+    await expectNewDeleted('Brisbane');
   });
 
-  test('[GROUPS-175.1] counts nothing for an expense it saw when another phone moves it to the trash again while it is still there', async () => {
+  test('[GROUPS-175.2] counts nothing for an expense it saw when another phone moves it to the trash again while it is still there', async () => {
     await startShared();
     const brisbane = await groupId('Brisbane');
     const { dinner } = await dinnerLunchAndTaxi();
@@ -1213,10 +1228,10 @@ describe('GROUPS-175.1', () => {
 
     await receive(brisbane, trashedByOther(dinner, LATER + 2000));
 
-    await expectRowCounts('Brisbane', []);
+    await expectNewDeleted('Brisbane');
   });
 
-  test('[GROUPS-175.1] counts again an expense it saw that another phone restored and deleted again', async () => {
+  test('[GROUPS-175.2] counts again an expense it saw that another phone restored and deleted again', async () => {
     await startShared();
     const brisbane = await groupId('Brisbane');
     const { dinner } = await dinnerLunchAndTaxi();
@@ -1231,22 +1246,22 @@ describe('GROUPS-175.1', () => {
       trashedByOther(dinner, LATER + 3000),
     );
 
-    await expectRowCounts('Brisbane', ['1']);
+    await expectNewDeleted('Brisbane', '1');
   });
 
-  test('[GROUPS-175.1] counts nothing for an expense another phone deleted and restored before the list was opened', async () => {
+  test('[GROUPS-175.2] counts nothing for an expense another phone deleted and restored before the list was opened', async () => {
     await startShared();
     const brisbane = await groupId('Brisbane');
     const { dinner } = await dinnerLunchAndTaxi();
     await receive(brisbane, trashedByOther(dinner, LATER + 1000));
-    await expectRowCounts('Brisbane', ['1']);
+    await expectNewDeleted('Brisbane', '1');
 
     await receive(brisbane, trashedByOther(dinner, LATER + 2000, false));
 
-    await expectRowCounts('Brisbane', []);
+    await expectNewDeleted('Brisbane');
   });
 
-  test("[GROUPS-175.1] counts on each shared ledger's row only its own expenses", async () => {
+  test("[GROUPS-175.2] counts on each shared ledger's Group actions only its own expenses", async () => {
     await startShared({ Brisbane: ['Casey', 'Blake'], Tokyo: ['Dana'] });
     const tokyo = await share('Tokyo');
     await addDinner();
@@ -1261,9 +1276,9 @@ describe('GROUPS-175.1', () => {
 
     await receive(tokyo, trashedByOther(ramen, LATER + 1000));
 
-    await expectRowCounts('Tokyo', ['1']);
+    await expectNewDeleted('Tokyo', '1');
     await goBackFrom('Tokyo');
-    await expectRowCounts('Brisbane', []);
+    await expectNewDeleted('Brisbane');
   });
 });
 
@@ -1301,7 +1316,7 @@ test('[LEDGER-242.1] shows only Expense not found., with no Restore, on read-onl
   await waitFor(() => expect(expenseLines('Groups')).toEqual([NOT_FOUND]));
 });
 
-test('[LEDGER-244.1] takes the stamp of the event that moved an expense to the trash on another phone as when it was written, and puts it under Older once that is over 30 days ago', async () => {
+test('[LEDGER-244.2] takes the stamp of the event that moved an expense to the trash on another phone as when it was written, and folds it under Older once that is over 30 days ago', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const { dinner } = await dinnerLunchAndTaxi();
@@ -1311,6 +1326,8 @@ test('[LEDGER-244.1] takes the stamp of the event that moved an expense to the t
   await deleteByAction('Taxi');
   await showDeletedExpenses('Brisbane');
 
+  await expectDeleted(['Taxi']);
+  await pressOlder();
   await expectDeleted(['Taxi', 'Dinner']);
   const lines = deletedLines();
   expect(lines.indexOf('Taxi')).toBeLessThan(lines.indexOf(OLDER));

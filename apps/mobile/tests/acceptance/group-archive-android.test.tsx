@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { listDialogButtons, listDialogTitle } from './android-dialog-app';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { Alert, BackHandler, DeviceEventEmitter } from 'react-native';
@@ -13,12 +14,7 @@ import {
   testDatabase,
   translucentViews,
 } from './shell-appearance-app';
-import {
-  alertsShown,
-  barTitled,
-  lastAlertButtons,
-  textsOn,
-} from './group-details-app';
+import { alertsShown, barTitled, textsOn } from './group-details-app';
 import {
   READ_ONLY,
   archiveByAction,
@@ -100,7 +96,7 @@ test('[GROUPS-48.1] archives a group from its card on Android', async () => {
   expect(alertsShown()).toEqual([]);
 });
 
-test("[GROUPS-22.3] lists Members, Categories and Cancel in an archived group's Group actions dialog on Android", async () => {
+test("[GROUPS-22.4] [SHELL-48.3] lists Members, Categories and Deleted Expenses, then Cancel, in an archived group's Group actions list dialog on Android", async () => {
   await startWithGroups(['Brisbane']);
   await openArchived('Brisbane');
   await waitFor(() => expect(textsOn('Brisbane')).toContain(READ_ONLY));
@@ -112,8 +108,14 @@ test("[GROUPS-22.3] lists Members, Categories and Cancel in an archived group's 
   );
   await settle();
 
-  expect(alertsShown()).toEqual([['Group actions', undefined]]);
-  expect(lastAlertButtons()).toEqual(['Members', 'Categories', 'Cancel']);
+  expect(alertsShown()).toEqual([]);
+  expect(listDialogTitle()).toBe('Group actions');
+  expect(listDialogButtons()).toEqual([
+    'Members',
+    'Categories',
+    'Deleted Expenses',
+    'Cancel',
+  ]);
 });
 
 test("[GROUPS-54.1] goes back from an archived group's screen to Archived Groups with Back", async () => {

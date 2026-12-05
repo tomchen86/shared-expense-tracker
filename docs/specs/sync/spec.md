@@ -1081,7 +1081,7 @@ WHEN 手機 app 套用共同帳本收到的事件，the mobile app SHALL 依交�
 
 ### Requirement: SYNC-29.3 套用的支出顯示在每個畫面
 
-WHEN 套用的事件讓共同帳本的一筆支出的六個單位到齊，或改了已經到齊的支出，the mobile app SHALL 讓存著的這筆支出是合併的結果，並讓開著的畫面不必重新啟動就照新的資料顯示：支出清單和清單上方的總額、群組的畫面和群組的金額、明細、它的群組的 Deleted Expenses 和那個畫面上 Deleted Expenses 那一列的筆數（groups 的 GROUPS-175.1）、Balances 和 Insights；Trash 只列個人支出（LEDGER-77.4），所以不因為套用的事件而變。剛到齊的支出算是這時新增的（LEDGER-28.1），之後的修改不改變它是什麼時候新增的；它的卡片在每個畫面上都在那個畫面的排序（LEDGER-121.1）該在的位置：排序是 Newest First 時，修改不改變它在同一天裡的位置；是 Recently Edited 時，照套用的事件記下的最後修改時間（LEDGER-120.1）排。「在不在垃圾桶裡」從否變成是，算是這時移到垃圾桶，它排到它的群組的 Deleted Expenses 的最上面（LEDGER-241.1），沒有 Undo 提示，從是變成否就離開 Deleted Expenses，回到每個畫面的排序裡該在的位置；單位還沒到齊的支出不出現在任何畫面。
+WHEN 套用的事件讓共同帳本的一筆支出的六個單位到齊，或改了已經到齊的支出，the mobile app SHALL 讓存著的這筆支出是合併的結果，並讓開著的畫面不必重新啟動就照新的資料顯示：支出清單和清單上方的總額、群組的畫面和群組的金額、明細、它的群組的 Deleted Expenses 和群組的畫面上 Group actions 的小圓點和筆數（groups 的 GROUPS-175.2）、Balances 和 Insights；Trash 只列個人支出（LEDGER-77.4），所以不因為套用的事件而變。剛到齊的支出算是這時新增的（LEDGER-28.1），之後的修改不改變它是什麼時候新增的；它的卡片在每個畫面上都在那個畫面的排序（LEDGER-121.1）該在的位置：排序是 Newest First 時，修改不改變它在同一天裡的位置；是 Recently Edited 時，照套用的事件記下的最後修改時間（LEDGER-120.1）排。「在不在垃圾桶裡」從否變成是，算是這時移到垃圾桶，它排到它的群組的 Deleted Expenses 的最上面（LEDGER-241.1），沒有 Undo 提示，從是變成否就離開 Deleted Expenses，回到每個畫面的排序裡該在的位置；單位還沒到齊的支出不出現在任何畫面。
 
 #### Scenario: 支出清單
 
@@ -5709,7 +5709,7 @@ WHILE 群組是唯讀副本，the mobile app SHALL 不替它送任何請求—�
 
 ### Requirement: SYNC-376.1 共同帳本成為唯讀副本時，開著的 Invite 關閉，撤回也不送出
 
-WHEN 共同帳本成為唯讀副本，不管原因（groups 的 GROUPS-155.3 列出的那幾種）和是哪一次同步或哪一個操作讓它成為唯讀副本，而它的 Invite 開著，the mobile app SHALL 關閉 Invite，回到 Members，和 Invite 顯示的邀請被永久刪除時一樣（SYNC-81.1），不跳出提示框，不送任何請求；Members 這時照 GROUPS-156.1 只能看，沒有「Invite with Link」。IF 使用者在「Revoke Link?」（sharing 的 SHARING-102.1）按「Revoke」，而這時這個群組已經是唯讀副本——提示框是它成為唯讀副本之前跳出的——THEN the mobile app SHALL 不送撤回的請求（SYNC-302.1），不寫事件，也不跳出「Unable to Revoke Link」（SHARING-103.1）。這支手機存著的它的邀請留在本機資料裡，和唯讀副本的其他紀錄一樣不改（SYNC-302.1）。
+WHEN 共同帳本成為唯讀副本，不管原因（groups 的 GROUPS-155.3 列出的那幾種）和是哪一次同步或哪一個操作讓它成為唯讀副本，而它的 Invite 開著，the mobile app SHALL 關閉 Invite，回到 Members，和 Invite 顯示的邀請被永久刪除時一樣（SYNC-81.1），不跳出提示框，不送任何請求；Members 這時照 GROUPS-156.2 只能看，沒有「Invite with Link」。IF 使用者在「Revoke Link?」（sharing 的 SHARING-102.1）按「Revoke」，而這時這個群組已經是唯讀副本——提示框是它成為唯讀副本之前跳出的——THEN the mobile app SHALL 不送撤回的請求（SYNC-302.1），不寫事件，也不跳出「Unable to Revoke Link」（SHARING-103.1）。這支手機存著的它的邀請留在本機資料裡，和唯讀副本的其他紀錄一樣不改（SYNC-302.1）。
 
 #### Scenario: 被移除時 Invite 開著
 

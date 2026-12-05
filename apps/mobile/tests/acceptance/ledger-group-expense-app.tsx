@@ -699,7 +699,6 @@ export const groupCards = (group: string) =>
       !/^(Group Total: |You're owed: |You owe: |Settled up)/.test(name) &&
       !/^\d+ expenses? needs? review$/.test(name) &&
       !/^\d+ changes? (wasn't|weren't) applied$/.test(name) &&
-      !/^Deleted Expenses(, \d+)?$/.test(name) &&
       !isListControl(button)
     );
   });

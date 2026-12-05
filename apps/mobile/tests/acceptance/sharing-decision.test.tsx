@@ -282,7 +282,6 @@ describe('GROUPS-130.1', () => {
     expect(joinButton('Brisbane')!.props.accessibilityHint).toBe(
       'Opens Members',
     );
-    // Inside the button: the Deleted Expenses row (GROUPS-174.1) has a › of its own.
     expect(linesIn(joinButton('Brisbane')!)).toContain('›');
 
     await asks({ name: 'Evan', deviceId: E, userId: EVAN_USER });

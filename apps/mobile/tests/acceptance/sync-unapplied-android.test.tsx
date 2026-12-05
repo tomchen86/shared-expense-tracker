@@ -1,10 +1,26 @@
 import { BackHandler } from 'react-native';
+import { fireEvent, waitFor, within } from '@testing-library/react-native';
+import { listDialogRows } from './android-dialog-app';
 import { pressBack } from './ledger-expense-app';
 import { showGroup } from './group-balances-app';
-import { expectClosed, screenOf } from './group-details-app';
+import {
+  barTitled,
+  expectClosed,
+  headerButtons,
+  screenOf,
+} from './group-details-app';
 import { iconNames } from './shell-actions-app';
 import { navigationBarTitles, selectedTab, tab } from './shell-tabs-app';
-import { eachTestGetsAPhone, groupId, startShared } from './sync-app';
+import {
+  LATER,
+  at,
+  changed,
+  eachTestGetsAPhone,
+  expenseTitled,
+  groupId,
+  receive,
+  startShared,
+} from './sync-app';
 import { MARK_ICON, addDinner } from './sync-conflict-app';
 import {
   SHEET,
@@ -77,4 +93,29 @@ test("[GROUPS-170.2] [GROUPS-171.1] draws the Material warning symbol on Android
   expect(selectedTab()).toBe('Groups');
   expect(navigationBarTitles(tab('Groups'))).toEqual(['Groups', 'Brisbane']);
   expect(exitApp).not.toHaveBeenCalled();
+});
+
+test('[GROUPS-175.2] [SHELL-48.3] names more_vert after the new deleted expenses on Android, and shows their number on the Deleted Expenses row of its list dialog', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  await addDinner();
+  const dinner = (await expenseTitled('Dinner')).id;
+
+  await receive(
+    brisbane,
+    changed('expense', dinner, at(LATER + 1000), { trashed: true }),
+  );
+  await showGroup('Brisbane');
+
+  await waitFor(() =>
+    expect(headerButtons('Brisbane').right).toContain(
+      'Group actions, new deleted expenses',
+    ),
+  );
+  await fireEvent.press(
+    within(barTitled('Brisbane')!).getByRole('button', {
+      name: 'Group actions, new deleted expenses',
+    }),
+  );
+  expect(listDialogRows()).toContain('Deleted Expenses, 1');
 });

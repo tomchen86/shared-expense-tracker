@@ -2,7 +2,7 @@
 
 ## Purpose
 
-群組：Groups 分頁根畫面上的群組列表、建立群組的 New Group、每個群組的畫面，以及從群組的畫面打開的 Members、Rename Member 和 Rename Group，群組的封存和還原、Settings 分頁上列出封存群組的 Archived Groups，還有存在本機資料裡的群組和成員（ADR-0006）。每個群組有一個群組 ID、一個名稱和成員；每位成員有一個成員 ID 和一個名稱，你在群組裡的成員另外有使用者 ID，從 Members 加入的成員沒有使用者 ID。你是這支手機的本機身分：你的使用者 ID、個人空間 ID、個人 participant ID 和名字都在本機身分裡（shell）。存過名字是指名字不是空字串。你在群組裡的成員，是使用者 ID 等於你的使用者 ID 的那位成員；群組裡其他的成員是別人。前成員是被移出群組、還沒加回來的人；群組的成員只算現在的成員，不算前成員。共同帳本是在這支手機上已經變成共同帳本的群組（sync）。兩個成員名稱去掉頭尾空白並轉成小寫（JavaScript 的 `toLowerCase()`，不依裝置的語言設定）後相同，就是同名。New Group 是建立群組的表單。建立中是指 New Group 開始把群組寫入本機資料之後，存好或存不進去之前。Rename Member 和 Rename Group 是名稱表單；Members 的名稱欄位是在 Members 按「Add Member」後出現、用來加入成員的欄位（GROUPS-29.2）；Members 的成員清單是成員那幾列，加上最後的「Add Member」或名稱欄位，和清單下面關於人數上限的那句話（GROUPS-105.1）；「Invite with Link」在成員清單的上面，自成一區，不是清單的一列（GROUPS-106.1），它打開的 Invite 見 sharing；手機上的申請是這支手機用邀請連結申請加入別人的群組的申請，六種狀態的都算（sharing），申請的卡片是 Groups 根畫面上替它顯示的卡片（GROUPS-108.2）；收到的申請是別的手機申請加入這支手機上的共同帳本、這支手機讀得懂的申請（sharing 的 SHARING-190.2、SHARING-191.2），其中要接手的申請是要接手一位已經有手機的成員的（sharing 的 SHARING-191.2），它們顯示在群組的畫面上的按鈕（GROUPS-130.1）和 Members 的申請那一區（GROUPS-131.2），點了跳出申請的選單（GROUPS-132.2）；有手機的成員是共同帳本裡存著使用者 ID 的成員，或名冊裡有別支手機的紀錄代表的成員，不看那筆紀錄的使用者 ID（sync 的 SYNC-251.2、sharing 的 SHARING-95.2）：你在裡面的成員一定是，別支手機用你的使用者 ID 代表的成員也是，雖然他沒有存著使用者 ID；儲存中是指名稱表單或 Members 的名稱欄位開始寫入本機資料之後，存好或存不進去之前，所以名稱空白、和成員同名，或還在問要不要加回前成員時，都不是儲存中；移除中是指選了 Remove from Group 之後，存好或存不進去之前；移除別支手機代表的成員時，是按了確認框的「Remove」之後，到移除有結果為止（GROUPS-151.1），退出中是按了確認框的「Leave」之後，到退出有結果為止。別支手機代表的成員，是共同帳本的名冊裡有別支手機的紀錄代表的成員，不看那筆紀錄的使用者 ID（sync 的 SYNC-251.2）。唯讀副本是在這支手機上不再同步、只能看的共同帳本（sync 的 SYNC-300.1 到 SYNC-302.1）：這支手機被移除、被別支手機接手（sync 的 SYNC-330.2）、退出了，或授權失效。這份 spec 說未封存的群組和共同帳本能做的事——改名、加入和移出成員、邀請、同意申請、新增支出——唯讀副本都不能做，它的畫面照封存的群組顯示（GROUPS-155.3、GROUPS-156.1）；它的卡片仍留在原本的地方（GROUPS-153.1）。使用者可以把它從這支手機刪掉（GROUPS-157.1 到 GROUPS-159.1）；別的群組 app 都不刪除。封存的群組是本機資料裡標成封存的群組，它的群組 ID、名稱和成員都留著；其他的群組是未封存的群組；還原是拿掉封存的標記。封存中是指開始把封存寫入本機資料之後，存好或存不進去之前；還原中也一樣。群組的卡片是 Groups 根畫面上的卡片，封存群組的卡片是 Archived Groups 上的卡片。群組的畫面在 Groups 分頁上，從封存群組的卡片打開時在 Settings 分頁上；從群組的畫面打開的 Members 和名稱表單都和它在同一個分頁。群組的畫面也列出這個群組不在垃圾桶裡、日期在群組的畫面的期間裡、通過這個畫面的篩選的支出（GROUPS-61.6），支出的卡片、明細、垃圾桶、期間、期間列、篩選和膠囊列見 ledger。Balances 是從群組的畫面打開、列出群組裡每個人的已付、份額和淨額的畫面，和群組的畫面在同一個分頁。一個人在群組裡某個幣別的已付，是這個群組不在垃圾桶裡、這個幣別的支出的付款裡記在他的成員 ID 下的金額總和；份額是這些支出的分攤裡記在他的成員 ID 下的金額總和；淨額是已付減份額。你的已付、份額和淨額是你在群組裡的成員的。群組的金額是群組的畫面上清單上方的總額（GROUPS-68.6）和你的淨額、Balances，以及群組的卡片上的份額和淨額；它們都依幣別分開，不把不同幣別的金額相加或換算。
+群組：Groups 分頁根畫面上的群組列表、建立群組的 New Group、每個群組的畫面，以及從群組的畫面打開的 Members、Rename Member 和 Rename Group，群組的封存和還原、Settings 分頁上列出封存群組的 Archived Groups，還有存在本機資料裡的群組和成員（ADR-0006）。每個群組有一個群組 ID、一個名稱和成員；每位成員有一個成員 ID 和一個名稱，你在群組裡的成員另外有使用者 ID，從 Members 加入的成員沒有使用者 ID。你是這支手機的本機身分：你的使用者 ID、個人空間 ID、個人 participant ID 和名字都在本機身分裡（shell）。存過名字是指名字不是空字串。你在群組裡的成員，是使用者 ID 等於你的使用者 ID 的那位成員；群組裡其他的成員是別人。前成員是被移出群組、還沒加回來的人；群組的成員只算現在的成員，不算前成員。共同帳本是在這支手機上已經變成共同帳本的群組（sync）。兩個成員名稱去掉頭尾空白並轉成小寫（JavaScript 的 `toLowerCase()`，不依裝置的語言設定）後相同，就是同名。New Group 是建立群組的表單。建立中是指 New Group 開始把群組寫入本機資料之後，存好或存不進去之前。Rename Member 和 Rename Group 是名稱表單；Members 的名稱欄位是在 Members 按「Add Member」後出現、用來加入成員的欄位（GROUPS-29.2）；Members 的成員清單是成員那幾列，加上最後的「Add Member」或名稱欄位，和清單下面關於人數上限的那句話（GROUPS-105.1）；「Invite with Link」在成員清單的上面，自成一區，不是清單的一列（GROUPS-106.1），它打開的 Invite 見 sharing；手機上的申請是這支手機用邀請連結申請加入別人的群組的申請，六種狀態的都算（sharing），申請的卡片是 Groups 根畫面上替它顯示的卡片（GROUPS-108.2）；收到的申請是別的手機申請加入這支手機上的共同帳本、這支手機讀得懂的申請（sharing 的 SHARING-190.2、SHARING-191.2），其中要接手的申請是要接手一位已經有手機的成員的（sharing 的 SHARING-191.2），它們顯示在群組的畫面上的按鈕（GROUPS-130.1）和 Members 的申請那一區（GROUPS-131.2），點了跳出申請的選單（GROUPS-132.2）；有手機的成員是共同帳本裡存著使用者 ID 的成員，或名冊裡有別支手機的紀錄代表的成員，不看那筆紀錄的使用者 ID（sync 的 SYNC-251.2、sharing 的 SHARING-95.2）：你在裡面的成員一定是，別支手機用你的使用者 ID 代表的成員也是，雖然他沒有存著使用者 ID；儲存中是指名稱表單或 Members 的名稱欄位開始寫入本機資料之後，存好或存不進去之前，所以名稱空白、和成員同名，或還在問要不要加回前成員時，都不是儲存中；移除中是指選了 Remove from Group 之後，存好或存不進去之前；移除別支手機代表的成員時，是按了確認框的「Remove」之後，到移除有結果為止（GROUPS-151.1），退出中是按了確認框的「Leave」之後，到退出有結果為止。別支手機代表的成員，是共同帳本的名冊裡有別支手機的紀錄代表的成員，不看那筆紀錄的使用者 ID（sync 的 SYNC-251.2）。唯讀副本是在這支手機上不再同步、只能看的共同帳本（sync 的 SYNC-300.1 到 SYNC-302.1）：這支手機被移除、被別支手機接手（sync 的 SYNC-330.2）、退出了，或授權失效。這份 spec 說未封存的群組和共同帳本能做的事——改名、加入和移出成員、邀請、同意申請、新增支出——唯讀副本都不能做，它的畫面照封存的群組顯示（GROUPS-155.3、GROUPS-156.2）；它的卡片仍留在原本的地方（GROUPS-153.1）。使用者可以把它從這支手機刪掉（GROUPS-157.1 到 GROUPS-159.1）；別的群組 app 都不刪除。封存的群組是本機資料裡標成封存的群組，它的群組 ID、名稱和成員都留著；其他的群組是未封存的群組；還原是拿掉封存的標記。封存中是指開始把封存寫入本機資料之後，存好或存不進去之前；還原中也一樣。群組的卡片是 Groups 根畫面上的卡片，封存群組的卡片是 Archived Groups 上的卡片。群組的畫面在 Groups 分頁上，從封存群組的卡片打開時在 Settings 分頁上；從群組的畫面打開的 Members 和名稱表單都和它在同一個分頁。群組的畫面也列出這個群組不在垃圾桶裡、日期在群組的畫面的期間裡、通過這個畫面的篩選的支出（GROUPS-61.6），支出的卡片、明細、垃圾桶、期間、期間列、篩選和膠囊列見 ledger。Balances 是從群組的畫面打開、列出群組裡每個人的已付、份額和淨額的畫面，和群組的畫面在同一個分頁。一個人在群組裡某個幣別的已付，是這個群組不在垃圾桶裡、這個幣別的支出的付款裡記在他的成員 ID 下的金額總和；份額是這些支出的分攤裡記在他的成員 ID 下的金額總和；淨額是已付減份額。你的已付、份額和淨額是你在群組裡的成員的。群組的金額是群組的畫面上清單上方的總額（GROUPS-68.6）和你的淨額、Balances，以及群組的卡片上的份額和淨額；它們都依幣別分開，不把不同幣別的金額相加或換算。
 
 ## Requirements
 
@@ -98,7 +98,7 @@ WHEN 使用者存過名字後按「Add group」，the mobile app SHALL 開啟從
 
 ### Requirement: GROUPS-6.1 New Group 的內容
 
-The mobile app SHALL 讓 New Group 的標題是「New Group」，標題列有取消「Cancel」和確認「Create」（SHELL-47.2、SHELL-48.2），內容由上而下是區塊標題「GROUP DETAILS」、區塊裡唯一的一列「Name」和它的名稱欄位，以及說明「Members can be added after the group is created.」；名稱欄位的無障礙名稱是「Group name」，開啟時是空的、顯示「Group name」，並取得焦點。
+The mobile app SHALL 讓 New Group 的標題是「New Group」，標題列有取消「Cancel」和確認「Create」（SHELL-47.2、SHELL-48.3），內容由上而下是區塊標題「GROUP DETAILS」、區塊裡唯一的一列「Name」和它的名稱欄位，以及說明「Members can be added after the group is created.」；名稱欄位的無障礙名稱是「Group name」，開啟時是空的、顯示「Group name」，並取得焦點。
 
 #### Scenario: 開啟 New Group
 
@@ -370,28 +370,28 @@ IF 群組的畫面的網址裡的 ID 不是任何群組的群組 ID，THEN the m
 - **WHEN** 點「Open Brisbane」
 - **THEN** 推入的畫面一開始和讀完 Brisbane 之後，都沒有顯示「Group not found.」
 
-### Requirement: GROUPS-22.3 群組的畫面的 Group actions 選單
+### Requirement: GROUPS-22.4 群組的畫面的 Group actions 選單
 
-The mobile app SHALL 在群組的畫面的標題列放一個名稱是「Group actions」的選單（SHELL-47.2、SHELL-48.2）：未封存的群組依序是「Members」、「Rename Group」和「Categories」，封存的群組依序是「Members」和「Categories」。
+The mobile app SHALL 在群組的畫面的標題列放一個名稱是「Group actions」的選單（SHELL-47.2、SHELL-48.3）：未封存的群組依序是「Members」、「Rename Group」、「Categories」和「Deleted Expenses」，封存的群組依序是「Members」、「Categories」和「Deleted Expenses」（GROUPS-174.2）。
 
 #### Scenario: iOS
 
 - **WHEN** iOS 上開啟 Brisbane 的畫面
-- **THEN** 標題列右邊是圖示 `ellipsis.circle`、名稱「Group actions」的選單，依序列出「Members」、「Rename Group」和「Categories」
+- **THEN** 標題列右邊是圖示 `ellipsis.circle`、名稱「Group actions」的選單，依序列出「Members」、「Rename Group」、「Categories」和「Deleted Expenses」
 
 #### Scenario: Android
 
 - **WHEN** Android 上在 Brisbane 的畫面按「Group actions」
-- **THEN** 跳出標題「Group actions」的對話框，按鈕是「Members」、「Rename Group」和「Categories」，沒有「Cancel」
+- **THEN** 跳出標題「Group actions」的列表對話框，依序是「Members」、「Rename Group」、「Categories」和「Deleted Expenses」四列，最後是「Cancel」
 
 #### Scenario: 封存的群組
 
 - **WHEN** 封存 Brisbane 之後，在 iOS 上開啟它的畫面，或在 Android 上按它的「Group actions」
-- **THEN** iOS 的選單依序列出「Members」和「Categories」；Android 的對話框按鈕是「Members」、「Categories」和「Cancel」
+- **THEN** iOS 的選單依序列出「Members」、「Categories」和「Deleted Expenses」；Android 的列表對話框依序是這三列和「Cancel」
 
 ### Requirement: GROUPS-23.2 開啟和關閉 Members
 
-WHEN 使用者在 Group actions 選「Members」，the mobile app SHALL 開啟從畫面底部升起、蓋在群組的畫面上的 Members，標題是「Members」，標題列只有取消「Close」（SHELL-47.2、SHELL-48.2）；沒有在移除中，Members 的名稱欄位也沒有在儲存中時，按 Close、把 Members 往下滑或按 Android 的返回鍵，SHALL 關閉 Members，回到群組的畫面。
+WHEN 使用者在 Group actions 選「Members」，the mobile app SHALL 開啟從畫面底部升起、蓋在群組的畫面上的 Members，標題是「Members」，標題列只有取消「Close」（SHELL-47.2、SHELL-48.3）；沒有在移除中，Members 的名稱欄位也沒有在儲存中時，按 Close、把 Members 往下滑或按 Android 的返回鍵，SHALL 關閉 Members，回到群組的畫面。
 
 #### Scenario: 開啟
 
@@ -713,7 +713,7 @@ IF 新的成員，或按 Add Back 時加回來的前成員，存不進本機資�
 
 ### Requirement: GROUPS-36.1 開啟 Rename Member
 
-WHEN 使用者在成員的選單選「Rename」，the mobile app SHALL 開啟從畫面底部升起、蓋在 Members 上的 Rename Member，標題是「Rename Member」，標題列有取消「Cancel」和確認「Save」（SHELL-47.2、SHELL-48.2），內容只有名稱欄位：名稱欄位的無障礙名稱是「Member name」，開啟時是這位成員現在的名稱，並取得焦點，清空時顯示「Enter member name」。
+WHEN 使用者在成員的選單選「Rename」，the mobile app SHALL 開啟從畫面底部升起、蓋在 Members 上的 Rename Member，標題是「Rename Member」，標題列有取消「Cancel」和確認「Save」（SHELL-47.2、SHELL-48.3），內容只有名稱欄位：名稱欄位的無障礙名稱是「Member name」，開啟時是這位成員現在的名稱，並取得焦點，清空時顯示「Enter member name」。
 
 #### Scenario: 開啟
 
@@ -804,7 +804,7 @@ IF 成員的新名稱存不進本機資料，THEN the mobile app SHALL 跳出標
 
 ### Requirement: GROUPS-40.3 長按標題或在 Group actions 選 Rename Group 時開啟 Rename Group
 
-WHEN 使用者在未封存群組的畫面長按大標題（GROUPS-100.1），或在 Group actions 選「Rename Group」，the mobile app SHALL 開啟從畫面底部升起、蓋在群組的畫面上的 Rename Group，標題是「Rename Group」，標題列有取消「Cancel」和確認「Save」（SHELL-47.2、SHELL-48.2），內容由上而下是區塊標題「GROUP DETAILS」、區塊裡唯一的一列「Name」和它的名稱欄位；名稱欄位的無障礙名稱是「Group name」，開啟時是群組現在的名稱，並取得焦點，清空時顯示「Group name」；封存的群組長按大標題沒有作用。
+WHEN 使用者在未封存群組的畫面長按大標題（GROUPS-100.1），或在 Group actions 選「Rename Group」，the mobile app SHALL 開啟從畫面底部升起、蓋在群組的畫面上的 Rename Group，標題是「Rename Group」，標題列有取消「Cancel」和確認「Save」（SHELL-47.2、SHELL-48.3），內容由上而下是區塊標題「GROUP DETAILS」、區塊裡唯一的一列「Name」和它的名稱欄位；名稱欄位的無障礙名稱是「Group name」，開啟時是群組現在的名稱，並取得焦點，清空時顯示「Group name」；封存的群組長按大標題沒有作用。
 
 #### Scenario: 長按標題
 
@@ -1390,14 +1390,14 @@ WHEN 使用者把成員移出群組（GROUPS-26.2），the mobile app SHALL 不�
 - **WHEN** 再把 Blake 加回 Brisbane（GROUPS-34.4）
 - **THEN** Dinner 的分攤仍記在 Blake 原本的成員 ID 下，他又是 Brisbane 的成員
 
-### Requirement: GROUPS-67.2 (manual) 群組畫面的最後一張卡片和 Deleted Expenses 那一列不被 + 按鈕擋住
+### Requirement: GROUPS-67.3 (manual) 群組畫面最後一張卡片不被 + 按鈕擋住
 
-WHERE iPhone 或 Android 手機，WHEN 群組的畫面捲到最底，the mobile app SHALL 讓最後一張卡片和它下面的 Deleted Expenses 那一列（GROUPS-174.1）整個露在 + 按鈕上方：那一列的文字、筆數和「›」都看得到，按得到。
+WHERE iPhone 或 Android 手機，WHEN 群組的畫面捲到最底，the mobile app SHALL 讓最後一張卡片整張露在 + 按鈕上方。
 
 #### Scenario: 很多支出
 
-- **WHEN** Brisbane 有 20 筆支出，別支手機刪了其中 3 筆，把它的畫面捲到最底
-- **THEN** 最後一張卡片和「Deleted Expenses」那一列都整個在 + 按鈕上方，沒有被擋住，「3」和「›」看得到；按那一列打開 Deleted Expenses
+- **WHEN** Brisbane 有 20 筆支出，把它的畫面捲到最底
+- **THEN** 最後一張卡片整張在 + 按鈕上方，沒有被擋住
 
 ### Requirement: GROUPS-68.6 群組的畫面上的期間列和總額
 
@@ -1529,7 +1529,7 @@ WHILE 群組有不在垃圾桶裡的支出而且群組的畫面不在搜尋中�
 
 ### Requirement: GROUPS-70.1 開啟和關閉 Balances
 
-WHEN 使用者按群組的畫面上你的淨額（GROUPS-69.4），the mobile app SHALL 開啟從畫面底部升起、蓋在群組的畫面上的 Balances，標題是「Balances」，標題列只有取消「Close」（SHELL-47.2、SHELL-48.2）；按 Close、把 Balances 往下滑或按 Android 的返回鍵，SHALL 關閉 Balances，回到群組的畫面。
+WHEN 使用者按群組的畫面上你的淨額（GROUPS-69.4），the mobile app SHALL 開啟從畫面底部升起、蓋在群組的畫面上的 Balances，標題是「Balances」，標題列只有取消「Close」（SHELL-47.2、SHELL-48.3）；按 Close、把 Balances 往下滑或按 Android 的返回鍵，SHALL 關閉 Balances，回到群組的畫面。
 
 #### Scenario: 開啟
 
@@ -2313,14 +2313,14 @@ WHILE 群組是唯讀副本，the mobile app SHALL 在它的畫面的大標題�
 - **WHEN** Brisbane 成為唯讀副本時 API 的拒絕帶著 `x-replaced: other`，另一個共同帳本 Tokyo 的帶著 `x-replaced: takeover`，第三個共同帳本 Osaka 的帶著 `x-replaced: transfer`；重新啟動 app，打開三個群組的畫面
 - **THEN** Brisbane 的橫幅是「You're no longer a member of this group. This copy is read-only and won't update.」；Tokyo 的是被接手的那一句，Osaka 的是被換機取代的那一句，重新啟動之後也是
 
-### Requirement: GROUPS-156.1 唯讀副本的畫面和 Members 只能看
+### Requirement: GROUPS-156.2 唯讀副本的畫面和 Members 只能看
 
-WHILE 群組是唯讀副本，the mobile app SHALL 不管它有沒有封存，都照封存的群組顯示它的畫面和 Members：Group actions 依序是「Members」和「Categories」（GROUPS-22.3 裡封存的群組的那一種），畫面沒有「Add expense」按鈕（GROUPS-64.1），長按大標題不開啟 Rename Group；Members 照 GROUPS-56.1 只列出成員，成員列都不是按鈕、沒有「›」和「Joined」，沒有「Add Member」、「Invite with Link」和「Requests」那一區。它的支出和分類也只能看（ledger 的 LEDGER-220.1 到 LEDGER-222.2、categories 的 CATEGORIES-60.1）。
+WHILE 群組是唯讀副本，the mobile app SHALL 不管它有沒有封存，都照封存的群組顯示它的畫面和 Members：Group actions 依序是「Members」、「Categories」和「Deleted Expenses」（GROUPS-22.4 裡封存的群組的那一種），畫面沒有「Add expense」按鈕（GROUPS-64.1），長按大標題不開啟 Rename Group；Members 照 GROUPS-56.1 只列出成員，成員列都不是按鈕、沒有「›」和「Joined」，沒有「Add Member」、「Invite with Link」和「Requests」那一區。它的支出和分類也只能看（ledger 的 LEDGER-220.1 到 LEDGER-222.2、categories 的 CATEGORIES-60.1）。
 
 #### Scenario: Group actions
 
 - **WHEN** 沒有封存的 Brisbane 成為唯讀副本；iOS 上打開它的畫面，或 Android 上按「Group actions」
-- **THEN** iOS 的選單依序列出「Members」和「Categories」，沒有「Rename Group」；Android 的對話框按鈕是「Members」、「Categories」和「Cancel」
+- **THEN** iOS 的選單依序列出「Members」、「Categories」和「Deleted Expenses」，沒有「Rename Group」；Android 的列表對話框依序是「Members」、「Categories」和「Deleted Expenses」三列和「Cancel」
 
 #### Scenario: 沒有 Add expense，也不能改名
 
@@ -2465,7 +2465,7 @@ WHILE 共同帳本有沒有套用的變更（sync），the mobile app SHALL 在�
 
 ### Requirement: GROUPS-171.1 Changes Not Applied 列出沒有套用的變更，一個一個按掉
 
-WHEN 使用者按群組的畫面上「<個數> change(s) wasn't/weren't applied」的按鈕（GROUPS-170.2），the mobile app SHALL 開啟從畫面底部升起、蓋在群組的畫面上的 Changes Not Applied，標題是「Changes Not Applied」，標題列只有取消「Close」（SHELL-47.2、SHELL-48.2）；按 Close、把它往下滑或按 Android 的返回鍵，SHALL 關閉它，回到群組的畫面。Changes Not Applied 依記下的先後（SYNC-350.1）由上而下替這個共同帳本每一個沒有套用的變更顯示一個區塊，每個區塊由上而下是：LEDGER-151.1 的圖示和區塊的標題；一句說明；這個變更的內容（LEDGER-230.1、GROUPS-172.3）；和角色為 button、名稱為「Dismiss」的按鈕。說明看不套用的原因：原因是時鐘時是「This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.」；其他原因都是「The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it.」。WHEN 使用者按一個區塊的「Dismiss」，the mobile app SHALL 按掉那個沒有套用的變更（SYNC-352.1）：存好之後那個區塊消失，其他區塊不變，群組的畫面上的個數跟著少；按掉的是最後一個時，Changes Not Applied 關閉，群組的畫面沒有那個按鈕；存好之前再按「Dismiss」不再做一次；存不進本機資料時，跳出標題「Unable to Dismiss」、內容「Your change could not be saved. Please try again.」的提示框，區塊還在，本機資料和按之前一樣。Changes Not Applied 開著時多了一個沒有套用的變更，不必重新打開就多一個區塊。封存的共同帳本也照樣可以按「Dismiss」。
+WHEN 使用者按群組的畫面上「<個數> change(s) wasn't/weren't applied」的按鈕（GROUPS-170.2），the mobile app SHALL 開啟從畫面底部升起、蓋在群組的畫面上的 Changes Not Applied，標題是「Changes Not Applied」，標題列只有取消「Close」（SHELL-47.2、SHELL-48.3）；按 Close、把它往下滑或按 Android 的返回鍵，SHALL 關閉它，回到群組的畫面。Changes Not Applied 依記下的先後（SYNC-350.1）由上而下替這個共同帳本每一個沒有套用的變更顯示一個區塊，每個區塊由上而下是：LEDGER-151.1 的圖示和區塊的標題；一句說明；這個變更的內容（LEDGER-230.2、GROUPS-172.3）；和角色為 button、名稱為「Dismiss」的按鈕。說明看不套用的原因：原因是時鐘時是「This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.」；其他原因都是「The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it.」。WHEN 使用者按一個區塊的「Dismiss」，the mobile app SHALL 按掉那個沒有套用的變更（SYNC-352.1）：存好之後那個區塊消失，其他區塊不變，群組的畫面上的個數跟著少；按掉的是最後一個時，Changes Not Applied 關閉，群組的畫面沒有那個按鈕；存好之前再按「Dismiss」不再做一次；存不進本機資料時，跳出標題「Unable to Dismiss」、內容「Your change could not be saved. Please try again.」的提示框，區塊還在，本機資料和按之前一樣。Changes Not Applied 開著時多了一個沒有套用的變更，不必重新打開就多一個區塊。封存的共同帳本也照樣可以按「Dismiss」。
 
 #### Scenario: 開啟和關閉
 
@@ -2480,7 +2480,7 @@ WHEN 使用者按群組的畫面上「<個數> change(s) wasn't/weren't applied�
 #### Scenario: 時鐘的說明
 
 - **WHEN** 新增 Dinner，自己的事件不套用，打開 Changes Not Applied
-- **THEN** 只有一個區塊：圖示和「Expense not added」，「This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.」，變更的內容（LEDGER-230.1），最後是按鈕「Dismiss」
+- **THEN** 只有一個區塊：圖示和「Expense not added」，「This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.」，變更的內容（LEDGER-230.2），最後是按鈕「Dismiss」
 
 #### Scenario: 其他原因的說明
 
@@ -2580,105 +2580,104 @@ The mobile app SHALL 讓群組的畫面上的按鈕和 Changes Not Applied 在�
 - **WHEN** 開著 VoiceOver 或 TalkBack 滑過 Brisbane 的畫面，再打開 Changes Not Applied 一項一項滑
 - **THEN** 按鈕讀成「1 change wasn't applied」和提示「Opens the list」；Changes Not Applied 依序讀出區塊的標題、說明、內容的每一行和「Dismiss」
 
-### Requirement: GROUPS-174.1 群組的畫面最後一列是 Deleted Expenses
+### Requirement: GROUPS-174.2 Group actions 的 Deleted Expenses 打開群組的 Deleted Expenses
 
-WHILE 群組的畫面讀完了支出（GROUPS-62.1），the mobile app SHALL 在它的清單的最後，也就是最後一張卡片下面，沒有卡片時在「No expenses in this group yet.」或沒有符合的支出的那句話下面，顯示一列：左邊是「Deleted Expenses」，右邊是 GROUPS-175.1 的筆數（有的時候），最右邊是「›」；這一列角色為 button，無障礙名稱是「Deleted Expenses」，有筆數時是「Deleted Expenses, <筆數>」。不管群組有沒有封存、是不是共同帳本或唯讀副本，不管期間、篩選和搜尋，都有這一列，群組的垃圾桶裡沒有支出時也有。按一下就在同一個分頁推入這個群組的 Deleted Expenses（ledger 的 LEDGER-241.1），標題是「Deleted Expenses」，返回時回到群組的畫面；連按兩次也只推入一個。
+WHEN 使用者在群組的畫面的 Group actions 選「Deleted Expenses」（GROUPS-22.4），the mobile app SHALL 在同一個分頁推入這個群組的 Deleted Expenses（ledger 的 LEDGER-241.1），標題是「Deleted Expenses」，返回時回到群組的畫面。不管群組有沒有封存、是不是共同帳本或唯讀副本，選單都有這一項，群組的垃圾桶裡沒有支出時也有；群組的畫面的清單裡沒有通往 Deleted Expenses 的列。
 
-#### Scenario: 有支出的群組
+#### Scenario: 選 Deleted Expenses
 
-- **WHEN** Brisbane 有 Dinner 和 Taxi，打開 Brisbane 的畫面
-- **THEN** Taxi 和 Dinner 的卡片下面是「Deleted Expenses」和「›」，沒有筆數；它是一個按鈕，無障礙名稱是「Deleted Expenses」
-
-#### Scenario: 沒有支出的群組
-
-- **WHEN** 打開新建立的 Brisbane 的畫面
-- **THEN** 「No expenses in this group yet.」下面是「Deleted Expenses」那一列
-
-#### Scenario: 搜尋和篩選
-
-- **WHEN** Brisbane 有 Dinner 和 Casey 付款的 Taxi；在 Brisbane 的畫面搜尋「pizza」；或篩選 Paid by 選了 Casey
-- **THEN** 搜尋時「Check the spelling or try a new search.」下面仍有「Deleted Expenses」那一列；篩選時只有 Taxi 的卡片，下面仍有那一列
-
-#### Scenario: 按下
-
-- **WHEN** 在 Brisbane 的畫面按「Deleted Expenses」
+- **WHEN** 在 Brisbane 的畫面的 Group actions 選「Deleted Expenses」
 - **THEN** 仍選中 Groups 分頁，Groups 分頁的堆疊由下而上是「Groups」根畫面、「Brisbane」和「Deleted Expenses」；返回一次就回到 Brisbane 的畫面
 
-#### Scenario: 連按兩次
+#### Scenario: 清單裡沒有這一列
 
-- **WHEN** 連按兩次「Deleted Expenses」
-- **THEN** 只推入一個 Deleted Expenses
+- **WHEN** Brisbane 有 Dinner 和 Taxi，打開 Brisbane 的畫面
+- **THEN** 清單裡只有 Taxi 和 Dinner 的卡片，沒有「Deleted Expenses」那一列
 
 #### Scenario: 封存的群組
 
-- **WHEN** 封存 Brisbane 之後，從 Archived Groups 打開它的畫面，按「Deleted Expenses」
+- **WHEN** 封存 Brisbane 之後，從 Archived Groups 打開它的畫面，在 Group actions 選「Deleted Expenses」
 - **THEN** 分頁列仍選中 Settings，Settings 分頁的堆疊由下而上是「Settings」根畫面、「Archived Groups」、「Brisbane」和「Deleted Expenses」
 
 #### Scenario: 唯讀副本
 
 - **WHEN** Brisbane 成為唯讀副本之後打開它的畫面
-- **THEN** 清單的最後仍有「Deleted Expenses」那一列，按了推入 Brisbane 的 Deleted Expenses
+- **THEN** Group actions 仍有「Deleted Expenses」，選了推入 Brisbane 的 Deleted Expenses
 
-### Requirement: GROUPS-175.1 Deleted Expenses 那一列顯示別支手機刪的、還沒看過的筆數
+### Requirement: GROUPS-175.2 Group actions 上的小圓點和選單裡的筆數：別支手機刪的、還沒看過的支出
 
-WHILE 群組的垃圾桶裡有別支手機移到垃圾桶、這支手機還沒看過的支出，the mobile app SHALL 在群組的畫面上 Deleted Expenses 那一列（GROUPS-174.1）的「›」左邊顯示它們的筆數；沒有這樣的支出時不顯示筆數。別支手機移到垃圾桶的支出，是它「在不在垃圾桶裡」這個單位現在的值是「是」，那個值的時間戳記的裝置 ID 不是這支手機在這個共同帳本的裝置 ID（sync 的 SYNC-24.1、SYNC-29.3）的支出：這支手機自己刪的不算，所以還不是共同帳本的群組不會有筆數。看過的支出：每一次 Deleted Expenses 顯示清單——打開它，或它開著時照新的資料顯示（LEDGER-241.1）——那時在清單裡的支出，都算這支手機看過；看過的支出之後離開垃圾桶，又被別支手機移到垃圾桶時，又算沒看過。這支手機加入共同帳本時匯入的快照（sync 的 SYNC-124.2）裡已經在垃圾桶裡的支出，都算看過。看過了哪些記在本機資料裡：重新啟動之後還在，匯出檔帶著它，匯入之後和匯出時一樣（backup 的 BACKUP-13.3）。本機資料開始記看過了哪些的那一次升級（一個新的 migration），以及之前的 app 匯出、照 backup 的 BACKUP-18.1 升級之後匯入的匯出檔，當時已經在垃圾桶裡的支出都算看過：更新 app 或匯入舊的匯出檔不會讓筆數出現。
+WHILE 群組的垃圾桶裡有別支手機移到垃圾桶、這支手機還沒看過的支出，the mobile app SHALL 在群組的畫面的 Group actions 按鈕（GROUPS-22.4）上加一個小圓點——iOS 是標題列按鈕的徽章，Android 是 `more_vert` 圖示右上角的圓點——按鈕的無障礙名稱是「Group actions, new deleted expenses」；並在選單裡「Deleted Expenses」那一項顯示它們的筆數：iOS 是那一項的副標題「<筆數>」，Android 是列表對話框裡那一列右邊的「<筆數>」，那一列的無障礙名稱是「Deleted Expenses, <筆數>」（SHELL-48.3）。沒有這樣的支出時 SHALL 沒有小圓點和筆數，按鈕的無障礙名稱是「Group actions」。別支手機移到垃圾桶的支出，是它「在不在垃圾桶裡」這個單位現在的值是「是」，那個值的時間戳記的裝置 ID 不是這支手機在這個共同帳本的裝置 ID（sync 的 SYNC-24.1、SYNC-29.3）的支出：這支手機自己刪的不算，所以還不是共同帳本的群組不會有筆數。看過的支出：每一次 Deleted Expenses 顯示清單——打開它，或它開著時照新的資料顯示（LEDGER-241.1）——那時在清單裡的支出，收合在「Older」下面的也算（LEDGER-244.2），都算這支手機看過；看過的支出之後離開垃圾桶，又被別支手機移到垃圾桶時，又算沒看過。這支手機加入共同帳本時匯入的快照（sync 的 SYNC-124.2）裡已經在垃圾桶裡的支出，都算看過。看過了哪些記在本機資料裡：重新啟動之後還在，匯出檔帶著它，匯入之後和匯出時一樣（backup 的 BACKUP-13.3）。本機資料開始記看過了哪些的那一次升級（一個新的 migration），以及之前的 app 匯出、照 backup 的 BACKUP-18.1 升級之後匯入的匯出檔，當時已經在垃圾桶裡的支出都算看過：更新 app 或匯入舊的匯出檔不會讓筆數出現。
 
 #### Scenario: 別支手機刪了兩筆
 
 - **WHEN** Brisbane 是共同帳本，有 Dinner、Lunch 和 Taxi；套用別支手機把 Dinner 和 Lunch 移到垃圾桶的事件，打開 Brisbane 的畫面
-- **THEN** 「Deleted Expenses」那一列的右邊是「2」，無障礙名稱是「Deleted Expenses, 2」
+- **THEN** Group actions 上有小圓點，無障礙名稱是「Group actions, new deleted expenses」；選單裡「Deleted Expenses」的筆數是「2」
 
 #### Scenario: 打開之後
 
-- **WHEN** 接著按「Deleted Expenses」，再返回
-- **THEN** 那一列沒有筆數，無障礙名稱是「Deleted Expenses」；重新啟動 app 之後也一樣
+- **WHEN** 接著在 Group actions 選「Deleted Expenses」，再返回
+- **THEN** Group actions 上沒有小圓點，無障礙名稱是「Group actions」，選單裡「Deleted Expenses」沒有筆數；重新啟動 app 之後也一樣
 
 #### Scenario: 自己刪的不算
 
 - **WHEN** Brisbane 是共同帳本，這支手機把 Taxi 移到垃圾桶；不是共同帳本的 Tokyo，這支手機把 Ramen 移到垃圾桶
-- **THEN** 兩個群組的畫面上那一列都沒有筆數
+- **THEN** 兩個群組的畫面上都沒有小圓點，也沒有筆數
 
 #### Scenario: 看過之後又有一筆
 
 - **WHEN** 看過 Dinner 和 Lunch 之後，套用別支手機把 Taxi 移到垃圾桶的事件
-- **THEN** 那一列是「1」
+- **THEN** 有小圓點，筆數是「1」
 
 #### Scenario: Deleted Expenses 開著時
 
 - **WHEN** Brisbane 的 Deleted Expenses 開著時，套用別支手機把 Taxi 移到垃圾桶的事件；它出現在清單裡之後返回
-- **THEN** 那一列沒有筆數
+- **THEN** 沒有小圓點，也沒有筆數
 
 #### Scenario: 看過之後，同一筆又收到移到垃圾桶的事件
 
 - **WHEN** 看過別支手機刪的 Dinner 之後，它還在垃圾桶裡時，套用別支手機也把它移到垃圾桶、時間戳記比較晚的事件
-- **THEN** 那一列沒有筆數：它沒有離開垃圾桶，仍算看過
+- **THEN** 沒有小圓點：它沒有離開垃圾桶，仍算看過
 
 #### Scenario: 還原了，又被刪
 
 - **WHEN** 看過別支手機刪的 Dinner 之後，套用別支手機把它還原的事件，再套用別支手機把它移到垃圾桶的事件
-- **THEN** 那一列是「1」
+- **THEN** 有小圓點，筆數是「1」
 
 #### Scenario: 還沒看過就被還原
 
 - **WHEN** 套用別支手機把 Dinner 移到垃圾桶的事件，還沒打開 Deleted Expenses，又套用別支手機把它還原的事件
-- **THEN** 那一列沒有筆數
+- **THEN** 沒有小圓點，也沒有筆數
 
 #### Scenario: 別的群組
 
 - **WHEN** 共同帳本 Brisbane 和 Tokyo，套用別支手機把 Tokyo 的 Ramen 移到垃圾桶的事件
-- **THEN** Tokyo 的畫面上那一列是「1」，Brisbane 的沒有筆數
+- **THEN** Tokyo 的畫面上有小圓點，筆數是「1」；Brisbane 的沒有
 
 #### Scenario: 加入時已經刪了的
 
 - **WHEN** 這支手機加入 Brisbane，匯入的快照裡 Dinner 在垃圾桶裡，是別支手機刪的
-- **THEN** 那一列沒有筆數；Brisbane 的 Deleted Expenses 有 Dinner 的卡片
+- **THEN** 沒有小圓點，也沒有筆數；Brisbane 的 Deleted Expenses 有 Dinner 的卡片
 
 #### Scenario: 手機升級
 
 - **WHEN** 一支手機的本機資料是 app 在記看過了哪些之前的版本寫的，裡面 Brisbane 是共同帳本，別支手機刪的 Lunch 在垃圾桶裡；這支手機更新 app 之後打開
-- **THEN** Brisbane 的畫面上那一列沒有筆數；Brisbane 的 Deleted Expenses 有 Lunch 的卡片
+- **THEN** Brisbane 的畫面上沒有小圓點，也沒有筆數；Brisbane 的 Deleted Expenses 有 Lunch 的卡片
 
 #### Scenario: 之前的 app 匯出的匯出檔
 
 - **WHEN** 匯入一個 app 在記看過了哪些之前所匯出的匯出檔，裡面 Brisbane 是共同帳本，別支手機刪的 Lunch 在垃圾桶裡
-- **THEN** Brisbane 的畫面上那一列沒有筆數；Brisbane 的 Deleted Expenses 有 Lunch 的卡片
+- **THEN** Brisbane 的畫面上沒有小圓點，也沒有筆數；Brisbane 的 Deleted Expenses 有 Lunch 的卡片
+
+### Requirement: GROUPS-176.1 (manual) 手機上 Group actions 的小圓點
+
+WHERE iPhone 或 Android 手機，WHILE 群組有別支手機刪的、這支手機還沒看過的支出（GROUPS-175.2），the mobile app SHALL 在 Group actions 按鈕的右上角畫出看得到的小圓點，不擋住按鈕的圖示，並讓 VoiceOver 和 TalkBack 念出「Group actions, new deleted expenses」。
+
+#### Scenario: iPhone
+
+- **WHEN** 別支手機刪了 Brisbane 的 Dinner，在 iPhone 上打開 Brisbane 的畫面
+- **THEN** 標題列的 Group actions 按鈕右上角有小圓點；VoiceOver 念出「Group actions, new deleted expenses」；打開選單，「Deleted Expenses」下面是「1」
+
+#### Scenario: Android
+
+- **WHEN** 同樣的情況，在 Android 手機上
+- **THEN** `more_vert` 右上角有小圓點；TalkBack 念出「Group actions, new deleted expenses」；按下之後列表對話框裡「Deleted Expenses」那一列右邊是「1」
