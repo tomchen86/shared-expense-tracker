@@ -14,3 +14,18 @@ index 68b8d852b8433a05e02372356d00a10530ccb8c9..8e2120483b40e935924933194a4015fe
              return
          }
  
+diff --git a/ios/RNSBarButtonItem.mm b/ios/RNSBarButtonItem.mm
+--- a/ios/RNSBarButtonItem.mm
++++ b/ios/RNSBarButtonItem.mm
+@@ -345,7 +345,10 @@
+ - (void)setBadgeFromConfig:(NSDictionary *)badgeObj
+ {
+   if (@available(iOS 26.0, *)) {
+-    UIBarButtonItemBadge *badge = [UIBarButtonItemBadge badgeWithString:badgeObj[@"value"]];
++    // An empty value draws UIKit's dot, which a string cannot.
++    NSString *value = badgeObj[@"value"];
++    UIBarButtonItemBadge *badge = value.length == 0 ? [UIBarButtonItemBadge indicatorBadge]
++                                                    : [UIBarButtonItemBadge badgeWithString:value];
+     NSDictionary *style = badgeObj[@"style"];
+     if (style) {
+       id colorObj = style[@"color"];

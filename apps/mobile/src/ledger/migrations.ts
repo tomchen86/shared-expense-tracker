@@ -84,7 +84,7 @@ export const expenseIndexMigration = `
 
 /**
  * The deleted expenses of a group that this phone has seen on its Deleted Expenses
- * (GROUPS-175.1). What is in the trash when a phone or an older export file first gets this
+ * (GROUPS-175.2). What is in the trash when a phone or an older export file first gets this
  * table counts as seen, so an update shows no count.
  */
 export const seenDeletionsMigration = `

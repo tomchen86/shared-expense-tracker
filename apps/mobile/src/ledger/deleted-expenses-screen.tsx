@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
 import { useThemeColors } from '../ui/theme';
 import { DatedCards } from './dated-cards';
@@ -12,7 +13,7 @@ import type { ExpenseView } from './use-expenses';
 /**
  * A group's Deleted Expenses (LEDGER-241.1), pushed from its screen on the tab that shows it:
  * the group's expenses in the trash, the last one moved there first, and those not written
- * for 30 days under Older (LEDGER-244.1).
+ * for 30 days in an Older section, folded each time the screen opens (LEDGER-244.2).
  */
 export function DeletedExpensesScreen({
   inSettings = false,
@@ -25,8 +26,11 @@ export function DeletedExpensesScreen({
   const { userId } = useLocalIdentity();
   const read = useDeletedExpenses(id);
   const base = inSettings ? '/settings/archived-groups' : '/groups';
+  // Not remembered: a new screen starts folded, and new data keeps the state (LEDGER-244.2).
+  const [olderOpen, setOlderOpen] = useState(false);
 
-  // What the list shows, each time it shows it, this phone has seen (GROUPS-175.1).
+  // What the list shows, each time it shows it, this phone has seen, also what is folded
+  // under Older (GROUPS-175.2).
   useEffect(() => {
     if (read)
       void markDeletionsSeen(
@@ -60,17 +64,32 @@ export function DeletedExpensesScreen({
         {recent && <DatedCards expenses={recent} card={card} />}
         {older && older.length > 0 && (
           <>
-            <Text
-              accessibilityRole="header"
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Older"
+              accessibilityState={{ expanded: olderOpen }}
+              onPress={() => setOlderOpen((open) => !open)}
               style={[
                 styles.older,
                 recent!.length > 0 && styles.olderAfterCards,
-                { color: colors.text },
               ]}
             >
-              Older
-            </Text>
-            <DatedCards expenses={older} card={card} />
+              <Text style={[styles.olderTitle, { color: colors.text }]}>
+                Older
+              </Text>
+              <SymbolView
+                name={
+                  olderOpen
+                    ? { ios: 'chevron.down', android: 'expand_less' }
+                    : { ios: 'chevron.right', android: 'expand_more' }
+                }
+                size={17}
+                weight="semibold"
+                tintColor={colors.accent}
+              />
+            </Pressable>
+            {/* The cards under it start their own dates (LEDGER-244.2). */}
+            {olderOpen && <DatedCards expenses={older} card={card} />}
           </>
         )}
       </ScrollView>
@@ -81,6 +100,13 @@ export function DeletedExpensesScreen({
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 40 },
   empty: { textAlign: 'center', marginTop: 48, fontSize: 16 },
-  older: { fontSize: 20, fontWeight: '600', marginBottom: 12 },
+  older: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 44,
+    marginBottom: 8,
+  },
+  olderTitle: { fontSize: 20, fontWeight: '600' },
   olderAfterCards: { marginTop: 24 },
 });

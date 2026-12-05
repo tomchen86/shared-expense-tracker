@@ -28,7 +28,6 @@ import { groupTotals, yourBalanceLines } from './format-balance';
 import { useGroupAmounts } from './group-amounts';
 import { GroupLargeTitle, useLargeTitleScroll } from './group-large-title';
 import { CopyBanner } from './copy-banner';
-import { DeletedRow } from './deleted-row';
 import { GroupSummary } from './group-summary';
 import { isReadOnlyGroup } from './index';
 import {
@@ -73,7 +72,7 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
       () => undefined,
     );
   }
-  // An archived group and a read-only copy can only be looked at (GROUPS-156.1).
+  // An archived group and a read-only copy can only be looked at (GROUPS-156.2).
   const readOnly = group ? isReadOnlyGroup(group) : false;
   const [deleting, setDeleting] = useState(false);
   /** Deletes this copy from the phone once the user has confirmed (GROUPS-157.1 to 159.1). */
@@ -116,7 +115,8 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
   const titleScroll = useLargeTitleScroll();
   const base = inSettings ? '/settings/archived-groups' : '/groups';
   const periods = useListPeriod(id);
-  const unseenDeletions = useUnseenDeletions(id);
+  // Expenses another phone deleted that this phone has not seen (GROUPS-175.2).
+  const unseen = useUnseenDeletions(id) ?? 0;
   // Every expense of the group that needs review, whatever the list shows of them, in the
   // order of LEDGER-28.1 (GROUPS-107.2).
   const toReview =
@@ -150,6 +150,13 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
         params: { scopeKind: 'group', spaceId: id },
       }),
   };
+  // The last item, whatever the group is (GROUPS-174.2), with the count of GROUPS-175.2.
+  const deletedAction = {
+    label: 'Deleted Expenses',
+    ...(unseen > 0 && { detail: String(unseen) }),
+    onPress: () =>
+      router.navigate({ pathname: `${base}/deleted`, params: { id } }),
+  };
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Screen
@@ -166,12 +173,15 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
           filter={periods.filterAction}
           menu={{
             label: 'Group actions',
+            badge: unseen > 0,
+            badgeLabel: 'Group actions, new deleted expenses',
             actions: readOnly
-              ? [membersAction, categoriesAction]
+              ? [membersAction, categoriesAction, deletedAction]
               : [
                   membersAction,
                   { label: 'Rename Group', onPress: rename },
                   categoriesAction,
+                  deletedAction,
                 ],
           }}
         />
@@ -286,21 +296,6 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
               <Text style={[styles.message, { color: colors.textMuted }]}>
                 {group ? 'No expenses in this group yet.' : 'Group not found.'}
               </Text>
-            )
-          }
-          footer={
-            // Once the expenses are read, whatever the dates, filter and search (GROUPS-174.1).
-            group &&
-            periods.summary && (
-              <DeletedRow
-                count={unseenDeletions}
-                onPress={() =>
-                  router.navigate({
-                    pathname: `${base}/deleted`,
-                    params: { id },
-                  })
-                }
-              />
             )
           }
           card={(expense) => (

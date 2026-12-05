@@ -348,7 +348,7 @@ async function downloadChunks(
         if (!(await importSnapshot(tx, verdict.snapshot, envelope.epoch)))
           throw new NotTakenIn();
         if (joining) {
-          // What the phone joins with was deleted before it was there (GROUPS-175.1).
+          // What the phone joins with was deleted before it was there (GROUPS-175.2).
           await markGroupDeletionsSeen(tx, groupId);
           await joining.alsoIn(tx);
         }

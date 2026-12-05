@@ -31,9 +31,8 @@ module.exports = {
     './apps/mobile/src/groups/group-card.tsx': { branches: 85.71 },
     './apps/mobile/src/groups/join-request-cards.tsx': { branches: 86.36 },
     './apps/mobile/src/groups/group-screen.tsx': { branches: 97.89 },
-    // A group's Deleted Expenses and what this phone has seen of them (GROUPS-174.1 to
-    // LEDGER-244.1). No acceptance test holds the row down, which draws it pressed.
-    './apps/mobile/src/groups/deleted-row.tsx': { branches: 87.5 },
+    // A group's Deleted Expenses and what this phone has seen of them (GROUPS-174.2 to
+    // LEDGER-244.2).
     './apps/mobile/src/ledger/deleted.ts': { branches: 100 },
     './apps/mobile/src/ledger/deleted-expenses-screen.tsx': { branches: 100 },
     './apps/mobile/src/ledger/use-deleted-expenses.ts': { branches: 100 },

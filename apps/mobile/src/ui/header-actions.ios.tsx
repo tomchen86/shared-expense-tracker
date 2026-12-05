@@ -59,13 +59,18 @@ export function HeaderActions({
         {menu && (
           <Stack.Toolbar.Menu
             icon="ellipsis.circle"
-            accessibilityLabel={menu.label}
+            accessibilityLabel={
+              menu.badge ? (menu.badgeLabel ?? menu.label) : menu.label
+            }
           >
+            {/* No text: the patched bar item draws UIKit's dot for an empty badge. */}
+            {menu.badge && <Stack.Toolbar.Badge />}
             {menu.actions.map((action, index) => (
               <Stack.Toolbar.MenuAction
                 key={index}
                 disabled={action.disabled}
                 destructive={action.destructive}
+                subtitle={action.detail}
                 onPress={action.onPress}
               >
                 {action.label}

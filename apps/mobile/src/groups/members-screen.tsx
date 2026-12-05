@@ -128,7 +128,7 @@ export function MembersScreen({
         );
     }
   }
-  // An archived group and a read-only copy only list their members (GROUPS-156.1).
+  // An archived group and a read-only copy only list their members (GROUPS-156.2).
   const editable = group && !isReadOnlyGroup(group);
   const canAdd = group && canAddGroupMember(group.shared, group.members.length);
   const base = inSettings ? '/settings/archived-groups' : '/groups';
