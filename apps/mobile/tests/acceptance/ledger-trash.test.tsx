@@ -1393,6 +1393,7 @@ test('[SHELL-53.1] leaves menu actions that are not marked destructive as they a
     ['Members', false],
     ['Rename Group', false],
     ['Categories', false],
+    ['Deleted Expenses', false],
   ]);
 });
 
