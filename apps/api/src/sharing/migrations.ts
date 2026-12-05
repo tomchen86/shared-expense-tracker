@@ -21,13 +21,6 @@ import type { Migration } from '../database/migrate';
  *   those a transfer, removed from each group, until they rejoin or the group is
  *   deleted (SHARING-305.1, SHARING-306.1, SHARING-317.1). A device is in one of the two
  *   for a group at most: the later replacement wins.
- * - `transfers`, `transfer_groups` and `transfer_chunks`: a transfer under its ID, the
- *   SHA-256 of its token (SHARING-329.1), with the device that started it, its chunk
- *   count and start time, each group it names at its position, and its encrypted
- *   chunks. A used one keeps no chunk, and gains the device that finished it, when, and
- *   `transfer_events`: the ID and sequence number of each event the finish stored.
- * - `transfer_misses`: when a device was told that a transfer does not exist, to count
- *   its guesses (SHARING-318.1).
  *
  * `groups.rotation_needed` says that a device left and no phone has rotated the key since
  * (SHARING-254.1). The code of an invite whose group was deleted stays, with no group, so
@@ -234,10 +227,9 @@ export const sharingMigrations: readonly Migration[] = [
   },
   {
     name: 'sharing/0008-create-live-transfers',
-    // A transfer that a new phone opens and an old phone approves (ADR-0051). The tables
-    // of sharing/0007 that held a transfer code's bundle stay for the Worker deployed
-    // before this one (ADR-0019); nothing writes them any more. A group is named with
-    // no reference: one that is deleted still makes its transfer stale (SHARING-313.2).
+    // A transfer that a new phone opens and an old phone approves (ADR-0051). A group is
+    // named with no reference: one that is deleted still makes its transfer stale
+    // (SHARING-313.2).
     sql: `
       CREATE TABLE live_transfers (
         id text PRIMARY KEY CHECK (id ~ '^[0-9a-f]{64}$'),
@@ -270,6 +262,16 @@ export const sharingMigrations: readonly Migration[] = [
         sequence bigint NOT NULL,
         PRIMARY KEY (transfer_id, group_id, event_id)
       );
+    `,
+  },
+  {
+    name: 'sharing/0009-drop-transfer-code-tables',
+    // The five tables of sharing/0007 that held a transfer code's bundle. No Worker has
+    // read or written them since sharing/0008 (ADR-0019). `group_transferred_devices`,
+    // its trigger function and `group_members_device` stay: live transfers use them.
+    sql: `
+      DROP TABLE transfer_chunks, transfer_events, transfer_groups, transfer_misses,
+        transfers;
     `,
   },
 ];
