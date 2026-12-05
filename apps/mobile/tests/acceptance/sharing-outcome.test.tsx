@@ -11,6 +11,7 @@ import {
 import { cardNames, createGroup } from './groups-app';
 import { restart } from './ledger-expense-app';
 import { linesIn } from './ledger-expense-list-app';
+import { archiveGroup } from './ledger-group-expense-app';
 import {
   T,
   apiAnswersNext,
@@ -1485,6 +1486,40 @@ describe('SHARING-289.1', () => {
     await expectMembers(JOINED);
   });
 
+  test('[SHARING-289.1] replaces an archived read-only copy too, and the group it joins is not archived', async () => {
+    await waiting();
+    memberApproves();
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    memberRemovesThePhone();
+    await act(async () => {
+      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+    });
+    await settle();
+    await archiveGroup('Brisbane');
+    const archived = () =>
+      (everything().groups as string[])
+        .map((row) => JSON.parse(row) as { id: string; archived: number })
+        .find(({ id }) => id === BRISBANE_ID)?.archived;
+    expect(archived()).toBe(1);
+    await tapTab('Settings');
+    await openLink(BRISBANE_LINK);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    await send();
+    await closeJoin();
+    expect(archived()).toBe(1);
+
+    memberApproves();
+    await comesBack();
+
+    await waitFor(() => expect(rowsWith(CODE_A, S)).toEqual([]));
+    expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined();
+    expect(archived()).toBe(0);
+    await tapTab('Groups');
+    await showMembers('Brisbane');
+    await expectMembers(JOINED);
+  });
+
   test("[SHARING-289.1] [SHARING-226.2] replaces the phone's own copy of the group with the snapshot once it is approved, and keeps it until then", async () => {
     const { own, ids } = await ownCopyAsks();
     expect(await members('Brisbane')).toEqual(ids);
@@ -1548,5 +1583,54 @@ describe('SHARING-289.1', () => {
     });
     expect(everything().groups).toEqual(groups);
     expect(everything().group_members).toEqual(groupMembers);
+  });
+
+  /** Brisbane is a read-only copy a member removed the phone from, and Join Group shows the request the phone sent to join it again. */
+  async function copyAsksAgain() {
+    await waiting();
+    memberApproves();
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    memberRemovesThePhone();
+    await act(async () => {
+      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+    });
+    await settle();
+    const { groups, group_members: groupMembers, expenses } = everything();
+    await tapTab('Settings');
+    await openLink(BRISBANE_LINK);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    await send();
+    /** Checks that the copy is as it was before the request was sent. */
+    return async () => {
+      expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toMatchObject({
+        reason: 'not-a-member',
+      });
+      expect(everything().groups).toEqual(groups);
+      expect(everything().group_members).toEqual(groupMembers);
+      expect(everything().expenses).toEqual(expenses);
+    };
+  }
+
+  test('[SHARING-289.1] [SHARING-214.1] keeps a read-only copy as it was when the invite of its request is no longer valid', async () => {
+    const expectCopyAsItWas = await copyAsksAgain();
+    await closeJoin();
+
+    revokedByAnotherPhone(CODE_A);
+    await comesBack();
+
+    await expectCard(['Brisbane', INVALID_CARD]);
+    expect(rowsWith(S)).toEqual([]);
+    await expectCopyAsItWas();
+  });
+
+  test('[SHARING-289.1] [SHARING-142.1] keeps a read-only copy as it was when its request is cancelled', async () => {
+    const expectCopyAsItWas = await copyAsksAgain();
+
+    await pressInJoin(CANCEL);
+    await pressAlertButton(CANCEL);
+
+    await waitFor(() => expect(rowsWith(CODE_A)).toEqual([]));
+    await expectCopyAsItWas();
   });
 });

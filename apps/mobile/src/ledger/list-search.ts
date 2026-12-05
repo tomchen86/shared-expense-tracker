@@ -1,10 +1,10 @@
-import type { ExpenseView } from './use-expenses';
+import type { ExpenseTexts } from './expense-list';
 
 /** Across every date, in the order the expenses came (LEDGER-125.2). */
-export function matchingExpenses(expenses: ExpenseView[], query: string) {
+export function matchingExpenses(expenses: ExpenseTexts[], query: string) {
   const text = query.toLowerCase();
-  return expenses.filter(({ title, note, category, group }) =>
-    [title, note, category.name, group?.name].some((field) =>
+  return expenses.filter(({ title, note, categoryName, groupName }) =>
+    [title, note, categoryName, groupName].some((field) =>
       field?.toLowerCase().includes(text),
     ),
   );

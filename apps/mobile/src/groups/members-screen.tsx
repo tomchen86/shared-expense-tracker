@@ -20,11 +20,9 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import {
   canAddGroupMember,
-  groupAmounts,
   MAX_SHARED_GROUP_MEMBERS,
   toLocalDate,
 } from '@shared-expense/domain';
-import { listExpenses } from '../ledger/expenses';
 import { formatExpenseDate } from '../ledger/format-date';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
 import { apiUrl } from '../sharing/api-address';
@@ -41,6 +39,7 @@ import { useSheetScroll } from '../ui/use-sheet-scroll';
 import { useKeyboardScroll } from '../ui/use-keyboard-scroll';
 
 import { yourBalanceLines } from './format-balance';
+import { readGroupAmounts } from './group-amounts';
 import {
   addGroupMember,
   isReadOnlyGroup,
@@ -313,7 +312,7 @@ export function MembersScreen({
   /** Asks first, with what you still owe or are owed (GROUPS-152.1). */
   async function confirmLeave(you: GroupMember) {
     if (!group) return;
-    const amounts = groupAmounts(await listExpenses(database, id), group);
+    const amounts = (await readGroupAmounts(database, [group])).get(group.id)!;
     const balance = yourBalanceLines(amounts, you.id, locale).filter(
       (line) => line !== 'Settled up',
     );

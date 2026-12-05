@@ -10,7 +10,10 @@ export function formatBalance(net: bigint, currency: string, locale: string) {
 }
 
 /** The total of each currency, on one line; empty when there is none. */
-export function groupTotals(amounts: GroupAmounts, locale: string) {
+export function groupTotals(
+  amounts: readonly { currency: string; total: bigint }[],
+  locale: string,
+) {
   return amounts
     .map(({ currency, total }) => formatCurrency(total, currency, locale))
     .join(', ');

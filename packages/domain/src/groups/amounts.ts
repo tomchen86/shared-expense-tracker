@@ -1,12 +1,12 @@
-import type { Share } from '../ledger/money';
-
-interface GroupExpense {
-  spaceId: string;
+/**
+ * What a group's expenses out of the trash add up to in one currency: their total, and the sum
+ * of each participant's payments and of each participant's shares.
+ */
+export interface GroupCurrencySums {
   currency: string;
-  amountMinor: number;
-  payments: readonly Share<string>[];
-  shares: readonly Share<string>[];
-  trashOrder?: number;
+  total: bigint;
+  paid: readonly { participant: string; amountMinor: bigint }[];
+  shares: readonly { participant: string; amountMinor: bigint }[];
 }
 
 interface Balance {
@@ -15,42 +15,35 @@ interface Balance {
   net: bigint;
 }
 
-/** Per-currency totals and member balances, excluding expenses in the trash. */
+/**
+ * Per-currency totals and member balances, in the order of the currency codes, from what the
+ * group's expenses out of the trash add up to. Every member of `group` has a balance, also when it
+ * is zero; a participant who is no longer a member has one where they pay or share.
+ */
 export function groupAmounts(
-  expenses: readonly GroupExpense[],
-  group: { id: string; members: readonly { id: string }[] },
+  sums: readonly GroupCurrencySums[],
+  group: { members: readonly { id: string }[] },
 ) {
-  const currencies = new Map<
-    string,
-    { total: bigint; members: Map<string, Balance> }
-  >();
-  for (const expense of expenses) {
-    if (expense.spaceId !== group.id || expense.trashOrder !== undefined)
-      continue;
-    let amounts = currencies.get(expense.currency);
-    if (!amounts) {
-      amounts = { total: 0n, members: new Map() };
-      for (const member of group.members)
-        amounts.members.set(member.id, { paid: 0n, share: 0n, net: 0n });
-      currencies.set(expense.currency, amounts);
-    }
-    amounts.total += BigInt(expense.amountMinor);
+  const byCurrency = new Map(sums.map((sum) => [sum.currency, sum]));
+  return [...byCurrency.keys()].sort().map((currency) => {
+    const { total, paid, shares } = byCurrency.get(currency)!;
+    const members = new Map<string, Balance>();
+    for (const member of group.members)
+      members.set(member.id, { paid: 0n, share: 0n, net: 0n });
     for (const [field, allocations] of [
-      ['paid', expense.payments],
-      ['share', expense.shares],
+      ['paid', paid],
+      ['share', shares],
     ] as const) {
-      for (const allocation of allocations) {
-        let balance = amounts.members.get(allocation.participant);
+      for (const { participant, amountMinor } of allocations) {
+        let balance = members.get(participant);
         if (!balance) {
           balance = { paid: 0n, share: 0n, net: 0n };
-          amounts.members.set(allocation.participant, balance);
+          members.set(participant, balance);
         }
-        balance[field] += BigInt(allocation.amountMinor);
+        balance[field] += amountMinor;
         balance.net = balance.paid - balance.share;
       }
     }
-  }
-  return [...currencies.keys()]
-    .sort()
-    .map((currency) => ({ currency, ...currencies.get(currency)! }));
+    return { currency, total, members };
+  });
 }

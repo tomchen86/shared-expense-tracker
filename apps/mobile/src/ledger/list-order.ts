@@ -1,6 +1,4 @@
-import { currencyDecimals } from '@shared-expense/domain';
 import type { SqlExecutor } from '../storage';
-import type { ExpenseView } from './use-expenses';
 
 export const ORDER_NAMES = {
   newest: 'Newest First',
@@ -34,32 +32,4 @@ export function saveListOrder(
      ON CONFLICT (spaceId) DO UPDATE SET sortOrder = excluded.sortOrder`,
     [spaceId, order],
   );
-}
-
-/** The input is newest first, including its tie-breaker for equal card amounts (LEDGER-121.1). */
-export function orderedCards(
-  expenses: ExpenseView[],
-  order: ListOrder,
-  inGroup: boolean,
-) {
-  switch (order) {
-    case 'newest':
-      return expenses;
-    case 'oldest':
-      return [...expenses].reverse();
-    case 'edited':
-      return [...expenses].sort((a, b) =>
-        a.changedAt === b.changedAt
-          ? b.addedOrder - a.addedOrder
-          : (b.changedAt ?? -Infinity) - (a.changedAt ?? -Infinity),
-      );
-    case 'highest':
-    case 'lowest': {
-      const amount = (expense: ExpenseView) =>
-        (inGroup ? expense.amountMinor : expense.yourShare) /
-        10 ** currencyDecimals(expense.currency)!;
-      const direction = order === 'highest' ? -1 : 1;
-      return [...expenses].sort((a, b) => direction * (amount(a) - amount(b)));
-    }
-  }
 }

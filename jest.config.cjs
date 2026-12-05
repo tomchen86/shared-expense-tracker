@@ -30,18 +30,22 @@ module.exports = {
     './apps/mobile/src/backup/import.ts': { branches: 100 },
     './apps/mobile/src/groups/group-card.tsx': { branches: 85.71 },
     './apps/mobile/src/groups/join-request-cards.tsx': { branches: 86.36 },
-    './apps/mobile/src/groups/group-screen.tsx': { branches: 97.7 },
+    './apps/mobile/src/groups/group-screen.tsx': { branches: 97.82 },
     './apps/mobile/src/groups/group-summary.tsx': { branches: 50 },
     './apps/mobile/src/groups/groups-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/balances-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expenses.ts': { branches: 94.49 },
+    './apps/mobile/src/ledger/expenses.ts': { branches: 94.59 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
     './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98 },
     './apps/mobile/src/ledger/use-expense-form.ts': { branches: 92.7 },
-    './apps/mobile/src/ledger/use-expenses.ts': { branches: 92.3 },
+    './apps/mobile/src/ledger/use-expenses.ts': { branches: 95.65 },
     './apps/mobile/src/ledger/expense-screen.tsx': { branches: 100 },
     './apps/mobile/src/ledger/expenses-screen.tsx': { branches: 100 },
+    // What a list shows, counts and totals, and the sums of each group's amounts, which the
+    // phone's database works out (ADR-0053).
+    './apps/mobile/src/ledger/expense-list.ts': { branches: 100 },
+    './apps/mobile/src/groups/group-amounts.ts': { branches: 100 },
     // Offline sync: what writes a shared ledger's changes as events and applies the
     // events received, in the sync capability and in the capabilities whose tables it changes.
     './apps/mobile/src/sync/apply.ts': { branches: 100 },
@@ -116,7 +120,7 @@ module.exports = {
     './apps/api/src/sharing/decision-routes.ts': { branches: 100 },
     './apps/api/src/sharing/join-decisions.ts': { branches: 100 },
     './apps/mobile/src/sync/roster.ts': { branches: 100 },
-    './apps/mobile/src/sharing/join-decisions.ts': { branches: 94.98 },
+    './apps/mobile/src/sharing/join-decisions.ts': { branches: 95.28 },
     './apps/mobile/src/sharing/received-requests.ts': { branches: 97.05 },
     './apps/mobile/src/groups/join-requests.tsx': { branches: 95 },
     // The event API: what stores a shared ledger's events, numbers them and hands them
@@ -149,11 +153,9 @@ module.exports = {
     // read-only copy with its deletion, the keys of a join that has not finished, and what
     // got its paths on the screens: Members, the group a screen reads, the import's check,
     // and the categories of a copy.
-    // Some branches left are cases the spec states and no acceptance test reaches: a
-    // revocation the API does not answer (SHARING-284.1), a rotation nobody leaves in
-    // (SHARING-271.1), a third refusal for the key epoch (SHARING-274.1), a refusal for an
-    // epoch whose key the phone holds (SHARING-275.1), and a second page of boxes
-    // (SHARING-278.1).
+    // One branch left is a case the spec states and no acceptance test reaches: a
+    // revocation that gets no answer (SHARING-284.1). Without the line that skips it the
+    // phone still keeps the invite, so no test could tell.
     // The others are guards: an identity, an address, a group or a record that is gone in
     // the middle, a malformed answer, an event that fails its own check, a group that is
     // no copy handed to the deletion, a press while another action runs, a screen closed

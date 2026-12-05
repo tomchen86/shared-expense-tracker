@@ -12,10 +12,10 @@ import type { Database, SqlExecutor } from '../storage';
 import type { MenuFieldOption } from '../ui/menu-field';
 import { useDisplayLocale } from '../ui/use-display-locale';
 import { subscribeToExpenses } from './expenses';
+import type { ListOptions } from './expense-list';
 import {
   NO_FILTER,
   hasFilter,
-  passesFilter,
   sameFilter,
   type ListFilter,
   type SavedFilter,
@@ -26,7 +26,7 @@ import {
   writeListFilter,
   writeSavedFilters,
 } from './list-filter-storage';
-import type { ExpenseView, GroupWithFormerMembers } from './use-expenses';
+import type { GroupWithFormerMembers } from './use-expenses';
 
 type Update = (current: ListFilter) => ListFilter;
 type FilterChange = Update | SavedFilter;
@@ -43,7 +43,7 @@ type FilterListener = (
 const listeners = new Set<FilterListener>();
 
 /** Each write reads the current choices inside the same transaction, including rapid edits from a native control. */
-function useRememberedFilter(spaceId: string) {
+export function useRememberedFilter(spaceId: string) {
   const database = useLocalDatabase();
   const focused = useIsFocused();
   const [settings, setSettings] = useState<FilterSettings>({
@@ -146,6 +146,8 @@ function useRememberedFilter(spaceId: string) {
   return { filter, change, savedFilters: settings.savedFilters, editSaved };
 }
 
+export type RememberedFilter = ReturnType<typeof useRememberedFilter>;
+
 export interface FilterMenu {
   label: 'Category' | 'Ledger' | 'Paid by' | 'Currency';
   /** The row value when off, and the value shared by the row and capsule when on. */
@@ -187,17 +189,20 @@ function choices(
 
 const named = (id: string) => ({ id, name: id });
 
-/** Options use every eligible expense on every date, plus choices still selected (LEDGER-130.1). */
+/**
+ * Options use every eligible expense on every date, plus choices still selected (LEDGER-130.1):
+ * `options`, which are undefined until they are read. `remembered` is the list's
+ * useRememberedFilter.
+ */
 export function useListFilter(
   groupId: string | undefined,
-  expenses: ExpenseView[] | undefined,
+  remembered: RememberedFilter,
+  options: ListOptions | undefined,
   groups: GroupWithFormerMembers[],
 ) {
   const { personalSpaceId, userId } = useLocalIdentity();
   const locale = useDisplayLocale();
-  const { filter, change, savedFilters, editSaved } = useRememberedFilter(
-    groupId ?? personalSpaceId,
-  );
+  const { filter, change, savedFilters, editSaved } = remembered;
   const active = hasFilter(filter);
   const selectedNames = useMemo(
     () =>
@@ -208,27 +213,14 @@ export function useListFilter(
       ),
     [active, filter, savedFilters],
   );
-  const filtered = useMemo(
-    () =>
-      active
-        ? expenses?.filter((expense) =>
-            passesFilter(filter, expense, groupId !== undefined),
-          )
-        : expenses,
-    [active, expenses, filter, groupId],
-  );
   const menus = useMemo(() => {
-    const categories = new Set(filter.categories);
-    const ledgers = new Set(filter.ledgers);
-    const payers = new Set(filter.payers);
-    const currencies = new Set<string>();
-    for (const expense of expenses ?? []) {
-      categories.add(expense.category.name);
-      currencies.add(expense.currency);
-      if (groupId === undefined) ledgers.add(expense.spaceId);
-      else
-        for (const { participant } of expense.payments) payers.add(participant);
-    }
+    const categories = new Set([
+      ...filter.categories,
+      ...(options?.categories ?? []),
+    ]);
+    const ledgers = new Set([...filter.ledgers, ...(options?.ledgers ?? [])]);
+    const payers = new Set([...filter.payers, ...(options?.payers ?? [])]);
+    const currencies = new Set(options?.currencies);
     const compare = new Intl.Collator(locale, { sensitivity: 'accent' })
       .compare;
     function byName(options: MenuFieldOption[], first?: string) {
@@ -298,11 +290,10 @@ export function useListFilter(
       };
     }
     return { category, scope, currency };
-  }, [expenses, groups, groupId, filter, personalSpaceId, userId, locale]);
+  }, [options, groups, groupId, filter, personalSpaceId, userId, locale]);
   return {
     filter,
     active,
-    filtered,
     change,
     savedFilters,
     selectedNames,

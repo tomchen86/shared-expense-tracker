@@ -1,4 +1,5 @@
-import { fireEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import { makeReadOnlyCopy } from '../../src/sync';
 import {
   SAVE_FAILED,
   addExpense,
@@ -71,6 +72,7 @@ import {
   BRISBANE,
   LATER,
   YOU,
+  appDatabase,
   at,
   changed,
   deleted,
@@ -942,6 +944,36 @@ test('[LEDGER-156.1] shows both lines on the card of an expense that needs revie
     shownInOrder([readOut(groupCard('Brisbane', 'Dinner'))], read),
   ).toEqual(read);
   expect(linesIn(groupCard('Brisbane', 'Supper'))).not.toContain(DUPLICATE);
+});
+
+test('[SYNC-302.1] shows no mark on the cards or the details of a read-only copy, and no count of expenses to review', async () => {
+  const { brisbane } = await withBothMarks();
+  await showGroup('Brisbane');
+  await waitFor(() => expect(reviewCount('Brisbane')).toBe(needsReview(1)));
+  expect(linesIn(groupCard('Brisbane', 'Dinner'))).toContain(MARK);
+  expect(linesIn(groupCard('Brisbane', 'Dinner'))).toContain(DUPLICATE);
+
+  await act(async () => {
+    await makeReadOnlyCopy(appDatabase(), brisbane, 'not-a-member');
+  });
+  await settle();
+  // The screens read again when they are shown.
+  await tapTab('Expenses');
+  await showGroup('Brisbane');
+
+  await waitFor(() => expect(reviewCount('Brisbane')).toBeUndefined());
+  for (const title of ['Dinner', 'Supper']) {
+    expect(linesIn(groupCard('Brisbane', title))).not.toContain(MARK);
+    expect(linesIn(groupCard('Brisbane', title))).not.toContain(DUPLICATE);
+  }
+  await openFromGroup('Brisbane', 'Dinner');
+  await expectDetailsOn('Groups', 'Dinner');
+  expect(detailLinesOn('Groups')).not.toContain(MARK);
+  expect(detailLinesOn('Groups')).not.toContain(DUPLICATE);
+  await tapTab('Expenses');
+  await waitFor(() => expect(linesIn(card('Dinner'))).toContain('Brisbane'));
+  expect(linesIn(card('Dinner'))).not.toContain(MARK);
+  expect(linesIn(card('Dinner'))).not.toContain(DUPLICATE);
 });
 
 test('[LEDGER-156.1] shows no mark on Trash, and shows it again once the expense is restored', async () => {

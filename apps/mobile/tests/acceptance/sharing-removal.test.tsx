@@ -1,16 +1,21 @@
 import { Buffer } from 'node:buffer';
-import { act, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { decrypt } from '@shared-expense/domain/crypto';
 import {
   alertsShown,
   expectClosed,
   expectMembers,
+  expectOpen,
+  isOpen,
   lastAlertButtonStyles,
+  membersButton,
   membersShown,
   pressAlertButton,
+  screenOf,
   tapMember,
   textsOn,
 } from './group-details-app';
+import { linesIn } from './ledger-expense-list-app';
 import {
   goOffline,
   mistakes,
@@ -58,8 +63,10 @@ import {
   YOU,
   changed,
   eachTestGetsAPhone,
+  everything,
   groupId,
   groupNamed,
+  leaveMembers,
   members,
   receive,
   showMembers,
@@ -288,6 +295,34 @@ describe('SHARING-270.1', () => {
     expect(rotation.boxes.map(({ deviceId: to }) => to).sort()).toEqual(
       [device, third].sort(),
     );
+  });
+
+  test('[SHARING-270.1] asks, and removes the phone, when its roster entry carries your own user ID', async () => {
+    const { brisbane } = await inMembersWithDana();
+    const { userId } = JSON.parse(
+      (everything().local_identity as string[])[0],
+    ) as { userId: string };
+    expect(userId).toMatch(/^[0-9a-f-]{36}$/);
+    await receive(brisbane, represents(D, DANA_MEMBER, userId, LATER + 3_000));
+    await leaveMembers('Brisbane');
+    await showMembers('Brisbane');
+    const before = alertsShown().length;
+    const from = mark();
+
+    const menu = await tapMember(
+      membersShown().find((row) => row.startsWith('Dana'))!,
+    );
+    await menu!.choose(REMOVE_FROM_GROUP);
+
+    expect(alertsShown().slice(before)).toEqual([
+      [removeTitle('Dana'), removeMessage('Dana')],
+    ]);
+    expect(rotations(from)).toEqual([]);
+
+    await pressAlertButton(REMOVE);
+
+    await waitFor(() => expect(rotations(from)).toHaveLength(1));
+    expect(rotations(from)[0].remove).toEqual([D]);
   });
 });
 
@@ -596,6 +631,32 @@ describe('GROUPS-152.1', () => {
     expect(leaves(from)).toEqual([]);
   });
 
+  test('[GROUPS-152.1] says what you owe and what you are owed on two lines when both are true', async () => {
+    const { brisbane } = await inMembersWithDana();
+    const lunch = await lunchCreated();
+    const ids = await members('Brisbane');
+    const sushi = await lunchCreated(otherStamp(LATER + 60_000));
+    sushi.units.title.value = 'Sushi';
+    sushi.units.money.value = {
+      amountMinor: 3000,
+      currency: 'JPY',
+      payments: [{ participant: ids.Taylor, amountMinor: 3000 }],
+      shares: [
+        { participant: ids.Taylor, amountMinor: 1500 },
+        { participant: ids.Casey, amountMinor: 1500 },
+      ],
+    };
+    otherPhoneUploads(brisbane, lunch, sushi);
+    await syncs();
+
+    await askToLeave();
+
+    expect(alertsShown().at(-1)).toEqual([
+      'Leave Brisbane?',
+      `${KEEPS_A_COPY}\n\nYou owe: $15.00\nYou're owed: ¥1,500`,
+    ]);
+  });
+
   test('[GROUPS-152.1] says nothing about money when you owe nothing and are owed nothing', async () => {
     await inMembersWithDana();
 
@@ -760,6 +821,33 @@ describe('SHARING-284.1', () => {
     await secondsPass(5);
 
     expect(revocations(from)).toEqual([]);
+  });
+
+  test('[SHARING-284.1] closes Invite, back to Members, when the invite it shows is revoked', async () => {
+    const { brisbane } = await startWithInvite();
+    await danaJoined();
+    await showMembers('Brisbane');
+    await expectMembers(WITH_DANA);
+    await fireEvent.press(membersButton('Invite with Link'));
+    await expectOpen('Invite');
+    await waitFor(() =>
+      expect(linesIn(screenOf('Invite')).join('\n')).toContain(CODE_A),
+    );
+    // Dana's phone has left: this phone rotates for the group, and revokes as that sync ends.
+    groupNeedsRotation(brisbane, [await deviceId()]);
+    const from = mark();
+    const before = alertsShown().length;
+
+    await syncs();
+
+    await waitFor(() =>
+      expect(revocations(from)).toEqual([
+        `/groups/${brisbane}/invites/${CODE_A}`,
+      ]),
+    );
+    await waitFor(() => expect(isOpen('Invite')).toBe(false));
+    expect(isOpen('Members')).toBe(true);
+    expect(alertsShown().slice(before)).toEqual([]);
   });
 });
 

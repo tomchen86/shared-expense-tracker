@@ -44,7 +44,11 @@ function check(holds: boolean): asserts holds {
   if (!holds) throw new Error('The file cannot be used');
 }
 
-/** What a database's schema holds, apart from SQLite's own tables and an export file's table. */
+/**
+ * What a database's schema holds, apart from SQLite's own tables and an export file's
+ * table. The text is as SQLite wrote it, so `tests/tooling/sqlite-version.test.cjs` stops
+ * a change of the SQLite the app ships until export files were checked across it.
+ */
 const schemaOf = async (executor: SqlExecutor) =>
   JSON.stringify(
     await executor.all(

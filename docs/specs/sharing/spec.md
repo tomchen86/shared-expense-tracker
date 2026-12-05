@@ -4380,7 +4380,7 @@ IF 問結果時讀到的名片上，申請選的成員不在名片上；或申�
 
 ### Requirement: SHARING-213.1 被拒絕時說明，不留下群組的資料
 
-WHEN 手機 app 得知申請被拒絕（SHARING-211.1），the mobile app SHALL 把本機資料裡的這個申請換成只有群組名稱和它被拒絕了：邀請的代號、連結的字串、申請的名字和選的成員都不留；這支手機沒有那個群組的紀錄、成員、支出和鑰匙。Join Group 正顯示這個申請，或為它打開時（GROUPS-108.2），內容由上而下是「Request Declined」、群組名稱、「A member of this group declined your request.」，和角色為 button、名稱為「OK」的按鈕；按「OK」刪掉它，關閉 Join Group。它不再問結果；之後打開同一條連結，是照沒有申請的連結讀邀請、顯示表單（SHARING-124.1）。
+WHEN 手機 app 得知申請被拒絕（SHARING-211.1），the mobile app SHALL 把本機資料裡的這個申請換成只有群組名稱和它被拒絕了：邀請的代號、連結的字串、申請的名字和選的成員都不留；這個申請沒有在這支手機留下那個群組的紀錄、成員、支出和鑰匙，申請記著的副本不變（SHARING-289.1）。Join Group 正顯示這個申請，或為它打開時（GROUPS-108.2），內容由上而下是「Request Declined」、群組名稱、「A member of this group declined your request.」，和角色為 button、名稱為「OK」的按鈕；按「OK」刪掉它，關閉 Join Group。它不再問結果；之後打開同一條連結，是照沒有申請的連結讀邀請、顯示表單（SHARING-124.1）。
 
 #### Scenario: 成員拒絕之後
 

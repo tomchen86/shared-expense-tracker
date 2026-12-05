@@ -968,6 +968,23 @@ describe('SHARING-226.2', () => {
     expect(everything().group_members).toEqual(groupMembers);
   });
 
+  test('[SHARING-226.2] does not ask again when Try Again sends a request that was confirmed and could not be sent', async () => {
+    await formOverOwnCopy();
+    goOffline();
+    await pressInJoin(SEND);
+    await pressAlertButton(SEND);
+    await waitFor(() => expect(joinLines()).toContain('Try Again'));
+    expect(sendings()).toEqual([]);
+    goOnline();
+    const shown = alertsShown().length;
+
+    await pressInJoin('Try Again');
+
+    await waitFor(() => expect(joinLines()).toContain(WAITING));
+    expect(alertsShown()).toHaveLength(shown);
+    expect(sendings()).toHaveLength(1);
+  });
+
   test('[SHARING-226.2] sends nothing, and keeps the form as it was, when Cancel is pressed in that alert', async () => {
     await formOverOwnCopy();
     const before = everything();
@@ -2492,6 +2509,38 @@ describe('SHARING-321.1', () => {
     expect(secureStoreEntries().map(({ key }) => key)).toEqual([
       expect.stringContaining(deviceIdOnPhone()!),
     ]);
+  });
+
+  test('[SHARING-321.1] [SHARING-141.2] says that it cannot send, and does not ask about the read-only copy, when the local data cannot take the new identity', async () => {
+    await startAt({ Brisbane: ['Casey', 'Blake'] });
+    await invited('Brisbane');
+    await closeInvite();
+    goOffline();
+    await addMember('Dana');
+    await leaveMembers('Brisbane');
+    goOnline();
+    await becomesACopy('Brisbane');
+    const lost = deviceIdOnPhone();
+    expect(lost).toBeDefined();
+    loseTheSeed();
+    const link = await othersInvite();
+    await tapTab('Settings');
+    await openLink(link);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    await pressInJoin('Casey');
+    const shown = alertsShown().length;
+    const sent = received().length;
+    const stored = secureStoreEntries();
+    failWrites();
+
+    await pressInJoin(SEND);
+
+    allowWrites();
+    expect(alertsShown().slice(shown)).toEqual([[UNABLE_TO_SEND, WENT_WRONG]]);
+    expect(received()).toHaveLength(sent);
+    expect(deviceIdOnPhone()).toBe(lost);
+    expect(secureStoreEntries()).toEqual(stored);
+    expect(rowsWith(CODE_B)).toEqual([]);
   });
 });
 

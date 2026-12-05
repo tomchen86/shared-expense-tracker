@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,34 +11,21 @@ import { ExpenseCard } from './expense-card';
 import { PeriodList, useListPeriod } from './list-period-ui';
 import { formatItemCount } from './list-search';
 import { useTrashActions } from './trash-provider';
-import { useReadExpenses } from './use-expenses';
 
 export function ExpensesScreen() {
   const colors = useThemeColors();
   const locale = useDisplayLocale();
-  const read = useReadExpenses();
-  const expenses = useMemo(
-    () => read.expenses?.filter((expense) => expense.involved),
-    [read.expenses],
-  );
   const { move } = useTrashActions();
-  const periods = useListPeriod(undefined, expenses, read);
+  // The expenses you are involved in (LEDGER-28.1).
+  const periods = useListPeriod(undefined);
+  const { summary } = periods;
   // The total includes every matching card in the period, including those outside the viewport
   // (LEDGER-35.6, LEDGER-118.2).
-  const cards = periods.shown ?? [];
-  const totals = new Map<string, bigint>();
-  for (const expense of cards) {
-    totals.set(
-      expense.currency,
-      (totals.get(expense.currency) ?? 0n) + BigInt(expense.yourShare),
-    );
-  }
-  const amounts = [...totals.keys()]
-    .sort()
-    .map((currency) => formatCurrency(totals.get(currency)!, currency, locale))
+  const amounts = (summary?.totals ?? [])
+    .map(({ currency, total }) => formatCurrency(total, currency, locale))
     .join(', ');
   // All Time shows a count until a filter narrows it to a set of amounts.
-  const count = formatItemCount(cards.length, locale);
+  const count = formatItemCount(summary?.count ?? 0, locale);
   const allTime = periods.option === 'all' && !periods.filter.active;
   const spent = amounts
     ? `Spent in ${periods.name} ${amounts}`
@@ -52,12 +38,15 @@ export function ExpensesScreen() {
       <HeaderActions filter={periods.filterAction} />
       <PeriodList
         periods={periods}
-        searchExpenses={expenses}
+        search={periods.cards !== undefined}
         total={
-          expenses && {
-            value: allTime ? count : amounts || '—',
+          // While the period's total is read, the line stays and shows none (LEDGER-43.3).
+          periods.cards && {
+            value: summary ? (allTime ? count : amounts || '—') : '',
             plain: allTime,
-            accessibilityLabel: `View expense insights. ${allTime ? count : spent}.`,
+            accessibilityLabel: summary
+              ? `View expense insights. ${allTime ? count : spent}.`
+              : 'View expense insights.',
             onPress: () =>
               router.navigate({
                 pathname: '/insights',
@@ -66,7 +55,7 @@ export function ExpensesScreen() {
           }
         }
         message={
-          expenses?.length === 0 && (
+          summary?.any === false && (
             <Text style={[styles.empty, { color: colors.textMuted }]}>
               No expenses to display. Add a personal expense or get involved in
               a group expense.

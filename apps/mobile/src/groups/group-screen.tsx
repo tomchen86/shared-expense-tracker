@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
   Alert,
   Pressable,
@@ -8,7 +8,6 @@ import {
   View,
 } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { groupAmounts } from '@shared-expense/domain';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
 import { AddButton } from '../ui/add-button';
 import { GroupedSection } from '../ui/grouped-section';
@@ -18,13 +17,14 @@ import { useDisplayLocale } from '../ui/use-display-locale';
 import { ExpenseCard, paidBy } from '../ledger/expense-card';
 import { PeriodList, useListPeriod } from '../ledger/list-period-ui';
 import { useTrashActions } from '../ledger/trash-provider';
-import { useReadExpenses } from '../ledger/use-expenses';
+import { useGroupReview } from '../ledger/use-expense-list';
 import { apiUrl } from '../sharing/api-address';
 import { useReceivedRequests } from '../sharing/received-requests';
 import { syncGroup } from '../sync/loop';
 import { deleteReadOnlyCopy, type ReadOnlyCopy } from '../sync/read-only-copy';
 import { useSyncNotices } from '../sync/use-sync-notices';
 import { groupTotals, yourBalanceLines } from './format-balance';
+import { useGroupAmounts } from './group-amounts';
 import { GroupLargeTitle, useLargeTitleScroll } from './group-large-title';
 import { CopyBanner } from './copy-banner';
 import { GroupSummary } from './group-summary';
@@ -113,26 +113,22 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
   const { userId } = useLocalIdentity();
   const titleScroll = useLargeTitleScroll();
   const base = inSettings ? '/settings/archived-groups' : '/groups';
-  const read = useReadExpenses();
-  const expenses = useMemo(
-    () => read.expenses?.filter((expense) => expense.spaceId === id),
-    [read.expenses, id],
-  );
-  const periods = useListPeriod(id, expenses, read);
+  const periods = useListPeriod(id);
   // Every expense of the group that needs review, whatever the list shows of them, in the
-  // order of LEDGER-28.1, which is the order they are read in (GROUPS-107.2).
-  const toReview = useMemo(
-    () =>
-      expenses?.filter((expense) => expense.yours || expense.duplicateOf) ?? [],
-    [expenses],
-  );
+  // order of LEDGER-28.1 (GROUPS-107.2).
+  const toReview =
+    useGroupReview(id)?.filter(
+      (expense) => expense.yours || expense.duplicateOf,
+    ) ?? [];
   // Your balance uses every expense (GROUPS-69.4). The total uses every card that passes
   // the dates and the filter (GROUPS-68.6, LEDGER-118.2).
-  const amounts = group && expenses ? groupAmounts(expenses, group) : [];
+  const read = useGroupAmounts(group ? [group] : undefined);
+  const amounts = (group && read?.get(group.id)) ?? [];
+  // Undefined while the period's total is read.
   const total =
-    group && periods.shown
-      ? groupTotals(groupAmounts(periods.shown, group), locale)
-      : '';
+    group && periods.summary
+      ? groupTotals(periods.summary.totals, locale)
+      : undefined;
   const ownId = group?.members.find((member) => member.userId === userId)?.id;
   const rename = () =>
     whenUnarchived(() =>
@@ -180,7 +176,6 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
       {group !== undefined && (
         <PeriodList
           backSwipe
-          groupId={id}
           refreshControl={
             url ? (
               <RefreshControl
@@ -190,7 +185,7 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
             ) : undefined
           }
           periods={periods}
-          searchExpenses={group ? expenses : undefined}
+          search={!!group && periods.cards !== undefined}
           scrollEventThrottle={16}
           onScroll={titleScroll.onScroll}
           top={
@@ -259,8 +254,11 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
           total={
             amounts.length > 0
               ? {
-                  value: total || '—',
-                  accessibilityLabel: `${periods.name}: ${total || 'nothing'}`,
+                  value: total === undefined ? '' : total || '—',
+                  accessibilityLabel:
+                    total === undefined
+                      ? periods.name
+                      : `${periods.name}: ${total || 'nothing'}`,
                   onPress: () =>
                     router.navigate({
                       pathname: `${base}/insights`,
@@ -281,7 +279,7 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
             />
           }
           message={
-            (!group || expenses?.length === 0) && (
+            (!group || periods.summary?.any === false) && (
               <Text style={[styles.message, { color: colors.textMuted }]}>
                 {group ? 'No expenses in this group yet.' : 'Group not found.'}
               </Text>

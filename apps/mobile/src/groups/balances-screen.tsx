@@ -1,8 +1,7 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { formatCurrency, groupAmounts } from '@shared-expense/domain';
+import { formatCurrency } from '@shared-expense/domain';
 import { useLocalIdentity } from '../shell';
-import { useExpenses } from '../ledger/use-expenses';
 import { GroupedSection } from '../ui/grouped-section';
 import { HeaderActions } from '../ui/header-actions';
 import { useThemeColors } from '../ui/theme';
@@ -10,16 +9,17 @@ import { useSheetScroll } from '../ui/use-sheet-scroll';
 import { useDisplayLocale } from '../ui/use-display-locale';
 import { useGroup } from './use-group';
 import { formatBalance } from './format-balance';
+import { useGroupAmounts } from './group-amounts';
 
 export function BalancesScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [group] = useGroup(id);
-  const expenses = useExpenses();
+  const read = useGroupAmounts(group ? [group] : undefined);
   const { userId } = useLocalIdentity();
   const colors = useThemeColors();
   const sheetScroll = useSheetScroll();
   const locale = useDisplayLocale();
-  const amounts = group && expenses ? groupAmounts(expenses, group) : [];
+  const amounts = (group && read?.get(group.id)) ?? [];
   return (
     <>
       <Stack.Screen

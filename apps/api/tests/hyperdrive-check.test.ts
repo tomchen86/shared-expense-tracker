@@ -73,11 +73,6 @@ test(
       'live_transfer_groups',
       'live_transfers',
       'snapshot_chunks',
-      'transfer_chunks',
-      'transfer_events',
-      'transfer_groups',
-      'transfer_misses',
-      'transfers',
     ]);
     for (const { tablename } of tables) {
       await expect(
