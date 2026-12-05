@@ -117,6 +117,7 @@ import {
 } from './ledger-group-expense-app';
 import { showGroup } from './group-balances-app';
 import { renameGroupTo } from './sync-app';
+import { iconNames } from './shell-actions-app';
 import {
   allowWrites,
   failWrites,
@@ -1070,6 +1071,37 @@ test('[LEDGER-244.2] makes Older a button that a screen reader hears as folded o
   await pressOlder();
   expect(olderExpanded()).toBe(false);
   expect(deletedTitles()).toEqual([]);
+});
+
+test('[LEDGER-244.2] draws chevron.right at the end of Older while it is folded, and chevron.down once it is unfolded, on iOS', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await deleteFromList('Dinner');
+  setPhoneClock('Asia/Taipei', '2026-12-09T04:00:00Z');
+  await showDeletedExpenses('Brisbane');
+  await waitFor(() => expect(olderRow()).toBeDefined());
+
+  expect(iconNames(olderRow()!, 'ios')).toEqual(['chevron.right']);
+  await pressOlder();
+  expect(iconNames(olderRow()!, 'ios')).toEqual(['chevron.down']);
+});
+
+test('[LEDGER-244.2] starts the dates again under Older, even when the last card above it is of the same day', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await addTaxi();
+  await deleteFromList('Dinner');
+  setPhoneClock('Asia/Taipei', '2026-12-09T04:00:00Z');
+  await showGroup('Brisbane');
+  await deleteFromGroup('Brisbane', 'Taxi');
+  await openDeletedExpenses('Brisbane');
+  await waitFor(() => expect(olderRow()).toBeDefined());
+
+  await pressOlder();
+
+  await expectDeleted(['Taxi', 'Dinner']);
+  const expected = ['Oct 30, 2026', 'Taxi', OLDER, 'Oct 30, 2026', 'Dinner'];
+  expect(shownInOrder(deletedLines(), expected)).toEqual(expected);
 });
 
 test('[LEDGER-244.2] folds Older again each time Deleted Expenses opens', async () => {

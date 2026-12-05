@@ -1,6 +1,6 @@
 import { BackHandler } from 'react-native';
 import { fireEvent, waitFor, within } from '@testing-library/react-native';
-import { listDialogRows } from './android-dialog-app';
+import { listDialogRows, listDialogTitle } from './android-dialog-app';
 import { pressBack } from './ledger-expense-app';
 import { showGroup } from './group-balances-app';
 import {
@@ -117,5 +117,7 @@ test('[GROUPS-175.2] [SHELL-48.3] names more_vert after the new deleted expenses
       name: 'Group actions, new deleted expenses',
     }),
   );
+  // Only the button's name changes: the menu, and so the dialog, is still Group actions.
+  expect(listDialogTitle()).toBe('Group actions');
   expect(listDialogRows()).toContain('Deleted Expenses, 1');
 });

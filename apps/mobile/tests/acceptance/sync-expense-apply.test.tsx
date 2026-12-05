@@ -40,10 +40,13 @@ import {
   OLDER,
   deleteByAction,
   deletedLines,
+  deletedTitles,
   deletedCounts,
   groupMenuBadged,
   groupMenuName,
   groupMenuTitles,
+  olderExpanded,
+  olderRow,
   pressOlder,
   expectCards,
   expectDeleted,
@@ -1227,6 +1230,23 @@ describe('GROUPS-175.2', () => {
     await goBackFrom(DELETED_EXPENSES);
 
     await receive(brisbane, trashedByOther(dinner, LATER + 2000));
+
+    await expectNewDeleted('Brisbane');
+  });
+
+  test('[GROUPS-175.2] counts as seen an expense folded under Older when Deleted Expenses was opened, though Older was not', async () => {
+    await startShared();
+    const brisbane = await groupId('Brisbane');
+    const { dinner } = await dinnerLunchAndTaxi();
+    setClock(START + 3_000_000_000);
+    await receive(brisbane, trashedByOther(dinner, START + 120_000));
+    await expectNewDeleted('Brisbane', '1');
+    await openDeletedExpenses('Brisbane');
+    await waitFor(() => expect(olderRow()).toBeDefined());
+    expect(olderExpanded()).toBe(false);
+    expect(deletedTitles()).toEqual([]);
+
+    await goBackFrom(DELETED_EXPENSES);
 
     await expectNewDeleted('Brisbane');
   });

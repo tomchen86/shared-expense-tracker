@@ -2459,7 +2459,7 @@ WHEN 使用者在 Deleted Expenses 的唯讀明細按「Restore」，the mobile 
 
 ### Requirement: LEDGER-244.2 Deleted Expenses 把超過 30 天沒有寫入的支出收合在 Older 下面
 
-WHILE 群組的 Deleted Expenses 裡有支出的最後修改時間（LEDGER-120.1）比手機的時鐘早超過 30 天，也就是早超過 2,592,000,000 毫秒，the mobile app SHALL 把這些支出收在清單最後、可以收合的「Older」區段裡，其餘的列在「Older」上面，兩邊各自照 LEDGER-241.1 的先後；沒有最後修改時間的支出也在「Older」裡。「Older」區段的標題是一列，照 iOS 備忘錄的可收合區段：左邊是「Older」，右邊是表示收合或展開的箭頭；這一列角色為 button，無障礙名稱是「Older」，無障礙狀態是收合或展開。每次打開 Deleted Expenses 時它是收合的，只顯示這一列，它下面的支出的卡片都不顯示；按一下展開，依先後列出它們；再按一下收合。展開或收合不記住：返回再打開 Deleted Expenses，又是收合的；Deleted Expenses 開著、照新的資料顯示時（LEDGER-241.1），維持那時的展開或收合。沒有這樣的支出時 SHALL 不顯示「Older」；每一筆都是時，「Older」這一列在清單的最上面。移到垃圾桶算寫入這筆支出，這支手機刪的記的是手機的時鐘當下的時刻，套用別支手機把它移到垃圾桶的事件時是那個事件的時間戳記的毫秒（LEDGER-120.1），所以剛刪的支出在「Older」上面；看的是 Deleted Expenses 打開時和它照新的資料顯示時手機的時鐘。
+WHILE 群組的 Deleted Expenses 裡有支出的最後修改時間（LEDGER-120.1）比手機的時鐘早超過 30 天，也就是早超過 2,592,000,000 毫秒，the mobile app SHALL 把這些支出收在清單最後、可以收合的「Older」區段裡，其餘的列在「Older」上面，兩邊各自照 LEDGER-241.1 的先後；沒有最後修改時間的支出也在「Older」裡。「Older」區段的標題是一列，照 iOS 備忘錄和提醒事項的可收合區段：左邊是「Older」，最右邊是表示收合或展開的箭頭，iOS 是 SF Symbol `chevron.right`，展開時是 `chevron.down`，Android 是 Material Symbols 的 `expand_more`，展開時是 `expand_less`；這一列角色為 button，無障礙名稱是「Older」，無障礙狀態是收合或展開。展開之後，它下面的卡片另起日期：第一張卡片上方照 LEDGER-102.1 顯示它的日期，「Older」上面最後一張卡片是同一天時也一樣，和備忘錄每個區段有自己的標題一樣。每次打開 Deleted Expenses 時它是收合的，只顯示這一列，它下面的支出的卡片都不顯示；按一下展開，依先後列出它們；再按一下收合。展開或收合不記住：返回再打開 Deleted Expenses，又是收合的；Deleted Expenses 開著、照新的資料顯示時（LEDGER-241.1），維持那時的展開或收合。沒有這樣的支出時 SHALL 不顯示「Older」；每一筆都是時，「Older」這一列在清單的最上面。移到垃圾桶算寫入這筆支出，這支手機刪的記的是手機的時鐘當下的時刻，套用別支手機把它移到垃圾桶的事件時是那個事件的時間戳記的毫秒（LEDGER-120.1），所以剛刪的支出在「Older」上面；看的是 Deleted Expenses 打開時和它照新的資料顯示時手機的時鐘。
 
 #### Scenario: 30 天
 
@@ -2475,6 +2475,16 @@ WHILE 群組的 Deleted Expenses 裡有支出的最後修改時間（LEDGER-120.
 
 - **WHEN** 把 Brisbane 的 Dinner 移到垃圾桶，40 天後打開 Brisbane 的 Deleted Expenses；按「Older」；再按一次
 - **THEN** 打開時只有「Older」這一列，它是按鈕，無障礙狀態是收合；按了之後下面是 Dinner 的卡片，無障礙狀態是展開；再按之後又只有這一列，無障礙狀態是收合
+
+#### Scenario: 箭頭
+
+- **WHEN** iOS 上打開有「Older」的 Deleted Expenses，按「Older」
+- **THEN** 按之前箭頭是 `chevron.right`，按了之後是 `chevron.down`
+
+#### Scenario: Older 下面另起日期
+
+- **WHEN** `2026-10-30` 的 Dinner 和 Taxi，Dinner 在 40 天前移到垃圾桶，Taxi 剛移到垃圾桶；打開 Brisbane 的 Deleted Expenses，按「Older」
+- **THEN** 由上而下是「Oct 30, 2026」、Taxi、「Older」、「Oct 30, 2026」、Dinner
 
 #### Scenario: 不記住
 
