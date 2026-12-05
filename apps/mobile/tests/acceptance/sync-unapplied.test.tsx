@@ -20,11 +20,12 @@ import {
 import {
   NO_DELETED,
   deleteByAction,
+  deletedLines,
+  deletedTitles,
   expectCards,
-  openTrash,
-  restoreFromTrash,
-  trashLines,
-  trashTitles,
+  openDeletedExpenses,
+  restoreFromDeleted,
+  showDeletedExpenses,
   undoButton,
 } from './ledger-trash-app';
 import {
@@ -461,8 +462,8 @@ test('[SYNC-351.1] removes an expense whose first event is refused from every sc
   expect(await unsent()).toEqual([]);
   await showGroup('Brisbane');
   await waitFor(() => expect(textsOn('Brisbane')).toContain(NO_EXPENSES));
-  await openTrash();
-  await waitFor(() => expect(trashLines()).toEqual([NO_DELETED]));
+  await openDeletedExpenses('Brisbane');
+  await waitFor(() => expect(deletedLines()).toEqual([NO_DELETED]));
 
   await receive(
     brisbane,
@@ -478,13 +479,13 @@ test('[SYNC-351.1] keeps only the trash change when the expense addition is refu
   await addDinner();
   await expectCards(['Dinner']);
   await deleteByAction('Dinner');
-  await openTrash();
-  await waitFor(() => expect(trashTitles()).toEqual(['Dinner']));
+  await showDeletedExpenses('Brisbane');
+  await waitFor(() => expect(deletedTitles()).toEqual(['Dinner']));
   const [added, trashed] = await unsent();
 
   await refuseOwn(brisbane, added);
 
-  await waitFor(() => expect(trashLines()).toEqual([NO_DELETED]));
+  await waitFor(() => expect(deletedLines()).toEqual([NO_DELETED]));
   await tapTab('Expenses');
   await expectCards([]);
   expect(await unsent()).toEqual([trashed]);
@@ -522,8 +523,8 @@ test('[SYNC-351.1] takes an expense back out of the trash, with no Undo notice l
 
   await expectCards(['Lunch']);
   expect(undoButton('Lunch')).toBeNull();
-  await openTrash();
-  await waitFor(() => expect(trashLines()).toEqual([NO_DELETED]));
+  await showDeletedExpenses('Brisbane');
+  await waitFor(() => expect(deletedLines()).toEqual([NO_DELETED]));
 });
 
 test("[SYNC-351.1] puts the amount group back, and forgets it as the phone's own amount change", async () => {
@@ -1335,7 +1336,7 @@ test('[LEDGER-230.1] says Moved to Trash and Restored from Trash, and names the 
       { trashed: LUNCH_STAMP },
     ),
   );
-  await restoreFromTrash('Lunch');
+  await restoreFromDeleted('Brisbane', 'Lunch');
   await refuseOwn(brisbane);
   // Lunch is back in the trash, where the other phone's event put it.
   await tapTab('Expenses');

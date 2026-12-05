@@ -9,7 +9,7 @@ import {
   restoreGroup,
   startWithGroups,
 } from './ledger-group-expense-app';
-import { deleteByAction, restoreFromTrash } from './ledger-trash-app';
+import { deleteByAction, restoreFromArchivedDeleted } from './ledger-trash-app';
 import { createGroup } from './groups-app';
 import {
   ADD_FAILED,
@@ -247,7 +247,7 @@ test('[SYNC-35.1] writes no event when a shared ledger is archived or restored',
   expect(await unsent()).toEqual([]);
 });
 
-test('[SYNC-35.1] still writes the event when an expense of an archived shared ledger is restored from Trash', async () => {
+test('[SYNC-35.1] still writes the event when an expense of an archived shared ledger is restored from its Deleted Expenses', async () => {
   await startShared();
   await addGroupExpense({
     group: 'Brisbane',
@@ -258,7 +258,9 @@ test('[SYNC-35.1] still writes the event when an expense of an archived shared l
   await deleteByAction('Dinner');
   await archiveGroup('Brisbane');
 
-  const events = await eventsOf(() => restoreFromTrash('Dinner'));
+  const events = await eventsOf(() =>
+    restoreFromArchivedDeleted('Brisbane', 'Dinner'),
+  );
 
   expect(events).toEqual([
     {

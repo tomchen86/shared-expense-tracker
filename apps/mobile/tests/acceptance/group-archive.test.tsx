@@ -70,6 +70,7 @@ import {
   startAddingMember,
   stopAddingMember,
   storedMemberNames,
+  groupTexts,
   textsOn,
   barAction,
   largeTitle,
@@ -588,7 +589,7 @@ test('[GROUPS-55.2] says an archived group is read-only, above Restore Group, un
   await openArchived('Brisbane');
 
   await waitFor(() =>
-    expect(textsOn('Brisbane')).toEqual([
+    expect(groupTexts('Brisbane')).toEqual([
       READ_ONLY,
       'Restore Group',
       NO_EXPENSES,
@@ -615,7 +616,7 @@ test("[GROUPS-55.2] says the same on an archived group's screen opened at its UR
   await expectOpen('Brisbane');
   expect(selectedTab()).toBe('Groups');
   await waitFor(() =>
-    expect(textsOn('Brisbane')).toEqual([
+    expect(groupTexts('Brisbane')).toEqual([
       READ_ONLY,
       'Restore Group',
       NO_EXPENSES,
@@ -664,7 +665,7 @@ test('[GROUPS-55.2] shows neither on the screen of a group that is not archived'
 
   await openGroup('Tokyo');
 
-  await waitFor(() => expect(textsOn('Tokyo')).toEqual([NO_EXPENSES]));
+  await waitFor(() => expect(groupTexts('Tokyo')).toEqual([NO_EXPENSES]));
   expect(contentButtons('Tokyo').map(accessibleName)).not.toContain(
     'Restore Group',
   );
@@ -785,7 +786,7 @@ test("[GROUPS-57.1] restores a group from its screen, which then is a group's sc
   await pressRestoreGroup('Tokyo');
 
   expect(alertsShown()).toEqual([]);
-  await waitFor(() => expect(textsOn('Tokyo')).toEqual([NO_EXPENSES]));
+  await waitFor(() => expect(groupTexts('Tokyo')).toEqual([NO_EXPENSES]));
   expect(barItems('Tokyo').right).toContainEqual({
     menu: 'Group actions',
     icon: 'ellipsis.circle',
@@ -832,7 +833,7 @@ test('[GROUPS-57.1] restores a group opened at its URL on the Groups tab, back i
 
   await pressRestoreGroup('Tokyo');
 
-  await waitFor(() => expect(textsOn('Tokyo')).toEqual([NO_EXPENSES]));
+  await waitFor(() => expect(groupTexts('Tokyo')).toEqual([NO_EXPENSES]));
   await goBackFrom('Tokyo');
   await waitFor(() =>
     expect(cardNames()).toEqual(['Open Brisbane', 'Open Tokyo', 'Open Paris']),
@@ -866,7 +867,7 @@ test("[GROUPS-58.1] keeps an archived group's screen read-only when restoring it
   await pressRestoreGroup('Brisbane');
 
   expect(alertsShown()).toEqual([RESTORE_FAILED]);
-  expect(textsOn('Brisbane')).toEqual([
+  expect(groupTexts('Brisbane')).toEqual([
     READ_ONLY,
     'Restore Group',
     NO_EXPENSES,
@@ -961,7 +962,7 @@ test('[GROUPS-59.1] disables Restore Group while the group is restored from its 
   await fireEvent.press(contentButton('Brisbane', 'Restore Group'));
   await writes.release();
   await settle();
-  await waitFor(() => expect(textsOn('Brisbane')).toEqual([NO_EXPENSES]));
+  await waitFor(() => expect(groupTexts('Brisbane')).toEqual([NO_EXPENSES]));
   expect(alertsShown()).toEqual([]);
 });
 

@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[LEDGER-76.1] [LEDGER-77.3] [LEDGER-78.4] [LEDGER-79.5] Opens an expense in Trash from Settings and restores it'
+name: '[LEDGER-76.2] [LEDGER-77.4] [LEDGER-78.5] [LEDGER-79.6] [LEDGER-84.2] Opens an expense in Trash from Settings, finds that swiping its card opens nothing, and restores it'
 ---
 - runFlow:
     file: common/launch-with-seed.yaml
@@ -8,6 +8,15 @@ name: '[LEDGER-76.1] [LEDGER-77.3] [LEDGER-78.4] [LEDGER-79.5] Opens an expense 
 - assertNotVisible: Coffee run, .*
 - tapOn: Settings
 - tapOn: Trash, 1
+- waitForAnimationToEnd
+# The card on Trash has no Delete: swiping it left opens nothing.
+- swipe:
+    from:
+      text: Coffee run, .*
+    direction: LEFT
+- waitForAnimationToEnd
+- assertNotVisible: This expense is in the Trash.
+- assertNotVisible: Delete Coffee run expense
 - tapOn: Coffee run, .*
 - assertVisible: This expense is in the Trash.
 - tapOn: Restore

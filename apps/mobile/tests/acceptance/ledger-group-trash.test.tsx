@@ -10,6 +10,7 @@ import {
 } from '@testing-library/react-native';
 import {
   addExpense,
+  setPhoneClock,
   expectForm,
   formBarSides,
   formScreen,
@@ -28,6 +29,7 @@ import {
   NO_EXPENSE_ID,
   allowReads,
   card,
+  drawnTexts,
   expensesRoot,
   holdReads,
   linesIn,
@@ -37,36 +39,63 @@ import {
   startExpensesAt,
 } from './ledger-expense-list-app';
 import {
+  DELETED_EXPENSES,
+  IN_DELETED,
+  IN_TRASH,
+  MOVED,
   NO_DELETED,
+  OLDER,
+  TRASH_FAILED,
   actionLabels,
+  announcements,
   chooseExpenseAction,
   deleteByAction,
+  deletedAnnouncement,
+  deletedCard,
+  deletedCards,
+  deletedFrom,
+  deletedLines,
+  deletedRow,
+  deletedRowCounts,
+  deletedTitles,
   expectCards,
+  expectDeleted,
   expectTrash,
   expenseBarItems,
+  expenseBars,
   expenseLines,
+  fakeScreenReader,
   hasExpenseActions,
+  noticeLines,
   noticeShown,
+  noticeView,
+  openDeletedExpense,
+  openDeletedExpenses,
   openTrash,
-  openTrashed,
+  pressDeletedRow,
   pressEmptyTrash,
+  pressRestoreOn,
   pressUndo,
-  restoreFromTrash,
+  restoreFromDeleted,
+  showDeletedExpenses,
   trashButtonNames,
-  trashCard,
   trashLines,
   trashRow,
   trashRowCounts,
+  undoButton,
 } from './ledger-trash-app';
 import { localData } from './groups-app';
 import {
   NO_EXPENSES,
   alertsShown,
+  expectOpen,
   goBackFrom,
   openGroup,
   pressAlertButton,
+  screenOf,
 } from './group-details-app';
 import {
+  contentButtons,
   openArchivedGroup,
   openArchivedGroups,
   pressRestoreGroup,
@@ -87,7 +116,12 @@ import {
   storedGroup,
 } from './ledger-group-expense-app';
 import { showGroup } from './group-balances-app';
-import { allowWrites, settle } from './shell-appearance-app';
+import {
+  allowWrites,
+  failWrites,
+  holdWrites,
+  settle,
+} from './shell-appearance-app';
 import { navigationBarTitles, push, tab, tapTab } from './shell-tabs-app';
 import type { Database } from '../../src/storage';
 
@@ -98,6 +132,8 @@ import type { Database } from '../../src/storage';
 // cards' Delete expense action, on the expense list or the group's screen; swiping a
 // card to show Delete is a gesture only the E2E flow makes (ADR-0008). A test can
 // hold the app's reads to see a screen before its data.
+
+type HostView = ReturnType<typeof screenOf>;
 
 let mockOpen: () => Promise<Database>;
 
@@ -134,6 +170,7 @@ beforeEach(() => {
   allowWrites();
   allowReads();
   resetPhone();
+  fakeScreenReader(false);
   jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   jest
     .spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
@@ -345,9 +382,86 @@ test("[LEDGER-75.5] puts group expenses back on the group's screen, and on the e
   await expectCards(['Dinner']);
 });
 
-// Trash
+// The Undo notice of a group expense
 
-test('[LEDGER-76.1] counts group expenses in the trash at the Trash row', async () => {
+test("[LEDGER-73.3] says Deleted from the group on the Undo notice of a group expense, deleted on the group's screen, the expense list or its details, and announces it", async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  const expected = [deletedFrom('Brisbane'), 'Undo'];
+  const said = deletedAnnouncement('Dinner', 'Brisbane');
+
+  await showGroup('Brisbane');
+  await deleteFromGroup('Brisbane', 'Dinner');
+  await waitFor(() => expect(noticeShown()).toBe(true));
+  expect(shownInOrder(noticeLines(), expected)).toEqual(expected);
+  expect(noticeLines()).not.toContain(MOVED);
+  expect(undoButton('Dinner')).not.toBeNull();
+  expect(announcements()).toEqual([said]);
+  await pressUndo('Dinner');
+
+  await deleteFromList('Dinner');
+  await waitFor(() => expect(noticeShown()).toBe(true));
+  expect(shownInOrder(noticeLines(), expected)).toEqual(expected);
+  expect(noticeLines()).not.toContain(MOVED);
+  await pressUndo('Dinner');
+
+  await showGroup('Brisbane');
+  await waitFor(() => expect(groupCardTitles('Brisbane')).toEqual(['Dinner']));
+  await fireEvent.press(groupCard('Brisbane', 'Dinner'));
+  await expectDetailsOn('Groups', 'Dinner');
+  await chooseExpenseAction('Groups', 'Delete');
+  await waitFor(() => expect(noticeShown()).toBe(true));
+  expect(shownInOrder(noticeLines(), expected)).toEqual(expected);
+  expect(noticeLines()).not.toContain(MOVED);
+  expect(announcements()).toEqual([said, said, said]);
+});
+
+test('[LEDGER-73.3] keeps the line of the Undo notice on one line for a long group name, with Undo whole, and announces the whole name', async () => {
+  const name = 'a'.repeat(200);
+  await startWithGroups({ [name]: ['Casey'] });
+  await addGroupExpense({ group: name, payer: YOU, sharers: [YOU, 'Casey'] });
+
+  await deleteFromList('Dinner');
+
+  await waitFor(() => expect(noticeShown()).toBe(true));
+  const shown = drawnTexts(noticeView(), deletedFrom(name));
+  expect(shown).toHaveLength(1);
+  expect(shown[0].props.numberOfLines).toBe(1);
+  expect(within(undoButton('Dinner')!).getByText('Undo')).toBeOnTheScreen();
+  expect(announcements()).toEqual([deletedAnnouncement('Dinner', name)]);
+});
+
+test('[LEDGER-73.3] changes the line of the notice from Moved to Trash to Deleted from the group when a group expense is deleted while it shows', async () => {
+  await startWithGroups(BRISBANE);
+  await addExpense();
+  await addDinner();
+  await deleteFromList('Coffee run');
+  expect(screen.queryByText(MOVED)).not.toBeNull();
+
+  await deleteByAction('Dinner');
+
+  await waitFor(() => expect(undoButton('Dinner')).not.toBeNull());
+  expect(undoButton('Coffee run')).toBeNull();
+  expect(screen.queryByText(MOVED)).toBeNull();
+  expect(screen.queryByText(deletedFrom('Brisbane'))).not.toBeNull();
+});
+
+test('[LEDGER-74.2] hides the notice once its group expense is restored from Deleted Expenses', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await deleteFromList('Dinner');
+  await showDeletedExpenses('Brisbane');
+  await openDeletedExpense('Dinner');
+  expect(noticeShown()).toBe(true);
+
+  await pressRestoreOn('Groups');
+
+  await waitFor(() => expect(noticeShown()).toBe(false));
+});
+
+// Trash holds personal expenses only
+
+test('[LEDGER-76.2] counts only the personal expenses in the trash at the Trash row', async () => {
   await startWithGroups(BRISBANE);
   await addExpense();
   await addDinner();
@@ -356,61 +470,356 @@ test('[LEDGER-76.1] counts group expenses in the trash at the Trash row', async 
 
   await tapTab('Settings');
 
-  await waitFor(() => expect(trashRowCounts()).toEqual(['2']));
-  expect(nameOf(trashRow())).toBe('Trash, 2');
+  await waitFor(() => expect(trashRowCounts()).toEqual(['1']));
+  expect(nameOf(trashRow())).toBe('Trash, 1');
 });
 
-test('[LEDGER-77.3] lists group expenses on Trash with personal ones, the last moved in first, at the full amount and with the group', async () => {
+test('[LEDGER-76.2] shows 0 at the Trash row while the trash holds only a group expense', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await deleteFromList('Dinner');
+
+  await tapTab('Settings');
+
+  await waitFor(() => expect(trashRowCounts()).toEqual(['0']));
+  expect(nameOf(trashRow())).toBe('Trash, 0');
+});
+
+test("[LEDGER-77.4] lists no group expense on Trash, whether it was deleted on the expense list or the group's screen", async () => {
   await startWithGroups(BRISBANE);
   await addExpense();
   await addDinner();
+  await addTaxi();
   await deleteFromList('Coffee run');
   await deleteFromList('Dinner');
-
-  await openTrash();
-
-  await expectTrash(['Dinner', 'Coffee run']);
-  const expected = ['Dinner', '$100.01', 'Food & Dining', 'Brisbane'];
-  expect(linesIn(trashCard('Dinner'))).toEqual(expected);
-  const read = [...expected, 'Oct 30, 2026'];
-  expect(shownInOrder([readOut(trashCard('Dinner'))], read)).toEqual(read);
-  expect(actionLabels(trashCard('Dinner'))).not.toContain('Delete expense');
-});
-
-test('[LEDGER-77.3] lists a group expense you have no part in on Trash at its full amount', async () => {
-  await startWithGroups(BRISBANE);
-  await addTaxi();
   await showGroup('Brisbane');
   await deleteFromGroup('Brisbane', 'Taxi');
 
   await openTrash();
 
-  await expectTrash(['Taxi']);
-  expect(linesIn(trashCard('Taxi'))).toContain('$25.00');
+  await expectTrash(['Coffee run']);
 });
 
-test("[LEDGER-77.3] marks the group as archived on a group expense's card on Trash", async () => {
+test('[LEDGER-77.4] shows only No deleted expenses. on Trash while the trash holds only a group expense', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await deleteFromList('Dinner');
+
+  await openTrash();
+
+  await waitFor(() => expect(trashLines()).toEqual([NO_DELETED]));
+});
+
+test('[LEDGER-78.5] shows only Expense not found. at the Trash URL of a group expense in the trash, with no Restore and no Expense actions', async () => {
+  const app = await startWithGroups(BRISBANE);
+  await addDinner();
+  const { id } = await idOf('Dinner');
+  await deleteFromList('Dinner');
+  await app.unmount();
+  await settle();
+
+  await startExpensesAt(`/settings/trash/${id}`);
+
+  await waitFor(() => expect(expenseBars('Settings')).toHaveLength(1));
+  await waitFor(() => expect(expenseLines('Settings')).toEqual([NOT_FOUND]));
+  expect(hasExpenseActions('Settings')).toBe(false);
+});
+
+test('[LEDGER-81.3] deletes only the personal expenses when the trash is emptied, and leaves the group expense on its Deleted Expenses with its payments and shares', async () => {
+  await startWithGroups(BRISBANE);
+  await addExpense();
+  await addDinner();
+  await deleteFromList('Coffee run');
+  await deleteFromList('Dinner');
+  await openTrash();
+  await expectTrash(['Coffee run']);
+
+  await pressEmptyTrash();
+  await pressAlertButton('Empty Trash');
+
+  await waitFor(() => expect(trashLines()).toEqual([NO_DELETED]));
+  expect(trashButtonNames()).not.toContain('Empty Trash');
+  expect((await storedExpenses()).map((expense) => expense.title)).toEqual([
+    'Dinner',
+  ]);
+  const stored = localData(file);
+  expect(stored.expense_payments).toHaveLength(1);
+  expect(stored.expense_shares).toHaveLength(3);
+  await goBackFrom('Trash');
+  await showDeletedExpenses('Brisbane');
+  await expectDeleted(['Dinner']);
+});
+
+test('[LEDGER-81.3] shows no Empty Trash while the trash holds only group expenses', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await deleteFromList('Dinner');
+
+  await openTrash();
+
+  await waitFor(() => expect(trashLines()).toEqual([NO_DELETED]));
+  expect(trashButtonNames()).not.toContain('Empty Trash');
+});
+
+// The Deleted Expenses row on a group's screen
+
+test("[GROUPS-174.1] ends the group's screen with a Deleted Expenses row, a button under the last card, with no count", async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await addTaxi();
+
+  await showGroup('Brisbane');
+
+  await waitFor(() => expect(deletedRow('Brisbane')).toBeDefined());
+  expect(nameOf(deletedRow('Brisbane')!)).toBe(DELETED_EXPENSES);
+  expect(linesIn(deletedRow('Brisbane')!)).toEqual([DELETED_EXPENSES, '›']);
+  expect(deletedRowCounts('Brisbane')).toEqual([]);
+  const lines = groupLines('Brisbane');
+  expect(lines.lastIndexOf('Dinner')).toBeLessThan(
+    lines.indexOf(DELETED_EXPENSES),
+  );
+  expect(lines.slice(lines.indexOf(DELETED_EXPENSES))).not.toContain('Taxi');
+  expect(groupCardTitles('Brisbane')).toEqual(['Taxi', 'Dinner']);
+});
+
+test("[GROUPS-174.1] puts the Deleted Expenses row under No expenses in this group yet. on a group's screen with no expenses", async () => {
+  await startWithGroups(BRISBANE);
+
+  await showGroup('Brisbane');
+
+  await waitFor(() => expect(deletedRow('Brisbane')).toBeDefined());
+  const lines = groupLines('Brisbane');
+  expect(lines.indexOf(NO_EXPENSES)).toBeGreaterThanOrEqual(0);
+  expect(lines.indexOf(NO_EXPENSES)).toBeLessThan(
+    lines.indexOf(DELETED_EXPENSES),
+  );
+});
+
+test('[GROUPS-174.1] pushes Deleted Expenses onto the Groups tab, and goes back to the group from it', async () => {
+  await startWithGroups(BRISBANE);
+  await showGroup('Brisbane');
+
+  await pressDeletedRow('Brisbane');
+
+  await expectOpen(DELETED_EXPENSES);
+  expect(navigationBarTitles(tab('Groups'))).toEqual([
+    'Groups',
+    'Brisbane',
+    DELETED_EXPENSES,
+  ]);
+  await goBackFrom(DELETED_EXPENSES);
+  expect(navigationBarTitles(tab('Groups'))).toEqual(['Groups', 'Brisbane']);
+});
+
+test('[GROUPS-174.1] pushes one Deleted Expenses when its row is pressed twice', async () => {
+  await startWithGroups(BRISBANE);
+  await showGroup('Brisbane');
+  await waitFor(() => expect(deletedRow('Brisbane')).toBeDefined());
+  const row = deletedRow('Brisbane')!;
+
+  await fireEvent.press(row);
+  await fireEvent.press(row);
+  await settle();
+
+  await expectOpen(DELETED_EXPENSES);
+  expect(navigationBarTitles(tab('Groups'))).toEqual([
+    'Groups',
+    'Brisbane',
+    DELETED_EXPENSES,
+  ]);
+});
+
+test("[GROUPS-174.1] [LEDGER-241.1] opens an archived group's Deleted Expenses on the Settings tab, with its expenses in the trash", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await deleteFromList('Dinner');
   await archiveGroup('Brisbane');
+  await openArchivedGroups();
+  await openArchivedGroup('Brisbane');
 
-  await openTrash();
+  await pressDeletedRow('Brisbane');
 
-  await expectTrash(['Dinner']);
-  expect(linesIn(trashCard('Dinner'))).toContain('Brisbane · Archived');
+  await expectOpen(DELETED_EXPENSES);
+  expect(navigationBarTitles(tab('Settings'))).toEqual([
+    'Settings',
+    'Archived Groups',
+    'Brisbane',
+    DELETED_EXPENSES,
+  ]);
+  await expectDeleted(['Dinner']);
 });
 
-test("[LEDGER-78.4] [LEDGER-80.2] shows a group expense's read-only details with what its details show, and neither Edit nor Expense actions", async () => {
+// Deleted Expenses
+
+test("[LEDGER-241.1] lists the group's expenses in the trash on its Deleted Expenses, the last moved in first, wherever they were deleted", async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await addTaxi();
+  await addGroupExpense({
+    group: 'Brisbane',
+    title: 'Lunch',
+    amount: '30.00',
+    payer: YOU,
+    sharers: [YOU, 'Casey'],
+  });
+  await showGroup('Brisbane');
+  await deleteFromGroup('Brisbane', 'Dinner');
+  await deleteFromList('Lunch');
+  await showGroup('Brisbane');
+  await deleteFromGroup('Brisbane', 'Taxi');
+
+  await openDeletedExpenses('Brisbane');
+
+  await expectDeleted(['Taxi', 'Lunch', 'Dinner']);
+  const lines = deletedLines();
+  expect(lines).not.toContain('Add expense');
+  expect(lines.some((line) => /^Group Total/.test(line))).toBe(false);
+  expect(
+    contentButtons(DELETED_EXPENSES).map((button) => nameOf(button)),
+  ).not.toContain('Empty Trash');
+});
+
+test("[LEDGER-241.1] shows a card on Deleted Expenses as the group's screen does: the full amount and Paid by, read as one button, with no Delete", async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await deleteFromList('Dinner');
+
+  await showDeletedExpenses('Brisbane');
+
+  await expectDeleted(['Dinner']);
+  const expected = ['Dinner', '$100.01', 'Food & Dining', 'Paid by Casey'];
+  expect(linesIn(deletedCard('Dinner'))).toEqual(expected);
+  const read = [...expected, 'Oct 30, 2026'];
+  expect(shownInOrder([readOut(deletedCard('Dinner'))], read)).toEqual(read);
+  expect(actionLabels(deletedCard('Dinner'))).not.toContain('Delete expense');
+});
+
+test('[LEDGER-241.1] shows the date above each run of cards of one day on Deleted Expenses, as Trash does', async () => {
+  await startWithGroups(BRISBANE);
+  await addGroupExpense({
+    group: 'Brisbane',
+    title: 'Taxi',
+    amount: '25.00',
+    date: '2026-10-29',
+    payer: YOU,
+    sharers: [YOU, 'Casey'],
+  });
+  await addDinner();
+  await deleteFromList('Taxi');
+  await deleteFromList('Dinner');
+
+  await showDeletedExpenses('Brisbane');
+
+  await expectDeleted(['Dinner', 'Taxi']);
+  const expected = ['Oct 30, 2026', 'Dinner', 'Oct 29, 2026', 'Taxi'];
+  expect(shownInOrder(deletedLines(), expected)).toEqual(expected);
+});
+
+test('[LEDGER-241.1] lists a group expense you have no part in on Deleted Expenses at its full amount', async () => {
+  await startWithGroups(BRISBANE);
+  await addTaxi();
+  await showGroup('Brisbane');
+  await deleteFromGroup('Brisbane', 'Taxi');
+
+  await openDeletedExpenses('Brisbane');
+
+  await expectDeleted(['Taxi']);
+  expect(linesIn(deletedCard('Taxi'))).toContain('$25.00');
+});
+
+test("[LEDGER-241.1] lists only the group's own expenses on its Deleted Expenses, not another group's nor a personal one", async () => {
+  await startWithGroups({ ...BRISBANE, Tokyo: ['Casey'] });
+  await addExpense();
+  await addDinner();
+  await addGroupExpense({
+    group: 'Tokyo',
+    title: 'Ramen',
+    amount: '12.00',
+    payer: YOU,
+    sharers: [YOU, 'Casey'],
+  });
+  await deleteFromList('Coffee run');
+  await deleteFromList('Dinner');
+  await deleteFromList('Ramen');
+
+  await showDeletedExpenses('Brisbane');
+  await expectDeleted(['Dinner']);
+  await goBackFrom(DELETED_EXPENSES);
+  await goBackFrom('Brisbane');
+  await showDeletedExpenses('Tokyo');
+
+  await expectDeleted(['Ramen']);
+});
+
+test('[LEDGER-241.1] shows only No deleted expenses. once Undo takes the last expense out, without being opened again', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await deleteFromList('Dinner');
+  await showDeletedExpenses('Brisbane');
+  await expectDeleted(['Dinner']);
+
+  await pressUndo('Dinner');
+
+  await waitFor(() => expect(deletedLines()).toEqual([NO_DELETED]));
+  expect(deletedCards()).toEqual([]);
+});
+
+test('[LEDGER-241.1] shows a group expense deleted on another tab while Deleted Expenses stays open', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await addGroupExpense({
+    group: 'Brisbane',
+    title: 'Lunch',
+    amount: '30.00',
+    payer: YOU,
+    sharers: [YOU, 'Casey'],
+  });
+  await deleteFromList('Dinner');
+  await showDeletedExpenses('Brisbane');
+  await expectDeleted(['Dinner']);
+
+  await deleteFromList('Lunch');
+  await tapTab('Groups');
+
+  await expectDeleted(['Lunch', 'Dinner']);
+});
+
+test('[LEDGER-241.1] never shows No deleted expenses. while Deleted Expenses reads the expenses', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await deleteFromList('Dinner');
+  await showGroup('Brisbane');
+  await waitFor(() => expect(deletedRow('Brisbane')).toBeDefined());
+  const reads = holdReads();
+
+  await fireEvent.press(deletedRow('Brisbane')!);
+  await settle();
+
+  await expectOpen(DELETED_EXPENSES);
+  expect(screen.queryByText(NO_DELETED)).toBeNull();
+  await reads.release();
+  await expectDeleted(['Dinner']);
+  expect(screen.queryByText(NO_DELETED)).toBeNull();
+});
+
+// Read-only details from Deleted Expenses
+
+test("[LEDGER-242.1] [LEDGER-80.2] pushes a group expense's read-only details from Deleted Expenses, with what its details show, and neither Edit nor Expense actions", async () => {
   await startWithGroups(BRISBANE);
   await addTaylorsDinner();
   await deleteFromList('Dinner');
-  await openTrash();
+  await showDeletedExpenses('Brisbane');
 
-  await openTrashed('Dinner');
+  await openDeletedExpense('Dinner');
 
+  expect(navigationBarTitles(tab('Groups'))).toEqual([
+    'Groups',
+    'Brisbane',
+    DELETED_EXPENSES,
+    'Expense',
+  ]);
   const expected = [
-    'This expense is in the Trash.',
+    IN_DELETED,
     'Restore',
     'Dinner',
     '$60.00',
@@ -437,20 +846,61 @@ test("[LEDGER-78.4] [LEDGER-80.2] shows a group expense's read-only details with
     'Brisbane',
   ];
   await waitFor(() =>
-    expect(shownInOrder(expenseLines('Settings'), expected)).toEqual(expected),
+    expect(shownInOrder(expenseLines('Groups'), expected)).toEqual(expected),
   );
-  expect(expenseBarItems('Settings')).toEqual([]);
-  expect(hasExpenseActions('Settings')).toBe(false);
+  expect(expenseLines('Groups')).not.toContain(IN_TRASH);
+  expect(expenseBarItems('Groups')).toEqual([]);
+  expect(hasExpenseActions('Groups')).toBe(false);
 });
 
-test("[LEDGER-78.4] shows Status but not Shared history on the read-only details of an archived group's expense", async () => {
+test('[LEDGER-242.1] pushes one read-only details when a card on Deleted Expenses is pressed twice, and goes back to Deleted Expenses', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await deleteFromList('Dinner');
+  await showDeletedExpenses('Brisbane');
+  await expectDeleted(['Dinner']);
+  const shown = deletedCard('Dinner');
+
+  await fireEvent.press(shown);
+  await fireEvent.press(shown);
+  await settle();
+
+  await waitFor(() => expect(expenseBars('Groups')).toHaveLength(1));
+  await goBackFrom('Expense');
+  expect(navigationBarTitles(tab('Groups'))).toEqual([
+    'Groups',
+    'Brisbane',
+    DELETED_EXPENSES,
+  ]);
+});
+
+test('[LEDGER-242.1] never shows Expense not found. while the read-only details from Deleted Expenses load', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await deleteFromList('Dinner');
+  await showDeletedExpenses('Brisbane');
+  await expectDeleted(['Dinner']);
+  const reads = holdReads();
+
+  await fireEvent.press(deletedCard('Dinner'));
+  await settle();
+
+  expect(screen.queryByText(NOT_FOUND)).toBeNull();
+  await reads.release();
+  await waitFor(() => expect(expenseLines('Groups')).toContain('Dinner'));
+  expect(screen.queryByText(NOT_FOUND)).toBeNull();
+});
+
+test("[LEDGER-242.1] shows Status but not Shared history on the read-only details of an archived group's expense, on the Settings tab", async () => {
   await startWithGroups(BRISBANE);
   await addTaylorsDinner();
   await deleteFromList('Dinner');
   await archiveGroup('Brisbane');
-  await openTrash();
+  await openArchivedGroups();
+  await openArchivedGroup('Brisbane');
+  await openDeletedExpenses('Brisbane');
 
-  await openTrashed('Dinner');
+  await openDeletedExpense('Dinner', 'Settings');
 
   const expected = ['Group', 'Brisbane', 'Status', 'Archived · Read-only'];
   await waitFor(() =>
@@ -460,71 +910,209 @@ test("[LEDGER-78.4] shows Status but not Shared history on the read-only details
   expect(expenseLines('Settings')).not.toContain(SHARED_HISTORY_TEXT);
 });
 
-test("[LEDGER-79.5] restores a group expense you have no part in to the group's screen, not the expense list", async () => {
+test('[LEDGER-242.1] shows only Expense not found., with no Restore, once Undo takes the expense out of the trash', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await deleteFromList('Dinner');
+  await showDeletedExpenses('Brisbane');
+  await openDeletedExpense('Dinner');
+
+  await pressUndo('Dinner');
+
+  await waitFor(() => expect(expenseLines('Groups')).toEqual([NOT_FOUND]));
+});
+
+// Restore on Deleted Expenses
+
+test("[LEDGER-243.1] restores a group expense from Deleted Expenses without asking, back on the group's screen, the expense list and the group's total", async () => {
+  await startWithGroups(BRISBANE);
+  await addTaylorsDinner();
+  await deleteFromList('Dinner');
+  await showDeletedExpenses('Brisbane');
+  await openDeletedExpense('Dinner');
+
+  await pressRestoreOn('Groups');
+
+  expect(alertsShown()).toEqual([]);
+  await waitFor(() => expect(expenseBars('Groups')).toHaveLength(0));
+  await waitFor(() => expect(deletedLines()).toEqual([NO_DELETED]));
+  await goBackFrom(DELETED_EXPENSES);
+  await waitFor(() => expect(groupCardTitles('Brisbane')).toEqual(['Dinner']));
+  expect(groupLines('Brisbane')).toContain('$60.00');
+  await tapTab('Expenses');
+  await expectCards(['Dinner']);
+});
+
+test("[LEDGER-243.1] restores a group expense you have no part in to the group's screen, not the expense list", async () => {
   await startWithGroups(BRISBANE);
   await addTaxi();
   await showGroup('Brisbane');
   await deleteFromGroup('Brisbane', 'Taxi');
 
-  await restoreFromTrash('Taxi');
+  await restoreFromDeleted('Brisbane', 'Taxi');
 
-  await waitFor(() => expect(trashLines()).toContain(NO_DELETED));
-  await showGroup('Brisbane');
   await waitFor(() => expect(groupCardTitles('Brisbane')).toEqual(['Taxi']));
   await tapTab('Expenses');
   await waitFor(() => expect(linesIn(expensesRoot())).toContain(EMPTY_LIST));
 });
 
-test("[LEDGER-79.5] restores an archived group's expense from Trash without asking, back read-only on the archived group's screen", async () => {
+test('[LEDGER-243.1] restores once and goes back once when Restore is pressed again before it is saved', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await deleteFromList('Dinner');
+  await showDeletedExpenses('Brisbane');
+  await openDeletedExpense('Dinner');
+  const writes = holdWrites();
+
+  await pressRestoreOn('Groups');
+  await pressRestoreOn('Groups');
+  expect(expenseBars('Groups')).toHaveLength(1);
+  await writes.release();
+  await settle();
+
+  await waitFor(() =>
+    expect(navigationBarTitles(tab('Groups'))).toEqual([
+      'Groups',
+      'Brisbane',
+      DELETED_EXPENSES,
+    ]),
+  );
+  await waitFor(() => expect(deletedLines()).toEqual([NO_DELETED]));
+});
+
+test("[LEDGER-243.1] restores an archived group's expense from its Deleted Expenses without asking, back read-only on the archived group's screen", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await deleteFromList('Dinner');
   await archiveGroup('Brisbane');
-
-  await restoreFromTrash('Dinner');
-
-  expect(alertsShown()).toEqual([]);
-  await waitFor(() => expect(trashLines()).toContain(NO_DELETED));
-  await goBackFrom('Trash');
   await openArchivedGroups();
   await openArchivedGroup('Brisbane');
+  await openDeletedExpenses('Brisbane');
+  await openDeletedExpense('Dinner', 'Settings');
+
+  await pressRestoreOn('Settings');
+
+  expect(alertsShown()).toEqual([]);
+  await waitFor(() => expect(deletedLines()).toEqual([NO_DELETED]));
+  await goBackFrom(DELETED_EXPENSES);
   await waitFor(() => expect(groupCardTitles('Brisbane')).toEqual(['Dinner']));
   const shown = groupCard('Brisbane', 'Dinner');
   expect(linesIn(shown)).toContain('Paid by Casey');
   expect(actionLabels(shown)).not.toContain('Delete expense');
 });
 
-test('[LEDGER-81.2] deletes only the personal expenses when the trash is emptied, and offers no Empty Trash once only group expenses are left', async () => {
+test('[LEDGER-82.1] says Unable to Update Trash and keeps the read-only details open when a Restore on Deleted Expenses cannot be saved', async () => {
   await startWithGroups(BRISBANE);
-  await addExpense();
   await addDinner();
-  await deleteFromList('Coffee run');
   await deleteFromList('Dinner');
-  await openTrash();
-  await expectTrash(['Dinner', 'Coffee run']);
+  await showDeletedExpenses('Brisbane');
+  await openDeletedExpense('Dinner');
+  failWrites();
 
-  await pressEmptyTrash();
-  await pressAlertButton('Empty Trash');
+  await pressRestoreOn('Groups');
 
-  await expectTrash(['Dinner']);
-  expect(trashButtonNames()).not.toContain('Empty Trash');
-  expect((await storedExpenses()).map((expense) => expense.title)).toEqual([
-    'Dinner',
-  ]);
-  const stored = localData(file);
-  expect(stored.expense_payments).toHaveLength(1);
-  expect(stored.expense_shares).toHaveLength(3);
+  await waitFor(() => expect(alertsShown()).toEqual([TRASH_FAILED]));
+  expect(expenseBars('Groups')).toHaveLength(1);
+  expect((await idOf('Dinner')).trashOrder).toBeDefined();
 });
 
-test('[LEDGER-81.2] shows no Empty Trash while the trash holds only group expenses', async () => {
+// Older on Deleted Expenses
+
+test('[LEDGER-244.1] puts an expense not written for over 30 days under Older, at the end, and the others above it', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await addTaxi();
+  await deleteFromList('Dinner');
+  setPhoneClock('Asia/Taipei', '2026-11-28T04:00:00Z');
+  await showGroup('Brisbane');
+  await deleteFromGroup('Brisbane', 'Taxi');
+
+  setPhoneClock('Asia/Taipei', '2026-11-29T03:59:00Z');
+  await openDeletedExpenses('Brisbane');
+  await expectDeleted(['Taxi', 'Dinner']);
+  expect(deletedLines()).not.toContain(OLDER);
+  await goBackFrom(DELETED_EXPENSES);
+
+  setPhoneClock('Asia/Taipei', '2026-11-29T04:01:00Z');
+  await openDeletedExpenses('Brisbane');
+
+  await waitFor(() => expect(deletedLines()).toContain(OLDER));
+  expect(deletedTitles()).toEqual(['Taxi', 'Dinner']);
+  const lines = deletedLines();
+  expect(lines.indexOf('Taxi')).toBeLessThan(lines.indexOf(OLDER));
+  expect(lines.indexOf(OLDER)).toBeLessThan(lines.indexOf('Dinner'));
+});
+
+test('[LEDGER-244.1] keeps the order of each side of Older, the last moved in first', async () => {
+  await startWithGroups(BRISBANE);
+  for (const title of ['A', 'B', 'C', 'D'])
+    await addGroupExpense({
+      group: 'Brisbane',
+      title,
+      amount: '10.00',
+      payer: YOU,
+      sharers: [YOU, 'Casey'],
+    });
+  await deleteFromList('A');
+  await deleteFromList('B');
+  setPhoneClock('Asia/Taipei', '2026-12-09T04:00:00Z');
+  await deleteFromList('C');
+  await deleteFromList('D');
+
+  await showDeletedExpenses('Brisbane');
+
+  await expectDeleted(['D', 'C', 'B', 'A']);
+  const lines = deletedLines();
+  expect(
+    lines.filter((line) => ['A', 'B', 'C', 'D', OLDER].includes(line)),
+  ).toEqual(['D', 'C', OLDER, 'B', 'A']);
+});
+
+test('[LEDGER-244.1] puts Older first when every expense is under it, and makes it a header, not a button', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await deleteFromList('Dinner');
+  setPhoneClock('Asia/Taipei', '2026-12-09T04:00:00Z');
 
-  await openTrash();
+  await showDeletedExpenses('Brisbane');
 
-  await expectTrash(['Dinner']);
-  expect(trashButtonNames()).not.toContain('Empty Trash');
+  await waitFor(() => expect(deletedLines()).toContain(OLDER));
+  const lines = deletedLines();
+  expect(lines.slice(0, lines.indexOf(OLDER))).toEqual([]);
+  expect(lines.slice(lines.indexOf(OLDER))).toContain('Dinner');
+  const roles: unknown[] = [];
+  for (
+    let view: HostView | null = within(screenOf(DELETED_EXPENSES)).getByText(
+      OLDER,
+    );
+    view;
+    view = view.parent
+  )
+    roles.push(view.props.accessibilityRole ?? view.props.role);
+  expect(roles.some((role) => role === 'header' || role === 'heading')).toBe(
+    true,
+  );
+  expect(roles).not.toContain('button');
+  expect(deletedTitles()).toEqual(['Dinner']);
+});
+
+test('[LEDGER-244.1] takes an expense restored and deleted again out from under Older', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await deleteFromList('Dinner');
+  setPhoneClock('Asia/Taipei', '2026-12-09T04:00:00Z');
+  await showDeletedExpenses('Brisbane');
+  await waitFor(() => expect(deletedLines()).toContain(OLDER));
+  await openDeletedExpense('Dinner');
+  await pressRestoreOn('Groups');
+  await waitFor(() => expect(deletedLines()).toEqual([NO_DELETED]));
+  await goBackFrom(DELETED_EXPENSES);
+
+  await deleteFromGroup('Brisbane', 'Dinner');
+  await openDeletedExpenses('Brisbane');
+
+  await expectDeleted(['Dinner']);
+  expect(deletedLines()).not.toContain(OLDER);
 });
 
 // Edit Expense at the URL of an expense in the trash, or of no expense

@@ -1,4 +1,6 @@
+import * as fs from 'node:fs';
 import { Alert } from 'react-native';
+import { waitFor } from '@testing-library/react-native';
 import { listCategories } from '../../src/categories';
 import {
   listFormerMembers,
@@ -27,6 +29,8 @@ import {
   dataIn,
   edited,
   exportFrom,
+  fileWith,
+  fromBeforeLastMigration,
   importFile,
   newPhone,
   nextAlert,
@@ -46,7 +50,23 @@ import {
   fakeReduceTransparency,
   settle,
 } from './shell-appearance-app';
-import { MINUTE, OTHER, PHONE, at, created, relayed } from './sync-app';
+import {
+  MINUTE,
+  OTHER,
+  PHONE,
+  at,
+  changed,
+  created,
+  relayed,
+} from './sync-app';
+import { openGroup } from './group-details-app';
+import {
+  deletedRow,
+  deletedRowCounts,
+  expectDeleted,
+  openDeletedExpenses,
+} from './ledger-trash-app';
+import { tapTab } from './shell-tabs-app';
 
 // Export and import on phones that have shared ledgers (ADR-0025). Each test starts the
 // whole app on phones of its own, as backup-import.test.tsx does, and exports and imports
@@ -364,6 +384,32 @@ const EXPORTED_AT_1434 = replaceMessage(
   '2 groups',
   '1 expense',
 );
+
+test('[GROUPS-175.1] counts as seen every expense in the trash of a file exported before the app kept what it has seen, and lists it on Deleted Expenses', async () => {
+  const taylors = newPhone();
+  await writeSharedBrisbane(taylors);
+  await receiveOn(taylors, T + MINUTE, async (database) => [
+    relayed(
+      created('expense', LUNCH, at(T + MINUTE), await lunchUnits(database)),
+    ),
+    relayed(changed('expense', LUNCH, at(T + MINUTE, 1), { trashed: true })),
+  ]);
+  const { file } = await exportFrom(taylors, iso(T + 2 * MINUTE));
+  await startOn(phone);
+
+  await importFile(
+    await fromBeforeLastMigration(
+      fileWith('older.sqlite', fs.readFileSync(file)),
+    ),
+  );
+
+  await tapTab('Groups');
+  await openGroup('Brisbane');
+  await waitFor(() => expect(deletedRow('Brisbane')).toBeDefined());
+  expect(deletedRowCounts('Brisbane')).toEqual([]);
+  await openDeletedExpenses('Brisbane');
+  await expectDeleted(['Lunch']);
+});
 
 test('[BACKUP-16.2] imports, on the phone that exported it, the file of a phone that applied a shared ledger expense paid and shared by someone who is no member', async () => {
   const { taylors, file, data } = await exportNamingSomeoneWhoIsNoMember();

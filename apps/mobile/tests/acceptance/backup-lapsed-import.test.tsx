@@ -26,7 +26,7 @@ import {
   writeData,
   type Phone,
 } from './backup-app';
-import { openGroup, textsOn } from './group-details-app';
+import { groupTexts, openGroup } from './group-details-app';
 import { resetPhone } from './ledger-expense-app';
 import {
   API,
@@ -211,7 +211,7 @@ test("[BACKUP-29.1] [SYNC-301.1] makes the shared ledgers of another phone's exp
   await tapTab('Groups');
   await openGroup('Brissie');
   await waitFor(() =>
-    expect(textsOn('Brissie')).toEqual(
+    expect(groupTexts('Brissie')).toEqual(
       expect.arrayContaining([LAPSED_BANNER, ONE_NEVER_SENT]),
     ),
   );

@@ -941,16 +941,16 @@ WHEN 使用者存下共同帳本支出的修改（LEDGER-56.2、LEDGER-60.1）�
 
 ### Requirement: SYNC-24.1 移到垃圾桶和還原寫成「在不在垃圾桶裡」的修改
 
-WHEN 使用者把共同帳本的支出移到垃圾桶（LEDGER-71.3），或按 Undo 或 Restore 把它從垃圾桶還原（LEDGER-75.5、LEDGER-79.5），the mobile app SHALL 寫一個只改「在不在垃圾桶裡」的事件，帶著根據的版本：移到垃圾桶是「是」，還原是「否」。
+WHEN 使用者把共同帳本的支出移到垃圾桶（LEDGER-71.3），或按 Undo 或 Deleted Expenses 的 Restore 把它從垃圾桶還原（LEDGER-75.5、LEDGER-243.1），the mobile app SHALL 寫一個只改「在不在垃圾桶裡」的事件，帶著根據的版本：移到垃圾桶是「是」，還原是「否」。
 
 #### Scenario: 刪除再 Undo
 
 - **WHEN** 新增 Dinner 之後，對它的卡片使用「Delete expense」，再按「Undo」
 - **THEN** 依序寫出 `T+60000/1/phone-a` 的「是」，根據的版本是 `T+60000/0/phone-a`；以及 `T+60000/2/phone-a` 的「否」，根據的版本是 `T+60000/1/phone-a`
 
-#### Scenario: 從群組的畫面刪除，從 Trash 還原
+#### Scenario: 從群組的畫面刪除，從 Deleted Expenses 還原
 
-- **WHEN** 在 Brisbane 的畫面刪除 Dinner，再在 Trash 打開它按「Restore」
+- **WHEN** 在 Brisbane 的畫面刪除 Dinner，再在 Brisbane 的 Deleted Expenses 打開它按「Restore」
 - **THEN** 寫出同樣的兩個事件
 
 ### Requirement: SYNC-25.1 搬走分類的支出時，每筆支出各寫一個事件
@@ -964,7 +964,7 @@ WHEN 使用者把共同帳本的一個分類的支出搬到另一個分類（CAT
 
 ### Requirement: SYNC-26.1 不是共同帳本的資料不寫事件
 
-WHILE 支出是個人支出、分類是個人分類，或群組還不是共同帳本，the mobile app SHALL 在它們新增、修改、刪除或還原時不寫事件；建立群組、永久刪除個人支出和清空垃圾桶（LEDGER-80.2、LEDGER-81.2）也不寫事件。
+WHILE 支出是個人支出、分類是個人分類，或群組還不是共同帳本，the mobile app SHALL 在它們新增、修改、刪除或還原時不寫事件；建立群組、永久刪除個人支出和清空垃圾桶（LEDGER-80.2、LEDGER-81.3）也不寫事件。
 
 #### Scenario: 個人支出
 
@@ -1079,9 +1079,9 @@ WHEN 手機 app 套用共同帳本收到的事件，the mobile app SHALL 依交�
 - **WHEN** 一起套用 Lunch 和 Taxi 的第一個事件時，不論哪一筆寫入失敗
 - **THEN** 本機資料和之前一樣，兩筆都沒有；恢復後再套用，兩筆都有
 
-### Requirement: SYNC-29.2 套用的支出顯示在每個畫面
+### Requirement: SYNC-29.3 套用的支出顯示在每個畫面
 
-WHEN 套用的事件讓共同帳本的一筆支出的六個單位到齊，或改了已經到齊的支出，the mobile app SHALL 讓存著的這筆支出是合併的結果，並讓開著的畫面不必重新啟動就照新的資料顯示：支出清單和清單上方的總額、群組的畫面和群組的金額、明細、Trash、Balances 和 Insights。剛到齊的支出算是這時新增的（LEDGER-28.1），之後的修改不改變它是什麼時候新增的；它的卡片在每個畫面上都在那個畫面的排序（LEDGER-121.1）該在的位置：排序是 Newest First 時，修改不改變它在同一天裡的位置；是 Recently Edited 時，照套用的事件記下的最後修改時間（LEDGER-120.1）排。「在不在垃圾桶裡」從否變成是，算是這時移到垃圾桶（LEDGER-77.3），沒有 Undo 提示，從是變成否就回到每個畫面的排序裡該在的位置；單位還沒到齊的支出不出現在任何畫面。
+WHEN 套用的事件讓共同帳本的一筆支出的六個單位到齊，或改了已經到齊的支出，the mobile app SHALL 讓存著的這筆支出是合併的結果，並讓開著的畫面不必重新啟動就照新的資料顯示：支出清單和清單上方的總額、群組的畫面和群組的金額、明細、它的群組的 Deleted Expenses 和那個畫面上 Deleted Expenses 那一列的筆數（groups 的 GROUPS-175.1）、Balances 和 Insights；Trash 只列個人支出（LEDGER-77.4），所以不因為套用的事件而變。剛到齊的支出算是這時新增的（LEDGER-28.1），之後的修改不改變它是什麼時候新增的；它的卡片在每個畫面上都在那個畫面的排序（LEDGER-121.1）該在的位置：排序是 Newest First 時，修改不改變它在同一天裡的位置；是 Recently Edited 時，照套用的事件記下的最後修改時間（LEDGER-120.1）排。「在不在垃圾桶裡」從否變成是，算是這時移到垃圾桶，它排到它的群組的 Deleted Expenses 的最上面（LEDGER-241.1），沒有 Undo 提示，從是變成否就離開 Deleted Expenses，回到每個畫面的排序裡該在的位置；單位還沒到齊的支出不出現在任何畫面。
 
 #### Scenario: 支出清單
 
@@ -1125,23 +1125,23 @@ WHEN 套用的事件讓共同帳本的一筆支出的六個單位到齊，或改
 
 #### Scenario: 別支手機把支出移到垃圾桶
 
-- **WHEN** 個人支出 Coffee run 已經在垃圾桶裡，有 Dinner 和你付款、自己分攤的 2500 USD 的 Taxi，套用把 Dinner 移到垃圾桶的事件
-- **THEN** 支出清單只剩 Taxi，清單上方的總額是「$25.00」，沒有 Undo 提示；Trash 由上而下是 Dinner、Coffee run
+- **WHEN** 個人支出 Coffee run 已經在垃圾桶裡，Brisbane 的 Lunch 也在垃圾桶裡；有 Dinner 和你付款、自己分攤的 2500 USD 的 Taxi，套用把 Dinner 移到垃圾桶的事件
+- **THEN** 支出清單只剩 Taxi，清單上方的總額是「$25.00」，沒有 Undo 提示；Brisbane 的 Deleted Expenses 由上而下是 Dinner、Lunch；Trash 只有 Coffee run
 
 #### Scenario: 別支手機還原
 
 - **WHEN** 接著套用把 Dinner 還原的事件
-- **THEN** Trash 只剩 Coffee run；支出清單由上而下是 Taxi、Dinner
+- **THEN** Brisbane 的 Deleted Expenses 只剩 Lunch；Trash 只有 Coffee run；支出清單由上而下是 Taxi、Dinner
 
 #### Scenario: 已經在垃圾桶裡
 
-- **WHEN** 依序把 Dinner 和 Coffee run 移到垃圾桶之後，套用別支手機也把 Dinner 移到垃圾桶的事件
-- **THEN** Trash 由上而下仍是 Coffee run、Dinner
+- **WHEN** 依序把 Brisbane 的 Dinner 和 Lunch 移到垃圾桶之後，套用別支手機也把 Dinner 移到垃圾桶的事件
+- **THEN** Brisbane 的 Deleted Expenses 由上而下仍是 Lunch、Dinner
 
 #### Scenario: 垃圾桶裡的支出被改了標題
 
-- **WHEN** 依序把 Dinner 和 Coffee run 移到垃圾桶之後，套用別支手機把 Dinner 的標題改成「Supper」的事件
-- **THEN** Trash 由上而下是 Coffee run、Supper
+- **WHEN** 依序把 Brisbane 的 Dinner 和 Lunch 移到垃圾桶之後，套用別支手機把 Dinner 的標題改成「Supper」的事件
+- **THEN** Brisbane 的 Deleted Expenses 由上而下是 Lunch、Supper
 
 #### Scenario: 重新啟動
 
@@ -1155,12 +1155,12 @@ WHEN 套用永久刪除共同帳本支出的事件，the mobile app SHALL 把這
 #### Scenario: 支出清單上的支出
 
 - **WHEN** 有 Dinner，套用永久刪除它的事件
-- **THEN** 支出清單沒有卡片，清單上方的總額是「—」；Brisbane 的畫面沒有卡片；Trash 只顯示「No deleted expenses.」；存著的支出沒有 Dinner
+- **THEN** 支出清單沒有卡片，清單上方的總額是「—」；Brisbane 的畫面沒有卡片；Brisbane 的 Deleted Expenses 只顯示「No deleted expenses.」；存著的支出沒有 Dinner
 
 #### Scenario: 垃圾桶裡的支出
 
-- **WHEN** Dinner 在垃圾桶裡，Trash 開著時套用永久刪除它的事件
-- **THEN** Trash 只顯示「No deleted expenses.」
+- **WHEN** Dinner 在垃圾桶裡，Brisbane 的 Deleted Expenses 開著時套用永久刪除它的事件
+- **THEN** Deleted Expenses 只顯示「No deleted expenses.」
 
 #### Scenario: 開著的明細
 
@@ -1255,7 +1255,7 @@ WHEN 使用者在共同帳本加入新的成員（GROUPS-31.3）、把前成員�
 
 ### Requirement: SYNC-35.1 封存留在這支手機上
 
-The mobile app SHALL 把共同帳本的封存留在這支手機上：封存或還原共同帳本（GROUPS-48.1、GROUPS-57.1）不寫事件；共同帳本封存時照常套用收到的事件，它仍是封存的，照封存群組的樣子顯示合併的結果（GROUPS-55.2、LEDGER-67.2），從垃圾桶還原它的支出（LEDGER-79.5）也照常寫事件。
+The mobile app SHALL 把共同帳本的封存留在這支手機上：封存或還原共同帳本（GROUPS-48.1、GROUPS-57.1）不寫事件；共同帳本封存時照常套用收到的事件，它仍是封存的，照封存群組的樣子顯示合併的結果（GROUPS-55.2、LEDGER-67.2），從垃圾桶還原它的支出（LEDGER-243.1）也照常寫事件。
 
 #### Scenario: 封存和還原
 
@@ -1269,7 +1269,7 @@ The mobile app SHALL 把共同帳本的封存留在這支手機上：封存或�
 
 #### Scenario: 還原封存群組的支出
 
-- **WHEN** 新增 Dinner、把它移到垃圾桶、封存 Brisbane 之後，在 Trash 還原 Dinner
+- **WHEN** 新增 Dinner、把它移到垃圾桶、封存 Brisbane 之後，在 Brisbane 的 Deleted Expenses 還原 Dinner
 - **THEN** 寫出 `T+60000/2/phone-a` 把 Dinner 的「在不在垃圾桶裡」改成否的事件
 
 ### Requirement: SYNC-36.4 套用群組和成員的事件
@@ -1459,7 +1459,7 @@ WHILE 共同帳本的支出合併後的分類不是這個群組現有的分類�
 #### Scenario: 分類被別支手機永久刪除
 
 - **WHEN** Squat rack 和垃圾桶裡的 Chalk 都使用 Brisbane 的 Gym，套用永久刪除 Gym 的事件
-- **THEN** 兩筆支出存的分類都是 Brisbane 的 Uncategorized；支出清單上 Squat rack 的卡片和 Trash 上 Chalk 的卡片，分類都是「Uncategorized」
+- **THEN** 兩筆支出存的分類都是 Brisbane 的 Uncategorized；支出清單上 Squat rack 的卡片和 Brisbane 的 Deleted Expenses 上 Chalk 的卡片，分類都是「Uncategorized」
 
 #### Scenario: 別支手機用了已經刪除的分類
 
@@ -1511,7 +1511,7 @@ IF 交給手機 app 套用的事件裡有不認得格式版本的事件（SYNC-3
 
 ### Requirement: SYNC-44.1 套用的事件讓支出離開垃圾桶時收起它的 Undo 提示
 
-WHEN 套用的事件把共同帳本的一筆支出從垃圾桶還原，或把它永久刪除，而這支手機上這一筆的 Undo 提示（LEDGER-73.2）還在，the mobile app SHALL 立刻收起這個提示；別筆支出的 Undo 提示不受影響。
+WHEN 套用的事件把共同帳本的一筆支出從垃圾桶還原，或把它永久刪除，而這支手機上這一筆的 Undo 提示（LEDGER-73.3）還在，the mobile app SHALL 立刻收起這個提示；別筆支出的 Undo 提示不受影響。
 
 #### Scenario: 別支手機還原
 
@@ -1764,7 +1764,7 @@ The mobile app SHALL 讓一個共同帳本裡可能重複的支出和它們的�
 
 #### Scenario: 垃圾桶
 
-- **WHEN** Supper 是可能重複的支出時，把 Dinner 移到垃圾桶，再按 Undo；之後把 Supper 移到垃圾桶，再從 Trash 還原它
+- **WHEN** Supper 是可能重複的支出時，把 Dinner 移到垃圾桶，再按 Undo；之後把 Supper 移到垃圾桶，再從 Brisbane 的 Deleted Expenses 還原它
 - **THEN** 每次移到垃圾桶之後都沒有可能重複的支出；Undo 和還原之後 Supper 又是可能重複的支出
 
 #### Scenario: 別支手機把其中一筆移到垃圾桶或永久刪除
@@ -1872,7 +1872,7 @@ WHEN 手機 app 套用共同帳本的「不是重複」紀錄的事件，the mob
 
 #### Scenario: 同時有人把其中一筆移到垃圾桶
 
-- **WHEN** Supper 是可能重複的支出時，這支手機把 Supper 移到垃圾桶；之後套用說 Dinner 和 Supper 不是重複的事件，再從 Trash 還原 Supper
+- **WHEN** Supper 是可能重複的支出時，這支手機把 Supper 移到垃圾桶；之後套用說 Dinner 和 Supper 不是重複的事件，再從 Brisbane 的 Deleted Expenses 還原 Supper
 - **THEN** 還原之後沒有可能重複的支出：刪除和「不是重複」各改各的紀錄，都留下
 
 #### Scenario: 說的是另一對
@@ -1941,7 +1941,7 @@ IF 收到的事件被判定不套用（SYNC-31.2），而上傳它的裝置 ID �
 
 ### Requirement: SYNC-351.1 這支手機上傳的事件不套用時，把它改過的地方退回成收到的結果
 
-IF 收到的事件被判定不套用（SYNC-31.2），而上傳它的裝置 ID 是這支手機在這個共同帳本的裝置 ID，THEN the mobile app SHALL 在記下它（SYNC-350.1）的同一個 SQLite transaction 裡，讓它指的那筆紀錄和這支手機沒有寫過這個事件時一樣：這個事件改的每個單位，本機資料記著的時間戳記是這個事件的時間戳記時，換成沒有這個事件時那個單位的值和時間戳記，也就是這筆紀錄收到的結果再併進這支手機其他待上傳的事件（SYNC-11.1）之後的那個單位，那樣算出來沒有這個單位時，這筆紀錄就沒有它；記著別的時間戳記的單位不變，所以這支手機比它晚寫下的修改和別支手機比它晚的修改都留著。這筆紀錄的刪除紀錄是這個事件留下的時，紀錄同樣回到收到的結果再併進其他待上傳的事件的樣子，連同它建立的時間戳記，不再是被永久刪除的。這個事件的 ID 是這支手機一個待上傳事件的 ID 時，這裡說的「這個事件的時間戳記」是那個待上傳事件現在的時間戳記，它可能和 API 上那一份的不同（SYNC-85.1、SYNC-92.2）。存著的支出、分類、群組、成員和邀請是退回之後合併的結果，成員存著的使用者 ID 照退回之後的名冊（SYNC-251.2），開著的畫面不必重新啟動就照新的資料顯示，和套用別支手機的事件時一樣（SYNC-29.2、SYNC-36.4、SYNC-39.1），讓支出離開垃圾桶時也收起它的 Undo 提示（SYNC-44.1），只有支出的最後修改時間（LEDGER-120.1）不因退回而改變；單位不再到齊的紀錄不出現在任何畫面。這個事件還是待上傳的事件時，SHALL 不再是，之後不上傳。這支手機記著的那筆支出自己的金額修改（SYNC-129.1）帶的是這個事件的時間戳記時，SHALL 不再記著，那筆支出也不再是被蓋掉過的支出。手機看過的最新時間戳記不變；本機資料沒有任何地方記著這個事件的時間戳記時，不改任何紀錄。這次交來的事件裡任何一筆存不進去時，退回和記下的也都不留下（SYNC-28.3）。
+IF 收到的事件被判定不套用（SYNC-31.2），而上傳它的裝置 ID 是這支手機在這個共同帳本的裝置 ID，THEN the mobile app SHALL 在記下它（SYNC-350.1）的同一個 SQLite transaction 裡，讓它指的那筆紀錄和這支手機沒有寫過這個事件時一樣：這個事件改的每個單位，本機資料記著的時間戳記是這個事件的時間戳記時，換成沒有這個事件時那個單位的值和時間戳記，也就是這筆紀錄收到的結果再併進這支手機其他待上傳的事件（SYNC-11.1）之後的那個單位，那樣算出來沒有這個單位時，這筆紀錄就沒有它；記著別的時間戳記的單位不變，所以這支手機比它晚寫下的修改和別支手機比它晚的修改都留著。這筆紀錄的刪除紀錄是這個事件留下的時，紀錄同樣回到收到的結果再併進其他待上傳的事件的樣子，連同它建立的時間戳記，不再是被永久刪除的。這個事件的 ID 是這支手機一個待上傳事件的 ID 時，這裡說的「這個事件的時間戳記」是那個待上傳事件現在的時間戳記，它可能和 API 上那一份的不同（SYNC-85.1、SYNC-92.2）。存著的支出、分類、群組、成員和邀請是退回之後合併的結果，成員存著的使用者 ID 照退回之後的名冊（SYNC-251.2），開著的畫面不必重新啟動就照新的資料顯示，和套用別支手機的事件時一樣（SYNC-29.3、SYNC-36.4、SYNC-39.1），讓支出離開垃圾桶時也收起它的 Undo 提示（SYNC-44.1），只有支出的最後修改時間（LEDGER-120.1）不因退回而改變；單位不再到齊的紀錄不出現在任何畫面。這個事件還是待上傳的事件時，SHALL 不再是，之後不上傳。這支手機記著的那筆支出自己的金額修改（SYNC-129.1）帶的是這個事件的時間戳記時，SHALL 不再記著，那筆支出也不再是被蓋掉過的支出。手機看過的最新時間戳記不變；本機資料沒有任何地方記著這個事件的時間戳記時，不改任何紀錄。這次交來的事件裡任何一筆存不進去時，退回和記下的也都不留下（SYNC-28.3）。
 
 #### Scenario: 改了標題
 
@@ -1986,12 +1986,12 @@ IF 收到的事件被判定不套用（SYNC-31.2），而上傳它的裝置 ID �
 #### Scenario: 新增的支出
 
 - **WHEN** 新增 Dinner，自己的事件不套用；之後套用 Lunch 的第一個事件
-- **THEN** 不套用之後，支出清單、Brisbane 的畫面和 Trash 都沒有 Dinner，存著的支出沒有它，沒有待上傳的事件；套用之後支出清單只有 Lunch
+- **THEN** 不套用之後，支出清單、Brisbane 的畫面和 Brisbane 的 Deleted Expenses 都沒有 Dinner，存著的支出沒有它，沒有待上傳的事件；套用之後支出清單只有 Lunch
 
 #### Scenario: 新增支出之後移到垃圾桶
 
 - **WHEN** 在 Brisbane 新增 Dinner，再把它移到垃圾桶，兩個事件都還待上傳時，把新增 Dinner 的事件當成自己的事件不套用
-- **THEN** 支出清單和 Trash 都沒有 Dinner。紀錄只剩移到垃圾桶的單位，建立的時間戳記和這個單位的時間戳記相同，只有移到垃圾桶的事件仍待上傳
+- **THEN** 支出清單和 Brisbane 的 Deleted Expenses 都沒有 Dinner。紀錄只剩移到垃圾桶的單位，建立的時間戳記和這個單位的時間戳記相同，只有移到垃圾桶的事件仍待上傳
 
 #### Scenario: 新增分類之後永久刪除
 
@@ -2001,7 +2001,7 @@ IF 收到的事件被判定不套用（SYNC-31.2），而上傳它的裝置 ID �
 #### Scenario: 移到垃圾桶
 
 - **WHEN** 有 Lunch；把 Lunch 移到垃圾桶，自己的事件不套用
-- **THEN** 支出清單又有 Lunch，沒有 Undo 提示，Trash 只顯示「No deleted expenses.」
+- **THEN** 支出清單又有 Lunch，沒有 Undo 提示，Brisbane 的 Deleted Expenses 只顯示「No deleted expenses.」
 
 #### Scenario: 金額
 
@@ -5161,7 +5161,7 @@ WHEN 手機 app 匯入一份可以匯入的快照，the mobile app SHALL 在同�
 
 ### Requirement: SYNC-125.2 原本沒有這個群組的手機匯入之後有了這個共同帳本
 
-WHEN 匯入快照的手機原本沒有這個群組，the mobile app SHALL 讓這個群組成為這支手機上的共同帳本，它的資料是快照合併的結果，和套用事件得到的一樣：這支手機在這個共同帳本的裝置 ID 是它的裝置身分的裝置 ID；群組的名稱是合併的結果，沒有封存，排在這支手機的群組的最後；兩個單位到齊的成員是成員或前成員，依 SYNC-37.1 排列，使用者 ID 照快照帶來的名冊（SYNC-251.2），名冊裡沒有紀錄代表的成員沒有使用者 ID；三個單位到齊的分類是這個群組的分類，依 SYNC-42.1 排列，快照說的那一筆是這個群組的 Uncategorized；六個單位到齊的支出是這個群組的支出，分類照 SYNC-41.1，在垃圾桶裡的在垃圾桶裡；單位還沒到齊的紀錄和被永久刪除的紀錄不出現在任何畫面。同一天的支出，建立的時間戳記比較晚的算是後新增的（LEDGER-28.1）；垃圾桶裡的支出，「在不在垃圾桶裡」的時間戳記比較晚的算是後移入的（LEDGER-77.3），都排在這支手機原本在垃圾桶裡的支出之後移入；支出的最後修改時間（LEDGER-120.1）是它的單位裡最晚的時間戳記的毫秒。這支手機的個人資料和別的群組都不變。
+WHEN 匯入快照的手機原本沒有這個群組，the mobile app SHALL 讓這個群組成為這支手機上的共同帳本，它的資料是快照合併的結果，和套用事件得到的一樣：這支手機在這個共同帳本的裝置 ID 是它的裝置身分的裝置 ID；群組的名稱是合併的結果，沒有封存，排在這支手機的群組的最後；兩個單位到齊的成員是成員或前成員，依 SYNC-37.1 排列，使用者 ID 照快照帶來的名冊（SYNC-251.2），名冊裡沒有紀錄代表的成員沒有使用者 ID；三個單位到齊的分類是這個群組的分類，依 SYNC-42.1 排列，快照說的那一筆是這個群組的 Uncategorized；六個單位到齊的支出是這個群組的支出，分類照 SYNC-41.1，在垃圾桶裡的在垃圾桶裡；單位還沒到齊的紀錄和被永久刪除的紀錄不出現在任何畫面。同一天的支出，建立的時間戳記比較晚的算是後新增的（LEDGER-28.1）；垃圾桶裡的支出，「在不在垃圾桶裡」的時間戳記比較晚的算是後移入的（LEDGER-77.4、LEDGER-241.1），都排在這支手機原本在垃圾桶裡的支出之後移入；支出的最後修改時間（LEDGER-120.1）是它的單位裡最晚的時間戳記的毫秒。這支手機的個人資料和別的群組都不變。
 
 #### Scenario: 新手機有了 Brisbane
 
@@ -5219,7 +5219,7 @@ WHEN 手機 app 匯入快照之後同步這個共同帳本，the mobile app SHAL
 
 ### Requirement: SYNC-127.2 已經有這個共同帳本的手機匯入時，自己的修改和待上傳的事件都留著
 
-WHEN 匯入快照的手機已經有這個共同帳本，the mobile app SHALL 把快照併進它原有的紀錄（SYNC-99.1），存著的群組名稱、成員、分類和支出是合併的結果，和套用事件時一樣（SYNC-29.2、SYNC-36.4、SYNC-39.1 到 SYNC-41.1）：它自己時間戳記比較晚的修改留下，比較早的換成快照的；它待上傳的事件都留著，事件 ID、順序、內容和檢查過沒有都不變，之後照常上傳；群組的封存、這支手機在這個共同帳本的裝置 ID 和不套用的事件的紀錄都不變，成員的使用者 ID 照合併之後的名冊（SYNC-251.2），快照沒有帶來名冊紀錄時也都不變；cursor 不倒退（SYNC-124.2）。
+WHEN 匯入快照的手機已經有這個共同帳本，the mobile app SHALL 把快照併進它原有的紀錄（SYNC-99.1），存著的群組名稱、成員、分類和支出是合併的結果，和套用事件時一樣（SYNC-29.3、SYNC-36.4、SYNC-39.1 到 SYNC-41.1）：它自己時間戳記比較晚的修改留下，比較早的換成快照的；它待上傳的事件都留著，事件 ID、順序、內容和檢查過沒有都不變，之後照常上傳；群組的封存、這支手機在這個共同帳本的裝置 ID 和不套用的事件的紀錄都不變，成員的使用者 ID 照合併之後的名冊（SYNC-251.2），快照沒有帶來名冊紀錄時也都不變；cursor 不倒退（SYNC-124.2）。
 
 #### Scenario: 離線很久之後回來
 
@@ -5706,6 +5706,20 @@ WHILE 群組是唯讀副本，the mobile app SHALL 不替它送任何請求—�
 
 - **WHEN** Brisbane 成為唯讀副本、原因是不是成員之後匯出；在同一支手機匯入這個匯出檔
 - **THEN** Brisbane 仍是唯讀副本，原因是不是成員；API 沒有收到 Brisbane 的請求
+
+### Requirement: SYNC-376.1 共同帳本成為唯讀副本時，開著的 Invite 關閉，撤回也不送出
+
+WHEN 共同帳本成為唯讀副本，不管原因（groups 的 GROUPS-155.3 列出的那幾種）和是哪一次同步或哪一個操作讓它成為唯讀副本，而它的 Invite 開著，the mobile app SHALL 關閉 Invite，回到 Members，和 Invite 顯示的邀請被永久刪除時一樣（SYNC-81.1），不跳出提示框，不送任何請求；Members 這時照 GROUPS-156.1 只能看，沒有「Invite with Link」。IF 使用者在「Revoke Link?」（sharing 的 SHARING-102.1）按「Revoke」，而這時這個群組已經是唯讀副本——提示框是它成為唯讀副本之前跳出的——THEN the mobile app SHALL 不送撤回的請求（SYNC-302.1），不寫事件，也不跳出「Unable to Revoke Link」（SHARING-103.1）。這支手機存著的它的邀請留在本機資料裡，和唯讀副本的其他紀錄一樣不改（SYNC-302.1）。
+
+#### Scenario: 被移除時 Invite 開著
+
+- **WHEN** Brisbane 的 Invite 顯示別支手機建立的邀請時，這支手機同步，API 說它不是 Brisbane 的成員（SYNC-300.1）
+- **THEN** Invite 關閉，顯示 Members，沒有「Invite with Link」；沒有跳出提示框；API 沒有收到撤回的請求
+
+#### Scenario: Revoke Link? 開著時
+
+- **WHEN** 在 Brisbane 的 Invite 按「Revoke Link」，「Revoke Link?」還開著時，這支手機同步，API 說它不是 Brisbane 的成員；接著按「Revoke」
+- **THEN** API 沒有收到撤回的請求；沒有跳出「Unable to Revoke Link」；待上傳的事件沒有多
 
 ### Requirement: SYNC-304.1 鑰匙世代比已經收過的小的事件不套用
 

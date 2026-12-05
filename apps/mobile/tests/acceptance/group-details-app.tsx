@@ -149,6 +149,29 @@ function inLargeTitle(view: HostView) {
   return false;
 }
 
+/** The accessible name of a group screen's Deleted Expenses row (GROUPS-174.1): with the count, when it shows one. */
+export const DELETED_ROW = /^Deleted Expenses(, \d+)?$/;
+
+/**
+ * The texts the group's screen titled `title` shows itself, as `textsOn` reads them, but
+ * for those of its Deleted Expenses row at the end of its list (GROUPS-174.1): tests of
+ * other rules read the rest of the screen whole.
+ */
+export function groupTexts(title: string) {
+  const owner = screenOf(title);
+  const row = within(owner)
+    .queryAllByRole('button')
+    .find((view) => DELETED_ROW.test(accessibleName(view)));
+  const inRow = new Set(row ? within(row).queryAllByText(/./) : []);
+  return within(owner)
+    .queryAllByText(/./)
+    .filter(
+      (view) =>
+        inContentOf(owner, view) && !inLargeTitle(view) && !inRow.has(view),
+    )
+    .map(textOf);
+}
+
 /** The texts that `title`'s screen or sheet shows itself, top to bottom, besides a group's large title. */
 export function textsOn(title: string) {
   const owner = screenOf(title);

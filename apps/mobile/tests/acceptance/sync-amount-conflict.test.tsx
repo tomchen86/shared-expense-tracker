@@ -41,15 +41,15 @@ import {
   startWithGroups,
 } from './ledger-group-expense-app';
 import {
-  IN_TRASH,
+  IN_DELETED,
   deleteByAction,
+  deletedCard,
   expectCards,
   expenseLines,
-  openTrash,
-  openTrashed,
+  openDeletedExpense,
   pressUndo,
-  restoreFromTrash,
-  trashCard,
+  restoreFromDeleted,
+  showDeletedExpenses,
 } from './ledger-trash-app';
 import {
   READ_ONLY,
@@ -1235,18 +1235,21 @@ test('[LEDGER-151.1] shows no mark on a card of an expense that does not need re
   await expectToReview('Brisbane', []);
 });
 
-test('[LEDGER-151.1] shows no mark on Trash, and shows it again once the expense is restored', async () => {
+test('[LEDGER-151.1] shows no mark on Deleted Expenses, and shows it again once the expense is restored', async () => {
   await overridden();
   await tapTab('Expenses');
   await waitFor(() => expect(linesIn(card('Dinner'))).toContain(MARK));
 
   await deleteByAction('Dinner');
-  await openTrash();
+  await showDeletedExpenses('Brisbane');
 
-  await waitFor(() => expect(linesIn(trashCard('Dinner'))).toContain('Dinner'));
-  expect(linesIn(trashCard('Dinner'))).not.toContain(MARK);
+  await waitFor(() =>
+    expect(linesIn(deletedCard('Dinner'))).toContain('Dinner'),
+  );
+  expect(linesIn(deletedCard('Dinner'))).not.toContain(MARK);
 
-  await restoreFromTrash('Dinner');
+  await goBackFrom('Deleted Expenses');
+  await restoreFromDeleted('Brisbane', 'Dinner');
   await tapTab('Expenses');
 
   await waitFor(() => expect(linesIn(card('Dinner'))).toContain(MARK));
@@ -1359,7 +1362,7 @@ test('[LEDGER-152.1] shows the block on details that are open when the expense i
   expect(detailLines()).toContain('$90.00');
 });
 
-test('[LEDGER-152.1] shows no block on the details of an expense that does not need review, nor on the read-only details in Trash', async () => {
+test('[LEDGER-152.1] shows no block on the details of an expense that does not need review, nor on the read-only details in Deleted Expenses', async () => {
   await overridden();
   await addGroupExpense({
     group: 'Brisbane',
@@ -1378,13 +1381,13 @@ test('[LEDGER-152.1] shows no block on the details of an expense that does not n
 
   await goBackFrom('Expense');
   await deleteByAction('Dinner');
-  await openTrash();
-  await openTrashed('Dinner');
+  await showDeletedExpenses('Brisbane');
+  await openDeletedExpense('Dinner');
 
-  expect(expenseLines('Settings')[0]).toBe(IN_TRASH);
-  expect(expenseLines('Settings')).not.toContain(MARK);
-  expect(expenseLines('Settings')).not.toContain(KEEP_CURRENT);
-  expect(expenseLines('Settings')).not.toContain(USE_MINE);
+  expect(expenseLines('Groups')[0]).toBe(IN_DELETED);
+  expect(expenseLines('Groups')).not.toContain(MARK);
+  expect(expenseLines('Groups')).not.toContain(KEEP_CURRENT);
+  expect(expenseLines('Groups')).not.toContain(USE_MINE);
 });
 
 // The two buttons

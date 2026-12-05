@@ -20,6 +20,7 @@ import {
   alertsShown,
   barItems,
   dismissLastAlert,
+  expectClosed,
   expectMembers,
   goBackFrom,
   isOpen,
@@ -29,6 +30,7 @@ import {
   openGroup,
   openMembers,
   pressAlertButton,
+  groupTexts,
   textsOn,
 } from './group-details-app';
 import {
@@ -66,12 +68,14 @@ import {
   goOffline,
   goOnline,
   mistakes,
+  received,
   removeSecureStoreEntry,
   removeWorld,
   resetWorld,
   secureStoreEntries,
 } from './sharing-app';
 import { startDecisionApi, syncs } from './sharing-decision-app';
+import { pressInInvite, pressInvite, shownLink } from './sharing-invite-app';
 import {
   LAPSED_BANNER,
   NO_MEMBER_BANNER,
@@ -85,9 +89,11 @@ import {
 } from './sharing-removal-app';
 import {
   actionLabels,
+  expectDeleted,
   expenseScreen,
+  openDeletedExpense,
+  openDeletedExpenses,
   openTrash,
-  openTrashed,
 } from './ledger-trash-app';
 import {
   allowWrites,
@@ -120,6 +126,7 @@ import {
   lunchCreated,
   mark,
   otherPhoneUploads,
+  otherStamp,
   startEventApi,
   startSynced,
 } from './sync-screens-app';
@@ -442,7 +449,7 @@ describe('GROUPS-155.3', () => {
     await openGroup('Brisbane');
 
     await waitFor(() =>
-      expect(textsOn('Brisbane')).toEqual([
+      expect(groupTexts('Brisbane')).toEqual([
         NO_MEMBER_BANNER,
         DELETE_COPY,
         NO_EXPENSES,
@@ -459,7 +466,7 @@ describe('GROUPS-155.3', () => {
     await openGroup('Brisbane');
 
     await waitFor(() =>
-      expect(textsOn('Brisbane')).toEqual([
+      expect(groupTexts('Brisbane')).toEqual([
         TAKEN_OVER_BANNER,
         DELETE_COPY,
         NO_EXPENSES,
@@ -481,7 +488,7 @@ describe('GROUPS-155.3', () => {
     await openGroup('Brisbane');
 
     await waitFor(() =>
-      expect(textsOn('Brisbane')).toEqual([
+      expect(groupTexts('Brisbane')).toEqual([
         TRANSFERRED_BANNER,
         neverSent(1),
         DELETE_COPY,
@@ -534,7 +541,7 @@ describe('GROUPS-155.3', () => {
 
     await copyIsOpen();
 
-    expect(textsOn('Brisbane')).toEqual([
+    expect(groupTexts('Brisbane')).toEqual([
       NO_MEMBER_BANNER,
       DELETE_COPY,
       NO_EXPENSES,
@@ -561,7 +568,7 @@ describe('GROUPS-155.3', () => {
       await openGroup('Brisbane');
 
       await waitFor(() =>
-        expect(textsOn('Brisbane')).toEqual([
+        expect(groupTexts('Brisbane')).toEqual([
           NO_MEMBER_BANNER,
           neverSent(count),
           DELETE_COPY,
@@ -648,6 +655,62 @@ describe('GROUPS-156.1', () => {
   });
 });
 
+describe('SYNC-376.1', () => {
+  const CODE = 'AAECAwQFBgcICQoLDA0ODw';
+  const SECRET = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8';
+  const revokes = () =>
+    received().filter(
+      ({ method, path }) => method === 'DELETE' && path.includes('/invites/'),
+    );
+
+  /** Brisbane holds an invite another phone created, and its Invite shows it over Members. */
+  async function inviteOpen() {
+    await startSynced(GROUPS);
+    const brisbane = await groupId('Brisbane');
+    otherPhoneUploads(
+      brisbane,
+      created('invite', CODE, otherStamp(LATER + 1_000), {
+        link: { secret: SECRET, expiresAtMs: Date.now() + 7 * 24 * HOUR },
+      }),
+    );
+    await syncs();
+    await showMembers('Brisbane');
+    await pressInvite();
+    expect(shownLink()).toContain(`/i/${CODE}#`);
+  }
+
+  test('[SYNC-376.1] closes Invite, with no alert and no request, when a sync makes the ledger a read-only copy while it is open', async () => {
+    await inviteOpen();
+    const shown = alertsShown().length;
+
+    await thisPhoneIsRemoved();
+
+    await expectClosed('Invite');
+    expect(isOpen('Members')).toBe(true);
+    await waitFor(() => expect(contentButtons('Members')).toEqual([]));
+    expect(alertsShown()).toHaveLength(shown);
+    expect(revokes()).toEqual([]);
+  });
+
+  test('[SYNC-376.1] sends no revocation and says nothing when Revoke is pressed in a Revoke Link? shown before the ledger became a read-only copy', async () => {
+    await inviteOpen();
+    await pressInInvite('Revoke Link');
+    expect(alertsShown().at(-1)?.[0]).toBe('Revoke Link?');
+    const shown = alertsShown().length;
+    const events = (await unsent()).length;
+
+    await thisPhoneIsRemoved();
+    expect(alertsShown()).toHaveLength(shown);
+    await pressAlertButton('Revoke');
+    await settle();
+    await secondsPass(70);
+
+    expect(revokes()).toEqual([]);
+    expect(alertsShown()).toHaveLength(shown);
+    expect(await unsent()).toHaveLength(events);
+  });
+});
+
 describe('GROUPS-157.1', () => {
   test('[GROUPS-157.1] asks before it deletes a read-only copy, and changes nothing until then', async () => {
     await startSynced(GROUPS);
@@ -698,7 +761,7 @@ describe('GROUPS-157.1', () => {
 
     await pressAlertButton('Cancel');
 
-    expect(textsOn('Brisbane')).toEqual([
+    expect(groupTexts('Brisbane')).toEqual([
       NO_MEMBER_BANNER,
       DELETE_COPY,
       NO_EXPENSES,
@@ -716,7 +779,7 @@ describe('GROUPS-157.1', () => {
     await openArchivedGroup('Brisbane');
 
     await waitFor(() =>
-      expect(textsOn('Brisbane')).toEqual([
+      expect(groupTexts('Brisbane')).toEqual([
         NO_MEMBER_BANNER,
         DELETE_COPY,
         NO_EXPENSES,
@@ -761,7 +824,7 @@ describe('GROUPS-157.1', () => {
     expect(lastAlertCancelable()).toBe(true);
     await dismissLastAlert();
 
-    expect(textsOn('Brisbane')).toEqual([
+    expect(groupTexts('Brisbane')).toEqual([
       NO_MEMBER_BANNER,
       DELETE_COPY,
       NO_EXPENSES,
@@ -896,7 +959,7 @@ describe('GROUPS-159.1', () => {
     await deleteCopy();
 
     expect(alertsShown().slice(shown + 1)).toEqual([DELETE_FAILED]);
-    expect(textsOn('Brisbane')).toEqual(
+    expect(groupTexts('Brisbane')).toEqual(
       expect.arrayContaining([NO_MEMBER_BANNER, DELETE_COPY]),
     );
     expect(isDisabled(contentButton('Brisbane', DELETE_COPY))).toBe(false);
@@ -1065,8 +1128,8 @@ describe('LEDGER-221.1', () => {
   });
 });
 
-describe('LEDGER-222.1', () => {
-  test('[LEDGER-222.1] leaves a read-only copy out of Select Group', async () => {
+describe('LEDGER-222.2', () => {
+  test('[LEDGER-222.2] leaves a read-only copy out of Select Group', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsRemoved();
     await tapTab('Expenses');
@@ -1078,7 +1141,7 @@ describe('LEDGER-222.1', () => {
     expect(listOptions('Select Group')).toEqual([['Tokyo', false]]);
   });
 
-  test('[LEDGER-222.1] opens New Expense as usual, with no group chosen, for the URL of a read-only copy', async () => {
+  test('[LEDGER-222.2] opens New Expense as usual, with no group chosen, for the URL of a read-only copy', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsRemoved();
     await tapTab('Expenses');
@@ -1091,7 +1154,7 @@ describe('LEDGER-222.1', () => {
     expect(listOptions('Select Group')).toEqual([['Tokyo', false]]);
   });
 
-  test('[LEDGER-222.1] cannot restore a trashed expense of a read-only copy', async () => {
+  test('[LEDGER-222.2] [GROUPS-174.1] cannot restore a trashed expense of a read-only copy, which its Deleted Expenses still lists', async () => {
     await startSynced(GROUPS);
     await withLunch();
     await tapTab('Groups');
@@ -1101,12 +1164,13 @@ describe('LEDGER-222.1', () => {
     await syncs();
     await thisPhoneIsRemoved();
 
-    await openTrash();
-    await openTrashed('Lunch');
+    await openDeletedExpenses('Brisbane');
+    await expectDeleted(['Lunch']);
+    await openDeletedExpense('Lunch');
 
     expect(
       isDisabled(
-        within(expenseScreen('Settings')).getByRole('button', {
+        within(expenseScreen('Groups')).getByRole('button', {
           name: 'Restore',
         }),
       ),

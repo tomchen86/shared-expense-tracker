@@ -11,10 +11,11 @@ import { card, linesIn, shownInOrder } from './ledger-expense-list-app';
 import { addGroupExpense, chooseGroup } from './ledger-group-expense-app';
 import {
   deleteByAction,
+  deletedCard,
   expectCards,
-  openTrash,
-  trashCard,
+  showDeletedExpenses,
 } from './ledger-trash-app';
+import { goBackFrom } from './group-details-app';
 import {
   LATER,
   MINUTE,
@@ -315,10 +316,11 @@ test("[SYNC-40.1] [SYNC-41.1] deletes a category another phone deleted, and show
   await waitFor(() =>
     expect(shownInOrder(linesIn(card('Squat rack')), shown)).toEqual(shown),
   );
-  await openTrash();
+  await showDeletedExpenses('Brisbane');
   await waitFor(() =>
-    expect(linesIn(trashCard('Chalk'))).toContain('Uncategorized'),
+    expect(linesIn(deletedCard('Chalk'))).toContain('Uncategorized'),
   );
+  await goBackFrom('Deleted Expenses');
   await openGroupCategories(brisbane);
   await waitFor(() => expect(categoryNames()).toEqual(DEFAULT_NAMES));
 });

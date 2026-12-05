@@ -2663,7 +2663,7 @@ describe('SYNC-370.2', () => {
     await closeJoin();
     memberApproves();
 
-    // Opening the request asks about it (SHARING-210.1), and the phone joins.
+    // Opening the request asks about it (SHARING-210.2), and the phone joins.
     await openLink(BRISBANE_LINK);
     await waitFor(async () =>
       expect(
@@ -2750,5 +2750,161 @@ describe('SYNC-370.2', () => {
 
     await expectDoorbell(CODE_A, mine);
     expect(attemptsOn(CODE_A, mine)).toHaveLength(attempts + 1);
+  });
+});
+
+describe('SHARING-394.1', () => {
+  const LEAVE_FIRST = 'Leave Shared Groups First';
+  const leaveFirst = (name: string) =>
+    `This phone is still a member of ${name}, and moving the data here would remove that group from it. Leave the group first, then try again.`;
+
+  /** The titles of the expenses and the names of the groups the phone's local data holds. */
+  function heldOn(phone: Phone) {
+    const data = dataIn(phone.database);
+    const field = (table: string, name: string) =>
+      data[table].map(
+        (row) => (JSON.parse(row) as Record<string, unknown>)[name],
+      );
+    return {
+      expenses: field('expenses', 'title'),
+      groups: field('groups', 'name'),
+    };
+  }
+
+  /**
+   * Dana's data holds the shared ledger Osaka. The new phone sends a request to join
+   * Brisbane of the invite tests, which waits for approval, and shows the QR code; the API
+   * has rooms, so the phone keeps a doorbell for its request.
+   */
+  async function asksThenShowsQr() {
+    roomsAre('open');
+    const made = await ready({
+      shared: { Osaka: ['Taylor', 'Casey', 'Blake'] },
+    });
+    startInviteApi();
+    brisbaneInvites();
+    await openLink(BRISBANE_LINK);
+    // A phone that is new has no name yet, and a request needs one.
+    await typeName('Sam');
+    await sendRequest();
+    await waitFor(() => expect(joinLines()[0]).toBe(WAITING_FOR_APPROVAL));
+    await closeJoin();
+    await showMove();
+    const pairing = await showQr();
+    return { ...made, pairing };
+  }
+
+  /** A member approves the request, its room says so, and the phone joins Brisbane. */
+  async function joinsBrisbane(phone: Phone) {
+    memberApproves();
+    await roomTells(CODE_A, REQUESTS);
+    await waitFor(async () =>
+      expect(
+        (await onPhone(phone, (database) => listGroups(database), true)).map(
+          ({ id }) => id,
+        ),
+      ).toContain(INVITED_ID),
+    );
+    await settle();
+    expect(await copyOn(phone, INVITED_ID)).toBeUndefined();
+  }
+
+  test('[SHARING-394.1] ends the move without asking, and says to leave first, when the phone joined a shared ledger before the data came in', async () => {
+    const { dana, phone } = await asksThenShowsQr();
+    await joinsBrisbane(phone);
+    const before = alertsShown().length;
+
+    await danaSendsData(dana);
+
+    expect(await alertNumber(before + 1)).toEqual([
+      LEAVE_FIRST,
+      leaveFirst('Brisbane'),
+    ]);
+    expect(typesSent().at(-1)).toBe('stop');
+    expect(theConnection().state).toBe('closed by the app');
+    expect(finishes()).toEqual([]);
+    expect(temporaryFiles(phone)).toEqual([]);
+    expect(heldOn(phone)).toEqual({ expenses: [], groups: ['Brisbane'] });
+    expect(await copyOn(phone, INVITED_ID)).toBeUndefined();
+    expect(keyEntry(dana.groups.Osaka)).toBeUndefined();
+    expect(moveButton(SCAN)).toBeDefined();
+    expect(moveButton(SHOW)).toBeUndefined();
+  });
+
+  test('[SHARING-394.1] replaces nothing, and says to leave first, when the phone joined a shared ledger after the confirmation showed and Replace is pressed', async () => {
+    const { dana, phone } = await asksThenShowsQr();
+    const before = alertsShown().length;
+    await danaSendsData(dana);
+    expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+    await joinsBrisbane(phone);
+    expect(alertsShown()).toHaveLength(before + 1);
+
+    await pressAlertButton('Replace');
+    await settle();
+    await settle();
+
+    expect(alertsShown().at(-1)).toEqual([LEAVE_FIRST, leaveFirst('Brisbane')]);
+    expect(heldOn(phone)).toEqual({ expenses: [], groups: ['Brisbane'] });
+    expect(await copyOn(phone, INVITED_ID)).toBeUndefined();
+    expect(keyEntry(dana.groups.Osaka)).toBeUndefined();
+    expect(finishes()).toEqual([]);
+    expect(typesSent().at(-1)).toBe('stop');
+  });
+
+  test('[SHARING-394.1] asks as usual on a phone whose only shared group is a read-only copy', async () => {
+    const dana = await danasBundle();
+    const phone = newPhone();
+    await writeData(
+      phone,
+      { name: 'Sam', groups: [{ name: 'Brisbane', members: ['Casey'] }] },
+      async (database) => {
+        const { id } = (await listGroups(database)).find(
+          ({ name }) => name === 'Brisbane',
+        )!;
+        await shareGroup(database, { groupId: id, device: OTHER_DEVICE });
+        await makeReadOnlyCopy(database, id, 'left');
+      },
+    );
+    await startOn(phone, { url: '/settings' });
+    await openMove();
+    await showQr();
+    const before = alertsShown().length;
+
+    await danaSendsData(dana);
+
+    expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+  });
+});
+
+describe('SHARING-210.2', () => {
+  test('[SHARING-210.2] asks nothing about the request an imported file holds until the app next comes to the front, and asks once then', async () => {
+    await startNewPhone();
+    startInviteApi();
+    brisbaneInvites();
+    await openLink(BRISBANE_LINK);
+    // A phone that is new has no name yet, and a request needs one.
+    await typeName('Dana');
+    await sendRequest();
+    await waitFor(() => expect(joinLines()[0]).toBe(WAITING_FOR_APPROVAL));
+    await closeJoin();
+    await tapTab('Settings');
+    const exported = await exportData();
+    await comesToRest();
+    const asking = () =>
+      linesSince(0).filter((line) => line === `GET /invites/${CODE_A}/request`)
+        .length;
+    const asked = asking();
+
+    await importFile(exported.copy);
+    await comesToRest();
+    await msPass(HOUR);
+
+    // The import connects to no server (BACKUP-11.2), and showing its data is no opening.
+    expect(asking()).toBe(asked);
+
+    await syncs();
+    await comesToRest();
+
+    expect(asking()).toBe(asked + 1);
   });
 });

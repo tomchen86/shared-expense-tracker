@@ -485,7 +485,7 @@ test('[LEDGER-125.2] [LEDGER-117.2] [LEDGER-75.5] keeps the search when Undo put
   expect(cardTitles()).toEqual(['Coffee beans']);
 });
 
-test('[LEDGER-125.2] [LEDGER-117.2] [LEDGER-79.5] keeps the search when Restore puts back an expense that does not match, and lists it once the search ends, in its month', async () => {
+test('[LEDGER-125.2] [LEDGER-117.2] [LEDGER-79.6] keeps the search when Restore puts back an expense that does not match, and lists it once the search ends, in its month', async () => {
   await startExpenses();
   await spend('Coffee run');
   await spend('Lunch', '2026-09-12');

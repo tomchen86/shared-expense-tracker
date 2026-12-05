@@ -1,27 +1,37 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[LEDGER-77.3] [LEDGER-78.4] [LEDGER-79.5] [LEDGER-84.1] Finds a group expense on Trash at its full amount, finds that swiping its card opens nothing, opens it and restores it'
+name: "[GROUPS-174.1] [LEDGER-241.1] [LEDGER-242.1] [LEDGER-243.1] [LEDGER-84.2] Finds a group expense on its group's Deleted Expenses at its full amount, finds that swiping its card opens nothing, opens it and restores it to the group's screen"
 ---
 # Taylor's share of Dinner is $50.01, so a card at $100.01 shows the full amount.
 - runFlow:
     file: common/launch-with-seed.yaml
     env:
       SEED: '{"name":"Taylor","groups":[{"name":"Brisbane","members":["Casey"]}],"expenses":[{"title":"Dinner","amount":"100.01","group":"Brisbane","paidBy":"Casey","splitBetween":["Taylor","Casey"],"trashed":true}]}'
-# On Trash the card shows the full amount and has no Delete: swiping it left opens
-# nothing, and a tap opens its read-only details.
-- tapOn: Settings
-- tapOn: Trash, 1
+# The group's screen has no card left; its last row opens Deleted Expenses.
+- tapOn: Groups
+- tapOn: Open Brisbane
 - waitForAnimationToEnd
+- assertVisible: No expenses in this group yet.
+- tapOn: Deleted Expenses
+- waitForAnimationToEnd
+# On Deleted Expenses the card shows the full amount and has no Delete: swiping it left
+# opens nothing, and a tap opens its read-only details.
+- assertVisible: .*Dinner.*\$100\.01.*
 - swipe:
     from:
       text: .*Dinner.*\$100\.01.*
     direction: LEFT
 - waitForAnimationToEnd
-- assertNotVisible: This expense is in the Trash.
-- assertNotVisible: Delete.*
+- assertNotVisible: This expense is in Deleted Expenses.
+- assertNotVisible: Delete Dinner expense
 - assertVisible: .*Dinner.*\$100\.01.*
 - tapOn: .*Dinner.*\$100\.01.*
 - waitForAnimationToEnd
-- assertVisible: This expense is in the Trash.
+- assertVisible: This expense is in Deleted Expenses.
 - tapOn: Restore
 - waitForAnimationToEnd
 - assertVisible: No deleted expenses.
+# Back on the group's screen, the expense is there again.
+- tapOn: Back
+- waitForAnimationToEnd
+- assertVisible: .*Dinner.*\$100\.01.*
+- assertNotVisible: No expenses in this group yet.

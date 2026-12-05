@@ -20,9 +20,9 @@ import {
 } from './ledger-group-expense-app';
 import {
   deleteByAction,
-  openTrash,
-  restoreFromTrash,
-  trashCard,
+  deletedCard,
+  restoreFromDeleted,
+  showDeletedExpenses,
 } from './ledger-trash-app';
 import { showGroup } from './group-balances-app';
 import { goBackFrom, textsOn } from './group-details-app';
@@ -242,17 +242,17 @@ test('[LEDGER-240.1] draws the clock again after a change to an uploaded expense
   await waitFor(() => expect(hasClock(card('Supper'))).toBe(false));
 });
 
-test('[LEDGER-240.1] draws the clock on the Trash card of an expense whose move to the trash is not uploaded, and on its card once it is restored', async () => {
+test('[LEDGER-240.1] draws the clock on the Deleted Expenses card of an expense whose move to the trash is not uploaded, and on its card once it is restored', async () => {
   await dinnerUploaded();
   goOffline();
 
   await deleteByAction('Dinner');
-  await openTrash();
+  await showDeletedExpenses('Brisbane');
 
-  await waitFor(() => expect(hasClock(trashCard('Dinner'))).toBe(true));
-  expect(readOut(trashCard('Dinner'))).toContain(NOT_SENT);
+  await waitFor(() => expect(hasClock(deletedCard('Dinner'))).toBe(true));
+  expect(readOut(deletedCard('Dinner'))).toContain(NOT_SENT);
 
-  await restoreFromTrash('Dinner');
+  await restoreFromDeleted('Brisbane', 'Dinner');
   await tapTab('Expenses');
 
   await waitFor(() => expect(hasClock(card('Dinner'))).toBe(true));

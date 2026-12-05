@@ -8,12 +8,21 @@ import {
 } from '@testing-library/react-native';
 import { doAction, nameOf } from './ledger-expense-app';
 import { card, cards, linesIn } from './ledger-expense-list-app';
-import { contentButtons, settingsRoot } from './group-archive-app';
 import {
+  contentButtons,
+  openArchivedGroup,
+  openArchivedGroups,
+  settingsRoot,
+} from './group-archive-app';
+import {
+  DELETED_ROW,
   alertsShown,
   expectOpen,
   goBackFrom,
+  isOpen,
+  openGroup,
   pressAlertButton,
+  screenOf,
 } from './group-details-app';
 import { settle } from './shell-appearance-app';
 import {
@@ -36,6 +45,13 @@ type HostView = ReturnType<typeof tab>;
 export const MOVED = 'Moved to Trash';
 export const NO_DELETED = 'No deleted expenses.';
 export const IN_TRASH = 'This expense is in the Trash.';
+export const IN_DELETED = 'This expense is in Deleted Expenses.';
+export const DELETED_EXPENSES = 'Deleted Expenses';
+export const OLDER = 'Older';
+/** The line of the Undo notice for an expense of the group named `group` (LEDGER-73.3). */
+export const deletedFrom = (group: string) => `Deleted from ${group}`;
+/** The line of the Undo notice, for a personal expense or a group's (LEDGER-73.3). */
+const NOTICE_LINE = /^(Moved to Trash|Deleted from .*)$/;
 export const TRASH_FAILED = [
   'Unable to Update Trash',
   'Your change could not be saved. Please try again.',
@@ -52,6 +68,10 @@ export const EMPTY_TRASH = [
 /** What the screen reader says when the expense titled `title` moves to the trash. */
 export const movedAnnouncement = (title: string) =>
   `${title} moved to Trash. Undo available.`;
+
+/** What the screen reader says when the expense titled `title` of the group named `group` moves to the trash. */
+export const deletedAnnouncement = (title: string, group: string) =>
+  `${title} deleted from ${group}. Undo available.`;
 
 const textOf = (view: HostView): string =>
   view.children
@@ -148,8 +168,8 @@ export const expectCards = (titles: string[]) =>
 
 // The Undo notice
 
-/** Whether the app shows the Undo notice anywhere. */
-export const noticeShown = () => screen.queryByText(MOVED) !== null;
+/** Whether the app shows the Undo notice anywhere, for a personal expense or a group's. */
+export const noticeShown = () => screen.queryByText(NOTICE_LINE) !== null;
 
 /** The Undo button of the notice for the expense titled `title`, if the app shows one. */
 export const undoButton = (title: string) =>
@@ -157,7 +177,7 @@ export const undoButton = (title: string) =>
 
 /** The view that holds both the notice's text and its Undo button. */
 export function noticeView() {
-  const text = screen.getByText(MOVED);
+  const text = screen.getByText(NOTICE_LINE);
   for (let view = text.parent; view; view = view.parent)
     if (
       within(view)
@@ -173,7 +193,7 @@ export const noticeLines = () => linesIn(noticeView());
 
 /** Whether the notice is part of what the tab named `name` shows: outside every tab, or inside that one. */
 export function noticeShownOn(name: string) {
-  const text = screen.queryByText(MOVED);
+  const text = screen.queryByText(NOTICE_LINE);
   if (text === null) return false;
   const owners = TAB_NAMES.filter((other) => isInside(text, tab(other)));
   return owners.length === 0 || owners.includes(name);
@@ -417,6 +437,121 @@ export async function goBackFromTrashed() {
     });
   });
   await settle();
+}
+
+// A group's Deleted Expenses (LEDGER-241.1, GROUPS-174.1)
+
+/** The Deleted Expenses row at the end of the open group's screen, if it shows one. */
+export function deletedRow(group: string) {
+  return within(screenOf(group))
+    .queryAllByRole('button')
+    .find((view) => DELETED_ROW.test(nameOf(view)));
+}
+
+/** The numbers that the group's Deleted Expenses row shows. */
+export function deletedRowCounts(group: string) {
+  const row = deletedRow(group);
+  if (row === undefined) throw new Error(`${group} shows no Deleted Expenses`);
+  return within(row)
+    .queryAllByText(/^\d+$/)
+    .map((view) => textOf(view));
+}
+
+/** Waits for the Deleted Expenses row on the open group's screen, and presses it. */
+export async function pressDeletedRow(group: string) {
+  await waitFor(() => expect(deletedRow(group)).toBeDefined());
+  await fireEvent.press(deletedRow(group)!);
+  await settle();
+}
+
+/** Opens Deleted Expenses from the group's screen, open on whichever tab, unless it is open. */
+export async function openDeletedExpenses(group: string) {
+  if (!isOpen(DELETED_EXPENSES)) await pressDeletedRow(group);
+  await expectOpen(DELETED_EXPENSES);
+}
+
+/**
+ * Selects Groups, opens the screen of the group named `group` unless it is open, and opens
+ * its Deleted Expenses.
+ */
+export async function showDeletedExpenses(group: string) {
+  await tapTab('Groups');
+  if (!isOpen(group) && !isOpen(DELETED_EXPENSES)) await openGroup(group);
+  await settle();
+  await openDeletedExpenses(group);
+}
+
+/** The cards on Deleted Expenses, top to bottom. */
+export const deletedCards = () => contentButtons(DELETED_EXPENSES);
+
+/** The titles of the cards on Deleted Expenses, top to bottom. */
+export const deletedTitles = () =>
+  deletedCards().map((shown) => linesIn(shown)[0]);
+
+/** The card on Deleted Expenses whose first line is `title`. */
+export function deletedCard(title: string) {
+  const found = deletedCards().find(
+    (candidate) => linesIn(candidate)[0] === title,
+  );
+  if (found === undefined)
+    throw new Error(`No card for ${title} on Deleted Expenses`);
+  return found;
+}
+
+/** The lines of text Deleted Expenses shows, top to bottom. */
+export const deletedLines = () => linesIn(screenOf(DELETED_EXPENSES));
+
+/** Waits until Deleted Expenses shows exactly the cards titled `titles`, top to bottom. */
+export const expectDeleted = (titles: string[]) =>
+  waitFor(() => expect(deletedTitles()).toEqual(titles));
+
+/** Opens the read-only details of the expense titled `title` from its card on Deleted Expenses, open on the tab `on`. */
+export async function openDeletedExpense(
+  title: string,
+  on: ExpenseTab = 'Groups',
+) {
+  await waitFor(() => expect(deletedTitles()).toContain(title));
+  const before = expenseBars(on).length;
+  await fireEvent.press(deletedCard(title));
+  await waitFor(() => expect(expenseBars(on)).toHaveLength(before + 1));
+  await waitFor(() => expect(expenseLines(on)).toContain(title));
+  await settle();
+}
+
+/** Presses Restore on the read-only details open on the tab `on`, and lets the save, if any, finish. */
+export async function pressRestoreOn(on: ExpenseTab) {
+  await fireEvent.press(
+    within(expenseScreen(on)).getByRole('button', { name: 'Restore' }),
+  );
+  await settle();
+}
+
+/**
+ * Opens the group's Deleted Expenses on the Groups tab, restores `title` from its read-only
+ * details, and goes back to the group's screen once the restore has taken the app back to
+ * Deleted Expenses.
+ */
+export async function restoreFromDeleted(group: string, title: string) {
+  await showDeletedExpenses(group);
+  await openDeletedExpense(title);
+  await pressRestoreOn('Groups');
+  await waitFor(() => expect(expenseBars('Groups')).toHaveLength(0));
+  await goBackFrom(DELETED_EXPENSES);
+  await expectOpen(group);
+}
+
+/**
+ * Opens the archived group's screen from Archived Groups on the Settings tab, opens its
+ * Deleted Expenses and restores `title` from its read-only details; Deleted Expenses stays
+ * open on the Settings tab.
+ */
+export async function restoreFromArchivedDeleted(group: string, title: string) {
+  await openArchivedGroups();
+  await openArchivedGroup(group);
+  await openDeletedExpenses(group);
+  await openDeletedExpense(title, 'Settings');
+  await pressRestoreOn('Settings');
+  await waitFor(() => expect(expenseBars('Settings')).toHaveLength(0));
 }
 
 // Manage Categories

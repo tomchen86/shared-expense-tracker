@@ -1668,7 +1668,7 @@ The mobile app SHALL 讓群組的金額只算這個群組不在垃圾桶裡的�
 
 #### Scenario: 還原
 
-- **WHEN** 按 Undo 提示的「Undo」，或在 Trash 還原 Dinner
+- **WHEN** 按 Undo 提示的「Undo」，或在 Brisbane 的 Deleted Expenses 還原 Dinner
 - **THEN** 總額又是「$90.00」，你的淨額是「You're owed: $30.00」，卡片上是「Your share: $30.00」和「You're owed: $30.00」
 
 #### Scenario: 都在垃圾桶裡
@@ -2315,7 +2315,7 @@ WHILE 群組是唯讀副本，the mobile app SHALL 在它的畫面的大標題�
 
 ### Requirement: GROUPS-156.1 唯讀副本的畫面和 Members 只能看
 
-WHILE 群組是唯讀副本，the mobile app SHALL 不管它有沒有封存，都照封存的群組顯示它的畫面和 Members：Group actions 依序是「Members」和「Categories」（GROUPS-22.3 裡封存的群組的那一種），畫面沒有「Add expense」按鈕（GROUPS-64.1），長按大標題不開啟 Rename Group；Members 照 GROUPS-56.1 只列出成員，成員列都不是按鈕、沒有「›」和「Joined」，沒有「Add Member」、「Invite with Link」和「Requests」那一區。它的支出和分類也只能看（ledger 的 LEDGER-220.1 到 LEDGER-222.1、categories 的 CATEGORIES-60.1）。
+WHILE 群組是唯讀副本，the mobile app SHALL 不管它有沒有封存，都照封存的群組顯示它的畫面和 Members：Group actions 依序是「Members」和「Categories」（GROUPS-22.3 裡封存的群組的那一種），畫面沒有「Add expense」按鈕（GROUPS-64.1），長按大標題不開啟 Rename Group；Members 照 GROUPS-56.1 只列出成員，成員列都不是按鈕、沒有「›」和「Joined」，沒有「Add Member」、「Invite with Link」和「Requests」那一區。它的支出和分類也只能看（ledger 的 LEDGER-220.1 到 LEDGER-222.2、categories 的 CATEGORIES-60.1）。
 
 #### Scenario: Group actions
 
@@ -2579,3 +2579,91 @@ The mobile app SHALL 讓群組的畫面上的按鈕和 Changes Not Applied 在�
 
 - **WHEN** 開著 VoiceOver 或 TalkBack 滑過 Brisbane 的畫面，再打開 Changes Not Applied 一項一項滑
 - **THEN** 按鈕讀成「1 change wasn't applied」和提示「Opens the list」；Changes Not Applied 依序讀出區塊的標題、說明、內容的每一行和「Dismiss」
+
+### Requirement: GROUPS-174.1 群組的畫面最後一列是 Deleted Expenses
+
+WHILE 群組的畫面讀完了支出（GROUPS-62.1），the mobile app SHALL 在它的清單的最後，也就是最後一張卡片下面，沒有卡片時在「No expenses in this group yet.」或沒有符合的支出的那句話下面，顯示一列：左邊是「Deleted Expenses」，右邊是 GROUPS-175.1 的筆數（有的時候），最右邊是「›」；這一列角色為 button，無障礙名稱是「Deleted Expenses」，有筆數時是「Deleted Expenses, <筆數>」。不管群組有沒有封存、是不是共同帳本或唯讀副本，不管期間、篩選和搜尋，都有這一列，群組的垃圾桶裡沒有支出時也有。按一下就在同一個分頁推入這個群組的 Deleted Expenses（ledger 的 LEDGER-241.1），標題是「Deleted Expenses」，返回時回到群組的畫面；連按兩次也只推入一個。
+
+#### Scenario: 有支出的群組
+
+- **WHEN** Brisbane 有 Dinner 和 Taxi，打開 Brisbane 的畫面
+- **THEN** Taxi 和 Dinner 的卡片下面是「Deleted Expenses」和「›」，沒有筆數；它是一個按鈕，無障礙名稱是「Deleted Expenses」
+
+#### Scenario: 沒有支出的群組
+
+- **WHEN** 打開新建立的 Brisbane 的畫面
+- **THEN** 「No expenses in this group yet.」下面是「Deleted Expenses」那一列
+
+#### Scenario: 按下
+
+- **WHEN** 在 Brisbane 的畫面按「Deleted Expenses」
+- **THEN** 仍選中 Groups 分頁，Groups 分頁的堆疊由下而上是「Groups」根畫面、「Brisbane」和「Deleted Expenses」；返回一次就回到 Brisbane 的畫面
+
+#### Scenario: 連按兩次
+
+- **WHEN** 連按兩次「Deleted Expenses」
+- **THEN** 只推入一個 Deleted Expenses
+
+#### Scenario: 封存的群組
+
+- **WHEN** 封存 Brisbane 之後，從 Archived Groups 打開它的畫面，按「Deleted Expenses」
+- **THEN** 分頁列仍選中 Settings，Settings 分頁的堆疊由下而上是「Settings」根畫面、「Archived Groups」、「Brisbane」和「Deleted Expenses」
+
+#### Scenario: 唯讀副本
+
+- **WHEN** Brisbane 成為唯讀副本之後打開它的畫面
+- **THEN** 清單的最後仍有「Deleted Expenses」那一列，按了推入 Brisbane 的 Deleted Expenses
+
+### Requirement: GROUPS-175.1 Deleted Expenses 那一列顯示別支手機刪的、還沒看過的筆數
+
+WHILE 群組的垃圾桶裡有別支手機移到垃圾桶、這支手機還沒看過的支出，the mobile app SHALL 在群組的畫面上 Deleted Expenses 那一列（GROUPS-174.1）的「›」左邊顯示它們的筆數；沒有這樣的支出時不顯示筆數。別支手機移到垃圾桶的支出，是它「在不在垃圾桶裡」這個單位現在的值是「是」，那個值的時間戳記的裝置 ID 不是這支手機在這個共同帳本的裝置 ID（sync 的 SYNC-24.1、SYNC-29.3）的支出：這支手機自己刪的不算，所以還不是共同帳本的群組不會有筆數。看過的支出：每一次 Deleted Expenses 顯示清單——打開它，或它開著時照新的資料顯示（LEDGER-241.1）——那時在清單裡的支出，都算這支手機看過；看過的支出之後離開垃圾桶，又被別支手機移到垃圾桶時，又算沒看過。這支手機加入共同帳本時匯入的快照（sync 的 SYNC-124.2）裡已經在垃圾桶裡的支出，都算看過。看過了哪些記在本機資料裡：重新啟動之後還在，匯出檔帶著它，匯入之後和匯出時一樣（backup 的 BACKUP-13.3）。本機資料開始記看過了哪些的那一次升級（一個新的 migration），以及之前的 app 匯出、照 backup 的 BACKUP-18.1 升級之後匯入的匯出檔，當時已經在垃圾桶裡的支出都算看過：更新 app 或匯入舊的匯出檔不會讓筆數出現。
+
+#### Scenario: 別支手機刪了兩筆
+
+- **WHEN** Brisbane 是共同帳本，有 Dinner、Lunch 和 Taxi；套用別支手機把 Dinner 和 Lunch 移到垃圾桶的事件，打開 Brisbane 的畫面
+- **THEN** 「Deleted Expenses」那一列的右邊是「2」，無障礙名稱是「Deleted Expenses, 2」
+
+#### Scenario: 打開之後
+
+- **WHEN** 接著按「Deleted Expenses」，再返回
+- **THEN** 那一列沒有筆數，無障礙名稱是「Deleted Expenses」；重新啟動 app 之後也一樣
+
+#### Scenario: 自己刪的不算
+
+- **WHEN** Brisbane 是共同帳本，這支手機把 Taxi 移到垃圾桶；不是共同帳本的 Tokyo，這支手機把 Ramen 移到垃圾桶
+- **THEN** 兩個群組的畫面上那一列都沒有筆數
+
+#### Scenario: 看過之後又有一筆
+
+- **WHEN** 看過 Dinner 和 Lunch 之後，套用別支手機把 Taxi 移到垃圾桶的事件
+- **THEN** 那一列是「1」
+
+#### Scenario: Deleted Expenses 開著時
+
+- **WHEN** Brisbane 的 Deleted Expenses 開著時，套用別支手機把 Taxi 移到垃圾桶的事件；它出現在清單裡之後返回
+- **THEN** 那一列沒有筆數
+
+#### Scenario: 還原了，又被刪
+
+- **WHEN** 看過別支手機刪的 Dinner 之後，套用別支手機把它還原的事件，再套用別支手機把它移到垃圾桶的事件
+- **THEN** 那一列是「1」
+
+#### Scenario: 還沒看過就被還原
+
+- **WHEN** 套用別支手機把 Dinner 移到垃圾桶的事件，還沒打開 Deleted Expenses，又套用別支手機把它還原的事件
+- **THEN** 那一列沒有筆數
+
+#### Scenario: 別的群組
+
+- **WHEN** 共同帳本 Brisbane 和 Tokyo，套用別支手機把 Tokyo 的 Ramen 移到垃圾桶的事件
+- **THEN** Tokyo 的畫面上那一列是「1」，Brisbane 的沒有筆數
+
+#### Scenario: 加入時已經刪了的
+
+- **WHEN** 這支手機加入 Brisbane，匯入的快照裡 Dinner 在垃圾桶裡，是別支手機刪的
+- **THEN** 那一列沒有筆數；Brisbane 的 Deleted Expenses 有 Dinner 的卡片
+
+#### Scenario: 之前的 app 匯出的匯出檔
+
+- **WHEN** 匯入一個 app 在記看過了哪些之前所匯出的匯出檔，裡面 Brisbane 是共同帳本，別支手機刪的 Lunch 在垃圾桶裡
+- **THEN** Brisbane 的畫面上那一列沒有筆數；Brisbane 的 Deleted Expenses 有 Lunch 的卡片

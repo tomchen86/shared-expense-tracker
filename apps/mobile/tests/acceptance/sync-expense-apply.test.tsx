@@ -4,6 +4,7 @@ import {
   addExpense,
   editExpense,
   fillForm,
+  nameOf,
   restart,
   storedExpenses,
 } from './ledger-expense-app';
@@ -35,13 +36,21 @@ import {
   groupCardTitles,
 } from './ledger-group-expense-app';
 import {
+  DELETED_EXPENSES,
   NO_DELETED,
+  OLDER,
   deleteByAction,
+  deletedLines,
+  deletedRow,
+  deletedRowCounts,
   expectCards,
+  expectDeleted,
   expectTrash,
   noticeShown,
+  openDeletedExpenses,
   openTrash,
-  trashLines,
+  restoreFromDeleted,
+  showDeletedExpenses,
   undoButton,
 } from './ledger-trash-app';
 import {
@@ -50,7 +59,7 @@ import {
   openBalances,
   showGroup,
 } from './group-balances-app';
-import { screenOf } from './group-details-app';
+import { goBackFrom, screenOf } from './group-details-app';
 import { expectTotals, openInsights } from './insights-app';
 import { allowWrites, failWritesAfter } from './shell-appearance-app';
 import { tapTab } from './shell-tabs-app';
@@ -81,7 +90,9 @@ import {
   refused,
   relayed,
   removalAlert,
+  START,
   setClock,
+  share,
   stamped,
   startShared,
   tryReceive,
@@ -328,7 +339,7 @@ test('[SYNC-28.3] applies none of the events handed over together when a write f
 
 // Expenses on screen
 
-test("[SYNC-29.2] shows an expense another phone added on the expense list, first among its day's, without a restart", async () => {
+test("[SYNC-29.3] shows an expense another phone added on the expense list, first among its day's, without a restart", async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -415,8 +426,10 @@ test('[LEDGER-117.2] leaves the expense list on its period when another phone re
     ),
     changed('expense', LUNCH, at(LATER + 1000), { trashed: true }),
   );
-  await openTrash();
-  await expectTrash(['Lunch']);
+  await showDeletedExpenses('Brisbane');
+  await expectDeleted(['Lunch']);
+  await goBackFrom('Deleted Expenses');
+  await goBackFrom('Brisbane');
   await tapTab('Expenses');
 
   await receive(
@@ -431,7 +444,7 @@ test('[LEDGER-117.2] leaves the expense list on its period when another phone re
   await expectCards(['Lunch']);
 });
 
-test("[SYNC-29.2] shows it on the group's screen, open at the time, and in the group's total", async () => {
+test("[SYNC-29.3] shows it on the group's screen, open at the time, and in the group's total", async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -449,7 +462,7 @@ test("[SYNC-29.2] shows it on the group's screen, open at the time, and in the g
   expect(groupTotals('Brisbane')).toEqual(['Group Total: $155.01']);
 });
 
-test('[SYNC-29.2] leaves an expense you have no part in off the expense list', async () => {
+test('[SYNC-29.3] leaves an expense you have no part in off the expense list', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
 
@@ -461,7 +474,7 @@ test('[SYNC-29.2] leaves an expense you have no part in off the expense list', a
   expect(cardTitles()).toEqual([]);
 });
 
-test('[SYNC-29.2] counts it in Balances and in Insights', async () => {
+test('[SYNC-29.3] counts it in Balances and in Insights', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -487,7 +500,7 @@ test('[SYNC-29.2] counts it in Balances and in Insights', async () => {
   );
 });
 
-test("[SYNC-29.2] shows another phone's changes on details that are open", async () => {
+test("[SYNC-29.3] shows another phone's changes on details that are open", async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');
@@ -534,7 +547,7 @@ test("[SYNC-29.2] shows another phone's changes on details that are open", async
   expect(detailLines()).not.toContain('Casey');
 });
 
-test('[SYNC-29.2] keeps an expense where it is in its day when a change to it arrives', async () => {
+test('[SYNC-29.3] keeps an expense where it is in its day when a change to it arrives', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await receive(brisbane, await lunchCreated());
@@ -549,7 +562,7 @@ test('[SYNC-29.2] keeps an expense where it is in its day when a change to it ar
   await expectCards(['Dinner', 'Late lunch']);
 });
 
-test('[SYNC-29.2] shows nothing of an expense until all six of its units have arrived', async () => {
+test('[SYNC-29.3] shows nothing of an expense until all six of its units have arrived', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await showGroup('Brisbane');
@@ -565,11 +578,22 @@ test('[SYNC-29.2] shows nothing of an expense until all six of its units have ar
   await waitFor(() => expect(groupCardTitles('Brisbane')).toEqual(['Brunch']));
 });
 
-test('[SYNC-29.2] moves an expense another phone deleted to the top of Trash with no Undo notice, and back to its place when that phone restores it', async () => {
+/** Adds Brisbane's Lunch for 30.00, which you pay and share alone. */
+const addOwnLunch = () =>
+  addGroupExpense({
+    group: 'Brisbane',
+    title: 'Lunch',
+    amount: '30.00',
+    payer: YOU,
+    sharers: [YOU],
+  });
+
+test("[SYNC-29.3] moves an expense another phone deleted to the top of its group's Deleted Expenses with no Undo notice, leaves Trash as it is, and puts it back when that phone restores it", async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addExpense();
   await addDinner();
+  await addOwnLunch();
   await addGroupExpense({
     group: 'Brisbane',
     title: 'Taxi',
@@ -579,6 +603,7 @@ test('[SYNC-29.2] moves an expense another phone deleted to the top of Trash wit
   });
   const dinner = await expenseTitled('Dinner');
   await deleteByAction('Coffee run');
+  await deleteByAction('Lunch');
   await expectCards(['Taxi', 'Dinner']);
 
   await receive(
@@ -590,57 +615,61 @@ test('[SYNC-29.2] moves an expense another phone deleted to the top of Trash wit
   expect(listTotal()).toEqual(['$25.00']);
   expect(undoButton('Dinner')).toBeNull();
   await openTrash();
-  await expectTrash(['Dinner', 'Coffee run']);
+  await expectTrash(['Coffee run']);
+  await showDeletedExpenses('Brisbane');
+  await expectDeleted(['Dinner', 'Lunch']);
 
   await receive(
     brisbane,
     changed('expense', dinner.id, at(LATER + 2000), { trashed: false }),
   );
 
+  await expectDeleted(['Lunch']);
+  await openTrash();
   await expectTrash(['Coffee run']);
   await tapTab('Expenses');
   await expectCards(['Taxi', 'Dinner']);
 });
 
-test('[SYNC-29.2] leaves an expense where it is in Trash when another phone deletes it too', async () => {
+test('[SYNC-29.3] leaves an expense where it is on Deleted Expenses when another phone deletes it too', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
-  await addExpense();
+  await addOwnLunch();
   const dinner = await expenseTitled('Dinner');
   await deleteByAction('Dinner');
-  await deleteByAction('Coffee run');
-  await openTrash();
-  await expectTrash(['Coffee run', 'Dinner']);
+  await deleteByAction('Lunch');
+  await showDeletedExpenses('Brisbane');
+  await expectDeleted(['Lunch', 'Dinner']);
 
   await receive(
     brisbane,
     changed('expense', dinner.id, at(LATER + 1000), { trashed: true }),
   );
 
-  await expectTrash(['Coffee run', 'Dinner']);
+  await expectDeleted(['Lunch', 'Dinner']);
 });
 
-test('[SYNC-29.2] leaves an expense where it is in Trash when another phone changes its title', async () => {
+test('[SYNC-29.3] leaves an expense where it is on Deleted Expenses when another phone changes its title', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
-  await addExpense();
+  await addOwnLunch();
   const dinner = await expenseTitled('Dinner');
   await deleteByAction('Dinner');
-  await deleteByAction('Coffee run');
-  await openTrash();
-  await expectTrash(['Coffee run', 'Dinner']);
+  await deleteByAction('Lunch');
+  await showDeletedExpenses('Brisbane');
+  await expectDeleted(['Lunch', 'Dinner']);
 
   await receive(
     brisbane,
     changed('expense', dinner.id, at(LATER + 1000), { title: 'Supper' }),
   );
 
-  await expectTrash(['Coffee run', 'Supper']);
+  await expectDeleted(['Lunch', 'Supper']);
 });
 
-test('[SYNC-29.2] still shows the applied expenses after a restart', async () => {
+test('[SYNC-29.3] still shows the applied expenses after a restart', async () => {
   const app = await startShared();
   const brisbane = await groupId('Brisbane');
   await receive(
@@ -670,22 +699,22 @@ test('[SYNC-30.1] takes an expense another phone deleted for good off every scre
   expect(await storedExpenses()).toEqual([]);
   await showGroup('Brisbane');
   expect(groupCardTitles('Brisbane')).toEqual([]);
-  await openTrash();
-  await waitFor(() => expect(trashLines()).toEqual([NO_DELETED]));
+  await openDeletedExpenses('Brisbane');
+  await waitFor(() => expect(deletedLines()).toEqual([NO_DELETED]));
 });
 
-test('[SYNC-30.1] takes it out of Trash too', async () => {
+test('[SYNC-30.1] takes it off Deleted Expenses too', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
   const dinner = await expenseTitled('Dinner');
   await deleteByAction('Dinner');
-  await openTrash();
-  await expectTrash(['Dinner']);
+  await showDeletedExpenses('Brisbane');
+  await expectDeleted(['Dinner']);
 
   await receive(brisbane, deleted('expense', dinner.id, at(LATER + 1000)));
 
-  await waitFor(() => expect(trashLines()).toEqual([NO_DELETED]));
+  await waitFor(() => expect(deletedLines()).toEqual([NO_DELETED]));
   expect(await storedExpenses()).toEqual([]);
 });
 
@@ -990,7 +1019,7 @@ const addTaxi = () =>
     amount: '25.00',
   });
 
-test('[LEDGER-120.1] [SYNC-29.2] takes the moment an applied event was stamped as the time the expense it adds or changes was last changed, and lists it by that time in Recently Edited', async () => {
+test('[LEDGER-120.1] [SYNC-29.3] takes the moment an applied event was stamped as the time the expense it adds or changes was last changed, and lists it by that time in Recently Edited', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -1060,4 +1089,201 @@ test('[LEDGER-120.1] leaves the time an expense was last changed as it is when t
   await receiveEvents(brisbane, lunch);
 
   expect(groupCardTitles('Brisbane')).toEqual(['Supper', 'Lunch']);
+});
+
+// A group's Deleted Expenses and its row, with expenses another phone deletes
+
+/** An event of another phone, stamped `ms`, that moves the expense to the trash or, with `false`, out of it. */
+const trashedByOther = (id: string, ms: number, trashed = true) =>
+  changed('expense', id, at(ms), { trashed });
+
+/** Adds Brisbane's Lunch for 30.00 and Taxi for 25.00, which you pay and share alone, after Dinner. */
+async function dinnerLunchAndTaxi() {
+  await addDinner();
+  await addOwnLunch();
+  await addGroupExpense({
+    group: 'Brisbane',
+    title: 'Taxi',
+    amount: '25.00',
+    payer: YOU,
+    sharers: [YOU],
+  });
+  return {
+    dinner: (await expenseTitled('Dinner')).id,
+    lunch: (await expenseTitled('Lunch')).id,
+    taxi: (await expenseTitled('Taxi')).id,
+  };
+}
+
+/** Waits until the group's screen, open on the Groups tab, shows `counts` on its Deleted Expenses row. */
+async function expectRowCounts(group: string, counts: string[]) {
+  await showGroup(group);
+  await waitFor(() => expect(deletedRow(group)).toBeDefined());
+  await waitFor(() => expect(deletedRowCounts(group)).toEqual(counts));
+}
+
+describe('GROUPS-175.1', () => {
+  test('[GROUPS-175.1] shows how many expenses another phone deleted on the Deleted Expenses row, and none once the list was opened, also after a restart', async () => {
+    const app = await startShared();
+    const brisbane = await groupId('Brisbane');
+    const { dinner, lunch } = await dinnerLunchAndTaxi();
+
+    await receive(
+      brisbane,
+      trashedByOther(dinner, LATER + 1000),
+      trashedByOther(lunch, LATER + 2000),
+    );
+
+    await expectRowCounts('Brisbane', ['2']);
+    expect(nameOf(deletedRow('Brisbane')!)).toBe(`${DELETED_EXPENSES}, 2`);
+
+    await openDeletedExpenses('Brisbane');
+    await expectDeleted(['Lunch', 'Dinner']);
+    await goBackFrom(DELETED_EXPENSES);
+
+    await expectRowCounts('Brisbane', []);
+    expect(nameOf(deletedRow('Brisbane')!)).toBe(DELETED_EXPENSES);
+    await restart(app);
+    await tapTab('Groups');
+    await expectRowCounts('Brisbane', []);
+  });
+
+  test('[GROUPS-175.1] counts none of the expenses this phone deleted, in a shared ledger or a group that is not one', async () => {
+    await startShared({ Brisbane: ['Casey', 'Blake'], Tokyo: ['Dana'] });
+    await dinnerLunchAndTaxi();
+    await addGroupExpense({
+      group: 'Tokyo',
+      title: 'Ramen',
+      amount: '12.00',
+      payer: YOU,
+      sharers: [YOU, 'Dana'],
+    });
+
+    await deleteByAction('Taxi');
+    await deleteByAction('Ramen');
+
+    await expectRowCounts('Brisbane', []);
+    await goBackFrom('Brisbane');
+    await expectRowCounts('Tokyo', []);
+    await openDeletedExpenses('Tokyo');
+    await expectDeleted(['Ramen']);
+  });
+
+  test('[GROUPS-175.1] counts an expense another phone deletes after the list was opened', async () => {
+    await startShared();
+    const brisbane = await groupId('Brisbane');
+    const { dinner, lunch, taxi } = await dinnerLunchAndTaxi();
+    await receive(
+      brisbane,
+      trashedByOther(dinner, LATER + 1000),
+      trashedByOther(lunch, LATER + 2000),
+    );
+    await showDeletedExpenses('Brisbane');
+    await expectDeleted(['Lunch', 'Dinner']);
+    await goBackFrom(DELETED_EXPENSES);
+
+    await receive(brisbane, trashedByOther(taxi, LATER + 3000));
+
+    await expectRowCounts('Brisbane', ['1']);
+  });
+
+  test('[GROUPS-175.1] counts none of what another phone deletes while Deleted Expenses is open and shows it', async () => {
+    await startShared();
+    const brisbane = await groupId('Brisbane');
+    const { taxi } = await dinnerLunchAndTaxi();
+    await showDeletedExpenses('Brisbane');
+
+    await receive(brisbane, trashedByOther(taxi, LATER + 1000));
+    await expectDeleted(['Taxi']);
+    await goBackFrom(DELETED_EXPENSES);
+
+    await expectRowCounts('Brisbane', []);
+  });
+
+  test('[GROUPS-175.1] counts again an expense it saw that another phone restored and deleted again', async () => {
+    await startShared();
+    const brisbane = await groupId('Brisbane');
+    const { dinner } = await dinnerLunchAndTaxi();
+    await receive(brisbane, trashedByOther(dinner, LATER + 1000));
+    await showDeletedExpenses('Brisbane');
+    await expectDeleted(['Dinner']);
+    await goBackFrom(DELETED_EXPENSES);
+
+    await receive(
+      brisbane,
+      trashedByOther(dinner, LATER + 2000, false),
+      trashedByOther(dinner, LATER + 3000),
+    );
+
+    await expectRowCounts('Brisbane', ['1']);
+  });
+
+  test('[GROUPS-175.1] counts nothing for an expense another phone deleted and restored before the list was opened', async () => {
+    await startShared();
+    const brisbane = await groupId('Brisbane');
+    const { dinner } = await dinnerLunchAndTaxi();
+    await receive(brisbane, trashedByOther(dinner, LATER + 1000));
+    await expectRowCounts('Brisbane', ['1']);
+
+    await receive(brisbane, trashedByOther(dinner, LATER + 2000, false));
+
+    await expectRowCounts('Brisbane', []);
+  });
+
+  test("[GROUPS-175.1] counts on each shared ledger's row only its own expenses", async () => {
+    await startShared({ Brisbane: ['Casey', 'Blake'], Tokyo: ['Dana'] });
+    const tokyo = await share('Tokyo');
+    await addDinner();
+    await addGroupExpense({
+      group: 'Tokyo',
+      title: 'Ramen',
+      amount: '12.00',
+      payer: YOU,
+      sharers: [YOU, 'Dana'],
+    });
+    const ramen = (await expenseTitled('Ramen')).id;
+
+    await receive(tokyo, trashedByOther(ramen, LATER + 1000));
+
+    await expectRowCounts('Tokyo', ['1']);
+    await goBackFrom('Tokyo');
+    await expectRowCounts('Brisbane', []);
+  });
+});
+
+test('[LEDGER-241.1] [LEDGER-243.1] lists an expense another phone deleted on Deleted Expenses, and restores it from there with an event that takes it out of the trash', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  const { dinner } = await dinnerLunchAndTaxi();
+  await receive(brisbane, trashedByOther(dinner, LATER + 1000));
+  const before = (await unsent()).length;
+
+  await restoreFromDeleted('Brisbane', 'Dinner');
+
+  await waitFor(() =>
+    expect(groupCardTitles('Brisbane')).toEqual(['Taxi', 'Lunch', 'Dinner']),
+  );
+  const sent = await unsent();
+  expect(sent).toHaveLength(before + 1);
+  expect(sent.at(-1)?.content).toMatchObject({
+    type: 'expense',
+    id: dinner,
+    units: { trashed: { value: false } },
+  });
+});
+
+test('[LEDGER-244.1] takes the stamp of the event that moved an expense to the trash on another phone as when it was written, and puts it under Older once that is over 30 days ago', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  const { dinner } = await dinnerLunchAndTaxi();
+  setClock(START + 3_000_000_000);
+
+  await receive(brisbane, trashedByOther(dinner, START + 120_000));
+  await deleteByAction('Taxi');
+  await showDeletedExpenses('Brisbane');
+
+  await expectDeleted(['Taxi', 'Dinner']);
+  const lines = deletedLines();
+  expect(lines.indexOf('Taxi')).toBeLessThan(lines.indexOf(OLDER));
+  expect(lines.indexOf(OLDER)).toBeLessThan(lines.indexOf('Dinner'));
 });

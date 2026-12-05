@@ -381,7 +381,7 @@ describe('SHARING-393.2', () => {
     await comesToRest();
     await msPass(60_000);
 
-    // Once as the app opens (SHARING-210.1), once as the connection opens, and no third.
+    // Once as the app opens (SHARING-210.2), once as the connection opens, and no third.
     expect(asked()).toHaveLength(before + 3);
   });
 
@@ -432,7 +432,7 @@ describe('SHARING-393.2', () => {
     await comesToRest();
 
     expect(attemptsOn(CODE_A)).toHaveLength(2);
-    // Once as the app opens (SHARING-210.1), and once as the connection opens.
+    // Once as the app opens (SHARING-210.2), and once as the connection opens.
     expect(asked()).toHaveLength(before + 2);
   });
 

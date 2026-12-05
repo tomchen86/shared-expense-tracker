@@ -938,7 +938,7 @@ WHEN 使用者在讀不出本機資料的畫面按「Try Again」，the mobile a
 
 ### Requirement: SHELL-62.1 Settings 根畫面讀不出時不顯示數量
 
-IF Settings 根畫面讀不出「Archived Groups」或「Trash」那一列的數量要用的本機資料，THEN the mobile app SHALL 照常顯示 Settings 根畫面，只讓那一列不顯示數量，無障礙名稱是「Archived groups」或「Trash」（GROUPS-51.1、LEDGER-76.1），不顯示 SHELL-60.1 的錯誤；名字欄位、外觀選項和三個入口列都照常能用。Settings 根畫面回到前景時再讀一次，讀完就顯示數量。
+IF Settings 根畫面讀不出「Archived Groups」或「Trash」那一列的數量要用的本機資料，THEN the mobile app SHALL 照常顯示 Settings 根畫面，只讓那一列不顯示數量，無障礙名稱是「Archived groups」或「Trash」（GROUPS-51.1、LEDGER-76.2），不顯示 SHELL-60.1 的錯誤；名字欄位、外觀選項和三個入口列都照常能用。Settings 根畫面回到前景時再讀一次，讀完就顯示數量。
 
 #### Scenario: 都讀不出
 
