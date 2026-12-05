@@ -39,7 +39,7 @@ module.exports = {
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
     './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98 },
     './apps/mobile/src/ledger/use-expense-form.ts': { branches: 92.7 },
-    './apps/mobile/src/ledger/use-expenses.ts': { branches: 95.23 },
+    './apps/mobile/src/ledger/use-expenses.ts': { branches: 95.65 },
     './apps/mobile/src/ledger/expense-screen.tsx': { branches: 100 },
     './apps/mobile/src/ledger/expenses-screen.tsx': { branches: 100 },
     // What a list shows, counts and totals, and the sums of each group's amounts, which the
