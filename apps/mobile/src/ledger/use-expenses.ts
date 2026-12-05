@@ -95,7 +95,8 @@ export function expenseViews(
   const current = new Map(categories.map((item) => [item.id, item]));
   return rows.map((expense) => {
     const category = current.get(expense.category.id);
-    const cardCategory = category ?? expense.category;
+    // The category as it is now, or as the expense stored it when it is gone.
+    const cardCategory = { ...expense.category, ...category };
     const group = groups.find((item) => item.id === expense.spaceId);
     const members = group ? [...group.members, ...group.formerMembers] : [];
     const own = new Set([

@@ -51,5 +51,5 @@ export async function countUnseenDeletions(
        AND NOT EXISTS (SELECT 1 FROM seen_deletions s WHERE s.expenseId = e.id)`,
     [groupId],
   );
-  return row?.count ?? 0;
+  return row.count;
 }
