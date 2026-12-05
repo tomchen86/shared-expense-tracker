@@ -1410,6 +1410,34 @@ describe('SHARING-326.1', () => {
     expect(await isMemberDevice(brisbane, asked.N)).toBe(false);
   });
 
+  test('[SHARING-326.1] reports no answer, and sends no takeover again, when the other snapshot it uploads gets no answer', async () => {
+    const world = await newPhoneAsks();
+    const { invite, taylor, brisbane, D, N, request } = world;
+    expect(request.takeover).toBe(true);
+    const from = mark();
+    // The first snapshot is one chunk. Once the API has stored it, the takeover is
+    // refused for having no snapshot, and the chunk of the other snapshot gets no answer.
+    whenAnswered('PUT', async () => {
+      answerNext('POST', 404, { error: 'no-snapshot' });
+      noAnswerTo('PUT');
+    });
+
+    expect(await approve(invite, request)).toEqual({ outcome: 'no-answer' });
+
+    expect(await takeoversBy(taylor, from)).toHaveLength(1);
+    const chunks = (await sentBy(taylor, from)).filter(
+      (sending) =>
+        sending.method === 'PUT' && pathOf(sending).includes('/snapshots/'),
+    );
+    expect(chunks.map(({ reached }) => reached)).toEqual([true, false]);
+    expect(await requestOnApi(invite.code, N)).toBeDefined();
+    expect(await isMemberDevice(brisbane, D)).toBe(true);
+    expect(await isMemberDevice(brisbane, N)).toBe(false);
+    expect(secureStoreEntry(taylor, keyEntry(brisbane, 2))).toBeUndefined();
+    // The request is still listed, and the next Approve goes through.
+    expect(await approve(invite, await listedFor(invite, N))).toEqual(APPROVED);
+  });
+
   test('[SHARING-326.1] gives up when the API says a second time that it holds no snapshot', async () => {
     const world = await newPhoneAsks();
     const { invite, taylor, brisbane, D, request } = world;

@@ -2493,6 +2493,38 @@ describe('SHARING-321.1', () => {
       expect.stringContaining(deviceIdOnPhone()!),
     ]);
   });
+
+  test('[SHARING-321.1] [SHARING-141.2] says that it cannot send, and does not ask about the read-only copy, when the local data cannot take the new identity', async () => {
+    await startAt({ Brisbane: ['Casey', 'Blake'] });
+    await invited('Brisbane');
+    await closeInvite();
+    goOffline();
+    await addMember('Dana');
+    await leaveMembers('Brisbane');
+    goOnline();
+    await becomesACopy('Brisbane');
+    const lost = deviceIdOnPhone();
+    expect(lost).toBeDefined();
+    loseTheSeed();
+    const link = await othersInvite();
+    await tapTab('Settings');
+    await openLink(link);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    await pressInJoin('Casey');
+    const shown = alertsShown().length;
+    const sent = received().length;
+    const stored = secureStoreEntries();
+    failWrites();
+
+    await pressInJoin(SEND);
+
+    allowWrites();
+    expect(alertsShown().slice(shown)).toEqual([[UNABLE_TO_SEND, WENT_WRONG]]);
+    expect(received()).toHaveLength(sent);
+    expect(deviceIdOnPhone()).toBe(lost);
+    expect(secureStoreEntries()).toEqual(stored);
+    expect(rowsWith(CODE_B)).toEqual([]);
+  });
 });
 
 // Cancelling
