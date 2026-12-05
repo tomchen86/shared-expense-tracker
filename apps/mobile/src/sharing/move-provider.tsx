@@ -13,7 +13,7 @@ import {
   isTransferVerificationCode,
   readTransferPairingCode,
 } from '@shared-expense/domain/crypto';
-import { counted, exportedWhen } from '../backup/use-backup';
+import { counted, exportedWhen, listed } from '../backup/use-backup';
 import { useLocalDatabase, useReloadLocalData } from '../shell';
 import { useDisplayLocale } from '../ui/use-display-locale';
 import {
@@ -66,6 +66,16 @@ const RECEIVE_FAILURES: Record<ReceiveMoveFailure, [string, string]> = {
     'Your data could not be moved. Your data was not changed.',
   ],
 };
+
+/** What a new phone that is in shared ledgers says instead of replacing its data (SHARING-394.1). */
+const leaveFirst = (groups: string[]): [string, string] => [
+  'Leave Shared Groups First',
+  `This phone is still a member of ${listed(groups)}, and moving the data here would remove ${
+    groups.length === 1
+      ? 'that group from it. Leave the group first'
+      : 'those groups from it. Leave them first'
+  }, then try again.`,
+];
 
 const SEND_FAILURES: Record<SendMoveFailure, [string, string]> = {
   offline: [UNABLE_TO_MOVE, CONNECT],
@@ -229,6 +239,8 @@ export function MoveProvider({ children }: { children: ReactNode }) {
             cancelled,
           });
           if (result.outcome === 'cancelled') return;
+          if (result.outcome === 'member')
+            return () => Alert.alert(...leaveFirst(result.groups));
           if (result.outcome !== 'failed') return reloadData();
           return () => Alert.alert(...RECEIVE_FAILURES[result.reason]);
         });

@@ -110,6 +110,11 @@ export type ReceiveMoveResult =
   | { outcome: 'not-moved' }
   /** The user cancelled: nothing was written. */
   | { outcome: 'cancelled' }
+  /**
+   * Nothing was written: the phone is in these shared ledgers, oldest first, which the data
+   * would remove from it (SHARING-394.1).
+   */
+  | { outcome: 'member'; groups: string[] }
   /** Nothing was written. */
   | { outcome: 'failed'; reason: ReceiveMoveFailure };
 
@@ -882,12 +887,21 @@ async function receiveThrough(
       )
     )
       return end(failed('unusable'));
+    // A phone that joined a shared ledger since its QR code showed, by a request that was
+    // approved meanwhile, is not replaced: the API would go on counting it in that group
+    // (SHARING-394.1). It is asked again once Replace is pressed.
+    const memberOf = async () =>
+      (await sharedLedgersIn(database)).map(({ name }) => name);
+    let groups = await memberOf();
+    if (groups.length > 0) return end({ outcome: 'member', groups });
     const agreed = await steps.confirm({
       exportedAtMs: summary.exportedAt.getTime(),
       groups: summary.groups,
       expenses: summary.expenses,
     });
     if (!agreed) return end({ outcome: 'cancelled' });
+    groups = await memberOf();
+    if (groups.length > 0) return end({ outcome: 'member', groups });
     steps.progress?.('finishing');
 
     // The keys come first: replaced data never lacks them (SHARING-352.2).
