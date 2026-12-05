@@ -127,8 +127,8 @@ const NONE: readonly string[] = [];
 
 /**
  * What `read` reads from the local data: undefined until the first read, then read again when
- * the screen comes into focus or leaves it, when the expenses change, also while another screen
- * covers this one (after the screen in sight), and whenever `key` changes. A later read wins over one started before it. With
+ * the screen comes back into focus, when the expenses change, also while another screen covers
+ * this one (after the screen in sight), and whenever `key` changes. A later read wins over one started before it. With
  * each read, `placed`: the IDs of the expenses the user added in New Expense or put back from the
  * trash on this phone since the read before (LEDGER-117.2); `read` gets them too. Every read brings
  * a new array. `key` is the one the data was read for. While `enabled` is false nothing is read,
@@ -153,12 +153,13 @@ export function useExpenseRead<T>(
     placed: readonly string[];
   }>();
   const [error, setError] = useState<unknown>();
-  // Kept through the reads that a change of focus starts over, until one read is shown.
+  // Kept through the reads that a later one starts over, until one read is shown.
   const waiting = useRef<string[]>([]);
-  const latest = useRef({ read, identity });
+  const latest = useRef({ read, identity, focused });
   useLayoutEffect(() => {
-    latest.current = { read, identity };
+    latest.current = { read, identity, focused };
   });
+  const readAgain = useRef<() => void>(undefined);
 
   useEffect(() => {
     if (!enabled) return;
@@ -183,26 +184,29 @@ export function useExpenseRead<T>(
         },
       );
     }
+    readAgain.current = () => refresh();
     // A screen that another one covers queues its read after those of the screen in sight,
     // since the database reads one at a time (ADR-0006).
     const unsubscribe = subscribeToExpenses(database, (leftTrash, placed) => {
-      if (focused) refresh(leftTrash, placed);
+      if (latest.current.focused) refresh(leftTrash, placed);
       else void Promise.resolve().then(() => refresh(leftTrash, placed));
     });
     refresh();
     return () => {
       active = false;
+      readAgain.current = undefined;
       unsubscribe();
     };
-  }, [
-    database,
-    personalSpaceId,
-    personalParticipantId,
-    userId,
-    focused,
-    key,
-    enabled,
-  ]);
+  }, [database, personalSpaceId, personalParticipantId, userId, key, enabled]);
+
+  // Read again when the screen comes back into focus, and not when another screen covers it:
+  // every read renders the screen again, and under a sheet that opens, the sheet's own
+  // scrolling waited for those renders.
+  const wasFocused = useRef(focused);
+  useEffect(() => {
+    if (focused && !wasFocused.current) readAgain.current?.();
+    wasFocused.current = focused;
+  }, [focused]);
 
   if (error && throwOnError) throw error;
   return { data: state?.data, key: state?.key, placed: state?.placed ?? NONE };
