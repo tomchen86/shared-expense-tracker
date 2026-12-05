@@ -1551,6 +1551,75 @@ describe('SHARING-288.1', () => {
     );
     expect(approvals(from)).toEqual([]);
   });
+
+  /** What the phone holds of Brisbane's members named `name`, former ones too: each ID and whether it is removed. */
+  const namedInBrisbane = (name: string) =>
+    (everything().group_members as string[])
+      .map(
+        (row) =>
+          JSON.parse(row) as { id: string; name: string; removed: number },
+      )
+      .filter((member) => member.name === name)
+      .map(({ id, removed }) => ({ id, removed: removed === 1 }));
+
+  test('[SHARING-288.1] asks about the former member who was removed last, and adds that one back, when two former members have the name', async () => {
+    const { row, blake, brisbane } = await someoneAsksAfterBlakeLeft();
+    const second = 'b1a4e000-0000-4000-8000-00000000000b';
+    // Another phone added a second Blake and removed him, after this phone removed the first.
+    otherPhoneUploads(
+      brisbane,
+      created('member', second, otherStamp(LATER + 60_000), {
+        name: 'Blake',
+        removed: false,
+      }),
+      changed('member', second, otherStamp(LATER + 61_000), { removed: true }),
+    );
+    await syncs();
+    await leaveMembers('Brisbane');
+    await showMembers('Brisbane');
+    await waitFor(() => expect(membersShown()[0]).toBe(row));
+    const menu = await tapMember(row);
+    const from = received().length;
+    const shown = alertsShown().length;
+
+    await menu!.choose(APPROVE);
+    expect(alertsShown().slice(shown)).toEqual([addBackAlert('Blake')]);
+    await pressAlertButton('Add Back');
+
+    await waitFor(() => expect(approvals(from)).toHaveLength(1));
+    await waitFor(() => expect(membersShown()).toContain('Blake, Joined'));
+    const blakes = namedInBrisbane('Blake');
+    expect(blakes).toHaveLength(2);
+    expect(blakes).toContainEqual({ id: blake, removed: true });
+    expect(blakes).toContainEqual({ id: second, removed: false });
+  });
+
+  test('[SHARING-288.1] approves a new member without asking when only the sync before the approval brings a former member with the name', async () => {
+    const { row, brisbane } = await someoneAsksAfterBlakeLeft('Evan');
+    const former = 'e0a40000-0000-4000-8000-00000000000e';
+    const menu = await tapMember(row);
+    const from = received().length;
+    const shown = alertsShown().length;
+    // The phone has not downloaded these yet: the approval's own sync brings them.
+    otherPhoneUploads(
+      brisbane,
+      created('member', former, otherStamp(LATER + 60_000), {
+        name: 'Evan',
+        removed: false,
+      }),
+      changed('member', former, otherStamp(LATER + 61_000), { removed: true }),
+    );
+
+    await menu!.choose(APPROVE);
+
+    await waitFor(() => expect(approvals(from)).toHaveLength(1));
+    await waitFor(() => expect(membersShown()).toContain('Evan, Joined'));
+    expect(alertsShown().slice(shown)).toEqual([]);
+    const evans = namedInBrisbane('Evan');
+    expect(evans).toHaveLength(2);
+    expect(evans).toContainEqual({ id: former, removed: true });
+    expect(evans.filter(({ removed }) => !removed)).toHaveLength(1);
+  });
 });
 
 describe('SHARING-323.1', () => {

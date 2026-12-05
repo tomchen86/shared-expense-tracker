@@ -149,11 +149,9 @@ module.exports = {
     // read-only copy with its deletion, the keys of a join that has not finished, and what
     // got its paths on the screens: Members, the group a screen reads, the import's check,
     // and the categories of a copy.
-    // Some branches left are cases the spec states and no acceptance test reaches: a
-    // revocation the API does not answer (SHARING-284.1), a rotation nobody leaves in
-    // (SHARING-271.1), a third refusal for the key epoch (SHARING-274.1), a refusal for an
-    // epoch whose key the phone holds (SHARING-275.1), and a second page of boxes
-    // (SHARING-278.1).
+    // One branch left is a case the spec states and no acceptance test reaches: a
+    // revocation that gets no answer (SHARING-284.1). Without the line that skips it the
+    // phone still keeps the invite, so no test could tell.
     // The others are guards: an identity, an address, a group or a record that is gone in
     // the middle, a malformed answer, an event that fails its own check, a group that is
     // no copy handed to the deletion, a press while another action runs, a screen closed

@@ -968,6 +968,23 @@ describe('SHARING-226.2', () => {
     expect(everything().group_members).toEqual(groupMembers);
   });
 
+  test('[SHARING-226.2] does not ask again when Try Again sends a request that was confirmed and could not be sent', async () => {
+    await formOverOwnCopy();
+    goOffline();
+    await pressInJoin(SEND);
+    await pressAlertButton(SEND);
+    await waitFor(() => expect(joinLines()).toContain('Try Again'));
+    expect(sendings()).toEqual([]);
+    goOnline();
+    const shown = alertsShown().length;
+
+    await pressInJoin('Try Again');
+
+    await waitFor(() => expect(joinLines()).toContain(WAITING));
+    expect(alertsShown()).toHaveLength(shown);
+    expect(sendings()).toHaveLength(1);
+  });
+
   test('[SHARING-226.2] sends nothing, and keeps the form as it was, when Cancel is pressed in that alert', async () => {
     await formOverOwnCopy();
     const before = everything();
