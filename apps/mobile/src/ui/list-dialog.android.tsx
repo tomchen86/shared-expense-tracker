@@ -74,8 +74,11 @@ export function ListDialog({
                     matchContents={{ vertical: true }}
                     modifiers={[fillMaxWidth()]}
                   >
-                    {/* TalkBack reads the button; tests find the row by its text. */}
-                    <View style={styles.row}>
+                    {/*
+                      TalkBack reads the button, and the press goes to it: the hosted view
+                      takes no touch. Tests find the row by its text.
+                    */}
+                    <View pointerEvents="none" style={styles.row}>
                       <Text
                         accessibilityRole="button"
                         accessibilityLabel={name}
@@ -107,14 +110,16 @@ export function ListDialog({
               ]}
             >
               <RNHostView matchContents>
-                <Text
-                  accessibilityRole="button"
-                  accessibilityLabel="Cancel"
-                  importantForAccessibility="no"
-                  style={[styles.cancel, { color: colors.accent }]}
-                >
-                  Cancel
-                </Text>
+                <View pointerEvents="none">
+                  <Text
+                    accessibilityRole="button"
+                    accessibilityLabel="Cancel"
+                    importantForAccessibility="no"
+                    style={[styles.cancel, { color: colors.accent }]}
+                  >
+                    Cancel
+                  </Text>
+                </View>
               </RNHostView>
             </TextButton>
           </Column>
