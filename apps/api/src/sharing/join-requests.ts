@@ -4,6 +4,7 @@ import type {
   JoinRequestResponse,
 } from '@shared-expense/domain/api';
 import type { Sql } from '../database/connect';
+import type { RoomNews } from '../sync/room-news';
 
 const MAX_REQUESTS_PER_INVITE = 20;
 
@@ -13,6 +14,8 @@ export function putJoinRequest(
   deviceId: string,
   { request }: JoinRequestBody,
   now: () => number,
+  /** Gets the notice to the group's member devices when the request changes (SHARING-391.1). */
+  news: RoomNews,
 ): Promise<JoinRequestResponse | JoinRequestRefusal> {
   return sql.begin<JoinRequestResponse | JoinRequestRefusal>(
     'isolation level read committed',
@@ -33,15 +36,26 @@ export function putJoinRequest(
         WHERE group_id = ${invite.group_id} AND device_id = ${deviceId}`;
       if (member) return { error: 'already-a-member' };
 
-      // The device can replace its own content even when every place is taken.
-      const [stored] = await tx`
+      // The device can replace its own content even when every place is taken. What it
+      // held before is read in the statement's own snapshot.
+      const [stored] = await tx<{ changed: boolean }[]>`
+        WITH before AS (
+          SELECT content FROM invite_join_requests
+          WHERE code = ${code} AND device_id = ${deviceId}
+        )
         INSERT INTO invite_join_requests (code, device_id, received_at_ms, content)
         SELECT ${code}, ${deviceId}, ${receivedAtMs}, decode(${request}, 'hex')
         WHERE (SELECT count(*) FROM invite_join_requests
                WHERE code = ${code} AND device_id <> ${deviceId}) < ${MAX_REQUESTS_PER_INVITE}
         ON CONFLICT (code, device_id) DO UPDATE SET content = EXCLUDED.content
-        RETURNING code`;
-      return stored ? { code } : { error: 'requests-full' };
+        RETURNING NOT EXISTS (
+          SELECT FROM before WHERE before.content = decode(${request}, 'hex')
+        ) AS changed`;
+      if (!stored) return { error: 'requests-full' };
+      if (stored.changed) {
+        await news.toMembers(tx, invite.group_id, 'requests');
+      }
+      return { code };
     },
   );
 }
@@ -56,6 +70,8 @@ export function cancelJoinRequest(
   code: string,
   deviceId: string,
   now: () => number,
+  /** Gets the notices of a cancelled request (SHARING-391.1). */
+  news: RoomNews,
 ): Promise<JoinRequestResponse | JoinRequestRefusal> {
   return sql.begin<JoinRequestResponse | JoinRequestRefusal>(
     'isolation level read committed',
@@ -80,9 +96,14 @@ export function cancelJoinRequest(
         LIMIT 1`;
       if (member) return { error: 'already-a-member' };
       if (active) {
-        await tx`
+        const cancelled = await tx`
           DELETE FROM invite_join_requests
-          WHERE code = ${code} AND device_id = ${deviceId}`;
+          WHERE code = ${code} AND device_id = ${deviceId}
+          RETURNING code`;
+        if (cancelled.length > 0) {
+          await news.toMembers(tx, invite.group_id, 'requests');
+          news.closeApplicants(invite.group_id, { code, deviceId });
+        }
       }
       return { code };
     },

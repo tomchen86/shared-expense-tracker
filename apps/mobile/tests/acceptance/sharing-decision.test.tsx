@@ -87,6 +87,7 @@ import {
   wantsToTakeOver,
   withdraws,
 } from './sharing-decision-app';
+import { keepAnswersBack } from './sharing-invite-app';
 import { settle } from './shell-appearance-app';
 import { tapTab } from './shell-tabs-app';
 import {
@@ -806,6 +807,44 @@ describe('SHARING-190.2', () => {
     );
     await expectMembers([YOU, 'Casey', 'Blake', 'Dana, Joined', 'Add Member']);
   });
+
+  const isApproval = ({ method, path }: { method: string; path: string }) =>
+    method === 'POST' && /\/requests\/[^/]+\/approval$/.test(path);
+
+  test('[SHARING-190.2] [SHARING-202.1] does not let a list that was on its way when the approval began replace the requests while it approves, and lists again once the API has answered', async () => {
+    await startWithInvite();
+    await asks();
+    await syncs();
+    // Evan's request reaches the API after the phone listed: only the next list has it.
+    await asks({ name: 'Evan', deviceId: E, userId: EVAN_USER });
+    holdDecisions('list');
+    const opened = received().length;
+    await showMembers('Brisbane');
+    await expectMembers([DANA_ROW, ...MEMBERS]);
+    await waitFor(() => expect(lists(opened)).toHaveLength(1));
+    const answerApproval = keepAnswersBack(isApproval);
+    const menu = await tapMember(DANA_ROW);
+    await menu!.choose(APPROVE);
+    await waitFor(() => expect(approvals(opened)).toHaveLength(1));
+    await waitFor(() => expect(membersShown()[0]).toBe(`Dana, ${APPROVING}`));
+
+    // The list that Members sent as it opened is answered now, with Dana's and Evan's.
+    await releaseDecisions();
+    await settle();
+
+    expect(membersShown()).toEqual([`Dana, ${APPROVING}`, ...MEMBERS]);
+
+    await answerApproval();
+
+    await expectMembers([
+      `Evan, ${NEW_MEMBER}`,
+      YOU,
+      'Casey',
+      'Blake',
+      'Dana, Joined',
+      'Add Member',
+    ]);
+  });
 });
 
 describe('SHARING-192.1', () => {
@@ -1382,7 +1421,7 @@ describe('SHARING-204.1', () => {
     await waitFor(() => expect(lists(from)).toHaveLength(1));
 
     await secondsPass(65);
-    // The open Members may have listed again on its timer since (SHARING-290.2).
+    // Whatever the open Members has listed since is counted from here.
     const sent = lists(from).length;
     await leaveMembers('Brisbane');
     await showMembers('Brisbane');

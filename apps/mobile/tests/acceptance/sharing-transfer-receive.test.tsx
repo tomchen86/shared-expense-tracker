@@ -73,6 +73,7 @@ import {
   removeSecureStoreEntry,
   removeWorld,
   resetWorld,
+  roomsAre,
   secureStoreEntries,
   secureStoreWorks,
   seedBehind,
@@ -84,8 +85,24 @@ import {
   startDecisionApi,
   syncs,
 } from './sharing-decision-app';
-import { keepAnswersBack, requestsHold } from './sharing-invite-app';
+import {
+  keepAnswersBack,
+  requestsHold,
+  startInviteApi,
+} from './sharing-invite-app';
 import { forgetLinks } from './sharing-invite-link-app';
+import {
+  BRISBANE_ID as INVITED_ID,
+  BRISBANE_LINK,
+  CODE_A,
+  WAITING as WAITING_FOR_APPROVAL,
+  brisbaneInvites,
+  joinLines,
+  openLink,
+  send as sendRequest,
+  typeName,
+} from './sharing-join-app';
+import { closeJoin, memberApproves } from './sharing-outcome-app';
 import {
   LEAVE,
   LEAVE_GROUP,
@@ -189,6 +206,14 @@ import {
 } from './shell-appearance-app';
 import { selectedTab, tapTab } from './shell-tabs-app';
 import { changed, created, relayed } from './sync-app';
+import {
+  LEDGER,
+  REQUESTS,
+  attemptsOn,
+  attemptsSoFar,
+  comesToRest,
+  roomTells,
+} from './sync-doorbell-app';
 import { OTHER_DEVICE, startEventApi } from './sync-screens-app';
 import { pullDown } from './sync-status-app';
 
@@ -2495,5 +2520,235 @@ describe('SHARING-387.1', () => {
     expect(alertsShown()).toHaveLength(before + 1);
     expect(tablesBut(phone, 'device_identity')).toEqual(data);
     expect(temporaryFiles(phone)).toEqual([]);
+  });
+});
+
+// The doorbell and data that comes in whole (docs/specs/sync/spec.md, SYNC-370.2). In the
+// tests above the API has no room, as everywhere a test does not say otherwise; here it
+// has rooms, and takes every signed upgrade.
+describe('SYNC-370.2', () => {
+  /**
+   * `ready()`, and a mark to read this phone's connections from. `ready()` starts Dana's
+   * own app to export her data: Brisbane is a shared ledger there, so that app connects
+   * to Brisbane's room and closes the connection as it is closed (SYNC-370.2). The world
+   * keeps the connections of every phone, so the tests read the ones begun after it.
+   */
+  async function readyWithRooms(options?: Options) {
+    roomsAre('open');
+    const made = await ready(options);
+    return { ...made, mine: attemptsSoFar() };
+  }
+
+  /** Waits until the last connection to the room of `group` begun since `from` is open, and resolves with it. */
+  async function expectDoorbell(group: string, from: number) {
+    await waitFor(() =>
+      expect(attemptsOn(group, from).at(-1)?.state).toBe('open'),
+    );
+    return attemptsOn(group, from).at(-1)!;
+  }
+
+  /** The connections to the room of `group` begun since `from` that are open now. */
+  const openOn = (group: string, from: number) =>
+    attemptsOn(group, from).filter(({ state }) => state === 'open');
+
+  const downloadsOf = (group: string, from: number) =>
+    linesSince(from).filter((line) =>
+      line.startsWith(`GET /groups/${group}/events`),
+    );
+
+  test('[SYNC-370.2] [SYNC-371.1] connects to the room of a ledger a move brought once the transfer is finished, as the device it now is there, and syncs it', async () => {
+    const { dana, brisbane, phone, from, mine } = await readyWithRooms();
+    await toConfirmation(dana);
+    expect(attemptsOn(brisbane, mine)).toEqual([]);
+
+    await replace();
+
+    const connection = await expectDoorbell(brisbane, mine);
+    await comesToRest();
+    expect(finishes()).toHaveLength(1);
+    expect(openOn(brisbane, mine)).toHaveLength(1);
+    expect(connection.request.deviceId).toBe(await deviceOn(phone));
+    expect(downloadsOf(brisbane, from).length).toBeGreaterThan(0);
+  });
+
+  test('[SYNC-370.2] opens no connection for a ledger that waits to finish a move, when its data comes in and when the app starts again, and connects it once the transfer is finished', async () => {
+    const { dana, brisbane, phone, app, mine } = await readyWithRooms();
+    const restore = noNetworkFor(isFinish);
+    await toConfirmation(dana);
+
+    await replace();
+    await comesToRest();
+    await msPass(30_000);
+
+    expect(attemptsOn(brisbane, mine)).toEqual([]);
+
+    await close(app);
+    await startOn(phone);
+    await comesToRest();
+    await msPass(30_000);
+
+    expect(attemptsOn(brisbane, mine)).toEqual([]);
+    expect(finishes()).toEqual([]);
+
+    restore();
+    await syncs();
+
+    await waitFor(() => expect(finishes()).toHaveLength(1));
+    await expectDoorbell(brisbane, mine);
+    await comesToRest();
+    expect(openOn(brisbane, mine)).toHaveLength(1);
+  });
+
+  test('[SYNC-370.2] closes every connection when an import replaces the data, opens none for the ledgers the file holds and sends the API nothing, and connects them when the app next comes to the front', async () => {
+    const { dana, brisbane, mine } = await readyWithRooms();
+    await toConfirmation(dana);
+    await replace();
+    await expectDoorbell(brisbane, mine);
+    await tapTab('Settings');
+    const exported = await exportData();
+    // Left and opened again, as the other tests that import a file of this phone's do.
+    await syncs();
+    const connection = await expectDoorbell(brisbane, mine);
+    await comesToRest();
+    const attempts = attemptsOn(brisbane, mine).length;
+    await tapTab('Settings');
+    const before = mark();
+
+    await importFile(exported.copy);
+
+    // Brisbane is a shared ledger of the file, and of this phone as before (BACKUP-29.1).
+    expect(connection.state).toBe('closed by the app');
+    await msPass(HOUR);
+    expect(attemptsOn(brisbane, mine)).toHaveLength(attempts);
+    expect(linesSince(before)).toEqual([]);
+
+    await syncs();
+
+    await expectDoorbell(brisbane, mine);
+    expect(attemptsOn(brisbane, mine)).toHaveLength(attempts + 1);
+    expect(downloadsOf(brisbane, before).length).toBeGreaterThan(0);
+  });
+
+  /**
+   * A new phone has taken in Dana's data, whose one shared ledger is Osaka, and the
+   * transfer is finished: all of its data was replaced since the app opened. Then Brisbane
+   * of the invite tests invites it, and it sends its request to join.
+   */
+  async function asksAfterAMove() {
+    const made = await readyWithRooms({
+      shared: { Osaka: ['Taylor', 'Casey', 'Blake'] },
+    });
+    await toConfirmation(made.dana);
+    await replace();
+    await expectDoorbell(made.dana.groups.Osaka, made.mine);
+    await comesToRest();
+    startInviteApi();
+    brisbaneInvites();
+    await openLink(BRISBANE_LINK);
+    await sendRequest();
+    await waitFor(() => expect(joinLines()[0]).toBe(WAITING_FOR_APPROVAL));
+    return made;
+  }
+
+  test('[SHARING-393.2] [SYNC-370.2] connects for a request sent after a move replaced the data, with the app neither started again nor brought back to the front', async () => {
+    const { mine } = await asksAfterAMove();
+
+    await expectDoorbell(CODE_A, mine);
+
+    expect(attemptsOn(CODE_A, mine)).toHaveLength(1);
+  });
+
+  test('[SYNC-370.2] connects a group the phone joins after a move replaced the data, with the app neither started again nor brought back to the front', async () => {
+    const { phone, mine } = await asksAfterAMove();
+    await closeJoin();
+    memberApproves();
+
+    // Opening the request asks about it (SHARING-210.1), and the phone joins.
+    await openLink(BRISBANE_LINK);
+    await waitFor(async () =>
+      expect(
+        (await onPhone(phone, (database) => listGroups(database), true)).map(
+          ({ id }) => id,
+        ),
+      ).toContain(INVITED_ID),
+    );
+
+    await expectDoorbell(INVITED_ID, mine);
+  });
+
+  test('[SYNC-372.1] drops the sync a notice is waiting to start when an import replaces the data: the API hears nothing afterwards', async () => {
+    const { dana, brisbane, mine } = await readyWithRooms();
+    await toConfirmation(dana);
+    await replace();
+    await expectDoorbell(brisbane, mine);
+    await tapTab('Settings');
+    const exported = await exportData();
+    await syncs();
+    await expectDoorbell(brisbane, mine);
+    await comesToRest();
+    await tapTab('Settings');
+    const from = mark();
+    await roomTells(brisbane, LEDGER);
+    const told = Date.now();
+    await waitFor(() => expect(downloadsOf(brisbane, from)).toHaveLength(1));
+    await msPass(1_000);
+    await roomTells(brisbane, LEDGER);
+    const before = mark();
+
+    await importFile(exported.copy);
+
+    // The import was done while the second notice still waited out its 5 seconds.
+    expect(Date.now() - told).toBeLessThan(5_000);
+    await msPass(HOUR);
+    expect(linesSince(before)).toEqual([]);
+  });
+
+  test('[SHARING-393.2] [SYNC-370.2] closes the connection of a request when an import replaces the data, drops the question a notice is waiting to ask, and connects for the request the file holds when the app next comes to the front', async () => {
+    roomsAre('open');
+    await startNewPhone();
+    const mine = attemptsSoFar();
+    startInviteApi();
+    brisbaneInvites();
+    await openLink(BRISBANE_LINK);
+    // A phone that is new has no name yet, and a request needs one.
+    await typeName('Dana');
+    await sendRequest();
+    await waitFor(() => expect(joinLines()[0]).toBe(WAITING_FOR_APPROVAL));
+    await closeJoin();
+    await expectDoorbell(CODE_A, mine);
+    await tapTab('Settings');
+    const exported = await exportData();
+    await syncs();
+    const connection = await expectDoorbell(CODE_A, mine);
+    await comesToRest();
+    await tapTab('Settings');
+    const attempts = attemptsOn(CODE_A, mine).length;
+    const asking = () =>
+      linesSince(0).filter((line) => line === `GET /invites/${CODE_A}/request`)
+        .length;
+    const asked = asking();
+    await roomTells(CODE_A, REQUESTS);
+    const told = Date.now();
+    await waitFor(() => expect(asking()).toBe(asked + 1));
+    await msPass(1_000);
+    await roomTells(CODE_A, REQUESTS);
+
+    await importFile(exported.copy);
+    await comesToRest();
+
+    // The import was done while the second notice still waited out its 5 seconds.
+    expect(Date.now() - told).toBeLessThan(5_000);
+    expect(connection.state).toBe('closed by the app');
+    // Whatever the app asks as it shows the imported data, the question that waited is
+    // not asked when its 5 seconds are up, nor anything else in the hour after.
+    const shown = mark();
+    await msPass(HOUR);
+    expect(linesSince(shown)).toEqual([]);
+    expect(attemptsOn(CODE_A, mine)).toHaveLength(attempts);
+
+    await syncs();
+
+    await expectDoorbell(CODE_A, mine);
+    expect(attemptsOn(CODE_A, mine)).toHaveLength(attempts + 1);
   });
 });

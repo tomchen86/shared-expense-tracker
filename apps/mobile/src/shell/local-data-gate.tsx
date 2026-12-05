@@ -22,6 +22,7 @@ import {
 } from '../storage';
 import { useSyncTriggers } from '../sync/use-sync-triggers';
 import { watchReceivedRequests } from '../sharing/received-requests';
+import { useDoorbell } from '../sharing/use-doorbell';
 import { watchInviteCards } from '../sharing/refresh-invite-card';
 import { applyAppearanceOption, type AppearanceOption } from '../ui/appearance';
 import {
@@ -171,6 +172,7 @@ export function LocalDataGate({
   const readyDatabase =
     startup.status === 'ready' ? startup.data.database : undefined;
   useSyncTriggers(readyDatabase);
+  useDoorbell(readyDatabase);
   useEffect(
     () => readyDatabase && watchInviteCards(readyDatabase),
     [readyDatabase],

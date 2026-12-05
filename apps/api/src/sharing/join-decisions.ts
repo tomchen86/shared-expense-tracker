@@ -20,6 +20,7 @@ import {
   storeLockedGroupEvents,
   type EventApiRefusal,
 } from '../sync/groups';
+import type { RoomNews } from '../sync/room-news';
 import { checkRotation, storeRotation } from './removal';
 
 // Answering join requests (ADR-0039): a member device lists its group's requests, rejects
@@ -90,6 +91,8 @@ export function rejectJoinRequest(
   /** The SHA-256 of the content it rejects, in lowercase hexadecimal. */
   request: string,
   now: () => number,
+  /** Gets the notices of a rejected request (SHARING-391.1). */
+  news: RoomNews,
 ): Promise<RejectJoinRequestResponse | DecisionRefusal> {
   return sql.begin<RejectJoinRequestResponse | DecisionRefusal>(
     'isolation level read committed',
@@ -98,14 +101,19 @@ export function rejectJoinRequest(
       if (!(await lockMemberGroup(tx, groupId, deviceId))) {
         return { error: 'not-a-member' };
       }
-      const [gone] = await tx`
+      const [gone] = await tx<{ code: string }[]>`
         DELETE FROM invite_join_requests r USING group_invites i
         WHERE r.code = i.code AND i.group_id = ${groupId} AND i.card IS NOT NULL
           AND i.expires_at_ms > ${now()}
           AND r.device_id = ${applicant}
           AND sha256(r.content) = decode(${request}, 'hex')
         RETURNING r.code`;
-      return gone ? { deviceId: applicant } : { error: 'no-request' };
+      if (!gone) return { error: 'no-request' };
+      await news.toMembers(tx, groupId, 'requests', deviceId);
+      const asked = { code: gone.code, deviceId: applicant };
+      news.toApplicants(groupId, asked);
+      news.closeApplicants(groupId, asked);
+      return { deviceId: applicant };
     },
   ) as Promise<RejectJoinRequestResponse | DecisionRefusal>;
 }
@@ -124,6 +132,8 @@ export function approveJoinRequest(
   applicant: string,
   approval: ApproveJoinRequestBody | TakeoverRequestBody,
   now: () => number,
+  /** Gets the notices of an approval (SYNC-361.1, SYNC-362.1, SHARING-391.1). */
+  news: RoomNews,
 ): Promise<ApprovalResult> {
   const { request, cursor, snapshotId, senderKey, epoch, box, events } =
     approval;
@@ -226,6 +236,16 @@ export function approveJoinRequest(
         )
         DELETE FROM invite_join_requests
         WHERE code = ${invite.code} AND device_id = ${applicant}`;
+      // The devices a takeover replaces learn it first, then the others learn of the
+      // events and of the request, and the device that asked learns of its request.
+      for (const replaced of takeover?.remove ?? []) {
+        news.outOfGroup(groupId, replaced);
+      }
+      await news.ledgerIfNew(tx, groupId, group, stored, deviceId);
+      await news.toMembers(tx, groupId, 'requests', deviceId);
+      const asked = { code: invite.code, deviceId: applicant };
+      news.toApplicants(groupId, asked);
+      news.closeApplicants(groupId, asked);
       return { deviceId: applicant, ...stored };
     },
   ) as Promise<ApprovalResult>;

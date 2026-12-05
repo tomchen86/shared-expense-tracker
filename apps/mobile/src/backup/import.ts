@@ -11,6 +11,7 @@ import {
   type SqlExecutor,
 } from '../storage';
 import { readDeviceIdentity } from '../sharing/device-identity';
+import { tellDoorbell } from '../sharing/doorbell-signal';
 import { openDatabaseFile } from '../storage/expo-files';
 import { deleteGroupKeys } from '../sync/read-only-copy';
 import { UNSENT_EVENTS, latestStamp, saveLatestStamp } from '../sync/records';
@@ -276,6 +277,9 @@ export async function replaceWithExportFile(
       }
       await adjust(transaction);
     });
+    // No connection outlasts the data it was for, and what the new data holds connects
+    // only when the app next opens (SYNC-370.2).
+    tellDoorbell(database, { kind: 'replaced' });
   } finally {
     await database.exec(`DETACH DATABASE ${ATTACHED}`).catch(() => undefined);
   }

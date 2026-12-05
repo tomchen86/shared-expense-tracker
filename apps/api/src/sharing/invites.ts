@@ -7,6 +7,7 @@ import type {
 } from '@shared-expense/domain/api';
 import type { Sql } from '../database/connect';
 import { lockMemberGroup } from '../sync/groups';
+import type { RoomNews } from '../sync/room-news';
 
 const INVITE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -18,6 +19,8 @@ export function putInvite(
   code: string,
   { cursor, card }: PutInviteRequest,
   now: () => number,
+  /** Gets the notice to the devices with a request when the card is replaced (SHARING-391.1). */
+  news: RoomNews,
 ): Promise<PutInviteResponse | InviteRefusal> {
   return sql.begin<PutInviteResponse | InviteRefusal>(
     'isolation level read committed',
@@ -43,6 +46,8 @@ export function putInvite(
         const storedCursor = Number(current.cursor);
         if (cursor < storedCursor)
           return { code, expiresAtMs, cursor: storedCursor };
+        // The members on the card may have changed: a request may have to choose again.
+        news.toApplicants(groupId, { code });
       } else {
         // Claim the code before discarding any expired card. Two groups may try the same code.
         expiresAtMs = nowMs + INVITE_LIFETIME_MS;
@@ -73,6 +78,8 @@ export function revokeInvite(
   deviceId: string,
   code: string,
   now: () => number,
+  /** Gets the notices of a revoked invite (SHARING-391.1). */
+  news: RoomNews,
 ): Promise<RevokeInviteResponse | InviteRefusal> {
   return sql.begin<RevokeInviteResponse | InviteRefusal>(
     'isolation level read committed',
@@ -80,10 +87,16 @@ export function revokeInvite(
       if (!(await lockMemberGroup(tx, groupId, deviceId))) {
         return { error: 'not-a-member' };
       }
-      await tx`
+      const revoked = await tx`
         UPDATE group_invites SET revoked = true, card = NULL, cursor = NULL
         WHERE group_id = ${groupId} AND code = ${code}
-          AND card IS NOT NULL AND expires_at_ms > ${now()}`;
+          AND card IS NOT NULL AND expires_at_ms > ${now()}
+        RETURNING code`;
+      if (revoked.length > 0) {
+        await news.toMembers(tx, groupId, 'requests', deviceId);
+        news.toApplicants(groupId, { code });
+        news.closeApplicants(groupId, { code });
+      }
       return { code };
     },
   );

@@ -71,7 +71,7 @@ module.exports = {
     './apps/mobile/src/sync/migrations.ts': { branches: 100 },
     './apps/mobile/src/sync/stamps.ts': { branches: 96.42 },
     './apps/mobile/src/sync/use-sync-notices.ts': { branches: 87.5 },
-    './apps/mobile/src/sync/use-sync-triggers.ts': { branches: 93.75 },
+    './apps/mobile/src/sync/use-sync-triggers.ts': { branches: 100 },
     // No acceptance test decodes a character that is cut short; utf8.test.ts reaches every branch.
     './apps/mobile/src/sync/utf8.ts': { branches: 95.83 },
     './apps/mobile/src/ledger/merged-expense.ts': { branches: 100 },
@@ -106,7 +106,7 @@ module.exports = {
     './apps/mobile/src/sharing/join-invite.ts': { branches: 100 },
     './apps/mobile/src/sharing/join-requests.ts': { branches: 94.52 },
     './apps/mobile/src/sharing/refresh-invite-card.ts': { branches: 96.87 },
-    './apps/mobile/src/sharing/use-join-group.ts': { branches: 89.84 },
+    './apps/mobile/src/sharing/use-join-group.ts': { branches: 90.81 },
     './apps/mobile/src/sync/invites.ts': { branches: 75 },
     // Admitting a phone (ADR-0039): the roster, the API's four requests about a join request,
     // and what the member's phone and the applicant's phone do with them. No acceptance test
@@ -117,10 +117,8 @@ module.exports = {
     './apps/api/src/sharing/join-decisions.ts': { branches: 100 },
     './apps/mobile/src/sync/roster.ts': { branches: 100 },
     './apps/mobile/src/sharing/join-decisions.ts': { branches: 94.98 },
-    './apps/mobile/src/sharing/received-requests.ts': { branches: 94.59 },
+    './apps/mobile/src/sharing/received-requests.ts': { branches: 97.05 },
     './apps/mobile/src/groups/join-requests.tsx': { branches: 95 },
-    // The foreground timers that refresh join requests on a visible screen (ADR-0046).
-    './apps/mobile/src/sharing/request-refresh.ts': { branches: 100 },
     // The event API: what stores a shared ledger's events, numbers them and hands them
     // out, and the checks of its bodies that the phone and the API share (ADR-0016,
     // ADR-0024).
@@ -190,7 +188,7 @@ module.exports = {
     './apps/api/src/sharing/transfers.ts': { branches: 98.61 },
     './apps/api/src/sharing/transfer-routes.ts': { branches: 100 },
     './apps/api/src/sharing/transfer-room.ts': { branches: 100 },
-    './apps/api/src/node-room.ts': { branches: 75 },
+    './apps/api/src/node-room.ts': { branches: 81.25 },
     './apps/api/src/workers-room.ts': { branches: 0 },
     './apps/mobile/src/sharing/move.ts': { branches: 94.23 },
     './apps/mobile/src/sharing/signed-socket.ts': { branches: 83.33 },
@@ -199,6 +197,19 @@ module.exports = {
     './apps/mobile/src/sharing/move-screen.tsx': { branches: 97.91 },
     './apps/mobile/src/sharing/move-scanner.tsx': { branches: 100 },
     './apps/mobile/src/sync/replacements.ts': { branches: 100 },
+    // The doorbell (ADR-0052), part of offline sync: the paths and notices both sides
+    // share, a group's room and the routes that connect to it, what a request tells the
+    // room, and the phone's connections and what starts them. Left are guards no
+    // acceptance test reaches: a HEAD of a socket's path, and a doorbell stopped or a
+    // connection ended while it read the identity, signed or waited for a list.
+    './packages/domain/src/api/group-rooms.ts': { branches: 100 },
+    './apps/api/src/sync/group-room.ts': { branches: 100 },
+    './apps/api/src/sync/room-news.ts': { branches: 100 },
+    './apps/api/src/sync/room-routes.ts': { branches: 90.9 },
+    './apps/mobile/src/sharing/doorbell.ts': { branches: 95.65 },
+    './apps/mobile/src/sharing/doorbell-signal.ts': { branches: 100 },
+    './apps/mobile/src/sharing/join-questions.ts': { branches: 100 },
+    './apps/mobile/src/sharing/use-doorbell.ts': { branches: 100 },
   },
   testTimeout: 15000,
 };

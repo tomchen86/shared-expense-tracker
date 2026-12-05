@@ -1,7 +1,7 @@
 # ADR-0027: How a phone syncs a shared ledger
 
 - Date: 2026-11-20
-- Status: Accepted
+- Status: Accepted; parts are superseded by ADR-0052
 
 ## Context
 

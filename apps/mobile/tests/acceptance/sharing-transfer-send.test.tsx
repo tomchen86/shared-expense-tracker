@@ -1630,7 +1630,7 @@ describe('SHARING-382.2', () => {
 });
 
 describe('SHARING-383.1', () => {
-  test('[SHARING-383.1] [SYNC-89.3] syncs once the new phone is done: Brisbane becomes a read-only copy of a move, and Move Complete', async () => {
+  test('[SHARING-383.1] [SYNC-89.4] syncs once the new phone is done: Brisbane becomes a read-only copy of a move, and Move Complete', async () => {
     const dana = await startDana();
     await openMove();
     const peer = await prepared();

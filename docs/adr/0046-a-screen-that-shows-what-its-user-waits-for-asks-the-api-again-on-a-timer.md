@@ -1,7 +1,7 @@
 # ADR-0046: A screen that shows what its user waits for asks the API again on a timer
 
 - Date: 2026-11-25
-- Status: Accepted; parts are superseded by ADR-0050
+- Status: Accepted; parts are superseded by ADR-0050 and ADR-0052
 
 ## Context
 
