@@ -444,6 +444,8 @@ interface PeriodListProps extends Pick<
   summary?: ReactNode;
   /** What stands in place of the cards when the list has none to show in any period. */
   message?: ReactNode;
+  /** What stands at the end of the list, under the last card or the notice in their place. */
+  footer?: ReactNode;
   card: (expense: ExpenseView) => ReactNode;
 }
 
@@ -466,6 +468,7 @@ function PeriodListBody({
   total,
   summary,
   message,
+  footer,
   card,
   refreshControl,
   onScroll,
@@ -776,6 +779,7 @@ function PeriodListBody({
           renderItem={renderRow}
         />
       </Animated.View>
+      {footer}
     </>
   );
 

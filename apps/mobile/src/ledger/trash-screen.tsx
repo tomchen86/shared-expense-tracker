@@ -7,17 +7,16 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
-import { useLocalIdentity } from '../shell';
 import { useThemeColors } from '../ui/theme';
 import { DatedCards } from './dated-cards';
 import { ExpenseCard } from './expense-card';
-import { useExpenses } from './use-expenses';
+import { usePersonalTrash } from './use-deleted-expenses';
 import { useTrashActions } from './trash-provider';
 
 export function TrashScreen() {
   const colors = useThemeColors();
-  const expenses = useExpenses(true);
-  const { personalSpaceId } = useLocalIdentity();
+  // Group expenses are on their group's Deleted Expenses (LEDGER-77.4).
+  const expenses = usePersonalTrash();
   const { remove } = useTrashActions();
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -32,33 +31,29 @@ export function TrashScreen() {
             </Text>
           ) : (
             <>
-              {expenses.some(
-                (expense) => expense.spaceId === personalSpaceId,
-              ) && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Empty Trash"
-                  style={styles.emptyButton}
-                  onPress={() =>
-                    Alert.alert(
-                      'Empty Trash?',
-                      'This permanently deletes the expenses in the Trash.',
-                      [
-                        { text: 'Cancel', style: 'cancel' },
-                        {
-                          text: 'Empty Trash',
-                          style: 'destructive',
-                          onPress: () => void remove(),
-                        },
-                      ],
-                    )
-                  }
-                >
-                  <Text style={{ color: colors.error, fontSize: 17 }}>
-                    Empty Trash
-                  </Text>
-                </Pressable>
-              )}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Empty Trash"
+                style={styles.emptyButton}
+                onPress={() =>
+                  Alert.alert(
+                    'Empty Trash?',
+                    'This permanently deletes the expenses in the Trash.',
+                    [
+                      { text: 'Cancel', style: 'cancel' },
+                      {
+                        text: 'Empty Trash',
+                        style: 'destructive',
+                        onPress: () => void remove(),
+                      },
+                    ],
+                  )
+                }
+              >
+                <Text style={{ color: colors.error, fontSize: 17 }}>
+                  Empty Trash
+                </Text>
+              </Pressable>
               <DatedCards
                 expenses={expenses}
                 card={(expense) => (

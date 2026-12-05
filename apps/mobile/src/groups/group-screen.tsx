@@ -17,6 +17,7 @@ import { useDisplayLocale } from '../ui/use-display-locale';
 import { ExpenseCard, paidBy } from '../ledger/expense-card';
 import { PeriodList, useListPeriod } from '../ledger/list-period-ui';
 import { useTrashActions } from '../ledger/trash-provider';
+import { useUnseenDeletions } from '../ledger/use-deleted-expenses';
 import { useGroupReview } from '../ledger/use-expense-list';
 import { apiUrl } from '../sharing/api-address';
 import { useReceivedRequests } from '../sharing/received-requests';
@@ -27,6 +28,7 @@ import { groupTotals, yourBalanceLines } from './format-balance';
 import { useGroupAmounts } from './group-amounts';
 import { GroupLargeTitle, useLargeTitleScroll } from './group-large-title';
 import { CopyBanner } from './copy-banner';
+import { DeletedRow } from './deleted-row';
 import { GroupSummary } from './group-summary';
 import { isReadOnlyGroup } from './index';
 import {
@@ -114,6 +116,7 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
   const titleScroll = useLargeTitleScroll();
   const base = inSettings ? '/settings/archived-groups' : '/groups';
   const periods = useListPeriod(id);
+  const unseenDeletions = useUnseenDeletions(id);
   // Every expense of the group that needs review, whatever the list shows of them, in the
   // order of LEDGER-28.1 (GROUPS-107.2).
   const toReview =
@@ -277,6 +280,21 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
               <Text style={[styles.message, { color: colors.textMuted }]}>
                 {group ? 'No expenses in this group yet.' : 'Group not found.'}
               </Text>
+            )
+          }
+          footer={
+            // Once the expenses are read, whatever the dates, filter and search (GROUPS-174.1).
+            group &&
+            periods.summary && (
+              <DeletedRow
+                count={unseenDeletions}
+                onPress={() =>
+                  router.navigate({
+                    pathname: `${base}/deleted`,
+                    params: { id },
+                  })
+                }
+              />
             )
           }
           card={(expense) => (

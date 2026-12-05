@@ -7,6 +7,7 @@ import {
   expenseListOrderMigration,
   expenseMigrations,
   expenseTrashMigration,
+  seenDeletionsMigration,
 } from '../ledger/migrations';
 import { joinRequestMigration, sharingMigrations } from '../sharing/migrations';
 import {
@@ -53,4 +54,5 @@ export const appMigrations: readonly string[] = [
   unappliedChangesMigration,
   syncUploadedEventsMigration,
   expenseIndexMigration,
+  seenDeletionsMigration,
 ];

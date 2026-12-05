@@ -25,6 +25,7 @@ import { sendApiRequest, type ApiRequest } from '../sharing/api-request';
 import { readDeviceIdentity } from '../sharing/device-identity';
 import type { Database, SqlExecutor } from '../storage';
 import { notifyApplied } from './apply';
+import { markGroupDeletionsSeen } from '../ledger/deleted';
 import { makeSnapshot, importSnapshot } from './snapshot-ledger';
 import { GIVE_UP_AFTER_MS, jsonIn, readGroupKey } from './transport';
 
@@ -346,7 +347,11 @@ async function downloadChunks(
         await joining?.replaces(tx);
         if (!(await importSnapshot(tx, verdict.snapshot, envelope.epoch)))
           throw new NotTakenIn();
-        await joining?.alsoIn(tx);
+        if (joining) {
+          // What the phone joins with was deleted before it was there (GROUPS-175.1).
+          await markGroupDeletionsSeen(tx, groupId);
+          await joining.alsoIn(tx);
+        }
         return { outcome: 'imported' };
       }),
     )

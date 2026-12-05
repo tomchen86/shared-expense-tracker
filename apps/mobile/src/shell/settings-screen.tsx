@@ -27,7 +27,7 @@ import { useTabRootBack } from '../ui/use-tab-root-back';
 import { useBackup } from '../backup';
 import { useMove } from '../sharing/move-provider';
 import { useGroups } from '../groups/use-groups';
-import { useExpenses } from '../ledger/use-expenses';
+import { usePersonalTrashCount } from '../ledger/use-deleted-expenses';
 import {
   useAppearanceOption,
   useLocalIdentity,
@@ -52,7 +52,7 @@ export function SettingsScreen() {
   const identity = useLocalIdentity();
   const [groups] = useGroups({ throwOnError: false });
   const archivedCount = groups?.filter((group) => group.archived).length;
-  const trashCount = useExpenses(true, { throwOnError: false })?.length;
+  const trashCount = usePersonalTrashCount();
   const saveName = useSaveLocalName();
   const appearance = useAppearanceOption();
   const saveAppearance = useSaveAppearanceOption();
