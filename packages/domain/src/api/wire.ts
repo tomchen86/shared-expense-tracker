@@ -2,6 +2,9 @@
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const LOWERCASE_HEX = /^[0-9a-f]*$/;
+// Uint8Array.fromHex (ES2026), which the API's runtimes have (Node 26, workerd) and this
+// package's lib does not declare.
+const Bytes = Uint8Array as unknown as { fromHex(hex: string): Uint8Array };
 
 /** Whether `value` is an object, as JSON has them, with exactly the keys `keys`. */
 export function hasExactly<Key extends string>(
@@ -26,6 +29,22 @@ export function isWhole(value: unknown, least: number): value is number {
   );
 }
 
+/**
+ * Whether every character of `hex`, an even number of them, is a lowercase hexadecimal
+ * digit. On V8, `fromHex` reads 256 KiB in about a tenth of the time the regular
+ * expression takes (issue #278); it also takes capitals, which `toLowerCase` then finds.
+ * Where it refuses the text, or the runtime has no `fromHex` (Hermes), the regular
+ * expression answers.
+ */
+function isLowercaseHex(hex: string): boolean {
+  try {
+    Bytes.fromHex(hex);
+  } catch {
+    return LOWERCASE_HEX.test(hex);
+  }
+  return hex.toLowerCase() === hex;
+}
+
 /** Two lowercase hexadecimal characters per byte, within the given byte limits. */
 export function isHexContent(
   value: unknown,
@@ -37,6 +56,6 @@ export function isHexContent(
     value.length >= minimum * 2 &&
     value.length <= limit * 2 &&
     value.length % 2 === 0 &&
-    LOWERCASE_HEX.test(value)
+    isLowercaseHex(value)
   );
 }
