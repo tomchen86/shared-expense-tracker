@@ -23,6 +23,7 @@ import {
   type SharedGroup,
   type UnitBaseline,
 } from '../sync/records';
+import { forgetSeenDeletion } from './deleted';
 import { revealPlacedExpense } from './list-filter-storage';
 
 /** An expense as the phone stores it (LEDGER-27.2). */
@@ -337,6 +338,8 @@ export async function writeExpenseRows(
     await transaction.run('DELETE FROM expense_shares WHERE expenseId = ?', [
       id,
     ]);
+    if (expense.trashOrder === undefined)
+      await forgetSeenDeletion(transaction, id);
   } else {
     await transaction.run(
       `INSERT INTO expenses (title, amountMinor, currency, date, categoryId, categoryName, categoryColor,

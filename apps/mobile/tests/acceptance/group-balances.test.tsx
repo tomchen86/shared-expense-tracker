@@ -66,7 +66,7 @@ import {
   renameInGroup,
   startWithGroups,
 } from './ledger-group-expense-app';
-import { pressUndo, restoreFromTrash } from './ledger-trash-app';
+import { pressUndo, restoreFromDeleted } from './ledger-trash-app';
 import {
   NO_SPENDING,
   balanceButtons,
@@ -1022,7 +1022,7 @@ test('[GROUPS-75.1] counts the expense again once Undo puts it back', async () =
   );
 });
 
-test('[GROUPS-75.1] counts the expense again once it is restored from Trash', async () => {
+test('[GROUPS-75.1] counts the expense again once it is restored from Deleted Expenses', async () => {
   await startWithGroups(BRISBANE);
   await addSharedDinnerAndTaxi();
   await showGroup('Brisbane');
@@ -1031,7 +1031,7 @@ test('[GROUPS-75.1] counts the expense again once it is restored from Trash', as
   );
   await deleteFromGroup('Brisbane', 'Dinner');
 
-  await restoreFromTrash('Dinner');
+  await restoreFromDeleted('Brisbane', 'Dinner');
   await showGroup('Brisbane');
 
   await waitFor(() =>

@@ -28,13 +28,18 @@ export async function activeInvite(tx: SqlExecutor, groupId: string) {
   return invite;
 }
 
+/**
+ * The invite `code` of the shared ledger, as Invite shows it. A read-only copy's invites are
+ * gone for Invite, which then closes (SYNC-376.1).
+ */
 export async function inviteByCode(
   tx: SqlExecutor,
   groupId: string,
   code: string,
 ) {
   const [invite] = await tx.all<Invite>(
-    'SELECT id AS code, secret, expiresAtMs FROM group_invites WHERE groupId = ? AND id = ?',
+    `SELECT id AS code, secret, expiresAtMs FROM group_invites WHERE groupId = ? AND id = ?
+       AND groupId IN (SELECT groupId FROM sync_groups WHERE readOnly IS NULL)`,
     [groupId, code],
   );
   return invite;

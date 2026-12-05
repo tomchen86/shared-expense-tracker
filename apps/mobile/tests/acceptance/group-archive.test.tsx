@@ -670,7 +670,7 @@ test('[GROUPS-55.2] shows neither on the screen of a group that is not archived'
   );
 });
 
-test("[GROUPS-22.3] lists Members and Categories in an archived group's Group actions menu", async () => {
+test("[GROUPS-22.4] lists Members, Categories and Deleted Expenses in an archived group's Group actions menu", async () => {
   await startWithGroups(['Brisbane']);
 
   await openArchived('Brisbane');
@@ -679,7 +679,7 @@ test("[GROUPS-22.3] lists Members and Categories in an archived group's Group ac
     expect(barItems('Brisbane').right).toContainEqual({
       menu: 'Group actions',
       icon: 'ellipsis.circle',
-      items: ['Members', 'Categories'],
+      items: ['Members', 'Categories', 'Deleted Expenses'],
     }),
   );
 });
@@ -789,7 +789,7 @@ test("[GROUPS-57.1] restores a group from its screen, which then is a group's sc
   expect(barItems('Tokyo').right).toContainEqual({
     menu: 'Group actions',
     icon: 'ellipsis.circle',
-    items: ['Members', 'Rename Group', 'Categories'],
+    items: ['Members', 'Rename Group', 'Categories', 'Deleted Expenses'],
   });
   await goBackFrom('Tokyo');
   await waitFor(() =>

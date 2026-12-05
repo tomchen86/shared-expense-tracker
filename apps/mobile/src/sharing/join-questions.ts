@@ -1,7 +1,7 @@
 import type { Database } from '../storage';
 import { askJoinResult, type JoinResult } from './join-decisions';
 
-// The questions this phone has on their way about its own requests (SHARING-210.1), one
+// The questions this phone has on their way about its own requests (SHARING-210.2), one
 // at a time for a request, whoever asked: Join Group, the opening of the app, or the
 // doorbell (SHARING-393.2). Join Group asks with what it shows; it says so here while it
 // is there, so that a question the doorbell asks shows on it too.

@@ -4,6 +4,11 @@ export interface HeaderAction {
   onPress: () => void;
   disabled?: boolean;
   destructive?: boolean;
+  /**
+   * A menu item's extra text, such as a count: its subtitle on iOS, and the end of its row
+   * in Android's list dialog, whose name it joins (SHELL-48.3).
+   */
+  detail?: string;
 }
 
 /** An option of a choice menu; `selected` marks the current one. */
@@ -21,13 +26,16 @@ export interface HeaderActionsProps {
   add?: HeaderAction;
   /** A filter button (SHELL-72.2), whose accessible name is the action's label; left of the menu. */
   filter?: HeaderAction & { active?: boolean };
-  /** The other actions, at most three, in a menu whose accessible name is `label`. */
+  /**
+   * The other actions, any number of them, in a menu named `label`: the accessible name of
+   * its button and the title of Android's list dialog (SHELL-48.3). `badge` puts a dot on
+   * the button, which is then named `badgeLabel` (GROUPS-175.2).
+   */
   menu?: {
     label: string;
-    actions:
-      | [HeaderAction]
-      | [HeaderAction, HeaderAction]
-      | [HeaderAction, HeaderAction, HeaderAction];
+    actions: HeaderAction[];
+    badge?: boolean;
+    badgeLabel?: string;
   };
   /**
    * A choice menu (SHELL-54.1, SHELL-55.1): `label` is its accessible name and the

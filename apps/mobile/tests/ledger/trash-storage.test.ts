@@ -184,15 +184,16 @@ test('repeated moves and restores publish only committed changes and preserve th
   const changed = jest.fn();
   const unsubscribe = subscribeToExpenses(database, changed);
 
-  expect(await moveExpenseToTrash(database, 'another-space', expense.id)).toBe(
-    false,
-  );
+  expect(
+    await moveExpenseToTrash(database, 'another-space', expense.id),
+  ).toBeUndefined();
+  // A personal expense has no group to name (LEDGER-73.3).
   expect(
     await moveExpenseToTrash(database, identity.personalSpaceId, expense.id),
-  ).toBe(true);
+  ).toEqual({ groupName: undefined });
   expect(
     await moveExpenseToTrash(database, identity.personalSpaceId, expense.id),
-  ).toBe(false);
+  ).toBeUndefined();
   expect(
     await restoreExpense(database, identity.personalSpaceId, expense.id),
   ).toBe(true);

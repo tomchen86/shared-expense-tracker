@@ -1,10 +1,10 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[SHELL-48.2] [SHELL-51.1] [GROUPS-22.3] Shows all three of Group actions with no Cancel, opens Group Categories from them, and on Android closes the dialog with the back button'
+name: '[SHELL-48.3] [SHELL-51.1] [GROUPS-22.4] Shows all four of Group actions, opens Group Categories from them, and on Android shows them as a list with Cancel and closes it with the back button'
 tags:
   - android
 ---
-# An Android dialog shows three buttons and drops any others, which Jest cannot see, so this also
-# runs there: scripts/e2e-android.sh.
+# Android's list dialog holds any number of rows, and a native dialog is something Jest
+# cannot see, so this also runs there: scripts/e2e-android.sh.
 - runFlow:
     file: common/launch-with-seed.yaml
     env:
@@ -18,7 +18,7 @@ tags:
 - assertVisible: Members
 - assertVisible: Rename Group
 - assertVisible: Categories
-- assertNotVisible: Cancel
+- assertVisible: Deleted Expenses
 - tapOn: Categories
 - waitForAnimationToEnd
 - assertVisible: Group Categories
@@ -31,8 +31,9 @@ tags:
     commands:
       - tapOn: Group actions
       - waitForAnimationToEnd
-      - assertVisible: Rename Group
+      - assertVisible: Deleted Expenses
+      - assertVisible: Cancel
       - back
       - waitForAnimationToEnd
-      - assertNotVisible: Rename Group
+      - assertNotVisible: Deleted Expenses
       - assertVisible: Group actions

@@ -118,7 +118,17 @@ import {
   memberRejects,
   memberRemovesThePhone,
   phoneDevice,
+  UNCATEGORIZED,
 } from './sharing-outcome-app';
+import {
+  DELETED_EXPENSES,
+  deletedCounts,
+  groupMenuBadged,
+  groupMenuName,
+  groupMenuTitles,
+  expectDeleted,
+  openDeletedExpenses,
+} from './ledger-trash-app';
 import { allowWrites, failWrites, settle } from './shell-appearance-app';
 import { navigationBarTitles, tab, tapTab } from './shell-tabs-app';
 import {
@@ -249,8 +259,8 @@ const hasBrisbane = () => rowsWith(BRISBANE_ID).length > 0;
 const groupKeys = () =>
   secureStoreEntries().filter(({ key }) => key.startsWith('group-key.'));
 
-describe('SHARING-210.1', () => {
-  test('[SHARING-210.1] asks what became of its request when the app starts, and neither sends nor cancels it', async () => {
+describe('SHARING-210.2', () => {
+  test('[SHARING-210.2] asks what became of its request when the app starts, and neither sends nor cancels it', async () => {
     const app = await waiting();
     const sent = sendings().length;
 
@@ -269,7 +279,7 @@ describe('SHARING-210.1', () => {
     expect(cancellations()).toEqual([]);
   });
 
-  test('[SHARING-210.1] asks again when the app comes back from the background', async () => {
+  test('[SHARING-210.2] asks again when the app comes back from the background', async () => {
     await waiting();
 
     await comesBack();
@@ -279,7 +289,7 @@ describe('SHARING-210.1', () => {
     await expectAsked(2);
   });
 
-  test('[SHARING-210.1] asks when the request is opened from its card and from its link, and shows it as it was meanwhile', async () => {
+  test('[SHARING-210.2] asks when the request is opened from its card and from its link, and shows it as it was meanwhile', async () => {
     await waiting();
     const answer = keepAnswersBack(isAsking);
 
@@ -294,7 +304,7 @@ describe('SHARING-210.1', () => {
     await expectJoinLines(WAITING_FOR_BRISBANE);
   });
 
-  test('[SHARING-210.1] asks about each request it holds', async () => {
+  test('[SHARING-210.2] asks about each request it holds', async () => {
     brisbaneInvites();
     tokyoInvites();
     await startAs();
@@ -314,7 +324,7 @@ describe('SHARING-210.1', () => {
     );
   });
 
-  test('[SHARING-210.1] asks about a request it holds as not sent, without sending it', async () => {
+  test('[SHARING-210.2] asks about a request it holds as not sent, without sending it', async () => {
     await unsent();
     const sent = sendings().length;
 
@@ -325,7 +335,7 @@ describe('SHARING-210.1', () => {
     expect(sendings()).toHaveLength(sent);
   });
 
-  test('[SHARING-210.1] does not ask once the phone has lost its authorization', async () => {
+  test('[SHARING-210.2] does not ask once the phone has lost its authorization', async () => {
     await waiting();
     for (const { key } of secureStoreEntries()) removeSecureStoreEntry(key);
 
@@ -337,7 +347,7 @@ describe('SHARING-210.1', () => {
     expect(asked()).toEqual([]);
   });
 
-  test('[SHARING-210.1] does not ask while the request is on its way, or ask twice at once', async () => {
+  test('[SHARING-210.2] does not ask while the request is on its way, or ask twice at once', async () => {
     brisbaneInvites();
     await startAs();
     await openLink(BRISBANE_LINK);
@@ -853,6 +863,58 @@ describe('SHARING-215.1', () => {
       expect(everything()).toEqual(before);
     },
   );
+});
+
+describe('GROUPS-175.2', () => {
+  test('[GROUPS-175.2] counts none of the expenses the snapshot the phone joins with holds in the trash, and lists them on Deleted Expenses', async () => {
+    await waiting();
+    // Dinner, which Taylor's phone moved to the trash before this phone joined.
+    memberApproves({
+      expenses: [
+        {
+          id: 'c0000000-0000-4000-8000-000000000001',
+          units: {
+            title: 'Dinner',
+            date: '2026-11-17',
+            note: null,
+            category: {
+              id: UNCATEGORIZED,
+              name: 'Uncategorized',
+              color: '#757575',
+            },
+            money: {
+              amountMinor: 3000,
+              currency: 'USD',
+              payments: [{ participant: CASEY_ID, amountMinor: 3000 }],
+              shares: [
+                { participant: TAYLOR_ID, amountMinor: 1500 },
+                { participant: CASEY_ID, amountMinor: 1500 },
+              ],
+            },
+            trashed: true,
+          },
+        },
+      ],
+    });
+
+    await tapTab('Groups');
+    await fireEvent.press(requestCard('Brisbane')!);
+    await waitFor(() =>
+      expect(navigationBarTitles(tab('Groups'))).toEqual([
+        'Groups',
+        'Brisbane',
+      ]),
+    );
+
+    await waitFor(() =>
+      expect(groupMenuTitles('Brisbane')).toContain(DELETED_EXPENSES),
+    );
+    expect(deletedCounts('Brisbane')).toEqual([]);
+    expect(groupMenuBadged('Brisbane')).toBe(false);
+    expect(groupMenuName('Brisbane')).toBe('Group actions');
+    await openDeletedExpenses('Brisbane');
+    await expectDeleted(['Dinner']);
+  });
 });
 
 describe('SHARING-220.1', () => {

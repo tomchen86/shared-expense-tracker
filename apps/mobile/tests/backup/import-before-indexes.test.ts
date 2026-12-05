@@ -61,7 +61,8 @@ test('upgrades an export file from before the indexes of expenses, gives it them
   try {
     const identity = await initializeDatabase(
       file,
-      appMigrations.filter((sql) => sql !== expenseIndexMigration),
+      // The migrations an app before the indexes had: those that came before them.
+      appMigrations.slice(0, appMigrations.indexOf(expenseIndexMigration)),
       false,
       async (transaction) => {
         const you = await ensureLocalIdentity(transaction);

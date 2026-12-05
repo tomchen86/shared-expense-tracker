@@ -16,6 +16,8 @@ export default function GroupsLayout() {
         options={{ title: 'Groups', headerLargeTitleEnabled: true }}
       />
       <Stack.Screen name="expenses/[id]" options={{ title: 'Expense' }} />
+      <Stack.Screen name="deleted" options={{ title: 'Deleted Expenses' }} />
+      <Stack.Screen name="deleted/[id]" options={{ title: 'Expense' }} />
       <Stack.Screen
         name="insights"
         options={{ title: 'Insights', fullScreenGestureEnabled: false }}

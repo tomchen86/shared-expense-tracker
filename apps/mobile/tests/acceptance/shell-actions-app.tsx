@@ -4,7 +4,6 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { AddButton, type AddButtonProps } from '../../src/ui/add-button';
 import {
   HeaderActions,
-  type HeaderAction,
   type HeaderActionsProps,
 } from '../../src/ui/header-actions';
 import {
@@ -291,21 +290,6 @@ export const iconNames = (root: HostView, platform: Platform) =>
   iconsIn(root, platform).map(({ name }) => name);
 
 // The header
-
-type Menu = NonNullable<HeaderActionsProps['menu']>;
-type Expect<T extends true> = T;
-
-/** A menu holds at most three actions, so its props type refuses a fourth. */
-export type MenuRefusesAFourthAction = Expect<
-  [
-    HeaderAction,
-    HeaderAction,
-    HeaderAction,
-    HeaderAction,
-  ] extends Menu['actions']
-    ? false
-    : true
->;
 
 /** The test screen's navigation bar, the top one in the Groups tab. */
 export function probeBar() {

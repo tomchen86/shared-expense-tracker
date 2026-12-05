@@ -132,7 +132,7 @@ export interface RejectResult {
   outcome: 'rejected' | 'no-answer' | 'answered' | 'failed';
 }
 
-/** What asking about this phone's own request found, and did (SHARING-210.1 to 222.1). */
+/** What asking about this phone's own request found, and did (SHARING-210.2 to 222.1). */
 export type JoinResult =
   /** The phone took the snapshot in: the group is a shared ledger on it. */
   | { outcome: 'joined'; groupId: string }
@@ -1065,7 +1065,7 @@ export interface JoinProgress {
 
 /**
  * Asks the API what became of this phone's request for the invite `code`, and acts on
- * the answer: joins when it was approved (SHARING-210.1 to 222.1). Only an answer to this
+ * the answer: joins when it was approved (SHARING-210.2 to 222.1). Only an answer to this
  * question ends a request.
  */
 export async function askJoinResult(

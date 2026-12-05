@@ -9,7 +9,11 @@ import {
 } from 'react';
 import { Alert, AppState } from 'react-native';
 import { router } from 'expo-router';
-import { useLocalDatabase, useLocalIdentity } from '../shell';
+import {
+  useLocalDatabase,
+  useLocalIdentity,
+  useStartedOnImport,
+} from '../shell';
 import type { InviteCredentials } from './invite-card';
 import { onInviteLink } from './invite-links';
 import { askJoinResult, type JoinResult } from './join-decisions';
@@ -91,6 +95,7 @@ function navigateToGroup(group: { id: string; archived: number }) {
 
 export function useJoinGroup() {
   const db = useLocalDatabase();
+  const imported = useStartedOnImport();
   const { userId } = useLocalIdentity();
   const [page, setPage] = useState<Page | null>(null);
   const [revision, changed] = useReducer((n: number) => n + 1, 0);
@@ -173,7 +178,7 @@ export function useJoinGroup() {
   );
 
   /**
-   * Asks once what became of the request under `code` (SHARING-210.1), unless it is on
+   * Asks once what became of the request under `code` (SHARING-210.2), unless it is on
    * its way or being cancelled; a question that is on its way already is the one waited
    * for. Then shows the answer, when Join Group shows that request.
    */
@@ -355,7 +360,9 @@ export function useJoinGroup() {
   }, [open]);
 
   // When the app opens, which is when it starts and when it comes back from the
-  // background, it asks about every request it holds that has not ended (SHARING-210.1).
+  // background, it asks about every request it holds that has not ended (SHARING-210.2).
+  // Coming back to the loaded app after an import is no opening: an import connects to no
+  // server (BACKUP-11.2), so what it brought is asked about at the next opening.
   useEffect(() => {
     const askAll = () =>
       void listJoinRequests(db).then(
@@ -365,7 +372,7 @@ export function useJoinGroup() {
           }),
         () => undefined,
       );
-    askAll();
+    if (!imported) askAll();
     let away = false;
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'background') away = true;
@@ -375,7 +382,7 @@ export function useJoinGroup() {
       }
     });
     return () => appState.remove();
-  }, [db, askAbout]);
+  }, [db, askAbout, imported]);
 
   function send(
     from: Extract<Page, { kind: 'form' | 'request' }>,

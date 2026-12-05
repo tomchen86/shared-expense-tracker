@@ -87,6 +87,7 @@ import { openArchivedGroup, openArchivedGroups } from './group-archive-app';
 import {
   deleteByAction,
   pressUndo,
+  restoreFromDeleted,
   restoreFromTrash,
 } from './ledger-trash-app';
 import { expectInsights, expectTotals, selectedPeriod } from './insights-app';
@@ -1057,7 +1058,7 @@ test('[LEDGER-117.2] [LEDGER-75.5] moves the expense list back to the month of a
   expect(listTotal()).toEqual(['$8.75']);
 });
 
-test('[LEDGER-117.2] [LEDGER-79.5] moves the expense list, while Trash is on screen, to the month of an expense that Restore puts back', async () => {
+test('[LEDGER-117.2] [LEDGER-79.6] moves the expense list, while Trash is on screen, to the month of an expense that Restore puts back', async () => {
   await startExpenses();
   await spend('Lunch', '2026-09-12');
   await expectPeriod(expensesRoot, 'September 2026');
@@ -1094,7 +1095,7 @@ test('[LEDGER-117.2] leaves a year and All Time, which hold the expense that Res
   expect(periodName(expensesRoot())).toBe('All Time');
 });
 
-test("[LEDGER-117.2] [LEDGER-79.5] moves an open group's screen and the expense list to the month of a group expense that Restore puts back", async () => {
+test("[LEDGER-117.2] [LEDGER-243.1] moves an open group's screen and the expense list to the month of a group expense that Restore on Deleted Expenses puts back", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner', '2026-08-15');
   await brisbaneSpends('Lunch', '2026-10-29');
@@ -1108,10 +1109,9 @@ test("[LEDGER-117.2] [LEDGER-79.5] moves an open group's screen and the expense 
   await tapTab('Expenses');
   await expectPeriod(expensesRoot, 'October 2026');
 
-  await restoreFromTrash('Dinner');
+  await restoreFromDeleted('Brisbane', 'Dinner');
 
-  // Brisbane's screen stayed open on the Groups tab.
-  await tapTab('Groups');
+  // Back from Deleted Expenses, on Brisbane's screen on the Groups tab.
   await expectPeriod(brisbane, 'August 2026');
   expect(groupCardTitles('Brisbane')).toEqual(['Dinner']);
   await tapTab('Expenses');
@@ -1151,7 +1151,7 @@ test('[LEDGER-117.2] leaves the expense list where it is when the group expense 
   await waitFor(() => expect(groupCardTitles('Brisbane')).toEqual(['Taxi']));
   await deleteFromGroup('Brisbane', 'Taxi');
 
-  await restoreFromTrash('Taxi');
+  await restoreFromDeleted('Brisbane', 'Taxi');
 
   await tapTab('Expenses');
   await settle();

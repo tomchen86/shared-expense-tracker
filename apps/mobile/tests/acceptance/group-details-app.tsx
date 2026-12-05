@@ -320,9 +320,13 @@ export async function openGroup(name: string) {
 export async function chooseGroupAction(group: string, action: string) {
   const bar = barTitled(group);
   if (bar === undefined) throw new Error(`${group} is not open`);
-  const entry = barItemsOn(bar, 'Right')
-    .flatMap((item) => item.menu?.items ?? [])
-    .find((candidate) => candidate.title === action);
+  const entries = barItemsOn(bar, 'Right').flatMap(
+    (item) => item.menu?.items ?? [],
+  );
+  // iOS: the bar holds the native menu's items, so a missing one fails here.
+  if (entries.length > 0)
+    expect(entries.map((candidate) => candidate.title)).toContain(action);
+  const entry = entries.find((candidate) => candidate.title === action);
   if (entry !== undefined) {
     if (!entry.disabled)
       await fireEvent(bar, 'pressHeaderBarButtonMenuItem', {
@@ -332,11 +336,20 @@ export async function chooseGroupAction(group: string, action: string) {
     return;
   }
   await fireEvent.press(
-    within(bar).getByRole('button', { name: 'Group actions' }),
+    within(bar).getByRole('button', { name: GROUP_ACTIONS }),
   );
   await settle();
-  await pressAlertButton(action);
+  // Android's list dialog (SHELL-48.3), which only Android tests load.
+  await jest
+    .requireActual<typeof import('./android-dialog-app')>(
+      './android-dialog-app',
+    )
+    .pressInListDialog(action);
+  await settle();
 }
+
+/** The accessible name of a group's Group actions: with the dot of GROUPS-175.2, or without. */
+export const GROUP_ACTIONS = /^Group actions(, new deleted expenses)?$/;
 
 // Members
 

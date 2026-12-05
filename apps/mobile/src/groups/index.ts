@@ -28,7 +28,7 @@ export interface Group {
   members: GroupMember[];
 }
 
-/** Whether the group can only be looked at: it is archived, or a read-only copy (GROUPS-156.1). */
+/** Whether the group can only be looked at: it is archived, or a read-only copy (GROUPS-156.2). */
 export const isReadOnlyGroup = (group: {
   archived: boolean;
   readOnlyCopy?: string;

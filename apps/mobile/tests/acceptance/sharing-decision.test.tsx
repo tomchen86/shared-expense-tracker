@@ -282,7 +282,7 @@ describe('GROUPS-130.1', () => {
     expect(joinButton('Brisbane')!.props.accessibilityHint).toBe(
       'Opens Members',
     );
-    expect(linesIn(screenOf('Brisbane'))).toContain('›');
+    expect(linesIn(joinButton('Brisbane')!)).toContain('›');
 
     await asks({ name: 'Evan', deviceId: E, userId: EVAN_USER });
     await syncs();

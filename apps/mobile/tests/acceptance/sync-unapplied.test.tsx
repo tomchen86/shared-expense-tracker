@@ -20,11 +20,12 @@ import {
 import {
   NO_DELETED,
   deleteByAction,
+  deletedLines,
+  deletedTitles,
   expectCards,
-  openTrash,
-  restoreFromTrash,
-  trashLines,
-  trashTitles,
+  openDeletedExpenses,
+  restoreFromDeleted,
+  showDeletedExpenses,
   undoButton,
 } from './ledger-trash-app';
 import {
@@ -218,7 +219,7 @@ async function showSheet(group = 'Brisbane') {
   await openSheet(group);
 }
 
-/** The block of a new Dinner that was refused for its clock (LEDGER-230.1). */
+/** The block of a new Dinner that was refused for its clock (LEDGER-230.2). */
 const DINNER_BLOCK = [
   NOT_ADDED,
   CLOCK_TEXT,
@@ -461,8 +462,8 @@ test('[SYNC-351.1] removes an expense whose first event is refused from every sc
   expect(await unsent()).toEqual([]);
   await showGroup('Brisbane');
   await waitFor(() => expect(textsOn('Brisbane')).toContain(NO_EXPENSES));
-  await openTrash();
-  await waitFor(() => expect(trashLines()).toEqual([NO_DELETED]));
+  await openDeletedExpenses('Brisbane');
+  await waitFor(() => expect(deletedLines()).toEqual([NO_DELETED]));
 
   await receive(
     brisbane,
@@ -478,13 +479,13 @@ test('[SYNC-351.1] keeps only the trash change when the expense addition is refu
   await addDinner();
   await expectCards(['Dinner']);
   await deleteByAction('Dinner');
-  await openTrash();
-  await waitFor(() => expect(trashTitles()).toEqual(['Dinner']));
+  await showDeletedExpenses('Brisbane');
+  await waitFor(() => expect(deletedTitles()).toEqual(['Dinner']));
   const [added, trashed] = await unsent();
 
   await refuseOwn(brisbane, added);
 
-  await waitFor(() => expect(trashLines()).toEqual([NO_DELETED]));
+  await waitFor(() => expect(deletedLines()).toEqual([NO_DELETED]));
   await tapTab('Expenses');
   await expectCards([]);
   expect(await unsent()).toEqual([trashed]);
@@ -522,8 +523,8 @@ test('[SYNC-351.1] takes an expense back out of the trash, with no Undo notice l
 
   await expectCards(['Lunch']);
   expect(undoButton('Lunch')).toBeNull();
-  await openTrash();
-  await waitFor(() => expect(trashLines()).toEqual([NO_DELETED]));
+  await showDeletedExpenses('Brisbane');
+  await waitFor(() => expect(deletedLines()).toEqual([NO_DELETED]));
 });
 
 test("[SYNC-351.1] puts the amount group back, and forgets it as the phone's own amount change", async () => {
@@ -989,7 +990,7 @@ test('[GROUPS-171.1] closes Changes Not Applied when it is swiped down', async (
   expect(navigationBarTitles(tab('Groups'))).toEqual(['Groups', 'Brisbane']);
 });
 
-test('[GROUPS-171.1] [LEDGER-230.1] shows one block for a new expense refused for its clock: the icon and heading, the clock sentence, what you entered, and Dismiss', async () => {
+test('[GROUPS-171.1] [LEDGER-230.2] shows one block for a new expense refused for its clock: the icon and heading, the clock sentence, what you entered, and Dismiss', async () => {
   const { brisbane } = await start();
   await addDinner();
   await refuseOwn(brisbane);
@@ -1266,7 +1267,7 @@ test('[GROUPS-172.3] shows a change refused for its structure with a heading, th
 
 // Blocks of expense changes
 
-test('[LEDGER-230.1] shows a refused change of the amount under the expense it was made to', async () => {
+test('[LEDGER-230.2] shows a refused change of the amount under the expense it was made to', async () => {
   const { brisbane } = await startWithLunch();
   await editExpense(LUNCH, { amount: '45.00' });
   await refuseOwn(brisbane);
@@ -1288,7 +1289,7 @@ test('[LEDGER-230.1] shows a refused change of the amount under the expense it w
   ]);
 });
 
-test('[LEDGER-230.1] lists only the units the event changed, in order: the title before the note, the date before the category', async () => {
+test('[LEDGER-230.2] lists only the units the event changed, in order: the title before the note, the date before the category', async () => {
   const { brisbane } = await startWithLunch();
   await editExpense(LUNCH, { title: 'Brunch', note: 'Window seat' });
   await refuseOwn(brisbane);
@@ -1305,7 +1306,7 @@ test('[LEDGER-230.1] lists only the units the event changed, in order: the title
   );
 });
 
-test('[LEDGER-230.1] says No note for a note that was cleared', async () => {
+test('[LEDGER-230.2] says No note for a note that was cleared', async () => {
   const { brisbane } = await startWithLunch({ note: 'Window seat' });
   await editExpense(LUNCH, { note: '' });
   await refuseOwn(brisbane);
@@ -1320,7 +1321,7 @@ test('[LEDGER-230.1] says No note for a note that was cleared', async () => {
   expect((await lunch()).note).toBe('Window seat');
 });
 
-test('[LEDGER-230.1] says Moved to Trash and Restored from Trash, and names the expense though it is in the trash', async () => {
+test('[LEDGER-230.2] says Deleted and Restored, and names the expense though it is in the trash', async () => {
   const { brisbane } = await startWithLunch();
   await expectCards(['Lunch']);
   await deleteByAction('Lunch');
@@ -1335,7 +1336,7 @@ test('[LEDGER-230.1] says Moved to Trash and Restored from Trash, and names the 
       { trashed: LUNCH_STAMP },
     ),
   );
-  await restoreFromTrash('Lunch');
+  await restoreFromDeleted('Brisbane', 'Lunch');
   await refuseOwn(brisbane);
   // Lunch is back in the trash, where the other phone's event put it.
   await tapTab('Expenses');
@@ -1345,13 +1346,13 @@ test('[LEDGER-230.1] says Moved to Trash and Restored from Trash, and names the 
 
   await waitFor(() =>
     expect(blocks().map(contentOf)).toEqual([
-      ['EXPENSE', 'Lunch', 'YOU ENTERED', 'Moved to Trash'],
-      ['EXPENSE', 'Lunch', 'YOU ENTERED', 'Restored from Trash'],
+      ['EXPENSE', 'Lunch', 'YOU ENTERED', 'Deleted'],
+      ['EXPENSE', 'Lunch', 'YOU ENTERED', 'Restored'],
     ]),
   );
 });
 
-test('[LEDGER-230.1] names the payer and the sharers as they are called now', async () => {
+test('[LEDGER-230.2] names the payer and the sharers as they are called now', async () => {
   const { brisbane } = await start();
   await addDinner();
   await refuseOwn(brisbane);
@@ -1365,7 +1366,7 @@ test('[LEDGER-230.1] names the payer and the sharers as they are called now', as
   );
 });
 
-test('[LEDGER-230.1] leaves the amount group out for an event refused for its currency or its sums', async () => {
+test('[LEDGER-230.2] leaves the amount group out for an event refused for its currency or its sums', async () => {
   const { brisbane } = await startWithLunch();
   const { money } = await lunchUnits();
 
@@ -1413,7 +1414,7 @@ test('[LEDGER-230.1] leaves the amount group out for an event refused for its cu
   ]);
 });
 
-test('[LEDGER-230.1] leaves the amount group out when its currency or its sums are wrong, though the event was refused for its clock or its device', async () => {
+test('[LEDGER-230.2] leaves the amount group out when its currency or its sums are wrong, though the event was refused for its clock or its device', async () => {
   const { brisbane } = await startWithLunch();
   const { money } = await lunchUnits();
 
@@ -1462,7 +1463,7 @@ test('[LEDGER-230.1] leaves the amount group out when its currency or its sums a
   ]);
 });
 
-test('[LEDGER-230.1] leaves EXPENSE out for an expense the phone does not have', async () => {
+test('[LEDGER-230.2] leaves EXPENSE out for an expense the phone does not have', async () => {
   const { brisbane } = await start();
 
   await receiveEvents(
@@ -1477,7 +1478,7 @@ test('[LEDGER-230.1] leaves EXPENSE out for an expense the phone does not have',
   ]);
 });
 
-test('[LEDGER-230.1] shows a refused permanent deletion with the expense alone, and the expense stays', async () => {
+test('[LEDGER-230.2] shows a refused permanent deletion with the expense alone, and the expense stays', async () => {
   const { brisbane } = await startWithLunch();
 
   await receiveEvents(

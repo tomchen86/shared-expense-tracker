@@ -14,6 +14,7 @@ import {
   deleteTrashedExpenses,
   moveExpenseToTrash,
   restoreExpense,
+  type TrashedPlace,
 } from './trash';
 
 interface TrashActions {
@@ -36,6 +37,8 @@ export function TrashProvider({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState<{
     expense: Expense;
     shownAt: number;
+    /** The notice's line: Moved to Trash, or Deleted from the group (LEDGER-73.3). */
+    line: string;
   }>();
   const [screenReader, setScreenReader] = useState(false);
   const pending = useRef(new Set<string>());
@@ -122,17 +125,32 @@ export function TrashProvider({ children }: { children: ReactNode }) {
   }
 
   const actions: TrashActions = {
-    move: (expense) =>
-      update(
+    move: (expense) => {
+      let place: TrashedPlace | undefined;
+      return update(
         expense.id,
-        () => moveExpenseToTrash(database, personalSpaceId, expense.id),
+        async () => {
+          place = await moveExpenseToTrash(
+            database,
+            personalSpaceId,
+            expense.id,
+          );
+          return place !== undefined;
+        },
         () => {
-          setNotice({ expense, shownAt: Date.now() });
+          // A group expense names its group as it was called when it was saved (LEDGER-73.3).
+          const group = place!.groupName;
+          const [line, said] =
+            group === undefined
+              ? ['Moved to Trash', 'moved to Trash']
+              : [`Deleted from ${group}`, `deleted from ${group}`];
+          setNotice({ expense, shownAt: Date.now(), line });
           AccessibilityInfo.announceForAccessibility(
-            `${expense.title} moved to Trash. Undo available.`,
+            `${expense.title} ${said}. Undo available.`,
           );
         },
-      ),
+      );
+    },
     restore: (id) =>
       update(
         id,
@@ -152,7 +170,8 @@ export function TrashProvider({ children }: { children: ReactNode }) {
       {children}
       {notice && (
         <BottomNotice
-          message="Moved to Trash"
+          message={notice.line}
+          oneLine
           action={{
             label: 'Undo',
             accessibilityLabel: `Undo deletion of ${notice.expense.title}`,

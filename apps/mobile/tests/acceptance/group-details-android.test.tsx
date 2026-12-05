@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { listDialogButtons, listDialogTitle } from './android-dialog-app';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { Alert, BackHandler, DeviceEventEmitter } from 'react-native';
@@ -36,7 +37,6 @@ import {
   groupNameField,
   headerButtons,
   isOpen,
-  lastAlertButtons,
   lastAlertCancelable,
   memberField,
   memberNameField,
@@ -143,7 +143,7 @@ test('[GROUPS-21.1] shows no Group actions for an ID that is no group on Android
   expect(headerButtons('Group Details').right).toEqual([]);
 });
 
-test('[GROUPS-22.3] lists Members, Rename Group and Categories in the Group actions dialog on Android', async () => {
+test('[GROUPS-22.4] [SHELL-48.3] lists Members, Rename Group, Categories and Deleted Expenses, then Cancel, in the Group actions list dialog on Android', async () => {
   await startWithName();
   await createGroup('Brisbane');
   await openGroup('Brisbane');
@@ -155,8 +155,15 @@ test('[GROUPS-22.3] lists Members, Rename Group and Categories in the Group acti
   );
   await settle();
 
-  expect(alertsShown()).toEqual([['Group actions', undefined]]);
-  expect(lastAlertButtons()).toEqual(['Members', 'Rename Group', 'Categories']);
+  expect(alertsShown()).toEqual([]);
+  expect(listDialogTitle()).toBe('Group actions');
+  expect(listDialogButtons()).toEqual([
+    'Members',
+    'Rename Group',
+    'Categories',
+    'Deleted Expenses',
+    'Cancel',
+  ]);
 });
 
 test('[GROUPS-23.2] opens Members rising from the bottom with only Close on Android', async () => {

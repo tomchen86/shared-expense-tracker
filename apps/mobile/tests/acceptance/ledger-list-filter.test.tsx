@@ -2338,7 +2338,7 @@ test('[LEDGER-142.1] keeps the filter of the expense list when the new expense i
   expect(cardTitles()).toEqual(['Coffee run']);
 });
 
-test('[LEDGER-142.1] [LEDGER-117.2] [LEDGER-79.5] takes the filter off and moves the list to the month of an expense restored from the Trash, when both would hide it', async () => {
+test('[LEDGER-142.1] [LEDGER-117.2] [LEDGER-79.6] takes the filter off and moves the list to the month of an expense restored from the Trash, when both would hide it', async () => {
   await startExpenses();
   await spend('Shoes', { category: 'Shopping' });
   await spend('Lunch', { date: '2026-09-12' });

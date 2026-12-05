@@ -95,7 +95,8 @@ export function expenseViews(
   const current = new Map(categories.map((item) => [item.id, item]));
   return rows.map((expense) => {
     const category = current.get(expense.category.id);
-    const cardCategory = category ?? expense.category;
+    // The category as it is now, or as the expense stored it when it is gone.
+    const cardCategory = { ...expense.category, ...category };
     const group = groups.find((item) => item.id === expense.spaceId);
     const members = group ? [...group.members, ...group.formerMembers] : [];
     const own = new Set([
@@ -211,35 +212,16 @@ export function useExpenseRead<T>(
   return { data: state?.data, key: state?.key, placed: state?.placed ?? NONE };
 }
 
-/** Undefined until loaded; refresh on navigation and committed expense changes. */
-export function useExpenses(
-  trashed: boolean,
-  options?: { throwOnError: boolean },
-) {
-  return useReadExpenses(trashed, options).expenses;
-}
-
 /**
- * Every expense out of the trash, or every one in it with the last one moved there first, as
- * useExpenses returns them, with the categories and groups they were read with and `placed`
- * (useExpenseRead).
+ * Every expense out of the trash, with the categories and groups they were read with and
+ * `placed` (useExpenseRead).
  */
-export function useReadExpenses(trashed = false, { throwOnError = true } = {}) {
-  const { data, placed } = useExpenseRead(
-    `expenses:${trashed}`,
-    (database, identity) =>
-      readExpenseViews(
-        database,
-        identity,
-        trashed
-          ? {
-              where: 'WHERE e.trashOrder IS NOT NULL',
-              parameters: [],
-              orderBy: 'e.trashOrder DESC, e.date DESC, e.rowid DESC',
-            }
-          : { where: 'WHERE e.trashOrder IS NULL', parameters: [] },
-      ),
-    { throwOnError },
+export function useReadExpenses() {
+  const { data, placed } = useExpenseRead('expenses', (database, identity) =>
+    readExpenseViews(database, identity, {
+      where: 'WHERE e.trashOrder IS NULL',
+      parameters: [],
+    }),
   );
   return {
     expenses: data?.expenses,
@@ -250,18 +232,41 @@ export function useReadExpenses(trashed = false, { throwOnError = true } = {}) {
 }
 
 /**
- * The expense `id`, in the trash or out of it as `trashed` says, and the earlier expense its
- * possible duplicate block shows, if any, when that one is too: undefined until loaded.
+ * Where a details screen finds its expense: out of the trash, among the personal expenses
+ * in the trash (Trash, LEDGER-78.5), or among the group expenses there (Deleted Expenses,
+ * LEDGER-242.1).
  */
-export function useExpenseAndDuplicate(id: string, trashed: boolean) {
+export type ExpensePlace = 'out' | 'trash' | 'deleted';
+
+const PLACES: Record<
+  ExpensePlace,
+  (personalSpaceId: string) => { where: string; parameters: string[] }
+> = {
+  out: () => ({ where: 'e.trashOrder IS NULL', parameters: [] }),
+  trash: (personalSpaceId) => ({
+    where: 'e.trashOrder IS NOT NULL AND e.spaceId = ?3',
+    parameters: [personalSpaceId],
+  }),
+  deleted: (personalSpaceId) => ({
+    where: 'e.trashOrder IS NOT NULL AND e.spaceId <> ?3',
+    parameters: [personalSpaceId],
+  }),
+};
+
+/**
+ * The expense `id`, if it is in `place`, and the earlier expense its possible duplicate block
+ * shows, if any, when that one is there too: undefined until loaded.
+ */
+export function useExpenseAndDuplicate(id: string, place: ExpensePlace) {
   return useExpenseRead(
-    `expense:${id}:${trashed}`,
+    `expense:${id}:${place}`,
     async (database, identity) => {
       const context = await readExpenseContext(database);
       const ids = [id, context.duplicates.get(id) ?? id];
+      const { where, parameters } = PLACES[place](identity.personalSpaceId);
       const rows = await listExpensesForCards(database, {
-        where: `WHERE e.id IN (?1, ?2) AND e.trashOrder IS ${trashed ? 'NOT ' : ''}NULL`,
-        parameters: ids,
+        where: `WHERE e.id IN (?1, ?2) AND ${where}`,
+        parameters: [...ids, ...parameters],
       });
       return expenseViews(rows, context, identity);
     },

@@ -17,6 +17,7 @@ import { useDisplayLocale } from '../ui/use-display-locale';
 import { ExpenseCard, paidBy } from '../ledger/expense-card';
 import { PeriodList, useListPeriod } from '../ledger/list-period-ui';
 import { useTrashActions } from '../ledger/trash-provider';
+import { useUnseenDeletions } from '../ledger/use-deleted-expenses';
 import { useGroupReview } from '../ledger/use-expense-list';
 import { apiUrl } from '../sharing/api-address';
 import { useReceivedRequests } from '../sharing/received-requests';
@@ -71,7 +72,7 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
       () => undefined,
     );
   }
-  // An archived group and a read-only copy can only be looked at (GROUPS-156.1).
+  // An archived group and a read-only copy can only be looked at (GROUPS-156.2).
   const readOnly = group ? isReadOnlyGroup(group) : false;
   const [deleting, setDeleting] = useState(false);
   /** Deletes this copy from the phone once the user has confirmed (GROUPS-157.1 to 159.1). */
@@ -114,6 +115,8 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
   const titleScroll = useLargeTitleScroll();
   const base = inSettings ? '/settings/archived-groups' : '/groups';
   const periods = useListPeriod(id);
+  // Expenses another phone deleted that this phone has not seen (GROUPS-175.2).
+  const unseen = useUnseenDeletions(id) ?? 0;
   // Every expense of the group that needs review, whatever the list shows of them, in the
   // order of LEDGER-28.1 (GROUPS-107.2).
   const toReview =
@@ -147,6 +150,13 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
         params: { scopeKind: 'group', spaceId: id },
       }),
   };
+  // The last item, whatever the group is (GROUPS-174.2), with the count of GROUPS-175.2.
+  const deletedAction = {
+    label: 'Deleted Expenses',
+    ...(unseen > 0 && { detail: String(unseen) }),
+    onPress: () =>
+      router.navigate({ pathname: `${base}/deleted`, params: { id } }),
+  };
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Screen
@@ -163,12 +173,15 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
           filter={periods.filterAction}
           menu={{
             label: 'Group actions',
+            badge: unseen > 0,
+            badgeLabel: 'Group actions, new deleted expenses',
             actions: readOnly
-              ? [membersAction, categoriesAction]
+              ? [membersAction, categoriesAction, deletedAction]
               : [
                   membersAction,
                   { label: 'Rename Group', onPress: rename },
                   categoriesAction,
+                  deletedAction,
                 ],
           }}
         />
