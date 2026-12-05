@@ -127,8 +127,11 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
   // the dates and the filter (GROUPS-68.6, LEDGER-118.2).
   const read = useGroupAmounts(group ? [group] : undefined);
   const amounts = (group && read?.get(group.id)) ?? [];
+  // Undefined while the period's total is read.
   const total =
-    group && periods.summary ? groupTotals(periods.summary.totals, locale) : '';
+    group && periods.summary
+      ? groupTotals(periods.summary.totals, locale)
+      : undefined;
   const ownId = group?.members.find((member) => member.userId === userId)?.id;
   const rename = () =>
     whenUnarchived(() =>
@@ -254,8 +257,11 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
           total={
             amounts.length > 0
               ? {
-                  value: total || '—',
-                  accessibilityLabel: `${periods.name}: ${total || 'nothing'}`,
+                  value: total === undefined ? '' : total || '—',
+                  accessibilityLabel:
+                    total === undefined
+                      ? periods.name
+                      : `${periods.name}: ${total || 'nothing'}`,
                   onPress: () =>
                     router.navigate({
                       pathname: `${base}/insights`,

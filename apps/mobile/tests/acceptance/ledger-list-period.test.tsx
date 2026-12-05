@@ -25,6 +25,7 @@ import {
   drawnTexts,
   expectOneFadingLine,
   expensesRoot,
+  holdReads,
   linesIn,
   listTotal,
   phoneDatabaseWithReads,
@@ -824,6 +825,39 @@ test('[LEDGER-116.3] says the month holds no expenses, under a dash for the tota
   expect(showEarlierButton(root)).toBeDefined();
   const expected = ['—', 'No Expenses in October 2026', 'Show August 2026'];
   expect(shownInOrder(linesIn(root), expected)).toEqual(expected);
+});
+
+test("[LEDGER-43.3] [LEDGER-35.6] [LEDGER-116.3] shows neither the total nor the notice of the month it leaves while the next month's expenses are read", async () => {
+  await startExpenses();
+  await spend('Hotel', '2026-08-15');
+  await spend('Coffee run', '2026-10-30');
+  await choosePeriod('Expenses', 'This Month');
+  expect(listTotal()).toEqual(['$8.75']);
+  const september = holdReads();
+
+  await pressPreviousPeriod(expensesRoot());
+
+  await expectPeriod(expensesRoot, 'September 2026');
+  expect(listTotal()).not.toContain('$8.75');
+  expect(linesIn(expensesRoot())).not.toContain('—');
+  await september.release();
+  await waitFor(() =>
+    expect(emptyPeriodTitle(expensesRoot())).toBe(
+      'No Expenses in September 2026',
+    ),
+  );
+  expect(listTotal()).toEqual(['—']);
+  const october = holdReads();
+
+  await pressNextPeriod(expensesRoot());
+
+  await expectPeriod(expensesRoot, 'October 2026');
+  expect(emptyPeriodTitle(expensesRoot())).toBeUndefined();
+  expect(showEarlierButton(expensesRoot())).toBeUndefined();
+  expect(linesIn(expensesRoot())).not.toContain('—');
+  await october.release();
+  await waitFor(() => expect(listTotal()).toEqual(['$8.75']));
+  expect(cardTitles()).toEqual(['Coffee run']);
 });
 
 test('[LEDGER-116.3] moves to that month when Show is pressed', async () => {

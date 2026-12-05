@@ -239,7 +239,10 @@ export function useListPeriod(groupId: string | undefined) {
     setSearchText,
     order,
     chooseOrder,
-    /** The count and the totals of the period, and whether the list has expenses at all. */
+    /**
+     * The count and the totals of the period, and whether the list has expenses at all; undefined
+     * until they are read for this period and filter.
+     */
     summary,
     filter,
     amountPopoverOpen,
@@ -740,9 +743,9 @@ function PeriodListBody({
       <Animated.View style={searching ? undefined : pageStyle}>
         {shown.length > 0 && (
           <View style={styles.listLine}>
-            {(searching || filter.active) && (
+            {(searching || filter.active) && periods.count !== undefined && (
               <Text style={[styles.matchCount, { color: colors.text }]}>
-                {formatItemCount(periods.count ?? shown.length, locale)}
+                {formatItemCount(periods.count, locale)}
               </Text>
             )}
             <MenuField
