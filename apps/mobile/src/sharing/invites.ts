@@ -158,6 +158,12 @@ export async function revokeInvite(
   groupId: string,
   code: string,
 ) {
+  // A "Revoke Link?" shown before the ledger became a read-only copy sends nothing for it (SYNC-376.1).
+  const [live] = await database.all(
+    'SELECT 1 FROM sync_groups WHERE groupId = ? AND readOnly IS NULL',
+    [groupId],
+  );
+  if (!live) return;
   await revokeInviteOnApi(database, groupId, code);
   await database.transaction(async (tx) => {
     const group = (await sharedGroup(tx, groupId))!;
