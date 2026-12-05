@@ -56,8 +56,11 @@ import { openGroup } from './group-details-app';
 import {
   OLDER,
   deletedLines,
+  deletedTitles,
   expectDeleted,
+  olderRow,
   openDeletedExpenses,
+  pressOlder,
 } from './ledger-trash-app';
 import { cardNames } from './groups-app';
 import {
@@ -1117,7 +1120,7 @@ test('[BACKUP-18.1] [LEDGER-140.1] imports a file exported before the lists had 
   expect(capsuleOf(expensesRoot(), 'Amount')).toBe('3 or more');
 });
 
-test('[LEDGER-244.1] puts an expense with no time of its last change, from a file exported before expenses had one, under Older on Deleted Expenses', async () => {
+test('[LEDGER-244.2] folds an expense with no time of its last change, from a file exported before expenses had one, under Older on Deleted Expenses', async () => {
   const source = newPhone();
   await writeData(source, {
     name: 'Taylor',
@@ -1143,8 +1146,10 @@ test('[LEDGER-244.1] puts an expense with no time of its last change, from a fil
   await openGroup('Brisbane');
   await openDeletedExpenses('Brisbane');
 
+  await waitFor(() => expect(olderRow()).toBeDefined());
+  expect(deletedTitles()).toEqual([]);
+  await pressOlder();
   await expectDeleted(['Dinner']);
   const lines = deletedLines();
-  expect(lines).toContain(OLDER);
   expect(lines.indexOf(OLDER)).toBeLessThan(lines.indexOf('Dinner'));
 });

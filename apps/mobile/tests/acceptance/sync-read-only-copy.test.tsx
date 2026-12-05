@@ -30,7 +30,6 @@ import {
   openGroup,
   openMembers,
   pressAlertButton,
-  groupTexts,
   textsOn,
 } from './group-details-app';
 import {
@@ -448,7 +447,7 @@ describe('GROUPS-155.3', () => {
     await openGroup('Brisbane');
 
     await waitFor(() =>
-      expect(groupTexts('Brisbane')).toEqual([
+      expect(textsOn('Brisbane')).toEqual([
         NO_MEMBER_BANNER,
         DELETE_COPY,
         NO_EXPENSES,
@@ -465,7 +464,7 @@ describe('GROUPS-155.3', () => {
     await openGroup('Brisbane');
 
     await waitFor(() =>
-      expect(groupTexts('Brisbane')).toEqual([
+      expect(textsOn('Brisbane')).toEqual([
         TAKEN_OVER_BANNER,
         DELETE_COPY,
         NO_EXPENSES,
@@ -487,7 +486,7 @@ describe('GROUPS-155.3', () => {
     await openGroup('Brisbane');
 
     await waitFor(() =>
-      expect(groupTexts('Brisbane')).toEqual([
+      expect(textsOn('Brisbane')).toEqual([
         TRANSFERRED_BANNER,
         neverSent(1),
         DELETE_COPY,
@@ -540,7 +539,7 @@ describe('GROUPS-155.3', () => {
 
     await copyIsOpen();
 
-    expect(groupTexts('Brisbane')).toEqual([
+    expect(textsOn('Brisbane')).toEqual([
       NO_MEMBER_BANNER,
       DELETE_COPY,
       NO_EXPENSES,
@@ -567,7 +566,7 @@ describe('GROUPS-155.3', () => {
       await openGroup('Brisbane');
 
       await waitFor(() =>
-        expect(groupTexts('Brisbane')).toEqual([
+        expect(textsOn('Brisbane')).toEqual([
           NO_MEMBER_BANNER,
           neverSent(count),
           DELETE_COPY,
@@ -619,8 +618,8 @@ describe('SYNC-330.2', () => {
   });
 });
 
-describe('GROUPS-156.1', () => {
-  test('[GROUPS-156.1] offers only Members and Categories in Group actions, no Add expense and no renaming', async () => {
+describe('GROUPS-156.2', () => {
+  test('[GROUPS-156.2] offers only Members, Categories and Deleted Expenses in Group actions, no Add expense and no renaming', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsRemoved();
     await tapTab('Groups');
@@ -631,7 +630,7 @@ describe('GROUPS-156.1', () => {
       expect(barItems('Brisbane').right).toContainEqual({
         menu: 'Group actions',
         icon: 'ellipsis.circle',
-        items: ['Members', 'Categories'],
+        items: ['Members', 'Categories', 'Deleted Expenses'],
       }),
     );
     expect(groupAddButton('Brisbane')).toBeUndefined();
@@ -639,7 +638,7 @@ describe('GROUPS-156.1', () => {
     expect(isOpen('Rename Group')).toBe(false);
   });
 
-  test('[GROUPS-156.1] lists the members of a read-only copy, none of them a button, with no Invite with Link and no Add Member', async () => {
+  test('[GROUPS-156.2] lists the members of a read-only copy, none of them a button, with no Invite with Link and no Add Member', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsRemoved();
     await tapTab('Groups');
@@ -769,7 +768,7 @@ describe('GROUPS-157.1', () => {
 
     await pressAlertButton('Cancel');
 
-    expect(groupTexts('Brisbane')).toEqual([
+    expect(textsOn('Brisbane')).toEqual([
       NO_MEMBER_BANNER,
       DELETE_COPY,
       NO_EXPENSES,
@@ -787,7 +786,7 @@ describe('GROUPS-157.1', () => {
     await openArchivedGroup('Brisbane');
 
     await waitFor(() =>
-      expect(groupTexts('Brisbane')).toEqual([
+      expect(textsOn('Brisbane')).toEqual([
         NO_MEMBER_BANNER,
         DELETE_COPY,
         NO_EXPENSES,
@@ -832,7 +831,7 @@ describe('GROUPS-157.1', () => {
     expect(lastAlertCancelable()).toBe(true);
     await dismissLastAlert();
 
-    expect(groupTexts('Brisbane')).toEqual([
+    expect(textsOn('Brisbane')).toEqual([
       NO_MEMBER_BANNER,
       DELETE_COPY,
       NO_EXPENSES,
@@ -965,7 +964,7 @@ describe('GROUPS-159.1', () => {
     await deleteCopy();
 
     expect(alertsShown().slice(shown + 1)).toEqual([DELETE_FAILED]);
-    expect(groupTexts('Brisbane')).toEqual(
+    expect(textsOn('Brisbane')).toEqual(
       expect.arrayContaining([NO_MEMBER_BANNER, DELETE_COPY]),
     );
     expect(isDisabled(contentButton('Brisbane', DELETE_COPY))).toBe(false);
@@ -1160,7 +1159,7 @@ describe('LEDGER-222.2', () => {
     expect(listOptions('Select Group')).toEqual([['Tokyo', false]]);
   });
 
-  test('[LEDGER-222.2] [GROUPS-174.1] cannot restore a trashed expense of a read-only copy, which its Deleted Expenses still lists', async () => {
+  test('[LEDGER-222.2] [GROUPS-174.2] cannot restore a trashed expense of a read-only copy, which its Deleted Expenses still lists', async () => {
     await startSynced(GROUPS);
     await withLunch();
     await tapTab('Groups');

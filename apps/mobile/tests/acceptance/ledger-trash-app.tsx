@@ -15,8 +15,10 @@ import {
   settingsRoot,
 } from './group-archive-app';
 import {
-  DELETED_ROW,
+  GROUP_ACTIONS,
   alertsShown,
+  barTitled,
+  chooseGroupAction,
   expectOpen,
   goBackFrom,
   isOpen,
@@ -316,7 +318,13 @@ export async function chooseExpenseAction(on: ExpenseTab, action: string) {
     within(bar).getByRole('button', { name: 'Expense actions' }),
   );
   await settle();
-  await pressAlertButton(action);
+  // Android's list dialog (SHELL-48.3), which only Android tests load.
+  await jest
+    .requireActual<typeof import('./android-dialog-app')>(
+      './android-dialog-app',
+    )
+    .pressInListDialog(action);
+  await settle();
 }
 
 /** The buttons of the last alert, as [text, style]. */
@@ -439,34 +447,60 @@ export async function goBackFromTrashed() {
   await settle();
 }
 
-// A group's Deleted Expenses (LEDGER-241.1, GROUPS-174.1)
+// A group's Deleted Expenses (LEDGER-241.1, GROUPS-174.2)
 
-/** The Deleted Expenses row at the end of the open group's screen, if it shows one. */
-export function deletedRow(group: string) {
-  return within(screenOf(group))
-    .queryAllByRole('button')
-    .find((view) => DELETED_ROW.test(nameOf(view)));
+interface GroupMenuItem {
+  title?: string;
+  subtitle?: string;
 }
 
-/** The numbers that the group's Deleted Expenses row shows. */
-export function deletedRowCounts(group: string) {
-  const row = deletedRow(group);
-  if (row === undefined) throw new Error(`${group} shows no Deleted Expenses`);
-  return within(row)
-    .queryAllByText(/^\d+$/)
-    .map((view) => textOf(view));
+interface GroupMenu {
+  type: string;
+  accessibilityLabel?: string;
+  badge?: { value?: string };
+  menu?: { items: GroupMenuItem[] };
 }
 
-/** Waits for the Deleted Expenses row on the open group's screen, and presses it. */
-export async function pressDeletedRow(group: string) {
-  await waitFor(() => expect(deletedRow(group)).toBeDefined());
-  await fireEvent.press(deletedRow(group)!);
-  await settle();
+/** The open group's Group actions as iOS's bar holds it (GROUPS-22.4): its name, its badge and its items. */
+function groupMenu(group: string): GroupMenu {
+  const bar = barTitled(group);
+  if (bar === undefined) throw new Error(`${group} is not open`);
+  const found = (
+    (bar.props.headerRightBarButtonItems ?? []) as GroupMenu[]
+  ).find(
+    (item) =>
+      item.type === 'menu' && GROUP_ACTIONS.test(item.accessibilityLabel ?? ''),
+  );
+  if (found === undefined) throw new Error(`${group} has no Group actions`);
+  return found;
 }
 
-/** Opens Deleted Expenses from the group's screen, open on whichever tab, unless it is open. */
+/** The titles of the open group's Group actions on iOS, in order. */
+export const groupMenuTitles = (group: string) =>
+  (groupMenu(group).menu?.items ?? []).map((item) => item.title);
+
+/** The count the Deleted Expenses item of the group's Group actions shows on iOS, as its subtitle: none, or one. */
+export function deletedCounts(group: string) {
+  const item = (groupMenu(group).menu?.items ?? []).find(
+    (candidate) => candidate.title === DELETED_EXPENSES,
+  );
+  if (item === undefined)
+    throw new Error(`${group}'s menu has no Deleted Expenses`);
+  return item.subtitle ? [item.subtitle] : [];
+}
+
+/** The accessible name of the group's Group actions on iOS. */
+export const groupMenuName = (group: string) =>
+  groupMenu(group).accessibilityLabel;
+
+/** Whether the group's Group actions carries a badge, the dot of GROUPS-175.2, on iOS. */
+export const groupMenuBadged = (group: string) =>
+  groupMenu(group).badge !== undefined;
+
+/** Opens Deleted Expenses from the Group actions of the group's screen, open on whichever tab, unless it is open. */
 export async function openDeletedExpenses(group: string) {
-  if (!isOpen(DELETED_EXPENSES)) await pressDeletedRow(group);
+  if (!isOpen(DELETED_EXPENSES))
+    await chooseGroupAction(group, DELETED_EXPENSES);
   await expectOpen(DELETED_EXPENSES);
 }
 
@@ -481,8 +515,28 @@ export async function showDeletedExpenses(group: string) {
   await openDeletedExpenses(group);
 }
 
-/** The cards on Deleted Expenses, top to bottom. */
-export const deletedCards = () => contentButtons(DELETED_EXPENSES);
+/** The cards on Deleted Expenses, top to bottom: its buttons besides the Older row. */
+export const deletedCards = () =>
+  contentButtons(DELETED_EXPENSES).filter((button) => nameOf(button) !== OLDER);
+
+/** The Older row of Deleted Expenses (LEDGER-244.2), if it shows one. */
+export const olderRow = () =>
+  contentButtons(DELETED_EXPENSES).find((button) => nameOf(button) === OLDER);
+
+/** Whether the Older section is expanded, as its row tells a screen reader. */
+export function olderExpanded() {
+  const row = olderRow();
+  if (row === undefined) throw new Error('Deleted Expenses shows no Older');
+  return row.props.accessibilityState?.expanded === true;
+}
+
+/** Presses the Older row, which folds or unfolds its section. */
+export async function pressOlder() {
+  const row = olderRow();
+  if (row === undefined) throw new Error('Deleted Expenses shows no Older');
+  await fireEvent.press(row);
+  await settle();
+}
 
 /** The titles of the cards on Deleted Expenses, top to bottom. */
 export const deletedTitles = () =>

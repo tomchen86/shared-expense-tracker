@@ -245,7 +245,7 @@ test('[GROUPS-21.1] never shows Group not found. while a group opened at its URL
   expect(screen.queryByText(NOT_FOUND)).toBeNull();
 });
 
-test("[GROUPS-22.3] puts a Group actions menu with Members, Rename Group and Categories in the group's title bar", async () => {
+test("[GROUPS-22.4] puts a Group actions menu with Members, Rename Group, Categories and Deleted Expenses in the group's title bar", async () => {
   await startWithName();
   await createGroup('Brisbane');
 
@@ -255,7 +255,7 @@ test("[GROUPS-22.3] puts a Group actions menu with Members, Rename Group and Cat
     expect(barItems('Brisbane').right).toContainEqual({
       menu: 'Group actions',
       icon: 'ellipsis.circle',
-      items: ['Members', 'Rename Group', 'Categories'],
+      items: ['Members', 'Rename Group', 'Categories', 'Deleted Expenses'],
     }),
   );
 });

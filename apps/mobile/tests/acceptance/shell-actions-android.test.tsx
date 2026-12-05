@@ -31,6 +31,14 @@ import {
   switchPhoneTo,
   translucentViews,
 } from './shell-appearance-app';
+import {
+  dismissListDialog,
+  listDialog,
+  listDialogButtons,
+  listDialogRows,
+  listDialogTitle,
+  pressInListDialog,
+} from './android-dialog-app';
 
 // Runs on Android only (apps/mobile/jest.config.cjs).
 
@@ -70,8 +78,9 @@ jest.mock('expo-haptics', () => ({
 
 const haptics = jest.requireMock('expo-haptics');
 
-// The menu's dialog is the platform's alert dialog, which React Native shows
-// through Alert.alert.
+// A choice menu's dialog (SHELL-55.1) is the platform's alert dialog, which React Native
+// shows through Alert.alert. A `more_vert` menu's is Material's list dialog (SHELL-48.3),
+// which the app draws with Compose; android-dialog-app reads it.
 let alert: jest.SpyInstance;
 
 beforeEach(() => {
@@ -84,7 +93,7 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-/** The last dialog the app showed: its title, the texts of its buttons, and how it closes. */
+/** The last alert dialog the app showed: its title, the texts of its buttons, and how it closes. */
 function lastDialog() {
   const [title, , buttons = [], options] = (alert.mock.calls.at(-1) ?? []) as [
     string?,
@@ -131,10 +140,11 @@ const groupActions = (
   ],
 });
 
-// The cast lets this compile before the menu's props type takes a third action.
-const threeActions = (
+// The cast lets this compile while the menu's props type takes at most three actions.
+const fourActions = (
   members: { onPress?: () => void } = {},
   rename: { disabled?: boolean; onPress?: () => void } = {},
+  extra: { detail?: string } = {},
 ) =>
   ({
     label: 'Group actions',
@@ -142,6 +152,7 @@ const threeActions = (
       { label: 'Members', onPress: jest.fn(), ...members },
       { label: 'Rename Group', onPress: jest.fn(), ...rename },
       { label: 'Categories', onPress: jest.fn() },
+      { label: 'Deleted Expenses', onPress: jest.fn(), ...extra },
     ],
   }) as unknown as HeaderActionsProps['menu'];
 
@@ -200,7 +211,7 @@ test('[SHELL-43.1] runs a header action once for each press', async () => {
 
   await fireEvent.press(headerButton('Add'));
   await fireEvent.press(headerButton('Group actions'));
-  lastDialog().press('Members');
+  await pressInListDialog('Members');
 
   expect(add).toHaveBeenCalledTimes(1);
   expect(members).toHaveBeenCalledTimes(1);
@@ -262,7 +273,7 @@ test('[SHELL-34.1] colors the + button and the header icons with colors that fol
   expect([...light.uncolored, ...dark.uncolored]).toEqual([]);
 });
 
-test('[SHELL-48.2] shows Cancel as close on the left and the confirm action as check on the right', async () => {
+test('[SHELL-48.3] shows Cancel as close on the left and the confirm action as check on the right', async () => {
   await showHeaderActions({
     cancel: { label: 'Cancel', onPress: jest.fn() },
     confirm: { label: 'Add', onPress: jest.fn() },
@@ -272,7 +283,7 @@ test('[SHELL-48.2] shows Cancel as close on the left and the confirm action as c
   await expectIcons({ Cancel: 'close', Add: 'check' });
 });
 
-test('[SHELL-48.2] draws the confirm action in the accent color', async () => {
+test('[SHELL-48.3] draws the confirm action in the accent color', async () => {
   // Before the app starts: a hook's render becomes what `screen` queries.
   const { accent } = (await renderHook(() => useThemeColors())).result.current;
   await showHeaderActions({
@@ -287,7 +298,7 @@ test('[SHELL-48.2] draws the confirm action in the accent color', async () => {
   );
 });
 
-test('[SHELL-48.2] gives each header button a touch area of at least 48×48 dp', async () => {
+test('[SHELL-48.3] gives each header button a touch area of at least 48×48 dp', async () => {
   await showHeaderActions({
     cancel: { label: 'Cancel', onPress: jest.fn() },
     confirm: { label: 'Add', onPress: jest.fn() },
@@ -304,21 +315,19 @@ test('[SHELL-48.2] gives each header button a touch area of at least 48×48 dp',
   }
 });
 
-test('[SHELL-48.2] opens a dialog named after the menu that lists its actions in order and Cancel', async () => {
+test('[SHELL-48.3] opens a list dialog named after the menu that lists its actions in order, then Cancel', async () => {
   await showHeaderActions({ menu: groupActions() });
 
   expect(headerButtons()).toEqual({ left: [], right: ['Group actions'] });
   await expectIcons({ 'Group actions': 'more_vert' });
   await fireEvent.press(headerButton('Group actions'));
 
-  expect(lastDialog()).toMatchObject({
-    title: 'Group actions',
-    actions: ['Members', 'Delete'],
-    cancels: 1,
-  });
+  expect(listDialogTitle()).toBe('Group actions');
+  expect(listDialogButtons()).toEqual(['Members', 'Delete', 'Cancel']);
+  expect(alert).not.toHaveBeenCalled();
 });
 
-test('[SHELL-48.2] puts the menu at the far right, after the confirm action', async () => {
+test('[SHELL-48.3] puts the menu at the far right, after the confirm action', async () => {
   await showHeaderActions({
     confirm: { label: 'Save', onPress: jest.fn() },
     menu: {
@@ -333,7 +342,49 @@ test('[SHELL-48.2] puts the menu at the far right, after the confirm action', as
   });
 });
 
-test('[SHELL-48.2] runs no action when Cancel is pressed in the dialog', async () => {
+test('[SHELL-48.3] lists four actions as four rows, then Cancel, and drops none', async () => {
+  await showHeaderActions({ menu: fourActions() });
+
+  await fireEvent.press(headerButton('Group actions'));
+
+  expect(listDialogRows()).toEqual([
+    'Members',
+    'Rename Group',
+    'Categories',
+    'Deleted Expenses',
+  ]);
+  expect(listDialogButtons().at(-1)).toBe('Cancel');
+});
+
+test('[SHELL-48.3] runs the action of the row chosen once, and only it, and closes the dialog', async () => {
+  const members = jest.fn();
+  const rename = jest.fn();
+  await showHeaderActions({
+    menu: fourActions({ onPress: members }, { onPress: rename }),
+  });
+
+  await fireEvent.press(headerButton('Group actions'));
+  await pressInListDialog('Rename Group');
+
+  expect(rename).toHaveBeenCalledTimes(1);
+  expect(members).not.toHaveBeenCalled();
+  expect(listDialog()).toBeUndefined();
+});
+
+test("[SHELL-48.3] shows a row's extra text at its end and names the row with it", async () => {
+  await showHeaderActions({ menu: fourActions({}, {}, { detail: '2' }) });
+
+  await fireEvent.press(headerButton('Group actions'));
+
+  expect(listDialogRows().at(-1)).toBe('Deleted Expenses, 2');
+  const texts = within(listDialog()!)
+    .queryAllByText(/./)
+    .map((view) => String(view.props.children));
+  expect(texts.indexOf('Deleted Expenses')).toBeGreaterThanOrEqual(0);
+  expect(texts.indexOf('Deleted Expenses')).toBeLessThan(texts.indexOf('2'));
+});
+
+test('[SHELL-48.3] runs no action when Cancel is pressed in the dialog, and closes it', async () => {
   const members = jest.fn();
   const remove = jest.fn();
   await showHeaderActions({
@@ -341,47 +392,37 @@ test('[SHELL-48.2] runs no action when Cancel is pressed in the dialog', async (
   });
 
   await fireEvent.press(headerButton('Group actions'));
-  lastDialog().press('Cancel');
+  await pressInListDialog('Cancel');
 
   expect(members).not.toHaveBeenCalled();
   expect(remove).not.toHaveBeenCalled();
+  expect(listDialog()).toBeUndefined();
 });
 
-test('[SHELL-48.2] lists three actions in the dialog with no Cancel, since an Android dialog holds three buttons', async () => {
-  await showHeaderActions({ menu: threeActions() });
+test('[SHELL-49.1] leaves a disabled action out of a dialog of more actions', async () => {
+  await showHeaderActions({ menu: fourActions({}, { disabled: true }) });
 
   await fireEvent.press(headerButton('Group actions'));
 
-  expect(lastDialog()).toMatchObject({
-    title: 'Group actions',
-    actions: ['Members', 'Rename Group', 'Categories'],
-    cancels: 0,
-    cancelable: true,
-  });
+  expect(listDialogButtons()).toEqual([
+    'Members',
+    'Categories',
+    'Deleted Expenses',
+    'Cancel',
+  ]);
 });
 
-test('[SHELL-48.2] adds Cancel when a disabled action leaves two in the dialog', async () => {
-  await showHeaderActions({ menu: threeActions({}, { disabled: true }) });
-
-  await fireEvent.press(headerButton('Group actions'));
-
-  expect(lastDialog()).toMatchObject({
-    actions: ['Members', 'Categories'],
-    cancels: 1,
-  });
-});
-
-test('[SHELL-51.1] runs no action when a press outside closes a dialog of three actions', async () => {
+test('[SHELL-51.1] runs no action when a press outside closes a dialog of four actions', async () => {
   const members = jest.fn();
   const rename = jest.fn();
   await showHeaderActions({
-    menu: threeActions({ onPress: members }, { onPress: rename }),
+    menu: fourActions({ onPress: members }, { onPress: rename }),
   });
 
   await fireEvent.press(headerButton('Group actions'));
-  lastDialog().dismiss();
+  await dismissListDialog();
 
-  expect(lastDialog().cancelable).toBe(true);
+  expect(listDialog()).toBeUndefined();
   expect(members).not.toHaveBeenCalled();
   expect(rename).not.toHaveBeenCalled();
 });
@@ -407,11 +448,8 @@ test('[SHELL-49.1] leaves a disabled action out of the dialog', async () => {
 
   await fireEvent.press(headerButton('Group actions'));
 
-  expect(lastDialog()).toMatchObject({
-    title: 'Group actions',
-    actions: ['Members'],
-    cancels: 1,
-  });
+  expect(listDialogTitle()).toBe('Group actions');
+  expect(listDialogButtons()).toEqual(['Members', 'Cancel']);
 });
 
 test('[SHELL-49.1] disables the menu button when every action in it is disabled', async () => {
@@ -425,6 +463,7 @@ test('[SHELL-49.1] disables the menu button when every action in it is disabled'
   expect(iconOpacity(button)).toBeCloseTo(0.38);
   await fireEvent.press(button);
   expect(alert).not.toHaveBeenCalled();
+  expect(listDialog()).toBeUndefined();
 });
 
 const ALL_HEADER_ACTIONS = () => ({
@@ -472,10 +511,10 @@ test('[SHELL-51.1] lets the back button or a tap outside close the dialog withou
   });
 
   await fireEvent.press(headerButton('Group actions'));
-  const dialog = lastDialog();
-  expect(dialog.cancelable).toBe(true);
-  dialog.dismiss();
+  expect(listDialogTitle()).toBe('Group actions');
+  await dismissListDialog();
 
+  expect(listDialog()).toBeUndefined();
   expect(members).not.toHaveBeenCalled();
   expect(remove).not.toHaveBeenCalled();
 });

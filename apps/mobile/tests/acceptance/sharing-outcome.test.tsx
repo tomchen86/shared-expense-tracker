@@ -9,7 +9,7 @@ import {
   pressAlertButton,
 } from './group-details-app';
 import { cardNames, createGroup } from './groups-app';
-import { nameOf, restart } from './ledger-expense-app';
+import { restart } from './ledger-expense-app';
 import { linesIn } from './ledger-expense-list-app';
 import { archiveGroup } from './ledger-group-expense-app';
 import {
@@ -122,8 +122,10 @@ import {
 } from './sharing-outcome-app';
 import {
   DELETED_EXPENSES,
-  deletedRow,
-  deletedRowCounts,
+  deletedCounts,
+  groupMenuBadged,
+  groupMenuName,
+  groupMenuTitles,
   expectDeleted,
   openDeletedExpenses,
 } from './ledger-trash-app';
@@ -863,8 +865,8 @@ describe('SHARING-215.1', () => {
   );
 });
 
-describe('GROUPS-175.1', () => {
-  test('[GROUPS-175.1] counts none of the expenses the snapshot the phone joins with holds in the trash, and lists them on Deleted Expenses', async () => {
+describe('GROUPS-175.2', () => {
+  test('[GROUPS-175.2] counts none of the expenses the snapshot the phone joins with holds in the trash, and lists them on Deleted Expenses', async () => {
     await waiting();
     // Dinner, which Taylor's phone moved to the trash before this phone joined.
     memberApproves({
@@ -904,9 +906,12 @@ describe('GROUPS-175.1', () => {
       ]),
     );
 
-    await waitFor(() => expect(deletedRow('Brisbane')).toBeDefined());
-    expect(nameOf(deletedRow('Brisbane')!)).toBe(DELETED_EXPENSES);
-    expect(deletedRowCounts('Brisbane')).toEqual([]);
+    await waitFor(() =>
+      expect(groupMenuTitles('Brisbane')).toContain(DELETED_EXPENSES),
+    );
+    expect(deletedCounts('Brisbane')).toEqual([]);
+    expect(groupMenuBadged('Brisbane')).toBe(false);
+    expect(groupMenuName('Brisbane')).toBe('Group actions');
     await openDeletedExpenses('Brisbane');
     await expectDeleted(['Dinner']);
   });
