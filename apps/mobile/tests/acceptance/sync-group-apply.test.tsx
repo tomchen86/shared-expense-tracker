@@ -32,6 +32,7 @@ import {
   openArchivedGroup,
   openArchivedGroups,
 } from './group-archive-app';
+import { balancesLines, openBalances, showGroup } from './group-balances-app';
 import { navigationBarTitles, tab, tapTab } from './shell-tabs-app';
 import {
   LATER,
@@ -156,6 +157,25 @@ test('[SYNC-36.4] lists a member another phone added, with no user ID, in Member
     'Casey',
     'Blake',
     'Dana',
+  ]);
+});
+
+test('[SYNC-36.4] [GROUPS-71.1] lists a member another phone added in Balances that is open, settled up', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  await addDinner();
+  await showGroup('Brisbane');
+  await openBalances('Brisbane');
+  await waitFor(() => expect(balancesLines()).toContain('Casey'));
+
+  await receive(brisbane, memberCreated(DANA, 'Dana'));
+
+  await waitFor(() => expect(balancesLines()).toContain('Dana'));
+  const lines = balancesLines();
+  expect(lines.slice(lines.indexOf('Dana'))).toEqual([
+    'Dana',
+    'Settled up',
+    'Paid $0.00 · Share $0.00',
   ]);
 });
 

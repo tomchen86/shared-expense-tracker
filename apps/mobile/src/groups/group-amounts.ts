@@ -1,19 +1,21 @@
-import { groupAmounts } from '@shared-expense/domain';
+import { groupAmounts, type GroupCurrencySums } from '@shared-expense/domain';
 import { useExpenseRead } from '../ledger/use-expenses';
 import type { SqlExecutor } from '../storage';
 
 export type GroupAmounts = ReturnType<typeof groupAmounts>;
 
+type Group = { id: string; members: readonly { id: string }[] };
+
 /**
- * Each group's amounts (`groupAmounts`) from what its expenses out of the trash add up to, which
- * the phone's database sums (ADR-0053): per currency, the total and each participant's payments
- * and shares. Sums are read as text, since an integer above 2^53 would lose digits as a number.
+ * What each of the groups' expenses out of the trash add up to, which the phone's database sums
+ * (ADR-0053): per currency, the total and each participant's payments and shares. Sums are read
+ * as text, since an integer above 2^53 would lose digits as a number.
  */
-export async function readGroupAmounts(
+export async function readGroupSums(
   database: SqlExecutor,
-  groups: readonly { id: string; members: readonly { id: string }[] }[],
-): Promise<Map<string, GroupAmounts>> {
-  const ids = JSON.stringify(groups.map(({ id }) => id));
+  groupIds: readonly string[],
+): Promise<Map<string, GroupCurrencySums[]>> {
+  const ids = JSON.stringify(groupIds);
   const sums = (table: string) =>
     `SELECT e.spaceId AS groupId, e.currency AS currency, a.participant AS participant,
        CAST(SUM(a.amountMinor) AS TEXT) AS amount
@@ -46,39 +48,52 @@ export async function readGroupAmounts(
         amountMinor: BigInt(amount),
       }));
   return new Map(
-    groups.map((group) => [
-      group.id,
-      groupAmounts(
-        totals
-          .filter(({ groupId }) => groupId === group.id)
-          .map(({ currency, total }) => ({
-            currency,
-            total: BigInt(total),
-            paid: of(paid, group.id, currency),
-            shares: of(shares, group.id, currency),
-          })),
-        group,
-      ),
+    groupIds.map((groupId) => [
+      groupId,
+      totals
+        .filter((row) => row.groupId === groupId)
+        .map(({ currency, total }) => ({
+          currency,
+          total: BigInt(total),
+          paid: of(paid, groupId, currency),
+          shares: of(shares, groupId, currency),
+        })),
     ]),
   );
 }
 
-/**
- * readGroupAmounts of `groups`, read again as useExpenseRead says and whenever the groups or their
- * members change; undefined until the groups are there and read. A group missing from the map
- * has not been read yet.
- */
-export function useGroupAmounts(
-  groups:
-    readonly { id: string; members: readonly { id: string }[] }[] | undefined,
-) {
-  const key = JSON.stringify(
-    groups?.map(({ id, members }) => [id, members.map((member) => member.id)]),
+/** Each group's amounts (`groupAmounts`), from the sums of its expenses and its members. */
+export async function readGroupAmounts(
+  database: SqlExecutor,
+  groups: readonly Group[],
+): Promise<Map<string, GroupAmounts>> {
+  const sums = await readGroupSums(
+    database,
+    groups.map(({ id }) => id),
   );
-  return useExpenseRead(
-    `amounts:${key}`,
+  return new Map(
+    groups.map((group) => [group.id, groupAmounts(sums.get(group.id)!, group)]),
+  );
+}
+
+/**
+ * readGroupAmounts of `groups`: the sums are read as useExpenseRead says and whenever the groups
+ * change, and each group's amounts are worked out from them with the members it has now, so that
+ * a member added while a screen is open has a balance at once (SYNC-36.4). Undefined until the
+ * groups are there and read; a group missing from the map has not been read yet.
+ */
+export function useGroupAmounts(groups: readonly Group[] | undefined) {
+  const ids = groups?.map(({ id }) => id);
+  const sums = useExpenseRead(
+    `amounts:${JSON.stringify(ids)}`,
     // Read only while there are groups.
-    (database) => readGroupAmounts(database, groups!),
-    { enabled: groups !== undefined },
+    (database) => readGroupSums(database, ids!),
+    { enabled: ids !== undefined },
   ).data;
+  if (!sums || !groups) return undefined;
+  return new Map(
+    groups
+      .filter(({ id }) => sums.has(id))
+      .map((group) => [group.id, groupAmounts(sums.get(group.id)!, group)]),
+  );
 }

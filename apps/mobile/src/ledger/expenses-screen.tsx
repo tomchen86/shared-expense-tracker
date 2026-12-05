@@ -40,10 +40,13 @@ export function ExpensesScreen() {
         periods={periods}
         search={periods.cards !== undefined}
         total={
-          summary && {
-            value: allTime ? count : amounts || '—',
+          // While the period's total is read, the line stays and shows none (LEDGER-43.3).
+          periods.cards && {
+            value: summary ? (allTime ? count : amounts || '—') : '',
             plain: allTime,
-            accessibilityLabel: `View expense insights. ${allTime ? count : spent}.`,
+            accessibilityLabel: summary
+              ? `View expense insights. ${allTime ? count : spent}.`
+              : 'View expense insights.',
             onPress: () =>
               router.navigate({
                 pathname: '/insights',

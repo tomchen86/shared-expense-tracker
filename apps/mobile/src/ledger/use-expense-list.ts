@@ -78,12 +78,17 @@ export function useListCards(
   );
 }
 
-/** The count and totals of a list's period, and what it says when the period shows nothing. */
+/**
+ * The count and totals of a list's period, and what it says when the period shows nothing:
+ * undefined until they are read for this period and filter, since those of another say nothing
+ * about this one (LEDGER-43.3).
+ */
 export function useListSummary(selection: ListSelection) {
-  return useExpenseRead(
-    JSON.stringify(['summary', selection]),
-    (database, identity) => readListSummary(database, identity, selection),
-  ).data;
+  const key = JSON.stringify(['summary', selection]);
+  const read = useExpenseRead(key, (database, identity) =>
+    readListSummary(database, identity, selection),
+  );
+  return read.key === key ? read.data : undefined;
 }
 
 /**
