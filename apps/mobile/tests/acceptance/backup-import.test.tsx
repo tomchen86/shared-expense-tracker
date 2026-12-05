@@ -53,6 +53,12 @@ import {
   type Phone,
 } from './backup-app';
 import { openGroup } from './group-details-app';
+import {
+  OLDER,
+  deletedLines,
+  expectDeleted,
+  openDeletedExpenses,
+} from './ledger-trash-app';
 import { cardNames } from './groups-app';
 import {
   editExpense,
@@ -1109,4 +1115,36 @@ test('[BACKUP-18.1] [LEDGER-140.1] imports a file exported before the lists had 
   await close(app);
   await startOn(phone, { url: '/' });
   expect(capsuleOf(expensesRoot(), 'Amount')).toBe('3 or more');
+});
+
+test('[LEDGER-244.1] puts an expense with no time of its last change, from a file exported before expenses had one, under Older on Deleted Expenses', async () => {
+  const source = newPhone();
+  await writeData(source, {
+    name: 'Taylor',
+    groups: [{ name: 'Brisbane', members: ['Casey'] }],
+    expenses: [
+      {
+        title: 'Dinner',
+        amount: '30',
+        date: '2026-11-17',
+        group: 'Brisbane',
+        paidBy: 'Casey',
+        splitBetween: ['Taylor', 'Casey'],
+        trashed: true,
+      },
+    ],
+  });
+  const { file } = await exportFrom(source);
+  const older = await fromBeforeChartTypes(file);
+  await startOn(phone);
+
+  await importFile(older);
+  await tapTab('Groups');
+  await openGroup('Brisbane');
+  await openDeletedExpenses('Brisbane');
+
+  await expectDeleted(['Dinner']);
+  const lines = deletedLines();
+  expect(lines).toContain(OLDER);
+  expect(lines.indexOf(OLDER)).toBeLessThan(lines.indexOf('Dinner'));
 });

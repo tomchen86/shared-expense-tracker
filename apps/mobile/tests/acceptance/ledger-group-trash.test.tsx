@@ -116,6 +116,7 @@ import {
   storedGroup,
 } from './ledger-group-expense-app';
 import { showGroup } from './group-balances-app';
+import { renameGroupTo } from './sync-app';
 import {
   allowWrites,
   failWrites,
@@ -414,6 +415,19 @@ test("[LEDGER-73.3] says Deleted from the group on the Undo notice of a group ex
   expect(shownInOrder(noticeLines(), expected)).toEqual(expected);
   expect(noticeLines()).not.toContain(MOVED);
   expect(announcements()).toEqual([said, said, said]);
+});
+
+test('[LEDGER-73.3] keeps the group name the notice was saved with when the group is renamed while it shows', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await deleteFromList('Dinner');
+  await waitFor(() => expect(noticeShown()).toBe(true));
+
+  await renameGroupTo('Brisbane', 'Sydney');
+
+  expect(undoButton('Dinner')).not.toBeNull();
+  expect(screen.queryByText(deletedFrom('Brisbane'))).not.toBeNull();
+  expect(screen.queryByText(deletedFrom('Sydney'))).toBeNull();
 });
 
 test('[LEDGER-73.3] keeps the line of the Undo notice on one line for a long group name, with Undo whole, and announces the whole name', async () => {

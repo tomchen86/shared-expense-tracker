@@ -2776,16 +2776,17 @@ describe('SHARING-394.1', () => {
    * Brisbane of the invite tests, which waits for approval, and shows the QR code; the API
    * has rooms, so the phone keeps a doorbell for its request.
    */
-  async function asksThenShowsQr() {
+  async function asksThenShowsQr(seed?: Parameters<typeof startNewPhone>[0]) {
     roomsAre('open');
-    const made = await ready({
-      shared: { Osaka: ['Taylor', 'Casey', 'Blake'] },
-    });
+    const made = await ready(
+      { shared: { Osaka: ['Taylor', 'Casey', 'Blake'] } },
+      seed,
+    );
     startInviteApi();
     brisbaneInvites();
     await openLink(BRISBANE_LINK);
     // A phone that is new has no name yet, and a request needs one.
-    await typeName('Sam');
+    if (seed?.name === undefined) await typeName('Sam');
     await sendRequest();
     await waitFor(() => expect(joinLines()[0]).toBe(WAITING_FOR_APPROVAL));
     await closeJoin();
@@ -2849,6 +2850,31 @@ describe('SHARING-394.1', () => {
     expect(keyEntry(dana.groups.Osaka)).toBeUndefined();
     expect(finishes()).toEqual([]);
     expect(typesSent().at(-1)).toBe('stop');
+  });
+
+  test('[SHARING-394.1] names every shared ledger the phone is in, in the order they were made on it, when it is in more than one', async () => {
+    const { dana, phone } = await asksThenShowsQr({
+      name: 'Sam',
+      groups: [{ name: 'Tokyo' }],
+    });
+    await joinsBrisbane(phone);
+    // Tokyo, made on this phone before it joined Brisbane, becomes a shared ledger too.
+    const device = (await deviceOn(phone))!;
+    await onPhone(phone, async (database) => {
+      const { id } = (await listGroups(database)).find(
+        ({ name }) => name === 'Tokyo',
+      )!;
+      await shareGroup(database, { groupId: id, device });
+    });
+    const before = alertsShown().length;
+
+    await danaSendsData(dana);
+
+    expect(await alertNumber(before + 1)).toEqual([
+      LEAVE_FIRST,
+      'This phone is still a member of Tokyo and Brisbane, and moving the data here would remove those groups from it. Leave them first, then try again.',
+    ]);
+    expect(finishes()).toEqual([]);
   });
 
   test('[SHARING-394.1] asks as usual on a phone whose only shared group is a read-only copy', async () => {

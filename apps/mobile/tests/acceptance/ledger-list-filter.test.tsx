@@ -148,7 +148,9 @@ import {
   showGroup,
 } from './group-balances-app';
 import {
+  DELETED_EXPENSES,
   deleteByAction,
+  deletedRow,
   moveCategoryExpenses,
   pressUndo,
   restoreFromTrash,
@@ -384,6 +386,22 @@ test("[LEDGER-129.1] [GROUPS-61.6] lists only the expenses the payers chosen pai
 
   await choose('Brisbane', 'Paid by', 'You');
   expect(groupCardTitles('Brisbane')).toEqual(['Taxi', 'Dinner']);
+});
+
+test("[GROUPS-174.1] keeps the Deleted Expenses row under the cards a filter leaves on a group's screen", async () => {
+  await startWithGroups(BRISBANE);
+  await brisbaneSpends('Dinner');
+  await brisbaneSpends('Taxi', { payer: 'Casey' });
+  await showGroup('Brisbane');
+
+  await choose('Brisbane', 'Paid by', 'Casey');
+
+  expect(groupCardTitles('Brisbane')).toEqual(['Taxi']);
+  await waitFor(() => expect(deletedRow('Brisbane')).toBeDefined());
+  const lines = groupLines('Brisbane');
+  expect(lines.lastIndexOf('Taxi')).toBeLessThan(
+    lines.indexOf(DELETED_EXPENSES),
+  );
 });
 
 test('[LEDGER-129.1] [LEDGER-64.5] lists only what you paid while Paid by Me is on: personal expenses and the group expenses you paid', async () => {

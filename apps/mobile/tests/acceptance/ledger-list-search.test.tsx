@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { ActionSheetIOS } from 'react-native';
-import { within } from '@testing-library/react-native';
+import { waitFor, within } from '@testing-library/react-native';
 import {
   addExpense,
   archiveCategory,
@@ -81,7 +81,9 @@ import {
   openArchivedGroups,
 } from './group-archive-app';
 import {
+  DELETED_EXPENSES,
   deleteByAction,
+  deletedRow,
   pressUndo,
   restoreFromTrash,
 } from './ledger-trash-app';
@@ -750,6 +752,21 @@ test("[LEDGER-127.2] says No Results on a group's screen whose expenses do not m
   expect(groupLines('Brisbane')).not.toContain(NO_EXPENSES);
   expect(groupCardTitles('Brisbane')).toEqual([]);
   expect(sortName(brisbane())).toBeUndefined();
+});
+
+test("[GROUPS-174.1] keeps the Deleted Expenses row at the end of a group's screen while it is searched, under the hint when nothing matches", async () => {
+  await startWithGroups(BRISBANE);
+  await brisbaneSpends('Dinner');
+  await showGroup('Brisbane');
+
+  await typeSearch('Brisbane', 'pizza');
+
+  expect(groupLines('Brisbane')).toContain(NO_RESULTS_HINT);
+  await waitFor(() => expect(deletedRow('Brisbane')).toBeDefined());
+  const lines = groupLines('Brisbane');
+  expect(lines.indexOf(NO_RESULTS_HINT)).toBeLessThan(
+    lines.indexOf(DELETED_EXPENSES),
+  );
 });
 
 test('[LEDGER-127.2] keeps the text of a list with no expense at all while searching, on the expense list and on a group', async () => {

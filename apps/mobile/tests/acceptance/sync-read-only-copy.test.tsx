@@ -93,7 +93,6 @@ import {
   expenseScreen,
   openDeletedExpense,
   openDeletedExpenses,
-  openTrash,
 } from './ledger-trash-app';
 import {
   allowWrites,
@@ -679,18 +678,27 @@ describe('SYNC-376.1', () => {
     expect(shownLink()).toContain(`/i/${CODE}#`);
   }
 
-  test('[SYNC-376.1] closes Invite, with no alert and no request, when a sync makes the ledger a read-only copy while it is open', async () => {
-    await inviteOpen();
-    const shown = alertsShown().length;
+  test.each<[string, () => Promise<void>]>([
+    ['the API says the phone is no member', () => thisPhoneIsRemoved()],
+    [
+      'another phone took over its place',
+      () => thisPhoneIsTakenOver('Brisbane'),
+    ],
+  ])(
+    '[SYNC-376.1] closes Invite, with no alert and no request, when a sync makes the ledger a read-only copy while it is open: %s',
+    async (_, becomesACopy) => {
+      await inviteOpen();
+      const shown = alertsShown().length;
 
-    await thisPhoneIsRemoved();
+      await becomesACopy();
 
-    await expectClosed('Invite');
-    expect(isOpen('Members')).toBe(true);
-    await waitFor(() => expect(contentButtons('Members')).toEqual([]));
-    expect(alertsShown()).toHaveLength(shown);
-    expect(revokes()).toEqual([]);
-  });
+      await expectClosed('Invite');
+      expect(isOpen('Members')).toBe(true);
+      await waitFor(() => expect(contentButtons('Members')).toEqual([]));
+      expect(alertsShown()).toHaveLength(shown);
+      expect(revokes()).toEqual([]);
+    },
+  );
 
   test('[SYNC-376.1] sends no revocation and says nothing when Revoke is pressed in a Revoke Link? shown before the ledger became a read-only copy', async () => {
     await inviteOpen();
@@ -896,8 +904,6 @@ describe('GROUPS-158.1', () => {
 
     await waitFor(() => expect(isOpen('Brisbane')).toBe(false));
     expect(everything().expenses).toEqual([]);
-    await openTrash();
-    expect(screen.queryByText('Lunch')).toBeNull();
   });
 
   test('[GROUPS-158.1] goes back to Archived Groups after deleting an archived copy', async () => {

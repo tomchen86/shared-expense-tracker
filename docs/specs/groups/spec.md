@@ -1390,14 +1390,14 @@ WHEN 使用者把成員移出群組（GROUPS-26.2），the mobile app SHALL 不�
 - **WHEN** 再把 Blake 加回 Brisbane（GROUPS-34.4）
 - **THEN** Dinner 的分攤仍記在 Blake 原本的成員 ID 下，他又是 Brisbane 的成員
 
-### Requirement: GROUPS-67.1 (manual) 群組畫面最後一張卡片不被 + 按鈕擋住
+### Requirement: GROUPS-67.2 (manual) 群組畫面的最後一張卡片和 Deleted Expenses 那一列不被 + 按鈕擋住
 
-WHERE iPhone 或 Android 手機，WHEN 群組的畫面捲到最底，the mobile app SHALL 讓最後一張卡片整張露在 + 按鈕上方。
+WHERE iPhone 或 Android 手機，WHEN 群組的畫面捲到最底，the mobile app SHALL 讓最後一張卡片和它下面的 Deleted Expenses 那一列（GROUPS-174.1）整個露在 + 按鈕上方：那一列的文字、筆數和「›」都看得到，按得到。
 
 #### Scenario: 很多支出
 
-- **WHEN** Brisbane 有 20 筆支出，把它的畫面捲到最底
-- **THEN** 最後一張卡片整張在 + 按鈕上方，沒有被擋住
+- **WHEN** Brisbane 有 20 筆支出，別支手機刪了其中 3 筆，把它的畫面捲到最底
+- **THEN** 最後一張卡片和「Deleted Expenses」那一列都整個在 + 按鈕上方，沒有被擋住，「3」和「›」看得到；按那一列打開 Deleted Expenses
 
 ### Requirement: GROUPS-68.6 群組的畫面上的期間列和總額
 
@@ -2368,7 +2368,7 @@ WHEN 使用者在「Delete This Copy?」按「Delete」，the mobile app SHALL �
 #### Scenario: 刪除
 
 - **WHEN** 唯讀副本 Brisbane 有成員 Taylor、Casey 和 Blake，有支出 Lunch，垃圾桶裡有它的支出 Taxi；Tokyo 是共同帳本，另外有個人支出 Coffee；在 Brisbane 的畫面按「Delete Copy」，再按「Delete」
-- **THEN** 回到 Groups 根畫面，上面只有 Tokyo 的卡片；Expenses 只列出 Coffee，Trash 沒有 Taxi；本機資料裡沒有任何一列帶著 Brisbane 的群組 ID、它的成員的成員 ID、它的分類的 ID 或它的支出的 ID；Tokyo、Coffee 和手機看過的最新時間戳記都和刪除之前一樣；API 沒有收到任何請求
+- **THEN** 回到 Groups 根畫面，上面只有 Tokyo 的卡片；Expenses 只列出 Coffee；本機資料裡沒有任何一列帶著 Brisbane 的群組 ID、它的成員的成員 ID、它的分類的 ID 或它的支出的 ID；Tokyo、Coffee 和手機看過的最新時間戳記都和刪除之前一樣；API 沒有收到任何請求
 
 #### Scenario: 沒送出的變更一起刪掉
 
@@ -2594,6 +2594,11 @@ WHILE 群組的畫面讀完了支出（GROUPS-62.1），the mobile app SHALL 在
 - **WHEN** 打開新建立的 Brisbane 的畫面
 - **THEN** 「No expenses in this group yet.」下面是「Deleted Expenses」那一列
 
+#### Scenario: 搜尋和篩選
+
+- **WHEN** Brisbane 有 Dinner 和 Casey 付款的 Taxi；在 Brisbane 的畫面搜尋「pizza」；或篩選 Paid by 選了 Casey
+- **THEN** 搜尋時「Check the spelling or try a new search.」下面仍有「Deleted Expenses」那一列；篩選時只有 Taxi 的卡片，下面仍有那一列
+
 #### Scenario: 按下
 
 - **WHEN** 在 Brisbane 的畫面按「Deleted Expenses」
@@ -2643,6 +2648,11 @@ WHILE 群組的垃圾桶裡有別支手機移到垃圾桶、這支手機還沒�
 - **WHEN** Brisbane 的 Deleted Expenses 開著時，套用別支手機把 Taxi 移到垃圾桶的事件；它出現在清單裡之後返回
 - **THEN** 那一列沒有筆數
 
+#### Scenario: 看過之後，同一筆又收到移到垃圾桶的事件
+
+- **WHEN** 看過別支手機刪的 Dinner 之後，它還在垃圾桶裡時，套用別支手機也把它移到垃圾桶、時間戳記比較晚的事件
+- **THEN** 那一列沒有筆數：它沒有離開垃圾桶，仍算看過
+
 #### Scenario: 還原了，又被刪
 
 - **WHEN** 看過別支手機刪的 Dinner 之後，套用別支手機把它還原的事件，再套用別支手機把它移到垃圾桶的事件
@@ -2662,6 +2672,11 @@ WHILE 群組的垃圾桶裡有別支手機移到垃圾桶、這支手機還沒�
 
 - **WHEN** 這支手機加入 Brisbane，匯入的快照裡 Dinner 在垃圾桶裡，是別支手機刪的
 - **THEN** 那一列沒有筆數；Brisbane 的 Deleted Expenses 有 Dinner 的卡片
+
+#### Scenario: 手機升級
+
+- **WHEN** 一支手機的本機資料是 app 在記看過了哪些之前的版本寫的，裡面 Brisbane 是共同帳本，別支手機刪的 Lunch 在垃圾桶裡；這支手機更新 app 之後打開
+- **THEN** Brisbane 的畫面上那一列沒有筆數；Brisbane 的 Deleted Expenses 有 Lunch 的卡片
 
 #### Scenario: 之前的 app 匯出的匯出檔
 

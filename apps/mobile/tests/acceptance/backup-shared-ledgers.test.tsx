@@ -30,7 +30,7 @@ import {
   edited,
   exportFrom,
   fileWith,
-  fromBeforeLastMigration,
+  fromBeforeSeenDeletions,
   importFile,
   newPhone,
   nextAlert,
@@ -385,7 +385,8 @@ const EXPORTED_AT_1434 = replaceMessage(
   '1 expense',
 );
 
-test('[GROUPS-175.1] counts as seen every expense in the trash of a file exported before the app kept what it has seen, and lists it on Deleted Expenses', async () => {
+/** Taylor's phone with Brisbane a shared ledger, whose Lunch another phone added and then moved to the trash. */
+async function taylorsWithLunchDeletedElsewhere() {
   const taylors = newPhone();
   await writeSharedBrisbane(taylors);
   await receiveOn(taylors, T + MINUTE, async (database) => [
@@ -394,21 +395,43 @@ test('[GROUPS-175.1] counts as seen every expense in the trash of a file exporte
     ),
     relayed(changed('expense', LUNCH, at(T + MINUTE, 1), { trashed: true })),
   ]);
-  const { file } = await exportFrom(taylors, iso(T + 2 * MINUTE));
-  await startOn(phone);
+  return taylors;
+}
 
-  await importFile(
-    await fromBeforeLastMigration(
-      fileWith('older.sqlite', fs.readFileSync(file)),
-    ),
-  );
-
+/** Opens Brisbane on the Groups tab; its Deleted Expenses row shows no count, and Deleted Expenses lists Lunch. */
+async function expectLunchSeen() {
   await tapTab('Groups');
   await openGroup('Brisbane');
   await waitFor(() => expect(deletedRow('Brisbane')).toBeDefined());
   expect(deletedRowCounts('Brisbane')).toEqual([]);
   await openDeletedExpenses('Brisbane');
   await expectDeleted(['Lunch']);
+}
+
+test('[GROUPS-175.1] counts as seen every expense in the trash of a file exported before the app kept what it has seen, and lists it on Deleted Expenses', async () => {
+  const taylors = await taylorsWithLunchDeletedElsewhere();
+  const { file } = await exportFrom(taylors, iso(T + 2 * MINUTE));
+  await startOn(phone);
+
+  await importFile(
+    await fromBeforeSeenDeletions(
+      fileWith('older.sqlite', fs.readFileSync(file)),
+    ),
+  );
+
+  await expectLunchSeen();
+});
+
+test('[GROUPS-175.1] counts as seen every expense in the trash when the phone itself upgrades to the version that keeps what it has seen', async () => {
+  const taylors = await taylorsWithLunchDeletedElsewhere();
+  const older = await fromBeforeSeenDeletions(
+    fileWith('phone.sqlite', fs.readFileSync(taylors.database)),
+  );
+  fs.copyFileSync(older, phone.database);
+
+  await startOn(phone, { url: '/' });
+
+  await expectLunchSeen();
 });
 
 test('[BACKUP-16.2] imports, on the phone that exported it, the file of a phone that applied a shared ledger expense paid and shared by someone who is no member', async () => {

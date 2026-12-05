@@ -13,6 +13,7 @@ import {
   useLocalIdentity,
   type LocalIdentity,
 } from '../../src/shell';
+import { expenseIndexMigration } from '../../src/ledger/migrations';
 import { applySeed, type Seed } from '../../src/shell/e2e-seed';
 import { useAppearanceOption } from '../../src/shell/local-data-gate';
 import {
@@ -865,6 +866,15 @@ export const fromBeforeChartTypes = (file: string): Promise<string> =>
  */
 export const fromBeforeLastMigration = (file: string): Promise<string> =>
   fromBefore(file, appMigrations.length - 1);
+
+/**
+ * `file` as the version of the app before it kept which deleted expenses it has seen
+ * (GROUPS-175.1) would have it: the migrations up to the expense indexes, the last ones
+ * the app had when that rule was written, whatever migrations come after them. The same
+ * works for a phone's own database, which is what an export file copies (ADR-0020).
+ */
+export const fromBeforeSeenDeletions = (file: string): Promise<string> =>
+  fromBefore(file, appMigrations.indexOf(expenseIndexMigration) + 1);
 
 /** `file` as the version of the app that had only the first `count` migrations would have exported it. */
 async function fromBefore(file: string, count: number): Promise<string> {

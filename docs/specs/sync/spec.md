@@ -5716,6 +5716,11 @@ WHEN 共同帳本成為唯讀副本，不管原因（groups 的 GROUPS-155.3 列
 - **WHEN** Brisbane 的 Invite 顯示別支手機建立的邀請時，這支手機同步，API 說它不是 Brisbane 的成員（SYNC-300.1）
 - **THEN** Invite 關閉，顯示 Members，沒有「Invite with Link」；沒有跳出提示框；API 沒有收到撤回的請求
 
+#### Scenario: 被接手時 Invite 開著
+
+- **WHEN** Brisbane 的 Invite 顯示別支手機建立的邀請時，這支手機同步，API 說另一支手機接手了它在 Brisbane 的位置（SYNC-330.2）
+- **THEN** Invite 關閉，顯示 Members，沒有「Invite with Link」；沒有跳出提示框；API 沒有收到撤回的請求
+
 #### Scenario: Revoke Link? 開著時
 
 - **WHEN** 在 Brisbane 的 Invite 按「Revoke Link」，「Revoke Link?」還開著時，這支手機同步，API 說它不是 Brisbane 的成員；接著按「Revoke」

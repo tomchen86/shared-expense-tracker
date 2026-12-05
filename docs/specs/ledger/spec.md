@@ -1934,6 +1934,11 @@ WHEN 使用者把支出移到垃圾桶並存好，the mobile app SHALL 在畫面
 - **WHEN** 在 Brisbane 的畫面把 Dinner 移到垃圾桶；按 Undo 之後，在支出清單再把它移到垃圾桶
 - **THEN** 兩次存好時都顯示「Deleted from Brisbane」和「Undo」，沒有「Moved to Trash」，「Undo」是名稱為「Undo deletion of Dinner」的按鈕；螢幕閱讀器兩次都念出「Dinner deleted from Brisbane. Undo available.」
 
+#### Scenario: 提示還在時改了群組名稱
+
+- **WHEN** 把 Brisbane 的 Dinner 移到垃圾桶，提示還在時把 Brisbane 改名為「Sydney」
+- **THEN** 提示仍是「Deleted from Brisbane」
+
 #### Scenario: 長的群組名稱
 
 - **WHEN** 群組的名稱是 200 個「a」，把它的 Dinner 移到垃圾桶
@@ -2413,6 +2418,11 @@ WHEN 使用者點 Deleted Expenses 的卡片，the mobile app SHALL 在同一個
 - **WHEN** 把 Dinner 移到垃圾桶，提示還在時打開它的唯讀明細，再按提示的「Undo」
 - **THEN** 唯讀明細只顯示「Expense not found.」，沒有「Restore」
 
+#### Scenario: 打開之後別支手機還原了
+
+- **WHEN** Brisbane 是共同帳本，別支手機把 Dinner 移到垃圾桶；打開它的唯讀明細之後，套用別支手機把它還原的事件
+- **THEN** 唯讀明細只顯示「Expense not found.」，沒有「Restore」
+
 ### Requirement: LEDGER-243.1 在 Deleted Expenses 的唯讀明細按 Restore 時還原群組支出
 
 WHEN 使用者在 Deleted Expenses 的唯讀明細按「Restore」，the mobile app SHALL 不另外確認，就把這筆支出從垃圾桶還原，存好後返回 Deleted Expenses，讓它不再出現在那裡，照 LEDGER-64.5 和 GROUPS-61.6 回到支出清單和群組的畫面上依那個畫面的排序（LEDGER-121.1）該在的位置，再照 LEDGER-35.6 算進清單上方的總額和群組的金額（GROUPS-75.1）。任何成員的手機都能還原，不必是刪除它的那一支：共同帳本裡還原寫的事件照 sync 的 SYNC-24.1，別支手機刪的也一樣。群組已封存時也一樣還原，它回到封存群組的畫面上，照 LEDGER-67.2 只能看；唯讀副本的不能還原（LEDGER-222.2）。存好之前再按一次，也只還原一次、只返回一次。還原也算寫入這筆支出（LEDGER-120.1），所以排序是 Recently Edited 時它排到最上面。它的日期不在某個畫面的期間裡時，那個畫面的期間照 LEDGER-117.2 換成它的月份，所以還原之後列得出它的畫面上都有它的卡片；在搜尋中的畫面上，它符合搜尋的文字時才有（LEDGER-125.2）；它被某個畫面的篩選擋住時照 LEDGER-142.1。
@@ -2470,6 +2480,11 @@ WHILE 群組的 Deleted Expenses 裡有支出的最後修改時間（LEDGER-120.
 
 - **WHEN** Brisbane 是共同帳本，手機的時鐘是 T+3,000,000,000 時，套用把 Dinner 移到垃圾桶的事件，它的時間戳記是 `T+120000/0/phone-b`；之後這支手機把 Taxi 移到垃圾桶，打開 Brisbane 的 Deleted Expenses
 - **THEN** 由上而下是 Taxi、「Older」和 Dinner
+
+#### Scenario: 沒有最後修改時間
+
+- **WHEN** 匯入一個 app 在支出有最後修改時間之前所匯出的匯出檔，裡面 Brisbane 的 Dinner 在垃圾桶裡；打開 Brisbane 的 Deleted Expenses
+- **THEN** 由上而下是「Older」和 Dinner 的卡片
 
 #### Scenario: 還原之後再刪
 

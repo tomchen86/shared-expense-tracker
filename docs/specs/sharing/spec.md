@@ -4287,8 +4287,8 @@ WHEN app 打開（sync：啟動，或從背景回到前景），the mobile app S
 
 #### Scenario: 匯入之後
 
-- **WHEN** 送出申請之後關閉 Join Group，匯出資料；匯入剛才的匯出檔，裡面那個申請仍在等待同意，app 回到載入後的樣子；過了一小時；之後 app 到過背景又回來
-- **THEN** 匯入之後的那一小時，API 沒有收到問結果的請求；回到前景時收到一個
+- **WHEN** API 沒有房間；送出申請之後關閉 Join Group，匯出資料；匯入剛才的匯出檔，裡面那個申請仍在等待同意，app 回到載入後的樣子；過了一小時；之後 app 到過背景又回來
+- **THEN** 匯入之後的那一小時，API 沒有收到問結果的請求；回到前景時收到一個（API 有房間時，門鈴連線接上時還會再問一次，SHARING-393.2）
 
 #### Scenario: 已經在問
 
@@ -7492,6 +7492,11 @@ IF 新手機的打包收滿了、可以用（SHARING-349.2）的時候，或使�
 
 - **WHEN** 同樣送出申請之後顯示 QR code；Dana 的手機送來資料，跳出「Replace All Data?」之後，Brisbane 的成員手機同意了它，它加入 Brisbane；接著按「Replace」
 - **THEN** 跳出同一個「Leave Shared Groups First」；本機資料裡 Brisbane 仍是共同帳本，沒有 Osaka 和 Coffee；secure store 裡沒有 Osaka 的群組鑰匙；API 沒有收到完成換機的請求；對方收到 `{"type":"stop"}`
+
+#### Scenario: 幾個共同帳本
+
+- **WHEN** 新手機先有還不是共同帳本的群組 Tokyo；顯示 QR code 之後它加入 Brisbane，Tokyo 也成為共同帳本；之後 Dana 的手機送來資料
+- **THEN** 跳出「Leave Shared Groups First」，內容是「This phone is still a member of Tokyo and Brisbane, and moving the data here would remove those groups from it. Leave them first, then try again.」：Tokyo 在這支手機上建立得比較早
 
 #### Scenario: 只有唯讀副本
 
