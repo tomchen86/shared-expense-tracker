@@ -12,7 +12,7 @@ import { formatCurrency } from '@shared-expense/domain';
 import { isReadOnlyGroup, listGroups } from '../groups';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
 import { markExpensesDistinct } from '../sync/duplicates';
-import { listExpenses } from './expenses';
+import { readExpense } from './expenses';
 import { GroupedSection } from '../ui/grouped-section';
 import { HeaderActions } from '../ui/header-actions';
 import { useThemeColors } from '../ui/theme';
@@ -20,14 +20,14 @@ import { useDisplayLocale } from '../ui/use-display-locale';
 import { participantName } from './expense-card';
 import { formatExpenseDate } from './format-date';
 import { DuplicateBlock, ReviewBlock } from './review-block';
-import { useExpenses, type ExpenseView } from './use-expenses';
+import { useExpenseAndDuplicate, type ExpenseView } from './use-expenses';
 import { useTrashActions } from './trash-provider';
 
 export function ExpenseScreen({ trashed = false }: { trashed?: boolean }) {
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = useThemeColors();
   const locale = useDisplayLocale();
-  const expenses = useExpenses(trashed);
+  const expenses = useExpenseAndDuplicate(id, trashed);
   const actions = useTrashActions();
   const database = useLocalDatabase();
   const saving = useRef(false);
@@ -70,21 +70,14 @@ export function ExpenseScreen({ trashed = false }: { trashed?: boolean }) {
 
   /** Opens Edit Expense if the expense, read now, is out of the trash and in an unarchived space (SHELL-64.1). */
   async function editIfAllowed() {
-    const [rows, groups] = await Promise.all([
-      listExpenses(database),
+    const [item, groups] = await Promise.all([
+      readExpense(database, id),
       listGroups(database),
     ]);
     const archived = new Set(
       groups.filter(isReadOnlyGroup).map((group) => group.id),
     );
-    if (
-      rows.some(
-        (item) =>
-          item.id === id &&
-          item.trashOrder === undefined &&
-          !archived.has(item.spaceId),
-      )
-    )
+    if (item && item.trashOrder === undefined && !archived.has(item.spaceId))
       router.navigate(`/expenses/${id}/edit`);
   }
 

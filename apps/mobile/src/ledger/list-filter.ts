@@ -1,4 +1,3 @@
-import { currencyDecimals } from '@shared-expense/domain';
 import type { Expense } from './expenses';
 
 /** The conditions remembered for a list (LEDGER-129.1). Limits keep the digits the user entered. */
@@ -78,7 +77,7 @@ export function filterAmount(text: string) {
 }
 
 /** The first or last whole minor unit inside a bound, even when the bound has more decimal places. */
-function boundInMinor(text: string, decimals: number, minimum: boolean) {
+export function boundInMinor(text: string, decimals: number, minimum: boolean) {
   const [whole, fraction = ''] = text.split('.');
   const floor = Number(
     whole + fraction.slice(0, decimals).padEnd(decimals, '0'),
@@ -107,36 +106,4 @@ export function participation(
       payments.length > 0 ||
       shares.length > 0,
   };
-}
-
-export function passesFilter(
-  filter: ListFilter,
-  expense: Expense & { yourShare: number; paidByMe: boolean },
-  inGroup: boolean,
-) {
-  if (
-    filter.categories.length &&
-    !filter.categories.includes(expense.category.name)
-  )
-    return false;
-  if (filter.ledgers.length && !filter.ledgers.includes(expense.spaceId))
-    return false;
-  if (
-    filter.payers.length &&
-    !expense.payments.some(({ participant }) =>
-      filter.payers.includes(participant),
-    )
-  )
-    return false;
-  if (filter.paidByMe && !expense.paidByMe) return false;
-  if (filter.currency && filter.currency !== expense.currency) return false;
-  if (filter.min || filter.max) {
-    const decimals = currencyDecimals(expense.currency)!;
-    const minor = inGroup ? expense.amountMinor : expense.yourShare;
-    if (filter.min && minor < boundInMinor(filter.min, decimals, true))
-      return false;
-    if (filter.max && minor > boundInMinor(filter.max, decimals, false))
-      return false;
-  }
-  return true;
 }

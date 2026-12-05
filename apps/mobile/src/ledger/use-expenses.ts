@@ -1,18 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useIsFocused } from 'expo-router/react-navigation';
 import type { SyncMoney } from '@shared-expense/domain';
 import { listCategories, type Category } from '../categories';
+import { listGroups, type Group, type GroupMember } from '../groups';
 import {
-  listFormerMembers,
-  listGroups,
-  type Group,
-  type GroupMember,
-} from '../groups';
-import { useLocalDatabase, useLocalIdentity } from '../shell';
+  useLocalDatabase,
+  useLocalIdentity,
+  type LocalIdentity,
+} from '../shell';
+import type { Database, SqlExecutor } from '../storage';
 import { readDuplicateTargets } from '../sync/duplicates';
 import {
   listExpensesForCards,
   subscribeToExpenses,
+  type CardSelection,
   type Expense,
 } from './expenses';
 import { participation } from './list-filter';
@@ -38,102 +39,155 @@ export interface ExpenseView extends Expense {
   involved: boolean;
 }
 
-/** Undefined until loaded; refresh on navigation and committed expense changes. */
-export function useExpenses(
-  trashed = false,
-  options?: { throwOnError: boolean },
-) {
-  return useReadExpenses(trashed, options).expenses;
+/** What turns stored expenses into cards: the categories, the groups and the possible duplicates. */
+export interface ExpenseContext {
+  categories: Category[];
+  groups: GroupWithFormerMembers[];
+  /** The earlier expense of each expense marked as a possible duplicate. */
+  duplicates: Map<string, string>;
 }
 
+export async function readExpenseContext(
+  database: SqlExecutor,
+): Promise<ExpenseContext> {
+  // Every statement is queued at once, so that no other read comes between them (ADR-0006).
+  const [duplicates, categories, groups, former] = await Promise.all([
+    readDuplicateTargets(database),
+    listCategories(database),
+    listGroups(database),
+    database.all<GroupMember & { groupId: string }>(
+      `SELECT id, userId, name, groupId FROM group_members
+       WHERE removed = 1 ORDER BY position DESC`,
+    ),
+  ]);
+  return {
+    categories,
+    groups: groups.map((group) => ({
+      ...group,
+      // As listFormerMembers lists them.
+      formerMembers: former
+        .filter(({ groupId }) => groupId === group.id)
+        .map(({ id, userId, name }) => ({ id, userId, name })),
+    })),
+    duplicates,
+  };
+}
+
+/** The cards of the expenses `selection` picks, in its order. */
+export async function readExpenseViews(
+  database: SqlExecutor,
+  identity: LocalIdentity,
+  selection: CardSelection,
+): Promise<{ expenses: ExpenseView[]; context: ExpenseContext }> {
+  const [rows, context] = await Promise.all([
+    listExpensesForCards(database, selection),
+    readExpenseContext(database),
+  ]);
+  return { expenses: expenseViews(rows, context, identity), context };
+}
+
+/** Each stored expense as its card shows it. */
+export function expenseViews(
+  rows: Awaited<ReturnType<typeof listExpensesForCards>>,
+  { categories, groups, duplicates }: ExpenseContext,
+  { personalSpaceId, personalParticipantId, userId }: LocalIdentity,
+): ExpenseView[] {
+  const current = new Map(categories.map((item) => [item.id, item]));
+  return rows.map((expense) => {
+    const category = current.get(expense.category.id);
+    const cardCategory = category ?? expense.category;
+    const group = groups.find((item) => item.id === expense.spaceId);
+    const members = group ? [...group.members, ...group.formerMembers] : [];
+    const own = new Set([
+      personalParticipantId,
+      ...members
+        .filter((member) => member.userId === userId)
+        .map((member) => member.id),
+    ]);
+    return {
+      ...expense,
+      // A read-only copy's expenses carry no mark (SYNC-302.1).
+      ...(group?.readOnlyCopy && { yours: undefined }),
+      duplicateOf: duplicates.get(expense.id),
+      categorySnapshot: expense.category,
+      category: cardCategory,
+      categoryLabel: category?.isArchived
+        ? `${cardCategory.name} (Archived)`
+        : cardCategory.name,
+      group,
+      members,
+      ...participation(expense, personalSpaceId, own),
+    };
+  });
+}
+
+/** One array, so that a read that brings no placed expense still brings a new one. */
+const NONE: readonly string[] = [];
+
 /**
- * The expenses as useExpenses returns them and, with each read, `placed`: the IDs of the expenses
- * the user added in New Expense or put back from the trash on this phone since the read before
- * (LEDGER-117.2). Every read brings a new array.
+ * What `read` reads from the local data: undefined until the first read, then read again when
+ * the screen comes into focus or leaves it, when the expenses change, also while another screen
+ * covers this one (after the screen in sight), and whenever `key` changes. A later read wins over one started before it. With
+ * each read, `placed`: the IDs of the expenses the user added in New Expense or put back from the
+ * trash on this phone since the read before (LEDGER-117.2); `read` gets them too. Every read brings
+ * a new array. `key` is the one the data was read for. While `enabled` is false nothing is read,
+ * and the last read stays.
  */
-export function useReadExpenses(trashed = false, { throwOnError = true } = {}) {
+export function useExpenseRead<T>(
+  key: string,
+  read: (
+    database: Database,
+    identity: LocalIdentity,
+    placed: readonly string[],
+  ) => Promise<T>,
+  { throwOnError = true, enabled = true } = {},
+) {
   const database = useLocalDatabase();
-  const { personalSpaceId, personalParticipantId, userId } = useLocalIdentity();
+  const identity = useLocalIdentity();
+  const { personalSpaceId, personalParticipantId, userId } = identity;
   const focused = useIsFocused();
-  const [expenses, setExpenses] = useState<ExpenseView[]>();
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [groups, setGroups] = useState<GroupWithFormerMembers[]>([]);
-  const [placed, setPlaced] = useState<readonly string[]>([]);
+  const [state, setState] = useState<{
+    data: T;
+    key: string;
+    placed: readonly string[];
+  }>();
   const [error, setError] = useState<unknown>();
   // Kept through the reads that a change of focus starts over, until one read is shown.
   const waiting = useRef<string[]>([]);
+  const latest = useRef({ read, identity });
+  useLayoutEffect(() => {
+    latest.current = { read, identity };
+  });
 
   useEffect(() => {
+    if (!enabled) return;
     let active = true;
     let version = 0;
     function refresh(_leftTrash?: ReadonlySet<string>, placedId?: string) {
       if (placedId !== undefined) waiting.current.push(placedId);
       const request = ++version;
       const isCurrent = () => active && request === version;
-      void Promise.all([
-        listExpensesForCards(database),
-        readDuplicateTargets(database),
-        listCategories(database),
-        listGroups(database).then(async (groups) =>
-          Promise.all(
-            groups.map(async (group) => ({
-              ...group,
-              formerMembers: await listFormerMembers(database, group.id),
-            })),
-          ),
-        ),
-      ]).then(
-        ([rows, duplicates, categories, groups]) => {
+      const placed = waiting.current;
+      void latest.current.read(database, latest.current.identity, placed).then(
+        (data) => {
           if (!isCurrent()) return;
           setError(undefined);
-          const current = new Map(categories.map((item) => [item.id, item]));
-          const selected = rows.filter(
-            (expense) => (expense.trashOrder !== undefined) === trashed,
-          );
-          if (trashed) selected.sort((a, b) => b.trashOrder! - a.trashOrder!);
-          setCategories(categories);
-          setGroups(groups);
-          setPlaced(waiting.current);
           waiting.current = [];
-          setExpenses(
-            selected.map((expense) => {
-              const category = current.get(expense.category.id);
-              const cardCategory = category ?? expense.category;
-              const group = groups.find((item) => item.id === expense.spaceId);
-              const members = group
-                ? [...group.members, ...group.formerMembers]
-                : [];
-              const own = new Set([
-                personalParticipantId,
-                ...members
-                  .filter((member) => member.userId === userId)
-                  .map((member) => member.id),
-              ]);
-              return {
-                ...expense,
-                // A read-only copy's expenses carry no mark (SYNC-302.1).
-                ...(group?.readOnlyCopy && { yours: undefined }),
-                duplicateOf: duplicates.get(expense.id),
-                categorySnapshot: expense.category,
-                category: cardCategory,
-                categoryLabel: category?.isArchived
-                  ? `${cardCategory.name} (Archived)`
-                  : cardCategory.name,
-                group,
-                members,
-                ...participation(expense, personalSpaceId, own),
-              };
-            }),
-          );
+          setState({ data, key, placed });
         },
         (failure: unknown) => {
           if (!isCurrent()) return;
-          setExpenses(undefined);
+          setState(undefined);
           setError(failure);
         },
       );
     }
-    const unsubscribe = subscribeToExpenses(database, refresh);
+    // A screen that another one covers queues its read after those of the screen in sight,
+    // since the database reads one at a time (ADR-0006).
+    const unsubscribe = subscribeToExpenses(database, (leftTrash, placed) => {
+      if (focused) refresh(leftTrash, placed);
+      else void Promise.resolve().then(() => refresh(leftTrash, placed));
+    });
     refresh();
     return () => {
       active = false;
@@ -145,9 +199,67 @@ export function useReadExpenses(trashed = false, { throwOnError = true } = {}) {
     personalParticipantId,
     userId,
     focused,
-    trashed,
+    key,
+    enabled,
   ]);
 
   if (error && throwOnError) throw error;
-  return { expenses, categories, groups, placed };
+  return { data: state?.data, key: state?.key, placed: state?.placed ?? NONE };
+}
+
+/** Undefined until loaded; refresh on navigation and committed expense changes. */
+export function useExpenses(
+  trashed: boolean,
+  options?: { throwOnError: boolean },
+) {
+  return useReadExpenses(trashed, options).expenses;
+}
+
+/**
+ * Every expense out of the trash, or every one in it with the last one moved there first, as
+ * useExpenses returns them, with the categories and groups they were read with and `placed`
+ * (useExpenseRead).
+ */
+export function useReadExpenses(trashed = false, { throwOnError = true } = {}) {
+  const { data, placed } = useExpenseRead(
+    `expenses:${trashed}`,
+    (database, identity) =>
+      readExpenseViews(
+        database,
+        identity,
+        trashed
+          ? {
+              where: 'WHERE e.trashOrder IS NOT NULL',
+              parameters: [],
+              orderBy: 'e.trashOrder DESC, e.date DESC, e.rowid DESC',
+            }
+          : { where: 'WHERE e.trashOrder IS NULL', parameters: [] },
+      ),
+    { throwOnError },
+  );
+  return {
+    expenses: data?.expenses,
+    categories: data?.context.categories ?? [],
+    groups: data?.context.groups ?? [],
+    placed,
+  };
+}
+
+/**
+ * The expense `id`, in the trash or out of it as `trashed` says, and the earlier expense its
+ * possible duplicate block shows, if any, when that one is too: undefined until loaded.
+ */
+export function useExpenseAndDuplicate(id: string, trashed: boolean) {
+  return useExpenseRead(
+    `expense:${id}:${trashed}`,
+    async (database, identity) => {
+      const context = await readExpenseContext(database);
+      const ids = [id, context.duplicates.get(id) ?? id];
+      const rows = await listExpensesForCards(database, {
+        where: `WHERE e.id IN (?1, ?2) AND e.trashOrder IS ${trashed ? 'NOT ' : ''}NULL`,
+        parameters: ids,
+      });
+      return expenseViews(rows, context, identity);
+    },
+  ).data;
 }

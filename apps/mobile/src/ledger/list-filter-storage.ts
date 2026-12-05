@@ -1,10 +1,9 @@
 import type { SqlExecutor } from '../storage';
+import { filterHides } from './expense-list';
 import type { Expense } from './expenses';
 import {
   NO_FILTER,
   hasFilter,
-  participation,
-  passesFilter,
   type ListFilter,
   type SavedFilter,
 } from './list-filter';
@@ -111,34 +110,17 @@ export async function revealPlacedExpense(tx: SqlExecutor, expense: Expense) {
     spaceId: string;
     personalSpaceId: string;
     personalParticipantId: string;
-    categoryName: string;
+    userId: string;
   }>(
-    `SELECT f.spaceId, i.personalSpaceId, i.personalParticipantId, c.name AS categoryName
-     FROM expense_list_orders f CROSS JOIN local_identity i JOIN categories c ON c.id = ?
+    `SELECT f.spaceId, i.personalSpaceId, i.personalParticipantId, i.userId
+     FROM expense_list_orders f CROSS JOIN local_identity i
      WHERE f.currentFilter IS NOT NULL AND f.spaceId IN (i.personalSpaceId, ?)`,
-    [expense.category.id, expense.spaceId],
-  );
-  if (!lists.length) return;
-  const { personalSpaceId, personalParticipantId, categoryName } = lists[0];
-  const members = await tx.all<{ id: string }>(
-    'SELECT id FROM group_members WHERE groupId = ? AND userId = (SELECT userId FROM local_identity)',
     [expense.spaceId],
   );
-  const card = {
-    ...expense,
-    category: { ...expense.category, name: categoryName },
-    ...participation(
-      expense,
-      personalSpaceId,
-      new Set([personalParticipantId, ...members.map(({ id }) => id)]),
-    ),
-  };
-  for (const { spaceId } of lists) {
-    const inGroup = spaceId !== personalSpaceId;
-    if (
-      (inGroup || card.involved) &&
-      !passesFilter(await readListFilter(tx, spaceId), card, inGroup)
-    )
+  for (const { spaceId, ...identity } of lists) {
+    const groupId = spaceId === identity.personalSpaceId ? undefined : spaceId;
+    const filter = await readListFilter(tx, spaceId);
+    if (await filterHides(tx, identity, { groupId, filter }, expense.id))
       await clearCurrent(tx, spaceId);
   }
 }

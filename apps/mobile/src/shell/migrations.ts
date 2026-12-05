@@ -2,6 +2,7 @@ import { categoryMigrations } from '../categories/migrations';
 import { groupArchiveMigration, groupMigrations } from '../groups/migrations';
 import {
   expenseAllocationOrderMigration,
+  expenseIndexMigration,
   expenseListFilterMigration,
   expenseListOrderMigration,
   expenseMigrations,
@@ -51,4 +52,5 @@ export const appMigrations: readonly string[] = [
   joinRequestMigration,
   unappliedChangesMigration,
   syncUploadedEventsMigration,
+  expenseIndexMigration,
 ];

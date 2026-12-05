@@ -30,18 +30,22 @@ module.exports = {
     './apps/mobile/src/backup/import.ts': { branches: 100 },
     './apps/mobile/src/groups/group-card.tsx': { branches: 85.71 },
     './apps/mobile/src/groups/join-request-cards.tsx': { branches: 86.36 },
-    './apps/mobile/src/groups/group-screen.tsx': { branches: 97.7 },
+    './apps/mobile/src/groups/group-screen.tsx': { branches: 97.72 },
     './apps/mobile/src/groups/group-summary.tsx': { branches: 50 },
     './apps/mobile/src/groups/groups-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/balances-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expenses.ts': { branches: 94.49 },
+    './apps/mobile/src/ledger/expenses.ts': { branches: 94.59 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
     './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98 },
     './apps/mobile/src/ledger/use-expense-form.ts': { branches: 92.7 },
-    './apps/mobile/src/ledger/use-expenses.ts': { branches: 92.3 },
+    './apps/mobile/src/ledger/use-expenses.ts': { branches: 95.23 },
     './apps/mobile/src/ledger/expense-screen.tsx': { branches: 100 },
     './apps/mobile/src/ledger/expenses-screen.tsx': { branches: 100 },
+    // What a list shows, counts and totals, and the sums of each group's amounts, which the
+    // phone's database works out (ADR-0053).
+    './apps/mobile/src/ledger/expense-list.ts': { branches: 100 },
+    './apps/mobile/src/groups/group-amounts.ts': { branches: 100 },
     // Offline sync: what writes a shared ledger's changes as events and applies the
     // events received, in the sync capability and in the capabilities whose tables it changes.
     './apps/mobile/src/sync/apply.ts': { branches: 100 },

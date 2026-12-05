@@ -2,9 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { groupAmounts } from '@shared-expense/domain';
 import { useLocalIdentity } from '../shell';
-import { useExpenses } from '../ledger/use-expenses';
 import { AddButton } from '../ui/add-button';
 import { BottomNotice } from '../ui/bottom-notice';
 import { useThemeColors } from '../ui/theme';
@@ -12,6 +10,7 @@ import { useTabRootBack } from '../ui/use-tab-root-back';
 import { SwipeScrollView } from '../ui/swipe-action';
 import { useDisplayLocale } from '../ui/use-display-locale';
 import { groupCardLines } from './format-balance';
+import { useGroupAmounts } from './group-amounts';
 import { GroupCard } from './group-card';
 import { JoinRequestCards } from './join-request-cards';
 import { useGroups } from './use-groups';
@@ -23,7 +22,6 @@ export function GroupsScreen() {
   const colors = useThemeColors();
   const requireName = useRequireName();
   const [groups, setGroups] = useGroups();
-  const expenses = useExpenses();
   const { userId } = useLocalIdentity();
   const locale = useDisplayLocale();
   const { pending, save } = useGroupArchive();
@@ -31,6 +29,7 @@ export function GroupsScreen() {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const activeGroups = groups?.filter((group) => !group.archived);
+  const amounts = useGroupAmounts(activeGroups);
 
   function archive(id: string) {
     void save(id, true, () => {
@@ -68,9 +67,9 @@ export function GroupsScreen() {
               key={group.id}
               group={group}
               lines={
-                expenses
+                amounts?.has(group.id)
                   ? groupCardLines(
-                      groupAmounts(expenses, group),
+                      amounts.get(group.id)!,
                       group.members.find((member) => member.userId === userId)!
                         .id,
                       locale,
