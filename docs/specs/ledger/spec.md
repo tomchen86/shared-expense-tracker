@@ -809,9 +809,9 @@ WHILE 本機資料裡沒有支出清單可列的支出，the mobile app SHALL �
 - **WHEN** 今天是 `2026-10-30`，只有日期是 `2026-09-30` 的支出，期間是 October 2026
 - **THEN** 沒有這句話，顯示的是 LEDGER-116.3 的提示
 
-### Requirement: LEDGER-33.3 卡片的內容
+### Requirement: LEDGER-33.4 卡片的內容
 
-The mobile app SHALL 讓每張卡片是一個按鈕，上面一行是支出的標題和右邊的卡片金額，下面一行是分類，不顯示日期（LEDGER-102.1）、付款人和備註；分類是分類現在顏色的色點，後面接分類現在的名稱，分類已封存時名稱是「<分類現在的名稱> (Archived)」，色點和分類沒封存時一樣；螢幕閱讀器把卡片讀成一個按鈕，依序讀出標題、卡片金額、卡片上分類的名稱和日期，不讀色點。個人支出的卡片金額是它的全額。
+The mobile app SHALL 讓每張卡片是一個按鈕，最左邊是分類的圖示方塊，方塊的右邊上面一行是支出的標題和右邊的卡片金額，下面一行是分類現在的名稱，分類已封存時是「<分類現在的名稱> (Archived)」，不顯示日期（LEDGER-102.1）、付款人和備註；圖示方塊是填滿分類現在顏色的圓角方塊，裡面是這個分類的圖示（CATEGORIES-63.1），圖示在淺色和深色外觀下都是白色，方塊的邊長是 32 pt 乘上手機文字大小的倍數，最多 64 pt，圖示的大小是方塊邊長的 9/16，分類已封存時方塊和沒封存時一樣，卡片上沒有別的分類顏色；螢幕閱讀器把卡片讀成一個按鈕，依序讀出標題、卡片金額、卡片上分類的名稱和日期，不讀圖示方塊。個人支出的卡片金額是它的全額。
 
 #### Scenario: 一筆支出
 
@@ -828,25 +828,35 @@ The mobile app SHALL 讓每張卡片是一個按鈕，上面一行是支出的�
 - **WHEN** 新增 Shopping 的支出之後，在 Manage Categories 把 Shopping 改名為「Groceries」
 - **THEN** 卡片上的分類是「Groceries」
 
-#### Scenario: 色點
+#### Scenario: 圖示方塊
 
-- **WHEN** 新增 Food & Dining 的「Coffee run」
-- **THEN** 卡片上「$8.75」和「Food & Dining」之間是 `#D81B60` 的色點；螢幕閱讀器只讀出「Coffee run」、「$8.75」、「Food & Dining」和「Oct 30, 2026」，不讀色點
+- **WHEN** 在 iOS 上新增 Food & Dining 的「Coffee run」
+- **THEN** 卡片上「Coffee run」的前面是一個 `#D81B60` 的方塊，裡面是白色的 `fork.knife`，卡片上沒有別的 `#D81B60`；螢幕閱讀器只讀出「Coffee run」、「$8.75」、「Food & Dining」和「Oct 30, 2026」，不讀方塊
+
+#### Scenario: 深色外觀
+
+- **WHEN** app 從淺色變成深色
+- **THEN** 方塊仍是 `#D81B60`，圖示仍是白色
+
+#### Scenario: 文字大小
+
+- **WHEN** 手機文字大小的倍數是 1、1.5、3
+- **THEN** 方塊的邊長分別是 32、48、64 pt，圖示分別是 18、27、36 pt
 
 #### Scenario: 分類改了顏色
 
 - **WHEN** 新增 Shopping 的支出之後，在 Manage Categories 把 Shopping 改用 `#43A047`
-- **THEN** 卡片上的色點是 `#43A047`
+- **THEN** 卡片上的方塊是 `#43A047`
 
 #### Scenario: 分類封存了
 
 - **WHEN** 有 Shopping 的「Coffee run」和 Food & Dining 的「Lunch」時，封存 Shopping
-- **THEN** Coffee run 的卡片依序顯示「Coffee run」、「$8.75」、「Shopping (Archived)」，螢幕閱讀器依序讀出這三項和「Oct 30, 2026」，色點仍是 `#FBC02D`，沒有變淡；Lunch 的卡片上的分類仍是「Food & Dining」
+- **THEN** Coffee run 的卡片依序顯示「Coffee run」、「$8.75」、「Shopping (Archived)」，螢幕閱讀器依序讀出這三項和「Oct 30, 2026」，方塊仍是 `#FBC02D`，沒有變淡；Lunch 的卡片上的分類仍是「Food & Dining」
 
 #### Scenario: 改了名和顏色又封存
 
 - **WHEN** 把 Shopping 改名為「Groceries」並改用 `#43A047` 之後，封存 Groceries
-- **THEN** 卡片上的分類是「Groceries (Archived)」，色點是 `#43A047`
+- **THEN** 卡片上的分類是「Groceries (Archived)」，方塊是 `#43A047`，裡面是 `cart.fill`
 
 #### Scenario: 還原
 
@@ -1336,9 +1346,14 @@ WHEN 使用者在 Select Group 選了和表單上不同的群組，或關掉「S
 - **WHEN** 選好 Brisbane、付款人和分攤的人之後關掉開關，再打開
 - **THEN** Select Group 沒有標示為已選取的群組；選 Brisbane 後是「Paid by, not selected」和「Split between, Choose people」
 
-### Requirement: LEDGER-51.1 表單的空間改變時換分類
+### Requirement: LEDGER-51.2 表單的空間改變時換分類
 
-WHEN 表單的空間改變，the mobile app SHALL 把表單上的分類換成新的空間裡和它同名（CATEGORIES-4.1）的未封存分類，新的空間沒有這樣的分類時，換成新的空間的 Uncategorized。
+WHEN 表單的空間改變，the mobile app SHALL 把表單上的分類換成新的空間裡和它同名（CATEGORIES-4.1）的未封存分類，新的空間沒有這樣的分類時，換成新的空間的 Uncategorized；分類還跟著標題時（LEDGER-245.1），這樣換的是標題沒有對到商家時的分類，表單上的分類再照 LEDGER-245.1 在新的空間決定。
+
+#### Scenario: 分類是照標題帶的，新的空間沒有它
+
+- **WHEN** Brisbane 的 Entertainment 改名為「Fun」；在 New Expense 輸入標題「Netflix」，分類按鈕是「Category, Entertainment」，再打開開關選 Brisbane
+- **THEN** 分類按鈕是「Category, Food & Dining」，是 Brisbane 的 Food & Dining，不是 Uncategorized
 
 #### Scenario: 有同名的分類
 
@@ -2083,7 +2098,7 @@ The mobile app SHALL 在 Settings 根畫面「Trash」那一列的文字右邊�
 
 ### Requirement: LEDGER-77.4 Trash 列出垃圾桶裡的個人支出
 
-The mobile app SHALL 在 Trash 依移到垃圾桶的先後，最後移入的在最上面，由上而下列出垃圾桶裡每筆個人支出的卡片；群組支出不列在這裡，不管是在支出清單、群組的畫面還是明細刪的，它們在那個群組的 Deleted Expenses（LEDGER-241.1）。卡片顯示的內容和螢幕閱讀器讀出的，都和支出清單上的卡片一樣（LEDGER-33.3、LEDGER-34.2、LEDGER-40.2）；卡片都不能左滑，也沒有「Delete expense」動作。垃圾桶裡沒有個人支出時，SHALL 只顯示「No deleted expenses.」，但讀完存著的支出之前不顯示這句話。
+The mobile app SHALL 在 Trash 依移到垃圾桶的先後，最後移入的在最上面，由上而下列出垃圾桶裡每筆個人支出的卡片；群組支出不列在這裡，不管是在支出清單、群組的畫面還是明細刪的，它們在那個群組的 Deleted Expenses（LEDGER-241.1）。卡片顯示的內容和螢幕閱讀器讀出的，都和支出清單上的卡片一樣（LEDGER-33.4、LEDGER-34.2、LEDGER-40.2）；卡片都不能左滑，也沒有「Delete expense」動作。垃圾桶裡沒有個人支出時，SHALL 只顯示「No deleted expenses.」，但讀完存著的支出之前不顯示這句話。
 
 #### Scenario: 依移入的先後
 
@@ -4953,7 +4968,7 @@ WHERE iPhone 或 Android 手機，the mobile app SHALL 讓膠囊列放不下時�
 
 ### Requirement: LEDGER-151.1 需要確認的支出的卡片多一行標記
 
-WHILE 一筆支出需要確認（sync），the mobile app SHALL 在它的每一張卡片上、分類那一行的下面多顯示一行標記：一個警示圖示，iOS 上是 SF Symbol `exclamationmark.triangle.fill`，Android 上是 Material Symbol `warning`，後面是文字「Your change was replaced」；卡片的其他內容不變（LEDGER-33.3、LEDGER-65.4、GROUPS-61.6），螢幕閱讀器在日期之後讀出「Your change was replaced」，不讀圖示。不需要確認的支出的卡片沒有這一行；垃圾桶裡的支出不算需要確認，所以 Deleted Expenses 的卡片也沒有。
+WHILE 一筆支出需要確認（sync），the mobile app SHALL 在它的每一張卡片上、分類那一行的下面多顯示一行標記：一個警示圖示，iOS 上是 SF Symbol `exclamationmark.triangle.fill`，Android 上是 Material Symbol `warning`，後面是文字「Your change was replaced」；卡片的其他內容不變（LEDGER-33.4、LEDGER-65.4、GROUPS-61.6），螢幕閱讀器在日期之後讀出「Your change was replaced」，不讀圖示。不需要確認的支出的卡片沒有這一行；垃圾桶裡的支出不算需要確認，所以 Deleted Expenses 的卡片也沒有。
 
 #### Scenario: 群組的畫面
 
@@ -5118,7 +5133,7 @@ The mobile app SHALL 讓標記在手機上看得清楚、讀得出來：圖示�
 
 ### Requirement: LEDGER-156.1 可能重複的支出的卡片多一行標記
 
-WHILE 一筆支出是可能重複的支出（sync），the mobile app SHALL 在它的每一張卡片上、分類那一行的下面多顯示一行標記：LEDGER-151.1 的圖示，後面是文字「Possible duplicate」；卡片的其他內容不變（LEDGER-33.3、LEDGER-65.4、GROUPS-61.6），螢幕閱讀器在日期之後讀出「Possible duplicate」，不讀圖示。這筆支出同時需要確認時（LEDGER-151.1），兩行都顯示，「Your change was replaced」那一行在上，螢幕閱讀器也依這個順序讀。它的對象的卡片不因此多這一行；不是可能重複的支出的卡片沒有這一行；垃圾桶裡的支出不是可能重複的支出，所以 Deleted Expenses 的卡片也沒有。
+WHILE 一筆支出是可能重複的支出（sync），the mobile app SHALL 在它的每一張卡片上、分類那一行的下面多顯示一行標記：LEDGER-151.1 的圖示，後面是文字「Possible duplicate」；卡片的其他內容不變（LEDGER-33.4、LEDGER-65.4、GROUPS-61.6），螢幕閱讀器在日期之後讀出「Possible duplicate」，不讀圖示。這筆支出同時需要確認時（LEDGER-151.1），兩行都顯示，「Your change was replaced」那一行在上，螢幕閱讀器也依這個順序讀。它的對象的卡片不因此多這一行；不是可能重複的支出的卡片沒有這一行；垃圾桶裡的支出不是可能重複的支出，所以 Deleted Expenses 的卡片也沒有。
 
 #### Scenario: 群組的畫面
 
@@ -5458,7 +5473,7 @@ The mobile app SHALL 在 Changes Not Applied（GROUPS-171.1）替事件指的是
 
 ### Requirement: LEDGER-240.1 還沒上傳的支出的卡片顯示時鐘
 
-WHILE 一筆共同帳本的支出還沒上傳，也就是這支手機有改這筆支出的待上傳的事件（sync 的 SYNC-21.1）——新增它、修改它、把它搬到別的分類（SYNC-25.1）、移到垃圾桶或還原它的事件——the mobile app SHALL 在它的每一張卡片上、標題的後面、卡片金額的前面顯示一個時鐘圖示：iOS 上是 SF Symbol `clock`，Android 上是 Material Symbol `schedule`；卡片的其他內容不變（LEDGER-33.3、LEDGER-65.4、GROUPS-61.6），螢幕閱讀器在日期之後、標記（LEDGER-151.1、LEDGER-156.1）之前讀出「Not sent yet」，不讀圖示。支出清單、群組的畫面、類別的支出（INSIGHTS-49.1）和 Deleted Expenses 的卡片都一樣。它的事件上傳得到 API 確認、這支手機不再有改它的待上傳的事件時（sync 的 SYNC-77.1），不必重新打開畫面，圖示就消失；重新啟動 app 之後、還沒上傳之前仍顯示。只改別的紀錄的待上傳的事件——分類、群組、成員的——不讓支出的卡片顯示它。個人支出、不是共同帳本的群組的支出和唯讀副本的支出（LEDGER-220.1）都沒有這個圖示：唯讀副本沒送出的變更寫在它的橫幅上（GROUPS-155.3）。這個 build 沒有設定 API 的網址時（sync 的 SYNC-93.1）也沒有：它的事件不是還沒送出，是從不送出。
+WHILE 一筆共同帳本的支出還沒上傳，也就是這支手機有改這筆支出的待上傳的事件（sync 的 SYNC-21.1）——新增它、修改它、把它搬到別的分類（SYNC-25.1）、移到垃圾桶或還原它的事件——the mobile app SHALL 在它的每一張卡片上、標題的後面、卡片金額的前面顯示一個時鐘圖示：iOS 上是 SF Symbol `clock`，Android 上是 Material Symbol `schedule`；卡片的其他內容不變（LEDGER-33.4、LEDGER-65.4、GROUPS-61.6），螢幕閱讀器在日期之後、標記（LEDGER-151.1、LEDGER-156.1）之前讀出「Not sent yet」，不讀圖示。支出清單、群組的畫面、類別的支出（INSIGHTS-49.1）和 Deleted Expenses 的卡片都一樣。它的事件上傳得到 API 確認、這支手機不再有改它的待上傳的事件時（sync 的 SYNC-77.1），不必重新打開畫面，圖示就消失；重新啟動 app 之後、還沒上傳之前仍顯示。只改別的紀錄的待上傳的事件——分類、群組、成員的——不讓支出的卡片顯示它。個人支出、不是共同帳本的群組的支出和唯讀副本的支出（LEDGER-220.1）都沒有這個圖示：唯讀副本沒送出的變更寫在它的橫幅上（GROUPS-155.3）。這個 build 沒有設定 API 的網址時（sync 的 SYNC-93.1）也沒有：它的事件不是還沒送出，是從不送出。
 
 #### Scenario: 群組的畫面和支出清單
 
@@ -5519,3 +5534,135 @@ WHILE 一筆共同帳本的支出還沒上傳，也就是這支手機有改這�
 
 - **WHEN** 沒有網路時新增 Dinner，重新啟動 app
 - **THEN** 支出清單和 Brisbane 的畫面上，Dinner 的卡片仍有時鐘
+
+### Requirement: LEDGER-245.1 New Expense 的分類跟著標題
+
+WHILE New Expense 的分類還跟著標題，也就是這張表單還沒有照 LEDGER-246.1 選過分類，the mobile app SHALL 在標題每次改變時決定表單上的分類：標題對到商家（CATEGORIES-62.1），而且表單的空間有名稱和那個商家的預設分類相同（CATEGORIES-4.1 的比法）的未封存分類時，是那個分類；否則是標題沒有對到商家時的分類，也就是打開表單時的分類（LEDGER-14.3），表單的空間改變過時是照 LEDGER-51.2 換過的那一個，它在表單開著時被刪除（CATEGORIES-34.1）的話是表單的空間的 Uncategorized，被封存的話仍是它（LEDGER-17.5）；Edit Expense 的分類不跟著標題。
+
+#### Scenario: 對到商家
+
+- **WHEN** 第一次啟動後，在 New Expense 輸入標題「Netflix」
+- **THEN** 分類按鈕是「Category, Entertainment」；輸入金額「15.99」後按 Add，支出存的是個人空間的 Entertainment 的 ID
+
+#### Scenario: 一個字一個字打
+
+- **WHEN** 標題依序是「U」、「Ub」、「Ube」、「Uber」、「Uber 」、「Uber E」、「Uber Eats」
+- **THEN** 分類按鈕依序是 Food & Dining、Food & Dining、Food & Dining、Transportation、Transportation、Transportation、Food & Dining
+
+#### Scenario: 標題改成對不到
+
+- **WHEN** 輸入「Netflix」之後，把標題改成「Lunch」，或清空標題
+- **THEN** 分類按鈕回到「Category, Food & Dining」
+
+#### Scenario: 對不到的標題
+
+- **WHEN** 輸入標題「Parents dinner」
+- **THEN** 分類按鈕仍是「Category, Food & Dining」
+
+#### Scenario: 預設分類改了名
+
+- **WHEN** 在 Manage Categories 把 Entertainment 改名為「Fun」，再在 New Expense 輸入「Netflix」
+- **THEN** 分類按鈕仍是「Category, Food & Dining」
+
+#### Scenario: 預設分類封存或刪除了
+
+- **WHEN** 封存有支出使用的 Entertainment，或刪除沒有支出使用的 Entertainment，再在 New Expense 輸入「Netflix」
+- **THEN** 分類按鈕仍是「Category, Food & Dining」
+
+#### Scenario: 名稱的大小寫不同
+
+- **WHEN** 把 Entertainment 改名為「ENTERTAINMENT」，再在 New Expense 輸入「Netflix」
+- **THEN** 分類按鈕是「Category, ENTERTAINMENT」
+
+#### Scenario: 群組的分類
+
+- **WHEN** 在 Brisbane 的畫面按「Add expense」，輸入標題「Uber」
+- **THEN** 分類按鈕是「Category, Transportation」，存的是 Brisbane 的 Transportation 的 ID
+
+#### Scenario: 換了空間
+
+- **WHEN** Brisbane 的 Entertainment 改名為「Fun」；在 New Expense 輸入「Netflix」，打開開關選 Brisbane，再關掉開關
+- **THEN** 分類按鈕依序是個人空間的 Entertainment、Brisbane 的 Food & Dining、個人空間的 Entertainment
+
+#### Scenario: 打開表單時的分類被刪除
+
+- **WHEN** 在 New Expense 輸入「Netflix」，分類按鈕是「Category, Entertainment」，從以網址 `/manage-categories` 打開的 Manage Categories 刪除 Food & Dining 後關閉它，再把標題改成「Lunch」
+- **THEN** 刪除之後分類按鈕仍是「Category, Entertainment」；標題改成「Lunch」之後是「Category, Uncategorized」
+
+#### Scenario: 打開表單時的分類被封存
+
+- **WHEN** 有 Food & Dining 的支出；在 New Expense 輸入「Netflix」，從以網址打開的 Manage Categories 封存 Food & Dining 後關閉它，再把標題改成「Lunch」
+- **THEN** 分類按鈕回到「Category, Food & Dining」，存檔後支出用的是已封存的 Food & Dining
+
+#### Scenario: Edit Expense
+
+- **WHEN** 打開 Food & Dining 的「Coffee run」的 Edit Expense，把標題改成「Netflix」
+- **THEN** 分類按鈕仍是「Category, Food & Dining」；按 Save 後支出的分類仍是 Food & Dining
+
+### Requirement: LEDGER-246.1 選過分類之後不再跟著標題
+
+WHEN 使用者在 New Expense 的分類清單選了和表單上不同的分類，或從清單新增了分類（LEDGER-62.2），或表單上的分類被刪除而換成 Uncategorized（LEDGER-63.1），the mobile app SHALL 讓這張表單的分類從此不再跟著標題，表單的空間改變之後也一樣；打開清單後不選就關閉、選的是表單上已經選著的那一個，或在 New Category 按 Cancel，都不算選過。
+
+#### Scenario: 選過之後改標題
+
+- **WHEN** 在 New Expense 從清單選 Shopping，再輸入標題「Netflix」
+- **THEN** 分類按鈕仍是「Category, Shopping」
+
+#### Scenario: 改掉照標題帶的分類
+
+- **WHEN** 輸入「Uber」，分類按鈕是「Category, Transportation」，從清單選 Travel，再把標題改成「Uber Eats」，然後清空標題
+- **THEN** 分類按鈕一直是「Category, Travel」
+
+#### Scenario: 從清單新增分類
+
+- **WHEN** 從「+ Add New Category」新增「Gym」，再輸入標題「Netflix」
+- **THEN** 分類按鈕仍是「Category, Gym」
+
+#### Scenario: 選過之後換空間
+
+- **WHEN** 從清單選 Shopping，輸入「Netflix」，再打開開關選 Brisbane
+- **THEN** 分類按鈕是「Category, Shopping」，是 Brisbane 的 Shopping（LEDGER-51.2）
+
+#### Scenario: 照標題帶的分類被刪除
+
+- **WHEN** 在 New Expense 輸入「Netflix」，分類按鈕是「Category, Entertainment」，從以網址 `/manage-categories` 打開的 Manage Categories 刪除 Entertainment 後關閉它，再把標題改成「Uber」，然後改成「Lunch」
+- **THEN** 刪除之後分類按鈕是「Category, Uncategorized」（LEDGER-63.1），之後一直是它；螢幕閱讀器沒有讀出「Category set to Uncategorized」
+
+#### Scenario: 沒有選就關閉清單
+
+- **WHEN** 在 Android 上打開分類清單後不選就關閉它，再輸入「Netflix」
+- **THEN** 分類按鈕是「Category, Entertainment」
+
+#### Scenario: 選的是已經選著的那一個
+
+- **WHEN** 在清單選表單上已經選著的 Food & Dining，再輸入「Netflix」
+- **THEN** 分類按鈕是「Category, Entertainment」
+
+#### Scenario: 新增分類時取消
+
+- **WHEN** 從「+ Add New Category」輸入「Gym」後按 Cancel，再輸入「Netflix」
+- **THEN** 分類按鈕是「Category, Entertainment」
+
+### Requirement: LEDGER-247.1 跟著標題換分類時告訴螢幕閱讀器
+
+WHEN 表單上的分類因為標題改變而換成另一個分類（LEDGER-245.1），the mobile app SHALL 請螢幕閱讀器讀出「Category set to <分類名稱>」，換回標題沒有對到商家時的分類時也一樣；標題改變而分類沒有換時不讀。
+
+#### Scenario: 帶了分類
+
+- **WHEN** 在 New Expense 輸入標題「Netflix」
+- **THEN** 螢幕閱讀器讀出「Category set to Entertainment」一次
+
+#### Scenario: 換回去
+
+- **WHEN** 接著把標題改成「Lunch」
+- **THEN** 螢幕閱讀器讀出「Category set to Food & Dining」
+
+#### Scenario: 分類沒有換
+
+- **WHEN** 輸入標題「Coffee run」，或在「Netflix」後面加字變成「Netflix Premium」
+- **THEN** 螢幕閱讀器沒有再讀出「Category set to」開頭的話
+
+#### Scenario: 選過分類之後
+
+- **WHEN** 從清單選 Shopping 之後輸入「Netflix」
+- **THEN** 螢幕閱讀器沒有讀出「Category set to」開頭的話

@@ -20,9 +20,13 @@ import {
   storedExpenses,
   watchAlerts,
   nameOf,
+  inTreeOrder,
 } from './ledger-expense-app';
 import {
+  colorDots,
   dotColors,
+  drawnTexts,
+  tileIcons,
   linesIn,
   asRead,
   inOneRow,
@@ -255,13 +259,17 @@ test("[GROUPS-61.6] keeps a former member's name on the card of an expense they 
   );
 });
 
-test("[GROUPS-61.6] [LEDGER-33.3] shows the category's color dot on the group's cards, and <name> (Archived) once the group's category is archived", async () => {
+test("[GROUPS-61.6] [LEDGER-33.4] draws the category's tile on the group's cards, and <name> (Archived) once the group's category is archived", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await showGroup('Brisbane');
   await waitFor(() =>
     expect(dotColors(groupCard('Brisbane', 'Dinner'))).toEqual(['#D81B60']),
   );
+  const shown = groupCard('Brisbane', 'Dinner');
+  const [tile] = colorDots(shown);
+  expect(inTreeOrder(tile, drawnTexts(shown, 'Dinner')[0])).toBe(true);
+  expect(tileIcons(shown).map(({ name }) => name)).toEqual(['fork.knife']);
 
   const { id } = await storedGroup(file, 'Brisbane');
   await archiveGroupCategory(id, 'Food & Dining');

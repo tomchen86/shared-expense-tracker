@@ -3,6 +3,7 @@ export * from './ledger/money';
 export * from './ledger/format-currency';
 export * from './insights/insights';
 export * from './categories/categories';
+export * from './categories/merchants';
 export * from './groups/amounts';
 export * from './groups/members';
 export {

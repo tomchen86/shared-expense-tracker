@@ -9,6 +9,7 @@ import {
   useColorScheme,
 } from 'react-native';
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { CATEGORY_COLORS } from '@shared-expense/domain';
 import type { Database, SqlExecutor } from '../../src/storage';
 import { openNodeDatabase } from '../../src/storage/node';
 import { nativeViews, openApp, startApp, tab, tapTab } from './shell-tabs-app';
@@ -321,6 +322,19 @@ function inSwipeAction(view: HostView) {
   return false;
 }
 
+/** Whether `view` is in a category's tile, whose icon is white on the category's color in both appearances (LEDGER-33.4). */
+function inCategoryTile(view: HostView) {
+  for (let node: HostView | null = view.parent; node; node = node.parent) {
+    const fill = StyleSheet.flatten(node.props.style)?.backgroundColor;
+    if (
+      typeof fill === 'string' &&
+      CATEGORY_COLORS.includes(fill.toUpperCase())
+    )
+      return true;
+  }
+  return false;
+}
+
 /**
  * The fixed colors on screen, keyed by where they are used: the view, counted in
  * screen order among views of its kind, and the property.
@@ -342,7 +356,7 @@ export function fixedColors(root = screen.container) {
       if (
         key === 'tintColor' &&
         hex(color) === '#ffffffff' &&
-        inSwipeAction(view)
+        (inSwipeAction(view) || inCategoryTile(view))
       )
         continue;
       found.set(`${String(view.type)}#${count} ${key}`, {

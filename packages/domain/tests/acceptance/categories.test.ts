@@ -1,8 +1,10 @@
 import {
   CATEGORY_COLORS,
   DEFAULT_CATEGORIES,
+  MERCHANTS,
   availableCategoryColors,
   categoryNameProblem,
+  merchantCategory,
 } from '../../src';
 
 const PALETTE = [
@@ -219,4 +221,217 @@ test('[CATEGORIES-5.2] compares color codes regardless of case', () => {
 
 test('[CATEGORIES-5.2] offers no color once all 27 are taken', () => {
   expect(availableCategoryColors(usingColors(PALETTE))).toEqual([]);
+});
+
+// Common merchants and the category of each
+
+const MERCHANT_LIST: [name: string, category: string, aliases: string[]][] = [
+  ["McDonald's", 'Food & Dining', ["McDonald's", 'McDonalds', '麥當勞']],
+  ['Starbucks', 'Food & Dining', ['Starbucks', '星巴克']],
+  ['KFC', 'Food & Dining', ['KFC', '肯德基']],
+  ['Burger King', 'Food & Dining', ['Burger King', '漢堡王']],
+  ["Domino's", 'Food & Dining', ["Domino's", 'Dominos', '達美樂']],
+  ['Pizza Hut', 'Food & Dining', ['Pizza Hut', '必勝客']],
+  ["Dunkin'", 'Food & Dining', ['Dunkin']],
+  ['Uber Eats', 'Food & Dining', ['Uber Eats', 'UberEats']],
+  ['7-Eleven', 'Food & Dining', ['7-Eleven', '7 Eleven', '7-11']],
+  ['Uber', 'Transportation', ['Uber']],
+  ['Lyft', 'Transportation', ['Lyft']],
+  ['DiDi', 'Transportation', ['DiDi', '滴滴']],
+  ['Amazon', 'Shopping', ['Amazon', '亞馬遜']],
+  ['IKEA', 'Shopping', ['IKEA', '宜家']],
+  ['Uniqlo', 'Shopping', ['Uniqlo', '優衣庫']],
+  ['Zara', 'Shopping', ['Zara']],
+  ['H&M', 'Shopping', ['H&M']],
+  ['Nike', 'Shopping', ['Nike']],
+  ['Costco', 'Shopping', ['Costco', '好市多']],
+  ['Walmart', 'Shopping', ['Walmart', '沃爾瑪']],
+  ['Netflix', 'Entertainment', ['Netflix']],
+  ['Spotify', 'Entertainment', ['Spotify']],
+  ['YouTube', 'Entertainment', ['YouTube']],
+  ['Disney+', 'Entertainment', ['Disney+', 'Disney Plus']],
+  ['Steam', 'Entertainment', ['Steam']],
+  ['PlayStation', 'Entertainment', ['PlayStation']],
+  ['Nintendo', 'Entertainment', ['Nintendo', '任天堂']],
+  ['Airbnb', 'Travel', ['Airbnb']],
+  ['Booking.com', 'Travel', ['Booking.com']],
+  ['Expedia', 'Travel', ['Expedia']],
+];
+
+const byName = (one: [string, ...unknown[]], other: [string, ...unknown[]]) =>
+  one[0] < other[0] ? -1 : 1;
+
+/** What each title is answered with, as [title, category]. */
+const answers = (titles: string[]) =>
+  titles.map((title) => [title, merchantCategory(title)]);
+
+test('[CATEGORIES-61.1] lists the 30 merchants, each with its aliases and its default category', () => {
+  expect(MERCHANT_LIST).toHaveLength(30);
+  expect(
+    MERCHANTS.map(
+      ({ name, category, aliases }) =>
+        [name, category, [...aliases].sort()] as [string, string, string[]],
+    ).sort(byName),
+  ).toEqual(
+    MERCHANT_LIST.map(
+      ([name, category, aliases]) =>
+        [name, category, [...aliases].sort()] as [string, string, string[]],
+    ).sort(byName),
+  );
+});
+
+test('[CATEGORIES-61.1] counts 9 merchants of Food & Dining, 3 of Transportation, 8 of Shopping, 7 of Entertainment and 3 of Travel', () => {
+  const counts: Record<string, number> = {};
+  for (const { category } of MERCHANTS)
+    counts[category] = (counts[category] ?? 0) + 1;
+
+  expect(counts).toEqual({
+    'Food & Dining': 9,
+    Transportation: 3,
+    Shopping: 8,
+    Entertainment: 7,
+    Travel: 3,
+  });
+});
+
+test('[CATEGORIES-61.1] gives every merchant a default category by its name', () => {
+  const defaults = DEFAULT_CATEGORIES.map(({ name }) => name);
+
+  expect(MERCHANTS).toHaveLength(30);
+  expect(
+    MERCHANTS.filter(({ category }) => !defaults.includes(category)),
+  ).toEqual([]);
+});
+
+test('[CATEGORIES-61.1] answers every alias, as a title, with the default category of its merchant', () => {
+  const expected = MERCHANT_LIST.flatMap(([, category, aliases]) =>
+    aliases.map((alias) => [alias, category]),
+  );
+
+  expect(answers(expected.map(([alias]) => alias))).toEqual(expected);
+});
+
+test.each([
+  [
+    'whatever the case, and with other words around the alias',
+    [
+      ['netflix', 'Entertainment'],
+      ['NETFLIX', 'Entertainment'],
+      ['Netflix subscription', 'Entertainment'],
+      ['Monthly Netflix', 'Entertainment'],
+      ['Netflix, Oct', 'Entertainment'],
+    ],
+  ],
+  [
+    'a full-width title',
+    [
+      ['ＩＫＥＡ', 'Shopping'],
+      ['Ｈ＆Ｍ', 'Shopping'],
+      ['７－１１', 'Food & Dining'],
+    ],
+  ],
+  [
+    'with or without the apostrophe, straight or curly',
+    [
+      ["McDonald's", 'Food & Dining'],
+      ['McDonald’s', 'Food & Dining'],
+      ['mcdonalds', 'Food & Dining'],
+      ['Dominos pizza', 'Food & Dining'],
+      ['Dunkin', 'Food & Dining'],
+      ["Dunkin' Donuts", 'Food & Dining'],
+    ],
+  ],
+  [
+    'a possessive, whose apostrophe ends the alias',
+    [
+      ["Uber's ride", 'Transportation'],
+      ['Amazon’s order', 'Shopping'],
+      ["Nike's", 'Shopping'],
+    ],
+  ],
+  [
+    'an English alias right next to Chinese',
+    [
+      ['Uber叫車', 'Transportation'],
+      ['去IKEA買櫃子', 'Shopping'],
+    ],
+  ],
+  [
+    'a Chinese alias anywhere in the title',
+    [
+      ['星巴克', 'Food & Dining'],
+      ['早上的星巴克咖啡', 'Food & Dining'],
+      ['在好市多買牛奶', 'Shopping'],
+    ],
+  ],
+  [
+    'an alias that ends in a sign, whatever follows it',
+    [
+      ['Disney+', 'Entertainment'],
+      ['Disney+annual', 'Entertainment'],
+    ],
+  ],
+  [
+    'the longest alias when several match',
+    [
+      ['Uber Eats', 'Food & Dining'],
+      ['UberEats order', 'Food & Dining'],
+      ['Uber to Starbucks', 'Food & Dining'],
+    ],
+  ],
+  [
+    'the alias that comes first in the title when the longest are of one length',
+    [
+      ['Uber Zara', 'Transportation'],
+      ['Zara Uber', 'Shopping'],
+      ['IKEA 7-11', 'Shopping'],
+    ],
+  ],
+] as [string, [string, string][]][])(
+  '[CATEGORIES-62.1] matches %s',
+  (_rule, expected) => {
+    expect(answers(expected.map(([title]) => title))).toEqual(expected);
+  },
+);
+
+test('[CATEGORIES-62.1] matches no alias that is only part of a word or a number', () => {
+  // Uber and Netflix match, so a list that matched nothing would fail here.
+  expect(
+    answers([
+      'Uber',
+      'Parents',
+      'Uberx',
+      'Superuber',
+      'Steamed buns',
+      'Unikea',
+      '17-11',
+      '7-110',
+      'Lyft2',
+      'Disney',
+      'Netflix',
+    ]),
+  ).toEqual([
+    ['Uber', 'Transportation'],
+    ['Parents', undefined],
+    ['Uberx', undefined],
+    ['Superuber', undefined],
+    ['Steamed buns', undefined],
+    ['Unikea', undefined],
+    ['17-11', undefined],
+    ['7-110', undefined],
+    ['Lyft2', undefined],
+    ['Disney', undefined],
+    ['Netflix', 'Entertainment'],
+  ]);
+});
+
+test('[CATEGORIES-62.1] answers nothing for an empty title, spaces, or a title that names no merchant', () => {
+  expect(merchantCategory('Burger King')).toBe('Food & Dining');
+  expect(answers(['', '   ', 'Coffee run', 'Booking', 'Burger'])).toEqual([
+    ['', undefined],
+    ['   ', undefined],
+    ['Coffee run', undefined],
+    ['Booking', undefined],
+    ['Burger', undefined],
+  ]);
 });

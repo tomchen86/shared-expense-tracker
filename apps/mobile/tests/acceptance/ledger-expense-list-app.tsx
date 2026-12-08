@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
 import { nameOf, phoneDatabase, setPhoneClock } from './ledger-expense-app';
+import { iconsIn } from './shell-actions-app';
 import { settle } from './shell-appearance-app';
 import { nativeViews, navigationBars, startApp, tab } from './shell-tabs-app';
 import type { Database, SqlExecutor, SqlValue } from '../../src/storage';
@@ -354,6 +355,58 @@ export const colorDots = (root: HostView) =>
 
 /** The colors of the color dots inside `root`, top to bottom. */
 export const dotColors = (root: HostView) => colorDots(root).map(backgroundOf);
+
+// The category tile of a card (LEDGER-33.4): the one view of the card filled with a palette
+// color, which colorDots and dotColors find, with the category's icon inside it.
+
+/** Whether `view` is in a category tile inside `root`: a view around it is filled with a palette color. */
+function inTile(view: HostView, root: HostView) {
+  for (
+    let node: HostView | null = view;
+    node && node !== root;
+    node = node.parent
+  )
+    if (PALETTE.includes(backgroundOf(node) ?? '')) return true;
+  return false;
+}
+
+/** The icons inside the category tiles in `root`, top to bottom, by their name on `platform`. */
+export const tileIcons = (
+  root: HostView,
+  platform: 'ios' | 'android' = 'ios',
+) => iconsIn(root, platform).filter(({ view }) => inTile(view, root));
+
+/** The icons `root` draws outside its category tiles, such as a card's clock and marks. */
+export const iconsBesideTile = (root: HostView, platform: 'ios' | 'android') =>
+  iconsIn(root, platform).filter(({ view }) => !inTile(view, root));
+
+/** The names of the icons `root` draws outside its category tiles. */
+export const iconNamesBesideTile = (
+  root: HostView,
+  platform: 'ios' | 'android',
+) => iconsBesideTile(root, platform).map(({ name }) => name);
+
+/**
+ * The side an icon is drawn at, in points, at the text size `textSize`. On iOS a symbol
+ * fills its frame, and is `size` points without one. On Android a symbol is a glyph of
+ * `size` that grows with the text by itself, and an image is as wide as its style says.
+ */
+export function drawnSide(
+  icon: ReturnType<typeof iconsIn>[number],
+  platform: 'ios' | 'android',
+  textSize: number,
+) {
+  if (!icon.glyph) return icon.frame;
+  if (platform === 'android') return (icon.size as number) * textSize;
+  return typeof icon.frame === 'number' ? icon.frame : icon.size;
+}
+
+/** The side of a square view in points: its width, which is also its height. */
+export function sideOf(view: HostView) {
+  const { width, height } = StyleSheet.flatten(view.props.style) ?? {};
+  expect(height).toBe(width);
+  return width;
+}
 
 /** Whether a screen reader skips `view`: it has no name and is no accessibility element. */
 export const isUnread = (view: HostView) =>

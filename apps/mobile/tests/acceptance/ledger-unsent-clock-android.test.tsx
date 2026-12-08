@@ -2,7 +2,7 @@ import { waitFor } from '@testing-library/react-native';
 import { addGroupExpense, groupCard } from './ledger-group-expense-app';
 import { showGroup } from './group-balances-app';
 import { goOffline, mistakes, removeWorld, resetWorld } from './sharing-app';
-import { iconNames } from './shell-actions-app';
+import { iconNamesBesideTile } from './ledger-expense-list-app';
 import { YOU, eachTestGetsAPhone, unsent } from './sync-app';
 import { startEventApi, startSynced } from './sync-screens-app';
 import { CLOCK_ICON, startHolding } from './sync-status-app';
@@ -91,9 +91,9 @@ test('[LEDGER-240.1] draws the clock with the Material schedule symbol on Androi
   await showGroup('Brisbane');
 
   await waitFor(() =>
-    expect(iconNames(groupCard('Brisbane', 'Dinner'), 'android')).toEqual([
-      CLOCK_ICON.android,
-    ]),
+    expect(
+      iconNamesBesideTile(groupCard('Brisbane', 'Dinner'), 'android'),
+    ).toEqual([CLOCK_ICON.android]),
   );
   expect(CLOCK_ICON.android).toBe('schedule');
 });
