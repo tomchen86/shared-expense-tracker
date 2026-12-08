@@ -10,6 +10,7 @@ import { useDisplayLocale } from '../ui/use-display-locale';
 import { formatExpenseDate } from './format-date';
 import { POSSIBLE_DUPLICATE, REPLACED, ReviewIcon } from './review-mark';
 import type { ExpenseView } from './use-expenses';
+import { fontSizes, circle } from '../ui/sizes';
 
 /** What an expense's details call the participant: by name as it is now, and yours with " (You)" (LEDGER-66.3). */
 export function participantName(
@@ -157,19 +158,19 @@ const styles = StyleSheet.create({
   content: { padding: 16 },
   main: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   titleBox: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  title: { fontSize: 18, fontWeight: '700' },
-  amount: { fontSize: 16, fontWeight: '600' },
+  title: { fontSize: fontSizes.cardTitle, fontWeight: '700' },
+  amount: { fontSize: fontSizes.callout, fontWeight: '600' },
   category: {
     marginTop: 8,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  dot: { width: 12, height: 12, borderRadius: 6 },
+  dot: circle(12),
   shrinks: { flexShrink: 1 },
   gap: { flexGrow: 1, minWidth: 4 },
-  detail: { fontSize: 14 },
+  detail: { fontSize: fontSizes.small },
   mark: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 6 },
   // Wraps at large text sizes instead of fading out: the mark is read whole (LEDGER-155.1).
-  markText: { flexShrink: 1, fontSize: 14 },
+  markText: { flexShrink: 1, fontSize: fontSizes.small },
 });

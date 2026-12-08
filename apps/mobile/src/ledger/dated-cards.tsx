@@ -4,6 +4,7 @@ import { useThemeColors } from '../ui/theme';
 import { useDisplayLocale } from '../ui/use-display-locale';
 import { formatExpenseDate } from './format-date';
 import type { ExpenseView } from './use-expenses';
+import { fontSizes } from '../ui/sizes';
 
 /** The cards of `expenses` in their order, with the date as a heading above each run of cards of that day. */
 export function DatedCards({
@@ -47,6 +48,6 @@ export function DateHeading({
 }
 
 const styles = StyleSheet.create({
-  date: { fontSize: 13, marginLeft: 16, marginBottom: 8 },
+  date: { fontSize: fontSizes.footnote, marginLeft: 16, marginBottom: 8 },
   notFirst: { marginTop: 12 },
 });

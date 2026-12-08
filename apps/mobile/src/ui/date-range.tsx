@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { DateField } from './date-field';
 import { useThemeColors } from './theme';
+import { fontSizes } from './sizes';
 
 /** The first and last day of a range side by side, each a date that opens the system's calendar. */
 export function DateRange({
@@ -45,5 +46,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  dash: { fontSize: 17 },
+  dash: { fontSize: fontSizes.body },
 });

@@ -16,6 +16,7 @@ import { showActionMenu } from '../ui/action-menu';
 import { GroupedSection } from '../ui/grouped-section';
 import { useThemeColors } from '../ui/theme';
 import { memberNameKey, type GroupMember } from './index';
+import { fontSizes } from '../ui/sizes';
 
 const CANNOT = "This request can't be approved.";
 const WENT_WRONG = 'Something went wrong. Try again later.';
@@ -244,7 +245,7 @@ export function JoinRequests({
 
 const styles = StyleSheet.create({
   header: {
-    fontSize: 13,
+    fontSize: fontSizes.footnote,
     textTransform: 'uppercase',
     marginHorizontal: 16,
     marginBottom: 8,
@@ -258,6 +259,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   lines: { flex: 1, gap: 2 },
-  name: { fontSize: 17 },
-  line: { fontSize: 14 },
+  name: { fontSize: fontSizes.body },
+  line: { fontSize: fontSizes.small },
 });

@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { useThemeColors } from './theme';
+import { fontSizes, radii } from './sizes';
 
 export interface CapsuleProps {
   label: string;
@@ -67,7 +68,7 @@ const styles = StyleSheet.create({
   button: { justifyContent: 'center', minHeight: 44 },
   face: {
     minHeight: 32,
-    borderRadius: 20,
+    borderRadius: radii.filterCapsule,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -75,5 +76,5 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     gap: 4,
   },
-  text: { fontSize: 14, fontWeight: '600' },
+  text: { fontSize: fontSizes.small, fontWeight: '600' },
 });

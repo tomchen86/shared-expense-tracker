@@ -237,6 +237,7 @@ export default [
   },
   {
     // ADR-0054: a screen takes its colors from the theme; on iOS the theme uses the system's.
+    // ADR-0057: and its font sizes and corner radii from ui/sizes.ts.
     files: [
       'apps/mobile/src/**/*.{ts,tsx,js,jsx}',
       'apps/mobile/app/**/*.{ts,tsx,js,jsx}',
@@ -256,6 +257,12 @@ export default [
             'Literal[value=/^\\s*(#[0-9a-fA-F]{3,8}\\s*$|(rgb|hsl)a?\\()/]',
           message:
             'Take the color from useThemeColors(); add it to the theme if it is missing (ADR-0054). An exception says why after -- in an eslint-disable-next-line.',
+        },
+        {
+          selector:
+            'Property[key.name=/^(fontSize|border(Top|Bottom)?(Left|Right|Start|End)?Radius)$/] > Literal',
+          message:
+            'Take the size from fontSizes or radii in ui/sizes.ts, and add it there if it is missing; a circle is circle(diameter) (ADR-0057). An exception says why after -- in an eslint-disable-next-line.',
         },
       ],
     },

@@ -12,6 +12,7 @@ import { DatedCards } from './dated-cards';
 import { ExpenseCard } from './expense-card';
 import { usePersonalTrash } from './use-deleted-expenses';
 import { useTrashActions } from './trash-provider';
+import { fontSizes } from '../ui/sizes';
 
 export function TrashScreen() {
   const colors = useThemeColors();
@@ -50,7 +51,7 @@ export function TrashScreen() {
                   )
                 }
               >
-                <Text style={{ color: colors.error, fontSize: 17 }}>
+                <Text style={{ color: colors.error, fontSize: fontSizes.body }}>
                   Empty Trash
                 </Text>
               </Pressable>
@@ -74,7 +75,7 @@ export function TrashScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 40 },
-  empty: { textAlign: 'center', marginTop: 48, fontSize: 16 },
+  empty: { textAlign: 'center', marginTop: 48, fontSize: fontSizes.callout },
   emptyButton: {
     minHeight: 48,
     justifyContent: 'center',

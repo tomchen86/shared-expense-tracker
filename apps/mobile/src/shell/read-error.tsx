@@ -3,6 +3,7 @@ import { router, Stack, type ErrorBoundaryProps } from 'expo-router';
 import { HeaderActions } from '../ui/header-actions';
 import { useThemeColors } from '../ui/theme';
 import { useTabRootBack } from '../ui/use-tab-root-back';
+import { fontSizes } from '../ui/sizes';
 
 /** Shown in place of a screen that could not read the local data (SHELL-60.1). */
 export function ReadError({
@@ -76,7 +77,7 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 20,
   },
-  title: { fontSize: 17, fontWeight: '600', textAlign: 'center' },
-  message: { fontSize: 15, textAlign: 'center' },
+  title: { fontSize: fontSizes.body, fontWeight: '600', textAlign: 'center' },
+  message: { fontSize: fontSizes.subheadline, textAlign: 'center' },
   retry: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 },
 });

@@ -17,6 +17,7 @@ import { useKeyboardScroll } from '../ui/use-keyboard-scroll';
 import { useSheetScroll } from '../ui/use-sheet-scroll';
 import { createGroup } from './index';
 import { useRequireName } from './use-require-name';
+import { fontSizes } from '../ui/sizes';
 
 export function NewGroupScreen() {
   const database = useLocalDatabase();
@@ -130,20 +131,29 @@ export function NewGroupScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 32 },
-  sectionLabel: { fontSize: 13, marginHorizontal: 16, marginBottom: 8 },
+  sectionLabel: {
+    fontSize: fontSizes.footnote,
+    marginHorizontal: 16,
+    marginBottom: 8,
+  },
   row: {
     minHeight: 54,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
   },
-  label: { fontSize: 17 },
+  label: { fontSize: fontSizes.body },
   input: {
     minHeight: 44,
     flex: 1,
     marginLeft: 16,
-    fontSize: 17,
+    fontSize: fontSizes.body,
     textAlign: 'right',
   },
-  note: { fontSize: 13, marginHorizontal: 16, marginTop: 8, lineHeight: 18 },
+  note: {
+    fontSize: fontSizes.footnote,
+    marginHorizontal: 16,
+    marginTop: 8,
+    lineHeight: 18,
+  },
 });

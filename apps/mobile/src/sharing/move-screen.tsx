@@ -21,6 +21,7 @@ import { GroupedSection } from '../ui/grouped-section';
 import { QrCode } from '../ui/qr-code';
 import { useThemeColors } from '../ui/theme';
 import { useMove, type MoveStage } from './move-provider';
+import { fontSizes } from '../ui/sizes';
 
 type Side = 'send' | 'receive' | 'waiting';
 
@@ -89,7 +90,7 @@ export function MoveScreen() {
     }, [database]),
   );
 
-  const text = { color: colors.text, fontSize: 17, lineHeight: 22 };
+  const text = { color: colors.text, fontSize: fontSizes.body, lineHeight: 22 };
   const muted = [styles.note, { color: colors.textMuted }];
   const button = (label: string, onPress: () => void, enabled = true) => (
     <GroupedSection>
@@ -107,7 +108,7 @@ export function MoveScreen() {
         <Text
           style={{
             color: enabled ? colors.accent : colors.textMuted,
-            fontSize: 17,
+            fontSize: fontSizes.body,
           }}
         >
           {label}
@@ -269,13 +270,17 @@ const styles = StyleSheet.create({
   qr: { alignItems: 'center' },
   digits: {
     textAlign: 'center',
-    fontSize: 34,
+    fontSize: fontSizes.largeTitle,
     lineHeight: 41,
     fontVariant: ['tabular-nums'],
   },
-  note: { fontSize: 15, lineHeight: 20 },
+  note: { fontSize: fontSizes.subheadline, lineHeight: 20 },
   button: { minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' },
   // 15 points: at 17 an iPhone's field cuts a pairing code shorter than it need be.
-  field: { fontSize: 15, minHeight: 44, paddingHorizontal: 16 },
-  digitsField: { fontSize: 22, fontVariant: ['tabular-nums'] },
+  field: {
+    fontSize: fontSizes.subheadline,
+    minHeight: 44,
+    paddingHorizontal: 16,
+  },
+  digitsField: { fontSize: fontSizes.title2, fontVariant: ['tabular-nums'] },
 });
