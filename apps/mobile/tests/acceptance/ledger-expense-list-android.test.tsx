@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { BackHandler, processColor } from 'react-native';
+import { BackHandler } from 'react-native';
 import { waitFor } from '@testing-library/react-native';
 import {
   addExpense,
@@ -19,11 +19,15 @@ import {
   colorDots,
   detailHeaderButtons,
   dotColors,
-  drawnSide,
+  DEFAULT_CATEGORY_EMOJI,
+  drawnFontSize,
+  emojiIn,
+  emojiTexts,
+  fillsAround,
+  isRound,
   openDetails,
   pressEdit,
   sideOf,
-  tileIcons,
 } from './ledger-expense-list-app';
 import { iconNames, ripplesOn, touchSize } from './shell-actions-app';
 import {
@@ -150,77 +154,51 @@ test('[LEDGER-36.1] goes back from the details to the expense list with Back', a
   expect(exitApp).not.toHaveBeenCalled();
 });
 
-// The category's tile on a card
+// The category's emoji and dot on a card
 
-test("[LEDGER-33.4] [CATEGORIES-63.1] draws the category's tile with a white Material symbol on Android", async () => {
+test("[LEDGER-33.5] draws the category's emoji with no fill and its color as a round 12-pt dot on Android", async () => {
   await startExpenses();
 
   await addExpense();
 
   const shown = card('Coffee run');
+  expect(emojiIn(shown)).toEqual(['🍽️']);
+  const [emoji] = emojiTexts(shown);
+  expect(fillsAround(emoji, shown)).toEqual([]);
   expect(dotColors(shown)).toEqual(['#D81B60']);
-  expect(colorDots(shown)).toHaveLength(1);
-  await waitFor(() =>
-    expect(tileIcons(shown, 'android').map(({ name }) => name)).toEqual([
-      'restaurant',
-    ]),
-  );
-  expect(
-    tileIcons(shown, 'android').map(({ color }) =>
-      processColor(color as string),
-    ),
-  ).toEqual([processColor('#FFFFFF')]);
+  const [dot] = colorDots(shown);
+  expect(sideOf(dot)).toBe(12);
+  expect(isRound(dot)).toBe(true);
 });
 
 test.each([
-  [1, 32, 18],
-  [1.5, 48, 27],
-  [2, 64, 36],
-  [3, 64, 36],
+  [1, 24],
+  [1.5, 36],
+  [2, 48],
 ])(
-  '[LEDGER-33.4] sizes the tile and its Material symbol with the text size on Android: at %s, %s dp and %s dp',
-  async (textSize, tileSide, iconSide) => {
+  '[LEDGER-33.5] draws the emoji at 24 dp times the text size, at most 48 dp, and keeps the dot at 12 dp on Android: at %s, %s dp',
+  async (textSize, emojiSize) => {
     await startExpenses();
     await addExpense();
 
     await setTextSize(textSize);
 
     const shown = card('Coffee run');
-    const [tile] = colorDots(shown);
-    expect(sideOf(tile)).toBe(tileSide);
-    await waitFor(() =>
-      expect(
-        tileIcons(shown, 'android').map((icon) =>
-          drawnSide(icon, 'android', textSize),
-        ),
-      ).toEqual([iconSide]),
-    );
+    expect(
+      emojiTexts(shown).map((emoji) => drawnFontSize(emoji, textSize)),
+    ).toEqual([emojiSize]);
+    const [dot] = colorDots(shown);
+    expect(sideOf(dot)).toBe(12);
   },
 );
 
-test('[CATEGORIES-63.1] draws the Material symbol of each default category on its card on Android', async () => {
+test('[CATEGORIES-63.2] draws the same emoji of each default category on its card on Android as on iOS', async () => {
   await startExpenses();
-  const defaults: [string, string][] = [
-    ['Food & Dining', 'restaurant'],
-    ['Transportation', 'directions_car'],
-    ['Shopping', 'shopping_bag'],
-    ['Entertainment', 'local_activity'],
-    ['Bills & Utilities', 'bolt'],
-    ['Health', 'favorite'],
-    ['Travel', 'flight'],
-    ['Other', 'sell'],
-    ['Uncategorized', 'sell'],
-  ];
 
-  for (const [name] of defaults)
+  for (const [name] of DEFAULT_CATEGORY_EMOJI)
     await addExpense({ title: name, category: name });
 
-  await waitFor(() =>
-    expect(
-      defaults.map(([name]) => [
-        name,
-        ...tileIcons(card(name), 'android').map((icon) => icon.name),
-      ]),
-    ).toEqual(defaults),
-  );
+  expect(
+    DEFAULT_CATEGORY_EMOJI.map(([name]) => [name, ...emojiIn(card(name))]),
+  ).toEqual(DEFAULT_CATEGORY_EMOJI);
 });

@@ -356,10 +356,11 @@ export const colorDots = (root: HostView) =>
 /** The colors of the color dots inside `root`, top to bottom. */
 export const dotColors = (root: HostView) => colorDots(root).map(backgroundOf);
 
-// The category tile of a card (LEDGER-33.4): the one view of the card filled with a palette
-// color, which colorDots and dotColors find, with the category's icon inside it.
+// A card's category (LEDGER-33.5): its emoji (CATEGORIES-63.2) at the card's left, with no fill
+// of its own, and a dot in the category's color before the category's name, which colorDots and
+// dotColors find.
 
-/** Whether `view` is in a category tile inside `root`: a view around it is filled with a palette color. */
+/** Whether `view` is in a view inside `root` filled with a palette color. */
 function inTile(view: HostView, root: HostView) {
   for (
     let node: HostView | null = view;
@@ -370,35 +371,76 @@ function inTile(view: HostView, root: HostView) {
   return false;
 }
 
-/** The icons inside the category tiles in `root`, top to bottom, by their name on `platform`. */
-export const tileIcons = (
-  root: HostView,
-  platform: 'ios' | 'android' = 'ios',
-) => iconsIn(root, platform).filter(({ view }) => inTile(view, root));
-
-/** The icons `root` draws outside its category tiles, such as a card's clock and marks. */
+/** The icons `root` draws outside any view filled with a palette color, such as a card's clock and marks. */
 export const iconsBesideTile = (root: HostView, platform: 'ios' | 'android') =>
   iconsIn(root, platform).filter(({ view }) => !inTile(view, root));
 
-/** The names of the icons `root` draws outside its category tiles. */
+/** The names of the icons `root` draws outside any view filled with a palette color. */
 export const iconNamesBesideTile = (
   root: HostView,
   platform: 'ios' | 'android',
 ) => iconsBesideTile(root, platform).map(({ name }) => name);
 
+/** One or more emoji and nothing else: a pictograph, with the U+FE0F that asks for its emoji form. */
+const ONLY_EMOJI = /^(?:\p{Extended_Pictographic}\uFE0F?)+$/u;
+
+/** The texts inside `root` that draw only emoji where they can be seen, top to bottom. */
+export const emojiTexts = (root: HostView) =>
+  root
+    .queryAll(
+      (view) =>
+        String(view.type) === 'Text' &&
+        !insideText(view, root) &&
+        ONLY_EMOJI.test(textOf(view)),
+    )
+    .filter((view) => !isInvisible(view));
+
+/** The emoji of each default category (CATEGORIES-63.2). */
+export const DEFAULT_CATEGORY_EMOJI: [string, string][] = [
+  ['Food & Dining', '🍽️'],
+  ['Transportation', '🚗'],
+  ['Shopping', '🛍️'],
+  ['Entertainment', '🎟️'],
+  ['Bills & Utilities', '⚡️'],
+  ['Health', '💊'],
+  ['Travel', '✈️'],
+  ['Other', '🏷️'],
+  ['Uncategorized', '🏷️'],
+];
+
+/** The emoji drawn inside `root`, top to bottom, exactly as written, U+FE0F included. */
+export const emojiIn = (root: HostView) => emojiTexts(root).map(textOf);
+
 /**
- * The side an icon is drawn at, in points, at the text size `textSize`. On iOS a symbol
- * fills its frame, and is `size` points without one. On Android a symbol is a glyph of
- * `size` that grows with the text by itself, and an image is as wide as its style says.
+ * The size in points an emoji text is drawn at, at the text size `textSize`: its font size, grown
+ * with the text unless it does not scale, up to its largest multiplier when it has one.
  */
-export function drawnSide(
-  icon: ReturnType<typeof iconsIn>[number],
-  platform: 'ios' | 'android',
-  textSize: number,
-) {
-  if (!icon.glyph) return icon.frame;
-  if (platform === 'android') return (icon.size as number) * textSize;
-  return typeof icon.frame === 'number' ? icon.frame : icon.size;
+export function drawnFontSize(text: HostView, textSize: number) {
+  const fontSize = Number(StyleSheet.flatten(text.props.style)?.fontSize);
+  if (text.props.allowFontScaling === false) return fontSize;
+  const most = Number(text.props.maxFontSizeMultiplier ?? 0);
+  return fontSize * (most >= 1 ? Math.min(textSize, most) : textSize);
+}
+
+/** The fills drawn between `view` and `root`, `view` included and `root` not: what `view` sits on inside `root`. */
+export function fillsAround(view: HostView | undefined, root: HostView) {
+  if (view === undefined) throw new Error('No view to look around');
+  const fills: unknown[] = [];
+  for (
+    let node: HostView | null = view;
+    node && node !== root;
+    node = node.parent
+  ) {
+    const fill = StyleSheet.flatten(node.props.style)?.backgroundColor;
+    if (fill != null && fill !== 'transparent') fills.push(fill);
+  }
+  return fills;
+}
+
+/** Whether a view is round: a square whose corners are rounded by half its side. */
+export function isRound(view: HostView) {
+  const { width, borderRadius } = StyleSheet.flatten(view.props.style) ?? {};
+  return typeof width === 'number' && Number(borderRadius) >= width / 2;
 }
 
 /** The side of a square view in points: its width, which is also its height. */

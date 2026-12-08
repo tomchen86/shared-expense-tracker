@@ -1085,41 +1085,41 @@ WHEN 拿一個支出的標題來查商家，the domain package SHALL 先把標�
 - **WHEN** 標題是空的、只有空白、「Coffee run」、「Booking」、「Burger」
 - **THEN** 都回答沒有
 
-### Requirement: CATEGORIES-63.1 分類的圖示
+### Requirement: CATEGORIES-63.2 分類的 emoji
 
-The mobile app SHALL 依分類現在的名稱決定它的圖示，不存起來也不同步：不分大小寫，由上而下取下面第一列有關鍵字對到的，都對不到時是 `tag.fill`（Android 上是 `sell`）；英文關鍵字要出現在名稱裡一個字的開頭，也就是緊接在它前面的字元不是英文字母，中文關鍵字出現在名稱的任何位置都算，標了「整個字」的英文關鍵字後面緊接的字元也不能是英文字母；圖示在 iOS 上是 SF Symbol，Android 上是 Material Symbol，依序是：`cup.and.saucer.fill`（`local_cafe`）：coffee、cafe、café、咖啡；`cart.fill`（`shopping_cart`）：grocer、supermarket、買菜、超市、菜市；`fork.knife`（`restaurant`）：food、dining、restaurant、meal、lunch、dinner、breakfast、餐、食、飯；`fuelpump.fill`（`local_gas_station`）：fuel、petrol、parking、加油、停車；`car.fill`（`directions_car`）：transport、taxi、uber、commute、整個字的 car 和 cars、交通、捷運、計程車、公車、高鐵；`airplane`（`flight`）：travel、trip、flight、hotel、vacation、holiday、旅、機票、住宿；`house.fill`（`home`）：rent、home、house、房、家；`bolt.fill`（`bolt`）：bill、utilit、electric、internet、帳單、水電、電費、網路；`bag.fill`（`shopping_bag`）：shop、cloth、購物、衣；`ticket.fill`（`local_activity`）：entertain、movie、cinema、game、music、娛樂、電影、遊戲；`heart.fill`（`favorite`）：health、medic、doctor、pharmac、醫、藥、健康；`figure.run`（`directions_run`）：sport、gym、fitness、運動、健身；`gift.fill`（`redeem`）：gift、present、禮；`pawprint.fill`（`pets`）：整個字的 pet、pets、dog、dogs、cat、cats，和寵物；`book.fill`（`menu_book`）：educat、school、book、course、tuition、學、書。
+The mobile app SHALL 依分類現在的名稱決定它的 emoji，不存起來也不同步，iOS 和 Android 一樣：不分大小寫，由上而下取下面第一列有關鍵字對到的，都對不到時是 🏷️；英文關鍵字要出現在名稱裡一個字的開頭，也就是緊接在它前面的字元不是英文字母，中文關鍵字出現在名稱的任何位置都算，標了「整個字」的英文關鍵字後面緊接的字元也不能是英文字母；emoji 照下面寫的字元顯示，包括寫在裡面的 U+FE0F，依序是：☕️：coffee、cafe、café、咖啡；🛒：grocer、supermarket、買菜、超市、菜市；🍽️：food、dining、restaurant、meal、lunch、dinner、breakfast、餐、食、飯；⛽️：fuel、petrol、parking、加油、停車；🚗：transport、taxi、uber、commute、整個字的 car 和 cars、交通、捷運、計程車、公車、高鐵；✈️：travel、trip、flight、hotel、vacation、holiday、旅、機票、住宿；🏠：rent、home、house、房、家；⚡️：bill、utilit、electric、internet、帳單、水電、電費、網路；🛍️：shop、cloth、購物、衣；🎟️：entertain、movie、cinema、game、music、娛樂、電影、遊戲；💊：health、medic、doctor、pharmac、醫、藥、健康；🏃：sport、gym、fitness、運動、健身；🎁：gift、present、禮；🐾：整個字的 pet、pets、dog、dogs、cat、cats，和寵物；📚：educat、school、book、course、tuition、學、書。
 
 #### Scenario: 預設分類
 
-- **WHEN** 在 iOS 上各新增一筆九個預設分類的支出
-- **THEN** 卡片上的圖示（LEDGER-33.4）依序是 Food & Dining `fork.knife`、Transportation `car.fill`、Shopping `bag.fill`、Entertainment `ticket.fill`、Bills & Utilities `bolt.fill`、Health `heart.fill`、Travel `airplane`、Other `tag.fill`、Uncategorized `tag.fill`
+- **WHEN** 各新增一筆九個預設分類的支出
+- **THEN** 卡片上的 emoji（LEDGER-33.5）依序是 Food & Dining 🍽️、Transportation 🚗、Shopping 🛍️、Entertainment 🎟️、Bills & Utilities ⚡️、Health 💊、Travel ✈️、Other 🏷️、Uncategorized 🏷️
 
 #### Scenario: Android
 
 - **WHEN** 在 Android 上各新增一筆九個預設分類的支出
-- **THEN** 圖示依序是 `restaurant`、`directions_car`、`shopping_bag`、`local_activity`、`bolt`、`favorite`、`flight`、`sell`、`sell`
+- **THEN** emoji 和 iOS 上的一樣
 
 #### Scenario: 自己新增的分類
 
-- **WHEN** 分類的名稱是「Gym」、「My Pets」、「買菜」、「房租」、「COFFEE」、「Kids school」、「Car」
-- **THEN** 圖示分別是 `figure.run`、`pawprint.fill`、`cart.fill`、`house.fill`、`cup.and.saucer.fill`、`book.fill`、`car.fill`
+- **WHEN** 分類的名稱是「Gym」、「My Pets」、「買菜」、「房租」、「COFFEE」、「Kids school」、「Car」、「Gifts」
+- **THEN** emoji 分別是 🏃、🐾、🛒、🏠、☕️、📚、🚗、🎁
 
 #### Scenario: 關鍵字只是另一個字的一部分
 
 - **WHEN** 分類的名稱是「Parents」、「Seafood」、「Catering」、「Cards」、「Petrol」
-- **THEN** 圖示分別是 `tag.fill`、`tag.fill`、`tag.fill`、`tag.fill`、`fuelpump.fill`
+- **THEN** emoji 分別是 🏷️、🏷️、🏷️、🏷️、⛽️
 
 #### Scenario: 第一列對到的
 
 - **WHEN** 分類的名稱是「Coffee shop」、「Pet food」
-- **THEN** 圖示分別是 `cup.and.saucer.fill`、`fork.knife`
+- **THEN** emoji 分別是 ☕️、🍽️
 
 #### Scenario: 對不到
 
 - **WHEN** 分類的名稱是「Misc」
-- **THEN** 圖示是 `tag.fill`
+- **THEN** emoji 是 🏷️
 
 #### Scenario: 改了名
 
 - **WHEN** 新增 Shopping 的支出之後，把 Shopping 改名為「Groceries」
-- **THEN** 卡片上的圖示從 `bag.fill` 變成 `cart.fill`
+- **THEN** 卡片上的 emoji 從 🛍️ 變成 🛒

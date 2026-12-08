@@ -3,6 +3,7 @@ import {
   AccessibilityInfo,
   Appearance,
   Dimensions,
+  PlatformColor,
   StyleSheet,
   Text,
   processColor,
@@ -444,17 +445,95 @@ export function settingsSections() {
   ];
 }
 
-/** Sections without blur behind their content. */
-export const sectionsWithoutBlur = () =>
-  settingsSections()
-    .filter(({ section }) => translucentViews(section).length === 0)
-    .map(({ name }) => name);
-
 /** Sections whose content does not sit on an opaque background. */
 export const sectionsNotOpaque = () =>
   settingsSections()
     .filter(({ marker }) => !isOpaque(backgroundBehind(marker)))
     .map(({ name }) => name);
+
+// Cards and sections on iOS (SHELL-74.1)
+
+const styleOf = (view: HostView) => StyleSheet.flatten(view.props.style) ?? {};
+
+/** Whether `view` paints or clips what it holds: a fill that is not transparent, a background image, a border, or a clip. */
+function fillsOrClips(view: HostView) {
+  const style = styleOf(view);
+  const fill = style.backgroundColor;
+  return (
+    (fill != null &&
+      (typeof fill === 'object' || fixedColor(fill) !== undefined)) ||
+    style.experimental_backgroundImage != null ||
+    Number(style.borderWidth ?? 0) > 0 ||
+    style.overflow === 'hidden'
+  );
+}
+
+/** Whether `view` casts a shadow. */
+function castsShadow(view: HostView) {
+  const style = styleOf(view);
+  const boxShadow = style.boxShadow;
+  return (
+    Number(style.shadowOpacity ?? 0) > 0 ||
+    Number(style.elevation ?? 0) > 0 ||
+    (Array.isArray(boxShadow) ? boxShadow.length > 0 : !!boxShadow)
+  );
+}
+
+/**
+ * How the card or section that holds `marker` is drawn. `outer` is the largest part of the
+ * screen that holds it and no other card or section (`sectionOf`). `layers` are the views from
+ * `marker` out to `outer` that paint or clip, inside out, by their corners; `frame` is the
+ * outermost of them, the card's outline.
+ */
+export function cardLook(marker: HostView, outer: HostView) {
+  const layers: { radius: unknown; curve: unknown }[] = [];
+  for (let view: HostView | null = marker; view; view = view.parent) {
+    if (typeof view.type === 'string' && fillsOrClips(view)) {
+      const style = styleOf(view);
+      layers.push({ radius: style.borderRadius, curve: style.borderCurve });
+    }
+    if (view === outer) break;
+  }
+  return {
+    fill: backgroundBehind(marker),
+    page: outer.parent ? backgroundBehind(outer.parent) : undefined,
+    frame: layers.at(-1),
+    layers,
+    translucent: translucentViews(outer).length,
+    shadows: hostViews(outer).filter(castsShadow).map(describeView),
+  };
+}
+
+/** What SHELL-74.1 asks of a card or section: an opaque system fill on the system page, 26-pt continuous corners, no blur, glass or shadow. */
+export const IOS_CARD = {
+  fill: PlatformColor('secondarySystemGroupedBackgroundColor'),
+  page: PlatformColor('systemGroupedBackgroundColor'),
+  frame: { radius: 26, curve: 'continuous' },
+  translucent: 0,
+  shadows: [],
+};
+
+/** The parts of `cardLook` that IOS_CARD names. */
+export const outline = ({
+  fill,
+  page,
+  frame,
+  translucent,
+  shadows,
+}: ReturnType<typeof cardLook>) => ({
+  fill,
+  page,
+  frame,
+  translucent,
+  shadows,
+});
+
+/** The layers of a card whose corners are not the card's: 26 pt, or 25 pt inside its 1-pt edge, on a continuous curve. */
+export const cornersUnlikeTheCard = (look: ReturnType<typeof cardLook>) =>
+  look.layers.filter(
+    ({ radius, curve }) =>
+      !((radius === 26 || radius === 25) && curve === 'continuous'),
+  );
 
 // Tests that run on both platforms
 

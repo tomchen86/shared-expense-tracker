@@ -26,7 +26,8 @@ import {
   colorDots,
   dotColors,
   drawnTexts,
-  tileIcons,
+  emojiIn,
+  emojiTexts,
   linesIn,
   asRead,
   inOneRow,
@@ -259,7 +260,7 @@ test("[GROUPS-61.6] keeps a former member's name on the card of an expense they 
   );
 });
 
-test("[GROUPS-61.6] [LEDGER-33.4] draws the category's tile on the group's cards, and <name> (Archived) once the group's category is archived", async () => {
+test("[GROUPS-61.6] [LEDGER-33.5] draws the category's emoji and dot on the group's cards, and <name> (Archived) once the group's category is archived", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await showGroup('Brisbane');
@@ -267,9 +268,11 @@ test("[GROUPS-61.6] [LEDGER-33.4] draws the category's tile on the group's cards
     expect(dotColors(groupCard('Brisbane', 'Dinner'))).toEqual(['#D81B60']),
   );
   const shown = groupCard('Brisbane', 'Dinner');
-  const [tile] = colorDots(shown);
-  expect(inTreeOrder(tile, drawnTexts(shown, 'Dinner')[0])).toBe(true);
-  expect(tileIcons(shown).map(({ name }) => name)).toEqual(['fork.knife']);
+  const [dot] = colorDots(shown);
+  const [emoji] = emojiTexts(shown);
+  expect(emojiIn(shown)).toEqual(['🍽️']);
+  expect(inTreeOrder(emoji, drawnTexts(shown, 'Dinner')[0])).toBe(true);
+  expect(inTreeOrder(dot, drawnTexts(shown, 'Food & Dining')[0])).toBe(true);
 
   const { id } = await storedGroup(file, 'Brisbane');
   await archiveGroupCategory(id, 'Food & Dining');

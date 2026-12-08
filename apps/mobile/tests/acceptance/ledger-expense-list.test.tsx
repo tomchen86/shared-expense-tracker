@@ -47,14 +47,19 @@ import {
   detailLines,
   detailScreen,
   dotColors,
-  drawnSide,
+  drawnFontSize,
+  DEFAULT_CATEGORY_EMOJI,
   drawnTexts,
+  emojiIn,
+  emojiTexts,
+  fillsAround,
   expectDetails,
   expensesRoot,
   goBackFromDetails,
   hasEdit,
   holdReads,
   inOneRow,
+  isRound,
   isUnread,
   linesIn,
   listTotal,
@@ -68,7 +73,6 @@ import {
   shownInOrder,
   sideOf,
   startExpensesAt,
-  tileIcons,
   expectOneFadingLine,
 } from './ledger-expense-list-app';
 import {
@@ -90,11 +94,16 @@ import {
 } from './insights-app';
 import { saveName } from './groups-app';
 import {
+  IOS_CARD,
   allowWrites,
+  cardLook,
   colorsInBoth,
+  cornersUnlikeTheCard,
   fakePhoneAppearance,
   fixedColors,
+  outline,
   resetTextSize,
+  sectionOf,
   setTextSize,
   settle,
   switchPhoneTo,
@@ -281,7 +290,7 @@ test('[LEDGER-43.3] never shows the empty list, an empty period or a dash for th
 
 // Cards
 
-test('[LEDGER-33.4] shows the title, amount and category on the card, without the date, note or payer', async () => {
+test('[LEDGER-33.5] shows the title, amount and category on the card, without the date, note or payer', async () => {
   await startExpenses();
   await saveName('Tom');
   await tapTab('Expenses');
@@ -298,7 +307,7 @@ test('[LEDGER-33.4] shows the title, amount and category on the card, without th
   ).toBe(true);
 });
 
-test('[LEDGER-33.4] reads each card as one button with its title, amount, category and date', async () => {
+test('[LEDGER-33.5] reads each card as one button with its title, amount, category and date', async () => {
   await startExpenses();
 
   await addExpense();
@@ -309,7 +318,7 @@ test('[LEDGER-33.4] reads each card as one button with its title, amount, catego
   expect(shownInOrder([readOut(shown)], expected)).toEqual(expected);
 });
 
-test('[LEDGER-33.4] shows the current name of a renamed category on the card', async () => {
+test('[LEDGER-33.5] shows the current name of a renamed category on the card', async () => {
   await startExpenses();
   await addExpense({ category: 'Shopping' });
 
@@ -321,25 +330,28 @@ test('[LEDGER-33.4] shows the current name of a renamed category on the card', a
   expect(linesIn(card('Coffee run'))).not.toContain('Shopping');
 });
 
-test("[LEDGER-33.4] draws the category's tile before the title, in its color with its white icon, without reading it out", async () => {
+test("[LEDGER-33.5] draws the category's emoji before the title with no fill, and its color as a round 12-pt dot before its name, without reading either out", async () => {
   await startExpenses();
 
   await addExpense();
 
   const shown = card('Coffee run');
-  // One view in the category's color: the tile, and no dot beside the category's name.
+  const title = drawnTexts(shown, 'Coffee run')[0];
+  const category = drawnTexts(shown, 'Food & Dining')[0];
+  expect(emojiIn(shown)).toEqual(['🍽️']);
+  const [emoji] = emojiTexts(shown);
+  expect(inTreeOrder(emoji, title)).toBe(true);
+  expect(inOneRow(emoji, title)).toBe(true);
+  expect(inOneRow(emoji, category)).toBe(true);
+  expect(fillsAround(emoji, shown)).toEqual([]);
+  // One view in the category's color: the dot before the category's name.
   expect(dotColors(shown)).toEqual(['#D81B60']);
-  const [tile] = colorDots(shown);
-  expect(inTreeOrder(tile, drawnTexts(shown, 'Coffee run')[0])).toBe(true);
-  expect(inOneRow(tile, drawnTexts(shown, 'Coffee run')[0])).toBe(true);
-  expect(inOneRow(tile, drawnTexts(shown, 'Food & Dining')[0])).toBe(true);
-  expect(
-    tileIcons(shown).map(({ name, color }) => [
-      name,
-      processColor(color as string),
-    ]),
-  ).toEqual([['fork.knife', processColor('#FFFFFF')]]);
-  expect(isUnread(tile)).toBe(true);
+  const [dot] = colorDots(shown);
+  expect(inTreeOrder(title, dot, category)).toBe(true);
+  expect(inOneRow(dot, category)).toBe(true);
+  expect(sideOf(dot)).toBe(12);
+  expect(isRound(dot)).toBe(true);
+  expect(isUnread(dot)).toBe(true);
   const unread = [
     'Coffee run',
     '$8.75',
@@ -349,7 +361,7 @@ test("[LEDGER-33.4] draws the category's tile before the title, in its color wit
   expect(unread).toMatch(/^[\s,.;·–-]*$/);
 });
 
-test('[LEDGER-33.4] keeps the tile in its color and its icon white in the dark appearance', async () => {
+test('[LEDGER-33.5] keeps the dot in its color and the emoji without a fill in the dark appearance', async () => {
   fakePhoneAppearance('light');
   await startExpenses();
   await addExpense();
@@ -358,35 +370,34 @@ test('[LEDGER-33.4] keeps the tile in its color and its icon white in the dark a
 
   const shown = card('Coffee run');
   expect(dotColors(shown)).toEqual(['#D81B60']);
-  expect(
-    tileIcons(shown).map(({ color }) => processColor(color as string)),
-  ).toEqual([processColor('#FFFFFF')]);
+  expect(emojiIn(shown)).toEqual(['🍽️']);
+  const [emoji] = emojiTexts(shown);
+  expect(fillsAround(emoji, shown)).toEqual([]);
 });
 
 test.each([
-  [1, 32, 18],
-  [1.5, 48, 27],
-  [2, 64, 36],
-  [3, 64, 36],
+  [1, 24],
+  [1.5, 36],
+  [2, 48],
+  [3, 48],
 ])(
-  '[LEDGER-33.4] sizes the tile and its icon with the text size: at %s, %s pt and %s pt',
-  async (textSize, tileSide, iconSide) => {
+  '[LEDGER-33.5] draws the emoji at 24 pt times the text size, at most 48 pt, and keeps the dot at 12 pt: at %s, %s pt',
+  async (textSize, emojiSize) => {
     await startExpenses();
     await addExpense();
 
     await setTextSize(textSize);
 
-    const [tile] = colorDots(card('Coffee run'));
-    expect(sideOf(tile)).toBe(tileSide);
+    const shown = card('Coffee run');
     expect(
-      tileIcons(card('Coffee run')).map((icon) =>
-        drawnSide(icon, 'ios', textSize),
-      ),
-    ).toEqual([iconSide]);
+      emojiTexts(shown).map((emoji) => drawnFontSize(emoji, textSize)),
+    ).toEqual([emojiSize]);
+    const [dot] = colorDots(shown);
+    expect(sideOf(dot)).toBe(12);
   },
 );
 
-test('[LEDGER-33.4] draws the tile in the current color of a recolored category', async () => {
+test('[LEDGER-33.5] draws the dot in the current color of a recolored category', async () => {
   await startExpenses();
   await addExpense({ category: 'Shopping' });
 
@@ -397,7 +408,7 @@ test('[LEDGER-33.4] draws the tile in the current color of a recolored category'
   );
 });
 
-test('[LEDGER-33.4] shows an archived category as <name> (Archived) on the card and reads it out', async () => {
+test('[LEDGER-33.5] shows an archived category as <name> (Archived) on the card and reads it out', async () => {
   watchAlerts();
   await startExpenses();
   await addExpense({ title: 'Coffee run', category: 'Shopping' });
@@ -420,7 +431,7 @@ test('[LEDGER-33.4] shows an archived category as <name> (Archived) on the card 
   expect(readOut(card('Lunch'))).not.toContain('(Archived)');
 });
 
-test('[LEDGER-33.4] shows the current name, color and icon of a renamed and recolored category once it is archived', async () => {
+test('[LEDGER-33.5] shows the current name, color and emoji of a renamed and recolored category once it is archived', async () => {
   watchAlerts();
   await startExpenses();
   await addExpense({ category: 'Shopping' });
@@ -432,12 +443,10 @@ test('[LEDGER-33.4] shows the current name, color and icon of a renamed and reco
     expect(linesIn(card('Coffee run'))).toContain('Groceries (Archived)'),
   );
   expect(dotColors(card('Coffee run'))).toEqual(['#43A047']);
-  expect(tileIcons(card('Coffee run')).map(({ name }) => name)).toEqual([
-    'cart.fill',
-  ]);
+  expect(emojiIn(card('Coffee run'))).toEqual(['🛒']);
 });
 
-test('[LEDGER-33.4] drops (Archived) from the card once the category is restored', async () => {
+test('[LEDGER-33.5] drops (Archived) from the card once the category is restored', async () => {
   watchAlerts();
   await startExpenses();
   await addExpense({ category: 'Shopping' });
@@ -452,6 +461,21 @@ test('[LEDGER-33.4] drops (Archived) from the card once the category is restored
     expect(linesIn(card('Coffee run'))).toContain('Shopping'),
   );
   expect(readOut(card('Coffee run'))).not.toContain('(Archived)');
+});
+
+test('[SHELL-74.1] draws each expense card opaque on the grouped page, with 26-pt continuous corners on the card and on the layers it swipes with, and no blur, glass or shadow', async () => {
+  await startExpenses();
+  await addExpense({ title: 'Coffee run' });
+  await addExpense({ title: 'Lunch' });
+
+  for (const [title, other] of [
+    ['Coffee run', 'Lunch'],
+    ['Lunch', 'Coffee run'],
+  ]) {
+    const look = cardLook(card(title), sectionOf(card(title), card(other)));
+    expect(outline(look)).toEqual(IOS_CARD);
+    expect(cornersUnlikeTheCard(look)).toEqual([]);
+  }
 });
 
 test('[LEDGER-34.2] shows the title on one line, cut at its end with no ellipsis, and reads it in full', async () => {
@@ -1195,89 +1219,80 @@ test('[SHELL-52.1] puts Edit at the right of the details title bar as a plain te
   });
 });
 
-// The category's icon on the card
+// The category's emoji on the card
 
-/** The icon in the tile of the card titled `title`. */
-const iconOn = (title: string) =>
-  tileIcons(card(title)).map(({ name }) => name);
+/** The emoji on the card titled `title`. */
+const emojiOn = (title: string) => emojiIn(card(title));
 
 /** Adds one expense of each category named, titled after its category. */
 async function addExpenseOfEach(names: string[]) {
   for (const name of names) await addExpense({ title: name, category: name });
 }
 
-test('[CATEGORIES-63.1] draws the icon of each default category on its card', async () => {
+test('[CATEGORIES-63.2] draws the emoji of each default category on its card', async () => {
   await startExpenses();
-  const defaults: [string, string][] = [
-    ['Food & Dining', 'fork.knife'],
-    ['Transportation', 'car.fill'],
-    ['Shopping', 'bag.fill'],
-    ['Entertainment', 'ticket.fill'],
-    ['Bills & Utilities', 'bolt.fill'],
-    ['Health', 'heart.fill'],
-    ['Travel', 'airplane'],
-    ['Other', 'tag.fill'],
-    ['Uncategorized', 'tag.fill'],
-  ];
 
-  await addExpenseOfEach(defaults.map(([name]) => name));
+  await addExpenseOfEach(DEFAULT_CATEGORY_EMOJI.map(([name]) => name));
 
-  expect(defaults.map(([name]) => [name, ...iconOn(name)])).toEqual(defaults);
+  expect(
+    DEFAULT_CATEGORY_EMOJI.map(([name]) => [name, ...emojiOn(name)]),
+  ).toEqual(DEFAULT_CATEGORY_EMOJI);
 });
 
 test.each([
   [
     'a category of your own, by a word that starts with a keyword or by a Chinese keyword anywhere',
     [
-      ['Gym', 'figure.run'],
-      ['My Pets', 'pawprint.fill'],
-      ['買菜', 'cart.fill'],
-      ['房租', 'house.fill'],
-      ['COFFEE', 'cup.and.saucer.fill'],
-      ['Kids school', 'book.fill'],
-      ['Car', 'car.fill'],
+      ['Gym', '🏃'],
+      ['My Pets', '🐾'],
+      ['買菜', '🛒'],
+      ['房租', '🏠'],
+      ['COFFEE', '☕️'],
+      ['Kids school', '📚'],
+      ['Car', '🚗'],
+      ['Gifts', '🎁'],
     ],
   ],
   [
     'no keyword that is only part of another word',
     [
-      ['Parents', 'tag.fill'],
-      ['Seafood', 'tag.fill'],
-      ['Catering', 'tag.fill'],
-      ['Cards', 'tag.fill'],
-      ['Petrol', 'fuelpump.fill'],
+      ['Parents', '🏷️'],
+      ['Seafood', '🏷️'],
+      ['Catering', '🏷️'],
+      ['Cards', '🏷️'],
+      ['Petrol', '⛽️'],
     ],
   ],
   [
     'the first row with a keyword that matches, and the tag when none does',
     [
-      ['Coffee shop', 'cup.and.saucer.fill'],
-      ['Pet food', 'fork.knife'],
-      ['Misc', 'tag.fill'],
+      ['Coffee shop', '☕️'],
+      ['Pet food', '🍽️'],
+      ['Misc', '🏷️'],
     ],
   ],
 ] as [string, [string, string][]][])(
-  '[CATEGORIES-63.1] picks the icon by the name: %s',
+  '[CATEGORIES-63.2] picks the emoji by the name: %s',
   async (_rule, categories) => {
     await startExpenses();
     for (const [name] of categories) await addCategory(name);
 
     await addExpenseOfEach(categories.map(([name]) => name));
 
-    expect(categories.map(([name]) => [name, ...iconOn(name)])).toEqual(
+    expect(categories.map(([name]) => [name, ...emojiOn(name)])).toEqual(
       categories,
     );
   },
 );
 
-test('[CATEGORIES-63.1] changes the icon when the category is renamed', async () => {
+test('[CATEGORIES-63.2] changes the emoji when the category is renamed', async () => {
   await startExpenses();
   await addExpense({ category: 'Shopping' });
-  expect(iconOn('Coffee run')).toEqual(['bag.fill']);
+  expect(emojiOn('Coffee run')).toEqual(['🛍️']);
 
   await editCategory('Shopping', 'Groceries');
 
-  await waitFor(() => expect(iconOn('Coffee run')).toEqual(['cart.fill']));
+  await waitFor(() => expect(emojiOn('Coffee run')).toEqual(['🛒']));
 });
 
 // SHELL-34.1 leaves out the colors of user data, such as a category's color.
