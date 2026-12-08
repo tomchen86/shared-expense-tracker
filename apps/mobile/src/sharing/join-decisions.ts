@@ -61,11 +61,13 @@ import {
   fetchSnapshot,
   uploadSnapshot,
   type MadeSnapshot,
+  type SendSnapshotResult,
 } from '../sync/snapshots';
 import { takeCheckedStamps } from '../sync/stamps';
 import { apiUrl } from './api-address';
 import { prepareSigningDevice, sendApiRequest } from './api-request';
 import {
+  readClockOffsetMs,
   readCorrectedTime,
   storedDeviceId,
   type SigningDevice,
@@ -172,13 +174,18 @@ interface Answer {
   said: unknown;
 }
 
-/** Sends a signed request to this build's API. Resolves with nothing when it got no answer. */
+/**
+ * Sends a signed request to this build's API. Resolves with nothing when it got no answer.
+ * `afterClockRefusal` gives what to send in place of `body` once the API has refused the
+ * request for the clock (SHARING-27.2); the request rejects with what it rejects with.
+ */
 async function send(
   database: Database,
   method: string,
   path: string,
   body?: unknown,
   deviceId?: string | null,
+  afterClockRefusal?: () => Promise<unknown>,
 ): Promise<Answer | undefined> {
   const url = apiUrl();
   if (!url) return undefined;
@@ -187,6 +194,10 @@ async function send(
     method,
     path,
     ...(body !== undefined && { body: JSON.stringify(body) }),
+    ...(afterClockRefusal && {
+      bodyAfterClockCorrection: async () =>
+        JSON.stringify(await afterClockRefusal()),
+    }),
     deviceId,
     giveUpAfterMs: GIVE_UP_AFTER_MS,
   });
@@ -517,13 +528,16 @@ interface Prepared {
   records: SyncSnapshotRecord[];
   /** The approval's events as they are before encryption, each under its event ID. */
   events: { id: string; content: string }[];
+  /** The time difference the phone stored when the events' stamps were taken (SHARING-395.1). */
+  clockOffsetMs: number;
 }
 
 /**
  * Checks the request, stamps the approval or takeover events, and reads their snapshot
- * and cursor in this transaction (SHARING-195.3, SHARING-322.1). Only the phone's
- * latest stamp is stored. `addBack` is the former member the applicant becomes in
- * place of a new one (SHARING-288.1).
+ * and cursor in this transaction (SHARING-195.3, SHARING-322.1), with the time difference
+ * the stamps are taken with (SHARING-395.1). Only the phone's latest stamp is stored.
+ * `addBack` is the former member the applicant becomes in place of a new one
+ * (SHARING-288.1).
  */
 async function prepareApproval(
   tx: SqlExecutor,
@@ -588,6 +602,7 @@ async function prepareApproval(
   });
   if (takeover) changes.push(...departingEntries(roster, takeover.remove));
 
+  const clockOffsetMs = await readClockOffsetMs(tx);
   const stamps = await takeCheckedStamps(tx, group.device, changes.length);
   const events: Prepared['events'] = [];
   const records: SyncSnapshotRecord[] = [];
@@ -616,7 +631,7 @@ async function prepareApproval(
   }
   const made = await makeSnapshot(tx, groupId, records);
   return made.outcome === 'made'
-    ? { made, records, events, invite, takeover }
+    ? { made, records, events, invite, takeover, clockOffsetMs }
     : { outcome: 'failed' };
 }
 
@@ -709,6 +724,14 @@ async function recheckApproval(
   return { cursor: state.group.cursor, made };
 }
 
+/** What an approval has to send: what its transaction prepared, and the request made of it. */
+interface Ready {
+  prepared: Prepared;
+  /** A takeover's new group key, sealed for the phones that stay. */
+  rotation?: ReturnType<typeof sealRotation>;
+  body: ApproveJoinRequestBody | TakeoverRequestBody;
+}
+
 /**
  * Approves `request`, as pressing Approve in the menu that was opened for it does
  * (SHARING-195.3, SHARING-322.1): the approval names the content the request held when it was listed.
@@ -737,66 +760,145 @@ export async function approveJoinRequest(
     return end.downloaded ? undefined : { outcome: 'failed' };
   };
 
+  // How the approval ends when something it has under way throws: a failure, unless
+  // what threw said otherwise first.
+  let ending: ApproveResult = { outcome: 'failed' };
+  /** Ends the approval from inside a request it has under way. */
+  const end = (result: ApproveResult): never => {
+    ending = result;
+    throw new Error(`The approval ended: ${result.outcome}`);
+  };
+
   try {
     const stopped = await sync();
     if (stopped) return stopped;
     const device = await signingDevice(database);
     if (device === 'lost') return { outcome: 'failed' };
 
-    const prepared = await database.transaction((tx) =>
-      prepareApproval(tx, groupId, request, applicant, device, addBack),
-    );
-    if ('outcome' in prepared) return prepared;
-    const { made, takeover, invite } = prepared;
-    /** Uploads a snapshot, or says how the approval ends when it cannot. */
+    /** Whether the phone's time difference is still the one the stamps were taken with (SHARING-395.1). */
+    const clockHolds = async ({ clockOffsetMs }: Prepared) =>
+      (await readClockOffsetMs(database)) === clockOffsetMs;
+    /**
+     * Uploads a snapshot for the applicant, or ends the approval when it cannot. Resolves
+     * with nothing when the API refused a chunk for the clock: the chunk, which holds
+     * stamps taken by that clock, is not sent again (SHARING-395.1).
+     */
     const upload = async (snapshot: MadeSnapshot) => {
+      let refusedForClock = false;
       const uploaded = await uploadSnapshot(
         database,
         { ...ledger, deviceId: request.deviceId },
         snapshot,
-      );
-      return uploaded.outcome === 'uploaded'
-        ? uploaded
-        : ({
-            outcome: uploaded.outcome === 'no-answer' ? 'no-answer' : 'failed',
-          } as const);
+        async () => {
+          refusedForClock = true;
+          throw new Error('A chunk of the snapshot was refused for the clock');
+        },
+        // Rejected: for the clock, or with what ends the approval as any failure does.
+      ).catch((): SendSnapshotResult => ({ outcome: 'failed' }));
+      if (refusedForClock) return undefined;
+      if (uploaded.outcome === 'uploaded') return uploaded;
+      return end({
+        outcome: uploaded.outcome === 'no-answer' ? 'no-answer' : 'failed',
+      });
     };
-    const snapshot = await upload(made);
-    if (snapshot.outcome !== 'uploaded') return snapshot;
 
-    // The snapshot uses the current key. Only after it is stored do we generate the next
-    // key. It stays in memory until the API confirms this particular takeover.
-    const rotation =
-      takeover &&
-      sealRotation(groupId, device, takeover.roster, takeover.staying, made);
-    const { epoch, key } = rotation ?? made;
-    const approval: ApproveJoinRequestBody = {
-      request: request.request,
-      cursor: made.content.sequence,
-      snapshotId: snapshot.snapshotId,
-      senderKey: device.boxKey,
-      epoch,
-      box: handoverBox(device, applicant, invite, groupId, made, rotation),
-      events: encryptEvents(
-        groupId,
-        device.deviceId,
-        epoch,
-        key,
-        prepared.events,
-      ),
+    let doneOver = false;
+    /**
+     * Prepares the approval in one transaction, and uploads the snapshot it read there:
+     * what the approval has to send. `over` says that this is the approval done over
+     * (SHARING-395.1), which happens once: asked for again, the approval ends.
+     */
+    const prepare = async (over: boolean): Promise<Ready> => {
+      if (over && doneOver) end({ outcome: 'failed' });
+      doneOver = over;
+      const prepared = await database.transaction((tx) =>
+        prepareApproval(tx, groupId, request, applicant, device, addBack),
+      );
+      if ('outcome' in prepared) return end(prepared);
+      const { made, takeover, invite } = prepared;
+      return withSnapshot(prepared, made, (snapshotId) => {
+        // The snapshot uses the current key. Only after it is stored do we generate the
+        // next key. It stays in memory until the API confirms this particular takeover.
+        const rotation =
+          takeover &&
+          sealRotation(
+            groupId,
+            device,
+            takeover.roster,
+            takeover.staying,
+            made,
+          );
+        const { epoch, key } = rotation ?? made;
+        const approval: ApproveJoinRequestBody = {
+          request: request.request,
+          cursor: made.content.sequence,
+          snapshotId,
+          senderKey: device.boxKey,
+          epoch,
+          box: handoverBox(device, applicant, invite, groupId, made, rotation),
+          events: encryptEvents(
+            groupId,
+            device.deviceId,
+            epoch,
+            key,
+            prepared.events,
+          ),
+        };
+        const body =
+          rotation && takeover
+            ? ({
+                ...approval,
+                remove: takeover.remove,
+                boxes: rotation.boxes,
+              } satisfies TakeoverRequestBody)
+            : approval;
+        return { prepared, rotation, body };
+      });
     };
-    const body =
-      rotation && takeover
-        ? ({
-            ...approval,
-            remove: takeover.remove,
-            boxes: rotation.boxes,
-          } satisfies TakeoverRequestBody)
-        : approval;
-    const path = `${decisionPath(groupId, request.deviceId)}/${takeover ? 'takeover' : 'approval'}`;
+    /**
+     * Uploads `snapshot` for what was prepared, and resolves with what `then` makes of its
+     * ID. When the time difference is no longer the one the stamps were taken with, or
+     * the API refuses a chunk for the clock, the snapshot does not go up, or no further:
+     * the approval is done over, with a snapshot of its own (SHARING-395.1).
+     */
+    const withSnapshot = async (
+      prepared: Prepared,
+      snapshot: MadeSnapshot,
+      then: (snapshotId: string) => Ready,
+    ): Promise<Ready> => {
+      const uploaded = (await clockHolds(prepared)) && (await upload(snapshot));
+      return uploaded ? then(uploaded.snapshotId) : prepare(true);
+    };
+
+    let ready = await prepare(false);
+    /**
+     * What to send now. Stamps taken with a time difference that another request has
+     * corrected since are not sent: the approval is done over first (SHARING-395.1).
+     */
+    const current = async () => {
+      while (!(await clockHolds(ready.prepared))) ready = await prepare(true);
+      return ready.body;
+    };
+    /** What to send in place of an approval the API refused for the clock: the approval done over. */
+    const afterClockRefusal = async () => {
+      ready = await prepare(true);
+      return current();
+    };
+    const path = `${decisionPath(groupId, request.deviceId)}/${ready.prepared.takeover ? 'takeover' : 'approval'}`;
     for (let behind = 0, again = false; ;) {
-      const answer = await send(database, 'POST', path, body, device.deviceId);
+      const answer = await send(
+        database,
+        'POST',
+        path,
+        await current(),
+        device.deviceId,
+        afterClockRefusal,
+      );
       if (!answer) return { outcome: 'no-answer' };
+      // What was sent last: the approval may have been done over meanwhile.
+      const sent = ready;
+      const { prepared, rotation, body } = sent;
+      const { takeover } = prepared;
       // Any other answer with status 200 is no refusal either, and ends in a failure.
       if (
         answer.status === 200 &&
@@ -807,9 +909,11 @@ export async function approveJoinRequest(
       ) {
         // A failed write is recoverable from our own box in the following sync.
         if (rotation)
-          await saveGroupKey(database, { groupId, epoch, key }).catch(
-            () => undefined,
-          );
+          await saveGroupKey(database, {
+            groupId,
+            epoch: rotation.epoch,
+            key: rotation.key,
+          }).catch(() => undefined);
         break;
       }
       if (takeover && again) return { outcome: 'failed' };
@@ -842,13 +946,14 @@ export async function approveJoinRequest(
       body.cursor = checked.cursor;
       if (checked.made) {
         again = true;
-        const replacement = await upload(checked.made);
-        if (replacement.outcome !== 'uploaded') return replacement;
-        body.snapshotId = replacement.snapshotId;
+        ready = await withSnapshot(prepared, checked.made, (snapshotId) => {
+          body.snapshotId = snapshotId;
+          return sent;
+        });
       }
     }
   } catch {
-    return { outcome: 'failed' };
+    return ending;
   }
   // The new member and the roster entries reach the local data as events it downloads
   // (SHARING-199.1). The approval stands whether or not this sync finishes.

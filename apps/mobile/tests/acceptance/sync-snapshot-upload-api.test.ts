@@ -617,8 +617,8 @@ describe('SYNC-117.1', () => {
   });
 });
 
-describe('SYNC-118.1', () => {
-  test('[SYNC-118.1] reports a failure with no network, and changes nothing', async () => {
+describe('SYNC-118.2', () => {
+  test('[SYNC-118.2] reports a failure with no network, and changes nothing', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a } = setup;
     const c = await newcomer(setup);
@@ -630,7 +630,7 @@ describe('SYNC-118.1', () => {
     expect(everythingIn(a)).toEqual(before);
   });
 
-  test('[SYNC-118.1] stops at a chunk that gets no answer, and a later upload is a new snapshot', async () => {
+  test('[SYNC-118.2] stops at a chunk that gets no answer, and a later upload is a new snapshot', async () => {
     const setup = await twoPhones({ expenses: LONG_TITLES });
     const { a } = setup;
     const c = await newcomer(setup);
@@ -652,7 +652,7 @@ describe('SYNC-118.1', () => {
     expect((await fetched(c))?.snapshotId).toBe(second.snapshotId);
   });
 
-  test('[SYNC-118.1] reports a failure when the answer to the last chunk is lost', async () => {
+  test('[SYNC-118.2] reports a failure when the answer to the last chunk is lost', async () => {
     const setup = await twoPhones({ expenses: LONG_TITLES });
     const { a } = setup;
     const c = await newcomer(setup);
@@ -675,7 +675,7 @@ describe('SYNC-118.1', () => {
     ['another index', (snapshotId) => ({ snapshotId, index: 1 })],
     ['no JSON', () => 'not json'],
   ])(
-    '[SYNC-118.1] does not take status 200 with %s for a confirmation',
+    '[SYNC-118.2] does not take status 200 with %s for a confirmation',
     async (_case, body) => {
       const setup = await twoPhones({ expenses: LONG_TITLES });
       const { a } = setup;
@@ -695,13 +695,13 @@ describe('SYNC-118.1', () => {
     },
   );
 
-  test('[SYNC-118.1] reports a failure for status 500, and for a refusal that is not about room', async () => {
+  test('[SYNC-118.2] reports a failure for status 499, and for a refusal that is not about room, and does not send the chunk again', async () => {
     const setup = await twoPhones({ expenses: LONG_TITLES });
     const { a } = setup;
     const c = await newcomer(setup);
 
     for (const [status, body] of [
-      [500, ''],
+      [499, ''],
       [403, { error: 'not-a-member' }],
       [404, { error: 'no-snapshot' }],
       [400, { error: 'request' }],
@@ -716,7 +716,7 @@ describe('SYNC-118.1', () => {
     }
   });
 
-  test('[SYNC-118.1] reports that the snapshots are full when the API says so, and sends no more chunks', async () => {
+  test('[SYNC-118.2] reports that the snapshots are full when the API says so, and sends no more chunks', async () => {
     const setup = await twoPhones({ expenses: LONG_TITLES });
     const { a } = setup;
     const c = await newcomer(setup);
@@ -729,7 +729,7 @@ describe('SYNC-118.1', () => {
     expect(uploadedChunks(from).map((chunk) => chunk.index)).toEqual([0]);
   });
 
-  test('[SYNC-118.1] gives up a chunk that has had no answer for 60 seconds', async () => {
+  test('[SYNC-118.2] gives up a chunk that has had no answer for 60 seconds', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a } = setup;
     const c = await newcomer(setup);

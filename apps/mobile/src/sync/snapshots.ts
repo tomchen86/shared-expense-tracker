@@ -119,6 +119,30 @@ async function request(database: Database, input: ApiRequest) {
     return { status: answer.status, body: jsonIn(answer.body) };
 }
 
+/**
+ * How long the phone waits before it sends a chunk again after a status from 500 to 599:
+ * once after each of these, so twice for a chunk at most (SYNC-377.1).
+ */
+const SEND_AGAIN_AFTER_MS = [2_000, 5_000];
+
+const wait = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * The request of one chunk, sent again while the API answers it with a status from 500 to
+ * 599 (SYNC-377.1). Each send is a request of its own to the request function: signed
+ * anew, with its own 60 seconds, its own correction of the clock and its own wait for too
+ * many requests. Any other answer, and none, is the caller's, as is the third such status.
+ */
+async function chunkRequest(database: Database, input: ApiRequest) {
+  for (const ms of SEND_AGAIN_AFTER_MS) {
+    const answer = await request(database, input);
+    if (!answer || Math.floor(answer.status / 100) !== 5) return answer;
+    await wait(ms);
+  }
+  return request(database, input);
+}
+
 async function uploadChunks(
   database: Database,
   apiUrl: string,
@@ -126,6 +150,7 @@ async function uploadChunks(
   envelope: Envelope,
   key: Uint8Array,
   plaintext: Uint8Array,
+  afterClockRefusal?: () => Promise<never>,
 ): Promise<
   SendSnapshotResult | NoAnswer | { outcome: 'epoch'; epoch: number }
 > {
@@ -146,11 +171,12 @@ async function uploadChunks(
         }),
       ),
     };
-    const answer = await request(database, {
+    const answer = await chunkRequest(database, {
       apiUrl,
       path: chunkPath(envelope, index),
       method: 'PUT',
       body: JSON.stringify(chunk),
+      bodyAfterClockCorrection: afterClockRefusal,
       deviceId: envelope.deviceId,
     });
     if (!answer) return { outcome: 'no-answer' };
@@ -179,11 +205,17 @@ async function uploadChunks(
   return { outcome: 'uploaded', snapshotId, sequence };
 }
 
-/** Uploads a snapshot that was made, for the device `deviceId`. */
+/**
+ * Uploads a snapshot that was made, for the device `deviceId`. A caller whose snapshot
+ * must not go on once the API has refused a chunk of it for the clock gives
+ * `afterClockRefusal`: it is called when the new time difference is saved, the chunk is
+ * not sent again, and the upload rejects with what it rejects with (SHARING-395.1).
+ */
 export async function uploadSnapshot(
   database: Database,
   snapshot: { apiUrl: string; groupId: string; deviceId: string },
   made: MadeSnapshot,
+  afterClockRefusal?: () => Promise<never>,
 ): Promise<SendSnapshotResult | NoAnswer> {
   const { apiUrl, groupId, deviceId: recipient } = snapshot;
   const plaintext = utf8ToBytes(JSON.stringify(made.content));
@@ -208,6 +240,7 @@ export async function uploadSnapshot(
         },
         key,
         plaintext,
+        afterClockRefusal,
       );
     const first = await send(made.epoch, made.key);
     if (first.outcome !== 'epoch') return first;
@@ -311,7 +344,7 @@ async function downloadChunks(
 
   const pieces: Uint8Array[] = [];
   for (let index = 0; index < envelope.count; index++) {
-    const answer = await request(database, {
+    const answer = await chunkRequest(database, {
       apiUrl,
       method: 'GET',
       path: chunkPath(envelope, index),

@@ -1,6 +1,8 @@
 import { Buffer } from 'node:buffer';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { setTimeout as realSetTimeout } from 'node:timers';
 import type { SyncSnapshot, SyncSnapshotRecord } from '@shared-expense/domain';
+import { SIGNED_REQUEST_HEADERS } from '@shared-expense/domain/api';
 import { decrypt, encrypt } from '@shared-expense/domain/crypto';
 import { addMemberDevice } from '../../../api/tests/support/group-members';
 import type {
@@ -54,9 +56,25 @@ interface Rule {
   fault: Fault;
 }
 
+/** A request of the snapshot API as a phone handed it to the network, whoever answered it. */
+export interface SeenSnapshotRequest {
+  method: string;
+  path: string;
+  /** `ask` for the request that asks for a snapshot, or the index of the chunk. */
+  which: Which;
+  /** The request time it is signed with, and its nonce. */
+  timestamp: number;
+  nonce: string;
+  /** Its body, in hexadecimal. */
+  body: string;
+}
+
 const holder = globalThis as {
   snapshotRules?: Rule[];
   snapshotsWaiting?: number;
+  /** How many of them are still open: the phone has not given them up. */
+  snapshotsOpen?: number;
+  snapshotsSeen?: SeenSnapshotRequest[];
 };
 
 const SNAPSHOT_PATH = /^\/groups\/[^/]+\/snapshot$/;
@@ -123,6 +141,23 @@ export const answerUpload = (
 /** How many of the faults a test set have not met their request yet. */
 export const faultsLeft = () => holder.snapshotRules!.length;
 
+/**
+ * The snapshot API's requests the phones handed to the network since `from`, in order:
+ * also the ones a test answered in the API's place or left without an answer, which
+ * `sent()` does not hold.
+ */
+export const seenRequests = (from = 0) => holder.snapshotsSeen!.slice(from);
+
+/** How many such requests there are so far: a mark to read later ones from. */
+export const seenMark = () => holder.snapshotsSeen!.length;
+
+/** Which requests they were, in order: `ask`, or the index of the chunk. */
+export const seenSince = (from = 0) =>
+  seenRequests(from).map((request) => request.which);
+
+/** How many requests that a test said are never answered are waiting now. */
+export const neverAnswered = () => holder.snapshotsWaiting ?? 0;
+
 /** Runs `hook` when the API has answered the next such request, before the phone gets the answer. */
 export const whenAnswered = (
   method: 'PUT' | 'GET',
@@ -136,6 +171,20 @@ function faulty(inner: typeof fetch): typeof fetch {
   return async (input, init) => {
     const request = new Request(input, { method: init?.method });
     const url = new URL(request.url);
+    const chunk = CHUNK_PATH.exec(url.pathname);
+    if (chunk || SNAPSHOT_PATH.test(url.pathname)) {
+      const headers = new Headers(init?.headers);
+      holder.snapshotsSeen!.push({
+        method: request.method,
+        path: url.pathname + url.search,
+        which: chunk ? Number(chunk[1]) : 'ask',
+        timestamp: Number(headers.get(SIGNED_REQUEST_HEADERS.timestamp)),
+        nonce: headers.get(SIGNED_REQUEST_HEADERS.nonce) ?? '',
+        body: ArrayBuffer.isView(init?.body)
+          ? Buffer.from(init.body as Uint8Array).toString('hex')
+          : '',
+      });
+    }
     const index = holder.snapshotRules!.findIndex(
       (each) => each.method === request.method && each.path.test(url.pathname),
     );
@@ -146,9 +195,15 @@ function faulty(inner: typeof fetch): typeof fetch {
         throw noNetwork();
       case 'never':
         holder.snapshotsWaiting = (holder.snapshotsWaiting ?? 0) + 1;
+        holder.snapshotsOpen = (holder.snapshotsOpen ?? 0) + 1;
         return new Promise<Response>((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () =>
-            reject(new DOMException('Aborted', 'AbortError')),
+          init?.signal?.addEventListener(
+            'abort',
+            () => {
+              holder.snapshotsOpen = (holder.snapshotsOpen ?? 1) - 1;
+              reject(new DOMException('Aborted', 'AbortError'));
+            },
+            { once: true },
           );
         });
       case 'answer': {
@@ -172,6 +227,8 @@ export async function startSnapshotWorld() {
   await startWorld();
   holder.snapshotRules = [];
   holder.snapshotsWaiting = 0;
+  holder.snapshotsOpen = 0;
+  holder.snapshotsSeen = [];
   globalThis.fetch = faulty(globalThis.fetch);
 }
 
@@ -223,6 +280,134 @@ export async function afterSixtySeconds<T>(
     jest.advanceTimersByTime(1);
     return await running;
   } finally {
+    jest.useFakeTimers({
+      now: phone.state.clockMs,
+      doNotFake: [...NOT_FAKED, 'setTimeout', 'clearTimeout'],
+    });
+  }
+}
+
+/** What a test does with the phone's time while its work runs (`whileItRuns`). */
+export interface PhoneTime {
+  /**
+   * Lets `ms` pass on the phone. When a timer ran in that time, waits until what it
+   * started is at rest (`until`).
+   */
+  pass: (ms: number) => Promise<void>;
+  /**
+   * Waits until `holds` does, and then until the phone is at rest: its work has ended, or
+   * no request of it is on its way and it has started a timer since its last request
+   * ended, so it waits. No time passes on the phone.
+   */
+  until: (holds: () => boolean, what: string) => Promise<void>;
+  /** Whether the work has ended. */
+  ended: () => boolean;
+}
+
+// A real wait: the API's answers take real time, whatever the phone's timers are.
+const really = (ms: number) =>
+  new Promise<void>((resolve) => realSetTimeout(resolve, ms));
+
+/**
+ * How long a test waits, in real time, for something the phone is to do before it says it
+ * never came: less than Jest's time limit for a test (`testTimeout`), so that a phone that
+ * never does it fails the test with what never came, and the timers and `fetch` are put back.
+ */
+const NEVER_CAME_MS = 10_000;
+
+/**
+ * Runs `work` on a phone whose timeouts are faked from its clock, so that a wait the
+ * phone starts ends only when `watch` lets that much time pass; requests reach the API
+ * as always. Nothing here waits a fixed real time for the phone: it waits until the phone
+ * has sent a request, started a timer or ended, however long the machine takes. Resolves
+ * with what `work` resolves with, once `watch` is done, and leaves the phone's clock where
+ * the time that passed put it.
+ */
+export async function whileItRuns<T>(
+  phone: Phone,
+  work: () => Promise<T>,
+  watch: (time: PhoneTime) => Promise<void>,
+): Promise<T> {
+  jest.useFakeTimers({ now: phone.state.clockMs, doNotFake: [...NOT_FAKED] });
+  const fakedSetTimeout = globalThis.setTimeout;
+  const fetchBefore = globalThis.fetch;
+  // Timers started and timers run, requests handed to the network and requests on their
+  // way, and how many timers had been started when the last request ended.
+  let started = 0;
+  let ran = 0;
+  let requests = 0;
+  let onTheirWay = 0;
+  let startedAtLastAnswer = 0;
+  globalThis.setTimeout = Object.assign(
+    (
+      callback: (...given: unknown[]) => void,
+      ms?: number,
+      ...given: unknown[]
+    ) => {
+      started += 1;
+      return fakedSetTimeout(() => {
+        ran += 1;
+        callback(...given);
+      }, ms);
+    },
+    fakedSetTimeout,
+  ) as typeof setTimeout;
+  globalThis.fetch = (async (input, init) => {
+    requests += 1;
+    onTheirWay += 1;
+    try {
+      return await fetchBefore(input, init);
+    } finally {
+      onTheirWay -= 1;
+      startedAtLastAnswer = started;
+    }
+  }) as typeof fetch;
+  try {
+    let settled = false;
+    const running = work().finally(() => {
+      settled = true;
+    });
+    // Its failure is the caller's to see, once `watch` is done.
+    running.catch(() => undefined);
+    // A request a test never answers stays on its way until the phone gives it up; the
+    // phone waits on its timer then.
+    const atRest = () =>
+      settled ||
+      (onTheirWay <= (holder.snapshotsOpen ?? 0) &&
+        started > startedAtLastAnswer);
+    const comes = async (holds: () => boolean, what: string) => {
+      // The machine's own time, which the phone's faked clock does not move.
+      const since = performance.now();
+      while (!holds()) {
+        if (performance.now() - since >= NEVER_CAME_MS) {
+          throw new Error(`Never came: ${what}`);
+        }
+        await really(2);
+      }
+    };
+    await watch({
+      pass: async (ms) => {
+        const [ranBefore, requestsBefore] = [ran, requests];
+        jest.advanceTimersByTime(ms);
+        // No timer was due: nothing of the phone ran, so there is nothing to wait for.
+        if (ran === ranBefore) return;
+        await comes(
+          () => settled || requests > requestsBefore,
+          'a request or the end, after a timer ran',
+        );
+        await comes(atRest, 'the phone to wait or to end');
+      },
+      until: async (holds, what) => {
+        await comes(holds, what);
+        await comes(atRest, 'the phone to wait or to end');
+      },
+      ended: () => settled,
+    });
+    return await running;
+  } finally {
+    globalThis.fetch = fetchBefore;
+    globalThis.setTimeout = fakedSetTimeout;
+    phone.state.clockMs = Date.now();
     jest.useFakeTimers({
       now: phone.state.clockMs,
       doNotFake: [...NOT_FAKED, 'setTimeout', 'clearTimeout'],

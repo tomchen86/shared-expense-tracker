@@ -1484,6 +1484,29 @@ export function failingAtWrite(database: Database, nth: number) {
   return { database: failing, failed: () => refused };
 }
 
+/**
+ * The phone's database as it is when `then` runs after each of its transactions, once the
+ * transaction is committed and before the phone's code goes on: what a test has happen
+ * between a transaction and the request that follows it.
+ */
+export function withAfterTransaction(
+  database: Database,
+  then: () => Promise<void>,
+): Database {
+  return {
+    exec: (sql) => database.exec(sql),
+    run: (sql, parameters) => database.run(sql, parameters),
+    all: <R>(sql: string, parameters?: Parameters<Database['all']>[1]) =>
+      database.all<R>(sql, parameters),
+    transaction: async (work) => {
+      const result = await database.transaction(work);
+      await then();
+      return result;
+    },
+    close: () => database.close(),
+  };
+}
+
 // Two phones in one shared ledger
 
 export interface Setup {

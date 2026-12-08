@@ -2653,6 +2653,11 @@ WHILE 群組的垃圾桶裡有別支手機移到垃圾桶、這支手機還沒�
 - **WHEN** 看過別支手機刪的 Dinner 之後，套用別支手機把它還原的事件，再套用別支手機把它移到垃圾桶的事件
 - **THEN** 有小圓點，筆數是「1」
 
+#### Scenario: 這支手機還原了，又被別支手機刪
+
+- **WHEN** 套用別支手機把 Dinner 移到垃圾桶的事件；這支手機打開 Brisbane 的 Deleted Expenses，從 Dinner 的明細按「Restore」；之後套用別支手機又把它移到垃圾桶、時間戳記比較晚的事件
+- **THEN** 還原之後沒有小圓點；套用那個事件之後有小圓點，筆數是「1」，Brisbane 的 Deleted Expenses 有 Dinner 的卡片
+
 #### Scenario: 還沒看過就被還原
 
 - **WHEN** 套用別支手機把 Dinner 移到垃圾桶的事件，還沒打開 Deleted Expenses，又套用別支手機把它還原的事件
