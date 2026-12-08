@@ -52,6 +52,7 @@ import {
   sealed,
   secureStoreEntry,
   send,
+  sent,
   sentBy,
   setApiTime,
   setClock,
@@ -63,9 +64,15 @@ import {
   uploadAs,
   utf8,
   whenAnswered,
+  withAfterTransaction,
   type Phone,
 } from './sync-loop-app';
-import { contentFor, fetched, sentSnapshot } from './sync-snapshot-app';
+import {
+  contentFor,
+  fetched,
+  sentSnapshot,
+  whileItRuns,
+} from './sync-snapshot-app';
 
 // Runs in Node against the real API (sharing-approval-app): a member's phone lists the
 // requests to join its shared ledger, approves or rejects one, and the phone that asked
@@ -1378,6 +1385,288 @@ describe('SHARING-395.1', () => {
     ).toEqual([[0, 401, String(AFTER - JUMP)]]);
     expect(await approvalsBy(taylor, from)).toEqual([]);
     expect(await isMemberDevice(brisbane, D)).toBe(false);
+  });
+
+  /** The requests of an approval the phone has sent since `from`: how each went and the request time it was signed with. */
+  const approvalRequestsBy = async (phone: Phone, from: number) =>
+    (await sentBy(phone, from))
+      .filter(({ path }) => path.endsWith('/approval'))
+      .map(({ status, timestamp }) => [status, timestamp]);
+
+  /**
+   * A request of Taylor's phone that is no request of the approval: a download of the
+   * group's events, as a sync of any ledger sends one. Sent while the phone's clock is
+   * wrong, it is refused for the clock, and the phone takes the API's time (SHARING-27.2).
+   */
+  const anotherRequest = async ({ taylor, brisbane }: Inviting) => {
+    const from = mark();
+    await send(taylor, 'GET', `/groups/${brisbane}/events?after=0`);
+    expect((await sentBy(taylor, from)).map(({ status }) => status)).toEqual([
+      401, 200,
+    ]);
+  };
+
+  /** The snapshot the API holds for Dana's phone is the approval's, with the records of its events. */
+  async function expectSnapshotOf(
+    approval: Awaited<ReturnType<typeof approvalsBy>>[number],
+    { invite, dana, brisbane, key }: Awaited<ReturnType<typeof danaListed>>,
+  ) {
+    const snapshot = (await fetched(dana, brisbane))!;
+    expect(snapshot.snapshotId).toBe(approval.snapshotId);
+    expect(snapshot.sequence).toBe(approval.cursor);
+    const { records } = await contentFor(dana, key, brisbane);
+    for (const event of eventsOf(approval, invite)) {
+      expect(records).toContainEqual(
+        expect.objectContaining({
+          type: event.type,
+          id: event.id,
+          created: event.stamp,
+        }),
+      );
+    }
+  }
+
+  test('[SHARING-395.1] [SYNC-377.1] does the approval over, and does not send the chunk a third time, when the chunk it sent again after status 503 is refused for the clock', async () => {
+    const world = await danaListed();
+    const { invite, taylor, A, request } = world;
+    const from = mark();
+    whenAnswered('GET', async () => setClock(taylor, LATER + JUMP));
+    // The first chunk of the approval's snapshot is answered with status 503.
+    answerNext('PUT', 503, '');
+    const chunksSeen = () =>
+      sent()
+        .slice(from)
+        .filter(
+          ({ method, path }) =>
+            method === 'PUT' && path.includes('/snapshots/'),
+        ).length;
+
+    const result = await whileItRuns(
+      taylor,
+      () => approve(invite, request),
+      async (time) => {
+        await time.until(() => chunksSeen() >= 1, 'the first chunk');
+        await time.pass(2_000);
+      },
+    );
+
+    expect(result).toEqual(APPROVED);
+    const chunks = await chunksBy(taylor, from);
+    expect(
+      chunks.map(({ index, status, timestamp }) => [index, status, timestamp]),
+    ).toEqual([
+      [0, 503, String(LATER + JUMP)],
+      [0, 401, String(LATER + JUMP + 2_000)],
+      [0, 200, String(LATER)],
+    ]);
+    expect(chunks[1].snapshotId).toBe(chunks[0].snapshotId);
+    expect(chunks[2].snapshotId).not.toBe(chunks[0].snapshotId);
+    const approvals = await approvalsBy(taylor, from);
+    expect(approvals).toHaveLength(1);
+    expect(approvals[0].snapshotId).toBe(chunks[2].snapshotId);
+    expect(stampsOf(eventsOf(approvals[0], invite))).toEqual([
+      { ms: LATER, counter: 0, device: A },
+      { ms: LATER + 1, counter: 0, device: A },
+      { ms: LATER + 2, counter: 0, device: A },
+    ]);
+    await expectSnapshotOf(approvals[0], world);
+    await expectDanaIn(world);
+  });
+
+  test('[SHARING-395.1] does the approval over before it uploads the snapshot when another request has corrected the time difference since the stamps were taken, though no request of the approval is refused', async () => {
+    const world = await danaListed();
+    const { invite, taylor, brisbane, A, request } = world;
+    const from = mark();
+    whenAnswered('GET', async () => setClock(taylor, LATER + JUMP));
+    // Once a transaction has taken stamps by the clock that is 12 minutes ahead, and before
+    // the phone goes on to the snapshot's first chunk, another request of the phone is
+    // refused for the clock: from then on the phone's time difference is right.
+    let corrected = false;
+    const database = withAfterTransaction(taylor.database, async () => {
+      if (corrected) return;
+      const [seen] = await taylor.database.all<{ ms: number }>(
+        'SELECT ms FROM sync_clock',
+      );
+      if (!seen || seen.ms < LATER + JUMP) return;
+      corrected = true;
+      await anotherRequest(invite);
+    });
+
+    expect(
+      await on(taylor, () =>
+        taylor.sharing.approveJoinRequest(database, brisbane, request),
+      ),
+    ).toEqual(APPROVED);
+
+    expect(corrected).toBe(true);
+    const approvals = await approvalsBy(taylor, from);
+    expect(approvals).toHaveLength(1);
+    expect(stampsOf(eventsOf(approvals[0], invite))).toEqual([
+      { ms: LATER, counter: 0, device: A },
+      { ms: LATER + 1, counter: 0, device: A },
+      { ms: LATER + 2, counter: 0, device: A },
+    ]);
+    // Nothing of the approval was refused, and only the snapshot it did over went up.
+    expect(
+      (await chunksBy(taylor, from)).map(({ index, status, timestamp }) => [
+        index,
+        status,
+        timestamp,
+      ]),
+    ).toEqual([[0, 200, String(LATER)]]);
+    expect(await approvalRequestsBy(taylor, from)).toEqual([
+      [200, String(LATER)],
+    ]);
+    await expectSnapshotOf(approvals[0], world);
+    await expectDanaIn(world);
+  });
+
+  test('[SHARING-395.1] does the approval over before it sends the approval when another request has corrected the time difference since the stamps were taken: the first events are never sent', async () => {
+    const world = await danaListed();
+    const { invite, taylor, A, request } = world;
+    const from = mark();
+    // The snapshot is stored. Before the approval is sent, the clock is 12 minutes ahead
+    // and another request of the phone is refused for it.
+    whenAnswered('PUT', async () => {
+      setClock(taylor, LATER + JUMP);
+      await anotherRequest(invite);
+    });
+
+    expect(await approve(invite, request)).toEqual(APPROVED);
+
+    const chunks = await chunksBy(taylor, from);
+    expect(chunks.map(({ index, status }) => [index, status])).toEqual([
+      [0, 200],
+      [0, 200],
+    ]);
+    expect(chunks[1].snapshotId).not.toBe(chunks[0].snapshotId);
+    expect(await approvalRequestsBy(taylor, from)).toEqual([
+      [200, String(LATER)],
+    ]);
+    const [approval] = await approvalsBy(taylor, from);
+    expect(approval.snapshotId).toBe(chunks[1].snapshotId);
+    // The first transaction took counters 0 to 2 at this millisecond.
+    expect(stampsOf(eventsOf(approval, invite))).toEqual([
+      { ms: LATER, counter: 3, device: A },
+      { ms: LATER, counter: 4, device: A },
+      { ms: LATER, counter: 5, device: A },
+    ]);
+    await expectSnapshotOf(approval, world);
+    await expectDanaIn(world);
+  });
+
+  test('[SHARING-395.1] gives up without sending the approval when the time difference has changed again after it did the approval over', async () => {
+    const { invite, taylor, brisbane, code, D, request } = await danaListed();
+    const before = await membersOn(taylor);
+    const from = mark();
+    whenAnswered('PUT', async () => {
+      setClock(taylor, LATER + JUMP);
+      await anotherRequest(invite);
+    });
+    // Once the second snapshot is stored, the clock is back, and another request is
+    // refused for it again.
+    whenAnswered('PUT', async () => {
+      setClock(taylor, LATER);
+      await anotherRequest(invite);
+    });
+
+    expect(await approve(invite, request)).toEqual({ outcome: 'failed' });
+
+    const chunks = await chunksBy(taylor, from);
+    expect(chunks.map(({ index, status }) => [index, status])).toEqual([
+      [0, 200],
+      [0, 200],
+    ]);
+    expect(chunks[1].snapshotId).not.toBe(chunks[0].snapshotId);
+    expect(await approvalsBy(taylor, from)).toEqual([]);
+    expect(await isMemberDevice(brisbane, D)).toBe(false);
+    expect(await requestOnApi(code, D)).toBeDefined();
+    expect(await membersOn(taylor)).toEqual(before);
+    expect(await unsent(taylor)).toEqual([]);
+  });
+
+  test('[SHARING-395.1] does the approval over, with no alert, when the sync after the API called it behind is refused for the clock and corrects the time difference', async () => {
+    const world = await danaListed();
+    const { invite, taylor, brisbane, A, request } = world;
+    const from = mark();
+    // The snapshot is stored; then the clock is 12 minutes ahead. The API calls the
+    // approval behind, and the download of the sync that follows is refused for the clock.
+    whenAnswered('PUT', async () => setClock(taylor, LATER + JUMP));
+    answerNext('POST', 409, { error: 'behind' });
+
+    expect(await approve(invite, request)).toEqual(APPROVED);
+
+    const chunks = await chunksBy(taylor, from);
+    expect(chunks.map(({ index, status }) => [index, status])).toEqual([
+      [0, 200],
+      [0, 200],
+    ]);
+    expect(chunks[1].snapshotId).not.toBe(chunks[0].snapshotId);
+    expect(await approvalRequestsBy(taylor, from)).toEqual([
+      [409, String(LATER + JUMP)],
+      [200, String(LATER)],
+    ]);
+    const requests = await sentBy(taylor, from);
+    const downloads = requests
+      .filter(
+        ({ method, path }) =>
+          method === 'GET' && path.startsWith(`/groups/${brisbane}/events`),
+      )
+      .map(({ status }) => status);
+    // The download of the sync after "behind" is refused, and answered once it is sent again.
+    const refusedAt = downloads.indexOf(401);
+    expect(refusedAt).toBeGreaterThan(0);
+    expect(downloads[refusedAt + 1]).toBe(200);
+    const [first, second] = await approvalsBy(taylor, from);
+    expect(first.snapshotId).toBe(chunks[0].snapshotId);
+    expect(second.snapshotId).toBe(chunks[1].snapshotId);
+    expect(second.request).toBe(first.request);
+    expect(stampsOf(eventsOf(first, invite))).toEqual([
+      { ms: LATER, counter: 0, device: A },
+      { ms: LATER, counter: 1, device: A },
+      { ms: LATER, counter: 2, device: A },
+    ]);
+    expect(stampsOf(eventsOf(second, invite))).toEqual([
+      { ms: LATER, counter: 3, device: A },
+      { ms: LATER, counter: 4, device: A },
+      { ms: LATER, counter: 5, device: A },
+    ]);
+    await expectSnapshotOf(second, world);
+    await expectDanaIn(world);
+  });
+
+  test('[SHARING-395.1] does nothing over when the sync before the approval is refused for the clock: the stamps are taken after it', async () => {
+    const world = await danaListed();
+    const { invite, taylor, brisbane, A, request } = world;
+    setClock(taylor, LATER + JUMP);
+    const from = mark();
+
+    expect(await approve(invite, request)).toEqual(APPROVED);
+
+    const [refused, answered] = (await sentBy(taylor, from)).filter(
+      ({ method, path }) =>
+        method === 'GET' && path.startsWith(`/groups/${brisbane}/events`),
+    );
+    expect([refused.status, refused.timestamp]).toEqual([
+      401,
+      String(LATER + JUMP),
+    ]);
+    expect([answered.status, answered.timestamp]).toEqual([200, String(LATER)]);
+    expect(
+      (await chunksBy(taylor, from)).map(({ index, status }) => [
+        index,
+        status,
+      ]),
+    ).toEqual([[0, 200]]);
+    expect(await approvalRequestsBy(taylor, from)).toEqual([
+      [200, String(LATER)],
+    ]);
+    const [approval] = await approvalsBy(taylor, from);
+    for (const stamp of stampsOf(eventsOf(approval, invite))) {
+      expect(stamp).toMatchObject({ ms: LATER, device: A });
+    }
+    await expectSnapshotOf(approval, world);
+    await expectDanaIn(world);
   });
 });
 

@@ -75,6 +75,8 @@ import {
   noAnswerTo,
   plant,
   recordWith,
+  seenMark,
+  seenSince,
   sendSnapshot,
   sentSnapshot,
   sorted,
@@ -395,7 +397,10 @@ describe('SYNC-122.2', () => {
       expect(await takeSnapshot(c)).toEqual(FAILED);
     }
     answerNext('GET', 'ask', 500, '');
+    const asked = seenMark();
     expect(await takeSnapshot(c)).toEqual(FAILED);
+    // The request that asks went out once, and is not sent again (SYNC-377.1).
+    expect(seenSince(asked)).toEqual(['ask']);
     for (const [status, body] of [
       [200, '{}'],
       [200, { content: 'ABCD' }],

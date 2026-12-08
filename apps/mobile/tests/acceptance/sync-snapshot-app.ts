@@ -280,9 +280,16 @@ export async function afterSixtySeconds<T>(
 
 /** What a test does with the phone's time while its work runs (`whileItRuns`). */
 export interface PhoneTime {
-  /** Lets `ms` pass on the phone, and what that starts get as far as its next request. */
+  /**
+   * Lets `ms` pass on the phone. When a timer ran in that time, waits until what it
+   * started is at rest (`until`).
+   */
   pass: (ms: number) => Promise<void>;
-  /** Waits until `holds` does, with no time passing on the phone. */
+  /**
+   * Waits until `holds` does, and then until the phone is at rest: its work has ended, or
+   * no request of it is on its way and it has started a timer since its last request
+   * ended, so it waits. No time passes on the phone.
+   */
   until: (holds: () => boolean, what: string) => Promise<void>;
   /** Whether the work has ended. */
   ended: () => boolean;
@@ -292,11 +299,16 @@ export interface PhoneTime {
 const really = (ms: number) =>
   new Promise<void>((resolve) => realSetTimeout(resolve, ms));
 
+/** How long a test waits, in real time, for something the phone is to do before it says it never came. */
+const NEVER_CAME_MS = 30_000;
+
 /**
  * Runs `work` on a phone whose timeouts are faked from its clock, so that a wait the
  * phone starts ends only when `watch` lets that much time pass; requests reach the API
- * as always. Resolves with what `work` resolves with, once `watch` is done, and leaves
- * the phone's clock where the time that passed put it.
+ * as always. Nothing here waits a fixed real time for the phone: it waits until the phone
+ * has sent a request, started a timer or ended, however long the machine takes. Resolves
+ * with what `work` resolves with, once `watch` is done, and leaves the phone's clock where
+ * the time that passed put it.
  */
 export async function whileItRuns<T>(
   phone: Phone,
@@ -304,6 +316,39 @@ export async function whileItRuns<T>(
   watch: (time: PhoneTime) => Promise<void>,
 ): Promise<T> {
   jest.useFakeTimers({ now: phone.state.clockMs, doNotFake: [...NOT_FAKED] });
+  const fakedSetTimeout = globalThis.setTimeout;
+  const fetchBefore = globalThis.fetch;
+  // Timers started and timers run, requests handed to the network and requests on their
+  // way, and how many timers had been started when the last request ended.
+  let started = 0;
+  let ran = 0;
+  let requests = 0;
+  let onTheirWay = 0;
+  let startedAtLastAnswer = 0;
+  globalThis.setTimeout = Object.assign(
+    (
+      callback: (...given: unknown[]) => void,
+      ms?: number,
+      ...given: unknown[]
+    ) => {
+      started += 1;
+      return fakedSetTimeout(() => {
+        ran += 1;
+        callback(...given);
+      }, ms);
+    },
+    fakedSetTimeout,
+  ) as typeof setTimeout;
+  globalThis.fetch = (async (input, init) => {
+    requests += 1;
+    onTheirWay += 1;
+    try {
+      return await fetchBefore(input, init);
+    } finally {
+      onTheirWay -= 1;
+      startedAtLastAnswer = started;
+    }
+  }) as typeof fetch;
   try {
     let settled = false;
     const running = work().finally(() => {
@@ -311,22 +356,39 @@ export async function whileItRuns<T>(
     });
     // Its failure is the caller's to see, once `watch` is done.
     running.catch(() => undefined);
+    // A request a test never answers stays on its way; the phone waits on its timer then.
+    const atRest = () =>
+      settled ||
+      (onTheirWay <= (holder.snapshotsWaiting ?? 0) &&
+        started > startedAtLastAnswer);
+    const comes = async (holds: () => boolean, what: string) => {
+      for (let waited = 0; !holds(); waited += 2) {
+        if (waited >= NEVER_CAME_MS) throw new Error(`Never came: ${what}`);
+        await really(2);
+      }
+    };
     await watch({
       pass: async (ms) => {
+        const [ranBefore, requestsBefore] = [ran, requests];
         jest.advanceTimersByTime(ms);
-        await really(30);
+        // No timer was due: nothing of the phone ran, so there is nothing to wait for.
+        if (ran === ranBefore) return;
+        await comes(
+          () => settled || requests > requestsBefore,
+          'a request or the end, after a timer ran',
+        );
+        await comes(atRest, 'the phone to wait or to end');
       },
       until: async (holds, what) => {
-        for (let waited = 0; !holds(); waited += 5) {
-          if (waited >= 10_000) throw new Error(`Never came: ${what}`);
-          await really(5);
-        }
-        await really(30);
+        await comes(holds, what);
+        await comes(atRest, 'the phone to wait or to end');
       },
       ended: () => settled,
     });
     return await running;
   } finally {
+    globalThis.fetch = fetchBefore;
+    globalThis.setTimeout = fakedSetTimeout;
     phone.state.clockMs = Date.now();
     jest.useFakeTimers({
       now: phone.state.clockMs,
