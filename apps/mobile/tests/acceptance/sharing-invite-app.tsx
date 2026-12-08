@@ -562,11 +562,11 @@ export function partsOf(link: string) {
   };
 }
 
-/** The key a card is encrypted with, derived from the secret after `#` (SHARING-95.1). */
+/** The key a card is encrypted with, derived from the secret after `#` (SHARING-95.2). */
 export const cardKeyOf = (secret: string) =>
   deriveKey({ secret: fromBase64Url(secret), purpose: CARD_PURPOSE });
 
-/** What a request's card says, opened with the key and the associated data of SHARING-95.1. */
+/** What a request's card says, opened with the key and the associated data of SHARING-95.2. */
 export function openedCard(request: Received, secret: string): string {
   const opened = decrypt({
     key: cardKeyOf(secret),
@@ -589,10 +589,12 @@ const writingsOf = (bytes: Uint8Array) => {
   ];
 };
 
-/** Whether any request the API received, registrations included, holds `bytes` in its URL, its four fields or its body. */
+/**
+ * Whether any request the API received, registrations aside, holds `bytes` in its URL, its
+ * four fields or its body; a text is looked for as it is, in hexadecimal and in Base64.
+ */
 export function requestsHold(bytes: Uint8Array | string): boolean {
-  const writings =
-    typeof bytes === 'string' ? [bytes, toHex(utf8(bytes))] : writingsOf(bytes);
+  const writings = writingsOf(typeof bytes === 'string' ? utf8(bytes) : bytes);
   return requestsReceived().some((request) => {
     const text = [
       request.url,
@@ -638,14 +640,22 @@ export const groupKeys = () =>
  * instead of shown. The test file itself puts the doubles in place of `expo-secure-store`
  * and `expo-crypto`, as Jest needs.
  */
+/**
+ * Gives the world's API the invite routes, with no invite yet: for a test file that sets
+ * its own world up, after `resetWorld`.
+ */
+export function startInviteApi() {
+  holder.inviteTestApi = undefined;
+  apiPublicRoutes(readInvite);
+  apiRoutes(route);
+}
+
 export function eachTestGetsAnInvitingPhone(prefix: string) {
   const apiUrlBefore = process.env.EXPO_PUBLIC_API_URL;
   eachTestGetsAPhone(prefix);
   beforeEach(() => {
     resetWorld();
-    holder.inviteTestApi = undefined;
-    apiPublicRoutes(readInvite);
-    apiRoutes(route);
+    startInviteApi();
     process.env.EXPO_PUBLIC_API_URL = API;
     jest
       .spyOn(Share, 'share')
@@ -828,11 +838,32 @@ export const inviteButton = (name: string) =>
     )
     .at(0);
 
-/** Presses a button in Invite's content and lets the app take it in. */
+/**
+ * Presses `button` as a finger does: the touch goes to the button's own view, whose
+ * responder calls what the button was given, as with userEvent.press. fireEvent.press
+ * would also find an onPress of a component around the view, which the view may never
+ * call. Unlike userEvent.press, which holds the touch for 130 ms, no time passes.
+ */
+export async function tap(
+  button: NonNullable<ReturnType<typeof inviteButton>>,
+) {
+  // As React Native's touch events carry them (and RNTL's userEvent builds them).
+  const touch = (registrationName: string) => ({
+    persist: () => {},
+    currentTarget: { measure: () => {} },
+    dispatchConfig: { registrationName },
+    nativeEvent: { timestamp: Date.now(), touches: [], changedTouches: [] },
+  });
+  expect(button.props.onStartShouldSetResponder?.()).toBe(true);
+  await fireEvent(button, 'responderGrant', touch('onResponderGrant'));
+  await fireEvent(button, 'responderRelease', touch('onResponderRelease'));
+}
+
+/** Presses a button in Invite's content (tap) and lets the app take it in. */
 export async function pressInInvite(name: string) {
   const button = inviteButton(name);
   if (button === undefined) throw new Error(`No ${name} in Invite`);
-  await fireEvent.press(button);
+  await tap(button);
   await settle();
 }
 

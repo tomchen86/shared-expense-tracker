@@ -25,8 +25,9 @@ import { useThemeColors } from '../ui/theme';
 import { useKeyboardInset } from '../ui/use-keyboard-inset';
 import { useTabRootBack } from '../ui/use-tab-root-back';
 import { useBackup } from '../backup';
+import { useMove } from '../sharing/move-provider';
 import { useGroups } from '../groups/use-groups';
-import { useExpenses } from '../ledger/use-expenses';
+import { usePersonalTrashCount } from '../ledger/use-deleted-expenses';
 import {
   useAppearanceOption,
   useLocalIdentity,
@@ -51,11 +52,12 @@ export function SettingsScreen() {
   const identity = useLocalIdentity();
   const [groups] = useGroups({ throwOnError: false });
   const archivedCount = groups?.filter((group) => group.archived).length;
-  const trashCount = useExpenses(true, { throwOnError: false })?.length;
+  const trashCount = usePersonalTrashCount();
   const saveName = useSaveLocalName();
   const appearance = useAppearanceOption();
   const saveAppearance = useSaveAppearanceOption();
   const backup = useBackup();
+  const move = useMove();
   const [name, setName] = useState(identity.name);
   // What the field holds now, which Return and losing focus save. `name` can be older:
   // when the phone is busy, the keys typed just before Return or a tap elsewhere reach
@@ -312,10 +314,16 @@ export function SettingsScreen() {
         <GroupedSection>
           {(
             [
-              ['Export Data', backup.exportData],
-              ['Import Data', backup.importData],
+              // One of export, import and a move at a time (SHARING-358.2).
+              ['Export Data', backup.exportData, backup.busy || move.busy],
+              ['Import Data', backup.importData, backup.busy || move.busy],
+              [
+                'Move to a New Phone',
+                () => router.push('/settings/move'),
+                backup.busy,
+              ],
             ] as const
-          ).map(([label, start], index) => (
+          ).map(([label, start, disabled], index) => (
             <Fragment key={label}>
               {index > 0 && (
                 <View
@@ -328,7 +336,7 @@ export function SettingsScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={label}
-                disabled={backup.busy}
+                disabled={disabled}
                 onPress={() => void start()}
                 style={({ pressed }) => [
                   styles.row,
@@ -338,7 +346,7 @@ export function SettingsScreen() {
                 <Text
                   style={[
                     styles.rowLabel,
-                    { color: backup.busy ? colors.textMuted : colors.accent },
+                    { color: disabled ? colors.textMuted : colors.accent },
                   ]}
                 >
                   {label}
@@ -350,7 +358,8 @@ export function SettingsScreen() {
         <Text style={[styles.note, { color: colors.textMuted }]}>
           Export saves all the data on this phone to a file. The file is not
           encrypted, so anyone who has it can read it. Import replaces all the
-          data on this phone with the data in a file.
+          data on this phone with the data in a file. Move to a New Phone moves
+          everything, including your place in shared groups, to another phone.
         </Text>
       </ScrollView>
     </SafeAreaView>

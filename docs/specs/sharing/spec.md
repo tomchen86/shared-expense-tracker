@@ -2,21 +2,21 @@
 
 ## Purpose
 
-共同帳本靠金鑰認手機，內容加密之後才離開手機（ADR-0015、ADR-0022）。這裡有十二塊：`packages/domain` 的加密工具（SHARING-1.1 到 16.1）；手機 app 的裝置身分，和它怎麼替送給 API 的每個請求簽名（SHARING-19.2 到 30.1、43.1、45.1、46.1）；API 怎麼替手機註冊、檢查簽名和限制請求（SHARING-31.2 到 42.1、44.1、47.1 到 51.1）；邀請連結的基礎（SHARING-60.1 到 76.1）；API 怎麼替共同帳本存下邀請和它的名片（SHARING-77.1 到 89.1）；手機 app 怎麼讓群組變成共同帳本、建立和撤回邀請（SHARING-90.1 到 111.1）；API 怎麼替邀請存下加入的申請（SHARING-112.1 到 122.1）；手機 app 怎麼讓拿到邀請連結的人看到群組、選自己是誰、送出申請並等待同意（SHARING-123.1 到 145.1）；API 怎麼讓成員手機列出、同意和拒絕申請，並告訴申請的手機結果（SHARING-170.1 到 188.1）；手機 app 怎麼讓成員同意或拒絕申請、讓申請的手機得知結果並加入（SHARING-190.2 到 229.1）；API 怎麼讓成員手機移除別的成員手機、退出和換鑰匙（SHARING-250.1 到 265.1）；和手機 app 怎麼移除有手機的成員、退出、替群組換鑰匙和拿到新的鑰匙（SHARING-270.1 到 289.1）。手機 app 和 API 用 `packages/domain` 的同一個函式組出要簽的 bytes（SHARING-17.1、18.1）。裝置身分和簽名沒有畫面：授權失效的手機除了不能邀請（SHARING-106.1）之外畫面上顯示什麼，不在這裡。
+共同帳本靠金鑰認手機，內容加密之後才離開手機（ADR-0015、ADR-0022）。這裡有十八塊：`packages/domain` 的加密工具（SHARING-1.1 到 16.1）；手機 app 的裝置身分，和它怎麼替送給 API 的每個請求簽名（SHARING-19.2 到 30.1、43.1、45.1、46.1）；API 怎麼替手機註冊、檢查簽名和限制請求（SHARING-31.2 到 42.1、44.1、47.1 到 51.1）；邀請連結的基礎（SHARING-60.3 到 76.1）；API 怎麼替共同帳本存下邀請和它的名片（SHARING-77.1 到 89.1）；手機 app 怎麼讓群組變成共同帳本、建立和撤回邀請（SHARING-90.1 到 111.1）；API 怎麼替邀請存下加入的申請（SHARING-112.1 到 122.1）；手機 app 怎麼讓拿到邀請連結的人看到群組、選自己是誰、送出申請並等待同意（SHARING-123.1 到 145.1）；API 怎麼讓成員手機列出、同意和拒絕申請，並告訴申請的手機結果（SHARING-170.1 到 188.1）；手機 app 怎麼讓成員同意或拒絕申請、讓申請的手機得知結果並加入（SHARING-190.2 到 229.1）；API 怎麼讓成員手機移除別的成員手機、退出和換鑰匙（SHARING-250.1 到 265.1）；手機 app 怎麼移除有手機的成員、退出、替群組換鑰匙和拿到新的鑰匙（SHARING-270.1 到 289.1）；API 怎麼讓成員手機在同一個請求裡同意接手、移除舊手機和換鑰匙（SHARING-300.1 到 308.1）；和手機 app 怎麼讓人接手已經有手機的成員、讓成員同意接手，以及授權失效的手機怎麼換一個新的裝置身分（SHARING-320.1 到 330.1）；配對碼、驗證碼、打包、換機的 API 和它的房間（SHARING-311.2 到 319.2、329.2、334.1 到 337.2、363.1 到 371.1）；手機 app 怎麼顯示和掃 QR code、把資料和共同帳本裡的位置即時搬到新手機（SHARING-340.2 到 362.3、373.1 到 387.1）；API 怎麼讓有申請的手機連上群組的房間、申請變了時通知誰（SHARING-390.2、391.1）；和手機 app 收到申請的通知時做什麼（SHARING-392.1、393.2）。手機 app 和 API 用 `packages/domain` 的同一個函式組出要簽的 bytes（SHARING-17.1、18.1）。裝置身分和簽名沒有畫面：授權失效的手機除了不能邀請（SHARING-106.1）之外畫面上顯示什麼，不在這裡。
 
 加密工具：用鑰匙加密和解密內容、用私鑰簽名、把內容裝成只有另一支手機打得開的 box，以及從密鑰材料導出金鑰。工具放在 `packages/domain` 自己的入口，給手機 app 用；它不存任何東西、不連網路，也不自己產生鑰匙、私鑰、nonce 或 salt（SHARING-14.1）。演算法是 XChaCha20-Poly1305（draft-irtf-cfrg-xchacha-03）、Ed25519（RFC 8032）、X25519（RFC 7748）和 HKDF-SHA-256（RFC 5869）。bytes 是一個 `Uint8Array`，以十六進位寫出：`0x01` 是一個 byte，沒有 `0x` 的一串是依序的 bytes，`…` 是省略的部分。鑰匙是 32 bytes 的對稱金鑰。nonce 是呼叫者給的 24 bytes，每次加密或裝 box 都要是新的隨機值。附加資料是一段不加密、但解密時要給出一模一樣的 bytes，可以是空的。密文是 SHARING-1.1 的格式，它的第一個 byte 是格式版本。簽名私鑰是 32 bytes 的 Ed25519 私鑰，box 私鑰是 32 bytes 的 X25519 私鑰，各有一把 32 bytes 的公開金鑰（SHARING-5.1、7.1）。共享密鑰是 X25519 用一把 box 私鑰和另一把 box 公開金鑰算出的 32 bytes。box 是交出方裝給收受方的密文（SHARING-8.1）：情境是裝 box 時給的一段 bytes，可以是空的；salt 是裝 box 時可以再給的 32 bytes；打開時兩者都要和裝的時候一樣。密鑰材料是導出金鑰的來源，用途是用來區分金鑰的一段 bytes，兩者都可以是字串（SHARING-12.1）。解密密文或打開 box 有兩種失敗：解不開（SHARING-3.1、10.1、11.1）和不認得格式版本（SHARING-4.2），兩種都不回傳任何內容。`packages/domain` 拒絕，是丟出錯誤，不產出任何結果。不是 bytes 的輸入一律先被拒絕（SHARING-16.1），只有導出金鑰的密鑰材料和用途也可以是字串；其他的規則說的都是這樣的輸入。沒給一個輸入，是指沒有它，或它是 `undefined`；只有 salt 可以不給。SHARING-15.1 列出的輸入（鑰匙、私鑰、nonce、box 的 salt 和裝 box 時收受方的公開金鑰）長度不對時也一律先被拒絕；要解密的 bytes、要打開的 box 和交出方的公開金鑰不管多長，都照其他的規則回報。
 
-裝置身分是一支手機給 API 認的身分：一個裝置 ID 和一個 seed。裝置 ID 是小寫的第 4 版 UUID，存在本機資料（shell）；seed 是 32 bytes 的隨機值，只存在 `expo-secure-store`（下面叫 secure store），本機資料和 API 都沒有它。簽名私鑰從 seed 導出（SHARING-21.1），它的公開金鑰就是這支手機的公開金鑰；box 私鑰也從 seed 導出，用途不同（SHARING-136.1）。一支手機是這三種之一：沒有裝置身分，是本機資料沒有裝置 ID；有裝置身分，是本機資料有裝置 ID，secure store 裡也有它的 seed；授權失效，是本機資料有裝置 ID，secure store 裡卻沒有它的 seed（SHARING-29.1）。送請求是手機 app 的其他功能要連 API 時做的事：交出 API 的網址、方法、路徑和可以沒有的內容，得到 API 的回應，或得知沒有得到回應、沒有送出（SHARING-22.1 到 30.1）；內容是 bytes，交來的是文字時用它的 UTF-8 編碼。送請求失敗，是呼叫的一方得到錯誤，不是上面任何一種結果（SHARING-24.1、25.1、30.1、45.1）。手機 app 用執行環境全域的 `fetch` 連 API。註冊是手機把裝置 ID 和公開金鑰交給 API（SHARING-22.1、38.1）。手機的時鐘是手機自己的時間；時間差是 API 的時間減掉手機的時鐘，由 API 告訴手機（SHARING-27.2），還沒得知時是 0；校正後的時間是手機的時鐘加上時間差。重新啟動 app 是結束 app 再打開，本機資料和 secure store 裡的東西都還在。
+裝置身分是一支手機給 API 認的身分：一個裝置 ID 和一個 seed。裝置 ID 是小寫的第 4 版 UUID，存在本機資料（shell）；seed 是 32 bytes 的隨機值，只存在 `expo-secure-store`（下面叫 secure store），本機資料和 API 都沒有它。簽名私鑰從 seed 導出（SHARING-21.1），它的公開金鑰就是這支手機的公開金鑰；box 私鑰也從 seed 導出，用途不同（SHARING-136.1）。一支手機是這三種之一：沒有裝置身分，是本機資料沒有裝置 ID；有裝置身分，是本機資料有裝置 ID，secure store 裡也有它的 seed；授權失效，是本機資料有裝置 ID，secure store 裡卻沒有它的 seed（SHARING-29.1）；授權失效的手機在使用者送出加入的申請時換一個新的裝置身分（SHARING-321.1），別的時候都不換。送請求是手機 app 的其他功能要連 API 時做的事：交出 API 的網址、方法、路徑和可以沒有的內容，得到 API 的回應，或得知沒有得到回應、沒有送出（SHARING-22.1 到 30.1）；內容是 bytes，交來的是文字時用它的 UTF-8 編碼。送請求失敗，是呼叫的一方得到錯誤，不是上面任何一種結果（SHARING-24.1、25.1、30.1、45.1）。手機 app 用執行環境全域的 `fetch` 連 API。註冊是手機把裝置 ID 和公開金鑰交給 API（SHARING-22.1、38.1）。手機的時鐘是手機自己的時間；時間差是 API 的時間減掉手機的時鐘，由 API 告訴手機（SHARING-27.2），還沒得知時是 0；校正後的時間是手機的時鐘加上時間差。重新啟動 app 是結束 app 再打開，本機資料和 secure store 裡的東西都還在。
 
 簽名的請求是帶著四個欄位的 HTTP 請求：裝置 ID、請求時間、請求的 nonce 和簽名。請求時間是簽名當下的時間，從 1970-01-01T00:00:00Z 起的毫秒數；請求的 nonce 是 16 bytes 的隨機值，寫成 32 個小寫十六進位字元，和加密用的 nonce 無關；簽名是簽名私鑰對要簽的 bytes（SHARING-17.1）的簽名（SHARING-6.1），寫成 128 個小寫十六進位字元。方法是 HTTP 的方法，例如 `GET` 和 `POST`。路徑是請求的網址裡，從主機後面的 `/` 起到結尾的部分，有查詢時連 `?` 和查詢在內；它只能用送出和收到時都不會被改寫的寫法（SHARING-18.1），所以手機簽的和 API 收到的是同一段文字。請求的內容是 HTTP 的 body，沒有時是 0 bytes；`GET` 和 `HEAD` 的請求，API 一律當它的內容是 0 bytes，不讀它帶的 body（SHARING-51.1）：手機不送帶內容的 `GET` 和 `HEAD`（SHARING-45.1），而 API 拿不拿得到這種 body，要看它跑在 Node 還是 Cloudflare Workers 上。內容雜湊是內容那些 bytes 的 SHA-256。標明的內容長度是請求的 `Content-Length` 寫的 bytes 數；沒有 `Content-Length` 就是沒有標明，這時不論內容怎麼送來，收到結尾才知道它有多長，HTTP/1.1 的分段送（`Transfer-Encoding: chunked`）是其中一種。內容的上限是 1,048,576 bytes（1 MiB），不是打公開的路由的請求都用這一個（SHARING-48.2）；API 不等過大的內容送完就拒絕（SHARING-49.1），所以不必把超過上限的內容留在記憶體裡，沒簽名的人送再大的內容也一樣。四個欄位怎麼放進請求、註冊的內容，和 API 每種回應的格式，都定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份。
 
-API 的時間是 API 處理請求時自己的時鐘，從 1970-01-01T00:00:00Z 起的毫秒數。請求通過檢查，是它是簽名的請求，而且沒有被 SHARING-32.1 到 37.1 和 48.2 任何一條拒絕，註冊的請求還要沒有被 SHARING-39.1 到 41.1 和 47.1 拒絕，也不是 SHARING-44.1 說的、API 不註冊的那一種；通過檢查的請求才交給路由。這裡的 requirement 說 API 拒絕一個請求，是回應一個帶著原因的拒絕，不做這個請求要做的事，資料庫和收到它之前一模一樣；原因是簽名、時鐘、重送、請求太多、內容不對、內容太大或註冊太多。通過檢查之後才被路由自己拒絕的請求不在這裡：它已經通過檢查，所以算進這支裝置的請求數，nonce 也用掉了，路由的 requirement 自己說它拒絕時什麼不變（SYNC-60.2、SHARING-87.2、SHARING-119.1、SHARING-182.2、SHARING-262.1）。公開的路由是不必簽名的路由：`GET /health`，以及在自己的 requirement 裡寫明不必簽名的路由（SHARING-60.1 到 62.1、76.1、83.2）；公開的路由不讀請求的內容（SHARING-50.1）。IP 是請求來自的 IPv4 或 IPv6 位址：API 在 Cloudflare Workers 上時是 Cloudflare 放在 `CF-Connecting-IP` 的位址，在 Node 上時是連線的來源位址，都不是請求自己帶的其他標頭。IP 雜湊的金鑰是 API 所在的環境給它的一段保密的文字，用來算 IP 加了金鑰的雜湊（SHARING-42.1、44.1）。
+API 的時間是 API 處理請求時自己的時鐘，從 1970-01-01T00:00:00Z 起的毫秒數。請求通過檢查，是它是簽名的請求，而且沒有被 SHARING-32.1 到 37.1 和 48.2 任何一條拒絕，註冊的請求還要沒有被 SHARING-39.1 到 41.1 和 47.1 拒絕，也不是 SHARING-44.1 說的、API 不註冊的那一種；通過檢查的請求才交給路由。這裡的 requirement 說 API 拒絕一個請求，是回應一個帶著原因的拒絕，不做這個請求要做的事，資料庫和收到它之前一模一樣；原因是簽名、時鐘、重送、請求太多、內容不對、內容太大或註冊太多。通過檢查之後才被路由自己拒絕的請求不在這裡：它已經通過檢查，所以算進這支裝置的請求數，nonce 也用掉了，路由的 requirement 自己說它拒絕時什麼不變（SYNC-60.2、SHARING-87.2、SHARING-119.1、SHARING-182.2、SHARING-262.1）。公開的路由是不必簽名的路由：`GET /health`，以及在自己的 requirement 裡寫明不必簽名的路由（SHARING-60.3 到 62.1、76.1、83.2、338.1）；公開的路由不讀請求的內容（SHARING-50.1）。IP 是請求來自的 IPv4 或 IPv6 位址：API 在 Cloudflare Workers 上時是 Cloudflare 放在 `CF-Connecting-IP` 的位址，在 Node 上時是連線的來源位址，都不是請求自己帶的其他標頭。IP 雜湊的金鑰是 API 所在的環境給它的一段保密的文字，用來算 IP 加了金鑰的雜湊（SHARING-42.1、44.1）。
 
 SHARING-17.1 到 51.1 的情境裡，T 是 `2026-11-18T06:32:00Z`，也就是 1794983520000；除非另外說明，手機的時鐘和 API 的時間都是 T，API 的網址是 `https://api.example.test`。Taylor 的手機的裝置 ID 是 `0f8fad5b-d9cb-469f-a165-70867728950e`，Casey 的手機是 `7c9e6679-7425-40de-944b-e07fc1f90ae7`，各有自己的簽名私鑰；API 的情境裡，除非另外說明，請求都來自 `203.0.113.7`，Taylor 的手機已經註冊。`/no-such-route` 是一個沒有路由的路徑。
 
-邀請連結的基礎（ADR-0023）：點邀請連結時，裝了 app 的手機直接打開 app，沒裝的人看到下載頁（SHARING-60.1 到 76.1）。邀請連結是 `https://<主機>/i/<代號>#<字串>`（ADR-0015）：主機是 API 在這個環境的網域，代號是路徑裡 `/i/` 後面的那一段，`#` 後面的部分只留在開連結的那支手機上，瀏覽器不會把它送給任何伺服器。API 給三樣東西：iOS 和 Android 用來確認這個網域的連結歸 app 開的兩個驗證檔（SHARING-60.1、61.1），和下載頁（SHARING-62.1 到 68.1）；誰都可以拿，請求不必簽名，也不必帶裝置身分，用 `HEAD` 問也一樣（SHARING-76.1）。它們的內容出自這個環境的 App 設定：開邀請連結的 iOS App，各寫成 `<Team ID>.<bundle ID>`；開邀請連結的 Android App，各有 package 名稱和簽它的憑證的 SHA-256 指紋；以及 iPhone 和 Android 各一個下載連結。每一項都可以沒有。下載頁是 API 對邀請連結的路徑回的網頁；頁面上的文字是它顯示給人看的字，不算 `<head>`、`<script>` 和 `<style>` 裡的。對手機 app 來說，邀請連結是系統交給它的這兩種連結：scheme 是 `https`、路徑以 `/i/` 開頭的連結，不管主機是什麼，因為系統只把驗證過的網域的連結交給 app；和以 `shared-expense-tracker://i/` 開頭的連結，也就是下載頁的「Open in App」帶的那一種（SHARING-66.1）。系統交連結給 app 有兩個時機：app 沒在執行時用它啟動 app，和 app 執行中時交給它。SHARING-60.1 到 69.1 和 76.1 不看代號和 `#` 後面的部分是什麼，也不看有沒有這個邀請：下載頁對每個代號都一樣。手機 app 收到邀請連結時打開 Join Group（SHARING-71.2 到 73.2）；Join Group 的內容照連結而定，見 SHARING-123.1 到 145.1。SHARING-60.1 到 76.1 的情境裡，API 的網址是 `https://links.example.test`，「完整的連結」是 `https://links.example.test/i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`，它的代號和 `#` 後面的部分只是長度和字元像真的例子；「半條連結」是它沒有 `#` 和後面的部分的那一段，`https://links.example.test/i/3q2-7wEjRWeJq83vEjRWeA`。SHARING-71.2 到 74.1 的情境裡，app 建置時沒有給 API 的網址，手機上也沒有共同帳本和申請：所以完整的連結在 Join Group 顯示「Connect to the internet to join this group.」（SHARING-133.1），半條連結顯示「This invite link can't be used. Ask the person who sent it to send it again.」（SHARING-123.1），兩者都不發出網路請求。
+邀請連結的基礎（ADR-0023）：點邀請連結時，裝了 app 的手機直接打開 app，沒裝的人看到下載頁（SHARING-60.3 到 76.1）。邀請連結是 `https://<主機>/i/<代號>#<字串>`（ADR-0015）：主機是 API 在這個環境的網域，代號是路徑裡 `/i/` 後面的那一段，`#` 後面的部分只留在開連結的那支手機上，瀏覽器不會把它送給任何伺服器。API 給三樣東西：iOS 和 Android 用來確認這個網域的連結歸 app 開的兩個驗證檔（SHARING-60.3、61.1），和下載頁（SHARING-62.1 到 68.1）；誰都可以拿，請求不必簽名，也不必帶裝置身分，用 `HEAD` 問也一樣（SHARING-76.1）。它們的內容出自這個環境的 App 設定：開邀請連結的 iOS App，各寫成 `<Team ID>.<bundle ID>`；開邀請連結的 Android App，各有 package 名稱和簽它的憑證的 SHA-256 指紋；以及 iPhone 和 Android 各一個下載連結。每一項都可以沒有。下載頁是 API 對邀請連結的路徑回的網頁；頁面上的文字是它顯示給人看的字，不算 `<head>`、`<script>` 和 `<style>` 裡的。對手機 app 來說，邀請連結是系統交給它的這兩種連結：scheme 是 `https`、路徑以 `/i/` 開頭的連結，不管主機是什麼，因為系統只把驗證過的網域的連結交給 app；和以 `shared-expense-tracker://i/` 開頭的連結，也就是下載頁的「Open in App」帶的那一種（SHARING-66.1）。系統交連結給 app 有兩個時機：app 沒在執行時用它啟動 app，和 app 執行中時交給它。SHARING-60.3 到 69.1 和 76.1 不看代號和 `#` 後面的部分是什麼，也不看有沒有這個邀請：下載頁對每個代號都一樣。手機 app 收到邀請連結時打開 Join Group（SHARING-71.2 到 73.2）；Join Group 的內容照連結而定，見 SHARING-123.1 到 145.1。SHARING-60.3 到 76.1 的情境裡，API 的網址是 `https://links.example.test`，「完整的連結」是 `https://links.example.test/i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`，它的代號和 `#` 後面的部分只是長度和字元像真的例子；「半條連結」是它沒有 `#` 和後面的部分的那一段，`https://links.example.test/i/3q2-7wEjRWeJq83vEjRWeA`。SHARING-71.2 到 74.1 的情境裡，app 建置時沒有給 API 的網址，手機上也沒有共同帳本和申請：所以完整的連結在 Join Group 顯示「Connect to the internet to join this group.」（SHARING-133.1），半條連結顯示「This invite link can't be used. Ask the person who sent it to send it again.」（SHARING-123.1），兩者都不發出網路請求。
 
-邀請（ADR-0015、ADR-0026）：共同帳本的成員建立邀請，把它的連結或 QR code 交給別人；邀請可以給好幾個人用。代號是 16 bytes 的隨機值，`#` 後面的字串是 32 bytes 的隨機值，都由建立邀請的手機產生，寫成沒有 `=` 的 base64url（RFC 4648 第 5 節），分別是 22 個和 43 個字元；16 bytes 的寫法最後一個字元只會是 `A`、`Q`、`g` 或 `w`，32 bytes 的寫法最後一個字元只會是 `AEIMQUYcgkosw048` 裡的一個。名片是手機加密過的群組名稱和成員名單（SHARING-95.1），讓拿到連結的人在申請之前看得到要加入哪個群組；API 不解讀它，它是 41 到 65,536 bytes，在請求和回應裡寫成小寫的十六進位。名片的 cursor 是上傳名片的手機那時在這個群組的 cursor（sync）。
+邀請（ADR-0015、ADR-0026）：共同帳本的成員建立邀請，把它的連結或 QR code 交給別人；邀請可以給好幾個人用。代號是 16 bytes 的隨機值，`#` 後面的字串是 32 bytes 的隨機值，都由建立邀請的手機產生，寫成沒有 `=` 的 base64url（RFC 4648 第 5 節），分別是 22 個和 43 個字元；16 bytes 的寫法最後一個字元只會是 `A`、`Q`、`g` 或 `w`，32 bytes 的寫法最後一個字元只會是 `AEIMQUYcgkosw048` 裡的一個。名片是手機加密過的群組名稱和成員名單（SHARING-95.2），讓拿到連結的人在申請之前看得到要加入哪個群組；API 不解讀它，它是 41 到 65,536 bytes，在請求和回應裡寫成小寫的十六進位。名片的 cursor 是上傳名片的手機那時在這個群組的 cursor（sync）。
 
 邀請 API 是三個請求。建立邀請和撤回是簽名的請求，先通過對簽名的請求的檢查，才輪到 SHARING-77.1 到 89.1：建立邀請是 `PUT /groups/<群組 ID>/invites/<代號>`，內容是 JSON，更新名片也是它；撤回是 `DELETE /groups/<群組 ID>/invites/<代號>`，沒有內容。讀邀請是 `GET /invites/<代號>`，是公開的路由（SHARING-83.2）：拿到連結的人還沒有裝置身分就讀得到名片，而沒有連結的字串的人解不開它。群組、成員手機和群組最新的序號是 sync 的事件 API 的那一些。API 上的邀請是 API 替一個群組記的東西：代號、到期時間、有沒有被撤回，以及名片和名片的 cursor。到期時間是建立時 API 的時間加 604,800,000 毫秒，也就是 7 天。有效的邀請是沒有被撤回、API 的時間也比到期時間早的邀請；一個群組同時最多有一個。API 見過的代號，是 API 記著的任何一個邀請的代號，不管那個邀請有沒有效。API 回答邀請建立好了、撤回好了，指的都是狀態碼 200。邀請 API 拒絕一個請求，是回應一個帶著原因的拒絕，不做這個請求要做的事：原因是內容不對（400）、不是成員（403，sync 的同一個原因）、已經有邀請（409，`invite-exists`）或沒有這個邀請（404，`no-invite`）。請求的內容和每種回應有哪些欄位、各是什麼型別，定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份。
 
@@ -26,33 +26,53 @@ API 的情境（SHARING-77.1 到 89.1）沿用 sync 的 API 情境：T、Taylor 
 
 手機 app 的情境（SHARING-90.1 到 111.1）裡，T、手機的時鐘和 API 的時間同 SHARING-17.1 的情境，API 的網址是 `https://api.example.test`，名字是 Taylor，手機的地區是美國、時區是 `Asia/Taipei`。Brisbane 和 Tokyo 是 Taylor 建立的群組；除非另外說明，它們還不是共同帳本，手機沒有裝置身分，API 照 SHARING-31.2 到 89.1 和 SYNC-45.1 回答。「邀請建立好了」指 Invite 顯示邀請連結。
 
-申請加入（ADR-0015、ADR-0032）：拿到邀請連結的人在自己的手機上看到要加入哪個群組，選自己是誰，送出申請，等一位成員同意。成員怎麼看到申請、同意或拒絕，和申請的手機怎麼得知結果，見 SHARING-170.1 到 SHARING-229.1；接手已經有手機的成員不在這裡。
+申請加入（ADR-0015、ADR-0032）：拿到邀請連結的人在自己的手機上看到要加入哪個群組，選自己是誰，送出申請，等一位成員同意。成員怎麼看到申請、同意或拒絕，和申請的手機怎麼得知結果，見 SHARING-170.1 到 SHARING-229.1；接手已經有手機的成員見 SHARING-300.1 到 SHARING-330.1。
 
-申請 API（SHARING-112.1 到 122.1）：API 上的申請是 API 替一個邀請和一支手機記的東西：邀請的代號、申請的手機的裝置 ID、收到的時間和申請的內容；一支手機在一個邀請最多有一個。申請的內容是手機加密過的名字、選擇和公開金鑰（SHARING-135.1），API 不解讀它，它是 41 到 65,536 bytes，在請求裡寫成小寫的十六進位。只有有效的邀請有申請：邀請被撤回時，API 不再存著它的申請；邀請過期之後，它的申請不再算數。申請 API 是兩個簽名的請求，先通過對簽名的請求的檢查，才輪到 SHARING-112.1 到 122.1：送出申請是 `PUT /invites/<代號>/request`，內容是 JSON `{"request":"<十六進位>"}`；取消申請是 `DELETE /invites/<代號>/request`，沒有內容。兩個說的都是「這支手機在這個邀請的申請」，是哪支手機，看請求的裝置 ID。API 回答申請送出了、取消好了，指的都是狀態碼 200，回應是 `{"code":"<代號>"}`。申請 API 拒絕一個請求，是回應一個帶著原因的拒絕，不做這個請求要做的事：原因是內容不對（400）、沒有這個邀請（404，`no-invite`）、已經是成員（409，`already-a-member`）或申請太多（409，`requests-full`）。請求的內容和每種回應有哪些欄位、各是什麼型別，定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份。
+申請 API（SHARING-112.1 到 122.1）：API 上的申請是 API 替一個邀請和一支手機記的東西：邀請的代號、申請的手機的裝置 ID、收到的時間和申請的內容；一支手機在一個邀請最多有一個。申請的內容是手機加密過的名字、選擇和公開金鑰（SHARING-135.2），API 不解讀它，它是 41 到 65,536 bytes，在請求裡寫成小寫的十六進位。只有有效的邀請有申請：邀請被撤回時，API 不再存著它的申請；邀請過期之後，它的申請不再算數。申請 API 是兩個簽名的請求，先通過對簽名的請求的檢查，才輪到 SHARING-112.1 到 122.1：送出申請是 `PUT /invites/<代號>/request`，內容是 JSON `{"request":"<十六進位>"}`；取消申請是 `DELETE /invites/<代號>/request`，沒有內容。兩個說的都是「這支手機在這個邀請的申請」，是哪支手機，看請求的裝置 ID。API 回答申請送出了、取消好了，指的都是狀態碼 200，回應是 `{"code":"<代號>"}`。申請 API 拒絕一個請求，是回應一個帶著原因的拒絕，不做這個請求要做的事：原因是內容不對（400）、沒有這個邀請（404，`no-invite`）、已經是成員（409，`already-a-member`）或申請太多（409，`requests-full`）。請求的內容和每種回應有哪些欄位、各是什麼型別，定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份。
 
 申請 API 的情境沿用邀請 API 的情境。除非另外說明：Brisbane 有代號 A 的有效邀請，是 Taylor 的手機在 T 建立的；Casey 的手機註冊過，不是 Brisbane 的成員手機。申請 P、Q、R 各是 200 bytes、內容不同的隨機 bytes。「別的手機」是另外註冊、不是任何群組的成員手機的手機。
 
-手機 app 申請加入（SHARING-123.1 到 145.1）：Join Group 是手機 app 收到邀請連結時打開的畫面（SHARING-71.2），它的內容是標題列下面顯示的東西。連結的代號是邀請連結的路徑裡 `/i/` 後面，到 `?`、`#` 或結尾為止的那一段；連結的字串是第一個 `#` 後面的部分。寫法對的連結，是代號是 16 bytes、字串是 32 bytes 的 base64url 寫法的邀請連結，都沒有 `=`，也就是 SHARING-94.1 產生的那種；主機是什麼、有沒有查詢都不看。讀邀請是手機 app 對 API 的網址送沒有簽名的 `GET /invites/<代號>`（SHARING-83.2、SHARING-124.1）：它不是送請求，不帶簽名的四個欄位，不產生裝置身分，也不註冊。名片金鑰、名片的附加資料和名片內容見 SHARING-95.1；名片上的成員是解開的名片依序列出的成員，`hasDevice` 是 `true` 的是有手機的成員，`false` 的是沒有手機的成員。同名照 groups 的定義：去掉頭尾空白並轉成小寫後相同。你的名字和你的使用者 ID 見 shell。手機上的申請是本機資料存著的申請：邀請的代號和連結的字串、群組名稱、申請的名字、選的成員的成員 ID（選新成員時沒有），和 API 有沒有回答過它送出了：回答過的是送出了的申請，還沒有的是還沒送出的申請。它是本機資料的一部分，所以重新啟動 app 之後還在，匯出檔也帶著它（backup）。申請金鑰是從連結的字串導出的金鑰（SHARING-135.1）。box 私鑰是這支手機從 seed 導出的 X25519 私鑰（SHARING-136.1）。手機 app 只在使用者打開連結、按「Send Request」、「Try Again」或取消申請時替申請送出或取消：它不自己重送申請；申請的結果，它在 app 打開和打開那個申請時問（SHARING-210.1）。
+手機 app 申請加入（SHARING-123.1 到 145.1）：Join Group 是手機 app 收到邀請連結時打開的畫面（SHARING-71.2），它的內容是標題列下面顯示的東西。連結的代號是邀請連結的路徑裡 `/i/` 後面，到 `?`、`#` 或結尾為止的那一段；連結的字串是第一個 `#` 後面的部分。寫法對的連結，是代號是 16 bytes、字串是 32 bytes 的 base64url 寫法的邀請連結，都沒有 `=`，也就是 SHARING-94.1 產生的那種；主機是什麼、有沒有查詢都不看。讀邀請是手機 app 對 API 的網址送沒有簽名的 `GET /invites/<代號>`（SHARING-83.2、SHARING-124.1）：它不是送請求，不帶簽名的四個欄位，不產生裝置身分，也不註冊。名片金鑰、名片的附加資料和名片內容見 SHARING-95.2；名片上的成員是解開的名片依序列出的成員，`hasDevice` 是 `true` 的是有手機的成員，`false` 的是沒有手機的成員。同名照 groups 的定義：去掉頭尾空白並轉成小寫後相同。你的名字和你的使用者 ID 見 shell。手機上的申請是本機資料存著的申請：邀請的代號和連結的字串、群組名稱、申請的名字、選的成員的成員 ID（選新成員時沒有）、是不是要接手（SHARING-320.1），和 API 有沒有回答過它送出了：回答過的是送出了的申請，還沒有的是還沒送出的申請。它是本機資料的一部分，所以重新啟動 app 之後還在，匯出檔也帶著它（backup）。申請金鑰是從連結的字串導出的金鑰（SHARING-135.2）。box 私鑰是這支手機從 seed 導出的 X25519 私鑰（SHARING-136.1）。手機 app 只在使用者打開連結、按「Send Request」、「Try Again」或取消申請時替申請送出或取消：它不自己重送申請；申請的結果，它在 app 打開和打開那個申請時問（SHARING-210.2），也在那個申請的門鈴連線接上和收到通知時問（SHARING-393.2）。
 
-手機 app 申請加入的情境裡，T、手機的時鐘、API 的時間和 API 的網址同 SHARING-90.1 的情境，手機的地區是美國。這支手機是 Dana 的手機：除非另外說明，名字是「Dana」，沒有裝置身分，沒有群組，也沒有申請。Brisbane 是 Taylor 在別支手機上建立的共同帳本，成員依序是 Taylor（有手機，成員 ID `1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed`）、Casey（沒有手機，`6ec0bd7f-11c0-43da-975e-2a8ad9ebae0b`）和 Blake（沒有手機，`3f2504e0-4f89-41d3-9a0c-0305e82c3301`）。它有效的邀請是代號 A，`3q2-7wEjRWeJq83vEjRWeA`，在 T 建立；字串 S 是 `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`，也就是 `000102…1e1f` 那 32 bytes；API 存著用 S 的名片金鑰加密的 Brisbane 的名片。「Brisbane 的連結」是 `https://api.example.test/i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`；「打開 Brisbane 的連結」是 app 停在 Expenses 的根畫面時，系統交來這條連結。Tokyo 是另一個共同帳本，只有 Taylor 一位成員，有手機；它有效的邀請是代號 B，`AAECAwQFBgcICQoLDA0ODw`，字串 S2 是 `ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8`，「Tokyo 的連結」照同樣的寫法。「表單」是 Join Group 顯示群組名稱、名字欄位和成員的樣子（SHARING-125.1）。「送出申請」沒有另外說明時，是打開 Brisbane 的連結，不改名字和選擇，按「Send Request」，API 回答申請送出了。API 照 SHARING-31.2 到 122.1 回答，除非另外說明。
+手機 app 申請加入的情境裡，T、手機的時鐘、API 的時間和 API 的網址同 SHARING-90.1 的情境，手機的地區是美國。這支手機是 Dana 的手機：除非另外說明，名字是「Dana」，沒有裝置身分，沒有群組，也沒有申請。Brisbane 是 Taylor 在別支手機上建立的共同帳本，成員依序是 Taylor（有手機，成員 ID `1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed`）、Casey（沒有手機，`6ec0bd7f-11c0-43da-975e-2a8ad9ebae0b`）和 Blake（沒有手機，`3f2504e0-4f89-41d3-9a0c-0305e82c3301`）。它有效的邀請是代號 A，`3q2-7wEjRWeJq83vEjRWeA`，在 T 建立；字串 S 是 `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`，也就是 `000102…1e1f` 那 32 bytes；API 存著用 S 的名片金鑰加密的 Brisbane 的名片。「Brisbane 的連結」是 `https://api.example.test/i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`；「打開 Brisbane 的連結」是 app 停在 Expenses 的根畫面時，系統交來這條連結。Tokyo 是另一個共同帳本，只有 Taylor 一位成員，有手機；它有效的邀請是代號 B，`AAECAwQFBgcICQoLDA0ODw`，字串 S2 是 `ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8`，「Tokyo 的連結」照同樣的寫法。「表單」是 Join Group 顯示群組名稱、名字欄位和成員的樣子（SHARING-125.2）。「送出申請」沒有另外說明時，是打開 Brisbane 的連結，不改名字和選擇，按「Send Request」，API 回答申請送出了。API 照 SHARING-31.2 到 122.1 回答，除非另外說明。
 
-同意或拒絕（ADR-0015、ADR-0039）：共同帳本的任何一位成員都能在自己的手機上看到加入的申請，同意或拒絕；同意之後，新手機拿到群組鑰匙和全部資料，它在群組裡就是申請時選的那位成員，每位成員都看得到。兩位成員同時處理同一個申請時，API 以先到的為準。申請的通知和接手已經有手機的成員都不在這裡；移除手機見 SHARING-250.1 到 SHARING-289.1。
+同意或拒絕（ADR-0015、ADR-0039）：共同帳本的任何一位成員都能在自己的手機上看到加入的申請，同意或拒絕；同意之後，新手機拿到群組鑰匙和全部資料，它在群組裡就是申請時選的那位成員，每位成員都看得到。兩位成員同時處理同一個申請時，API 以先到的為準。申請的通知不在這裡；接手已經有手機的成員見 SHARING-300.1 到 SHARING-330.1，移除手機見 SHARING-250.1 到 SHARING-289.1。
 
-同意的 API（SHARING-170.1 到 188.1）是四個簽名的請求，先通過對簽名的請求的檢查。前三個只有群組的成員手機能用：列出申請是 `GET /groups/<群組 ID>/requests`，接著列時是 `GET /groups/<群組 ID>/requests?after=<裝置 ID>`；拒絕是 `DELETE /groups/<群組 ID>/requests/<裝置 ID>?request=<那個申請的內容的 SHA-256>`，沒有內容；同意是 `POST /groups/<群組 ID>/requests/<裝置 ID>/approval`，內容是 JSON。路徑裡的裝置 ID 是申請的那支手機的。第四個是申請的手機問結果：`GET /invites/<代號>/request`。群組的申請，是這個群組有效的邀請底下的申請；群組沒有有效的邀請時一個都沒有。同意的內容有七個欄位：`request` 是那個申請的內容的 SHA-256，寫成 64 個小寫十六進位字元，讓 API 認出同意的是不是它現在存著的那一份，拒絕的網址帶的 `request` 也是它；`cursor` 是同意的手機在這個群組的 cursor；`snapshotId` 是它替申請的手機上傳的快照的快照 ID（sync）；`senderKey` 是它的 box 公開金鑰，32 bytes 的小寫十六進位寫法；`epoch` 是鑰匙世代；`box` 是裝著群組鑰匙、只有申請的手機打得開的 box（SHARING-198.1），41 到 65,536 bytes 的小寫十六進位寫法，API 不解讀它；`events` 是照上傳的寫法寫的事件（SYNC-53.1），API 也不解讀。交接是 API 替一支被同意的手機記的東西：邀請的代號、申請的裝置 ID、同意的裝置 ID、交出方的 box 公開金鑰、鑰匙世代和 box。API 回答列出的一頁、拒絕好了、同意好了和問到的結果，指的都是狀態碼 200。同意的 API 拒絕一個請求，是回應一個帶著原因的拒絕，不做這個請求要做的事：原因是內容不對（400）、不是成員（403）、沒有這個申請（404，`no-request`）、沒有跟上（409，`behind`）、需要換鑰匙（409，`rotation-needed`，SHARING-256.1）、鑰匙世代（409，sync 的同一個原因）、沒有快照（404，sync 的同一個原因）、成員手機滿了（409，`members-full`）或群組滿了（413，sync 的同一個原因）；問結果另外有沒有這個邀請（404）和已經是成員（409）。請求的內容和每種回應有哪些欄位、各是什麼型別，定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份。
+同意的 API（SHARING-170.1 到 188.1）是四個簽名的請求，先通過對簽名的請求的檢查。前三個只有群組的成員手機能用：列出申請是 `GET /groups/<群組 ID>/requests`，接著列時是 `GET /groups/<群組 ID>/requests?after=<裝置 ID>`；拒絕是 `DELETE /groups/<群組 ID>/requests/<裝置 ID>?request=<那個申請的內容的 SHA-256>`，沒有內容；同意是 `POST /groups/<群組 ID>/requests/<裝置 ID>/approval`，內容是 JSON。路徑裡的裝置 ID 是申請的那支手機的。第四個是申請的手機問結果：`GET /invites/<代號>/request`。群組的申請，是這個群組有效的邀請底下的申請；群組沒有有效的邀請時一個都沒有。同意的內容有七個欄位：`request` 是那個申請的內容的 SHA-256，寫成 64 個小寫十六進位字元，讓 API 認出同意的是不是它現在存著的那一份，拒絕的網址帶的 `request` 也是它；`cursor` 是同意的手機在這個群組的 cursor；`snapshotId` 是它替申請的手機上傳的快照的快照 ID（sync）；`senderKey` 是它的 box 公開金鑰，32 bytes 的小寫十六進位寫法；`epoch` 是鑰匙世代；`box` 是裝著群組鑰匙、只有申請的手機打得開的 box（SHARING-198.1），41 到 65,536 bytes 的小寫十六進位寫法，API 不解讀它；`events` 是照上傳的寫法寫的事件（SYNC-53.1），API 也不解讀。交接是 API 替一支被同意的手機記的東西：邀請的代號、申請的裝置 ID、同意的裝置 ID、交出方的 box 公開金鑰、鑰匙世代和 box。API 存著它，直到那支手機下載到那個群組的事件（SHARING-185.1），或不再是那個群組的成員手機：被移除、退出（SHARING-250.1、SHARING-254.1），或被同意之後超過 30 天沒有下載過事件，清除把它當成退出（sync 的 SYNC-152.1）。API 回答列出的一頁、拒絕好了、同意好了和問到的結果，指的都是狀態碼 200。同意的 API 拒絕一個請求，是回應一個帶著原因的拒絕，不做這個請求要做的事：原因是內容不對（400）、不是成員（403）、沒有這個申請（404，`no-request`）、沒有跟上（409，`behind`）、需要換鑰匙（409，`rotation-needed`，SHARING-256.1）、鑰匙世代（409，sync 的同一個原因）、沒有快照（404，sync 的同一個原因）、成員手機滿了（409，`members-full`）或群組滿了（413，sync 的同一個原因）；問結果另外有沒有這個邀請（404）和已經是成員（409）。請求的內容和每種回應有哪些欄位、各是什麼型別，定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份。
 
 同意的 API 的情境沿用申請 API 的情境和 sync 的 API 的快照情境。除非另外說明：Brisbane 有代號 A 的有效邀請，沒有事件；Casey 的手機在代號 A 送出了申請 P，它不是成員手機；S 是 Taylor 的手機給 Casey 的手機的完整快照，涵蓋的序號是 0。K 是 32 bytes、B 是 200 bytes 的隨機 bytes，E 是一個 200 bytes 的事件。「同意 Casey」是 Taylor 的手機送 `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests/7c9e6679-7425-40de-944b-e07fc1f90ae7/approval`，內容是 `{"request":"<P 的 SHA-256>","cursor":0,"snapshotId":"<S 的快照 ID>","senderKey":"<K 的十六進位>","epoch":1,"box":"<B 的十六進位>","events":[{"id":"<E 的事件 ID>","content":"<E 的內容的十六進位>"}]}`；「拒絕 Casey」是它送 `DELETE /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests/7c9e6679-7425-40de-944b-e07fc1f90ae7?request=<P 的 SHA-256>`，沒有內容。
 
-手機 app 同意或拒絕（SHARING-190.2 到 204.1）：收到的申請是成員的手機從 API 列出、用邀請的字串解開的申請（SHARING-191.1），只留在記憶體裡，不存進本機資料。申請的名字是申請的明文的 `name`，選的成員是 `memberId` 指的成員，`memberId` 是 `null` 的是要當新成員的申請（SHARING-135.1）。名冊、名冊紀錄和有手機的成員見 sync（SYNC-250.2、SYNC-251.2）。處理一個申請，是替它送同意或拒絕到有結果為止。它的畫面在 groups：群組的畫面上的按鈕（GROUPS-130.1）、Members 的申請那一區（GROUPS-131.1）和申請的選單（GROUPS-132.1）。這裡的情境沿用 SHARING-90.1 的手機 app 情境：這支手機是 Taylor 的手機，Brisbane 的成員依序是 Taylor、Casey 和 Blake，已經邀請過，所以是共同帳本，有有效的邀請，它的代號是 A、字串是 S；除非另外說明，Brisbane 沒有待上傳的事件，API 上它只有 Taylor 的手機一支成員手機。Dana 的手機是另一支註冊過的手機，裝置 ID 是 D，使用者 ID 是 `c9bf9e57-1685-4c89-bafb-ff5af830be8a`，有自己的 seed；「Dana 申請當新成員」是 API 上代號 A 底下有 D 的申請，內容是用 S 的申請金鑰加密的 `{"name":"Dana","memberId":null,"userId":"c9bf9e57-1685-4c89-bafb-ff5af830be8a","boxKey":"<Dana 的手機的 box 公開金鑰>"}`，照 SHARING-135.1 補了空格；「Dana 申請當 Casey」的 `memberId` 是 Casey 的成員 ID。「列出申請」是這支手機同步 Brisbane 之後照 SHARING-190.2 做的事。
+手機 app 同意或拒絕（SHARING-190.2 到 204.1）：收到的申請是成員的手機從 API 列出、用邀請的字串解開的申請（SHARING-191.2），只留在記憶體裡，不存進本機資料。申請的名字是申請的明文的 `name`，選的成員是 `memberId` 指的成員，`memberId` 是 `null` 的是要當新成員的申請，`takeover` 是 `true` 的是要接手的申請（SHARING-135.2、SHARING-191.2）。名冊、名冊紀錄和有手機的成員見 sync（SYNC-250.2、SYNC-251.2）。處理一個申請，是替它送同意或拒絕到有結果為止。它的畫面在 groups：群組的畫面上的按鈕（GROUPS-130.1）、Members 的申請那一區（GROUPS-131.2）和申請的選單（GROUPS-132.2）。這裡的情境沿用 SHARING-90.1 的手機 app 情境：這支手機是 Taylor 的手機，Brisbane 的成員依序是 Taylor、Casey 和 Blake，已經邀請過，所以是共同帳本，有有效的邀請，它的代號是 A、字串是 S；除非另外說明，Brisbane 沒有待上傳的事件，API 上它只有 Taylor 的手機一支成員手機。Dana 的手機是另一支註冊過的手機，裝置 ID 是 D，使用者 ID 是 `c9bf9e57-1685-4c89-bafb-ff5af830be8a`，有自己的 seed；「Dana 申請當新成員」是 API 上代號 A 底下有 D 的申請，內容是用 S 的申請金鑰加密的 `{"name":"Dana","memberId":null,"userId":"c9bf9e57-1685-4c89-bafb-ff5af830be8a","boxKey":"<Dana 的手機的 box 公開金鑰>"}`，照 SHARING-135.2 補了空格；「Dana 申請當 Casey」的 `memberId` 是 Casey 的成員 ID。「列出申請」是這支手機同步 Brisbane 之後照 SHARING-190.2 做的事。
 
-手機 app 得知結果並加入（SHARING-210.1 到 229.1）：問結果是申請的手機替本機資料的一個申請送 `GET /invites/<代號>/request`。手機上的申請多了四種狀態，加上原本的兩種一共六種：還沒送出、等待同意、要重選（SHARING-212.1）、同意了還沒加入好（SHARING-221.1）、被拒絕（SHARING-213.1）和邀請不再有效（SHARING-214.1）；後兩種只留著群組名稱，使用者看過之後就刪掉。交接的 salt 是從連結的字串導出的 32 bytes（SHARING-198.1）。加入，是申請的手機得知同意之後打開 box、存下群組鑰匙、匯入快照，讓那個群組成為這支手機上的共同帳本。這裡的情境沿用手機 app 申請加入的情境（SHARING-123.1）：這支手機是 Dana 的手機，「送出申請」之後本機資料存著 Brisbane 的申請，是等待同意的。
+手機 app 得知結果並加入（SHARING-210.2 到 229.1）：問結果是申請的手機替本機資料的一個申請送 `GET /invites/<代號>/request`。手機上的申請多了四種狀態，加上原本的兩種一共六種：還沒送出、等待同意、要重選（SHARING-212.2）、同意了還沒加入好（SHARING-221.1）、被拒絕（SHARING-213.1）和邀請不再有效（SHARING-214.1）；後兩種只留著群組名稱，使用者看過之後就刪掉。交接的 salt 是從連結的字串導出的 32 bytes（SHARING-198.1）。加入，是申請的手機得知同意之後打開 box、存下群組鑰匙、匯入快照，讓那個群組成為這支手機上的共同帳本。這裡的情境沿用手機 app 申請加入的情境（SHARING-123.1）：這支手機是 Dana 的手機，「送出申請」之後本機資料存著 Brisbane 的申請，是等待同意的。
 
-移除、退出和換鑰匙（ADR-0015、ADR-0041）：共同帳本的任何一位成員都能把別的成員的手機移出群組，也能自己退出；離開的手機從那一刻起，對這個群組的每個請求都被 API 拒絕（SHARING-257.1），留在它上面的群組成為唯讀副本（sync）。手機離開之後，群組換一把離開的手機不知道的群組鑰匙：移除時由移除的那支手機在同一個請求裡換（SHARING-250.1），退出之後由留下來第一支同步的成員手機換（SHARING-256.1、SHARING-275.1）。離開的成員和他記過的支出都留在群組裡，他成為前成員（groups）。離開的手機可以把唯讀副本刪掉（groups 的 GROUPS-157.1 到 GROUPS-159.1），也可以用新的邀請連結再申請加入（ADR-0042）：送出之前先確認這支手機上的那一份會被取代（SHARING-226.2），被同意之後匯入的快照取代它（SHARING-289.1）；回來的人在名片上找不到自己，由同意的成員認出來，把原本那位前成員加回來（SHARING-288.1）。接手已經有手機的成員和換手機都不在這裡。
+移除、退出和換鑰匙（ADR-0015、ADR-0041）：共同帳本的任何一位成員都能把別的成員的手機移出群組，也能自己退出；離開的手機從那一刻起，對這個群組的每個請求都被 API 拒絕（SHARING-257.1），留在它上面的群組成為唯讀副本（sync）。手機離開之後，群組換一把離開的手機不知道的群組鑰匙：移除時由移除的那支手機在同一個請求裡換（SHARING-250.1），退出之後由留下來第一支同步的成員手機換（SHARING-256.1、SHARING-275.1）。離開的成員和他記過的支出都留在群組裡，他成為前成員（groups）。離開的手機可以把唯讀副本刪掉（groups 的 GROUPS-157.1 到 GROUPS-159.1），也可以用新的邀請連結再申請加入（ADR-0042）：送出之前先確認這支手機上的那一份會被取代（SHARING-226.2），被同意之後匯入的快照取代它（SHARING-289.1）；回來的人在名片上找不到自己，由同意的成員認出來，把原本那位前成員加回來（SHARING-288.1）。接手已經有手機的成員見 SHARING-300.1 到 SHARING-330.1；換手機不在這裡。
 
-移除的 API（SHARING-250.1 到 265.1）是三個簽名的請求，先通過對簽名的請求的檢查，只有群組的成員手機能用：換鑰匙是 `POST /groups/<群組 ID>/rotation`，內容是 JSON，移除別的成員手機也是它；退出是 `POST /groups/<群組 ID>/leave`，沒有內容；拿鑰匙是 `GET /groups/<群組 ID>/keys?after=<鑰匙世代>`。換鑰匙的內容有五個欄位：`epoch` 是新的鑰匙世代；`remove` 是要移除的成員手機的裝置 ID，可以一個都沒有；`senderKey` 是送請求的手機的 box 公開金鑰，32 bytes 的小寫十六進位寫法；`boxes` 是給每一支留下來的成員手機的 box，送請求的手機自己也有一個，每一項是收件的裝置 ID（`deviceId`）和 41 到 1,024 bytes 的 box 的小寫十六進位寫法，API 不解讀它；`events` 是照上傳的寫法寫的事件（SYNC-53.1），可以一個都沒有。鑰匙的 box 是 API 替一支成員手機和一個鑰匙世代記的東西：收件的裝置 ID、鑰匙世代、交出方的 box 公開金鑰和 box。群組需要換鑰匙，是有成員手機退出之後，到留下來的成員手機替它換鑰匙為止（sync）。API 回答換好了、退出好了和拿到的一頁，指的都是狀態碼 200。這三個請求被拒絕，是回應一個帶著原因的拒絕，不做這個請求要做的事：原因是內容不對（400）、不是成員（403）、成員手機不一樣（409，`devices`，回應帶著群組現在的成員手機）、鑰匙世代（409，sync 的同一個原因）、不必換鑰匙（409，`rotation-not-needed`）或群組滿了（413，sync 的同一個原因）；需要換鑰匙（409，`rotation-needed`，回應也帶著群組現在的成員手機）是上傳、同意和下載在群組需要換鑰匙時得到的拒絕（SHARING-256.1）。請求的內容和每種回應有哪些欄位、各是什麼型別，定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份。
+移除的 API（SHARING-250.1 到 265.1）是三個簽名的請求，先通過對簽名的請求的檢查，只有群組的成員手機能用：換鑰匙是 `POST /groups/<群組 ID>/rotation`，內容是 JSON，移除別的成員手機也是它；退出是 `POST /groups/<群組 ID>/leave`，沒有內容；拿鑰匙是 `GET /groups/<群組 ID>/keys?after=<鑰匙世代>`。換鑰匙的內容有五個欄位：`epoch` 是新的鑰匙世代；`remove` 是要移除的成員手機的裝置 ID，可以一個都沒有；`senderKey` 是送請求的手機的 box 公開金鑰，32 bytes 的小寫十六進位寫法；`boxes` 是給每一支留下來的成員手機的 box，送請求的手機自己也有一個，每一項是收件的裝置 ID（`deviceId`）和 41 到 1,024 bytes 的 box 的小寫十六進位寫法，API 不解讀它；`events` 是照上傳的寫法寫的事件（SYNC-53.1），可以一個都沒有。鑰匙的 box 是 API 替一支成員手機和一個鑰匙世代記的東西：收件的裝置 ID、鑰匙世代、交出方的 box 公開金鑰和 box。群組需要換鑰匙，是有成員手機退出或被換機取代（SHARING-314.2）之後，到留下來的成員手機替它換鑰匙為止（sync）。API 回答換好了、退出好了和拿到的一頁，指的都是狀態碼 200。這三個請求被拒絕，是回應一個帶著原因的拒絕，不做這個請求要做的事：原因是內容不對（400）、不是成員（403）、成員手機不一樣（409，`devices`，回應帶著群組現在的成員手機）、鑰匙世代（409，sync 的同一個原因）、不必換鑰匙（409，`rotation-not-needed`）或群組滿了（413，sync 的同一個原因）；需要換鑰匙（409，`rotation-needed`，回應也帶著群組現在的成員手機）是上傳、同意和下載在群組需要換鑰匙時得到的拒絕（SHARING-256.1）。請求的內容和每種回應有哪些欄位、各是什麼型別，定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份。
 
 移除的 API 的情境沿用同意的 API 的情境。除非另外說明：Brisbane 沒有邀請、沒有事件，鑰匙世代是 1，不需要換鑰匙；Casey 的手機和 Dana 的手機也是它的成員手機，是測試直接記的；Dana 的手機的裝置 ID 是 `2d6f0a7e-3c1b-4e8a-9f52-6b7c8d9e0f1a`，已經註冊。K 是 32 bytes 的隨機 bytes；BT、BC 和 BD 各是 120 bytes、內容不同的隨機 bytes，是給 Taylor 的手機、Casey 的手機和 Dana 的手機的 box；E 是一個 200 bytes 的事件。「移除 Dana」是 Taylor 的手機送 `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/rotation`，內容是 `{"epoch":2,"remove":["2d6f0a7e-3c1b-4e8a-9f52-6b7c8d9e0f1a"],"senderKey":"<K 的十六進位>","boxes":[{"deviceId":"0f8fad5b-d9cb-469f-a165-70867728950e","box":"<BT 的十六進位>"},{"deviceId":"7c9e6679-7425-40de-944b-e07fc1f90ae7","box":"<BC 的十六進位>"}],"events":[{"id":"<E 的事件 ID>","content":"<E 的內容的十六進位>"}]}`；別的換鑰匙的請求沒有另外說明的欄位和它一樣。一支手機「退出」是它送 `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/leave`，沒有內容。D 是一天，86,400,000 毫秒。
 
-手機 app 移除、退出、換鑰匙和回來（SHARING-270.1 到 289.1）：要離開的手機和留下來的手機見 SHARING-270.1 和 SHARING-271.1。離開過的手機再申請加入，和把回來的人加回原本那位前成員，見 SHARING-226.2、SHARING-288.1 和 SHARING-289.1。替群組換鑰匙，是成員手機送 `remove` 是空的換鑰匙的請求（SHARING-275.1）。名冊、名冊紀錄、不代表任何人和別支手機代表的成員見 sync（SYNC-250.2、SYNC-251.2）；這支手機在一個共同帳本的鑰匙世代見 SYNC-94.1；唯讀副本見 SYNC-300.1 到 SYNC-302.1。移除和退出的確認框，以及移除中和退出中的 Members 在 groups（GROUPS-150.1 到 GROUPS-152.1）。這裡的情境沿用手機 app 同意或拒絕的情境（SHARING-190.2）：這支手機是 Taylor 的手機。除非另外說明：Dana 的手機照 SHARING-195.2 到 SHARING-219.2 加入了 Brisbane，是排在 Blake 後面的新成員 Dana，所以名冊有 Taylor 的手機和 D 的兩筆紀錄，API 上 Brisbane 的成員手機是這兩支，鑰匙世代是 1，不需要換鑰匙；Taylor 的手機同步過，沒有待上傳的事件；Brisbane 的邀請（代號 A）還有效。說別支手機做了什麼，是它照這份 spec 做了並同步過，或測試替它送了同樣的請求。
+手機 app 移除、退出、換鑰匙和回來（SHARING-270.1 到 289.1）：要離開的手機和留下來的手機見 SHARING-270.1 和 SHARING-271.1。離開過的手機再申請加入，和把回來的人加回原本那位前成員，見 SHARING-226.2、SHARING-288.1 和 SHARING-289.1。替群組換鑰匙，是成員手機送 `remove` 是空的換鑰匙的請求（SHARING-275.1）。名冊、名冊紀錄、不代表任何人和別支手機代表的成員見 sync（SYNC-250.2、SYNC-251.2）；這支手機在一個共同帳本的鑰匙世代見 SYNC-94.1；唯讀副本見 SYNC-300.1 到 SYNC-302.1。移除和退出的確認框，以及移除中和退出中的 Members 在 groups（GROUPS-150.1 到 GROUPS-152.1）。這裡的情境沿用手機 app 同意或拒絕的情境（SHARING-190.2）：這支手機是 Taylor 的手機。除非另外說明：Dana 的手機照 SHARING-195.3 到 SHARING-219.2 加入了 Brisbane，是排在 Blake 後面的新成員 Dana，所以名冊有 Taylor 的手機和 D 的兩筆紀錄，API 上 Brisbane 的成員手機是這兩支，鑰匙世代是 1，不需要換鑰匙；Taylor 的手機同步過，沒有待上傳的事件；Brisbane 的邀請（代號 A）還有效。說別支手機做了什麼，是它照這份 spec 做了並同步過，或測試替它送了同樣的請求。
+
+接手（ADR-0015、ADR-0047）：成員的手機不見了，他用新手機打開邀請連結，選自己原本那位已經有手機的成員，送出要接手的申請；別的成員同意之後，新手機就是那位成員，他的成員 ID、名稱、付款和分攤都不變，原本代表他的手機從那一刻起失去存取權，群組換一把那支手機不知道的群組鑰匙。這三件事是 API 的同一個請求（SHARING-300.1）。舊手機下一次同步時得知自己被接手，留在它上面的群組成為唯讀副本（sync 的 SYNC-300.1、SYNC-330.2），橫幅說明原因（groups 的 GROUPS-155.3）；它要回來，就和被移除的手機一樣用新的邀請連結再申請。只有別的成員的手機能同意：名片上沒有別的有手機的成員時不能接手（SHARING-320.1），被接手的成員自己的手機也不能同意（SHARING-194.2）。
+
+接手的 API（SHARING-300.1 到 308.1）是一個簽名的請求，先通過對簽名的請求的檢查，只有群組的成員手機能用：接手是 `POST /groups/<群組 ID>/requests/<裝置 ID>/takeover`，內容是 JSON，路徑裡的裝置 ID 是申請的那支手機的。它的內容有九個欄位：`request`、`cursor`、`snapshotId`、`senderKey`、`box` 和 `events` 和同意的請求的一樣；`epoch` 是新的鑰匙世代，也就是群組現在的下一個；`remove` 是要移除的成員手機的裝置 ID，至少一個；`boxes` 是給每一支留下來的成員手機的 box，送請求的手機自己也有一個，寫法和換鑰匙的請求的一樣，申請的手機不在裡面：它的群組鑰匙在 `box` 裡。被接手的手機，是 API 記著被接手的請求移除過、之後還沒有再成為這個群組的成員手機的手機（SHARING-305.1）；標頭 `x-replaced` 和它的值 `takeover` 定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份。API 回答接手好了，指的是狀態碼 200。接手的請求被拒絕，是回應一個帶著原因的拒絕，不做這個請求要做的事：原因是內容不對（400）、不是成員（403）、沒有這個申請（404，`no-request`）、沒有跟上（409，`behind`）、需要換鑰匙（409，`rotation-needed`）、成員手機不一樣（409，`devices`）、鑰匙世代（409）、沒有快照（404）或群組滿了（413），都是同意的 API 和移除的 API 的同一個原因。請求的內容和回應有哪些欄位、各是什麼型別，定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份。
+
+接手的 API 的情境沿用同意的 API 的情境和移除的 API 的情境。除非另外說明：Brisbane 有代號 A 的有效邀請，沒有事件，鑰匙世代是 1，不需要換鑰匙；Taylor 的手機和 Dana 的手機是它的成員手機，Dana 的手機是測試直接記的；Casey 的手機在代號 A 送出了申請 P，它不是成員手機；S 是 Taylor 的手機給 Casey 的手機的完整快照，涵蓋的序號是 0。K 是 32 bytes、B 是 200 bytes、BT 是 120 bytes 的隨機 bytes，E 是一個 200 bytes 的事件。「Casey 接手 Dana」是 Taylor 的手機送 `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests/7c9e6679-7425-40de-944b-e07fc1f90ae7/takeover`，內容是 `{"request":"<P 的 SHA-256>","cursor":0,"snapshotId":"<S 的快照 ID>","senderKey":"<K 的十六進位>","epoch":2,"box":"<B 的十六進位>","remove":["2d6f0a7e-3c1b-4e8a-9f52-6b7c8d9e0f1a"],"boxes":[{"deviceId":"0f8fad5b-d9cb-469f-a165-70867728950e","box":"<BT 的十六進位>"}],"events":[{"id":"<E 的事件 ID>","content":"<E 的內容的十六進位>"}]}`；別的接手的請求沒有另外說明的欄位和它一樣。
+
+手機 app 接手（SHARING-320.1 到 330.1）：要接手的申請，是在表單選了一位有手機的成員的申請（SHARING-320.1），它的明文多一個欄位 `takeover`（SHARING-135.2）；收到的申請裡 `takeover` 是 `true` 的也是（SHARING-191.2）。要離開的手機和留下來的手機見 SHARING-322.1。換一個新的裝置身分，是授權失效的手機照 SHARING-321.1 做的事。申請那一邊的情境沿用手機 app 申請加入的情境（SHARING-123.1）：這支手機是 Dana 的手機，Brisbane 的名片上只有 Taylor 有手機，除非另外說明。成員那一邊的情境沿用手機 app 移除的情境（SHARING-270.1）：這支手機是 Taylor 的手機，Dana 的手機照 SHARING-195.3 到 SHARING-219.2 加入了 Brisbane，是排在 Blake 後面的成員 Dana，名冊有 Taylor 的手機和 D 的兩筆紀錄，鑰匙世代是 1，Brisbane 的邀請（代號 A）還有效；新手機是另一支註冊過的手機，裝置 ID 是 N，使用者 ID 是 `5c0a7e1d-3b2f-4d6a-8e9c-1f0b2a3c4d5e`，有自己的 seed；「新手機申請接手 Dana」是 API 上代號 A 底下有 N 的申請，內容是用 S 的申請金鑰加密的 `{"name":"Dana K.","memberId":"<Dana 的成員 ID>","userId":"5c0a7e1d-3b2f-4d6a-8e9c-1f0b2a3c4d5e","boxKey":"<新手機的 box 公開金鑰>","takeover":true}`，照 SHARING-135.2 補了空格；「同意接手」是 Taylor 的手機列出申請之後，在那個申請的選單按「Approve」。
+
+換機（ADR-0015、ADR-0048、ADR-0050、ADR-0051）：舊手機還在時，使用者把這支手機的全部資料，和它在每個共同帳本裡的位置，搬到新手機。新手機顯示一個 QR code，舊手機在 app 裡掃它；新手機接著顯示六位數字的驗證碼，使用者在舊手機輸入之後，舊手機把資料打包、加密，經 API 的房間一塊一塊即時送給新手機，API 不存它。新手機收完、確認之後取代自己的全部資料，再請 API 完成換機：從那一刻起新手機是那些群組的成員手機，舊手機不是，群組需要換鑰匙。舊手機當場從新手機得知、同步一次，留在它上面的共同帳本成為唯讀副本（sync 的 SYNC-300.1、SYNC-330.2），個人的帳照常。這支手機在一個共同帳本裡，和 backup 的定義一樣：那個共同帳本在這支手機上不是唯讀副本。不在任何共同帳本裡的手機不能把資料這樣搬出去，它用匯出入（backup），所以不連伺服器。換機不從連結開始：app 收到的連結都不會開始換機。
+
+換機 ID 是新手機選的 32 bytes 的隨機 bytes，寫成 64 個小寫十六進位字元；它是 API 上這個換機的名字，也是房間的名字，在換機的每個請求的路徑裡。配對碼是 QR code 的內容，一段文字：`semove1-<換機 ID>-<新手機的 box 公開金鑰>`（SHARING-363.1），裡面沒有秘密。驗證碼是新手機在舊手機連上之後才產生的六位數字（SHARING-364.1），只出現在新手機的畫面上；舊手機用它當 salt，把打包金鑰裝在給新手機的 box 裡（SHARING-365.1），所以不知道驗證碼的手機送來的東西，新手機打不開。打包金鑰是舊手機產生的 32 bytes。打包是舊手機交給新手機的東西：匯出檔（backup）和這支手機在裡面的每個共同帳本的群組鑰匙，沒有 seed；它寫成一串 bytes，切成一段一段，每一段用打包金鑰加密成一塊（SHARING-334.1）。一個換機最多 256 塊，每一塊的內容是 41 到 262,144 bytes，所以最多 64 MiB。房間是 API 上轉送訊息的地方（ADR-0050）：一個換機一個，兩條 WebSocket 連線，收的一邊是新手機，送的一邊是舊手機；訊息是文字訊息（SHARING-366.1 的那八種）或二進位訊息（一塊的內容）。對方，是房間另一邊的那支手機。
+
+換機的 API（SHARING-311.2 到 319.2、SHARING-329.2、SHARING-336.2、SHARING-337.2、SHARING-367.1 到 371.1）是四個簽名的請求，先通過對簽名的請求的檢查。開始換機是 `PUT /transfers/<換機 ID>`，沒有內容，新手機送。同意是 `POST /transfers/<換機 ID>/approval`，舊手機送，內容是 JSON，有一個欄位：`groups` 是這支手機在裡面的每個群組，1 到 100 項，每一項是群組 ID（`groupId`）、打包時這支手機在那個群組的鑰匙世代（`epoch`）和 cursor（`cursor`），群組 ID 不重複。連上是 `GET /transfers/<換機 ID>/socket` 的 WebSocket 升級請求，簽名的寫法和別的請求一樣，沒有內容。完成換機是 `POST /transfers/<換機 ID>/finish`，新手機送，內容是 JSON，有一個欄位：`groups` 是那個換機的每個群組，每一項是群組 ID（`groupId`）和照上傳的寫法寫的事件（`events`，SYNC-53.1），1 到 100 個。開始換機的手機，是送了它的開始換機的請求的那支手機，也就是新手機；同意換機的手機，是 API 記著同意了它的那支手機，也就是舊手機；完成過的換機也叫用過的換機。API 回答開始了、同意了和換機好了，指的都是狀態碼 200。這些請求被拒絕，是回應一個帶著原因的拒絕，不做這個請求要做的事：原因是內容不對（400）、沒有這個換機（404，`no-transfer`）、換機過期了（410，`transfer-expired`）、換機用過了（409，`transfer-used`）、換機作廢了（409，`transfer-stale`）、換機被佔用了（409，`transfer-taken`）、已經是成員（409，SHARING-115.1 的同一個拒絕）或群組滿了（413，SYNC-56.1 的同一個拒絕）；它們的寫法和狀態碼定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份（SHARING-335.2）。被換機取代的手機，是 API 記著被完成換機的請求換掉、之後還沒有再成為那個群組的成員手機的手機（SHARING-317.1）；`x-replaced` 的值 `transfer` 也定義在 `packages/domain` 的程式裡。
+
+換機的 API 的情境沿用移除的 API 的情境：Brisbane 沒有邀請、沒有事件，鑰匙世代是 1，不需要換鑰匙，Taylor 的手機、Casey 的手機和 Dana 的手機是它的成員手機。除非另外說明：Dana 的手機不是別的群組的成員手機；新手機是另一支註冊過的手機，裝置 ID 是 `6ba7b810-9dad-41d1-80b4-00c04fd430c8`，不是任何群組的成員手機；X 是 32 bytes 的隨機 bytes 的十六進位寫法，當成換機 ID；E 是一個 200 bytes 的事件。「新手機開始 X」是新手機在 T 送 `PUT /transfers/<X>`，沒有內容。「Dana 同意 X」是新手機開始 X 之後，Dana 的手機在 T+500 送 `POST /transfers/<X>/approval`，內容是 `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","epoch":1,"cursor":0}]}`。「新手機完成 X」是 Dana 同意 X 之後，新手機在 T+1,000 送 `POST /transfers/<X>/finish`，內容是 `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","events":[{"id":"<E 的事件 ID>","content":"<E 的內容的十六進位>"}]}]}`。「連上 X」是送 `GET /transfers/<X>/socket` 的升級請求；「連著 X」是它得到了 101，連線還開著；除非另外說明，新手機先連上，Dana 的手機再連上。別的換機的請求沒有另外說明的欄位和它們一樣。H 是一小時，3,600,000 毫秒。
+
+手機 app 換機（SHARING-340.2 到 362.3、SHARING-373.1 到 387.1、SHARING-394.1）：入口是 Settings 根畫面 DATA 區塊的「Move to a New Phone」（shell 的 SHELL-71.3），它推入標題是「Move to a New Phone」的畫面。這支手機在共同帳本裡時，那個畫面讓它掃新手機的 QR code（舊手機那一邊）；不在任何共同帳本裡時，讓它顯示 QR code（新手機那一邊）。等著完成換機的共同帳本，是新手機取代了全部資料、API 還沒有回答換機好了的共同帳本（SHARING-352.2、SHARING-355.2）；它不是唯讀副本，這支手機在它裡面。換機正在進行，在新手機是從按「Show QR Code」起，在舊手機是從讀到配對碼起（掃到它，或按「Continue」），到這一次結束：使用者按「Cancel」、跳出結束這一次的提示框，或新手機取代全部資料之後完成換機的請求有了結果或等不到回應。舊手機那一邊的情境裡，這支手機是 Dana 的手機：名字是 Dana，Brisbane 是它的共同帳本，它是裡面的成員 Dana，名冊裡有它自己的紀錄（裝置 ID 是 D），鑰匙世代是 1，同步過，沒有待上傳的事件，系統已經允許 app 用相機；手機第一個偏好的語言和地區是英文（美國），裝置在台北，手機的時鐘和 API 的時間都是 T，也就是 `2026-11-18T06:32:00Z`。那裡的對方是測試扮演的新手機：它開始了換機 X，連著 X，P 是 X 和它的 box 公開金鑰寫成的配對碼，它畫面上的驗證碼是 `482915`；除非另外說明，API 照 SHARING-368.1 回答同意了，對方收到用 `482915` 裝的 box 回 `ready`、用別的驗證碼裝的回 `wrong-code`，每收到一塊回它的 `ack`。「Dana 的手機讀到 P」是在掃描器讀到內容是 P 的 QR code；「準備好了」是它照 SHARING-341.2、SHARING-342.2 和 SHARING-377.1 做到顯示驗證碼的欄位；「搬完了」是接著輸入 `482915`、按「Move to New Phone」，每一塊都被確認，對方再送 `done`。新手機那一邊的情境裡，這支手機是新手機：剛裝好 app、還沒有裝置身分的手機，除非另外說明；「顯示了 QR code」是它在 T 按「Show QR Code」，API 回答開始了，連上了房間。那裡的對方是測試扮演的 Dana 的手機：「Dana 的手機送來資料」是對方連上 X、送 `hello`，用新手機畫面上的驗證碼裝好打包金鑰的 box 送 `key`，收到 `ready` 之後送 `start`，再一塊一塊送，每一塊收到 `ack` 才送下一塊；它的打包裡有 Brisbane、Dana 的個人支出 Coffee 4.50 USD 和鑰匙世代 1 的群組鑰匙，API 上 Dana 的手機同意了 X。
+
+申請的門鈴（SHARING-390.2 到 393.2，ADR-0050、ADR-0052）：群組的房間、門鈴連線、成員手機的連線、通知、`ping` 和 `pong` 見 sync（SYNC-360.2 到 SYNC-374.1）。申請的手機的連線，是在一個群組有效的邀請底下有申請的手機到那個群組的房間的門鈴連線（SHARING-390.2）：它讓等待同意的手機在 app 開著時當下得知結果。申請的通知是 `{"type":"requests"}`，房間在這個群組的申請變了時送給成員手機的連線，在一個申請有了結果、它的邀請被撤回或名片換了的時候送給那支申請的手機的連線（SHARING-391.1）；它不說是哪一個申請、變成什麼，手機照舊用列出申請和問結果的請求去問（SHARING-392.1、SHARING-393.2）。API 的情境（SHARING-390.2、391.1）沿用接手的 API 的情境：Brisbane 有代號 A 的有效邀請，Casey 的手機在代號 A 送出了申請 P，它不是成員手機，Taylor 的手機和 Dana 的手機是成員手機，S 是 Taylor 的手機給 Casey 的手機的完整快照。「連上代號 A 的房間」是送 `GET /invites/3q2-7wEjRWeJq83vEjRWeA/socket` 的升級請求；「連著」是它得到了 101，連線還開著；成員手機「連著」是連著 Brisbane 的房間（sync 的 SYNC-360.2）。手機 app 的情境：成員那一邊（SHARING-392.1）沿用手機 app 同意或拒絕的情境，這支手機是 Taylor 的手機，Brisbane 的門鈴連線接著，app 停在 Expenses 的根畫面，除非另外說明；申請那一邊（SHARING-393.2）沿用手機 app 得知結果並加入的情境，這支手機是 Dana 的手機，「送出申請」之後 Join Group 顯示「Waiting for Approval」，那個申請的門鈴連線接著。「房間通知申請變了」是那條連線收到 `{"type":"requests"}`。
 
 ## Requirements
 
@@ -878,7 +898,7 @@ The API SHALL 只把通過檢查的簽名的請求交給路由，公開的路由
 #### Scenario: 驗證檔和下載頁
 
 - **WHEN** 沒簽名的請求打 `GET /.well-known/apple-app-site-association`、`GET /.well-known/assetlinks.json`、`GET /i/a` 和 `HEAD /i/a`，以及 `POST /i/a`、`GET /i/a/b`、`GET /.well-known/other` 和 `POST /.well-known/assetlinks.json`
-- **THEN** 前四個是公開的路由（SHARING-60.1 到 62.1、76.1），API 照常回答（200）；後四個不是，被拒絕，原因是簽名
+- **THEN** 前四個是公開的路由（SHARING-60.3 到 62.1、76.1），API 照常回答（200）；後四個不是，被拒絕，原因是簽名
 
 #### Scenario: 第一個沒通過的檢查決定原因
 
@@ -1147,7 +1167,7 @@ IF 同一個 IP 已經有 30 支新的裝置，在 API 的時間過去不到 3,6
 
 ### Requirement: SHARING-42.1 關於一支手機，API 只存裝置 ID 和公開金鑰，不存 IP
 
-The API SHALL 為了註冊和檢查，關於一支手機只存它的裝置 ID 和公開金鑰，以及檢查要用的東西：它通過檢查的請求的 nonce 和時間，和它註冊時 IP 加了金鑰的雜湊；IP 本身、IP 不加金鑰的雜湊，和請求的其他標頭都不存。它在群組裡的東西另外照 SYNC-61.4。
+The API SHALL 為了註冊和檢查，關於一支手機只存它的裝置 ID 和公開金鑰，以及檢查要用的東西：它通過檢查的請求的 nonce 和時間，和它註冊時 IP 加了金鑰的雜湊；IP 本身、IP 不加金鑰的雜湊，和請求的其他標頭都不存。它在群組裡的東西另外照 SYNC-61.6。
 
 #### Scenario: 註冊之後的資料庫
 
@@ -1325,7 +1345,7 @@ WHEN 不是打公開的路由的 `GET` 或 `HEAD` 請求帶著 body，the API SH
 - **WHEN** 兩個 `GET /no-such-route` 各標明內容是 1,048,577 bytes 而一個 byte 都沒送，簽名都是對 0 bytes 的內容簽的：一個是還沒註冊的 Casey 的手機簽的，一個是 Taylor 的手機簽的、請求時間比 API 的時間早一小時
 - **THEN** 前一個被拒絕，原因是簽名；後一個被拒絕，原因是時鐘；都不是內容太大
 
-### Requirement: SHARING-60.1 `apple-app-site-association` 列出開邀請連結的 iOS App
+### Requirement: SHARING-60.3 `apple-app-site-association` 列出開邀請連結的 iOS App
 
 WHEN 有人請求 `GET /.well-known/apple-app-site-association`，the API SHALL 不必簽名就直接回 200，不轉址，`Content-Type` 是 `application/json`，內容是 JSON `{"applinks":{"details":[{"appIDs":[…],"components":[{"/":"/i/*"}]}]}}`，`appIDs` 依序是這個環境設定的 iOS App；一個 iOS App 都沒有設定時，`details` 是空的陣列。
 
@@ -1507,7 +1527,7 @@ IF API 連不上資料庫，THEN the API SHALL 照樣回兩個驗證檔和下載
 
 ### Requirement: SHARING-70.2 (manual) 裝了 app 的手機點邀請連結時直接打開 app
 
-WHEN 使用者在裝了 app 的手機上點一條邀請連結，或用相機掃它的 QR code，而連結的主機是這個 build 的設定裡列的網域（iOS 的 Associated Domains、Android 的 intent filter），the mobile app SHALL 直接被系統打開，不先顯示瀏覽器的頁面，並打開 Join Group（SHARING-71.2）；連結是另一支手機在這個環境剛建立的邀請的連結時，Join Group 顯示那個群組的名稱和成員（SHARING-125.1），所以 `#` 後面的部分完整交到了 app。
+WHEN 使用者在裝了 app 的手機上點一條邀請連結，或用相機掃它的 QR code，而連結的主機是這個 build 的設定裡列的網域（iOS 的 Associated Domains、Android 的 intent filter），the mobile app SHALL 直接被系統打開，不先顯示瀏覽器的頁面，並打開 Join Group（SHARING-71.2）；連結是另一支手機在這個環境剛建立的邀請的連結時，Join Group 顯示那個群組的名稱和成員（SHARING-125.2），所以 `#` 後面的部分完整交到了 app。
 
 #### Scenario: iPhone，app 沒在執行
 
@@ -1541,7 +1561,7 @@ WHEN 使用者在裝了 app 的手機上點一條邀請連結，或用相機掃�
 
 ### Requirement: SHARING-71.2 收到邀請連結時打開 Join Group
 
-WHEN 系統把一條邀請連結交給 app，不管是用它啟動 app 還是在 app 執行中交來，the mobile app SHALL 在本機資料開好之後打開從畫面底部升起、蓋在當時的畫面上的 Join Group，標題是「Join Group」，標題列只有關閉「Close」（SHELL-47.2、SHELL-48.2），內容照這條連結而定（SHARING-123.1 到 133.1）；用邀請連結啟動 app 時，它蓋在 Expenses 的根畫面上；本機資料還在開啟時只有載入指示（SHELL-1.2），打不開時只有錯誤（SHELL-4.1），都不打開 Join Group。這支手機已經存著這條連結的邀請時不打開 Join Group，直接打開那個群組（SHARING-130.2）。
+WHEN 系統把一條邀請連結交給 app，不管是用它啟動 app 還是在 app 執行中交來，the mobile app SHALL 在本機資料開好之後打開從畫面底部升起、蓋在當時的畫面上的 Join Group，標題是「Join Group」，標題列只有關閉「Close」（SHELL-47.2、SHELL-48.3），內容照這條連結而定（SHARING-123.1 到 133.1）；用邀請連結啟動 app 時，它蓋在 Expenses 的根畫面上；本機資料還在開啟時只有載入指示（SHELL-1.2），打不開時只有錯誤（SHELL-4.1），都不打開 Join Group。這支手機已經存著這條連結的邀請時不打開 Join Group，直接打開那個群組（SHARING-130.2）。
 
 #### Scenario: app 執行中收到完整的連結
 
@@ -1682,7 +1702,7 @@ IF 系統交來的連結是 `shared-expense-tracker://` 開頭、卻不是 `shar
 
 ### Requirement: SHARING-75.2 (manual) 在不會自動打開 app 的瀏覽器裡，「Open in App」打開 app
 
-WHEN 使用者在裝了 app 的手機上，從不會自動打開 app 的瀏覽器看到下載頁，例如 LINE 聊天裡的內建瀏覽器，再按「Open in App」，the mobile app SHALL 被打開並打開 Join Group（SHARING-71.2）；連結是另一支手機在這個環境剛建立的邀請的連結時，Join Group 顯示那個群組的名稱和成員（SHARING-125.1），所以 `#` 後面的部分也跟著交到了 app。
+WHEN 使用者在裝了 app 的手機上，從不會自動打開 app 的瀏覽器看到下載頁，例如 LINE 聊天裡的內建瀏覽器，再按「Open in App」，the mobile app SHALL 被打開並打開 Join Group（SHARING-71.2）；連結是另一支手機在這個環境剛建立的邀請的連結時，Join Group 顯示那個群組的名稱和成員（SHARING-125.2），所以 `#` 後面的部分也跟著交到了 app。
 
 #### Scenario: LINE（iPhone）
 
@@ -1907,7 +1927,7 @@ IF 讀邀請的請求的代號不是有效的邀請的，THEN the API SHALL 拒�
 
 ### Requirement: SHARING-85.1 不是成員手機的手機不能建立和撤回邀請
 
-IF 建立邀請或撤回的請求打的群組沒有把這支手機記成成員手機，或沒有這個群組，THEN the API SHALL 拒絕，原因是不是成員（SYNC-49.1 的同一個原因）；這兩種情況的回應一模一樣，也不因代號是不是哪個邀請的而不同，所以不是成員手機的手機分不出群組存不存在、有沒有邀請。
+IF 建立邀請或撤回的請求打的群組沒有把這支手機記成成員手機，或沒有這個群組，THEN the API SHALL 拒絕，原因是不是成員（SYNC-49.3 的同一個原因）；這兩種情況的回應一模一樣，也不因代號是不是哪個邀請的而不同，所以不是成員手機的手機分不出群組存不存在、有沒有邀請。
 
 #### Scenario: 不是成員手機
 
@@ -2031,7 +2051,7 @@ The mobile app SHALL 不為還不是共同帳本的群組發出任何網路請�
 
 ### Requirement: SHARING-91.1 按 Invite with Link 開啟 Invite
 
-WHEN 使用者在 Members 按「Invite with Link」（GROUPS-106.1），the mobile app SHALL 開啟從畫面底部升起、蓋在 Members 上的 Invite，標題是「Invite」，標題列只有關閉「Close」（SHELL-47.2、SHELL-48.2），並開始準備邀請；準備邀請還沒有結果時，Invite 的內容只有「Creating link…」。按 Close、把 Invite 往下滑或按 Android 的返回鍵，SHALL 關閉 Invite，回到 Members，準備邀請還沒有結果時也一樣。一個群組同時只準備一次邀請：準備邀請還沒有結果時又按「Invite with Link」，就等同一次的結果，不另外發出請求。
+WHEN 使用者在 Members 按「Invite with Link」（GROUPS-106.1），the mobile app SHALL 開啟從畫面底部升起、蓋在 Members 上的 Invite，標題是「Invite」，標題列只有關閉「Close」（SHELL-47.2、SHELL-48.3），並開始準備邀請；準備邀請還沒有結果時，Invite 的內容只有「Creating link…」。按 Close、把 Invite 往下滑或按 Android 的返回鍵，SHALL 關閉 Invite，回到 Members，準備邀請還沒有結果時也一樣。一個群組同時只準備一次邀請：準備邀請還沒有結果時又按「Invite with Link」，就等同一次的結果，不另外發出請求。
 
 #### Scenario: 開啟
 
@@ -2130,9 +2150,9 @@ WHEN 建立邀請，the mobile app SHALL 用 `expo-crypto` 的 `getRandomValues`
 - **WHEN** 撤回 Brisbane 的邀請之後再建立一個，Tokyo 也建立一個
 - **THEN** 三個邀請的代號都不同，`#` 後面的字串也都不同
 
-### Requirement: SHARING-95.1 建立邀請的請求帶著加密的名片
+### Requirement: SHARING-95.2 建立邀請的請求帶著加密的名片
 
-WHEN 建立邀請，the mobile app SHALL 送建立邀請的請求（SHARING-77.1）：路徑帶著群組 ID 和代號，內容是名片的 cursor 和名片。名片是名片內容用名片金鑰加密的密文（SHARING-1.1）：名片金鑰從 `#` 後面的那 32 bytes 導出，用途是 `shared-expense/invite/card/v1`，不給 salt（SHARING-12.1）；nonce 是 `expo-crypto` 給的 24 bytes，每次加密都是新的；附加資料是 `shared-expense/invite/card/v1`、一個換行（`0x0A`）和代號，以 UTF-8 編碼。名片內容是一個 JSON 物件（JavaScript 的 `JSON.stringify`，沒有多餘的空白，以 UTF-8 編碼），依序有兩個欄位：`name` 是群組名稱；`members` 依 Members 的順序（GROUPS-24.5）列出群組的每位成員，每位依序是 `id`（成員 ID）、`name`（成員名稱）和 `hasDevice`（這位成員有使用者 ID 時是 `true`，否則是 `false`）。前成員不在名片裡。名片的 cursor 是這支手機在這個群組的 cursor（sync），還沒下載過這個群組的事件時是 0。
+WHEN 建立邀請，the mobile app SHALL 送建立邀請的請求（SHARING-77.1）：路徑帶著群組 ID 和代號，內容是名片的 cursor 和名片。名片是名片內容用名片金鑰加密的密文（SHARING-1.1）：名片金鑰從 `#` 後面的那 32 bytes 導出，用途是 `shared-expense/invite/card/v1`，不給 salt（SHARING-12.1）；nonce 是 `expo-crypto` 給的 24 bytes，每次加密都是新的；附加資料是 `shared-expense/invite/card/v1`、一個換行（`0x0A`）和代號，以 UTF-8 編碼。名片內容是一個 JSON 物件（JavaScript 的 `JSON.stringify`，沒有多餘的空白，以 UTF-8 編碼），依序有兩個欄位：`name` 是群組名稱；`members` 依 Members 的順序（GROUPS-24.5）列出群組的每位成員，每位依序是 `id`（成員 ID）、`name`（成員名稱）和 `hasDevice`（這位成員有手機時是 `true`，否則是 `false`：他存著使用者 ID，或這個共同帳本的名冊裡有別支手機的紀錄代表他，不看那筆紀錄的使用者 ID，sync 的 SYNC-251.2）。前成員不在名片裡。名片的 cursor 是這支手機在這個群組的 cursor（sync），還沒下載過這個群組的事件時是 0。
 
 #### Scenario: Brisbane 的名片
 
@@ -2149,13 +2169,18 @@ WHEN 建立邀請，the mobile app SHALL 送建立邀請的請求（SHARING-77.1
 - **WHEN** 把你在 Brisbane 的成員改名為「Tay」之後按「Invite with Link」
 - **THEN** 名片裡你那一位的 `name` 是「Tay」，`hasDevice` 是 `true`
 
+#### Scenario: 別支手機用你的使用者 ID 代表一位成員
+
+- **WHEN** Brisbane 的名冊紀錄 `phone-b` 代表 Casey，使用者 ID 是這支手機的使用者 ID，所以 Casey 沒有存著使用者 ID，Members 上他那一列沒有第二行（SYNC-251.2、groups 的 GROUPS-24.5）；按「Invite with Link」
+- **THEN** 名片裡 Casey 的 `hasDevice` 是 `true`，Blake 的是 `false`
+
 ### Requirement: SHARING-96.1 `#` 後面的字串不離開手機
 
 The mobile app SHALL 不把 `#` 後面的字串和名片金鑰放進任何請求：網址、簽名的欄位和內容裡都沒有，不論是原始的 bytes、十六進位還是 Base64。群組名稱和成員名稱也不以明文出現在任何請求裡。
 
 #### Scenario: 建立、更新名片和撤回
 
-- **WHEN** Brisbane 有成員 Casey，建立邀請，把 Brisbane 改名為「Brissie」（SHARING-109.1），再撤回邀請
+- **WHEN** Brisbane 有成員 Casey，建立邀請，把 Brisbane 改名為「Brissie」（SHARING-109.2），再撤回邀請
 - **THEN** API 收到的每個請求裡都找不到 `#` 後面的字串和名片金鑰，也找不到「Brisbane」、「Brissie」和「Casey」
 
 ### Requirement: SHARING-97.1 邀請建立好了之後，存下它並寫下它的事件
@@ -2391,9 +2416,9 @@ IF 準備邀請時要建立邀請（SHARING-92.1、SHARING-101.1），而名片�
 - **WHEN** 存著有效的邀請的共同帳本，群組名稱和成員名稱後來長到名片會超過 65,536 bytes，按「Invite with Link」
 - **THEN** Invite 照常顯示存著的邀請（SHARING-100.1），不顯示這句話
 
-### Requirement: SHARING-109.1 群組名稱或成員變動時更新名片
+### Requirement: SHARING-109.2 群組名稱或成員變動時更新名片
 
-WHEN 群組名稱，或群組成員的名單、順序、名稱、有沒有使用者 ID，在這支手機上變了——在這支手機上改的，或套用收到的事件改的——而這支手機存著這個群組有效的邀請，the mobile app SHALL 用新的名片替 SHARING-100.1 會顯示的那個邀請再送一次建立邀請的請求（SHARING-78.1、SHARING-95.1），不必等使用者打開 Invite，也不顯示任何提示。IF 這個請求沒有得到邀請建立好了的回答，THEN 下次這些資料再變，或下次準備這個群組的邀請時再送。這些資料沒有變時不送；新的名片會超過 65,536 bytes（SHARING-108.1）時也不送，等它不超過了再送。
+WHEN 群組名稱，或群組成員的名單、順序、名稱、有沒有手機（SHARING-95.2 的 `hasDevice`），在這支手機上變了——在這支手機上改的，或套用收到的事件改的——而這支手機存著這個群組有效的邀請，the mobile app SHALL 用新的名片替 SHARING-100.1 會顯示的那個邀請再送一次建立邀請的請求（SHARING-78.1、SHARING-95.2），不必等使用者打開 Invite，也不顯示任何提示。IF 這個請求沒有得到邀請建立好了的回答，THEN 下次這些資料再變，或下次準備這個群組的邀請時再送。這些資料沒有變時不送；新的名片會超過 65,536 bytes（SHARING-108.1）時也不送，等它不超過了再送。
 
 #### Scenario: 改群組名稱
 
@@ -2435,6 +2460,11 @@ WHEN 群組名稱，或群組成員的名單、順序、名稱、有沒有使用
 - **WHEN** Brisbane 的邀請建立好了之後，把群組名稱改成 40,000 個字元，再把你的成員名稱改成 40,000 個字元，之後把成員名稱改回「Tay」
 - **THEN** 改群組名稱之後 API 收到新的名片；改成員名稱之後 API 沒有多收到建立邀請的請求，也沒有跳出提示框；改回「Tay」之後 API 收到新的名片，裡面是 40,000 個字元的群組名稱和「Tay」
 
+#### Scenario: 別支手機用你的使用者 ID 代表一位成員
+
+- **WHEN** 這支手機存著 Brisbane 有效的邀請；套用名冊紀錄 `phone-b` 的第一個事件，代表的是 Casey 和這支手機的使用者 ID，所以 Casey 沒有存著使用者 ID（sync 的 SYNC-251.2）
+- **THEN** 這支手機再送一次建立邀請的請求，新的名片裡 Casey 的 `hasDevice` 是 `true`
+
 ### Requirement: SHARING-110.1 (manual) 掃 QR code 和分享連結
 
 WHEN 使用者在真的手機上把邀請交給別人，the mobile app SHALL 讓系統的分享畫面送出完整的邀請連結，並讓別支手機的相機掃 Invite 上的 QR code 時打開同一條連結。
@@ -2446,7 +2476,7 @@ WHEN 使用者在真的手機上把邀請交給別人，the mobile app SHALL 讓
 
 ### Requirement: SHARING-111.1 邀請的請求等不到回應時在 60 秒後放棄
 
-IF 準備邀請、撤回邀請或更新名片時送出的一個請求——註冊這支手機的請求也算——送出 60 秒之後還沒有收完回應，THEN the mobile app SHALL 放棄這個請求，把它當成沒有得到回應：準備邀請照 SHARING-104.1 和 SHARING-105.1，撤回照 SHARING-103.1，更新名片照 SHARING-109.1。放棄之後才到的回應不算數：不存邀請，不寫事件，Invite 顯示的也不變。這支手機之後送的請求不等被放棄的那一個。每個送出的請求各自算 60 秒：API 要求等待的時間（SHARING-28.1）不算在內，等過之後或校正時鐘之後再送的那一次重新算。
+IF 準備邀請、撤回邀請或更新名片時送出的一個請求——註冊這支手機的請求也算——送出 60 秒之後還沒有收完回應，THEN the mobile app SHALL 放棄這個請求，把它當成沒有得到回應：準備邀請照 SHARING-104.1 和 SHARING-105.1，撤回照 SHARING-103.1，更新名片照 SHARING-109.2。放棄之後才到的回應不算數：不存邀請，不寫事件，Invite 顯示的也不變。這支手機之後送的請求不等被放棄的那一個。每個送出的請求各自算 60 秒：API 要求等待的時間（SHARING-28.1）不算在內，等過之後或校正時鐘之後再送的那一次重新算。
 
 #### Scenario: 註冊一直沒有回應
 
@@ -2760,14 +2790,14 @@ WHEN Join Group 為一條寫法對的連結打開，而這支手機沒有存著�
 - **WHEN** API 還沒回答讀邀請的請求時按「Close」，之後 API 才回答
 - **THEN** Join Group 沒有再打開；這支手機沒有裝置身分，本機資料不變
 
-### Requirement: SHARING-125.1 讀到邀請之後顯示群組名稱和成員
+### Requirement: SHARING-125.2 讀到邀請之後顯示群組名稱和成員
 
-WHEN API 回傳邀請，它的名片用連結的字串導出的名片金鑰和名片的附加資料解得開（SHARING-95.1），而名片上不是 20 位以上的成員都有手機（SHARING-129.1），the mobile app SHALL 在 Join Group 由上而下顯示表單：群組名稱；名字欄位，無障礙名稱是「Your name」，帶入你的名字，沒有文字時顯示「Enter your name」；「Join as」；角色為 button、名稱為「New Member」的一列，名片上有 20 位以上的成員時沒有這一列（SHARING-129.1）；名片上的每位成員各一列，照名片的順序：沒有手機的成員是角色為 button、名稱是成員名稱的一列，有手機的成員那一列不是按鈕，顯示成員名稱和「Already joined」；「A member of this group has to approve your request.」；以及角色為 button、名稱為「Send Request」的按鈕。「New Member」和沒有手機的成員那幾列裡，同時最多選著一列（預設選哪一列見 SHARING-126.1 和 SHARING-129.1）：選著的那一列右邊有勾號的圖示，iOS 是 SF Symbol `checkmark`，Android 是 Material Symbols 的 `check`，無障礙狀態是 selected，其他列沒有勾號；按其中一列就改選它。
+WHEN API 回傳邀請，它的名片用連結的字串導出的名片金鑰和名片的附加資料解得開（SHARING-95.2），the mobile app SHALL 在 Join Group 由上而下顯示表單：群組名稱；名字欄位，無障礙名稱是「Your name」，帶入你的名字，沒有文字時顯示「Enter your name」；「Join as」；角色為 button、名稱為「New Member」的一列，名片上有 20 位以上的成員時沒有這一列（SHARING-129.2）；名片上的每位成員各一列，照名片的順序，每一列都是角色為 button 的按鈕：沒有手機的成員那一列顯示成員名稱，名稱是成員名稱；有手機的成員那一列顯示成員名稱和「Already joined」，名稱是成員名稱、逗號、空格和「Already joined」，選它是要接手這位成員（SHARING-320.1）；「A member of this group has to approve your request.」，選著有手機的成員時換成 SHARING-320.1 的那一句；以及角色為 button、名稱為「Send Request」的按鈕。「New Member」和成員那幾列裡，同時最多選著一列（預設選哪一列見 SHARING-126.1 和 SHARING-129.2）：選著的那一列右邊有勾號的圖示，iOS 是 SF Symbol `checkmark`，Android 是 Material Symbols 的 `check`，無障礙狀態是 selected，其他列沒有勾號；按其中一列就改選它。
 
 #### Scenario: Brisbane 的表單
 
 - **WHEN** 打開 Brisbane 的連結
-- **THEN** Join Group 由上而下是「Brisbane」、內容是「Dana」的名字欄位、「Join as」、「New Member」、「Taylor」和「Already joined」、「Casey」、「Blake」、「A member of this group has to approve your request.」和「Send Request」；「New Member」、「Casey」和「Blake」是按鈕，選著的是「New Member」；Taylor 那一列不是按鈕
+- **THEN** Join Group 由上而下是「Brisbane」、內容是「Dana」的名字欄位、「Join as」、「New Member」、「Taylor」和「Already joined」、「Casey」、「Blake」、「A member of this group has to approve your request.」和「Send Request」；「New Member」、「Taylor, Already joined」、「Casey」和「Blake」都是按鈕，選著的是「New Member」
 
 #### Scenario: 還沒有名字
 
@@ -2777,12 +2807,17 @@ WHEN API 回傳邀請，它的名片用連結的字串導出的名片金鑰和�
 #### Scenario: 每位成員都有手機
 
 - **WHEN** 打開 Tokyo 的連結
-- **THEN** 成員那幾列只有「New Member」，和不是按鈕的 Taylor 那一列
+- **THEN** 成員那幾列只有「New Member」，和名稱為「Taylor, Already joined」的按鈕
 
 #### Scenario: 改選
 
 - **WHEN** 在 Brisbane 的表單按「Casey」，再按「Blake」
 - **THEN** 先是只選著「Casey」，只有它那一列有勾號；再是只選著「Blake」，勾號換到它那一列
+
+#### Scenario: 選有手機的成員
+
+- **WHEN** 在 Brisbane 的表單按「Taylor, Already joined」那一列
+- **THEN** 只選著 Taylor 那一列，勾號在它那一列，「New Member」沒有勾號
 
 #### Scenario: 改名字不改你的名字
 
@@ -2791,7 +2826,7 @@ WHEN API 回傳邀請，它的名片用連結的字串導出的名片金鑰和�
 
 ### Requirement: SHARING-126.1 名字和沒有手機的成員同名時預設選他
 
-WHEN Join Group 顯示一個邀請的表單，而名片上的成員少於 20 位，the mobile app SHALL 預設選「New Member」；IF 你的名字和名片上一位沒有手機的成員同名，THEN SHALL 預設選那位成員，有幾位時選名片上最前面的那一位，名片上有 20 位以上的成員時也一樣（SHARING-129.1）。之後只有使用者按了才改選：修改名字欄位不改選著的那一列。
+WHEN Join Group 顯示一個邀請的表單，而名片上的成員少於 20 位，the mobile app SHALL 預設選「New Member」；IF 你的名字和名片上一位沒有手機的成員同名，THEN SHALL 預設選那位成員，有幾位時選名片上最前面的那一位，名片上有 20 位以上的成員時也一樣（SHARING-129.2）。之後只有使用者按了才改選：修改名字欄位不改選著的那一列。
 
 #### Scenario: 同名
 
@@ -2815,7 +2850,7 @@ WHEN Join Group 顯示一個邀請的表單，而名片上的成員少於 20 位
 
 ### Requirement: SHARING-127.1 名字空白或沒有選時停用 Send Request
 
-WHILE 名字欄位去掉頭尾空白後是空的，或沒有選著任何一列（SHARING-129.1），the mobile app SHALL 停用「Send Request」，按了沒有反應。
+WHILE 名字欄位去掉頭尾空白後是空的，或沒有選著任何一列（SHARING-129.2），the mobile app SHALL 停用「Send Request」，按了沒有反應。
 
 #### Scenario: 還沒有名字
 
@@ -2856,9 +2891,9 @@ IF 使用者按「Send Request」時選著「New Member」，而名字欄位的�
 - **WHEN** 在 Brisbane 的表單把名字欄位改成「Taylor」，選「Casey」，按「Send Request」
 - **THEN** 沒有這句話，申請送出了
 
-### Requirement: SHARING-129.1 名片上有 20 位成員時不能當新成員
+### Requirement: SHARING-129.2 名片上有 20 位成員時不能當新成員
 
-WHILE 名片上有 20 位以上的成員，the mobile app SHALL 在表單不顯示「New Member」那一列：名片上有沒有手機的成員時，在成員的下面顯示「A shared group can have up to 20 members. You can join as one of the members above.」，預設不選任何一列，除非你的名字和其中一位同名（SHARING-126.1）；名片上每位成員都有手機時，Join Group 的內容只有群組名稱和「This group is full. A shared group can have up to 20 members.」。名片上的成員少於 20 位時，SHALL 照常顯示「New Member」，不顯示這兩句話。
+WHILE 名片上有 20 位以上的成員，the mobile app SHALL 在表單不顯示「New Member」那一列，在成員的下面顯示一句話：名片上有沒有手機的成員時是「A shared group can have up to 20 members. You can join as one of the members above.」；名片上每位成員都有手機時是「This group is full. A shared group can have up to 20 members.」，成員那幾列照常是按鈕，選其中一位是要接手他（SHARING-320.1）。兩種都預設不選任何一列，除非你的名字和其中一位沒有手機的成員同名（SHARING-126.1）。名片上的成員少於 20 位時，SHALL 照常顯示「New Member」，不顯示這兩句話。
 
 #### Scenario: 20 位成員，兩位沒有手機
 
@@ -2873,7 +2908,12 @@ WHILE 名片上有 20 位以上的成員，the mobile app SHALL 在表單不顯�
 #### Scenario: 20 位成員都有手機
 
 - **WHEN** 名片上的 20 位成員都有手機
-- **THEN** Join Group 的內容只有群組名稱和「This group is full. A shared group can have up to 20 members.」，沒有名字欄位、成員和「Send Request」
+- **THEN** Join Group 顯示表單：群組名稱、名字欄位、「Join as」和 20 位成員各一列，都是名稱以「, Already joined」結尾的按鈕，下面是「This group is full. A shared group can have up to 20 members.」，沒有「New Member」；沒有選著任何一列，「Send Request」是停用的
+
+#### Scenario: 在都有手機的 20 位成員裡選一位
+
+- **WHEN** 接著按其中一位成員那一列
+- **THEN** 選著他那一列，「Send Request」可以按；那句話的下面是 SHARING-320.1 說對方的手機會失去存取權的那一句
 
 #### Scenario: 19 位成員
 
@@ -2927,7 +2967,7 @@ IF 系統交來寫法對的連結，而這支手機的本機資料替一個不�
 #### Scenario: 唯讀副本
 
 - **WHEN** Brisbane 在這支手機上是唯讀副本；別支手機替 Brisbane 建立了代號 B 的邀請，名片上有 Casey 的成員 ID；系統交來這個邀請的連結
-- **THEN** Join Group 顯示 Brisbane 的表單（SHARING-125.1），沒有關閉，也沒有打開 Brisbane 的畫面
+- **THEN** Join Group 顯示 Brisbane 的表單（SHARING-125.2），沒有關閉，也沒有打開 Brisbane 的畫面
 
 #### Scenario: 唯讀副本存著的邀請
 
@@ -2936,7 +2976,7 @@ IF 系統交來寫法對的連結，而這支手機的本機資料替一個不�
 
 ### Requirement: SHARING-131.2 已經申請過的連結顯示那個申請
 
-IF Join Group 為一條寫法對的連結打開，而本機資料存著這個代號的申請，THEN the mobile app SHALL 不顯示表單，讓 Join Group 顯示那個申請（SHARING-225.1），並替它問一次結果（SHARING-210.1）：送出了的顯示等待同意（SHARING-138.1），還沒送出的顯示還沒送出（SHARING-139.2）。IF 這個申請正在送出，也就是送出它的請求還沒有結果（SHARING-134.1），THEN 不管是從連結還是從申請的卡片（GROUPS-108.2）打開，Join Group 的內容 SHALL 只有「Sending request…」，沒有「Try Again」和「Cancel Request」，結果到了才照 SHARING-134.1、SHARING-139.2 或 SHARING-140.2 顯示：這樣同一個申請不會有兩個請求同時在路上，也不會在送出的請求還沒到 API 時被取消。
+IF Join Group 為一條寫法對的連結打開，而本機資料存著這個代號的申請，THEN the mobile app SHALL 不顯示表單，讓 Join Group 顯示那個申請（SHARING-225.1），並替它問一次結果（SHARING-210.2）：送出了的顯示等待同意（SHARING-138.1），還沒送出的顯示還沒送出（SHARING-139.2）。IF 這個申請正在送出，也就是送出它的請求還沒有結果（SHARING-134.2），THEN 不管是從連結還是從申請的卡片（GROUPS-108.2）打開，Join Group 的內容 SHALL 只有「Sending request…」，沒有「Try Again」和「Cancel Request」，結果到了才照 SHARING-134.2、SHARING-139.2 或 SHARING-140.2 顯示：這樣同一個申請不會有兩個請求同時在路上，也不會在送出的請求還沒到 API 時被取消。
 
 #### Scenario: 等待中再點連結
 
@@ -3011,9 +3051,9 @@ IF 讀邀請沒有得到回應——沒有網路、連不上 API，或 app 建�
 - **WHEN** API 拒絕讀邀請的請求，原因是請求太多，說要等 1,000 毫秒；之後過了 5 秒
 - **THEN** Join Group 顯示「Something went wrong. Try again later.」和「Try Again」；app 沒有自己再讀一次（SHARING-124.1），API 只收到那一個請求
 
-### Requirement: SHARING-134.1 按 Send Request 時存下申請並送出
+### Requirement: SHARING-134.2 按 Send Request 時存下申請並送出
 
-WHEN 使用者在表單按「Send Request」，而它沒有被 SHARING-127.1、SHARING-128.1 或 SHARING-141.1 擋下，the mobile app SHALL 依序做這些事：這支手機沒有裝置身分時先產生（SHARING-20.1）；把申請存進本機資料，是還沒送出的申請，名字是名字欄位去掉頭尾空白後的文字；再送送出申請的請求（SHARING-112.1），路徑帶著連結的代號，內容是 `{"request":"<申請的內容的十六進位>"}`（SHARING-135.1），還沒註冊過時先註冊（SHARING-22.1）。還沒有結果時，Join Group 的內容只有「Sending request…」。API 回答申請送出了之後，SHALL 把本機資料的這個申請記成送出了；Join Group 這時還顯示著這個申請，就改成顯示等待同意（SHARING-138.1）。送出的結果，不管是這一條還是 SHARING-139.2、SHARING-140.2 的，都照樣記進本機資料，但 Join Group 已經關閉，或已經換成別的連結時（SHARING-73.2），SHALL 不因為它而打開 Join Group，也不改 Join Group 顯示的。
+WHEN 使用者在表單按「Send Request」，而它沒有被 SHARING-127.1、SHARING-128.1、SHARING-141.2 或 SHARING-320.1 擋下，the mobile app SHALL 依序做這些事：這支手機沒有裝置身分時先產生（SHARING-20.1），授權失效時先換一個新的（SHARING-321.1）；把申請存進本機資料，是還沒送出的申請，名字是名字欄位去掉頭尾空白後的文字；再送送出申請的請求（SHARING-112.1），路徑帶著連結的代號，內容是 `{"request":"<申請的內容的十六進位>"}`（SHARING-135.2），還沒註冊過時先註冊（SHARING-22.1）。還沒有結果時，Join Group 的內容只有「Sending request…」。API 回答申請送出了之後，SHALL 把本機資料的這個申請記成送出了；Join Group 這時還顯示著這個申請，就改成顯示等待同意（SHARING-138.1）。送出的結果，不管是這一條還是 SHARING-139.2、SHARING-140.2 的，都照樣記進本機資料，但 Join Group 已經關閉，或已經換成別的連結時（SHARING-73.2），SHALL 不因為它而打開 Join Group，也不改 Join Group 顯示的。
 
 #### Scenario: 新手機第一次申請
 
@@ -3045,19 +3085,34 @@ WHEN 使用者在表單按「Send Request」，而它沒有被 SHARING-127.1、S
 - **WHEN** API 還沒回答送出 Brisbane 的申請的請求時，系統交來 Tokyo 的連結，之後 API 才回答
 - **THEN** Join Group 顯示 Tokyo 的表單，回答到了也不變；Brisbane 的申請在本機資料裡是送出了的
 
-### Requirement: SHARING-135.1 申請的內容用從連結的字串導出的金鑰加密
+### Requirement: SHARING-135.2 申請的內容用從連結的字串導出的金鑰加密
 
-WHEN 送送出申請的請求，the mobile app SHALL 讓申請的內容是申請的明文用申請金鑰加密的密文（SHARING-1.1）：申請金鑰從連結的字串那 32 bytes 導出，用途是 `shared-expense/invite/request/v1`，不給 salt（SHARING-12.1）；nonce 是 `expo-crypto` 給的 24 bytes，每次加密都是新的；附加資料是 `shared-expense/invite/request/v1`、一個換行（`0x0A`）、連結的代號、一個換行和這支手機的裝置 ID，以 UTF-8 編碼。申請的明文是一個 JSON 物件（JavaScript 的 `JSON.stringify`，沒有多餘的空白，以 UTF-8 編碼），依序有四個欄位：`name` 是申請的名字；`memberId` 是選的成員的成員 ID，選「New Member」時是 `null`；`userId` 是你的使用者 ID；`boxKey` 是 box 私鑰的公開金鑰（SHARING-7.1、SHARING-136.1），寫成 64 個小寫十六進位字元。JSON 物件後面 SHALL 補上空格（`0x20`），補到明文的 bytes 數是 256 的倍數，已經是 256 的倍數就不補：這樣 API 從密文的長度只看得出明文有幾個 256 bytes，名字在 71 bytes 以內時，看不出名字有多長，也看不出選的是新成員還是一位成員。
+WHEN 送送出申請的請求，the mobile app SHALL 讓申請的內容是申請的明文用申請金鑰加密的密文（SHARING-1.1）：申請金鑰從連結的字串那 32 bytes 導出，用途是 `shared-expense/invite/request/v1`，不給 salt（SHARING-12.1）；nonce 是 `expo-crypto` 給的 24 bytes，每次加密都是新的；附加資料是 `shared-expense/invite/request/v1`、一個換行（`0x0A`）、連結的代號、一個換行和這支手機的裝置 ID，以 UTF-8 編碼。申請的明文是一個 JSON 物件（JavaScript 的 `JSON.stringify`，沒有多餘的空白，以 UTF-8 編碼），依序有四個欄位：`name` 是申請的名字；`memberId` 是選的成員的成員 ID，選「New Member」時是 `null`；`userId` 是你的使用者 ID；`boxKey` 是 box 私鑰的公開金鑰（SHARING-7.1、SHARING-136.1），寫成 64 個小寫十六進位字元；要接手的申請（SHARING-320.1）在這四個欄位之後多第五個欄位 `takeover`，值是 `true`，別的申請沒有這個欄位。JSON 物件後面 SHALL 補上空格（`0x20`），補到明文的 bytes 數是 256 的倍數，已經是 256 的倍數就不補：這樣 API 從密文的長度只看得出明文有幾個 256 bytes。下面說的名字的長度，是 `JSON.stringify` 把名字寫成字串之後引號裡面的 bytes 數：`"` 和 `\` 各是兩個 bytes，換行這一類有簡寫的控制字元也是兩個，其他的控制字元是六個，別的字元是它的 UTF-8。不是要接手的申請，名字在 71 bytes 以內時明文都是 256 bytes，看不出名字有多長，也看不出選的是新成員還是一位成員。要接手的申請多 16 bytes：名字在 55 bytes 以內時，它的明文也是 256 bytes，API 看不出它要接手；名字是 56 到 71 bytes 時，它的明文是 512 bytes，別的申請要名字超過 71 bytes 才這麼長，所以 API 只知道這個申請要接手，或名字很長。
 
 #### Scenario: 當新成員
 
 - **WHEN** 送出申請
-- **THEN** 送出申請的請求內容是 `{"request":"<十六進位>"}`；用 S 導出的申請金鑰和上面的附加資料解開它，得到 256 bytes：`{"name":"Dana","memberId":null,"userId":"<這支手機的使用者 ID>","boxKey":"<這支手機 box 私鑰的公開金鑰>"}`，後面都是空格；密文是 297 bytes，它的第 2 到第 25 個 byte 是 `expo-crypto` 給的 24 bytes
+- **THEN** 送出申請的請求內容是 `{"request":"<十六進位>"}`；用 S 導出的申請金鑰和上面的附加資料解開它，得到 256 bytes：`{"name":"Dana","memberId":null,"userId":"<這支手機的使用者 ID>","boxKey":"<這支手機 box 私鑰的公開金鑰>"}`，後面都是空格，沒有 `takeover` 這個欄位；密文是 297 bytes，它的第 2 到第 25 個 byte 是 `expo-crypto` 給的 24 bytes
 
 #### Scenario: 選了成員
 
 - **WHEN** 在 Brisbane 的表單選「Casey」，按「Send Request」
-- **THEN** 解開的明文裡，`name` 是「Dana」，`memberId` 是 `6ec0bd7f-11c0-43da-975e-2a8ad9ebae0b`；密文一樣是 297 bytes
+- **THEN** 解開的明文裡，`name` 是「Dana」，`memberId` 是 `6ec0bd7f-11c0-43da-975e-2a8ad9ebae0b`，沒有 `takeover` 這個欄位；密文一樣是 297 bytes
+
+#### Scenario: 要接手
+
+- **WHEN** 名片上 Taylor 和 Casey 都有手機；在 Brisbane 的表單按「Taylor, Already joined」那一列，按「Send Request」
+- **THEN** 解開的明文是 256 bytes：`{"name":"Dana","memberId":"1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed","userId":"<這支手機的使用者 ID>","boxKey":"<這支手機 box 私鑰的公開金鑰>","takeover":true}`，後面都是空格；密文一樣是 297 bytes
+
+#### Scenario: 要接手時補到 256 的倍數
+
+- **WHEN** 要接手 Taylor，名字是 55 個「a」；或 56 個「a」
+- **THEN** 明文依序是 256 和 512 bytes：55 個「a」時 JSON 物件剛好 256 bytes，後面沒有空格
+
+#### Scenario: 名字裡有引號
+
+- **WHEN** 要接手 Taylor，名字是 27 個「"」和一個「a」；或 28 個「"」
+- **THEN** 明文依序是 256 和 512 bytes：每個「"」在 JSON 裡是兩個 bytes，前一個名字在引號裡是 55 bytes，後一個是 56 bytes；密文依序是 297 和 553 bytes
 
 #### Scenario: 補到 256 的倍數
 
@@ -3108,7 +3163,7 @@ WHILE Join Group 顯示一個送出了的申請，the mobile app SHALL 由上而
 
 ### Requirement: SHARING-139.2 送出沒有結果時留著還沒送出的申請
 
-IF 送出申請的請求沒有得到 API 的回答，被對簽名的請求的檢查拒絕（例如請求太多或時鐘，SHARING-31.2；內容太大除外，它照 SHARING-140.2），註冊沒成功，送請求失敗（例如 secure store 一時讀不了，SHARING-30.1），得到看不懂的回應，或 API 回答申請送出了、本機資料卻記不下來，THEN the mobile app SHALL 留著本機資料裡的申請，它仍是還沒送出的，並讓 Join Group 由上而下顯示：「Your request hasn't been sent.」；沒有得到回應時是「Connect to the internet and try again.」，其他情況是「Something went wrong. Try again later.」；角色為 button、名稱為「Try Again」的按鈕；和「Cancel Request」。按「Try Again」用同一個申請再送一次（SHARING-134.1），不再問名字和選擇。之後為還沒送出的申請打開 Join Group 時（SHARING-131.2、GROUPS-108.2），顯示「Your request hasn't been sent.」、「Try Again」和「Cancel Request」，沒有中間那一句。手機 app 不自己重送；API 其實已經收下的申請，手機在問結果時得知（SHARING-211.1）。
+IF 送出申請的請求沒有得到 API 的回答，被對簽名的請求的檢查拒絕（例如請求太多或時鐘，SHARING-31.2；內容太大除外，它照 SHARING-140.2），註冊沒成功，送請求失敗（例如 secure store 一時讀不了，SHARING-30.1），得到看不懂的回應，或 API 回答申請送出了、本機資料卻記不下來，THEN the mobile app SHALL 留著本機資料裡的申請，它仍是還沒送出的，並讓 Join Group 由上而下顯示：「Your request hasn't been sent.」；沒有得到回應時是「Connect to the internet and try again.」，其他情況是「Something went wrong. Try again later.」；角色為 button、名稱為「Try Again」的按鈕；和「Cancel Request」。按「Try Again」用同一個申請再送一次（SHARING-134.2），不再問名字和選擇。之後為還沒送出的申請打開 Join Group 時（SHARING-131.2、GROUPS-108.2），顯示「Your request hasn't been sent.」、「Try Again」和「Cancel Request」，沒有中間那一句。手機 app 不自己重送；API 其實已經收下的申請，手機在問結果時得知（SHARING-211.1）。
 
 #### Scenario: 沒有網路
 
@@ -3147,7 +3202,7 @@ IF 送出申請的請求沒有得到 API 的回答，被對簽名的請求的檢
 
 ### Requirement: SHARING-140.2 申請被拒絕時不留下申請
 
-IF 送出申請的請求被申請 API 拒絕，或因為內容太大被拒絕（SHARING-48.2）：這是對簽名的請求的檢查裡，唯一一種原樣再送也不會過的，THEN the mobile app SHALL 刪掉本機資料裡的這個申請，讓 Join Group 的內容只有一句話：原因是沒有這個邀請時，「This invite link can't be used. Ask the person who sent it to send it again.」；申請太多時，「Too many people are waiting to join this group. Try again later.」；內容不對或內容太大時，「Something went wrong. Try again later.」。原因是已經是成員時不刪：這支手機可能剛被同意，所以問一次結果（SHARING-210.1），照問到的處理：API 回答同意了就加入（SHARING-216.1）；仍說已經是成員就刪掉申請，Join Group 的內容只有「This phone is already in this group.」（SHARING-222.1）；問不到時申請留著，仍是還沒送出的，下次再問（SHARING-215.1），因為它可能已經被同意了；這時 Join Group 照 SHARING-139.2 顯示，中間那一句在問結果的請求沒有得到回應時是「Connect to the internet and try again.」，其他情況是「Something went wrong. Try again later.」。只有帶著原因的拒絕才算：沒有帶原因的 404 是看不懂的回應（SHARING-139.2）。
+IF 送出申請的請求被申請 API 拒絕，或因為內容太大被拒絕（SHARING-48.2）：這是對簽名的請求的檢查裡，唯一一種原樣再送也不會過的，THEN the mobile app SHALL 刪掉本機資料裡的這個申請，讓 Join Group 的內容只有一句話：原因是沒有這個邀請時，「This invite link can't be used. Ask the person who sent it to send it again.」；申請太多時，「Too many people are waiting to join this group. Try again later.」；內容不對或內容太大時，「Something went wrong. Try again later.」。原因是已經是成員時不刪：這支手機可能剛被同意，所以問一次結果（SHARING-210.2），照問到的處理：API 回答同意了就加入（SHARING-216.1）；仍說已經是成員就刪掉申請，Join Group 的內容只有「This phone is already in this group.」（SHARING-222.1）；問不到時申請留著，仍是還沒送出的，下次再問（SHARING-215.1），因為它可能已經被同意了；這時 Join Group 照 SHARING-139.2 顯示，中間那一句在問結果的請求沒有得到回應時是「Connect to the internet and try again.」，其他情況是「Something went wrong. Try again later.」。只有帶著原因的拒絕才算：沒有帶原因的 404 是看不懂的回應（SHARING-139.2）。
 
 #### Scenario: 邀請在送出之前被撤回
 
@@ -3179,14 +3234,14 @@ IF 送出申請的請求被申請 API 拒絕，或因為內容太大被拒絕（
 - **WHEN** API 拒絕送出申請的請求，原因是內容不對或內容太大
 - **THEN** Join Group 的內容只有「Something went wrong. Try again later.」；本機資料沒有申請
 
-### Requirement: SHARING-141.1 送不出申請時留在表單
+### Requirement: SHARING-141.2 送不出申請時留在表單
 
-IF 使用者按「Send Request」時這支手機授權失效（SHARING-29.1），裝置身分產生不了（SHARING-24.1），或申請存不進本機資料，THEN the mobile app SHALL 不發出網路請求，不留下申請，Join Group 仍顯示表單，名字欄位和選著的那一列都不變，並跳出標題是「Unable to Send Request」的提示框：授權失效時訊息是「This phone can't join a group.」，其他情況是「Something went wrong. Try again later.」。IF 使用者替還沒送出的申請按「Try Again」時這支手機授權失效，THEN SHALL 不發出網路請求，跳出同一個「This phone can't join a group.」的提示框，申請留著，Join Group 顯示的不變；這個申請之後只能取消（SHARING-143.2）。
+IF 使用者按「Send Request」時裝置身分產生不了（SHARING-24.1），授權失效的手機換不了新的裝置身分（SHARING-321.1），或申請存不進本機資料，THEN the mobile app SHALL 不發出網路請求，不留下申請，Join Group 仍顯示表單，名字欄位和選著的那一列都不變，並跳出標題是「Unable to Send Request」、訊息是「Something went wrong. Try again later.」的提示框。IF 使用者替還沒送出的申請按「Try Again」時，授權失效的手機換不了新的裝置身分，THEN SHALL 不發出網路請求，跳出同一個提示框，申請留著，Join Group 顯示的不變。授權失效本身不擋送出：這支手機照 SHARING-321.1 換一個新的裝置身分，再照常送出。
 
-#### Scenario: 授權失效
+#### Scenario: 授權失效的手機照常送出
 
 - **WHEN** 授權失效的手機打開 Brisbane 的連結，按「Send Request」
-- **THEN** 跳出「Unable to Send Request」，訊息是「This phone can't join a group.」；除了讀邀請，API 沒有收到請求；本機資料沒有申請，Join Group 仍顯示 Brisbane 的表單
+- **THEN** 沒有跳出提示框；API 在讀邀請之後收到註冊的請求和送出申請的請求（SHARING-321.1）；Join Group 顯示「Waiting for Approval」
 
 #### Scenario: secure store 寫不進去
 
@@ -3198,10 +3253,20 @@ IF 使用者按「Send Request」時這支手機授權失效（SHARING-29.1）�
 - **WHEN** 註冊好了的手機，本機資料寫不進去時按「Send Request」
 - **THEN** 跳出「Unable to Send Request」，訊息是「Something went wrong. Try again later.」；API 沒有收到送出申請的請求
 
+#### Scenario: 授權失效的手機換不了新的裝置身分
+
+- **WHEN** 授權失效的手機，secure store 寫不進去時打開 Brisbane 的連結，按「Send Request」
+- **THEN** 跳出「Unable to Send Request」，訊息是「Something went wrong. Try again later.」；除了讀邀請，API 沒有收到請求；這支手機仍是授權失效，裝置 ID 和之前一樣，本機資料沒有申請，Join Group 仍顯示 Brisbane 的表單
+
 #### Scenario: 按 Try Again 時授權失效
 
 - **WHEN** 沒有網路時按了「Send Request」，關閉 Join Group；之後這支手機的 secure store 裡沒有了它的 seed；有網路之後再打開 Brisbane 的連結，按「Try Again」
-- **THEN** 跳出「Unable to Send Request」，訊息是「This phone can't join a group.」；API 沒有收到請求；Join Group 仍顯示「Your request hasn't been sent.」、「Try Again」和「Cancel Request」，本機資料的申請還在
+- **THEN** 沒有跳出提示框；API 收到註冊的請求和送出申請的請求，兩個的裝置 ID 相同，不是這支手機原本的那一個；Join Group 顯示「Waiting for Approval」
+
+#### Scenario: 按 Try Again 時換不了新的裝置身分
+
+- **WHEN** 同樣的情況，按「Try Again」時 secure store 寫不進去
+- **THEN** 跳出「Unable to Send Request」，訊息是「Something went wrong. Try again later.」；API 沒有收到請求；Join Group 仍顯示「Your request hasn't been sent.」、「Try Again」和「Cancel Request」，本機資料的申請還在
 
 ### Requirement: SHARING-142.1 取消申請
 
@@ -3244,7 +3309,7 @@ WHEN 使用者在 Join Group 按「Cancel Request」，the mobile app SHALL 先�
 
 ### Requirement: SHARING-143.2 取消沒成功時申請還在
 
-IF 取消申請的請求沒有得到取消好了的回答，或 API 回答取消好了、本機資料卻存不進去，THEN the mobile app SHALL 留著本機資料裡的申請，Join Group 顯示的不變，並跳出標題是「Unable to Cancel Request」的提示框：沒有得到回應時訊息是「Connect to the internet and try again.」，其他情況是「Something went wrong. Try again later.」。之後可以再取消一次。IF 取消申請的請求被拒絕，原因是已經是成員（SHARING-117.2），THEN the mobile app SHALL 不跳出提示框，留著申請，替它問一次結果（SHARING-210.1），照問到的處理：成員在這之前同意了它，所以這支手機會加入（SHARING-216.1）；Join Group 關著時也一樣。取消的結果到的時候 Join Group 關著，或顯示的是別的連結或別的申請，SHALL 照樣照結果處理本機資料——取消好了就刪掉申請，沒成功就留著——但不跳出提示框，不打開也不關閉 Join Group，不改它顯示的；關過又為同一個申請打開了的 Join Group 不在這裡面，它照 SHARING-142.1 等同一次取消的結果。IF 這支手機授權失效（SHARING-29.1），THEN SHALL 不送請求，直接刪掉本機資料裡的這個申請並關閉 Join Group：它已經不能替那個裝置身分做任何事。
+IF 取消申請的請求沒有得到取消好了的回答，或 API 回答取消好了、本機資料卻存不進去，THEN the mobile app SHALL 留著本機資料裡的申請，Join Group 顯示的不變，並跳出標題是「Unable to Cancel Request」的提示框：沒有得到回應時訊息是「Connect to the internet and try again.」，其他情況是「Something went wrong. Try again later.」。之後可以再取消一次。IF 取消申請的請求被拒絕，原因是已經是成員（SHARING-117.2），THEN the mobile app SHALL 不跳出提示框，留著申請，替它問一次結果（SHARING-210.2），照問到的處理：成員在這之前同意了它，所以這支手機會加入（SHARING-216.1）；Join Group 關著時也一樣。取消的結果到的時候 Join Group 關著，或顯示的是別的連結或別的申請，SHALL 照樣照結果處理本機資料——取消好了就刪掉申請，沒成功就留著——但不跳出提示框，不打開也不關閉 Join Group，不改它顯示的；關過又為同一個申請打開了的 Join Group 不在這裡面，它照 SHARING-142.1 等同一次取消的結果。IF 這支手機授權失效（SHARING-29.1），THEN SHALL 不送請求，直接刪掉本機資料裡的這個申請並關閉 Join Group：它已經不能替那個裝置身分做任何事。
 
 #### Scenario: 沒有網路
 
@@ -3288,7 +3353,7 @@ IF 取消申請的請求沒有得到取消好了的回答，或 API 回答取消
 
 ### Requirement: SHARING-144.2 等待期間照常記帳，重新啟動之後申請還在
 
-WHILE 本機資料存著申請，the mobile app SHALL 照常讓使用者新增和修改個人和群組的資料，不因此發出網路請求；關閉 Join Group 不取消申請；重新啟動 app 之後申請還在，app 打開時只替它問結果（SHARING-210.1），不重送，也不取消。
+WHILE 本機資料存著申請，the mobile app SHALL 照常讓使用者新增和修改個人和群組的資料，不因此發出網路請求；關閉 Join Group 不取消申請；重新啟動 app 之後申請還在，app 打開時只替它問結果（SHARING-210.2），不重送，也不取消。
 
 #### Scenario: 等待中記帳
 
@@ -3418,7 +3483,7 @@ WHEN 成員手機送同意的請求，而它沒有被 SHARING-174.1 到 SHARING-
 #### Scenario: 進度是快照涵蓋的序號
 
 - **WHEN** Brisbane 有三個事件，S 涵蓋的序號是 2，Taylor 的手機用 cursor 3 同意 Casey
-- **THEN** 同意好了，E 的序號是 4；資料庫裡 Casey 的手機在 Brisbane 的進度是 cursor 2 和這時 API 的時間，所以清除不刪序號 3 和 4 的事件（SYNC-134.1）
+- **THEN** 同意好了，E 的序號是 4；資料庫裡 Casey 的手機在 Brisbane 的進度是 cursor 2 和這時 API 的時間，所以清除不刪序號 3 和 4 的事件（SYNC-134.3）
 
 #### Scenario: 被同意的手機再同意別人
 
@@ -3531,7 +3596,7 @@ IF 同意的請求帶的 `epoch` 不是群組現在的鑰匙世代，THEN the AP
 
 ### Requirement: SHARING-180.1 不是成員手機的手機不能列出、同意和拒絕
 
-IF 列出、同意或拒絕的請求打的群組沒有把這支手機記成成員手機，或沒有這個群組，THEN the API SHALL 拒絕，原因是不是成員（SYNC-49.1 的同一個原因）；這兩種情況的回應一模一樣，也不因那個群組有沒有邀請、有沒有那支手機的申請而不同，所以不是成員手機的手機問不出一個群組有誰在申請。申請的手機也不能替自己同意。
+IF 列出、同意或拒絕的請求打的群組沒有把這支手機記成成員手機，或沒有這個群組，THEN the API SHALL 拒絕，原因是不是成員（SYNC-49.3 的同一個原因）；這兩種情況的回應一模一樣，也不因那個群組有沒有邀請、有沒有那支手機的申請而不同，所以不是成員手機的手機問不出一個群組有誰在申請。申請的手機也不能替自己同意。
 
 #### Scenario: 不是成員手機
 
@@ -3681,7 +3746,7 @@ WHEN 被同意的手機下載那個群組的事件並得到一頁（SYNC-58.1）
 
 #### Scenario: 需要快照的回答
 
-- **WHEN** Taylor 的手機同意 Casey 之後，Brisbane 的事件在清除裡都刪了，群組清到的序號比 0 大；Casey 的手機從 cursor 0 下載 Brisbane 的事件
+- **WHEN** Brisbane 有一個事件，S 涵蓋的序號是 1；Taylor 的手機用 cursor 1 同意 Casey，再下載到 cursor 2；清除，那個事件刪了，群組清到的序號是 1；Casey 的手機從 cursor 0 下載 Brisbane 的事件
 - **THEN** 得到需要快照的回答（SYNC-136.2）；資料庫裡 B 仍剛好一份，Casey 的手機問結果仍得到同意了
 
 ### Requirement: SHARING-186.1 關於同意和拒絕，API 只存交接
@@ -3728,7 +3793,7 @@ WHEN 一支手機重送申請（SHARING-113.1）或取消申請（SHARING-117.2�
 
 ### Requirement: SHARING-190.2 同步之後和打開 Members 時列出申請
 
-WHEN 一個未封存的共同帳本的一次同步結束，而這次同步開頭的下載做完了（SYNC-69.2），或使用者打開它的 Members，the mobile app SHALL 列出它的申請：送列出申請的請求（SHARING-170.1），API 說之後還有時，帶著那一頁最後一個申請的裝置 ID 接著列（SHARING-171.1），到 API 說之後沒有為止；列完之後，收到的申請就是這一次讀得懂的那些（SHARING-191.1），取代上一次的。同步之後列不列，只看同步開頭的下載，也就是上傳之前的那些下載：它做完了，這次同步結束時就列出，之後的上傳沒有得到確認、上傳之後的下載（SYNC-160.2）沒有得到回應，或替別支成員手機上傳的快照（SYNC-166.1）沒有上傳好，都照列；同步開頭的下載沒有做完的同步不列出。IF 這支手機沒有存著這個共同帳本還沒到期的邀請，也就是校正後的時間比到期時間早的邀請，THEN the mobile app SHALL 不送列出的請求，收到的申請是空的：沒有邀請的字串，它解不開任何申請。IF 列出的請求沒有得到回應、被拒絕，或回應看不懂，THEN the mobile app SHALL 讓收到的申請和列出之前一樣，不顯示任何提示。封存的共同帳本不列出，收到的申請是空的。有申請正在處理的共同帳本（SHARING-202.1）也不列出，同步之後和打開 Members 時都一樣，所以處理到一半時收到的申請不會被換掉；處理完之後照 SHARING-199.1 到 SHARING-201.1，之後的同步和打開 Members 照常列出。
+WHEN 一個未封存的共同帳本的一次同步結束，而這次同步開頭的下載做完了（SYNC-69.2），或使用者打開它的 Members，the mobile app SHALL 列出它的申請：送列出申請的請求（SHARING-170.1），API 說之後還有時，帶著那一頁最後一個申請的裝置 ID 接著列（SHARING-171.1），到 API 說之後沒有為止；列完之後，收到的申請就是這一次讀得懂的那些（SHARING-191.2），取代上一次的。同步之後列不列，只看同步開頭的下載，也就是上傳之前的那些下載：它做完了，這次同步結束時就列出，之後的上傳沒有得到確認、上傳之後的下載（SYNC-160.2）沒有得到回應，或替別支成員手機上傳的快照（SYNC-166.1）沒有上傳好，都照列；同步開頭的下載沒有做完的同步不列出。IF 這支手機沒有存著這個共同帳本還沒到期的邀請，也就是校正後的時間比到期時間早的邀請，THEN the mobile app SHALL 不送列出的請求，收到的申請是空的：沒有邀請的字串，它解不開任何申請。IF 列出的請求沒有得到回應、被拒絕，或回應看不懂，THEN the mobile app SHALL 讓收到的申請和列出之前一樣，不顯示任何提示。封存的共同帳本不列出，收到的申請是空的。有申請正在處理的共同帳本（SHARING-202.1）也不列出，同步之後和打開 Members 時都一樣，所以處理到一半時收到的申請不會被換掉；處理完之後照 SHARING-199.1 到 SHARING-201.1，之後的同步和打開 Members 照常列出。
 
 #### Scenario: app 打開之後
 
@@ -3775,103 +3840,14 @@ WHEN 一個未封存的共同帳本的一次同步結束，而這次同步開頭
 - **WHEN** 收到的申請有 Dana 的；在她的選單按「Approve」，API 還沒回答同意的請求時，app 從背景回到前景並同步
 - **THEN** 從按下去到 API 回答之前，API 沒有收到列出申請的請求；回答同意好了之後才收到一個
 
-### Requirement: SHARING-290.2 群組的畫面或 Members 開著時，每隔一段時間再列出申請
+### Requirement: SHARING-191.2 用邀請的字串解開申請
 
-WHILE app 在前景，而使用者看到的是一個未封存的共同帳本的畫面，或它的 Members，the mobile app SHALL 每隔一段時間照 SHARING-190.2 再列出一次它的申請，不必同步，也不必關閉再打開：那個畫面成為使用者看到的畫面的 3 秒後是第一次；之後每一次在上一次結束的 3 秒後，那個畫面成為使用者看到的畫面滿 2 分鐘之後改成 30 秒後。這 3 秒和 2 分鐘還在兩個時候重新起算：畫面開著的時候群組才成為未封存的共同帳本（例如在它的畫面上按「Restore Group」還原它），從它成為的那一刻算起；使用者在 Members 按「Invite with Link」、Invite 開啟（SHARING-91.1）的時候，從按下去的那一刻算起，不等邀請準備好，也不管這個邀請是要新建立的還是本來就有的；關閉 Invite 的時候不重新起算。2 分鐘算的是經過的時間，使用者改手機的日期或時間不影響它。一次的結束，是它送的列出的請求都得到回應、被拒絕或被放棄（SHARING-204.1）的時候；沒有送請求的一次，到時候就結束。使用者看到的是群組的畫面，指選中的分頁的堆疊最上面是它，上面沒有蓋著別的畫面；使用者看到的是 Members，指 Members 蓋在群組的畫面上、上面沒有蓋著別的畫面，Invite（SHARING-98.1）顯示在 Members 裡的時候也算。Join Group 不屬於任何分頁，它開在這兩個畫面上面時，底下的畫面照樣算是使用者看到的。SHARING-190.2 不列出的時候，這裡到時候也不送請求：這支手機沒有存著這個共同帳本還沒到期的邀請，或它有申請正在處理（SHARING-202.1）；封存的共同帳本、唯讀副本（sync 的 SYNC-302.1）和還不是共同帳本的群組，它們的畫面和 Members 開著時都不送。IF 到時候這個共同帳本已經有一個列出的請求還沒有結束，例如打開 Members 時送的那一個，THEN the mobile app SHALL 這一次不送請求。列出沒有成功時照 SHARING-190.2：收到的申請不變，不顯示任何提示，下一次照常。WHEN 那個畫面不再是使用者看到的畫面——關閉 Members、回到 Groups 根畫面、換到別的分頁，或別的畫面蓋在它上面——或 app 進到背景，the mobile app SHALL 不再這樣列出；它再成為使用者看到的畫面，或 app 回到前景而它還是使用者看到的畫面時，從那一刻重新起算。那時已經送出、還沒有結束的列出的請求不放棄，它的結果照 SHARING-190.2 處理，但不讓停下的計時重新開始。這樣的列出不開始任何同步，不送事件 API 的請求；同步結束和打開 Members 時的列出（SHARING-190.2）照舊，不算在這裡的次數裡。
-
-#### Scenario: 群組的畫面開著時有人申請
-
-- **WHEN** Taylor 的手機存著 Brisbane 還沒到期的邀請，Brisbane 的畫面開著；Dana 申請當新成員；過了 2 秒，再過 1 秒
-- **THEN** 前 2 秒 API 沒有收到列出申請的請求；第 3 秒收到一個 `GET /groups/<Brisbane 的群組 ID>/requests`，畫面上出現「1 person wants to join」，這段時間 API 沒有收到事件 API 的請求
-
-#### Scenario: Members 開著時有人申請，後來又取消
-
-- **WHEN** Brisbane 的 Members 開著，沒有申請；Dana 申請當新成員，過了 3 秒；Dana 的手機取消申請，再過 3 秒
-- **THEN** 第一個 3 秒之後 Members 的「Requests」那一區有 Dana 那一列；第二個 3 秒之後沒有那一區；Members 一直開著
-
-#### Scenario: Invite 顯示在 Members 裡
-
-- **WHEN** 在 Brisbane 的 Members 按「Invite with Link」，Invite 顯示邀請的連結和 QR code；Dana 申請當新成員，過了 3 秒；按「Close」關閉 Invite
-- **THEN** 那 3 秒之後 API 多收到一個列出申請的請求；關閉 Invite 之後不必再等，Members 就有 Dana 那一列
-
-#### Scenario: 先每 3 秒，滿 2 分鐘之後每 30 秒
-
-- **WHEN** Brisbane 的 Members 開著 9 秒；另一次，Members 開著滿 2 分鐘之後再過 29 秒，再過 1 秒，再過 30 秒
-- **THEN** 那 9 秒裡 API 在打開時的那一個之外收到 3 個列出申請的請求；滿 2 分鐘之後的 29 秒裡沒有收到，再過 1 秒收到 1 個，再過 30 秒又收到 1 個
-
-#### Scenario: 上一次還沒有結束
-
-- **WHEN** Brisbane 的畫面開著，API 收下第 3 秒的那個列出的請求，一直不回答；過了 30 秒；API 回答了，再過 2 秒，再過 1 秒
-- **THEN** 那 30 秒裡 API 只收到那一個列出的請求；回答之後的 2 秒裡沒有收到，第 3 秒收到下一個
-
-#### Scenario: 打開 Members 時送的那一個還沒有結束
-
-- **WHEN** 打開 Brisbane 的 Members，API 收下打開時的那個列出的請求（SHARING-190.2），一直不回答；過了 30 秒
-- **THEN** API 只收到那一個列出的請求
-
-#### Scenario: 沒有還沒到期的邀請，或正在處理申請
-
-- **WHEN** Tokyo 是從來沒有邀請的共同帳本，它的 Members 開著 1 小時；另一次，Brisbane 的邀請過期之後，它的畫面開著 1 小時；另一次，在 Brisbane 的 Members 對 Dana 的申請按「Approve」，API 還沒回答同意的請求，過了 30 秒
-- **THEN** 三次 API 都沒有收到列出申請的請求
-
-#### Scenario: 封存的共同帳本、唯讀副本，和還不是共同帳本的群組
-
-- **WHEN** Brisbane 封存之後，在 Settings 的 Archived Groups 打開它的畫面和 Members，各開著 1 分鐘；另一次，Brisbane 成為唯讀副本之後，它的畫面和 Members 各開著 1 分鐘；另一次，還不是共同帳本的群組 Tokyo 的畫面和 Members 各開著 1 分鐘
-- **THEN** 前兩次 API 都沒有收到列出 Brisbane 的申請的請求；Tokyo 開著的時候手機沒有送出任何請求
-
-#### Scenario: 列出沒有成功
-
-- **WHEN** Brisbane 的 Members 開著，有 Dana 那一列；手機沒有網路，過了 6 秒；網路回來，Evan 也申請了，再過 3 秒
-- **THEN** 沒有網路的那 6 秒裡沒有跳出提示框，Members 仍有 Dana 那一列；網路回來 3 秒之後 Members 有 Dana 和 Evan 兩列
-
-#### Scenario: 離開畫面
-
-- **WHEN** Brisbane 的畫面開著；回到 Groups 根畫面，過了 1 分鐘；另一次，換到 Expenses 分頁，過了 1 分鐘；另一次，打開蓋在它上面的 Rename Group，過了 1 分鐘；之後各自回到 Brisbane 的畫面，過了 2 秒，再過 1 秒
-- **THEN** 離開的那 1 分鐘裡 API 都沒有收到列出申請的請求；回來之後的 2 秒裡沒有收到，第 3 秒收到一個
-
-#### Scenario: Members 被蓋住
-
-- **WHEN** Brisbane 的 Members 開著；打開蓋在它上面的 Rename Member，Dana 申請當新成員，過了 1 分鐘；按「Cancel」回到 Members，過了 2 秒，再過 1 秒
-- **THEN** 那 1 分鐘裡 API 沒有收到列出申請的請求；回到 Members 之後的 2 秒裡沒有收到，第 3 秒收到一個，Members 有 Dana 那一列
-
-#### Scenario: 畫面開著時才還原
-
-- **WHEN** Brisbane 封存之後，在 Settings 的 Archived Groups 打開它的畫面，開著 125 秒；在這個畫面上按「Restore Group」，過了 8 秒
-- **THEN** 還原之後的 8 秒裡 API 收到 2 個定時的列出申請的請求；存下還原之後開始的同步結束時自己列的那一個（SHARING-190.2）不算在內
-
-#### Scenario: 打開 Invite 時重新算
-
-- **WHEN** Brisbane 的 Members 開著 125 秒；按「Invite with Link」，Invite 開啟，顯示本來就有的邀請，過了 8 秒，再過 2 秒；Invite 開著滿 125 秒時按「Close」，過了 8 秒
-- **THEN** 開啟之後的 8 秒裡 API 收到 2 個列出申請的請求，再過 2 秒是 3 個；關閉之後的 8 秒裡沒有收到：下一個在開啟之後的第 150 秒
-
-#### Scenario: 改了手機的時間
-
-- **WHEN** Brisbane 的 Members 開著 1 分鐘；手機的時間被往後調 10 分鐘；過了 3.5 秒，再過 3 秒
-- **THEN** 這兩段各收到 1 個列出申請的請求：還是 3 秒一次
-
-#### Scenario: 離開之後才到的回應
-
-- **WHEN** Brisbane 的畫面開著，Dana 申請當新成員；API 收下第 3 秒的那個列出的請求，還沒回答時換到 Expenses 分頁；API 回答了，過了 1 分鐘；換回 Groups 分頁
-- **THEN** 那 1 分鐘裡 API 沒有再收到列出申請的請求；換回來時 Brisbane 的畫面上已經是「1 person wants to join」
-
-#### Scenario: 回來之後重新算 2 分鐘
-
-- **WHEN** Brisbane 的畫面開著滿 2 分鐘；換到 Expenses 分頁再換回來，過了 9 秒
-- **THEN** 那 9 秒裡 API 收到 3 個列出申請的請求
-
-#### Scenario: app 進到背景
-
-- **WHEN** Brisbane 的畫面開著，app 進到背景，過了 1 分鐘；app 回到前景，過了 2 秒，再過 1 秒
-- **THEN** 在背景的那 1 分鐘裡 API 沒有收到列出申請的請求；回到前景時開始的同步結束時列出一次（SHARING-190.2），之後的 2 秒裡沒有再收到，第 3 秒收到下一個
-
-### Requirement: SHARING-191.1 用邀請的字串解開申請
-
-WHEN 列出申請，the mobile app SHALL 用這支手機替這個共同帳本存著的、代號和那個申請相同的邀請的字串解開它：申請金鑰和附加資料照 SHARING-135.1，附加資料裡的裝置 ID 是 API 說的那個申請的裝置 ID。解開的明文去掉結尾的空格之後是一個 JSON 物件，`name` 是去掉頭尾空白後不是空的字串，`memberId` 是 `null` 或小寫的第 4 版 UUID，`userId` 是小寫的第 4 版 UUID，`boxKey` 是 64 個小寫十六進位字元、不是低階的 box 公開金鑰（SHARING-11.1），多出來的欄位不看：這樣的是讀得懂的申請，成為收到的申請，申請的名字是 `name` 去掉頭尾空白後的文字。
+WHEN 列出申請，the mobile app SHALL 用這支手機替這個共同帳本存著的、代號和那個申請相同的邀請的字串解開它：申請金鑰和附加資料照 SHARING-135.2，附加資料裡的裝置 ID 是 API 說的那個申請的裝置 ID。解開的明文去掉結尾的空格之後是一個 JSON 物件，`name` 是去掉頭尾空白後不是空的字串，`memberId` 是 `null` 或小寫的第 4 版 UUID，`userId` 是小寫的第 4 版 UUID，`boxKey` 是 64 個小寫十六進位字元、不是低階的 box 公開金鑰（SHARING-11.1），`takeover` 這個欄位沒有，或它的值是 `true` 而 `memberId` 不是 `null`，別的多出來的欄位不看：這樣的是讀得懂的申請，成為收到的申請，申請的名字是 `name` 去掉頭尾空白後的文字。`takeover` 是 `true` 的是要接手的申請（SHARING-135.2），沒有這個欄位的不是：手機 app 不照名冊猜一個申請是不是要接手，所以申請送出之後選的成員才有了手機時，它不會變成接手（SHARING-194.2）。
 
 #### Scenario: 當新成員
 
 - **WHEN** Dana 申請當新成員，列出申請
-- **THEN** 收到的申請有一個：名字是「Dana」，要當新成員；Members 上它那一列是「Dana」和「Wants to join as a new member」（GROUPS-131.1）
+- **THEN** 收到的申請有一個：名字是「Dana」，要當新成員；Members 上它那一列是「Dana」和「Wants to join as a new member」（GROUPS-131.2）
 
 #### Scenario: 選了成員
 
@@ -3883,9 +3859,19 @@ WHEN 列出申請，the mobile app SHALL 用這支手機替這個共同帳本存
 - **WHEN** Dana 的申請的明文另外有 `"note":"hi"`
 - **THEN** 它是收到的申請
 
+#### Scenario: 要接手
+
+- **WHEN** 新手機申請接手 Dana，列出申請
+- **THEN** 收到的申請有一個，是要接手的申請：Members 上它那一列是「Dana K.」和「Wants to take over Dana」（GROUPS-131.2）
+
+#### Scenario: takeover 寫得不對
+
+- **WHEN** 申請解得開，明文的 `takeover` 是 `false`、文字 `yes`、數字 1 或 `null`；或 `takeover` 是 `true` 而 `memberId` 是 `null`
+- **THEN** 每一種都不是收到的申請，手機各替它送一個拒絕的請求（SHARING-192.1）
+
 ### Requirement: SHARING-192.1 讀不懂的申請不顯示，並替它送拒絕
 
-IF 列出的一個申請用那個邀請的字串解不開（SHARING-3.1），或解開的不是 SHARING-191.1 說的內容，THEN the mobile app SHALL 不把它當成收到的申請，並替它送拒絕的請求（SHARING-172.1），網址的 `request` 是列出的那一份內容的 SHA-256，不問使用者，也不顯示任何提示：只知道代號、沒有連結的字串的人塞進來的申請，才不會一直佔著邀請的 20 個位置。拒絕沒成功時不再試，下次列出時它還在就再送。IF 申請的密文是這支手機不認得的格式版本（SHARING-4.2），或這支手機沒有存著那個代號的邀請，THEN the mobile app SHALL 不顯示它，也不替它送拒絕：別的成員的手機可能讀得懂。
+IF 列出的一個申請用那個邀請的字串解不開（SHARING-3.1），或解開的不是 SHARING-191.2 說的內容，THEN the mobile app SHALL 不把它當成收到的申請，並替它送拒絕的請求（SHARING-172.1），網址的 `request` 是列出的那一份內容的 SHA-256，不問使用者，也不顯示任何提示：只知道代號、沒有連結的字串的人塞進來的申請，才不會一直佔著邀請的 20 個位置。拒絕沒成功時不再試，下次列出時它還在就再送。IF 申請的密文是這支手機不認得的格式版本（SHARING-4.2），或這支手機沒有存著那個代號的邀請，THEN the mobile app SHALL 不顯示它，也不替它送拒絕：別的成員的手機可能讀得懂。
 
 #### Scenario: 解不開的申請
 
@@ -3926,9 +3912,9 @@ The mobile app SHALL 不把收到的申請寫進本機資料：申請的名字�
 - **WHEN** 接著手機沒有網路，重新啟動 app，打開 Brisbane 的畫面和 Members
 - **THEN** 沒有申請的按鈕，也沒有申請那一區
 
-### Requirement: SHARING-194.1 不能同意的申請
+### Requirement: SHARING-194.2 不能同意的申請
 
-WHILE 收到的申請是下面任何一種，the mobile app SHALL 不讓它被同意：它的選單沒有「Approve」，內容是那個原因的那一句（GROUPS-132.1），照本機資料現在的樣子判斷，依序看最前面符合的。選的成員不是這個共同帳本的成員，例如被移出了：「The member this request chose is no longer in this group. This request can't be approved.」。選的成員是你自己：「You're already in this group as <成員名稱>. This request can't be approved.」。選的成員已經有手機，也就是存著使用者 ID（SYNC-251.2）：「<成員名稱> has already joined from another phone. This request can't be approved.」。要當新成員，而共同帳本已經有 20 位以上的成員（GROUPS-105.1）：「A shared group can have up to 20 members. This request can't be approved.」。要當新成員，而申請的名字和一位成員同名（groups），有沒有手機的都算：「This group already has a member named <成員名稱>. This request can't be approved.」。你自己的成員從建立群組或加入起就存著你的使用者 ID，名冊裡還沒有這支手機的紀錄時也一樣，所以選了一位有手機的成員的申請，在每一支成員手機上都不能同意。同意的人不能替它改選：申請的手機問結果時會發現，並請使用者重選（SHARING-212.1）。
+WHILE 收到的申請是下面任何一種，the mobile app SHALL 不讓它被同意：它的選單沒有「Approve」，內容是那個原因的那一句（GROUPS-132.2），照本機資料現在的樣子判斷，依序看最前面符合的。選的成員不是這個共同帳本的成員，例如被移出了：「The member this request chose is no longer in this group. This request can't be approved.」。選的成員是你自己，要接手的申請也一樣：「You're already in this group as <成員名稱>. This request can't be approved.」。不是要接手的申請，而選的成員已經有手機，也就是存著使用者 ID，或名冊裡有別支手機的紀錄代表他，不看那筆紀錄的使用者 ID（SYNC-251.2，和名片的 `hasDevice` 同一個定義，SHARING-95.2）：「<成員名稱> has already joined from another phone. This request can't be approved.」。要接手的申請，而名冊裡沒有別支手機的紀錄代表選的成員（SYNC-251.2，不看那筆紀錄的使用者 ID）：「<成員名稱> hasn't joined from a phone, so there is nothing to take over. This request can't be approved.」。要當新成員，而共同帳本已經有 20 位以上的成員（GROUPS-105.1）：「A shared group can have up to 20 members. This request can't be approved.」。要當新成員，而申請的名字和一位成員同名（groups），有沒有手機的都算：「This group already has a member named <成員名稱>. This request can't be approved.」。那個申請的邀請是這支手機要撤回、還沒有撤回成的，也就是它建立的時間戳記比名冊裡某一筆不代表任何人的紀錄的「代表」的時間戳記早（SHARING-284.1）：「This invite is no longer valid. Ask them to request again with a new link. This request can't be approved.」；離開的手機知道那條連結，那次離開之前送來的申請也不再算數，不管是不是要接手。要接手的申請，選的成員是別支手機代表的成員、又不是你自己，邀請也不是要撤回的，才可以同意，同意它是接手（SHARING-322.1）。你自己的成員從建立群組或加入起就存著你的使用者 ID，名冊裡還沒有這支手機的紀錄時也一樣，所以選了一位有手機的成員、卻不是要接手的申請，在每一支成員手機上都不能同意；要接手你的申請，要別的成員的手機才能同意。同意的人不能替它改選，也不能把它改成接手或改成不是接手：申請的手機問結果時會發現，並請使用者重選（SHARING-212.2）。
 
 #### Scenario: 選的成員已經有手機
 
@@ -3960,9 +3946,54 @@ WHILE 收到的申請是下面任何一種，the mobile app SHALL 不讓它被�
 - **WHEN** Dana 申請當新成員，名字是「Dana」
 - **THEN** 選單的內容是「They'll see this group's expenses and can add and change them.」，按鈕是「Approve」、「Decline」和「Cancel」
 
-### Requirement: SHARING-195.2 按 Approve 時同步、上傳快照，再送同意
+#### Scenario: 要接手別支手機代表的成員
 
-WHEN 使用者在申請的選單按「Approve」，the mobile app SHALL 依序做這些事，前一步沒做成就不做下一步：同步這個共同帳本（SYNC-68.2），這次同步上傳了事件時再同步一次，讓這支手機的 cursor 到自己剛上傳的事件之後：第一次同步上傳之後的下載（SYNC-160.2）沒有得到回應時也照樣再同步，同步做成了沒有，只看最後這一次：它開頭的下載做完了，而且它不是停在一個沒有得到回應的請求，就是做成了（SHARING-200.2）；然後在同一個 SQLite transaction 裡，照那一刻的本機資料再看一次這個申請能不能同意（SHARING-194.1）、記下這支手機在這個共同帳本的 cursor、備好同意要寫下的事件（SHARING-196.2），並讀出快照的內容（SHARING-197.1、SYNC-114.3）；替申請的手機上傳那份快照；送同意的請求（SHARING-173.2），路徑帶著群組 ID 和申請的裝置 ID，`request` 是選單打開時那一列的申請的內容的 SHA-256，`cursor` 是那個 transaction 裡記下的 cursor，也就是那份快照涵蓋的序號，`snapshotId` 是剛上傳的那份快照的，`epoch` 是這支手機在這個共同帳本的鑰匙世代，`senderKey` 和 `box` 照 SHARING-198.1。所以檢查、事件、快照和 `cursor` 是同一刻的：這之後別的同步——app 回到前景，或存下變更——讓這支手機的 cursor 往前了，送出的仍是記下的那一個，API 就說沒有跟上（SHARING-176.1），這支手機照 SHARING-200.2 再看一次，不會照它沒有檢查過的資料同意。`request` 指名的是成員看到的那一份：申請的手機在選單打開之後換了內容，API 就說沒有這個申請（SHARING-174.1）。上傳快照和送同意的請求的這段時間，這個共同帳本照常同步（SYNC-88.1、SYNC-89.2），不等同意做完。API 回答同意好了之前，本機資料不因為這次同意而變：沒有多的成員、名冊紀錄和待上傳的事件。
+- **WHEN** 新手機申請接手 Dana，點那一列
+- **THEN** 選單的內容是「Dana K. wants to take over Dana. Dana's current phone will lose access to this group right away.」，按鈕是「Approve」、「Decline」和「Cancel」（GROUPS-132.2）
+
+#### Scenario: 要接手你自己
+
+- **WHEN** 新手機的申請要接手的是 Taylor，也就是這支手機自己的成員；點那一列
+- **THEN** 選單的內容是「You're already in this group as Taylor. This request can't be approved.」，按鈕只有「Decline」和「Cancel」
+
+#### Scenario: 要接手的成員沒有手機
+
+- **WHEN** 新手機的申請要接手的是沒有手機的 Casey
+- **THEN** 選單的內容是「Casey hasn't joined from a phone, so there is nothing to take over. This request can't be approved.」，沒有「Approve」
+
+#### Scenario: 要接手的成員的手機離開了
+
+- **WHEN** 新手機申請接手 Dana；之後這支手機下載到 Dana 的手機退出、Dana 被移出群組的事件，而撤回那個邀請的請求還沒有成功（SHARING-284.1），所以申請還列著
+- **THEN** 選單的內容是「The member this request chose is no longer in this group. This request can't be approved.」，沒有「Approve」
+
+#### Scenario: 申請送出之後選的成員才有了手機
+
+- **WHEN** Dana 的手機還沒加入時，新手機申請當沒有手機的 Casey，不是要接手；之後另一支手機被同意代表 Casey，這支手機套用了它的名冊紀錄
+- **THEN** 選單的內容是「Casey has already joined from another phone. This request can't be approved.」，沒有「Approve」：它沒有變成接手
+
+#### Scenario: 選的成員的手機用的是你的使用者 ID
+
+- **WHEN** 名冊紀錄 `phone-b` 代表 Casey，使用者 ID 和這支手機的一樣，所以 Members 上 Casey 那一列沒有第二行；Dana 申請當 Casey，不是要接手；另一支新手機申請接手 Casey
+- **THEN** Dana 的選單的內容是「Casey has already joined from another phone. This request can't be approved.」，沒有「Approve」；要接手 Casey 的那個申請的選單有「Approve」
+
+#### Scenario: 要接手的成員的手機離開了，邀請已經撤回
+
+- **WHEN** 新手機申請接手 Dana；之後這支手機下載到 Dana 的手機退出、Dana 被移出群組的事件，同步結束時撤回了那個邀請（SHARING-284.1）
+- **THEN** Members 沒有申請那一區：那個申請跟著邀請不在了（SHARING-190.2）
+
+#### Scenario: 邀請等著被撤回
+
+- **WHEN** 兩支新手機 N 和 X 都申請接手 Dana；這支手機同意了 N 的，接手好了，名冊裡 Dana 的舊手機不代表任何人；之後撤回那個邀請的請求一直沒有成功，X 的申請還列著，點它那一列
+- **THEN** 選單的內容是「This invite is no longer valid. Ask them to request again with a new link. This request can't be approved.」，按鈕只有「Decline」和「Cancel」；N 仍是代表 Dana 的手機
+
+#### Scenario: 一般的申請，邀請等著被撤回
+
+- **WHEN** Dana 申請當新成員，選單開著；這支手機同步到另一支成員手機離開的事件，撤回那個邀請的請求沒有成功；按「Approve」
+- **THEN** 跳出「Unable to Approve」，訊息是「This invite is no longer valid. Ask them to request again with a new link. This request can't be approved.」；API 沒有收到快照的分塊和同意的請求，Dana 的手機不是成員手機
+
+### Requirement: SHARING-195.3 按 Approve 時同步、上傳快照，再送同意
+
+WHEN 使用者在不是要接手的申請的選單按「Approve」，the mobile app SHALL 依序做這些事，前一步沒做成就不做下一步（要接手的申請照 SHARING-322.1，它最後送的是接手的請求）：同步這個共同帳本（SYNC-68.3），這次同步上傳了事件時再同步一次，讓這支手機的 cursor 到自己剛上傳的事件之後：第一次同步上傳之後的下載（SYNC-160.2）沒有得到回應時也照樣再同步，同步做成了沒有，只看最後這一次：它開頭的下載做完了，而且它不是停在一個沒有得到回應的請求，就是做成了（SHARING-200.2）；然後在同一個 SQLite transaction 裡，照那一刻的本機資料再看一次這個申請能不能同意（SHARING-194.2）、記下這支手機在這個共同帳本的 cursor、備好同意要寫下的事件（SHARING-196.2），並讀出快照的內容（SHARING-197.1、SYNC-114.3）；替申請的手機上傳那份快照；送同意的請求（SHARING-173.2），路徑帶著群組 ID 和申請的裝置 ID，`request` 是選單打開時那一列的申請的內容的 SHA-256，`cursor` 是那個 transaction 裡記下的 cursor，也就是那份快照涵蓋的序號，`snapshotId` 是剛上傳的那份快照的，`epoch` 是這支手機在這個共同帳本的鑰匙世代，`senderKey` 和 `box` 照 SHARING-198.1。所以檢查、事件、快照和 `cursor` 是同一刻的：這之後別的同步——app 回到前景，或存下變更——讓這支手機的 cursor 往前了，送出的仍是記下的那一個，API 就說沒有跟上（SHARING-176.1），這支手機照 SHARING-200.2 再看一次，不會照它沒有檢查過的資料同意。`request` 指名的是成員看到的那一份：申請的手機在選單打開之後換了內容，API 就說沒有這個申請（SHARING-174.1）。上傳快照和送同意的請求的這段時間，這個共同帳本照常同步（SYNC-88.1、SYNC-89.4），不等同意做完。API 回答同意好了之前，本機資料不因為這次同意而變：沒有多的成員、名冊紀錄和待上傳的事件。
 
 #### Scenario: 同意 Dana
 
@@ -4063,7 +4094,7 @@ WHEN 送同意的請求，the mobile app SHALL 讓 `box` 是這樣裝的 box（S
 
 ### Requirement: SHARING-199.1 API 回答同意好了之後同步，新成員才進到本機資料
 
-WHEN API 回答同意好了，the mobile app SHALL 同步這個共同帳本一次，下載到自己剛才送出的事件並照常套用（SYNC-28.3），新成員和名冊紀錄是這時才存進本機資料的；再列出申請（SHARING-190.2）。之後 Members 列出新成員，有手機的成員顯示「Joined」（GROUPS-24.5），名片也照新的成員更新（SHARING-109.1）。
+WHEN API 回答同意好了，the mobile app SHALL 同步這個共同帳本一次，下載到自己剛才送出的事件並照常套用（SYNC-28.3），新成員和名冊紀錄是這時才存進本機資料的；再列出申請（SHARING-190.2）。之後 Members 列出新成員，有手機的成員顯示「Joined」（GROUPS-24.5），名片也照新的成員更新（SHARING-109.2）。
 
 #### Scenario: 同意 Dana 之後
 
@@ -4077,7 +4108,7 @@ WHEN API 回答同意好了，the mobile app SHALL 同步這個共同帳本一�
 
 ### Requirement: SHARING-200.2 同意沒成功時說明原因，申請還在
 
-IF 同意沒有做完，THEN the mobile app SHALL 不因此改本機資料，收到的申請還在，並跳出標題是「Unable to Approve」的提示框，訊息依原因：同意之前最後那一次同步停在一個沒有得到回應的請求，或替申請的手機上傳快照、送同意的請求沒有得到回應時，「Connect to the internet and try again.」；API 拒絕同意，原因是沒有這個申請時，「This request has already been answered.」，並再列出申請（SHARING-190.2），別的成員處理過了、申請的手機取消了或換了內容都是這樣；原因是成員手機滿了時，「This group is full. A shared group can have up to 20 members.」；同步之後這支手機已經沒有那個申請的邀請時——同步帶來了撤回，或它照校正後的時間到期了——不上傳快照也不送同意，訊息是「This request has already been answered.」，並再列出申請（SHARING-190.2），所以它不再是收到的申請：邀請不再有效時 API 不再存著它的申請（SHARING-174.1）；同步之後這個申請變成不能同意時，SHARING-194.1 那個原因的那一句；其他情況——最後那一次同步開頭的下載得到了回應卻沒有做完、同步之後還有待上傳的事件、沒有群組鑰匙、替申請的手機上傳的快照太大或存滿了、別的拒絕和看不懂的回應——「Something went wrong. Try again later.」。最後那一次同步，是 SHARING-195.2 的第二次同步，沒有第二次時就是第一次；它的請求，是同步開頭的下載、落後時下載給這支手機的快照（SYNC-164.1）、上傳事件，和上傳之後的下載（SYNC-160.2）。它停在一個沒有得到回應的請求，是這些請求裡它送的最後一個沒有得到回應：下載和下載快照沒有得到回應時，同步就到此為止；上傳的一批沒有得到回應時，這次同步前面沒有別的一批得到確認，也到此為止，前面有一批得到確認，就還會照 SYNC-160.2 再下載，那個下載得到了回應，這次同步就不是停在沒有得到回應的請求，這時還有待上傳的事件，照其他情況。最後那一次同步上傳之後的下載得到了回應、卻不是一頁時（SYNC-160.2），同意照常做下去：這支手機的 cursor 還沒有涵蓋它剛上傳的事件，API 說沒有跟上時照下面再同步、再送。同步最後替別支成員手機上傳的快照（SYNC-166.1）不是為了這次同意：它沒有得到回應、被拒絕、太大或存滿了，同意都照常做下去，不跳出提示框。IF API 拒絕同意，原因是沒有跟上，THEN the mobile app SHALL 不跳出提示框，再同步，再照 SHARING-195.2 在同一個 transaction 裡看一次能不能同意並記下 cursor，用同一份快照和同樣的事件再送同意的請求，`cursor` 是這次記下的；這時不能同意了就不再送，訊息是 SHARING-194.1 那個原因的那一句。一次同意這樣最多再送兩次，第三次還是沒有跟上，就照其他情況。IF 原因是沒有快照，THEN the mobile app SHALL 重新上傳一份快照再送一次，再被拒絕就照其他情況。
+IF 同意沒有做完，THEN the mobile app SHALL 不因此改本機資料，收到的申請還在，並跳出標題是「Unable to Approve」的提示框，訊息依原因：同意之前最後那一次同步停在一個沒有得到回應的請求，或替申請的手機上傳快照、送同意的請求沒有得到回應時，「Connect to the internet and try again.」；API 拒絕同意，原因是沒有這個申請時，「This request has already been answered.」，並再列出申請（SHARING-190.2），別的成員處理過了、申請的手機取消了或換了內容都是這樣；原因是成員手機滿了時，「This group is full. A shared group can have up to 20 members.」；同步之後這支手機已經沒有那個申請的邀請時——同步帶來了撤回，或它照校正後的時間到期了——不上傳快照也不送同意，訊息是「This request has already been answered.」，並再列出申請（SHARING-190.2），所以它不再是收到的申請：邀請不再有效時 API 不再存著它的申請（SHARING-174.1）；同步之後這個申請變成不能同意時，SHARING-194.2 那個原因的那一句；其他情況——最後那一次同步開頭的下載得到了回應卻沒有做完、同步之後還有待上傳的事件、沒有群組鑰匙、替申請的手機上傳的快照太大或存滿了、別的拒絕和看不懂的回應——「Something went wrong. Try again later.」。最後那一次同步，是 SHARING-195.3 的第二次同步，沒有第二次時就是第一次；它的請求，是同步開頭的下載、落後時下載給這支手機的快照（SYNC-164.1）、上傳事件，和上傳之後的下載（SYNC-160.2）。它停在一個沒有得到回應的請求，是這些請求裡它送的最後一個沒有得到回應：下載和下載快照沒有得到回應時，同步就到此為止；上傳的一批沒有得到回應時，這次同步前面沒有別的一批得到確認，也到此為止，前面有一批得到確認，就還會照 SYNC-160.2 再下載，那個下載得到了回應，這次同步就不是停在沒有得到回應的請求，這時還有待上傳的事件，照其他情況。最後那一次同步上傳之後的下載得到了回應、卻不是一頁時（SYNC-160.2），同意照常做下去：這支手機的 cursor 還沒有涵蓋它剛上傳的事件，API 說沒有跟上時照下面再同步、再送。同步最後替別支成員手機上傳的快照（SYNC-166.1）不是為了這次同意：它沒有得到回應、被拒絕、太大或存滿了，同意都照常做下去，不跳出提示框。IF API 拒絕同意，原因是沒有跟上，THEN the mobile app SHALL 不跳出提示框，再同步，再照 SHARING-195.3 在同一個 transaction 裡看一次能不能同意並記下 cursor，用同一份快照和同樣的事件再送同意的請求，`cursor` 是這次記下的；這時不能同意了就不再送，訊息是 SHARING-194.2 那個原因的那一句。一次同意這樣最多再送兩次，第三次還是沒有跟上，就照其他情況。IF 原因是沒有快照，THEN the mobile app SHALL 重新上傳一份快照再送一次，再被拒絕就照其他情況。
 
 #### Scenario: 沒有網路
 
@@ -4220,9 +4251,9 @@ IF 列出申請、同意、拒絕或問結果時送出的一個請求送出 60 �
 - **WHEN** 列出申請的請求一直沒有回答，過了 65 秒之後使用者再打開 Members；或 Dana 的手機問結果的請求一直沒有回答，過了 65 秒之後再打開那個申請
 - **THEN** 都再送一個新的請求，不等原本的那一個；沒有跳出提示框
 
-### Requirement: SHARING-210.1 app 打開和打開申請時問結果
+### Requirement: SHARING-210.2 app 打開和打開申請時問結果
 
-WHEN app 打開（sync：啟動，或從背景回到前景），the mobile app SHALL 替本機資料裡每個還沒送出、等待同意、要重選，或同意了還沒加入好的申請各問一次結果；WHEN Join Group 為這樣的一個申請打開（從連結，SHARING-131.2；或從申請的卡片，GROUPS-108.2），或使用者在同意了還沒加入好的申請按「Try Again」（SHARING-221.1），SHALL 替那個申請問一次。問結果是送問結果的請求（SHARING-183.1），路徑帶著那個申請的代號；它不重送申請，也不取消。這些時候不問：這支手機授權失效（SHARING-29.1）；app 建置時沒有給 API 的網址；那個申請正在送出或正在取消（SHARING-134.1、SHARING-142.1）；那個申請已經在問結果或加入中，這時等的是同一次的結果。被拒絕和邀請不再有效的申請不問。還沒有結果時，Join Group 和申請的卡片顯示的和問之前一樣。
+WHEN app 打開（sync：啟動，或從背景回到前景），the mobile app SHALL 替本機資料裡每個還沒送出、等待同意、要重選，或同意了還沒加入好的申請各問一次結果；匯入完成後回到 app 載入後的樣子（backup 的 BACKUP-14.1）不算 app 打開，匯入不連任何伺服器（BACKUP-11.2），所以匯出檔帶來的申請到 app 下一次打開才問；WHEN Join Group 為這樣的一個申請打開（從連結，SHARING-131.2；或從申請的卡片，GROUPS-108.2），或使用者在同意了還沒加入好的申請按「Try Again」（SHARING-221.1），SHALL 替那個申請問一次。問結果是送問結果的請求（SHARING-183.1），路徑帶著那個申請的代號；它不重送申請，也不取消。這些時候不問：這支手機授權失效（SHARING-29.1）；app 建置時沒有給 API 的網址；那個申請正在送出或正在取消（SHARING-134.2、SHARING-142.1）；那個申請已經在問結果或加入中，這時等的是同一次的結果。被拒絕和邀請不再有效的申請不問。還沒有結果時，Join Group 和申請的卡片顯示的和問之前一樣。
 
 #### Scenario: 重新啟動 app
 
@@ -4254,83 +4285,19 @@ WHEN app 打開（sync：啟動，或從背景回到前景），the mobile app S
 - **WHEN** 這支手機授權失效；或 app 建置時沒有給 API 的網址；或 API 還沒回答送出申請的請求；重新啟動 app，或打開那個申請
 - **THEN** API 沒有收到問結果的請求
 
+#### Scenario: 匯入之後
+
+- **WHEN** API 沒有房間；送出申請之後關閉 Join Group，匯出資料；匯入剛才的匯出檔，裡面那個申請仍在等待同意，app 回到載入後的樣子；過了一小時；之後 app 到過背景又回來
+- **THEN** 匯入之後的那一小時，API 沒有收到問結果的請求；回到前景時收到一個（API 有房間時，門鈴連線接上時還會再問一次，SHARING-393.2）
+
 #### Scenario: 已經在問
 
 - **WHEN** API 還沒回答問結果的請求時，關閉 Join Group 再打開那個申請
 - **THEN** API 沒有多收到問結果的請求
 
-### Requirement: SHARING-291.1 Join Group 顯示等待同意的申請時，每隔一段時間再問結果
-
-WHILE app 在前景，而 Join Group 顯示一個等待同意的申請（SHARING-138.1），the mobile app SHALL 每隔一段時間照 SHARING-210.1 替那個申請再問一次結果，並照問到的處理（SHARING-211.1 到 SHARING-221.1），不必關閉 Join Group 再打開，也不必離開 app 再回來：Join Group 開始顯示它在等待同意的 3 秒後是第一次；之後每一次在上一次結束的 3 秒後，Join Group 開始顯示它在等待同意滿 2 分鐘之後改成 30 秒後。2 分鐘算的是經過的時間，使用者改手機的日期或時間不影響它。一次的結束，是問結果的請求和它之後照 SHARING-211.1 讀邀請的請求都得到回應、被拒絕或被放棄（SHARING-204.1、SHARING-145.1）的時候；沒有送請求的一次，到時候就結束。SHARING-210.1 不問的時候，這裡到時候也不送請求：這支手機授權失效，app 建置時沒有給 API 的網址，那個申請正在送出或正在取消，或那個申請已經在問結果或加入中。Join Group 顯示的不是等待同意的申請時——表單、還沒送出的、要重選的、同意了還沒加入好的、被拒絕的或邀請不再有效的申請——不這樣問。問不到結果時照 SHARING-215.1：申請和 Join Group 顯示的都不變，不顯示任何提示，下一次照常。WHEN Join Group 關閉、不再顯示那個等待同意的申請，或 app 進到背景，the mobile app SHALL 不再這樣問；Join Group 再為它打開，或 app 回到前景而 Join Group 還顯示著它時，從那一刻重新起算。那時已經送出、還沒有結束的那一次問結果不放棄，它的結果照 SHARING-211.1 到 SHARING-221.1 處理，Join Group 關著時照 SHARING-220.1 不打開任何畫面，但不讓停下的計時重新開始。打開 Join Group 和 app 打開時的那一次（SHARING-210.1）照舊，不算在這裡的次數裡。
-
-#### Scenario: 等待的畫面開著時被同意
-
-- **WHEN** Dana 的手機送出加入 Brisbane 的申請，Join Group 顯示「Waiting for Approval」；Taylor 的手機同意了它；過了 2 秒，再過 1 秒
-- **THEN** 前 2 秒 API 沒有收到問結果的請求；第 3 秒收到一個 `GET /invites/3q2-7wEjRWeJq83vEjRWeA/request`，Dana 的手機加入 Brisbane，Join Group 關閉，打開 Brisbane 的畫面（SHARING-220.1）
-
-#### Scenario: 等待的畫面開著時被拒絕，或邀請被撤回
-
-- **WHEN** Join Group 顯示「Waiting for Approval」；Taylor 的手機拒絕了它，過了 3 秒；另一次，Taylor 的手機撤回了邀請，過了 3 秒
-- **THEN** 第一次 Join Group 換成「Request Declined」那一頁（SHARING-213.1）；第二次換成「Invite No Longer Valid」那一頁（SHARING-214.1）
-
-#### Scenario: 先每 3 秒，滿 2 分鐘之後每 30 秒
-
-- **WHEN** Join Group 顯示「Waiting for Approval」9 秒；另一次，顯示滿 2 分鐘之後再過 29 秒，再過 1 秒，再過 30 秒
-- **THEN** 那 9 秒裡 API 收到 3 個問結果的請求；滿 2 分鐘之後的 29 秒裡沒有收到，再過 1 秒收到 1 個，再過 30 秒又收到 1 個
-
-#### Scenario: 上一次還沒有結束
-
-- **WHEN** Join Group 顯示「Waiting for Approval」，API 收下第 3 秒的那個問結果的請求，一直不回答；過了 30 秒；API 回答了還在等，再過 2 秒，再過 1 秒
-- **THEN** 那 30 秒裡 API 只收到那一個問結果的請求；回答之後的 2 秒裡沒有收到，第 3 秒收到下一個
-
-#### Scenario: 問不到結果
-
-- **WHEN** Join Group 顯示「Waiting for Approval」；手機沒有網路，過了 6 秒；網路回來，Taylor 的手機同意了它，再過 3 秒
-- **THEN** 沒有網路的那 6 秒裡沒有跳出提示框，Join Group 仍是「Waiting for Approval」那一頁；網路回來 3 秒之後 Dana 的手機加入 Brisbane
-
-#### Scenario: 關閉 Join Group
-
-- **WHEN** Join Group 顯示「Waiting for Approval」，按「Close」；Taylor 的手機同意了它，過了 1 分鐘；再從 Groups 根畫面上申請的卡片打開它
-- **THEN** 那 1 分鐘裡 API 沒有收到問結果的請求，卡片仍是「Waiting for approval」；打開時問一次（SHARING-210.1），Dana 的手機加入 Brisbane
-
-#### Scenario: app 進到背景
-
-- **WHEN** Join Group 顯示「Waiting for Approval」，app 進到背景，過了 1 分鐘；app 回到前景，過了 2 秒，再過 1 秒
-- **THEN** 在背景的那 1 分鐘裡 API 沒有收到問結果的請求；回到前景時問一次（SHARING-210.1），之後的 2 秒裡沒有再收到，第 3 秒收到下一個
-
-#### Scenario: 回來之後重新算 2 分鐘
-
-- **WHEN** Join Group 顯示「Waiting for Approval」滿 2 分鐘；app 進到背景再回到前景，過了 9 秒
-- **THEN** 回到前景時的那一次之外，那 9 秒裡 API 收到 3 個問結果的請求
-
-#### Scenario: 改了手機的時間
-
-- **WHEN** Join Group 顯示「Waiting for Approval」1 分鐘；手機的時間被往後調 10 分鐘；過了 3.5 秒，再過 3 秒
-- **THEN** 這兩段各收到 1 個問結果的請求：還是 3 秒一次
-
-#### Scenario: 關閉之後才到的回應
-
-- **WHEN** Join Group 顯示「Waiting for Approval」，API 收下第 3 秒的那個問結果的請求，還沒回答時按「Close」；API 回答還在等，過了 1 分鐘；另一次，Taylor 的手機先同意了它，API 回答的是同意了
-- **THEN** 第一次那 1 分鐘裡 API 沒有再收到問結果的請求，卡片仍是「Waiting for approval」；第二次 Dana 的手機加入 Brisbane，沒有打開任何畫面，申請的卡片換成群組的卡片（SHARING-220.1）
-
-#### Scenario: 正在取消
-
-- **WHEN** Join Group 顯示「Waiting for Approval」；按「Cancel Request」並確認，API 收下取消的請求，一直不回答；過了 30 秒
-- **THEN** API 沒有收到問結果的請求
-
-#### Scenario: 不是等待同意的申請
-
-- **WHEN** Join Group 顯示還沒送出的申請，開著 1 分鐘；另一次，顯示同意了還沒加入好、加入沒有做完的申請，開著 1 分鐘；另一次，顯示 Brisbane 的表單，開著 1 分鐘
-- **THEN** 打開時的那一次（SHARING-210.1）之後，API 都沒有再收到問結果的請求
-
-#### Scenario: 授權失效
-
-- **WHEN** Dana 的手機送出申請之後，secure store 裡它的身分不見了；從卡片打開 Join Group，開著 1 分鐘
-- **THEN** API 沒有收到問結果的請求
-
 ### Requirement: SHARING-211.1 API 說還在等，或沒有這個申請
 
-WHEN API 回答 `{"state":"waiting"}`，the mobile app SHALL 把還沒送出的申請記成等待同意的：API 已經收下它；並讀一次邀請（SHARING-124.1 的同一個請求），照名片看這個申請還合不合（SHARING-212.1）。讀邀請沒有得到回應、被拒絕、得到看不懂的回應或名片解不開時，申請不變。讀邀請被拒絕、原因是沒有這個邀請時也一樣，不照 SHARING-214.1 收掉申請：成員可能在這兩個請求之間同意了它，再撤回邀請，這時 API 存著它的交接，下次問結果就得到同意了（SHARING-183.1）；邀請真的不再有效而它沒有被同意時，下次問結果才得到沒有這個邀請。WHEN API 回答 `{"state":"none"}`，等待同意和要重選的申請是被拒絕了（SHARING-213.1）；還沒送出的申請不變：API 沒有收到它，手機 app 也不替它重送（SHARING-139.2）。
+WHEN API 回答 `{"state":"waiting"}`，the mobile app SHALL 把還沒送出的申請記成等待同意的：API 已經收下它；並讀一次邀請（SHARING-124.1 的同一個請求），照名片看這個申請還合不合（SHARING-212.2）。讀邀請沒有得到回應、被拒絕、得到看不懂的回應或名片解不開時，申請不變。讀邀請被拒絕、原因是沒有這個邀請時也一樣，不照 SHARING-214.1 收掉申請：成員可能在這兩個請求之間同意了它，再撤回邀請，這時 API 存著它的交接，下次問結果就得到同意了（SHARING-183.1）；邀請真的不再有效而它沒有被同意時，下次問結果才得到沒有這個邀請。WHEN API 回答 `{"state":"none"}`，等待同意和要重選的申請是被拒絕了（SHARING-213.1）；還沒送出的申請不變：API 沒有收到它，手機 app 也不替它重送（SHARING-139.2）。
 
 #### Scenario: 還在等
 
@@ -4357,9 +4324,9 @@ WHEN API 回答 `{"state":"waiting"}`，the mobile app SHALL 把還沒送出的�
 - **WHEN** API 回答 `{"state":"waiting"}` 之後，成員同意了這個申請並撤回邀請，所以接著的讀邀請被拒絕，原因是沒有這個邀請；之後重新啟動 app
 - **THEN** 先是卡片仍是「Waiting for approval」；重新啟動之後問結果得到同意了，這支手機加入好了
 
-### Requirement: SHARING-212.1 申請不合名片時請使用者重選
+### Requirement: SHARING-212.2 申請不合名片時請使用者重選
 
-IF 問結果時讀到的名片上，申請選的成員已經有手機，或不在名片上；或申請要當新成員，而名片上有 20 位以上的成員，或有成員和申請的名字同名，THEN the mobile app SHALL 把申請記成要重選的：成員的手機不會同意這樣的申請（SHARING-194.1）。申請又合名片時，要重選的申請回到等待同意。Join Group 為要重選的申請顯示時，SHALL 是 SHARING-125.1 到 SHARING-129.1 的表單，照那張名片顯示，名字欄位帶入申請的名字，預設選的那一列照 SHARING-126.1 用申請的名字決定，另外最上面多一句「Choose again. Your earlier choice is no longer available.」，「Send Request」下面有「Cancel Request」（SHARING-142.1）。那張名片是這次 app 執行期間問結果時讀到的，不存進本機資料：為要重選的申請打開 Join Group 時還沒有它——例如重新啟動之後——就先問結果（SHARING-210.1），這段時間的內容只有「Loading invite…」，讀到名片才顯示表單；問結果或讀邀請沒有得到回應時，顯示「Connect to the internet to join this group.」和「Try Again」，得到看不懂的回應時顯示「Something went wrong. Try again later.」和「Try Again」（SHARING-133.1 的樣子），按「Try Again」再問一次，申請不變。按「Send Request」是用表單上的名字和選擇再送一次這個申請（SHARING-134.1），API 換掉原本的內容（SHARING-113.1）；API 回答申請送出了，才把本機資料的申請換成表單上的名字和選擇，回到等待同意。IF 這次送出沒有結果（SHARING-139.2 的那幾種情況），THEN the mobile app SHALL 讓本機資料的申請不變，仍是要重選的、原本的名字和選擇：API 存著的可能還是原本那一份，把本機的換成新的，下次 API 說還在等時，這支手機會以為新的選擇送出了。這時 Join Group 照 SHARING-139.2 顯示「Your request hasn't been sent.」、那一句原因、「Try Again」和「Cancel Request」，按「Try Again」再送表單上的那一份；卡片仍是「Choose again」，關閉再打開是要重選的表單。
+IF 問結果時讀到的名片上，申請選的成員不在名片上；或申請不是要接手的，而選的成員已經有手機；或申請是要接手的，而選的成員沒有手機，或名片上除了他沒有別的有手機的成員；或申請要當新成員，而名片上有 20 位以上的成員，或有成員和申請的名字同名，THEN the mobile app SHALL 把申請記成要重選的：成員的手機不會同意這樣的申請（SHARING-194.2），或沒有手機能同意它（SHARING-320.1）。申請又合名片時，要重選的申請回到等待同意。Join Group 為要重選的申請顯示時，SHALL 是 SHARING-125.2 到 SHARING-129.2 和 SHARING-320.1 的表單，照那張名片顯示，名字欄位帶入申請的名字，預設選的那一列照 SHARING-126.1 用申請的名字決定，另外最上面多一句「Choose again. Your earlier choice is no longer available.」，「Send Request」下面有「Cancel Request」（SHARING-142.1）。那張名片是這次 app 執行期間問結果時讀到的，不存進本機資料：為要重選的申請打開 Join Group 時還沒有它——例如重新啟動之後——就先問結果（SHARING-210.2），這段時間的內容只有「Loading invite…」，讀到名片才顯示表單；問結果或讀邀請沒有得到回應時，顯示「Connect to the internet to join this group.」和「Try Again」，得到看不懂的回應時顯示「Something went wrong. Try again later.」和「Try Again」（SHARING-133.1 的樣子），按「Try Again」再問一次，申請不變。按「Send Request」是用表單上的名字和選擇再送一次這個申請（SHARING-134.2），是不是要接手照表單上選的那一列（SHARING-320.1），API 換掉原本的內容（SHARING-113.1）；API 回答申請送出了，才把本機資料的申請換成表單上的名字和選擇，回到等待同意。IF 這次送出沒有結果（SHARING-139.2 的那幾種情況），THEN the mobile app SHALL 讓本機資料的申請不變，仍是要重選的、原本的名字和選擇：API 存著的可能還是原本那一份，把本機的換成新的，下次 API 說還在等時，這支手機會以為新的選擇送出了。這時 Join Group 照 SHARING-139.2 顯示「Your request hasn't been sent.」、那一句原因、「Try Again」和「Cancel Request」，按「Try Again」再送表單上的那一份；卡片仍是「Choose again」，關閉再打開是要重選的表單。
 
 #### Scenario: 選的成員被別人選走
 
@@ -4379,7 +4346,7 @@ IF 問結果時讀到的名片上，申請選的成員已經有手機，或不�
 #### Scenario: 群組滿了
 
 - **WHEN** 送出的申請要當新成員；之後名片上有 20 位成員，其中兩位沒有手機
-- **THEN** 表單沒有「New Member」，成員的下面是「A shared group can have up to 20 members. You can join as one of the members above.」（SHARING-129.1）
+- **THEN** 表單沒有「New Member」，成員的下面是「A shared group can have up to 20 members. You can join as one of the members above.」（SHARING-129.2）
 
 #### Scenario: 重新啟動之後沒有名片
 
@@ -4396,9 +4363,29 @@ IF 問結果時讀到的名片上，申請選的成員已經有手機，或不�
 - **WHEN** 申請是要重選的；之後名片上 Casey 的 `hasDevice` 又是 `false`，重新啟動 app，API 回答 `{"state":"waiting"}`
 - **THEN** 卡片回到「Waiting for approval」
 
+#### Scenario: 要接手的成員沒有手機了
+
+- **WHEN** 名片上 Taylor 和 Casey 都有手機時送出要接手 Taylor 的申請；之後名片上 Taylor 的 `hasDevice` 變成 `false`；重新啟動 app，API 回答 `{"state":"waiting"}`
+- **THEN** 卡片是「Brisbane」和「Choose again」
+
+#### Scenario: 沒有別的手機能同意了
+
+- **WHEN** 名片上 Taylor 和 Casey 都有手機時送出要接手 Taylor 的申請；之後名片上 Casey 的 `hasDevice` 變成 `false`；重新啟動 app，API 回答 `{"state":"waiting"}`
+- **THEN** 卡片是「Choose again」；按了之後，表單上選「Taylor, Already joined」那一列時，「Send Request」是停用的（SHARING-320.1）
+
+#### Scenario: 要接手的申請仍合名片
+
+- **WHEN** 名片上 Taylor 和 Casey 都有手機時送出要接手 Taylor 的申請；重新啟動 app，API 回答 `{"state":"waiting"}`，名片沒有變
+- **THEN** 卡片仍是「Waiting for approval」：選的成員有手機，不讓要接手的申請重選
+
+#### Scenario: 重選成接手
+
+- **WHEN** 送出的申請選了沒有手機的 Casey；之後名片上 Casey 有了手機，Taylor 也有；打開要重選的表單，按「Casey, Already joined」那一列，再按「Send Request」
+- **THEN** API 收到送出申請的請求，路徑和原本的一樣；解開它，選的成員是 Casey 的成員 ID，`takeover` 是 `true`；本機資料的申請是要接手的申請
+
 ### Requirement: SHARING-213.1 被拒絕時說明，不留下群組的資料
 
-WHEN 手機 app 得知申請被拒絕（SHARING-211.1），the mobile app SHALL 把本機資料裡的這個申請換成只有群組名稱和它被拒絕了：邀請的代號、連結的字串、申請的名字和選的成員都不留；這支手機沒有那個群組的紀錄、成員、支出和鑰匙。Join Group 正顯示這個申請，或為它打開時（GROUPS-108.2），內容由上而下是「Request Declined」、群組名稱、「A member of this group declined your request.」，和角色為 button、名稱為「OK」的按鈕；按「OK」刪掉它，關閉 Join Group。它不再問結果；之後打開同一條連結，是照沒有申請的連結讀邀請、顯示表單（SHARING-124.1）。
+WHEN 手機 app 得知申請被拒絕（SHARING-211.1），the mobile app SHALL 把本機資料裡的這個申請換成只有群組名稱和它被拒絕了：邀請的代號、連結的字串、申請的名字和選的成員都不留；這個申請沒有在這支手機留下那個群組的紀錄、成員、支出和鑰匙，申請記著的副本不變（SHARING-289.1）。Join Group 正顯示這個申請，或為它打開時（GROUPS-108.2），內容由上而下是「Request Declined」、群組名稱、「A member of this group declined your request.」，和角色為 button、名稱為「OK」的按鈕；按「OK」刪掉它，關閉 Join Group。它不再問結果；之後打開同一條連結，是照沒有申請的連結讀邀請、顯示表單（SHARING-124.1）。
 
 #### Scenario: 成員拒絕之後
 
@@ -4446,7 +4433,7 @@ WHEN 問結果的請求被拒絕，原因是沒有這個邀請，the mobile app 
 
 ### Requirement: SHARING-215.1 問不到結果時申請不變
 
-IF 問結果的請求沒有得到回應，被對簽名的請求的檢查拒絕（SHARING-31.2），或回應看不懂——不是 SHARING-183.1 的任何一種，沒有帶原因的 404 也算——THEN the mobile app SHALL 讓申請和問之前一樣，不跳出提示框，Join Group 和卡片顯示的不變；下次再問（SHARING-210.1）。
+IF 問結果的請求沒有得到回應，被對簽名的請求的檢查拒絕（SHARING-31.2），或回應看不懂——不是 SHARING-183.1 的任何一種，沒有帶原因的 404 也算——THEN the mobile app SHALL 讓申請和問之前一樣，不跳出提示框，Join Group 和卡片顯示的不變；下次再問（SHARING-210.2）。
 
 #### Scenario: 沒有網路
 
@@ -4522,7 +4509,7 @@ WHEN 加入時下載的快照判定為可以匯入（SYNC-98.4），the mobile a
 
 #### Scenario: 名冊對得上
 
-- **WHEN** 成員照 SHARING-195.2 到 SHARING-198.1 同意了 Dana 的申請，Dana 的手機打開那個申請
+- **WHEN** 成員照 SHARING-195.3 到 SHARING-198.1 同意了 Dana 的申請，Dana 的手機打開那個申請
 - **THEN** 加入好了
 
 #### Scenario: 名冊對不上
@@ -4532,7 +4519,7 @@ WHEN 加入時下載的快照判定為可以匯入（SYNC-98.4），the mobile a
 
 ### Requirement: SHARING-219.2 匯入快照時刪掉申請，你就是選的那位成員
 
-WHEN 加入時匯入快照，the mobile app SHALL 在匯入的同一個 SQLite transaction 裡刪掉本機資料的那個申請，其中一個存不進去就都不留下。匯入之後，那個群組是這支手機上的共同帳本（SYNC-125.2），你在群組裡的成員是名冊裡這支手機代表的那一位（SYNC-251.2、GROUPS-9.1）：申請選的成員、為這個申請新加的成員，或同意的成員為這個申請加回來的前成員（SHARING-288.1），名稱照快照，不改你的名字。這支手機有那個群組的副本時，匯入先取代它（SHARING-289.1）。接著 SHALL 同步這個共同帳本（SYNC-68.2），之後和別的共同帳本一樣同步。
+WHEN 加入時匯入快照，the mobile app SHALL 在匯入的同一個 SQLite transaction 裡刪掉本機資料的那個申請，其中一個存不進去就都不留下。匯入之後，那個群組是這支手機上的共同帳本（SYNC-125.2），你在群組裡的成員是名冊裡這支手機代表的那一位（SYNC-251.2、GROUPS-9.1）：申請選的成員、為這個申請新加的成員，或同意的成員為這個申請加回來的前成員（SHARING-288.1），名稱照快照，不改你的名字。這支手機有那個群組的副本時，匯入先取代它（SHARING-289.1）。接著 SHALL 同步這個共同帳本（SYNC-68.3），之後和別的共同帳本一樣同步。
 
 #### Scenario: 當新成員
 
@@ -4570,7 +4557,7 @@ WHEN 加入好了，而 Join Group 正顯示那個申請，the mobile app SHALL 
 
 ### Requirement: SHARING-221.1 同意了還沒加入好的申請
 
-WHILE 手機上的申請是同意了還沒加入好的，the mobile app SHALL 把這個狀態存在本機資料，重新啟動之後還在，並讓 Join Group 為它顯示：加入中時，由上而下是「Approved」、群組名稱和「Finishing up…」；加入沒有做完時，是「Approved」、群組名稱、一句原因，和角色為 button、名稱為「Try Again」的按鈕，要更新 app 時沒有這顆按鈕。原因：問快照、下載快照或問結果的請求沒有得到回應時，「Connect to the internet to finish joining.」；快照或 box 是這支手機不認得的格式版本時（SYNC-123.1、SHARING-216.1），「Update the app to finish joining this group.」；其他情況——API 說沒有快照、快照用不了（SYNC-123.1、SYNC-128.3、SHARING-218.1）、box 打不開、鑰匙或資料存不進去——「Something went wrong. Try again later.」。這種申請沒有「Cancel Request」：這支手機已經是成員手機。加入沒有做完時，這支手機沒有那個群組的資料；按「Try Again」和 app 打開時再問結果、再加入一次（SHARING-210.1）。
+WHILE 手機上的申請是同意了還沒加入好的，the mobile app SHALL 把這個狀態存在本機資料，重新啟動之後還在，並讓 Join Group 為它顯示：加入中時，由上而下是「Approved」、群組名稱和「Finishing up…」；加入沒有做完時，是「Approved」、群組名稱、一句原因，和角色為 button、名稱為「Try Again」的按鈕，要更新 app 時沒有這顆按鈕。原因：問快照、下載快照或問結果的請求沒有得到回應時，「Connect to the internet to finish joining.」；快照或 box 是這支手機不認得的格式版本時（SYNC-123.1、SHARING-216.1），「Update the app to finish joining this group.」；其他情況——API 說沒有快照、快照用不了（SYNC-123.1、SYNC-128.3、SHARING-218.1）、box 打不開、鑰匙或資料存不進去——「Something went wrong. Try again later.」。這種申請沒有「Cancel Request」：這支手機已經是成員手機。加入沒有做完時，這支手機沒有那個群組的資料；按「Try Again」和 app 打開時再問結果、再加入一次（SHARING-210.2）。
 
 #### Scenario: 加入中
 
@@ -4613,7 +4600,7 @@ IF 問結果被拒絕，原因是已經是成員，THEN the mobile app SHALL 刪
 
 ### Requirement: SHARING-225.1 Join Group 照申請的狀態顯示
 
-WHILE Join Group 顯示手機上的一個申請，the mobile app SHALL 照它的狀態顯示，狀態變了就跟著換，不必關閉再打開：還沒送出的照 SHARING-139.2，等待同意的照 SHARING-138.1，要重選的照 SHARING-212.1，同意了還沒加入好的照 SHARING-221.1，被拒絕的照 SHARING-213.1，邀請不再有效的照 SHARING-214.1；標題都是「Join Group」，標題列只有「Close」。
+WHILE Join Group 顯示手機上的一個申請，the mobile app SHALL 照它的狀態顯示，狀態變了就跟著換，不必關閉再打開：還沒送出的照 SHARING-139.2，等待同意的照 SHARING-138.1，要重選的照 SHARING-212.2，同意了還沒加入好的照 SHARING-221.1，被拒絕的照 SHARING-213.1，邀請不再有效的照 SHARING-214.1；標題都是「Join Group」，標題列只有「Close」。
 
 #### Scenario: 從等待同意到被拒絕
 
@@ -4627,7 +4614,7 @@ WHILE Join Group 顯示手機上的一個申請，the mobile app SHALL 照它的
 
 ### Requirement: SHARING-226.2 手機上有這個群組的副本時，送出申請之前先確認
 
-WHILE Join Group 顯示一個邀請的表單，而這支手機有這個群組的副本，the mobile app SHALL 照常顯示表單（SHARING-125.1）。這個群組的副本，是這支手機上一個群組，名片上有一位成員的成員 ID 是它的成員或前成員的成員 ID，有兩種：唯讀副本（sync）；和這支手機自己的一份，也就是不是共同帳本的群組，例如匯入過那個群組變成共同帳本之前的匯出檔（backup）。WHEN 使用者在表單按「Send Request」，而它沒有被 SHARING-127.1 或 SHARING-128.1 擋下，這支手機也不是授權失效（那時不問，照 SHARING-141.1 說它不能加入），the mobile app SHALL 在下面兩種情況先跳出提示框，不存申請，不發出網路請求。副本是這支手機自己的一份時，標題「Replace Your Copy?」，訊息「This phone has its own copy of <群組名稱>. If your request is approved, the group's version replaces it, and anything changed only in your copy will be lost. To keep it, export your data first.」，群組名稱是表單上的。副本是唯讀副本，而且有待上傳的事件時，標題「Replace This Copy?」，訊息是「If your request is approved, the group's version replaces the read-only copy on this phone.」、一個空格，再接：一個時「1 change made on this phone was never sent to the group and will be lost.」，其他時候「<個數> changes made on this phone were never sent to the group and will be lost.」。按鈕都是「Cancel」和「Send Request」。按「Send Request」才照 SHARING-134.1 存下申請並送出；按「Cancel」關閉提示框，表單、名字欄位和選著的那一列都不變，Android 上按返回鍵或點提示框外面也一樣。唯讀副本沒有待上傳的事件時不問，直接照 SHARING-134.1：它有的，群組都有。不論問了沒有，存下的申請都記著這個副本的群組 ID，重新啟動 app 之後還記著：被同意時，只有它可以被取代（SHARING-217.2、SHARING-289.1）。這支手機自己的一份每次都問，也不寫筆數：送出時還沒有群組的版本，手機 app 不知道哪些東西只有這一份有。替還沒送出的申請按「Try Again」（SHARING-139.2），和替要重選的申請再按「Send Request」（SHARING-212.1）時不再問。副本在被同意、匯入快照的那一刻才被取代（SHARING-289.1），在那之前都不變。名片上的成員是這支手機上一個不是唯讀副本的共同帳本的成員或前成員時，照 SHARING-130.2 打開那個群組。
+WHILE Join Group 顯示一個邀請的表單，而這支手機有這個群組的副本，the mobile app SHALL 照常顯示表單（SHARING-125.2）。這個群組的副本，是這支手機上一個群組，名片上有一位成員的成員 ID 是它的成員或前成員的成員 ID，有兩種：唯讀副本（sync）；和這支手機自己的一份，也就是不是共同帳本的群組，例如匯入過那個群組變成共同帳本之前的匯出檔（backup）。WHEN 使用者在表單按「Send Request」，而它沒有被 SHARING-127.1 或 SHARING-128.1 擋下，這支手機也不是授權失效（授權失效的手機先照 SHARING-321.1 換一個新的裝置身分，之後才到這裡），the mobile app SHALL 在下面兩種情況先跳出提示框，不存申請，不發出網路請求。副本是這支手機自己的一份時，標題「Replace Your Copy?」，訊息「This phone has its own copy of <群組名稱>. If your request is approved, the group's version replaces it, and anything changed only in your copy will be lost. To keep it, export your data first.」，群組名稱是表單上的。副本是唯讀副本，而且有待上傳的事件時，標題「Replace This Copy?」，訊息是「If your request is approved, the group's version replaces the read-only copy on this phone.」、一個空格，再接：一個時「1 change made on this phone was never sent to the group and will be lost.」，其他時候「<個數> changes made on this phone were never sent to the group and will be lost.」。按鈕都是「Cancel」和「Send Request」。按「Send Request」才照 SHARING-134.2 存下申請並送出；按「Cancel」關閉提示框，表單、名字欄位和選著的那一列都不變，Android 上按返回鍵或點提示框外面也一樣。唯讀副本沒有待上傳的事件時不問，直接照 SHARING-134.2：它有的，群組都有。不論問了沒有，存下的申請都記著這個副本的群組 ID，重新啟動 app 之後還記著：被同意時，只有它可以被取代（SHARING-217.2、SHARING-289.1）。這支手機自己的一份每次都問，也不寫筆數：送出時還沒有群組的版本，手機 app 不知道哪些東西只有這一份有。替還沒送出的申請按「Try Again」（SHARING-139.2），和替要重選的申請再按「Send Request」（SHARING-212.2）時不再問。副本在被同意、匯入快照的那一刻才被取代（SHARING-289.1），在那之前都不變。名片上的成員是這支手機上一個不是唯讀副本的共同帳本的成員或前成員時，照 SHARING-130.2 打開那個群組。
 
 #### Scenario: 這支手機自己的一份
 
@@ -4934,9 +4921,9 @@ WHEN 成員手機送拿鑰匙的請求，the API SHALL 回傳這個群組替它�
 - **WHEN** Brisbane 換過 101 次鑰匙，每次都有給 Casey 的手機的 box；Casey 的手機用 `after=1` 問，再用 `after=101` 問
 - **THEN** 前一次得到鑰匙世代 2 到 101 的 100 個 box，說之後還有；後一次得到鑰匙世代 102 的那一個，說之後沒有
 
-### Requirement: SHARING-260.1 鑰匙的 box 留到手機拿走，或它不再是成員手機為止
+### Requirement: SHARING-260.2 鑰匙的 box 留到手機拿走，或它不再是成員手機為止
 
-The API SHALL 讓一個鑰匙的 box 存到這兩件事之一發生為止：收件的手機用不比它的鑰匙世代小的 `after` 拿鑰匙（SHARING-259.1），或收件的手機不再是這個群組的成員手機（SHARING-250.1、SHARING-254.1）。清除不刪它（SYNC-141.3），不管過了多久：離線再久的成員手機回來時，都拿得到它不在的時候換過的每一把鑰匙。
+The API SHALL 讓一個鑰匙的 box 存到這兩件事之一發生為止：收件的手機用不比它的鑰匙世代小的 `after` 拿鑰匙（SHARING-259.1），或收件的手機不再是這個群組的成員手機：被移除、退出（SHARING-250.1、SHARING-254.1），或被同意之後超過 30 天沒有下載過事件，清除把它當成退出（sync 的 SYNC-152.1）。清除不因為過了多久而刪它（sync 的 SYNC-141.5）：加入過的成員手機離線再久，回來時都拿得到它不在的時候換過的每一把鑰匙。
 
 #### Scenario: 一年之後
 
@@ -4947,6 +4934,11 @@ The API SHALL 讓一個鑰匙的 box 存到這兩件事之一發生為止：收�
 
 - **WHEN** Taylor 的手機移除 Dana 之後，Casey 的手機退出
 - **THEN** 資料庫裡找不到 BC；BT 仍剛好一份
+
+#### Scenario: 收件的手機同意了卻沒有下載過事件
+
+- **WHEN** Casey 的手機是 Taylor 的手機在 T 同意的，沒有下載過事件；Taylor 的手機在 T+10D 移除 Dana；在 T+30D+1 清除
+- **THEN** 資料庫裡找不到 BC；BT 仍剛好一份（sync 的 SYNC-152.1）
 
 ### Requirement: SHARING-261.1 換鑰匙、退出和拿鑰匙的請求寫得不對
 
@@ -5045,7 +5037,7 @@ WHEN 同一個群組的幾個換鑰匙、同意或退出的請求同時送到，
 
 ### Requirement: SHARING-270.1 確認移除之後同步、備好換鑰匙的請求，再送出
 
-WHEN 使用者在移除的確認框按「Remove」（GROUPS-150.1），the mobile app SHALL 依序做這些事：同步這個共同帳本一次（SYNC-68.2），這次同步不管做完了沒有都接著做；然後在同一個 SQLite transaction 裡，照那一刻的本機資料找出要離開的手機和留下來的手機、備好事件（SHARING-271.1）、產生新的群組鑰匙並裝好每一個 box（SHARING-272.1）；送換鑰匙的請求（SHARING-250.1），`epoch` 是這支手機在這個共同帳本的鑰匙世代（SYNC-94.1）加 1，`remove` 是要移除的手機，`senderKey`、`boxes` 和 `events` 照 SHARING-271.1 和 SHARING-272.1。要移除的手機，是名冊裡代表這位成員的每一支別的手機（SYNC-251.2），不看那筆紀錄的使用者 ID；留下來的手機，是名冊裡代表某位成員的其餘每一支手機，加上這支手機自己。API 回答換好了之前，本機資料不因為這次移除而變：那位成員仍是成員，沒有多的待上傳的事件，這支手機的鑰匙世代也不變。IF 那一刻名冊裡已經沒有別支手機代表這位成員——同步帶來了他離開的事件——THEN the mobile app SHALL 不送換鑰匙的請求：他仍是群組的成員時，照 GROUPS-26.2 把他移出群組；已經是前成員時什麼都不做。這支手機不必跟上群組最新的序號：同步得到需要快照的回答（SYNC-136.2）、這支手機還在等快照（SYNC-164.1）時照樣送。
+WHEN 使用者在移除的確認框按「Remove」（GROUPS-150.1），the mobile app SHALL 依序做這些事：同步這個共同帳本一次（SYNC-68.3），這次同步不管做完了沒有都接著做；然後在同一個 SQLite transaction 裡，照那一刻的本機資料找出要離開的手機和留下來的手機、備好事件（SHARING-271.1）、產生新的群組鑰匙並裝好每一個 box（SHARING-272.1）；送換鑰匙的請求（SHARING-250.1），`epoch` 是這支手機在這個共同帳本的鑰匙世代（SYNC-94.1）加 1，`remove` 是要移除的手機，`senderKey`、`boxes` 和 `events` 照 SHARING-271.1 和 SHARING-272.1。要移除的手機，是名冊裡代表這位成員的每一支別的手機（SYNC-251.2），不看那筆紀錄的使用者 ID；留下來的手機，是名冊裡代表某位成員的其餘每一支手機，加上這支手機自己。API 回答換好了之前，本機資料不因為這次移除而變：那位成員仍是成員，沒有多的待上傳的事件，這支手機的鑰匙世代也不變。IF 那一刻名冊裡已經沒有別支手機代表這位成員——同步帶來了他離開的事件——THEN the mobile app SHALL 不送換鑰匙的請求：他仍是群組的成員時，照 GROUPS-26.2 把他移出群組；已經是前成員時什麼都不做。這支手機不必跟上群組最新的序號：同步得到需要快照的回答（SYNC-136.2）、這支手機還在等快照（SYNC-164.1）時照樣送。
 
 #### Scenario: 移除 Dana
 
@@ -5237,9 +5229,9 @@ WHEN 一個共同帳本的一次同步結束，而它的下載或上傳被拒絕
 - **WHEN** Dana 的手機退出之後，Taylor 的手機的 secure store 裡沒有它在 Brisbane 的鑰匙世代的群組鑰匙；它同步
 - **THEN** API 收到 Brisbane 的下載，拒絕它，原因是需要換鑰匙；之後沒有收到換鑰匙的請求，也沒有收到別的請求
 
-### Requirement: SHARING-276.1 確認退出之後同步、送退出的請求，群組成為唯讀副本
+### Requirement: SHARING-276.2 確認退出之後同步、送退出的請求，群組成為唯讀副本
 
-WHEN 使用者在退出的確認框按「Leave」（GROUPS-152.1），the mobile app SHALL 先同步這個共同帳本一次（SYNC-68.2），讓還沒上傳的變更先送出去，這次同步不管做完了沒有都接著做；再送退出的請求（SHARING-254.1）。API 回答退出好了之後，這個共同帳本在這支手機上成為唯讀副本，原因是退出（SYNC-300.1）；Members 關閉，群組的畫面顯示唯讀副本的橫幅（GROUPS-155.1）。IF API 拒絕退出的請求，原因是不是成員，THEN the mobile app SHALL 讓它成為唯讀副本，原因是不是成員：這支手機已經被移除了。退出不寫事件：誰離開了，由留下來替群組換鑰匙的手機寫下（SHARING-271.1）。
+WHEN 使用者在退出的確認框按「Leave」（GROUPS-152.1），the mobile app SHALL 先同步這個共同帳本一次（SYNC-68.3），讓還沒上傳的變更先送出去，這次同步不管做完了沒有都接著做；再送退出的請求（SHARING-254.1）。IF 這個共同帳本等著完成換機（SHARING-355.2），而這次同步沒有得到換機好了的回答，THEN the mobile app SHALL 不送退出的請求，這個共同帳本仍等著完成換機，並跳出 SHARING-277.1 的「Unable to Leave Group」：完成換機的請求沒有得到回應時訊息是「Connect to the internet and try again.」，其他情況是「Something went wrong. Try again later.」；完成換機被拒絕、它成為唯讀副本時（SHARING-356.2），只跳出那裡的提示框。這時 API 可能還沒有把這支手機當成成員手機，也可能已經當了而回應沒有送到：不管退出成功還是被拒絕，這個帳本都會和同一個換機的其他帳本對不上，之後完成換機的請求就被拒絕。API 回答退出好了之後，這個共同帳本在這支手機上成為唯讀副本，原因是退出（SYNC-300.1）；Members 關閉，群組的畫面顯示唯讀副本的橫幅（GROUPS-155.3）。IF API 拒絕退出的請求，原因是不是成員，THEN the mobile app SHALL 讓它成為唯讀副本，原因是不是成員：這支手機已經被移除了。退出不寫事件：誰離開了，由留下來替群組換鑰匙的手機寫下（SHARING-271.1）。
 
 #### Scenario: 退出
 
@@ -5260,6 +5252,21 @@ WHEN 使用者在退出的確認框按「Leave」（GROUPS-152.1），the mobile
 
 - **WHEN** Taylor 的手機按「Leave」；退出之前的同步 API 照常回答，退出的請求送到之前，Dana 的手機把它移除了
 - **THEN** API 依序收到 Brisbane 的下載和退出的請求，拒絕退出的請求，原因是不是成員；Brisbane 成為唯讀副本，原因是不是成員
+
+#### Scenario: 等著完成換機時沒有網路
+
+- **WHEN** Dana 的手機送來資料，新手機取代資料時沒有網路，Brisbane 等著完成換機；仍沒有網路，在 Members 點「Dana (You)」，選「Leave Group」，再按「Leave」
+- **THEN** 跳出「Unable to Leave Group」，訊息是「Connect to the internet and try again.」；API 沒有收到退出的請求；Brisbane 仍等著完成換機，不是唯讀副本
+
+#### Scenario: 等著完成換機時 API 一時回答不了
+
+- **WHEN** Brisbane 等著完成換機；按「Leave」，完成換機的請求得到 500
+- **THEN** 訊息是「Something went wrong. Try again later.」；API 沒有收到退出的請求；Brisbane 仍等著完成換機
+
+#### Scenario: 等著完成換機，這一次完成了
+
+- **WHEN** Brisbane 等著完成換機；有了網路，按「Leave」
+- **THEN** API 依序收到完成換機的請求、Brisbane 的下載和退出的請求；Brisbane 成為唯讀副本，原因是退出
 
 #### Scenario: 留下來的手機看到的
 
@@ -5287,7 +5294,7 @@ IF 退出的請求沒有得到回應，被原因不是「不是成員」的拒�
 
 ### Requirement: SHARING-278.1 沒有那個鑰匙世代的群組鑰匙時向 API 拿
 
-WHEN 一個共同帳本的一次同步結束，而它的下載停在一個鑰匙世代這支手機沒有群組鑰匙的事件前（SYNC-73.1），或它的上傳被拒絕、原因是鑰匙世代、這支手機又沒有回應說的那個世代的群組鑰匙（SYNC-79.1），或它落後了、問到的給它的快照的鑰匙世代是這支手機沒有群組鑰匙的（SYNC-170.1）；或換鑰匙的請求被拒絕，原因是鑰匙世代（SHARING-274.1、SHARING-275.1），the mobile app SHALL 先讓這支手機在這個共同帳本的鑰匙世代（SYNC-94.1）跟上 secure store：照名稱讀得到下一個世代的群組鑰匙時（SYNC-66.1），本機資料記著的鑰匙世代移到那個世代，一個接一個，到讀不到下一個為止；再送拿鑰匙的請求（SHARING-259.1），`after` 是這時的鑰匙世代；把回應的 box 依鑰匙世代由小到大一個一個打開、驗證（SHARING-279.1、SHARING-280.1），每驗證過一把就照 SYNC-94.1 存下；API 說之後還有時，帶著這時的鑰匙世代接著拿。打開一個 box（SHARING-9.1）用的是：這支手機的 box 私鑰、回應裡那個 box 的 `senderKey`、從這支手機存著的上一個世代——box 的鑰匙世代減 1——的群組鑰匙導出的 salt，和 SHARING-272.1 的情境，其中裝置 ID 是這支手機的，鑰匙世代是那個 box 的。至少存下一把之後，再同步這個共同帳本一次（SYNC-68.2）：下載從 cursor 接著收，上傳用新的鑰匙世代送，等著快照的手機在這次同步匯入那份快照（SYNC-170.1）；一把都沒有存下時不再同步，等下一次同步。都不顯示任何提示。先跟上 secure store，是為了本機資料回到較早的樣子的手機（SYNC-92.2）：它等著快照時沒有事件可以解，鑰匙世代不會照 SYNC-305.1 跟上，而 API 可能已經刪掉它拿過的 box（SHARING-259.1），剩下的第一個 box 接不上它記著的世代（SHARING-279.1），它就永遠匯入不了那份快照。
+WHEN 一個共同帳本的一次同步結束，而它的下載停在一個鑰匙世代這支手機沒有群組鑰匙的事件前（SYNC-73.1），或它的上傳被拒絕、原因是鑰匙世代、這支手機又沒有回應說的那個世代的群組鑰匙（SYNC-79.1），或它落後了、問到的給它的快照的鑰匙世代是這支手機沒有群組鑰匙的（SYNC-170.1）；或換鑰匙的請求被拒絕，原因是鑰匙世代（SHARING-274.1、SHARING-275.1），the mobile app SHALL 先讓這支手機在這個共同帳本的鑰匙世代（SYNC-94.1）跟上 secure store：照名稱讀得到下一個世代的群組鑰匙時（SYNC-66.1），本機資料記著的鑰匙世代移到那個世代，一個接一個，到讀不到下一個為止；再送拿鑰匙的請求（SHARING-259.1），`after` 是這時的鑰匙世代；把回應的 box 依鑰匙世代由小到大一個一個打開、驗證（SHARING-279.1、SHARING-280.1），每驗證過一把就照 SYNC-94.1 存下；API 說之後還有時，帶著這時的鑰匙世代接著拿。打開一個 box（SHARING-9.1）用的是：這支手機的 box 私鑰、回應裡那個 box 的 `senderKey`、從這支手機存著的上一個世代——box 的鑰匙世代減 1——的群組鑰匙導出的 salt，和 SHARING-272.1 的情境，其中裝置 ID 是這支手機的，鑰匙世代是那個 box 的。至少存下一把之後，再同步這個共同帳本一次（SYNC-68.3）：下載從 cursor 接著收，上傳用新的鑰匙世代送，等著快照的手機在這次同步匯入那份快照（SYNC-170.1）；一把都沒有存下時不再同步，等下一次同步。都不顯示任何提示。先跟上 secure store，是為了本機資料回到較早的樣子的手機（SYNC-92.2）：它等著快照時沒有事件可以解，鑰匙世代不會照 SYNC-305.1 跟上，而 API 可能已經刪掉它拿過的 box（SHARING-259.1），剩下的第一個 box 接不上它記著的世代（SHARING-279.1），它就永遠匯入不了那份快照。
 
 #### Scenario: 下載停在新的鑰匙世代
 
@@ -5402,7 +5409,7 @@ WHEN 手機上的申請是同意了還沒加入好的（SHARING-221.1），而�
 
 ### Requirement: SHARING-284.1 有人離開之後，撤回比那次離開早的邀請
 
-WHEN 一個共同帳本的一次同步結束，而這次同步開頭的下載做完了（SYNC-69.2），這支手機又替它存著一個還沒到期的邀請，那個邀請建立的時間戳記（sync）比這個共同帳本的名冊裡某一筆不代表任何人的紀錄的「代表」的時間戳記早（SYNC-1.1），the mobile app SHALL 送撤回那個邀請的請求（SHARING-82.1），不問使用者，也不顯示任何提示：離開的手機知道那條連結。WHEN API 回答撤回好了——別支成員手機先撤回了的邀請，API 也這樣回答（SHARING-82.1）——或拒絕、原因是沒有這個邀請，the mobile app SHALL 在同一個 SQLite transaction 裡刪掉存著的這個邀請並寫下永久刪除它的事件（SYNC-80.2）；Invite 正顯示它時關閉，回到 Members。其他情況邀請不變，下一次同步之後再試。建立的時間戳記比每一次離開都晚的邀請不撤回；成員要邀人時照常建立新的（SHARING-91.1）。撤回之後，那個邀請收到、還沒有被同意的申請 API 不再存著（SHARING-174.1），所以有手機離開之後才送的同意不會成功：同意之前的那次同步（SHARING-195.2）被拒絕、原因是需要換鑰匙時，同意照 SHARING-200.2 的其他情況說明，這支手機照常替群組換鑰匙（SHARING-275.1）、撤回邀請；之後再按「Approve」，這支手機已經沒有那個邀請，照 SHARING-200.2 說明申請已經處理過。申請的人要用新的邀請再申請一次；已經被同意、還沒有加入好的手機不受影響（SHARING-183.1）。
+WHEN 一個共同帳本的一次同步結束，而這次同步開頭的下載做完了（SYNC-69.2），這支手機又替它存著一個還沒到期的邀請，那個邀請建立的時間戳記（sync）比這個共同帳本的名冊裡某一筆不代表任何人的紀錄的「代表」的時間戳記早（SYNC-1.1），the mobile app SHALL 送撤回那個邀請的請求（SHARING-82.1），不問使用者，也不顯示任何提示：離開的手機知道那條連結。WHEN API 回答撤回好了——別支成員手機先撤回了的邀請，API 也這樣回答（SHARING-82.1）——或拒絕、原因是沒有這個邀請，the mobile app SHALL 在同一個 SQLite transaction 裡刪掉存著的這個邀請並寫下永久刪除它的事件（SYNC-80.2）；Invite 正顯示它時關閉，回到 Members。其他情況邀請不變，下一次同步之後再試。建立的時間戳記比每一次離開都晚的邀請不撤回；成員要邀人時照常建立新的（SHARING-91.1）。撤回之後，那個邀請收到、還沒有被同意的申請 API 不再存著（SHARING-174.1），所以有手機離開之後才送的同意不會成功：同意之前的那次同步（SHARING-195.3）被拒絕、原因是需要換鑰匙時，同意照 SHARING-200.2 的其他情況說明，這支手機照常替群組換鑰匙（SHARING-275.1）、撤回邀請；之後再按「Approve」，這支手機已經沒有那個邀請，照 SHARING-200.2 說明申請已經處理過。申請的人要用新的邀請再申請一次；已經被同意、還沒有加入好的手機不受影響（SHARING-183.1）。
 
 #### Scenario: 移除之後
 
@@ -5478,7 +5485,7 @@ WHEN 一支真的手機的成員移除另一支真的手機的成員，或一支
 
 ### Requirement: SHARING-288.1 同意和前成員同名的新成員之前，問要不要把他加回來
 
-WHEN 使用者在申請的選單按「Approve」，而那個申請要當新成員，名字和這個共同帳本的一位前成員同名（groups），the mobile app SHALL 在同步和送任何請求之前，先跳出和 Members 加回前成員時一樣的提示框（groups 的 GROUPS-34.4）：標題「Add <前成員的名稱> Back?」，內容「<前成員的名稱> was in this group before. Adding them back reconnects their past payments and shares.」，選項是「Cancel」和「Add Back」；同名的前成員不只一位時，問的是最近被移出的那一位。按「Add Back」才照 SHARING-195.2 同意，這次同意把提示框問的那一位前成員加回來，不新增成員（SHARING-196.2）：申請的手機加入之後就是他（SHARING-219.2），成員 ID 和名稱都是原本的，他以前的付款和分攤接在同一個人底下。按「Cancel」關閉提示框，不同步也不送請求，申請還在，Android 上按返回鍵或點提示框外面也一樣。退出過或被移除過的人回來時，在名片上找不到自己，只能當新成員申請；由按同意的成員認出是不是同一個人。真的是另一位同名的人時，成員按「Cancel」，請他換個名字再申請：Members 也不讓人新增和前成員同名的成員（GROUPS-34.4）。IF 照 SHARING-195.2 在 transaction 裡再看一次時，提示框問的那一位已經不是前成員——別人先把他加回來了——THEN the mobile app SHALL 不同意，照 SHARING-200.2 說明：這個申請和一位成員同名（SHARING-194.1）。名字和每一位前成員都不同名的申請，照常同意成新成員，不問。按「Approve」時沒有同名的前成員、同意之前的那次同步才帶來一位時，也不問，照新成員同意：群組裡這時有一位成員和一位前成員同名，和兩支手機各自新增同名的成員時一樣，合併成員不在這裡。
+WHEN 使用者在申請的選單按「Approve」，而那個申請要當新成員，名字和這個共同帳本的一位前成員同名（groups），the mobile app SHALL 在同步和送任何請求之前，先跳出和 Members 加回前成員時一樣的提示框（groups 的 GROUPS-34.4）：標題「Add <前成員的名稱> Back?」，內容「<前成員的名稱> was in this group before. Adding them back reconnects their past payments and shares.」，選項是「Cancel」和「Add Back」；同名的前成員不只一位時，問的是最近被移出的那一位。按「Add Back」才照 SHARING-195.3 同意，這次同意把提示框問的那一位前成員加回來，不新增成員（SHARING-196.2）：申請的手機加入之後就是他（SHARING-219.2），成員 ID 和名稱都是原本的，他以前的付款和分攤接在同一個人底下。按「Cancel」關閉提示框，不同步也不送請求，申請還在，Android 上按返回鍵或點提示框外面也一樣。退出過或被移除過的人回來時，在名片上找不到自己，只能當新成員申請；由按同意的成員認出是不是同一個人。真的是另一位同名的人時，成員按「Cancel」，請他換個名字再申請：Members 也不讓人新增和前成員同名的成員（GROUPS-34.4）。IF 照 SHARING-195.3 在 transaction 裡再看一次時，提示框問的那一位已經不是前成員——別人先把他加回來了——THEN the mobile app SHALL 不同意，照 SHARING-200.2 說明：這個申請和一位成員同名（SHARING-194.2）。名字和每一位前成員都不同名的申請，照常同意成新成員，不問。按「Approve」時沒有同名的前成員、同意之前的那次同步才帶來一位時，也不問，照新成員同意：群組裡這時有一位成員和一位前成員同名，和兩支手機各自新增同名的成員時一樣，合併成員不在這裡。
 
 #### Scenario: 回來的人
 
@@ -5538,3 +5545,2686 @@ WHEN 加入時匯入快照（SHARING-217.2 到 SHARING-219.2），而本機資�
 
 - **WHEN** 匯入快照時資料庫寫不進去；之後可以寫了，再問一次結果
 - **THEN** 第一次之後副本和申請都還在，申請是同意了還沒加入好；第二次之後 Brisbane 是共同帳本，申請不在了
+
+### Requirement: SHARING-300.1 成員手機同意接手：同一個請求裡移除舊手機、加入新手機、換鑰匙
+
+WHEN 成員手機送接手的請求，而它沒有被 SHARING-301.1 到 SHARING-304.1 拒絕，the API SHALL 在同一個 transaction 裡做完這幾件事，不會只做一部分：把請求帶的事件照上傳存下（SYNC-50.1、SYNC-51.1），上傳的裝置是這支成員手機，鑰匙世代是 `epoch`，收到時間是這時 API 的時間；讓 `remove` 列出的每支手機不再是這個群組的成員手機，和換鑰匙的請求移除它時一樣（SHARING-250.1）：它在這個群組的進度、它是不是在等快照（SYNC-162.1）、給它的快照、給它的鑰匙的 box 和它的交接都不再存著，之後回傳的一頁不把它列進要快照的成員手機，並記下它是被接手的手機（SHARING-305.1）；把群組現在的鑰匙世代換成 `epoch`；替 `boxes` 的每一項存下一個鑰匙的 box，也就是收件的裝置 ID、`epoch`、請求的 `senderKey` 和那個 box；把申請的手機記成這個群組的成員手機，它的進度是那份快照涵蓋的序號和這時 API 的時間（SYNC-58.1）；記下交接（SHARING-173.2），鑰匙世代是 `epoch`，box 是請求的 `box`；不再存著那個申請。它回答接手好了，回應帶著申請的裝置 ID、`epoch` 和請求裡每個事件的序號。所以沒有哪一刻被移除的手機和申請的手機同時是成員手機，也沒有哪一刻被移除的手機還能上傳和下載、申請的手機卻還不是成員手機；被移除的手機知道的那把鑰匙，不會再加密任何新的事件。API 不知道這些手機各代表誰：它只看到一個請求移除了幾支成員手機、加入了一支。群組的每一支成員手機都可以送，被同意而加入的也可以。API 不撤回群組的邀請，也不動別的申請：邀請由手機撤回（SHARING-284.1）。
+
+#### Scenario: Casey 接手 Dana
+
+- **WHEN** Taylor 的手機在 T+1,000 送「Casey 接手 Dana」
+- **THEN** API 回 200，回應是 `{"deviceId":"7c9e6679-7425-40de-944b-e07fc1f90ae7","epoch":2,"events":[{"id":"<E 的事件 ID>","sequence":1}]}`；Brisbane 的成員手機是 Taylor 的手機和 Casey 的手機，鑰匙世代是 2；資料庫裡找不到申請 P，列出申請是沒有申請的一頁
+
+#### Scenario: 新手機成了成員手機
+
+- **WHEN** 接著 Casey 的手機問代號 A 的結果，問 Brisbane 有沒有給它的快照，再從 cursor 0 下載 Brisbane 的事件
+- **THEN** 問結果得到 `{"state":"approved","groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","deviceId":"0f8fad5b-d9cb-469f-a165-70867728950e","senderKey":"<K 的十六進位>","epoch":2,"box":"<B 的十六進位>"}`；問到 S；下載得到 E，它的序號是 1，上傳的裝置 ID 是 Taylor 的手機的，鑰匙世代是 2，收到時間是 T+1,000
+
+#### Scenario: 舊手機立刻失去存取權
+
+- **WHEN** 接著 Dana 的手機上傳一個新事件，再從 cursor 0 下載 Brisbane 的事件
+- **THEN** 兩個請求都被拒絕，原因是不是成員（403）；Brisbane 仍只有 E 一個事件
+
+#### Scenario: 之後上傳要用新的鑰匙世代
+
+- **WHEN** 接著 Taylor 的手機用鑰匙世代 1 上傳一個新事件，再用鑰匙世代 2 上傳它
+- **THEN** 前一次被拒絕，原因是鑰匙世代，回應說群組現在的鑰匙世代是 2；後一次存下，序號是 2
+
+#### Scenario: 留下來的手機拿得到新的鑰匙
+
+- **WHEN** Taylor 的手機送 `GET /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/keys?after=1`；Casey 的手機送同樣的請求
+- **THEN** Taylor 的手機得到 `{"keys":[{"epoch":2,"senderKey":"<K 的十六進位>","box":"<BT 的十六進位>"}],"more":false}`；Casey 的手機得到沒有 box 的一頁：它的鑰匙在交接的 box 裡
+
+#### Scenario: 進度是快照涵蓋的序號
+
+- **WHEN** Brisbane 有三個事件，S 涵蓋的序號是 2，Taylor 的手機用 cursor 3 送「Casey 接手 Dana」
+- **THEN** 接手好了，E 的序號是 4；資料庫裡 Casey 的手機在 Brisbane 的進度是 cursor 2 和這時 API 的時間
+
+#### Scenario: 一次移除兩支
+
+- **WHEN** 另一支手機也是 Brisbane 的成員手機；Taylor 的手機送接手的請求，`remove` 是 Dana 的手機和那一支，`boxes` 只有給 Taylor 的手機的 BT
+- **THEN** 接手好了；Brisbane 的成員手機是 Taylor 的手機和 Casey 的手機
+
+#### Scenario: 有 20 支成員手機的群組
+
+- **WHEN** Brisbane 有 20 支成員手機，Dana 的手機是其中一支；Taylor 的手機送接手的請求，`remove` 是 Dana 的手機，`boxes` 是給其餘 19 支的
+- **THEN** 接手好了，不是成員手機滿了；Brisbane 仍有 20 支成員手機，Casey 的手機是其中一支
+
+#### Scenario: 被移除的手機留下的東西
+
+- **WHEN** API 存著給 Dana 的手機的完整快照和一次更早的換鑰匙留給它的 box，它也在等快照；Taylor 的手機送接手 Dana 的請求，之後下載
+- **THEN** 資料庫裡找不到那份快照任何一塊的內容和那個 box，不論是原始的 bytes、十六進位還是 Base64；那一頁的 `x-snapshot-needed-by` 沒有 Dana 的手機的裝置 ID
+
+#### Scenario: 邀請和別的申請還在
+
+- **WHEN** 別的手機在代號 A 也送出了申請 Q；Taylor 的手機送「Casey 接手 Dana」
+- **THEN** 讀代號 A 仍得到名片，列出申請仍得到 Q
+
+#### Scenario: 被同意而加入的手機同意接手
+
+- **WHEN** 「Casey 接手 Dana」之後，別的手機在代號 A 送出申請 Q；Casey 的手機替它上傳完整的快照，送接手的請求，`cursor` 是 1，`epoch` 是 3，`remove` 是 Taylor 的手機，`boxes` 只有給 Casey 的手機的
+- **THEN** 接手好了；Taylor 的手機不是成員手機，鑰匙世代是 3
+
+### Requirement: SHARING-301.1 接手的請求要點名要移除的手機和每一支留下來的成員手機
+
+IF 接手的請求的 `remove` 有一項不是這個群組的成員手機，或是送請求的這支手機自己；或 `boxes` 的裝置 ID 不是剛好這個群組的成員手機去掉 `remove` 列出的那些，送請求的手機自己也在裡面，不多也不少，THEN the API SHALL 拒絕，原因是成員手機不一樣，回應帶著這個群組現在每一支成員手機的裝置 ID，由小到大（字元逐一比較，SHARING-251.1 的同一個拒絕）；什麼都不改，申請還在。申請的手機這時還不是成員手機，所以它不在 `boxes` 裡，也不能在 `remove` 裡：它的群組鑰匙在 `box` 裡。
+
+#### Scenario: 少了一支留下來的手機的 box
+
+- **WHEN** 另一支手機 X 也是 Brisbane 的成員手機；Taylor 的手機送「Casey 接手 Dana」，`boxes` 只有 BT
+- **THEN** 被拒絕，原因是成員手機不一樣（409），回應是 `{"error":"devices","devices":[…]}`，依裝置 ID 由小到大列出 Taylor 的手機、Dana 的手機和 X，沒有 Casey 的手機；Dana 的手機仍是成員手機，Casey 的手機不是，鑰匙世代仍是 1，E 沒有存下，申請 P 還在
+
+#### Scenario: 沒有給自己的 box
+
+- **WHEN** 另一支手機 X 也是 Brisbane 的成員手機；Taylor 的手機送「Casey 接手 Dana」，`boxes` 只有給 X 的
+- **THEN** 被拒絕，原因是成員手機不一樣
+
+#### Scenario: 給了申請的手機 box
+
+- **WHEN** Taylor 的手機送「Casey 接手 Dana」，`boxes` 除了 BT，另外有給 Casey 的手機的
+- **THEN** 被拒絕，原因是成員手機不一樣，回應的 `devices` 是 Taylor 的手機和 Dana 的手機
+
+#### Scenario: remove 列了不是成員手機的手機、申請的手機，或自己
+
+- **WHEN** `remove` 是一支註冊過、不是成員手機的手機，或 API 沒見過的 `ffffffff-ffff-4fff-bfff-ffffffffffff`，`boxes` 是給 Taylor 的手機和 Dana 的手機的；或 `remove` 是 Casey 的手機，`boxes` 是給 Taylor 的手機和 Dana 的手機的；或 `remove` 是 Taylor 的手機自己，`boxes` 只有給 Dana 的手機的
+- **THEN** 都被拒絕，原因是成員手機不一樣；Brisbane 的兩支成員手機都還在，申請 P 還在
+
+### Requirement: SHARING-302.1 接手的請求照同意和換鑰匙的請求一樣檢查
+
+IF 接手的請求有下面任何一種情況，THEN the API SHALL 拒絕，原因是那一種的，什麼都不改（SHARING-304.1）：群組的成員手機、鑰匙世代、事件和申請都和這個請求到之前一樣。路徑裡的那支手機在這個群組沒有申請，或請求帶的 `request` 不是那個申請現在的內容的 SHA-256：沒有這個申請（SHARING-174.1）。`cursor` 比群組最新的序號小：沒有跟上（SHARING-176.1）。群組需要換鑰匙：需要換鑰匙，回應帶著群組現在的成員手機（SHARING-256.1），留下來的成員手機先替它換過（SHARING-275.1），才收接手。`epoch` 不是群組現在的鑰匙世代加 1：鑰匙世代，回應帶著群組現在的鑰匙世代（SHARING-252.1）。`snapshotId` 不是這個群組替申請的那支手機存著的完整快照的快照 ID，或那份快照涵蓋的序號比群組清到的序號小：沒有快照（SHARING-177.1）。請求帶的事件存下之後，群組存著的事件的大小會超過上限：群組滿了（SYNC-56.1）。接手不看群組有幾支成員手機（SHARING-178.1）：它至少移除一支，成員手機不會變多。
+
+#### Scenario: 沒有這個申請
+
+- **WHEN** Taylor 的手機拒絕 Casey 之後送「Casey 接手 Dana」；或 Casey 的手機在代號 A 再送申請 Q 之後，Taylor 的手機仍用 P 的 SHA-256 送；或 Taylor 的手機撤回了代號 A 之後送
+- **THEN** 都被拒絕，原因是沒有這個申請（404），回應是 `{"error":"no-request"}`；Dana 的手機仍是成員手機，鑰匙世代仍是 1
+
+#### Scenario: 沒有跟上
+
+- **WHEN** Brisbane 有三個事件，S 涵蓋的序號是 2；Taylor 的手機用 cursor 2 送「Casey 接手 Dana」，再用 cursor 3 送
+- **THEN** 前一次被拒絕，原因是沒有跟上（409），回應是 `{"error":"behind"}`，申請 P 還在，Dana 的手機仍是成員手機；後一次接手好了
+
+#### Scenario: 群組需要換鑰匙
+
+- **WHEN** 另一支手機 X 也是 Brisbane 的成員手機；X 退出之後，Taylor 的手機送「Casey 接手 Dana」
+- **THEN** 被拒絕，原因是需要換鑰匙（409），回應的 `devices` 是 Taylor 的手機和 Dana 的手機；申請 P 還在，Casey 的手機不是成員手機
+
+#### Scenario: 鑰匙世代不是下一個
+
+- **WHEN** Taylor 的手機送「Casey 接手 Dana」，`epoch` 是 3
+- **THEN** 被拒絕，原因是鑰匙世代（409），回應是 `{"error":"epoch","epoch":1}`；Dana 的手機仍是成員手機
+
+#### Scenario: 沒有快照
+
+- **WHEN** S 沒有上傳過；或接手帶的快照 ID 是 Taylor 的手機給別支手機的完整快照的；Taylor 的手機送「Casey 接手 Dana」
+- **THEN** 都被拒絕，原因是沒有快照（404），回應是 `{"error":"no-snapshot"}`；申請 P 還在，Dana 的手機仍是成員手機
+
+#### Scenario: 群組滿了
+
+- **WHEN** Brisbane 存著的事件的大小離上限只剩 199 bytes，S 涵蓋群組最新的序號；Taylor 的手機用群組最新的序號當 `cursor`，帶著 200 bytes 的 E 送「Casey 接手 Dana」
+- **THEN** 被拒絕，原因是群組滿了（413）；申請 P 還在，Dana 的手機仍是成員手機
+
+### Requirement: SHARING-303.1 接手的請求寫得不對
+
+IF 接手的請求寫得不對，THEN the API SHALL 拒絕，原因是內容不對：群組 ID 或路徑裡的裝置 ID 不是小寫的第 4 版 UUID；網址帶了查詢；內容不是剛好有 `request`、`cursor`、`snapshotId`、`senderKey`、`epoch`、`box`、`remove`、`boxes` 和 `events` 九個欄位的 JSON 物件；`request` 或 `senderKey` 不是 32 bytes 的小寫十六進位寫法；`cursor` 不是 0 到 9,007,199,254,740,991 之間的整數；`snapshotId` 不是小寫的第 4 版 UUID；`epoch` 不是 2 到 9,007,199,254,740,991 之間的整數；`box` 不是 41 到 65,536 bytes 的小寫十六進位寫法；`remove` 不是 1 到 19 個不重複的小寫第 4 版 UUID 的陣列；`boxes` 不是 1 到 19 項的陣列、每一項剛好有 `deviceId` 和 `box` 兩個欄位，`deviceId` 不是小寫的第 4 版 UUID 或在 `boxes` 裡重複，`box` 不是 41 到 1,024 bytes 的小寫十六進位寫法；同一個裝置 ID 同時在 `remove` 和 `boxes` 裡；`events` 不合上傳的事件的規定（SYNC-53.1：1 到 100 個，各有不重複的事件 ID 和 41 到 65,536 bytes 的內容）；或 `cursor` 比群組最新的序號大。
+
+#### Scenario: 路徑和查詢
+
+- **WHEN** Taylor 的手機送「Casey 接手 Dana」時，群組 ID 是大寫的 `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8` 或 `brisbane`；路徑裡的裝置 ID 是 `casey` 或大寫的 `7C9E6679-7425-40DE-944B-E07FC1F90AE7`；或網址後面帶 `?x=1`
+- **THEN** 都被拒絕，原因是內容不對（400）；申請 P 還在，Dana 的手機仍是成員手機
+
+#### Scenario: 接手的內容
+
+- **WHEN** 「Casey 接手 Dana」的內容是：0 bytes、`{}`、一個陣列、不是 JSON 的文字；少了九個欄位裡的任何一個；多帶 `"name":"Casey"`；`request` 是 63 或 65 個字元、大寫的十六進位，或數字；`senderKey` 是 31 bytes；`cursor` 是 -1、1.5 或文字 `0`；`snapshotId` 是 `snapshot`；`epoch` 是 0、1、1.5 或文字 `2`；`box` 是 40 bytes 或 65,537 bytes；`remove` 不是陣列、是空的陣列、有 20 項、有重複的兩項，或有一項是 `dana`；`boxes` 是空的陣列、有 20 項、有兩項的 `deviceId` 相同、有一項多帶 `"epoch":2`、有一項的 `box` 是 40 bytes 或 1,025 bytes；Dana 的手機同時在 `remove` 和 `boxes` 裡；`events` 是空的陣列、101 個事件、兩個事件 ID 相同的事件，或一個內容是 40 bytes 的事件
+- **THEN** 都被拒絕，原因是內容不對；申請 P 還在，Dana 的手機仍是成員手機，鑰匙世代仍是 1，資料庫裡找不到「Casey」
+
+#### Scenario: box 最小和最大
+
+- **WHEN** 另一支手機 X 也是 Brisbane 的成員手機；Taylor 的手機送「Casey 接手 Dana」，`box` 是 65,536 bytes，`boxes` 是給 Taylor 的手機的 41 bytes 和給 X 的 1,024 bytes
+- **THEN** 接手好了
+
+#### Scenario: cursor 比群組最新的序號大
+
+- **WHEN** Brisbane 有三個事件，Taylor 的手機用 cursor 4 送「Casey 接手 Dana」
+- **THEN** 被拒絕，原因是內容不對，不是沒有跟上
+
+### Requirement: SHARING-304.1 接手的請求有不只一個問題時的原因
+
+IF 接手的請求有不只一個會讓它被拒絕的問題，THEN the API SHALL 回報這個順序裡最前面的原因：對簽名的請求的檢查（SHARING-31.2）；寫法上的內容不對，也就是 SHARING-303.1 裡除了 `cursor` 的大小以外的每一項；不是成員，也就是打的群組沒有把這支手機記成成員手機，或沒有這個群組，兩種情況的回應一模一樣（SHARING-180.1）；`cursor` 比群組最新的序號大的內容不對；沒有這個申請；沒有跟上；需要換鑰匙；成員手機不一樣（SHARING-301.1）；鑰匙世代；沒有快照；群組滿了。被對簽名的請求的檢查以外的原因拒絕的請求，已經通過那些檢查：它算進這支裝置的請求數（SHARING-37.1），原樣再送一次是重送（SHARING-36.1）；除此之外，每個群組、它的成員手機、鑰匙世代、事件、快照、box、邀請、申請、交接和被接手的手機的紀錄都和收到它之前一樣。
+
+#### Scenario: 沒簽名或沒註冊
+
+- **WHEN** 「Casey 接手 Dana」沒帶簽名的四個欄位，或由還沒註冊的手機簽名
+- **THEN** 兩個請求都被拒絕，原因是簽名，資料庫不變
+
+#### Scenario: 寫法先於是不是成員
+
+- **WHEN** 一支註冊過、不是成員手機的手機對 Brisbane 送內容是 `{}` 的接手的請求
+- **THEN** 被拒絕，原因是內容不對
+
+#### Scenario: 是不是成員先於其他
+
+- **WHEN** 一支註冊過、不是成員手機的手機，對 Brisbane 和還沒有建立的 Tokyo 各送「Casey 接手 Dana」，`epoch` 是 9；Casey 的手機自己送「Casey 接手 Dana」
+- **THEN** 三個請求都被拒絕，原因是不是成員（403），兩個群組得到的回應一模一樣；申請 P 還在
+
+#### Scenario: cursor 太大先於沒有這個申請
+
+- **WHEN** Brisbane 有三個事件；Taylor 的手機拒絕 Casey 之後，用 cursor 4 送「Casey 接手 Dana」
+- **THEN** 被拒絕，原因是內容不對，不是沒有這個申請
+
+#### Scenario: 之後依序是沒有這個申請、沒有跟上、需要換鑰匙、成員手機不一樣
+
+- **WHEN** Brisbane 有三個事件，另一支手機 X 也是成員手機，X 退出了，所以群組需要換鑰匙；Casey 的手機在代號 A 再送了申請 Q。Taylor 的手機送接手 Casey 的請求，`request` 是 P 的 SHA-256，`cursor` 是 2，`epoch` 是 9，`remove` 是 Dana 的手機，`boxes` 只有給 X 的，快照 ID 是沒有上傳過的；把 `request` 改成 Q 的 SHA-256 再送；再把 `cursor` 改成 3 再送；Taylor 的手機替群組換了鑰匙、群組最新的序號是 4 之後，把 `cursor` 改成 4 再送
+- **THEN** 四次的原因依序是沒有這個申請、沒有跟上、需要換鑰匙、成員手機不一樣
+
+#### Scenario: 之後依序是鑰匙世代、沒有快照、群組滿了
+
+- **WHEN** Brisbane 存著的事件的大小離上限只剩 199 bytes，群組最新的序號是 n。Taylor 的手機用 cursor n 送「Casey 接手 Dana」，`epoch` 是 3、快照 ID 是沒有上傳過的、`events` 是 200 bytes 的 E；把 `epoch` 改成 2 再送；再把快照 ID 改成涵蓋序號 n 的完整快照的再送
+- **THEN** 三次的原因依序是鑰匙世代、沒有快照、群組滿了；Dana 的手機仍是成員手機，鑰匙世代仍是 1
+
+#### Scenario: 被拒絕的請求用掉了 nonce
+
+- **WHEN** Taylor 的手機送「Casey 接手 Dana」，`epoch` 是 3，被拒絕，原因是鑰匙世代；同一個請求原樣再送一次
+- **THEN** 第二次被拒絕，原因是重送
+
+### Requirement: SHARING-305.1 被接手的手機對這個群組的請求都被拒絕，回應說它被接手了
+
+WHEN 接手的請求移除了一支手機（SHARING-300.1），the API SHALL 從那個 transaction 起拒絕它對這個群組的每個請求，原因是不是成員，狀態碼和內容和從來不是成員手機的手機得到的一模一樣（SHARING-257.1）：上傳、下載、快照的三個請求、建立和撤回邀請、列出、同意和拒絕申請、接手、換鑰匙、拿鑰匙、列出成員手機（sync 的 SYNC-310.1）和退出；並記著它是這個群組被接手的手機：它的上傳和下載（sync 的 SYNC-49.3）這樣被拒絕時，回應另外帶著標頭 `x-replaced`，值是 `takeover`，手機就是從同步的這兩種請求得知自己不再是成員的（sync 的 SYNC-300.1、SYNC-330.2）；它別的請求被這樣拒絕時不帶這個標頭，退出也一樣，回應和別的不是成員手機的手機得到的一模一樣（SHARING-85.1、SHARING-180.1、SHARING-262.1、sync 的 SYNC-110.1）。所以只有它自己，從它本來就知道的群組，多知道一件事：那個群組還在，而它是被接手的；群組被刪除之後標頭不再出現。API 記到這兩件事之一發生為止：那支手機又成為這個群組的成員手機（SHARING-173.2、SHARING-300.1），或這個群組被刪除（SHARING-255.1）；清除不因為過了多久而刪它（sync 的 SYNC-141.5）。被換鑰匙的請求移除的手機（SHARING-250.1）、退出的手機（SHARING-254.1）和從來不是成員手機的手機，得到的回應都不帶這個標頭，上傳和下載也一樣；被接手的手機對別的群組的請求、和不是因為「不是成員」而得到的回應也不帶。它的裝置身分、它在別的群組的成員手機資格都不變；它仍可以讀邀請、送申請，被同意或接手別人之後又是這個群組的成員手機。
+
+#### Scenario: 被接手之後上傳和下載
+
+- **WHEN** 「Casey 接手 Dana」之後，Dana 的手機對 Brisbane 上傳一個事件，再從 cursor 0 下載；一支註冊過、從來不是成員手機的手機送同樣的兩個請求
+- **THEN** 四個請求都被拒絕，原因是不是成員（403），內容都是 `{"error":"not-a-member"}`；Dana 的手機得到的兩個回應有標頭 `x-replaced: takeover`，另一支手機得到的沒有這個標頭
+
+#### Scenario: 每個請求
+
+- **WHEN** 「Casey 接手 Dana」之後，Dana 的手機對 Brisbane 送：上傳、下載、問有沒有快照、上傳一塊快照、下載一塊快照、建立邀請、撤回邀請、列出申請、同意、拒絕、接手、換鑰匙、拿鑰匙和退出
+- **THEN** 十四個請求都被拒絕，原因是不是成員（403），內容都是 `{"error":"not-a-member"}`；上傳和下載的回應有 `x-replaced: takeover`，其餘十二個沒有這個標頭，退出也沒有；資料庫除了這些請求的紀錄都不變
+
+#### Scenario: 被移除和退出的手機沒有這個標頭
+
+- **WHEN** 另外兩支手機 X 和 Y 也是 Brisbane 的成員手機；Taylor 的手機用換鑰匙的請求移除 X，Y 退出；X 和 Y 各從 cursor 0 下載 Brisbane
+- **THEN** 兩個都被拒絕，原因是不是成員，回應都沒有 `x-replaced`
+
+#### Scenario: 別的群組和別的回應
+
+- **WHEN** Dana 的手機也是 Tokyo 的成員手機；「Casey 接手 Dana」之後，它在 Tokyo 上傳一個事件，對還沒有建立的群組下載，再對 Brisbane 送一個寫得不對的下載（`after=abc`）
+- **THEN** Tokyo 的事件存下；另外兩個回應分別是不是成員和內容不對，都沒有 `x-replaced`
+
+#### Scenario: 一年之後
+
+- **WHEN** 「Casey 接手 Dana」在 T；在 T+365D 清除；之後 Dana 的手機從 cursor 0 下載 Brisbane
+- **THEN** 被拒絕，原因是不是成員，回應仍有 `x-replaced: takeover`
+
+#### Scenario: 又成為成員手機之後
+
+- **WHEN** 「Casey 接手 Dana」之後，Dana 的手機在代號 A 送出申請，Taylor 的手機替它上傳完整的快照並同意它；之後 Taylor 的手機用換鑰匙的請求移除 Dana 的手機，Dana 的手機從 cursor 0 下載 Brisbane
+- **THEN** 被拒絕，原因是不是成員，回應沒有 `x-replaced`：它這一次是被移除的
+
+#### Scenario: 接手回來
+
+- **WHEN** 「Casey 接手 Dana」之後，Dana 的手機在代號 A 送出申請，Taylor 的手機替它上傳完整的快照，送接手的請求，`remove` 是 Casey 的手機；之後 Casey 的手機和 Dana 的手機各從 cursor 0 下載 Brisbane
+- **THEN** Casey 的手機被拒絕，原因是不是成員，回應有 `x-replaced: takeover`；Dana 的手機得到一頁
+
+#### Scenario: 接手回來之後又被移除
+
+- **WHEN** 接著 Taylor 的手機用換鑰匙的請求移除 Dana 的手機，Dana 的手機從 cursor 0 下載 Brisbane
+- **THEN** 被拒絕，原因是不是成員，回應沒有 `x-replaced`：API 在它接手回來時就不再記著它被接手過；Casey 的手機再下載，回應仍有 `x-replaced: takeover`
+
+#### Scenario: 群組刪除之後
+
+- **WHEN** 「Casey 接手 Dana」之後，Casey 的手機和 Taylor 的手機依序退出，Brisbane 被刪除；Dana 的手機從 cursor 0 下載 Brisbane。之後另一支手機用同一個群組 ID 建立群組，Dana 的手機再下載
+- **THEN** 兩次都被拒絕，原因是不是成員，回應都沒有 `x-replaced`
+
+### Requirement: SHARING-306.1 關於接手，API 只多存被接手的手機是哪一支
+
+The API SHALL 關於一次接手只存 SHARING-300.1 說的東西：請求帶的事件、群組現在的成員手機和鑰匙世代、新的成員手機的進度、交接的代號、兩個裝置 ID、交出方的 box 公開金鑰、鑰匙世代和 box（SHARING-186.1），每個鑰匙的 box 的收件裝置 ID、鑰匙世代、交出方的 box 公開金鑰和 box（SHARING-263.1），和每支被接手的手機的群組 ID 和裝置 ID；請求帶的申請內容的 SHA-256、同意了的申請的內容、被拒絕的接手帶的 box、公開金鑰和事件，和請求的其他標頭都不存；被移除的手機的進度、給它的快照、box 和交接都不留。被接手的手機的紀錄不說它是被哪一支手機接手的，也不說什麼時候。新的群組鑰匙、算 salt 用的值和邀請的字串都不在任何請求裡，所以 API 打不開任何一個 box；哪支手機代表哪位成員，只寫在加密的事件裡。
+
+#### Scenario: 接手之後的資料庫
+
+- **WHEN** Taylor 的手機送「Casey 接手 Dana」，請求帶著 `User-Agent: TaylorsPhone/1.0` 和 `X-Member-Name: Dana-Kim`
+- **THEN** 資料庫裡找得到 B、BT 和 E 的內容，各剛好一份，也找得到 K；找不到申請 P、P 的 SHA-256、`TaylorsPhone` 和 `Dana-Kim`
+
+#### Scenario: 被接手的手機的紀錄
+
+- **WHEN** Dana 的手機從 cursor 0 下載過 Brisbane；Taylor 的手機送「Casey 接手 Dana」
+- **THEN** 資料庫裡同時帶著 Brisbane 的群組 ID 和 Dana 的手機的裝置 ID 的只有一列，那一列裡沒有 Casey 的手機和 Taylor 的手機的裝置 ID
+
+#### Scenario: 被拒絕的接手
+
+- **WHEN** Taylor 的手機送「Casey 接手 Dana」，`epoch` 是 3；或 `boxes` 另外有給 Casey 的手機的
+- **THEN** 資料庫裡找不到這兩個請求帶的 box、公開金鑰和事件的內容，不論是原始的 bytes、十六進位還是 Base64；沒有被接手的手機的紀錄
+
+### Requirement: SHARING-307.1 同樣的路徑配上別的方法，不是接手的請求
+
+IF 簽名的請求打 `/groups/<群組 ID>/requests/<裝置 ID>/takeover` 而方法不是 `POST`，THEN the API SHALL 把它當成路徑沒有路由的請求，回答找不到，不改任何申請和成員手機。`HEAD` 也一樣。
+
+#### Scenario: 別的方法
+
+- **WHEN** Taylor 的手機對 `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests/7c9e6679-7425-40de-944b-e07fc1f90ae7/takeover` 送 `GET`、`HEAD`、`DELETE` 和帶著接手的內容的 `PUT`
+- **THEN** 四個請求都得到找不到（404），不是任何一種拒絕；申請 P 還在，Dana 的手機仍是成員手機，Casey 的手機不是
+
+### Requirement: SHARING-308.1 同時到的接手和別的請求，結果和一個接一個到的一樣
+
+WHEN 同一個群組的接手的請求，和另一個接手、同意、拒絕、換鑰匙、退出或上傳的請求同時送到，the API SHALL 讓結果和它們一個接一個處理的某一種順序一樣：排在後面的那一個照它到的時候群組的樣子檢查，被拒絕的原因照 SHARING-304.1 的順序，換鑰匙和退出的照 SHARING-262.1 的。所以：兩個接手只有一個成功；另一個，送它的手機被成功的那一個移除了，是不是成員；送它的手機還是成員手機、兩個接手的是同一個申請，是沒有這個申請；兩個接手的是不同的申請、送它的手機還是成員手機，是沒有跟上，因為成功的那一個存下了新事件，群組最新的序號變大了（它帶的事件都是群組已經有的時序號不變，sync 的 SYNC-51.1，這時另一個照後面的原因看）。同一個申請的接手和同意或拒絕只有一個成功；另一個被拒絕，送它的手機被成功的接手移除了是不是成員，否則是沒有這個申請。接手和移除同一支手機的換鑰匙只有一個成功：接手排在前面，換鑰匙被拒絕，送它的手機被接手移除了是不是成員，否則是成員手機不一樣；換鑰匙排在前面，接手被拒絕，送它的手機被移除了是不是成員，否則換鑰匙帶了事件時是沒有跟上，沒有帶事件時（SHARING-261.1）是成員手機不一樣。被接手的手機同時上傳時：上傳排在前面，存下了群組還沒有的事件，接手就被拒絕，原因是沒有跟上；上傳的都是群組已經有的事件時序號不變（sync 的 SYNC-51.1），上傳和接手都成功；接手排在前面，上傳被拒絕，原因是不是成員。被接手的手機同時退出時，不是退出好了、接手被拒絕、原因是需要換鑰匙，就是接手好了、退出被拒絕、原因是不是成員。所以群組裡不會有被接手的手機在接手之後存下的事件，不會有兩支手機都接手了同一支，也不會有成員手機少了它那個鑰匙世代的 box 或交接。
+
+#### Scenario: 兩支成員手機同時讓兩支新手機接手同一支
+
+- **WHEN** 五個群組各有三支成員手機和兩個申請，各有給申請的手機的完整快照；其中兩支成員手機用同一個 cursor 和 `epoch` 2，同時各送一個接手的請求，各接手一個申請，`remove` 都是第三支
+- **THEN** 每個群組都剛好一個請求得到接手好了，另一個被拒絕，原因是沒有跟上；每個群組的鑰匙世代是 2，成員手機是原本那兩支和成功的那個申請的手機，被拒絕的那個申請還在，事件只有成功的那個請求帶的
+
+#### Scenario: 同一個申請的接手和同意同時
+
+- **WHEN** 五個群組各有三支成員手機、一個申請和它的完整快照；一支成員手機送接手的請求，`remove` 是第三支，另一支同時送同意的請求
+- **THEN** 每個群組都是這兩種之一：接手好了，同意被拒絕，原因是沒有這個申請，第三支不是成員手機，鑰匙世代是 2；或同意好了，接手被拒絕，原因是沒有這個申請，第三支仍是成員手機，鑰匙世代是 1。兩種裡申請的手機都是成員手機，都剛好有一個交接
+
+#### Scenario: 接手和被接手的手機的上傳同時
+
+- **WHEN** 五個群組各有兩支成員手機、一個申請和它的完整快照；一支成員手機送接手的請求，`remove` 是另一支，另一支同時用鑰匙世代 1 上傳一個新事件
+- **THEN** 每個群組都是這兩種之一：接手好了，上傳被拒絕，原因是不是成員，群組的事件只有接手帶的；或上傳存下了，接手被拒絕，原因是沒有跟上，另一支仍是成員手機，鑰匙世代仍是 1
+
+#### Scenario: 接手和被接手的手機的退出同時
+
+- **WHEN** 五個群組各有三支成員手機、一個申請和它的完整快照；一支成員手機送接手的請求，`remove` 是第三支，第三支同時退出
+- **THEN** 每個群組第三支都不是成員手機；接手得到接手好了、退出被拒絕、原因是不是成員，或退出好了、接手被拒絕、原因是需要換鑰匙，這時申請還在，申請的手機不是成員手機
+
+#### Scenario: 兩支成員手機同時同意同一個要接手的申請
+
+- **WHEN** 五個群組各有三支成員手機、一個申請和它的完整快照；其中兩支成員手機用同一個 cursor、同一份快照和 `epoch` 2，同時各送接手那個申請的請求，`remove` 都是第三支
+- **THEN** 每個群組都剛好一個請求得到接手好了，另一個被拒絕，原因是沒有這個申請；鑰匙世代是 2，申請的手機剛好有一個交接，事件只有成功的那個請求帶的
+
+#### Scenario: 被接手的手機同時送接手
+
+- **WHEN** 五個群組各有兩支成員手機和兩個申請，各有給申請的手機的完整快照；兩支成員手機用同一個 cursor 和 `epoch` 2，同時各送一個接手的請求，各接手一個申請，`remove` 都是對方
+- **THEN** 每個群組都剛好一個請求得到接手好了，另一個被拒絕，原因是不是成員，回應不帶 `x-replaced`（SHARING-305.1：只有上傳和下載帶）；成員手機是成功的那一支和它接手的申請的手機
+
+#### Scenario: 同一個申請的接手和拒絕同時
+
+- **WHEN** 五個群組各有三支成員手機、一個申請和它的完整快照；一支成員手機送接手的請求，`remove` 是第三支，另一支同時送拒絕那個申請的請求
+- **THEN** 每個群組都是這兩種之一：接手好了，拒絕被拒絕，原因是沒有這個申請；或拒絕好了，接手被拒絕，原因是沒有這個申請，第三支仍是成員手機，鑰匙世代是 1，申請的手機不是成員手機
+
+#### Scenario: 接手和換鑰匙同時
+
+- **WHEN** 五個群組各有三支成員手機、一個申請和它的完整快照；一支成員手機送接手的請求，`remove` 是第三支，`epoch` 是 2；另一支同時送換鑰匙的請求，`remove` 也是第三支，`epoch` 是 2
+- **THEN** 每個群組的鑰匙世代都是 2，第三支都不是成員手機，都是這兩種之一：接手好了，換鑰匙被拒絕，原因是成員手機不一樣，申請的手機是成員手機；或換鑰匙好了，接手被拒絕，原因是沒有跟上，申請還在，申請的手機不是成員手機
+
+#### Scenario: 接手和不帶事件的換鑰匙同時
+
+- **WHEN** 同上，換鑰匙的請求不帶事件
+- **THEN** 每個群組都是這兩種之一：接手好了，換鑰匙被拒絕，原因是成員手機不一樣；或換鑰匙好了，接手被拒絕，原因是成員手機不一樣，回應的 `devices` 是留下來的那兩支，申請還在
+
+#### Scenario: 被接手的手機同時再上傳已經有的事件
+
+- **WHEN** 五個群組各有兩支成員手機、一個申請和它的完整快照，第二支已經上傳過事件 F，序號 1；第一支用 cursor 1 送接手的請求，`remove` 是第二支，第二支同時再上傳 F
+- **THEN** 每個群組接手都好了；第二支的上傳不是得到 F 原本的序號 1，就是被拒絕，原因是不是成員；群組的事件是 F 和接手帶的那一個
+
+#### Scenario: 被接手的手機同時同意同一個申請
+
+- **WHEN** 五個群組各有兩支成員手機、一個申請和它的完整快照；第一支送接手的請求，`remove` 是第二支，第二支同時送同意那個申請的請求
+- **THEN** 每個群組都是這兩種之一：接手好了，同意被拒絕，原因是不是成員，申請的手機剛好有一個交接；或同意好了，接手被拒絕，原因是沒有這個申請，第二支仍是成員手機
+
+### Requirement: SHARING-320.1 選有手機的成員是要接手，沒有別的手機能同意時不能送出
+
+WHILE 表單選著一位有手機的成員，the mobile app SHALL 在「A member of this group has to approve your request.」的位置改顯示：名片上另外還有有手機的成員時，「Another member of this group has to approve your request. When they do, <成員名稱>'s current phone will lose access to this group right away.」；名片上沒有別的有手機的成員時，「No other member has joined this group from a phone, so no one can approve this request.」，並停用「Send Request」，按了沒有反應：只有別的成員的手機能同意接手（SHARING-194.2）。成員名稱是名片上的。WHEN 使用者選著一位有手機的成員按「Send Request」，而它沒有被 SHARING-127.1 和上面那一句擋下，the mobile app SHALL 照 SHARING-134.2 存下並送出，這個申請是要接手的申請：本機資料記著它要接手，重新啟動 app 之後還記著，送出的內容帶著 `takeover`（SHARING-135.2）。名字欄位的名字和名片上的成員同名時也照常送出：SHARING-128.1 只管選著「New Member」的時候。選著「New Member」或沒有手機的成員時送出的申請不是要接手的申請。有手機的成員不會被預設選著（SHARING-126.1），要使用者自己按了才選。
+
+#### Scenario: 選有手機的成員
+
+- **WHEN** 名片上 Taylor 和 Casey 都有手機；在 Brisbane 的表單按「Taylor, Already joined」那一列
+- **THEN** 「Send Request」上面是「Another member of this group has to approve your request. When they do, Taylor's current phone will lose access to this group right away.」，沒有「A member of this group has to approve your request.」；「Send Request」可以按
+
+#### Scenario: 送出要接手的申請
+
+- **WHEN** 接著按「Send Request」
+- **THEN** API 收到送出申請的請求；解開它，`memberId` 是 Taylor 的成員 ID，`takeover` 是 `true`；Join Group 顯示「Waiting for Approval」
+
+#### Scenario: 沒有別的手機能同意
+
+- **WHEN** Brisbane 的名片上只有 Taylor 有手機；在表單按「Taylor, Already joined」那一列，再按「Send Request」
+- **THEN** 「Send Request」上面是「No other member has joined this group from a phone, so no one can approve this request.」；「Send Request」是停用的，按了之後 API 沒有多收到請求，本機資料沒有申請，這支手機沒有裝置身分
+
+#### Scenario: 改選回去
+
+- **WHEN** 接著按「Casey」，再按「Send Request」
+- **THEN** 那一句回到「A member of this group has to approve your request.」；申請送出了，解開的明文沒有 `takeover` 這個欄位
+
+#### Scenario: 名字和要接手的成員同名
+
+- **WHEN** 名字是「Taylor」的手機打開 Brisbane 的連結，名片上 Taylor 和 Casey 都有手機；不改選就按「Send Request」；再按「Taylor, Already joined」那一列，按「Send Request」
+- **THEN** 先是選著「New Member」，名字欄位下方顯示「A member with this name already exists.」，沒有送出（SHARING-128.1）；改選之後這句話消失，申請送出了，是要接手 Taylor 的申請
+
+#### Scenario: 重新啟動之後還記著
+
+- **WHEN** 名片上 Taylor 和 Casey 都有手機；沒有網路時選「Taylor, Already joined」那一列、按「Send Request」，關閉 Join Group，重新啟動 app；有網路之後在 Groups 根畫面按申請的卡片，再按「Try Again」
+- **THEN** 送出的申請解開之後，`memberId` 是 Taylor 的成員 ID，`takeover` 是 `true`
+
+### Requirement: SHARING-321.1 授權失效的手機送出申請時，先換一個新的裝置身分
+
+WHEN 使用者在表單按「Send Request」而它沒有被 SHARING-127.1、SHARING-128.1 或 SHARING-320.1 擋下，或替還沒送出的申請按「Try Again」，而這支手機授權失效（SHARING-29.1），the mobile app SHALL 先替這支手機換一個新的裝置身分，再照常繼續（SHARING-226.2、SHARING-134.2）：新的裝置 ID 和 seed 照 SHARING-20.1 產生和存放，seed 先存進 secure store；然後在同一個 SQLite transaction 裡，把這支手機上還不是唯讀副本的每個共同帳本記成唯讀副本，原因是授權失效（sync 的 SYNC-301.1、SYNC-302.1），刪掉本機資料存著的每個申請，正要再送的那一個除外，並把本機資料的裝置 ID 換成新的、把註冊好了的記號拿掉，時間差不變。那些申請屬於舊的裝置身分：這支手機問不到它們的結果，也取消不了，同意了還沒加入好的那些也打不開給舊身分的交接。那個 transaction 之前，先替要刪的每一個申請，刪掉 secure store 裡記在它的代號底下的東西，不管那個申請現在是哪一種：先刪 `join-keys.<代號>` 說的每一把群組鑰匙（SHARING-282.1 說是哪些），每一把都刪掉了才刪 `join-keys.<代號>` 本身。有一樣刪不掉就不換身分，照下面存不進去的情況處理：這時還沒有產生新的 seed，申請和 `join-keys.<代號>` 都還在，下次再按時從頭再刪。所以不管停在哪裡，留下的都是還有申請和代號指著的鑰匙，不會有找不到來處的鑰匙；那些申請本來就做不完。API 上舊的裝置身分可能還是哪個群組的成員手機、還存著它的申請：那裡的成員照常移除它（SHARING-270.1）或同意別人接手它。換好之後這支手機有裝置身分，不再是授權失效：接著的請求先註冊（SHARING-22.1），用新的裝置 ID 和新的公開金鑰簽名，申請帶的 `boxKey` 也是從新的 seed 導出的（SHARING-136.1）。舊的裝置 ID 不再出現在這支手機送的任何請求裡：換身分之前用它備好、還沒簽名送出的請求，和正要再送一次的請求（SHARING-27.2 因為時鐘、SHARING-28.1 因為請求太多）都不送；secure store 裡別的裝置 ID 的項目不動。唯讀副本、它們的原因和待上傳的事件都不因為換裝置身分而變（SYNC-302.1）；這支手機之後被同意加入時，匯入的快照照 SHARING-289.1 取代那個群組的副本。除了這兩個時候，授權失效的手機不換裝置身分：打開 app、打開邀請連結、匯入匯出檔，和別的功能要送請求時都不換（SHARING-29.1、SHARING-106.1）。IF 上面那些 secure store 的項目有一樣刪不掉，seed 存不進 secure store，或那個 transaction 存不進去，THEN the mobile app SHALL 讓這支手機和之前一樣是授權失效，裝置 ID、共同帳本和申請都不變，已經存進 secure store 的新 seed 刪掉，照 SHARING-141.2 提示。替還沒送出的申請按「Try Again」時，舊的裝置身分之前送的那一次可能其實到了 API（SHARING-139.2）：再送的用新的裝置 ID，API 上就有兩個申請（SHARING-112.1），成員的手機兩列都列出來，名字和選的成員一樣，分不出哪一個是舊的。兩個都可以照常處理；申請的人照下面再送、再被同意之後，代表那位成員的是新的裝置身分：成員同意了舊的那一個時，加入的是舊身分：這支手機沒有它的 seed，不能替它加入好（匯出檔來自的那支手機還在、還有 seed 的話，是那支手機加入）；新的那一個這時選的是一位有手機的成員——要當新成員的則和他同名——所以不是要接手的不能同意（SHARING-194.2），申請的手機問結果時請使用者重選（SHARING-212.2），改選「<名稱>, Already joined」接手他；本來就要接手的，那次接手之後另一個申請不能再同意（SHARING-194.2：它的邀請等著被撤回），邀請撤回之後（SHARING-284.1）申請的手機問結果時得知邀請不再有效，用新的邀請再申請接手。所以兩個都要接手時，成員先同意哪一個，就是哪一個裝置身分代表那位成員，另一個不會再把它換掉。
+
+#### Scenario: 匯入舊手機的匯出檔之後申請
+
+- **WHEN** 一支手機匯入了 Taylor 的手機的匯出檔，所以它授權失效，裝置 ID 是 Taylor 的手機的，Brisbane 在它上面是唯讀副本，沒有待上傳的事件；它打開 Brisbane 的新邀請的連結，按「Send Request」
+- **THEN** API 依序收到三個請求：沒有簽名的讀邀請、對 `/devices` 的 `POST`，和送出申請的 `PUT`，後兩個的裝置 ID 相同，是 `expo-crypto` 的 `randomUUID` 給的，不是 Taylor 的手機的；secure store 裡有名稱裡有新的裝置 ID 的項目；Join Group 顯示「Waiting for Approval」；Brisbane 仍是唯讀副本，原因仍是授權失效
+
+#### Scenario: 申請用新的 seed
+
+- **WHEN** 接著解開那個送出申請的請求
+- **THEN** 明文的 `boxKey` 是從新的 seed 導出的 box 私鑰的公開金鑰；附加資料裡的裝置 ID 是新的
+
+#### Scenario: 還不是唯讀副本的共同帳本
+
+- **WHEN** 這支手機邀請過人加入自己的群組 Paris，所以 Paris 是共同帳本；之後 secure store 裡沒有了它的 seed，app 還沒有再為 Paris 同步過；打開 Brisbane 的連結，按「Send Request」
+- **THEN** 這支手機的裝置 ID 是新的；Paris 是唯讀副本，原因是授權失效；從按下去起，API 沒有收到 Paris 的任何請求
+
+#### Scenario: 換身分的途中開始的同步
+
+- **WHEN** 授權失效的手機上，Paris 還不是唯讀副本，Brisbane 是唯讀副本；它打開 Brisbane 的新邀請的連結，按「Send Request」；新的 seed 還沒存進 secure store 時，使用者離開 app 又回來，app 開始同步 Paris（SYNC-89.4）；之後在提示框按「Cancel」
+- **THEN** 這支手機的裝置 ID 是新的，還沒有註冊；Paris 是唯讀副本，原因是授權失效；從按下去起，API 沒有收到任何請求
+
+#### Scenario: 舊的申請刪掉
+
+- **WHEN** 授權失效的手機的本機資料存著一個等待同意的 Tokyo 的申請；它打開 Brisbane 的連結，按「Send Request」
+- **THEN** 本機資料只有 Brisbane 的申請，Groups 根畫面沒有 Tokyo 的申請的卡片；從按下去起，API 沒有收到代號 B 的任何請求
+
+#### Scenario: 別的時候不換
+
+- **WHEN** 授權失效的手機重新啟動 app，打開 Brisbane 的連結看表單再關閉；之後再打開連結，按「Send Request」
+- **THEN** 關閉表單之後這支手機仍是授權失效，裝置 ID 和之前一樣，secure store 裡沒有多出項目，API 沒有多收到註冊的請求；按了「Send Request」之後裝置 ID 才換成新的
+
+#### Scenario: 有副本時換了之後才確認
+
+- **WHEN** 授權失效的手機上，唯讀副本 Brisbane 有兩個待上傳的事件，是它自己建立的邀請和新增的成員 Dana 的；它打開 Brisbane 的新邀請的連結，按「Send Request」；在提示框按「Cancel」
+- **THEN** 跳出「Replace This Copy?」，訊息說有 2 個變更沒有送出（SHARING-226.2）；按了「Cancel」之後 API 只收到讀邀請的請求，本機資料沒有申請；這支手機有裝置身分，裝置 ID 是新的，還沒有註冊
+
+#### Scenario: 同意了還沒加入好的舊申請
+
+- **WHEN** 這支手機的 secure store 沒有了 seed；本機資料存著代號 B 的申請，secure store 裡有 `join-keys.<代號 B>` 和它說的 Tokyo 鑰匙世代 1 的群組鑰匙，是同意了的申請加入到一半留下的（SHARING-217.2）；它打開 Brisbane 的連結，按「Send Request」
+- **THEN** 本機資料只有 Brisbane 的申請；secure store 裡沒有 Tokyo 的群組鑰匙，也沒有 `join-keys.<代號 B>`；從按下去起，API 沒有收到代號 B 的任何請求
+
+#### Scenario: 存不進去時不留下新的 seed
+
+- **WHEN** 授權失效的手機打開 Brisbane 的連結，按「Send Request」，新的 seed 存進了 secure store，本機資料的那個 transaction 卻存不進去
+- **THEN** 跳出「Unable to Send Request」（SHARING-141.2）；這支手機仍是授權失效，裝置 ID 和之前一樣；secure store 裡沒有多出項目；API 只收到讀邀請的請求
+
+#### Scenario: 舊的身分送的那一次其實到了
+
+- **WHEN** 一支手機申請當沒有手機的 Casey，API 收下了，回應沒有送到手機，所以申請仍是還沒送出的；之後它的 secure store 沒有了 seed；它替那個申請按「Try Again」。Taylor 的手機列出申請，同意舊裝置 ID 的那一個；新的那一個的手機問結果，使用者改選「Casey, Already joined」再送；Taylor 的手機同意它
+- **THEN** Taylor 的手機先列出兩個申請，名字和選的成員都一樣，裝置 ID 不同；同意舊的那一個之後，新的那一個的選單的內容是「Casey has already joined from another phone. This request can't be approved.」；最後那次同意是接手：`remove` 是舊的裝置 ID，Brisbane 的成員手機是原本的那幾支和新的裝置 ID，沒有舊的裝置 ID；這支手機加入好了，它是 Casey，它存著的 Brisbane 現在的鑰匙世代的群組鑰匙和 Taylor 的手機的一樣
+
+#### Scenario: 兩個都要接手，先同意新的那一個
+
+- **WHEN** 舊的裝置身分 X 要接手 Dana 的申請其實到了 API；這支手機沒有了 seed，按「Try Again」，新的裝置身分 N 也送出要接手 Dana 的申請；Taylor 的手機同意 N 的，之後它撤回那個邀請的請求沒有成功，X 的申請還列著，再同意 X 的
+- **THEN** N 的接手好了；X 的不能同意，沒有送出接手的請求；代表 Dana 的仍是 N
+
+#### Scenario: 舊申請的鑰匙刪不掉
+
+- **WHEN** 這支手機的 secure store 沒有了 seed，有 `join-keys.<代號 B>` 和它說的 Tokyo 的群組鑰匙；secure store 這時刪不了項目，寫得進去；它打開 Brisbane 的連結，按「Send Request」；之後 secure store 又能刪了，再按一次
+- **THEN** 第一次跳出「Unable to Send Request」，裝置 ID 和之前一樣，代號 B 的申請、`join-keys.<代號 B>` 和那把鑰匙都還在，secure store 沒有多出項目，API 沒有多收到請求；第二次申請送出了，那兩個項目都不在了
+
+#### Scenario: 舊的身分正要再送的請求
+
+- **WHEN** Dana 的手機的時鐘比 API 快 10 分鐘；它同步 Brisbane，下載被拒絕，原因是時鐘；手機再送之前，secure store 沒有了 seed，它用 Taylor 的手機建立的新邀請送出要接手 Dana 的申請
+- **THEN** 它換了新的裝置身分；被拒絕的那個下載沒有再送，之後 API 沒有收到帶著舊的裝置 ID 的請求
+
+### Requirement: SHARING-322.1 按 Approve 同意要接手的申請時，備好接手的請求再送出
+
+WHEN 使用者在要接手的申請的選單按「Approve」，the mobile app SHALL 照 SHARING-195.3 的步驟做，前一步沒做成就不做下一步，只有最後送的不是同意的請求：同步這個共同帳本，上傳了事件就再同步一次；在同一個 SQLite transaction 裡，照那一刻的本機資料再看一次這個申請能不能同意（SHARING-194.2）、記下這支手機在這個共同帳本的 cursor、找出要離開的手機和留下來的手機、備好事件（SHARING-323.1），並讀出快照的內容（SHARING-197.1）；替申請的手機上傳那份快照；產生新的群組鑰匙並裝好 box（SHARING-324.1）；送接手的請求（SHARING-300.1），路徑帶著群組 ID 和申請的裝置 ID，`request` 是選單打開時那一列的申請的內容的 SHA-256，`cursor` 是那個 transaction 裡記下的 cursor，也就是那份快照涵蓋的序號，`snapshotId` 是剛上傳的那份快照的，`epoch` 是這支手機在這個共同帳本的鑰匙世代（SYNC-94.1）加 1，`remove` 是要離開的手機，`senderKey`、`box`、`boxes` 和 `events` 照 SHARING-323.1 和 SHARING-324.1。要離開的手機，是那一刻名冊裡代表選的成員的每一支別的手機（SYNC-251.2），不看那筆紀錄的使用者 ID；留下來的手機，是名冊裡代表某位成員的其餘每一支手機，加上這支手機自己；申請的手機兩邊都不算。這支手機不送同意的請求，也不另外送換鑰匙的請求：移除舊手機、加入新手機和換鑰匙是同一個請求。API 回答接手好了之前，本機資料不因為這次接手而變：名冊、成員、待上傳的事件和這支手機的鑰匙世代都不變，secure store 裡沒有新的群組鑰匙。已經照從這裡接著的回答往下同步的手機（SYNC-173.1）是跟得上的手機，照常同意接手；還在等快照的手機照 SHARING-326.1。
+
+#### Scenario: 同意接手
+
+- **WHEN** 新手機申請接手 Dana，Taylor 的手機同意接手
+- **THEN** API 依序收到：Brisbane 的下載；給 N 的快照的每一塊；一個 `POST /groups/<Brisbane 的群組 ID>/requests/<N>/takeover`，它的 `request` 是那個申請的內容的 SHA-256，`cursor` 等於那份快照涵蓋的序號，`snapshotId` 是那份快照的，`epoch` 是 2，`remove` 只有 D，`boxes` 只有給這支手機的那一個。API 沒有收到同意的請求和換鑰匙的請求
+
+#### Scenario: API 回答之前
+
+- **WHEN** API 還沒回答接手的請求
+- **THEN** Members 的成員仍是 Taylor、Casey、Blake 和 Dana，Dana 那一列有「Joined」；名冊裡 D 仍代表 Dana，沒有 N 的紀錄；本機資料沒有待上傳的事件，secure store 裡沒有 Brisbane 鑰匙世代 2 的群組鑰匙
+
+#### Scenario: 留下來的別支手機
+
+- **WHEN** 另一支手機 E 被同意代表 Casey，Taylor 的手機同步過；新手機申請接手 Dana，Taylor 的手機同意接手
+- **THEN** 接手的請求的 `remove` 只有 D，`boxes` 是給這支手機和 E 的兩個，沒有給 N 的
+
+#### Scenario: 兩支手機代表同一位成員
+
+- **WHEN** 名冊裡有兩支別的手機的紀錄都代表 Casey；新手機申請接手 Casey，這支手機同意接手
+- **THEN** 接手的請求的 `remove` 是那兩支手機，`boxes` 只有給這支手機的
+
+#### Scenario: 同意之前先上傳自己的變更
+
+- **WHEN** Taylor 的手機沒有網路時新增了 Dinner；有網路之後列出申請，同意接手
+- **THEN** 接手的請求送出之前，Dinner 的事件已經上傳，這支手機也下載過它；那份快照有 Dinner，涵蓋的序號是 Dinner 的事件的序號
+
+#### Scenario: 接著同步之後的手機
+
+- **WHEN** Brisbane 的事件在清除裡都刪了，Taylor 的手機和 Dana 的手機都落後，Dana 的手機先下載過、cursor 不比 Taylor 的手機的大；Taylor 的手機同步，得到從這裡接著的回答並接著同步；之後新手機申請接手 Dana，Taylor 的手機同意接手
+- **THEN** API 回答接手好了；Dana 的手機不是成員手機，N 是
+
+### Requirement: SHARING-323.1 接手帶的事件把名冊裡的舊手機換成新手機
+
+WHEN 備接手的請求，the mobile app SHALL 讓 `events` 依序是這些事件，各有新的事件 ID，各照 SYNC-67.1 用新的群組鑰匙和新的鑰匙世代加密：這支手機自己的名冊紀錄的第一個事件，本機資料的名冊裡還沒有它時才有，內容和 SHARING-196.2 的一樣，所以快照的名冊裡一定有同意的這支手機（SHARING-218.1）；申請的手機的名冊紀錄的事件，紀錄的 ID 是申請的裝置 ID，代表的是選的成員的成員 ID，和申請的 `userId` 和 `boxKey`（SYNC-250.2），名冊裡已經有這支手機的紀錄時帶著根據的版本；再來是每一支要離開的手機各一個把它的名冊紀錄改成不代表任何人的事件，帶著根據的版本，依裝置 ID 由小到大（SYNC-1.1 比裝置 ID 的比法）。沒有成員紀錄的事件：選的成員的名稱和「是否被移出群組」都不改，接手前後都有手機代表他，他一直是群組的成員（SYNC-36.4）。每個事件的格式版本是 1，判定為可以套用，時間戳記是用校正後的時間和這支手機的裝置 ID 取的新時間戳記（SYNC-2.1），一個接一個；取的時候就記下手機看過的最新時間戳記，並和待上傳的事件一樣先檢查過（SYNC-84.1、SYNC-85.1），和同意帶的事件一樣（SHARING-196.2）。替申請的手機上傳的快照照 SHARING-197.1 帶著這些事件的紀錄，用的是這支手機現在的鑰匙世代的群組鑰匙：快照在接手的請求之前上傳，那時群組還沒有換鑰匙（SYNC-106.1）。
+
+#### Scenario: 接手 Dana
+
+- **WHEN** 手機的時鐘和 API 的時間是 T+60,000，新手機申請接手 Dana，Taylor 的手機同意接手
+- **THEN** 名冊裡已經有這支手機的紀錄，所以接手的請求有兩個事件，用新的群組鑰匙和鑰匙世代 2 的附加資料解得開，依序是：名冊紀錄 N 的第一個事件，代表 Dana 的成員 ID、新手機的使用者 ID 和它的 box 公開金鑰，沒有根據的版本；名冊紀錄 D 的事件，把代表改成不代表任何人，帶著根據的版本。兩個時間戳記的毫秒都是 T+60,000，裝置 ID 都是這支手機的，後一個的計數器比前一個大 1；用鑰匙世代 1 的群組鑰匙解不開；沒有成員紀錄的事件
+
+#### Scenario: 兩支手機代表同一位成員
+
+- **WHEN** 名冊裡有兩支別的手機的紀錄都代表 Casey，沒有這支手機的紀錄；新手機申請接手 Casey，這支手機同意接手
+- **THEN** 接手的請求有四個事件：這支手機自己的名冊紀錄、新手機的名冊紀錄，再來是那兩支手機的名冊紀錄改成不代表任何人的事件，依它們的裝置 ID 由小到大
+
+#### Scenario: 離開過的手機回來接手
+
+- **WHEN** 新手機以前在 Brisbane 裡，名冊裡 N 的紀錄不代表任何人；它申請接手 Dana，Taylor 的手機同意接手
+- **THEN** 名冊紀錄 N 的事件帶著根據的版本，是它改成不代表任何人的那個時間戳記
+
+#### Scenario: 快照帶著這些紀錄
+
+- **WHEN** Taylor 的手機同意接手 Dana
+- **THEN** 給 N 的快照用 Brisbane 鑰匙世代 1 的群組鑰匙解得開；它的紀錄裡，名冊紀錄 N 代表 Dana，名冊紀錄 D 不代表任何人，這兩個單位的值和時間戳記都和接手的請求裡那兩個事件的一樣；成員 Dana 的紀錄和 Taylor 的手機原本的一樣
+
+#### Scenario: 名冊裡還沒有這支手機
+
+- **WHEN** 名冊裡有別支手機代表 Casey 的紀錄，沒有這支手機的紀錄；新手機申請接手 Casey，這支手機同意接手
+- **THEN** 接手的請求有三個事件：這支手機自己的名冊紀錄的第一個事件在最前面，再來是新手機的和別支手機的
+
+### Requirement: SHARING-324.1 接手時，新的群組鑰匙裝在給留下來的手機和新手機的 box 裡
+
+WHEN 備接手的請求，the mobile app SHALL 用 `expo-crypto` 給的 32 bytes 當新的群組鑰匙，每次按「Approve」都是新的；`boxes` 是照 SHARING-272.1 替每一支留下來的手機各裝的 box，這支手機自己也有一個，要離開的手機和申請的手機都沒有；`senderKey` 是這支手機的 box 公開金鑰；`box` 是照 SHARING-198.1 裝給申請的手機的 box，其中情境的最後一行是新的鑰匙世代，內容是從那份快照的鑰匙世代到新的鑰匙世代的每一把群組鑰匙，依世代由小到大，新的那一把在最後。所以申請的手機用同一個 box 打得開快照，也解得開接手之後的事件；要離開的手機沒有上一把之後的任何鑰匙，請求裡沒有它打得開的 box。IF 這支手機沒有現在的鑰匙世代的群組鑰匙，THEN the mobile app SHALL 不上傳快照，也不送接手的請求（SHARING-326.1）。
+
+#### Scenario: 新手機打得開
+
+- **WHEN** 新手機申請接手 Dana，Taylor 的手機同意接手
+- **THEN** 用新手機的 box 私鑰、請求的 `senderKey`、從 S 導出的交接的 salt，和 `shared-expense/invite/handover/v1`、代號 A、Brisbane 的群組 ID、`2` 這四行的情境打開 `box`，得到 `{"keys":[{"epoch":1,"key":"<Brisbane 鑰匙世代 1 的群組鑰匙>"},{"epoch":2,"key":"<64 個小寫十六進位字元>"}]}`；鑰匙世代 2 的那一把是 `expo-crypto` 給的 32 bytes，不是鑰匙世代 1 的那一把
+
+#### Scenario: 留下來的手機打得開
+
+- **WHEN** 另一支手機 E 代表 Casey；Taylor 的手機同意接手 Dana
+- **THEN** 用 E 的 box 私鑰、請求的 `senderKey`、從 Brisbane 鑰匙世代 1 的群組鑰匙導出的 salt，和 `shared-expense/group-key/rotation/v1`、Brisbane 的群組 ID、E、`2` 這四行的情境打開給 E 的 box，得到 `{"keys":[{"epoch":2,"key":"<新的群組鑰匙>"}]}`，和 `box` 裡鑰匙世代 2 的是同一把；給這支手機自己的那一個也是
+
+#### Scenario: 舊手機打不開
+
+- **WHEN** Taylor 的手機同意接手 Dana
+- **THEN** `boxes` 裡沒有 D 的，也沒有 N 的；用 Dana 的手機的 box 私鑰打不開 `box` 和 `boxes` 裡的任何一個
+
+#### Scenario: 每次都是新的
+
+- **WHEN** 第一次同意接手時 API 回 500；再按一次「Approve」
+- **THEN** 兩個接手的請求的 `box` 解開的鑰匙世代 2 的群組鑰匙不同
+
+### Requirement: SHARING-325.1 API 回答接手好了之後存下新的群組鑰匙，再同步
+
+WHEN API 回答接手好了，the mobile app SHALL 照 SYNC-94.1 替這個共同帳本存下新的群組鑰匙，鑰匙世代是回應的 `epoch`，再同步這個共同帳本一次：下載到自己剛才送出的事件並照常套用（SYNC-28.3），名冊是這時才改進本機資料的；再列出申請（SHARING-190.2）。之後選的成員仍是群組的成員，不是前成員，Members 照常列出他，他那一列有沒有第二行照 GROUPS-24.5：有，除非申請的手機的使用者 ID 和這支手機的一樣（sync 的 SYNC-251.2），他的名稱、付款和分攤都不變（GROUPS-66.1）；名冊裡代表他的是申請的手機，要離開的手機不代表任何人；比這次接手早的邀請被撤回（SHARING-284.1），名片照常更新（SHARING-109.2）。IF 新的群組鑰匙存不進 secure store，THEN the mobile app SHALL 照常同步：它用給自己的那個 box 拿回這把鑰匙（SHARING-278.1）。
+
+#### Scenario: 接手好了之後
+
+- **WHEN** 有 Dana 付、Taylor、Casey、Blake 和 Dana 分攤的 Dinner；新手機申請接手 Dana，Taylor 的手機同意接手，API 回答接手好了
+- **THEN** Members 的成員由上而下仍是「Taylor (You)」、「Casey」、「Blake」和「Dana」，Dana 那一列有「Joined」；Dinner 仍是「Paid by Dana」；沒有申請那一區；secure store 裡有 `group-key.<Brisbane 的群組 ID>.2`；名冊裡 N 代表 Dana，D 不代表任何人
+
+#### Scenario: 比接手早的邀請被撤回
+
+- **WHEN** 接著這次同步結束
+- **THEN** API 收到對 `/groups/<Brisbane 的群組 ID>/invites/3q2-7wEjRWeJq83vEjRWeA` 沒有內容的 `DELETE`（SHARING-284.1）
+
+#### Scenario: 之後用新的鑰匙記帳
+
+- **WHEN** 接著新增 Lunch 並同步
+- **THEN** 上傳的請求的鑰匙世代是 2，用新的群組鑰匙解得開那個事件
+
+#### Scenario: 回答沒有送到
+
+- **WHEN** API 接手好了，回應卻沒送到手機；之後重新啟動 app
+- **THEN** 先是跳出「Unable to Approve」，訊息是「Connect to the internet and try again.」（SHARING-326.1）；重新啟動之後這支手機拿到給它自己的 box，存下鑰匙世代 2 的群組鑰匙，名冊裡 N 代表 Dana
+
+#### Scenario: 鑰匙存不進去
+
+- **WHEN** API 回答接手好了，secure store 這時卻寫不進去；恢復之後重新啟動 app
+- **THEN** 重新啟動之後 secure store 裡有鑰匙世代 2 的群組鑰匙，名冊裡 N 代表 Dana
+
+### Requirement: SHARING-326.1 接手沒成功時說明原因，申請還在
+
+IF 接手沒有做完，THEN the mobile app SHALL 不因此改本機資料，收到的申請還在，並照 SHARING-200.2 說明和處理——那一條說同意的請求的地方，在這裡是接手的請求，提示框的標題一樣是「Unable to Approve」——只有這幾點不同。同意之前最後那一次同步結束之後，這個共同帳本在等快照（SYNC-165.1）時，不上傳快照，也不送接手的請求，訊息是「This phone is still catching up with this group, so it can't approve this request yet. If <成員名稱>'s old phone is the only other phone in this group, remove <成員名稱> from the group and send a new invite link. When they ask to join as a new member named <成員名稱>, choose Add Back.」，成員名稱是選的成員的：等快照的手機做不出給新手機的快照；那一次同步沒有得到回應、而這個共同帳本在那之前就在等快照時，也是這一句，不是沒有網路的那一句，因為有了網路它也同意不了；它把那位成員移除之後（SHARING-270.1，不必跟上）就能照從這裡接著的回答往下同步，回來的人再用新的邀請當新成員申請，名字要和那位前成員的名稱一樣，同意的成員才會被問要不要把他加回來（SHARING-288.1）：按「Add Back」之後他是原本那一位，成員 ID 不變，以前的付款和分攤都在他名下；名字不一樣時新增的是另一位成員。API 拒絕接手、原因是沒有跟上時，再同步，再在同一個 transaction 裡看一次：這個申請仍可以同意，要離開的手機、留下來的手機和這支手機的鑰匙世代也都和備請求時一樣，才用同一份快照、同樣的事件和同樣的 box 再送，`cursor` 是這次記下的；有一項不一樣就不再送，不能同意了時訊息是 SHARING-194.2 那個原因的那一句，否則是其他情況的那一句。一次接手這樣最多再送兩次。API 拒絕接手、原因是沒有快照時，也先再同步、再在同一個 transaction 裡照同樣的幾項看一次，都一樣才重新讀出並上傳一份快照，用同樣的事件和同樣的 box 再送一次，`snapshotId` 是新的那一份的，`cursor` 是這次記下的；有一項不一樣就照上面那樣不再送，再被拒絕就照其他情況。所以再送的快照、事件和 box 一直是照同一份名冊和同一把新鑰匙備的。API 拒絕接手、原因是成員手機不一樣或鑰匙世代時不再送，照其他情況，訊息是「Something went wrong. Try again later.」；使用者再按「Approve」時從頭再做。這支手機沒有現在的鑰匙世代的群組鑰匙時（SHARING-324.1）也照其他情況。接手不會因為成員手機滿了被拒絕（SHARING-302.1）。接手的請求送出 60 秒之後還沒有收完回應時，照 SHARING-204.1 放棄它，當成沒有得到回應。
+
+#### Scenario: 沒有網路
+
+- **WHEN** 手機沒有網路，新手機申請接手 Dana 的那一列還在，在它的選單按「Approve」
+- **THEN** 跳出「Unable to Approve」，訊息是「Connect to the internet and try again.」；那一列還在；本機資料的名冊不變，沒有待上傳的事件
+
+#### Scenario: 這支手機在等快照
+
+- **WHEN** Taylor 的手機落後了，Brisbane 在等快照；收到的申請有新手機要接手 Dana 的，在它的選單按「Approve」
+- **THEN** API 收到 Brisbane 的下載和問有沒有快照的請求，沒有收到快照的分塊和接手的請求；跳出「Unable to Approve」，訊息是「This phone is still catching up with this group, so it can't approve this request yet. If Dana's old phone is the only other phone in this group, remove Dana from the group and send a new invite link. When they ask to join as a new member named Dana, choose Add Back.」；那一列還在
+
+#### Scenario: 在等快照，又沒有網路
+
+- **WHEN** Brisbane 在等快照，之後手機沒有網路；在新手機要接手 Dana 的申請的選單按「Approve」
+- **THEN** 跳出「Unable to Approve」，訊息是在等快照的那一句，不是「Connect to the internet and try again.」；那一列還在
+
+#### Scenario: 別的成員已經處理過
+
+- **WHEN** API 拒絕接手的請求，原因是沒有這個申請；之後列出時 API 上沒有申請
+- **THEN** 跳出「Unable to Approve」，訊息是「This request has already been answered.」；Members 沒有申請那一區
+
+#### Scenario: 沒有跟上時再同步、再送
+
+- **WHEN** API 拒絕第一個接手的請求，原因是沒有跟上，這時 Brisbane 多了別支手機的一筆支出的事件
+- **THEN** 沒有跳出提示框；API 接著收到 Brisbane 的下載和第二個接手的請求，它的 `cursor` 比第一個大 1，`snapshotId`、`epoch`、`remove`、`box`、`boxes` 和 `events` 和第一個一樣；API 回答接手好了之後，名冊裡 N 代表 Dana
+
+#### Scenario: 沒有跟上，名冊也變了
+
+- **WHEN** API 拒絕第一個接手的請求，原因是沒有跟上，這時 Brisbane 多了另一支手機 E 被同意代表 Casey 的事件
+- **THEN** API 接著收到 Brisbane 的下載，沒有收到第二個接手的請求；跳出「Unable to Approve」，訊息是「Something went wrong. Try again later.」；那一列還在，再按一次「Approve」時 `boxes` 有給 E 的
+
+#### Scenario: 同步之後變成不能同意
+
+- **WHEN** 新手機申請接手 Dana；按「Approve」之後的那次同步，下載到 Dana 的手機離開、Dana 被移出群組的事件，而撤回那個邀請的請求還沒有成功（SHARING-284.1）
+- **THEN** API 沒有收到快照的分塊和接手的請求；訊息是「The member this request chose is no longer in this group. This request can't be approved.」
+
+#### Scenario: 一直沒有跟上
+
+- **WHEN** API 每次都拒絕接手的請求，原因是沒有跟上
+- **THEN** API 一共收到三個接手的請求；之後跳出「Unable to Approve」，訊息是「Something went wrong. Try again later.」
+
+#### Scenario: 其他情況
+
+- **WHEN** API 拒絕接手的請求，原因是成員手機不一樣；或原因是鑰匙世代；或回 500；或這支手機的 secure store 裡沒有它在 Brisbane 的鑰匙世代的群組鑰匙
+- **THEN** 都跳出「Unable to Approve」，訊息是「Something went wrong. Try again later.」；那一列還在；前三種 API 只收到一個接手的請求，最後一種沒有收到
+
+#### Scenario: 接手一直沒有回應
+
+- **WHEN** 在那個申請的選單按「Approve」，API 收下了接手的請求，卻一直沒有回答；過了 50 秒；再過 15 秒
+- **THEN** 50 秒時那一列是「Dana K.」和「Approving…」；再過 15 秒，跳出「Unable to Approve」，訊息是「Connect to the internet and try again.」
+
+#### Scenario: 沒有快照時重新上傳再送
+
+- **WHEN** API 拒絕第一個接手的請求，原因是沒有快照；名冊和鑰匙世代都沒有變
+- **THEN** 沒有跳出提示框；API 接著收到 Brisbane 的下載、另一份快照的分塊和第二個接手的請求，它的 `snapshotId` 是新的那一份的，`epoch`、`remove`、`box`、`boxes` 和 `events` 和第一個一樣；API 再拒絕、原因是沒有快照時，跳出「Unable to Approve」，訊息是「Something went wrong. Try again later.」，API 一共收到兩個接手的請求
+
+#### Scenario: 接手好了，回應沒有送到
+
+- **WHEN** API 做完了接手，回應沒有送到 Taylor 的手機；之後重新啟動 app
+- **THEN** 先跳出「Unable to Approve」，訊息是「Connect to the internet and try again.」，本機資料的名冊和鑰匙世代不變；重新啟動之後的同步拿回給這支手機的 box（SHARING-278.1），鑰匙世代是 2，名冊裡 N 代表 Dana，Dana 的舊手機不代表任何人，Members 沒有那個申請
+
+#### Scenario: 同步之後邀請已經撤回
+
+- **WHEN** 新手機申請接手 Dana；這支手機同步時下載到 Dana 的手機離開、Dana 被移出群組的事件，撤回那個邀請的請求成功了
+- **THEN** Members 沒有那個申請；撤回成功之前就開著的選單按了「Approve」的話，跳出「Unable to Approve」，訊息是「This request has already been answered.」（SHARING-200.2）
+
+### Requirement: SHARING-327.1 接手的鑰匙和成員只以密文離開手機
+
+The mobile app SHALL 不把新的群組鑰匙、用來算 salt 的上一把群組鑰匙和那個 salt、選的成員的成員 ID 和名稱、申請的名字、申請的使用者 ID 和 box 公開金鑰、邀請的字串、申請金鑰和交接的 salt 以明文放進任何請求：網址、簽名的欄位和內容裡都沒有，不論是原始的 bytes、十六進位還是 Base64。API 只從路徑、`remove` 和 `boxes` 得知哪一支手機加入、哪些離開、哪些留下；一個要接手的申請，名字寫成 JSON 之後在 55 bytes 以內時，密文和別的申請一樣長；更長時 API 從長度只知道它要接手或名字很長（SHARING-135.2）。
+
+#### Scenario: 申請接手和同意接手
+
+- **WHEN** Brisbane 有成員 Danielle Montgomery，她的手機加入了；新手機申請接手她，名字是「Dana K.」；Taylor 的手機列出申請，同意接手
+- **THEN** 手機送給 API 的每個請求裡都找不到「Dana K.」、「Danielle Montgomery」、她的成員 ID、新手機的使用者 ID 和 box 公開金鑰、Brisbane 鑰匙世代 1 和 2 的群組鑰匙、從它們導出的 salt、S、申請金鑰和交接的 salt
+
+### Requirement: SHARING-328.1 (manual) 三支真的手機：接手之後舊手機立刻失去存取權，新手機就是那位成員
+
+WHEN 一支真的手機的成員同意另一支真的手機接手第三支真的手機的成員，the mobile app SHALL 讓新手機有那個群組的全部資料、就是原本那位成員，舊手機從那一刻起收不到群組之後的任何變更，它上面的群組在它下一次同步時成為唯讀副本，橫幅說明它被接手了（sync 的 SYNC-330.2）。
+
+#### Scenario: iPhone 和 Android 都當過新手機和舊手機
+
+- **WHEN** 在裝了連到同一個環境的 build 的三支手機上，前兩支已經在同一個有幾筆支出的共同帳本裡：第一支在 Members 建立新的邀請並分享連結；第三支打開連結，選第二支的成員那一列（「Already joined」），送出申請；第一支打開 Members，點那個申請，按「Approve」；第三支把 app 切到背景再回來；第一支和第三支各新增一筆支出，再各打開 app 一次；第二支把 app 切到背景再回來，再試著新增這個群組的支出。之後第二支和第三支對調再做一次
+- **THEN** 第一支的申請那一列寫著要接手誰，選單寫著對方原本的手機會立刻失去存取權；同意之後它的 Members 仍只有原本那幾位成員，被接手的那一位那一列仍有第二行（GROUPS-24.5）。第三支的 Groups 根畫面出現那個群組，Members 上自己那一列是那位成員的名稱和「(You)」，他以前付的支出仍在他名下；第一支和第三支各自新增的支出在對方的手機上也有。第二支回到 app 之後，群組的卡片上是「Read-only copy」，畫面上是「Another phone took over your place in this group. This copy is read-only and won't update.」，沒有那兩筆新的支出，New Expense 選不到這個群組
+
+### Requirement: SHARING-330.1 接手之後，新手機就是原本那位成員
+
+WHEN 被同意接手的手機加入好了（SHARING-216.1 到 SHARING-219.2），而留下來的成員手機都同步過，the mobile app SHALL 讓每支手機上這個共同帳本一模一樣（sync 的 SYNC-91.1 列的每一項），選的成員仍是原本那一位：他的成員 ID 和名稱不變，群組沒有多出成員，也沒有人成為前成員；他以前的付款和分攤仍在他名下，Balances 上每個人的已付、份額和淨額都和接手之前一樣；新手機上他那一列是他的名稱加上「 (You)」，別的成員手機上他那一列有第二行（GROUPS-24.5；使用者 ID 和新手機一樣的成員手機上沒有，sync 的 SYNC-251.2）。新手機新增的支出別的成員手機都有，別的成員手機新增的它也有。新手機不沿用舊手機的裝置 ID、待上傳的事件和不套用的事件的紀錄（ADR-0047）：它寫的事件，時間戳記的裝置 ID 是它自己的。新手機上原本有這個群組的副本時，匯入的快照取代它（SHARING-289.1）。被接手的舊手機之後可以用新的邀請連結再申請，和別的手機一樣（SHARING-305.1）。
+
+#### Scenario: 新手機是 Dana
+
+- **WHEN** 有 Dana 付 80.00 USD、Taylor、Casey、Blake 和 Dana 分攤的 Supper；新手機申請接手 Dana，申請的名字是「Dana K.」；Taylor 的手機同意接手，新手機得知結果並加入，兩支手機都同步
+- **THEN** 新手機上 Brisbane 的成員依序是 Taylor、Casey、Blake 和 Dana，沒有叫「Dana K.」的成員，也沒有前成員；Dana 的成員 ID 是原本的，兩支手機上他存著的使用者 ID 都是新手機的，所以新手機上他是「Dana (You)」，Taylor 的手機上他那一列有第二行（GROUPS-24.5）；兩支手機上 Brisbane 的資料一模一樣，也和接手之前 Taylor 的手機上的一樣：Supper 仍是 Dana 付的，每個人的已付、份額和淨額都沒有變
+
+#### Scenario: 之後各自記帳
+
+- **WHEN** 接著新手機在 Brisbane 新增 Lunch，Taylor 的手機新增 Taxi，兩支手機各同步兩次
+- **THEN** 兩支手機都有 Lunch 和 Taxi，各一筆；Lunch 的事件的時間戳記的裝置 ID 是 N；API 上那兩個事件的鑰匙世代都是 2
+
+#### Scenario: 舊手機
+
+- **WHEN** 接著 Dana 的手機重新啟動 app，再試著在 Brisbane 新增支出
+- **THEN** API 拒絕它的下載，原因是不是成員；Brisbane 是唯讀副本，橫幅是「Another phone took over your place in this group. This copy is read-only and won't update.」（groups 的 GROUPS-155.3），沒有 Lunch 和 Taxi，沒有「Add expense」；secure store 裡沒有 Brisbane 的群組鑰匙
+
+#### Scenario: 匯入過舊手機的匯出檔的新手機
+
+- **WHEN** 新手機先匯入 Dana 的手機的匯出檔，裡面有個人支出 Coffee，Brisbane 在匯入之後是唯讀副本，原因是授權失效，有一個待上傳的事件；它打開 Brisbane 的新邀請的連結，選「Dana, Already joined」那一列，按「Send Request」，在「Replace This Copy?」按「Send Request」；Taylor 的手機同意接手，新手機得知結果
+- **THEN** 新手機上 Brisbane 是共同帳本，不是唯讀副本，Members 上是「Dana (You)」；那個待上傳的事件不在了，沒有上傳；Coffee 還在；之後它在 Brisbane 新增的支出照常上傳，Taylor 的手機收得到
+
+#### Scenario: 舊手機再接手回來
+
+- **WHEN** 新手機接手 Dana 之後，Dana 的手機用 Taylor 的手機建立的新邀請，選「Dana, Already joined」那一列申請；Taylor 的手機同意接手；三支手機都打開 app 一次
+- **THEN** Dana 的手機上 Brisbane 又是共同帳本，Members 上是「Dana (You)」；新手機上它成為唯讀副本，橫幅是被接手的那一句；Taylor 的手機的 Members 仍是四位成員，名冊裡代表 Dana 的只有 D
+
+### Requirement: SHARING-363.1 配對碼是 `semove1-`、換機 ID 和新手機的 box 公開金鑰
+
+WHEN 用一個換機 ID 和一把 box 公開金鑰寫出配對碼，the domain package SHALL 回傳 `semove1-<換機 ID>-<公開金鑰的 64 個小寫十六進位字元>`，共 137 個字元；換機 ID 不是 64 個小寫十六進位字元，或公開金鑰不是 32 bytes 時丟出錯誤，不寫出配對碼（SHARING-15.1）。WHEN 讀一段文字是不是配對碼，the domain package SHALL 先去掉裡面每個空白字元（空格、tab 和換行），剩下的剛好是上面的寫法時，它是配對碼，回傳的是它的換機 ID 和公開金鑰的 32 bytes；不然不是配對碼。大寫的十六進位字元、別的開頭和多出來的字元都讓它不是配對碼。配對碼不是連結，裡面沒有秘密：換機 ID 只是房間的名字，公開金鑰可以給任何人。
+
+#### Scenario: 寫出
+
+- **WHEN** 換機 ID 是 32 個 `ab`（64 個字元），公開金鑰是 `0faa684ed28867b97f4a6a2dee5df8ce974e76b7018e3f22a1c4cf2678570f20`
+- **THEN** 配對碼是 `semove1-abababababababababababababababababababababababababababababababab-0faa684ed28867b97f4a6a2dee5df8ce974e76b7018e3f22a1c4cf2678570f20`
+
+#### Scenario: 讀回來，貼上時多了空白
+
+- **WHEN** 讀上面那個配對碼；或前後各多一個空格和一個換行的；或第 40 個字元後面多了一個換行的
+- **THEN** 都是配對碼，換機 ID 是 32 個 `ab`，公開金鑰是那 32 bytes
+
+#### Scenario: 不是配對碼
+
+- **WHEN** 讀空字串；`semove2-` 開頭、其餘一樣的；換機 ID 少一個字元的；公開金鑰多一個字元的；換機 ID 的一個字元換成大寫 `A` 的；中間的 `-` 換成 `_` 的；最後多了 `!` 的；`https://api.example.com/t#0123456789ABCDEFGHJKMNPQRSTV`；或邀請連結 `https://api.example.com/i/3q2-7wEjRWeJq83vEjRWeA#3q2-7wEjRWeJq83vEjRWeA`
+- **THEN** 都不是配對碼
+
+#### Scenario: 寫不出來
+
+- **WHEN** 用 63 個字元的換機 ID、有大寫字母的換機 ID，或 31 bytes、33 bytes 的公開金鑰寫配對碼
+- **THEN** 都丟出錯誤
+
+### Requirement: SHARING-364.1 驗證碼是六位數字，從 4 個隨機 bytes 算出，salt 從它導出
+
+WHEN 用 4 個隨機 bytes 算驗證碼，the domain package SHALL 把它們讀成一個高位在前的 32 bit 無號整數：它小於 4,294,000,000 時，驗證碼是它除以 1,000,000 的餘數，寫成六位十進位數字，不足的在前面補 `0`；不然沒有驗證碼，呼叫者換 4 個新的隨機 bytes 再算一次。所以 `000000` 到 `999999` 每一個的機率一樣。bytes 不是剛好 4 個時丟出錯誤（SHARING-15.1）。WHEN 讀一段文字是不是驗證碼，the domain package SHALL 只在它剛好是六個 `0` 到 `9` 的字元時說是。WHEN 從驗證碼導出 box 的 salt，the domain package SHALL 照 SHARING-12.1 導出：密鑰材料是那六個字元，用途是 `shared-expense/transfer/verification/v1`，沒有 salt。
+
+#### Scenario: 算出驗證碼
+
+- **WHEN** 隨機 bytes 是 `00000000`、`0001e240`、`000f4240`、`075bcd15` 或 `fff13d7f`
+- **THEN** 驗證碼分別是 `000000`、`123456`、`000000`、`456789` 和 `999999`
+
+#### Scenario: 太大的數要重來
+
+- **WHEN** 隨機 bytes 是 `fff13d80` 或 `ffffffff`
+- **THEN** 都沒有驗證碼
+
+#### Scenario: 長度不對的隨機 bytes
+
+- **WHEN** 用 3 個或 5 個 bytes 算驗證碼
+- **THEN** 都丟出錯誤
+
+#### Scenario: 是不是驗證碼
+
+- **WHEN** 讀 `482915`、`000000`；`48291`、`4829150`、`48291a`、`482 915`、`４８２９１５`（全形數字）或空字串
+- **THEN** 只有前兩個是驗證碼
+
+#### Scenario: salt
+
+- **WHEN** 驗證碼是 `482915`；或 `482916`
+- **THEN** salt 分別是 `064d81aca8809e59e46933b576c4b241c2b6350bac82892504e73fc82c21a5dc` 和 `c7b904921cdea336271bea031b2cd23ef9319be2e6ce8f58db1091203c79269f`
+
+### Requirement: SHARING-365.1 打包金鑰裝在給新手機的 box 裡，驗證碼不對就打不開
+
+WHEN 舊手機的 box 私鑰、新手機的 box 公開金鑰、換機 ID、驗證碼、一個 nonce 和一把 32 bytes 的打包金鑰交來，the domain package SHALL 把打包金鑰裝成 box（SHARING-8.1）：情境是 ASCII 的 `shared-expense/transfer/key/v1`、一個換行（`0x0a`）和換機 ID 相連的 bytes；salt 是從驗證碼導出的（SHARING-364.1）；打包金鑰不是 32 bytes、換機 ID 不是 64 個小寫十六進位字元，或驗證碼不是六位數字時丟出錯誤。WHEN 新手機用自己的 box 私鑰、舊手機的 box 公開金鑰、換機 ID 和驗證碼打開一個 box，the domain package SHALL 在它是用同一個換機 ID 和驗證碼、對這把私鑰的公開金鑰裝的，而且裝的剛好是 32 bytes 時，回傳那 32 bytes；別的情況都回報解不開，不回傳任何內容（SHARING-10.1、SHARING-11.1）。
+
+#### Scenario: 裝好的 box
+
+- **WHEN** 舊手機的 box 私鑰是 32 個 `0x11`，新手機的 box 私鑰是 32 個 `0x22`（公開金鑰是 `0faa684ed28867b97f4a6a2dee5df8ce974e76b7018e3f22a1c4cf2678570f20`），換機 ID 是 32 個 `ab`，驗證碼是 `482915`，nonce 是 24 個 `0x33`，打包金鑰是 32 個 `0x44`
+- **THEN** box 是 `0133333333333333333333333333333333333333333333333319579c675ded5f2050f6543e9f1bd55d63df934733acef1bd01cad5b8b3bdf30b1723fc4351f5273487b060a32c76b12`，共 73 bytes
+
+#### Scenario: 新手機打開
+
+- **WHEN** 新手機用它的私鑰、舊手機的公開金鑰 `7b4e909bbe7ffe44c465a220037d608ee35897d31ef972f07f74892cb0f73f13`、同一個換機 ID 和 `482915` 打開那個 box
+- **THEN** 得到 32 個 `0x44`
+
+#### Scenario: 打不開
+
+- **WHEN** 打開時驗證碼是 `482916`；或換機 ID 是 32 個 `ac`；或舊手機的公開金鑰換成新手機自己的；或用舊手機的私鑰打開；或 box 的最後一個 byte 被改過；或 box 是 0 bytes；或舊手機的公開金鑰是 32 個 `0x00`
+- **THEN** 都回報解不開
+
+#### Scenario: 裝的不是 32 bytes
+
+- **WHEN** 一個照同樣的情境和 salt 裝的 box，裝的是 31 bytes
+- **THEN** 回報解不開
+
+#### Scenario: 裝不成
+
+- **WHEN** 裝的時候打包金鑰是 31 bytes；或驗證碼是 `48291`；或換機 ID 是 63 個字元
+- **THEN** 都丟出錯誤
+
+### Requirement: SHARING-334.1 打包是版本、群組鑰匙和匯出檔連成的一串 bytes
+
+WHEN 把一個匯出檔的 bytes 和一組群組鑰匙寫成打包，the domain package SHALL 回傳依序是這些的 bytes：一個 byte 的格式版本 `0x01`；4 bytes，是下一段的長度，高位在前；群組鑰匙那一段，是 JSON（`JSON.stringify`，沒有多餘的空白）的 UTF-8 編碼，內容是 `{"keys":[…]}`，每一項是 `{"groupId":"<群組 ID>","epoch":<鑰匙世代>,"key":"<那把鑰匙的 64 個小寫十六進位字元>"}`，依群組 ID 由小到大（字元逐一比較），同一個群組的依鑰匙世代由小到大；最後是匯出檔的 bytes。WHEN 讀一串 bytes 是不是打包，the domain package SHALL 只在這些都成立時回傳它的群組鑰匙和匯出檔的 bytes：第一個 byte 是 `0x01`；接著的 4 bytes 說的長度不比剩下的 bytes 多；那一段是 UTF-8 的 JSON，剛好是上面的樣子，沒有別的欄位，群組 ID 是小寫的第 4 版 UUID，鑰匙世代是 1 到 9,007,199,254,740,991 之間的整數，鑰匙是 64 個小寫十六進位字元，同一個群組 ID 和鑰匙世代只出現一次。不然它不是打包。WHEN 算一塊的附加資料，the domain package SHALL 回傳四行 ASCII 文字以換行（`0x0a`）相連、最後一行後面沒有換行的 bytes，依序是 `shared-expense/transfer/v1`、換機 ID，以及這一塊的編號和塊數的十進位寫法。
+
+#### Scenario: 寫成打包再讀回來
+
+- **WHEN** 匯出檔的 bytes 是 `53514c697465`，群組鑰匙是群組 `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` 鑰匙世代 2 的 32 個 `0x22` 和鑰匙世代 1 的 32 個 `0x11`，和群組 `1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d` 鑰匙世代 1 的 32 個 `0x33`，依這個順序交來
+- **THEN** 打包以 `0x01` 開頭；群組鑰匙那一段是 `{"keys":[{"groupId":"1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d","epoch":1,"key":"3333…"},{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","epoch":1,"key":"1111…"},{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","epoch":2,"key":"2222…"}]}`，長度的 4 bytes 是它的 bytes 數；最後 6 bytes 是 `53514c697465`。讀回來得到同樣的三把鑰匙和同樣的匯出檔 bytes
+
+#### Scenario: 沒有群組鑰匙，或匯出檔是空的
+
+- **WHEN** 群組鑰匙一把都沒有，匯出檔是 0 bytes
+- **THEN** 打包是 `01` `0000000b` 和 `{"keys":[]}` 的 UTF-8 bytes，共 16 bytes；讀回來得到沒有鑰匙和 0 bytes 的匯出檔
+
+#### Scenario: 不是打包
+
+- **WHEN** 讀 0 bytes；只有 `01`；第一個 byte 是 `02` 的打包；長度寫得比剩下的 bytes 多的；群組鑰匙那一段不是 JSON 的；那一段是 `{"keys":[],"seed":"00"}` 的；鑰匙是 63 個十六進位字元的；群組 ID 是大寫的；鑰匙世代是 0 的；或同一個群組 ID 和鑰匙世代出現兩次的
+- **THEN** 都不是打包
+
+#### Scenario: 附加資料
+
+- **WHEN** 換機 ID 是 `789828385e23f6f5972eb03bf6ace05482bdd079dbadb7ff9d7461d878c440c4`，編號是 0，塊數是 2
+- **THEN** 附加資料是 `shared-expense/transfer/v1`、那個換機 ID、`0` 和 `2` 四行以 `0x0a` 相連的 ASCII bytes，最後沒有換行
+
+### Requirement: SHARING-335.2 換機 API 的請求內容、回應和拒絕的判定
+
+The domain package SHALL 判定一個值是不是換機 API 的某一種請求內容或回應，the API 用它檢查同意和完成換機的請求（SHARING-319.2），手機 app 用它檢查 API 的回應。值剛好有那一種的欄位和型別、沒有別的東西時才是。同意換機的請求內容是 `groups`：1 到 100 項的陣列，每一項剛好有 `groupId`、`epoch` 和 `cursor`，群組 ID 是小寫的第 4 版 UUID、不重複，鑰匙世代是 1 到 9,007,199,254,740,991 之間的整數，cursor 是 0 到 9,007,199,254,740,991 之間的整數。開始了和同意了的回應都是到期的時間 `expiresAtMs`（0 到 9,007,199,254,740,991 之間的整數）。完成換機的請求內容是 `groups`：1 到 100 項的陣列，每一項剛好有 `groupId` 和 `events`，群組 ID 不重複，`events` 是 1 到 100 個照上傳的寫法寫的事件，事件 ID 在整個請求裡不重複（SYNC-53.1）。換機好了的回應是 `groups`，每一項是 `groupId` 和 `events`，`events` 的每一項是事件 ID `id` 和序號 `sequence`。換機 API 自己的拒絕是它的原因：`no-transfer`、`transfer-expired`、`transfer-used`、`transfer-stale` 或 `transfer-taken`，沒有別的欄位；它們的狀態碼依序是 404、410、409、409 和 409。換機 ID 是 64 個小寫十六進位字元。
+
+#### Scenario: 同意換機的請求內容
+
+- **WHEN** 值是 `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","epoch":1,"cursor":0}]}`
+- **THEN** 是同意換機的請求內容
+
+#### Scenario: 不是同意換機的請求內容
+
+- **WHEN** 上面的值改掉一處：`groups` 是空的陣列、有 101 項、有兩項同一個群組 ID、有一項多了 `name`、少了 `cursor`、`epoch` 是 0、`epoch` 是 `"1"`、`cursor` 是 -1、`cursor` 是 `0.5`、群組 ID 是大寫的；多了欄位 `count`；或值是 `{}`
+- **THEN** 都不是
+
+#### Scenario: 完成換機的請求內容
+
+- **WHEN** 值是 `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","events":[{"id":"<事件 ID>","content":"<內容的十六進位>"}]}]}`
+- **THEN** 是完成換機的請求內容
+
+#### Scenario: 不是完成換機的請求內容
+
+- **WHEN** 上面的值改掉一處：`groups` 是空的陣列、有兩項同一個群組 ID；一項的 `events` 是空的陣列、有 101 個事件、多了 `epoch`；兩個群組的事件用了同一個事件 ID；多了欄位 `token`；或多了欄位 `count`
+- **THEN** 都不是
+
+#### Scenario: 回應
+
+- **WHEN** 值是 `{"expiresAtMs":1794984120000}`；或 `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","events":[{"id":"<事件 ID>","sequence":1}]}]}`
+- **THEN** 分別是開始了或同意了的回應，和換機好了的回應；`{"expiresAtMs":-1}`、`{"expiresAtMs":"1"}`、`{"expiresAtMs":1,"index":0}`、`{}` 和 `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","events":[{"id":"<事件 ID>"}]}]}` 都不是
+
+#### Scenario: 拒絕和狀態碼
+
+- **WHEN** 值是 `{"error":"no-transfer"}`、`{"error":"transfer-expired"}`、`{"error":"transfer-used"}`、`{"error":"transfer-stale"}` 或 `{"error":"transfer-taken"}`
+- **THEN** 都是換機 API 的拒絕，狀態碼依序是 404、410、409、409 和 409；`{"error":"no-transfer","retryAfterMs":1}`、`{"error":"too-many-guesses","retryAfterMs":1000}` 和 `{"error":"transfer"}` 都不是
+
+#### Scenario: 換機 ID
+
+- **WHEN** 值是 64 個小寫十六進位字元；63 個；65 個；或 64 個裡有大寫字母
+- **THEN** 只有第一個是換機 ID
+
+### Requirement: SHARING-366.1 換機的訊息的判定
+
+The domain package SHALL 判定一段文字是不是兩支手機在換機的房間裡互相送的某一種訊息，手機 app 用它檢查對方送來的每一則文字訊息。文字是 JSON 的物件，剛好有那一種的欄位和型別、沒有別的東西時才是：`{"type":"hello","boxKey":"<64 個小寫十六進位字元>"}`；`{"type":"key","box":"<146 個小寫十六進位字元>"}`；`{"type":"wrong-code"}`；`{"type":"ready"}`；`{"type":"start","count":<1 到 256 之間的整數>}`；`{"type":"ack","index":<0 到 255 之間的整數>}`；`{"type":"done"}`；`{"type":"stop"}`。`type` 的值也定義在 `packages/domain` 的程式裡。一塊的內容不是文字訊息：它是一則二進位訊息，41 到 262,144 bytes。
+
+#### Scenario: 八種訊息
+
+- **WHEN** 文字是 `{"type":"hello","boxKey":"0faa684ed28867b97f4a6a2dee5df8ce974e76b7018e3f22a1c4cf2678570f20"}`；`{"type":"key","box":"<146 個小寫十六進位字元>"}`；`{"type":"wrong-code"}`；`{"type":"ready"}`；`{"type":"start","count":1}`；`{"type":"start","count":256}`；`{"type":"ack","index":0}`；`{"type":"ack","index":255}`；`{"type":"done"}`；或 `{"type":"stop"}`
+- **THEN** 都是換機的訊息，種類是它的 `type`
+
+#### Scenario: 不是訊息
+
+- **WHEN** 文字是 `not json`；`[]`；`"hello"`；`{}`；`{"type":"hi"}`；`{"type":"hello"}`；`boxKey` 是 63 個字元或有大寫字母的 `hello`；`box` 是 144 個或 148 個字元的 `key`；`{"type":"start","count":0}`；`{"type":"start","count":257}`；`{"type":"start","count":"2"}`；`{"type":"ack","index":-1}`；`{"type":"ack","index":256}`；`{"type":"ack","index":1.5}`；`{"type":"ready","count":1}`；或 `{"type":"stop","reason":"x"}`
+- **THEN** 都不是換機的訊息
+
+### Requirement: SHARING-367.1 新手機開始一個換機
+
+WHEN 一支註冊過的手機送開始換機的請求，API 沒有存著這個換機 ID 的換機，而請求沒有被 SHARING-319.2 拒絕，the API SHALL 在一個 transaction 裡：刪掉這支手機之前開始、還沒完成的每個換機，連同別支手機對它們的同意；記下這個換機，也就是換機 ID、開始它的裝置 ID 和開始的時間（這時 API 的時間）。它回答開始了，回應是 `{"expiresAtMs":<開始的時間加 600,000>}`。WHEN 開始這個換機的手機對它再送一次，而它沒有被 SHARING-313.2 拒絕，the API SHALL 回答一樣，什麼都不改，被同意了之後也是。IF 別支手機對存著的換機 ID 送這個請求，而它沒有被 SHARING-313.2 拒絕，THEN the API SHALL 拒絕，原因是換機被佔用了，什麼都不改。所以一支手機同時只有一個還沒完成的換機：新手機再顯示一次 QR code，前一個就不能用了。API 不看這支手機是不是哪個群組的成員手機。
+
+#### Scenario: 開始
+
+- **WHEN** 新手機開始 X
+- **THEN** API 回 200，回應是 `{"expiresAtMs":<T+600,000>}`；資料庫裡有換機 X，開始它的是新手機，沒有手機同意它
+
+#### Scenario: 再送一次
+
+- **WHEN** 新手機開始 X 之後，在 T+500 再送一次；Dana 同意 X 之後，新手機在 T+900 又送一次
+- **THEN** 兩次的回應都是 `{"expiresAtMs":<T+600,000>}`；X 仍是 Dana 的手機同意的
+
+#### Scenario: 再開始一個
+
+- **WHEN** Dana 同意 X 之後，新手機送另一個換機 ID Y 的開始換機的請求；再送完成 X 的請求
+- **THEN** Y 開始了；資料庫裡找不到 X；完成 X 被拒絕，原因是沒有這個換機，Dana 的手機仍是 Brisbane 的成員手機
+
+#### Scenario: 別支手機的換機不動
+
+- **WHEN** 另一支註冊過的手機開始了它自己的換機 Z；新手機開始 X
+- **THEN** Z 還在
+
+#### Scenario: 別支手機用同一個換機 ID
+
+- **WHEN** 新手機開始 X 之後，Casey 的手機送 `PUT /transfers/<X>`
+- **THEN** 被拒絕，原因是換機被佔用了（409），回應是 `{"error":"transfer-taken"}`；X 仍是新手機開始的
+
+#### Scenario: 成員手機也能開始
+
+- **WHEN** Casey 的手機送一個新的換機 ID 的開始換機的請求
+- **THEN** 開始了
+
+### Requirement: SHARING-368.1 舊手機同意一個換機
+
+WHEN 一支註冊過的手機對別支手機開始的換機送同意的請求，還沒有手機同意那個換機，而請求沒有被 SHARING-311.2、SHARING-313.2 和 SHARING-319.2 拒絕，the API SHALL 在一個 transaction 裡：刪掉這支手機之前同意、還沒完成的每個換機；記下這支手機同意了這個換機、同意的時間（這時 API 的時間），和 `groups` 的每一項的群組 ID、鑰匙世代和 cursor。它回答同意了，回應是 `{"expiresAtMs":<同意的時間加 3,600,000>}`：開始這個換機的手機要在那之前完成它（SHARING-314.2）。WHEN 同意它的手機再送一次，`groups` 和同意時的一樣，順序也一樣，the API SHALL 回答一樣，什麼都不改，群組在那之後變了也一樣：SHARING-311.2 只管要記下同意的那一次，之後變了的由完成換機的請求擋下（SHARING-313.2）；IF `groups` 和同意時的不一樣，THEN the API SHALL 拒絕，原因是內容不對。IF 別支手機已經同意了這個換機，THEN the API SHALL 拒絕，原因是換機被佔用了。被拒絕的請求什麼都不改，這支手機之前同意的換機也還在。同意不動任何群組：成員手機、鑰匙世代和事件都不變，同意的手機照常上傳和下載，到完成換機的請求為止。所以一支舊手機同時只同意一個還沒完成的換機，一個換機只有一支舊手機。
+
+#### Scenario: 同意
+
+- **WHEN** Dana 同意 X
+- **THEN** API 回 200，回應是 `{"expiresAtMs":<T+500+3,600,000>}`；資料庫裡換機 X 是 Dana 的手機同意的，Brisbane 那一項的鑰匙世代是 1、cursor 是 0
+
+#### Scenario: 群組不動
+
+- **WHEN** Dana 同意 X 之後，Dana 的手機上傳一個新事件，再從 cursor 0 下載 Brisbane
+- **THEN** 都照常；Brisbane 的成員手機仍是 Taylor 的手機、Casey 的手機和 Dana 的手機，不需要換鑰匙
+
+#### Scenario: 再送一次
+
+- **WHEN** Dana 同意 X 之後，Dana 的手機在 T+800 再送同樣的請求
+- **THEN** 回應和第一次的一樣
+
+#### Scenario: 群組變了之後再送一次
+
+- **WHEN** Dana 同意 X 之後，Taylor 的手機用換鑰匙的請求移除 Casey 的手機，鑰匙世代成為 2；Dana 的手機在 T+800 再送同樣的請求
+- **THEN** 回應和第一次的一樣，不是換機作廢了
+
+#### Scenario: 再送的不一樣
+
+- **WHEN** Dana 同意 X 之後，Dana 的手機再送一次，`cursor` 是 1
+- **THEN** 被拒絕，原因是內容不對（400）；資料庫裡 X 的 Brisbane 那一項 cursor 仍是 0
+
+#### Scenario: 兩個群組
+
+- **WHEN** Dana 的手機也是 Tokyo 的成員手機，Tokyo 有三個事件、鑰匙世代是 2；新手機開始 X，Dana 的手機送同意的請求，`groups` 是 Brisbane 的 `{"epoch":1,"cursor":0}` 和 Tokyo 的 `{"epoch":2,"cursor":3}`
+- **THEN** 同意了，兩項都記下
+
+#### Scenario: 別支手機先同意了
+
+- **WHEN** 新手機開始 X，Casey 的手機先同意了它；Dana 的手機再送同意的請求
+- **THEN** 被拒絕，原因是換機被佔用了（409），回應是 `{"error":"transfer-taken"}`；X 仍是 Casey 的手機同意的
+
+#### Scenario: 再同意另一個
+
+- **WHEN** Dana 同意 X 之後，另一支註冊過的手機開始 Y，Dana 的手機同意 Y；新手機送完成 X 的請求
+- **THEN** Y 是 Dana 的手機同意的；資料庫裡找不到 X；完成 X 被拒絕，原因是沒有這個換機
+
+#### Scenario: 被拒絕時之前同意的還在
+
+- **WHEN** Dana 同意 X 之後，另一支註冊過的手機開始 Y，Casey 的手機先同意了 Y；Dana 的手機再同意 Y
+- **THEN** 被拒絕，原因是換機被佔用了；X 仍是 Dana 的手機同意的
+
+### Requirement: SHARING-311.2 同意換機時，群組要和這支手機現在在裡面的一樣
+
+IF 同意的請求要記下一筆同意（SHARING-368.1），而 `groups` 列的群組 ID 不是剛好這支手機現在是成員手機的每一個群組，不多也不少；或有一項的 `epoch` 不是那個群組現在的鑰匙世代；或有一項的 `cursor` 比那個群組最新的序號大；或有一個群組需要換鑰匙（SHARING-256.1），THEN the API SHALL 拒絕，原因是換機作廢了；什麼都不改，這支手機之前同意的換機也還在。不是任何群組的成員手機的手機，`groups` 列什麼都對不上，所以同意不了換機。
+
+#### Scenario: 少列或多列了群組
+
+- **WHEN** Dana 的手機也是 Tokyo 的成員手機，它送的同意只列了 Brisbane；或 Dana 的手機只是 Brisbane 的成員手機，它另外列了 Casey 的手機建立的 Tokyo，或還沒有建立的群組
+- **THEN** 都被拒絕，原因是換機作廢了（409），回應是 `{"error":"transfer-stale"}`；資料庫裡 X 沒有被同意
+
+#### Scenario: 鑰匙世代或 cursor 對不上
+
+- **WHEN** Brisbane 的鑰匙世代是 2，Dana 的手機列的是 1；或 Brisbane 沒有事件，它列的 `cursor` 是 1
+- **THEN** 都被拒絕，原因是換機作廢了
+
+#### Scenario: 群組需要換鑰匙
+
+- **WHEN** Casey 的手機退出了 Brisbane，還沒有手機替它換鑰匙；新手機開始 X，Dana 的手機送同意的請求
+- **THEN** 被拒絕，原因是換機作廢了
+
+#### Scenario: 不是成員手機的手機
+
+- **WHEN** 新手機開始 X；另一支註冊過、不是任何群組的成員手機的手機送同意的請求，`groups` 列的是 Brisbane
+- **THEN** 被拒絕，原因是換機作廢了
+
+#### Scenario: 之前同意的還在
+
+- **WHEN** Dana 同意 X 之後，Brisbane 換了鑰匙；另一支註冊過的手機開始 Y，Dana 的手機用舊的鑰匙世代同意 Y
+- **THEN** 被拒絕；資料庫裡 X 仍是 Dana 的手機同意的
+
+### Requirement: SHARING-313.2 沒有、過期、用過和作廢的換機都不能用
+
+IF 同意、連上或完成換機的請求打的換機 ID，API 沒有存著它的換機；或同意的請求是開始那個換機的手機自己送的；或完成換機的請求不是開始它的手機送的，或還沒有手機同意它，THEN the API SHALL 拒絕，原因是沒有這個換機。IF 那個換機完成過，THEN 開始、同意、連上和完成換機的請求的原因是換機用過了，只有開始它的手機再送完成換機的請求時不同（SHARING-316.2）。IF 還沒有手機同意它，而這時 API 的時間不比它開始的時間加 600,000 早；或有手機同意了，而這時 API 的時間不比同意的時間加 3,600,000 早，THEN 這四種請求的原因是換機過期了。IF 完成換機時，同意它的手機現在是成員手機的群組，不是剛好同意時 `groups` 列的那些；或其中一個群組現在的鑰匙世代不是同意時列的那一個；或其中一個群組需要換鑰匙，THEN 原因是換機作廢了：同意之後有群組換過鑰匙、有成員手機退出，或那支手機加入、離開了群組，都要從新手機再顯示一次 QR code 重來。一個換機有不只一種情況時，原因是這一條先說的那一種。被拒絕的請求什麼都不改：換機還在，到清除刪掉它（sync 的 SYNC-321.2）、開始它的手機再開始一個（SHARING-367.1），或同意它的手機再同意一個（SHARING-368.1）為止。
+
+#### Scenario: 沒有這個換機
+
+- **WHEN** Dana 的手機對 API 沒有存著的換機 ID 送同意的請求；新手機對它連上，再送完成換機的請求
+- **THEN** 三個請求都被拒絕，原因是沒有這個換機（404），回應都是 `{"error":"no-transfer"}`
+
+#### Scenario: 開始的手機自己同意
+
+- **WHEN** Casey 的手機開始 X，再自己送同意的請求，`groups` 是 Brisbane 的
+- **THEN** 被拒絕，原因是沒有這個換機；X 沒有被同意
+
+#### Scenario: 還沒有手機同意
+
+- **WHEN** 新手機開始 X，沒有手機同意它；新手機送完成 X 的請求
+- **THEN** 被拒絕，原因是沒有這個換機；Dana 的手機仍是 Brisbane 的成員手機
+
+#### Scenario: 不是開始它的手機
+
+- **WHEN** Dana 同意 X 之後，另一支註冊過、不是成員手機的手機送完成 X 的請求；Dana 的手機自己也送
+- **THEN** 都被拒絕，原因是沒有這個換機；Brisbane 的成員手機沒有變。接著新手機完成 X，換機好了
+
+#### Scenario: 十分鐘內沒有手機同意
+
+- **WHEN** 新手機開始 X；Dana 的手機在 T+600,000 送同意的請求；新手機在 T+600,000 連上 X，再送一次開始 X 的請求
+- **THEN** 三個請求都被拒絕，原因是換機過期了（410），回應是 `{"error":"transfer-expired"}`
+
+#### Scenario: 十分鐘的最後一毫秒
+
+- **WHEN** 新手機開始 X；Dana 的手機在 T+599,999 送同意的請求
+- **THEN** 同意了，回應是 `{"expiresAtMs":<T+599,999+3,600,000>}`
+
+#### Scenario: 同意之後是一小時
+
+- **WHEN** Dana 同意 X；新手機在 T+500+3,599,999 連上 X；在 T+500+3,600,000 再連上一次，再送完成 X 的請求
+- **THEN** 第一次連上了；後兩個請求都被拒絕，原因是換機過期了；Dana 的手機仍是 Brisbane 的成員手機
+
+#### Scenario: 用過
+
+- **WHEN** 新手機完成 X 之後，Dana 的手機再送同意 X 的請求；Casey 的手機連上 X；新手機再送開始 X 的請求
+- **THEN** 三個請求都被拒絕，原因是換機用過了（409），回應是 `{"error":"transfer-used"}`；Brisbane 的成員手機仍是 Taylor 的手機、Casey 的手機和新手機
+
+#### Scenario: 群組換過鑰匙
+
+- **WHEN** Dana 同意 X 之後，Taylor 的手機用換鑰匙的請求移除 Casey 的手機，鑰匙世代成為 2；新手機送完成 X 的請求
+- **THEN** 被拒絕，原因是換機作廢了（409），回應是 `{"error":"transfer-stale"}`；Dana 的手機仍是成員手機，新手機不是
+
+#### Scenario: 有手機退出、群組還沒換鑰匙
+
+- **WHEN** Dana 同意 X 之後，Casey 的手機退出 Brisbane；新手機送完成 X 的請求
+- **THEN** 被拒絕，原因是換機作廢了
+
+#### Scenario: 舊手機加入或離開了群組
+
+- **WHEN** Dana 同意 X 之後，Dana 的手機被同意加入 Tokyo；或 Taylor 的手機移除了 Dana 的手機；新手機送完成 X 的請求
+- **THEN** 都被拒絕，原因是換機作廢了
+
+#### Scenario: 用過又過期
+
+- **WHEN** 新手機完成 X；Casey 的手機在 T+2H 連上 X
+- **THEN** 被拒絕，原因是換機用過了
+
+### Requirement: SHARING-369.1 換機的連線：開始它的手機是收的一邊，別的手機是送的一邊
+
+WHEN 一支註冊過的手機送連上一個換機的請求，也就是 `GET /transfers/<換機 ID>/socket` 的 WebSocket 升級請求，而它沒有被 SHARING-313.2 和 SHARING-319.2 拒絕，the API SHALL 回 101，把這條連線交給這個換機的房間：開始這個換機的手機是收的一邊，別的手機是送的一邊，不必是任何群組的成員手機，也不必同意過。升級請求是簽名的請求，和別的請求通過一樣的檢查（SHARING-31.2），算在這支手機一分鐘的 60 個請求裡（SHARING-37.1）；連上之後的訊息不簽名，也不算在裡面。回的 101 不帶 `Sec-WebSocket-Extensions`，請求要求了壓縮也一樣：房間轉送的是密文，壓不小。IF 房間裡那一邊已經有一條連線，THEN the API SHALL 拒絕這個請求，原因是換機被佔用了，原本那條連線不受影響。IF 送的一邊要連上時，收的一邊沒有連著，THEN the API SHALL 拒絕，原因是沒有這個換機。被拒絕的請求得到的是那個拒絕的狀態碼和內容，不是 101。
+
+#### Scenario: 兩邊連上
+
+- **WHEN** 新手機開始 X 之後連上 X；Dana 的手機再連上 X
+- **THEN** 兩個請求都得到 101，兩條連線都開著
+
+#### Scenario: 沒有簽名
+
+- **WHEN** 新手機開始 X 之後，一個沒有簽名欄位的 `GET /transfers/<X>/socket` 升級請求到了
+- **THEN** 照 SHARING-32.1 被拒絕，不是 101
+
+#### Scenario: 送的一邊先到
+
+- **WHEN** 新手機開始 X，還沒有連上；Dana 的手機連上 X
+- **THEN** 被拒絕，原因是沒有這個換機（404）
+
+#### Scenario: 第二支送的手機
+
+- **WHEN** 新手機和 Dana 的手機都連著 X；Casey 的手機連上 X
+- **THEN** 被拒絕，原因是換機被佔用了（409），回應是 `{"error":"transfer-taken"}`；Dana 的手機的連線還開著，它送的訊息新手機照常收到
+
+#### Scenario: 開始的手機連兩次
+
+- **WHEN** 新手機連著 X，再連上一次
+- **THEN** 第二個請求被拒絕，原因是換機被佔用了；第一條連線還開著
+
+#### Scenario: 不是成員手機的手機也能是送的一邊
+
+- **WHEN** 新手機連著 X；另一支註冊過、不是任何群組的成員手機的手機連上 X
+- **THEN** 得到 101
+
+#### Scenario: 不協商壓縮
+
+- **WHEN** 新手機連上 X，升級請求帶著 `Sec-WebSocket-Extensions: permessage-deflate; client_max_window_bits`
+- **THEN** 得到 101，回應沒有 `Sec-WebSocket-Extensions`
+
+#### Scenario: 算一個請求
+
+- **WHEN** 新手機註冊滿一分鐘之後，在同一分鐘內連同開始 X 的請求一共送了 59 個請求，再連上 X；連上之後送 100 則訊息，再送一個別的請求
+- **THEN** 連上了；最後那個請求被拒絕，原因是請求太多：升級請求是第 60 個，訊息不算
+
+### Requirement: SHARING-370.1 房間把一邊的訊息原樣轉給另一邊，一邊關了另一邊也關
+
+WHILE 一個換機的房間兩邊都連著，the API SHALL 把一邊送來的每一則訊息原樣送給另一邊，除了 SHARING-371.1 不轉送的：文字訊息還是文字訊息，二進位訊息還是二進位訊息，內容一個 byte 都不變，順序和送來的一樣。API 不解讀訊息的內容，也不存。WHEN 一邊的連線關閉，不管是誰關的、為什麼關，the API SHALL 關閉另一邊的連線；房間關閉一條連線時，那一邊就空出來，不等連線真的斷了，所以接著的升級請求不會因為它得到換機被佔用了（SHARING-369.1）。收的一邊在送的一邊連上之前送的訊息不轉送，也不留到之後。
+
+#### Scenario: 轉送
+
+- **WHEN** 新手機和 Dana 的手機都連著 X；Dana 的手機送文字訊息 `{"type":"hello","boxKey":"<64 個十六進位字元>"}`，新手機送文字訊息 `{"type":"ready"}`，Dana 的手機送一則 300 bytes 的二進位訊息
+- **THEN** 新手機依序收到那則文字訊息和那 300 bytes 的二進位訊息，內容一模一樣；Dana 的手機收到 `{"type":"ready"}`
+
+#### Scenario: 不解讀
+
+- **WHEN** Dana 的手機送文字訊息 `not json`，和 41 個 `0x00` 的二進位訊息
+- **THEN** 新手機都原樣收到
+
+#### Scenario: 一邊關了
+
+- **WHEN** 兩邊都連著，Dana 的手機關閉連線；或新手機關閉連線
+- **THEN** 另一邊的連線也關閉
+
+#### Scenario: 之前的訊息不留
+
+- **WHEN** 新手機連著 X，送了文字訊息 `early`；Dana 的手機連上，送 `{"type":"stop"}`；新手機再送 `{"type":"ready"}`
+- **THEN** 新手機收到 `{"type":"stop"}`；Dana 的手機收到的第一則訊息是 `{"type":"ready"}`，不是 `early`
+
+#### Scenario: 關了之後重新連上
+
+- **WHEN** 兩邊都連著 X，Dana 的手機關閉連線；新手機再連上 X，Dana 的手機再連上 X
+- **THEN** 兩個請求都得到 101：關了的連線不佔著那一邊
+
+### Requirement: SHARING-371.1 房間裡最多一塊在等，超過限制就關閉兩條連線
+
+The API SHALL 讓一個換機的房間裡，送的一邊的二進位訊息一次只有一則在等收的一邊：它轉送一則二進位訊息之後，收的一邊送來任何一則訊息之前，送的一邊又送來二進位訊息時，不轉送那一則，並關閉兩條連線。IF 任何一邊送的一則文字訊息超過 1,024 bytes，或送的一邊的一則二進位訊息不到 41 bytes 或超過 262,144 bytes，或收的一邊送了二進位訊息，或任何一條連線送來的訊息超過 300 則，THEN the API SHALL 不轉送那一則，並關閉兩條連線。所以不管手機的資料多大、收的一邊多慢，房間裡等著的不超過一塊。房間不數塊數：一個換機最多 256 塊是手機自己守的（SHARING-342.2、SHARING-366.1），300 則只是擋住送個不停的連線。
+
+#### Scenario: 一塊確認了才有下一塊
+
+- **WHEN** 兩邊都連著 X；Dana 的手機送一則 300 bytes 的二進位訊息，新手機送 `{"type":"ack","index":0}`，Dana 的手機再送一則 100 bytes 的二進位訊息
+- **THEN** 新手機收到兩則二進位訊息，連線都還開著
+
+#### Scenario: 沒等確認就送下一塊
+
+- **WHEN** Dana 的手機接連送兩則二進位訊息，新手機什麼都沒有送
+- **THEN** 新手機只收到第一則；兩條連線都關閉
+
+#### Scenario: 收的一邊送什麼都算
+
+- **WHEN** Dana 的手機送一則二進位訊息，新手機送文字訊息 `x`，Dana 的手機再送一則二進位訊息
+- **THEN** 新手機收到兩則二進位訊息
+
+#### Scenario: 大小的邊界
+
+- **WHEN** Dana 的手機送 1,024 bytes 的文字訊息；或 41 bytes 的二進位訊息；或 262,144 bytes 的二進位訊息
+- **THEN** 新手機都收到，連線還開著
+
+#### Scenario: 太大或太小
+
+- **WHEN** Dana 的手機送 1,025 bytes 的文字訊息；或 40 bytes 的二進位訊息；或 262,145 bytes 的二進位訊息
+- **THEN** 新手機都沒有收到那一則；兩條連線都關閉
+
+#### Scenario: 收的一邊送二進位訊息
+
+- **WHEN** 新手機送一則 100 bytes 的二進位訊息
+- **THEN** Dana 的手機沒有收到；兩條連線都關閉
+
+#### Scenario: 第 301 則
+
+- **WHEN** Dana 的手機送了 300 則文字訊息 `x`，再送第 301 則
+- **THEN** 新手機收到 300 則；兩條連線都關閉
+
+#### Scenario: 收的一邊也一樣
+
+- **WHEN** 新手機送 1,025 bytes 的文字訊息；或新手機送了 300 則文字訊息 `x`，再送第 301 則
+- **THEN** Dana 的手機都沒有收到那一則；兩條連線都關閉
+
+### Requirement: SHARING-314.2 完成換機：同一個請求裡把舊手機換成新手機
+
+WHEN 開始一個換機的手機送完成換機的請求，而它沒有被 SHARING-313.2、SHARING-315.2 和 SHARING-319.2 拒絕，the API SHALL 在同一個 transaction 裡做完這幾件事，不會只做一部分。對那個換機的每個群組：把請求裡那個群組的事件照上傳存下（SYNC-50.1、SYNC-51.1），上傳的裝置是送請求的這支手機，鑰匙世代是群組現在的鑰匙世代，收到時間是這時 API 的時間；讓同意換機的手機不再是這個群組的成員手機，和換鑰匙的請求移除它時一樣（SHARING-250.1）：它在這個群組的進度、它是不是在等快照、給它的快照、給它的鑰匙的 box 和它的交接都不再存著，並記下它是被換機取代的手機（SHARING-317.1）；把送請求的手機記成這個群組的成員手機，它的進度是同意時那個群組的 `cursor` 和這時 API 的時間（SYNC-58.1），API 記著它是這個群組被接手或被換機取代的手機時，不再記著；把群組記成需要換鑰匙（SHARING-256.1）。另外記下這個換機完成過，和完成的時間。它回答換機好了，回應是 `{"groups":[…]}`，依請求的順序，每一項是群組 ID 和請求裡那個群組每個事件的序號。所以沒有哪一刻兩支手機同時是成員手機，也沒有哪一刻舊手機還能上傳和下載、新手機卻還不是成員手機；群組的成員手機一樣多；舊手機知道的那把鑰匙，在留下來的成員手機替群組換過鑰匙之前（SHARING-275.1），不會再加密任何新的事件：需要換鑰匙的群組不收上傳。API 不知道這兩支手機代表誰，也沒有經手過它打得開的資料：它只知道舊手機同意了，而送請求的是開始這個換機的手機。同意換機的手機的裝置身分、它在別的請求裡的資格都不變。
+
+#### Scenario: 新手機完成 X
+
+- **WHEN** 新手機完成 X
+- **THEN** API 回 200，回應是 `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","events":[{"id":"<E 的事件 ID>","sequence":1}]}]}`；Brisbane 的成員手機是 Taylor 的手機、Casey 的手機和新手機，鑰匙世代仍是 1，需要換鑰匙
+
+#### Scenario: 新手機下載得到事件，上傳要等換鑰匙
+
+- **WHEN** 接著新手機從 cursor 0 下載 Brisbane，再上傳一個新事件
+- **THEN** 下載得到 E，它的序號是 1，上傳的裝置 ID 是新手機的，鑰匙世代是 1，收到時間是 T+1,000；上傳被拒絕，原因是需要換鑰匙，回應列出 Taylor 的手機、Casey 的手機和新手機
+
+#### Scenario: 舊手機立刻失去存取權
+
+- **WHEN** 接著 Dana 的手機上傳一個新事件，再從 cursor 0 下載 Brisbane
+- **THEN** 兩個請求都被拒絕，原因是不是成員（403）
+
+#### Scenario: 換鑰匙之後照常
+
+- **WHEN** 接著新手機送換鑰匙的請求，`epoch` 是 2，`remove` 是空的，`boxes` 是給 Taylor 的手機、Casey 的手機和新手機的；再用鑰匙世代 2 上傳一個新事件
+- **THEN** 換好了；事件存下，序號是 2
+
+#### Scenario: 進度是同意時的 cursor
+
+- **WHEN** Brisbane 有三個事件；新手機開始 X，Dana 的手機同意 X，`cursor` 是 2；新手機完成 X
+- **THEN** E 的序號是 4；資料庫裡新手機在 Brisbane 的進度是 cursor 2 和這時 API 的時間，沒有 Dana 的手機的進度
+
+#### Scenario: 兩個群組
+
+- **WHEN** Dana 的手機也是 Tokyo 的成員手機，它的同意列了兩個群組；新手機送完成換機的請求，`groups` 依序是 Tokyo 的事件 F 和 Brisbane 的事件 E
+- **THEN** 換機好了，回應依序是 Tokyo 的 F 和 Brisbane 的 E 的序號；新手機是兩個群組的成員手機，Dana 的手機都不是，兩個群組都需要換鑰匙
+
+#### Scenario: 舊手機留下的快照和 box
+
+- **WHEN** API 存著給 Dana 的手機的完整快照和一次更早的換鑰匙留給它的 box；新手機完成 X
+- **THEN** 資料庫裡找不到那份快照任何一塊的內容和那個 box
+
+#### Scenario: 舊手機在等快照
+
+- **WHEN** Dana 的手機在等快照，Taylor 的手機下載的一頁的 `x-snapshot-needed-by` 有它的裝置 ID；新手機完成 X，之後 Taylor 的手機再下載
+- **THEN** 那一頁的 `x-snapshot-needed-by` 沒有 Dana 的手機的裝置 ID
+
+#### Scenario: 有 20 支成員手機的群組
+
+- **WHEN** Brisbane 有 20 支成員手機，Dana 的手機是其中一支；新手機完成 X
+- **THEN** 換機好了，不是成員手機滿了；Brisbane 仍有 20 支成員手機
+
+#### Scenario: 邀請和申請還在
+
+- **WHEN** Brisbane 有代號 A 的有效邀請，別的手機在它底下送出了申請 Q；新手機完成 X
+- **THEN** 讀代號 A 仍得到名片，列出申請仍得到 Q
+
+#### Scenario: 舊手機在別的地方照常
+
+- **WHEN** 新手機完成 X 之後，Dana 的手機建立一個新的群組，上傳一個事件
+- **THEN** 都照常：它的裝置身分沒有變
+
+### Requirement: SHARING-315.2 完成換機的請求被拒絕時什麼都不改
+
+IF 完成換機的請求有下面任何一種情況，THEN the API SHALL 拒絕，原因是那一種的，什麼都不改：每個群組的成員手機、鑰匙世代、事件和需不需要換鑰匙，和換機和它的同意，都和這個請求到之前一樣，同意換機的手機仍可以上傳和下載。`groups` 列的群組 ID 不是剛好同意時列的那些，不多也不少：內容不對。送請求的手機已經是其中一個群組的成員手機：已經是成員。請求帶的事件存下之後，有一個群組存著的事件的大小會超過上限：群組滿了（SYNC-56.1）。完成換機不看群組有幾支成員手機（SHARING-178.1）：它換掉一支，成員手機不會變多。
+
+#### Scenario: 群組對不上
+
+- **WHEN** Dana 的手機的同意列了 Brisbane 和 Tokyo；新手機送完成換機的請求，`groups` 只有 Brisbane；或另外多了第三個群組
+- **THEN** 都被拒絕，原因是內容不對（400）；兩個群組的成員手機都沒有變
+
+#### Scenario: 已經是成員
+
+- **WHEN** Casey 的手機開始 X，Dana 的手機同意 X；Casey 的手機送完成 X 的請求
+- **THEN** 被拒絕，原因是已經是成員（409），回應是 `{"error":"already-a-member"}`；Brisbane 的成員手機沒有變，E 沒有存下
+
+#### Scenario: 群組滿了
+
+- **WHEN** Brisbane 存著的事件離上限剩 100 bytes；新手機完成 X
+- **THEN** 被拒絕，原因是群組滿了（413）；Dana 的手機仍是成員手機，新手機不是
+
+#### Scenario: 一個群組滿了，另一個也不動
+
+- **WHEN** Dana 的手機的同意列了 Brisbane 和 Tokyo，Tokyo 存著的事件離上限剩 100 bytes；新手機送完成換機的請求
+- **THEN** 被拒絕，原因是群組滿了；Brisbane 的事件沒有存下，兩個群組的成員手機都沒有變
+
+#### Scenario: 被拒絕之後還能完成
+
+- **WHEN** 新手機送完成 X 的請求，`groups` 另外多了一個群組，被拒絕；接著送對的
+- **THEN** 換機好了
+
+### Requirement: SHARING-316.2 完成換機的手機再送一次，得到一樣的回答
+
+WHEN 完成過一個換機的那支手機，再對它送完成換機的請求，`groups` 列的群組和事件 ID 和它完成時的一樣，the API SHALL 回答換機好了，回應和第一次的一樣：每個事件的序號是它存下時的序號；什麼都不改，事件不再存一次，群組不因此又需要換鑰匙。所以新手機沒有收到回應時，再送就知道其實已經成功。API 記著它完成時替每個群組存下的每個事件的事件 ID 與序號，到清除刪掉這筆紀錄為止（sync 的 SYNC-322.2）：只要這支手機還是那個換機的任何一個群組的成員手機，紀錄就留著，不管過了多久，也不管那些事件是不是已經被清除刪掉。IF `groups` 列的群組不一樣，或有一個群組的事件 ID 不是剛好它完成時替那個群組存下的那些，THEN the API SHALL 拒絕，原因是內容不對。別支手機得到的是沒有這個換機（SHARING-313.2）。
+
+#### Scenario: 回應沒送到
+
+- **WHEN** 新手機完成 X；它在 T+2,000 再送一次同樣的請求
+- **THEN** 回應和第一次的一模一樣；Brisbane 仍只有 E 一個事件
+
+#### Scenario: 換過鑰匙、過了一小時之後再送
+
+- **WHEN** 新手機完成 X 之後替 Brisbane 換了鑰匙；它在 T+2H 再送一次同樣的請求
+- **THEN** 回應和第一次的一樣，不是換機過期了，也不是換機作廢了；Brisbane 的鑰匙世代仍是 2，不需要換鑰匙
+
+#### Scenario: 帶了別的事件
+
+- **WHEN** 新手機完成 X 之後再送一次，事件換成另一個事件 ID 的
+- **THEN** 被拒絕，原因是內容不對；那個事件沒有存下
+
+#### Scenario: 別支手機
+
+- **WHEN** 新手機完成 X 之後，Casey 的手機用同樣的內容送完成 X 的請求
+- **THEN** 被拒絕，原因是沒有這個換機
+
+### Requirement: SHARING-317.1 被換機取代的手機對那些群組的上傳和下載，回應說它被換機取代了
+
+WHEN 完成換機的請求換掉了一支手機（SHARING-314.2），the API SHALL 從那個 transaction 起，對那個換機的每個群組，把它和被接手的手機一樣對待（SHARING-305.1），只有 `x-replaced` 的值不同：它對這個群組的每個請求都被拒絕，原因是不是成員，狀態碼和內容和從來不是成員手機的手機得到的一模一樣；它的上傳和下載這樣被拒絕時，回應另外帶著標頭 `x-replaced`，值是 `transfer`；別的請求被這樣拒絕時不帶，退出也不帶。API 記到這兩件事之一發生為止：那支手機又成為這個群組的成員手機（被同意、接手別人，或換機搬進來），或這個群組被刪除；清除不因為過了多久而刪它（sync 的 SYNC-141.5）。一支手機在一個群組最多記著一種：後來的蓋掉先前的。
+
+#### Scenario: 被換機取代之後上傳和下載
+
+- **WHEN** 新手機完成 X 之後，Dana 的手機對 Brisbane 上傳一個事件，再從 cursor 0 下載；一支註冊過、從來不是成員手機的手機送同樣的兩個請求
+- **THEN** 四個請求都被拒絕，原因是不是成員（403），內容都是 `{"error":"not-a-member"}`；Dana 的手機得到的兩個回應有標頭 `x-replaced: transfer`，另一支手機得到的沒有這個標頭
+
+#### Scenario: 別的請求
+
+- **WHEN** 新手機完成 X 之後，Dana 的手機對 Brisbane 送：問有沒有快照、建立邀請、列出申請、換鑰匙、拿鑰匙、列出成員手機和退出
+- **THEN** 七個請求都被拒絕，原因是不是成員，都沒有 `x-replaced`
+
+#### Scenario: 兩個群組都記著
+
+- **WHEN** Dana 的手機的換機列了 Brisbane 和 Tokyo；新手機完成它之後，Dana 的手機各從 cursor 0 下載兩個群組
+- **THEN** 兩個回應都有 `x-replaced: transfer`
+
+#### Scenario: 一年之後
+
+- **WHEN** 新手機在 T+1,000 完成 X；在 T+365D 清除；之後 Dana 的手機從 cursor 0 下載 Brisbane
+- **THEN** 被拒絕，原因是不是成員，回應仍有 `x-replaced: transfer`
+
+#### Scenario: 搬回去
+
+- **WHEN** 新手機完成 X 並替 Brisbane 換了鑰匙之後，Dana 的手機開始另一個換機 Y，新手機同意 Y，Dana 的手機完成 Y；之後兩支手機各從 cursor 0 下載 Brisbane
+- **THEN** 新手機被拒絕，回應有 `x-replaced: transfer`；Dana 的手機得到一頁
+
+#### Scenario: 被換機取代之後又被接手
+
+- **WHEN** 新手機完成 X 並替 Brisbane 換了鑰匙之後，Dana 的手機被同意加入 Brisbane，之後又被接手的請求移除；它從 cursor 0 下載 Brisbane
+- **THEN** 回應的 `x-replaced` 是 `takeover`
+
+### Requirement: SHARING-319.2 換機 API 的請求寫得不對，和有不只一個問題時的原因
+
+IF 換機 API 的請求寫得不對，THEN the API SHALL 拒絕，原因是內容不對，什麼都不改：路徑裡的換機 ID 不是 64 個小寫十六進位字元；網址帶了查詢；開始換機的請求帶了內容；同意或完成換機的請求內容不是 JSON，或不是 SHARING-335.2 說的那一種；連上的請求不是 WebSocket 的升級請求。IF 一個請求有不只一個問題，THEN the API SHALL 回答下面最先符合的原因：先是對簽名的請求的檢查（SHARING-31.2）；再來是寫得不對；再來是沒有這個換機；再來是換機用過了，只有開始它的手機送完成換機的請求時不是拒絕，照 SHARING-316.2 回答，不再往下看；再來是換機過期了（這三個都照 SHARING-313.2）。之後，開始換機是換機被佔用了（SHARING-367.1）；同意依序是換機被佔用了、再送的和同意時不一樣（SHARING-368.1）和換機作廢了（SHARING-311.2）；連上是那一邊已經連著，或收的一邊沒有連著（SHARING-369.1）；完成換機依序是換機作廢了（SHARING-313.2）、群組對不上、已經是成員和群組滿了（SHARING-315.2）。
+
+#### Scenario: 路徑寫得不對
+
+- **WHEN** 新手機送 `PUT /transfers/<63 個十六進位字元>`、`PUT /transfers/<X 的大寫>`、`PUT /transfers/<X>?a=1`、`POST /transfers/<X>/approval?a=1`、`POST /transfers/<X>/finish?a=1`，和 `GET /transfers/<X>/socket?a=1` 的升級請求
+- **THEN** 都被拒絕，原因是內容不對（400）；資料庫裡沒有換機 X
+
+#### Scenario: 內容寫得不對
+
+- **WHEN** 新手機送 `PUT /transfers/<X>`，內容是 `{}`；新手機開始 X 之後，Dana 的手機送 `POST /transfers/<X>/approval`，內容是 `not json`、`{}`，或 `groups` 是空的陣列的；Dana 同意 X 之後，新手機送 `POST /transfers/<X>/finish`，內容是 `{}`，或多了 `token` 的
+- **THEN** 都被拒絕，原因是內容不對；帶了內容的那個開始換機的請求沒有開始 X
+
+#### Scenario: 不是升級請求
+
+- **WHEN** 新手機開始 X 之後，送一個簽名的、不是升級請求的 `GET /transfers/<X>/socket`
+- **THEN** 被拒絕，原因是內容不對（400）
+
+#### Scenario: 寫得不對比沒有這個換機先
+
+- **WHEN** Dana 的手機對 API 沒有存著的換機 ID 送同意的請求，內容是 `{}`
+- **THEN** 被拒絕，原因是內容不對
+
+#### Scenario: 過期又被佔用
+
+- **WHEN** 新手機開始 X；Casey 的手機在 T+600,000 送 `PUT /transfers/<X>`
+- **THEN** 被拒絕，原因是換機過期了，不是換機被佔用了
+
+#### Scenario: 被佔用又作廢
+
+- **WHEN** 新手機開始 X，Casey 的手機先同意了它；Dana 的手機送同意的請求，`epoch` 是 2
+- **THEN** 被拒絕，原因是換機被佔用了，不是換機作廢了
+
+#### Scenario: 再送的不一樣，剛好也作廢了
+
+- **WHEN** Dana 同意 X 之後，Taylor 的手機移除 Casey 的手機，鑰匙世代成為 2；Dana 的手機再送同意的請求，`epoch` 是 2
+- **THEN** 被拒絕，原因是內容不對，不是同意了
+
+#### Scenario: 過期又作廢
+
+- **WHEN** Dana 同意 X 之後，Taylor 的手機移除 Casey 的手機，鑰匙世代成為 2；新手機在 T+500+3,600,000 送完成 X 的請求
+- **THEN** 被拒絕，原因是換機過期了，不是換機作廢了
+
+#### Scenario: 作廢，群組也對不上
+
+- **WHEN** Dana 同意 X 之後，Casey 的手機退出 Brisbane；新手機送完成 X 的請求，`groups` 另外多了一個群組
+- **THEN** 被拒絕，原因是換機作廢了，不是內容不對
+
+#### Scenario: 群組對不上，送的又是成員手機
+
+- **WHEN** Casey 的手機開始 X，Dana 的手機同意 X；Casey 的手機送完成 X 的請求，`groups` 另外多了一個群組
+- **THEN** 被拒絕，原因是內容不對，不是已經是成員
+
+#### Scenario: 已經是成員，群組也滿了
+
+- **WHEN** Brisbane 存著的事件離上限剩 100 bytes；Casey 的手機開始 X，Dana 的手機同意 X；Casey 的手機送完成 X 的請求
+- **THEN** 被拒絕，原因是已經是成員，不是群組滿了
+
+### Requirement: SHARING-329.2 關於換機，API 只存換機 ID、裝置 ID、時間和群組的三項，房間轉送的都不存
+
+The API SHALL 關於一個換機只存這些：換機 ID；開始它的裝置 ID 和開始的時間；同意它的裝置 ID、同意的時間，和每個群組的群組 ID、鑰匙世代和 cursor；它完成過時，完成的時間，和它替每個群組存下的每個事件的事件 ID 與序號；以及 SHARING-314.2 說的群組的變動，和每支被換機取代的手機的群組 ID 和裝置 ID。房間轉送的訊息一則都不存，不論是文字還是二進位：手機的 box 公開金鑰、裝著打包金鑰的 box 和每一塊的內容都不在資料庫裡。請求的其他標頭不存；被拒絕的請求帶的內容不存。打包金鑰和驗證碼不在任何請求和訊息裡，所以 API 解不開任何一塊。刪除了的換機不留在資料庫裡。
+
+#### Scenario: 轉送之後的資料庫
+
+- **WHEN** 新手機和 Dana 的手機連著 X，請求帶著 `User-Agent: DanasPhone/1.0`；Dana 的手機送 `{"type":"hello","boxKey":"<B 的十六進位>"}`、`{"type":"key","box":"<K 的十六進位>"}` 和一則內容是 C 的二進位訊息，B 是 32 bytes、K 是 73 bytes、C 是 300 bytes 的隨機 bytes，新手機都收到了
+- **THEN** 資料庫裡找不到 B、K、C 和 `DanasPhone`，不論是原始的 bytes、十六進位還是 Base64
+
+#### Scenario: 完成之後的資料庫
+
+- **WHEN** 新手機完成 X
+- **THEN** 資料庫裡找得到 X、新手機的裝置 ID 和 E 的內容
+
+#### Scenario: 被拒絕的請求
+
+- **WHEN** Dana 同意 X 之後，新手機送完成 X 的請求，`groups` 另外多了一個群組，那個群組的事件是 F
+- **THEN** 資料庫裡找不到 F 的內容
+
+#### Scenario: 被取代的換機
+
+- **WHEN** Dana 同意 X 之後，新手機開始另一個換機 Y
+- **THEN** 資料庫裡找不到 X，不論是文字還是它的 32 bytes
+
+### Requirement: SHARING-336.2 同樣的路徑配上別的方法，不是換機的請求
+
+IF 簽名的請求打 `/transfers/<換機 ID>`、`/transfers/<換機 ID>/approval`、`/transfers/<換機 ID>/socket` 或 `/transfers/<換機 ID>/finish`，而方法不是那個路徑的請求用的那一個（依序是 `PUT`、`POST`、`GET` 和 `POST`），THEN the API SHALL 把它當成路徑沒有路由的請求，回答找不到，什麼都不改。`HEAD` 也一樣。`/transfers/<換機 ID>/chunks/<編號>` 和 `/t` 也沒有路由。
+
+#### Scenario: 別的方法
+
+- **WHEN** Dana 同意 X 之後，新手機對 `/transfers/<X>` 送 `GET`、`POST`、`DELETE` 和 `HEAD`，對 `/transfers/<X>/approval` 送 `GET`、`PUT`、`DELETE` 和 `HEAD`，對 `/transfers/<X>/socket` 送 `POST`、`PUT`、`DELETE` 和 `HEAD`，對 `/transfers/<X>/finish` 送 `GET`、`PUT`、`DELETE` 和 `HEAD`
+- **THEN** 十六個請求都得到找不到（404），不是任何一種拒絕；X 和 Dana 的手機的同意都還在，Dana 的手機仍是成員手機
+
+#### Scenario: 以前的路徑
+
+- **WHEN** 新手機送簽名的 `GET /transfers/<X>/chunks/0` 和 `PUT /transfers/<X>/chunks/0`；有人送沒有簽名的 `GET /t`
+- **THEN** 前兩個得到找不到（404）；第三個照 SHARING-32.1 被拒絕，不是下載頁
+
+### Requirement: SHARING-337.2 同時到的完成換機和別的請求，結果和一個接一個到的一樣
+
+WHEN 完成換機的請求和別的請求同時到——同一個請求再送一次、那些群組的換鑰匙、接手、同意加入、退出、上傳和下載，或同意換機的手機同意另一個換機——the API SHALL 讓結果和它們一個接一個到的某一種順序一樣：一個換機最多完成一次；同意換機的手機在每個群組裡，要嘛還是成員手機、新手機不是，要嘛反過來，沒有哪個群組換了、另一個沒換；請求都有回答，不會互相卡住。WHEN 兩支手機同時同意同一個換機，the API SHALL 只記下一支的同意。
+
+#### Scenario: 同一個請求同時到兩次
+
+- **WHEN** Dana 同意 X 之後，新手機同時送兩個一樣的完成 X 的請求
+- **THEN** 兩個都得到換機好了，回應一樣；Brisbane 只有 E 一個事件，三支成員手機是 Taylor 的手機、Casey 的手機和新手機
+
+#### Scenario: 完成和換鑰匙同時到
+
+- **WHEN** Dana 同意 X 之後，新手機送完成 X 的請求，Taylor 的手機同時送移除 Casey 的手機的換鑰匙的請求
+- **THEN** 兩種結果之一：換機好了，換鑰匙被拒絕，原因是成員手機不一樣；或換鑰匙好了，完成換機被拒絕，原因是換機作廢了，Dana 的手機仍是成員手機
+
+#### Scenario: 完成和舊手機同意另一個換機同時到
+
+- **WHEN** Dana 同意 X 之後，另一支註冊過的手機開始 Y；新手機送完成 X 的請求，Dana 的手機同時送同意 Y 的請求
+- **THEN** 兩種結果之一：換機好了，同意 Y 被拒絕，原因是換機作廢了；或 Y 被同意了，完成 X 被拒絕，原因是沒有這個換機，Dana 的手機仍是成員手機
+
+#### Scenario: 兩個群組的換機和其中一個群組的退出同時到
+
+- **WHEN** Dana 的手機的同意列了 Brisbane 和 Tokyo；新手機送完成它的請求，Casey 的手機同時退出 Brisbane
+- **THEN** 兩個請求都有回答；新手機要嘛是兩個群組的成員手機，要嘛都不是
+
+#### Scenario: 兩支手機同時同意
+
+- **WHEN** 新手機開始 X；Dana 的手機和 Casey 的手機同時送同意 X 的請求
+- **THEN** 剛好一個得到同意了，另一個被拒絕，原因是換機被佔用了；資料庫裡 X 只有一支手機的同意
+
+### Requirement: SHARING-340.2 Move to a New Phone 照這支手機在不在共同帳本裡顯示
+
+WHEN 使用者在 Settings 根畫面點「Move to a New Phone」（shell 的 SHELL-71.3），the mobile app SHALL 在 Settings 分頁推入標題是「Move to a New Phone」的畫面，內容照打開時的本機資料，之後本機資料變了也跟著變。這支手機有等著完成換機的共同帳本時照 SHARING-357.2；換機正在進行時照那時的那一條（SHARING-373.1、SHARING-377.1、SHARING-378.1 和 SHARING-382.2）。否則，這支手機在至少一個共同帳本裡時，是舊手機那一邊，由上而下是：「Move everything on this phone to a new phone, including your place in your shared groups. Afterward, this phone keeps your personal expenses and a read-only copy of each shared group.」；「On the new phone, go to Settings > Move to a New Phone and tap Show QR Code. Then scan it here.」；角色為 button、名稱為「Scan QR Code」的按鈕；「Can't scan? On the new phone, tap Share Code, send the code to this phone, and paste it here.」；一個文字欄位，無障礙名稱是「Code from New Phone」，提示文字是「Paste code」，不自動修正拼字，也不自動大寫；和角色為 button、名稱為「Continue」的按鈕。否則是新手機那一邊，由上而下是：「Move everything from your old phone to this one, including your place in your shared groups.」；「Tap Show QR Code. Then, on your old phone, go to Settings > Move to a New Phone and scan it.」；角色為 button、名稱為「Show QR Code」的按鈕；和「This moves a phone that is in a shared group. To move only personal expenses, use Export Data on the old phone and Import Data on this one.」。打開這個畫面不送任何請求，也不問相機的權限。
+
+#### Scenario: 在共同帳本裡的手機
+
+- **WHEN** Dana 的手機點「Move to a New Phone」
+- **THEN** 畫面的標題是「Move to a New Phone」，由上而下是那兩段說明、「Scan QR Code」、「Can't scan?」開頭的那一段、名稱是「Code from New Phone」的文字欄位和「Continue」；沒有「Show QR Code」；API 沒有收到任何請求，系統沒有被問相機的權限
+
+#### Scenario: 剛裝好的手機
+
+- **WHEN** 新手機點「Move to a New Phone」
+- **THEN** 由上而下是那兩段說明、「Show QR Code」和最後那段說明；沒有「Scan QR Code」、文字欄位和「Continue」；這支手機仍沒有裝置身分
+
+#### Scenario: 只有唯讀副本和不是共同帳本的群組
+
+- **WHEN** 手機上 Brisbane 是唯讀副本，Tokyo 不是共同帳本；點「Move to a New Phone」
+- **THEN** 是新手機那一邊
+
+#### Scenario: 畫面開著時成為唯讀副本
+
+- **WHEN** Dana 的手機開著這個畫面時，一次同步讓 Brisbane 成為唯讀副本
+- **THEN** 畫面不必重新打開就換成新手機那一邊
+
+### Requirement: SHARING-373.1 按 Show QR Code 時開始換機、連上房間，顯示配對碼的 QR code
+
+WHEN 使用者按「Show QR Code」，而這支手機沒有被 SHARING-362.3 擋下，the mobile app SHALL 用 `expo-crypto` 的 `getRandomValues` 或 `getRandomBytesAsync` 給的 32 bytes 當換機 ID（寫成 64 個小寫十六進位字元），送開始換機的請求（SHARING-367.1）——這支手機沒有裝置身分時，這是它第一個請求，所以先產生裝置身分並註冊（SHARING-20.1、SHARING-22.1）——API 回答開始了之後，連上那個換機的房間（SHARING-369.1），升級請求帶著和別的請求一樣寫法的簽名（SHARING-25.1），沒有內容；連上之後畫面由上而下顯示：配對碼（SHARING-363.1；換機 ID 和這支手機的 box 公開金鑰，SHARING-136.1）的 QR code，無障礙名稱是「Move QR code」；「On your old phone, go to Settings > Move to a New Phone and scan this code.」；角色為 button、名稱為「Share Code」的按鈕；「If the old phone can't scan, share the code to it and paste it there.」；和角色為 button、名稱為「Cancel」的按鈕。從按下到連上之前，畫面是 SHARING-382.2 的「Preparing…」。seed 和 box 私鑰不在配對碼裡，也不在任何請求和訊息裡。IF 開始換機的請求沒有得到回應、app 建置時沒有給 API 的網址，或房間連不上，THEN the mobile app SHALL 不顯示 QR code，跳出標題「Unable to Show QR Code」的提示框，內容「Connect to the internet and try again.」；IF 開始換機的請求被拒絕或得到看不懂的回應，THEN 內容是「Something went wrong. Try again.」。這兩種之後畫面回到 SHARING-340.2 的新手機那一邊，本機資料除了裝置身分都不變。
+
+#### Scenario: 顯示
+
+- **WHEN** 新手機按「Show QR Code」
+- **THEN** API 依序收到註冊、`PUT /transfers/<換機 ID>`（沒有內容）和 `GET /transfers/<同一個換機 ID>/socket` 的升級請求，後兩個是新手機的裝置 ID 簽的；畫面由上而下是 QR code、那段說明、「Share Code」、「If the old phone can't scan」開頭的那一段和「Cancel」；QR code 的內容是 `semove1-<那個換機 ID>-<這支手機的 seed 導出的 box 公開金鑰>`
+
+#### Scenario: 已經有裝置身分的手機
+
+- **WHEN** 這支手機註冊過，不在任何共同帳本裡；按「Show QR Code」
+- **THEN** API 沒有收到註冊；開始換機的請求是這支手機原本的裝置 ID 簽的
+
+#### Scenario: 沒有網路
+
+- **WHEN** 新手機沒有網路，按「Show QR Code」
+- **THEN** 跳出「Unable to Show QR Code」，內容是「Connect to the internet and try again.」；關掉之後畫面是新手機那一邊，沒有 QR code
+
+#### Scenario: 沒有 API 的網址
+
+- **WHEN** app 建置時沒有給 API 的網址，按「Show QR Code」
+- **THEN** 跳出同一個提示框；這支手機仍沒有裝置身分
+
+#### Scenario: 房間連不上
+
+- **WHEN** API 回答開始了，房間的連線開不起來
+- **THEN** 跳出「Unable to Show QR Code」，內容是「Connect to the internet and try again.」；沒有 QR code
+
+#### Scenario: 被拒絕或看不懂
+
+- **WHEN** API 對開始換機的請求回 500；或回 200 和 `{"ok":true}`；或拒絕，原因是換機被佔用了
+- **THEN** 都跳出「Unable to Show QR Code」，內容是「Something went wrong. Try again.」；沒有送連上的請求
+
+#### Scenario: 什麼不在外面
+
+- **WHEN** 新手機顯示了 QR code
+- **THEN** 配對碼、它送出的每個請求的網址、標頭和內容裡，都找不到 seed 和 box 私鑰，不論是原始的 bytes、十六進位還是 Base64
+
+### Requirement: SHARING-374.1 QR code 顯示到舊手機送來東西、過期或取消為止
+
+WHILE 新手機顯示著 QR code 或驗證碼（SHARING-378.1），the mobile app SHALL 只把換機 ID、配對碼和驗證碼記在記憶體裡，不寫進本機資料和 secure store：離開這個畫面再回來，仍顯示同一個，不送新的請求；app 重新啟動之後不再顯示。WHEN 手機校正後的時間不比 API 回的 `expiresAtMs` 早，而這支手機還沒有送過 `ready`（SHARING-380.1），the mobile app SHALL 結束這一次換機：對方連著時送 `stop`，關閉連線，畫面回到 SHARING-340.2，並跳出標題「QR Code Expired」、內容「Show a new QR code to try again.」的提示框。送過 `ready` 之後不再看這個時間。再按「Show QR Code」是另一個換機 ID：API 上前一個就不能用了（SHARING-367.1）。
+
+#### Scenario: 離開再回來
+
+- **WHEN** 新手機在 T 顯示了 QR code；回到 Settings 根畫面，再點「Move to a New Phone」
+- **THEN** 顯示同一個 QR code；API 沒有收到新的請求
+
+#### Scenario: 重新啟動之後
+
+- **WHEN** 接著重新啟動 app，點「Move to a New Phone」
+- **THEN** 畫面是新手機那一邊，沒有 QR code
+
+#### Scenario: 十分鐘
+
+- **WHEN** 新手機在 T 顯示了 QR code；手機的時鐘走到 T+599,999，再走到 T+600,000
+- **THEN** 前一刻 QR code 還在；後一刻連線關閉，跳出「QR Code Expired」，內容是「Show a new QR code to try again.」，畫面是新手機那一邊
+
+#### Scenario: 顯示著驗證碼時過期
+
+- **WHEN** 新手機顯示著驗證碼，對方還沒有送 `key`；手機的時鐘走到 T+600,000
+- **THEN** 對方收到 `{"type":"stop"}`，連線關閉；跳出「QR Code Expired」
+
+#### Scenario: 送過 ready 之後
+
+- **WHEN** 新手機顯示著驗證碼，對方在 T+590,000 送來對的 box，新手機回了 `ready`；手機的時鐘走到 T+600,000
+- **THEN** 沒有「QR Code Expired」，連線還開著，畫面仍是「Waiting for your old phone…」
+
+#### Scenario: 再顯示一次
+
+- **WHEN** QR code 過期之後再按「Show QR Code」
+- **THEN** API 收到另一個換機 ID 的開始換機的請求；QR code 的內容和原本的不同
+
+### Requirement: SHARING-375.1 按 Share Code 把配對碼交給系統的分享畫面
+
+WHEN 使用者按「Share Code」，the mobile app SHALL 打開系統的分享畫面，交給它的內容只有配對碼的文字（SHARING-363.1），沒有別的文字。分享畫面開著和關掉都不結束這一次換機，也不送任何請求。
+
+#### Scenario: 分享
+
+- **WHEN** 新手機顯示著 QR code，按「Share Code」
+- **THEN** 系統的分享畫面打開，交給它的內容是那個配對碼，和 QR code 的內容一樣，沒有別的字；QR code 還在，連線還開著
+
+### Requirement: SHARING-376.1 按 Scan QR Code 時問相機的權限，在 app 裡掃
+
+WHEN 使用者按「Scan QR Code」，the mobile app SHALL 在系統還沒有決定過這個 app 能不能用相機時請系統問使用者，iOS 上的說明是「The camera scans the QR code on your new phone when you move your data to it.」。能用相機時，the mobile app SHALL 蓋上一個標題是「Scan QR Code」的畫面，由上而下是相機的畫面（無障礙名稱是「QR code scanner」，只認 QR code）、「Point the camera at the QR code on your new phone.」和角色為 button、名稱為「Cancel」的按鈕。WHEN 掃描器讀到一個 QR code，它的文字是配對碼（SHARING-363.1），the mobile app SHALL 關掉掃描器，照 SHARING-341.2 繼續，之後再讀到的都不算；它的文字不是配對碼時，留在掃描器，在那句話下面顯示「This isn't a QR code from Move to a New Phone.」，繼續掃。按「Cancel」關掉掃描器，什麼都不做。IF 使用者不允許，或之前就不允許，THEN the mobile app SHALL 不開掃描器，跳出標題「Camera Access Needed」的提示框，內容「To scan, allow camera access for this app in the Settings app. You can also paste the code instead.」。app 只在掃描器開著時用相機，不存它看到的畫面。換機不從連結開始：系統交來的 `shared-expense-tracker://t` 連結照 SHARING-74.1，和別的不認得的路徑一樣，不打開 Move to a New Phone，也不送任何請求。
+
+#### Scenario: 第一次按
+
+- **WHEN** 系統還沒有決定過相機的權限；Dana 的手機按「Scan QR Code」，使用者允許
+- **THEN** 系統被問了一次；蓋上標題是「Scan QR Code」的畫面，有相機的畫面、那句話和「Cancel」；API 沒有收到任何請求
+
+#### Scenario: 之前允許過
+
+- **WHEN** 系統已經允許這個 app 用相機；按「Scan QR Code」
+- **THEN** 系統沒有再被問；掃描器打開
+
+#### Scenario: 掃到配對碼
+
+- **WHEN** 掃描器讀到內容是 P 的 QR code
+- **THEN** 掃描器關掉；API 收到 Brisbane 的下載：照 SHARING-341.2 開始了
+
+#### Scenario: 同一個 QR code 被讀到好幾次
+
+- **WHEN** 掃描器接連三次回報內容是 P 的 QR code
+- **THEN** 只開始一次：API 只收到一次 Brisbane 的同步，之後只有一個連上 X 的請求
+
+#### Scenario: 掃到別的 QR code
+
+- **WHEN** 掃描器讀到內容是邀請連結的 QR code；或內容是 `hello` 的
+- **THEN** 掃描器還開著，那句話下面多了「This isn't a QR code from Move to a New Phone.」；API 沒有收到任何請求。接著讀到 P，掃描器關掉，照常開始
+
+#### Scenario: 按 Cancel
+
+- **WHEN** 掃描器開著，按「Cancel」
+- **THEN** 掃描器關掉，畫面是舊手機那一邊；API 沒有收到任何請求
+
+#### Scenario: 不允許
+
+- **WHEN** 系統問相機的權限時使用者不允許；或之前就不允許，按「Scan QR Code」
+- **THEN** 都沒有打開掃描器；跳出「Camera Access Needed」，內容是「To scan, allow camera access for this app in the Settings app. You can also paste the code instead.」
+
+#### Scenario: 相機權限的說明
+
+- **WHEN** 讀 app 的設定
+- **THEN** 給 iOS 的相機用途說明是「The camera scans the QR code on your new phone when you move your data to it.」
+
+#### Scenario: 連結不開始換機
+
+- **WHEN** 系統把 `shared-expense-tracker://t#<P>` 交給 Dana 的手機的 app；或 `shared-expense-tracker://t#0123456789ABCDEFGHJKMNPQRSTV`
+- **THEN** 沒有打開 Move to a New Phone，也沒有打開 Join Group；API 沒有收到任何請求
+
+### Requirement: SHARING-347.2 文字欄位裡是配對碼時才能按 Continue
+
+WHILE 「Code from New Phone」欄位的文字照 SHARING-363.1 讀不是配對碼，the mobile app SHALL 讓「Continue」停用；是配對碼時可以按。WHEN 使用者按「Continue」，the mobile app SHALL 用欄位裡的配對碼照 SHARING-341.2 繼續，和掃到它一樣。輸入時不改使用者貼上的字。
+
+#### Scenario: 還沒貼上
+
+- **WHEN** 文字欄位是空的；或貼上了邀請連結；或貼上了少最後一個字元的 P
+- **THEN** 「Continue」都是停用的
+
+#### Scenario: 貼上了
+
+- **WHEN** 貼上 P；或前後各多一個換行的 P
+- **THEN** 「Continue」都可以按；文字欄位仍是貼上的那些字
+
+#### Scenario: 按 Continue
+
+- **WHEN** 貼上 P，按「Continue」
+- **THEN** API 收到 Brisbane 的下載，之後收到連上 X 的請求；系統沒有被問相機的權限
+
+### Requirement: SHARING-341.2 讀到配對碼之後先同步，共同帳本有沒送出的變更就不繼續
+
+WHEN 舊手機讀到配對碼，也就是掃到它（SHARING-376.1）或按了「Continue」（SHARING-347.2），the mobile app SHALL 先把這支手機在裡面的每個共同帳本同步一次（SYNC-68.3），連同那次同步結束時照 SHARING-275.1 和 SHARING-278.1 接著做的換鑰匙、拿鑰匙和再一次同步，一個接一個，都結束之後才往下做（SHARING-342.2）：同意的請求要列群組現在的鑰匙世代（SHARING-311.2），別支手機換過鑰匙時，這支手機要先拿到那把鑰匙。IF 這裡面有一個請求沒有得到回應（SYNC-316.2），接著做的那些也算，或 app 建置時沒有給 API 的網址，THEN the mobile app SHALL 不往下做，跳出提示框，標題「Unable to Move Data」，內容「Connect to the internet and try again.」。IF 同步都得到了回應，而寫成匯出檔的那個時間點的資料裡（SHARING-342.2），這支手機在裡面的共同帳本還有待上傳的事件，或 API 確認過、cursor 還沒有涵蓋的事件（sync 的 SYNC-161.1），THEN the mobile app SHALL 刪掉這一次的暫存檔，從同步再做一次：同步自己可能寫下事件（SHARING-284.1），再同步一次才送得出去。IF 第二次仍有，THEN the mobile app SHALL 不往下做，刪掉暫存檔，跳出同一個標題的提示框，內容「Some changes in your shared groups haven't been sent yet. Try again later.」：打包裡不能有還沒上傳的事件，新手機沒辦法替舊手機上傳它們（sync 的 SYNC-65.1）；確認過而 cursor 還沒有涵蓋的事件之後可能變回待上傳的事件，所以也不能有。看的是匯出檔的那個時間點，所以同步之後、寫匯出檔之前存下的變更也算。IF 同步之後這支手機不在任何共同帳本裡，THEN the mobile app SHALL 不往下做，不跳出提示框，畫面照 SHARING-340.2 成為新手機那一邊。唯讀副本待上傳的事件不算，它們不會上傳（SYNC-302.1）。到這裡這支手機還沒有連上房間，什麼都沒有送給新手機，本機資料除了同步寫下的都不變。
+
+#### Scenario: 先同步
+
+- **WHEN** Dana 的手機也在 Tokyo 裡；讀到 P
+- **THEN** API 先收到 Brisbane 和 Tokyo 各一次同步的下載，之後才收到連上 X 的請求
+
+#### Scenario: 沒有網路
+
+- **WHEN** 手機沒有網路，讀到 P
+- **THEN** 跳出「Unable to Move Data」，內容是「Connect to the internet and try again.」；畫面仍是舊手機那一邊；API 沒有收到連上 X 的請求
+
+#### Scenario: 沒有 API 的網址
+
+- **WHEN** app 建置時沒有給 API 的網址，讀到 P
+- **THEN** 跳出同一個提示框
+
+#### Scenario: 接著的那一次同步沒有回應
+
+- **WHEN** 別支手機換過鑰匙；Dana 的手機讀到 P，第一次同步得到了回應，它拿到新的群組鑰匙之後的那一次同步沒有得到回應
+- **THEN** 跳出「Unable to Move Data」，內容是「Connect to the internet and try again.」；API 沒有收到連上 X 的請求
+
+#### Scenario: 還有沒送出的變更
+
+- **WHEN** Dana 的手機在 Brisbane 新增了 Lunch；API 拒絕它的上傳，原因是群組滿了；讀到 P
+- **THEN** API 收到兩輪 Brisbane 的同步；之後跳出「Unable to Move Data」，內容是「Some changes in your shared groups haven't been sent yet. Try again later.」；API 沒有收到連上 X 的請求，手機上沒有留下暫存檔
+
+#### Scenario: 同步自己寫下的事件，第二次送出了
+
+- **WHEN** Dana 的手機讀到 P 之後的第一次同步，照 SHARING-284.1 寫下一個撤回邀請的事件，那一次同步沒有上傳它
+- **THEN** 沒有提示框：第二次同步上傳了它，接著照常連上 X
+
+#### Scenario: 同步時送出了
+
+- **WHEN** Dana 的手機離線時在 Brisbane 新增了 Lunch；有網路之後讀到 P
+- **THEN** 第一次同步上傳了 Lunch 的事件，接著照常連上 X，沒有再同步一次
+
+#### Scenario: 別的成員換機之後
+
+- **WHEN** Dana 搬到了新手機，新手機替 Brisbane 換了鑰匙；Taylor 的手機在那之後還沒有同步過，讀到另一支新手機的配對碼
+- **THEN** Taylor 的手機的下載停在鑰匙世代 2 的事件前，它拿到鑰匙世代 2 的群組鑰匙，再同步一次，之後才連上房間
+
+#### Scenario: 同步時發現自己被移除
+
+- **WHEN** Taylor 的手機移除了 Dana 的手機；Dana 的手機讀到 P
+- **THEN** Brisbane 成為唯讀副本；沒有提示框，畫面成為新手機那一邊；API 沒有收到連上 X 的請求
+
+#### Scenario: 唯讀副本的不算
+
+- **WHEN** Dana 的手機另外有唯讀副本 Tokyo，它有兩個待上傳的事件；讀到 P
+- **THEN** 照常連上 X
+
+### Requirement: SHARING-342.2 同步之後把全部資料和群組鑰匙寫成打包，切成一段一段
+
+WHEN SHARING-341.2 的同步之後可以往下做，the mobile app SHALL 把這支手機的全部資料寫成一個匯出檔，和「Export Data」寫的一樣，是同一個時間點的資料，帶著匯出時間（backup 的 BACKUP-3.1、BACKUP-4.1）；從 secure store 讀出這支手機在裡面的每個共同帳本存著的每一把群組鑰匙（sync 的 SYNC-66.1、SYNC-94.1）；把兩者寫成打包（SHARING-334.1），從頭每 262,103 bytes 切成一段。唯讀副本的群組鑰匙不在打包裡。seed 不在打包裡。匯出檔是暫存檔，這一次換機結束之後刪掉（backup 的 BACKUP-21.1 的同一種檔案）；寫打包不改本機資料。IF 打包超過 256 段（67,098,368 bytes），THEN the mobile app SHALL 不往下做，刪掉暫存檔，跳出標題「Unable to Move Data」的提示框，內容「This phone has more data than can be moved this way.」。IF secure store 裡少了一個共同帳本現在的鑰匙世代的群組鑰匙，或匯出檔寫不出來，THEN 內容是「Something went wrong. Try again.」。這兩種都還沒有連上房間。
+
+#### Scenario: 太大
+
+- **WHEN** 手機上的資料讓打包超過 67,098,368 bytes，讀到 P
+- **THEN** 跳出「Unable to Move Data」，內容是「This phone has more data than can be moved this way.」；API 沒有收到連上 X 的請求
+
+#### Scenario: 沒有群組鑰匙
+
+- **WHEN** secure store 裡沒有 Brisbane 鑰匙世代 1 的群組鑰匙，讀到 P
+- **THEN** 跳出「Unable to Move Data」，內容是「Something went wrong. Try again.」；API 沒有收到連上 X 的請求
+
+#### Scenario: 本機資料不變
+
+- **WHEN** Dana 的手機讀到 P，準備好了
+- **THEN** 本機資料除了同步寫下的，和讀到之前一樣
+
+### Requirement: SHARING-377.1 打包好了之後連上房間、送 hello，等使用者輸入驗證碼
+
+WHEN 打包好了，the mobile app SHALL 連上配對碼的換機 ID 的房間（SHARING-369.1），升級請求帶著和別的請求一樣寫法的簽名（SHARING-25.1），連上之後送 `{"type":"hello","boxKey":"<這支手機的 box 公開金鑰>"}`（SHARING-136.1、SHARING-366.1），畫面由上而下顯示：「Enter the code shown on your new phone.」；一個文字欄位，無障礙名稱是「Verification Code」，用數字鍵盤；角色為 button、名稱為「Move to New Phone」的按鈕，欄位裡是驗證碼（SHARING-364.1）時才可以按；和角色為 button、名稱為「Cancel」的按鈕。從讀到配對碼到這裡，畫面是 SHARING-382.2 的「Preparing…」。IF 房間連不上，THEN the mobile app SHALL 刪掉暫存檔，跳出標題「Unable to Move Data」的提示框，內容「This phone couldn't reach your new phone. Make sure it still shows the QR code, or show a new one, then try again.」，畫面回到 SHARING-340.2。到這裡這支手機送出去的只有它的 box 公開金鑰。
+
+#### Scenario: 連上並送 hello
+
+- **WHEN** Dana 的手機讀到 P，準備好了
+- **THEN** API 在同步的請求之後收到 `GET /transfers/<X>/socket` 的升級請求，是 Dana 的手機的裝置 ID 簽的；對方收到的第一則訊息是 `{"type":"hello","boxKey":"<Dana 的手機的 seed 導出的 box 公開金鑰>"}`；畫面由上而下是「Enter the code shown on your new phone.」、名稱是「Verification Code」的文字欄位、「Move to New Phone」和「Cancel」
+
+#### Scenario: 六位數字才能按
+
+- **WHEN** 欄位是空的；或輸入 `48291`；或輸入 `482915`
+- **THEN** 前兩個「Move to New Phone」是停用的；第三個可以按
+
+#### Scenario: 房間連不上
+
+- **WHEN** Dana 的手機讀到 P，房間的連線開不起來
+- **THEN** 跳出「Unable to Move Data」，內容是「This phone couldn't reach your new phone. Make sure it still shows the QR code, or show a new one, then try again.」；畫面是舊手機那一邊；手機上沒有留下暫存檔
+
+#### Scenario: 還沒有送別的
+
+- **WHEN** Dana 的手機準備好了，使用者還沒有按「Move to New Phone」
+- **THEN** 對方只收到那一則 `hello`；API 沒有收到同意的請求
+
+### Requirement: SHARING-378.1 新手機收到 hello 時顯示六位數字的驗證碼
+
+WHEN 新手機顯示著 QR code，對方送來的第一則訊息是 `hello`（SHARING-366.1），the mobile app SHALL 用 `expo-crypto` 的 `getRandomValues` 或 `getRandomBytesAsync` 給的 4 bytes 照 SHARING-364.1 算出驗證碼，沒有驗證碼時再要 4 bytes，到有為止；記下 `hello` 的 box 公開金鑰；畫面改成由上而下顯示：「Enter this code on your old phone.」；驗證碼，前三個和後三個數字之間一個空格；和角色為 button、名稱為「Cancel」的按鈕，不再有 QR code 和「Share Code」。驗證碼不放進任何請求和訊息。所以只看到 QR code 的人沒有它：它在有手機連上之後才出現。
+
+#### Scenario: 顯示
+
+- **WHEN** 新手機顯示著 QR code；對方連上，送 `{"type":"hello","boxKey":"<64 個十六進位字元>"}`；`expo-crypto` 給的 4 bytes 是 `0001e240`
+- **THEN** 畫面由上而下是「Enter this code on your old phone.」、`123 456` 和「Cancel」；沒有 QR code 和「Share Code」
+
+#### Scenario: 第一組 bytes 不能用
+
+- **WHEN** `expo-crypto` 先給 `ffffffff`，再給 `075bcd15`
+- **THEN** 畫面上的驗證碼是 `456 789`
+
+#### Scenario: 前面是 0
+
+- **WHEN** `expo-crypto` 給的 4 bytes 是 `000f4240`
+- **THEN** 畫面上的驗證碼是 `000 000`
+
+#### Scenario: 不在外面
+
+- **WHEN** 新手機顯示著驗證碼
+- **THEN** 它送出的每個請求和每則訊息裡都找不到那六個數字相連的字串
+
+### Requirement: SHARING-379.1 按 Move to New Phone 時把打包金鑰裝成 box 送出，驗證碼不對時再輸入
+
+WHEN 使用者按「Move to New Phone」，the mobile app SHALL 用打包金鑰——這一次換機第一次按時 `expo-crypto` 給的 32 bytes，之後每次都是同一把——照 SHARING-365.1 裝成 box：用這支手機的 box 私鑰、配對碼的 box 公開金鑰和換機 ID、欄位裡的驗證碼，nonce 是 `expo-crypto` 給的 24 bytes，每次一個新的；送 `{"type":"key","box":"<它的十六進位>"}`；等對方回答時欄位和「Move to New Phone」停用。WHEN 對方回 `wrong-code`，the mobile app SHALL 跳出標題「Incorrect Code」、內容「That code doesn't match the one on your new phone. Check it and try again.」的提示框，清空欄位，讓使用者再輸入。WHEN 對方回 `ready`，the mobile app SHALL 照 SHARING-381.1 繼續。驗證碼和打包金鑰不在任何請求裡，訊息裡也只有那個 box。IF 配對碼的公開金鑰裝不成 box（SHARING-11.1），THEN the mobile app SHALL 照 SHARING-344.2 停下來，內容是那裡的「This QR code can't be used.」那一句。
+
+#### Scenario: 送出 box
+
+- **WHEN** Dana 的手機準備好了；輸入 `482915`，按「Move to New Phone」
+- **THEN** 對方收到 `{"type":"key","box":"…"}`；用新手機的 box 私鑰、`hello` 的公開金鑰、X 和 `482915` 打得開它（SHARING-365.1），裡面是 32 bytes；欄位和「Move to New Phone」是停用的
+
+#### Scenario: 驗證碼不對
+
+- **WHEN** 輸入 `111111`，按「Move to New Phone」；對方回 `{"type":"wrong-code"}`
+- **THEN** 跳出「Incorrect Code」，內容是「That code doesn't match the one on your new phone. Check it and try again.」；關掉之後欄位是空的，可以再輸入；API 沒有收到同意的請求
+
+#### Scenario: 再輸入一次
+
+- **WHEN** 接著輸入 `482915`，按「Move to New Phone」
+- **THEN** 對方收到第二個 `key`；它的 box 用 `482915` 打得開，裡面的 32 bytes 和第一個 box 用 `111111` 打開的一樣；兩個 box 的 nonce 不同
+
+#### Scenario: 不在請求裡
+
+- **WHEN** Dana 的手機送出了 box
+- **THEN** 它送出的每個請求的網址、標頭和內容裡都找不到驗證碼和打包金鑰；訊息裡找不到驗證碼
+
+### Requirement: SHARING-380.1 新手機打開 box：對了回 ready，不對回 wrong-code，第五次不對就結束
+
+WHEN 新手機顯示著驗證碼，對方送來 `key`，the mobile app SHALL 照 SHARING-365.1 用這支手機的 box 私鑰、`hello` 的公開金鑰、換機 ID 和畫面上的驗證碼打開它的 box：打得開時記下打包金鑰，送 `{"type":"ready"}`，畫面照 SHARING-382.2；打不開時送 `{"type":"wrong-code"}`，畫面和驗證碼都不變。IF 這是這一次換機第五個打不開的 box，THEN the mobile app SHALL 不送 `wrong-code`，照 SHARING-349.2 結束這一次換機，提示框的內容是「The wrong code was entered too many times. Show a new QR code and try again. Your data was not changed.」。所以不知道畫面上那六個數字的手機，一次換機最多試五次。
+
+#### Scenario: 對的驗證碼
+
+- **WHEN** 新手機顯示著驗證碼 `123 456`；對方送來用 `123456` 裝的 box
+- **THEN** 對方收到 `{"type":"ready"}`；畫面是「Waiting for your old phone…」
+
+#### Scenario: 不對的驗證碼
+
+- **WHEN** 對方送來用 `654321` 裝的 box；接著送來用 `123456` 裝的
+- **THEN** 對方先收到 `{"type":"wrong-code"}`，畫面仍顯示 `123 456`；再收到 `{"type":"ready"}`
+
+#### Scenario: 別的換機 ID 的 box
+
+- **WHEN** 對方送來用 `123456` 和另一個換機 ID 裝的 box
+- **THEN** 對方收到 `{"type":"wrong-code"}`
+
+#### Scenario: 第五次
+
+- **WHEN** 對方接連送來五個打不開的 box
+- **THEN** 對方收到四則 `{"type":"wrong-code"}` 和一則 `{"type":"stop"}`，連線關閉；新手機跳出「Unable to Move Data」，內容是「The wrong code was entered too many times. Show a new QR code and try again. Your data was not changed.」，畫面是新手機那一邊
+
+### Requirement: SHARING-381.1 對方回 ready 之後先送同意的請求，再送 start 和每一塊
+
+WHEN 對方回 `ready`，the mobile app SHALL 送同意的請求（SHARING-368.1），`groups` 是這支手機在裡面的每個共同帳本的群組 ID、這支手機在它裡面的鑰匙世代和 cursor，都是寫匯出檔時本機資料記著的，依群組 ID 由小到大；API 回答同意了之後，送 `{"type":"start","count":<段數>}`，再依編號送每一塊：每一段各自用打包金鑰加密成一塊的內容（SHARING-1.1），nonce 是 `expo-crypto` 給的 24 bytes，每一塊各一個，附加資料照 SHARING-334.1，一塊是一則二進位訊息；對方回了前一塊的 `{"type":"ack","index":<它的編號>}` 才送下一塊。唯讀副本不在 `groups` 裡。IF API 拒絕同意的請求，原因是換機作廢了，THEN the mobile app SHALL 從 SHARING-341.2 的同步再做一次——同步、寫匯出檔、打包——再送一次同意的請求，`groups` 是新的匯出檔的；這一次還被這樣拒絕，才照 SHARING-344.2 停下來：第一次同步可能才剛知道群組換過鑰匙。每一塊都被確認之後，這支手機等對方的 `done`（SHARING-383.1）。打包金鑰、seed 和群組鑰匙都不在任何請求裡；同意的請求送出之前，沒有任何一塊離開手機。
+
+#### Scenario: Dana 的手機
+
+- **WHEN** Dana 的手機有個人支出 Coffee；讀到 P，輸入 `482915`，按「Move to New Phone」，對方回 `ready`
+- **THEN** API 收到 `POST /transfers/<X>/approval`，內容是 `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","epoch":1,"cursor":<這支手機在 Brisbane 的 cursor>}]}`；之後對方收到 `{"type":"start","count":1}` 和一則二進位訊息；用 box 裡的打包金鑰和附加資料解得開它，解開的是打包：它的匯出檔和同一刻按「Export Data」得到的一樣，有 Brisbane 和 Coffee；它的群組鑰匙只有 Brisbane 鑰匙世代 1 的那一把，和 secure store 裡的一樣
+
+#### Scenario: 好幾塊
+
+- **WHEN** 手機上有 900 筆支出，打包比一段大
+- **THEN** 對方收到的 `count` 是段數；它回了一塊的 `ack` 之後才收到下一塊，每一塊各一次；除了最後一塊，每一塊的內容都是 262,144 bytes；每一塊解開之後連起來是那個打包；每一塊的 nonce 都不同
+
+#### Scenario: 沒有 ack 就不送下一塊
+
+- **WHEN** 打包有三塊，對方收到第 0 塊之後沒有回 `ack`
+- **THEN** 對方沒有收到第 1 塊
+
+#### Scenario: 好幾把鑰匙
+
+- **WHEN** Brisbane 換過一次鑰匙，secure store 裡有它鑰匙世代 1 和 2 的群組鑰匙；Dana 的手機另外有唯讀副本 Tokyo
+- **THEN** 打包裡有 Brisbane 的兩把鑰匙，沒有 Tokyo 的；`groups` 只有 Brisbane，`epoch` 是 2
+
+#### Scenario: 先同意再送
+
+- **WHEN** API 還沒有回答同意的請求
+- **THEN** 對方沒有收到 `start` 和任何一塊
+
+#### Scenario: 作廢時再做一次
+
+- **WHEN** API 對第一個同意的請求回答換機作廢了；Dana 的手機再同步時下載到鑰匙世代 2 的事件，拿到新的群組鑰匙
+- **THEN** API 收到第二個同意的請求，`epoch` 是 2；API 回答同意了之後，對方收到 `start` 和每一塊，打包裡有鑰匙世代 2 的群組鑰匙
+
+#### Scenario: 什麼不在請求裡
+
+- **WHEN** Dana 的手機搬完了
+- **THEN** 它送出的每個請求的網址、標頭和內容裡，都找不到打包金鑰、seed、群組鑰匙和「Coffee」，不論是原始的 bytes、十六進位還是 Base64
+
+### Requirement: SHARING-344.2 舊手機搬不了時告訴對方，並說明
+
+IF 舊手機連上房間之後有下面的情況，THEN the mobile app SHALL 不再往下做，送 `{"type":"stop"}` 再關閉連線，刪掉暫存檔，畫面回到 SHARING-340.2，並跳出標題「Unable to Move Data」的提示框，內容照原因。同意的請求沒有得到回應：「Connect to the internet and try again.」。同意的請求被拒絕，原因是沒有這個換機、換機過期了、換機用過了或換機被佔用了，或配對碼的公開金鑰裝不成 box（SHARING-379.1）：「This QR code can't be used. Show a new one on your new phone and try again.」。其他的情況——同意的請求兩次都得到換機作廢了（SHARING-381.1）、別的拒絕、看不懂的回應，或對方送來的不是這時該有的訊息（不是 SHARING-366.1 的訊息、二進位訊息，或種類、編號不是這時等的那一個）——內容是「Something went wrong. Try again.」。SHARING-381.1 再做一次時，SHARING-341.2 和 SHARING-342.2 說的那幾種情況也照這一條停下來，內容是它們各自的那一句。這些情況本機資料都不變，這支手機仍在它的共同帳本裡；送過的同意留在 API 上，沒有人用它，到它過期（SHARING-313.2）。
+
+#### Scenario: 同意的請求沒有回應
+
+- **WHEN** 對方回 `ready` 之後，同意的請求沒有得到回應
+- **THEN** 對方收到 `{"type":"stop"}`，連線關閉；跳出「Unable to Move Data」，內容是「Connect to the internet and try again.」；畫面是舊手機那一邊；手機上沒有留下暫存檔
+
+#### Scenario: QR code 不能用了
+
+- **WHEN** API 對同意的請求回答沒有這個換機；換機過期了；換機用過了；或換機被佔用了
+- **THEN** 內容都是「This QR code can't be used. Show a new one on your new phone and try again.」
+
+#### Scenario: 兩次都作廢
+
+- **WHEN** API 對兩個同意的請求都回答換機作廢了
+- **THEN** 內容是「Something went wrong. Try again.」；API 沒有收到第三個
+
+#### Scenario: 看不懂的回應
+
+- **WHEN** API 對同意的請求回 500；或回 200 和 `{"ok":true}`
+- **THEN** 內容都是「Something went wrong. Try again.」
+
+#### Scenario: 對方送來不該有的訊息
+
+- **WHEN** Dana 的手機等著 `ready`，對方送來 `{"type":"ack","index":0}`；或 `not json`；或一則二進位訊息；或它送了第 0 塊，對方回 `{"type":"ack","index":1}`
+- **THEN** 都跳出「Unable to Move Data」，內容是「Something went wrong. Try again.」；對方收到 `{"type":"stop"}`
+
+#### Scenario: 之後還能再搬
+
+- **WHEN** 接著讀到另一個配對碼，照常做完
+- **THEN** 照常：這支手機仍在 Brisbane 裡
+
+### Requirement: SHARING-348.2 新手機收到 start 之後一塊一塊收、解開並確認
+
+WHEN 新手機送過 `ready` 之後收到 `start`，the mobile app SHALL 記下塊數；之後每收到一則二進位訊息，把它當成下一個編號的那一塊，用打包金鑰和 SHARING-334.1 的附加資料解開（SHARING-2.1），解得開就送 `{"type":"ack","index":<它的編號>}`；收滿塊數之後把解開的連起來讀成打包（SHARING-334.1），照 SHARING-349.2 檢查，可以用就照 SHARING-351.2 確認。收和解開都不寫本機資料和 secure store；匯出檔的 bytes 寫成暫存檔，換機結束之後刪掉（backup 的 BACKUP-21.1）。收滿之後這支手機不再需要對方：對方再送來的訊息不看，連線這時被關閉也不算斷了（SHARING-384.1），接下來的事照常。
+
+#### Scenario: 一塊
+
+- **WHEN** Dana 的手機送來資料，打包是一塊
+- **THEN** 對方依序收到 `{"type":"ready"}` 和 `{"type":"ack","index":0}`；之後跳出確認框（SHARING-351.2）；本機資料除了裝置身分的紀錄都沒有變
+
+#### Scenario: 三塊
+
+- **WHEN** 打包有三塊
+- **THEN** 對方每送一塊，就收到那一塊的 `ack`，編號依序是 0、1、2；第三個之後才跳出確認框
+
+#### Scenario: 收滿之後連線關了
+
+- **WHEN** 確認框跳出之後連線關閉；使用者按「Replace」
+- **THEN** 沒有提示框；照 SHARING-352.2 取代資料，照 SHARING-354.2 送完成換機的請求
+
+#### Scenario: 收滿之後對方再送來訊息
+
+- **WHEN** 塊數是 1，確認框跳出之後，對方又送來一塊，再送來 `{"type":"start","count":2}`
+- **THEN** 確認框還在，沒有別的提示框；新手機沒有送 `stop`，本機資料沒有變
+
+### Requirement: SHARING-349.2 收到的東西用不了時告訴對方，並說明，資料不變
+
+IF 新手機在收滿每一塊之前，或檢查打包時有下面的情況，THEN the mobile app SHALL 結束這一次換機：對方連著時送 `{"type":"stop"}`，關閉連線，不跳出確認框，本機資料和 secure store 都不變（裝置身分除外，SHARING-373.1），刪掉這一次的暫存檔，畫面回到 SHARING-340.2，並跳出標題「Unable to Move Data」的提示框，內容照原因。對方送來的不是這時該有的訊息——第一則不是 `hello`、不是 SHARING-366.1 的訊息、種類不是這時等的那一個、`start` 之前就來了二進位訊息——或有一塊解不開（SHARING-3.1、SHARING-4.2）、解開的不是打包（SHARING-334.1）、打包裡的匯出檔照 backup 的 BACKUP-15.1、BACKUP-24.1 或 BACKUP-16.2 不能用，或打包少了匯出檔裡一個不是唯讀副本的共同帳本記著的鑰匙世代的群組鑰匙：「The data from your old phone can't be used. Show a new QR code and try again. Your data was not changed.」。第五個打不開的 box 照 SHARING-380.1 的那一句。打包裡的匯出檔比 app 新時（backup 的 BACKUP-17.1）：「Your old phone has a newer version of the app. Update the app on this phone, then try again. Your data was not changed.」；比 app 舊的照 BACKUP-18.1 升級之後匯入。
+
+#### Scenario: 第一則不是 hello
+
+- **WHEN** 新手機顯示著 QR code，對方連上，送 `{"type":"ready"}`；或 `not json`
+- **THEN** 都跳出「Unable to Move Data」，內容是「The data from your old phone can't be used. Show a new QR code and try again. Your data was not changed.」；對方收到 `{"type":"stop"}`，連線關閉；畫面是新手機那一邊
+
+#### Scenario: 順序不對
+
+- **WHEN** 新手機顯示著驗證碼，對方送來第二則 `hello`；或送來 `start`；或新手機送過 `ready` 之後，對方沒有送 `start` 就送來一則二進位訊息
+- **THEN** 都是同一個提示框；本機資料沒有變
+
+#### Scenario: 解不開或不是打包
+
+- **WHEN** 第 0 塊被換成別的 300 bytes；或兩塊的內容對調；或解開的 bytes 第一個是 `0x02`
+- **THEN** 都跳出「Unable to Move Data」，內容是「The data from your old phone can't be used. Show a new QR code and try again. Your data was not changed.」
+
+#### Scenario: 匯出檔不能用
+
+- **WHEN** 打包裡的匯出檔不是 SQLite 資料庫；或多了一張 app 沒有的表
+- **THEN** 都是「The data from your old phone can't be used.」開頭的那一句；沒有跳出確認框
+
+#### Scenario: 少了鑰匙
+
+- **WHEN** 打包的匯出檔記著 Brisbane 的鑰匙世代是 2，打包裡只有鑰匙世代 1 的群組鑰匙
+- **THEN** 是「The data from your old phone can't be used.」開頭的那一句
+
+#### Scenario: 舊手機的 app 比較新
+
+- **WHEN** 打包裡的匯出檔的 migration 紀錄比這支手機的 app 多一筆
+- **THEN** 內容是「Your old phone has a newer version of the app. Update the app on this phone, then try again. Your data was not changed.」
+
+#### Scenario: 舊手機的 app 比較舊
+
+- **WHEN** 打包裡的匯出檔的 migration 紀錄比這支手機的 app 少最後一筆
+- **THEN** 照常跳出確認框，按「Replace」之後本機資料是升級過的
+
+### Requirement: SHARING-382.2 換機進行中，兩支手機都顯示進行到哪裡
+
+WHILE 換機正在進行，而畫面不是 QR code（SHARING-373.1）、驗證碼（SHARING-378.1）或驗證碼的欄位（SHARING-377.1），the mobile app SHALL 在 Move to a New Phone 顯示一行進度，沒有能開始另一次換機的按鈕；那一行底下是角色為 button、名稱為「Cancel」的按鈕，下面說沒有的那幾個時候除外。新手機：從按「Show QR Code」到連上是「Preparing…」；送過 `ready`、還沒有收到 `start` 是「Waiting for your old phone…」；收到 `start` 之後是「Receiving… <百分比>%」，百分比是解開了的塊數乘以 100 除以塊數，無條件捨去；收滿每一塊之後是「Receiving… 100%」，到使用者回答確認框（SHARING-351.2）或這一次換機結束為止，這時沒有「Cancel」：要取消就按確認框的「Cancel」；使用者按了「Replace」之後是「Finishing…」，到這一次換機結束為止，也沒有「Cancel」：資料已經取代了，等的只有完成換機的請求（SHARING-354.2、SHARING-355.2）。舊手機：從讀到配對碼到顯示驗證碼的欄位是「Preparing…」；對方回 `ready` 之後、送 `start` 之前是「Starting…」；送了 `start` 之後是「Sending… <百分比>%」，百分比是對方確認了的塊數乘以 100 除以塊數，無條件捨去；每一塊都被確認之後是「Waiting for your new phone…」，這時沒有「Cancel」：資料都在新手機上了，接下來由它決定。
+
+#### Scenario: 新手機收三塊
+
+- **WHEN** 新手機送過 `ready`；對方送 `{"type":"start","count":3}`，再一塊一塊送
+- **THEN** 收到 `start` 之前是「Waiting for your old phone…」；之後依序是「Receiving… 0%」、「Receiving… 33%」和「Receiving… 66%」，第三塊之後跳出確認框；這幾行底下都有「Cancel」，沒有「Show QR Code」
+
+#### Scenario: 新手機收滿之後
+
+- **WHEN** Dana 的手機送來資料，打包是一塊；確認框開著
+- **THEN** 那一行是「Receiving… 100%」，底下沒有「Cancel」，也沒有「Show QR Code」
+
+#### Scenario: 按了 Replace 之後
+
+- **WHEN** 接著按「Replace」，完成換機的請求還沒有得到回應
+- **THEN** 那一行是「Finishing…」，底下沒有「Cancel」，也沒有「Show QR Code」
+
+#### Scenario: 舊手機送四塊
+
+- **WHEN** Dana 的手機的打包有四塊；對方一塊一塊確認
+- **THEN** 讀到 P 之後是「Preparing…」；對方回 `ready` 之後是「Starting…」；送了 `start` 之後依序是「Sending… 0%」、「Sending… 25%」、「Sending… 50%」和「Sending… 75%」；第四塊被確認之後是「Waiting for your new phone…」，沒有「Cancel」
+
+### Requirement: SHARING-351.2 取代資料之前顯示摘要並確認
+
+WHEN 打包收滿了、可以用（SHARING-349.2），而這支手機沒有被 SHARING-394.1 擋下，the mobile app SHALL 在寫入任何資料之前跳出確認框：標題「Replace All Data?」，內容「The data on your old phone is from <匯出時間> and has <群組數> and <支出數>. Moving it here replaces all the data on this phone, and your old phone will lose access to your shared groups. This cannot be undone.」，選項是「Cancel」和破壞性的「Replace」；匯出時間、群組數和支出數是打包裡的匯出檔的，寫法照 backup 的 BACKUP-11.2。WHEN 使用者按「Cancel」，the mobile app SHALL 不寫入任何資料，不送完成換機的請求，刪掉暫存檔，對方連著時送 `{"type":"stop"}`，關閉連線，畫面回到 SHARING-340.2；舊手機的同意留在 API 上，沒有人用它。
+
+#### Scenario: Dana 的資料
+
+- **WHEN** Dana 的手機送來資料，它的匯出檔有 1 個群組和 1 筆不在垃圾桶裡的支出
+- **THEN** 跳出「Replace All Data?」，內容是「The data on your old phone is from Nov 18, 2026 at 2:32 PM and has 1 group and 1 expense. Moving it here replaces all the data on this phone, and your old phone will lose access to your shared groups. This cannot be undone.」，選項是 Cancel 和破壞性的 Replace；本機資料還沒有改變
+
+#### Scenario: 按 Cancel
+
+- **WHEN** 接著按「Cancel」
+- **THEN** 本機資料和 secure store 都沒有變，API 沒有收到完成換機的請求，手機上沒有留下暫存檔；對方收到 `{"type":"stop"}`，連線關閉；畫面是新手機那一邊，沒有提示框
+
+### Requirement: SHARING-352.2 按 Replace 時先存群組鑰匙，再在一個 transaction 裡取代全部資料
+
+WHEN 使用者在確認框按「Replace」，而這支手機沒有被 SHARING-394.1 擋下，the mobile app SHALL 先把打包裡每一把群組鑰匙存進 secure store，和同步存它們的寫法一樣（sync 的 SYNC-66.1、SYNC-94.1）；都存好了，才在一個 SQLite transaction 裡把本機資料的全部內容換成打包裡的匯出檔的內容，照 backup 的 BACKUP-13.3、BACKUP-27.1 和 BACKUP-18.1，只有這幾處不同。裝置身分的紀錄仍是這支手機自己的，裝置 ID、註冊好了的記號和時間差都不變，不換成匯出檔裡的（SHARING-46.1 不適用）。匯出檔裡不是唯讀副本的每個共同帳本，這支手機在裡面用的裝置 ID 記成這支手機的，並記成等著完成換機，連同這一次的換機 ID；它們不因為 backup 的 BACKUP-29.1 成為唯讀副本。匯出檔裡的申請都不寫入：它們是舊手機的裝置身分送的，留在舊手機上。同一個 transaction 寫下完成換機要帶的事件（SHARING-353.1）。匯出檔裡的唯讀副本仍是唯讀副本，原因不變；其他的資料，連同本機身分和每筆紀錄的時間戳記，都是匯出檔裡的；時間戳記仍是舊手機的裝置 ID，所以舊手機新增的支出在這支手機上不算這支手機記的（ADR-0035），和接手之後一樣。換機 ID 不是秘密，它記在本機資料裡，匯出檔也帶著（backup）。IF secure store 有一樣存不進去，THEN the mobile app SHALL 不取代資料，跳出標題「Unable to Move Data」的提示框，內容「Your data could not be moved. Your data was not changed.」。IF transaction 失敗，THEN 本機資料不變（backup 的 BACKUP-20.1），跳出同一個提示框。這兩種情況都不送完成換機的請求，對方連著時送 `{"type":"stop"}` 再關閉連線，並把這一次存進 secure store 的群組鑰匙刪掉，所以不留下找不到來處的鑰匙；刪不掉的留著，沒有東西用它們，下一次換機會蓋掉。
+
+#### Scenario: 取代
+
+- **WHEN** 新手機原本有個人支出 Tea；Dana 的手機送來資料，它在確認框按「Replace」
+- **THEN** 完成換機的請求還沒有得到回應時：secure store 裡有 Brisbane 鑰匙世代 1 的群組鑰匙；本機資料裡有 Coffee，沒有 Tea；本機身分是 Dana 的手機的；裝置身分的裝置 ID 仍是新手機的；Brisbane 是共同帳本，不是唯讀副本，這支手機在裡面用的裝置 ID 是新手機的，它等著完成換機，記著的換機 ID 是 X；每筆紀錄的時間戳記和 Dana 的手機上的一樣
+
+#### Scenario: 先存鑰匙
+
+- **WHEN** 按「Replace」
+- **THEN** 寫本機資料的第一個 statement 執行時，secure store 裡已經有那把群組鑰匙
+
+#### Scenario: 存不進 secure store
+
+- **WHEN** secure store 存不了東西；按「Replace」
+- **THEN** 跳出「Unable to Move Data」，內容是「Your data could not be moved. Your data was not changed.」；本機資料仍有 Tea，沒有 Coffee；API 沒有收到完成換機的請求；對方收到 `{"type":"stop"}`
+
+#### Scenario: 存到第二把鑰匙時才存不進去
+
+- **WHEN** 打包裡有 Brisbane 鑰匙世代 1 和 2 的群組鑰匙，secure store 存得下第一把，存第二把時失敗；按「Replace」
+- **THEN** 跳出同一個提示框；本機資料沒有變；secure store 裡沒有 Brisbane 的群組鑰匙
+
+#### Scenario: 寫到一半失敗
+
+- **WHEN** 取代資料的 transaction 在第三個 statement 失敗
+- **THEN** 跳出同一個提示框；本機資料和按之前一樣；secure store 裡沒有 Brisbane 的群組鑰匙；API 沒有收到完成換機的請求
+
+#### Scenario: 匯出檔裡的唯讀副本和申請
+
+- **WHEN** Dana 的手機另外有唯讀副本 Tokyo（原因是退出），和一個等待同意的申請；它送來資料，新手機按了「Replace」
+- **THEN** 新手機上 Tokyo 是唯讀副本，原因是退出，沒有等著完成換機；本機資料裡沒有那個申請，Join Group 的卡片也沒有
+
+#### Scenario: 舊手機的 app 比較舊
+
+- **WHEN** 打包裡的匯出檔少了最後一筆 migration
+- **THEN** 取代之後本機資料跑過那一筆，Brisbane 等著完成換機
+
+### Requirement: SHARING-394.1 新手機在共同帳本裡時不取代資料，請使用者先退出
+
+IF 新手機的打包收滿了、可以用（SHARING-349.2）的時候，或使用者在確認框（SHARING-351.2）按「Replace」的時候，這支手機在至少一個共同帳本裡——它不是唯讀副本，這支手機在裡面；例如換機進行中，這支手機等待同意的申請被同意，它加入了那個群組（SHARING-393.2）——THEN the mobile app SHALL 結束這一次換機：不跳出確認框，或已經按了「Replace」也不存群組鑰匙、不寫入任何資料；不送完成換機的請求，刪掉這一次的暫存檔，對方連著時送 `{"type":"stop"}`，關閉連線；本機資料和 secure store 都不變（裝置身分除外，SHARING-373.1）；畫面照 SHARING-340.2，這時是舊手機那一邊；並跳出標題「Leave Shared Groups First」的提示框。內容在這樣的共同帳本只有一個時是「This phone is still a member of <名稱>, and moving the data here would remove that group from it. Leave the group first, then try again.」；有幾個時是「This phone is still a member of <名稱>, and moving the data here would remove those groups from it. Leave them first, then try again.」，名稱的順序和連接照 backup 的 BACKUP-28.1。舊手機的同意留在 API 上，沒有人用它，和在確認框按「Cancel」一樣（SHARING-351.2）。只有唯讀副本時不擋。
+
+不擋的話，取代之後這支手機原本在裡面的共同帳本被換掉，API 卻仍把這支手機當成它的成員手機：別的成員看到一支不再同步的手機，要有人把它移除。匯入有同一條（backup 的 BACKUP-28.1）。
+
+#### Scenario: 收滿之前加入了
+
+- **WHEN** Dana 的手機的資料裡的共同帳本是 Osaka；新手機送出加入 Brisbane 的申請，在等待同意時按「Show QR Code」；Brisbane 的成員手機同意了它，它加入 Brisbane；之後 Dana 的手機送來資料
+- **THEN** 沒有跳出「Replace All Data?」；跳出「Leave Shared Groups First」，內容是「This phone is still a member of Brisbane, and moving the data here would remove that group from it. Leave the group first, then try again.」；對方收到 `{"type":"stop"}`，連線關閉；API 沒有收到完成換機的請求；本機資料裡 Brisbane 仍是共同帳本，沒有 Osaka 和 Coffee；手機上沒有留下暫存檔；畫面是舊手機那一邊，有「Scan QR Code」
+
+#### Scenario: 確認框跳出之後才加入
+
+- **WHEN** 同樣送出申請之後顯示 QR code；Dana 的手機送來資料，跳出「Replace All Data?」之後，Brisbane 的成員手機同意了它，它加入 Brisbane；接著按「Replace」
+- **THEN** 跳出同一個「Leave Shared Groups First」；本機資料裡 Brisbane 仍是共同帳本，沒有 Osaka 和 Coffee；secure store 裡沒有 Osaka 的群組鑰匙；API 沒有收到完成換機的請求；對方收到 `{"type":"stop"}`
+
+#### Scenario: 幾個共同帳本
+
+- **WHEN** 新手機先有還不是共同帳本的群組 Tokyo；顯示 QR code 之後它加入 Brisbane，Tokyo 也成為共同帳本；之後 Dana 的手機送來資料
+- **THEN** 跳出「Leave Shared Groups First」，內容是「This phone is still a member of Tokyo and Brisbane, and moving the data here would remove those groups from it. Leave them first, then try again.」：Tokyo 在這支手機上建立得比較早
+
+#### Scenario: 只有唯讀副本
+
+- **WHEN** 新手機上 Brisbane 是唯讀副本，原因是退出；按「Show QR Code」，Dana 的手機送來資料
+- **THEN** 跳出「Replace All Data?」
+
+### Requirement: SHARING-353.1 完成換機要帶的事件讓這支手機在名冊裡代表原本那位成員
+
+WHEN 取代資料的 transaction 寫下完成換機要帶的事件（SHARING-352.2），the mobile app SHALL 替每個等著完成換機的共同帳本寫一個事件，各有新的事件 ID，是它待上傳的事件：這支手機的名冊紀錄的事件，紀錄的 ID 是這支手機的裝置 ID，代表的是你在這個共同帳本裡的那位成員的成員 ID（sync 的 SYNC-251.2，照匯出檔說的）、匯出檔的本機身分的使用者 ID，和這支手機的 box 公開金鑰（SHARING-136.1），名冊裡已經有這支手機的紀錄時帶著根據的版本。舊手機的名冊紀錄不改，仍代表那位成員：換機好了之後替群組換鑰匙的手機，照 SHARING-271.1 把它當成要離開的手機，寫下把它改成不代表任何人的事件，用新的鑰匙世代加密；所以每支成員手機下載到那個事件時，都照 SHARING-278.1 拿到新的群組鑰匙，沒有手機的鑰匙世代落在後面。沒有成員紀錄的事件：那位成員的名稱和「是否被移出群組」都不改，換機前後都有手機代表他（SHARING-323.1 的同一個做法）。每個事件的格式版本是 1，判定為可以套用，時間戳記是用校正後的時間和這支手機的裝置 ID 取的新時間戳記（SYNC-2.1），有好幾個共同帳本時一個接一個，比匯出檔記著的手機看過的最新時間戳記大；這筆名冊紀錄在同一個 transaction 裡照事件改好。所以取代一完成，這支手機上你仍是原本那位成員。
+
+#### Scenario: Dana 的換機
+
+- **WHEN** 手機的時鐘和 API 的時間是 T+60,000；Dana 的手機送來資料，新手機按了「Replace」
+- **THEN** Brisbane 有一個待上傳的事件：名冊紀錄 N（新手機的裝置 ID）的第一個事件，代表 Dana 的成員 ID、Dana 的手機的使用者 ID 和新手機的 box 公開金鑰，沒有根據的版本；時間戳記的毫秒是 T+60,000，裝置 ID 是 N；沒有成員紀錄的事件，名冊紀錄 D 仍代表 Dana；Members 上是「Dana (You)」
+
+#### Scenario: 建立群組的手機沒有自己的名冊紀錄
+
+- **WHEN** 舊手機是建立 Brisbane 的那一支，匯出檔的名冊裡沒有它的紀錄；它送來資料，新手機按了「Replace」
+- **THEN** Brisbane 的那個待上傳的事件是名冊紀錄 N 的第一個事件，代表建立群組的那位成員
+
+#### Scenario: 兩個共同帳本
+
+- **WHEN** 舊手機在 Brisbane 和 Tokyo 裡
+- **THEN** 兩個共同帳本各有自己的一個事件，事件 ID 不同，時間戳記一個接一個
+
+#### Scenario: 這支手機以前在這個群組裡
+
+- **WHEN** 匯出檔的名冊裡 N 的紀錄不代表任何人
+- **THEN** 名冊紀錄 N 的事件帶著根據的版本，是它改成不代表任何人的那個時間戳記
+
+### Requirement: SHARING-354.2 取代之後送完成換機的請求，好了之後告訴舊手機，共同帳本照常同步
+
+WHEN 取代資料的 transaction 完成，the mobile app SHALL 送完成換機的請求：路徑裡是本機資料記著的換機 ID，`groups` 是每個等著完成換機的共同帳本，依群組 ID 由小到大，每一項的 `events` 是 SHARING-353.1 替它寫下的事件，依寫下的順序，各照 SYNC-67.1 用這個共同帳本這支手機的鑰匙世代的群組鑰匙加密；之後才寫下的待上傳事件不在裡面。WHEN API 回答換機好了，the mobile app SHALL 在一個 SQLite transaction 裡，把那些共同帳本都記成不再等著完成換機，不再記著換機 ID，並把那些事件記成 API 確認過的，序號是回應裡的（SYNC-77.1、SYNC-161.1）；房間的連線還開著時送 `{"type":"done"}`，再關閉它；然後把每個共同帳本同步一次（SYNC-68.3）：API 說需要換鑰匙時，這支手機跟上之後替群組換（SHARING-275.1）。請求有了結果或等不到回應之後（SHARING-359.2），the mobile app SHALL 照 backup 的 BACKUP-14.1 回到 app 載入後的樣子，顯示搬進來的資料，不顯示完成的提示；被拒絕時的提示框照 SHARING-356.2，在那之後跳出。換機沒有好的時候不送 `done`：連線照原樣留著，到 app 回到載入後的樣子時關閉。
+
+#### Scenario: 完成
+
+- **WHEN** Dana 的手機送來資料，新手機按了「Replace」
+- **THEN** API 收到 `POST /transfers/<X>/finish`，是新手機簽的，內容只有 `groups`，裡面只有 Brisbane，它的一個事件用 Brisbane 鑰匙世代 1 的群組鑰匙解得開，是 SHARING-353.1 的那一個；API 回答換機好了之後，Brisbane 不再等著完成換機，沒有待上傳的事件；對方收到 `{"type":"done"}`，連線關閉；選中 Expenses 分頁，清單上有 Coffee，沒有提示框
+
+#### Scenario: 好了之後同步並換鑰匙
+
+- **WHEN** 接著的同步裡，API 對 Brisbane 回答需要換鑰匙
+- **THEN** 新手機送換鑰匙的請求，`epoch` 是 2，`remove` 是空的，帶著一個事件：名冊紀錄 D 改成不代表任何人；換好之後 secure store 裡有 Brisbane 鑰匙世代 2 的群組鑰匙
+
+#### Scenario: 等著的時候新增的支出不在請求裡
+
+- **WHEN** 完成換機的請求第一次沒有得到回應；使用者在 Brisbane 新增 Lunch；再送完成換機的請求
+- **THEN** 兩次請求的 `events` 都只有那一個名冊的事件，事件 ID 一樣；換機好了之後的同步才上傳 Lunch
+
+#### Scenario: 沒有好就不送 done
+
+- **WHEN** 完成換機的請求沒有得到回應；或被拒絕，原因是換機作廢了
+- **THEN** 對方都沒有收到 `{"type":"done"}`
+
+### Requirement: SHARING-355.2 等著完成換機的共同帳本不下載也不上傳，同步它時先送完成換機的請求
+
+WHILE 一個共同帳本等著完成換機，the mobile app SHALL 不替它送下載、上傳、快照、拿鑰匙和換鑰匙的請求；WHEN 它要同步（SYNC-88.1、SYNC-89.4、SYNC-318.1，和別的 requirement 說的「先同步」），the mobile app SHALL 改送完成換機的請求（SHARING-354.2），同一個換機的幾個共同帳本同時要同步時只送一個；API 回答換機好了，才照常同步（sync 的 SYNC-68.3）。API 這時還沒有把這支手機當成成員手機：它替這個群組送的別的請求——列出申請和成員手機、邀請、同意和移除——會被拒絕，原因是不是成員，照各自的 requirement 處理，都不改本機資料；退出的請求在換機好了之前不送（SHARING-276.2）。這個請求算這次同步的請求：它沒有得到回應時，這次同步停在沒有得到回應的請求，畫面照 sync 的 SYNC-316.2 說明。所以 app 下次打開時自己再試一次，不必使用者做什麼。等著完成換機的共同帳本照常記帳和修改，寫下的事件等換機好了才上傳（SYNC-165.1 的同一個做法）；它不是唯讀副本，Members 和群組的畫面照共同帳本顯示。IF 請求得到的不是換機好了，也不是 SHARING-356.2 的拒絕——沒有得到回應、5xx、看不懂的回應、請求太多或時鐘——THEN the mobile app SHALL 讓那些共同帳本仍等著完成換機，換機 ID 留著，下次同步再送。IF 要送完成換機的請求時這支手機授權失效（SHARING-29.1），THEN the mobile app SHALL 不送它，在一個 SQLite transaction 裡把每個等著完成換機的共同帳本記成唯讀副本，原因是授權失效（sync 的 SYNC-301.1、SYNC-302.1），不再等著完成換機，不再記著換機 ID，不跳出提示框：這支手機簽不了請求，再等也完成不了。匯入讓這支手機授權失效時（backup 的 BACKUP-29.1），匯出檔裡等著完成換機的共同帳本在匯入完成時就是這樣，不等同步。之後這支手機沒有等著完成換機的共同帳本，Move to a New Phone 照 SHARING-340.2。完成換機的請求只靠這支手機的簽名和本機資料記著的換機 ID，所以等著完成換機時匯出的檔案，之後在同一支手機匯入，也照這一條再送一次。
+
+#### Scenario: 沒有網路時取代了資料
+
+- **WHEN** 新手機按了「Replace」，完成換機的請求送不出去
+- **THEN** 回到 app 載入後的樣子，清單上有 Coffee；Brisbane 仍等著完成換機，它的畫面有一行「Connect to the internet to sync this group. New changes stay on this phone until then.」；API 沒有收到 Brisbane 的下載和上傳
+
+#### Scenario: 重新啟動之後自己完成
+
+- **WHEN** 接著有了網路，重新啟動 app
+- **THEN** API 收到完成換機的請求，內容和 SHARING-354.2 的一樣；換機好了之後 API 才收到 Brisbane 的下載
+
+#### Scenario: 等著的時候記帳
+
+- **WHEN** Brisbane 等著完成換機，沒有網路；在它裡面新增 Lunch
+- **THEN** 存得下，Lunch 的事件是待上傳的事件，時間戳記的裝置 ID 是新手機的；API 沒有收到上傳
+
+#### Scenario: 兩個共同帳本只送一個請求
+
+- **WHEN** 舊手機在 Brisbane 和 Tokyo 裡；新手機取代資料時沒有網路，之後有了網路，重新啟動 app
+- **THEN** API 只收到一個完成換機的請求，`groups` 是這兩個群組
+
+#### Scenario: API 一時回答不了
+
+- **WHEN** 完成換機的請求得到 500；或看不懂的回應
+- **THEN** Brisbane 都仍等著完成換機，不是唯讀副本，本機資料還記著換機 ID；沒有提示框
+
+#### Scenario: 往下拉
+
+- **WHEN** Brisbane 等著完成換機，在它的畫面往下拉
+- **THEN** API 收到完成換機的請求
+
+#### Scenario: 等著的時候匯出，換機好了之後匯入
+
+- **WHEN** Brisbane 等著完成換機時按「Export Data」；之後有了網路，換機好了；再在這支手機匯入那個匯出檔
+- **THEN** Brisbane 又等著完成換機；接著的同步送完成換機的請求，換機 ID 和事件 ID 和第一次的一樣；API 回答換機好了之後，Brisbane 不再等著完成換機，照常同步
+
+#### Scenario: 備份還原到另一支手機
+
+- **WHEN** Brisbane 等著完成換機；這支手機的本機資料被複製到另一支手機，那支手機的 secure store 是空的；在那支手機上打開 app
+- **THEN** Brisbane 是唯讀副本，原因是授權失效，本機資料不再記著換機 ID；app 沒有發出任何網路請求，沒有提示框；Move to a New Phone 是新手機那一邊，有「Show QR Code」，沒有「Try Again」
+
+#### Scenario: 等著的時候匯出，在另一支手機匯入
+
+- **WHEN** Brisbane 等著完成換機時按「Export Data」；一支 secure store 裡沒有那個 seed 的手機匯入那個匯出檔
+- **THEN** 匯入完成時 Brisbane 就是唯讀副本，原因是授權失效，本機資料不記著換機 ID；Move to a New Phone 是新手機那一邊
+
+### Requirement: SHARING-356.2 完成換機被拒絕時，那些共同帳本成為唯讀副本，並說明舊手機還能用
+
+IF 完成換機的請求被拒絕，原因是沒有這個換機、換機過期了、換機作廢了、已經是成員、群組滿了或內容不對，THEN the mobile app SHALL 在一個 SQLite transaction 裡把每個等著完成換機的共同帳本記成唯讀副本，原因是不是成員（sync 的 SYNC-302.1），不再等著完成換機，不再記著換機 ID，沒有記著被接手或被換機取代（sync 的 SYNC-330.2）；並跳出提示框，標題「Shared Groups Weren't Moved」，內容「Your data is on this phone, but your shared groups couldn't be moved here. They are read-only copies on this phone, and your old phone still has access. To move them, show a new QR code on this phone and scan it with your old phone.」。API 不會對開始換機的手機回答換機用過了：它完成過的換機，再送得到的是同一個回答（SHARING-316.2）。舊手機沒有被換掉（SHARING-315.2），照常同步；使用者從這支手機再顯示一次 QR code，再搬一次，那一次取代這支手機上的全部資料，連同這些副本。這個提示框在 app 回到載入後的樣子之後跳出（SHARING-354.2）；同步時才被拒絕的（SHARING-355.2），在那次同步結束時跳出。
+
+#### Scenario: 作廢
+
+- **WHEN** 新手機按「Replace」；API 對完成換機的請求回答換機作廢了
+- **THEN** Brisbane 是唯讀副本，橫幅是「You're no longer a member of this group. This copy is read-only and won't update.」，它那個名冊的事件仍是待上傳的事件；本機資料不再記著換機 ID；清單上有 Coffee；跳出「Shared Groups Weren't Moved」和那段內容
+
+#### Scenario: 每一種原因
+
+- **WHEN** API 回答沒有這個換機；換機過期了；已經是成員；群組滿了；或內容不對
+- **THEN** 每一種 Brisbane 都成為唯讀副本，都跳出同一個提示框
+
+#### Scenario: 過了一小時才連上線
+
+- **WHEN** 新手機取代資料時沒有網路；一小時之後有了網路，重新啟動 app，API 對完成換機的請求回答換機過期了
+- **THEN** Brisbane 成為唯讀副本；這次同步結束時跳出「Shared Groups Weren't Moved」
+
+#### Scenario: 之後再搬一次
+
+- **WHEN** 接著點「Move to a New Phone」
+- **THEN** 是新手機那一邊，有「Show QR Code」
+
+### Requirement: SHARING-357.2 有等著完成換機的共同帳本時，Move to a New Phone 說明並可以再試
+
+WHILE 這支手機有等著完成換機的共同帳本，the mobile app SHALL 讓 Move to a New Phone 由上而下顯示「Your data is on this phone. Connect to the internet to finish moving your shared groups.」和角色為 button、名稱為「Try Again」的按鈕，沒有「Show QR Code」、「Scan QR Code」、文字欄位和「Continue」。WHEN 使用者按「Try Again」，the mobile app SHALL 送完成換機的請求（SHARING-354.2），結果照 SHARING-354.2 到 SHARING-356.2；沒有得到回應時跳出標題「Unable to Move Data」、內容「Connect to the internet and try again.」的提示框；這支手機授權失效時照 SHARING-355.2，不送請求，也不跳出提示框。不再有等著完成換機的共同帳本時，畫面照 SHARING-340.2。
+
+#### Scenario: 等著完成
+
+- **WHEN** Brisbane 等著完成換機；點「Move to a New Phone」
+- **THEN** 由上而下是「Your data is on this phone. Connect to the internet to finish moving your shared groups.」和「Try Again」；沒有「Show QR Code」和「Scan QR Code」
+
+#### Scenario: 再試成功
+
+- **WHEN** 有了網路，按「Try Again」
+- **THEN** API 收到完成換機的請求；換機好了之後，畫面成為舊手機那一邊：這支手機在 Brisbane 裡
+
+#### Scenario: 再試仍沒有網路
+
+- **WHEN** 沒有網路，按「Try Again」
+- **THEN** 跳出「Unable to Move Data」，內容是「Connect to the internet and try again.」；畫面不變
+
+#### Scenario: 再試時才知道授權失效
+
+- **WHEN** Brisbane 等著完成換機，Move to a New Phone 開著；secure store 裡這支手機的 seed 不見了；按「Try Again」
+- **THEN** API 沒有收到請求；Brisbane 是唯讀副本，原因是授權失效；畫面是新手機那一邊，沒有提示框
+
+### Requirement: SHARING-358.2 換機、匯出和匯入一次只進行一個
+
+WHILE 換機正在進行，the mobile app SHALL 讓 Move to a New Phone 上沒有「Show QR Code」、「Scan QR Code」和「Continue」，或讓它們停用，「Try Again」在它的請求還沒有結果時也停用，Settings 根畫面的「Export Data」和「Import Data」停用；離開這個畫面不中斷它，提示框和確認框照樣跳出。WHILE 匯出或匯入正在進行（backup 的 BACKUP-8.1、BACKUP-22.1），「Move to a New Phone」那一列停用。所以連按兩次只做一次。
+
+#### Scenario: 連按兩次 Show QR Code
+
+- **WHEN** 連按兩次「Show QR Code」
+- **THEN** API 只收到一個開始換機的請求
+
+#### Scenario: 連按兩次 Move to New Phone
+
+- **WHEN** Dana 的手機輸入驗證碼之後連按兩次「Move to New Phone」
+- **THEN** 對方只收到一個 `key`
+
+#### Scenario: 換機進行中
+
+- **WHEN** 新手機顯示著 QR code；回到 Settings 根畫面
+- **THEN** 「Export Data」和「Import Data」是停用的；按「Cancel」之後都恢復
+
+#### Scenario: 舊手機準備中
+
+- **WHEN** Dana 的手機讀到 P，同步的請求還沒有回應
+- **THEN** 畫面是「Preparing…」，沒有「Scan QR Code」和「Continue」；Settings 根畫面的「Export Data」和「Import Data」是停用的
+
+#### Scenario: 匯出中
+
+- **WHEN** 點「Export Data」，分享畫面還開著
+- **THEN** 「Move to a New Phone」是停用的；分享畫面關閉之後恢復
+
+### Requirement: SHARING-359.2 換機的請求和對方的回答等不到時，到期限就放棄
+
+IF 開始、同意或完成換機的請求送出 60,000 毫秒之後還沒有得到回應，或房間的連線 60,000 毫秒還沒有連上，THEN the mobile app SHALL 放棄它，照沒有得到回應或連不上處理（SHARING-373.1、SHARING-377.1、SHARING-344.2、SHARING-355.2），之後才到的回應不算。IF 手機等著對方自己會回的訊息——舊手機送了 `key` 之後等 `ready` 或 `wrong-code`，送了一塊之後等它的 `ack`；新手機收到 `start` 之後等第 0 塊，送了 `ack` 之後等下一塊——60,000 毫秒沒有等到，THEN the mobile app SHALL 照連線斷了處理（SHARING-384.1）。新手機送了 `ready` 之後等 `start`，等的是舊手機的同意的請求，舊手機可能還要再同步、再打包、再送一次（SHARING-381.1），所以等得比較久：IF 手機校正後的時間到了開始換機的回應的 `expiresAtMs` 加 60,000 毫秒，還沒有等到 `start`，THEN the mobile app SHALL 照連線斷了處理；API 過了 `expiresAtMs` 就不接受同意（SHARING-313.2），在那之前送出的同意的請求最多再等 60,000 毫秒，所以到那時還沒有 `start`，就不會有了。舊手機的每一塊都被確認之後等 `done`，等的是新手機的使用者按「Replace」：IF 手機校正後的時間到了 API 回答同意了的那個回應的 `expiresAtMs`，還沒有等到 `done`，THEN the mobile app SHALL 照連線斷了處理，也就是 SHARING-384.1 的「Check Your New Phone」；過了那時新手機完成不了這個換機（SHARING-313.2），`done` 不會來了。等使用者的時候不算：新手機等舊手機連上、等 `key`，到 QR code 過期為止（SHARING-374.1）；舊手機等使用者輸入驗證碼，沒有期限。
+
+#### Scenario: 開始換機
+
+- **WHEN** 開始換機的請求一直沒有回應
+- **THEN** 60,000 毫秒之後跳出「Unable to Show QR Code」，內容是「Connect to the internet and try again.」
+
+#### Scenario: 同意
+
+- **WHEN** 同意的請求一直沒有回應
+- **THEN** 60,000 毫秒之後跳出「Unable to Move Data」，內容是「Connect to the internet and try again.」
+
+#### Scenario: 完成換機
+
+- **WHEN** 完成換機的請求一直沒有回應
+- **THEN** 60,000 毫秒之後回到 app 載入後的樣子，Brisbane 仍等著完成換機；之後那個請求得到換機好了的回應，Brisbane 仍等著，到下一次同步再送一次才完成
+
+#### Scenario: 對方不回
+
+- **WHEN** Dana 的手機送了 `key`，對方一直沒有回；或它送了第 0 塊，對方一直沒有回 `ack`
+- **THEN** 59,999 毫秒時畫面不變；60,000 毫秒時跳出 SHARING-384.1 連線斷了的提示框
+
+#### Scenario: 舊手機不送 start
+
+- **WHEN** 新手機顯示了 QR code，開始換機的回應的 `expiresAtMs` 是 E；它在 T+30,000 送了 `ready`，對方一直沒有送 `start`
+- **THEN** E+59,999 時畫面仍是「Waiting for your old phone…」，沒有提示框，連線還開著；E+60,000 時跳出 SHARING-384.1 連線斷了的提示框
+
+#### Scenario: 舊手機送到一半不送
+
+- **WHEN** 新手機收到 `start`，對方一直沒有送第 0 塊；或它送了第 0 塊的 `ack`，對方一直沒有送第 1 塊
+- **THEN** 59,999 毫秒時畫面不變；60,000 毫秒時跳出 SHARING-384.1 連線斷了的提示框
+
+#### Scenario: 等使用者的時候
+
+- **WHEN** Dana 的手機顯示著驗證碼的欄位，使用者五分鐘沒有按；或它的每一塊都被確認了，對方五分鐘沒有送 `done`
+- **THEN** 都沒有提示框，連線還開著
+
+#### Scenario: 新手機一直沒有說好了
+
+- **WHEN** Dana 的手機的每一塊都被確認了，API 回答同意了的回應的 `expiresAtMs` 是 A；對方一直沒有送 `done`
+- **THEN** A 的前一毫秒畫面仍是「Waiting for your new phone…」，沒有提示框；到了 A，跳出「Check Your New Phone」，連線關閉，Brisbane 仍是共同帳本
+
+### Requirement: SHARING-383.1 新手機說換機好了時，舊手機同步並說明
+
+WHEN 舊手機的每一塊都被確認之後，對方送來 `done`，the mobile app SHALL 關閉連線，刪掉暫存檔，把這支手機在裡面的每個共同帳本同步一次（SYNC-68.3、SYNC-89.4）：API 回答它不是成員、帶著 `x-replaced: transfer` 的那些成為唯讀副本，記著被換機取代（sync 的 SYNC-330.2）；同步都結束之後，不管結果，跳出標題「Move Complete」、內容「Your data is on your new phone. This phone keeps your personal expenses and a read-only copy of each shared group.」的提示框，畫面照 SHARING-340.2。`done` 本身不改本機資料：共同帳本只因為 API 的回答成為唯讀副本，那次同步沒有得到回應時，到下一次同步才會。
+
+#### Scenario: 好了
+
+- **WHEN** Dana 的手機的每一塊都被確認了；API 上新手機完成了換機；對方送 `{"type":"done"}`
+- **THEN** API 收到 Brisbane 的下載，回答不是成員，帶著 `x-replaced: transfer`；Brisbane 成為唯讀副本，橫幅是「You moved this group to another phone. This copy is read-only and won't update.」；跳出「Move Complete」，內容是「Your data is on your new phone. This phone keeps your personal expenses and a read-only copy of each shared group.」；關掉之後畫面是新手機那一邊；Coffee 還在
+
+#### Scenario: 同步沒有回應
+
+- **WHEN** 對方送 `done`，接著 Brisbane 的下載沒有得到回應
+- **THEN** 仍跳出「Move Complete」；Brisbane 還不是唯讀副本，下一次同步得到那個回答時才是
+
+#### Scenario: API 上其實還沒有換
+
+- **WHEN** 對方送 `done`，API 對 Brisbane 的下載照常回答一頁
+- **THEN** Brisbane 仍是共同帳本，不是唯讀副本
+
+### Requirement: SHARING-384.1 取消、對方停下來和連線斷了的時候，兩支手機的資料都不變
+
+WHEN 使用者在換機進行中按「Cancel」，the mobile app SHALL 結束這一次換機：對方連著時送 `{"type":"stop"}`，關閉連線，刪掉暫存檔，畫面回到 SHARING-340.2，不跳出提示框。新手機還沒有收到 `hello` 時沒有對方，不送任何訊息。WHEN 對方送來 `stop`，the mobile app SHALL 關閉連線，刪掉暫存檔，畫面回到 SHARING-340.2，並跳出標題「Unable to Move Data」的提示框：舊手機上的內容是「The move was stopped on your new phone. Nothing was moved from this phone.」，新手機上是「The move was stopped on your old phone. Your data was not changed.」。WHEN 連線關閉，而這支手機沒有先送出或收到 `stop` 或 `done`，或等對方等到了期限（SHARING-359.2），the mobile app SHALL 照連線斷了處理：關閉連線，刪掉暫存檔，畫面回到 SHARING-340.2，並跳出提示框。舊手機在每一塊都被確認之前，標題是「Unable to Move Data」，內容「The connection to your new phone was lost. Nothing was moved from this phone. Show a new QR code on the new phone and try again.」；每一塊都被確認之後，標題是「Check Your New Phone」，內容「The connection to your new phone was lost. Look at the new phone to see whether the move finished.」。新手機在收滿每一塊之前，標題是「Unable to Move Data」，內容「The connection was lost. Your data was not changed. Show a new QR code and try again.」；收滿之後連線關閉不算斷了（SHARING-348.2）。這幾種情況兩支手機原本的資料都不變，新手機還沒有按「Replace」，舊手機仍在它的共同帳本裡；要再搬就從新手機再顯示一次 QR code。
+
+#### Scenario: 新手機按 Cancel
+
+- **WHEN** 新手機顯示著 QR code，按「Cancel」；或顯示著驗證碼時按；或顯示「Receiving… 33%」時按
+- **THEN** 連線關閉，後兩種對方先收到 `{"type":"stop"}`，第一種新手機沒有送出任何訊息；畫面是新手機那一邊，沒有提示框；本機資料沒有變，手機上沒有留下暫存檔
+
+#### Scenario: 舊手機按 Cancel
+
+- **WHEN** Dana 的手機顯示著驗證碼的欄位，按「Cancel」；或顯示「Sending… 25%」時按
+- **THEN** 對方收到 `{"type":"stop"}`，連線關閉；畫面是舊手機那一邊，沒有提示框；手機上沒有留下暫存檔
+
+#### Scenario: 對方停下來
+
+- **WHEN** Dana 的手機顯示「Sending… 25%」時，對方送 `{"type":"stop"}`；或新手機顯示「Receiving… 33%」時，對方送 `{"type":"stop"}`
+- **THEN** Dana 的手機跳出「Unable to Move Data」，內容是「The move was stopped on your new phone. Nothing was moved from this phone.」；新手機跳出同一個標題，內容是「The move was stopped on your old phone. Your data was not changed.」
+
+#### Scenario: 連線斷了
+
+- **WHEN** Dana 的手機顯示著驗證碼的欄位時連線關閉；或顯示「Sending… 25%」時關閉
+- **THEN** 都跳出「Unable to Move Data」，內容是「The connection to your new phone was lost. Nothing was moved from this phone. Show a new QR code on the new phone and try again.」；Brisbane 仍是共同帳本
+
+#### Scenario: 新手機這一邊斷了
+
+- **WHEN** 新手機顯示著 QR code 時連線關閉；或顯示著驗證碼時關閉；或顯示「Receiving… 33%」時關閉
+- **THEN** 都跳出「Unable to Move Data」，內容是「The connection was lost. Your data was not changed. Show a new QR code and try again.」；畫面是新手機那一邊；本機資料沒有變
+
+#### Scenario: 每一塊都確認了之後斷了
+
+- **WHEN** Dana 的手機顯示「Waiting for your new phone…」時連線關閉，沒有收到 `done`
+- **THEN** 跳出「Check Your New Phone」，內容是「The connection to your new phone was lost. Look at the new phone to see whether the move finished.」；Brisbane 仍是共同帳本，到下一次同步 API 說它被換機取代為止
+
+### Requirement: SHARING-385.1 換機進行中螢幕保持開著
+
+WHILE 換機正在進行——新手機從按「Show QR Code」起，舊手機從讀到配對碼起，到這一次結束為止——the mobile app SHALL 請系統不要自動鎖定螢幕；這一次結束之後不再這樣請求。螢幕鎖定會讓 app 離開前景、連線關閉，換機就要重來。
+
+#### Scenario: 新手機
+
+- **WHEN** 新手機顯示了 QR code；之後按「Cancel」
+- **THEN** 顯示 QR code 時 app 請系統保持螢幕開著；按「Cancel」之後不再請求
+
+#### Scenario: 舊手機
+
+- **WHEN** Dana 的手機讀到 P，準備好了；之後搬完了，跳出「Move Complete」
+- **THEN** 讀到 P 之後、顯示驗證碼的欄位時，app 請系統保持螢幕開著；「Move Complete」跳出時不再請求
+
+#### Scenario: 沒有開始就不請求
+
+- **WHEN** 打開 Move to a New Phone，什麼都沒有按
+- **THEN** app 沒有請系統保持螢幕開著
+
+### Requirement: SHARING-386.1 請求還沒有結果時按 Cancel，當下就結束，之後不再送這一次換機的請求和訊息
+
+WHEN 使用者按「Cancel」時，這一次換機有請求還沒有結果——註冊、開始換機的請求、SHARING-341.2 的同步和它接著做的那些、連上房間的升級請求，或同意的請求——the mobile app SHALL 當下就照 SHARING-384.1 結束這一次換機，不等那個請求：畫面在按下時回到 SHARING-340.2，對方連著時送 `{"type":"stop"}` 再關閉連線，刪掉暫存檔；那個請求之後不管是成功、被拒絕、沒有得到回應還是等到了期限（SHARING-359.2），都不跳出提示框。按下之後，這一次換機還沒有送出的請求和訊息都不送，那一則 `stop` 除外：不送開始換機的請求，不連上房間，不送 `hello`，不送同意的請求——SHARING-381.1 再做一次的那一個也是——不送 `start` 和任何一塊。升級請求在按下之後才得到 101 的，連線馬上關閉，不送任何訊息。已經送出的請求不收回：開始了的換機和送到了的同意留在 API 上，沒有人用，到它們過期（SHARING-313.2）；同步寫下的本機資料和註冊好的裝置身分照常留著（SHARING-373.1）。按下之後就可以開始另一次換機。使用者按了取消之後，app 不替他送出同意，也不拿一個他已經放棄的請求的結果來打擾他。
+
+#### Scenario: 新手機，開始換機的請求一直沒有回應
+
+- **WHEN** 新手機按「Show QR Code」，開始換機的請求還沒有得到回應；按「Cancel」；之後 60,000 毫秒過去
+- **THEN** 按下時畫面就是新手機那一邊；一直沒有提示框；API 沒有收到連上的請求
+
+#### Scenario: 新手機，取消之後 API 才回答
+
+- **WHEN** 新手機按「Show QR Code」，開始換機的請求還沒有得到回應；按「Cancel」；之後 API 回答開始了
+- **THEN** 沒有 QR code，沒有提示框；API 沒有收到連上的請求
+
+#### Scenario: 取消之後再顯示一次
+
+- **WHEN** 接著再按「Show QR Code」，API 照常回答
+- **THEN** 顯示 QR code，它的換機 ID 和前一個不同
+
+#### Scenario: 舊手機準備中
+
+- **WHEN** Dana 的手機讀到 P，Brisbane 的下載還沒有得到回應；按「Cancel」；之後下載得到回應
+- **THEN** 按下時畫面就是舊手機那一邊；沒有提示框；API 沒有收到連上 X 的請求；手機上沒有留下暫存檔
+
+#### Scenario: 舊手機準備中，同步一直沒有回應
+
+- **WHEN** Dana 的手機讀到 P，Brisbane 的下載還沒有得到回應；按「Cancel」；之後 60,000 毫秒過去
+- **THEN** 一直沒有提示框；API 沒有收到連上 X 的請求
+
+#### Scenario: 同意的請求還沒有回答
+
+- **WHEN** 對方回 `ready` 之後，同意的請求還沒有得到回應；Dana 的手機按「Cancel」；之後 API 回答同意了
+- **THEN** 按下時對方收到 `{"type":"stop"}`，連線關閉，畫面是舊手機那一邊；沒有提示框；對方沒有收到 `start` 和任何一塊
+
+#### Scenario: 再做一次的時候
+
+- **WHEN** API 對第一個同意的請求回答換機作廢了，Dana 的手機再同步，Brisbane 的下載還沒有得到回應；按「Cancel」；之後下載得到回應
+- **THEN** 對方收到 `{"type":"stop"}`，連線關閉；API 只收到一個同意的請求；沒有提示框
+
+### Requirement: SHARING-387.1 新手機收滿之後寫不出暫存檔時告訴對方，並說明，資料不變
+
+IF 新手機收滿每一塊之後，打包裡的匯出檔寫不成暫存檔（SHARING-348.2）——放它的資料夾建不出來也算——THEN the mobile app SHALL 照 SHARING-349.2 結束這一次換機：對方連著時送 `{"type":"stop"}`，關閉連線，不跳出確認框，本機資料和 secure store 都不變，刪掉這一次已經寫下的暫存檔，畫面回到 SHARING-340.2，並跳出標題「Unable to Move Data」的提示框，內容「Your data could not be moved. Your data was not changed.」，和 SHARING-352.2 寫不進去時的同一句。手機沒有空間時最先碰到的就是這裡：打包最多 64 MiB。舊手機照 SHARING-384.1 得知對方停下來了，仍在它的共同帳本裡。
+
+#### Scenario: 手機沒有空間放暫存檔
+
+- **WHEN** 新手機沒有空間放暫存檔；Dana 的手機送來資料
+- **THEN** 沒有確認框；跳出「Unable to Move Data」，內容是「Your data could not be moved. Your data was not changed.」；對方收到 `{"type":"stop"}`，連線關閉；畫面是新手機那一邊；本機資料沒有變
+
+### Requirement: SHARING-360.2 換機之後，新手機就是原本那位成員，每支手機一模一樣
+
+WHEN 新手機搬好了（SHARING-373.1 到 SHARING-354.2），而每支成員手機都同步過，the mobile app SHALL 讓每支手機上這個共同帳本一模一樣（sync 的 SYNC-91.1 列的每一項），你仍是舊手機原本那位成員：他的成員 ID 和名稱不變，群組沒有多出成員，也沒有人成為前成員；他以前的付款和分攤仍在他名下，每個人的已付、份額和淨額都和換機之前一樣；新手機上他那一列是他的名稱加上「 (You)」；名冊裡代表他的是新手機，舊手機的紀錄不代表任何人。新手機上的個人支出、分類、設定和別的群組，都是舊手機寫匯出檔那一刻的，也就是它讀到配對碼、同步完的時候。之後各支手機照常記帳和同步；舊手機寫匯出檔之後、完成換機之前別人上傳的變更，新手機同步之後都有。舊手機下一次同步時，那些共同帳本成為唯讀副本，記著它是被換機取代的（sync 的 SYNC-330.2），secure store 裡不再有它們的群組鑰匙（SYNC-302.1）；它的個人支出照常能看、能改。
+
+#### Scenario: 新手機是 Dana
+
+- **WHEN** 有 Dana 付 80.00 USD、Taylor、Casey、Blake 和 Dana 分攤的 Supper；Dana 的手機搬到新手機；新手機和 Taylor 的手機都同步
+- **THEN** 新手機上 Brisbane 的成員依序是 Taylor、Casey、Blake 和 Dana，Members 上是「Dana (You)」，沒有前成員；兩支手機上 Brisbane 的資料一模一樣：Supper 仍是 Dana 付的，每個人的已付、份額和淨額都沒有變；名冊裡代表 Dana 的只有新手機；API 上 Brisbane 的鑰匙世代是 2，成員手機是 Taylor 的手機和新手機；新手機上有 Coffee
+
+#### Scenario: 寫匯出檔之後別人記的帳
+
+- **WHEN** Dana 的手機送出資料之後、新手機按「Replace」之前，Taylor 的手機新增 Taxi 並同步；之後新手機搬好，再同步
+- **THEN** 新手機上有 Taxi
+
+#### Scenario: 之後各自記帳
+
+- **WHEN** 接著新手機在 Brisbane 新增 Lunch，Taylor 的手機新增 Tram，兩支手機各同步兩次
+- **THEN** 兩支手機都有 Lunch 和 Tram，各一筆；Lunch 的事件的時間戳記的裝置 ID 是新手機的；API 上那兩個事件的鑰匙世代都是 2
+
+#### Scenario: 舊手機
+
+- **WHEN** 接著 Dana 的手機重新啟動 app，再試著在 Brisbane 新增支出
+- **THEN** API 拒絕它的下載，原因是不是成員，回應帶著 `x-replaced: transfer`；Brisbane 是唯讀副本，橫幅是「You moved this group to another phone. This copy is read-only and won't update.」（groups 的 GROUPS-155.3），沒有 Lunch 和 Tram，沒有「Add expense」；secure store 裡沒有 Brisbane 的群組鑰匙；Coffee 還在，個人支出照常能新增
+
+#### Scenario: 別的成員手機先換鑰匙
+
+- **WHEN** 新手機搬好之後還沒有同步，Taylor 的手機先同步
+- **THEN** Taylor 的手機下載到新手機的名冊紀錄的事件，替群組換鑰匙，`boxes` 是給它自己和新手機的，帶著把名冊紀錄 D 改成不代表任何人的事件；之後新手機同步，下載停在那個事件前，照 SHARING-278.1 拿到鑰匙世代 2 的群組鑰匙，兩支手機的資料一模一樣
+
+#### Scenario: 只有一支成員手機的群組
+
+- **WHEN** Brisbane 只有 Dana 的手機一支成員手機；它搬到新手機，新手機同步
+- **THEN** 新手機替群組換鑰匙，`boxes` 只有給它自己的；之後在 Brisbane 新增的支出照常上傳
+
+### Requirement: SHARING-361.2 (manual) 兩支真的手機：掃 QR code 搬到新手機
+
+WHEN 使用者在一支真的手機上按「Show QR Code」，用另一支在共同帳本裡的真的手機按「Scan QR Code」掃它，iPhone 和 Android 手機各當一次新手機，the mobile app SHALL 在舊手機第一次按時由系統問相機的權限，掃到之後舊手機顯示驗證碼的欄位、新手機顯示六位數字；輸入並按「Move to New Phone」之後兩支手機都顯示進度，新手機跳出確認框，按「Replace」之後它是原本那位成員，舊手機當場跳出「Move Complete」，它的共同帳本是唯讀副本，橫幅是被換機取代的那一句；從顯示 QR code 到結束，兩支手機放著不碰都不會自動鎖定螢幕。系統只問相機的權限，不問麥克風的。另外做一次不用相機的：新手機按「Share Code」把配對碼傳到舊手機，在舊手機貼上、按「Continue」，一樣搬得過去。再做一次兩支手機都用行動網路的：QR code 顯示了大約九分鐘才掃，一樣搬得過去，連線沒有因為閒著而斷。
+
+### Requirement: SHARING-362.3 授權失效的手機按 Show QR Code 時，先換一個新的裝置身分
+
+WHEN 使用者按「Show QR Code」，而這支手機授權失效（SHARING-29.1），the mobile app SHALL 先照 SHARING-321.1 替這支手機換一個新的裝置身分，再照常繼續（SHARING-373.1）：它上面還不是唯讀副本的共同帳本成為唯讀副本，原因是授權失效，本機資料存著的每個申請連同 secure store 裡記在它們底下的東西都刪掉。IF 換不成，也就是 SHARING-321.1 說的那幾種情況，THEN the mobile app SHALL 讓這支手機和之前一樣是授權失效，裝置 ID、共同帳本和申請都不變（SHARING-321.1），不送任何請求，並跳出標題「Unable to Show QR Code」、內容「Something went wrong. Try again.」的提示框，不是 SHARING-141.2 送申請時的那一個；關掉之後畫面仍是新手機那一邊。
+
+#### Scenario: 匯入過舊手機的匯出檔的手機
+
+- **WHEN** 一支手機匯入了 Dana 的手機的匯出檔，所以它授權失效，Brisbane 在它上面是唯讀副本；按「Show QR Code」
+- **THEN** API 收到一個新的裝置 ID 的註冊，再收到那個裝置 ID 簽的開始換機的請求；QR code 的配對碼裡的 box 公開金鑰是新的 seed 導出的
+
+#### Scenario: 之後搬好了
+
+- **WHEN** 接著 Dana 的手機送來資料，按「Replace」，API 回答換機好了
+- **THEN** Brisbane 是共同帳本，不是唯讀副本，這支手機在裡面用的裝置 ID 是新的那一個
+
+#### Scenario: 換不成新的裝置身分
+
+- **WHEN** 那支授權失效的手機的 secure store 存不了東西；按「Show QR Code」
+- **THEN** 跳出「Unable to Show QR Code」，內容是「Something went wrong. Try again.」；API 沒有收到註冊和開始換機的請求；裝置 ID 不變，Brisbane 仍是唯讀副本，原因是授權失效
+
+### Requirement: SHARING-390.2 有申請的手機連上那個群組的房間
+
+WHEN 一支註冊過的手機送 `GET /invites/<代號>/socket` 的 WebSocket 升級請求，而它在這個有效的邀請底下有申請，the API SHALL 回 101，把這條連線當成這支手機的申請的手機的連線，交給這個邀請的群組的房間（sync 的門鈴）：它只收到申請的通知（SHARING-391.1），帳本的通知不送給它（sync 的 SYNC-361.1），它在連線上照 sync 的 SYNC-364.1，只送 `ping`，送別的訊息就被關閉。升級請求是簽名的請求，和別的請求通過一樣的檢查（SHARING-31.2），算在這支手機一分鐘的 60 個請求裡（SHARING-37.1），連上之後的訊息不簽名也不算；回的 101 不帶 `Sec-WebSocket-Extensions`。IF 這個請求不該連上，THEN the API SHALL 拒絕，回報這個順序裡最前面的原因：代號不是 16 bytes 的 base64url 寫法、網址帶了查詢，或這個 `GET` 不是 WebSocket 升級請求，原因是內容不對（路徑後面只有 `?`、沒有別的字元的請求輪不到這裡：它組不出要簽的 bytes，在交給路由之前就因為簽名被拒絕，SHARING-18.1、SHARING-34.2）；代號不是有效的邀請的代號，原因是沒有這個邀請（404），API 沒見過的代號、過期的和撤回的邀請得到的回應一模一樣；這支手機是那個邀請的群組的成員手機，原因是已經是成員（409）；這支手機在這個邀請沒有申請，原因是沒有這個申請（404，`no-request`）。被拒絕的請求得到的是那個拒絕的狀態碼和內容，不是 101。WHEN 一支在這個房間已經有一條申請的手機的連線的手機又連上一次，the API SHALL 關閉它原本那一條，留下新的。同樣的路徑配上別的方法不是這個請求：API 把它當成路徑沒有路由的請求，回答找不到。
+
+#### Scenario: 連上
+
+- **WHEN** Casey 的手機連上代號 A 的房間；之後 Taylor 的手機拒絕它的申請
+- **THEN** 升級請求得到 101，連線開著；它收到 `{"type":"requests"}`
+
+#### Scenario: 沒有簽名
+
+- **WHEN** 一個沒有簽名欄位的 `GET /invites/3q2-7wEjRWeJq83vEjRWeA/socket` 升級請求到了
+- **THEN** 照 SHARING-32.1 被拒絕，不是 101；同一個請求由 Casey 的手機簽了名就連上
+
+#### Scenario: 沒有申請
+
+- **WHEN** 一支註冊過、在代號 A 沒有申請的手機連上代號 A 的房間；另一次，Casey 的手機取消了申請，或 Taylor 的手機拒絕了它，之後 Casey 的手機再連
+- **THEN** 都被拒絕，原因是沒有這個申請（404），回應是 `{"error":"no-request"}`
+
+#### Scenario: 成員手機
+
+- **WHEN** Taylor 的手機連上代號 A 的房間；另一次，Taylor 的手機同意了 Casey 的申請，之後 Casey 的手機再連
+- **THEN** 都被拒絕，原因是已經是成員（409）
+
+#### Scenario: 沒有這個邀請
+
+- **WHEN** Casey 的手機連上沒有人建立過的代號 B 的房間；另一次，Taylor 的手機撤回了代號 A 的邀請，Casey 的手機和 Taylor 的手機各連上代號 A 的房間
+- **THEN** 都被拒絕，原因是沒有這個邀請（404）：邀請不在了的時候，成員手機得到的也是這個原因
+
+#### Scenario: 邀請到期的那一刻
+
+- **WHEN** API 的時間是 T+604,799,999，Casey 的手機連上代號 A 的房間；另一次，API 的時間是 T+604,800,000
+- **THEN** 第一次得到 101；第二次被拒絕，原因是沒有這個邀請
+
+#### Scenario: 別的群組的邀請
+
+- **WHEN** Tokyo 有代號 B 的有效邀請；Casey 的手機連上代號 B 的房間
+- **THEN** 被拒絕，原因是沒有這個申請：它的申請在代號 A
+
+#### Scenario: 寫得不對
+
+- **WHEN** 升級請求的代號少一個字元；多一個字元；最後一個字元是 16 bytes 的寫法不會有的 `B`；裡面有 `.`；或路徑後面有 `?x=1`
+- **THEN** 都被拒絕，原因是內容不對（400）
+
+#### Scenario: 路徑後面只有 `?`
+
+- **WHEN** Casey 的手機送 `GET /invites/3q2-7wEjRWeJq83vEjRWeA/socket?` 的升級請求，簽的就是這段路徑；之後它送沒有 `?` 的同一個請求
+- **THEN** 第一個被拒絕，原因是簽名（401），不是內容不對；第二個得到 101
+
+#### Scenario: 寫得不對排在別的原因前面
+
+- **WHEN** Casey 的手機連上沒有人建立過的代號 B 的房間，路徑後面有 `?x=1`；Taylor 的手機連上代號 A 的房間，路徑後面有 `?x=1`
+- **THEN** 都被拒絕，原因是內容不對（400）；沒有 `?x=1` 時，前者的原因是沒有這個邀請，後者是已經是成員
+
+#### Scenario: 不是升級請求，和別的方法
+
+- **WHEN** Casey 的手機送簽名的 `GET /invites/3q2-7wEjRWeJq83vEjRWeA/socket`，沒有要求升級成 WebSocket；它再對同一個路徑送簽名的 `POST`
+- **THEN** 第一個被拒絕，原因是內容不對；第二個 API 回答找不到，和路徑沒有路由的請求一樣
+
+#### Scenario: 不協商壓縮
+
+- **WHEN** 升級請求帶著 `Sec-WebSocket-Extensions: permessage-deflate; client_max_window_bits`
+- **THEN** 得到 101，回應沒有 `Sec-WebSocket-Extensions`
+
+#### Scenario: 算一個請求
+
+- **WHEN** Casey 的手機送出申請滿一分鐘之後，在同一分鐘內送了 59 個請求，再連上代號 A 的房間；連上之後送 100 則 `ping`，再送一個別的請求
+- **THEN** 連上了，100 則 `ping` 各得到一則 `pong`；最後那個請求被拒絕，原因是請求太多
+
+#### Scenario: 同一支手機再連一次
+
+- **WHEN** Casey 的手機連著代號 A 的房間，又連上一次；之後 Taylor 的手機拒絕它的申請
+- **THEN** 第一條連線被關閉，沒有收到通知；第二條收到申請的通知
+
+#### Scenario: 送別的訊息
+
+- **WHEN** Taylor 的手機和 Casey 的手機都連著；Casey 的手機送 `{"type":"requests"}`
+- **THEN** Casey 的手機的連線被關閉；Taylor 的手機的連線沒有收到任何訊息，還開著
+
+### Requirement: SHARING-391.1 申請變了時通知成員手機，申請有了結果時通知那支申請的手機
+
+WHEN 一個群組的一個申請被存下或換了內容（SHARING-112.1、SHARING-113.1），被申請的手機取消（SHARING-117.2），被成員手機拒絕（SHARING-172.1），被同意（SHARING-173.2）或接手（SHARING-300.1）的請求同意，或成員手機撤回了這個群組有效的邀請（SHARING-82.1），the API SHALL 在那個請求做完之後，對這個群組的房間裡每一條成員手機的連線送一則申請的通知，送這個請求的手機自己的連線除外。通知是文字訊息 `{"type":"requests"}`，不帶申請的內容、裝置 ID、代號和個數。WHEN 一個申請被拒絕、同意或接手，the API SHALL 另外對那支申請的手機在這個房間的連線送一則申請的通知；別的申請的手機不通知，申請被存下、換了內容和取消的時候也不通知任何申請的手機。WHEN 邀請被撤回，或群組在最後一支成員手機退出時被刪除（SHARING-255.1），the API SHALL 對那個邀請底下每一支申請的手機的連線各送一則申請的通知：它們問結果時得知邀請不再有效。WHEN 建立邀請的請求把一個有效的邀請的名片換成它帶的那一張（SHARING-78.1：它的 cursor 大於或等於存著的），the API SHALL 對那個邀請底下每一支申請的手機的連線各送一則申請的通知，連線照舊：名片上的成員變了，申請可能要重選（SHARING-212.2）；新建立的邀請、名片沒有換掉的請求（它的 cursor 比存著的小）都不通知，成員手機的連線不因為名片收到通知。WHEN 一支手機在一個邀請底下不再有申請——它取消了，被拒絕、同意或接手了，邀請被撤回了，或群組在最後一支成員手機退出時被刪除了——the API SHALL 關閉它的申請的手機的連線，該通知它的時候先送通知再關閉；之後它再連，照 SHARING-390.2 被拒絕。被拒絕的請求，和什麼都沒有改的撤回（沒有這個有效的邀請），不通知任何人，也不關閉任何連線。通知只送給這個群組的房間；那時已經不是成員手機的手機的連線照 sync 的 SYNC-362.1 收不到，被關閉。
+
+#### Scenario: 有人申請
+
+- **WHEN** Taylor 的手機和 Dana 的手機連著 Brisbane 的房間；另一支手機在代號 A 送出申請
+- **THEN** 兩條連線各收到一則文字訊息 `{"type":"requests"}`
+
+#### Scenario: 換了內容
+
+- **WHEN** Taylor 的手機連著 Brisbane 的房間，Casey 的手機連著代號 A 的房間；Casey 的手機再送一次申請，內容不同；之後 Taylor 的手機拒絕它
+- **THEN** 換內容之後 Taylor 的手機的連線收到一則申請的通知；Casey 的手機的連線到被關閉為止只收到一則，是被拒絕的那一則
+
+#### Scenario: 取消
+
+- **WHEN** Taylor 的手機連著 Brisbane 的房間，Casey 的手機連著代號 A 的房間；Casey 的手機取消申請
+- **THEN** Taylor 的手機的連線收到一則申請的通知；Casey 的手機的連線被關閉，關閉之前沒有收到任何訊息
+
+#### Scenario: 拒絕
+
+- **WHEN** Taylor 的手機和 Dana 的手機連著 Brisbane 的房間，Casey 的手機連著代號 A 的房間；Taylor 的手機拒絕 Casey；之後 Dana 的手機上傳一個新的事件
+- **THEN** Casey 的手機的連線收到一則申請的通知，接著被關閉；Dana 的手機的連線收到一則申請的通知；Taylor 的手機的連線收到的下一則訊息是 Dana 上傳的帳本的通知
+
+#### Scenario: 同意
+
+- **WHEN** Taylor 的手機連著 Brisbane 的房間，Casey 的手機連著代號 A 的房間；Taylor 的手機同意 Casey；之後 Dana 的手機上傳一個新的事件
+- **THEN** Casey 的手機的連線收到一則申請的通知，接著被關閉；Taylor 的手機的連線只收到 Dana 上傳的帳本的通知
+
+#### Scenario: 接手
+
+- **WHEN** Casey 的手機連著代號 A 的房間；Taylor 的手機送接手的請求，讓 Casey 的手機接手 Dana 的手機
+- **THEN** Casey 的手機的連線收到一則申請的通知，接著被關閉
+
+#### Scenario: 別的申請的手機
+
+- **WHEN** Evan 的手機也在代號 A 有申請，連著代號 A 的房間，Taylor 的手機連著 Brisbane 的房間；另一支手機送出申請又取消，又一支手機送出申請、被 Taylor 的手機拒絕，Casey 的手機再送一次申請、被 Taylor 的手機同意；之後 Taylor 的手機拒絕 Evan
+- **THEN** Taylor 的手機的連線收到四則申請的通知：兩次送出、一次取消和一次換內容，它自己拒絕和同意的不算；Evan 的手機的連線到被關閉為止只收到一則，是它自己被拒絕的那一則
+
+#### Scenario: 被拒絕的請求
+
+- **WHEN** Taylor 的手機連著 Brisbane 的房間，Casey 的手機連著代號 A 的房間；Casey 的手機送內容是 `{}` 的申請；或 Dana 的手機送出申請；或 Dana 的手機拒絕 Casey、`request` 是別的內容的 SHA-256；或 Dana 的手機送內容是 `{}` 的同意；之後 Dana 的手機上傳一個新的事件
+- **THEN** 那個請求被拒絕；Taylor 的手機的連線收到的下一則訊息是 Dana 上傳的帳本的通知；Casey 的手機的連線還開著，沒有收到任何訊息
+
+#### Scenario: 別的群組的房間
+
+- **WHEN** Taylor 的手機連著 Brisbane 的房間，也連著 Tokyo 的房間；有人申請加入 Brisbane；之後 Dana 的手機上傳一個新的事件到 Tokyo
+- **THEN** Brisbane 的連線收到申請的通知；Tokyo 的連線收到的下一則訊息是帳本的通知
+
+#### Scenario: 撤回邀請
+
+- **WHEN** Casey 的手機和另一支有申請的手機連著代號 A 的房間，Taylor 的手機和 Dana 的手機連著 Brisbane 的房間；Taylor 的手機撤回代號 A 的邀請；之後 Dana 的手機上傳一個新的事件
+- **THEN** 兩支申請的手機的連線各收到一則申請的通知，接著被關閉；Casey 的手機再連，被拒絕，原因是沒有這個邀請；Dana 的手機的連線收到一則申請的通知；Taylor 的手機的連線收到的下一則訊息是 Dana 上傳的帳本的通知
+
+#### Scenario: 什麼都沒有改的撤回
+
+- **WHEN** Taylor 的手機和 Dana 的手機連著 Brisbane 的房間，Casey 的手機連著代號 A 的房間；Dana 的手機撤回沒有人建立過的代號 B；之後 Dana 的手機上傳一個新的事件
+- **THEN** 撤回好了；Taylor 的手機的連線收到的下一則訊息是帳本的通知；Casey 的手機的連線還開著，沒有收到任何訊息
+
+#### Scenario: 新建立的邀請
+
+- **WHEN** Brisbane 沒有邀請；Taylor 的手機和 Casey 的手機連著 Brisbane 的房間；Dana 的手機用代號 A 建立邀請；接著有人申請
+- **THEN** 兩條連線收到的第一則訊息都是那一則申請的通知
+
+#### Scenario: 名片換了
+
+- **WHEN** Casey 的手機和另一支有申請的手機連著代號 A 的房間，Taylor 的手機連著 Brisbane 的房間；Dana 的手機替代號 A 送另一張名片，cursor 和存著的一樣是 0，API 換成這一張；之後 Dana 的手機上傳一個新的事件，Taylor 的手機拒絕 Casey
+- **THEN** 名片換了之後兩支申請的手機的連線各收到一則申請的通知，都還開著；Casey 的手機的連線到被關閉為止一共收到兩則；Taylor 的手機的連線收到的下一則訊息是 Dana 上傳的帳本的通知，沒有因為名片收到通知
+
+#### Scenario: 名片沒有換
+
+- **WHEN** Brisbane 有一個事件，Dana 的手機用 cursor 1 替代號 A 送過名片；Casey 的手機連著代號 A 的房間；Taylor 的手機用 cursor 0 送另一張名片，API 留著原本那一張；之後 Taylor 的手機拒絕 Casey
+- **THEN** Casey 的手機的連線到被關閉為止只收到一則申請的通知，是被拒絕的那一則
+
+#### Scenario: 群組被刪除
+
+- **WHEN** Brisbane 只有 Taylor 的手機一支成員手機，Casey 的手機和另一支有申請的手機連著代號 A 的房間；Taylor 的手機退出
+- **THEN** 兩支申請的手機的連線各收到一則申請的通知，接著被關閉；Casey 的手機再連，被拒絕，原因是沒有這個邀請
+
+### Requirement: SHARING-392.1 成員的手機收到申請的通知時列出申請
+
+WHEN 一個共同帳本的門鈴連線（sync 的 SYNC-370.2）收到申請的通知，the mobile app SHALL 照 SHARING-190.2 列出它的申請一次，不同步，不送事件 API 的請求；SHARING-190.2 不列出的時候——封存的共同帳本、這支手機沒有存著它還沒到期的邀請，或它有申請正在處理（SHARING-202.1）——這裡也不送請求。列完之後，收到的申請照 SHARING-190.2 取代上一次的，群組的畫面和 Members 不必關閉再打開就跟著換（groups 的 GROUPS-130.1、GROUPS-131.2）；列出沒有成功時照 SHARING-190.2，收到的申請不變，不顯示任何提示。同一個共同帳本因為通知而開始的列出，兩次開始之間至少隔 5,000 毫秒，算的是經過的時間：上一次這樣開始還不到 5,000 毫秒時收到的通知，等滿 5,000 毫秒才列一次，等的時候再收到幾則都只有這一次。等著的這一次在等滿 5,000 毫秒時列出，不論收到通知的那條連線還在不在；等的時候 app 進到背景，或本機資料的全部內容被取代（sync 的 SYNC-370.2），就不列這一次，和 sync 的 SYNC-372.1 一樣：回到前景之後連線接上的那一次同步照 SHARING-190.2 列出。IF 該列的時候這個共同帳本已經有一個列出的請求還沒有結束，THEN the mobile app SHALL 等它結束之後再列這一次：通知說的是那個請求送出之後才發生的事。
+
+#### Scenario: 收到通知
+
+- **WHEN** Dana 申請當新成員；房間通知申請變了；之後打開 Brisbane 的畫面
+- **THEN** 通知到的時候 API 馬上收到一個 `GET /groups/<Brisbane 的群組 ID>/requests`，沒有收到事件 API 的請求；Brisbane 的畫面一打開就有「1 person wants to join」，這時 API 沒有再收到請求
+
+#### Scenario: 群組的畫面開著
+
+- **WHEN** Brisbane 的畫面開著，沒有申請的按鈕；Dana 申請當新成員；房間通知申請變了
+- **THEN** 不到 1 秒，畫面上出現「1 person wants to join」
+
+#### Scenario: Members 開著
+
+- **WHEN** Brisbane 的 Members 開著，沒有申請；Dana 申請當新成員，房間通知申請變了；5 秒後 Dana 的手機取消申請，房間再通知一次
+- **THEN** 第一則通知之後不到 1 秒，Members 的「Requests」那一區有 Dana 那一列；第二則之後不到 1 秒，沒有那一區
+
+#### Scenario: 沒有邀請的共同帳本
+
+- **WHEN** Tokyo 是從來沒有邀請的共同帳本，它的門鈴連線接著；Tokyo 的房間通知申請變了，過了 1 秒；Brisbane 的房間通知申請變了
+- **THEN** API 沒有收到列出 Tokyo 的申請的請求；收到一個列出 Brisbane 的
+
+#### Scenario: 封存的共同帳本
+
+- **WHEN** 房間通知申請變了，API 收到一個列出的請求；封存 Brisbane；5 秒後房間再通知一次，過了 1 秒
+- **THEN** 封存之後 API 沒有收到列出 Brisbane 的申請的請求
+
+#### Scenario: 正在處理申請
+
+- **WHEN** 在 Brisbane 的 Members 對 Dana 的申請按「Approve」，API 還沒回答同意的請求；房間通知申請變了，過了 1 秒
+- **THEN** 從按下去起 API 沒有收到列出申請的請求
+
+#### Scenario: 5 秒內的通知
+
+- **WHEN** 房間通知申請變了，手機開始列出；1 秒後房間再通知兩次；從第一則通知算起過了 4,999 毫秒，再過 1 毫秒，再過 1 分鐘
+- **THEN** 4,999 毫秒時 API 只收到一個列出的請求；5,000 毫秒時收到第二個；之後 1 分鐘沒有第三個
+
+#### Scenario: 等的時候連線斷了
+
+- **WHEN** 房間通知申請變了，手機開始列出；1 秒後 Dana 申請當新成員，房間再通知一次，接著連線斷了，之後的升級請求都被拒絕；從第一則通知算起過了 4,999 毫秒，再過 1 毫秒
+- **THEN** 4,999 毫秒時 API 只收到一個列出的請求；5,000 毫秒時收到第二個；打開 Brisbane 的畫面，有「1 person wants to join」
+
+#### Scenario: 上一個列出還沒有結束
+
+- **WHEN** API 不回答列出的請求；房間通知申請變了，再通知一次；從第一則通知算起過了 6 秒；Dana 申請當新成員；API 回答了
+- **THEN** 6 秒時 API 只收到一個列出的請求；回答之後收到第二個；打開 Brisbane 的畫面，有「1 person wants to join」
+
+#### Scenario: 列出沒有成功
+
+- **WHEN** Dana 申請當新成員，房間通知申請變了，手機列出了；手機沒有網路，5 秒後房間再通知一次；打開 Brisbane 的畫面；回到 Expenses 分頁，網路回來，Evan 也申請了，5 秒後房間再通知一次
+- **THEN** 沒有網路的那一次，手機試了，API 沒有收到請求，沒有提示框，Brisbane 的畫面仍是「1 person wants to join」；最後一則通知到的時候 API 收到一個列出的請求，Brisbane 的畫面是「2 people want to join」
+
+### Requirement: SHARING-393.2 等待同意的申請保持一條門鈴連線，接上和收到通知時問結果
+
+WHILE app 在前景，the mobile app SHALL 替本機資料裡每個等待同意或要重選的申請保持一條申請的手機的連線：一條 WebSocket，網址是 API 的網址把 `https` 換成 `wss`、後面接 `/invites/<代號>/socket`，升級請求帶著和別的請求一樣寫法的簽名（SHARING-25.1），用這支手機的裝置身分，沒有內容。app 打開時替每一個開始連，申請成為等待同意的時候（API 回答申請送出了，或問結果得知 API 已經收下它，SHARING-211.1）替它開始連，一個申請同時最多一條連線或一次嘗試。app 進到背景時關閉、回到前景時再連，本機資料的全部內容被取代時關閉，取代完成的那一刻本機資料裡的申請到 app 下一次打開才再連，取代之後才成為等待同意的申請照上一句在那時開始連，secure store 一時讀不了時當成接不上，接不上和斷了的時候隔一段時間再試，連線上的 `ping`，都照 sync 的 SYNC-370.2、SYNC-373.1 和 SYNC-374.1，只是這裡接上時做的是問結果，不是同步；接不上的時候不顯示任何提示，也不因此問結果。WHEN 這條連線接上，每一次接上都算，或它收到申請的通知，the mobile app SHALL 替那個申請問一次結果（SHARING-210.2 的請求），照問到的處理（SHARING-211.1 到 SHARING-221.1）：被同意了就加入，Join Group 關著時照 SHARING-220.1 不打開任何畫面；Join Group 和申請的卡片不必關閉再打開就跟著換（SHARING-225.1、groups 的 GROUPS-108.2）；問不到時照 SHARING-215.1，申請不變。IF 那時這個申請已經在問結果，THEN the mobile app SHALL 等那一次有了結果，再問一次：通知說的是那一次問了之後才發生的事。同一個申請因為通知而開始的問結果，兩次開始之間至少隔 5,000 毫秒，算的是經過的時間：上一次這樣開始還不到 5,000 毫秒時收到的通知，等滿 5,000 毫秒才問一次，等的時候再收到幾則都只有這一次；連線接上時的那一次不算在這裡面。等著的這一次在等滿 5,000 毫秒時問，不論收到通知的那條連線還在不在：申請被同意、拒絕或邀請被撤回時，房間通知之後接著就關閉連線（SHARING-391.1），這一次照樣問，手機最晚在這時得知。IF 等的時候 app 進到背景，或本機資料的全部內容被取代（sync 的 SYNC-370.2），THEN the mobile app SHALL 不問等著的這一次：回到前景時照 SHARING-210.2 和連線接上時各問一次。等著的一次，不論等的是滿 5,000 毫秒還是前一次有結果，該問的時候這個申請已經不是等待同意或要重選的，就不問。WHEN 申請不再是等待同意或要重選的——加入了、同意了還沒加入好、被拒絕、邀請不再有效，或被使用者取消而刪掉了——the mobile app SHALL 關閉它的連線，不再替它連；加入的群組照 sync 的 SYNC-370.2 有它自己的連線。還沒送出的申請不連。IF 這個 build 沒有設定 API 的網址，或這支手機授權失效（SHARING-29.1），THEN the mobile app SHALL 不送升級請求。
+
+#### Scenario: 送出之後連上
+
+- **WHEN** 送出申請
+- **THEN** 手機開了一條連線，網址是 `wss://api.example.test/invites/3q2-7wEjRWeJq83vEjRWeA/socket`，升級請求的裝置 ID 是這支手機的，簽名通過 API 的檢查；連線接上時 API 收到一個 `GET /invites/3q2-7wEjRWeJq83vEjRWeA/request`；Join Group 仍顯示「Waiting for Approval」
+
+#### Scenario: 被同意
+
+- **WHEN** 送出申請之後關閉 Join Group，停在 Groups 根畫面；Taylor 的手機同意了它；房間通知申請變了；之後過了一小時
+- **THEN** 通知到的時候 API 馬上收到一個問結果的請求；Dana 的手機加入 Brisbane，申請的卡片換成群組的卡片，沒有打開任何畫面；申請的連線由手機關閉，Brisbane 的門鈴連線接上；那一小時沒有再替那個申請連
+
+#### Scenario: 兩個等待同意的申請
+
+- **WHEN** 這支手機送出了 Brisbane 的申請（代號 A）和 Tokyo 的申請（代號 B），都在等待同意；代號 B 的房間通知申請變了
+- **THEN** 兩個申請各有一條連線接著；API 只多收到一個問結果的請求，是 `GET /invites/<代號 B>/request`
+
+#### Scenario: 資料被取代之後才送出的申請
+
+- **WHEN** API 有房間；一支新手機收下 Dana 的手機的資料，按「Replace」，API 回答換機好了；之後它送出加入 Brisbane 的申請
+- **THEN** app 沒有重新啟動，也沒有到過背景，手機就替那個申請開一條連線，接上
+
+#### Scenario: 等的時候資料被取代
+
+- **WHEN** 送出申請之後匯出資料；房間通知申請變了，手機問結果；1 秒後房間再通知一次；不到 5 秒，匯入剛才的匯出檔，裡面那個申請仍在等待同意，app 回到載入後的樣子（backup 的 BACKUP-14.1）；過了一小時；app 到過背景又回來
+- **THEN** 匯入完成時申請的連線由手機關閉；app 回到載入後的樣子之後的那一小時，API 沒有收到任何請求，手機也沒有替那個申請開新的連線：等著的那一次沒有問；回到前景之後新的連線接上
+
+#### Scenario: 等待的畫面開著時被拒絕
+
+- **WHEN** Join Group 顯示「Waiting for Approval」；Taylor 的手機拒絕了它；房間通知申請變了；之後過了一小時
+- **THEN** 不到 1 秒，Join Group 換成「Request Declined」那一頁（SHARING-213.1）；連線由手機關閉，那一小時沒有再連
+
+#### Scenario: 邀請被撤回
+
+- **WHEN** Join Group 顯示「Waiting for Approval」；Taylor 的手機撤回了邀請；房間通知申請變了
+- **THEN** 不到 1 秒，Join Group 換成「Invite No Longer Valid」那一頁（SHARING-214.1）；連線由手機關閉
+
+#### Scenario: 還在等
+
+- **WHEN** 送出申請之後停在 Groups 根畫面；房間通知申請變了，API 回答還在等；過了 20 秒
+- **THEN** API 只多收到一個問結果的請求；卡片仍是「Waiting for approval」，連線還接著，沒有提示框
+
+#### Scenario: 要重選的申請
+
+- **WHEN** 送出申請之後停在 Groups 根畫面；名片上多了一位叫 Dana 的成員；房間通知申請變了；卡片成為「Choose again」，5 秒後房間再通知一次
+- **THEN** API 多收到兩個問結果的請求；連線還是原本那一條，接著
+
+#### Scenario: 5 秒內的通知
+
+- **WHEN** 送出申請之後停在 Groups 根畫面；房間通知申請變了，手機問結果；1 秒後房間再通知兩次；從第一則通知算起過了 4,999 毫秒，再過 1 毫秒，再過 1 分鐘
+- **THEN** 4,999 毫秒時 API 只多收到一個問結果的請求；5,000 毫秒時收到第二個；之後 1 分鐘沒有第三個
+
+#### Scenario: 正在問結果
+
+- **WHEN** 送出申請之後停在 Groups 根畫面；API 不回答問結果的請求；房間通知申請變了；Taylor 的手機同意了它，房間再通知一次；從第一則通知算起過了 6 秒；之後 API 把第一個問結果的請求回答成還在等
+- **THEN** 6 秒時 API 只多收到一個問結果的請求；回答之後再收到一個，Dana 的手機加入 Brisbane
+
+#### Scenario: 等的時候被同意，連線被關閉
+
+- **WHEN** 送出申請之後停在 Groups 根畫面；房間通知申請變了，手機問結果，API 回答還在等；2 秒後 Taylor 的手機同意了它，房間再通知一次，接著關閉連線，之後的升級請求都被拒絕；從第一則通知算起過了 4,999 毫秒，再過 1 毫秒
+- **THEN** 4,999 毫秒時 API 只多收到一個問結果的請求，Dana 的手機還沒有加入；5,000 毫秒時收到第二個，Dana 的手機加入 Brisbane
+
+#### Scenario: 等的時候進到背景
+
+- **WHEN** 送出申請之後停在 Groups 根畫面；房間通知申請變了，手機問結果；1 秒後房間再通知一次；app 進到背景，過了一小時；回到前景，新的連線接上，再過 1 分鐘
+- **THEN** 在背景的那一小時 API 沒有多收到問結果的請求；回到前景之後多收到兩個，app 打開時的一個和連線接上時的一個，沒有第三個
+
+#### Scenario: 前一次問到同意了
+
+- **WHEN** 送出申請之後停在 Groups 根畫面；Taylor 的手機同意了它；API 不回答問結果的請求；房間通知申請變了，再通知一次；之後 API 回答了，過了 1 分鐘
+- **THEN** Dana 的手機加入 Brisbane；API 只多收到一個問結果的請求
+
+#### Scenario: 同意了還沒加入好
+
+- **WHEN** 送出申請之後停在 Groups 根畫面；Taylor 的手機同意了它，API 沒有給它的快照；房間通知申請變了；之後過了一小時
+- **THEN** 卡片成為「Approved」，Dana 的手機還沒有加入；申請的連線由手機關閉，那一小時沒有再替它連
+
+#### Scenario: 連線斷了又接上
+
+- **WHEN** 送出申請之後停在 Groups 根畫面；房間關閉連線；Taylor 的手機同意了它；過了 999 毫秒，再過 1 毫秒
+- **THEN** 999 毫秒時手機沒有再試，也沒有問結果；1,000 毫秒時新的連線接上，API 收到一個問結果的請求，Dana 的手機加入 Brisbane；沒有提示框
+
+#### Scenario: 進到背景再回來
+
+- **WHEN** 送出申請之後停在 Groups 根畫面；app 進到背景，過了一小時；回到前景
+- **THEN** 進到背景時連線由手機關閉，那一小時沒有嘗試；回到前景之後新的連線接上，API 多收到兩個問結果的請求：app 打開時的一個（SHARING-210.2），和連線接上時的一個
+
+#### Scenario: 重新啟動
+
+- **WHEN** 送出申請之後重新啟動 app
+- **THEN** 手機替那個申請開一條新的連線；API 多收到兩個問結果的請求
+
+#### Scenario: 還沒送出的申請
+
+- **WHEN** 沒有網路時按了「Send Request」；網路回來，過了 1 分鐘；按「Try Again」，API 回答申請送出了
+- **THEN** 那 1 分鐘手機沒有替它開連線；送出之後開一條，接上
+
+#### Scenario: 取消申請
+
+- **WHEN** Join Group 顯示「Waiting for Approval」；按「Cancel Request」並確認，API 回答取消好了；之後過了一小時
+- **THEN** 連線由手機關閉，那一小時沒有再連
+
+#### Scenario: 授權失效
+
+- **WHEN** 送出申請之後，secure store 裡這支手機的身分不見了；重新啟動 app，過了一小時
+- **THEN** 重新啟動之後手機沒有送出任何升級請求
+
+#### Scenario: 一直被拒絕
+
+- **WHEN** API 拒絕每一個升級請求；送出申請，關閉 Join Group，過了 30 秒
+- **THEN** 手機在申請送出時、之後的第 1、6 和 21 秒各試一次；API 沒有收到問結果的請求；沒有提示框
+
+#### Scenario: ping
+
+- **WHEN** 申請的連線接上之後過了 29,999 毫秒，再過 1 毫秒，到第 60,000 毫秒
+- **THEN** 手機在第 30,000 和第 60,000 毫秒各送一則 `ping`，之前沒有送；連線還接著，API 沒有多收到問結果的請求

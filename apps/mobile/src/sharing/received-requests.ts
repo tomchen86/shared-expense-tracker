@@ -26,8 +26,8 @@ const NONE: ReceivedRequests = { requests: [] };
 
 interface Store {
   ledgers: Map<string, ReceivedRequests>;
-  /** Lists in progress per ledger, including overlapping lists on opening Members and after sync. */
-  listing: Map<string, number>;
+  /** The lists in progress per ledger, including overlapping lists on opening Members and after sync. */
+  listing: Map<string, Set<Promise<unknown>>>;
   listeners: Set<() => void>;
 }
 const stores = new WeakMap<Database, Store>();
@@ -35,7 +35,11 @@ const stores = new WeakMap<Database, Store>();
 function storeOf(database: Database): Store {
   let store = stores.get(database);
   if (!store) {
-    store = { ledgers: new Map(), listing: new Map(), listeners: new Set() };
+    store = {
+      ledgers: new Map(),
+      listing: new Map(),
+      listeners: new Set(),
+    };
     stores.set(database, store);
   }
   return store;
@@ -58,31 +62,35 @@ function hold(database: Database, groupId: string, next: ReceivedRequests) {
 export async function refreshReceivedRequests(
   database: Database,
   groupId: string,
-  source?: 'timer',
 ): Promise<void> {
   const { listing } = storeOf(database);
-  const count = listing.get(groupId) ?? 0;
-  if (held(database, groupId).processing || (source === 'timer' && count > 0))
-    return;
-  listing.set(groupId, count + 1);
+  if (held(database, groupId).processing) return;
+  const lists = listing.get(groupId) ?? new Set();
+  listing.set(groupId, lists);
+  let done = () => {};
+  const list = new Promise((resolve) => (done = () => resolve(undefined)));
+  lists.add(list);
   let requests: ReceivedJoinRequest[];
   try {
     // A read-only copy lists none: nothing is sent for it (SYNC-302.1).
-    const [ledger] = await database.all<{ archived: number }>(
-      `SELECT g.archived FROM sync_groups s JOIN groups g ON g.id = s.groupId
+    const [ledger] = await database.all<{
+      archived: number;
+      signer: string | null;
+    }>(
+      `SELECT g.archived, (SELECT deviceId FROM device_identity) AS signer
+       FROM sync_groups s JOIN groups g ON g.id = s.groupId
        WHERE s.groupId = ? AND s.readOnly IS NULL`,
       [groupId],
     );
     requests =
       ledger && !ledger.archived
-        ? await listReceivedJoinRequests(database, groupId)
+        ? await listReceivedJoinRequests(database, groupId, ledger.signer)
         : [];
   } catch {
     return;
   } finally {
-    const remaining = listing.get(groupId)! - 1;
-    if (remaining === 0) listing.delete(groupId);
-    else listing.set(groupId, remaining);
+    lists.delete(list);
+    done();
   }
   const now = held(database, groupId);
   // A request that started to be answered meanwhile is the one its row showed.
@@ -128,6 +136,11 @@ export async function answerJoinRequest(
     void refreshReceivedRequests(database, groupId);
   return result;
 }
+
+/** Resolves once the lists of the ledger's requests on their way now have ended (SHARING-392.1). */
+export const listsEnded = async (database: Database, groupId: string) => {
+  await Promise.all(storeOf(database).listing.get(groupId) ?? []);
+};
 
 /** Lists a ledger's requests after each sync whose first download finished (SHARING-190.2). */
 export const watchReceivedRequests = (database: Database) =>

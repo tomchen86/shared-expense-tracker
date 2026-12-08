@@ -30,18 +30,29 @@ module.exports = {
     './apps/mobile/src/backup/import.ts': { branches: 100 },
     './apps/mobile/src/groups/group-card.tsx': { branches: 85.71 },
     './apps/mobile/src/groups/join-request-cards.tsx': { branches: 86.36 },
-    './apps/mobile/src/groups/group-screen.tsx': { branches: 97.7 },
+    './apps/mobile/src/groups/group-screen.tsx': { branches: 97.91 },
+    // A group's Deleted Expenses and what this phone has seen of them (GROUPS-174.2 to
+    // LEDGER-244.2).
+    './apps/mobile/src/ledger/deleted.ts': { branches: 100 },
+    './apps/mobile/src/ledger/deleted-expenses-screen.tsx': { branches: 100 },
+    './apps/mobile/src/ledger/use-deleted-expenses.ts': { branches: 100 },
+    // Android's list dialog of a more_vert menu (SHELL-48.3).
+    './apps/mobile/src/ui/list-dialog.android.tsx': { branches: 100 },
     './apps/mobile/src/groups/group-summary.tsx': { branches: 50 },
     './apps/mobile/src/groups/groups-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/balances-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expenses.ts': { branches: 94.49 },
+    './apps/mobile/src/ledger/expenses.ts': { branches: 94.69 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
     './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98 },
     './apps/mobile/src/ledger/use-expense-form.ts': { branches: 92.7 },
-    './apps/mobile/src/ledger/use-expenses.ts': { branches: 92.3 },
+    './apps/mobile/src/ledger/use-expenses.ts': { branches: 97.29 },
     './apps/mobile/src/ledger/expense-screen.tsx': { branches: 100 },
     './apps/mobile/src/ledger/expenses-screen.tsx': { branches: 100 },
+    // What a list shows, counts and totals, and the sums of each group's amounts, which the
+    // phone's database works out (ADR-0053).
+    './apps/mobile/src/ledger/expense-list.ts': { branches: 100 },
+    './apps/mobile/src/groups/group-amounts.ts': { branches: 100 },
     // Offline sync: what writes a shared ledger's changes as events and applies the
     // events received, in the sync capability and in the capabilities whose tables it changes.
     './apps/mobile/src/sync/apply.ts': { branches: 100 },
@@ -71,11 +82,11 @@ module.exports = {
     './apps/mobile/src/sync/migrations.ts': { branches: 100 },
     './apps/mobile/src/sync/stamps.ts': { branches: 96.42 },
     './apps/mobile/src/sync/use-sync-notices.ts': { branches: 87.5 },
-    './apps/mobile/src/sync/use-sync-triggers.ts': { branches: 93.75 },
+    './apps/mobile/src/sync/use-sync-triggers.ts': { branches: 100 },
     // No acceptance test decodes a character that is cut short; utf8.test.ts reaches every branch.
     './apps/mobile/src/sync/utf8.ts': { branches: 95.83 },
     './apps/mobile/src/ledger/merged-expense.ts': { branches: 100 },
-    './apps/mobile/src/ledger/trash.ts': { branches: 83.33 },
+    './apps/mobile/src/ledger/trash.ts': { branches: 85 },
     './apps/mobile/src/categories/merged-category.ts': { branches: 100 },
     './apps/mobile/src/categories/repository.ts': { branches: 88.23 },
     './apps/mobile/src/groups/index.ts': { branches: 82.69 },
@@ -84,7 +95,7 @@ module.exports = {
     // ADR-0022).
     './packages/domain/src/api/signed-request.ts': { branches: 100 },
     './packages/domain/src/api/join-requests.ts': { branches: 100 },
-    './apps/api/src/node.ts': { branches: 63.63 },
+    './apps/api/src/node.ts': { branches: 67.64 },
     // What every run reaches. The branch left needs two registrations of one device ID to
     // race, so a run that measures 100 reached it by its timing: leave this where it is.
     './apps/api/src/sharing/devices.ts': { branches: 92.85 },
@@ -101,12 +112,12 @@ module.exports = {
     './apps/mobile/src/sharing/invite-card.ts': { branches: 100 },
     './apps/mobile/src/sharing/invite-link-sheet.tsx': { branches: 100 },
     './apps/mobile/src/sharing/invite-sheet.tsx': { branches: 80 },
-    './apps/mobile/src/sharing/invites.ts': { branches: 94.73 },
-    './apps/mobile/src/sharing/join-form.tsx': { branches: 92.85 },
+    './apps/mobile/src/sharing/invites.ts': { branches: 95 },
+    './apps/mobile/src/sharing/join-form.tsx': { branches: 94.23 },
     './apps/mobile/src/sharing/join-invite.ts': { branches: 100 },
-    './apps/mobile/src/sharing/join-requests.ts': { branches: 92.98 },
-    './apps/mobile/src/sharing/refresh-invite-card.ts': { branches: 96.77 },
-    './apps/mobile/src/sharing/use-join-group.ts': { branches: 88.94 },
+    './apps/mobile/src/sharing/join-requests.ts': { branches: 94.52 },
+    './apps/mobile/src/sharing/refresh-invite-card.ts': { branches: 96.87 },
+    './apps/mobile/src/sharing/use-join-group.ts': { branches: 90.9 },
     './apps/mobile/src/sync/invites.ts': { branches: 75 },
     // Admitting a phone (ADR-0039): the roster, the API's four requests about a join request,
     // and what the member's phone and the applicant's phone do with them. No acceptance test
@@ -116,11 +127,9 @@ module.exports = {
     './apps/api/src/sharing/decision-routes.ts': { branches: 100 },
     './apps/api/src/sharing/join-decisions.ts': { branches: 100 },
     './apps/mobile/src/sync/roster.ts': { branches: 100 },
-    './apps/mobile/src/sharing/join-decisions.ts': { branches: 94.8 },
-    './apps/mobile/src/sharing/received-requests.ts': { branches: 94.59 },
-    './apps/mobile/src/groups/join-requests.tsx': { branches: 93.47 },
-    // The foreground timers that refresh join requests on a visible screen (ADR-0046).
-    './apps/mobile/src/sharing/request-refresh.ts': { branches: 86.66 },
+    './apps/mobile/src/sharing/join-decisions.ts': { branches: 95.28 },
+    './apps/mobile/src/sharing/received-requests.ts': { branches: 97.05 },
+    './apps/mobile/src/groups/join-requests.tsx': { branches: 95 },
     // The event API: what stores a shared ledger's events, numbers them and hands them
     // out, and the checks of its bodies that the phone and the API share (ADR-0016,
     // ADR-0024).
@@ -139,7 +148,7 @@ module.exports = {
     './packages/domain/src/sync/snapshot.ts': { branches: 100 },
     './apps/api/src/sync/snapshots.ts': { branches: 100 },
     './apps/mobile/src/sync/snapshot-ledger.ts': { branches: 97.77 },
-    './apps/mobile/src/sync/snapshots.ts': { branches: 98.88 },
+    './apps/mobile/src/sync/snapshots.ts': { branches: 98.91 },
     // A phone's own event that no phone applies (ADR-0043): what keeps the result of what
     // it has received, takes the refused event back and keeps the notices, and the sheet
     // that lists them. No acceptance test dismisses a notice that is gone already.
@@ -151,29 +160,65 @@ module.exports = {
     // read-only copy with its deletion, the keys of a join that has not finished, and what
     // got its paths on the screens: Members, the group a screen reads, the import's check,
     // and the categories of a copy.
-    // Some branches left are cases the spec states and no acceptance test reaches: a
-    // revocation the API does not answer (SHARING-284.1), a rotation nobody leaves in
-    // (SHARING-271.1), a third refusal for the key epoch (SHARING-274.1), a refusal for an
-    // epoch whose key the phone holds (SHARING-275.1), and a second page of boxes
-    // (SHARING-278.1).
+    // One branch left is a case the spec states and no acceptance test reaches: a
+    // revocation that gets no answer (SHARING-284.1). Without the line that skips it the
+    // phone still keeps the invite, so no test could tell.
     // The others are guards: an identity, an address, a group or a record that is gone in
     // the middle, a malformed answer, an event that fails its own check, a group that is
     // no copy handed to the deletion, a press while another action runs, a screen closed
     // before its read ends, and a button or a row held down.
     './packages/domain/src/api/group-rotation.ts': { branches: 100 },
+    './packages/domain/src/api/group-takeover.ts': { branches: 100 },
     './apps/api/src/sharing/removal.ts': { branches: 100 },
     './apps/api/src/sharing/removal-routes.ts': { branches: 100 },
-    './apps/mobile/src/sync/key-rotation.ts': { branches: 87.33 },
-    './apps/mobile/src/sync/read-only-copy.ts': { branches: 75 },
-    './apps/mobile/src/sharing/removal.ts': { branches: 87.5 },
+    './apps/mobile/src/sync/key-rotation.ts': { branches: 88.88 },
+    './apps/mobile/src/sync/read-only-copy.ts': { branches: 92.85 },
+    './apps/mobile/src/sharing/removal.ts': { branches: 88.88 },
     './apps/mobile/src/sharing/join-keys.ts': { branches: 100 },
-    './apps/mobile/src/groups/copy-banner.tsx': { branches: 83.33 },
+    './apps/mobile/src/groups/copy-banner.tsx': { branches: 90 },
     './apps/mobile/src/groups/members-screen.tsx': { branches: 88.59 },
     './apps/mobile/src/groups/use-group.ts': { branches: 82.6 },
     './apps/mobile/src/backup/use-backup.ts': { branches: 95 },
     './apps/mobile/src/categories/manage-categories-screen.tsx': {
       branches: 89.83,
     },
+    // Moving a phone from a QR code the new phone shows (ADR-0050, ADR-0051): the pairing
+    // code, the digits and the bundle, the API's transfers and the rules of their room,
+    // the Node room, the two sides of the move on the phone, the request that finishes
+    // it, and Move to a New Phone. Left are guards no acceptance test reaches: a byte past
+    // ASCII in a bundle's keys, a failure inside the finish's transaction that is no
+    // refusal, an upgrade whose socket or room is gone before it is done, an identity or
+    // a key gone from under a move or a waiting ledger, a request that is not sent, a
+    // Cancel between two steps, a press while a move runs, and a provider used outside
+    // its tree. The Durable Object of workers-room.ts runs only in workerd, where
+    // tests/rooms-check.test.ts sends it the room's scenarios; Jest measures none of it.
+    './packages/domain/src/api/transfers.ts': { branches: 100 },
+    './packages/domain/src/crypto/transfer.ts': { branches: 97.67 },
+    './apps/api/src/sharing/transfers.ts': { branches: 98.61 },
+    './apps/api/src/sharing/transfer-routes.ts': { branches: 100 },
+    './apps/api/src/sharing/transfer-room.ts': { branches: 100 },
+    './apps/api/src/node-room.ts': { branches: 81.25 },
+    './apps/api/src/workers-room.ts': { branches: 0 },
+    './apps/mobile/src/sharing/move.ts': { branches: 94.33 },
+    './apps/mobile/src/sharing/signed-socket.ts': { branches: 83.33 },
+    './apps/mobile/src/sharing/transfer-finish.ts': { branches: 90 },
+    './apps/mobile/src/sharing/move-provider.tsx': { branches: 88.23 },
+    './apps/mobile/src/sharing/move-screen.tsx': { branches: 97.91 },
+    './apps/mobile/src/sharing/move-scanner.tsx': { branches: 100 },
+    './apps/mobile/src/sync/replacements.ts': { branches: 100 },
+    // The doorbell (ADR-0052), part of offline sync: the paths and notices both sides
+    // share, a group's room and the routes that connect to it, what a request tells the
+    // room, and the phone's connections and what starts them. Left are guards no
+    // acceptance test reaches: a HEAD of a socket's path, and a doorbell stopped or a
+    // connection ended while it read the identity, signed or waited for a list.
+    './packages/domain/src/api/group-rooms.ts': { branches: 100 },
+    './apps/api/src/sync/group-room.ts': { branches: 100 },
+    './apps/api/src/sync/room-news.ts': { branches: 100 },
+    './apps/api/src/sync/room-routes.ts': { branches: 90.9 },
+    './apps/mobile/src/sharing/doorbell.ts': { branches: 95.65 },
+    './apps/mobile/src/sharing/doorbell-signal.ts': { branches: 100 },
+    './apps/mobile/src/sharing/join-questions.ts': { branches: 100 },
+    './apps/mobile/src/sharing/use-doorbell.ts': { branches: 100 },
   },
   testTimeout: 15000,
 };

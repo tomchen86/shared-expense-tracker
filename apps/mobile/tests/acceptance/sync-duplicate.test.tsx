@@ -1,4 +1,5 @@
-import { fireEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { makeReadOnlyCopy } from '../../src/sync';
 import {
   SAVE_FAILED,
   addExpense,
@@ -31,22 +32,23 @@ import {
   startWithGroups,
 } from './ledger-group-expense-app';
 import {
-  IN_TRASH,
+  IN_DELETED,
   TRASH_FAILED,
   announcements,
   chooseExpenseAction,
   deleteByAction,
-  expectTrash,
+  deletedAnnouncement,
+  deletedCard,
+  deletedFrom,
+  expectDeleted,
   expenseLines,
   fakeScreenReader,
   hasExpenseActions,
-  movedAnnouncement,
   noticeShown,
-  openTrash,
-  openTrashed,
+  openDeletedExpense,
   pressUndo,
-  restoreFromTrash,
-  trashCard,
+  restoreFromDeleted,
+  showDeletedExpenses,
 } from './ledger-trash-app';
 import { openArchivedGroup, openArchivedGroups } from './group-archive-app';
 import { showGroup } from './group-balances-app';
@@ -71,6 +73,7 @@ import {
   BRISBANE,
   LATER,
   YOU,
+  appDatabase,
   at,
   changed,
   deleted,
@@ -393,8 +396,7 @@ test('[SYNC-202.1] leaves no pair while one of the two is in the trash, and pair
   await tapTab('Expenses');
   await deleteByAction('Supper');
   await expectDuplicates('Brisbane', []);
-  await openTrash();
-  await restoreFromTrash('Supper');
+  await restoreFromDeleted('Brisbane', 'Supper');
   await expectDuplicates('Brisbane', ['Supper']);
 });
 
@@ -755,8 +757,7 @@ test('[SYNC-204.1] keeps both a move to the trash and a "not a duplicate" made a
 
   expect(await refused()).toEqual([]);
   expect(await isTrashed('Supper')).toBe(true);
-  await openTrash();
-  await restoreFromTrash('Supper');
+  await restoreFromDeleted('Brisbane', 'Supper');
   await showGroup('Brisbane');
   await waitFor(() => expect(groupCardTitles('Brisbane')).toHaveLength(2));
   await expectDuplicates('Brisbane', []);
@@ -944,18 +945,50 @@ test('[LEDGER-156.1] shows both lines on the card of an expense that needs revie
   expect(linesIn(groupCard('Brisbane', 'Supper'))).not.toContain(DUPLICATE);
 });
 
-test('[LEDGER-156.1] shows no mark on Trash, and shows it again once the expense is restored', async () => {
+test('[SYNC-302.1] shows no mark on the cards or the details of a read-only copy, and no count of expenses to review', async () => {
+  const { brisbane } = await withBothMarks();
+  await showGroup('Brisbane');
+  await waitFor(() => expect(reviewCount('Brisbane')).toBe(needsReview(1)));
+  expect(linesIn(groupCard('Brisbane', 'Dinner'))).toContain(MARK);
+  expect(linesIn(groupCard('Brisbane', 'Dinner'))).toContain(DUPLICATE);
+
+  await act(async () => {
+    await makeReadOnlyCopy(appDatabase(), brisbane, 'not-a-member');
+  });
+  await settle();
+  // The screens read again when they are shown.
+  await tapTab('Expenses');
+  await showGroup('Brisbane');
+
+  await waitFor(() => expect(reviewCount('Brisbane')).toBeUndefined());
+  for (const title of ['Dinner', 'Supper']) {
+    expect(linesIn(groupCard('Brisbane', title))).not.toContain(MARK);
+    expect(linesIn(groupCard('Brisbane', title))).not.toContain(DUPLICATE);
+  }
+  await openFromGroup('Brisbane', 'Dinner');
+  await expectDetailsOn('Groups', 'Dinner');
+  expect(detailLinesOn('Groups')).not.toContain(MARK);
+  expect(detailLinesOn('Groups')).not.toContain(DUPLICATE);
+  await tapTab('Expenses');
+  await waitFor(() => expect(linesIn(card('Dinner'))).toContain('Brisbane'));
+  expect(linesIn(card('Dinner'))).not.toContain(MARK);
+  expect(linesIn(card('Dinner'))).not.toContain(DUPLICATE);
+});
+
+test('[LEDGER-156.1] shows no mark on Deleted Expenses, and shows it again once the expense is restored', async () => {
   await withSupper();
   await tapTab('Expenses');
   await waitFor(() => expect(linesIn(card('Supper'))).toContain(DUPLICATE));
 
   await deleteByAction('Supper');
-  await openTrash();
+  await showDeletedExpenses('Brisbane');
 
-  await waitFor(() => expect(linesIn(trashCard('Supper'))).toContain('Supper'));
-  expect(linesIn(trashCard('Supper'))).not.toContain(DUPLICATE);
+  await waitFor(() =>
+    expect(linesIn(deletedCard('Supper'))).toContain('Supper'),
+  );
+  expect(linesIn(deletedCard('Supper'))).not.toContain(DUPLICATE);
 
-  await restoreFromTrash('Supper');
+  await restoreFromDeleted('Brisbane', 'Supper');
   await tapTab('Expenses');
 
   await waitFor(() => expect(linesIn(card('Supper'))).toContain(DUPLICATE));
@@ -1120,18 +1153,18 @@ test('[LEDGER-157.1] shows the block of a replaced amount first and this block u
   expect(lines.indexOf(DELETE_THIS)).toBeLessThan(lines.indexOf('Dinner'));
 });
 
-test('[LEDGER-157.1] shows no block on the read-only details in Trash', async () => {
+test('[LEDGER-157.1] shows no block on the read-only details in Deleted Expenses', async () => {
   await withSupper();
   await tapTab('Expenses');
   await waitFor(() => expect(linesIn(card('Supper'))).toContain(DUPLICATE));
   await deleteByAction('Supper');
-  await openTrash();
+  await showDeletedExpenses('Brisbane');
 
-  await openTrashed('Supper');
+  await openDeletedExpense('Supper');
 
-  expect(expenseLines('Settings')[0]).toBe(IN_TRASH);
+  expect(expenseLines('Groups')[0]).toBe(IN_DELETED);
   for (const line of [DUPLICATE, VIEW_OTHER, NOT_A_DUPLICATE, DELETE_THIS])
-    expect(expenseLines('Settings')).not.toContain(line);
+    expect(expenseLines('Groups')).not.toContain(line);
 });
 
 // View Other Expense
@@ -1374,7 +1407,7 @@ test('[LEDGER-159.1] [LEDGER-160.1] offers neither Not a Duplicate nor Delete Th
 
 // Delete This Expense
 
-test('[LEDGER-160.1] moves this expense to the trash without asking and goes back to the group, as Delete in Expense actions does', async () => {
+test('[LEDGER-160.1] [LEDGER-73.3] moves this expense to the trash without asking and goes back to the group, as Delete in Expense actions does', async () => {
   await withSupper();
   await openDuplicate();
   const alerts = alertsShown().length;
@@ -1387,11 +1420,12 @@ test('[LEDGER-160.1] moves this expense to the trash without asking and goes bac
   expect(alertsShown()).toHaveLength(alerts);
   await waitFor(() => expect(groupCardTitles('Brisbane')).toEqual(['Dinner']));
   expect(noticeShown()).toBe(true);
+  expect(screen.queryByText(deletedFrom('Brisbane'))).not.toBeNull();
   expect(linesIn(groupCard('Brisbane', 'Dinner'))).not.toContain(DUPLICATE);
   expect(reviewCount('Brisbane')).toBeUndefined();
   expect(await isTrashed('Dinner')).toBe(false);
-  await openTrash();
-  await expectTrash(['Supper']);
+  await showDeletedExpenses('Brisbane');
+  await expectDeleted(['Supper']);
 });
 
 test('[LEDGER-160.1] deletes the expense the details are of, and no other: not the one it is compared with, nor another alike one', async () => {
@@ -1431,7 +1465,7 @@ test('[LEDGER-160.1] marks the expense again once Undo has brought it back', asy
   await expectDuplicates('Brisbane', ['Supper']);
 });
 
-test('[LEDGER-160.1] moves it once and goes back once when the button is pressed twice before the save has finished', async () => {
+test('[LEDGER-160.1] [LEDGER-73.3] moves it once and goes back once when the button is pressed twice before the save has finished', async () => {
   fakeScreenReader(false);
   await withSupper();
   await openDuplicate();
@@ -1451,7 +1485,7 @@ test('[LEDGER-160.1] moves it once and goes back once when the button is pressed
   );
   expect(await unsent()).toHaveLength(events + 1);
   expect(await isTrashed('Supper')).toBe(true);
-  expect(announcements()).toEqual([movedAnnouncement('Supper')]);
+  expect(announcements()).toEqual([deletedAnnouncement('Supper', 'Brisbane')]);
 });
 
 test('[LEDGER-160.1] [SYNC-203.1] records nothing when Not a Duplicate is pressed before Delete This Expense has been saved', async () => {

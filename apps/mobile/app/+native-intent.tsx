@@ -15,7 +15,7 @@ function isInviteLink(path: string) {
   }
 }
 
-/** Keeps the original invite for its sheet and routes other links as usual. */
+/** Keeps the original invite for its sheet, and routes other links as usual. */
 export function redirectSystemPath({
   path,
   initial,

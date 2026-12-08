@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: "[LEDGER-67.2] [LEDGER-84.1] [LEDGER-65.4] Finds an archived group's expense on Expenses marked Archived, and finds that swiping its card opens nothing"
+name: "[LEDGER-67.2] [LEDGER-84.2] [LEDGER-65.4] Finds an archived group's expense on Expenses marked Archived, and finds that swiping its card opens nothing"
 ---
 - runFlow:
     file: common/launch-with-seed.yaml

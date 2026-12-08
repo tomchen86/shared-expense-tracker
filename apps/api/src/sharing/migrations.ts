@@ -16,7 +16,11 @@ import type { Migration } from '../database/migrate';
  *   box. It goes when that device first downloads a page of the group's events.
  * - `group_key_boxes`: a box that holds the key of one key epoch for one member device
  *   (SHARING-263.1), with the box public key of the phone that made it. It goes when its
- *   device has saved that key or is no member device any more (SHARING-260.1).
+ *   device has saved that key or is no member device any more (SHARING-260.2).
+ * - `group_replaced_devices` and `group_transferred_devices`: the devices a takeover, and
+ *   those a transfer, removed from each group, until they rejoin or the group is
+ *   deleted (SHARING-305.1, SHARING-306.1, SHARING-317.1). A device is in one of the two
+ *   for a group at most: the later replacement wins.
  *
  * `groups.rotation_needed` says that a device left and no phone has rotated the key since
  * (SHARING-254.1). The code of an invite whose group was deleted stays, with no group, so
@@ -124,6 +128,150 @@ export const sharingMigrations: readonly Migration[] = [
       );
 
       ALTER TABLE group_invites ALTER COLUMN group_id DROP NOT NULL;
+    `,
+  },
+  {
+    name: 'sharing/0006-create-replaced-devices',
+    sql: `
+      CREATE TABLE group_replaced_devices (
+        group_id uuid NOT NULL REFERENCES groups (id) ON DELETE CASCADE,
+        device_id uuid NOT NULL REFERENCES devices (id),
+        PRIMARY KEY (group_id, device_id)
+      );
+
+      -- A plain approval by the previous Worker also readmits the device (ADR-0019).
+      CREATE FUNCTION forget_replacement_on_admission() RETURNS trigger
+        LANGUAGE plpgsql AS $$
+        BEGIN
+          DELETE FROM group_replaced_devices
+          WHERE group_id = NEW.group_id AND device_id = NEW.device_id;
+          RETURN NULL;
+        END;
+        $$;
+      CREATE TRIGGER forget_replacement_on_admission
+        AFTER INSERT ON group_members FOR EACH ROW
+        EXECUTE FUNCTION forget_replacement_on_admission();
+    `,
+  },
+  {
+    name: 'sharing/0007-create-transfers',
+    // `transfer_groups` names groups with no reference: a group that is deleted still
+    // makes its transfer stale (SHARING-313.1).
+    sql: `
+      CREATE TABLE group_transferred_devices (
+        group_id uuid NOT NULL REFERENCES groups (id) ON DELETE CASCADE,
+        device_id uuid NOT NULL REFERENCES devices (id),
+        PRIMARY KEY (group_id, device_id)
+      );
+
+      -- Admission forgets either replacement, also by the previous Worker (ADR-0019).
+      CREATE OR REPLACE FUNCTION forget_replacement_on_admission() RETURNS trigger
+        LANGUAGE plpgsql AS $$
+        BEGIN
+          DELETE FROM group_replaced_devices
+          WHERE group_id = NEW.group_id AND device_id = NEW.device_id;
+          DELETE FROM group_transferred_devices
+          WHERE group_id = NEW.group_id AND device_id = NEW.device_id;
+          RETURN NULL;
+        END;
+        $$;
+
+      CREATE TABLE transfers (
+        id text PRIMARY KEY CHECK (id ~ '^[0-9a-f]{64}$'),
+        device_id uuid NOT NULL REFERENCES devices (id),
+        chunk_count integer NOT NULL,
+        started_at_ms bigint NOT NULL,
+        finished_by uuid REFERENCES devices (id),
+        finished_at_ms bigint,
+        CHECK ((finished_by IS NULL) = (finished_at_ms IS NULL))
+      );
+      CREATE INDEX transfers_device ON transfers (device_id);
+      CREATE INDEX transfers_finished_by ON transfers (finished_by);
+
+      CREATE TABLE transfer_groups (
+        transfer_id text NOT NULL REFERENCES transfers (id) ON DELETE CASCADE,
+        position integer NOT NULL,
+        group_id uuid NOT NULL,
+        epoch bigint NOT NULL,
+        cursor bigint NOT NULL,
+        PRIMARY KEY (transfer_id, group_id),
+        UNIQUE (transfer_id, position)
+      );
+      CREATE INDEX transfer_groups_group ON transfer_groups (group_id);
+
+      CREATE TABLE transfer_chunks (
+        transfer_id text NOT NULL REFERENCES transfers (id) ON DELETE CASCADE,
+        chunk_index integer NOT NULL,
+        content bytea NOT NULL,
+        size integer GENERATED ALWAYS AS (octet_length(content)) STORED,
+        PRIMARY KEY (transfer_id, chunk_index)
+      );
+
+      CREATE TABLE transfer_events (
+        transfer_id text NOT NULL REFERENCES transfers (id) ON DELETE CASCADE,
+        group_id uuid NOT NULL,
+        event_id uuid NOT NULL,
+        sequence bigint NOT NULL,
+        PRIMARY KEY (transfer_id, group_id, event_id)
+      );
+
+      CREATE TABLE transfer_misses (
+        device_id uuid NOT NULL REFERENCES devices (id),
+        missed_at_ms bigint NOT NULL
+      );
+      CREATE INDEX transfer_misses_device ON transfer_misses (device_id, missed_at_ms);
+
+      -- A transfer compares the groups its device is in now with those it named.
+      CREATE INDEX group_members_device ON group_members (device_id);
+    `,
+  },
+  {
+    name: 'sharing/0008-create-live-transfers',
+    // A transfer that a new phone opens and an old phone approves (ADR-0051). A group is
+    // named with no reference: one that is deleted still makes its transfer stale
+    // (SHARING-313.2).
+    sql: `
+      CREATE TABLE live_transfers (
+        id text PRIMARY KEY CHECK (id ~ '^[0-9a-f]{64}$'),
+        opened_by uuid NOT NULL REFERENCES devices (id),
+        opened_at_ms bigint NOT NULL,
+        approved_by uuid REFERENCES devices (id),
+        approved_at_ms bigint,
+        finished_at_ms bigint,
+        CHECK ((approved_by IS NULL) = (approved_at_ms IS NULL)),
+        CHECK (finished_at_ms IS NULL OR approved_by IS NOT NULL)
+      );
+      CREATE INDEX live_transfers_opened_by ON live_transfers (opened_by);
+      CREATE INDEX live_transfers_approved_by ON live_transfers (approved_by);
+
+      CREATE TABLE live_transfer_groups (
+        transfer_id text NOT NULL REFERENCES live_transfers (id) ON DELETE CASCADE,
+        position integer NOT NULL,
+        group_id uuid NOT NULL,
+        epoch bigint NOT NULL,
+        cursor bigint NOT NULL,
+        PRIMARY KEY (transfer_id, group_id),
+        UNIQUE (transfer_id, position)
+      );
+      CREATE INDEX live_transfer_groups_group ON live_transfer_groups (group_id);
+
+      CREATE TABLE live_transfer_events (
+        transfer_id text NOT NULL REFERENCES live_transfers (id) ON DELETE CASCADE,
+        group_id uuid NOT NULL,
+        event_id uuid NOT NULL,
+        sequence bigint NOT NULL,
+        PRIMARY KEY (transfer_id, group_id, event_id)
+      );
+    `,
+  },
+  {
+    name: 'sharing/0009-drop-transfer-code-tables',
+    // The five tables of sharing/0007 that held a transfer code's bundle. No Worker has
+    // read or written them since sharing/0008 (ADR-0019). `group_transferred_devices`,
+    // its trigger function and `group_members_device` stay: live transfers use them.
+    sql: `
+      DROP TABLE transfer_chunks, transfer_events, transfer_groups, transfer_misses,
+        transfers;
     `,
   },
 ];

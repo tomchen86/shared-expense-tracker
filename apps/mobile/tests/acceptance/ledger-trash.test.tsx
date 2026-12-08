@@ -425,7 +425,7 @@ test('[LEDGER-72.2] offers no Expense actions with Expense not found.', async ()
 
 // The Undo notice
 
-test('[LEDGER-73.2] shows Moved to Trash and Undo, with no dot, and announces it once the move is saved', async () => {
+test('[LEDGER-73.3] shows Moved to Trash and Undo, with no dot, and announces it once the move is saved', async () => {
   await startExpenses();
   await addExpense();
 
@@ -439,7 +439,7 @@ test('[LEDGER-73.2] shows Moved to Trash and Undo, with no dot, and announces it
   expect(announcements()).toEqual([movedAnnouncement('Coffee run')]);
 });
 
-test('[LEDGER-73.2] shows and announces nothing before the move is saved', async () => {
+test('[LEDGER-73.3] shows and announces nothing before the move is saved', async () => {
   await startExpenses();
   await addExpense();
   const writes = holdWrites();
@@ -453,7 +453,7 @@ test('[LEDGER-73.2] shows and announces nothing before the move is saved', async
   expect(noticeShown()).toBe(true);
 });
 
-test('[LEDGER-73.2] keeps the notice and its Undo on another tab', async () => {
+test('[LEDGER-73.3] keeps the notice and its Undo on another tab', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -466,7 +466,7 @@ test('[LEDGER-73.2] keeps the notice and its Undo on another tab', async () => {
   await expectCards(['Coffee run']);
 });
 
-test('[LEDGER-73.2] gives the Undo to the newest expense moved to the trash', async () => {
+test('[LEDGER-73.3] gives the Undo to the newest expense moved to the trash', async () => {
   await startWithTwo();
   await deleteByAction('Coffee run');
   await wait(3000);
@@ -489,7 +489,7 @@ test('[LEDGER-73.2] gives the Undo to the newest expense moved to the trash', as
 
 // How long the notice stays
 
-test('[LEDGER-74.1] hides the notice 5 seconds after the move is saved, leaving the expense in the trash', async () => {
+test('[LEDGER-74.2] hides the notice 5 seconds after the move is saved, leaving the expense in the trash', async () => {
   await startExpenses();
   await addExpense();
 
@@ -503,7 +503,7 @@ test('[LEDGER-74.1] hides the notice 5 seconds after the move is saved, leaving 
   await expectTrash(['Coffee run']);
 });
 
-test('[LEDGER-74.1] shows the notice for 15 seconds while a screen reader is on', async () => {
+test('[LEDGER-74.2] shows the notice for 15 seconds while a screen reader is on', async () => {
   fakeScreenReader(true);
   await startExpenses();
   await addExpense();
@@ -516,7 +516,7 @@ test('[LEDGER-74.1] shows the notice for 15 seconds while a screen reader is on'
   expect(noticeShown()).toBe(false);
 });
 
-test('[LEDGER-74.1] counts 15 seconds again when a screen reader is turned on', async () => {
+test('[LEDGER-74.2] counts 15 seconds again when a screen reader is turned on', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -530,7 +530,7 @@ test('[LEDGER-74.1] counts 15 seconds again when a screen reader is turned on', 
   expect(noticeShown()).toBe(false);
 });
 
-test('[LEDGER-74.1] counts 5 seconds again when the screen reader is turned off', async () => {
+test('[LEDGER-74.2] counts 5 seconds again when the screen reader is turned off', async () => {
   fakeScreenReader(true);
   await startExpenses();
   await addExpense();
@@ -545,7 +545,7 @@ test('[LEDGER-74.1] counts 5 seconds again when the screen reader is turned off'
   expect(noticeShown()).toBe(false);
 });
 
-test('[LEDGER-74.1] hides the notice once its expense is restored from Trash', async () => {
+test('[LEDGER-74.2] hides the notice once its expense is restored from Trash', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -558,7 +558,7 @@ test('[LEDGER-74.1] hides the notice once its expense is restored from Trash', a
   expect(noticeShown()).toBe(false);
 });
 
-test('[LEDGER-74.1] hides the notice once its expense is deleted for good', async () => {
+test('[LEDGER-74.2] hides the notice once its expense is deleted for good', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -572,7 +572,7 @@ test('[LEDGER-74.1] hides the notice once its expense is deleted for good', asyn
   expect(noticeShown()).toBe(false);
 });
 
-test('[LEDGER-74.1] hides the notice once the trash is emptied', async () => {
+test('[LEDGER-74.2] hides the notice once the trash is emptied', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -586,7 +586,7 @@ test('[LEDGER-74.1] hides the notice once the trash is emptied', async () => {
   expect(noticeShown()).toBe(false);
 });
 
-test('[LEDGER-74.1] keeps the notice when another expense is restored from Trash', async () => {
+test('[LEDGER-74.2] keeps the notice when another expense is restored from Trash', async () => {
   await startWithTwo();
   await deleteByAction('Lunch');
   await deleteByAction('Coffee run');
@@ -653,7 +653,7 @@ test('[LEDGER-75.5] keeps an expense put back with Undo after the app restarts',
 
 // The Trash row on the Settings root
 
-test('[LEDGER-76.1] shows 0 at the Trash row before anything is deleted', async () => {
+test('[LEDGER-76.2] shows 0 at the Trash row before anything is deleted', async () => {
   await startExpenses();
 
   await tapTab('Settings');
@@ -662,7 +662,7 @@ test('[LEDGER-76.1] shows 0 at the Trash row before anything is deleted', async 
   expect(nameOf(trashRow())).toBe('Trash, 0');
 });
 
-test('[LEDGER-76.1] counts the expenses in the trash at the Trash row', async () => {
+test('[LEDGER-76.2] counts the expenses in the trash at the Trash row', async () => {
   await startWithTwo();
   await deleteByAction('Coffee run');
   await deleteByAction('Lunch');
@@ -673,7 +673,7 @@ test('[LEDGER-76.1] counts the expenses in the trash at the Trash row', async ()
   expect(nameOf(trashRow())).toBe('Trash, 2');
 });
 
-test('[LEDGER-76.1] counts one less at the Trash row once an expense is restored', async () => {
+test('[LEDGER-76.2] counts one less at the Trash row once an expense is restored', async () => {
   await startWithTwo();
   await deleteByAction('Coffee run');
   await deleteByAction('Lunch');
@@ -685,7 +685,7 @@ test('[LEDGER-76.1] counts one less at the Trash row once an expense is restored
   expect(nameOf(trashRow())).toBe('Trash, 1');
 });
 
-test('[LEDGER-76.1] shows no count at the Trash row before the Settings root reads the expenses', async () => {
+test('[LEDGER-76.2] shows no count at the Trash row before the Settings root reads the expenses', async () => {
   const first = await startWithTwo();
   await deleteByAction('Lunch');
   await first.unmount();
@@ -704,7 +704,7 @@ test('[LEDGER-76.1] shows no count at the Trash row before the Settings root rea
 
 // Trash
 
-test('[LEDGER-77.3] lists the expenses in the trash, the last one moved in first', async () => {
+test('[LEDGER-77.4] lists the expenses in the trash, the last one moved in first', async () => {
   await startExpenses();
   await addExpense({ title: 'A', date: '2025-01-03' });
   await addExpense({ title: 'B', date: '2025-01-01' });
@@ -718,7 +718,7 @@ test('[LEDGER-77.3] lists the expenses in the trash, the last one moved in first
   await expectTrash(['B', 'C', 'A']);
 });
 
-test('[LEDGER-77.3] puts an expense moved to the trash again on top', async () => {
+test('[LEDGER-77.4] puts an expense moved to the trash again on top', async () => {
   await startExpenses();
   await addExpense({ title: 'A', date: '2025-01-03' });
   await addExpense({ title: 'B', date: '2025-01-01' });
@@ -736,7 +736,7 @@ test('[LEDGER-77.3] puts an expense moved to the trash again on top', async () =
   await expectTrash(['A', 'B', 'C']);
 });
 
-test('[LEDGER-77.3] shows the cards on Trash as the expense list does, without Delete', async () => {
+test('[LEDGER-77.4] shows the cards on Trash as the expense list does, without Delete', async () => {
   await startExpenses();
   await addExpense({ note: 'Morning treat' });
   await deleteByAction('Coffee run');
@@ -782,7 +782,7 @@ test('[LEDGER-102.1] puts the date above each run of cards of that day on Trash,
   expect(shownInOrder(trashLines(), expected)).toEqual(expected);
 });
 
-test('[LEDGER-77.3] [LEDGER-78.4] shows an archived category as (Archived) on Trash and the read-only details', async () => {
+test('[LEDGER-77.4] [LEDGER-78.5] shows an archived category as (Archived) on Trash and the read-only details', async () => {
   await startExpenses();
   await addGymExpense();
   await deleteByAction('Squat rack');
@@ -797,7 +797,7 @@ test('[LEDGER-77.3] [LEDGER-78.4] shows an archived category as (Archived) on Tr
   expect(expenseLines('Settings')).toContain('Gym (Archived)');
 });
 
-test('[LEDGER-77.3] lists only the expenses in the trash', async () => {
+test('[LEDGER-77.4] lists only the expenses in the trash', async () => {
   await startWithTwo();
 
   await deleteByAction('Lunch');
@@ -806,7 +806,7 @@ test('[LEDGER-77.3] lists only the expenses in the trash', async () => {
   await expectTrash(['Lunch']);
 });
 
-test('[LEDGER-77.3] shows an expense moved to the trash while Trash stays open', async () => {
+test('[LEDGER-77.4] shows an expense moved to the trash while Trash stays open', async () => {
   await startWithTwo();
   await openTrash();
   await waitFor(() => expect(trashLines()).toEqual([NO_DELETED]));
@@ -818,7 +818,7 @@ test('[LEDGER-77.3] shows an expense moved to the trash while Trash stays open',
   await expectTrash(['Lunch']);
 });
 
-test('[LEDGER-77.3] shows only No deleted expenses. on an empty Trash', async () => {
+test('[LEDGER-77.4] shows only No deleted expenses. on an empty Trash', async () => {
   await startExpenses();
 
   await openTrash();
@@ -827,7 +827,7 @@ test('[LEDGER-77.3] shows only No deleted expenses. on an empty Trash', async ()
   expect(trashCards()).toEqual([]);
 });
 
-test('[LEDGER-77.3] never shows No deleted expenses. while Trash reads the expenses', async () => {
+test('[LEDGER-77.4] never shows No deleted expenses. while Trash reads the expenses', async () => {
   const first = await startWithTwo();
   await deleteByAction('Lunch');
   await first.unmount();
@@ -846,7 +846,7 @@ test('[LEDGER-77.3] never shows No deleted expenses. while Trash reads the expen
 
 // The read-only details
 
-test('[LEDGER-78.4] pushes the read-only details of a card on Trash onto the Settings tab', async () => {
+test('[LEDGER-78.5] pushes the read-only details of a card on Trash onto the Settings tab', async () => {
   const app = await startExpenses();
   await addFullCoffeeRun();
   const id = await idOf('Coffee run');
@@ -869,7 +869,7 @@ test('[LEDGER-78.4] pushes the read-only details of a card on Trash onto the Set
   ).toBeOnTheScreen();
 });
 
-test('[LEDGER-78.4] puts only Expense actions, with Delete Permanently in red, on the read-only details on iOS', async () => {
+test('[LEDGER-78.5] puts only Expense actions, with Delete Permanently in red, on the read-only details on iOS', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -886,7 +886,7 @@ test('[LEDGER-78.4] puts only Expense actions, with Delete Permanently in red, o
   ]);
 });
 
-test('[LEDGER-78.4] pushes one read-only details when a card on Trash is pressed twice', async () => {
+test('[LEDGER-78.5] pushes one read-only details when a card on Trash is pressed twice', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -908,7 +908,7 @@ test('[LEDGER-78.4] pushes one read-only details when a card on Trash is pressed
   expect(navigationBarTitles(tab('Settings'))).toEqual(['Settings', 'Trash']);
 });
 
-test('[LEDGER-78.4] goes back from the read-only details to Trash', async () => {
+test('[LEDGER-78.5] goes back from the read-only details to Trash', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -922,7 +922,7 @@ test('[LEDGER-78.4] goes back from the read-only details to Trash', async () => 
   await expectTrash(['Coffee run']);
 });
 
-test('[LEDGER-78.4] never shows Expense not found. while the read-only details load', async () => {
+test('[LEDGER-78.5] never shows Expense not found. while the read-only details load', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -940,7 +940,7 @@ test('[LEDGER-78.4] never shows Expense not found. while the read-only details l
   expect(screen.queryByText(NOT_FOUND)).toBeNull();
 });
 
-test('[LEDGER-78.4] shows only Expense not found. at the Trash URL of an expense that is not in the trash', async () => {
+test('[LEDGER-78.5] shows only Expense not found. at the Trash URL of an expense that is not in the trash', async () => {
   const first = await startWithTwo();
   const lunch = await idOf('Lunch');
   await first.unmount();
@@ -954,7 +954,7 @@ test('[LEDGER-78.4] shows only Expense not found. at the Trash URL of an expense
   expect(hasExpenseActions('Settings')).toBe(false);
 });
 
-test('[LEDGER-78.4] shows only Expense not found. once Undo takes the expense out of the trash', async () => {
+test('[LEDGER-78.5] shows only Expense not found. once Undo takes the expense out of the trash', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -967,7 +967,7 @@ test('[LEDGER-78.4] shows only Expense not found. once Undo takes the expense ou
   expect(hasExpenseActions('Settings')).toBe(false);
 });
 
-test('[LEDGER-78.4] shows only Expense not found. at the Trash URL of an ID that is no expense', async () => {
+test('[LEDGER-78.5] shows only Expense not found. at the Trash URL of an ID that is no expense', async () => {
   await startExpensesAt(`/settings/trash/${NO_EXPENSE_ID}`);
 
   await waitFor(() => expect(expenseBars('Settings')).toHaveLength(1));
@@ -977,7 +977,7 @@ test('[LEDGER-78.4] shows only Expense not found. at the Trash URL of an ID that
 
 // Restore
 
-test('[LEDGER-79.5] restores an expense from its read-only details without asking, back to its place', async () => {
+test('[LEDGER-79.6] restores an expense from its read-only details without asking, back to its place', async () => {
   await startExpenses();
   await addExpense({ title: 'E', date: '2025-01-01' });
   await addExpense({ title: 'F', date: '2025-01-01' });
@@ -997,7 +997,7 @@ test('[LEDGER-79.5] restores an expense from its read-only details without askin
   await expectCards(['D', 'F', 'E']);
 });
 
-test('[LEDGER-79.5] restores the expense as it was before it moved to the trash', async () => {
+test('[LEDGER-79.6] restores the expense as it was before it moved to the trash', async () => {
   await startExpenses();
   await addFullCoffeeRun();
   await deleteByAction('Coffee run');
@@ -1014,7 +1014,7 @@ test('[LEDGER-79.5] restores the expense as it was before it moved to the trash'
   );
 });
 
-test('[LEDGER-79.5] keeps the read-only details open until the restore is saved', async () => {
+test('[LEDGER-79.6] keeps the read-only details open until the restore is saved', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -1032,7 +1032,7 @@ test('[LEDGER-79.5] keeps the read-only details open until the restore is saved'
   );
 });
 
-test('[LEDGER-79.5] restores once and goes back once when Restore is pressed again before it is saved', async () => {
+test('[LEDGER-79.6] restores once and goes back once when Restore is pressed again before it is saved', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -1126,7 +1126,7 @@ test('[LEDGER-80.2] no longer counts an expense deleted for good as using its ca
 
 // Empty Trash
 
-test('[LEDGER-81.2] shows Empty Trash above the cards while the trash has expenses', async () => {
+test('[LEDGER-81.3] shows Empty Trash above the cards while the trash has expenses', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -1137,7 +1137,7 @@ test('[LEDGER-81.2] shows Empty Trash above the cards while the trash has expens
   expect(trashButtonNames()[0]).toBe('Empty Trash');
 });
 
-test('[LEDGER-81.2] asks before emptying the trash', async () => {
+test('[LEDGER-81.3] asks before emptying the trash', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -1154,7 +1154,7 @@ test('[LEDGER-81.2] asks before emptying the trash', async () => {
   expect(lastAlertButtonStyles()[1][1]).toBe('destructive');
 });
 
-test('[LEDGER-81.2] deletes every expense in the trash for good when Empty Trash is confirmed', async () => {
+test('[LEDGER-81.3] deletes every expense in the trash for good when Empty Trash is confirmed', async () => {
   const app = await startExpenses();
   await addExpense({ title: 'Tea' });
   await addExpense({ title: 'Coffee run' });
@@ -1179,7 +1179,7 @@ test('[LEDGER-81.2] deletes every expense in the trash for good when Empty Trash
   await waitFor(() => expect(trashLines()).toEqual([NO_DELETED]));
 });
 
-test('[LEDGER-81.2] keeps the trash when Cancel is pressed', async () => {
+test('[LEDGER-81.3] keeps the trash when Cancel is pressed', async () => {
   await startWithTwo();
   await deleteByAction('Coffee run');
   await deleteByAction('Lunch');
@@ -1192,7 +1192,7 @@ test('[LEDGER-81.2] keeps the trash when Cancel is pressed', async () => {
   await expectTrash(['Lunch', 'Coffee run']);
 });
 
-test('[LEDGER-81.2] shows no Empty Trash on an empty Trash', async () => {
+test('[LEDGER-81.3] shows no Empty Trash on an empty Trash', async () => {
   await startExpenses();
 
   await openTrash();
@@ -1201,7 +1201,7 @@ test('[LEDGER-81.2] shows no Empty Trash on an empty Trash', async () => {
   expect(trashButtonNames()).not.toContain('Empty Trash');
 });
 
-test('[LEDGER-81.2] no longer counts emptied expenses as using their category', async () => {
+test('[LEDGER-81.3] no longer counts emptied expenses as using their category', async () => {
   await startExpenses();
   await addGymExpense();
   await deleteByAction('Squat rack');
@@ -1393,6 +1393,7 @@ test('[SHELL-53.1] leaves menu actions that are not marked destructive as they a
     ['Members', false],
     ['Rename Group', false],
     ['Categories', false],
+    ['Deleted Expenses', false],
   ]);
 });
 

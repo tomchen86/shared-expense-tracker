@@ -71,3 +71,25 @@ export const expenseListFilterMigration = `
   ALTER TABLE expense_list_orders ADD COLUMN savedFilters TEXT NOT NULL DEFAULT '[]'
     CHECK (json_valid(savedFilters) AND json_type(savedFilters) = 'array');
 `;
+
+/**
+ * What a screen asks for: the expenses in a period, latest first, the ones of a group, and
+ * those in the trash (ADR-0053). An index of a date also orders by the expense's rowid.
+ */
+export const expenseIndexMigration = `
+  CREATE INDEX expenses_by_date ON expenses (date);
+  CREATE INDEX expenses_by_space ON expenses (spaceId, date);
+  CREATE INDEX expenses_in_trash ON expenses (trashOrder) WHERE trashOrder IS NOT NULL;
+`;
+
+/**
+ * The deleted expenses of a group that this phone has seen on its Deleted Expenses
+ * (GROUPS-175.2). What is in the trash when a phone or an older export file first gets this
+ * table counts as seen, so an update shows no count.
+ */
+export const seenDeletionsMigration = `
+  CREATE TABLE seen_deletions (
+    expenseId TEXT PRIMARY KEY NOT NULL REFERENCES expenses(id) ON DELETE CASCADE
+  );
+  INSERT INTO seen_deletions (expenseId) SELECT id FROM expenses WHERE trashOrder IS NOT NULL;
+`;

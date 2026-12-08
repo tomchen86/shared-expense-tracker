@@ -63,10 +63,15 @@ test(
       'group_invites',
       'group_key_boxes',
       'group_members',
+      'group_replaced_devices',
       'group_snapshots',
+      'group_transferred_devices',
       'groups',
       'invite_handovers',
       'invite_join_requests',
+      'live_transfer_events',
+      'live_transfer_groups',
+      'live_transfers',
       'snapshot_chunks',
     ]);
     for (const { tablename } of tables) {

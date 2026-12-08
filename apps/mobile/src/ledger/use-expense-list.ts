@@ -1,0 +1,125 @@
+import {
+  listPage,
+  readListDates,
+  readListOptions,
+  readListSummary,
+  readListTexts,
+  type ListSelection,
+} from './expense-list';
+import type { ListOrder } from './list-order';
+import { matchingExpenses } from './list-search';
+import { listExpensesForCards } from './expenses';
+import {
+  expenseViews,
+  readExpenseContext,
+  readExpenseViews,
+  useExpenseRead,
+} from './use-expenses';
+
+/** How many cards a list reads at first, and how many more each time its end comes near. */
+export const PAGE = 100;
+
+/**
+ * The first `limit` cards a list shows, read for them alone (ADR-0053): those of its period, or
+ * while `query` searches, the ones that match it on any date (LEDGER-125.2), with how many match.
+ * Also the dates of the expenses placed since the read before that the list can show
+ * (LEDGER-117.2). The cards stay until the next read is in.
+ */
+export function useListCards(
+  selection: ListSelection,
+  order: ListOrder,
+  query: string,
+  limit: number,
+) {
+  return useExpenseRead(
+    JSON.stringify(['cards', selection, order, query, limit]),
+    async (database, identity, placed) => {
+      // Queued together, so that no other read comes between them (ADR-0006).
+      const [dates, page] = await Promise.all([
+        placed.length === 0
+          ? []
+          : readListDates(database, identity, selection.groupId, placed),
+        query
+          ? undefined
+          : readExpenseViews(
+              database,
+              identity,
+              listPage(identity, selection, order, limit),
+            ),
+      ]);
+      const placedDates = new Map(dates.map(({ id, date }) => [id, date]));
+      if (page) {
+        return {
+          query,
+          cards: page.expenses,
+          matches: undefined,
+          context: page.context,
+          placedDates,
+        };
+      }
+      const ids = matchingExpenses(
+        await readListTexts(database, identity, selection, order),
+        query,
+      ).map(({ id }) => id);
+      const shown = ids.slice(0, limit);
+      const { expenses, context } = await readExpenseViews(database, identity, {
+        where: 'WHERE e.id IN (SELECT value FROM json_each(?1))',
+        parameters: [JSON.stringify(shown)],
+      });
+      const at = new Map(shown.map((id, index) => [id, index]));
+      return {
+        query,
+        cards: expenses.sort((a, b) => at.get(a.id)! - at.get(b.id)!),
+        matches: ids.length,
+        context,
+        placedDates,
+      };
+    },
+  );
+}
+
+/**
+ * The count and totals of a list's period, and what it says when the period shows nothing:
+ * undefined until they are read for this period and filter, since those of another say nothing
+ * about this one (LEDGER-43.3).
+ */
+export function useListSummary(selection: ListSelection) {
+  const key = JSON.stringify(['summary', selection]);
+  const read = useExpenseRead(key, (database, identity) =>
+    readListSummary(database, identity, selection),
+  );
+  return read.key === key ? read.data : undefined;
+}
+
+/**
+ * What a list's filter offers (LEDGER-130.1), read only while it is `needed`, since it looks at
+ * every expense the list can show; afterwards the last options read stay.
+ */
+export function useListOptions(groupId: string | undefined, needed: boolean) {
+  return useExpenseRead(
+    JSON.stringify(['options', groupId]),
+    (database, identity) => readListOptions(database, identity, groupId),
+    { enabled: needed },
+  ).data;
+}
+
+/**
+ * The cards of a group's expenses that may need review (GROUPS-107.2), in the order of LEDGER-28.1:
+ * those with a money change of this phone's that an event overrode, and those marked as a possible
+ * duplicate. Whether one needs review is on its card: `yours` or `duplicateOf`.
+ */
+export function useGroupReview(groupId: string) {
+  return useExpenseRead(
+    JSON.stringify(['review', groupId]),
+    async (database, identity) => {
+      const context = await readExpenseContext(database);
+      const rows = await listExpensesForCards(database, {
+        where: `WHERE e.spaceId = ?1 AND e.trashOrder IS NULL AND (
+          e.id IN (SELECT expenseId FROM sync_own_money WHERE overridden = 1)
+          OR e.id IN (SELECT value FROM json_each(?2)))`,
+        parameters: [groupId, JSON.stringify([...context.duplicates.keys()])],
+      });
+      return expenseViews(rows, context, identity);
+    },
+  ).data;
+}

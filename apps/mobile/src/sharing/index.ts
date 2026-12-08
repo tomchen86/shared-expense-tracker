@@ -36,3 +36,15 @@ export {
   type LeaveResult,
   type RemoveResult,
 } from './removal';
+// Moving to a new phone from the QR code it shows, for callers outside this folder.
+export {
+  receiveMove,
+  sendMove,
+  type ReceiveMoveResult,
+  type ReceiveMoveSteps,
+  type SendMoveResult,
+  type SendMoveSteps,
+  type TransferSummary,
+} from './move';
+// Staying connected to the rooms of this phone's groups, for callers outside this folder.
+export { startDoorbell, type Doorbell } from './doorbell';

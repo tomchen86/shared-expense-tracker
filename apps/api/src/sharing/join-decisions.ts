@@ -8,7 +8,10 @@ import {
   type JoinRequestsPageResponse,
   type JoinResultResponse,
   type RejectJoinRequestResponse,
+  type RotationRefusal,
   type SnapshotRefusal,
+  type TakeoverRequestBody,
+  type TakeoverResponse,
 } from '@shared-expense/domain/api';
 import type { Sql } from '../database/connect';
 import {
@@ -17,11 +20,18 @@ import {
   storeLockedGroupEvents,
   type EventApiRefusal,
 } from '../sync/groups';
+import type { RoomNews } from '../sync/room-news';
+import { checkRotation, storeRotation } from './removal';
 
 // Answering join requests (ADR-0039): a member device lists its group's requests, rejects
 // one, or approves one, and the device that asked learns what became of its request.
 
 type DecisionRefusal = EventApiRefusal | JoinDecisionRefusal | SnapshotRefusal;
+type ApprovalResult =
+  | ApproveJoinRequestResponse
+  | TakeoverResponse
+  | DecisionRefusal
+  | Extract<RotationRefusal, { error: 'devices' }>;
 
 /** A page of the requests under the group's active invite, in the order of their device IDs. */
 export async function listJoinRequests(
@@ -81,6 +91,8 @@ export function rejectJoinRequest(
   /** The SHA-256 of the content it rejects, in lowercase hexadecimal. */
   request: string,
   now: () => number,
+  /** Gets the notices of a rejected request (SHARING-391.1). */
+  news: RoomNews,
 ): Promise<RejectJoinRequestResponse | DecisionRefusal> {
   return sql.begin<RejectJoinRequestResponse | DecisionRefusal>(
     'isolation level read committed',
@@ -89,14 +101,19 @@ export function rejectJoinRequest(
       if (!(await lockMemberGroup(tx, groupId, deviceId))) {
         return { error: 'not-a-member' };
       }
-      const [gone] = await tx`
+      const [gone] = await tx<{ code: string }[]>`
         DELETE FROM invite_join_requests r USING group_invites i
         WHERE r.code = i.code AND i.group_id = ${groupId} AND i.card IS NOT NULL
           AND i.expires_at_ms > ${now()}
           AND r.device_id = ${applicant}
           AND sha256(r.content) = decode(${request}, 'hex')
         RETURNING r.code`;
-      return gone ? { deviceId: applicant } : { error: 'no-request' };
+      if (!gone) return { error: 'no-request' };
+      await news.toMembers(tx, groupId, 'requests', deviceId);
+      const asked = { code: gone.code, deviceId: applicant };
+      news.toApplicants(groupId, asked);
+      news.closeApplicants(groupId, asked);
+      return { deviceId: applicant };
     },
   ) as Promise<RejectJoinRequestResponse | DecisionRefusal>;
 }
@@ -105,19 +122,23 @@ export function rejectJoinRequest(
  * Approves a request in one transaction under the group's lock (SHARING-173.2): it
  * stores the approval's events, makes the device a member device whose progress is what
  * its snapshot covers, keeps the handover and deletes the request, or does none of it
- * and resolves with the first reason of SHARING-182.2.
+ * and resolves with the first reason of SHARING-182.2. A takeover rotates the key and
+ * replaces the named devices in this same transaction (SHARING-300.1, SHARING-304.1).
  */
 export function approveJoinRequest(
   sql: Sql,
   groupId: string,
   deviceId: string,
   applicant: string,
-  approval: ApproveJoinRequestBody,
+  approval: ApproveJoinRequestBody | TakeoverRequestBody,
   now: () => number,
-): Promise<ApproveJoinRequestResponse | DecisionRefusal> {
+  /** Gets the notices of an approval (SYNC-361.1, SYNC-362.1, SHARING-391.1). */
+  news: RoomNews,
+): Promise<ApprovalResult> {
   const { request, cursor, snapshotId, senderKey, epoch, box, events } =
     approval;
-  return sql.begin<ApproveJoinRequestResponse | DecisionRefusal>(
+  const takeover = 'remove' in approval ? approval : undefined;
+  return sql.begin<ApprovalResult>(
     'isolation level read committed',
     async (tx) => {
       const group = await lockMemberGroup(tx, groupId, deviceId);
@@ -136,7 +157,7 @@ export function approveJoinRequest(
         return { error: 'no-request' };
       }
       const [found] = await tx<
-        { asked: boolean; snapshot: string | null; members: number }[]
+        { asked: boolean; snapshot: string | null; members_full: boolean }[]
       >`
         SELECT
           EXISTS (
@@ -159,29 +180,48 @@ export function approveJoinRequest(
                 FROM group_events WHERE group_id = ${groupId}
               )
           ) AS snapshot,
-          (
+          ${!takeover} AND (
             SELECT count(*)::int FROM group_members WHERE group_id = ${groupId}
-          ) AS members`;
+          ) >= ${MEMBER_DEVICE_LIMIT} AS members_full`;
       if (!found.asked) return { error: 'no-request' };
       if (cursor < Number(group.last_sequence)) return { error: 'behind' };
       // No device joins under the key a device that left knows (SHARING-256.1).
       if (group.rotation_needed) return rotationNeeded(tx, groupId);
-      if (epoch !== Number(group.epoch)) {
+      if (takeover) {
+        const refusal = await checkRotation(
+          tx,
+          groupId,
+          deviceId,
+          group,
+          takeover,
+        );
+        if (refusal) return refusal;
+      } else if (epoch !== Number(group.epoch)) {
         return { error: 'epoch', epoch: Number(group.epoch) };
       }
       if (found.snapshot === null) return { error: 'no-snapshot' };
-      if (found.members >= MEMBER_DEVICE_LIMIT) {
+      if (found.members_full) {
         return { error: 'members-full' };
       }
 
       // Nothing is written before this: a refusal leaves the database as it was.
-      const stored = await storeLockedGroupEvents(tx, group, {
-        groupId,
-        deviceId,
-        epoch,
-        events,
-        now: nowMs,
-      });
+      const stored = takeover
+        ? await storeRotation(
+            tx,
+            groupId,
+            deviceId,
+            group,
+            takeover,
+            nowMs,
+            'takeover',
+          )
+        : await storeLockedGroupEvents(tx, group, {
+            groupId,
+            deviceId,
+            epoch,
+            events,
+            now: nowMs,
+          });
       if ('error' in stored) return stored;
       await tx`
         WITH admitted AS (
@@ -196,9 +236,19 @@ export function approveJoinRequest(
         )
         DELETE FROM invite_join_requests
         WHERE code = ${invite.code} AND device_id = ${applicant}`;
-      return { deviceId: applicant, events: stored.events };
+      // The devices a takeover replaces learn it first, then the others learn of the
+      // events and of the request, and the device that asked learns of its request.
+      for (const replaced of takeover?.remove ?? []) {
+        news.outOfGroup(groupId, replaced);
+      }
+      await news.ledgerIfNew(tx, groupId, group, stored, deviceId);
+      await news.toMembers(tx, groupId, 'requests', deviceId);
+      const asked = { code: invite.code, deviceId: applicant };
+      news.toApplicants(groupId, asked);
+      news.closeApplicants(groupId, asked);
+      return { deviceId: applicant, ...stored };
     },
-  ) as Promise<ApproveJoinRequestResponse | DecisionRefusal>;
+  ) as Promise<ApprovalResult>;
 }
 
 /** What became of the device's request under the code, in the order of SHARING-183.1. */

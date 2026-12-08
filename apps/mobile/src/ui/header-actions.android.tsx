@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Alert,
   Pressable,
@@ -8,6 +9,7 @@ import {
 import { Stack } from 'expo-router';
 import { SymbolView, type AndroidSymbol } from 'expo-symbols';
 import type { HeaderAction, HeaderActionsProps } from './header-actions';
+import { ListDialog } from './list-dialog.android';
 import { useThemeColors } from './theme';
 
 export function ActionButton({
@@ -16,10 +18,14 @@ export function ActionButton({
   disabled,
   icon,
   color,
+  badge = false,
 }: HeaderAction & {
   icon: AndroidSymbol;
   color: ColorValue;
+  /** A dot at the icon's top right, Material's small badge. */
+  badge?: boolean;
 }) {
+  const colors = useThemeColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -35,6 +41,9 @@ export function ActionButton({
         importantForAccessibility="no-hide-descendants"
       >
         <SymbolView name={{ android: icon }} tintColor={color} size={24} />
+        {badge && (
+          <View style={[styles.badge, { backgroundColor: colors.error }]} />
+        )}
       </View>
     </Pressable>
   );
@@ -53,82 +62,83 @@ export function HeaderActions({
   const enabledActions =
     menu?.actions.filter((action) => !action.disabled) ?? [];
   const current = choices?.options.find((option) => option.selected);
+  const [listOpen, setListOpen] = useState(false);
 
   return (
-    <Stack.Screen
-      options={{
-        headerLeft: cancel
-          ? () => <ActionButton {...cancel} icon="close" color={colors.text} />
-          : undefined,
-        headerRight: () => (
-          <View style={styles.row}>
-            {edit && (
-              <ActionButton {...edit} icon="edit" color={colors.accent} />
-            )}
-            {add && <ActionButton {...add} icon="add" color={colors.accent} />}
-            {confirm && (
-              <ActionButton {...confirm} icon="check" color={colors.accent} />
-            )}
-            {choices && (
-              <ActionButton
-                label={
-                  current
-                    ? `${choices.label}, ${current.label} selected`
-                    : choices.label
-                }
-                icon={choices.icon.android as AndroidSymbol}
-                color={colors.text}
-                onPress={() =>
-                  Alert.alert(
-                    choices.label,
-                    undefined,
-                    choices.options.map((option) => ({
-                      text: option.selected
-                        ? `${option.label}, selected`
-                        : option.label,
-                      onPress: option.onPress,
-                    })),
-                    { cancelable: true },
-                  )
-                }
-              />
-            )}
-            {filter && (
-              <ActionButton
-                {...filter}
-                icon="filter_list"
-                color={filter.active ? colors.accent : colors.text}
-              />
-            )}
-            {menu && (
-              <ActionButton
-                label={menu.label}
-                icon="more_vert"
-                color={colors.text}
-                disabled={enabledActions.length === 0}
-                onPress={() =>
-                  Alert.alert(
-                    menu.label,
-                    undefined,
-                    [
-                      ...enabledActions.map((action) => ({
-                        text: action.label,
-                        onPress: action.onPress,
+    <>
+      <Stack.Screen
+        options={{
+          headerLeft: cancel
+            ? () => (
+                <ActionButton {...cancel} icon="close" color={colors.text} />
+              )
+            : undefined,
+          headerRight: () => (
+            <View style={styles.row}>
+              {edit && (
+                <ActionButton {...edit} icon="edit" color={colors.accent} />
+              )}
+              {add && (
+                <ActionButton {...add} icon="add" color={colors.accent} />
+              )}
+              {confirm && (
+                <ActionButton {...confirm} icon="check" color={colors.accent} />
+              )}
+              {choices && (
+                <ActionButton
+                  label={
+                    current
+                      ? `${choices.label}, ${current.label} selected`
+                      : choices.label
+                  }
+                  icon={choices.icon.android as AndroidSymbol}
+                  color={colors.text}
+                  onPress={() =>
+                    Alert.alert(
+                      choices.label,
+                      undefined,
+                      choices.options.map((option) => ({
+                        text: option.selected
+                          ? `${option.label}, selected`
+                          : option.label,
+                        onPress: option.onPress,
                       })),
-                      // A dialog holds three buttons and drops any others.
-                      ...(enabledActions.length < 3
-                        ? [{ text: 'Cancel', style: 'cancel' as const }]
-                        : []),
-                    ],
-                    { cancelable: true },
-                  )
-                }
-              />
-            )}
-          </View>
-        ),
-      }}
-    />
+                      { cancelable: true },
+                    )
+                  }
+                />
+              )}
+              {filter && (
+                <ActionButton
+                  {...filter}
+                  icon="filter_list"
+                  color={filter.active ? colors.accent : colors.text}
+                />
+              )}
+              {menu && (
+                <ActionButton
+                  label={
+                    menu.badge ? (menu.badgeLabel ?? menu.label) : menu.label
+                  }
+                  icon="more_vert"
+                  color={colors.text}
+                  badge={menu.badge}
+                  disabled={enabledActions.length === 0}
+                  onPress={() => setListOpen(true)}
+                />
+              )}
+            </View>
+          ),
+        }}
+      />
+      {menu && listOpen && (
+        <ListDialog
+          title={menu.label}
+          actions={enabledActions}
+          onClose={() => setListOpen(false)}
+        />
+      )}
+    </>
   );
 }
 
@@ -141,4 +151,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   disabled: { opacity: 0.38 },
+  // Material 3's small badge: a 6 dp dot on the icon's top right corner.
+  badge: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
 });

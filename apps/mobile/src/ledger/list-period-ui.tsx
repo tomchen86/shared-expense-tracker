@@ -5,7 +5,6 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useOptimistic,
   useRef,
   useState,
@@ -33,7 +32,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { useListOrder } from '../shell';
+import { useListOrder, useLocalIdentity } from '../shell';
 import { DateField } from '../ui/date-field';
 import { DateRange } from '../ui/date-range';
 import { FadeText } from '../ui/fade-text';
@@ -53,12 +52,7 @@ import { useThemeColors } from '../ui/theme';
 import { useDisplayLocale } from '../ui/use-display-locale';
 import { usePeriodSwipe } from '../ui/use-period-swipe';
 import { DateHeading } from './dated-cards';
-import {
-  ORDER_NAMES,
-  ORDER_OPTIONS,
-  orderedCards,
-  type ListOrder,
-} from './list-order';
+import { ORDER_NAMES, ORDER_OPTIONS, type ListOrder } from './list-order';
 import {
   PERIOD_OPTIONS,
   afterComingBack,
@@ -78,36 +72,34 @@ import {
   type Dates,
   type Period,
 } from './list-period';
-import { formatItemCount, matchingExpenses } from './list-search';
+import { formatItemCount } from './list-search';
 import type { ExpenseView, GroupWithFormerMembers } from './use-expenses';
-import { NO_FILTER } from './list-filter';
+import {
+  PAGE,
+  useListCards,
+  useListOptions,
+  useListSummary,
+} from './use-expense-list';
+import { NO_FILTER, hasFilter } from './list-filter';
 import { FilterCapsules, FilterRows, SavedFilterRows } from './list-filter-ui';
 import {
   useListFilter,
+  useRememberedFilter,
   type ChangeFilter,
   type ListFilterState,
 } from './use-list-filter';
 
 /**
- * The period of one list (LEDGER-107.2) and what it leaves of `expenses`, which are all that the
- * list can show, latest first, or undefined until they are read. A group ID names a group's screen,
- * which opens on all dates and calls them Group Total; the expense list opens on this month.
- * `placed` are the IDs useReadExpenses brought with these expenses.
+ * The period of one list (LEDGER-107.2), its filter, order and search, and what they leave of
+ * the list's expenses, which the list reads for what it shows (ADR-0053). A group ID names a
+ * group's screen, which opens on all dates and calls them Group Total; the expense list opens on
+ * this month.
  */
-export function useListPeriod(
-  groupId: string | undefined,
-  expenses: ExpenseView[] | undefined,
-  {
-    placed,
-    groups,
-  }: { placed: readonly string[]; groups: GroupWithFormerMembers[] },
-) {
+export function useListPeriod(groupId: string | undefined) {
   const inGroup = groupId !== undefined;
-  const filter = useListFilter(groupId, expenses, groups);
-  const { filtered } = filter;
+  const { personalSpaceId } = useLocalIdentity();
+  const remembered = useRememberedFilter(groupId ?? personalSpaceId);
   const [sheetChanges, setSheetChanges] = useState(0);
-  const changeInSheet: ChangeFilter = (update) =>
-    filter.change(update, () => setSheetChanges((count) => count + 1));
   const locale = useDisplayLocale();
   const day = today();
   const [list, setList] = useState(() =>
@@ -127,37 +119,70 @@ export function useListPeriod(
     return () => subscription.remove();
   }, []);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [amountPopoverOpen, setAmountPopoverOpen] = useState(false);
   const { period } = list;
   const dates = datesOf(list, day);
-  const from = dates?.from;
-  const to = dates?.to;
+
+  const { order: savedOrder, save } = useListOrder(groupId);
+  const [order, showOrder] = useOptimistic(savedOrder);
+  const chooseOrder = (id: string) => {
+    if (id === order) return;
+    const next = id as ListOrder;
+    startTransition(async () => {
+      showOrder(next);
+      try {
+        await save(next);
+      } catch {
+        Alert.alert(
+          'Unable to Save Settings',
+          'Your settings could not be saved. Please try again.',
+        );
+      }
+    });
+  };
+  const [searchText, setSearchText] = useState('');
+  const query = searchText.trim();
+
+  // The cards are read a page at a time: more as the end of those read comes near.
+  const selection = { groupId, dates, filter: remembered.filter };
+  const pages = JSON.stringify([selection, order, query]);
+  const [paging, setPaging] = useState({ pages, limit: PAGE });
+  const limit = paging.pages === pages ? paging.limit : PAGE;
+  const read = useListCards(selection, order, query, limit);
+  const summary = useListSummary(selection);
+  const options = useListOptions(
+    groupId,
+    filtersOpen || hasFilter(remembered.filter) || amountPopoverOpen,
+  );
+  const shown = read.data;
+  const filter = useListFilter(
+    groupId,
+    remembered,
+    options,
+    shown?.context.groups ?? NO_GROUPS,
+  );
+  const changeInSheet: ChangeFilter = (update) =>
+    filter.change(update, () => setSheetChanges((count) => count + 1));
 
   const setPeriod = (next: Period) =>
     setList((current) => onPeriod(next, today(), current.range));
 
   // An expense the user just added or put back stays in sight: one dated outside the period
   // moves the list to its month (LEDGER-117.2). The last one decides.
+  const { placed } = read;
   const [seen, setSeen] = useState(placed);
-  if (expenses && placed !== seen) {
+  if (shown && placed !== seen) {
     setSeen(placed);
-    const outside = expenses.filter(
-      (expense) =>
-        placed.includes(expense.id) &&
-        dates &&
-        (expense.date < dates.from || expense.date > dates.to),
-    );
-    const last = placed.findLast((id) => outside.some((one) => one.id === id));
-    const moved = outside.find((expense) => expense.id === last);
-    if (moved) setPeriod(monthOf(moved.date));
+    const outside = placed.filter((id) => {
+      const date = shown.placedDates.get(id);
+      return (
+        date !== undefined && dates && (date < dates.from || date > dates.to)
+      );
+    });
+    const last = outside.at(-1);
+    if (last) setPeriod(monthOf(shown.placedDates.get(last)!));
   }
 
-  const shown = useMemo(
-    () =>
-      from === undefined || to === undefined
-        ? filtered
-        : filtered?.filter(({ date }) => date >= from && date <= to),
-    [filtered, from, to],
-  );
   const choose = (id: string) => {
     const on = today();
     const next = periodOf(id, on);
@@ -176,25 +201,52 @@ export function useListPeriod(
   const allName = inGroup ? 'Group Total' : 'All Time';
   const name = periodName(period, day, allName);
   // The list has expenses, but none pass both its dates and its conditions (LEDGER-116.3, LEDGER-138.1).
-  const empty = shown?.length === 0 && expenses!.length > 0;
+  const empty = summary?.count === 0 && summary.any;
   const earlier =
     empty && dates
       ? earlierPeriod(
           period,
           dates.from,
-          filtered!.map(({ date }) => date),
+          summary.latestBefore === undefined ? [] : [summary.latestBefore],
         )
       : undefined;
   const range =
     period.kind === 'custom' ? (list.range ?? firstRange(day)) : undefined;
   const setRange = (next: Dates) =>
     setList((current) => ({ ...current, range: next }));
+  // What the cards are: a search's, once its cards are read, or else the period's.
+  const searching = shown !== undefined && shown.query !== '';
 
   const openFilters = () => setFiltersOpen(true);
   return {
-    /** The expenses dated in the period, in the order they came; undefined until they are read. */
-    shown,
+    /**
+     * The cards the list shows, in its order: the first of them, more once `more` is called. Those
+     * of the period, or the ones a search matches. Undefined until they are read.
+     */
+    cards: shown?.cards,
+    /** Whether the cards are those a search matches, and the search. */
+    searching,
+    searched: shown?.query ?? '',
+    /** How many cards the list shows: the period's (`summary`) or the search's. */
+    count: searching ? shown.matches : summary?.count,
+    /** Reads more of the cards, while the list shows more than are read. */
+    more: () => {
+      const count = searching ? shown.matches : summary?.count;
+      if (shown && count !== undefined && shown.cards.length < count)
+        setPaging({ pages, limit: limit + PAGE });
+    },
+    searchText,
+    setSearchText,
+    order,
+    chooseOrder,
+    /**
+     * The count and the totals of the period, and whether the list has expenses at all; undefined
+     * until they are read for this period and filter.
+     */
+    summary,
     filter,
+    amountPopoverOpen,
+    setAmountPopoverOpen,
     /** Changes that return a scrolled-away period row to view (LEDGER-147.4). */
     key: JSON.stringify([period, range, sheetChanges]),
     /** The name on the period row. */
@@ -368,15 +420,15 @@ const expenseId = (expense: ExpenseView) => expense.id;
 
 /** One array, so that a list waiting for its expenses is given the same one each time. */
 const NO_EXPENSES: ExpenseView[] = [];
+const NO_GROUPS: GroupWithFormerMembers[] = [];
 
 interface PeriodListProps extends Pick<
   FlatListProps<ExpenseView>,
   'onScroll' | 'scrollEventThrottle' | 'refreshControl'
 > {
   periods: ListPeriodState;
-  /** Every expense this screen can search, across all dates. Omit when search is unavailable. */
-  searchExpenses?: ExpenseView[];
-  groupId?: string;
+  /** Whether the screen can search its expenses, across all dates. */
+  search?: boolean;
   /** On a pushed screen: iOS's back gesture gets the drags to the right that nothing here uses. */
   backSwipe?: boolean;
   /** What stands above the period row. */
@@ -412,8 +464,7 @@ export function PeriodList({ backSwipe, ...props }: PeriodListProps) {
 
 function PeriodListBody({
   periods,
-  searchExpenses,
-  groupId,
+  search,
   top,
   total,
   summary,
@@ -425,22 +476,10 @@ function PeriodListBody({
 }: Omit<PeriodListProps, 'backSwipe'>) {
   const colors = useThemeColors();
   const locale = useDisplayLocale();
-  const [searchText, setSearchText] = useState('');
-  const query = searchText.trim();
-  const { filter } = periods;
-  const { filtered } = filter;
+  const { filter, searching, order, chooseOrder } = periods;
   const clear = () => filter.change(() => NO_FILTER);
-  const [amountPopoverOpen, setAmountPopoverOpen] = useState(false);
-  const showCapsules = filter.active || amountPopoverOpen;
-  const matches = useMemo(
-    () =>
-      query && searchExpenses && filtered
-        ? matchingExpenses(filtered, query)
-        : undefined,
-    [searchExpenses, filtered, query],
-  );
-  const searching = matches !== undefined;
-  const activeText = searching ? searchText : '';
+  const showCapsules = filter.active || periods.amountPopoverOpen;
+  const activeText = searching ? periods.searchText : '';
   const latestOnScroll = useRef(onScroll);
   useLayoutEffect(() => {
     latestOnScroll.current = onScroll;
@@ -481,28 +520,7 @@ function PeriodListBody({
     list.current?.scrollToOffset({ offset: at.rest, animated: true });
   }, [activeText, periods.key]);
   const { steps } = periods;
-  const { order: savedOrder, save } = useListOrder(groupId);
-  const [order, showOrder] = useOptimistic(savedOrder);
-  const chooseOrder = (id: string) => {
-    if (id === order) return;
-    const next = id as ListOrder;
-    startTransition(async () => {
-      showOrder(next);
-      try {
-        await save(next);
-      } catch {
-        Alert.alert(
-          'Unable to Save Settings',
-          'Your settings could not be saved. Please try again.',
-        );
-      }
-    });
-  };
-  const cards = matches ?? periods.shown ?? NO_EXPENSES;
-  const shown = useMemo(
-    () => orderedCards(cards, order, groupId !== undefined),
-    [cards, order, groupId],
-  );
+  const shown = periods.cards ?? NO_EXPENSES;
   // One sideways swipe for the top of the list and all that slides with it (LEDGER-114.2): to the
   // right for the period before, to the left for the one after. A period with neither keeps no
   // drag, so that iOS's back gesture gets one to the right on a pushed screen.
@@ -674,7 +692,7 @@ function PeriodListBody({
       {showCapsules && (
         <FilterCapsules
           state={filter}
-          onAmountPresented={setAmountPopoverOpen}
+          onAmountPresented={periods.setAmountPopoverOpen}
         />
       )}
       {!searching && showCapsules && periods.empty && (
@@ -690,7 +708,7 @@ function PeriodListBody({
         </GestureDetector>
       )}
       {message}
-      {matches?.length === 0 && (searchExpenses?.length ?? 0) > 0 && (
+      {searching && periods.count === 0 && periods.summary?.any && (
         <View style={styles.empty}>
           <SymbolView
             name={{ ios: 'magnifyingglass', android: 'search' }}
@@ -701,7 +719,7 @@ function PeriodListBody({
             accessibilityRole="header"
             style={[styles.emptyTitle, { color: colors.text }]}
           >
-            {`No Results for “${query}”`}
+            {`No Results for “${periods.searched}”`}
           </Text>
           <Text style={[styles.emptyHint, { color: colors.textMuted }]}>
             {filter.active
@@ -722,9 +740,9 @@ function PeriodListBody({
       <Animated.View style={searching ? undefined : pageStyle}>
         {shown.length > 0 && (
           <View style={styles.listLine}>
-            {(searching || filter.active) && (
+            {(searching || filter.active) && periods.count !== undefined && (
               <Text style={[styles.matchCount, { color: colors.text }]}>
-                {formatItemCount(shown.length, locale)}
+                {formatItemCount(periods.count, locale)}
               </Text>
             )}
             <MenuField
@@ -756,6 +774,7 @@ function PeriodListBody({
         )}
         <FlatList
           data={shown}
+          onEndReached={periods.more}
           keyExtractor={expenseId}
           renderItem={renderRow}
         />
@@ -775,8 +794,11 @@ function PeriodListBody({
         ),
       }}
     >
-      {searchExpenses && (
-        <HeaderSearch placeholder="Search" onChangeText={setSearchText} />
+      {search && (
+        <HeaderSearch
+          placeholder="Search"
+          onChangeText={periods.setSearchText}
+        />
       )}
       {/* Everything is the list's header: the list is here to scroll, and for the cards' list. */}
       <TitleBarHeight into={titleBarHeight} />

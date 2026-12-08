@@ -11,9 +11,11 @@ import {
   type SqlExecutor,
 } from '../storage';
 import { readDeviceIdentity } from '../sharing/device-identity';
+import { tellDoorbell } from '../sharing/doorbell-signal';
 import { openDatabaseFile } from '../storage/expo-files';
 import { deleteGroupKeys } from '../sync/read-only-copy';
 import { UNSENT_EVENTS, latestStamp, saveLatestStamp } from '../sync/records';
+import { countLocalDataReplacement } from '../sync/replacements';
 import { readGroupKey } from '../sync/transport';
 import { CREATE_EXPORT_TABLE, EXPORT_TABLE } from './export';
 
@@ -31,6 +33,8 @@ export interface ExportFileSummary {
   memberOf: string[];
   /** How many unsent events of the shared ledgers this phone is in the file does not hold. */
   unsentLost: number;
+  /** The file's shared ledgers that are no read-only copies, with their key epochs. */
+  ledgers: { groupId: string; epoch: number }[];
 }
 
 /** The file is a sound export from a later version of the app than this one (BACKUP-17.1). */
@@ -40,7 +44,11 @@ function check(holds: boolean): asserts holds {
   if (!holds) throw new Error('The file cannot be used');
 }
 
-/** What a database's schema holds, apart from SQLite's own tables and an export file's table. */
+/**
+ * What a database's schema holds, apart from SQLite's own tables and an export file's
+ * table. The text is as SQLite wrote it, so `tests/tooling/sqlite-version.test.cjs` stops
+ * a change of the SQLite the app ships until export files were checked across it.
+ */
 const schemaOf = async (executor: SqlExecutor) =>
   JSON.stringify(
     await executor.all(
@@ -216,6 +224,9 @@ export async function readExportFile(
       groups,
       expenses,
       ...(await sharedLedgersAtStake(database, file)),
+      ledgers: await file.all<{ groupId: string; epoch: number }>(
+        'SELECT groupId, epoch FROM sync_groups WHERE readOnly IS NULL',
+      ),
     };
   } finally {
     await file.close().catch(() => undefined);
@@ -225,25 +236,22 @@ export async function readExportFile(
 const ATTACHED = 'export_file';
 
 /**
- * Replaces the local data with the rows of the accepted export file at `path`,
- * keeping the later of the phone's and the file's latest sync stamps.
- * `replaceLocalData` runs the writes in one transaction on the phone's connection,
- * so a failure leaves the local data as it was.
- *
- * On a phone that holds no seed for the file's device identity, the file's shared ledgers
- * become read-only copies in that transaction (BACKUP-29.1): the phone could never sync
- * them, and what it wrote meanwhile would never be sent.
+ * Replaces the local data with the rows of the accepted export file at `path`, keeping
+ * the later of the phone's and the file's latest sync stamps (BACKUP-13.3, BACKUP-27.1),
+ * and then runs `adjust` in the same transaction. `replaceLocalData` runs the writes in
+ * one transaction on the phone's connection, so a failure leaves the local data as it was.
+ * A sync that began before writes no answer to its downloads and uploads (SYNC-323.2).
  */
-export async function importData(
+export async function replaceWithExportFile(
   database: Database,
   path: string,
   replaceLocalData: (
     replace: (transaction: SqlExecutor) => Promise<void>,
   ) => Promise<void>,
+  adjust: (transaction: SqlExecutor) => Promise<void>,
 ): Promise<void> {
   // A transaction cannot attach a database, so the file is attached around it.
   await database.run(`ATTACH DATABASE ? AS ${ATTACHED}`, [path]);
-  let lapsed: { groupId: string; epoch: number }[] = [];
   try {
     const tables = (
       await database.all<{ name: string }>(
@@ -251,6 +259,7 @@ export async function importData(
       )
     ).map(({ name }) => `"${name.replaceAll('"', '""')}"`);
     await replaceLocalData(async (transaction) => {
+      countLocalDataReplacement(database);
       const previousStamp = await latestStamp(transaction);
       // ponytail: deferring covers every foreign key the schema has; one declared
       // ON DELETE RESTRICT fails at once, and then its children are deleted first.
@@ -270,6 +279,35 @@ export async function importData(
         )
           await saveLatestStamp(transaction, previousStamp);
       }
+      await adjust(transaction);
+    });
+    // No connection outlasts the data it was for, and what the new data holds connects
+    // only when the app next opens (SYNC-370.2).
+    tellDoorbell(database, { kind: 'replaced' });
+  } finally {
+    await database.exec(`DETACH DATABASE ${ATTACHED}`).catch(() => undefined);
+  }
+}
+
+/**
+ * Imports the accepted export file at `path` (BACKUP-13.3). On a phone that holds no
+ * seed for the file's device identity, the file's shared ledgers become read-only copies
+ * in the same transaction (BACKUP-29.1): the phone could never sync them, and what it
+ * wrote meanwhile would never be sent.
+ */
+export async function importData(
+  database: Database,
+  path: string,
+  replaceLocalData: (
+    replace: (transaction: SqlExecutor) => Promise<void>,
+  ) => Promise<void>,
+): Promise<void> {
+  let lapsed: { groupId: string; epoch: number }[] = [];
+  await replaceWithExportFile(
+    database,
+    path,
+    replaceLocalData,
+    async (transaction) => {
       // A secure store that cannot be read is not a lost seed: the next sync finds out.
       const identity = await readDeviceIdentity(transaction).catch(
         () => undefined,
@@ -279,13 +317,11 @@ export async function importData(
           'SELECT groupId, epoch FROM sync_groups WHERE readOnly IS NULL',
         );
         await transaction.run(
-          "UPDATE sync_groups SET readOnly = 'lapsed' WHERE readOnly IS NULL",
+          "UPDATE sync_groups SET readOnly = 'lapsed', transferEvent = NULL, transferId = NULL WHERE readOnly IS NULL",
         );
       }
-    });
-  } finally {
-    await database.exec(`DETACH DATABASE ${ATTACHED}`).catch(() => undefined);
-  }
+    },
+  );
   // A copy holds no group key (SYNC-302.1).
   for (const { groupId, epoch } of lapsed)
     await deleteGroupKeys(groupId, epoch);

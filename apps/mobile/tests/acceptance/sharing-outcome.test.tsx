@@ -11,6 +11,7 @@ import {
 import { cardNames, createGroup } from './groups-app';
 import { restart } from './ledger-expense-app';
 import { linesIn } from './ledger-expense-list-app';
+import { archiveGroup } from './ledger-group-expense-app';
 import {
   T,
   apiAnswersNext,
@@ -58,6 +59,10 @@ import {
   TAYLORS_PHONE,
   TAYLOR_ID,
   TITLE,
+  TWO_PHONES_CARD,
+  brisbaneInvitesWithTwoPhones,
+  canSend,
+  joined,
   TOKYO_LINK,
   WAITING,
   WAITING_TEXT,
@@ -113,7 +118,17 @@ import {
   memberRejects,
   memberRemovesThePhone,
   phoneDevice,
+  UNCATEGORIZED,
 } from './sharing-outcome-app';
+import {
+  DELETED_EXPENSES,
+  deletedCounts,
+  groupMenuBadged,
+  groupMenuName,
+  groupMenuTitles,
+  expectDeleted,
+  openDeletedExpenses,
+} from './ledger-trash-app';
 import { allowWrites, failWrites, settle } from './shell-appearance-app';
 import { navigationBarTitles, tab, tapTab } from './shell-tabs-app';
 import {
@@ -244,8 +259,8 @@ const hasBrisbane = () => rowsWith(BRISBANE_ID).length > 0;
 const groupKeys = () =>
   secureStoreEntries().filter(({ key }) => key.startsWith('group-key.'));
 
-describe('SHARING-210.1', () => {
-  test('[SHARING-210.1] asks what became of its request when the app starts, and neither sends nor cancels it', async () => {
+describe('SHARING-210.2', () => {
+  test('[SHARING-210.2] asks what became of its request when the app starts, and neither sends nor cancels it', async () => {
     const app = await waiting();
     const sent = sendings().length;
 
@@ -264,7 +279,7 @@ describe('SHARING-210.1', () => {
     expect(cancellations()).toEqual([]);
   });
 
-  test('[SHARING-210.1] asks again when the app comes back from the background', async () => {
+  test('[SHARING-210.2] asks again when the app comes back from the background', async () => {
     await waiting();
 
     await comesBack();
@@ -274,7 +289,7 @@ describe('SHARING-210.1', () => {
     await expectAsked(2);
   });
 
-  test('[SHARING-210.1] asks when the request is opened from its card and from its link, and shows it as it was meanwhile', async () => {
+  test('[SHARING-210.2] asks when the request is opened from its card and from its link, and shows it as it was meanwhile', async () => {
     await waiting();
     const answer = keepAnswersBack(isAsking);
 
@@ -289,7 +304,7 @@ describe('SHARING-210.1', () => {
     await expectJoinLines(WAITING_FOR_BRISBANE);
   });
 
-  test('[SHARING-210.1] asks about each request it holds', async () => {
+  test('[SHARING-210.2] asks about each request it holds', async () => {
     brisbaneInvites();
     tokyoInvites();
     await startAs();
@@ -309,7 +324,7 @@ describe('SHARING-210.1', () => {
     );
   });
 
-  test('[SHARING-210.1] asks about a request it holds as not sent, without sending it', async () => {
+  test('[SHARING-210.2] asks about a request it holds as not sent, without sending it', async () => {
     await unsent();
     const sent = sendings().length;
 
@@ -320,7 +335,7 @@ describe('SHARING-210.1', () => {
     expect(sendings()).toHaveLength(sent);
   });
 
-  test('[SHARING-210.1] does not ask once the phone has lost its authorization', async () => {
+  test('[SHARING-210.2] does not ask once the phone has lost its authorization', async () => {
     await waiting();
     for (const { key } of secureStoreEntries()) removeSecureStoreEntry(key);
 
@@ -332,7 +347,7 @@ describe('SHARING-210.1', () => {
     expect(asked()).toEqual([]);
   });
 
-  test('[SHARING-210.1] does not ask while the request is on its way, or ask twice at once', async () => {
+  test('[SHARING-210.2] does not ask while the request is on its way, or ask twice at once', async () => {
     brisbaneInvites();
     await startAs();
     await openLink(BRISBANE_LINK);
@@ -456,8 +471,8 @@ const taken = (id: string) =>
     member.id === id ? { ...member, hasDevice: true } : member,
   );
 
-describe('SHARING-212.1', () => {
-  test('[SHARING-212.1] asks the person to choose again when the member they picked has a phone by now', async () => {
+describe('SHARING-212.2', () => {
+  test('[SHARING-212.2] asks the person to choose again when the member they picked has a phone by now', async () => {
     await waiting('Casey');
     cardBecomes(taken(CASEY_ID));
 
@@ -483,7 +498,7 @@ describe('SHARING-212.1', () => {
     expect(chosen()).toEqual([NEW_MEMBER]);
   });
 
-  test('[SHARING-212.1] sends the request again with the new choice, under the same path, and waits', async () => {
+  test('[SHARING-212.2] sends the request again with the new choice, under the same path, and waits', async () => {
     await waiting('Casey');
     cardBecomes(taken(CASEY_ID));
     await comesBack();
@@ -502,7 +517,7 @@ describe('SHARING-212.1', () => {
     expect(requestsOnApi(CODE_A)).toHaveLength(1);
   });
 
-  test("[SHARING-212.1] asks a new member to choose again when the name is a member's by now, and picks that member", async () => {
+  test("[SHARING-212.2] asks a new member to choose again when the name is a member's by now, and picks that member", async () => {
     await waiting();
     cardBecomes([
       ...BRISBANE_CARD.members,
@@ -521,7 +536,7 @@ describe('SHARING-212.1', () => {
     expect(chosen()).toEqual(['dana']);
   });
 
-  test('[SHARING-212.1] asks a new member to choose again when the group has its 20 members by now, and offers only its members', async () => {
+  test('[SHARING-212.2] asks a new member to choose again when the group has its 20 members by now, and offers only its members', async () => {
     await waiting();
     cardBecomes(cardOf(20, 18).members);
 
@@ -535,7 +550,7 @@ describe('SHARING-212.1', () => {
     expect(joinLines()).toContain('Member 20');
   });
 
-  test('[SHARING-212.1] has no card to draw the form with after a restart without a network, and shows the form once Try Again reaches the API', async () => {
+  test('[SHARING-212.2] has no card to draw the form with after a restart without a network, and shows the form once Try Again reaches the API', async () => {
     const app = await waiting('Casey');
     cardBecomes(taken(CASEY_ID));
     await comesBack();
@@ -558,7 +573,57 @@ describe('SHARING-212.1', () => {
     await expectCard(['Brisbane', CHOOSE_CARD]);
   });
 
-  test('[SHARING-212.1] keeps the request as it was when the new choice cannot be sent, and sends that choice on Try Again', async () => {
+  test('[SHARING-212.2] says something went wrong, with Try Again, when the question about a request to choose again is answered with what the phone cannot read, and shows the form once it can', async () => {
+    const app = await waiting('Casey');
+    cardBecomes(taken(CASEY_ID));
+    await comesBack();
+    await expectCard(['Brisbane', CHOOSE_CARD]);
+    // The question the app asks as it starts, and the one it asks as the request opens.
+    apiAnswersNext(isAsking, 500, '');
+    apiAnswersNext(isAsking, 500, '');
+    const before = asked().length;
+    await restart(app);
+    setClock(T);
+    await waitFor(() => expect(asked()).toHaveLength(before + 1));
+    await expectCard(['Brisbane', CHOOSE_CARD]);
+
+    await openRequest('Brisbane');
+
+    await expectJoinLines([WENT_WRONG, 'Try Again']);
+    expect(alertsShown()).toEqual([]);
+    await pressInJoin('Try Again');
+
+    await waitFor(() => expect(joinLines()[0]).toBe(CHOOSE_AGAIN));
+    expect(nameField().props.value).toBe('Dana');
+    await closeJoin();
+    await expectCard(['Brisbane', CHOOSE_CARD]);
+  });
+
+  test('[SHARING-212.2] asks for a connection, with Try Again, when the question is answered and reading the invite for its card gets no answer', async () => {
+    const app = await waiting('Casey');
+    cardBecomes(taken(CASEY_ID));
+    await comesBack();
+    await expectCard(['Brisbane', CHOOSE_CARD]);
+    // The read that follows the question as the app starts, and as the request opens.
+    apiLosesNextAnswer(isRead);
+    apiLosesNextAnswer(isRead);
+    const before = asked().length;
+    await restart(app);
+    setClock(T);
+    await waitFor(() => expect(asked()).toHaveLength(before + 1));
+    await expectCard(['Brisbane', CHOOSE_CARD]);
+
+    await openRequest('Brisbane');
+
+    await expectJoinLines([OFFLINE, 'Try Again']);
+    await pressInJoin('Try Again');
+
+    await waitFor(() => expect(joinLines()[0]).toBe(CHOOSE_AGAIN));
+    await closeJoin();
+    await expectCard(['Brisbane', CHOOSE_CARD]);
+  });
+
+  test('[SHARING-212.2] keeps the request as it was when the new choice cannot be sent, and sends that choice on Try Again', async () => {
     await waiting('Casey');
     cardBecomes(taken(CASEY_ID));
     await comesBack();
@@ -587,7 +652,7 @@ describe('SHARING-212.1', () => {
     await expectCard(['Brisbane', WAITING_CARD]);
   });
 
-  test('[SHARING-212.1] shows the form again, under the card that still says Choose again, when a new choice that was not sent is closed and opened', async () => {
+  test('[SHARING-212.2] shows the form again, under the card that still says Choose again, when a new choice that was not sent is closed and opened', async () => {
     await waiting('Casey');
     cardBecomes(taken(CASEY_ID));
     await comesBack();
@@ -608,7 +673,7 @@ describe('SHARING-212.1', () => {
     expect(joinLines()).toContain(SEND);
   });
 
-  test('[SHARING-212.1] goes back to waiting when the request fits the card again', async () => {
+  test('[SHARING-212.2] goes back to waiting when the request fits the card again', async () => {
     await waiting('Casey');
     cardBecomes(taken(CASEY_ID));
     await comesBack();
@@ -617,6 +682,80 @@ describe('SHARING-212.1', () => {
 
     await comesBack();
 
+    await expectCard(['Brisbane', WAITING_CARD]);
+  });
+
+  /** Dana's phone has sent a request to take Taylor over, while Casey has a phone too, and Join Group is closed. */
+  async function waitingToTakeOverTaylor() {
+    brisbaneInvitesWithTwoPhones();
+    const app = await startAs();
+    await openLink(BRISBANE_LINK);
+    await pressInJoin(joined('Taylor'));
+    await send();
+    await closeJoin();
+    expect(lastRequest()).toMatchObject({ memberId: TAYLOR_ID });
+    return app;
+  }
+
+  test('[SHARING-212.2] leaves a request that takes a member over waiting while that member has a phone and another member has one too', async () => {
+    await waitingToTakeOverTaylor();
+    expect(lastRequest().takeover).toBe(true);
+
+    await comesBack();
+
+    await expectCard(['Brisbane', WAITING_CARD]);
+  });
+
+  test('[SHARING-212.2] asks the person to choose again when the member they wanted to take over has no phone any more', async () => {
+    await waitingToTakeOverTaylor();
+    expect(lastRequest().takeover).toBe(true);
+    cardBecomes(
+      TWO_PHONES_CARD.members.map((member) =>
+        member.id === TAYLOR_ID ? { ...member, hasDevice: false } : member,
+      ),
+    );
+
+    await comesBack();
+
+    await expectCard(['Brisbane', CHOOSE_CARD]);
+  });
+
+  test('[SHARING-212.2] asks the person to choose again when no other member has a phone any more, and lets nobody send a takeover then', async () => {
+    await waitingToTakeOverTaylor();
+    expect(lastRequest().takeover).toBe(true);
+    cardBecomes(BRISBANE_CARD.members);
+
+    await comesBack();
+
+    await expectCard(['Brisbane', CHOOSE_CARD]);
+    await openRequest('Brisbane');
+    await waitFor(() => expect(joinLines()[0]).toBe(CHOOSE_AGAIN));
+    await pressInJoin(joined('Taylor'));
+    expect(canSend()).toBe(false);
+  });
+
+  test('[SHARING-212.2] sends a takeover when the person chooses again a member who has a phone by now', async () => {
+    await waiting('Casey');
+    cardBecomes(TWO_PHONES_CARD.members);
+    await comesBack();
+    await tapTab('Groups');
+    await openRequest('Brisbane');
+    const first = sendings()[0].path;
+    await waitFor(() => expect(joinLines()[0]).toBe(CHOOSE_AGAIN));
+
+    await pressInJoin(joined('Casey'));
+    await send();
+
+    expect(sendings()).toHaveLength(2);
+    expect(sendings()[1].path).toBe(first);
+    expect(lastRequest()).toMatchObject({
+      memberId: CASEY_ID,
+      takeover: true,
+    });
+    await expectJoinLines(WAITING_FOR_BRISBANE);
+    // It waits, and is not asked to choose again for a member who has a phone.
+    await closeJoin();
+    await comesBack();
     await expectCard(['Brisbane', WAITING_CARD]);
   });
 });
@@ -724,6 +863,58 @@ describe('SHARING-215.1', () => {
       expect(everything()).toEqual(before);
     },
   );
+});
+
+describe('GROUPS-175.2', () => {
+  test('[GROUPS-175.2] counts none of the expenses the snapshot the phone joins with holds in the trash, and lists them on Deleted Expenses', async () => {
+    await waiting();
+    // Dinner, which Taylor's phone moved to the trash before this phone joined.
+    memberApproves({
+      expenses: [
+        {
+          id: 'c0000000-0000-4000-8000-000000000001',
+          units: {
+            title: 'Dinner',
+            date: '2026-11-17',
+            note: null,
+            category: {
+              id: UNCATEGORIZED,
+              name: 'Uncategorized',
+              color: '#757575',
+            },
+            money: {
+              amountMinor: 3000,
+              currency: 'USD',
+              payments: [{ participant: CASEY_ID, amountMinor: 3000 }],
+              shares: [
+                { participant: TAYLOR_ID, amountMinor: 1500 },
+                { participant: CASEY_ID, amountMinor: 1500 },
+              ],
+            },
+            trashed: true,
+          },
+        },
+      ],
+    });
+
+    await tapTab('Groups');
+    await fireEvent.press(requestCard('Brisbane')!);
+    await waitFor(() =>
+      expect(navigationBarTitles(tab('Groups'))).toEqual([
+        'Groups',
+        'Brisbane',
+      ]),
+    );
+
+    await waitFor(() =>
+      expect(groupMenuTitles('Brisbane')).toContain(DELETED_EXPENSES),
+    );
+    expect(deletedCounts('Brisbane')).toEqual([]);
+    expect(groupMenuBadged('Brisbane')).toBe(false);
+    expect(groupMenuName('Brisbane')).toBe('Group actions');
+    await openDeletedExpenses('Brisbane');
+    await expectDeleted(['Dinner']);
+  });
 });
 
 describe('SHARING-220.1', () => {
@@ -1357,6 +1548,40 @@ describe('SHARING-289.1', () => {
     await expectMembers(JOINED);
   });
 
+  test('[SHARING-289.1] replaces an archived read-only copy too, and the group it joins is not archived', async () => {
+    await waiting();
+    memberApproves();
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    memberRemovesThePhone();
+    await act(async () => {
+      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+    });
+    await settle();
+    await archiveGroup('Brisbane');
+    const archived = () =>
+      (everything().groups as string[])
+        .map((row) => JSON.parse(row) as { id: string; archived: number })
+        .find(({ id }) => id === BRISBANE_ID)?.archived;
+    expect(archived()).toBe(1);
+    await tapTab('Settings');
+    await openLink(BRISBANE_LINK);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    await send();
+    await closeJoin();
+    expect(archived()).toBe(1);
+
+    memberApproves();
+    await comesBack();
+
+    await waitFor(() => expect(rowsWith(CODE_A, S)).toEqual([]));
+    expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined();
+    expect(archived()).toBe(0);
+    await tapTab('Groups');
+    await showMembers('Brisbane');
+    await expectMembers(JOINED);
+  });
+
   test("[SHARING-289.1] [SHARING-226.2] replaces the phone's own copy of the group with the snapshot once it is approved, and keeps it until then", async () => {
     const { own, ids } = await ownCopyAsks();
     expect(await members('Brisbane')).toEqual(ids);
@@ -1420,5 +1645,54 @@ describe('SHARING-289.1', () => {
     });
     expect(everything().groups).toEqual(groups);
     expect(everything().group_members).toEqual(groupMembers);
+  });
+
+  /** Brisbane is a read-only copy a member removed the phone from, and Join Group shows the request the phone sent to join it again. */
+  async function copyAsksAgain() {
+    await waiting();
+    memberApproves();
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    memberRemovesThePhone();
+    await act(async () => {
+      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+    });
+    await settle();
+    const { groups, group_members: groupMembers, expenses } = everything();
+    await tapTab('Settings');
+    await openLink(BRISBANE_LINK);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    await send();
+    /** Checks that the copy is as it was before the request was sent. */
+    return async () => {
+      expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toMatchObject({
+        reason: 'not-a-member',
+      });
+      expect(everything().groups).toEqual(groups);
+      expect(everything().group_members).toEqual(groupMembers);
+      expect(everything().expenses).toEqual(expenses);
+    };
+  }
+
+  test('[SHARING-289.1] [SHARING-214.1] keeps a read-only copy as it was when the invite of its request is no longer valid', async () => {
+    const expectCopyAsItWas = await copyAsksAgain();
+    await closeJoin();
+
+    revokedByAnotherPhone(CODE_A);
+    await comesBack();
+
+    await expectCard(['Brisbane', INVALID_CARD]);
+    expect(rowsWith(S)).toEqual([]);
+    await expectCopyAsItWas();
+  });
+
+  test('[SHARING-289.1] [SHARING-142.1] keeps a read-only copy as it was when its request is cancelled', async () => {
+    const expectCopyAsItWas = await copyAsksAgain();
+
+    await pressInJoin(CANCEL);
+    await pressAlertButton(CANCEL);
+
+    await waitFor(() => expect(rowsWith(CODE_A)).toEqual([]));
+    await expectCopyAsItWas();
   });
 });

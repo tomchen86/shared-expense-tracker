@@ -20,6 +20,7 @@ export default function SettingsLayout() {
         options={{ title: 'Archived Groups' }}
       />
       <Stack.Screen name="trash" options={{ title: 'Trash' }} />
+      <Stack.Screen name="move" options={{ title: 'Move to a New Phone' }} />
       <Stack.Screen name="trash/[id]" options={{ title: 'Expense' }} />
       <Stack.Screen
         name="manage-categories"
@@ -31,6 +32,14 @@ export default function SettingsLayout() {
       />
       <Stack.Screen
         name="archived-groups/expenses/[id]"
+        options={{ title: 'Expense' }}
+      />
+      <Stack.Screen
+        name="archived-groups/deleted"
+        options={{ title: 'Deleted Expenses' }}
+      />
+      <Stack.Screen
+        name="archived-groups/deleted/[id]"
         options={{ title: 'Expense' }}
       />
       <Stack.Screen

@@ -22,6 +22,7 @@ import {
 } from '../storage';
 import { useSyncTriggers } from '../sync/use-sync-triggers';
 import { watchReceivedRequests } from '../sharing/received-requests';
+import { useDoorbell } from '../sharing/use-doorbell';
 import { watchInviteCards } from '../sharing/refresh-invite-card';
 import { applyAppearanceOption, type AppearanceOption } from '../ui/appearance';
 import {
@@ -72,6 +73,11 @@ async function readLocalData(transaction: SqlExecutor) {
 
 interface LocalDataContextValue extends LocalData {
   /**
+   * Whether everything inside started again on the data an import wrote, which is not the app
+   * opening (SHARING-210.2, BACKUP-11.2): false when the app started, and after a transfer.
+   */
+  imported: boolean;
+  /**
    * Runs `replace` in one transaction, then starts everything inside the gate again on
    * the data it wrote, as the app is after loading (BACKUP-14.1). It rejects only when the
    * transaction fails, which changes nothing.
@@ -79,6 +85,11 @@ interface LocalDataContextValue extends LocalData {
   replaceData: (
     replace: (transaction: SqlExecutor) => Promise<void>,
   ) => Promise<void>;
+  /**
+   * Starts everything inside the gate again on the local data as it is, for data a
+   * transfer replaced in a transaction of its own (SHARING-354.2).
+   */
+  reloadData: () => Promise<void>;
   saveName: (name: string) => Promise<void>;
   saveAppearance: (appearance: AppearanceOption) => Promise<void>;
   saveChartType: (chartType: InsightChartPreference) => Promise<void>;
@@ -107,7 +118,13 @@ export interface LocalDataGateProps {
 type Startup =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'ready'; data: LocalData; starts: number };
+  | {
+      status: 'ready';
+      data: LocalData;
+      starts: number;
+      /** Whether everything inside last started again on data an import wrote (BACKUP-14.1). */
+      imported: boolean;
+    };
 
 export function LocalDataGate({
   openDatabase,
@@ -152,6 +169,7 @@ export function LocalDataGate({
         status: 'ready',
         data: { ...initialized, database, identity },
         starts: 0,
+        imported: false,
       });
     }
     void open().catch(() => {
@@ -166,6 +184,7 @@ export function LocalDataGate({
   const readyDatabase =
     startup.status === 'ready' ? startup.data.database : undefined;
   useSyncTriggers(readyDatabase);
+  useDoorbell(readyDatabase);
   useEffect(
     () => readyDatabase && watchInviteCards(readyDatabase),
     [readyDatabase],
@@ -180,10 +199,21 @@ export function LocalDataGate({
     async function replaceData(
       replace: (transaction: SqlExecutor) => Promise<void>,
     ) {
-      const data = await database.transaction(async (transaction) => {
-        await replace(transaction);
-        return readLocalData(transaction);
-      });
+      startAgain(
+        await database.transaction(async (transaction) => {
+          await replace(transaction);
+          return readLocalData(transaction);
+        }),
+        true,
+      );
+    }
+    async function reloadData() {
+      startAgain(await database.transaction(readLocalData), false);
+    }
+    function startAgain(
+      data: Awaited<ReturnType<typeof readLocalData>>,
+      imported: boolean,
+    ) {
       afterCommit(() => applyAppearanceOption(data.appearance));
       afterCommit(() => onReplaced?.());
       setStartup((current) =>
@@ -192,6 +222,7 @@ export function LocalDataGate({
               status: 'ready',
               data: { database, ...data },
               starts: current.starts + 1,
+              imported,
             }
           : current,
       );
@@ -255,7 +286,9 @@ export function LocalDataGate({
         <LocalDataContext.Provider
           value={{
             ...startup.data,
+            imported: startup.imported,
             replaceData,
+            reloadData,
             saveName,
             saveAppearance,
             saveChartType,
@@ -304,6 +337,12 @@ export function useLocalDatabase(): Database {
 }
 export function useReplaceLocalData(): LocalDataContextValue['replaceData'] {
   return useLocalData().replaceData;
+}
+export function useReloadLocalData(): LocalDataContextValue['reloadData'] {
+  return useLocalData().reloadData;
+}
+export function useStartedOnImport(): boolean {
+  return useLocalData().imported;
 }
 export function useSaveLocalName(): LocalDataContextValue['saveName'] {
   return useLocalData().saveName;

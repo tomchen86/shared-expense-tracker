@@ -7,6 +7,9 @@ export interface Share<P> {
   amountMinor: number;
 }
 
+/** Every supported ISO 4217 currency's code. */
+export const currencyCodes = (): string[] => Object.keys(CURRENCY_DECIMALS);
+
 /** Decimal places of an ISO 4217 currency, or undefined when it is not supported. */
 export function currencyDecimals(currency: string): number | undefined {
   return Object.hasOwn(CURRENCY_DECIMALS, currency)

@@ -1,15 +1,22 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FadeText } from './fade-text';
 import { GlassSurface } from './glass-surface';
 import { useThemeColors } from './theme';
 
-/** A capsule above the + button and the tab bar: a message, with a button when `action` is given. */
+/**
+ * A capsule above the + button and the tab bar: a message, with a button when `action` is
+ * given. With `oneLine` the message keeps to one line and its end fades out when it does not
+ * fit (SHELL-68.1); otherwise it wraps.
+ */
 export function BottomNotice({
   message,
   action,
+  oneLine = false,
 }: {
   message: string;
   action?: { label: string; accessibilityLabel: string; onPress: () => void };
+  oneLine?: boolean;
 }) {
   const colors = useThemeColors();
   const { bottom } = useSafeAreaInsets();
@@ -22,15 +29,24 @@ export function BottomNotice({
         style={styles.notice}
         opaqueStyle={[styles.opaque, { borderColor: colors.separator }]}
       >
-        <Text
-          style={[
-            styles.message,
-            { color: colors.text },
-            !action && styles.messageOnly,
-          ]}
-        >
-          {message}
-        </Text>
+        {oneLine ? (
+          <FadeText
+            style={[styles.text, { color: colors.text }]}
+            containerStyle={[styles.line, !action && styles.messageOnly]}
+          >
+            {message}
+          </FadeText>
+        ) : (
+          <Text
+            style={[
+              styles.message,
+              { color: colors.text },
+              !action && styles.messageOnly,
+            ]}
+          >
+            {message}
+          </Text>
+        )}
         {action && (
           <Pressable
             accessibilityRole="button"
@@ -62,6 +78,8 @@ const styles = StyleSheet.create({
   },
   opaque: { borderWidth: StyleSheet.hairlineWidth },
   message: { flexShrink: 1, fontSize: 17, paddingVertical: 12 },
+  line: { flexShrink: 1, paddingVertical: 12 },
+  text: { fontSize: 17 },
   messageOnly: { paddingRight: 16 },
   action: {
     minHeight: 48,

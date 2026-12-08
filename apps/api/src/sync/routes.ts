@@ -1,6 +1,7 @@
 import {
   CONTINUE_STATUS,
   GROUP_REFUSAL_STATUS,
+  REPLACED_HEADER,
   REFUSAL_STATUS,
   SNAPSHOT_NEEDED_BY_HEADER,
   SNAPSHOT_NEEDED_STATUS,
@@ -22,7 +23,9 @@ import {
   readPage,
   storeEvents,
   type EventApiRefusal,
+  type EventMembershipRefusal,
 } from './groups';
+import { RoomNews } from './room-news';
 import { readSnapshot, storeChunk } from './snapshots';
 
 const STATUS = {
@@ -32,8 +35,23 @@ const STATUS = {
 };
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
-const refuse = (refusal: EventApiRefusal | SnapshotRefusal) =>
-  Response.json(refusal, { status: STATUS[refusal.error] });
+function refuse(
+  refusal: EventApiRefusal | SnapshotRefusal | EventMembershipRefusal,
+) {
+  const status = STATUS[refusal.error];
+  if ('replaced' in refusal) {
+    return Response.json(
+      { error: refusal.error },
+      {
+        status,
+        headers: refusal.replaced
+          ? { [REPLACED_HEADER]: refusal.replaced }
+          : undefined,
+      },
+    );
+  }
+  return Response.json(refusal, { status });
+}
 
 /** Whether the text is a group ID, as the answer to creating the group carries it (SYNC-48.1). */
 const isGroupId = (groupId: string) => isCreateGroupResponse({ groupId });
@@ -107,12 +125,13 @@ export const syncRoutes = new Hono<AppEnv>()
     ) {
       return refuse({ error: 'request' });
     }
-    const outcome = await storeEvents(c.env.sql, {
-      ...upload,
-      groupId,
-      deviceId: c.var.deviceId,
-      now: c.env.now(),
-    });
+    const news = new RoomNews();
+    const outcome = await storeEvents(
+      c.env.sql,
+      { ...upload, groupId, deviceId: c.var.deviceId, now: c.env.now() },
+      news,
+    );
+    await news.tell(c.env.rooms);
     return 'error' in outcome ? refuse(outcome) : c.json(outcome);
   })
   .get('/groups/:groupId/events', async (c, next) => {
@@ -124,12 +143,13 @@ export const syncRoutes = new Hono<AppEnv>()
     if (!isGroupId(groupId) || !Number.isSafeInteger(after)) {
       return refuse({ error: 'request' });
     }
-    const outcome = await readPage(c.env.sql, {
-      groupId,
-      deviceId: c.var.deviceId,
-      after,
-      now: c.env.now(),
-    });
+    const news = new RoomNews();
+    const outcome = await readPage(
+      c.env.sql,
+      { groupId, deviceId: c.var.deviceId, after, now: c.env.now() },
+      news,
+    );
+    await news.tell(c.env.rooms);
     if ('error' in outcome) {
       if (outcome.error === 'snapshot-needed')
         return c.json(outcome, SNAPSHOT_NEEDED_STATUS, NO_STORE);
@@ -155,6 +175,7 @@ export const syncRoutes = new Hono<AppEnv>()
       chunk.index >= upload.count
     )
       return refuse({ error: 'request' });
+    const news = new RoomNews();
     const result = await storeChunk(
       c.env.sql,
       groupId,
@@ -162,7 +183,9 @@ export const syncRoutes = new Hono<AppEnv>()
       chunk,
       upload,
       c.env.now,
+      news,
     );
+    await news.tell(c.env.rooms);
     return 'error' in result ? refuse(result) : c.json(result);
   })
   .get('/groups/:groupId/snapshot', async (c, next) => {
@@ -170,12 +193,15 @@ export const syncRoutes = new Hono<AppEnv>()
     const groupId = c.req.param('groupId');
     if (!validSnapshotPath(c.req.url, groupId))
       return snapshotDownloadResponse({ error: 'request' });
+    const news = new RoomNews();
     const result = await readSnapshot(
       c.env.sql,
       groupId,
       c.var.deviceId,
       c.env.now(),
+      news,
     );
+    await news.tell(c.env.rooms);
     return snapshotDownloadResponse(result);
   })
   .get(chunkPath, async (c, next) => {
@@ -184,11 +210,13 @@ export const syncRoutes = new Hono<AppEnv>()
     const chunk = requestedChunk(snapshotId, index);
     if (!validSnapshotPath(c.req.url, groupId) || !chunk)
       return snapshotDownloadResponse({ error: 'request' });
+    // Reading a chunk changes nothing, so it tells no room.
     const result = await readSnapshot(
       c.env.sql,
       groupId,
       c.var.deviceId,
       chunk,
+      new RoomNews(),
     );
     return snapshotDownloadResponse(result);
   });

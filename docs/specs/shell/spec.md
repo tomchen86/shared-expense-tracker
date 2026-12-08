@@ -726,9 +726,9 @@ WHERE iOS，the mobile app SHALL 把畫面給的標題列動作放進原生標�
 - **WHEN** 打開支出的明細
 - **THEN** 標題列的「Edit」是文字按鈕，沒有圖示
 
-### Requirement: SHELL-48.2 Android 的標題列動作
+### Requirement: SHELL-48.3 Android 的標題列動作
 
-WHERE Android，the mobile app SHALL 把畫面給的標題列動作顯示成至少 48×48 dp 的 Material Symbols 圖示按鈕，無障礙名稱是動作的名稱：取消是左邊的 `close`，確認是右邊強調色的 `check`，其他動作最多三個，收進最右邊、名稱是選單名稱的 `more_vert`，按下後跳出標題是選單名稱的系統對話框，這些動作是它的按鈕：一行放得下時由左而右依序排列，放不下時由系統改成直排；列出的動作不到三個時另外有「Cancel」。
+WHERE Android，the mobile app SHALL 把畫面給的標題列動作顯示成至少 48×48 dp 的 Material Symbols 圖示按鈕，無障礙名稱是動作的名稱：取消是左邊的 `close`，確認是右邊強調色的 `check`，其他動作不論幾個，都收進最右邊、名稱是選單名稱的 `more_vert`。按下 `more_vert` 時跳出 Material 的列表對話框：標題是選單名稱，下面依序每個動作一列，最後是「Cancel」按鈕；每一列和「Cancel」都是按鈕，無障礙名稱是它的文字，一列另外顯示畫面給的附加文字（例如筆數）時是「<動作>, <附加文字>」。選一列就關掉對話框，執行那個動作一次；按「Cancel」就關掉對話框，不執行任何動作。全 app 用 `more_vert` 的畫面都是這樣，動作的數目沒有上限。
 
 #### Scenario: 取消和確認
 
@@ -738,12 +738,22 @@ WHERE Android，the mobile app SHALL 把畫面給的標題列動作顯示成至�
 #### Scenario: 其他動作
 
 - **WHEN** 畫面給名稱是「Group actions」的選單，裡面依序是「Members」和「Delete」，然後按名稱「Group actions」的 `more_vert`
-- **THEN** 跳出標題「Group actions」的對話框，按鈕是「Members」和「Delete」，另外有「Cancel」
+- **THEN** 跳出標題「Group actions」的列表對話框，依序是「Members」和「Delete」兩列，最後是「Cancel」
 
-#### Scenario: 三個動作
+#### Scenario: 四個動作
 
-- **WHEN** 畫面給名稱是「Group actions」的選單，裡面依序是「Members」、「Rename Group」和「Categories」，然後按名稱「Group actions」的 `more_vert`
-- **THEN** 跳出標題「Group actions」的對話框，按鈕是這三個動作，沒有「Cancel」
+- **WHEN** 畫面給名稱是「Group actions」的選單，裡面依序是「Members」、「Rename Group」、「Categories」和「Deleted Expenses」，然後按名稱「Group actions」的 `more_vert`
+- **THEN** 列表對話框依序是這四列，最後是「Cancel」；沒有哪一個動作被丟掉
+
+#### Scenario: 選一列
+
+- **WHEN** 在列表對話框選「Categories」
+- **THEN** 對話框關掉；執行 Categories 的動作一次，其他動作都沒有執行
+
+#### Scenario: 附加文字
+
+- **WHEN** 選單裡「Deleted Expenses」帶著附加文字「2」
+- **THEN** 那一列右邊是「2」，無障礙名稱是「Deleted Expenses, 2」
 
 #### Scenario: 確認和選單
 
@@ -938,7 +948,7 @@ WHEN 使用者在讀不出本機資料的畫面按「Try Again」，the mobile a
 
 ### Requirement: SHELL-62.1 Settings 根畫面讀不出時不顯示數量
 
-IF Settings 根畫面讀不出「Archived Groups」或「Trash」那一列的數量要用的本機資料，THEN the mobile app SHALL 照常顯示 Settings 根畫面，只讓那一列不顯示數量，無障礙名稱是「Archived groups」或「Trash」（GROUPS-51.1、LEDGER-76.1），不顯示 SHELL-60.1 的錯誤；名字欄位、外觀選項和三個入口列都照常能用。Settings 根畫面回到前景時再讀一次，讀完就顯示數量。
+IF Settings 根畫面讀不出「Archived Groups」或「Trash」那一列的數量要用的本機資料，THEN the mobile app SHALL 照常顯示 Settings 根畫面，只讓那一列不顯示數量，無障礙名稱是「Archived groups」或「Trash」（GROUPS-51.1、LEDGER-76.2），不顯示 SHELL-60.1 的錯誤；名字欄位、外觀選項和三個入口列都照常能用。Settings 根畫面回到前景時再讀一次，讀完就顯示數量。
 
 #### Scenario: 都讀不出
 
@@ -1152,24 +1162,29 @@ The mobile app SHALL 讓左滑露出的動作是紅色的圓形，裡面是白�
 - **WHEN** 把 Coffee run 的卡片往左滑超過 60%，不放手滑回 60% 以內再放開
 - **THEN** Coffee run 還在支出清單，只露出「Delete」
 
-### Requirement: SHELL-71.1 Settings 根畫面的 DATA 區塊
+### Requirement: SHELL-71.3 Settings 根畫面的 DATA 區塊
 
-The mobile app SHALL 在 Settings 根畫面的 APP 區塊後面顯示 DATA 區塊：「Export Data」和「Import Data」兩列，螢幕閱讀器把它們讀成名稱是「Export Data」和「Import Data」的按鈕，區塊下方說明「Export saves all the data on this phone to a file. The file is not encrypted, so anyone who has it can read it. Import replaces all the data on this phone with the data in a file.」；點這兩列不推入畫面，做的事見 BACKUP-1.1 和 BACKUP-10.1。
+The mobile app SHALL 在 Settings 根畫面的 APP 區塊後面顯示 DATA 區塊：「Export Data」、「Import Data」和「Move to a New Phone」三列，螢幕閱讀器把它們讀成名稱是「Export Data」、「Import Data」和「Move to a New Phone」的按鈕；區塊下方說明「Export saves all the data on this phone to a file. The file is not encrypted, so anyone who has it can read it. Import replaces all the data on this phone with the data in a file. Move to a New Phone moves everything, including your place in shared groups, to another phone.」；點前兩列不推入畫面，做的事見 BACKUP-1.1 和 BACKUP-10.1；點「Move to a New Phone」推入它的畫面（sharing 的 SHARING-340.2）。
 
 #### Scenario: 打開 Settings
 
 - **WHEN** 選中 Settings 分頁
-- **THEN** 「APP」和它的三列之後，由上而下依序是「DATA」、「Export Data」、「Import Data」和這段說明
+- **THEN** 「APP」和它的三列之後，由上而下依序是「DATA」、「Export Data」、「Import Data」、「Move to a New Phone」和這段說明
 
 #### Scenario: 螢幕閱讀器
 
 - **WHEN** 螢幕閱讀器讀 DATA 區塊
-- **THEN** 「Export Data」和「Import Data」各是一個按鈕
+- **THEN** 「Export Data」、「Import Data」和「Move to a New Phone」各是一個按鈕
 
 #### Scenario: 不推入畫面
 
 - **WHEN** 點「Export Data」，或點「Import Data」
 - **THEN** Settings 分頁的堆疊仍只有「Settings」根畫面，目前的網址仍是 `/settings`
+
+#### Scenario: 點 Move to a New Phone
+
+- **WHEN** 點「Move to a New Phone」
+- **THEN** Settings 分頁推入標題是「Move to a New Phone」的畫面；按返回回到 Settings 根畫面
 
 ### Requirement: SHELL-72.2 標題列的篩選動作
 

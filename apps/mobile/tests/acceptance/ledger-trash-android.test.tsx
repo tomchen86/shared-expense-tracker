@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { listDialogButtons, listDialogTitle } from './android-dialog-app';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { Alert, BackHandler } from 'react-native';
@@ -28,12 +29,7 @@ import {
   openTrashed,
   trashLines,
 } from './ledger-trash-app';
-import {
-  alertsShown,
-  lastAlertButtons,
-  pressAlertButton,
-  textsOn,
-} from './group-details-app';
+import { alertsShown, pressAlertButton, textsOn } from './group-details-app';
 import { iconNames } from './shell-actions-app';
 import { allowWrites, settle } from './shell-appearance-app';
 import { navigationBarTitles, push, tab } from './shell-tabs-app';
@@ -103,7 +99,7 @@ async function openTrashedCoffeeRun() {
   await openTrashed('Coffee run');
 }
 
-test('[LEDGER-72.2] puts Expense actions at the right of Edit on the details on Android, with Delete and Cancel', async () => {
+test('[LEDGER-72.2] [SHELL-48.3] puts Expense actions at the right of Edit on the details on Android, with Delete and Cancel in its list dialog', async () => {
   await startExpenses();
   await addExpense();
   await openDetails('Coffee run');
@@ -121,8 +117,8 @@ test('[LEDGER-72.2] puts Expense actions at the right of Edit on the details on 
   await fireEvent.press(menu);
   await settle();
 
-  expect(alertsShown().at(-1)?.[0]).toBe('Expense actions');
-  expect(lastAlertButtons()).toEqual(['Delete', 'Cancel']);
+  expect(listDialogTitle()).toBe('Expense actions');
+  expect(listDialogButtons()).toEqual(['Delete', 'Cancel']);
 });
 
 test('[LEDGER-72.2] moves the expense to the trash from the dialog of the details on Android', async () => {
@@ -140,7 +136,7 @@ test('[LEDGER-72.2] moves the expense to the trash from the dialog of the detail
   expect(noticeShown()).toBe(true);
 });
 
-test('[LEDGER-78.4] puts only Expense actions on the read-only details on Android, with Delete Permanently and Cancel', async () => {
+test('[LEDGER-78.5] [SHELL-48.3] puts only Expense actions on the read-only details on Android, with Delete Permanently and Cancel in its list dialog', async () => {
   await openTrashedCoffeeRun();
 
   await waitFor(() =>
@@ -155,11 +151,11 @@ test('[LEDGER-78.4] puts only Expense actions on the read-only details on Androi
   await fireEvent.press(menu);
   await settle();
 
-  expect(alertsShown().at(-1)?.[0]).toBe('Expense actions');
-  expect(lastAlertButtons()).toEqual(['Delete Permanently', 'Cancel']);
+  expect(listDialogTitle()).toBe('Expense actions');
+  expect(listDialogButtons()).toEqual(['Delete Permanently', 'Cancel']);
 });
 
-test('[LEDGER-78.4] goes back from the read-only details to Trash with Back on Android', async () => {
+test('[LEDGER-78.5] goes back from the read-only details to Trash with Back on Android', async () => {
   await openTrashedCoffeeRun();
 
   await pressBack();

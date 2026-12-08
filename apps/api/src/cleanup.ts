@@ -1,13 +1,22 @@
 import type { Sql } from './database/connect';
+import {
+  TRANSFER_APPROVED_MS,
+  TRANSFER_OPEN_MS,
+} from '@shared-expense/domain/api';
 import { CLOCK_TOLERANCE_MS, REGISTRATION_WINDOW_MS } from './sharing/devices';
+import { leaveGroups } from './sharing/removal';
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1_000;
 
 /**
  * Clears event prefixes, old request and registration records, and the cards and join
- * requests of expired invites (ADR-0033, SYNC-134.1 to SYNC-144.1, SYNC-151.1).
+ * requests of expired invites (ADR-0033, SYNC-134.3 to SYNC-144.1, SYNC-151.1).
  * A snapshot goes when the group is cleared past it or it began over 30 days ago
- * (SYNC-147.1, SYNC-148.1). `now` is the API's time in milliseconds since the Unix epoch.
+ * (SYNC-147.1, SYNC-148.1). An unfinished transfer goes once it expires, and a finished
+ * one's record once the device that finished it is in none of its groups (SYNC-321.2,
+ * SYNC-322.2). A device that was approved and has not downloaded a page for over 30 days
+ * leaves its group (SYNC-152.1); no other device does (SYNC-141.5). `now` is the API's
+ * time in milliseconds since the Unix epoch.
  *
  * It runs on Node as on Workers, on whatever client it is given. Only the Workers entry
  * file knows that a Cron trigger starts it (SYNC-145.2).
@@ -21,15 +30,45 @@ export async function cleanUp(sql: Sql, now: number): Promise<void> {
       WHERE accepted_at_ms < ${now - 2 * CLOCK_TOLERANCE_MS}`;
     await tx`DELETE FROM device_registrations
       WHERE registered_at_ms <= ${now - REGISTRATION_WINDOW_MS}`;
+    // Before the groups' lock: a finish holds its transfer's lock while it waits for
+    // its groups. Deleting a transfer deletes its groups and events. Two statements: a
+    // finish that commits while the first waits for its row is not judged again with
+    // the members the first one read before it.
+    await tx`DELETE FROM live_transfers
+      WHERE finished_at_ms IS NULL AND (
+        approved_at_ms <= ${now - TRANSFER_APPROVED_MS}
+        OR (approved_at_ms IS NULL AND opened_at_ms <= ${now - TRANSFER_OPEN_MS}))`;
+    await tx`DELETE FROM live_transfers t
+      WHERE t.finished_at_ms IS NOT NULL AND NOT EXISTS (
+        SELECT FROM live_transfer_groups tg JOIN group_members m
+          ON m.group_id = tg.group_id AND m.device_id = t.opened_by
+        WHERE tg.transfer_id = t.id)`;
 
     // Uploads lock their group FOR UPDATE and downloads lock it FOR SHARE. The daily
     // sweep covers all groups, including any created while it waited for this lock.
     // Read the cutoffs in a fresh statement so they include progress committed during the wait.
     await tx`LOCK TABLE groups IN EXCLUSIVE MODE`;
+    // A device approved over 30 days ago that has not downloaded a page since leaves,
+    // before the cutoffs, so that its progress holds no event back (SYNC-152.1).
+    await leaveGroups(
+      tx,
+      tx`SELECT m.group_id, m.device_id FROM group_members m
+        WHERE m.progress_at_ms < ${retainFromMs} AND EXISTS (
+          SELECT FROM invite_handovers h JOIN group_invites i ON i.code = h.code
+          WHERE i.group_id = m.group_id AND h.device_id = m.device_id)`,
+    );
     await tx`
       WITH cutoffs AS MATERIALIZED (
         SELECT g.id, greatest(
-          (SELECT min(coalesce(progress_cursor, 0)) FROM group_members WHERE group_id = g.id),
+          -- An approved transfer that is not finished and has not expired counts as a
+          -- member device's progress (SYNC-134.3).
+          least(
+            (SELECT min(coalesce(progress_cursor, 0)) FROM group_members WHERE group_id = g.id),
+            (SELECT min(tg.cursor) FROM live_transfer_groups tg
+             JOIN live_transfers t ON t.id = tg.transfer_id
+             WHERE tg.group_id = g.id AND t.finished_at_ms IS NULL
+               AND t.approved_at_ms > ${now - TRANSFER_APPROVED_MS})
+          ),
           (SELECT max(sequence) FROM group_events
            WHERE group_id = g.id AND received_at_ms < ${retainFromMs})
         ) AS through

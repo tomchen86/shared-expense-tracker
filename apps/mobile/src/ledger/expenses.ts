@@ -4,7 +4,12 @@ import {
   type SyncRecord,
   type SyncUnits,
 } from '@shared-expense/domain';
-import { createUuid, type Database, type SqlExecutor } from '../storage';
+import {
+  createUuid,
+  type Database,
+  type SqlExecutor,
+  type SqlValue,
+} from '../storage';
 import type { LocalIdentity } from '../shell';
 import { apiUrl } from '../sharing/api-address';
 import { moneyToReview } from '../sync/own-money';
@@ -18,6 +23,7 @@ import {
   type SharedGroup,
   type UnitBaseline,
 } from '../sync/records';
+import { forgetSeenDeletion } from './deleted';
 import { revealPlacedExpense } from './list-filter-storage';
 
 /** An expense as the phone stores it (LEDGER-27.2). */
@@ -163,9 +169,22 @@ export async function readExpenseToEdit(
 }
 
 /**
- * The same expenses with their card sort keys, unsent clock and money to review.
+ * Which expenses to read for cards, and in what order: the order of LEDGER-28.1 when it names
+ * none. Without a selection, every expense is read.
  */
-export async function listExpensesForCards(database: SqlExecutor) {
+export interface CardSelection {
+  where: string;
+  parameters: readonly SqlValue[];
+  orderBy?: string;
+}
+
+/**
+ * The expenses `selection` picks, with their card sort keys, unsent clock and money to review.
+ */
+export async function listExpensesForCards(
+  database: SqlExecutor,
+  selection: CardSelection = { where: '', parameters: [] },
+) {
   const unsent = apiUrl()
     ? `(e.spaceId, e.id) IN (
          SELECT o.groupId, json_extract(o.content, '$.id') FROM ${UNSENT_EVENTS} o
@@ -175,9 +194,10 @@ export async function listExpensesForCards(database: SqlExecutor) {
     : '0';
   const rows = await readExpenseRows<{ unsent: number }>(
     database,
-    '',
-    [],
+    selection.where,
+    selection.parameters,
     `${unsent} AS unsent,`,
+    selection.orderBy,
   );
   return rows.map((row) => {
     const expense = expenseOf(row);
@@ -194,9 +214,10 @@ export async function listExpensesForCards(database: SqlExecutor) {
 function readExpenseRows<More = unknown>(
   database: SqlExecutor,
   where: string,
-  parameters: readonly string[],
+  parameters: readonly SqlValue[],
   /** More columns to read with each expense, each ending in a comma. */
   more = '',
+  orderBy = 'e.date DESC, e.rowid DESC',
 ): Promise<(ExpenseRow & More)[]> {
   return database.all<ExpenseRow & More>(
     `
@@ -209,7 +230,7 @@ function readExpenseRows<More = unknown>(
           WHERE expenseId = e.id ORDER BY position, rowid)) AS shares
     FROM expenses AS e LEFT JOIN expense_changes AS c ON c.expenseId = e.id
       LEFT JOIN sync_own_money AS m ON m.expenseId = e.id AND m.overridden = 1
-    ${where} ORDER BY e.date DESC, e.rowid DESC
+    ${where} ORDER BY ${orderBy}
   `,
     parameters,
   );
@@ -317,6 +338,8 @@ export async function writeExpenseRows(
     await transaction.run('DELETE FROM expense_shares WHERE expenseId = ?', [
       id,
     ]);
+    if (expense.trashOrder === undefined)
+      await forgetSeenDeletion(transaction, id);
   } else {
     await transaction.run(
       `INSERT INTO expenses (title, amountMinor, currency, date, categoryId, categoryName, categoryColor,

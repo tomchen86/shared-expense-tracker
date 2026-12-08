@@ -10,38 +10,92 @@ import {
   type UploadEventsRequest,
   type UploadEventsResponse,
 } from '@shared-expense/domain/api';
-import type { TransactionSql } from 'postgres';
+import type { ISql, TransactionSql } from 'postgres';
 import type { Sql } from '../database/connect';
+import type { RoomNews } from './room-news';
 import { membersWithSnapshots } from './snapshots';
 
 /** Why the event API refuses a request that passed the checks before routing. */
 export type EventApiRefusal = GroupRefusal | { error: 'request' };
 
+export interface LockedGroup {
+  epoch: string;
+  last_sequence: string;
+  stored_bytes: string;
+  rotation_needed: boolean;
+}
+
+/** Only event uploads and downloads use the replacement mark in their response. */
+export type EventMembershipRefusal = {
+  error: 'not-a-member';
+  /** What replaced the device in this group, when something did (SHARING-305.1, 317.1). */
+  replaced: 'takeover' | 'transfer' | null;
+};
+
+async function lockGroupForDevice(
+  tx: TransactionSql,
+  groupId: string,
+  deviceId: string,
+  operation: 'member' | 'upload' | 'download',
+): Promise<LockedGroup | undefined> {
+  // For an event request, hold the group stable while deciding between membership
+  // and a takeover refusal. Devices with neither association take no group lock.
+  const [group] = await tx<LockedGroup[]>`
+    SELECT g.epoch, g.last_sequence, g.stored_bytes, g.rotation_needed
+    FROM groups g
+    WHERE g.id = ${groupId} AND (
+      EXISTS (SELECT FROM group_members WHERE group_id = g.id AND device_id = ${deviceId})
+      OR (${operation !== 'member'} AND (EXISTS (
+        SELECT FROM group_replaced_devices WHERE group_id = g.id AND device_id = ${deviceId}
+      ) OR EXISTS (
+        SELECT FROM group_transferred_devices WHERE group_id = g.id AND device_id = ${deviceId}
+      )))
+    )
+    ${operation === 'download' ? tx`FOR SHARE OF g` : tx`FOR UPDATE OF g`}`;
+  return group;
+}
+
 /**
- * Only a member device may lock the group for a write. A waiter sees the last writer's
- * cursor, but it would still see its own member row though that writer removed it
- * (SHARING-250.1): the rows a statement joins to the one it waited for are as old as the
- * statement. So a statement of its own looks again once the lock is held.
+ * A waiter sees the last writer's cursor, but its statement may have seen membership
+ * before that writer removed the device. Check again once the lock is held.
  */
 export async function lockMemberGroup(
   transaction: TransactionSql,
   groupId: string,
   deviceId: string,
 ) {
-  const rows = await transaction<
-    {
-      epoch: string;
-      last_sequence: string;
-      stored_bytes: string;
-      rotation_needed: boolean;
-    }[]
+  const group = await lockGroupForDevice(
+    transaction,
+    groupId,
+    deviceId,
+    'member',
+  );
+  return stillMember(transaction, groupId, deviceId, group);
+}
+
+/** Judge membership and the reason for its loss in the same snapshot after any lock wait. */
+async function lockEventGroup(
+  tx: TransactionSql,
+  groupId: string,
+  deviceId: string,
+  operation: 'upload' | 'download',
+): Promise<LockedGroup | EventMembershipRefusal> {
+  const group = await lockGroupForDevice(tx, groupId, deviceId, operation);
+  if (!group) return { error: 'not-a-member', replaced: null };
+  const [access] = await tx<
+    { member: boolean; replaced: 'takeover' | 'transfer' | null }[]
   >`
-    SELECT g.epoch, g.last_sequence, g.stored_bytes, g.rotation_needed
-    FROM groups g
-    JOIN group_members m ON m.group_id = g.id
-    WHERE g.id = ${groupId} AND m.device_id = ${deviceId}
-    FOR UPDATE OF g`;
-  return stillMember(transaction, groupId, deviceId, rows.at(0));
+    SELECT EXISTS (
+      SELECT FROM group_members WHERE group_id = ${groupId} AND device_id = ${deviceId}
+    ) AS member, CASE
+      WHEN EXISTS (SELECT FROM group_replaced_devices
+        WHERE group_id = ${groupId} AND device_id = ${deviceId}) THEN 'takeover'
+      WHEN EXISTS (SELECT FROM group_transferred_devices
+        WHERE group_id = ${groupId} AND device_id = ${deviceId}) THEN 'transfer'
+    END AS replaced`;
+  return access.member
+    ? group
+    : { error: 'not-a-member', replaced: access.replaced };
 }
 
 /**
@@ -74,7 +128,7 @@ export async function isMemberDevice(
 
 /** The group's member devices as the API lists them: the smallest device ID first. */
 export async function memberDevices(
-  transaction: TransactionSql,
+  transaction: ISql,
   groupId: string,
 ): Promise<string[]> {
   const rows = await transaction<{ device_id: string }[]>`
@@ -152,7 +206,7 @@ export async function createGroup(
  * Stores the events of an upload that the group does not have yet, under the group's
  * next sequence numbers in the order of the request, and resolves with the number of
  * every event of the request (SYNC-50.1, 51.1), or with why none was stored
- * (SYNC-49.1, 55.1, 56.1, SHARING-256.1).
+ * (SYNC-49.3, 55.1, 56.1, SHARING-256.1).
  *
  * It is one transaction that holds the lock on the group's row from its first statement
  * to its commit, so the uploads of a group commit in the order of their sequence
@@ -166,20 +220,39 @@ export function storeEvents(
     /** The API's time, which is the receive time of every event stored. */
     now: number;
   },
-): Promise<UploadEventsResponse | GroupRefusal> {
-  return sql.begin<UploadEventsResponse | GroupRefusal>(
-    'isolation level read committed',
-    async (transaction) => {
-      const group = await lockMemberGroup(
+  /** Gets the notice to the group's other member devices when it stores a new event. */
+  news: RoomNews,
+): Promise<UploadEventsResponse | GroupRefusal | EventMembershipRefusal> {
+  return sql.begin<
+    UploadEventsResponse | GroupRefusal | EventMembershipRefusal
+  >('isolation level read committed', async (transaction) => {
+    const group = await lockEventGroup(
+      transaction,
+      upload.groupId,
+      upload.deviceId,
+      'upload',
+    );
+    if ('error' in group) return group;
+    const stored = await storeLockedGroupEvents(transaction, group, upload);
+    if (!('error' in stored)) {
+      await news.ledgerIfNew(
         transaction,
         upload.groupId,
+        group,
+        stored,
         upload.deviceId,
       );
-      if (!group) return { error: 'not-a-member' };
-      return storeLockedGroupEvents(transaction, group, upload);
-    },
-  ) as Promise<UploadEventsResponse | GroupRefusal>;
+    }
+    return stored;
+  }) as Promise<UploadEventsResponse | GroupRefusal | EventMembershipRefusal>;
 }
+
+/**
+ * Whether `stored`, what storing an upload in `group` answered, holds an event the group
+ * did not have: the new ones are numbered after the last number the locked group had.
+ */
+export const storedNew = (group: LockedGroup, stored: UploadEventsResponse) =>
+  stored.events.some(({ sequence }) => sequence > Number(group.last_sequence));
 
 /**
  * What `storeEvents` does once its transaction holds the group's lock, for an approval
@@ -188,7 +261,7 @@ export function storeEvents(
  */
 export async function storeLockedGroupEvents(
   transaction: TransactionSql,
-  group: NonNullable<Awaited<ReturnType<typeof lockMemberGroup>>>,
+  group: LockedGroup,
   upload: UploadEventsRequest & {
     groupId: string;
     deviceId: string;
@@ -262,9 +335,18 @@ type DownloadResult =
   | { page: EventsPageResponse; snapshotNeededBy: string[] }
   | SnapshotNeededResponse
   | ContinueResponse
+  | EventMembershipRefusal
   | EventApiRefusal;
 
 const SNAPSHOT_REQUEST_WINDOW_MS = 30 * 24 * 60 * 60 * 1_000;
+
+/**
+ * Whether a device that is marked as waiting for a snapshot at `now` starts to wait then
+ * (SYNC-363.1): it was not marked before, or so long ago that the others are no longer
+ * told that it waits (SYNC-162.1).
+ */
+export const startsToWait = (markedAtMs: string | null, now: number) =>
+  markedAtMs === null || Number(markedAtMs) < now - SNAPSHOT_REQUEST_WINDOW_MS;
 
 /**
  * Records the requested cursor and whether the device is waiting for a snapshot.
@@ -274,6 +356,8 @@ const SNAPSHOT_REQUEST_WINDOW_MS = 30 * 24 * 60 * 60 * 1_000;
 export function readPage(
   sql: Sql,
   download: { groupId: string; deviceId: string; after: number; now: number },
+  /** Gets the notice to the group's other member devices when the device starts to wait. */
+  news: RoomNews,
 ): Promise<DownloadResult> {
   const { groupId, deviceId, after, now } = download;
   return sql.begin<DownloadResult>(
@@ -281,17 +365,8 @@ export function readPage(
     async (tx) => {
       // Downloads share the lock. Uploads and cleanup wait until the page, progress
       // and any deletion of the recipient's snapshot have committed.
-      const [locked] = await tx<
-        { last_sequence: string; rotation_needed: boolean }[]
-      >`
-        SELECT g.last_sequence, g.rotation_needed
-        FROM groups g
-        JOIN group_members m ON m.group_id = g.id
-        WHERE g.id = ${groupId} AND m.device_id = ${deviceId}
-        FOR SHARE OF g`;
-      // While this holds the lock no device is taken out, so its member row stays.
-      const member = await stillMember(tx, groupId, deviceId, locked);
-      if (!member) return { error: 'not-a-member' };
+      const member = await lockEventGroup(tx, groupId, deviceId, 'download');
+      if ('error' in member) return member;
       if (after > Number(member.last_sequence)) return { error: 'request' };
       // A phone that has caught up is told to rotate, and no progress is recorded
       // (SYNC-57.3). One that is behind gets its page first.
@@ -301,19 +376,28 @@ export function readPage(
 
       // The cleared prefix ends just before the first retained event, or at the last
       // assigned number when none remain. Read it after acquiring the group lock.
-      const [progress] = await tx<{ cleared_to: string }[]>`
+      // What it was marked with before is read in the statement's own snapshot.
+      const [progress] = await tx<
+        { cleared_to: string; marked_at_ms: string | null }[]
+      >`
         WITH cleared AS (
           SELECT coalesce(min(sequence) - 1, ${member.last_sequence}::bigint) AS cleared_to
           FROM group_events WHERE group_id = ${groupId}
+        ), before AS (
+          SELECT snapshot_needed_at_ms AS marked_at_ms FROM group_members
+          WHERE group_id = ${groupId} AND device_id = ${deviceId}
         )
         UPDATE group_members SET progress_cursor = ${after}, progress_at_ms = ${now},
           snapshot_needed_at_ms = CASE WHEN ${after}::bigint < cleared_to THEN ${now}::bigint END
-        FROM cleared
+        FROM cleared, before
         WHERE group_id = ${groupId} AND device_id = ${deviceId}
-        RETURNING cleared_to`;
+        RETURNING cleared_to, before.marked_at_ms`;
       const clearedTo = Number(progress.cleared_to);
       const members = membersWithSnapshots(tx, groupId);
       if (after < clearedTo) {
+        if (startsToWait(progress.marked_at_ms, now)) {
+          await news.toMembers(tx, groupId, 'ledger', deviceId);
+        }
         // Other downloads share the group lock. Check their marks, cursors and
         // complete snapshots in one statement so all three see the same commits.
         const [group] = await tx<{ can_continue: boolean }[]>`

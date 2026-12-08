@@ -37,7 +37,11 @@ import {
   startExpensesAt,
   listTotal,
 } from './ledger-expense-list-app';
-import { deleteByAction, restoreFromTrash } from './ledger-trash-app';
+import {
+  deleteByAction,
+  restoreFromDeleted,
+  restoreFromTrash,
+} from './ledger-trash-app';
 import {
   addGroupExpense,
   archiveGroup,
@@ -435,7 +439,7 @@ test("[INSIGHTS-16.1] leaves a group expense in the trash out of both the person
   await expectTotals(['$9.00'], 'Groups');
   await goBackFromInsights('Groups');
 
-  await restoreFromTrash('Dinner');
+  await restoreFromDeleted('Brisbane', 'Dinner');
   await openInsights();
   await expectTotals(['$28.75']);
   await goBackFromInsights();

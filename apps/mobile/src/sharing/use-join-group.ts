@@ -9,7 +9,11 @@ import {
 } from 'react';
 import { Alert, AppState } from 'react-native';
 import { router } from 'expo-router';
-import { useLocalDatabase, useLocalIdentity } from '../shell';
+import {
+  useLocalDatabase,
+  useLocalIdentity,
+  useStartedOnImport,
+} from '../shell';
 import type { InviteCredentials } from './invite-card';
 import { onInviteLink } from './invite-links';
 import { askJoinResult, type JoinResult } from './join-decisions';
@@ -25,8 +29,7 @@ import {
   type JoinCard,
   type JoinCopy,
 } from './join-invite';
-import { readDeviceIdentity } from './device-identity';
-import { refreshWhileShown } from './request-refresh';
+import { askWith, questionsOf } from './join-questions';
 import {
   alreadyIn,
   cancelJoinRequest,
@@ -34,6 +37,7 @@ import {
   endedRequestAt,
   forgetEndedRequest,
   listJoinRequests,
+  renewBeforeCopyConfirmation,
   requestByCode,
   sendJoinRequest,
   type CancelResult,
@@ -91,6 +95,7 @@ function navigateToGroup(group: { id: string; archived: number }) {
 
 export function useJoinGroup() {
   const db = useLocalDatabase();
+  const imported = useStartedOnImport();
   const { userId } = useLocalIdentity();
   const [page, setPage] = useState<Page | null>(null);
   const [revision, changed] = useReducer((n: number) => n + 1, 0);
@@ -98,9 +103,10 @@ export function useJoinGroup() {
   const active = useRef<InviteCredentials | undefined>(undefined);
   const [sending] = useState(() => new Map<string, Promise<SendResult>>());
   const [cancelling] = useState(() => new Map<string, Promise<CancelResult>>());
-  const [asking] = useState(() => new Map<string, Promise<JoinResult>>());
+  // Shared with the doorbell, which asks too (SHARING-393.2).
+  const asking = questionsOf(db);
   // The card each request's last question read, for the form that chooses again, or why
-  // it read none. In memory only (SHARING-212.1).
+  // it read none. In memory only (SHARING-212.2).
   const [cards] = useState(() => new Map<string, JoinCard | CardUnread>());
   const close = useCallback(() => {
     active.current = undefined;
@@ -172,7 +178,7 @@ export function useJoinGroup() {
   );
 
   /**
-   * Asks once what became of the request under `code` (SHARING-210.1), unless it is on
+   * Asks once what became of the request under `code` (SHARING-210.2), unless it is on
    * its way or being cancelled; a question that is on its way already is the one waited
    * for. Then shows the answer, when Join Group shows that request.
    */
@@ -234,21 +240,8 @@ export function useJoinGroup() {
     [db, sending, cancelling, asking, cards, close, pageFor],
   );
 
-  const waiting =
-    page?.kind === 'request' &&
-    page.request.sent &&
-    !page.reason &&
-    !page.request.outcome
-      ? page.link
-      : undefined;
-  useEffect(() => {
-    if (!waiting) return;
-    return refreshWhileShown(async () => {
-      // An existing question belongs to its own trigger. This timer skips that turn.
-      if (active.current === waiting && !asking.has(waiting.code))
-        await askAbout(waiting.code);
-    });
-  }, [waiting, asking, askAbout]);
+  // A question the doorbell asks shows here as this screen's own do (SHARING-393.2).
+  useEffect(() => askWith(db, (code) => askAbout(code)), [db, askAbout]);
 
   const showSendResult = useCallback(
     async (
@@ -367,7 +360,9 @@ export function useJoinGroup() {
   }, [open]);
 
   // When the app opens, which is when it starts and when it comes back from the
-  // background, it asks about every request it holds that has not ended (SHARING-210.1).
+  // background, it asks about every request it holds that has not ended (SHARING-210.2).
+  // Coming back to the loaded app after an import is no opening: an import connects to no
+  // server (BACKUP-11.2), so what it brought is asked about at the next opening.
   useEffect(() => {
     const askAll = () =>
       void listJoinRequests(db).then(
@@ -377,7 +372,7 @@ export function useJoinGroup() {
           }),
         () => undefined,
       );
-    askAll();
+    if (!imported) askAll();
     let away = false;
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'background') away = true;
@@ -387,48 +382,46 @@ export function useJoinGroup() {
       }
     });
     return () => appState.remove();
-  }, [db, askAbout]);
+  }, [db, askAbout, imported]);
 
-  function send(request: JoinRequest) {
+  function send(
+    from: Extract<Page, { kind: 'form' | 'request' }>,
+    request: JoinRequest,
+  ) {
     if (
-      (page?.kind !== 'form' && page?.kind !== 'request') ||
-      active.current !== page.link ||
+      active.current !== from.link ||
       sending.has(request.code) ||
       cancelling.has(request.code)
     )
       return;
-    const { link } = page;
-    const stored = page.kind === 'form' ? page.again : page.stored;
-    const isNew = page.kind === 'form' && !stored;
-    setPage(isNew ? { ...page, preparing: true } : { kind: 'sending' });
-    const job = sendJoinRequest(db, request, userId, isNew, changed, stored)
-      .then((result) => {
-        if (
-          result.kind === 'refused' ||
-          (result.kind === 'request' && result.request.sent)
-        )
-          changed();
-        return result;
-      })
-      .finally(() => {
-        sending.delete(request.code);
-      });
+    const { link } = from;
+    const stored = from.kind === 'form' ? from.again : from.stored;
+    const isNew = from.kind === 'form' && !stored;
+    setPage(
+      from.kind === 'form' ? { ...from, preparing: true } : { kind: 'sending' },
+    );
+    const job = sendJoinRequest(
+      db,
+      request,
+      userId,
+      isNew,
+      changed,
+      stored,
+    ).finally(() => {
+      sending.delete(request.code);
+      // Renewal can remove other request cards even when this draft could not be sent.
+      changed();
+    });
     sending.set(request.code, job);
     // The API will not take it from a member device: it may have been approved meanwhile.
     void job.then((result) => {
       if (result.kind === 'member') void askAbout(request.code, true);
     });
-    void showSendResult(link, job, page, stored);
+    void showSendResult(link, job, from, stored);
   }
 
-  function askToCancel(request: JoinRequest) {
-    if (
-      (page?.kind !== 'request' && page?.kind !== 'form') ||
-      page.link !== active.current ||
-      cancelling.has(request.code)
-    )
-      return;
-    const { link } = page;
+  function askToCancel(link: InviteCredentials, request: JoinRequest) {
+    if (active.current !== link || cancelling.has(request.code)) return;
     Alert.alert(
       'Cancel Request?',
       "You'll need the invite link to ask again.",
@@ -482,17 +475,29 @@ export function useJoinGroup() {
         setPage({ kind: 'ended', request, link });
       },
     },
-    submit(name: string, memberId: string | null) {
-      if (page?.kind !== 'form') return;
-      if (page.again) {
-        send({ ...page.again, name, memberId, sent: 0, outcome: null });
+    submit(
+      form: Extract<Page, { kind: 'form' }>,
+      name: string,
+      memberId: string | null,
+      takeover: boolean,
+    ) {
+      if (form.again) {
+        send(form, {
+          ...form.again,
+          name,
+          memberId,
+          takeover,
+          sent: 0,
+          outcome: null,
+        });
         return;
       }
-      const { copy, card, link } = page;
+      const { copy, card, link } = form;
       const request: JoinRequest = {
         ...link,
         name,
         memberId,
+        takeover,
         groupName: card.name,
         sent: 0,
         // The one group an approval of this request may replace.
@@ -502,37 +507,36 @@ export function useJoinGroup() {
       // copy, and for a read-only copy that has changes it never sent (SHARING-226.2).
       const ask = copy && (copy.own || copy.unsent > 0);
       if (!ask) {
-        send(request);
+        send(form, request);
         return;
       }
-      void readDeviceIdentity(db)
-        .catch(() => undefined)
-        .then((identity) => {
-          if (active.current !== link) return;
-          // A phone whose authorization has lapsed is told that it cannot join instead.
-          if (identity?.status === 'lost') {
-            send(request);
-            return;
-          }
+      function alertIfOpen(...args: Parameters<typeof Alert.alert>) {
+        if (active.current === link) Alert.alert(...args);
+      }
+      void renewBeforeCopyConfirmation(db).then(
+        (renewed) => {
+          if (renewed) changed();
           const lost =
             copy.unsent === 1
               ? '1 change made on this phone was never sent to the group and will be lost.'
               : `${copy.unsent} changes made on this phone were never sent to the group and will be lost.`;
-          Alert.alert(
+          alertIfOpen(
             copy.own ? 'Replace Your Copy?' : 'Replace This Copy?',
             copy.own
               ? `This phone has its own copy of ${card.name}. If your request is approved, the group's version replaces it, and anything changed only in your copy will be lost. To keep it, export your data first.`
               : `If your request is approved, the group's version replaces the read-only copy on this phone. ${lost}`,
             [
               { text: 'Cancel', style: 'cancel' },
-              { text: 'Send Request', onPress: () => send(request) },
+              { text: 'Send Request', onPress: () => send(form, request) },
             ],
             { cancelable: true },
           );
-        });
+        },
+        () => alertIfOpen('Unable to Send Request', wentWrong),
+      );
     },
     retry() {
-      if (page?.kind === 'request') send(page.request);
+      if (page?.kind === 'request') send(page, page.request);
       else if (page?.kind === 'approved' && active.current === page.link) {
         // Asks and joins again (SHARING-221.1).
         setPage({ ...page, reason: undefined });

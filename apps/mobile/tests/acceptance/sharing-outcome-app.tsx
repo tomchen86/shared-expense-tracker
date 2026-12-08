@@ -37,7 +37,7 @@ import { settle } from './shell-appearance-app';
 // The screen tests of learning the answer start the whole app on Dana's phone, as the
 // join tests do (sharing-join-app), with a request it has sent. They stand in for the
 // member's phone that answers it: the request is taken off the API, or the API is given
-// the handover and the snapshot an approving phone uploads (SHARING-195.2 to 198.1), put
+// the handover and the snapshot an approving phone uploads (SHARING-195.3 to 198.1), put
 // together here as docs/specs/sharing/spec.md words them.
 
 export const WAITING_CARD = 'Waiting for approval';
@@ -77,7 +77,7 @@ export const TAYLOR_USER = '8f14e45f-ceea-467f-a0e6-1f2b3c4d5e6f';
 export const GROUP_KEY = new Uint8Array(32).fill(9);
 /** The member that is added for a phone that asked to be a new member. */
 export const NEW_MEMBER_ID = '2a7d5c1b-9e3f-4b6a-8c0d-1e2f3a4b5c6d';
-const UNCATEGORIZED = '0b1c2d3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e';
+export const UNCATEGORIZED = '0b1c2d3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e';
 
 /** The requests that ask what became of a join request. */
 export const asked = () =>
@@ -86,7 +86,7 @@ export const asked = () =>
       method === 'GET' && /^\/invites\/[^/?]+\/request$/.test(path),
   );
 
-/** The app is left and opened again, which asks about every request it holds (SHARING-210.1). */
+/** The app is left and opened again, which asks about every request it holds (SHARING-210.2). */
 export async function comesBack() {
   await leaveAndComeBack();
   await joinSettles();
@@ -162,10 +162,12 @@ export interface ApprovalChanges {
   snapshot?: boolean;
   /** The group the phone is approved for, when it is not Brisbane of the scenarios: one whose ID the phone already holds. */
   groupId?: string;
+  /** Expenses the snapshot holds besides its other records, each written by the approving phone, by its ID and units. */
+  expenses?: { id: string; units: Record<string, unknown> }[];
 }
 
 /**
- * A member's phone approves the phone's last request, as SHARING-195.2 to 198.1 have it:
+ * A member's phone approves the phone's last request, as SHARING-195.3 to 198.1 have it:
  * the API holds a box for the phone and a snapshot of Brisbane whose roster names the
  * approving phone and this one. `changes` make it an approval a working app never sends.
  */
@@ -224,6 +226,9 @@ export function memberApproves(changes: ApprovalChanges = {}) {
       },
       7,
       false,
+    ),
+    ...(changes.expenses ?? []).map(({ id, units }, index) =>
+      whole('expense', id, units, 8 + index, false),
     ),
   ]
     .filter(({ type, id }) => !changes.without?.includes(`${type} ${id}`))

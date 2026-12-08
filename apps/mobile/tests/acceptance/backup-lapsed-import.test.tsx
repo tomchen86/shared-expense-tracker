@@ -232,6 +232,38 @@ test('[BACKUP-29.1] leaves the shared ledgers of its own export file as they are
   await close(app);
 });
 
+test('[BACKUP-13.3] gives a phone that installed the app again, and still has its seed, the unsent events of its own export file, and the next change is the same device’s', async () => {
+  const taylors = await taylorsPhone();
+  const atExport = await unsentOn(taylors.phone);
+  expect(atExport).toHaveLength(1);
+  const device = await onPhone(taylors.phone, deviceOf, true);
+  const { file } = await exportFrom(taylors.phone);
+  // The app was installed again: the local data is new, the secure store is as it was.
+  const phone = newPhone();
+  const app = await startOn(phone);
+
+  await importFile(file);
+  await close(app);
+
+  expect(await unsentOn(phone)).toEqual(atExport);
+  expect(await copyOn(phone, taylors.brisbane)).toBeUndefined();
+  await onPhone(phone, (database) =>
+    renameGroup(database, taylors.brisbane, 'Cairns'),
+  );
+  const events = await unsentOn(phone);
+  expect(events).toHaveLength(2);
+  expect(events[0]).toEqual(atExport[0]);
+  expect(events[1]).toMatchObject({
+    groupId: taylors.brisbane,
+    content: {
+      stamp: { device },
+      units: {
+        name: { value: 'Cairns', base: atExport[0].content.stamp },
+      },
+    },
+  });
+});
+
 test('[BACKUP-29.1] keeps the reason of a ledger the file holds as a read-only copy, and makes its other shared ledgers copies for the lapsed authorization', async () => {
   const taylors = await taylorsPhone();
   await onPhone(taylors.phone, async (database) => {
@@ -302,6 +334,25 @@ test("[BACKUP-28.1] does not import a file from the phone's earlier time in a gr
     'Leave Shared Groups First',
     'This phone is still a member of Brissie, and this file would remove that group from it. Leave the group first, then import the file again.',
   ]);
+  await close(app);
+  expect(await copyOn(taylors.phone, taylors.brisbane)).toBeUndefined();
+});
+
+test('[BACKUP-28.1] does not look at the keys, and asks to replace the data, while the secure store cannot be read', async () => {
+  const taylors = await taylorsPhone();
+  await saveKey(taylors, 1);
+  const { file } = await exportFrom(taylors.phone);
+  // As above: the file would be refused for the key it lacks, could the phone look.
+  await saveKey(taylors, 2);
+  removeSecureStoreEntry(`group-key.${taylors.brisbane}.1`);
+  const app = await startOn(taylors.phone);
+  const before = alertsShown().length;
+  failSecureStoreReads();
+
+  await chooseFile(file);
+
+  expect((await nextAlert(before + 1))[0]).toBe('Replace All Data?');
+  secureStoreWorks();
   await close(app);
   expect(await copyOn(taylors.phone, taylors.brisbane)).toBeUndefined();
 });

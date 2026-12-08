@@ -14,7 +14,7 @@ export const sharingMigrations: readonly string[] = [
 
 /**
  * The applicant's copy survives a restart or export, including an unacknowledged PUT.
- * `outcome` is what asking the API has found since (SHARING-210.1), and nothing while the
+ * `outcome` is what asking the API has found since (SHARING-210.2), and nothing while the
  * request is unsent or waits. A request that was declined, or whose invite is gone, keeps
  * the group's name and nothing else (SHARING-213.1, SHARING-214.1). `copyGroupId` is the
  * copy of the invite's group this phone held when it asked, which an approval may replace
@@ -28,6 +28,7 @@ export const joinRequestMigration = `
     groupName TEXT NOT NULL,
     name TEXT,
     memberId TEXT,
+    takeover INTEGER CHECK (takeover IS NULL OR (takeover = 1 AND memberId IS NOT NULL)),
     sent INTEGER NOT NULL DEFAULT 0 CHECK (sent IN (0, 1)),
     outcome TEXT CHECK (outcome IN ('choose-again', 'approved', 'declined', 'invalid')),
     copyGroupId TEXT,

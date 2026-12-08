@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import { Alert } from 'react-native';
-import { waitFor } from '@testing-library/react-native';
+import { fireEvent, waitFor } from '@testing-library/react-native';
 import { listCategories } from '../../src/categories';
 import { listGroups } from '../../src/groups';
 import { saveExpense } from '../../src/ledger/expenses';
@@ -40,6 +40,7 @@ import {
   writeTaylorsData,
   type Phone,
 } from './backup-app';
+import { goBackFrom } from './group-details-app';
 import { resetPhone } from './ledger-expense-app';
 import {
   fakePhoneAppearance,
@@ -109,7 +110,7 @@ const isSqliteDatabase = (file: string) =>
   fs.readFileSync(file).subarray(0, 16).toString('latin1') ===
   'SQLite format 3\0';
 
-test('[SHELL-71.1] shows DATA after APP, with Export Data, Import Data and the note below them', async () => {
+test('[SHELL-71.3] shows DATA after APP, with Export Data, Import Data, Move to a New Phone and the note below them', async () => {
   await startOn(phone);
 
   const layout = [
@@ -120,20 +121,38 @@ test('[SHELL-71.1] shows DATA after APP, with Export Data, Import Data and the n
     'DATA',
     'Export Data',
     'Import Data',
+    'Move to a New Phone',
     NOTE,
   ];
   expect(inOrder(layout)).toEqual(layout);
 });
 
-test('[SHELL-71.1] reads Export Data and Import Data out as buttons', async () => {
+test('[SHELL-71.3] reads Export Data, Import Data and Move to a New Phone out as buttons', async () => {
   await startOn(phone);
 
   expect(dataRow('Export Data')).toBeOnTheScreen();
   expect(dataRow('Import Data')).toBeOnTheScreen();
+  expect(dataRow('Move to a New Phone')).toBeOnTheScreen();
+});
+
+test('[SHELL-71.3] pushes Move to a New Phone on the Settings tab when its row is pressed, and Back returns to the Settings root', async () => {
+  await startOn(phone);
+
+  await fireEvent.press(dataRow('Move to a New Phone'));
+  await settle();
+
+  await waitFor(() =>
+    expect(navigationBarTitles(tab('Settings'))).toEqual([
+      'Settings',
+      'Move to a New Phone',
+    ]),
+  );
+  await goBackFrom('Move to a New Phone');
+  expect(navigationBarTitles(tab('Settings'))).toEqual(['Settings']);
 });
 
 test.each(['Export Data', 'Import Data'] as const)(
-  '[SHELL-71.1] stays on the Settings root when %s is pressed',
+  '[SHELL-71.3] stays on the Settings root when %s is pressed',
   async (row) => {
     const app = await startOn(phone);
 

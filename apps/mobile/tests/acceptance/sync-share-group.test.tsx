@@ -7,7 +7,7 @@ import {
   renameInGroup,
   startWithGroups,
 } from './ledger-group-expense-app';
-import { deleteByAction, restoreFromTrash } from './ledger-trash-app';
+import { deleteByAction, restoreFromDeleted } from './ledger-trash-app';
 import { allowWrites, failWritesAfter } from './shell-appearance-app';
 import { tapTab } from './shell-tabs-app';
 import {
@@ -186,7 +186,7 @@ test('[SYNC-20.1] stamps expenses in the trash and archived categories too', asy
   const health = await categoryOf('Brisbane', 'Health');
 
   const events = await eventsOf(async () => {
-    await restoreFromTrash('Pharmacy');
+    await restoreFromDeleted('Brisbane', 'Pharmacy');
     await openGroupCategories(brisbane);
     await restoreGroupCategory('Health');
     await closeGroupCategories();

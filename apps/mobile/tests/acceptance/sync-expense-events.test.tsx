@@ -25,17 +25,26 @@ import {
   startWithGroups,
 } from './ledger-group-expense-app';
 import {
+  DELETED_EXPENSES,
+  NO_DELETED,
   TRASH_FAILED,
   deleteByAction,
   expectCards,
-  expectTrash,
+  expectDeleted,
   openTrash,
   pressEmptyTrash,
   pressUndo,
-  restoreFromTrash,
+  restoreFromDeleted,
+  showDeletedExpenses,
+  trashLines,
 } from './ledger-trash-app';
 import { showGroup } from './group-balances-app';
-import { alertsShown, pressAlertButton, screenOf } from './group-details-app';
+import {
+  alertsShown,
+  goBackFrom,
+  pressAlertButton,
+  screenOf,
+} from './group-details-app';
 import { chooseSort, sortName } from './ledger-list-find-app';
 import {
   SAVE_FILTER,
@@ -588,7 +597,7 @@ test('[SYNC-24.1] writes that the expense is in the trash when it is deleted, an
   ]);
 });
 
-test("[SYNC-24.1] writes the same when the expense is deleted on the group's screen and restored from Trash", async () => {
+test("[SYNC-24.1] writes the same when the expense is deleted on the group's screen and restored from Deleted Expenses", async () => {
   await startShared();
   await addDinner();
   const dinner = await expenseTitled('Dinner');
@@ -596,7 +605,7 @@ test("[SYNC-24.1] writes the same when the expense is deleted on the group's scr
   const events = await eventsOf(async () => {
     await showGroup('Brisbane');
     await deleteFromGroup('Brisbane', 'Dinner');
-    await restoreFromTrash('Dinner');
+    await restoreFromDeleted('Brisbane', 'Dinner');
   });
 
   expect(events).toEqual([
@@ -687,7 +696,7 @@ test('[SYNC-26.1] writes no event for the expenses of a group that is not a shar
 
   await editExpense(sushi.id, { title: 'Ramen', amount: '12.00' });
   await deleteByAction('Ramen');
-  await restoreFromTrash('Ramen');
+  await restoreFromDeleted('Tokyo', 'Ramen');
   await tapTab('Expenses');
   await deleteByAction('Ramen');
 
@@ -695,7 +704,7 @@ test('[SYNC-26.1] writes no event for the expenses of a group that is not a shar
   expect(await unsent()).toEqual([]);
 });
 
-test("[SYNC-26.1] [LEDGER-81.2] writes no event when the trash is emptied: the personal expenses go, and the groups' stay in the trash", async () => {
+test("[SYNC-26.1] [LEDGER-81.3] writes no event when the trash is emptied: the personal expenses go, and the groups' stay in the trash, on their Deleted Expenses", async () => {
   await startShared({ Brisbane: ['Casey', 'Blake'], Tokyo: ['Dana'] });
   await addExpense();
   await addDinner();
@@ -714,11 +723,17 @@ test("[SYNC-26.1] [LEDGER-81.2] writes no event when the trash is emptied: the p
     await pressAlertButton('Empty Trash');
   });
 
-  await expectTrash(['Sushi', 'Dinner']);
+  await waitFor(() => expect(trashLines()).toEqual([NO_DELETED]));
   expect(events).toEqual([]);
   expect(
     (await storedExpenses()).map((expense) => expense.title).sort(),
   ).toEqual(['Dinner', 'Sushi']);
+  await showDeletedExpenses('Brisbane');
+  await expectDeleted(['Dinner']);
+  await goBackFrom(DELETED_EXPENSES);
+  await goBackFrom('Brisbane');
+  await showDeletedExpenses('Tokyo');
+  await expectDeleted(['Sushi']);
 });
 
 // Changes too large for an event

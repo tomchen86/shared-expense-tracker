@@ -7,6 +7,7 @@ import {
 import { listCategories } from '../categories/repository';
 import { listExpenses } from '../ledger/expenses';
 import { readCorrectedTime } from '../sharing/device-identity';
+import { tellDoorbell } from '../sharing/doorbell-signal';
 import type { Database, SqlExecutor } from '../storage';
 import {
   UNSENT_EVENTS,
@@ -123,6 +124,8 @@ export async function shareGroup(
       await seed('expense', expense.id, expenseSyncValues(expense));
     await saveLatestStamp(tx, seen!); // The group itself always has a stamp.
   });
+  // The new shared ledger gets its connection (SYNC-370.2).
+  tellDoorbell(database);
 }
 
 /** This phone's unsent events in upload order, including any requeued after a snapshot. */

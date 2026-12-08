@@ -3,6 +3,9 @@ import worker from '../../src/workers';
 import { addMemberDevice } from '../support/group-members';
 import { HYPERDRIVE_CHECK_PATH } from './path';
 
+// The Durable Object class wrangler.jsonc binds, which the script Wrangler runs exports.
+export { Room } from '../../src/workers';
+
 class RollBack extends Error {}
 
 // A lowercase version-4 UUID, and an Ed25519 public key in hexadecimal.

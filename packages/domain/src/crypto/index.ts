@@ -3,6 +3,7 @@ import { ed25519, x25519 } from '@noble/curves/ed25519.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { abytes, concatBytes, utf8ToBytes } from '@noble/hashes/utils.js';
+import { transferKeyContext, transferVerificationSalt } from './transfer';
 
 // Only the mobile app imports this entry point (ADR-0015). Every key, nonce and
 // salt comes from the caller; none of these tools needs a runtime random source.
@@ -191,6 +192,51 @@ export function openBox(input: {
   }
 }
 
+/** The bundle key in a box for the new phone, which opens only with `code` (SHARING-365.1). */
+export function sealTransferKey(input: {
+  senderSecretKey: Uint8Array;
+  recipientPublicKey: Uint8Array;
+  transferId: string;
+  code: string;
+  nonce: Uint8Array;
+  bundleKey: Uint8Array;
+}): Uint8Array {
+  abytes(input.bundleKey, KEY_LENGTH, 'Bundle key');
+  return sealBox({
+    senderSecretKey: input.senderSecretKey,
+    recipientPublicKey: input.recipientPublicKey,
+    context: transferKeyContext(input.transferId),
+    salt: transferVerificationSalt(input.code),
+    nonce: input.nonce,
+    plaintext: input.bundleKey,
+  });
+}
+
+/** The bundle key the box holds, or undefined when it does not open (SHARING-365.1). */
+export function openTransferKey(input: {
+  recipientSecretKey: Uint8Array;
+  senderPublicKey: Uint8Array;
+  transferId: string;
+  code: string;
+  box: Uint8Array;
+}): Uint8Array | undefined {
+  let opened: OpenResult;
+  try {
+    opened = openBox({
+      recipientSecretKey: input.recipientSecretKey,
+      senderPublicKey: input.senderPublicKey,
+      context: transferKeyContext(input.transferId),
+      salt: transferVerificationSalt(input.code),
+      box: input.box,
+    });
+  } catch {
+    return;
+  }
+  if (opened.ok && opened.plaintext.length === KEY_LENGTH) {
+    return opened.plaintext;
+  }
+}
+
 /** A 32-byte key for one purpose. Text is taken as its UTF-8 bytes. */
 export function deriveKey(input: {
   secret: Uint8Array | string;
@@ -208,3 +254,5 @@ export function deriveKey(input: {
   if (input.salt !== undefined) abytes(input.salt);
   return hkdf(sha256, secret, input.salt, purpose, KEY_LENGTH);
 }
+
+export * from './transfer';

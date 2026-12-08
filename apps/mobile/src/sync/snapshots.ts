@@ -25,6 +25,7 @@ import { sendApiRequest, type ApiRequest } from '../sharing/api-request';
 import { readDeviceIdentity } from '../sharing/device-identity';
 import type { Database, SqlExecutor } from '../storage';
 import { notifyApplied } from './apply';
+import { markGroupDeletionsSeen } from '../ledger/deleted';
 import { makeSnapshot, importSnapshot } from './snapshot-ledger';
 import { GIVE_UP_AFTER_MS, jsonIn, readGroupKey } from './transport';
 
@@ -150,6 +151,7 @@ async function uploadChunks(
       path: chunkPath(envelope, index),
       method: 'PUT',
       body: JSON.stringify(chunk),
+      deviceId: envelope.deviceId,
     });
     if (!answer) return { outcome: 'no-answer' };
     const { status, body } = answer;
@@ -269,7 +271,10 @@ class NotTakenIn extends Error {}
 interface SnapshotGroup {
   apiUrl: string;
   groupId: string;
-  /** Catching up only takes a snapshot ahead of the cursor and records its update notice. */
+  /**
+   * Catching up only takes a snapshot ahead of a shared ledger's cursor, and records its
+   * update notice.
+   */
   catchUp?: boolean;
 }
 
@@ -282,7 +287,7 @@ async function takeAtSequence(
 ): Promise<TakeSnapshotResult | NoAnswer> {
   if (group.catchUp) {
     const behind = await tx.all(
-      'SELECT 1 FROM sync_groups WHERE groupId = ? AND cursor < ?',
+      'SELECT 1 FROM sync_groups WHERE groupId = ? AND readOnly IS NULL AND cursor < ?',
       [group.groupId, sequence],
     );
     if (behind.length === 0) return { outcome: 'none' };
@@ -342,7 +347,11 @@ async function downloadChunks(
         await joining?.replaces(tx);
         if (!(await importSnapshot(tx, verdict.snapshot, envelope.epoch)))
           throw new NotTakenIn();
-        await joining?.alsoIn(tx);
+        if (joining) {
+          // What the phone joins with was deleted before it was there (GROUPS-175.2).
+          await markGroupDeletionsSeen(tx, groupId);
+          await joining.alsoIn(tx);
+        }
         return { outcome: 'imported' };
       }),
     )

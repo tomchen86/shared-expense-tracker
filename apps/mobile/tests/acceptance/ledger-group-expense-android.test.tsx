@@ -22,12 +22,12 @@ import {
 } from './ledger-expense-app';
 import { openDetails } from './ledger-expense-list-app';
 import {
-  IN_TRASH,
+  IN_DELETED,
   deleteByAction,
   expenseHeaderButtons,
   expenseLines,
-  openTrash,
-  openTrashed,
+  openDeletedExpense,
+  showDeletedExpenses,
 } from './ledger-trash-app';
 import { allowWrites, settle } from './shell-appearance-app';
 import {
@@ -330,16 +330,16 @@ test("[LEDGER-67.2] disables the header's Edit and Expense actions on an archive
   expect(actions).toBeDisabled();
 });
 
-test('[LEDGER-78.4] puts no Expense actions on the read-only details of a group expense in the trash on Android', async () => {
+test('[LEDGER-242.1] puts no Expense actions on the read-only details of a group expense opened from Deleted Expenses on Android', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await tapTab('Expenses');
   await settle();
   await deleteByAction('Dinner');
-  await openTrash();
+  await showDeletedExpenses('Brisbane');
 
-  await openTrashed('Dinner');
+  await openDeletedExpense('Dinner');
 
-  expect(expenseLines('Settings')).toContain(IN_TRASH);
-  expect(expenseHeaderButtons('Settings').map(nameOf)).toEqual([]);
+  expect(expenseLines('Groups')).toContain(IN_DELETED);
+  expect(expenseHeaderButtons('Groups').map(nameOf)).toEqual([]);
 });

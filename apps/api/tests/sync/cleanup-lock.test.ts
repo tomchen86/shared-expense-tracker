@@ -2,6 +2,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import postgres from 'postgres';
 import { cleanUp } from '../../src/cleanup';
 import { putInvite } from '../../src/sharing/invites';
+import { RoomNews } from '../../src/sync/room-news';
 import {
   CASEY,
   T,
@@ -82,6 +83,7 @@ test('cleanup deletes a join request committed while it waits for the expired in
     CODE_A,
     { cursor: 0, card: 'ab' },
     () => T,
+    new RoomNews(),
   );
   const { cleanup } = await sql().begin(async (applicant) => {
     // Hold the locks and the insert of a request accepted just before expiry.

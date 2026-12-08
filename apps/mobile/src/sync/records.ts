@@ -351,3 +351,30 @@ export async function writeLocalDeletion(
     deleted: true,
   });
 }
+
+/** Keep each confirmed event whose sequence is ahead of the cursor (SYNC-161.1). */
+export async function storeConfirmation(
+  tx: SqlExecutor,
+  groupId: string,
+  events: readonly { id: string; content: string; sequence: number }[],
+) {
+  // Match the sent content too. A backup restored in flight can hold an earlier stamp.
+  const retained = await tx.run(
+    `WITH sent(id, content, sequence) AS (VALUES ${events.map(() => '(?, ?, ?)').join(', ')})
+     INSERT INTO sync_uploaded_events (eventId)
+     SELECT o.id FROM sent JOIN ${UNSENT_EVENTS} o ON o.id = sent.id AND o.content = sent.content
+     JOIN sync_groups g ON g.groupId = o.groupId
+     WHERE o.groupId = ? AND sent.sequence > g.cursor
+     ON CONFLICT (eventId) DO UPDATE SET resendPosition = NULL`,
+    [
+      ...events.flatMap(({ id, content, sequence }) => [id, content, sequence]),
+      groupId,
+    ],
+  );
+  const covered = await tx.run(
+    `DELETE FROM sync_outbox WHERE groupId = ? AND id NOT IN (${CONFIRMED_EVENT_IDS})
+     AND (id, content) IN (VALUES ${events.map(() => '(?, ?)').join(', ')})`,
+    [groupId, ...events.flatMap(({ id, content }) => [id, content])],
+  );
+  return retained.changes + covered.changes;
+}

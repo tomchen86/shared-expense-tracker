@@ -1,7 +1,7 @@
 # ADR-0033: The API clears a group's events from the start, and tells a phone behind them that it needs a snapshot
 
 - Date: 2026-11-23
-- Status: Accepted
+- Status: Accepted; parts are superseded by ADR-0049
 
 ## Context
 

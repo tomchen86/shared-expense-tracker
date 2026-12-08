@@ -19,10 +19,13 @@ import {
   addMember,
   alertsShown,
   barItems,
+  dismissLastAlert,
+  expectClosed,
   expectMembers,
   goBackFrom,
   isOpen,
   lastAlertButtonStyles,
+  lastAlertCancelable,
   longPressLargeTitle,
   openGroup,
   openMembers,
@@ -30,6 +33,7 @@ import {
   textsOn,
 } from './group-details-app';
 import {
+  expectForm,
   fillForm,
   formTitle,
   openEditExpense,
@@ -39,6 +43,7 @@ import {
   titleField,
 } from './ledger-expense-app';
 import {
+  card,
   detailLines,
   linesIn,
   openDetails,
@@ -50,7 +55,9 @@ import {
   deleteFromGroup,
   editOn,
   groupAddButton,
+  groupCard,
   isDisabled,
+  isSplitOn,
   listOptions,
   openRow,
   restoreGroup,
@@ -60,28 +67,39 @@ import {
   goOffline,
   goOnline,
   mistakes,
+  received,
   removeSecureStoreEntry,
   removeWorld,
   resetWorld,
   secureStoreEntries,
 } from './sharing-app';
 import { startDecisionApi, syncs } from './sharing-decision-app';
+import { pressInInvite, pressInvite, shownLink } from './sharing-invite-app';
 import {
   LAPSED_BANNER,
   NO_MEMBER_BANNER,
   READ_ONLY_COPY,
+  TAKEN_OVER_BANNER,
+  TRANSFERRED_BANNER,
   neverSent,
   startRemovalApi,
   thisPhoneIsRemoved,
+  thisPhoneIsTakenOver,
 } from './sharing-removal-app';
-import { expenseScreen, openTrash, openTrashed } from './ledger-trash-app';
+import {
+  actionLabels,
+  expectDeleted,
+  expenseScreen,
+  openDeletedExpense,
+  openDeletedExpenses,
+} from './ledger-trash-app';
 import {
   allowWrites,
   failWrites,
   holdWrites,
   settle,
 } from './shell-appearance-app';
-import { tapTab } from './shell-tabs-app';
+import { push, tapTab } from './shell-tabs-app';
 import {
   LATER,
   YOU,
@@ -106,6 +124,7 @@ import {
   lunchCreated,
   mark,
   otherPhoneUploads,
+  otherStamp,
   startEventApi,
   startSynced,
 } from './sync-screens-app';
@@ -419,8 +438,8 @@ describe('GROUPS-153.1', () => {
   });
 });
 
-describe('GROUPS-155.1', () => {
-  test('[GROUPS-155.1] says under the title why the group is a read-only copy, with no Restore Group', async () => {
+describe('GROUPS-155.3', () => {
+  test('[GROUPS-155.3] says under the title why the group is a read-only copy, with no Restore Group', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsRemoved();
     await tapTab('Groups');
@@ -437,7 +456,78 @@ describe('GROUPS-155.1', () => {
     expect(textsOn('Brisbane')).not.toContain(READ_ONLY);
   });
 
-  test('[GROUPS-155.1] shows no button for the changes that were not applied, which the copy keeps', async () => {
+  test('[GROUPS-155.3] [SYNC-330.2] says that another phone took the place of this one, when the API said so as it refused the phone', async () => {
+    await startSynced(GROUPS);
+    await thisPhoneIsTakenOver();
+    await tapTab('Groups');
+
+    await openGroup('Brisbane');
+
+    await waitFor(() =>
+      expect(textsOn('Brisbane')).toEqual([
+        TAKEN_OVER_BANNER,
+        DELETE_COPY,
+        NO_EXPENSES,
+      ]),
+    );
+    expect(textsOn('Brisbane')).not.toContain(NO_MEMBER_BANNER);
+  });
+
+  test('[GROUPS-155.3] [SYNC-330.2] says that you moved the group to another phone, above the change that was never sent, when the API said so as it refused the phone', async () => {
+    await startSynced(GROUPS);
+    goOffline();
+    await showMembers('Brisbane');
+    await addMember('Dana');
+    await leaveMembers('Brisbane');
+    goOnline();
+    await thisPhoneIsTakenOver('Brisbane', 'transfer');
+    await tapTab('Groups');
+
+    await openGroup('Brisbane');
+
+    await waitFor(() =>
+      expect(textsOn('Brisbane')).toEqual([
+        TRANSFERRED_BANNER,
+        neverSent(1),
+        DELETE_COPY,
+        NO_EXPENSES,
+      ]),
+    );
+    expect(await copyOf('Brisbane')).toMatchObject({
+      reason: 'not-a-member',
+      transferred: true,
+    });
+    expect((await copyOf('Brisbane'))?.takenOver ?? false).toBe(false);
+  });
+
+  test('[GROUPS-155.3] [SYNC-330.2] keeps the banner of a removed phone when the header says anything else, and still says after a restart which phone was taken over and which was moved', async () => {
+    const groups = { ...GROUPS, Osaka: [] };
+    let app = await startSynced(groups, ['Brisbane', 'Tokyo', 'Osaka']);
+    await thisPhoneIsTakenOver('Brisbane', 'other');
+    await thisPhoneIsTakenOver('Tokyo');
+    await thisPhoneIsTakenOver('Osaka', 'transfer');
+    await tapTab('Groups');
+
+    await openGroup('Brisbane');
+    await waitFor(() =>
+      expect(textsOn('Brisbane')).toContain(NO_MEMBER_BANNER),
+    );
+    expect(textsOn('Brisbane')).not.toContain(TAKEN_OVER_BANNER);
+    expect(textsOn('Brisbane')).not.toContain(TRANSFERRED_BANNER);
+
+    app = await restart(app);
+    expect(app).toBeDefined();
+    await tapTab('Groups');
+    await openGroup('Tokyo');
+    await waitFor(() => expect(textsOn('Tokyo')).toContain(TAKEN_OVER_BANNER));
+    expect(textsOn('Tokyo')).not.toContain(TRANSFERRED_BANNER);
+    await goBackFrom('Tokyo');
+    await openGroup('Osaka');
+    await waitFor(() => expect(textsOn('Osaka')).toContain(TRANSFERRED_BANNER));
+    expect(textsOn('Osaka')).not.toContain(TAKEN_OVER_BANNER);
+  });
+
+  test('[GROUPS-155.3] shows no button for the changes that were not applied, which the copy keeps', async () => {
     await startSynced(GROUPS);
     await aChangeWasNotApplied(await groupId('Brisbane'));
     await tapTab('Groups');
@@ -462,7 +552,7 @@ describe('GROUPS-155.1', () => {
     [1, ['Dana']],
     [3, ['Dana', 'Evan', 'Finn']],
   ])(
-    '[GROUPS-155.1] says how many changes were never sent: %s',
+    '[GROUPS-155.3] says how many changes were never sent: %s',
     async (count, added) => {
       await startSynced(GROUPS);
       goOffline();
@@ -486,7 +576,7 @@ describe('GROUPS-155.1', () => {
     },
   );
 
-  test('[GROUPS-155.1] shows the banner of the copy, not the notice of an archived group, on an archived read-only copy', async () => {
+  test('[GROUPS-155.3] shows the banner of the copy, not the notice of an archived group, on an archived read-only copy', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsRemoved();
     await archiveGroup('Brisbane');
@@ -502,8 +592,34 @@ describe('GROUPS-155.1', () => {
   });
 });
 
-describe('GROUPS-156.1', () => {
-  test('[GROUPS-156.1] offers only Members and Categories in Group actions, no Add expense and no renaming', async () => {
+describe('SYNC-330.2', () => {
+  test('[SYNC-330.2] records with the copy that a transfer moved the phone’s place, through two restarts, and asks the API nothing more about it', async () => {
+    let app = await startSynced(GROUPS);
+    const brisbane = await groupId('Brisbane');
+    const from = mark();
+
+    await thisPhoneIsTakenOver('Brisbane', 'transfer');
+
+    expect(requestsFor(brisbane, from)).toEqual([
+      `GET /groups/${brisbane}/events?after=0`,
+    ]);
+    expect(await copyOf('Brisbane')).toMatchObject({
+      reason: 'not-a-member',
+      transferred: true,
+    });
+    expect((await copyOf('Brisbane'))?.takenOver ?? false).toBe(false);
+    const later = mark();
+    app = await restart(app);
+    app = await restart(app);
+    expect(app).toBeDefined();
+    await settle();
+    expect(requestsFor(brisbane, later)).toEqual([]);
+    expect(await copyOf('Brisbane')).toMatchObject({ transferred: true });
+  });
+});
+
+describe('GROUPS-156.2', () => {
+  test('[GROUPS-156.2] offers only Members, Categories and Deleted Expenses in Group actions, no Add expense and no renaming', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsRemoved();
     await tapTab('Groups');
@@ -514,7 +630,7 @@ describe('GROUPS-156.1', () => {
       expect(barItems('Brisbane').right).toContainEqual({
         menu: 'Group actions',
         icon: 'ellipsis.circle',
-        items: ['Members', 'Categories'],
+        items: ['Members', 'Categories', 'Deleted Expenses'],
       }),
     );
     expect(groupAddButton('Brisbane')).toBeUndefined();
@@ -522,7 +638,7 @@ describe('GROUPS-156.1', () => {
     expect(isOpen('Rename Group')).toBe(false);
   });
 
-  test('[GROUPS-156.1] lists the members of a read-only copy, none of them a button, with no Invite with Link and no Add Member', async () => {
+  test('[GROUPS-156.2] lists the members of a read-only copy, none of them a button, with no Invite with Link and no Add Member', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsRemoved();
     await tapTab('Groups');
@@ -534,6 +650,71 @@ describe('GROUPS-156.1', () => {
       expect(textsOn('Members')).toEqual(['Taylor (You)', 'Casey', 'Blake']),
     );
     expect(contentButtons('Members')).toEqual([]);
+  });
+});
+
+describe('SYNC-376.1', () => {
+  const CODE = 'AAECAwQFBgcICQoLDA0ODw';
+  const SECRET = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8';
+  const revokes = () =>
+    received().filter(
+      ({ method, path }) => method === 'DELETE' && path.includes('/invites/'),
+    );
+
+  /** Brisbane holds an invite another phone created, and its Invite shows it over Members. */
+  async function inviteOpen() {
+    await startSynced(GROUPS);
+    const brisbane = await groupId('Brisbane');
+    otherPhoneUploads(
+      brisbane,
+      created('invite', CODE, otherStamp(LATER + 1_000), {
+        link: { secret: SECRET, expiresAtMs: Date.now() + 7 * 24 * HOUR },
+      }),
+    );
+    await syncs();
+    await showMembers('Brisbane');
+    await pressInvite();
+    expect(shownLink()).toContain(`/i/${CODE}#`);
+  }
+
+  test.each<[string, () => Promise<void>]>([
+    ['the API says the phone is no member', () => thisPhoneIsRemoved()],
+    [
+      'another phone took over its place',
+      () => thisPhoneIsTakenOver('Brisbane'),
+    ],
+  ])(
+    '[SYNC-376.1] closes Invite, with no alert and no request, when a sync makes the ledger a read-only copy while it is open: %s',
+    async (_, becomesACopy) => {
+      await inviteOpen();
+      const shown = alertsShown().length;
+
+      await becomesACopy();
+
+      await expectClosed('Invite');
+      expect(isOpen('Members')).toBe(true);
+      await waitFor(() => expect(contentButtons('Members')).toEqual([]));
+      expect(alertsShown()).toHaveLength(shown);
+      expect(revokes()).toEqual([]);
+    },
+  );
+
+  test('[SYNC-376.1] sends no revocation and says nothing when Revoke is pressed in a Revoke Link? shown before the ledger became a read-only copy', async () => {
+    await inviteOpen();
+    await pressInInvite('Revoke Link');
+    expect(alertsShown().at(-1)?.[0]).toBe('Revoke Link?');
+    const shown = alertsShown().length;
+    const events = (await unsent()).length;
+
+    await thisPhoneIsRemoved();
+    expect(alertsShown()).toHaveLength(shown);
+    await pressAlertButton('Revoke');
+    await settle();
+    await secondsPass(70);
+
+    expect(revokes()).toEqual([]);
+    expect(alertsShown()).toHaveLength(shown);
+    expect(await unsent()).toHaveLength(events);
   });
 });
 
@@ -623,6 +804,41 @@ describe('GROUPS-157.1', () => {
 
     expect(textsOn('Tokyo')).not.toContain(DELETE_COPY);
   });
+
+  test('[GROUPS-157.1] has no Delete Copy on an archived group that is no read-only copy', async () => {
+    await startSynced(GROUPS, ['Brisbane', 'Tokyo']);
+    await thisPhoneIsRemoved();
+    await archiveGroup('Brisbane');
+    await archiveGroup('Tokyo');
+    await openArchivedGroups();
+    await openArchivedGroup('Brisbane');
+    await waitFor(() => expect(textsOn('Brisbane')).toContain(DELETE_COPY));
+    await goBackFrom('Brisbane');
+
+    await openArchivedGroup('Tokyo');
+
+    await waitFor(() => expect(textsOn('Tokyo')).toContain(NO_EXPENSES));
+    expect(textsOn('Tokyo')).not.toContain(DELETE_COPY);
+  });
+
+  test('[GROUPS-157.1] keeps the copy, and everything the phone holds, when Back or a tap outside closes the alert on Android', async () => {
+    await startSynced(GROUPS);
+    await copyIsOpen();
+    const before = everything();
+    await pressDeleteCopy();
+    expect(alertsShown().at(-1)?.[0]).toBe(DELETE_THIS_COPY);
+
+    expect(lastAlertCancelable()).toBe(true);
+    await dismissLastAlert();
+
+    expect(textsOn('Brisbane')).toEqual([
+      NO_MEMBER_BANNER,
+      DELETE_COPY,
+      NO_EXPENSES,
+    ]);
+    expect(await copyOf('Brisbane')).toMatchObject({ reason: 'not-a-member' });
+    expect(everything()).toEqual(before);
+  });
 });
 
 describe('GROUPS-158.1', () => {
@@ -687,8 +903,6 @@ describe('GROUPS-158.1', () => {
 
     await waitFor(() => expect(isOpen('Brisbane')).toBe(false));
     expect(everything().expenses).toEqual([]);
-    await openTrash();
-    expect(screen.queryByText('Lunch')).toBeNull();
   });
 
   test('[GROUPS-158.1] goes back to Archived Groups after deleting an archived copy', async () => {
@@ -808,9 +1022,96 @@ describe('LEDGER-220.1', () => {
     );
     expect(editOn('Expenses')?.disabled).toBe(true);
   });
+
+  test('[LEDGER-220.1] shows an expense of an archived read-only copy as that of a copy, and does not say to restore the group', async () => {
+    await startSynced(GROUPS);
+    await withLunch();
+    await thisPhoneIsRemoved();
+    await archiveGroup('Brisbane');
+    await tapTab('Expenses');
+
+    await openDetails('Lunch');
+
+    const expected = [
+      'Lunch',
+      SHARED_HISTORY,
+      HISTORY_OF_A_COPY,
+      'Group',
+      'Brisbane',
+      'Status',
+      READ_ONLY_COPY,
+    ];
+    await waitFor(() =>
+      expect(shownInOrder(detailLines(), expected)).toEqual(expected),
+    );
+    expect(detailLines().join('\n')).not.toContain('Restore this group');
+    expect(detailLines()).not.toContain('Archived');
+    expect(editOn('Expenses')?.disabled).toBe(true);
+  });
+
+  test('[LEDGER-220.1] keeps the card of an expense of a read-only copy on the expense list and on the group, with no Delete expense action', async () => {
+    await startSynced(GROUPS);
+    await withLunch();
+    await tapTab('Expenses');
+    await waitFor(() =>
+      expect(actionLabels(card('Lunch'))).toContain('Delete expense'),
+    );
+
+    await thisPhoneIsRemoved();
+
+    await waitFor(() =>
+      expect(actionLabels(card('Lunch'))).not.toContain('Delete expense'),
+    );
+    await tapTab('Groups');
+    await openGroup('Brisbane');
+    await waitFor(() => expect(textsOn('Brisbane')).toContain('Lunch'));
+    expect(actionLabels(groupCard('Brisbane', 'Lunch'))).not.toContain(
+      'Delete expense',
+    );
+  });
 });
 
 describe('LEDGER-221.1', () => {
+  test('[LEDGER-221.1] refuses to save when the group became a read-only copy while Edit Expense was open', async () => {
+    await startSynced(GROUPS);
+    await withLunch();
+    const lunch = await expenseTitled('Lunch');
+    await openEditExpense(lunch.id);
+    await thisPhoneIsRemoved();
+    expect(await copyOf('Brisbane')).toBeDefined();
+    const before = alertsShown().length;
+    await fillForm({ title: 'Supper' });
+
+    await press('Save');
+
+    expect(alertsShown().slice(before)).toEqual([
+      ['Read-only Copy', NO_CHANGE],
+    ]);
+    expect(formTitle()).toBe('Edit Expense');
+    expect(titleField().props.value).toBe('Supper');
+    expect(await expenseTitled('Lunch')).toEqual(lunch);
+    expect(await unsent()).toEqual([]);
+  });
+
+  test('[LEDGER-221.1] says that it is a read-only copy, not that the group is archived, when the copy is archived too', async () => {
+    await startSynced(GROUPS);
+    await withLunch();
+    const lunch = await expenseTitled('Lunch');
+    await thisPhoneIsRemoved();
+    await archiveGroup('Brisbane');
+    const before = alertsShown().length;
+    await openEditExpense(lunch.id);
+    await fillForm({ title: 'Supper' });
+
+    await press('Save');
+
+    expect(alertsShown().slice(before)).toEqual([
+      ['Read-only Copy', NO_CHANGE],
+    ]);
+    expect(formTitle()).toBe('Edit Expense');
+    expect(await expenseTitled('Lunch')).toEqual(lunch);
+  });
+
   test('[LEDGER-221.1] refuses to save an expense of a read-only copy, and keeps the form open', async () => {
     await startSynced(GROUPS);
     await withLunch();
@@ -832,8 +1133,8 @@ describe('LEDGER-221.1', () => {
   });
 });
 
-describe('LEDGER-222.1', () => {
-  test('[LEDGER-222.1] leaves a read-only copy out of Select Group', async () => {
+describe('LEDGER-222.2', () => {
+  test('[LEDGER-222.2] leaves a read-only copy out of Select Group', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsRemoved();
     await tapTab('Expenses');
@@ -845,7 +1146,20 @@ describe('LEDGER-222.1', () => {
     expect(listOptions('Select Group')).toEqual([['Tokyo', false]]);
   });
 
-  test('[LEDGER-222.1] cannot restore a trashed expense of a read-only copy', async () => {
+  test('[LEDGER-222.2] opens New Expense as usual, with no group chosen, for the URL of a read-only copy', async () => {
+    await startSynced(GROUPS);
+    await thisPhoneIsRemoved();
+    await tapTab('Expenses');
+
+    await push(`/expenses/new?groupId=${await groupId('Brisbane')}`);
+    await expectForm('New Expense');
+
+    expect(isSplitOn()).toBe(false);
+    await setSplit(true);
+    expect(listOptions('Select Group')).toEqual([['Tokyo', false]]);
+  });
+
+  test('[LEDGER-222.2] [GROUPS-174.2] cannot restore a trashed expense of a read-only copy, which its Deleted Expenses still lists', async () => {
     await startSynced(GROUPS);
     await withLunch();
     await tapTab('Groups');
@@ -855,12 +1169,13 @@ describe('LEDGER-222.1', () => {
     await syncs();
     await thisPhoneIsRemoved();
 
-    await openTrash();
-    await openTrashed('Lunch');
+    await openDeletedExpenses('Brisbane');
+    await expectDeleted(['Lunch']);
+    await openDeletedExpense('Lunch');
 
     expect(
       isDisabled(
-        within(expenseScreen('Settings')).getByRole('button', {
+        within(expenseScreen('Groups')).getByRole('button', {
           name: 'Restore',
         }),
       ),
@@ -882,5 +1197,20 @@ describe('CATEGORIES-60.1', () => {
     expect(
       screen.queryByRole('button', { name: 'About categories' }),
     ).toBeNull();
+  });
+
+  test('[CATEGORIES-60.1] says the same above the categories of an archived read-only copy, not that the group is archived', async () => {
+    await startSynced(GROUPS);
+    await thisPhoneIsRemoved();
+    await archiveGroup('Brisbane');
+
+    await openGroupCategories(await groupId('Brisbane'));
+
+    await waitFor(() =>
+      expect(categoriesLines()[0]).toBe(CATEGORIES_OF_A_COPY),
+    );
+    expect(categoriesLines()).not.toContain(
+      'Archived group. Categories are read-only.',
+    );
   });
 });

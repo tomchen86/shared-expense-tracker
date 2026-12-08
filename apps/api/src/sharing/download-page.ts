@@ -43,6 +43,7 @@ export async function downloadPagePolicy(): Promise<string> {
   ].join('; '));
 }
 
+/** The page for an invite link (SHARING-62.1). */
 export function downloadPage({ iosDownloadUrl, androidDownloadUrl }: AppLinks) {
   const instruction =
     iosDownloadUrl || androidDownloadUrl

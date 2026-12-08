@@ -13,20 +13,32 @@ import {
 
 const CANNOT_IMPORT = 'Unable to Import Data';
 
-const counted = (count: number, one: string) =>
+/** `1 group`, `2 groups`, `0 groups` (BACKUP-11.2). */
+export const counted = (count: number, one: string) =>
   `${count} ${one}${count === 1 ? '' : 's'}`;
+
+/** A moment as the phone's locale writes it, in the time zone the device is in (BACKUP-11.2). */
+export function formatMoment(
+  moment: Date | number,
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+) {
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  return new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(
+    moment,
+  );
+}
+
+/** When an export file was made: `Nov 18, 2026 at 2:32 PM` (BACKUP-11.2). */
+export const exportedWhen = (moment: Date | number, locale: string) =>
+  `${formatMoment(moment, locale, { dateStyle: 'medium' })} at ${formatMoment(moment, locale, { timeStyle: 'short' })}`;
 
 /** What the confirmation says about the file, in the time zone the device is in (BACKUP-11.2). */
 function describe(
   { exportedAt, groups, expenses, unsentLost }: ExportFileSummary,
   locale: string,
 ) {
-  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
-  const format = (options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(
-      exportedAt,
-    );
-  const summary = `This file was exported on ${format({ dateStyle: 'medium' })} at ${format({ timeStyle: 'short' })} and has ${counted(groups, 'group')} and ${counted(expenses, 'expense')}. Importing it replaces all the data on this phone. This cannot be undone.`;
+  const summary = `This file was exported on ${exportedWhen(exportedAt, locale)} and has ${counted(groups, 'group')} and ${counted(expenses, 'expense')}. Importing it replaces all the data on this phone. This cannot be undone.`;
   if (unsentLost === 0) return summary;
   // An import connects to no server, so it cannot send them first.
   return `${summary}\n\n${
@@ -37,7 +49,7 @@ function describe(
 }
 
 /** The names with commas between them and "and" before the last. */
-const listed = (names: string[]) =>
+export const listed = (names: string[]) =>
   names.length < 2
     ? names.join('')
     : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;

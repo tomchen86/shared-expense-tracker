@@ -1,7 +1,7 @@
 # ADR-0015: Device identity and end-to-end encryption
 
 - Date: 2026-11-07
-- Status: Accepted
+- Status: Accepted; parts are superseded by ADR-0048 and ADR-0051
 
 ## Context
 
