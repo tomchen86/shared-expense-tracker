@@ -45,6 +45,7 @@ import {
   memberIds,
   noAnswerTo,
   opened,
+  refusals,
   requestHolds,
   secureStoreEntry,
   sent,
@@ -1507,6 +1508,54 @@ describe('SHARING-326.1', () => {
     expect(await chunksBy(taylor, from)).toBe(0);
     expect(await takeoversBy(taylor, from)).toEqual([]);
     expect(await isMemberDevice(brisbane, D)).toBe(true);
+  });
+});
+
+describe('SHARING-395.1', () => {
+  test('[SHARING-395.1] does a takeover over when a chunk of its snapshot is refused for the clock: the new phone takes the member over, and every phone applies its events', async () => {
+    const world = await newPhoneAsks();
+    const { invite, taylor, brisbane, A, D, N, newer, request } = world;
+    const from = mark();
+    // Once the sync before the takeover has its answer, and before the stamps are taken,
+    // the phone's clock is 12 minutes ahead.
+    whenAnswered('GET', async () => setClock(taylor, LATER + 12 * MINUTE));
+
+    expect(await approve(invite, request)).toEqual(APPROVED);
+
+    const chunks = (await sentBy(taylor, from)).filter(
+      ({ method, path }) => method === 'PUT' && path.includes('/snapshots/'),
+    );
+    expect(
+      chunks.map(({ path, status }) => [path.split('/')[6], status]),
+    ).toEqual([
+      ['0', 401],
+      ['0', 200],
+    ]);
+    const [refused, stored] = chunks.map(({ path }) => path.split('/')[4]);
+    expect(stored).not.toBe(refused);
+    const takeovers = await takeoversBy(taylor, from);
+    expect(takeovers).toHaveLength(1);
+    expect(takeovers[0].snapshotId).toBe(stored);
+    const stamps = eventsOf(
+      takeovers[0],
+      world,
+      keyOf(taylor, brisbane, 2),
+    ).map((event) => event!.stamp);
+    expect(stamps).toHaveLength(2);
+    for (const stamp of stamps) {
+      expect(stamp.device).toBe(A);
+      expect(stamp.ms).toBeGreaterThanOrEqual(LATER);
+      expect(stamp.ms - LATER).toBeLessThanOrEqual(5 * MINUTE);
+    }
+    expect(await isMemberDevice(brisbane, N)).toBe(true);
+    expect(await isMemberDevice(brisbane, D)).toBe(false);
+    expect(await ask(newer, invite)).toMatchObject({ outcome: 'joined' });
+    await sync(taylor);
+    await sync(newer);
+    expect(await refusals(taylor)).toEqual([]);
+    expect(await refusals(newer)).toEqual([]);
+    expect(await userOf(taylor, 'Dana')).toBe(newer.identity.userId);
+    expect(await userOf(newer, 'Dana')).toBe(newer.identity.userId);
   });
 });
 
