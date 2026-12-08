@@ -72,6 +72,8 @@ export interface SeenSnapshotRequest {
 const holder = globalThis as {
   snapshotRules?: Rule[];
   snapshotsWaiting?: number;
+  /** How many of them are still open: the phone has not given them up. */
+  snapshotsOpen?: number;
   snapshotsSeen?: SeenSnapshotRequest[];
 };
 
@@ -193,9 +195,15 @@ function faulty(inner: typeof fetch): typeof fetch {
         throw noNetwork();
       case 'never':
         holder.snapshotsWaiting = (holder.snapshotsWaiting ?? 0) + 1;
+        holder.snapshotsOpen = (holder.snapshotsOpen ?? 0) + 1;
         return new Promise<Response>((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () =>
-            reject(new DOMException('Aborted', 'AbortError')),
+          init?.signal?.addEventListener(
+            'abort',
+            () => {
+              holder.snapshotsOpen = (holder.snapshotsOpen ?? 1) - 1;
+              reject(new DOMException('Aborted', 'AbortError'));
+            },
+            { once: true },
           );
         });
       case 'answer': {
@@ -219,6 +227,7 @@ export async function startSnapshotWorld() {
   await startWorld();
   holder.snapshotRules = [];
   holder.snapshotsWaiting = 0;
+  holder.snapshotsOpen = 0;
   holder.snapshotsSeen = [];
   globalThis.fetch = faulty(globalThis.fetch);
 }
@@ -299,8 +308,12 @@ export interface PhoneTime {
 const really = (ms: number) =>
   new Promise<void>((resolve) => realSetTimeout(resolve, ms));
 
-/** How long a test waits, in real time, for something the phone is to do before it says it never came. */
-const NEVER_CAME_MS = 30_000;
+/**
+ * How long a test waits, in real time, for something the phone is to do before it says it
+ * never came: less than Jest's time limit for a test (`testTimeout`), so that a phone that
+ * never does it fails the test with what never came, and the timers and `fetch` are put back.
+ */
+const NEVER_CAME_MS = 10_000;
 
 /**
  * Runs `work` on a phone whose timeouts are faked from its clock, so that a wait the
@@ -356,14 +369,19 @@ export async function whileItRuns<T>(
     });
     // Its failure is the caller's to see, once `watch` is done.
     running.catch(() => undefined);
-    // A request a test never answers stays on its way; the phone waits on its timer then.
+    // A request a test never answers stays on its way until the phone gives it up; the
+    // phone waits on its timer then.
     const atRest = () =>
       settled ||
-      (onTheirWay <= (holder.snapshotsWaiting ?? 0) &&
+      (onTheirWay <= (holder.snapshotsOpen ?? 0) &&
         started > startedAtLastAnswer);
     const comes = async (holds: () => boolean, what: string) => {
-      for (let waited = 0; !holds(); waited += 2) {
-        if (waited >= NEVER_CAME_MS) throw new Error(`Never came: ${what}`);
+      // The machine's own time, which the phone's faked clock does not move.
+      const since = performance.now();
+      while (!holds()) {
+        if (performance.now() - since >= NEVER_CAME_MS) {
+          throw new Error(`Never came: ${what}`);
+        }
         await really(2);
       }
     };

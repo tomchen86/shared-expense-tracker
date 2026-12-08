@@ -1585,6 +1585,102 @@ describe('SHARING-395.1', () => {
     expect(await unsent(taylor)).toEqual([]);
   });
 
+  test('[SHARING-395.1] gives up when the approval it did over because the time difference had changed is refused for the clock: the two reasons share the one doing over', async () => {
+    const { invite, taylor, brisbane, code, D, request } = await danaListed();
+    const before = await membersOn(taylor);
+    const from = mark();
+    // The snapshot is stored; the clock is 12 minutes ahead, and another request is refused
+    // for it, so the approval is done over.
+    whenAnswered('PUT', async () => {
+      setClock(taylor, LATER + JUMP);
+      await anotherRequest(invite);
+    });
+    // Once the second snapshot is stored, the clock is another 12 minutes ahead, and no
+    // other request corrects it: the approval that was done over is refused for the clock.
+    whenAnswered('PUT', async () => setClock(taylor, LATER + 2 * JUMP));
+
+    expect(await approve(invite, request)).toEqual({ outcome: 'failed' });
+
+    const chunks = await chunksBy(taylor, from);
+    expect(chunks.map(({ index, status }) => [index, status])).toEqual([
+      [0, 200],
+      [0, 200],
+    ]);
+    expect(chunks[1].snapshotId).not.toBe(chunks[0].snapshotId);
+    expect(await approvalRequestsBy(taylor, from)).toEqual([
+      [401, String(LATER + JUMP)],
+    ]);
+    expect(await isMemberDevice(brisbane, D)).toBe(false);
+    expect(await requestOnApi(code, D)).toBeDefined();
+    expect(await membersOn(taylor)).toEqual(before);
+    expect(await unsent(taylor)).toEqual([]);
+  });
+
+  test('[SHARING-395.1] gives up without sending the approval again when the time difference has changed after it did the approval over because the approval was refused for the clock', async () => {
+    const { invite, taylor, brisbane, code, D, request } = await danaListed();
+    const before = await membersOn(taylor);
+    const from = mark();
+    // The snapshot is stored; the clock is 12 minutes ahead, so the approval is refused
+    // for the clock and done over.
+    whenAnswered('PUT', async () => setClock(taylor, LATER + JUMP));
+    // Once the second snapshot is stored, the clock is back, and another request is
+    // refused for it: the time difference is no longer the one the approval was done over with.
+    whenAnswered('PUT', async () => {
+      setClock(taylor, LATER);
+      await anotherRequest(invite);
+    });
+
+    expect(await approve(invite, request)).toEqual({ outcome: 'failed' });
+
+    const chunks = await chunksBy(taylor, from);
+    expect(chunks.map(({ index, status }) => [index, status])).toEqual([
+      [0, 200],
+      [0, 200],
+    ]);
+    expect(chunks[1].snapshotId).not.toBe(chunks[0].snapshotId);
+    expect(await approvalRequestsBy(taylor, from)).toEqual([
+      [401, String(LATER + JUMP)],
+    ]);
+    expect(await isMemberDevice(brisbane, D)).toBe(false);
+    expect(await requestOnApi(code, D)).toBeDefined();
+    expect(await membersOn(taylor)).toEqual(before);
+    expect(await unsent(taylor)).toEqual([]);
+  });
+
+  test('[SHARING-395.1] gives up at the third approval the API calls behind, though it did the approval over after the first: the count does not start again', async () => {
+    const { invite, taylor, code, D, request } = await danaListed();
+    const from = mark();
+    // The snapshot is stored; then the clock is 12 minutes ahead. The API calls the
+    // approval behind, and the sync that follows corrects the time difference, so the
+    // approval is done over. The API calls the next two approvals behind as well.
+    whenAnswered('PUT', async () => setClock(taylor, LATER + JUMP));
+    for (let each = 0; each < 3; each += 1) {
+      answerNext('POST', 409, { error: 'behind' });
+    }
+
+    expect(await approve(invite, request)).toEqual({ outcome: 'failed' });
+
+    const chunks = await chunksBy(taylor, from);
+    expect(chunks.map(({ index, status }) => [index, status])).toEqual([
+      [0, 200],
+      [0, 200],
+    ]);
+    expect(chunks[1].snapshotId).not.toBe(chunks[0].snapshotId);
+    expect(await approvalRequestsBy(taylor, from)).toEqual([
+      [409, String(LATER + JUMP)],
+      [409, String(LATER)],
+      [409, String(LATER)],
+    ]);
+    // The second and the third are the approval that was done over: its snapshot, its events.
+    const [first, second, third] = await approvalsBy(taylor, from);
+    expect(first.snapshotId).toBe(chunks[0].snapshotId);
+    expect(second.snapshotId).toBe(chunks[1].snapshotId);
+    expect(third.snapshotId).toBe(chunks[1].snapshotId);
+    expect(second.events).not.toEqual(first.events);
+    expect(third.events).toEqual(second.events);
+    expect(await requestOnApi(code, D)).toBeDefined();
+  });
+
   test('[SHARING-395.1] does the approval over, with no alert, when the sync after the API called it behind is refused for the clock and corrects the time difference', async () => {
     const world = await danaListed();
     const { invite, taylor, brisbane, A, request } = world;
