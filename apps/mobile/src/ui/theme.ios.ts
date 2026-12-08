@@ -36,10 +36,10 @@ const GLASS_SHEET_COLORS: ThemeColors = {
  * The colors of a view in a sheet that draws as `look`, or outside any sheet. An opaque sheet
  * holds the system's grouped list as it stands outside a sheet.
  */
-export function useThemeColorsIn(look: SheetLook | undefined): ThemeColors {
+function themeColorsIn(look: SheetLook | undefined): ThemeColors {
   return look === 'glass' ? GLASS_SHEET_COLORS : IOS_COLORS;
 }
 
 export function useThemeColors(): ThemeColors {
-  return useThemeColorsIn(useSheetLook());
+  return themeColorsIn(useSheetLook());
 }
