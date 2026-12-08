@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { useReduceTransparency } from './reduce-transparency';
+import { useSheetLook } from './sheet-look';
 import { useThemeColors } from './theme';
 
 export interface GroupedSectionProps {
@@ -12,8 +13,11 @@ export interface GroupedSectionProps {
 export function GroupedSection({ children, style }: GroupedSectionProps) {
   const colors = useThemeColors();
   const reduceTransparency = useReduceTransparency();
+  const inSheet = useSheetLook() !== undefined;
 
-  if (reduceTransparency) {
+  // In a sheet, rows are the system list's rows there, with no glass of their own: the faint grey
+  // over a glass sheet, the opaque row on an opaque one (SHELL-67.3).
+  if (inSheet || reduceTransparency) {
     return (
       <View
         style={[styles.section, { backgroundColor: colors.surface }, style]}

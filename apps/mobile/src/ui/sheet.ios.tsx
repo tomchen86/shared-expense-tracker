@@ -13,20 +13,47 @@ import {
 } from 'react-native-screens';
 import type { HeaderAction } from './header-actions';
 import type { SheetProps } from './sheet';
+import { SheetLookProvider } from './sheet-look';
 import { useThemeColors } from './theme';
 
-function SheetItem({
-  children,
-  headerHeight,
-  measureDetent,
-  ...screen
-}: ComponentProps<typeof ScreenStackItem> & {
+type SheetItemProps = ComponentProps<typeof ScreenStackItem> & {
   headerHeight: number;
   measureDetent?: boolean;
-}) {
+};
+
+function SheetItem(props: SheetItemProps) {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [contentHeight, setContentHeight] = useState(0);
+  const availableHeight = height - insets.top;
+  const requiredHeight = contentHeight + props.headerHeight + insets.bottom;
+  // Content taller than the available height opens the sheet at full height.
+  const full = contentHeight > 0 && requiredHeight >= availableHeight;
+  return (
+    <SheetLookProvider full={full}>
+      <SheetScreen
+        {...props}
+        contentHeight={contentHeight}
+        onContentHeight={setContentHeight}
+      />
+    </SheetLookProvider>
+  );
+}
+
+function SheetScreen({
+  children,
+  headerHeight,
+  measureDetent,
+  contentHeight,
+  onContentHeight,
+  ...screen
+}: SheetItemProps & {
+  contentHeight: number;
+  onContentHeight: (height: number) => void;
+}) {
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const colors = useThemeColors();
   const availableHeight = height - insets.top;
   const requiredHeight = contentHeight + headerHeight + insets.bottom;
   // RNS sizes a modal's native scroll view to the sheet, while its origin stays
@@ -37,6 +64,15 @@ function SheetItem({
   return (
     <ScreenStackItem
       {...screen}
+      // Transparent on a glass sheet, so the system's glass shows from the title down; RNS draws a
+      // form sheet's content colour over the whole sheet.
+      contentStyle={{ backgroundColor: colors.background }}
+      headerConfig={{
+        ...screen.headerConfig,
+        titleColor: colors.text,
+        backgroundColor: 'transparent',
+        hideShadow: true,
+      }}
       // Invite can replace its one-line placeholder during presentation. Send
       // each measured height to UIKit even if the first fit is already in use.
       sheetAllowedDetents={
@@ -58,7 +94,7 @@ function SheetItem({
         <View
           style={styles.content}
           onLayout={({ nativeEvent }) =>
-            setContentHeight(nativeEvent.layout.height)
+            onContentHeight(nativeEvent.layout.height)
           }
         >
           {children}
@@ -80,7 +116,6 @@ export function Sheet({
   children,
 }: SheetProps) {
   const id = useId();
-  const colors = useThemeColors();
   const [presented, setPresented] = useState(visible);
   useLayoutEffect(() => {
     if (visible) setPresented(true);
@@ -132,7 +167,6 @@ export function Sheet({
           activityState={2}
           stackPresentation="formSheet"
           sheetInitialDetentIndex={0}
-          sheetGrabberVisible
           sheetExpandsWhenScrolledToEdge={false}
           gestureEnabled={dismissible}
           preventNativeDismiss={!dismissible}
@@ -145,12 +179,10 @@ export function Sheet({
           }
           headerConfig={{
             title,
-            titleColor: colors.text,
             hideBackButton: true,
             headerLeftBarButtonItems: button(cancel, 'plain'),
             headerRightBarButtonItems: button(confirm, 'prominent'),
           }}
-          contentStyle={{ backgroundColor: colors.background }}
           style={StyleSheet.absoluteFill}
         >
           {children}

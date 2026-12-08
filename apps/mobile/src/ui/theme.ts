@@ -1,5 +1,6 @@
 import { useColorScheme, type ColorSchemeName } from 'react-native';
 import type { ThemeColors } from './appearance';
+import type { SheetLook } from './sheet-look';
 
 type AndroidColors = Record<keyof ThemeColors, `#${string}`>;
 
@@ -39,4 +40,10 @@ export function colorsForScheme(scheme: ColorSchemeName | null): AndroidColors {
 
 export function useThemeColors(): ThemeColors {
   return colorsForScheme(useColorScheme());
+}
+
+/** The colors of a view in a sheet: Android's sheets add no glass (SHELL-38.1). */
+export function useThemeColorsIn(look: SheetLook | undefined): ThemeColors {
+  void look;
+  return useThemeColors();
 }

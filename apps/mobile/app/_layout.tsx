@@ -2,7 +2,7 @@ import { useColorScheme } from 'react-native';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { InviteLinkSheet } from '../src/sharing/invite-link-sheet';
 import { MoveProvider } from '../src/sharing/move-provider';
-import { formPresentation } from '../src/ui/form-presentation';
+import { formPresentation, sheetLayout } from '../src/ui/form-presentation';
 import { nativeStatusBarStyle } from '../src/ui/appearance';
 import { PhoneLocalData } from '../src/shell/phone-local-data';
 import { TrashProvider } from '../src/ledger/trash-provider';
@@ -16,6 +16,7 @@ function ThemedStack() {
     <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
       <InviteLinkSheet>
         <Stack
+          screenLayout={sheetLayout}
           screenOptions={{
             headerShown: false,
             statusBarStyle: nativeStatusBarStyle(scheme),

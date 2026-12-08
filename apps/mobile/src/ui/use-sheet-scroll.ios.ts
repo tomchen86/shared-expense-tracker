@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useReportSheetHeight } from './sheet-look';
 
 export function useSheetScroll(enabled = true) {
   const { height } = useWindowDimensions();
@@ -14,6 +15,8 @@ export function useSheetScroll(enabled = true) {
     enabled &&
     contentHeight + headerHeight + insets.bottom > height - insets.top;
   const bottomPadding = overflowing ? headerHeight + insets.bottom : 0;
+  // Opened at full height, the sheet is the system's opaque one (SHELL-67.3).
+  useReportSheetHeight(overflowing);
   return {
     screenOptions: enabled
       ? {
