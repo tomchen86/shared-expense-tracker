@@ -41,6 +41,7 @@ import {
   sortOnDateLine,
   sortOptions,
   sortView,
+  sortViews,
 } from './ledger-list-find-app';
 import {
   choosePeriod,
@@ -240,6 +241,7 @@ test("[LEDGER-122.4] puts the sort button on the first date's line only, which f
   ]);
   expect(sortOnDateLine(expensesRoot(), 'Oct 30, 2026')).toBe(true);
   expect(sortOnDateLine(expensesRoot(), 'Oct 29, 2026')).toBe(false);
+  expect(sortViews(expensesRoot())).toHaveLength(1);
 
   await chooseSort(expensesRoot(), 'Oldest First');
 
@@ -249,6 +251,7 @@ test("[LEDGER-122.4] puts the sort button on the first date's line only, which f
   ]);
   expect(sortOnDateLine(expensesRoot(), 'Oct 29, 2026')).toBe(true);
   expect(sortOnDateLine(expensesRoot(), 'Oct 30, 2026')).toBe(false);
+  expect(sortViews(expensesRoot())).toHaveLength(1);
 });
 
 test('[LEDGER-122.4] lists the five orders, marks only the current one, and sorts the cards by the one chosen at once', async () => {

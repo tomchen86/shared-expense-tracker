@@ -1083,12 +1083,17 @@ WHERE iPhone 直向，WHEN 開啟從底部升起的 sheet，the mobile app SHALL
 
 ### Requirement: SHELL-67.3 (manual) iOS 的 sheet 整張是系統的玻璃，沒有桿子
 
-WHERE iOS，the mobile app SHALL 讓從底部升起的 sheet 照系統自己的 sheet 呈現：在支援且未降低透明度的 iOS 上，整張 sheet 從標題那一列到最下面都是系統的 Liquid Glass，依系統外觀調整；標題和 ✕、✓ 等按鈕直接在這片玻璃上，標題那一列沒有自己的底色，和內容之間沒有分隔線，畫面也不在玻璃上畫自己的底色；sheet 裡的區塊和表單的列是系統清單的列在 sheet 裡的半透明灰底，玻璃從裡面透出來，文字、選取標記、分類色盤、成員與金額都清楚可讀，內容上沒有另一層玻璃或模糊；sheet 沒有桿子（grabber）。開了降低透明度時遵守 SHELL-36.1：sheet 和裡面的區塊都不透明。舊版 iOS 使用其原生外觀。畫面底部的 Undo 提示和群組封存的提示是 Liquid Glass 的膠囊。Android 遵守 SHELL-38.1。
+WHERE iOS，the mobile app SHALL 讓從底部升起的 sheet 照系統自己的 sheet 呈現：標題和 ✕、✓ 等按鈕直接在 sheet 上，標題那一列沒有自己的底色，和內容之間沒有分隔線，畫面也不在 sheet 上畫自己的底色；sheet 沒有桿子（grabber）。在支援且未降低透明度的 iOS 上，sheet 比整個可用高度矮時，整張 sheet 從標題那一列到最下面都是系統的 Liquid Glass，依系統外觀調整，sheet 裡的區塊和表單的列是系統清單的列在 sheet 裡的半透明灰底，玻璃從裡面透出來，文字、選取標記、分類色盤、成員與金額都清楚可讀，內容上沒有另一層玻璃或模糊；sheet 開到整個可用高度（SHELL-66.2）時，照系統自己的做法是不透明的 sheet，區塊和列是系統清單在它上面的樣子。開了降低透明度時遵守 SHELL-36.1：sheet 和裡面的區塊都不透明。舊版 iOS 使用其原生外觀。畫面底部的 Undo 提示和群組封存的提示是 Liquid Glass 的膠囊。Android 遵守 SHELL-38.1。
 
 #### Scenario: 表單和清單的 sheet
 
 - **WHEN** iOS 26 沒開降低透明度，在淺色及深色下依序開啟 New Expense、New Group、Rename Member、Members 和 Edit Category，再從支出清單打開 Filters
-- **THEN** 每一張的標題和 ✕、✓ 都直接在 sheet 的玻璃上，標題那一列和內容是同一片玻璃，沒有一條顏色不同的標題列，也沒有分隔線；區塊和列是淡灰的半透明底，看得到後面畫面糊掉的顏色，文字清楚可讀；sheet 上方沒有桿子
+- **THEN** 每一張的標題和 ✕、✓ 都直接在 sheet 上，標題那一列和內容是同一片，沒有一條顏色不同的標題列，也沒有分隔線，sheet 上方沒有桿子；比整個可用高度矮的那幾張是玻璃，區塊和列是淡灰的半透明底，看得到後面畫面糊掉的顏色，文字清楚可讀
+
+#### Scenario: 整個可用高度的 sheet
+
+- **WHEN** iOS 26 沒開降低透明度，文字放到系統最大的輔助使用字級，打開 New Expense 並選了群組，sheet 開到整個可用高度（SHELL-66.2）
+- **THEN** sheet 是系統不透明的 sheet，區塊和列是系統清單在它上面的樣子；標題和 ✕、✓ 仍直接在 sheet 上，沒有標題列的底色和分隔線，沒有桿子
 
 #### Scenario: 不用桿子也能關
 

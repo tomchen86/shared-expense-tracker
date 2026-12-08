@@ -61,7 +61,7 @@ export const EXPENSE_CHANGE = 'Expense change not applied';
 export const GROUP_CHANGE = 'Group change not applied';
 export const UNREADABLE_CHANGE = 'Change not applied';
 
-/** What the button under a group's large title says for `count` changes (GROUPS-170.3). */
+/** What the button in a group's notices says for `count` changes (GROUPS-170.3). */
 export const notApplied = (count: number) =>
   count === 1 ? "1 change wasn't applied" : `${count} changes weren't applied`;
 
@@ -188,7 +188,7 @@ export const aheadStamp = (counter = 0) => ({
 /** The changes of this phone that were not applied and are not dismissed, in order (SYNC-350.1). */
 export const unapplied = () => listUnappliedChanges(appDatabase());
 
-// The button under a group's title
+// The button in a group's notices
 
 /** The button on the group's screen that counts the changes that were not applied, if it shows one. */
 export const notAppliedButton = (group: string): HostView | undefined =>

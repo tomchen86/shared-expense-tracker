@@ -23,7 +23,7 @@ import {
 } from './ledger-expense-list-app';
 import { chooseSort, typeSearch } from './ledger-list-find-app';
 import { capsuleRow, setAmounts } from './ledger-list-filter-app';
-import { choosePeriod } from './ledger-list-period-app';
+import { choosePeriod, emptyPeriodTitle } from './ledger-list-period-app';
 import {
   addGroupExpense,
   archiveGroup,
@@ -1651,6 +1651,31 @@ test('[GROUPS-177.1] keeps the notices above the capsules of a filter, and under
       reviewButton('Brisbane')!,
       capsuleRow(screenOf('Brisbane'))!,
       groupCard('Brisbane', 'Dinner'),
+    ),
+  ).toBe(true);
+});
+
+test('[GROUPS-177.1] keeps the notices above what stands in place of the cards in a period with no expense', async () => {
+  await overridden();
+  await showGroup('Brisbane');
+  await waitFor(() => expect(reviewCount('Brisbane')).toBe(needsReview(1)));
+
+  await choosePeriod('Brisbane', 'Last Month');
+
+  await waitFor(() =>
+    expect(emptyPeriodTitle(screenOf('Brisbane'))).toBe(
+      'No Expenses in September 2026',
+    ),
+  );
+  const [empty] = drawnTexts(
+    screenOf('Brisbane'),
+    'No Expenses in September 2026',
+  );
+  expect(
+    inTreeOrder(
+      balanceButtons('Brisbane')[0],
+      reviewButton('Brisbane')!,
+      empty,
     ),
   ).toBe(true);
 });

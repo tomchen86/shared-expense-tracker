@@ -38,11 +38,11 @@ export const SORT_ORDERS = [
 
 // The sort button
 
-/** What the list in `root` gives the component that draws its sort button, and that component's view. */
-function sortMenu(root: HostView) {
+/** What the list in `root` gives each component that draws a sort button, and that component's view. */
+function sortMenus(root: HostView) {
   return componentsIn(root, (type) => typeof type === 'function')
     .map(({ props, view }) => ({ props: props as MenuFieldProps, view }))
-    .find(
+    .filter(
       ({ props, view }) =>
         props?.label === 'Sort By' &&
         Array.isArray(props.options) &&
@@ -52,8 +52,22 @@ function sortMenu(root: HostView) {
     );
 }
 
+const sortMenu = (root: HostView) => sortMenus(root)[0];
+
 /** The view of the sort button of the list in `root`, if it shows one. */
 export const sortView = (root: HostView) => sortMenu(root)?.view;
+
+const holds = (outer: HostView, inner: HostView) => {
+  for (let node = inner.parent; node; node = node.parent)
+    if (node === outer) return true;
+  return false;
+};
+
+/** The views of every sort button the list in `root` shows: one each, the outermost view that draws it. */
+export function sortViews(root: HostView) {
+  const views = sortMenus(root).map(({ view }) => view!);
+  return views.filter((view) => !views.some((other) => holds(other, view)));
+}
 
 /** What a screen reader reads for the sort button, Sort By, <order>; undefined while the list shows none. */
 export function sortName(root: HostView): string | undefined {
@@ -63,7 +77,8 @@ export function sortName(root: HostView): string | undefined {
 
 /**
  * Whether the sort button of the list in `root` stands on the line of the date heading `date`, at
- * its right (LEDGER-122.4): the closest view that holds both lays them out in a row, the date first.
+ * its right (LEDGER-122.4): the closest view that holds both lays them out in a row, the date
+ * first in a `row` and last in a `row-reverse`.
  */
 export function sortOnDateLine(root: HostView, date: string) {
   const sort = sortView(root);
@@ -78,10 +93,11 @@ export function sortOnDateLine(root: HostView, date: string) {
   while (line && !holdingHeading.has(line)) line = line.parent;
   if (line === null) return false;
   const inLine = line.queryAll(() => true);
-  return (
-    StyleSheet.flatten(line.props.style)?.flexDirection === 'row' &&
-    inLine.indexOf(heading) < inLine.indexOf(sort)
-  );
+  const dateFirst = inLine.indexOf(heading) < inLine.indexOf(sort);
+  const direction = StyleSheet.flatten(line.props.style)?.flexDirection;
+  return direction === 'row'
+    ? dateFirst
+    : direction === 'row-reverse' && !dateFirst;
 }
 
 /** Waits until the sort button of the list in `root()` is read as Sort By, `order`. */
@@ -123,7 +139,7 @@ export async function chooseSort(root: HostView, order: string) {
   await settle();
 }
 
-// The line above the cards
+// The first date's line
 
 // The digits are grouped as the phone's region groups them: 1,000 items, 1.000 items.
 const COUNT = /^\d[\d.,\s'’]* items?$/;
@@ -148,7 +164,7 @@ export const countView = (root: HostView): HostView | undefined =>
       !inTotal(view, root),
   )[0];
 
-/** How many expenses the line above the cards says the list holds, such as 22 items; undefined while it says none. */
+/** How many expenses the first date's line says the list holds, such as 22 items; undefined while it says none. */
 export const listCount = (root: HostView) => {
   const view = countView(root);
   return view === undefined ? undefined : asRead(textOf(view));

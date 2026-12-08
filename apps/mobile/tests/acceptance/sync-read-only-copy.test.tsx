@@ -24,18 +24,22 @@ import {
   expectMembers,
   goBackFrom,
   isOpen,
+  largeTitle,
   lastAlertButtonStyles,
   lastAlertCancelable,
   longPressLargeTitle,
   openGroup,
   openMembers,
   pressAlertButton,
+  screenOf,
   textsOn,
 } from './group-details-app';
+import { balanceButtons } from './group-balances-app';
 import {
   expectForm,
   fillForm,
   formTitle,
+  inTreeOrder,
   openEditExpense,
   openNewExpense,
   press,
@@ -45,6 +49,7 @@ import {
 import {
   card,
   detailLines,
+  drawnTexts,
   linesIn,
   openDetails,
   shownInOrder,
@@ -454,6 +459,26 @@ describe('GROUPS-155.4', () => {
       ]),
     );
     expect(textsOn('Brisbane')).not.toContain(READ_ONLY);
+  });
+
+  test('[GROUPS-155.4] [GROUPS-177.1] says why a copy with an expense is read-only under your net balance, above its cards', async () => {
+    await startSynced(GROUPS);
+    await withLunch();
+
+    await copyIsOpen();
+
+    const [period] = drawnTexts(screenOf('Brisbane'), 'Group Total');
+    const [banner] = drawnTexts(screenOf('Brisbane'), NO_MEMBER_BANNER);
+    expect(
+      inTreeOrder(
+        largeTitle('Brisbane')!,
+        period,
+        balanceButtons('Brisbane')[0],
+        banner,
+        contentButton('Brisbane', DELETE_COPY),
+        groupCard('Brisbane', 'Lunch'),
+      ),
+    ).toBe(true);
   });
 
   test('[GROUPS-155.4] [SYNC-330.2] says that another phone took the place of this one, when the API said so as it refused the phone', async () => {

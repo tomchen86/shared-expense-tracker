@@ -2699,7 +2699,7 @@ WHERE iPhone 或 Android 手機，WHILE 群組有別支手機刪的、這支手�
 
 ### Requirement: GROUPS-177.1 群組的畫面上的提示在你的淨額下面
 
-The mobile app SHALL 把群組的畫面上的提示放在同一處，依各自的先後由上而下排列：SYNC-75.2 和 SYNC-83.2 的那兩句話、SYNC-317.2 的那一句（sync），GROUPS-107.3、GROUPS-170.3 和 GROUPS-130.2 的按鈕，唯讀副本的橫幅和「Delete Copy」（GROUPS-155.4、GROUPS-157.1），封存群組的提示和「Restore Group」（GROUPS-55.3）。畫面上有你的淨額（GROUPS-69.4）時，提示在它的下面；沒有時，也就是群組沒有不在垃圾桶裡的支出，或畫面在搜尋中（LEDGER-126.2），提示在大標題（GROUPS-100.1）下面。提示都在膠囊列（LEDGER-133.2）、第一個日期那一行（LEDGER-122.4）和卡片的上面，跟著卡片一起捲動。大標題和期間列（GROUPS-68.7）之間 SHALL 沒有別的東西。
+The mobile app SHALL 把群組的畫面上的提示放在同一處，依各自的先後由上而下排列：SYNC-75.2 和 SYNC-83.2 的那兩句話、SYNC-317.2 的那一句（sync），GROUPS-107.3、GROUPS-170.3 和 GROUPS-130.2 的按鈕，唯讀副本的橫幅和「Delete Copy」（GROUPS-155.4、GROUPS-157.1），封存群組的提示和「Restore Group」（GROUPS-55.3）。畫面上有你的淨額（GROUPS-69.4）時，提示在它的下面；沒有時，也就是群組沒有不在垃圾桶裡的支出，或畫面在搜尋中（LEDGER-126.2），提示在大標題（GROUPS-100.1）下面。提示都在膠囊列（LEDGER-133.2）、第一個日期那一行（LEDGER-122.4）和卡片的上面；沒有卡片時，也在卡片的位置上的說明的上面，也就是 LEDGER-116.3 的「No Expenses in <期間>」、LEDGER-138.1 和 LEDGER-127.2 的提示，和 GROUPS-20.2 的「No expenses in this group yet.」。提示跟著卡片一起捲動。大標題和期間列（GROUPS-68.7）之間 SHALL 沒有別的東西。
 
 #### Scenario: 有支出的群組
 
@@ -2710,6 +2710,11 @@ The mobile app SHALL 把群組的畫面上的提示放在同一處，依各自�
 
 - **WHEN** 接著在 Brisbane 的畫面開了 Amount 的 Min「50」的篩選
 - **THEN** 「You owe: $30.00」下面是「1 expense needs review」，再下面是膠囊列，然後是「Oct 30, 2026」
+
+#### Scenario: 沒有支出的月份
+
+- **WHEN** 在第一個情境的 Brisbane 的畫面把期間換成 Last Month
+- **THEN** 「You owe: $30.00」下面是「1 expense needs review」，再下面是「No Expenses in September 2026」
 
 #### Scenario: 封存的群組
 

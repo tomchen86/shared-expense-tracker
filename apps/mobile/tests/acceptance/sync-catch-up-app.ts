@@ -99,7 +99,7 @@ export async function waits(
 }
 
 /**
- * The lines the group's screen shows under its title about its sync, top to bottom. They
+ * The lines the group's screen shows in its notices about its sync, top to bottom. They
  * are read through the phone's own modules: a plain `requireActual` gives those of the
  * phone started last, and what a sync's end decided is kept in memory (SYNC-315.1, SYNC-316.2).
  */

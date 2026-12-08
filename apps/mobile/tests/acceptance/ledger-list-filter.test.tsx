@@ -1458,7 +1458,7 @@ test('[LEDGER-133.2] [LEDGER-126.2] keeps the capsule row on top during a search
   ).toBe(true);
 });
 
-// The count on the line above the cards
+// The count on the first date's line
 
 test('[LEDGER-137.1] [LEDGER-122.4] shows how many expenses the filter leaves, at the left of the sort button, and no count without a filter', async () => {
   await startExpenses();

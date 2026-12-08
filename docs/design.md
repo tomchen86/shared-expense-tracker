@@ -65,7 +65,7 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 | `AddButton` | 自己畫，底是 `GlassSurface` | Reminders 裡一個空的列表（26.5） | SHELL-41.1、SHELL-42.1、SHELL-44.1、SHELL-45.1 |
 | `SwipeAction` | 自己畫 | 未定 | SHELL-69.1、SHELL-70.1 |
 | `InviteAction` | React Native 的 `Button` | 未定 | |
-| `GroupedSection` | 自己畫 | Settings 的首頁的區塊（26.5）。在 sheet 裡：UIKit 的 inset grouped 清單放在 sheet 裡的列（26.5），參考檔 `sim26-rows-in-sheet__uikit-inset-grouped-list-in-sheet.png` | SHELL-35.1、SHELL-36.1、SHELL-67.3 |
+| `GroupedSection` | 自己畫 | Settings 的首頁的區塊（26.5）。在 sheet 裡：UIKit 的對照 app 裡，inset grouped 清單放在 sheet 裡的列（26.5），參考檔 `sim26-rows-in-sheet__uikit-inset-grouped-list-in-sheet.png` | SHELL-35.1、SHELL-36.1、SHELL-67.3 |
 | `GlassSurface` | 系統 | 未定 | SHELL-36.1 |
 | `FadeText` | 自己畫 | 沒有：原廠顯示「…」 | SHELL-68.1 |
 | `CategoryChart` | 自己畫 | 未定 | |

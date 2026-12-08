@@ -32,7 +32,7 @@ export const USE_MINE = 'Use Mine';
 /** What a screen reader reads after the button that counts the expenses to review (GROUPS-107.3). */
 export const REVIEW_HINT = 'Opens the first one';
 
-/** What the button under a group's large title says when `count` of its expenses need review (GROUPS-107.3). */
+/** What the button in a group's notices says when `count` of its expenses need review (GROUPS-107.3). */
 export const needsReview = (count: number) =>
   count === 1 ? '1 expense needs review' : `${count} expenses need review`;
 
@@ -80,7 +80,7 @@ export async function moneyOf(
   };
 }
 
-// Cards and the number under a group's title
+// Cards and the number in a group's notices
 
 /** The titles of the cards on the group's screen that show the mark, top to bottom. */
 export const markedOn = (group: string) =>

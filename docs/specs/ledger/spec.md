@@ -3832,7 +3832,7 @@ WHILE 支出清單或群組的畫面在搜尋中（LEDGER-125.2），the mobile 
 #### Scenario: 結束之後
 
 - **WHEN** 結束搜尋
-- **THEN** 期間列是「October 2026」，總額是今天兩筆的總和，那一行只有排序鈕
+- **THEN** 期間列是「October 2026」，總額是今天兩筆的總和，第一個日期那一行只有日期和排序鈕
 
 #### Scenario: 自訂範圍
 
@@ -4414,7 +4414,7 @@ WHILE 支出清單或群組的畫面有篩選、不在搜尋中而且有卡片�
 #### Scenario: 清除之後
 
 - **WHEN** 按 Filters 的「Clear Filters」
-- **THEN** 那一行只有排序鈕
+- **THEN** 第一個日期那一行只有日期和排序鈕
 
 #### Scenario: 只算期間裡的
 
@@ -5294,7 +5294,7 @@ WHEN 使用者在可能重複的支出的明細按「Delete This Expense」，th
 #### Scenario: 按下
 
 - **WHEN** Supper 是可能重複的支出、對象是 Dinner 時，在 Brisbane 的畫面點 Supper 的卡片，在它的明細按「Delete This Expense」
-- **THEN** 沒有跳出確認；返回 Brisbane 的畫面，Groups 分頁的堆疊由下而上是「Groups」根畫面和「Brisbane」，畫面底部顯示「Deleted from Brisbane」；Brisbane 的畫面只有 Dinner 的卡片，它沒有「Possible duplicate」，大標題下面沒有需要確認的筆數；Brisbane 的 Deleted Expenses 只有 Supper
+- **THEN** 沒有跳出確認；返回 Brisbane 的畫面，Groups 分頁的堆疊由下而上是「Groups」根畫面和「Brisbane」，畫面底部顯示「Deleted from Brisbane」；Brisbane 的畫面只有 Dinner 的卡片，它沒有「Possible duplicate」，畫面上沒有需要確認的筆數；Brisbane 的 Deleted Expenses 只有 Supper
 
 #### Scenario: 只刪這一筆
 

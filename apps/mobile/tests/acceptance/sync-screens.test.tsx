@@ -4,19 +4,30 @@ import {
   addCategory,
   addExpense,
   editExpense,
+  inTreeOrder,
   restart,
 } from './ledger-expense-app';
-import { shownInOrder } from './ledger-expense-list-app';
+import { drawnTexts, shownInOrder } from './ledger-expense-list-app';
 import { leaveAndComeBack } from './ledger-list-period-app';
-import { addGroupExpense, archiveGroup } from './ledger-group-expense-app';
+import {
+  addGroupExpense,
+  archiveGroup,
+  groupCard,
+} from './ledger-group-expense-app';
 import { deleteByAction, expectCards } from './ledger-trash-app';
 import {
   READ_ONLY,
   openArchivedGroup,
   openArchivedGroups,
 } from './group-archive-app';
-import { showGroup } from './group-balances-app';
-import { alertsShown, goBackFrom, textsOn } from './group-details-app';
+import { balanceButtons, showGroup } from './group-balances-app';
+import {
+  alertsShown,
+  goBackFrom,
+  largeTitle,
+  screenOf,
+  textsOn,
+} from './group-details-app';
 import {
   apiRefusesNext,
   fetchCalls,
@@ -623,6 +634,48 @@ describe('SYNC-75.2', () => {
 
     await waitFor(() => expect(textsOn('Brisbane')).toContain(UPDATE_NOTICE));
     expect(textsOn('Brisbane')).toContain('Lunch');
+  });
+
+  test('[SYNC-75.2] [GROUPS-177.1] says so under your net balance on a group with an expense, in one place with the notice of an archived group', async () => {
+    await startSynced();
+    const brisbane = await groupId('Brisbane');
+    otherPhoneUploads(brisbane, await lunchCreated());
+    otherPhoneUploadsUnderEpoch2(brisbane, '02');
+    const from = mark();
+    await leaveAndComeBack();
+    await expectRequests(from, [download(brisbane)]);
+
+    await showGroup('Brisbane');
+
+    await waitFor(() => expect(textsOn('Brisbane')).toContain(UPDATE_NOTICE));
+    const [period] = drawnTexts(screenOf('Brisbane'), 'Group Total');
+    const [notice] = drawnTexts(screenOf('Brisbane'), UPDATE_NOTICE);
+    expect(
+      inTreeOrder(
+        largeTitle('Brisbane')!,
+        period,
+        balanceButtons('Brisbane')[0],
+        notice,
+        groupCard('Brisbane', 'Lunch'),
+      ),
+    ).toBe(true);
+
+    await goBackFrom('Brisbane');
+    await archiveGroup('Brisbane');
+    await openArchivedGroups();
+    await openArchivedGroup('Brisbane');
+
+    await waitFor(() => expect(textsOn('Brisbane')).toContain(READ_ONLY));
+    const [archivedNotice] = drawnTexts(screenOf('Brisbane'), UPDATE_NOTICE);
+    const [readOnly] = drawnTexts(screenOf('Brisbane'), READ_ONLY);
+    expect(
+      inTreeOrder(
+        balanceButtons('Brisbane')[0],
+        archivedNotice,
+        readOnly,
+        groupCard('Brisbane', 'Lunch'),
+      ),
+    ).toBe(true);
   });
 
   test('[SYNC-75.2] does not say so at an event in a key epoch it has no key for, when it knows the ciphertext', async () => {

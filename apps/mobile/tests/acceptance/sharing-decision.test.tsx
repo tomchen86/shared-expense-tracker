@@ -5,6 +5,7 @@ import {
   alertsShown,
   expectClosed,
   expectMembers,
+  largeTitle,
   lastAlertButtons,
   membersButton,
   membersShown,
@@ -17,14 +18,15 @@ import {
   tapMember,
   textsOn,
 } from './group-details-app';
-import { showGroup } from './group-balances-app';
-import { editExpense, restart } from './ledger-expense-app';
+import { balanceButtons, showGroup } from './group-balances-app';
+import { editExpense, inTreeOrder, restart } from './ledger-expense-app';
 import {
+  drawnTexts,
   holdTransactions,
   linesIn,
   shownInOrder,
 } from './ledger-expense-list-app';
-import { archiveGroup } from './ledger-group-expense-app';
+import { archiveGroup, groupCard } from './ledger-group-expense-app';
 import {
   apiAnswersNext,
   goOffline,
@@ -275,7 +277,7 @@ async function inMembersWithATakeover() {
 }
 
 describe('GROUPS-130.2', () => {
-  test('[GROUPS-130.2] counts the requests to join under the title of a shared ledger, as a button that says where it leads', async () => {
+  test("[GROUPS-130.2] counts the requests to join on a shared ledger's screen, as a button that says where it leads", async () => {
     await startWithInvite();
     await asks();
     await syncs();
@@ -292,6 +294,27 @@ describe('GROUPS-130.2', () => {
     await syncs();
 
     await expectJoinCount('Brisbane', 2);
+  });
+
+  test('[GROUPS-130.2] [GROUPS-177.1] puts the button, when it is the only notice, under your net balance and above the cards', async () => {
+    await startWithInvite();
+    await addDinner();
+    await asks();
+    await syncs();
+    await tapTab('Groups');
+    await openGroup('Brisbane');
+
+    await expectJoinCount('Brisbane', 1);
+    const [period] = drawnTexts(screenOf('Brisbane'), 'Group Total');
+    expect(
+      inTreeOrder(
+        largeTitle('Brisbane')!,
+        period,
+        balanceButtons('Brisbane')[0],
+        joinButton('Brisbane')!,
+        groupCard('Brisbane', 'Dinner'),
+      ),
+    ).toBe(true);
   });
 
   test('[GROUPS-130.2] opens Members, with the requests in it, when the button is pressed', async () => {
