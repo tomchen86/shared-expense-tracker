@@ -1081,7 +1081,7 @@ WHERE iPhone 直向，WHEN 開啟從底部升起的 sheet，the mobile app SHALL
 - **WHEN** 打開 Members、Balances、Manage Categories 或支出表單
 - **THEN** 高度有對應的內容用途；完整支出表單可以使用較高的 sheet，少量內容不僅為了填滿螢幕而拉高
 
-### Requirement: SHELL-67.3 (manual) iOS 的 sheet 照系統呈現：沒有標題列和桿子，比整個可用高度矮時是玻璃
+### Requirement: SHELL-67.3 (manual) iOS 的 sheet 照系統呈現：標題列沒有底色，沒有桿子，比整個可用高度矮時是玻璃
 
 WHERE iOS，the mobile app SHALL 讓從底部升起的 sheet 照系統自己的 sheet 呈現：標題和 ✕、✓ 等按鈕直接在 sheet 上，標題那一列沒有自己的底色，和內容之間沒有分隔線，畫面也不在 sheet 上畫自己的底色；sheet 沒有桿子（grabber）。在支援且未降低透明度的 iOS 上，sheet 比整個可用高度矮時，整張 sheet 從標題那一列到最下面都是系統的 Liquid Glass，依系統外觀調整，sheet 裡的區塊和表單的列是系統清單的列在 sheet 裡的半透明灰底，玻璃從裡面透出來，文字、選取標記、分類色盤、成員與金額都清楚可讀，內容上沒有另一層玻璃或模糊；sheet 開到整個可用高度（SHELL-66.2）時，照系統自己的做法是不透明的 sheet，區塊和列是系統清單在它上面的樣子。開了降低透明度時遵守 SHELL-36.1：sheet 和裡面的區塊都不透明。舊版 iOS 使用其原生外觀。畫面底部的 Undo 提示和群組封存的提示是 Liquid Glass 的膠囊。Android 遵守 SHELL-38.1。
 
