@@ -45,6 +45,7 @@ import {
   memberIds,
   noAnswerTo,
   opened,
+  refusals,
   requestHolds,
   secureStoreEntry,
   sent,
@@ -52,6 +53,7 @@ import {
   setApiTime,
   storedEvents,
   restart,
+  send,
   setClock,
   sync,
   takeKey,
@@ -62,6 +64,7 @@ import {
   uploads,
   utf8,
   whenAnswered,
+  withAfterTransaction,
   type Phone,
   type Sent,
 } from './sync-loop-app';
@@ -1507,6 +1510,337 @@ describe('SHARING-326.1', () => {
     expect(await chunksBy(taylor, from)).toBe(0);
     expect(await takeoversBy(taylor, from)).toEqual([]);
     expect(await isMemberDevice(brisbane, D)).toBe(true);
+  });
+});
+
+describe('SHARING-395.1', () => {
+  test('[SHARING-395.1] does a takeover over when a chunk of its snapshot is refused for the clock: the new phone takes the member over, and every phone applies its events', async () => {
+    const world = await newPhoneAsks();
+    const { invite, taylor, brisbane, A, D, N, newer, request } = world;
+    const from = mark();
+    // Once the sync before the takeover has its answer, and before the stamps are taken,
+    // the phone's clock is 12 minutes ahead.
+    whenAnswered('GET', async () => setClock(taylor, LATER + 12 * MINUTE));
+
+    expect(await approve(invite, request)).toEqual(APPROVED);
+
+    const chunks = (await sentBy(taylor, from)).filter(
+      ({ method, path }) => method === 'PUT' && path.includes('/snapshots/'),
+    );
+    expect(
+      chunks.map(({ path, status }) => [path.split('/')[6], status]),
+    ).toEqual([
+      ['0', 401],
+      ['0', 200],
+    ]);
+    const [refused, stored] = chunks.map(({ path }) => path.split('/')[4]);
+    expect(stored).not.toBe(refused);
+    const takeovers = await takeoversBy(taylor, from);
+    expect(takeovers).toHaveLength(1);
+    expect(takeovers[0].snapshotId).toBe(stored);
+    const stamps = eventsOf(
+      takeovers[0],
+      world,
+      keyOf(taylor, brisbane, 2),
+    ).map((event) => event!.stamp);
+    expect(stamps).toHaveLength(2);
+    for (const stamp of stamps) {
+      expect(stamp.device).toBe(A);
+      expect(stamp.ms).toBeGreaterThanOrEqual(LATER);
+      expect(stamp.ms - LATER).toBeLessThanOrEqual(5 * MINUTE);
+    }
+    expect(await isMemberDevice(brisbane, N)).toBe(true);
+    expect(await isMemberDevice(brisbane, D)).toBe(false);
+    expect(await ask(newer, invite)).toMatchObject({ outcome: 'joined' });
+    await sync(taylor);
+    await sync(newer);
+    expect(await refusals(taylor)).toEqual([]);
+    expect(await refusals(newer)).toEqual([]);
+    expect(await userOf(taylor, 'Dana')).toBe(newer.identity.userId);
+    expect(await userOf(newer, 'Dana')).toBe(newer.identity.userId);
+  });
+
+  /** The snapshots whose chunks the phone has uploaded since `from`, in order, and how each chunk went. */
+  const chunksOf = async (phone: Phone, from: number) =>
+    (await sentBy(phone, from))
+      .filter(
+        ({ method, path }) => method === 'PUT' && path.includes('/snapshots/'),
+      )
+      .map(({ path, status }) => ({
+        snapshotId: path.split('/')[4],
+        index: Number(path.split('/')[6]),
+        status,
+      }));
+
+  /** The new group key a takeover carries, as Taylor's phone finds it in its own box. */
+  const keyIn = async (
+    takeover: SentTakeover,
+    { taylor, brisbane, key, A }: Joined,
+  ) => {
+    const held = (await openedRotationBox(taylor, takeover, A, {
+      groupId: brisbane,
+      previous: key,
+    })) as { keys: { epoch: number; key: string }[] };
+    expect(held.keys).toHaveLength(1);
+    expect(held.keys[0].epoch).toBe(2);
+    return held.keys[0].key;
+  };
+
+  const later = (
+    a: { ms: number; counter: number },
+    b: { ms: number; counter: number },
+  ) => a.ms > b.ms || (a.ms === b.ms && a.counter > b.counter);
+
+  test('[SHARING-395.1] prepares the takeover anew when the takeover itself is refused for the clock: another snapshot, another new key, and boxes and events made with that key', async () => {
+    const world = await newPhoneAsks();
+    const { invite, taylor, brisbane, A, D, N, newer, request } = world;
+    const from = mark();
+    // The snapshot is stored; before the takeover is signed, the clock is 12 minutes ahead.
+    whenAnswered('PUT', async () => setClock(taylor, LATER + 12 * MINUTE));
+
+    expect(await approve(invite, request)).toEqual(APPROVED);
+
+    const chunks = await chunksOf(taylor, from);
+    expect(chunks.map(({ index, status }) => [index, status])).toEqual([
+      [0, 200],
+      [0, 200],
+    ]);
+    expect(chunks[1].snapshotId).not.toBe(chunks[0].snapshotId);
+    expect(
+      (await sentBy(taylor, from))
+        .filter((each) => pathOf(each).endsWith('/takeover'))
+        .map(({ status, timestamp }) => [status, timestamp]),
+    ).toEqual([
+      [401, String(LATER + 12 * MINUTE)],
+      [200, String(LATER)],
+    ]);
+    const takeovers = await takeoversBy(taylor, from);
+    expect(takeovers).toHaveLength(2);
+    const [first, second] = takeovers;
+    expect(first.snapshotId).toBe(chunks[0].snapshotId);
+    expect(second.snapshotId).toBe(chunks[1].snapshotId);
+    expect(second.request).toBe(first.request);
+    expect(second.epoch).toBe(2);
+    expect(second.remove).toEqual([D]);
+    expect(second.boxes.map(({ deviceId: to }) => to)).toEqual([A]);
+    // Another key than the first takeover's, in the box of the phone that stays and in
+    // the new phone's box alike, and it is the one the phone keeps.
+    const firstKey = await keyIn(first, world);
+    const secondKey = await keyIn(second, world);
+    expect(secondKey).not.toBe(firstKey);
+    const handed = (await openedBox(newer, invite, {
+      groupId: brisbane,
+      epoch: 2,
+      senderKey: second.senderKey,
+      box: second.box,
+    })) as { keys: { epoch: number; key: string }[] };
+    expect(handed.keys.at(-1)).toEqual({ epoch: 2, key: secondKey });
+    expect(toHex(keyOf(taylor, brisbane, 2))).toBe(secondKey);
+    // Its events open under that key and under no other, and their stamps are new.
+    expect(eventsOf(second, world, fromHex(firstKey))).toEqual([
+      undefined,
+      undefined,
+    ]);
+    const before = eventsOf(first, world, fromHex(firstKey)).map(
+      (event) => event!.stamp,
+    );
+    const stamps = eventsOf(second, world, fromHex(secondKey)).map(
+      (event) => event!.stamp,
+    );
+    expect(stamps).toHaveLength(2);
+    for (const stamp of stamps) {
+      expect(stamp).toMatchObject({ ms: LATER, device: A });
+      for (const earlier of before) expect(later(stamp, earlier)).toBe(true);
+    }
+    expect(await isMemberDevice(brisbane, N)).toBe(true);
+    expect(await isMemberDevice(brisbane, D)).toBe(false);
+    expect(await ask(newer, invite)).toMatchObject({ outcome: 'joined' });
+    await sync(taylor);
+    await sync(newer);
+    expect(await refusals(taylor)).toEqual([]);
+    expect(await refusals(newer)).toEqual([]);
+    expect(await userOf(taylor, 'Dana')).toBe(newer.identity.userId);
+    expect(await userOf(newer, 'Dana')).toBe(newer.identity.userId);
+  });
+
+  test('[SHARING-395.1] finds the phones that stay again when it prepares the takeover anew: a phone that came in since gets a box with the new key', async () => {
+    const world = await danaIn();
+    const { invite, taylor, dana, brisbane, key, A, D, ids } = world;
+    const evan = await phoneOf('Evan', invite);
+    const E = await asks(evan, invite, { memberId: ids.Casey });
+    const asked = await newPhoneAsks(world);
+    const from = mark();
+    // The snapshot is stored. Before the takeover is sent, Dana's phone approves Evan's as
+    // Casey and Taylor's phone syncs; then its clock is 12 minutes ahead.
+    whenAnswered('PUT', async () => {
+      await sync(dana);
+      const evans = (
+        await on(dana, () =>
+          dana.sharing.listReceivedJoinRequests(dana.database, brisbane),
+        )
+      ).find(({ deviceId: by }) => by === E)!;
+      expect(
+        await on(dana, () =>
+          dana.sharing.approveJoinRequest(dana.database, brisbane, evans),
+        ),
+      ).toEqual(APPROVED);
+      await sync(taylor);
+      setClock(taylor, LATER + 12 * MINUTE);
+    });
+
+    expect(await approve(invite, asked.request)).toEqual(APPROVED);
+
+    const takeovers = await takeoversBy(taylor, from);
+    expect(takeovers).toHaveLength(2);
+    const [first, second] = takeovers;
+    expect(first.boxes.map(({ deviceId: to }) => to)).toEqual([A]);
+    expect(second.boxes.map(({ deviceId: to }) => to).sort()).toEqual(
+      [A, E].sort(),
+    );
+    expect(second.remove).toEqual([D]);
+    expect(second.snapshotId).not.toBe(first.snapshotId);
+    const secondKey = await keyIn(second, world);
+    expect(secondKey).not.toBe(await keyIn(first, world));
+    expect(
+      await openedRotationBox(evan, second, E, {
+        groupId: brisbane,
+        previous: key,
+      }),
+    ).toEqual({ keys: [{ epoch: 2, key: secondKey }] });
+    expect(
+      eventsOf(second, world, fromHex(secondKey)).every(
+        (event) => event !== undefined,
+      ),
+    ).toBe(true);
+    expect(await isMemberDevice(brisbane, asked.N)).toBe(true);
+    expect(await isMemberDevice(brisbane, D)).toBe(false);
+    expect(await isMemberDevice(brisbane, E)).toBe(true);
+  });
+
+  /** The takeover requests the phone has sent since `from`: how each went and the request time it was signed with. */
+  const takeoverRequestsBy = async (phone: Phone, from: number) =>
+    (await sentBy(phone, from))
+      .filter((each) => pathOf(each).endsWith('/takeover'))
+      .map(({ status, timestamp }) => [status, timestamp]);
+
+  /**
+   * A request of Taylor's phone that is no request of the takeover: a download of the
+   * group's events. Sent while the phone's clock is wrong, it is refused for the clock,
+   * and the phone takes the API's time (SHARING-27.2).
+   */
+  const anotherRequest = async ({ taylor, brisbane }: Joined) => {
+    const from = mark();
+    await send(taylor, 'GET', `/groups/${brisbane}/events?after=0`);
+    expect((await sentBy(taylor, from)).map(({ status }) => status)).toEqual([
+      401, 200,
+    ]);
+  };
+
+  /** The new phone finds it has taken Dana over, and both phones apply everything they receive. */
+  async function expectTakenOver({
+    invite,
+    taylor,
+    brisbane,
+    D,
+    N,
+    newer,
+  }: Asked) {
+    expect(await isMemberDevice(brisbane, N)).toBe(true);
+    expect(await isMemberDevice(brisbane, D)).toBe(false);
+    expect(await ask(newer, invite)).toMatchObject({ outcome: 'joined' });
+    await sync(taylor);
+    await sync(newer);
+    expect(await refusals(taylor)).toEqual([]);
+    expect(await refusals(newer)).toEqual([]);
+    expect(await userOf(taylor, 'Dana')).toBe(newer.identity.userId);
+    expect(await userOf(newer, 'Dana')).toBe(newer.identity.userId);
+  }
+
+  test('[SHARING-395.1] does a takeover over before it uploads the snapshot when another request has corrected the time difference since the stamps were taken, though no request of the takeover is refused', async () => {
+    const world = await newPhoneAsks();
+    const { taylor, brisbane, A, request } = world;
+    const from = mark();
+    whenAnswered('GET', async () => setClock(taylor, LATER + 12 * MINUTE));
+    // Once a transaction has taken stamps by the clock that is 12 minutes ahead, and before
+    // the phone goes on to the snapshot's first chunk, another request of the phone is
+    // refused for the clock: from then on the phone's time difference is right.
+    let corrected = false;
+    const database = withAfterTransaction(taylor.database, async () => {
+      if (corrected) return;
+      const [seen] = await taylor.database.all<{ ms: number }>(
+        'SELECT ms FROM sync_clock',
+      );
+      if (!seen || seen.ms < LATER + 12 * MINUTE) return;
+      corrected = true;
+      await anotherRequest(world);
+    });
+
+    expect(
+      await on(taylor, () =>
+        taylor.sharing.approveJoinRequest(database, brisbane, request),
+      ),
+    ).toEqual(APPROVED);
+
+    expect(corrected).toBe(true);
+    // Nothing of the takeover was refused, and only the snapshot it did over went up.
+    expect(
+      (await chunksOf(taylor, from)).map(({ index, status }) => [
+        index,
+        status,
+      ]),
+    ).toEqual([[0, 200]]);
+    expect(await takeoverRequestsBy(taylor, from)).toEqual([
+      [200, String(LATER)],
+    ]);
+    const [takeover] = await takeoversBy(taylor, from);
+    const stamps = eventsOf(takeover, world, keyOf(taylor, brisbane, 2)).map(
+      (event) => event!.stamp,
+    );
+    expect(stamps).toHaveLength(2);
+    for (const stamp of stamps) {
+      expect(stamp.device).toBe(A);
+      expect(stamp.ms).toBeGreaterThanOrEqual(LATER);
+      expect(stamp.ms - LATER).toBeLessThanOrEqual(5 * MINUTE);
+    }
+    await expectTakenOver(world);
+  });
+
+  test('[SHARING-395.1] does a takeover over before it sends the takeover when another request has corrected the time difference since the stamps were taken: the first key and the first events are never sent', async () => {
+    const world = await newPhoneAsks();
+    const { taylor, brisbane, A, D, request, invite } = world;
+    const from = mark();
+    // The snapshot is stored. Before the takeover is sent, the clock is 12 minutes ahead
+    // and another request of the phone is refused for it.
+    whenAnswered('PUT', async () => {
+      setClock(taylor, LATER + 12 * MINUTE);
+      await anotherRequest(world);
+    });
+
+    expect(await approve(invite, request)).toEqual(APPROVED);
+
+    const chunks = await chunksOf(taylor, from);
+    expect(chunks.map(({ index, status }) => [index, status])).toEqual([
+      [0, 200],
+      [0, 200],
+    ]);
+    expect(chunks[1].snapshotId).not.toBe(chunks[0].snapshotId);
+    expect(await takeoverRequestsBy(taylor, from)).toEqual([
+      [200, String(LATER)],
+    ]);
+    const [takeover] = await takeoversBy(taylor, from);
+    expect(takeover.snapshotId).toBe(chunks[1].snapshotId);
+    expect(takeover.remove).toEqual([D]);
+    expect(toHex(keyOf(taylor, brisbane, 2))).toBe(
+      await keyIn(takeover, world),
+    );
+    const stamps = eventsOf(takeover, world, keyOf(taylor, brisbane, 2)).map(
+      (event) => event!.stamp,
+    );
+    expect(stamps).toHaveLength(2);
+    for (const stamp of stamps) {
+      expect(stamp).toMatchObject({ ms: LATER, device: A });
+    }
+    await expectTakenOver(world);
   });
 });
 

@@ -1269,6 +1269,22 @@ describe('GROUPS-175.2', () => {
     await expectNewDeleted('Brisbane', '1');
   });
 
+  test('[GROUPS-175.2] counts again an expense it saw and restored itself from Deleted Expenses when another phone deletes it again', async () => {
+    await startShared();
+    const brisbane = await groupId('Brisbane');
+    const { dinner } = await dinnerLunchAndTaxi();
+    await receive(brisbane, trashedByOther(dinner, LATER + 1000));
+    // Opening Deleted Expenses to restore it is what makes it seen.
+    await restoreFromDeleted('Brisbane', 'Dinner');
+    await expectNewDeleted('Brisbane');
+
+    await receive(brisbane, trashedByOther(dinner, LATER + 2000));
+
+    await expectNewDeleted('Brisbane', '1');
+    await openDeletedExpenses('Brisbane');
+    await expectDeleted(['Dinner']);
+  });
+
   test('[GROUPS-175.2] counts nothing for an expense another phone deleted and restored before the list was opened', async () => {
     await startShared();
     const brisbane = await groupId('Brisbane');

@@ -75,6 +75,8 @@ import {
   noAnswerTo,
   plant,
   recordWith,
+  seenMark,
+  seenSince,
   sendSnapshot,
   sentSnapshot,
   sorted,
@@ -265,8 +267,8 @@ describe('SYNC-121.1', () => {
   });
 });
 
-describe('SYNC-122.1', () => {
-  test('[SYNC-122.1] reports that there is none when the API says so', async () => {
+describe('SYNC-122.2', () => {
+  test('[SYNC-122.2] reports that there is none when the API says so', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const c = await newcomer(setup);
     await sentSnapshot(setup.a, setup.b);
@@ -277,7 +279,7 @@ describe('SYNC-122.1', () => {
     expect(everythingIn(c)).toEqual(before);
   });
 
-  test('[SYNC-122.1] downloads no chunk without the key of the snapshot’s key epoch', async () => {
+  test('[SYNC-122.2] downloads no chunk without the key of the snapshot’s key epoch', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, key, brisbane } = setup;
     const c = await newcomer(setup, { key: false });
@@ -297,7 +299,7 @@ describe('SYNC-122.1', () => {
     expect(await takeSnapshot(c)).toEqual(IMPORTED);
   });
 
-  test('[SYNC-122.1] reports no key while the secure store cannot be read, whether or not it could ask', async () => {
+  test('[SYNC-122.2] reports no key while the secure store cannot be read, whether or not it could ask', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a } = setup;
     const c = await newcomer(setup);
@@ -323,7 +325,7 @@ describe('SYNC-122.1', () => {
     expect(await takeSnapshot(c)).toEqual(IMPORTED);
   });
 
-  test('[SYNC-122.1] a download that stops halfway leaves nothing on the phone, and starts over the next time', async () => {
+  test('[SYNC-122.2] a download that stops halfway leaves nothing on the phone, and starts over the next time', async () => {
     const setup = await twoPhones({ expenses: LONG_TITLES });
     const { a } = setup;
     const c = await newcomer(setup);
@@ -349,7 +351,7 @@ describe('SYNC-122.1', () => {
     expect(downloadsOf(again)).toEqual(['ask', '0', '1', '2']);
   });
 
-  test('[SYNC-122.1] fails when the snapshot is replaced while it downloads, and then takes the new one', async () => {
+  test('[SYNC-122.2] fails when the snapshot is replaced while it downloads, and then takes the new one', async () => {
     const setup = await twoPhones({ expenses: LONG_TITLES });
     const { a } = setup;
     const c = await newcomer(setup);
@@ -373,7 +375,7 @@ describe('SYNC-122.1', () => {
     ).toHaveLength(3);
   });
 
-  test('[SYNC-122.1] fails on an answer that is not the answer it asked for', async () => {
+  test('[SYNC-122.2] fails on an answer that is not the answer it asked for', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, A } = setup;
     const c = await newcomer(setup);
@@ -395,22 +397,28 @@ describe('SYNC-122.1', () => {
       expect(await takeSnapshot(c)).toEqual(FAILED);
     }
     answerNext('GET', 'ask', 500, '');
+    const asked = seenMark();
     expect(await takeSnapshot(c)).toEqual(FAILED);
+    // The request that asks went out once, and is not sent again (SYNC-377.1).
+    expect(seenSince(asked)).toEqual(['ask']);
     for (const [status, body] of [
       [200, '{}'],
       [200, { content: 'ABCD' }],
-      [500, ''],
+      [499, ''],
       [400, { error: 'request' }],
     ] as const) {
       answerNext('GET', 0, status, body);
+      const from = mark();
       expect(await takeSnapshot(c)).toEqual(FAILED);
+      // The request that asks, and no chunk besides the one the test answered.
+      expect(downloadsOf(from)).toEqual(['ask']);
     }
 
     expect(everythingIn(c)).toEqual(before);
     expect(await takeSnapshot(c)).toEqual(IMPORTED);
   });
 
-  test('[SYNC-122.1] fails for a phone that is no member device', async () => {
+  test('[SYNC-122.2] fails for a phone that is no member device', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const c = await newcomer(setup, { member: false });
     await sentSnapshot(setup.a, c);
@@ -423,7 +431,7 @@ describe('SYNC-122.1', () => {
     expect(await takeSnapshot(c)).toEqual(IMPORTED);
   });
 
-  test('[SYNC-122.1] fails and downloads no chunk when asking for the snapshot gets no answer', async () => {
+  test('[SYNC-122.2] fails and downloads no chunk when asking for the snapshot gets no answer', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const c = await newcomer(setup);
     await sentSnapshot(setup.a, c);
@@ -442,7 +450,7 @@ describe('SYNC-122.1', () => {
     expect(downloadsOf(again)).toEqual(['ask', '0']);
   });
 
-  test('[SYNC-122.1] gives up a chunk that has had no answer for 60 seconds', async () => {
+  test('[SYNC-122.2] gives up a chunk that has had no answer for 60 seconds', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const c = await newcomer(setup);
     await sentSnapshot(setup.a, c);
