@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { AccessibilityInfo, Alert } from 'react-native';
 import { router } from 'expo-router';
 import { useIsFocused, usePreventRemove } from 'expo-router/react-navigation';
 import { getLocales } from 'expo-localization';
@@ -8,6 +8,7 @@ import {
   currencyDecimals,
   formatAmount,
   isLocalDate,
+  merchantCategory,
   parseAmount,
   toLocalDate,
 } from '@shared-expense/domain';
@@ -129,6 +130,11 @@ export function useExpenseForm({
   const [initial] = useState(() => {
     const groupId = groupLocked ? expense.spaceId : initialGroupId;
     const spaceId = groupId ?? identity.personalSpaceId;
+    const categoryId =
+      expense?.category.id ??
+      categories.find(
+        (category) => category.spaceId === spaceId && !category.isArchived,
+      )!.id;
     return {
       split: !!groupId,
       groupId,
@@ -141,13 +147,13 @@ export function useExpenseForm({
         ? formatAmount(expense.amountMinor, expense.currency)!
         : '',
       title: expense?.title ?? '',
-      categoryId:
-        expense?.category.id ??
-        categories.find(
-          (category) => category.spaceId === spaceId && !category.isArchived,
-        )!.id,
+      categoryId,
       date: expense?.date ?? today,
       note: expense?.note ?? '',
+      // New Expense's category follows the title until one is chosen (LEDGER-245.1,
+      // LEDGER-246.1); this is the category it has while the title names no merchant.
+      follows: !expense,
+      fallbackCategoryId: categoryId,
     };
   });
   // What the form opened with: a save writes what differs from it (SYNC-23.2). The form
@@ -220,12 +226,65 @@ export function useExpenseForm({
       (share) => !members.some((member) => member.id === share.participant),
     );
 
-  function change(
-    key: 'amount' | 'title' | 'note' | 'categoryId' | 'date',
-    value: string,
-  ) {
-    if (!savingRef.current)
+  function change(key: 'amount' | 'title' | 'note' | 'date', value: string) {
+    if (savingRef.current) return;
+    if (key !== 'title') {
       update((previous) => ({ ...previous, [key]: value }));
+      return;
+    }
+    const before = latestForm.current;
+    const shown = derive(before).category;
+    const next = { ...before, title: value };
+    if (followsTitle(before)) next.categoryId = categoryForTitle(next).id;
+    update(() => next);
+    const now = derive(next).category;
+    if (now.id !== shown.id)
+      AccessibilityInfo.announceForAccessibilityWithOptions(
+        `Category set to ${now.name}`,
+        { queue: true },
+      );
+  }
+
+  /** Chooses a category from the list: one other than the form's stops it following the title (LEDGER-246.1). */
+  function chooseCategory(id: string) {
+    if (savingRef.current || id === derive(latestForm.current).category.id)
+      return;
+    update((previous) => ({ ...previous, categoryId: id, follows: false }));
+  }
+
+  /**
+   * Whether the form's category still follows the title (LEDGER-246.1). A category
+   * deleted while it is on the form has been replaced with Uncategorized, which ends it.
+   */
+  function followsTitle(draft: Draft) {
+    return (
+      draft.follows && categories.some((item) => item.id === draft.categoryId)
+    );
+  }
+
+  /** The form's category while the title names no merchant: `fallbackCategoryId`, or Uncategorized once it is deleted. */
+  function fallbackCategory(draft: Draft, spaceCategories: Category[]) {
+    return (
+      spaceCategories.find((item) => item.id === draft.fallbackCategoryId) ??
+      spaceCategories.find(isUncategorizedCategory)!
+    );
+  }
+
+  /** The category the title of `draft` gives the form (LEDGER-245.1). */
+  function categoryForTitle(draft: Draft) {
+    const inSpace = categories.filter(
+      (item) => item.spaceId === (draft.groupId ?? identity.personalSpaceId),
+    );
+    const merchant = merchantCategory(draft.title);
+    return (
+      (merchant !== undefined &&
+        inSpace.find(
+          (item) =>
+            !item.isArchived &&
+            categoryNameKey(item.name) === categoryNameKey(merchant),
+        )) ||
+      fallbackCategory(draft, inSpace)
+    );
   }
 
   function changeDate(date: string) {
@@ -234,22 +293,33 @@ export function useExpenseForm({
 
   function chooseGroup(groupId?: string) {
     if (savingRef.current || groupLocked || groupId === form.groupId) return;
+    const before = latestForm.current;
     const target = categories.filter(
       (item) => item.spaceId === (groupId ?? identity.personalSpaceId),
     );
+    // The category of the same name in the new space (LEDGER-51.2). While the category
+    // follows the title, that is done to the one it has when the title names no merchant.
+    const follows = followsTitle(before);
+    const switched = follows
+      ? fallbackCategory(before, derive(before).spaceCategories)
+      : derive(before).category;
     const matching =
       target.find(
         (item) =>
           !item.isArchived &&
-          categoryNameKey(item.name) === categoryNameKey(category.name),
+          categoryNameKey(item.name) === categoryNameKey(switched.name),
       ) ?? target.find(isUncategorizedCategory)!;
-    update((previous) => ({
-      ...previous,
+    const next: Draft = {
+      ...before,
       groupId,
       categoryId: matching.id,
+      fallbackCategoryId: matching.id,
+      follows,
       payerId: undefined,
       participants: [],
-    }));
+    };
+    if (follows) next.categoryId = categoryForTitle(next).id;
+    update(() => next);
   }
 
   function changeSplit(enabled: boolean) {
@@ -282,7 +352,8 @@ export function useExpenseForm({
     });
     // The form has to learn when the category is deleted later, so it comes from a read.
     await reread().catch(() => undefined);
-    change('categoryId', id);
+    if (!savingRef.current)
+      update((previous) => ({ ...previous, categoryId: id, follows: false }));
   }
 
   usePreventRemove((dirty || saving) && !leaving, ({ repeat }) => {
@@ -400,6 +471,7 @@ export function useExpenseForm({
     memberName: (member: GroupMember) =>
       member.name + (member.userId === identity.userId ? ' (You)' : ''),
     change,
+    chooseCategory,
     changeDate,
     chooseGroup,
     changeSplit,

@@ -191,7 +191,7 @@ function ExpenseEditor(props: ExpenseFormProps) {
 }
 
 function CategoryField({
-  editor: { saving, category, spaceCategories, group, change },
+  editor: { saving, category, spaceCategories, group, chooseCategory },
   onAdd,
 }: {
   editor: ExpenseFormEditor;
@@ -208,7 +208,7 @@ function CategoryField({
         .filter((item) => !item.isArchived)
         .map(({ id, name, color }) => ({ id, name, color }))}
       selected={[category.id]}
-      onSelect={(id) => change('categoryId', id)}
+      onSelect={chooseCategory}
       action={
         group && isReadOnlyGroup(group)
           ? undefined
