@@ -117,6 +117,7 @@ const styles = StyleSheet.create({
   // Wide enough that the first line reports the width the text wants.
   measure: { position: 'absolute', width: 4000, opacity: 0 },
   mask: { flex: 1, flexDirection: 'row' },
+  // eslint-disable-next-line no-restricted-syntax -- a mask: only the alpha counts (ADR-0054).
   solid: { flex: 1, backgroundColor: '#000' },
   fade: {
     experimental_backgroundImage:
