@@ -127,7 +127,7 @@ module.exports = {
     './apps/api/src/sharing/decision-routes.ts': { branches: 100 },
     './apps/api/src/sharing/join-decisions.ts': { branches: 100 },
     './apps/mobile/src/sync/roster.ts': { branches: 100 },
-    './apps/mobile/src/sharing/join-decisions.ts': { branches: 95.28 },
+    './apps/mobile/src/sharing/join-decisions.ts': { branches: 95.38 },
     './apps/mobile/src/sharing/received-requests.ts': { branches: 97.05 },
     './apps/mobile/src/groups/join-requests.tsx': { branches: 95 },
     // The event API: what stores a shared ledger's events, numbers them and hands them
@@ -148,7 +148,7 @@ module.exports = {
     './packages/domain/src/sync/snapshot.ts': { branches: 100 },
     './apps/api/src/sync/snapshots.ts': { branches: 100 },
     './apps/mobile/src/sync/snapshot-ledger.ts': { branches: 97.77 },
-    './apps/mobile/src/sync/snapshots.ts': { branches: 98.91 },
+    './apps/mobile/src/sync/snapshots.ts': { branches: 98.95 },
     // A phone's own event that no phone applies (ADR-0043): what keeps the result of what
     // it has received, takes the refused event back and keeps the notices, and the sheet
     // that lists them. No acceptance test dismisses a notice that is gone already.
