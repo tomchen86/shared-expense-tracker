@@ -1272,7 +1272,7 @@ WHERE iOS，the mobile app SHALL 讓不在從底部升起的 sheet 裡、app 自
 
 ### Requirement: SHELL-75.1 (manual) iOS 的卡片和區塊有一條光從上面來的邊
 
-WHERE iOS，the mobile app SHALL 在 SHELL-74.1 的卡片和區塊的外框畫一條 1 pt 寬的邊，看起來光從上面來：淺色外觀時上緣沒有線，和卡片同是白色，下緣是 `#C9C9D2` 的灰線，左右兩側從上往下約三分之一處開始，漸漸變成下緣的灰；深色外觀時整圈是 `#323234`，上緣稍亮，是 `#48484B`，沿兩側往下漸淡，約三分之二處變成整圈的顏色。開著「降低透明度」時樣子不變。卡片往左滑出動作時，邊跟著卡片移動，紅色的動作只在卡片右邊空出來的地方看得到，不從卡片後面或圓角外面透出來。
+WHERE iOS，the mobile app SHALL 在 SHELL-74.1 的卡片和區塊的外框畫一條 1 pt 寬的邊，看起來光從上面來：淺色外觀時上緣沒有線，和卡片同是系統顏色 secondarySystemGroupedBackground，下緣是系統顏色 opaqueSeparator 的線，左右兩側從上往下約三分之一處開始，漸漸變成下緣的 opaqueSeparator；深色外觀時整圈是 opaqueSeparator，上緣稍亮，是系統顏色 systemGray3，沿兩側往下漸淡，約三分之二處變成整圈的 opaqueSeparator。邊的顏色都是系統顏色，開著「增加對比」時跟著系統變。開著「降低透明度」時樣子不變。卡片往左滑出動作時，邊跟著卡片移動，紅色的動作只在卡片右邊空出來的地方看得到，不從卡片後面或圓角外面透出來。
 
 #### Scenario: 淺色
 
@@ -1288,6 +1288,11 @@ WHERE iOS，the mobile app SHALL 在 SHELL-74.1 的卡片和區塊的外框畫�
 
 - **WHEN** 開著「降低透明度」看同樣的畫面
 - **THEN** 樣子和沒開時一樣
+
+#### Scenario: 增加對比
+
+- **WHEN** 開著「增加對比」，用淺色和深色外觀看同樣的畫面
+- **THEN** 邊的線和設定 app 裡分隔線一樣變得比沒開時明顯，上緣在淺色外觀仍然看不到線
 
 #### Scenario: 往左滑
 
