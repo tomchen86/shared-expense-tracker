@@ -260,5 +260,5 @@ const styles = StyleSheet.create({
   },
   lines: { flex: 1, gap: 2 },
   name: { fontSize: fontSizes.body },
-  line: { fontSize: fontSizes.small },
+  line: { fontSize: fontSizes.rowDetail },
 });

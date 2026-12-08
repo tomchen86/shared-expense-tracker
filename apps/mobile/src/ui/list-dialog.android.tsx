@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   // Each text fills its part of a 56 dp row, so the whole row takes the press.
   label: {
     flex: 1,
-    fontSize: fontSizes.callout,
+    fontSize: fontSizes.bodyLarge,
     lineHeight: 24,
     letterSpacing: 0.5,
     paddingVertical: 16,
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     paddingRight: 16,
   },
   detail: {
-    fontSize: fontSizes.small,
+    fontSize: fontSizes.bodyMedium,
     lineHeight: 24,
     letterSpacing: 0.25,
     paddingVertical: 16,
@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
   },
   cancel: {
     alignSelf: 'flex-end',
-    fontSize: fontSizes.small,
+    fontSize: fontSizes.labelLarge,
     lineHeight: 20,
     fontWeight: '500',
     letterSpacing: 0.1,

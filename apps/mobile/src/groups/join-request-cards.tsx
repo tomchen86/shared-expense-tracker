@@ -77,5 +77,5 @@ const styles = StyleSheet.create({
   card: { marginBottom: 12 },
   row: { padding: 16, gap: 8 },
   name: { fontSize: fontSizes.cardTitle, fontWeight: '700' },
-  status: { fontSize: fontSizes.small },
+  status: { fontSize: fontSizes.cardDetail },
 });

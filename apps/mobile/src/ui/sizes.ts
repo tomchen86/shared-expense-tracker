@@ -13,20 +13,27 @@ export const fontSizes = {
   subheadline: 15,
   footnote: 13,
   caption1: 12,
-  // Material 3's type scale, for files drawn only on Android.
-  headlineLarge: 32,
+  // Material 3's type scale, where an Android-only style copies one of its styles.
   headlineSmall: 24,
-  // On neither scale: each is a difference from the stock look.
+  bodyLarge: 16,
+  bodyMedium: 14,
+  labelLarge: 14,
+  // Copies neither: each is a difference from the stock look.
   detailTitle: 26,
   largeAmount: 32,
+  addButtonGlyph: 32,
   cardTitle: 18,
-  small: 14,
+  cardDetail: 14,
+  rowDetail: 14,
+  filterCapsule: 14,
+  formNote: 14,
 };
 
 /** Corner radii, the one place a screen takes them from (ADR-0057). */
 export const radii = {
   card: 12,
   button: 12,
+  cameraFrame: 12,
   segmentedTrack: 12,
   segmentedThumb: 10,
   field: 8,

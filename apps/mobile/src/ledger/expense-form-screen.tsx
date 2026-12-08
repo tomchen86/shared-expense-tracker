@@ -324,7 +324,11 @@ const styles = StyleSheet.create({
   currency: { fontSize: fontSizes.body },
   amount: { flex: 1, fontSize: fontSizes.largeAmount, minHeight: 72 },
   note: { minHeight: 100, textAlignVertical: 'top' },
-  lock: { paddingHorizontal: 16, paddingBottom: 14, fontSize: fontSizes.small },
+  lock: {
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+    fontSize: fontSizes.formNote,
+  },
   row: {
     minHeight: 54,
     padding: 16,

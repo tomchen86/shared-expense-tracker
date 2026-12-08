@@ -43,5 +43,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  plus: { fontSize: fontSizes.headlineLarge, lineHeight: 36 },
+  plus: { fontSize: fontSizes.addButtonGlyph, lineHeight: 36 },
 });

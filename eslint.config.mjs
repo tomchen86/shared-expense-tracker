@@ -260,7 +260,7 @@ export default [
         },
         {
           selector:
-            'Property[key.name=/^(fontSize|border(Top|Bottom)?(Left|Right|Start|End)?Radius)$/] > Literal',
+            'Property:matches([key.name=/^(fontSize|border(Top|Bottom|Start|End)?(Left|Right|Start|End)?Radius)$/], [key.value=/^(fontSize|border(Top|Bottom|Start|End)?(Left|Right|Start|End)?Radius)$/])[value.type="Literal"][value.raw=/^\\.?[0-9]/]',
           message:
             'Take the size from fontSizes or radii in ui/sizes.ts, and add it there if it is missing; a circle is circle(diameter) (ADR-0057). An exception says why after -- in an eslint-disable-next-line.',
         },

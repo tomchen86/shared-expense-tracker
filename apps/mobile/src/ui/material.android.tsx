@@ -79,7 +79,7 @@ export function MaterialLabel({
 
 const styles = StyleSheet.create({
   labelLarge: {
-    fontSize: fontSizes.small,
+    fontSize: fontSizes.labelLarge,
     lineHeight: 20,
     fontWeight: '500',
     letterSpacing: 0.1,

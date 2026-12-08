@@ -58,7 +58,7 @@ export function MoveScanner() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, padding: 20, gap: 16 },
-  camera: { flex: 1, borderRadius: radii.card, overflow: 'hidden' },
+  camera: { flex: 1, borderRadius: radii.cameraFrame, overflow: 'hidden' },
   hint: { fontSize: fontSizes.body, lineHeight: 22, textAlign: 'center' },
   cancel: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

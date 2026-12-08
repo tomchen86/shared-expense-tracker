@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: 12,
     textAlignVertical: 'center',
-    fontSize: fontSizes.small,
+    fontSize: fontSizes.labelLarge,
     lineHeight: 20,
     fontWeight: '500',
     letterSpacing: 0.1,

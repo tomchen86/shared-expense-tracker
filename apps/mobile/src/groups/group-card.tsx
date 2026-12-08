@@ -95,6 +95,6 @@ const styles = StyleSheet.create({
   stacked: { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
   nameBox: { flex: 1 },
   name: { fontSize: fontSizes.cardTitle, fontWeight: '700' },
-  count: { fontSize: fontSizes.small },
-  detail: { fontSize: fontSizes.small, marginTop: 8 },
+  count: { fontSize: fontSizes.cardDetail },
+  detail: { fontSize: fontSizes.cardDetail, marginTop: 8 },
 });

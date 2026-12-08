@@ -76,5 +76,5 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     gap: 4,
   },
-  text: { fontSize: fontSizes.small, fontWeight: '600' },
+  text: { fontSize: fontSizes.filterCapsule, fontWeight: '600' },
 });

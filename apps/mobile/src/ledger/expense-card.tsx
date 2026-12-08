@@ -179,8 +179,8 @@ const styles = StyleSheet.create({
   },
   shrinks: { flexShrink: 1 },
   gap: { flexGrow: 1, minWidth: 4 },
-  detail: { fontSize: fontSizes.small },
+  detail: { fontSize: fontSizes.cardDetail },
   mark: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 6 },
   // Wraps at large text sizes instead of fading out: the mark is read whole (LEDGER-155.1).
-  markText: { flexShrink: 1, fontSize: fontSizes.small },
+  markText: { flexShrink: 1, fontSize: fontSizes.cardDetail },
 });
