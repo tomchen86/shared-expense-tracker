@@ -8,7 +8,7 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 
 這裡不記：
 
-- 數值。顏色在 `apps/mobile/src/ui/theme.ios.ts` 和 `theme.ts`（ADR-0054），其他數值在程式碼。
+- 數值。顏色在 `apps/mobile/src/ui/theme.ios.ts` 和 `theme.ts`（ADR-0054），字級和圓角在 `apps/mobile/src/ui/sizes.ts`（ADR-0057），其他數值在各畫面的程式碼。
 - 畫面要顯示什麼。那是 spec 的事；這份文件和 spec 不一致時，以 spec 為準，改這份文件。
 - 截圖。這個 repo 是公開的，原廠 app 和手機的截圖放在 repo 外面。「參考檔」一欄是 owner 的參考資料夾 `2026-12-08-stock-app-references` 裡的檔名；沒有那個資料夾時，照「對照」一欄在模擬器上打開同一個畫面。
 - Android。ADR-0056 沒有決定 Android 照什麼。
@@ -20,8 +20,8 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 | 種類 | 定義在哪裡 | 對照 |
 | --- | --- | --- |
 | 顏色 | `theme.ios.ts`：每個顏色都是系統的語意顏色（ADR-0054） | 系統的語意顏色 |
-| 字級 | 各畫面自己的樣式，沒有共用的定義 | 未定 |
-| 圓角 | 各畫面自己的樣式，沒有共用的定義 | 未定 |
+| 字級 | `sizes.ts` 的 `fontSizes`（ADR-0057）。用 iOS 文字樣式命名的是原廠的字級；用用途命名的（例如 `cardTitle`）是和原廠不同的地方 | iOS 的文字樣式，預設文字大小 |
+| 圓角 | `sizes.ts` 的 `radii`（ADR-0057），用它圓的東西命名 | 未定 |
 | 間距 | 各畫面自己的樣式，沒有共用的定義 | 未定 |
 
 ## 畫面
