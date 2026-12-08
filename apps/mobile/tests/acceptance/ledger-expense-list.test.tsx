@@ -47,6 +47,7 @@ import {
   detailLines,
   detailScreen,
   dotColors,
+  drawnSide,
   drawnTexts,
   expectDetails,
   expensesRoot,
@@ -377,9 +378,11 @@ test.each([
 
     const [tile] = colorDots(card('Coffee run'));
     expect(sideOf(tile)).toBe(tileSide);
-    expect(tileIcons(card('Coffee run')).map(({ size }) => size)).toEqual([
-      iconSide,
-    ]);
+    expect(
+      tileIcons(card('Coffee run')).map((icon) =>
+        drawnSide(icon, 'ios', textSize),
+      ),
+    ).toEqual([iconSide]);
   },
 );
 
@@ -1232,6 +1235,7 @@ test.each([
       ['房租', 'house.fill'],
       ['COFFEE', 'cup.and.saucer.fill'],
       ['Kids school', 'book.fill'],
+      ['Car', 'car.fill'],
     ],
   ],
   [
@@ -1240,6 +1244,7 @@ test.each([
       ['Parents', 'tag.fill'],
       ['Seafood', 'tag.fill'],
       ['Catering', 'tag.fill'],
+      ['Cards', 'tag.fill'],
       ['Petrol', 'fuelpump.fill'],
     ],
   ],

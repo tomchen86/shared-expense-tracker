@@ -1014,7 +1014,7 @@ WHILE 群組是唯讀副本（sync 的 SYNC-302.1），the mobile app SHALL 不�
 
 ### Requirement: CATEGORIES-61.1 常見商家和它們的預設分類
 
-The domain package SHALL 提供一份常見商家的清單，每個商家有一個以上的別名和一個預設分類（CATEGORIES-2.1）的名稱：Food & Dining 是 McDonald's（別名「McDonald's」、「麥當勞」）、Starbucks（「Starbucks」、「星巴克」）、KFC（「KFC」、「肯德基」）、Burger King（「Burger King」、「漢堡王」）、Domino's（「Domino's」、「達美樂」）、Pizza Hut（「Pizza Hut」、「必勝客」）、Dunkin'（「Dunkin'」）、Uber Eats（「Uber Eats」、「UberEats」）、7-Eleven（「7-Eleven」、「7 Eleven」、「7-11」）；Transportation 是 Uber（「Uber」）、Lyft（「Lyft」）、DiDi（「DiDi」、「滴滴」）；Shopping 是 Amazon（「Amazon」、「亞馬遜」）、IKEA（「IKEA」、「宜家」）、Uniqlo（「Uniqlo」、「優衣庫」）、Zara（「Zara」）、H&M（「H&M」）、Nike（「Nike」）、Costco（「Costco」、「好市多」）、Walmart（「Walmart」、「沃爾瑪」）；Entertainment 是 Netflix（「Netflix」）、Spotify（「Spotify」）、YouTube（「YouTube」）、Disney+（「Disney+」、「Disney Plus」）、Steam（「Steam」）、PlayStation（「PlayStation」）、Nintendo（「Nintendo」、「任天堂」）；Travel 是 Airbnb（「Airbnb」）、Booking.com（「Booking.com」）、Expedia（「Expedia」）。清單隨 domain 提供，查它不連任何服務。
+The domain package SHALL 提供一份常見商家的清單，每個商家有一個以上的別名和一個預設分類（CATEGORIES-2.1）的名稱：Food & Dining 是 McDonald's（別名「McDonald's」、「McDonalds」、「麥當勞」）、Starbucks（「Starbucks」、「星巴克」）、KFC（「KFC」、「肯德基」）、Burger King（「Burger King」、「漢堡王」）、Domino's（「Domino's」、「Dominos」、「達美樂」）、Pizza Hut（「Pizza Hut」、「必勝客」）、Dunkin'（「Dunkin」）、Uber Eats（「Uber Eats」、「UberEats」）、7-Eleven（「7-Eleven」、「7 Eleven」、「7-11」）；Transportation 是 Uber（「Uber」）、Lyft（「Lyft」）、DiDi（「DiDi」、「滴滴」）；Shopping 是 Amazon（「Amazon」、「亞馬遜」）、IKEA（「IKEA」、「宜家」）、Uniqlo（「Uniqlo」、「優衣庫」）、Zara（「Zara」）、H&M（「H&M」）、Nike（「Nike」）、Costco（「Costco」、「好市多」）、Walmart（「Walmart」、「沃爾瑪」）；Entertainment 是 Netflix（「Netflix」）、Spotify（「Spotify」）、YouTube（「YouTube」）、Disney+（「Disney+」、「Disney Plus」）、Steam（「Steam」）、PlayStation（「PlayStation」）、Nintendo（「Nintendo」、「任天堂」）；Travel 是 Airbnb（「Airbnb」）、Booking.com（「Booking.com」）、Expedia（「Expedia」）；清單隨 domain 提供，查它不連任何服務。
 
 #### Scenario: 每個別名
 
@@ -1028,7 +1028,7 @@ The domain package SHALL 提供一份常見商家的清單，每個商家有一�
 
 ### Requirement: CATEGORIES-62.1 標題對到商家
 
-WHEN 拿一個支出的標題來查商家，the domain package SHALL 先把標題和別名都做 Unicode 的 NFKC 正規化、轉成小寫、拿掉撇號「'」和「’」，再找出現在標題裡的別名（CATEGORIES-61.1）：別名的第一個字元是 ASCII 的英文字母或數字時，標題裡緊接在它前面的字元不能是 ASCII 的英文字母或數字，別名的最後一個字元是 ASCII 的英文字母或數字時，緊接在它後面的字元也不能是；其他情況出現在標題的任何位置都算。有幾個別名對到時取最長的，一樣長時取在標題裡最前面的；回答這個別名的商家的預設分類的名稱，沒有別名對到時回答沒有。
+WHEN 拿一個支出的標題來查商家，the domain package SHALL 先把標題和別名都做 Unicode 的 NFKC 正規化、轉成小寫、把彎的撇號「’」換成「'」，再找出現在標題裡的別名（CATEGORIES-61.1）：別名的第一個字元是 ASCII 的英文字母或數字時，標題裡緊接在它前面的字元不能是 ASCII 的英文字母或數字，別名的最後一個字元是 ASCII 的英文字母或數字時，緊接在它後面的字元也不能是；其他情況出現在標題的任何位置都算；有幾個別名對到時取最長的，一樣長時取在標題裡最前面的，回答這個別名的商家的預設分類的名稱，沒有別名對到時回答沒有。
 
 #### Scenario: 大小寫和前後的字
 
@@ -1042,8 +1042,13 @@ WHEN 拿一個支出的標題來查商家，the domain package SHALL 先把標�
 
 #### Scenario: 撇號
 
-- **WHEN** 標題是「McDonald's」、「McDonald’s」、「mcdonalds」、「Dominos pizza」、「Dunkin」
+- **WHEN** 標題是「McDonald's」、「McDonald’s」、「mcdonalds」、「Dominos pizza」、「Dunkin」、「Dunkin' Donuts」
 - **THEN** 都回答 Food & Dining
+
+#### Scenario: 所有格
+
+- **WHEN** 標題是「Uber's ride」、「Amazon’s order」、「Nike's」
+- **THEN** 分別回答 Transportation、Shopping、Shopping
 
 #### Scenario: 別名只是另一個字的一部分
 
@@ -1082,7 +1087,7 @@ WHEN 拿一個支出的標題來查商家，the domain package SHALL 先把標�
 
 ### Requirement: CATEGORIES-63.1 分類的圖示
 
-The mobile app SHALL 依分類現在的名稱決定它的圖示，不存起來也不同步：不分大小寫，由上而下取下面第一列有關鍵字對到的，都對不到時是 `tag.fill`（Android 上是 `sell`）；英文關鍵字要出現在名稱裡一個字的開頭，也就是緊接在它前面的字元不是英文字母，中文關鍵字出現在名稱的任何位置都算，標了「整個字」的英文關鍵字後面緊接的字元也不能是英文字母。圖示在 iOS 上是 SF Symbol，Android 上是 Material Symbol，依序是：`cup.and.saucer.fill`（`local_cafe`）：coffee、cafe、café、咖啡；`cart.fill`（`shopping_cart`）：grocer、supermarket、買菜、超市、菜市；`fork.knife`（`restaurant`）：food、dining、restaurant、meal、lunch、dinner、breakfast、餐、食、飯；`fuelpump.fill`（`local_gas_station`）：fuel、petrol、parking、加油、停車；`car.fill`（`directions_car`）：transport、taxi、uber、commute、交通、捷運、計程車、公車、高鐵；`airplane`（`flight`）：travel、trip、flight、hotel、vacation、holiday、旅、機票、住宿；`house.fill`（`home`）：rent、home、house、房、家；`bolt.fill`（`bolt`）：bill、utilit、electric、internet、帳單、水電、電費、網路；`bag.fill`（`shopping_bag`）：shop、cloth、購物、衣；`ticket.fill`（`local_activity`）：entertain、movie、cinema、game、music、娛樂、電影、遊戲；`heart.fill`（`favorite`）：health、medic、doctor、pharmac、醫、藥、健康；`figure.run`（`directions_run`）：sport、gym、fitness、運動、健身；`gift.fill`（`redeem`）：gift、present、禮；`pawprint.fill`（`pets`）：整個字的 pet、pets、dog、dogs、cat、cats，和寵物；`book.fill`（`menu_book`）：educat、school、book、course、tuition、學、書。
+The mobile app SHALL 依分類現在的名稱決定它的圖示，不存起來也不同步：不分大小寫，由上而下取下面第一列有關鍵字對到的，都對不到時是 `tag.fill`（Android 上是 `sell`）；英文關鍵字要出現在名稱裡一個字的開頭，也就是緊接在它前面的字元不是英文字母，中文關鍵字出現在名稱的任何位置都算，標了「整個字」的英文關鍵字後面緊接的字元也不能是英文字母；圖示在 iOS 上是 SF Symbol，Android 上是 Material Symbol，依序是：`cup.and.saucer.fill`（`local_cafe`）：coffee、cafe、café、咖啡；`cart.fill`（`shopping_cart`）：grocer、supermarket、買菜、超市、菜市；`fork.knife`（`restaurant`）：food、dining、restaurant、meal、lunch、dinner、breakfast、餐、食、飯；`fuelpump.fill`（`local_gas_station`）：fuel、petrol、parking、加油、停車；`car.fill`（`directions_car`）：transport、taxi、uber、commute、整個字的 car 和 cars、交通、捷運、計程車、公車、高鐵；`airplane`（`flight`）：travel、trip、flight、hotel、vacation、holiday、旅、機票、住宿；`house.fill`（`home`）：rent、home、house、房、家；`bolt.fill`（`bolt`）：bill、utilit、electric、internet、帳單、水電、電費、網路；`bag.fill`（`shopping_bag`）：shop、cloth、購物、衣；`ticket.fill`（`local_activity`）：entertain、movie、cinema、game、music、娛樂、電影、遊戲；`heart.fill`（`favorite`）：health、medic、doctor、pharmac、醫、藥、健康；`figure.run`（`directions_run`）：sport、gym、fitness、運動、健身；`gift.fill`（`redeem`）：gift、present、禮；`pawprint.fill`（`pets`）：整個字的 pet、pets、dog、dogs、cat、cats，和寵物；`book.fill`（`menu_book`）：educat、school、book、course、tuition、學、書。
 
 #### Scenario: 預設分類
 
@@ -1096,13 +1101,13 @@ The mobile app SHALL 依分類現在的名稱決定它的圖示，不存起來�
 
 #### Scenario: 自己新增的分類
 
-- **WHEN** 分類的名稱是「Gym」、「My Pets」、「買菜」、「房租」、「COFFEE」、「Kids school」
-- **THEN** 圖示分別是 `figure.run`、`pawprint.fill`、`cart.fill`、`house.fill`、`cup.and.saucer.fill`、`book.fill`
+- **WHEN** 分類的名稱是「Gym」、「My Pets」、「買菜」、「房租」、「COFFEE」、「Kids school」、「Car」
+- **THEN** 圖示分別是 `figure.run`、`pawprint.fill`、`cart.fill`、`house.fill`、`cup.and.saucer.fill`、`book.fill`、`car.fill`
 
 #### Scenario: 關鍵字只是另一個字的一部分
 
-- **WHEN** 分類的名稱是「Parents」、「Seafood」、「Catering」、「Petrol」
-- **THEN** 圖示分別是 `tag.fill`、`tag.fill`、`tag.fill`、`fuelpump.fill`
+- **WHEN** 分類的名稱是「Parents」、「Seafood」、「Catering」、「Cards」、「Petrol」
+- **THEN** 圖示分別是 `tag.fill`、`tag.fill`、`tag.fill`、`tag.fill`、`fuelpump.fill`
 
 #### Scenario: 第一列對到的
 

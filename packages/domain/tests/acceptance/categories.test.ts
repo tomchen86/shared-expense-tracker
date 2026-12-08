@@ -226,13 +226,13 @@ test('[CATEGORIES-5.2] offers no color once all 27 are taken', () => {
 // Common merchants and the category of each
 
 const MERCHANT_LIST: [name: string, category: string, aliases: string[]][] = [
-  ["McDonald's", 'Food & Dining', ["McDonald's", '麥當勞']],
+  ["McDonald's", 'Food & Dining', ["McDonald's", 'McDonalds', '麥當勞']],
   ['Starbucks', 'Food & Dining', ['Starbucks', '星巴克']],
   ['KFC', 'Food & Dining', ['KFC', '肯德基']],
   ['Burger King', 'Food & Dining', ['Burger King', '漢堡王']],
-  ["Domino's", 'Food & Dining', ["Domino's", '達美樂']],
+  ["Domino's", 'Food & Dining', ["Domino's", 'Dominos', '達美樂']],
   ['Pizza Hut', 'Food & Dining', ['Pizza Hut', '必勝客']],
-  ["Dunkin'", 'Food & Dining', ["Dunkin'"]],
+  ["Dunkin'", 'Food & Dining', ['Dunkin']],
   ['Uber Eats', 'Food & Dining', ['Uber Eats', 'UberEats']],
   ['7-Eleven', 'Food & Dining', ['7-Eleven', '7 Eleven', '7-11']],
   ['Uber', 'Transportation', ['Uber']],
@@ -338,6 +338,15 @@ test.each([
       ['mcdonalds', 'Food & Dining'],
       ['Dominos pizza', 'Food & Dining'],
       ['Dunkin', 'Food & Dining'],
+      ["Dunkin' Donuts", 'Food & Dining'],
+    ],
+  ],
+  [
+    'a possessive, whose apostrophe ends the alias',
+    [
+      ["Uber's ride", 'Transportation'],
+      ['Amazon’s order', 'Shopping'],
+      ["Nike's", 'Shopping'],
     ],
   ],
   [

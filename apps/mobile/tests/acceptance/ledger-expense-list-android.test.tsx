@@ -19,12 +19,18 @@ import {
   colorDots,
   detailHeaderButtons,
   dotColors,
+  drawnSide,
   openDetails,
   pressEdit,
+  sideOf,
   tileIcons,
 } from './ledger-expense-list-app';
 import { iconNames, ripplesOn, touchSize } from './shell-actions-app';
-import { allowWrites } from './shell-appearance-app';
+import {
+  allowWrites,
+  resetTextSize,
+  setTextSize,
+} from './shell-appearance-app';
 import { navigationBarTitles, selectedTab, tab } from './shell-tabs-app';
 import type { Database } from '../../src/storage';
 
@@ -78,6 +84,7 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.restoreAllMocks();
+  resetTextSize();
   fs.rmSync(directory, { recursive: true, force: true });
 });
 
@@ -164,6 +171,32 @@ test("[LEDGER-33.4] [CATEGORIES-63.1] draws the category's tile with a white Mat
     ),
   ).toEqual([processColor('#FFFFFF')]);
 });
+
+test.each([
+  [1, 32, 18],
+  [1.5, 48, 27],
+  [2, 64, 36],
+  [3, 64, 36],
+])(
+  '[LEDGER-33.4] sizes the tile and its Material symbol with the text size on Android: at %s, %s dp and %s dp',
+  async (textSize, tileSide, iconSide) => {
+    await startExpenses();
+    await addExpense();
+
+    await setTextSize(textSize);
+
+    const shown = card('Coffee run');
+    const [tile] = colorDots(shown);
+    expect(sideOf(tile)).toBe(tileSide);
+    await waitFor(() =>
+      expect(
+        tileIcons(shown, 'android').map((icon) =>
+          drawnSide(icon, 'android', textSize),
+        ),
+      ).toEqual([iconSide]),
+    );
+  },
+);
 
 test('[CATEGORIES-63.1] draws the Material symbol of each default category on its card on Android', async () => {
   await startExpenses();

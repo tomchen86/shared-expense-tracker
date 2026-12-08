@@ -386,6 +386,21 @@ export const iconNamesBesideTile = (
   platform: 'ios' | 'android',
 ) => iconsBesideTile(root, platform).map(({ name }) => name);
 
+/**
+ * The side an icon is drawn at, in points, at the text size `textSize`. On iOS a symbol
+ * fills its frame, and is `size` points without one. On Android a symbol is a glyph of
+ * `size` that grows with the text by itself, and an image is as wide as its style says.
+ */
+export function drawnSide(
+  icon: ReturnType<typeof iconsIn>[number],
+  platform: 'ios' | 'android',
+  textSize: number,
+) {
+  if (!icon.glyph) return icon.frame;
+  if (platform === 'android') return (icon.size as number) * textSize;
+  return typeof icon.frame === 'number' ? icon.frame : icon.size;
+}
+
 /** The side of a square view in points: its width, which is also its height. */
 export function sideOf(view: HostView) {
   const { width, height } = StyleSheet.flatten(view.props.style) ?? {};

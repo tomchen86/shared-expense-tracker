@@ -5537,7 +5537,7 @@ WHILE 一筆共同帳本的支出還沒上傳，也就是這支手機有改這�
 
 ### Requirement: LEDGER-245.1 New Expense 的分類跟著標題
 
-WHILE New Expense 的分類還跟著標題，也就是這張表單還沒有照 LEDGER-246.1 選過分類，the mobile app SHALL 在標題每次改變時決定表單上的分類：標題對到商家（CATEGORIES-62.1），而且表單的空間有名稱和那個商家的預設分類相同（CATEGORIES-4.1 的比法）的未封存分類時，是那個分類；否則是標題沒有對到商家時的分類，也就是打開表單時的分類（LEDGER-14.3），表單的空間改變過時是照 LEDGER-51.2 換過的那一個。Edit Expense 的分類不跟著標題。
+WHILE New Expense 的分類還跟著標題，也就是這張表單還沒有照 LEDGER-246.1 選過分類，the mobile app SHALL 在標題每次改變時決定表單上的分類：標題對到商家（CATEGORIES-62.1），而且表單的空間有名稱和那個商家的預設分類相同（CATEGORIES-4.1 的比法）的未封存分類時，是那個分類；否則是標題沒有對到商家時的分類，也就是打開表單時的分類（LEDGER-14.3），表單的空間改變過時是照 LEDGER-51.2 換過的那一個，它在表單開著時被刪除（CATEGORIES-34.1）的話是表單的空間的 Uncategorized，被封存的話仍是它（LEDGER-17.5）；Edit Expense 的分類不跟著標題。
 
 #### Scenario: 對到商家
 
@@ -5584,6 +5584,16 @@ WHILE New Expense 的分類還跟著標題，也就是這張表單還沒有照 L
 - **WHEN** Brisbane 的 Entertainment 改名為「Fun」；在 New Expense 輸入「Netflix」，打開開關選 Brisbane，再關掉開關
 - **THEN** 分類按鈕依序是個人空間的 Entertainment、Brisbane 的 Food & Dining、個人空間的 Entertainment
 
+#### Scenario: 打開表單時的分類被刪除
+
+- **WHEN** 在 New Expense 輸入「Netflix」，分類按鈕是「Category, Entertainment」，從以網址 `/manage-categories` 打開的 Manage Categories 刪除 Food & Dining 後關閉它，再把標題改成「Lunch」
+- **THEN** 刪除之後分類按鈕仍是「Category, Entertainment」；標題改成「Lunch」之後是「Category, Uncategorized」
+
+#### Scenario: 打開表單時的分類被封存
+
+- **WHEN** 有 Food & Dining 的支出；在 New Expense 輸入「Netflix」，從以網址打開的 Manage Categories 封存 Food & Dining 後關閉它，再把標題改成「Lunch」
+- **THEN** 分類按鈕回到「Category, Food & Dining」，存檔後支出用的是已封存的 Food & Dining
+
 #### Scenario: Edit Expense
 
 - **WHEN** 打開 Food & Dining 的「Coffee run」的 Edit Expense，把標題改成「Netflix」
@@ -5591,7 +5601,7 @@ WHILE New Expense 的分類還跟著標題，也就是這張表單還沒有照 L
 
 ### Requirement: LEDGER-246.1 選過分類之後不再跟著標題
 
-WHEN 使用者在 New Expense 的分類清單選了和表單上不同的分類，或從清單新增了分類（LEDGER-62.2），the mobile app SHALL 讓這張表單的分類從此不再跟著標題，表單的空間改變之後也一樣；打開清單後不選就關閉、選的是表單上已經選著的那一個，或在 New Category 按 Cancel，都不算選過。
+WHEN 使用者在 New Expense 的分類清單選了和表單上不同的分類，或從清單新增了分類（LEDGER-62.2），或表單上的分類被刪除而換成 Uncategorized（LEDGER-63.1），the mobile app SHALL 讓這張表單的分類從此不再跟著標題，表單的空間改變之後也一樣；打開清單後不選就關閉、選的是表單上已經選著的那一個，或在 New Category 按 Cancel，都不算選過。
 
 #### Scenario: 選過之後改標題
 
@@ -5612,6 +5622,11 @@ WHEN 使用者在 New Expense 的分類清單選了和表單上不同的分類�
 
 - **WHEN** 從清單選 Shopping，輸入「Netflix」，再打開開關選 Brisbane
 - **THEN** 分類按鈕是「Category, Shopping」，是 Brisbane 的 Shopping（LEDGER-51.2）
+
+#### Scenario: 照標題帶的分類被刪除
+
+- **WHEN** 在 New Expense 輸入「Netflix」，分類按鈕是「Category, Entertainment」，從以網址 `/manage-categories` 打開的 Manage Categories 刪除 Entertainment 後關閉它，再把標題改成「Uber」，然後改成「Lunch」
+- **THEN** 刪除之後分類按鈕是「Category, Uncategorized」（LEDGER-63.1），之後一直是它；螢幕閱讀器沒有讀出「Category set to Uncategorized」
 
 #### Scenario: 沒有選就關閉清單
 

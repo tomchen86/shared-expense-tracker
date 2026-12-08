@@ -245,8 +245,12 @@ export async function liftFinger(view: HostView) {
 interface Icon {
   name: string | undefined;
   color: unknown;
-  /** The side of the icon in points, where the app gives it one. */
+  /** The `size` the app gives a symbol, or the width of an image, in points. */
   size: unknown;
+  /** The width of the frame the app gives the icon, where it gives one. */
+  frame: unknown;
+  /** Whether the icon is a symbol view, which Android draws as a glyph that grows with the text. */
+  glyph: boolean;
   view: HostView;
 }
 
@@ -266,11 +270,13 @@ export function iconsIn(root: HostView, platform: Platform): Icon[] {
     root,
     (type) => typeof type === 'function' && type.name === 'SymbolView',
   ).map(({ props, view }) => {
-    const { name, tintColor, size } = props;
+    const { name, tintColor, size, style } = props;
     return {
       name: typeof name === 'string' ? name : name?.[platform],
       color: tintColor,
       size,
+      frame: StyleSheet.flatten(style)?.width,
+      glyph: true,
       view,
     };
   });
@@ -285,6 +291,8 @@ export function iconsIn(root: HostView, platform: Platform): Icon[] {
       name: uriOf(view).replace('material-symbol:', ''),
       color: styleOf(view).tintColor ?? view.props.tintColor,
       size: styleOf(view).width,
+      frame: styleOf(view).width,
+      glyph: false,
       view,
     }));
   return [...symbolViews, ...images];

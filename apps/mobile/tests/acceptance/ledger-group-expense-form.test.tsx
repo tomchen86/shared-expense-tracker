@@ -98,6 +98,7 @@ import {
   storedGroup,
   toggleSharers,
 } from './ledger-group-expense-app';
+import { announcements } from './ledger-trash-app';
 import type { Database } from '../../src/storage';
 
 // Runs on iOS; ledger-group-expense-android.test.tsx checks what Android shows
@@ -752,6 +753,66 @@ test('[LEDGER-246.1] still follows the title after New Category is cancelled', a
   await typeTitle('Netflix');
 
   expect(formCategory()).toBe('Entertainment');
+});
+
+test('[LEDGER-246.1] [LEDGER-63.1] stops following the title once the category the title set is deleted, and says nothing of Uncategorized', async () => {
+  await startWithGroups(BRISBANE);
+  await openNewExpense();
+  await typeTitle('Netflix');
+  expect(formCategory()).toBe('Entertainment');
+  await openCategorySheet();
+
+  await removeCategoryInSheet('Entertainment', 'Delete');
+  await closeCategorySheet();
+
+  const shown = [formCategory()];
+  for (const title of ['Uber', 'Lunch']) {
+    await typeTitle(title);
+    shown.push(formCategory());
+  }
+  expect(shown).toEqual(['Uncategorized', 'Uncategorized', 'Uncategorized']);
+  expect(
+    announcements().filter((message) => message.startsWith('Category set to')),
+  ).toEqual(['Category set to Entertainment']);
+});
+
+test('[LEDGER-245.1] goes back to Uncategorized when the category the form opened with was deleted while the title set another', async () => {
+  await startWithGroups(BRISBANE);
+  const identity = await readIdentity();
+  await openNewExpense();
+  await typeTitle('Netflix');
+  await openCategorySheet();
+
+  await removeCategoryInSheet('Food & Dining', 'Delete');
+  await closeCategorySheet();
+
+  expect(formCategory()).toBe('Entertainment');
+  await fillForm({ amount: '12.00', title: 'Lunch' });
+  expect(formCategory()).toBe('Uncategorized');
+  await press('Add');
+  expect((await onlyExpense()).category).toEqual(
+    await categoryIn(file, identity.personalSpaceId, 'Uncategorized'),
+  );
+});
+
+test('[LEDGER-245.1] goes back to the category the form opened with when it was archived while the title set another', async () => {
+  await startWithGroups(BRISBANE);
+  await addExpense();
+  const coffee = await onlyExpense();
+  await openNewExpense();
+  await typeTitle('Netflix');
+  expect(formCategory()).toBe('Entertainment');
+  await openCategorySheet();
+
+  await removeCategoryInSheet('Food & Dining', 'Archive');
+  await closeCategorySheet();
+
+  expect(formCategory()).toBe('Entertainment');
+  await fillForm({ amount: '12.00', title: 'Lunch' });
+  expect(formCategory()).toBe('Food & Dining');
+  await press('Add');
+  const lunch = (await storedExpenses()).find(({ title }) => title === 'Lunch');
+  expect(lunch?.category).toEqual(coffee.category);
 });
 
 // New Expense from a group's URL

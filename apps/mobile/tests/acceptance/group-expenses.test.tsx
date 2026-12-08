@@ -20,9 +20,13 @@ import {
   storedExpenses,
   watchAlerts,
   nameOf,
+  inTreeOrder,
 } from './ledger-expense-app';
 import {
+  colorDots,
   dotColors,
+  drawnTexts,
+  tileIcons,
   linesIn,
   asRead,
   inOneRow,
@@ -262,6 +266,10 @@ test("[GROUPS-61.6] [LEDGER-33.4] draws the category's tile on the group's cards
   await waitFor(() =>
     expect(dotColors(groupCard('Brisbane', 'Dinner'))).toEqual(['#D81B60']),
   );
+  const shown = groupCard('Brisbane', 'Dinner');
+  const [tile] = colorDots(shown);
+  expect(inTreeOrder(tile, drawnTexts(shown, 'Dinner')[0])).toBe(true);
+  expect(tileIcons(shown).map(({ name }) => name)).toEqual(['fork.knife']);
 
   const { id } = await storedGroup(file, 'Brisbane');
   await archiveGroupCategory(id, 'Food & Dining');
