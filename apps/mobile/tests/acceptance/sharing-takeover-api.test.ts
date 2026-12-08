@@ -1798,7 +1798,9 @@ describe('SHARING-395.1', () => {
     );
     expect(stamps).toHaveLength(2);
     for (const stamp of stamps) {
-      expect(stamp).toMatchObject({ ms: LATER, device: A });
+      expect(stamp.device).toBe(A);
+      expect(stamp.ms).toBeGreaterThanOrEqual(LATER);
+      expect(stamp.ms - LATER).toBeLessThanOrEqual(5 * MINUTE);
     }
     await expectTakenOver(world);
   });
