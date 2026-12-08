@@ -141,9 +141,10 @@ jobs:
           pattern: shard-*
           path: reports/shards
       # The reports of jest.config.cjs in reports/coverage/, and its thresholds, over what
-      # the four quarters measured together.
+      # the four quarters measured together. Each quarter's file is named, so that a missing
+      # one fails the step instead of being left out of the sum.
       - name: Coverage thresholds
-        run: node scripts/merge-coverage.cjs reports/shards/*/coverage/coverage-final.json
+        run: node scripts/merge-coverage.cjs reports/shards/shard-{1,2,3,4}/coverage/coverage-final.json
       # Also when a threshold is not met, as in check.sh.
       - name: Requirement trace
         if: ${{ !cancelled() && steps.reports.outcome == 'success' }}

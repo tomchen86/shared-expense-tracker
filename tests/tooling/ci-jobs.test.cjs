@@ -18,6 +18,7 @@ const steps = read('scripts/check.sh')
   .split('\n')
   .filter((line) => line.startsWith('pnpm '));
 const tests = steps.pop();
+const shards = JSON.parse(/^ {8}shard: (\[.*\])$/m.exec(job('tests'))[1]);
 
 test('check.sh ends its steps with the tests, and ci has the three kinds of job', () => {
   expect(tests).toBe('pnpm test --coverage');
@@ -40,10 +41,20 @@ test('the tests job runs the tests of check.sh, one shard of as many as it has j
   ]);
 });
 
-test('check runs the requirement trace over the reports of every shard', () => {
-  expect(runs('check')).toContain(
+test('the shards are 1 to n, and nothing in ci may fail without failing its job', () => {
+  expect(shards.length).toBeGreaterThan(1);
+  expect(shards).toEqual(shards.map((_, index) => index + 1));
+  expect(ci).not.toMatch(/continue-on-error/);
+});
+
+test('check checks the thresholds over the named report of every shard, then runs the trace over all of them', () => {
+  expect(runs('check')).toEqual([
+    'exit 1',
+    'pnpm install --frozen-lockfile',
+    `node scripts/merge-coverage.cjs reports/shards/shard-{${shards.join(',')}}/coverage/coverage-final.json`,
     'python3 scripts/trace_check.py --reports reports/shards',
-  );
+    '|',
+  ]);
 });
 
 // main requires `check` alone (.github/rulesets/main-integrity.json), and GitHub counts a
@@ -52,16 +63,23 @@ test('check waits for every other job, is not skipped when one fails, and fails 
   const others = jobs.filter((name) => name !== 'check');
   const body = job('check');
 
+  expect(body).toContain('    name: check\n');
   expect(body).toContain(`    needs: [${others.join(', ')}]\n`);
-  expect(body).toMatch(/^ {4}if: \$\{\{ always\(\) && /m);
+  expect(body).toContain(
+    '    if: ${{ always() && !github.event.repository.is_template }}\n',
+  );
 
   const last = body.slice(body.lastIndexOf('      - name: '));
   expect(last).toMatch(/^ {8}if: always\(\)$/m);
-  for (const name of others) {
-    const variable = new RegExp(
-      `^ {10}(\\w+): \\$\\{\\{ needs\\.${name}\\.result \\}\\}$`,
-      'm',
-    ).exec(last)?.[1];
-    expect(last).toContain(`[ "$${variable}" = success ]`);
-  }
+  const variables = others.map(
+    (name) =>
+      new RegExp(
+        `^ {10}(\\w+): \\$\\{\\{ needs\\.${name}\\.result \\}\\}$`,
+        'm',
+      ).exec(last)?.[1],
+  );
+  // The step's last line decides whether it passes.
+  expect(last.trimEnd().split('\n').at(-1).trim()).toBe(
+    variables.map((variable) => `[ "$${variable}" = success ]`).join(' && '),
+  );
 });
