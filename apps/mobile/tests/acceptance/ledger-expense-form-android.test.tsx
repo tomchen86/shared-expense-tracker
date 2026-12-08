@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { processColor } from 'react-native';
-import { within } from '@testing-library/react-native';
+import { fireEvent, within } from '@testing-library/react-native';
 import {
   DISCARD_CHANGES,
   amountField,
@@ -34,6 +34,7 @@ import {
   storedExpenses,
   titleField,
   watchAlerts,
+  chooseCategory,
 } from './ledger-expense-app';
 import { dotColors, PALETTE } from './ledger-expense-list-app';
 import {
@@ -297,4 +298,27 @@ test('[LEDGER-30.2] shows a chosen date in the same format', async () => {
 
   expect(within(dateFieldView()).getByText('Dec 25, 2024')).toBeOnTheScreen();
   expect(dateFieldForScreenReaders().value).toBe('Dec 25, 2024');
+});
+
+test('[LEDGER-246.1] still follows the title after the category list is closed without a choice on Android', async () => {
+  await startExpenses();
+  await openNewExpense();
+  await openCategoryList();
+  await cancelCategoryList();
+
+  await fireEvent.changeText(titleField(), 'Netflix');
+
+  expect(formCategory()).toBe('Entertainment');
+});
+
+test('[LEDGER-245.1] [LEDGER-246.1] follows the title on Android until a category is chosen in the sheet', async () => {
+  await startExpenses();
+  await openNewExpense();
+  await fireEvent.changeText(titleField(), 'Uber');
+  expect(formCategory()).toBe('Transportation');
+
+  await chooseCategory('Travel');
+  await fireEvent.changeText(titleField(), 'Netflix');
+
+  expect(formCategory()).toBe('Travel');
 });

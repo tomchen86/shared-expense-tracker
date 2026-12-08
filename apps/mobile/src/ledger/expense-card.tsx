@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { formatCurrency } from '@shared-expense/domain';
+import { CategoryTile } from '../ui/category-icon';
 import { FadeText } from '../ui/fade-text';
 import { GroupedSection } from '../ui/grouped-section';
 import { materialSymbolFrame } from '../ui/material-symbol-frame';
@@ -81,56 +82,60 @@ export function ExpenseCard({
           pressed && { backgroundColor: colors.pressedSurface },
         ]}
       >
-        <View style={styles.main}>
-          <View style={styles.titleBox}>
-            <FadeText
-              containerStyle={styles.shrinks}
-              style={[styles.title, { color: colors.text }]}
-            >
-              {expense.title}
-            </FadeText>
-            {expense.unsent && (
-              <SymbolView
-                name={{ ios: 'clock', android: 'schedule' }}
-                size={16}
-                tintColor={colors.textMuted}
-                style={materialSymbolFrame}
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-              />
-            )}
+        <CategoryTile
+          name={expense.category.name}
+          color={expense.category.color}
+        />
+        <View style={styles.lines}>
+          <View style={styles.main}>
+            <View style={styles.titleBox}>
+              <FadeText
+                containerStyle={styles.shrinks}
+                style={[styles.title, { color: colors.text }]}
+              >
+                {expense.title}
+              </FadeText>
+              {expense.unsent && (
+                <SymbolView
+                  name={{ ios: 'clock', android: 'schedule' }}
+                  size={16}
+                  tintColor={colors.textMuted}
+                  style={materialSymbolFrame}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                />
+              )}
+            </View>
+            <Text style={[styles.amount, { color: colors.text }]}>
+              {amount}
+            </Text>
           </View>
-          <Text style={[styles.amount, { color: colors.text }]}>{amount}</Text>
-        </View>
-        <View style={styles.category}>
-          <View
-            accessible={false}
-            style={[styles.dot, { backgroundColor: expense.category.color }]}
-          />
-          <FadeText
-            containerStyle={styles.shrinks}
-            style={[styles.detail, { color: colors.textMuted }]}
-          >
-            {expense.categoryLabel}
-          </FadeText>
-          <View style={styles.gap} />
-          {right && (
+          <View style={styles.category}>
             <FadeText
               containerStyle={styles.shrinks}
               style={[styles.detail, { color: colors.textMuted }]}
             >
-              {right}
+              {expense.categoryLabel}
             </FadeText>
-          )}
-        </View>
-        {marks.map((mark) => (
-          <View key={mark} style={styles.mark}>
-            <ReviewIcon size={16} />
-            <Text style={[styles.markText, { color: colors.text }]}>
-              {mark}
-            </Text>
+            <View style={styles.gap} />
+            {right && (
+              <FadeText
+                containerStyle={styles.shrinks}
+                style={[styles.detail, { color: colors.textMuted }]}
+              >
+                {right}
+              </FadeText>
+            )}
           </View>
-        ))}
+          {marks.map((mark) => (
+            <View key={mark} style={styles.mark}>
+              <ReviewIcon size={16} />
+              <Text style={[styles.markText, { color: colors.text }]}>
+                {mark}
+              </Text>
+            </View>
+          ))}
+        </View>
       </Pressable>
     </GroupedSection>
   );
@@ -154,7 +159,13 @@ export function ExpenseCard({
 
 const styles = StyleSheet.create({
   card: { marginBottom: 12 },
-  content: { padding: 16 },
+  content: {
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  lines: { flex: 1 },
   main: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   titleBox: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
   title: { fontSize: 18, fontWeight: '700' },
@@ -165,7 +176,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  dot: { width: 12, height: 12, borderRadius: 6 },
   shrinks: { flexShrink: 1 },
   gap: { flexGrow: 1, minWidth: 4 },
   detail: { fontSize: 14 },

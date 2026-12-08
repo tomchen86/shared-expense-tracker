@@ -6,6 +6,7 @@ import {
   groupCard,
 } from './ledger-group-expense-app';
 import { showGroup } from './group-balances-app';
+import { iconNamesBesideTile } from './ledger-expense-list-app';
 import { iconNames } from './shell-actions-app';
 import {
   LATER,
@@ -85,9 +86,9 @@ test('[LEDGER-151.1] [LEDGER-152.1] [GROUPS-107.2] draws the mark with the Mater
   await showGroup('Brisbane');
 
   await waitFor(() => expect(markedOn('Brisbane')).toEqual(['Dinner']));
-  expect(iconNames(groupCard('Brisbane', 'Dinner'), 'android')).toEqual([
-    MARK_ICON.android,
-  ]);
+  expect(
+    iconNamesBesideTile(groupCard('Brisbane', 'Dinner'), 'android'),
+  ).toEqual([MARK_ICON.android]);
   expect(reviewCount('Brisbane')).toBe(needsReview(1));
   expect(iconNames(reviewButton('Brisbane')!, 'android')).toEqual([
     MARK_ICON.android,
