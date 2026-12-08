@@ -27,6 +27,7 @@ A bookkeeping app for personal and shared expenses: no sign-up by default, works
 - Acceptance tests: `apps/api/tests/acceptance`, `apps/mobile/tests/acceptance`, `packages/domain/tests/acceptance`
   The tests that cite requirement IDs, as literal paths from the repo root; `scripts/spec-check.sh` reads this line from main's copy of this file. Keep a listed directory tracked with a `.gitkeep` when empty. The E2E flows (ADR-0008) are the ones in `apps/mobile/tests/acceptance/e2e/`. All other tests live elsewhere and cite no IDs.
 - Reasons: `docs/adr/`. Overview: `docs/architecture.md`.
+- Look on iOS: `docs/design.md` (ADR-0056): the stock screen each screen and shared component follows, and the requirements that make the app differ. Update it in the PR that changes a look or adds a shared component. Values stay in the theme and the code; screenshots stay out of the repo.
 - Direction: `docs/roadmap.md`. The owner decides it; do not edit it unless asked.
 - Future plans: `docs/proposals/`. An accepted proposal is decided direction for work not started yet: not current behavior, not a work order.
 - Work in progress (task plans, progress, discussion): GitHub Issues and PRs, never files in this repo.
