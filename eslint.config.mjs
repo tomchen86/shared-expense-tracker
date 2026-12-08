@@ -236,6 +236,31 @@ export default [
     },
   },
   {
+    // ADR-0054: a screen takes its colors from the theme; on iOS the theme uses the system's.
+    files: [
+      'apps/mobile/src/**/*.{ts,tsx,js,jsx}',
+      'apps/mobile/app/**/*.{ts,tsx,js,jsx}',
+    ],
+    ignores: [
+      'apps/mobile/src/ui/theme.ts',
+      'apps/mobile/src/ui/theme.ios.ts',
+      // The category palette: colors the user picks, not the app's own (ADR-0054).
+      'apps/mobile/src/ui/category-dot-images.ts',
+      '**/*.{test,spec}.{ts,tsx,js,jsx}',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'Literal[value=/^\\s*(#[0-9a-fA-F]{3,8}\\s*$|(rgb|hsl)a?\\()/]',
+          message:
+            'Take the color from useThemeColors(); add it to the theme if it is missing (ADR-0054). An exception says why after -- in an eslint-disable-next-line.',
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.{test,spec}.{ts,tsx,js,jsx,cjs}'],
     languageOptions: { globals: globals.jest },
   },

@@ -436,6 +436,7 @@ function ActionButton({
               pressed && styles.pressed,
             ]}
           >
+            {/* eslint-disable-next-line no-restricted-syntax -- white on the destructive fill, as iOS draws a swipe action (ADR-0054). */}
             <SymbolView name={icon} size={iconSize} tintColor="#FFFFFF" />
           </Animated.View>
           {caption && (

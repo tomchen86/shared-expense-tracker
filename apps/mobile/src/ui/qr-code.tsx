@@ -63,6 +63,7 @@ export function QrCode({
 }
 
 const styles = StyleSheet.create({
+  // Black on white in Light and Dark Mode alike, or a scanner cannot read it (ADR-0054).
   paper: { alignSelf: 'center', backgroundColor: 'white' },
   ink: { position: 'absolute', backgroundColor: 'black' },
 });
