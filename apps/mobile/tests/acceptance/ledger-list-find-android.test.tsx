@@ -94,7 +94,7 @@ const spend = (title: string, date = '2026-10-30', amount = '8.75') =>
 
 // The sort button
 
-test('[LEDGER-122.3] gives the sort button of the expense list on Android the five orders, marks the current one, and takes the one chosen', async () => {
+test('[LEDGER-122.4] gives the sort button of the expense list on Android the five orders, marks the current one, and takes the one chosen', async () => {
   await startExpenses();
   await spend('A', '2026-10-01');
   await spend('B', '2026-10-03');
@@ -113,7 +113,7 @@ test('[LEDGER-122.3] gives the sort button of the expense list on Android the fi
   );
 });
 
-test('[LEDGER-122.3] draws the sort button as a swap_vert icon on Android, in the accent color while the order is not Newest First', async () => {
+test('[LEDGER-122.4] draws the sort button as a swap_vert icon on Android, in the accent color while the order is not Newest First', async () => {
   // Before the app starts: a hook's render becomes what `screen` queries.
   const { accent } = (await renderHook(() => useThemeColors())).result.current;
   await startExpenses();
@@ -136,7 +136,7 @@ test('[LEDGER-122.3] draws the sort button as a swap_vert icon on Android, in th
   );
 });
 
-test("[LEDGER-122.3] sorts a group's screen by its own order on Android", async () => {
+test("[LEDGER-122.4] sorts a group's screen by its own order on Android", async () => {
   await startWithGroups({ Brisbane: ['Casey'] });
   for (const [title, amount] of [
     ['Dinner', '60.00'],

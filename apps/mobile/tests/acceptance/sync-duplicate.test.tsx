@@ -1564,7 +1564,7 @@ test('[LEDGER-160.1] writes one event, which moves this expense to the trash', a
 
 // The number of expenses to review on a group's screen
 
-test('[GROUPS-107.2] counts a possible duplicate once, not the expense it is compared with, and opens its details with the block', async () => {
+test('[GROUPS-107.3] counts a possible duplicate once, not the expense it is compared with, and opens its details with the block', async () => {
   const { app, supper } = await withSupper();
 
   await showGroup('Brisbane');
@@ -1579,7 +1579,7 @@ test('[GROUPS-107.2] counts a possible duplicate once, not the expense it is com
   await expectDuplicateBlockOn('Groups');
 });
 
-test('[GROUPS-107.2] counts an expense that needs review and a possible duplicate together, and opens the first in the order of dates', async () => {
+test('[GROUPS-107.3] counts an expense that needs review and a possible duplicate together, and opens the first in the order of dates', async () => {
   const { app, brisbane, supper } = await withSupper();
   await addDinner('Taxi', '2026-10-29');
   const taxi = await expenseTitled('Taxi');
@@ -1608,7 +1608,7 @@ test('[GROUPS-107.2] counts an expense that needs review and a possible duplicat
   expect(app.getPathname()).toBe(`/groups/expenses/${supper.id}`);
 });
 
-test('[GROUPS-107.2] opens the expense that needs review first when its date is the later one, whatever kind of mark it carries', async () => {
+test('[GROUPS-107.3] opens the expense that needs review first when its date is the later one, whatever kind of mark it carries', async () => {
   const app = await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner('Dinner', '2026-10-29');
@@ -1640,7 +1640,7 @@ test('[GROUPS-107.2] opens the expense that needs review first when its date is 
   await expectBlockOn('Groups');
 });
 
-test('[GROUPS-107.2] counts an expense with both marks once, until both are settled', async () => {
+test('[GROUPS-107.3] counts an expense with both marks once, until both are settled', async () => {
   await withBothMarks();
 
   await showGroup('Brisbane');
@@ -1663,7 +1663,7 @@ test('[GROUPS-107.2] counts an expense with both marks once, until both are sett
 });
 
 test.each([NOT_A_DUPLICATE, DELETE_THIS])(
-  '[GROUPS-107.2] shows no button once the only possible duplicate is settled with %s',
+  '[GROUPS-107.3] shows no button once the only possible duplicate is settled with %s',
   async (name) => {
     await withSupper();
     await expectDuplicates('Brisbane', ['Supper']);
@@ -1683,7 +1683,7 @@ test.each([NOT_A_DUPLICATE, DELETE_THIS])(
   },
 );
 
-test("[GROUPS-107.2] takes the button off the open screen when another phone's record settles the only possible duplicate", async () => {
+test("[GROUPS-107.3] takes the button off the open screen when another phone's record settles the only possible duplicate", async () => {
   const { brisbane, dinner, supper } = await withSupper();
   await expectDuplicates('Brisbane', ['Supper']);
 
@@ -1693,7 +1693,7 @@ test("[GROUPS-107.2] takes the button off the open screen when another phone's r
   expect(groupCardTitles('Brisbane')).toHaveLength(2);
 });
 
-test('[GROUPS-107.2] does not count a possible duplicate in the trash, and counts it again once it is back', async () => {
+test('[GROUPS-107.3] does not count a possible duplicate in the trash, and counts it again once it is back', async () => {
   await withSupper();
   await expectDuplicates('Brisbane', ['Supper']);
   await tapTab('Expenses');
@@ -1709,7 +1709,7 @@ test('[GROUPS-107.2] does not count a possible duplicate in the trash, and count
   await expectDuplicates('Brisbane', ['Supper']);
 });
 
-test('[LEDGER-157.1] [GROUPS-107.2] Use Mine takes both marks off when your amount is not the amount of the other expense', async () => {
+test('[LEDGER-157.1] [GROUPS-107.3] Use Mine takes both marks off when your amount is not the amount of the other expense', async () => {
   await withBothMarks();
   await openFromGroup('Brisbane', 'Dinner');
   await expectDuplicateBlockOn('Groups');

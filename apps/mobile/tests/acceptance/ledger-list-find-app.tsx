@@ -1,4 +1,5 @@
 import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { barTitled } from './group-details-app';
 import { nameOf } from './ledger-expense-app';
 import { asRead, inContentOf } from './ledger-expense-list-app';
@@ -26,7 +27,7 @@ type HostView = ReturnType<typeof nativeViews>[number];
 const onAndroid = () =>
   /-android\.test\./.test(expect.getState().testPath ?? '');
 
-/** The orders a list offers, in the order of the Sort By list (LEDGER-122.3). */
+/** The orders a list offers, in the order of the Sort By list (LEDGER-122.4). */
 export const SORT_ORDERS = [
   'Newest First',
   'Oldest First',
@@ -58,6 +59,29 @@ export const sortView = (root: HostView) => sortMenu(root)?.view;
 export function sortName(root: HostView): string | undefined {
   const menu = sortMenu(root);
   return menu && `${menu.props.label}, ${menu.props.value}`;
+}
+
+/**
+ * Whether the sort button of the list in `root` stands on the line of the date heading `date`, at
+ * its right (LEDGER-122.4): the closest view that holds both lays them out in a row, the date first.
+ */
+export function sortOnDateLine(root: HostView, date: string) {
+  const sort = sortView(root);
+  const heading = within(root)
+    .queryAllByRole('header')
+    .find((view) => inContentOf(root, view) && asRead(nameOf(view)) === date);
+  if (sort === undefined || heading === undefined) return false;
+  const holdingHeading = new Set<HostView>();
+  for (let node: HostView | null = heading; node; node = node.parent)
+    holdingHeading.add(node);
+  let line: HostView | null = sort;
+  while (line && !holdingHeading.has(line)) line = line.parent;
+  if (line === null) return false;
+  const inLine = line.queryAll(() => true);
+  return (
+    StyleSheet.flatten(line.props.style)?.flexDirection === 'row' &&
+    inLine.indexOf(heading) < inLine.indexOf(sort)
+  );
 }
 
 /** Waits until the sort button of the list in `root()` is read as Sort By, `order`. */

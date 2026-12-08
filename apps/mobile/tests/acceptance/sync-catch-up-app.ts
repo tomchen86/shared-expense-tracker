@@ -110,7 +110,7 @@ export async function noticesOf(
   return (await phone.loop.readSyncNotices(phone.database, groupId)).lines;
 }
 
-/** The line a shared ledger's screen shows while it waits for an app update (SYNC-75.1). */
+/** The line a shared ledger's screen shows while it waits for an app update (SYNC-75.2). */
 export const UPDATE_NOTICE =
   'This group has changes from a newer version of the app. Update the app to see them.';
 

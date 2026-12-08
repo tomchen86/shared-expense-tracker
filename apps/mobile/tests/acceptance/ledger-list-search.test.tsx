@@ -657,7 +657,7 @@ test('[LEDGER-116.3] [LEDGER-126.2] shows no empty period text while searching',
   expect(emptyPeriodTitle(expensesRoot())).toBe('No Expenses in October 2026');
 });
 
-test("[LEDGER-126.2] [GROUPS-68.6] [GROUPS-69.4] hides the period row, the total and your net balance on a group's screen while searching", async () => {
+test("[LEDGER-126.2] [GROUPS-68.7] [GROUPS-69.4] hides the period row, the total and your net balance on a group's screen while searching", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner', { amount: '60.00' });
   await brisbaneSpends('Taxi', {

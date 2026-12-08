@@ -660,7 +660,7 @@ describe('SYNC-314.1', () => {
     expect(await noticesOf(restarted)).toEqual([WAITING_NOTICE]);
   });
 
-  test('[SYNC-314.1] [SYNC-317.1] says only that the app needs an update while the snapshot it waits for is in a format version it does not know', async () => {
+  test('[SYNC-314.1] [SYNC-317.2] says only that the app needs an update while the snapshot it waits for is in a format version it does not know', async () => {
     const setup = await taylorBehind();
     const { a, b, key } = setup;
     await sentSnapshot(b, a);

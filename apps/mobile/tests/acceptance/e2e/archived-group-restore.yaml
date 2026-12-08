@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[GROUPS-51.1] [GROUPS-52.1] [GROUPS-53.2] [GROUPS-54.1] [GROUPS-55.2] [GROUPS-57.1] Opens an archived group from Settings and restores it'
+name: '[GROUPS-51.1] [GROUPS-52.1] [GROUPS-53.2] [GROUPS-54.1] [GROUPS-55.3] [GROUPS-57.1] Opens an archived group from Settings and restores it'
 ---
 - runFlow:
     file: common/launch-with-seed.yaml

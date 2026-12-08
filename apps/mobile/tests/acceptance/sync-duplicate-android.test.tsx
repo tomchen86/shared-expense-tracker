@@ -60,7 +60,7 @@ jest.mock('expo-symbols', () => ({
 
 eachTestGetsAPhone('sync-duplicate-android-');
 
-test('[LEDGER-156.1] [LEDGER-157.1] [GROUPS-107.2] draws the mark of a possible duplicate with the Material warning symbol on Android: on the card, on the number to review and on the details', async () => {
+test('[LEDGER-156.1] [LEDGER-157.1] [GROUPS-107.3] draws the mark of a possible duplicate with the Material warning symbol on Android: on the card, on the number to review and on the details', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();

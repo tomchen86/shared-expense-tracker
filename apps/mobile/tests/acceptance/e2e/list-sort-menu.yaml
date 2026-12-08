@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: "[LEDGER-123.1] [LEDGER-149.1] [LEDGER-122.3] [LEDGER-124.1] Opens the menu of the sort button, the system's on iOS and Material's on Android, lists the five orders, sorts the expense list and a group's screen each by the order chosen on it, and closes the menu on Android's back button"
+name: "[LEDGER-123.1] [LEDGER-149.1] [LEDGER-122.4] [LEDGER-124.1] Opens the menu of the sort button, the system's on iOS and Material's on Android, lists the five orders, sorts the expense list and a group's screen each by the order chosen on it, and closes the menu on Android's back button"
 tags:
   - android
 ---

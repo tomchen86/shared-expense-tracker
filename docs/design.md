@@ -35,6 +35,8 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 | New Expense、Edit Expense | Calendar 的 New Event | 26.5、27.2.1 | `sim26-new-expense-form__calendar-new-event.png`、`sim26-new-expense-form__calendar-new-event-keyboard.png`、`ios27-new-expense-form__calendar-new-event-dark.jpg` |
 | Members | Contacts 的聯絡人列表 | 26.5 | `sim26-members-list-and-bottom-search__contacts-list.png` |
 | Filters 的金額範圍 | Health › Add Data。原廠 app 裡沒有找到輸入數字範圍的畫面，這是最接近的數字輸入 | 26.5 | `sim26-amount-entry__health-add-data-dark.png` |
+| 群組的畫面上的提示（在你的淨額下面） | 沒有：原廠 app 裡沒有找到對照的畫面，是 owner 2026-12-08 的決定 | | |
+| 支出清單和群組的畫面的排序鈕（在第一個日期那一行） | 沒有：原廠 app 裡沒有找到對照的畫面，是 owner 2026-12-08 的決定 | | |
 | 其他畫面 | 未定 | | |
 
 各功能資料夾裡自己畫的列和卡片（`ledger/`、`groups/`、`categories/`、`sharing/`、`shell/`）跟著它所在的畫面。
@@ -51,7 +53,7 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 | `PeriodName` | 自己畫，上面疊一個看不見的系統選單 | 未定 | |
 | `PeriodPicker` | 系統（SwiftUI） | 未定 | |
 | 篩選膠囊（`CapsuleMenu`、`AmountCapsule`、`CapsuleButton`） | 膠囊自己畫，上面疊系統的選單和小視窗（SwiftUI） | 未定 | LEDGER-145.2 |
-| `Sheet`、`formPresentation` | 系統 | Calendar 的 New Event（26.5、27.2.1） | SHELL-66.2、SHELL-67.2 |
+| `Sheet`、`formPresentation` | 系統 | Calendar 的 New Event（26.5、27.2.1）。沒有桿子：Calendar 的行事曆列表和 Photos 的分享 sheet（26.5），參考檔 `sim26-sheet-without-grabber__calendar-calendars-list.png`、`sim26-sheet-without-grabber__photos-share-sheet.png`；Apple 的設計指南只在能改變高度的 sheet 放桿子。整張是玻璃：Maps 的地點卡（26.5），參考檔 `sim26-glass-sheet__maps-place-card.png` | SHELL-66.2、SHELL-67.3 |
 | `showActionMenu` | 系統 | 未定 | |
 | `useFilterNamePrompt` | 系統 | 未定 | |
 | `BottomNotice` | 自己畫，底是 `GlassSurface` | 未定 | |
@@ -63,7 +65,7 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 | `AddButton` | 自己畫，底是 `GlassSurface` | Reminders 裡一個空的列表（26.5） | SHELL-41.1、SHELL-42.1、SHELL-44.1、SHELL-45.1 |
 | `SwipeAction` | 自己畫 | 未定 | SHELL-69.1、SHELL-70.1 |
 | `InviteAction` | React Native 的 `Button` | 未定 | |
-| `GroupedSection` | 自己畫 | Settings 的首頁的區塊（26.5） | SHELL-35.1、SHELL-36.1 |
+| `GroupedSection` | 自己畫 | Settings 的首頁的區塊（26.5）。在 sheet 裡：UIKit 的 inset grouped 清單放在 sheet 裡的列（26.5），參考檔 `sim26-rows-in-sheet__uikit-inset-grouped-list-in-sheet.png` | SHELL-35.1、SHELL-36.1、SHELL-67.3 |
 | `GlassSurface` | 系統 | 未定 | SHELL-36.1 |
 | `FadeText` | 自己畫 | 沒有：原廠顯示「…」 | SHELL-68.1 |
 | `CategoryChart` | 自己畫 | 未定 | |

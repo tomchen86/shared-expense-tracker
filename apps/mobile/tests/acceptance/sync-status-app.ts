@@ -42,7 +42,7 @@ const isStatusLine = (text: string) =>
   text === WAITING_NOTICE ||
   text.startsWith('Last synced ');
 
-/** The lines about the state of its sync that the group's screen shows, top to bottom (SYNC-317.1). */
+/** The lines about the state of its sync that the group's screen shows, top to bottom (SYNC-317.2). */
 export const statusLines = (group: string) =>
   textsOn(group).filter(isStatusLine);
 

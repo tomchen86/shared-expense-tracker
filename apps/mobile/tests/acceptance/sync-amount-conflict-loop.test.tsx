@@ -1,5 +1,6 @@
 import { waitFor } from '@testing-library/react-native';
 import { editExpense } from './ledger-expense-app';
+import { shownInOrder } from './ledger-expense-list-app';
 import { leaveAndComeBack } from './ledger-list-period-app';
 import { showGroup } from './group-balances-app';
 import { textsOn } from './group-details-app';
@@ -191,7 +192,7 @@ test('[SYNC-132.1] [SYNC-88.1] syncs the ledger once Use Mine is saved: a downlo
   expect(apiEventIds(brisbane)).toHaveLength(events + 1);
 });
 
-test('[GROUPS-107.2] counts the expenses to review under the two lines about the sync', async () => {
+test('[GROUPS-107.3] counts the expenses to review under the two lines about the sync', async () => {
   const { brisbane, dinner } = await overriddenBySync();
   await expectToReview('Brisbane', ['Dinner']);
   otherPhoneUploads(brisbane, newerEvent(otherStamp(Date.now() + MINUTE)));
@@ -201,11 +202,8 @@ test('[GROUPS-107.2] counts the expenses to review under the two lines about the
   await editExpense(dinner.id, { title: 'Supper' });
 
   await showGroup('Brisbane');
+  const shown = [UPDATE_NOTICE, FULL_NOTICE, needsReview(1)];
   await waitFor(() =>
-    expect(textsOn('Brisbane').slice(0, 3)).toEqual([
-      UPDATE_NOTICE,
-      FULL_NOTICE,
-      needsReview(1),
-    ]),
+    expect(shownInOrder(textsOn('Brisbane'), shown)).toEqual(shown),
   );
 });
