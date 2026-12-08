@@ -177,6 +177,7 @@ export function MenuOverlay({
         label={
           <Rectangle
             modifiers={[
+              // eslint-disable-next-line no-restricted-syntax -- a hit area no one sees (ADR-0054).
               foregroundStyle('rgba(127,127,127,0.002)'),
               frame({
                 maxWidth: Number.MAX_SAFE_INTEGER,

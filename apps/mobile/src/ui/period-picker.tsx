@@ -186,6 +186,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     padding: 24,
+    // eslint-disable-next-line no-restricted-syntax -- Material's scrim behind an Android dialog (ADR-0054).
     backgroundColor: 'rgba(0, 0, 0, 0.32)',
   },
   dialog: { borderRadius: 28, maxHeight: '80%', paddingBottom: 12 },

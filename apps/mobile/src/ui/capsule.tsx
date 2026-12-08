@@ -19,6 +19,7 @@ export const capsuleName = ({
 export function CapsuleFace({ label, value, text, selected }: CapsuleProps) {
   const colors = useThemeColors();
   const on = selected ?? Boolean(value);
+  // eslint-disable-next-line no-restricted-syntax -- white on the accent fill, as iOS draws a selected capsule (ADR-0054).
   const ink = on ? '#fff' : colors.text;
   return (
     <View
