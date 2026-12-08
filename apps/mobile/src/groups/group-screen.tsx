@@ -118,13 +118,13 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
   // Expenses another phone deleted that this phone has not seen (GROUPS-175.2).
   const unseen = useUnseenDeletions(id) ?? 0;
   // Every expense of the group that needs review, whatever the list shows of them, in the
-  // order of LEDGER-28.1 (GROUPS-107.2).
+  // order of LEDGER-28.1 (GROUPS-107.3).
   const toReview =
     useGroupReview(id)?.filter(
       (expense) => expense.yours || expense.duplicateOf,
     ) ?? [];
   // Your balance uses every expense (GROUPS-69.4). The total uses every card that passes
-  // the dates and the filter (GROUPS-68.6, LEDGER-118.2).
+  // the dates and the filter (GROUPS-68.7, LEDGER-118.2).
   const read = useGroupAmounts(group ? [group] : undefined);
   const amounts = (group && read?.get(group.id)) ?? [];
   // Undefined while the period's total is read.
@@ -202,14 +202,45 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
           scrollEventThrottle={16}
           onScroll={titleScroll.onScroll}
           top={
+            group && (
+              <GroupLargeTitle
+                name={group.name}
+                onLayout={titleScroll.onTitleLayout}
+                onRename={readOnly ? undefined : rename}
+              />
+            )
+          }
+          total={
+            amounts.length > 0
+              ? {
+                  value: total === undefined ? '' : total || '—',
+                  accessibilityLabel:
+                    total === undefined
+                      ? periods.name
+                      : `${periods.name}: ${total || 'nothing'}`,
+                  onPress: () =>
+                    router.navigate({
+                      pathname: `${base}/insights`,
+                      params: { groupId: id, ...periods.insights },
+                    }),
+                }
+              : undefined
+          }
+          summary={
+            <GroupSummary
+              balances={yourBalanceLines(amounts, ownId!, locale)}
+              onOpenBalances={() =>
+                router.navigate({
+                  pathname: `${base}/balances`,
+                  params: { id },
+                })
+              }
+            />
+          }
+          // In one place under your net balance, or under the large title while there is none
+          // (GROUPS-177.1).
+          below={
             <>
-              {group && (
-                <GroupLargeTitle
-                  name={group.name}
-                  onLayout={titleScroll.onTitleLayout}
-                  onRename={readOnly ? undefined : rename}
-                />
-              )}
               {notices.lines.map((notice) => (
                 <Text
                   key={notice}
@@ -263,33 +294,6 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
                 />
               )}
             </>
-          }
-          total={
-            amounts.length > 0
-              ? {
-                  value: total === undefined ? '' : total || '—',
-                  accessibilityLabel:
-                    total === undefined
-                      ? periods.name
-                      : `${periods.name}: ${total || 'nothing'}`,
-                  onPress: () =>
-                    router.navigate({
-                      pathname: `${base}/insights`,
-                      params: { groupId: id, ...periods.insights },
-                    }),
-                }
-              : undefined
-          }
-          summary={
-            <GroupSummary
-              balances={yourBalanceLines(amounts, ownId!, locale)}
-              onOpenBalances={() =>
-                router.navigate({
-                  pathname: `${base}/balances`,
-                  params: { id },
-                })
-              }
-            />
           }
           message={
             (!group || periods.summary?.any === false) && (
@@ -359,12 +363,11 @@ function ArchivedBanner({
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 112 },
-  // Under the large title, on its left edge: the title is pulled 4 points to the left.
+  // On the cards' text edge.
   notice: {
     fontSize: 15,
     lineHeight: 20,
-    marginLeft: -4,
-    marginTop: -8,
+    marginHorizontal: 16,
     marginBottom: 16,
   },
   banner: { marginBottom: 20, padding: 16 },

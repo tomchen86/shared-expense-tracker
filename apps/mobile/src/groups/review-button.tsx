@@ -5,7 +5,7 @@ import { GroupedSection } from '../ui/grouped-section';
 import { useThemeColors } from '../ui/theme';
 
 /**
- * A button under a group's title that says what waits for the person, and leads there. A
+ * A button among a group's notices (GROUPS-177.1) that says what waits for the person, and leads there. A
  * screen reader reads the sentence and the hint, not the icon or the chevron.
  */
 function NoticeButton({
@@ -44,7 +44,7 @@ function NoticeButton({
 
 /**
  * The button that says how many of the group's expenses need review, and opens the
- * first (GROUPS-107.2).
+ * first (GROUPS-107.3).
  */
 export function ReviewButton({
   count,
@@ -67,7 +67,7 @@ export function ReviewButton({
 
 /**
  * The button that says how many changes weren't applied to the group, and opens
- * Changes Not Applied (GROUPS-170.2).
+ * Changes Not Applied (GROUPS-170.3).
  */
 export function UnappliedButton({
   count,
@@ -92,7 +92,7 @@ export function UnappliedButton({
 
 /**
  * The button that says how many people have asked to join the shared ledger, and opens
- * its Members (GROUPS-130.1).
+ * its Members (GROUPS-130.2).
  */
 export function JoinRequestsButton({
   count,
