@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { BackHandler } from 'react-native';
+import { BackHandler, processColor } from 'react-native';
 import { waitFor } from '@testing-library/react-native';
 import {
   addExpense,
@@ -14,10 +14,14 @@ import {
   titleField,
 } from './ledger-expense-app';
 import {
+  card,
   cardTitles,
+  colorDots,
   detailHeaderButtons,
+  dotColors,
   openDetails,
   pressEdit,
+  tileIcons,
 } from './ledger-expense-list-app';
 import { iconNames, ripplesOn, touchSize } from './shell-actions-app';
 import { allowWrites } from './shell-appearance-app';
@@ -137,4 +141,53 @@ test('[LEDGER-36.1] goes back from the details to the expense list with Back', a
   expect(navigationBarTitles(tab('Expenses'))).toEqual(['Expenses']);
   expect(cardTitles()).toEqual(['Coffee run']);
   expect(exitApp).not.toHaveBeenCalled();
+});
+
+// The category's tile on a card
+
+test("[LEDGER-33.4] [CATEGORIES-63.1] draws the category's tile with a white Material symbol on Android", async () => {
+  await startExpenses();
+
+  await addExpense();
+
+  const shown = card('Coffee run');
+  expect(dotColors(shown)).toEqual(['#D81B60']);
+  expect(colorDots(shown)).toHaveLength(1);
+  await waitFor(() =>
+    expect(tileIcons(shown, 'android').map(({ name }) => name)).toEqual([
+      'restaurant',
+    ]),
+  );
+  expect(
+    tileIcons(shown, 'android').map(({ color }) =>
+      processColor(color as string),
+    ),
+  ).toEqual([processColor('#FFFFFF')]);
+});
+
+test('[CATEGORIES-63.1] draws the Material symbol of each default category on its card on Android', async () => {
+  await startExpenses();
+  const defaults: [string, string][] = [
+    ['Food & Dining', 'restaurant'],
+    ['Transportation', 'directions_car'],
+    ['Shopping', 'shopping_bag'],
+    ['Entertainment', 'local_activity'],
+    ['Bills & Utilities', 'bolt'],
+    ['Health', 'favorite'],
+    ['Travel', 'flight'],
+    ['Other', 'sell'],
+    ['Uncategorized', 'sell'],
+  ];
+
+  for (const [name] of defaults)
+    await addExpense({ title: name, category: name });
+
+  await waitFor(() =>
+    expect(
+      defaults.map(([name]) => [
+        name,
+        ...tileIcons(card(name), 'android').map((icon) => icon.name),
+      ]),
+    ).toEqual(defaults),
+  );
 });

@@ -255,7 +255,7 @@ test("[GROUPS-61.6] keeps a former member's name on the card of an expense they 
   );
 });
 
-test("[GROUPS-61.6] [LEDGER-33.3] shows the category's color dot on the group's cards, and <name> (Archived) once the group's category is archived", async () => {
+test("[GROUPS-61.6] [LEDGER-33.4] draws the category's tile on the group's cards, and <name> (Archived) once the group's category is archived", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await showGroup('Brisbane');

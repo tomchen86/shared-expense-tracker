@@ -16,6 +16,8 @@ import {
   openDetails,
   readOut,
   shownInOrder,
+  iconNamesBesideTile,
+  iconsBesideTile,
 } from './ledger-expense-list-app';
 import {
   addGroupExpense,
@@ -55,7 +57,7 @@ import { showGroup } from './group-balances-app';
 import { alertsShown, goBackFrom, screenOf } from './group-details-app';
 import { openGroupInsights, openInsights } from './insights-app';
 import { categoryCard, openCategory } from './insights-category-app';
-import { iconNames, iconsIn } from './shell-actions-app';
+import { iconNames } from './shell-actions-app';
 import {
   allowWrites,
   failWrites,
@@ -862,8 +864,8 @@ test('[LEDGER-156.1] draws the warning icon before the text of the mark, reads n
   await tapTab('Expenses');
   await waitFor(() => expect(linesIn(card('Supper'))).toContain(DUPLICATE));
 
-  expect(iconNames(card('Supper'), 'ios')).toEqual([MARK_ICON.ios]);
-  const [icon] = iconsIn(card('Supper'), 'ios');
+  expect(iconNamesBesideTile(card('Supper'), 'ios')).toEqual([MARK_ICON.ios]);
+  const [icon] = iconsBesideTile(card('Supper'), 'ios');
   const [text] = drawnTexts(card('Supper'), DUPLICATE);
   // After the category, and before the words of the mark.
   expect(
@@ -874,7 +876,7 @@ test('[LEDGER-156.1] draws the warning icon before the text of the mark, reads n
     ),
   ).toBe(true);
   expect(readOut(card('Supper'))).not.toContain('exclamationmark');
-  expect(iconNames(card('Dinner'), 'ios')).toEqual([]);
+  expect(iconNamesBesideTile(card('Dinner'), 'ios')).toEqual([]);
 });
 
 test("[LEDGER-156.1] shows the mark on the cards of a category's expenses, opened from the group's Insights and from your own", async () => {

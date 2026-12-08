@@ -245,6 +245,8 @@ export async function liftFinger(view: HostView) {
 interface Icon {
   name: string | undefined;
   color: unknown;
+  /** The side of the icon in points, where the app gives it one. */
+  size: unknown;
   view: HostView;
 }
 
@@ -264,10 +266,11 @@ export function iconsIn(root: HostView, platform: Platform): Icon[] {
     root,
     (type) => typeof type === 'function' && type.name === 'SymbolView',
   ).map(({ props, view }) => {
-    const { name, tintColor } = props;
+    const { name, tintColor, size } = props;
     return {
       name: typeof name === 'string' ? name : name?.[platform],
       color: tintColor,
+      size,
       view,
     };
   });
@@ -281,6 +284,7 @@ export function iconsIn(root: HostView, platform: Platform): Icon[] {
     .map((view) => ({
       name: uriOf(view).replace('material-symbol:', ''),
       color: styleOf(view).tintColor ?? view.props.tintColor,
+      size: styleOf(view).width,
       view,
     }));
   return [...symbolViews, ...images];
