@@ -1680,6 +1680,25 @@ test('[GROUPS-177.1] keeps the notices above what stands in place of the cards i
   ).toBe(true);
 });
 
+test('[GROUPS-177.1] keeps the notices above what a search that finds nothing shows', async () => {
+  await overridden();
+  await showGroup('Brisbane');
+  await waitFor(() => expect(reviewCount('Brisbane')).toBe(needsReview(1)));
+
+  await typeSearch('Brisbane', 'taxi');
+
+  const noResults = 'No Results for “taxi”';
+  await waitFor(() =>
+    expect(drawnTexts(screenOf('Brisbane'), noResults)).toHaveLength(1),
+  );
+  expect(
+    inTreeOrder(
+      reviewButton('Brisbane')!,
+      drawnTexts(screenOf('Brisbane'), noResults)[0],
+    ),
+  ).toBe(true);
+});
+
 test("[GROUPS-177.1] puts an archived group's notices under your net balance, its period row and total right under its large title", async () => {
   await overridden();
   await archiveGroup('Brisbane');

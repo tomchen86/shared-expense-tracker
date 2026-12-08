@@ -213,10 +213,18 @@ test("[LEDGER-122.4] shows only the sort button at the right of the first date's
   expect(sortArrows(expensesRoot()).map(({ name }) => name)).toEqual([
     'arrow.up.arrow.down',
   ]);
+  // Under the total and above the card; which of the two comes first in the tree is the
+  // line's direction, which sortOnDateLine reads.
   expect(
     inTreeOrder(
       listTotalButton(),
       dateHeading('Oct 30, 2026'),
+      card('Coffee run'),
+    ),
+  ).toBe(true);
+  expect(
+    inTreeOrder(
+      listTotalButton(),
       sortView(expensesRoot())!,
       card('Coffee run'),
     ),
