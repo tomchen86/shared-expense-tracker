@@ -79,7 +79,8 @@ const styles = StyleSheet.create({
   },
   name: { flex: 1 },
   text: { fontSize: fontSizes.body },
-  paid: { flex: 1, minHeight: 44, textAlign: 'right', paddingVertical: 0 },
+  // Android pads a field's sides, which would set the amount in from the row's values.
+  paid: { flex: 1, minHeight: 44, textAlign: 'right', padding: 0 },
   notice: {
     paddingHorizontal: 16,
     paddingBottom: 14,
