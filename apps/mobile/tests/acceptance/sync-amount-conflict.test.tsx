@@ -34,6 +34,8 @@ import {
   choosePayers,
   fillPaid,
   paidFields,
+  paidHint,
+  paidText,
   rowValue,
   detailBarsOn,
   detailLinesOn,
@@ -538,6 +540,34 @@ test('[LEDGER-55.2] [LEDGER-56.3] [SYNC-23.2] takes a stored payment of 0 for no
     },
   ]);
   expect(await expenseTitled('Supper')).toMatchObject(stored(theirs));
+});
+
+test('[LEDGER-55.2] leaves the payer fields empty when the stored payments are the even split but for one of 0', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  const ids = await members('Brisbane');
+  await addDinner();
+  const dinner = await expenseTitled('Dinner');
+  await receive(
+    brisbane,
+    await theirChange(dinner.id, {
+      money: {
+        ...(await moneyOf(10001)),
+        payments: [
+          { participant: ids.Casey, amountMinor: 5001 },
+          { participant: ids.Blake, amountMinor: 0 },
+          { participant: ids.Taylor, amountMinor: 5000 },
+        ],
+      },
+    }),
+  );
+
+  await openEditExpense(dinner.id);
+
+  expect(rowValue('Paid by')).toBe('Casey and Taylor (You)');
+  expect(['Casey', YOU].map(paidText)).toEqual(['', '']);
+  expect(['Casey', YOU].map(paidHint)).toEqual(['50.01', '50.00']);
+  expect(formButton('Save').disabled).toBe(true);
 });
 
 test('[SYNC-23.2] writes only the title of an expense with a former member, whose amount is locked, though another phone changed the amount while the form was open', async () => {

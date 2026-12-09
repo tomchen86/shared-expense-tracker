@@ -9,7 +9,7 @@ import {
   pressAlertButton,
 } from './group-details-app';
 import { cardNames, createGroup } from './groups-app';
-import { openNewExpense, restart } from './ledger-expense-app';
+import { expectForm, openNewExpense, restart } from './ledger-expense-app';
 import { linesIn } from './ledger-expense-list-app';
 import {
   archiveGroup,
@@ -136,7 +136,7 @@ import {
   openDeletedExpenses,
 } from './ledger-trash-app';
 import { allowWrites, failWrites, settle } from './shell-appearance-app';
-import { navigationBarTitles, tab, tapTab } from './shell-tabs-app';
+import { navigationBarTitles, push, tab, tapTab } from './shell-tabs-app';
 import {
   appDatabase,
   everything,
@@ -942,6 +942,22 @@ describe('LEDGER-50.2', () => {
       ['Casey (You)', true],
       ['Blake', false],
     ]);
+  });
+});
+
+describe('LEDGER-52.2', () => {
+  test('[LEDGER-52.2] makes you the payer for the URL of a group you joined, where another member comes first', async () => {
+    await waiting('Casey');
+    memberApproves();
+    await comesBack();
+    await tapTab('Groups');
+    await waitFor(() => expect(cardNames()).toEqual(['Open Brisbane']));
+
+    await push(`/expenses/new?groupId=${BRISBANE_ID}`);
+    await expectForm('New Expense');
+
+    expect(rowValue('Group')).toBe('Brisbane');
+    expect(rowValue('Paid by')).toBe('Casey (You)');
   });
 });
 
