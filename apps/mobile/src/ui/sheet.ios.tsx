@@ -14,7 +14,7 @@ import {
 import { formScrollInsetAdjustment, liquidGlass } from './form-presentation';
 import type { HeaderAction } from './header-actions';
 import type { SheetProps } from './sheet';
-import { SheetLookProvider } from './sheet-look';
+import { SheetLookProvider, useKeyboardFillsSheet } from './sheet-look';
 import { useThemeColors } from './theme';
 
 type SheetItemProps = ComponentProps<typeof ScreenStackItem> & {
@@ -28,8 +28,11 @@ function SheetItem(props: SheetItemProps) {
   const [contentHeight, setContentHeight] = useState(0);
   const availableHeight = height - insets.top;
   const requiredHeight = contentHeight + props.headerHeight + insets.bottom;
-  // Content taller than the available height opens the sheet at full height.
-  const full = contentHeight > 0 && requiredHeight >= availableHeight;
+  // Content taller than the available height opens the sheet at full height; the keyboard can
+  // push it there too.
+  const pushed = useKeyboardFillsSheet(contentHeight > 0 ? requiredHeight : 0);
+  const full =
+    (contentHeight > 0 && requiredHeight >= availableHeight) || pushed;
   return (
     <SheetLookProvider full={full}>
       <SheetScreen

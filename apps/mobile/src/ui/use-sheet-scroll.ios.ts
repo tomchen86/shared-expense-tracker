@@ -3,7 +3,7 @@ import { useWindowDimensions } from 'react-native';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formScrollInsetAdjustment, liquidGlass } from './form-presentation';
-import { useReportSheetHeight } from './sheet-look';
+import { useKeyboardFillsSheet, useReportSheetHeight } from './sheet-look';
 
 export function useSheetScroll(enabled = true) {
   const { height } = useWindowDimensions();
@@ -19,8 +19,10 @@ export function useSheetScroll(enabled = true) {
   const bottomPadding = overflowing
     ? insets.bottom + (liquidGlass ? 0 : headerHeight)
     : 0;
-  // Opened at full height, the sheet is the system's opaque one (SHELL-67.5).
-  useReportSheetHeight(overflowing);
+  // At full height, whether it opened there or the keyboard pushed it there, the sheet is the
+  // system's opaque one (SHELL-67.5).
+  const pushed = useKeyboardFillsSheet(enabled ? sheetHeight : 0);
+  useReportSheetHeight(overflowing || pushed);
   return {
     screenOptions: enabled
       ? {
