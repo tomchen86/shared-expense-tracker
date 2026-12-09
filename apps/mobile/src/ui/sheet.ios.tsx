@@ -62,12 +62,12 @@ function SheetScreen({
   const requiredHeight = contentHeight + headerHeight + insets.bottom;
   // RNS sizes a modal's native scroll view to the sheet. Where the content stops under the title
   // row, the scroll view's origin stays below the header, so it runs past the sheet's visible
-  // bottom by the header's height: reserve that overrun and the bottom safe area when the sheet is
-  // shorter than its content, so the last row can scroll above them. Under a transparent title the
-  // frame is the sheet's, and the system's inset keeps the end above the bottom edge.
+  // bottom by the header's height; under a transparent title it starts at the sheet's top. When
+  // the sheet is shorter than its content, reserve the bottom safe area and that overrun where
+  // there is one, so the last row can scroll above them.
   const scrollEndSpace =
-    requiredHeight > availableHeight && !contentUnderSheetTitle
-      ? headerHeight + insets.bottom
+    requiredHeight > availableHeight
+      ? insets.bottom + (contentUnderSheetTitle ? 0 : headerHeight)
       : 0;
   return (
     <ScreenStackItem

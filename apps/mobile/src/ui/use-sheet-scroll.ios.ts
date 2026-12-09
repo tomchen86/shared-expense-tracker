@@ -13,15 +13,16 @@ export function useSheetScroll(enabled = true) {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const [contentHeight, setContentHeight] = useState(0);
-  // Where the content stops under the title row, the native sheet's scroll frame starts there and
-  // extends past its visible bottom by its header height. Add scrollable space only when the
-  // content needs scrolling. Under a transparent title, the frame is the sheet's and the system's
-  // inset keeps the end above the bottom edge.
+  // The native sheet sizes its scroll view to the sheet. Where the content stops under the title
+  // row, the scroll view starts there and runs past the sheet's visible bottom by the header's
+  // height; under a transparent title it starts at the sheet's top. Add scrollable space only when
+  // the content needs scrolling: the bottom safe area, and that overrun where there is one.
   const overflowing =
     enabled &&
     contentHeight + headerHeight + insets.bottom > height - insets.top;
-  const bottomPadding =
-    overflowing && !contentUnderSheetTitle ? headerHeight + insets.bottom : 0;
+  const bottomPadding = overflowing
+    ? insets.bottom + (contentUnderSheetTitle ? 0 : headerHeight)
+    : 0;
   // Opened at full height, the sheet is the system's opaque one (SHELL-67.4).
   useReportSheetHeight(overflowing);
   return {
