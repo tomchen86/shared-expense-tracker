@@ -11,6 +11,7 @@ import { SymbolView, type AndroidSymbol } from 'expo-symbols';
 import type { HeaderAction, HeaderActionsProps } from './header-actions';
 import { ListDialog } from './list-dialog.android';
 import { useThemeColors } from './theme';
+import { circle } from './sizes';
 
 export function ActionButton({
   label,
@@ -156,8 +157,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     right: 0,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    ...circle(6),
   },
 });

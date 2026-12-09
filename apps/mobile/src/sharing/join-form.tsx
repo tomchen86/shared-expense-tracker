@@ -15,6 +15,7 @@ import { InviteAction } from '../ui/invite-action';
 import { materialSymbolFrame } from '../ui/material-symbol-frame';
 import { useThemeColors } from '../ui/theme';
 import type { JoinCard } from './join-invite';
+import { fontSizes } from '../ui/sizes';
 
 const duplicateName = 'A member with this name already exists.';
 const newMember = -1;
@@ -169,8 +170,8 @@ export function JoinForm({
 }
 const styles = StyleSheet.create({
   content: { gap: 12 },
-  text: { fontSize: 17 },
-  title: { fontSize: 22, fontWeight: '600' },
+  text: { fontSize: fontSizes.body },
+  title: { fontSize: fontSizes.title2, fontWeight: '600' },
   input: { minHeight: 48, paddingHorizontal: 16 },
   row: {
     minHeight: 48,

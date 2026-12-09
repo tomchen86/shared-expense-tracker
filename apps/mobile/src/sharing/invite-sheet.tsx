@@ -10,6 +10,7 @@ import { useDisplayLocale } from '../ui/use-display-locale';
 import { apiUrl } from './api-address';
 import { InviteRequestError } from './invite-api';
 import { prepareInvite, revokeInvite, type InviteResult } from './invites';
+import { fontSizes } from '../ui/sizes';
 
 const messages = {
   offline: 'Connect to the internet to invite people to this group.',
@@ -174,5 +175,5 @@ export function InviteContent({
 
 const styles = StyleSheet.create({
   content: { gap: 16 },
-  text: { fontSize: 17, textAlign: 'center' },
+  text: { fontSize: fontSizes.body, textAlign: 'center' },
 });

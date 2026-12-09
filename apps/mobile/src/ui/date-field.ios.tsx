@@ -11,6 +11,7 @@ import { toLocalDate } from '@shared-expense/domain';
 import type { DateFieldProps } from './date-field';
 import { useThemeColors } from './theme';
 import { useDisplayLocale } from './use-display-locale';
+import { fontSizes } from './sizes';
 
 /**
  * The label beside the date, or above it from the first accessibility text size (1.786), as in a
@@ -82,5 +83,5 @@ const styles = StyleSheet.create({
   },
   // A stock form's gap between the label and the date at these sizes.
   stacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 4 },
-  label: { fontSize: 17 },
+  label: { fontSize: fontSizes.body },
 });

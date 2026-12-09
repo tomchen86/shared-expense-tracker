@@ -24,6 +24,7 @@ import {
   type ExpenseFormEditor,
   type ExpenseFormProps,
 } from './use-expense-form';
+import { fontSizes } from '../ui/sizes';
 
 export function NewExpenseScreen() {
   const { groupId } = useLocalSearchParams<{ groupId?: string }>();
@@ -310,20 +311,24 @@ function SplitSection({
 
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 40 },
-  missing: { textAlign: 'center', marginTop: 48, fontSize: 16 },
+  missing: { textAlign: 'center', marginTop: 48, fontSize: fontSizes.callout },
   section: { marginTop: 24 },
   input: {
-    fontSize: 17,
+    fontSize: fontSizes.body,
     minHeight: 54,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
   typedTitle: { fontWeight: '600' },
   amountRow: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16 },
-  currency: { fontSize: 17 },
-  amount: { flex: 1, fontSize: 32, minHeight: 72 },
+  currency: { fontSize: fontSizes.body },
+  amount: { flex: 1, fontSize: fontSizes.largeAmount, minHeight: 72 },
   note: { minHeight: 100, textAlignVertical: 'top' },
-  lock: { paddingHorizontal: 16, paddingBottom: 14, fontSize: 14 },
+  lock: {
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+    fontSize: fontSizes.formNote,
+  },
   row: {
     minHeight: 54,
     padding: 16,
@@ -332,5 +337,5 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
   },
-  rowLabel: { flex: 1, fontSize: 17 },
+  rowLabel: { flex: 1, fontSize: fontSizes.body },
 });

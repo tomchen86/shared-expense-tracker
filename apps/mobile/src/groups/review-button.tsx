@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { ReviewIcon } from '../ledger/review-mark';
 import { GroupedSection } from '../ui/grouped-section';
 import { useThemeColors } from '../ui/theme';
+import { fontSizes } from '../ui/sizes';
 
 /**
  * A button under a group's title that says what waits for the person, and leads there. A
@@ -122,5 +123,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  text: { flex: 1, fontSize: 16 },
+  text: { flex: 1, fontSize: fontSizes.callout },
 });

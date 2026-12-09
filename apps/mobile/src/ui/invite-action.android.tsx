@@ -3,6 +3,7 @@ import { Button, Text, TextButton } from '@expo/ui/jetpack-compose';
 import type { InviteActionProps } from './invite-action';
 import { MaterialHost } from './material.android';
 import { useThemeColors } from './theme';
+import { fontSizes } from './sizes';
 
 export function InviteAction({
   label,
@@ -62,7 +63,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: 12,
     textAlignVertical: 'center',
-    fontSize: 14,
+    fontSize: fontSizes.labelLarge,
     lineHeight: 20,
     fontWeight: '500',
     letterSpacing: 0.1,

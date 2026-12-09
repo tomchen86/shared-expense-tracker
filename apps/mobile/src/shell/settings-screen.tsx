@@ -34,6 +34,7 @@ import {
   useSaveAppearanceOption,
   useSaveLocalName,
 } from './local-data-gate';
+import { fontSizes } from '../ui/sizes';
 
 const ASK_FOR_NAME = 'Please enter your name';
 // ponytail: UIKit's large title row; measure the header instead if a screen's title ever differs.
@@ -261,7 +262,9 @@ export function SettingsScreen() {
               Archived Groups
             </Text>
             {archivedCount !== undefined && (
-              <Text style={{ color: colors.textMuted, fontSize: 17 }}>
+              <Text
+                style={{ color: colors.textMuted, fontSize: fontSizes.body }}
+              >
                 {archivedCount}
               </Text>
             )}
@@ -288,7 +291,9 @@ export function SettingsScreen() {
           >
             <Text style={[styles.rowLabel, { color: colors.text }]}>Trash</Text>
             {trashCount !== undefined && (
-              <Text style={{ color: colors.textMuted, fontSize: 17 }}>
+              <Text
+                style={{ color: colors.textMuted, fontSize: fontSizes.body }}
+              >
                 {trashCount}
               </Text>
             )}
@@ -370,16 +375,16 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 32 },
   sectionLabel: {
-    fontSize: 13,
+    fontSize: fontSizes.footnote,
     marginLeft: 16,
     marginBottom: 8,
   },
   nextSection: { marginTop: 32 },
   profile: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
-  label: { fontSize: 17 },
-  input: { fontSize: 17, minHeight: 44, paddingVertical: 8 },
-  error: { fontSize: 15, marginBottom: 8 },
-  note: { fontSize: 13, marginHorizontal: 16, marginTop: 8 },
+  label: { fontSize: fontSizes.body },
+  input: { fontSize: fontSizes.body, minHeight: 44, paddingVertical: 8 },
+  error: { fontSize: fontSizes.subheadline, marginBottom: 8 },
+  note: { fontSize: fontSizes.footnote, marginHorizontal: 16, marginTop: 8 },
   row: {
     minHeight: 52,
     paddingHorizontal: 16,
@@ -387,8 +392,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  rowLabel: { fontSize: 17, flex: 1 },
-  chevron: { fontSize: 22, marginLeft: 12 },
+  rowLabel: { fontSize: fontSizes.body, flex: 1 },
+  chevron: { fontSize: fontSizes.title2, marginLeft: 12 },
   separator: {
     height: StyleSheet.hairlineWidth,
     marginLeft: 16,

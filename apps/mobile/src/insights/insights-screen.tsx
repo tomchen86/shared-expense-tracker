@@ -43,6 +43,7 @@ import {
   type CategoryPeriod,
 } from './category-expenses-screen';
 import { useInsightsInput } from './use-insights-input';
+import { fontSizes, circle } from '../ui/sizes';
 
 /** Insights looks at one month, one year, or with `custom` the days from From to To (INSIGHTS-46.1). */
 type Mode = 'month' | 'year' | 'custom';
@@ -561,8 +562,12 @@ function InsightsOverview({
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40 },
   message: { marginTop: 48, alignItems: 'center', gap: 8 },
-  messageTitle: { fontSize: 20, fontWeight: '700', textAlign: 'center' },
-  messageHint: { fontSize: 16, textAlign: 'center' },
+  messageTitle: {
+    fontSize: fontSizes.title3,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  messageHint: { fontSize: fontSizes.callout, textAlign: 'center' },
   periods: {
     marginTop: 16,
     marginBottom: 16,
@@ -578,13 +583,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   card: { padding: 16, marginBottom: 12 },
-  cardLabel: { fontSize: 13, fontWeight: '600' },
-  total: { fontSize: 28, fontWeight: '700', marginTop: 4 },
+  cardLabel: { fontSize: fontSizes.footnote, fontWeight: '600' },
+  total: { fontSize: fontSizes.title1, fontWeight: '700', marginTop: 4 },
   nextTotal: { marginTop: 12 },
-  yourShare: { fontSize: 17, fontWeight: '600', marginTop: 2 },
-  comparison: { fontSize: 15, marginTop: 4 },
+  yourShare: { fontSize: fontSizes.body, fontWeight: '600', marginTop: 2 },
+  comparison: { fontSize: fontSizes.subheadline, marginTop: 4 },
   currency: { marginTop: 20 },
-  heading: { fontSize: 13, marginLeft: 16, marginBottom: 8 },
+  heading: { fontSize: fontSizes.footnote, marginLeft: 16, marginBottom: 8 },
   categories: { paddingHorizontal: 16, paddingBottom: 8 },
   row: {
     minHeight: 52,
@@ -593,8 +598,8 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 8,
   },
-  dot: { width: 12, height: 12, borderRadius: 6 },
+  dot: circle(12),
   rowText: { flex: 1 },
-  rowName: { fontSize: 17 },
-  rowAmount: { fontSize: 15, marginTop: 2 },
+  rowName: { fontSize: fontSizes.body },
+  rowAmount: { fontSize: fontSizes.subheadline, marginTop: 2 },
 });

@@ -5,6 +5,7 @@ import { GroupedSection } from '../ui/grouped-section';
 import { useThemeColors } from '../ui/theme';
 import { useGroups } from './use-groups';
 import { useGroupArchive } from './use-group-archive';
+import { fontSizes, radii } from '../ui/sizes';
 
 export function ArchivedGroupsScreen() {
   const colors = useThemeColors();
@@ -37,12 +38,20 @@ export function ArchivedGroupsScreen() {
               ]}
             >
               <FadeText
-                style={{ fontSize: 18, fontWeight: '700', color: colors.text }}
+                style={{
+                  fontSize: fontSizes.cardTitle,
+                  fontWeight: '700',
+                  color: colors.text,
+                }}
               >
                 {group.name}
               </FadeText>
               <Text
-                style={{ marginTop: 8, fontSize: 15, color: colors.textMuted }}
+                style={{
+                  marginTop: 8,
+                  fontSize: fontSizes.subheadline,
+                  color: colors.textMuted,
+                }}
               >
                 Archived group
               </Text>
@@ -67,7 +76,9 @@ export function ArchivedGroupsScreen() {
               pressed && { backgroundColor: colors.pressedSurface },
             ]}
           >
-            <Text style={{ fontSize: 17, color: colors.accent }}>Restore</Text>
+            <Text style={{ fontSize: fontSizes.body, color: colors.accent }}>
+              Restore
+            </Text>
           </Pressable>
         </View>
       ))}
@@ -77,7 +88,7 @@ export function ArchivedGroupsScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 32 },
-  empty: { textAlign: 'center', marginTop: 48, fontSize: 16 },
+  empty: { textAlign: 'center', marginTop: 48, fontSize: fontSizes.callout },
   card: { marginBottom: 12 },
   row: { padding: 16 },
   restore: {
@@ -85,6 +96,6 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: 16,
     justifyContent: 'center',
-    borderRadius: 12,
+    borderRadius: radii.button,
   },
 });

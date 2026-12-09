@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import type { ReadOnlyCopy } from '../sync/read-only-copy';
 import { GroupedSection } from '../ui/grouped-section';
 import { useThemeColors } from '../ui/theme';
+import { fontSizes } from '../ui/sizes';
 
 const COPY_BANNERS: Record<ReadOnlyCopy['reason'], string> = {
   'not-a-member':
@@ -24,7 +25,7 @@ export function CopyBanner({
   const colors = useThemeColors();
   return (
     <GroupedSection style={styles.banner}>
-      <Text style={{ color: colors.text, fontSize: 16 }}>
+      <Text style={{ color: colors.text, fontSize: fontSizes.callout }}>
         {copy.takenOver
           ? "Another phone took over your place in this group. This copy is read-only and won't update."
           : copy.transferred
@@ -49,7 +50,9 @@ export function CopyBanner({
           pressed && { backgroundColor: colors.pressedSurface },
         ]}
       >
-        <Text style={{ color: colors.error, fontSize: 17 }}>Delete Copy</Text>
+        <Text style={{ color: colors.error, fontSize: fontSizes.body }}>
+          Delete Copy
+        </Text>
       </Pressable>
     </GroupedSection>
   );
@@ -57,6 +60,6 @@ export function CopyBanner({
 
 const styles = StyleSheet.create({
   banner: { marginBottom: 20, padding: 16 },
-  unsent: { fontSize: 15, lineHeight: 20, marginTop: 8 },
+  unsent: { fontSize: fontSizes.subheadline, lineHeight: 20, marginTop: 8 },
   action: { minHeight: 44, justifyContent: 'center', marginTop: 8 },
 });

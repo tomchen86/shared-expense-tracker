@@ -3,6 +3,7 @@ import { useNavigation } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AddButtonProps } from './add-button';
 import { useThemeColors } from './theme';
+import { fontSizes, circle } from './sizes';
 
 export function AddButton({ label = 'Add expense', onPress }: AddButtonProps) {
   const colors = useThemeColors();
@@ -37,12 +38,10 @@ const styles = StyleSheet.create({
   button: {
     position: 'absolute',
     alignSelf: 'center',
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    ...circle(60),
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  plus: { fontSize: 32, lineHeight: 36 },
+  plus: { fontSize: fontSizes.addButtonGlyph, lineHeight: 36 },
 });

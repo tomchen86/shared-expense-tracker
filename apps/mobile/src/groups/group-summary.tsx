@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FadeText } from '../ui/fade-text';
 import { GroupedSection } from '../ui/grouped-section';
 import { useThemeColors } from '../ui/theme';
+import { fontSizes } from '../ui/sizes';
 
 /** Your balance in a group, which opens Balances (GROUPS-69.4). */
 export function GroupSummary({
@@ -51,5 +52,5 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   lines: { flex: 1 },
-  balance: { fontSize: 17 },
+  balance: { fontSize: fontSizes.body },
 });

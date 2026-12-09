@@ -26,6 +26,7 @@ import {
   type ExpenseView,
 } from './use-expenses';
 import { useTrashActions } from './trash-provider';
+import { fontSizes, radii, circle } from '../ui/sizes';
 
 /** The line above Restore on the read-only details of an expense in the trash. */
 const IN_TRASH: Record<Exclude<ExpensePlace, 'out'>, string> = {
@@ -156,7 +157,9 @@ export function ExpenseScreen({
           <>
             {trashed && (
               <>
-                <Text style={{ color: colors.textMuted, fontSize: 17 }}>
+                <Text
+                  style={{ color: colors.textMuted, fontSize: fontSizes.body }}
+                >
                   {IN_TRASH[trashed]}
                 </Text>
                 <Pressable
@@ -171,7 +174,9 @@ export function ExpenseScreen({
                     )
                   }
                 >
-                  <Text style={{ color: colors.accent, fontSize: 17 }}>
+                  <Text
+                    style={{ color: colors.accent, fontSize: fontSizes.body }}
+                  >
                     Restore
                   </Text>
                 </Pressable>
@@ -358,7 +363,7 @@ const styles = StyleSheet.create({
     marginVertical: 12,
   },
   content: { padding: 20, paddingBottom: 40 },
-  title: { fontSize: 26, fontWeight: '700' },
+  title: { fontSize: fontSizes.detailTitle, fontWeight: '700' },
   amountRow: {
     marginTop: 8,
     flexDirection: 'row',
@@ -367,8 +372,8 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     columnGap: 12,
   },
-  amount: { fontSize: 32, fontWeight: '600' },
-  date: { fontSize: 15 },
+  amount: { fontSize: fontSizes.largeAmount, fontWeight: '600' },
+  date: { fontSize: fontSizes.subheadline },
   tag: {
     marginTop: 12,
     alignSelf: 'flex-start',
@@ -378,13 +383,22 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 999,
+    borderRadius: radii.tag,
   },
-  tagDot: { width: 10, height: 10, borderRadius: 5 },
-  tagName: { flexShrink: 1, fontSize: 15, fontWeight: '500' },
+  tagDot: circle(10),
+  tagName: {
+    flexShrink: 1,
+    fontSize: fontSizes.subheadline,
+    fontWeight: '500',
+  },
   groupRows: { marginTop: 28 },
   history: { padding: 16, marginTop: 20, gap: 8 },
-  heading: { marginTop: 28, marginBottom: 8, marginLeft: 16, fontSize: 13 },
+  heading: {
+    marginTop: 28,
+    marginBottom: 8,
+    marginLeft: 16,
+    fontSize: fontSizes.footnote,
+  },
   row: {
     minHeight: 54,
     padding: 16,
@@ -394,6 +408,6 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   value: { flexShrink: 1, textAlign: 'right' },
-  note: { padding: 16, fontSize: 17 },
-  missing: { textAlign: 'center', marginTop: 48, fontSize: 16 },
+  note: { padding: 16, fontSize: fontSizes.body },
+  missing: { textAlign: 'center', marginTop: 48, fontSize: fontSizes.callout },
 });

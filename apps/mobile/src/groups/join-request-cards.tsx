@@ -10,6 +10,7 @@ import {
 import { useRequestCards } from '../sharing/use-join-group';
 import { GroupedSection } from '../ui/grouped-section';
 import { useThemeColors } from '../ui/theme';
+import { fontSizes } from '../ui/sizes';
 
 /** The line under the group's name, by the request's state (GROUPS-108.2). */
 function statusOf(request: JoinRequest | EndedJoinRequest) {
@@ -75,6 +76,6 @@ export function JoinRequestCards() {
 const styles = StyleSheet.create({
   card: { marginBottom: 12 },
   row: { padding: 16, gap: 8 },
-  name: { fontSize: 18, fontWeight: '700' },
-  status: { fontSize: 14 },
+  name: { fontSize: fontSizes.cardTitle, fontWeight: '700' },
+  status: { fontSize: fontSizes.cardDetail },
 });
