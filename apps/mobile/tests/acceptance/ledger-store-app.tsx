@@ -460,7 +460,9 @@ const { setImmediate: nextTurn } =
 
 async function startPress(view: HostView) {
   const done = fireEvent.press(view);
-  // The press's own act() ends a few microtasks on; the next one may start only after it.
+  // The press's own act() scope ends a few microtasks on, and React's last flush for it runs
+  // one turn later; the next act() may start only after both, two turns on.
+  await new Promise((resolve) => nextTurn(resolve));
   await new Promise((resolve) => nextTurn(resolve));
   await settle();
   return { done };
@@ -477,15 +479,24 @@ export const startPressDetailMap = (on?: HostView) =>
 const heightIn = (view: HostView) =>
   (StyleSheet.flatten(view.props.style) as { height?: unknown } | null)?.height;
 
-/** The height in points the map on the details is laid out at: the first number of points set as a height on it or on a view it is in. */
+const pointsHigh = (view: HostView) => {
+  const height = typeof view.type === 'string' ? heightIn(view) : undefined;
+  return typeof height === 'number' ? height : undefined;
+};
+
+/**
+ * The height in points the map on the details is laid out at: the number of points set as a
+ * height on it; with none, the first set on a view inside it, then on a view it is in.
+ */
 export function mapHeight(on?: HostView) {
-  for (
-    let node: HostView | null = detailMapOrThrow(on);
-    node;
-    node = node.parent
-  ) {
-    const height = typeof node.type === 'string' ? heightIn(node) : undefined;
-    if (typeof height === 'number') return height;
+  const shown = detailMapOrThrow(on);
+  const own = pointsHigh(shown);
+  if (own !== undefined) return own;
+  const inside = shown.queryAll((view) => pointsHigh(view) !== undefined)[0];
+  if (inside !== undefined) return pointsHigh(inside);
+  for (let node = shown.parent; node; node = node.parent) {
+    const height = pointsHigh(node);
+    if (height !== undefined) return height;
   }
   return undefined;
 }

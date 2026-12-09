@@ -241,12 +241,16 @@ describe('LEDGER-267.1', () => {
     await openDetailsWithMap('Coffee');
     expect(mapDrawings().map(({ dark }) => dark)).toEqual([true]);
     expect(mapPictureShown()).toBe(pictureUri(mapDrawings()[0]));
+    mapDraws('held');
 
     await switchPhoneTo('light');
 
     await waitFor(() =>
       expect(mapDrawings().map(({ dark }) => dark)).toEqual([true, false]),
     );
+    expect(mapPictureShown()).toBeNull();
+    expect(mapHeight()).toBe(160);
+    await answerDrawing(1, 'drawn');
     await waitFor(() =>
       expect(mapPictureShown()).toBe(pictureUri(mapDrawings()[1])),
     );
@@ -643,6 +647,21 @@ describe('LEDGER-270.1', () => {
 
     expect(detailStoreLook()).toEqual(NOT_FADED);
     expect(openedUrls()).toEqual([]);
+  });
+
+  test('[LEDGER-270.1] brings the link and the map back when the search answered while Edit Expense was open', async () => {
+    await startExpenses();
+    await addCoffee();
+    mapFinds(STARBUCKS_101.name, 'held');
+    await openDetails('Coffee');
+    const pressing = await startTapDetailStore();
+    await openEdit();
+    await answerSearch(mapSearches().length - 1, [STARBUCKS_101]);
+    await pressing.done;
+    await press('Cancel');
+    await expectFormClosed();
+    expect(placeCards()).toEqual([]);
+    expect(detailStoreLook()).toEqual(NOT_FADED);
   });
 });
 
