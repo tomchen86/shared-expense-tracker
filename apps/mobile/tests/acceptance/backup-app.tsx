@@ -876,6 +876,16 @@ export const fromBeforeLastMigration = (file: string): Promise<string> =>
 export const fromBeforeSeenDeletions = (file: string): Promise<string> =>
   fromBefore(file, appMigrations.indexOf(expenseIndexMigration) + 1);
 
+/**
+ * `file` as the version of the app before expenses had a store (LEDGER-252.1) would have
+ * exported it: the migrations before the one that adds the store, whatever comes after it.
+ * Until the app has that migration, the file is the current one.
+ */
+export function fromBeforeStores(file: string): Promise<string> {
+  const stores = appMigrations.findIndex((sql) => sql.includes('storeName'));
+  return fromBefore(file, stores === -1 ? appMigrations.length : stores);
+}
+
 /** `file` as the version of the app that had only the first `count` migrations would have exported it. */
 async function fromBefore(file: string, count: number): Promise<string> {
   const copy = path.join(outside(), path.basename(file));
