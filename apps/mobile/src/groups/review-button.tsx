@@ -6,8 +6,9 @@ import { useThemeColors } from '../ui/theme';
 import { fontSizes } from '../ui/sizes';
 
 /**
- * A button among a group's notices (GROUPS-177.1) that says what waits for the person, and leads there. A
- * screen reader reads the sentence and the hint, not the icon or the chevron.
+ * A button among a group's notices (GROUPS-177.1), or above its Balances, that says what waits for
+ * the person or what they can do, and leads there. A screen reader reads the sentence and the
+ * hint, not the icon or the chevron.
  */
 function NoticeButton({
   label,
@@ -108,6 +109,17 @@ export function JoinRequestsButton({
         count === 1 ? '1 person wants to join' : `${count} people want to join`
       }
       hint="Opens Members"
+      onPress={onPress}
+    />
+  );
+}
+
+/** The row above the blocks of Balances that opens the group's New Repayment (GROUPS-178.1). */
+export function RecordRepaymentButton({ onPress }: { onPress: () => void }) {
+  return (
+    <NoticeButton
+      label="Record Repayment"
+      hint="Opens New Repayment"
       onPress={onPress}
     />
   );

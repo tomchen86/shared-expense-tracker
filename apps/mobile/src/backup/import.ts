@@ -82,7 +82,15 @@ const BROKEN_RULES = `
     WHERE amountMinor <> (
         SELECT COALESCE(SUM(amountMinor), 0) FROM expense_payments WHERE expenseId = expenses.id)
       OR amountMinor <> (
-        SELECT COALESCE(SUM(amountMinor), 0) FROM expense_shares WHERE expenseId = expenses.id)`;
+        SELECT COALESCE(SUM(amountMinor), 0) FROM expense_shares WHERE expenseId = expenses.id)
+  UNION ALL
+  -- A repayment is a group's, between two of its members, former ones too; a shared ledger's
+  -- may name anyone (BACKUP-31.1). Its table checks the amount and that the two differ.
+  SELECT 1 FROM repayments
+    WHERE spaceId NOT IN (SELECT id FROM groups)
+      OR spaceId NOT IN (SELECT groupId FROM sync_groups) AND (
+        payer NOT IN (SELECT id FROM group_members WHERE groupId = repayments.spaceId)
+        OR receiver NOT IN (SELECT id FROM group_members WHERE groupId = repayments.spaceId))`;
 
 /**
  * Whether the phone holds the group key of its own key epoch for the ledger and lacks the
@@ -203,7 +211,7 @@ export async function readExportFile(
     check((await file.all('PRAGMA foreign_key_check')).length === 0);
     check((await file.all(BROKEN_RULES)).length === 0);
     const used = await file.all<{ currency: string; date: string }>(
-      'SELECT DISTINCT currency, date FROM expenses',
+      'SELECT currency, date FROM expenses UNION SELECT currency, date FROM repayments',
     );
     check(
       used.every(

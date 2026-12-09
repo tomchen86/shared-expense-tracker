@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useOptimistic,
   useRef,
   useState,
@@ -81,6 +82,8 @@ import {
   useListSummary,
 } from './use-expense-list';
 import { NO_FILTER, hasFilter } from './list-filter';
+import { RepaymentCard } from './expense-card';
+import { isRepayment, withRepayments, type RepaymentRow } from './repayments';
 import { FilterCapsules, FilterRows, SavedFilterRows } from './list-filter-ui';
 import {
   useListFilter,
@@ -217,6 +220,20 @@ export function useListPeriod(groupId: string | undefined) {
     setList((current) => ({ ...current, range: next }));
   // What the cards are: a search's, once its cards are read, or else the period's.
   const searching = shown !== undefined && shown.query !== '';
+  // The cards with the repayment rows among them (LEDGER-350.1); none while a search is typed
+  // (LEDGER-351.1).
+  const count = summary?.count;
+  const rows = useMemo(
+    () =>
+      shown &&
+      withRepayments(
+        shown.cards,
+        shown.repayments,
+        shown.order,
+        shown.complete || (count !== undefined && shown.cards.length >= count),
+      ),
+    [shown, count],
+  );
 
   const openFilters = () => setFiltersOpen(true);
   return {
@@ -225,6 +242,8 @@ export function useListPeriod(groupId: string | undefined) {
      * of the period, or the ones a search matches. Undefined until they are read.
      */
     cards: shown?.cards,
+    /** The cards and, on a group's screen, the repayment rows among them, as the list draws them. */
+    rows: query === '' ? rows : shown?.cards,
     /** Whether the cards are those a search matches, and the search. */
     searching,
     searched: shown?.query ?? '',
@@ -402,29 +421,30 @@ function TitleBarHeight({ into }: { into: RefObject<number> }) {
  */
 const ListParts = createContext<{
   header: ReactNode;
-  row: (expense: ExpenseView, index: number) => ReactNode;
+  row: (item: ListItem, index: number) => ReactNode;
 } | null>(null);
 
 function ListHeader() {
   return useContext(ListParts)!.header;
 }
 
-function ListRow({ item, index }: ListRenderItemInfo<ExpenseView>) {
+/** What a list draws under a date: an expense's card or, on a group's screen, a repayment's row. */
+type ListItem = ExpenseView | RepaymentRow;
+
+function ListRow({ item, index }: ListRenderItemInfo<ListItem>) {
   return useContext(ListParts)!.row(item, index);
 }
 
-const renderRow = (info: ListRenderItemInfo<ExpenseView>) => (
-  <ListRow {...info} />
-);
+const renderRow = (info: ListRenderItemInfo<ListItem>) => <ListRow {...info} />;
 
-const expenseId = (expense: ExpenseView) => expense.id;
+const itemId = (item: ListItem) => item.id;
 
 /** One array, so that a list waiting for its expenses is given the same one each time. */
-const NO_EXPENSES: ExpenseView[] = [];
+const NO_EXPENSES: ListItem[] = [];
 const NO_GROUPS: GroupWithFormerMembers[] = [];
 
 interface PeriodListProps extends Pick<
-  FlatListProps<ExpenseView>,
+  FlatListProps<ListItem>,
   'onScroll' | 'scrollEventThrottle' | 'refreshControl'
 > {
   periods: ListPeriodState;
@@ -500,7 +520,7 @@ function PeriodListBody({
     latestOnScroll.current?.(event);
   }, []);
 
-  const list = useRef<FlatList<ExpenseView>>(null);
+  const list = useRef<FlatList<ListItem>>(null);
   const titleBarHeight = useRef(0);
   const rowTop = useRef<number>(undefined);
   const rowHeight = useRef(0);
@@ -527,7 +547,7 @@ function PeriodListBody({
     list.current?.scrollToOffset({ offset: at.rest, animated: true });
   }, [activeText, periods.key]);
   const { steps } = periods;
-  const shown = periods.cards ?? NO_EXPENSES;
+  const shown = periods.rows ?? NO_EXPENSES;
   // One sideways swipe for the top of the list and all that slides with it (LEDGER-114.2): to the
   // right for the period before, to the left for the one after. A period with neither keeps no
   // drag, so that iOS's back gesture gets one to the right on a pushed screen.
@@ -779,7 +799,7 @@ function PeriodListBody({
         <FlatList
           data={shown}
           onEndReached={periods.more}
-          keyExtractor={expenseId}
+          keyExtractor={itemId}
           renderItem={renderRow}
         />
       </Animated.View>
@@ -790,14 +810,21 @@ function PeriodListBody({
     <ListParts.Provider
       value={{
         header,
-        row: (expense, index) => (
+        row: (item, index) => (
           <>
             <DateHeading
-              expense={expense}
+              expense={item}
               previous={shown[index - 1]}
-              trailing={index === 0 ? listLine : undefined}
+              // Only while the list has a card to sort (LEDGER-122.5).
+              trailing={
+                index === 0 && periods.cards?.length ? listLine : undefined
+              }
             />
-            {card(expense)}
+            {isRepayment(item) ? (
+              <RepaymentCard repayment={item} />
+            ) : (
+              card(item)
+            )}
           </>
         ),
       }}

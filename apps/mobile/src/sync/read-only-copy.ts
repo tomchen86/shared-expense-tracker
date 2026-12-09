@@ -172,6 +172,9 @@ export async function deleteReadOnlyCopy(
     if (!(await readOnlyCopyOf(tx, groupId)))
       throw new Error('Not a read-only copy');
     await deleteGroupData(tx, groupId);
+    // Only here: a copy that a snapshot replaces keeps its repayments (GROUPS-180.1,
+    // LEDGER-354.1).
+    await tx.run('DELETE FROM repayments WHERE spaceId = ?', [groupId]);
   });
   notifyApplied(database, groupId);
 }

@@ -1,2 +1,2 @@
 export { listExpenses, type Expense } from './expenses';
-export { listRepayments, type Repayment } from './repayments';
+export { listRepayments, saveRepayment, type Repayment } from './repayments';

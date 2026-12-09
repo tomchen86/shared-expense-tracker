@@ -93,3 +93,24 @@ export const seenDeletionsMigration = `
   );
   INSERT INTO seen_deletions (expenseId) SELECT id FROM expenses WHERE trashOrder IS NOT NULL;
 `;
+
+/**
+ * The repayments recorded on this phone (ADR-0058). No foreign keys: a repayment stays while its
+ * shared ledger's copy is replaced (LEDGER-354.1), and a shared ledger's may name any member ID.
+ * `recordedAt` is the moment it was saved; `addedAfter` is the expense last added before it, which
+ * places it among the expenses of its day (LEDGER-350.1).
+ */
+export const repaymentMigration = `
+  CREATE TABLE repayments (
+    id TEXT PRIMARY KEY NOT NULL,
+    spaceId TEXT NOT NULL,
+    date TEXT NOT NULL,
+    amountMinor INTEGER NOT NULL CHECK (typeof(amountMinor) = 'integer' AND amountMinor BETWEEN 1 AND 999999999999),
+    currency TEXT NOT NULL,
+    payer TEXT NOT NULL,
+    receiver TEXT NOT NULL CHECK (receiver <> payer),
+    recordedAt INTEGER NOT NULL CHECK (typeof(recordedAt) = 'integer'),
+    addedAfter TEXT
+  );
+  CREATE INDEX repayments_by_space ON repayments (spaceId, date);
+`;

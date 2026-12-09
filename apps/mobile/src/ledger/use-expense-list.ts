@@ -6,8 +6,10 @@ import {
   readListTexts,
   type ListSelection,
 } from './expense-list';
+import { hasFilter } from './list-filter';
 import type { ListOrder } from './list-order';
 import { matchingExpenses } from './list-search';
+import { readRepaymentRows } from './repayments';
 import { listExpensesForCards } from './expenses';
 import {
   expenseViews,
@@ -23,7 +25,8 @@ export const PAGE = 100;
  * The first `limit` cards a list shows, read for them alone (ADR-0053): those of its period, or
  * while `query` searches, the ones that match it on any date (LEDGER-125.2), with how many match.
  * Also the dates of the expenses placed since the read before that the list can show
- * (LEDGER-117.2). The cards stay until the next read is in.
+ * (LEDGER-117.2), and the repayments a group's list shows among the cards, read in the same
+ * moment as they are (LEDGER-350.1). The cards stay until the next read is in.
  */
 export function useListCards(
   selection: ListSelection,
@@ -35,10 +38,14 @@ export function useListCards(
     JSON.stringify(['cards', selection, order, query, limit]),
     async (database, identity, placed) => {
       // Queued together, so that no other read comes between them (ADR-0006).
-      const [dates, page] = await Promise.all([
+      const [dates, repayments, page] = await Promise.all([
         placed.length === 0
           ? []
           : readListDates(database, identity, selection.groupId, placed),
+        // Only a group's list shows them, and only with no search and no filter (LEDGER-351.1).
+        selection.groupId === undefined || query || hasFilter(selection.filter)
+          ? []
+          : readRepaymentRows(database, selection.groupId, selection.dates),
         query
           ? undefined
           : readExpenseViews(
@@ -55,6 +62,10 @@ export function useListCards(
           matches: undefined,
           context: page.context,
           placedDates,
+          repayments,
+          order,
+          // Whether these are all the cards there are; unknown when they fill the page.
+          complete: page.expenses.length < limit,
         };
       }
       const ids = matchingExpenses(
@@ -73,6 +84,9 @@ export function useListCards(
         matches: ids.length,
         context,
         placedDates,
+        repayments,
+        order,
+        complete: true,
       };
     },
   );
