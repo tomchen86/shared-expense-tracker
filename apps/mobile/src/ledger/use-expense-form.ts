@@ -33,6 +33,7 @@ import {
   ArchivedExpenseError,
   ReadOnlyCopyError,
   readExpenseToEdit,
+  moneyReplacements,
   saveExpense,
   type Expense,
   type ExpenseUnits,
@@ -217,6 +218,7 @@ export function useExpenseForm({
   const [opened] = useState(() => ({
     expense,
     units: units ?? (groupLocked ? unstampedExpenseUnits(expense) : undefined),
+    replaced: expense && moneyReplacements(expense.id),
   }));
   type Draft = typeof initial;
   const amountOf = (draft: Draft) =>
@@ -740,6 +742,7 @@ export function useExpenseForm({
             }
           : undefined,
         opened.units,
+        opened.replaced,
       );
       savingRef.current = false;
       closingRef.current = true;

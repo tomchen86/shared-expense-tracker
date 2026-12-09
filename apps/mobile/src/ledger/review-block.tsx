@@ -19,6 +19,9 @@ import { sameShares } from './split';
 import type { ExpenseView } from './use-expenses';
 import { fontSizes } from '../ui/sizes';
 
+/** The money a side shows: an expense's own, or a money unit's without the split it carries. */
+type Money = Omit<SyncMoney, 'split'>;
+
 /**
  * The mark's block above the details of an expense that needs review (LEDGER-152.3): the
  * money the expense has now beside the money the user entered, and the two ways to settle
@@ -49,7 +52,7 @@ export function ReviewBlock({
     }
   }
 
-  const side = (heading: string, money: SyncMoney) => (
+  const side = (heading: string, money: Money) => (
     <ReviewSide
       heading={heading}
       expense={expense}
@@ -139,7 +142,7 @@ async function saveReviewChoice(save: () => Promise<void>) {
  * their order (LEDGER-152.3); without it the lines hold names only (LEDGER-157.1).
  */
 export function moneyPeople(
-  money: SyncMoney,
+  money: Money,
   expense: Pick<ExpenseView, 'members'>,
   userId: string,
   locale?: string,
@@ -176,7 +179,7 @@ function ReviewSide({
 }: {
   heading: string;
   expense: ExpenseView;
-  money: SyncMoney;
+  money: Money;
   summary: string;
   /** Given for an amount group, whose payers are followed by what they paid. */
   locale?: string;

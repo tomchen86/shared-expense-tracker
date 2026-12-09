@@ -1,8 +1,20 @@
-import { syncRecordValues, type SyncRecord } from '@shared-expense/domain';
+import {
+  sameSyncUnitValue,
+  syncRecordValues,
+  type SyncRecord,
+} from '@shared-expense/domain';
 import { resolveExpenseCategory } from '../categories/repository';
 import type { SqlExecutor } from '../storage';
-import { changedUnits } from '../sync/records';
-import { recordExpenseChanges, writeExpenseRows } from './expenses';
+import {
+  changedUnits,
+  moneyWithoutSplit,
+  storedExpenseUnits,
+} from '../sync/records';
+import {
+  forgetWay,
+  recordExpenseChanges,
+  writeExpenseRows,
+} from './expenses';
 
 /** A category has arrived. Each waiting expense gets its own saved label and color back. */
 export async function restoreMergedExpenseCategories(
@@ -46,7 +58,25 @@ export async function applyMergedExpense(
     );
     return changes > 0;
   }
-  const changed = Object.keys(changedUnits(values, previous?.units ?? {}));
+  // The stored expense holds neither the store nor the split: an event or a snapshot that
+  // brings only those leaves it, and the time it was last edited, as they are.
+  const money = moneyWithoutSplit(values.money);
+  const shown: Record<string, unknown> = { ...values, money };
+  delete shown.store;
+  // Another value of the money unit, if only another split, is no longer the money the
+  // stored way was saved for (LEDGER-288.2).
+  if (
+    previous?.type === 'expense' &&
+    previous.units.money &&
+    !sameSyncUnitValue('money', values.money, previous.units.money.value)
+  )
+    await forgetWay(tx, id);
+  const changed = Object.keys(
+    changedUnits(
+      shown,
+      previous?.type === 'expense' ? storedExpenseUnits(previous.units) : {},
+    ),
+  );
   if (changed.length === 0) return false;
 
   const category = await resolveExpenseCategory(tx, groupId, values.category);
@@ -82,7 +112,7 @@ export async function applyMergedExpense(
       date: values.date,
       note: values.note ?? undefined,
       category,
-      ...values.money,
+      ...money,
       trashOrder,
     },
     !!existing,

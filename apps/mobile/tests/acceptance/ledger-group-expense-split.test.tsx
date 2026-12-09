@@ -772,7 +772,7 @@ test('[LEDGER-55.3] [LEDGER-59.3] fills 0 in the field of a person whose stored 
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-56.4] stores the shares by percentage, and the way, when an expense split evenly is changed to By percentage', async () => {
+test('[LEDGER-56.5] stores the shares by percentage, and the way, when an expense split evenly is changed to By percentage', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   await addGroupExpense({
@@ -799,7 +799,7 @@ test('[LEDGER-56.4] stores the shares by percentage, and the way, when an expens
   expect(percentageTexts(YOU, 'Casey')).toEqual(['70', '30']);
 });
 
-test('[LEDGER-56.4] splits a changed amount by the stored percentages', async () => {
+test('[LEDGER-56.5] splits a changed amount by the stored percentages', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addPercentDinner();
@@ -821,7 +821,7 @@ test('[LEDGER-56.4] splits a changed amount by the stored percentages', async ()
   expect(percentageTexts(YOU, 'Casey')).toEqual(['70', '30']);
 });
 
-test('[LEDGER-56.4] [LEDGER-287.1] splits evenly again, and forgets the percentages, when an expense split by percentage is changed to Equally', async () => {
+test('[LEDGER-56.5] [LEDGER-287.1] splits evenly again, and forgets the percentages, when an expense split by percentage is changed to Equally', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addPercentDinner();
@@ -843,7 +843,7 @@ test('[LEDGER-56.4] [LEDGER-287.1] splits evenly again, and forgets the percenta
   expect(percentageTexts(YOU, 'Casey')).toEqual(['', '']);
 });
 
-test('[LEDGER-56.4] stores a way changed alone, when the shares stay what they were', async () => {
+test('[LEDGER-56.5] stores a way changed alone, when the shares stay what they were', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   await addGroupExpense({
