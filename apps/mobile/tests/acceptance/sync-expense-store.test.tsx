@@ -15,7 +15,7 @@ import {
 import {
   STARBUCKS_101,
   TAIPEI_101_ADDRESS,
-  chooseStore,
+  chooseStore as chooseStoreInSheet,
   detailStore,
   detailStoreAsRead,
   pressDetailStore,
@@ -48,6 +48,14 @@ import {
 } from './sync-app';
 import type { MapCenter } from '../../src/ledger/map-search';
 import { importSnapshot, makeSnapshot } from '../../src/sync/snapshot-ledger';
+
+// Typing in the Store sheet waits 0.35 s on the faked clock (typeInSearch), which
+// would move the time the phone's stamps are drawn from; the clock goes back after.
+async function chooseStore(store: Parameters<typeof chooseStoreInSheet>[0]) {
+  const now = Date.now();
+  await chooseStoreInSheet(store);
+  jest.setSystemTime(now);
+}
 
 // Runs on iOS, as sync-expense-events.test.tsx does: the app starts with Taylor as
 // your name and Brisbane's members Taylor, Casey and Blake, Brisbane is made a shared
