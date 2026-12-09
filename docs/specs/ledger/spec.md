@@ -3189,7 +3189,7 @@ WHILE 群組的畫面有篩選（LEDGER-129.1）或在搜尋中（LEDGER-125.2�
 
 #### Scenario: 有篩選
 
-- **WHEN** Brisbane 有 60.00 USD 的 Dinner 和 Casey 還 Taylor 的 20.00 USD，在 Filters 的 Currency 選「USD」
+- **WHEN** Brisbane 有 Taylor 付的 60.00 USD 的 Dinner 和 Casey 還 Taylor 的 20.00 USD，在 Filters 的 Paid by 選「You」
 - **THEN** 清單只有 Dinner 的卡片，那一行的筆數是「1 item」，沒有「Casey paid you」；你的淨額仍算進這筆還款
 
 #### Scenario: 搜尋中
