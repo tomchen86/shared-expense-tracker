@@ -1221,7 +1221,7 @@ The mobile app SHALL 在類別的支出的那三行下面，依 LEDGER-28.1 的�
 
 ### Requirement: INSIGHTS-50.1 點類別的支出上的卡片推入明細
 
-WHEN 使用者點類別的支出上的卡片，the mobile app SHALL 在同一個分頁推入這筆支出的明細（LEDGER-37.3、LEDGER-66.3），和從支出清單或群組的畫面打開的一樣：標題是「Expense」，網址在 Expenses 分頁是 `/expenses/<支出的 ID>`，在 Groups 分頁是 `/groups/expenses/<支出的 ID>`，在 Settings 分頁是 `/settings/archived-groups/expenses/<支出的 ID>`，分頁列仍選中同一個分頁；連點兩次也只推入一個明細，返回或按 Android 的返回鍵就回到類別的支出。
+WHEN 使用者點類別的支出上的卡片，the mobile app SHALL 在同一個分頁推入這筆支出的明細（LEDGER-37.3、LEDGER-66.4），和從支出清單或群組的畫面打開的一樣：標題是「Expense」，網址在 Expenses 分頁是 `/expenses/<支出的 ID>`，在 Groups 分頁是 `/groups/expenses/<支出的 ID>`，在 Settings 分頁是 `/settings/archived-groups/expenses/<支出的 ID>`，分頁列仍選中同一個分頁；連點兩次也只推入一個明細，返回或按 Android 的返回鍵就回到類別的支出。
 
 #### Scenario: 個人的 Insights
 

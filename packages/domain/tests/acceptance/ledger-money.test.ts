@@ -3,6 +3,7 @@ import {
   formatAmount,
   isLocalDate,
   parseAmount,
+  splitByPercentage,
   splitEvenly,
   toLocalDate,
 } from '../../src';
@@ -129,6 +130,204 @@ test('[LEDGER-7.1] splits the largest amount', () => {
       ['A', 'B', 'C'],
       [333_333_333_333, 333_333_333_333, 333_333_333_333],
     ),
+  );
+});
+
+/** [participant, percentage] pairs as splitByPercentage takes them. */
+const percentages = (pairs: [string, number][]) =>
+  pairs.map(([participant, percentage]) => ({ participant, percentage }));
+
+test.each<[number, [string, number][], number[]]>([
+  // Divides evenly.
+  [
+    1000,
+    [
+      ['A', 70],
+      ['B', 30],
+    ],
+    [700, 300],
+  ],
+  // The unit left over goes to the largest remainder: not to the first, not to the largest percentage.
+  [
+    10_001,
+    [
+      ['A', 33],
+      ['B', 33],
+      ['C', 34],
+    ],
+    [3300, 3300, 3401],
+  ],
+  [
+    11,
+    [
+      ['A', 55],
+      ['B', 45],
+    ],
+    [6, 5],
+  ],
+  [
+    10_001,
+    [
+      ['A', 70],
+      ['B', 30],
+    ],
+    [7001, 3000],
+  ],
+  // Equal remainders: the earlier participant first.
+  [
+    1,
+    [
+      ['A', 50],
+      ['B', 50],
+    ],
+    [1, 0],
+  ],
+  [
+    1,
+    [
+      ['B', 50],
+      ['A', 50],
+    ],
+    [1, 0],
+  ],
+  // More than one unit left over: one each, largest remainders first.
+  [
+    2,
+    [
+      ['A', 34],
+      ['B', 33],
+      ['C', 33],
+    ],
+    [1, 1, 0],
+  ],
+  [
+    2,
+    [
+      ['B', 33],
+      ['C', 33],
+      ['A', 34],
+    ],
+    [1, 0, 1],
+  ],
+  [
+    10_001,
+    [
+      ['A', 25],
+      ['B', 25],
+      ['C', 25],
+      ['D', 25],
+    ],
+    [2501, 2500, 2500, 2500],
+  ],
+  // Someone with 0% stays in the result.
+  [
+    10_001,
+    [
+      ['A', 100],
+      ['B', 0],
+    ],
+    [10_001, 0],
+  ],
+  [
+    10_001,
+    [
+      ['A', 0],
+      ['B', 100],
+    ],
+    [0, 10_001],
+  ],
+  // One participant.
+  [10_001, [['A', 100]], [10_001]],
+  // The largest amount.
+  [
+    LIMIT,
+    [
+      ['A', 1],
+      ['B', 99],
+    ],
+    [10_000_000_000, 989_999_999_999],
+  ],
+])(
+  '[LEDGER-280.1] splits %i by the percentages %j',
+  (amountMinor, pairs, amounts) => {
+    expect(splitByPercentage(amountMinor, percentages(pairs))).toEqual(
+      shares(
+        pairs.map(([participant]) => participant),
+        amounts,
+      ),
+    );
+  },
+);
+
+test.each<[number, [string, number][]]>([
+  [
+    1000,
+    [
+      ['A', 70],
+      ['B', 20],
+    ],
+  ],
+  [
+    1000,
+    [
+      ['A', 70],
+      ['B', 40],
+    ],
+  ],
+  [
+    1000,
+    [
+      ['A', 33.5],
+      ['B', 66.5],
+    ],
+  ],
+  [
+    1000,
+    [
+      ['A', 120],
+      ['B', -20],
+    ],
+  ],
+  [1000, [['A', 101]]],
+  [1000, []],
+  [
+    1000,
+    [
+      ['A', 50],
+      ['A', 50],
+    ],
+  ],
+  [
+    0,
+    [
+      ['A', 50],
+      ['B', 50],
+    ],
+  ],
+  [
+    12.5,
+    [
+      ['A', 50],
+      ['B', 50],
+    ],
+  ],
+  [
+    1_000_000_000_000,
+    [
+      ['A', 50],
+      ['B', 50],
+    ],
+  ],
+])(
+  '[LEDGER-281.1] rejects splitting %p by the percentages %j',
+  (amountMinor, pairs) => {
+    expect(splitByPercentage(amountMinor, percentages(pairs))).toBeUndefined();
+  },
+);
+
+test('[LEDGER-281.1] takes percentages that add up to 100, which a rejected split is told from', () => {
+  expect(splitByPercentage(1000, percentages([['A', 100]]))).toEqual(
+    shares(['A'], [1000]),
   );
 });
 

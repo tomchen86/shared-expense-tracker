@@ -593,6 +593,34 @@ test('[GROUPS-71.1] counts what each of two payers paid of one expense', async (
   );
 });
 
+test('[GROUPS-71.1] counts the shares of an expense split by percentage, and a share of 0 for a member who is not in the split', async () => {
+  await startWithGroups(BRISBANE);
+  await addGroupExpense({
+    group: 'Brisbane',
+    amount: '100.01',
+    payer: 'Casey',
+    sharers: [YOU, 'Casey'],
+    percentages: ['70', '30'],
+  });
+  await showGroup('Brisbane');
+
+  await openBalances('Brisbane');
+
+  await waitFor(() =>
+    expect(balancesLines()).toEqual([
+      YOU,
+      'Owes $70.01',
+      'Paid $0.00 · Share $70.01',
+      'Casey',
+      'Is Owed $70.01',
+      'Paid $100.01 · Share $30.00',
+      'Blake',
+      'Settled up',
+      'Paid $0.00 · Share $0.00',
+    ]),
+  );
+});
+
 test('[GROUPS-71.1] lists the rows of each currency, sorted by currency code, with every member in each', async () => {
   await startWithGroups(BRISBANE);
   await addSushi();

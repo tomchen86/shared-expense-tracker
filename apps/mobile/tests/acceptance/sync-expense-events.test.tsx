@@ -20,6 +20,7 @@ import {
   chooseGroup,
   choosePayer,
   chooseSharers,
+  pressSharers,
   deleteFromGroup,
   fillGroupExpense,
   startWithGroups,
@@ -470,8 +471,8 @@ test('[SYNC-23.2] writes the whole money unit when the order of the split change
 
   const events = await eventsOf(() =>
     editWith(dinner.id, async () => {
-      // Taking Blake out and choosing him again puts him last (LEDGER-56.3).
-      await chooseSharers('Blake', 'Blake');
+      // Taking Blake out and choosing him again puts him last (LEDGER-56.4).
+      await pressSharers('Blake', 'Blake');
       await fillForm({ title: 'Supper' });
     }),
   );
