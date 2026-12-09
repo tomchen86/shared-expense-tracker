@@ -1,6 +1,8 @@
 import {
+  GROUP_REFUSAL_STATUS,
   INVITE_REFUSAL_STATUS,
   isCreateGroupResponse,
+  isGroupRefusal,
   isInviteRefusal,
   isPutInviteResponse,
   isRevokeInviteResponse,
@@ -18,6 +20,7 @@ import {
 
 export type InviteFailure =
   | InviteRefusal['error']
+  | 'too-many-groups'
   | 'no-answer'
   | 'authorization-lost'
   | 'identity-changed'
@@ -38,6 +41,8 @@ async function request(
   path: string,
   body?: string,
   deviceId?: string | null,
+  /** Only the request that creates a group can be refused for too many groups (SYNC-378.1). */
+  creatingGroup = false,
 ) {
   const url = apiUrl();
   if (!url) throw new InviteRequestError('no-answer');
@@ -60,6 +65,13 @@ async function request(
     INVITE_REFUSAL_STATUS[said.error] === result.status
   )
     throw new InviteRefused(said.error);
+  if (
+    creatingGroup &&
+    isGroupRefusal(said) &&
+    said.error === 'too-many-groups' &&
+    GROUP_REFUSAL_STATUS[said.error] === result.status
+  )
+    throw new InviteRequestError(said.error);
   throw new InviteRequestError('unexpected');
 }
 
@@ -78,6 +90,7 @@ export async function createSharedGroup(
     `/groups/${groupId}`,
     undefined,
     deviceId,
+    true,
   ).catch((error: unknown) => {
     if (error instanceof InviteRefused && error.reason !== 'not-a-member')
       throw new InviteRequestError('unexpected');

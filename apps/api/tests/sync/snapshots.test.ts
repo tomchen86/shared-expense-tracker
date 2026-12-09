@@ -19,7 +19,7 @@ test('two replacements leave exactly one binary chunk, which a retry cannot over
   await sql`INSERT INTO devices (id, public_key) VALUES
     (${uploader}, decode(${'ab'.repeat(32)}, 'hex')),
     (${recipient}, decode(${'cd'.repeat(32)}, 'hex'))`;
-  await createGroup(sql, groupId, uploader);
+  await createGroup(sql, groupId, uploader, Date.now());
   await sql`INSERT INTO group_members (group_id, device_id) VALUES (${groupId}, ${recipient})`;
   const metadata = { deviceId: recipient, sequence: 0, epoch: 1, count: 1 };
   const attempts = ['01', '02'].map((byte) => ({
@@ -62,7 +62,9 @@ test('the start-time migration dates existing snapshots and accepts inserts from
   const groupId = randomUUID();
   const uploader = randomUUID();
   await sql`INSERT INTO devices (id, public_key) VALUES (${uploader}, decode(repeat('ab', 32), 'hex'))`;
-  await createGroup(sql, groupId, uploader);
+  // The rows a creation wrote then: its record's table is a later migration.
+  await sql`INSERT INTO groups (id) VALUES (${groupId})`;
+  await sql`INSERT INTO group_members (group_id, device_id) VALUES (${groupId}, ${uploader})`;
 
   const insertWithOldColumns = (id: string) => sql<{ inserted_at: Date }[]>`
     INSERT INTO group_snapshots (group_id, id, uploader, recipient, epoch, sequence, chunk_count)
