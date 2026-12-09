@@ -38,8 +38,10 @@ import {
   announcements,
   deleteByAction,
   expenseScreen,
+  openDeletedExpense,
   openTrash,
   openTrashed,
+  showDeletedExpenses,
 } from './ledger-trash-app';
 import { barItems } from './group-details-app';
 import { allowWrites, holdWrites } from './shell-appearance-app';
@@ -704,6 +706,21 @@ test('[LEDGER-256.1] centers the search on the store of the first expense, by Re
   });
 });
 
+test('[LEDGER-256.1] leaves out the store of an expense in the trash when it centers the search', async () => {
+  await startExpenses();
+  await addExpenseAt(DIN_TAI_FUNG, { title: 'Lunch' });
+  await addExpenseAt(STARBUCKS_XINYI, { title: 'Coffee' });
+  await deleteByAction('Coffee');
+  await openStoreOnNewExpense();
+
+  await typeInSearch('coffee');
+
+  expect(mapSearches().at(-1)).toEqual({
+    text: 'coffee',
+    center: { latitude: 25.033493, longitude: 121.529961 },
+  });
+});
+
 test('[LEDGER-256.1] gives no center when no store used recently has a location', async () => {
   await startExpenses();
   await openStoreOnNewExpense();
@@ -1056,6 +1073,23 @@ test('[LEDGER-263.1] [LEDGER-264.1] shows the store on the read-only details on 
     'Open Starbucks Taipei 101 in Maps',
   );
   expect(await pressDetailStore(trashed)).toBe(
+    `${MAPS}?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468`,
+  );
+});
+
+test("[LEDGER-263.1] [LEDGER-264.1] shows the store on the read-only details on a group's Deleted Expenses, and its link opens Maps", async () => {
+  await startWithGroups(BRISBANE);
+  await addDinnerAt(STARBUCKS_101);
+  await deleteByAction('Dinner');
+  await showDeletedExpenses('Brisbane');
+
+  await openDeletedExpense('Dinner');
+
+  const deleted = expenseScreen('Groups');
+  expect(detailStoreAsRead(deleted).name).toBe(
+    'Open Starbucks Taipei 101 in Maps',
+  );
+  expect(await pressDetailStore(deleted)).toBe(
     `${MAPS}?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468`,
   );
 });

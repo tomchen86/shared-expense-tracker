@@ -5839,7 +5839,7 @@ WHILE Store 的欄位的文字去掉頭尾空白後不是空的，the mobile app
 
 ### Requirement: LEDGER-256.1 什麼時候搜尋地圖，以哪裡為中心，列出哪一次的結果
 
-WHEN Store 的欄位的文字停止改變 0.35 秒，而且去掉頭尾空白後至少有 2 個字，the mobile app SHALL 用去掉頭尾空白之後的文字搜尋 Apple 地圖上的地點一次：照 LEDGER-253.1 的 Recently Edited 順序，第一筆店家有位置的支出，以它的店家的位置為搜尋的中心，沒有這樣的支出就不給中心。一次搜尋的結果，只在它送出之後欄位的文字沒有再改過時才列出；在下一次列出的結果回來之前，仍列出上一次列出的結果；文字去掉頭尾空白後少於 2 個字時不列出任何地圖的結果。
+WHEN Store 的欄位的文字停止改變 0.35 秒，而且去掉頭尾空白後至少有 2 個字，the mobile app SHALL 用去掉頭尾空白之後的文字搜尋 Apple 地圖上的地點一次：照 LEDGER-253.1 的 Recently Edited 順序，不在垃圾桶裡的支出中第一筆店家有位置的，以它的店家的位置為搜尋的中心，沒有這樣的支出就不給中心。一次搜尋的結果，只在它送出之後欄位的文字沒有再改過時才列出；在下一次列出的結果回來之前，仍列出上一次列出的結果；文字去掉頭尾空白後少於 2 個字時不列出任何地圖的結果。
 
 #### Scenario: 打字中不搜尋
 
@@ -5854,6 +5854,11 @@ WHEN Store 的欄位的文字停止改變 0.35 秒，而且去掉頭尾空白後
 #### Scenario: 搜尋的中心
 
 - **WHEN** 依序新增店家是 Din Tai Fung（有位置，緯度 25.033493、經度 121.529961）的「Lunch」和店家是 Night market stall（只有店名）的「Snack」，再在 Store 輸入「coffee」
+- **THEN** 以緯度 25.033493、經度 121.529961 為中心搜尋「coffee」
+
+#### Scenario: 垃圾桶裡的支出
+
+- **WHEN** 依序新增店家是 Din Tai Fung（緯度 25.033493、經度 121.529961）的「Lunch」和店家是信義路的 Starbucks（緯度 25.032726、經度 121.568524）的「Coffee」，把 Coffee 移到垃圾桶，再在 Store 輸入「coffee」
 - **THEN** 以緯度 25.033493、經度 121.529961 為中心搜尋「coffee」
 
 #### Scenario: 沒有有位置的店家
@@ -6015,32 +6020,32 @@ WHEN 使用者按明細上店家的連結，the mobile app SHALL 打開 Apple �
 
 ### Requirement: LEDGER-265.1 共同帳本的支出的店家只在這支手機
 
-WHILE 支出屬於共同帳本（sync），the mobile app SHALL 只把它的店家留在這支手機：這支手機寫出的事件和快照（SYNC-162.1）都不帶店家，群組變成共同帳本之前就有的店家也一樣；只改了店家的存檔不寫出事件（SYNC-23.3）；套用其他手機對這筆支出的事件，或把收到的快照併進這支手機的紀錄（SYNC-99.1）之後，這支手機上它的店家不變；其他手機新增的支出在這支手機上沒有店家；重新加入時快照取代副本，副本裡支出的店家留在快照裡同一個支出 ID 的支出上（SHARING-289.2）。
+WHILE 支出屬於共同帳本（sync），the mobile app SHALL 只把它的店家留在這支手機：這支手機寫出的事件和快照（SYNC-162.1）都不帶店家，群組變成共同帳本之前就有的店家也一樣；只改了店家的存檔不寫出事件（SYNC-23.3）。這支手機把店家和改了它的最後一次存檔的時間戳記一起留著：新增時選了店家，或修改時店家有任何不同（LEDGER-261.1），拿掉店家也算，就是改了店家的存檔；這次存檔寫了事件（SYNC-22.1、SYNC-23.3）時，留著的是那個事件的時間戳記，沒寫時是 SYNC-23.3 為它取的那一個。群組變成共同帳本之前記下的店家，以及個人支出改成共同帳本的支出時沒改的店家，沒有留著的時間戳記。套用其他手機對這筆支出的事件，或把收到的快照併進這支手機的紀錄（SYNC-99.1）之後，這支手機上它的店家和留著的時間戳記都不變；其他手機新增的支出在這支手機上沒有店家；重新加入時快照取代副本，副本裡支出的店家和留著的時間戳記留在快照裡同一個支出 ID 的支出上（SHARING-289.2）。
 
 #### Scenario: 新增有店家的群組支出
 
 - **WHEN** Brisbane 是共同帳本，新增 Dinner 時選了店家 Night market stall
-- **THEN** 寫出的第一個事件只有標題、日期、備註、分類、金額那一組和是否在垃圾桶裡這六個單位；Dinner 的明細有 Night market stall
+- **THEN** 寫出的第一個事件只有標題、日期、備註、分類、金額那一組和是否在垃圾桶裡這六個單位；Dinner 的明細有 Night market stall；這支手機和店家一起留著的是這個事件的時間戳記
 
 #### Scenario: 只改了店家
 
 - **WHEN** 在 Dinner 的 Edit Expense 只選了店家 Starbucks Taipei 101 後按 Save，再打開一次只選「No Store」後按 Save
-- **THEN** 兩次都沒有寫出事件
+- **THEN** 兩次都沒有寫出事件；第一次之後這支手機和 Starbucks Taipei 101 一起留著第一次存檔取的時間戳記，第二次之後 Dinner 沒有店家，留著的是第二次存檔取的時間戳記
 
 #### Scenario: 改了標題和店家
 
 - **WHEN** 在 Dinner 的 Edit Expense 把標題改成「Supper」，選了店家 Starbucks Taipei 101 後按 Save
-- **THEN** 寫出的事件只改標題
+- **THEN** 寫出的事件只改標題；這支手機和 Starbucks Taipei 101 一起留著的是這個事件的時間戳記
 
 #### Scenario: 其他手機的修改
 
 - **WHEN** Dinner 的店家是 Starbucks Taipei 101，套用 `phone-b` 把 Dinner 的標題改成「Supper」、金額那一組改成 9000 USD 的事件
-- **THEN** Supper 的明細顯示 $90.00，店家仍是 Starbucks Taipei 101，地址和位置都不變
+- **THEN** Supper 的明細顯示 $90.00，店家仍是 Starbucks Taipei 101，地址、位置和留著的時間戳記都不變
 
 #### Scenario: 快照
 
 - **WHEN** Brisbane 還不是共同帳本時新增店家是 Night market stall 的 Dinner，Brisbane 變成共同帳本之後，在 Lunch 只選了店家 Starbucks Taipei 101 後存檔；這支手機做出 Brisbane 的快照，再把一份把 Dinner 的標題改成「Supper」、時間戳記較晚的快照併進來
-- **THEN** 做出的快照裡 Dinner 和 Lunch 都沒有店家；併進來之後 Supper 的店家仍是 Night market stall
+- **THEN** 做出的快照裡 Dinner 和 Lunch 都沒有店家；併進來之後 Supper 的店家仍是 Night market stall，沒有留著的時間戳記，Lunch 的店家和留著的時間戳記都不變
 
 ### Requirement: LEDGER-266.1 (manual) 手機上選店家和打開地圖
 

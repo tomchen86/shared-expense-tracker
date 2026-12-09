@@ -1580,19 +1580,26 @@ describe('SHARING-289.2', () => {
       storeLatitude: 25.033964,
       storeLongitude: 121.564468,
     };
+    // The stamp of the save that recorded the store (LEDGER-265.1).
+    const kept = {
+      ms: Date.UTC(2026, 10, 17, 9),
+      counter: 3,
+      device: 'phone-c',
+    };
     await waiting();
     memberApproves({ expenses: [dinner('Dinner')] });
     await comesBack();
     await waitFor(() => expect(hasBrisbane()).toBe(true));
-    // This phone recorded Dinner's store, which it never sent (LEDGER-265.1).
+    // This phone recorded Dinner's store, which it never sent, and kept its stamp (LEDGER-265.1).
     await act(async () => {
       await appDatabase().run(
-        'UPDATE expenses SET storeName = ?, storeAddress = ?, storeLatitude = ?, storeLongitude = ? WHERE id = ?',
+        'UPDATE expenses SET storeName = ?, storeAddress = ?, storeLatitude = ?, storeLongitude = ?, storeStamp = ? WHERE id = ?',
         [
           store.storeName,
           store.storeAddress,
           store.storeLatitude,
           store.storeLongitude,
+          JSON.stringify(kept),
           DINNER_ID,
         ],
       );
@@ -1615,12 +1622,15 @@ describe('SHARING-289.2', () => {
 
     await waitFor(() => expect(rowsWith(CODE_A, S)).toEqual([]));
     expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined();
-    expect(
-      await appDatabase().all(
-        'SELECT title, storeName, storeAddress, storeLatitude, storeLongitude FROM expenses WHERE id = ?',
-        [DINNER_ID],
-      ),
-    ).toEqual([{ title: 'Supper', ...store }]);
+    const [row] = await appDatabase().all<Record<string, unknown>>(
+      'SELECT title, storeName, storeAddress, storeLatitude, storeLongitude, storeStamp FROM expenses WHERE id = ?',
+      [DINNER_ID],
+    );
+    expect({ ...row, storeStamp: JSON.parse(String(row.storeStamp)) }).toEqual({
+      title: 'Supper',
+      ...store,
+      storeStamp: kept,
+    });
   });
 
   test('[SHARING-289.2] replaces an archived read-only copy too, and the group it joins is not archived', async () => {
