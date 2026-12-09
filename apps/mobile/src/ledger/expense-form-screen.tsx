@@ -24,6 +24,7 @@ import {
   type ExpenseFormEditor,
   type ExpenseFormProps,
 } from './use-expense-form';
+import { PayerFields } from './payer-fields';
 import { fontSizes } from '../ui/sizes';
 
 export function NewExpenseScreen() {
@@ -294,34 +295,13 @@ function SplitSection({
                 selected={payers.map((payer) => payer.id)}
                 onSelect={togglePayer}
               />
-              {payers.length > 1 &&
-                payers.map((payer) => (
-                  <View key={payer.id} style={styles.row}>
-                    {/* The field carries the row's name, "<name> paid" (LEDGER-249.1). */}
-                    <Text
-                      accessibilityElementsHidden
-                      importantForAccessibility="no"
-                      numberOfLines={1}
-                      style={[styles.rowLabel, { color: colors.text }]}
-                    >
-                      {payer.name}
-                    </Text>
-                    <TextInput
-                      accessibilityLabel={`${payer.name} paid`}
-                      keyboardType="decimal-pad"
-                      editable={!saving && !financialLocked}
-                      placeholder={payer.hint}
-                      placeholderTextColor={colors.placeholder}
-                      style={[styles.paid, { color: colors.text }]}
-                      value={payer.paid}
-                      onChangeText={(text) => changePaid(payer.id, text)}
-                    />
-                  </View>
-                ))}
-              {paidNotice && (
-                <Text style={[styles.paidNotice, { color: colors.error }]}>
-                  {paidNotice}
-                </Text>
+              {payers.length > 1 && (
+                <PayerFields
+                  payers={payers}
+                  notice={paidNotice}
+                  disabled={saving || financialLocked}
+                  onChange={changePaid}
+                />
               )}
               <MenuField
                 multiple
@@ -376,15 +356,4 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   rowLabel: { flex: 1, fontSize: fontSizes.body },
-  paid: {
-    flex: 1,
-    fontSize: fontSizes.body,
-    textAlign: 'right',
-    paddingVertical: 0,
-  },
-  paidNotice: {
-    paddingHorizontal: 16,
-    paddingBottom: 14,
-    fontSize: fontSizes.formNote,
-  },
 });
