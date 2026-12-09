@@ -109,12 +109,9 @@ jest.mock('expo-localization', () => {
 });
 
 // The Store sheet's search, for the store this phone chooses itself.
-jest.mock('../../src/ledger/map-search', () => ({
-  searchMapPlaces: (text: string) =>
-    jest
-      .requireActual<typeof import('./ledger-store-app')>('./ledger-store-app')
-      .searchMapPlacesForTests(text),
-}));
+jest.mock('../../src/ledger/map-search', () =>
+  jest.requireActual('./map-stand-in'),
+);
 
 eachTestGetsAPhone('sync-store-split-');
 

@@ -1,7 +1,7 @@
 Pod::Spec.new do |s|
   s.name           = 'MapSearch'
   s.version        = '0.0.0'
-  s.summary        = 'Searches Apple Maps for places by name, without the phone\'s location'
+  s.summary        = 'Apple Maps for the app: place search, small maps and place cards, without the phone\'s location'
   s.description    = s.summary
   s.license        = 'UNLICENSED'
   s.author         = 'tomchen86'
@@ -12,7 +12,7 @@ Pod::Spec.new do |s|
   s.static_framework = true
 
   s.dependency 'ExpoModulesCore'
-  s.frameworks = 'MapKit'
+  s.frameworks = 'MapKit', 'Network'
 
   s.source_files = '**/*.swift'
   s.pod_target_xcconfig = {

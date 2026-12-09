@@ -58,7 +58,6 @@ import {
   openSheet,
   refuseOwn,
 } from './sync-unapplied-app';
-import type { MapCenter } from '../../src/ledger/map-search';
 import { snapshotRecords } from '../../src/sync/records';
 
 // Typing in the Store sheet waits 0.35 s on the faked clock (typeInSearch), which
@@ -81,12 +80,9 @@ jest.mock('../../src/storage/expo', () => ({
     jest.requireActual<typeof import('./sync-app')>('./sync-app').openPhone(),
 }));
 
-jest.mock('../../src/ledger/map-search', () => ({
-  searchMapPlaces: (text: string, center?: MapCenter) =>
-    jest
-      .requireActual<typeof import('./ledger-store-app')>('./ledger-store-app')
-      .searchMapPlacesForTests(text, center),
-}));
+jest.mock('../../src/ledger/map-search', () =>
+  jest.requireActual('./map-stand-in'),
+);
 
 jest.mock('../../src/sync/transport', () => ({
   ...jest.requireActual<object>('../../src/sync/transport'),
