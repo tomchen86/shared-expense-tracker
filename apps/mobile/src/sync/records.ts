@@ -203,7 +203,7 @@ export function unstampedExpenseUnits(
  * The units among `values` whose value differs from the one in `stored`, each with the
  * stamp it has there as its base, and with no base where `stored` has none. `stored` is
  * what the record holds, or what it held when the form that made the change opened
- * (SYNC-23.2).
+ * (SYNC-23.3).
  */
 export function changedUnits(values: object, stored: UnitBaseline) {
   const changes: Record<string, { value: unknown; base?: SyncStamp }> = {};
@@ -318,7 +318,7 @@ async function writeEvent(
  * `values` that changed, or nothing when none did. Called inside the transaction that
  * writes the capability's own rows (SYNC-21.1). A change made in a form gives `opened`,
  * the units the record held when the form opened: the event then holds what differs from
- * those, based on their stamps, whatever the record holds now (SYNC-23.2).
+ * those, based on their stamps, whatever the record holds now (SYNC-23.3).
  */
 export async function writeLocalChange<T extends SyncRecordType>(
   tx: SqlExecutor,

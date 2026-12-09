@@ -633,6 +633,11 @@ WHEN 使用者選了一個版本比 app 舊的匯出檔，the mobile app SHALL �
 - **WHEN** 手機上支出清單的 Paid by Me 開著、有存起來的篩選「Mine」，選了一個 app 在清單有篩選（LEDGER-140.1）之前所匯出的匯出檔，按「Replace」
 - **THEN** 照常匯入；匯入完成時支出清單沒有篩選，Filters 裡沒有 SAVED FILTERS
 
+#### Scenario: 支出還沒有店家的 app 所匯出的檔案
+
+- **WHEN** 選了一個 app 在支出有店家（ledger 的 LEDGER-252.1）之前所匯出的 Taylor 的資料，按「Replace」
+- **THEN** 照常匯入；Coffee run 的明細沒有店家，它的 Edit Expense 的 Store 列是「Store, None」
+
 #### Scenario: 升級後違反規則
 
 - **WHEN** 選了一個比 app 舊的匯出檔，裡面 Dinner 的分攤加起來不等於金額

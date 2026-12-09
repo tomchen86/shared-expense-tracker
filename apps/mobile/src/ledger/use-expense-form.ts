@@ -156,7 +156,7 @@ export function useExpenseForm({
       fallbackCategoryId: categoryId,
     };
   });
-  // What the form opened with: a save writes what differs from it (SYNC-23.2). The form
+  // What the form opened with: a save writes what differs from it (SYNC-23.3). The form
   // reads the expense again each time it comes back into focus, and keeps this.
   const [opened] = useState(() => ({
     expense,

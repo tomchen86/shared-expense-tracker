@@ -1,10 +1,12 @@
+import { act } from '@testing-library/react-native';
+import type { SyncSnapshot } from '@shared-expense/domain';
 import {
   expectFormClosed,
   fillForm,
   openNewExpense,
   press,
 } from './ledger-expense-app';
-import { fillGroupExpense } from './ledger-group-expense-app';
+import { fillGroupExpense, startWithGroups } from './ledger-group-expense-app';
 import {
   detailLines,
   goBackFromDetails,
@@ -12,18 +14,23 @@ import {
 } from './ledger-expense-list-app';
 import {
   STARBUCKS_101,
+  TAIPEI_101_ADDRESS,
   chooseStore,
   detailStore,
   detailStoreAsRead,
-  placeName,
+  pressDetailStore,
   removeStore,
   resetMap,
+  watchOpenedUrls,
 } from './ledger-store-app';
+import { settle } from './shell-appearance-app';
 import { tapTab } from './shell-tabs-app';
 import {
+  BRISBANE,
   LATER,
   MINUTE,
   YOU,
+  appDatabase,
   at,
   changed,
   eachTestGetsAPhone,
@@ -33,17 +40,22 @@ import {
   groupId,
   members,
   receive,
+  setClock,
+  share,
   stamped,
   startShared,
+  unsent,
 } from './sync-app';
 import type { MapCenter } from '../../src/ledger/map-search';
+import { importSnapshot, makeSnapshot } from '../../src/sync/snapshot-ledger';
 
 // Runs on iOS, as sync-expense-events.test.tsx does: the app starts with Taylor as
 // your name and Brisbane's members Taylor, Casey and Blake, Brisbane is made a shared
 // ledger with phone-a as this phone's device ID, and the clock is left a minute
 // later (sync-app). A shared ledger's stores stay on the phone that recorded them
-// (LEDGER-264.1): the tests read the events the phone wrote for upload, and hand it
-// another phone's events.
+// (LEDGER-265.1): the tests read the events the phone wrote for upload and the
+// snapshot it makes, and hand it another phone's events and snapshot. The phone holds
+// a group key for the snapshot, which no test reads.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>
@@ -55,6 +67,11 @@ jest.mock('../../src/ledger/map-search', () => ({
     jest
       .requireActual<typeof import('./ledger-store-app')>('./ledger-store-app')
       .searchMapPlacesForTests(text, center),
+}));
+
+jest.mock('../../src/sync/transport', () => ({
+  ...jest.requireActual<object>('../../src/sync/transport'),
+  readGroupKey: async () => new Uint8Array(32),
 }));
 
 // Not virtual, as in ledger-expense-form.test.tsx.
@@ -74,7 +91,10 @@ jest.mock('expo-localization', () => {
 
 eachTestGetsAPhone('sync-stores-');
 
-beforeEach(() => resetMap());
+beforeEach(() => {
+  resetMap();
+  watchOpenedUrls();
+});
 
 const DINNER = {
   group: 'Brisbane',
@@ -82,41 +102,54 @@ const DINNER = {
   sharers: ['Blake', YOU, 'Casey'],
 };
 
-/** Adds Brisbane's Dinner for 100.01, as sync-expense-events.test.tsx does, at Night market stall. */
-async function addDinnerAtTheStall() {
+const SIX_UNITS = ['category', 'date', 'money', 'note', 'title', 'trashed'];
+
+/** Adds Brisbane's Dinner for 100.01, as sync-expense-events.test.tsx does, at `store`, or at none; titled `title` unless it is Dinner. */
+async function addDinnerAt(
+  store: Parameters<typeof chooseStore>[0] | undefined,
+  title = 'Dinner',
+) {
   await tapTab('Expenses');
   await openNewExpense();
   await fillGroupExpense(DINNER);
-  await chooseStore('Night market stall');
+  if (title !== 'Dinner') await fillForm({ title });
+  if (store !== undefined) await chooseStore(store);
   await press('Add');
   await expectFormClosed();
 }
 
-/** The names of the units an event changes, in alphabetical order. */
-const unitsOf = (event: unknown) =>
-  Object.keys((event as { units: object }).units).sort();
+/** The names of the units an event or a snapshot's record holds, in alphabetical order. */
+const unitsOf = (record: unknown) =>
+  Object.keys((record as { units: object }).units).sort();
 
-test('[LEDGER-264.1] writes a first event with the six units and no store when a shared expense is added with one', async () => {
+/** The store columns of the stored expense with this ID. */
+async function storeColumnsOf(id: string) {
+  const [row] = await appDatabase().all(
+    'SELECT title, storeName, storeAddress, storeLatitude, storeLongitude FROM expenses WHERE id = ?',
+    [id],
+  );
+  return row;
+}
+
+test('[LEDGER-265.1] writes a first event with the six units and no store when a shared expense is added with one', async () => {
   await startShared();
 
-  const events = await eventsOf(addDinnerAtTheStall);
+  const events = await eventsOf(() => addDinnerAt('Night market stall'));
 
-  expect(events.map(unitsOf)).toEqual([
-    ['category', 'date', 'money', 'note', 'title', 'trashed'],
-  ]);
+  expect(events.map(unitsOf)).toEqual([SIX_UNITS]);
   await openDetails('Dinner');
-  expect(detailStoreAsRead().name).toBe('Store, Night market stall');
+  expect(detailStoreAsRead().name).toBe('Open Night market stall in Maps');
 });
 
-test('[LEDGER-264.1] writes no event when only the store of a shared expense is chosen or removed', async () => {
+test('[LEDGER-265.1] writes no event when only the store of a shared expense is chosen or removed', async () => {
   await startShared();
-  await addDinnerAtTheStall();
+  await addDinnerAt('Night market stall');
   const dinner = await expenseTitled('Dinner');
 
   const events = await eventsOf(async () => {
     await editWith(dinner.id, () => chooseStore(STARBUCKS_101));
     await openDetails('Dinner');
-    expect(detailStoreAsRead().name).toBe(`Store, ${placeName(STARBUCKS_101)}`);
+    expect(detailStoreAsRead().name).toBe('Open Starbucks Taipei 101 in Maps');
     await goBackFromDetails();
     await editWith(dinner.id, () => removeStore());
   });
@@ -126,9 +159,26 @@ test('[LEDGER-264.1] writes no event when only the store of a shared expense is 
   expect(detailStore()).toBeNull();
 });
 
-test('[LEDGER-264.1] writes only the title when the title and the store of a shared expense change together', async () => {
+test('[SYNC-23.3] [LEDGER-265.1] takes a stamp for a save that changes only the store, so the next event has the stamp after it', async () => {
   await startShared();
-  await addDinnerAtTheStall();
+  await addDinnerAt('Night market stall');
+  const dinner = await expenseTitled('Dinner');
+
+  const none = await eventsOf(() =>
+    editWith(dinner.id, () => chooseStore(STARBUCKS_101)),
+  );
+  const next = await eventsOf(() =>
+    editWith(dinner.id, () => fillForm({ title: 'Supper' })),
+  );
+
+  expect(none).toEqual([]);
+  expect(next).toHaveLength(1);
+  expect(next[0].stamp).toEqual(stamped(2));
+});
+
+test('[LEDGER-265.1] writes only the title when the title and the store of a shared expense change together', async () => {
+  await startShared();
+  await addDinnerAt('Night market stall');
   const dinner = await expenseTitled('Dinner');
 
   const events = await eventsOf(() =>
@@ -140,12 +190,12 @@ test('[LEDGER-264.1] writes only the title when the title and the store of a sha
 
   expect(events.map(unitsOf)).toEqual([['title']]);
   await openDetails('Supper');
-  expect(detailStoreAsRead().name).toBe(`Store, ${placeName(STARBUCKS_101)}`);
+  expect(detailStoreAsRead().name).toBe('Open Starbucks Taipei 101 in Maps');
 });
 
-test("[LEDGER-264.1] keeps a shared expense's store when another phone's change to it is applied", async () => {
+test("[LEDGER-265.1] keeps a shared expense's store, with its address and location, when another phone's change to it is applied", async () => {
   await startShared();
-  await addDinnerAtTheStall();
+  await addDinnerAt(STARBUCKS_101);
   const dinner = await expenseTitled('Dinner');
   const ids = await members('Brisbane');
 
@@ -174,5 +224,68 @@ test("[LEDGER-264.1] keeps a shared expense's store when another phone's change 
   await openDetails('Supper');
 
   expect(detailLines()).toContain('$90.00');
-  expect(detailStoreAsRead().name).toBe('Store, Night market stall');
+  expect(detailLines()).toContain(TAIPEI_101_ADDRESS);
+  expect(await pressDetailStore()).toBe(
+    'https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468',
+  );
+});
+
+test('[LEDGER-265.1] makes a snapshot with no store, of an expense that had one before the group was shared or got one after, and keeps the stores when a snapshot is merged in', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinnerAt('Night market stall');
+  await addDinnerAt(undefined, 'Lunch');
+  const brisbane = await share('Brisbane');
+  setClock(LATER);
+  const dinner = await expenseTitled('Dinner');
+  const lunch = await expenseTitled('Lunch');
+  await editWith(lunch.id, () => chooseStore(STARBUCKS_101));
+  expect(await unsent()).toEqual([]);
+
+  const made = await act(() => makeSnapshot(appDatabase(), brisbane));
+
+  if (made.outcome !== 'made') throw new Error(`No snapshot: ${made.outcome}`);
+  const expenses = made.content.records.filter(
+    (record) => record.type === 'expense',
+  );
+  expect(expenses.map((record) => record.id).sort()).toEqual(
+    [dinner.id, lunch.id].sort(),
+  );
+  expect(expenses.map(unitsOf)).toEqual([SIX_UNITS, SIX_UNITS]);
+  expect(JSON.stringify(made.content)).not.toMatch(
+    /Night market stall|Starbucks/,
+  );
+
+  const later: SyncSnapshot = {
+    ...made.content,
+    records: made.content.records.map((record) =>
+      record.type === 'expense' && record.id === dinner.id
+        ? {
+            ...record,
+            units: {
+              ...record.units,
+              title: { value: 'Supper', stamp: at(LATER + MINUTE) },
+            },
+          }
+        : record,
+    ),
+  };
+  await act(() =>
+    appDatabase().transaction((tx) => importSnapshot(tx, later, made.epoch)),
+  );
+  await settle();
+
+  expect(await storeColumnsOf(dinner.id)).toEqual({
+    title: 'Supper',
+    storeName: 'Night market stall',
+    storeAddress: null,
+    storeLatitude: null,
+    storeLongitude: null,
+  });
+  expect(await storeColumnsOf(lunch.id)).toEqual({
+    title: 'Lunch',
+    storeName: 'Starbucks Taipei 101',
+    storeAddress: TAIPEI_101_ADDRESS,
+    storeLatitude: 25.033964,
+    storeLongitude: 121.564468,
+  });
 });

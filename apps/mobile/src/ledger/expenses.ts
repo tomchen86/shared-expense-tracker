@@ -147,7 +147,7 @@ export async function readExpense(
 /**
  * The expense as Edit Expense opens with it and, for a shared ledger's expense, the units
  * its record holds then. One statement reads both, so no event is applied between them:
- * a save bases on these stamps (SYNC-23.2).
+ * a save bases on these stamps (SYNC-23.3).
  */
 export async function readExpenseToEdit(
   database: SqlExecutor,
@@ -364,7 +364,7 @@ export async function writeExpenseRows(
  * Save the expense and its ordered allocations together, or leave all of them unchanged.
  * An edit of a shared ledger's expense saves only the units that differ from `opened`,
  * the values and any stamps its form opened with, and leaves the others as they are
- * stored, whatever was applied meanwhile (SYNC-23.2). Without `opened`, the edit is taken
+ * stored, whatever was applied meanwhile (SYNC-23.3). Without `opened`, the edit is taken
  * as made on what the record holds now.
  */
 export async function saveExpense(

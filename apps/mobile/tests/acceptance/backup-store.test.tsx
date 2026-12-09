@@ -29,10 +29,9 @@ import {
   addExpenseAt,
   detailStore,
   detailStoreAsRead,
-  placeName,
   pressDetailStore,
   resetMap,
-  storeRowName,
+  storeRowValue,
   watchOpenedUrls,
 } from './ledger-store-app';
 import {
@@ -120,7 +119,7 @@ async function startWithSamsData() {
   return startOn(phone);
 }
 
-test("[BACKUP-13.3] [LEDGER-261.1] brings each expense's store, with its address and location, to the phone an export file is imported on", async () => {
+test("[BACKUP-13.3] [LEDGER-262.1] brings each expense's store, with its address and location, to the phone an export file is imported on", async () => {
   const source = newPhone();
   const app = await startOn(source, { url: '/' });
   await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
@@ -134,13 +133,13 @@ test("[BACKUP-13.3] [LEDGER-261.1] brings each expense's store, with its address
   await tapTab('Expenses');
 
   await openDetails('Coffee');
-  expect(detailStoreAsRead().name).toBe(`Store, ${placeName(STARBUCKS_101)}`);
+  expect(detailStoreAsRead().name).toBe('Open Starbucks Taipei 101 in Maps');
   expect(await pressDetailStore()).toBe(
     `${MAPS}?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468`,
   );
   await goBackFromDetails();
   await openDetails('Snack');
-  expect(detailStoreAsRead().name).toBe('Store, Night market stall');
+  expect(detailStoreAsRead().name).toBe('Open Night market stall in Maps');
   expect(await pressDetailStore()).toBe(`${MAPS}?q=Night%20market%20stall`);
 });
 
@@ -207,6 +206,22 @@ test.each([
     `UPDATE expenses SET storeName = 'Night market stall' WHERE ${COFFEE_RUN}`,
   ],
   [
+    'a store with a name and an address and no location',
+    `UPDATE expenses SET storeName = 'Starbucks', storeAddress = '${TAIPEI_101_ADDRESS}' WHERE ${COFFEE_RUN}`,
+  ],
+  [
+    'a store with a name and a location and no address',
+    `UPDATE expenses SET storeName = 'Elephant Mountain', storeLatitude = 25.027222, storeLongitude = 121.576944 WHERE ${COFFEE_RUN}`,
+  ],
+  [
+    'a latitude of 90 and a longitude of 180',
+    `UPDATE expenses SET storeName = 'North Pole', storeLatitude = 90, storeLongitude = 180 WHERE ${COFFEE_RUN}`,
+  ],
+  [
+    'a latitude of −90 and a longitude of −180',
+    `UPDATE expenses SET storeName = 'South Pole', storeLatitude = -90, storeLongitude = -180 WHERE ${COFFEE_RUN}`,
+  ],
+  [
     'a store with a name, an address and a location',
     `UPDATE expenses SET storeName = 'Starbucks', storeAddress = '${TAIPEI_101_ADDRESS}', storeLatitude = 25.033964, storeLongitude = 121.564468 WHERE ${COFFEE_RUN}`,
   ],
@@ -233,5 +248,5 @@ test('[BACKUP-18.1] [LEDGER-252.1] imports a file exported before expenses had a
     'expenses',
   ).find((row) => row.title === 'Coffee run')!;
   await openEditExpense(coffee.id);
-  expect(storeRowName()).toBe('Store');
+  expect(storeRowValue()).toBe('None');
 });

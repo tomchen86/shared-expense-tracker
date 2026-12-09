@@ -11,22 +11,33 @@ import {
   expectFormClosed,
   fillForm,
   formScreen,
+  menuField,
+  menuOptions,
   nameOf,
   openNewExpense,
   presentedScreen,
   press,
+  pressInMenu,
   type ExpenseInput,
 } from './ledger-expense-app';
-import { detailScreen, linesIn } from './ledger-expense-list-app';
-import { barTitled, pressOnBar } from './group-details-app';
+import { detailScreen } from './ledger-expense-list-app';
+import {
+  barAction,
+  barTitled,
+  pressOnBar,
+  swipeDown,
+} from './group-details-app';
 import { settle } from './shell-appearance-app';
 
-// The store of an expense (LEDGER-252.1 to LEDGER-264.1). The tests stand in for Apple
-// Maps through ledger/map-search, the one module the app searches the map with: each
-// search is recorded, with the text and the center it was given, and answered with the
-// places set for its text, none unless set, or held until the test answers it. They
-// stand in for the Maps app through React Native's Linking.openURL, whose URLs they
-// record. Everything else they find by the names and texts the requirements state.
+// The store of an expense (LEDGER-252.1 to LEDGER-265.1). The Store row is a system
+// menu on iOS, as the form's other lists are (LEDGER-100.1): the tests read what the
+// form gives its ui/ MenuField and choose as the menu does (ledger-expense-app). The
+// Store sheet's search field is a text field in the sheet's content, not a system
+// search bar. The tests stand in for Apple Maps through ledger/map-search, the one
+// module the app searches the map with: each search is recorded, with the text and the
+// center it was given, and answered with the places set for its text, none unless set,
+// or held until the test answers it. They stand in for the Maps app through React
+// Native's Linking.openURL, whose URLs they record.
 
 type HostView = ReturnType<typeof formScreen>;
 
@@ -56,11 +67,6 @@ export function resetMap() {
 /** Has the map answer a search for `text` with `answer`: places, a failure, or nothing until `answerSearch`. */
 export function mapFinds(text: string, answer: Answer) {
   map.answers.set(text, answer);
-}
-
-/** Has the map answer every search whose text has no answer of its own with `answer`. */
-export function mapAnswersOtherwise(answer: Answer) {
-  map.otherwise = answer;
 }
 
 /** A failed search, as the map reports one with no network. */
@@ -141,7 +147,15 @@ export const DIN_TAI_FUNG: MapPlace = {
   longitude: 121.529961,
 };
 
-/** A place's row and the store's name in the Store sheet: `<name>, <address>`, or the name alone. */
+/** A place the map knows with no address. */
+export const ELEPHANT_MOUNTAIN: MapPlace = {
+  name: 'Elephant Mountain',
+  address: null,
+  latitude: 25.027222,
+  longitude: 121.576944,
+};
+
+/** A place's row in the Store sheet: `<name>, <address>`, or the name alone. */
 export const placeName = (place: Pick<MapPlace, 'name' | 'address'>) =>
   place.address === null ? place.name : `${place.name}, ${place.address}`;
 
@@ -152,55 +166,77 @@ export type StoreChoice = MapPlace | string;
 
 const inForm = () => within(formScreen());
 
-const STORE_ROW = /^Store(, .+)?$/;
+export const SEARCH_STORES = 'Search Stores…';
+export const NO_STORE = 'No Store';
 
-/** The Store row of the open form, if it has one. */
-export const storeRow = (): HostView | null =>
-  inForm().queryByLabelText(STORE_ROW);
+/** The form's Store row, the ui/ MenuField it draws on iOS, if the form has one. */
+export function storeRow() {
+  try {
+    return menuField('Store');
+  } catch {
+    return undefined;
+  }
+}
 
 function storeRowOrThrow() {
   const row = storeRow();
-  if (row === null) throw new Error('The form has no Store row');
+  if (row === undefined) throw new Error('The form has no Store row');
   return row;
 }
 
-/** The Store row's name, such as `Store` or `Store, Starbucks, <address>`. */
-export const storeRowName = () => nameOf(storeRowOrThrow());
+/** What the Store row shows on its right: the store's name, or None. */
+export const storeRowValue = () => storeRowOrThrow().props.value;
 
-/** The lines of text the Store row shows, top to bottom. */
-export const storeRowTexts = () => linesIn(storeRowOrThrow());
+/** Whether the Store row is disabled. */
+export const isStoreRowDisabled = () =>
+  storeRowOrThrow().props.disabled === true;
 
-/** The color the text `shown` is drawn in, in the Store row. */
-export function colorInStoreRow(shown: string) {
-  const text = within(storeRowOrThrow()).getByText(shown);
+/** The text `shown` in the form, if the form shows it, such as the store's address. */
+export const formText = (shown: string): HostView | null =>
+  inForm().queryByText(shown);
+
+/** The color the text `shown` is drawn in, in the form. */
+export function colorInForm(shown: string) {
+  const text = inForm().getByText(shown);
   return StyleSheet.flatten(text.props.style)?.color;
 }
 
-/** The Remove Store button of the open form, if it has one. */
-export const removeStoreButton = () =>
-  inForm().queryByRole('button', { name: 'Remove Store' });
-
-export async function removeStore() {
-  const button = removeStoreButton();
-  if (button === null) throw new Error('The form has no Remove Store');
-  await fireEvent.press(button);
-  await settle();
+/** The Store menu, top to bottom, as [name, selected]; its last row is the action. */
+export function storeMenu() {
+  const { action } = storeRowOrThrow().props;
+  return [
+    ...menuOptions('Store'),
+    ...(action ? [[action.label, false] as const] : []),
+  ];
 }
 
-/** Whether a view can be operated: not disabled, by its state or its props. */
-export const isOperable = (view: HostView) =>
-  view.props.accessibilityState?.disabled !== true &&
-  view.props['aria-disabled'] !== true &&
-  view.props.disabled !== true;
+/** The names in the Store menu, top to bottom. */
+export const storeMenuNames = () => storeMenu().map(([name]) => name);
+
+/** Chooses `name` in the Store menu: a store, No Store, or Search Stores…. */
+export async function chooseInStoreMenu(name: string) {
+  const { props } = storeRowOrThrow();
+  if (props.disabled) throw new Error('The Store menu is disabled');
+  if (props.action?.label === name) {
+    await act(async () => props.action!.onPress());
+    await settle();
+    return;
+  }
+  await pressInMenu('Store', name);
+}
+
+export const removeStore = () => chooseInStoreMenu(NO_STORE);
 
 // The Store sheet
 
-export const SEARCH_FIELD = 'Search or Enter Store';
+export const SEARCH_FIELD = 'Search stores';
 
 /** The Store sheet's search field, if the sheet is open. */
 export const storeSearchField = () => screen.queryByLabelText(SEARCH_FIELD);
 
 export const isStoreSheetOpen = () => storeSearchField() !== null;
+
+export const isStoreBarOpen = () => barTitled('Store') !== undefined;
 
 /** The native screen the Store sheet is presented in. */
 export function storeSheet(): HostView {
@@ -210,9 +246,9 @@ export function storeSheet(): HostView {
   return sheet;
 }
 
-/** Presses the Store row and waits for the Store sheet. */
+/** Chooses Search Stores… in the Store menu and waits for the Store sheet. */
 export async function openStoreSheet() {
-  await fireEvent.press(storeRowOrThrow());
+  await chooseInStoreMenu(SEARCH_STORES);
   await waitFor(() => expect(isStoreSheetOpen()).toBe(true));
   await settle();
 }
@@ -230,8 +266,8 @@ export async function wait(ms: number) {
   await settle();
 }
 
-/** Types `text` into the search field, then waits `ms`, 0.3 seconds unless said otherwise. */
-export async function typeInSearch(text: string, ms = 300) {
+/** Types `text` into the search field, then waits `ms`, 0.35 seconds unless said otherwise. */
+export async function typeInSearch(text: string, ms = 350) {
   const field = storeSearchField();
   if (field === null) throw new Error('The Store sheet is not open');
   await fireEvent.changeText(field, text);
@@ -249,12 +285,14 @@ export async function pressReturn() {
   await settle();
 }
 
+const BAR_BUTTONS = ['Cancel', 'Done'];
+
 /** The buttons in the Store sheet under the search field, top to bottom, by name. */
 export const storeChoices = () =>
   within(storeSheet())
     .queryAllByRole('button')
     .map(nameOf)
-    .filter((name) => name !== 'Cancel');
+    .filter((name) => !BAR_BUTTONS.includes(name));
 
 /** Presses the last button in the Store sheet named `name`, and waits for the sheet to close. */
 export async function pressStoreChoice(name: string) {
@@ -270,28 +308,35 @@ export async function pressStoreChoice(name: string) {
   await expectStoreSheetClosed();
 }
 
-/** Presses Cancel on the Store sheet. */
+/** Whether Done on the Store sheet's bar is disabled. */
+export const isDoneDisabled = () => barAction('Store', 'Done').disabled;
+
+export async function pressDone() {
+  await pressOnBar('Store', 'Done');
+  await expectStoreSheetClosed();
+}
+
 export async function cancelStoreSheet() {
   await pressOnBar('Store', 'Cancel');
   await expectStoreSheetClosed();
 }
 
-export const isStoreBarOpen = () => barTitled('Store') !== undefined;
+export async function swipeStoreSheetDown() {
+  await swipeDown('Store');
+  await expectStoreSheetClosed();
+}
 
-/** The row the store is chosen with: Use “<name>” for a name typed in. */
-export const choiceFor = (store: StoreChoice) =>
-  typeof store === 'string' ? `Use “${store}”` : placeName(store);
-
-/** Chooses `store` in the open form: a place the map finds for its name, or a name typed in. */
+/** Chooses `store` in the open form through the Store sheet: a place the map finds for its name, or a name typed in and Done. */
 export async function chooseStore(store: StoreChoice) {
   await openStoreSheet();
   if (typeof store === 'string') {
     await typeInSearch(store);
+    await pressDone();
   } else {
     mapFinds(store.name, [store]);
     await typeInSearch(store.name);
+    await pressStoreChoice(placeName(store));
   }
-  await pressStoreChoice(choiceFor(store));
 }
 
 /** Adds an expense at `store` through New Expense: Coffee run for 8.75 unless `input` says otherwise. */
@@ -308,23 +353,24 @@ export async function addExpenseAt(
 
 // The details
 
-/** The store on the open details, if it shows one. */
-export const detailStore = (): HostView | null =>
-  within(detailScreen()).queryByLabelText(/^Store, /);
+const MAPS_LINK = /^Open .+ in Maps$/;
 
-function detailStoreOrThrow() {
-  const store = detailStore();
+/** The store's link on the open details, or on `on`, a read-only details screen; null if it shows no store. */
+export const detailStore = (on: HostView = detailScreen()): HostView | null =>
+  within(on).queryByLabelText(MAPS_LINK);
+
+function detailStoreOrThrow(on?: HostView) {
+  const store = detailStore(on);
   if (store === null) throw new Error('The details show no store');
   return store;
 }
 
-/** How the store on the details is read: its name, role and hint. */
-export function detailStoreAsRead() {
-  const store = detailStoreOrThrow();
+/** How the store's link on the details is read: its name and role. */
+export function detailStoreAsRead(on?: HostView) {
+  const store = detailStoreOrThrow(on);
   return {
     name: nameOf(store),
     role: store.props.accessibilityRole ?? store.props.role,
-    hint: store.props.accessibilityHint,
   };
 }
 
@@ -339,10 +385,10 @@ export function watchOpenedUrls() {
 export const openedUrls = () =>
   jest.mocked(Linking.openURL).mock.calls.map(([url]) => url);
 
-/** Presses the store on the open details and returns the URL it opened. */
-export async function pressDetailStore() {
+/** Presses the store's link on the open details, or on `on`, and returns the URL it opened. */
+export async function pressDetailStore(on?: HostView) {
   const before = openedUrls().length;
-  await fireEvent.press(detailStoreOrThrow());
+  await fireEvent.press(detailStoreOrThrow(on));
   await waitFor(() => expect(openedUrls().length).toBe(before + 1));
   await settle();
   return openedUrls()[before];

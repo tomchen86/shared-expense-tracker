@@ -138,7 +138,7 @@ test("[LEDGER-252.1] shows no store on an expense's Edit Expense or details on A
   await push(`/expenses/${id}`);
   await expectDetails('Coffee run');
   expect(detailLines().join('\n')).not.toMatch(/Starbucks|Xinyi/);
-  expect(screen.queryAllByLabelText(/^Store/)).toEqual([]);
+  expect(screen.queryAllByLabelText(/^Store|in Maps$/)).toEqual([]);
 
   await openEditExpense(id);
   expect(within(formScreen()).queryAllByText(/Starbucks|Store/)).toEqual([]);
