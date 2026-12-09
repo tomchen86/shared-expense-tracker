@@ -101,14 +101,16 @@ function SearchSheet({
   const latitude = center?.latitude;
   const longitude = center?.longitude;
 
-  // One search once the text has stood for 0.35 seconds. An answer is listed only while the
-  // text is the one it was sent for; a failure lists none, and says nothing (LEDGER-257.1).
+  // One search once the field's text has stood for 0.35 seconds, spaces at its ends included
+  // (LEDGER-256.1). An answer is listed only while the text is the one it was sent for; a
+  // failure lists none, and says nothing (LEDGER-257.1).
   useEffect(() => {
-    if (query.length < 2) return;
+    const text = typed.trim();
+    if (text.length < 2) return;
     let current = true;
     const timer = setTimeout(() => {
       searchMapPlaces(
-        query,
+        text,
         latitude === undefined || longitude === undefined
           ? undefined
           : { latitude, longitude },
@@ -125,7 +127,7 @@ function SearchSheet({
       current = false;
       clearTimeout(timer);
     };
-  }, [query, latitude, longitude]);
+  }, [typed, latitude, longitude]);
 
   const lower = query.toLowerCase();
   const known = query
@@ -137,7 +139,6 @@ function SearchSheet({
   const useTyped =
     query !== '' &&
     !choices.some((store) => store.name.toLowerCase() === lower);
-  const pickTyped = () => onPick(named(query));
 
   function row(key: string, title: string, store: Store) {
     return (
@@ -173,7 +174,11 @@ function SearchSheet({
       title="Store"
       onClose={onCancel}
       cancel={{ label: 'Cancel', onPress: onCancel }}
-      confirm={{ label: 'Done', disabled: query === '', onPress: pickTyped }}
+      confirm={{
+        label: 'Done',
+        disabled: query === '',
+        onPress: () => onPick(named(query)),
+      }}
     >
       <GroupedSection>
         <TextInput
@@ -191,7 +196,13 @@ function SearchSheet({
             // Too short to search for: what the map found for a longer text goes.
             if (text.trim().length < 2) setPlaces([]);
           }}
-          onSubmitEditing={query ? pickTyped : onCancel}
+          // The text the Return came with: on a busy phone the last letters typed have
+          // not been drawn yet, as on Members.
+          onSubmitEditing={({ nativeEvent }) => {
+            const text = nativeEvent.text.trim();
+            if (text) onPick(named(text));
+            else onCancel();
+          }}
         />
       </GroupedSection>
       {(choices.length > 0 || useTyped) && (
