@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[LEDGER-86.3] [LEDGER-100.2] Changing the payer or closing Who Paid? leaves Split between immediately usable in New and Edit Expense'
+name: '[LEDGER-86.3] [LEDGER-100.3] Changing the payer or closing Who Paid? leaves Split between immediately usable in New and Edit Expense'
 ---
 - runFlow:
     file: common/launch-with-seed.yaml
@@ -24,7 +24,7 @@ name: '[LEDGER-86.3] [LEDGER-100.2] Changing the payer or closing Who Paid? leav
 - tapOn: Expense note.*
 - inputText: Dinner note
 - scrollUntilVisible:
-    element: Split between, Choose people
+    element: Split between, Everyone
     direction: DOWN
     centerElement: true
     timeout: 60000
@@ -49,17 +49,19 @@ name: '[LEDGER-86.3] [LEDGER-100.2] Changing the payer or closing Who Paid? leav
 - takeScreenshot: expense-after-payer
 # Deliberately no scroll or expansion between returning and opening the next row.
 - assertVisible: Paid by, Casey
-- assertVisible: Split between, Choose people
-- tapOn: Split between, Choose people
+- assertVisible: Split between, Everyone
+- tapOn: Split between, Everyone
 - waitForAnimationToEnd
-- tapOn: Taylor \(You\)
-- waitForAnimationToEnd
-- tapOn: Casey
-- waitForAnimationToEnd
+- assertVisible:
+    text: Taylor \(You\)
+    selected: true
+- assertVisible:
+    text: Casey
+    selected: true
 - tapOn:
     point: 3%,50%
 - waitForAnimationToEnd
-- assertVisible: Split between, 2 people
+- assertVisible: Split between, Everyone
 - tapOn:
     text: Add
     enabled: true
@@ -70,7 +72,7 @@ name: '[LEDGER-86.3] [LEDGER-100.2] Changing the payer or closing Who Paid? leav
 - waitForAnimationToEnd
 - assertVisible: Edit Expense
 - scrollUntilVisible:
-    element: Split between, 2 people
+    element: Split between, Everyone
     direction: DOWN
     centerElement: true
     timeout: 60000
@@ -90,8 +92,8 @@ name: '[LEDGER-86.3] [LEDGER-100.2] Changing the payer or closing Who Paid? leav
     point: 3%,50%
 - waitForAnimationToEnd
 - assertVisible: Paid by, Casey
-- assertVisible: Split between, 2 people
-- tapOn: Split between, 2 people
+- assertVisible: Split between, Everyone
+- tapOn: Split between, Everyone
 - assertVisible:
     text: Taylor \(You\)
     selected: true

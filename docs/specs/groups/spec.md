@@ -1336,7 +1336,7 @@ WHILE 群組的畫面還沒讀完這個群組的支出，the mobile app SHALL �
 
 ### Requirement: GROUPS-63.1 點群組畫面上的卡片推入明細
 
-WHEN 使用者點群組的畫面上的卡片，the mobile app SHALL 在群組的畫面所在的分頁推入這筆支出的明細（LEDGER-37.3、LEDGER-66.3），標題是「Expense」，網址在 Groups 分頁是 `/groups/expenses/<支出的 ID>`，在 Settings 分頁是 `/settings/archived-groups/expenses/<支出的 ID>`，分頁列仍選中同一個分頁；連點兩次也只推入一個明細，返回或按 Android 的返回鍵就回到群組的畫面。
+WHEN 使用者點群組的畫面上的卡片，the mobile app SHALL 在群組的畫面所在的分頁推入這筆支出的明細（LEDGER-37.3、LEDGER-66.4），標題是「Expense」，網址在 Groups 分頁是 `/groups/expenses/<支出的 ID>`，在 Settings 分頁是 `/settings/archived-groups/expenses/<支出的 ID>`，分頁列仍選中同一個分頁；連點兩次也只推入一個明細，返回或按 Android 的返回鍵就回到群組的畫面。
 
 #### Scenario: Groups 分頁
 
@@ -1360,7 +1360,7 @@ WHEN 使用者點群組的畫面上的卡片，the mobile app SHALL 在群組的
 
 ### Requirement: GROUPS-64.1 群組的畫面的 + 按鈕
 
-WHILE 群組的畫面顯示的是未封存的群組，the mobile app SHALL 在畫面底部放名稱是「Add expense」的 + 按鈕（SHELL-41.1），按一下就以 `/expenses/new?groupId=<群組 ID>` 打開 New Expense（LEDGER-52.2），表單關閉後回到群組的畫面；封存的群組和找不到的群組的畫面都沒有 + 按鈕。
+WHILE 群組的畫面顯示的是未封存的群組，the mobile app SHALL 在畫面底部放名稱是「Add expense」的 + 按鈕（SHELL-41.1），按一下就以 `/expenses/new?groupId=<群組 ID>` 打開 New Expense（LEDGER-52.3），表單關閉後回到群組的畫面；封存的群組和找不到的群組的畫面都沒有 + 按鈕。
 
 #### Scenario: 打開 New Expense
 
@@ -1643,6 +1643,11 @@ The mobile app SHALL 在 Balances 依幣別代碼排序，為群組不在垃圾�
 
 - **WHEN** 名字是「Taylor」，Brisbane 依序加入 Casey 和 Blake；只有一筆 100.01 USD 的 Dinner，付款依序是 Taylor 的 40.01 和 Casey 的 60.00，分給 Taylor、Casey 和 Blake
 - **THEN** 依序是「Taylor (You)」、「Is Owed $6.67」、「Paid $40.01 · Share $33.34」；「Casey」、「Is Owed $26.66」、「Paid $60.00 · Share $33.34」；「Blake」、「Owes $33.33」、「Paid $0.00 · Share $33.33」
+
+#### Scenario: 照百分比分的支出
+
+- **WHEN** 名字是「Taylor」，Brisbane 依序加入 Casey 和 Blake；只有一筆 Casey 付的 100.01 USD 的 Dinner，分攤的人依序是 Taylor 和 Casey，分法是 By percentage，Taylor 70、Casey 30
+- **THEN** 依序是「Taylor (You)」、「Owes $70.01」、「Paid $0.00 · Share $70.01」；「Casey」、「Is Owed $70.01」、「Paid $100.01 · Share $30.00」；「Blake」、「Settled up」、「Paid $0.00 · Share $0.00」
 
 #### Scenario: 一個人付了全部
 
@@ -2028,7 +2033,7 @@ WHILE 共同帳本有掛著標記的支出，也就是需要確認的支出或�
 #### Scenario: 按下
 
 - **WHEN** Dinner（`2026-10-30`）和 Taxi（`2026-10-29`）都需要確認，Brisbane 的畫面的排序是 Oldest First，按「2 expenses need review」
-- **THEN** 仍選中 Groups 分頁，Groups 分頁的堆疊由下而上是「Groups」、「Brisbane」和「Expense」，網址是 `/groups/expenses/` 加上 Dinner 的 ID，明細最上面是標記的區塊（LEDGER-152.2）
+- **THEN** 仍選中 Groups 分頁，Groups 分頁的堆疊由下而上是「Groups」、「Brisbane」和「Expense」，網址是 `/groups/expenses/` 加上 Dinner 的 ID，明細最上面是標記的區塊（LEDGER-152.3）
 
 #### Scenario: 連按兩次
 
@@ -2078,7 +2083,7 @@ WHILE 共同帳本有掛著標記的支出，也就是需要確認的支出或�
 #### Scenario: 需要確認的那一筆日期比較新
 
 - **WHEN** `2026-10-29` 的 Supper 是可能重複的支出，`2026-10-30` 的 Taxi 需要確認，按「2 expenses need review」
-- **THEN** 按了推入 Taxi 的明細，最上面是 LEDGER-152.2 的區塊：先後只看 LEDGER-28.1 的順序，不看標記的種類
+- **THEN** 按了推入 Taxi 的明細，最上面是 LEDGER-152.3 的區塊：先後只看 LEDGER-28.1 的順序，不看標記的種類
 
 #### Scenario: 一筆支出掛著兩種標記
 
@@ -2676,7 +2681,7 @@ WHILE 共同帳本有沒有套用的變更（sync），the mobile app SHALL 在�
 
 ### Requirement: GROUPS-171.1 Changes Not Applied 列出沒有套用的變更，一個一個按掉
 
-WHEN 使用者按群組的畫面上「<個數> change(s) wasn't/weren't applied」的按鈕（GROUPS-170.3），the mobile app SHALL 開啟從畫面底部升起、蓋在群組的畫面上的 Changes Not Applied，標題是「Changes Not Applied」，標題列只有取消「Close」（SHELL-47.2、SHELL-48.3）；按 Close、把它往下滑或按 Android 的返回鍵，SHALL 關閉它，回到群組的畫面。Changes Not Applied 依記下的先後（SYNC-350.1）由上而下替這個共同帳本每一個沒有套用的變更顯示一個區塊，每個區塊由上而下是：LEDGER-151.1 的圖示和區塊的標題；一句說明；這個變更的內容（LEDGER-230.3、GROUPS-172.3）；和角色為 button、名稱為「Dismiss」的按鈕。說明看不套用的原因：原因是時鐘時是「This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.」；其他原因都是「The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it.」。WHEN 使用者按一個區塊的「Dismiss」，the mobile app SHALL 按掉那個沒有套用的變更（SYNC-352.1）：存好之後那個區塊消失，其他區塊不變，群組的畫面上的個數跟著少；按掉的是最後一個時，Changes Not Applied 關閉，群組的畫面沒有那個按鈕；存好之前再按「Dismiss」不再做一次；存不進本機資料時，跳出標題「Unable to Dismiss」、內容「Your change could not be saved. Please try again.」的提示框，區塊還在，本機資料和按之前一樣。Changes Not Applied 開著時多了一個沒有套用的變更，不必重新打開就多一個區塊。封存的共同帳本也照樣可以按「Dismiss」。
+WHEN 使用者按群組的畫面上「<個數> change(s) wasn't/weren't applied」的按鈕（GROUPS-170.3），the mobile app SHALL 開啟從畫面底部升起、蓋在群組的畫面上的 Changes Not Applied，標題是「Changes Not Applied」，標題列只有取消「Close」（SHELL-47.2、SHELL-48.3）；按 Close、把它往下滑或按 Android 的返回鍵，SHALL 關閉它，回到群組的畫面。Changes Not Applied 依記下的先後（SYNC-350.1）由上而下替這個共同帳本每一個沒有套用的變更顯示一個區塊，每個區塊由上而下是：LEDGER-151.1 的圖示和區塊的標題；一句說明；這個變更的內容（LEDGER-230.4、GROUPS-172.3）；和角色為 button、名稱為「Dismiss」的按鈕。說明看不套用的原因：原因是時鐘時是「This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.」；其他原因都是「The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it.」。WHEN 使用者按一個區塊的「Dismiss」，the mobile app SHALL 按掉那個沒有套用的變更（SYNC-352.1）：存好之後那個區塊消失，其他區塊不變，群組的畫面上的個數跟著少；按掉的是最後一個時，Changes Not Applied 關閉，群組的畫面沒有那個按鈕；存好之前再按「Dismiss」不再做一次；存不進本機資料時，跳出標題「Unable to Dismiss」、內容「Your change could not be saved. Please try again.」的提示框，區塊還在，本機資料和按之前一樣。Changes Not Applied 開著時多了一個沒有套用的變更，不必重新打開就多一個區塊。封存的共同帳本也照樣可以按「Dismiss」。
 
 #### Scenario: 開啟和關閉
 
@@ -2691,7 +2696,7 @@ WHEN 使用者按群組的畫面上「<個數> change(s) wasn't/weren't applied�
 #### Scenario: 時鐘的說明
 
 - **WHEN** 新增 Dinner，自己的事件不套用，打開 Changes Not Applied
-- **THEN** 只有一個區塊：圖示和「Expense not added」，「This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.」，變更的內容（LEDGER-230.3），最後是按鈕「Dismiss」
+- **THEN** 只有一個區塊：圖示和「Expense not added」，「This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.」，變更的內容（LEDGER-230.4），最後是按鈕「Dismiss」
 
 #### Scenario: 其他原因的說明
 

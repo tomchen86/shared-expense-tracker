@@ -1339,7 +1339,7 @@ test('[LEDGER-241.1] [LEDGER-243.1] lists an expense another phone deleted on De
   });
 });
 
-test('[LEDGER-242.1] shows only Expense not found., with no Restore, on read-only details whose expense another phone restores', async () => {
+test('[LEDGER-242.2] shows only Expense not found., with no Restore, on read-only details whose expense another phone restores', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const { dinner } = await dinnerLunchAndTaxi();

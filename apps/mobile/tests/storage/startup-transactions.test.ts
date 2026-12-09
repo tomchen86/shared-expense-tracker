@@ -192,6 +192,8 @@ test('development reset clears views, triggers, quoted names, and foreign-key cy
     { name: 'expense_list_orders' },
     { name: 'expense_payments' },
     { name: 'expense_shares' },
+    { name: 'expense_split_percentages' },
+    { name: 'expense_splits' },
     { name: 'expenses' },
     { name: 'group_invites' },
     { name: 'group_members' },

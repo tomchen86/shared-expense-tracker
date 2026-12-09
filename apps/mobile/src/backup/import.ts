@@ -58,7 +58,7 @@ const schemaOf = async (executor: SqlExecutor) =>
     ),
   );
 
-/** One row for each thing in the file that breaks a bookkeeping rule the schema cannot express (BACKUP-16.3). */
+/** One row for each thing in the file that breaks a bookkeeping rule the schema cannot express (BACKUP-16.5). */
 const BROKEN_RULES = `
   SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM local_identity)
   UNION ALL
@@ -83,6 +83,17 @@ const BROKEN_RULES = `
         SELECT COALESCE(SUM(amountMinor), 0) FROM expense_payments WHERE expenseId = expenses.id)
       OR amountMinor <> (
         SELECT COALESCE(SUM(amountMinor), 0) FROM expense_shares WHERE expenseId = expenses.id)
+  UNION ALL
+  SELECT 1 FROM expense_splits AS split
+    WHERE split.way = 'percentage' AND (
+      (SELECT COALESCE(SUM(percentage), 0) FROM expense_split_percentages
+        WHERE expenseId = split.expenseId) <> 100
+      OR EXISTS (SELECT 1 FROM expense_shares AS share
+        WHERE share.expenseId = split.expenseId AND share.participant NOT IN (
+          SELECT participant FROM expense_split_percentages WHERE expenseId = split.expenseId))
+      OR EXISTS (SELECT 1 FROM expense_split_percentages AS typed
+        WHERE typed.expenseId = split.expenseId AND typed.participant NOT IN (
+          SELECT participant FROM expense_shares WHERE expenseId = split.expenseId)))
   UNION ALL
   -- A repayment is a group's, between two of its members, former ones too; a shared ledger's
   -- may name anyone (BACKUP-31.1). Its table checks the amount and that the two differ.
@@ -261,23 +272,30 @@ export async function replaceWithExportFile(
   // A transaction cannot attach a database, so the file is attached around it.
   await database.run(`ATTACH DATABASE ? AS ${ATTACHED}`, [path]);
   try {
+    // `inOrder` is empty for a table that has no rowid: its rows are in its key's order.
     const tables = (
-      await database.all<{ name: string }>(
-        "SELECT name FROM main.sqlite_master WHERE type = 'table' AND substr(name, 1, 7) <> 'sqlite_'",
+      await database.all<{ name: string; inOrder: string }>(
+        `SELECT name, iif((SELECT wr FROM pragma_table_list AS listed
+             WHERE listed.schema = 'main' AND listed.name = tables.name), '', ' ORDER BY rowid') AS inOrder
+           FROM main.sqlite_master AS tables
+           WHERE type = 'table' AND substr(name, 1, 7) <> 'sqlite_'`,
       )
-    ).map(({ name }) => `"${name.replaceAll('"', '""')}"`);
+    ).map(({ name, inOrder }) => ({
+      table: `"${name.replaceAll('"', '""')}"`,
+      inOrder,
+    }));
     await replaceLocalData(async (transaction) => {
       countLocalDataReplacement(database);
       const previousStamp = await latestStamp(transaction);
       // ponytail: deferring covers every foreign key the schema has; one declared
       // ON DELETE RESTRICT fails at once, and then its children are deleted first.
       await transaction.exec('PRAGMA defer_foreign_keys = ON');
-      for (const table of tables)
+      for (const { table } of tables)
         await transaction.exec(`DELETE FROM main.${table}`);
       // In the file's row order, which the order of expenses on one date follows.
-      for (const table of tables)
+      for (const { table, inOrder } of tables)
         await transaction.exec(
-          `INSERT INTO main.${table} SELECT * FROM ${ATTACHED}.${table} ORDER BY rowid`,
+          `INSERT INTO main.${table} SELECT * FROM ${ATTACHED}.${table}${inOrder}`,
         );
       if (previousStamp) {
         const importedStamp = await latestStamp(transaction);

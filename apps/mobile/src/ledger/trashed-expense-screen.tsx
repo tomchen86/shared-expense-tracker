@@ -5,7 +5,7 @@ export function TrashedExpenseScreen() {
   return <ExpenseScreen trashed="trash" />;
 }
 
-/** A group expense in the trash, from its group's Deleted Expenses (LEDGER-242.1). */
+/** A group expense in the trash, from its group's Deleted Expenses (LEDGER-242.2). */
 export function DeletedExpenseScreen() {
   return <ExpenseScreen trashed="deleted" />;
 }

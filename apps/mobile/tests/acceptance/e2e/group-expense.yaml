@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: "[LEDGER-68.2] [GROUPS-64.1] [LEDGER-46.2] [LEDGER-48.3] [LEDGER-49.2] [LEDGER-62.2] [LEDGER-54.2] [GROUPS-61.7] [LEDGER-65.4] Adds a group expense from the group's screen, with a category added over the form, then finds it on the group's screen at its full amount and on Expenses at your share"
+name: "[LEDGER-68.2] [GROUPS-64.1] [LEDGER-46.2] [LEDGER-48.3] [LEDGER-49.2] [LEDGER-62.2] [LEDGER-54.3] [GROUPS-61.7] [LEDGER-65.4] Adds a group expense from the group's screen, with a category added over the form, then finds it on the group's screen at its full amount and on Expenses at your share"
 ---
 - runFlow:
     file: common/launch-with-seed.yaml
@@ -15,10 +15,8 @@ name: "[LEDGER-68.2] [GROUPS-64.1] [LEDGER-46.2] [LEDGER-48.3] [LEDGER-49.2] [LE
 - assertVisible: Group, Brisbane
 - tapOn: Amount in .*
 - inputText: '100.01'
-- tapOn: Expense title
-- inputText: Dinner
-# Add stays disabled until the split is chosen, so only the
-# category form's Add is enabled while Group Categories is open.
+# The form's Add stays disabled until the expense has a title, so only the
+# category form's Add is enabled while New Category is open.
 - tapOn: Category, Food & Dining
 - waitForAnimationToEnd
 - tapOn: \+ Add New Category
@@ -32,8 +30,10 @@ name: "[LEDGER-68.2] [GROUPS-64.1] [LEDGER-46.2] [LEDGER-48.3] [LEDGER-49.2] [LE
 - waitForAnimationToEnd
 - assertNotVisible: New Category
 - assertVisible: New Expense
-- assertVisible: Dinner
 - assertVisible: Category, Flights
+- tapOn: Expense title
+- inputText: Dinner
+- assertVisible: Dinner
 # Where the simulator shows the software keyboard, it covers the rows below Date, and iOS still
 # reports them as visible, so scrollUntilVisible would not scroll and the next press would land
 # on the keyboard. A press on the form's margin closes it first.
@@ -43,7 +43,7 @@ name: "[LEDGER-68.2] [GROUPS-64.1] [LEDGER-46.2] [LEDGER-48.3] [LEDGER-49.2] [LE
 # Bring all financial rows into view before opening their pickers. Returning from
 # Paid by must still leave Split between directly usable, with no further scroll.
 - scrollUntilVisible:
-    element: Split between, Choose people
+    element: Split between, Everyone
     direction: DOWN
 # Choosing the group the form already has closes Select Group and keeps the inputs.
 - tapOn: Group, Brisbane
@@ -73,16 +73,19 @@ name: "[LEDGER-68.2] [GROUPS-64.1] [LEDGER-46.2] [LEDGER-48.3] [LEDGER-49.2] [LE
 - waitForAnimationToEnd
 - assertVisible: Paid by, Casey
 - assertVisible: Dinner
-- tapOn: Split between, Choose people
+# Split between opens with every member of the group chosen (LEDGER-50.3).
+- tapOn: Split between, Everyone
 - waitForAnimationToEnd
-- tapOn: Taylor \(You\)
-- waitForAnimationToEnd
-- tapOn: Casey
-- waitForAnimationToEnd
+- assertVisible:
+    text: Taylor \(You\)
+    selected: true
+- assertVisible:
+    text: Casey
+    selected: true
 - tapOn:
     point: 3%,50%
 - waitForAnimationToEnd
-- assertVisible: Split between, 2 people
+- assertVisible: Split between, Everyone
 - assertVisible: Dinner
 - tapOn:
     text: Add
@@ -93,5 +96,5 @@ name: "[LEDGER-68.2] [GROUPS-64.1] [LEDGER-46.2] [LEDGER-48.3] [LEDGER-49.2] [LE
 - assertVisible: .*Dinner.*\$100\.01.*
 - tapOn: Expenses
 - waitForAnimationToEnd
-# Taylor was chosen first, so the extra cent is Taylor's: the card shows that share.
+# Taylor comes first in Members, so the extra cent is Taylor's: the card shows that share.
 - assertVisible: .*Dinner.*\$50\.01.*

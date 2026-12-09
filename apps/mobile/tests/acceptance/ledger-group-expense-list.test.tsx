@@ -387,7 +387,7 @@ test("[LEDGER-65.4] [LEDGER-33.5] draws the category's emoji and dot on a group 
 
 // The details
 
-test('[LEDGER-66.3] shows what you paid, your share, what you are owed, then each payment and share', async () => {
+test('[LEDGER-66.4] shows what you paid, your share, what you are owed, then each payment and share', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -421,6 +421,9 @@ test('[LEDGER-66.3] shows what you paid, your share, what you are owed, then eac
     '$20.00',
     'Blake',
     '$20.00',
+    'HOW IT WAS SPLIT',
+    'Split',
+    'Equally',
     'Group',
     'Brisbane',
   ];
@@ -428,7 +431,7 @@ test('[LEDGER-66.3] shows what you paid, your share, what you are owed, then eac
   expect(detailLines()).not.toContain('DETAILS');
 });
 
-test('[LEDGER-66.3] says what you owe when someone else paid', async () => {
+test('[LEDGER-66.4] says what you owe when someone else paid', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -455,7 +458,7 @@ test('[LEDGER-66.3] says what you owe when someone else paid', async () => {
   expect(detailLines()).not.toContain('You are owed');
 });
 
-test('[LEDGER-66.3] lists each of two payers with what they paid, in the stored order, and counts your part as You paid', async () => {
+test('[LEDGER-66.4] lists each of two payers with what they paid, in the stored order, and counts your part as You paid', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -492,7 +495,7 @@ test('[LEDGER-66.3] lists each of two payers with what they paid, in the stored 
   );
 });
 
-test('[LEDGER-66.3] says Settled up when what you paid is your share', async () => {
+test('[LEDGER-66.4] says Settled up when what you paid is your share', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -515,7 +518,7 @@ test('[LEDGER-66.3] says Settled up when what you paid is your share', async () 
   expect(shownInOrder(detailLines(), expected)).toEqual(expected);
 });
 
-test("[LEDGER-66.3] shows $0.00 and Settled up on the details of a group expense you have no part in, opened from the group's screen", async () => {
+test("[LEDGER-66.4] shows $0.00 and Settled up on the details of a group expense you have no part in, opened from the group's screen", async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -540,7 +543,7 @@ test("[LEDGER-66.3] shows $0.00 and Settled up on the details of a group expense
   expect(shownInOrder(detailLinesOn('Groups'), expected)).toEqual(expected);
 });
 
-test('[LEDGER-66.3] lists the split in its stored order by current names, a former member by their name', async () => {
+test('[LEDGER-66.4] lists the split in its stored order by current names, a former member by their name', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await renameInGroup('Brisbane', 'Casey', 'Cass');
@@ -563,7 +566,117 @@ test('[LEDGER-66.3] lists the split in its stored order by current names, a form
   expect(detailLines()).not.toContain('Former member');
 });
 
-test('[LEDGER-66.3] shows the note after the Group row', async () => {
+/** Adds Brisbane's Dinner for 100.01: Casey pays, split by percentage, Taylor 70 and Casey 30. */
+const addPercentDinner = () =>
+  addGroupExpense({
+    group: 'Brisbane',
+    payer: 'Casey',
+    sharers: ['Taylor (You)', 'Casey'],
+    percentages: ['70', '30'],
+  });
+
+/** The details' lines from the line `from` up to, not including, the line `to`. */
+function detailLinesBetween(from: string, to: string) {
+  const lines = detailLines();
+  return lines.slice(lines.indexOf(from), lines.indexOf(to));
+}
+
+test('[LEDGER-66.4] shows how an expense split by percentage was split, between SPLIT and Group', async () => {
+  await startWithGroups(BRISBANE);
+  await addPercentDinner();
+  await showExpenses();
+
+  await openDetails('Dinner');
+
+  expect(detailLinesBetween('PAID BY', 'Group')).toEqual([
+    'PAID BY',
+    'Casey',
+    '$100.01',
+    'SPLIT',
+    'Taylor (You)',
+    '$70.01',
+    'Casey',
+    '$30.00',
+    'HOW IT WAS SPLIT',
+    'Split',
+    'By percentage',
+    'Taylor (You)',
+    '70%',
+    'Casey',
+    '30%',
+  ]);
+});
+
+test('[LEDGER-66.4] names the people in how it was split by their current names, a former member by their name', async () => {
+  await startWithGroups(BRISBANE);
+  await addPercentDinner();
+  await renameInGroup('Brisbane', 'Casey', 'Cass');
+  await removeFromGroup('Brisbane', 'Cass');
+  await showExpenses();
+
+  await openDetails('Dinner');
+
+  expect(detailLinesBetween('HOW IT WAS SPLIT', 'Group')).toEqual([
+    'HOW IT WAS SPLIT',
+    'Split',
+    'By percentage',
+    'Taylor (You)',
+    '70%',
+    'Cass',
+    '30%',
+  ]);
+});
+
+test('[LEDGER-66.4] shows a percentage of 0 in how it was split', async () => {
+  await startWithGroups(BRISBANE);
+  await addGroupExpense({
+    group: 'Brisbane',
+    payer: 'Casey',
+    sharers: ['Taylor (You)', 'Casey'],
+    percentages: ['100', ''],
+  });
+  await showExpenses();
+
+  await openDetails('Dinner');
+
+  expect(detailLinesBetween('SPLIT', 'Group')).toEqual([
+    'SPLIT',
+    'Taylor (You)',
+    '$100.01',
+    'Casey',
+    '$0.00',
+    'HOW IT WAS SPLIT',
+    'Split',
+    'By percentage',
+    'Taylor (You)',
+    '100%',
+    'Casey',
+    '0%',
+  ]);
+});
+
+test('[LEDGER-66.4] says that an expense split evenly was split Equally, with no percentages', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await showExpenses();
+
+  await openDetails('Dinner');
+
+  expect(detailLinesBetween('SPLIT', 'Group')).toEqual([
+    'SPLIT',
+    'Blake',
+    '$33.34',
+    'Taylor (You)',
+    '$33.34',
+    'Casey',
+    '$33.33',
+    'HOW IT WAS SPLIT',
+    'Split',
+    'Equally',
+  ]);
+});
+
+test('[LEDGER-66.4] shows the note after the Group row', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -579,7 +692,7 @@ test('[LEDGER-66.3] shows the note after the Group row', async () => {
   expect(shownInOrder(detailLines(), expected)).toEqual(expected);
 });
 
-test("[LEDGER-66.3] opens a group expense's details from its URL", async () => {
+test("[LEDGER-66.4] opens a group expense's details from its URL", async () => {
   const app = await startWithGroups(BRISBANE);
   await addDinner();
   const [dinner] = await storedExpenses();
@@ -593,7 +706,7 @@ test("[LEDGER-66.3] opens a group expense's details from its URL", async () => {
   expect(detailLinesOn('Expenses')).not.toContain(NOT_FOUND);
 });
 
-test("[LEDGER-66.3] [LEDGER-72.2] puts Expense actions, with Delete in red, at the right of Edit on a group expense's details", async () => {
+test("[LEDGER-66.4] [LEDGER-72.2] puts Expense actions, with Delete in red, at the right of Edit on a group expense's details", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await showExpenses();
@@ -610,7 +723,7 @@ test("[LEDGER-66.3] [LEDGER-72.2] puts Expense actions, with Delete in red, at t
   ]);
 });
 
-test("[LEDGER-66.3] [LEDGER-37.3] shows the category's color dot on a group expense's details, and <name> (Archived) once the group's category is archived", async () => {
+test("[LEDGER-66.4] [LEDGER-37.3] shows the category's color dot on a group expense's details, and <name> (Archived) once the group's category is archived", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   const { id } = await storedGroup(file, 'Brisbane');

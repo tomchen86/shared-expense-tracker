@@ -1,4 +1,8 @@
-import { syncRecordValues, type SyncRecord } from '@shared-expense/domain';
+import {
+  sameSyncUnitValue,
+  syncRecordValues,
+  type SyncRecord,
+} from '@shared-expense/domain';
 import { resolveExpenseCategory } from '../categories/repository';
 import type { SqlExecutor } from '../storage';
 import {
@@ -6,7 +10,7 @@ import {
   moneyWithoutSplit,
   storedExpenseUnits,
 } from '../sync/records';
-import { recordExpenseChanges, writeExpenseRows } from './expenses';
+import { forgetWay, recordExpenseChanges, writeExpenseRows } from './expenses';
 
 /** A category has arrived. Each waiting expense gets its own saved label and color back. */
 export async function restoreMergedExpenseCategories(
@@ -55,6 +59,14 @@ export async function applyMergedExpense(
   const money = moneyWithoutSplit(values.money);
   const shown: Record<string, unknown> = { ...values, money };
   delete shown.store;
+  // Another value of the money unit, if only another split, is no longer the money the
+  // stored way was saved for (LEDGER-288.2).
+  if (
+    previous?.type === 'expense' &&
+    previous.units.money &&
+    !sameSyncUnitValue('money', values.money, previous.units.money.value)
+  )
+    await forgetWay(tx, id);
   const changed = Object.keys(
     changedUnits(
       shown,

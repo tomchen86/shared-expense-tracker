@@ -121,6 +121,7 @@ import {
   archiveGroup,
   choosePayer,
   chooseSharers,
+  pressSharers,
   deleteFromGroup,
   groupAddButton,
   groupCardTitles,
@@ -647,7 +648,7 @@ test('[LEDGER-64.5] [LEDGER-141.2] keeps the ledger chosen when an edit leaves y
 
   await openEditExpense(await idOf('Dinner'));
   await choosePayer('Casey');
-  await chooseSharers('Taylor (You)');
+  await pressSharers('Taylor (You)');
   await press('Save');
   await expectFormClosed();
 

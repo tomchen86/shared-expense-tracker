@@ -83,7 +83,7 @@ function describe(
     if (units.date) lines.push(formatExpenseDate(units.date.value, locale));
     if (units.category) lines.push(units.category.value.name);
     if (units.note) lines.push(units.note.value ?? 'No note');
-    // A shared ledger's expense goes to its group's Deleted Expenses, not to Trash (LEDGER-230.3).
+    // A shared ledger's expense goes to its group's Deleted Expenses, not to Trash (LEDGER-230.4).
     if (units.trashed && !added)
       lines.push(units.trashed.value ? 'Deleted' : 'Restored');
   }

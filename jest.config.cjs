@@ -21,6 +21,7 @@ module.exports = {
   coverageReporters: ['text', 'json-summary', 'lcov'],
   coverageThreshold: {
     './packages/domain/src/ledger/money.ts': { branches: 100 },
+    './packages/domain/src/ledger/percentage.ts': { branches: 100 },
     // Measured using acceptance tests alone, so test:traced enforces these too.
     './packages/domain/src/crypto/index.ts': { branches: 100 },
     './packages/domain/src/groups/amounts.ts': { branches: 100 },
@@ -42,16 +43,18 @@ module.exports = {
     './apps/mobile/src/groups/groups-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/balances-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expenses.ts': { branches: 96.2 },
+    './apps/mobile/src/ledger/expenses.ts': { branches: 96.59 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98.21 },
-    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 94 },
+    './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98.52 },
+    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 94.36 },
     // An expense's store on the form and the details (LEDGER-252.1 to LEDGER-264.1).
     './apps/mobile/src/ledger/store-field.tsx': { branches: 94.11 },
     // What each payer of a group's expense pays, and the fields that take it (LEDGER-249.1
     // to LEDGER-251.1).
     './apps/mobile/src/ledger/payer-amounts.ts': { branches: 100 },
     './apps/mobile/src/ledger/payer-fields.tsx': { branches: 100 },
+    './apps/mobile/src/ledger/percentage-fields.tsx': { branches: 100 },
+    './apps/mobile/src/ledger/split.ts': { branches: 97.05 },
     './apps/mobile/src/ledger/use-payer-cursor.ts': { branches: 75 },
     './apps/mobile/src/ledger/use-expenses.ts': { branches: 97.29 },
     './apps/mobile/src/ledger/expense-screen.tsx': { branches: 100 },
@@ -76,7 +79,7 @@ module.exports = {
     // review.ts leaves alone, nor holds a button down, which draws it pressed.
     './apps/mobile/src/sync/own-money.ts': { branches: 100 },
     './apps/mobile/src/ledger/review.ts': { branches: 50 },
-    './apps/mobile/src/ledger/review-block.tsx': { branches: 92.85 },
+    './apps/mobile/src/ledger/review-block.tsx': { branches: 94.44 },
     './apps/mobile/src/ledger/review-mark.tsx': { branches: 100 },
     './apps/mobile/src/groups/review-button.tsx': { branches: 87.5 },
     // Possible duplicates (ADR-0035): the pairing rule, the ledger read and save, and the card.
@@ -188,7 +191,7 @@ module.exports = {
     './apps/mobile/src/groups/use-group.ts': { branches: 82.6 },
     './apps/mobile/src/backup/use-backup.ts': { branches: 95 },
     './apps/mobile/src/categories/manage-categories-screen.tsx': {
-      branches: 89.83,
+      branches: 90.75,
     },
     // Moving a phone from a QR code the new phone shows (ADR-0050, ADR-0051): the pairing
     // code, the digits and the bundle, the API's transfers and the rules of their room,

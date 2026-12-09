@@ -933,8 +933,8 @@ describe('GROUPS-175.2', () => {
   });
 });
 
-describe('LEDGER-50.2', () => {
-  test('[LEDGER-50.2] makes you the payer in a group you joined, where another member comes first', async () => {
+describe('LEDGER-50.3', () => {
+  test('[LEDGER-50.3] makes you the payer in a group you joined, where another member comes first', async () => {
     await waiting('Casey');
     memberApproves();
     await comesBack();
@@ -955,8 +955,8 @@ describe('LEDGER-50.2', () => {
   });
 });
 
-describe('LEDGER-52.2', () => {
-  test('[LEDGER-52.2] makes you the payer for the URL of a group you joined, where another member comes first', async () => {
+describe('LEDGER-52.3', () => {
+  test('[LEDGER-52.3] makes you the payer for the URL of a group you joined, where another member comes first', async () => {
     await waiting('Casey');
     memberApproves();
     await comesBack();

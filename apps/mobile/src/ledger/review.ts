@@ -6,6 +6,7 @@ import {
   writeLocalChange,
 } from '../sync/records';
 import {
+  forgetWay,
   notifyExpensesChanged,
   readExpense,
   writeExpenseRows,
@@ -36,6 +37,9 @@ export async function restoreOwnMoney(database: Database, expenseId: string) {
     // Only an expense of a shared ledger has an own money change, and it goes with its expense.
     const expense = (await readExpense(tx, expenseId))!;
     const group = (await sharedGroup(tx, expense.spaceId))!;
+    // Also when yours differs from the current money only in the split it carries
+    // (LEDGER-288.2).
+    await forgetWay(tx, expenseId);
     await writeExpenseRows(
       tx,
       { ...expense, ...moneyWithoutSplit(yours) },

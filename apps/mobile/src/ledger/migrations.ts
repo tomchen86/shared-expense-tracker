@@ -134,3 +134,22 @@ export const expenseStoreMigration = `
       typeof(storeLongitude) = 'real' AND storeLongitude BETWEEN -180 AND 180)));
   ALTER TABLE expenses ADD COLUMN storeStamp TEXT;
 `;
+
+/**
+ * How a group's expense was split, which only this phone keeps (LEDGER-287.1): the way, and
+ * for a split by percentage each sharer's percentage. An expense with no row has no stored way.
+ * Neither table has a rowid, so each is one page while empty: a new table makes every export
+ * file larger, and the file of SHARING-381.1's phone has to stay within one chunk of a move.
+ */
+export const expenseSplitMigration = `
+  CREATE TABLE expense_splits (
+    expenseId TEXT PRIMARY KEY NOT NULL REFERENCES expenses(id) ON DELETE CASCADE,
+    way TEXT NOT NULL CHECK (way IN ('equally', 'percentage'))
+  ) WITHOUT ROWID;
+  CREATE TABLE expense_split_percentages (
+    expenseId TEXT NOT NULL REFERENCES expense_splits(expenseId) ON DELETE CASCADE,
+    participant TEXT NOT NULL,
+    percentage INTEGER NOT NULL CHECK (typeof(percentage) = 'integer' AND percentage BETWEEN 0 AND 100),
+    PRIMARY KEY (expenseId, participant)
+  ) WITHOUT ROWID;
+`;

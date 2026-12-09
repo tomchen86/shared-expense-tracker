@@ -147,6 +147,8 @@ export async function deleteGroupData(tx: SqlExecutor, groupId: string) {
     'DELETE FROM group_invites WHERE groupId = ?',
     `DELETE FROM sync_own_money WHERE expenseId IN (${expenses})`,
     `DELETE FROM expense_changes WHERE expenseId IN (${expenses})`,
+    `DELETE FROM expense_split_percentages WHERE expenseId IN (${expenses})`,
+    `DELETE FROM expense_splits WHERE expenseId IN (${expenses})`,
     `DELETE FROM expense_payments WHERE expenseId IN (${expenses})`,
     `DELETE FROM expense_shares WHERE expenseId IN (${expenses})`,
     'DELETE FROM expenses WHERE spaceId = ?',

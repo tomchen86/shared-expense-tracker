@@ -4,7 +4,7 @@ import type { TextInput } from 'react-native';
 type Field = ComponentRef<typeof TextInput>;
 
 /**
- * Keeps the cursor in a payer's amount field across Who Paid? (LEDGER-100.2). A payer's field
+ * Keeps the cursor in a payer's amount field across Who Paid? (LEDGER-100.3). A payer's field
  * leaves the form while one payer is left, or while that payer is taken out, and can be back
  * before the list closes: the field that had the cursor then takes it again as it returns.
  * A field that is not back when the list closes leaves no field with the cursor.
