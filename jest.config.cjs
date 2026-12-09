@@ -21,6 +21,7 @@ module.exports = {
   coverageReporters: ['text', 'json-summary', 'lcov'],
   coverageThreshold: {
     './packages/domain/src/ledger/money.ts': { branches: 100 },
+    './packages/domain/src/ledger/percentage.ts': { branches: 100 },
     // Measured using acceptance tests alone, so test:traced enforces these too.
     './packages/domain/src/crypto/index.ts': { branches: 100 },
     './packages/domain/src/groups/amounts.ts': { branches: 100 },
@@ -42,14 +43,16 @@ module.exports = {
     './apps/mobile/src/groups/groups-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/balances-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expenses.ts': { branches: 95.2 },
+    './apps/mobile/src/ledger/expenses.ts': { branches: 95.65 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98.14 },
-    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 93.84 },
+    './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98.48 },
+    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 94.25 },
     // What each payer of a group's expense pays, and the fields that take it (LEDGER-249.1
     // to LEDGER-251.1).
     './apps/mobile/src/ledger/payer-amounts.ts': { branches: 100 },
     './apps/mobile/src/ledger/payer-fields.tsx': { branches: 100 },
+    './apps/mobile/src/ledger/percentage-fields.tsx': { branches: 100 },
+    './apps/mobile/src/ledger/split.ts': { branches: 97.05 },
     './apps/mobile/src/ledger/use-payer-cursor.ts': { branches: 75 },
     './apps/mobile/src/ledger/use-expenses.ts': { branches: 97.29 },
     './apps/mobile/src/ledger/expense-screen.tsx': { branches: 100 },
@@ -71,7 +74,7 @@ module.exports = {
     // review.ts leaves alone, nor holds a button down, which draws it pressed.
     './apps/mobile/src/sync/own-money.ts': { branches: 100 },
     './apps/mobile/src/ledger/review.ts': { branches: 50 },
-    './apps/mobile/src/ledger/review-block.tsx': { branches: 92.85 },
+    './apps/mobile/src/ledger/review-block.tsx': { branches: 94.44 },
     './apps/mobile/src/ledger/review-mark.tsx': { branches: 100 },
     './apps/mobile/src/groups/review-button.tsx': { branches: 87.5 },
     // Possible duplicates (ADR-0035): the pairing rule, the ledger read and save, and the card.
