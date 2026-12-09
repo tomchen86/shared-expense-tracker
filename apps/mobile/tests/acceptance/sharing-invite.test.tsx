@@ -1409,7 +1409,15 @@ test('[SHARING-106.2] says something went wrong when the API still refuses for t
 });
 
 const TOO_MANY_GROUPS =
-  "You've shared too many groups today. Try again tomorrow.";
+  'This phone can share up to 5 groups in 24 hours. Try again later.';
+
+/** The phone's local data without its device ID, its mark of registration and its clock offset (SHARING-20.1). */
+const localDataBesideIdentity = () =>
+  Object.fromEntries(
+    Object.entries(everything()).filter(
+      ([table]) => table !== 'device_identity',
+    ),
+  );
 
 /** Brisbane with Casey and Blake and the expense Dinner, which Taylor paid. */
 async function brisbaneWithDinner() {
@@ -1425,9 +1433,10 @@ async function brisbaneWithDinner() {
   });
 }
 
-test('[SHARING-106.2] says the phone has shared too many groups today, without Try Again, and keeps the group as it was', async () => {
+test('[SHARING-106.2] says how many groups the phone can share in 24 hours, without Try Again, and keeps the group as it was', async () => {
   await brisbaneWithDinner();
   const id = await groupId('Brisbane');
+  const before = localDataBesideIdentity();
   apiAnswersNext(
     isCreateGroup,
     429,
@@ -1439,12 +1448,13 @@ test('[SHARING-106.2] says the phone has shared too many groups today, without T
   expect(inviteLines()).toEqual([TOO_MANY_GROUPS]);
   expect(inviteButton('Try Again')).toBeUndefined();
   expect(shownLink()).toBeUndefined();
-  // The app sent the request once and went no further.
+  // The app sent the registration and the request to create the group, and nothing else.
   expect(registrationsReceived()).toHaveLength(1);
+  expect(requestsReceived()).toHaveLength(1);
   expect(requestsReceived().filter(isCreateGroup)).toHaveLength(1);
-  expect(inviteRequests()).toEqual([]);
   expect(groupOnApi(id)).toBe(false);
-  // Brisbane is no shared ledger, and has all it had.
+  // Brisbane is no shared ledger, and the phone has all it had.
+  expect(localDataBesideIdentity()).toEqual(before);
   expect(groupKeys()).toEqual([]);
   expect(Object.keys(await members('Brisbane'))).toEqual(
     expect.arrayContaining(['Casey', 'Blake']),
