@@ -236,7 +236,7 @@ async function choose(name: string, title = 'Dinner') {
 
 // Saving a change made on a form that was open while events were applied
 
-test('[SYNC-23.2] [LEDGER-56.2] writes only the unit changed on the form, and leaves what another phone changed while the form was open', async () => {
+test('[SYNC-23.2] [LEDGER-56.3] writes only the unit changed on the form, and leaves what another phone changed while the form was open', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -453,7 +453,7 @@ async function yenWhileTheFormIsOpen() {
   return { dinner, theirs };
 }
 
-test('[SYNC-23.2] [LEDGER-56.2] saves an amount changed on the form in the currency the form shows, though another phone changed the currency while it was open', async () => {
+test('[SYNC-23.2] [LEDGER-56.3] saves an amount changed on the form in the currency the form shows, though another phone changed the currency while it was open', async () => {
   const { dinner } = await yenWhileTheFormIsOpen();
   expect(formCurrency()).toBe('USD');
 
@@ -476,7 +476,7 @@ test('[SYNC-23.2] [LEDGER-56.2] saves an amount changed on the form in the curre
   expect(await expenseTitled('Dinner')).toMatchObject(stored(yours));
 });
 
-test('[SYNC-23.2] [LEDGER-56.2] leaves the amount in the currency another phone gave it when the form changed only the title', async () => {
+test('[SYNC-23.2] [LEDGER-56.3] leaves the amount in the currency another phone gave it when the form changed only the title', async () => {
   const { dinner, theirs } = await yenWhileTheFormIsOpen();
 
   const events = await eventsOf(async () => {
@@ -505,7 +505,7 @@ test('[SYNC-23.2] writes only the title of an expense with a former member, whos
   await removeFromGroup('Brisbane', 'Blake');
   const theirs = await moneyOf(9000);
   await openEditExpense(dinner.id);
-  // Blake shares Dinner and has left the group, so the form locks its amount (LEDGER-60.1).
+  // Blake shares Dinner and has left the group, so the form locks its amount (LEDGER-60.2).
   expect(isRowDisabled('Paid by')).toBe(true);
   await receive(
     brisbane,

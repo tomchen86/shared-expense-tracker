@@ -76,6 +76,7 @@ import {
   groupLines,
   memberIds,
   removeFromGroup,
+  renameInGroup,
   restoreGroup,
   rowValue,
   startWithGroups,
@@ -188,7 +189,7 @@ async function showGroup(group: string) {
 
 // The expenses on a group's screen
 
-test("[GROUPS-61.6] lists the group's expenses newest first, without the no-expenses hint", async () => {
+test("[GROUPS-61.7] lists the group's expenses newest first, without the no-expenses hint", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await addGroupExpense({
@@ -207,7 +208,7 @@ test("[GROUPS-61.6] lists the group's expenses newest first, without the no-expe
   expect(groupLines('Brisbane')).not.toContain(NO_EXPENSES);
 });
 
-test('[GROUPS-61.6] shows the full amount on the card, with the category and Paid by the payer at its right', async () => {
+test('[GROUPS-61.7] shows the full amount on the card, with the category and Paid by the payer at its right', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
 
@@ -233,7 +234,7 @@ test('[GROUPS-61.6] shows the full amount on the card, with the category and Pai
   expect(shownInOrder([asRead(nameOf(shown))], read)).toEqual(read);
 });
 
-test('[GROUPS-61.6] says Paid by You on the card of an expense you paid', async () => {
+test('[GROUPS-61.7] says Paid by You on the card of an expense you paid', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -248,7 +249,78 @@ test('[GROUPS-61.6] says Paid by You on the card of an expense you paid', async 
   );
 });
 
-test("[GROUPS-61.6] keeps a former member's name on the card of an expense they paid", async () => {
+test.each([
+  [
+    'you first when you are one of two',
+    [
+      ['Casey', ''],
+      ['Taylor (You)', ''],
+    ],
+    'Paid by You and Casey',
+  ],
+  [
+    'two others in the order they pay',
+    [
+      ['Blake', ''],
+      ['Casey', ''],
+    ],
+    'Paid by Blake and Casey',
+  ],
+  [
+    'how many paid once there are three',
+    [
+      ['Taylor (You)', ''],
+      ['Casey', ''],
+      ['Blake', ''],
+    ],
+    'Paid by 3 people',
+  ],
+] as [string, [string, string][], string][])(
+  '[GROUPS-61.7] names %s on the card of an expense paid together',
+  async (_case, payers, line) => {
+    await startWithGroups(BRISBANE);
+    await addGroupExpense({ group: 'Brisbane', payers, sharers: ['Casey'] });
+
+    await showGroup('Brisbane');
+
+    await waitFor(() =>
+      expect(linesIn(groupCard('Brisbane', 'Dinner'))).toContain(line),
+    );
+    const shown = groupCard('Brisbane', 'Dinner');
+    expect(
+      inOneRow(
+        within(shown).getByText('Food & Dining'),
+        within(shown).getByText(line),
+      ),
+    ).toBe(true);
+    const read = ['Dinner', '$100.01', 'Food & Dining', line, 'Oct 30, 2026'];
+    expect(shownInOrder([asRead(nameOf(shown))], read)).toEqual(read);
+  },
+);
+
+test('[GROUPS-61.7] names two payers by their current and stored names once one is renamed and the other removed', async () => {
+  await startWithGroups(BRISBANE);
+  await addGroupExpense({
+    group: 'Brisbane',
+    payers: [
+      ['Blake', ''],
+      ['Casey', ''],
+    ],
+    sharers: ['Casey'],
+  });
+
+  await renameInGroup('Brisbane', 'Casey', 'Cass');
+  await removeFromGroup('Brisbane', 'Blake');
+  await showGroup('Brisbane');
+
+  await waitFor(() =>
+    expect(linesIn(groupCard('Brisbane', 'Dinner'))).toContain(
+      'Paid by Blake and Cass',
+    ),
+  );
+});
+
+test("[GROUPS-61.7] keeps a former member's name on the card of an expense they paid", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
 
@@ -260,7 +332,7 @@ test("[GROUPS-61.6] keeps a former member's name on the card of an expense they 
   );
 });
 
-test("[GROUPS-61.6] [LEDGER-33.5] draws the category's emoji and dot on the group's cards, and <name> (Archived) once the group's category is archived", async () => {
+test("[GROUPS-61.7] [LEDGER-33.5] draws the category's emoji and dot on the group's cards, and <name> (Archived) once the group's category is archived", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await showGroup('Brisbane');
@@ -312,7 +384,7 @@ test("[LEDGER-102.1] puts the date above each run of cards of that day on the gr
   );
 });
 
-test('[GROUPS-61.6] lists an expense of the group that you have no part in', async () => {
+test('[GROUPS-61.7] lists an expense of the group that you have no part in', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -325,7 +397,7 @@ test('[GROUPS-61.6] lists an expense of the group that you have no part in', asy
   await waitFor(() => expect(groupCardTitles('Brisbane')).toEqual(['Dinner']));
 });
 
-test("[GROUPS-61.6] leaves out the other groups' expenses", async () => {
+test("[GROUPS-61.7] leaves out the other groups' expenses", async () => {
   await startWithGroups({ ...BRISBANE, Tokyo: [] });
   await addDinner();
   await addGroupExpense({
@@ -340,7 +412,7 @@ test("[GROUPS-61.6] leaves out the other groups' expenses", async () => {
   await waitFor(() => expect(groupCardTitles('Brisbane')).toEqual(['Dinner']));
 });
 
-test("[GROUPS-61.6] lists an archived group's expenses under its read-only notice", async () => {
+test("[GROUPS-61.7] lists an archived group's expenses under its read-only notice", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await archiveGroup('Brisbane');
@@ -354,7 +426,7 @@ test("[GROUPS-61.6] lists an archived group's expenses under its read-only notic
   expect(shownInOrder(lines, expected)).toEqual(expected);
 });
 
-test("[GROUPS-61.6] keeps listing the group's expenses after a restart", async () => {
+test("[GROUPS-61.7] keeps listing the group's expenses after a restart", async () => {
   const app = await startWithGroups(BRISBANE);
   await addDinner();
 

@@ -44,6 +44,8 @@ import {
   archiveGroup,
   chooseGroup,
   choosePayer,
+  paidFields,
+  togglePayers,
   closeList,
   detailBarsOn,
   editOn,
@@ -205,7 +207,33 @@ test('[LEDGER-46.2] shows only Cancel in Select Group when there are no groups',
   expect(listButtons('Select Group')).toEqual(['Cancel']);
 });
 
-test('[LEDGER-48.2] keeps the payer when Who Paid? is cancelled', async () => {
+test('[LEDGER-48.3] keeps Who Paid? open as payers are pressed on Android, and keeps them when Done is pressed', async () => {
+  await startWithGroups(BRISBANE);
+  await openNewExpense();
+  await chooseGroup('Brisbane');
+  await openRow('Paid by');
+  expect(listOptions('Who Paid?')).toEqual([
+    ['Taylor (You)', true],
+    ['Casey', false],
+    ['Blake', false],
+  ]);
+
+  await togglePayers('Casey');
+  expect(isListOpen('Who Paid?')).toBe(true);
+  await togglePayers('Taylor (You)', 'Blake');
+  expect(isListOpen('Who Paid?')).toBe(true);
+  expect(listOptions('Who Paid?')).toEqual([
+    ['Taylor (You)', false],
+    ['Casey', true],
+    ['Blake', true],
+  ]);
+
+  await closeList('Who Paid?');
+  expect(rowValue('Paid by')).toBe('Casey and Blake');
+  expect(paidFields()).toEqual(['Casey paid', 'Blake paid']);
+});
+
+test('[LEDGER-48.3] keeps the payers when Who Paid? is closed without a press on Android', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await chooseGroup('Brisbane');
@@ -232,7 +260,7 @@ test("[LEDGER-17.5] leaves + Add New Category out of the list on an archived gro
   expect(categoryOptions([ADD_NEW_CATEGORY])).toEqual([]);
 });
 
-test('[LEDGER-101.1] closes a list with Back, keeping what the form had', async () => {
+test('[LEDGER-101.2] closes a list with Back, keeping what the form had', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await chooseGroup('Brisbane');
@@ -246,7 +274,22 @@ test('[LEDGER-101.1] closes a list with Back, keeping what the form had', async 
   expect(rowValue('Paid by')).toBe('Casey');
 });
 
-test('[LEDGER-101.1] opens the lists as sheets titled Select Group, Who Paid? and Split Between, with Cancel or Done', async () => {
+test('[LEDGER-101.2] keeps a payer pressed in Who Paid? when Back closes it', async () => {
+  await startWithGroups(BRISBANE);
+  await openNewExpense();
+  await chooseGroup('Brisbane');
+  await openRow('Paid by');
+  await togglePayers('Casey');
+  expect(isListOpen('Who Paid?')).toBe(true);
+
+  await fireEvent(nativeViews(/^Modal$/).at(-1)!, 'requestClose');
+  await settle();
+
+  await expectListClosed('Who Paid?');
+  expect(rowValue('Paid by')).toBe('Taylor (You) and Casey');
+});
+
+test('[LEDGER-101.2] opens the lists as sheets titled Select Group, Who Paid? and Split Between, with Cancel or Done', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await chooseGroup('Brisbane');
@@ -256,8 +299,12 @@ test('[LEDGER-101.1] opens the lists as sheets titled Select Group, Who Paid? an
   await closeList('Select Group');
 
   await openRow('Paid by');
-  expect(listButtons('Who Paid?')).toContain('Cancel');
+  expect(listButtons('Who Paid?')).toContain('Done');
+  expect(listButtons('Who Paid?')).not.toContain('Cancel');
+  await pressInList('Who Paid?', 'Casey');
+  expect(isListOpen('Who Paid?')).toBe(true);
   await closeList('Who Paid?');
+  expect(rowValue('Paid by')).toBe('Taylor (You) and Casey');
 
   await openRow('Split between');
   expect(listButtons('Split Between')).toContain('Done');
