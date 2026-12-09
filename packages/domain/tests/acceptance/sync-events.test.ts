@@ -162,7 +162,7 @@ test.each<[string, unknown]>([
     'a deletion with a negative counter',
     deletion('category', 'cat-fuel', at(1000, -1)),
   ],
-])('[SYNC-4.4] refuses %s for its structure', (_case, content) => {
+])('[SYNC-4.5] refuses %s for its structure', (_case, content) => {
   expect(judge(content)).toEqual(refused('structure'));
 });
 
@@ -178,7 +178,7 @@ test.each<[string, unknown]>([
       stamp: at(Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER, '!~'),
     },
   ],
-])('[SYNC-4.4] accepts %s', (_case, content) => {
+])('[SYNC-4.5] accepts %s', (_case, content) => {
   expect(judge(content)).toEqual(VALID(content));
 });
 
@@ -276,7 +276,7 @@ test.each<[string, unknown]>([
   ],
   ['a trashed mark in text', dinnerWith('trashed', 'yes')],
 ])(
-  '[SYNC-5.1] refuses an expense with %s for its structure',
+  '[SYNC-5.2] refuses an expense with %s for its structure',
   (_case, content) => {
     expect(judge(content)).toEqual(refused('structure'));
   },
@@ -312,7 +312,7 @@ test.each<[string, unknown]>([
     }),
   ],
   ['a place in the trash', dinnerWith('trashed', true)],
-])('[SYNC-5.1] accepts an expense with %s', (_case, content) => {
+])('[SYNC-5.2] accepts an expense with %s', (_case, content) => {
   expect(judge(content)).toEqual(VALID(content));
 });
 
@@ -365,7 +365,7 @@ test.each<[string, unknown]>([
 });
 
 test.each(['XYZ', 'usd', 'XAU', ''])(
-  '[SYNC-7.1] refuses money in %p for its currency',
+  '[SYNC-7.2] refuses money in %p for its currency',
   (currency) => {
     expect(judge(dinnerMoney({ currency }))).toEqual(refused('currency'));
   },
@@ -374,7 +374,7 @@ test.each(['XYZ', 'usd', 'XAU', ''])(
 test.each<[number, string]>([
   [1200, 'JPY'],
   [1234, 'KWD'],
-])('[SYNC-7.1] accepts %i in %s', (amountMinor, currency) => {
+])('[SYNC-7.2] accepts %i in %s', (amountMinor, currency) => {
   const content = dinnerMoney({
     amountMinor,
     currency,
@@ -401,7 +401,7 @@ test.each<[string, object]>([
   ['a payment that falls short', { payments: [share('casey', 10000)] }],
   ['no payments', { payments: [] }],
   ['no shares', { shares: [] }],
-])('[SYNC-8.1] refuses 10001 with %s for its sum', (_case, changes) => {
+])('[SYNC-8.2] refuses 10001 with %s for its sum', (_case, changes) => {
   expect(judge(dinnerMoney(changes))).toEqual(refused('sum'));
 });
 
@@ -426,7 +426,7 @@ test.each<[string, object]>([
       shares: [share('blake', LIMIT - 1), share('taylor', 1)],
     },
   ],
-])('[SYNC-8.1] accepts money with %s', (_case, changes) => {
+])('[SYNC-8.2] accepts money with %s', (_case, changes) => {
   const content = dinnerMoney(changes);
 
   expect(judge(content)).toEqual(VALID(content));
