@@ -636,13 +636,28 @@ export const percentageNoticeText = () => {
   return notice === null ? undefined : textOf(notice);
 };
 
+const isTitleBar = (view: HostView) =>
+  String(view.type) === 'RNSScreenStackHeaderConfig';
+
+/**
+ * The lines of text inside `view`, top to bottom, besides those of a title bar: on Android the
+ * form's bar holds its title, such as New Expense, as a text inside the screen.
+ */
+const linesOutsideBars = (view: HostView): string[] => {
+  if (isTitleBar(view)) return [];
+  if (view.queryAll(isTitleBar).length === 0) return linesIn(view);
+  return view.children.flatMap((child) =>
+    typeof child === 'string' ? [] : linesOutsideBars(child),
+  );
+};
+
 /**
  * The lines of the RESULT block at the bottom of the form (LEDGER-286.1), after its
  * title: a name, a share and what comes of it for each person; undefined when the form
  * shows no such block.
  */
 export const resultLines = (): string[] | undefined => {
-  const lines = linesIn(formScreen());
+  const lines = linesOutsideBars(formScreen());
   const title = lines.lastIndexOf('RESULT');
   return title < 0 ? undefined : lines.slice(title + 1);
 };
@@ -871,7 +886,7 @@ export async function moveExpensesInSheet(name: string, to: string) {
 /** Whether `view` is in a title bar, which on iOS sits inside its screen. */
 function inTitleBar(view: HostView) {
   for (let node = view.parent; node; node = node.parent)
-    if (String(node.type) === 'RNSScreenStackHeaderConfig') return true;
+    if (isTitleBar(node)) return true;
   return false;
 }
 
