@@ -6,6 +6,7 @@ import { waitFor } from '@testing-library/react-native';
 import {
   addExpense,
   expectForm,
+  inTreeOrder,
   nameOf,
   phoneDatabase,
   pressBack,
@@ -20,13 +21,15 @@ import {
   detailHeaderButtons,
   dotColors,
   DEFAULT_CATEGORY_EMOJI,
-  drawnFontSize,
+  drawnFontSizeOnAndroid14,
+  drawnTexts,
   emojiIn,
   emojiTexts,
   fillsAround,
   isRound,
   openDetails,
   pressEdit,
+  readOut,
   sideOf,
 } from './ledger-expense-list-app';
 import { iconNames, ripplesOn, touchSize } from './shell-actions-app';
@@ -156,7 +159,7 @@ test('[LEDGER-36.1] goes back from the details to the expense list with Back', a
 
 // The category's emoji and dot on a card
 
-test("[LEDGER-33.5] draws the category's emoji with no fill and its color as a round 12-pt dot on Android", async () => {
+test("[LEDGER-33.5] draws the category's emoji before the title with no fill and its color as a round 12-pt dot on Android, without reading the emoji out", async () => {
   await startExpenses();
 
   await addExpense();
@@ -164,19 +167,24 @@ test("[LEDGER-33.5] draws the category's emoji with no fill and its color as a r
   const shown = card('Coffee run');
   expect(emojiIn(shown)).toEqual(['🍽️']);
   const [emoji] = emojiTexts(shown);
+  expect(inTreeOrder(emoji, drawnTexts(shown, 'Coffee run')[0])).toBe(true);
   expect(fillsAround(emoji, shown)).toEqual([]);
+  expect(readOut(shown)).not.toContain('🍽');
   expect(dotColors(shown)).toEqual(['#D81B60']);
   const [dot] = colorDots(shown);
   expect(sideOf(dot)).toBe(12);
   expect(isRound(dot)).toBe(true);
 });
 
+// Jest draws nothing, so these model Android 14's non-linear scaling (drawnFontSizeOnAndroid14):
+// an emoji the app sizes itself as 24 × the text size, without the system's scaling, comes out
+// at 36 and 48 dp instead.
 test.each([
   [1, 24],
-  [1.5, 36],
-  [2, 48],
+  [1.5, 28],
+  [2, 36],
 ])(
-  '[LEDGER-33.5] draws the emoji at 24 dp times the text size, at most 48 dp, and keeps the dot at 12 dp on Android: at %s, %s dp',
+  "[LEDGER-33.5] draws the emoji as 24-sp text that Android scales as it scales the card's other text, at most 48 dp, and keeps the dot at 12 dp: on Android 14 at %s, %s dp",
   async (textSize, emojiSize) => {
     await startExpenses();
     await addExpense();
@@ -185,8 +193,13 @@ test.each([
 
     const shown = card('Coffee run');
     expect(
-      emojiTexts(shown).map((emoji) => drawnFontSize(emoji, textSize)),
+      emojiTexts(shown).map((emoji) =>
+        drawnFontSizeOnAndroid14(emoji, textSize),
+      ),
     ).toEqual([emojiSize]);
+    expect(
+      emojiTexts(shown).map((emoji) => emoji.props.maxFontSizeMultiplier),
+    ).toEqual([2]);
     const [dot] = colorDots(shown);
     expect(sideOf(dot)).toBe(12);
   },

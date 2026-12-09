@@ -811,7 +811,7 @@ WHILE 本機資料裡沒有支出清單可列的支出，the mobile app SHALL �
 
 ### Requirement: LEDGER-33.5 卡片的內容
 
-The mobile app SHALL 讓每張卡片是一個按鈕，最左邊是分類的 emoji（CATEGORIES-63.2），emoji 的右邊上面一行是支出的標題和右邊的卡片金額，下面一行是分類現在顏色的圓點，後面接分類現在的名稱，分類已封存時是「<分類現在的名稱> (Archived)」，不顯示日期（LEDGER-102.1）、付款人和備註；emoji 沒有底色，字級是 24 pt 乘上手機文字大小的倍數，最多 48 pt；圓點是直徑 12 pt 的圓，不跟著文字大小變，填滿分類現在的顏色，分類已封存時和沒封存時一樣，卡片上沒有別的分類顏色；螢幕閱讀器把卡片讀成一個按鈕，依序讀出標題、卡片金額、卡片上分類的名稱和日期，不讀 emoji 和圓點。個人支出的卡片金額是它的全額。
+The mobile app SHALL 讓每張卡片是一個按鈕，最左邊是分類的 emoji（CATEGORIES-63.2），emoji 的右邊上面一行是支出的標題和右邊的卡片金額，下面一行是分類現在顏色的圓點，後面接分類現在的名稱，分類已封存時是「<分類現在的名稱> (Archived)」，不顯示日期（LEDGER-102.1）、付款人和備註；emoji 沒有底色；iOS 上它的字級是 24 pt 乘上手機文字大小的倍數，最多 48 pt；Android 上它是 24 sp 的字，和卡片上其他的字一樣由系統跟著手機的字型大小放大，最多 48 dp，Android 14 起系統放大大字的比例比小字少，所以不是 24 乘上倍數；圓點是直徑 12 pt 的圓，不跟著文字大小變，填滿分類現在的顏色，分類已封存時和沒封存時一樣，卡片上沒有別的分類顏色；螢幕閱讀器把卡片讀成一個按鈕，依序讀出標題、卡片金額、卡片上分類的名稱和日期，不讀 emoji 和圓點。個人支出的卡片金額是它的全額。
 
 #### Scenario: 一筆支出
 
@@ -840,8 +840,13 @@ The mobile app SHALL 讓每張卡片是一個按鈕，最左邊是分類的 emoj
 
 #### Scenario: 文字大小
 
-- **WHEN** 手機文字大小的倍數是 1、1.5、2、3
+- **WHEN** iOS 上手機文字大小的倍數是 1、1.5、2、3
 - **THEN** emoji 的字級分別是 24、36、48、48 pt，圓點的直徑都是 12 pt
+
+#### Scenario: Android 的字型大小
+
+- **WHEN** Android 14 上手機的字型大小是 100%、150%、200%
+- **THEN** emoji 和系統放大的 24 sp 的字一樣大，照 Android 14 的換算分別是 24、28、36 dp，不是 24、36、48 dp；圓點的直徑都是 12 dp
 
 #### Scenario: 分類改了顏色
 
@@ -862,6 +867,20 @@ The mobile app SHALL 讓每張卡片是一個按鈕，最左邊是分類的 emoj
 
 - **WHEN** 封存 Shopping 之後，在 Manage Categories 點「Restore Shopping」
 - **THEN** 卡片上的分類是「Shopping」，沒有「(Archived)」
+
+### Requirement: LEDGER-248.1 (manual) Android 的實機上卡片的 emoji 跟著字型大小放大
+
+WHERE Android，the mobile app SHALL 在實機上讓卡片的 emoji（LEDGER-33.5）和卡片上其他的字一樣由系統跟著手機的字型大小放大：Android 14 以上，字型大小調大時 emoji 跟著變大，但和其他大字一樣，放大得比字型大小的倍數少；emoji 整個看得到，不被裁掉，也不蓋到標題、金額或分類。
+
+#### Scenario: 最大的字型大小
+
+- **WHEN** 在 Android 14 以上的手機上，有 Food & Dining 的「Coffee run」時，把設定裡的字型大小從預設調到最大（200%）
+- **THEN** 卡片上的 🍽️ 變大，但比預設時的兩倍小；🍽️ 整個看得到，沒有蓋到「Coffee run」、「$8.75」或「Food & Dining」
+
+#### Scenario: 預設的字型大小
+
+- **WHEN** 把字型大小調回預設
+- **THEN** 🍽️ 和 iPhone 在預設文字大小時看起來一樣大
 
 ### Requirement: LEDGER-34.2 卡片上的標題只佔一行
 

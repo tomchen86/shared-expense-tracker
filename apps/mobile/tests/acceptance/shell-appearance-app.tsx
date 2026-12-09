@@ -10,7 +10,6 @@ import {
   useColorScheme,
 } from 'react-native';
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
-import { CATEGORY_COLORS } from '@shared-expense/domain';
 import type { Database, SqlExecutor } from '../../src/storage';
 import { openNodeDatabase } from '../../src/storage/node';
 import { nativeViews, openApp, startApp, tab, tapTab } from './shell-tabs-app';
@@ -323,19 +322,6 @@ function inSwipeAction(view: HostView) {
   return false;
 }
 
-/** Whether `view` is in a category's tile, whose icon is white on the category's color in both appearances (LEDGER-33.4). */
-function inCategoryTile(view: HostView) {
-  for (let node: HostView | null = view.parent; node; node = node.parent) {
-    const fill = StyleSheet.flatten(node.props.style)?.backgroundColor;
-    if (
-      typeof fill === 'string' &&
-      CATEGORY_COLORS.includes(fill.toUpperCase())
-    )
-      return true;
-  }
-  return false;
-}
-
 /**
  * The fixed colors on screen, keyed by where they are used: the view, counted in
  * screen order among views of its kind, and the property.
@@ -357,7 +343,7 @@ export function fixedColors(root = screen.container) {
       if (
         key === 'tintColor' &&
         hex(color) === '#ffffffff' &&
-        (inSwipeAction(view) || inCategoryTile(view))
+        inSwipeAction(view)
       )
         continue;
       found.set(`${String(view.type)}#${count} ${key}`, {
@@ -479,36 +465,108 @@ function castsShadow(view: HostView) {
   );
 }
 
+/** A side's length from a style: the side's own value, then its axis's, then the one for all sides. */
+function side(style: ReturnType<typeof styleOf>, kind: string, which: Side) {
+  const axis =
+    which === 'Top' || which === 'Bottom' ? 'Vertical' : 'Horizontal';
+  const record = style as Record<string, unknown>;
+  return Number(
+    record[`${kind}${which}`] ?? record[`${kind}${axis}`] ?? record[kind] ?? 0,
+  );
+}
+
+type Side = 'Top' | 'Bottom' | 'Left' | 'Right';
+const SIDES: Side[] = ['Top', 'Bottom', 'Left', 'Right'];
+
+/**
+ * How far in from the inner edge of `around` the view `inside` starts, on each side: the margins
+ * and offsets of `inside` and of the views between, and the padding and border of those views and
+ * of `around`. Jest lays nothing out, so this reads the styles that place it.
+ */
+function insetOf(inside: HostView, around: HostView) {
+  return SIDES.map((which) => {
+    let inset = 0;
+    for (let view: HostView | null = inside; view; view = view.parent) {
+      // A component passes its style on to the host view it draws: count that view's only.
+      if (typeof view.type !== 'string') continue;
+      const style = styleOf(view);
+      if (view !== inside)
+        inset +=
+          side(style, 'padding', which) +
+          Number(style[`border${which}Width`] ?? style.borderWidth ?? 0);
+      if (view === around) break;
+      inset += side(style, 'margin', which);
+      if (style.position === 'absolute')
+        inset += Number(style[which.toLowerCase() as 'top'] ?? 0);
+    }
+    return inset;
+  });
+}
+
 /**
  * How the card or section that holds `marker` is drawn. `outer` is the largest part of the
  * screen that holds it and no other card or section (`sectionOf`). `layers` are the views from
- * `marker` out to `outer` that paint or clip, inside out, by their corners; `frame` is the
- * outermost of them, the card's outline.
+ * `marker` out to `outer` that paint or clip, inside out, by their corners, with whether each
+ * supplies the card's fill and how far it sits inside the next layer out; `frame` is the
+ * outermost of them, the card's outline. `opacity` is the product of the opacities from `marker`
+ * out to `outer`, and `imagesOnFill` the views from `marker` out to the one that supplies the
+ * fill that draw a background image, such as a gradient, over or as the fill.
  */
 export function cardLook(marker: HostView, outer: HostView) {
-  const layers: { radius: unknown; curve: unknown }[] = [];
+  const views: HostView[] = [];
   for (let view: HostView | null = marker; view; view = view.parent) {
-    if (typeof view.type === 'string' && fillsOrClips(view)) {
-      const style = styleOf(view);
-      layers.push({ radius: style.borderRadius, curve: style.borderCurve });
-    }
+    if (typeof view.type === 'string') views.push(view);
     if (view === outer) break;
   }
+  const fill = backgroundBehind(marker);
+  const fillView = views.find(
+    (view) => styleOf(view).backgroundColor === fill && fill !== undefined,
+  );
+  const painting = views.filter(fillsOrClips);
+  const layers = painting.map((view, at) => {
+    const style = styleOf(view);
+    const next = painting[at + 1];
+    return {
+      radius: style.borderRadius,
+      curve: style.borderCurve,
+      fill: view === fillView,
+      inset: next === undefined ? undefined : insetOf(view, next),
+    };
+  });
+  const toFill =
+    fillView === undefined
+      ? views
+      : views.slice(0, views.indexOf(fillView) + 1);
   return {
-    fill: backgroundBehind(marker),
+    fill,
     page: outer.parent ? backgroundBehind(outer.parent) : undefined,
-    frame: layers.at(-1),
+    frame: layers.at(-1) && {
+      radius: layers.at(-1)?.radius,
+      curve: layers.at(-1)?.curve,
+    },
     layers,
+    opacity: views.reduce(
+      (product, view) => product * Number(styleOf(view).opacity ?? 1),
+      1,
+    ),
+    imagesOnFill: toFill
+      .filter((view) => styleOf(view).experimental_backgroundImage != null)
+      .map(describeView),
     translucent: translucentViews(outer).length,
     shadows: hostViews(outer).filter(castsShadow).map(describeView),
   };
 }
 
-/** What SHELL-74.1 asks of a card or section: an opaque system fill on the system page, 26-pt continuous corners, no blur, glass or shadow. */
+/**
+ * What SHELL-74.1 asks of a card or section: an opaque system fill with no gradient on the system
+ * page, 26-pt continuous corners, no blur, glass or shadow.
+ */
 export const IOS_CARD = {
   fill: PlatformColor('secondarySystemGroupedBackgroundColor'),
   page: PlatformColor('systemGroupedBackgroundColor'),
   frame: { radius: 26, curve: 'continuous' },
+  opacity: 1,
+  imagesOnFill: [],
   translucent: 0,
   shadows: [],
 };
@@ -518,22 +576,37 @@ export const outline = ({
   fill,
   page,
   frame,
+  opacity,
+  imagesOnFill,
   translucent,
   shadows,
 }: ReturnType<typeof cardLook>) => ({
   fill,
   page,
   frame,
+  opacity,
+  imagesOnFill,
   translucent,
   shadows,
 });
 
-/** The layers of a card whose corners are not the card's: 26 pt, or 25 pt inside its 1-pt edge, on a continuous curve. */
+/**
+ * The layers of a card whose corners are not the card's: 26 pt on a continuous curve, or 25 pt
+ * for the layer that supplies the fill when it sits 1 pt inside a 26-pt layer, inside the card's
+ * 1-pt edge. A layer that moves or clips the card as it swipes is 26 pt.
+ */
 export const cornersUnlikeTheCard = (look: ReturnType<typeof cardLook>) =>
-  look.layers.filter(
-    ({ radius, curve }) =>
-      !((radius === 26 || radius === 25) && curve === 'continuous'),
-  );
+  look.layers.filter((layer, at) => {
+    if (layer.curve !== 'continuous') return true;
+    if (layer.radius === 26) return false;
+    const around = look.layers[at + 1];
+    return !(
+      layer.radius === 25 &&
+      layer.fill &&
+      around?.radius === 26 &&
+      layer.inset?.every((inset) => inset === 1)
+    );
+  });
 
 // Tests that run on both platforms
 

@@ -1101,8 +1101,8 @@ The mobile app SHALL 依分類現在的名稱決定它的 emoji，不存起來�
 
 #### Scenario: 自己新增的分類
 
-- **WHEN** 分類的名稱是「Gym」、「My Pets」、「買菜」、「房租」、「COFFEE」、「Kids school」、「Car」、「Gifts」
-- **THEN** emoji 分別是 🏃、🐾、🛒、🏠、☕️、📚、🚗、🎁
+- **WHEN** 分類的名稱是「Gym」、「My Pets」、「買菜」、「房租」、「COFFEE」、「Kids school」、「Car」、「Gifts」、「每週買菜」
+- **THEN** emoji 分別是 🏃、🐾、🛒、🏠、☕️、📚、🚗、🎁、🛒
 
 #### Scenario: 關鍵字只是另一個字的一部分
 
