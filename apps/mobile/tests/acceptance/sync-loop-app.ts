@@ -1457,16 +1457,21 @@ const WRITE = /^\s*(INSERT|UPDATE|DELETE|REPLACE)\b/i;
 
 /**
  * The phone's database as it is when its `nth` write from now fails, as when the app is
- * ended there or the disk is full: that statement and every later one are refused.
- * `failed()` says whether a write was refused.
+ * ended there or the disk is full: that statement and every later one are refused. With
+ * `readsWork`, only the later writes are refused, so the phone can still read, and send,
+ * what it holds. `failed()` says whether a write was refused.
  */
-export function failingAtWrite(database: Database, nth: number) {
+export function failingAtWrite(
+  database: Database,
+  nth: number,
+  { readsWork = false } = {},
+) {
   let writes = 0;
   let refused = false;
   const refuse = (sql: string) => {
     if (WRITE.test(sql)) writes += 1;
     if (writes < nth && !refused) return undefined;
-    if (!WRITE.test(sql) && !refused) return undefined;
+    if (!WRITE.test(sql) && (!refused || readsWork)) return undefined;
     refused = true;
     return Promise.reject(new Error('disk I/O error'));
   };

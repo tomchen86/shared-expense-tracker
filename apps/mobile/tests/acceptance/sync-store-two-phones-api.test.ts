@@ -605,15 +605,24 @@ describe('SYNC-411.1', () => {
     expect(await storeEvents(setup)).toHaveLength(1);
   });
 
-  // Whichever of the two expenses has the smaller ID, the too-large one is met first once.
-  test.each([
-    ['Dinner', 'Lunch'],
-    ['Lunch', 'Dinner'],
-  ])(
-    "[SYNC-411.1] [SYNC-27.1] leaves %s's store, whose event would be too large, on this phone, sync after sync, and still writes %s's",
-    async (large, other) => {
+  // The expenses' IDs are random: each case picks the expense by where its ID sorts, so
+  // one case meets the too-large store first and the other meets it last.
+  test.each([['first'], ['last']])(
+    "[SYNC-411.1] [SYNC-27.1] leaves a store whose event would be too large on this phone, sync after sync, and still writes the other's, when the expense with the too-large store sorts %s by ID",
+    async (where) => {
       const setup = await twoPhones({ expenses: ['Dinner', 'Lunch'] });
       const { a, b } = setup;
+      // By ID, as SYNC-1.1 compares device IDs: the IDs are ASCII, so code units are bytes.
+      const [first, last] = await Promise.all(
+        ['Dinner', 'Lunch'].map(async (title) => ({
+          title,
+          id: (await expenseOf(a, title)).id,
+        })),
+      ).then((both) => both.sort((x, y) => (x.id < y.id ? -1 : 1)));
+      const [large, other] =
+        where === 'first'
+          ? [first.title, last.title]
+          : [last.title, first.title];
       const huge: Store = { ...STALL, name: 'a'.repeat(70_000) };
       await heldOnlyHere(a, large, huge, await stampOf(a, T + 20_000, 1));
       const kept = await stampOf(a, T + 40_000, 1);
@@ -791,16 +800,20 @@ describe('SYNC-411.1', () => {
         (event) => (event.content as unknown as Written).units?.store,
       ).length + (await storeEvents(setup)).length;
 
-    // The phone's nth write of a sync fails, and every one after it, for each nth until a
-    // sync gets past writing the stores' events.
-    for (let nth = 1; nth <= 30; nth += 1) {
+    // The phone's nth write of a sync fails, and every write after it, while reads still
+    // work: for each nth until a sync gets past writing the stores' events, or until no
+    // write of a sync fails any more.
+    for (let nth = 1; ; nth += 1) {
       if ((await written()) !== 0) break;
       const from = mark();
-      await trySync(a, failingAtWrite(a.database, nth).database);
+      const failing = failingAtWrite(a.database, nth, { readsWork: true });
+      await trySync(a, failing.database);
+      if (!failing.failed()) break;
       // Never the event of one store without the other's.
       const now = await written();
       expect([0, 2]).toContain(now);
-      // The sync ended where the write failed: nothing was uploaded after it.
+      // The sync ended where the write failed: Supper's event, which the phone can still
+      // read, was not uploaded after it.
       if (now === 0) expect(await uploads(a, from)).toEqual([]);
       expect(await storeOn(a, 'Supper')).toEqual(STARBUCKS);
       expect(await storeOn(a, 'Lunch')).toEqual(STALL);
