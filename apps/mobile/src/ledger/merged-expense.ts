@@ -10,11 +10,7 @@ import {
   moneyWithoutSplit,
   storedExpenseUnits,
 } from '../sync/records';
-import {
-  forgetWay,
-  recordExpenseChanges,
-  writeExpenseRows,
-} from './expenses';
+import { forgetWay, recordExpenseChanges, writeExpenseRows } from './expenses';
 
 /** A category has arrived. Each waiting expense gets its own saved label and color back. */
 export async function restoreMergedExpenseCategories(

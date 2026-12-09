@@ -13,6 +13,7 @@ import {
 import {
   listExpenses,
   listExpensesForCards,
+  moneyReplacements,
   readExpenseToEdit,
   saveExpense,
   type GroupSplit,
@@ -256,6 +257,7 @@ test("a title-only save does not store back the way that another phone's change 
     first.units,
   );
   const opened = (await readExpenseToEdit(database, dinnerId))!;
+  const replaced = moneyReplacements(dinnerId);
   expect(opened.split).toEqual({
     way: 'percentage',
     percentages: [50, 30, 20],
@@ -276,10 +278,39 @@ test("a title-only save does not store back the way that another phone's change 
     opened.expense,
     byPercentage,
     opened.units,
+    replaced,
   );
 
   expect(await stored()).toMatchObject({ title: 'Supper', ...theirs });
   expect((await readExpenseToEdit(database, dinnerId))!.split).toBeUndefined();
+  expect((await eventUnits()).at(-1)).toEqual(['title']);
+});
+
+test('a title-only save stores the way after another phone wrote the very money the phone holds', async () => {
+  const ways = () =>
+    database.all('SELECT way FROM expense_splits WHERE expenseId = ?', [
+      dinnerId,
+    ]);
+  // An expense with no stored way, whose shares the form shows as Equally.
+  await database.run('DELETE FROM expense_splits');
+  const opened = (await readExpenseToEdit(database, dinnerId))!;
+  const replaced = moneyReplacements(dinnerId);
+
+  // The unit gets another phone's stamp and keeps its value: no replacement.
+  await receiveMoney(moneyOf(opened.expense), opened.units!.money!.stamp);
+  expect(moneyReplacements(dinnerId)).toBe(replaced);
+
+  await saveExpense(
+    database,
+    identity,
+    { ...input, title: 'Supper' },
+    opened.expense,
+    split,
+    opened.units,
+    replaced,
+  );
+
+  expect(await ways()).toEqual([{ way: 'equally' }]);
   expect((await eventUnits()).at(-1)).toEqual(['title']);
 });
 
