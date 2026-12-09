@@ -37,7 +37,7 @@ Also considered:
 - A shape of its own for each of the four ways the form offers: four shapes to check and four functions for the arithmetic, where the model of #308 needs one of each. A fifth way takes a change to the format in either design.
 - A store's name, address and location as three units: a merge could show one store's name over another's address. The owner decided for one.
 - A build with no screen for a split refusing to save money that holds one, and showing a line that asks for an update: nothing would be lost. It is a screen and a notice built only for builds from main, and removed again by #326.
-- Padding events so that their size says less: see Consequences. The owner has been asked.
+- Padding events to fixed sizes, so that an event's size says less about its kind: the owner decided against it on 2026-12-09 and accepts what the size shows, which is under Consequences.
 
 ## Decision
 
@@ -161,7 +161,7 @@ Where each later issue follows this:
 - The format changes once, by one decision. Every later issue in this phase adds reading or writing of a part that is already decided.
 - #316 is wider than its issue's text: it accepts and merges the split and the store as well, which the issue leaves to #326 and #314. Those two keep the tables, the screens, the writing and their own acceptance tests.
 - Between the owner's two phones on different builds from main, things can go missing with nobody told: a build from before #316 loses the events described above for good; a build from before #319 shows nets without the repayments it holds; a build from before #326 removes a split, items included, when its user changes that expense's amount or shares. All three end when both phones run a build with the last of #319, #326 and #314, except what a build from before #316 passed by.
-- The server can often tell a repayment from its size. A repayment's first event is about 420 to 430 bytes whatever it holds, and an expense's is larger and varies. With what an envelope already shows (ADR-0016), the server can guess that a device recorded a repayment in a group at a time. It learns neither the people nor the amount. This is a known limit. Padding, if the owner wants it, is a change to format version 1, and is free only until the first release.
+- The server can often tell a repayment from its size. A repayment's first event is about 420 to 430 bytes whatever it holds, and an expense's is larger and varies. With what an envelope already shows (ADR-0016), the server can often tell that someone in a group recorded a repayment, and when. It cannot see who paid whom or how much. Events are not padded to a fixed size: the owner accepted this on 2026-12-09.
 - Until a release tag contains it, format version 1 can still take a change by a new ADR, as it did here, and a build from before that change passes by what it does not know. After the first release, any new kind, unit, field or rule takes a new version, which stops every app that is not updated (ADR-0016).
 - A split can disagree with its shares when a phone that follows other rules, or a wrong one, wrote the event. Nets follow the shares on every phone. The expense's details then show a split that does not explain them until someone saves the money again. A member can already write any shares (ADR-0015).
 - The arithmetic of a split is not part of the format. #323 to #325 specify it, and a later change to it needs no version: old events keep the shares they carry.
