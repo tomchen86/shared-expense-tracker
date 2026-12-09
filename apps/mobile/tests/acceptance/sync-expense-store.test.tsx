@@ -18,6 +18,7 @@ import {
   chooseStore as chooseStoreInSheet,
   detailStore,
   detailStoreAsRead,
+  phoneShowsNoPlaceCards,
   pressDetailStore,
   removeStore,
   resetMap,
@@ -46,7 +47,6 @@ import {
   startShared,
   unsent,
 } from './sync-app';
-import type { MapCenter } from '../../src/ledger/map-search';
 import { importSnapshot, makeSnapshot } from '../../src/sync/snapshot-ledger';
 
 // Typing in the Store sheet waits 0.35 s on the faked clock (typeInSearch), which
@@ -70,12 +70,9 @@ jest.mock('../../src/storage/expo', () => ({
     jest.requireActual<typeof import('./sync-app')>('./sync-app').openPhone(),
 }));
 
-jest.mock('../../src/ledger/map-search', () => ({
-  searchMapPlaces: (text: string, center?: MapCenter) =>
-    jest
-      .requireActual<typeof import('./ledger-store-app')>('./ledger-store-app')
-      .searchMapPlacesForTests(text, center),
-}));
+jest.mock('../../src/ledger/map-search', () =>
+  jest.requireActual('./map-stand-in'),
+);
 
 jest.mock('../../src/sync/transport', () => ({
   ...jest.requireActual<object>('../../src/sync/transport'),
@@ -255,6 +252,8 @@ test("[LEDGER-265.1] keeps a shared expense's store, with its address, location 
   expect(detailLines()).toContain('$90.00');
   expect(detailLines()).toContain(TAIPEI_101_ADDRESS);
   expect(await keptStampOf(dinner.id)).toEqual(stamped(0));
+  // Where the phone shows no place cards, the link opens Maps at the stored location.
+  phoneShowsNoPlaceCards();
   expect(await pressDetailStore()).toBe(
     'https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468',
   );
