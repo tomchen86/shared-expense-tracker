@@ -98,8 +98,8 @@ export const seenDeletionsMigration = `
  * The repayments recorded on this phone (ADR-0058). No foreign keys: a repayment stays while its
  * shared ledger's copy is replaced (LEDGER-354.2), and a shared ledger's may name any member ID.
  * `recordedAt` is the moment it was recorded and `changedAt` the moment of this phone's last
- * write to it since: an edit, a move to the trash or a restore; the later of the two is its
- * time under Recently Edited (LEDGER-350.2). `addedAfter` is the expense last added before it,
+ * write to it since: an edit, a move to the trash or a restore; `changedAt` when set, else
+ * `recordedAt`, is its time under Recently Edited (LEDGER-350.2). `addedAfter` is the expense last added before it,
  * which places it among the expenses of its day. `trashOrder` is set while it is in its group's
  * trash, and counts on with the expenses' own (LEDGER-379.1).
  * ponytail: no index by group. A group's repayments are few; add one if reading a group's
