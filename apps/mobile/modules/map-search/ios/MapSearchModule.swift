@@ -1,7 +1,7 @@
 import ExpoModulesCore
 import MapKit
 
-/// Searches Apple Maps for places by name (LEDGER-256.1). It never asks where the phone is
+/// Searches Apple Maps for places by name (LEDGER-256.2). It never asks where the phone is
 /// (LEDGER-258.1): a search is centred on the place it is given, or on none.
 public class MapSearchModule: Module {
   public func definition() -> ModuleDefinition {

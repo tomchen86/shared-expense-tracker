@@ -119,7 +119,7 @@ async function startWithSamsData() {
   return startOn(phone);
 }
 
-test("[BACKUP-13.3] [LEDGER-262.1] brings each expense's store, with its address and location, to the phone an export file is imported on", async () => {
+test("[BACKUP-13.3] [LEDGER-262.2] brings each expense's store, with its address and location, to the phone an export file is imported on", async () => {
   const source = newPhone();
   const app = await startOn(source, { url: '/' });
   await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
@@ -234,7 +234,7 @@ test.each([
   expect((await nextAlert(1))[0]).toBe(REPLACE);
 });
 
-test('[BACKUP-18.1] [LEDGER-252.1] imports a file exported before expenses had a store, with no store on its expenses', async () => {
+test('[BACKUP-18.1] [LEDGER-252.2] imports a file exported before expenses had a store, with no store on its expenses', async () => {
   const { file } = await taylorsExport();
   await startOn(phone);
 
