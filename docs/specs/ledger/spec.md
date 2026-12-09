@@ -1922,7 +1922,7 @@ The mobile app SHALL 在個人支出和群組支出的明細的標題列、「Ed
 
 ### Requirement: LEDGER-73.3 移到垃圾桶後顯示 Undo 提示
 
-WHEN 使用者把支出移到垃圾桶並存好，the mobile app SHALL 在畫面底部顯示 Undo 提示（SHELL-67.3），依序是一行文字和一個顯示「Undo」、無障礙名稱是「Undo deletion of <標題>」的按鈕，並讓螢幕閱讀器念出一句話：個人支出的那一行是「Moved to Trash」，念的是「<標題> moved to Trash. Undo available.」；群組支出的那一行是「Deleted from <群組名稱>」，念的是「<標題> deleted from <群組名稱>. Undo available.」，不管是在支出清單、群組的畫面還是明細刪的，群組名稱是存好時的。那一行只佔一行，放不下時尾端漸層消失（SHELL-68.1），所以看不到的是群組名稱的後面，「Undo」都完整顯示；螢幕閱讀器念的那一句是完整的。提示蓋在 app 的畫面上，切換到別的分頁也還在。提示收起之前又有支出移到垃圾桶，提示就換成那一筆的，從它存好時重新算 Undo 時間，較早的那一筆不再有 Undo。
+WHEN 使用者把支出移到垃圾桶並存好，the mobile app SHALL 在畫面底部顯示 Undo 提示（SHELL-67.4），依序是一行文字和一個顯示「Undo」、無障礙名稱是「Undo deletion of <標題>」的按鈕，並讓螢幕閱讀器念出一句話：個人支出的那一行是「Moved to Trash」，念的是「<標題> moved to Trash. Undo available.」；群組支出的那一行是「Deleted from <群組名稱>」，念的是「<標題> deleted from <群組名稱>. Undo available.」，不管是在支出清單、群組的畫面還是明細刪的，群組名稱是存好時的。那一行只佔一行，放不下時尾端漸層消失（SHELL-68.1），所以看不到的是群組名稱的後面，「Undo」都完整顯示；螢幕閱讀器念的那一句是完整的。提示蓋在 app 的畫面上，切換到別的分頁也還在。提示收起之前又有支出移到垃圾桶，提示就換成那一筆的，從它存好時重新算 Undo 時間，較早的那一筆不再有 Undo。
 
 #### Scenario: 移到垃圾桶
 
