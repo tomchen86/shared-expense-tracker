@@ -53,7 +53,7 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 | `PeriodName` | 自己畫，上面疊一個看不見的系統選單 | 未定 | |
 | `PeriodPicker` | 系統（SwiftUI） | 未定 | |
 | 篩選膠囊（`CapsuleMenu`、`AmountCapsule`、`CapsuleButton`） | 膠囊自己畫，上面疊系統的選單和小視窗（SwiftUI） | 未定 | LEDGER-145.2 |
-| `Sheet`、`formPresentation` | 系統 | Calendar 的 New Event（26.5、27.2.1）。沒有桿子：Calendar 的行事曆列表和 Photos 的分享 sheet（26.5），參考檔 `sim26-sheet-without-grabber__calendar-calendars-list.png`、`sim26-sheet-without-grabber__photos-share-sheet.png`；Apple 的設計指南只在能改變高度的 sheet 放桿子。比整個可用高度矮時整張是玻璃：Maps 的地點卡（26.5），參考檔 `sim26-glass-sheet__maps-place-card.png`；開到整個可用高度時是系統不透明的 sheet：上面那張 Calendar 的行事曆列表。內容捲到標題後面淡掉：UIKit 的對照 app 裡，放在 sheet 的清單往上捲（26.5），參考檔 `sim26-scroll-edge-in-sheet__uikit-list-in-sheet.png`。鍵盤把 sheet 推到整個可用高度時，列也變成不透明 sheet 上的樣子：UIKit 的對照 app 裡的 inset grouped 清單和 SwiftUI 的 Form（26.5），參考檔 `sim26-keyboard-full-height-rows__uikit-list-and-swiftui-form.png` | SHELL-66.2、SHELL-67.5 |
+| `Sheet`、`ListSheet`、`formPresentation` | 系統 | Calendar 的 New Event（26.5、27.2.1）。沒有桿子：Calendar 的行事曆列表和 Photos 的分享 sheet（26.5），參考檔 `sim26-sheet-without-grabber__calendar-calendars-list.png`、`sim26-sheet-without-grabber__photos-share-sheet.png`；Apple 的設計指南只在能改變高度的 sheet 放桿子。比整個可用高度矮時整張是玻璃：Maps 的地點卡（26.5），參考檔 `sim26-glass-sheet__maps-place-card.png`；開到整個可用高度時是系統不透明的 sheet：上面那張 Calendar 的行事曆列表。內容捲到標題後面淡掉：UIKit 的對照 app 裡，放在 sheet 的清單往上捲（26.5），參考檔 `sim26-scroll-edge-in-sheet__uikit-list-in-sheet.png`。鍵盤把 sheet 推到整個可用高度時，列也變成不透明 sheet 上的樣子：UIKit 的對照 app 裡的 inset grouped 清單和 SwiftUI 的 Form（26.5），參考檔 `sim26-keyboard-full-height-rows__uikit-list-and-swiftui-form.png` | SHELL-66.2、SHELL-67.5 |
 | `showActionMenu` | 系統 | 未定 | |
 | `useFilterNamePrompt` | 系統 | 未定 | |
 | `BottomNotice` | 自己畫，底是 `GlassSurface` | 未定 | |
