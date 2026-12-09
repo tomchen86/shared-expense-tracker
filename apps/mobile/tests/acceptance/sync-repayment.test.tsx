@@ -1,12 +1,15 @@
 import { waitFor } from '@testing-library/react-native';
 import { listRepayments } from '../../src/ledger';
 import { saveGroupKey } from '../../src/sync';
+import { snapshotRecords } from '../../src/sync/records';
 import { makeSnapshot } from '../../src/sync/snapshot-ledger';
+import { storedExpenses } from './ledger-expense-app';
 import { balanceLines, showGroup } from './group-balances-app';
 import { addGroupExpense, startWithGroups } from './ledger-group-expense-app';
 import { recordRepayment, repaymentRowTitles } from './ledger-repayment-app';
 import { emptySecureStore } from './sharing-app';
 import {
+  BRISBANE,
   LATER,
   YOU,
   appDatabase,
@@ -223,3 +226,65 @@ test('[LEDGER-354.1] leaves a repayment recorded in a shared ledger out of the s
   expect(records.length).toBeGreaterThan(1);
   expect(await listRepayments(appDatabase())).toEqual([repayment]);
 });
+
+// SYNC-389.2: an ID that a repayment recorded on this phone has in another group, shared
+// or not, is another group's. Phone-b's event with that ID changes nothing there and
+// stores nothing in Brisbane.
+test.each([
+  ['a group that is not shared', false],
+  ['another shared ledger', true],
+])(
+  "[SYNC-389.2] leaves a repayment this phone recorded in %s as it is when Brisbane's event names its ID, and stores nothing for it in Brisbane",
+  async (_name, shared) => {
+    await startShared({ ...BRISBANE, Tokyo: ['Casey'] });
+    if (shared) await share('Tokyo');
+    // A group's screen has no way into Balances before its first expense.
+    await addGroupExpense({
+      group: 'Tokyo',
+      amount: '60.00',
+      payer: YOU,
+      sharers: [YOU, 'Casey'],
+    });
+    await recordRepayment('Tokyo', { from: 'Casey', to: YOU, amount: '20' });
+    const before = await listRepayments(appDatabase());
+    expect(before).toHaveLength(1);
+    const brisbane = await groupId('Brisbane');
+    const ids = await members('Brisbane');
+
+    await receive(
+      brisbane,
+      {
+        version: 1,
+        stamp: at(LATER, 1),
+        type: 'repayment',
+        id: before[0].id,
+        units: {
+          date: { value: '2026-10-30' },
+          money: {
+            value: {
+              amountMinor: 5000,
+              currency: 'USD',
+              payer: ids.Taylor,
+              receiver: ids.Casey,
+            },
+          },
+          trashed: { value: false },
+        },
+      },
+      await lunchCreated(),
+    );
+
+    expect(await listRepayments(appDatabase())).toEqual(before);
+    expect(
+      (await snapshotRecords(appDatabase(), brisbane)).filter(
+        ({ id }) => id === before[0].id,
+      ),
+    ).toEqual([]);
+    expect((await storedExpenses()).map(({ title }) => title)).toContain(
+      'Lunch',
+    );
+    await waitFor(() =>
+      expect(repaymentRowTitles('Tokyo')).toEqual(['Casey paid you']),
+    );
+  },
+);
