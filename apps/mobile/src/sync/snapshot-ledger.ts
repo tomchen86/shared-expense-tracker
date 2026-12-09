@@ -10,6 +10,7 @@ import { applyMergedCategory } from '../categories/merged-category';
 import { groupUncategorized } from '../categories/repository';
 import { applyMergedGroup } from '../groups';
 import { applyMergedExpense } from '../ledger/merged-expense';
+import { NEXT_TRASH_ORDER } from '../ledger/repayments';
 import type { SqlExecutor } from '../storage';
 import { canMergeInGroup } from './apply';
 import { applyMergedInvite } from './invites';
@@ -137,7 +138,8 @@ async function applyExpenses(
   expenses: MergedExpense[],
 ) {
   const [before] = await tx.all<{ last: number }>(
-    'SELECT COALESCE(MAX(trashOrder), 0) AS last FROM expenses',
+    // After the repayments in the trash too, which keep their places (LEDGER-354.2).
+    `SELECT ${NEXT_TRASH_ORDER} - 1 AS last`,
   );
   for (const { record, previous } of expenses.sort(byCreation)) {
     await applyMergedExpense(

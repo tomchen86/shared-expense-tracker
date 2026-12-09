@@ -170,11 +170,26 @@ export function ExpenseCard({
   );
 }
 
+/** A repayment's first line, as its row and its details write it (LEDGER-350.2, LEDGER-371.1). */
+export function repaymentTitle(repayment: RepaymentRow, userId: string) {
+  const payer = repayment.payerUserId === userId ? 'You' : repayment.payerName;
+  const receiver =
+    repayment.receiverUserId === userId ? 'you' : repayment.receiverName;
+  return `${payer} paid ${receiver}`;
+}
+
 /**
- * A repayment's row on its group's screen (LEDGER-350.1): a card like an expense's that is no
- * button, with a symbol where the emoji is, which a screen reader skips.
+ * A repayment's row on its group's screen and on Deleted Expenses (LEDGER-350.2, LEDGER-379.1):
+ * a card like an expense's with no Delete, and a symbol where the emoji is, which a screen
+ * reader skips.
  */
-export function RepaymentCard({ repayment }: { repayment: RepaymentRow }) {
+export function RepaymentCard({
+  repayment,
+  onPress,
+}: {
+  repayment: RepaymentRow;
+  onPress: () => void;
+}) {
   const colors = useThemeColors();
   const dragIsNoPress = useSidewaysDragIsNoPress();
   const locale = useDisplayLocale();
@@ -184,22 +199,23 @@ export function RepaymentCard({ repayment }: { repayment: RepaymentRow }) {
     repayment.currency,
     locale,
   );
-  const payer = repayment.payerUserId === userId ? 'You' : repayment.payerName;
-  const receiver =
-    repayment.receiverUserId === userId ? 'you' : repayment.receiverName;
-  const title = `${payer} paid ${receiver}`;
+  const title = repaymentTitle(repayment, userId);
   return (
     <View style={styles.card} {...dragIsNoPress}>
       <GroupedSection>
-        <View
-          accessible
+        <Pressable
+          accessibilityRole="button"
           accessibilityLabel={[
             title,
             amount,
             'Repayment',
             formatExpenseDate(repayment.date, locale),
           ].join(', ')}
-          style={styles.content}
+          onPress={onPress}
+          style={({ pressed }) => [
+            styles.content,
+            pressed && { backgroundColor: colors.pressedSurface },
+          ]}
         >
           <SymbolView
             name={{ ios: 'arrow.left.arrow.right', android: 'swap_horiz' }}
@@ -225,7 +241,7 @@ export function RepaymentCard({ repayment }: { repayment: RepaymentRow }) {
               Repayment
             </Text>
           </View>
-        </View>
+        </Pressable>
       </GroupedSection>
     </View>
   );

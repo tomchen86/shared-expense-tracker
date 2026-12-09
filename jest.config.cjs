@@ -33,7 +33,7 @@ module.exports = {
     './apps/mobile/src/groups/join-request-cards.tsx': { branches: 86.36 },
     './apps/mobile/src/groups/group-screen.tsx': { branches: 97.91 },
     // A group's Deleted Expenses and what this phone has seen of them (GROUPS-174.2 to
-    // LEDGER-244.2).
+    // LEDGER-244.3).
     './apps/mobile/src/ledger/deleted.ts': { branches: 100 },
     './apps/mobile/src/ledger/deleted-expenses-screen.tsx': { branches: 100 },
     './apps/mobile/src/ledger/use-deleted-expenses.ts': { branches: 100 },
