@@ -70,7 +70,7 @@ export const paidTotal = (payments: readonly Share<string>[]) =>
 
 /**
  * Whether `payments` can be stored as what the payers of `amountMinor` pay: each a
- * different person who pays more than 0, and together the whole amount (LEDGER-54.2).
+ * different person who pays more than 0, and together the whole amount (LEDGER-54.3).
  */
 export const paysInFull = (
   payments: readonly Share<string>[],
@@ -85,7 +85,7 @@ export const paysInFull = (
   paidTotal(payments) === amountMinor;
 
 /**
- * The payers Edit Expense opens with (LEDGER-55.2): the people whose stored payment is not
+ * The payers Edit Expense opens with (LEDGER-55.3): the people whose stored payment is not
  * 0, in the stored order. Their fields are empty when the stored payments are what empty
  * fields give, and hold the stored amounts otherwise.
  */

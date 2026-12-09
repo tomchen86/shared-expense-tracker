@@ -1,5 +1,4 @@
 import {
-  splitEvenly,
   type Share,
   type SyncRecord,
   type SyncUnits,
@@ -26,6 +25,17 @@ import {
 import { forgetSeenDeletion } from './deleted';
 import { revealPlacedExpense } from './list-filter-storage';
 import { paysInFull } from './payer-amounts';
+import {
+  SPLIT_COLUMNS,
+  expenseSplit,
+  sameShares,
+  splitShares,
+  wayOf,
+  writeSplit,
+  type ExpenseSplit,
+  type SplitBy,
+  type SplitColumns,
+} from './split';
 
 /** An expense as the phone stores it (LEDGER-27.2). */
 export interface Expense {
@@ -146,27 +156,31 @@ export async function readExpense(
 }
 
 /**
- * The expense as Edit Expense opens with it and, for a shared ledger's expense, the units
- * its record holds then. One statement reads both, so no event is applied between them:
- * a save bases on these stamps (SYNC-23.2).
+ * The expense as Edit Expense opens with it, the way it has (LEDGER-287.1) and, for a shared
+ * ledger's expense, the units its record holds then. One statement reads them all, so no
+ * event is applied between them: a save bases on these stamps (SYNC-23.2).
  */
 export async function readExpenseToEdit(
   database: SqlExecutor,
   id: string,
-): Promise<{ expense: Expense; units?: ExpenseUnits } | undefined> {
-  const [row] = await readExpenseRows<{ record: string | null }>(
+): Promise<
+  { expense: Expense; units?: ExpenseUnits; split?: ExpenseSplit } | undefined
+> {
+  const [row] = await readExpenseRows<{ record: string | null } & SplitColumns>(
     database,
     'WHERE e.id = ?',
     [id],
     `(SELECT record FROM sync_records
-      WHERE groupId = e.spaceId AND type = 'expense' AND id = e.id) AS record,`,
+      WHERE groupId = e.spaceId AND type = 'expense' AND id = e.id) AS record,
+     ${SPLIT_COLUMNS}`,
   );
   if (!row) return undefined;
   const record =
     row.record === null
       ? undefined
       : (JSON.parse(row.record) as { units: ExpenseUnits });
-  return { expense: expenseOf(row), units: record?.units };
+  const expense = expenseOf(row);
+  return { expense, units: record?.units, split: expenseSplit(expense, row) };
 }
 
 /**
@@ -177,6 +191,8 @@ export interface CardSelection {
   where: string;
   parameters: readonly SqlValue[];
   orderBy?: string;
+  /** Also read the way each expense has (LEDGER-287.1), which the details show. */
+  split?: boolean;
 }
 
 /**
@@ -193,17 +209,22 @@ export async function listExpensesForCards(
          WHERE g.readOnly IS NULL AND json_extract(o.content, '$.type') = 'expense'
        )`
     : '0';
-  const rows = await readExpenseRows<{ unsent: number }>(
+  const rows = await readExpenseRows<
+    { unsent: number } & Partial<SplitColumns>
+  >(
     database,
     selection.where,
     selection.parameters,
-    `${unsent} AS unsent,`,
+    `${unsent} AS unsent,${selection.split ? SPLIT_COLUMNS : ''}`,
     selection.orderBy,
   );
   return rows.map((row) => {
     const expense = expenseOf(row);
     return {
       ...expense,
+      ...(selection.split && {
+        split: expenseSplit(expense, row as SplitColumns),
+      }),
       addedOrder: row.addedOrder,
       changedAt: row.changedAt,
       unsent: row.unsent === 1,
@@ -303,24 +324,30 @@ export interface GroupSplit {
   participants: string[];
 }
 
-/** A group's expense with what each payer pays, in the payers' order (LEDGER-54.2). */
-export type PaidSplit = Omit<GroupSplit, 'payerId'> & {
+/**
+ * A group's expense with what each payer pays, in the payers' order, and how it is split
+ * (LEDGER-54.3).
+ */
+export type PaidSplit = {
+  groupId: string;
   payments: Share<string>[];
-};
+} & SplitBy;
 
-const sameShares = (left: Share<string>[], right: Share<string>[]) =>
-  left.length === right.length &&
-  left.every(
-    (share, index) =>
-      share.participant === right[index].participant &&
-      share.amountMinor === right[index].amountMinor,
-  );
+const sameMoney = (left: Expense, right: Expense) =>
+  left.amountMinor === right.amountMinor &&
+  left.currency === right.currency &&
+  sameShares(left.payments, right.payments) &&
+  sameShares(left.shares, right.shares);
 
 export class ArchivedExpenseError extends Error {}
 /** The expense's group is a read-only copy: nothing of it is changed (LEDGER-221.1). */
 export class ReadOnlyCopyError extends Error {}
 
-/** Write the expense and its ordered allocations, keeping an existing expense's rowid. */
+/**
+ * Write the expense and its ordered allocations, keeping an existing expense's rowid. The way
+ * the phone stores for an existing expense goes when this gives its money another value
+ * (LEDGER-288.1); a save by the form stores its own way afterwards (LEDGER-56.4).
+ */
 export async function writeExpenseRows(
   transaction: SqlExecutor,
   expense: Expense,
@@ -342,6 +369,11 @@ export async function writeExpenseRows(
     id,
   ];
   if (existing) {
+    const before = (await readExpense(transaction, id))!;
+    if (!sameMoney(before, expense))
+      await transaction.run('DELETE FROM expense_splits WHERE expenseId = ?', [
+        id,
+      ]);
     await transaction.run(
       `UPDATE expenses SET title = ?, amountMinor = ?, currency = ?, date = ?,
        categoryId = ?, categoryName = ?, categoryColor = ?, note = ?, spaceId = ?, trashOrder = ? WHERE id = ?`,
@@ -418,6 +450,8 @@ export async function saveExpense(
     // The group's members, while the save takes the payer and the sharers from the form:
     // they have to be among them.
     let currentMembers: ReadonlySet<string> | undefined;
+    // The shares the form's way gives, while the save takes them from the form.
+    let allocations: Share<string>[] | undefined;
     if (split) {
       const [group] = await transaction.all<{
         archived: number;
@@ -440,7 +474,7 @@ export async function saveExpense(
       );
       const locked =
         existing?.spaceId === spaceId &&
-        // A stored payment of 0 makes nobody a payer (LEDGER-55.2, LEDGER-60.2).
+        // A stored payment of 0 makes nobody a payer (LEDGER-55.3, LEDGER-60.3).
         [
           ...existing.payments.filter((payment) => payment.amountMinor !== 0),
           ...existing.shares,
@@ -450,7 +484,7 @@ export async function saveExpense(
         payments = existing.payments;
         shares = existing.shares;
       } else {
-        const allocations = splitEvenly(amountMinor, split.participants);
+        allocations = splitShares(amountMinor, split);
         const paid =
           'payments' in split
             ? split.payments
@@ -505,7 +539,7 @@ export async function saveExpense(
         // A stored payment of 0 is no payer on the form. When the form's money differs
         // from the stored money only in those, it has not changed, and the stored money
         // stays; once anything else of it changed, the payments are written without
-        // them, on the phone and in the event alike (LEDGER-56.3).
+        // them, on the phone and in the event alike (LEDGER-56.4).
         const stored = { ...units.money!, payments: before!.payments };
         if (
           sameShares(
@@ -539,6 +573,12 @@ export async function saveExpense(
     )
       throw new Error('Member not found');
     await writeExpenseRows(transaction, expense, !!existing);
+    // The form's way, when the shares now stored are the ones it gave (LEDGER-56.4): not
+    // while the form had none, nor while the stored money is another phone's that this save
+    // left as it was.
+    const way = split && wayOf(split);
+    if (way && allocations && sameShares(expense.shares, allocations))
+      await writeSplit(transaction, id, way, split);
     if (shared)
       await writeLocalChange(transaction, shared, 'expense', id, units, since);
     if (!existing) await revealPlacedExpense(transaction, expense);

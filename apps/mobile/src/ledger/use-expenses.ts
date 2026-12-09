@@ -17,6 +17,7 @@ import {
   type Expense,
 } from './expenses';
 import { participation } from './list-filter';
+import type { ExpenseSplit } from './split';
 
 export type GroupWithFormerMembers = Group & { formerMembers: GroupMember[] };
 
@@ -26,6 +27,8 @@ export interface ExpenseView extends Expense {
   unsent: boolean;
   /** The money the user entered, while the expense needs review (LEDGER-151.1). */
   yours?: SyncMoney;
+  /** The way the expense has, on the screens that read it: the details (LEDGER-66.4). */
+  split?: ExpenseSplit;
   /** The earlier expense shown in the possible duplicate block, while this one is marked. */
   duplicateOf?: string;
   /** The assignment as stored, even after the category used for display changes. */
@@ -234,7 +237,7 @@ export function useReadExpenses() {
 /**
  * Where a details screen finds its expense: out of the trash, among the personal expenses
  * in the trash (Trash, LEDGER-78.5), or among the group expenses there (Deleted Expenses,
- * LEDGER-242.1).
+ * LEDGER-242.2).
  */
 export type ExpensePlace = 'out' | 'trash' | 'deleted';
 
@@ -267,6 +270,7 @@ export function useExpenseAndDuplicate(id: string, place: ExpensePlace) {
       const rows = await listExpensesForCards(database, {
         where: `WHERE e.id IN (?1, ?2) AND ${where}`,
         parameters: [...ids, ...parameters],
+        split: true,
       });
       return expenseViews(rows, context, identity);
     },

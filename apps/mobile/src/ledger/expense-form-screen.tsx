@@ -25,6 +25,8 @@ import {
   type ExpenseFormProps,
 } from './use-expense-form';
 import { PayerFields } from './payer-fields';
+import { PercentageFields } from './percentage-fields';
+import { WAY_NAMES, type SplitWay } from './split';
 import { usePayerCursor } from './use-payer-cursor';
 import { fontSizes } from '../ui/sizes';
 
@@ -169,6 +171,35 @@ function ExpenseEditor(props: ExpenseFormProps) {
           />
         </GroupedSection>
         <SplitSection editor={editor} />
+        {editor.result && (
+          <>
+            <Text style={[styles.heading, { color: colors.textMuted }]}>
+              RESULT
+            </Text>
+            <GroupedSection>
+              {editor.result.map((row) => (
+                <View key={row.id} style={styles.resultRow}>
+                  <Text style={[styles.resultName, { color: colors.text }]}>
+                    {row.name}
+                  </Text>
+                  <View style={styles.resultAmounts}>
+                    <Text style={[styles.resultShare, { color: colors.text }]}>
+                      {row.share}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.resultBalance,
+                        { color: colors.textMuted },
+                      ]}
+                    >
+                      {row.balance}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </GroupedSection>
+          </>
+        )}
         {/* iOS hands the press that closes the calendar to the form as well. */}
         {dateOpen && (
           <View
@@ -230,6 +261,11 @@ function SplitSection({
     members,
     payers,
     paidNotice,
+    splitsEveryone,
+    way,
+    wayName,
+    sharers,
+    percentageNotice,
     groupLocked,
     financialLocked,
     memberName,
@@ -238,12 +274,16 @@ function SplitSection({
     togglePayer,
     changePaid,
     toggleParticipant,
+    chooseWay,
+    changePercentage,
   },
 }: {
   editor: ExpenseFormEditor;
 }) {
   const colors = useThemeColors();
   const cursor = usePayerCursor();
+  // The same for a percentage field across Split Between (LEDGER-100.3).
+  const percentageCursor = usePayerCursor();
   const splitCount = form.participants.length;
   const memberOptions = members.map((member) => ({
     id: member.id,
@@ -312,22 +352,47 @@ function SplitSection({
                   onChange={changePaid}
                 />
               )}
+              <View onTouchStart={percentageCursor.opening}>
+                <MenuField
+                  multiple
+                  title="Split Between"
+                  label="Split between"
+                  value={
+                    splitsEveryone
+                      ? 'Everyone'
+                      : splitCount === 0
+                        ? 'Choose people'
+                        : splitCount === 1
+                          ? '1 person'
+                          : `${splitCount} people`
+                  }
+                  disabled={saving || financialLocked}
+                  options={memberOptions}
+                  selected={form.participants}
+                  onSelect={(id) => {
+                    percentageCursor.pressing();
+                    toggleParticipant(id);
+                  }}
+                />
+              </View>
               <MenuField
-                multiple
-                title="Split Between"
-                label="Split between"
-                value={
-                  splitCount === 0
-                    ? 'Choose people'
-                    : splitCount === 1
-                      ? '1 person'
-                      : `${splitCount} people`
-                }
+                title="Split"
+                label="Split"
+                value={wayName}
                 disabled={saving || financialLocked}
-                options={memberOptions}
-                selected={form.participants}
-                onSelect={toggleParticipant}
+                options={WAYS}
+                selected={way ? [way] : []}
+                onSelect={(id) => chooseWay(id as SplitWay)}
               />
+              {way === 'percentage' && (
+                <PercentageFields
+                  sharers={sharers}
+                  notice={percentageNotice}
+                  disabled={saving || financialLocked}
+                  cursor={percentageCursor}
+                  onChange={changePercentage}
+                />
+              )}
             </>
           )}
         </>
@@ -335,6 +400,12 @@ function SplitSection({
     </GroupedSection>
   );
 }
+
+/** The Split list, in its order (LEDGER-282.1). */
+const WAYS = (Object.keys(WAY_NAMES) as SplitWay[]).map((id) => ({
+  id,
+  name: WAY_NAMES[id],
+}));
 
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 40 },
@@ -365,4 +436,22 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   rowLabel: { flex: 1, fontSize: fontSizes.body },
+  heading: {
+    marginTop: 28,
+    marginBottom: 8,
+    marginLeft: 16,
+    fontSize: fontSizes.footnote,
+  },
+  resultRow: {
+    minHeight: 54,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  resultName: { flex: 1, fontSize: fontSizes.body },
+  resultAmounts: { alignItems: 'flex-end' },
+  resultShare: { fontSize: fontSizes.body },
+  resultBalance: { fontSize: fontSizes.footnote },
 });

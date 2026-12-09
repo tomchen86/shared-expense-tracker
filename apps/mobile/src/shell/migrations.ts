@@ -5,6 +5,7 @@ import {
   expenseIndexMigration,
   expenseListFilterMigration,
   expenseListOrderMigration,
+  expenseSplitMigration,
   expenseMigrations,
   expenseTrashMigration,
   seenDeletionsMigration,
@@ -55,4 +56,5 @@ export const appMigrations: readonly string[] = [
   syncUploadedEventsMigration,
   expenseIndexMigration,
   seenDeletionsMigration,
+  expenseSplitMigration,
 ];

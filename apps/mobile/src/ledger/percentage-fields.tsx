@@ -1,0 +1,104 @@
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { FadeText } from '../ui/fade-text';
+import { fontSizes } from '../ui/sizes';
+import { useThemeColors } from '../ui/theme';
+import type { PayerCursor } from './use-payer-cursor';
+
+/**
+ * The percentage field of each person in the split, in its order, while the way is By
+ * percentage (LEDGER-283.1), and under the last one the sentence that says what they add up
+ * to while that is not 100 (LEDGER-285.1). Each field is named "<name> percentage": the name
+ * drawn beside it is not read a second time.
+ */
+export function PercentageFields({
+  sharers,
+  notice,
+  disabled,
+  cursor,
+  onChange,
+}: {
+  sharers: { id: string; name: string; percentage: string }[];
+  notice?: string;
+  disabled: boolean;
+  /** Gives the cursor back to a field that left the form and returned while Split Between was open. */
+  cursor: PayerCursor;
+  onChange: (id: string, text: string) => void;
+}) {
+  const colors = useThemeColors();
+  const { fontScale } = useWindowDimensions();
+  return (
+    <>
+      {sharers.map((sharer) => (
+        <View
+          key={sharer.id}
+          style={[styles.row, fontScale > 1.3 && styles.stacked]}
+        >
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={styles.name}
+          >
+            <FadeText style={[styles.text, { color: colors.text }]}>
+              {sharer.name}
+            </FadeText>
+          </View>
+          <View style={styles.field}>
+            <TextInput
+              ref={cursor.field(sharer.id)}
+              accessibilityLabel={`${sharer.name} percentage`}
+              keyboardType="number-pad"
+              editable={!disabled}
+              placeholder="0"
+              placeholderTextColor={colors.placeholder}
+              style={[styles.text, styles.percentage, { color: colors.text }]}
+              value={sharer.percentage}
+              onChangeText={(text) => onChange(sharer.id, text)}
+            />
+            <Text
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+              style={[styles.text, { color: colors.textMuted }]}
+            >
+              %
+            </Text>
+          </View>
+        </View>
+      ))}
+      {notice && (
+        <Text style={[styles.notice, { color: colors.error }]}>{notice}</Text>
+      )}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    minHeight: 54,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  stacked: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    paddingVertical: 12,
+    gap: 4,
+  },
+  name: { flex: 1 },
+  field: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  text: { fontSize: fontSizes.body },
+  // Android pads a field's sides, which would set the number in from the row's values.
+  percentage: { flex: 1, minHeight: 44, textAlign: 'right', padding: 0 },
+  notice: {
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+    fontSize: fontSizes.formNote,
+  },
+});

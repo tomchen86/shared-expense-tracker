@@ -93,3 +93,20 @@ export const seenDeletionsMigration = `
   );
   INSERT INTO seen_deletions (expenseId) SELECT id FROM expenses WHERE trashOrder IS NOT NULL;
 `;
+
+/**
+ * How a group's expense was split, which only this phone keeps (LEDGER-287.1): the way, and
+ * for a split by percentage each sharer's percentage. An expense with no row has no stored way.
+ */
+export const expenseSplitMigration = `
+  CREATE TABLE expense_splits (
+    expenseId TEXT PRIMARY KEY NOT NULL REFERENCES expenses(id) ON DELETE CASCADE,
+    way TEXT NOT NULL CHECK (way IN ('equally', 'percentage'))
+  );
+  CREATE TABLE expense_split_percentages (
+    expenseId TEXT NOT NULL REFERENCES expense_splits(expenseId) ON DELETE CASCADE,
+    participant TEXT NOT NULL,
+    percentage INTEGER NOT NULL CHECK (typeof(percentage) = 'integer' AND percentage BETWEEN 0 AND 100),
+    PRIMARY KEY (expenseId, participant)
+  );
+`;

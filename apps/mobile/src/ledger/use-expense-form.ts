@@ -37,6 +37,7 @@ import {
   type Expense,
   type ExpenseUnits,
 } from './expenses';
+import { formatBalance } from '../groups/format-balance';
 import { normalizeAmount } from './list-filter';
 import {
   holdsNoAmount,
@@ -45,6 +46,14 @@ import {
   storedPayers,
   type PayerDraft,
 } from './payer-amounts';
+import {
+  WAY_NAMES,
+  splitShares,
+  typedPercentage,
+  type ExpenseSplit,
+  type SplitBy,
+  type SplitWay,
+} from './split';
 
 export interface LoadedForm {
   categories: Category[];
@@ -52,6 +61,8 @@ export interface LoadedForm {
   formerMembers: GroupMember[];
   initialGroupId?: string;
   expense?: Expense;
+  /** The way `expense` has (LEDGER-287.1), read with it. */
+  split?: ExpenseSplit;
   /** The units the record of a shared ledger's expense held when `expense` was read. */
   units?: ExpenseUnits;
 }
@@ -73,10 +84,10 @@ export function useExpenseFormData(
       listGroups(database),
     ]).then(async ([categories, toEdit, groups]) => {
       // The form edits no expense that is in the trash.
-      const { expense, units } =
+      const { expense, units, split } =
         toEdit?.expense.trashOrder === undefined ? { ...toEdit } : {};
       // Of every group: New Expense names a payer who left its group while it was open
-      // by their stored name too (LEDGER-47.2, LEDGER-249.1).
+      // by their stored name too (LEDGER-47.3, LEDGER-249.1).
       const formerMembers = (
         await Promise.all(
           groups.map((group) => listFormerMembers(database, group.id)),
@@ -86,6 +97,7 @@ export function useExpenseFormData(
         categories,
         expense,
         units,
+        split,
         groups,
         formerMembers,
         initialGroupId: groups.find(
@@ -127,6 +139,7 @@ export function useExpenseForm({
   categories,
   expense,
   units,
+  split,
   groups,
   formerMembers,
   initialGroupId,
@@ -141,13 +154,18 @@ export function useExpenseForm({
     new Date(),
     Intl.DateTimeFormat().resolvedOptions().timeZone,
   );
-  /** You as the only payer of a group's expense (LEDGER-50.2), or nobody outside a group. */
+  /** You as the only payer of a group's expense (LEDGER-50.3), or nobody outside a group. */
   function yourPayer(groupId: string | undefined): PayerDraft[] {
     const yours = groups
       .find((item) => item.id === groupId)
       ?.members.find((member) => member.userId === identity.userId);
     return yours ? [{ id: yours.id, paid: '' }] : [];
   }
+  /** Every member the group has now, in the order of Members (LEDGER-50.3). */
+  const everyone = (groupId: string | undefined) =>
+    groups
+      .find((item) => item.id === groupId)
+      ?.members.map((member) => member.id) ?? [];
   const [initial] = useState(() => {
     const groupId = groupLocked ? expense.spaceId : initialGroupId;
     const spaceId = groupId ?? identity.personalSpaceId;
@@ -166,7 +184,19 @@ export function useExpenseForm({
         : yourPayer(groupId),
       participants: groupLocked
         ? expense.shares.map((share) => share.participant)
-        : ([] as string[]),
+        : everyone(groupId),
+      // The way chosen, which a group's expense opens with (LEDGER-55.3). While it is
+      // undefined, the expense had no way and none was chosen from the list since.
+      way: groupLocked ? split?.way : ('equally' as SplitWay | undefined),
+      // The text of each sharer's percentage field, by their ID (LEDGER-283.1).
+      percentages: Object.fromEntries(
+        groupLocked && split
+          ? split.percentages.map((percentage, index) => [
+              expense.shares[index].participant,
+              String(percentage),
+            ])
+          : [],
+      ) as Record<string, string>,
       currency: expense?.currency ?? defaultCurrency(),
       amount: expense
         ? formatAmount(expense.amountMinor, expense.currency)!
@@ -194,6 +224,63 @@ export function useExpenseForm({
   const [openedPayments] = useState(() =>
     payerPayments(amountOf(initial), initial.payers, initial.currency),
   );
+  /**
+   * The form's way (LEDGER-55.3): the one chosen, or for an expense that had none, still
+   * none while the amount and the people are the ones it opened with, and Equally otherwise.
+   */
+  function wayOf(draft: Draft): SplitWay | undefined {
+    if (draft.way) return draft.way;
+    const stored = opened.expense!;
+    return amountOf(draft) === stored.amountMinor &&
+      draft.participants.length === stored.shares.length &&
+      stored.shares.every((share) =>
+        draft.participants.includes(share.participant),
+      )
+      ? undefined
+      : 'equally';
+  }
+  /** A sharer's percentage: 0 for an empty field, undefined for text that is none. */
+  const percentageOf = (draft: Draft, id: string) =>
+    typedPercentage(draft.percentages[id] ?? '');
+  /** Each sharer's percentage, in the split's order. */
+  const percentagesOf = (draft: Draft) =>
+    draft.participants.map((id) => percentageOf(draft, id));
+  /**
+   * What the form splits the amount by (LEDGER-284.1): undefined while a percentage field
+   * holds text that is no percentage.
+   */
+  function splitBy(draft: Draft): SplitBy | undefined {
+    const { participants } = draft;
+    const way = wayOf(draft);
+    if (way === 'equally') return { participants };
+    if (way === 'percentage') {
+      const percentages = percentagesOf(draft);
+      return percentages.includes(undefined)
+        ? undefined
+        : { participants, percentages: percentages as number[] };
+    }
+    // No way: the shares the expense opened with, in the split's order.
+    return {
+      shares: participants.map((id) =>
+        opened.expense!.shares.find((share) => share.participant === id)!,
+      ),
+    };
+  }
+  /** The form's way, what it splits by, and each sharer's share when it gives one. */
+  function splitOf(draft: Draft) {
+    const amountMinor = amountOf(draft);
+    const by = splitBy(draft);
+    return {
+      way: wayOf(draft),
+      by,
+      shares:
+        amountMinor === undefined || !by
+          ? undefined
+          : splitShares(amountMinor, by),
+    };
+  }
+  /** What the form opened with of the split. */
+  const [openedSplit] = useState(() => splitOf(initial));
   const [form, setForm] = useState(initial);
   // What the form holds now, which Add and Save save. `form` can be older: when the
   // phone is busy, the keys typed or the choice made just before Add or Save reach
@@ -216,7 +303,7 @@ export function useExpenseForm({
   }, []);
 
   // A former member among the people who pay or share the expense locks its money
-  // (LEDGER-60.2). A stored payment of 0 makes nobody a payer (LEDGER-55.2).
+  // (LEDGER-60.3). A stored payment of 0 makes nobody a payer (LEDGER-55.3).
   const financialLocked =
     groupLocked &&
     [
@@ -240,6 +327,7 @@ export function useExpenseForm({
       spaceCategories.find(isUncategorizedCategory)!;
     const amountMinor = amountOf(draft);
     const payments = payerPayments(amountMinor, draft.payers, initial.currency);
+    const { way, by, shares } = splitOf(draft);
     const dirty =
       draft.amount.trim() !== initial.amount.trim() ||
       draft.title.trim() !== initial.title.trim() ||
@@ -252,7 +340,7 @@ export function useExpenseForm({
       draft.payers.some(
         (payer) => !initial.payers.some((first) => first.id === payer.id),
       ) ||
-      // Who pays how much, however it is typed (LEDGER-59.2).
+      // Who pays how much, however it is typed (LEDGER-59.3).
       holdsNoAmount(draft.payers, initial.currency) ||
       !!payments?.some(
         ({ participant, amountMinor: paid }) =>
@@ -261,9 +349,24 @@ export function useExpenseForm({
             .amountMinor,
       ) ||
       draft.participants.length !== initial.participants.length ||
-      draft.participants.some((id) => !initial.participants.includes(id));
+      draft.participants.some((id) => !initial.participants.includes(id)) ||
+      // The way, each sharer's percentage however it is typed, and what each sharer's
+      // share comes to (LEDGER-59.3). Text left in the fields counts only by percentage.
+      way !== openedSplit.way ||
+      (way === 'percentage' &&
+        (!by ||
+          draft.participants.some(
+            (id) => percentageOf(draft, id) !== percentageOf(initial, id),
+          ))) ||
+      !!shares?.some(
+        (share) =>
+          share.amountMinor !==
+          openedSplit.shares?.find(
+            (first) => first.participant === share.participant,
+          )?.amountMinor,
+      );
     // While the money is locked, a save keeps the stored amount, payments and shares, so
-    // nothing typed for them holds it back (LEDGER-60.2).
+    // nothing typed for them holds it back (LEDGER-60.3).
     const savedAmountMinor = financialLocked
       ? expense.amountMinor
       : amountMinor;
@@ -274,7 +377,8 @@ export function useExpenseForm({
       (financialLocked ||
         !draft.split ||
         (!!draft.groupId &&
-          draft.participants.length > 0 &&
+          // Somebody shares it, and their way gives each a share (LEDGER-53.1, LEDGER-285.1).
+          !!shares &&
           // Somebody pays, and what they pay adds up to the amount (LEDGER-53.1, LEDGER-251.1).
           !!payments &&
           paidTotal(payments) === amountMinor));
@@ -286,6 +390,9 @@ export function useExpenseForm({
       amountMinor,
       savedAmountMinor,
       payments,
+      way,
+      by,
+      shares,
       canSave,
     };
   }
@@ -297,28 +404,84 @@ export function useExpenseForm({
     dirty,
     amountMinor,
     payments,
+    way,
+    by,
+    shares,
     canSave,
   } = derive(form);
   const group = groups.find((item) => item.id === form.groupId);
   const members = group?.members ?? [];
   const memberName = (member: GroupMember) =>
     member.name + (member.userId === identity.userId ? ' (You)' : '');
-  // A payer's name on the form. One who left the group while New Expense was open is
-  // in neither list, and keeps the ID.
-  const payerNames = new Map(form.payers.map(({ id }) => [id, id]));
+  // A payer's or a sharer's name on the form. One who left the group while New Expense was
+  // open is in neither list, and keeps the ID.
+  const names = new Map(
+    [...form.payers.map(({ id }) => id), ...form.participants].map((id) => [
+      id,
+      id,
+    ]),
+  );
   for (const member of [...members, ...formerMembers])
-    payerNames.set(member.id, memberName(member));
+    names.set(member.id, memberName(member));
   // The payers as the form names them, each with what their empty field hints: what they
   // pay now (LEDGER-249.1).
   const payers = form.payers.map(({ id, paid }, index) => ({
     id,
-    name: payerNames.get(id)!,
+    name: names.get(id)!,
     paid,
     hint:
       paid === '' && payments
         ? formatAmount(payments[index].amountMinor, initial.currency)
         : undefined,
   }));
+  // Whether the split is between exactly the group's members of now (LEDGER-47.3).
+  const splitsEveryone =
+    !!group &&
+    form.participants.length === members.length &&
+    members.every((member) => form.participants.includes(member.id));
+  // The sharers as the form names them, each with the text of their percentage field.
+  const sharers = form.participants.map((id) => ({
+    id,
+    name: names.get(id)!,
+    percentage: form.percentages[id] ?? '',
+  }));
+  // What the percentages add up to while that is not 100 (LEDGER-285.1): nothing while a
+  // field holds text that is no percentage, which has no sum.
+  const percentageSum =
+    way === 'percentage' && by && form.participants.length > 0
+      ? percentagesOf(form).reduce<number>((sum, part) => sum + part!, 0)
+      : 100;
+  const percentageNotice =
+    percentageSum === 100
+      ? undefined
+      : `The percentages add up to ${percentageSum}%, not 100%.`;
+  // RESULT (LEDGER-286.1): each sharer, then each payer outside the split who pays
+  // something, with their share and what paying less it comes to, in Balances' words.
+  const result =
+    group && payments && shares && paidTotal(payments) === amountMinor
+      ? [
+          ...shares,
+          ...payments
+            .filter(
+              (payment) =>
+                payment.amountMinor !== 0 &&
+                !form.participants.includes(payment.participant),
+            )
+            .map(({ participant }) => ({ participant, amountMinor: 0 })),
+        ].map(({ participant, amountMinor: share }) => ({
+          id: participant,
+          name: names.get(participant)!,
+          share: formatCurrency(share, initial.currency, locale),
+          balance: formatBalance(
+            BigInt(
+              (payments.find((payment) => payment.participant === participant)
+                ?.amountMinor ?? 0) - share,
+            ),
+            initial.currency,
+            locale,
+          ),
+        }))
+      : undefined;
   // By how much what the payers pay misses the amount (LEDGER-251.1).
   const paidOff =
     payments && form.payers.length > 1 ? paidTotal(payments) - amountMinor! : 0;
@@ -417,7 +580,10 @@ export function useExpenseForm({
       fallbackCategoryId: matching.id,
       follows,
       payers: yourPayer(groupId),
-      participants: [],
+      // Everyone shares it equally, and nothing typed for another group is kept (LEDGER-50.3).
+      participants: everyone(groupId),
+      way: 'equally',
+      percentages: {},
     };
     if (follows) next.categoryId = categoryForTitle(next).id;
     update(() => next);
@@ -460,11 +626,31 @@ export function useExpenseForm({
 
   function toggleParticipant(id: string) {
     if (savingRef.current || financialLocked) return;
+    update((previous) => {
+      // What was typed for a person goes when they leave the split (LEDGER-283.1).
+      const percentages = { ...previous.percentages };
+      delete percentages[id];
+      return {
+        ...previous,
+        participants: previous.participants.includes(id)
+          ? previous.participants.filter((item) => item !== id)
+          : [...previous.participants, id],
+        percentages,
+      };
+    });
+  }
+
+  /** Chooses a way from the Split list (LEDGER-282.1). */
+  function chooseWay(chosen: SplitWay) {
+    if (savingRef.current || financialLocked) return;
+    update((previous) => ({ ...previous, way: chosen }));
+  }
+
+  function changePercentage(id: string, text: string) {
+    if (savingRef.current || financialLocked) return;
     update((previous) => ({
       ...previous,
-      participants: previous.participants.includes(id)
-        ? previous.participants.filter((item) => item !== id)
-        : [...previous.participants, id],
+      percentages: { ...previous.percentages, [id]: text },
     }));
   }
 
@@ -514,7 +700,7 @@ export function useExpenseForm({
       latest.savedAmountMinor === undefined
     )
       return;
-    // A payer who pays 0 is not stored (LEDGER-54.2). Locked money is kept as it is stored.
+    // A payer who pays 0 is not stored (LEDGER-54.3). Locked money is kept as it is stored.
     const paid = (financialLocked ? expense.payments : latest.payments!).filter(
       (payment) => payment.amountMinor !== 0,
     );
@@ -548,7 +734,8 @@ export function useExpenseForm({
           ? {
               groupId: draft.groupId!,
               payments: paid,
-              participants: draft.participants,
+              // Locked money is kept whatever the form holds.
+              ...(latest.by ?? { participants: draft.participants }),
             }
           : undefined,
         opened.units,
@@ -592,6 +779,12 @@ export function useExpenseForm({
     members,
     payers,
     paidNotice,
+    splitsEveryone,
+    wayName: way ? WAY_NAMES[way] : 'not selected',
+    way,
+    sharers,
+    percentageNotice,
+    result,
     category,
     spaceCategories,
     groupLocked,
@@ -605,6 +798,8 @@ export function useExpenseForm({
     togglePayer,
     changePaid,
     toggleParticipant,
+    chooseWay,
+    changePercentage,
     addCategory,
     close,
     save,

@@ -20,6 +20,7 @@ import { useDisplayLocale } from '../ui/use-display-locale';
 import { participantName } from './expense-card';
 import { formatExpenseDate } from './format-date';
 import { DuplicateBlock, ReviewBlock } from './review-block';
+import { WAY_NAMES } from './split';
 import {
   useExpenseAndDuplicate,
   type ExpensePlace,
@@ -37,7 +38,7 @@ const IN_TRASH: Record<Exclude<ExpensePlace, 'out'>, string> = {
 /**
  * An expense's details, or with `trashed` the read-only details of one in the trash: a
  * personal expense from Trash (LEDGER-78.5) or a group expense from its group's Deleted
- * Expenses (LEDGER-242.1).
+ * Expenses (LEDGER-242.2).
  */
 export function ExpenseScreen({
   trashed,
@@ -293,6 +294,33 @@ export function ExpenseScreen({
                     </GroupedSection>
                   </View>
                 ))}
+                {expense.split && (
+                  <>
+                    <Text style={[styles.heading, { color: colors.textMuted }]}>
+                      HOW IT WAS SPLIT
+                    </Text>
+                    <GroupedSection>
+                      <DetailRow
+                        label="Split"
+                        value={WAY_NAMES[expense.split.way]}
+                      />
+                      {expense.split.percentages.map((percentage, index) => {
+                        const { participant } = expense.shares[index];
+                        return (
+                          <DetailRow
+                            key={participant}
+                            label={participantName(
+                              expense,
+                              participant,
+                              userId,
+                            )}
+                            value={`${percentage}%`}
+                          />
+                        );
+                      })}
+                    </GroupedSection>
+                  </>
+                )}
               </>
             )}
             {expense.group && (

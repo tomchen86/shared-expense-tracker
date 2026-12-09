@@ -58,7 +58,7 @@ const schemaOf = async (executor: SqlExecutor) =>
     ),
   );
 
-/** One row for each thing in the file that breaks a bookkeeping rule the schema cannot express (BACKUP-16.2). */
+/** One row for each thing in the file that breaks a bookkeeping rule the schema cannot express (BACKUP-16.4). */
 const BROKEN_RULES = `
   SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM local_identity)
   UNION ALL
@@ -82,7 +82,18 @@ const BROKEN_RULES = `
     WHERE amountMinor <> (
         SELECT COALESCE(SUM(amountMinor), 0) FROM expense_payments WHERE expenseId = expenses.id)
       OR amountMinor <> (
-        SELECT COALESCE(SUM(amountMinor), 0) FROM expense_shares WHERE expenseId = expenses.id)`;
+        SELECT COALESCE(SUM(amountMinor), 0) FROM expense_shares WHERE expenseId = expenses.id)
+  UNION ALL
+  SELECT 1 FROM expense_splits AS split
+    WHERE split.way = 'percentage' AND (
+      (SELECT COALESCE(SUM(percentage), 0) FROM expense_split_percentages
+        WHERE expenseId = split.expenseId) <> 100
+      OR EXISTS (SELECT 1 FROM expense_shares AS share
+        WHERE share.expenseId = split.expenseId AND share.participant NOT IN (
+          SELECT participant FROM expense_split_percentages WHERE expenseId = split.expenseId))
+      OR EXISTS (SELECT 1 FROM expense_split_percentages AS typed
+        WHERE typed.expenseId = split.expenseId AND typed.participant NOT IN (
+          SELECT participant FROM expense_shares WHERE expenseId = split.expenseId)))`;
 
 /**
  * Whether the phone holds the group key of its own key epoch for the ledger and lacks the

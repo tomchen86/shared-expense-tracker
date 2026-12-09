@@ -3,6 +3,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import {
   formatCurrency,
+  splitEvenly,
   type Share,
   type SyncMoney,
 } from '@shared-expense/domain';
@@ -14,11 +15,12 @@ import { useDisplayLocale } from '../ui/use-display-locale';
 import { participantName } from './expense-card';
 import { keepCurrentMoney, restoreOwnMoney } from './review';
 import { POSSIBLE_DUPLICATE, REPLACED, ReviewIcon } from './review-mark';
+import { sameShares } from './split';
 import type { ExpenseView } from './use-expenses';
 import { fontSizes } from '../ui/sizes';
 
 /**
- * The mark's block above the details of an expense that needs review (LEDGER-152.2): the
+ * The mark's block above the details of an expense that needs review (LEDGER-152.3): the
  * money the expense has now beside the money the user entered, and the two ways to settle
  * it (LEDGER-153.1, LEDGER-154.1).
  */
@@ -132,8 +134,9 @@ async function saveReviewChoice(save: () => Promise<void>) {
 
 /**
  * The two lines that name who paid and who shares an amount group. With `locale`, each
- * payer's name is followed by what they paid once two or more payments are in the group
- * (LEDGER-152.2); without it the lines hold names only (LEDGER-157.1).
+ * payer's name is followed by what they paid once two or more payments are in the group,
+ * and each sharer's by their share when the shares are no even split of the amount in
+ * their order (LEDGER-152.3); without it the lines hold names only (LEDGER-157.1).
  */
 export function moneyPeople(
   money: SyncMoney,
@@ -142,6 +145,12 @@ export function moneyPeople(
   locale?: string,
 ) {
   const amounts = locale !== undefined && money.payments.length > 1;
+  const even = splitEvenly(
+    money.amountMinor,
+    money.shares.map((share) => share.participant),
+  );
+  const uneven =
+    locale !== undefined && !(even && sameShares(even, money.shares));
   const names = (allocations: readonly Share<string>[], paid: boolean) =>
     allocations
       .map(
@@ -154,7 +163,7 @@ export function moneyPeople(
       .join(', ');
   return [
     `Paid by ${names(money.payments, amounts)}`,
-    `Split between ${names(money.shares, false)}`,
+    `Split between ${names(money.shares, uneven)}`,
   ];
 }
 

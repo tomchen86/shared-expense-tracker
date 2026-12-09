@@ -26,7 +26,7 @@ export function PayerFields({
   payers: { id: string; name: string; paid: string; hint?: string }[];
   notice?: string;
   disabled: boolean;
-  /** Gives the cursor back to the field that had it when it left the form (LEDGER-100.2). */
+  /** Gives the cursor back to the field that had it when it left the form (LEDGER-100.3). */
   cursor: PayerCursor;
   onChange: (id: string, paid: string) => void;
 }) {
