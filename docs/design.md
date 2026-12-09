@@ -1,0 +1,82 @@
+# 設計
+
+iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份文件記三件事：
+
+- 每個畫面、每個共用元件對照哪個原廠畫面，以及看那個畫面時的 iOS 版本。
+- 哪些地方因為需求而和原廠不同。
+- 哪些還沒有對照，寫「未定」。
+
+這裡不記：
+
+- 數值。顏色在 `apps/mobile/src/ui/theme.ios.ts` 和 `theme.ts`（ADR-0054），字級和圓角在 `apps/mobile/src/ui/sizes.ts`（ADR-0057），其他數值在各畫面的程式碼。
+- 畫面要顯示什麼。那是 spec 的事；這份文件和 spec 不一致時，以 spec 為準，改這份文件。
+- 截圖。這個 repo 是公開的，原廠 app 和手機的截圖放在 repo 外面。「參考檔」一欄是 owner 的參考資料夾 `2026-12-08-stock-app-references` 裡的檔名；沒有那個資料夾時，照「對照」一欄在模擬器上打開同一個畫面。
+- Android。ADR-0056 沒有決定 Android 照什麼。
+
+改了外觀，或在 `apps/mobile/src/ui/` 加了共用元件，就在同一個 PR 更新這份文件。
+
+## Token
+
+| 種類 | 定義在哪裡 | 對照 |
+| --- | --- | --- |
+| 顏色 | `theme.ios.ts`：每個顏色都是系統的語意顏色（ADR-0054） | 系統的語意顏色 |
+| 字級 | `sizes.ts` 的 `fontSizes`（ADR-0057）。用 iOS 文字樣式命名的是原廠的字級；用 Material 3 樣式命名的（例如 `labelLarge`）只有 Android 的檔案用；用用途命名的（例如 `cardTitle`）是和原廠不同的地方 | iOS 的文字樣式，預設文字大小 |
+| 圓角 | `sizes.ts` 的 `radii`（ADR-0057），用它圓的東西命名 | 未定 |
+| 間距 | 各畫面自己的樣式，沒有共用的定義 | 未定 |
+
+## 畫面
+
+| 我們的畫面 | 對照的原廠畫面 | iOS 版本 | 參考檔 |
+| --- | --- | --- | --- |
+| Groups 根畫面 | Reminders 的首頁 | 27.2.1 | `ios27-groups-list__reminders-home-dark.jpg` |
+| 空的清單和 + 按鈕 | Reminders 裡一個空的列表 | 26.5 | `sim26-empty-list-and-add-button__reminders-empty-list.png` |
+| Settings 根畫面 | Settings 的首頁 | 26.5 | `sim26-settings__settings-root.png` |
+| Manage Categories（調整順序） | Settings › General › Language & Region | 26.5 | `sim26-reorder-list-and-value-rows__settings-language-region.png` |
+| New Expense、Edit Expense | Calendar 的 New Event | 26.5、27.2.1 | `sim26-new-expense-form__calendar-new-event.png`、`sim26-new-expense-form__calendar-new-event-keyboard.png`、`ios27-new-expense-form__calendar-new-event-dark.jpg` |
+| Members | Contacts 的聯絡人列表 | 26.5 | `sim26-members-list-and-bottom-search__contacts-list.png` |
+| Filters 的金額範圍 | Health › Add Data。原廠 app 裡沒有找到輸入數字範圍的畫面，這是最接近的數字輸入 | 26.5 | `sim26-amount-entry__health-add-data-dark.png` |
+| 其他畫面 | 未定 | | |
+
+各功能資料夾裡自己畫的列和卡片（`ledger/`、`groups/`、`categories/`、`sharing/`、`shell/`）跟著它所在的畫面。
+
+## 共用元件
+
+`apps/mobile/src/ui/` 裡畫面直接用的元件，在 iOS 上的畫法。只給別的元件用的檔案、hook 和 Android 專用的檔案不列。
+
+| 元件 | iOS 上誰畫 | 對照的原廠畫面（iOS 版本） | 需求 |
+| --- | --- | --- | --- |
+| 分頁列（`app/(tabs)/_layout.tsx`） | 系統 | 未定 | SHELL-6.1 |
+| `HeaderActions` | 系統 | 未定 | SHELL-47.2 |
+| `HeaderSearch` | 系統 | 未定 | SHELL-73.2 |
+| `PeriodName` | 自己畫，上面疊一個看不見的系統選單 | 未定 | |
+| `PeriodPicker` | 系統（SwiftUI） | 未定 | |
+| 篩選膠囊（`CapsuleMenu`、`AmountCapsule`、`CapsuleButton`） | 膠囊自己畫，上面疊系統的選單和小視窗（SwiftUI） | 未定 | LEDGER-145.2 |
+| `Sheet`、`formPresentation` | 系統 | Calendar 的 New Event（26.5、27.2.1） | SHELL-66.2、SHELL-67.2 |
+| `showActionMenu` | 系統 | 未定 | |
+| `useFilterNamePrompt` | 系統 | 未定 | |
+| `BottomNotice` | 自己畫，底是 `GlassSurface` | 未定 | |
+| `MenuField` | 列自己畫，上面疊一個看不見的系統選單（SwiftUI） | Calendar 的 New Event 裡的 Calendar 選單（26.5），參考檔 `sim26-picker-menu-in-form__calendar-calendar-menu.png` | |
+| `DateField` | 標籤自己畫，日期是系統（SwiftUI） | 未定 | |
+| `DateRange` | 兩個 `DateField` 並排 | 未定 | |
+| `SegmentedControl` | 系統（SwiftUI） | 未定 | |
+| `AppearancePicker` | 系統（SwiftUI） | 未定 | SHELL-27.2 |
+| `AddButton` | 自己畫，底是 `GlassSurface` | Reminders 裡一個空的列表（26.5） | SHELL-41.1、SHELL-42.1、SHELL-44.1、SHELL-45.1 |
+| `SwipeAction` | 自己畫 | 未定 | SHELL-69.1、SHELL-70.1 |
+| `InviteAction` | React Native 的 `Button` | 未定 | |
+| `GroupedSection` | 自己畫 | Settings 的首頁的區塊（26.5） | SHELL-35.1、SHELL-36.1 |
+| `GlassSurface` | 系統 | 未定 | SHELL-36.1 |
+| `FadeText` | 自己畫 | 沒有：原廠顯示「…」 | SHELL-68.1 |
+| `CategoryChart` | 自己畫 | 未定 | |
+| `QrCode` | 自己畫 | 未定 | |
+
+## 因為需求而和原廠不同的地方
+
+要改這些，先改需求。
+
+| 我們 | 原廠 | 需求 |
+| --- | --- | --- |
+| Settings 根畫面的 PROFILE 和 APP 區塊用毛玻璃；「降低透明度」開著時是不透明的顏色 | Settings 的區塊是不透明的顏色 | SHELL-35.1、SHELL-36.1 |
+| + 按鈕在畫面底部的正中間 | Reminders 放在右下角，Contacts 放在底部搜尋列的旁邊，Calendar 放在上方的工具列 | SHELL-41.1 |
+| Sheet 的初始高度貼合內容 | Calendar 的 New Event 一打開就是整個高度 | SHELL-66.2 |
+| 只佔一行、放不下的文字在尾端漸層消失 | 顯示「…」 | SHELL-68.1 |
+| 支出表單打開時沒有欄位取得焦點，按了欄位鍵盤才出現 | Calendar 的 New Event 一打開，標題欄位就有焦點，鍵盤也出現 | 沒有需求；owner 的要求 |
