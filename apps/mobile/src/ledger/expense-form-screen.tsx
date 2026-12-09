@@ -18,6 +18,7 @@ import { MenuField } from '../ui/menu-field';
 import { useThemeColors } from '../ui/theme';
 import { useKeyboardScroll } from '../ui/use-keyboard-scroll';
 import { useSheetScroll } from '../ui/use-sheet-scroll';
+import { StoreField, StoreSheet } from './store-field';
 import {
   useExpenseForm,
   useExpenseFormData,
@@ -83,6 +84,7 @@ function ExpenseEditor(props: ExpenseFormProps) {
   const editor = useExpenseForm(props);
   const { form, saving, currency, financialLocked, change } = editor;
   const [addingCategory, setAddingCategory] = useState(false);
+  const [searchingStore, setSearchingStore] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
   const inputStyle = [styles.input, { color: colors.text }];
   return (
@@ -141,6 +143,10 @@ function ExpenseEditor(props: ExpenseFormProps) {
               and split can't be changed here. Other details can still be saved.
             </Text>
           )}
+          <StoreField
+            editor={editor}
+            onSearch={() => setSearchingStore(true)}
+          />
         </GroupedSection>
         <GroupedSection style={styles.section}>
           <CategoryField
@@ -187,6 +193,16 @@ function ExpenseEditor(props: ExpenseFormProps) {
             await editor.addCategory(input);
             setAddingCategory(false);
           }}
+        />
+      )}
+      {searchingStore && (
+        <StoreSheet
+          recent={editor.recentStores}
+          onPick={(store) => {
+            editor.chooseStore(store);
+            setSearchingStore(false);
+          }}
+          onCancel={() => setSearchingStore(false)}
         />
       )}
     </>
