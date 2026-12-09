@@ -525,7 +525,7 @@ IF 使用者選的資料庫檔裡，除了 app 的 migration 建出來的表和�
 
 ### Requirement: BACKUP-16.6 內容違反規則的匯出檔不寫入
 
-IF 匯出檔的內容違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。還款的規則見 BACKUP-31.1，存著的分法是 By amount 的支出另外有 BACKUP-35.1 的規則；其他內容的規則只有這些：資料庫自己的限制都成立，也就是每張表的 CHECK、NOT NULL、UNIQUE、主鍵和 foreign key；有本機身分；每個分類和每筆支出所屬的空間，是本機身分的個人空間或匯出檔裡的一個群組；個人空間的支出，付款和分攤都記在個人 participant 下；不是共同帳本的群組的支出，付款和分攤都記在那個群組的成員下，前成員也算；每筆支出的付款加總和分攤加總都等於它的金額；存著的分法是 By percentage 的支出（LEDGER-287.2），每位分攤的人各有一個百分比，沒有記在別人下面的百分比，每個百分比都是 0 到 100 的整數，加起來是 100；每筆支出的幣別是支援的幣別（LEDGER-1.1）；每筆支出的日期是有效的支出日期（LEDGER-9.1）；每筆支出的店家（LEDGER-252.2）有的話，店名不是空的，有地址時地址不是空的，緯度和經度兩個都有或都沒有，緯度是 −90 到 90、經度是 −180 到 180 的數字，沒有店名時也沒有地址和位置。匯出檔裡的共同帳本的支出，付款和分攤記在誰下面都不算違反規則，其他規則照舊：套用事件之後，它們可以記在這支手機上不是那個群組成員的 ID 下（ADR-0021），這樣的手機匯出的檔案也要匯得回去（ADR-0025）。
+IF 匯出檔的內容違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。還款的規則見 BACKUP-31.1，存著的分法是 By amount 的支出另外有 BACKUP-35.2 的規則；其他內容的規則只有這些：資料庫自己的限制都成立，也就是每張表的 CHECK、NOT NULL、UNIQUE、主鍵和 foreign key；有本機身分；每個分類和每筆支出所屬的空間，是本機身分的個人空間或匯出檔裡的一個群組；個人空間的支出，付款和分攤都記在個人 participant 下；不是共同帳本的群組的支出，付款和分攤都記在那個群組的成員下，前成員也算；每筆支出的付款加總和分攤加總都等於它的金額；存著的分法是 By percentage 的支出（LEDGER-287.2），每位分攤的人各有一個百分比，沒有記在別人下面的百分比，每個百分比都是 0 到 100 的整數，加起來是 100；每筆支出的幣別是支援的幣別（LEDGER-1.1）；每筆支出的日期是有效的支出日期（LEDGER-9.1）；每筆支出的店家（LEDGER-252.2）有的話，店名不是空的，有地址時地址不是空的，緯度和經度兩個都有或都沒有，緯度是 −90 到 90、經度是 −180 到 180 的數字，沒有店名時也沒有地址和位置。匯出檔裡的共同帳本的支出，付款和分攤記在誰下面都不算違反規則，其他規則照舊：套用事件之後，它們可以記在這支手機上不是那個群組成員的 ID 下（ADR-0021），這樣的手機匯出的檔案也要匯得回去（ADR-0025）。
 
 #### Scenario: 分攤加起來不等於金額
 
@@ -617,9 +617,9 @@ IF 匯出檔的內容違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 �
 - **WHEN** 匯出檔裡 By percentage 的 Lunch 存著的百分比被改成 70 和 20；或 Casey 的百分比被改記在一個不是它分攤的人的 ID 下
 - **THEN** 跳出「Unable to Import Data」，本機資料不變
 
-### Requirement: BACKUP-35.1 By amount 的分法違反規則的匯出檔不寫入
+### Requirement: BACKUP-35.2 By amount 的分法違反規則的匯出檔不寫入
 
-IF 匯出檔裡有一筆支出存著的分法是 By amount（ledger 的 LEDGER-287.2），而跟著它存的東西違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。規則是：每個存著的分攤的金額記在這筆支出的一位分攤的人下面，每位最多一個，是 1 到 999,999,999,999 的整數，加起來不超過這筆支出的金額；存著的 Left over 的分法是 Shared equally、By percentage 或 In proportion；是 Shared equally 時，存著分 Left over 的人都是這筆支出的分攤的人，而且不是每一位分攤的人都在裡面，因為每一位都分時不存人；是 By percentage 時，每位分攤的人各有一個 Left over 的百分比，沒有記在別人下面的，每個都是 0 到 100 的整數，加起來是 100。這些規則不拿分攤和分法相比：分攤不是照存著的分法算出來的支出也匯得進去（ADR-0058）。分攤的人是前成員不算違反規則；匯出檔裡的共同帳本的支出，分攤可以記在不是那個群組成員的 ID 下（BACKUP-16.6），分法裡的人也只要是這筆支出的分攤的人。
+IF 匯出檔裡有一筆支出存著的分法是 By amount（ledger 的 LEDGER-287.2），而跟著它存的東西違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。規則是：這筆支出沒有同時存著另一種分法（Equally 或 By percentage）；每個存著的分攤的金額記在這筆支出的一位分攤的人下面，每位最多一個，是 1 到 999,999,999,999 的整數，加起來不超過這筆支出的金額；存著的 Left over 的分法是 Shared equally、By percentage 或 In proportion；是 Shared equally 時，存著分 Left over 的人都是這筆支出的分攤的人，而且不是每一位分攤的人都在裡面，因為每一位都分時不存人；是 By percentage 時，每位分攤的人各有一個 Left over 的百分比，空著的算沒有；不分攤的人下面不存百分比，空著的也不行；每個都是 0 到 100 的整數，加起來是 100。存著的 Left over 的分法用不到的東西不算違反規則，也就是 Shared equally 時跟著分 Left over 的人存的百分比，和 In proportion 時存著的分 Left over 的人和百分比：這樣的檔案匯得進去，the mobile app 不看它們，下一次儲存這筆支出時把它們拿掉。這些規則不拿分攤和分法相比：分攤不是照存著的分法算出來的支出也匯得進去（ADR-0058）。分攤的人是前成員不算違反規則；匯出檔裡的共同帳本的支出，分攤可以記在不是那個群組成員的 ID 下（BACKUP-16.6），分法裡的人也只要是這筆支出的分攤的人。
 
 #### Scenario: 有前成員
 
@@ -640,6 +640,21 @@ IF 匯出檔裡有一筆支出存著的分法是 By amount（ledger 的 LEDGER-2
 
 - **WHEN** 匯出檔裡分給 Taylor 和 Casey、存成 By amount、Taylor 20、Left over 是 By percentage、60 和 40 的 Lunch，分攤多了一筆記在 Blake 下面的 0
 - **THEN** Blake 在檔案裡沒有 Left over 的百分比時，跳出「Unable to Import Data」，本機資料不變；多出來的那筆分攤自己帶著 0 的百分比時，檔案沒有違反規則，匯入之後 Lunch 的明細在「Left over $80.01」和「By percentage」下面是 Taylor (You)「60%」、Casey「40%」和 Blake「0%」
+
+#### Scenario: Left over 的百分比加起來不是 100
+
+- **WHEN** 匯出檔裡分給 Taylor 和 Casey、存成 By amount、Taylor 20、Left over 是 By percentage、60 和 40 的 Lunch，Casey 的 Left over 百分比被改成 50
+- **THEN** 跳出「Unable to Import Data」，本機資料不變
+
+#### Scenario: 一位分攤的人的 Left over 百分比被拿掉或空著
+
+- **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By amount、Taylor 20、Left over 是 By percentage、60、40 和空著的 Lunch，Blake 存著的 0 被拿掉，剩下的仍加起來是 100；或 Blake 存著的 0 被改成空的
+- **THEN** 跳出「Unable to Import Data」，本機資料不變
+
+#### Scenario: 同一筆支出還存著另一種分法
+
+- **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By amount、Taylor 20 的 Lunch，被加上存著的分法 Equally
+- **THEN** 跳出「Unable to Import Data」，本機資料不變
 
 #### Scenario: Left over 的百分比記在不分攤的人下面
 
