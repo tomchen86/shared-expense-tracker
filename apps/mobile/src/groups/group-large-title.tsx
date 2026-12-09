@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { FadeText } from '../ui/fade-text';
 import { useThemeColors } from '../ui/theme';
+import { fontSizes } from '../ui/sizes';
 
 /** Whether the large title has scrolled out of view, at which point the bar shows the name. */
 export function useLargeTitleScroll() {
@@ -71,5 +72,5 @@ export function GroupLargeTitle({
 
 const styles = StyleSheet.create({
   button: { marginLeft: -4, marginTop: -16, marginBottom: 16 },
-  title: { fontSize: 34, fontWeight: '700' },
+  title: { fontSize: fontSizes.largeTitle, fontWeight: '700' },
 });

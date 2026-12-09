@@ -28,6 +28,7 @@ import {
 } from '@expo/ui/swift-ui/modifiers';
 import type { PeriodPickerProps } from './period-picker';
 import { useThemeColors } from './theme';
+import { fontSizes } from './sizes';
 
 const sheetTitle = [
   navigationTitle('Period'),
@@ -213,7 +214,7 @@ export function PeriodPicker({
 }
 
 const styles = StyleSheet.create({
-  name: { fontSize: 20, fontWeight: '700' },
+  name: { fontSize: fontSizes.title3, fontWeight: '700' },
   nameButton: {
     minHeight: 44,
     flexDirection: 'row',

@@ -13,6 +13,7 @@ import { GroupedSection } from '../ui/grouped-section';
 import { useThemeColors } from '../ui/theme';
 import { useDisplayLocale } from '../ui/use-display-locale';
 import { useInsightsInput } from './use-insights-input';
+import { fontSizes } from '../ui/sizes';
 
 export type CategoryPeriod = { period: string } | Dates;
 
@@ -142,9 +143,9 @@ export function CategoryExpensesScreen({
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 40 },
   summary: { padding: 16, marginBottom: 20 },
-  period: { fontSize: 17, fontWeight: '600' },
-  amount: { fontSize: 28, fontWeight: '700', marginTop: 4 },
-  count: { fontSize: 15, marginTop: 4 },
+  period: { fontSize: fontSizes.body, fontWeight: '600' },
+  amount: { fontSize: fontSizes.title1, fontWeight: '700', marginTop: 4 },
+  count: { fontSize: fontSizes.subheadline, marginTop: 4 },
   message: {
     margin: 20,
     marginTop: 48,

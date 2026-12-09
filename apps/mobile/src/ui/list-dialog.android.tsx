@@ -8,6 +8,7 @@ import { clip, fillMaxWidth, Shapes } from '@expo/ui/jetpack-compose/modifiers';
 import type { HeaderAction } from './header-actions';
 import { MaterialHost } from './material.android';
 import { useThemeColors } from './theme';
+import { fontSizes } from './sizes';
 
 /**
  * Material's list dialog that a `more_vert` menu opens (SHELL-48.3): the menu's name as its
@@ -92,7 +93,7 @@ const styles = StyleSheet.create({
   // Material 3's dialog: a headline 24 dp in from its edges, then the list.
   dialog: { paddingTop: 24, paddingBottom: 18 },
   title: {
-    fontSize: 24,
+    fontSize: fontSizes.headlineSmall,
     lineHeight: 32,
     marginHorizontal: 24,
     marginBottom: 8,
@@ -101,7 +102,7 @@ const styles = StyleSheet.create({
   // Each text fills its part of a 56 dp row, so the whole row takes the press.
   label: {
     flex: 1,
-    fontSize: 16,
+    fontSize: fontSizes.bodyLarge,
     lineHeight: 24,
     letterSpacing: 0.5,
     paddingVertical: 16,
@@ -109,7 +110,7 @@ const styles = StyleSheet.create({
     paddingRight: 16,
   },
   detail: {
-    fontSize: 14,
+    fontSize: fontSizes.bodyMedium,
     lineHeight: 24,
     letterSpacing: 0.25,
     paddingVertical: 16,
@@ -117,7 +118,7 @@ const styles = StyleSheet.create({
   },
   cancel: {
     alignSelf: 'flex-end',
-    fontSize: 14,
+    fontSize: fontSizes.labelLarge,
     lineHeight: 20,
     fontWeight: '500',
     letterSpacing: 0.1,

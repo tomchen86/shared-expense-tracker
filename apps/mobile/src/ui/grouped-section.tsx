@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useThemeColors } from './theme';
+import { radii } from './sizes';
 
 export interface GroupedSectionProps {
   children: ReactNode;
@@ -17,5 +18,5 @@ export function GroupedSection({ children, style }: GroupedSectionProps) {
 }
 
 const styles = StyleSheet.create({
-  section: { borderRadius: 12, overflow: 'hidden' },
+  section: { borderRadius: radii.card, overflow: 'hidden' },
 });

@@ -35,9 +35,10 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { impactAsync, ImpactFeedbackStyle } from 'expo-haptics';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useThemeColors } from './theme';
+import { fontSizes, radii } from './sizes';
 
 /** How a card, which has a caption under its action, and a row of a list, which has none, are drawn. */
-const CARD = { width: 72, gap: 8, circle: 44, icon: 20, radius: 12 };
+const CARD = { width: 72, gap: 8, circle: 44, icon: 20, radius: radii.card };
 const LIST_ROW = { width: 60, gap: 0, circle: 36, icon: 17, radius: 0 };
 
 // Past this share of the row's width, letting go runs the action.
@@ -472,5 +473,5 @@ const styles = StyleSheet.create({
   },
   pill: { justifyContent: 'center', alignItems: 'flex-start' },
   pressed: { opacity: 0.6 },
-  caption: { fontSize: 12, textAlign: 'center' },
+  caption: { fontSize: fontSizes.caption1, textAlign: 'center' },
 });
