@@ -1,10 +1,16 @@
 import { Alert } from 'react-native';
 import {
+  alertsShown,
+  CANNOT_USE_FILE,
+  chooseFile,
   close,
   dataIn,
+  edited,
   exportData,
+  exportFrom,
   importFile,
   newPhone,
+  nextAlert,
   removePhones,
   resetPhones,
   rowsOf,
@@ -27,7 +33,8 @@ import { tapTab } from '../acceptance/shell-tabs-app';
 import type { MapCenter } from '../../src/ledger/map-search';
 
 // One export file that holds an expense with a store, one split by percentage and a
-// repayment: the import's rules for each have to pass side by side. Set up as backup-split.test.tsx is.
+// repayment: the import's rules for each have to pass side by side. Then the import's rules
+// for a split By amount that only a file made by hand breaks. Set up as backup-split.test.tsx is.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: () =>
@@ -122,4 +129,80 @@ test('imports a file that holds a store, a percentage split and a repayment', as
   expect(rowsOf(now, 'expense_splits')).toMatchObject([{ way: 'percentage' }]);
   expect(rowsOf(now, 'expense_split_percentages')).toHaveLength(2);
   expect(rowsOf(now, 'repayments')).toMatchObject([{ amountMinor: 2000 }]);
+});
+
+// Files made by hand from one that holds a Lunch split By amount between Taylor and Casey,
+// 20 for Taylor, the rest by percentage: 60 and 40.
+
+const LUNCH = "(SELECT id FROM expenses WHERE title = 'Lunch')";
+const CASEYS = `expenseId = ${LUNCH} AND participant = (SELECT id FROM group_members WHERE name = 'Casey')`;
+
+async function fileWithLunch(sql: string) {
+  const taylors = newPhone();
+  await writeData(taylors, {
+    name: 'Taylor',
+    groups: [{ name: 'Brisbane', members: ['Casey', 'Blake'] }],
+  });
+  const app = await startOn(taylors);
+  await addGroupExpense({
+    group: 'Brisbane',
+    title: 'Lunch',
+    payer: 'Casey',
+    sharers: ['Taylor (You)', 'Casey'],
+    amounts: ['20', ''],
+    leftOver: { percentages: ['60', '40'] },
+  });
+  await close(app);
+  const { file } = await exportFrom(taylors);
+  return edited(file, sql);
+}
+
+test.each([
+  [
+    'percentages of what was left over that do not add up to 100',
+    `UPDATE expense_left_over_people SET percentage = 30 WHERE ${CASEYS}`,
+  ],
+  [
+    'someone in the split with no percentage of what was left over',
+    `UPDATE expense_left_over_people SET percentage = 100
+       WHERE expenseId = ${LUNCH} AND NOT (${CASEYS});
+     DELETE FROM expense_left_over_people WHERE ${CASEYS}`,
+  ],
+  [
+    'a percentage of what was left over that is NULL',
+    `UPDATE expense_left_over_people SET percentage = 100
+       WHERE expenseId = ${LUNCH} AND NOT (${CASEYS});
+     UPDATE expense_left_over_people SET percentage = NULL WHERE ${CASEYS}`,
+  ],
+  [
+    'a second way stored for the expense',
+    `INSERT INTO expense_splits (expenseId, way) VALUES (${LUNCH}, 'equally')`,
+  ],
+])('refuses a file with %s for a split By amount', async (_what, sql) => {
+  const file = await fileWithLunch(sql);
+  const phone = newPhone();
+  await startOn(phone);
+  const before = dataIn(phone.database);
+
+  await chooseFile(file);
+
+  expect(await nextAlert(1)).toEqual(CANNOT_USE_FILE);
+  expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
+  expect(dataIn(phone.database)).toEqual(before);
+});
+
+test('imports a file whose left over people are not used by the way of what was left over', async () => {
+  const file = await fileWithLunch(
+    `UPDATE expense_splits_by_amount SET leftOver = 'proportion' WHERE expenseId = ${LUNCH}`,
+  );
+  const phone = newPhone();
+  await startOn(phone);
+
+  await importFile(file);
+
+  const now = dataIn(phone.database);
+  expect(rowsOf(now, 'expense_splits_by_amount')).toMatchObject([
+    { leftOver: 'proportion' },
+  ]);
+  expect(rowsOf(now, 'expense_left_over_people')).toHaveLength(2);
 });

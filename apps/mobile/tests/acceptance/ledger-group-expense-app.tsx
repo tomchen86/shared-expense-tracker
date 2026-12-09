@@ -66,7 +66,8 @@ import { isListControl, linesIn } from './ledger-expense-list-app';
 // as a person would, through the Groups tab (groups-app, group-details-app). They
 // add group expenses through the expense form, and read them back through the
 // ledger's listExpenses and from what the app shows. The form's lists (Select
-// Group, Who Paid?, Split Between, Split) are system menus on iOS, which the helpers read
+// Group, Who Paid?, Split Between, Split, Left Over, Shared Between) are system menus on
+// iOS, which the helpers read
 // and press through the ui/ MenuField of each row (ledger-expense-app). On Android
 // they are sheets, which may be screens of their own or views in the form: the
 // helpers find each by its title, as a navigation bar title or a header. The switch
@@ -271,7 +272,26 @@ export async function setSplit(on: boolean) {
 
 const ROWS = /^(Group|Paid by|Split between|Split), /;
 
-export type RowLabel = 'Group' | 'Paid by' | 'Split between' | 'Split';
+export type RowLabel =
+  'Group' | 'Paid by' | 'Split between' | 'Split' | 'Left over' | 'Between';
+
+/**
+ * How the names of the form's row labelled `row` start. The Left over row's label holds
+ * what is left over, as in Left over $80.01 (LEDGER-293.1), so only its first words are
+ * known.
+ */
+const rowStart = (row: RowLabel) =>
+  row === 'Left over' ? `${row} ` : `${row}, `;
+
+/**
+ * The label of the form's menu for `row`, on iOS: `row` itself, but the whole label, such
+ * as Left over $80.01, for the Left over row.
+ */
+const menuLabel = (row: RowLabel) =>
+  row === 'Left over'
+    ? (menuFields().find(({ props }) => props.label.startsWith(rowStart(row)))
+        ?.props.label ?? row)
+    : row;
 
 /** The form's Group, Paid by, Split between and Split rows, top to bottom, by their names. */
 export const splitRows = () =>
@@ -282,16 +302,19 @@ export const splitRows = () =>
 
 /** The form's row labelled `row`, such as Group: the view it draws on iOS, its button on Android. */
 export function splitRow(row: RowLabel) {
-  if (listsAreMenus()) return menuField(row).view;
+  if (listsAreMenus()) return menuField(menuLabel(row)).view;
   const found = inForm()
     .queryAllByRole('button')
-    .find((button) => nameOf(button).startsWith(`${row}, `));
+    .find((button) => nameOf(button).startsWith(rowStart(row)));
   if (found === undefined) throw new Error(`No ${row} on the form`);
   return found;
 }
 
-/** What the row says after its label, such as Brisbane for Group, Brisbane. */
-export const rowValue = (row: RowLabel) =>
+/**
+ * What the row says after its label, such as Brisbane for Group, Brisbane. Not for the
+ * Left over row, whose label changes: leftOver() gives its whole name.
+ */
+export const rowValue = (row: Exclude<RowLabel, 'Left over'>) =>
   listsAreMenus()
     ? menuField(row).props.value
     : nameOf(splitRow(row)).slice(row.length + 2);
@@ -299,19 +322,36 @@ export const rowValue = (row: RowLabel) =>
 /** Whether the row can't be pressed. */
 export const isRowDisabled = (row: RowLabel) =>
   listsAreMenus()
-    ? menuField(row).props.disabled === true
+    ? menuField(menuLabel(row)).props.disabled === true
     : isDisabled(splitRow(row));
+
+/** Whether the form shows the row labelled `row`. */
+export const hasRow = (row: RowLabel) =>
+  listsAreMenus()
+    ? menuFields().some(({ props }) =>
+        `${props.label}, `.startsWith(rowStart(row)),
+      )
+    : inForm()
+        .queryAllByRole('button')
+        .some((button) => nameOf(button).startsWith(rowStart(row)));
 
 // The lists the form opens
 
 export type ListTitle =
-  'Select Group' | 'Who Paid?' | 'Split Between' | 'Split';
+  | 'Select Group'
+  | 'Who Paid?'
+  | 'Split Between'
+  | 'Split'
+  | 'Left Over'
+  | 'Shared Between';
 
 const ROW_OF_LIST = {
   'Select Group': 'Group',
   'Who Paid?': 'Paid by',
   'Split Between': 'Split between',
   Split: 'Split',
+  'Left Over': 'Left over',
+  'Shared Between': 'Between',
 } as const;
 
 const LIST_OF_ROW: Record<RowLabel, ListTitle> = {
@@ -319,6 +359,8 @@ const LIST_OF_ROW: Record<RowLabel, ListTitle> = {
   'Paid by': 'Who Paid?',
   'Split between': 'Split Between',
   Split: 'Split',
+  'Left over': 'Left Over',
+  Between: 'Shared Between',
 };
 
 const CLOSERS: Record<ListTitle, string> = {
@@ -326,6 +368,8 @@ const CLOSERS: Record<ListTitle, string> = {
   'Who Paid?': 'Done',
   'Split Between': 'Done',
   Split: 'Cancel',
+  'Left Over': 'Cancel',
+  'Shared Between': 'Done',
 };
 
 const SCREEN = /^RNS(Modal)?Screen$/;
@@ -393,7 +437,7 @@ export const listButtons = (title: ListTitle) => [
 /** The rows of the open list, top to bottom, as [name, selected]. */
 export const listOptions = (title: ListTitle) =>
   listsAreMenus()
-    ? menuOptions(ROW_OF_LIST[title])
+    ? menuOptions(menuLabel(ROW_OF_LIST[title]))
     : within(openList(title))
         .queryAllByRole('button')
         .filter((button) => nameOf(button) !== CLOSERS[title])
@@ -401,7 +445,7 @@ export const listOptions = (title: ListTitle) =>
 
 /** Presses the row named `name` in the open list. */
 export async function pressInList(title: ListTitle, name: string) {
-  if (listsAreMenus()) return pressInMenu(ROW_OF_LIST[title], name);
+  if (listsAreMenus()) return pressInMenu(menuLabel(ROW_OF_LIST[title]), name);
   const button = within(openList(title))
     .getAllByRole('button')
     .find((candidate) => nameOf(candidate) === name);
@@ -416,7 +460,7 @@ export async function pressInList(title: ListTitle, name: string) {
  */
 export const listStaysOpen = (title: ListTitle) =>
   listsAreMenus()
-    ? menuField(ROW_OF_LIST[title]).props.multiple === true
+    ? menuField(menuLabel(ROW_OF_LIST[title])).props.multiple === true
     : isListOpen(title);
 
 /** Waits for the list: on iOS only checks that its row can open its menu. */
@@ -577,7 +621,7 @@ export async function pressSharers(...names: string[]) {
 /**
  * Makes the split start from nobody and then presses each of `names` in order, by the
  * names the list shows, such as Taylor (You): takes out everyone Split Between marks,
- * as it marks every member once a group is chosen (LEDGER-50.3), presses each name,
+ * as it marks every member once a group is chosen (LEDGER-50.4), presses each name,
  * then closes the list. A name given twice is pressed twice.
  */
 export async function chooseSharers(...names: string[]) {
@@ -586,9 +630,9 @@ export async function chooseSharers(...names: string[]) {
   await closeList('Split Between');
 }
 
-// The way to split (LEDGER-282.1) and, by percentage, each person's field (LEDGER-283.1)
+// The way to split (LEDGER-282.2) and, by percentage, each person's field (LEDGER-283.2)
 
-export type Way = 'Equally' | 'By percentage';
+export type Way = 'Equally' | 'By percentage' | 'By amount';
 
 /** Opens the Split list, chooses `way`, which closes it. */
 export async function chooseWay(way: Way) {
@@ -636,6 +680,104 @@ export const percentageNoticeText = () => {
   return notice === null ? undefined : textOf(notice);
 };
 
+// By amount: each person's amount field (LEDGER-291.1), the Left over row (LEDGER-293.1),
+// who shares what is left over (LEDGER-294.1) and each person's percentage of it
+// (LEDGER-295.1)
+
+/** The amount field of the person in the split the form names `name`, such as Taylor (You). */
+export const amountField = (name: string) =>
+  inForm().getByLabelText(`${name} amount`);
+
+/**
+ * The names of the people's amount fields on the form, top to bottom. On Android the Split
+ * row is named `Split, By amount`, so the form's rows are left out.
+ */
+export const amountFields = () =>
+  inForm()
+    .queryAllByLabelText(/ amount$/)
+    .map(nameOf)
+    .filter((name) => !ROWS.test(name));
+
+/** What the person's amount field holds. */
+export const amountText = (name: string): string =>
+  amountField(name).props.value ?? '';
+
+/** Types `text` over what the person's amount field holds. */
+export async function fillAmount(name: string, text: string) {
+  await fireEvent.changeText(amountField(name), text);
+  await settle();
+}
+
+/** Types each of `entries`, [the name the form shows, the text], into that person's amount field. */
+export async function fillAmounts(...entries: [string, string][]) {
+  for (const [name, text] of entries) await fillAmount(name, text);
+}
+
+/** The sentence under the amount fields that says by how much they are over, if it is shown. */
+export const amountNoticeText = () => {
+  const notice = inForm().queryByText(/^The split amounts are /);
+  return notice === null ? undefined : textOf(notice);
+};
+
+/**
+ * The whole name of the Left over row, such as Left over $80.01, Shared equally; undefined
+ * when the form shows no such row.
+ */
+export const leftOver = (): string | undefined => {
+  if (!hasRow('Left over')) return undefined;
+  if (!listsAreMenus()) return nameOf(splitRow('Left over'));
+  const { props } = menuField(menuLabel('Left over'));
+  return `${props.label}, ${props.value}`;
+};
+
+export type LeftOverWay = 'Shared equally' | 'By percentage' | 'In proportion';
+
+/** Opens the Left Over list, chooses `way`, which closes it. */
+export async function chooseLeftOver(way: LeftOverWay) {
+  await openRow('Left over');
+  await pressInList('Left Over', way);
+  await expectListClosed('Left Over');
+}
+
+/** Opens Shared Between, presses each of `names` in order, then closes it. */
+export async function pressLeftOverSharers(...names: string[]) {
+  await openRow('Between');
+  for (const name of names) await pressInList('Shared Between', name);
+  await closeList('Shared Between');
+}
+
+/** The names Shared Between marks, top to bottom: opens the list, reads it, then closes it. */
+export async function leftOverSharers() {
+  await openRow('Between');
+  const marked = listOptions('Shared Between')
+    .filter(([, selected]) => selected)
+    .map(([name]) => name);
+  await closeList('Shared Between');
+  return marked;
+}
+
+/** The field for the percentage of what is left over of the person the form names `name`. */
+export const leftOverPercentageField = (name: string) =>
+  inForm().getByLabelText(`${name} percentage of left over`);
+
+/** The names of those fields on the form, top to bottom. */
+export const leftOverPercentageFields = () =>
+  inForm()
+    .queryAllByLabelText(/ percentage of left over$/)
+    .map(nameOf);
+
+/** What the person's field for a percentage of what is left over holds. */
+export const leftOverPercentageText = (name: string): string =>
+  leftOverPercentageField(name).props.value ?? '';
+
+/** Types each of `entries`, [the name the form shows, the text], into that person's field for a percentage of what is left over. */
+export async function fillLeftOverPercentages(...entries: [string, string][]) {
+  for (const [name, text] of entries) {
+    await fireEvent.changeText(leftOverPercentageField(name), text);
+    await settle();
+  }
+}
+
 const isTitleBar = (view: HostView) =>
   String(view.type) === 'RNSScreenStackHeaderConfig';
 
@@ -652,7 +794,7 @@ const linesOutsideBars = (view: HostView): string[] => {
 };
 
 /**
- * The lines of the RESULT block at the bottom of the form (LEDGER-286.1), after its
+ * The lines of the RESULT block at the bottom of the form (LEDGER-286.2), after its
  * title: a name, a share and what comes of it for each person; undefined when the form
  * shows no such block.
  */
@@ -683,12 +825,24 @@ export interface GroupExpenseInput extends ExpenseInput {
    * in their order, where '' types nothing.
    */
   percentages?: string[];
+  /**
+   * Splits by amount: what to type in the amount field of each of `sharers`, in their
+   * order, where '' types nothing.
+   */
+  amounts?: string[];
+  /**
+   * With `amounts`, how what is left over is split when not equally between everyone:
+   * In proportion; equally between only `between`, by the names the form shows; or by
+   * `percentages`, typed for each of `sharers` in their order, where '' types nothing.
+   */
+  leftOver?:
+    'In proportion' | { between: string[] } | { percentages: string[] };
 }
 
 /**
  * Fills the open New Expense: amount, title, note and date first, then the group,
- * the payer or payers, the people to split between, their percentages if any and,
- * last, the category, which the group's categories then hold.
+ * the payer or payers, the people to split between, their percentages or amounts if
+ * any and, last, the category, which the group's categories then hold.
  */
 export async function fillGroupExpense({
   group,
@@ -696,6 +850,8 @@ export async function fillGroupExpense({
   payers,
   sharers,
   percentages,
+  amounts,
+  leftOver: rest,
   category,
   ...input
 }: GroupExpenseInput) {
@@ -711,6 +867,23 @@ export async function fillGroupExpense({
     await chooseWay('By percentage');
     for (const [index, typed] of percentages.entries())
       if (typed !== '') await fillPercentage(sharers[index], typed);
+  }
+  if (amounts !== undefined) {
+    await chooseWay('By amount');
+    for (const [index, typed] of amounts.entries())
+      if (typed !== '') await fillAmount(sharers[index], typed);
+    if (rest === 'In proportion') await chooseLeftOver(rest);
+    else if (rest !== undefined && 'percentages' in rest) {
+      await chooseLeftOver('By percentage');
+      await fillLeftOverPercentages(
+        ...rest.percentages
+          .map((typed, index): [string, string] => [sharers[index], typed])
+          .filter(([, typed]) => typed !== ''),
+      );
+    } else if (rest !== undefined)
+      await pressLeftOverSharers(
+        ...sharers.filter((name) => !rest.between.includes(name)),
+      );
   }
   if (category !== undefined) await chooseCategory(category);
 }
