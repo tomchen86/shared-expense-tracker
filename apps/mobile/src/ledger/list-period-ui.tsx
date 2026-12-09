@@ -220,7 +220,7 @@ export function useListPeriod(groupId: string | undefined) {
     setList((current) => ({ ...current, range: next }));
   // What the cards are: a search's, once its cards are read, or else the period's.
   const searching = shown !== undefined && shown.query !== '';
-  // The cards with the repayment rows among them (LEDGER-350.1); none while a search is typed
+  // The cards with the repayment rows among them (LEDGER-350.2); none while a search is typed
   // (LEDGER-351.1).
   const count = summary?.count;
   const rows = useMemo(
@@ -474,6 +474,8 @@ interface PeriodListProps extends Pick<
   /** What stands in place of the cards when the list has none to show in any period. */
   message?: ReactNode;
   card: (expense: ExpenseView) => ReactNode;
+  /** A group's screen: opens the details of a repayment whose row is pressed (LEDGER-370.1). */
+  onRepaymentPress?: (repayment: RepaymentRow) => void;
 }
 
 /**
@@ -497,6 +499,7 @@ function PeriodListBody({
   below,
   message,
   card,
+  onRepaymentPress,
   refreshControl,
   onScroll,
   scrollEventThrottle,
@@ -821,7 +824,10 @@ function PeriodListBody({
               }
             />
             {isRepayment(item) ? (
-              <RepaymentCard repayment={item} />
+              <RepaymentCard
+                repayment={item}
+                onPress={() => onRepaymentPress?.(item)}
+              />
             ) : (
               card(item)
             )}

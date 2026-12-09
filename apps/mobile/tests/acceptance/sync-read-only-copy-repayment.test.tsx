@@ -1,9 +1,14 @@
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { setGroupArchived } from '../../src/groups';
 import { listRepayments } from '../../src/ledger';
-import { contentButton } from './group-archive-app';
+import {
+  contentButton,
+  openArchivedGroup,
+  openArchivedGroups,
+} from './group-archive-app';
 import {
   alertsShown,
+  goBackFrom,
   isOpen,
   openGroup,
   pressAlertButton,
@@ -15,18 +20,32 @@ import {
   openBalances,
   showGroup,
 } from './group-balances-app';
+import { archiveGroup } from './ledger-group-expense-app';
 import {
   ARCHIVED_GROUP,
+  EDIT_READ_ONLY_COPY,
   READ_ONLY_COPY,
+  REPAYMENT,
+  deleteRepayment,
   expectRepaymentForm,
   expectRepaymentFormClosed,
   fillRepayment,
   isRepaymentFormOpen,
+  openDeletedRepayment,
+  openRepayment,
   pressInRepayment,
+  pressRestoreRepayment,
+  pushEditRepayment,
   pushNewRepayment,
   recordRepaymentButton,
+  repaymentBars,
+  repaymentEdit,
+  repaymentLines,
+  repaymentMenuItems,
+  repaymentRestore,
   repaymentRowTitles,
 } from './ledger-repayment-app';
+import { expectDeleted, openDeletedExpenses } from './ledger-trash-app';
 import { mistakes, removeWorld, resetWorld } from './sharing-app';
 import { startDecisionApi, syncs } from './sharing-decision-app';
 import {
@@ -226,7 +245,7 @@ test('[LEDGER-349.1] refuses to save when the group was archived after the form 
   expect(await repaymentsOf('Tokyo')).toEqual([]);
 });
 
-test('[LEDGER-350.1] lists the repayments on the screen of a read-only copy', async () => {
+test('[LEDGER-350.2] lists the repayments on the screen of a read-only copy', async () => {
   await startSynced(GROUPS);
   await taylorRepaysCaseyIn('Brisbane');
 
@@ -254,4 +273,103 @@ test('[GROUPS-180.1] deletes the repayments of a read-only copy with the copy, a
   await waitFor(() => expect(isOpen('Brisbane')).toBe(false));
   expect(await listRepayments(appDatabase(), brisbane)).toEqual([]);
   expect(await listRepayments(appDatabase())).toEqual(tokyo);
+});
+
+// A repayment of a read-only copy can only be looked at
+
+const ROW = 'You paid Casey';
+
+test('[LEDGER-376.1] shows Status as Read-only copy and disables Edit and Delete on the details of a repayment of a read-only copy', async () => {
+  await startSynced(GROUPS);
+  await taylorRepaysCaseyIn('Brisbane');
+  await copyIsOpen();
+
+  await openRepayment('Brisbane', ROW);
+
+  expect(repaymentLines('Groups').slice(-4)).toEqual([
+    'Group',
+    'Brisbane',
+    'Status',
+    'Read-only copy',
+  ]);
+  expect(repaymentEdit('Groups')?.disabled).toBe(true);
+  expect(repaymentMenuItems('Groups')).toEqual([
+    { title: 'Delete', disabled: true },
+  ]);
+});
+
+test('[LEDGER-376.1] still says Read-only copy on the details of a repayment of an archived read-only copy', async () => {
+  await startSynced(GROUPS);
+  await taylorRepaysCaseyIn('Brisbane');
+  await thisPhoneIsRemoved('Brisbane');
+  await archiveGroup('Brisbane');
+  await openArchivedGroups();
+  await openArchivedGroup('Brisbane');
+
+  await openRepayment('Brisbane', ROW, 'Settings');
+
+  expect(repaymentLines('Settings').slice(-2)).toEqual([
+    'Status',
+    'Read-only copy',
+  ]);
+  expect(repaymentEdit('Settings')?.disabled).toBe(true);
+});
+
+test.each([
+  ['a read-only copy', false],
+  ['a read-only copy that is archived, without saying Archived Group', true],
+])(
+  '[LEDGER-376.1] refuses to save a change to a repayment of %s and says why',
+  async (_name, archived) => {
+    await startSynced(GROUPS);
+    await taylorRepaysCaseyIn('Brisbane');
+    const before = await repaymentsOf('Brisbane');
+    expect(before).toHaveLength(1);
+    await copyIsOpen();
+    if (archived) await archive('Brisbane');
+    const shown = alertsShown().length;
+    await pushEditRepayment(before[0].id);
+    await fillRepayment({ amount: '15' });
+
+    await pressInRepayment('Save');
+
+    expect(alertsShown().slice(shown)).toEqual([EDIT_READ_ONLY_COPY]);
+    expect(isRepaymentFormOpen()).toBe(true);
+    expect(await repaymentsOf('Brisbane')).toEqual(before);
+  },
+);
+
+test('[LEDGER-376.1] refuses to save a change when the ledger became a read-only copy after Edit Repayment opened', async () => {
+  await startSynced(GROUPS);
+  await taylorRepaysCaseyIn('Brisbane');
+  const before = await repaymentsOf('Brisbane');
+  expect(before).toHaveLength(1);
+  await pushEditRepayment(before[0].id);
+  await fillRepayment({ amount: '15' });
+  const shown = alertsShown().length;
+  // The form opened on a shared ledger; only now does the phone learn it was removed.
+  await thisPhoneIsRemoved('Brisbane');
+
+  await pressInRepayment('Save');
+
+  expect(alertsShown().slice(shown)).toEqual([EDIT_READ_ONLY_COPY]);
+  expect(isRepaymentFormOpen()).toBe(true);
+  expect(await repaymentsOf('Brisbane')).toEqual(before);
+});
+
+test("[LEDGER-381.1] [LEDGER-379.1] lists a deleted repayment on a read-only copy's Deleted Expenses, and cannot restore it", async () => {
+  await startSynced(GROUPS);
+  await taylorRepaysCaseyIn('Brisbane');
+  await deleteRepayment('Brisbane', ROW);
+  await copyIsOpen();
+
+  await openDeletedExpenses('Brisbane');
+  await expectDeleted([ROW]);
+  await openDeletedRepayment(ROW);
+
+  expect(repaymentRestore()).toBeDisabled();
+  await pressRestoreRepayment();
+  expect(repaymentBars('Groups')).toHaveLength(1);
+  await goBackFrom(REPAYMENT);
+  await expectDeleted([ROW]);
 });

@@ -3,16 +3,18 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useThemeColors } from '../ui/theme';
 import { useDisplayLocale } from '../ui/use-display-locale';
 import { formatExpenseDate } from './format-date';
-import type { ExpenseView } from './use-expenses';
 import { fontSizes } from '../ui/sizes';
 
-/** The cards of `expenses` in their order, with the date as a heading above each run of cards of that day. */
-export function DatedCards({
+/**
+ * The cards of `expenses`, or the cards and repayment rows, in their order, with the date as a
+ * heading above each run of them of that day.
+ */
+export function DatedCards<Item extends { id: string; date: string }>({
   expenses,
   card,
 }: {
-  expenses: ExpenseView[];
-  card: (expense: ExpenseView) => ReactNode;
+  expenses: Item[];
+  card: (expense: Item) => ReactNode;
 }) {
   return expenses.map((expense, index) => (
     <Fragment key={expense.id}>

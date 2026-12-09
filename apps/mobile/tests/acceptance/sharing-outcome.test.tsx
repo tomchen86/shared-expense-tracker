@@ -3,13 +3,16 @@ import { listRepayments } from '../../src/ledger';
 import { makeReadOnlyCopy, readOnlyCopyOf } from '../../src/sync';
 import { snapshotRecords } from '../../src/sync/records';
 import { showGroup } from './group-balances-app';
+import { balanceLines } from './group-balances-app';
 import {
+  deleteRepayment,
   expectRepaymentForm,
   expectRepaymentFormClosed,
   fillRepayment,
   pressInRepayment,
   pushNewRepayment,
   repaymentRowTitles,
+  restoreRepayment,
 } from './ledger-repayment-app';
 import {
   addMember,
@@ -1687,7 +1690,7 @@ describe('SHARING-289.5', () => {
     await expectMembers(JOINED);
   });
 
-  test('[SHARING-289.5] [LEDGER-354.1] keeps the repayments this phone recorded in the copy when the snapshot replaces it, and asks nothing more for them', async () => {
+  test('[SHARING-289.5] [LEDGER-354.2] keeps the repayments this phone recorded in the copy when the snapshot replaces it, and asks nothing more for them', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -1728,6 +1731,57 @@ describe('SHARING-289.5', () => {
     await waitFor(() =>
       expect(repaymentRowTitles('Brisbane')).toEqual(['You paid Taylor']),
     );
+  });
+
+  test('[SHARING-289.5] [LEDGER-354.2] keeps a repayment of the copy in the trash, outside your net, when the snapshot replaces the copy', async () => {
+    const PAID = 'You paid Taylor';
+    const COUNTED = ["You're owed: $20.00"];
+    await waiting();
+    memberApproves();
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    // Dana records on this phone that she paid Taylor 20.00, then deletes it.
+    await tapTab('Groups');
+    await pushNewRepayment(BRISBANE_ID);
+    await expectRepaymentForm();
+    await fillRepayment({ to: 'Taylor', amount: '20' });
+    await pressInRepayment('Add');
+    await expectRepaymentFormClosed();
+    await showGroup('Brisbane');
+    await waitFor(() => expect(balanceLines('Brisbane')).toEqual(COUNTED));
+    await deleteRepayment('Brisbane', PAID);
+    await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([]));
+    const without = balanceLines('Brisbane');
+    expect(without).not.toEqual(COUNTED);
+    // A member has removed the phone: the API takes a new request from it.
+    memberRemovesThePhone();
+    await act(async () => {
+      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+    });
+    await settle();
+    await tapTab('Settings');
+    await openLink(BRISBANE_LINK);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    const shown = alertsShown().length;
+
+    await send();
+
+    expect(alertsShown()).toHaveLength(shown);
+    await closeJoin();
+    memberApproves();
+    await comesBack();
+
+    await waitFor(() => expect(rowsWith(CODE_A, S)).toEqual([]));
+    expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined();
+    await tapTab('Groups');
+    await showGroup('Brisbane');
+    await settle();
+    expect(repaymentRowTitles('Brisbane')).toEqual([]);
+    expect(balanceLines('Brisbane')).toEqual(without);
+    // Still in the trash: restoring it from Deleted Expenses counts it again.
+    await restoreRepayment('Brisbane', PAID);
+    await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([PAID]));
+    expect(balanceLines('Brisbane')).toEqual(COUNTED);
   });
 
   test('[SHARING-289.5] [SYNC-411.1] keeps a store only this phone holds, and a removal it never sent, on the expenses the snapshot brings back, asks nothing for them, and writes each as an unsent event at its kept stamp in the sync after joining', async () => {

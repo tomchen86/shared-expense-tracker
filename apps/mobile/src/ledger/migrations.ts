@@ -96,12 +96,14 @@ export const seenDeletionsMigration = `
 
 /**
  * The repayments recorded on this phone (ADR-0058). No foreign keys: a repayment stays while its
- * shared ledger's copy is replaced (LEDGER-354.1), and a shared ledger's may name any member ID.
- * `recordedAt` is the moment it was saved; `addedAfter` is the expense last added before it, which
- * places it among the expenses of its day (LEDGER-350.1).
- * ponytail: no index by group. A group's repayments are few, and each index is a page more in
- * every export file, where the smallest transfer bundle has to stay one chunk (the
- * SHARING-381.1 tests); add one if reading a group's repayments ever shows up in a profile.
+ * shared ledger's copy is replaced (LEDGER-354.2), and a shared ledger's may name any member ID.
+ * `recordedAt` is the moment it was recorded and `changedAt` the moment of this phone's last
+ * write to it since: an edit, a move to the trash or a restore; `changedAt` when set, else
+ * `recordedAt`, is its time under Recently Edited (LEDGER-350.2). `addedAfter` is the expense last added before it,
+ * which places it among the expenses of its day. `trashOrder` is set while it is in its group's
+ * trash, and counts on with the expenses' own (LEDGER-379.1).
+ * ponytail: no index by group. A group's repayments are few; add one if reading a group's
+ * repayments ever shows up in a profile.
  */
 export const repaymentMigration = `
   CREATE TABLE repayments (
@@ -113,7 +115,9 @@ export const repaymentMigration = `
     payer TEXT NOT NULL,
     receiver TEXT NOT NULL CHECK (receiver <> payer),
     recordedAt INTEGER NOT NULL CHECK (typeof(recordedAt) = 'integer'),
-    addedAfter TEXT
+    addedAfter TEXT,
+    changedAt INTEGER CHECK (changedAt IS NULL OR typeof(changedAt) = 'integer'),
+    trashOrder INTEGER CHECK (trashOrder IS NULL OR trashOrder > 0)
   )
 `;
 
