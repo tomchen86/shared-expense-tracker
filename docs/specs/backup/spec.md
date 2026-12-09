@@ -623,7 +623,7 @@ IF 匯出檔裡有一筆支出存著的分法是 By amount（ledger 的 LEDGER-2
 
 #### Scenario: 分攤的金額記在不分攤的人下面
 
-- **WHEN** 匯出檔裡分給 Taylor 和 Casey、存成 By amount、Taylor 20 的 100.01 USD 的 Lunch，Taylor 的分攤被拿掉，Casey 的分攤被改成 10001
+- **WHEN** 匯出檔裡 Taylor 付的、分給 Taylor 和 Casey、存成 By amount、Taylor 20 的 100.01 USD 的 Lunch，Taylor 的分攤被拿掉，Casey 的分攤被改成 10001
 - **THEN** 檔案裡還有記在 Taylor 下面的 20 時，跳出「Unable to Import Data」，本機資料不變；那個 20 跟著 Taylor 的分攤一起不在檔案裡時，檔案沒有違反規則，匯入之後 Lunch 的明細在「By amount」下面只有「Left over $100.01」和「Shared equally」
 
 #### Scenario: 分攤的金額加起來超過支出的金額

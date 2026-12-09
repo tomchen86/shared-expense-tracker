@@ -386,7 +386,10 @@ const BY_AMOUNT = ['HOW IT WAS SPLIT', 'Split', 'By amount'];
  * the app stores what it keeps for a person apart from their share, the file now breaks
  * the rule named first and is refused. Where it stores it with the share, the change
  * took it along, the file breaks no rule, and the details of the imported Lunch read as
- * the last element says. Either way the phone never holds what the rule forbids.
+ * the last element says. The details show nothing kept under a person who is not in the
+ * split, so the test also looks through the phone's data: apart from a payment, no row
+ * names both Lunch and a member who is not in its split. Either way the phone never holds
+ * what the rule forbids.
  */
 const NEVER_KEPT: [
   string,
@@ -397,7 +400,9 @@ const NEVER_KEPT: [
 ][] = [
   [
     'an amount under someone who is not in the split',
-    { sharers: [YOU, 'Casey'], amounts: ['20', ''] },
+    // Taylor pays, so the Lunch that is left with Casey alone in the split still has to
+    // do with Taylor and stays on the Expenses list (LEDGER-64.5).
+    { payer: YOU, sharers: [YOU, 'Casey'], amounts: ['20', ''] },
     [6001, 4000],
     `DELETE FROM expense_shares WHERE ${SHARE_OF('Taylor')};
      UPDATE expense_shares SET amountMinor = 10001, position = 0 WHERE ${SHARE_OF('Casey')}`,
@@ -482,6 +487,27 @@ test.each(NEVER_KEPT)(
     await settle();
     await openDetails('Lunch');
     expect(howLunchWasSplit()).toEqual(kept);
+    const now = dataIn(phone.database);
+    const lunch = idOf(now, 'Lunch');
+    const inSplit = new Set(
+      rowsOf<{ expenseId: string; participant: string }>(now, 'expense_shares')
+        .filter((share) => share.expenseId === lunch)
+        .map((share) => share.participant),
+    );
+    const outside = rowsOf<{ id: string }>(now, 'group_members')
+      .map((member) => member.id)
+      .filter((id) => !inSplit.has(id));
+    expect(
+      Object.entries(now)
+        .filter(([table]) => table !== 'expense_payments')
+        .filter(([, rows]) =>
+          rows.some(
+            (row) =>
+              row.includes(lunch) && outside.some((id) => row.includes(id)),
+          ),
+        )
+        .map(([table]) => table),
+    ).toEqual([]);
   },
 );
 
