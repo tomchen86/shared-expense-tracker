@@ -310,7 +310,7 @@ export function MembersScreen({
     );
   }
 
-  /** Asks first, with what you still owe or are owed (GROUPS-152.1). */
+  /** Asks first, with what you still owe or are owed (GROUPS-152.2). */
   async function confirmLeave(you: GroupMember) {
     if (!group) return;
     const amounts = (await readGroupAmounts(database, [group])).get(group.id)!;

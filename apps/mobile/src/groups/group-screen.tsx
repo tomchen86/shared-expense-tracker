@@ -124,8 +124,8 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
     useGroupReview(id)?.filter(
       (expense) => expense.yours || expense.duplicateOf,
     ) ?? [];
-  // Your balance uses every expense (GROUPS-69.4). The total uses every card that passes
-  // the dates and the filter (GROUPS-68.7, LEDGER-118.2).
+  // Your balance uses every expense and every repayment (GROUPS-69.5). The total uses every
+  // card that passes the dates and the filter, and no repayment (GROUPS-68.8, LEDGER-118.2).
   const read = useGroupAmounts(group ? [group] : undefined);
   const amounts = (group && read?.get(group.id)) ?? [];
   // Undefined while the period's total is read.

@@ -159,7 +159,7 @@ const DINNER_BALANCES = [
   'Paid $0.00 · Share $33.34',
 ];
 
-test("[SYNC-389.1] keeps the repayment another phone recorded: its three units, each with the event's stamp", async () => {
+test("[SYNC-389.2] keeps the repayment another phone recorded: its three units, each with the event's stamp", async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -180,7 +180,7 @@ test("[SYNC-389.1] keeps the repayment another phone recorded: its three units, 
   });
 });
 
-test('[SYNC-389.1] shows no repayment on the expense list or in Insights, and counts it in neither total', async () => {
+test('[SYNC-389.2] shows no repayment on the expense list or in Insights, and counts it in neither total', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -197,7 +197,7 @@ test('[SYNC-389.1] shows no repayment on the expense list or in Insights, and co
   await expectTotals(['$33.34']);
 });
 
-test("[SYNC-389.1] shows no repayment on the group's screen, and counts it neither in the group's total, in Balances nor among the expenses to review", async () => {
+test("[SYNC-389.2] shows no repayment on the group's screen, and counts it neither in the group's total, in Balances nor among the expenses to review", async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -212,7 +212,7 @@ test("[SYNC-389.1] shows no repayment on the group's screen, and counts it neith
   await waitFor(() => expect(balancesLines()).toEqual(DINNER_BALANCES));
 });
 
-test('[SYNC-389.1] shows no repayment on Deleted Expenses, in the trash or not', async () => {
+test('[SYNC-389.2] shows no repayment on Deleted Expenses, in the trash or not', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -231,7 +231,7 @@ test('[SYNC-389.1] shows no repayment on Deleted Expenses, in the trash or not',
   expect(deletedLines()).toEqual([NO_DELETED]);
 });
 
-test('[SYNC-389.1] merges later events of the repayment unit by unit, and Balances stay as they were', async () => {
+test('[SYNC-389.2] merges later events of the repayment unit by unit, and Balances stay as they were', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -255,7 +255,7 @@ test('[SYNC-389.1] merges later events of the repayment unit by unit, and Balanc
   await waitFor(() => expect(balancesLines()).toEqual(DINNER_BALANCES));
 });
 
-test("[SYNC-389.1] keeps a change that arrives before the repayment's first event, and the later amount once both are in", async () => {
+test("[SYNC-389.2] keeps a change that arrives before the repayment's first event, and the later amount once both are in", async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const higher = { value: await paid({ amountMinor: 6000 }), stamp: at(T180) };
@@ -274,7 +274,7 @@ test("[SYNC-389.1] keeps a change that arrives before the repayment's first even
   });
 });
 
-test('[SYNC-389.1] keeps only the tombstone of a repayment deleted for good, whatever arrives after it', async () => {
+test('[SYNC-389.2] keeps only the tombstone of a repayment deleted for good, whatever arrives after it', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await receive(brisbane, await repaid());
@@ -291,7 +291,7 @@ test('[SYNC-389.1] keeps only the tombstone of a repayment deleted for good, wha
   });
 });
 
-test('[SYNC-389.1] [SYNC-31.2] keeps a repayment event that does not apply with its reason, stores nothing for it, and applies the event after it', async () => {
+test('[SYNC-389.2] [SYNC-31.2] keeps a repayment event that does not apply with its reason, stores nothing for it, and applies the event after it', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');
@@ -318,7 +318,7 @@ test('[SYNC-389.1] [SYNC-31.2] keeps a repayment event that does not apply with 
   expect((await storedExpenses()).map(({ title }) => title)).toEqual(['Lunch']);
 });
 
-test('[SYNC-389.1] leaves the local data as it is when the same events of a repayment arrive again, in either order', async () => {
+test('[SYNC-389.2] leaves the local data as it is when the same events of a repayment arrive again, in either order', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const events = [relayed(await repaid()), relayed(await raised())];
@@ -332,7 +332,7 @@ test('[SYNC-389.1] leaves the local data as it is when the same events of a repa
   expect(everything()).toEqual(before);
 });
 
-test("[SYNC-389.1] [SYNC-15.1] stamps the phone's next change after a repayment event it applied, though its own clock is behind that event", async () => {
+test("[SYNC-389.2] [SYNC-15.1] stamps the phone's next change after a repayment event it applied, though its own clock is behind that event", async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const ahead = START + 6 * MINUTE;
@@ -343,7 +343,7 @@ test("[SYNC-389.1] [SYNC-15.1] stamps the phone's next change after a repayment 
   expect(events.map((event) => event.stamp)).toEqual([stamped(1, ahead)]);
 });
 
-test('[SYNC-389.1] still holds the repayment after a restart', async () => {
+test('[SYNC-389.2] still holds the repayment after a restart', async () => {
   const app = await startShared();
   const brisbane = await groupId('Brisbane');
   await receive(brisbane, await repaid());
@@ -355,7 +355,7 @@ test('[SYNC-389.1] still holds the repayment after a restart', async () => {
   expect(await kept('Brisbane')).toEqual(before);
 });
 
-test("[SYNC-389.1] leaves another shared ledger's repayment as it is when this ledger's events name its ID, and stores nothing for them here", async () => {
+test("[SYNC-389.2] leaves another shared ledger's repayment as it is when this ledger's events name its ID, and stores nothing for them here", async () => {
   await startShared({ ...BRISBANE, Tokyo: ['Casey'] });
   const brisbane = await groupId('Brisbane');
   const tokyo = await share('Tokyo');

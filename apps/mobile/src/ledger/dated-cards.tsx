@@ -23,16 +23,16 @@ export function DatedCards({
 }
 
 /**
- * The date above a card, when the card before it, `previous`, is of another day or there is none,
- * with `trailing` at the right of its line.
+ * The date above a card or a repayment row, when the one before it, `previous`, is of another day
+ * or there is none, with `trailing` at the right of its line.
  */
 export function DateHeading({
   expense,
   previous,
   trailing,
 }: {
-  expense: ExpenseView;
-  previous: ExpenseView | undefined;
+  expense: { date: string };
+  previous: { date: string } | undefined;
   trailing?: ReactNode;
 }) {
   const colors = useThemeColors();

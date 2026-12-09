@@ -67,6 +67,8 @@ function passesFilter(
 }
 
 /** A group's totals and balances per currency, as the app worked them out from every expense. */
+const noBalance = { paid: 0n, share: 0n, repaid: 0n, received: 0n, net: 0n };
+
 function groupAmounts(
   expenses: Pick<
     ExpenseView,
@@ -83,7 +85,7 @@ function groupAmounts(
     string,
     {
       total: bigint;
-      members: Map<string, { paid: bigint; share: bigint; net: bigint }>;
+      members: Map<string, typeof noBalance>;
     }
   >();
   for (const expense of expenses) {
@@ -93,7 +95,7 @@ function groupAmounts(
     if (!amounts) {
       amounts = { total: 0n, members: new Map() };
       for (const member of group.members)
-        amounts.members.set(member.id, { paid: 0n, share: 0n, net: 0n });
+        amounts.members.set(member.id, { ...noBalance });
       currencies.set(expense.currency, amounts);
     }
     amounts.total += BigInt(expense.amountMinor);
@@ -104,7 +106,7 @@ function groupAmounts(
       for (const allocation of allocations) {
         let balance = amounts.members.get(allocation.participant);
         if (!balance) {
-          balance = { paid: 0n, share: 0n, net: 0n };
+          balance = { ...noBalance };
           amounts.members.set(allocation.participant, balance);
         }
         balance[field] += BigInt(allocation.amountMinor);

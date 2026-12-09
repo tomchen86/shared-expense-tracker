@@ -89,7 +89,7 @@ async function throughSnapshots(
   return { first, second: await contentFor(a, key), c: newPhone };
 }
 
-test('[SYNC-389.1] [SYNC-114.3] [SYNC-124.2] a snapshot holds a repayment with its stamps, a new phone stores it, and its own snapshot holds the same', async () => {
+test('[SYNC-389.2] [SYNC-114.3] [SYNC-124.2] a snapshot holds a repayment with its stamps, a new phone stores it, and its own snapshot holds the same', async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const { a, b } = setup;
   const ids = await memberIds(a);
@@ -374,7 +374,7 @@ test('[SYNC-391.1] [SYNC-127.2] [LEDGER-120.1] a snapshot whose money differs fr
   expect(kept).toEqual({ value: money, stamp });
 });
 
-// SYNC-389.1 with SYNC-128.3: a repayment whose ID another shared ledger of the phone holds
+// SYNC-389.2 with SYNC-128.3: a repayment whose ID another shared ledger of the phone holds
 
 /** Every row of the phone's local data that names this ID, by table. */
 const rowsNaming = (phone: Phone, id: string) =>
@@ -387,7 +387,7 @@ const rowsNaming = (phone: Phone, id: string) =>
       .filter(([, rows]) => rows.length > 0),
   );
 
-test("[SYNC-389.1] [SYNC-128.3] a snapshot's repayment whose ID another shared ledger of the phone holds is left out, and the rest is taken", async () => {
+test("[SYNC-389.2] [SYNC-128.3] a snapshot's repayment whose ID another shared ledger of the phone holds is left out, and the rest is taken", async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const { a, b, key } = setup;
   const ids = await memberIds(a);

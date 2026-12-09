@@ -8,7 +8,8 @@ import {
   type SavedFilter,
 } from './list-filter';
 
-const clearCurrent = (tx: SqlExecutor, spaceId: string) =>
+/** Removes the filter of the list of `spaceId`, if it has one. */
+export const clearListFilter = (tx: SqlExecutor, spaceId: string) =>
   tx.run(
     'UPDATE expense_list_orders SET currentFilter = NULL WHERE spaceId = ? AND currentFilter IS NOT NULL',
     [spaceId],
@@ -63,7 +64,7 @@ export async function writeListFilter(
   filter: ListFilter,
 ) {
   if (!hasFilter(filter)) {
-    await clearCurrent(tx, spaceId);
+    await clearListFilter(tx, spaceId);
     return;
   }
   await tx.run(
@@ -121,6 +122,6 @@ export async function revealPlacedExpense(tx: SqlExecutor, expense: Expense) {
     const groupId = spaceId === identity.personalSpaceId ? undefined : spaceId;
     const filter = await readListFilter(tx, spaceId);
     if (await filterHides(tx, identity, { groupId, filter }, expense.id))
-      await clearCurrent(tx, spaceId);
+      await clearListFilter(tx, spaceId);
   }
 }
