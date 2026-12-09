@@ -289,6 +289,20 @@ test('[LEDGER-101.2] keeps a payer pressed in Who Paid? when Back closes it', as
   expect(rowValue('Paid by')).toBe('Taylor (You) and Casey');
 });
 
+test('[LEDGER-101.2] keeps the people pressed in Split Between when Back closes it', async () => {
+  await startWithGroups(BRISBANE);
+  await openNewExpense();
+  await chooseGroup('Brisbane');
+  await openRow('Split between');
+  await pressInList('Split Between', 'Casey');
+
+  await fireEvent(nativeViews(/^Modal$/).at(-1)!, 'requestClose');
+  await settle();
+
+  await expectListClosed('Split Between');
+  expect(rowValue('Split between')).toBe('1 person');
+});
+
 test('[LEDGER-101.2] opens the lists as sheets titled Select Group, Who Paid? and Split Between, with Cancel or Done', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();

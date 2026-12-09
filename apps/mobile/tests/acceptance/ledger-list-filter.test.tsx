@@ -420,6 +420,9 @@ test('[LEDGER-129.1] [LEDGER-64.5] counts an expense you paid together with some
   await choose('Brisbane', 'Paid by', 'Casey');
   expect(groupCardTitles('Brisbane')).toEqual(['Hotel']);
   await choose('Brisbane', 'Paid by', 'Casey');
+  await choose('Brisbane', 'Paid by', 'You');
+  expect(groupCardTitles('Brisbane')).toEqual(['Hotel']);
+  await choose('Brisbane', 'Paid by', 'You');
   await choose('Brisbane', 'Paid by', 'Blake');
   expect(groupCardTitles('Brisbane')).toEqual(['Taxi']);
 });

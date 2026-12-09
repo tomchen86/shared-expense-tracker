@@ -791,7 +791,7 @@ test("[LEDGER-249.1] reads full-width digits and a comma in a payer's amount as 
   expect(paidHint(YOU)).toBe('39.51');
 });
 
-test.each(['0', '0.00', '０'])(
+test.each(['0', '0.0', '0.00', '０'])(
   '[LEDGER-249.1] takes "%s" in a payer field as an amount of 0, which leaves the rest to the other payer',
   async (zero) => {
     await startWithGroups(BRISBANE);
@@ -805,6 +805,19 @@ test.each(['0', '0.00', '０'])(
     expect(paidNoticeText()).toBeUndefined();
   },
 );
+
+test('[LEDGER-249.1] hints nothing in an empty payer field while another holds text that is no amount', async () => {
+  await startWithGroups(BRISBANE);
+  await newExpenseIn('Brisbane');
+  await fillForm({ amount: '100.01' });
+  await pressPayers('Casey');
+
+  await fillPaid('Casey', '12abc');
+  expect(paidHint(YOU)).toBeUndefined();
+
+  await fillPaid('Casey', '');
+  expect(paidHints(YOU, 'Casey')).toEqual(['50.01', '50.00']);
+});
 
 // What each payer pays
 
@@ -921,7 +934,17 @@ test('[LEDGER-251.1] keeps the amounts typed when the amount changes, and says b
   expect(paidNoticeText()).toBe('The amounts paid are $5.01 over.');
 });
 
-test.each(['12abc', '10.999', '-1', '1,234.56'])(
+test.each([
+  '12abc',
+  '10.999',
+  '-1',
+  '1,234.56',
+  '00',
+  '-0',
+  '.0',
+  '0.000',
+  '10000000000.00',
+])(
   '[LEDGER-251.1] disables Add and says nothing while a payer field holds "%s"',
   async (typed) => {
     await dinnerForTwoPayers();
@@ -936,18 +959,21 @@ test.each(['12abc', '10.999', '-1', '1,234.56'])(
   },
 );
 
-test('[LEDGER-251.1] says nothing about the amounts paid while the form has no amount', async () => {
-  await dinnerForTwoPayers();
-  await fillPaid(YOU, '40');
-  await fillPaid('Casey', '55');
-  expect(paidNoticeText()).toBe('The amounts paid are $5.01 short.');
+test.each(['', '0', '12abc'])(
+  '[LEDGER-251.1] says nothing about the amounts paid while the amount of the form is "%s"',
+  async (amount) => {
+    await dinnerForTwoPayers();
+    await fillPaid(YOU, '40');
+    await fillPaid('Casey', '55');
+    expect(paidNoticeText()).toBe('The amounts paid are $5.01 short.');
 
-  await fillForm({ amount: '' });
+    await fillForm({ amount });
 
-  expect(paidTexts(YOU, 'Casey')).toEqual(['40', '55']);
-  expect(paidNoticeText()).toBeUndefined();
-  expect(formButton('Add').disabled).toBe(true);
-});
+    expect(paidTexts(YOU, 'Casey')).toEqual(['40', '55']);
+    expect(paidNoticeText()).toBeUndefined();
+    expect(formButton('Add').disabled).toBe(true);
+  },
+);
 
 test('[LEDGER-251.1] says by how much the amounts paid are off in Edit Expense, and disables Save', async () => {
   await startWithGroups(BRISBANE);
@@ -1260,6 +1286,43 @@ test('[LEDGER-245.1] goes back to the category the form opened with when it was 
   expect(lunch?.category).toEqual(coffee.category);
 });
 
+test('[LEDGER-251.1] takes 0.00 for no amount in a payer field of a currency without decimals', async () => {
+  setRegionCurrency('JPY');
+  await startWithGroups(BRISBANE);
+  await newExpenseIn('Brisbane');
+  await fillForm({ amount: '1000', title: 'Dinner' });
+  await chooseSharers('Blake');
+  await pressPayers('Casey');
+  await fillPaid(YOU, '400');
+  expect(formButton('Add').disabled).toBe(false);
+
+  await fillPaid('Casey', '0.00');
+
+  expect(paidNoticeText()).toBeUndefined();
+  expect(formButton('Add').disabled).toBe(true);
+});
+
+test("[LEDGER-251.1] writes the difference in the expense's currency in Edit Expense, whatever the phone's region", async () => {
+  setRegionCurrency('JPY');
+  await startWithGroups(BRISBANE);
+  await addGroupExpense({
+    group: 'Brisbane',
+    amount: '1000',
+    payers: [
+      [YOU, '400'],
+      ['Casey', '600'],
+    ],
+    sharers: ['Blake'],
+  });
+  const dinner = await onlyExpense();
+  setRegionCurrency('USD');
+  await openEditExpense(dinner.id);
+
+  await fillPaid('Casey', '500');
+
+  expect(paidNoticeText()).toBe('The amounts paid are ¥100 short.');
+});
+
 // New Expense from a group's URL
 
 test("[LEDGER-52.2] opens New Expense with the URL's group chosen, you as the payer and nobody in the split yet", async () => {
@@ -1351,6 +1414,21 @@ test("[LEDGER-53.1] disables Save when everyone is taken out of a group expense'
   await chooseSharers('Blake', 'Taylor (You)', 'Casey');
 
   expect(formButton('Save').disabled).toBe(true);
+});
+
+test('[LEDGER-53.1] disables Save in Edit Expense while nobody pays', async () => {
+  await startWithGroups(BRISBANE);
+  const dinner = await addDinner();
+  await openEditExpense(dinner.id);
+  await fillForm({ title: 'Supper' });
+  expect(formButton('Save').disabled).toBe(false);
+
+  await pressPayers('Casey');
+  expect(rowValue('Paid by')).toBe('not selected');
+  expect(formButton('Save').disabled).toBe(true);
+
+  await pressPayers('Casey');
+  expect(formButton('Save').disabled).toBe(false);
 });
 
 // Adding a group expense
@@ -1704,15 +1782,15 @@ test('[LEDGER-56.3] stores the amounts typed over the stored ones', async () => 
   const dinner = await addDinnerPaidBy([YOU, '40.01'], ['Casey', '60']);
   await openEditExpense(dinner.id);
 
-  await fillPaid(YOU, '50.01');
-  await fillPaid('Casey', '50');
+  await fillPaid(YOU, '45.01');
+  await fillPaid('Casey', '55');
   await press('Save');
 
   await expectFormClosed();
   expect((await onlyExpense()).payments).toEqual(
     allocation(ids, [
-      ['Taylor', 5001],
-      ['Casey', 5000],
+      ['Taylor', 4501],
+      ['Casey', 5500],
     ]),
   );
 });
@@ -1925,6 +2003,51 @@ test('[LEDGER-59.2] keeps Save disabled when the amount typed for a payer is wha
   await fillPaid('Casey', '50.01');
 
   expect(formButton('Save').disabled).toBe(true);
+});
+
+test('[LEDGER-59.2] keeps Save disabled when the payers change places and each still pays the same', async () => {
+  await startWithGroups(BRISBANE);
+  await addGroupExpense({
+    group: 'Brisbane',
+    amount: '100.00',
+    payers: [
+      ['Casey', ''],
+      [YOU, ''],
+    ],
+    sharers: ['Blake'],
+  });
+  const dinner = await onlyExpense();
+  await openEditExpense(dinner.id);
+
+  await pressPayers('Casey', 'Casey');
+
+  expect(rowValue('Paid by')).toBe('Taylor (You) and Casey');
+  expect(paidHints(YOU, 'Casey')).toEqual(['50.00', '50.00']);
+  expect(formButton('Save').disabled).toBe(true);
+});
+
+test('[LEDGER-59.2] enables Save when the payers change places and the uneven cent goes to the other', async () => {
+  await startWithGroups(BRISBANE);
+  const dinner = await addDinnerPaidBy(['Casey', ''], [YOU, '']);
+  await openEditExpense(dinner.id);
+
+  await pressPayers('Casey', 'Casey');
+
+  expect(rowValue('Paid by')).toBe('Taylor (You) and Casey');
+  expect(paidHints(YOU, 'Casey')).toEqual(['50.01', '50.00']);
+  expect(formButton('Save').disabled).toBe(false);
+});
+
+test('[LEDGER-59.2] counts text that is no amount in a payer field as a change, so Cancel asks before discarding', async () => {
+  await startWithGroups(BRISBANE);
+  const dinner = await addDinnerPaidBy(['Casey', ''], [YOU, '']);
+  await openEditExpense(dinner.id);
+
+  await fillPaid('Casey', '12abc');
+
+  expect(formButton('Save').disabled).toBe(true);
+  await press('Cancel');
+  expect(alerts.shown()).toEqual([DISCARD_CHANGES]);
 });
 
 test('[LEDGER-59.2] enables Save, and asks before discarding, when only the people in the split change', async () => {

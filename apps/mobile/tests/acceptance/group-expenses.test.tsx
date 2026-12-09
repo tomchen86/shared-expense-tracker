@@ -267,6 +267,14 @@ test.each([
     'Paid by Blake and Casey',
   ],
   [
+    'two others whose order is not that of their names',
+    [
+      ['Casey', ''],
+      ['Blake', ''],
+    ],
+    'Paid by Casey and Blake',
+  ],
+  [
     'how many paid once there are three',
     [
       ['Taylor (You)', ''],

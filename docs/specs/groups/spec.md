@@ -1320,6 +1320,11 @@ WHILE 群組有不在垃圾桶裡的支出，the mobile app SHALL 在群組的�
 - **WHEN** Brisbane 有 Taylor 付的「Dinner」，Casey 只付了「Taxi」，篩選是 Paid by 的 Casey 時，在 Edit Expense 把 Taxi 的付款人改成 Taylor 後按 Save
 - **THEN** Brisbane 的畫面的膠囊列仍是「Paid by Casey」，沒有卡片，顯示「No Matching Expenses」；清除篩選之後 Dinner 和 Taxi 的卡片都在
 
+#### Scenario: 兩位付款人不照名稱排
+
+- **WHEN** 名字是「Taylor」，Brisbane 有一筆付款依序是 Casey 和 Blake 的 Dinner
+- **THEN** 卡片上是「Paid by Casey and Blake」
+
 ### Requirement: GROUPS-62.1 讀完支出之前不顯示沒有支出的樣子
 
 WHILE 群組的畫面還沒讀完這個群組的支出，the mobile app SHALL 不顯示「No expenses in this group yet.」。
@@ -1856,7 +1861,7 @@ WHILE 共同帳本有掛著標記的支出，也就是需要確認的支出或�
 #### Scenario: 按下
 
 - **WHEN** Dinner（`2026-10-30`）和 Taxi（`2026-10-29`）都需要確認，Brisbane 的畫面的排序是 Oldest First，按「2 expenses need review」
-- **THEN** 仍選中 Groups 分頁，Groups 分頁的堆疊由下而上是「Groups」、「Brisbane」和「Expense」，網址是 `/groups/expenses/` 加上 Dinner 的 ID，明細最上面是標記的區塊（LEDGER-152.1）
+- **THEN** 仍選中 Groups 分頁，Groups 分頁的堆疊由下而上是「Groups」、「Brisbane」和「Expense」，網址是 `/groups/expenses/` 加上 Dinner 的 ID，明細最上面是標記的區塊（LEDGER-152.2）
 
 #### Scenario: 連按兩次
 
@@ -1906,7 +1911,7 @@ WHILE 共同帳本有掛著標記的支出，也就是需要確認的支出或�
 #### Scenario: 需要確認的那一筆日期比較新
 
 - **WHEN** `2026-10-29` 的 Supper 是可能重複的支出，`2026-10-30` 的 Taxi 需要確認，按「2 expenses need review」
-- **THEN** 按了推入 Taxi 的明細，最上面是 LEDGER-152.1 的區塊：先後只看 LEDGER-28.1 的順序，不看標記的種類
+- **THEN** 按了推入 Taxi 的明細，最上面是 LEDGER-152.2 的區塊：先後只看 LEDGER-28.1 的順序，不看標記的種類
 
 #### Scenario: 一筆支出掛著兩種標記
 
