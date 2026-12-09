@@ -616,7 +616,7 @@ test('[BACKUP-13.3] [LEDGER-287.3] keeps how an expense split By item was split,
 
   const now = dataIn(phone.database);
   expect(now).toEqual(data);
-  expect(sharesOf(now, idOf(now, 'Lunch'))).toEqual([4526, 4523, 952]);
+  expect(sharesOf(now, idOf(now, 'Lunch'))).toEqual([4525, 4524, 952]);
 
   await openEditExpense(idOf(now, 'Lunch'));
   expect(rowValue('Split')).toBe('By item');
@@ -663,7 +663,7 @@ test('[BACKUP-44.1] imports an expense split By item with an item for a former m
 
   const now = dataIn(phone.database);
   expect(now).toEqual(data);
-  expect(sharesOf(now, idOf(now, 'Lunch'))).toEqual([3835, 2333, 3833]);
+  expect(sharesOf(now, idOf(now, 'Lunch'))).toEqual([3834, 2333, 3834]);
 });
 
 test.each<[string, Partial<GroupExpenseInput>, number[], string]>([
@@ -746,55 +746,117 @@ function tablesNamingOutsiders(data: ReturnType<typeof dataIn>, lunch: string) {
     .map(([table]) => table);
 }
 
-// A file where a share was taken out of an expense split By item, as NEVER_KEPT has them
-// for By amount. Where the app stores who an item is for apart from the shares, the file
-// now has an item for someone who is not in the split and is refused. Where it stores that
-// with the share, the change took it along, the file breaks no rule, and the item is for
-// those who are left. Either way the phone never holds an item for someone outside the
-// split. Taylor pays, so the Lunch stays on the Expenses list (LEDGER-64.5).
-test('[BACKUP-44.1] never keeps an item for someone who is not in the split of an expense split By item: the file is refused, or imported without it', async () => {
-  const taylors = newPhone();
-  await writeData(taylors, BRISBANE);
-  const app = await startOn(taylors);
-  await addItemLunch({ payer: YOU });
-  await close(app);
-  const { file, data } = await exportFrom(taylors);
-  expect(sharesOf(data, idOf(data, 'Lunch'))).toEqual([3835, 3833, 2333]);
-  expect(tablesNamingOutsiders(data, idOf(data, 'Lunch'))).toEqual([]);
-  await startOn(phone);
-  const before = dataIn(phone.database);
+/**
+ * Files where a share was taken out of, or put into, an expense split By item, as
+ * NEVER_KEPT has them for By amount, and what the details of the imported Lunch say where
+ * the file breaks no rule. Where the edited file still holds a row that names Lunch, or one
+ * of its items, and someone who is no longer in its split, it breaks BACKUP-44.1 and must be
+ * refused: an import that drops that row instead does not pass. Where the change took such
+ * rows along with the share, the file breaks no rule about who is outside the split, and is
+ * either refused for what it lacks or imported as the last element says. The item is for
+ * Casey alone, so once Casey is out it names nobody left in the split, and no rule about an
+ * item stored as for everyone (BACKUP-44.1) refuses the file in Casey's place. Taylor is in
+ * every split, so Lunch stays on the Expenses list (LEDGER-64.5).
+ */
+const NEVER_KEPT_BY_ITEM: [
+  string,
+  Partial<GroupExpenseInput>,
+  number[],
+  string,
+  string[],
+][] = [
+  [
+    'an item for someone who is not in the split',
+    {
+      payer: YOU,
+      items: [{ name: 'Wine', amount: '30.01', for: ['Casey'] }],
+    },
+    [2334, 5334, 2333],
+    `DELETE FROM expense_shares WHERE ${SHARE_OF('Casey')};
+     UPDATE expense_shares SET amountMinor = 7668 WHERE ${SHARE_OF('Taylor')};
+     UPDATE expense_shares SET position = 1 WHERE ${SHARE_OF('Blake')}`,
+    [
+      ...BY_ITEM,
+      'Wine',
+      'Everyone',
+      '$30.01',
+      'Left over $70.00',
+      'Shared equally',
+    ],
+  ],
+  [
+    'someone sharing what was left over who is not in the split',
+    { payer: YOU, items: [], leftOver: { between: ['Casey'] } },
+    [0, 10001, 0],
+    `DELETE FROM expense_shares WHERE ${SHARE_OF('Casey')};
+     UPDATE expense_shares SET amountMinor = 10001 WHERE ${SHARE_OF('Taylor')};
+     UPDATE expense_shares SET position = 1 WHERE ${SHARE_OF('Blake')}`,
+    [...BY_ITEM, 'Left over $100.01', 'Shared equally'],
+  ],
+  [
+    'someone in the split who has no percentage of what was left over',
+    {
+      sharers: [YOU, 'Casey'],
+      items: [{ name: 'Wine', amount: '20', for: [YOU] }],
+      leftOver: { percentages: ['60', '40'] },
+    },
+    [6801, 3200],
+    `INSERT INTO expense_shares (expenseId, participant, amountMinor, position)
+       VALUES (${LUNCH}, ${MEMBER('Blake')}, 0, 2)`,
+    [
+      ...BY_ITEM,
+      'Wine',
+      YOU,
+      '$20.00',
+      'Left over $80.01',
+      'By percentage',
+      YOU,
+      '60%',
+      'Casey',
+      '40%',
+      'Blake',
+      '0%',
+    ],
+  ],
+];
 
-  await chooseFile(
-    edited(
-      file,
-      `DELETE FROM expense_shares WHERE ${SHARE_OF('Casey')};
-       UPDATE expense_shares SET amountMinor = 7668 WHERE ${SHARE_OF('Taylor')};
-       UPDATE expense_shares SET position = 1 WHERE ${SHARE_OF('Blake')}`,
-    ),
-  );
+test.each(NEVER_KEPT_BY_ITEM)(
+  '[BACKUP-44.1] never keeps %s for an expense split By item: the file is refused where it still holds it, or imported without it',
+  async (_what, input, shares, sql, kept) => {
+    const taylors = newPhone();
+    await writeData(taylors, BRISBANE);
+    const app = await startOn(taylors);
+    await addItemLunch(input);
+    await close(app);
+    const { file, data } = await exportFrom(taylors);
+    expect(sharesOf(data, idOf(data, 'Lunch'))).toEqual(shares);
+    expect(tablesNamingOutsiders(data, idOf(data, 'Lunch'))).toEqual([]);
+    const changed = edited(file, sql);
+    const stillNamed = tablesNamingOutsiders(
+      dataIn(changed),
+      idOf(data, 'Lunch'),
+    );
+    await startOn(phone);
+    const before = dataIn(phone.database);
 
-  const alert = await nextAlert(1);
-  if (alert[0] !== REPLACE) {
-    expect(alert).toEqual(CANNOT_USE_FILE);
-    expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
-    expect(dataIn(phone.database)).toEqual(before);
-    return;
-  }
-  await pressAlertButton('Replace');
-  await waitFor(() => expect(selectedTab()).toBe('Expenses'));
-  await settle();
-  await openDetails('Lunch');
-  expect(howLunchWasSplit()).toEqual([
-    ...BY_ITEM,
-    'Wine',
-    'Taylor (You)',
-    '$30.01',
-    'Left over $70.00',
-    'Shared equally',
-  ]);
-  const now = dataIn(phone.database);
-  expect(tablesNamingOutsiders(now, idOf(now, 'Lunch'))).toEqual([]);
-});
+    await chooseFile(changed);
+
+    const alert = await nextAlert(1);
+    if (stillNamed.length > 0 || alert[0] !== REPLACE) {
+      expect(alert).toEqual(CANNOT_USE_FILE);
+      expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
+      expect(dataIn(phone.database)).toEqual(before);
+      return;
+    }
+    await pressAlertButton('Replace');
+    await waitFor(() => expect(selectedTab()).toBe('Expenses'));
+    await settle();
+    await openDetails('Lunch');
+    expect(howLunchWasSplit()).toEqual(kept);
+    const now = dataIn(phone.database);
+    expect(tablesNamingOutsiders(now, idOf(now, 'Lunch'))).toEqual([]);
+  },
+);
 
 test('[BACKUP-44.1] imports an expense split By item whose shares are not what its way gives, and keeps both', async () => {
   const taylors = newPhone();

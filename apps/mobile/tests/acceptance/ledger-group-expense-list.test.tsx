@@ -862,9 +862,9 @@ test('[LEDGER-66.6] shows how an expense split By item was split: each item with
   expect(detailLinesBetween('SPLIT', 'Group')).toEqual([
     'SPLIT',
     'Taylor (You)',
-    '$38.35',
+    '$38.34',
     'Casey',
-    '$38.33',
+    '$38.34',
     'Blake',
     '$23.33',
     'HOW IT WAS SPLIT',

@@ -330,7 +330,7 @@ WHEN 使用者在確認框按「Replace」，the mobile app SHALL 在一個 tran
 #### Scenario: By item 的支出
 
 - **WHEN** 名字是「Taylor」的手機上，Brisbane 有一筆 Casey 付款、分給 Taylor、Casey 和 Blake、存成 By item 的 100.01 USD 的 Lunch：「Wine」30.01 給 Taylor 和 Casey，另一個沒有名稱的 12 給每一位，Left over 是 In proportion；在一支第一次打開 app 的手機上選它的匯出檔並按「Replace」
-- **THEN** 新手機的本機資料和匯出時完全一樣；Lunch 的分攤依序是 Taylor 4526、Casey 4523、Blake 952；它的 Edit Expense 是「Split, By item」，第一個品項是「Wine」、「30.01」和「For, Taylor (You) and Casey」，第二個的名稱欄位是空的，金額是「12.00」，是「For, Everyone」，是「Left over $58.00, In proportion」；它的明細在「By item」下面依序是「Wine」、「Taylor (You), Casey」、「$30.01」、「Item 2」、「Everyone」、「$12.00」、「Left over $58.00」和「In proportion」
+- **THEN** 新手機的本機資料和匯出時完全一樣；Lunch 的分攤依序是 Taylor 4525、Casey 4524、Blake 952；它的 Edit Expense 是「Split, By item」，第一個品項是「Wine」、「30.01」和「For, Taylor (You) and Casey」，第二個的名稱欄位是空的，金額是「12.00」，是「For, Everyone」，是「Left over $58.00, In proportion」；它的明細在「By item」下面依序是「Wine」、「Taylor (You), Casey」、「$30.01」、「Item 2」、「Everyone」、「$12.00」、「Left over $58.00」和「In proportion」
 
 #### Scenario: iPhone 和 Android 之間
 
@@ -683,7 +683,7 @@ IF 匯出檔裡有一筆支出存著的分法是 By amount（ledger 的 LEDGER-2
 
 ### Requirement: BACKUP-44.1 By item 的分法違反規則的匯出檔不寫入
 
-IF 匯出檔裡有一筆支出存著的分法是 By item（ledger 的 LEDGER-287.3），而跟著它存的東西違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。規則是：存著的品項最多 100 個（ledger 的 LEDGER-303.1）；每個品項的金額是 0 到 999,999,999,999 的整數，加起來不超過這筆支出的金額；品項存著名稱時名稱不是空的；品項存著給的人都是這筆支出的分攤的人，同一位在一個品項裡最多一次，而且不是每一位分攤的人都在裡面，因為給每一位時不存人；Left over 的設定守 BACKUP-35.1 對它的規則：存著的 Left over 的分法是 Shared equally、By percentage 或 In proportion，是 Shared equally 時存著分 Left over 的人都是這筆支出的分攤的人，而且不是每一位都在裡面，是 By percentage 時每位分攤的人各有一個 Left over 的百分比，沒有記在別人下面的，每個都是 0 到 100 的整數，加起來是 100。這些規則不拿分攤和分法相比：分攤不是照存著的分法算出來的支出也匯得進去（ADR-0058）。分攤的人是前成員不算違反規則；匯出檔裡的共同帳本的支出，分攤可以記在不是那個群組成員的 ID 下（BACKUP-16.7），品項和 Left over 的設定裡的人也只要是這筆支出的分攤的人。
+IF 匯出檔裡有一筆支出存著的分法是 By item（ledger 的 LEDGER-287.3），而跟著它存的東西違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。規則是：這筆支出沒有同時存著另一種分法（Equally、By percentage 或 By amount）；存著的品項最多 100 個（ledger 的 LEDGER-303.1）；每個品項的金額是 0 到 999,999,999,999 的整數，加起來不超過這筆支出的金額；品項存著名稱時名稱不是空的；品項存著給的人都是這筆支出的分攤的人，同一位在一個品項裡最多一次，而且不是每一位分攤的人都在裡面，因為給每一位時不存人；Left over 的設定守 BACKUP-35.2 對 By amount 的 Left over 的設定的規則，用不到的東西也照 BACKUP-35.2 不算違反規則：the mobile app 不看它們，下一次儲存這筆支出時把它們拿掉。這些規則不拿分攤和分法相比：分攤不是照存著的分法算出來的支出也匯得進去（ADR-0058）。分攤的人是前成員不算違反規則；匯出檔裡的共同帳本的支出，分攤可以記在不是那個群組成員的 ID 下（BACKUP-16.7），品項和 Left over 的設定裡的人也只要是這筆支出的分攤的人。
 
 #### Scenario: 有前成員
 
@@ -697,8 +697,18 @@ IF 匯出檔裡有一筆支出存著的分法是 By item（ledger 的 LEDGER-287
 
 #### Scenario: 品項給不分攤的人
 
-- **WHEN** 匯出檔裡 Taylor 付的、分給 Taylor、Casey 和 Blake、存成 By item、「Wine」30.01 給 Taylor 和 Casey 的 100.01 USD 的 Lunch，Casey 的分攤被拿掉，Taylor 的分攤被改成 7668
-- **THEN** 檔案裡「Wine」還存著給 Casey 時，跳出「Unable to Import Data」，本機資料不變；這一項跟著 Casey 的分攤一起不在檔案裡時，檔案沒有違反規則，匯入之後 Lunch 的明細在「By item」下面是「Wine」、「Taylor (You)」、「$30.01」、「Left over $70.00」和「Shared equally」
+- **WHEN** 匯出檔裡 Taylor 付的、分給 Taylor、Casey 和 Blake、存成 By item、「Wine」30.01 只給 Casey 的 100.01 USD 的 Lunch，Casey 的分攤被拿掉，Taylor 的分攤被改成 7668
+- **THEN** 檔案裡「Wine」還存著給 Casey 時，跳出「Unable to Import Data」，本機資料不變；這一項跟著 Casey 的分攤一起不在檔案裡時，「Wine」沒有存著給誰，就是給每一位，檔案沒有違反規則，匯入之後 Lunch 的明細在「By item」下面是「Wine」、「Everyone」、「$30.01」、「Left over $70.00」和「Shared equally」
+
+#### Scenario: Left over 由不分攤的人分
+
+- **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By item、沒有品項、Left over 只由 Casey 分的 100.01 USD 的 Lunch，Casey 的分攤被拿掉，Taylor 的分攤被改成 10001
+- **THEN** 檔案裡分 Left over 的人還存著 Casey 時，跳出「Unable to Import Data」，本機資料不變；這一項跟著 Casey 的分攤一起不在檔案裡時，檔案沒有違反規則，匯入之後 Lunch 的明細在「By item」下面是「Left over $100.01」和「Shared equally」
+
+#### Scenario: 分攤的人沒有 Left over 的百分比
+
+- **WHEN** 匯出檔裡分給 Taylor 和 Casey、存成 By item、「Wine」20 只給 Taylor、Left over 是 By percentage、Taylor 60、Casey 40 的 100.01 USD 的 Lunch，多了 Blake 的 0 的分攤
+- **THEN** 檔案裡 Blake 沒有 Left over 的百分比時，跳出「Unable to Import Data」，本機資料不變；他的百分比跟著分攤存成 0 時，檔案沒有違反規則，匯入之後 Lunch 的明細在「By item」下面是「Wine」、「Taylor (You)」、「$20.00」、「Left over $80.01」、「By percentage」、「Taylor (You)」、「60%」、「Casey」、「40%」、「Blake」和「0%」
 
 #### Scenario: 品項存著給的人是每一位分攤的人
 

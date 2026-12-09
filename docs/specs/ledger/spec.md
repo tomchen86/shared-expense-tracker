@@ -282,6 +282,79 @@ IF 參與者名單是空的、有重複的參與者、有一位的權重不是 0
 - **WHEN** 把 0、-1000、12.5、1000000000000 照 A 1、B 1 分
 - **THEN** 全部被拒絕
 
+### Requirement: LEDGER-306.1 把幾份金額合起來分攤
+
+WHEN 把一筆金額照幾份分給參與者，每一份是一個金額和其中幾位參與者各自的權重，the domain package SHALL 先算每位參與者的精確份額：他在每一份分到「這一份的金額 × 他在這一份的權重 ÷ 這一份的權重的總和」，加起來，再乘以「要分的金額 ÷ 每一份的金額的總和」。每一份的金額加起來等於要分的金額時，這一步不改變什麼；比它少時，整筆金額照每位在這幾份分到的比例分出去。每位先得到他的精確份額的整數部分，剩下的最小單位每人至多再給一個，先給精確份額的小數部分最大的參與者，一樣大時依參與者的順序，前面的先給：零頭整筆只算一次，不是每一份各自算。份額依參與者的順序回傳，不在任何一份裡、或權重都是 0 的參與者也在結果裡、得到 0，總和等於金額。只有一份而它的金額等於要分的金額時，結果和 LEDGER-289.1 一樣；每一份都給每位參與者、權重都一樣時，結果和 LEDGER-6.1 一樣。每一步都是精確的運算，不用浮點數：數字超過 9,007,199,254,740,991 時，結果也照這條規則，一個最小單位都不差。
+
+#### Scenario: 零頭合起來算
+
+- **WHEN** 3 照三份分給 A、B，每份的金額都是 1，A、B 的權重都是 1
+- **THEN** A 得 2，B 得 1：每份各自算時 A 會得 3
+
+#### Scenario: 每一份都給每一位時和平分一樣
+
+- **WHEN** 10001 照 101 份分給 A、B、C：100 份的金額是 100，一份是 1，每份裡三位的權重都是 1
+- **THEN** 分別是 3334、3334、3333，和 LEDGER-6.1 平分 10001 一樣
+
+#### Scenario: 每一份給的人不同
+
+- **WHEN** 10001 照兩份分給 A、B、C：3001 給 A 1、B 1，7000 給 A 1、B 1、C 1
+- **THEN** 分別是 3834、3834、2333：精確份額是 3833.83…、3833.83…、2333.33…，多出來的兩個給小數部分大的 A 和 B
+
+#### Scenario: 權重不一樣
+
+- **WHEN** 10001 照兩份分給 A、B：9890 給 A 1，111 給 A 55、B 45
+- **THEN** A 得 9951，B 得 50：精確份額是 9951.05 和 49.95
+
+#### Scenario: 每一份的金額加起來比要分的少
+
+- **WHEN** 10001 照兩份分給 A、B、C：2000 給 A 1、B 1，1500 給 A 1
+- **THEN** 分別是 7144、2857、0：A 在這兩份分到 2500、B 分到 1000，10001 照 2500 比 1000 分是 7143.57… 和 2857.42…
+
+#### Scenario: 小數部分一樣大時依順序
+
+- **WHEN** 1 照一份分給 B、A：1 給 A 1、B 1
+- **THEN** B 得 1，A 得 0，依 B、A 的順序回傳
+
+#### Scenario: 金額是 0 的一份
+
+- **WHEN** 100 照兩份分給 A、B：0 給 A 1，100 給 B 1
+- **THEN** A 得 0，B 得 100，A 仍在結果裡
+
+#### Scenario: 浮點數會差一個單位
+
+- **WHEN** 242922121347 照兩份分給 A、B：80057848480 給 A 1、B 1，29523196495 給 A 1
+- **THEN** A 得 154184957051，B 得 88737164296：小數部分是 0.4999994… 和 0.5000005…，多出來的那一個是 B 的
+
+### Requirement: LEDGER-307.1 拒絕不合法的合起來分攤
+
+IF 參與者名單是空的或有重複的參與者、要分的金額不是 1 到 999,999,999,999 之間的整數、沒有任何一份、有一份的金額不是 0 到 999,999,999,999 之間的整數、每一份的金額加起來是 0 或比要分的金額多、有一份裡有不在名單上的參與者或同一位參與者出現兩次、有一個權重不是 0 到 999,999,999,999 之間的整數，或有一份的權重加起來不是 1 到 999,999,999,999 之間，THEN the domain package SHALL 拒絕照這幾份分攤，不回傳任何份額。
+
+#### Scenario: 份不合法
+
+- **WHEN** 1000 分給 A、B，沒有任何一份；或照一份金額是 0 的分；或照兩份 600 和 500 分
+- **THEN** 三次都被拒絕
+
+#### Scenario: 份的金額不合法
+
+- **WHEN** 1000 照一份分給 A、B，那一份的金額是 -1、12.5 或 1000000000000
+- **THEN** 全部被拒絕
+
+#### Scenario: 份裡的人不合法
+
+- **WHEN** 1000 分給 A、B，那一份給 C 1；或給 A 1、A 1
+- **THEN** 兩次都被拒絕
+
+#### Scenario: 權重不合法
+
+- **WHEN** 1000 照一份 1000 分給 A、B，權重是 A 0、B 0，A 1.5、B 1，A -1、B 2，A 1000000000000，或 A 999999999999、B 1
+- **THEN** 全部被拒絕；A 999999999998、B 1 時不被拒絕
+
+#### Scenario: 參與者或金額不合法
+
+- **WHEN** 1000 照一份 1000、給 A 1 分給空的名單，或分給 A、A；或把 0、-1000、12.5、1000000000000 照一份金額是 1、給 A 1 的分給 A
+- **THEN** 全部被拒絕
+
 ### Requirement: LEDGER-8.1 支出日期用指定時區的日曆
 
 WHEN 把一個時間點換成某個時區的支出日期，the domain package SHALL 用那個時區的日曆日期，格式是 `YYYY-MM-DD`，不換成 UTC 的日期。手機 app 傳入的是裝置所在的時區。
@@ -1693,7 +1766,7 @@ IF 表單上有兩位以上的付款人、表單的金額是合法的金額、�
 
 ### Requirement: LEDGER-282.3 選分法
 
-WHEN 使用者按「Split」，the mobile app SHALL 打開 Split 清單，依序列出「Equally」、「By percentage」、「By amount」和「By item」，表單的分法標示為已選取，表單沒有分法時（LEDGER-55.5）每一項都不標示；按一項就選它並回到表單，關閉清單就回到表單，分法不變。換分法不動付款人、他們的金額欄位（LEDGER-249.1）和分攤的人，也不動每個百分比欄位裡的文字（LEDGER-283.2）、每個分攤的金額欄位裡的文字（LEDGER-291.1）、品項和每個品項給誰（LEDGER-300.1、LEDGER-301.1）、Left over 的分法（LEDGER-293.2）、誰分 Left over（LEDGER-294.1）和每個 Left over 的百分比欄位裡的文字（LEDGER-295.1）：每一種分法各自留著打過的數字，Left over 的這三樣是 By amount 和 By item 共用的（LEDGER-293.2）。
+WHEN 使用者按「Split」，the mobile app SHALL 打開 Split 清單，依序列出「Equally」、「By percentage」、「By amount」和「By item」，表單的分法標示為已選取，表單沒有分法時（LEDGER-55.5）每一項都不標示；按一項就選它並回到表單，關閉清單就回到表單，分法不變。換分法不動付款人、他們的金額欄位（LEDGER-249.1）和分攤的人，也不動每個百分比欄位裡的文字（LEDGER-283.2）、每個分攤的金額欄位裡的文字（LEDGER-291.1）、品項和每個品項給誰（LEDGER-300.1、LEDGER-301.1）、Left over 的分法（LEDGER-293.2）、誰分 Left over（LEDGER-294.1）和每個 Left over 的百分比欄位裡的文字（LEDGER-295.1）：每一種分法各自留著它自己的欄位裡打過的數字。Left over 的設定不屬於哪一種分法：這三樣是 By amount 和 By item 共用的一組，在一種分法下改了，換到另一種時也是改過的（LEDGER-293.2）。
 
 #### Scenario: 列出分法
 
@@ -1729,6 +1802,11 @@ WHEN 使用者按「Split」，the mobile app SHALL 打開 Split 清單，依序
 
 - **WHEN** 同樣的表單，分法是 By item 時把 Left over 的分法選成 In proportion，再選 By amount
 - **THEN** By item 時是「Left over $70.01, In proportion」，By amount 時是「Left over $100.01, In proportion」
+
+#### Scenario: 分 Left over 的人和百分比也共用
+
+- **WHEN** 金額是「100.01」，分攤的人是 Taylor、Casey 和 Blake，分法是 By item，加一個金額是「30」的品項，在 Shared Between 拿掉 Taylor，選 By amount；再把 Left over 的分法選成 By percentage，在三個 Left over 的百分比欄位填「50」、「30」和「20」，選 By item
+- **THEN** 選 By amount 時是「Left over $100.01, Shared equally」和「Between, 2 people」，Shared Between 裡 Casey 和 Blake 標示為已選取；選 By item 時是「Left over $70.01, By percentage」，三個 Left over 的百分比欄位是「50」、「30」和「20」
 
 #### Scenario: 表單沒有分法
 
@@ -1776,7 +1854,7 @@ WHILE 表單的分法是 By percentage，the mobile app SHALL 在「Split」下�
 
 ### Requirement: LEDGER-284.3 每位分攤的人的份額
 
-The mobile app SHALL 這樣算表單上每位分攤的人的份額：分法是 Equally 時，照 LEDGER-6.1 依分攤的順序平分表單的金額；分法是 By percentage 時，照 LEDGER-280.1 依分攤的順序，把表單的金額照每位的百分比（LEDGER-283.2）分；分法是 By amount 時，是他的分攤的金額（LEDGER-291.1）加上他分到的 Left over；分法是 By item 時，是他從每個品項分到的金額的總和加上他分到的 Left over：每個品項的金額（LEDGER-300.1）照 LEDGER-6.1 平分給它給的人（LEDGER-301.1），依他們在分攤的順序裡的先後，每個品項各自算，它不給的人從它分到 0。Left over 是表單的金額減掉指定的金額的總和，指定的金額在 By amount 時是每位的分攤的金額，By item 時是每個品項的金額。它大於 0 時照 Left over 的分法（LEDGER-293.2）分：Shared equally 是照 LEDGER-6.1 依分攤的順序平分給分 Left over 的人（LEDGER-294.1），不分的人分到 0；By percentage 是照 LEDGER-280.1 依分攤的順序，照每位的 Left over 的百分比（LEDGER-295.1）分；In proportion 是照 LEDGER-289.1 依分攤的順序，以每位的權重分，權重在 By amount 時是他的分攤的金額，By item 時是他從每個品項分到的金額的總和，每位的權重都是 0 時，照 LEDGER-6.1 依分攤的順序平分給每位分攤的人。它是 0 時每位分到的 Left over 都是 0。每位的份額加起來等於表單的金額。表單的金額改了，百分比欄位、分攤的金額欄位、品項和 Left over 的百分比欄位裡的文字都不變，份額照新的金額重算。表單沒有分法時（LEDGER-55.5），每位的份額是打開表單時這筆支出存著的分攤。表單的金額不是合法的金額、沒有分攤的人，或分法是 By percentage 而百分比加起來不是 100、或有一個百分比欄位有文字卻不是填了一個百分比時，份額算不出來；分法是 By amount 而有一個分攤的金額欄位有文字卻不是填了一個金額、分攤的金額加起來比表單的金額多（LEDGER-292.1），分法是 By item 而有一個品項的金額欄位有文字卻不是填了一個金額、品項的金額加起來比表單的金額多（LEDGER-302.1），或這兩種分法下 Left over 大於 0、它的分法是 By percentage 而 Left over 的百分比加起來不是 100 或有一個 Left over 的百分比欄位有文字卻不是填了一個百分比（LEDGER-296.1）時，也算不出來。
+The mobile app SHALL 這樣算表單上每位分攤的人的份額：分法是 Equally 時，照 LEDGER-6.1 依分攤的順序平分表單的金額；分法是 By percentage 時，照 LEDGER-280.1 依分攤的順序，把表單的金額照每位的百分比（LEDGER-283.2）分；分法是 By amount 時，是他的分攤的金額（LEDGER-291.1）加上他分到的 Left over。Left over 是表單的金額減掉指定的金額的總和，指定的金額在 By amount 時是每位的分攤的金額，By item 時是每個品項的金額（LEDGER-300.1）。By amount 的 Left over 大於 0 時照 Left over 的分法（LEDGER-293.2）分：Shared equally 是照 LEDGER-6.1 依分攤的順序平分給分 Left over 的人（LEDGER-294.1），不分的人分到 0；By percentage 是照 LEDGER-280.1 依分攤的順序，照每位的 Left over 的百分比（LEDGER-295.1）分；In proportion 是照 LEDGER-289.1 依分攤的順序，以每位的分攤的金額為權重分，每位的權重都是 0 時，照 LEDGER-6.1 依分攤的順序平分給每位分攤的人；它是 0 時每位分到的 Left over 都是 0。分法是 By item 時，品項和 Left over 一起只算一次零頭：照 LEDGER-306.1 依分攤的順序，把表單的金額照這幾份分給分攤的人。每個品項是一份，金額是品項的金額，它給的每一位（LEDGER-301.1）權重都是 1，它不給的人從它分到 0，金額是 0 的品項，每位從它分到 0。Left over 大於 0 時，Left over 的分法是 Shared equally 就再一份，金額是 Left over，分 Left over 的人權重都是 1；是 By percentage 就再一份，金額是 Left over，權重是每位的 Left over 的百分比；是 In proportion 就沒有這一份，整筆金額照每位從品項分到的精確份額的比例分出去（LEDGER-306.1 裡每一份的金額加起來比要分的金額少的情況），Left over 也就照這個比例分；品項的金額都是 0 而 Left over 的分法是 In proportion 時，照 LEDGER-6.1 依分攤的順序平分給每位分攤的人。每個品項都給每一位、Left over 也由每一位平分時，By item 的份額和 Equally 一樣。每位的份額加起來等於表單的金額。表單的金額改了，百分比欄位、分攤的金額欄位、品項和 Left over 的百分比欄位裡的文字都不變，份額照新的金額重算。表單沒有分法時（LEDGER-55.5），每位的份額是打開表單時這筆支出存著的分攤。表單的金額不是合法的金額、沒有分攤的人，或分法是 By percentage 而百分比加起來不是 100、或有一個百分比欄位有文字卻不是填了一個百分比時，份額算不出來；分法是 By amount 而有一個分攤的金額欄位有文字卻不是填了一個金額、分攤的金額加起來比表單的金額多（LEDGER-292.1），分法是 By item 而有一個品項的金額欄位有文字卻不是填了一個金額、品項的金額加起來比表單的金額多（LEDGER-302.1），或這兩種分法下 Left over 大於 0、它的分法是 By percentage 而 Left over 的百分比加起來不是 100 或有一個 Left over 的百分比欄位有文字卻不是填了一個百分比（LEDGER-296.1）時，也算不出來。
 
 #### Scenario: Equally
 
@@ -1871,7 +1949,7 @@ The mobile app SHALL 這樣算表單上每位分攤的人的份額：分法是 E
 #### Scenario: By item，品項由它給的人平分
 
 - **WHEN** 金額是「100.01」，分攤的順序是 Taylor、Casey、Blake，分法是 By item，一個品項的金額是「30.01」，在它的 Who Shares It? 拿掉 Blake
-- **THEN** 是「Left over $70.00, Shared equally」，份額依序是「$38.35」、「$38.33」和「$23.33」：30.01 平分是 15.01 和 15.00，70.00 平分是 23.34、23.33 和 23.33
+- **THEN** 是「Left over $70.00, Shared equally」，份額依序是「$38.34」、「$38.34」和「$23.33」：Taylor 和 Casey 各從品項分到 15.005、從 Left over 分到 23.333…，Blake 只從 Left over 分到 23.333…；零頭一起算，多出來的兩分給小數部分大的 Taylor 和 Casey
 
 #### Scenario: By item，品項的零頭依分攤的順序
 
@@ -1883,15 +1961,15 @@ The mobile app SHALL 這樣算表單上每位分攤的人的份額：分法是 E
 - **WHEN** 同樣的表單，在它的 Who Shares It? 再拿掉 Blake，然後再選 Blake
 - **THEN** 是「For, Blake and Taylor (You)」，份額仍是 Blake「$50.01」、Taylor「$50.00」、Casey「$0.00」
 
-#### Scenario: By item，每個品項各自算零頭
+#### Scenario: By item，零頭不是每個品項各自算
 
 - **WHEN** 金額是「0.03」，分攤的人依序是 Taylor 和 Casey，分法是 By item，三個品項的金額都是「0.01」，都給每一位
-- **THEN** 份額依序是「$0.03」和「$0.00」：每個品項的那一分都給 Taylor
+- **THEN** 份額依序是「$0.02」和「$0.01」，和 Equally 一樣：兩位各從三個品項分到 0.015，多出來的一分給分攤的順序裡前面的 Taylor
 
 #### Scenario: By item，Left over 照比例
 
-- **WHEN** 金額是「100.01」，分攤的順序是 Taylor、Casey、Blake，分法是 By item，兩個品項：「Wine」的金額是「20」、給 Taylor 和 Casey，「Steak」的金額是「10」、只給 Taylor，把 Left over 的分法選成 In proportion
-- **THEN** 是「Left over $70.01, In proportion」，份額依序是「$66.67」、「$33.34」和「$0.00」：Taylor 從品項分到 20.00，Casey 分到 10.00，剩下的 70.01 照 2000 比 1000 比 0 分成 46.67、23.34 和 0
+- **WHEN** 金額是「100.01」，分攤的順序是 Taylor、Casey、Blake，分法是 By item，兩個品項：「Wine」的金額是「20」、給 Taylor 和 Casey，「Steak」的金額是「15」、只給 Taylor，把 Left over 的分法選成 In proportion
+- **THEN** 是「Left over $65.01, In proportion」，份額依序是「$71.44」、「$28.57」和「$0.00」：Taylor 從品項分到 25.00，Casey 分到 10.00，100.01 照 25 比 10 比 0 分是 71.435…、28.574… 和 0，權重是品項的金額，不是品項的個數
 
 #### Scenario: By item，照比例而餘數一樣大
 
@@ -1902,6 +1980,11 @@ The mobile app SHALL 這樣算表單上每位分攤的人的份額：分法是 E
 
 - **WHEN** 金額是「100.01」，分攤的順序是 Taylor、Casey、Blake，分法是 By item，沒有品項，Left over 的分法是 In proportion；再加一個名稱是「Bread」、金額空著、只給 Casey 的品項
 - **THEN** 兩種都是「Left over $100.01, In proportion」，份額依序是「$33.34」、「$33.34」和「$33.33」：還沒有任何金額，先當平分
+
+#### Scenario: By item，照比例而沒有品項時不看分 Left over 的人
+
+- **WHEN** 金額是「100.01」，分攤的順序是 Taylor、Casey、Blake，分法是 By item，沒有品項，在 Shared Between 拿掉 Taylor，再把 Left over 的分法選成 In proportion
+- **THEN** 份額依序是「$33.34」、「$33.34」和「$33.33」：平分給每位分攤的人，不是 Shared Between 留著的 Casey 和 Blake
 
 #### Scenario: By item，Left over 只由幾位分
 
@@ -1920,8 +2003,8 @@ The mobile app SHALL 這樣算表單上每位分攤的人的份額：分法是 E
 
 #### Scenario: By item，改了表單的金額
 
-- **WHEN** 「Wine」20 給 Taylor 和 Casey、「Steak」10 只給 Taylor、Left over 的分法是 In proportion 之後，把金額改成「90」
-- **THEN** 兩個品項不變，是「Left over $60.00, In proportion」，份額依序是「$60.00」、「$30.00」和「$0.00」
+- **WHEN** 「Wine」20 給 Taylor 和 Casey、「Steak」15 只給 Taylor、Left over 的分法是 In proportion 之後，把金額改成「90」
+- **THEN** 兩個品項不變，是「Left over $55.00, In proportion」，份額依序是「$64.29」、「$25.71」和「$0.00」
 
 #### Scenario: By item，日圓
 
@@ -2107,7 +2190,7 @@ IF 表單的分法是 By amount、表單的金額是合法的金額、每個分�
 
 ### Requirement: LEDGER-300.1 By item 時一列一個品項
 
-WHILE 表單的分法是 By item，the mobile app SHALL 在「Split」下面依品項的順序替每個品項放：一個名稱是「Remove item <編號>」的按鈕；一個名稱是「Item <編號> name」的文字欄位，空著時提示文字是「Item <編號>」；一個用數字和小數點鍵盤、名稱是「Item <編號> amount」的文字欄位，空著時提示文字是 0 依 LEDGER-5.2 轉成的表單幣別的文字，USD 是「0.00」，JPY 是「0」；和「For」那一列（LEDGER-301.1）。編號是這個品項在表單上是第幾個，從 1 起算，只是顯示，不存。最後一個品項的下面是名稱是「Add Item」的按鈕，沒有品項時它就在「Split」下面。WHEN 使用者按「Add Item」，the mobile app SHALL 在最後加一個品項，它的兩個欄位都是空的，給每一位分攤的人。WHEN 使用者按「Remove item <編號>」，the mobile app SHALL 拿掉那個品項：後面的品項往前遞補，編號跟著改，欄位裡的文字和給誰都跟著各自的品項。品項的名稱是名稱欄位的文字去掉頭尾空白，是空的就沒有名稱，名稱的長度沒有上限；金額欄位的文字算不算填了一個金額，照付款人的金額欄位的規則（LEDGER-249.1），填了的話品項的金額就是那個金額，空著的欄位，品項的金額是 0。剛選了群組時表單沒有品項（LEDGER-50.5）。分法不是 By item 時表單上沒有品項的欄位和按鈕，也沒有「Add Item」，品項留著（LEDGER-282.3）。表單的金額改了，品項不變：支出的金額是實際付的錢，不因為品項而改變。
+WHILE 表單的分法是 By item，the mobile app SHALL 在「Split」下面依品項的順序替每個品項放：一個名稱是「Remove item <編號>」的按鈕；一個名稱是「Item <編號> name」的文字欄位，空著時提示文字是「Item <編號>」；一個用數字和小數點鍵盤、名稱是「Item <編號> amount」的文字欄位，空著時提示文字是 0 依 LEDGER-5.2 轉成的表單幣別的文字，USD 是「0.00」，JPY 是「0」；和「For」那一列（LEDGER-301.1）。編號是這個品項在表單上是第幾個，從 1 起算，只是顯示，不存。最後一個品項的下面是名稱是「Add Item」的按鈕，沒有品項時它就在「Split」下面。WHEN 使用者按「Add Item」，the mobile app SHALL 在最後加一個品項，它的兩個欄位都是空的，給每一位分攤的人，並讓它的名稱欄位取得焦點、打開鍵盤，可以直接輸入名稱；其他品項的欄位不因此取得焦點，打開 Edit Expense 時存著的品項的欄位也都不取得焦點。WHEN 使用者按「Remove item <編號>」，the mobile app SHALL 拿掉那個品項：後面的品項往前遞補，編號跟著改，欄位裡的文字和給誰都跟著各自的品項。品項的名稱是名稱欄位的文字去掉頭尾空白，是空的就沒有名稱，名稱的長度沒有上限；金額欄位的文字算不算填了一個金額，照付款人的金額欄位的規則（LEDGER-249.1），填了的話品項的金額就是那個金額，空著的欄位，品項的金額是 0。剛選了群組時表單沒有品項（LEDGER-50.5）。分法不是 By item 時表單上沒有品項的欄位和按鈕，也沒有「Add Item」，品項留著（LEDGER-282.3）。表單的金額改了，品項不變：支出的金額是實際付的錢，不因為品項而改變。
 
 #### Scenario: 剛選 By item
 
@@ -2117,12 +2200,12 @@ WHILE 表單的分法是 By item，the mobile app SHALL 在「Split」下面依�
 #### Scenario: 加一個品項
 
 - **WHEN** 按「Add Item」
-- **THEN** 「Split, By item」下面依序是「Remove item 1」、「Item 1 name」、「Item 1 amount」、「For, Everyone」和「Add Item」；兩個欄位都是空的，提示文字是「Item 1」和「0.00」
+- **THEN** 「Split, By item」下面依序是「Remove item 1」、「Item 1 name」、「Item 1 amount」、「For, Everyone」和「Add Item」；兩個欄位都是空的，提示文字是「Item 1」和「0.00」；「Item 1 name」取得焦點，鍵盤打開
 
 #### Scenario: 再加一個
 
 - **WHEN** 在「Item 1 name」填「Wine」、「Item 1 amount」填「30」，再按「Add Item」
-- **THEN** 第一個品項仍是「Wine」和「30」；它下面是第二個品項，「Item 2 name」和「Item 2 amount」都是空的，提示文字是「Item 2」和「0.00」，是「For, Everyone」
+- **THEN** 第一個品項仍是「Wine」和「30」；它下面是第二個品項，「Item 2 name」和「Item 2 amount」都是空的，提示文字是「Item 2」和「0.00」，是「For, Everyone」；「Item 2 name」取得焦點
 
 #### Scenario: 拿掉中間的品項
 
@@ -2210,23 +2293,23 @@ WHILE 表單的分法是 By item，the mobile app SHALL 在每個品項的欄位
 
 #### Scenario: 新的分攤的人
 
-- **WHEN** 分攤的人是 Taylor 和 Casey，第一個品項給每一位，第二個只給 Casey，在 Split Between 再選 Blake
-- **THEN** 第一個是「For, Everyone」，它的 Who Shares It? 裡三位都標示為已選取；第二個仍是「For, Casey」
+- **WHEN** 金額是「100.01」，分攤的人是 Taylor 和 Casey，第一個品項的金額是「30」、給每一位，第二個的金額是「30.01」、只給 Casey，在 Split Between 再選 Blake
+- **THEN** 第一個是「For, Everyone」，它的 Who Shares It? 裡三位都標示為已選取；第二個仍是「For, Casey」；份額依序是「$23.34」、「$53.34」和「$23.33」
 
 #### Scenario: 拿掉一位分攤的人
 
-- **WHEN** 分攤的人是 Taylor、Casey 和 Blake，第一個品項給 Taylor 和 Casey，第二個只給 Casey，第三個給每一位，在 Split Between 拿掉 Casey；之後再選 Casey
-- **THEN** 拿掉之後依序是「For, Taylor (You)」、「For, Everyone」和「For, Everyone」；再選之後仍是「For, Taylor (You)」、「For, Everyone」和「For, Everyone」，後兩個的 Who Shares It? 裡 Taylor (You)、Blake 和 Casey 都標示為已選取
+- **WHEN** 金額是「100.01」，分攤的人是 Taylor、Casey 和 Blake，第一個品項的金額是「20」、給 Taylor 和 Casey，第二個的金額是「30.01」、只給 Casey，第三個的金額是「10」、給每一位，在 Split Between 拿掉 Casey；之後再選 Casey
+- **THEN** 拿掉之後依序是「For, Taylor (You)」、「For, Everyone」和「For, Everyone」，份額依序是 Taylor「$60.01」和 Blake「$40.00」；再選之後仍是「For, Taylor (You)」、「For, Everyone」和「For, Everyone」，後兩個的 Who Shares It? 裡 Taylor (You)、Blake 和 Casey 都標示為已選取，份額依序是 Taylor「$46.67」、Blake「$26.67」和 Casey「$26.67」
 
 #### Scenario: 拿掉之後剛好給剩下的每一位
 
-- **WHEN** 分攤的人是 Taylor、Casey 和 Blake，品項給 Taylor 和 Casey，在 Split Between 拿掉 Blake；之後再選 Blake
-- **THEN** 拿掉之後是「For, Everyone」；再選之後仍是「For, Everyone」，Who Shares It? 裡三位都標示為已選取
+- **WHEN** 金額是「100.01」，分攤的人是 Taylor、Casey 和 Blake，品項的金額是「30.01」、給 Taylor 和 Casey，在 Split Between 拿掉 Blake；之後再選 Blake
+- **THEN** 拿掉之後是「For, Everyone」，份額依序是「$50.01」和「$50.00」；再選之後仍是「For, Everyone」，Who Shares It? 裡三位都標示為已選取，份額依序是「$33.34」、「$33.34」和「$33.33」
 
 #### Scenario: 別的分法時拿掉分攤的人
 
-- **WHEN** 品項給 Taylor 和 Casey，把分法選成 Equally，在 Split Between 拿掉 Casey，再把分法選成 By item
-- **THEN** 是「For, Taylor (You)」
+- **WHEN** 金額是「100.01」，品項的金額是「30.01」、給 Taylor 和 Casey，把分法選成 Equally，在 Split Between 拿掉 Casey，再把分法選成 By item
+- **THEN** 是「For, Taylor (You)」，份額依序是 Taylor「$65.01」和 Blake「$35.00」
 
 ### Requirement: LEDGER-302.1 品項的金額加起來超過表單的金額時不能存
 
@@ -2279,7 +2362,7 @@ IF 表單的分法是 By item、表單的金額是合法的金額、每個品項
 
 ### Requirement: LEDGER-303.1 一筆支出最多 100 個品項
 
-WHILE 表單的分法是 By item 而表單上有 100 個品項，the mobile app SHALL 不顯示「Add Item」，在最後一個品項的下面顯示「An expense can have up to 100 items.」；品項少於 100 個時照常顯示「Add Item」，不顯示這句話。算的是表單上的品項，沒有填的也算。100 個品項的分法放得進一個同步事件（sync 的 SYNC-430.1）。
+WHILE 表單的分法是 By item 而表單上有 100 個品項，the mobile app SHALL 不顯示「Add Item」，在最後一個品項的下面顯示「An expense can have up to 100 items.」；品項少於 100 個時照常顯示「Add Item」，不顯示這句話。算的是表單上的品項，沒有填的也算。品項只存在這支手機上，不寫進同步事件（LEDGER-287.3）。
 
 #### Scenario: 第 100 個
 
@@ -2294,7 +2377,7 @@ WHILE 表單的分法是 By item 而表單上有 100 個品項，the mobile app 
 #### Scenario: 存下 100 個
 
 - **WHEN** 金額是「100.01」，Taylor 付款，分攤的順序是 Taylor、Casey、Blake，100 個品項的金額都是「1」，都沒有名稱，都給每一位，按 Add；再打開這筆支出的明細和 Edit Expense
-- **THEN** 分攤依序是 Taylor 3401、Casey 3300、Blake 3300：每個品項的 1.00 分成 0.34、0.33 和 0.33，剩下的 0.01 給 Taylor；明細列出「Item 1」到「Item 100」和「Left over $0.01」；Edit Expense 有 100 個品項，沒有「Add Item」
+- **THEN** 分攤依序是 Taylor 3334、Casey 3334、Blake 3333，和 Equally 平分 100.01 一樣：零頭不是每個品項各自算（LEDGER-284.3）；明細列出「Item 1」到「Item 100」和「Left over $0.01」；Edit Expense 有 100 個品項，沒有「Add Item」
 
 ### Requirement: LEDGER-293.2 Left over 那一列和它的分法
 
@@ -2487,6 +2570,11 @@ IF Left over 那一列顯示著（LEDGER-293.2）、Left over 的分法是 By pe
 - **WHEN** Taylor 的填「70」、Casey 的填「20」之後，把 Left over 的分法選成 Shared equally
 - **THEN** 沒有這句話，Add 可以按
 
+#### Scenario: By item
+
+- **WHEN** 金額是「100.01」、標題是「Dinner」，選了 Brisbane，分攤的人是 Taylor 和 Casey，把分法選成 By item，加一個金額是「20」的品項，把 Left over 的分法選成 By percentage，Taylor 的 Left over 的百分比填「70」、Casey 的填「20」；再加一個金額是「80.01」的品項
+- **THEN** 先是「The percentages add up to 90%, not 100%.」，Add 停用；加了第二個品項之後沒有 Left over 那一列、它的百分比欄位和這句話，Add 可以按
+
 ### Requirement: LEDGER-286.3 表單最下面的 RESULT 區塊
 
 WHILE「Split with others」開著並選了群組，每位付款人付的金額（LEDGER-250.1）都算得出來、加起來等於表單的金額，每位分攤的人的份額（LEDGER-284.3）也算得出來，the mobile app SHALL 在表單的最下面顯示標題是「RESULT」的區塊，它在「Split」和「Split」下面每一種分法的欄位和按鈕的下面：百分比欄位（LEDGER-283.2），或分攤的金額欄位（LEDGER-291.1）、品項和「Add Item」（LEDGER-300.1 到 LEDGER-303.1），以及 Left over 那一列和它下面的「Between」或 Left over 的百分比欄位（LEDGER-293.2 到 LEDGER-296.1）：依分攤的順序每位分攤的人一列，再依付款人的順序，每位不分攤而付的金額不是 0 的付款人一列；每一列依序是他的名稱（LEDGER-48.3 的寫法，前成員是他存著的名稱）、他的份額（不分攤的人是 0），用表單的幣別和手機地區的貨幣格式（LEDGER-40.2），以及他付的金額減他的份額的結果：大於 0 時是「Is Owed <差額>」，小於 0 時是「Owes <差額的絕對值>」，等於 0 時是「Settled up」，和 Balances 的寫法一樣（GROUPS-71.2），差額的格式和份額一樣；不是付款人的人，付的金額是 0。其他時候表單上沒有這個區塊。
@@ -2523,8 +2611,8 @@ WHILE「Split with others」開著並選了群組，每位付款人付的金額�
 
 #### Scenario: By item
 
-- **WHEN** Casey 付款，分攤的順序是 Taylor、Casey、Blake，分法是 By item，「Wine」的金額是「20」、給 Taylor 和 Casey，「Steak」的金額是「10」、只給 Taylor，Left over 的分法是 In proportion
-- **THEN** 表單最下面，品項、「Add Item」和 Left over 那一列的下面，依序是「RESULT」、「Taylor (You)」、「$66.67」、「Owes $66.67」、「Casey」、「$33.34」、「Is Owed $66.67」、「Blake」、「$0.00」、「Settled up」
+- **WHEN** Casey 付款，分攤的順序是 Taylor、Casey、Blake，分法是 By item，「Wine」的金額是「20」、給 Taylor 和 Casey，「Steak」的金額是「15」、只給 Taylor，Left over 的分法是 In proportion
+- **THEN** 表單最下面，品項、「Add Item」和 Left over 那一列的下面，依序是「RESULT」、「Taylor (You)」、「$71.44」、「Owes $71.44」、「Casey」、「$28.57」、「Is Owed $71.44」、「Blake」、「$0.00」、「Settled up」
 
 #### Scenario: By item 算不出來時
 
@@ -2779,7 +2867,7 @@ WHEN 使用者在「Split with others」開著的 New Expense 按 Add，the mobi
 #### Scenario: By item
 
 - **WHEN** 金額是「100.01」，Casey 付款，分攤的順序是 Taylor、Casey、Blake，分法是 By item，「Wine」的金額是「30.01」、給 Taylor 和 Casey，另一個沒有名稱的品項金額是「12」、給每一位，按 Add
-- **THEN** 付款是 Casey 的 10001，分攤依序是 Taylor 3835、Casey 3833、Blake 2333
+- **THEN** 付款是 Casey 的 10001，分攤依序是 Taylor 3834、Casey 3834、Blake 2333
 
 #### Scenario: By item，不分到任何東西的人也記
 
@@ -2996,8 +3084,8 @@ WHEN 使用者在群組支出的 Edit Expense 按 Save，the mobile app SHALL �
 
 #### Scenario: By item 的支出只改金額
 
-- **WHEN** 存成 By item、「Wine」20 給 Taylor 和 Casey、「Steak」10 只給 Taylor、Left over 是 In proportion、分給 Taylor、Casey 和 Blake 的 10001 USD 的 Dinner，金額改成「90」後按 Save
-- **THEN** 分攤依序是 Taylor 6000、Casey 3000、Blake 0；再打開時兩個品項仍是「Wine」「20.00」和「Steak」「10.00」，是「Left over $60.00, In proportion」
+- **WHEN** 存成 By item、「Wine」20 給 Taylor 和 Casey、「Steak」15 只給 Taylor、Left over 是 In proportion、分給 Taylor、Casey 和 Blake 的 10001 USD 的 Dinner，金額改成「90」後按 Save
+- **THEN** 分攤依序是 Taylor 6429、Casey 2571、Blake 0；再打開時兩個品項仍是「Wine」「20.00」和「Steak」「15.00」，是「Left over $55.00, In proportion」
 
 #### Scenario: 只改品項的名稱，份額沒變
 
@@ -3163,7 +3251,7 @@ The mobile app SHALL 在本機資料保存群組支出的分法，只存表單�
 
 ### Requirement: LEDGER-288.2 金額那一組換成別的值時不再留著分法
 
-WHEN 一筆支出的金額那一組（sync）換成別的值：金額、幣別、付款或分攤有任何不同，或這四項都相同、只有金額那一組帶著的分法不同（多了、少了或換了，SYNC-14.2），而不是使用者在這支手機的表單存檔（LEDGER-54.3、56.6）改的——套用別支手機的事件或快照（SYNC-127.2），收回這支手機自己被拒絕的變更（SYNC-351.1），或使用者按 Use Mine 把你的那一組存回去（LEDGER-154.1）——the mobile app SHALL 不再留著這筆支出存著的分法：它從此沒有存著的分法（LEDGER-287.3）。Use Mine 存回去的那一組因此也沒有存著的分法：原來替它存的分法在它被換掉時已經不留，支出需要確認時的一次存檔替現在的那一組存下的分法（LEDGER-56.7），按 Use Mine 時也不留。金額那一組帶著的分法也算，是因為存著的分法屬於存下它時的那一組金額（ADR-0058）：別支手機替同樣的分攤寫了它的分法之後，這支手機存著的就不再是這筆支出的分法，收到的那一個和這支手機存著的一模一樣時也一樣。金額那一組的值沒有變時存著的分法不變：套用的事件只改別的項目，套用的是這支手機自己寫的事件，或別支手機的金額那一組在合併時沒有換掉這支手機的。
+WHEN 一筆支出的金額那一組（sync）換成別的值：金額、幣別、付款或分攤有任何不同，或這四項都相同、只有金額那一組帶著的分法不同（多了、少了或換了，SYNC-14.2），而不是使用者在這支手機的表單存檔（LEDGER-54.3、56.7）改的——套用別支手機的事件或快照（SYNC-127.2），收回這支手機自己被拒絕的變更（SYNC-351.1），或使用者按 Use Mine 把你的那一組存回去（LEDGER-154.1）——the mobile app SHALL 不再留著這筆支出存著的分法：它從此沒有存著的分法（LEDGER-287.3）。Use Mine 存回去的那一組因此也沒有存著的分法：原來替它存的分法在它被換掉時已經不留，支出需要確認時的一次存檔替現在的那一組存下的分法（LEDGER-56.7），按 Use Mine 時也不留。金額那一組帶著的分法也算，是因為存著的分法屬於存下它時的那一組金額（ADR-0058）：別支手機替同樣的分攤寫了它的分法之後，這支手機存著的就不再是這筆支出的分法，收到的那一個和這支手機存著的一模一樣時也一樣。金額那一組的值沒有變時存著的分法不變：套用的事件只改別的項目，套用的是這支手機自己寫的事件，或別支手機的金額那一組在合併時沒有換掉這支手機的。
 
 #### Scenario: 別支手機改了金額
 
@@ -3421,7 +3509,7 @@ WHILE 修改的群組支出的付款人或分攤的人裡有前成員，the mobi
 #### Scenario: By item 的支出裡有人被移出
 
 - **WHEN** 存成 By item、「Wine」30.01 給 Taylor 和 Blake、Left over 是 Shared equally、分給 Taylor、Casey 和 Blake 的 10001 USD 的 Dinner，把 Blake 移出 Brisbane 之後，打開它的 Edit Expense，把標題改成「Supper」後按 Save
-- **THEN** 打開時是「Split, By item」且停用，「Item 1 name」是「Wine」，「Item 1 amount」是「30.01」，是「For, Taylor (You) and Blake」，這兩個欄位、「Remove item 1」、「For」、「Add Item」、「Left over $70.00, Shared equally」和「Between, Everyone」都停用；存好之後分攤仍依序是 Taylor 3835、Casey 2333、Blake 3833，再打開仍是「Split, By item」，品項仍是「Wine」、「30.01」和「For, Taylor (You) and Blake」
+- **THEN** 打開時是「Split, By item」且停用，「Item 1 name」是「Wine」，「Item 1 amount」是「30.01」，是「For, Taylor (You) and Blake」，這兩個欄位、「Remove item 1」、「For」、「Add Item」、「Left over $70.00, Shared equally」和「Between, Everyone」都停用；存好之後分攤仍依序是 Taylor 3834、Casey 2333、Blake 3834，再打開仍是「Split, By item」，品項仍是「Wine」、「30.01」和「For, Taylor (You) and Blake」
 
 #### Scenario: 被移出的人只存著一筆 0 的付款
 
@@ -3655,7 +3743,7 @@ WHEN 打開群組支出的明細，the mobile app SHALL 依序顯示標題、全
 #### Scenario: By item 的支出
 
 - **WHEN** 打開 10001 USD、Casey 付款、分給 Taylor、Casey 和 Blake、存成 By item、「Wine」30.01 給 Taylor 和 Casey、另一個沒有名稱的 12 給每一位、Left over 是 Shared equally 的 Dinner 的明細
-- **THEN** 「SPLIT」之後依序是「Taylor (You)」、「$38.35」、「Casey」、「$38.33」、「Blake」、「$23.33」、「HOW IT WAS SPLIT」、「Split」、「By item」、「Wine」、「Taylor (You), Casey」、「$30.01」、「Item 2」、「Everyone」、「$12.00」、「Left over $58.00」、「Shared equally」、「Group」、「Brisbane」
+- **THEN** 「SPLIT」之後依序是「Taylor (You)」、「$38.34」、「Casey」、「$38.34」、「Blake」、「$23.33」、「HOW IT WAS SPLIT」、「Split」、「By item」、「Wine」、「Taylor (You), Casey」、「$30.01」、「Item 2」、「Everyone」、「$12.00」、「Left over $58.00」、「Shared equally」、「Group」、「Brisbane」
 
 #### Scenario: By item 的支出，成員改了名或被移出
 
@@ -5005,8 +5093,8 @@ WHERE iOS，WHEN 從 New Expense 或 Edit Expense 打開的分類清單、Select
 
 #### Scenario: 選了 By item，加品項再拿掉
 
-- **WHEN** 鍵盤收起，金額是「100.01」，把 New Expense 展開並捲到 Split，記下 sheet 頂緣與 Split 的位置，在 Split 清單選 By item；按兩次「Add Item」，在第一個品項的 Who Shares It? 拿掉一位再關閉清單，再按「Remove item 2」
-- **THEN** 每一步之後 sheet 頂緣和 Split 的位置都維持原樣，Split 下面的品項一個一個多出來、再少一個，「Add Item」和 Left over 那一列跟著往下或往上移；表單都沒有跳到頂端
+- **WHEN** 鍵盤收起，金額是「100.01」，把 New Expense 展開並捲到 Split，記下 sheet 頂緣與 Split 的位置，在 Split 清單選 By item；按「Add Item」；收起鍵盤，再按「Add Item」並收起鍵盤，在第一個品項的 Who Shares It? 拿掉一位再關閉清單，再按「Remove item 2」
+- **THEN** 選了 By item、關閉 Who Shares It? 和拿掉品項之後，sheet 頂緣和 Split 的位置都維持原樣，Split 下面的品項一個一個多出來、再少一個，「Add Item」和 Left over 那一列跟著往下或往上移；按「Add Item」之後新的名稱欄位在輸入、在鍵盤上方看得見，表單只捲動到看得見它所需的距離；表單都沒有跳到頂端
 
 #### Scenario: 正在輸入的品項被拿掉
 
@@ -5165,13 +5253,13 @@ WHERE iOS，the mobile app SHALL 讓每個品項的 Who Shares It?（LEDGER-301.
 
 #### Scenario: 打字時打開
 
-- **WHEN** iOS 上在「Item 1 name」輸入「Wi」時按「For」那一列，再按 sheet 裡選單外面的地方，接著輸入「ne」
-- **THEN** 游標還在「Item 1 name」，它是「Wine」
+- **WHEN** iOS 上在「Item 1 amount」輸入「2」時按「For」那一列，再按 sheet 裡選單外面的地方，接著輸入「0」
+- **THEN** 游標還在「Item 1 amount」，它是「20」：是「Left over $80.01, Shared equally」
 
 #### Scenario: 加品項和拿掉品項
 
-- **WHEN** iOS 上在「Item 1 amount」填「30」，按「Add Item」，再按「Remove item 2」
-- **THEN** 按「Add Item」之後有「Item 2 name」和「Item 2 amount」；拿掉之後沒有，是「Left over $70.01, Shared equally」
+- **WHEN** iOS 上「Item 1 amount」是「20」時，按「Add Item」，再按「Remove item 2」
+- **THEN** 按「Add Item」之後有「Item 2 name」和「Item 2 amount」；拿掉之後沒有，是「Left over $80.01, Shared equally」
 
 ### Requirement: LEDGER-101.3 Android 上表單的清單是 sheet
 

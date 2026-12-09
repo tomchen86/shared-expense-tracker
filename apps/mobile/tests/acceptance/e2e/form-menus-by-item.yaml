@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: "[LEDGER-304.1] An item's Who Shares It? is a system menu that stays open while people are pressed, a press outside only closes it, the caret stays in the item's field being typed in, and Add Item and Remove item add and take out an item"
+name: "[LEDGER-304.1] An item's Who Shares It? is a system menu that stays open while people are pressed, a press outside only closes it, the caret stays in the item's amount field being typed in, and Add Item and Remove item add and take out an item"
 ---
 - runFlow:
     file: common/launch-with-seed.yaml
@@ -33,6 +33,11 @@ name: "[LEDGER-304.1] An item's Who Shares It? is a system menu that stays open 
     element: Add Item
     direction: DOWN
 - tapOn: Add Item
+- waitForAnimationToEnd
+# Add Item opens the keyboard on the new item's name, and the keyboard covers rows iOS still
+# reports as visible: a press on the form's margin closes it.
+- tapOn:
+    point: 3%,50%
 - waitForAnimationToEnd
 - scrollUntilVisible:
     element: For, Everyone
@@ -70,9 +75,10 @@ name: "[LEDGER-304.1] An item's Who Shares It? is a system menu that stays open 
 - assertNotVisible:
     text: Taylor \(You\)
     selected: true
-# Typing: the caret comes back to the item's name once Who Shares It? is closed.
-- tapOn: Item 1 name
-- inputText: Wi
+# Typing: the caret comes back to the item's amount once Who Shares It? is closed. Maestro's
+# iOS driver reads no text a field holds, so the Left over row shows what was typed.
+- tapOn: Item 1 amount
+- inputText: '2'
 - scrollUntilVisible:
     element: For, Taylor \(You\)
     direction: DOWN
@@ -87,18 +93,22 @@ name: "[LEDGER-304.1] An item's Who Shares It? is a system menu that stays open 
 - assertNotVisible:
     text: Taylor \(You\)
     selected: true
-- inputText: ne
-- assertVisible: Wine
-# Add Item puts a second item under the first, and Remove item takes it out again.
-- tapOn: Item 1 amount
-- inputText: '30'
+- inputText: '0'
 - tapOn:
     point: 3%,50%
 - waitForAnimationToEnd
 - scrollUntilVisible:
+    element: Left over \$80\.01, Shared equally
+    direction: DOWN
+# Add Item puts a second item under the first, and Remove item takes it out again. Add Item
+# opens the keyboard on the new item's name, so a press on the form's margin closes it first.
+- scrollUntilVisible:
     element: Add Item
     direction: DOWN
 - tapOn: Add Item
+- waitForAnimationToEnd
+- tapOn:
+    point: 3%,50%
 - waitForAnimationToEnd
 - scrollUntilVisible:
     element: Item 2 amount
@@ -110,5 +120,5 @@ name: "[LEDGER-304.1] An item's Who Shares It? is a system menu that stays open 
 - assertNotVisible: Item 2 name
 - assertNotVisible: Item 2 amount
 - scrollUntilVisible:
-    element: Left over \$70\.01, Shared equally
+    element: Left over \$80\.01, Shared equally
     direction: DOWN
