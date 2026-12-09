@@ -1097,7 +1097,7 @@ WHERE iOS，the mobile app SHALL 讓從底部升起的 sheet 照系統自己的 
 
 #### Scenario: 鍵盤把 sheet 推到整個可用高度
 
-- **WHEN** iOS 26 沒開降低透明度，在淺色及深色下打開 New Expense，點標題欄位，軟體鍵盤升起，把 sheet 推到整個可用高度
+- **WHEN** iOS 26 沒開降低透明度，在淺色及深色下以預設字級在 iPhone 17 Pro 上打開 New Expense，sheet 比整個可用高度矮，是玻璃；點標題欄位，軟體鍵盤升起，把 sheet 推到整個可用高度
 - **THEN** sheet 變成系統不透明的 sheet，區塊和列和「整個可用高度的 sheet」一樣是系統清單在它上面的樣子，不再是玻璃上淡灰的半透明列；標題和 ✕、✓ 仍直接在 sheet 上，沒有標題列的底色和分隔線
 
 #### Scenario: 捲動的內容
