@@ -397,7 +397,7 @@ export async function readListOptions(
   };
 }
 
-/** The dates of those of `ids` that the list can show on some date. */
+/** The dates of those of `ids`, expenses and repayments, that the list can show on some date. */
 export function readListDates(
   database: SqlExecutor,
   identity: ListIdentity,
@@ -405,10 +405,16 @@ export function readListDates(
   ids: readonly string[],
 ) {
   const sql = new Parameters();
+  const placed = `(SELECT value FROM json_each(${sql.add(JSON.stringify(ids))}))`;
+  // A group's screen lists its repayments too (LEDGER-352.1).
+  const repayments =
+    groupId === undefined
+      ? ''
+      : `UNION ALL SELECT r.id, r.date FROM repayments AS r
+         WHERE r.spaceId = ${sql.add(groupId, 'group')} AND r.id IN ${placed}`;
   return database.all<{ id: string; date: string }>(
     `SELECT e.id AS id, e.date AS date FROM expenses AS e
-     WHERE ${inList(sql, identity, groupId)}
-       AND e.id IN (SELECT value FROM json_each(${sql.add(JSON.stringify(ids))}))`,
+     WHERE ${inList(sql, identity, groupId)} AND e.id IN ${placed} ${repayments}`,
     sql.values,
   );
 }

@@ -36,7 +36,7 @@ export async function showGroup(group: string) {
 
 /**
  * What a screen reader reads for the total on the group's screen, <period>: <total>, which on
- * the period a group's screen opens on is Group Total: <total> (GROUPS-68.7); nothing while the
+ * the period a group's screen opens on is Group Total: <total> (GROUPS-68.8); nothing while the
  * screen shows no total.
  */
 export const groupTotals = (group: string) => totalRead(screenOf(group));
@@ -45,7 +45,7 @@ export const groupTotals = (group: string) => totalRead(screenOf(group));
 export const groupTotalButtons = (group: string) =>
   totalButtons(screenOf(group));
 
-/** A line of your net balance on the group's screen (GROUPS-69.4). */
+/** A line of your net balance on the group's screen (GROUPS-69.5). */
 const BALANCE = /^(You're owed: |You owe: |Settled up$)/;
 
 /** The lines of your net balance on the group's screen, top to bottom. */
@@ -68,8 +68,22 @@ export async function openBalances(group: string) {
   await settle();
 }
 
-/** The lines Balances shows, top to bottom. */
-export const balancesLines = () => linesIn(screenOf('Balances'));
+/** The name of the row above the blocks of an unarchived group's Balances (GROUPS-178.1). */
+export const RECORD_REPAYMENT = 'Record Repayment';
+
+/** The line at the top of Balances while every net in it is 0 (GROUPS-181.1). */
+export const EVERYONE_SETTLED = 'Everyone is settled up';
+
+/** Every line Balances shows, top to bottom, with Everyone is settled up and its Record Repayment row. */
+export const allBalancesLines = () => linesIn(screenOf('Balances'));
+
+/** The lines of the blocks of Balances, top to bottom: what it shows without Everyone is settled up (GROUPS-181.1) and its Record Repayment row (GROUPS-178.1). */
+export function balancesLines() {
+  const lines = allBalancesLines().filter((line) => line !== EVERYONE_SETTLED);
+  const row = lines.indexOf(RECORD_REPAYMENT);
+  if (row >= 0) lines.splice(row, lines[row + 1] === '›' ? 2 : 1);
+  return lines;
+}
 
 export async function closeBalances() {
   await pressOnBar('Balances', 'Close');
