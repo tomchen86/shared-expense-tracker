@@ -48,7 +48,7 @@ module.exports = {
     './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98.52 },
     './apps/mobile/src/ledger/use-expense-form.ts': { branches: 94.36 },
     // An expense's store on the form and the details (LEDGER-252.2 to LEDGER-278.1).
-    './apps/mobile/src/ledger/store-field.tsx': { branches: 94.73 },
+    './apps/mobile/src/ledger/store-field.tsx': { branches: 97.91 },
     // What each payer of a group's expense pays, and the fields that take it (LEDGER-249.1
     // to LEDGER-251.1).
     './apps/mobile/src/ledger/payer-amounts.ts': { branches: 100 },
