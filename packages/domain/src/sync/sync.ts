@@ -11,7 +11,39 @@ export interface SyncStamp {
   device: string;
 }
 
-/** An amount with its currency and who paid and shares it: one unit (SYNC-12.1). */
+/** One row of a split: an amount set aside before the rest is split (SYNC-381.1). */
+export interface SyncSplitRow {
+  amountMinor: number;
+  /** Who the row is for, in order; everyone the split is between when empty. */
+  participants: string[];
+  /** null when the row has no name. */
+  name: string | null;
+}
+
+/** How what the rows leave of the amount is split (SYNC-381.1). */
+export type SyncSplitRest =
+  /** Equally among `participants`, in order; among everyone the split is between when empty. */
+  | { kind: 'equally'; participants: string[] }
+  /** By a whole-number percentage for each person the split is between, in their order. */
+  | {
+      kind: 'percentage';
+      percentages: { participant: string; percentage: number }[];
+    }
+  /** In proportion to what the rows give each person. */
+  | { kind: 'proportional' };
+
+/** How an expense's shares were reached (SYNC-381.1, ADR-0058). Nothing computes shares from it here. */
+export interface SyncSplit {
+  /** Which of the form's four ways it is. */
+  way: 'equally' | 'percentage' | 'amount' | 'item';
+  /** The people the split is between, in order. */
+  participants: string[];
+  /** In order. */
+  rows: SyncSplitRow[];
+  rest: SyncSplitRest;
+}
+
+/** An amount with its currency and who paid and shares it: one unit (SYNC-12.2). */
 export interface SyncMoney {
   amountMinor: number;
   currency: string;
@@ -19,9 +51,40 @@ export interface SyncMoney {
   payments: Share<string>[];
   /** In order. */
   shares: Share<string>[];
+  /** Left out when the money has no split. */
+  split?: SyncSplit;
 }
 
-/** Each kind of record's units, and the value each unit holds (SYNC-5.1, SYNC-6.1, SYNC-250.2). */
+/** A repayment's amount with its currency, who paid it and who received it: one unit (SYNC-380.1). */
+export interface SyncRepaymentMoney {
+  amountMinor: number;
+  currency: string;
+  payer: string;
+  receiver: string;
+}
+
+/** A repayment's units, and the value each holds (SYNC-380.1). */
+export interface SyncRepaymentUnits {
+  /** YYYY-MM-DD */
+  date: string;
+  money: SyncRepaymentMoney;
+  /** Whether the repayment is in the trash. */
+  trashed: boolean;
+}
+
+/**
+ * The value of an expense's store unit (SYNC-5.2): a store, or null for no store. A store
+ * has both a latitude and a longitude, in degrees, or neither.
+ */
+export type SyncStore = {
+  name: string;
+  /** null when the store has no address. */
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+} | null;
+
+/** Each kind of record's units, and the value each unit holds (SYNC-5.2, SYNC-6.1, SYNC-250.2). */
 export interface SyncUnits {
   expense: {
     title: string;
@@ -122,6 +185,14 @@ export interface SyncMoneyChange {
   id: string;
   stamp: SyncStamp;
   money: SyncMoney;
+}
+
+/** A money change this phone made itself to a repayment: the repayment, the stamp of its event, and the money it set. */
+export interface SyncRepaymentMoneyChange {
+  /** The ID of the repayment whose money was changed. */
+  id: string;
+  stamp: SyncStamp;
+  money: SyncRepaymentMoney;
 }
 
 /** Negative when `a` is earlier than `b`, positive when it is later, 0 when they are the same stamp. */
@@ -251,7 +322,7 @@ export function winningSyncUnit(
 
 /**
  * Whether `event` overrode `mine`, this phone's own money change, without its author
- * having seen it (SYNC-14.1). It looks at these two only, never at the record.
+ * having seen it (SYNC-14.2). It looks at these two only, never at the record.
  */
 export function overridesSyncMoney(
   event: SyncEvent,
@@ -269,6 +340,21 @@ export function overridesSyncMoney(
   );
 }
 
+/**
+ * Whether `event` overrode `mine`, this phone's own change to a repayment's money, without
+ * its author having seen it (SYNC-384.1).
+ *
+ * Not written yet: issue 316's implementer writes it. Until then it finds no override.
+ */
+export function overridesSyncRepaymentMoney(
+  event: SyncEvent,
+  mine: SyncRepaymentMoneyChange,
+): boolean {
+  void event;
+  void mine;
+  return false;
+}
+
 /** Every unit's value, or undefined while the record lacks a unit or once it is deleted. */
 export function syncRecordValues<R extends SyncRecord>(
   record: R,
@@ -284,7 +370,7 @@ export function syncRecordValues<R extends SyncRecord>(
   return values as SyncUnits[R['type']];
 }
 
-/** Whether two values of the unit named `unit` are the same, compared as a merge compares them (SYNC-19.1). */
+/** Whether two values of the unit named `unit` are the same, compared as a merge compares them (SYNC-19.2). */
 export function sameSyncUnitValue(
   unit: string,
   a: unknown,

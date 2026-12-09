@@ -4583,7 +4583,7 @@ WHEN box 打開了，the mobile app SHALL 把裡面每一把群組鑰匙寫進 s
 
 ### Requirement: SHARING-218.1 匯入之前確認快照的名冊
 
-WHEN 加入時下載的快照判定為可以匯入（SYNC-98.4），the mobile app SHALL 在匯入之前確認它的名冊紀錄（SYNC-250.2）：有同意的那支手機的紀錄，也就是 ID 是回應的 `deviceId` 的那一筆，它的 box 公開金鑰是打開 box 用的 `senderKey`；有這支手機自己的紀錄，它的使用者 ID 是你的使用者 ID，box 公開金鑰是這支手機的，代表的成員是快照裡兩個單位到齊、沒有被移出群組的成員。IF 有一項不合，THEN the mobile app SHALL 不匯入，不寫本機資料，加入沒有做完，原因是出了問題。
+WHEN 加入時下載的快照判定為可以匯入（SYNC-98.5），the mobile app SHALL 在匯入之前確認它的名冊紀錄（SYNC-250.2）：有同意的那支手機的紀錄，也就是 ID 是回應的 `deviceId` 的那一筆，它的 box 公開金鑰是打開 box 用的 `senderKey`；有這支手機自己的紀錄，它的使用者 ID 是你的使用者 ID，box 公開金鑰是這支手機的，代表的成員是快照裡兩個單位到齊、沒有被移出群組的成員。IF 有一項不合，THEN the mobile app SHALL 不匯入，不寫本機資料，加入沒有做完，原因是出了問題。
 
 #### Scenario: 名冊對得上
 
