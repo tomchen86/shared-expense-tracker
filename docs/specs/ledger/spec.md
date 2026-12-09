@@ -2875,7 +2875,7 @@ The mobile app SHALL 以網址 `/repayments/new?groupId=<群組 ID>` 打開這�
 
 ### Requirement: LEDGER-341.1 New Repayment 的內容
 
-The mobile app SHALL 在 New Repayment 上由上而下放：名稱是「From, <還的人>」的列，還沒選時是「From, not selected」；名稱是「To, <收的人>」的列，還沒選時是「To, not selected」；表單的幣別選項有兩個以上時，名稱是「Currency, <幣別代碼>」的列（LEDGER-342.1）；表單幣別的代碼和它右邊名稱是「Amount in <表單幣別>」並用數字和小數點鍵盤的金額欄位；以及名稱是「Date」的日期欄位，用手機地區的日期格式（LEDGER-30.2），最晚只能選今天（LEDGER-18.1）。打開時 From 是你在這個群組的成員，你不是這個群組的成員時還沒選；To 還沒選；金額是空的；日期是今天；沒有欄位取得焦點。From 和 To 的清單都和 Balances 的一個區塊一樣排（groups 的 GROUPS-71.2）：先依 groups 的 GROUPS-24.5 的順序列出這個群組的每位成員，再依被移出的先後列出 Balances 任何一個區塊裡有的前成員，也就是這個群組不在垃圾桶裡的支出的付款或分攤裡、或它的還款裡的前成員，他的淨額是 0 也列；其他的前成員不列。你那一項是你的成員名稱加上「 (You)」，別人那一項是他現在的名稱，前成員那一項是他存著的名稱，選著的那一位標示為已選取；按一位就選他並回到表單，列上顯示的也是這個名稱。From、To 和 Currency 的清單和支出表單的清單一樣，在 iOS 上是系統選單（LEDGER-100.1），在 Android 上是從底部升起、蓋在表單上的 sheet（LEDGER-101.1），標題依序是「From」、「To」和「Currency」，標題列有「Cancel」，按 Cancel 或返回鍵就關閉清單，選擇不變。
+The mobile app SHALL 在 New Repayment 上由上而下放：名稱是「From, <還的人>」的列，還沒選時是「From, not selected」；名稱是「To, <收的人>」的列，還沒選時是「To, not selected」；表單的幣別選項有兩個以上時，名稱是「Currency, <幣別代碼>」的列（LEDGER-342.1）；表單幣別的代碼和它右邊名稱是「Amount in <表單幣別>」並用數字和小數點鍵盤的金額欄位；以及名稱是「Date」的日期欄位，用手機地區的日期格式（LEDGER-30.2），最晚只能選今天（LEDGER-18.1）。打開時 From 是你在這個群組的成員，你不是這個群組的成員時還沒選；To 還沒選；金額是空的；日期是今天；沒有欄位取得焦點。From 和 To 的清單都和 Balances 的一個區塊一樣排（groups 的 GROUPS-71.2）：先依 groups 的 GROUPS-24.5 的順序列出這個群組的每位成員，再依被移出的先後列出 Balances 任何一個區塊裡有的前成員，也就是這個群組不在垃圾桶裡的支出的付款或分攤裡、或它的還款裡的前成員，他的淨額是 0 也列；其他的前成員不列。你那一項是你的成員名稱加上「 (You)」，別人那一項是他現在的名稱，前成員那一項是他存著的名稱，選著的那一位標示為已選取；按一位就選他並回到表單，列上顯示的也是這個名稱。From、To 和 Currency 的清單和支出表單的清單一樣，在 iOS 上是系統選單（LEDGER-100.2），在 Android 上是從底部升起、蓋在表單上的 sheet（LEDGER-101.2），標題依序是「From」、「To」和「Currency」，標題列有「Cancel」，按 Cancel 或返回鍵就關閉清單，選擇不變。
 
 #### Scenario: 打開時
 
@@ -3121,7 +3121,7 @@ IF 使用者在 New Repayment 按 Add，而這個群組已封存，或是唯讀�
 
 ### Requirement: LEDGER-350.1 群組的畫面列出還款的列
 
-WHILE 群組的畫面不在搜尋中（LEDGER-125.2）也沒有篩選（LEDGER-129.1），the mobile app SHALL 在群組的畫面的清單裡，替這個群組日期在期間裡（LEDGER-107.2）的每一筆還款顯示一列，和你無關的也列出，並和支出的卡片照這個畫面的排序排在一起（LEDGER-121.1）：排序時還款的日期當日期，還款的金額當卡片金額的數字，記下它的時刻當最後修改時間（LEDGER-120.1）；同一天裡，還款和支出一起依存下的先後排，Newest First 時後存下的在前（LEDGER-28.1）。還款的列上方照 LEDGER-102.1 顯示日期，分段時和卡片一樣算：連續同一天的卡片和還款的列是一段，只顯示一次日期。還款的列是和支出的卡片同樣外觀的一張卡片，但不是按鈕，點了沒有反應，不能左滑，也沒有「Delete expense」動作：最左邊、卡片放 emoji 的地方是一個圖示，iOS 上是 SF Symbol `arrow.left.arrow.right`，Android 上是 Material Symbols `swap_horiz`，是次要文字的顏色；圖示的右邊，上面一行是「<還的人> paid <收的人>」和右邊的金額，金額是還款的全額，用手機地區的貨幣格式（LEDGER-40.2）；下面一行是「Repayment」。名稱是成員現在的名稱，前成員是他存著的名稱；還的人是你時是「You paid <收的人>」，收的人是你時是「<還的人> paid you」；放不下時這一行的文字尾端漸層消失（SHELL-68.1），金額完整顯示。螢幕閱讀器把這一列讀成一個元素，無障礙名稱是「<上面一行的文字>, <金額>, Repayment, <日期>」，日期用手機地區的日期格式（LEDGER-30.2），不讀圖示。畫面上有支出的卡片時，排序鈕在清單第一個日期那一行（LEDGER-122.4），清單由還款的列開頭時就是那一列上方的日期那一行。畫面上沒有支出的卡片時，還款的列在卡片的位置上的說明（groups 的 GROUPS-20.2、LEDGER-116.3）的下面，這時沒有排序鈕（LEDGER-122.4），還款的列仍照這個畫面的排序排列。封存的群組和唯讀副本的畫面也照樣列出還款的列。清單跟著存著的還款：還款存好之後（LEDGER-344.1），不必重新打開群組的畫面就有它的列。
+WHILE 群組的畫面不在搜尋中（LEDGER-125.2）也沒有篩選（LEDGER-129.1），the mobile app SHALL 在群組的畫面的清單裡，替這個群組日期在期間裡（LEDGER-107.2）的每一筆還款顯示一列，和你無關的也列出，並和支出的卡片照這個畫面的排序排在一起（LEDGER-121.1）：排序時還款的日期當日期，還款的金額當卡片金額的數字，記下它的時刻當最後修改時間（LEDGER-120.1）；同一天裡，還款和支出一起依存下的先後排，Newest First 時後存下的在前（LEDGER-28.1）。還款的列上方照 LEDGER-102.1 顯示日期，分段時和卡片一樣算：連續同一天的卡片和還款的列是一段，只顯示一次日期。還款的列是和支出的卡片同樣外觀的一張卡片，但不是按鈕，點了沒有反應，不能左滑，也沒有「Delete expense」動作：最左邊、卡片放 emoji 的地方是一個圖示，iOS 上是 SF Symbol `arrow.left.arrow.right`，Android 上是 Material Symbols `swap_horiz`，是次要文字的顏色；圖示的右邊，上面一行是「<還的人> paid <收的人>」和右邊的金額，金額是還款的全額，用手機地區的貨幣格式（LEDGER-40.2）；下面一行是「Repayment」。名稱是成員現在的名稱，前成員是他存著的名稱；還的人是你時是「You paid <收的人>」，收的人是你時是「<還的人> paid you」；放不下時這一行的文字尾端漸層消失（SHELL-68.1），金額完整顯示。螢幕閱讀器把這一列讀成一個元素，無障礙名稱是「<上面一行的文字>, <金額>, Repayment, <日期>」，日期用手機地區的日期格式（LEDGER-30.2），不讀圖示。畫面上有支出的卡片時，排序鈕在清單第一個日期那一行（LEDGER-122.5），清單由還款的列開頭時就是那一列上方的日期那一行。畫面上沒有支出的卡片時，還款的列在卡片的位置上的說明（groups 的 GROUPS-20.2、LEDGER-116.3）的下面，這時沒有排序鈕（LEDGER-122.5），還款的列仍照這個畫面的排序排列。封存的群組和唯讀副本的畫面也照樣列出還款的列。清單跟著存著的還款：還款存好之後（LEDGER-344.1），不必重新打開群組的畫面就有它的列。
 
 #### Scenario: 別人還你
 
@@ -3247,7 +3247,7 @@ The mobile app SHALL 讓還款只改變淨額（groups）：還款不是支出�
 
 ### Requirement: LEDGER-354.1 還款不離開這支手機
 
-The mobile app SHALL 讓還款只存在這支手機的本機資料（ADR-0058），群組變成共同帳本（sync）之前記下的和之後記下的都一樣：記下還款（LEDGER-344.1）不寫同步的事件，待上傳的事件不變；群組變成共同帳本時（sync 的 SYNC-20.1），它的還款不是這個共同帳本的紀錄，沒有單位、時間戳記和事件；這支手機替共同帳本產生的快照（sync 的 SYNC-114.3）都不帶還款，第一次 Invite 之後的和之後同步時的都一樣。所以別支手機沒有這筆還款，它們的淨額和這支手機差了這筆還款。套用別支手機的事件不改也不刪這支手機的還款。WHEN 匯入的快照取代這支手機上的副本（sharing 的 SHARING-289.1），the mobile app SHALL 留著這個群組的每一筆還款，ID 和內容都不變，不另外詢問；取代之後的共同帳本照樣列出它們、把它們算進淨額。
+The mobile app SHALL 讓還款只存在這支手機的本機資料（ADR-0058），群組變成共同帳本（sync）之前記下的和之後記下的都一樣：記下還款（LEDGER-344.1）不寫同步的事件，待上傳的事件不變；群組變成共同帳本時（sync 的 SYNC-20.1），它的還款不是這個共同帳本的紀錄，沒有單位、時間戳記和事件；這支手機替共同帳本產生的快照（sync 的 SYNC-114.3）都不帶還款，第一次 Invite 之後的和之後同步時的都一樣。所以別支手機沒有這筆還款，它們的淨額和這支手機差了這筆還款。套用別支手機的事件不改也不刪這支手機的還款。WHEN 匯入的快照取代這支手機上的副本（sharing 的 SHARING-289.3），the mobile app SHALL 留著這個群組的每一筆還款，ID 和內容都不變，不另外詢問；取代之後的共同帳本照樣列出它們、把它們算進淨額。
 
 #### Scenario: 在共同帳本記下還款
 
@@ -4338,7 +4338,7 @@ The mobile app SHALL 讓支出清單和每個群組的畫面各有自己的排�
 - **WHEN** 手機上有在支出有最後修改時間之前依序新增的「A」和「B」，之後新增「C」，把排序換成 Recently Edited
 - **THEN** 卡片由上而下是 C、B、A
 
-### Requirement: LEDGER-122.4 第一個日期那一行的排序鈕
+### Requirement: LEDGER-122.5 第一個日期那一行的排序鈕
 
 WHILE 支出清單或群組的畫面有卡片，the mobile app SHALL 在清單第一個日期（LEDGER-102.1）那一行的右邊顯示排序鈕，也就是第一張卡片上方的日期，群組的畫面的清單由還款的列開頭時是那一列上方的日期（LEDGER-350.1），這一行跟著卡片一起捲動；日期在這一行的左邊，排序鈕的左邊是清單的筆數，只在 LEDGER-126.2 和 LEDGER-137.1 說的時候顯示，其他時候日期和排序鈕之間沒有別的東西。日期上面沒有另外一行給排序鈕；其他日期那一行沒有排序鈕。排序鈕的圖示是上下兩個箭頭，iOS 上是 SF Symbol `arrow.up.arrow.down`，Android 上是 Material Symbols `swap_vert`，名稱是「Sort By, <這個畫面的排序>」；按一下就打開清單，依序列出「Newest First」、「Oldest First」、「Recently Edited」、「Highest Amount」和「Lowest Amount」，只標出這個畫面的排序；選一個就關閉清單，立即照它排列卡片。排序是 Newest First 時箭頭是次要文字的顏色，是其他四種時是強調色。這個清單 iOS 上是從排序鈕彈出、標題是「Sort By」的系統選單（LEDGER-123.1），Android 上是從排序鈕彈出的 Material 3 下拉選單（LEDGER-149.1）。畫面沒有卡片時 SHALL 沒有排序鈕。排序不是篩選：Filters（LEDGER-109.2）裡沒有它。
 
@@ -4399,7 +4399,7 @@ WHILE 支出清單或群組的畫面有卡片，the mobile app SHALL 在清單�
 
 ### Requirement: LEDGER-123.1 (e2e) iOS 上排序鈕是系統選單
 
-WHERE iOS，the mobile app SHALL 讓排序鈕是一個系統選單：按一下就從排序鈕彈出選單，依序列出 LEDGER-122.4 的五種排序，只有這個畫面的排序打勾；選一個就關閉選單，照它排列卡片。
+WHERE iOS，the mobile app SHALL 讓排序鈕是一個系統選單：按一下就從排序鈕彈出選單，依序列出 LEDGER-122.5 的五種排序，只有這個畫面的排序打勾；選一個就關閉選單，照它排列卡片。
 
 #### Scenario: 選金額最低
 
@@ -4413,7 +4413,7 @@ WHERE iOS，the mobile app SHALL 讓排序鈕是一個系統選單：按一下�
 
 ### Requirement: LEDGER-149.1 (e2e android) Android 上排序鈕是 Material 的選單
 
-WHERE Android，the mobile app SHALL 讓排序鈕是一個 Material 3 的下拉選單：按一下就從排序鈕彈出選單，依序列出 LEDGER-122.4 的五種排序，只有這個畫面的排序有勾號、底色和其他項不同，螢幕閱讀器把它讀成已勾選，和 Settings 的選單一樣；選一個就關閉選單，照它排列卡片。按選單外面或按返回鍵就關閉選單，排序不變，那一下不觸發底下的東西。
+WHERE Android，the mobile app SHALL 讓排序鈕是一個 Material 3 的下拉選單：按一下就從排序鈕彈出選單，依序列出 LEDGER-122.5 的五種排序，只有這個畫面的排序有勾號、底色和其他項不同，螢幕閱讀器把它讀成已勾選，和 Settings 的選單一樣；選一個就關閉選單，照它排列卡片。按選單外面或按返回鍵就關閉選單，排序不變，那一下不觸發底下的東西。
 
 #### Scenario: 選金額最低
 
@@ -4600,7 +4600,7 @@ The mobile app SHALL 在支出清單和群組的畫面的標題列提供搜尋�
 
 ### Requirement: LEDGER-126.2 搜尋中期間和總額讓位，那一行顯示筆數
 
-WHILE 支出清單或群組的畫面在搜尋中（LEDGER-125.2），the mobile app SHALL 不顯示期間列（LEDGER-108.2）、自訂範圍的 From 和 To（LEDGER-112.2）、清單上方的總額（LEDGER-35.6、GROUPS-68.8）、你的淨額（GROUPS-69.5）和期間裡沒有支出的提示（LEDGER-116.3），並在第一個日期那一行（LEDGER-122.4）排序鈕的左邊顯示列出的支出的筆數「<筆數> items」，只有一筆時是「1 item」；筆數和全部期間的張數一樣用手機地區的數字格式顯示（LEDGER-35.6），1,000 筆在美國是「1,000 items」，在德國是「1.000 items」，算的是符合搜尋、也通過篩選的每一筆（LEDGER-125.2），結果很多、清單只畫出螢幕上和附近的卡片時（LEDGER-118.2）也一樣。膠囊列不讓位：有篩選時它照常顯示在那一行的上面（LEDGER-133.2）。群組的畫面上的大標題、封存群組的提示和「Restore Group」照常顯示。搜尋結束之後，這些都照這個畫面的期間顯示（LEDGER-107.2），那一行不再有搜尋的筆數；這個畫面有篩選時，它顯示的是 LEDGER-137.1 的筆數。
+WHILE 支出清單或群組的畫面在搜尋中（LEDGER-125.2），the mobile app SHALL 不顯示期間列（LEDGER-108.2）、自訂範圍的 From 和 To（LEDGER-112.2）、清單上方的總額（LEDGER-35.6、GROUPS-68.8）、你的淨額（GROUPS-69.5）和期間裡沒有支出的提示（LEDGER-116.3），並在第一個日期那一行（LEDGER-122.5）排序鈕的左邊顯示列出的支出的筆數「<筆數> items」，只有一筆時是「1 item」；筆數和全部期間的張數一樣用手機地區的數字格式顯示（LEDGER-35.6），1,000 筆在美國是「1,000 items」，在德國是「1.000 items」，算的是符合搜尋、也通過篩選的每一筆（LEDGER-125.2），結果很多、清單只畫出螢幕上和附近的卡片時（LEDGER-118.2）也一樣。膠囊列不讓位：有篩選時它照常顯示在那一行的上面（LEDGER-133.2）。群組的畫面上的大標題、封存群組的提示和「Restore Group」照常顯示。搜尋結束之後，這些都照這個畫面的期間顯示（LEDGER-107.2），那一行不再有搜尋的筆數；這個畫面有篩選時，它顯示的是 LEDGER-137.1 的筆數。
 
 #### Scenario: 支出清單
 
@@ -4654,7 +4654,7 @@ WHILE 支出清單或群組的畫面在搜尋中（LEDGER-125.2），the mobile 
 
 ### Requirement: LEDGER-127.2 搜尋沒有結果時說明
 
-WHILE 支出清單或群組的畫面在搜尋中、這個畫面有可列的支出而沒有一筆列得出來（LEDGER-125.2），the mobile app SHALL 在卡片的位置顯示標題「No Results for “<搜尋的文字>”」，<搜尋的文字> 是搜尋欄位裡的文字去掉頭尾的空白，大小寫照使用者打的。沒有篩選時，標題下面是「Check the spelling or try a new search.」；有篩選時，標題下面是「Filters are on too. Check the spelling, or clear the filters to search every expense.」，再下面是名稱是「Clear Filters」的按鈕，按一下就拿掉這個畫面的篩選（LEDGER-139.1），搜尋不變。這時沒有卡片，也沒有第一個日期那一行（LEDGER-122.4）；有篩選時膠囊列仍在。這個畫面沒有任何可列的支出時，搜尋中顯示的仍是「No expenses to display. Add a personal expense or get involved in a group expense.」（LEDGER-32.2）或「No expenses in this group yet.」（GROUPS-20.2），不是這個提示。
+WHILE 支出清單或群組的畫面在搜尋中、這個畫面有可列的支出而沒有一筆列得出來（LEDGER-125.2），the mobile app SHALL 在卡片的位置顯示標題「No Results for “<搜尋的文字>”」，<搜尋的文字> 是搜尋欄位裡的文字去掉頭尾的空白，大小寫照使用者打的。沒有篩選時，標題下面是「Check the spelling or try a new search.」；有篩選時，標題下面是「Filters are on too. Check the spelling, or clear the filters to search every expense.」，再下面是名稱是「Clear Filters」的按鈕，按一下就拿掉這個畫面的篩選（LEDGER-139.1），搜尋不變。這時沒有卡片，也沒有第一個日期那一行（LEDGER-122.5）；有篩選時膠囊列仍在。這個畫面沒有任何可列的支出時，搜尋中顯示的仍是「No expenses to display. Add a personal expense or get involved in a group expense.」（LEDGER-32.2）或「No expenses in this group yet.」（GROUPS-20.2），不是這個提示。
 
 #### Scenario: 沒有結果
 
@@ -4736,7 +4736,7 @@ WHEN 支出清單或群組的畫面在搜尋中（LEDGER-125.2）而搜尋的文
 
 ### Requirement: LEDGER-129.1 篩選的條件
 
-The mobile app SHALL 讓支出清單和每個群組的畫面各有自己的篩選，卡片只有通過篩選的支出（LEDGER-31.5、LEDGER-64.5、GROUPS-61.7）：一筆支出要符合每一個開著的條件才通過，同一個條件選了幾項時符合其中一項就算。條件是下面這些。Category：選了一個以上的分類名稱時開著，支出的分類現在的名稱和其中一個一模一樣就符合；分類封存了也照它的名稱比，不含「(Archived)」；支出清單上，不同帳本裡名稱一模一樣的分類是同一項。Ledger，只在支出清單：選了一個以上的帳本時開著，帳本是個人空間或一個群組，支出屬於其中一個就符合。Paid by，只在群組的畫面：選了一位以上的付款人時開著，支出的付款裡有其中一位就符合。Paid by Me，只在支出清單：是一個開關，開著時付款裡有你的 participant 的支出才符合，也就是個人支出和你付款的群組支出。Amount：Min 或 Max 有數字時開著（LEDGER-131.1），卡片金額的數字（LEDGER-121.1）不小於 Min 也不大於 Max 的支出才符合，只有一邊有數字時只限那一邊；只比數字，不看幣別，不換算；Min 或 Max 的小數位數比一筆支出的幣別多時照樣比數值，所以 Min「8.5」留下 9 JPY、擋住 8 JPY，Max「8.5」留下 8 JPY、擋住 9 JPY；Min 大於 Max 時沒有支出符合。Currency：選了一個幣別時開著，支出的幣別是它才符合。Category、Ledger 和 Paid by 可以選好幾項，Currency 只能選一個。篩選和期間一起算：不在搜尋中時，卡片是日期在期間裡又通過篩選的支出；搜尋中見 LEDGER-125.2。排序不是篩選（LEDGER-122.4）。
+The mobile app SHALL 讓支出清單和每個群組的畫面各有自己的篩選，卡片只有通過篩選的支出（LEDGER-31.5、LEDGER-64.5、GROUPS-61.7）：一筆支出要符合每一個開著的條件才通過，同一個條件選了幾項時符合其中一項就算。條件是下面這些。Category：選了一個以上的分類名稱時開著，支出的分類現在的名稱和其中一個一模一樣就符合；分類封存了也照它的名稱比，不含「(Archived)」；支出清單上，不同帳本裡名稱一模一樣的分類是同一項。Ledger，只在支出清單：選了一個以上的帳本時開著，帳本是個人空間或一個群組，支出屬於其中一個就符合。Paid by，只在群組的畫面：選了一位以上的付款人時開著，支出的付款裡有其中一位就符合。Paid by Me，只在支出清單：是一個開關，開著時付款裡有你的 participant 的支出才符合，也就是個人支出和你付款的群組支出。Amount：Min 或 Max 有數字時開著（LEDGER-131.1），卡片金額的數字（LEDGER-121.1）不小於 Min 也不大於 Max 的支出才符合，只有一邊有數字時只限那一邊；只比數字，不看幣別，不換算；Min 或 Max 的小數位數比一筆支出的幣別多時照樣比數值，所以 Min「8.5」留下 9 JPY、擋住 8 JPY，Max「8.5」留下 8 JPY、擋住 9 JPY；Min 大於 Max 時沒有支出符合。Currency：選了一個幣別時開著，支出的幣別是它才符合。Category、Ledger 和 Paid by 可以選好幾項，Currency 只能選一個。篩選和期間一起算：不在搜尋中時，卡片是日期在期間裡又通過篩選的支出；搜尋中見 LEDGER-125.2。排序不是篩選（LEDGER-122.5）。
 
 #### Scenario: 一個分類
 
@@ -5002,7 +5002,7 @@ WHILE 支出清單或群組的畫面有篩選，the mobile app SHALL 讓那個�
 
 ### Requirement: LEDGER-133.2 有篩選時顯示膠囊列
 
-WHILE 支出清單或群組的畫面有篩選，the mobile app SHALL 在卡片上方顯示膠囊列：它在清單上方的總額（LEDGER-35.6）的下面，群組的畫面上在你的淨額（GROUPS-69.5）的下面，第一個日期那一行（LEDGER-122.4）的上面；搜尋中期間列、總額和你的淨額都不顯示（LEDGER-126.2），膠囊列仍在那一行的上面；它跟著卡片一起捲動。膠囊列是一列膠囊，每個條件一顆，由左而右依序是 Category；支出清單的 Ledger 和 Paid by Me，或群組的畫面的 Paid by；Amount；有 Currency 這個條件時的 Currency（LEDGER-130.1）。每一顆不論條件開著或關著都在這個位置；放不下時這一列可以左右捲動。條件關著時，膠囊上面的文字和它的名稱都是條件的名稱：「Category」、「Ledger」、「Paid by」、「Paid by Me」、「Amount」或「Currency」。條件開著時，膠囊上面的文字是它的值：Category、Ledger 和 Currency 是 Filters 那一列的值（LEDGER-131.1）；Paid by 選了一位時是「Paid by <那一位的名稱>」，選了幾位時是「<人數> Payers」；Amount 兩邊都有數字時是「<Min> – <Max>」，只有 Min 時是「<Min> or more」，只有 Max 時是「<Max> or less」，數字是欄位裡的文字照 LEDGER-131.1 換過的樣子；Paid by Me 仍是「Paid by Me」。iOS 上關著的膠囊是灰底、一般文字的顏色，開著的是實心的強調色、白字。Android 上膠囊是 Material 3 的篩選膠囊（filter chip），樣子和 Android 內建的 Contacts 的篩選膠囊一樣：關著的是透明底、有外框、一般文字的顏色，開著的沒有外框，底色是強調色的淺色調（深色外觀下是深色調），文字的顏色和那個底色相配；顏色照 LEDGER-145.2 用 app 的配色。開著的膠囊的名稱是「<條件的名稱>, <Filters 那一列的值>」，Amount 的是「Amount, <膠囊上的文字>」；Paid by Me 的名稱不變，開著時螢幕閱讀器把它讀成已選取，Android 上讀成已勾選（Material 的篩選膠囊是勾選框）。WHEN 使用者按 Paid by Me 的膠囊，the mobile app SHALL 把 Paid by Me 開著的關掉、關著的打開。按其他的膠囊就在原地改那個條件：iOS 見 LEDGER-134.1 和 LEDGER-135.1，Android 見 LEDGER-136.2 和 LEDGER-150.1。WHILE 這個畫面沒有篩選，the mobile app SHALL 不顯示膠囊列；只有 Amount 的小視窗開著時例外，小視窗在 iOS 上是 popover，在 Android 上是 sheet：使用者在裡面把欄位清空而沒有其他條件時，膠囊列仍留到小視窗關閉，那時沒有篩選才消失（LEDGER-135.1、LEDGER-150.1）。在膠囊的選單裡取消最後一個條件時不等選單關閉：膠囊列立即消失，選單跟著關閉（LEDGER-134.1、LEDGER-136.2）。
+WHILE 支出清單或群組的畫面有篩選，the mobile app SHALL 在卡片上方顯示膠囊列：它在清單上方的總額（LEDGER-35.6）的下面，群組的畫面上在你的淨額（GROUPS-69.5）的下面，第一個日期那一行（LEDGER-122.5）的上面；搜尋中期間列、總額和你的淨額都不顯示（LEDGER-126.2），膠囊列仍在那一行的上面；它跟著卡片一起捲動。膠囊列是一列膠囊，每個條件一顆，由左而右依序是 Category；支出清單的 Ledger 和 Paid by Me，或群組的畫面的 Paid by；Amount；有 Currency 這個條件時的 Currency（LEDGER-130.1）。每一顆不論條件開著或關著都在這個位置；放不下時這一列可以左右捲動。條件關著時，膠囊上面的文字和它的名稱都是條件的名稱：「Category」、「Ledger」、「Paid by」、「Paid by Me」、「Amount」或「Currency」。條件開著時，膠囊上面的文字是它的值：Category、Ledger 和 Currency 是 Filters 那一列的值（LEDGER-131.1）；Paid by 選了一位時是「Paid by <那一位的名稱>」，選了幾位時是「<人數> Payers」；Amount 兩邊都有數字時是「<Min> – <Max>」，只有 Min 時是「<Min> or more」，只有 Max 時是「<Max> or less」，數字是欄位裡的文字照 LEDGER-131.1 換過的樣子；Paid by Me 仍是「Paid by Me」。iOS 上關著的膠囊是灰底、一般文字的顏色，開著的是實心的強調色、白字。Android 上膠囊是 Material 3 的篩選膠囊（filter chip），樣子和 Android 內建的 Contacts 的篩選膠囊一樣：關著的是透明底、有外框、一般文字的顏色，開著的沒有外框，底色是強調色的淺色調（深色外觀下是深色調），文字的顏色和那個底色相配；顏色照 LEDGER-145.2 用 app 的配色。開著的膠囊的名稱是「<條件的名稱>, <Filters 那一列的值>」，Amount 的是「Amount, <膠囊上的文字>」；Paid by Me 的名稱不變，開著時螢幕閱讀器把它讀成已選取，Android 上讀成已勾選（Material 的篩選膠囊是勾選框）。WHEN 使用者按 Paid by Me 的膠囊，the mobile app SHALL 把 Paid by Me 開著的關掉、關著的打開。按其他的膠囊就在原地改那個條件：iOS 見 LEDGER-134.1 和 LEDGER-135.1，Android 見 LEDGER-136.2 和 LEDGER-150.1。WHILE 這個畫面沒有篩選，the mobile app SHALL 不顯示膠囊列；只有 Amount 的小視窗開著時例外，小視窗在 iOS 上是 popover，在 Android 上是 sheet：使用者在裡面把欄位清空而沒有其他條件時，膠囊列仍留到小視窗關閉，那時沒有篩選才消失（LEDGER-135.1、LEDGER-150.1）。在膠囊的選單裡取消最後一個條件時不等選單關閉：膠囊列立即消失，選單跟著關閉（LEDGER-134.1、LEDGER-136.2）。
 
 #### Scenario: 沒有篩選
 
@@ -5192,7 +5192,7 @@ WHERE Android，WHEN 使用者按 Amount 的膠囊，the mobile app SHALL 不開
 
 ### Requirement: LEDGER-137.1 有篩選時那一行顯示筆數
 
-WHILE 支出清單或群組的畫面有篩選、不在搜尋中而且有卡片，the mobile app SHALL 在第一個日期那一行（LEDGER-122.4）排序鈕的左邊顯示列出的支出的筆數，寫法和 LEDGER-126.2 一樣：「<筆數> items」，只有一筆時是「1 item」，用手機地區的數字格式顯示；算的是日期在期間裡又通過篩選的每一筆，清單只畫出螢幕上和附近的卡片時（LEDGER-118.2）也一樣。沒有篩選也不在搜尋中時，那一行沒有筆數。
+WHILE 支出清單或群組的畫面有篩選、不在搜尋中而且有卡片，the mobile app SHALL 在第一個日期那一行（LEDGER-122.5）排序鈕的左邊顯示列出的支出的筆數，寫法和 LEDGER-126.2 一樣：「<筆數> items」，只有一筆時是「1 item」，用手機地區的數字格式顯示；算的是日期在期間裡又通過篩選的每一筆，清單只畫出螢幕上和附近的卡片時（LEDGER-118.2）也一樣。沒有篩選也不在搜尋中時，那一行沒有筆數。
 
 #### Scenario: 有篩選
 
@@ -5231,7 +5231,7 @@ WHILE 支出清單或群組的畫面有篩選、不在搜尋中而且有卡片�
 
 ### Requirement: LEDGER-138.1 篩選之後沒有支出時說明
 
-WHILE 支出清單或群組的畫面有篩選、不在搜尋中、沒有卡片，而這個畫面有可列的支出，the mobile app SHALL 在卡片的位置，也就是膠囊列的下面，顯示標題「No Matching Expenses」，標題下面是「Your expenses are still here. No expense matches the filters that are on.」，再下面是名稱是「Clear Filters」的按鈕，按一下就拿掉這個畫面的篩選（LEDGER-139.1）。期間不是全部期間，而這個畫面可列的支出裡有通過篩選、日期比期間的第一天早的時，the mobile app SHALL 在「Clear Filters」下面再放名稱是「Show <名稱>」的按鈕，和 LEDGER-116.3 的按鈕一樣，但只看通過篩選的支出：期間是某一年時，<名稱> 是其中日期最晚的那一筆所在的年份，其他時候是它所在的月份的名稱（LEDGER-108.2）；按一下就把期間換成那一年或那個月，篩選不變，那裡有通過篩選的卡片。沒有更早、通過篩選的支出時沒有這個按鈕。這時沒有第一個日期那一行（LEDGER-122.4），也沒有 LEDGER-116.3 的標題「No Expenses in <期間>」，期間裡本來就沒有支出時也一樣。在這個提示上左右滑動，和在 LEDGER-116.3 的提示上一樣換期間（LEDGER-114.2）。這個畫面沒有任何可列的支出時，顯示的仍是「No expenses to display. Add a personal expense or get involved in a group expense.」（LEDGER-32.2）或「No expenses in this group yet.」（GROUPS-20.2），不是這個提示。搜尋中沒有結果時見 LEDGER-127.2。
+WHILE 支出清單或群組的畫面有篩選、不在搜尋中、沒有卡片，而這個畫面有可列的支出，the mobile app SHALL 在卡片的位置，也就是膠囊列的下面，顯示標題「No Matching Expenses」，標題下面是「Your expenses are still here. No expense matches the filters that are on.」，再下面是名稱是「Clear Filters」的按鈕，按一下就拿掉這個畫面的篩選（LEDGER-139.1）。期間不是全部期間，而這個畫面可列的支出裡有通過篩選、日期比期間的第一天早的時，the mobile app SHALL 在「Clear Filters」下面再放名稱是「Show <名稱>」的按鈕，和 LEDGER-116.3 的按鈕一樣，但只看通過篩選的支出：期間是某一年時，<名稱> 是其中日期最晚的那一筆所在的年份，其他時候是它所在的月份的名稱（LEDGER-108.2）；按一下就把期間換成那一年或那個月，篩選不變，那裡有通過篩選的卡片。沒有更早、通過篩選的支出時沒有這個按鈕。這時沒有第一個日期那一行（LEDGER-122.5），也沒有 LEDGER-116.3 的標題「No Expenses in <期間>」，期間裡本來就沒有支出時也一樣。在這個提示上左右滑動，和在 LEDGER-116.3 的提示上一樣換期間（LEDGER-114.2）。這個畫面沒有任何可列的支出時，顯示的仍是「No expenses to display. Add a personal expense or get involved in a group expense.」（LEDGER-32.2）或「No expenses in this group yet.」（GROUPS-20.2），不是這個提示。搜尋中沒有結果時見 LEDGER-127.2。
 
 #### Scenario: 沒有符合的
 

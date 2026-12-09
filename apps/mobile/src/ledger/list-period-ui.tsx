@@ -590,7 +590,7 @@ function PeriodListBody({
     </Pressable>
   );
 
-  // At the right of the first date's line, so it scrolls with the cards (LEDGER-122.4).
+  // At the right of the first date's line, so it scrolls with the cards (LEDGER-122.5).
   const listLine = (
     <View style={styles.listLine}>
       {(searching || filter.active) && periods.count !== undefined && (

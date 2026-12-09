@@ -356,7 +356,7 @@ test('[LEDGER-350.1] places a repayment by the moment it was recorded under Rece
   );
 });
 
-test("[LEDGER-350.1] keeps the sort button on the first date's line when a repayment row starts the list", async () => {
+test("[LEDGER-350.1] [LEDGER-122.5] keeps the sort button on the first date's line when a repayment row starts the list", async () => {
   await startWithGroups(BRISBANE);
   await spend('Dinner', YOU, { date: '2026-10-28' });
   await repay({ from: 'Casey', to: YOU, amount: '20' });

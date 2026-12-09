@@ -28,7 +28,7 @@ name: "[LEDGER-70.2] [LEDGER-88.1] [GROUPS-80.1] [LEDGER-75.5] [LEDGER-73.3] Swi
 # The same drag to the right only closes an open card; from a closed card, it is iOS's back
 # gesture. It starts well left of the middle, since the gesture needs half the screen's width,
 # and at the height of the card: under the large title, the period row, the total, your net
-# balance (GROUPS-68.8, GROUPS-69.5) and the date's line with the sort button (LEDGER-122.4),
+# balance (GROUPS-68.8, GROUPS-69.5) and the date's line with the sort button (LEDGER-122.5),
 # the first card of an iPhone 17 lies across 51% of the screen's height.
 - swipe:
     from:
