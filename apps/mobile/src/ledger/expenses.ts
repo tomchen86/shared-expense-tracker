@@ -25,7 +25,6 @@ import {
   type UnitBaseline,
 } from '../sync/records';
 import { forgetSeenDeletion } from './deleted';
-import type { MapCenter } from './map-search';
 import { revealPlacedExpense } from './list-filter-storage';
 import { paysInFull } from './payer-amounts';
 
@@ -300,26 +299,29 @@ function expenseOf(row: ExpenseRow): Expense {
  * `center` is the location of the first expense whose store has one (LEDGER-256.1).
  */
 export async function listRecentStores(database: SqlExecutor) {
-  // The phone's database picks each name's row and the centre, so only what the form lists
-  // leaves it, however many expenses have a store.
-  const recent = `SELECT storeName AS name, storeAddress AS address,
-      storeLatitude AS latitude, storeLongitude AS longitude,
-      ROW_NUMBER() OVER (ORDER BY
-        (SELECT changedAt FROM expense_changes WHERE expenseId = e.id) DESC,
-        e.rowid DESC) AS place
-    FROM expenses AS e WHERE storeName IS NOT NULL AND trashOrder IS NULL`;
-  const stores = await database.all<Store>(
-    `SELECT name, address, latitude, longitude FROM (
-       SELECT *, MIN(place) OVER (PARTITION BY name) AS first,
-         ROW_NUMBER() OVER (PARTITION BY name ORDER BY latitude IS NULL, place) AS pick
-       FROM (${recent}))
-     WHERE pick = 1 ORDER BY first`,
+  const rows = await database.all<Store>(
+    `SELECT e.storeName AS name, e.storeAddress AS address,
+       e.storeLatitude AS latitude, e.storeLongitude AS longitude
+     FROM expenses e WHERE e.storeName IS NOT NULL AND e.trashOrder IS NULL
+     ORDER BY (SELECT changedAt FROM expense_changes WHERE expenseId = e.id) DESC, e.rowid DESC`,
   );
-  const [center] = await database.all<MapCenter>(
-    `SELECT latitude, longitude FROM (${recent})
-     WHERE latitude IS NOT NULL ORDER BY place LIMIT 1`,
-  );
-  return { stores, center: center as MapCenter | undefined };
+  const stores: Store[] = [];
+  // Where each name is in `stores`, so a ledger with many stores is read through once.
+  const places = new Map<string, number>();
+  for (const row of rows) {
+    const known = places.get(row.name);
+    if (known === undefined) places.set(row.name, stores.push(row) - 1);
+    else if (stores[known].latitude === null && row.latitude !== null)
+      stores[known] = row;
+  }
+  const located = rows.find((row) => row.latitude !== null);
+  return {
+    stores,
+    center: located && {
+      latitude: located.latitude!,
+      longitude: located.longitude!,
+    },
+  };
 }
 
 export type RecentStores = Awaited<ReturnType<typeof listRecentStores>>;
