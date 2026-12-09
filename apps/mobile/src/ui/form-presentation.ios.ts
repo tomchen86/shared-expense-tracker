@@ -3,18 +3,19 @@ import { Platform, View } from 'react-native';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 
 /**
- * Whether a sheet's content scrolls behind its title and buttons, where the system's scroll edge
- * effect fades it (SHELL-67.5): iOS with Liquid Glass. Older iOS stops it under the title row.
+ * Whether this iOS has Liquid Glass (iOS 26 and later): a sheet shorter than the available height
+ * is the system's glass, and its content scrolls behind its title and buttons, where the system's
+ * scroll edge effect fades it (SHELL-67.5). Older iOS draws sheets opaque, and stops the content
+ * under the title row.
  */
-export const contentUnderSheetTitle =
-  parseInt(String(Platform.Version), 10) >= 26;
+export const liquidGlass = parseInt(String(Platform.Version), 10) >= 26;
 
 // As the system's sheets (SHELL-67.5): the title and buttons stand on the sheet, with no bar
 // colour, no separator and no grabber.
 export const formPresentation = {
   presentation: 'formSheet' as const,
   headerShown: true,
-  headerTransparent: contentUnderSheetTitle,
+  headerTransparent: liquidGlass,
   headerStyle: { backgroundColor: 'transparent' },
   headerShadowVisible: false,
   sheetAllowedDetents: 'fitToContents' as const,
@@ -25,7 +26,7 @@ export const formPresentation = {
  * content starts below it at the top of its scroll. Where the content stops under the title row,
  * the sheet already leaves that space.
  */
-export const formScrollInsetAdjustment = contentUnderSheetTitle
+export const formScrollInsetAdjustment = liquidGlass
   ? ('automatic' as const)
   : ('never' as const);
 

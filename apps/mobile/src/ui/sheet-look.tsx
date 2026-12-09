@@ -5,11 +5,13 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { liquidGlass } from './form-presentation';
 import { useReduceTransparency } from './reduce-transparency';
 
 /**
- * How an iOS sheet draws (SHELL-67.4): the system's glass while it is shorter than the available
- * height, the system's opaque sheet at full height or with Reduce Transparency on (SHELL-36.1).
+ * How an iOS sheet draws (SHELL-67.5): the system's glass while it is shorter than the available
+ * height; the system's opaque sheet at full height, with Reduce Transparency on (SHELL-36.1), and
+ * on iOS without Liquid Glass.
  */
 export type SheetLook = 'glass' | 'opaque';
 
@@ -22,14 +24,14 @@ export function SheetLookProvider({
   full,
   children,
 }: {
-  /** Whether the sheet opens at the full available height. */
+  /** Whether the sheet is at the full available height. */
   full: boolean;
   children: ReactNode;
 }) {
   const reduceTransparency = useReduceTransparency();
   return (
     <SheetLookContext.Provider
-      value={full || reduceTransparency ? 'opaque' : 'glass'}
+      value={full || reduceTransparency || !liquidGlass ? 'opaque' : 'glass'}
     >
       {children}
     </SheetLookContext.Provider>
@@ -38,7 +40,7 @@ export function SheetLookProvider({
 
 const SheetHeightReport = createContext<(full: boolean) => void>(() => {});
 
-/** A router sheet (formPresentation): its screen reports whether it opens at full height. */
+/** A router sheet (formPresentation): its screen reports whether it is at full height. */
 export function RouterSheet({
   sheet,
   children,
@@ -55,7 +57,7 @@ export function RouterSheet({
   );
 }
 
-/** Tells the router sheet around this screen, if any, whether it opens at full height. */
+/** Tells the router sheet around this screen, if any, whether it is at full height. */
 export function useReportSheetHeight(full: boolean) {
   const report = useContext(SheetHeightReport);
   useLayoutEffect(() => report(full), [full, report]);

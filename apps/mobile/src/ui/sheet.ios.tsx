@@ -11,10 +11,7 @@ import {
   ScreenStackItem,
   type HeaderBarButtonItem,
 } from 'react-native-screens';
-import {
-  contentUnderSheetTitle,
-  formScrollInsetAdjustment,
-} from './form-presentation';
+import { formScrollInsetAdjustment, liquidGlass } from './form-presentation';
 import type { HeaderAction } from './header-actions';
 import type { SheetProps } from './sheet';
 import { SheetLookProvider } from './sheet-look';
@@ -67,7 +64,7 @@ function SheetScreen({
   // there is one, so the last row can scroll above them.
   const scrollEndSpace =
     requiredHeight > availableHeight
-      ? insets.bottom + (contentUnderSheetTitle ? 0 : headerHeight)
+      ? insets.bottom + (liquidGlass ? 0 : headerHeight)
       : 0;
   return (
     <ScreenStackItem
@@ -80,7 +77,7 @@ function SheetScreen({
         titleColor: colors.text,
         backgroundColor: 'transparent',
         hideShadow: true,
-        translucent: contentUnderSheetTitle,
+        translucent: liquidGlass,
       }}
       // Invite can replace its one-line placeholder during presentation. Send
       // each measured height to UIKit even if the first fit is already in use.
@@ -109,8 +106,8 @@ function SheetScreen({
           {children}
         </View>
       </ScrollView>
-      {/* The content runs under the title (SHELL-67.4): see TitleSpace in form-presentation. */}
-      {contentUnderSheetTitle && <View style={{ height: headerHeight }} />}
+      {/* The content runs under the title (SHELL-67.5): see TitleSpace in form-presentation. */}
+      {liquidGlass && <View style={{ height: headerHeight }} />}
     </ScreenStackItem>
   );
 }
