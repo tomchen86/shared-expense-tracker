@@ -325,6 +325,10 @@ test.each<[string, unknown]>([
     "the rest equally to people not in the order of the split's",
     byItem([], equally(['casey', 'blake'])),
   ],
+  [
+    "By amount with rows not in the order of the split's people",
+    byAmount([row(3000, ['taylor']), row(2000, ['blake'])], equally(['casey'])),
+  ],
 ])(
   '[SYNC-381.1] refuses %s for its structure: a split is written one way',
   (_name, value) => {
@@ -467,6 +471,17 @@ function tiedWinner(first: unknown, second: unknown) {
   expect(kept).toBeDefined();
   return kept?.split;
 }
+
+test('[SYNC-381.1] [SYNC-14.2] [SYNC-388.1] two phones that write the same amounts by amount write the same split, and the rows in another order are refused', () => {
+  const rows = [row(2000, ['blake']), row(3000, ['taylor'])];
+  const amounts = () => byAmount(rows, equally(['casey'])) as SyncSplit;
+
+  expectValid(amounts());
+  expect(overridden(undefined, amounts())).toBe(true);
+  expect(overridden(amounts(), amounts())).toBe(false);
+  expect(tiedWinner(amounts(), amounts())).toEqual(amounts());
+  expectRefused(byAmount([...rows].reverse(), equally(['casey'])));
+});
 
 test('[SYNC-19.2] at one stamp the larger amount is kept over a smaller amount that has a split: the amount is compared first', () => {
   const smaller = split(EQUAL_SPLIT, {

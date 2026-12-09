@@ -283,6 +283,43 @@ test("[SYNC-125.3] [SYNC-390.1] on a new phone an expense was last edited at the
   expect((await cardsOf(c)).map((card) => card.changedAt)).toEqual([T]);
 });
 
+test('[SYNC-125.3] on a new phone the stamp of the money counts when its last change was only to its split', async () => {
+  const setup = await twoPhones({ expenses: ['Dinner'] });
+  const { a, b, key } = setup;
+  const ids = await memberIds(a);
+  const [dinner] = (await ledgerOf(a)).expenses;
+  const c = await newcomer(setup);
+  await sentSnapshot(a, c);
+  const held = unitIn(await contentFor(c, key), dinner.id, 'money')!;
+  const stamp = await stampOf(b, LATER);
+  const money = {
+    ...(held.value as object),
+    split: {
+      way: 'equally',
+      participants: [ids.Blake, ids.Taylor, ids.Casey],
+      rows: [],
+      rest: { kind: 'equally', participants: [] },
+    },
+  };
+  await uploadedLater(setup, {
+    version: 1,
+    stamp,
+    type: 'expense',
+    id: dinner.id,
+    units: { money: { value: money, base: held.stamp } },
+  });
+  setClock(c, LATER);
+  await sentSnapshot(a, c);
+  expect(unitIn(await contentFor(c, key), dinner.id, 'money')).toEqual({
+    value: money,
+    stamp,
+  });
+
+  expect(await takeSnapshot(c)).toEqual(IMPORTED);
+
+  expect((await cardsOf(c)).map((card) => card.changedAt)).toEqual([LATER]);
+});
+
 test('[SYNC-390.1] [SYNC-127.2] [LEDGER-120.1] a snapshot that brings only a store leaves the stored expense and the time it was last edited as they were', async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const [dinner] = (await ledgerOf(setup.a)).expenses;
