@@ -4,7 +4,7 @@ import { GroupedSection } from '../ui/grouped-section';
 import { useThemeColors } from '../ui/theme';
 import { fontSizes } from '../ui/sizes';
 
-/** Your balance in a group, which opens Balances (GROUPS-69.5). */
+/** Your balance in a group, which opens Balances (GROUPS-69.6). */
 export function GroupSummary({
   balances,
   onOpenBalances,

@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: "[GROUPS-174.2] [LEDGER-241.1] [LEDGER-242.2] [LEDGER-243.1] [LEDGER-84.2] Finds a group expense on its group's Deleted Expenses at its full amount, finds that swiping its card opens nothing, opens it and restores it to the group's screen"
+name: "[GROUPS-174.2] [LEDGER-241.2] [LEDGER-242.2] [LEDGER-243.1] [LEDGER-84.2] Finds a group expense on its group's Deleted Expenses at its full amount, finds that swiping its card opens nothing, opens it and restores it to the group's screen"
 ---
 # Taylor's share of Dinner is $50.01, so a card at $100.01 shows the full amount.
 - runFlow:

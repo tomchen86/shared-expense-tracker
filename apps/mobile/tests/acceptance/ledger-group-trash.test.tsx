@@ -610,7 +610,7 @@ test("[GROUPS-174.2] puts no Deleted Expenses row in the group's list", async ()
   expect(groupLines('Brisbane')).not.toContain(DELETED_EXPENSES);
 });
 
-test("[GROUPS-174.2] [LEDGER-241.1] opens an archived group's Deleted Expenses on the Settings tab, with its expenses in the trash", async () => {
+test("[GROUPS-174.2] [LEDGER-241.2] opens an archived group's Deleted Expenses on the Settings tab, with its expenses in the trash", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await deleteFromList('Dinner');
@@ -632,7 +632,7 @@ test("[GROUPS-174.2] [LEDGER-241.1] opens an archived group's Deleted Expenses o
 
 // Deleted Expenses
 
-test("[LEDGER-241.1] lists the group's expenses in the trash on its Deleted Expenses, the last moved in first, wherever they were deleted", async () => {
+test("[LEDGER-241.2] lists the group's expenses in the trash on its Deleted Expenses, the last moved in first, wherever they were deleted", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await addTaxi();
@@ -660,7 +660,7 @@ test("[LEDGER-241.1] lists the group's expenses in the trash on its Deleted Expe
   ).not.toContain('Empty Trash');
 });
 
-test("[LEDGER-241.1] shows a card on Deleted Expenses as the group's screen does: the full amount and Paid by, read as one button, with no Delete", async () => {
+test("[LEDGER-241.2] shows a card on Deleted Expenses as the group's screen does: the full amount and Paid by, read as one button, with no Delete", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await deleteFromList('Dinner');
@@ -675,7 +675,7 @@ test("[LEDGER-241.1] shows a card on Deleted Expenses as the group's screen does
   expect(actionLabels(deletedCard('Dinner'))).not.toContain('Delete expense');
 });
 
-test('[LEDGER-241.1] shows the date above each run of cards of one day on Deleted Expenses, as Trash does', async () => {
+test('[LEDGER-241.2] shows the date above each run of cards of one day on Deleted Expenses, as Trash does', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -696,7 +696,7 @@ test('[LEDGER-241.1] shows the date above each run of cards of one day on Delete
   expect(shownInOrder(deletedLines(), expected)).toEqual(expected);
 });
 
-test('[LEDGER-241.1] lists a group expense you have no part in on Deleted Expenses at its full amount', async () => {
+test('[LEDGER-241.2] lists a group expense you have no part in on Deleted Expenses at its full amount', async () => {
   await startWithGroups(BRISBANE);
   await addTaxi();
   await showGroup('Brisbane');
@@ -708,7 +708,7 @@ test('[LEDGER-241.1] lists a group expense you have no part in on Deleted Expens
   expect(linesIn(deletedCard('Taxi'))).toContain('$25.00');
 });
 
-test("[LEDGER-241.1] lists only the group's own expenses on its Deleted Expenses, not another group's nor a personal one", async () => {
+test("[LEDGER-241.2] lists only the group's own expenses on its Deleted Expenses, not another group's nor a personal one", async () => {
   await startWithGroups({ ...BRISBANE, Tokyo: ['Casey'] });
   await addExpense();
   await addDinner();
@@ -732,7 +732,7 @@ test("[LEDGER-241.1] lists only the group's own expenses on its Deleted Expenses
   await expectDeleted(['Ramen']);
 });
 
-test('[LEDGER-241.1] shows only No deleted expenses. once Undo takes the last expense out, without being opened again', async () => {
+test('[LEDGER-241.2] shows only No deleted expenses. once Undo takes the last expense out, without being opened again', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await deleteFromList('Dinner');
@@ -745,7 +745,7 @@ test('[LEDGER-241.1] shows only No deleted expenses. once Undo takes the last ex
   expect(deletedCards()).toEqual([]);
 });
 
-test('[LEDGER-241.1] shows a group expense deleted on another tab while Deleted Expenses stays open', async () => {
+test('[LEDGER-241.2] shows a group expense deleted on another tab while Deleted Expenses stays open', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await addGroupExpense({
@@ -765,7 +765,7 @@ test('[LEDGER-241.1] shows a group expense deleted on another tab while Deleted 
   await expectDeleted(['Lunch', 'Dinner']);
 });
 
-test('[LEDGER-241.1] never shows No deleted expenses. while Deleted Expenses reads the expenses', async () => {
+test('[LEDGER-241.2] never shows No deleted expenses. while Deleted Expenses reads the expenses', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await deleteFromList('Dinner');
@@ -1035,7 +1035,7 @@ test('[LEDGER-82.1] says Unable to Update Trash and keeps the read-only details 
 
 // Older on Deleted Expenses
 
-test('[LEDGER-244.2] folds an expense not written for over 30 days under Older, at the end, and shows it once Older is pressed', async () => {
+test('[LEDGER-244.3] folds an expense not written for over 30 days under Older, at the end, and shows it once Older is pressed', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await addTaxi();
@@ -1063,7 +1063,7 @@ test('[LEDGER-244.2] folds an expense not written for over 30 days under Older, 
   expect(lines.indexOf(OLDER)).toBeLessThan(lines.indexOf('Dinner'));
 });
 
-test('[LEDGER-244.2] keeps the order of each side of Older, the last moved in first', async () => {
+test('[LEDGER-244.3] keeps the order of each side of Older, the last moved in first', async () => {
   await startWithGroups(BRISBANE);
   for (const title of ['A', 'B', 'C', 'D'])
     await addGroupExpense({
@@ -1090,7 +1090,7 @@ test('[LEDGER-244.2] keeps the order of each side of Older, the last moved in fi
   ).toEqual(['D', 'C', OLDER, 'B', 'A']);
 });
 
-test('[LEDGER-244.2] makes Older a button that a screen reader hears as folded or unfolded, folded at first, and folds and unfolds it on each press', async () => {
+test('[LEDGER-244.3] makes Older a button that a screen reader hears as folded or unfolded, folded at first, and folds and unfolds it on each press', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await deleteFromList('Dinner');
@@ -1110,7 +1110,7 @@ test('[LEDGER-244.2] makes Older a button that a screen reader hears as folded o
   expect(deletedTitles()).toEqual([]);
 });
 
-test('[LEDGER-244.2] draws chevron.right at the end of Older while it is folded, and chevron.down once it is unfolded, on iOS', async () => {
+test('[LEDGER-244.3] draws chevron.right at the end of Older while it is folded, and chevron.down once it is unfolded, on iOS', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await deleteFromList('Dinner');
@@ -1123,7 +1123,7 @@ test('[LEDGER-244.2] draws chevron.right at the end of Older while it is folded,
   expect(iconNames(olderRow()!, 'ios')).toEqual(['chevron.down']);
 });
 
-test('[LEDGER-244.2] starts the dates again under Older, even when the last card above it is of the same day', async () => {
+test('[LEDGER-244.3] starts the dates again under Older, even when the last card above it is of the same day', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await addTaxi();
@@ -1141,7 +1141,7 @@ test('[LEDGER-244.2] starts the dates again under Older, even when the last card
   expect(shownInOrder(deletedLines(), expected)).toEqual(expected);
 });
 
-test('[LEDGER-244.2] folds Older again each time Deleted Expenses opens', async () => {
+test('[LEDGER-244.3] folds Older again each time Deleted Expenses opens', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await deleteFromList('Dinner');
@@ -1159,7 +1159,7 @@ test('[LEDGER-244.2] folds Older again each time Deleted Expenses opens', async 
   expect(deletedTitles()).toEqual([]);
 });
 
-test('[LEDGER-244.2] keeps Older unfolded while Deleted Expenses stays open and shows an expense deleted meanwhile', async () => {
+test('[LEDGER-244.3] keeps Older unfolded while Deleted Expenses stays open and shows an expense deleted meanwhile', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await addGroupExpense({
@@ -1184,7 +1184,7 @@ test('[LEDGER-244.2] keeps Older unfolded while Deleted Expenses stays open and 
   expect(lines.indexOf('Lunch')).toBeLessThan(lines.indexOf(OLDER));
 });
 
-test('[LEDGER-244.2] takes an expense restored and deleted again out from under Older', async () => {
+test('[LEDGER-244.3] takes an expense restored and deleted again out from under Older', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await deleteFromList('Dinner');

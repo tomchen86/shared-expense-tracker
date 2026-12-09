@@ -26,7 +26,7 @@ export const PAGE = 100;
  * while `query` searches, the ones that match it on any date (LEDGER-125.2), with how many match.
  * Also the dates of the expenses placed since the read before that the list can show
  * (LEDGER-117.2), and the repayments a group's list shows among the cards, read in the same
- * moment as they are (LEDGER-350.1). The cards stay until the next read is in.
+ * moment as they are (LEDGER-350.2). The cards stay until the next read is in.
  */
 export function useListCards(
   selection: ListSelection,

@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  Image,
   Linking,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
+  useColorScheme,
   View,
 } from 'react-native';
+import { useIsFocused } from 'expo-router';
 import { hasAppleMaps } from '../ui/apple-maps';
 import { GroupedSection } from '../ui/grouped-section';
 import { MenuField } from '../ui/menu-field';
@@ -14,7 +17,13 @@ import { Sheet } from '../ui/sheet';
 import { fontSizes } from '../ui/sizes';
 import { useThemeColors } from '../ui/theme';
 import type { RecentStores, Store } from './expenses';
-import { searchMapPlaces } from './map-search';
+import {
+  canShowMapPlaces,
+  drawMap,
+  searchMapPlaces,
+  showMapPlace,
+  type MapPlace,
+} from './map-search';
 import type { ExpenseFormEditor } from './use-expense-form';
 
 // An expense's store on the form and on the details (LEDGER-252.2, LEDGER-273.1). The same
@@ -26,7 +35,7 @@ const NONE = '\u0000none';
 
 /**
  * The form's Store row (LEDGER-252.2, LEDGER-273.1): a menu of the stores used recently, No
- * Store, and Search Stores…, which the form answers with the Store sheet (LEDGER-253.2). The
+ * Store, and Search Stores…, which the form answers with the Store sheet (LEDGER-253.3). The
  * menu is a system menu on iOS and a sheet on Android (LEDGER-274.1).
  */
 export function StoreField({
@@ -44,7 +53,7 @@ export function StoreField({
 }) {
   const colors = useThemeColors();
   const listed = [
-    ...(store && !stores.some((item) => item.name === store.name)
+    ...(store && !stores.slice(0, 8).some((item) => item.name === store.name)
       ? [store]
       : []),
     ...stores.slice(0, 8),
@@ -75,6 +84,9 @@ export function StoreField({
     </>
   );
 }
+
+/** How many characters `text` has: 𠮷 is one, though JavaScript counts two (LEDGER-256.2). */
+const characters = (text: string) => [...text].length;
 
 const named = (name: string): Store => ({
   name,
@@ -110,7 +122,7 @@ export function StoreSheet({
   // typed stays on the phone (LEDGER-275.1).
   useEffect(() => {
     const text = typed.trim();
-    if (!hasAppleMaps || text.length < 2) return;
+    if (!hasAppleMaps || characters(text) < 2) return;
     let current = true;
     const timer = setTimeout(() => {
       searchMapPlaces(
@@ -198,7 +210,7 @@ export function StoreSheet({
           onChangeText={(text) => {
             setTyped(text);
             // Too short to search for: what the map found for a longer text goes.
-            if (text.trim().length < 2) setPlaces([]);
+            if (characters(text.trim()) < 2) setPlaces([]);
           }}
           // The text the Return came with: on a busy phone the last letters typed have
           // not been drawn yet, as on Members.
@@ -221,7 +233,7 @@ export function StoreSheet({
   );
 }
 
-/** The Apple Maps address that shows the store: at its location, or by its name (LEDGER-264.2). */
+/** The Apple Maps address that shows the store: at its location, or by its name (LEDGER-264.3). */
 const mapsUrl = ({ name, latitude, longitude }: Store) =>
   `https://maps.apple.com/?q=${encodeURIComponent(name)}${
     latitude === null ? '' : `&ll=${latitude},${longitude}`
@@ -239,19 +251,180 @@ const geoUrl = ({ name, latitude, longitude }: Store) =>
  */
 const open = (url: string) => void Linking.openURL(url).catch(() => undefined);
 
-/** The store on an expense's details, a press away from the Maps app (LEDGER-263.1). */
+/** A store with a location: the one kind that has a map and a card. */
+type Located = Store & { latitude: number; longitude: number };
+
+const located = (store: Store): store is Located =>
+  store.latitude !== null && store.longitude !== null;
+
+/** Metres between two points on the ground (haversine, on a sphere of the Earth's mean radius). */
+function metersBetween(one: Located | MapPlace, other: Located | MapPlace) {
+  const radians = (degrees: number) => (degrees * Math.PI) / 180;
+  const across = Math.sin(radians(other.latitude - one.latitude) / 2) ** 2;
+  const along =
+    Math.cos(radians(one.latitude)) *
+    Math.cos(radians(other.latitude)) *
+    Math.sin(radians(other.longitude - one.longitude) / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(across + along));
+}
+
+/** The place Maps found nearest `store`, if one is within 150 metres of it (LEDGER-269.1). */
+function nearestPlace(store: Located, found: MapPlace[]) {
+  let nearest: { place: MapPlace; away: number } | undefined;
+  for (const place of found) {
+    const away = metersBetween(store, place);
+    if (away <= 150 && (!nearest || away < nearest.away))
+      nearest = { place, away };
+  }
+  return nearest?.place;
+}
+
+/**
+ * Opens `store` from the details: Apple Maps' card of the place nearest it, over the app, or
+ * the Maps app where no card shows (LEDGER-264.3, LEDGER-269.1). `busy` is true while the card
+ * is on its way, and a press then does nothing (LEDGER-270.1).
+ */
+function useOpenStore(store: Store) {
+  const [busy, setBusy] = useState(false);
+  const opening = useRef(false);
+  // Whether the details are still the screen on top: a search that answers after they are no
+  // longer opens nothing.
+  const focused = useIsFocused();
+  const onTop = useRef(focused);
+  useEffect(() => {
+    onTop.current = focused;
+    return () => {
+      onTop.current = false;
+    };
+  }, [focused]);
+
+  async function openStore() {
+    if (opening.current) return;
+    if (!located(store) || !canShowMapPlaces()) return open(mapsUrl(store));
+    opening.current = true;
+    setBusy(true);
+    try {
+      const { name, latitude, longitude } = store;
+      const found = await searchMapPlaces(
+        name,
+        { latitude, longitude },
+        500,
+      ).catch(() => []);
+      if (!onTop.current) return;
+      const place = nearestPlace(store, found);
+      const shown =
+        !!place &&
+        (await showMapPlace(place).then(
+          () => true,
+          () => false,
+        ));
+      if (!shown) open(mapsUrl(store));
+    } finally {
+      opening.current = false;
+      setBusy(false);
+    }
+  }
+  return [busy, openStore] as const;
+}
+
+const MAP_HEIGHT = 160;
+
+const keyOf = (...drawnFrom: unknown[]) => drawnFrom.join();
+
+/**
+ * The small map of a store on its details (LEDGER-267.1): blank until drawn, drawn again for
+ * each opening, appearance and width, and gone when it cannot be drawn (LEDGER-268.1).
+ */
+function StoreMap({
+  store,
+  busy,
+  onPress,
+}: {
+  store: Located;
+  busy: boolean;
+  onPress: () => void;
+}) {
+  const colors = useThemeColors();
+  const { name, address, latitude, longitude } = store;
+  const dark = useColorScheme() === 'dark';
+  const [width, setWidth] = useState<number>();
+  // The picture drawn for `key`; null when it could not be drawn.
+  const [drawn, setDrawn] = useState<{ key: string; uri: string | null }>();
+  // A picture shows only for what it was drawn from; any other is blank until drawn, and an
+  // answer for anything else is not taken.
+  useEffect(() => {
+    if (width === undefined) return;
+    const key = keyOf(latitude, longitude, dark, width);
+    let current = true;
+    drawMap({
+      latitude,
+      longitude,
+      meters: 300,
+      width,
+      height: MAP_HEIGHT,
+      dark,
+    }).then(
+      (uri) => current && setDrawn({ key, uri }),
+      () => current && setDrawn({ key, uri: null }),
+    );
+    return () => {
+      current = false;
+    };
+  }, [latitude, longitude, dark, width]);
+  const picture =
+    drawn?.key === keyOf(latitude, longitude, dark, width)
+      ? drawn.uri
+      : undefined;
+  if (picture === null) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Map of ${name}${address ? `, ${address}` : ''}`}
+      accessibilityState={{ disabled: busy }}
+      disabled={busy}
+      onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.map,
+        { borderBottomColor: colors.separator },
+        (pressed || busy) && styles.pressed,
+      ]}
+    >
+      {picture && (
+        <Image
+          accessibilityIgnoresInvertColors
+          source={{ uri: picture }}
+          style={StyleSheet.absoluteFill}
+        />
+      )}
+    </Pressable>
+  );
+}
+
+/**
+ * The store on an expense's details on iOS: its small map when it has a location, and its
+ * name, a press away from its card in Maps (LEDGER-263.1, LEDGER-267.1, LEDGER-269.1).
+ */
 function IosCard({ store }: { store: Store }) {
   const colors = useThemeColors();
+  const [busy, openStore] = useOpenStore(store);
+  const press = () => void openStore();
   return (
     <GroupedSection style={styles.card}>
+      {located(store) && <StoreMap store={store} busy={busy} onPress={press} />}
       <View style={styles.cardRow}>
         <Text style={[styles.body, { color: colors.text }]}>Store</Text>
         <Pressable
           accessibilityRole="link"
           accessibilityLabel={`Open ${store.name} in Maps`}
+          accessibilityState={{ disabled: busy }}
+          disabled={busy}
           hitSlop={8}
-          onPress={() => open(mapsUrl(store))}
-          style={({ pressed }) => [styles.link, pressed && styles.pressed]}
+          onPress={press}
+          style={({ pressed }) => [
+            styles.link,
+            (pressed || busy) && styles.pressed,
+          ]}
         >
           <Text
             numberOfLines={1}
@@ -341,6 +514,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   link: { flexShrink: 1 },
+  map: { height: MAP_HEIGHT, borderBottomWidth: StyleSheet.hairlineWidth },
   pressed: { opacity: 0.7 },
   androidCard: { minHeight: 54, padding: 16, gap: 2 },
   cardAddress: {

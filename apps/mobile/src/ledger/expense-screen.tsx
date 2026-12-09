@@ -374,7 +374,7 @@ function CategoryTag({ color, name }: { color: string; name: string }) {
   );
 }
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+export function DetailRow({ label, value }: { label: string; value: string }) {
   const colors = useThemeColors();
   return (
     <View style={styles.row}>
@@ -384,7 +384,8 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+/** Shared with a repayment's details, which are laid out as an expense's (LEDGER-371.1). */
+export const styles = StyleSheet.create({
   restore: {
     minHeight: 48,
     justifyContent: 'center',

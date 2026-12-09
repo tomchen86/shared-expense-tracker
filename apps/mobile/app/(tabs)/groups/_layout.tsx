@@ -20,6 +20,11 @@ export default function GroupsLayout() {
       <Stack.Screen name="expenses/[id]" options={{ title: 'Expense' }} />
       <Stack.Screen name="deleted" options={{ title: 'Deleted Expenses' }} />
       <Stack.Screen name="deleted/[id]" options={{ title: 'Expense' }} />
+      <Stack.Screen name="repayments/[id]" options={{ title: 'Repayment' }} />
+      <Stack.Screen
+        name="deleted/repayments/[id]"
+        options={{ title: 'Repayment' }}
+      />
       <Stack.Screen
         name="insights"
         options={{ title: 'Insights', fullScreenGestureEnabled: false }}

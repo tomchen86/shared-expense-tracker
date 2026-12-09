@@ -10,6 +10,7 @@ import { AccessibilityInfo, Alert } from 'react-native';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
 import { BottomNotice } from '../ui/bottom-notice';
 import { subscribeToExpenses, type Expense } from './expenses';
+import { setRepaymentTrashed } from './repayments';
 import {
   deleteTrashedExpenses,
   moveExpenseToTrash,
@@ -21,6 +22,9 @@ interface TrashActions {
   move: (expense: Expense) => Promise<boolean>;
   restore: (id: string) => Promise<boolean>;
   remove: (id?: string) => Promise<boolean>;
+  /** Moves the repayment to its group's trash, with the Undo notice (LEDGER-377.1, LEDGER-378.1). */
+  moveRepayment: (id: string) => Promise<boolean>;
+  restoreRepayment: (id: string) => Promise<boolean>;
 }
 
 const TrashContext = createContext<TrashActions | null>(null);
@@ -35,7 +39,13 @@ export function TrashProvider({ children }: { children: ReactNode }) {
   const database = useLocalDatabase();
   const { personalSpaceId } = useLocalIdentity();
   const [notice, setNotice] = useState<{
-    expense: Expense;
+    /** The expense or the repayment that Undo restores. */
+    id: string;
+    /** Whether it is a personal expense, which emptying the trash deletes. */
+    personal: boolean;
+    /** What Undo's name says was deleted: the expense's title, or "repayment" (LEDGER-378.1). */
+    name: string;
+    undo: () => void;
     shownAt: number;
     /** The notice's line: Moved to Trash, or Deleted from the group (LEDGER-73.3). */
     line: string;
@@ -49,7 +59,7 @@ export function TrashProvider({ children }: { children: ReactNode }) {
       subscribeToExpenses(database, (leftTrash) => {
         if (leftTrash?.size)
           setNotice((current) =>
-            current && leftTrash.has(current.expense.id) ? undefined : current,
+            current && leftTrash.has(current.id) ? undefined : current,
           );
       }),
     [database],
@@ -116,10 +126,7 @@ export function TrashProvider({ children }: { children: ReactNode }) {
 
   function clearNotice(id?: string) {
     setNotice((current) => {
-      const cleared =
-        id === undefined
-          ? current?.expense.spaceId === personalSpaceId
-          : current?.expense.id === id;
+      const cleared = id === undefined ? current?.personal : current?.id === id;
       return cleared ? undefined : current;
     });
   }
@@ -144,7 +151,14 @@ export function TrashProvider({ children }: { children: ReactNode }) {
             group === undefined
               ? ['Moved to Trash', 'moved to Trash']
               : [`Deleted from ${group}`, `deleted from ${group}`];
-          setNotice({ expense, shownAt: Date.now(), line });
+          setNotice({
+            id: expense.id,
+            personal: expense.spaceId === personalSpaceId,
+            name: expense.title,
+            undo: () => void actions.restore(expense.id),
+            shownAt: Date.now(),
+            line,
+          });
           AccessibilityInfo.announceForAccessibility(
             `${expense.title} ${said}. Undo available.`,
           );
@@ -163,6 +177,36 @@ export function TrashProvider({ children }: { children: ReactNode }) {
         () => deleteTrashedExpenses(database, personalSpaceId, id),
         () => clearNotice(id),
       ),
+    moveRepayment: (id) => {
+      let group: string | undefined;
+      return update(
+        id,
+        async () => {
+          group = (await setRepaymentTrashed(database, id, true))?.groupName;
+          return group !== undefined;
+        },
+        () => {
+          setNotice({
+            id,
+            personal: false,
+            name: 'repayment',
+            undo: () => void actions.restoreRepayment(id),
+            shownAt: Date.now(),
+            line: `Deleted from ${group}`,
+          });
+          AccessibilityInfo.announceForAccessibility(
+            `Repayment deleted from ${group}. Undo available.`,
+          );
+        },
+      );
+    },
+    restoreRepayment: (id) =>
+      update(
+        id,
+        async () =>
+          (await setRepaymentTrashed(database, id, false)) !== undefined,
+        () => clearNotice(id),
+      ),
   };
 
   return (
@@ -174,8 +218,8 @@ export function TrashProvider({ children }: { children: ReactNode }) {
           oneLine
           action={{
             label: 'Undo',
-            accessibilityLabel: `Undo deletion of ${notice.expense.title}`,
-            onPress: () => void actions.restore(notice.expense.id),
+            accessibilityLabel: `Undo deletion of ${notice.name}`,
+            onPress: notice.undo,
           }}
         />
       )}
