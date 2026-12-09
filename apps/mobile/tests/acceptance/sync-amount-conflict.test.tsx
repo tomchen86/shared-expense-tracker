@@ -248,7 +248,7 @@ async function choose(name: string, title = 'Dinner') {
 
 // Saving a change made on a form that was open while events were applied
 
-test('[SYNC-23.2] [LEDGER-56.4] writes only the unit changed on the form, and leaves what another phone changed while the form was open', async () => {
+test('[SYNC-23.2] [LEDGER-56.5] writes only the unit changed on the form, and leaves what another phone changed while the form was open', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -465,7 +465,7 @@ async function yenWhileTheFormIsOpen() {
   return { dinner, theirs };
 }
 
-test('[SYNC-23.2] [LEDGER-56.4] saves an amount changed on the form in the currency the form shows, though another phone changed the currency while it was open', async () => {
+test('[SYNC-23.2] [LEDGER-56.5] saves an amount changed on the form in the currency the form shows, though another phone changed the currency while it was open', async () => {
   const { dinner } = await yenWhileTheFormIsOpen();
   expect(formCurrency()).toBe('USD');
 
@@ -488,7 +488,7 @@ test('[SYNC-23.2] [LEDGER-56.4] saves an amount changed on the form in the curre
   expect(await expenseTitled('Dinner')).toMatchObject(stored(yours));
 });
 
-test('[SYNC-23.2] [LEDGER-56.4] leaves the amount in the currency another phone gave it when the form changed only the title', async () => {
+test('[SYNC-23.2] [LEDGER-56.5] leaves the amount in the currency another phone gave it when the form changed only the title', async () => {
   const { dinner, theirs } = await yenWhileTheFormIsOpen();
 
   const events = await eventsOf(async () => {
@@ -509,7 +509,7 @@ test('[SYNC-23.2] [LEDGER-56.4] leaves the amount in the currency another phone 
   expect(await expenseTitled('Supper')).toMatchObject(stored(theirs));
 });
 
-test('[LEDGER-55.3] [LEDGER-56.4] [SYNC-23.2] takes a stored payment of 0 for no payer, and writes only the title when only the title changes', async () => {
+test('[LEDGER-55.3] [LEDGER-56.5] [SYNC-23.2] takes a stored payment of 0 for no payer, and writes only the title when only the title changes', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');
@@ -574,7 +574,7 @@ test('[LEDGER-55.3] leaves the payer fields empty when the stored payments are t
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-56.4] [SYNC-23.2] writes the payments without a stored one of 0 once the amount group changes, in the event and on this phone alike', async () => {
+test('[LEDGER-56.5] [SYNC-23.2] writes the payments without a stored one of 0 once the amount group changes, in the event and on this phone alike', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');
@@ -629,7 +629,7 @@ test('[LEDGER-56.4] [SYNC-23.2] writes the payments without a stored one of 0 on
   expect(await expenseTitled('Supper')).toMatchObject(stored(yours));
 });
 
-test('[LEDGER-60.3] [LEDGER-55.3] [LEDGER-56.4] leaves the amount and the split open, and saves a changed amount, when the only former member in the expense has a stored payment of 0', async () => {
+test('[LEDGER-60.3] [LEDGER-55.3] [LEDGER-56.5] leaves the amount and the split open, and saves a changed amount, when the only former member in the expense has a stored payment of 0', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');

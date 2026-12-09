@@ -269,7 +269,7 @@ test('[LEDGER-66.4] says nothing about how an expense was split when its shares 
   ).toEqual(['SPLIT', YOU, '$70.01', 'Casey', '$30.00']);
 });
 
-test('[LEDGER-56.4] [SYNC-23.2] writes only the title, and leaves shares that are no even split as they are, when only the title changes', async () => {
+test('[LEDGER-56.5] [SYNC-23.2] writes only the title, and leaves shares that are no even split as they are, when only the title changes', async () => {
   const { dinner, theirs } = await withTheirShares();
   await openEditExpense(dinner.id);
 
@@ -293,7 +293,7 @@ test('[LEDGER-56.4] [SYNC-23.2] writes only the title, and leaves shares that ar
   expect(rowValue('Split')).toBe('not selected');
 });
 
-test("[LEDGER-56.4] [LEDGER-55.3] [LEDGER-284.1] [SYNC-23.2] keeps no way and the shares it opened with when another phone changes the amount while the form is open and the form reads again, and a title-only save leaves the other phone's money", async () => {
+test("[LEDGER-56.5] [LEDGER-55.3] [LEDGER-284.1] [SYNC-23.2] keeps no way and the shares it opened with when another phone changes the amount while the form is open and the form reads again, and a title-only save leaves the other phone's money", async () => {
   const { brisbane, dinner } = await withTheirShares();
   const ids = await members('Brisbane');
   await openEditExpense(dinner.id);
@@ -341,7 +341,7 @@ test("[LEDGER-56.4] [LEDGER-55.3] [LEDGER-284.1] [SYNC-23.2] keeps no way and th
   expect(await expenseTitled('Supper')).toMatchObject(stored(ninety));
 });
 
-test('[LEDGER-56.4] [SYNC-23.2] keeps shares that are no even split when only the payer changes', async () => {
+test('[LEDGER-56.5] [SYNC-23.2] keeps shares that are no even split when only the payer changes', async () => {
   const { dinner } = await withTheirShares();
   await openEditExpense(dinner.id);
 
@@ -364,7 +364,7 @@ test('[LEDGER-56.4] [SYNC-23.2] keeps shares that are no even split when only th
   expect(await expenseTitled('Dinner')).toMatchObject(stored(mine));
 });
 
-test('[LEDGER-56.4] splits evenly, as the form says, once the amount of shares that are no even split changes', async () => {
+test('[LEDGER-56.5] splits evenly, as the form says, once the amount of shares that are no even split changes', async () => {
   const { dinner } = await withTheirShares();
   const ids = await members('Brisbane');
   await openEditExpense(dinner.id);
@@ -424,7 +424,7 @@ test('[LEDGER-287.1] [SYNC-22.1] writes the shares of an expense split by percen
   ]);
 });
 
-test('[LEDGER-56.4] [SYNC-23.2] writes no event when only the way changes and every share stays what it was, and keeps the way', async () => {
+test('[LEDGER-56.5] [SYNC-23.2] writes no event when only the way changes and every share stays what it was, and keeps the way', async () => {
   await startShared();
   await addGroupExpense({
     group: 'Brisbane',
@@ -448,7 +448,7 @@ test('[LEDGER-56.4] [SYNC-23.2] writes no event when only the way changes and ev
   expect([YOU, 'Casey'].map(percentageText)).toEqual(['50', '50']);
 });
 
-test('[LEDGER-56.4] [LEDGER-59.3] keeps new percentages, and writes no event, when only the percentages change and every share stays what it was', async () => {
+test('[LEDGER-56.5] [LEDGER-59.3] keeps new percentages, and writes no event, when only the percentages change and every share stays what it was', async () => {
   await startShared();
   const ids = await members('Brisbane');
   await addGroupExpense({
@@ -480,7 +480,7 @@ test('[LEDGER-56.4] [LEDGER-59.3] keeps new percentages, and writes no event, wh
   expect([YOU, 'Casey'].map(percentageText)).toEqual(['80', '20']);
 });
 
-test("[LEDGER-56.4] does not store the form's way again when another phone replaced the shares while the form was open and the save changes only the title", async () => {
+test("[LEDGER-56.5] does not store the form's way again when another phone replaced the shares while the form was open and the save changes only the title", async () => {
   const { brisbane, dinner } = await withPercentDinner();
   const theirs = await moneyOf(10001, { sharers: ['Taylor', 'Casey'] });
   await openEditExpense(dinner.id);
@@ -508,9 +508,35 @@ test("[LEDGER-56.4] does not store the form's way again when another phone repla
   expect([YOU, 'Casey'].map(percentageText)).toEqual(['', '']);
 });
 
+test("[LEDGER-56.5] does not store the form's way again when another phone replaced only who paid while the form was open and the save changes only the title", async () => {
+  const { brisbane, dinner } = await withPercentDinner();
+  const theirs = await seventyThirty('Taylor');
+  await openEditExpense(dinner.id);
+  await receive(brisbane, await theirMoney(dinner.id, theirs));
+
+  const events = await eventsOf(async () => {
+    await fillForm({ title: 'Supper' });
+    await press('Save');
+    await expectFormClosed();
+  });
+
+  expect(events).toEqual([
+    {
+      version: 1,
+      stamp: stamped(1, T120),
+      type: 'expense',
+      id: dinner.id,
+      units: { title: { value: 'Supper', base: stamped(0) } },
+    },
+  ]);
+  expect(await expenseTitled('Supper')).toMatchObject(stored(theirs));
+  await openEditExpense(dinner.id);
+  expect(rowValue('Split')).toBe('not selected');
+});
+
 // A way whose amount group another phone replaced
 
-test("[LEDGER-288.1] forgets the way once another phone's amount group replaces the one it was saved with", async () => {
+test("[LEDGER-288.2] forgets the way once another phone's amount group replaces the one it was saved with", async () => {
   const { brisbane, dinner } = await withPercentDinner();
   expect(howItWasSplit(await dinnerDetails())).toEqual(BY_PERCENTAGE_70_30);
 
@@ -538,7 +564,7 @@ test("[LEDGER-288.1] forgets the way once another phone's amount group replaces 
   expect([YOU, 'Casey'].map(percentageText)).toEqual(['', '']);
 });
 
-test("[LEDGER-288.1] [LEDGER-284.1] forgets the way though another phone's amount group has the same shares, and still shows those shares", async () => {
+test("[LEDGER-288.2] [LEDGER-284.1] forgets the way though another phone's amount group has the same shares, and still shows those shares", async () => {
   const { brisbane, dinner } = await withPercentDinner();
 
   await receive(
@@ -554,7 +580,38 @@ test("[LEDGER-288.1] [LEDGER-284.1] forgets the way though another phone's amoun
   expect(resultShares()).toEqual(['$70.01', '$30.00']);
 });
 
-test('[LEDGER-288.1] keeps the way when an event changes only the title', async () => {
+test("[LEDGER-288.2] [SYNC-391.1] forgets the way once another phone's amount group differs only in the split it carries, though that split says the same percentages", async () => {
+  const { brisbane, dinner } = await withPercentDinner();
+  const { payments, shares } = await seventyThirty();
+  const sharers = shares.map(({ participant }) => participant);
+  const theirs = {
+    ...(await seventyThirty()),
+    split: {
+      way: 'percentage',
+      participants: sharers,
+      rows: [],
+      rest: {
+        kind: 'percentage',
+        percentages: [
+          { participant: sharers[0], percentage: 70 },
+          { participant: sharers[1], percentage: 30 },
+        ],
+      },
+    },
+  };
+
+  await receive(brisbane, await theirMoney(dinner.id, theirs));
+
+  expect(await expenseTitled('Dinner')).toMatchObject({ payments, shares });
+  const details = await dinnerDetails();
+  expect(details).not.toContain('HOW IT WAS SPLIT');
+  expect(details).toEqual(expect.arrayContaining(['$70.01', '$30.00']));
+  await openEditExpense(dinner.id);
+  expect(rowValue('Split')).toBe('not selected');
+  expect(resultShares()).toEqual(['$70.01', '$30.00']);
+});
+
+test('[LEDGER-288.2] keeps the way when an event changes only the title', async () => {
   const { brisbane, dinner } = await withPercentDinner();
 
   await receive(
@@ -594,7 +651,7 @@ async function withYourPercentages() {
   return { brisbane, dinner };
 }
 
-test('[LEDGER-288.1] [LEDGER-154.1] does not bring the way back when Use Mine saves your amount group again', async () => {
+test('[LEDGER-288.2] [LEDGER-154.1] does not bring the way back when Use Mine saves your amount group again', async () => {
   const { brisbane, dinner } = await withYourPercentages();
   const ids = await members('Brisbane');
   await receive(brisbane, await theirMoney(dinner.id, await moneyOf(9000)));
@@ -615,7 +672,7 @@ test('[LEDGER-288.1] [LEDGER-154.1] does not bring the way back when Use Mine sa
   expect(resultShares()).toEqual(['$50.01', '$25.00', '$25.00']);
 });
 
-test('[LEDGER-288.1] keeps the way when the event this phone wrote for the expense comes back', async () => {
+test('[LEDGER-288.2] keeps the way when the event this phone wrote for the expense comes back', async () => {
   const { brisbane, dinner } = await withPercentDinner();
 
   await receiveOwn(brisbane);
@@ -626,7 +683,7 @@ test('[LEDGER-288.1] keeps the way when the event this phone wrote for the expen
   expect([YOU, 'Casey'].map(percentageText)).toEqual(['70', '30']);
 });
 
-test("[LEDGER-288.1] keeps the way when another phone's amount group is the earlier one and does not replace this phone's", async () => {
+test("[LEDGER-288.2] keeps the way when another phone's amount group is the earlier one and does not replace this phone's", async () => {
   const { brisbane, dinner } = await withYourPercentages();
   const ids = await members('Brisbane');
   const yours = [
@@ -658,7 +715,7 @@ test("[LEDGER-288.1] keeps the way when another phone's amount group is the earl
   ]);
 });
 
-test("[LEDGER-288.1] [SYNC-164.1] forgets the way once a snapshot replaces the amount group with another phone's", async () => {
+test("[LEDGER-288.2] [SYNC-164.1] forgets the way once a snapshot replaces the amount group with another phone's", async () => {
   const { brisbane, dinner } = await withPercentDinner();
   const ids = await members('Brisbane');
   const theirs = {
@@ -706,7 +763,7 @@ test("[LEDGER-288.1] [SYNC-164.1] forgets the way once a snapshot replaces the a
   expect(resultShares()).toEqual(['$60.00', '$30.00']);
 });
 
-test("[LEDGER-288.1] [SYNC-351.1] forgets the way when this phone's change of the percentages is refused and taken back", async () => {
+test("[LEDGER-288.2] [SYNC-351.1] forgets the way when this phone's change of the percentages is refused and taken back", async () => {
   const { brisbane, dinner } = await withPercentDinner();
   const first = stored(await seventyThirty());
   await receiveOwn(brisbane);

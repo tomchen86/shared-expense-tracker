@@ -13,7 +13,7 @@ import { chooseSort } from './ledger-list-find-app';
 import {
   addGroupExpense,
   choosePayer,
-  chooseSharers,
+  pressSharers,
   detailLinesOn,
   groupCard,
   groupCardTitles,
@@ -591,9 +591,9 @@ test('[SYNC-392.1] a save that changes the order of the shares writes the money 
 
   const events = await eventsOf(() =>
     editWith(dinner.id, async () => {
-      // Taking Blake out and choosing him again puts him last (LEDGER-56.3). The form
-      // saves a changed order only with another change, here the title.
-      await chooseSharers('Blake', 'Blake');
+      // Taking Blake out and choosing him again puts him last (LEDGER-49.2), which moves
+      // the odd cent from Casey to him. The scenario changes the title as well.
+      await pressSharers('Blake', 'Blake');
       await fillForm({ title: 'Supper' });
     }),
   );

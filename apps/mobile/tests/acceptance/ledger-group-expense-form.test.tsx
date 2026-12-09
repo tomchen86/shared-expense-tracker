@@ -1850,7 +1850,7 @@ test("[LEDGER-55.3] lists the group's categories in a group expense's Edit Expen
   ).toEqual([...DEFAULT_NAMES, 'Flights']);
 });
 
-test('[LEDGER-56.4] splits a changed amount again in the stored order', async () => {
+test('[LEDGER-56.5] splits a changed amount again in the stored order', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addDinner();
@@ -1873,7 +1873,7 @@ test('[LEDGER-56.4] splits a changed amount again in the stored order', async ()
   );
 });
 
-test('[LEDGER-56.4] changes the payer and keeps the split', async () => {
+test('[LEDGER-56.5] changes the payer and keeps the split', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addDinner();
@@ -1887,7 +1887,7 @@ test('[LEDGER-56.4] changes the payer and keeps the split', async () => {
   expect(saved.shares).toEqual(dinner.shares);
 });
 
-test('[LEDGER-56.4] adds a second payer after the first and keeps the split', async () => {
+test('[LEDGER-56.5] adds a second payer after the first and keeps the split', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addDinner();
@@ -1907,7 +1907,7 @@ test('[LEDGER-56.4] adds a second payer after the first and keeps the split', as
   expect(saved.shares).toEqual(dinner.shares);
 });
 
-test('[LEDGER-56.4] splits a changed amount again between payers with nothing typed', async () => {
+test('[LEDGER-56.5] splits a changed amount again between payers with nothing typed', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addDinnerPaidBy(['Casey', ''], [YOU, '']);
@@ -1925,7 +1925,7 @@ test('[LEDGER-56.4] splits a changed amount again between payers with nothing ty
   );
 });
 
-test('[LEDGER-56.4] stores the amounts typed over the stored ones', async () => {
+test('[LEDGER-56.5] stores the amounts typed over the stored ones', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addDinnerPaidBy([YOU, '40.01'], ['Casey', '60']);
@@ -1944,7 +1944,7 @@ test('[LEDGER-56.4] stores the amounts typed over the stored ones', async () => 
   );
 });
 
-test('[LEDGER-56.4] leaves a payer whose amount is changed to 0 out of the payments', async () => {
+test('[LEDGER-56.5] leaves a payer whose amount is changed to 0 out of the payments', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addDinnerPaidBy([YOU, '40.01'], ['Casey', '60']);
@@ -1960,7 +1960,7 @@ test('[LEDGER-56.4] leaves a payer whose amount is changed to 0 out of the payme
   );
 });
 
-test('[LEDGER-56.4] puts someone added to the split at the end', async () => {
+test('[LEDGER-56.5] puts someone added to the split at the end', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   await addGroupExpense({
@@ -1982,7 +1982,7 @@ test('[LEDGER-56.4] puts someone added to the split at the end', async () => {
   );
 });
 
-test('[LEDGER-56.4] moves someone taken out and chosen again to the end of the split', async () => {
+test('[LEDGER-56.5] moves someone taken out and chosen again to the end of the split', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addDinner();
