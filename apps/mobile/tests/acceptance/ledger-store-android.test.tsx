@@ -3,13 +3,15 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { Linking } from 'react-native';
-import { renderHook } from '@testing-library/react-native';
+import { renderHook, within } from '@testing-library/react-native';
 import {
+  DISCARD_CHANGES,
   addExpense,
   amountField,
   categoryButton,
   expectFormClosed,
   fillForm,
+  formButton,
   formScreen,
   inTreeOrder,
   nameOf,
@@ -36,7 +38,7 @@ import {
   openTrash,
   openTrashed,
 } from './ledger-trash-app';
-import { allowWrites } from './shell-appearance-app';
+import { allowWrites, holdWrites } from './shell-appearance-app';
 import { push } from './shell-tabs-app';
 import {
   DIN_TAI_FUNG,
@@ -167,6 +169,13 @@ const NIGHT_MARKET: StoredStore = {
   address: null,
   latitude: null,
   longitude: null,
+};
+
+const STARBUCKS_101_COLUMNS = {
+  storeName: 'Starbucks Taipei 101',
+  storeAddress: TAIPEI_101_ADDRESS,
+  storeLatitude: 25.033964,
+  storeLongitude: 121.564468,
 };
 
 const nameOnly = (name: string) => ({
@@ -304,9 +313,10 @@ test('[LEDGER-274.1] opens a sheet titled Store with Cancel from the Store row, 
   ]);
 });
 
-test('[LEDGER-274.1] chooses a store used recently in the Store menu, with its address, and closes it on Android', async () => {
+test('[LEDGER-274.1] chooses a store used recently in the Store menu, with its address and location, and closes it on Android', async () => {
   await startWithLunchAndSnack();
   await openNewExpense();
+  await fillForm({ title: 'Dinner', amount: '20.00' });
   await openAndroidStoreMenu();
 
   await pressInAndroidStoreMenu('Din Tai Fung');
@@ -314,6 +324,14 @@ test('[LEDGER-274.1] chooses a store used recently in the Store menu, with its a
   expect(androidStoreMenu()).toBeUndefined();
   expect(storeRowName()).toBe('Store, Din Tai Fung');
   expect(formText(DIN_TAI_FUNG.address!)).not.toBeNull();
+  await press('Add');
+  await expectFormClosed();
+  expect(storeOf('Dinner')).toEqual({
+    storeName: 'Din Tai Fung',
+    storeAddress: DIN_TAI_FUNG.address,
+    storeLatitude: DIN_TAI_FUNG.latitude,
+    storeLongitude: DIN_TAI_FUNG.longitude,
+  });
 });
 
 test("[LEDGER-274.1] [LEDGER-259.1] marks the form's store and offers No Store, which takes it off, on Android", async () => {
@@ -333,6 +351,23 @@ test("[LEDGER-274.1] [LEDGER-259.1] marks the form's store and offers No Store, 
   await pressInAndroidStoreMenu(NO_STORE);
   expect(storeRowName()).toBe('Store, None');
   expect(formText(DIN_TAI_FUNG.address!)).toBeNull();
+});
+
+test('[LEDGER-274.1] [LEDGER-259.1] takes the stored store off an expense with No Store and Save on Android', async () => {
+  const id = await startWithCoffeeAtStarbucks();
+  await openEditExpense(id);
+  await openAndroidStoreMenu();
+
+  await pressInAndroidStoreMenu(NO_STORE);
+  await press('Save');
+  await expectFormClosed();
+
+  expect(storeOf('Coffee run')).toEqual({
+    storeName: null,
+    storeAddress: null,
+    storeLatitude: null,
+    storeLongitude: null,
+  });
 });
 
 test('[LEDGER-274.1] keeps the store when the Store menu is cancelled or closed with Back on Android', async () => {
@@ -362,6 +397,20 @@ test('[LEDGER-274.1] closes the Store menu and opens the Store sheet with its se
   expect(androidBarButtons(androidStoreSearch()!)).toEqual(['Cancel', 'Done']);
 });
 
+// Back reaches the Store sheet once the keyboard is down; the press that only hides
+// the keyboard never reaches the app, so a test can't send it.
+test('[LEDGER-274.1] keeps the store when Back reaches the Store sheet on Android', async () => {
+  const id = await startWithCoffeeAtStarbucks();
+  await openEditExpense(id);
+  await openAndroidStoreSearch();
+  await typeInSearch('Din');
+
+  await pressBackOnSheet(androidStoreSearch()!);
+
+  expect(androidStoreSearch()).toBeUndefined();
+  expect(storeRowName()).toBe('Store, Starbucks Taipei 101');
+});
+
 // No map search
 
 test('[LEDGER-275.1] lists only the stores used recently that the text names and Use “<text>”, and searches no map, on Android', async () => {
@@ -374,6 +423,9 @@ test('[LEDGER-275.1] lists only the stores used recently that the text names and
   });
   await openNewExpense();
   await openAndroidStoreSearch();
+  const requests = jest
+    .spyOn(globalThis, 'fetch')
+    .mockRejectedValue(new Error('No network in this test'));
 
   await typeInSearch(' star ');
   await wait(1000);
@@ -383,6 +435,7 @@ test('[LEDGER-275.1] lists only the stores used recently that the text names and
     'Use “star”',
   ]);
   expect(mapSearches()).toEqual([]);
+  expect(requests).not.toHaveBeenCalled();
   expect(alerts.shown()).toEqual([]);
 });
 
@@ -401,25 +454,69 @@ test('[LEDGER-275.1] [LEDGER-262.2] saves a store typed in with its name only, a
   expect(storeRowName()).toBe('Store, Night market stall');
 });
 
-test('[LEDGER-275.1] keeps the store when Back is pressed on the Store sheet on Android', async () => {
+test('[LEDGER-275.1] [LEDGER-262.2] replaces a store that has a location with a name typed in and Done, saving the name only, on Android', async () => {
   const id = await startWithCoffeeAtStarbucks();
   await openEditExpense(id);
-  await openAndroidStoreSearch();
-  await typeInSearch('Din');
 
-  await pressBackOnSheet(androidStoreSearch()!);
+  await chooseAndroidStore('Night market stall');
+  await press('Save');
+  await expectFormClosed();
 
-  expect(androidStoreSearch()).toBeUndefined();
-  expect(storeRowName()).toBe('Store, Starbucks Taipei 101');
+  expect(storeOf('Coffee run')).toEqual(nameOnly('Night market stall'));
 });
 
 test('[LEDGER-258.1] asks for no location permission on Android', () => {
-  const config = fs.readFileSync(
-    path.join(__dirname, '../../app.json'),
-    'utf8',
-  );
+  const config = JSON.parse(
+    fs.readFileSync(path.join(__dirname, '../../app.json'), 'utf8'),
+  ) as { expo: { android?: { permissions?: string[] } } };
 
-  expect(config).not.toMatch(/ACCESS_(FINE|COARSE|BACKGROUND)_LOCATION/);
+  const permissions = config.expo.android?.permissions ?? [];
+
+  expect(
+    permissions.filter((permission) => permission.includes('LOCATION')),
+  ).toEqual([]);
+});
+
+// Saving
+
+test('[LEDGER-262.2] keeps the address and location of a store from an iPhone when only the amount is changed on Android', async () => {
+  const id = await startWithCoffeeAtStarbucks();
+  await openEditExpense(id);
+
+  await fillForm({ amount: '6.00' });
+  await press('Save');
+  await expectFormClosed();
+
+  expect(storeOf('Coffee run')).toEqual(STARBUCKS_101_COLUMNS);
+});
+
+test('[LEDGER-261.1] keeps the stored store, with its address and location, when a changed store is discarded on Android', async () => {
+  const id = await startWithCoffeeAtStarbucks();
+  await openEditExpense(id);
+  expect(formButton('Save').disabled).toBe(true);
+
+  await chooseAndroidStore('Night market stall');
+
+  expect(formButton('Save').disabled).toBe(false);
+  await press('Cancel');
+  expect(alerts.shown().at(-1)).toEqual(DISCARD_CHANGES);
+  await alerts.choose('Discard');
+  await expectFormClosed();
+  expect(storeOf('Coffee run')).toEqual(STARBUCKS_101_COLUMNS);
+});
+
+test('[LEDGER-261.1] disables the Store row while the expense is saved on Android', async () => {
+  await startExpenses();
+  await openNewExpense();
+  await fillForm({ title: 'Coffee', amount: '5.00' });
+  await chooseAndroidStore('Night market stall');
+  const writes = holdWrites();
+
+  await formButton('Add').press();
+
+  expect(androidStoreRow()!.props.accessibilityState?.disabled).toBe(true);
+  await writes.release();
+  await expectFormClosed();
 });
 
 // The details
@@ -443,6 +540,9 @@ test('[LEDGER-276.1] shows the store in a card under the category tag on the det
     name: 'Open Starbucks Taipei 101 in Maps',
     role: 'link',
   });
+  const card = within(detailStore()!);
+  for (const line of ['Store', 'Starbucks Taipei 101', TAIPEI_101_ADDRESS])
+    expect(card.queryByText(line)).not.toBeNull();
 });
 
 test('[LEDGER-276.1] shows only the name of a store that has only a name on Android', async () => {
@@ -454,6 +554,9 @@ test('[LEDGER-276.1] shows only the name of a store that has only a name on Andr
   const expected = ['Snack', 'Food & Dining', 'Store', 'Night market stall'];
   expect(shownInOrder(detailLines(), expected)).toEqual(expected);
   expect(detailStoreAsRead().name).toBe('Open Night market stall in Maps');
+  const card = within(detailStore()!);
+  for (const line of ['Store', 'Night market stall'])
+    expect(card.queryByText(line)).not.toBeNull();
 });
 
 test('[LEDGER-276.1] shows the store of a group expense between the category tag and YOUR POSITION on Android', async () => {

@@ -7038,7 +7038,7 @@ WHEN 表單上的分類因為標題改變而換成另一個分類（LEDGER-245.1
 
 ### Requirement: LEDGER-252.2 iOS 上支出表單的 Store 列
 
-店家是一筆支出在哪家店花的：一個店名，可以再有地址和位置，位置是緯度和經度；店家是選填，沒有店家的支出和其他欄位都照舊。WHERE iOS，the mobile app SHALL 在支出表單金額欄位的下面、同一個區塊裡放標籤是「Store」的一列，它和表單的其他清單一樣是打開系統選單的一列（LEDGER-100.3）：右邊是表單上的店家的店名，沒有店家時是「None」，名稱是「Store, <店名>」或「Store, None」；表單上的店家有地址時，這一列下面是灰色的地址，最多兩行。打開 New Expense 時表單上沒有店家，iOS 和 Android 都一樣；Android 上的 Store 列見 LEDGER-273.1。
+店家是一筆支出在哪家店花的：一個店名，可以再有地址和位置，位置是緯度和經度；店家是選填，沒有店家的支出和其他欄位都照舊。WHERE iOS，the mobile app SHALL 在支出表單金額欄位的下面、同一個區塊裡放標籤是「Store」的一列，它和表單的其他清單一樣是打開系統選單的一列（LEDGER-100.3）：右邊是表單上的店家的店名，沒有店家時是「None」，名稱是「Store, <店名>」或「Store, None」；表單上的店家有地址時，這一列下面是灰色的地址，最多兩行。打開 New Expense 時表單上沒有店家。Android 上的 Store 列見 LEDGER-273.1。
 
 #### Scenario: New Expense
 
@@ -7096,7 +7096,7 @@ WHEN 使用者按 Store 列，the mobile app SHALL 打開它的選單，iOS 上�
 
 ### Requirement: LEDGER-254.1 用 Search Stores 找店家
 
-WHEN 使用者在 Store 的選單選「Search Stores…」，the mobile app SHALL 在支出表單上面打開標題是「Store」的 sheet，標題列左邊是「Cancel」，右邊是「Done」；下面是名稱和提示文字都是「Search stores」的文字欄位，打開時是空的，取得焦點、鍵盤出現。欄位的文字去掉頭尾空白後是空的時，Done 停用，欄位下面由上而下列出最近用過的店家（LEDGER-253.2）的前 12 個，每個一列，是按鈕，顯示店名，有地址時下面是灰色的地址，名稱是「<店名>」或「<店名>, <地址>」。按一列就把那個店家連同地址和位置選為表單上的店家，關閉 Store，回到表單。按 Done 或鍵盤上的 return 鍵，就把店名是欄位文字去掉頭尾空白、沒有地址也沒有位置的店家選為表單上的店家，關閉 Store；文字是空的時按 return 鍵和按 Cancel 一樣。按 Cancel 或往下滑關閉 Store，回到表單，表單上的店家不變。
+WHEN 使用者在 Store 的選單選「Search Stores…」，the mobile app SHALL 在支出表單上面打開標題是「Store」的 sheet，標題列左邊是「Cancel」，右邊是「Done」；下面是名稱和提示文字都是「Search stores」的文字欄位，打開時是空的，取得焦點、鍵盤出現。欄位的文字去掉頭尾空白後是空的時，Done 停用，欄位下面由上而下列出最近用過的店家（LEDGER-253.2）的前 12 個，每個一列，是按鈕，顯示店名，有地址時下面是灰色的地址，名稱是「<店名>」或「<店名>, <地址>」。按一列就把那個店家連同地址和位置選為表單上的店家，關閉 Store，回到表單。按 Done 或鍵盤上的 return 鍵，就把店名是欄位文字去掉頭尾空白、沒有地址也沒有位置的店家選為表單上的店家，關閉 Store；文字是空的時按 return 鍵和按 Cancel 一樣。按 Cancel 或 iOS 上往下滑關閉 Store，回到表單，表單上的店家不變。
 
 #### Scenario: 打開 Store
 
@@ -7241,7 +7241,7 @@ The mobile app SHALL NOT 為了選店家要求定位權限：搜尋地圖不用�
 
 #### Scenario: Android 的權限
 
-- **WHEN** 讀 app 的 Android 設定
+- **WHEN** 讀 app 的設定裡 Android 宣告要用的權限
 - **THEN** 沒有 `ACCESS_FINE_LOCATION`、`ACCESS_COARSE_LOCATION` 和 `ACCESS_BACKGROUND_LOCATION`
 
 ### Requirement: LEDGER-259.1 選 No Store 拿掉店家
@@ -7324,6 +7324,11 @@ WHEN 使用者按 Add 或 Save，the mobile app SHALL 把表單上的店家和�
 
 - **WHEN** Android 上在 New Expense 輸入「Coffee」和「5.00」，選只有店名的「Night market stall」後按 Add，再重新啟動 app
 - **THEN** 打開 Coffee 的 Edit Expense，Store 列是「Store, Night market stall」
+
+#### Scenario: Android 上只改別的欄位
+
+- **WHEN** Android 上打開店家是從 iPhone 來的 Starbucks Taipei 101（有地址和位置）的「Coffee run」的 Edit Expense，只改金額後按 Save
+- **THEN** Coffee run 的店名、地址和位置都不變
 
 ### Requirement: LEDGER-263.1 明細顯示店家
 
@@ -7413,7 +7418,7 @@ WHILE 使用者在 iPhone 上選店家和打開地圖，the mobile app SHALL 照
 
 ### Requirement: LEDGER-273.1 Android 上支出表單的 Store 列
 
-WHERE Android，the mobile app SHALL 在支出表單金額欄位的下面、同一個區塊裡放一列，它和表單的其他清單一樣是打開 sheet 的一列（LEDGER-101.3）：左邊是「Store」，右邊是表單上的店家（LEDGER-252.2）的店名，沒有店家時是「None」，名稱是「Store, <店名>」或「Store, None」；表單上的店家有地址時，這一列下面是灰色的地址，最多兩行。
+WHERE Android，the mobile app SHALL 在支出表單金額欄位的下面、同一個區塊裡放一列，它和表單的其他清單一樣是打開 sheet 的一列（LEDGER-101.3）：左邊是「Store」，右邊是表單上的店家（LEDGER-252.2）的店名，沒有店家時是「None」，名稱是「Store, <店名>」或「Store, None」；表單上的店家有地址時，這一列下面是灰色的地址，最多兩行。打開 New Expense 時表單上沒有店家。
 
 #### Scenario: New Expense
 
@@ -7432,7 +7437,7 @@ WHERE Android，the mobile app SHALL 在支出表單金額欄位的下面、同�
 
 ### Requirement: LEDGER-274.1 Android 上 Store 的選單是 sheet
 
-WHERE Android，WHEN 使用者按 Store 列，the mobile app SHALL 打開從底部升起、蓋在表單上的 sheet，標題是「Store」，標題列有「Cancel」，沒有「Done」：裡面由上而下的店家、「No Store」和「Search Stores…」，以及標成已選取的那一項，都照 LEDGER-253.2；按一個店家或「No Store」，照 LEDGER-253.2 和 LEDGER-259.1 改表單上的店家，並關閉 sheet；按「Search Stores…」關閉這個 sheet，打開 Store 的 sheet（LEDGER-254.1）。按「Cancel」或返回鍵關閉 sheet，表單上的店家不變。
+WHERE Android，WHEN 使用者按 Store 列，the mobile app SHALL 打開從底部升起、蓋在表單上的 sheet，標題是「Store」，標題列有「Cancel」，沒有「Done」：裡面由上而下的店家、「No Store」和「Search Stores…」，以及標成已選取的那一項，都照 LEDGER-253.2；按一個店家或「No Store」，照 LEDGER-253.2 和 LEDGER-259.1 改表單上的店家，並關閉 sheet；按「Search Stores…」關閉這個 sheet，打開 Store 的 sheet（LEDGER-254.1）。按「Cancel」或返回鍵關閉 sheet，表單上的店家不變。在 Store 的 sheet 按返回鍵和按「Cancel」一樣，但鍵盤出現時（Store 的 sheet 打開時欄位取得焦點、鍵盤出現），第一次按返回鍵只收起鍵盤，sheet 不關；鍵盤收起之後再按返回鍵，才和按「Cancel」一樣。
 
 #### Scenario: 打開
 
@@ -7441,13 +7446,18 @@ WHERE Android，WHEN 使用者按 Store 列，the mobile app SHALL 打開從底�
 
 #### Scenario: 選一個店家
 
-- **WHEN** 按 Din Tai Fung
-- **THEN** 回到表單，是「Store, Din Tai Fung」，下面是它的地址
+- **WHEN** 按 Din Tai Fung，再按 Add
+- **THEN** 回到表單，是「Store, Din Tai Fung」，下面是它的地址；存下的支出的店家有 Din Tai Fung 的地址和位置
 
 #### Scenario: 表單上有店家
 
 - **WHEN** 表單上的店家是 Din Tai Fung 時按「Store, Din Tai Fung」
 - **THEN** 依序是 Night market stall、標成已選取的 Din Tai Fung、「No Store」和「Search Stores…」；按「No Store」回到表單，是「Store, None」
+
+#### Scenario: 拿掉存著的店家
+
+- **WHEN** Android 上打開店家是 Starbucks Taipei 101 的「Coffee run」的 Edit Expense，按「No Store」後按 Save
+- **THEN** 存著的 Coffee run 沒有店名、地址和位置（LEDGER-259.1）
 
 #### Scenario: Cancel 和返回鍵
 
@@ -7459,33 +7469,38 @@ WHERE Android，WHEN 使用者按 Store 列，the mobile app SHALL 打開從底�
 - **WHEN** 按「Search Stores…」
 - **THEN** 這個 sheet 關閉，打開標題是「Store」、有「Search stores」欄位的 sheet
 
+#### Scenario: Store 的 sheet 上的返回鍵
+
+- **WHEN** Android 上表單上的店家是 Starbucks，打開 Store 的 sheet 輸入「Din」後按返回鍵，再按一次返回鍵
+- **THEN** 第一次只收起鍵盤，sheet 仍打開、欄位仍是「Din」；第二次回到表單，仍是「Store, Starbucks」
+
 ### Requirement: LEDGER-275.1 Android 上不搜尋地圖
 
-WHERE Android，the mobile app SHALL NOT 搜尋地圖：Store 的 sheet（LEDGER-254.1）裡沒有地圖的搜尋結果，欄位的文字去掉頭尾空白後不是空的時，只列出對到的最近用過的店家和「Use “<文字>”」，照 LEDGER-255.1 的規則和順序，選了也照 LEDGER-254.1 和 LEDGER-255.1；所以在 Android 上選的店家只有店名，沒有地址和位置，除非選的是最近用過、有地址或位置的店家。在 Store 的 sheet 按返回鍵和按「Cancel」一樣。
+WHERE Android，the mobile app SHALL NOT 搜尋地圖：Store 的 sheet（LEDGER-254.1）裡沒有地圖的搜尋結果，欄位的文字去掉頭尾空白後不是空的時，只列出對到的最近用過的店家和「Use “<文字>”」，照 LEDGER-255.1 的規則和順序，選了也照 LEDGER-254.1 和 LEDGER-255.1；所以在 Android 上選的店家只有店名，沒有地址和位置，除非選的是最近用過、有地址或位置的店家。輸入的文字不離開這支手機：the mobile app SHALL NOT 為了它送出任何網路請求。
 
 #### Scenario: 輸入文字
 
 - **WHEN** Android 上有店家是 Starbucks Taipei 101 和 Din Tai Fung 的支出，在 Store 的 sheet 輸入「 star 」，過了 1 秒
-- **THEN** 依序是 Starbucks Taipei 101、「Use “star”」；沒有送出地圖的搜尋，沒有提示框
+- **THEN** 依序是 Starbucks Taipei 101、「Use “star”」；沒有送出地圖的搜尋，也沒有其他網路請求，沒有提示框
 
 #### Scenario: 輸入店名
 
 - **WHEN** Android 上在 Store 的 sheet 輸入「Night market stall」後按「Done」，再按 Add
 - **THEN** 存下的支出的店家只有店名 Night market stall，沒有地址和位置
 
-#### Scenario: 返回鍵
+#### Scenario: 換掉有位置的店家
 
-- **WHEN** Android 上表單上的店家是 Starbucks，打開 Store 的 sheet 輸入「Din」後按返回鍵
-- **THEN** 回到表單，仍是「Store, Starbucks」
+- **WHEN** Android 上打開店家是 Starbucks Taipei 101（有地址和位置）的「Coffee run」的 Edit Expense，在 Store 的 sheet 輸入「Night market stall」後按「Done」，再按 Save
+- **THEN** 存著的店家只有店名 Night market stall，沒有 Starbucks Taipei 101 的地址和位置
 
 ### Requirement: LEDGER-276.1 Android 上明細顯示店家
 
-WHERE Android，the mobile app SHALL 在有店家的支出的明細上放店家的卡片，位置和 LEDGER-263.1 的一樣：分類的標籤下面，群組支出在分類的標籤和「YOUR POSITION」之間，Trash 和 Deleted Expenses 的唯讀明細也有。卡片由上而下是灰色的「Store」、強調色的店名，店家有地址時是灰色的地址，沒有「›」；整張卡片是一個連結，螢幕閱讀器讀成「Open <店名> in Maps」，唯讀明細上一樣能按。沒有店家的支出的明細沒有這張卡片。
+WHERE Android，the mobile app SHALL 在有店家的支出的明細上放店家的卡片，位置和 LEDGER-263.1 的一樣：分類的標籤下面，群組支出在分類的標籤和「YOUR POSITION」之間，Trash 和 Deleted Expenses 的唯讀明細也有。卡片由上而下是灰色的「Store」、一般文字顏色的店名，店家有地址時是灰色的地址，沒有「›」，和 Android 內建 App 裡的地點一列一樣；整張卡片是一個連結，螢幕閱讀器讀成「Open <店名> in Maps」，唯讀明細上一樣能按。沒有店家的支出的明細沒有這張卡片。
 
 #### Scenario: 有地址
 
 - **WHEN** Android 上打開店家是 Starbucks Taipei 101 的「Coffee run」的明細
-- **THEN** 「Food & Dining」下面依序是「Store」、「Starbucks Taipei 101」、「No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110」；卡片是連結「Open Starbucks Taipei 101 in Maps」；沒有「›」
+- **THEN** 「Food & Dining」下面依序是「Store」、「Starbucks Taipei 101」、「No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110」，三行都在連結「Open Starbucks Taipei 101 in Maps」裡；沒有「›」
 
 #### Scenario: 只有店名
 
@@ -7528,9 +7543,9 @@ WHERE Android，WHEN 使用者按明細上店家的卡片，the mobile app SHALL
 
 ### Requirement: LEDGER-278.1 (manual) Android 手機上選店家和打開地圖
 
-WHILE 使用者在 Android 手機上選店家和打開地圖，the mobile app SHALL 照 LEDGER-273.1 到 LEDGER-277.1 運作：Store 的選單和 Store 的 sheet 從底部升起，返回鍵關閉它們，不跳出定位權限的提示框；明細上店家的卡片按著時有 Material 的漣漪效果，按了打開手機上的地圖 App：有位置的店家到那個位置、標出店名，只有店名的店家用店名搜尋。
+WHILE 使用者在 Android 手機上選店家和打開地圖，the mobile app SHALL 照 LEDGER-273.1 到 LEDGER-277.1 運作：Store 的選單和 Store 的 sheet 從底部升起，返回鍵關閉它們（鍵盤出現時先收起鍵盤），不跳出定位權限的提示框；明細上店家的卡片按著時有 Material 的漣漪效果，按了打開手機上的地圖 App：有位置的店家到那個位置、標出完整的店名，店名有括號或不是英文時也一樣，只有店名的店家用店名搜尋。
 
 #### Scenario: 一次走完
 
-- **WHEN** 在裝了 Google 地圖、從沒給過 app 定位權限的 Android 手機上，匯入一份 iPhone 匯出、有店家 Starbucks Taipei 101（有位置）的帳本，打開那筆支出的明細按店家的卡片；回到 app，在 New Expense 按 Store 列選「Search Stores…」，輸入「Night market stall」按「Done」後存檔，再打開它的明細按店家的卡片
-- **THEN** 按著卡片時有漣漪效果；第一次 Google 地圖打開到台北 101 的位置、標著 Starbucks Taipei 101，第二次用「Night market stall」搜尋；整個過程沒有定位權限的提示框；在 Store 的選單和 Store 的 sheet 按返回鍵都回到表單
+- **WHEN** 在裝了 Google 地圖、從沒給過 app 定位權限的 Android 手機上，匯入一份 iPhone 匯出的帳本，裡面有三筆支出的店家都有位置：Starbucks Taipei 101、「Din Tai Fung (Taipei 101)」和「鼎泰豐 信義店」；依序打開這三筆的明細按店家的卡片，每次再回到 app；在 New Expense 按 Store 列選「Search Stores…」，輸入「Night market stall」按「Done」後存檔，再打開它的明細按店家的卡片；最後在 Store 的選單按返回鍵，在 Store 的 sheet 鍵盤出現時按兩次返回鍵
+- **THEN** 按著卡片時有漣漪效果；前三次 Google 地圖打開到台北 101 的位置，標記的名稱依序是完整的「Starbucks Taipei 101」、「Din Tai Fung (Taipei 101)」和「鼎泰豐 信義店」，括號和中文都沒有少或變成別的字；第四次用「Night market stall」搜尋；整個過程沒有定位權限的提示框；Store 的選單按返回鍵回到表單；Store 的 sheet 第一次按返回鍵只收起鍵盤，第二次回到表單
