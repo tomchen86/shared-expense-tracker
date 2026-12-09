@@ -201,7 +201,8 @@ test('[LEDGER-377.1] [SHELL-48.3] leaves the repayment alone when the dialog is 
   expect(repaymentBars('Groups')).toHaveLength(1);
   expect(repaymentLines('Groups')).toContain(ROW);
   expect(noticeShown()).toBe(false);
-  expect(repaymentRowTitles('Brisbane')).toEqual([ROW]);
+  await pressBack();
+  await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([ROW]));
 });
 
 test("[LEDGER-376.1] disables the header's Edit and Repayment actions on an archived group's repayment on Android", async () => {
@@ -234,7 +235,7 @@ test('[LEDGER-380.1] puts neither Edit nor Repayment actions on the read-only de
   await openDeletedRepayment(ROW);
 
   expect(repaymentLines('Groups')).toContain(REPAYMENT_IN_DELETED);
-  expect(repaymentHeaderButtons('Groups')).toEqual([]);
+  expect(repaymentHeaderButtons('Groups')).toHaveLength(0);
   await pressBack();
   await waitFor(() => expect(repaymentBars('Groups')).toHaveLength(0));
   expect(navigationBarTitles(tab('Groups'))).toEqual([

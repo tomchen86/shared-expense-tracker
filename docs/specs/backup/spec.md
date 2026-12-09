@@ -774,7 +774,7 @@ The mobile app SHALL 讓匯出檔帶著每筆還款在不在垃圾桶裡、它�
 
 #### Scenario: 垃圾桶裡的還款違反規則
 
-- **WHEN** 匯出檔裡那筆還款在垃圾桶裡，它的金額被改成 0；或它的收的人被改成和還的人一樣
+- **WHEN** 匯出檔裡那筆還款在垃圾桶裡，Brisbane 不是共同帳本；它的金額被改成 0，或它的還的人被改成不是 Brisbane 的成員的 ID，或它的幣別被改成「XYZ」
 - **THEN** 都跳出「Unable to Import Data」，本機資料不變
 
 ### Requirement: BACKUP-19.1 沒有網路時照常匯入

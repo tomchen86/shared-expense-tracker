@@ -43,8 +43,11 @@ import {
   restoreGroup,
 } from './ledger-group-expense-app';
 import {
+  EVERYONE_SETTLED,
+  allBalancesLines,
   balanceLines,
   balancesLines,
+  closeBalances,
   openBalances,
   showGroup,
 } from './group-balances-app';
@@ -62,6 +65,7 @@ import {
   chooseRepaymentDate,
   editRepayment,
   expectRepaymentFormClosed,
+  fillRepayment,
   hasRepaymentActions,
   isRepaymentFormOpen,
   isRepaymentRowDisabled,
@@ -467,6 +471,30 @@ test('[LEDGER-373.1] disables Save until something changes, and again once the c
   expect(repaymentButton('Save').disabled).toBe(true);
 });
 
+test('[LEDGER-373.1] [LEDGER-374.1] lets Save raise a repayment above what was owed, in a group where everyone was settled', async () => {
+  await startWithCaseysRepayment();
+  await repay({ from: 'Blake', to: YOU, amount: '20' });
+  await openBalances('Brisbane');
+  expect(allBalancesLines()).toContain(EVERYONE_SETTLED);
+  await closeBalances();
+  await openEdit();
+
+  await fillRepayment({ amount: '25' });
+  expect(repaymentButton('Save').disabled).toBe(false);
+  await pressInRepayment('Save');
+
+  await expectRepaymentFormClosed();
+  await goBackFrom(REPAYMENT);
+  await waitFor(() =>
+    expect(balanceLines('Brisbane')).toEqual(['You owe: $5.00']),
+  );
+  await openBalances('Brisbane');
+  expect(allBalancesLines()).not.toContain(EVERYONE_SETTLED);
+  expect(
+    balancesLines().filter((line) => /^(Owes|Is Owed|Settled up)/.test(line)),
+  ).toEqual(['Owes $5.00', 'Is Owed $5.00', 'Settled up']);
+});
+
 test.each(['', '0', '-5', 'abc', '12.345', '10000000000.00'])(
   '[LEDGER-373.1] disables Save for the amount "%s"',
   async (text) => {
@@ -642,18 +670,18 @@ test('[LEDGER-374.1] saves a changed currency with the amount in its units, and 
 
   await editRepayment('Brisbane', 'You paid Casey', {
     currency: 'USD',
-    amount: '15.00',
+    amount: '12.34',
   });
   await goBackFrom(REPAYMENT);
 
   expect(await theRepayment()).toMatchObject({
-    amountMinor: 1500,
+    amountMinor: 1234,
     currency: 'USD',
   });
   await waitFor(() =>
     expect(balanceLines('Brisbane')).toEqual([
       'You owe: ¥1,500',
-      "You're owed: $55.00",
+      "You're owed: $52.34",
     ]),
   );
 });

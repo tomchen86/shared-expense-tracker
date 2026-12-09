@@ -13,6 +13,7 @@ import {
 import {
   allowReads,
   holdReads,
+  linesIn,
   phoneDatabaseWithReads,
   shownInOrder,
 } from './ledger-expense-list-app';
@@ -103,6 +104,7 @@ import {
   deleteRepayment,
   deletedRepaymentNames,
   deletedRepaymentRows,
+  editRepayment,
   expectRepaymentFormClosed,
   hasRepaymentActions,
   openDeletedRepayment,
@@ -120,9 +122,11 @@ import {
   repaymentBarSides,
   repaymentBars,
   repaymentEdit,
+  repaymentFields,
   repaymentLines,
   repaymentListOptions,
   repaymentRestore,
+  repaymentRowOn,
   repaymentRowTitles,
   repaymentRows,
   repaymentRowsOn,
@@ -503,7 +507,7 @@ test("[LEDGER-379.1] lists only the group's own repayments on its Deleted Expens
   await expectDeleted([ROW]);
 });
 
-test('[LEDGER-379.1] [LEDGER-244.2] folds a repayment deleted over 30 days ago under Older, and shows it once Older is pressed', async () => {
+test('[LEDGER-379.1] [LEDGER-244.3] folds a repayment deleted over 30 days ago under Older, and shows it once Older is pressed', async () => {
   await startWithDeleted();
   await wait(5000);
 
@@ -515,6 +519,18 @@ test('[LEDGER-379.1] [LEDGER-244.2] folds a repayment deleted over 30 days ago u
   expect(deletedTitles()).toEqual([]);
   await pressOlder();
   expect(deletedTitles()).toEqual([ROW]);
+});
+
+test('[LEDGER-379.1] [LEDGER-244.3] [LEDGER-377.1] lists a repayment deleted long after it was recorded above Older, by when it was deleted', async () => {
+  await startWithCaseysRepayment();
+  setPhoneClock('Asia/Taipei', '2026-11-30T04:01:00Z');
+  expect(repaymentRowTitles('Brisbane')).toEqual([ROW]);
+
+  await deleteRepayment('Brisbane', ROW);
+  await showDeletedExpenses('Brisbane');
+
+  await expectDeleted([ROW]);
+  expect(olderRow()).toBeUndefined();
 });
 
 test("[LEDGER-379.1] lists a deleted repayment on an archived group's Deleted Expenses", async () => {
@@ -684,10 +700,12 @@ test('[LEDGER-381.1] [LEDGER-350.2] puts a restored repayment back where it was 
   await startWithDinner();
   afterMinutes(1);
   await repay({ from: 'Casey', to: YOU, amount: '20' });
+  // Taxi is saved between the delete and the restore, so only the restore's own time
+  // can put the repayment before it under Recently Edited.
   afterMinutes(2);
-  await spend('Taxi', YOU, { amount: '25.00' });
-  afterMinutes(3);
   await deleteRepayment('Brisbane', ROW);
+  afterMinutes(3);
+  await spend('Taxi', YOU, { amount: '25.00' });
   afterMinutes(4);
 
   await restoreRepayment('Brisbane', ROW);
@@ -719,7 +737,38 @@ test('[LEDGER-381.1] restores once and goes back once when Restore is pressed ag
   );
   await waitFor(() => expect(deletedLines()).toEqual([NO_DELETED]));
   expect(alerts.shown()).toEqual([]);
+  await goBackFrom(DELETED_EXPENSES);
+  await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([ROW]));
+  expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]);
+  expect(await storedRepayments(file)).toHaveLength(1);
 });
+
+test.each(EACH_WAY_BACK)(
+  '[LEDGER-381.1] [LEDGER-378.1] brings a repayment that was edited back from %s as edited, with the same ID',
+  async (way) => {
+    await startWithCaseysRepayment();
+    const [before] = await storedRepayments(file);
+    await editRepayment('Brisbane', ROW, { amount: '15' });
+    await goBackFrom(REPAYMENT);
+    await deleteRepayment('Brisbane', ROW);
+    await waitFor(() =>
+      expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]),
+    );
+
+    await WAYS_BACK[way]();
+
+    await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([ROW]));
+    expect(linesIn(repaymentRowOn('Brisbane', ROW))).toEqual([
+      ROW,
+      '$15.00',
+      'Repayment',
+    ]);
+    expect(balanceLines('Brisbane')).toEqual(["You're owed: $25.00"]);
+    expect(await storedRepayments(file)).toMatchObject([
+      { ...repaymentFields(before), amountMinor: 1500 },
+    ]);
+  },
+);
 
 test.each(EACH_WAY_BACK)(
   "[LEDGER-381.1] moves the group screen to the month of a repayment restored from %s when its date is outside the screen's period",
@@ -781,7 +830,8 @@ test('[LEDGER-382.1] says Unable to Update Trash and keeps the details open when
   expect(repaymentBars('Groups')).toHaveLength(1);
   expect(repaymentLines('Groups')).toContain(ROW);
   expect(noticeShown()).toBe(false);
-  expect(repaymentRowTitles('Brisbane')).toEqual([ROW]);
+  // The details cover the group's screen, so its lines are read, not its rows.
+  expect(groupLines('Brisbane')).toContain(ROW);
   expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]);
 
   allowWrites();

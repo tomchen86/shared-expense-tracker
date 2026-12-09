@@ -498,9 +498,14 @@ test('[BACKUP-32.1] gives a new phone an edited repayment as it was after the ed
 
 test.each([
   ['an amount of 0', 'UPDATE repayments SET amountMinor = 0'],
+  // The two below break no constraint of the table: only the import's own rules refuse them.
   [
-    'a payer who is also the receiver',
-    'UPDATE repayments SET receiver = payer',
+    'a payer who is no member of its group',
+    "UPDATE repayments SET payer = 'stranger'",
+  ],
+  [
+    'a currency the app does not support',
+    "UPDATE repayments SET currency = 'XYZ'",
   ],
 ])(
   '[BACKUP-32.1] [BACKUP-31.1] writes nothing and says the file cannot be used for a deleted repayment with %s',

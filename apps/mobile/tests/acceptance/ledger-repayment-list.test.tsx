@@ -9,6 +9,7 @@ import {
   within,
 } from '@testing-library/react-native';
 import {
+  addExpense,
   phoneDatabase,
   resetPhone,
   setPhoneClock,
@@ -88,8 +89,12 @@ import {
 import {
   NO_DELETED,
   actionLabels,
+  deleteByAction,
   deletedLines,
+  openTrash,
+  pressEmptyTrash,
   showDeletedExpenses,
+  trashLines,
 } from './ledger-trash-app';
 import {
   type RepaymentInput,
@@ -141,6 +146,7 @@ const EVERYONE = [YOU, 'Casey', 'Blake'];
 
 let directory: string;
 let file: string;
+let alerts: ReturnType<typeof watchAlerts>;
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -149,7 +155,7 @@ beforeEach(() => {
   mockOpen = async () => phoneDatabase(file);
   allowWrites();
   resetPhone();
-  watchAlerts();
+  alerts = watchAlerts();
   jest
     .spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
     .mockImplementation(() => undefined);
@@ -248,7 +254,7 @@ test('[LEDGER-350.2] lists a repayment to you as a row that is one button, witho
     within(row)
       .queryAllByRole('button')
       .filter((button) => button !== row),
-  ).toEqual([]);
+  ).toHaveLength(0);
   expect(actionLabels(row)).not.toContain('Delete expense');
 });
 
@@ -466,6 +472,32 @@ test('[LEDGER-350.2] places a repayment by the moment it was recorded under Rece
   );
 });
 
+test('[LEDGER-350.2] keeps a repayment where it was recorded within its day after the expense saved just before it is deleted for good', async () => {
+  await startWithGroups(BRISBANE);
+  await spend('Dinner', YOU);
+  // A personal expense, the last one saved before the repayment.
+  await tapTab('Expenses');
+  await addExpense();
+  await repay({ from: 'Casey', to: YOU, amount: '20' });
+  await spend('Taxi', YOU, { amount: '25.00' });
+  await showGroup('Brisbane');
+  const order = () => orderOf(groupLines('Brisbane'), ['Dinner', 'Taxi']);
+  await waitFor(() =>
+    expect(order()).toEqual(['Taxi', 'Casey paid you', 'Dinner']),
+  );
+
+  await tapTab('Expenses');
+  await deleteByAction('Coffee run');
+  await openTrash();
+  await pressEmptyTrash();
+  await alerts.choose('Empty Trash');
+  await waitFor(() => expect(trashLines()).toEqual([NO_DELETED]));
+
+  await showGroup('Brisbane');
+  await waitFor(() => expect(groupCardTitles('Brisbane')).toHaveLength(2));
+  expect(order()).toEqual(['Taxi', 'Casey paid you', 'Dinner']);
+});
+
 test("[LEDGER-350.2] [LEDGER-122.5] keeps the sort button on the first date's line when a repayment row starts the list", async () => {
   await startWithGroups(BRISBANE);
   await spend('Dinner', YOU, { date: '2026-10-28' });
@@ -515,7 +547,7 @@ test('[LEDGER-350.2] lists the repayments of a group whose expenses are all in t
   await waitFor(() =>
     expect(shownInOrder(groupLines('Brisbane'), expected)).toEqual(expected),
   );
-  expect(groupCards('Brisbane')).toEqual([]);
+  expect(groupCards('Brisbane')).toHaveLength(0);
 });
 
 test('[LEDGER-350.2] lists the repayments on the screen of an archived group', async () => {

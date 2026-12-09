@@ -2882,7 +2882,7 @@ WHEN 使用者在群組的畫面的 Group actions 選「Deleted Expenses」（GR
 
 ### Requirement: GROUPS-175.2 Group actions 上的小圓點和選單裡的筆數：別支手機刪的、還沒看過的支出
 
-WHILE 群組的垃圾桶裡有別支手機移到垃圾桶、這支手機還沒看過的支出，the mobile app SHALL 在群組的畫面的 Group actions 按鈕（GROUPS-22.4）上加一個小圓點——iOS 是標題列按鈕的徽章，Android 是 `more_vert` 圖示右上角的圓點——按鈕的無障礙名稱是「Group actions, new deleted expenses」——改的只有按鈕的無障礙名稱，選單的名稱仍是「Group actions」，所以 Android 的列表對話框的標題仍是「Group actions」（SHELL-48.3）——；並在選單裡「Deleted Expenses」那一項顯示它們的筆數：iOS 是那一項的副標題「<筆數>」，Android 是列表對話框裡那一列右邊的「<筆數>」，那一列的無障礙名稱是「Deleted Expenses, <筆數>」（SHELL-48.3）。沒有這樣的支出時 SHALL 沒有小圓點和筆數，按鈕的無障礙名稱是「Group actions」。別支手機移到垃圾桶的支出，是它「在不在垃圾桶裡」這個單位現在的值是「是」，那個值的時間戳記的裝置 ID 不是這支手機在這個共同帳本的裝置 ID（sync 的 SYNC-24.1、SYNC-29.3）的支出：這支手機自己刪的不算，所以還不是共同帳本的群組不會有筆數。看過的支出：每一次 Deleted Expenses 顯示清單——打開它，或它開著時照新的資料顯示（LEDGER-241.2）——那時在清單裡的支出，收合在「Older」下面的也算（LEDGER-244.2），都算這支手機看過；看過的支出之後離開垃圾桶，又被別支手機移到垃圾桶時，又算沒看過。這支手機加入共同帳本時匯入的快照（sync 的 SYNC-124.2）裡已經在垃圾桶裡的支出，都算看過。看過了哪些記在本機資料裡：重新啟動之後還在，匯出檔帶著它，匯入之後和匯出時一樣（backup 的 BACKUP-13.3）。本機資料開始記看過了哪些的那一次升級（一個新的 migration），以及之前的 app 匯出、照 backup 的 BACKUP-18.1 升級之後匯入的匯出檔，當時已經在垃圾桶裡的支出都算看過：更新 app 或匯入舊的匯出檔不會讓筆數出現。
+WHILE 群組的垃圾桶裡有別支手機移到垃圾桶、這支手機還沒看過的支出，the mobile app SHALL 在群組的畫面的 Group actions 按鈕（GROUPS-22.4）上加一個小圓點——iOS 是標題列按鈕的徽章，Android 是 `more_vert` 圖示右上角的圓點——按鈕的無障礙名稱是「Group actions, new deleted expenses」——改的只有按鈕的無障礙名稱，選單的名稱仍是「Group actions」，所以 Android 的列表對話框的標題仍是「Group actions」（SHELL-48.3）——；並在選單裡「Deleted Expenses」那一項顯示它們的筆數：iOS 是那一項的副標題「<筆數>」，Android 是列表對話框裡那一列右邊的「<筆數>」，那一列的無障礙名稱是「Deleted Expenses, <筆數>」（SHELL-48.3）。沒有這樣的支出時 SHALL 沒有小圓點和筆數，按鈕的無障礙名稱是「Group actions」。別支手機移到垃圾桶的支出，是它「在不在垃圾桶裡」這個單位現在的值是「是」，那個值的時間戳記的裝置 ID 不是這支手機在這個共同帳本的裝置 ID（sync 的 SYNC-24.1、SYNC-29.3）的支出：這支手機自己刪的不算，所以還不是共同帳本的群組不會有筆數。看過的支出：每一次 Deleted Expenses 顯示清單——打開它，或它開著時照新的資料顯示（LEDGER-241.2）——那時在清單裡的支出，收合在「Older」下面的也算（LEDGER-244.3），都算這支手機看過；看過的支出之後離開垃圾桶，又被別支手機移到垃圾桶時，又算沒看過。這支手機加入共同帳本時匯入的快照（sync 的 SYNC-124.2）裡已經在垃圾桶裡的支出，都算看過。看過了哪些記在本機資料裡：重新啟動之後還在，匯出檔帶著它，匯入之後和匯出時一樣（backup 的 BACKUP-13.3）。本機資料開始記看過了哪些的那一次升級（一個新的 migration），以及之前的 app 匯出、照 backup 的 BACKUP-18.1 升級之後匯入的匯出檔，當時已經在垃圾桶裡的支出都算看過：更新 app 或匯入舊的匯出檔不會讓筆數出現。
 
 #### Scenario: 別支手機刪了兩筆
 
@@ -2901,7 +2901,7 @@ WHILE 群組的垃圾桶裡有別支手機移到垃圾桶、這支手機還沒�
 
 #### Scenario: 收合在 Older 下面
 
-- **WHEN** Brisbane 是共同帳本，套用別支手機把 Dinner 移到垃圾桶的事件，它的時間戳記比手機的時鐘早 34 天，所以它收合在 Deleted Expenses 的「Older」下面（LEDGER-244.2）；這時有小圓點；打開 Deleted Expenses，沒有按「Older」，返回
+- **WHEN** Brisbane 是共同帳本，套用別支手機把 Dinner 移到垃圾桶的事件，它的時間戳記比手機的時鐘早 34 天，所以它收合在 Deleted Expenses 的「Older」下面（LEDGER-244.3）；這時有小圓點；打開 Deleted Expenses，沒有按「Older」，返回
 - **THEN** 沒有小圓點，也沒有筆數：收合在「Older」下面的 Dinner 也算看過
 
 #### Scenario: Android 的列表對話框

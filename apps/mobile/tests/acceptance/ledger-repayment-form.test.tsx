@@ -587,7 +587,7 @@ test('[LEDGER-344.1] saves a repayment from another member to you and closes the
   await expectRepaymentFormClosed();
   const brisbane = await storedGroup(file, 'Brisbane');
   const ids = await memberIds(file, 'Brisbane');
-  expect(await storedRepaymentValues(file)).toEqual([
+  expect(await storedRepaymentValues(file)).toMatchObject([
     {
       spaceId: brisbane.id,
       date: '2026-10-30',

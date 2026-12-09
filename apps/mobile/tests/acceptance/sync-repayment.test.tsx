@@ -122,7 +122,7 @@ async function lunchCreated() {
   });
 }
 
-test('[LEDGER-354.1] writes no event for a repayment recorded in a shared ledger, and counts it on this phone', async () => {
+test('[LEDGER-354.2] writes no event for a repayment recorded in a shared ledger, and counts it on this phone', async () => {
   await startShared();
   await addGroupExpense({
     group: 'Brisbane',
@@ -145,7 +145,7 @@ test('[LEDGER-354.1] writes no event for a repayment recorded in a shared ledger
   expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]);
 });
 
-test("[LEDGER-354.1] keeps the repayment when another phone's event is applied, and counts both in the nets", async () => {
+test("[LEDGER-354.2] keeps the repayment when another phone's event is applied, and counts both in the nets", async () => {
   await startWithARepayment();
   const before = await listRepayments(appDatabase());
   expect(before).toHaveLength(1);
@@ -190,7 +190,7 @@ async function snapshotRecordsOf(group: string) {
   return snapshot.content.records;
 }
 
-test('[LEDGER-354.1] gives a repayment recorded before the group was shared no record, stamp or event when the group becomes a shared ledger', async () => {
+test('[LEDGER-354.2] gives a repayment recorded before the group was shared no record, stamp or event when the group becomes a shared ledger', async () => {
   await startWithGroups({ Brisbane: ['Casey', 'Blake'] });
   await addGroupExpense({
     group: 'Brisbane',
@@ -221,7 +221,7 @@ test('[LEDGER-354.1] gives a repayment recorded before the group was shared no r
   );
 });
 
-test('[LEDGER-354.1] leaves a repayment recorded in a shared ledger out of the snapshot this phone makes of it', async () => {
+test('[LEDGER-354.2] leaves a repayment recorded in a shared ledger out of the snapshot this phone makes of it', async () => {
   await startWithGroups({ Brisbane: ['Casey', 'Blake'] });
   await addGroupExpense({
     group: 'Brisbane',
