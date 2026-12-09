@@ -63,7 +63,7 @@ export interface LoadedForm {
   categories: Category[];
   groups: Group[];
   formerMembers: GroupMember[];
-  /** The stores used recently, which the Store row and the Store sheet list (LEDGER-253.1). */
+  /** The stores used recently, which the Store row and the Store sheet list (LEDGER-253.2). */
   recentStores: RecentStores;
   initialGroupId?: string;
   expense?: Expense;
@@ -750,8 +750,8 @@ export function useExpenseForm({
           date: draft.date,
           categoryId,
           note: draft.note,
-          // Only a store the form changed is saved, so Android, whose form has none, keeps
-          // the one the expense has (LEDGER-252.1).
+          // Only a store the form changed is saved: one left as it was keeps every column
+          // it has, a location from an iPhone included (LEDGER-262.2).
           ...(sameStore(draft.store, initial.store)
             ? {}
             : { store: draft.store ?? null }),
