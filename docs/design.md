@@ -33,7 +33,7 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 | Settings 根畫面 | Settings 的首頁 | 26.5 | `sim26-settings__settings-root.png` |
 | Manage Categories（調整順序） | Settings › General › Language & Region | 26.5 | `sim26-reorder-list-and-value-rows__settings-language-region.png` |
 | New Expense、Edit Expense、New Repayment | Calendar 的 New Event | 26.5、27.2.1 | `sim26-new-expense-form__calendar-new-event.png`、`sim26-new-expense-form__calendar-new-event-keyboard.png`、`ios27-new-expense-form__calendar-new-event-dark.jpg` |
-| New Expense、Edit Expense 的分攤那一區：Split 那一列、每位分攤的人的百分比欄位、表單最下面的 RESULT 區塊（LEDGER-282.1、LEDGER-283.1、LEDGER-286.1） | Split 那一列是 `MenuField`，和表單的其他清單一樣。百分比欄位照同一張表單上付款人的金額欄位畫，RESULT 的標題和列照支出明細的區塊畫；兩者都未定：沒有在原廠 app 裡找過對照的畫面，也還沒在手機上看過 | | |
+| New Expense、Edit Expense 的分攤那一區：Split 那一列、每位分攤的人的百分比欄位、By amount 時每位的分攤的金額欄位、Left over 那一列和它下面的 Between 或 Left over 的百分比欄位、表單最下面的 RESULT 區塊（LEDGER-282.2、LEDGER-283.2、LEDGER-291.1 到 LEDGER-295.1、LEDGER-286.2） | Split、Left over 和 Between 這三列都是 `MenuField`，和表單的其他清單一樣。百分比欄位、分攤的金額欄位和 Left over 的百分比欄位照同一張表單上付款人的金額欄位畫，RESULT 的標題和列照支出明細的區塊畫；都未定：沒有在原廠 app 裡找過對照的畫面，也還沒在手機上看過 | | |
 | New Expense、Edit Expense 的 Store 列 | 表單的清單列之一，和 Category 一樣用 `MenuField`：選單列出最近用過的店家、No Store 和 Search Stores…；有地址時灰色的地址在這一列下面。沒有對照的原廠畫面：互動是 owner 在 prototype 上確認的（issue 306） | | |
 | Store（選 Search Stores… 打開的 sheet） | 共用的 `Sheet`，標題列左邊 Cancel、右邊 Done；搜尋欄位是 sheet 內容裡的文字欄位，不是系統的搜尋列，下面的每一列是一家店。沒有對照的原廠畫面：同上 | | |
 | 支出明細的店家卡片 | 一個區塊：左邊「Store」，右邊強調色的店名和「›」，按了打開地圖 App；地址在下面。沒有對照的原廠畫面：同上 | | |

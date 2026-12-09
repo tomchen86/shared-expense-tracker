@@ -15,7 +15,7 @@ import { POSSIBLE_DUPLICATE, REPLACED, ReviewIcon } from './review-mark';
 import type { ExpenseView } from './use-expenses';
 import { circle, fontSizes } from '../ui/sizes';
 
-/** What an expense's details call the participant: by name as it is now, and yours with " (You)" (LEDGER-66.4). */
+/** What an expense's details call the participant: by name as it is now, and yours with " (You)" (LEDGER-66.5). */
 export function participantName(
   expense: Pick<ExpenseView, 'members'>,
   participant: string,

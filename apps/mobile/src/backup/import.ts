@@ -58,7 +58,7 @@ const schemaOf = async (executor: SqlExecutor) =>
     ),
   );
 
-/** One row for each thing in the file that breaks a bookkeeping rule the schema cannot express (BACKUP-16.5). */
+/** One row for each thing in the file that breaks a bookkeeping rule the schema cannot express (BACKUP-16.6). */
 const BROKEN_RULES = `
   SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM local_identity)
   UNION ALL
@@ -94,6 +94,34 @@ const BROKEN_RULES = `
       OR EXISTS (SELECT 1 FROM expense_split_percentages AS typed
         WHERE typed.expenseId = split.expenseId AND typed.participant NOT IN (
           SELECT participant FROM expense_shares WHERE expenseId = split.expenseId)))
+  UNION ALL
+  -- What goes with a split By amount (BACKUP-35.1): amounts of people in the split that come
+  -- to no more than the expense's amount; shared equally, people in the split and not all of
+  -- them; by percentage, one for each person in the split and nobody else, 100 together. The
+  -- tables check each amount and percentage, one for a person, and the way of what is left.
+  -- An expense has one way: none that is split By amount has a row in expense_splits too.
+  SELECT 1 FROM expense_splits_by_amount AS split
+    WHERE split.expenseId IN (SELECT expenseId FROM expense_splits)
+      OR (SELECT COALESCE(SUM(amountMinor), 0) FROM expense_split_amounts
+        WHERE expenseId = split.expenseId)
+        > (SELECT amountMinor FROM expenses WHERE id = split.expenseId)
+      OR EXISTS (SELECT 1 FROM expense_split_amounts AS typed
+        WHERE typed.expenseId = split.expenseId AND typed.participant NOT IN (
+          SELECT participant FROM expense_shares WHERE expenseId = split.expenseId))
+      OR split.leftOver <> 'proportion' AND EXISTS (
+        SELECT 1 FROM expense_left_over_people AS person
+        WHERE person.expenseId = split.expenseId AND person.participant NOT IN (
+          SELECT participant FROM expense_shares WHERE expenseId = split.expenseId))
+      OR split.leftOver = 'equally' AND
+        (SELECT COUNT(*) FROM expense_left_over_people WHERE expenseId = split.expenseId)
+        = (SELECT COUNT(*) FROM expense_shares WHERE expenseId = split.expenseId)
+      OR split.leftOver = 'percentage' AND (
+        (SELECT COALESCE(SUM(percentage), 0) FROM expense_left_over_people
+          WHERE expenseId = split.expenseId) <> 100
+        OR EXISTS (SELECT 1 FROM expense_shares AS share
+          WHERE share.expenseId = split.expenseId AND share.participant NOT IN (
+            SELECT participant FROM expense_left_over_people
+            WHERE expenseId = split.expenseId AND percentage IS NOT NULL)))
   UNION ALL
   -- A repayment is a group's, between two of its members, former ones too; a shared ledger's
   -- may name anyone (BACKUP-31.1). Its table checks the amount and that the two differ.
