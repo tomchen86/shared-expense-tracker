@@ -1,4 +1,5 @@
 import { Alert } from 'react-native';
+import { waitFor } from '@testing-library/react-native';
 import { listGroups, removeGroupMember } from '../../src/groups';
 import {
   alertsShown,
@@ -12,6 +13,8 @@ import {
   importFile,
   newPhone,
   nextAlert,
+  pressAlertButton,
+  REPLACE,
   removePhones,
   resetPhones,
   rowsOf,
@@ -37,8 +40,10 @@ import {
 import {
   fakePhoneAppearance,
   fakeReduceTransparency,
+  settle,
 } from './shell-appearance-app';
-import { tapTab } from './shell-tabs-app';
+import { detailLines, openDetails } from './ledger-expense-list-app';
+import { selectedTab, tapTab } from './shell-tabs-app';
 
 // How an expense was split, through an export and an import (issue 323). Runs as
 // backup-import.test.tsx does: on iOS, on a development build, each test on phones of its
@@ -46,7 +51,11 @@ import { tapTab } from './shell-tabs-app';
 // expenses split by percentage or By amount (issue 324) are added through the expense
 // form, so the export files hold what the app itself stores of the way. The files that
 // break a rule of By amount are made by changing the expense, its payments and its shares
-// in such a file, so the tests name no table that holds the way.
+// in such a file, so the tests name no table that holds the way. Where the app keeps a
+// person's amount, percentage of what was left over or place among the people sharing it
+// is its own business: when taking a share out of a file would take those along in one
+// layout and leave them behind in another, the test accepts a refusal, or an import that
+// shows nothing of them (NEVER_KEPT).
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: () =>
@@ -329,38 +338,12 @@ const SHARE_OF = (name: string) =>
 
 test.each<[string, Partial<GroupExpenseInput>, number[], string]>([
   [
-    'an amount under someone who is not in the split',
-    { sharers: [YOU, 'Casey'], amounts: ['20', ''] },
-    [6001, 4000],
-    `DELETE FROM expense_shares WHERE ${SHARE_OF('Taylor')};
-     UPDATE expense_shares SET amountMinor = 10001, position = 0 WHERE ${SHARE_OF('Casey')}`,
-  ],
-  [
     "amounts that add up to more than the expense's amount",
     { sharers: [YOU, 'Casey'], amounts: ['70.01', '30'] },
     [7001, 3000],
     `UPDATE expenses SET amountMinor = 5000 WHERE id = ${LUNCH};
      UPDATE expense_payments SET amountMinor = 5000 WHERE expenseId = ${LUNCH};
      UPDATE expense_shares SET amountMinor = 2500 WHERE expenseId = ${LUNCH}`,
-  ],
-  [
-    'someone in the split who has no percentage of what was left over',
-    {
-      sharers: [YOU, 'Casey'],
-      amounts: ['20', ''],
-      leftOver: { percentages: ['60', '40'] },
-    },
-    [6801, 3200],
-    `INSERT INTO expense_shares (expenseId, participant, amountMinor, position)
-       VALUES (${LUNCH}, ${MEMBER('Blake')}, 0, 2)`,
-  ],
-  [
-    'someone sharing what was left over who is not in the split',
-    { amounts: ['', '', ''], leftOver: { between: ['Casey'] } },
-    [0, 10001, 0],
-    `DELETE FROM expense_shares WHERE ${SHARE_OF('Casey')};
-     UPDATE expense_shares SET amountMinor = 10001 WHERE ${SHARE_OF('Taylor')};
-     UPDATE expense_shares SET position = 1 WHERE ${SHARE_OF('Blake')}`,
   ],
   [
     'everyone in the split stored as sharing what was left over',
@@ -389,3 +372,141 @@ test.each<[string, Partial<GroupExpenseInput>, number[], string]>([
     expect(dataIn(phone.database)).toEqual(before);
   },
 );
+
+/** How Lunch was split, as its details say it: the lines from HOW IT WAS SPLIT up to Group. */
+function howLunchWasSplit() {
+  const lines = detailLines();
+  return lines.slice(lines.indexOf('HOW IT WAS SPLIT'), lines.indexOf('Group'));
+}
+
+const BY_AMOUNT = ['HOW IT WAS SPLIT', 'Split', 'By amount'];
+
+/**
+ * Files where a share was taken out of, or put into, an expense split By amount. Where
+ * the app stores what it keeps for a person apart from their share, the file now breaks
+ * the rule named first and is refused. Where it stores it with the share, the change
+ * took it along, the file breaks no rule, and the details of the imported Lunch read as
+ * the last element says. Either way the phone never holds what the rule forbids.
+ */
+const NEVER_KEPT: [
+  string,
+  Partial<GroupExpenseInput>,
+  number[],
+  string,
+  string[],
+][] = [
+  [
+    'an amount under someone who is not in the split',
+    { sharers: [YOU, 'Casey'], amounts: ['20', ''] },
+    [6001, 4000],
+    `DELETE FROM expense_shares WHERE ${SHARE_OF('Taylor')};
+     UPDATE expense_shares SET amountMinor = 10001, position = 0 WHERE ${SHARE_OF('Casey')}`,
+    [...BY_AMOUNT, 'Left over $100.01', 'Shared equally'],
+  ],
+  [
+    'someone sharing what was left over who is not in the split',
+    { amounts: ['', '', ''], leftOver: { between: ['Casey'] } },
+    [0, 10001, 0],
+    `DELETE FROM expense_shares WHERE ${SHARE_OF('Casey')};
+     UPDATE expense_shares SET amountMinor = 10001 WHERE ${SHARE_OF('Taylor')};
+     UPDATE expense_shares SET position = 1 WHERE ${SHARE_OF('Blake')}`,
+    [...BY_AMOUNT, 'Left over $100.01', 'Shared equally'],
+  ],
+  [
+    'someone in the split who has no percentage of what was left over',
+    {
+      sharers: [YOU, 'Casey'],
+      amounts: ['20', ''],
+      leftOver: { percentages: ['60', '40'] },
+    },
+    [6801, 3200],
+    `INSERT INTO expense_shares (expenseId, participant, amountMinor, position)
+       VALUES (${LUNCH}, ${MEMBER('Blake')}, 0, 2)`,
+    [
+      ...BY_AMOUNT,
+      YOU,
+      '$20.00',
+      'Left over $80.01',
+      'By percentage',
+      YOU,
+      '60%',
+      'Casey',
+      '40%',
+      'Blake',
+      '0%',
+    ],
+  ],
+  [
+    'a percentage of what was left over under someone who is not in the split',
+    { amounts: ['20', '', ''], leftOver: { percentages: ['60', '40', ''] } },
+    [6801, 3200, 0],
+    `DELETE FROM expense_shares WHERE ${SHARE_OF('Blake')}`,
+    [
+      ...BY_AMOUNT,
+      YOU,
+      '$20.00',
+      'Left over $80.01',
+      'By percentage',
+      YOU,
+      '60%',
+      'Casey',
+      '40%',
+    ],
+  ],
+];
+
+test.each(NEVER_KEPT)(
+  '[BACKUP-35.1] never keeps %s for an expense split By amount: the file is refused, or imported without it',
+  async (_what, input, shares, sql, kept) => {
+    const taylors = newPhone();
+    await writeData(taylors, BRISBANE);
+    const app = await startOn(taylors);
+    await addAmountLunch(input);
+    await close(app);
+    const { file, data } = await exportFrom(taylors);
+    expect(sharesOf(data, idOf(data, 'Lunch'))).toEqual(shares);
+    await startOn(phone);
+    const before = dataIn(phone.database);
+
+    await chooseFile(edited(file, sql));
+
+    const alert = await nextAlert(1);
+    if (alert[0] !== REPLACE) {
+      expect(alert).toEqual(CANNOT_USE_FILE);
+      expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
+      expect(dataIn(phone.database)).toEqual(before);
+      return;
+    }
+    await pressAlertButton('Replace');
+    await waitFor(() => expect(selectedTab()).toBe('Expenses'));
+    await settle();
+    await openDetails('Lunch');
+    expect(howLunchWasSplit()).toEqual(kept);
+  },
+);
+
+test('[BACKUP-35.1] imports an expense split By amount whose shares are not what its way gives, and keeps both', async () => {
+  const taylors = newPhone();
+  await writeData(taylors, BRISBANE);
+  const app = await startOn(taylors);
+  await addAmountLunch({ sharers: [YOU, 'Casey'], amounts: ['20', ''] });
+  await close(app);
+  const { file, data } = await exportFrom(taylors);
+  expect(sharesOf(data, idOf(data, 'Lunch'))).toEqual([6001, 4000]);
+  await startOn(phone);
+
+  await importFile(
+    edited(
+      file,
+      `UPDATE expense_shares SET amountMinor = 7001 WHERE ${SHARE_OF('Taylor')};
+       UPDATE expense_shares SET amountMinor = 3000 WHERE ${SHARE_OF('Casey')}`,
+    ),
+  );
+
+  const now = dataIn(phone.database);
+  expect(sharesOf(now, idOf(now, 'Lunch'))).toEqual([7001, 3000]);
+  await openEditExpense(idOf(now, 'Lunch'));
+  expect(rowValue('Split')).toBe('By amount');
+  expect([YOU, 'Casey'].map(amountText)).toEqual(['20.00', '']);
+  expect(leftOver()).toBe('Left over $80.01, Shared equally');
+});

@@ -73,8 +73,6 @@ import type { Database } from '../../src/storage';
 // ledger-group-expense-split.test.tsx does: on iOS, on a phone database file of its own, in
 // Taipei on 2026-10-30, in a region whose currency is USD, with Taylor saved as your name.
 // ledger-group-expense-android.test.tsx checks what Android shows differently.
-// Taipei on 2026-10-30, in a region whose currency is USD, with Taylor saved as your
-// name. ledger-group-expense-android.test.tsx checks what Android shows differently.
 
 let mockOpen: () => Promise<Database>;
 
@@ -682,6 +680,18 @@ test('[LEDGER-294.1] says Everyone again once each person taken out is chosen ag
   expect(await leftOverSharers()).toEqual(['Taylor (You)', 'Casey', 'Blake']);
 });
 
+test('[LEDGER-294.1] lets a person taken out of those who share what is left over share it again once they are taken out of the split and chosen again', async () => {
+  await newByAmount();
+  await pressLeftOverSharers(YOU);
+  expect(rowValue('Between')).toBe('2 people');
+
+  await pressSharers(YOU);
+  await pressSharers(YOU);
+
+  expect(rowValue('Between')).toBe('Everyone');
+  expect(await leftOverSharers()).toEqual(['Casey', 'Blake', 'Taylor (You)']);
+});
+
 test('[LEDGER-294.1] lists the people in the order of the split', async () => {
   await newDinner('Blake', YOU, 'Casey');
   await chooseWay('By amount');
@@ -887,6 +897,32 @@ test('[LEDGER-284.2] gives each person their amount and an equal part of what is
 
   expect(leftOver()).toBe('Left over $80.00, Shared equally');
   expect(resultShares()).toEqual(['$46.68', '$26.67', '$26.66']);
+});
+
+test('[LEDGER-284.2] gives the odd cents of what is left over to the first in the split, not the first of the group', async () => {
+  await newDinner('Blake', YOU, 'Casey');
+  await chooseWay('By amount');
+
+  await fillAmounts([YOU, '20.01']);
+
+  expect(leftOver()).toBe('Left over $80.00, Shared equally');
+  expect(resultShares()).toEqual(['$26.67', '$46.68', '$26.66']);
+});
+
+test('[LEDGER-284.2] gives the odd unit of what is left over in proportion to the first in the split when the amounts are the same', async () => {
+  setRegionCurrency('JPY');
+  await startWithGroups(BRISBANE);
+  await openNewExpense();
+  await fillForm({ amount: '201', title: 'Dinner' });
+  await chooseGroup('Brisbane');
+  await chooseSharers('Casey', YOU);
+  await chooseWay('By amount');
+  await fillAmounts(['Casey', '100'], [YOU, '100']);
+
+  await chooseLeftOver('In proportion');
+
+  expect(leftOver()).toBe('Left over ¥1, In proportion');
+  expect(resultShares()).toEqual(['¥101', '¥100']);
 });
 
 test('[LEDGER-284.2] splits By amount as Equally does while no amount is typed', async () => {
@@ -1399,7 +1435,7 @@ test('[LEDGER-60.4] locks the amount fields, the Left over row and Between, with
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addAmountDinner({
-    amounts: ['20', '', ''],
+    amounts: ['20', '', '5'],
     leftOver: { between: ['Casey', 'Blake'] },
   });
   await removeFromGroup('Brisbane', 'Blake');
@@ -1408,9 +1444,9 @@ test('[LEDGER-60.4] locks the amount fields, the Left over row and Between, with
 
   expect(rowValue('Split')).toBe('By amount');
   expect(isRowDisabled('Split')).toBe(true);
-  expect(amountTexts(...EVERYONE)).toEqual(['20.00', '', '']);
+  expect(amountTexts(...EVERYONE)).toEqual(['20.00', '', '5.00']);
   for (const name of EVERYONE) expect(amountField(name)).toBeDisabled();
-  expect(leftOver()).toBe('Left over $80.01, Shared equally');
+  expect(leftOver()).toBe('Left over $75.01, Shared equally');
   expect(isRowDisabled('Left over')).toBe(true);
   expect(rowValue('Between')).toBe('2 people');
   expect(isRowDisabled('Between')).toBe(true);
@@ -1424,12 +1460,15 @@ test('[LEDGER-60.4] locks the amount fields, the Left over row and Between, with
   expect(saved.shares).toEqual(
     allocation(ids, [
       ['Taylor', 2000],
-      ['Casey', 4001],
-      ['Blake', 4000],
+      ['Casey', 3751],
+      ['Blake', 4250],
     ]),
   );
   await openEditExpense(dinner.id);
   expect(rowValue('Split')).toBe('By amount');
+  expect(amountTexts(...EVERYONE)).toEqual(['20.00', '', '5.00']);
+  expect(leftOver()).toBe('Left over $75.01, Shared equally');
+  expect(rowValue('Between')).toBe('2 people');
 });
 
 test('[LEDGER-60.4] locks the fields for the percentages of what is left over, with the stored percentages, when someone in the split was removed', async () => {

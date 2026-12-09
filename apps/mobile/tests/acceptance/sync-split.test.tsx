@@ -193,7 +193,20 @@ test('[LEDGER-55.4] [LEDGER-47.4] opens shares that are no even split, and that 
   expect(rowValue('Split between')).toBe('2 people');
   expect(rowValue('Split')).toBe('not selected');
   expect(percentageFields()).toEqual([]);
+  expect(amountFields()).toEqual([]);
   expect(formButton('Save').disabled).toBe(true);
+});
+
+test('[LEDGER-284.2] splits shares the phone holds no way for By amount once it is chosen: empty amounts, all of it left over and shared equally, and Save enabled', async () => {
+  const { dinner } = await withTheirShares();
+  await openEditExpense(dinner.id);
+
+  await chooseWay('By amount');
+
+  expect([YOU, 'Casey'].map(amountText)).toEqual(['', '']);
+  expect(leftOver()).toBe('Left over $100.01, Shared equally');
+  expect(resultShares()).toEqual(['$50.01', '$50.00']);
+  expect(formButton('Save').disabled).toBe(false);
 });
 
 test('[LEDGER-284.2] [LEDGER-55.4] shows the stored shares while the form has no way, says Equally and splits evenly while the amount differs, and has no way again once it is put back', async () => {

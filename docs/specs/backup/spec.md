@@ -624,7 +624,7 @@ IF 匯出檔裡有一筆支出存著的分法是 By amount（ledger 的 LEDGER-2
 #### Scenario: 分攤的金額記在不分攤的人下面
 
 - **WHEN** 匯出檔裡分給 Taylor 和 Casey、存成 By amount、Taylor 20 的 100.01 USD 的 Lunch，Taylor 的分攤被拿掉，Casey 的分攤被改成 10001
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **THEN** 檔案裡還有記在 Taylor 下面的 20 時，跳出「Unable to Import Data」，本機資料不變；那個 20 跟著 Taylor 的分攤一起不在檔案裡時，檔案沒有違反規則，匯入之後 Lunch 的明細在「By amount」下面只有「Left over $100.01」和「Shared equally」
 
 #### Scenario: 分攤的金額加起來超過支出的金額
 
@@ -634,12 +634,22 @@ IF 匯出檔裡有一筆支出存著的分法是 By amount（ledger 的 LEDGER-2
 #### Scenario: 有一位分攤的人沒有 Left over 的百分比
 
 - **WHEN** 匯出檔裡分給 Taylor 和 Casey、存成 By amount、Taylor 20、Left over 是 By percentage、60 和 40 的 Lunch，分攤多了一筆記在 Blake 下面的 0
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **THEN** Blake 在檔案裡沒有 Left over 的百分比時，跳出「Unable to Import Data」，本機資料不變；多出來的那筆分攤自己帶著 0 的百分比時，檔案沒有違反規則，匯入之後 Lunch 的明細在「Left over $80.01」和「By percentage」下面是 Taylor (You)「60%」、Casey「40%」和 Blake「0%」
+
+#### Scenario: Left over 的百分比記在不分攤的人下面
+
+- **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By amount、Taylor 20、Left over 是 By percentage、60、40 和空著的 100.01 USD 的 Lunch，Blake 那一筆 0 的分攤被拿掉
+- **THEN** 檔案裡還有記在 Blake 下面的百分比時，跳出「Unable to Import Data」，本機資料不變；它跟著 Blake 的分攤一起不在檔案裡時，檔案沒有違反規則，匯入之後 Lunch 的明細在「Left over $80.01」和「By percentage」下面只有 Taylor (You)「60%」和 Casey「40%」
 
 #### Scenario: 分 Left over 的人不分攤
 
 - **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By amount、沒有分攤的金額、Left over 只由 Casey 分的 100.01 USD 的 Lunch，Casey 的分攤被拿掉，Taylor 的分攤被改成 10001
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **THEN** 檔案裡還存著 Casey 分 Left over 時，跳出「Unable to Import Data」，本機資料不變；這一項跟著 Casey 的分攤一起不在檔案裡時，檔案沒有違反規則，匯入之後 Lunch 的明細在「By amount」下面只有「Left over $100.01」和「Shared equally」，沒有「Between」
+
+#### Scenario: 分攤不是照分法算出來的
+
+- **WHEN** 匯出檔裡分給 Taylor 和 Casey、存成 By amount、Taylor 20、分攤是 6001 和 4000 的 100.01 USD 的 Lunch，分攤被改成 7001 和 3000
+- **THEN** 不算違反規則；按「Replace」之後分攤是 7001 和 3000，Lunch 的 Edit Expense 仍是「Split, By amount」，「Taylor (You) amount」是「20.00」，是「Left over $80.01, Shared equally」
 
 #### Scenario: 存著的分 Left over 的人是每一位分攤的人
 

@@ -457,7 +457,7 @@ test.each<[number, [string, number][], number[]]>([
   ],
   // One participant.
   [1, [['A', LIMIT]], [1]],
-  // Products past 9,007,199,254,740,991, where floating point is a unit off.
+  // Products past 9,007,199,254,740,991, which floating point cannot hold exactly.
   [
     999_999_999_997,
     [
@@ -473,6 +473,16 @@ test.each<[number, [string, number][], number[]]>([
       ['B', 500_000_000_000],
     ],
     [499_999_999_995, 499_999_999_995],
+  ],
+  // The remainders are 292,793,973,426 and 292,797,020,784, so the unit left is B's. In
+  // floating point A's comes out as the larger one, and the unit goes to A.
+  [
+    514_995_135_314,
+    [
+      ['A', 179_021_469_984],
+      ['B', 406_569_524_226],
+    ],
+    [157_439_556_055, 357_555_579_259],
   ],
 ])(
   '[LEDGER-289.1] splits %i in proportion to the weights %j',
@@ -529,6 +539,13 @@ test.each<[number, [string, number][]]>([
   ],
   [
     0,
+    [
+      ['A', 1],
+      ['B', 1],
+    ],
+  ],
+  [
+    -1000,
     [
       ['A', 1],
       ['B', 1],

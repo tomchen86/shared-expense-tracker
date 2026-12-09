@@ -730,6 +730,7 @@ test('[LEDGER-66.5] names who shared what was left over, by their current names,
     'Between',
     'Casey, Blake',
   ]);
+  await goBackFrom('Expense');
 
   await renameInGroup('Brisbane', 'Casey', 'Cass');
   await removeFromGroup('Brisbane', 'Blake');
