@@ -6,7 +6,23 @@ import { makeSnapshot } from '../../src/sync/snapshot-ledger';
 import { storedExpenses } from './ledger-expense-app';
 import { balanceLines, showGroup } from './group-balances-app';
 import { addGroupExpense, startWithGroups } from './ledger-group-expense-app';
-import { recordRepayment, repaymentRowTitles } from './ledger-repayment-app';
+import { goBackFrom } from './group-details-app';
+import {
+  REPAYMENT,
+  deleteRepayment,
+  editRepayment,
+  recordRepayment,
+  repaymentRowTitles,
+  restoreRepayment,
+} from './ledger-repayment-app';
+import {
+  deletedCounts,
+  expectDeleted,
+  groupMenuBadged,
+  groupMenuName,
+  openDeletedExpenses,
+  pressUndo,
+} from './ledger-trash-app';
 import { emptySecureStore } from './sharing-app';
 import {
   BRISBANE,
@@ -106,7 +122,7 @@ async function lunchCreated() {
   });
 }
 
-test('[LEDGER-354.1] writes no event for a repayment recorded in a shared ledger, and counts it on this phone', async () => {
+test('[LEDGER-354.2] writes no event for a repayment recorded in a shared ledger, and counts it on this phone', async () => {
   await startShared();
   await addGroupExpense({
     group: 'Brisbane',
@@ -129,7 +145,7 @@ test('[LEDGER-354.1] writes no event for a repayment recorded in a shared ledger
   expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]);
 });
 
-test("[LEDGER-354.1] keeps the repayment when another phone's event is applied, and counts both in the nets", async () => {
+test("[LEDGER-354.2] keeps the repayment when another phone's event is applied, and counts both in the nets", async () => {
   await startWithARepayment();
   const before = await listRepayments(appDatabase());
   expect(before).toHaveLength(1);
@@ -174,7 +190,7 @@ async function snapshotRecordsOf(group: string) {
   return snapshot.content.records;
 }
 
-test('[LEDGER-354.1] gives a repayment recorded before the group was shared no record, stamp or event when the group becomes a shared ledger', async () => {
+test('[LEDGER-354.2] gives a repayment recorded before the group was shared no record, stamp or event when the group becomes a shared ledger', async () => {
   await startWithGroups({ Brisbane: ['Casey', 'Blake'] });
   await addGroupExpense({
     group: 'Brisbane',
@@ -205,7 +221,7 @@ test('[LEDGER-354.1] gives a repayment recorded before the group was shared no r
   );
 });
 
-test('[LEDGER-354.1] leaves a repayment recorded in a shared ledger out of the snapshot this phone makes of it', async () => {
+test('[LEDGER-354.2] leaves a repayment recorded in a shared ledger out of the snapshot this phone makes of it', async () => {
   await startWithGroups({ Brisbane: ['Casey', 'Blake'] });
   await addGroupExpense({
     group: 'Brisbane',
@@ -288,3 +304,80 @@ test.each([
     );
   },
 );
+
+// Editing, deleting and restoring a repayment stay on this phone
+
+const ROW = 'Casey paid you';
+
+test('[LEDGER-383.1] writes no event when a repayment of a shared ledger is edited, and counts the change on this phone', async () => {
+  await startWithARepayment();
+  const pending = await unsent();
+  const tables = await syncTables();
+
+  const written = await eventsOf(() =>
+    editRepayment('Brisbane', ROW, { amount: '15' }),
+  );
+
+  expect(written).toEqual([]);
+  expect(await unsent()).toEqual(pending);
+  expect(await syncTables()).toEqual(tables);
+  await goBackFrom(REPAYMENT);
+  await waitFor(() =>
+    expect(balanceLines('Brisbane')).toEqual(["You're owed: $25.00"]),
+  );
+});
+
+test.each(['the Undo notice', 'Deleted Expenses'])(
+  '[LEDGER-383.1] writes no event when a repayment of a shared ledger is deleted and then restored from %s',
+  async (way) => {
+    await startWithARepayment();
+    const pending = await unsent();
+    const tables = await syncTables();
+
+    const deleted = await eventsOf(() => deleteRepayment('Brisbane', ROW));
+    expect(deleted).toEqual([]);
+    expect(await syncTables()).toEqual(tables);
+    await waitFor(() =>
+      expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]),
+    );
+    const restored = await eventsOf(() =>
+      way === 'the Undo notice'
+        ? pressUndo('repayment')
+        : restoreRepayment('Brisbane', ROW),
+    );
+
+    expect(restored).toEqual([]);
+    expect(await unsent()).toEqual(pending);
+    expect(await syncTables()).toEqual(tables);
+    await waitFor(() =>
+      expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]),
+    );
+  },
+);
+
+test("[LEDGER-383.1] keeps a deleted repayment in the trash when another phone's event is applied", async () => {
+  await startWithARepayment();
+  await deleteRepayment('Brisbane', ROW);
+
+  await receive(await groupId('Brisbane'), await lunchCreated());
+
+  // Dinner leaves Taylor owed 40.00, and Lunch takes 15.00 of it: the repayment counts for nothing.
+  await showGroup('Brisbane');
+  await waitFor(() =>
+    expect(balanceLines('Brisbane')).toEqual(["You're owed: $25.00"]),
+  );
+  expect(repaymentRowTitles('Brisbane')).toEqual([]);
+  await openDeletedExpenses('Brisbane');
+  await expectDeleted([ROW]);
+});
+
+test('[LEDGER-379.1] [GROUPS-175.2] adds no dot and no count to the Group actions of a shared ledger for a repayment this phone deleted', async () => {
+  await startWithARepayment();
+
+  await deleteRepayment('Brisbane', ROW);
+
+  await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([]));
+  expect(groupMenuBadged('Brisbane')).toBe(false);
+  expect(groupMenuName('Brisbane')).toBe('Group actions');
+  expect(deletedCounts('Brisbane')).toEqual([]);
+});

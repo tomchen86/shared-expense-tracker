@@ -1,3 +1,4 @@
+import { keepRepaymentPlaces } from '../ledger/repayments';
 import { deleteGroupKey, readGroupKeyEntry } from '../sharing/group-key';
 import type { Database, SqlExecutor, SqlValue } from '../storage';
 import { notifyApplied } from './apply';
@@ -134,6 +135,14 @@ export async function becomeReadOnlyCopy(
  */
 export async function deleteGroupData(tx: SqlExecutor, groupId: string) {
   const expenses = 'SELECT id FROM expenses WHERE spaceId = ?';
+  // Another group's repayment keeps its place within its day (LEDGER-350.2). This group's own
+  // are deleted with a copy, or find their expenses again in the snapshot that replaces it.
+  await keepRepaymentPlaces(
+    tx,
+    'spaceId = ?1',
+    [groupId],
+    'repayments.spaceId <> ?1',
+  );
   for (const statement of [
     `DELETE FROM sync_unapplied WHERE refusal IN
        (SELECT position FROM sync_refusals WHERE groupId = ?)`,
@@ -214,7 +223,7 @@ export async function deleteReadOnlyCopy(
       throw new Error('Not a read-only copy');
     await deleteGroupData(tx, groupId);
     // Only here: a copy that a snapshot replaces keeps its repayments (GROUPS-180.1,
-    // LEDGER-354.1).
+    // LEDGER-354.2).
     await tx.run('DELETE FROM repayments WHERE spaceId = ?', [groupId]);
   });
   notifyApplied(database, groupId);

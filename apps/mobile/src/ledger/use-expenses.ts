@@ -17,6 +17,7 @@ import {
   type Expense,
 } from './expenses';
 import { participation } from './list-filter';
+import { readRepayment } from './repayments';
 import type { ExpenseSplit } from './split';
 
 export type GroupWithFormerMembers = Group & { formerMembers: GroupMember[] };
@@ -274,5 +275,16 @@ export function useExpenseAndDuplicate(id: string, place: ExpensePlace) {
       });
       return expenseViews(rows, context, identity);
     },
+  ).data;
+}
+
+/**
+ * The repayment `id` as its details show it, in the trash or out of it: undefined until read,
+ * null when this phone has none.
+ */
+export function useRepayment(id: string) {
+  return useExpenseRead(
+    `repayment:${id}`,
+    async (database) => (await readRepayment(database, id)) ?? null,
   ).data;
 }

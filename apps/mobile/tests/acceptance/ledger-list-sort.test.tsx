@@ -319,7 +319,7 @@ test('[LEDGER-122.5] shows no sort button while the expense list has no card: wi
   expect(sortName(expensesRoot())).toBeUndefined();
 });
 
-test("[LEDGER-122.5] [GROUPS-69.5] shows the sort button on a group's screen under your net balance, on the first date's line, and none on a group with no expense", async () => {
+test("[LEDGER-122.5] [GROUPS-69.6] shows the sort button on a group's screen under your net balance, on the first date's line, and none on a group with no expense", async () => {
   await startWithGroups(BRISBANE);
   await showGroup('Brisbane');
   expect(sortName(brisbane())).toBeUndefined();

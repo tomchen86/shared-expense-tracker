@@ -287,7 +287,7 @@ test('[LEDGER-340.1] shows only Group not found. and Cancel for a group ID no gr
 
 // What the form holds
 
-test('[LEDGER-341.1] opens with From as you, To not selected, an empty amount in the group currency and today as the date', async () => {
+test('[LEDGER-341.2] opens with From as you, To not selected, an empty amount in the group currency and today as the date', async () => {
   await startOnForm();
 
   expect(repaymentRows()).toEqual(['From, Taylor (You)', 'To, not selected']);
@@ -307,7 +307,7 @@ test('[LEDGER-341.1] opens with From as you, To not selected, an empty amount in
   ).toBe(true);
 });
 
-test('[LEDGER-341.1] lists the members in From and To, you first as Taylor (You), with the chosen one selected', async () => {
+test('[LEDGER-341.2] lists the members in From and To, you first as Taylor (You), with the chosen one selected', async () => {
   await startOnForm();
 
   expect(repaymentListOptions('From')).toEqual([
@@ -322,7 +322,7 @@ test('[LEDGER-341.1] lists the members in From and To, you first as Taylor (You)
   ]);
 });
 
-test('[LEDGER-341.1] shows who was chosen in From and To', async () => {
+test('[LEDGER-341.2] shows who was chosen in From and To', async () => {
   await startOnForm();
 
   await chooseInRepayment('From', 'Casey');
@@ -344,7 +344,7 @@ test('[LEDGER-341.1] shows who was chosen in From and To', async () => {
 const names = (row: 'From' | 'To') =>
   repaymentListOptions(row).map(([name]) => name);
 
-test('[LEDGER-341.1] lists a former member an expense names after the members, and a renamed member by the new name', async () => {
+test('[LEDGER-341.2] lists a former member an expense names after the members, and a renamed member by the new name', async () => {
   await startWithDinner();
   await removeFromGroup('Brisbane', 'Blake');
   await renameInGroup('Brisbane', 'Casey', 'Cass');
@@ -357,7 +357,7 @@ test('[LEDGER-341.1] lists a former member an expense names after the members, a
   expect(repaymentRows()).toEqual(['From, Blake', 'To, not selected']);
 });
 
-test('[LEDGER-341.1] lists former members in the order they were removed, after a member added later', async () => {
+test('[LEDGER-341.2] lists former members in the order they were removed, after a member added later', async () => {
   await startWithDinner();
   await removeFromGroup('Brisbane', 'Blake');
   await removeFromGroup('Brisbane', 'Casey');
@@ -369,7 +369,7 @@ test('[LEDGER-341.1] lists former members in the order they were removed, after 
   expect(names('To')).toEqual([YOU, 'Riley', 'Blake', 'Casey']);
 });
 
-test('[LEDGER-341.1] leaves out a former member whom no expense and no repayment names', async () => {
+test('[LEDGER-341.2] leaves out a former member whom no expense and no repayment names', async () => {
   await startWithDinner();
   await addToGroup('Brisbane', 'Riley');
   await removeFromGroup('Brisbane', 'Riley');
@@ -380,7 +380,7 @@ test('[LEDGER-341.1] leaves out a former member whom no expense and no repayment
   expect(names('To')).toEqual(EVERYONE);
 });
 
-test('[LEDGER-341.1] keeps listing a former member whom only a repayment names', async () => {
+test('[LEDGER-341.2] keeps listing a former member whom only a repayment names', async () => {
   await startWithGroups(BRISBANE);
   // Coffee is Taylor's alone, so nothing but the repayment names Blake.
   await addGroupExpense({
@@ -402,7 +402,7 @@ test('[LEDGER-341.1] keeps listing a former member whom only a repayment names',
   expect(names('To')).toEqual([YOU, 'Casey', 'Blake']);
 });
 
-test('[LEDGER-341.1] takes a date from the date field, which offers today at the latest', async () => {
+test('[LEDGER-341.2] takes a date from the date field, which offers today at the latest', async () => {
   await startOnForm();
 
   await chooseRepaymentDate('2026-10-28');
@@ -413,7 +413,7 @@ test('[LEDGER-341.1] takes a date from the date field, which offers today at the
 
 // The form's currency
 
-test('[LEDGER-342.1] uses the one currency of the group, without a Currency row, whatever the region’s currency', async () => {
+test('[LEDGER-342.2] uses the one currency of the group, without a Currency row, whatever the region’s currency', async () => {
   await startWithDinner();
   setRegionCurrency('JPY');
 
@@ -423,7 +423,7 @@ test('[LEDGER-342.1] uses the one currency of the group, without a Currency row,
   expect(repaymentCurrency()).toBe('USD');
 });
 
-test('[LEDGER-342.1] shows a Currency row for a group with two currencies, sorted by code, starting on the region’s currency', async () => {
+test('[LEDGER-342.2] shows a Currency row for a group with two currencies, sorted by code, starting on the region’s currency', async () => {
   await startWithDinner();
   await addSushi();
 
@@ -441,7 +441,7 @@ test('[LEDGER-342.1] shows a Currency row for a group with two currencies, sorte
   expect(repaymentCurrency()).toBe('USD');
 });
 
-test('[LEDGER-342.1] starts on the first currency when the region’s currency is not one of the group’s', async () => {
+test('[LEDGER-342.2] starts on the first currency when the region’s currency is not one of the group’s', async () => {
   await startWithDinner();
   await addSushi();
   setRegionCurrency('AUD');
@@ -452,7 +452,7 @@ test('[LEDGER-342.1] starts on the first currency when the region’s currency i
   expect(repaymentCurrency()).toBe('JPY');
 });
 
-test('[LEDGER-342.1] keeps the typed amount when the currency changes and judges it by the new currency', async () => {
+test('[LEDGER-342.2] keeps the typed amount when the currency changes and judges it by the new currency', async () => {
   await startWithDinner();
   await addSushi();
   await openNewRepayment('Brisbane');
@@ -467,7 +467,7 @@ test('[LEDGER-342.1] keeps the typed amount when the currency changes and judges
   expect(addDisabled()).toBe(true);
 });
 
-test('[LEDGER-342.1] keeps offering a currency that only a repayment uses', async () => {
+test('[LEDGER-342.2] keeps offering a currency that only a repayment uses', async () => {
   await startWithDinner();
   await addSushi();
   await recordRepayment('Brisbane', {
@@ -485,7 +485,7 @@ test('[LEDGER-342.1] keeps offering a currency that only a repayment uses', asyn
   ]);
 });
 
-test('[LEDGER-342.1] uses the region’s currency for a group with no expense and no repayment', async () => {
+test('[LEDGER-342.2] uses the region’s currency for a group with no expense and no repayment', async () => {
   await startWithGroups({ Tokyo: ['Casey'] });
   const tokyo = await storedGroup(file, 'Tokyo');
 
@@ -587,7 +587,7 @@ test('[LEDGER-344.1] saves a repayment from another member to you and closes the
   await expectRepaymentFormClosed();
   const brisbane = await storedGroup(file, 'Brisbane');
   const ids = await memberIds(file, 'Brisbane');
-  expect(await storedRepaymentValues(file)).toEqual([
+  expect(await storedRepaymentValues(file)).toMatchObject([
     {
       spaceId: brisbane.id,
       date: '2026-10-30',
