@@ -21,7 +21,7 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 | --- | --- | --- |
 | 顏色 | `theme.ios.ts`：每個顏色都是系統的語意顏色（ADR-0054） | 系統的語意顏色 |
 | 字級 | `sizes.ts` 的 `fontSizes`（ADR-0057）。用 iOS 文字樣式命名的是原廠的字級；用 Material 3 樣式命名的（例如 `labelLarge`）只有 Android 的檔案用；用用途命名的（例如 `cardTitle`）是和原廠不同的地方 | iOS 的文字樣式，預設文字大小 |
-| 圓角 | `sizes.ts` 的 `radii`（ADR-0057），用它圓的東西命名 | 未定 |
+| 圓角 | `sizes.ts` 的 `radii`（ADR-0057），用它圓的東西命名 | 頁面上的卡片和區塊（`pageCard`）：Settings 的首頁的區塊（26.5）。其他未定 |
 | 間距 | 各畫面自己的樣式，沒有共用的定義 | 未定 |
 
 ## 畫面
@@ -63,7 +63,7 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 | `SegmentedControl` | 系統（SwiftUI） | 未定 | |
 | `AppearancePicker` | 系統（SwiftUI） | 未定 | SHELL-27.2 |
 | `AddButton` | 自己畫，底是 `GlassSurface` | Reminders 裡一個空的列表（26.5） | SHELL-41.1、SHELL-42.1、SHELL-44.1、SHELL-45.1 |
-| `SwipeAction` | 自己畫 | 未定 | SHELL-69.1、SHELL-70.1、SHELL-74.1 |
+| `SwipeAction` | 自己畫 | 未定 | SHELL-69.1、SHELL-70.1、SHELL-74.1、SHELL-75.2 |
 | `InviteAction` | React Native 的 `Button` | 未定 | |
 | `GroupedSection`、`OpaqueSection` | 自己畫 | Settings 的首頁的區塊（26.5）。在 sheet 裡：UIKit 的對照 app 裡，inset grouped 清單放在 sheet 裡的列（26.5），參考檔 `sim26-rows-in-sheet__uikit-inset-grouped-list-in-sheet.png` | SHELL-74.1、SHELL-75.2；在 sheet 裡 SHELL-36.1、SHELL-67.5 |
 | `GlassSurface` | 系統 | 未定 | SHELL-36.1 |
@@ -78,8 +78,8 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 
 | 我們 | 原廠 | 需求 |
 | --- | --- | --- |
-| 不在 sheet 裡的卡片和區塊的外框有一條 1 pt、光從上面來的邊 | Settings 的區塊沒有邊 | SHELL-75.2 |
+| 不在 sheet 裡的卡片和區塊的外框有一條光從上面來的細邊 | Settings 的區塊沒有邊 | SHELL-75.2 |
 | + 按鈕在畫面底部的正中間 | Reminders 放在右下角，Contacts 放在底部搜尋列的旁邊，Calendar 放在上方的工具列 | SHELL-41.1 |
-| Sheet 的初始高度貼合內容 | Calendar 的 New Event 一打開就是整個高度 | SHELL-66.2 |
+| Sheet 的初始高度貼合內容，比整個可用高度矮時是玻璃，區塊和列是半透明的灰底 | Calendar 的 New Event 一打開就是整個高度，是不透明的 sheet，區塊和列也不透明 | SHELL-66.2、SHELL-67.5 |
 | 只佔一行、放不下的文字在尾端漸層消失 | 顯示「…」 | SHELL-68.1 |
 | 支出表單打開時沒有欄位取得焦點，按了欄位鍵盤才出現 | Calendar 的 New Event 一打開，標題欄位就有焦點，鍵盤也出現 | 沒有需求；owner 的要求 |
