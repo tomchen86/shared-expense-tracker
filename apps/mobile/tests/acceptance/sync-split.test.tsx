@@ -14,10 +14,12 @@ import {
   addGroupExpense,
   choosePayer,
   chooseWay,
+  closeCategorySheet,
   closeList,
   detailLinesOn,
   fillPercentages,
   listOptions,
+  openCategorySheet,
   openRow,
   percentageFields,
   percentageText,
@@ -289,6 +291,54 @@ test('[LEDGER-56.4] [SYNC-23.2] writes only the title, and leaves shares that ar
   expect(await expenseTitled('Supper')).toMatchObject(stored(theirs));
   await openEditExpense(dinner.id);
   expect(rowValue('Split')).toBe('not selected');
+});
+
+test("[LEDGER-56.4] [LEDGER-55.3] [LEDGER-284.1] [SYNC-23.2] keeps no way and the shares it opened with when another phone changes the amount while the form is open and the form reads again, and a title-only save leaves the other phone's money", async () => {
+  const { brisbane, dinner } = await withTheirShares();
+  const ids = await members('Brisbane');
+  await openEditExpense(dinner.id);
+  const ninety: Money = {
+    amountMinor: 9000,
+    currency: 'USD',
+    payments: [{ participant: ids.Casey, amountMinor: 9000 }],
+    shares: [
+      { participant: ids.Taylor, amountMinor: 4500 },
+      { participant: ids.Casey, amountMinor: 4500 },
+    ],
+  };
+  await receive(
+    brisbane,
+    await changed(
+      'expense',
+      dinner.id,
+      at(T120 + MINUTE),
+      { money: ninety },
+      { money: at(T120) },
+    ),
+  );
+  await openCategorySheet();
+  await closeCategorySheet();
+
+  expect(rowValue('Split')).toBe('not selected');
+  expect(resultShares()).toEqual(['$70.01', '$30.00']);
+  expect(formButton('Save').disabled).toBe(true);
+
+  const events = await eventsOf(async () => {
+    await fillForm({ title: 'Supper' });
+    await press('Save');
+    await expectFormClosed();
+  });
+
+  expect(events).toEqual([
+    {
+      version: 1,
+      stamp: stamped(1, T120 + MINUTE),
+      type: 'expense',
+      id: dinner.id,
+      units: { title: { value: 'Supper', base: stamped(0) } },
+    },
+  ]);
+  expect(await expenseTitled('Supper')).toMatchObject(stored(ninety));
 });
 
 test('[LEDGER-56.4] [SYNC-23.2] keeps shares that are no even split when only the payer changes', async () => {
