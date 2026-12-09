@@ -1877,6 +1877,74 @@ describe('SHARING-289.5', () => {
     expect(await titles(taylor)).toContain('Taxi');
   });
 
+  test('[SHARING-289.5] [SYNC-411.1] [SYNC-300.1] a phone removed before it knew keeps a store only it holds: the sync that learns of the removal writes no event for it, the copy counts nothing unsent, and once the phone is approved again the store reaches the group', async () => {
+    const world = await danaIn();
+    const { taylor, dana, D, brisbane, ids } = world;
+    await addExpense(taylor, { title: 'Dinner' });
+    await sync(taylor);
+    await sync(dana);
+    const dinner = async (phone: Phone) => {
+      const expenses = await phone.expenses.listExpenses(
+        phone.database,
+        brisbane,
+      );
+      return expenses.find((expense) => expense.title === 'Dinner')!;
+    };
+    // As the app that did not sync stores left a store Dana's phone chose: in the
+    // expense's row, with the stamp of that save.
+    await dana.database.run(
+      'UPDATE expenses SET storeName = ?, storeStamp = ? WHERE id = ?',
+      [
+        'Night market stall',
+        JSON.stringify({ ms: LATER, counter: 7, device: D }),
+        (await dinner(dana)).id,
+      ],
+    );
+    const stall = {
+      name: 'Night market stall',
+      address: null,
+      latitude: null,
+      longitude: null,
+    };
+    expect(await remove(world, ids.Dana)).toEqual({ outcome: 'removed' });
+    await sync(taylor);
+
+    // Dana's phone learns of the removal from its next sync.
+    await sync(dana);
+
+    expect(await copyOn(dana, brisbane)).toEqual({
+      reason: 'not-a-member',
+      unsent: 0,
+    });
+    expect((await dinner(dana)).store).toEqual(stall);
+
+    const invite = await invitesAgain(world);
+    await asks(dana, invite, { copyGroupId: brisbane });
+    const request = await listedFor(invite, D);
+    expect(
+      await on(taylor, () =>
+        taylor.sharing.approveJoinRequest(
+          taylor.database,
+          brisbane,
+          request,
+          ids.Dana,
+        ),
+      ),
+    ).toEqual({ outcome: 'approved' });
+    expect(
+      await on(dana, () =>
+        dana.sharing.askJoinResult(dana.database, invite.code),
+      ),
+    ).toMatchObject({ outcome: 'joined' });
+    await sync(dana);
+    await sync(taylor);
+
+    expect((await dinner(dana)).store).toEqual(stall);
+    expect((await dinner(taylor)).store).toEqual(stall);
+    expect(await unsent(dana)).toEqual([]);
+    expect(await refusals(taylor)).toEqual([]);
+  });
+
   test('[SHARING-289.5] keeps the copy, with what it never sent, while its request waits', async () => {
     const world = await danaIn();
     const { taylor, dana, brisbane, ids } = world;

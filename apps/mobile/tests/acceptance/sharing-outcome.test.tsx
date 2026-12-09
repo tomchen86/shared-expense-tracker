@@ -1580,6 +1580,19 @@ async function storedStore(id: string) {
   return row;
 }
 
+/** The events the phone has not uploaded that change the store of the expense with this ID. */
+async function unsentStores(id: string) {
+  const events = (await unsentEvents()).map(
+    (event) =>
+      event.content as unknown as {
+        id: string;
+        stamp: unknown;
+        units?: Record<string, unknown>;
+      },
+  );
+  return events.filter((event) => event.id === id && event.units?.store);
+}
+
 /** The store unit of the expense with this ID in the snapshot the phone would make of the group now. */
 async function storeUnit(id: string, group = BRISBANE_ID) {
   const records = await snapshotRecords(appDatabase(), group);
@@ -1717,7 +1730,7 @@ describe('SHARING-289.5', () => {
     );
   });
 
-  test('[SHARING-289.5] [SYNC-411.1] keeps a store only this phone holds on an expense the snapshot brings back, asks nothing for it, and writes it as an event in the sync after joining; a removed store with only a kept stamp is not kept', async () => {
+  test('[SHARING-289.5] [SYNC-411.1] keeps a store only this phone holds, and a removal it never sent, on the expenses the snapshot brings back, asks nothing for them, and writes each as an unsent event at its kept stamp in the sync after joining', async () => {
     // The stamp the app that did not sync stores kept for the save that recorded the store.
     const kept = { ms: T - 60_000, counter: 3, device: 'phone-c' };
     await waiting();
@@ -1733,6 +1746,7 @@ describe('SHARING-289.5', () => {
     await settle();
     // The copy holds Dinner's store, which no event carried, with its kept stamp; Lunch's
     // store was removed, so only the stamp of that save is kept.
+    const removed = { ...kept, counter: 4 };
     await act(async () => {
       await appDatabase().run(
         'UPDATE expenses SET storeName = ?, storeAddress = ?, storeLatitude = ?, storeLongitude = ?, storeStamp = ? WHERE id = ?',
@@ -1747,7 +1761,7 @@ describe('SHARING-289.5', () => {
       );
       await appDatabase().run(
         'UPDATE expenses SET storeStamp = ? WHERE id = ?',
-        [JSON.stringify({ ...kept, counter: 4 }), LUNCH_ID],
+        [JSON.stringify(removed), LUNCH_ID],
       );
     });
     await tapTab('Settings');
@@ -1773,15 +1787,30 @@ describe('SHARING-289.5', () => {
       title: 'Lunch',
       ...NO_STORE,
     });
-    // The sync that follows joining (SHARING-219.2) writes Dinner's store at its kept stamp,
-    // as this phone's device in Brisbane, and nothing for Lunch.
+    // The sync that follows joining (SHARING-219.2) writes Dinner's store and Lunch's
+    // removal at their kept stamps, as this phone's device in Brisbane: each is in the
+    // record, and in an event that waits to be uploaded.
+    const dinner = { ...kept, device: phoneDevice() };
+    const lunch = { ...removed, device: phoneDevice() };
     await waitFor(async () =>
       expect(await storeUnit(DINNER_ID)).toEqual({
         value: STARBUCKS,
-        stamp: { ...kept, device: phoneDevice() },
+        stamp: dinner,
       }),
     );
-    expect(await storeUnit(LUNCH_ID)).toBeUndefined();
+    expect(await storeUnit(LUNCH_ID)).toEqual({ value: null, stamp: lunch });
+    expect(await unsentStores(DINNER_ID)).toEqual([
+      expect.objectContaining({
+        stamp: dinner,
+        units: { store: { value: STARBUCKS } },
+      }),
+    ]);
+    expect(await unsentStores(LUNCH_ID)).toEqual([
+      expect.objectContaining({
+        stamp: lunch,
+        units: { store: { value: null } },
+      }),
+    ]);
     expect(await storedStore(DINNER_ID)).toEqual({
       title: 'Supper',
       ...STARBUCKS,
@@ -1824,9 +1853,9 @@ describe('SHARING-289.5', () => {
     expect((await storeUnit(DINNER_ID))?.value).toEqual(STALL);
   });
 
-  test("[SHARING-289.5] gives an expense of the phone's own copy the snapshot's expense without the store the copy held", async () => {
+  /** The phone's own Brisbane, whose request waits, holds Dinner at Starbucks; resolves with the copy's group ID and Dinner's ID. */
+  async function ownCopyWithStore() {
     const { own } = await ownCopyAsks();
-    // The phone's own Brisbane holds Dinner at Starbucks.
     await push(`/expenses/new?groupId=${own}`);
     await expectForm('New Expense');
     await fillForm({ amount: '30', title: 'Dinner' });
@@ -1847,15 +1876,49 @@ describe('SHARING-289.5', () => {
         ],
       );
     });
+    return { own, id };
+  }
+
+  test("[SHARING-289.5] [SYNC-411.1] keeps the store of an expense of the phone's own copy when the snapshot has that expense without a store, and writes it as an unsent event in the sync after joining", async () => {
+    const { own, id } = await ownCopyWithStore();
 
     memberApproves({ groupId: own, expenses: [storeDinner('Dinner', id)] });
     await comesBack();
 
     await waitFor(() => expect(rowsWith(CODE_A, S)).toEqual([]));
-    expect(await storedStore(id)).toEqual({ title: 'Dinner', ...NO_STORE });
+    expect(await storedStore(id)).toEqual({ title: 'Dinner', ...STARBUCKS });
+    await waitFor(async () =>
+      expect(await storeUnit(id, own)).toMatchObject({
+        value: STARBUCKS,
+        stamp: { device: phoneDevice() },
+      }),
+    );
+    expect(await unsentStores(id)).toEqual([
+      expect.objectContaining({
+        stamp: (await storeUnit(id, own))!.stamp,
+        units: { store: { value: STARBUCKS } },
+      }),
+    ]);
+    expect(await storedStore(id)).toEqual({ title: 'Dinner', ...STARBUCKS });
+  });
+
+  test("[SHARING-289.5] [SYNC-411.1] the store of an expense of the phone's own copy gives way to the store the snapshot has for it, with no event", async () => {
+    const { own, id } = await ownCopyWithStore();
+
+    memberApproves({
+      groupId: own,
+      expenses: [storeDinner('Dinner', id, STALL)],
+    });
+    await comesBack();
+
+    await waitFor(() => expect(rowsWith(CODE_A, S)).toEqual([]));
+    await waitFor(async () =>
+      expect(await storedStore(id)).toEqual({ title: 'Dinner', ...STALL }),
+    );
     await settle();
-    expect(await storedStore(id)).toEqual({ title: 'Dinner', ...NO_STORE });
-    expect(await storeUnit(id, own)).toBeUndefined();
+    expect(await storedStore(id)).toEqual({ title: 'Dinner', ...STALL });
+    expect((await storeUnit(id, own))?.value).toEqual(STALL);
+    expect(await unsentStores(id)).toEqual([]);
   });
 
   test('[SHARING-289.5] replaces an archived read-only copy too, and the group it joins is not archived', async () => {
