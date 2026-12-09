@@ -424,6 +424,18 @@ test('[LEDGER-300.1] focuses the name field of each item Add Item adds, and not 
   expect(itemAmountField(2).props.autoFocus).not.toBe(true);
 });
 
+test('[LEDGER-300.1] focuses no item field when By item is chosen again after Add Item', async () => {
+  await newByItem();
+  await addItem();
+  await chooseWay('Equally');
+
+  await chooseWay('By item');
+
+  expect(itemFields()).toEqual(['Item 1 name', 'Item 1 amount']);
+  expect(itemNameField(1).props.autoFocus).not.toBe(true);
+  expect(itemAmountField(1).props.autoFocus).not.toBe(true);
+});
+
 test('[LEDGER-300.1] focuses none of the stored items when Edit Expense opens', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addItemDinner();

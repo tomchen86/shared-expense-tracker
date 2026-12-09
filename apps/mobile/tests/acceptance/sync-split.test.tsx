@@ -23,15 +23,18 @@ import {
   detailLinesOn,
   fillAmounts,
   fillItem,
+  fillLeftOverPercentages,
   fillPercentages,
   itemCount,
   itemTexts,
   leftOver,
+  leftOverPercentageText,
   listOptions,
   openCategorySheet,
   openRow,
   percentageFields,
   percentageText,
+  pressLeftOverSharers,
   pressSharers,
   resultLines,
   rowValue,
@@ -697,6 +700,103 @@ test('[LEDGER-56.7] [LEDGER-59.5] keeps the new way to split what is left over, 
   expect((await expenseTitled('Dinner')).shares).toEqual(dinner.shares);
   await openEditExpense(dinner.id);
   expect(leftOver()).toBe('Left over $60.00, In proportion');
+});
+
+test('[LEDGER-56.7] [LEDGER-59.5] keeps other people sharing what is left over, and writes no event, when only they change and every share stays what it was', async () => {
+  await startShared();
+  await addGroupExpense({
+    group: 'Brisbane',
+    payer: 'Casey',
+    sharers: [YOU, 'Casey', 'Blake'],
+    amounts: ['100', '', ''],
+  });
+  const dinner = await expenseTitled('Dinner');
+  expect(dinner.shares.map((share) => share.amountMinor)).toEqual([
+    10001, 0, 0,
+  ]);
+  await openEditExpense(dinner.id);
+
+  const events = await eventsOf(async () => {
+    await pressLeftOverSharers('Blake');
+    expect(formButton('Save').disabled).toBe(false);
+    await press('Save');
+    await expectFormClosed();
+  });
+
+  expect(events).toEqual([]);
+  expect((await expenseTitled('Dinner')).shares).toEqual(dinner.shares);
+  await openEditExpense(dinner.id);
+  expect(leftOver()).toBe('Left over $0.01, Shared equally');
+  expect(rowValue('Between')).toBe('2 people');
+});
+
+test('[LEDGER-56.7] [LEDGER-59.5] keeps new percentages of what is left over, and writes no event, when only they change and every share stays what it was', async () => {
+  await startShared();
+  await addGroupExpense({
+    group: 'Brisbane',
+    payer: 'Casey',
+    sharers: [YOU, 'Casey', 'Blake'],
+    amounts: ['100', '', ''],
+    leftOver: { percentages: ['50', '50', ''] },
+  });
+  const dinner = await expenseTitled('Dinner');
+  expect(dinner.shares.map((share) => share.amountMinor)).toEqual([
+    10001, 0, 0,
+  ]);
+  await openEditExpense(dinner.id);
+
+  const events = await eventsOf(async () => {
+    await fillLeftOverPercentages([YOU, '60'], ['Casey', '40']);
+    expect(formButton('Save').disabled).toBe(false);
+    await press('Save');
+    await expectFormClosed();
+  });
+
+  expect(events).toEqual([]);
+  expect((await expenseTitled('Dinner')).shares).toEqual(dinner.shares);
+  await openEditExpense(dinner.id);
+  expect(leftOver()).toBe('Left over $0.01, By percentage');
+  expect([YOU, 'Casey', 'Blake'].map(leftOverPercentageText)).toEqual([
+    '60',
+    '40',
+    '0',
+  ]);
+});
+
+test('[LEDGER-287.3] [LEDGER-56.7] keeps nothing of By amount once an expense split By amount is saved By percentage, though every share stays what it was', async () => {
+  await startShared();
+  await addGroupExpense({
+    group: 'Brisbane',
+    payer: 'Casey',
+    sharers: [YOU, 'Casey'],
+    amount: '100.00',
+    amounts: ['20', ''],
+  });
+  const dinner = await expenseTitled('Dinner');
+  expect(dinner.shares.map((share) => share.amountMinor)).toEqual([6000, 4000]);
+  await openEditExpense(dinner.id);
+  await chooseWay('By percentage');
+  await fillPercentages([YOU, '60'], ['Casey', '40']);
+  await press('Save');
+  await expectFormClosed();
+
+  expect((await expenseTitled('Dinner')).shares).toEqual(dinner.shares);
+  expect(howItWasSplit(await dinnerDetails())).toEqual([
+    'HOW IT WAS SPLIT',
+    'Split',
+    'By percentage',
+    YOU,
+    '60%',
+    'Casey',
+    '40%',
+  ]);
+  await openEditExpense(dinner.id);
+  expect(rowValue('Split')).toBe('By percentage');
+  expect([YOU, 'Casey'].map(percentageText)).toEqual(['60', '40']);
+  await chooseWay('By amount');
+  expect([YOU, 'Casey'].map(amountText)).toEqual(['', '']);
+  expect(leftOver()).toBe('Left over $100.00, Shared equally');
+  expect(rowValue('Between')).toBe('Everyone');
 });
 
 test("[LEDGER-56.7] does not store the form's way again when another phone replaced the shares while the form was open and the save changes only the title", async () => {

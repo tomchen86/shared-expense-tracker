@@ -372,6 +372,27 @@ test.each<[string, Partial<GroupExpenseInput>, number[], string]>([
     `UPDATE ${LEFT_OVER_PEOPLE} SET percentage = 50 WHERE ${SHARE_OF('Casey')}`,
   ],
   [
+    'percentages of what was left over that add up to 90',
+    {
+      sharers: [YOU, 'Casey'],
+      amounts: ['20', ''],
+      leftOver: { percentages: ['60', '40'] },
+    },
+    [6801, 3200],
+    `UPDATE ${LEFT_OVER_PEOPLE} SET percentage = 30 WHERE ${SHARE_OF('Casey')}`,
+  ],
+  [
+    'an empty percentage of what was left over under someone who is not in the split',
+    {
+      sharers: [YOU, 'Casey'],
+      amounts: ['20', ''],
+      leftOver: { percentages: ['60', '40'] },
+    },
+    [6801, 3200],
+    `INSERT INTO ${LEFT_OVER_PEOPLE} (expenseId, participant, percentage)
+       VALUES (${LUNCH}, ${MEMBER('Blake')}, NULL)`,
+  ],
+  [
     // Blake's stored percentage is 0, so the others still add up to 100.
     'no percentage of what was left over for someone in the split',
     { leftOver: { percentages: ['60', '40', ''] } },
@@ -753,7 +774,9 @@ function tablesNamingOutsiders(data: ReturnType<typeof dataIn>, lunch: string) {
  * of its items, and someone who is no longer in its split, it breaks BACKUP-44.1 and must be
  * refused: an import that drops that row instead does not pass. Where the change took such
  * rows along with the share, the file breaks no rule about who is outside the split, and is
- * either refused for what it lacks or imported as the last element says. The item is for
+ * either refused for what it lacks or imported as the last element says. Where the last
+ * element is null, the file breaks another rule of BACKUP-44.1 and must be refused: an
+ * import does not pass. The item is for
  * Casey alone, so once Casey is out it names nobody left in the split, and no rule about an
  * item stored as for everyone (BACKUP-44.1) refuses the file in Casey's place. Taylor is in
  * every split, so Lunch stays on the Expenses list (LEDGER-64.5).
@@ -763,7 +786,7 @@ const NEVER_KEPT_BY_ITEM: [
   Partial<GroupExpenseInput>,
   number[],
   string,
-  string[],
+  string[] | null,
 ][] = [
   [
     'an item for someone who is not in the split',
@@ -803,20 +826,8 @@ const NEVER_KEPT_BY_ITEM: [
     [6801, 3200],
     `INSERT INTO expense_shares (expenseId, participant, amountMinor, position)
        VALUES (${LUNCH}, ${MEMBER('Blake')}, 0, 2)`,
-    [
-      ...BY_ITEM,
-      'Wine',
-      YOU,
-      '$20.00',
-      'Left over $80.01',
-      'By percentage',
-      YOU,
-      '60%',
-      'Casey',
-      '40%',
-      'Blake',
-      '0%',
-    ],
+    // Blake is now in the split with no percentage of what was left over (BACKUP-35.2).
+    null,
   ],
 ];
 
@@ -842,7 +853,7 @@ test.each(NEVER_KEPT_BY_ITEM)(
     await chooseFile(changed);
 
     const alert = await nextAlert(1);
-    if (stillNamed.length > 0 || alert[0] !== REPLACE) {
+    if (stillNamed.length > 0 || kept === null || alert[0] !== REPLACE) {
       expect(alert).toEqual(CANNOT_USE_FILE);
       expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
       expect(dataIn(phone.database)).toEqual(before);

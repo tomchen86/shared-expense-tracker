@@ -59,6 +59,7 @@ import {
   resultLines,
   resultTitle,
   rowValue,
+  setSplit,
   splitRow,
   startWithGroups,
   closeList,
@@ -1069,6 +1070,44 @@ test('[LEDGER-50.5] goes back to Equally with empty amount fields, Left over sha
   expect(leftOverPercentageTexts(YOU, 'Casey')).toEqual(['', '']);
 });
 
+test.each<[string, () => Promise<void>]>([
+  [
+    'Tokyo is chosen and then Brisbane again',
+    async () => {
+      await chooseGroup('Tokyo');
+      await chooseGroup('Brisbane');
+    },
+  ],
+  [
+    'the switch is turned off and on and Brisbane chosen again',
+    async () => {
+      await setSplit(false);
+      await chooseGroup('Brisbane');
+    },
+  ],
+])(
+  '[LEDGER-50.5] drops the amounts and the percentages of what is left over when %s',
+  async (_what, leaveAndComeBack) => {
+    await startWithGroups({ ...BRISBANE, Tokyo: ['Casey'] });
+    await openNewExpense();
+    await fillForm({ amount: '100.01', title: 'Dinner' });
+    await chooseGroup('Brisbane');
+    await chooseWay('By amount');
+    await fillAmount('Casey', '10');
+    await chooseLeftOver('By percentage');
+    await fillLeftOverPercentages(['Casey', '100']);
+
+    await leaveAndComeBack();
+
+    expect(rowValue('Split')).toBe('Equally');
+    await chooseWay('By amount');
+    expect(amountTexts(...EVERYONE)).toEqual(['', '', '']);
+    expect(leftOver()).toBe('Left over $100.01, Shared equally');
+    await chooseLeftOver('By percentage');
+    expect(leftOverPercentageTexts(...EVERYONE)).toEqual(['', '', '']);
+  },
+);
+
 test('[LEDGER-50.5] keeps the amounts, the way and who shares what is left over when the same group is chosen again', async () => {
   await newByAmount(['Casey', '10']);
   await pressLeftOverSharers('Blake');
@@ -1343,6 +1382,21 @@ test('[LEDGER-59.5] counts no change when an amount is only written another way,
   await press('Cancel');
   await expectFormClosed();
   expect(alerts.shown()).toEqual([]);
+});
+
+test('[LEDGER-59.5] counts the people in the split chosen again in another order as no change', async () => {
+  await startWithGroups(BRISBANE);
+  const dinner = await addAmountDinner({
+    amount: '60.00',
+    amounts: ['', '', ''],
+  });
+  await openEditExpense(dinner.id);
+
+  await pressSharers(YOU);
+  await pressSharers(YOU);
+
+  expect(resultShares()).toEqual(['$20.00', '$20.00', '$20.00']);
+  expect(formButton('Save').disabled).toBe(true);
 });
 
 test('[LEDGER-59.5] counts another way to split what is left over, or other people sharing it, as a change', async () => {

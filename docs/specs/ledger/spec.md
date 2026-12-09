@@ -2190,7 +2190,7 @@ IF 表單的分法是 By amount、表單的金額是合法的金額、每個分�
 
 ### Requirement: LEDGER-300.1 By item 時一列一個品項
 
-WHILE 表單的分法是 By item，the mobile app SHALL 在「Split」下面依品項的順序替每個品項放：一個名稱是「Remove item <編號>」的按鈕；一個名稱是「Item <編號> name」的文字欄位，空著時提示文字是「Item <編號>」；一個用數字和小數點鍵盤、名稱是「Item <編號> amount」的文字欄位，空著時提示文字是 0 依 LEDGER-5.2 轉成的表單幣別的文字，USD 是「0.00」，JPY 是「0」；和「For」那一列（LEDGER-301.1）。編號是這個品項在表單上是第幾個，從 1 起算，只是顯示，不存。最後一個品項的下面是名稱是「Add Item」的按鈕，沒有品項時它就在「Split」下面。WHEN 使用者按「Add Item」，the mobile app SHALL 在最後加一個品項，它的兩個欄位都是空的，給每一位分攤的人，並讓它的名稱欄位取得焦點、打開鍵盤，可以直接輸入名稱；其他品項的欄位不因此取得焦點，打開 Edit Expense 時存著的品項的欄位也都不取得焦點。WHEN 使用者按「Remove item <編號>」，the mobile app SHALL 拿掉那個品項：後面的品項往前遞補，編號跟著改，欄位裡的文字和給誰都跟著各自的品項。品項的名稱是名稱欄位的文字去掉頭尾空白，是空的就沒有名稱，名稱的長度沒有上限；金額欄位的文字算不算填了一個金額，照付款人的金額欄位的規則（LEDGER-249.1），填了的話品項的金額就是那個金額，空著的欄位，品項的金額是 0。剛選了群組時表單沒有品項（LEDGER-50.5）。分法不是 By item 時表單上沒有品項的欄位和按鈕，也沒有「Add Item」，品項留著（LEDGER-282.3）。表單的金額改了，品項不變：支出的金額是實際付的錢，不因為品項而改變。
+WHILE 表單的分法是 By item，the mobile app SHALL 在「Split」下面依品項的順序替每個品項放：一個名稱是「Remove item <編號>」的按鈕；一個名稱是「Item <編號> name」的文字欄位，空著時提示文字是「Item <編號>」；一個用數字和小數點鍵盤、名稱是「Item <編號> amount」的文字欄位，空著時提示文字是 0 依 LEDGER-5.2 轉成的表單幣別的文字，USD 是「0.00」，JPY 是「0」；和「For」那一列（LEDGER-301.1）。編號是這個品項在表單上是第幾個，從 1 起算，只是顯示，不存。最後一個品項的下面是名稱是「Add Item」的按鈕，沒有品項時它就在「Split」下面。WHEN 使用者按「Add Item」，the mobile app SHALL 在最後加一個品項，它的兩個欄位都是空的，給每一位分攤的人，並讓它的名稱欄位取得焦點、打開鍵盤，可以直接輸入名稱；其他品項的欄位不因此取得焦點。只有按「Add Item」讓品項的欄位取得焦點：品項的欄位因為別的原因出現時，像是把分法選回 By item 或打開 Edit Expense，沒有欄位取得焦點，鍵盤不因此打開；關閉一個品項的 Who Shares It? 和按「Remove item <編號>」也不讓任何欄位取得焦點。WHEN 使用者按「Remove item <編號>」，the mobile app SHALL 拿掉那個品項：後面的品項往前遞補，編號跟著改，欄位裡的文字和給誰都跟著各自的品項。品項的名稱是名稱欄位的文字去掉頭尾空白，是空的就沒有名稱，名稱的長度沒有上限；金額欄位的文字算不算填了一個金額，照付款人的金額欄位的規則（LEDGER-249.1），填了的話品項的金額就是那個金額，空著的欄位，品項的金額是 0。剛選了群組時表單沒有品項（LEDGER-50.5）。分法不是 By item 時表單上沒有品項的欄位和按鈕，也沒有「Add Item」，品項留著（LEDGER-282.3）。表單的金額改了，品項不變：支出的金額是實際付的錢，不因為品項而改變。
 
 #### Scenario: 剛選 By item
 
@@ -2206,6 +2206,11 @@ WHILE 表單的分法是 By item，the mobile app SHALL 在「Split」下面依�
 
 - **WHEN** 在「Item 1 name」填「Wine」、「Item 1 amount」填「30」，再按「Add Item」
 - **THEN** 第一個品項仍是「Wine」和「30」；它下面是第二個品項，「Item 2 name」和「Item 2 amount」都是空的，提示文字是「Item 2」和「0.00」，是「For, Everyone」；「Item 2 name」取得焦點
+
+#### Scenario: 選回 By item
+
+- **WHEN** 按「Add Item」之後，把分法選成 Equally，再選回 By item
+- **THEN** 「Item 1 name」和「Item 1 amount」都在，都沒有取得焦點，鍵盤沒有打開
 
 #### Scenario: 拿掉中間的品項
 
