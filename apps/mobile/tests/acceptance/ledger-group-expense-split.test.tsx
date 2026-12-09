@@ -40,6 +40,7 @@ import {
   memberIds,
   openRow,
   paidNoticeText,
+  paidText,
   percentageField,
   percentageFields,
   percentageNotice,
@@ -223,6 +224,7 @@ test('[LEDGER-282.1] keeps what was typed for each person, the payers and the sp
 
   expect(percentageTexts(YOU, 'Casey')).toEqual(['70', '30']);
   expect(rowValue('Paid by')).toBe('Taylor (You) and Casey');
+  expect(paidText('Casey')).toBe('60');
   expect(rowValue('Split between')).toBe('2 people');
 });
 
@@ -345,13 +347,14 @@ test('[LEDGER-284.1] splits the amount by the percentages typed', async () => {
   expect(resultShares()).toEqual(['$70.01', '$30.00']);
 });
 
-test('[LEDGER-284.1] gives the cent left over to the largest remainder, not to the first person', async () => {
-  await newDinner();
+test('[LEDGER-284.1] gives the cent left over to the largest remainder: neither the first person nor the largest percentage', async () => {
+  await newDinner(YOU, 'Casey');
+  await fillForm({ amount: '1.11' });
   await chooseWay('By percentage');
 
-  await fillPercentages([YOU, '33'], ['Casey', '33'], ['Blake', '34']);
+  await fillPercentages([YOU, '55'], ['Casey', '45']);
 
-  expect(resultShares()).toEqual(['$33.00', '$33.00', '$34.01']);
+  expect(resultShares()).toEqual(['$0.61', '$0.50']);
 });
 
 test('[LEDGER-284.1] keeps the percentages typed and works the shares out again when the amount changes', async () => {
@@ -499,13 +502,13 @@ test('[LEDGER-286.1] shows RESULT at the bottom of the form: each person in the 
   expect(resultLines()).toEqual([
     'Taylor (You)',
     '$33.34',
-    'gets back $66.67',
+    'Is Owed $66.67',
     'Casey',
     '$33.34',
-    'owes $33.34',
+    'Owes $33.34',
     'Blake',
     '$33.33',
-    'owes $33.33',
+    'Owes $33.33',
   ]);
   expect(inTreeOrder(splitRow('Split'), resultTitle()!)).toBe(true);
 });
@@ -526,20 +529,20 @@ test('[LEDGER-286.1] lists a payer who is not in the split after the people in i
   expect(resultLines()).toEqual([
     'Taylor (You)',
     '$50.01',
-    'owes $50.01',
+    'Owes $50.01',
     'Blake',
     '$50.00',
-    'owes $50.00',
+    'Owes $50.00',
     'Casey',
     '$0.00',
-    'gets back $100.01',
+    'Is Owed $100.01',
   ]);
 });
 
 test('[LEDGER-286.1] says settled for someone who paid what their share is', async () => {
   await newDinner(YOU);
 
-  expect(resultLines()).toEqual(['Taylor (You)', '$100.01', 'settled']);
+  expect(resultLines()).toEqual(['Taylor (You)', '$100.01', 'Settled up']);
 });
 
 test('[LEDGER-286.1] takes what each of two payers paid from what was typed for them', async () => {
@@ -551,10 +554,10 @@ test('[LEDGER-286.1] takes what each of two payers paid from what was typed for 
   expect(resultLines()).toEqual([
     'Taylor (You)',
     '$70.01',
-    'owes $30.00',
+    'Owes $30.00',
     'Casey',
     '$30.00',
-    'gets back $30.00',
+    'Is Owed $30.00',
   ]);
 });
 
@@ -567,10 +570,10 @@ test('[LEDGER-286.1] leaves out a payer who pays 0 and is not in the split', asy
   expect(resultLines()).toEqual([
     'Blake',
     '$100.01',
-    'owes $100.01',
+    'Owes $100.01',
     'Taylor (You)',
     '$0.00',
-    'gets back $100.01',
+    'Is Owed $100.01',
   ]);
 });
 
@@ -636,13 +639,13 @@ test("[LEDGER-286.1] writes the shares and what comes of them in the form's curr
   expect(resultLines()).toEqual([
     'Taylor (You)',
     '¥334',
-    'gets back ¥666',
+    'Is Owed ¥666',
     'Casey',
     '¥333',
-    'owes ¥333',
+    'Owes ¥333',
     'Blake',
     '¥333',
-    'owes ¥333',
+    'Owes ¥333',
   ]);
 });
 
@@ -663,13 +666,13 @@ test('[LEDGER-286.1] [LEDGER-60.3] shows RESULT for an expense with someone remo
   expect(resultLines()).toEqual([
     'Blake',
     '$33.34',
-    'owes $33.34',
+    'Owes $33.34',
     'Taylor (You)',
     '$33.34',
-    'owes $33.34',
+    'Owes $33.34',
     'Casey',
     '$33.33',
-    'gets back $66.68',
+    'Is Owed $66.68',
   ]);
 });
 
@@ -690,20 +693,20 @@ test('[LEDGER-54.3] stores the share of each person in the split by their percen
   );
 });
 
-test('[LEDGER-54.3] stores the cent left over with the largest remainder', async () => {
-  await newDinner();
+test('[LEDGER-54.3] stores the cent left over with the largest remainder: neither the first person nor the largest percentage', async () => {
+  await newDinner(YOU, 'Casey');
   const ids = await memberIds(file, 'Brisbane');
+  await fillForm({ amount: '1.11' });
   await chooseWay('By percentage');
-  await fillPercentages([YOU, '33'], ['Casey', '33'], ['Blake', '34']);
+  await fillPercentages([YOU, '55'], ['Casey', '45']);
 
   await press('Add');
   await expectFormClosed();
 
   expect((await onlyExpense()).shares).toEqual(
     allocation(ids, [
-      ['Taylor', 3300],
-      ['Casey', 3300],
-      ['Blake', 3401],
+      ['Taylor', 61],
+      ['Casey', 50],
     ]),
   );
 });
@@ -1042,12 +1045,12 @@ test('[LEDGER-286.1] shows RESULT for two payers with nothing typed for either',
   expect(resultLines()).toEqual([
     'Blake',
     '$100.01',
-    'owes $100.01',
+    'Owes $100.01',
     'Taylor (You)',
     '$0.00',
-    'gets back $50.01',
+    'Is Owed $50.01',
     'Casey',
     '$0.00',
-    'gets back $50.00',
+    'Is Owed $50.00',
   ]);
 });

@@ -413,10 +413,10 @@ test('[LEDGER-283.1] [LEDGER-285.1] [LEDGER-286.1] [LEDGER-54.3] splits by perce
   expect(resultLines()).toEqual([
     'Taylor (You)',
     '$70.01',
-    'gets back $30.00',
+    'Is Owed $30.00',
     'Casey',
     '$30.00',
-    'owes $30.00',
+    'Owes $30.00',
   ]);
   await press('Add');
   await expectFormClosed();

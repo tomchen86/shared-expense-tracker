@@ -247,6 +247,34 @@ test.each<[number, [string, number][], number[]]>([
     ],
     [10_000_000_000, 989_999_999_999],
   ],
+  // 25 × 58 is 1450 exactly: 14 and 10, and the unit left over to A's remainder of 50.
+  // In floating point 25 × 0.58 is 14.499…, which would give it to B.
+  [
+    25,
+    [
+      ['A', 58],
+      ['B', 42],
+    ],
+    [15, 10],
+  ],
+  // Equal remainders of 50: the unit goes to the earlier one, not the larger percentage.
+  [
+    2,
+    [
+      ['A', 25],
+      ['B', 75],
+    ],
+    [1, 1],
+  ],
+  // The unit goes to B: neither the first nor the larger percentage.
+  [
+    111,
+    [
+      ['A', 55],
+      ['B', 45],
+    ],
+    [61, 50],
+  ],
 ])(
   '[LEDGER-280.1] splits %i by the percentages %j',
   (amountMinor, pairs, amounts) => {

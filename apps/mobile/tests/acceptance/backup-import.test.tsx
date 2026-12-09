@@ -688,7 +688,7 @@ const AGAINST_THE_RULES: [string, string][] = [
 ];
 
 test.each(AGAINST_THE_RULES)(
-  '[BACKUP-16.3] writes nothing and says the file cannot be used for %s',
+  '[BACKUP-16.4] writes nothing and says the file cannot be used for %s',
   async (_what, sql) => {
     const { file } = await taylorsExport();
     const app = await startWithSamsData();

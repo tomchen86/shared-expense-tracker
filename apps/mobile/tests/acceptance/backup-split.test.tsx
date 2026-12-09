@@ -1,12 +1,17 @@
 import { Alert } from 'react-native';
 import { listGroups, removeGroupMember } from '../../src/groups';
 import {
+  alertsShown,
+  CANNOT_USE_FILE,
+  chooseFile,
   close,
   dataIn,
+  edited,
   exportData,
   exportFrom,
   importFile,
   newPhone,
+  nextAlert,
   removePhones,
   resetPhones,
   rowsOf,
@@ -139,7 +144,7 @@ test('[BACKUP-13.3] [LEDGER-287.1] keeps how an expense was split through an exp
   await expectFormClosed();
 });
 
-test('[BACKUP-16.3] imports expenses split by percentage with a former member in the split and with a percentage of 0', async () => {
+test('[BACKUP-16.4] imports expenses split by percentage with a former member in the split and with a percentage of 0', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);
@@ -176,3 +181,44 @@ test('[BACKUP-16.3] imports expenses split by percentage with a former member in
   expect(rowValue('Split')).toBe('By percentage');
   expect([YOU, 'Casey'].map(percentageText)).toEqual(['100', '0']);
 });
+
+/** The table that holds each person's percentage of an expense split by percentage. */
+const PERCENTAGES = 'expense_split_percentages';
+const OF_LUNCH = "expenseId = (SELECT id FROM expenses WHERE title = 'Lunch')";
+const MEMBER = (name: string) =>
+  `(SELECT id FROM group_members WHERE name = '${name}')`;
+
+test.each([
+  [
+    'percentages that add up to 90',
+    `UPDATE ${PERCENTAGES} SET percentage = 20 WHERE ${OF_LUNCH} AND participant = ${MEMBER('Casey')}`,
+  ],
+  [
+    'a percentage under someone who is not in the split',
+    `UPDATE ${PERCENTAGES} SET participant = ${MEMBER('Blake')} WHERE ${OF_LUNCH} AND participant = ${MEMBER('Casey')}`,
+  ],
+])(
+  '[BACKUP-16.4] writes nothing and says the file cannot be used for an expense split by percentage with %s',
+  async (_what, sql) => {
+    const taylors = newPhone();
+    await writeData(taylors, BRISBANE);
+    const app = await startOn(taylors);
+    await addGroupExpense({
+      group: 'Brisbane',
+      title: 'Lunch',
+      payer: 'Casey',
+      sharers: [YOU, 'Casey'],
+      percentages: ['70', '30'],
+    });
+    await close(app);
+    const { file } = await exportFrom(taylors);
+    await startOn(phone);
+    const before = dataIn(phone.database);
+
+    await chooseFile(edited(file, sql));
+
+    expect(await nextAlert(1)).toEqual(CANNOT_USE_FILE);
+    expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
+    expect(dataIn(phone.database)).toEqual(before);
+  },
+);

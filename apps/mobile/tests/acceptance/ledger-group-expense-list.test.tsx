@@ -421,6 +421,9 @@ test('[LEDGER-66.4] shows what you paid, your share, what you are owed, then eac
     '$20.00',
     'Blake',
     '$20.00',
+    'HOW IT WAS SPLIT',
+    'Split',
+    'Equally',
     'Group',
     'Brisbane',
   ];
@@ -652,14 +655,13 @@ test('[LEDGER-66.4] shows a percentage of 0 in how it was split', async () => {
   ]);
 });
 
-test('[LEDGER-66.4] says nothing about how an expense split evenly was split', async () => {
+test('[LEDGER-66.4] says that an expense split evenly was split Equally, with no percentages', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await showExpenses();
 
   await openDetails('Dinner');
 
-  expect(detailLines()).not.toContain('HOW IT WAS SPLIT');
   expect(detailLinesBetween('SPLIT', 'Group')).toEqual([
     'SPLIT',
     'Blake',
@@ -668,6 +670,9 @@ test('[LEDGER-66.4] says nothing about how an expense split evenly was split', a
     '$33.34',
     'Casey',
     '$33.33',
+    'HOW IT WAS SPLIT',
+    'Split',
+    'Equally',
   ]);
 });
 

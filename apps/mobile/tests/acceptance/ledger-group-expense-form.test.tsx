@@ -87,6 +87,7 @@ import {
   percentageFields,
   percentageText,
   pressSharers,
+  resultLines,
   closeCategorySheet,
   closeList,
   expectList,
@@ -2211,14 +2212,43 @@ test('[LEDGER-59.3] enables Save, and asks before discarding, when only the peop
   expect(formTitle()).toBe('Edit Expense');
 });
 
-test('[LEDGER-59.3] keeps Save disabled when someone is taken out of the split and chosen again', async () => {
+test('[LEDGER-59.3] keeps Save disabled when the people in the split change places and each share stays the same', async () => {
+  await startWithGroups(BRISBANE);
+  await addGroupExpense({
+    group: 'Brisbane',
+    amount: '60.00',
+    payer: 'Casey',
+    sharers: ['Blake', YOU, 'Casey'],
+  });
+  const dinner = await onlyExpense();
+  await openEditExpense(dinner.id);
+
+  await pressSharers('Blake', 'Blake');
+
+  expect(resultLines()?.filter((_, index) => index % 3 === 1)).toEqual([
+    '$20.00',
+    '$20.00',
+    '$20.00',
+  ]);
+  expect(formButton('Save').disabled).toBe(true);
+});
+
+test('[LEDGER-59.3] enables Save when the people in the split change places and the uneven cent goes to another', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinner();
   await openEditExpense(dinner.id);
 
   await pressSharers('Blake', 'Blake');
 
-  expect(formButton('Save').disabled).toBe(true);
+  expect(resultLines()?.filter((_, index) => index % 3 !== 2)).toEqual([
+    YOU,
+    '$33.34',
+    'Casey',
+    '$33.34',
+    'Blake',
+    '$33.33',
+  ]);
+  expect(formButton('Save').disabled).toBe(false);
 });
 
 test('[LEDGER-59.3] locks the switch, the rows under it and the payer fields while the expense is saved', async () => {
