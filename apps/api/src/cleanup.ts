@@ -1,5 +1,6 @@
 import type { Sql } from './database/connect';
 import {
+  GROUP_CREATION_WINDOW_MS,
   TRANSFER_APPROVED_MS,
   TRANSFER_OPEN_MS,
 } from '@shared-expense/domain/api';
@@ -9,13 +10,14 @@ import { leaveGroups } from './sharing/removal';
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1_000;
 
 /**
- * Clears event prefixes, old request and registration records, and the cards and join
- * requests of expired invites (ADR-0033, SYNC-134.3 to SYNC-144.1, SYNC-151.1).
+ * Clears event prefixes, old request and registration records, the records of creating a
+ * group that are 24 hours old, and the cards and join requests of expired invites
+ * (ADR-0033, SYNC-134.3 to SYNC-144.1, SYNC-151.1, SYNC-379.1).
  * A snapshot goes when the group is cleared past it or it began over 30 days ago
  * (SYNC-147.1, SYNC-148.1). An unfinished transfer goes once it expires, and a finished
  * one's record once the device that finished it is in none of its groups (SYNC-321.2,
  * SYNC-322.2). A device that was approved and has not downloaded a page for over 30 days
- * leaves its group (SYNC-152.1); no other device does (SYNC-141.5). `now` is the API's
+ * leaves its group (SYNC-152.1); no other device does (SYNC-141.6). `now` is the API's
  * time in milliseconds since the Unix epoch.
  *
  * It runs on Node as on Workers, on whatever client it is given. Only the Workers entry
@@ -30,6 +32,9 @@ export async function cleanUp(sql: Sql, now: number): Promise<void> {
       WHERE accepted_at_ms < ${now - 2 * CLOCK_TOLERANCE_MS}`;
     await tx`DELETE FROM device_registrations
       WHERE registered_at_ms <= ${now - REGISTRATION_WINDOW_MS}`;
+    // These count for the limit only while they are newer than this (SYNC-378.1).
+    await tx`DELETE FROM group_creations
+      WHERE created_at_ms <= ${now - GROUP_CREATION_WINDOW_MS}`;
     // Before the groups' lock: a finish holds its transfer's lock while it waits for
     // its groups. Deleting a transfer deletes its groups and events. Two statements: a
     // finish that commits while the first waits for its row is not judged again with

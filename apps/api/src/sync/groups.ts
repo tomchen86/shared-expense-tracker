@@ -1,5 +1,7 @@
 import {
   GROUP_CONTENT_LIMIT,
+  GROUP_CREATION_LIMIT,
+  GROUP_CREATION_WINDOW_MS,
   PAGE_CONTENT_LIMIT,
   PAGE_EVENT_LIMIT,
   type ContinueResponse,
@@ -12,6 +14,7 @@ import {
 } from '@shared-expense/domain/api';
 import type { ISql, TransactionSql } from 'postgres';
 import type { Sql } from '../database/connect';
+import { lockKey } from '../sharing/devices';
 import type { RoomNews } from './room-news';
 import { membersWithSnapshots } from './snapshots';
 
@@ -173,33 +176,80 @@ export const rotationNeeded = async (
   devices: await memberDevices(transaction, groupId),
 });
 
+// A device's creations of groups take turns on a lock of that device (SYNC-378.1). The
+// first key says what the second stands for: 1 to 3 are taken by `sharing/devices.ts` and
+// `sharing/transfers.ts`.
+const GROUP_CREATION_LOCKS = 4;
+
 /**
- * Creates the group with the device as its only member device (SYNC-45.1), or finds that
- * the device is a member device of it already and changes nothing (SYNC-46.1). Resolves
- * with whether the device is a member device of the group now: it is not when the group
- * is another device's (SYNC-47.1).
+ * Creates the group with the device as its only member device, and records that the
+ * device created a group (SYNC-45.2), or finds that the device is a member device of it
+ * already and changes nothing (SYNC-46.1). Resolves with nothing when the device is a
+ * member device of the group now, and otherwise with why it is not: the group is another
+ * device's (SYNC-47.2), or the device has created too many groups (SYNC-378.1). `now` is
+ * the API's time.
  */
-export async function createGroup(
+export function createGroup(
   sql: Sql,
   groupId: string,
   deviceId: string,
-): Promise<boolean> {
-  // One statement, so a group is never there without its member device. Requests that
-  // create one group together take turns on it: the rest wait until the first has
-  // committed, and then add nothing.
-  await sql`
-    WITH created AS (
-      INSERT INTO groups (id) VALUES (${groupId})
-      ON CONFLICT (id) DO NOTHING
-      RETURNING id
-    )
-    INSERT INTO group_members (group_id, device_id)
-    SELECT id, ${deviceId}::uuid FROM created`;
-  // A statement of its own, so that it sees what was committed while the first waited.
-  const [member] = await sql`
-    SELECT 1 FROM group_members
-    WHERE group_id = ${groupId} AND device_id = ${deviceId}`;
-  return member !== undefined;
+  now: number,
+): Promise<GroupRefusal | undefined> {
+  return sql.begin<GroupRefusal | undefined>(
+    'isolation level read committed',
+    async (transaction) => {
+      // Held until the transaction ends, so one device's creations run one after another:
+      // each counts the records that the ones before it committed, and no two count the
+      // same four and both add a fifth. It is this transaction's first lock and nothing
+      // else takes it, so no creation that waits for it holds what another waits for.
+      await transaction`
+        SELECT pg_advisory_xact_lock(${GROUP_CREATION_LOCKS}, ${lockKey(deviceId)})`;
+      // After the lock, so it sees the group that this device's request for the same ID
+      // committed meanwhile. A group that is there is never refused for the limit
+      // (SYNC-60.3).
+      const [group] = await transaction`
+        SELECT 1 FROM groups WHERE id = ${groupId}`;
+      if (!group) {
+        // The fifth newest record that still counts: while there is one, the device
+        // waits until that one is 24 hours old.
+        const [fifth] = await transaction<{ created_at_ms: string }[]>`
+          SELECT created_at_ms FROM group_creations
+          WHERE device_id = ${deviceId}
+            AND created_at_ms > ${now - GROUP_CREATION_WINDOW_MS}
+          ORDER BY created_at_ms DESC
+          OFFSET ${GROUP_CREATION_LIMIT - 1} LIMIT 1`;
+        if (fifth) {
+          return {
+            error: 'too-many-groups',
+            // Never more than the phone takes for a wait (SYNC-62.3), also when a
+            // record is ahead of this request's time.
+            retryAfterMs: Math.min(
+              Number(fifth.created_at_ms) + GROUP_CREATION_WINDOW_MS - now,
+              GROUP_CREATION_WINDOW_MS,
+            ),
+          };
+        }
+        // One statement, so a group is never there without its member device and its
+        // record. Two devices that create one group together take turns on it: the
+        // second waits until the first has committed, and then adds nothing.
+        await transaction`
+          WITH created AS (
+            INSERT INTO groups (id) VALUES (${groupId})
+            ON CONFLICT (id) DO NOTHING
+            RETURNING id
+          ), member AS (
+            INSERT INTO group_members (group_id, device_id)
+            SELECT id, ${deviceId}::uuid FROM created
+          )
+          INSERT INTO group_creations (device_id, created_at_ms)
+          SELECT ${deviceId}::uuid, ${now}::bigint FROM created`;
+      }
+      // A statement of its own, so that it sees what was committed while the last waited.
+      return (await isMemberDevice(transaction, groupId, deviceId))
+        ? undefined
+        : { error: 'not-a-member' };
+    },
+  ) as Promise<GroupRefusal | undefined>;
 }
 
 /**
@@ -287,7 +337,7 @@ export async function storeLockedGroupEvents(
 
   const fresh = events.filter(({ id }) => !sequences.has(id));
   if (fresh.length > 0) {
-    // Nothing new is stored under the key a device that left knows (SYNC-60.2).
+    // Nothing new is stored under the key a device that left knows (SYNC-60.3).
     if (group.rotation_needed) return rotationNeeded(transaction, groupId);
     if (epoch !== Number(group.epoch)) {
       return { error: 'epoch', epoch: Number(group.epoch) };

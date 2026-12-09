@@ -7,6 +7,7 @@ import {
   categoryNameKey,
   currencyDecimals,
   formatAmount,
+  formatCurrency,
   isLocalDate,
   merchantCategory,
   parseAmount,
@@ -26,6 +27,7 @@ import {
   type GroupMember,
 } from '../groups';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
+import { useDisplayLocale } from '../ui/use-display-locale';
 import { SyncEventTooLargeError, unstampedExpenseUnits } from '../sync/records';
 import {
   ArchivedExpenseError,
@@ -40,6 +42,13 @@ import {
   type Store,
 } from './expenses';
 import { normalizeAmount } from './list-filter';
+import {
+  holdsNoAmount,
+  paidTotal,
+  payerPayments,
+  storedPayers,
+  type PayerDraft,
+} from './payer-amounts';
 
 export interface LoadedForm {
   categories: Category[];
@@ -73,9 +82,13 @@ export function useExpenseFormData(
       // The form edits no expense that is in the trash.
       const { expense, units } =
         toEdit?.expense.trashOrder === undefined ? { ...toEdit } : {};
-      const formerMembers = expense
-        ? await listFormerMembers(database, expense.spaceId)
-        : [];
+      // Of every group: New Expense names a payer who left its group while it was open
+      // by their stored name too (LEDGER-47.2, LEDGER-249.1).
+      const formerMembers = (
+        await Promise.all(
+          groups.map((group) => listFormerMembers(database, group.id)),
+        )
+      ).flat();
       return {
         categories,
         expense,
@@ -131,11 +144,19 @@ export function useExpenseForm({
 }: ExpenseFormProps) {
   const database = useLocalDatabase();
   const identity = useLocalIdentity();
+  const locale = useDisplayLocale();
   const groupLocked = !!expense && expense.spaceId !== identity.personalSpaceId;
   const today = toLocalDate(
     new Date(),
     Intl.DateTimeFormat().resolvedOptions().timeZone,
   );
+  /** You as the only payer of a group's expense (LEDGER-50.2), or nobody outside a group. */
+  function yourPayer(groupId: string | undefined): PayerDraft[] {
+    const yours = groups
+      .find((item) => item.id === groupId)
+      ?.members.find((member) => member.userId === identity.userId);
+    return yours ? [{ id: yours.id, paid: '' }] : [];
+  }
   const [initial] = useState(() => {
     const groupId = groupLocked ? expense.spaceId : initialGroupId;
     const spaceId = groupId ?? identity.personalSpaceId;
@@ -147,7 +168,11 @@ export function useExpenseForm({
     return {
       split: !!groupId,
       groupId,
-      payerId: groupLocked ? expense.payments[0].participant : undefined,
+      // The payers in the order they pay, each with the text of their amount field
+      // (LEDGER-48.3, LEDGER-249.1).
+      payers: groupLocked
+        ? storedPayers(expense.payments, expense.amountMinor, expense.currency)
+        : yourPayer(groupId),
       participants: groupLocked
         ? expense.shares.map((share) => share.participant)
         : ([] as string[]),
@@ -173,6 +198,12 @@ export function useExpenseForm({
     units: units ?? (groupLocked ? unstampedExpenseUnits(expense) : undefined),
   }));
   type Draft = typeof initial;
+  const amountOf = (draft: Draft) =>
+    parseAmount(normalizeAmount(draft.amount), initial.currency);
+  /** What each payer paid when the form opened: nothing while New Expense has no amount. */
+  const [openedPayments] = useState(() =>
+    payerPayments(amountOf(initial), initial.payers, initial.currency),
+  );
   const [form, setForm] = useState(initial);
   // What the form holds now, which Add and Save save. `form` can be older: when the
   // phone is busy, the keys typed or the choice made just before Add or Save reach
@@ -194,6 +225,20 @@ export function useExpenseForm({
     };
   }, []);
 
+  // A former member among the people who pay or share the expense locks its money
+  // (LEDGER-60.2). A stored payment of 0 makes nobody a payer (LEDGER-55.2).
+  const financialLocked =
+    groupLocked &&
+    [
+      ...expense.payments.filter((payment) => payment.amountMinor !== 0),
+      ...expense.shares,
+    ].some(
+      (share) =>
+        !groups
+          .find((item) => item.id === expense.spaceId)
+          ?.members.some((member) => member.id === share.participant),
+    );
+
   /** What `draft` makes of the form: its space and category, whether it changed, and whether it can be saved. */
   function derive(draft: Draft) {
     const spaceId = draft.groupId ?? identity.personalSpaceId;
@@ -203,6 +248,8 @@ export function useExpenseForm({
     const category =
       spaceCategories.find((item) => item.id === draft.categoryId) ??
       spaceCategories.find(isUncategorizedCategory)!;
+    const amountMinor = amountOf(draft);
+    const payments = payerPayments(amountMinor, draft.payers, initial.currency);
     const dirty =
       draft.amount.trim() !== initial.amount.trim() ||
       draft.title.trim() !== initial.title.trim() ||
@@ -212,30 +259,84 @@ export function useExpenseForm({
       draft.date !== initial.date ||
       draft.split !== initial.split ||
       draft.groupId !== initial.groupId ||
-      draft.payerId !== initial.payerId ||
+      draft.payers.length !== initial.payers.length ||
+      draft.payers.some(
+        (payer) => !initial.payers.some((first) => first.id === payer.id),
+      ) ||
+      // Who pays how much, however it is typed (LEDGER-59.2).
+      holdsNoAmount(draft.payers, initial.currency) ||
+      !!payments?.some(
+        ({ participant, amountMinor: paid }) =>
+          paid !==
+          openedPayments?.find((first) => first.participant === participant)!
+            .amountMinor,
+      ) ||
       draft.participants.length !== initial.participants.length ||
       draft.participants.some((id) => !initial.participants.includes(id));
-    const amountMinor = parseAmount(
-      normalizeAmount(draft.amount),
-      initial.currency,
-    );
+    // While the money is locked, a save keeps the stored amount, payments and shares, so
+    // nothing typed for them holds it back (LEDGER-60.2).
+    const savedAmountMinor = financialLocked
+      ? expense.amountMinor
+      : amountMinor;
     const canSave =
       dirty &&
       !!draft.title.trim() &&
-      amountMinor !== undefined &&
-      (!draft.split ||
-        (!!draft.groupId && !!draft.payerId && draft.participants.length > 0));
-    return { spaceId, spaceCategories, category, dirty, amountMinor, canSave };
+      savedAmountMinor !== undefined &&
+      (financialLocked ||
+        !draft.split ||
+        (!!draft.groupId &&
+          draft.participants.length > 0 &&
+          // Somebody pays, and what they pay adds up to the amount (LEDGER-53.1, LEDGER-251.1).
+          !!payments &&
+          paidTotal(payments) === amountMinor));
+    return {
+      spaceId,
+      spaceCategories,
+      category,
+      dirty,
+      amountMinor,
+      savedAmountMinor,
+      payments,
+      canSave,
+    };
   }
 
-  const { spaceId, spaceCategories, category, dirty, canSave } = derive(form);
+  const {
+    spaceId,
+    spaceCategories,
+    category,
+    dirty,
+    amountMinor,
+    payments,
+    canSave,
+  } = derive(form);
   const group = groups.find((item) => item.id === form.groupId);
   const members = group?.members ?? [];
-  const financialLocked =
-    groupLocked &&
-    [...expense.payments, ...expense.shares].some(
-      (share) => !members.some((member) => member.id === share.participant),
-    );
+  const memberName = (member: GroupMember) =>
+    member.name + (member.userId === identity.userId ? ' (You)' : '');
+  // A payer's name on the form. One who left the group while New Expense was open is
+  // in neither list, and keeps the ID.
+  const payerNames = new Map(form.payers.map(({ id }) => [id, id]));
+  for (const member of [...members, ...formerMembers])
+    payerNames.set(member.id, memberName(member));
+  // The payers as the form names them, each with what their empty field hints: what they
+  // pay now (LEDGER-249.1).
+  const payers = form.payers.map(({ id, paid }, index) => ({
+    id,
+    name: payerNames.get(id)!,
+    paid,
+    hint:
+      paid === '' && payments
+        ? formatAmount(payments[index].amountMinor, initial.currency)
+        : undefined,
+  }));
+  // By how much what the payers pay misses the amount (LEDGER-251.1).
+  const paidOff =
+    payments && form.payers.length > 1 ? paidTotal(payments) - amountMinor! : 0;
+  const paidNotice =
+    paidOff === 0
+      ? undefined
+      : `The amounts paid are ${formatCurrency(Math.abs(paidOff), initial.currency, locale)} ${paidOff < 0 ? 'short' : 'over'}.`;
 
   function change(key: 'amount' | 'title' | 'note' | 'date', value: string) {
     if (savingRef.current) return;
@@ -332,7 +433,7 @@ export function useExpenseForm({
       categoryId: matching.id,
       fallbackCategoryId: matching.id,
       follows,
-      payerId: undefined,
+      payers: yourPayer(groupId),
       participants: [],
     };
     if (follows) next.categoryId = categoryForTitle(next).id;
@@ -345,9 +446,33 @@ export function useExpenseForm({
     if (!enabled) chooseGroup();
   }
 
-  function choosePayer(payerId: string) {
+  /**
+   * Adds a member at the end of the payers, or takes a payer out with what was typed for
+   * them; what was typed for the payer left alone goes too (LEDGER-48.3, LEDGER-249.1).
+   */
+  function togglePayer(id: string) {
     if (savingRef.current || financialLocked) return;
-    update((previous) => ({ ...previous, payerId }));
+    update((previous) => {
+      const others = previous.payers.filter((payer) => payer.id !== id);
+      const payers =
+        others.length < previous.payers.length
+          ? others
+          : [...previous.payers, { id, paid: '' }];
+      return {
+        ...previous,
+        payers: payers.length === 1 ? [{ id: payers[0].id, paid: '' }] : payers,
+      };
+    });
+  }
+
+  function changePaid(id: string, paid: string) {
+    if (savingRef.current || financialLocked) return;
+    update((previous) => ({
+      ...previous,
+      payers: previous.payers.map((payer) =>
+        payer.id === id ? { id, paid } : payer,
+      ),
+    }));
   }
 
   function toggleParticipant(id: string) {
@@ -403,9 +528,13 @@ export function useExpenseForm({
       closingRef.current ||
       savingRef.current ||
       !latest.canSave ||
-      latest.amountMinor === undefined
+      latest.savedAmountMinor === undefined
     )
       return;
+    // A payer who pays 0 is not stored (LEDGER-54.2). Locked money is kept as it is stored.
+    const paid = (financialLocked ? expense.payments : latest.payments!).filter(
+      (payment) => payment.amountMinor !== 0,
+    );
     savingRef.current = true;
     setSaving(true);
     try {
@@ -425,7 +554,7 @@ export function useExpenseForm({
         identity,
         {
           title: draft.title,
-          amountMinor: latest.amountMinor,
+          amountMinor: latest.savedAmountMinor,
           currency: initial.currency,
           date: draft.date,
           categoryId,
@@ -440,7 +569,7 @@ export function useExpenseForm({
         draft.split
           ? {
               groupId: draft.groupId!,
-              payerId: draft.payerId!,
+              payments: paid,
               participants: draft.participants,
             }
           : undefined,
@@ -483,23 +612,22 @@ export function useExpenseForm({
     groups,
     group,
     members,
-    payer: [...members, ...formerMembers].find(
-      (member) => member.id === form.payerId,
-    ),
+    payers,
+    paidNotice,
     category,
     spaceCategories,
     recentStores,
     groupLocked,
     financialLocked,
-    memberName: (member: GroupMember) =>
-      member.name + (member.userId === identity.userId ? ' (You)' : ''),
+    memberName,
     change,
     chooseCategory,
     chooseStore,
     changeDate,
     chooseGroup,
     changeSplit,
-    choosePayer,
+    togglePayer,
+    changePaid,
     toggleParticipant,
     addCategory,
     close,

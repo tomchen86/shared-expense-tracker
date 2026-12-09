@@ -1574,8 +1574,8 @@ describe('SYNC-57.3', () => {
   });
 });
 
-describe('SYNC-60.2', () => {
-  test('[SYNC-60.2] reports that the group needs a rotation before the key epoch and a full group, and a cursor past the last number before that', async () => {
+describe('SYNC-60.3', () => {
+  test('[SYNC-60.3] reports that the group needs a rotation before the key epoch and a full group, and a cursor past the last number before that', async () => {
     const [taylor, casey] = await threeInBrisbane();
     const last = await fillBrisbane(taylor);
     expectLeft(await leave(casey, BRISBANE), casey);

@@ -169,7 +169,7 @@ test('[LEDGER-131.1] opens the currencies in a sheet titled Currency with Cancel
   expect(cardTitles()).toEqual(['Ramen']);
 });
 
-test("[LEDGER-131.1] [GROUPS-61.6] opens the payers in a sheet titled Paid by on Android, and lists what the ones chosen paid on the group's screen", async () => {
+test("[LEDGER-131.1] [GROUPS-61.7] opens the payers in a sheet titled Paid by on Android, and lists what the ones chosen paid on the group's screen", async () => {
   await startWithGroups({ Brisbane: ['Casey'] });
   await addGroupExpense({
     group: 'Brisbane',

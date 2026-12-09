@@ -306,13 +306,13 @@ describe('SYNC-53.1', () => {
   });
 });
 
-describe('SYNC-62.2', () => {
+describe('SYNC-62.3', () => {
   describe('what the API answers once a group is created', () => {
-    test('[SYNC-62.2] is the group ID alone', () => {
+    test('[SYNC-62.3] is the group ID alone', () => {
       expect(isCreateGroupResponse({ groupId: BRISBANE })).toBe(true);
     });
 
-    test('[SYNC-62.2] is nothing else', () => {
+    test('[SYNC-62.3] is nothing else', () => {
       for (const value of [
         ...NOT_OBJECTS,
         {},
@@ -334,7 +334,7 @@ describe('SYNC-62.2', () => {
       ...fields,
     });
 
-    test('[SYNC-62.2] is one ID and one sequence number for each event, however many and whatever the numbers', () => {
+    test('[SYNC-62.3] is one ID and one sequence number for each event, however many and whatever the numbers', () => {
       expect(isUploadEventsResponse({ events: [stored()] })).toBe(true);
       expect(isUploadEventsResponse({ events: [] })).toBe(true);
       expect(
@@ -352,7 +352,7 @@ describe('SYNC-62.2', () => {
       ).toBe(true);
     });
 
-    test('[SYNC-62.2] is nothing else', () => {
+    test('[SYNC-62.3] is nothing else', () => {
       for (const value of [
         ...NOT_OBJECTS,
         {},
@@ -387,14 +387,14 @@ describe('SYNC-62.2', () => {
       );
     const page = (events: unknown, more: unknown = false) => ({ events, more });
 
-    test('[SYNC-62.2] is a list of events, which may be empty, and whether more follow', () => {
+    test('[SYNC-62.3] is a list of events, which may be empty, and whether more follow', () => {
       expect(isEventsPageResponse(page([]))).toBe(true);
       expect(isEventsPageResponse(page([], true))).toBe(true);
       expect(isEventsPageResponse(page([relayed()]))).toBe(true);
       expect(isEventsPageResponse(page([relayed()], true))).toBe(true);
     });
 
-    test('[SYNC-62.2] has events whose sequence numbers follow one another, from any number', () => {
+    test('[SYNC-62.3] has events whose sequence numbers follow one another, from any number', () => {
       expect(
         isEventsPageResponse(
           page([
@@ -429,7 +429,7 @@ describe('SYNC-62.2', () => {
       ).toBe(false);
     });
 
-    test('[SYNC-62.2] takes every value an event can be relayed with', () => {
+    test('[SYNC-62.3] takes every value an event can be relayed with', () => {
       for (const fields of [
         { sequence: LARGEST_INTEGER },
         { epoch: 2 },
@@ -444,7 +444,7 @@ describe('SYNC-62.2', () => {
       }
     });
 
-    test('[SYNC-62.2] is nothing else', () => {
+    test('[SYNC-62.3] is nothing else', () => {
       for (const value of [
         ...NOT_OBJECTS,
         {},
@@ -462,7 +462,7 @@ describe('SYNC-62.2', () => {
       }
     });
 
-    test('[SYNC-62.2] has no event with a key missing, a key too many, or a value of another kind', () => {
+    test('[SYNC-62.3] has no event with a key missing, a key too many, or a value of another kind', () => {
       const wrong: unknown[] = [
         ...[
           'id',
@@ -497,7 +497,7 @@ describe('SYNC-62.2', () => {
   });
 
   describe("one of the event API's own refusals", () => {
-    test('[SYNC-62.2] is its reason, and for a key epoch also the epoch of the group; each has its status', () => {
+    test('[SYNC-62.3] is its reason, and for a key epoch also the epoch of the group; each has its status', () => {
       expect(isGroupRefusal({ error: 'not-a-member' })).toBe(true);
       expect(isGroupRefusal({ error: 'group-full' })).toBe(true);
       expect(isGroupRefusal({ error: 'epoch', epoch: 1 })).toBe(true);
@@ -509,10 +509,34 @@ describe('SYNC-62.2', () => {
         epoch: 409,
         'group-full': 413,
         'rotation-needed': 409,
+        'too-many-groups': 429,
       });
     });
 
-    test('[SYNC-62.2] is a rotation that is needed, with the member devices of the group in order', () => {
+    test('[SYNC-62.3] is too many groups, with how long to wait: 1 to 86,400,000 milliseconds', () => {
+      for (const retryAfterMs of [1, 86_390_000, 86_400_000]) {
+        expect(isGroupRefusal({ error: 'too-many-groups', retryAfterMs })).toBe(
+          true,
+        );
+      }
+    });
+
+    test('[SYNC-62.3] is no refusal for too many groups without such a wait', () => {
+      for (const value of [
+        { error: 'too-many-groups' },
+        ...[0, -1, 1.5, 86_400_001, '1000', null].map((retryAfterMs) => ({
+          error: 'too-many-groups',
+          retryAfterMs,
+        })),
+        { error: 'too-many-groups', retryAfterMs: 1000, epoch: 1 },
+        { error: 'too-many-groups ', retryAfterMs: 1000 },
+        { error: 'too-many-requests', retryAfterMs: 1000 },
+      ]) {
+        expect(isGroupRefusal(value)).toBe(false);
+      }
+    });
+
+    test('[SYNC-62.3] is a rotation that is needed, with the member devices of the group in order', () => {
       expect(
         isGroupRefusal({ error: 'rotation-needed', devices: [DEVICES[0]] }),
       ).toBe(true);
@@ -521,7 +545,7 @@ describe('SYNC-62.2', () => {
       ).toBe(true);
     });
 
-    test('[SYNC-62.2] is no rotation that is needed without such a list', () => {
+    test('[SYNC-62.3] is no rotation that is needed without such a list', () => {
       const [first, second] = DEVICES;
       for (const value of [
         { error: 'rotation-needed' },
@@ -540,7 +564,7 @@ describe('SYNC-62.2', () => {
       }
     });
 
-    test('[SYNC-62.2] is nothing else', () => {
+    test('[SYNC-62.3] is nothing else', () => {
       for (const value of [
         ...NOT_OBJECTS,
         {},

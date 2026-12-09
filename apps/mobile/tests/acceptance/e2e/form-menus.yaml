@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: "[LEDGER-100.1] The form's lists are system menus, one choice closes them, Split between stays open, a press outside only closes them, and the keyboard stays"
+name: "[LEDGER-100.2] The form's lists are system menus, one choice closes the category list, Who Paid? and Split between stay open, a press outside only closes them, and the keyboard stays"
 ---
 - runFlow:
     file: common/launch-with-seed.yaml
@@ -42,6 +42,35 @@ name: "[LEDGER-100.1] The form's lists are system menus, one choice closes them,
     # The last row of the form never reaches the center, so Maestro swipes a
     # few more times first, which can outlast the default 20 s.
     timeout: 60000
+# Who Paid? stays open while payers are chosen and taken out. It ends with you alone again, so
+# no payer's amount field moves the rows that the presses further down find by their place.
+- tapOn: Paid by, Taylor \(You\)
+- waitForAnimationToEnd
+- assertVisible:
+    text: Taylor \(You\)
+    selected: true
+- tapOn: Casey
+- waitForAnimationToEnd
+- assertVisible:
+    text: Casey
+    selected: true
+- assertVisible:
+    text: Taylor \(You\)
+    selected: true
+- takeScreenshot: who-paid-menu
+- tapOn: Casey
+- waitForAnimationToEnd
+- assertNotVisible:
+    text: Casey
+    selected: true
+- assertVisible:
+    text: Taylor \(You\)
+    selected: true
+- tapOn:
+    point: 3%,50%
+- waitForAnimationToEnd
+- assertVisible: Paid by, Taylor \(You\)
+- assertNotVisible: Casey
 # Split between stays open while people are chosen.
 - tapOn: Split between, Choose people
 - waitForAnimationToEnd

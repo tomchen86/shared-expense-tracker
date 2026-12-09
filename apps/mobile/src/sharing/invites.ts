@@ -28,7 +28,14 @@ import {
 import { refreshInviteCard } from './refresh-invite-card';
 
 export type InviteResult =
-  Invite | 'offline' | 'unavailable' | 'exists' | 'error' | 'members' | 'size';
+  | Invite
+  | 'offline'
+  | 'unavailable'
+  | 'exists'
+  | 'error'
+  | 'members'
+  | 'size'
+  | 'groups';
 const preparing = new WeakMap<Database, Map<string, Promise<InviteResult>>>();
 
 class InviteLimit extends Error {
@@ -145,6 +152,7 @@ export function prepareInvite(
         )
           return 'unavailable';
         if (error.reason === 'invite-exists') return 'exists';
+        if (error.reason === 'too-many-groups') return 'groups';
       }
       return 'error';
     })
