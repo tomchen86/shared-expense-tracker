@@ -1697,7 +1697,7 @@ describe('SHARING-289.4', () => {
     await expectDeleted(['You paid Taylor']);
   });
 
-  test('[SHARING-289.4] [LEDGER-354.3] [SHARING-226.3] keeps the repayment this phone recorded in the copy and never sent when the snapshot replaces it, asks nothing for it, and leaves it with no record and no event, for a later sync to send', async () => {
+  test('[SHARING-289.4] [LEDGER-354.3] [SHARING-226.3] keeps the repayment this phone recorded in the copy and never sent when the snapshot replaces it, asks nothing for it, and writes its first event once the sync after the rejoin has downloaded', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -1739,17 +1739,52 @@ describe('SHARING-289.4', () => {
       expect(repaymentRowTitles('Brisbane')).toEqual(['You paid Taylor']),
     );
     // The snapshot did not hold it, and the event the copy never sent went with the copy's
-    // other events: it is a repayment only this phone holds, which a sync sends once it
-    // has downloaded (SYNC-427.1). No download succeeds here, so nothing is written.
-    expect(await unsentEvents()).toEqual([]);
+    // other events: it is a repayment only this phone holds. The API answers this member's
+    // download with an empty page, so the sync after the rejoin writes its first event
+    // (SYNC-427.1): its own values, three units, no base. The API takes no upload here.
+    const [{ id, date, amountMinor, currency, payer, receiver }] = recorded;
+    const first = {
+      version: 1,
+      stamp: expect.anything(),
+      type: 'repayment',
+      id,
+      units: {
+        date: { value: date },
+        money: { value: { amountMinor, currency, payer, receiver } },
+        trashed: { value: false },
+      },
+    };
+    await comesBack();
+    await waitFor(async () =>
+      expect((await unsentEvents()).map(({ content }) => content)).toEqual([
+        first,
+      ]),
+    );
+    const [{ content }] = await unsentEvents();
+    const { stamp } = content as { stamp: unknown };
     expect(
       (await snapshotRecords(appDatabase(), BRISBANE_ID)).filter(
         ({ type }) => type === 'repayment',
       ),
-    ).toEqual([]);
+    ).toEqual([
+      expect.objectContaining({
+        id,
+        units: {
+          date: { value: date, stamp },
+          money: {
+            value: { amountMinor, currency, payer, receiver },
+            stamp,
+          },
+          trashed: { value: false, stamp },
+        },
+      }),
+    ]);
+    // Written once: the next sync writes nothing more, and the repayment is as it was.
     await comesBack();
     await settle();
-    expect(await unsentEvents()).toEqual([]);
+    expect((await unsentEvents()).map((event) => event.content)).toEqual([
+      first,
+    ]);
     expect(await listRepayments(appDatabase(), BRISBANE_ID)).toEqual(recorded);
   });
 

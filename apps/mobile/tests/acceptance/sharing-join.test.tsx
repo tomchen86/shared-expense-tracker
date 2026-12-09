@@ -1133,6 +1133,46 @@ describe('SHARING-226.3', () => {
     expect(joinLines()).toContain(WAITING);
   });
 
+  test('[SHARING-226.3] sends the request without asking when all the read-only copy never sent is the change of a repayment that has no first event: one stored with no record, whose amount was changed before the phone synced', async () => {
+    await startAt({ Brisbane: ['Casey', 'Blake'] });
+    await share('Brisbane');
+    const brisbane = await groupId('Brisbane');
+    goOffline();
+    await tapTab('Groups');
+    // As a build from before repayments synced left it: stored, with no record and no event.
+    const stored = await repays(brisbane, 'Casey', '20');
+    await appDatabase().run(
+      "DELETE FROM sync_outbox WHERE json_extract(content, '$.id') = ?",
+      [stored],
+    );
+    await appDatabase().run(
+      "DELETE FROM sync_records WHERE type = 'repayment' AND id = ?",
+      [stored],
+    );
+    await pushEditRepayment(stored);
+    await fillRepayment({ amount: '30' });
+    await pressInRepayment('Save');
+    await expectRepaymentFormClosed();
+    goOnline();
+    await becomesACopy('Brisbane');
+    // Only the change of the amount waits: the repayment was never sent, in any part.
+    expect(await readOnlyCopyOf(appDatabase(), brisbane)).toMatchObject({
+      unsent: 1,
+    });
+    const link = await othersInvite();
+    await tapTab('Settings');
+    await openLink(link);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    await pressInJoin('Casey');
+    const shown = alertsShown().length;
+
+    await send();
+
+    expect(alertsShown()).toHaveLength(shown);
+    expect(sendings()).toHaveLength(1);
+    expect(joinLines()).toContain(WAITING);
+  });
+
   test('[SHARING-226.3] counts, among what the read-only copy never sent, the change of a repayment the group has and the other changes, and not the events of a repayment that was never sent', async () => {
     await startAt({ Brisbane: ['Casey', 'Blake'] });
     await share('Brisbane');

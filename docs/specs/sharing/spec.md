@@ -4713,7 +4713,7 @@ WHILE Join Group 顯示手機上的一個申請，the mobile app SHALL 照它的
 
 ### Requirement: SHARING-226.3 手機上有這個群組的副本時，送出申請之前先確認
 
-WHILE Join Group 顯示一個邀請的表單，而這支手機有這個群組的副本，the mobile app SHALL 照常顯示表單（SHARING-125.2）。這個群組的副本，是這支手機上一個群組，名片上有一位成員的成員 ID 是它的成員或前成員的成員 ID，有兩種：唯讀副本（sync）；和這支手機自己的一份，也就是不是共同帳本的群組，例如匯入過那個群組變成共同帳本之前的匯出檔（backup）。WHEN 使用者在表單按「Send Request」，而它沒有被 SHARING-127.1 或 SHARING-128.1 擋下，這支手機也不是授權失效（授權失效的手機先照 SHARING-321.1 換一個新的裝置身分，之後才到這裡），the mobile app SHALL 在下面兩種情況先跳出提示框，不存申請，不發出網路請求。副本是這支手機自己的一份時，標題「Replace Your Copy?」，訊息「This phone has its own copy of <群組名稱>. If your request is approved, the group's version replaces it, and anything changed only in your copy will be lost. To keep it, export your data first.」，群組名稱是表單上的。副本是唯讀副本，而且有會遺失的待上傳事件時，標題「Replace This Copy?」，訊息是「If your request is approved, the group's version replaces the read-only copy on this phone.」、一個空格，再接：一個時「1 change made on this phone was never sent to the group and will be lost.」，其他時候「<個數> changes made on this phone were never sent to the group and will be lost.」。個數是這個副本會遺失的待上傳事件的個數，也就是它的待上傳事件扣掉沒送出過的還款的：一筆還款的第一個事件（sync 的 SYNC-421.1、SYNC-427.1）還在待上傳的事件裡時，指著這筆還款的待上傳事件——那個事件，和之後修改、刪除、還原它的——都不算，因為被同意之後這筆還款整筆留著，之後送出（ledger 的 LEDGER-354.3）；指著已經送出過的還款的待上傳事件照算，那些變更會不在；其他紀錄的待上傳事件都算。唯讀副本的橫幅上的個數不扣（groups 的 GROUPS-155.4）。按鈕都是「Cancel」和「Send Request」。按「Send Request」才照 SHARING-134.2 存下申請並送出；按「Cancel」關閉提示框，表單、名字欄位和選著的那一列都不變，Android 上按返回鍵或點提示框外面也一樣。唯讀副本沒有會遺失的待上傳事件時不問，直接照 SHARING-134.2：它有的，群組都有，或被同意之後還留著。不論問了沒有，存下的申請都記著這個副本的群組 ID，重新啟動 app 之後還記著：被同意時，只有它可以被取代（SHARING-217.2、SHARING-289.4）。這支手機自己的一份每次都問，也不寫筆數：送出時還沒有群組的版本，手機 app 不知道哪些東西只有這一份有。替還沒送出的申請按「Try Again」（SHARING-139.2），和替要重選的申請再按「Send Request」（SHARING-212.2）時不再問。副本在被同意、匯入快照的那一刻才被取代（SHARING-289.4），在那之前都不變。名片上的成員是這支手機上一個不是唯讀副本的共同帳本的成員或前成員時，照 SHARING-130.2 打開那個群組。
+WHILE Join Group 顯示一個邀請的表單，而這支手機有這個群組的副本，the mobile app SHALL 照常顯示表單（SHARING-125.2）。這個群組的副本，是這支手機上一個群組，名片上有一位成員的成員 ID 是它的成員或前成員的成員 ID，有兩種：唯讀副本（sync）；和這支手機自己的一份，也就是不是共同帳本的群組，例如匯入過那個群組變成共同帳本之前的匯出檔（backup）。WHEN 使用者在表單按「Send Request」，而它沒有被 SHARING-127.1 或 SHARING-128.1 擋下，這支手機也不是授權失效（授權失效的手機先照 SHARING-321.1 換一個新的裝置身分，之後才到這裡），the mobile app SHALL 在下面兩種情況先跳出提示框，不存申請，不發出網路請求。副本是這支手機自己的一份時，標題「Replace Your Copy?」，訊息「This phone has its own copy of <群組名稱>. If your request is approved, the group's version replaces it, and anything changed only in your copy will be lost. To keep it, export your data first.」，群組名稱是表單上的。副本是唯讀副本，而且有會遺失的待上傳事件時，標題「Replace This Copy?」，訊息是「If your request is approved, the group's version replaces the read-only copy on this phone.」、一個空格，再接：一個時「1 change made on this phone was never sent to the group and will be lost.」，其他時候「<個數> changes made on this phone were never sent to the group and will be lost.」。個數是這個副本會遺失的待上傳事件的個數，也就是它的待上傳事件扣掉沒送出過的還款的。沒送出過的還款，是這支手機替它寫的事件每一個都還在待上傳的事件裡、本機資料替它記著的單位也都是那些事件寫下的還款，沒有任何單位來自收到的事件、快照或群組變成共同帳本的時候（sync 的 SYNC-420.1）：記下之後還沒送出的（SYNC-421.1），和紀錄還缺單位、只有這支手機沒送出的變更的（SYNC-427.1），它不一定有第一個事件。指著它的待上傳事件——記下它的，和修改、刪除、還原它的（SYNC-422.1、SYNC-423.1）——都不算，因為被同意之後這筆還款整筆留著，之後送出（ledger 的 LEDGER-354.3）；指著其他還款的待上傳事件照算，那些變更會不在；其他紀錄的待上傳事件都算。唯讀副本的橫幅上的個數不扣（groups 的 GROUPS-155.4）。按鈕都是「Cancel」和「Send Request」。按「Send Request」才照 SHARING-134.2 存下申請並送出；按「Cancel」關閉提示框，表單、名字欄位和選著的那一列都不變，Android 上按返回鍵或點提示框外面也一樣。唯讀副本沒有會遺失的待上傳事件時不問，直接照 SHARING-134.2：它有的，群組都有，或被同意之後還留著。不論問了沒有，存下的申請都記著這個副本的群組 ID，重新啟動 app 之後還記著：被同意時，只有它可以被取代（SHARING-217.2、SHARING-289.4）。這支手機自己的一份每次都問，也不寫筆數：送出時還沒有群組的版本，手機 app 不知道哪些東西只有這一份有。替還沒送出的申請按「Try Again」（SHARING-139.2），和替要重選的申請再按「Send Request」（SHARING-212.2）時不再問。副本在被同意、匯入快照的那一刻才被取代（SHARING-289.4），在那之前都不變。名片上的成員是這支手機上一個不是唯讀副本的共同帳本的成員或前成員時，照 SHARING-130.2 打開那個群組。
 
 #### Scenario: 這支手機自己的一份
 
@@ -4749,6 +4749,11 @@ WHILE Join Group 顯示一個邀請的表單，而這支手機有這個群組的
 
 - **WHEN** 唯讀副本 Brisbane 的待上傳事件只有兩個：成為唯讀副本之前記下的一筆還款的第一個事件，和之後刪除它的事件；打開 Brisbane 的新邀請的連結，按「Send Request」
 - **THEN** 沒有跳出提示框；API 收到送出申請的請求；Brisbane 的畫面的橫幅仍是「2 changes made on this phone were never sent to the group.」
+
+#### Scenario: 沒送出過的還款沒有第一個事件
+
+- **WHEN** 唯讀副本 Brisbane 存著一筆只記在這支手機上的還款，成為唯讀副本之前改過它的金額；副本的待上傳事件只有那一個，只帶金額那一組；打開 Brisbane 的新邀請的連結，按「Send Request」
+- **THEN** 沒有跳出提示框；API 收到送出申請的請求
 
 #### Scenario: 沒送出過的還款，和別的變更
 

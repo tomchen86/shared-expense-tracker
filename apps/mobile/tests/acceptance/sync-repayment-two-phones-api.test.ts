@@ -229,34 +229,35 @@ test('[SYNC-427.1] [SYNC-428.1] a repayment a phone stored before repayments syn
   expect(await unsent(a)).toEqual([]);
 });
 
-/** What the first event of the repayment `id` holds: Taylor pays Casey `amountMinor` USD, with no base. */
-const firstEvent = async (
-  phone: Phone,
-  id: string,
-  device: string,
-  amountMinor: number,
-  trashed: boolean,
-) => {
+/** What Taylor pays Casey in the money unit of a repayment event: `amountMinor` USD. */
+const moneyOf = async (phone: Phone, amountMinor: number) => {
   const ids = await memberIds(phone);
   return {
-    version: 1,
-    stamp: expect.objectContaining({ device }),
-    type: 'repayment',
-    id,
-    units: {
-      date: { value: '2026-10-30' },
-      money: {
-        value: {
-          amountMinor,
-          currency: 'USD',
-          payer: ids.Taylor,
-          receiver: ids.Casey,
-        },
-      },
-      trashed: { value: trashed },
-    },
+    amountMinor,
+    currency: 'USD',
+    payer: ids.Taylor,
+    receiver: ids.Casey,
   };
 };
+
+/** An event of the repayment `id` that `device` wrote, with these units and no others, none with a base. */
+const eventWith = (
+  id: string,
+  device: string,
+  units: Record<string, unknown>,
+) => ({
+  version: 1,
+  stamp: expect.objectContaining({ device }),
+  type: 'repayment',
+  id,
+  units: Object.fromEntries(
+    Object.entries(units).map(([unit, value]) => [unit, { value }]),
+  ),
+});
+
+/** The contents of the events the phone has not sent, oldest first. */
+const waitingOn = async (phone: Phone) =>
+  (await unsent(phone)).map(({ content }) => content);
 
 test('[SYNC-427.1] writes no event for a repayment stored before repayments synced while the download fails for lack of a network; writes it after a download, keeps it when the upload gets no answer, and sends that same event next', async () => {
   const { a, b, A, brisbane } = await start();
@@ -276,7 +277,11 @@ test('[SYNC-427.1] writes no event for a repayment stored before repayments sync
 
   const waiting = await unsent(a);
   expect(waiting.map(({ content }) => content)).toEqual([
-    await firstEvent(a, id, A, 5000, false),
+    eventWith(id, A, {
+      date: '2026-10-30',
+      money: await moneyOf(a, 5000),
+      trashed: false,
+    }),
   ]);
 
   await sync(a);
@@ -317,7 +322,11 @@ test("[SYNC-427.1] [SYNC-428.1] writes no new event for a repayment the API alre
   expect(await netsOf(a)).toEqual(await netsOf(b));
 });
 
-test('[SYNC-427.1] [SYNC-423.1] [SYNC-428.1] a repayment with no record that is deleted before the phone has synced reaches the other phone whole, in the trash on both', async () => {
+// A repayment with no record that is changed before the phone's first download: the change
+// writes only its own unit (SYNC-422.1, SYNC-423.1), and the sync writes the units the
+// record still lacks after it has downloaded (SYNC-427.1).
+
+test('[SYNC-427.1] [SYNC-423.1] [SYNC-428.1] a repayment with no record that is deleted before the phone has synced writes only the delete, then the date and the money after the download, and is whole and in the trash on both phones', async () => {
   const { a, b, A, brisbane } = await start();
   await repay(a, 'Taylor', 'Casey', 5000);
   const id = await onlyRepayment(a);
@@ -326,22 +335,35 @@ test('[SYNC-427.1] [SYNC-423.1] [SYNC-428.1] a repayment with no record that is 
 
   await trashRepayment(a, id);
 
-  expect((await unsent(a)).map(({ content }) => content)).toEqual([
-    await firstEvent(a, id, A, 5000, true),
+  const deleted = eventWith(id, A, { trashed: true });
+  expect(await waitingOn(a)).toEqual([deleted]);
+
+  // The download succeeds and the upload gets no answer: the rest is written and waits.
+  noAnswerTo('POST');
+  await trySync(a);
+
+  expect(await waitingOn(a)).toEqual([
+    deleted,
+    eventWith(id, A, {
+      date: '2026-10-30',
+      money: await moneyOf(a, 5000),
+    }),
   ]);
 
   await syncBoth(a, b);
 
-  expect((await storedEvents(brisbane)).slice(from)).toHaveLength(1);
+  expect((await storedEvents(brisbane)).slice(from)).toHaveLength(2);
+  expect(await unsent(a)).toEqual([]);
   expect(await syncedRepaymentsOf(b)).toEqual([
     expect.objectContaining({ id, amountMinor: 5000, trashed: true }),
   ]);
   expect(await syncedRepaymentsOf(a)).toEqual(await syncedRepaymentsOf(b));
   expect(await netsOf(a)).toEqual({ Taylor: -3334, Casey: 6668, Blake: -3334 });
   expect(await netsOf(a)).toEqual(await netsOf(b));
+  expect(await refusals(b)).toEqual([]);
 });
 
-test('[SYNC-427.1] [SYNC-422.1] [SYNC-428.1] a repayment with no record that is changed before the phone has synced reaches the other phone whole, with the new amount on both', async () => {
+test('[SYNC-427.1] [SYNC-422.1] [SYNC-428.1] a repayment with no record whose amount is changed before the phone has synced writes only the money, then the date and that it is not in the trash after the download, and has the new amount on both phones', async () => {
   const { a, b, A, brisbane } = await start();
   await repay(a, 'Taylor', 'Casey', 5000);
   const id = await onlyRepayment(a);
@@ -350,39 +372,123 @@ test('[SYNC-427.1] [SYNC-422.1] [SYNC-428.1] a repayment with no record that is 
 
   await changeRepayment(a, id, { amountMinor: 6000 });
 
-  expect((await unsent(a)).map(({ content }) => content)).toEqual([
-    await firstEvent(a, id, A, 6000, false),
+  const changed = eventWith(id, A, { money: await moneyOf(a, 6000) });
+  expect(await waitingOn(a)).toEqual([changed]);
+  // It is still the group's repayment on this phone, with the new amount.
+  expect(await netsOf(a)).toEqual({ Taylor: 2666, Casey: 668, Blake: -3334 });
+
+  noAnswerTo('POST');
+  await trySync(a);
+
+  expect(await waitingOn(a)).toEqual([
+    changed,
+    eventWith(id, A, { date: '2026-10-30', trashed: false }),
   ]);
 
   await syncBoth(a, b);
 
-  expect((await storedEvents(brisbane)).slice(from)).toHaveLength(1);
-  expect(await syncedRepaymentsOf(b)).toEqual([
-    expect.objectContaining({ id, amountMinor: 6000, trashed: false }),
+  expect((await storedEvents(brisbane)).slice(from)).toHaveLength(2);
+  expect(await repaymentsOf(b)).toEqual([
+    expect.objectContaining({
+      id,
+      date: '2026-10-30',
+      amountMinor: 6000,
+      trashed: false,
+      needsReview: false,
+    }),
   ]);
   expect(await syncedRepaymentsOf(a)).toEqual(await syncedRepaymentsOf(b));
   expect(await netsOf(b)).toEqual({ Taylor: 2666, Casey: 668, Blake: -3334 });
   expect(await netsOf(a)).toEqual(await netsOf(b));
 });
 
-test('[SYNC-427.1] [SYNC-423.1] [SYNC-428.1] a repayment with no record, in the trash, that is restored before the phone has synced reaches the other phone whole, counted on both', async () => {
-  const { a, b, A } = await start();
+test('[SYNC-427.1] [SYNC-423.1] [SYNC-428.1] a repayment with no record, in the trash, that is restored before the phone has synced writes only the restore, then the date and the money after the download, and is counted on both phones', async () => {
+  const { a, b, A, brisbane } = await start();
   await repay(a, 'Taylor', 'Casey', 5000);
   const id = await onlyRepayment(a);
   await trashRepayment(a, id);
   await asRecordedBeforeSync(a, id);
   expect(await unsent(a)).toEqual([]);
+  const from = (await storedEvents(brisbane)).length;
 
   await restoreRepayment(a, id);
 
-  expect((await unsent(a)).map(({ content }) => content)).toEqual([
-    await firstEvent(a, id, A, 5000, false),
+  const restored = eventWith(id, A, { trashed: false });
+  expect(await waitingOn(a)).toEqual([restored]);
+
+  noAnswerTo('POST');
+  await trySync(a);
+
+  expect(await waitingOn(a)).toEqual([
+    restored,
+    eventWith(id, A, {
+      date: '2026-10-30',
+      money: await moneyOf(a, 5000),
+    }),
   ]);
 
   await syncBoth(a, b);
 
+  expect((await storedEvents(brisbane)).slice(from)).toHaveLength(2);
+  expect(await syncedRepaymentsOf(b)).toEqual([
+    expect.objectContaining({ id, amountMinor: 5000, trashed: false }),
+  ]);
   expect(await syncedRepaymentsOf(a)).toEqual(await syncedRepaymentsOf(b));
   expect(await netsOf(b)).toEqual({ Taylor: 1666, Casey: 1668, Blake: -3334 });
+  expect(await netsOf(a)).toEqual(await netsOf(b));
+});
+
+test("[SYNC-427.1] [SYNC-422.1] [SYNC-428.1] a phone back on an old backup that changes only the date of a repayment before it downloads keeps the other phone's amount and delete of it: both end with its date, that amount, in the trash", async () => {
+  const setup = await start();
+  const { b, A, brisbane } = setup;
+  let { a } = setup;
+  await repay(a, 'Taylor', 'Casey', 5000);
+  const id = await onlyRepayment(a);
+  await asRecordedBeforeSync(a, id);
+  const backup = await copyOfData(a);
+  // Taylor's phone sends the repayment's first event; Casey changes the amount and deletes it.
+  await syncBoth(a, b);
+  expect(await onlyRepayment(b)).toBe(id);
+  setClock(b, NOW + MINUTE);
+  setApiTime(NOW + MINUTE);
+  await changeRepayment(b, id, { amountMinor: 6000 });
+  await trashRepayment(b, id);
+  await syncBoth(b, a);
+  expect(await syncedRepaymentsOf(a)).toEqual([
+    expect.objectContaining({ id, amountMinor: 6000, trashed: true }),
+  ]);
+  const from = (await storedEvents(brisbane)).length;
+
+  // Taylor's phone is back on the backup, where the repayment has no record, and changes
+  // only its date before it has downloaded anything.
+  a = await restoreData(a, backup);
+  setClock(a, NOW + 2 * MINUTE);
+  setClock(b, NOW + 2 * MINUTE);
+  setApiTime(NOW + 2 * MINUTE);
+  expect(await unsent(a)).toEqual([]);
+  await changeRepayment(a, id, { date: '2026-10-29' });
+
+  expect(await waitingOn(a)).toEqual([
+    eventWith(id, A, { date: '2026-10-29' }),
+  ]);
+
+  await syncBoth(a, b);
+
+  // The download made the record whole, so the sync wrote nothing more for it.
+  expect((await storedEvents(brisbane)).slice(from)).toHaveLength(1);
+  expect(await unsent(a)).toEqual([]);
+  const held = await syncedRepaymentsOf(a);
+  expect(held).toEqual([
+    expect.objectContaining({
+      id,
+      date: '2026-10-29',
+      amountMinor: 6000,
+      trashed: true,
+    }),
+  ]);
+  expect(await syncedRepaymentsOf(b)).toEqual(held);
+  expect(await netsOf(a)).toEqual({ Taylor: -3334, Casey: 6668, Blake: -3334 });
+  expect(await netsOf(a)).toEqual(await netsOf(b));
 });
 
 test('[SYNC-428.1] [SYNC-67.1] the API is sent and stores neither who paid whom nor how much: the event of a repayment opens only with the group key', async () => {

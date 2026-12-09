@@ -17,8 +17,10 @@ import {
   restoreRepayment,
 } from './ledger-repayment-app';
 import {
+  DELETED_EXPENSES,
   expectDeleted,
   groupMenuBadged,
+  pressUndo,
   showDeletedExpenses,
 } from './ledger-trash-app';
 import {
@@ -34,6 +36,7 @@ import { iconsIn } from './shell-actions-app';
 import {
   LATER,
   MINUTE,
+  START,
   YOU,
   eachTestGetsAPhone,
   groupId,
@@ -388,8 +391,9 @@ test('[SYNC-427.1] writes nothing for the repayments a build from before repayme
   expect(await storedIn('Brisbane')).toEqual(before);
 });
 
-// A repayment with no record that is changed before a download: its first event is the
-// whole repayment as the change leaves it, so the other phones hold all of it.
+// A repayment with no record that is changed before a download: the change writes only the
+// unit it changed, with no base (SYNC-422.1, SYNC-423.1), and the sync writes the units the
+// record still lacks once it has downloaded (SYNC-427.1).
 
 /** Dinner is uploaded; with no network, Brisbane stores that you paid Casey 50.00, with no record and no event. Gives the stored repayment. */
 async function storedWithNoRecord(inTrash = false) {
@@ -404,71 +408,239 @@ async function storedWithNoRecord(inTrash = false) {
   return stored;
 }
 
-/** Expects that the only unsent event is the first event of the repayment `id`: its three units, none with a base. */
-async function expectFirstEventOf(
+/** The contents of the events the phone has not sent, oldest first. */
+const waiting = async () => (await unsent()).map(({ content }) => content);
+
+/** An event of the repayment `id` with these units and no others, none with a base. */
+const eventWith = (id: string, units: Record<string, unknown>) => ({
+  version: 1,
+  stamp: expect.anything(),
+  type: 'repayment',
+  id,
+  units: Object.fromEntries(
+    Object.entries(units).map(([unit, value]) => [unit, { value }]),
+  ),
+});
+
+/**
+ * With a network again, syncs until nothing waits. Expects that the API then has two events
+ * more than `before`, the change's and the rest's, that the record of the repayment `id` then has its three
+ * units, `early` with the stamp the change gave them and the others with one later stamp,
+ * and that another sync writes nothing.
+ */
+async function expectTheRestAfterDownload(
   id: string,
-  money: Record<string, unknown>,
-  trashed: boolean,
+  before: string[],
+  early: string[],
 ) {
-  expect((await unsent()).map(({ content }) => content)).toEqual([
+  const brisbane = await groupId('Brisbane');
+  const changed = await unitsOf(id);
+  expect(Object.keys(changed ?? {}).sort()).toEqual([...early].sort());
+
+  goOnline();
+  await syncs();
+  await expectAllUploaded();
+
+  const uploaded = apiEventIds(brisbane);
+  expect(uploaded).toHaveLength(before.length + 2);
+  const units = await unitsOf(id);
+  expect(Object.keys(units ?? {}).sort()).toEqual(['date', 'money', 'trashed']);
+  const late = ['date', 'money', 'trashed'].filter(
+    (unit) => !early.includes(unit),
+  );
+  for (const unit of early) expect(units?.[unit]).toEqual(changed?.[unit]);
+  for (const unit of late) {
+    expect(units?.[unit].stamp).toEqual(units?.[late[0]].stamp);
+    expect(
+      inStampOrder([units?.[early[0]].stamp, units?.[unit].stamp] as never),
+    ).toBe(true);
+    expect(units?.[unit].stamp).not.toEqual(units?.[early[0]].stamp);
+  }
+
+  await syncs();
+
+  expect(await unsent()).toEqual([]);
+  expect(apiEventIds(brisbane)).toEqual(uploaded);
+  return units!;
+}
+
+test('[SYNC-427.1] [SYNC-423.1] writes only that it is in the trash, with no base, when a repayment with no record is deleted before a download, and only the date and the money after the download', async () => {
+  const { id } = await storedWithNoRecord();
+  const before = apiEventIds(await groupId('Brisbane'));
+
+  await deleteRepayment('Brisbane', ROW);
+
+  expect(await waiting()).toEqual([eventWith(id, { trashed: true })]);
+  expect((await storedIn('Brisbane')).map((each) => each.id)).toEqual([id]);
+  await showDeletedExpenses('Brisbane');
+  await waitFor(() => expect(deletedRepaymentRows()).toHaveLength(1));
+  await goBackFrom(DELETED_EXPENSES);
+
+  const units = await expectTheRestAfterDownload(id, before, ['trashed']);
+
+  expect(units).toMatchObject({
+    date: { value: '2026-10-30' },
+    money: { value: await paid() },
+    trashed: { value: true },
+  });
+  expect(await storedIn('Brisbane')).toEqual([
+    expect.objectContaining({ id, amountMinor: 5000, trashed: true }),
+  ]);
+});
+
+test('[SYNC-423.1] writes the Undo of that delete on top of the delete, while the repayment still has no other unit', async () => {
+  const { id } = await storedWithNoRecord();
+
+  await deleteRepayment('Brisbane', ROW);
+  expect(await waiting()).toEqual([eventWith(id, { trashed: true })]);
+  const [deleted] = await unsent();
+  await pressUndo('repayment');
+
+  expect(await waiting()).toEqual([
+    eventWith(id, { trashed: true }),
     {
       version: 1,
       stamp: expect.anything(),
       type: 'repayment',
       id,
       units: {
-        date: { value: '2026-10-30' },
-        money: { value: money },
-        trashed: { value: trashed },
+        trashed: {
+          value: false,
+          base: (deleted.content as { stamp: unknown }).stamp,
+        },
       },
     },
   ]);
-}
-
-test('[SYNC-427.1] [SYNC-423.1] writes the whole repayment as its first event, in the trash, when one with no record is deleted before a download has succeeded', async () => {
-  const { id } = await storedWithNoRecord();
-
-  await deleteRepayment('Brisbane', ROW);
-
-  await expectFirstEventOf(id, await paid(), true);
-  expect((await storedIn('Brisbane')).map((each) => each.id)).toEqual([id]);
-  await showDeletedExpenses('Brisbane');
-  await waitFor(() => expect(deletedRepaymentRows()).toHaveLength(1));
+  expect(Object.keys((await unitsOf(id)) ?? {})).toEqual(['trashed']);
+  await showGroup('Brisbane');
+  await waitFor(() => expect(balanceLines('Brisbane')).toEqual(OWED));
 });
 
-test('[SYNC-427.1] [SYNC-422.1] writes the whole repayment as its first event, with the new amount, when one with no record is changed before a download has succeeded', async () => {
+test('[SYNC-427.1] [SYNC-422.1] writes only the money, with no base, when the amount of a repayment with no record is changed before a download: it stays on the screen and in your net, and the date and that it is not in the trash are written after the download', async () => {
   const { id } = await storedWithNoRecord();
+  const before = apiEventIds(await groupId('Brisbane'));
 
   await editRepayment('Brisbane', ROW, { amount: '60.00' });
+  await goBackFrom(REPAYMENT);
 
-  await expectFirstEventOf(id, await paid({ amountMinor: 6000 }), false);
-  const units = await unitsOf(id);
-  expect(units?.money.value).toEqual(await paid({ amountMinor: 6000 }));
-  expect(units?.date.stamp).toEqual(units?.money.stamp);
-  expect(units?.trashed.stamp).toEqual(units?.money.stamp);
+  expect(await waiting()).toEqual([
+    eventWith(id, { money: await paid({ amountMinor: 6000 }) }),
+  ]);
+  // Its record lacks two units, and it is still the group's repayment (SYNC-389.3).
+  await waitFor(() => expect(linesIn(row())).toContain('$60.00'));
+  expect(balanceLines('Brisbane')).toEqual(["You're owed: $26.66"]);
+
+  const units = await expectTheRestAfterDownload(id, before, ['money']);
+
+  expect(units).toMatchObject({
+    date: { value: '2026-10-30' },
+    money: { value: await paid({ amountMinor: 6000 }) },
+    trashed: { value: false },
+  });
+  // The amount is this phone's own change, and nothing replaced it.
+  await expectRepaymentsToReview('Brisbane', []);
 });
 
-test('[SYNC-427.1] [SYNC-423.1] writes the whole repayment as its first event, out of the trash, when one with no record is restored before a download has succeeded', async () => {
+test('[SYNC-427.1] [SYNC-423.1] writes only that it is out of the trash, with no base, when a repayment with no record is restored before a download, and only the date and the money after the download', async () => {
   const { id } = await storedWithNoRecord(true);
+  const before = apiEventIds(await groupId('Brisbane'));
 
   await restoreRepayment('Brisbane', ROW);
 
-  await expectFirstEventOf(id, await paid(), false);
+  expect(await waiting()).toEqual([eventWith(id, { trashed: false })]);
+  await waitFor(() => expect(balanceLines('Brisbane')).toEqual(OWED));
+
+  const units = await expectTheRestAfterDownload(id, before, ['trashed']);
+
+  expect(units).toMatchObject({
+    money: { value: await paid() },
+    trashed: { value: false },
+  });
 });
 
-test('[SYNC-427.1] writes no second first event after the next download for a repayment whose change already wrote one', async () => {
+test('[SYNC-427.1] [SYNC-422.1] writes nothing more after the download for a repayment whose date was changed before it, when the download brings its other units: the date stays, and the amount and the delete are the other phone’s', async () => {
   const { id } = await storedWithNoRecord();
   const brisbane = await groupId('Brisbane');
-  const uploadedBefore = apiEventIds(brisbane);
-  await deleteRepayment('Brisbane', ROW);
+  // The API has the repayment's events, as after this phone went back to older local data:
+  // its first event, and the other phone's change of the amount and delete of it.
+  otherPhoneUploads(
+    brisbane,
+    await repaid(otherStamp(START), {}, id),
+    repaymentEvent(id, otherStamp(START, 1), {
+      money: await paid({ amountMinor: 6000 }),
+      trashed: true,
+    }),
+  );
+  const before = apiEventIds(brisbane);
+
+  await editRepayment('Brisbane', ROW, { date: '2026-10-29' });
+  await goBackFrom(REPAYMENT);
+
+  expect(await waiting()).toEqual([eventWith(id, { date: '2026-10-29' })]);
 
   goOnline();
   await syncs();
   await expectAllUploaded();
   await syncs();
 
-  expect(apiEventIds(brisbane)).toHaveLength(uploadedBefore.length + 1);
-  expect(await unitsOf(id)).toMatchObject({ trashed: { value: true } });
+  expect(apiEventIds(brisbane)).toHaveLength(before.length + 1);
+  const units = await unitsOf(id);
+  expect(units).toMatchObject({
+    date: { value: '2026-10-29' },
+    money: {
+      value: await paid({ amountMinor: 6000 }),
+      stamp: otherStamp(START, 1),
+    },
+    trashed: { value: true, stamp: otherStamp(START, 1) },
+  });
+  expect(await storedIn('Brisbane')).toEqual([
+    expect.objectContaining({
+      id,
+      date: '2026-10-29',
+      amountMinor: 6000,
+      trashed: true,
+    }),
+  ]);
+  await showGroup('Brisbane');
+  await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([]));
+  expect(balanceLines('Brisbane')).toEqual(OWE);
+});
+
+test('[SYNC-389.3] [SYNC-427.1] keeps a repayment with no record on the screen when a download brings only its amount: it takes that amount, keeps its date, and the sync writes only the date and that it is not in the trash', async () => {
+  const { id } = await storedWithNoRecord();
+  const brisbane = await groupId('Brisbane');
+  otherPhoneUploads(
+    brisbane,
+    repaymentEvent(id, otherStamp(LATER), {
+      money: await paid({ amountMinor: 6000 }),
+    }),
+  );
+  const before = apiEventIds(brisbane);
+
+  goOnline();
+  await syncs();
+  await expectAllUploaded();
+
+  expect(apiEventIds(brisbane)).toHaveLength(before.length + 1);
+  const units = await unitsOf(id);
+  expect(units).toMatchObject({
+    date: { value: '2026-10-30' },
+    money: {
+      value: await paid({ amountMinor: 6000 }),
+      stamp: otherStamp(LATER),
+    },
+    trashed: { value: false },
+  });
+  expect(units?.date.stamp).toEqual(units?.trashed.stamp);
+  expect(units?.date.stamp).not.toEqual(otherStamp(LATER));
+  expect(await storedIn('Brisbane')).toEqual([
+    expect.objectContaining({ id, date: '2026-10-30', amountMinor: 6000 }),
+  ]);
+  await showGroup('Brisbane');
+  await waitFor(() => expect(linesIn(row())).toContain('$60.00'));
+  expect(balanceLines('Brisbane')).toEqual(["You're owed: $26.66"]);
+  // The amount is the other phone's: this phone made no change of its own to mark.
+  await expectRepaymentsToReview('Brisbane', []);
 });
 
 test('[SYNC-427.1] stores the repayments a build from before repayments synced had received, at the start of a sync: the complete one alone, with its row and in your net, and writes no event for it', async () => {
