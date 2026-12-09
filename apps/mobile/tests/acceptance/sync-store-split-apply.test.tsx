@@ -8,7 +8,14 @@ import {
   press,
   storedExpenses,
 } from './ledger-expense-app';
-import { linesIn, shownInOrder } from './ledger-expense-list-app';
+import { linesIn, openDetails, shownInOrder } from './ledger-expense-list-app';
+import {
+  STARBUCKS_101,
+  chooseStore,
+  detailStoreAsRead,
+  resetMap,
+} from './ledger-store-app';
+import { tapTab } from './shell-tabs-app';
 import { chooseSort } from './ledger-list-find-app';
 import {
   addGroupExpense,
@@ -79,7 +86,17 @@ jest.mock('expo-localization', () => {
   };
 });
 
+// The Store sheet's search, for the store this phone records itself (LEDGER-265.1).
+jest.mock('../../src/ledger/map-search', () => ({
+  searchMapPlaces: (text: string) =>
+    jest
+      .requireActual<typeof import('./ledger-store-app')>('./ledger-store-app')
+      .searchMapPlacesForTests(text),
+}));
+
 eachTestGetsAPhone('sync-store-split-');
+
+beforeEach(resetMap);
 
 /** T+120000 and T+180000 of the sync spec's scenarios: LATER is T+60000. */
 const T120 = LATER + MINUTE;
@@ -251,6 +268,37 @@ test('[SYNC-390.1] a save on this phone writes no store, and leaves the store an
     value: STALL,
     stamp: at(T120),
   });
+});
+
+/** The stamp this phone keeps with the store it recorded for the expense with this ID (LEDGER-265.1). */
+async function keptStampOf(id: string) {
+  const [row] = await appDatabase().all<{ storeStamp: string | null }>(
+    'SELECT storeStamp FROM expenses WHERE id = ?',
+    [id],
+  );
+  return row.storeStamp;
+}
+
+test("[LEDGER-265.1] [SYNC-390.1] keeps the store this phone recorded, and its kept stamp, when another phone's event changes the expense's store", async () => {
+  const { brisbane, dinner } = await withDinner();
+  await editWith(dinner.id, () => chooseStore(STARBUCKS_101));
+  const kept = await keptStampOf(dinner.id);
+  expect(kept).not.toBeNull();
+
+  await receive(
+    brisbane,
+    changed('expense', dinner.id, at(T120), { store: STALL }),
+  );
+
+  expect(await refused()).toEqual([]);
+  expect(await keptStampOf(dinner.id)).toBe(kept);
+  expect((await keptUnits(dinner.id)).store).toEqual({
+    value: STALL,
+    stamp: at(T120),
+  });
+  await tapTab('Expenses');
+  await openDetails('Dinner');
+  expect(detailStoreAsRead().name).toBe('Open Starbucks Taipei 101 in Maps');
 });
 
 test('[SYNC-390.1] keeps "no store" as the value once another phone takes the store off', async () => {
