@@ -401,7 +401,6 @@ export function useExpenseForm({
 
   /** Puts `store` on the form, or takes the form's store off: the title and the category stay (LEDGER-260.1). */
   function chooseStore(store: Store | undefined) {
-    if (savingRef.current) return;
     update((previous) => ({ ...previous, store }));
   }
 
