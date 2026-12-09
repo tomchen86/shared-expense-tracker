@@ -15,9 +15,10 @@ export interface PayerDraft {
 
 /**
  * What a payer's amount field holds: nothing, an amount in minor units, which a zero written
- * as an amount is too, or text that is no amount (LEDGER-249.1).
+ * as an amount is too, or text that is no amount (LEDGER-249.1). A sharer's amount field of
+ * a split By amount holds the same (LEDGER-291.1).
  */
-function typedPaid(text: string, currency: string) {
+export function typedPaid(text: string, currency: string) {
   if (text === '') return 'empty';
   const typed = normalizeAmount(text);
   const amount = parseAmount(typed, currency);
@@ -85,7 +86,7 @@ export const paysInFull = (
   paidTotal(payments) === amountMinor;
 
 /**
- * The payers Edit Expense opens with (LEDGER-55.3): the people whose stored payment is not
+ * The payers Edit Expense opens with (LEDGER-55.4): the people whose stored payment is not
  * 0, in the stored order. Their fields are empty when the stored payments are what empty
  * fields give, and hold the stored amounts otherwise.
  */

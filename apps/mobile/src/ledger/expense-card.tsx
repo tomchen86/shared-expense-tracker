@@ -1,4 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type ColorValue,
+} from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { formatCurrency } from '@shared-expense/domain';
 import { CategoryEmoji } from '../ui/category-emoji';
@@ -15,7 +21,7 @@ import { POSSIBLE_DUPLICATE, REPLACED, ReviewIcon } from './review-mark';
 import type { ExpenseView } from './use-expenses';
 import { circle, fontSizes } from '../ui/sizes';
 
-/** What an expense's details call the participant: by name as it is now, and yours with " (You)" (LEDGER-66.4). */
+/** What an expense's details call the participant: by name as it is now, and yours with " (You)" (LEDGER-66.5). */
 export function participantName(
   expense: Pick<ExpenseView, 'members'>,
   participant: string,
@@ -41,6 +47,14 @@ export function paidBy(expense: ExpenseView, userId: string) {
   if (payers.length > 2) return `Paid by ${payers.length} people`;
   return `Paid by ${[...payers.filter((payer) => payer.yours), ...payers.filter((payer) => !payer.yours)].map((payer) => payer.name).join(' and ')}`;
 }
+
+/** What a card's button looks like, an expense's and a repayment's alike, also while it is pressed. */
+const contentStyle =
+  (pressedSurface: ColorValue) =>
+  ({ pressed }: { pressed: boolean }) => [
+    styles.content,
+    pressed && { backgroundColor: pressedSurface },
+  ];
 
 export function ExpenseCard({
   expense,
@@ -88,10 +102,7 @@ export function ExpenseCard({
           if (event.nativeEvent.actionName === 'delete') onDelete?.();
         }}
         onPress={onPress}
-        style={({ pressed }) => [
-          styles.content,
-          pressed && { backgroundColor: colors.pressedSurface },
-        ]}
+        style={contentStyle(colors.pressedSurface)}
       >
         <CategoryEmoji name={expense.category.name} />
         <View style={styles.lines}>
@@ -170,11 +181,26 @@ export function ExpenseCard({
   );
 }
 
+/** A repayment's first line, as its row and its details write it (LEDGER-350.2, LEDGER-371.1). */
+export function repaymentTitle(repayment: RepaymentRow, userId: string) {
+  const payer = repayment.payerUserId === userId ? 'You' : repayment.payerName;
+  const receiver =
+    repayment.receiverUserId === userId ? 'you' : repayment.receiverName;
+  return `${payer} paid ${receiver}`;
+}
+
 /**
- * A repayment's row on its group's screen (LEDGER-350.1): a card like an expense's that is no
- * button, with a symbol where the emoji is, which a screen reader skips.
+ * A repayment's row on its group's screen and on Deleted Expenses (LEDGER-350.2, LEDGER-379.1):
+ * a card like an expense's with no Delete, and a symbol where the emoji is, which a screen
+ * reader skips.
  */
-export function RepaymentCard({ repayment }: { repayment: RepaymentRow }) {
+export function RepaymentCard({
+  repayment,
+  onPress,
+}: {
+  repayment: RepaymentRow;
+  onPress: () => void;
+}) {
   const colors = useThemeColors();
   const dragIsNoPress = useSidewaysDragIsNoPress();
   const locale = useDisplayLocale();
@@ -184,22 +210,20 @@ export function RepaymentCard({ repayment }: { repayment: RepaymentRow }) {
     repayment.currency,
     locale,
   );
-  const payer = repayment.payerUserId === userId ? 'You' : repayment.payerName;
-  const receiver =
-    repayment.receiverUserId === userId ? 'you' : repayment.receiverName;
-  const title = `${payer} paid ${receiver}`;
+  const title = repaymentTitle(repayment, userId);
   return (
     <View style={styles.card} {...dragIsNoPress}>
       <GroupedSection>
-        <View
-          accessible
+        <Pressable
+          accessibilityRole="button"
           accessibilityLabel={[
             title,
             amount,
             'Repayment',
             formatExpenseDate(repayment.date, locale),
           ].join(', ')}
-          style={styles.content}
+          onPress={onPress}
+          style={contentStyle(colors.pressedSurface)}
         >
           <SymbolView
             name={{ ios: 'arrow.left.arrow.right', android: 'swap_horiz' }}
@@ -225,7 +249,7 @@ export function RepaymentCard({ repayment }: { repayment: RepaymentRow }) {
               Repayment
             </Text>
           </View>
-        </View>
+        </Pressable>
       </GroupedSection>
     </View>
   );

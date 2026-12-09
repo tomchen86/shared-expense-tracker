@@ -12,18 +12,21 @@ import type { PayerCursor } from './use-payer-cursor';
 
 /**
  * The percentage field of each person in the split, in its order, while the way is By
- * percentage (LEDGER-283.1), and under the last one the sentence that says what they add up
- * to while that is not 100 (LEDGER-285.1). Each field is named "<name> percentage": the name
- * drawn beside it is not read a second time.
+ * percentage (LEDGER-283.2), and under the last one the sentence that says what they add up
+ * to while that is not 100 (LEDGER-285.2). Each field is named "<name> percentage": the name
+ * drawn beside it is not read a second time. With the suffix "percentage of left over", the
+ * same for what a split By amount leaves over (LEDGER-295.1, LEDGER-296.1).
  */
 export function PercentageFields({
   sharers,
+  suffix,
   notice,
   disabled,
   cursor,
   onChange,
 }: {
   sharers: { id: string; name: string; percentage: string }[];
+  suffix: 'percentage' | 'percentage of left over';
   notice?: string;
   disabled: boolean;
   /** Gives the cursor back to a field that left the form and returned while Split Between was open. */
@@ -51,7 +54,7 @@ export function PercentageFields({
           <View style={styles.field}>
             <TextInput
               ref={cursor.field(sharer.id)}
-              accessibilityLabel={`${sharer.name} percentage`}
+              accessibilityLabel={`${sharer.name} ${suffix}`}
               keyboardType="number-pad"
               editable={!disabled}
               placeholder="0"

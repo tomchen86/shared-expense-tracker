@@ -33,6 +33,10 @@ function ThemedStack() {
             options={{ ...formPresentation, title: 'New Repayment' }}
           />
           <Stack.Screen
+            name="repayments/[id]/edit"
+            options={{ ...formPresentation, title: 'Edit Repayment' }}
+          />
+          <Stack.Screen
             name="expenses/[id]/edit"
             options={{ ...formPresentation, title: 'Edit Expense' }}
           />
