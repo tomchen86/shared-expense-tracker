@@ -592,7 +592,7 @@ test('[SYNC-392.1] a save that changes the order of the shares writes the money 
   const events = await eventsOf(() =>
     editWith(dinner.id, async () => {
       // Taking Blake out and choosing him again puts him last (LEDGER-49.2), which moves
-      // the odd cent from Casey to him. The scenario changes the title as well.
+      // the odd cent from him to Casey. The scenario changes the title as well.
       await pressSharers('Blake', 'Blake');
       await fillForm({ title: 'Supper' });
     }),
