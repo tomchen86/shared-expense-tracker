@@ -16,6 +16,7 @@ import {
   type TestDatabase,
 } from '../../../api/tests/support/database';
 import { addMemberDevice } from '../../../api/tests/support/group-members';
+import type { Store } from '../../src/ledger/expenses';
 import type { LocalIdentity } from '../../src/shell';
 import type { Database } from '../../src/storage';
 
@@ -1199,6 +1200,8 @@ export interface ExpenseDetails {
   payer: string;
   sharers: string[];
   group: string;
+  /** The store the form changed the expense's to, or null when it took the store off; left out, the store stays as it is. */
+  store?: Store | null;
 }
 
 const DINNER: ExpenseDetails = {
@@ -1238,6 +1241,7 @@ async function saveDetails(
       date: details.date,
       note: details.note,
       categoryId: (await categoryOf(phone, details.category, groupId)).id,
+      store: details.store,
     },
     original,
     {

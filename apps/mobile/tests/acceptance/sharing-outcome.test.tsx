@@ -1,6 +1,7 @@
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { listRepayments } from '../../src/ledger';
 import { makeReadOnlyCopy, readOnlyCopyOf } from '../../src/sync';
+import { snapshotRecords } from '../../src/sync/records';
 import { showGroup } from './group-balances-app';
 import {
   expectRepaymentForm,
@@ -19,7 +20,14 @@ import {
   pressAlertButton,
 } from './group-details-app';
 import { cardNames, createGroup } from './groups-app';
-import { expectForm, openNewExpense, restart } from './ledger-expense-app';
+import {
+  expectForm,
+  expectFormClosed,
+  fillForm,
+  openNewExpense,
+  press,
+  restart,
+} from './ledger-expense-app';
 import { linesIn } from './ledger-expense-list-app';
 import {
   archiveGroup,
@@ -1291,7 +1299,7 @@ describe('SHARING-217.2', () => {
     expect(await members('Brisbane')).toEqual(ids);
   });
 
-  test('[SHARING-217.2] [SHARING-289.4] saves no key and asks for no snapshot when the approval names a group of the phone that the request was not sent for', async () => {
+  test('[SHARING-217.2] [SHARING-289.5] saves no key and asks for no snapshot when the approval names a group of the phone that the request was not sent for', async () => {
     await waiting();
     // Tokyo is this phone's own group; the request is for Brisbane and records no copy.
     await tapTab('Groups');
@@ -1516,7 +1524,71 @@ describe('SHARING-140.2', () => {
   });
 });
 
-describe('SHARING-289.4', () => {
+const DINNER_ID = 'c0000000-0000-4000-8000-000000000002';
+const LUNCH_ID = 'c0000000-0000-4000-8000-000000000003';
+
+interface StoreValue {
+  name: string;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+const STARBUCKS: StoreValue = {
+  name: 'Starbucks Taipei 101',
+  address:
+    'No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110',
+  latitude: 25.033964,
+  longitude: 121.564468,
+};
+const STALL: StoreValue = {
+  name: 'Night market stall',
+  address: null,
+  latitude: null,
+  longitude: null,
+};
+const NO_STORE = { name: null, address: null, latitude: null, longitude: null };
+
+/** An expense of Brisbane as a snapshot holds it: 30.00 that Casey paid, with this store when one is given. */
+const storeDinner = (title: string, id = DINNER_ID, store?: StoreValue) => ({
+  id,
+  units: {
+    title,
+    date: '2026-11-17',
+    note: null,
+    category: { id: UNCATEGORIZED, name: 'Uncategorized', color: '#757575' },
+    money: {
+      amountMinor: 3000,
+      currency: 'USD',
+      payments: [{ participant: CASEY_ID, amountMinor: 3000 }],
+      shares: [
+        { participant: TAYLOR_ID, amountMinor: 1500 },
+        { participant: CASEY_ID, amountMinor: 1500 },
+      ],
+    },
+    trashed: false,
+    ...(store && { store }),
+  },
+});
+
+/** The title and the store of the stored expense with this ID, as its row holds them. */
+async function storedStore(id: string) {
+  const [row] = await appDatabase().all(
+    'SELECT title, storeName AS name, storeAddress AS address, storeLatitude AS latitude, storeLongitude AS longitude FROM expenses WHERE id = ?',
+    [id],
+  );
+  return row;
+}
+
+/** The store unit of the expense with this ID in the snapshot the phone would make of the group now. */
+async function storeUnit(id: string, group = BRISBANE_ID) {
+  const records = await snapshotRecords(appDatabase(), group);
+  const units = records.find((each) => each.id === id)?.units as
+    Record<string, { value: unknown; stamp: unknown }> | undefined;
+  return units?.store;
+}
+
+describe('SHARING-289.5', () => {
   const JOINED = [
     'Taylor, Joined',
     'Casey',
@@ -1525,7 +1597,7 @@ describe('SHARING-289.4', () => {
     'Add Member',
   ];
 
-  test('[SHARING-289.4] [SHARING-226.2] replaces a read-only copy with the snapshot once the phone is approved again, without the change the copy never sent', async () => {
+  test('[SHARING-289.5] [SHARING-226.2] replaces a read-only copy with the snapshot once the phone is approved again, without the change the copy never sent', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -1570,7 +1642,7 @@ describe('SHARING-289.4', () => {
     await expectMembers(JOINED);
   });
 
-  test('[SHARING-289.4] [SHARING-226.2] replaces a read-only copy that has nothing unsent once the phone is approved again, though sending the request asked nothing', async () => {
+  test('[SHARING-289.5] [SHARING-226.2] replaces a read-only copy that has nothing unsent once the phone is approved again, though sending the request asked nothing', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -1602,7 +1674,7 @@ describe('SHARING-289.4', () => {
     await expectMembers(JOINED);
   });
 
-  test('[SHARING-289.4] [LEDGER-354.1] keeps the repayments this phone recorded in the copy when the snapshot replaces it, and asks nothing more for them', async () => {
+  test('[SHARING-289.5] [LEDGER-354.1] keeps the repayments this phone recorded in the copy when the snapshot replaces it, and asks nothing more for them', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -1645,74 +1717,39 @@ describe('SHARING-289.4', () => {
     );
   });
 
-  test('[SHARING-289.4] [LEDGER-265.1] keeps the store and kept stamp of an expense of a read-only copy that the snapshot brings back with the same ID, also when the store was removed, and asks nothing for it', async () => {
-    const DINNER_ID = 'c0000000-0000-4000-8000-000000000002';
-    const LUNCH_ID = 'c0000000-0000-4000-8000-000000000003';
-    const dinner = (title: string, id = DINNER_ID) => ({
-      id,
-      units: {
-        title,
-        date: '2026-11-17',
-        note: null,
-        category: {
-          id: UNCATEGORIZED,
-          name: 'Uncategorized',
-          color: '#757575',
-        },
-        money: {
-          amountMinor: 3000,
-          currency: 'USD',
-          payments: [{ participant: CASEY_ID, amountMinor: 3000 }],
-          shares: [
-            { participant: TAYLOR_ID, amountMinor: 1500 },
-            { participant: CASEY_ID, amountMinor: 1500 },
-          ],
-        },
-        trashed: false,
-      },
-    });
-    const store = {
-      storeName: 'Starbucks Taipei 101',
-      storeAddress:
-        'No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110',
-      storeLatitude: 25.033964,
-      storeLongitude: 121.564468,
-    };
-    // The stamp of the save that recorded the store (LEDGER-265.1).
-    const kept = {
-      ms: Date.UTC(2026, 10, 17, 9),
-      counter: 3,
-      device: 'phone-c',
-    };
-    // The stamp of the save that removed Lunch's store.
-    const removed = { ...kept, counter: 4 };
+  test('[SHARING-289.5] [SYNC-411.1] keeps a store only this phone holds on an expense the snapshot brings back, asks nothing for it, and writes it as an event in the sync after joining; a removed store with only a kept stamp is not kept', async () => {
+    // The stamp the app that did not sync stores kept for the save that recorded the store.
+    const kept = { ms: T - 60_000, counter: 3, device: 'phone-c' };
     await waiting();
-    memberApproves({ expenses: [dinner('Dinner'), dinner('Lunch', LUNCH_ID)] });
+    memberApproves({
+      expenses: [storeDinner('Dinner'), storeDinner('Lunch', LUNCH_ID)],
+    });
     await comesBack();
     await waitFor(() => expect(hasBrisbane()).toBe(true));
-    // This phone recorded Dinner's store, which it never sent, and kept its stamp (LEDGER-265.1).
+    memberRemovesThePhone();
+    await act(async () => {
+      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+    });
+    await settle();
+    // The copy holds Dinner's store, which no event carried, with its kept stamp; Lunch's
+    // store was removed, so only the stamp of that save is kept.
     await act(async () => {
       await appDatabase().run(
         'UPDATE expenses SET storeName = ?, storeAddress = ?, storeLatitude = ?, storeLongitude = ?, storeStamp = ? WHERE id = ?',
         [
-          store.storeName,
-          store.storeAddress,
-          store.storeLatitude,
-          store.storeLongitude,
+          STARBUCKS.name,
+          STARBUCKS.address,
+          STARBUCKS.latitude,
+          STARBUCKS.longitude,
           JSON.stringify(kept),
           DINNER_ID,
         ],
       );
       await appDatabase().run(
         'UPDATE expenses SET storeStamp = ? WHERE id = ?',
-        [JSON.stringify(removed), LUNCH_ID],
+        [JSON.stringify({ ...kept, counter: 4 }), LUNCH_ID],
       );
     });
-    memberRemovesThePhone();
-    await act(async () => {
-      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
-    });
-    await settle();
     await tapTab('Settings');
     await openLink(BRISBANE_LINK);
     await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
@@ -1722,38 +1759,106 @@ describe('SHARING-289.4', () => {
     expect(alertsShown()).toHaveLength(shown);
     await closeJoin();
     memberApproves({
-      expenses: [dinner('Supper'), dinner('Lunch', LUNCH_ID)],
+      expenses: [storeDinner('Supper'), storeDinner('Lunch', LUNCH_ID)],
     });
     await comesBack();
 
     await waitFor(() => expect(rowsWith(CODE_A, S)).toEqual([]));
     expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined();
-    const [row] = await appDatabase().all<Record<string, unknown>>(
-      'SELECT title, storeName, storeAddress, storeLatitude, storeLongitude, storeStamp FROM expenses WHERE id = ?',
-      [DINNER_ID],
-    );
-    expect({ ...row, storeStamp: JSON.parse(String(row.storeStamp)) }).toEqual({
+    expect(await storedStore(DINNER_ID)).toEqual({
       title: 'Supper',
-      ...store,
-      storeStamp: kept,
+      ...STARBUCKS,
     });
-    const [lunch] = await appDatabase().all<Record<string, unknown>>(
-      'SELECT storeName, storeAddress, storeLatitude, storeLongitude, storeStamp FROM expenses WHERE id = ?',
-      [LUNCH_ID],
+    expect(await storedStore(LUNCH_ID)).toEqual({
+      title: 'Lunch',
+      ...NO_STORE,
+    });
+    // The sync that follows joining (SHARING-219.2) writes Dinner's store at its kept stamp,
+    // as this phone's device in Brisbane, and nothing for Lunch.
+    await waitFor(async () =>
+      expect(await storeUnit(DINNER_ID)).toEqual({
+        value: STARBUCKS,
+        stamp: { ...kept, device: phoneDevice() },
+      }),
     );
-    expect({
-      ...lunch,
-      storeStamp: JSON.parse(String(lunch.storeStamp)),
-    }).toEqual({
-      storeName: null,
-      storeAddress: null,
-      storeLatitude: null,
-      storeLongitude: null,
-      storeStamp: removed,
+    expect(await storeUnit(LUNCH_ID)).toBeUndefined();
+    expect(await storedStore(DINNER_ID)).toEqual({
+      title: 'Supper',
+      ...STARBUCKS,
+    });
+    expect(await storedStore(LUNCH_ID)).toEqual({
+      title: 'Lunch',
+      ...NO_STORE,
     });
   });
 
-  test('[SHARING-289.4] replaces an archived read-only copy too, and the group it joins is not archived', async () => {
+  test('[SHARING-289.5] [SYNC-125.4] gives an expense of a read-only copy the store of the snapshot, whole, when its own store had been synced', async () => {
+    await waiting();
+    memberApproves({ expenses: [storeDinner('Dinner', DINNER_ID, STARBUCKS)] });
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    await waitFor(async () =>
+      expect(await storedStore(DINNER_ID)).toEqual({
+        title: 'Dinner',
+        ...STARBUCKS,
+      }),
+    );
+    memberRemovesThePhone();
+    await act(async () => {
+      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+    });
+    await settle();
+    await tapTab('Settings');
+    await openLink(BRISBANE_LINK);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    await send();
+    await closeJoin();
+
+    // Another phone has chosen a store with a name only since.
+    memberApproves({ expenses: [storeDinner('Dinner', DINNER_ID, STALL)] });
+    await comesBack();
+
+    await waitFor(() => expect(rowsWith(CODE_A, S)).toEqual([]));
+    expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined();
+    expect(await storedStore(DINNER_ID)).toEqual({ title: 'Dinner', ...STALL });
+    expect((await storeUnit(DINNER_ID))?.value).toEqual(STALL);
+  });
+
+  test("[SHARING-289.5] gives an expense of the phone's own copy the snapshot's expense without the store the copy held", async () => {
+    const { own } = await ownCopyAsks();
+    // The phone's own Brisbane holds Dinner at Starbucks.
+    await push(`/expenses/new?groupId=${own}`);
+    await expectForm('New Expense');
+    await fillForm({ amount: '30', title: 'Dinner' });
+    await press('Add');
+    await expectFormClosed();
+    const [{ id }] = await appDatabase().all<{ id: string }>(
+      "SELECT id FROM expenses WHERE title = 'Dinner'",
+    );
+    await act(async () => {
+      await appDatabase().run(
+        'UPDATE expenses SET storeName = ?, storeAddress = ?, storeLatitude = ?, storeLongitude = ? WHERE id = ?',
+        [
+          STARBUCKS.name,
+          STARBUCKS.address,
+          STARBUCKS.latitude,
+          STARBUCKS.longitude,
+          id,
+        ],
+      );
+    });
+
+    memberApproves({ groupId: own, expenses: [storeDinner('Dinner', id)] });
+    await comesBack();
+
+    await waitFor(() => expect(rowsWith(CODE_A, S)).toEqual([]));
+    expect(await storedStore(id)).toEqual({ title: 'Dinner', ...NO_STORE });
+    await settle();
+    expect(await storedStore(id)).toEqual({ title: 'Dinner', ...NO_STORE });
+    expect(await storeUnit(id, own)).toBeUndefined();
+  });
+
+  test('[SHARING-289.5] replaces an archived read-only copy too, and the group it joins is not archived', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -1787,7 +1892,7 @@ describe('SHARING-289.4', () => {
     await expectMembers(JOINED);
   });
 
-  test("[SHARING-289.4] [SHARING-226.2] replaces the phone's own copy of the group with the snapshot once it is approved, and keeps it until then", async () => {
+  test("[SHARING-289.5] [SHARING-226.2] replaces the phone's own copy of the group with the snapshot once it is approved, and keeps it until then", async () => {
     const { own, ids } = await ownCopyAsks();
     expect(await members('Brisbane')).toEqual(ids);
 
@@ -1803,7 +1908,7 @@ describe('SHARING-289.4', () => {
     expect(JSON.stringify(everything())).not.toContain(ids.Casey);
   });
 
-  test('[SHARING-289.4] keeps the copy and the request when the snapshot cannot be written, and replaces the copy on Try Again once it can', async () => {
+  test('[SHARING-289.5] keeps the copy and the request when the snapshot cannot be written, and replaces the copy on Try Again once it can', async () => {
     const { own, ids } = await ownCopyAsks();
     memberApproves({ groupId: own });
     afterTheAnswerTo(isChunk, failWrites);
@@ -1822,7 +1927,7 @@ describe('SHARING-289.4', () => {
     expect(JSON.stringify(everything())).not.toContain(ids.Casey);
   });
 
-  test('[SHARING-289.4] keeps a read-only copy as it was when the request is declined', async () => {
+  test('[SHARING-289.5] keeps a read-only copy as it was when the request is declined', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -1879,7 +1984,7 @@ describe('SHARING-289.4', () => {
     };
   }
 
-  test('[SHARING-289.4] [SHARING-214.1] keeps a read-only copy as it was when the invite of its request is no longer valid', async () => {
+  test('[SHARING-289.5] [SHARING-214.1] keeps a read-only copy as it was when the invite of its request is no longer valid', async () => {
     const expectCopyAsItWas = await copyAsksAgain();
     await closeJoin();
 
@@ -1891,7 +1996,7 @@ describe('SHARING-289.4', () => {
     await expectCopyAsItWas();
   });
 
-  test('[SHARING-289.4] [SHARING-142.1] keeps a read-only copy as it was when its request is cancelled', async () => {
+  test('[SHARING-289.5] [SHARING-142.1] keeps a read-only copy as it was when its request is cancelled', async () => {
     const expectCopyAsItWas = await copyAsksAgain();
 
     await pressInJoin(CANCEL);

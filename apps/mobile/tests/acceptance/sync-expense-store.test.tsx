@@ -1,53 +1,65 @@
-import { act } from '@testing-library/react-native';
-import type { SyncSnapshot, SyncStamp } from '@shared-expense/domain';
+import { waitFor } from '@testing-library/react-native';
+import { showGroup } from './group-balances-app';
 import {
   expectFormClosed,
   fillForm,
+  openEditExpense,
   openNewExpense,
   press,
 } from './ledger-expense-app';
-import { fillGroupExpense, startWithGroups } from './ledger-group-expense-app';
 import {
-  detailLines,
-  goBackFromDetails,
-  openDetails,
-} from './ledger-expense-list-app';
+  chooseGroup,
+  choosePayer,
+  chooseSharers,
+  fillGroupExpense,
+  startWithGroups,
+} from './ledger-group-expense-app';
+import { openDetails } from './ledger-expense-list-app';
 import {
   STARBUCKS_101,
   TAIPEI_101_ADDRESS,
+  addExpenseAt,
+  chooseInStoreMenu,
   chooseStore as chooseStoreInSheet,
   detailStore,
   detailStoreAsRead,
-  pressDetailStore,
   removeStore,
   resetMap,
   watchOpenedUrls,
 } from './ledger-store-app';
-import { settle } from './shell-appearance-app';
+import { deleteByAction } from './ledger-trash-app';
 import { tapTab } from './shell-tabs-app';
 import {
   BRISBANE,
   LATER,
   MINUTE,
+  PHONE,
   YOU,
   appDatabase,
   at,
+  baseOf,
   changed,
   eachTestGetsAPhone,
   editWith,
   eventsOf,
   expenseTitled,
   groupId,
-  members,
   receive,
-  setClock,
   share,
   stamped,
   startShared,
   unsent,
 } from './sync-app';
+import {
+  CLOCK_TEXT,
+  DISMISS,
+  NOT_ADDED,
+  blocks,
+  openSheet,
+  refuseOwn,
+} from './sync-unapplied-app';
 import type { MapCenter } from '../../src/ledger/map-search';
-import { importSnapshot, makeSnapshot } from '../../src/sync/snapshot-ledger';
+import { snapshotRecords } from '../../src/sync/records';
 
 // Typing in the Store sheet waits 0.35 s on the faked clock (typeInSearch), which
 // would move the time the phone's stamps are drawn from; the clock goes back after.
@@ -60,10 +72,9 @@ async function chooseStore(store: Parameters<typeof chooseStoreInSheet>[0]) {
 // Runs on iOS, as sync-expense-events.test.tsx does: the app starts with Taylor as
 // your name and Brisbane's members Taylor, Casey and Blake, Brisbane is made a shared
 // ledger with phone-a as this phone's device ID, and the clock is left a minute
-// later (sync-app). A shared ledger's stores stay on the phone that recorded them
-// (LEDGER-265.1): the tests read the events the phone wrote for upload and the
-// snapshot it makes, and hand it another phone's events and snapshot. The phone holds
-// a group key for the snapshot, which no test reads.
+// later (sync-app). A shared ledger's stores sync like an expense's other fields
+// (LEDGER-265.2): the tests read the events the phone wrote for upload and the records
+// of the snapshot it would make now, and hand it another phone's events.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>
@@ -111,6 +122,24 @@ const DINNER = {
 };
 
 const SIX_UNITS = ['category', 'date', 'money', 'note', 'title', 'trashed'];
+const SEVEN_UNITS = [...SIX_UNITS, 'store'].sort();
+
+/** "Starbucks" and "Night market stall" of the sync spec, as an event's store unit holds them. */
+const STARBUCKS = {
+  name: 'Starbucks Taipei 101',
+  address: TAIPEI_101_ADDRESS,
+  latitude: 25.033964,
+  longitude: 121.564468,
+};
+const STALL = {
+  name: 'Night market stall',
+  address: null,
+  latitude: null,
+  longitude: null,
+};
+
+/** T+120000 of the sync spec's scenarios: LATER is T+60000. */
+const T120 = LATER + MINUTE;
 
 /** Adds Brisbane's Dinner for 100.01, as sync-expense-events.test.tsx does, at `store`, or at none; titled `title` unless it is Dinner. */
 async function addDinnerAt(
@@ -126,83 +155,148 @@ async function addDinnerAt(
   await expectFormClosed();
 }
 
-/** The names of the units an event or a snapshot's record holds, in alphabetical order. */
-const unitsOf = (record: unknown) =>
-  Object.keys((record as { units: object }).units).sort();
+type Written = { value: unknown; base?: unknown } | undefined;
 
-/** The stamp this phone keeps with the store of the expense with this ID (LEDGER-265.1), or null if it keeps none. */
-async function keptStampOf(id: string): Promise<SyncStamp | null> {
-  const [row] = await appDatabase().all<{ storeStamp: string | null }>(
-    'SELECT storeStamp FROM expenses WHERE id = ?',
-    [id],
+/** The units an event changes, by name. */
+const unitsIn = (event: unknown) =>
+  (event as { units: Record<string, Written> }).units;
+
+/** The names of the units an event or a snapshot's record holds, in alphabetical order. */
+const unitsOf = (record: unknown) => Object.keys(unitsIn(record)).sort();
+
+type Kept = { value: unknown; stamp: unknown } | undefined;
+
+/** The units of the expense with this ID in the snapshot the phone would make of Brisbane now. */
+async function keptUnits(id: string) {
+  const records = await snapshotRecords(
+    appDatabase(),
+    await groupId('Brisbane'),
   );
-  return row.storeStamp === null
-    ? null
-    : (JSON.parse(row.storeStamp) as SyncStamp);
+  const record = records.find((each) => each.id === id);
+  return (record?.units ?? {}) as Record<string, Kept>;
 }
 
-/** The store columns of the stored expense with this ID. */
-async function storeColumnsOf(id: string) {
+/** The store of the stored expense with this ID, as its row holds it. */
+async function storedStoreOf(id: string) {
   const [row] = await appDatabase().all(
-    'SELECT title, storeName, storeAddress, storeLatitude, storeLongitude FROM expenses WHERE id = ?',
+    'SELECT storeName AS name, storeAddress AS address, storeLatitude AS latitude, storeLongitude AS longitude FROM expenses WHERE id = ?',
     [id],
   );
   return row;
 }
 
-test("[LEDGER-265.1] writes a first event with the six units and no store when a shared expense is added with one, and keeps that event's stamp with the store", async () => {
+const NO_STORE_STORED = {
+  name: null,
+  address: null,
+  latitude: null,
+  longitude: null,
+};
+
+// SYNC-22.2: the first event
+
+test('[SYNC-22.2] [LEDGER-265.2] writes a first event with seven units when a shared expense is added at a store: its name, address and location, without a base', async () => {
+  await startShared();
+
+  const events = await eventsOf(() => addDinnerAt(STARBUCKS_101));
+
+  expect(events.map(unitsOf)).toEqual([SEVEN_UNITS]);
+  expect(events[0].stamp).toEqual(stamped(0));
+  expect(unitsIn(events[0]).store).toEqual({ value: STARBUCKS });
+  await openDetails('Dinner');
+  expect(detailStoreAsRead().name).toBe('Open Starbucks Taipei 101 in Maps');
+});
+
+test('[SYNC-22.2] [LEDGER-265.2] writes a store that is only a name with a null address, latitude and longitude', async () => {
   await startShared();
 
   const events = await eventsOf(() => addDinnerAt('Night market stall'));
 
-  expect(events.map(unitsOf)).toEqual([SIX_UNITS]);
-  const dinner = await expenseTitled('Dinner');
-  expect(events[0].stamp).toEqual(stamped(0));
-  expect(await keptStampOf(dinner.id)).toEqual(events[0].stamp);
-  await openDetails('Dinner');
-  expect(detailStoreAsRead().name).toBe('Open Night market stall in Maps');
+  expect(events.map(unitsOf)).toEqual([SEVEN_UNITS]);
+  expect(unitsIn(events[0]).store).toEqual({ value: STALL });
 });
 
-test('[LEDGER-265.1] writes no event when only the store of a shared expense is chosen or removed, and keeps the stamp each save took', async () => {
+test('[LEDGER-230.5] [SYNC-22.2] lists the store of a new expense that was not added by its name, after its category and before its note', async () => {
   await startShared();
+  const brisbane = await groupId('Brisbane');
   await addDinnerAt('Night market stall');
+
+  await refuseOwn(brisbane);
+  await showGroup('Brisbane');
+  await openSheet('Brisbane');
+
+  await waitFor(() =>
+    expect(blocks()).toEqual([
+      [
+        NOT_ADDED,
+        CLOCK_TEXT,
+        'YOU ENTERED',
+        'Dinner',
+        '$100.01',
+        'Paid by Casey',
+        `Split between Blake, ${YOU}, Casey`,
+        'Oct 30, 2026',
+        'Food & Dining',
+        'Night market stall',
+        'No note',
+        DISMISS,
+      ],
+    ]),
+  );
+});
+
+test("[SYNC-22.2] writes the store a personal expense has into its first event when it becomes the shared ledger's, though that save left the store as it was", async () => {
+  await startShared();
+  const added = await eventsOf(() => addExpenseAt(STARBUCKS_101));
+  const coffee = await expenseTitled('Coffee run');
+
+  const events = await eventsOf(() =>
+    editWith(coffee.id, async () => {
+      await chooseGroup('Brisbane');
+      await choosePayer(YOU);
+      await chooseSharers(YOU, 'Casey');
+    }),
+  );
+
+  expect(added).toEqual([]);
+  expect(events.map(unitsOf)).toEqual([SEVEN_UNITS]);
+  expect(events[0].id).toBe(coffee.id);
+  expect(unitsIn(events[0]).store).toEqual({ value: STARBUCKS });
+});
+
+// SYNC-23.4: a save that changes the store
+
+test('[SYNC-23.4] [LEDGER-265.2] writes only the store, with no base, when a store is chosen for a shared expense that had none, and "no store" based on that event when it is taken off', async () => {
+  await startShared();
+  await addDinnerAt(undefined);
   const dinner = await expenseTitled('Dinner');
 
   const events = await eventsOf(async () => {
-    await editWith(dinner.id, () => chooseStore(STARBUCKS_101));
-    expect(await keptStampOf(dinner.id)).toEqual(stamped(1));
-    await openDetails('Dinner');
-    expect(detailStoreAsRead().name).toBe('Open Starbucks Taipei 101 in Maps');
-    await goBackFromDetails();
+    await editWith(dinner.id, () => chooseStore('Night market stall'));
     await editWith(dinner.id, () => removeStore());
   });
 
-  expect(events).toEqual([]);
-  expect(await keptStampOf(dinner.id)).toEqual(stamped(2));
+  expect(events).toEqual([
+    {
+      version: 1,
+      stamp: stamped(1),
+      type: 'expense',
+      id: dinner.id,
+      units: { store: { value: STALL } },
+    },
+    {
+      version: 1,
+      stamp: stamped(2),
+      type: 'expense',
+      id: dinner.id,
+      units: { store: { value: null, base: stamped(1) } },
+    },
+  ]);
+  expect(await storedStoreOf(dinner.id)).toEqual(NO_STORE_STORED);
   await openDetails('Dinner');
   expect(detailStore()).toBeNull();
 });
 
-test('[SYNC-23.3] [LEDGER-265.1] takes a stamp for a save that changes only the store and keeps it with the store, so the next event has the stamp after it', async () => {
-  await startShared();
-  await addDinnerAt('Night market stall');
-  const dinner = await expenseTitled('Dinner');
-
-  const none = await eventsOf(() =>
-    editWith(dinner.id, () => chooseStore(STARBUCKS_101)),
-  );
-  expect(await keptStampOf(dinner.id)).toEqual(stamped(1));
-  const next = await eventsOf(() =>
-    editWith(dinner.id, () => fillForm({ title: 'Supper' })),
-  );
-
-  expect(none).toEqual([]);
-  expect(next).toHaveLength(1);
-  expect(next[0].stamp).toEqual(stamped(2));
-  expect(await keptStampOf(dinner.id)).toEqual(stamped(1));
-});
-
-test("[LEDGER-265.1] writes only the title when the title and the store of a shared expense change together, and keeps that event's stamp with the store", async () => {
+test('[SYNC-23.4] writes the title and the store, each based on the stamp it had, when both change in one save', async () => {
   await startShared();
   await addDinnerAt('Night market stall');
   const dinner = await expenseTitled('Dinner');
@@ -214,112 +308,139 @@ test("[LEDGER-265.1] writes only the title when the title and the store of a sha
     }),
   );
 
-  expect(events.map(unitsOf)).toEqual([['title']]);
+  expect(events.map(unitsOf)).toEqual([['store', 'title']]);
   expect(events[0].stamp).toEqual(stamped(1));
-  expect(await keptStampOf(dinner.id)).toEqual(events[0].stamp);
-  await openDetails('Supper');
-  expect(detailStoreAsRead().name).toBe('Open Starbucks Taipei 101 in Maps');
+  expect(unitsIn(events[0]).store).toEqual({
+    value: STARBUCKS,
+    base: stamped(0),
+  });
+  expect(baseOf(events[0], 'title')).toEqual(stamped(0));
 });
 
-test("[LEDGER-265.1] keeps a shared expense's store, with its address, location and kept stamp, when another phone's change to it is applied", async () => {
+test('[SYNC-23.4] writes no store when a save leaves the store as it was, also when it was taken off and chosen again on the form', async () => {
   await startShared();
   await addDinnerAt(STARBUCKS_101);
   const dinner = await expenseTitled('Dinner');
-  expect(await keptStampOf(dinner.id)).toEqual(stamped(0));
-  const ids = await members('Brisbane');
 
+  const events = await eventsOf(async () => {
+    await editWith(dinner.id, () => fillForm({ title: 'Supper' }));
+    await editWith(dinner.id, async () => {
+      await removeStore();
+      await chooseInStoreMenu('Starbucks Taipei 101');
+      await fillForm({ title: 'Late supper' });
+    });
+  });
+
+  expect(events.map(unitsOf)).toEqual([['title'], ['title']]);
+  expect(await storedStoreOf(dinner.id)).toEqual(STARBUCKS);
+  expect((await keptUnits(dinner.id)).store).toEqual({
+    value: STARBUCKS,
+    stamp: stamped(0),
+  });
+});
+
+test('[SYNC-23.4] [SYNC-390.2] leaves the store another phone chose while the form was open when the save changes only the title', async () => {
+  await startShared();
+  await addDinnerAt(undefined);
+  const dinner = await expenseTitled('Dinner');
+  await openEditExpense(dinner.id);
+  await receive(
+    await groupId('Brisbane'),
+    changed('expense', dinner.id, at(T120), { store: STARBUCKS }),
+  );
+
+  const events = await eventsOf(async () => {
+    await fillForm({ title: 'Supper' });
+    await press('Save');
+    await expectFormClosed();
+  });
+
+  expect(events.map(unitsOf)).toEqual([['title']]);
+  expect(await storedStoreOf(dinner.id)).toEqual(STARBUCKS);
+});
+
+test('[SYNC-23.4] bases a store changed on the form on the stamp the store had when the form opened, though another phone changed it meanwhile, and the later save wins', async () => {
+  await startShared();
+  await addDinnerAt('Night market stall');
+  const dinner = await expenseTitled('Dinner');
+  await openEditExpense(dinner.id);
   await receive(
     await groupId('Brisbane'),
     changed(
       'expense',
       dinner.id,
-      at(LATER + MINUTE),
-      {
-        title: 'Supper',
-        money: {
-          amountMinor: 9000,
-          currency: 'USD',
-          payments: [{ participant: ids.Casey, amountMinor: 9000 }],
-          shares: [
-            { participant: ids.Blake, amountMinor: 3000 },
-            { participant: ids.Taylor, amountMinor: 3000 },
-            { participant: ids.Casey, amountMinor: 3000 },
-          ],
-        },
-      },
-      { title: stamped(0), money: stamped(0) },
+      at(T120),
+      { store: STARBUCKS },
+      { store: stamped(0) },
     ),
   );
-  await openDetails('Supper');
 
-  expect(detailLines()).toContain('$90.00');
-  expect(detailLines()).toContain(TAIPEI_101_ADDRESS);
-  expect(await keptStampOf(dinner.id)).toEqual(stamped(0));
-  expect(await pressDetailStore()).toBe(
-    'https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468',
-  );
+  const events = await eventsOf(async () => {
+    await removeStore();
+    await press('Save');
+    await expectFormClosed();
+  });
+
+  const stamp = { ms: T120, counter: 1, device: PHONE };
+  expect(events).toEqual([
+    {
+      version: 1,
+      stamp,
+      type: 'expense',
+      id: dinner.id,
+      units: { store: { value: null, base: stamped(0) } },
+    },
+  ]);
+  expect(await storedStoreOf(dinner.id)).toEqual(NO_STORE_STORED);
+  expect((await keptUnits(dinner.id)).store).toEqual({ value: null, stamp });
 });
 
-test('[LEDGER-265.1] makes a snapshot with no store, of an expense that had one before the group was shared or got one after, and keeps the stores and their kept stamps when a snapshot is merged in', async () => {
+// SYNC-410.1: the stores a group has when it becomes a shared ledger
+
+test('[SYNC-410.1] [LEDGER-265.2] gives the store an expense had before its group was shared a unit of its own, at the stamp the expense got, and none to an expense without a store', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinnerAt(STARBUCKS_101);
+  await addDinnerAt(undefined, 'Lunch');
+
+  await share('Brisbane');
+
+  expect(await unsent()).toEqual([]);
+  const dinner = await keptUnits((await expenseTitled('Dinner')).id);
+  expect(Object.keys(dinner).sort()).toEqual(SEVEN_UNITS);
+  expect(dinner.store).toEqual({
+    value: STARBUCKS,
+    stamp: dinner.title!.stamp,
+  });
+  const lunch = await keptUnits((await expenseTitled('Lunch')).id);
+  expect(Object.keys(lunch).sort()).toEqual(SIX_UNITS);
+});
+
+test('[SYNC-410.1] gives the store of an expense in the trash its unit too, with a null address and location when it is only a name', async () => {
   await startWithGroups(BRISBANE);
   await addDinnerAt('Night market stall');
-  await addDinnerAt(undefined, 'Lunch');
-  const brisbane = await share('Brisbane');
-  setClock(LATER);
   const dinner = await expenseTitled('Dinner');
-  const lunch = await expenseTitled('Lunch');
-  await editWith(lunch.id, () => chooseStore(STARBUCKS_101));
-  expect(await unsent()).toEqual([]);
-  expect(await keptStampOf(dinner.id)).toBeNull();
-  expect(await keptStampOf(lunch.id)).toEqual(stamped(0));
+  await deleteByAction('Dinner');
 
-  const made = await act(() => makeSnapshot(appDatabase(), brisbane));
+  await share('Brisbane');
 
-  if (made.outcome !== 'made') throw new Error(`No snapshot: ${made.outcome}`);
-  const expenses = made.content.records.filter(
-    (record) => record.type === 'expense',
-  );
-  expect(expenses.map((record) => record.id).sort()).toEqual(
-    [dinner.id, lunch.id].sort(),
-  );
-  expect(expenses.map(unitsOf)).toEqual([SIX_UNITS, SIX_UNITS]);
-  expect(JSON.stringify(made.content)).not.toMatch(
-    /Night market stall|Starbucks/,
-  );
+  const units = await keptUnits(dinner.id);
+  expect(units.trashed!.value).toBe(true);
+  expect(units.store).toEqual({ value: STALL, stamp: units.title!.stamp });
+});
 
-  const later: SyncSnapshot = {
-    ...made.content,
-    records: made.content.records.map((record) =>
-      record.type === 'expense' && record.id === dinner.id
-        ? {
-            ...record,
-            units: {
-              ...record.units,
-              title: { value: 'Supper', stamp: at(LATER + MINUTE) },
-            },
-          }
-        : record,
-    ),
-  };
-  await act(() =>
-    appDatabase().transaction((tx) => importSnapshot(tx, later, made.epoch)),
-  );
-  await settle();
+// LEDGER-265.2: personal expenses
 
-  expect(await storeColumnsOf(dinner.id)).toEqual({
-    title: 'Supper',
-    storeName: 'Night market stall',
-    storeAddress: null,
-    storeLatitude: null,
-    storeLongitude: null,
+test('[LEDGER-265.2] writes no event for the store of a personal expense, chosen or changed, while a group is a shared ledger', async () => {
+  await startShared();
+
+  const events = await eventsOf(async () => {
+    await addExpenseAt(STARBUCKS_101);
+    const coffee = await expenseTitled('Coffee run');
+    await editWith(coffee.id, () => chooseStore('Night market stall'));
   });
-  expect(await storeColumnsOf(lunch.id)).toEqual({
-    title: 'Lunch',
-    storeName: 'Starbucks Taipei 101',
-    storeAddress: TAIPEI_101_ADDRESS,
-    storeLatitude: 25.033964,
-    storeLongitude: 121.564468,
-  });
-  expect(await keptStampOf(dinner.id)).toBeNull();
-  expect(await keptStampOf(lunch.id)).toEqual(stamped(0));
+
+  expect(events).toEqual([]);
+  expect(await storedStoreOf((await expenseTitled('Coffee run')).id)).toEqual(
+    STALL,
+  );
 });
