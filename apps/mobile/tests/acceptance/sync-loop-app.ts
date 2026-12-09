@@ -434,6 +434,8 @@ export interface Phone {
   trash: typeof import('../../src/ledger/trash');
   repayments: typeof import('../../src/ledger/repayments');
   repaymentChanges: typeof import('../../src/ledger/repayment-changes');
+  /** What Balances reads its amounts from (GROUPS-71.3). */
+  amounts: typeof import('../../src/groups/group-amounts');
   categories: typeof import('../../src/categories/repository');
   /** The ID of Brisbane, and of Tokyo. */
   brisbane: string;
@@ -494,9 +496,17 @@ async function startOn(
   const categories = actual<typeof import('../../src/categories/repository')>(
     '../../src/categories/repository',
   );
+  // Loading the amounts loads the app's screens with them, which put Expo's `fetch` in
+  // place of the one that sends this world's requests: the phone keeps the world's.
+  const fetchOfTheWorld = globalThis.fetch;
+  const amounts = actual<typeof import('../../src/groups/group-amounts')>(
+    '../../src/groups/group-amounts',
+  );
+  globalThis.fetch = fetchOfTheWorld;
   const phone = {
     name: state.name,
     file: state.file,
+    amounts,
     sync: actual<typeof import('../../src/sync')>('../../src/sync'),
     loop: actual<typeof import('../../src/sync/loop')>('../../src/sync/loop'),
     sharing: actual<typeof import('../../src/sharing')>('../../src/sharing'),
@@ -1423,9 +1433,7 @@ export async function netsOf(
   groupId = phone.brisbane,
 ): Promise<Record<string, number>> {
   turnTo(phone);
-  const { readGroupAmounts } = jest.requireActual<
-    typeof import('../../src/groups/group-amounts')
-  >('../../src/groups/group-amounts');
+  const { readGroupAmounts } = phone.amounts;
   const group = (await phone.groups.listGroups(phone.database)).find(
     (each) => each.id === groupId,
   );

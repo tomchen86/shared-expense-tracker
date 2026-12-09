@@ -1241,7 +1241,7 @@ describe('SHARING-217.2', () => {
  * and the Casey of the invite's group. It has answered Replace Your Copy? with Send Request,
  * so its request records that copy, and Join Group is closed.
  */
-async function ownCopyAsks() {
+async function ownCopyAsks(first?: (own: string) => Promise<void>) {
   await startAs();
   await tapTab('Groups');
   await createGroup('Brisbane');
@@ -1249,6 +1249,7 @@ async function ownCopyAsks() {
   await addMember('Casey');
   await leaveMembers('Brisbane');
   const own = await groupId('Brisbane');
+  await first?.(own);
   const ids = await members('Brisbane');
   invites(
     CODE_A,
@@ -1529,7 +1530,7 @@ describe('SHARING-289.4', () => {
     'Add Member',
   ];
 
-  test('[SHARING-289.4] [SHARING-226.2] replaces a read-only copy with the snapshot once the phone is approved again, without the change the copy never sent', async () => {
+  test('[SHARING-289.4] [SHARING-226.3] replaces a read-only copy with the snapshot once the phone is approved again, without the change the copy never sent', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -1574,7 +1575,7 @@ describe('SHARING-289.4', () => {
     await expectMembers(JOINED);
   });
 
-  test('[SHARING-289.4] [SHARING-226.2] replaces a read-only copy that has nothing unsent once the phone is approved again, though sending the request asked nothing', async () => {
+  test('[SHARING-289.4] [SHARING-226.3] replaces a read-only copy that has nothing unsent once the phone is approved again, though sending the request asked nothing', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -1696,7 +1697,7 @@ describe('SHARING-289.4', () => {
     await expectDeleted(['You paid Taylor']);
   });
 
-  test('[SHARING-289.4] [LEDGER-354.3] [SYNC-427.1] keeps the repayments this phone recorded in the copy when the snapshot replaces it, asks nothing more for them, and gives each a record once the ledger syncs again', async () => {
+  test('[SHARING-289.4] [LEDGER-354.3] [SHARING-226.3] keeps the repayment this phone recorded in the copy and never sent when the snapshot replaces it, asks nothing for it, and leaves it with no record and no event, for a later sync to send', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -1737,29 +1738,22 @@ describe('SHARING-289.4', () => {
     await waitFor(() =>
       expect(repaymentRowTitles('Brisbane')).toEqual(['You paid Taylor']),
     );
-    // The snapshot did not hold it: the next sync writes its first event, so it has a record.
+    // The snapshot did not hold it, and the event the copy never sent went with the copy's
+    // other events: it is a repayment only this phone holds, which a sync sends once it
+    // has downloaded (SYNC-427.1). No download succeeds here, so nothing is written.
+    expect(await unsentEvents()).toEqual([]);
+    expect(
+      (await snapshotRecords(appDatabase(), BRISBANE_ID)).filter(
+        ({ type }) => type === 'repayment',
+      ),
+    ).toEqual([]);
     await comesBack();
-    await waitFor(async () =>
-      expect(
-        (await snapshotRecords(appDatabase(), BRISBANE_ID)).filter(
-          ({ type }) => type === 'repayment',
-        ),
-      ).toEqual([
-        expect.objectContaining({
-          id: recorded[0].id,
-          units: expect.objectContaining({
-            money: expect.objectContaining({
-              value: expect.objectContaining({ amountMinor: 2000 }),
-            }),
-            trashed: expect.objectContaining({ value: false }),
-          }),
-        }),
-      ]),
-    );
+    await settle();
+    expect(await unsentEvents()).toEqual([]);
     expect(await listRepayments(appDatabase(), BRISBANE_ID)).toEqual(recorded);
   });
 
-  test('[SHARING-289.4] [LEDGER-354.3] keeps a repayment of the copy in the trash, outside your net, when the snapshot replaces the copy', async () => {
+  test('[SHARING-289.4] [LEDGER-354.3] [SHARING-226.3] keeps a repayment of the copy in the trash, outside your net, when the snapshot replaces the copy, and asks nothing for it or its delete', async () => {
     const PAID = 'You paid Taylor';
     const COUNTED = ["You're owed: $20.00"];
     await waiting();
@@ -1952,7 +1946,7 @@ describe('SHARING-289.4', () => {
     await expectMembers(JOINED);
   });
 
-  test("[SHARING-289.4] [SHARING-226.2] replaces the phone's own copy of the group with the snapshot once it is approved, and keeps it until then", async () => {
+  test("[SHARING-289.4] [SHARING-226.3] replaces the phone's own copy of the group with the snapshot once it is approved, and keeps it until then", async () => {
     const { own, ids } = await ownCopyAsks();
     expect(await members('Brisbane')).toEqual(ids);
 
@@ -1966,6 +1960,60 @@ describe('SHARING-289.4', () => {
     await expectMembers(JOINED);
     expect(everything().groups).toHaveLength(1);
     expect(JSON.stringify(everything())).not.toContain(ids.Casey);
+  });
+
+  test("[SHARING-289.4] [LEDGER-354.3] does not keep the repayments of the phone's own copy when the snapshot replaces it: the group's repayments are the snapshot's, and none of the copy's is sent", async () => {
+    const SNAPSHOTS = 'b0000000-0000-4000-8000-0000000000b7';
+    // The copy holds a repayment from you to Casey in its trash, and another on its screen.
+    const record = async (id: string, amount: string) => {
+      await pushNewRepayment(id);
+      await expectRepaymentForm();
+      await fillRepayment({ to: 'Casey', amount });
+      await pressInRepayment('Add');
+      await expectRepaymentFormClosed();
+    };
+    const { own } = await ownCopyAsks(async (id) => {
+      await record(id, '5');
+      await showGroup('Brisbane');
+      await deleteRepayment('Brisbane', 'You paid Casey');
+      await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([]));
+      await record(id, '20');
+    });
+    // Both are stored: the one in the trash too.
+    expect(await listRepayments(appDatabase(), own)).toHaveLength(2);
+
+    memberApproves({
+      groupId: own,
+      repayments: [
+        {
+          id: SNAPSHOTS,
+          units: {
+            date: '2026-10-30',
+            money: {
+              amountMinor: 1000,
+              currency: 'USD',
+              payer: CASEY_ID,
+              receiver: TAYLOR_ID,
+            },
+            trashed: false,
+          },
+        },
+      ],
+    });
+    await comesBack();
+
+    await waitFor(() => expect(rowsWith(CODE_A, S)).toEqual([]));
+    expect(await listRepayments(appDatabase(), own)).toEqual([
+      expect.objectContaining({ id: SNAPSHOTS, amountMinor: 1000 }),
+    ]);
+    await tapTab('Groups');
+    await showGroup('Brisbane');
+    await waitFor(() =>
+      expect(repaymentRowTitles('Brisbane')).toEqual(['Casey paid Taylor']),
+    );
+    await openDeletedExpenses('Brisbane');
+    await expectDeleted([]);
+    expect(await unsentEvents()).toEqual([]);
   });
 
   test('[SHARING-289.4] keeps the copy and the request when the snapshot cannot be written, and replaces the copy on Try Again once it can', async () => {

@@ -41,7 +41,7 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 | Filters 的金額範圍 | Health › Add Data。原廠 app 裡沒有找到輸入數字範圍的畫面，這是最接近的數字輸入 | 26.5 | `sim26-amount-entry__health-add-data-dark.png` |
 | 群組的畫面上的提示（在你的淨額下面） | 沒有：原廠 app 裡沒有找到對照的畫面，是 owner 2026-12-08 的決定 | | |
 | 支出清單和群組的畫面的排序鈕（在第一個日期那一行） | 沒有：原廠 app 裡沒有找到對照的畫面，是 owner 2026-12-08 的決定 | | |
-| 群組的畫面和 Deleted Expenses 上還款的列 | 沒有：是支出的卡片的外觀，放 emoji 的地方換成系統的符號，是按鈕，點了推入還款的明細，在 Deleted Expenses 是唯讀明細（LEDGER-350.2、LEDGER-370.1、LEDGER-379.1） | | |
+| 群組的畫面和 Deleted Expenses 上還款的列 | 沒有：是支出的卡片的外觀，放 emoji 的地方換成系統的符號，是按鈕，點了推入還款的明細，在 Deleted Expenses 是唯讀明細（LEDGER-350.3、LEDGER-370.1、LEDGER-379.1） | | |
 | 還款的明細和唯讀明細 | 沒有：照支出的明細畫，用同一組樣式。最上面是「<還的人> paid <收的人>」，下面一列是金額和灰色的日期，再下面是一個區塊，裡面是 Group，群組只能看時多一列 Status；標題列是 Edit 和 Repayment actions 選單。唯讀明細在最上面多一行說明和 Restore，標題列沒有動作（LEDGER-371.1、LEDGER-376.1、LEDGER-380.1）。支出的明細本身還沒有對照，這兩個畫面也還沒在手機上看過 | | |
 | 其他畫面 | 未定 | | |
 

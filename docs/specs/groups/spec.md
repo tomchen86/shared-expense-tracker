@@ -1417,7 +1417,7 @@ WHEN 使用者把成員移出群組（GROUPS-26.2），the mobile app SHALL 不�
 
 ### Requirement: GROUPS-179.1 移出成員時不改還款
 
-WHEN 使用者把成員移出群組（GROUPS-26.2），the mobile app SHALL 不改這個群組的還款：他還出和收到的每一筆還款，金額和成員 ID 都保留，照樣算進每個人的淨額（GROUPS-71.3），還款的列用他存著的名稱（ledger 的 LEDGER-350.2）；把他加回來之後（GROUPS-34.4），這些還款仍記在他原本的成員 ID 下。
+WHEN 使用者把成員移出群組（GROUPS-26.2），the mobile app SHALL 不改這個群組的還款：他還出和收到的每一筆還款，金額和成員 ID 都保留，照樣算進每個人的淨額（GROUPS-71.3），還款的列用他存著的名稱（ledger 的 LEDGER-350.3）；把他加回來之後（GROUPS-34.4），這些還款仍記在他原本的成員 ID 下。
 
 #### Scenario: 移出還的人
 
@@ -3005,7 +3005,7 @@ WHERE iPhone 或 Android 手機，WHILE 群組有別支手機刪的、這支手�
 
 ### Requirement: GROUPS-177.1 群組的畫面上的提示在你的淨額下面
 
-The mobile app SHALL 把群組的畫面上的提示放在同一處，依各自的先後由上而下排列：SYNC-75.2 和 SYNC-83.2 的那兩句話、SYNC-317.2 的那一句（sync），GROUPS-107.3、GROUPS-170.3 和 GROUPS-130.2 的按鈕，唯讀副本的橫幅和「Delete Copy」（GROUPS-155.4、GROUPS-157.1），封存群組的提示和「Restore Group」（GROUPS-55.3）。畫面上有你的淨額（GROUPS-69.6）時，提示在它的下面；沒有時，也就是群組沒有不在垃圾桶裡的支出也沒有還款，或畫面在搜尋中（LEDGER-126.2），提示在大標題（GROUPS-100.1）下面。提示都在膠囊列（LEDGER-133.2）、第一個日期那一行（LEDGER-122.5）和卡片的上面；沒有卡片時，也在卡片的位置上的說明的上面，也就是 LEDGER-116.3 的「No Expenses in <期間>」、LEDGER-138.1 和 LEDGER-127.2 的提示，和 GROUPS-20.2 的「No expenses in this group yet.」；還款的列（ledger 的 LEDGER-350.2）也在提示的下面。提示跟著卡片一起捲動。大標題和期間列（GROUPS-68.9）之間 SHALL 沒有別的東西。
+The mobile app SHALL 把群組的畫面上的提示放在同一處，依各自的先後由上而下排列：SYNC-75.2 和 SYNC-83.2 的那兩句話、SYNC-317.2 的那一句（sync），GROUPS-107.3、GROUPS-170.3 和 GROUPS-130.2 的按鈕，唯讀副本的橫幅和「Delete Copy」（GROUPS-155.4、GROUPS-157.1），封存群組的提示和「Restore Group」（GROUPS-55.3）。畫面上有你的淨額（GROUPS-69.6）時，提示在它的下面；沒有時，也就是群組沒有不在垃圾桶裡的支出也沒有還款，或畫面在搜尋中（LEDGER-126.2），提示在大標題（GROUPS-100.1）下面。提示都在膠囊列（LEDGER-133.2）、第一個日期那一行（LEDGER-122.5）和卡片的上面；沒有卡片時，也在卡片的位置上的說明的上面，也就是 LEDGER-116.3 的「No Expenses in <期間>」、LEDGER-138.1 和 LEDGER-127.2 的提示，和 GROUPS-20.2 的「No expenses in this group yet.」；還款的列（ledger 的 LEDGER-350.3）也在提示的下面。提示跟著卡片一起捲動。大標題和期間列（GROUPS-68.9）之間 SHALL 沒有別的東西。
 
 #### Scenario: 有支出的群組
 
@@ -3063,7 +3063,7 @@ WHILE 群組一個幣別不在垃圾桶裡的還款裡，有還的人或收的�
 
 ### Requirement: GROUPS-197.1 群組的畫面的提示顯示有幾筆還款需要確認
 
-WHILE 共同帳本有需要確認的還款（sync 的 SYNC-424.1），the mobile app SHALL 在它的畫面的提示裡（GROUPS-177.1）顯示一個按鈕：LEDGER-151.1 的圖示，後面是「1 repayment needs review」，不只一筆時是「<筆數> repayments need review」，右邊有「›」；筆數是這個群組全部需要確認的還款，不跟著期間、篩選和搜尋，它們不算進 GROUPS-107.3 的筆數。它在 GROUPS-107.3 的按鈕下面、GROUPS-170.3 的按鈕上面；沒有 GROUPS-107.3 的按鈕時就在那個按鈕的位置。螢幕閱讀器把它讀成一個按鈕，讀出這句話，不讀圖示和「›」，再讀出無障礙提示「Opens the first one」；按一下就推入第一筆的明細（ledger 的 LEDGER-370.1、LEDGER-385.1），也就是這些還款照群組的畫面 Newest First 的順序（LEDGER-350.2）最前面的那一筆，不管畫面的排序，連按兩次也只推入一個。群組的畫面開著時多了或少了需要確認的還款，不必重新打開，按鈕就跟著出現、改筆數或消失。群組沒有需要確認的還款時，SHALL 不顯示這個按鈕；別的群組的畫面只算自己的；封存的共同帳本照樣顯示，在唯讀的提示（GROUPS-55.3）上面。
+WHILE 共同帳本有需要確認的還款（sync 的 SYNC-424.1），the mobile app SHALL 在它的畫面的提示裡（GROUPS-177.1）顯示一個按鈕：LEDGER-151.1 的圖示，後面是「1 repayment needs review」，不只一筆時是「<筆數> repayments need review」，右邊有「›」；筆數是這個群組全部需要確認的還款，不跟著期間、篩選和搜尋，它們不算進 GROUPS-107.3 的筆數。它在 GROUPS-107.3 的按鈕下面、GROUPS-170.3 的按鈕上面；沒有 GROUPS-107.3 的按鈕時就在那個按鈕的位置。螢幕閱讀器把它讀成一個按鈕，讀出這句話，不讀圖示和「›」，再讀出無障礙提示「Opens the first one」；按一下就推入第一筆的明細（ledger 的 LEDGER-370.1、LEDGER-385.1），也就是這些還款照群組的畫面 Newest First 的順序（LEDGER-350.3）最前面的那一筆，不管畫面的排序，連按兩次也只推入一個。群組的畫面開著時多了或少了需要確認的還款，不必重新打開，按鈕就跟著出現、改筆數或消失。群組沒有需要確認的還款時，SHALL 不顯示這個按鈕；別的群組的畫面只算自己的；封存的共同帳本照樣顯示，在唯讀的提示（GROUPS-55.3）上面。唯讀副本的還款不算需要確認（SYNC-424.1），所以唯讀副本的畫面不顯示這個按鈕，和它不顯示 GROUPS-107.3 的按鈕一樣（GROUPS-155.4）。
 
 #### Scenario: 一筆
 
@@ -3089,3 +3089,8 @@ WHILE 共同帳本有需要確認的還款（sync 的 SYNC-424.1），the mobile
 
 - **WHEN** 那筆需要確認的還款被刪除
 - **THEN** Brisbane 的畫面沒有這個按鈕；還原之後又有
+
+#### Scenario: 唯讀副本
+
+- **WHEN** Brisbane 有一筆需要確認的還款，之後成為唯讀副本；打開它的畫面，點那筆還款的列
+- **THEN** 畫面的提示裡沒有「1 repayment needs review」；那一列沒有標記，明細沒有標記的區塊，也沒有「Keep Current」和「Use Mine」

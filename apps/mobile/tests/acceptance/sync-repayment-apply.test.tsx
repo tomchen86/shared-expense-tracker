@@ -201,7 +201,7 @@ test('[SYNC-389.3] [GROUPS-181.1] says Settled up, and Everyone is settled up, o
   ).toEqual(['Settled up', 'Settled up', 'Settled up']);
 });
 
-test("[SYNC-389.3] merges a later change of the amount: the row and your net follow, its place within the day stays, and its last change is the event's time, not the clock's", async () => {
+test("[SYNC-389.3] [LEDGER-350.3] merges a later change of the amount: the row and your net follow, its place within the day stays, and its last change is the event's time, not the clock's", async () => {
   const brisbane = await startWithDinner();
   await receive(brisbane, await repaid());
   // Lunch is saved on this phone at T+240000, after the repayment arrived.

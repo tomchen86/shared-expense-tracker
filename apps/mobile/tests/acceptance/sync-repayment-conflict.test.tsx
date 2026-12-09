@@ -1,4 +1,5 @@
-import { fireEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import { makeReadOnlyCopy } from '../../src/sync';
 import { openArchivedGroup, openArchivedGroups } from './group-archive-app';
 import { balanceButtons, balanceLines, showGroup } from './group-balances-app';
 import { goBackFrom } from './group-details-app';
@@ -29,9 +30,11 @@ import {
 } from './ledger-repayment-app';
 import { deletedLines, showDeletedExpenses } from './ledger-trash-app';
 import { iconNames } from './shell-actions-app';
+import { settle } from './shell-appearance-app';
 import {
   BRISBANE,
   LATER,
+  appDatabase,
   at,
   changed,
   eachTestGetsAPhone,
@@ -71,6 +74,7 @@ import {
   paid,
   pressInRepaymentBlock,
   recordTaylors,
+  markedRepayments,
   repaymentBlock,
   repaymentBlockButton,
   repaymentEvent,
@@ -481,6 +485,26 @@ test("[GROUPS-197.1] counts the repayments to review in a button under your net 
 
   await waitFor(() => expect(repaymentBars('Groups')).toHaveLength(1));
   await waitFor(() => expect(repaymentBlock()).toEqual(BLOCK_90_60));
+});
+
+test('[GROUPS-197.1] [SYNC-424.1] shows no button, no mark and no block for a repayment that needed review once the ledger is a read-only copy', async () => {
+  const { brisbane } = await overriddenRepayment();
+  await expectRepaymentsToReview('Brisbane', [ROW]);
+  await goBackFrom('Brisbane');
+
+  await act(async () => {
+    await makeReadOnlyCopy(appDatabase(), brisbane, 'not-a-member');
+  });
+  await settle();
+  await showGroup('Brisbane');
+
+  await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([ROW]));
+  expect(repaymentReviewButton('Brisbane')).toBeUndefined();
+  expect(markedRepayments('Brisbane')).toEqual([]);
+  await openRepayment('Brisbane', ROW);
+  expect(repaymentBlock()).toEqual([]);
+  expect(repaymentBlockButton('Keep Current')).toBeUndefined();
+  expect(repaymentBlockButton('Use Mine')).toBeUndefined();
 });
 
 test('[GROUPS-197.1] counts two repayments by themselves, under the expenses to review and above the changes that were not applied, and opens the first of them in Newest First', async () => {

@@ -250,7 +250,7 @@ test('[LEDGER-349.1] refuses to save when the group was archived after the form 
   expect(await repaymentsOf('Tokyo')).toEqual([]);
 });
 
-test('[LEDGER-350.2] lists the repayments on the screen of a read-only copy', async () => {
+test('[LEDGER-350.3] lists the repayments on the screen of a read-only copy', async () => {
   await startSynced(GROUPS);
   await taylorRepaysCaseyIn('Brisbane');
 

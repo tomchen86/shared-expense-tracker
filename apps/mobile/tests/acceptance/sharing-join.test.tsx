@@ -1,5 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { listRepayments } from '../../src/ledger';
 import { makeReadOnlyCopy, readOnlyCopyOf } from '../../src/sync';
 import {
   addMember,
@@ -13,6 +14,15 @@ import {
   pressOnBar,
 } from './group-details-app';
 import { createGroup, inTreeOrder } from './groups-app';
+import {
+  deleteRepayment,
+  expectRepaymentForm,
+  expectRepaymentFormClosed,
+  fillRepayment,
+  pressInRepayment,
+  pushEditRepayment,
+  pushNewRepayment,
+} from './ledger-repayment-app';
 import { addExpense, restart } from './ledger-expense-app';
 import {
   addGroupExpense,
@@ -926,7 +936,7 @@ describe('SHARING-130.2', () => {
   });
 });
 
-describe('SHARING-226.2', () => {
+describe('SHARING-226.3', () => {
   /** The phone has a group of its own that the invite's card knows, and Blake is picked in the form. */
   async function formOverOwnCopy() {
     await startAt({ Brisbane: ['Casey', 'Blake'] });
@@ -937,7 +947,7 @@ describe('SHARING-226.2', () => {
     await pressInJoin('Blake');
   }
 
-  test('[SHARING-226.2] shows the form to a phone that has its own copy of the group, and asks before it sends the request', async () => {
+  test('[SHARING-226.3] shows the form to a phone that has its own copy of the group, and asks before it sends the request', async () => {
     await formOverOwnCopy();
     const before = everything();
     const shown = alertsShown().length;
@@ -953,7 +963,7 @@ describe('SHARING-226.2', () => {
     expect(everything()).toEqual(before);
   });
 
-  test('[SHARING-226.2] sends the request once Send Request is pressed in that alert, and leaves the copy as it was', async () => {
+  test('[SHARING-226.3] sends the request once Send Request is pressed in that alert, and leaves the copy as it was', async () => {
     await formOverOwnCopy();
     const { groups, group_members: groupMembers } = everything();
     const shown = alertsShown().length;
@@ -968,7 +978,7 @@ describe('SHARING-226.2', () => {
     expect(everything().group_members).toEqual(groupMembers);
   });
 
-  test('[SHARING-226.2] does not ask again when Try Again sends a request that was confirmed and could not be sent', async () => {
+  test('[SHARING-226.3] does not ask again when Try Again sends a request that was confirmed and could not be sent', async () => {
     await formOverOwnCopy();
     goOffline();
     await pressInJoin(SEND);
@@ -985,7 +995,7 @@ describe('SHARING-226.2', () => {
     expect(sendings()).toHaveLength(1);
   });
 
-  test('[SHARING-226.2] sends nothing, and keeps the form as it was, when Cancel is pressed in that alert', async () => {
+  test('[SHARING-226.3] sends nothing, and keeps the form as it was, when Cancel is pressed in that alert', async () => {
     await formOverOwnCopy();
     const before = everything();
     const shown = alertsShown().length;
@@ -1000,7 +1010,7 @@ describe('SHARING-226.2', () => {
     expect(everything()).toEqual(before);
   });
 
-  test('[SHARING-226.2] asks the same when the only member it knows on the card is a former member of that group', async () => {
+  test('[SHARING-226.3] asks the same when the only member it knows on the card is a former member of that group', async () => {
     await startAt({ Brisbane: ['Casey', 'Blake'] });
     await removeFromGroup('Brisbane', 'Blake');
     const ids = await members('Brisbane');
@@ -1033,7 +1043,7 @@ describe('SHARING-226.2', () => {
     [1, ['Dana']],
     [3, ['Dana', 'Evan', 'Finn']],
   ])(
-    '[SHARING-226.2] says how many changes of a read-only copy were never sent, before it sends the request: %s',
+    '[SHARING-226.3] says how many changes of a read-only copy were never sent, before it sends the request: %s',
     async (count, added) => {
       await startAt({ Brisbane: ['Casey', 'Blake'] });
       await share('Brisbane');
@@ -1060,7 +1070,7 @@ describe('SHARING-226.2', () => {
     },
   );
 
-  test('[SHARING-226.2] sends the request without asking when the read-only copy has no change that was never sent', async () => {
+  test('[SHARING-226.3] sends the request without asking when the read-only copy has no change that was never sent', async () => {
     await startAt({ Brisbane: ['Casey', 'Blake'] });
     await share('Brisbane');
     await becomesACopy('Brisbane');
@@ -1076,6 +1086,96 @@ describe('SHARING-226.2', () => {
     expect(alertsShown()).toHaveLength(shown);
     expect(sendings()).toHaveLength(1);
     expect(joinLines()).toContain(WAITING);
+  });
+
+  /** Records in the group with the ID `group` that you paid `to` back `amount`, and gives the repayment's ID. */
+  async function repays(group: string, to: string, amount: string) {
+    const before = (await listRepayments(appDatabase(), group)).map(
+      ({ id }) => id,
+    );
+    await pushNewRepayment(group);
+    await expectRepaymentForm();
+    await fillRepayment({ to, amount });
+    await pressInRepayment('Add');
+    await expectRepaymentFormClosed();
+    const added = (await listRepayments(appDatabase(), group)).filter(
+      ({ id }) => !before.includes(id),
+    );
+    expect(added).toHaveLength(1);
+    return added[0].id;
+  }
+
+  test('[SHARING-226.3] [LEDGER-354.3] sends the request without asking when all the read-only copy never sent is a repayment and its delete, which a replaced copy keeps', async () => {
+    await startAt({ Brisbane: ['Casey', 'Blake'] });
+    await share('Brisbane');
+    const brisbane = await groupId('Brisbane');
+    goOffline();
+    await tapTab('Groups');
+    await repays(brisbane, 'Casey', '20');
+    await deleteRepayment('Brisbane', 'You paid Casey');
+    goOnline();
+    await becomesACopy('Brisbane');
+    // The copy's banner still counts both events.
+    expect(await readOnlyCopyOf(appDatabase(), brisbane)).toMatchObject({
+      unsent: 2,
+    });
+    const link = await othersInvite();
+    await tapTab('Settings');
+    await openLink(link);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    await pressInJoin('Casey');
+    const shown = alertsShown().length;
+
+    await send();
+
+    expect(alertsShown()).toHaveLength(shown);
+    expect(sendings()).toHaveLength(1);
+    expect(joinLines()).toContain(WAITING);
+  });
+
+  test('[SHARING-226.3] counts, among what the read-only copy never sent, the change of a repayment the group has and the other changes, and not the events of a repayment that was never sent', async () => {
+    await startAt({ Brisbane: ['Casey', 'Blake'] });
+    await share('Brisbane');
+    const brisbane = await groupId('Brisbane');
+    goOffline();
+    await showMembers('Brisbane');
+    await addMember('Evan');
+    await leaveMembers('Brisbane');
+    // The group has the first repayment: its first event is no longer waiting to be sent.
+    const sent = await repays(brisbane, 'Casey', '20');
+    await appDatabase().run(
+      "DELETE FROM sync_outbox WHERE json_extract(content, '$.id') = ?",
+      [sent],
+    );
+    await pushEditRepayment(sent);
+    await fillRepayment({ amount: '30' });
+    await pressInRepayment('Save');
+    await expectRepaymentFormClosed();
+    // The second was never sent, and was changed since.
+    const kept = await repays(brisbane, 'Blake', '5');
+    await pushEditRepayment(kept);
+    await fillRepayment({ amount: '6' });
+    await pressInRepayment('Save');
+    await expectRepaymentFormClosed();
+    goOnline();
+    await becomesACopy('Brisbane');
+    expect(await readOnlyCopyOf(appDatabase(), brisbane)).toMatchObject({
+      unsent: 4,
+    });
+    const link = await othersInvite();
+    await tapTab('Settings');
+    await openLink(link);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    await pressInJoin('Casey');
+    const shown = alertsShown().length;
+
+    await pressInJoin(SEND);
+
+    // Evan, and the 30.00 of the repayment the group has.
+    expect(alertsShown().slice(shown)).toEqual([
+      [REPLACE_THIS_COPY, replaceThisCopy(2)],
+    ]);
+    expect(sendings()).toEqual([]);
   });
 });
 
