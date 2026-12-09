@@ -111,28 +111,44 @@ async function rename(
   unsent: readonly Unsent[],
   renames: ReadonlyMap<number, SyncStamp>,
 ): Promise<Set<string>> {
+  // Per record, the new stamp of each unit an event changed, and of the record's creation,
+  // by the old stamp: two events of a record can share a stamp, and each takes only its
+  // own units along (SYNC-411.1).
   const to = new Map<string, SyncStamp>();
   const records = new Map<string, Unsent>();
+  const recordOf = ({ groupId, event }: Unsent) =>
+    `${groupId}/${event.type}/${event.id}`;
   for (const row of unsent) {
     const stamp = renames.get(row.position);
     if (!stamp) continue;
-    to.set(keyOf(row.event.stamp), stamp);
-    records.set(`${row.groupId}/${row.event.type}/${row.event.id}`, row);
+    const record = recordOf(row);
+    const old = keyOf(row.event.stamp);
+    const names =
+      'units' in row.event ? Object.keys(row.event.units) : ['deleted'];
+    for (const name of names) to.set(`${record}/${name}/${old}`, stamp);
+    // An event that gives an expense only its store never created the record: it can
+    // share the stamp of the event that did (SYNC-411.1).
+    if (names.length !== 1 || names[0] !== 'store')
+      to.set(`${record}//${old}`, stamp);
+    records.set(record, row);
   }
-  const renamed = (stamp: SyncStamp) => to.get(keyOf(stamp)) ?? stamp;
+  const renamed =
+    (record: string, name: string) =>
+    (stamp: SyncStamp): SyncStamp =>
+      to.get(`${record}/${name}/${keyOf(stamp)}`) ?? stamp;
 
   const moved = new Set<string>();
   const toOrder = new Map<string, [string, 'member' | 'category']>();
-  for (const { groupId, event } of records.values()) {
+  for (const [key, { groupId, event }] of records) {
     const stored = await readSyncRecord(tx, groupId, event.type, event.id);
     // An event's record is stored with it.
     if (!stored) continue;
     const { record } = stored;
-    const created = renamed(stored.created);
+    const created = renamed(key, '')(stored.created);
     const units = Object.fromEntries(
       Object.entries<{ stamp: SyncStamp }>(record.units).map(([name, unit]) => [
         name,
-        { ...unit, stamp: renamed(unit.stamp) },
+        { ...unit, stamp: renamed(key, name)(unit.stamp) },
       ]),
     );
     await storeSyncRecord(
@@ -140,13 +156,15 @@ async function rename(
       groupId,
       {
         ...record,
-        ...(record.deleted && { deleted: renamed(record.deleted) }),
+        ...(record.deleted && {
+          deleted: renamed(key, 'deleted')(record.deleted),
+        }),
         units,
       } as SyncRecord,
       created,
     );
     if (event.type === 'expense') {
-      await renameOwnMoney(tx, event.id, renamed);
+      await renameOwnMoney(tx, event.id, renamed(key, 'money'));
       // Duplicate marks depend on creation order, even if every expense value stayed the same.
       if (compareSyncStamps(created, stored.created) !== 0) moved.add(groupId);
     }
@@ -163,7 +181,9 @@ async function rename(
         units: Object.fromEntries(
           Object.entries<Change>(event.units).map(([name, change]) => [
             name,
-            change.base ? { ...change, base: renamed(change.base) } : change,
+            change.base
+              ? { ...change, base: renamed(recordOf(row), name)(change.base) }
+              : change,
           ]),
         ),
       }),

@@ -10,7 +10,15 @@ import {
   moneyWithoutSplit,
   storedExpenseUnits,
 } from '../sync/records';
-import { forgetWay, recordExpenseChanges, writeExpenseRows } from './expenses';
+import {
+  forgetWay,
+  keptStoreStamp,
+  recordExpenseChanges,
+  syncStore,
+  writeExpenseRows,
+  writeStore,
+  type Store,
+} from './expenses';
 import { NEXT_TRASH_ORDER, keepRepaymentPlaces } from './repayments';
 
 /** A category has arrived. Each waiting expense gets its own saved label and color back. */
@@ -37,6 +45,40 @@ export async function restoreMergedExpenseCategories(
   );
 }
 
+/**
+ * The expense stores `store`, or no store, unless it keeps a stamp for its own store, which
+ * SYNC-411.1 settles instead (SYNC-390.2). A store that changes counts as an edit at
+ * `eventMs`. Returns whether the stored store changed.
+ */
+export async function takeStore(
+  tx: SqlExecutor,
+  id: string,
+  store: Store | null,
+  eventMs: number | null,
+  keptStampToo = false,
+) {
+  const [row] = await tx.all<{
+    storeStamp: string | null;
+    name: string | null;
+    address: string | null;
+    latitude: number | null;
+    longitude: number | null;
+  }>(
+    `SELECT storeStamp, storeName AS name, storeAddress AS address,
+       storeLatitude AS latitude, storeLongitude AS longitude FROM expenses WHERE id = ?`,
+    [id],
+  );
+  if (!row || (!keptStampToo && keptStoreStamp(row.storeStamp))) return false;
+  const same = sameSyncUnitValue(
+    'store',
+    syncStore(store),
+    row.name === null ? null : syncStore(row as Store),
+  );
+  if (!same) await writeStore(tx, id, store);
+  if (!same) await recordExpenseChanges(tx, [id], eventMs);
+  return !same;
+}
+
 /** Returns whether the merge changed the expense that screens read. */
 export async function applyMergedExpense(
   tx: SqlExecutor,
@@ -56,8 +98,13 @@ export async function applyMergedExpense(
     );
     return changes > 0;
   }
-  // The stored expense holds neither the store nor the split: an event or a snapshot that
-  // brings only those leaves it, and the time it was last edited, as they are.
+  // The store goes to the stored expense when the merge gave its unit another value
+  // (SYNC-390.2). The split does not: an event or a snapshot that brings only that leaves
+  // the expense, and the time it was last edited, as they are.
+  const store = values.store ?? null;
+  const storeChanged =
+    previous?.type !== 'expense' ||
+    !sameSyncUnitValue('store', store, previous.units.store?.value ?? null);
   const money = moneyWithoutSplit(values.money);
   const shown: Record<string, unknown> = { ...values, money };
   delete shown.store;
@@ -75,7 +122,8 @@ export async function applyMergedExpense(
       previous?.type === 'expense' ? storedExpenseUnits(previous.units) : {},
     ),
   );
-  if (changed.length === 0) return false;
+  if (changed.length === 0)
+    return storeChanged && takeStore(tx, id, store, eventMs);
 
   const category = await resolveExpenseCategory(tx, groupId, values.category);
   const [existing] = await tx.all<{
@@ -92,7 +140,7 @@ export async function applyMergedExpense(
     changed[0] === 'category' &&
     existing?.sameCategory
   )
-    return false;
+    return storeChanged && takeStore(tx, id, store, eventMs);
   let trashOrder: number | null | undefined = existing?.trashOrder;
   if (!values.trashed) trashOrder = undefined;
   else if (trashOrder == null) {
@@ -116,5 +164,8 @@ export async function applyMergedExpense(
     !!existing,
     eventMs,
   );
+  // A new expense stores its store unit's value, whenever that arrived (SYNC-390.2).
+  if (!existing) await writeStore(tx, id, store);
+  else if (storeChanged) await takeStore(tx, id, store, eventMs);
   return true;
 }

@@ -52,6 +52,7 @@ import {
 } from './records';
 import { localDataReplacements } from './replacements';
 import { fetchSnapshot, sendSnapshot } from './snapshots';
+import { sendKeptStores } from './kept-stores';
 import { checkUnsentStamps, recheckStamps, takeUploadedStamps } from './stamps';
 import {
   GIVE_UP_AFTER_MS,
@@ -683,6 +684,11 @@ async function syncOnce(
   );
   end.downloaded = recipients !== undefined;
   if (!recipients) return end;
+  // Stores the app before stores synced left unsent, before the stamp check (SYNC-411.1).
+  if (
+    await sendKeptStores(database, ledger.groupId, () => ledger.round.check())
+  )
+    notifyApplied(database, ledger.groupId);
   const complete = await upload(database, ledger, end, follow);
   // An upload refused as no member ends the sync: the ledger is a copy (SYNC-160.2).
   if (follow.copy) return end;
