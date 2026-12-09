@@ -35,11 +35,15 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { impactAsync, ImpactFeedbackStyle } from 'expo-haptics';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useThemeColors } from './theme';
-import { fontSizes, radii } from './sizes';
+import { useCardRadius } from './grouped-section';
+import { fontSizes } from './sizes';
 
-/** How a card, which has a caption under its action, and a row of a list, which has none, are drawn. */
-const CARD = { width: 72, gap: 8, circle: 44, icon: 20, radius: radii.card };
-const LIST_ROW = { width: 60, gap: 0, circle: 36, icon: 17, radius: 0 };
+/**
+ * How a card, which has a caption under its action, and a row of a list, which has none, are
+ * drawn. A card's corners are the card's own, which differ on iOS in a sheet and on a page.
+ */
+const CARD = { width: 72, gap: 8, circle: 44, icon: 20 };
+const LIST_ROW = { width: 60, gap: 0, circle: 36, icon: 17 };
 
 // Past this share of the row's width, letting go runs the action.
 const FULL_SWIPE = 0.6;
@@ -186,6 +190,8 @@ export function SwipeAction({
   const colors = useThemeColors();
   const { scrollGesture, openRows, backSwipe, touch } = useContext(SwipeList)!;
   const metrics = caption ? CARD : LIST_ROW;
+  const cardRadius = useCardRadius();
+  const radius = caption ? cardRadius : 0;
   const openOffset = -(metrics.width + metrics.gap);
   const [translation] = useState(() => new Animated.Value(0));
   // 0 at rest, 1 once a full swipe would run the action.
@@ -332,7 +338,7 @@ export function SwipeAction({
         onLayout={(event) => {
           rowWidth.current = event.nativeEvent.layout.width;
         }}
-        style={[styles.container, { borderRadius: metrics.radius }]}
+        style={[styles.container, { borderRadius: radius }]}
       >
         {revealed && (
           <ActionButton
@@ -354,7 +360,7 @@ export function SwipeAction({
           style={[
             styles.row,
             {
-              borderRadius: metrics.radius,
+              borderRadius: radius,
               backgroundColor: caption ? colors.background : colors.surface,
               transform: [{ translateX: translation }],
             },

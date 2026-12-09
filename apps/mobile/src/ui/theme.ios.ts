@@ -11,6 +11,8 @@ const IOS_COLORS: ThemeColors = {
   textMuted: PlatformColor('secondaryLabelColor'),
   placeholder: PlatformColor('placeholderTextColor'),
   separator: PlatformColor('separatorColor'),
+  cardEdge: PlatformColor('opaqueSeparatorColor'),
+  cardEdgeLit: PlatformColor('systemGray3Color'),
   accent: PlatformColor('systemBlueColor'),
   error: PlatformColor('systemRedColor'),
   warning: PlatformColor('systemOrangeColor'),

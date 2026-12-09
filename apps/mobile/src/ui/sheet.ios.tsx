@@ -12,6 +12,7 @@ import {
   type HeaderBarButtonItem,
 } from 'react-native-screens';
 import type { HeaderAction } from './header-actions';
+import { InSheet } from './in-sheet';
 import type { SheetProps } from './sheet';
 import { useThemeColors } from './theme';
 
@@ -153,7 +154,7 @@ export function Sheet({
           contentStyle={{ backgroundColor: colors.background }}
           style={StyleSheet.absoluteFill}
         >
-          {children}
+          <InSheet.Provider value>{children}</InSheet.Provider>
         </SheetItem>
       )}
     </ScreenStack>
