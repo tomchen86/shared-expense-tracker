@@ -18,7 +18,7 @@ import type { ExpenseView } from './use-expenses';
 import { fontSizes } from '../ui/sizes';
 
 /**
- * The mark's block above the details of an expense that needs review (LEDGER-152.1): the
+ * The mark's block above the details of an expense that needs review (LEDGER-152.2): the
  * money the expense has now beside the money the user entered, and the two ways to settle
  * it (LEDGER-153.1, LEDGER-154.1).
  */
@@ -53,6 +53,7 @@ export function ReviewBlock({
       expense={expense}
       money={money}
       summary={formatCurrency(money.amountMinor, money.currency, locale)}
+      locale={locale}
     />
   );
   return (
@@ -129,18 +130,31 @@ async function saveReviewChoice(save: () => Promise<void>) {
   }
 }
 
+/**
+ * The two lines that name who paid and who shares an amount group. With `locale`, each
+ * payer's name is followed by what they paid once two or more payments are in the group
+ * (LEDGER-152.2); without it the lines hold names only (LEDGER-157.1).
+ */
 export function moneyPeople(
   money: SyncMoney,
   expense: Pick<ExpenseView, 'members'>,
   userId: string,
+  locale?: string,
 ) {
-  const names = (allocations: readonly Share<string>[]) =>
+  const amounts = locale !== undefined && money.payments.length > 1;
+  const names = (allocations: readonly Share<string>[], paid: boolean) =>
     allocations
-      .map(({ participant }) => participantName(expense, participant, userId))
+      .map(
+        ({ participant, amountMinor }) =>
+          participantName(expense, participant, userId) +
+          (paid
+            ? ` ${formatCurrency(amountMinor, money.currency, locale!)}`
+            : ''),
+      )
       .join(', ');
   return [
-    `Paid by ${names(money.payments)}`,
-    `Split between ${names(money.shares)}`,
+    `Paid by ${names(money.payments, amounts)}`,
+    `Split between ${names(money.shares, false)}`,
   ];
 }
 
@@ -149,15 +163,18 @@ function ReviewSide({
   expense,
   money,
   summary,
+  locale,
 }: {
   heading: string;
   expense: ExpenseView;
   money: SyncMoney;
   summary: string;
+  /** Given for an amount group, whose payers are followed by what they paid. */
+  locale?: string;
 }) {
   const colors = useThemeColors();
   const { userId } = useLocalIdentity();
-  const [paid, split] = moneyPeople(money, expense, userId);
+  const [paid, split] = moneyPeople(money, expense, userId, locale);
   return (
     <View style={[styles.side, { borderTopColor: colors.separator }]}>
       <Text style={[styles.heading, { color: colors.textMuted }]}>
