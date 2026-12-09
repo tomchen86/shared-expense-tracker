@@ -714,9 +714,9 @@ export async function saveExpense(
     // The form's way, when the shares now stored are the ones it gave (LEDGER-56.6): not
     // while the form had none, nor while the stored money was replaced since the form
     // opened and this save left it as it was, even with the same shares (LEDGER-288.2).
+    const hasWay = split && !('shares' in split);
     if (
-      split &&
-      !('shares' in split) &&
+      hasWay &&
       ownMoney &&
       allocations &&
       sameShares(expense.shares, allocations)
