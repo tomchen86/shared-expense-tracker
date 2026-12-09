@@ -278,13 +278,12 @@ function useOpenStore(store: Store) {
   // longer opens nothing.
   const focused = useIsFocused();
   const onTop = useRef(focused);
-  onTop.current = focused;
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    onTop.current = focused;
+    return () => {
       onTop.current = false;
-    },
-    [],
-  );
+    };
+  }, [focused]);
 
   async function open() {
     if (opening.current) return;
