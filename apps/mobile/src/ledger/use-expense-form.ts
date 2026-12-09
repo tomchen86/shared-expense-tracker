@@ -188,15 +188,16 @@ export function useExpenseForm({
       // The way chosen, which a group's expense opens with (LEDGER-55.3). While it is
       // undefined, the expense had no way and none was chosen from the list since.
       way: groupLocked ? split?.way : ('equally' as SplitWay | undefined),
-      // The text of each sharer's percentage field, by their ID (LEDGER-283.1).
-      percentages: Object.fromEntries(
+      // The text of each sharer's percentage field, by their ID (LEDGER-283.1): a Map,
+      // because another phone's member can have an ID such as `constructor`.
+      percentages: new Map(
         groupLocked && split
           ? split.percentages.map((percentage, index) => [
               expense.shares[index].participant,
               String(percentage),
             ])
           : [],
-      ) as Record<string, string>,
+      ),
       currency: expense?.currency ?? defaultCurrency(),
       amount: expense
         ? formatAmount(expense.amountMinor, expense.currency)!
@@ -241,7 +242,7 @@ export function useExpenseForm({
   }
   /** A sharer's percentage: 0 for an empty field, undefined for text that is none. */
   const percentageOf = (draft: Draft, id: string) =>
-    typedPercentage(draft.percentages[id] ?? '');
+    typedPercentage(draft.percentages.get(id) ?? '');
   /** Each sharer's percentage, in the split's order. */
   const percentagesOf = (draft: Draft) =>
     draft.participants.map((id) => percentageOf(draft, id));
@@ -443,7 +444,7 @@ export function useExpenseForm({
   const sharers = form.participants.map((id) => ({
     id,
     name: names.get(id)!,
-    percentage: form.percentages[id] ?? '',
+    percentage: form.percentages.get(id) ?? '',
   }));
   // What the percentages add up to while that is not 100 (LEDGER-285.1): nothing while a
   // field holds text that is no percentage, which has no sum.
@@ -583,7 +584,7 @@ export function useExpenseForm({
       // Everyone shares it equally, and nothing typed for another group is kept (LEDGER-50.3).
       participants: everyone(groupId),
       way: 'equally',
-      percentages: {},
+      percentages: new Map(),
     };
     if (follows) next.categoryId = categoryForTitle(next).id;
     update(() => next);
@@ -628,8 +629,8 @@ export function useExpenseForm({
     if (savingRef.current || financialLocked) return;
     update((previous) => {
       // What was typed for a person goes when they leave the split (LEDGER-283.1).
-      const percentages = { ...previous.percentages };
-      delete percentages[id];
+      const percentages = new Map(previous.percentages);
+      percentages.delete(id);
       return {
         ...previous,
         participants: previous.participants.includes(id)
@@ -650,7 +651,7 @@ export function useExpenseForm({
     if (savingRef.current || financialLocked) return;
     update((previous) => ({
       ...previous,
-      percentages: { ...previous.percentages, [id]: text },
+      percentages: new Map(previous.percentages).set(id, text),
     }));
   }
 

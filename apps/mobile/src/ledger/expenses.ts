@@ -529,6 +529,8 @@ export async function saveExpense(
       trashOrder: existing?.trashOrder,
     };
     const units: Partial<SyncUnits['expense']> = expenseSyncValues(expense);
+    // Whether the stored money is this save's, or still what the form opened with.
+    let ownMoney = true;
     if (existing && since) {
       // Not changed on the form: whether the expense is in the trash, the category it left
       // as it was, and the money of an expense with a former member, kept above.
@@ -552,7 +554,10 @@ export async function saveExpense(
       }
       const changed = changedUnits(units, since);
       // The money stays as it is stored, whoever pays and shares it now.
-      if (!('money' in changed)) currentMembers = undefined;
+      if (!('money' in changed)) {
+        currentMembers = undefined;
+        ownMoney = sameMoney(existing, before!);
+      }
       const form = expense;
       const from = (unit: string) => (unit in changed ? form : existing);
       expense = {
@@ -575,9 +580,14 @@ export async function saveExpense(
     await writeExpenseRows(transaction, expense, !!existing);
     // The form's way, when the shares now stored are the ones it gave (LEDGER-56.4): not
     // while the form had none, nor while the stored money is another phone's that this save
-    // left as it was.
+    // left as it was, even with the same shares (LEDGER-288.1).
     const way = split && wayOf(split);
-    if (way && allocations && sameShares(expense.shares, allocations))
+    if (
+      way &&
+      ownMoney &&
+      allocations &&
+      sameShares(expense.shares, allocations)
+    )
       await writeSplit(transaction, id, way, split);
     if (shared)
       await writeLocalChange(transaction, shared, 'expense', id, units, since);

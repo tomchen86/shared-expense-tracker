@@ -114,10 +114,15 @@ export function expenseSplit(
   stored: SplitColumns,
 ): ExpenseSplit | undefined {
   if (stored.splitWay === 'percentage') {
-    const typed = JSON.parse(stored.splitPercentages) as Record<string, number>;
+    // A Map: a member's ID can be a name every object has, such as `constructor`.
+    const typed = new Map(
+      Object.entries(
+        JSON.parse(stored.splitPercentages) as Record<string, number>,
+      ),
+    );
     return {
       way: 'percentage',
-      percentages: expense.shares.map((share) => typed[share.participant]),
+      percentages: expense.shares.map((share) => typed.get(share.participant)!),
     };
   }
   const even = splitEvenly(

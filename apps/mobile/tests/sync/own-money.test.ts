@@ -243,6 +243,46 @@ test('a form saves a changed amount in the currency it opened with, and leaves a
   expect((await eventUnits()).slice(-2)).toEqual([['title'], ['money']]);
 });
 
+test("a title-only save does not store back the way that another phone's change of the payer alone cleared", async () => {
+  const byPercentage = { ...split, percentages: [50, 30, 20] };
+  const first = (await readExpenseToEdit(database, dinnerId))!;
+  // The way changed alone is stored, with the shares it gives.
+  await saveExpense(
+    database,
+    identity,
+    input,
+    first.expense,
+    byPercentage,
+    first.units,
+  );
+  const opened = (await readExpenseToEdit(database, dinnerId))!;
+  expect(opened.split).toEqual({
+    way: 'percentage',
+    percentages: [50, 30, 20],
+  });
+
+  // While the form is open, another phone makes Taylor the payer and keeps the shares.
+  const theirs = {
+    ...moneyOf(opened.expense),
+    payments: [{ participant: split.participants[1], amountMinor: 12000 }],
+  };
+  await receiveMoney(theirs, opened.units!.money!.stamp);
+  expect((await readExpenseToEdit(database, dinnerId))!.split).toBeUndefined();
+
+  await saveExpense(
+    database,
+    identity,
+    { ...input, title: 'Supper' },
+    opened.expense,
+    byPercentage,
+    opened.units,
+  );
+
+  expect(await stored()).toMatchObject({ title: 'Supper', ...theirs });
+  expect((await readExpenseToEdit(database, dinnerId))!.split).toBeUndefined();
+  expect((await eventUnits()).at(-1)).toEqual(['title']);
+});
+
 test('reads no units with a personal expense, and nothing for an expense that is not there', async () => {
   const [category] = await listCategories(database, identity.personalSpaceId);
   await saveExpense(database, identity, { ...input, categoryId: category.id });

@@ -18,11 +18,15 @@ import {
   addGroupExpense,
   addNewCategoryFromForm,
   chooseGroup,
+  chooseWay,
+  fillPercentages,
   fillPaid,
   isRowDisabled,
   memberIds,
   paidField,
   paidFields,
+  percentageFields,
+  percentageText,
   pressPayers,
   rowValue,
   startWithGroups,
@@ -162,3 +166,46 @@ test('names a payer who left behind New Expense by their stored name', async () 
   expect(rowValue('Paid by')).toBe('Taylor (You) and Casey');
   expect(paidFields()).toEqual(['Taylor (You) paid', 'Casey paid']);
 });
+
+// Another phone's member event can give a member any ID (the sync format takes every
+// non-empty string), also a name that every object has.
+test.each(['constructor', 'toString', '__proto__'])(
+  'splits by percentage with a member whose ID is %s',
+  async (id) => {
+    await startWithGroups(BRISBANE);
+    const ids = await memberIds(file, 'Brisbane');
+    const database = openNodeDatabase(file);
+    try {
+      await database.run('UPDATE group_members SET id = ? WHERE id = ?', [
+        id,
+        ids.Casey,
+      ]);
+    } finally {
+      await database.close();
+    }
+    await tapTab('Expenses');
+    await openNewExpense();
+    await chooseGroup('Brisbane');
+
+    await chooseWay('By percentage');
+
+    expect(percentageFields()).toEqual([
+      `${YOU} percentage`,
+      'Casey percentage',
+      'Blake percentage',
+    ]);
+    expect(percentageText('Casey')).toBe('');
+    await fillForm({ title: 'Dinner', amount: '100.01' });
+    await fillPercentages([YOU, '70'], ['Casey', '30']);
+    await press('Add');
+    await expectFormClosed();
+    const [saved] = await storedExpenses();
+    expect(saved.shares).toEqual([
+      { participant: ids[YOU] ?? ids.Taylor, amountMinor: 7001 },
+      { participant: id, amountMinor: 3000 },
+      { participant: ids.Blake, amountMinor: 0 },
+    ]);
+    await openEditExpense(saved.id);
+    expect(percentageText('Casey')).toBe('30');
+  },
+);
