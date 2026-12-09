@@ -1248,7 +1248,7 @@ The mobile app SHALL 把畫面給的搜尋放進原生標題列，用的是系�
 
 ### Requirement: SHELL-74.1 iOS 的卡片和區塊不透明，圓角 26
 
-WHERE iOS，the mobile app SHALL 讓不在從底部升起的 sheet 裡、app 自己畫的卡片和區塊，例如支出的卡片、群組的卡片、Settings 根畫面的區塊，和從 Settings 打開的 Manage Categories 的區塊，都不透明、沒有陰影：底色是單一的系統顏色 secondarySystemGroupedBackground（淺色 `#FFFFFF`、深色 `#1C1C1E`），沒有漸層、毛玻璃或玻璃，頁面是系統顏色 systemGroupedBackground（淺色 `#F2F2F7`、深色 `#000000`），和 iOS 的設定 app 一樣；外框是 26 pt 的連續曲線（continuous）圓角，外框裡面只隔著 1 pt 的邊（SHELL-75.1）的底色是 25 或 26 pt 的同樣圓角；開不開「降低透明度」都一樣。卡片可以往左滑時（SHELL-69.1），跟著手指移動的那一層和裁切它的那一層，有底色或會裁切的，也是 26 pt 的連續曲線圓角，和卡片的外框一致。
+WHERE iOS，the mobile app SHALL 讓不在從底部升起的 sheet 裡、app 自己畫的卡片和區塊，例如支出的卡片、群組的卡片、Settings 根畫面的區塊，和從 Settings 打開的 Manage Categories 的區塊，都不透明、沒有陰影：底色是單一的系統顏色 secondarySystemGroupedBackground（淺色 `#FFFFFF`、深色 `#1C1C1E`），沒有漸層、毛玻璃或玻璃，頁面是系統顏色 systemGroupedBackground（淺色 `#F2F2F7`、深色 `#000000`），和 iOS 的設定 app 一樣；外框是 26 pt 的連續曲線（continuous）圓角，外框裡面只隔著 1 pt 的邊（SHELL-75.2）的底色是 25 或 26 pt 的同樣圓角；開不開「降低透明度」都一樣。卡片可以往左滑時（SHELL-69.1），跟著手指移動的那一層和裁切它的那一層，有底色或會裁切的，也是 26 pt 的連續曲線圓角，和卡片的外框一致。
 
 #### Scenario: Settings 根畫面
 
@@ -1275,9 +1275,9 @@ WHERE iOS，the mobile app SHALL 讓不在從底部升起的 sheet 裡、app 自
 - **WHEN** 從 Settings 打開 Manage Categories，把有支出的 Health 封存
 - **THEN** CATEGORIES 和 ARCHIVED 區塊和 Settings 根畫面的區塊一樣
 
-### Requirement: SHELL-75.1 (manual) iOS 的卡片和區塊有一條光從上面來的邊
+### Requirement: SHELL-75.2 (manual) iOS 的卡片和區塊有一條光從上面來的邊
 
-WHERE iOS，the mobile app SHALL 在 SHELL-74.1 的卡片和區塊的外框畫一條 1 pt 寬的邊，看起來光從上面來：淺色外觀時上緣沒有線，和卡片同是系統顏色 secondarySystemGroupedBackground，下緣是系統顏色 opaqueSeparator 的線，左右兩側從上往下約三分之一處開始，漸漸變成下緣的 opaqueSeparator；深色外觀時整圈是 opaqueSeparator，上緣稍亮，是系統顏色 systemGray3，沿兩側往下漸淡，約三分之二處變成整圈的 opaqueSeparator。邊的顏色都是系統顏色，開著「增加對比」時跟著系統變。開著「降低透明度」時樣子不變。卡片往左滑出動作時，邊跟著卡片移動，紅色的動作只在卡片右邊空出來的地方看得到，不從卡片後面或圓角外面透出來。
+WHERE iOS，the mobile app SHALL 在 SHELL-74.1 的卡片和區塊的外框畫一條 1 pt 寬的邊，看起來光從上面來：淺色外觀時上緣沒有線，和卡片同是系統顏色 secondarySystemGroupedBackground，下緣是系統顏色 opaqueSeparator 的線，左右兩側從上往下約三分之一處開始，漸漸變成下緣的 opaqueSeparator；深色外觀時整圈是 opaqueSeparator，上緣稍亮，是系統顏色 systemGray3，沿兩側往下漸淡，約三分之二處變成整圈的 opaqueSeparator。邊的顏色都是系統顏色，開著「增加對比」時用系統給的顏色，和設定 app 的分隔線一樣，系統的顏色不變時邊也不變，不另外變得更明顯。開著「降低透明度」時樣子不變。卡片往左滑出動作時，邊跟著卡片移動，紅色的動作只在卡片右邊空出來的地方看得到，不從卡片後面或圓角外面透出來。
 
 #### Scenario: 淺色
 
@@ -1297,7 +1297,7 @@ WHERE iOS，the mobile app SHALL 在 SHELL-74.1 的卡片和區塊的外框畫�
 #### Scenario: 增加對比
 
 - **WHEN** 開著「增加對比」，用淺色和深色外觀看同樣的畫面
-- **THEN** 邊的線和設定 app 裡分隔線一樣變得比沒開時明顯，上緣在淺色外觀仍然看不到線
+- **THEN** 邊的線和設定 app 裡的分隔線一樣：設定 app 的分隔線和沒開時一樣，邊也和沒開時一樣，不另外變得更明顯；上緣在淺色外觀仍然看不到線
 
 #### Scenario: 往左滑
 

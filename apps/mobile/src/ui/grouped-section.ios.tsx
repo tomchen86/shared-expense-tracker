@@ -93,7 +93,7 @@ function splitStyle(style: StyleProp<ViewStyle>) {
 
 /**
  * A card or section on a page (SHELL-74.1): opaque, in the system's grouped colors, with 26-pt
- * continuous corners and a 1-pt edge lit from above (SHELL-75.1). The edge is the system's opaque
+ * continuous corners and a 1-pt edge lit from above (SHELL-75.2). The edge is the system's opaque
  * separator, with the lit color laid over its top and faded out by a mask: in light, the card's
  * own fill down to a third of the way, so the top shows no line; in dark, systemGray3 fading out
  * by two thirds of the way. It looks the same with Reduce Transparency on.

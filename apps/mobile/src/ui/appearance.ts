@@ -38,7 +38,7 @@ export interface ThemeColors {
   textMuted: ColorValue;
   placeholder: ColorValue;
   separator: ColorValue;
-  /** A card's edge, lit from above on iOS (SHELL-75.1): its bottom, and all of it but the top. */
+  /** A card's edge, lit from above on iOS (SHELL-75.2): its bottom, and all of it but the top. */
   cardEdge: ColorValue;
   /** The lit top of a card's edge in the dark appearance; in light, the top is the card's own fill. */
   cardEdgeLit: ColorValue;

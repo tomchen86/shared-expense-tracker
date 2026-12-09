@@ -194,7 +194,7 @@ export function SwipeAction({
   const radius = caption ? cardRadius : 0;
   const openOffset = -(metrics.width + metrics.gap);
   const [translation] = useState(() => new Animated.Value(0));
-  // The space the row has moved out of, the only place the action shows (SHELL-75.1): otherwise a
+  // The space the row has moved out of, the only place the action shows (SHELL-75.2): otherwise a
   // short swipe shows it outside the row's rounded corner.
   const [uncoveredWidth] = useState(() => Animated.multiply(translation, -1));
   // 0 at rest, 1 once a full swipe would run the action.
