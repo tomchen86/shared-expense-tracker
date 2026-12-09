@@ -95,11 +95,12 @@ const BROKEN_RULES = `
         WHERE typed.expenseId = split.expenseId AND typed.participant NOT IN (
           SELECT participant FROM expense_shares WHERE expenseId = split.expenseId)))
   UNION ALL
-  -- What goes with a split By amount (BACKUP-35.1): amounts of people in the split that come
+  -- What goes with a split By amount (BACKUP-35.2): amounts of people in the split that come
   -- to no more than the expense's amount; shared equally, people in the split and not all of
-  -- them; by percentage, one for each person in the split and nobody else, 100 together. The
-  -- tables check each amount and percentage, one for a person, and the way of what is left.
-  -- An expense has one way: none that is split By amount has a row in expense_splits too.
+  -- them; by percentage, one for each person in the split and no row, empty or not, for anyone
+  -- else, 100 together. What the way of what is left does not use is let in. The tables check
+  -- each amount and percentage, one for a person, and the way of what is left. An expense has
+  -- one way: none that is split By amount has a row in expense_splits too.
   SELECT 1 FROM expense_splits_by_amount AS split
     WHERE split.expenseId IN (SELECT expenseId FROM expense_splits)
       OR (SELECT COALESCE(SUM(amountMinor), 0) FROM expense_split_amounts
