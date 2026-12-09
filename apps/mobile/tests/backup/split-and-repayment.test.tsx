@@ -15,13 +15,19 @@ import { resetPhone } from '../acceptance/ledger-expense-app';
 import { addGroupExpense } from '../acceptance/ledger-group-expense-app';
 import { recordRepayment } from '../acceptance/ledger-repayment-app';
 import {
+  STARBUCKS_101,
+  addExpenseAt,
+  resetMap,
+} from '../acceptance/ledger-store-app';
+import {
   fakePhoneAppearance,
   fakeReduceTransparency,
 } from '../acceptance/shell-appearance-app';
 import { tapTab } from '../acceptance/shell-tabs-app';
+import type { MapCenter } from '../../src/ledger/map-search';
 
-// One export file that holds both an expense split by percentage and a repayment: the
-// import's rules for each have to pass side by side. Set up as backup-split.test.tsx is.
+// One export file that holds an expense with a store, one split by percentage and a
+// repayment: the import's rules for each have to pass side by side. Set up as backup-split.test.tsx is.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: () =>
@@ -39,6 +45,15 @@ jest.mock(
       '../acceptance/backup-app',
     ).phoneFiles,
 );
+
+jest.mock('../../src/ledger/map-search', () => ({
+  searchMapPlaces: (text: string, center?: MapCenter) =>
+    jest
+      .requireActual<typeof import('../acceptance/ledger-store-app')>(
+        '../acceptance/ledger-store-app',
+      )
+      .searchMapPlacesForTests(text, center),
+}));
 
 jest.mock('expo-localization', () => {
   const phone = () =>
@@ -59,6 +74,7 @@ beforeEach(() => {
   jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   resetPhones();
   resetPhone();
+  resetMap();
   fakePhoneAppearance('light');
   fakeReduceTransparency(false);
 });
@@ -68,13 +84,14 @@ afterEach(async () => {
   await removePhones();
 });
 
-test('imports a file that holds a percentage split and a repayment', async () => {
+test('imports a file that holds a store, a percentage split and a repayment', async () => {
   const taylors = newPhone();
   await writeData(taylors, {
     name: 'Taylor',
     groups: [{ name: 'Brisbane', members: ['Casey', 'Blake'] }],
   });
-  const app = await startOn(taylors);
+  const app = await startOn(taylors, { url: '/' });
+  await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
   await addGroupExpense({
     group: 'Brisbane',
     title: 'Lunch',
@@ -99,6 +116,9 @@ test('imports a file that holds a percentage split and a repayment', async () =>
 
   const now = dataIn(phone.database);
   expect(now).toEqual(data);
+  expect(rowsOf(now, 'expenses')).toContainEqual(
+    expect.objectContaining({ storeName: STARBUCKS_101.name }),
+  );
   expect(rowsOf(now, 'expense_splits')).toMatchObject([{ way: 'percentage' }]);
   expect(rowsOf(now, 'expense_split_percentages')).toHaveLength(2);
   expect(rowsOf(now, 'repayments')).toMatchObject([{ amountMinor: 2000 }]);
