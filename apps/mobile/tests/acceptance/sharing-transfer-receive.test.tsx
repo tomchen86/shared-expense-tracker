@@ -173,6 +173,7 @@ import {
   moveRow,
   noNetworkFor,
   oldPhone,
+  oldPhoneSendsBundle,
   onPhone,
   openMove,
   openings,
@@ -974,14 +975,16 @@ describe('SHARING-380.1', () => {
 });
 
 describe('SHARING-348.2', () => {
-  test('[SHARING-348.2] acknowledges the one chunk and then asks to replace, with nothing written but the device identity', async () => {
+  test('[SHARING-348.2] acknowledges each chunk and then asks to replace, with nothing written but the device identity', async () => {
     const { dana, phone } = await ready();
     const before = tablesBut(phone, 'device_identity');
+    // One chunk while the schema's pages fit in a segment; more once they do not.
+    const count = Math.ceil(dana.bundle.length / PIECE);
 
     await toConfirmation(dana);
 
-    expect(typesSent()).toEqual(['ready', 'ack']);
-    expect(acknowledged()).toEqual([0]);
+    expect(typesSent()).toEqual(['ready', ...Array(count).fill('ack')]);
+    expect(acknowledged()).toEqual([...Array(count).keys()]);
     expect(tablesBut(phone, 'device_identity')).toEqual(before);
     expect(await deviceOn(phone)).toBeDefined();
   });
@@ -1032,12 +1035,11 @@ describe('SHARING-348.2', () => {
     const pairing = await showQr();
     const old = oldPhone();
     await toReady(old, pairing);
-    const [chunk] = chunksOf(dana.bundle, old.bundleKey, pairing.transferId);
-    await peerSends({ type: 'start', count: 1 });
-    await peerSends(chunk);
+    const chunks = chunksOf(dana.bundle, old.bundleKey, pairing.transferId);
+    await oldPhoneSendsBundle(old, pairing.transferId, dana.bundle, { chunks });
     expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
 
-    await peerSends(chunk);
+    await peerSends(chunks[0]);
     await peerSends({ type: 'start', count: 2 });
     await settle();
 

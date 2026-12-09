@@ -7375,7 +7375,7 @@ WHEN 對方回 `ready`，the mobile app SHALL 送同意的請求（SHARING-368.1
 #### Scenario: Dana 的手機
 
 - **WHEN** Dana 的手機有個人支出 Coffee；讀到 P，輸入 `482915`，按「Move to New Phone」，對方回 `ready`
-- **THEN** API 收到 `POST /transfers/<X>/approval`，內容是 `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","epoch":1,"cursor":<這支手機在 Brisbane 的 cursor>}]}`；之後對方收到 `{"type":"start","count":1}` 和一則二進位訊息；用 box 裡的打包金鑰和附加資料解得開它，解開的是打包：它的匯出檔和同一刻按「Export Data」得到的一樣，有 Brisbane 和 Coffee；它的群組鑰匙只有 Brisbane 鑰匙世代 1 的那一把，和 secure store 裡的一樣
+- **THEN** API 收到 `POST /transfers/<X>/approval`，內容是 `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","epoch":1,"cursor":<這支手機在 Brisbane 的 cursor>}]}`；之後對方收到 `{"type":"start","count":<段數>}`——打包不超過一段時是 1——和每一塊；用 box 裡的打包金鑰和附加資料解得開它們，連起來是打包：它的匯出檔和同一刻按「Export Data」得到的一樣，有 Brisbane 和 Coffee；它的群組鑰匙只有 Brisbane 鑰匙世代 1 的那一把，和 secure store 裡的一樣
 
 #### Scenario: 好幾塊
 
@@ -7445,10 +7445,10 @@ IF 舊手機連上房間之後有下面的情況，THEN the mobile app SHALL 不
 
 WHEN 新手機送過 `ready` 之後收到 `start`，the mobile app SHALL 記下塊數；之後每收到一則二進位訊息，把它當成下一個編號的那一塊，用打包金鑰和 SHARING-334.1 的附加資料解開（SHARING-2.1），解得開就送 `{"type":"ack","index":<它的編號>}`；收滿塊數之後把解開的連起來讀成打包（SHARING-334.1），照 SHARING-349.2 檢查，可以用就照 SHARING-351.2 確認。收和解開都不寫本機資料和 secure store；匯出檔的 bytes 寫成暫存檔，換機結束之後刪掉（backup 的 BACKUP-21.1）。收滿之後這支手機不再需要對方：對方再送來的訊息不看，連線這時被關閉也不算斷了（SHARING-384.1），接下來的事照常。
 
-#### Scenario: 一塊
+#### Scenario: 每一塊
 
-- **WHEN** Dana 的手機送來資料，打包是一塊
-- **THEN** 對方依序收到 `{"type":"ready"}` 和 `{"type":"ack","index":0}`；之後跳出確認框（SHARING-351.2）；本機資料除了裝置身分的紀錄都沒有變
+- **WHEN** Dana 的手機送來資料
+- **THEN** 對方依序收到 `{"type":"ready"}` 和每一塊的 `{"type":"ack","index":<它的編號>}`——打包不超過一段時只有 `{"type":"ack","index":0}`；之後跳出確認框（SHARING-351.2）；本機資料除了裝置身分的紀錄都沒有變
 
 #### Scenario: 三塊
 
@@ -7462,7 +7462,7 @@ WHEN 新手機送過 `ready` 之後收到 `start`，the mobile app SHALL 記下�
 
 #### Scenario: 收滿之後對方再送來訊息
 
-- **WHEN** 塊數是 1，確認框跳出之後，對方又送來一塊，再送來 `{"type":"start","count":2}`
+- **WHEN** 對方送來 `start` 和每一塊——打包不超過一段時塊數是 1——確認框跳出之後，對方又送來第 0 塊，再送來 `{"type":"start","count":2}`
 - **THEN** 確認框還在，沒有別的提示框；新手機沒有送 `stop`，本機資料沒有變
 
 ### Requirement: SHARING-349.2 收到的東西用不了時告訴對方，並說明，資料不變
