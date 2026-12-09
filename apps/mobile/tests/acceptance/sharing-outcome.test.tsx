@@ -1548,10 +1548,11 @@ describe('SHARING-289.2', () => {
     await expectMembers(JOINED);
   });
 
-  test('[SHARING-289.2] [LEDGER-265.1] keeps the store of an expense of a read-only copy that the snapshot brings back with the same ID, and asks nothing for it', async () => {
+  test('[SHARING-289.2] [LEDGER-265.1] keeps the store and kept stamp of an expense of a read-only copy that the snapshot brings back with the same ID, also when the store was removed, and asks nothing for it', async () => {
     const DINNER_ID = 'c0000000-0000-4000-8000-000000000002';
-    const dinner = (title: string) => ({
-      id: DINNER_ID,
+    const LUNCH_ID = 'c0000000-0000-4000-8000-000000000003';
+    const dinner = (title: string, id = DINNER_ID) => ({
+      id,
       units: {
         title,
         date: '2026-11-17',
@@ -1586,8 +1587,10 @@ describe('SHARING-289.2', () => {
       counter: 3,
       device: 'phone-c',
     };
+    // The stamp of the save that removed Lunch's store.
+    const removed = { ...kept, counter: 4 };
     await waiting();
-    memberApproves({ expenses: [dinner('Dinner')] });
+    memberApproves({ expenses: [dinner('Dinner'), dinner('Lunch', LUNCH_ID)] });
     await comesBack();
     await waitFor(() => expect(hasBrisbane()).toBe(true));
     // This phone recorded Dinner's store, which it never sent, and kept its stamp (LEDGER-265.1).
@@ -1603,6 +1606,10 @@ describe('SHARING-289.2', () => {
           DINNER_ID,
         ],
       );
+      await appDatabase().run(
+        'UPDATE expenses SET storeStamp = ? WHERE id = ?',
+        [JSON.stringify(removed), LUNCH_ID],
+      );
     });
     memberRemovesThePhone();
     await act(async () => {
@@ -1617,7 +1624,9 @@ describe('SHARING-289.2', () => {
     await send();
     expect(alertsShown()).toHaveLength(shown);
     await closeJoin();
-    memberApproves({ expenses: [dinner('Supper')] });
+    memberApproves({
+      expenses: [dinner('Supper'), dinner('Lunch', LUNCH_ID)],
+    });
     await comesBack();
 
     await waitFor(() => expect(rowsWith(CODE_A, S)).toEqual([]));
@@ -1630,6 +1639,20 @@ describe('SHARING-289.2', () => {
       title: 'Supper',
       ...store,
       storeStamp: kept,
+    });
+    const [lunch] = await appDatabase().all<Record<string, unknown>>(
+      'SELECT storeName, storeAddress, storeLatitude, storeLongitude, storeStamp FROM expenses WHERE id = ?',
+      [LUNCH_ID],
+    );
+    expect({
+      ...lunch,
+      storeStamp: JSON.parse(String(lunch.storeStamp)),
+    }).toEqual({
+      storeName: null,
+      storeAddress: null,
+      storeLatitude: null,
+      storeLongitude: null,
+      storeStamp: removed,
     });
   });
 
