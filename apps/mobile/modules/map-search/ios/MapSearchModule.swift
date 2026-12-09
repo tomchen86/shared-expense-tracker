@@ -81,7 +81,7 @@ public class MapSearchModule: Module {
     }
 
     // Shows Maps' card of the place at this point that the last search found, and resolves once it
-    // shows. Rejects when it cannot: before iOS 18, or with no such place or nothing to show it on.
+    // shows. Rejects when it cannot: before iOS 18, with no such place, or nothing free to show it on.
     AsyncFunction("showPlace") { (latitude: Double, longitude: Double) async throws in
       guard #available(iOS 18.0, *) else { throw MapError.noCards }
       try await self.showPlace(latitude: latitude, longitude: longitude)
@@ -97,6 +97,12 @@ public class MapSearchModule: Module {
       }),
       let presenter = appContext?.utilities?.currentViewController()
     else { throw MapError.noPlace }
+    // UIKit refuses a card while something over the app is still coming or going, as Edit Expense
+    // sliding away, and then never calls back: the store would stay faded (LEDGER-270.1). Reject
+    // first, so the app opens Maps instead (LEDGER-264.3).
+    guard presenter.presentedViewController == nil, !presenter.isBeingPresented else {
+      throw MapError.noPlace
+    }
     // The place is given when the card is made: a card given its place later goes on saying it
     // is loading (iOS 26.5).
     let card = MKMapItemDetailViewController(mapItem: item, displaysMap: true)
