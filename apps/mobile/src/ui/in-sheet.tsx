@@ -20,14 +20,15 @@ export function sheetScreenLayout({
   children,
 }: {
   route: { key: string };
-  options: { presentation?: string; headerTransparent?: boolean };
+  // headerTransparent can also be set per platform; the iOS value is a boolean.
+  options: { presentation?: string; headerTransparent?: unknown };
   children: ReactElement;
 }) {
   return (
     <ScreenInSheet
       routeKey={route.key}
       asForm={options.presentation === formPresentation.presentation}
-      underTitle={!!options.headerTransparent}
+      underTitle={options.headerTransparent === true}
     >
       {children}
     </ScreenInSheet>
