@@ -1,12 +1,14 @@
-import { fireEvent, waitFor } from '@testing-library/react-native';
+import { fireEvent, waitFor, within } from '@testing-library/react-native';
 import { overridesSyncMoney, type SyncStamp } from '@shared-expense/domain';
 import {
   SAVE_FAILED,
   addCategory,
+  amountField,
   editExpense,
   expectFormClosed,
   fillForm,
   formCurrency,
+  formScreen,
   inTreeOrder,
   openEditExpense,
   formButton,
@@ -28,10 +30,12 @@ import { chooseSort, typeSearch } from './ledger-list-find-app';
 import { capsuleRow, setAmounts } from './ledger-list-filter-app';
 import { choosePeriod, emptyPeriodTitle } from './ledger-list-period-app';
 import {
+  FORMER_MEMBER_LOCK,
   addGroupExpense,
   archiveGroup,
   choosePayer,
   choosePayers,
+  chooseSharers,
   fillPaid,
   paidFields,
   paidHint,
@@ -568,6 +572,92 @@ test('[LEDGER-55.2] leaves the payer fields empty when the stored payments are t
   expect(['Casey', YOU].map(paidText)).toEqual(['', '']);
   expect(['Casey', YOU].map(paidHint)).toEqual(['50.01', '50.00']);
   expect(formButton('Save').disabled).toBe(true);
+});
+
+test('[LEDGER-56.3] [SYNC-23.2] writes the payments without a stored one of 0 once the amount group changes, in the event and on this phone alike', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  const ids = await members('Brisbane');
+  await addDinner();
+  const dinner = await expenseTitled('Dinner');
+  const theirs = {
+    ...(await moneyOf(10001)),
+    payments: [
+      { participant: ids.Casey, amountMinor: 10001 },
+      { participant: ids.Taylor, amountMinor: 0 },
+    ],
+  };
+  await receive(brisbane, await theirChange(dinner.id, { money: theirs }));
+  await openEditExpense(dinner.id);
+
+  const split = await eventsOf(async () => {
+    await chooseSharers('Blake');
+    await press('Save');
+    await expectFormClosed();
+  });
+
+  // Only Split between changed, yet the payments are one unit with it (LEDGER-54.2's writing).
+  const yours = await moneyOf(10001, { sharers: ['Taylor', 'Casey'] });
+  expect(yours.payments).toEqual([
+    { participant: ids.Casey, amountMinor: 10001 },
+  ]);
+  expect(split).toEqual([
+    {
+      version: 1,
+      stamp: stamped(1, T120),
+      type: 'expense',
+      id: dinner.id,
+      units: { money: { value: yours, base: at(T120) } },
+    },
+  ]);
+  expect(await expenseTitled('Dinner')).toMatchObject(stored(yours));
+
+  // What this phone stores is what its event says, so a later change of the title is the title alone.
+  const retitled = await eventsOf(async () => {
+    await editExpense(dinner.id, { title: 'Supper' });
+  });
+
+  expect(retitled).toEqual([
+    {
+      version: 1,
+      stamp: stamped(2, T120),
+      type: 'expense',
+      id: dinner.id,
+      units: { title: { value: 'Supper', base: stamped(0) } },
+    },
+  ]);
+  expect(await expenseTitled('Supper')).toMatchObject(stored(yours));
+});
+
+test('[LEDGER-60.2] [LEDGER-55.2] leaves the amount and the split open when the only former member in the expense has a stored payment of 0', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  const ids = await members('Brisbane');
+  await addDinner();
+  const dinner = await expenseTitled('Dinner');
+  await receive(
+    brisbane,
+    await theirChange(dinner.id, {
+      money: {
+        ...(await moneyOf(10001, { sharers: ['Taylor', 'Casey'] })),
+        payments: [
+          { participant: ids.Casey, amountMinor: 10001 },
+          { participant: ids.Blake, amountMinor: 0 },
+        ],
+      },
+    }),
+  );
+  await removeFromGroup('Brisbane', 'Blake');
+
+  await openEditExpense(dinner.id);
+
+  // Blake's payment of 0 makes Blake no payer (LEDGER-55.2), and Blake is not in the split.
+  expect(rowValue('Paid by')).toBe('Casey');
+  expect(rowValue('Split between')).toBe('2 people');
+  expect(amountField()).not.toBeDisabled();
+  expect(isRowDisabled('Paid by')).toBe(false);
+  expect(isRowDisabled('Split between')).toBe(false);
+  expect(within(formScreen()).queryByText(FORMER_MEMBER_LOCK)).toBeNull();
 });
 
 test('[SYNC-23.2] writes only the title of an expense with a former member, whose amount is locked, though another phone changed the amount while the form was open', async () => {
