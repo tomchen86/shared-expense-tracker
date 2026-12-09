@@ -8,7 +8,9 @@ import { materialSymbolFrame } from '../ui/material-symbol-frame';
 import { SwipeAction, useSidewaysDragIsNoPress } from '../ui/swipe-action';
 import { useThemeColors } from '../ui/theme';
 import { useDisplayLocale } from '../ui/use-display-locale';
+import { useLocalIdentity } from '../shell';
 import { formatExpenseDate } from './format-date';
+import type { RepaymentRow } from './repayments';
 import { POSSIBLE_DUPLICATE, REPLACED, ReviewIcon } from './review-mark';
 import type { ExpenseView } from './use-expenses';
 import { circle, fontSizes } from '../ui/sizes';
@@ -168,6 +170,67 @@ export function ExpenseCard({
   );
 }
 
+/**
+ * A repayment's row on its group's screen (LEDGER-350.1): a card like an expense's that is no
+ * button, with a symbol where the emoji is, which a screen reader skips.
+ */
+export function RepaymentCard({ repayment }: { repayment: RepaymentRow }) {
+  const colors = useThemeColors();
+  const dragIsNoPress = useSidewaysDragIsNoPress();
+  const locale = useDisplayLocale();
+  const { userId } = useLocalIdentity();
+  const amount = formatCurrency(
+    repayment.amountMinor,
+    repayment.currency,
+    locale,
+  );
+  const payer = repayment.payerUserId === userId ? 'You' : repayment.payerName;
+  const receiver =
+    repayment.receiverUserId === userId ? 'you' : repayment.receiverName;
+  const title = `${payer} paid ${receiver}`;
+  return (
+    <View style={styles.card} {...dragIsNoPress}>
+      <GroupedSection>
+        <View
+          accessible
+          accessibilityLabel={[
+            title,
+            amount,
+            'Repayment',
+            formatExpenseDate(repayment.date, locale),
+          ].join(', ')}
+          style={styles.content}
+        >
+          <SymbolView
+            name={{ ios: 'arrow.left.arrow.right', android: 'swap_horiz' }}
+            size={fontSizes.cardEmoji}
+            tintColor={colors.textMuted}
+            style={materialSymbolFrame}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          />
+          <View style={styles.lines}>
+            <View style={styles.main}>
+              <FadeText
+                containerStyle={styles.fills}
+                style={[styles.title, { color: colors.text }]}
+              >
+                {title}
+              </FadeText>
+              <Text style={[styles.amount, { color: colors.text }]}>
+                {amount}
+              </Text>
+            </View>
+            <Text style={[styles.repayment, { color: colors.textMuted }]}>
+              Repayment
+            </Text>
+          </View>
+        </View>
+      </GroupedSection>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   card: { marginBottom: 12 },
   content: {
@@ -192,6 +255,9 @@ const styles = StyleSheet.create({
   shrinks: { flexShrink: 1 },
   gap: { flexGrow: 1, minWidth: 4 },
   detail: { fontSize: fontSizes.cardDetail },
+  fills: { flex: 1 },
+  // Where a card's category line is.
+  repayment: { marginTop: 8, fontSize: fontSizes.cardDetail },
   mark: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 6 },
   // Wraps at large text sizes instead of fading out: the mark is read whole (LEDGER-155.1).
   markText: { flexShrink: 1, fontSize: fontSizes.cardDetail },

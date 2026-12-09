@@ -129,7 +129,7 @@ export async function becomeReadOnlyCopy(
  * and former members, its categories, its expenses with those in the trash, its list's
  * order and filters, and what the phone kept to sync it, its invites included. It is what
  * Delete Copy does, and what joining a group again does to the copy the snapshot replaces
- * (SHARING-289.1). The phone's latest stamp, its device identity and its own join
+ * (SHARING-289.3). The phone's latest stamp, its device identity and its own join
  * requests stay.
  */
 export async function deleteGroupData(tx: SqlExecutor, groupId: string) {
@@ -174,6 +174,9 @@ export async function deleteReadOnlyCopy(
     if (!(await readOnlyCopyOf(tx, groupId)))
       throw new Error('Not a read-only copy');
     await deleteGroupData(tx, groupId);
+    // Only here: a copy that a snapshot replaces keeps its repayments (GROUPS-180.1,
+    // LEDGER-354.1).
+    await tx.run('DELETE FROM repayments WHERE spaceId = ?', [groupId]);
   });
   notifyApplied(database, groupId);
 }

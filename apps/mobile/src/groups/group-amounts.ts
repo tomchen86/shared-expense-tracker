@@ -7,8 +7,9 @@ export type GroupAmounts = ReturnType<typeof groupAmounts>;
 type Group = { id: string; members: readonly { id: string }[] };
 
 /**
- * What each of the groups' expenses out of the trash add up to, which the phone's database sums
- * (ADR-0053): per currency, the total and each participant's payments and shares. Sums are read
+ * What each of the groups' expenses out of the trash and its repayments add up to, which the
+ * phone's database sums (ADR-0053): per currency, the expenses' total, each participant's
+ * payments and shares, and what each paid back and was paid back. Sums are read
  * as text, since an integer above 2^53 would lose digits as a number.
  */
 export async function readGroupSums(
@@ -28,17 +29,29 @@ export async function readGroupSums(
     participant: string;
     amount: string;
   };
+  const repayments = (member: 'payer' | 'receiver') =>
+    `SELECT spaceId AS groupId, currency, ${member} AS participant,
+       CAST(SUM(amountMinor) AS TEXT) AS amount
+     FROM repayments WHERE spaceId IN (SELECT value FROM json_each(?))
+     GROUP BY spaceId, currency, ${member}`;
   // Queued together, so that no other read comes between them (ADR-0006).
-  const [totals, paid, shares] = await Promise.all([
+  const [totals, paid, shares, repaid, received] = await Promise.all([
     database.all<{ groupId: string; currency: string; total: string }>(
-      `SELECT e.spaceId AS groupId, e.currency AS currency, CAST(SUM(e.amountMinor) AS TEXT) AS total
-       FROM expenses AS e
-       WHERE e.spaceId IN (SELECT value FROM json_each(?)) AND e.trashOrder IS NULL
-       GROUP BY e.spaceId, e.currency`,
+      // A currency that only a repayment uses has a total of 0 (GROUPS-71.2).
+      `SELECT groupId, currency, CAST(SUM(amount) AS TEXT) AS total FROM (
+         SELECT e.spaceId AS groupId, e.currency AS currency, e.amountMinor AS amount
+         FROM expenses AS e
+         WHERE e.spaceId IN (SELECT value FROM json_each(?1)) AND e.trashOrder IS NULL
+         UNION ALL
+         SELECT spaceId, currency, 0 FROM repayments
+         WHERE spaceId IN (SELECT value FROM json_each(?1))
+       ) GROUP BY groupId, currency`,
       [ids],
     ),
     database.all<Sum>(sums('expense_payments'), [ids]),
     database.all<Sum>(sums('expense_shares'), [ids]),
+    database.all<Sum>(repayments('payer'), [ids]),
+    database.all<Sum>(repayments('receiver'), [ids]),
   ]);
   const of = (rows: Sum[], groupId: string, currency: string) =>
     rows
@@ -57,6 +70,8 @@ export async function readGroupSums(
           total: BigInt(total),
           paid: of(paid, groupId, currency),
           shares: of(shares, groupId, currency),
+          repaid: of(repaid, groupId, currency),
+          received: of(received, groupId, currency),
         })),
     ]),
   );

@@ -32,12 +32,13 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 | 空的清單和 + 按鈕 | Reminders 裡一個空的列表 | 26.5 | `sim26-empty-list-and-add-button__reminders-empty-list.png` |
 | Settings 根畫面 | Settings 的首頁 | 26.5 | `sim26-settings__settings-root.png` |
 | Manage Categories（調整順序） | Settings › General › Language & Region | 26.5 | `sim26-reorder-list-and-value-rows__settings-language-region.png` |
-| New Expense、Edit Expense | Calendar 的 New Event | 26.5、27.2.1 | `sim26-new-expense-form__calendar-new-event.png`、`sim26-new-expense-form__calendar-new-event-keyboard.png`、`ios27-new-expense-form__calendar-new-event-dark.jpg` |
+| New Expense、Edit Expense、New Repayment | Calendar 的 New Event | 26.5、27.2.1 | `sim26-new-expense-form__calendar-new-event.png`、`sim26-new-expense-form__calendar-new-event-keyboard.png`、`ios27-new-expense-form__calendar-new-event-dark.jpg` |
 | New Expense、Edit Expense 的分攤那一區：Split 那一列、每位分攤的人的百分比欄位、表單最下面的 RESULT 區塊（LEDGER-282.1、LEDGER-283.1、LEDGER-286.1） | Split 那一列是 `MenuField`，和表單的其他清單一樣。百分比欄位照同一張表單上付款人的金額欄位畫，RESULT 的標題和列照支出明細的區塊畫；兩者都未定：沒有在原廠 app 裡找過對照的畫面，也還沒在手機上看過 | | |
 | Members | Contacts 的聯絡人列表 | 26.5 | `sim26-members-list-and-bottom-search__contacts-list.png` |
 | Filters 的金額範圍 | Health › Add Data。原廠 app 裡沒有找到輸入數字範圍的畫面，這是最接近的數字輸入 | 26.5 | `sim26-amount-entry__health-add-data-dark.png` |
 | 群組的畫面上的提示（在你的淨額下面） | 沒有：原廠 app 裡沒有找到對照的畫面，是 owner 2026-12-08 的決定 | | |
 | 支出清單和群組的畫面的排序鈕（在第一個日期那一行） | 沒有：原廠 app 裡沒有找到對照的畫面，是 owner 2026-12-08 的決定 | | |
+| 群組的畫面上還款的列 | 沒有：是支出的卡片的外觀，放 emoji 的地方換成系統的符號，不是按鈕（LEDGER-350.1） | | |
 | 其他畫面 | 未定 | | |
 
 各功能資料夾裡自己畫的列和卡片（`ledger/`、`groups/`、`categories/`、`sharing/`、`shell/`）跟著它所在的畫面。
@@ -83,4 +84,4 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 | + 按鈕在畫面底部的正中間 | Reminders 放在右下角，Contacts 放在底部搜尋列的旁邊，Calendar 放在上方的工具列 | SHELL-41.1 |
 | Sheet 的初始高度貼合內容，比整個可用高度矮時是玻璃，區塊和列是半透明的灰底 | Calendar 的 New Event 一打開就是整個高度，是不透明的 sheet，區塊和列也不透明 | SHELL-66.2、SHELL-67.5 |
 | 只佔一行、放不下的文字在尾端漸層消失 | 顯示「…」 | SHELL-68.1 |
-| 支出表單打開時沒有欄位取得焦點，按了欄位鍵盤才出現 | Calendar 的 New Event 一打開，標題欄位就有焦點，鍵盤也出現 | 沒有需求；owner 的要求 |
+| 支出表單和 New Repayment 打開時沒有欄位取得焦點，按了欄位鍵盤才出現 | Calendar 的 New Event 一打開，標題欄位就有焦點，鍵盤也出現 | 支出表單沒有需求，是 owner 的要求；New Repayment 是 LEDGER-341.1 |

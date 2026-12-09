@@ -7,6 +7,8 @@ import { HeaderActions } from '../ui/header-actions';
 import { useThemeColors } from '../ui/theme';
 import { useSheetScroll } from '../ui/use-sheet-scroll';
 import { useDisplayLocale } from '../ui/use-display-locale';
+import { isReadOnlyGroup } from './index';
+import { RecordRepaymentButton } from './review-button';
 import { useGroup } from './use-group';
 import { formatBalance } from './format-balance';
 import { useGroupAmounts } from './group-amounts';
@@ -21,6 +23,18 @@ export function BalancesScreen() {
   const sheetScroll = useSheetScroll();
   const locale = useDisplayLocale();
   const amounts = (group && read?.get(group.id)) ?? [];
+  // Each currency's rows: the members, then the former members it has a balance for, in the
+  // order they were removed (GROUPS-71.2).
+  const blocks = amounts.map(({ currency, members }) => ({
+    currency,
+    rows: [
+      ...group!.members,
+      ...group!.formerMembers
+        .slice()
+        .reverse()
+        .filter((member) => members.has(member.id)),
+    ].map((member) => ({ member, balance: members.get(member.id)! })),
+  }));
   return (
     <>
       <Stack.Screen
@@ -41,44 +55,62 @@ export function BalancesScreen() {
           { paddingBottom: 32 + sheetScroll.bottomPadding },
         ]}
       >
-        {group &&
-          amounts.map(({ currency, members }) => (
-            <View key={currency} style={styles.section}>
-              {amounts.length > 1 && (
-                <Text style={[styles.heading, { color: colors.textMuted }]}>
-                  {currency}
-                </Text>
-              )}
-              <GroupedSection>
-                {[
-                  ...group.members,
-                  ...group.formerMembers
-                    .slice()
-                    .reverse()
-                    .filter((member) => members.has(member.id)),
-                ].map((member) => {
-                  const balance = members.get(member.id)!;
-                  return (
-                    <View key={member.id} style={styles.row}>
-                      <Text
-                        style={{ color: colors.text, fontSize: fontSizes.body }}
-                      >
-                        {member.name}
-                        {member.userId === userId ? ' (You)' : ''}
-                      </Text>
-                      <Text style={{ color: colors.text }}>
-                        {formatBalance(balance.net, currency, locale)}
-                      </Text>
-                      <Text style={{ color: colors.textMuted }}>
-                        Paid {formatCurrency(balance.paid, currency, locale)} ·
-                        Share {formatCurrency(balance.share, currency, locale)}
-                      </Text>
-                    </View>
-                  );
-                })}
-              </GroupedSection>
-            </View>
-          ))}
+        {blocks.length > 0 &&
+          blocks.every(({ rows }) =>
+            rows.every(({ balance }) => balance.net === 0n),
+          ) && (
+            <Text
+              numberOfLines={1}
+              style={[styles.settled, { color: colors.textMuted }]}
+            >
+              Everyone is settled up
+            </Text>
+          )}
+        {group && !isReadOnlyGroup(group) && (
+          <RecordRepaymentButton
+            onPress={() =>
+              router.navigate({
+                pathname: '/repayments/new',
+                params: { groupId: group.id },
+              })
+            }
+          />
+        )}
+        {blocks.map(({ currency, rows }) => (
+          <View key={currency} style={styles.section}>
+            {blocks.length > 1 && (
+              <Text style={[styles.heading, { color: colors.textMuted }]}>
+                {currency}
+              </Text>
+            )}
+            <GroupedSection>
+              {rows.map(({ member, balance }) => (
+                <View key={member.id} style={styles.row}>
+                  <Text
+                    style={{ color: colors.text, fontSize: fontSizes.body }}
+                  >
+                    {member.name}
+                    {member.userId === userId ? ' (You)' : ''}
+                  </Text>
+                  <Text style={{ color: colors.text }}>
+                    {formatBalance(balance.net, currency, locale)}
+                  </Text>
+                  <Text style={{ color: colors.textMuted }}>
+                    Paid {formatCurrency(balance.paid, currency, locale)} ·
+                    Share {formatCurrency(balance.share, currency, locale)}
+                  </Text>
+                  {(balance.repaid !== 0n || balance.received !== 0n) && (
+                    <Text style={{ color: colors.textMuted }}>
+                      Repaid {formatCurrency(balance.repaid, currency, locale)}{' '}
+                      · Received{' '}
+                      {formatCurrency(balance.received, currency, locale)}
+                    </Text>
+                  )}
+                </View>
+              ))}
+            </GroupedSection>
+          </View>
+        ))}
       </ScrollView>
     </>
   );
@@ -87,6 +119,12 @@ export function BalancesScreen() {
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 32 },
   section: { marginBottom: 20 },
+  // On the rows' text edge.
+  settled: {
+    fontSize: fontSizes.footnote,
+    marginHorizontal: 16,
+    marginBottom: 12,
+  },
   heading: {
     fontSize: fontSizes.footnote,
     marginHorizontal: 16,

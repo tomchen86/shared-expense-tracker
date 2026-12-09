@@ -6,6 +6,7 @@ import {
   expectClosed,
   expectMembers,
   expectOpen,
+  goBackFrom,
   isOpen,
   lastAlertButtonStyles,
   membersButton,
@@ -16,6 +17,7 @@ import {
   textsOn,
 } from './group-details-app';
 import { linesIn } from './ledger-expense-list-app';
+import { recordRepayment } from './ledger-repayment-app';
 import {
   goOffline,
   mistakes,
@@ -611,8 +613,8 @@ describe('SHARING-275.1', () => {
   });
 });
 
-describe('GROUPS-152.1', () => {
-  test('[GROUPS-152.1] asks before leaving, and says what you still owe', async () => {
+describe('GROUPS-152.2', () => {
+  test('[GROUPS-152.2] asks before leaving, and says what you still owe', async () => {
     const { brisbane } = await inMembersWithDana();
     otherPhoneUploads(brisbane, await lunchCreated());
     await syncs();
@@ -631,7 +633,7 @@ describe('GROUPS-152.1', () => {
     expect(leaves(from)).toEqual([]);
   });
 
-  test('[GROUPS-152.1] says what you owe and what you are owed on two lines when both are true', async () => {
+  test('[GROUPS-152.2] says what you owe and what you are owed on two lines when both are true', async () => {
     const { brisbane } = await inMembersWithDana();
     const lunch = await lunchCreated();
     const ids = await members('Brisbane');
@@ -657,7 +659,7 @@ describe('GROUPS-152.1', () => {
     ]);
   });
 
-  test('[GROUPS-152.1] says nothing about money when you owe nothing and are owed nothing', async () => {
+  test('[GROUPS-152.2] says nothing about money when you owe nothing and are owed nothing', async () => {
     await inMembersWithDana();
 
     await askToLeave();
@@ -665,7 +667,31 @@ describe('GROUPS-152.1', () => {
     expect(alertsShown().at(-1)).toEqual(['Leave Brisbane?', KEEPS_A_COPY]);
   });
 
-  test('[GROUPS-152.1] says that nobody else will have the expenses when no other phone has joined', async () => {
+  test.each([
+    ['part of what you owe', '5', '\n\nYou owe: $10.00'],
+    ['all you owe', '15', ''],
+  ])(
+    '[GROUPS-152.2] counts a repayment of %s, recorded on this phone, in what the confirmation says you owe',
+    async (_what, amount, owes) => {
+      await startSynced();
+      const brisbane = await danaJoined();
+      // You owe Casey 15.00, half of Lunch.
+      otherPhoneUploads(brisbane, await lunchCreated());
+      await syncs();
+      await recordRepayment('Brisbane', { to: 'Casey', amount });
+      await goBackFrom('Brisbane');
+      await showMembers('Brisbane');
+
+      await askToLeave();
+
+      expect(alertsShown().at(-1)).toEqual([
+        'Leave Brisbane?',
+        `${KEEPS_A_COPY}${owes}`,
+      ]);
+    },
+  );
+
+  test('[GROUPS-152.2] says that nobody else will have the expenses when no other phone has joined', async () => {
     await startSynced();
     await showMembers('Brisbane');
     await expectMembers(WITHOUT_DANA);
@@ -678,7 +704,7 @@ describe('GROUPS-152.1', () => {
     ]);
   });
 
-  test('[GROUPS-152.1] leaves nothing and sends nothing when Cancel is pressed', async () => {
+  test('[GROUPS-152.2] leaves nothing and sends nothing when Cancel is pressed', async () => {
     await inMembersWithDana();
     const from = mark();
     await askToLeave();

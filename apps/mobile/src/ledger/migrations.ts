@@ -95,6 +95,29 @@ export const seenDeletionsMigration = `
 `;
 
 /**
+ * The repayments recorded on this phone (ADR-0058). No foreign keys: a repayment stays while its
+ * shared ledger's copy is replaced (LEDGER-354.1), and a shared ledger's may name any member ID.
+ * `recordedAt` is the moment it was saved; `addedAfter` is the expense last added before it, which
+ * places it among the expenses of its day (LEDGER-350.1).
+ * ponytail: no index by group. A group's repayments are few, and each index is a page more in
+ * every export file, where the smallest transfer bundle has to stay one chunk (the
+ * SHARING-381.1 tests); add one if reading a group's repayments ever shows up in a profile.
+ */
+export const repaymentMigration = `
+  CREATE TABLE repayments (
+    id TEXT PRIMARY KEY NOT NULL,
+    spaceId TEXT NOT NULL,
+    date TEXT NOT NULL,
+    amountMinor INTEGER NOT NULL CHECK (typeof(amountMinor) = 'integer' AND amountMinor BETWEEN 1 AND 999999999999),
+    currency TEXT NOT NULL,
+    payer TEXT NOT NULL,
+    receiver TEXT NOT NULL CHECK (receiver <> payer),
+    recordedAt INTEGER NOT NULL CHECK (typeof(recordedAt) = 'integer'),
+    addedAfter TEXT
+  )
+`;
+
+/**
  * How a group's expense was split, which only this phone keeps (LEDGER-287.1): the way, and
  * for a split by percentage each sharer's percentage. An expense with no row has no stored way.
  * Neither table has a rowid, so each is one page while empty: a new table makes every export
