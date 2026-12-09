@@ -99,6 +99,60 @@ test.each([
   expect(await database.all('SELECT * FROM expense_shares')).toEqual([]);
 });
 
+test.each([
+  ['amounts that fall short of the amount', [6000, 4000]],
+  ['amounts that go over the amount', [6000, 4002]],
+  ['a payment of 0', [10001, 0]],
+  ['a negative payment', [10002, -1]],
+  ['a payment that is no whole minor unit', [5000.5, 5000.5]],
+])(
+  'rejects several payers with %s without storing any expense or allocation',
+  async (_case, amounts) => {
+    const { payerId, ...rest } = split;
+    const payments = [payerId, split.participants[0]].map(
+      (participant, index) => ({ participant, amountMinor: amounts[index] }),
+    );
+    await expect(
+      saveExpense(database, identity, input, undefined, { ...rest, payments }),
+    ).rejects.toThrow('Invalid split');
+    expect(await listExpenses(database)).toEqual([]);
+    expect(await database.all('SELECT * FROM expense_payments')).toEqual([]);
+  },
+);
+
+test('rejects the same payer twice, a payer outside the group and nobody paying', async () => {
+  const { payerId, ...rest } = split;
+  for (const payments of [
+    [
+      { participant: payerId, amountMinor: 5001 },
+      { participant: payerId, amountMinor: 5000 },
+    ],
+    [
+      { participant: payerId, amountMinor: 5001 },
+      { participant: identity.personalParticipantId, amountMinor: 5000 },
+    ],
+    [],
+  ])
+    await expect(
+      saveExpense(database, identity, input, undefined, { ...rest, payments }),
+    ).rejects.toThrow();
+  expect(await listExpenses(database)).toEqual([]);
+  expect(await database.all('SELECT * FROM expense_payments')).toEqual([]);
+});
+
+test('stores what each of several payers pays in the order given', async () => {
+  const { payerId, ...rest } = split;
+  const payments = [
+    { participant: split.participants[0], amountMinor: 4001 },
+    { participant: payerId, amountMinor: 6000 },
+  ];
+  await saveExpense(database, identity, input, undefined, {
+    ...rest,
+    payments,
+  });
+  expect((await stored()).payments).toEqual(payments);
+});
+
 test('rejects a category from another space and a missing category without changing the expense', async () => {
   const before = await save();
   const [personalCategory] = await listCategories(

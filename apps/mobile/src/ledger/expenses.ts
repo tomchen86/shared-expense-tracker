@@ -25,6 +25,7 @@ import {
 } from '../sync/records';
 import { forgetSeenDeletion } from './deleted';
 import { revealPlacedExpense } from './list-filter-storage';
+import { paysInFull } from './payer-amounts';
 
 /** An expense as the phone stores it (LEDGER-27.2). */
 export interface Expense {
@@ -295,11 +296,25 @@ export function notifyExpensesChanged(
   listeners.get(database)?.forEach((listener) => listener(leftTrash, placed));
 }
 
+/** A group's expense that one member pays in full, shared by `participants`. */
 export interface GroupSplit {
   groupId: string;
   payerId: string;
   participants: string[];
 }
+
+/** A group's expense with what each payer pays, in the payers' order (LEDGER-54.2). */
+export type PaidSplit = Omit<GroupSplit, 'payerId'> & {
+  payments: Share<string>[];
+};
+
+const sameShares = (left: Share<string>[], right: Share<string>[]) =>
+  left.length === right.length &&
+  left.every(
+    (share, index) =>
+      share.participant === right[index].participant &&
+      share.amountMinor === right[index].amountMinor,
+  );
 
 export class ArchivedExpenseError extends Error {}
 /** The expense's group is a read-only copy: nothing of it is changed (LEDGER-221.1). */
@@ -372,7 +387,7 @@ export async function saveExpense(
   identity: LocalIdentity,
   input: ExpenseInput,
   original?: Expense,
-  split?: GroupSplit,
+  split?: GroupSplit | PaidSplit,
   opened?: UnitBaseline<SyncUnits['expense']>,
 ): Promise<void> {
   const id = await database.transaction(async (transaction) => {
@@ -425,17 +440,24 @@ export async function saveExpense(
       );
       const locked =
         existing?.spaceId === spaceId &&
-        [...existing.payments, ...existing.shares].some(
-          (share) => !current.has(share.participant),
-        );
+        // A stored payment of 0 makes nobody a payer (LEDGER-55.2, LEDGER-60.2).
+        [
+          ...existing.payments.filter((payment) => payment.amountMinor !== 0),
+          ...existing.shares,
+        ].some((share) => !current.has(share.participant));
       if (locked) {
         amountMinor = existing.amountMinor;
         payments = existing.payments;
         shares = existing.shares;
       } else {
         const allocations = splitEvenly(amountMinor, split.participants);
-        if (!allocations) throw new Error('Invalid split');
-        payments = [{ participant: split.payerId, amountMinor }];
+        const paid =
+          'payments' in split
+            ? split.payments
+            : [{ participant: split.payerId, amountMinor }];
+        if (!allocations || !paysInFull(paid, amountMinor))
+          throw new Error('Invalid split');
+        payments = paid;
         shares = allocations;
         currentMembers = current;
       }
@@ -479,6 +501,21 @@ export async function saveExpense(
       delete units.trashed;
       if (keepCategory) delete units.category;
       if (!currentMembers) delete units.money;
+      else {
+        // A stored payment of 0 is no payer on the form. When the form's money differs
+        // from the stored money only in those, it has not changed, and the stored money
+        // stays; once anything else of it changed, the payments are written without
+        // them, on the phone and in the event alike (LEDGER-56.3).
+        const stored = { ...units.money!, payments: before!.payments };
+        if (
+          sameShares(
+            payments,
+            before!.payments.filter((payment) => payment.amountMinor !== 0),
+          ) &&
+          !('money' in changedUnits({ money: stored }, since))
+        )
+          units.money = stored;
+      }
       const changed = changedUnits(units, since);
       // The money stays as it is stored, whoever pays and shares it now.
       if (!('money' in changed)) currentMembers = undefined;
@@ -496,8 +533,8 @@ export async function saveExpense(
     if (
       split &&
       currentMembers &&
-      [split.payerId, ...split.participants].some(
-        (member) => !currentMembers.has(member),
+      [...expense.payments, ...expense.shares].some(
+        (share) => !currentMembers.has(share.participant),
       )
     )
       throw new Error('Member not found');

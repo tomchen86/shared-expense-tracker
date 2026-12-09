@@ -312,7 +312,7 @@ const ROW_OF_LIST = {
 
 const CLOSERS: Record<ListTitle, string> = {
   'Select Group': 'Cancel',
-  'Who Paid?': 'Cancel',
+  'Who Paid?': 'Done',
   'Split Between': 'Done',
 };
 
@@ -398,6 +398,15 @@ export async function pressInList(title: ListTitle, name: string) {
   await settle();
 }
 
+/**
+ * Whether the list stays open when one of its rows is pressed: on iOS its menu is one
+ * for choosing several, on Android its sheet is still open after a press.
+ */
+export const listStaysOpen = (title: ListTitle) =>
+  listsAreMenus()
+    ? menuField(ROW_OF_LIST[title]).props.multiple === true
+    : isListOpen(title);
+
 /** Waits for the list: on iOS only checks that its row can open its menu. */
 export async function expectList(title: ListTitle) {
   if (listsAreMenus()) {
@@ -459,12 +468,87 @@ export async function chooseGroup(name: string) {
   await pickGroup(name);
 }
 
-/** Chooses the payer from Who Paid?, by the name the list shows, such as Taylor (You). */
+/** The names Who Paid? marks as payers, top to bottom, with the list open. */
+const markedPayers = () =>
+  listOptions('Who Paid?')
+    .filter(([, selected]) => selected)
+    .map(([name]) => name);
+
+/** Presses each of `names` in Who Paid?, in order, with the list already open. */
+export async function togglePayers(...names: string[]) {
+  for (const name of names) await pressInList('Who Paid?', name);
+}
+
+/** Opens Who Paid?, presses each of `names` in order, then closes it. */
+export async function pressPayers(...names: string[]) {
+  await openRow('Paid by');
+  await togglePayers(...names);
+  await closeList('Who Paid?');
+}
+
+/**
+ * Makes the payers exactly `names`, in that order, by the names the list shows, such
+ * as Taylor (You): takes out everyone Who Paid? marks, presses each name, then
+ * closes the list.
+ */
+export async function choosePayers(...names: string[]) {
+  await openRow('Paid by');
+  await togglePayers(...markedPayers(), ...names);
+  await closeList('Who Paid?');
+}
+
+/**
+ * Makes `name` the only payer, by the name the list shows, such as Taylor (You):
+ * presses them unless Who Paid? marks them already, takes out everyone else it
+ * marks, then closes the list. On Android a list that closed at the first press, as
+ * Who Paid? did while an expense had one payer, has left only that person, so there
+ * is nothing more to press: the tests of LEDGER-48.3 and LEDGER-101.2 are the ones
+ * that check the list stays open.
+ */
 export async function choosePayer(name: string) {
   await openRow('Paid by');
-  await pressInList('Who Paid?', name);
-  await expectListClosed('Who Paid?');
+  if (!markedPayers().includes(name)) await pressInList('Who Paid?', name);
+  if (!listsAreMenus() && !isListOpen('Who Paid?')) return;
+  await togglePayers(...markedPayers().filter((marked) => marked !== name));
+  await closeList('Who Paid?');
 }
+
+// The amount field of each payer, when two or more people pay (LEDGER-249.1)
+
+type PayerName = string;
+
+/** The amount field of the payer the form names `name`, such as Taylor (You). */
+export const paidField = (name: PayerName) =>
+  inForm().getByLabelText(`${name} paid`);
+
+/** The names of the payers' amount fields on the form, top to bottom. */
+export const paidFields = () =>
+  inForm()
+    .queryAllByLabelText(/ paid$/)
+    .map(nameOf);
+
+/** What the payer's amount field holds. */
+export const paidText = (name: PayerName): string =>
+  paidField(name).props.value ?? '';
+
+/** The hint the payer's amount field shows while it is empty, if it has one. */
+export const paidHint = (name: PayerName): string | undefined =>
+  paidField(name).props.placeholder || undefined;
+
+/** Types `text` over what the payer's amount field holds. */
+export async function fillPaid(name: PayerName, text: string) {
+  await fireEvent.changeText(paidField(name), text);
+  await settle();
+}
+
+/** The sentence under the payers' amount fields that says by how much they are off, if it is shown. */
+export const paidNotice = () => inForm().queryByText(/^The amounts paid are /);
+
+/** What that sentence says, if it is shown. */
+export const paidNoticeText = () => {
+  const notice = paidNotice();
+  return notice === null ? undefined : textOf(notice);
+};
 
 /** Presses each of `names` in Split Between, in order, with the list already open. */
 export async function toggleSharers(...names: string[]) {
@@ -482,27 +566,37 @@ export async function chooseSharers(...names: string[]) {
 
 export interface GroupExpenseInput extends ExpenseInput {
   group: string;
-  /** The payer as Who Paid? shows them, such as Taylor (You). */
-  payer: string;
+  /** The only payer as Who Paid? shows them, such as Taylor (You). */
+  payer?: string;
+  /**
+   * In place of `payer`, the people who pay, in that order: each as [the name Who
+   * Paid? shows, what to type in their amount field], where '' types nothing.
+   */
+  payers?: [string, string][];
   /** The people to split between, in the order to choose them. */
   sharers: string[];
 }
 
 /**
  * Fills the open New Expense: amount, title, note and date first, then the group,
- * the payer, the people to split between and, last, the category, which the
- * group's categories then hold.
+ * the payer or payers, the people to split between and, last, the category, which
+ * the group's categories then hold.
  */
 export async function fillGroupExpense({
   group,
   payer,
+  payers,
   sharers,
   category,
   ...input
 }: GroupExpenseInput) {
   await fillForm({ amount: '100.01', title: 'Dinner', ...input });
   await chooseGroup(group);
-  await choosePayer(payer);
+  if (payers !== undefined) {
+    await choosePayers(...payers.map(([name]) => name));
+    for (const [name, typed] of payers)
+      if (typed !== '') await fillPaid(name, typed);
+  } else if (payer !== undefined) await choosePayer(payer);
   await chooseSharers(...sharers);
   if (category !== undefined) await chooseCategory(category);
 }
