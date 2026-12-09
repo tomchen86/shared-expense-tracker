@@ -1,7 +1,7 @@
 import type { Migration } from '../database/migrate';
 
 /**
- * What the API keeps about a phone (SHARING-42.1), and nothing else:
+ * What the API keeps about a phone (SHARING-42.2), and nothing else:
  *
  * - `devices`: a registered device's ID and the Ed25519 public key that verifies its
  *   requests.
@@ -11,6 +11,9 @@ import type { Migration } from '../database/migrate';
  *   request time together only once, since a second one is a replay or off the clock.
  * - `device_registrations`: for each new device, when it registered and the keyed hash that
  *   stands for the IP it came from, never the IP itself, to count that IP's new devices.
+ * - `group_creations`: one row each time a device created a group, with the API's time
+ *   then and no group ID, to count towards the device's limit (SYNC-378.1). It outlives
+ *   the group, and the cleanup deletes it once it is 24 hours old (SYNC-379.1).
  * - `invite_handovers`: what an approval left for the device it admitted (SHARING-186.1):
  *   the invite's code, the two devices, the sender's box public key, the key epoch and the
  *   box. It goes when that device first downloads a page of the group's events.
@@ -272,6 +275,20 @@ export const sharingMigrations: readonly Migration[] = [
     sql: `
       DROP TABLE transfer_chunks, transfer_events, transfer_groups, transfer_misses,
         transfers;
+    `,
+  },
+  {
+    name: 'sharing/0010-create-group-creations',
+    // The Worker deployed before this one writes no row here, so the groups it creates
+    // are not counted (ADR-0019). Several rows of a device can have one time, so the
+    // table has no key.
+    sql: `
+      CREATE TABLE group_creations (
+        device_id uuid NOT NULL REFERENCES devices (id) ON DELETE CASCADE,
+        created_at_ms bigint NOT NULL
+      );
+      CREATE INDEX group_creations_device
+        ON group_creations (device_id, created_at_ms);
     `,
   },
 ];
