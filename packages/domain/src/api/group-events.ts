@@ -23,6 +23,10 @@ export const PAGE_EVENT_LIMIT = 100;
 export const PAGE_CONTENT_LIMIT = 262_144;
 /** The most bytes the contents of the events a group has stored add up to: 10 MiB. */
 export const GROUP_CONTENT_LIMIT = 10_485_760;
+/** The most groups a device creates within `GROUP_CREATION_WINDOW_MS` (SYNC-378.1). */
+export const GROUP_CREATION_LIMIT = 5;
+/** 24 hours, which is also the longest wait a refusal for too many groups names. */
+export const GROUP_CREATION_WINDOW_MS = 86_400_000;
 
 /** What the API answers, with status 200, once a group exists and the device is a member device of it. */
 export interface CreateGroupResponse {
@@ -104,6 +108,11 @@ export type GroupRefusal =
   /** The group cannot store the upload's new events within its limit. */
   | { error: 'group-full' }
   /**
+   * The device has created too many groups, and may create one in `retryAfterMs`: a whole
+   * number from 1 to `GROUP_CREATION_WINDOW_MS` (SYNC-378.1).
+   */
+  | { error: 'too-many-groups'; retryAfterMs: number }
+  /**
    * The group needs a new key before the API takes this request (SHARING-256.1). `devices`
    * are its member devices: 1 to 20 device IDs, each once, the smallest first.
    */
@@ -117,6 +126,7 @@ export const GROUP_REFUSAL_STATUS: Record<GroupRefusalReason, number> = {
   epoch: 409,
   'group-full': 413,
   'rotation-needed': 409,
+  'too-many-groups': 429,
 };
 
 /** The most member devices a group has, so the most such a refusal lists. */
@@ -198,14 +208,14 @@ export function isUploadEventsRequest(
   );
 }
 
-/** Whether `value` is exactly what the API answers once a group is created (SYNC-62.2). */
+/** Whether `value` is exactly what the API answers once a group is created (SYNC-62.3). */
 export function isCreateGroupResponse(
   value: unknown,
 ): value is CreateGroupResponse {
   return hasExactly(value, ['groupId']) && isId(value.groupId);
 }
 
-/** Whether `value` is exactly what the API answers to an upload (SYNC-62.2). */
+/** Whether `value` is exactly what the API answers to an upload (SYNC-62.3). */
 export function isUploadEventsResponse(
   value: unknown,
 ): value is UploadEventsResponse {
@@ -222,7 +232,7 @@ export function isUploadEventsResponse(
   );
 }
 
-/** Whether `value` is exactly a page of events (SYNC-62.2). */
+/** Whether `value` is exactly a page of events (SYNC-62.3). */
 export function isEventsPageResponse(
   value: unknown,
 ): value is EventsPageResponse {
@@ -255,10 +265,17 @@ export function isEventsPageResponse(
   );
 }
 
-/** Whether `value` is exactly the body of one of the event API's own refusals (SYNC-62.2). */
+/** Whether `value` is exactly the body of one of the event API's own refusals (SYNC-62.3). */
 export function isGroupRefusal(value: unknown): value is GroupRefusal {
   if (hasExactly(value, ['error', 'epoch'])) {
     return value.error === 'epoch' && isWhole(value.epoch, 1);
+  }
+  if (hasExactly(value, ['error', 'retryAfterMs'])) {
+    return (
+      value.error === 'too-many-groups' &&
+      isWhole(value.retryAfterMs, 1) &&
+      value.retryAfterMs <= GROUP_CREATION_WINDOW_MS
+    );
   }
   if (hasExactly(value, ['error', 'devices'])) {
     return (

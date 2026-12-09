@@ -98,9 +98,13 @@ export const syncRoutes = new Hono<AppEnv>()
     ) {
       return refuse({ error: 'request' });
     }
-    if (!(await createGroup(c.env.sql, groupId, c.var.deviceId))) {
-      return refuse({ error: 'not-a-member' });
-    }
+    const refusal = await createGroup(
+      c.env.sql,
+      groupId,
+      c.var.deviceId,
+      c.env.now(),
+    );
+    if (refusal) return refuse(refusal);
     const answer: CreateGroupResponse = { groupId };
     return c.json(answer);
   })
