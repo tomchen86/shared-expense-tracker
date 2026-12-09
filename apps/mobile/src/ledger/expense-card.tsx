@@ -1,4 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type ColorValue,
+} from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { formatCurrency } from '@shared-expense/domain';
 import { CategoryEmoji } from '../ui/category-emoji';
@@ -41,6 +47,14 @@ export function paidBy(expense: ExpenseView, userId: string) {
   if (payers.length > 2) return `Paid by ${payers.length} people`;
   return `Paid by ${[...payers.filter((payer) => payer.yours), ...payers.filter((payer) => !payer.yours)].map((payer) => payer.name).join(' and ')}`;
 }
+
+/** What a card's button looks like, an expense's and a repayment's alike, also while it is pressed. */
+const contentStyle =
+  (pressedSurface: ColorValue) =>
+  ({ pressed }: { pressed: boolean }) => [
+    styles.content,
+    pressed && { backgroundColor: pressedSurface },
+  ];
 
 export function ExpenseCard({
   expense,
@@ -88,10 +102,7 @@ export function ExpenseCard({
           if (event.nativeEvent.actionName === 'delete') onDelete?.();
         }}
         onPress={onPress}
-        style={({ pressed }) => [
-          styles.content,
-          pressed && { backgroundColor: colors.pressedSurface },
-        ]}
+        style={contentStyle(colors.pressedSurface)}
       >
         <CategoryEmoji name={expense.category.name} />
         <View style={styles.lines}>
@@ -212,10 +223,7 @@ export function RepaymentCard({
             formatExpenseDate(repayment.date, locale),
           ].join(', ')}
           onPress={onPress}
-          style={({ pressed }) => [
-            styles.content,
-            pressed && { backgroundColor: colors.pressedSurface },
-          ]}
+          style={contentStyle(colors.pressedSurface)}
         >
           <SymbolView
             name={{ ios: 'arrow.left.arrow.right', android: 'swap_horiz' }}

@@ -43,16 +43,16 @@ export function NewRepaymentScreen() {
 /** Edit Repayment of the repayment in the URL, which is not in the trash (LEDGER-372.1). */
 export function EditRepaymentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const read = useRepayment(id);
-  // Kept as it was when the form opened: a save changes what is stored while the form closes.
-  const [opened, setOpened] = useState<RepaymentDetails>();
-  if (read && read.trashOrder === null && !opened) setOpened(read);
+  const repayment = useRepayment(id);
   const colors = useThemeColors();
-  if (opened)
-    return <GroupRepaymentForm groupId={opened.spaceId} repayment={opened} />;
-  if (read === undefined)
+  if (repayment === undefined)
     return <View style={{ flex: 1, backgroundColor: colors.background }} />;
-  return <Missing text="Repayment not found." />;
+  if (repayment === null || repayment.trashOrder !== null)
+    return <Missing text="Repayment not found." />;
+  // The form fills its fields once, as the repayment is when it opens.
+  return (
+    <GroupRepaymentForm groupId={repayment.spaceId} repayment={repayment} />
+  );
 }
 
 /** What a form shows in place of its fields, with only Cancel in its bar. */
