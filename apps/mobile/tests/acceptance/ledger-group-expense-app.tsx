@@ -601,11 +601,15 @@ export async function chooseWay(way: Way) {
 export const percentageField = (name: string) =>
   inForm().getByLabelText(`${name} percentage`);
 
-/** The names of the percentage fields on the form, top to bottom. */
+/**
+ * The names of the people's percentage fields on the form, top to bottom. On Android the Split
+ * row is named `Split, By percentage`, so the form's rows are left out.
+ */
 export const percentageFields = () =>
   inForm()
     .queryAllByLabelText(/ percentage$/)
-    .map(nameOf);
+    .map(nameOf)
+    .filter((name) => !ROWS.test(name));
 
 /** What the person's percentage field holds. */
 export const percentageText = (name: string): string =>
