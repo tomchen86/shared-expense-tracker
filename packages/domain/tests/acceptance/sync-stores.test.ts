@@ -283,6 +283,22 @@ test.each<[string, unknown, unknown]>([
     { ...QUEEN, latitude: 25.03, longitude: 121.56 },
     { ...QUEEN, latitude: 25.03, longitude: 121.57 },
   ],
+  // As numbers: as text, 9.5 would come after 10.5.
+  [
+    'the larger latitude, of more digits',
+    { ...QUEEN, latitude: 9.5, longitude: 121.56 },
+    { ...QUEEN, latitude: 10.5, longitude: 121.56 },
+  ],
+  [
+    'the larger longitude, of more digits',
+    { ...QUEEN, latitude: 25.03, longitude: 9.5 },
+    { ...QUEEN, latitude: 25.03, longitude: 10.5 },
+  ],
+  [
+    'the larger latitude before the longitude',
+    { ...QUEEN, latitude: 9.5, longitude: 10.5 },
+    { ...QUEEN, latitude: 10.5, longitude: 9.5 },
+  ],
   [
     'the later name before the address and the location',
     STARBUCKS,

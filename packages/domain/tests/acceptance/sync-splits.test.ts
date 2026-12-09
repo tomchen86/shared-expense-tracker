@@ -121,6 +121,14 @@ test.each<[string, unknown]>([
     byItem([row(0, ['blake', 'casey'])]),
   ],
   ['a row named with one space', byItem([row(1, [], ' ')])],
+  [
+    'by item, the rest equally to two of the three, in their order',
+    byItem([], equally(['blake', 'casey'])),
+  ],
+  [
+    'by amount between one person, with a row for them',
+    { ...byAmount([row(1, ['blake'])]), participants: ['blake'] },
+  ],
 ])('[SYNC-381.1] [SYNC-5.2] a split %s is valid', (_name, value) => {
   expectValid(value);
 });
@@ -293,6 +301,37 @@ test.each<[string, unknown]>([
   },
 );
 
+// A list of people that means everyone is written empty, and a list follows the order of
+// the split's people, so a split has one spelling and two that mean the same compare equal.
+test.each<[string, unknown]>([
+  ['a row that names everyone', byItem([row(1, EVERYONE)])],
+  [
+    'a row that names the only person, by item',
+    { ...byItem([row(1, ['blake'])]), participants: ['blake'] },
+  ],
+  [
+    'the rest equally to everyone by name, by item',
+    byItem([], equally(EVERYONE)),
+  ],
+  [
+    'the rest equally to everyone by name, by amount',
+    byAmount([row(2000, ['blake'])], equally(EVERYONE)),
+  ],
+  [
+    "a row whose people are not in the order of the split's",
+    byItem([row(1, ['casey', 'blake'])]),
+  ],
+  [
+    "the rest equally to people not in the order of the split's",
+    byItem([], equally(['casey', 'blake'])),
+  ],
+])(
+  '[SYNC-381.1] refuses %s for its structure: a split is written one way',
+  (_name, value) => {
+    expectRefused(value);
+  },
+);
+
 // SYNC-8.2: the rows add up to no more than the amount
 
 test('[SYNC-8.2] [SYNC-381.1] refuses rows that add up to more than the amount for its sum, and for its structure when that is broken too', () => {
@@ -389,36 +428,59 @@ const inSnapshot = (record: SyncRecord): SyncSnapshotRecord => ({
   created: CREATED,
   seeded: false,
 });
-const dinnerSplitAt = (value: unknown) => merged([moneyAt(value)], dinner());
 const moneyAt = (value: unknown) =>
-  unitsEvent('expense', 'dinner', TIED, {
-    money: value === undefined ? DINNER_MONEY : split(value),
-  });
+  unitsEvent('expense', 'dinner', TIED, { money: value });
+const dinnerMoneyAt = (value: unknown) =>
+  inSnapshot(merged([moneyAt(value)], dinner()));
 
-/**
- * The split two moneys at one stamp leave, the same but for their splits: by events in both
- * orders and by a snapshot on either side. undefined when the money left has none.
- */
-function tiedWinner(first: unknown, second: unknown) {
+/** The money two moneys at one stamp leave: by events in both orders and by a snapshot on either side. */
+function tiedMoney(first: unknown, second: unknown) {
   const results = [
     ...bothOrders(moneyAt(first), moneyAt(second)).map((order) =>
       merged(order, dinner()),
     ),
     mergeSyncSnapshotRecord({
-      held: inSnapshot(dinnerSplitAt(first)),
-      incoming: inSnapshot(dinnerSplitAt(second)),
+      held: dinnerMoneyAt(first),
+      incoming: dinnerMoneyAt(second),
     }).record,
     mergeSyncSnapshotRecord({
-      held: inSnapshot(dinnerSplitAt(second)),
-      incoming: inSnapshot(dinnerSplitAt(first)),
+      held: dinnerMoneyAt(second),
+      incoming: dinnerMoneyAt(first),
     }).record,
   ].map((record) => unit(record, 'money'));
   for (const result of results) {
     expect(result).toEqual(results[0]);
     expect(result?.stamp).toEqual(TIED);
   }
-  return (results[0]?.value as SyncMoney).split;
+  return results[0]?.value as SyncMoney | undefined;
 }
+
+/**
+ * The split two moneys at one stamp leave, the same but for their splits. undefined when
+ * the money left has none.
+ */
+function tiedWinner(first: unknown, second: unknown) {
+  const [a, b] = [first, second].map((value) =>
+    value === undefined ? DINNER_MONEY : split(value),
+  );
+  const kept = tiedMoney(a, b);
+  expect(kept).toBeDefined();
+  return kept?.split;
+}
+
+test('[SYNC-19.2] at one stamp the larger amount is kept over a smaller amount that has a split: the amount is compared first', () => {
+  const smaller = split(EQUAL_SPLIT, {
+    amountMinor: 10000,
+    payments: [{ participant: 'casey', amountMinor: 10000 }],
+    shares: [
+      { participant: 'blake', amountMinor: 3334 },
+      { participant: 'taylor', amountMinor: 3333 },
+      { participant: 'casey', amountMinor: 3333 },
+    ],
+  });
+
+  expect(tiedMoney(smaller, DINNER_MONEY)).toEqual(DINNER_MONEY);
+});
 
 test('[SYNC-19.2] [SYNC-388.1] at one stamp money with a split is kept over the same money with none', () => {
   expect(tiedWinner(undefined, EQUAL_SPLIT)).toEqual(EQUAL_SPLIT);

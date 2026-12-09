@@ -46,10 +46,10 @@ import { HOUR, LUNCH, LUNCH_STAMP, lunchUnits } from './sync-unapplied-app';
 // your name, Brisbane's members are Taylor, Casey and Blake, Brisbane becomes a shared
 // ledger at 2026-10-30T04:00:00Z with phone-a as this phone's device ID, and the clock
 // stands a minute later. The tests hand the app the events of a repayment that phone-b
-// wrote, as its sync will (applySyncEvents). This app has no screen for a repayment yet
-// (ADR-0058): it keeps what it received with the shared ledger's records, so the tests
-// read it where another phone would get it from, the records of the snapshot the phone
-// would make now (snapshotRecords).
+// wrote, as its sync will (applySyncEvents). The app shows no repayment it received
+// (ADR-0058): it keeps it with the shared ledger's records, so the tests read it where
+// another phone would get it from, the records of the snapshot the phone would make now
+// (snapshotRecords).
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>

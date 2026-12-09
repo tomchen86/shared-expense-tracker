@@ -405,12 +405,15 @@ const RANDOM_STAMPS = [1000, 2000, 3000, 4000].flatMap((ms) =>
   ['phone-a', 'phone-b', 'phone-c'].map((device) => at(ms, 0, device)),
 );
 
-/** A valid event of one of three repayments, at one of twelve stamps. */
+/**
+ * A valid event of one of three repayments, at one of twelve stamps. Only `rent` is ever
+ * deleted for good, so the other two end with values that depend on how equal stamps merge.
+ */
 function randomEvent(random: () => number) {
   const id = pick(RANDOM_IDS, random);
   const stamp = pick(RANDOM_STAMPS, random);
   const roll = random();
-  if (roll < 0.04) return repaymentDeletion(stamp, id);
+  if (roll < 0.1 && id === 'rent') return repaymentDeletion(stamp, id);
   const money = {
     amountMinor: pick([5000, 6000, 7000], random),
     currency: pick(['USD', 'JPY'], random),
@@ -441,10 +444,35 @@ const randomDeliveries = (seed: number): Delivery[] => {
   }));
 };
 
+type Merged = Record<string, { units: object; deleted?: unknown }>;
+
+/** The repayments these events delete for good: `rent` alone. */
+function expectOnlyRentDeleted(deliveries: Delivery[]) {
+  const deleted = deliveries
+    .map(({ content }) => content as { id: string; deleted?: unknown })
+    .filter((content) => 'deleted' in content)
+    .map(({ id }) => id);
+  expect([...new Set(deleted)]).toEqual(['rent']);
+}
+
+/** `rent` ended deleted for good; the other two ended with their three units, not deleted. */
+function expectTwoSurvivors(records: Merged) {
+  expect(records['repayment/rent'].deleted).toBeDefined();
+  for (const id of ['payback', 'loan']) {
+    expect(records[`repayment/${id}`].deleted).toBeUndefined();
+    expect(Object.keys(records[`repayment/${id}`].units).sort()).toEqual([
+      'date',
+      'money',
+      'trashed',
+    ]);
+  }
+}
+
 test('[SYNC-382.1] 150 random events of three repayments, with crowded stamps, merge to one result in 50 shuffled orders', () => {
   const deliveries = randomDeliveries(2026);
   const random = seeded(2027);
 
+  expectOnlyRentDeleted(deliveries);
   for (const { content, receivedAtMs } of deliveries) {
     expect(judge(content, receivedAtMs)).toEqual({
       status: 'valid',
@@ -455,6 +483,7 @@ test('[SYNC-382.1] 150 random events of three repayments, with crowded stamps, m
   expect(Object.keys(reference.records).sort()).toEqual(
     RANDOM_IDS.map((id) => `repayment/${id}`).sort(),
   );
+  expectTwoSurvivors(reference.records);
   for (let run = 0; run < 50; run += 1) {
     expect(receiveAll(shuffledWithRepeats(deliveries, random))).toEqual(
       reference,
@@ -464,12 +493,14 @@ test('[SYNC-382.1] 150 random events of three repayments, with crowded stamps, m
 
 test('[SYNC-382.1] [SYNC-99.1] repayments merged partly through a snapshot end as if every event had been merged', () => {
   const deliveries = randomDeliveries(2028);
+  expectOnlyRentDeleted(deliveries);
   const reference = receiveAll(deliveries).records;
   const random = seeded(2029);
 
   expect(Object.keys(reference).sort()).toEqual(
     RANDOM_IDS.map((id) => `repayment/${id}`).sort(),
   );
+  expectTwoSurvivors(reference);
   for (let run = 0; run < 50; run += 1) {
     const mine: Delivery[] = [];
     const theirs: Delivery[] = [];
@@ -761,6 +792,12 @@ test.each([
     'the larger amount',
     repaid({ amountMinor: 5000, currency: 'USD' }),
     repaid({ amountMinor: 5001, currency: 'JPY' }),
+  ],
+  [
+    // As numbers: as text, 9000 would come after 10000.
+    'the larger amount, of more digits',
+    repaid({ amountMinor: 9000 }),
+    repaid({ amountMinor: 10000 }),
   ],
   [
     'the later currency',

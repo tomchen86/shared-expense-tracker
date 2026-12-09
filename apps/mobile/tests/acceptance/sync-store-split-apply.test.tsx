@@ -445,6 +445,53 @@ test('[SYNC-391.1] [SYNC-12.2] holds no split once a later event sets the money 
   expect((await keptUnits(dinner.id)).money?.value).not.toHaveProperty('split');
 });
 
+test('[SYNC-391.1] [LEDGER-120.1] an event that changes only the split, giving one or taking it away, leaves the stored expense, the time it was last changed and its place in Recently Edited as they were', async () => {
+  const { brisbane, dinner } = await withDinner();
+  await addGroupExpense({
+    group: 'Brisbane',
+    payer: 'Casey',
+    sharers: [YOU, 'Casey'],
+    title: 'Taxi',
+    amount: '25.00',
+  });
+  await showGroup('Brisbane');
+  await chooseSort(screenOf('Brisbane'), 'Recently Edited');
+  expect(groupCardTitles('Brisbane')).toEqual(['Taxi', 'Dinner']);
+  const before = everything();
+
+  await receive(brisbane, await itemsEvent(dinner.id));
+
+  expect(await refused()).toEqual([]);
+  expect((await keptUnits(dinner.id)).money).toEqual({
+    value: await withItems(),
+    stamp: at(T120),
+  });
+  expect(everything().expenses).toEqual(before.expenses);
+  expect(everything().expense_changes).toEqual(before.expense_changes);
+  expect(groupCardTitles('Brisbane')).toEqual(['Taxi', 'Dinner']);
+
+  const plain = await moneyOf(10001);
+  await receive(
+    brisbane,
+    changed(
+      'expense',
+      dinner.id,
+      at(T180),
+      { money: plain },
+      { money: at(T120) },
+    ),
+  );
+
+  expect(await refused()).toEqual([]);
+  expect((await keptUnits(dinner.id)).money).toEqual({
+    value: plain,
+    stamp: at(T180),
+  });
+  expect(everything().expenses).toEqual(before.expenses);
+  expect(everything().expense_changes).toEqual(before.expense_changes);
+  expect(groupCardTitles('Brisbane')).toEqual(['Taxi', 'Dinner']);
+});
+
 test('[SYNC-391.1] [SYNC-14.2] marks your expense for review when money that differs from yours only by its split overrode it, and not when it has no split either', async () => {
   const { brisbane, dinner } = await withDinner();
   await addDinner('Supper');
