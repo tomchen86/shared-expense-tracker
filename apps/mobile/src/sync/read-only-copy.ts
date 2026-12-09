@@ -1,5 +1,5 @@
 import { deleteGroupKey, readGroupKeyEntry } from '../sharing/group-key';
-import type { Database, SqlExecutor } from '../storage';
+import type { Database, SqlExecutor, SqlValue } from '../storage';
 import { notifyApplied } from './apply';
 import { UNSENT_EVENTS } from './records';
 
@@ -129,7 +129,7 @@ export async function becomeReadOnlyCopy(
  * and former members, its categories, its expenses with those in the trash, its list's
  * order and filters, and what the phone kept to sync it, its invites included. It is what
  * Delete Copy does, and what joining a group again does to the copy the snapshot replaces
- * (SHARING-289.3). The phone's latest stamp, its device identity and its own join
+ * (SHARING-289.4). The phone's latest stamp, its device identity and its own join
  * requests stay.
  */
 export async function deleteGroupData(tx: SqlExecutor, groupId: string) {
@@ -157,6 +157,42 @@ export async function deleteGroupData(tx: SqlExecutor, groupId: string) {
     'DELETE FROM groups WHERE id = ?',
   ])
     await tx.run(statement, [groupId]);
+}
+
+const STORE_COLUMNS = [
+  'storeName',
+  'storeAddress',
+  'storeLatitude',
+  'storeLongitude',
+  'storeStamp',
+] as const;
+
+type KeptStore = Record<(typeof STORE_COLUMNS)[number] | 'id', SqlValue>;
+
+/**
+ * The stores of the group's expenses, each with the stamp the phone keeps with it, also where
+ * the store was removed and only the stamp is left (LEDGER-265.1). They were never sent, so
+ * joining the group again reads them before it deletes the copy (SHARING-289.2).
+ */
+export const readKeptStores = (tx: SqlExecutor, groupId: string) =>
+  tx.all<KeptStore>(
+    `SELECT id, ${STORE_COLUMNS.join(', ')} FROM expenses
+     WHERE spaceId = ? AND (storeName IS NOT NULL OR storeStamp IS NOT NULL)`,
+    [groupId],
+  );
+
+/** Puts `stores` back on the expenses the snapshot brought with the same IDs (SHARING-289.2). */
+export async function restoreKeptStores(
+  tx: SqlExecutor,
+  groupId: string,
+  stores: readonly KeptStore[],
+) {
+  for (const store of stores)
+    await tx.run(
+      `UPDATE expenses SET ${STORE_COLUMNS.map((column) => `${column} = ?`).join(', ')}
+       WHERE id = ? AND spaceId = ?`,
+      [...STORE_COLUMNS.map((column) => store[column]), store.id, groupId],
+    );
 }
 
 /**

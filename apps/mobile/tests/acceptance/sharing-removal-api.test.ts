@@ -1842,8 +1842,8 @@ describe('SHARING-196.2', () => {
   });
 });
 
-describe('SHARING-289.3', () => {
-  test('[SHARING-289.3] [SHARING-219.2] a removed phone that is approved again takes the snapshot in place of its copy, and is the member it was', async () => {
+describe('SHARING-289.4', () => {
+  test('[SHARING-289.4] [SHARING-219.2] a removed phone that is approved again takes the snapshot in place of its copy, and is the member it was', async () => {
     const { taylor, dana, brisbane, ids, invite } = await danaIsApprovedAgain();
 
     expect(
@@ -1877,7 +1877,7 @@ describe('SHARING-289.3', () => {
     expect(await titles(taylor)).toContain('Taxi');
   });
 
-  test('[SHARING-289.3] keeps the copy, with what it never sent, while its request waits', async () => {
+  test('[SHARING-289.4] keeps the copy, with what it never sent, while its request waits', async () => {
     const world = await danaIn();
     const { taylor, dana, brisbane, ids } = world;
     goOffline();
@@ -1932,7 +1932,7 @@ describe('SHARING-289.3', () => {
     return { ...world, keys, copy, before, ask };
   }
 
-  test('[SHARING-289.3] [SHARING-282.1] a phone that was approved again and removed before it joined keeps none of the group’s keys, and its copy as it was', async () => {
+  test('[SHARING-289.4] [SHARING-282.1] a phone that was approved again and removed before it joined keeps none of the group’s keys, and its copy as it was', async () => {
     const { taylor, A, D, brisbane, keys, copy, before, ask } =
       await danaStopsAtTheSnapshot();
     // Taylor's phone removes it again while the invite is still active: the test sends that
@@ -1957,7 +1957,7 @@ describe('SHARING-289.3', () => {
     expect(await copy()).toEqual(before);
   });
 
-  test('[SHARING-289.3] [SHARING-214.1] a phone that was approved again keeps none of the group’s keys, and its copy as it was, once a member has removed it and revoked its invite', async () => {
+  test('[SHARING-289.4] [SHARING-214.1] a phone that was approved again keeps none of the group’s keys, and its copy as it was, once a member has removed it and revoked its invite', async () => {
     const world = await danaStopsAtTheSnapshot();
     const { taylor, ids, invite, keys, copy, before, ask } = world;
     // Taylor's phone removes it as the app does: it rotates, and its sync then revokes

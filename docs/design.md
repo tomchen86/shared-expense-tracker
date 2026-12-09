@@ -33,6 +33,9 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 | Settings 根畫面 | Settings 的首頁 | 26.5 | `sim26-settings__settings-root.png` |
 | Manage Categories（調整順序） | Settings › General › Language & Region | 26.5 | `sim26-reorder-list-and-value-rows__settings-language-region.png` |
 | New Expense、Edit Expense、New Repayment | Calendar 的 New Event | 26.5、27.2.1 | `sim26-new-expense-form__calendar-new-event.png`、`sim26-new-expense-form__calendar-new-event-keyboard.png`、`ios27-new-expense-form__calendar-new-event-dark.jpg` |
+| New Expense、Edit Expense 的 Store 列 | 表單的清單列之一，和 Category 一樣用 `MenuField`：選單列出最近用過的店家、No Store 和 Search Stores…；有地址時灰色的地址在這一列下面。沒有對照的原廠畫面：互動是 owner 在 prototype 上確認的（issue 306） | | |
+| Store（選 Search Stores… 打開的 sheet） | 共用的 `Sheet`，標題列左邊 Cancel、右邊 Done；搜尋欄位是 sheet 內容裡的文字欄位，不是系統的搜尋列，下面的每一列是一家店。沒有對照的原廠畫面：同上 | | |
+| 支出明細的店家卡片 | 一個區塊：左邊「Store」，右邊強調色的店名和「›」，按了打開地圖 App；地址在下面。沒有對照的原廠畫面：同上 | | |
 | Members | Contacts 的聯絡人列表 | 26.5 | `sim26-members-list-and-bottom-search__contacts-list.png` |
 | Filters 的金額範圍 | Health › Add Data。原廠 app 裡沒有找到輸入數字範圍的畫面，這是最接近的數字輸入 | 26.5 | `sim26-amount-entry__health-add-data-dark.png` |
 | 群組的畫面上的提示（在你的淨額下面） | 沒有：原廠 app 裡沒有找到對照的畫面，是 owner 2026-12-08 的決定 | | |
