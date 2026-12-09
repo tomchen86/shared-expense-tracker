@@ -52,6 +52,7 @@ import {
 import { JoinRequests } from './join-requests';
 import { nameSaveErrorMessage } from './name-save-error';
 import { readGroupDetails, useGroup } from './use-group';
+import { fontSizes } from '../ui/sizes';
 
 const ALREADY_EXISTS = 'A member with this name already exists.';
 const CONNECT = 'Connect to the internet and try again.';
@@ -604,9 +605,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   label: { flex: 1 },
-  name: { fontSize: 17 },
-  joined: { fontSize: 15 },
-  input: { minHeight: 54, paddingHorizontal: 16, fontSize: 17 },
-  error: { fontSize: 15, marginHorizontal: 16, marginBottom: 12 },
-  footer: { fontSize: 13, marginHorizontal: 16, marginTop: 8 },
+  name: { fontSize: fontSizes.body },
+  joined: { fontSize: fontSizes.subheadline },
+  input: { minHeight: 54, paddingHorizontal: 16, fontSize: fontSizes.body },
+  error: {
+    fontSize: fontSizes.subheadline,
+    marginHorizontal: 16,
+    marginBottom: 12,
+  },
+  footer: { fontSize: fontSizes.footnote, marginHorizontal: 16, marginTop: 8 },
 });

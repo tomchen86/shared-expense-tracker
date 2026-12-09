@@ -21,6 +21,8 @@ import {
   detailLines,
   detailScreen,
   dotColors,
+  drawnTexts,
+  tileIcons,
   expensesRoot,
   isUnread,
   linesIn,
@@ -355,22 +357,17 @@ test("[LEDGER-71.3] offers Delete expense on a group expense's card, as on a per
   expect(actionLabels(card('Dinner'))).toContain('Delete expense');
 });
 
-test("[LEDGER-65.4] [LEDGER-33.3] shows the category's color dot on a group expense's card, and <name> (Archived) once the group's category is archived", async () => {
+test("[LEDGER-65.4] [LEDGER-33.4] draws the category's tile on a group expense's card, and <name> (Archived) once the group's category is archived", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await showExpenses();
 
   const shown = card('Dinner');
   expect(dotColors(shown)).toEqual(['#D81B60']);
-  const [dot] = colorDots(shown);
-  expect(
-    inTreeOrder(
-      within(shown).getByText('$33.34'),
-      dot,
-      within(shown).getByText('Food & Dining'),
-    ),
-  ).toBe(true);
-  expect(isUnread(dot)).toBe(true);
+  const [tile] = colorDots(shown);
+  expect(inTreeOrder(tile, drawnTexts(shown, 'Dinner')[0])).toBe(true);
+  expect(tileIcons(shown).map(({ name }) => name)).toEqual(['fork.knife']);
+  expect(isUnread(tile)).toBe(true);
 
   const { id } = await storedGroup(file, 'Brisbane');
   await archiveGroupCategory(id, 'Food & Dining');

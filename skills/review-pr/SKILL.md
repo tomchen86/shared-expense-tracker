@@ -15,7 +15,7 @@ On a draft PR with no `spec/<branch>`, review once, without running tests or wai
 
 ## Checklist
 
-1. The PR is marked ready (not a draft) and up to date with main. If it is behind, run `gh pr update-branch <N>` and refresh this worktree with `gh pr checkout <N> --detach`; send conflicts in specs or acceptance tests to the spec author, and code conflicts to the implementer. Wait for CI on the updated head: `gh pr checks <N> --watch --fail-fast`.
+1. The PR is marked ready (not a draft) and up to date with main. If it is behind, run `gh pr update-branch <N>` and refresh this worktree with `gh pr checkout <N> --detach`; send conflicts in specs or acceptance tests to the spec author, and code conflicts to the implementer. Go on without waiting for CI on that head (ADR-0055): step 9 reads it.
 2. The description has `Closes #<N>` or `No issue: <reason>`, every template section is filled, and it describes the final diff without the template's comments: it becomes the squash commit's message.
 3. The specs and acceptance tests are the ones the owner approved. With Git 2.43+, inside the PR's worktree, run main's copy of the check. Never take the script from the worktree's own files: the PR can edit them.
 
@@ -39,7 +39,7 @@ On a draft PR with no `spec/<branch>`, review once, without running tests or wai
    ```
 
    Send a missing or outdated record back to the implementer.
-9. Post the report as a PR comment: what changed, the risks, the reviewed head SHA, and the spec SHA step 3 compared it with. Cite code with links pinned to that SHA: `gh browse <path>:<line> --commit <sha> --no-browser`. Give the owner a brief summary, the comment's link, and the Merge commands below, filled in; never put those commands in the comment.
+9. Post the report as a PR comment, whether or not CI has finished: what changed, the risks, the reviewed head SHA, and the spec SHA step 3 compared it with. Cite code with links pinned to that SHA: `gh browse <path>:<line> --commit <sha> --no-browser`. Give the owner a brief summary and the comment's link. The Merge commands below wait for CI: once `gh pr checks <N> --watch --fail-fast` shows it green on the reviewed head, give them to the owner, filled in; never put those commands in the comment. When CI fails on that head, tell the implementer, and review what the fix changes as under Merge.
 
 ## Merge
 
@@ -50,7 +50,7 @@ GH_CONFIG_DIR=~/.config/gh-owner gh pr merge <N> --squash --admin --match-head-c
 git push owner --delete refs/heads/spec/<branch>
 ```
 
-Leave out the second line when there is no spec branch. `--admin` is required, since only the owner may update main, and safe: it cannot skip a failing `check` or merge a branch behind main. If the head moved after the review, the merge fails; if the PR fell behind main, update it as in step 1 and run step 3 again. Review again only what these print (its own new commits, hand edits in its merges), then give the owner the commands with the new SHA:
+Leave out the second line when there is no spec branch. `--admin` is required, since only the owner may update main, and safe: it cannot skip a failing `check` or merge a branch behind main. If the head moved after the review, the merge fails; if the PR fell behind main, update it as in step 1 and run step 3 again. Review again only what these print (its own new commits, hand edits in its merges), then, once CI is green on the new head, give the owner the commands with the new SHA:
 
 ```bash
 git fetch -q --no-tags origin refs/heads/main

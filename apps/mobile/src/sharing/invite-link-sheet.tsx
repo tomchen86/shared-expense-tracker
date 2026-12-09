@@ -6,6 +6,7 @@ import { ScreenWithSheet } from '../ui/screen-with-sheet';
 import { useThemeColors } from '../ui/theme';
 import { JoinForm } from './join-form';
 import { RequestCardsContext, useJoinGroup } from './use-join-group';
+import { fontSizes } from '../ui/sizes';
 
 /** The system's invite and a stored request open the same sheet over the current route. */
 export function InviteLinkSheet({ children }: { children: ReactNode }) {
@@ -129,6 +130,6 @@ const unfinished = {
 
 const styles = StyleSheet.create({
   content: { gap: 16 },
-  title: { fontSize: 22, textAlign: 'center', fontWeight: '600' },
-  text: { fontSize: 17, textAlign: 'center' },
+  title: { fontSize: fontSizes.title2, textAlign: 'center', fontWeight: '600' },
+  text: { fontSize: fontSizes.body, textAlign: 'center' },
 });

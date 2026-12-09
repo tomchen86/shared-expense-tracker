@@ -26,6 +26,7 @@ import {
 } from './index';
 import { nameSaveErrorMessage } from './name-save-error';
 import { useGroup } from './use-group';
+import { fontSizes } from '../ui/sizes';
 
 type Form = 'Rename Member' | 'Rename Group';
 const ALREADY_EXISTS = 'A member with this name already exists.';
@@ -217,15 +218,23 @@ function NameEditor({
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 32 },
-  sectionLabel: { fontSize: 13, marginHorizontal: 16, marginBottom: 8 },
+  sectionLabel: {
+    fontSize: fontSizes.footnote,
+    marginHorizontal: 16,
+    marginBottom: 8,
+  },
   row: {
     minHeight: 54,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
   },
-  label: { fontSize: 17 },
-  input: { minHeight: 44, flex: 1, fontSize: 17 },
+  label: { fontSize: fontSizes.body },
+  input: { minHeight: 44, flex: 1, fontSize: fontSizes.body },
   groupInput: { marginLeft: 16, textAlign: 'right' },
-  error: { fontSize: 15, marginHorizontal: 16, marginTop: 8 },
+  error: {
+    fontSize: fontSizes.subheadline,
+    marginHorizontal: 16,
+    marginTop: 8,
+  },
 });

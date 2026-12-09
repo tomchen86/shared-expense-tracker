@@ -9,6 +9,7 @@ import {
   within,
 } from '@testing-library/react-native';
 import {
+  addCategory,
   addExpense,
   archiveCategory,
   editCategory,
@@ -46,6 +47,8 @@ import {
   detailLines,
   detailScreen,
   dotColors,
+  drawnSide,
+  drawnTexts,
   expectDetails,
   expensesRoot,
   goBackFromDetails,
@@ -63,7 +66,9 @@ import {
   readOut,
   scrollViewTheTitleFollows,
   shownInOrder,
+  sideOf,
   startExpensesAt,
+  tileIcons,
   expectOneFadingLine,
 } from './ledger-expense-list-app';
 import {
@@ -89,6 +94,8 @@ import {
   colorsInBoth,
   fakePhoneAppearance,
   fixedColors,
+  resetTextSize,
+  setTextSize,
   settle,
   switchPhoneTo,
   textsWithoutColor,
@@ -158,6 +165,7 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.restoreAllMocks();
+  resetTextSize();
   fs.rmSync(directory, { recursive: true, force: true });
 });
 
@@ -273,7 +281,7 @@ test('[LEDGER-43.3] never shows the empty list, an empty period or a dash for th
 
 // Cards
 
-test('[LEDGER-33.3] shows the title, amount and category on the card, without the date, note or payer', async () => {
+test('[LEDGER-33.4] shows the title, amount and category on the card, without the date, note or payer', async () => {
   await startExpenses();
   await saveName('Tom');
   await tapTab('Expenses');
@@ -290,7 +298,7 @@ test('[LEDGER-33.3] shows the title, amount and category on the card, without th
   ).toBe(true);
 });
 
-test('[LEDGER-33.3] reads each card as one button with its title, amount, category and date', async () => {
+test('[LEDGER-33.4] reads each card as one button with its title, amount, category and date', async () => {
   await startExpenses();
 
   await addExpense();
@@ -301,7 +309,7 @@ test('[LEDGER-33.3] reads each card as one button with its title, amount, catego
   expect(shownInOrder([readOut(shown)], expected)).toEqual(expected);
 });
 
-test('[LEDGER-33.3] shows the current name of a renamed category on the card', async () => {
+test('[LEDGER-33.4] shows the current name of a renamed category on the card', async () => {
   await startExpenses();
   await addExpense({ category: 'Shopping' });
 
@@ -313,22 +321,25 @@ test('[LEDGER-33.3] shows the current name of a renamed category on the card', a
   expect(linesIn(card('Coffee run'))).not.toContain('Shopping');
 });
 
-test("[LEDGER-33.3] shows the category's color dot between the amount and the category's name on the card, without reading it out", async () => {
+test("[LEDGER-33.4] draws the category's tile before the title, in its color with its white icon, without reading it out", async () => {
   await startExpenses();
 
   await addExpense();
 
   const shown = card('Coffee run');
+  // One view in the category's color: the tile, and no dot beside the category's name.
   expect(dotColors(shown)).toEqual(['#D81B60']);
-  const [dot] = colorDots(shown);
+  const [tile] = colorDots(shown);
+  expect(inTreeOrder(tile, drawnTexts(shown, 'Coffee run')[0])).toBe(true);
+  expect(inOneRow(tile, drawnTexts(shown, 'Coffee run')[0])).toBe(true);
+  expect(inOneRow(tile, drawnTexts(shown, 'Food & Dining')[0])).toBe(true);
   expect(
-    inTreeOrder(
-      within(shown).getByText('$8.75'),
-      dot,
-      within(shown).getByText('Food & Dining'),
-    ),
-  ).toBe(true);
-  expect(isUnread(dot)).toBe(true);
+    tileIcons(shown).map(({ name, color }) => [
+      name,
+      processColor(color as string),
+    ]),
+  ).toEqual([['fork.knife', processColor('#FFFFFF')]]);
+  expect(isUnread(tile)).toBe(true);
   const unread = [
     'Coffee run',
     '$8.75',
@@ -338,7 +349,44 @@ test("[LEDGER-33.3] shows the category's color dot between the amount and the ca
   expect(unread).toMatch(/^[\s,.;·–-]*$/);
 });
 
-test('[LEDGER-33.3] shows the current color of a recolored category on the card', async () => {
+test('[LEDGER-33.4] keeps the tile in its color and its icon white in the dark appearance', async () => {
+  fakePhoneAppearance('light');
+  await startExpenses();
+  await addExpense();
+
+  await switchPhoneTo('dark');
+
+  const shown = card('Coffee run');
+  expect(dotColors(shown)).toEqual(['#D81B60']);
+  expect(
+    tileIcons(shown).map(({ color }) => processColor(color as string)),
+  ).toEqual([processColor('#FFFFFF')]);
+});
+
+test.each([
+  [1, 32, 18],
+  [1.5, 48, 27],
+  [2, 64, 36],
+  [3, 64, 36],
+])(
+  '[LEDGER-33.4] sizes the tile and its icon with the text size: at %s, %s pt and %s pt',
+  async (textSize, tileSide, iconSide) => {
+    await startExpenses();
+    await addExpense();
+
+    await setTextSize(textSize);
+
+    const [tile] = colorDots(card('Coffee run'));
+    expect(sideOf(tile)).toBe(tileSide);
+    expect(
+      tileIcons(card('Coffee run')).map((icon) =>
+        drawnSide(icon, 'ios', textSize),
+      ),
+    ).toEqual([iconSide]);
+  },
+);
+
+test('[LEDGER-33.4] draws the tile in the current color of a recolored category', async () => {
   await startExpenses();
   await addExpense({ category: 'Shopping' });
 
@@ -349,7 +397,7 @@ test('[LEDGER-33.3] shows the current color of a recolored category on the card'
   );
 });
 
-test('[LEDGER-33.3] shows an archived category as <name> (Archived) on the card and reads it out', async () => {
+test('[LEDGER-33.4] shows an archived category as <name> (Archived) on the card and reads it out', async () => {
   watchAlerts();
   await startExpenses();
   await addExpense({ title: 'Coffee run', category: 'Shopping' });
@@ -372,7 +420,7 @@ test('[LEDGER-33.3] shows an archived category as <name> (Archived) on the card 
   expect(readOut(card('Lunch'))).not.toContain('(Archived)');
 });
 
-test('[LEDGER-33.3] shows the current name and color of a renamed and recolored category once it is archived', async () => {
+test('[LEDGER-33.4] shows the current name, color and icon of a renamed and recolored category once it is archived', async () => {
   watchAlerts();
   await startExpenses();
   await addExpense({ category: 'Shopping' });
@@ -384,9 +432,12 @@ test('[LEDGER-33.3] shows the current name and color of a renamed and recolored 
     expect(linesIn(card('Coffee run'))).toContain('Groceries (Archived)'),
   );
   expect(dotColors(card('Coffee run'))).toEqual(['#43A047']);
+  expect(tileIcons(card('Coffee run')).map(({ name }) => name)).toEqual([
+    'cart.fill',
+  ]);
 });
 
-test('[LEDGER-33.3] drops (Archived) from the card once the category is restored', async () => {
+test('[LEDGER-33.4] drops (Archived) from the card once the category is restored', async () => {
   watchAlerts();
   await startExpenses();
   await addExpense({ category: 'Shopping' });
@@ -1142,6 +1193,91 @@ test('[SHELL-52.1] puts Edit at the right of the details title bar as a plain te
     title: 'Edit',
     variant: 'plain',
   });
+});
+
+// The category's icon on the card
+
+/** The icon in the tile of the card titled `title`. */
+const iconOn = (title: string) =>
+  tileIcons(card(title)).map(({ name }) => name);
+
+/** Adds one expense of each category named, titled after its category. */
+async function addExpenseOfEach(names: string[]) {
+  for (const name of names) await addExpense({ title: name, category: name });
+}
+
+test('[CATEGORIES-63.1] draws the icon of each default category on its card', async () => {
+  await startExpenses();
+  const defaults: [string, string][] = [
+    ['Food & Dining', 'fork.knife'],
+    ['Transportation', 'car.fill'],
+    ['Shopping', 'bag.fill'],
+    ['Entertainment', 'ticket.fill'],
+    ['Bills & Utilities', 'bolt.fill'],
+    ['Health', 'heart.fill'],
+    ['Travel', 'airplane'],
+    ['Other', 'tag.fill'],
+    ['Uncategorized', 'tag.fill'],
+  ];
+
+  await addExpenseOfEach(defaults.map(([name]) => name));
+
+  expect(defaults.map(([name]) => [name, ...iconOn(name)])).toEqual(defaults);
+});
+
+test.each([
+  [
+    'a category of your own, by a word that starts with a keyword or by a Chinese keyword anywhere',
+    [
+      ['Gym', 'figure.run'],
+      ['My Pets', 'pawprint.fill'],
+      ['買菜', 'cart.fill'],
+      ['房租', 'house.fill'],
+      ['COFFEE', 'cup.and.saucer.fill'],
+      ['Kids school', 'book.fill'],
+      ['Car', 'car.fill'],
+    ],
+  ],
+  [
+    'no keyword that is only part of another word',
+    [
+      ['Parents', 'tag.fill'],
+      ['Seafood', 'tag.fill'],
+      ['Catering', 'tag.fill'],
+      ['Cards', 'tag.fill'],
+      ['Petrol', 'fuelpump.fill'],
+    ],
+  ],
+  [
+    'the first row with a keyword that matches, and the tag when none does',
+    [
+      ['Coffee shop', 'cup.and.saucer.fill'],
+      ['Pet food', 'fork.knife'],
+      ['Misc', 'tag.fill'],
+    ],
+  ],
+] as [string, [string, string][]][])(
+  '[CATEGORIES-63.1] picks the icon by the name: %s',
+  async (_rule, categories) => {
+    await startExpenses();
+    for (const [name] of categories) await addCategory(name);
+
+    await addExpenseOfEach(categories.map(([name]) => name));
+
+    expect(categories.map(([name]) => [name, ...iconOn(name)])).toEqual(
+      categories,
+    );
+  },
+);
+
+test('[CATEGORIES-63.1] changes the icon when the category is renamed', async () => {
+  await startExpenses();
+  await addExpense({ category: 'Shopping' });
+  expect(iconOn('Coffee run')).toEqual(['bag.fill']);
+
+  await editCategory('Shopping', 'Groceries');
+
+  await waitFor(() => expect(iconOn('Coffee run')).toEqual(['cart.fill']));
 });
 
 // SHELL-34.1 leaves out the colors of user data, such as a category's color.

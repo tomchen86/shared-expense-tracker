@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { APPEARANCE_OPTIONS, type AppearanceOption } from './appearance';
 import { useThemeColors } from './theme';
+import { fontSizes, radii } from './sizes';
 
 export interface AppearancePickerProps {
   value: AppearanceOption;
@@ -52,20 +53,20 @@ export function AppearancePicker({
 
 const styles = StyleSheet.create({
   group: {
-    borderRadius: 12,
+    borderRadius: radii.segmentedTrack,
     flexDirection: 'row',
     padding: 2,
   },
   option: {
     alignItems: 'center',
-    borderRadius: 10,
+    borderRadius: radii.segmentedThumb,
     flex: 1,
     justifyContent: 'center',
     minHeight: 44,
     paddingHorizontal: 8,
   },
   label: {
-    fontSize: 15,
+    fontSize: fontSizes.subheadline,
     fontWeight: '600',
   },
 });

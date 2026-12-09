@@ -34,6 +34,7 @@ import { CATEGORY_DOT_IMAGES } from './category-dot-images';
 import { FadeText } from './fade-text';
 import type { MenuFieldOption, MenuFieldProps } from './menu-field';
 import { useThemeColors } from './theme';
+import { fontSizes, circle } from './sizes';
 
 /**
  * React Native draws the row, so its height never depends on SwiftUI, and an invisible system menu
@@ -247,7 +248,7 @@ const styles = StyleSheet.create({
   },
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
   disabled: { opacity: 0.4 },
-  text: { fontSize: 17 },
+  text: { fontSize: fontSizes.body },
   value: {
     flex: 1,
     flexDirection: 'row',
@@ -256,5 +257,5 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   valueText: { flexShrink: 1 },
-  dot: { width: 12, height: 12, borderRadius: 6 },
+  dot: circle(12),
 });

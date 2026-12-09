@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { useThemeColors } from './theme';
+import { fontSizes, radii } from './sizes';
 
 export interface PeriodPickerProps {
   kind: 'month' | 'year';
@@ -174,7 +175,7 @@ export function PeriodPicker({
 }
 
 const styles = StyleSheet.create({
-  name: { fontSize: 20, fontWeight: '700' },
+  name: { fontSize: fontSizes.title3, fontWeight: '700' },
   nameButton: {
     minHeight: 48,
     flexDirection: 'row',
@@ -189,7 +190,11 @@ const styles = StyleSheet.create({
     // eslint-disable-next-line no-restricted-syntax -- Material's scrim behind an Android dialog (ADR-0054).
     backgroundColor: 'rgba(0, 0, 0, 0.32)',
   },
-  dialog: { borderRadius: 28, maxHeight: '80%', paddingBottom: 12 },
+  dialog: {
+    borderRadius: radii.materialDialog,
+    maxHeight: '80%',
+    paddingBottom: 12,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -197,15 +202,24 @@ const styles = StyleSheet.create({
     paddingRight: 4,
     paddingTop: 12,
   },
-  title: { flex: 1, fontSize: 22 },
+  title: { flex: 1, fontSize: fontSizes.title2 },
   close: {
     width: 48,
     height: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  section: { fontSize: 13, marginTop: 16, marginHorizontal: 24 },
-  year: { fontSize: 17, fontWeight: '600', marginHorizontal: 24, marginTop: 8 },
+  section: {
+    fontSize: fontSizes.footnote,
+    marginTop: 16,
+    marginHorizontal: 24,
+  },
+  year: {
+    fontSize: fontSizes.body,
+    fontWeight: '600',
+    marginHorizontal: 24,
+    marginTop: 8,
+  },
   option: {
     minHeight: 48,
     paddingHorizontal: 24,
@@ -213,5 +227,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  optionText: { fontSize: 17 },
+  optionText: { fontSize: fontSizes.body },
 });

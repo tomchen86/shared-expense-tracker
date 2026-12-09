@@ -98,6 +98,7 @@ import {
   storedGroup,
   toggleSharers,
 } from './ledger-group-expense-app';
+import { announcements } from './ledger-trash-app';
 import type { Database } from '../../src/storage';
 
 // Runs on iOS; ledger-group-expense-android.test.tsx checks what Android shows
@@ -529,7 +530,7 @@ test('[LEDGER-50.1] clears the group, the payer and the split when the switch is
 
 // The category when the form's space changes
 
-test("[LEDGER-51.1] switches to the group's category of the same name when a group is chosen", async () => {
+test("[LEDGER-51.2] switches to the group's category of the same name when a group is chosen", async () => {
   await startWithGroups(BRISBANE);
   const brisbane = await storedGroup(file, 'Brisbane');
   await openNewExpense();
@@ -546,7 +547,7 @@ test("[LEDGER-51.1] switches to the group's category of the same name when a gro
   );
 });
 
-test('[LEDGER-51.1] matches category names whatever their case', async () => {
+test('[LEDGER-51.2] matches category names whatever their case', async () => {
   await startWithGroups(BRISBANE);
   const brisbane = await storedGroup(file, 'Brisbane');
   await addCategory('Gym');
@@ -559,7 +560,7 @@ test('[LEDGER-51.1] matches category names whatever their case', async () => {
   expect(formCategory()).toBe('GYM');
 });
 
-test("[LEDGER-51.1] switches to the group's Uncategorized when the group has no category of that name", async () => {
+test("[LEDGER-51.2] switches to the group's Uncategorized when the group has no category of that name", async () => {
   await startWithGroups(BRISBANE);
   const brisbane = await storedGroup(file, 'Brisbane');
   await addCategory('Gym');
@@ -577,7 +578,7 @@ test("[LEDGER-51.1] switches to the group's Uncategorized when the group has no 
   );
 });
 
-test("[LEDGER-51.1] switches to Uncategorized when the group's category of that name is archived", async () => {
+test("[LEDGER-51.2] switches to Uncategorized when the group's category of that name is archived", async () => {
   await startWithGroups(BRISBANE);
   const brisbane = await storedGroup(file, 'Brisbane');
   await addGroupExpense({
@@ -595,7 +596,7 @@ test("[LEDGER-51.1] switches to Uncategorized when the group's category of that 
   expect(formCategory()).toBe('Uncategorized');
 });
 
-test("[LEDGER-51.1] switches to the other group's category of the same name when the group changes", async () => {
+test("[LEDGER-51.2] switches to the other group's category of the same name when the group changes", async () => {
   await startWithGroups({ Brisbane: [], Tokyo: [] });
   const brisbane = await storedGroup(file, 'Brisbane');
   const tokyo = await storedGroup(file, 'Tokyo');
@@ -616,7 +617,7 @@ test("[LEDGER-51.1] switches to the other group's category of the same name when
   );
 });
 
-test('[LEDGER-51.1] switches to the personal Uncategorized when the switch is turned off on a group category', async () => {
+test('[LEDGER-51.2] switches to the personal Uncategorized when the switch is turned off on a group category', async () => {
   await startWithGroups(BRISBANE);
   const brisbane = await storedGroup(file, 'Brisbane');
   const identity = await readIdentity();
@@ -631,6 +632,187 @@ test('[LEDGER-51.1] switches to the personal Uncategorized when the switch is tu
   expect((await onlyExpense()).category).toEqual(
     await categoryIn(file, identity.personalSpaceId, 'Uncategorized'),
   );
+});
+
+// The category that follows the title, in a group and when the form's space changes
+
+const typeTitle = (title: string) => fireEvent.changeText(titleField(), title);
+
+test("[LEDGER-51.2] switches the category the form had before the title set one, when the group has no category of the merchant's", async () => {
+  await startWithGroups(BRISBANE);
+  const brisbane = await storedGroup(file, 'Brisbane');
+  await editCategory('Entertainment', 'Fun', undefined, brisbane.id);
+  await openNewExpense();
+  await fillForm({ amount: '15.99', title: 'Netflix' });
+  expect(formCategory()).toBe('Entertainment');
+
+  await chooseGroup('Brisbane');
+
+  expect(formCategory()).toBe('Food & Dining');
+  await choosePayer('Taylor (You)');
+  await chooseSharers('Taylor (You)');
+  await press('Add');
+  expect((await onlyExpense()).category).toEqual(
+    await categoryIn(file, brisbane.id, 'Food & Dining'),
+  );
+});
+
+test("[LEDGER-245.1] sets the group's category of the merchant on a new expense of the group", async () => {
+  await startWithGroups(BRISBANE);
+  const brisbane = await storedGroup(file, 'Brisbane');
+  await newExpenseIn('Brisbane');
+
+  await fillForm({ amount: '23.50', title: 'Uber' });
+
+  expect(formCategory()).toBe('Transportation');
+  await choosePayer('Taylor (You)');
+  await chooseSharers('Taylor (You)');
+  await press('Add');
+  expect((await onlyExpense()).category).toEqual(
+    await categoryIn(file, brisbane.id, 'Transportation'),
+  );
+});
+
+test('[LEDGER-245.1] decides the category again in each space the form changes to', async () => {
+  await startWithGroups(BRISBANE);
+  const brisbane = await storedGroup(file, 'Brisbane');
+  const identity = await readIdentity();
+  await editCategory('Entertainment', 'Fun', undefined, brisbane.id);
+  await openNewExpense();
+  await fillForm({ amount: '15.99', title: 'Netflix' });
+  const shown = [formCategory()];
+
+  await chooseGroup('Brisbane');
+  shown.push(formCategory());
+  await setSplit(false);
+  shown.push(formCategory());
+
+  expect(shown).toEqual(['Entertainment', 'Food & Dining', 'Entertainment']);
+  await press('Add');
+  expect((await onlyExpense()).category).toEqual(
+    await categoryIn(file, identity.personalSpaceId, 'Entertainment'),
+  );
+});
+
+test("[LEDGER-245.1] sets the group's category of the merchant when the group is chosen after the title is typed", async () => {
+  await startWithGroups(BRISBANE);
+  const brisbane = await storedGroup(file, 'Brisbane');
+  await editCategory('Entertainment', 'Fun');
+  await openNewExpense();
+  await fillForm({ amount: '15.99', title: 'Netflix' });
+  expect(formCategory()).toBe('Food & Dining');
+
+  await chooseGroup('Brisbane');
+
+  expect(formCategory()).toBe('Entertainment');
+  await choosePayer('Taylor (You)');
+  await chooseSharers('Taylor (You)');
+  await press('Add');
+  expect((await onlyExpense()).category).toEqual(
+    await categoryIn(file, brisbane.id, 'Entertainment'),
+  );
+});
+
+test('[LEDGER-246.1] [LEDGER-51.2] keeps a category chosen from the list when the space changes under a title that names a merchant', async () => {
+  await startWithGroups(BRISBANE);
+  const brisbane = await storedGroup(file, 'Brisbane');
+  await openNewExpense();
+  await chooseCategory('Shopping');
+  await fillForm({ amount: '15.99', title: 'Netflix' });
+
+  await chooseGroup('Brisbane');
+
+  expect(formCategory()).toBe('Shopping');
+  await choosePayer('Taylor (You)');
+  await chooseSharers('Taylor (You)');
+  await press('Add');
+  expect((await onlyExpense()).category).toEqual(
+    await categoryIn(file, brisbane.id, 'Shopping'),
+  );
+});
+
+test('[LEDGER-246.1] keeps a category added from + Add New Category when the title then names a merchant', async () => {
+  await startWithGroups(BRISBANE);
+  await openNewExpense();
+  await addNewCategoryFromForm('Gym');
+
+  await typeTitle('Netflix');
+
+  expect(formCategory()).toBe('Gym');
+});
+
+test('[LEDGER-246.1] still follows the title after New Category is cancelled', async () => {
+  await startWithGroups(BRISBANE);
+  await openNewExpense();
+  await openNewCategory();
+  await fireEvent.changeText(screen.getByLabelText('Category name'), 'Gym');
+  await settle();
+  await pressOnBar('New Category', 'Cancel');
+  await waitFor(() => expect(isNewCategoryOpen()).toBe(false));
+
+  await typeTitle('Netflix');
+
+  expect(formCategory()).toBe('Entertainment');
+});
+
+test('[LEDGER-246.1] [LEDGER-63.1] stops following the title once the category the title set is deleted, and says nothing of Uncategorized', async () => {
+  await startWithGroups(BRISBANE);
+  await openNewExpense();
+  await typeTitle('Netflix');
+  expect(formCategory()).toBe('Entertainment');
+  await openCategorySheet();
+
+  await removeCategoryInSheet('Entertainment', 'Delete');
+  await closeCategorySheet();
+
+  const shown = [formCategory()];
+  for (const title of ['Uber', 'Lunch']) {
+    await typeTitle(title);
+    shown.push(formCategory());
+  }
+  expect(shown).toEqual(['Uncategorized', 'Uncategorized', 'Uncategorized']);
+  expect(
+    announcements().filter((message) => message.startsWith('Category set to')),
+  ).toEqual(['Category set to Entertainment']);
+});
+
+test('[LEDGER-245.1] goes back to Uncategorized when the category the form opened with was deleted while the title set another', async () => {
+  await startWithGroups(BRISBANE);
+  const identity = await readIdentity();
+  await openNewExpense();
+  await typeTitle('Netflix');
+  await openCategorySheet();
+
+  await removeCategoryInSheet('Food & Dining', 'Delete');
+  await closeCategorySheet();
+
+  expect(formCategory()).toBe('Entertainment');
+  await fillForm({ amount: '12.00', title: 'Lunch' });
+  expect(formCategory()).toBe('Uncategorized');
+  await press('Add');
+  expect((await onlyExpense()).category).toEqual(
+    await categoryIn(file, identity.personalSpaceId, 'Uncategorized'),
+  );
+});
+
+test('[LEDGER-245.1] goes back to the category the form opened with when it was archived while the title set another', async () => {
+  await startWithGroups(BRISBANE);
+  await addExpense();
+  const coffee = await onlyExpense();
+  await openNewExpense();
+  await typeTitle('Netflix');
+  expect(formCategory()).toBe('Entertainment');
+  await openCategorySheet();
+
+  await removeCategoryInSheet('Food & Dining', 'Archive');
+  await closeCategorySheet();
+
+  expect(formCategory()).toBe('Entertainment');
+  await fillForm({ amount: '12.00', title: 'Lunch' });
+  expect(formCategory()).toBe('Food & Dining');
+  await press('Add');
+  const lunch = (await storedExpenses()).find(({ title }) => title === 'Lunch');
+  expect(lunch?.category).toEqual(coffee.category);
 });
 
 // New Expense from a group's URL

@@ -30,6 +30,7 @@ import {
   updateCategory,
   type Category,
 } from './repository';
+import { fontSizes, radii, circle } from '../ui/sizes';
 
 type FormState = { kind: 'add' } | { kind: 'edit'; category: Category };
 
@@ -526,13 +527,13 @@ export function ManageCategoriesScreen({
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 32 },
-  readOnlyNotice: { fontSize: 16, marginBottom: 20 },
+  readOnlyNotice: { fontSize: fontSizes.callout, marginBottom: 20 },
   sectionLabel: {
-    fontSize: 13,
+    fontSize: fontSizes.footnote,
     marginLeft: 16,
     marginBottom: 8,
   },
-  section: { borderRadius: 12, overflow: 'hidden' },
+  section: { borderRadius: radii.card, overflow: 'hidden' },
   row: {
     minHeight: 52,
     paddingHorizontal: 16,
@@ -541,12 +542,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   colorDot: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    ...circle(20),
     marginRight: 14,
   },
-  rowLabel: { fontSize: 17, flex: 1 },
+  rowLabel: { fontSize: fontSizes.body, flex: 1 },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -559,7 +558,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   archived: { marginTop: 28 },
-  footer: { fontSize: 13, marginHorizontal: 16, marginTop: 8 },
+  footer: { fontSize: fontSizes.footnote, marginHorizontal: 16, marginTop: 8 },
   moveHeader: {
     minHeight: 56,
     paddingHorizontal: 16,
@@ -567,7 +566,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  moveTitle: { fontSize: 17, fontWeight: '600', flex: 1 },
+  moveTitle: { fontSize: fontSizes.body, fontWeight: '600', flex: 1 },
   cancel: { minHeight: 48, minWidth: 64, justifyContent: 'center' },
   separator: {
     height: StyleSheet.hairlineWidth,

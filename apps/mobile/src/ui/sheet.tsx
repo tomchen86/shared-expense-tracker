@@ -12,6 +12,7 @@ import type { HeaderAction } from './header-actions';
 import { ActionButton } from './header-actions.android';
 import { useThemeColors } from './theme';
 import { useKeyboardInset } from './use-keyboard-inset';
+import { fontSizes } from './sizes';
 
 export interface SheetProps {
   visible: boolean;
@@ -50,7 +51,7 @@ export function Sheet({
         <Text
           style={{
             color: item.disabled ? colors.textMuted : colors.accent,
-            fontSize: 17,
+            fontSize: fontSizes.body,
           }}
         >
           {item.label}
@@ -99,7 +100,12 @@ export function Sheet({
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '600' },
+  title: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: fontSizes.body,
+    fontWeight: '600',
+  },
   button: {
     minWidth: 64,
     minHeight: 48,

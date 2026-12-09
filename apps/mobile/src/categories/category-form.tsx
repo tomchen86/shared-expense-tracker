@@ -17,6 +17,7 @@ import {
 import { useThemeColors } from '../ui/theme';
 import { Sheet } from '../ui/sheet';
 import type { Category } from './repository';
+import { fontSizes, radii, circle } from '../ui/sizes';
 
 const ALREADY_EXISTS = 'A category with this name already exists.';
 const ALL_COLORS_USED = 'All category colors are already in use.';
@@ -210,7 +211,7 @@ export function CategoryForm({
 
 const styles = StyleSheet.create({
   sectionLabel: {
-    fontSize: 13,
+    fontSize: fontSizes.footnote,
     marginLeft: 16,
     marginBottom: 8,
   },
@@ -218,17 +219,17 @@ const styles = StyleSheet.create({
     marginTop: 28,
   },
   section: {
-    borderRadius: 12,
+    borderRadius: radii.card,
     overflow: 'hidden',
   },
   input: {
-    fontSize: 17,
+    fontSize: fontSizes.body,
     minHeight: 52,
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
   error: {
-    fontSize: 15,
+    fontSize: fontSizes.subheadline,
     marginHorizontal: 16,
     marginTop: 8,
   },
@@ -241,9 +242,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   colorButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    ...circle(44),
     borderWidth: 2,
     borderColor: 'transparent',
   },
@@ -254,7 +253,7 @@ const styles = StyleSheet.create({
     opacity: 0.22,
   },
   note: {
-    fontSize: 13,
+    fontSize: fontSizes.footnote,
     marginHorizontal: 16,
     marginTop: 8,
   },

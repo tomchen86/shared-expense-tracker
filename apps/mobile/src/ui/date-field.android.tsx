@@ -5,6 +5,7 @@ import { toLocalDate } from '@shared-expense/domain';
 import type { DateFieldProps } from './date-field';
 import { useThemeColors } from './theme';
 import { useDisplayLocale } from './use-display-locale';
+import { fontSizes } from './sizes';
 
 export function DateField({
   label,
@@ -41,10 +42,15 @@ export function DateField({
         }
       >
         {!bare && (
-          <Text style={{ color: colors.text, fontSize: 17 }}>{label}</Text>
+          <Text style={{ color: colors.text, fontSize: fontSizes.body }}>
+            {label}
+          </Text>
         )}
         <Text
-          style={{ color: bare ? colors.text : colors.textMuted, fontSize: 17 }}
+          style={{
+            color: bare ? colors.text : colors.textMuted,
+            fontSize: fontSizes.body,
+          }}
         >
           {formattedDate}
         </Text>

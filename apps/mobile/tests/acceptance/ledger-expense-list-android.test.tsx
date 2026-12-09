@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { BackHandler } from 'react-native';
+import { BackHandler, processColor } from 'react-native';
 import { waitFor } from '@testing-library/react-native';
 import {
   addExpense,
@@ -14,13 +14,23 @@ import {
   titleField,
 } from './ledger-expense-app';
 import {
+  card,
   cardTitles,
+  colorDots,
   detailHeaderButtons,
+  dotColors,
+  drawnSide,
   openDetails,
   pressEdit,
+  sideOf,
+  tileIcons,
 } from './ledger-expense-list-app';
 import { iconNames, ripplesOn, touchSize } from './shell-actions-app';
-import { allowWrites } from './shell-appearance-app';
+import {
+  allowWrites,
+  resetTextSize,
+  setTextSize,
+} from './shell-appearance-app';
 import { navigationBarTitles, selectedTab, tab } from './shell-tabs-app';
 import type { Database } from '../../src/storage';
 
@@ -74,6 +84,7 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.restoreAllMocks();
+  resetTextSize();
   fs.rmSync(directory, { recursive: true, force: true });
 });
 
@@ -137,4 +148,79 @@ test('[LEDGER-36.1] goes back from the details to the expense list with Back', a
   expect(navigationBarTitles(tab('Expenses'))).toEqual(['Expenses']);
   expect(cardTitles()).toEqual(['Coffee run']);
   expect(exitApp).not.toHaveBeenCalled();
+});
+
+// The category's tile on a card
+
+test("[LEDGER-33.4] [CATEGORIES-63.1] draws the category's tile with a white Material symbol on Android", async () => {
+  await startExpenses();
+
+  await addExpense();
+
+  const shown = card('Coffee run');
+  expect(dotColors(shown)).toEqual(['#D81B60']);
+  expect(colorDots(shown)).toHaveLength(1);
+  await waitFor(() =>
+    expect(tileIcons(shown, 'android').map(({ name }) => name)).toEqual([
+      'restaurant',
+    ]),
+  );
+  expect(
+    tileIcons(shown, 'android').map(({ color }) =>
+      processColor(color as string),
+    ),
+  ).toEqual([processColor('#FFFFFF')]);
+});
+
+test.each([
+  [1, 32, 18],
+  [1.5, 48, 27],
+  [2, 64, 36],
+  [3, 64, 36],
+])(
+  '[LEDGER-33.4] sizes the tile and its Material symbol with the text size on Android: at %s, %s dp and %s dp',
+  async (textSize, tileSide, iconSide) => {
+    await startExpenses();
+    await addExpense();
+
+    await setTextSize(textSize);
+
+    const shown = card('Coffee run');
+    const [tile] = colorDots(shown);
+    expect(sideOf(tile)).toBe(tileSide);
+    await waitFor(() =>
+      expect(
+        tileIcons(shown, 'android').map((icon) =>
+          drawnSide(icon, 'android', textSize),
+        ),
+      ).toEqual([iconSide]),
+    );
+  },
+);
+
+test('[CATEGORIES-63.1] draws the Material symbol of each default category on its card on Android', async () => {
+  await startExpenses();
+  const defaults: [string, string][] = [
+    ['Food & Dining', 'restaurant'],
+    ['Transportation', 'directions_car'],
+    ['Shopping', 'shopping_bag'],
+    ['Entertainment', 'local_activity'],
+    ['Bills & Utilities', 'bolt'],
+    ['Health', 'favorite'],
+    ['Travel', 'flight'],
+    ['Other', 'sell'],
+    ['Uncategorized', 'sell'],
+  ];
+
+  for (const [name] of defaults)
+    await addExpense({ title: name, category: name });
+
+  await waitFor(() =>
+    expect(
+      defaults.map(([name]) => [
+        name,
+        ...tileIcons(card(name), 'android').map((icon) => icon.name),
+      ]),
+    ).toEqual(defaults),
+  );
 });

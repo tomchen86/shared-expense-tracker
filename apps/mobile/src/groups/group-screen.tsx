@@ -37,6 +37,7 @@ import {
 } from './review-button';
 import { useGroup } from './use-group';
 import { useGroupArchive } from './use-group-archive';
+import { fontSizes } from '../ui/sizes';
 
 export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -335,7 +336,7 @@ function ArchivedBanner({
   const colors = useThemeColors();
   return (
     <GroupedSection style={styles.banner}>
-      <Text style={{ color: colors.text, fontSize: 16 }}>
+      <Text style={{ color: colors.text, fontSize: fontSizes.callout }}>
         Archived group. Expenses and allocations are read-only.
       </Text>
       <Pressable
@@ -349,7 +350,7 @@ function ArchivedBanner({
           pressed && { backgroundColor: colors.pressedSurface },
         ]}
       >
-        <Text style={{ color: colors.accent, fontSize: 17 }}>
+        <Text style={{ color: colors.accent, fontSize: fontSizes.body }}>
           Restore Group
         </Text>
       </Pressable>
@@ -361,7 +362,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 112 },
   // Under the large title, on its left edge: the title is pulled 4 points to the left.
   notice: {
-    fontSize: 15,
+    fontSize: fontSizes.subheadline,
     lineHeight: 20,
     marginLeft: -4,
     marginTop: -8,
@@ -369,5 +370,10 @@ const styles = StyleSheet.create({
   },
   banner: { marginBottom: 20, padding: 16 },
   restore: { minHeight: 44, justifyContent: 'center', marginTop: 8 },
-  message: { padding: 20, marginTop: 48, textAlign: 'center', fontSize: 16 },
+  message: {
+    padding: 20,
+    marginTop: 48,
+    textAlign: 'center',
+    fontSize: fontSizes.callout,
+  },
 });
