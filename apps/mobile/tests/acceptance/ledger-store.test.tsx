@@ -244,6 +244,8 @@ test('[LEDGER-252.1] puts a Store row showing None under the amount, in its sect
 });
 
 test('[LEDGER-252.1] shows the name on the Store row and the gray address under it once a store with an address is chosen', async () => {
+  // Before the app starts: a hook's render becomes what `screen` queries.
+  const muted = await mutedColor();
   await startExpenses();
   await openNewExpense();
 
@@ -252,7 +254,7 @@ test('[LEDGER-252.1] shows the name on the Store row and the gray address under 
   expect(storeRowValue()).toBe('Starbucks');
   const address = formText(STARBUCKS_XINYI.address!);
   expect(address).not.toBeNull();
-  expect(colorInForm(STARBUCKS_XINYI.address!)).toBe(await mutedColor());
+  expect(colorInForm(STARBUCKS_XINYI.address!)).toBe(muted);
   expect(address!.props.numberOfLines).toBe(2);
   expect(inTreeOrder(storeRow()!.view, address!, categoryButton())).toBe(true);
 });
