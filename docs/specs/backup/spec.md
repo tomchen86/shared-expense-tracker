@@ -619,7 +619,7 @@ IF 匯出檔的內容違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 �
 
 ### Requirement: BACKUP-35.2 By amount 的分法違反規則的匯出檔不寫入
 
-IF 匯出檔裡有一筆支出存著的分法是 By amount（ledger 的 LEDGER-287.2），而跟著它存的東西違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。規則是：這筆支出沒有同時存著另一種分法（Equally 或 By percentage）；每個存著的分攤的金額記在這筆支出的一位分攤的人下面，每位最多一個，是 1 到 999,999,999,999 的整數，加起來不超過這筆支出的金額；存著的 Left over 的分法是 Shared equally、By percentage 或 In proportion；是 Shared equally 時，存著分 Left over 的人都是這筆支出的分攤的人，而且不是每一位分攤的人都在裡面，因為每一位都分時不存人；是 By percentage 時，每位分攤的人各有一個 Left over 的百分比，沒有記在別人下面的，每個都是 0 到 100 的整數，加起來是 100，空著的百分比算沒有。存著的 Left over 的分法用不到的東西不算違反規則，也就是 Shared equally 時跟著分 Left over 的人存的百分比，和 In proportion 時存著的分 Left over 的人和百分比：這樣的檔案匯得進去，the mobile app 不看它們，下一次儲存這筆支出時把它們拿掉。這些規則不拿分攤和分法相比：分攤不是照存著的分法算出來的支出也匯得進去（ADR-0058）。分攤的人是前成員不算違反規則；匯出檔裡的共同帳本的支出，分攤可以記在不是那個群組成員的 ID 下（BACKUP-16.6），分法裡的人也只要是這筆支出的分攤的人。
+IF 匯出檔裡有一筆支出存著的分法是 By amount（ledger 的 LEDGER-287.2），而跟著它存的東西違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。規則是：這筆支出沒有同時存著另一種分法（Equally 或 By percentage）；每個存著的分攤的金額記在這筆支出的一位分攤的人下面，每位最多一個，是 1 到 999,999,999,999 的整數，加起來不超過這筆支出的金額；存著的 Left over 的分法是 Shared equally、By percentage 或 In proportion；是 Shared equally 時，存著分 Left over 的人都是這筆支出的分攤的人，而且不是每一位分攤的人都在裡面，因為每一位都分時不存人；是 By percentage 時，每位分攤的人各有一個 Left over 的百分比，空著的算沒有；不分攤的人下面不存百分比，空著的也不行；每個都是 0 到 100 的整數，加起來是 100。存著的 Left over 的分法用不到的東西不算違反規則，也就是 Shared equally 時跟著分 Left over 的人存的百分比，和 In proportion 時存著的分 Left over 的人和百分比：這樣的檔案匯得進去，the mobile app 不看它們，下一次儲存這筆支出時把它們拿掉。這些規則不拿分攤和分法相比：分攤不是照存著的分法算出來的支出也匯得進去（ADR-0058）。分攤的人是前成員不算違反規則；匯出檔裡的共同帳本的支出，分攤可以記在不是那個群組成員的 ID 下（BACKUP-16.6），分法裡的人也只要是這筆支出的分攤的人。
 
 #### Scenario: 有前成員
 
