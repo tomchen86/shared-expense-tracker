@@ -58,6 +58,8 @@ import {
   typedPercentage,
   type AmountSplit,
   type ExpenseSplit,
+  type ItemSplit,
+  type LeftOverSplit,
   type LeftOverWay,
   type SplitBy,
   type SplitWay,
@@ -71,11 +73,11 @@ export interface LoadedForm {
   recentStores: RecentStores;
   initialGroupId?: string;
   expense?: Expense;
-  /** The way `expense` has (LEDGER-287.2), read with it. */
+  /** The way `expense` has (LEDGER-287.3), read with it. */
   split?: ExpenseSplit;
   /** The units the record of a shared ledger's expense held when `expense` was read. */
   units?: ExpenseUnits;
-  /** `moneyReplacements` of `expense` when it was read (LEDGER-56.6). */
+  /** `moneyReplacements` of `expense` when it was read (LEDGER-56.7). */
   replaced?: number;
 }
 
@@ -100,7 +102,7 @@ export function useExpenseFormData(
       const { expense, units, split, replaced } =
         toEdit?.expense.trashOrder === undefined ? { ...toEdit } : {};
       // Of every group: New Expense names a payer who left its group while it was open
-      // by their stored name too (LEDGER-47.4, LEDGER-249.1).
+      // by their stored name too (LEDGER-47.5, LEDGER-249.1).
       const formerMembers = (
         await Promise.all(
           groups.map((group) => listFormerMembers(database, group.id)),
@@ -154,19 +156,47 @@ function without(texts: ReadonlyMap<string, string>, id: string) {
 const skipsAmong = (participants: string[], skips: string[]) =>
   participants.every((id) => skips.includes(id)) ? [] : skips;
 
-/** What a save keeps with a split By amount, as text to compare, whatever the split's order (LEDGER-59.4). */
-const keptText = (participants: string[], kept: AmountSplit) =>
+/**
+ * What a save keeps with a split By amount or By item, as text to compare, whatever the
+ * split's order (LEDGER-59.5).
+ */
+const keptText = (participants: string[], kept: AmountSplit | ItemSplit) =>
   JSON.stringify([
     kept.leftOver,
     participants
       .map((id, index) => [
         id,
-        kept.amounts[index],
+        'amounts' in kept ? kept.amounts[index] : 0,
         !kept.between || kept.between.includes(id),
         kept.percentages?.[index],
       ])
       .sort(),
+    'items' in kept
+      ? kept.items.map((item) => [
+          item.name,
+          item.amountMinor,
+          item.people && [...item.people].sort(),
+        ])
+      : [],
   ]);
+
+/** An item on the form (LEDGER-300.1): the text of its fields, and its people, none while it is for everyone (LEDGER-301.1). */
+export interface ItemDraft {
+  /** Which item it is, kept while the items before it are removed. */
+  key: number;
+  name: string;
+  amount: string;
+  people: string[];
+}
+
+/** `people` in the split's order, or none once that is everyone in the split, or nobody (LEDGER-301.1). */
+const itemPeople = (participants: string[], people: string[]) => {
+  const kept = participants.filter((id) => people.includes(id));
+  return kept.length === participants.length ? [] : kept;
+};
+
+/** How many items an expense can have (LEDGER-303.1). */
+const ITEM_LIMIT = 100;
 
 /** The currency a new expense starts in: the region's, or USD when the app has no format for it. */
 export function defaultCurrency() {
@@ -196,14 +226,14 @@ export function useExpenseForm({
     new Date(),
     Intl.DateTimeFormat().resolvedOptions().timeZone,
   );
-  /** You as the only payer of a group's expense (LEDGER-50.4), or nobody outside a group. */
+  /** You as the only payer of a group's expense (LEDGER-50.5), or nobody outside a group. */
   function yourPayer(groupId: string | undefined): PayerDraft[] {
     const yours = groups
       .find((item) => item.id === groupId)
       ?.members.find((member) => member.userId === identity.userId);
     return yours ? [{ id: yours.id, paid: '' }] : [];
   }
-  /** Every member the group has now, in the order of Members (LEDGER-50.4). */
+  /** Every member the group has now, in the order of Members (LEDGER-50.5). */
   const everyone = (groupId: string | undefined) =>
     groups
       .find((item) => item.id === groupId)
@@ -215,8 +245,10 @@ export function useExpenseForm({
     const sharers = groupLocked
       ? expense.shares.map((share) => share.participant)
       : everyone(groupId);
-    // What a group's expense split By amount is stored with (LEDGER-55.4).
+    // What a group's expense split By amount or By item is stored with (LEDGER-55.5).
     const byAmount = groupLocked ? split?.byAmount : undefined;
+    const byItem = groupLocked ? split?.byItem : undefined;
+    const kept = byAmount ?? byItem;
     const categoryId =
       expense?.category.id ??
       categories.find(
@@ -231,7 +263,7 @@ export function useExpenseForm({
         ? storedPayers(expense.payments, expense.amountMinor, expense.currency)
         : yourPayer(groupId),
       participants: sharers,
-      // The way chosen, which a group's expense opens with (LEDGER-55.4). While it is
+      // The way chosen, which a group's expense opens with (LEDGER-55.5). While it is
       // undefined, the expense had no way and none was chosen from the list since.
       way: groupLocked ? split?.way : ('equally' as SplitWay | undefined),
       // The text of each sharer's percentage field, by their ID (LEDGER-283.2): a Map,
@@ -245,7 +277,7 @@ export function useExpenseForm({
           : [],
       ),
       // By amount: the text of each sharer's amount field (LEDGER-291.1), how what the
-      // amounts leave is split (LEDGER-293.1), the sharers who do not share it, nobody at
+      // amounts leave is split (LEDGER-293.2), the sharers who do not share it, nobody at
       // first (LEDGER-294.1), and the text of each sharer's field for a percentage of it
       // (LEDGER-295.1). An amount of 0 was not stored, and its field is empty.
       amounts: new Map(
@@ -255,12 +287,25 @@ export function useExpenseForm({
             : [],
         ),
       ),
-      leftOver: byAmount?.leftOver ?? ('equally' as LeftOverWay),
+      // By item: each item's fields and people (LEDGER-300.1, LEDGER-301.1), an amount of 0
+      // with an empty field; and the item Add Item added last, whose name field takes focus
+      // as it appears, until another way is chosen.
+      items: (byItem?.items ?? []).map((item, index): ItemDraft => ({
+        key: index,
+        name: item.name ?? '',
+        amount: item.amountMinor
+          ? formatAmount(item.amountMinor, currency)!
+          : '',
+        people: item.people ?? [],
+      })),
+      focusedItem: undefined as number | undefined,
+      // The Left over setting, which By amount and By item share (LEDGER-293.2).
+      leftOver: kept?.leftOver ?? ('equally' as LeftOverWay),
       leftOverSkips: sharers.filter(
-        (id) => byAmount?.between && !byAmount.between.includes(id),
+        (id) => kept?.between && !kept.between.includes(id),
       ),
       leftOverPercentages: new Map(
-        byAmount?.percentages?.map((percentage, index): [string, string] => [
+        kept?.percentages?.map((percentage, index): [string, string] => [
           sharers[index],
           String(percentage),
         ]),
@@ -295,7 +340,7 @@ export function useExpenseForm({
     payerPayments(amountOf(initial), initial.payers, initial.currency),
   );
   /**
-   * The form's way (LEDGER-55.4): the one chosen, or for an expense that had none, still
+   * The form's way (LEDGER-55.5): the one chosen, or for an expense that had none, still
    * none while the amount and the people are the ones it opened with, and Equally otherwise.
    */
   function wayOf(draft: Draft): SplitWay | undefined {
@@ -316,72 +361,115 @@ export function useExpenseForm({
   const percentagesOf = (draft: Draft) =>
     draft.participants.map((id) => percentageOf(draft, id));
   /**
+   * The amounts typed in `texts`, empty ones as 0, with `left`, what they leave of the
+   * form's amount, undefined while the form has no amount; nothing while a field holds text
+   * that is no amount.
+   */
+  function typedAmounts(draft: Draft, texts: string[]) {
+    const typed = texts.map((text) => typedPaid(text, initial.currency));
+    if (typed.includes('invalid')) return undefined;
+    const amounts = typed.map((amount) =>
+      amount === 'empty' ? 0 : (amount as number),
+    );
+    const total = amountOf(draft);
+    return {
+      amounts,
+      left:
+        total === undefined
+          ? undefined
+          : total - amounts.reduce((sum, amount) => sum + amount, 0),
+    };
+  }
+  /**
+   * The Left over setting a save keeps when the amounts or the items leave `left`
+   * (LEDGER-287.3): none of it unless they leave some, and undefined while a percentage
+   * field of it holds text that is no percentage.
+   */
+  function leftOverOf(
+    draft: Draft,
+    left: number | undefined,
+  ): LeftOverSplit | undefined {
+    if (!(left! > 0)) return { leftOver: 'equally' };
+    if (draft.leftOver === 'percentage') {
+      const percentages = draft.participants.map((id) =>
+        typedPercentage(draft.leftOverPercentages.get(id) ?? ''),
+      );
+      return percentages.includes(undefined)
+        ? undefined
+        : { leftOver: 'percentage', percentages: percentages as number[] };
+    }
+    return {
+      leftOver: draft.leftOver,
+      // Who shares it is kept only when not everyone does.
+      ...(draft.leftOver === 'equally' &&
+        draft.leftOverSkips.length > 0 && {
+          between: draft.participants.filter(
+            (id) => !draft.leftOverSkips.includes(id),
+          ),
+        }),
+    };
+  }
+  /**
    * A split By amount as the form holds it: `left`, what the amounts leave of the form's
-   * amount, undefined while the form has no amount; and `byAmount`, what a save keeps with
-   * the way (LEDGER-287.2), undefined while a field it would keep holds text that is no
-   * amount or no percentage. Nothing while an amount field holds text that is no amount.
+   * amount; and `byAmount`, what a save keeps with the way (LEDGER-287.3), undefined while a
+   * field it would keep holds text that is no amount or no percentage.
    */
   function amountSplitOf(draft: Draft): {
     left?: number;
     byAmount?: AmountSplit;
   } {
-    const typed = draft.participants.map((id) =>
-      typedPaid(draft.amounts.get(id) ?? '', initial.currency),
+    const typed = typedAmounts(
+      draft,
+      draft.participants.map((id) => draft.amounts.get(id) ?? ''),
     );
-    if (typed.includes('invalid')) return {};
-    const amounts = typed.map((amount) =>
-      amount === 'empty' ? 0 : (amount as number),
-    );
-    const total = amountOf(draft);
-    const left =
-      total === undefined
-        ? undefined
-        : total - amounts.reduce((sum, amount) => sum + amount, 0);
-    // Nothing of Left over is kept unless the amounts leave some (LEDGER-287.2).
-    if (!(left! > 0))
-      return { left, byAmount: { amounts, leftOver: 'equally' } };
-    if (draft.leftOver === 'percentage') {
-      const percentages = draft.participants.map((id) =>
-        typedPercentage(draft.leftOverPercentages.get(id) ?? ''),
-      );
-      return {
-        left,
-        byAmount: percentages.includes(undefined)
-          ? undefined
-          : {
-              amounts,
-              leftOver: 'percentage',
-              percentages: percentages as number[],
-            },
-      };
-    }
-    return {
-      left,
-      byAmount: {
-        amounts,
-        leftOver: draft.leftOver,
-        // Who shares it is kept only when not everyone does.
-        ...(draft.leftOver === 'equally' &&
-          draft.leftOverSkips.length > 0 && {
-            between: draft.participants.filter(
-              (id) => !draft.leftOverSkips.includes(id),
-            ),
-          }),
-      },
-    };
+    if (!typed) return {};
+    const { amounts, left } = typed;
+    const leftOver = leftOverOf(draft, left);
+    return { left, byAmount: leftOver && { amounts, ...leftOver } };
   }
   /**
-   * What the form splits the amount by (LEDGER-284.2): undefined while a field of its way
+   * A split By item as the form holds it: `left`, what the items leave of the form's amount;
+   * and `byItem`, what a save keeps with the way (LEDGER-287.3): the items in the form's
+   * order, without those with no name and an amount of 0, each name without the spaces
+   * around it. Undefined while a field it would keep holds text that is no amount or no
+   * percentage.
+   */
+  function itemSplitOf(draft: Draft): { left?: number; byItem?: ItemSplit } {
+    const typed = typedAmounts(
+      draft,
+      draft.items.map((item) => item.amount),
+    );
+    if (!typed) return {};
+    const { amounts, left } = typed;
+    const leftOver = leftOverOf(draft, left);
+    const items = draft.items.flatMap((item, index) => {
+      const name = item.name.trim();
+      return name === '' && amounts[index] === 0
+        ? []
+        : [
+            {
+              ...(name !== '' && { name }),
+              amountMinor: amounts[index],
+              ...(item.people.length > 0 && { people: item.people }),
+            },
+          ];
+    });
+    return { left, byItem: leftOver && { items, ...leftOver } };
+  }
+  /**
+   * What the form splits the amount by (LEDGER-284.3): undefined while a field of its way
    * holds text that is no percentage or no amount.
    */
   function splitBy(
     draft: Draft,
     byAmount: AmountSplit | undefined,
+    byItem: ItemSplit | undefined,
   ): SplitBy | undefined {
     const { participants } = draft;
     const way = wayOf(draft);
     if (way === 'equally') return { participants };
     if (way === 'amount') return byAmount && { participants, byAmount };
+    if (way === 'item') return byItem && { participants, byItem };
     if (way === 'percentage') {
       const percentages = percentagesOf(draft);
       return percentages.includes(undefined)
@@ -396,18 +484,28 @@ export function useExpenseForm({
     };
   }
   /**
-   * The form's way, what it splits by, and each sharer's share when it gives one; By amount,
-   * also what the amounts leave and what a save keeps with the way.
+   * The form's way, what it splits by, and each sharer's share when it gives one; By amount
+   * and By item, also what the amounts or the items leave and what a save keeps with the way.
    */
   function splitOf(draft: Draft) {
     const amountMinor = amountOf(draft);
     const way = wayOf(draft);
-    const { left, byAmount } = way === 'amount' ? amountSplitOf(draft) : {};
-    const by = splitBy(draft, byAmount);
+    const {
+      left,
+      byAmount,
+      byItem,
+    }: ReturnType<typeof amountSplitOf> & ReturnType<typeof itemSplitOf> =
+      way === 'amount'
+        ? amountSplitOf(draft)
+        : way === 'item'
+          ? itemSplitOf(draft)
+          : {};
+    const by = splitBy(draft, byAmount, byItem);
     return {
       way,
       left,
       byAmount,
+      byItem,
       by,
       shares:
         amountMinor === undefined || !by
@@ -439,7 +537,7 @@ export function useExpenseForm({
   }, []);
 
   // A former member among the people who pay or share the expense locks its money
-  // (LEDGER-60.4). A stored payment of 0 makes nobody a payer (LEDGER-55.4).
+  // (LEDGER-60.5). A stored payment of 0 makes nobody a payer (LEDGER-55.5).
   const financialLocked =
     groupLocked &&
     [
@@ -463,7 +561,7 @@ export function useExpenseForm({
       spaceCategories.find(isUncategorizedCategory)!;
     const amountMinor = amountOf(draft);
     const payments = payerPayments(amountMinor, draft.payers, initial.currency);
-    const { way, left, byAmount, by, shares } = splitOf(draft);
+    const { way, left, byAmount, byItem, by, shares } = splitOf(draft);
     const dirty =
       draft.amount.trim() !== initial.amount.trim() ||
       draft.title.trim() !== initial.title.trim() ||
@@ -477,7 +575,7 @@ export function useExpenseForm({
       draft.payers.some(
         (payer) => !initial.payers.some((first) => first.id === payer.id),
       ) ||
-      // Who pays how much, however it is typed (LEDGER-59.4).
+      // Who pays how much, however it is typed (LEDGER-59.5).
       holdsNoAmount(draft.payers, initial.currency) ||
       !!payments?.some(
         ({ participant, amountMinor: paid }) =>
@@ -488,13 +586,17 @@ export function useExpenseForm({
       draft.participants.length !== initial.participants.length ||
       draft.participants.some((id) => !initial.participants.includes(id)) ||
       // The way, each sharer's percentage however it is typed, what a save keeps with a
-      // split By amount, and what each sharer's share comes to (LEDGER-59.4). Text left in
-      // the fields of another way does not count.
+      // split By amount or By item, and what each sharer's share comes to (LEDGER-59.5).
+      // Text left in the fields of another way does not count.
       way !== openedSplit.way ||
       (way === 'amount' &&
         (!byAmount ||
           keptText(draft.participants, byAmount) !==
             keptText(initial.participants, openedSplit.byAmount!))) ||
+      (way === 'item' &&
+        (!byItem ||
+          keptText(draft.participants, byItem) !==
+            keptText(initial.participants, openedSplit.byItem!))) ||
       (way === 'percentage' &&
         (!by ||
           draft.participants.some(
@@ -508,7 +610,7 @@ export function useExpenseForm({
           )?.amountMinor,
       );
     // While the money is locked, a save keeps the stored amount, payments and shares, so
-    // nothing typed for them holds it back (LEDGER-60.4).
+    // nothing typed for them holds it back (LEDGER-60.5).
     const savedAmountMinor = financialLocked
       ? expense.amountMinor
       : amountMinor;
@@ -536,6 +638,7 @@ export function useExpenseForm({
       way,
       left,
       byAmount,
+      byItem,
       by,
       shares,
       canSave,
@@ -552,6 +655,7 @@ export function useExpenseForm({
     way,
     left,
     byAmount,
+    byItem,
     by,
     shares,
     canSave,
@@ -581,7 +685,7 @@ export function useExpenseForm({
         ? formatAmount(payments[index].amountMinor, initial.currency)
         : undefined,
   }));
-  // Whether the split is between exactly the group's members of now (LEDGER-47.4).
+  // Whether the split is between exactly the group's members of now (LEDGER-47.5).
   const splitsEveryone =
     !!group &&
     form.participants.length === members.length &&
@@ -608,12 +712,36 @@ export function useExpenseForm({
     paid: form.amounts.get(id) ?? '',
     hint: formatAmount(0, initial.currency),
   }));
+  // By how much the amounts or the items come to more than the form's amount (LEDGER-292.1,
+  // LEDGER-302.1).
+  const over =
+    left! < 0 ? formatCurrency(-left!, initial.currency, locale) : undefined;
   const amountNotice =
-    left! < 0
-      ? `The split amounts are ${formatCurrency(-left!, initial.currency, locale)} over.`
+    way === 'amount' && over
+      ? `The split amounts are ${over} over.`
       : undefined;
+  const itemsNotice =
+    way === 'item' && over ? `The items are ${over} over.` : undefined;
+  /** What the For row of an item says after its label, by the people it is for (LEDGER-301.1). */
+  const forValue = (people: string[]) =>
+    people.length === 0
+      ? 'Everyone'
+      : people.length > 2
+        ? `${people.length} people`
+        : people.map((id) => names.get(id)!).join(' and ');
+  // The items of a split By item, numbered from 1 (LEDGER-300.1), each with who shares it
+  // (LEDGER-301.1).
+  const items = form.items.map((item, index) => ({
+    key: item.key,
+    number: index + 1,
+    name: item.name,
+    amount: item.amount,
+    focused: item.key === form.focusedItem,
+    forValue: forValue(item.people),
+    people: item.people.length > 0 ? item.people : form.participants,
+  }));
   // The Left over row, while the amounts leave some of the form's amount to people
-  // (LEDGER-293.1), and under it who shares it (LEDGER-294.1) or each sharer's percentage
+  // (LEDGER-293.2), and under it who shares it (LEDGER-294.1) or each sharer's percentage
   // of it, with the sentence for percentages that do not add up to 100 (LEDGER-296.1).
   const sharing = form.participants.length - form.leftOverSkips.length;
   const leftOver =
@@ -636,10 +764,10 @@ export function useExpenseForm({
             name: names.get(id)!,
             percentage: form.leftOverPercentages.get(id) ?? '',
           })),
-          notice: percentageNotice(byAmount?.percentages),
+          notice: percentageNotice((byAmount ?? byItem)?.percentages),
         }
       : undefined;
-  // RESULT (LEDGER-286.2): each sharer, then each payer outside the split who pays
+  // RESULT (LEDGER-286.3): each sharer, then each payer outside the split who pays
   // something, with their share and what paying less it comes to, in Balances' words.
   const result =
     group && payments && shares && paidTotal(payments) === amountMinor
@@ -769,11 +897,13 @@ export function useExpenseForm({
       fallbackCategoryId: matching.id,
       follows,
       payers: yourPayer(groupId),
-      // Everyone shares it equally, and nothing typed for another group is kept (LEDGER-50.4).
+      // Everyone shares it equally, and nothing typed for another group is kept (LEDGER-50.5).
       participants: everyone(groupId),
       way: 'equally',
       percentages: new Map(),
       amounts: new Map(),
+      items: [],
+      focusedItem: undefined,
       leftOver: 'equally',
       leftOverSkips: [],
       leftOverPercentages: new Map(),
@@ -828,7 +958,18 @@ export function useExpenseForm({
         participants,
         // What was typed for a person goes when they leave the split (LEDGER-283.2,
         // LEDGER-291.1, LEDGER-295.1), and a person who joins it shares what is left over
-        // (LEDGER-294.1).
+        // (LEDGER-294.1) and the items for everyone; one who leaves it leaves every item
+        // (LEDGER-301.1).
+        items: previous.items.map((item) => ({
+          ...item,
+          people:
+            item.people.length === 0
+              ? []
+              : itemPeople(
+                  participants,
+                  item.people.filter((person) => person !== id),
+                ),
+        })),
         percentages: without(previous.percentages, id),
         amounts: without(previous.amounts, id),
         leftOverPercentages: without(previous.leftOverPercentages, id),
@@ -840,10 +981,14 @@ export function useExpenseForm({
     });
   }
 
-  /** Chooses a way from the Split list (LEDGER-282.2). */
+  /** Chooses a way from the Split list (LEDGER-282.3): no item field takes focus as it comes back (LEDGER-300.1). */
   function chooseWay(chosen: SplitWay) {
     if (savingRef.current || financialLocked) return;
-    update((previous) => ({ ...previous, way: chosen }));
+    update((previous) => ({
+      ...previous,
+      way: chosen,
+      focusedItem: undefined,
+    }));
   }
 
   function changePercentage(id: string, text: string) {
@@ -854,7 +999,7 @@ export function useExpenseForm({
     }));
   }
 
-  /** Changes what the form holds of a split By amount, unless it is saving or its money is locked. */
+  /** Changes what the form holds of a split By amount or By item, unless it is saving or its money is locked. */
   function changeByAmount(next: (previous: Draft) => Partial<Draft>) {
     if (savingRef.current || financialLocked) return;
     update((previous) => ({ ...previous, ...next(previous) }));
@@ -865,7 +1010,49 @@ export function useExpenseForm({
       amounts: new Map(amounts).set(id, text),
     }));
 
-  /** Chooses a way from the Left Over list (LEDGER-293.1). */
+  /** Adds an empty item for everyone after the last, whose name field takes focus (LEDGER-300.1). */
+  const addItem = () =>
+    changeByAmount(({ items }) => {
+      if (items.length >= ITEM_LIMIT) return {};
+      const key = Math.max(-1, ...items.map((item) => item.key)) + 1;
+      return {
+        items: [...items, { key, name: '', amount: '', people: [] }],
+        focusedItem: key,
+      };
+    });
+
+  /** Takes the item `key` off the form, with what it holds (LEDGER-300.1). */
+  const removeItem = (key: number) =>
+    changeByAmount(({ items }) => ({
+      items: items.filter((item) => item.key !== key),
+    }));
+
+  const changeItem = (key: number, field: 'name' | 'amount', text: string) =>
+    changeByAmount(({ items }) => ({
+      items: items.map((item) =>
+        item.key === key ? { ...item, [field]: text } : item,
+      ),
+    }));
+
+  /** Takes a sharer out of who shares the item `key`, or puts them back; nobody left is everyone (LEDGER-301.1). */
+  const toggleItemPerson = (key: number, id: string) =>
+    changeByAmount(({ items, participants }) => ({
+      items: items.map((item) => {
+        if (item.key !== key) return item;
+        const people = item.people.length > 0 ? item.people : participants;
+        return {
+          ...item,
+          people: itemPeople(
+            participants,
+            people.includes(id)
+              ? people.filter((person) => person !== id)
+              : [...people, id],
+          ),
+        };
+      }),
+    }));
+
+  /** Chooses a way from the Left Over list (LEDGER-293.2). */
   const chooseLeftOver = (leftOver: LeftOverWay) =>
     changeByAmount(() => ({ leftOver }));
 
@@ -1028,6 +1215,9 @@ export function useExpenseForm({
     ),
     amountSharers,
     amountNotice,
+    items,
+    itemsFull: form.items.length >= ITEM_LIMIT,
+    itemsNotice,
     leftOver,
     result,
     category,
@@ -1048,6 +1238,10 @@ export function useExpenseForm({
     chooseWay,
     changePercentage,
     changeAmount,
+    addItem,
+    removeItem,
+    changeItem,
+    toggleItemPerson,
     chooseLeftOver,
     toggleLeftOverSharer,
     changeLeftOverPercentage,
