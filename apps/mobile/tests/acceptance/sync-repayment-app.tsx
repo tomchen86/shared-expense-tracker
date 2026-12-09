@@ -1,6 +1,7 @@
 import { fireEvent, waitFor, within } from '@testing-library/react-native';
 import type { SyncStamp } from '@shared-expense/domain';
 import { listRepayments } from '../../src/ledger';
+import { readGroupRepayments } from '../../src/ledger/repayment-changes';
 import { snapshotRecords } from '../../src/sync/records';
 import { showGroup } from './group-balances-app';
 import { goBackFrom, screenOf } from './group-details-app';
@@ -155,6 +156,10 @@ export const kept = async (group: string, id = PAYBACK) =>
 /** The repayments the phone has stored for the group, in the order they were saved. */
 export const storedIn = async (group: string) =>
   listRepayments(appDatabase(), await groupId(group));
+
+/** The repayments the phone has stored for the group, those in the trash too, with whether each is. */
+export const storedWithTrashIn = async (group: string) =>
+  readGroupRepayments(appDatabase(), await groupId(group));
 
 /** Starts with shared Brisbane and Dinner, whose event is T+60000/0/phone-a; gives Brisbane's ID. */
 export async function startWithDinner() {

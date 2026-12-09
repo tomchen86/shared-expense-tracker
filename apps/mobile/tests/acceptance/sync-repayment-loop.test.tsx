@@ -61,6 +61,7 @@ import {
   repaymentBlock,
   repaymentEvent,
   storedIn,
+  storedWithTrashIn,
 } from './sync-repayment-app';
 import {
   apiDropsThisPhone,
@@ -483,7 +484,7 @@ test('[SYNC-427.1] [SYNC-423.1] writes only that it is in the trash, with no bas
     money: { value: await paid() },
     trashed: { value: true },
   });
-  expect(await storedIn('Brisbane')).toEqual([
+  expect(await storedWithTrashIn('Brisbane')).toEqual([
     expect.objectContaining({ id, amountMinor: 5000, trashed: true }),
   ]);
 });
@@ -593,7 +594,7 @@ test('[SYNC-427.1] [SYNC-422.1] writes nothing more after the download for a rep
     },
     trashed: { value: true, stamp: otherStamp(START, 1) },
   });
-  expect(await storedIn('Brisbane')).toEqual([
+  expect(await storedWithTrashIn('Brisbane')).toEqual([
     expect.objectContaining({
       id,
       date: '2026-10-29',
