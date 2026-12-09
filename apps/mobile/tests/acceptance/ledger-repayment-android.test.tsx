@@ -141,7 +141,7 @@ test('[LEDGER-340.1] opens New Repayment as a full screen with its own header, r
   expect(repaymentBarSides()).toEqual({ left: ['Cancel'], right: ['Add'] });
 });
 
-test('[LEDGER-341.1] opens To as a sheet titled To over the form, and keeps the choice when it is cancelled', async () => {
+test('[LEDGER-341.2] opens To as a sheet titled To over the form, and keeps the choice when it is cancelled', async () => {
   await startOnForm();
 
   await openRepaymentList('To');
@@ -153,7 +153,7 @@ test('[LEDGER-341.1] opens To as a sheet titled To over the form, and keeps the 
   expect(isRepaymentFormOpen()).toBe(true);
 });
 
-test('[LEDGER-341.1] closes the To sheet with Back, leaving the form open and the choice as it was', async () => {
+test('[LEDGER-341.2] closes the To sheet with Back, leaving the form open and the choice as it was', async () => {
   await startOnForm();
   await openRepaymentList('To');
 
@@ -165,7 +165,7 @@ test('[LEDGER-341.1] closes the To sheet with Back, leaving the form open and th
   expect(alerts.shown()).toEqual([]);
 });
 
-test('[LEDGER-341.1] opens From as a sheet titled From with you selected', async () => {
+test('[LEDGER-341.2] opens From as a sheet titled From with you selected', async () => {
   await startOnForm();
 
   await openRepaymentList('From');
@@ -197,7 +197,7 @@ test('[LEDGER-344.1] saves the repayment chosen in the sheets on Android', async
   ]);
 });
 
-test('[LEDGER-342.1] [LEDGER-344.1] picks JPY in the Currency sheet on Android and saves the repayment in it', async () => {
+test('[LEDGER-342.2] [LEDGER-344.1] picks JPY in the Currency sheet on Android and saves the repayment in it', async () => {
   await startWithDinner();
   // Sushi, 3000 JPY that Casey pays for Taylor and Casey, gives Brisbane a second currency.
   setRegionCurrency('JPY');
@@ -276,7 +276,7 @@ test('[LEDGER-347.1] keeps New Repayment open when Back is pressed while the rep
   expect(await storedRepayments(file)).toHaveLength(1);
 });
 
-test('[LEDGER-350.1] draws the swap_horiz symbol on a repayment row on Android, which a screen reader does not read', async () => {
+test('[LEDGER-350.2] draws the swap_horiz symbol on a repayment row on Android, which a screen reader does not read', async () => {
   await startWithDinner();
 
   await recordRepayment('Brisbane', { from: 'Casey', to: YOU, amount: '20' });

@@ -11,6 +11,7 @@ import {
   storedExpenseUnits,
 } from '../sync/records';
 import { forgetWay, recordExpenseChanges, writeExpenseRows } from './expenses';
+import { NEXT_TRASH_ORDER, keepRepaymentPlaces } from './repayments';
 
 /** A category has arrived. Each waiting expense gets its own saved label and color back. */
 export async function restoreMergedExpenseCategories(
@@ -47,6 +48,7 @@ export async function applyMergedExpense(
   const { id } = record;
   const values = syncRecordValues(record);
   if (!values) {
+    await keepRepaymentPlaces(tx, 'id = ?1 AND spaceId = ?2', [id, groupId]);
     // Payments, shares and this phone's own money change cascade with the expense.
     const { changes } = await tx.run(
       'DELETE FROM expenses WHERE id = ? AND spaceId = ?',
@@ -95,7 +97,7 @@ export async function applyMergedExpense(
   if (!values.trashed) trashOrder = undefined;
   else if (trashOrder == null) {
     const [next] = await tx.all<{ trashOrder: number }>(
-      'SELECT COALESCE(MAX(trashOrder), 0) + 1 AS trashOrder FROM expenses',
+      `SELECT ${NEXT_TRASH_ORDER} AS trashOrder`,
     );
     trashOrder = next.trashOrder;
   }

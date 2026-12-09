@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
-import { parseAmount } from '@shared-expense/domain';
+import { formatAmount, parseAmount } from '@shared-expense/domain';
 import type { Group, GroupMember } from '../groups';
 import { useGroupAmounts, type GroupAmounts } from '../groups/group-amounts';
 import { useGroup } from '../groups/use-group';
@@ -26,47 +26,102 @@ import { useSheetScroll } from '../ui/use-sheet-scroll';
 import { ArchivedExpenseError, ReadOnlyCopyError } from './expenses';
 import { normalizeAmount } from './list-filter';
 import { today } from './list-period';
-import { saveRepayment } from './repayments';
+import {
+  saveRepayment,
+  updateRepayment,
+  type RepaymentDetails,
+} from './repayments';
 import { defaultCurrency } from './use-expense-form';
+import { useRepayment } from './use-expenses';
 
 /** New Repayment of the group in the URL (LEDGER-340.1). */
 export function NewRepaymentScreen() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
+  return <GroupRepaymentForm groupId={groupId} />;
+}
+
+/** Edit Repayment of the repayment in the URL, which is not in the trash (LEDGER-372.1). */
+export function EditRepaymentScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const repayment = useRepayment(id);
+  const colors = useThemeColors();
+  if (repayment === undefined)
+    return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+  if (repayment === null || repayment.trashOrder !== null)
+    return <Missing text="Repayment not found." />;
+  // The form fills its fields once, as the repayment is when it opens.
+  return (
+    <GroupRepaymentForm groupId={repayment.spaceId} repayment={repayment} />
+  );
+}
+
+/** What a form shows in place of its fields, with only Cancel in its bar. */
+function Missing({ text }: { text: string }) {
+  const colors = useThemeColors();
+  return (
+    <>
+      <Stack.Screen
+        options={{ contentStyle: { backgroundColor: colors.background } }}
+      />
+      <HeaderActions
+        cancel={{ label: 'Cancel', onPress: () => router.back() }}
+      />
+      <ScrollView
+        contentInsetAdjustmentBehavior={formScrollInsetAdjustment}
+        contentContainerStyle={styles.content}
+      >
+        <Text style={[styles.missing, { color: colors.textMuted }]}>
+          {text}
+        </Text>
+      </ScrollView>
+    </>
+  );
+}
+
+function GroupRepaymentForm({
+  groupId,
+  repayment,
+}: {
+  groupId: string;
+  repayment?: RepaymentDetails;
+}) {
   const colors = useThemeColors();
   const [group] = useGroup(groupId);
   const amounts = useGroupAmounts(group ? [group] : undefined)?.get(groupId);
-  if (group === null)
-    return (
-      <>
-        <Stack.Screen
-          options={{ contentStyle: { backgroundColor: colors.background } }}
-        />
-        <HeaderActions
-          cancel={{ label: 'Cancel', onPress: () => router.back() }}
-        />
-        <ScrollView
-          contentInsetAdjustmentBehavior={formScrollInsetAdjustment}
-          contentContainerStyle={styles.content}
-        >
-          <Text style={[styles.missing, { color: colors.textMuted }]}>
-            Group not found.
-          </Text>
-        </ScrollView>
-      </>
-    );
+  if (group === null) return <Missing text="Group not found." />;
   // The form starts from the group's members and currencies, so it waits for both.
   if (!group || !amounts)
     return <View style={{ flex: 1, backgroundColor: colors.background }} />;
-  return <RepaymentEditor group={group} amounts={amounts} />;
+  return (
+    <RepaymentEditor group={group} amounts={amounts} repayment={repayment} />
+  );
 }
+
+/** What the two forms say differently: New Repayment's words, and Edit Repayment's (LEDGER-376.1). */
+const WORDS = {
+  new: {
+    confirm: 'Add',
+    copy: "This group is a read-only copy. Repayments can't be recorded.",
+    archived: 'Restore this group before recording a repayment.',
+  },
+  edit: {
+    confirm: 'Save',
+    copy: "This group is a read-only copy. Repayments can't be changed.",
+    archived: 'Restore this group before editing this repayment.',
+  },
+};
 
 function RepaymentEditor({
   group,
   amounts,
+  repayment: editing,
 }: {
   group: Group & { formerMembers: GroupMember[] };
   amounts: GroupAmounts;
+  /** The repayment Edit Repayment changes; New Repayment has none. */
+  repayment?: RepaymentDetails;
 }) {
+  const words = WORDS[editing ? 'edit' : 'new'];
   const colors = useThemeColors();
   const database = useLocalDatabase();
   const { userId } = useLocalIdentity();
@@ -76,7 +131,7 @@ function RepaymentEditor({
   );
   const day = today();
   // As a block of Balances lists them: the members, then the former members any block has, in
-  // the order they were removed (LEDGER-341.1).
+  // the order they were removed (LEDGER-341.2).
   const people = [
     ...group.members,
     ...group.formerMembers
@@ -91,9 +146,18 @@ function RepaymentEditor({
   }));
   const nameOf = (id: string | undefined) =>
     people.find((person) => person.id === id)?.name ?? 'not selected';
-  // The currencies the group's expenses and repayments use, by code (LEDGER-342.1).
+  // The currencies the group's expenses and repayments use, by code (LEDGER-342.2).
   const currencies = amounts.map(({ currency }) => currency);
   const [initial] = useState(() => {
+    // Edit Repayment opens with the repayment as it is stored (LEDGER-372.1).
+    if (editing)
+      return {
+        payer: editing.payer as string | undefined,
+        receiver: editing.receiver as string | undefined,
+        currency: editing.currency,
+        amount: formatAmount(editing.amountMinor, editing.currency)!,
+        date: editing.date,
+      };
     const region = defaultCurrency();
     return {
       payer: group.members.find((member) => member.userId === userId)?.id,
@@ -119,22 +183,28 @@ function RepaymentEditor({
     latestForm.current = { ...latestForm.current, ...values };
     setForm(latestForm.current);
   }
-  /** The repayment the form would save; none while Add is disabled (LEDGER-343.1). */
-  function repaymentOf({ payer, receiver, currency, amount, date }: Draft) {
+  const isDirty = (draft: Draft) =>
+    draft.payer !== initial.payer ||
+    draft.receiver !== initial.receiver ||
+    draft.currency !== initial.currency ||
+    draft.amount.trim() !== initial.amount ||
+    draft.date !== initial.date;
+  /**
+   * The repayment the form would save; none while Add or Save is disabled (LEDGER-343.1), which
+   * Edit Repayment's Save also is while nothing has changed (LEDGER-373.1).
+   */
+  function repaymentOf(draft: Draft) {
+    const { payer, receiver, currency, amount, date } = draft;
     const amountMinor = parseAmount(normalizeAmount(amount), currency);
     return payer !== undefined &&
       receiver !== undefined &&
       payer !== receiver &&
-      amountMinor !== undefined
+      amountMinor !== undefined &&
+      (!editing || isDirty(draft))
       ? { spaceId: group.id, date, amountMinor, currency, payer, receiver }
       : undefined;
   }
-  const dirty =
-    form.payer !== initial.payer ||
-    form.receiver !== undefined ||
-    form.currency !== initial.currency ||
-    form.amount.trim() !== '' ||
-    form.date !== initial.date;
+  const dirty = isDirty(form);
 
   usePreventRemove((dirty || saving) && !leaving, ({ repeat }) => {
     if (savingRef.current) return;
@@ -163,22 +233,17 @@ function RepaymentEditor({
     savingRef.current = true;
     setSaving(true);
     try {
-      await saveRepayment(database, repayment);
+      if (editing) await updateRepayment(database, editing.id, repayment);
+      else await saveRepayment(database, repayment);
       savingRef.current = false;
       closingRef.current = true;
       close();
     } catch (error) {
-      // A copy that is archived too is a copy first (LEDGER-349.1).
+      // A copy that is archived too is a copy first (LEDGER-349.1, LEDGER-376.1).
       if (error instanceof ReadOnlyCopyError)
-        Alert.alert(
-          'Read-only Copy',
-          "This group is a read-only copy. Repayments can't be recorded.",
-        );
+        Alert.alert('Read-only Copy', words.copy);
       else if (error instanceof ArchivedExpenseError)
-        Alert.alert(
-          'Archived Group',
-          'Restore this group before recording a repayment.',
-        );
+        Alert.alert('Archived Group', words.archived);
       else
         Alert.alert(
           'Unable to Save Repayment',
@@ -213,7 +278,7 @@ function RepaymentEditor({
       <HeaderActions
         cancel={{ label: 'Cancel', disabled: saving, onPress: close }}
         confirm={{
-          label: 'Add',
+          label: words.confirm,
           disabled: saving || !repaymentOf(form),
           onPress: () => void save(),
         }}

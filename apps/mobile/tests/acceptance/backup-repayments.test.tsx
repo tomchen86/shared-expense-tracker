@@ -35,8 +35,11 @@ import {
 } from './group-balances-app';
 import { goBackFrom } from './group-details-app';
 import { resetPhone } from './ledger-expense-app';
-import { archiveGroup } from './ledger-group-expense-app';
+import { archiveGroup, deleteFromGroup } from './ledger-group-expense-app';
+import { linesIn } from './ledger-expense-list-app';
 import {
+  deleteRepayment,
+  editRepayment,
   expectRepaymentForm,
   expectRepaymentFormClosed,
   fillRepayment,
@@ -44,9 +47,12 @@ import {
   pushNewRepayment,
   recordRepayment,
   repaymentRowNames,
+  repaymentRowOn,
+  restoreRepayment,
   storedRepaymentValues,
   storedRepayments,
 } from './ledger-repayment-app';
+import { expectDeleted, showDeletedExpenses } from './ledger-trash-app';
 import {
   fakePhoneAppearance,
   fakeReduceTransparency,
@@ -391,6 +397,120 @@ test.each([
   "[BACKUP-31.1] writes nothing and says the file cannot be used for a shared ledger's repayment with %s",
   async (_what, sql) => {
     const { file } = await exportOfSharedBrisbane();
+
+    await expectRefused(file, sql);
+  },
+);
+
+// Repayments in the trash, and edited ones
+
+const ROW = 'You paid Casey';
+const ROW_NAME = 'You paid Casey, $20.00, Repayment, Nov 14, 2026';
+
+let exportedDeleted: typeof exported;
+
+/**
+ * An export file of Taylor's data plus the repayment, deleted: in the trash of Brisbane.
+ * The app exports it once for the whole test file; each test gets a copy.
+ */
+async function exportWithDeletedRepayment(): Promise<ExportFile> {
+  if (exportedDeleted === undefined) {
+    const { file, data } = await exportFrom(
+      await taylorsPhoneWithRepayment(() => deleteRepayment('Brisbane', ROW)),
+    );
+    exportedDeleted = {
+      name: path.basename(file),
+      bytes: fs.readFileSync(file),
+      data,
+    };
+  }
+  return {
+    file: fileWith(exportedDeleted.name, exportedDeleted.bytes),
+    data: exportedDeleted.data,
+  };
+}
+
+test("[BACKUP-32.1] gives a new phone a deleted repayment in its group's Deleted Expenses, and out of the nets", async () => {
+  const { file, data } = await exportWithDeletedRepayment();
+  await startOn(phone);
+
+  await importFile(file);
+
+  expect(dataIn(phone.database)).toEqual(data);
+  await showGroup('Brisbane');
+  await waitFor(() =>
+    expect(balanceLines('Brisbane')).toEqual(['You owe: $33.34']),
+  );
+  expect(repaymentRowNames('Brisbane')).toEqual([]);
+  await showDeletedExpenses('Brisbane');
+  await expectDeleted([ROW]);
+});
+
+test('[BACKUP-32.1] restores an imported deleted repayment on the new phone', async () => {
+  const { file } = await exportWithDeletedRepayment();
+  await startOn(phone);
+  await importFile(file);
+
+  await restoreRepayment('Brisbane', ROW);
+
+  await waitFor(() =>
+    expect(repaymentRowNames('Brisbane')).toEqual([ROW_NAME]),
+  );
+  expect(balanceLines('Brisbane')).toEqual(['You owe: $13.34']);
+});
+
+test('[BACKUP-32.1] keeps the place of a deleted repayment among the deleted expenses', async () => {
+  const { file } = await exportFrom(
+    await taylorsPhoneWithRepayment(async () => {
+      await deleteRepayment('Brisbane', ROW);
+      await deleteFromGroup('Brisbane', 'Dinner');
+    }),
+  );
+  await startOn(phone);
+
+  await importFile(file);
+
+  await showDeletedExpenses('Brisbane');
+  await expectDeleted(['Dinner', ROW]);
+});
+
+test('[BACKUP-32.1] gives a new phone an edited repayment as it was after the edit', async () => {
+  const { file, data } = await exportFrom(
+    await taylorsPhoneWithRepayment(() =>
+      editRepayment('Brisbane', ROW, { amount: '10' }),
+    ),
+  );
+  await startOn(phone);
+
+  await importFile(file);
+
+  expect(dataIn(phone.database)).toEqual(data);
+  await showGroup('Brisbane');
+  await waitFor(() =>
+    expect(linesIn(repaymentRowOn('Brisbane', ROW))).toEqual([
+      ROW,
+      '$10.00',
+      'Repayment',
+    ]),
+  );
+  expect(balanceLines('Brisbane')).toEqual(['You owe: $23.34']);
+});
+
+test.each([
+  ['an amount of 0', 'UPDATE repayments SET amountMinor = 0'],
+  // The two below break no constraint of the table: only the import's own rules refuse them.
+  [
+    'a payer who is no member of its group',
+    "UPDATE repayments SET payer = 'stranger'",
+  ],
+  [
+    'a currency the app does not support',
+    "UPDATE repayments SET currency = 'XYZ'",
+  ],
+])(
+  '[BACKUP-32.1] [BACKUP-31.1] writes nothing and says the file cannot be used for a deleted repayment with %s',
+  async (_what, sql) => {
+    const { file } = await exportWithDeletedRepayment();
 
     await expectRefused(file, sql);
   },

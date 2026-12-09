@@ -33,7 +33,7 @@ module.exports = {
     './apps/mobile/src/groups/join-request-cards.tsx': { branches: 86.36 },
     './apps/mobile/src/groups/group-screen.tsx': { branches: 97.91 },
     // A group's Deleted Expenses and what this phone has seen of them (GROUPS-174.2 to
-    // LEDGER-244.2).
+    // LEDGER-244.3).
     './apps/mobile/src/ledger/deleted.ts': { branches: 100 },
     './apps/mobile/src/ledger/deleted-expenses-screen.tsx': { branches: 100 },
     './apps/mobile/src/ledger/use-deleted-expenses.ts': { branches: 100 },
@@ -56,16 +56,21 @@ module.exports = {
     './apps/mobile/src/ledger/percentage-fields.tsx': { branches: 100 },
     './apps/mobile/src/ledger/split.ts': { branches: 97.05 },
     './apps/mobile/src/ledger/use-payer-cursor.ts': { branches: 75 },
-    './apps/mobile/src/ledger/use-expenses.ts': { branches: 97.29 },
+    './apps/mobile/src/ledger/use-expenses.ts': { branches: 97.43 },
     './apps/mobile/src/ledger/expense-screen.tsx': { branches: 100 },
     './apps/mobile/src/ledger/expenses-screen.tsx': { branches: 100 },
     // What a list shows, counts and totals, and the sums of each group's amounts, which the
     // phone's database works out (ADR-0053).
     './apps/mobile/src/ledger/expense-list.ts': { branches: 100 },
     './apps/mobile/src/groups/group-amounts.ts': { branches: 100 },
-    // Repayments (ADR-0058): storing one and its place among a group's cards, and New Repayment.
-    './apps/mobile/src/ledger/repayments.ts': { branches: 84.09 },
-    './apps/mobile/src/ledger/repayment-form-screen.tsx': { branches: 94.54 },
+    // Repayments (ADR-0058): storing one, changing it, its trash and its place among a group's
+    // cards; New Repayment and Edit Repayment; and a repayment's details. Left are guards no
+    // acceptance test reaches: a group or a repayment gone under a save, a move to the trash or
+    // back that changes nothing, a press while a save runs, and Edit pressed on details whose
+    // repayment can no longer be changed.
+    './apps/mobile/src/ledger/repayments.ts': { branches: 91.07 },
+    './apps/mobile/src/ledger/repayment-form-screen.tsx': { branches: 95.65 },
+    './apps/mobile/src/ledger/repayment-screen.tsx': { branches: 97.36 },
     // Offline sync: what writes a shared ledger's changes as events and applies the
     // events received, in the sync capability and in the capabilities whose tables it changes.
     './apps/mobile/src/sync/apply.ts': { branches: 100 },

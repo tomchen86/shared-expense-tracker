@@ -7,7 +7,13 @@ import {
 } from '@testing-library/react-native';
 import { componentsIn, navigationBars, push } from './shell-tabs-app';
 import { settle } from './shell-appearance-app';
-import { nameOf, presentedScreen, pressBack } from './ledger-expense-app';
+import {
+  nameOf,
+  presentedScreen,
+  pressBack,
+  setRegionCurrency,
+} from './ledger-expense-app';
+import { addGroupExpense, startWithGroups } from './ledger-group-expense-app';
 import { iconsIn } from './shell-actions-app';
 import { linesIn } from './ledger-expense-list-app';
 import {
@@ -15,6 +21,7 @@ import {
   barItems,
   barTitled,
   expectOpen,
+  goBackFrom,
   headerButtons,
   screenOf,
 } from './group-details-app';
@@ -24,6 +31,14 @@ import {
   openBalances,
   showGroup,
 } from './group-balances-app';
+import {
+  DELETED_EXPENSES,
+  type ExpenseTab,
+  deletedCards,
+  deletedTitles,
+  detailsTitled,
+  showDeletedExpenses,
+} from './ledger-trash-app';
 import { listRepayments } from '../../src/ledger';
 import { openNodeDatabase } from '../../src/storage/node';
 import type { DateFieldProps } from '../../src/ui/date-field';
@@ -38,11 +53,29 @@ import type { MenuFieldProps } from '../../src/ui/menu-field';
 // Repayment's lists (From, To, Currency) are system menus on iOS, which the helpers
 // read and press through the ui/ MenuField of each row, as the expense form's helpers
 // do; on Android they are sheets, found by their titles. The date field is the ui/
-// DateField.
+// DateField. Edit Repayment (LEDGER-372.1) is the same form under another title, so the
+// form's helpers act on whichever of the two is open, the upper one when both are. A
+// repayment's details and read-only details are found by the navigation bars titled
+// Repayment, as an expense's are by those titled Expense (ledger-trash-app).
 
 type HostView = ReturnType<typeof screenOf>;
 
 export const NEW_REPAYMENT = 'New Repayment';
+export const EDIT_REPAYMENT = 'Edit Repayment';
+export const REPAYMENT = 'Repayment';
+export const REPAYMENT_NOT_FOUND = 'Repayment not found.';
+export const REPAYMENT_IN_DELETED = 'This repayment is in Deleted Expenses.';
+/** What the screen reader says when a repayment of the group named `group` moves to the trash. */
+export const repaymentDeletedAnnouncement = (group: string) =>
+  `Repayment deleted from ${group}. Undo available.`;
+export const EDIT_ARCHIVED_GROUP = [
+  'Archived Group',
+  'Restore this group before editing this repayment.',
+];
+export const EDIT_READ_ONLY_COPY = [
+  'Read-only Copy',
+  "This group is a read-only copy. Repayments can't be changed.",
+];
 export { RECORD_REPAYMENT };
 export const SAVE_FAILED = [
   'Unable to Save Repayment',
@@ -80,6 +113,28 @@ export async function storedRepayments(file: string) {
   }
 }
 
+/**
+ * A stored repayment's ID, group, date, amount, currency, payer and receiver: what an
+ * edit changes or must keep, without anything the phone notes about when it wrote it.
+ */
+export const repaymentFields = ({
+  id,
+  spaceId,
+  date,
+  amountMinor,
+  currency,
+  payer,
+  receiver,
+}: Awaited<ReturnType<typeof storedRepayments>>[number]) => ({
+  id,
+  spaceId,
+  date,
+  amountMinor,
+  currency,
+  payer,
+  receiver,
+});
+
 /** The stored repayments without their IDs. */
 export const storedRepaymentValues = async (file: string) =>
   (await storedRepayments(file)).map(({ id, ...values }) => {
@@ -89,14 +144,20 @@ export const storedRepaymentValues = async (file: string) =>
 
 // The form
 
+const FORM_TITLES = [NEW_REPAYMENT, EDIT_REPAYMENT];
+
 const formBar = () =>
   navigationBars()
-    .filter((bar) => bar.props.title === NEW_REPAYMENT)
+    .filter((bar) => FORM_TITLES.includes(bar.props.title))
     .at(-1);
 
-/** How many New Repayment forms are open, one above another. */
-export const repaymentFormCount = () =>
-  navigationBars().filter((bar) => bar.props.title === NEW_REPAYMENT).length;
+/** How many New Repayment forms are open, one above another, or how many forms titled `title`. */
+export const repaymentFormCount = (title = NEW_REPAYMENT) =>
+  navigationBars().filter((bar) => bar.props.title === title).length;
+
+/** The title of the repayment form that is open: New Repayment or Edit Repayment. */
+export const repaymentFormTitle = (): string | undefined =>
+  formBar()?.props.title;
 
 export const isRepaymentFormOpen = () => formBar() !== undefined;
 
@@ -136,7 +197,7 @@ export async function swipeRepaymentDown() {
   await settle();
 }
 
-/** Waits until New Repayment is open and shows its rows. */
+/** Waits until New Repayment or Edit Repayment is open and shows its rows. */
 export async function expectRepaymentForm() {
   await waitFor(() => expect(isRepaymentFormOpen()).toBe(true));
   await waitFor(() =>
@@ -150,24 +211,24 @@ export async function expectRepaymentFormClosed() {
 }
 
 /** A button of New Repayment's navigation bar. */
-export function repaymentButton(name: 'Cancel' | 'Add') {
+export function repaymentButton(name: 'Cancel' | 'Add' | 'Save') {
   const bar = formBar();
   if (bar === undefined) throw new Error('New Repayment is not open');
   return barActionOn(bar, name);
 }
 
 /** Presses a button of New Repayment's navigation bar and lets the save, if any, finish. */
-export async function pressInRepayment(name: 'Cancel' | 'Add') {
+export async function pressInRepayment(name: 'Cancel' | 'Add' | 'Save') {
   await repaymentButton(name).press();
   await settle();
 }
 
-/** The names of the buttons on each side of New Repayment's navigation bar. */
-export const repaymentBarSides = () =>
+/** The names of the buttons on each side of the navigation bar of New Repayment, or of the form titled `title`. */
+export const repaymentBarSides = (title = NEW_REPAYMENT) =>
   onAndroid()
-    ? headerButtons(NEW_REPAYMENT)
+    ? headerButtons(title)
     : (() => {
-        const { left, right } = barItems(NEW_REPAYMENT);
+        const { left, right } = barItems(title);
         const names = (items: unknown[]) =>
           items.map((item) => String(item).replace(/ \(.*\)$/, ''));
         return { left: names(left), right: names(right) };
@@ -474,3 +535,205 @@ export const repaymentRowIcons = (row: HostView) =>
  */
 export const orderOf = (lines: string[], titles: string[]) =>
   lines.filter((line) => titles.includes(line) || / paid /.test(line));
+
+// A repayment's details, and its read-only details in Deleted Expenses
+
+const details = detailsTitled(REPAYMENT, 'Repayment actions');
+
+/** The navigation bars titled Repayment on the tab, bottom first. */
+export const repaymentBars = details.bars;
+
+/** The native screen of the repayment's details open on the tab. */
+export const repaymentScreen = details.screen;
+
+/** The lines of text on the repayment's details open on the tab, top to bottom. */
+export const repaymentLines = details.lines;
+
+/** The iOS bar items at the right of the details' bar on the tab, from the trailing edge. */
+export const repaymentBarItems = details.barItems;
+
+/** The items of the Repayment actions menu on the details' bar on the tab, as iOS shows them. */
+export const repaymentMenuItems = details.menuItems;
+
+/** The Android header buttons at the right of the details' bar on the tab, left to right. */
+export const repaymentHeaderButtons = details.headerButtons;
+
+/** Whether the details' bar on the tab offers the Repayment actions menu. */
+export const hasRepaymentActions = details.hasActions;
+
+/** Chooses `action` in the Repayment actions menu of the details open on the tab. */
+export const chooseRepaymentAction = details.chooseAction;
+
+/** The details' Edit on the tab, if its bar has one: whether it is disabled, and a press. */
+export function repaymentEdit(on: ExpenseTab = 'Groups') {
+  try {
+    return barActionOn(details.bar(on), 'Edit');
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Opens the details of the repayment whose row on the group's screen starts with
+ * `title`, such as Casey paid you; the group's screen is open on the tab `on`.
+ */
+export async function openRepayment(
+  group: string,
+  title: string,
+  on: ExpenseTab = 'Groups',
+) {
+  await waitFor(() => expect(repaymentRowTitles(group)).toContain(title));
+  const before = repaymentBars(on).length;
+  await fireEvent.press(repaymentRowOn(group, title));
+  await waitFor(() => expect(repaymentBars(on)).toHaveLength(before + 1));
+  await waitFor(() => expect(repaymentLines(on)).toContain(title));
+  await settle();
+}
+
+/** Presses Edit on the details open on the tab and waits for Edit Repayment. */
+export async function pressEditRepayment(on: ExpenseTab = 'Groups') {
+  const edit = repaymentEdit(on);
+  if (edit === undefined) throw new Error('The details have no Edit');
+  await edit.press();
+  await waitFor(() => expect(repaymentFormTitle()).toBe(EDIT_REPAYMENT));
+  await expectRepaymentForm();
+}
+
+/** Opens Edit Repayment by its URL, for the repayment with the ID `id`. */
+export async function pushEditRepayment(id: string) {
+  await push(`/repayments/${id}/edit`);
+  await expectOpen(EDIT_REPAYMENT);
+  await settle();
+}
+
+/**
+ * Changes the repayment whose row on the group's screen starts with `title`, as a person
+ * would: its details, Edit, the form, Save. Ends on the details, on the Groups tab.
+ */
+export async function editRepayment(
+  group: string,
+  title: string,
+  input: RepaymentInput,
+) {
+  await showGroup(group);
+  await openRepayment(group, title);
+  await pressEditRepayment();
+  await fillRepayment(input);
+  await pressInRepayment('Save');
+  await expectRepaymentFormClosed();
+  await settle();
+}
+
+/**
+ * Deletes the repayment whose row on the group's screen starts with `title`, as a person
+ * would: its details, Repayment actions, Delete. Ends on the group's screen, on Groups.
+ */
+export async function deleteRepayment(group: string, title: string) {
+  await showGroup(group);
+  await openRepayment(group, title);
+  await chooseRepaymentAction('Groups', 'Delete');
+  await waitFor(() => expect(repaymentBars('Groups')).toHaveLength(0));
+  await settle();
+}
+
+/** The repayment rows on Deleted Expenses, top to bottom. */
+export const deletedRepaymentRows = () =>
+  deletedCards().filter((row) => /, Repayment, /.test(nameOf(row)));
+
+/** What a screen reader reads for each repayment row on Deleted Expenses, top to bottom. */
+export const deletedRepaymentNames = () => deletedRepaymentRows().map(nameOf);
+
+/** Opens the read-only details of the repayment whose row on Deleted Expenses, open on the tab `on`, starts with `title`. */
+export async function openDeletedRepayment(
+  title: string,
+  on: ExpenseTab = 'Groups',
+) {
+  await waitFor(() => expect(deletedTitles()).toContain(title));
+  const row = deletedRepaymentRows().find(
+    (candidate) => linesIn(candidate)[0] === title,
+  );
+  if (row === undefined)
+    throw new Error(`No row for ${title} on ${DELETED_EXPENSES}`);
+  const before = repaymentBars(on).length;
+  await fireEvent.press(row);
+  await waitFor(() => expect(repaymentBars(on)).toHaveLength(before + 1));
+  await waitFor(() => expect(repaymentLines(on)).toContain(title));
+  await settle();
+}
+
+/** The Restore button of the read-only details open on the tab. */
+export const repaymentRestore = (on: ExpenseTab = 'Groups') =>
+  within(repaymentScreen(on)).getByRole('button', { name: 'Restore' });
+
+/** Presses Restore on the read-only details open on the tab, and lets the save, if any, finish. */
+export async function pressRestoreRepayment(on: ExpenseTab = 'Groups') {
+  await fireEvent.press(repaymentRestore(on));
+  await settle();
+}
+
+/**
+ * Opens the group's Deleted Expenses on the Groups tab, restores the repayment whose row
+ * starts with `title` from its read-only details, and goes back to the group's screen.
+ */
+export async function restoreRepayment(group: string, title: string) {
+  await showDeletedExpenses(group);
+  await openDeletedRepayment(title);
+  await pressRestoreRepayment();
+  await waitFor(() => expect(repaymentBars('Groups')).toHaveLength(0));
+  await goBackFrom(DELETED_EXPENSES);
+  await expectOpen(group);
+  await settle();
+}
+
+// Brisbane, for the tests of what happens to a repayment after it is recorded
+
+/** Brisbane, with Casey and Blake added after you. */
+export const BRISBANE = { Brisbane: ['Casey', 'Blake'] };
+export const YOU = 'Taylor (You)';
+export const EVERYONE = [YOU, 'Casey', 'Blake'];
+
+/** Adds a Brisbane expense through New Expense: 60.00 USD today, split between all three, unless told otherwise. */
+export async function spend(
+  title: string,
+  payer: string,
+  {
+    amount = '60.00',
+    sharers = EVERYONE,
+    date,
+    currency = 'USD',
+  }: {
+    amount?: string;
+    sharers?: string[];
+    date?: string;
+    currency?: string;
+  } = {},
+) {
+  setRegionCurrency(currency);
+  await addGroupExpense({
+    group: 'Brisbane',
+    title,
+    amount,
+    payer,
+    sharers,
+    date,
+  });
+  setRegionCurrency('USD');
+}
+
+/** Records a repayment in Brisbane; ends on Brisbane's screen. */
+export const repay = (input: RepaymentInput) =>
+  recordRepayment('Brisbane', input);
+
+/** Starts with Brisbane and Dinner, 60.00 USD today that `payer` pays, split between all three. */
+export async function startWithDinner(payer = YOU) {
+  const app = await startWithGroups(BRISBANE);
+  await spend('Dinner', payer);
+  return app;
+}
+
+/** Starts with Dinner, which Taylor pays, and the repayment the tests change: today Casey pays Taylor 20.00 USD. Ends on Brisbane's screen. */
+export async function startWithCaseysRepayment() {
+  const app = await startWithDinner();
+  await repay({ from: 'Casey', to: YOU, amount: '20' });
+  return app;
+}
