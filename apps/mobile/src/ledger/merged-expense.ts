@@ -1,7 +1,11 @@
 import { syncRecordValues, type SyncRecord } from '@shared-expense/domain';
 import { resolveExpenseCategory } from '../categories/repository';
 import type { SqlExecutor } from '../storage';
-import { changedUnits } from '../sync/records';
+import {
+  changedUnits,
+  moneyWithoutSplit,
+  storedExpenseUnits,
+} from '../sync/records';
 import { recordExpenseChanges, writeExpenseRows } from './expenses';
 
 /** A category has arrived. Each waiting expense gets its own saved label and color back. */
@@ -46,7 +50,17 @@ export async function applyMergedExpense(
     );
     return changes > 0;
   }
-  const changed = Object.keys(changedUnits(values, previous?.units ?? {}));
+  // The stored expense holds neither the store nor the split: an event or a snapshot that
+  // brings only those leaves it, and the time it was last edited, as they are.
+  const money = moneyWithoutSplit(values.money);
+  const shown: Record<string, unknown> = { ...values, money };
+  delete shown.store;
+  const changed = Object.keys(
+    changedUnits(
+      shown,
+      previous?.type === 'expense' ? storedExpenseUnits(previous.units) : {},
+    ),
+  );
   if (changed.length === 0) return false;
 
   const category = await resolveExpenseCategory(tx, groupId, values.category);
@@ -82,7 +96,7 @@ export async function applyMergedExpense(
       date: values.date,
       note: values.note ?? undefined,
       category,
-      ...values.money,
+      ...money,
       trashOrder,
     },
     !!existing,

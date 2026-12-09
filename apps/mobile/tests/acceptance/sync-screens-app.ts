@@ -302,7 +302,7 @@ export function apiDropsThisPhone(group: string, replaced?: string) {
 /**
  * From now on the group needs a rotation and has these member devices, so the API refuses
  * uploads of new events and downloads from its last number (SHARING-256.1), listing the
- * devices in ascending order as the API does (SYNC-62.2); with no devices, it needs none
+ * devices in ascending order as the API does (SYNC-62.3); with no devices, it needs none
  * any more.
  */
 export function groupNeedsRotation(group: string, devices?: string[]) {

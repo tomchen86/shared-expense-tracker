@@ -17,6 +17,7 @@ import {
   UNSENT_EVENTS,
   changedUnits,
   expenseSyncValues,
+  storedExpenseUnits,
   readSyncRecord,
   sharedGroup,
   writeLocalChange,
@@ -64,6 +65,8 @@ interface ExpenseRow extends Omit<
   changedAt: number | null;
   /** This phone's own money change of the expense, once an event has overridden it. */
   overriddenMoney: string | null;
+  /** The split the money unit of such an expense holds, which no screen shows. */
+  heldSplit: string | null;
 }
 
 /** The units an expense's sync record holds, each with its stamp. */
@@ -207,7 +210,7 @@ export async function listExpensesForCards(
       addedOrder: row.addedOrder,
       changedAt: row.changedAt,
       unsent: row.unsent === 1,
-      yours: moneyToReview(expense, row.overriddenMoney),
+      yours: moneyToReview(expense, row.overriddenMoney, row.heldSplit),
     };
   });
 }
@@ -222,7 +225,10 @@ function readExpenseRows<More = unknown>(
 ): Promise<(ExpenseRow & More)[]> {
   return database.all<ExpenseRow & More>(
     `
-    SELECT e.*, e.rowid AS addedOrder, c.changedAt, m.money AS overriddenMoney, ${more}
+    SELECT e.*, e.rowid AS addedOrder, c.changedAt, m.money AS overriddenMoney,
+      CASE WHEN m.money IS NOT NULL THEN (
+        SELECT json_extract(record, '$.units.money.value.split') FROM sync_records
+        WHERE groupId = e.spaceId AND type = 'expense' AND id = e.id) END AS heldSplit, ${more}
       (SELECT json_group_array(json_object('participant', participant, 'amountMinor', amountMinor))
         FROM (SELECT participant, amountMinor FROM expense_payments
           WHERE expenseId = e.id ORDER BY position, rowid)) AS payments,
@@ -413,6 +419,8 @@ export async function saveExpense(
         ? await readSyncRecord(transaction, spaceId, 'expense', existing.id)
         : undefined;
     const since = stored && (opened ?? (stored.record.units as ExpenseUnits));
+    // What the form could change of them: it has no field for the store or the split.
+    const sinceOnForm = since && storedExpenseUnits(since);
     // The expense those units belong to: `original` is the one the form opened with.
     const before = opened ? original : existing;
     // The group's members, while the save takes the payer and the sharers from the form:
@@ -512,13 +520,30 @@ export async function saveExpense(
             payments,
             before!.payments.filter((payment) => payment.amountMinor !== 0),
           ) &&
-          !('money' in changedUnits({ money: stored }, since))
+          !('money' in changedUnits({ money: stored }, sinceOnForm!))
         )
           units.money = stored;
       }
-      const changed = changedUnits(units, since);
-      // The money stays as it is stored, whoever pays and shares it now.
-      if (!('money' in changed)) currentMembers = undefined;
+      const changed = changedUnits(units, sinceOnForm!);
+      const money = 'money' in changed ? units.money : undefined;
+      if (!money) {
+        // The money stays as it is stored, whoever pays and shares it now, with the
+        // split it holds.
+        currentMembers = undefined;
+        delete units.money;
+      } else {
+        // The split the money unit holds at this moment still describes money whose
+        // amount, currency and shares the save leaves as they are, so it goes with it;
+        // any other money is written without one (SYNC-392.1).
+        const held = (stored.record.units as ExpenseUnits).money?.value;
+        if (
+          held?.split &&
+          money.amountMinor === held.amountMinor &&
+          money.currency === held.currency &&
+          sameShares(money.shares, held.shares)
+        )
+          units.money = { ...money, split: held.split };
+      }
       const form = expense;
       const from = (unit: string) => (unit in changed ? form : existing);
       expense = {

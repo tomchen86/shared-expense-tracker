@@ -1,6 +1,10 @@
 import type { Database } from '../storage';
 import { forgetOverriddenMoney, readOverriddenMoney } from '../sync/own-money';
-import { sharedGroup, writeLocalChange } from '../sync/records';
+import {
+  moneyWithoutSplit,
+  sharedGroup,
+  writeLocalChange,
+} from '../sync/records';
 import {
   notifyExpensesChanged,
   readExpense,
@@ -32,7 +36,11 @@ export async function restoreOwnMoney(database: Database, expenseId: string) {
     // Only an expense of a shared ledger has an own money change, and it goes with its expense.
     const expense = (await readExpense(tx, expenseId))!;
     const group = (await sharedGroup(tx, expense.spaceId))!;
-    await writeExpenseRows(tx, { ...expense, ...yours }, true);
+    await writeExpenseRows(
+      tx,
+      { ...expense, ...moneyWithoutSplit(yours) },
+      true,
+    );
     await writeLocalChange(tx, group, 'expense', expenseId, { money: yours });
   });
   notifyExpensesChanged(database);
