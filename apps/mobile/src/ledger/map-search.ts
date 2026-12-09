@@ -8,7 +8,7 @@ export interface MapPlace {
   longitude: number;
 }
 
-/** Where a search of the map is centred (LEDGER-256.1). */
+/** Where a search of the map is centred (LEDGER-256.2). */
 export interface MapCenter {
   latitude: number;
   longitude: number;
@@ -16,7 +16,7 @@ export interface MapCenter {
 
 /**
  * Searches Apple Maps for places that match `text`, around `center` when one is given, without
- * the phone's location (LEDGER-256.1, LEDGER-258.1): an area `meters` across and down, or the
+ * the phone's location (LEDGER-256.2, LEDGER-258.1): an area `meters` across and down, or the
  * module's usual one. Rejects when the search fails, as it does with no network (LEDGER-257.1).
  * The app lists at most the first 6 places it resolves with. The acceptance tests stand in for
  * this file (map-stand-in).
@@ -86,7 +86,7 @@ export const canShowMapPlaces = (): boolean => native?.canShowPlaces() ?? false;
 
 /**
  * Shows Apple Maps' card of `place`, a place the last searchMapPlaces found, over the app, and
- * resolves once it shows. Rejects when it cannot be shown (LEDGER-264.2).
+ * resolves once it shows. Rejects when it cannot be shown (LEDGER-264.3).
  */
 export async function showMapPlace({
   latitude,

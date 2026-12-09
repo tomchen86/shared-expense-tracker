@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Image,
   Linking,
@@ -26,17 +26,19 @@ import {
 } from './map-search';
 import type { ExpenseFormEditor } from './use-expense-form';
 
-// An expense's store on the form and on the details. Only iOS has it (LEDGER-252.1): on
-// Android each of these draws nothing, and a save leaves the store an expense has.
+// An expense's store on the form and on the details (LEDGER-252.2, LEDGER-273.1). The same
+// row and sheets on both platforms; only iOS searches the map (LEDGER-275.1), and each
+// platform has its own card and map link (LEDGER-263.1, LEDGER-276.1).
 
 /** No store name: a name has no NUL in it. */
 const NONE = '\u0000none';
 
 /**
- * The form's Store row (LEDGER-252.1): a menu of the stores used recently, No Store, and
- * Search Stores…, which the form answers with the Store sheet (LEDGER-253.2).
+ * The form's Store row (LEDGER-252.2, LEDGER-273.1): a menu of the stores used recently, No
+ * Store, and Search Stores…, which the form answers with the Store sheet (LEDGER-253.3). The
+ * menu is a system menu on iOS and a sheet on Android (LEDGER-274.1).
  */
-function Field({
+export function StoreField({
   editor: {
     form: { store },
     saving,
@@ -83,7 +85,7 @@ function Field({
   );
 }
 
-/** How many characters `text` has: 𠮷 is one, though JavaScript counts two (LEDGER-256.1). */
+/** How many characters `text` has: 𠮷 is one, though JavaScript counts two (LEDGER-256.2). */
 const characters = (text: string) => [...text].length;
 
 const named = (name: string): Store => ({
@@ -95,9 +97,10 @@ const named = (name: string): Store => ({
 
 /**
  * The Store sheet (LEDGER-254.1 to LEDGER-257.1): the stores used recently, and for a text
- * typed, those it names, what Apple Maps finds for it, and the text itself as a store.
+ * typed, those it names, what Apple Maps finds for it on iOS (LEDGER-275.1), and the text
+ * itself as a store.
  */
-function SearchSheet({
+export function StoreSheet({
   recent: { stores, center },
   onPick,
   onCancel,
@@ -114,11 +117,12 @@ function SearchSheet({
   const longitude = center?.longitude;
 
   // One search once the field's text has stood for 0.35 seconds, spaces at its ends included
-  // (LEDGER-256.1). An answer is listed only while the text is the one it was sent for; a
-  // failure lists none, and says nothing (LEDGER-257.1).
+  // (LEDGER-256.2). An answer is listed only while the text is the one it was sent for; a
+  // failure lists none, and says nothing (LEDGER-257.1). Android searches nothing: what is
+  // typed stays on the phone (LEDGER-275.1).
   useEffect(() => {
     const text = typed.trim();
-    if (characters(text) < 2) return;
+    if (!hasAppleMaps || characters(text) < 2) return;
     let current = true;
     const timer = setTimeout(() => {
       searchMapPlaces(
@@ -229,14 +233,23 @@ function SearchSheet({
   );
 }
 
-/** The Apple Maps address that shows the store: at its location, or by its name (LEDGER-264.2). */
+/** The Apple Maps address that shows the store: at its location, or by its name (LEDGER-264.3). */
 const mapsUrl = ({ name, latitude, longitude }: Store) =>
   `https://maps.apple.com/?q=${encodeURIComponent(name)}${
     latitude === null ? '' : `&ll=${latitude},${longitude}`
   }`;
 
-const openMaps = (store: Store) =>
-  void Linking.openURL(mapsUrl(store)).catch(() => undefined);
+/** The `geo:` link the phone's map app opens: at the store's location, or a search for its name (LEDGER-277.1). */
+const geoUrl = ({ name, latitude, longitude }: Store) =>
+  latitude === null
+    ? `geo:0,0?q=${encodeURIComponent(name)}`
+    : `geo:${latitude},${longitude}?q=${latitude},${longitude}(${encodeURIComponent(name)})`;
+
+/**
+ * Opens `url`; a phone that can't says nothing (LEDGER-277.1). Not canOpenURL first: Android
+ * 11 and later answer false for `geo:` unless the manifest lists it.
+ */
+const open = (url: string) => void Linking.openURL(url).catch(() => undefined);
 
 /** A store with a location: the one kind that has a map and a card. */
 type Located = Store & { latitude: number; longitude: number };
@@ -268,7 +281,7 @@ function nearestPlace(store: Located, found: MapPlace[]) {
 
 /**
  * Opens `store` from the details: Apple Maps' card of the place nearest it, over the app, or
- * the Maps app where no card shows (LEDGER-264.2, LEDGER-269.1). `busy` is true while the card
+ * the Maps app where no card shows (LEDGER-264.3, LEDGER-269.1). `busy` is true while the card
  * is on its way, and a press then does nothing (LEDGER-270.1).
  */
 function useOpenStore(store: Store) {
@@ -285,9 +298,9 @@ function useOpenStore(store: Store) {
     };
   }, [focused]);
 
-  async function open() {
+  async function openStore() {
     if (opening.current) return;
-    if (!located(store) || !canShowMapPlaces()) return openMaps(store);
+    if (!located(store) || !canShowMapPlaces()) return open(mapsUrl(store));
     opening.current = true;
     setBusy(true);
     try {
@@ -305,13 +318,13 @@ function useOpenStore(store: Store) {
           () => true,
           () => false,
         ));
-      if (!shown) openMaps(store);
+      if (!shown) open(mapsUrl(store));
     } finally {
       opening.current = false;
       setBusy(false);
     }
   }
-  return [busy, open] as const;
+  return [busy, openStore] as const;
 }
 
 const MAP_HEIGHT = 160;
@@ -389,17 +402,13 @@ function StoreMap({
 }
 
 /**
- * The store on an expense's details: its small map when it has a location, and its name, a
- * press away from its card in Maps (LEDGER-263.1, LEDGER-267.1, LEDGER-269.1).
+ * The store on an expense's details on iOS: its small map when it has a location, and its
+ * name, a press away from its card in Maps (LEDGER-263.1, LEDGER-267.1, LEDGER-269.1).
  */
-function Card({ store }: { store?: Store }) {
-  return store ? <StoreCardOf store={store} /> : null;
-}
-
-function StoreCardOf({ store }: { store: Store }) {
+function IosCard({ store }: { store: Store }) {
   const colors = useThemeColors();
-  const [busy, open] = useOpenStore(store);
-  const press = () => void open();
+  const [busy, openStore] = useOpenStore(store);
+  const press = () => void openStore();
   return (
     <GroupedSection style={styles.card}>
       {located(store) && <StoreMap store={store} busy={busy} onPress={press} />}
@@ -434,14 +443,42 @@ function StoreCardOf({ store }: { store: Store }) {
   );
 }
 
-/** `component` where the phone has Apple Maps, and nothing elsewhere. */
-const withAppleMaps = <Props,>(
-  component: (props: Props) => ReactNode,
-): ((props: Props) => ReactNode) => (hasAppleMaps ? component : () => null);
+/**
+ * The store on an expense's details on Android: Store, the name and the address, the whole
+ * card one link to the phone's map app, as Android's own place rows are (LEDGER-276.1).
+ */
+function AndroidCard({ store }: { store: Store }) {
+  const colors = useThemeColors();
+  return (
+    <GroupedSection style={styles.card}>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={`Open ${store.name} in Maps`}
+        android_ripple={{ color: colors.pressedSurface }}
+        onPress={() => open(geoUrl(store))}
+        style={styles.androidCard}
+      >
+        <Text style={[styles.detail, { color: colors.textMuted }]}>Store</Text>
+        <Text style={[styles.body, { color: colors.text }]}>{store.name}</Text>
+        {store.address && (
+          <Text style={[styles.detail, { color: colors.textMuted }]}>
+            {store.address}
+          </Text>
+        )}
+      </Pressable>
+    </GroupedSection>
+  );
+}
 
-export const StoreField = withAppleMaps(Field);
-export const StoreSheet = withAppleMaps(SearchSheet);
-export const StoreCard = withAppleMaps(Card);
+/** The store's card on the details, or nothing for an expense without one. */
+export function StoreCard({ store }: { store?: Store }) {
+  if (!store) return null;
+  return hasAppleMaps ? (
+    <IosCard store={store} />
+  ) : (
+    <AndroidCard store={store} />
+  );
+}
 
 const styles = StyleSheet.create({
   body: { fontSize: fontSizes.body },
@@ -479,6 +516,7 @@ const styles = StyleSheet.create({
   link: { flexShrink: 1 },
   map: { height: MAP_HEIGHT, borderBottomWidth: StyleSheet.hairlineWidth },
   pressed: { opacity: 0.7 },
+  androidCard: { minHeight: 54, padding: 16, gap: 2 },
   cardAddress: {
     fontSize: fontSizes.footnote,
     paddingHorizontal: 16,

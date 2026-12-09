@@ -2,7 +2,7 @@ import ExpoModulesCore
 import MapKit
 import Network
 
-/// Apple Maps for the app: searches for places by name (LEDGER-256.1), draws the small map of a
+/// Apple Maps for the app: searches for places by name (LEDGER-256.2), draws the small map of a
 /// store (LEDGER-267.1) and shows Maps' card of a place (LEDGER-269.1). It never asks where the
 /// phone is (LEDGER-258.1): a search is centred on the place it is given, or on none.
 public class MapSearchModule: Module {
