@@ -75,6 +75,7 @@ import {
   openStoreSheet,
   openedUrls,
   placeName,
+  phoneShowsNoPlaceCards,
   pressDetailStore,
   pressDone,
   pressReturn,
@@ -309,6 +310,8 @@ test('[LEDGER-253.2] lists stores with one name once, with the location of the f
   await press('Add');
   await expectFormClosed();
   await openDetails('Mocha');
+  // Where the phone shows no place cards, the link opens Maps at the stored location.
+  phoneShowsNoPlaceCards();
   expect(await pressDetailStore()).toBe(
     `${MAPS}?q=Starbucks&ll=25.052118,121.544213`,
   );
@@ -442,6 +445,8 @@ test('[LEDGER-254.1] chooses a store used recently with its address and its loca
   await press('Add');
   await expectFormClosed();
   await openDetails('Dinner');
+  // Where the phone shows no place cards, the link opens Maps at the stored location.
+  phoneShowsNoPlaceCards();
   expect(await pressDetailStore()).toBe(
     `${MAPS}?q=Din%20Tai%20Fung&ll=25.033493,121.529961`,
   );
@@ -605,6 +610,8 @@ test('[LEDGER-255.1] chooses a place the map found with no address with its name
     storeLongitude: 121.576944,
   });
   await openDetails('Hike');
+  // Where the phone shows no place cards, the link opens Maps at the stored location.
+  phoneShowsNoPlaceCards();
   expect(await pressDetailStore()).toBe(
     `${MAPS}?q=Elephant%20Mountain&ll=25.027222,121.576944`,
   );

@@ -449,6 +449,54 @@ export async function pressDetailMap(on?: HostView) {
   await settle();
 }
 
+/**
+ * Presses `view` and waits until the app has handled the press as far as it goes without an
+ * answer from the map, but not for the rest: `done` settles once the press's handler has
+ * finished, which for a held search or card is only after the test answers it.
+ */
+// renderRouter fakes the global timers; Node's own module keeps the real ones.
+const { setImmediate: nextTurn } =
+  jest.requireActual<typeof import('node:timers')>('node:timers');
+
+async function startPress(view: HostView) {
+  const done = fireEvent.press(view);
+  // The press's own act() ends a few microtasks on; the next one may start only after it.
+  await new Promise((resolve) => nextTurn(resolve));
+  await settle();
+  return { done };
+}
+
+/** Presses the store's link on the open details, or on `on`, without waiting for what it then waits on (startPress). */
+export const startTapDetailStore = (on?: HostView) =>
+  startPress(detailStoreOrThrow(on));
+
+/** Presses the map on the open details, or on `on`, without waiting for what it then waits on (startPress). */
+export const startPressDetailMap = (on?: HostView) =>
+  startPress(detailMapOrThrow(on));
+
+const heightIn = (view: HostView) =>
+  (StyleSheet.flatten(view.props.style) as { height?: unknown } | null)?.height;
+
+/** The height in points the map on the details is laid out at: the first number of points set as a height on it or on a view it is in. */
+export function mapHeight(on?: HostView) {
+  for (
+    let node: HostView | null = detailMapOrThrow(on);
+    node;
+    node = node.parent
+  ) {
+    const height = typeof node.type === 'string' ? heightIn(node) : undefined;
+    if (typeof height === 'number') return height;
+  }
+  return undefined;
+}
+
+/** The views on the open details, or on `on`, laid out `height` points high. */
+export const viewsOfHeight = (height: number, on: HostView = detailScreen()) =>
+  on.queryAll(
+    (view) => typeof view.type === 'string' && heightIn(view) === height,
+    { includeSelf: true },
+  );
+
 /** How opaque `view` is drawn: its opacity times that of every view it is in. */
 function opacityOf(view: HostView) {
   let opacity = 1;

@@ -33,6 +33,7 @@ import {
 import {
   allowWrites,
   fakePhoneAppearance,
+  settle,
   switchPhoneTo,
 } from './shell-appearance-app';
 import {
@@ -52,6 +53,7 @@ import {
   detailStoreLook,
   layOutMap,
   mapDrawings,
+  mapHeight,
   mapDraws,
   mapFinds,
   mapPictureShown,
@@ -63,7 +65,10 @@ import {
   placeCards,
   pressDetailMap,
   resetMap,
+  startPressDetailMap,
+  startTapDetailStore,
   tapDetailStore,
+  viewsOfHeight,
   watchOpenedUrls,
 } from './ledger-store-app';
 import { pictureUri } from './map-stand-in';
@@ -145,6 +150,29 @@ const northOf101 = (meters: number): MapPlace => ({
   latitude: STARBUCKS_101.latitude + meters / 111195,
 });
 
+/** A place of Starbucks Taipei 101's name, `meters` due east of it on the ground. */
+const eastOf101 = (meters: number): MapPlace => ({
+  ...STARBUCKS_101,
+  longitude:
+    STARBUCKS_101.longitude +
+    meters / (111195 * Math.cos((STARBUCKS_101.latitude * Math.PI) / 180)),
+});
+
+/** The index of the last picture of the map the app asked for at `place`'s location. */
+const drawingAt = ({ latitude, longitude }: MapPlace) =>
+  mapDrawings().findLastIndex(
+    (picture) =>
+      picture.latitude === latitude && picture.longitude === longitude,
+  );
+
+/** Opens Edit Expense from the open details, chooses `store` and saves. */
+async function editStoreTo(store: Parameters<typeof chooseStore>[0]) {
+  await openEdit();
+  await chooseStore(store);
+  await press('Save');
+  await expectFormClosed();
+}
+
 /** The place in a card the app asked to show, as the tests compare it. */
 const placeAt = ({ name, latitude, longitude }: MapPlace) =>
   expect.objectContaining({ name, latitude, longitude });
@@ -190,6 +218,7 @@ describe('LEDGER-267.1', () => {
       },
     ]);
     expect(mapPictureShown()).toBe(pictureUri(mapDrawings()[0]));
+    expect(mapHeight()).toBe(160);
     const details = within(detailScreen());
     const label = details.getByText('Store');
     expect(
@@ -223,7 +252,51 @@ describe('LEDGER-267.1', () => {
     );
   });
 
-  test('[LEDGER-267.1] keeps the map blank until it is drawn', async () => {
+  test.each([
+    ['drawn', 'drawn' as const],
+    ['not drawn', NO_NETWORK],
+  ])(
+    '[LEDGER-267.1] keeps the light map when the dark one asked for before the change answers later, %s',
+    async (_, late) => {
+      fakePhoneAppearance('dark');
+      await startExpenses();
+      await addCoffee();
+      mapDraws('held');
+      await openDetailsWithMap('Coffee');
+      await switchPhoneTo('light');
+      await waitFor(() =>
+        expect(mapDrawings().map(({ dark }) => dark)).toEqual([true, false]),
+      );
+
+      await answerDrawing(1, 'drawn');
+      await answerDrawing(0, late);
+
+      expect(mapPictureShown()).toBe(pictureUri(mapDrawings()[1]));
+    },
+  );
+
+  test('[LEDGER-267.1] draws the map again where the store moved on Edit Expense, never shows the old one, and shows none once the store has no location', async () => {
+    await startExpenses();
+    await addCoffee();
+    mapDraws('held');
+    await openDetailsWithMap('Coffee');
+
+    await editStoreTo(ELEPHANT_MOUNTAIN);
+    await layOutMap();
+    const there = drawingAt(ELEPHANT_MOUNTAIN);
+    expect(there).toBeGreaterThan(0);
+    await answerDrawing(there, 'drawn');
+    await answerDrawing(0, 'drawn');
+    expect(mapPictureShown()).toBe(pictureUri(mapDrawings()[there]));
+    expect(detailMapAsRead().name).toBe('Map of Elephant Mountain');
+
+    await editStoreTo('Night market stall');
+
+    expect(detailMap()).toBeNull();
+    expect(viewsOfHeight(160)).toEqual([]);
+  });
+
+  test('[LEDGER-267.1] keeps the map blank, 160 points high, until it is drawn', async () => {
     await startExpenses();
     await addCoffee();
     mapDraws('held');
@@ -233,8 +306,10 @@ describe('LEDGER-267.1', () => {
     expect(mapDrawings()).toHaveLength(1);
     expect(detailMap()).not.toBeNull();
     expect(mapPictureShown()).toBeNull();
+    expect(mapHeight()).toBe(160);
     await answerDrawing(0, 'drawn');
     expect(mapPictureShown()).toBe(pictureUri(mapDrawings()[0]));
+    expect(mapHeight()).toBe(160);
   });
 
   test('[LEDGER-267.1] draws the map again each time the details open, keeping none from before', async () => {
@@ -243,11 +318,13 @@ describe('LEDGER-267.1', () => {
     await openDetailsWithMap('Coffee');
     expect(mapPictureShown()).not.toBeNull();
     await goBackFromDetails();
-    mapDraws(NO_NETWORK);
+    mapDraws('held');
 
     await openDetailsWithMap('Coffee');
 
     expect(mapDrawings()).toHaveLength(2);
+    expect(mapPictureShown()).toBeNull();
+    await answerDrawing(1, NO_NETWORK);
     expect(detailMap()).toBeNull();
   });
 
@@ -302,6 +379,7 @@ describe('LEDGER-268.1', () => {
       TAIPEI_101_ADDRESS,
     ];
     expect(shownInOrder(detailLines(), expected)).toEqual(expected);
+    expect(viewsOfHeight(160)).toEqual([]);
     expect(alerts.shown()).toEqual([]);
     await tapDetailStore();
     expect(placeCards()).toEqual([placeAt(STARBUCKS_101)]);
@@ -367,22 +445,35 @@ describe('LEDGER-269.1', () => {
     expect(placeCards()).toEqual([placeAt(northOf101(40))]);
   });
 
-  test('[LEDGER-269.1] shows the card of a place 145 metres from the store', async () => {
+  test('[LEDGER-269.1] shows the card of the place at the store whatever its name', async () => {
     await startExpenses();
     await addCoffee();
-    mapFinds(STARBUCKS_101.name, [northOf101(145)]);
+    const renamed = { ...STARBUCKS_101, name: '星巴克 台北101' };
+    mapFinds(STARBUCKS_101.name, [renamed]);
     await openDetails('Coffee');
 
     await tapDetailStore();
 
-    expect(placeCards()).toEqual([placeAt(northOf101(145))]);
+    expect(placeCards()).toEqual([placeAt(renamed)]);
     expect(openedUrls()).toEqual([]);
   });
 
-  test('[LEDGER-269.1] [LEDGER-264.2] opens Maps instead of the card of a place 155 metres from the store', async () => {
+  test('[LEDGER-269.1] shows the card of a place 145 metres due east of the store', async () => {
     await startExpenses();
     await addCoffee();
-    mapFinds(STARBUCKS_101.name, [northOf101(155)]);
+    mapFinds(STARBUCKS_101.name, [eastOf101(145)]);
+    await openDetails('Coffee');
+
+    await tapDetailStore();
+
+    expect(placeCards()).toEqual([placeAt(eastOf101(145))]);
+    expect(openedUrls()).toEqual([]);
+  });
+
+  test('[LEDGER-269.1] [LEDGER-264.2] opens Maps instead of the card of a place 155 metres due east of the store', async () => {
+    await startExpenses();
+    await addCoffee();
+    mapFinds(STARBUCKS_101.name, [eastOf101(155)]);
     await openDetails('Coffee');
 
     await tapDetailStore();
@@ -423,6 +514,43 @@ describe('LEDGER-269.1', () => {
     ]);
     expect(openedUrls()).toEqual([]);
   });
+
+  test.each([
+    [
+      'goes back to the list',
+      'the place is found',
+      goBackFromDetails,
+      [STARBUCKS_101],
+    ],
+    [
+      'goes back to the list',
+      'the search fails',
+      goBackFromDetails,
+      NO_NETWORK,
+    ],
+    ['opens Edit Expense', 'the place is found', openEdit, [STARBUCKS_101]],
+    ['opens Edit Expense', 'the search fails', openEdit, NO_NETWORK],
+  ] as const)(
+    '[LEDGER-269.1] [LEDGER-264.2] shows no card and opens no Maps when the user %s before the search answers and %s',
+    async (_, __, leave, answer) => {
+      await startExpenses();
+      await addCoffee();
+      mapFinds(STARBUCKS_101.name, 'held');
+      await openDetails('Coffee');
+      const pressing = await startTapDetailStore();
+
+      await leave();
+      await answerSearch(
+        mapSearches().length - 1,
+        answer as MapPlace[] | Error,
+      );
+      await pressing.done;
+      await settle();
+
+      expect(placeCards()).toEqual([]);
+      expect(openedUrls()).toEqual([]);
+    },
+  );
 });
 
 // When no card shows
@@ -444,7 +572,7 @@ describe('LEDGER-264.2', () => {
     expect(placeCards()).toEqual([]);
   });
 
-  test('[LEDGER-264.2] opens Maps, with no alert, when the search for the card fails', async () => {
+  test('[LEDGER-264.2] opens Maps, with no alert, when the search for the card fails, and brings the link and the map back', async () => {
     await startExpenses();
     await addCoffee();
     mapFinds(STARBUCKS_101.name, NO_NETWORK);
@@ -455,9 +583,10 @@ describe('LEDGER-264.2', () => {
     await waitFor(() => expect(openedUrls()).toEqual([AT_101]));
     expect(placeCards()).toEqual([]);
     expect(alerts.shown()).toEqual([]);
+    expect(detailStoreLook()).toEqual(NOT_FADED);
   });
 
-  test('[LEDGER-264.2] opens Maps once when the system does not show the card of the place found', async () => {
+  test('[LEDGER-264.2] opens Maps once when the system does not show the card of the place found, and brings the link and the map back', async () => {
     await startExpenses();
     await addCoffee();
     mapShows(new Error('The place could not be shown'));
@@ -468,6 +597,7 @@ describe('LEDGER-264.2', () => {
     expect(placeCards()).toEqual([placeAt(STARBUCKS_101)]);
     await waitFor(() => expect(openedUrls()).toEqual([AT_101]));
     expect(alerts.shown()).toEqual([]);
+    expect(detailStoreLook()).toEqual(NOT_FADED);
   });
 });
 
@@ -482,12 +612,12 @@ describe('LEDGER-270.1', () => {
     expect(detailStoreLook()).toEqual(NOT_FADED);
     const searches = searchesFromNow();
 
-    await tapDetailStore();
+    const first = await startTapDetailStore();
     expect(detailStoreLook()).toEqual(FADED);
-    await tapDetailStore();
-    await pressDetailMap();
+    const again = [await startTapDetailStore(), await startPressDetailMap()];
     expect(searches()).toHaveLength(1);
     await answerSearch(mapSearches().length - 1, []);
+    await Promise.all([first, ...again].map(({ done }) => done));
 
     await waitFor(() => expect(openedUrls()).toEqual([AT_101]));
     expect(detailStoreLook()).toEqual(NOT_FADED);
@@ -501,14 +631,15 @@ describe('LEDGER-270.1', () => {
     await openDetails('Coffee');
     const searches = searchesFromNow();
 
-    await pressDetailMap();
+    const first = await startPressDetailMap();
     expect(placeCards()).toHaveLength(1);
     expect(detailStoreLook()).toEqual(FADED);
-    await tapDetailStore();
+    const again = await startTapDetailStore();
     expect(searches()).toHaveLength(1);
     expect(placeCards()).toHaveLength(1);
 
     await answerShowing(0, 'shown');
+    await Promise.all([first.done, again.done]);
 
     expect(detailStoreLook()).toEqual(NOT_FADED);
     expect(openedUrls()).toEqual([]);
@@ -518,16 +649,25 @@ describe('LEDGER-270.1', () => {
 // The map read aloud
 
 describe('LEDGER-271.1', () => {
-  test('[LEDGER-271.1] reads the map as a button named Map of <name>, <address>', async () => {
+  test('[LEDGER-271.1] reads the map as a button named Map of <name>, <address>, before and after it is drawn', async () => {
     await startExpenses();
     await addCoffee();
 
     await openDetails('Coffee');
 
+    expect(mapPictureShown()).toBeNull();
     expect(detailMapAsRead()).toEqual({
       name: `Map of Starbucks Taipei 101, ${TAIPEI_101_ADDRESS}`,
       role: 'button',
     });
+    expect(detailMap()!.props.accessible).not.toBe(false);
+    await layOutMap();
+    expect(mapPictureShown()).not.toBeNull();
+    expect(detailMapAsRead()).toEqual({
+      name: `Map of Starbucks Taipei 101, ${TAIPEI_101_ADDRESS}`,
+      role: 'button',
+    });
+    expect(detailMap()!.props.accessible).not.toBe(false);
   });
 
   test('[LEDGER-271.1] reads the map of a store with no address as Map of <name>', async () => {
@@ -540,10 +680,17 @@ describe('LEDGER-271.1', () => {
       name: 'Map of Elephant Mountain',
       role: 'button',
     });
+    expect(detailMap()!.props.accessible).not.toBe(false);
   });
 });
 
 type HostView = ReturnType<typeof detailScreen>;
+
+/** Opens Edit Expense from the open details. */
+async function openEdit() {
+  await pressEdit();
+  await waitFor(() => expect(formTitle()).toBe('Edit Expense'));
+}
 
 /** The smallest view around both `one` and `other`. */
 function around(one: HostView, other: HostView) {

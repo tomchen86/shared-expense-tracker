@@ -29,6 +29,7 @@ import {
   addExpenseAt,
   detailStore,
   detailStoreAsRead,
+  phoneShowsNoPlaceCards,
   pressDetailStore,
   resetMap,
   storeRowValue,
@@ -130,6 +131,8 @@ test("[BACKUP-13.3] [LEDGER-262.1] brings each expense's store, with its address
 
   await openDetails('Coffee');
   expect(detailStoreAsRead().name).toBe('Open Starbucks Taipei 101 in Maps');
+  // Where the phone shows no place cards, the link opens Maps at the stored location.
+  phoneShowsNoPlaceCards();
   expect(await pressDetailStore()).toBe(
     `${MAPS}?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468`,
   );
