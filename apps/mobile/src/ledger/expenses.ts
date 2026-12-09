@@ -39,7 +39,7 @@ import {
   type SplitColumns,
 } from './split';
 
-/** Where an expense was made (LEDGER-252.1): a name, which may have an address and a location. */
+/** Where an expense was made (LEDGER-252.2): a name, which may have an address and a location. */
 export interface Store {
   name: string;
   address: string | null;
@@ -336,9 +336,9 @@ function expenseOf(row: ExpenseRow): Expense {
 
 /**
  * The stores of the expenses that are not in the trash, personal ones and every group's, in
- * Recently Edited order (LEDGER-121.1), each name once (LEDGER-253.1). A name's address and
+ * Recently Edited order (LEDGER-121.1), each name once (LEDGER-253.2). A name's address and
  * location are those of the first expense that has a location for it, else of the first.
- * `center` is the location of the first expense whose store has one (LEDGER-256.1).
+ * `center` is the location of the first expense whose store has one (LEDGER-256.2).
  */
 export async function listRecentStores(database: SqlExecutor) {
   const rows = await database.all<Store>(
@@ -375,7 +375,7 @@ type ExpenseInput = Pick<
   categoryId: string;
   /**
    * The store the form changed the expense's to, or null when it took the store off. Left
-   * out, the expense keeps the store it has (LEDGER-252.1, LEDGER-262.1).
+   * out, the expense keeps the store it has (LEDGER-262.2).
    */
   store?: Store | null;
 };

@@ -118,7 +118,7 @@ export const repaymentMigration = `
 `;
 
 /**
- * An expense's store (LEDGER-252.1): a name, which may have an address and a location, and for
+ * An expense's store (LEDGER-252.2): a name, which may have an address and a location, and for
  * a shared ledger's expense the stamp of the last save that changed the store, as JSON
  * (LEDGER-265.1). An expense from before this has none.
  */
