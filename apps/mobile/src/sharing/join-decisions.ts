@@ -1085,7 +1085,7 @@ async function heldGroup(
  * Joins the group this phone was approved for (SHARING-216.1 to 219.2): opens the box,
  * saves its keys, takes the snapshot in with the request deleted in the same transaction,
  * and syncs. A copy of the group that the request recorded is replaced in that
- * transaction (SHARING-289.1); any other group of that ID stops the join before a key is
+ * transaction (SHARING-289.3); any other group of that ID stops the join before a key is
  * saved.
  */
 async function join(

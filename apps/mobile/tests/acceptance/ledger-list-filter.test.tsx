@@ -1327,7 +1327,7 @@ test('[LEDGER-133.2] [LEDGER-130.1] shows the Currency capsule last, with the co
   expect(capsuleRow(expensesRoot())).toBeUndefined();
 });
 
-test("[LEDGER-133.2] [GROUPS-69.4] shows the capsule row of a group's screen under your net balance, with Paid by in place of Ledger and Paid by Me", async () => {
+test("[LEDGER-133.2] [GROUPS-69.5] shows the capsule row of a group's screen under your net balance, with Paid by in place of Ledger and Paid by Me", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner');
   await brisbaneSpends('Taxi', { payer: 'Casey' });
@@ -1507,7 +1507,7 @@ test('[LEDGER-133.2] [LEDGER-126.2] keeps the capsule row on top during a search
 
 // The count on the first date's line
 
-test('[LEDGER-137.1] [LEDGER-122.4] shows how many expenses the filter leaves, at the left of the sort button, and no count without a filter', async () => {
+test('[LEDGER-137.1] [LEDGER-122.5] shows how many expenses the filter leaves, at the left of the sort button, and no count without a filter', async () => {
   await startExpenses();
   await spend('Shoes', { category: 'Shopping' });
   await spend('Hat', { category: 'Shopping' });
@@ -1714,7 +1714,7 @@ test('[LEDGER-138.1] [LEDGER-35.6] shows the notice and a dash for the total on 
   ]);
 });
 
-test("[LEDGER-138.1] [GROUPS-68.7] [GROUPS-69.4] shows the notice on a group's screen under the total, your net balance and the capsule row", async () => {
+test("[LEDGER-138.1] [GROUPS-68.8] [GROUPS-69.5] shows the notice on a group's screen under the total, your net balance and the capsule row", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner', {
     sharers: ['Taylor (You)', 'Casey', 'Blake'],
@@ -1784,7 +1784,7 @@ test('[LEDGER-35.6] opens Insights on the whole period while a filter is on', as
   await expectTotals(['$21.25']);
 });
 
-test("[GROUPS-68.7] totals only the cards the filter leaves on a group's screen, under the same period name", async () => {
+test("[GROUPS-68.8] totals only the cards the filter leaves on a group's screen, under the same period name", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner', { amount: '100.01' });
   await brisbaneSpends('Taxi', { amount: '25.00', payer: 'Casey' });
@@ -1797,7 +1797,7 @@ test("[GROUPS-68.7] totals only the cards the filter leaves on a group's screen,
   expect(groupTotals('Brisbane')).toEqual(['Group Total: $25.00']);
 });
 
-test('[GROUPS-69.4] keeps your net balance that of every expense of the group while a filter is on', async () => {
+test('[GROUPS-69.5] keeps your net balance that of every expense of the group while a filter is on', async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner', {
     sharers: ['Taylor (You)', 'Casey', 'Blake'],
