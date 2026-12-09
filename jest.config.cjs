@@ -22,6 +22,7 @@ module.exports = {
   coverageThreshold: {
     './packages/domain/src/ledger/money.ts': { branches: 100 },
     './packages/domain/src/ledger/percentage.ts': { branches: 100 },
+    './packages/domain/src/ledger/proportion.ts': { branches: 100 },
     // Measured using acceptance tests alone, so test:traced enforces these too.
     './packages/domain/src/crypto/index.ts': { branches: 100 },
     './packages/domain/src/groups/amounts.ts': { branches: 100 },
@@ -45,8 +46,8 @@ module.exports = {
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
     './apps/mobile/src/ledger/expenses.ts': { branches: 96.59 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98.52 },
-    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 94.36 },
+    './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98.82 },
+    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 95.1 },
     // An expense's store on the form and the details (LEDGER-252.2 to LEDGER-278.1).
     './apps/mobile/src/ledger/store-field.tsx': { branches: 97.91 },
     // What each payer of a group's expense pays, and the fields that take it (LEDGER-249.1
@@ -54,7 +55,7 @@ module.exports = {
     './apps/mobile/src/ledger/payer-amounts.ts': { branches: 100 },
     './apps/mobile/src/ledger/payer-fields.tsx': { branches: 100 },
     './apps/mobile/src/ledger/percentage-fields.tsx': { branches: 100 },
-    './apps/mobile/src/ledger/split.ts': { branches: 97.05 },
+    './apps/mobile/src/ledger/split.ts': { branches: 98.59 },
     './apps/mobile/src/ledger/use-payer-cursor.ts': { branches: 75 },
     './apps/mobile/src/ledger/use-expenses.ts': { branches: 97.43 },
     './apps/mobile/src/ledger/expense-screen.tsx': { branches: 100 },
