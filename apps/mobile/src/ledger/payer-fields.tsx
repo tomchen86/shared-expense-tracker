@@ -8,6 +8,7 @@ import {
 import { FadeText } from '../ui/fade-text';
 import { fontSizes } from '../ui/sizes';
 import { useThemeColors } from '../ui/theme';
+import type { PayerCursor } from './use-payer-cursor';
 
 /**
  * The amount field of each payer, in the payers' order, while two or more people pay
@@ -19,11 +20,14 @@ export function PayerFields({
   payers,
   notice,
   disabled,
+  cursor,
   onChange,
 }: {
   payers: { id: string; name: string; paid: string; hint?: string }[];
   notice?: string;
   disabled: boolean;
+  /** Gives the cursor back to the field that had it when it left the form (LEDGER-100.2). */
+  cursor: PayerCursor;
   onChange: (id: string, paid: string) => void;
 }) {
   const colors = useThemeColors();
@@ -45,6 +49,7 @@ export function PayerFields({
             </FadeText>
           </View>
           <TextInput
+            ref={cursor.field(payer.id)}
             accessibilityLabel={`${payer.name} paid`}
             keyboardType="decimal-pad"
             editable={!disabled}

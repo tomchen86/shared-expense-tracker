@@ -75,9 +75,13 @@ export function useExpenseFormData(
       // The form edits no expense that is in the trash.
       const { expense, units } =
         toEdit?.expense.trashOrder === undefined ? { ...toEdit } : {};
-      const formerMembers = expense
-        ? await listFormerMembers(database, expense.spaceId)
-        : [];
+      // Of every group: New Expense names a payer who left its group while it was open
+      // by their stored name too (LEDGER-47.2, LEDGER-249.1).
+      const formerMembers = (
+        await Promise.all(
+          groups.map((group) => listFormerMembers(database, group.id)),
+        )
+      ).flat();
       return {
         categories,
         expense,
@@ -211,6 +215,20 @@ export function useExpenseForm({
     };
   }, []);
 
+  // A former member among the people who pay or share the expense locks its money
+  // (LEDGER-60.2). A stored payment of 0 makes nobody a payer (LEDGER-55.2).
+  const financialLocked =
+    groupLocked &&
+    [
+      ...expense.payments.filter((payment) => payment.amountMinor !== 0),
+      ...expense.shares,
+    ].some(
+      (share) =>
+        !groups
+          .find((item) => item.id === expense.spaceId)
+          ?.members.some((member) => member.id === share.participant),
+    );
+
   /** What `draft` makes of the form: its space and category, whether it changed, and whether it can be saved. */
   function derive(draft: Draft) {
     const spaceId = draft.groupId ?? identity.personalSpaceId;
@@ -244,11 +262,17 @@ export function useExpenseForm({
       ) ||
       draft.participants.length !== initial.participants.length ||
       draft.participants.some((id) => !initial.participants.includes(id));
+    // While the money is locked, a save keeps the stored amount, payments and shares, so
+    // nothing typed for them holds it back (LEDGER-60.2).
+    const savedAmountMinor = financialLocked
+      ? expense.amountMinor
+      : amountMinor;
     const canSave =
       dirty &&
       !!draft.title.trim() &&
-      amountMinor !== undefined &&
-      (!draft.split ||
+      savedAmountMinor !== undefined &&
+      (financialLocked ||
+        !draft.split ||
         (!!draft.groupId &&
           draft.participants.length > 0 &&
           // Somebody pays, and what they pay adds up to the amount (LEDGER-53.1, LEDGER-251.1).
@@ -260,6 +284,7 @@ export function useExpenseForm({
       category,
       dirty,
       amountMinor,
+      savedAmountMinor,
       payments,
       canSave,
     };
@@ -276,12 +301,6 @@ export function useExpenseForm({
   } = derive(form);
   const group = groups.find((item) => item.id === form.groupId);
   const members = group?.members ?? [];
-  const financialLocked =
-    groupLocked &&
-    [...expense.payments, ...expense.shares].some(
-      (share) => !members.some((member) => member.id === share.participant),
-    );
-
   const memberName = (member: GroupMember) =>
     member.name + (member.userId === identity.userId ? ' (You)' : '');
   // A payer's name on the form. One who left the group while New Expense was open is
@@ -492,10 +511,13 @@ export function useExpenseForm({
       closingRef.current ||
       savingRef.current ||
       !latest.canSave ||
-      latest.amountMinor === undefined
+      latest.savedAmountMinor === undefined
     )
       return;
-    const paid = latest.payments;
+    // A payer who pays 0 is not stored (LEDGER-54.2). Locked money is kept as it is stored.
+    const paid = (financialLocked ? expense.payments : latest.payments!).filter(
+      (payment) => payment.amountMinor !== 0,
+    );
     savingRef.current = true;
     setSaving(true);
     try {
@@ -515,7 +537,7 @@ export function useExpenseForm({
         identity,
         {
           title: draft.title,
-          amountMinor: latest.amountMinor,
+          amountMinor: latest.savedAmountMinor,
           currency: initial.currency,
           date: draft.date,
           categoryId,
@@ -525,8 +547,7 @@ export function useExpenseForm({
         draft.split
           ? {
               groupId: draft.groupId!,
-              // A payer who pays 0 is not stored (LEDGER-54.2).
-              payments: paid!.filter((payment) => payment.amountMinor !== 0),
+              payments: paid,
               participants: draft.participants,
             }
           : undefined,

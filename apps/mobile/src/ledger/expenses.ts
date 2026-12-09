@@ -440,9 +440,11 @@ export async function saveExpense(
       );
       const locked =
         existing?.spaceId === spaceId &&
-        [...existing.payments, ...existing.shares].some(
-          (share) => !current.has(share.participant),
-        );
+        // A stored payment of 0 makes nobody a payer (LEDGER-55.2, LEDGER-60.2).
+        [
+          ...existing.payments.filter((payment) => payment.amountMinor !== 0),
+          ...existing.shares,
+        ].some((share) => !current.has(share.participant));
       if (locked) {
         amountMinor = existing.amountMinor;
         payments = existing.payments;
@@ -499,15 +501,21 @@ export async function saveExpense(
       delete units.trashed;
       if (keepCategory) delete units.category;
       if (!currentMembers) delete units.money;
-      // A stored payment of 0 is no payer on the form: payments that differ from the
-      // stored ones only in those are the stored ones (LEDGER-56.3).
-      else if (
-        sameShares(
-          payments,
-          before!.payments.filter((payment) => payment.amountMinor !== 0),
+      else {
+        // A stored payment of 0 is no payer on the form. When the form's money differs
+        // from the stored money only in those, it has not changed, and the stored money
+        // stays; once anything else of it changed, the payments are written without
+        // them, on the phone and in the event alike (LEDGER-56.3).
+        const stored = { ...units.money!, payments: before!.payments };
+        if (
+          sameShares(
+            payments,
+            before!.payments.filter((payment) => payment.amountMinor !== 0),
+          ) &&
+          !('money' in changedUnits({ money: stored }, since))
         )
-      )
-        units.money = { ...units.money!, payments: before!.payments };
+          units.money = stored;
+      }
       const changed = changedUnits(units, since);
       // The money stays as it is stored, whoever pays and shares it now.
       if (!('money' in changed)) currentMembers = undefined;

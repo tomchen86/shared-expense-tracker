@@ -25,6 +25,7 @@ import {
   type ExpenseFormProps,
 } from './use-expense-form';
 import { PayerFields } from './payer-fields';
+import { usePayerCursor } from './use-payer-cursor';
 import { fontSizes } from '../ui/sizes';
 
 export function NewExpenseScreen() {
@@ -242,6 +243,7 @@ function SplitSection({
   editor: ExpenseFormEditor;
 }) {
   const colors = useThemeColors();
+  const cursor = usePayerCursor();
   const splitCount = form.participants.length;
   const memberOptions = members.map((member) => ({
     id: member.id,
@@ -279,27 +281,34 @@ function SplitSection({
           />
           {group && (
             <>
-              <MenuField
-                multiple
-                title="Who Paid?"
-                label="Paid by"
-                value={
-                  payers.length === 0
-                    ? 'not selected'
-                    : payers.length > 2
-                      ? `${payers.length} people`
-                      : payers.map((payer) => payer.name).join(' and ')
-                }
-                disabled={saving || financialLocked}
-                options={memberOptions}
-                selected={payers.map((payer) => payer.id)}
-                onSelect={togglePayer}
-              />
+              {/* A touch on the row opens the list; presses in an open menu reach no view. */}
+              <View onTouchStart={cursor.opening}>
+                <MenuField
+                  multiple
+                  title="Who Paid?"
+                  label="Paid by"
+                  value={
+                    payers.length === 0
+                      ? 'not selected'
+                      : payers.length > 2
+                        ? `${payers.length} people`
+                        : payers.map((payer) => payer.name).join(' and ')
+                  }
+                  disabled={saving || financialLocked}
+                  options={memberOptions}
+                  selected={payers.map((payer) => payer.id)}
+                  onSelect={(id) => {
+                    cursor.pressing();
+                    togglePayer(id);
+                  }}
+                />
+              </View>
               {payers.length > 1 && (
                 <PayerFields
                   payers={payers}
                   notice={paidNotice}
                   disabled={saving || financialLocked}
+                  cursor={cursor}
                   onChange={changePaid}
                 />
               )}
