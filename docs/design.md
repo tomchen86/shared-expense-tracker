@@ -61,12 +61,13 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 | `SegmentedControl` | 系統（SwiftUI） | 未定 | |
 | `AppearancePicker` | 系統（SwiftUI） | 未定 | SHELL-27.2 |
 | `AddButton` | 自己畫，底是 `GlassSurface` | Reminders 裡一個空的列表（26.5） | SHELL-41.1、SHELL-42.1、SHELL-44.1、SHELL-45.1 |
-| `SwipeAction` | 自己畫 | 未定 | SHELL-69.1、SHELL-70.1 |
+| `SwipeAction` | 自己畫 | 未定 | SHELL-69.1、SHELL-70.1、SHELL-74.1 |
 | `InviteAction` | React Native 的 `Button` | 未定 | |
-| `GroupedSection` | 自己畫 | Settings 的首頁的區塊（26.5） | SHELL-35.1、SHELL-36.1 |
+| `GroupedSection`、`OpaqueSection` | 自己畫 | Settings 的首頁的區塊（26.5） | SHELL-74.1、SHELL-75.2；在 sheet 裡 SHELL-36.1 |
 | `GlassSurface` | 系統 | 未定 | SHELL-36.1 |
 | `FadeText` | 自己畫 | 沒有：原廠顯示「…」 | SHELL-68.1 |
 | `CategoryChart` | 自己畫 | 未定 | |
+| `CategoryEmoji` | 系統的 emoji 字 | 未定 | LEDGER-33.5、CATEGORIES-63.2 |
 | `QrCode` | 自己畫 | 未定 | |
 
 ## 因為需求而和原廠不同的地方
@@ -75,7 +76,7 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 
 | 我們 | 原廠 | 需求 |
 | --- | --- | --- |
-| Settings 根畫面的 PROFILE 和 APP 區塊用毛玻璃；「降低透明度」開著時是不透明的顏色 | Settings 的區塊是不透明的顏色 | SHELL-35.1、SHELL-36.1 |
+| 不在 sheet 裡的卡片和區塊的外框有一條 1 pt、光從上面來的邊 | Settings 的區塊沒有邊 | SHELL-75.2 |
 | + 按鈕在畫面底部的正中間 | Reminders 放在右下角，Contacts 放在底部搜尋列的旁邊，Calendar 放在上方的工具列 | SHELL-41.1 |
 | Sheet 的初始高度貼合內容 | Calendar 的 New Event 一打開就是整個高度 | SHELL-66.2 |
 | 只佔一行、放不下的文字在尾端漸層消失 | 顯示「…」 | SHELL-68.1 |

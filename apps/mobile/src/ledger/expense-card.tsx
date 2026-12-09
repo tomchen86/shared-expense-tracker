@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { formatCurrency } from '@shared-expense/domain';
-import { CategoryTile } from '../ui/category-icon';
+import { CategoryEmoji } from '../ui/category-emoji';
 import { FadeText } from '../ui/fade-text';
 import { GroupedSection } from '../ui/grouped-section';
 import { materialSymbolFrame } from '../ui/material-symbol-frame';
@@ -11,7 +11,7 @@ import { useDisplayLocale } from '../ui/use-display-locale';
 import { formatExpenseDate } from './format-date';
 import { POSSIBLE_DUPLICATE, REPLACED, ReviewIcon } from './review-mark';
 import type { ExpenseView } from './use-expenses';
-import { fontSizes } from '../ui/sizes';
+import { circle, fontSizes } from '../ui/sizes';
 
 /** What an expense's details call the participant: by name as it is now, and yours with " (You)" (LEDGER-66.3). */
 export function participantName(
@@ -83,10 +83,7 @@ export function ExpenseCard({
           pressed && { backgroundColor: colors.pressedSurface },
         ]}
       >
-        <CategoryTile
-          name={expense.category.name}
-          color={expense.category.color}
-        />
+        <CategoryEmoji name={expense.category.name} />
         <View style={styles.lines}>
           <View style={styles.main}>
             <View style={styles.titleBox}>
@@ -112,6 +109,11 @@ export function ExpenseCard({
             </Text>
           </View>
           <View style={styles.category}>
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={[styles.dot, { backgroundColor: expense.category.color }]}
+            />
             <FadeText
               containerStyle={styles.shrinks}
               style={[styles.detail, { color: colors.textMuted }]}
@@ -177,6 +179,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
+  // The category's color, which does not grow with the text (LEDGER-33.5).
+  dot: circle(12),
   shrinks: { flexShrink: 1 },
   gap: { flexGrow: 1, minWidth: 4 },
   detail: { fontSize: fontSizes.cardDetail },

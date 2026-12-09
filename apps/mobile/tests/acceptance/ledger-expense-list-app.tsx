@@ -167,14 +167,21 @@ export function expectOneFadingLine(text: HostView) {
   expect(text.props.ellipsizeMode).toBe('clip');
 }
 
-/** The lines of text shown inside `root`, top to bottom. */
+/** One or more emoji and nothing else: a pictograph, with the U+FE0F that asks for its emoji form. */
+const ONLY_EMOJI = /^(?:\p{Extended_Pictographic}\uFE0F?)+$/u;
+
+/**
+ * The lines of text shown inside `root`, top to bottom. A text of emoji alone, such as a
+ * card's category emoji (LEDGER-33.5), is not a line: `emojiIn` reads those.
+ */
 export const linesIn = (root: HostView) =>
   root
     .queryAll(
       (view) =>
         String(view.type) === 'Text' &&
         !insideText(view, root) &&
-        !isInvisible(view),
+        !isInvisible(view) &&
+        !ONLY_EMOJI.test(textOf(view)),
       { includeSelf: true },
     )
     .flatMap((view) => textOf(view).split('\n'))
@@ -356,10 +363,11 @@ export const colorDots = (root: HostView) =>
 /** The colors of the color dots inside `root`, top to bottom. */
 export const dotColors = (root: HostView) => colorDots(root).map(backgroundOf);
 
-// The category tile of a card (LEDGER-33.4): the one view of the card filled with a palette
-// color, which colorDots and dotColors find, with the category's icon inside it.
+// A card's category (LEDGER-33.5): its emoji (CATEGORIES-63.2) at the card's left, with no fill
+// of its own, and a dot in the category's color before the category's name, which colorDots and
+// dotColors find.
 
-/** Whether `view` is in a category tile inside `root`: a view around it is filled with a palette color. */
+/** Whether `view` is in a view inside `root` filled with a palette color. */
 function inTile(view: HostView, root: HostView) {
   for (
     let node: HostView | null = view;
@@ -370,35 +378,115 @@ function inTile(view: HostView, root: HostView) {
   return false;
 }
 
-/** The icons inside the category tiles in `root`, top to bottom, by their name on `platform`. */
-export const tileIcons = (
-  root: HostView,
-  platform: 'ios' | 'android' = 'ios',
-) => iconsIn(root, platform).filter(({ view }) => inTile(view, root));
-
-/** The icons `root` draws outside its category tiles, such as a card's clock and marks. */
+/** The icons `root` draws outside any view filled with a palette color, such as a card's clock and marks. */
 export const iconsBesideTile = (root: HostView, platform: 'ios' | 'android') =>
   iconsIn(root, platform).filter(({ view }) => !inTile(view, root));
 
-/** The names of the icons `root` draws outside its category tiles. */
+/** The names of the icons `root` draws outside any view filled with a palette color. */
 export const iconNamesBesideTile = (
   root: HostView,
   platform: 'ios' | 'android',
 ) => iconsBesideTile(root, platform).map(({ name }) => name);
 
+/** The texts inside `root` that draw only emoji where they can be seen, top to bottom. */
+export const emojiTexts = (root: HostView) =>
+  root
+    .queryAll(
+      (view) =>
+        String(view.type) === 'Text' &&
+        !insideText(view, root) &&
+        ONLY_EMOJI.test(textOf(view)),
+    )
+    .filter((view) => !isInvisible(view));
+
+/** The emoji of each default category (CATEGORIES-63.2). */
+export const DEFAULT_CATEGORY_EMOJI: [string, string][] = [
+  ['Food & Dining', '🍽️'],
+  ['Transportation', '🚗'],
+  ['Shopping', '🛍️'],
+  ['Entertainment', '🎟️'],
+  ['Bills & Utilities', '⚡️'],
+  ['Health', '💊'],
+  ['Travel', '✈️'],
+  ['Other', '🏷️'],
+  ['Uncategorized', '🏷️'],
+];
+
+/** The emoji drawn inside `root`, top to bottom, exactly as written, U+FE0F included. */
+export const emojiIn = (root: HostView) => emojiTexts(root).map(textOf);
+
 /**
- * The side an icon is drawn at, in points, at the text size `textSize`. On iOS a symbol
- * fills its frame, and is `size` points without one. On Android a symbol is a glyph of
- * `size` that grows with the text by itself, and an image is as wide as its style says.
+ * The size in points an emoji text is drawn at, at the text size `textSize`: its font size, grown
+ * with the text unless it does not scale, up to its largest multiplier when it has one.
  */
-export function drawnSide(
-  icon: ReturnType<typeof iconsIn>[number],
-  platform: 'ios' | 'android',
-  textSize: number,
-) {
-  if (!icon.glyph) return icon.frame;
-  if (platform === 'android') return (icon.size as number) * textSize;
-  return typeof icon.frame === 'number' ? icon.frame : icon.size;
+export function drawnFontSize(text: HostView, textSize: number) {
+  const fontSize = Number(StyleSheet.flatten(text.props.style)?.fontSize);
+  if (text.props.allowFontScaling === false) return fontSize;
+  const most = Number(text.props.maxFontSizeMultiplier ?? 0);
+  return fontSize * (most >= 1 ? Math.min(textSize, most) : textSize);
+}
+
+/**
+ * Android 14's font scaling, from AOSP's `FontScaleConverterFactory`: at each text size, the
+ * size in dp that a text of each size in sp is drawn at. It grows large text less than small
+ * text, so a size the app works out as fontSize × the text size, drawn without the system's
+ * scaling, comes out larger than text the system scales.
+ */
+const ANDROID_14_SCALING: Record<number, { sp: number[]; dp: number[] }> = {
+  1.5: {
+    sp: [8, 10, 12, 14, 18, 20, 24, 30, 100],
+    dp: [12, 15, 18, 22, 24, 26, 28, 30, 100],
+  },
+  2: {
+    sp: [8, 10, 12, 14, 18, 20, 24, 30, 100],
+    dp: [16, 20, 24, 26, 30, 34, 36, 38, 100],
+  },
+};
+
+/** The size in dp that Android 14 draws text of `sp` at, at the text size `textSize`. */
+function android14Dp(sp: number, textSize: number) {
+  if (textSize === 1) return sp;
+  const scaling = ANDROID_14_SCALING[textSize];
+  if (scaling === undefined) throw new Error(`No scaling for ${textSize}`);
+  const at = scaling.sp.findIndex((size) => size >= sp);
+  if (scaling.sp[at] === sp) return scaling.dp[at];
+  const [from, to] = [at - 1, at];
+  const part = (sp - scaling.sp[from]) / (scaling.sp[to] - scaling.sp[from]);
+  return scaling.dp[from] + part * (scaling.dp[to] - scaling.dp[from]);
+}
+
+/**
+ * The size in dp an emoji text is drawn at on Android 14, at the text size `textSize`, as React
+ * Native draws a font size: scaled by the system, unless it does not scale, and no larger than
+ * its largest multiplier times its size when it has one.
+ */
+export function drawnFontSizeOnAndroid14(text: HostView, textSize: number) {
+  const fontSize = Number(StyleSheet.flatten(text.props.style)?.fontSize);
+  if (text.props.allowFontScaling === false) return fontSize;
+  const most = Number(text.props.maxFontSizeMultiplier ?? 0);
+  const scaled = android14Dp(fontSize, textSize);
+  return most >= 1 ? Math.min(scaled, fontSize * most) : scaled;
+}
+
+/** The fills drawn between `view` and `root`, `view` included and `root` not: what `view` sits on inside `root`. */
+export function fillsAround(view: HostView | undefined, root: HostView) {
+  if (view === undefined) throw new Error('No view to look around');
+  const fills: unknown[] = [];
+  for (
+    let node: HostView | null = view;
+    node && node !== root;
+    node = node.parent
+  ) {
+    const fill = StyleSheet.flatten(node.props.style)?.backgroundColor;
+    if (fill != null && fill !== 'transparent') fills.push(fill);
+  }
+  return fills;
+}
+
+/** Whether a view is round: a square whose corners are rounded by half its side. */
+export function isRound(view: HostView) {
+  const { width, borderRadius } = StyleSheet.flatten(view.props.style) ?? {};
+  return typeof width === 'number' && Number(borderRadius) >= width / 2;
 }
 
 /** The side of a square view in points: its width, which is also its height. */

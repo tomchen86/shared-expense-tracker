@@ -1,0 +1,145 @@
+import { StyleSheet, Text } from 'react-native';
+import { fontSizes } from './sizes';
+import { useThemeColors } from './theme';
+
+/** An English keyword that must also end its word: the letter after it is no English letter. */
+const whole = (word: string) => ({ word, whole: true as const });
+
+type Keyword = string | { word: string; whole: true };
+
+// CATEGORIES-63.2, top to bottom: the first row with a keyword in the name gives its emoji,
+// written with the U+FE0F the requirement writes.
+const ROWS: [Keyword[], string][] = [
+  [['coffee', 'cafe', 'café', '咖啡'], '\u2615\uFE0F'],
+  [['grocer', 'supermarket', '買菜', '超市', '菜市'], '\u{1F6D2}'],
+  [
+    [
+      'food',
+      'dining',
+      'restaurant',
+      'meal',
+      'lunch',
+      'dinner',
+      'breakfast',
+      '餐',
+      '食',
+      '飯',
+    ],
+    '\u{1F37D}\uFE0F',
+  ],
+  [['fuel', 'petrol', 'parking', '加油', '停車'], '\u26FD\uFE0F'],
+  [
+    [
+      'transport',
+      'taxi',
+      'uber',
+      'commute',
+      whole('car'),
+      whole('cars'),
+      '交通',
+      '捷運',
+      '計程車',
+      '公車',
+      '高鐵',
+    ],
+    '\u{1F697}',
+  ],
+  [
+    [
+      'travel',
+      'trip',
+      'flight',
+      'hotel',
+      'vacation',
+      'holiday',
+      '旅',
+      '機票',
+      '住宿',
+    ],
+    '\u2708\uFE0F',
+  ],
+  [['rent', 'home', 'house', '房', '家'], '\u{1F3E0}'],
+  [
+    ['bill', 'utilit', 'electric', 'internet', '帳單', '水電', '電費', '網路'],
+    '\u26A1\uFE0F',
+  ],
+  [['shop', 'cloth', '購物', '衣'], '\u{1F6CD}\uFE0F'],
+  [
+    ['entertain', 'movie', 'cinema', 'game', 'music', '娛樂', '電影', '遊戲'],
+    '\u{1F39F}\uFE0F',
+  ],
+  [['health', 'medic', 'doctor', 'pharmac', '醫', '藥', '健康'], '\u{1F48A}'],
+  [['sport', 'gym', 'fitness', '運動', '健身'], '\u{1F3C3}'],
+  [['gift', 'present', '禮'], '\u{1F381}'],
+  [
+    [
+      whole('pet'),
+      whole('pets'),
+      whole('dog'),
+      whole('dogs'),
+      whole('cat'),
+      whole('cats'),
+      '寵物',
+    ],
+    '\u{1F43E}',
+  ],
+  [['educat', 'school', 'book', 'course', 'tuition', '學', '書'], '\u{1F4DA}'],
+];
+
+const TAG = '\u{1F3F7}\uFE0F';
+
+const isEnglishLetter = (character: string | undefined) =>
+  character !== undefined && /^[a-z]$/i.test(character);
+
+/** Whether `keyword` is in `name`: an English one at a word's start (and end, if whole), a Chinese one anywhere. */
+function hasKeyword(name: string, keyword: Keyword) {
+  const { word, whole: ends } =
+    typeof keyword === 'string' ? { word: keyword, whole: false } : keyword;
+  const english = isEnglishLetter(word[0]);
+  for (let at = name.indexOf(word); at !== -1; at = name.indexOf(word, at + 1))
+    if (
+      !english ||
+      (!isEnglishLetter(name[at - 1]) &&
+        !(ends && isEnglishLetter(name[at + word.length])))
+    )
+      return true;
+  return false;
+}
+
+/** The emoji of a category, worked out from its name as it is now (CATEGORIES-63.2). */
+export function categoryEmoji(name: string): string {
+  const lower = name.toLowerCase();
+  return (
+    ROWS.find(([keywords]) =>
+      keywords.some((keyword) => hasKeyword(lower, keyword)),
+    )?.[1] ?? TAG
+  );
+}
+
+// The system grows the emoji with the text, up to twice its size: on iOS by the text size, on
+// Android as it grows the card's other text, large text less than small (LEDGER-33.5).
+const LARGEST_SCALE = 2;
+
+/**
+ * A category's emoji, on no fill of its own. A screen reader skips it: the category's name is
+ * read beside it.
+ */
+export function CategoryEmoji({ name }: { name: string }) {
+  const colors = useThemeColors();
+  return (
+    <Text
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      maxFontSizeMultiplier={LARGEST_SCALE}
+      // An emoji draws its own colors; the text color is there for every text to have one.
+      style={[styles.emoji, { color: colors.text }]}
+    >
+      {categoryEmoji(name)}
+    </Text>
+  );
+}
+
+const styles = StyleSheet.create({
+  emoji: { fontSize: fontSizes.cardEmoji },
+});

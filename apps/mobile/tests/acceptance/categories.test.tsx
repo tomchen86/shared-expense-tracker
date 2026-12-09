@@ -38,9 +38,12 @@ import {
 } from './ledger-expense-app';
 import {
   backgroundBehind,
+  cardLook,
   colorsInBoth,
   fakePhoneAppearance,
   fixedColors,
+  IOS_CARD,
+  outline,
   sectionOf,
   switchPhoneTo,
   textsWithoutColor,
@@ -2616,4 +2619,23 @@ test('[SHELL-34.1] colors New Category with colors that follow the appearance on
   expect(screen.getByText(ALL_COLORS_USED)).toBeOnTheScreen();
 
   expect(await notFollowing(categoryForm)).toEqual(FOLLOWS);
+});
+
+// Sections on iOS (SHELL-74.1)
+
+test('[SHELL-74.1] draws the CATEGORIES and ARCHIVED sections of Manage Categories opened from Settings opaque on the grouped page, with 26-pt continuous corners and no blur, glass or shadow', async () => {
+  running = await openManageCategories();
+  await spendOn('Health');
+
+  await archive('Health');
+
+  const on = categoriesScreen();
+  const active = within(on).getAllByText('Food & Dining')[0];
+  const archived = restoreButton('Health');
+  const categoriesHeader = within(on).getByText('CATEGORIES');
+  const archivedHeading = within(on).getByText('ARCHIVED');
+  expect([
+    outline(cardLook(active, sectionOf(active, categoriesHeader))),
+    outline(cardLook(archived, sectionOf(archived, archivedHeading))),
+  ]).toEqual([IOS_CARD, IOS_CARD]);
 });

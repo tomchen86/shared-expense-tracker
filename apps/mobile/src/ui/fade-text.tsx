@@ -1,19 +1,13 @@
-import { useRef, useState, type ComponentType, type ReactElement } from 'react';
+import { useRef, useState } from 'react';
 import {
   StyleSheet,
   Text,
   View,
   type StyleProp,
   type TextStyle,
-  type ViewProps,
   type ViewStyle,
 } from 'react-native';
-import UntypedMaskedView from '@react-native-masked-view/masked-view';
-
-// Its types look for React's beside the package, where pnpm has none.
-const MaskedView = UntypedMaskedView as unknown as ComponentType<
-  ViewProps & { maskElement: ReactElement }
->;
+import { MaskedView } from './masked-view';
 
 /**
  * One line of text whose end fades out, instead of ending in "…", when it does not fit. With
