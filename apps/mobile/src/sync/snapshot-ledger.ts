@@ -164,10 +164,15 @@ async function applyExpenses(
   );
 }
 
+/** An expense's store does not count: it is no change to the stored expense (SYNC-125.3). */
 function lastChangeMs(record: SyncRecord) {
   return (
     record.deleted?.ms ??
-    Math.max(...Object.values(record.units).map((unit) => unit.stamp.ms))
+    Math.max(
+      ...Object.entries(record.units)
+        .filter(([name]) => name !== 'store')
+        .map(([, unit]) => unit.stamp.ms),
+    )
   );
 }
 

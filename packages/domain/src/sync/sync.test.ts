@@ -144,3 +144,50 @@ test('invite links with the same stamp converge by expiry, then secret', () => {
   expect(sameSyncUnitValue('link', first, { ...first })).toBe(true);
   expect(sameSyncUnitValue('link', second, third)).toBe(false);
 });
+
+test('a split whose rest is no object, or whose kind does not go with its fields, is refused for its structure', () => {
+  const people = ['blake', 'casey'];
+  const money = (rest: unknown) => ({
+    amountMinor: 100,
+    currency: 'USD',
+    payments: [{ participant: 'blake', amountMinor: 100 }],
+    shares: [{ participant: 'casey', amountMinor: 100 }],
+    split: { way: 'item', participants: people, rows: [], rest },
+  });
+  const verdict = (rest: unknown) =>
+    checkSyncEvent(
+      {
+        version: 1,
+        stamp,
+        type: 'expense',
+        id: 'dinner',
+        units: { money: { value: money(rest) } },
+      },
+      null,
+    ).status;
+  const percentages = people.map((participant) => ({
+    participant,
+    percentage: 50,
+  }));
+
+  expect(verdict({ kind: 'equally', participants: [] })).toBe('valid');
+  expect(verdict({ kind: 'percentage', percentages })).toBe('valid');
+  for (const rest of [
+    null,
+    7,
+    'equally',
+    [],
+    { kind: 'percentage', participants: [] },
+    { kind: 'proportional', participants: [] },
+    { kind: 'equally', percentages },
+    { kind: 'equally' },
+    { kind: 'percentage', percentages: 'half each' },
+  ]) {
+    expect(verdict(rest)).toBe('refused');
+  }
+  // Two proportional rests are the same rest.
+  const proportional = money({ kind: 'proportional' });
+  expect(sameSyncUnitValue('money', proportional, parsed(proportional))).toBe(
+    true,
+  );
+});
