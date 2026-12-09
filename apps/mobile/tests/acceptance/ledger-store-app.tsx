@@ -29,7 +29,7 @@ import {
 } from './group-details-app';
 import { settle } from './shell-appearance-app';
 
-// The store of an expense (LEDGER-252.1 to LEDGER-265.1). The Store row is a system
+// The store of an expense (LEDGER-252.2 to LEDGER-265.1). The Store row is a system
 // menu on iOS, as the form's other lists are (LEDGER-100.3): the tests read what the
 // form gives its ui/ MenuField and choose as the menu does (ledger-expense-app). The
 // Store sheet's search field is a text field in the sheet's content, not a system
@@ -392,4 +392,131 @@ export async function pressDetailStore(on?: HostView) {
   await waitFor(() => expect(openedUrls().length).toBe(before + 1));
   await settle();
   return openedUrls()[before];
+}
+
+// Android: the Store row opens a sheet, and Search Stores… the Store sheet, each a
+// Modal under a Store header (LEDGER-273.1 to LEDGER-275.1). The search field and the
+// details are found as on iOS.
+
+/** The form's Store row on Android, its button, if the form has one. */
+export const androidStoreRow = (): HostView | null =>
+  inForm().queryByRole('button', { name: /^Store, / });
+
+/** The open sheets titled Store on Android: the Modal around each Store header. */
+function androidStoreSheets(): HostView[] {
+  return screen.queryAllByRole('header', { name: 'Store' }).map((header) => {
+    for (let outer = header.parent; outer; outer = outer.parent)
+      if (String(outer.type) === 'Modal') return outer;
+    throw new Error('A Store header outside a sheet');
+  });
+}
+
+const hasSearchField = (sheet: HostView) =>
+  within(sheet).queryByLabelText(SEARCH_FIELD) !== null;
+
+/** The open sheet of the Store row on Android, the Store menu. */
+export const androidStoreMenu = () =>
+  androidStoreSheets().find((sheet) => !hasSearchField(sheet));
+
+/** The open Store sheet on Android, with its search field. */
+export const androidStoreSearch = () =>
+  androidStoreSheets().find(hasSearchField);
+
+function sheetOrThrow(sheet: HostView | undefined, what: string) {
+  if (sheet === undefined) throw new Error(`The ${what} is not open`);
+  return sheet;
+}
+
+/** The buttons of `sheet` under its bar, top to bottom, as [name, selected]. */
+function rowsOf(sheet: HostView) {
+  return within(sheet)
+    .queryAllByRole('button')
+    .filter((button) => !BAR_BUTTONS.includes(nameOf(button)))
+    .map(
+      (button) =>
+        [
+          nameOf(button),
+          button.props.accessibilityState?.selected === true,
+        ] as const,
+    );
+}
+
+/** The names of the buttons on the bar of `sheet`. */
+export const androidBarButtons = (sheet: HostView) =>
+  within(sheet)
+    .queryAllByRole('button')
+    .map(nameOf)
+    .filter((name) => BAR_BUTTONS.includes(name));
+
+/** Presses the Store row on Android and waits for its sheet. */
+export async function openAndroidStoreMenu() {
+  const row = androidStoreRow();
+  if (row === null) throw new Error('The form has no Store row');
+  await fireEvent.press(row);
+  await waitFor(() => expect(androidStoreMenu()).toBeDefined());
+  await settle();
+}
+
+/** The Store menu's rows on Android, top to bottom, as [name, selected]. */
+export const androidStoreMenuRows = () =>
+  rowsOf(sheetOrThrow(androidStoreMenu(), 'Store menu'));
+
+/** Presses the button named `name` in the Store menu on Android, and waits for the menu to close. */
+export async function pressInAndroidStoreMenu(name: string) {
+  const menu = sheetOrThrow(androidStoreMenu(), 'Store menu');
+  await fireEvent.press(within(menu).getByRole('button', { name }));
+  await waitFor(() => expect(androidStoreMenu()).toBeUndefined());
+  await settle();
+}
+
+/** Chooses Search Stores… in the Store menu on Android and waits for the Store sheet. */
+export async function openAndroidStoreSearch() {
+  await openAndroidStoreMenu();
+  await pressInAndroidStoreMenu(SEARCH_STORES);
+  await waitFor(() => expect(androidStoreSearch()).toBeDefined());
+  await settle();
+}
+
+/** The Store sheet's buttons under the search field on Android, top to bottom, by name. */
+export const androidStoreChoices = () =>
+  rowsOf(sheetOrThrow(androidStoreSearch(), 'Store sheet')).map(
+    ([name]) => name,
+  );
+
+/** Presses Done on the Store sheet on Android, and waits for it to close. */
+export async function pressAndroidDone() {
+  const sheet = sheetOrThrow(androidStoreSearch(), 'Store sheet');
+  await fireEvent.press(within(sheet).getByRole('button', { name: 'Done' }));
+  await waitFor(() => expect(androidStoreSearch()).toBeUndefined());
+  await settle();
+}
+
+/**
+ * Presses Android's back button on `sheet`. A sheet drawn in a Modal hears it as a
+ * request to close, which Jest's hardwareBackPress never sends.
+ */
+export async function pressBackOnSheet(sheet: HostView) {
+  await act(async () => {
+    await fireEvent(sheet, 'requestClose');
+  });
+  await settle();
+}
+
+/** Chooses a store named `name`, typed in the Store sheet, on Android. */
+export async function chooseAndroidStore(name: string) {
+  await openAndroidStoreSearch();
+  await typeInSearch(name);
+  await pressAndroidDone();
+}
+
+/** Adds an expense through New Expense on Android at a store named `name`: Coffee run for 8.75 unless `input` says otherwise. */
+export async function addAndroidExpenseAt(
+  name: string,
+  input: ExpenseInput = {},
+) {
+  await openNewExpense();
+  await fillForm({ amount: '8.75', title: 'Coffee run', ...input });
+  await chooseAndroidStore(name);
+  await press('Add');
+  await expectFormClosed();
 }
