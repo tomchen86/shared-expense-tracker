@@ -11,6 +11,10 @@ import {
   ScreenStackItem,
   type HeaderBarButtonItem,
 } from 'react-native-screens';
+import {
+  contentUnderSheetTitle,
+  formScrollInsetAdjustment,
+} from './form-presentation';
 import type { HeaderAction } from './header-actions';
 import type { SheetProps } from './sheet';
 import { SheetLookProvider } from './sheet-look';
@@ -56,11 +60,15 @@ function SheetScreen({
   const colors = useThemeColors();
   const availableHeight = height - insets.top;
   const requiredHeight = contentHeight + headerHeight + insets.bottom;
-  // RNS sizes a modal's native scroll view to the sheet, while its origin stays
-  // below the header. Reserve that overrun when the sheet is shorter than its
-  // content so the last row can scroll above the header and bottom safe area.
+  // RNS sizes a modal's native scroll view to the sheet. Where the content stops under the title
+  // row, the scroll view's origin stays below the header, so it runs past the sheet's visible
+  // bottom by the header's height: reserve that overrun and the bottom safe area when the sheet is
+  // shorter than its content, so the last row can scroll above them. Under a transparent title the
+  // frame is the sheet's, and the system's inset keeps the end above the bottom edge.
   const scrollEndSpace =
-    requiredHeight > availableHeight ? headerHeight + insets.bottom : 0;
+    requiredHeight > availableHeight && !contentUnderSheetTitle
+      ? headerHeight + insets.bottom
+      : 0;
   return (
     <ScreenStackItem
       {...screen}
@@ -72,6 +80,7 @@ function SheetScreen({
         titleColor: colors.text,
         backgroundColor: 'transparent',
         hideShadow: true,
+        translucent: contentUnderSheetTitle,
       }}
       // Invite can replace its one-line placeholder during presentation. Send
       // each measured height to UIKit even if the first fit is already in use.
@@ -86,7 +95,7 @@ function SheetScreen({
     >
       <ScrollView
         automaticallyAdjustKeyboardInsets
-        contentInsetAdjustmentBehavior="never"
+        contentInsetAdjustmentBehavior={formScrollInsetAdjustment}
         keyboardShouldPersistTaps="handled"
         style={{ flexGrow: 0 }}
         contentContainerStyle={{ paddingBottom: scrollEndSpace }}
@@ -100,6 +109,8 @@ function SheetScreen({
           {children}
         </View>
       </ScrollView>
+      {/* The content runs under the title (SHELL-67.4): see TitleSpace in form-presentation. */}
+      {contentUnderSheetTitle && <View style={{ height: headerHeight }} />}
     </ScreenStackItem>
   );
 }

@@ -2,6 +2,10 @@ import { useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  contentUnderSheetTitle,
+  formScrollInsetAdjustment,
+} from './form-presentation';
 import { useReportSheetHeight } from './sheet-look';
 
 export function useSheetScroll(enabled = true) {
@@ -9,13 +13,16 @@ export function useSheetScroll(enabled = true) {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const [contentHeight, setContentHeight] = useState(0);
-  // The native sheet's scroll frame extends past its visible bottom by its
-  // header height. Add scrollable space only when the content needs scrolling.
+  // Where the content stops under the title row, the native sheet's scroll frame starts there and
+  // extends past its visible bottom by its header height. Add scrollable space only when the
+  // content needs scrolling. Under a transparent title, the frame is the sheet's and the system's
+  // inset keeps the end above the bottom edge.
   const overflowing =
     enabled &&
     contentHeight + headerHeight + insets.bottom > height - insets.top;
-  const bottomPadding = overflowing ? headerHeight + insets.bottom : 0;
-  // Opened at full height, the sheet is the system's opaque one (SHELL-67.3).
+  const bottomPadding =
+    overflowing && !contentUnderSheetTitle ? headerHeight + insets.bottom : 0;
+  // Opened at full height, the sheet is the system's opaque one (SHELL-67.4).
   useReportSheetHeight(overflowing);
   return {
     screenOptions: enabled
@@ -27,7 +34,7 @@ export function useSheetScroll(enabled = true) {
       : {},
     scrollProps: {
       contentInsetAdjustmentBehavior: enabled
-        ? ('never' as const)
+        ? formScrollInsetAdjustment
         : ('automatic' as const),
       onContentSizeChange: (_width: number, size: number) =>
         setContentHeight(size - bottomPadding),

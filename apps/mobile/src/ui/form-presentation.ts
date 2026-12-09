@@ -7,3 +7,6 @@ export const formPresentation = {
 export const formScrollInsetAdjustment = 'automatic' as const;
 
 export const sheetLayout = undefined;
+
+/** Android's sheets are full screens with the header above their content. */
+export const contentUnderSheetTitle = false;

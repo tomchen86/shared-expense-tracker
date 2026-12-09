@@ -8,7 +8,7 @@ import {
 import { useReduceTransparency } from './reduce-transparency';
 
 /**
- * How an iOS sheet draws (SHELL-67.3): the system's glass while it is shorter than the available
+ * How an iOS sheet draws (SHELL-67.4): the system's glass while it is shorter than the available
  * height, the system's opaque sheet at full height or with Reduce Transparency on (SHELL-36.1).
  */
 export type SheetLook = 'glass' | 'opaque';

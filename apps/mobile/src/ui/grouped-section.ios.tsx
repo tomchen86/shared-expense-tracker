@@ -17,7 +17,7 @@ export function GroupedSection({ children, style }: GroupedSectionProps) {
   const inSheet = useSheetLook() !== undefined;
 
   // In a sheet, rows are the system list's rows there, with no glass of their own: the faint grey
-  // over a glass sheet, the opaque row on an opaque one (SHELL-67.3).
+  // over a glass sheet, the opaque row on an opaque one (SHELL-67.4).
   if (inSheet || reduceTransparency) {
     return (
       <View

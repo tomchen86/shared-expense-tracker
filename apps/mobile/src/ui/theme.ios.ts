@@ -25,7 +25,7 @@ const glassRow = DynamicColorIOS({
 });
 
 // On a glass sheet the screen draws no background of its own: the system's glass shows through,
-// as in the system's sheets (SHELL-67.3).
+// as in the system's sheets (SHELL-67.4).
 const GLASS_SHEET_COLORS: ThemeColors = {
   ...IOS_COLORS,
   background: 'transparent',
