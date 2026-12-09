@@ -509,8 +509,10 @@ function insetOf(inside: HostView, around: HostView) {
  * `marker` out to `outer` that paint or clip, inside out, by their corners, with whether each
  * supplies the card's fill and how far it sits inside the next layer out; `frame` is the
  * outermost of them, the card's outline. `opacity` is the product of the opacities from `marker`
- * out to `outer`, and `imagesOnFill` the views from `marker` out to the one that supplies the
- * fill that draw a background image, such as a gradient, over or as the fill.
+ * out to `outer`, and `imagesOnFill` the views that draw a background image, such as a gradient,
+ * as the fill or over it: the views from `marker` out to the one that supplies the fill, and the
+ * views inside that one laid over all of it, as a blur once was. A view inside a masked view is
+ * left out, so an edge drawn as a gradient masked to a thin ring counts as the edge it is.
  */
 export function cardLook(marker: HostView, outer: HostView) {
   const views: HostView[] = [];
@@ -549,7 +551,25 @@ export function cardLook(marker: HostView, outer: HostView) {
       (product, view) => product * Number(styleOf(view).opacity ?? 1),
       1,
     ),
-    imagesOnFill: toFill
+    imagesOnFill: [
+      ...toFill,
+      ...(fillView === undefined
+        ? []
+        : hostViews(fillView).filter((view) => {
+            const style = styleOf(view);
+            let masked = false;
+            for (let up = view.parent; up && up !== fillView; up = up.parent)
+              if (String(up.type) === 'RNCMaskedView') masked = true;
+            return (
+              view !== fillView &&
+              !masked &&
+              style.position === 'absolute' &&
+              (['top', 'left', 'right', 'bottom'] as const).every(
+                (side) => (style[side] ?? style.inset) === 0,
+              )
+            );
+          })),
+    ]
       .filter((view) => styleOf(view).experimental_backgroundImage != null)
       .map(describeView),
     translucent: translucentViews(outer).length,

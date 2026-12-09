@@ -1275,11 +1275,6 @@ WHERE iOS，the mobile app SHALL 讓不在從底部升起的 sheet 裡、app 自
 - **WHEN** 從 Settings 打開 Manage Categories，把有支出的 Health 封存
 - **THEN** CATEGORIES 和 ARCHIVED 區塊和 Settings 根畫面的區塊一樣
 
-#### Scenario: 在 sheet 裡的分類畫面
-
-- **WHEN** 在群組的畫面點 Categories，打開 Group Categories
-- **THEN** 它在從底部升起的 sheet 裡，這條不管它的區塊，所以它的區塊可以和從 Settings 打開的 Manage Categories 不一樣
-
 ### Requirement: SHELL-75.1 (manual) iOS 的卡片和區塊有一條光從上面來的邊
 
 WHERE iOS，the mobile app SHALL 在 SHELL-74.1 的卡片和區塊的外框畫一條 1 pt 寬的邊，看起來光從上面來：淺色外觀時上緣沒有線，和卡片同是系統顏色 secondarySystemGroupedBackground，下緣是系統顏色 opaqueSeparator 的線，左右兩側從上往下約三分之一處開始，漸漸變成下緣的 opaqueSeparator；深色外觀時整圈是 opaqueSeparator，上緣稍亮，是系統顏色 systemGray3，沿兩側往下漸淡，約三分之二處變成整圈的 opaqueSeparator。邊的顏色都是系統顏色，開著「增加對比」時跟著系統變。開著「降低透明度」時樣子不變。卡片往左滑出動作時，邊跟著卡片移動，紅色的動作只在卡片右邊空出來的地方看得到，不從卡片後面或圓角外面透出來。
