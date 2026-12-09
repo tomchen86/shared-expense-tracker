@@ -183,7 +183,7 @@ type KeptStore = Record<(typeof STORE_COLUMNS)[number] | 'id', SqlValue>;
 /**
  * The stores of the group's expenses, each with the stamp the phone keeps with it, also where
  * the store was removed and only the stamp is left (LEDGER-265.1). They were never sent, so
- * joining the group again reads them before it deletes the copy (SHARING-289.2).
+ * joining the group again reads them before it deletes the copy (SHARING-289.4).
  */
 export const readKeptStores = (tx: SqlExecutor, groupId: string) =>
   tx.all<KeptStore>(
@@ -192,7 +192,7 @@ export const readKeptStores = (tx: SqlExecutor, groupId: string) =>
     [groupId],
   );
 
-/** Puts `stores` back on the expenses the snapshot brought with the same IDs (SHARING-289.2). */
+/** Puts `stores` back on the expenses the snapshot brought with the same IDs (SHARING-289.4). */
 export async function restoreKeptStores(
   tx: SqlExecutor,
   groupId: string,
