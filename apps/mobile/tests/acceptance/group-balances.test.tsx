@@ -563,6 +563,36 @@ test("[GROUPS-71.2] lists each member's net, what they paid and their share, the
   await waitFor(() => expect(balancesLines()).toEqual(USD_ROWS));
 });
 
+test('[GROUPS-71.2] counts what each of two payers paid of one expense', async () => {
+  await startWithGroups(BRISBANE);
+  await addGroupExpense({
+    group: 'Brisbane',
+    amount: '100.01',
+    payers: [
+      [YOU, '40.01'],
+      ['Casey', '60'],
+    ],
+    sharers: EVERYONE,
+  });
+  await showGroup('Brisbane');
+
+  await openBalances('Brisbane');
+
+  await waitFor(() =>
+    expect(balancesLines()).toEqual([
+      YOU,
+      'Is Owed $6.67',
+      'Paid $40.01 · Share $33.34',
+      'Casey',
+      'Is Owed $26.66',
+      'Paid $60.00 · Share $33.34',
+      'Blake',
+      'Owes $33.33',
+      'Paid $0.00 · Share $33.33',
+    ]),
+  );
+});
+
 test('[GROUPS-71.2] lists the rows of each currency, sorted by currency code, with every member in each', async () => {
   await startWithGroups(BRISBANE);
   await addSushi();
@@ -944,7 +974,7 @@ async function addSharedDinnerAndTaxi() {
   await addToBrisbane('Taxi', '30.00', 'Casey', EVERYONE);
 }
 
-test("[GROUPS-61.6] leaves an expense in the trash off the group's screen", async () => {
+test("[GROUPS-61.7] leaves an expense in the trash off the group's screen", async () => {
   await startWithGroups(BRISBANE);
   await addSharedDinnerAndTaxi();
   await showGroup('Brisbane');

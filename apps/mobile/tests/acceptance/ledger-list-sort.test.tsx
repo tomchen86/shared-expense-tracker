@@ -437,7 +437,7 @@ test("[LEDGER-121.1] [LEDGER-64.5] sorts the expense list by your share of a gro
   expect(groupCardTitles('Brisbane')).toEqual(['Taxi', 'Dinner']);
 });
 
-test("[GROUPS-61.6] [LEDGER-121.1] lists a group's cards in the order chosen on its screen", async () => {
+test("[GROUPS-61.7] [LEDGER-121.1] lists a group's cards in the order chosen on its screen", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner', '60.00');
   await brisbaneSpends('Taxi', '25.00');
