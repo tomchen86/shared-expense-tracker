@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react-native';
 import { componentsIn, navigationBars, push } from './shell-tabs-app';
 import { settle } from './shell-appearance-app';
-import { nameOf, presentedScreen } from './ledger-expense-app';
+import { nameOf, presentedScreen, pressBack } from './ledger-expense-app';
 import { iconsIn } from './shell-actions-app';
 import { linesIn } from './ledger-expense-list-app';
 import {
@@ -268,13 +268,36 @@ function listSheet(row: RepaymentRow): HostView | undefined {
     return bar;
   }
   const header = screen.queryAllByRole('header', { name: row }).at(-1);
+  // The sheet's header row holds Cancel and the title, and its options are in a
+  // view beside it: climb until the view holds Cancel and another button, as the
+  // expense form's lists do (ledger-group-expense-app).
+  let withCancel: HostView | undefined;
   for (let outer = header?.parent; outer; outer = outer.parent) {
     if (String(outer.type) === 'Modal') return outer;
     if (SCREEN.test(String(outer.type))) break;
-    if (within(outer).queryAllByRole('button').map(nameOf).includes('Cancel'))
-      return outer;
+    const names = within(outer).queryAllByRole('button').map(nameOf);
+    if (!names.includes('Cancel')) continue;
+    if (names.some((name) => name !== 'Cancel')) return outer;
+    withCancel ??= outer;
   }
-  return undefined;
+  return withCancel;
+}
+
+/**
+ * Presses Android's back button while the row's list is open. A sheet drawn in a
+ * Modal hears it as a request to close, which Jest's hardwareBackPress never sends.
+ */
+export async function pressBackOnRepaymentList(row: RepaymentRow) {
+  const header = screen.queryAllByRole('header', { name: row }).at(-1);
+  let modal: HostView | undefined;
+  for (let outer = header?.parent; outer && !modal; outer = outer.parent)
+    if (typeof outer.props.onRequestClose === 'function') modal = outer;
+  if (modal !== undefined)
+    await act(async () => {
+      await fireEvent(modal, 'requestClose');
+    });
+  else await pressBack();
+  await settle();
 }
 
 /** Whether the list of the row is open as a sheet, on Android. */

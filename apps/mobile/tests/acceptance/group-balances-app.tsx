@@ -71,12 +71,15 @@ export async function openBalances(group: string) {
 /** The name of the row above the blocks of an unarchived group's Balances (GROUPS-178.1). */
 export const RECORD_REPAYMENT = 'Record Repayment';
 
-/** Every line Balances shows, top to bottom, its Record Repayment row included. */
+/** The line at the top of Balances while every net in it is 0 (GROUPS-181.1). */
+export const EVERYONE_SETTLED = 'Everyone is settled up';
+
+/** Every line Balances shows, top to bottom, with Everyone is settled up and its Record Repayment row. */
 export const allBalancesLines = () => linesIn(screenOf('Balances'));
 
-/** The lines of the blocks of Balances, top to bottom: what it shows without its Record Repayment row (GROUPS-178.1). */
+/** The lines of the blocks of Balances, top to bottom: what it shows without Everyone is settled up (GROUPS-181.1) and its Record Repayment row (GROUPS-178.1). */
 export function balancesLines() {
-  const lines = allBalancesLines();
+  const lines = allBalancesLines().filter((line) => line !== EVERYONE_SETTLED);
   const row = lines.indexOf(RECORD_REPAYMENT);
   if (row >= 0) lines.splice(row, lines[row + 1] === '›' ? 2 : 1);
   return lines;

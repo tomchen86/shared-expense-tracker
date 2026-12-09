@@ -1,4 +1,5 @@
-import { fireEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import { setGroupArchived } from '../../src/groups';
 import { listRepayments } from '../../src/ledger';
 import { contentButton } from './group-archive-app';
 import {
@@ -15,6 +16,7 @@ import {
   showGroup,
 } from './group-balances-app';
 import {
+  ARCHIVED_GROUP,
   READ_ONLY_COPY,
   expectRepaymentForm,
   expectRepaymentFormClosed,
@@ -164,6 +166,64 @@ test('[LEDGER-349.1] refuses to save a repayment in a read-only copy and says wh
   expect(alertsShown().at(-1)).toEqual(READ_ONLY_COPY);
   expect(isRepaymentFormOpen()).toBe(true);
   expect(await repaymentsOf('Brisbane')).toEqual([]);
+});
+
+/** Archives the group in the phone's data, as Archive does, whatever screen is open. */
+async function archive(group: string) {
+  const id = await groupId(group);
+  await act(async () => {
+    await setGroupArchived(appDatabase(), id, true);
+  });
+  await settle();
+}
+
+test('[LEDGER-349.1] answers Read-only Copy, not Archived Group, in a read-only copy that is archived', async () => {
+  await startSynced(GROUPS);
+  await copyIsOpen();
+  await archive('Brisbane');
+  const shown = alertsShown().length;
+  await pushNewRepayment(await groupId('Brisbane'));
+  await expectRepaymentForm();
+  await fillRepayment({ to: 'Casey', amount: '20' });
+
+  await pressInRepayment('Add');
+
+  expect(alertsShown().slice(shown)).toEqual([READ_ONLY_COPY]);
+  expect(isRepaymentFormOpen()).toBe(true);
+  expect(await repaymentsOf('Brisbane')).toEqual([]);
+});
+
+test('[LEDGER-349.1] refuses to save when the ledger became a read-only copy after the form opened', async () => {
+  await startSynced(GROUPS);
+  await tapTab('Groups');
+  await pushNewRepayment(await groupId('Brisbane'));
+  await expectRepaymentForm();
+  await fillRepayment({ to: 'Casey', amount: '20' });
+  const shown = alertsShown().length;
+  // The form opened on a shared ledger; only now does the phone learn it was removed.
+  await thisPhoneIsRemoved('Brisbane');
+
+  await pressInRepayment('Add');
+
+  expect(alertsShown().slice(shown)).toEqual([READ_ONLY_COPY]);
+  expect(isRepaymentFormOpen()).toBe(true);
+  expect(await repaymentsOf('Brisbane')).toEqual([]);
+});
+
+test('[LEDGER-349.1] refuses to save when the group was archived after the form opened', async () => {
+  await startSynced(GROUPS);
+  await tapTab('Groups');
+  await pushNewRepayment(await groupId('Tokyo'));
+  await expectRepaymentForm();
+  await fillRepayment({ to: 'Casey', amount: '20' });
+  const shown = alertsShown().length;
+  await archive('Tokyo');
+
+  await pressInRepayment('Add');
+
+  expect(alertsShown().slice(shown)).toEqual([ARCHIVED_GROUP]);
+  expect(isRepaymentFormOpen()).toBe(true);
+  expect(await repaymentsOf('Tokyo')).toEqual([]);
 });
 
 test('[LEDGER-350.1] lists the repayments on the screen of a read-only copy', async () => {

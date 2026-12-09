@@ -1,5 +1,15 @@
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import { listRepayments } from '../../src/ledger';
 import { makeReadOnlyCopy, readOnlyCopyOf } from '../../src/sync';
+import { showGroup } from './group-balances-app';
+import {
+  expectRepaymentForm,
+  expectRepaymentFormClosed,
+  fillRepayment,
+  pressInRepayment,
+  pushNewRepayment,
+  repaymentRowTitles,
+} from './ledger-repayment-app';
 import {
   addMember,
   alertsShown,
@@ -1590,6 +1600,49 @@ describe('SHARING-289.1', () => {
     await tapTab('Groups');
     await showMembers('Brisbane');
     await expectMembers(JOINED);
+  });
+
+  test('[SHARING-289.1] [LEDGER-354.1] keeps the repayments this phone recorded in the copy when the snapshot replaces it, and asks nothing more for them', async () => {
+    await waiting();
+    memberApproves();
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    // Dana records on this phone that she paid Taylor 20.00: no other phone has it.
+    await tapTab('Groups');
+    await pushNewRepayment(BRISBANE_ID);
+    await expectRepaymentForm();
+    await fillRepayment({ to: 'Taylor', amount: '20' });
+    await pressInRepayment('Add');
+    await expectRepaymentFormClosed();
+    const recorded = await listRepayments(appDatabase(), BRISBANE_ID);
+    expect(recorded).toHaveLength(1);
+    // A member has removed the phone: the API takes a new request from it.
+    memberRemovesThePhone();
+    await act(async () => {
+      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+    });
+    await settle();
+    await tapTab('Settings');
+    await openLink(BRISBANE_LINK);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    const shown = alertsShown().length;
+
+    await send();
+
+    // The repayment stays, so it is nothing the copy would lose: no alert asks.
+    expect(alertsShown()).toHaveLength(shown);
+    await closeJoin();
+    memberApproves();
+    await comesBack();
+
+    await waitFor(() => expect(rowsWith(CODE_A, S)).toEqual([]));
+    expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined();
+    expect(await listRepayments(appDatabase(), BRISBANE_ID)).toEqual(recorded);
+    await tapTab('Groups');
+    await showGroup('Brisbane');
+    await waitFor(() =>
+      expect(repaymentRowTitles('Brisbane')).toEqual(['You paid Taylor']),
+    );
   });
 
   test('[SHARING-289.1] replaces an archived read-only copy too, and the group it joins is not archived', async () => {

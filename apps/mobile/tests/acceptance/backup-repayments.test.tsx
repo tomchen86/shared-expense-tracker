@@ -265,6 +265,19 @@ const AGAINST_THE_RULES: [string, string][] = [
     'UPDATE repayments SET amountMinor = 1000000000000',
   ],
   [
+    'an amount that is no whole number of minor units',
+    'UPDATE repayments SET amountMinor = 12.5',
+  ],
+  [
+    'a payer who is not a member of the group',
+    "UPDATE repayments SET payer = 'stranger'",
+  ],
+  [
+    // Taylor's data has Tokyo too: a member of another group is no member of Brisbane.
+    'a receiver who is your member of another group',
+    "UPDATE repayments SET receiver = (SELECT m.id FROM group_members m JOIN groups g ON g.id = m.groupId WHERE g.name = 'Tokyo' AND m.name = 'Taylor')",
+  ],
+  [
     'a payer who is also the receiver',
     'UPDATE repayments SET receiver = payer',
   ],

@@ -442,7 +442,7 @@ WHEN 匯入完成，the mobile app SHALL 不必重新啟動就回到 app 載入�
 
 ### Requirement: BACKUP-15.1 不能用的檔案不寫入
 
-IF 使用者選的檔案不能用，THEN the mobile app SHALL 不寫入任何資料，本機資料和畫面都不變，並跳出標題「Unable to Import Data」、內容「This file is damaged or was not exported by this app. Your data was not changed.」的提示框。檔案不能用，是指它符合下面任何一項：不是 SQLite 資料庫檔；不完整或損壞；沒有 migration 紀錄，或它的 migration 紀錄和 app 的 migration 清單開頭對不上；裡面有 BACKUP-24.1 不允許的東西；沒有匯出時間，或匯出時間不是一個有效的時刻；內容違反 BACKUP-16.2 的規則。沒有損壞、版本比 app 新的匯出檔不算在這裡，照 BACKUP-17.1 處理。開發版也一樣，不會因為 migration 對不上就刪掉本機資料（SHELL-5.1）。
+IF 使用者選的檔案不能用，THEN the mobile app SHALL 不寫入任何資料，本機資料和畫面都不變，並跳出標題「Unable to Import Data」、內容「This file is damaged or was not exported by this app. Your data was not changed.」的提示框。檔案不能用，是指它符合下面任何一項：不是 SQLite 資料庫檔；不完整或損壞；沒有 migration 紀錄，或它的 migration 紀錄和 app 的 migration 清單開頭對不上；裡面有 BACKUP-24.1 不允許的東西；沒有匯出時間，或匯出時間不是一個有效的時刻；內容違反 BACKUP-16.2 的規則，或還款違反 BACKUP-31.1 的規則。沒有損壞、版本比 app 新的匯出檔不算在這裡，照 BACKUP-17.1 處理。開發版也一樣，不會因為 migration 對不上就刪掉本機資料（SHELL-5.1）。
 
 #### Scenario: 不是資料庫
 
@@ -510,7 +510,7 @@ IF 使用者選的資料庫檔裡，除了 app 的 migration 建出來的表和�
 
 ### Requirement: BACKUP-16.2 內容違反規則的匯出檔不寫入
 
-IF 匯出檔的內容違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。規則只有這些：資料庫自己的限制都成立，也就是每張表的 CHECK、NOT NULL、UNIQUE、主鍵和 foreign key；有本機身分；每個分類和每筆支出所屬的空間，是本機身分的個人空間或匯出檔裡的一個群組；個人空間的支出，付款和分攤都記在個人 participant 下；不是共同帳本的群組的支出，付款和分攤都記在那個群組的成員下，前成員也算；每筆支出的付款加總和分攤加總都等於它的金額；每筆支出的幣別是支援的幣別（LEDGER-1.1）；每筆支出的日期是有效的支出日期（LEDGER-9.1）。匯出檔裡的共同帳本的支出，付款和分攤記在誰下面都不算違反規則，其他規則照舊：套用事件之後，它們可以記在這支手機上不是那個群組成員的 ID 下（ADR-0021），這樣的手機匯出的檔案也要匯得回去（ADR-0025）。
+IF 匯出檔的內容違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。還款的規則見 BACKUP-31.1；其他內容的規則只有這些：資料庫自己的限制都成立，也就是每張表的 CHECK、NOT NULL、UNIQUE、主鍵和 foreign key；有本機身分；每個分類和每筆支出所屬的空間，是本機身分的個人空間或匯出檔裡的一個群組；個人空間的支出，付款和分攤都記在個人 participant 下；不是共同帳本的群組的支出，付款和分攤都記在那個群組的成員下，前成員也算；每筆支出的付款加總和分攤加總都等於它的金額；每筆支出的幣別是支援的幣別（LEDGER-1.1）；每筆支出的日期是有效的支出日期（LEDGER-9.1）。匯出檔裡的共同帳本的支出，付款和分攤記在誰下面都不算違反規則，其他規則照舊：套用事件之後，它們可以記在這支手機上不是那個群組成員的 ID 下（ADR-0021），這樣的手機匯出的檔案也要匯得回去（ADR-0025）。
 
 #### Scenario: 分攤加起來不等於金額
 
@@ -661,11 +661,11 @@ The mobile app SHALL 讓匯出檔帶著每個群組的每一筆還款（BACKUP-3
 
 ### Requirement: BACKUP-31.1 還款違反規則的匯出檔不寫入
 
-IF 匯出檔裡有一筆還款違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。還款的規則是：資料庫自己的限制都成立，也就是存還款的表的 CHECK、NOT NULL、UNIQUE、主鍵和 foreign key；還款所屬的空間是匯出檔裡的一個群組，不是個人空間；還的人和收的人是兩個不同的 ID；不是共同帳本的群組的還款，還的人和收的人都是那個群組的成員，前成員也算；金額大於 0，不超過 999,999,999,999 個最小單位（LEDGER-4.1）；幣別是支援的幣別（LEDGER-1.1）；日期是有效的支出日期（LEDGER-9.1）。匯出檔裡的共同帳本的還款，還的人和收的人記在誰下面都不算違反規則，其他規則照舊，兩個 ID 仍要不同（ADR-0025、ADR-0058）。封存的群組的還款照樣可以匯入。
+IF 匯出檔裡有一筆還款違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。還款的規則是：資料庫自己的限制都成立，也就是存還款的表的 CHECK、NOT NULL、UNIQUE、主鍵和 foreign key；還款所屬的空間是匯出檔裡的一個群組，不是個人空間；還的人和收的人是兩個不同的 ID；不是共同帳本的群組的還款，還的人和收的人都是那個群組的成員，前成員也算；金額是整數個最小單位，大於 0，不超過 999,999,999,999（LEDGER-4.1）；幣別是支援的幣別（LEDGER-1.1）；日期是有效的支出日期（LEDGER-9.1）。匯出檔裡的共同帳本的還款，還的人和收的人記在誰下面都不算違反規則，其他規則照舊，兩個 ID 仍要不同（ADR-0025、ADR-0058）。封存的群組的還款照樣可以匯入。
 
 #### Scenario: 金額不是正數或太大
 
-- **WHEN** 匯出檔是 Taylor 的資料加上還款，還款的金額被改成 0；或改成 −2000；或改成 1000000000000
+- **WHEN** 匯出檔是 Taylor 的資料加上還款，還款的金額被改成 0；或改成 −2000；或改成 1000000000000；或改成不是整數的 12.5
 - **THEN** 都跳出「Unable to Import Data」，本機資料不變
 
 #### Scenario: 還的人和收的人相同
@@ -675,8 +675,13 @@ IF 匯出檔裡有一筆還款違反規則，THEN the mobile app SHALL 照 BACKU
 
 #### Scenario: 不是那個群組的成員
 
-- **WHEN** 匯出檔裡沒有共同帳本，還款的收的人被改成一個不是 Brisbane 成員的 ID；或改成個人 participant 的 ID
+- **WHEN** 匯出檔裡沒有共同帳本，還款的收的人被改成一個不是 Brisbane 成員的 ID；或改成個人 participant 的 ID；或被改的是還的人
 - **THEN** 都跳出「Unable to Import Data」，本機資料不變
+
+#### Scenario: 別的群組的成員
+
+- **WHEN** 匯出檔裡沒有共同帳本，Brisbane 的還款的收的人被改成 Taylor 在 Tokyo 的成員 ID
+- **THEN** 跳出「Unable to Import Data」，本機資料不變
 
 #### Scenario: 前成員
 

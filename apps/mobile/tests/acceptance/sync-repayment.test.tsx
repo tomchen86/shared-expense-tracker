@@ -1,7 +1,7 @@
 import { waitFor } from '@testing-library/react-native';
 import { listRepayments } from '../../src/ledger';
 import { balanceLines, showGroup } from './group-balances-app';
-import { addGroupExpense } from './ledger-group-expense-app';
+import { addGroupExpense, startWithGroups } from './ledger-group-expense-app';
 import { recordRepayment, repaymentRowTitles } from './ledger-repayment-app';
 import {
   LATER,
@@ -15,6 +15,7 @@ import {
   groupId,
   members,
   receive,
+  share,
   startShared,
   unsent,
 } from './sync-app';
@@ -24,7 +25,8 @@ import {
 // shared ledger at 2026-10-30T04:00:00Z with phone-a as this phone's device ID, and
 // leaves the clock a minute later (sync-app). It records a repayment in New
 // Repayment, reads the events the phone wrote meanwhile, and hands the app an event
-// another phone, phone-b, wrote, as its sync will.
+// another phone, phone-b, wrote, as its sync will. One test records the repayment
+// first and shares Brisbane afterwards, as its first Invite does.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>
@@ -122,4 +124,46 @@ test("[LEDGER-354.1] keeps the repayment when another phone's event is applied, 
     expect(balanceLines('Brisbane')).toEqual(["You're owed: $5.00"]),
   );
   expect(repaymentRowTitles('Brisbane')).toEqual(['Casey paid you']);
+});
+
+/** Every row of every table the phone keeps for syncing, as text: its records, stamps, events and what it still has to send. */
+async function syncTables() {
+  const database = appDatabase();
+  const tables = await database.all<{ name: string }>(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'sync!_%' ESCAPE '!' ORDER BY name",
+  );
+  expect(tables.map(({ name }) => name)).toContain('sync_records');
+  const rows: string[] = [];
+  for (const { name } of tables)
+    for (const row of await database.all(`SELECT * FROM "${name}"`))
+      rows.push(`${name}: ${JSON.stringify(row)}`);
+  return rows;
+}
+
+test('[LEDGER-354.1] gives a repayment recorded before the group was shared no record, stamp or event when the group becomes a shared ledger', async () => {
+  await startWithGroups({ Brisbane: ['Casey', 'Blake'] });
+  await addGroupExpense({
+    group: 'Brisbane',
+    amount: '60.00',
+    payer: YOU,
+    sharers: [YOU, 'Casey', 'Blake'],
+  });
+  await recordRepayment('Brisbane', { from: 'Casey', to: YOU, amount: '20' });
+  const [repayment] = await listRepayments(appDatabase());
+  expect(repayment).toBeDefined();
+
+  const brisbane = await share('Brisbane');
+
+  expect(await unsent()).toEqual([]);
+  // A snapshot holds the records these tables keep for the ledger (SYNC-114.3), so it
+  // has no repayment either. The group itself is there: the tables were read.
+  const rows = await syncTables();
+  expect(rows.some((row) => row.includes(brisbane))).toBe(true);
+  expect(rows.filter((row) => row.includes(repayment.id))).toEqual([]);
+  expect(rows.filter((row) => /repayment/i.test(row))).toEqual([]);
+  expect(await listRepayments(appDatabase())).toEqual([repayment]);
+  await showGroup('Brisbane');
+  await waitFor(() =>
+    expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]),
+  );
 });

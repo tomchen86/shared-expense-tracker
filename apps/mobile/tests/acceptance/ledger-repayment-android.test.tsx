@@ -7,6 +7,7 @@ import {
   phoneDatabase,
   pressBack,
   resetPhone,
+  setRegionCurrency,
   watchAlerts,
 } from './ledger-expense-app';
 import {
@@ -29,6 +30,7 @@ import {
   isRepaymentListOpen,
   openNewRepayment,
   openRepaymentList,
+  pressBackOnRepaymentList,
   pressInRepayment,
   recordRepayment,
   repaymentBarSides,
@@ -155,7 +157,7 @@ test('[LEDGER-341.1] closes the To sheet with Back, leaving the form open and th
   await startOnForm();
   await openRepaymentList('To');
 
-  await pressBack();
+  await pressBackOnRepaymentList('To');
 
   await waitFor(() => expect(isRepaymentListOpen('To')).toBe(false));
   expect(repaymentRows()).toEqual(['From, Taylor (You)', 'To, not selected']);
@@ -192,6 +194,45 @@ test('[LEDGER-344.1] saves the repayment chosen in the sheets on Android', async
       payer: ids.Casey,
       receiver: ids.Taylor,
     },
+  ]);
+});
+
+test('[LEDGER-342.1] [LEDGER-344.1] picks JPY in the Currency sheet on Android and saves the repayment in it', async () => {
+  await startWithDinner();
+  // Sushi, 3000 JPY that Casey pays for Taylor and Casey, gives Brisbane a second currency.
+  setRegionCurrency('JPY');
+  await addGroupExpense({
+    group: 'Brisbane',
+    title: 'Sushi',
+    amount: '3000',
+    payer: 'Casey',
+    sharers: [YOU, 'Casey'],
+  });
+  setRegionCurrency('USD');
+  await openNewRepayment('Brisbane');
+  expect(repaymentRows()).toEqual([
+    'From, Taylor (You)',
+    'To, not selected',
+    'Currency, USD',
+  ]);
+
+  await openRepaymentList('Currency');
+  expect(repaymentListOptions('Currency')).toEqual([
+    ['JPY', false],
+    ['USD', true],
+  ]);
+  await cancelRepaymentList('Currency');
+  await fillRepayment({ to: 'Casey', currency: 'JPY', amount: '1500' });
+  expect(repaymentRows()).toEqual([
+    'From, Taylor (You)',
+    'To, Casey',
+    'Currency, JPY',
+  ]);
+  await pressInRepayment('Add');
+
+  await expectRepaymentFormClosed();
+  expect(await storedRepaymentValues(file)).toMatchObject([
+    { amountMinor: 1500, currency: 'JPY' },
   ]);
 });
 

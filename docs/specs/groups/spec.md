@@ -2,7 +2,7 @@
 
 ## Purpose
 
-群組：Groups 分頁根畫面上的群組列表、建立群組的 New Group、每個群組的畫面，以及從群組的畫面打開的 Members、Rename Member 和 Rename Group，群組的封存和還原、Settings 分頁上列出封存群組的 Archived Groups，還有存在本機資料裡的群組和成員（ADR-0006）。每個群組有一個群組 ID、一個名稱和成員；每位成員有一個成員 ID 和一個名稱，你在群組裡的成員另外有使用者 ID，從 Members 加入的成員沒有使用者 ID。你是這支手機的本機身分：你的使用者 ID、個人空間 ID、個人 participant ID 和名字都在本機身分裡（shell）。存過名字是指名字不是空字串。你在群組裡的成員，是使用者 ID 等於你的使用者 ID 的那位成員；群組裡其他的成員是別人。前成員是被移出群組、還沒加回來的人；群組的成員只算現在的成員，不算前成員。共同帳本是在這支手機上已經變成共同帳本的群組（sync）。兩個成員名稱去掉頭尾空白並轉成小寫（JavaScript 的 `toLowerCase()`，不依裝置的語言設定）後相同，就是同名。New Group 是建立群組的表單。建立中是指 New Group 開始把群組寫入本機資料之後，存好或存不進去之前。Rename Member 和 Rename Group 是名稱表單；Members 的名稱欄位是在 Members 按「Add Member」後出現、用來加入成員的欄位（GROUPS-29.2）；Members 的成員清單是成員那幾列，加上最後的「Add Member」或名稱欄位，和清單下面關於人數上限的那句話（GROUPS-105.1）；「Invite with Link」在成員清單的上面，自成一區，不是清單的一列（GROUPS-106.1），它打開的 Invite 見 sharing；手機上的申請是這支手機用邀請連結申請加入別人的群組的申請，六種狀態的都算（sharing），申請的卡片是 Groups 根畫面上替它顯示的卡片（GROUPS-108.2）；收到的申請是別的手機申請加入這支手機上的共同帳本、這支手機讀得懂的申請（sharing 的 SHARING-190.2、SHARING-191.2），其中要接手的申請是要接手一位已經有手機的成員的（sharing 的 SHARING-191.2），它們顯示在群組的畫面上的按鈕（GROUPS-130.2）和 Members 的申請那一區（GROUPS-131.2），點了跳出申請的選單（GROUPS-132.2）；有手機的成員是共同帳本裡存著使用者 ID 的成員，或名冊裡有別支手機的紀錄代表的成員，不看那筆紀錄的使用者 ID（sync 的 SYNC-251.2、sharing 的 SHARING-95.2）：你在裡面的成員一定是，別支手機用你的使用者 ID 代表的成員也是，雖然他沒有存著使用者 ID；儲存中是指名稱表單或 Members 的名稱欄位開始寫入本機資料之後，存好或存不進去之前，所以名稱空白、和成員同名，或還在問要不要加回前成員時，都不是儲存中；移除中是指選了 Remove from Group 之後，存好或存不進去之前；移除別支手機代表的成員時，是按了確認框的「Remove」之後，到移除有結果為止（GROUPS-151.1），退出中是按了確認框的「Leave」之後，到退出有結果為止。別支手機代表的成員，是共同帳本的名冊裡有別支手機的紀錄代表的成員，不看那筆紀錄的使用者 ID（sync 的 SYNC-251.2）。唯讀副本是在這支手機上不再同步、只能看的共同帳本（sync 的 SYNC-300.1 到 SYNC-302.1）：這支手機被移除、被別支手機接手（sync 的 SYNC-330.2）、退出了，或授權失效。這份 spec 說未封存的群組和共同帳本能做的事——改名、加入和移出成員、邀請、同意申請、新增支出——唯讀副本都不能做，它的畫面照封存的群組顯示（GROUPS-155.4、GROUPS-156.2）；它的卡片仍留在原本的地方（GROUPS-153.1）。使用者可以把它從這支手機刪掉（GROUPS-157.1 到 GROUPS-159.1）；別的群組 app 都不刪除。封存的群組是本機資料裡標成封存的群組，它的群組 ID、名稱和成員都留著；其他的群組是未封存的群組；還原是拿掉封存的標記。封存中是指開始把封存寫入本機資料之後，存好或存不進去之前；還原中也一樣。群組的卡片是 Groups 根畫面上的卡片，封存群組的卡片是 Archived Groups 上的卡片。群組的畫面在 Groups 分頁上，從封存群組的卡片打開時在 Settings 分頁上；從群組的畫面打開的 Members 和名稱表單都和它在同一個分頁。群組的畫面也列出這個群組不在垃圾桶裡、日期在群組的畫面的期間裡、通過這個畫面的篩選的支出（GROUPS-61.7），支出的卡片、明細、垃圾桶、期間、期間列、篩選和膠囊列見 ledger。Balances 是從群組的畫面打開、列出群組裡每個人的已付、份額和淨額的畫面，和群組的畫面在同一個分頁。一個人在群組裡某個幣別的已付，是這個群組不在垃圾桶裡、這個幣別的支出的付款裡記在他的成員 ID 下的金額總和；份額是這些支出的分攤裡記在他的成員 ID 下的金額總和；還出是這個群組這個幣別的還款（ledger）裡他是還的人的金額總和，收到是他是收的人的金額總和，還款沒有垃圾桶，每一筆都算；淨額是已付減份額，加還出，減收到。群組有還款，是指本機資料裡有屬於它的還款。你的已付、份額和淨額是你在群組裡的成員的。群組的金額是群組的畫面上清單上方的總額（GROUPS-68.8）和你的淨額、Balances，以及群組的卡片上的份額和淨額；它們都依幣別分開，不把不同幣別的金額相加或換算。
+群組：Groups 分頁根畫面上的群組列表、建立群組的 New Group、每個群組的畫面，以及從群組的畫面打開的 Members、Rename Member 和 Rename Group，群組的封存和還原、Settings 分頁上列出封存群組的 Archived Groups，還有存在本機資料裡的群組和成員（ADR-0006）。每個群組有一個群組 ID、一個名稱和成員；每位成員有一個成員 ID 和一個名稱，你在群組裡的成員另外有使用者 ID，從 Members 加入的成員沒有使用者 ID。你是這支手機的本機身分：你的使用者 ID、個人空間 ID、個人 participant ID 和名字都在本機身分裡（shell）。存過名字是指名字不是空字串。你在群組裡的成員，是使用者 ID 等於你的使用者 ID 的那位成員；群組裡其他的成員是別人。前成員是被移出群組、還沒加回來的人；群組的成員只算現在的成員，不算前成員。共同帳本是在這支手機上已經變成共同帳本的群組（sync）。兩個成員名稱去掉頭尾空白並轉成小寫（JavaScript 的 `toLowerCase()`，不依裝置的語言設定）後相同，就是同名。New Group 是建立群組的表單。建立中是指 New Group 開始把群組寫入本機資料之後，存好或存不進去之前。Rename Member 和 Rename Group 是名稱表單；Members 的名稱欄位是在 Members 按「Add Member」後出現、用來加入成員的欄位（GROUPS-29.2）；Members 的成員清單是成員那幾列，加上最後的「Add Member」或名稱欄位，和清單下面關於人數上限的那句話（GROUPS-105.1）；「Invite with Link」在成員清單的上面，自成一區，不是清單的一列（GROUPS-106.1），它打開的 Invite 見 sharing；手機上的申請是這支手機用邀請連結申請加入別人的群組的申請，六種狀態的都算（sharing），申請的卡片是 Groups 根畫面上替它顯示的卡片（GROUPS-108.2）；收到的申請是別的手機申請加入這支手機上的共同帳本、這支手機讀得懂的申請（sharing 的 SHARING-190.2、SHARING-191.2），其中要接手的申請是要接手一位已經有手機的成員的（sharing 的 SHARING-191.2），它們顯示在群組的畫面上的按鈕（GROUPS-130.2）和 Members 的申請那一區（GROUPS-131.2），點了跳出申請的選單（GROUPS-132.2）；有手機的成員是共同帳本裡存著使用者 ID 的成員，或名冊裡有別支手機的紀錄代表的成員，不看那筆紀錄的使用者 ID（sync 的 SYNC-251.2、sharing 的 SHARING-95.2）：你在裡面的成員一定是，別支手機用你的使用者 ID 代表的成員也是，雖然他沒有存著使用者 ID；儲存中是指名稱表單或 Members 的名稱欄位開始寫入本機資料之後，存好或存不進去之前，所以名稱空白、和成員同名，或還在問要不要加回前成員時，都不是儲存中；移除中是指選了 Remove from Group 之後，存好或存不進去之前；移除別支手機代表的成員時，是按了確認框的「Remove」之後，到移除有結果為止（GROUPS-151.1），退出中是按了確認框的「Leave」之後，到退出有結果為止。別支手機代表的成員，是共同帳本的名冊裡有別支手機的紀錄代表的成員，不看那筆紀錄的使用者 ID（sync 的 SYNC-251.2）。唯讀副本是在這支手機上不再同步、只能看的共同帳本（sync 的 SYNC-300.1 到 SYNC-302.1）：這支手機被移除、被別支手機接手（sync 的 SYNC-330.2）、退出了，或授權失效。這份 spec 說未封存的群組和共同帳本能做的事——改名、加入和移出成員、邀請、同意申請、新增支出——唯讀副本都不能做，它的畫面照封存的群組顯示（GROUPS-155.4、GROUPS-156.2）；它的卡片仍留在原本的地方（GROUPS-153.1）。使用者可以把它從這支手機刪掉（GROUPS-157.1 到 GROUPS-159.1）；別的群組 app 都不刪除。封存的群組是本機資料裡標成封存的群組，它的群組 ID、名稱和成員都留著；其他的群組是未封存的群組；還原是拿掉封存的標記。封存中是指開始把封存寫入本機資料之後，存好或存不進去之前；還原中也一樣。群組的卡片是 Groups 根畫面上的卡片，封存群組的卡片是 Archived Groups 上的卡片。群組的畫面在 Groups 分頁上，從封存群組的卡片打開時在 Settings 分頁上；從群組的畫面打開的 Members 和名稱表單都和它在同一個分頁。群組的畫面也列出這個群組不在垃圾桶裡、日期在群組的畫面的期間裡、通過這個畫面的篩選的支出（GROUPS-61.7），支出的卡片、明細、垃圾桶、期間、期間列、篩選和膠囊列見 ledger。Balances 是從群組的畫面打開、列出群組裡每個人的已付、份額和淨額的畫面，和群組的畫面在同一個分頁。一個人在群組裡某個幣別的已付，是這個群組不在垃圾桶裡、這個幣別的支出的付款裡記在他的成員 ID 下的金額總和；份額是這些支出的分攤裡記在他的成員 ID 下的金額總和；還出是這個群組這個幣別的還款（ledger）裡他是還的人的金額總和，收到是他是收的人的金額總和，還款沒有垃圾桶，ledger 說的還款每一筆都算，也就是這支手機記下的和匯入帶進來的，共同帳本從別支手機收到的不算；淨額是已付減份額，加還出，減收到。群組有還款，是指本機資料裡有屬於它的還款。你的已付、份額和淨額是你在群組裡的成員的。群組的金額是群組的畫面上清單上方的總額（GROUPS-68.8）和你的淨額、Balances，以及群組的卡片上的份額和淨額；它們都依幣別分開，不把不同幣別的金額相加或換算。
 
 ## Requirements
 
@@ -1711,7 +1711,7 @@ The mobile app SHALL 在 Balances 依幣別代碼排序，為群組不在垃圾�
 
 ### Requirement: GROUPS-178.1 未封存群組的 Balances 有 Record Repayment
 
-WHILE 群組沒有封存，也不是唯讀副本，the mobile app SHALL 在它的 Balances 的幣別區塊上面另外顯示一區，裡面只有一列：角色為 button、名稱為「Record Repayment」的按鈕，右邊有「›」，按了以 `/repayments/new?groupId=<群組 ID>` 打開這個群組的 New Repayment（ledger 的 LEDGER-340.1），連按兩次也只打開一個；每個人的淨額都是 0 時也有這一列。封存群組和唯讀副本的 Balances 沒有這一列。
+WHILE 群組沒有封存，也不是唯讀副本，the mobile app SHALL 在它的 Balances 的幣別區塊上面、「Everyone is settled up」那一行（GROUPS-181.1）的下面另外顯示一區，裡面只有一列：角色為 button、名稱為「Record Repayment」的按鈕，右邊有「›」，按了以 `/repayments/new?groupId=<群組 ID>` 打開這個群組的 New Repayment（ledger 的 LEDGER-340.1），連按兩次也只打開一個；每個人的淨額都是 0 時也有這一列。封存群組和唯讀副本的 Balances 沒有這一列。
 
 #### Scenario: 未封存的群組
 
@@ -1756,6 +1756,40 @@ The mobile app SHALL 在群組的卡片上、群組名稱那一行的右邊顯�
 
 - **WHEN** 把 Blake 移出 Brisbane
 - **THEN** 卡片上是「2 members」；把他加回來之後是「3 members」
+
+### Requirement: GROUPS-181.1 每個人都結清時 Balances 說 Everyone is settled up
+
+WHILE 群組的 Balances 至少有一個幣別的區塊（GROUPS-71.2），而且每個區塊裡每一列的淨額都是 0，列出的前成員也算，the mobile app SHALL 在 Balances 的最上面、「Record Repayment」那一區（GROUPS-178.1）和幣別區塊的上面顯示一行次要文字顏色的「Everyone is settled up」：它是文字，不是按鈕，只佔一行。任何一個幣別裡有任何一個人的淨額不是 0 時 SHALL 沒有這一行，你自己的淨額是 0 也一樣；不同幣別的淨額不相加也不換算，所以兩個幣別的金額換算後剛好相抵不算結清。封存的群組和唯讀副本的 Balances 也照這一條顯示。這一行跟著存著的資料：還開著的 Balances 在還款存好之後（ledger 的 LEDGER-344.1）不必重新打開就照新的淨額顯示或拿掉它。群組的畫面和卡片上的「Settled up」仍只說你自己的淨額（GROUPS-69.5、GROUPS-73.3）。
+
+#### Scenario: 都還清了
+
+- **WHEN** 名字是「Taylor」，Brisbane 只有 Taylor 付、分給 Taylor、Casey 和 Blake 的 60.00 USD 的 Dinner，記下 Casey 還 Taylor 20.00 USD 和 Blake 還 Taylor 20.00 USD
+- **THEN** Balances 由上而下是「Everyone is settled up」、「Record Repayment」那一列，再是三列「Settled up」
+
+#### Scenario: 你結清了，別人還沒
+
+- **WHEN** Brisbane 只有 Casey 付、分給 Taylor、Casey 和 Blake 的 60.00 USD 的 Dinner，記下 Taylor 還 Casey 20.00 USD
+- **THEN** 群組的畫面上你的淨額是「Settled up」；Balances 沒有「Everyone is settled up」：Blake 仍是「Owes $20.00」
+
+#### Scenario: 兩個幣別
+
+- **WHEN** Brisbane 有 Taylor 付、Taylor 和 Casey 平分的 30.00 USD 的 Lunch，和 Casey 付、Taylor 和 Casey 平分的 3000 JPY 的 Sushi；記下 Casey 還 Taylor 15.00 USD
+- **THEN** USD 的區塊每一列都是「Settled up」，但 Balances 沒有「Everyone is settled up」：Taylor 還欠 ¥1,500；再記下 Taylor 還 Casey 1500 JPY 之後才有
+
+#### Scenario: 還開著的 Balances
+
+- **WHEN** Casey 欠 Taylor 20.00 USD，別人都結清，從 Balances 打開 New Repayment，記下 Casey 還 Taylor 20.00 USD
+- **THEN** 表單關閉後，還開著的 Balances 最上面多了「Everyone is settled up」
+
+#### Scenario: 前成員還欠著
+
+- **WHEN** Blake 欠 Taylor 20.00 USD，Casey 已經還清，把 Blake 移出 Brisbane
+- **THEN** Balances 沒有「Everyone is settled up」；記下 Blake 還 Taylor 20.00 USD 之後才有
+
+#### Scenario: 封存的群組
+
+- **WHEN** 每個人都結清的 Brisbane 被封存，從 Archived Groups 打開它的畫面，按你的淨額
+- **THEN** Balances 最上面是「Everyone is settled up」，沒有「Record Repayment」
 
 ### Requirement: GROUPS-73.3 群組的卡片顯示你的份額和淨額
 
@@ -2395,23 +2429,23 @@ WHEN 使用者在共同帳本裡你的選單選「Leave Group」，the mobile ap
 
 #### Scenario: 你欠別人
 
-- **WHEN** Brisbane 是共同帳本，名冊裡有別支手機代表 Dana 的紀錄；只有 Casey 付的 60.00 USD 的 Dinner，分給 Taylor、Casey 和 Blake；在 Members 點「Taylor (You)」，選「Leave Group」
-- **THEN** 跳出標題「Leave Brisbane?」的提示框，訊息是「This phone keeps a read-only copy. You won't see new expenses or be able to change this group.」、一行空白和「You owe: $20.00」，按鈕是「Cancel」和破壞性的「Leave」；API 還沒有收到退出的請求
+- **WHEN** Brisbane 是共同帳本，名冊裡有別支手機代表 Dana 的紀錄；只有 Casey 付的 30.00 USD 的 Lunch，Taylor 和 Casey 平分；在 Members 點「Taylor (You)」，選「Leave Group」
+- **THEN** 跳出標題「Leave Brisbane?」的提示框，訊息是「This phone keeps a read-only copy. You won't see new expenses or be able to change this group.」、一行空白和「You owe: $15.00」，按鈕是「Cancel」和破壞性的「Leave」；API 還沒有收到退出的請求
 
 #### Scenario: 兩個方向
 
 - **WHEN** Brisbane 另外有 Taylor 付的 3000 JPY 的 Sushi，分給 Taylor 和 Casey
-- **THEN** 訊息的第二段是兩行：「You owe: $20.00」和「You're owed: ¥1,500」
+- **THEN** 訊息的第二段是兩行：「You owe: $15.00」和「You're owed: ¥1,500」
 
-#### Scenario: 打平或沒有支出
+#### Scenario: 打平，或沒有支出也沒有還款
 
-- **WHEN** Brisbane 沒有支出，或你的淨額每個幣別都是 0
+- **WHEN** Brisbane 沒有支出也沒有還款，或你的淨額每個幣別都是 0
 - **THEN** 訊息只有第一段，沒有「Settled up」
 
 #### Scenario: 記了還款
 
-- **WHEN** 在「你欠別人」的 Brisbane 記下 Taylor 還 Casey 5.00 USD，再選「Leave Group」；或記下的是 20.00 USD
-- **THEN** 5.00 時訊息的第二段是「You owe: $15.00」；20.00 時訊息只有第一段
+- **WHEN** 在「你欠別人」的 Brisbane，你欠 15.00 USD，記下 Taylor 還 Casey 5.00 USD，再選「Leave Group」；或記下的是 15.00 USD
+- **THEN** 5.00 時訊息的第二段是「You owe: $10.00」；15.00 時訊息只有第一段
 
 #### Scenario: 沒有別的手機
 

@@ -26,6 +26,7 @@ import { openArchivedGroup, openArchivedGroups } from './group-archive-app';
 import {
   NO_GROUP_ID,
   addGroupExpense,
+  addToGroup,
   archiveGroup,
   deleteFromGroup,
   memberIds,
@@ -35,6 +36,7 @@ import {
   storedGroup,
 } from './ledger-group-expense-app';
 import {
+  EVERYONE_SETTLED,
   allBalancesLines,
   balanceButtons,
   balanceLines,
@@ -339,17 +341,64 @@ test('[LEDGER-341.1] shows who was chosen in From and To', async () => {
   ]);
 });
 
-test('[LEDGER-341.1] leaves former members out of From and To and uses a member’s new name', async () => {
+const names = (row: 'From' | 'To') =>
+  repaymentListOptions(row).map(([name]) => name);
+
+test('[LEDGER-341.1] lists a former member an expense names after the members, and a renamed member by the new name', async () => {
   await startWithDinner();
   await removeFromGroup('Brisbane', 'Blake');
   await renameInGroup('Brisbane', 'Casey', 'Cass');
 
   await openNewRepayment('Brisbane');
 
-  const names = (row: 'From' | 'To') =>
-    repaymentListOptions(row).map(([name]) => name);
-  expect(names('From')).toEqual([YOU, 'Cass']);
-  expect(names('To')).toEqual([YOU, 'Cass']);
+  expect(names('From')).toEqual([YOU, 'Cass', 'Blake']);
+  expect(names('To')).toEqual([YOU, 'Cass', 'Blake']);
+  await chooseInRepayment('From', 'Blake');
+  expect(repaymentRows()).toEqual(['From, Blake', 'To, not selected']);
+});
+
+test('[LEDGER-341.1] lists former members in the order they were removed, after a member added later', async () => {
+  await startWithDinner();
+  await removeFromGroup('Brisbane', 'Blake');
+  await removeFromGroup('Brisbane', 'Casey');
+  await addToGroup('Brisbane', 'Riley');
+
+  await openNewRepayment('Brisbane');
+
+  expect(names('From')).toEqual([YOU, 'Riley', 'Blake', 'Casey']);
+  expect(names('To')).toEqual([YOU, 'Riley', 'Blake', 'Casey']);
+});
+
+test('[LEDGER-341.1] leaves out a former member whom no expense and no repayment names', async () => {
+  await startWithDinner();
+  await addToGroup('Brisbane', 'Riley');
+  await removeFromGroup('Brisbane', 'Riley');
+
+  await openNewRepayment('Brisbane');
+
+  expect(names('From')).toEqual(EVERYONE);
+  expect(names('To')).toEqual(EVERYONE);
+});
+
+test('[LEDGER-341.1] keeps listing a former member whom only a repayment names', async () => {
+  await startWithGroups(BRISBANE);
+  // Coffee is Taylor's alone, so nothing but the repayment names Blake.
+  await addGroupExpense({
+    group: 'Brisbane',
+    amount: '20.00',
+    payer: YOU,
+    sharers: [YOU],
+  });
+  await recordRepayment('Brisbane', {
+    from: 'Blake',
+    to: 'Casey',
+    amount: '5',
+  });
+  await removeFromGroup('Brisbane', 'Blake');
+
+  await openNewRepayment('Brisbane');
+
+  expect(names('To')).toEqual([YOU, 'Casey', 'Blake']);
 });
 
 test('[LEDGER-341.1] takes a date from the date field, which offers today at the latest', async () => {
@@ -586,6 +635,29 @@ test('[LEDGER-344.1] saves a repayment between two members who have no phone, on
   expect(stored[0].id).not.toBe(stored[1].id);
 });
 
+test('[LEDGER-344.1] saves a repayment from a former member under the member ID he keeps, and settles his row', async () => {
+  await startWithDinner();
+  const ids = await memberIds(file, 'Brisbane');
+  await removeFromGroup('Brisbane', 'Blake');
+  await openNewRepayment('Brisbane');
+  await fillRepayment({ from: 'Blake', to: YOU, amount: '20' });
+
+  await pressInRepayment('Add');
+
+  await expectRepaymentFormClosed();
+  expect(await storedRepaymentValues(file)).toMatchObject([
+    { amountMinor: 2000, payer: ids.Blake, receiver: ids.Taylor },
+  ]);
+  await waitFor(() =>
+    expect(balancesLines().slice(-4)).toEqual([
+      'Blake',
+      'Settled up',
+      'Paid $0.00 · Share $20.00',
+      'Repaid $20.00 · Received $0.00',
+    ]),
+  );
+});
+
 test('[LEDGER-344.1] saves an amount in a currency without decimals in its own units', async () => {
   await startWithDinner();
   await addSushi();
@@ -645,6 +717,30 @@ test('[LEDGER-344.1] shows the new nets in the Balances that stayed open', async
       'Blake',
       'Settled up',
       'Paid $0.00 · Share $0.00',
+    ]),
+  );
+});
+
+test('[GROUPS-181.1] adds Everyone is settled up to the Balances that stayed open when the last debt is repaid', async () => {
+  await startWithGroups(BRISBANE);
+  // Casey owes Taylor 20.00; Blake has no part in it.
+  await addGroupExpense({
+    group: 'Brisbane',
+    amount: '40.00',
+    payer: YOU,
+    sharers: [YOU, 'Casey'],
+  });
+  await openNewRepayment('Brisbane');
+  expect(allBalancesLines()).not.toContain(EVERYONE_SETTLED);
+  await fillRepayment({ from: 'Casey', to: YOU, amount: '20' });
+
+  await pressInRepayment('Add');
+  await expectRepaymentFormClosed();
+
+  await waitFor(() =>
+    expect(allBalancesLines().slice(0, 2)).toEqual([
+      EVERYONE_SETTLED,
+      RECORD_REPAYMENT,
     ]),
   );
 });
