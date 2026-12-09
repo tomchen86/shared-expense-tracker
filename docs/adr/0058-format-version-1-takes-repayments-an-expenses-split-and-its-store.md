@@ -113,8 +113,8 @@ Which build accepts and writes what:
 - A save never writes a store unit the form did not change, so it removes no store it cannot show.
 - When a part's build first runs on a phone, it brings its own tables in line with the units the phone already holds, and sends what the phone held only locally as ordinary events:
   - Repayments (#319): each one recorded on this phone goes out as a first event. A received one has another ID, so nothing meets.
-  - Stores (#314): a local store goes out as a store unit. Its stamp is that of the save that recorded it where the phone kept one, and #311 should keep one for an expense of a shared ledger; otherwise it is the time the event is written. Where the phone already holds a received store unit for that expense, the later stamp wins, as between any two phones, and a local store with no stamp of its own wins.
-  - Splits (#326): a local split goes out only while the expense's money unit still holds the stamp of this phone's own money change (ADR-0029), in an event that holds that same money with the split, based on that stamp. Where the money has since taken another phone's value, the local split is dropped, and the expense has the split of the money it holds, or none. #326's spec says whether it sends local splits at all; its criteria do not ask for it.
+  - Stores (#314): a local store goes out as a store unit. Its stamp is that of the save that recorded it, where the phone kept one and that stamp names the device this phone now syncs the ledger as; #311 should keep one for an expense of a shared ledger. Otherwise the event is stamped when it is written: where the phone kept no stamp, and where the kept one names another device, as after a move to a new phone (ADR-0048), since every phone refuses an event whose stamp names a device other than the one that uploaded it (ADR-0016, ADR-0027). Where the phone already holds a received store unit for that expense, the later stamp wins, as between any two phones, and a local store stamped when written wins. #314 builds this.
+  - Splits (#326): a local split goes out unless the expense's money unit has taken another phone's value since the split was saved. That covers a split saved in a shared ledger, whose money is still this phone's own money change (ADR-0029), and a split saved before the group's first Invite, whose money unit got its stamp at that Invite and keeps no own money change. It goes out in an event that holds the money the unit holds, with the split, based on the stamp the unit holds, so it meets a change this phone has not received yet as any change does (ADR-0029). Where the money has taken another phone's value, the local split is dropped, and the expense has the split of the money it holds, or none. The test is what the unit has received, not which device its stamp names, so a move to a new phone (ADR-0048) drops nothing. #326 builds this, and #323 to #325 keep what it needs: for instance, the step that takes a received money unit into an expense's row removes or marks the local split. #326's spec says whether it sends local splits at all; its criteria do not ask for it.
 - A migration is SQL only (ADR-0006), so a step that needs more than SQL to fill a table from the units a phone holds needs the decision ADR-0006 asks for.
 
 Snapshots, export, and refused events:
@@ -130,8 +130,8 @@ The API:
 
 The size limit:
 
-- The limit stays 65,536 bytes for an event. A split is in the money unit, and a first event holds every unit, so a long list of items is what brings an expense near it. An item with a short name that is for everyone takes about 60 bytes, and each person a row names about 40 more, so the 100 items #325 allows fit many times over. Nobody has measured it.
-- The format has no limit on the number of rows. A change whose event would be too large fails to save and says why (ADR-0016, ADR-0021).
+- The limit stays 65,536 bytes for an event. A split is in the money unit, and a first event holds every unit, so a long list of items is what brings an expense near it. An item with a short name that is for everyone takes about 60 bytes, and each person a row names about 40 more. So the 100 items #325 allows take about 6,000 bytes when each is for everyone, and fit many times over. They do not always fit in a group of 20 members, the most a shared group has: 100 items that each name 14 people take about 62,000 bytes, which leaves little for the rest of the event, and 100 that each name 15 take about 66,000, which is over the limit. Longer names lower that further. Nobody has measured it.
+- The format has no limit on the number of rows or on the people a row names, so the 65,536 bytes are what limits a split. A change whose event would be too large fails to save and says why (ADR-0016, ADR-0021).
 
 What a format version fixes:
 
@@ -152,8 +152,8 @@ Where each later issue follows this:
 - #317 and #318: a repayment's fields are the three units' values. A repayment in a group that is not a shared ledger carries no sync state, like the group's expenses (ADR-0016).
 - #319: a repayment's events, its units at a group's first Invite, the own money change and the flag, Deleted Expenses, the repayments the phone received before it, and the events for those recorded before it.
 - #323 to #325: what a phone stores of a split is what the money unit holds, so #326 changes no shape. Until #326, a split kept on a phone belongs to the money it was saved with: when the money unit takes another phone's value, that split no longer describes the expense.
-- #326: the split, where the phone holds one, in the money unit of an event and of a group's first Invite; what Edit Expense opens with for money that has no split; and the local splits as said above.
-- #311 and #314: the store's fields are the unit's value. #311 keeps the stamp of the save that recorded a store in a shared ledger. #314 writes the unit, in an event and at a group's first Invite, takes received units into the expense's row, and writes the events for stores recorded before it.
+- #326: the split, where the phone holds one, in the money unit of an event and of a group's first Invite; what Edit Expense opens with for money that has no split; and the local splits as said above, those saved before the group was shared included.
+- #311 and #314: the store's fields are the unit's value. #311 keeps the stamp of the save that recorded a store in a shared ledger. #314 writes the unit, in an event and at a group's first Invite, takes received units into the expense's row, and writes the events for stores recorded before it, with the kept stamp only while it names the device the phone syncs the ledger as.
 - #320, with #153: how the notification is sent.
 
 ## Consequences
@@ -172,5 +172,6 @@ Where each later issue follows this:
 - A forged event can delete a repayment for good, as it can an expense (ADR-0021).
 - A latitude and a longitude are the only numbers in the format that are not whole. They are stored and compared, never calculated with.
 - A snapshot's records grow with their splits, so fewer expenses fit in its 16 MiB than ADR-0028 counted.
-- A local split whose money another phone has changed since is dropped when #326 arrives, and nobody is told. The shares that phone shows were already the other phone's.
+- A local split whose money another phone has changed since is dropped when #326 arrives, and nobody is told. The shares that phone shows were already the other phone's. No other local split is dropped.
+- A store recorded before #314 on a phone the user has since moved from goes out stamped when #314 first runs, not when it was recorded, so it wins over a store another phone recorded for that expense in between.
 - The rules and the merge decided here are offline sync and split amounts, and get branch coverage thresholds as they are added (`AGENTS.md` rule 8).
