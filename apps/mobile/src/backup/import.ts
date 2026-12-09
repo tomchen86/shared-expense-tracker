@@ -264,23 +264,30 @@ export async function replaceWithExportFile(
   // A transaction cannot attach a database, so the file is attached around it.
   await database.run(`ATTACH DATABASE ? AS ${ATTACHED}`, [path]);
   try {
+    // `inOrder` is empty for a table that has no rowid: its rows are in its key's order.
     const tables = (
-      await database.all<{ name: string }>(
-        "SELECT name FROM main.sqlite_master WHERE type = 'table' AND substr(name, 1, 7) <> 'sqlite_'",
+      await database.all<{ name: string; inOrder: string }>(
+        `SELECT name, iif((SELECT wr FROM pragma_table_list AS listed
+             WHERE listed.schema = 'main' AND listed.name = tables.name), '', ' ORDER BY rowid') AS inOrder
+           FROM main.sqlite_master AS tables
+           WHERE type = 'table' AND substr(name, 1, 7) <> 'sqlite_'`,
       )
-    ).map(({ name }) => `"${name.replaceAll('"', '""')}"`);
+    ).map(({ name, inOrder }) => ({
+      table: `"${name.replaceAll('"', '""')}"`,
+      inOrder,
+    }));
     await replaceLocalData(async (transaction) => {
       countLocalDataReplacement(database);
       const previousStamp = await latestStamp(transaction);
       // ponytail: deferring covers every foreign key the schema has; one declared
       // ON DELETE RESTRICT fails at once, and then its children are deleted first.
       await transaction.exec('PRAGMA defer_foreign_keys = ON');
-      for (const table of tables)
+      for (const { table } of tables)
         await transaction.exec(`DELETE FROM main.${table}`);
       // In the file's row order, which the order of expenses on one date follows.
-      for (const table of tables)
+      for (const { table, inOrder } of tables)
         await transaction.exec(
-          `INSERT INTO main.${table} SELECT * FROM ${ATTACHED}.${table} ORDER BY rowid`,
+          `INSERT INTO main.${table} SELECT * FROM ${ATTACHED}.${table}${inOrder}`,
         );
       if (previousStamp) {
         const importedStamp = await latestStamp(transaction);
