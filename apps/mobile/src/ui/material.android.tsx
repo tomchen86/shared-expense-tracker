@@ -9,6 +9,7 @@ import {
   type MaterialColors,
 } from '@expo/ui/jetpack-compose';
 import { colorsForScheme } from './theme';
+import { fontSizes } from './sizes';
 
 export function MaterialHost(props: HostProps) {
   // Appearance.setColorScheme applies the user's choice to this same React Native scheme.
@@ -78,7 +79,7 @@ export function MaterialLabel({
 
 const styles = StyleSheet.create({
   labelLarge: {
-    fontSize: 14,
+    fontSize: fontSizes.labelLarge,
     lineHeight: 20,
     fontWeight: '500',
     letterSpacing: 0.1,

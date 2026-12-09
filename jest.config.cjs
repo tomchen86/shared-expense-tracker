@@ -59,7 +59,7 @@ module.exports = {
     './apps/mobile/src/sync/index.ts': { branches: 75 },
     './apps/mobile/src/sync/positions.ts': { branches: 75 },
     './apps/mobile/src/sync/records.ts': { branches: 97.61 },
-    './apps/mobile/src/sync/use-synced-focus-effect.ts': { branches: 83.33 },
+    './apps/mobile/src/sync/use-synced-focus-effect.ts': { branches: 100 },
     // The mark of an expense whose money another phone replaced (ADR-0029): what keeps the
     // phone's own money change and raises the mark, what settles it, and what shows it.
     // No acceptance test presses Use Mine on an expense that is settled already, which
@@ -96,9 +96,7 @@ module.exports = {
     './packages/domain/src/api/signed-request.ts': { branches: 100 },
     './packages/domain/src/api/join-requests.ts': { branches: 100 },
     './apps/api/src/node.ts': { branches: 67.64 },
-    // What every run reaches. The branch left needs two registrations of one device ID to
-    // race, so a run that measures 100 reached it by its timing: leave this where it is.
-    './apps/api/src/sharing/devices.ts': { branches: 92.85 },
+    './apps/api/src/sharing/devices.ts': { branches: 100 },
     './apps/api/src/sharing/invite-routes.ts': { branches: 100 },
     './apps/api/src/sharing/ip.ts': { branches: 93.33 },
     './apps/api/src/sharing/join-requests.ts': { branches: 100 },
@@ -171,9 +169,9 @@ module.exports = {
     './packages/domain/src/api/group-takeover.ts': { branches: 100 },
     './apps/api/src/sharing/removal.ts': { branches: 100 },
     './apps/api/src/sharing/removal-routes.ts': { branches: 100 },
-    './apps/mobile/src/sync/key-rotation.ts': { branches: 88.88 },
+    './apps/mobile/src/sync/key-rotation.ts': { branches: 91.5 },
     './apps/mobile/src/sync/read-only-copy.ts': { branches: 92.85 },
-    './apps/mobile/src/sharing/removal.ts': { branches: 88.88 },
+    './apps/mobile/src/sharing/removal.ts': { branches: 91.66 },
     './apps/mobile/src/sharing/join-keys.ts': { branches: 100 },
     './apps/mobile/src/groups/copy-banner.tsx': { branches: 90 },
     './apps/mobile/src/groups/members-screen.tsx': { branches: 88.59 },

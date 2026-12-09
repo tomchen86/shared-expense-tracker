@@ -9,6 +9,7 @@ import { markDeletionsSeen } from './deleted';
 import { ExpenseCard, paidBy } from './expense-card';
 import { isOlder, useDeletedExpenses } from './use-deleted-expenses';
 import type { ExpenseView } from './use-expenses';
+import { fontSizes } from '../ui/sizes';
 
 /**
  * A group's Deleted Expenses (LEDGER-241.1), pushed from its screen on the tab that shows it:
@@ -99,7 +100,7 @@ export function DeletedExpensesScreen({
 
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 40 },
-  empty: { textAlign: 'center', marginTop: 48, fontSize: 16 },
+  empty: { textAlign: 'center', marginTop: 48, fontSize: fontSizes.callout },
   older: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -107,6 +108,6 @@ const styles = StyleSheet.create({
     minHeight: 44,
     marginBottom: 8,
   },
-  olderTitle: { fontSize: 20, fontWeight: '600' },
+  olderTitle: { fontSize: fontSizes.title3, fontWeight: '600' },
   olderAfterCards: { marginTop: 24 },
 });

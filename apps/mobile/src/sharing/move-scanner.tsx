@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { readTransferPairingCode } from '@shared-expense/domain/crypto';
 import { useThemeColors } from '../ui/theme';
 import { useMove } from './move-provider';
+import { fontSizes, radii } from '../ui/sizes';
 
 /**
  * The scanner of Move to a New Phone (SHARING-376.1): it reads QR codes only, closes
@@ -47,7 +48,9 @@ export function MoveScanner() {
         onPress={() => router.back()}
         style={styles.cancel}
       >
-        <Text style={{ color: colors.accent, fontSize: 17 }}>Cancel</Text>
+        <Text style={{ color: colors.accent, fontSize: fontSizes.body }}>
+          Cancel
+        </Text>
       </Pressable>
     </View>
   );
@@ -55,7 +58,7 @@ export function MoveScanner() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, padding: 20, gap: 16 },
-  camera: { flex: 1, borderRadius: 12, overflow: 'hidden' },
-  hint: { fontSize: 17, lineHeight: 22, textAlign: 'center' },
+  camera: { flex: 1, borderRadius: radii.cameraFrame, overflow: 'hidden' },
+  hint: { fontSize: fontSizes.body, lineHeight: 22, textAlign: 'center' },
   cancel: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

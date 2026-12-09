@@ -11,6 +11,8 @@ import {
   linesIn,
   readOut,
   shownInOrder,
+  iconNamesBesideTile,
+  iconsBesideTile,
 } from './ledger-expense-list-app';
 import { leaveAndComeBack } from './ledger-list-period-app';
 import {
@@ -35,7 +37,6 @@ import {
   removeWorld,
   resetWorld,
 } from './sharing-app';
-import { iconNames, iconsIn } from './shell-actions-app';
 import { tapTab } from './shell-tabs-app';
 import {
   LATER,
@@ -192,9 +193,9 @@ test('[LEDGER-240.1] draws the clock symbol between the title and the amount, an
   await dinnerUnsent();
   await waitFor(() => expect(hasClock(card('Dinner'))).toBe(true));
 
-  expect(iconNames(card('Dinner'), 'ios')).toEqual([CLOCK_ICON.ios]);
+  expect(iconNamesBesideTile(card('Dinner'), 'ios')).toEqual([CLOCK_ICON.ios]);
   expect(CLOCK_ICON.ios).toBe('clock');
-  const [icon] = iconsIn(card('Dinner'), 'ios');
+  const [icon] = iconsBesideTile(card('Dinner'), 'ios');
   expect(
     inTreeOrder(
       drawnTexts(card('Dinner'), 'Dinner')[0],
@@ -343,7 +344,7 @@ test('[LEDGER-240.1] draws no clock on a personal expense, nor on an expense of 
   await waitFor(() => expect(linesIn(card('Sushi'))[0]).toBe('Sushi'));
   for (const title of ['Coffee run', 'Sushi']) {
     expect(hasClock(card(title))).toBe(false);
-    expect(iconNames(card(title), 'ios')).toEqual([]);
+    expect(iconNamesBesideTile(card(title), 'ios')).toEqual([]);
     expect(readOut(card(title))).not.toContain(NOT_SENT);
   }
   await showGroup('Tokyo');

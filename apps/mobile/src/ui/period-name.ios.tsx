@@ -5,6 +5,7 @@ import { FadeText } from './fade-text';
 import { MenuOverlay } from './menu-field.ios';
 import type { PeriodNameProps } from './period-name';
 import { useThemeColors } from './theme';
+import { fontSizes } from './sizes';
 
 /**
  * React Native draws the name and the arrow after it, and an invisible system menu lies over
@@ -61,5 +62,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   shrinks: { flexShrink: 1 },
-  text: { fontSize: 16, fontWeight: '600' },
+  text: { fontSize: fontSizes.callout, fontWeight: '600' },
 });

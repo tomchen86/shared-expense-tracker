@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FadeText } from './fade-text';
 import { GlassSurface } from './glass-surface';
 import { useThemeColors } from './theme';
+import { fontSizes, radii } from './sizes';
 
 /**
  * A capsule above the + button and the tab bar: a message, with a button when `action` is
@@ -73,13 +74,13 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingLeft: 20,
     paddingRight: 4,
-    borderRadius: 24,
+    borderRadius: radii.notice,
     overflow: 'hidden',
   },
   opaque: { borderWidth: StyleSheet.hairlineWidth },
-  message: { flexShrink: 1, fontSize: 17, paddingVertical: 12 },
+  message: { flexShrink: 1, fontSize: fontSizes.body, paddingVertical: 12 },
   line: { flexShrink: 1, paddingVertical: 12 },
-  text: { fontSize: 17 },
+  text: { fontSize: fontSizes.body },
   messageOnly: { paddingRight: 16 },
   action: {
     minHeight: 48,
@@ -88,5 +89,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 12,
   },
-  actionLabel: { fontSize: 17, fontWeight: '600' },
+  actionLabel: { fontSize: fontSizes.body, fontWeight: '600' },
 });

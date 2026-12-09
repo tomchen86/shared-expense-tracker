@@ -15,6 +15,7 @@ import { participantName } from './expense-card';
 import { keepCurrentMoney, restoreOwnMoney } from './review';
 import { POSSIBLE_DUPLICATE, REPLACED, ReviewIcon } from './review-mark';
 import type { ExpenseView } from './use-expenses';
+import { fontSizes } from '../ui/sizes';
 
 /**
  * The mark's block above the details of an expense that needs review (LEDGER-152.1): the
@@ -244,17 +245,17 @@ const styles = StyleSheet.create({
   block: { marginBottom: 24 },
   top: { padding: 16, gap: 8 },
   title: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  titleText: { flexShrink: 1, fontSize: 17, fontWeight: '600' },
-  explanation: { fontSize: 15, lineHeight: 20 },
+  titleText: { flexShrink: 1, fontSize: fontSizes.body, fontWeight: '600' },
+  explanation: { fontSize: fontSizes.subheadline, lineHeight: 20 },
   side: {
     paddingHorizontal: 16,
     paddingVertical: 12,
     gap: 2,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  heading: { fontSize: 13, marginBottom: 2 },
-  amount: { fontSize: 20, fontWeight: '600' },
-  people: { fontSize: 15 },
+  heading: { fontSize: fontSizes.footnote, marginBottom: 2 },
+  amount: { fontSize: fontSizes.title3, fontWeight: '600' },
+  people: { fontSize: fontSizes.subheadline },
   button: {
     minHeight: 48,
     paddingHorizontal: 16,
@@ -263,5 +264,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  buttonText: { fontSize: 17, textAlign: 'center' },
+  buttonText: { fontSize: fontSizes.body, textAlign: 'center' },
 });

@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SwipeAction, useCloseSwipeRows } from '../ui/swipe-action';
 import { useThemeColors } from '../ui/theme';
 import { isUncategorizedCategory, type Category } from './repository';
+import { fontSizes, circle } from '../ui/sizes';
 
 interface CategoryRowProps {
   category: Category;
@@ -93,6 +94,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  dot: { width: 20, height: 20, borderRadius: 10, marginRight: 14 },
-  label: { fontSize: 17, flex: 1 },
+  dot: { ...circle(20), marginRight: 14 },
+  label: { fontSize: fontSizes.body, flex: 1 },
 });

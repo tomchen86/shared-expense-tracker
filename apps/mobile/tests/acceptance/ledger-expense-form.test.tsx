@@ -19,6 +19,7 @@ import {
   chooseDate,
   dateField,
   dateFieldView,
+  deleteCategory,
   editCategory,
   editExpense,
   expectForm,
@@ -66,6 +67,7 @@ import {
   textsWithoutColor,
 } from './shell-appearance-app';
 import { createGroup, saveName, storedGroups } from './groups-app';
+import { announcements } from './ledger-trash-app';
 import { push, selectedTab } from './shell-tabs-app';
 import type { Database } from '../../src/storage';
 
@@ -1160,6 +1162,235 @@ test('[LEDGER-28.1] lists the expense added later first on the same date, and ke
 
   await editExpense(d!.id, { date: '2025-01-02' });
   expect(await titles()).toEqual(['D2', 'E']);
+});
+
+// The category follows the title of a new expense
+
+const typeTitle = (title: string) => fireEvent.changeText(titleField(), title);
+
+/** What the app asked the screen reader to say about the category, in order. */
+const categoryAnnouncements = () =>
+  announcements().filter((message) => message.startsWith('Category set to'));
+
+test('[LEDGER-245.1] sets the category of the merchant the title names, and saves the expense under it', async () => {
+  await startExpenses();
+  await openNewExpense();
+
+  await typeTitle('Netflix');
+
+  expect(formCategory()).toBe('Entertainment');
+  await fireEvent.changeText(amountField(), '15.99');
+  await press('Add');
+  await expectFormClosed();
+  expect((await onlyExpense()).category).toEqual(
+    await categoryNamed('Entertainment'),
+  );
+});
+
+test('[LEDGER-245.1] decides the category again at every letter typed', async () => {
+  await startExpenses();
+  await openNewExpense();
+  const typed: [string, string][] = [
+    ['U', 'Food & Dining'],
+    ['Ub', 'Food & Dining'],
+    ['Ube', 'Food & Dining'],
+    ['Uber', 'Transportation'],
+    ['Uber ', 'Transportation'],
+    ['Uber E', 'Transportation'],
+    ['Uber Eats', 'Food & Dining'],
+  ];
+
+  const shown: [string, string][] = [];
+  for (const [title] of typed) {
+    await typeTitle(title);
+    shown.push([title, formCategory()]);
+  }
+
+  expect(shown).toEqual(typed);
+});
+
+test.each([['Lunch'], ['']])(
+  '[LEDGER-245.1] goes back to the category the form opened with once the title is changed to "%s"',
+  async (title) => {
+    await startExpenses();
+    await openNewExpense();
+    await typeTitle('Netflix');
+    expect(formCategory()).toBe('Entertainment');
+
+    await typeTitle(title);
+
+    expect(formCategory()).toBe('Food & Dining');
+  },
+);
+
+test('[LEDGER-245.1] goes back to the first category as it is named now, not to Uncategorized', async () => {
+  await startExpenses();
+  await editCategory('Food & Dining', 'Meals');
+  await openNewExpense();
+  await typeTitle('Uber');
+  expect(formCategory()).toBe('Transportation');
+
+  await typeTitle('Bus');
+
+  expect(formCategory()).toBe('Meals');
+});
+
+test('[LEDGER-245.1] keeps the category when the title names no merchant', async () => {
+  await startExpenses();
+  await openNewExpense();
+
+  await typeTitle('Parents dinner');
+
+  expect(formCategory()).toBe('Food & Dining');
+});
+
+test("[LEDGER-245.1] sets no category once the merchant's default category is renamed", async () => {
+  await startExpenses();
+  await editCategory('Entertainment', 'Fun');
+  await openNewExpense();
+
+  await typeTitle('Netflix');
+
+  expect(formCategory()).toBe('Food & Dining');
+});
+
+test("[LEDGER-245.1] sets no category once the merchant's default category is archived", async () => {
+  await startExpenses();
+  await addExpense({ category: 'Entertainment' });
+  await archiveCategory('Entertainment');
+  await openNewExpense();
+
+  await typeTitle('Netflix');
+
+  expect(formCategory()).toBe('Food & Dining');
+});
+
+test("[LEDGER-245.1] sets no category once the merchant's default category is deleted", async () => {
+  await startExpenses();
+  await deleteCategory('Entertainment');
+  await openNewExpense();
+
+  await typeTitle('Netflix');
+
+  expect(formCategory()).toBe('Food & Dining');
+});
+
+test("[LEDGER-245.1] finds the merchant's category whatever the case of its name", async () => {
+  await startExpenses();
+  await editCategory('Entertainment', 'ENTERTAINMENT');
+  await openNewExpense();
+
+  await typeTitle('Netflix');
+
+  expect(formCategory()).toBe('ENTERTAINMENT');
+});
+
+test('[LEDGER-245.1] sets a category added later under the name of a default category that was deleted', async () => {
+  await startExpenses();
+  await deleteCategory('Entertainment');
+  await addCategory('Entertainment');
+  await openNewExpense();
+
+  await typeTitle('Netflix');
+
+  expect(formCategory()).toBe('Entertainment');
+});
+
+test('[LEDGER-245.1] leaves the category of Edit Expense alone when its title names a merchant', async () => {
+  await startExpenses();
+  await addExpense();
+  const { id } = await onlyExpense();
+  await openEditExpense(id);
+
+  await typeTitle('Netflix');
+
+  expect(formCategory()).toBe('Food & Dining');
+  await press('Save');
+  await expectFormClosed();
+  const saved = await onlyExpense();
+  expect(saved.title).toBe('Netflix');
+  expect(saved.category).toEqual(await categoryNamed('Food & Dining'));
+});
+
+test('[LEDGER-246.1] keeps a category chosen from the list when the title then names a merchant', async () => {
+  await startExpenses();
+  await openNewExpense();
+  await chooseCategory('Shopping');
+
+  await typeTitle('Netflix');
+
+  expect(formCategory()).toBe('Shopping');
+});
+
+test('[LEDGER-246.1] keeps the category chosen in place of the one the title set, whatever the title becomes', async () => {
+  await startExpenses();
+  await openNewExpense();
+  await typeTitle('Uber');
+  expect(formCategory()).toBe('Transportation');
+
+  await chooseCategory('Travel');
+
+  const shown: string[] = [formCategory()];
+  for (const title of ['Uber Eats', '', 'Netflix']) {
+    await typeTitle(title);
+    shown.push(formCategory());
+  }
+  expect(shown).toEqual(['Travel', 'Travel', 'Travel', 'Travel']);
+});
+
+test('[LEDGER-246.1] still follows the title after the category already on the form is chosen from the list', async () => {
+  await startExpenses();
+  await openNewExpense();
+  await chooseCategory('Food & Dining');
+
+  await typeTitle('Netflix');
+
+  expect(formCategory()).toBe('Entertainment');
+});
+
+test('[LEDGER-247.1] asks the screen reader to say the category the title set, once', async () => {
+  await startExpenses();
+  await openNewExpense();
+
+  await typeTitle('Netflix');
+
+  expect(categoryAnnouncements()).toEqual(['Category set to Entertainment']);
+});
+
+test('[LEDGER-247.1] says the category the form goes back to', async () => {
+  await startExpenses();
+  await openNewExpense();
+  await typeTitle('Netflix');
+
+  await typeTitle('Lunch');
+
+  expect(categoryAnnouncements()).toEqual([
+    'Category set to Entertainment',
+    'Category set to Food & Dining',
+  ]);
+});
+
+test('[LEDGER-247.1] says nothing when the title changes and the category does not', async () => {
+  await startExpenses();
+  await openNewExpense();
+
+  await typeTitle('Coffee run');
+  expect(categoryAnnouncements()).toEqual([]);
+  await typeTitle('Netflix');
+  await typeTitle('Netflix Premium');
+
+  expect(formCategory()).toBe('Entertainment');
+  expect(categoryAnnouncements()).toEqual(['Category set to Entertainment']);
+});
+
+test('[LEDGER-247.1] says nothing about a merchant once a category was chosen from the list', async () => {
+  await startExpenses();
+  await openNewExpense();
+  await chooseCategory('Shopping');
+
+  await typeTitle('Netflix');
+
+  expect(categoryAnnouncements()).toEqual([]);
 });
 
 // SHELL-34.1 leaves out the colors of user data, such as a category's color.
