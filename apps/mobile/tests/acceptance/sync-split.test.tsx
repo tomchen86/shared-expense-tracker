@@ -269,7 +269,7 @@ test('[LEDGER-66.4] says nothing about how an expense was split when its shares 
   ).toEqual(['SPLIT', YOU, '$70.01', 'Casey', '$30.00']);
 });
 
-test('[LEDGER-56.5] [SYNC-23.2] writes only the title, and leaves shares that are no even split as they are, when only the title changes', async () => {
+test('[LEDGER-56.5] [SYNC-23.3] writes only the title, and leaves shares that are no even split as they are, when only the title changes', async () => {
   const { dinner, theirs } = await withTheirShares();
   await openEditExpense(dinner.id);
 
@@ -293,7 +293,7 @@ test('[LEDGER-56.5] [SYNC-23.2] writes only the title, and leaves shares that ar
   expect(rowValue('Split')).toBe('not selected');
 });
 
-test("[LEDGER-56.5] [LEDGER-55.3] [LEDGER-284.1] [SYNC-23.2] keeps no way and the shares it opened with when another phone changes the amount while the form is open and the form reads again, and a title-only save leaves the other phone's money", async () => {
+test("[LEDGER-56.5] [LEDGER-55.3] [LEDGER-284.1] [SYNC-23.3] keeps no way and the shares it opened with when another phone changes the amount while the form is open and the form reads again, and a title-only save leaves the other phone's money", async () => {
   const { brisbane, dinner } = await withTheirShares();
   const ids = await members('Brisbane');
   await openEditExpense(dinner.id);
@@ -341,7 +341,7 @@ test("[LEDGER-56.5] [LEDGER-55.3] [LEDGER-284.1] [SYNC-23.2] keeps no way and th
   expect(await expenseTitled('Supper')).toMatchObject(stored(ninety));
 });
 
-test('[LEDGER-56.5] [SYNC-23.2] keeps shares that are no even split when only the payer changes', async () => {
+test('[LEDGER-56.5] [SYNC-23.3] keeps shares that are no even split when only the payer changes', async () => {
   const { dinner } = await withTheirShares();
   await openEditExpense(dinner.id);
 
@@ -424,7 +424,7 @@ test('[LEDGER-287.1] [SYNC-22.1] writes the shares of an expense split by percen
   ]);
 });
 
-test('[LEDGER-56.5] [SYNC-23.2] writes no event when only the way changes and every share stays what it was, and keeps the way', async () => {
+test('[LEDGER-56.5] [SYNC-23.3] writes no event when only the way changes and every share stays what it was, and keeps the way', async () => {
   await startShared();
   await addGroupExpense({
     group: 'Brisbane',

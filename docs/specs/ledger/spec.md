@@ -2236,7 +2236,7 @@ The mobile app SHALL 在本機資料保存群組支出的分攤的順序，重�
 
 ### Requirement: LEDGER-287.1 存下分法
 
-The mobile app SHALL 在本機資料保存群組支出的分法，分法是 By percentage 時連同每位分攤的人的百分比，只存表單上選中的那一種：存成 Equally 的支出不留著百分比欄位裡打過的數字。重新啟動 app 之後，Edit Expense（LEDGER-55.3）和明細（LEDGER-66.4）都照存著的分法。沒有存著分法的群組支出，存著的分攤是照 LEDGER-6.1 依分攤的順序平分它的金額的結果時，分法是 Equally；不是時它沒有分法：明細不寫它是怎麼分的（LEDGER-66.4），Edit Expense 照 LEDGER-55.3。分法只存在這支手機上：這支手機寫出的同步事件不帶這裡存著的分法和百分比（SYNC-22.1、SYNC-23.2）；事件的金額那一組帶著的分法，只會是從別支手機收到、存檔時原樣帶著的那一個（SYNC-392.1）。
+The mobile app SHALL 在本機資料保存群組支出的分法，分法是 By percentage 時連同每位分攤的人的百分比，只存表單上選中的那一種：存成 Equally 的支出不留著百分比欄位裡打過的數字。重新啟動 app 之後，Edit Expense（LEDGER-55.3）和明細（LEDGER-66.4）都照存著的分法。沒有存著分法的群組支出，存著的分攤是照 LEDGER-6.1 依分攤的順序平分它的金額的結果時，分法是 Equally；不是時它沒有分法：明細不寫它是怎麼分的（LEDGER-66.4），Edit Expense 照 LEDGER-55.3。分法只存在這支手機上：這支手機寫出的同步事件不帶這裡存著的分法和百分比（SYNC-22.1、SYNC-23.3）；事件的金額那一組帶著的分法，只會是從別支手機收到、存檔時原樣帶著的那一個（SYNC-392.1）。
 
 #### Scenario: 重新啟動
 
@@ -7038,7 +7038,7 @@ WHEN 表單上的分類因為標題改變而換成另一個分類（LEDGER-245.1
 
 ### Requirement: LEDGER-252.1 iOS 上支出表單的 Store 列
 
-店家是一筆支出在哪家店花的：一個店名，可以再有地址和位置，位置是緯度和經度；店家是選填，沒有店家的支出和其他欄位都照舊。WHERE iOS，the mobile app SHALL 在支出表單金額欄位的下面、同一個區塊裡放標籤是「Store」的一列，它和表單的其他清單一樣是打開系統選單的一列（LEDGER-100.2）：右邊是表單上的店家的店名，沒有店家時是「None」，名稱是「Store, <店名>」或「Store, None」；表單上的店家有地址時，這一列下面是灰色的地址，最多兩行。打開 New Expense 時表單上沒有店家。WHERE Android，表單和明細都沒有店家，在 Android 上存檔不改支出存著的店家。
+店家是一筆支出在哪家店花的：一個店名，可以再有地址和位置，位置是緯度和經度；店家是選填，沒有店家的支出和其他欄位都照舊。WHERE iOS，the mobile app SHALL 在支出表單金額欄位的下面、同一個區塊裡放標籤是「Store」的一列，它和表單的其他清單一樣是打開系統選單的一列（LEDGER-100.3）：右邊是表單上的店家的店名，沒有店家時是「None」，名稱是「Store, <店名>」或「Store, None」；表單上的店家有地址時，這一列下面是灰色的地址，最多兩行。打開 New Expense 時表單上沒有店家。WHERE Android，表單和明細都沒有店家，在 Android 上存檔不改支出存著的店家。
 
 #### Scenario: New Expense
 
@@ -7322,7 +7322,7 @@ WHERE iOS，WHEN 使用者按 Add 或 Save，the mobile app SHALL 把表單上�
 
 ### Requirement: LEDGER-263.1 明細顯示店家
 
-WHERE iOS，the mobile app SHALL 在有店家的支出的明細上，分類的標籤下面放店家的卡片：一列左邊是「Store」，右邊是強調色的「<店名> ›」，有地址時這一列下面是灰色的地址；「<店名> ›」是連結，螢幕閱讀器讀成「Open <店名> in Maps」。群組支出的明細也一樣，卡片在分類的標籤和「YOUR POSITION」之間；Trash 和 Deleted Expenses 的唯讀明細（LEDGER-78.5、LEDGER-242.1）也有，連結一樣能按。沒有店家的支出的明細沒有這張卡片。
+WHERE iOS，the mobile app SHALL 在有店家的支出的明細上，分類的標籤下面放店家的卡片：一列左邊是「Store」，右邊是強調色的「<店名> ›」，有地址時這一列下面是灰色的地址；「<店名> ›」是連結，螢幕閱讀器讀成「Open <店名> in Maps」。群組支出的明細也一樣，卡片在分類的標籤和「YOUR POSITION」之間；Trash 和 Deleted Expenses 的唯讀明細（LEDGER-78.5、LEDGER-242.2）也有，連結一樣能按。沒有店家的支出的明細沒有這張卡片。
 
 #### Scenario: 有地址
 
