@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CameraView } from 'expo-camera';
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { readTransferPairingCode } from '@shared-expense/domain/crypto';
 import { useThemeColors } from '../ui/theme';
 import { useMove } from './move-provider';
@@ -20,6 +20,10 @@ export function MoveScanner() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      {/* The sheet's own background, not the navigation theme's (SHELL-67.5). */}
+      <Stack.Screen
+        options={{ contentStyle: { backgroundColor: colors.background } }}
+      />
       <CameraView
         accessibilityLabel="QR code scanner"
         style={styles.camera}

@@ -337,6 +337,10 @@ export function ManageCategoriesScreen({
         options={{
           title: groupId ? 'Group Categories' : 'Manage Categories',
           fullScreenGestureEnabled: false,
+          // As a sheet, the sheet's own background, not the navigation theme's (SHELL-67.5).
+          ...(asSheet && {
+            contentStyle: { backgroundColor: colors.background },
+          }),
           ...sheetScroll.screenOptions,
         }}
       />
