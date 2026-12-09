@@ -1,3 +1,5 @@
+import { requireOptionalNativeModule } from 'expo';
+
 /** A place that a search of Apple Maps found (LEDGER-255.1). */
 export interface MapPlace {
   name: string;
@@ -22,7 +24,19 @@ export async function searchMapPlaces(
   text: string,
   center?: MapCenter,
 ): Promise<MapPlace[]> {
-  void text;
-  void center;
-  throw new Error('Searching the map is not built yet');
+  if (!native) throw new Error('This phone cannot search the map');
+  const places = await native.search(text, center?.latitude, center?.longitude);
+  return places.map((place) => ({ ...place, address: place.address || null }));
 }
+
+/**
+ * The app's own module, modules/map-search, which asks MapKit on iOS. Null where it is not
+ * built in: on Android and in Jest. A place it found with no address has an empty one.
+ */
+const native = requireOptionalNativeModule<{
+  search(
+    text: string,
+    latitude?: number,
+    longitude?: number,
+  ): Promise<(MapPlace & { address: string })[]>;
+}>('MapSearch');

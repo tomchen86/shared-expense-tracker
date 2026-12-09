@@ -53,7 +53,11 @@ import {
   saveGroupKey,
   sealRotation,
 } from '../sync/key-rotation';
-import { deleteGroupData } from '../sync/read-only-copy';
+import {
+  deleteGroupData,
+  readKeptStores,
+  restoreKeptStores,
+} from '../sync/read-only-copy';
 import { mergeRecordEvent, readSyncRecord } from '../sync/records';
 import { readRoster, type Roster } from '../sync/roster';
 import { makeSnapshot } from '../sync/snapshot-ledger';
@@ -1130,6 +1134,8 @@ async function join(
     const [{ userId }] = await database.all<{ userId: string }>(
       'SELECT userId FROM local_identity',
     );
+    // The stores of the copy the snapshot replaces, which only this phone has (SHARING-289.2).
+    let stores: Awaited<ReturnType<typeof readKeptStores>> = [];
     const taken = await fetchSnapshot(database, ledger, {
       accepts: (snapshot) => rosterFits(snapshot, handover, device, userId),
       // The group rotated since the approval: the keys after the handover's come from
@@ -1139,10 +1145,13 @@ async function join(
         await fetchKeysToJoin(database, ledger, epoch);
       },
       replaces: async (tx) => {
-        if ((await heldGroup(tx, groupId)) === 'copy')
+        if ((await heldGroup(tx, groupId)) === 'copy') {
+          stores = await readKeptStores(tx, groupId);
           await deleteGroupData(tx, groupId);
+        }
       },
       alsoIn: async (tx) => {
+        await restoreKeptStores(tx, groupId, stores);
         await tx.run('DELETE FROM join_requests WHERE code = ?', [
           request.code,
         ]);

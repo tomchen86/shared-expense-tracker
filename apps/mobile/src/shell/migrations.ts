@@ -6,6 +6,7 @@ import {
   expenseListFilterMigration,
   expenseListOrderMigration,
   expenseMigrations,
+  expenseStoreMigration,
   expenseTrashMigration,
   seenDeletionsMigration,
 } from '../ledger/migrations';
@@ -55,4 +56,5 @@ export const appMigrations: readonly string[] = [
   syncUploadedEventsMigration,
   expenseIndexMigration,
   seenDeletionsMigration,
+  expenseStoreMigration,
 ];

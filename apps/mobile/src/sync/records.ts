@@ -262,7 +262,29 @@ export async function requeueConfirmedEvents(tx: SqlExecutor, groupId: string) {
   );
 }
 
-/** Stamps, checks, measures and stores one event of this phone, with the record it changes. */
+/** The stamp this phone's next change to `group` has. */
+async function nextStamp(tx: SqlExecutor, group: SharedGroup) {
+  return nextSyncStamp({
+    seen: await latestStamp(tx),
+    nowMs: await readCorrectedTime(tx),
+    device: group.device,
+  });
+}
+
+/**
+ * Takes a stamp for a change to `group` that writes no event, as a save that changes only
+ * an expense's store (SYNC-23.3): the phone's next event has the stamp after it.
+ */
+export async function takeStamp(tx: SqlExecutor, group: SharedGroup) {
+  const stamp = await nextStamp(tx, group);
+  await saveLatestStamp(tx, stamp);
+  return stamp;
+}
+
+/**
+ * Stamps, checks, measures and stores one event of this phone, with the record it changes.
+ * Resolves with the event's stamp.
+ */
 async function writeEvent(
   tx: SqlExecutor,
   group: SharedGroup,
@@ -271,11 +293,7 @@ async function writeEvent(
     { units: object } | { deleted: true }
   ),
 ) {
-  const stamp = nextSyncStamp({
-    seen: await latestStamp(tx),
-    nowMs: await readCorrectedTime(tx),
-    device: group.device,
-  });
+  const stamp = await nextStamp(tx, group);
   const verdict = checkSyncEvent({ version: 1, stamp, ...change }, null);
   if (verdict.status !== 'valid') throw new Error('Invalid local sync event');
   const { event } = verdict;
@@ -311,6 +329,7 @@ async function writeEvent(
       // The event is written whether or not a sync can start.
     }
   }
+  return stamp;
 }
 
 /**
@@ -318,7 +337,8 @@ async function writeEvent(
  * `values` that changed, or nothing when none did. Called inside the transaction that
  * writes the capability's own rows (SYNC-21.1). A change made in a form gives `opened`,
  * the units the record held when the form opened: the event then holds what differs from
- * those, based on their stamps, whatever the record holds now (SYNC-23.3).
+ * those, based on their stamps, whatever the record holds now (SYNC-23.3). Resolves with
+ * the stamp of the event it wrote, if it wrote one.
  */
 export async function writeLocalChange<T extends SyncRecordType>(
   tx: SqlExecutor,
@@ -330,8 +350,8 @@ export async function writeLocalChange<T extends SyncRecordType>(
 ) {
   const previous = await readSyncRecord(tx, group.groupId, type, id);
   const units = changedUnits(values, opened ?? previous?.record.units ?? {});
-  if (Object.keys(units).length === 0) return;
-  await writeEvent(tx, group, previous, { type, id, units });
+  if (Object.keys(units).length === 0) return undefined;
+  return writeEvent(tx, group, previous, { type, id, units });
 }
 
 /**
