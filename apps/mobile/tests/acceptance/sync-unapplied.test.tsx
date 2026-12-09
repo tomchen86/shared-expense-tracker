@@ -33,7 +33,7 @@ import {
   openArchivedGroup,
   openArchivedGroups,
 } from './group-archive-app';
-import { showGroup } from './group-balances-app';
+import { balanceButtons, showGroup } from './group-balances-app';
 import {
   NO_EXPENSES,
   alertsShown,
@@ -333,7 +333,7 @@ test('[SYNC-350.1] keeps one for an event refused twice, and keeps it after a re
   expect((await unapplied()).map(({ id }) => id)).toEqual([handed.id]);
 });
 
-test('[SYNC-350.1] [GROUPS-170.2] keeps it for the shared ledger the event belongs to, and counts each group by itself', async () => {
+test('[SYNC-350.1] [GROUPS-170.3] keeps it for the shared ledger the event belongs to, and counts each group by itself', async () => {
   await startShared({ ...BRISBANE, Tokyo: ['Dana'] });
   const tokyo = await share('Tokyo');
   await addGroupExpense({
@@ -783,9 +783,9 @@ test('[SYNC-352.1] [GROUPS-171.1] dismisses one change and leaves the others: th
   expect(notAppliedCount('Brisbane')).toBe(notApplied(1));
 });
 
-// The button under a group's title
+// The button in a group's notices
 
-test("[GROUPS-170.2] counts the changes that were not applied in a button under the group's title, with the mark's icon and a chevron", async () => {
+test("[GROUPS-170.3] [GROUPS-177.1] counts the changes that were not applied in a button under your net balance, with the mark's icon and a chevron", async () => {
   // Lunch stays in the group, so that its screen shows the period row and a card.
   const { brisbane } = await startWithLunch();
   await addDinner();
@@ -799,21 +799,22 @@ test("[GROUPS-170.2] counts the changes that were not applied in a button under 
   expect(iconNames(button, 'ios')).toEqual([MARK_ICON.ios]);
   const shown = [notApplied(1), '›'];
   expect(shownInOrder(linesIn(button), shown)).toEqual(shown);
-  // Right under the large title, above the period row and the cards; Dinner itself is gone.
-  expect(textsOn('Brisbane')[0]).toBe(notApplied(1));
+  // Under the period row, the total and your net balance, above the cards; Dinner itself is gone.
+  expect(textsOn('Brisbane')[0]).not.toBe(notApplied(1));
   expect(groupCardTitles('Brisbane')).toEqual(['Lunch']);
   const [period] = drawnTexts(screenOf('Brisbane'), 'Group Total');
   expect(
     inTreeOrder(
       largeTitle('Brisbane')!,
-      button,
       period,
+      balanceButtons('Brisbane')[0],
+      button,
       groupCard('Brisbane', 'Lunch'),
     ),
   ).toBe(true);
 });
 
-test("[GROUPS-170.2] follows the changes while the group's screen stays open: one, then two", async () => {
+test("[GROUPS-170.3] follows the changes while the group's screen stays open: one, then two", async () => {
   const { brisbane } = await start();
   await showGroup('Brisbane');
   expect(notAppliedCount('Brisbane')).toBeUndefined();
@@ -831,7 +832,7 @@ test("[GROUPS-170.2] follows the changes while the group's screen stays open: on
   await waitFor(() => expect(notAppliedCount('Brisbane')).toBe(notApplied(2)));
 });
 
-test('[GROUPS-170.2] sits under the number of expenses to review, which does not count it', async () => {
+test('[GROUPS-170.3] sits under the number of expenses to review, which does not count it', async () => {
   const { brisbane } = await start();
   await addDinner();
   const dinner = (await storedExpenses())[0];
@@ -851,17 +852,14 @@ test('[GROUPS-170.2] sits under the number of expenses to review, which does not
   await refuseOwn(brisbane);
 
   await showGroup('Brisbane');
+  const shown = [needsReview(1), notApplied(1)];
   await waitFor(() =>
-    expect(
-      textsOn('Brisbane')
-        .filter((text) => text !== '›')
-        .slice(0, 2),
-    ).toEqual([needsReview(1), notApplied(1)]),
+    expect(shownInOrder(textsOn('Brisbane'), shown)).toEqual(shown),
   );
   expect(reviewCount('Brisbane')).toBe(needsReview(1));
 });
 
-test('[GROUPS-170.2] stays while the screen is searched', async () => {
+test('[GROUPS-170.3] stays while the screen is searched', async () => {
   const { brisbane } = await startWithLunch();
   await addDinner();
   await refuseOwn(brisbane);
@@ -873,7 +871,7 @@ test('[GROUPS-170.2] stays while the screen is searched', async () => {
   expect(notAppliedCount('Brisbane')).toBe(notApplied(1));
 });
 
-test('[GROUPS-170.2] opens one Changes Not Applied when pressed twice', async () => {
+test('[GROUPS-170.3] opens one Changes Not Applied when pressed twice', async () => {
   const { brisbane } = await start();
   await addDinner();
   await refuseOwn(brisbane);
@@ -896,7 +894,7 @@ test('[GROUPS-170.2] opens one Changes Not Applied when pressed twice', async ()
   expect(navigationBarTitles(tab('Groups'))).toEqual(['Groups', 'Brisbane']);
 });
 
-test('[GROUPS-170.2] [GROUPS-171.1] shows the button above the read-only line of an archived shared ledger, opens the sheet on the Settings tab, and dismisses there', async () => {
+test('[GROUPS-170.3] [GROUPS-171.1] shows the button above the read-only line of an archived shared ledger, opens the sheet on the Settings tab, and dismisses there', async () => {
   const { brisbane } = await start();
   await addDinner();
   await refuseOwn(brisbane);
@@ -926,7 +924,7 @@ test('[GROUPS-170.2] [GROUPS-171.1] shows the button above the read-only line of
   expect(await unapplied()).toEqual([]);
 });
 
-test('[GROUPS-170.2] shows no button on a group with no such change', async () => {
+test('[GROUPS-170.3] shows no button on a group with no such change', async () => {
   await startShared({ ...BRISBANE, Tokyo: ['Dana'] });
   const brisbane = await groupId('Brisbane');
   await showGroup('Brisbane');
@@ -944,7 +942,7 @@ test('[GROUPS-170.2] shows no button on a group with no such change', async () =
   await expectNotApplied('Tokyo', 0);
 });
 
-test('[GROUPS-170.2] still counts it after a restart', async () => {
+test('[GROUPS-170.3] still counts it after a restart', async () => {
   const { app, brisbane } = await start();
   await addDinner();
   await refuseOwn(brisbane);

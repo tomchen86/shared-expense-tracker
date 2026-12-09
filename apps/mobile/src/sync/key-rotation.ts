@@ -190,7 +190,7 @@ async function fetchBoxes(
           : undefined;
       const key = previous && keyIn(device, groupId, sealed, previous);
       if (key === 'unsupported') {
-        // The line that waits for an update of the app (SYNC-75.1).
+        // The line that waits for an update of the app (SYNC-75.2).
         const { changes } = await database.run(
           'UPDATE sync_groups SET waitsForUpdate = 1 WHERE groupId = ? AND waitsForUpdate = 0',
           [groupId],

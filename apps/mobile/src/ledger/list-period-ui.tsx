@@ -446,6 +446,11 @@ interface PeriodListProps extends Pick<
   };
   /** What stands under the total and stays while the periods change. */
   summary?: ReactNode;
+  /**
+   * What stands under the summary, or under `top` while the list shows no total: above the
+   * capsules, the cards and whatever stands in their place, such as a group's notices.
+   */
+  below?: ReactNode;
   /** What stands in place of the cards when the list has none to show in any period. */
   message?: ReactNode;
   card: (expense: ExpenseView) => ReactNode;
@@ -469,6 +474,7 @@ function PeriodListBody({
   top,
   total,
   summary,
+  below,
   message,
   card,
   refreshControl,
@@ -584,6 +590,40 @@ function PeriodListBody({
     </Pressable>
   );
 
+  // At the right of the first date's line, so it scrolls with the cards (LEDGER-122.4).
+  const listLine = (
+    <View style={styles.listLine}>
+      {(searching || filter.active) && periods.count !== undefined && (
+        <Text style={[styles.matchCount, { color: colors.text }]}>
+          {formatItemCount(periods.count, locale)}
+        </Text>
+      )}
+      <MenuField
+        label="Sort By"
+        title="Sort By"
+        value={ORDER_NAMES[order]}
+        options={ORDER_OPTIONS}
+        selected={[order]}
+        onSelect={chooseOrder}
+        trigger={
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            pointerEvents="none"
+            style={styles.sortButton}
+          >
+            <SymbolView
+              name={{ ios: 'arrow.up.arrow.down', android: 'swap_vert' }}
+              size={18}
+              weight="medium"
+              tintColor={order === 'newest' ? colors.textMuted : colors.accent}
+            />
+          </View>
+        }
+      />
+    </View>
+  );
+
   const header = (
     <>
       {top}
@@ -681,22 +721,19 @@ function PeriodListBody({
                   {summary}
                 </Animated.View>
               )}
-              {periods.empty && !showCapsules && (
-                <Animated.View style={pageStyle}>
-                  <EmptyPeriod {...periods.empty} />
-                </Animated.View>
-              )}
             </View>
           </GestureDetector>
         </View>
       )}
+      {below}
       {showCapsules && (
         <FilterCapsules
           state={filter}
           onAmountPresented={periods.setAmountPopoverOpen}
         />
       )}
-      {!searching && showCapsules && periods.empty && (
+      {/* In the cards' place, under what stands above the cards (GROUPS-177.1). */}
+      {!searching && (showCapsules || total) && periods.empty && (
         <GestureDetector gesture={noticeSwipe}>
           <View collapsable={false} {...(steps ? {} : dragIsNoPress)}>
             <Animated.View style={pageStyle}>
@@ -739,40 +776,6 @@ function PeriodListBody({
         through 2,000 expenses and back cost 260 MB more.
       */}
       <Animated.View style={searching ? undefined : pageStyle}>
-        {shown.length > 0 && (
-          <View style={styles.listLine}>
-            {(searching || filter.active) && periods.count !== undefined && (
-              <Text style={[styles.matchCount, { color: colors.text }]}>
-                {formatItemCount(periods.count, locale)}
-              </Text>
-            )}
-            <MenuField
-              label="Sort By"
-              title="Sort By"
-              value={ORDER_NAMES[order]}
-              options={ORDER_OPTIONS}
-              selected={[order]}
-              onSelect={chooseOrder}
-              trigger={
-                <View
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                  pointerEvents="none"
-                  style={styles.sortButton}
-                >
-                  <SymbolView
-                    name={{ ios: 'arrow.up.arrow.down', android: 'swap_vert' }}
-                    size={18}
-                    weight="medium"
-                    tintColor={
-                      order === 'newest' ? colors.textMuted : colors.accent
-                    }
-                  />
-                </View>
-              }
-            />
-          </View>
-        )}
         <FlatList
           data={shown}
           onEndReached={periods.more}
@@ -789,7 +792,11 @@ function PeriodListBody({
         header,
         row: (expense, index) => (
           <>
-            <DateHeading expense={expense} previous={shown[index - 1]} />
+            <DateHeading
+              expense={expense}
+              previous={shown[index - 1]}
+              trailing={index === 0 ? listLine : undefined}
+            />
             {card(expense)}
           </>
         ),
@@ -901,10 +908,12 @@ const styles = StyleSheet.create({
   // begins and not from 20 points below it.
   header: { paddingTop: 20 },
   overview: { marginBottom: 24, gap: 6 },
+  // The sort button is taller than the date's line; it overlaps the space around the line
+  // instead of making the line taller.
   listLine: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
     alignItems: 'center',
+    marginVertical: -14,
   },
   matchCount: { fontSize: fontSizes.subheadline, flexShrink: 1 },
   sortButton: {

@@ -12,7 +12,7 @@ const COPY_BANNERS: Record<ReadOnlyCopy['reason'], string> = {
     "This phone can't sync this group anymore. This copy is read-only and won't update.",
 };
 
-/** What a read-only copy's screen shows under its title: why it is one, what it never sent, and Delete Copy (GROUPS-155.3, GROUPS-157.1). */
+/** What a read-only copy's screen shows among its notices: why it is one, what it never sent, and Delete Copy (GROUPS-155.4, GROUPS-157.1). */
 export function CopyBanner({
   copy,
   deleting,

@@ -4,18 +4,30 @@ import {
   addCategory,
   addExpense,
   editExpense,
+  inTreeOrder,
   restart,
 } from './ledger-expense-app';
+import { drawnTexts, shownInOrder } from './ledger-expense-list-app';
 import { leaveAndComeBack } from './ledger-list-period-app';
-import { addGroupExpense, archiveGroup } from './ledger-group-expense-app';
+import {
+  addGroupExpense,
+  archiveGroup,
+  groupCard,
+} from './ledger-group-expense-app';
 import { deleteByAction, expectCards } from './ledger-trash-app';
 import {
   READ_ONLY,
   openArchivedGroup,
   openArchivedGroups,
 } from './group-archive-app';
-import { showGroup } from './group-balances-app';
-import { alertsShown, goBackFrom, textsOn } from './group-details-app';
+import { balanceButtons, showGroup } from './group-balances-app';
+import {
+  alertsShown,
+  goBackFrom,
+  largeTitle,
+  screenOf,
+  textsOn,
+} from './group-details-app';
 import {
   apiRefusesNext,
   fetchCalls,
@@ -584,7 +596,7 @@ describe('SYNC-97.1', () => {
   });
 });
 
-describe('SYNC-75.1', () => {
+describe('SYNC-75.2', () => {
   /** Brisbane has an event in a format version this app does not know, and the app has synced. */
   async function waitingForAnUpdate(groups = WITH_TOKYO) {
     const app = await startSynced(groups);
@@ -596,7 +608,7 @@ describe('SYNC-75.1', () => {
     return { app, brisbane };
   }
 
-  test("[SYNC-75.1] says under the group's title that the app has to be updated, and on no other group's screen", async () => {
+  test("[SYNC-75.2] says under the group's title that the app has to be updated, and on no other group's screen", async () => {
     await waitingForAnUpdate();
 
     await showGroup('Brisbane');
@@ -620,11 +632,53 @@ describe('SYNC-75.1', () => {
 
     await showGroup('Brisbane');
 
-    await waitFor(() => expect(textsOn('Brisbane')[0]).toBe(UPDATE_NOTICE));
+    await waitFor(() => expect(textsOn('Brisbane')).toContain(UPDATE_NOTICE));
     expect(textsOn('Brisbane')).toContain('Lunch');
   });
 
-  test('[SYNC-75.1] does not say so at an event in a key epoch it has no key for, when it knows the ciphertext', async () => {
+  test('[SYNC-75.2] [GROUPS-177.1] says so under your net balance on a group with an expense, in one place with the notice of an archived group', async () => {
+    await startSynced();
+    const brisbane = await groupId('Brisbane');
+    otherPhoneUploads(brisbane, await lunchCreated());
+    otherPhoneUploadsUnderEpoch2(brisbane, '02');
+    const from = mark();
+    await leaveAndComeBack();
+    await expectRequests(from, [download(brisbane)]);
+
+    await showGroup('Brisbane');
+
+    await waitFor(() => expect(textsOn('Brisbane')).toContain(UPDATE_NOTICE));
+    const [period] = drawnTexts(screenOf('Brisbane'), 'Group Total');
+    const [notice] = drawnTexts(screenOf('Brisbane'), UPDATE_NOTICE);
+    expect(
+      inTreeOrder(
+        largeTitle('Brisbane')!,
+        period,
+        balanceButtons('Brisbane')[0],
+        notice,
+        groupCard('Brisbane', 'Lunch'),
+      ),
+    ).toBe(true);
+
+    await goBackFrom('Brisbane');
+    await archiveGroup('Brisbane');
+    await openArchivedGroups();
+    await openArchivedGroup('Brisbane');
+
+    await waitFor(() => expect(textsOn('Brisbane')).toContain(READ_ONLY));
+    const [archivedNotice] = drawnTexts(screenOf('Brisbane'), UPDATE_NOTICE);
+    const [readOnly] = drawnTexts(screenOf('Brisbane'), READ_ONLY);
+    expect(
+      inTreeOrder(
+        balanceButtons('Brisbane')[0],
+        archivedNotice,
+        readOnly,
+        groupCard('Brisbane', 'Lunch'),
+      ),
+    ).toBe(true);
+  });
+
+  test('[SYNC-75.2] does not say so at an event in a key epoch it has no key for, when it knows the ciphertext', async () => {
     await startSynced();
     const brisbane = await groupId('Brisbane');
     otherPhoneUploads(brisbane, await lunchCreated());
@@ -644,7 +698,7 @@ describe('SYNC-75.1', () => {
     expect(textsOn('Brisbane')).not.toContain(UPDATE_NOTICE);
   });
 
-  test('[SYNC-75.1] still says so after a restart with no network', async () => {
+  test('[SYNC-75.2] still says so after a restart with no network', async () => {
     const { app } = await waitingForAnUpdate();
     await showGroup('Brisbane');
     await waitFor(() => expect(textsOn('Brisbane')[0]).toBe(UPDATE_NOTICE));
@@ -656,7 +710,7 @@ describe('SYNC-75.1', () => {
     await waitFor(() => expect(textsOn('Brisbane')[0]).toBe(UPDATE_NOTICE));
   });
 
-  test('[SYNC-75.1] says so above the read-only line of an archived shared ledger', async () => {
+  test('[SYNC-75.2] says so above the read-only line of an archived shared ledger', async () => {
     await waitingForAnUpdate();
     await archiveGroup('Brisbane');
 
@@ -672,7 +726,7 @@ describe('SYNC-75.1', () => {
     );
   });
 
-  test('[SYNC-75.1] stops saying so once a sync meets no event it does not know', async () => {
+  test('[SYNC-75.2] stops saying so once a sync meets no event it does not know', async () => {
     const { brisbane } = await waitingForAnUpdate();
     await showGroup('Brisbane');
     await waitFor(() => expect(textsOn('Brisbane')[0]).toBe(UPDATE_NOTICE));
@@ -686,7 +740,7 @@ describe('SYNC-75.1', () => {
     expect(textsOn('Brisbane')).not.toContain(UPDATE_NOTICE);
   });
 
-  test('[SYNC-75.1] says nothing on a shared ledger that syncs as usual, nor on a group that is not shared', async () => {
+  test('[SYNC-75.2] says nothing on a shared ledger that syncs as usual, nor on a group that is not shared', async () => {
     await startSynced(WITH_TOKYO);
     const brisbane = await groupId('Brisbane');
     otherPhoneUploads(brisbane, await lunchCreated());
@@ -708,7 +762,7 @@ describe('SYNC-75.1', () => {
   });
 });
 
-describe('SYNC-83.1', () => {
+describe('SYNC-83.2', () => {
   /** Brisbane's upload of Dinner was refused because the group is full. */
   async function full(groups = WITH_TOKYO) {
     const app = await startSynced(groups);
@@ -725,12 +779,12 @@ describe('SYNC-83.1', () => {
     return { app, brisbane };
   }
 
-  test("[SYNC-83.1] says under the group's title that the group is full, and on no other group's screen", async () => {
+  test("[SYNC-83.2] says on the group's screen that the group is full, and on no other group's screen", async () => {
     await full();
 
     await showGroup('Brisbane');
 
-    await waitFor(() => expect(textsOn('Brisbane')[0]).toBe(FULL_NOTICE));
+    await waitFor(() => expect(textsOn('Brisbane')).toContain(FULL_NOTICE));
     expect(await unsent()).toHaveLength(1);
 
     await goBackFrom('Brisbane');
@@ -739,20 +793,20 @@ describe('SYNC-83.1', () => {
     expect(textsOn('Tokyo')).not.toContain(FULL_NOTICE);
   });
 
-  test('[SYNC-83.1] still says so after a restart with no network', async () => {
+  test('[SYNC-83.2] still says so after a restart with no network', async () => {
     const { app } = await full();
     goOffline();
 
     await restart(app);
     await showGroup('Brisbane');
 
-    await waitFor(() => expect(textsOn('Brisbane')[0]).toBe(FULL_NOTICE));
+    await waitFor(() => expect(textsOn('Brisbane')).toContain(FULL_NOTICE));
   });
 
-  test('[SYNC-83.1] stops saying so once an upload of the ledger is confirmed', async () => {
+  test('[SYNC-83.2] stops saying so once an upload of the ledger is confirmed', async () => {
     const { brisbane } = await full();
     await showGroup('Brisbane');
-    await waitFor(() => expect(textsOn('Brisbane')[0]).toBe(FULL_NOTICE));
+    await waitFor(() => expect(textsOn('Brisbane')).toContain(FULL_NOTICE));
     groupIsFull(brisbane, false);
 
     await leaveAndComeBack();
@@ -761,7 +815,7 @@ describe('SYNC-83.1', () => {
     await waitFor(() => expect(textsOn('Brisbane')).not.toContain(FULL_NOTICE));
   });
 
-  test('[SYNC-83.1] comes under the line about the update when both are shown', async () => {
+  test('[SYNC-83.2] comes under the line about the update when both are shown', async () => {
     await startSynced();
     const brisbane = await groupId('Brisbane');
     otherPhoneUploads(brisbane, newerEvent());
@@ -777,11 +831,9 @@ describe('SYNC-83.1', () => {
 
     await showGroup('Brisbane');
 
+    const shown = [UPDATE_NOTICE, FULL_NOTICE];
     await waitFor(() =>
-      expect(textsOn('Brisbane').slice(0, 2)).toEqual([
-        UPDATE_NOTICE,
-        FULL_NOTICE,
-      ]),
+      expect(shownInOrder(textsOn('Brisbane'), shown)).toEqual(shown),
     );
   });
 });

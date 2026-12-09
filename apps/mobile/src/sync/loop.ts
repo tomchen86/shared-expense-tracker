@@ -353,7 +353,7 @@ async function storePage(
         [groupId, ...ownIds],
       );
     const cursor = ledger.cursor + events.length;
-    // The notice goes once a sync has downloaded to the end without stopping (SYNC-75.1).
+    // The notice goes once a sync has downloaded to the end without stopping (SYNC-75.2).
     const waitsForUpdate =
       stopped === 'version' ? 1 : stopped || !ended ? ledger.waitsForUpdate : 0;
     const waitChanged =
@@ -639,7 +639,7 @@ async function upload(
       const uploaded = confirmed
         ? await storeConfirmation(tx, groupId, confirmed)
         : 0;
-      // The notice stays until an upload of the ledger is confirmed (SYNC-83.1).
+      // The notice stays until an upload of the ledger is confirmed (SYNC-83.2).
       const notice = await tx.run(
         'UPDATE sync_groups SET groupFull = ? WHERE groupId = ? AND groupFull <> ?',
         [Number(full), groupId, Number(full)],

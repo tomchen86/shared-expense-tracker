@@ -1,14 +1,13 @@
 import { Fragment, useCallback, useRef, useState } from 'react';
 import {
   Alert,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { isReadOnlyGroup, listGroups } from '../groups';
 import { categoryExpenseCounts } from '../ledger/expenses';
@@ -21,6 +20,7 @@ import { useThemeColors } from '../ui/theme';
 import { useSheetScroll } from '../ui/use-sheet-scroll';
 import { CategoryForm } from './category-form';
 import { CategoryRow } from './category-row';
+import { MoveList } from './move-list';
 import {
   createCategory,
   deleteCategory,
@@ -31,7 +31,7 @@ import {
   updateCategory,
   type Category,
 } from './repository';
-import { fontSizes, radii, circle } from '../ui/sizes';
+import { fontSizes } from '../ui/sizes';
 
 type FormState = { kind: 'add' } | { kind: 'edit'; category: Category };
 
@@ -337,6 +337,10 @@ export function ManageCategoriesScreen({
         options={{
           title: groupId ? 'Group Categories' : 'Manage Categories',
           fullScreenGestureEnabled: false,
+          // As a sheet, the sheet's own background, not the navigation theme's (SHELL-67.5).
+          ...(asSheet && {
+            contentStyle: { backgroundColor: colors.background },
+          }),
           ...sheetScroll.screenOptions,
         }}
       />
@@ -442,79 +446,13 @@ export function ManageCategoriesScreen({
           otherCategories={otherCategories}
         />
       )}
-      {groupExists && movingCategory && (
-        <Modal
-          allowSwipeDismissal={!updating}
-          animationType="slide"
-          onRequestClose={cancelMove}
-          presentationStyle="pageSheet"
-          visible
-        >
-          <SafeAreaProvider>
-            <SafeAreaView
-              style={{ flex: 1, backgroundColor: colors.background }}
-            >
-              <View
-                style={[
-                  styles.moveHeader,
-                  { borderBottomColor: colors.separator },
-                ]}
-              >
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Cancel"
-                  disabled={updating}
-                  accessibilityState={{ disabled: updating }}
-                  onPress={cancelMove}
-                  style={styles.cancel}
-                >
-                  <Text style={{ color: colors.accent }}>Cancel</Text>
-                </Pressable>
-                <Text
-                  accessibilityRole="header"
-                  style={[styles.moveTitle, { color: colors.text }]}
-                >
-                  Move {movingCategory.name} Expenses
-                </Text>
-              </View>
-              <ScrollView contentContainerStyle={styles.content}>
-                <View
-                  style={[styles.section, { backgroundColor: colors.surface }]}
-                >
-                  {activeCategories
-                    .filter((category) => category.id !== movingCategory.id)
-                    .map((category) => (
-                      <Pressable
-                        key={category.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={category.name}
-                        accessibilityState={{ disabled: updating }}
-                        disabled={updating}
-                        onPress={() => move(category)}
-                        style={({ pressed }) => [
-                          styles.row,
-                          pressed && {
-                            backgroundColor: colors.pressedSurface,
-                          },
-                        ]}
-                      >
-                        <View
-                          style={[
-                            styles.colorDot,
-                            { backgroundColor: category.color },
-                          ]}
-                        />
-                        <Text style={[styles.rowLabel, { color: colors.text }]}>
-                          {category.name}
-                        </Text>
-                      </Pressable>
-                    ))}
-                </View>
-              </ScrollView>
-            </SafeAreaView>
-          </SafeAreaProvider>
-        </Modal>
-      )}
+      <MoveList
+        category={groupExists && movingCategory ? movingCategory : null}
+        categories={activeCategories}
+        updating={updating}
+        onMove={move}
+        onCancel={cancelMove}
+      />
     </SafeAreaView>
   );
 }
@@ -528,19 +466,6 @@ const styles = StyleSheet.create({
     marginLeft: 16,
     marginBottom: 8,
   },
-  section: { borderRadius: radii.card, overflow: 'hidden' },
-  row: {
-    minHeight: 52,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  colorDot: {
-    ...circle(20),
-    marginRight: 14,
-  },
-  rowLabel: { fontSize: fontSizes.body, flex: 1 },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -554,15 +479,6 @@ const styles = StyleSheet.create({
   },
   archived: { marginTop: 28 },
   footer: { fontSize: fontSizes.footnote, marginHorizontal: 16, marginTop: 8 },
-  moveHeader: {
-    minHeight: 56,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  moveTitle: { fontSize: fontSizes.body, fontWeight: '600', flex: 1 },
-  cancel: { minHeight: 48, minWidth: 64, justifyContent: 'center' },
   separator: {
     height: StyleSheet.hairlineWidth,
     marginLeft: 50,

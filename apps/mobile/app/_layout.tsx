@@ -38,7 +38,12 @@ function ThemedStack() {
           />
           <Stack.Screen
             name="move-scan"
-            options={{ ...formPresentation, title: 'Scan QR Code' }}
+            // Nothing scrolls behind the title: the camera stays under the title row.
+            options={{
+              ...formPresentation,
+              headerTransparent: false,
+              title: 'Scan QR Code',
+            }}
           />
         </Stack>
       </InviteLinkSheet>

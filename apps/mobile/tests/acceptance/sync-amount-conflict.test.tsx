@@ -24,8 +24,8 @@ import {
   iconsBesideTile,
 } from './ledger-expense-list-app';
 import { chooseSort, typeSearch } from './ledger-list-find-app';
-import { setAmounts } from './ledger-list-filter-app';
-import { choosePeriod } from './ledger-list-period-app';
+import { capsuleRow, setAmounts } from './ledger-list-filter-app';
+import { choosePeriod, emptyPeriodTitle } from './ledger-list-period-app';
 import {
   addGroupExpense,
   archiveGroup,
@@ -58,7 +58,7 @@ import {
   openArchivedGroup,
   openArchivedGroups,
 } from './group-archive-app';
-import { groupTotals, showGroup } from './group-balances-app';
+import { balanceButtons, groupTotals, showGroup } from './group-balances-app';
 import {
   NO_EXPENSES,
   alertsShown,
@@ -1610,7 +1610,7 @@ test('[LEDGER-154.1] saves your amount group though one of its sharers has left 
 
 // The number of expenses to review on a group's screen
 
-test("[GROUPS-107.2] counts the expenses to review in a button under the group's title, with the mark's icon and a chevron", async () => {
+test("[GROUPS-107.3] [GROUPS-177.1] counts the expenses to review in a button under your net balance, with the mark's icon and a chevron", async () => {
   await overridden();
 
   await showGroup('Brisbane');
@@ -1621,22 +1621,124 @@ test("[GROUPS-107.2] counts the expenses to review in a button under the group's
   expect(iconNames(button, 'ios')).toEqual([MARK_ICON.ios]);
   const shown = [needsReview(1), '›'];
   expect(shownInOrder(linesIn(button), shown)).toEqual(shown);
-  // Right under the large title, above the period row, the total and the cards.
+  // Under the period row, the total and your net balance, above the cards.
   const texts = textsOn('Brisbane');
-  expect(texts[0]).toBe(needsReview(1));
-  expect(texts.indexOf('$90.00')).toBeGreaterThan(0);
+  expect(texts[0]).toBe('$90.00');
+  expect(texts.indexOf(needsReview(1))).toBeGreaterThan(0);
   const [period] = drawnTexts(screenOf('Brisbane'), 'Group Total');
   expect(
     inTreeOrder(
       largeTitle('Brisbane')!,
-      button,
       period,
+      balanceButtons('Brisbane')[0],
+      button,
       groupCard('Brisbane', 'Dinner'),
     ),
   ).toBe(true);
 });
 
-test('[GROUPS-107.2] counts every expense to review, and opens the first in the order of dates whatever the order of the screen', async () => {
+// Where a group's notices stand
+
+test('[GROUPS-177.1] keeps the notices above the capsules of a filter, and under your net balance', async () => {
+  await overridden();
+  await showGroup('Brisbane');
+  await waitFor(() => expect(reviewCount('Brisbane')).toBe(needsReview(1)));
+
+  await setAmounts('Brisbane', '50');
+
+  await waitFor(() => expect(capsuleRow(screenOf('Brisbane'))).toBeDefined());
+  expect(
+    inTreeOrder(
+      balanceButtons('Brisbane')[0],
+      reviewButton('Brisbane')!,
+      capsuleRow(screenOf('Brisbane'))!,
+      groupCard('Brisbane', 'Dinner'),
+    ),
+  ).toBe(true);
+});
+
+test('[GROUPS-177.1] keeps the notices above what stands in place of the cards in a period with no expense', async () => {
+  await overridden();
+  await showGroup('Brisbane');
+  await waitFor(() => expect(reviewCount('Brisbane')).toBe(needsReview(1)));
+
+  await choosePeriod('Brisbane', 'Last Month');
+
+  await waitFor(() =>
+    expect(emptyPeriodTitle(screenOf('Brisbane'))).toBe(
+      'No Expenses in September 2026',
+    ),
+  );
+  const [empty] = drawnTexts(
+    screenOf('Brisbane'),
+    'No Expenses in September 2026',
+  );
+  expect(
+    inTreeOrder(
+      balanceButtons('Brisbane')[0],
+      reviewButton('Brisbane')!,
+      empty,
+    ),
+  ).toBe(true);
+});
+
+test('[GROUPS-177.1] keeps the notices above what a search that finds nothing shows', async () => {
+  await overridden();
+  await showGroup('Brisbane');
+  await waitFor(() => expect(reviewCount('Brisbane')).toBe(needsReview(1)));
+
+  await typeSearch('Brisbane', 'taxi');
+
+  const noResults = 'No Results for “taxi”';
+  await waitFor(() =>
+    expect(drawnTexts(screenOf('Brisbane'), noResults)).toHaveLength(1),
+  );
+  expect(
+    inTreeOrder(
+      reviewButton('Brisbane')!,
+      drawnTexts(screenOf('Brisbane'), noResults)[0],
+    ),
+  ).toBe(true);
+});
+
+test("[GROUPS-177.1] puts an archived group's notices under your net balance, its period row and total right under its large title", async () => {
+  await overridden();
+  await archiveGroup('Brisbane');
+
+  await openArchivedGroups();
+  await openArchivedGroup('Brisbane');
+
+  await waitFor(() => expect(reviewCount('Brisbane')).toBe(needsReview(1)));
+  expect(textsOn('Brisbane')[0]).toBe('$90.00');
+  const [period] = drawnTexts(screenOf('Brisbane'), 'Group Total');
+  const [readOnly] = drawnTexts(screenOf('Brisbane'), READ_ONLY);
+  expect(
+    inTreeOrder(
+      largeTitle('Brisbane')!,
+      period,
+      balanceButtons('Brisbane')[0],
+      reviewButton('Brisbane')!,
+      readOnly,
+      groupCard('Brisbane', 'Dinner'),
+    ),
+  ).toBe(true);
+});
+
+test('[GROUPS-177.1] puts the notices first while the screen is searched, with no net balance shown', async () => {
+  await overridden();
+  await showGroup('Brisbane');
+  await waitFor(() => expect(reviewCount('Brisbane')).toBe(needsReview(1)));
+
+  await typeSearch('Brisbane', 'dinner');
+
+  await waitFor(() => expect(groupCardTitles('Brisbane')).toEqual(['Dinner']));
+  expect(balanceButtons('Brisbane')).toEqual([]);
+  expect(textsOn('Brisbane').filter((text) => text !== '›')[0]).toBe(
+    needsReview(1),
+  );
+});
+
+test('[GROUPS-107.3] counts every expense to review, and opens the first in the order of dates whatever the order of the screen', async () => {
   const { app, brisbane, dinner } = await overridden();
   await addDinner('Taxi', '2026-10-29');
   const taxi = await expenseTitled('Taxi');
@@ -1669,7 +1771,7 @@ test('[GROUPS-107.2] counts every expense to review, and opens the first in the 
   await expectBlockOn('Groups');
 });
 
-test('[GROUPS-107.2] pushes one details when the button is pressed twice', async () => {
+test('[GROUPS-107.3] pushes one details when the button is pressed twice', async () => {
   await overridden();
   await expectToReview('Brisbane', ['Dinner']);
   const button = reviewButton('Brisbane')!;
@@ -1685,7 +1787,7 @@ test('[GROUPS-107.2] pushes one details when the button is pressed twice', async
   );
 });
 
-test('[GROUPS-107.2] counts one fewer after each expense is settled, opens the next one, and goes once none is left', async () => {
+test('[GROUPS-107.3] counts one fewer after each expense is settled, opens the next one, and goes once none is left', async () => {
   const { brisbane } = await overridden();
   await addDinner('Taxi', '2026-10-29');
   const taxi = await expenseTitled('Taxi');
@@ -1713,7 +1815,7 @@ test('[GROUPS-107.2] counts one fewer after each expense is settled, opens the n
   await expectToReview('Brisbane', []);
 });
 
-test('[GROUPS-107.2] counts an expense the screen does not list: outside its period, kept out by its filter, or not matching its search', async () => {
+test('[GROUPS-107.3] counts an expense the screen does not list: outside its period, kept out by its filter, or not matching its search', async () => {
   const app = await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner('Hotel', '2026-09-15');
@@ -1745,7 +1847,7 @@ test('[GROUPS-107.2] counts an expense the screen does not list: outside its per
   expect(app.getPathname()).toBe(`/groups/expenses/${hotel.id}`);
 });
 
-test('[GROUPS-107.2] does not count an expense in the trash, and counts it again once it is back', async () => {
+test('[GROUPS-107.3] does not count an expense in the trash, and counts it again once it is back', async () => {
   await overridden();
   await expectToReview('Brisbane', ['Dinner']);
   await tapTab('Expenses');
@@ -1761,19 +1863,16 @@ test('[GROUPS-107.2] does not count an expense in the trash, and counts it again
   await expectToReview('Brisbane', ['Dinner']);
 });
 
-test('[GROUPS-107.2] shows the button above the read-only line of an archived shared ledger, and opens the details on the Settings tab', async () => {
+test('[GROUPS-107.3] shows the button above the read-only line of an archived shared ledger, and opens the details on the Settings tab', async () => {
   const { app, dinner } = await overridden();
   await archiveGroup('Brisbane');
 
   await openArchivedGroups();
   await openArchivedGroup('Brisbane');
 
+  const above = [needsReview(1), READ_ONLY, 'Restore Group'];
   await waitFor(() =>
-    expect(
-      textsOn('Brisbane')
-        .filter((text) => text !== '›')
-        .slice(0, 3),
-    ).toEqual([needsReview(1), READ_ONLY, 'Restore Group']),
+    expect(shownInOrder(textsOn('Brisbane'), above)).toEqual(above),
   );
 
   await fireEvent.press(reviewButton('Brisbane')!);
@@ -1786,7 +1885,7 @@ test('[GROUPS-107.2] shows the button above the read-only line of an archived sh
   await expectBlockOn('Settings');
 });
 
-test('[GROUPS-107.2] shows no button on a group with nothing to review, and counts each group by itself', async () => {
+test('[GROUPS-107.3] shows no button on a group with nothing to review, and counts each group by itself', async () => {
   await startShared({ ...BRISBANE, Tokyo: ['Dana'] });
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -1812,7 +1911,7 @@ test('[GROUPS-107.2] shows no button on a group with nothing to review, and coun
   expect(reviewCount('Tokyo')).toBeUndefined();
 });
 
-test('[GROUPS-107.2] still counts it after a restart', async () => {
+test('[GROUPS-107.3] still counts it after a restart', async () => {
   const { app } = await overridden();
 
   await restart(app);

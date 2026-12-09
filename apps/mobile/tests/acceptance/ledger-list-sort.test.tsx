@@ -38,8 +38,10 @@ import {
   listCount,
   sortArrows,
   sortName,
+  sortOnDateLine,
   sortOptions,
   sortView,
+  sortViews,
 } from './ledger-list-find-app';
 import {
   choosePeriod,
@@ -188,9 +190,9 @@ const dateHeading = (date: string) =>
       (view) => inContentOf(expensesRoot(), view) && nameOf(view) === date,
     )[0];
 
-// The line above the cards
+// The sort button on the first date's line
 
-test('[LEDGER-122.3] [LEDGER-35.6] shows no count beside the sort button on All Time, whose total is a number of items', async () => {
+test('[LEDGER-122.4] [LEDGER-35.6] shows no count beside the sort button on All Time, whose total is a number of items', async () => {
   await startExpenses();
   await spend('Coffee run');
   await spend('Lunch');
@@ -202,7 +204,7 @@ test('[LEDGER-122.3] [LEDGER-35.6] shows no count beside the sort button on All 
   expect(sortName(expensesRoot())).toBe('Sort By, Newest First');
 });
 
-test('[LEDGER-122.3] shows only the sort button on the line above the cards, under the total and over the first date, read as Sort By, Newest First', async () => {
+test("[LEDGER-122.4] shows only the sort button at the right of the first date's line, under the total, read as Sort By, Newest First", async () => {
   await startExpenses();
   await spend('Coffee run');
 
@@ -211,14 +213,23 @@ test('[LEDGER-122.3] shows only the sort button on the line above the cards, und
   expect(sortArrows(expensesRoot()).map(({ name }) => name)).toEqual([
     'arrow.up.arrow.down',
   ]);
+  // Under the total and above the card; which of the two comes first in the tree is the
+  // line's direction, which sortOnDateLine reads.
   expect(
     inTreeOrder(
       listTotalButton(),
-      sortView(expensesRoot())!,
       dateHeading('Oct 30, 2026'),
       card('Coffee run'),
     ),
   ).toBe(true);
+  expect(
+    inTreeOrder(
+      listTotalButton(),
+      sortView(expensesRoot())!,
+      card('Coffee run'),
+    ),
+  ).toBe(true);
+  expect(sortOnDateLine(expensesRoot(), 'Oct 30, 2026')).toBe(true);
   // The line scrolls with the cards: it is inside the scroll view the large title follows.
   expect(
     scrollViewTheTitleFollows()?.queryAll(
@@ -227,7 +238,31 @@ test('[LEDGER-122.3] shows only the sort button on the line above the cards, und
   ).toHaveLength(1);
 });
 
-test('[LEDGER-122.3] lists the five orders, marks only the current one, and sorts the cards by the one chosen at once', async () => {
+test("[LEDGER-122.4] puts the sort button on the first date's line only, which follows the order", async () => {
+  await startExpenses();
+  await spend('Coffee run', '2026-10-30');
+  await spend('Lunch', '2026-10-29');
+
+  expect(dateHeadings(expensesRoot())).toEqual([
+    'Oct 30, 2026',
+    'Oct 29, 2026',
+  ]);
+  expect(sortOnDateLine(expensesRoot(), 'Oct 30, 2026')).toBe(true);
+  expect(sortOnDateLine(expensesRoot(), 'Oct 29, 2026')).toBe(false);
+  expect(sortViews(expensesRoot())).toHaveLength(1);
+
+  await chooseSort(expensesRoot(), 'Oldest First');
+
+  expect(dateHeadings(expensesRoot())).toEqual([
+    'Oct 29, 2026',
+    'Oct 30, 2026',
+  ]);
+  expect(sortOnDateLine(expensesRoot(), 'Oct 29, 2026')).toBe(true);
+  expect(sortOnDateLine(expensesRoot(), 'Oct 30, 2026')).toBe(false);
+  expect(sortViews(expensesRoot())).toHaveLength(1);
+});
+
+test('[LEDGER-122.4] lists the five orders, marks only the current one, and sorts the cards by the one chosen at once', async () => {
   await startExpenses();
   await spend('A', '2026-10-30', '5.00');
   await spend('B', '2026-10-30', '50.00');
@@ -245,7 +280,7 @@ test('[LEDGER-122.3] lists the five orders, marks only the current one, and sort
   );
 });
 
-test('[LEDGER-122.3] draws the arrows in the accent color while the order is not Newest First', async () => {
+test('[LEDGER-122.4] draws the arrows in the accent color while the order is not Newest First', async () => {
   // Before the app starts: a hook's render becomes what `screen` queries.
   const { accent, textMuted } = (await renderHook(() => useThemeColors()))
     .result.current;
@@ -269,7 +304,7 @@ test('[LEDGER-122.3] draws the arrows in the accent color while the order is not
   ]);
 });
 
-test('[LEDGER-122.3] shows no sort button while the expense list has no card: with no expense, and on a period with none', async () => {
+test('[LEDGER-122.4] shows no sort button while the expense list has no card: with no expense, and on a period with none', async () => {
   await startExpenses();
 
   expect(sortName(expensesRoot())).toBeUndefined();
@@ -284,7 +319,7 @@ test('[LEDGER-122.3] shows no sort button while the expense list has no card: wi
   expect(sortName(expensesRoot())).toBeUndefined();
 });
 
-test("[LEDGER-122.3] [GROUPS-69.4] shows the sort button on a group's screen under your net balance, and none on a group with no expense", async () => {
+test("[LEDGER-122.4] [GROUPS-69.4] shows the sort button on a group's screen under your net balance, on the first date's line, and none on a group with no expense", async () => {
   await startWithGroups(BRISBANE);
   await showGroup('Brisbane');
   expect(sortName(brisbane())).toBeUndefined();
@@ -301,9 +336,11 @@ test("[LEDGER-122.3] [GROUPS-69.4] shows the sort button on a group's screen und
       groupCard('Brisbane', 'Dinner'),
     ),
   ).toBe(true);
+  const [first] = dateHeadings(brisbane());
+  expect(sortOnDateLine(brisbane(), first)).toBe(true);
 });
 
-test('[LEDGER-122.3] keeps sorting out of Filters', async () => {
+test('[LEDGER-122.4] keeps sorting out of Filters', async () => {
   await startExpenses();
   await spend('Coffee run');
   await chooseSort(expensesRoot(), 'Highest Amount');

@@ -1329,7 +1329,7 @@ test("[GROUPS-61.6] lists only the group's expenses dated in the period", async 
   expect(groupLines('Brisbane')).not.toContain(NO_EXPENSES);
 });
 
-test("[GROUPS-68.6] totals the group's cards of the period shown, and reads the total after the period's name", async () => {
+test("[GROUPS-68.7] totals the group's cards of the period shown, and reads the total after the period's name", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner', '2026-10-29', '100.01');
   await brisbaneSpends('Taxi', '2026-09-30', '25.00', ['Blake']);
@@ -1345,7 +1345,7 @@ test("[GROUPS-68.6] totals the group's cards of the period shown, and reads the 
   expect(groupCardTitles('Brisbane')).toEqual(['Dinner']);
 });
 
-test("[GROUPS-68.6] shows a dash for a group's period with no card, read as nothing", async () => {
+test("[GROUPS-68.7] shows a dash for a group's period with no card, read as nothing", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Taxi', '2026-09-30', '25.00', ['Blake']);
   await showGroup('Brisbane');
@@ -1356,7 +1356,7 @@ test("[GROUPS-68.6] shows a dash for a group's period with no card, read as noth
   expect(totalRead(brisbane())).toEqual(['October 2026: nothing']);
 });
 
-test("[GROUPS-68.6] opens the group's Insights on the month the group's screen shows", async () => {
+test("[GROUPS-68.7] opens the group's Insights on the month the group's screen shows", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner', '2026-10-29', '100.01');
   await brisbaneSpends('Taxi', '2026-09-30', '25.00', ['Blake']);

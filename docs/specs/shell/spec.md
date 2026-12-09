@@ -1007,7 +1007,7 @@ WHILE 畫面還沒重新讀完，the mobile app SHALL 照舊顯示上一次讀�
 #### Scenario: 群組的畫面
 
 - **WHEN** 從 Archived Groups 打開封存的 Brisbane、按「Restore Group」之後，在 Groups 分頁再封存 Brisbane，切回 Settings 分頁，還沒重新讀完時在 Group actions 選「Rename Group」，或按「Add expense」
-- **THEN** 重新讀完之後沒有打開 Rename Group 或 New Expense；畫面照 GROUPS-55.2 顯示「Archived group. Expenses and allocations are read-only.」和「Restore Group」
+- **THEN** 重新讀完之後沒有打開 Rename Group 或 New Expense；畫面照 GROUPS-55.3 顯示「Archived group. Expenses and allocations are read-only.」和「Restore Group」
 
 #### Scenario: 支出的明細
 
@@ -1072,19 +1072,44 @@ WHERE iPhone 直向，WHEN 開啟從底部升起的 sheet，the mobile app SHALL
 - **WHEN** 打開 Members、Balances、Manage Categories 或支出表單
 - **THEN** 高度有對應的內容用途；完整支出表單可以使用較高的 sheet，少量內容不僅為了填滿螢幕而拉高
 
-### Requirement: SHELL-67.2 (manual) iOS 的 sheet 採系統材質與一致的操作外觀
+### Requirement: SHELL-67.5 (manual) iOS 的 sheet 照系統呈現：標題列沒有底色，有 Liquid Glass 時內容捲到標題後面淡掉，沒有桿子，比整個可用高度矮時是玻璃
 
-WHERE iOS，the mobile app SHALL 讓 sheet 的導覽與操作使用系統原生外觀，在支援且未降低透明度的 iOS 上呈現 Liquid Glass，並依系統外觀與輔助使用設定調整；畫面底部的 Undo 提示和群組封存的提示是 Liquid Glass 的膠囊；表單欄位、分類色盤、成員與金額等內容使用可讀的內容底色，不疊加 Liquid Glass，舊版 iOS 使用其原生外觀，Android 遵守 SHELL-38.1。
+WHERE iOS，the mobile app SHALL 讓從底部升起的 sheet 照系統自己的 sheet 呈現：標題和 ✕、✓ 等按鈕直接在 sheet 上，標題那一列沒有自己的底色，和內容之間沒有分隔線，畫面也不在 sheet 上畫自己的底色；捲到最上面時內容從標題那一列的下面開始；sheet 沒有桿子（grabber）。在支援 Liquid Glass 的 iOS 上，內容往上捲時從標題和按鈕的後面經過，由系統的捲動邊緣效果處理：未降低透明度時內容在那裡淡掉，標題和按鈕仍清楚可讀，內容不在標題那一列的下緣整齊切掉。在支援且未降低透明度的 iOS 上，sheet 比整個可用高度矮時，整張 sheet 從標題那一列到最下面都是系統的 Liquid Glass，依系統外觀調整，sheet 裡的區塊和表單的列是系統清單的列在 sheet 裡的半透明灰底，玻璃從裡面透出來，文字、選取標記、分類色盤、成員與金額都清楚可讀，內容上沒有 app 自己加的另一層玻璃或模糊（內容捲到標題後面時的淡掉是系統的捲動邊緣效果）；sheet 在整個可用高度時，不論是開到那裡（SHELL-66.2）還是鍵盤把它推到那裡，照系統自己的做法是不透明的 sheet，區塊和列是系統清單在它上面的樣子。開了降低透明度時遵守 SHELL-36.1：sheet 和裡面的區塊都不透明；在支援 Liquid Glass 的 iOS 上，內容往上捲時停在系統畫在標題後面的一條不透明帶子下面，帶子和 sheet 同色，不是 app 畫的標題列底色。舊版 iOS 使用其原生外觀，內容往上捲時停在標題那一列的下面，在那裡切掉，標題那一列仍沒有底色和分隔線。畫面底部的 Undo 提示和群組封存的提示是 Liquid Glass 的膠囊。Android 遵守 SHELL-38.1。
 
-#### Scenario: 從選付款人到編輯分類
+#### Scenario: 表單和清單的 sheet
 
-- **WHEN** iOS 26 沒開降低透明度，在淺色及深色下依序開啟 New Group、Rename Group、Rename Member 和 Edit Category，並把一筆支出移到垃圾桶、封存一個群組
-- **THEN** 標題列和操作的材質、按鈕形狀與互動符合相同的系統外觀；✓ 與 ✕ 清楚可讀，內容沒有額外一層玻璃覆蓋；Undo 提示和群組封存的提示都是玻璃的膠囊
+- **WHEN** iOS 26 沒開降低透明度，在淺色及深色下依序開啟 New Expense、New Group、Rename Member、Members 和 Edit Category，再從支出清單打開 Filters
+- **THEN** 每一張的標題和 ✕、✓ 都直接在 sheet 上，標題那一列和內容是同一片，沒有一條顏色不同的標題列，也沒有分隔線，sheet 上方沒有桿子；比整個可用高度矮的那幾張是玻璃，區塊和列是淡灰的半透明底，看得到後面畫面糊掉的顏色，文字清楚可讀
+
+#### Scenario: 整個可用高度的 sheet
+
+- **WHEN** iOS 26 沒開降低透明度，文字放到系統最大的輔助使用字級，打開 New Expense 並選了群組，sheet 開到整個可用高度（SHELL-66.2）
+- **THEN** sheet 是系統不透明的 sheet，區塊和列是系統清單在它上面的樣子；標題和 ✕、✓ 仍直接在 sheet 上，沒有標題列的底色和分隔線，沒有桿子
+
+#### Scenario: 鍵盤把 sheet 推到整個可用高度
+
+- **WHEN** iOS 26 沒開降低透明度，在淺色及深色下以預設字級在 iPhone 17 Pro 上打開 New Expense，sheet 比整個可用高度矮，是玻璃；點標題欄位，軟體鍵盤升起，把 sheet 推到整個可用高度
+- **THEN** sheet 變成系統不透明的 sheet，區塊和列和「整個可用高度的 sheet」一樣是系統清單在它上面的樣子，不再是玻璃上淡灰的半透明列；標題和 ✕、✓ 仍直接在 sheet 上，沒有標題列的底色和分隔線
+
+#### Scenario: 捲動的內容
+
+- **WHEN** iOS 26 沒開降低透明度，在淺色及深色下打開一個成員多到要捲動的群組的 Members，sheet 開到整個可用高度（SHELL-66.2），再把清單往上捲
+- **THEN** 捲動前第一個區塊在標題下面，沒被標題蓋住；往上捲時，列從標題和 ✕ 的後面經過，在那裡淡掉、變模糊，像系統自己的 sheet 一樣，標題和 ✕ 清楚可讀，列不在標題下方一條看不見的線上整齊切掉
+
+#### Scenario: 不用桿子也能關
+
+- **WHEN** 在「表單和清單的 sheet」的任一張 sheet 往下拉，或點 sheet 外面變暗的地方
+- **THEN** 照該 sheet 的規則關閉或詢問，跟有桿子時一樣
+
+#### Scenario: Undo 和封存的提示
+
+- **WHEN** iOS 26 沒開降低透明度，把一筆支出移到垃圾桶、封存一個群組
+- **THEN** Undo 提示和群組封存的提示都是玻璃的膠囊
 
 #### Scenario: 降低透明度與舊版 iOS
 
 - **WHEN** iOS 26 開啟降低透明度，或在不支援 Liquid Glass 的 iOS 上開啟上述 sheet
-- **THEN** 系統控制使用該環境的原生外觀，app 自己的材質遵守 SHELL-36.1、37.1；文字、選取標記與色盤仍清楚可辨，操作及高度規則不變
+- **THEN** sheet 和裡面的區塊都不透明，看不到後面的畫面；文字、選取標記與色盤仍清楚可辨，操作及高度規則不變；在 iOS 26 開了降低透明度時把「捲動的內容」的清單往上捲，列停在系統畫在標題後面、和 sheet 同色的不透明帶子下緣；在舊版 iOS 上把「捲動的內容」的清單往上捲，列停在標題那一列的下面，在那裡切掉，標題那一列沒有底色和分隔線
 
 #### Scenario: Android
 
