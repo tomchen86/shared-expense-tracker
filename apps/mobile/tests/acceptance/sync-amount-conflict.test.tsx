@@ -629,7 +629,7 @@ test('[LEDGER-56.3] [SYNC-23.2] writes the payments without a stored one of 0 on
   expect(await expenseTitled('Supper')).toMatchObject(stored(yours));
 });
 
-test('[LEDGER-60.2] [LEDGER-55.2] leaves the amount and the split open when the only former member in the expense has a stored payment of 0', async () => {
+test('[LEDGER-60.2] [LEDGER-55.2] [LEDGER-56.3] leaves the amount and the split open, and saves a changed amount, when the only former member in the expense has a stored payment of 0', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');
@@ -658,6 +658,23 @@ test('[LEDGER-60.2] [LEDGER-55.2] leaves the amount and the split open when the 
   expect(isRowDisabled('Paid by')).toBe(false);
   expect(isRowDisabled('Split between')).toBe(false);
   expect(within(formScreen()).queryByText(FORMER_MEMBER_LOCK)).toBeNull();
+
+  const events = await eventsOf(async () => {
+    await fillForm({ amount: '90' });
+    await press('Save');
+    await expectFormClosed();
+  });
+
+  // Save is not locked either: the amount group is written as LEDGER-54.2 writes it.
+  const yours = await moneyOf(9000, { sharers: ['Taylor', 'Casey'] });
+  expect(events).toEqual([
+    expect.objectContaining({
+      type: 'expense',
+      id: dinner.id,
+      units: { money: { value: yours, base: at(T120) } },
+    }),
+  ]);
+  expect(await expenseTitled('Dinner')).toMatchObject(stored(yours));
 });
 
 test('[SYNC-23.2] writes only the title of an expense with a former member, whose amount is locked, though another phone changed the amount while the form was open', async () => {

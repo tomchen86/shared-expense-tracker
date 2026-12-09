@@ -1904,8 +1904,8 @@ WHILE 修改的群組支出的付款人或分攤的人裡有前成員，the mobi
 
 #### Scenario: 被移出的人只存著一筆 0 的付款
 
-- **WHEN** 共同帳本的 Dinner 套用了別支手機把付款改成依序是 Casey 的 10001 和 Blake 的 0、分攤改成依序是 Taylor 和 Casey 的事件，把 Blake 移出 Brisbane 之後，打開它的 Edit Expense
-- **THEN** 是「Paid by, Casey」和「Split between, 2 people」；金額欄位、「Paid by」和「Split between」都可以操作，沒有這句話：Blake 不是付款人（LEDGER-55.2），也不分攤
+- **WHEN** 共同帳本的 Dinner 套用了別支手機把付款改成依序是 Casey 的 10001 和 Blake 的 0、分攤改成依序是 Taylor 和 Casey 的事件，把 Blake 移出 Brisbane 之後，打開它的 Edit Expense，金額改成「90」後按 Save
+- **THEN** 打開時是「Paid by, Casey」和「Split between, 2 people」；金額欄位、「Paid by」和「Split between」都可以操作，沒有這句話：Blake 不是付款人（LEDGER-55.2），也不分攤；存好之後金額是 9000，付款只有 Casey 的 9000，分攤依序是 Taylor 4500、Casey 4500（LEDGER-56.3）
 
 ### Requirement: LEDGER-61.1 修改封存群組的支出時擋下
 
