@@ -15,6 +15,15 @@ import {
 } from '../../src/storage';
 import { openNodeDatabase } from '../../src/storage/node';
 
+// The columns that came after: an expense's store, which an upgrade leaves empty.
+const noStore = {
+  storeName: null,
+  storeAddress: null,
+  storeLatitude: null,
+  storeLongitude: null,
+  storeStamp: null,
+};
+
 let database: Database;
 beforeEach(() => {
   database = openNodeDatabase(':memory:');
@@ -59,7 +68,7 @@ test('upgrades an existing database without changing its categories, identity or
   ).toEqual(before.map((row) => ({ ...row, isArchived: 0 })));
   expect(await ensureLocalIdentity(database)).toEqual(identity);
   expect(await database.all('SELECT * FROM expenses')).toEqual(
-    expenses.map((expense) => ({ ...expense, trashOrder: null })),
+    expenses.map((expense) => ({ ...expense, trashOrder: null, ...noStore })),
   );
   const [lunch] = await listExpenses(database);
   expect(lunch.payments).toEqual([

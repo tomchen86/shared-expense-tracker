@@ -22,6 +22,15 @@ import {
 } from '../../src/ledger/migrations';
 import { listExpenses } from '../../src/ledger';
 
+// The columns that came after: an expense's store, which an upgrade leaves empty.
+const noStore = {
+  storeName: null,
+  storeAddress: null,
+  storeLatitude: null,
+  storeLongitude: null,
+  storeStamp: null,
+};
+
 const original =
   "CREATE TABLE original (value TEXT); INSERT INTO original VALUES ('keep me')";
 let directory: string;
@@ -432,7 +441,7 @@ test('adding allocation positions preserves stored amounts and insertion order w
   await initializeDatabase(database, appMigrations, false, ensureLocalIdentity);
 
   expect(await database.all('SELECT * FROM expenses ORDER BY id')).toEqual(
-    before,
+    before.map((row) => ({ ...(row as object), ...noStore })),
   );
   expect(
     await database.all('SELECT * FROM _migrations ORDER BY position LIMIT ?', [
