@@ -1,7 +1,7 @@
 import { act, waitFor } from '@testing-library/react-native';
 import { readOnlyCopyOf } from '../../src/sync';
 import { startExpenses } from './ledger-expense-app';
-import { linesIn } from './ledger-expense-list-app';
+import { linesIn, shownInOrder } from './ledger-expense-list-app';
 import { leaveAndComeBack } from './ledger-list-period-app';
 import {
   addGroupExpense,
@@ -146,7 +146,7 @@ const BRISBANE = { Brisbane: ['Casey', 'Blake'] };
 const WITH_TOKYO = { ...BRISBANE, Tokyo: ['Dana'] };
 const BOTH = ['Brisbane', 'Tokyo'];
 
-/** The banner of a read-only copy this phone was removed from (GROUPS-155.3). */
+/** The banner of a read-only copy this phone was removed from (GROUPS-155.4). */
 const REMOVED_BANNER =
   "You're no longer a member of this group. This copy is read-only and won't update.";
 
@@ -654,7 +654,7 @@ describe('SYNC-316.2', () => {
   });
 });
 
-describe('SYNC-317.1', () => {
+describe('SYNC-317.2', () => {
   /** Every line a shared ledger's screen can show about its sync. */
   const aboutSync = (group: string) =>
     textsOn(group).filter(
@@ -666,7 +666,7 @@ describe('SYNC-317.1', () => {
         text.startsWith('Last synced '),
     );
 
-  test('[SYNC-317.1] says nothing about sync while all is well, also while a sync is on its way', async () => {
+  test('[SYNC-317.2] says nothing about sync while all is well, also while a sync is on its way', async () => {
     await synced();
     await showGroup('Brisbane');
 
@@ -683,7 +683,7 @@ describe('SYNC-317.1', () => {
     expect(aboutSync('Brisbane')).toEqual([]);
   });
 
-  test('[SYNC-317.1] puts the line under the lines about an app update and a full group', async () => {
+  test('[SYNC-317.2] puts the line under the lines about an app update and a full group', async () => {
     await startSynced();
     const brisbane = await groupId('Brisbane');
     otherPhoneUploads(brisbane, newerEvent());
@@ -701,16 +701,13 @@ describe('SYNC-317.1', () => {
 
     await comeBack();
 
+    const shown = [UPDATE_NOTICE, FULL_NOTICE, OFFLINE_NOTICE];
     await waitFor(() =>
-      expect(textsOn('Brisbane').slice(0, 3)).toEqual([
-        UPDATE_NOTICE,
-        FULL_NOTICE,
-        OFFLINE_NOTICE,
-      ]),
+      expect(shownInOrder(textsOn('Brisbane'), shown)).toEqual(shown),
     );
   });
 
-  test('[SYNC-317.1] puts the line above the number of expenses to review', async () => {
+  test('[SYNC-317.2] puts the line above the number of expenses to review', async () => {
     const { brisbane } = await synced();
     await addDinner();
     await waitFor(async () => expect(await unsent()).toEqual([]));
@@ -733,11 +730,13 @@ describe('SYNC-317.1', () => {
       expect(statusLines('Brisbane')).toEqual([OFFLINE_NOTICE]),
     );
     const texts = textsOn('Brisbane');
-    expect(texts.indexOf(OFFLINE_NOTICE)).toBe(0);
-    expect(texts.indexOf(needsReview(1))).toBeGreaterThan(0);
+    expect(texts.indexOf(OFFLINE_NOTICE)).toBeGreaterThanOrEqual(0);
+    expect(texts.indexOf(needsReview(1))).toBeGreaterThan(
+      texts.indexOf(OFFLINE_NOTICE),
+    );
   });
 
-  test('[SYNC-317.1] puts the line above the read-only line of an archived shared ledger', async () => {
+  test('[SYNC-317.2] puts the line above the read-only line of an archived shared ledger', async () => {
     await synced();
     await archiveGroup('Brisbane');
     goOffline();
@@ -755,7 +754,7 @@ describe('SYNC-317.1', () => {
     );
   });
 
-  test('[SYNC-317.1] shows only the banner once the ledger is a read-only copy, though its last sync was four days ago', async () => {
+  test('[SYNC-317.2] shows only the banner once the ledger is a read-only copy, though its last sync was four days ago', async () => {
     const { brisbane } = await synced();
     await showGroup('Brisbane');
     apiAnswersNext(isDownloadOf(brisbane), 500, '');
@@ -773,7 +772,7 @@ describe('SYNC-317.1', () => {
     expect(statusLines('Brisbane')).toEqual([]);
   });
 
-  test('[SYNC-317.1] says nothing on a group that is not shared, and sends nothing for it', async () => {
+  test('[SYNC-317.2] says nothing on a group that is not shared, and sends nothing for it', async () => {
     await startSynced({ Tokyo: ['Dana'] }, []);
     goOffline();
 

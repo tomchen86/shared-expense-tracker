@@ -2,7 +2,7 @@
 
 ## Purpose
 
-群組：Groups 分頁根畫面上的群組列表、建立群組的 New Group、每個群組的畫面，以及從群組的畫面打開的 Members、Rename Member 和 Rename Group，群組的封存和還原、Settings 分頁上列出封存群組的 Archived Groups，還有存在本機資料裡的群組和成員（ADR-0006）。每個群組有一個群組 ID、一個名稱和成員；每位成員有一個成員 ID 和一個名稱，你在群組裡的成員另外有使用者 ID，從 Members 加入的成員沒有使用者 ID。你是這支手機的本機身分：你的使用者 ID、個人空間 ID、個人 participant ID 和名字都在本機身分裡（shell）。存過名字是指名字不是空字串。你在群組裡的成員，是使用者 ID 等於你的使用者 ID 的那位成員；群組裡其他的成員是別人。前成員是被移出群組、還沒加回來的人；群組的成員只算現在的成員，不算前成員。共同帳本是在這支手機上已經變成共同帳本的群組（sync）。兩個成員名稱去掉頭尾空白並轉成小寫（JavaScript 的 `toLowerCase()`，不依裝置的語言設定）後相同，就是同名。New Group 是建立群組的表單。建立中是指 New Group 開始把群組寫入本機資料之後，存好或存不進去之前。Rename Member 和 Rename Group 是名稱表單；Members 的名稱欄位是在 Members 按「Add Member」後出現、用來加入成員的欄位（GROUPS-29.2）；Members 的成員清單是成員那幾列，加上最後的「Add Member」或名稱欄位，和清單下面關於人數上限的那句話（GROUPS-105.1）；「Invite with Link」在成員清單的上面，自成一區，不是清單的一列（GROUPS-106.1），它打開的 Invite 見 sharing；手機上的申請是這支手機用邀請連結申請加入別人的群組的申請，六種狀態的都算（sharing），申請的卡片是 Groups 根畫面上替它顯示的卡片（GROUPS-108.2）；收到的申請是別的手機申請加入這支手機上的共同帳本、這支手機讀得懂的申請（sharing 的 SHARING-190.2、SHARING-191.2），其中要接手的申請是要接手一位已經有手機的成員的（sharing 的 SHARING-191.2），它們顯示在群組的畫面上的按鈕（GROUPS-130.1）和 Members 的申請那一區（GROUPS-131.2），點了跳出申請的選單（GROUPS-132.2）；有手機的成員是共同帳本裡存著使用者 ID 的成員，或名冊裡有別支手機的紀錄代表的成員，不看那筆紀錄的使用者 ID（sync 的 SYNC-251.2、sharing 的 SHARING-95.2）：你在裡面的成員一定是，別支手機用你的使用者 ID 代表的成員也是，雖然他沒有存著使用者 ID；儲存中是指名稱表單或 Members 的名稱欄位開始寫入本機資料之後，存好或存不進去之前，所以名稱空白、和成員同名，或還在問要不要加回前成員時，都不是儲存中；移除中是指選了 Remove from Group 之後，存好或存不進去之前；移除別支手機代表的成員時，是按了確認框的「Remove」之後，到移除有結果為止（GROUPS-151.1），退出中是按了確認框的「Leave」之後，到退出有結果為止。別支手機代表的成員，是共同帳本的名冊裡有別支手機的紀錄代表的成員，不看那筆紀錄的使用者 ID（sync 的 SYNC-251.2）。唯讀副本是在這支手機上不再同步、只能看的共同帳本（sync 的 SYNC-300.1 到 SYNC-302.1）：這支手機被移除、被別支手機接手（sync 的 SYNC-330.2）、退出了，或授權失效。這份 spec 說未封存的群組和共同帳本能做的事——改名、加入和移出成員、邀請、同意申請、新增支出——唯讀副本都不能做，它的畫面照封存的群組顯示（GROUPS-155.3、GROUPS-156.2）；它的卡片仍留在原本的地方（GROUPS-153.1）。使用者可以把它從這支手機刪掉（GROUPS-157.1 到 GROUPS-159.1）；別的群組 app 都不刪除。封存的群組是本機資料裡標成封存的群組，它的群組 ID、名稱和成員都留著；其他的群組是未封存的群組；還原是拿掉封存的標記。封存中是指開始把封存寫入本機資料之後，存好或存不進去之前；還原中也一樣。群組的卡片是 Groups 根畫面上的卡片，封存群組的卡片是 Archived Groups 上的卡片。群組的畫面在 Groups 分頁上，從封存群組的卡片打開時在 Settings 分頁上；從群組的畫面打開的 Members 和名稱表單都和它在同一個分頁。群組的畫面也列出這個群組不在垃圾桶裡、日期在群組的畫面的期間裡、通過這個畫面的篩選的支出（GROUPS-61.6），支出的卡片、明細、垃圾桶、期間、期間列、篩選和膠囊列見 ledger。Balances 是從群組的畫面打開、列出群組裡每個人的已付、份額和淨額的畫面，和群組的畫面在同一個分頁。一個人在群組裡某個幣別的已付，是這個群組不在垃圾桶裡、這個幣別的支出的付款裡記在他的成員 ID 下的金額總和；份額是這些支出的分攤裡記在他的成員 ID 下的金額總和；淨額是已付減份額。你的已付、份額和淨額是你在群組裡的成員的。群組的金額是群組的畫面上清單上方的總額（GROUPS-68.6）和你的淨額、Balances，以及群組的卡片上的份額和淨額；它們都依幣別分開，不把不同幣別的金額相加或換算。
+群組：Groups 分頁根畫面上的群組列表、建立群組的 New Group、每個群組的畫面，以及從群組的畫面打開的 Members、Rename Member 和 Rename Group，群組的封存和還原、Settings 分頁上列出封存群組的 Archived Groups，還有存在本機資料裡的群組和成員（ADR-0006）。每個群組有一個群組 ID、一個名稱和成員；每位成員有一個成員 ID 和一個名稱，你在群組裡的成員另外有使用者 ID，從 Members 加入的成員沒有使用者 ID。你是這支手機的本機身分：你的使用者 ID、個人空間 ID、個人 participant ID 和名字都在本機身分裡（shell）。存過名字是指名字不是空字串。你在群組裡的成員，是使用者 ID 等於你的使用者 ID 的那位成員；群組裡其他的成員是別人。前成員是被移出群組、還沒加回來的人；群組的成員只算現在的成員，不算前成員。共同帳本是在這支手機上已經變成共同帳本的群組（sync）。兩個成員名稱去掉頭尾空白並轉成小寫（JavaScript 的 `toLowerCase()`，不依裝置的語言設定）後相同，就是同名。New Group 是建立群組的表單。建立中是指 New Group 開始把群組寫入本機資料之後，存好或存不進去之前。Rename Member 和 Rename Group 是名稱表單；Members 的名稱欄位是在 Members 按「Add Member」後出現、用來加入成員的欄位（GROUPS-29.2）；Members 的成員清單是成員那幾列，加上最後的「Add Member」或名稱欄位，和清單下面關於人數上限的那句話（GROUPS-105.1）；「Invite with Link」在成員清單的上面，自成一區，不是清單的一列（GROUPS-106.1），它打開的 Invite 見 sharing；手機上的申請是這支手機用邀請連結申請加入別人的群組的申請，六種狀態的都算（sharing），申請的卡片是 Groups 根畫面上替它顯示的卡片（GROUPS-108.2）；收到的申請是別的手機申請加入這支手機上的共同帳本、這支手機讀得懂的申請（sharing 的 SHARING-190.2、SHARING-191.2），其中要接手的申請是要接手一位已經有手機的成員的（sharing 的 SHARING-191.2），它們顯示在群組的畫面上的按鈕（GROUPS-130.2）和 Members 的申請那一區（GROUPS-131.2），點了跳出申請的選單（GROUPS-132.2）；有手機的成員是共同帳本裡存著使用者 ID 的成員，或名冊裡有別支手機的紀錄代表的成員，不看那筆紀錄的使用者 ID（sync 的 SYNC-251.2、sharing 的 SHARING-95.2）：你在裡面的成員一定是，別支手機用你的使用者 ID 代表的成員也是，雖然他沒有存著使用者 ID；儲存中是指名稱表單或 Members 的名稱欄位開始寫入本機資料之後，存好或存不進去之前，所以名稱空白、和成員同名，或還在問要不要加回前成員時，都不是儲存中；移除中是指選了 Remove from Group 之後，存好或存不進去之前；移除別支手機代表的成員時，是按了確認框的「Remove」之後，到移除有結果為止（GROUPS-151.1），退出中是按了確認框的「Leave」之後，到退出有結果為止。別支手機代表的成員，是共同帳本的名冊裡有別支手機的紀錄代表的成員，不看那筆紀錄的使用者 ID（sync 的 SYNC-251.2）。唯讀副本是在這支手機上不再同步、只能看的共同帳本（sync 的 SYNC-300.1 到 SYNC-302.1）：這支手機被移除、被別支手機接手（sync 的 SYNC-330.2）、退出了，或授權失效。這份 spec 說未封存的群組和共同帳本能做的事——改名、加入和移出成員、邀請、同意申請、新增支出——唯讀副本都不能做，它的畫面照封存的群組顯示（GROUPS-155.4、GROUPS-156.2）；它的卡片仍留在原本的地方（GROUPS-153.1）。使用者可以把它從這支手機刪掉（GROUPS-157.1 到 GROUPS-159.1）；別的群組 app 都不刪除。封存的群組是本機資料裡標成封存的群組，它的群組 ID、名稱和成員都留著；其他的群組是未封存的群組；還原是拿掉封存的標記。封存中是指開始把封存寫入本機資料之後，存好或存不進去之前；還原中也一樣。群組的卡片是 Groups 根畫面上的卡片，封存群組的卡片是 Archived Groups 上的卡片。群組的畫面在 Groups 分頁上，從封存群組的卡片打開時在 Settings 分頁上；從群組的畫面打開的 Members 和名稱表單都和它在同一個分頁。群組的畫面也列出這個群組不在垃圾桶裡、日期在群組的畫面的期間裡、通過這個畫面的篩選的支出（GROUPS-61.6），支出的卡片、明細、垃圾桶、期間、期間列、篩選和膠囊列見 ledger。Balances 是從群組的畫面打開、列出群組裡每個人的已付、份額和淨額的畫面，和群組的畫面在同一個分頁。一個人在群組裡某個幣別的已付，是這個群組不在垃圾桶裡、這個幣別的支出的付款裡記在他的成員 ID 下的金額總和；份額是這些支出的分攤裡記在他的成員 ID 下的金額總和；淨額是已付減份額。你的已付、份額和淨額是你在群組裡的成員的。群組的金額是群組的畫面上清單上方的總額（GROUPS-68.7）和你的淨額、Balances，以及群組的卡片上的份額和淨額；它們都依幣別分開，不把不同幣別的金額相加或換算。
 
 ## Requirements
 
@@ -1097,9 +1097,9 @@ WHEN 使用者點封存群組的卡片，the mobile app SHALL 在 Settings 分�
 - **WHEN** 在這個畫面按「Restore Group」，從 Members 加入「Blake」並把他改名為「Casey」，再從 Group actions 把群組改名為「Tokyo」
 - **THEN** Members 的名稱欄位在 Members 裡，Rename Member 和 Rename Group 都蓋在這個畫面上，分頁列一直選中 Settings；群組的名稱是 Tokyo，成員是 Taylor 和 Casey
 
-### Requirement: GROUPS-55.2 封存群組的畫面顯示唯讀的提示和 Restore Group
+### Requirement: GROUPS-55.3 封存群組的畫面顯示唯讀的提示和 Restore Group
 
-WHILE 群組已封存，the mobile app SHALL 在它的畫面的大標題下面顯示「Archived group. Expenses and allocations are read-only.」，下面是角色為 button、名稱為「Restore Group」的按鈕。
+WHILE 群組已封存，the mobile app SHALL 在它的畫面的提示裡（GROUPS-177.1）顯示「Archived group. Expenses and allocations are read-only.」，下面是角色為 button、名稱為「Restore Group」的按鈕。
 
 #### Scenario: 從 Archived Groups 打開
 
@@ -1399,7 +1399,7 @@ WHERE iPhone 或 Android 手機，WHEN 群組的畫面捲到最底，the mobile 
 - **WHEN** Brisbane 有 20 筆支出，把它的畫面捲到最底
 - **THEN** 最後一張卡片整張在 + 按鈕上方，沒有被擋住
 
-### Requirement: GROUPS-68.6 群組的畫面上的期間列和總額
+### Requirement: GROUPS-68.7 群組的畫面上的期間列和總額
 
 WHILE 群組有不在垃圾桶裡的支出而且群組的畫面不在搜尋中（LEDGER-126.2），the mobile app SHALL 在群組的畫面上、支出的卡片上方顯示期間列（LEDGER-108.2），它下面是清單上方的總額：一行「<畫面上的卡片用到的每個幣別的全額總和，依幣別代碼排序，以「, 」隔開>」，放不下時尾端漸層消失（SHELL-68.1），沒有卡片時是「—」；期間是全部期間時期間列是「Group Total」，沒有篩選時總額就是這個群組全部不在垃圾桶裡的支出的總額；有篩選時（LEDGER-129.1）卡片只有通過篩選的那些，總額也只加總它們。總額是一個按鈕，右邊有「›」，螢幕閱讀器把它讀成一個按鈕，讀出「<期間的名稱>: <這一行的總額>」，沒有卡片時讀出「<期間的名稱>: nothing」，都不讀「›」，再讀出無障礙提示「Opens Insights」；按一下就在群組的畫面所在的分頁推入開在同一段期間的這個群組的 Insights（INSIGHTS-14.1、INSIGHTS-45.1）：Groups 分頁是 `/groups/insights?groupId=<群組 ID>`，Settings 分頁是 `/settings/archived-groups/insights?groupId=<群組 ID>`，再照 LEDGER-35.6 加上期間，全部期間時和這個月一樣，連按兩次也只推入一個；Insights 不跟著篩選。群組沒有不在垃圾桶裡的支出時，或在搜尋中，SHALL 不顯示期間列和總額。
 
@@ -1466,11 +1466,11 @@ WHILE 群組有不在垃圾桶裡的支出而且群組的畫面不在搜尋中�
 #### Scenario: 封存的群組
 
 - **WHEN** 封存 Brisbane 之後，從 Archived Groups 打開它的畫面
-- **THEN** 「Restore Group」下面是期間列「Group Total」和總額「$125.01」，再下面是卡片；按「$125.01」時，在 Settings 分頁推入 `/settings/archived-groups/insights`，加上 Brisbane 的群組 ID，堆疊由下而上是「Settings」、「Archived Groups」、「Brisbane」和「Insights」
+- **THEN** 大標題下面是期間列「Group Total」和總額「$125.01」，再下面是你的淨額、唯讀的提示和「Restore Group」（GROUPS-177.1），然後是卡片；按「$125.01」時，在 Settings 分頁推入 `/settings/archived-groups/insights`，加上 Brisbane 的群組 ID，堆疊由下而上是「Settings」、「Archived Groups」、「Brisbane」和「Insights」
 
 ### Requirement: GROUPS-69.4 群組的畫面上你的淨額
 
-WHILE 群組有不在垃圾桶裡的支出而且群組的畫面不在搜尋中（LEDGER-126.2），the mobile app SHALL 在群組的畫面上、清單上方的總額（GROUPS-68.6）的下面、支出的卡片上方顯示你在這個群組的淨額，算的是這個群組全部不在垃圾桶裡的支出，不跟著期間，也不跟著篩選；最多兩行，先是「You owe: <淨額小於 0 的每個幣別的淨額絕對值>」，再是「You're owed: <淨額大於 0 的每個幣別的淨額>」，都依幣別代碼排序，以「, 」隔開，放不下時尾端漸層消失（SHELL-68.1），沒有這個方向的幣別時就沒有這一行；每個幣別的淨額都是 0 時，只有一行「Settled up」；這幾行合起來是一個按鈕，右邊有「›」，螢幕閱讀器把它讀成一個按鈕，讀出這幾行但不讀「›」，再讀出無障礙提示「Opens Balances」，按一下就打開 Balances（GROUPS-70.1）；群組沒有不在垃圾桶裡的支出時，或在搜尋中，SHALL 不顯示這幾行。
+WHILE 群組有不在垃圾桶裡的支出而且群組的畫面不在搜尋中（LEDGER-126.2），the mobile app SHALL 在群組的畫面上、清單上方的總額（GROUPS-68.7）的下面、支出的卡片上方顯示你在這個群組的淨額，算的是這個群組全部不在垃圾桶裡的支出，不跟著期間，也不跟著篩選；最多兩行，先是「You owe: <淨額小於 0 的每個幣別的淨額絕對值>」，再是「You're owed: <淨額大於 0 的每個幣別的淨額>」，都依幣別代碼排序，以「, 」隔開，放不下時尾端漸層消失（SHELL-68.1），沒有這個方向的幣別時就沒有這一行；每個幣別的淨額都是 0 時，只有一行「Settled up」；這幾行合起來是一個按鈕，右邊有「›」，螢幕閱讀器把它讀成一個按鈕，讀出這幾行但不讀「›」，再讀出無障礙提示「Opens Balances」，按一下就打開 Balances（GROUPS-70.1）；群組沒有不在垃圾桶裡的支出時，或在搜尋中，SHALL 不顯示這幾行。
 
 #### Scenario: 別人欠你
 
@@ -1814,14 +1814,14 @@ The mobile app SHALL 讓群組的畫面的大標題放不下時先縮小，最�
 - **WHEN** 打開名稱是 300 個「a」的群組，再按大標題
 - **THEN** 收起時字級是 24 pt，尾端漸層消失；展開時字級不變，顯示完整的名稱
 
-### Requirement: GROUPS-107.2 群組的畫面最上面顯示有幾筆支出掛著標記
+### Requirement: GROUPS-107.3 群組的畫面的提示顯示有幾筆支出掛著標記
 
-WHILE 共同帳本有掛著標記的支出，也就是需要確認的支出或可能重複的支出（sync），the mobile app SHALL 在它的畫面的大標題下面顯示一個按鈕：LEDGER-151.1 的圖示，後面是「1 expense needs review」，不只一筆時是「<筆數> expenses need review」，右邊有「›」；筆數是這個群組全部掛著標記的支出，同時需要確認又可能重複的支出只算一筆，可能重複的支出的對象不算，不跟著期間、篩選和搜尋；它在 SYNC-75.1 和 SYNC-83.1 的那兩句話下面，封存的共同帳本顯示在唯讀的提示（GROUPS-55.2）上面；螢幕閱讀器把它讀成一個按鈕，讀出這句話，不讀圖示和「›」，再讀出無障礙提示「Opens the first one」；按一下就照 GROUPS-63.1 推入第一筆的明細，也就是這些支出依 LEDGER-28.1 的順序最前面的那一筆，不管畫面的排序，也不管它掛的是哪一種標記，連按兩次也只推入一個。群組沒有掛著標記的支出時，SHALL 不顯示這個按鈕；別的群組的畫面只算自己的。
+WHILE 共同帳本有掛著標記的支出，也就是需要確認的支出或可能重複的支出（sync），the mobile app SHALL 在它的畫面的提示裡（GROUPS-177.1）顯示一個按鈕：LEDGER-151.1 的圖示，後面是「1 expense needs review」，不只一筆時是「<筆數> expenses need review」，右邊有「›」；筆數是這個群組全部掛著標記的支出，同時需要確認又可能重複的支出只算一筆，可能重複的支出的對象不算，不跟著期間、篩選和搜尋；它在 SYNC-75.2 和 SYNC-83.2 的那兩句話下面，封存的共同帳本顯示在唯讀的提示（GROUPS-55.3）上面；螢幕閱讀器把它讀成一個按鈕，讀出這句話，不讀圖示和「›」，再讀出無障礙提示「Opens the first one」；按一下就照 GROUPS-63.1 推入第一筆的明細，也就是這些支出依 LEDGER-28.1 的順序最前面的那一筆，不管畫面的排序，也不管它掛的是哪一種標記，連按兩次也只推入一個。群組沒有掛著標記的支出時，SHALL 不顯示這個按鈕；別的群組的畫面只算自己的。
 
 #### Scenario: 一筆
 
 - **WHEN** Brisbane 是共同帳本，你把 Dinner 的金額改成 120.00，之後套用別支手機的 90.00（sync），打開 Brisbane 的畫面
-- **THEN** 大標題「Brisbane」下面是一個按鈕「1 expense needs review」，前面是 LEDGER-151.1 的圖示，右邊有「›」，再下面是期間列；螢幕閱讀器讀出一個按鈕「1 expense needs review」和提示「Opens the first one」
+- **THEN** 你的淨額下面是一個按鈕「1 expense needs review」，前面是 LEDGER-151.1 的圖示，右邊有「›」，再下面是第一張卡片的日期；螢幕閱讀器讀出一個按鈕「1 expense needs review」和提示「Opens the first one」
 
 #### Scenario: 兩筆
 
@@ -1855,13 +1855,13 @@ WHILE 共同帳本有掛著標記的支出，也就是需要確認的支出或�
 
 #### Scenario: 和同步的那兩句話
 
-- **WHEN** Brisbane 停在格式版本 2 的事件（SYNC-75.1），Dinner 也需要確認
-- **THEN** 大標題下面由上而下是 SYNC-75.1 的那句話和「1 expense needs review」
+- **WHEN** Brisbane 停在格式版本 2 的事件（SYNC-75.2），Dinner 也需要確認
+- **THEN** 提示由上而下是 SYNC-75.2 的那句話和「1 expense needs review」
 
 #### Scenario: 封存的共同帳本
 
 - **WHEN** Dinner 需要確認時封存 Brisbane，從 Archived Groups 打開它的畫面，按「1 expense needs review」
-- **THEN** 由上而下是大標題「Brisbane」、「1 expense needs review」、「Archived group. Expenses and allocations are read-only.」和「Restore Group」；按了之後在 Settings 分頁推入 `/settings/archived-groups/expenses/` 加上 Dinner 的 ID
+- **THEN** 提示由上而下是「1 expense needs review」、「Archived group. Expenses and allocations are read-only.」和「Restore Group」；按了之後在 Settings 分頁推入 `/settings/archived-groups/expenses/` 加上 Dinner 的 ID
 
 #### Scenario: 沒有掛著標記的支出
 
@@ -2062,14 +2062,14 @@ WHILE 本機資料存著申請（sharing），the mobile app SHALL 在 Groups �
 - **WHEN** 有一個等待中的申請時重新啟動 app，選中 Groups 分頁
 - **THEN** 申請的卡片還在
 
-### Requirement: GROUPS-130.1 群組的畫面顯示有幾個人想加入
+### Requirement: GROUPS-130.2 群組的畫面的提示顯示有幾個人想加入
 
-WHILE 未封存的共同帳本有收到的申請，the mobile app SHALL 在它的畫面的大標題下面顯示一個按鈕：「1 person wants to join」，不只一個時是「<個數> people want to join」，右邊有「›」；它在 GROUPS-107.2 的按鈕下面，沒有那顆按鈕時在 SYNC-75.1 和 SYNC-83.1 的那兩句話下面；螢幕閱讀器把它讀成一個按鈕，讀出這句話，不讀「›」，再讀出無障礙提示「Opens Members」；按一下開啟這個群組的 Members（GROUPS-23.2），連按兩次也只開一個。沒有收到的申請時 SHALL 不顯示這個按鈕；封存的共同帳本和還不是共同帳本的群組都沒有；別的群組的畫面只算自己的。
+WHILE 未封存的共同帳本有收到的申請，the mobile app SHALL 在它的畫面的提示裡（GROUPS-177.1）顯示一個按鈕：「1 person wants to join」，不只一個時是「<個數> people want to join」，右邊有「›」；它在 GROUPS-107.3 的按鈕下面，沒有那顆按鈕時在 SYNC-75.2 和 SYNC-83.2 的那兩句話下面；螢幕閱讀器把它讀成一個按鈕，讀出這句話，不讀「›」，再讀出無障礙提示「Opens Members」；按一下開啟這個群組的 Members（GROUPS-23.2），連按兩次也只開一個。沒有收到的申請時 SHALL 不顯示這個按鈕；封存的共同帳本和還不是共同帳本的群組都沒有；別的群組的畫面只算自己的。
 
 #### Scenario: 一個申請
 
 - **WHEN** Brisbane 是共同帳本，收到的申請有 Dana 的（sharing 的 SHARING-190.2），打開 Brisbane 的畫面
-- **THEN** 大標題「Brisbane」下面是一個按鈕「1 person wants to join」，右邊有「›」；螢幕閱讀器讀出一個按鈕「1 person wants to join」和提示「Opens Members」
+- **THEN** 提示是一個按鈕「1 person wants to join」，右邊有「›」；螢幕閱讀器讀出一個按鈕「1 person wants to join」和提示「Opens Members」
 
 #### Scenario: 兩個申請
 
@@ -2083,8 +2083,8 @@ WHILE 未封存的共同帳本有收到的申請，the mobile app SHALL 在它�
 
 #### Scenario: 和需要確認的支出一起
 
-- **WHEN** Brisbane 另外有一筆需要確認的支出（GROUPS-107.2）
-- **THEN** 大標題下面依序是「1 expense needs review」和「1 person wants to join」兩個按鈕
+- **WHEN** Brisbane 另外有一筆需要確認的支出（GROUPS-107.3）
+- **THEN** 提示依序是「1 expense needs review」和「1 person wants to join」兩個按鈕
 
 #### Scenario: 沒有申請，或別的群組
 
@@ -2269,14 +2269,14 @@ WHILE 群組是唯讀副本（sync），the mobile app SHALL 讓它的卡片留�
 - **WHEN** 封存唯讀副本 Tokyo，再從 Archived Groups 按它的「Restore」
 - **THEN** 先是它的卡片在 Archived Groups，由上而下是「Tokyo」和「Archived group」；還原之後回到 Groups 根畫面原本的位置，仍寫著「Read-only copy」，它的畫面仍有唯讀副本的橫幅
 
-### Requirement: GROUPS-155.3 唯讀副本的畫面用橫幅說明，沒有 Restore Group
+### Requirement: GROUPS-155.4 唯讀副本的畫面用橫幅說明，沒有 Restore Group
 
-WHILE 群組是唯讀副本，the mobile app SHALL 在它的畫面的大標題下面顯示橫幅，文字依它成為唯讀副本的原因（sync 的 SYNC-300.1、SYNC-301.1，sharing 的 SHARING-276.2）：不是成員是「You're no longer a member of this group. This copy is read-only and won't update.」，這支手機記著它是被接手的時候（sync 的 SYNC-330.2）改成「Another phone took over your place in this group. This copy is read-only and won't update.」，記著它是被換機取代的時候改成「You moved this group to another phone. This copy is read-only and won't update.」；退出是「You left this group. This copy is read-only and won't update.」；授權失效是「This phone can't sync this group anymore. This copy is read-only and won't update.」。它有待上傳的事件時，橫幅下面多一行：一個時是「1 change made on this phone was never sent to the group.」，其他時候是「<個數> changes made on this phone were never sent to the group.」。這個畫面沒有「Restore Group」，封存的唯讀副本也沒有；也不顯示封存群組的那句提示（GROUPS-55.2）、等 app 更新和群組滿了的那兩句話（SYNC-75.1、SYNC-83.1、SYNC-169.1）、需要確認的按鈕（GROUPS-107.2）、沒有套用的變更的按鈕（GROUPS-170.2）和想加入的按鈕（GROUPS-130.1）。
+WHILE 群組是唯讀副本，the mobile app SHALL 在它的畫面的提示裡（GROUPS-177.1）顯示橫幅，文字依它成為唯讀副本的原因（sync 的 SYNC-300.1、SYNC-301.1，sharing 的 SHARING-276.2）：不是成員是「You're no longer a member of this group. This copy is read-only and won't update.」，這支手機記著它是被接手的時候（sync 的 SYNC-330.2）改成「Another phone took over your place in this group. This copy is read-only and won't update.」，記著它是被換機取代的時候改成「You moved this group to another phone. This copy is read-only and won't update.」；退出是「You left this group. This copy is read-only and won't update.」；授權失效是「This phone can't sync this group anymore. This copy is read-only and won't update.」。它有待上傳的事件時，橫幅下面多一行：一個時是「1 change made on this phone was never sent to the group.」，其他時候是「<個數> changes made on this phone were never sent to the group.」。這個畫面沒有「Restore Group」，封存的唯讀副本也沒有；也不顯示封存群組的那句提示（GROUPS-55.3）、等 app 更新和群組滿了的那兩句話（SYNC-75.2、SYNC-83.2、SYNC-169.1）、需要確認的按鈕（GROUPS-107.3）、沒有套用的變更的按鈕（GROUPS-170.3）和想加入的按鈕（GROUPS-130.2）。
 
 #### Scenario: 被移除
 
 - **WHEN** Brisbane 成為唯讀副本，原因是不是成員，沒有待上傳的事件；打開它的畫面
-- **THEN** 由上而下是大標題「Brisbane」、「You're no longer a member of this group. This copy is read-only and won't update.」、「Delete Copy」按鈕（GROUPS-157.1）和支出的清單；沒有「Restore Group」，也沒有「Archived group. Expenses and allocations are read-only.」
+- **THEN** 提示由上而下是「You're no longer a member of this group. This copy is read-only and won't update.」和「Delete Copy」按鈕（GROUPS-157.1），再下面是支出的清單；沒有「Restore Group」，也沒有「Archived group. Expenses and allocations are read-only.」
 
 #### Scenario: 退出和授權失效
 
@@ -2295,7 +2295,7 @@ WHILE 群組是唯讀副本，the mobile app SHALL 在它的畫面的大標題�
 
 #### Scenario: 原本顯示的提示都不顯示
 
-- **WHEN** Brisbane 成為唯讀副本之前在等 app 更新（SYNC-75.1），有一筆需要確認的支出和一個收到的申請
+- **WHEN** Brisbane 成為唯讀副本之前在等 app 更新（SYNC-75.2），有一筆需要確認的支出和一個收到的申請
 - **THEN** 它的畫面只有唯讀副本的橫幅，沒有那句話和那兩個按鈕
 
 #### Scenario: 被接手
@@ -2334,7 +2334,7 @@ WHILE 群組是唯讀副本，the mobile app SHALL 不管它有沒有封存，�
 
 ### Requirement: GROUPS-157.1 唯讀副本的畫面有 Delete Copy，按了先確認
 
-WHILE 群組是唯讀副本，the mobile app SHALL 在它的畫面的橫幅下面——有沒送出的變更那一行時，在那一行下面（GROUPS-155.3）——顯示角色為 button、名稱為「Delete Copy」的按鈕，封存的唯讀副本也有。WHEN 使用者按它，the mobile app SHALL 在改動本機資料之前跳出提示框：標題「Delete This Copy?」；訊息在它沒有待上傳的事件時是「This copy and its expenses will be deleted from this phone. This can't be undone.」，有一個時是「This copy and its expenses will be deleted from this phone, including 1 change that was never sent to the group. This can't be undone.」，其他時候是「This copy and its expenses will be deleted from this phone, including <個數> changes that were never sent to the group. This can't be undone.」；按鈕是「Cancel」和破壞性的「Delete」。按「Delete」才照 GROUPS-158.1 刪除；按「Cancel」關閉提示框，什麼都不做，Android 上按返回鍵或點提示框外面也一樣。不是唯讀副本的群組，畫面上沒有這個按鈕：app 只刪除唯讀副本，不刪除別的群組。
+WHILE 群組是唯讀副本，the mobile app SHALL 在它的畫面的橫幅下面——有沒送出的變更那一行時，在那一行下面（GROUPS-155.4）——顯示角色為 button、名稱為「Delete Copy」的按鈕，封存的唯讀副本也有。WHEN 使用者按它，the mobile app SHALL 在改動本機資料之前跳出提示框：標題「Delete This Copy?」；訊息在它沒有待上傳的事件時是「This copy and its expenses will be deleted from this phone. This can't be undone.」，有一個時是「This copy and its expenses will be deleted from this phone, including 1 change that was never sent to the group. This can't be undone.」，其他時候是「This copy and its expenses will be deleted from this phone, including <個數> changes that were never sent to the group. This can't be undone.」；按鈕是「Cancel」和破壞性的「Delete」。按「Delete」才照 GROUPS-158.1 刪除；按「Cancel」關閉提示框，什麼都不做，Android 上按返回鍵或點提示框外面也一樣。不是唯讀副本的群組，畫面上沒有這個按鈕：app 只刪除唯讀副本，不刪除別的群組。
 
 #### Scenario: 按 Delete Copy
 
@@ -2409,14 +2409,14 @@ IF 刪除唯讀副本存不進本機資料，THEN the mobile app SHALL 跳出標
 - **WHEN** 按了「Delete」，還沒存好
 - **THEN** 「Delete Copy」停用；存好之後回到 Groups 根畫面
 
-### Requirement: GROUPS-170.2 群組的畫面最上面顯示有幾個沒有套用的變更
+### Requirement: GROUPS-170.3 群組的畫面的提示顯示有幾個沒有套用的變更
 
-WHILE 共同帳本有沒有套用的變更（sync），the mobile app SHALL 在它的畫面的大標題下面顯示一個按鈕：LEDGER-151.1 的圖示，後面是「1 change wasn't applied」，不只一個時是「<個數> changes weren't applied」，右邊有「›」；個數是這個共同帳本全部沒有套用的變更，不跟著期間、篩選和搜尋，它們不算進 GROUPS-107.2 的筆數；它在 GROUPS-107.2 的按鈕下面、GROUPS-130.1 的按鈕上面，所以三個都有時由上而下是掛著標記的支出、沒有套用的變更和想加入的人；沒有 GROUPS-107.2 的按鈕時就在大標題下面、SYNC-75.1 和 SYNC-83.1 的那兩句話下面，封存的共同帳本顯示在唯讀的提示（GROUPS-55.2）上面；螢幕閱讀器把它讀成一個按鈕，讀出這句話，不讀圖示和「›」，再讀出無障礙提示「Opens the list」；按一下就開啟 Changes Not Applied（GROUPS-171.1），連按兩次也只開啟一個。群組的畫面開著時多了或少了沒有套用的變更，不必重新打開，按鈕就跟著出現、改個數或消失。共同帳本沒有沒有套用的變更時，SHALL 不顯示這個按鈕；別的群組的畫面只算自己的。
+WHILE 共同帳本有沒有套用的變更（sync），the mobile app SHALL 在它的畫面的提示裡（GROUPS-177.1）顯示一個按鈕：LEDGER-151.1 的圖示，後面是「1 change wasn't applied」，不只一個時是「<個數> changes weren't applied」，右邊有「›」；個數是這個共同帳本全部沒有套用的變更，不跟著期間、篩選和搜尋，它們不算進 GROUPS-107.3 的筆數；它在 GROUPS-107.3 的按鈕下面、GROUPS-130.2 的按鈕上面，所以三個都有時由上而下是掛著標記的支出、沒有套用的變更和想加入的人；沒有 GROUPS-107.3 的按鈕時就在 SYNC-75.2 和 SYNC-83.2 的那兩句話下面，封存的共同帳本顯示在唯讀的提示（GROUPS-55.3）上面；螢幕閱讀器把它讀成一個按鈕，讀出這句話，不讀圖示和「›」，再讀出無障礙提示「Opens the list」；按一下就開啟 Changes Not Applied（GROUPS-171.1），連按兩次也只開啟一個。群組的畫面開著時多了或少了沒有套用的變更，不必重新打開，按鈕就跟著出現、改個數或消失。共同帳本沒有沒有套用的變更時，SHALL 不顯示這個按鈕；別的群組的畫面只算自己的。
 
 #### Scenario: 一個
 
 - **WHEN** Brisbane 是共同帳本，有 Lunch（sync）；新增 Dinner，自己的事件不套用，打開 Brisbane 的畫面
-- **THEN** 大標題「Brisbane」下面是一個按鈕「1 change wasn't applied」，前面是 LEDGER-151.1 的圖示，右邊有「›」，再下面是期間列和 Lunch 的卡片；螢幕閱讀器讀出一個按鈕「1 change wasn't applied」和提示「Opens the list」；畫面上沒有 Dinner 的卡片
+- **THEN** 你的淨額下面是一個按鈕「1 change wasn't applied」，前面是 LEDGER-151.1 的圖示，右邊有「›」，再下面是 Lunch 那一天的日期和 Lunch 的卡片；螢幕閱讀器讀出一個按鈕「1 change wasn't applied」和提示「Opens the list」；畫面上沒有 Dinner 的卡片
 
 #### Scenario: 兩個
 
@@ -2426,17 +2426,17 @@ WHILE 共同帳本有沒有套用的變更（sync），the mobile app SHALL 在�
 #### Scenario: 畫面開著時
 
 - **WHEN** Brisbane 的畫面開著，新增 Dinner，自己的事件不套用
-- **THEN** 不必重新打開，大標題下面就有「1 change wasn't applied」
+- **THEN** 不必重新打開，提示裡就有「1 change wasn't applied」
 
 #### Scenario: 和掛著標記的支出
 
 - **WHEN** 你把 Dinner 的金額改成 120.00，之後套用別支手機的 90.00（sync）；再新增 Taxi，自己的事件不套用
-- **THEN** 大標題下面由上而下是「1 expense needs review」和「1 change wasn't applied」
+- **THEN** 提示由上而下是「1 expense needs review」和「1 change wasn't applied」
 
 #### Scenario: 和想加入的人
 
-- **WHEN** Brisbane 收到的申請有 Dana 的（GROUPS-130.1），又有一個沒有套用的變更
-- **THEN** 大標題下面由上而下是「1 change wasn't applied」和「1 person wants to join」；另外有一筆需要確認的支出時，「1 expense needs review」在這兩個上面
+- **WHEN** Brisbane 收到的申請有 Dana 的（GROUPS-130.2），又有一個沒有套用的變更
+- **THEN** 提示由上而下是「1 change wasn't applied」和「1 person wants to join」；另外有一筆需要確認的支出時，「1 expense needs review」在這兩個上面
 
 #### Scenario: 搜尋中
 
@@ -2451,7 +2451,7 @@ WHILE 共同帳本有沒有套用的變更（sync），the mobile app SHALL 在�
 #### Scenario: 封存的共同帳本
 
 - **WHEN** 新增 Dinner，自己的事件不套用之後封存 Brisbane，從 Archived Groups 打開它的畫面，按「1 change wasn't applied」
-- **THEN** 由上而下是大標題「Brisbane」、「1 change wasn't applied」、「Archived group. Expenses and allocations are read-only.」和「Restore Group」；按了之後 Changes Not Applied 蓋在 Brisbane 的畫面上，分頁列仍選中 Settings
+- **THEN** 提示由上而下是「1 change wasn't applied」、「Archived group. Expenses and allocations are read-only.」和「Restore Group」；按了之後 Changes Not Applied 蓋在 Brisbane 的畫面上，分頁列仍選中 Settings
 
 #### Scenario: 別的群組和沒有的時候
 
@@ -2465,7 +2465,7 @@ WHILE 共同帳本有沒有套用的變更（sync），the mobile app SHALL 在�
 
 ### Requirement: GROUPS-171.1 Changes Not Applied 列出沒有套用的變更，一個一個按掉
 
-WHEN 使用者按群組的畫面上「<個數> change(s) wasn't/weren't applied」的按鈕（GROUPS-170.2），the mobile app SHALL 開啟從畫面底部升起、蓋在群組的畫面上的 Changes Not Applied，標題是「Changes Not Applied」，標題列只有取消「Close」（SHELL-47.2、SHELL-48.3）；按 Close、把它往下滑或按 Android 的返回鍵，SHALL 關閉它，回到群組的畫面。Changes Not Applied 依記下的先後（SYNC-350.1）由上而下替這個共同帳本每一個沒有套用的變更顯示一個區塊，每個區塊由上而下是：LEDGER-151.1 的圖示和區塊的標題；一句說明；這個變更的內容（LEDGER-230.2、GROUPS-172.3）；和角色為 button、名稱為「Dismiss」的按鈕。說明看不套用的原因：原因是時鐘時是「This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.」；其他原因都是「The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it.」。WHEN 使用者按一個區塊的「Dismiss」，the mobile app SHALL 按掉那個沒有套用的變更（SYNC-352.1）：存好之後那個區塊消失，其他區塊不變，群組的畫面上的個數跟著少；按掉的是最後一個時，Changes Not Applied 關閉，群組的畫面沒有那個按鈕；存好之前再按「Dismiss」不再做一次；存不進本機資料時，跳出標題「Unable to Dismiss」、內容「Your change could not be saved. Please try again.」的提示框，區塊還在，本機資料和按之前一樣。Changes Not Applied 開著時多了一個沒有套用的變更，不必重新打開就多一個區塊。封存的共同帳本也照樣可以按「Dismiss」。
+WHEN 使用者按群組的畫面上「<個數> change(s) wasn't/weren't applied」的按鈕（GROUPS-170.3），the mobile app SHALL 開啟從畫面底部升起、蓋在群組的畫面上的 Changes Not Applied，標題是「Changes Not Applied」，標題列只有取消「Close」（SHELL-47.2、SHELL-48.3）；按 Close、把它往下滑或按 Android 的返回鍵，SHALL 關閉它，回到群組的畫面。Changes Not Applied 依記下的先後（SYNC-350.1）由上而下替這個共同帳本每一個沒有套用的變更顯示一個區塊，每個區塊由上而下是：LEDGER-151.1 的圖示和區塊的標題；一句說明；這個變更的內容（LEDGER-230.2、GROUPS-172.3）；和角色為 button、名稱為「Dismiss」的按鈕。說明看不套用的原因：原因是時鐘時是「This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.」；其他原因都是「The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it.」。WHEN 使用者按一個區塊的「Dismiss」，the mobile app SHALL 按掉那個沒有套用的變更（SYNC-352.1）：存好之後那個區塊消失，其他區塊不變，群組的畫面上的個數跟著少；按掉的是最後一個時，Changes Not Applied 關閉，群組的畫面沒有那個按鈕；存好之前再按「Dismiss」不再做一次；存不進本機資料時，跳出標題「Unable to Dismiss」、內容「Your change could not be saved. Please try again.」的提示框，區塊還在，本機資料和按之前一樣。Changes Not Applied 開著時多了一個沒有套用的變更，不必重新打開就多一個區塊。封存的共同帳本也照樣可以按「Dismiss」。
 
 #### Scenario: 開啟和關閉
 
@@ -2696,3 +2696,37 @@ WHERE iPhone 或 Android 手機，WHILE 群組有別支手機刪的、這支手�
 
 - **WHEN** 同樣的情況，在 Android 手機上
 - **THEN** `more_vert` 右上角有小圓點；TalkBack 念出「Group actions, new deleted expenses」；按下之後列表對話框裡「Deleted Expenses」那一列右邊是「1」
+
+### Requirement: GROUPS-177.1 群組的畫面上的提示在你的淨額下面
+
+The mobile app SHALL 把群組的畫面上的提示放在同一處，依各自的先後由上而下排列：SYNC-75.2 和 SYNC-83.2 的那兩句話、SYNC-317.2 的那一句（sync），GROUPS-107.3、GROUPS-170.3 和 GROUPS-130.2 的按鈕，唯讀副本的橫幅和「Delete Copy」（GROUPS-155.4、GROUPS-157.1），封存群組的提示和「Restore Group」（GROUPS-55.3）。畫面上有你的淨額（GROUPS-69.4）時，提示在它的下面；沒有時，也就是群組沒有不在垃圾桶裡的支出，或畫面在搜尋中（LEDGER-126.2），提示在大標題（GROUPS-100.1）下面。提示都在膠囊列（LEDGER-133.2）、第一個日期那一行（LEDGER-122.4）和卡片的上面；沒有卡片時，也在卡片的位置上的說明的上面，也就是 LEDGER-116.3 的「No Expenses in <期間>」、LEDGER-138.1 和 LEDGER-127.2 的提示，和 GROUPS-20.2 的「No expenses in this group yet.」。提示跟著卡片一起捲動。大標題和期間列（GROUPS-68.7）之間 SHALL 沒有別的東西。
+
+#### Scenario: 有支出的群組
+
+- **WHEN** 今天是 `2026-10-30`，Brisbane 是共同帳本，有今天 Casey 付、Blake、你和 Casey 平分的 Dinner（100.01）；你把 Dinner 的金額改成 120.00，之後套用 Casey 的手機的 90.00（sync），打開 Brisbane 的畫面
+- **THEN** 由上而下是大標題「Brisbane」、期間列「Group Total」、總額「$90.00」、「You owe: $30.00」、「1 expense needs review」和「Oct 30, 2026」；大標題和期間列之間沒有別的東西
+
+#### Scenario: 有篩選
+
+- **WHEN** 接著在 Brisbane 的畫面開了 Amount 的 Min「50」的篩選
+- **THEN** 「You owe: $30.00」下面是「1 expense needs review」，再下面是膠囊列，然後是「Oct 30, 2026」
+
+#### Scenario: 沒有支出的月份
+
+- **WHEN** 在第一個情境的 Brisbane 的畫面把期間換成 Last Month
+- **THEN** 「You owe: $30.00」下面是「1 expense needs review」，再下面是「No Expenses in September 2026」
+
+#### Scenario: 封存的群組
+
+- **WHEN** 接著封存 Brisbane，從 Archived Groups 打開它的畫面
+- **THEN** 由上而下是大標題「Brisbane」、期間列「Group Total」、總額「$90.00」、「You owe: $30.00」、「1 expense needs review」、「Archived group. Expenses and allocations are read-only.」、「Restore Group」和「Oct 30, 2026」
+
+#### Scenario: 搜尋中
+
+- **WHEN** 在第一個情境的 Brisbane 的畫面搜尋「dinner」
+- **THEN** 沒有期間列、總額和你的淨額；「1 expense needs review」還在，下面是「Oct 30, 2026」，它那一行的右邊是「1 item」和排序鈕
+
+#### Scenario: 沒有支出的群組
+
+- **WHEN** 封存還沒有支出的 Brisbane，從 Archived Groups 打開它的畫面
+- **THEN** 大標題「Brisbane」下面直接是「Archived group. Expenses and allocations are read-only.」和「Restore Group」，再下面是「No expenses in this group yet.」

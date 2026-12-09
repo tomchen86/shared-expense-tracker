@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useThemeColors } from '../ui/theme';
 import { useDisplayLocale } from '../ui/use-display-locale';
 import { formatExpenseDate } from './format-date';
@@ -22,32 +22,42 @@ export function DatedCards({
   ));
 }
 
-/** The date above a card, when the card before it, `previous`, is of another day or there is none. */
+/**
+ * The date above a card, when the card before it, `previous`, is of another day or there is none,
+ * with `trailing` at the right of its line.
+ */
 export function DateHeading({
   expense,
   previous,
+  trailing,
 }: {
   expense: ExpenseView;
   previous: ExpenseView | undefined;
+  trailing?: ReactNode;
 }) {
   const colors = useThemeColors();
   const locale = useDisplayLocale();
   if (expense.date === previous?.date) return null;
   return (
-    <Text
-      accessibilityRole="header"
-      style={[
-        styles.date,
-        previous !== undefined && styles.notFirst,
-        { color: colors.textMuted },
-      ]}
-    >
-      {formatExpenseDate(expense.date, locale)}
-    </Text>
+    <View style={[styles.line, previous !== undefined && styles.notFirst]}>
+      <Text
+        accessibilityRole="header"
+        style={[styles.date, { color: colors.textMuted }]}
+      >
+        {formatExpenseDate(expense.date, locale)}
+      </Text>
+      {trailing}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  date: { fontSize: fontSizes.footnote, marginLeft: 16, marginBottom: 8 },
+  line: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginLeft: 16,
+    marginBottom: 8,
+  },
+  date: { flex: 1, fontSize: fontSizes.footnote },
   notFirst: { marginTop: 12 },
 });

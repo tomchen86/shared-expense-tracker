@@ -99,7 +99,7 @@ export async function waits(
 }
 
 /**
- * The lines the group's screen shows under its title about its sync, top to bottom. They
+ * The lines the group's screen shows in its notices about its sync, top to bottom. They
  * are read through the phone's own modules: a plain `requireActual` gives those of the
  * phone started last, and what a sync's end decided is kept in memory (SYNC-315.1, SYNC-316.2).
  */
@@ -110,7 +110,7 @@ export async function noticesOf(
   return (await phone.loop.readSyncNotices(phone.database, groupId)).lines;
 }
 
-/** The line a shared ledger's screen shows while it waits for an app update (SYNC-75.1). */
+/** The line a shared ledger's screen shows while it waits for an app update (SYNC-75.2). */
 export const UPDATE_NOTICE =
   'This group has changes from a newer version of the app. Update the app to see them.';
 

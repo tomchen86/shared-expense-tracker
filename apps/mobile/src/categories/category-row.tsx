@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRowFill } from '../ui/grouped-section';
 import { SwipeAction, useCloseSwipeRows } from '../ui/swipe-action';
 import { useThemeColors } from '../ui/theme';
 import { isUncategorizedCategory, type Category } from './repository';
@@ -20,6 +21,7 @@ export function CategoryRow({
   onRemove,
 }: CategoryRowProps) {
   const colors = useThemeColors();
+  const rowFill = useRowFill();
   const closeRows = useCloseSwipeRows();
   const reserved = isUncategorizedCategory(category);
   const action =
@@ -76,7 +78,7 @@ export function CategoryRow({
         }}
         style={({ pressed }) => [
           styles.row,
-          { backgroundColor: colors.surface },
+          { backgroundColor: rowFill },
           pressed && { backgroundColor: colors.pressedSurface },
         ]}
       >

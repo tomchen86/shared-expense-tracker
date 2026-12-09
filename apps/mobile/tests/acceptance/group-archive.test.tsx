@@ -582,7 +582,7 @@ test("[GROUPS-54.1] keeps Members' name field, Rename Member and Rename Group on
 
 // An archived group's screen
 
-test('[GROUPS-55.2] says an archived group is read-only, above Restore Group, under the large title of its screen', async () => {
+test('[GROUPS-55.3] [GROUPS-177.1] says an archived group with no expense is read-only, above Restore Group, right under the large title of its screen', async () => {
   await startWithGroups(['Brisbane']);
 
   await openArchived('Brisbane');
@@ -604,7 +604,7 @@ test('[GROUPS-55.2] says an archived group is read-only, above Restore Group, un
   ).toBe(true);
 });
 
-test("[GROUPS-55.2] says the same on an archived group's screen opened at its URL on the Groups tab", async () => {
+test("[GROUPS-55.3] says the same on an archived group's screen opened at its URL on the Groups tab", async () => {
   const first = await startWithGroups(['Brisbane']);
   const [brisbane] = await storedGroups(file);
   await archiveByAction('Brisbane');
@@ -658,7 +658,7 @@ test('[GROUPS-102.1] opens a read-only Group Categories from an archived group',
   expect(() => barAction('Group Categories', 'Add category')).toThrow();
 });
 
-test('[GROUPS-55.2] shows neither on the screen of a group that is not archived', async () => {
+test('[GROUPS-55.3] shows neither on the screen of a group that is not archived', async () => {
   await startWithGroups(['Brisbane', 'Tokyo']);
   await archiveByAction('Brisbane');
 

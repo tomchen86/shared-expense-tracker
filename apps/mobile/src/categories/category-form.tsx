@@ -15,9 +15,10 @@ import {
   categoryNameProblem,
 } from '@shared-expense/domain';
 import { useThemeColors } from '../ui/theme';
+import { GroupedSection } from '../ui/grouped-section';
 import { Sheet } from '../ui/sheet';
 import type { Category } from './repository';
-import { fontSizes, radii, circle } from '../ui/sizes';
+import { fontSizes, circle } from '../ui/sizes';
 
 const ALREADY_EXISTS = 'A category with this name already exists.';
 const ALL_COLORS_USED = 'All category colors are already in use.';
@@ -126,7 +127,7 @@ export function CategoryForm({
       <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
         NAME
       </Text>
-      <View style={[styles.section, { backgroundColor: colors.surface }]}>
+      <GroupedSection>
         <TextInput
           accessibilityLabel="Category name"
           editable={!isSaving}
@@ -141,7 +142,7 @@ export function CategoryForm({
           style={[styles.input, { color: colors.text }]}
           value={name}
         />
-      </View>
+      </GroupedSection>
       {duplicateError && (
         <Text style={[styles.error, { color: colors.error }]}>
           {ALREADY_EXISTS}
@@ -157,13 +158,7 @@ export function CategoryForm({
       >
         COLOR
       </Text>
-      <View
-        style={[
-          styles.section,
-          styles.colorSection,
-          { backgroundColor: colors.surface },
-        ]}
-      >
+      <GroupedSection style={styles.colorSection}>
         <View style={styles.colorGrid}>
           {CATEGORY_COLORS.map((color) => {
             const available = freeColorSet.has(color);
@@ -199,7 +194,7 @@ export function CategoryForm({
             );
           })}
         </View>
-      </View>
+      </GroupedSection>
       {allColorsUsed && (
         <Text style={[styles.note, { color: colors.textMuted }]}>
           {ALL_COLORS_USED}
@@ -217,10 +212,6 @@ const styles = StyleSheet.create({
   },
   nextSection: {
     marginTop: 28,
-  },
-  section: {
-    borderRadius: radii.card,
-    overflow: 'hidden',
   },
   input: {
     fontSize: fontSizes.body,

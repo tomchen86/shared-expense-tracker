@@ -360,6 +360,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: fontSizes.body,
   },
-  capsules: { marginHorizontal: -20, flexGrow: 0 },
+  // The first date's line follows, with no line of its own for the sort button between them.
+  capsules: { marginHorizontal: -20, flexGrow: 0, marginBottom: 16 },
   capsuleContent: { gap: 8, paddingHorizontal: 20, alignItems: 'center' },
 });

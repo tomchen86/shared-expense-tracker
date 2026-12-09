@@ -1,4 +1,4 @@
-import { useContext, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
   StyleSheet,
   View,
@@ -6,10 +6,9 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { BlurView } from 'expo-blur';
-import { InSheet } from './in-sheet';
+import { useInSheet } from './in-sheet';
+import { useSheetLook } from './sheet-look';
 import { MaskedView } from './masked-view';
-import { useReduceTransparency } from './reduce-transparency';
 import { useThemeColors } from './theme';
 import { radii } from './sizes';
 
@@ -18,49 +17,25 @@ export interface GroupedSectionProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** A section: on a page, a page card; in a sheet, blur, or the surface while Reduce Transparency is on. */
+/**
+ * A section: on a page, a page card (SHELL-74.1); in a sheet, the system list's rows there, with
+ * no glass of their own: the faint grey over a glass sheet, the opaque row on an opaque one
+ * (SHELL-67.5).
+ */
 export function GroupedSection({ children, style }: GroupedSectionProps) {
   const colors = useThemeColors();
-  const reduceTransparency = useReduceTransparency();
-  const inSheet = useContext(InSheet);
-
-  if (!inSheet) return <PageCard style={style}>{children}</PageCard>;
-
-  if (reduceTransparency) {
-    return (
-      <View
-        style={[styles.section, { backgroundColor: colors.surface }, style]}
-      >
-        {children}
-      </View>
-    );
-  }
-
+  if (!useInSheet()) return <PageCard style={style}>{children}</PageCard>;
   return (
-    <View
-      style={[
-        styles.section,
-        styles.blurred,
-        { borderColor: colors.separator },
-        style,
-      ]}
-    >
-      <BlurView
-        intensity={100}
-        pointerEvents="none"
-        style={StyleSheet.absoluteFill}
-        tint="systemMaterial"
-      />
+    <View style={[styles.section, { backgroundColor: colors.surface }, style]}>
       {children}
     </View>
   );
 }
 
-/** A section that is never blurred: on a page, a page card; in a sheet, the surface, as it was there. */
+/** A section with Manage Categories' corners: on a page, a page card; in a sheet, the sheet's rows. */
 export function OpaqueSection({ children, style }: GroupedSectionProps) {
   const colors = useThemeColors();
-  if (!useContext(InSheet))
-    return <PageCard style={style}>{children}</PageCard>;
+  if (!useInSheet()) return <PageCard style={style}>{children}</PageCard>;
   return (
     <View
       style={[styles.opaqueInSheet, { backgroundColor: colors.surface }, style]}
@@ -72,7 +47,18 @@ export function OpaqueSection({ children, style }: GroupedSectionProps) {
 
 /** The corner radius of a card drawn by GroupedSection here, for the layers it swipes with. */
 export function useCardRadius() {
-  return useContext(InSheet) ? radii.card : radii.pageCard;
+  return useInSheet() ? radii.card : radii.pageCard;
+}
+
+/**
+ * The fill a row in a section draws under itself, to cover what it slides over: the section's,
+ * except on a glass sheet, where the section's faint grey is translucent and a second layer would
+ * darken the row (SHELL-67.5). There a row draws none; what it slides over shows only where it
+ * has moved out of.
+ */
+export function useRowFill() {
+  const colors = useThemeColors();
+  return useSheetLook() === 'glass' ? undefined : colors.surface;
 }
 
 // The width of a page card's edge, between its outline and its fill.
@@ -132,9 +118,6 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     borderRadius: radii.card,
     overflow: 'hidden',
-  },
-  blurred: {
-    borderWidth: StyleSheet.hairlineWidth,
   },
   // Manage Categories' sections in a sheet keep the circular corners they had.
   opaqueInSheet: { borderRadius: radii.card, overflow: 'hidden' },

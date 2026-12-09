@@ -37,10 +37,10 @@ import {
 // the three requests as the sync spec says the real API does, without its limits. The
 // phone's sync loop is tested against the real API elsewhere (sync-loop-app).
 
-/** The line a shared ledger's screen shows while it waits for an app update (SYNC-75.1). */
+/** The line a shared ledger's screen shows while it waits for an app update (SYNC-75.2). */
 export const UPDATE_NOTICE =
   'This group has changes from a newer version of the app. Update the app to see them.';
-/** The line a shared ledger's screen shows while its group is full (SYNC-83.1). */
+/** The line a shared ledger's screen shows while its group is full (SYNC-83.2). */
 export const FULL_NOTICE =
   'This group has reached its storage limit. New changes stay on this phone until there is room.';
 

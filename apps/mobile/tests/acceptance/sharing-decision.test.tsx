@@ -5,6 +5,7 @@ import {
   alertsShown,
   expectClosed,
   expectMembers,
+  largeTitle,
   lastAlertButtons,
   membersButton,
   membersShown,
@@ -17,10 +18,15 @@ import {
   tapMember,
   textsOn,
 } from './group-details-app';
-import { showGroup } from './group-balances-app';
-import { editExpense, restart } from './ledger-expense-app';
-import { holdTransactions, linesIn } from './ledger-expense-list-app';
-import { archiveGroup } from './ledger-group-expense-app';
+import { balanceButtons, showGroup } from './group-balances-app';
+import { editExpense, inTreeOrder, restart } from './ledger-expense-app';
+import {
+  drawnTexts,
+  holdTransactions,
+  linesIn,
+  shownInOrder,
+} from './ledger-expense-list-app';
+import { archiveGroup, groupCard } from './ledger-group-expense-app';
 import {
   apiAnswersNext,
   goOffline,
@@ -270,8 +276,8 @@ async function inMembersWithATakeover() {
   return { ...started, ids };
 }
 
-describe('GROUPS-130.1', () => {
-  test('[GROUPS-130.1] counts the requests to join under the title of a shared ledger, as a button that says where it leads', async () => {
+describe('GROUPS-130.2', () => {
+  test("[GROUPS-130.2] counts the requests to join on a shared ledger's screen, as a button that says where it leads", async () => {
     await startWithInvite();
     await asks();
     await syncs();
@@ -290,7 +296,28 @@ describe('GROUPS-130.1', () => {
     await expectJoinCount('Brisbane', 2);
   });
 
-  test('[GROUPS-130.1] opens Members, with the requests in it, when the button is pressed', async () => {
+  test('[GROUPS-130.2] [GROUPS-177.1] puts the button, when it is the only notice, under your net balance and above the cards', async () => {
+    await startWithInvite();
+    await addDinner();
+    await asks();
+    await syncs();
+    await tapTab('Groups');
+    await openGroup('Brisbane');
+
+    await expectJoinCount('Brisbane', 1);
+    const [period] = drawnTexts(screenOf('Brisbane'), 'Group Total');
+    expect(
+      inTreeOrder(
+        largeTitle('Brisbane')!,
+        period,
+        balanceButtons('Brisbane')[0],
+        joinButton('Brisbane')!,
+        groupCard('Brisbane', 'Dinner'),
+      ),
+    ).toBe(true);
+  });
+
+  test('[GROUPS-130.2] opens Members, with the requests in it, when the button is pressed', async () => {
     await startWithInvite();
     await asks();
     await syncs();
@@ -303,7 +330,7 @@ describe('GROUPS-130.1', () => {
     await expectMembers([DANA_ROW, ...MEMBERS]);
   });
 
-  test('[GROUPS-130.1] shows no such button while nobody has asked', async () => {
+  test('[GROUPS-130.2] shows no such button while nobody has asked', async () => {
     await startWithInvite();
     await tapTab('Groups');
     await openGroup('Brisbane');
@@ -312,7 +339,7 @@ describe('GROUPS-130.1', () => {
     expect(joinButton('Brisbane')).toBeUndefined();
   });
 
-  test('[GROUPS-130.1] sits under the number of expenses to review', async () => {
+  test('[GROUPS-130.2] sits under the number of expenses to review', async () => {
     const { brisbane } = await startWithInvite();
     // Offline, so that the stamp of the event can be read before it is uploaded.
     goOffline();
@@ -343,17 +370,14 @@ describe('GROUPS-130.1', () => {
 
     await showGroup('Brisbane');
 
+    const shown = [needsReview(1), '1 person wants to join'];
     await waitFor(() =>
-      expect(
-        textsOn('Brisbane')
-          .filter((text) => text !== '›')
-          .slice(0, 2),
-      ).toEqual([needsReview(1), '1 person wants to join']),
+      expect(shownInOrder(textsOn('Brisbane'), shown)).toEqual(shown),
     );
   });
 });
 
-test('[GROUPS-170.2] counts the changes that were not applied above the requests to join', async () => {
+test('[GROUPS-170.3] counts the changes that were not applied above the requests to join', async () => {
   const { brisbane } = await startWithInvite();
   // Offline, so that the event can be read before it is uploaded.
   goOffline();

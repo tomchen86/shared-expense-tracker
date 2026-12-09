@@ -104,7 +104,7 @@ export function useListOptions(groupId: string | undefined, needed: boolean) {
 }
 
 /**
- * The cards of a group's expenses that may need review (GROUPS-107.2), in the order of LEDGER-28.1:
+ * The cards of a group's expenses that may need review (GROUPS-107.3), in the order of LEDGER-28.1:
  * those with a money change of this phone's that an event overrode, and those marked as a possible
  * duplicate. Whether one needs review is on its card: `yours` or `duplicateOf`.
  */

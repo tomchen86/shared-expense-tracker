@@ -35,7 +35,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { impactAsync, ImpactFeedbackStyle } from 'expo-haptics';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useThemeColors } from './theme';
-import { useCardRadius } from './grouped-section';
+import { useCardRadius, useRowFill } from './grouped-section';
 import { fontSizes } from './sizes';
 
 /**
@@ -191,6 +191,7 @@ export function SwipeAction({
   const { scrollGesture, openRows, backSwipe, touch } = useContext(SwipeList)!;
   const metrics = caption ? CARD : LIST_ROW;
   const cardRadius = useCardRadius();
+  const rowFill = useRowFill();
   const radius = caption ? cardRadius : 0;
   const openOffset = -(metrics.width + metrics.gap);
   const [translation] = useState(() => new Animated.Value(0));
@@ -369,7 +370,7 @@ export function SwipeAction({
             styles.row,
             {
               borderRadius: radius,
-              backgroundColor: caption ? colors.background : colors.surface,
+              backgroundColor: caption ? colors.background : rowFill,
               transform: [{ translateX: translation }],
             },
           ]}
