@@ -809,9 +809,9 @@ WHILE 本機資料裡沒有支出清單可列的支出，the mobile app SHALL �
 - **WHEN** 今天是 `2026-10-30`，只有日期是 `2026-09-30` 的支出，期間是 October 2026
 - **THEN** 沒有這句話，顯示的是 LEDGER-116.3 的提示
 
-### Requirement: LEDGER-33.4 卡片的內容
+### Requirement: LEDGER-33.5 卡片的內容
 
-The mobile app SHALL 讓每張卡片是一個按鈕，最左邊是分類的圖示方塊，方塊的右邊上面一行是支出的標題和右邊的卡片金額，下面一行是分類現在的名稱，分類已封存時是「<分類現在的名稱> (Archived)」，不顯示日期（LEDGER-102.1）、付款人和備註；圖示方塊是填滿分類現在顏色的圓角方塊，裡面是這個分類的圖示（CATEGORIES-63.1），圖示在淺色和深色外觀下都是白色，方塊的邊長是 32 pt 乘上手機文字大小的倍數，最多 64 pt，圖示的大小是方塊邊長的 9/16，分類已封存時方塊和沒封存時一樣，卡片上沒有別的分類顏色；螢幕閱讀器把卡片讀成一個按鈕，依序讀出標題、卡片金額、卡片上分類的名稱和日期，不讀圖示方塊。個人支出的卡片金額是它的全額。
+The mobile app SHALL 讓每張卡片是一個按鈕，最左邊是分類的 emoji（CATEGORIES-63.2），emoji 的右邊上面一行是支出的標題和右邊的卡片金額，下面一行是分類現在顏色的圓點，後面接分類現在的名稱，分類已封存時是「<分類現在的名稱> (Archived)」，不顯示日期（LEDGER-102.1）、付款人和備註；emoji 沒有底色；iOS 上它的字級是 24 pt 乘上手機文字大小的倍數，最多 48 pt；Android 上它是 24 sp 的字，和卡片上其他的字一樣由系統跟著手機的字型大小放大，最多 48 dp，Android 14 起系統放大大字的比例比小字少，所以不是 24 乘上倍數；圓點是直徑 12 pt 的圓，不跟著文字大小變，填滿分類現在的顏色，分類已封存時和沒封存時一樣，卡片上沒有別的分類顏色；螢幕閱讀器把卡片讀成一個按鈕，依序讀出標題、卡片金額、卡片上分類的名稱和日期，不讀 emoji 和圓點。個人支出的卡片金額是它的全額。
 
 #### Scenario: 一筆支出
 
@@ -828,40 +828,59 @@ The mobile app SHALL 讓每張卡片是一個按鈕，最左邊是分類的圖�
 - **WHEN** 新增 Shopping 的支出之後，在 Manage Categories 把 Shopping 改名為「Groceries」
 - **THEN** 卡片上的分類是「Groceries」
 
-#### Scenario: 圖示方塊
+#### Scenario: emoji 和圓點
 
-- **WHEN** 在 iOS 上新增 Food & Dining 的「Coffee run」
-- **THEN** 卡片上「Coffee run」的前面是一個 `#D81B60` 的方塊，裡面是白色的 `fork.knife`，卡片上沒有別的 `#D81B60`；螢幕閱讀器只讀出「Coffee run」、「$8.75」、「Food & Dining」和「Oct 30, 2026」，不讀方塊
+- **WHEN** 新增 Food & Dining 的「Coffee run」
+- **THEN** 卡片上「Coffee run」的前面是沒有底色的 🍽️，「Food & Dining」的前面是 `#D81B60` 的圓點，卡片上沒有別的 `#D81B60`；螢幕閱讀器只讀出「Coffee run」、「$8.75」、「Food & Dining」和「Oct 30, 2026」，不讀 emoji 和圓點
 
 #### Scenario: 深色外觀
 
 - **WHEN** app 從淺色變成深色
-- **THEN** 方塊仍是 `#D81B60`，圖示仍是白色
+- **THEN** 圓點仍是 `#D81B60`，emoji 仍沒有底色
 
 #### Scenario: 文字大小
 
-- **WHEN** 手機文字大小的倍數是 1、1.5、3
-- **THEN** 方塊的邊長分別是 32、48、64 pt，圖示分別是 18、27、36 pt
+- **WHEN** iOS 上手機文字大小的倍數是 1、1.5、2、3
+- **THEN** emoji 的字級分別是 24、36、48、48 pt，圓點的直徑都是 12 pt
+
+#### Scenario: Android 的字型大小
+
+- **WHEN** Android 14 上手機的字型大小是 100%、150%、200%
+- **THEN** emoji 和系統放大的 24 sp 的字一樣大，照 Android 14 的換算分別是 24、28、36 dp，不是 24、36、48 dp；圓點的直徑都是 12 dp
 
 #### Scenario: 分類改了顏色
 
 - **WHEN** 新增 Shopping 的支出之後，在 Manage Categories 把 Shopping 改用 `#43A047`
-- **THEN** 卡片上的方塊是 `#43A047`
+- **THEN** 卡片上的圓點是 `#43A047`
 
 #### Scenario: 分類封存了
 
 - **WHEN** 有 Shopping 的「Coffee run」和 Food & Dining 的「Lunch」時，封存 Shopping
-- **THEN** Coffee run 的卡片依序顯示「Coffee run」、「$8.75」、「Shopping (Archived)」，螢幕閱讀器依序讀出這三項和「Oct 30, 2026」，方塊仍是 `#FBC02D`，沒有變淡；Lunch 的卡片上的分類仍是「Food & Dining」
+- **THEN** Coffee run 的卡片依序顯示「Coffee run」、「$8.75」、「Shopping (Archived)」，螢幕閱讀器依序讀出這三項和「Oct 30, 2026」，圓點仍是 `#FBC02D`，沒有變淡；Lunch 的卡片上的分類仍是「Food & Dining」
 
 #### Scenario: 改了名和顏色又封存
 
 - **WHEN** 把 Shopping 改名為「Groceries」並改用 `#43A047` 之後，封存 Groceries
-- **THEN** 卡片上的分類是「Groceries (Archived)」，方塊是 `#43A047`，裡面是 `cart.fill`
+- **THEN** 卡片上的分類是「Groceries (Archived)」，圓點是 `#43A047`，emoji 是 🛒
 
 #### Scenario: 還原
 
 - **WHEN** 封存 Shopping 之後，在 Manage Categories 點「Restore Shopping」
 - **THEN** 卡片上的分類是「Shopping」，沒有「(Archived)」
+
+### Requirement: LEDGER-248.1 (manual) Android 的實機上卡片的 emoji 跟著字型大小放大
+
+WHERE Android，the mobile app SHALL 在實機上讓卡片的 emoji（LEDGER-33.5）和卡片上其他的字一樣由系統跟著手機的字型大小放大：Android 14 以上，字型大小調大時 emoji 跟著變大，但和其他大字一樣，放大得比字型大小的倍數少；emoji 整個看得到，不被裁掉，也不蓋到標題、金額或分類。
+
+#### Scenario: 最大的字型大小
+
+- **WHEN** 在 Android 14 以上的手機上，有 Food & Dining 的「Coffee run」時，把設定裡的字型大小從預設調到最大（200%）
+- **THEN** 卡片上的 🍽️ 變大，但比預設時的兩倍小；🍽️ 整個看得到，沒有蓋到「Coffee run」、「$8.75」或「Food & Dining」
+
+#### Scenario: 預設的字型大小
+
+- **WHEN** 把字型大小調回預設
+- **THEN** 🍽️ 和 iPhone 在預設文字大小時看起來一樣大
 
 ### Requirement: LEDGER-34.2 卡片上的標題只佔一行
 
@@ -2098,7 +2117,7 @@ The mobile app SHALL 在 Settings 根畫面「Trash」那一列的文字右邊�
 
 ### Requirement: LEDGER-77.4 Trash 列出垃圾桶裡的個人支出
 
-The mobile app SHALL 在 Trash 依移到垃圾桶的先後，最後移入的在最上面，由上而下列出垃圾桶裡每筆個人支出的卡片；群組支出不列在這裡，不管是在支出清單、群組的畫面還是明細刪的，它們在那個群組的 Deleted Expenses（LEDGER-241.1）。卡片顯示的內容和螢幕閱讀器讀出的，都和支出清單上的卡片一樣（LEDGER-33.4、LEDGER-34.2、LEDGER-40.2）；卡片都不能左滑，也沒有「Delete expense」動作。垃圾桶裡沒有個人支出時，SHALL 只顯示「No deleted expenses.」，但讀完存著的支出之前不顯示這句話。
+The mobile app SHALL 在 Trash 依移到垃圾桶的先後，最後移入的在最上面，由上而下列出垃圾桶裡每筆個人支出的卡片；群組支出不列在這裡，不管是在支出清單、群組的畫面還是明細刪的，它們在那個群組的 Deleted Expenses（LEDGER-241.1）。卡片顯示的內容和螢幕閱讀器讀出的，都和支出清單上的卡片一樣（LEDGER-33.5、LEDGER-34.2、LEDGER-40.2）；卡片都不能左滑，也沒有「Delete expense」動作。垃圾桶裡沒有個人支出時，SHALL 只顯示「No deleted expenses.」，但讀完存著的支出之前不顯示這句話。
 
 #### Scenario: 依移入的先後
 
@@ -4973,7 +4992,7 @@ WHERE iPhone 或 Android 手機，the mobile app SHALL 讓膠囊列放不下時�
 
 ### Requirement: LEDGER-151.1 需要確認的支出的卡片多一行標記
 
-WHILE 一筆支出需要確認（sync），the mobile app SHALL 在它的每一張卡片上、分類那一行的下面多顯示一行標記：一個警示圖示，iOS 上是 SF Symbol `exclamationmark.triangle.fill`，Android 上是 Material Symbol `warning`，後面是文字「Your change was replaced」；卡片的其他內容不變（LEDGER-33.4、LEDGER-65.4、GROUPS-61.6），螢幕閱讀器在日期之後讀出「Your change was replaced」，不讀圖示。不需要確認的支出的卡片沒有這一行；垃圾桶裡的支出不算需要確認，所以 Deleted Expenses 的卡片也沒有。
+WHILE 一筆支出需要確認（sync），the mobile app SHALL 在它的每一張卡片上、分類那一行的下面多顯示一行標記：一個警示圖示，iOS 上是 SF Symbol `exclamationmark.triangle.fill`，Android 上是 Material Symbol `warning`，後面是文字「Your change was replaced」；卡片的其他內容不變（LEDGER-33.5、LEDGER-65.4、GROUPS-61.6），螢幕閱讀器在日期之後讀出「Your change was replaced」，不讀圖示。不需要確認的支出的卡片沒有這一行；垃圾桶裡的支出不算需要確認，所以 Deleted Expenses 的卡片也沒有。
 
 #### Scenario: 群組的畫面
 
@@ -5138,7 +5157,7 @@ The mobile app SHALL 讓標記在手機上看得清楚、讀得出來：圖示�
 
 ### Requirement: LEDGER-156.1 可能重複的支出的卡片多一行標記
 
-WHILE 一筆支出是可能重複的支出（sync），the mobile app SHALL 在它的每一張卡片上、分類那一行的下面多顯示一行標記：LEDGER-151.1 的圖示，後面是文字「Possible duplicate」；卡片的其他內容不變（LEDGER-33.4、LEDGER-65.4、GROUPS-61.6），螢幕閱讀器在日期之後讀出「Possible duplicate」，不讀圖示。這筆支出同時需要確認時（LEDGER-151.1），兩行都顯示，「Your change was replaced」那一行在上，螢幕閱讀器也依這個順序讀。它的對象的卡片不因此多這一行；不是可能重複的支出的卡片沒有這一行；垃圾桶裡的支出不是可能重複的支出，所以 Deleted Expenses 的卡片也沒有。
+WHILE 一筆支出是可能重複的支出（sync），the mobile app SHALL 在它的每一張卡片上、分類那一行的下面多顯示一行標記：LEDGER-151.1 的圖示，後面是文字「Possible duplicate」；卡片的其他內容不變（LEDGER-33.5、LEDGER-65.4、GROUPS-61.6），螢幕閱讀器在日期之後讀出「Possible duplicate」，不讀圖示。這筆支出同時需要確認時（LEDGER-151.1），兩行都顯示，「Your change was replaced」那一行在上，螢幕閱讀器也依這個順序讀。它的對象的卡片不因此多這一行；不是可能重複的支出的卡片沒有這一行；垃圾桶裡的支出不是可能重複的支出，所以 Deleted Expenses 的卡片也沒有。
 
 #### Scenario: 群組的畫面
 
@@ -5478,7 +5497,7 @@ The mobile app SHALL 在 Changes Not Applied（GROUPS-171.1）替事件指的是
 
 ### Requirement: LEDGER-240.1 還沒上傳的支出的卡片顯示時鐘
 
-WHILE 一筆共同帳本的支出還沒上傳，也就是這支手機有改這筆支出的待上傳的事件（sync 的 SYNC-21.1）——新增它、修改它、把它搬到別的分類（SYNC-25.1）、移到垃圾桶或還原它的事件——the mobile app SHALL 在它的每一張卡片上、標題的後面、卡片金額的前面顯示一個時鐘圖示：iOS 上是 SF Symbol `clock`，Android 上是 Material Symbol `schedule`；卡片的其他內容不變（LEDGER-33.4、LEDGER-65.4、GROUPS-61.6），螢幕閱讀器在日期之後、標記（LEDGER-151.1、LEDGER-156.1）之前讀出「Not sent yet」，不讀圖示。支出清單、群組的畫面、類別的支出（INSIGHTS-49.1）和 Deleted Expenses 的卡片都一樣。它的事件上傳得到 API 確認、這支手機不再有改它的待上傳的事件時（sync 的 SYNC-77.1），不必重新打開畫面，圖示就消失；重新啟動 app 之後、還沒上傳之前仍顯示。只改別的紀錄的待上傳的事件——分類、群組、成員的——不讓支出的卡片顯示它。個人支出、不是共同帳本的群組的支出和唯讀副本的支出（LEDGER-220.1）都沒有這個圖示：唯讀副本沒送出的變更寫在它的橫幅上（GROUPS-155.4）。這個 build 沒有設定 API 的網址時（sync 的 SYNC-93.1）也沒有：它的事件不是還沒送出，是從不送出。
+WHILE 一筆共同帳本的支出還沒上傳，也就是這支手機有改這筆支出的待上傳的事件（sync 的 SYNC-21.1）——新增它、修改它、把它搬到別的分類（SYNC-25.1）、移到垃圾桶或還原它的事件——the mobile app SHALL 在它的每一張卡片上、標題的後面、卡片金額的前面顯示一個時鐘圖示：iOS 上是 SF Symbol `clock`，Android 上是 Material Symbol `schedule`；卡片的其他內容不變（LEDGER-33.5、LEDGER-65.4、GROUPS-61.6），螢幕閱讀器在日期之後、標記（LEDGER-151.1、LEDGER-156.1）之前讀出「Not sent yet」，不讀圖示。支出清單、群組的畫面、類別的支出（INSIGHTS-49.1）和 Deleted Expenses 的卡片都一樣。它的事件上傳得到 API 確認、這支手機不再有改它的待上傳的事件時（sync 的 SYNC-77.1），不必重新打開畫面，圖示就消失；重新啟動 app 之後、還沒上傳之前仍顯示。只改別的紀錄的待上傳的事件——分類、群組、成員的——不讓支出的卡片顯示它。個人支出、不是共同帳本的群組的支出和唯讀副本的支出（LEDGER-220.1）都沒有這個圖示：唯讀副本沒送出的變更寫在它的橫幅上（GROUPS-155.4）。這個 build 沒有設定 API 的網址時（sync 的 SYNC-93.1）也沒有：它的事件不是還沒送出，是從不送出。
 
 #### Scenario: 群組的畫面和支出清單
 

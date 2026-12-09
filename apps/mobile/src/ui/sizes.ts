@@ -24,6 +24,8 @@ export const fontSizes = {
   addButtonGlyph: 32,
   cardTitle: 18,
   cardDetail: 14,
+  // A card's category emoji, grown by the system with the text (LEDGER-33.5).
+  cardEmoji: 24,
   rowDetail: 14,
   filterCapsule: 14,
   formNote: 14,
@@ -32,6 +34,9 @@ export const fontSizes = {
 /** Corner radii, the one place a screen takes them from (ADR-0057). */
 export const radii = {
   card: 12,
+  // On iOS, a card or section on a page rather than in a sheet, as iOS 26 draws a grouped
+  // section (SHELL-74.1). Android keeps `card`.
+  pageCard: 26,
   button: 12,
   cameraFrame: 12,
   segmentedTrack: 12,

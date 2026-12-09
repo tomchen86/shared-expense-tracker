@@ -22,7 +22,8 @@ import {
   detailScreen,
   dotColors,
   drawnTexts,
-  tileIcons,
+  emojiIn,
+  emojiTexts,
   expensesRoot,
   isUnread,
   linesIn,
@@ -357,17 +358,19 @@ test("[LEDGER-71.3] offers Delete expense on a group expense's card, as on a per
   expect(actionLabels(card('Dinner'))).toContain('Delete expense');
 });
 
-test("[LEDGER-65.4] [LEDGER-33.4] draws the category's tile on a group expense's card, and <name> (Archived) once the group's category is archived", async () => {
+test("[LEDGER-65.4] [LEDGER-33.5] draws the category's emoji and dot on a group expense's card, and <name> (Archived) once the group's category is archived", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await showExpenses();
 
   const shown = card('Dinner');
   expect(dotColors(shown)).toEqual(['#D81B60']);
-  const [tile] = colorDots(shown);
-  expect(inTreeOrder(tile, drawnTexts(shown, 'Dinner')[0])).toBe(true);
-  expect(tileIcons(shown).map(({ name }) => name)).toEqual(['fork.knife']);
-  expect(isUnread(tile)).toBe(true);
+  const [dot] = colorDots(shown);
+  const [emoji] = emojiTexts(shown);
+  expect(emojiIn(shown)).toEqual(['🍽️']);
+  expect(inTreeOrder(emoji, drawnTexts(shown, 'Dinner')[0])).toBe(true);
+  expect(inTreeOrder(dot, drawnTexts(shown, 'Food & Dining')[0])).toBe(true);
+  expect(isUnread(dot)).toBe(true);
 
   const { id } = await storedGroup(file, 'Brisbane');
   await archiveGroupCategory(id, 'Food & Dining');

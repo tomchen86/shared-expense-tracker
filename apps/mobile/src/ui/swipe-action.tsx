@@ -35,11 +35,15 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { impactAsync, ImpactFeedbackStyle } from 'expo-haptics';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useThemeColors } from './theme';
-import { fontSizes, radii } from './sizes';
+import { useCardRadius } from './grouped-section';
+import { fontSizes } from './sizes';
 
-/** How a card, which has a caption under its action, and a row of a list, which has none, are drawn. */
-const CARD = { width: 72, gap: 8, circle: 44, icon: 20, radius: radii.card };
-const LIST_ROW = { width: 60, gap: 0, circle: 36, icon: 17, radius: 0 };
+/**
+ * How a card, which has a caption under its action, and a row of a list, which has none, are
+ * drawn. A card's corners are the card's own, which differ on iOS in a sheet and on a page.
+ */
+const CARD = { width: 72, gap: 8, circle: 44, icon: 20 };
+const LIST_ROW = { width: 60, gap: 0, circle: 36, icon: 17 };
 
 // Past this share of the row's width, letting go runs the action.
 const FULL_SWIPE = 0.6;
@@ -186,8 +190,13 @@ export function SwipeAction({
   const colors = useThemeColors();
   const { scrollGesture, openRows, backSwipe, touch } = useContext(SwipeList)!;
   const metrics = caption ? CARD : LIST_ROW;
+  const cardRadius = useCardRadius();
+  const radius = caption ? cardRadius : 0;
   const openOffset = -(metrics.width + metrics.gap);
   const [translation] = useState(() => new Animated.Value(0));
+  // The space the row has moved out of, the only place the action shows (SHELL-75.2): otherwise a
+  // short swipe shows it outside the row's rounded corner.
+  const [uncoveredWidth] = useState(() => Animated.multiply(translation, -1));
   // 0 at rest, 1 once a full swipe would run the action.
   const [armedProgress] = useState(() => new Animated.Value(0));
   const offset = useRef(0);
@@ -332,29 +341,34 @@ export function SwipeAction({
         onLayout={(event) => {
           rowWidth.current = event.nativeEvent.layout.width;
         }}
-        style={[styles.container, { borderRadius: metrics.radius }]}
+        style={[styles.container, { borderRadius: radius }]}
       >
         {revealed && (
-          <ActionButton
-            metrics={metrics}
-            caption={caption}
-            icon={icon}
-            accessibilityLabel={accessibilityLabel}
-            enabled={!disabled && open}
-            shown={open}
-            translation={translation}
-            armedProgress={armedProgress}
-            onPress={() => {
-              if (staysInList) finish(0);
-              onPress();
-            }}
-          />
+          <Animated.View
+            pointerEvents="box-none"
+            style={[styles.uncovered, { width: uncoveredWidth }]}
+          >
+            <ActionButton
+              metrics={metrics}
+              caption={caption}
+              icon={icon}
+              accessibilityLabel={accessibilityLabel}
+              enabled={!disabled && open}
+              shown={open}
+              translation={translation}
+              armedProgress={armedProgress}
+              onPress={() => {
+                if (staysInList) finish(0);
+                onPress();
+              }}
+            />
+          </Animated.View>
         )}
         <Animated.View
           style={[
             styles.row,
             {
-              borderRadius: metrics.radius,
+              borderRadius: radius,
               backgroundColor: caption ? colors.background : colors.surface,
               transform: [{ translateX: translation }],
             },
@@ -462,6 +476,13 @@ const styles = StyleSheet.create({
   container: { overflow: 'hidden', borderCurve: 'continuous' },
   // The row matches the card's shape, so no square corner shows behind it.
   row: { borderCurve: 'continuous' },
+  uncovered: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    overflow: 'hidden',
+  },
   action: {
     position: 'absolute',
     right: 0,

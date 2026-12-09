@@ -2,7 +2,7 @@
 
 ## Purpose
 
-App 外殼：開啟本機資料、開啟期間的載入畫面、打不開時的錯誤畫面、這支手機的本機身分，載入後的分頁列、各分頁自己的堆疊和返回按鈕，Settings 根畫面上的名字、外觀選項、入口列和 DATA 區塊，app 的深淺色和半透明表面，以及各畫面共用的 + 按鈕和標題列動作。本機資料是手機上的 SQLite 資料庫；開啟時依序跑 migration，還沒有本機身分時再建立一個（ADR-0006）。開發版是指 `__DEV__` 為真的 build。分頁的根畫面是分頁堆疊最底下的畫面，也就是選中分頁時最先看到的畫面。名字是本機身分裡存著的名字。DATA 區塊是 Settings 根畫面上放「Export Data」和「Import Data」的區塊，點這兩列時做的事見 backup。外觀選項是存在本機資料裡的 System、Light 或 Dark；app 的外觀是 app 現在用淺色還是深色：外觀選項是 Light 或 Dark 時就是它，是 System 時跟著手機。跟著外觀的顏色是指淺色和深色時不同的顏色，或是由系統依外觀決定的顏色。「降低透明度」是 iOS 輔助使用裡的同名設定。毛玻璃是看得到後面模糊內容的半透明表面；玻璃是 iOS 26 起的 Liquid Glass。app 自己加的毛玻璃或玻璃，不包括分頁列、標題列、分段控制這些系統元件本身畫的。+ 按鈕是畫面浮在底部的圓形按鈕；標題列動作是畫面放在自己標題列上的取消、確認、編輯，以及收進選單的其他動作；一個選單最多放兩個動作，畫面可以把選單裡的動作標成破壞性的。它們的名稱、要執行的動作和是否停用，都由畫面決定。選項選單是畫面放在標題列上、讓使用者從二到三個選項裡選一個的選單，它的名稱、標題、圖示、選項、每個選項要執行的動作和現在的選項，都由畫面決定。分頁裡的畫面是分頁堆疊上、看得到分頁列的畫面；分頁外的畫面是不在分頁堆疊上、看不到分頁列的畫面。下方安全區是畫面底部被系統擋住的高度，在 iOS 的分頁裡也包括分頁列。
+App 外殼：開啟本機資料、開啟期間的載入畫面、打不開時的錯誤畫面、這支手機的本機身分，載入後的分頁列、各分頁自己的堆疊和返回按鈕，Settings 根畫面上的名字、外觀選項、入口列和 DATA 區塊，app 的深淺色、iOS 卡片和區塊的樣子和半透明表面，以及各畫面共用的 + 按鈕和標題列動作。本機資料是手機上的 SQLite 資料庫；開啟時依序跑 migration，還沒有本機身分時再建立一個（ADR-0006）。開發版是指 `__DEV__` 為真的 build。分頁的根畫面是分頁堆疊最底下的畫面，也就是選中分頁時最先看到的畫面。名字是本機身分裡存著的名字。DATA 區塊是 Settings 根畫面上放「Export Data」和「Import Data」的區塊，點這兩列時做的事見 backup。外觀選項是存在本機資料裡的 System、Light 或 Dark；app 的外觀是 app 現在用淺色還是深色：外觀選項是 Light 或 Dark 時就是它，是 System 時跟著手機。跟著外觀的顏色是指淺色和深色時不同的顏色，或是由系統依外觀決定的顏色。「降低透明度」是 iOS 輔助使用裡的同名設定。毛玻璃是看得到後面模糊內容的半透明表面；玻璃是 iOS 26 起的 Liquid Glass。app 自己加的毛玻璃或玻璃，不包括分頁列、標題列、分段控制這些系統元件本身畫的。+ 按鈕是畫面浮在底部的圓形按鈕；標題列動作是畫面放在自己標題列上的取消、確認、編輯，以及收進選單的其他動作；一個選單最多放兩個動作，畫面可以把選單裡的動作標成破壞性的。它們的名稱、要執行的動作和是否停用，都由畫面決定。選項選單是畫面放在標題列上、讓使用者從二到三個選項裡選一個的選單，它的名稱、標題、圖示、選項、每個選項要執行的動作和現在的選項，都由畫面決定。分頁裡的畫面是分頁堆疊上、看得到分頁列的畫面；分頁外的畫面是不在分頁堆疊上、看不到分頁列的畫面。下方安全區是畫面底部被系統擋住的高度，在 iOS 的分頁裡也包括分頁列。
 
 本機資料開好之後，App 外殼也規定畫面讀不出本機資料時的錯誤，以及畫面重新讀取時按下的動作。畫面讀本機資料，是畫面讀它要顯示或要用來決定動作的本機資料，例如 Groups 根畫面讀群組：讀出來就是讀完，讀的時候出錯就是讀不出本機資料；寫入本機資料時出錯不算讀不出，照各畫面自己的提示處理，例如 SHELL-22.1。畫面回到前景，是它又成為看得到的畫面，例如切回它所在的分頁、從推在它上面的畫面返回，或蓋在它上面的表單關閉；回到前景時再讀一次本機資料的畫面，從回到前景到再讀完之前是還沒重新讀完。從底部升起的表單是從畫面底部升起、蓋在其他畫面上的畫面，例如 Members、Balances 和支出表單。
 
@@ -514,37 +514,28 @@ The mobile app SHALL 讓畫面的背景、文字、區塊、分隔線和提示�
 - **WHEN** 手機是淺色或深色，本機資料打不開
 - **THEN** 錯誤畫面有背景顏色，背景和兩行字只用跟著手機外觀的顏色
 
-### Requirement: SHELL-35.1 iOS 的 Settings 區塊用毛玻璃
-
-WHERE iOS，WHILE 沒有開「降低透明度」，the mobile app SHALL 讓 Settings 根畫面的 PROFILE 和 APP 區塊用毛玻璃。
-
-#### Scenario: 沒開「降低透明度」
-
-- **WHEN** iOS 上沒有開「降低透明度」，打開 Settings
-- **THEN** PROFILE 和 APP 區塊都是毛玻璃
-
 ### Requirement: SHELL-36.1 iOS 開著「降低透明度」時不透明
 
 WHERE iOS，WHILE 開著「降低透明度」，the mobile app SHALL 讓畫面上沒有 app 自己加的毛玻璃或玻璃，區塊都改用不透明的顏色；app 啟動時只問系統一次，之後跟著系統的變更通知立即切換。
 
 #### Scenario: 開著
 
-- **WHEN** iOS 上開著「降低透明度」，打開 Settings
-- **THEN** PROFILE 和 APP 區塊不透明，畫面上沒有 app 自己加的毛玻璃或玻璃
+- **WHEN** iOS 上開著「降低透明度」，打開 Expenses 和 Settings
+- **THEN** + 按鈕、PROFILE 和 APP 區塊都不透明，畫面上沒有 app 自己加的毛玻璃或玻璃
 
 #### Scenario: 執行中打開
 
-- **WHEN** Settings 開著時，在系統打開「降低透明度」
-- **THEN** 區塊立即變成不透明，畫面上沒有 app 自己加的毛玻璃
+- **WHEN** 在支援 Liquid Glass 的 iOS 上，Expenses 開著、+ 按鈕是玻璃時，在系統打開「降低透明度」
+- **THEN** + 按鈕立即變成不透明，畫面上沒有 app 自己加的毛玻璃或玻璃
 
 #### Scenario: 執行中關掉
 
-- **WHEN** 開著「降低透明度」時打開 Settings，再在系統關掉它
-- **THEN** 區塊立即變成毛玻璃
+- **WHEN** 在支援 Liquid Glass 的 iOS 上，開著「降低透明度」時打開 Expenses，再在系統關掉它
+- **THEN** + 按鈕立即變回玻璃
 
 #### Scenario: 只問一次
 
-- **WHEN** app 啟動、打開 Settings，之後在系統切換「降低透明度」兩次
+- **WHEN** app 啟動、打開 Expenses，之後在系統切換「降低透明度」兩次
 - **THEN** app 只問過系統一次有沒有開「降低透明度」
 
 ### Requirement: SHELL-37.1 iOS 問不到「降低透明度」時當成開著
@@ -554,12 +545,12 @@ WHERE iOS，IF 系統回答不了有沒有開「降低透明度」，THEN the mo
 #### Scenario: 問不到
 
 - **WHEN** iOS 上問「降低透明度」時發生錯誤
-- **THEN** app 照常顯示畫面，Settings 的區塊不透明，畫面上沒有 app 自己加的毛玻璃或玻璃
+- **THEN** app 照常顯示畫面，+ 按鈕和 Settings 的區塊不透明，畫面上沒有 app 自己加的毛玻璃或玻璃
 
 #### Scenario: 之後收到通知
 
-- **WHEN** 問不到之後，系統通知「降低透明度」是關著的
-- **THEN** 區塊變成毛玻璃
+- **WHEN** 在支援 Liquid Glass 的 iOS 上，問不到之後，系統通知「降低透明度」是關著的
+- **THEN** + 按鈕變成玻璃
 
 ### Requirement: SHELL-38.1 Android 用不透明的表面
 
@@ -1279,3 +1270,61 @@ The mobile app SHALL 把畫面給的搜尋放進原生標題列，用的是系�
 
 - **WHEN** 打開 Settings 分頁，或支出的明細
 - **THEN** 標題列沒有搜尋欄位
+
+### Requirement: SHELL-74.1 iOS 的卡片和區塊不透明，圓角 26
+
+WHERE iOS，the mobile app SHALL 讓不在從底部升起的 sheet 裡、app 自己畫的卡片和區塊，例如支出的卡片、群組的卡片、Settings 根畫面的區塊，和從 Settings 打開的 Manage Categories 的區塊，都不透明、沒有陰影：底色是單一的系統顏色 secondarySystemGroupedBackground（淺色 `#FFFFFF`、深色 `#1C1C1E`），沒有漸層、毛玻璃或玻璃，頁面是系統顏色 systemGroupedBackground（淺色 `#F2F2F7`、深色 `#000000`），和 iOS 的設定 app 一樣；外框是 26 pt 的連續曲線（continuous）圓角，外框裡面只隔著 1 pt 的邊（SHELL-75.2）的底色是 25 或 26 pt 的同樣圓角；開不開「降低透明度」都一樣。卡片可以往左滑時（SHELL-69.1），跟著手指移動的那一層和裁切它的那一層，有底色或會裁切的，也是 26 pt 的連續曲線圓角，和卡片的外框一致。
+
+#### Scenario: Settings 根畫面
+
+- **WHEN** iOS 上沒有開「降低透明度」，打開 Settings
+- **THEN** PROFILE 和 APP 區塊的內容在 secondarySystemGroupedBackground 上，區塊在 systemGroupedBackground 的頁面上，外框是 26 pt 的連續曲線圓角，沒有毛玻璃、玻璃或陰影
+
+#### Scenario: 開著「降低透明度」
+
+- **WHEN** iOS 上開著「降低透明度」，打開 Settings
+- **THEN** PROFILE 和 APP 區塊和沒開時一樣
+
+#### Scenario: 支出的卡片
+
+- **WHEN** 支出清單上有「Coffee run」和「Lunch」的卡片
+- **THEN** 兩張卡片的內容都在 secondarySystemGroupedBackground 上，卡片在 systemGroupedBackground 的頁面上，外框是 26 pt 的連續曲線圓角，沒有毛玻璃、玻璃或陰影；卡片外面跟著手指移動和裁切它的那幾層，有底色或會裁切的，圓角也是 26 pt
+
+#### Scenario: 群組的卡片
+
+- **WHEN** Groups 根畫面上有 Brisbane 和 Tokyo 的卡片
+- **THEN** 兩張卡片和支出的卡片一樣
+
+#### Scenario: Manage Categories
+
+- **WHEN** 從 Settings 打開 Manage Categories，把有支出的 Health 封存
+- **THEN** CATEGORIES 和 ARCHIVED 區塊和 Settings 根畫面的區塊一樣
+
+### Requirement: SHELL-75.2 (manual) iOS 的卡片和區塊有一條光從上面來的邊
+
+WHERE iOS，the mobile app SHALL 在 SHELL-74.1 的卡片和區塊的外框畫一條 1 pt 寬的邊，看起來光從上面來：淺色外觀時上緣沒有線，和卡片同是系統顏色 secondarySystemGroupedBackground，下緣是系統顏色 opaqueSeparator 的線，左右兩側從上往下約三分之一處開始，漸漸變成下緣的 opaqueSeparator；深色外觀時整圈是 opaqueSeparator，上緣稍亮，是系統顏色 systemGray3，沿兩側往下漸淡，約三分之二處變成整圈的 opaqueSeparator。邊的顏色都是系統顏色，開著「增加對比」時用系統給的顏色，和設定 app 的分隔線一樣，系統的顏色不變時邊也不變，不另外變得更明顯。開著「降低透明度」時樣子不變。卡片往左滑出動作時，邊跟著卡片移動，紅色的動作只在卡片右邊空出來的地方看得到，不從卡片後面或圓角外面透出來。
+
+#### Scenario: 淺色
+
+- **WHEN** 在 iPhone 上用淺色外觀打開 Expenses、Groups、Settings 和從 Settings 打開的 Manage Categories，和 iOS 的設定 app 並排比較
+- **THEN** 卡片和區塊是白色，頁面是和設定 app 一樣的淺灰；卡片上緣看不到線，下緣是一條細灰線，兩側從約三分之一處往下漸漸變灰；沒有陰影
+
+#### Scenario: 深色
+
+- **WHEN** 用深色外觀看同樣的畫面
+- **THEN** 卡片和區塊是和設定 app 一樣的深灰，頁面是黑色；整圈有一條細邊，上緣比其他地方亮，沿兩側往下漸淡，約三分之二處和整圈一樣
+
+#### Scenario: 降低透明度
+
+- **WHEN** 開著「降低透明度」看同樣的畫面
+- **THEN** 樣子和沒開時一樣
+
+#### Scenario: 增加對比
+
+- **WHEN** 開著「增加對比」，用淺色和深色外觀看同樣的畫面
+- **THEN** 邊的每一種顏色都是系統給那個系統顏色的值：系統的顏色跟著「增加對比」變時，邊就照系統的變；系統的顏色不變時，邊也不變；app 沒有另外加深、加粗或加亮，讓邊變得更明顯；上緣在淺色外觀仍然看不到線
+
+#### Scenario: 往左滑
+
+- **WHEN** 把 Coffee run 的卡片往左滑一小段，再不放手一路往左滑過 60%；在 Groups 根畫面對 Brisbane 的卡片做一樣的事
+- **THEN** 紅色圓形和拉長的膠囊只出現在卡片右邊空出來的地方，卡片的圓角外面和卡片後面都看不到紅色；卡片的邊跟著卡片移動
