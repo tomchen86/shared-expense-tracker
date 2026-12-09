@@ -99,6 +99,9 @@ export const seenDeletionsMigration = `
  * shared ledger's copy is replaced (LEDGER-354.1), and a shared ledger's may name any member ID.
  * `recordedAt` is the moment it was saved; `addedAfter` is the expense last added before it, which
  * places it among the expenses of its day (LEDGER-350.1).
+ * ponytail: no index by group. A group's repayments are few, and each index is a page more in
+ * every export file, where the smallest transfer bundle has to stay one chunk (the
+ * SHARING-381.1 tests); add one if reading a group's repayments ever shows up in a profile.
  */
 export const repaymentMigration = `
   CREATE TABLE repayments (
@@ -111,6 +114,5 @@ export const repaymentMigration = `
     receiver TEXT NOT NULL CHECK (receiver <> payer),
     recordedAt INTEGER NOT NULL CHECK (typeof(recordedAt) = 'integer'),
     addedAfter TEXT
-  );
-  CREATE INDEX repayments_by_space ON repayments (spaceId, date);
+  )
 `;
