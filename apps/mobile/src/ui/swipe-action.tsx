@@ -194,6 +194,9 @@ export function SwipeAction({
   const radius = caption ? cardRadius : 0;
   const openOffset = -(metrics.width + metrics.gap);
   const [translation] = useState(() => new Animated.Value(0));
+  // The space the row has moved out of, the only place the action shows (SHELL-75.1): otherwise a
+  // short swipe shows it outside the row's rounded corner.
+  const [uncoveredWidth] = useState(() => Animated.multiply(translation, -1));
   // 0 at rest, 1 once a full swipe would run the action.
   const [armedProgress] = useState(() => new Animated.Value(0));
   const offset = useRef(0);
@@ -341,20 +344,25 @@ export function SwipeAction({
         style={[styles.container, { borderRadius: radius }]}
       >
         {revealed && (
-          <ActionButton
-            metrics={metrics}
-            caption={caption}
-            icon={icon}
-            accessibilityLabel={accessibilityLabel}
-            enabled={!disabled && open}
-            shown={open}
-            translation={translation}
-            armedProgress={armedProgress}
-            onPress={() => {
-              if (staysInList) finish(0);
-              onPress();
-            }}
-          />
+          <Animated.View
+            pointerEvents="box-none"
+            style={[styles.uncovered, { width: uncoveredWidth }]}
+          >
+            <ActionButton
+              metrics={metrics}
+              caption={caption}
+              icon={icon}
+              accessibilityLabel={accessibilityLabel}
+              enabled={!disabled && open}
+              shown={open}
+              translation={translation}
+              armedProgress={armedProgress}
+              onPress={() => {
+                if (staysInList) finish(0);
+                onPress();
+              }}
+            />
+          </Animated.View>
         )}
         <Animated.View
           style={[
@@ -468,6 +476,13 @@ const styles = StyleSheet.create({
   container: { overflow: 'hidden', borderCurve: 'continuous' },
   // The row matches the card's shape, so no square corner shows behind it.
   row: { borderCurve: 'continuous' },
+  uncovered: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    overflow: 'hidden',
+  },
   action: {
     position: 'absolute',
     right: 0,

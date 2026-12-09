@@ -56,13 +56,15 @@ export function GroupedSection({ children, style }: GroupedSectionProps) {
   );
 }
 
-/** A section that is never blurred: on a page, a page card; in a sheet, the surface. */
+/** A section that is never blurred: on a page, a page card; in a sheet, the surface, as it was there. */
 export function OpaqueSection({ children, style }: GroupedSectionProps) {
   const colors = useThemeColors();
   if (!useContext(InSheet))
     return <PageCard style={style}>{children}</PageCard>;
   return (
-    <View style={[styles.section, { backgroundColor: colors.surface }, style]}>
+    <View
+      style={[styles.opaqueInSheet, { backgroundColor: colors.surface }, style]}
+    >
       {children}
     </View>
   );
@@ -134,6 +136,8 @@ const styles = StyleSheet.create({
   blurred: {
     borderWidth: StyleSheet.hairlineWidth,
   },
+  // Manage Categories' sections in a sheet keep the circular corners they had.
+  opaqueInSheet: { borderRadius: radii.card, overflow: 'hidden' },
   edge: {
     borderCurve: 'continuous',
     borderRadius: radii.pageCard,

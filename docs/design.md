@@ -63,7 +63,7 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 | `AddButton` | 自己畫，底是 `GlassSurface` | Reminders 裡一個空的列表（26.5） | SHELL-41.1、SHELL-42.1、SHELL-44.1、SHELL-45.1 |
 | `SwipeAction` | 自己畫 | 未定 | SHELL-69.1、SHELL-70.1、SHELL-74.1 |
 | `InviteAction` | React Native 的 `Button` | 未定 | |
-| `GroupedSection`、`OpaqueSection` | 自己畫 | Settings 的首頁的區塊（26.5） | SHELL-74.1、SHELL-75.1 |
+| `GroupedSection`、`OpaqueSection` | 自己畫 | Settings 的首頁的區塊（26.5） | SHELL-74.1、SHELL-75.1；在 sheet 裡 SHELL-36.1 |
 | `GlassSurface` | 系統 | 未定 | SHELL-36.1 |
 | `FadeText` | 自己畫 | 沒有：原廠顯示「…」 | SHELL-68.1 |
 | `CategoryChart` | 自己畫 | 未定 | |
