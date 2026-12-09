@@ -40,3 +40,32 @@ const native = requireOptionalNativeModule<{
     longitude?: number,
   ): Promise<(MapPlace & { address: string })[]>;
 }>('MapSearch');
+
+/** What a picture of the map around a place shows, and its size in points (LEDGER-267.1). */
+export interface MapPicture {
+  latitude: number;
+  longitude: number;
+  /** The least of the map the picture shows, across and down, in metres. */
+  meters: number;
+  width: number;
+  height: number;
+  /** Drawn for the dark appearance. */
+  dark: boolean;
+}
+
+/**
+ * Draws the map around a place, with a pin at the place, and resolves with the picture's URI.
+ * Rejects when the map cannot be drawn, as with no network (LEDGER-268.1).
+ */
+export const drawMap: (picture: MapPicture) => Promise<string> = () =>
+  Promise.reject(new Error('This phone cannot draw the map'));
+
+/** Whether this phone can show Apple Maps' card of a place over the app (LEDGER-269.1). */
+export const canShowMapPlaces = (): boolean => false;
+
+/**
+ * Shows Apple Maps' card of `place`, a place searchMapPlaces found, over the app, and resolves
+ * once it shows. Rejects when it cannot be shown (LEDGER-264.2).
+ */
+export const showMapPlace: (place: MapPlace) => Promise<void> = () =>
+  Promise.reject(new Error('This phone cannot show a place'));

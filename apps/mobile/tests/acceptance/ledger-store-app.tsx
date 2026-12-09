@@ -6,7 +6,8 @@ import {
   waitFor,
   within,
 } from '@testing-library/react-native';
-import type { MapCenter, MapPlace } from '../../src/ledger/map-search';
+import type { MapPlace } from '../../src/ledger/map-search';
+import { map, pictureUri, resetMapStandIn } from './map-stand-in';
 import {
   expectFormClosed,
   fillForm,
@@ -20,7 +21,7 @@ import {
   pressInMenu,
   type ExpenseInput,
 } from './ledger-expense-app';
-import { detailScreen } from './ledger-expense-list-app';
+import { detailScreen, openDetails } from './ledger-expense-list-app';
 import {
   barAction,
   barTitled,
@@ -34,38 +35,22 @@ import { settle } from './shell-appearance-app';
 // form gives its ui/ MenuField and choose as the menu does (ledger-expense-app). The
 // Store sheet's search field is a text field in the sheet's content, not a system
 // search bar. The tests stand in for Apple Maps through ledger/map-search, the one
-// module the app searches the map with: each search is recorded, with the text and the
-// center it was given, and answered with the places set for its text, none unless set,
-// or held until the test answers it. They stand in for the Maps app through React
-// Native's Linking.openURL, whose URLs they record.
+// file the app reaches the map through (map-stand-in): its searches, the pictures of
+// the map on the details and the cards of places. They stand in for the Maps app
+// through React Native's Linking.openURL, whose URLs they record.
 
 type HostView = ReturnType<typeof formScreen>;
 
 // The map
 
-interface Search {
-  text: string;
-  center: MapCenter | undefined;
-  resolve: (places: MapPlace[]) => void;
-  reject: (error: Error) => void;
-}
+/** What ledger/map-search's searchMapPlaces does in the tests. */
+export { searchMapPlaces as searchMapPlacesForTests } from './map-stand-in';
 
-type Answer = MapPlace[] | Error | 'held';
-
-const map = {
-  searches: [] as Search[],
-  answers: new Map<string, Answer>(),
-  otherwise: [] as Answer,
-};
-
-export function resetMap() {
-  map.searches = [];
-  map.answers = new Map();
-  map.otherwise = [];
-}
+/** The map answers as at the start: no places, pictures drawn, cards shown. */
+export const resetMap = resetMapStandIn;
 
 /** Has the map answer a search for `text` with `answer`: places, a failure, or nothing until `answerSearch`. */
-export function mapFinds(text: string, answer: Answer) {
+export function mapFinds(text: string, answer: MapPlace[] | Error | 'held') {
   map.answers.set(text, answer);
 }
 
@@ -74,9 +59,9 @@ export const NO_NETWORK = new Error(
   'The Internet connection appears to be offline.',
 );
 
-/** The searches the app sent, in order: the text and the center. */
+/** The searches the app sent, in order: the text, the center and, when given, the area's size in metres. */
 export const mapSearches = () =>
-  map.searches.map(({ text, center }) => ({ text, center }));
+  map.searches.map(({ text, center, meters }) => ({ text, center, meters }));
 
 /** Answers the held search number `index` (from 0) with `answer`. */
 export async function answerSearch(index: number, answer: MapPlace[] | Error) {
@@ -88,18 +73,45 @@ export async function answerSearch(index: number, answer: MapPlace[] | Error) {
   await settle();
 }
 
-/** What ledger/map-search's searchMapPlaces does in the tests. */
-export function searchMapPlacesForTests(
-  text: string,
-  center?: MapCenter,
-): Promise<MapPlace[]> {
-  return new Promise((resolve, reject) => {
-    map.searches.push({ text, center, resolve, reject });
-    const answer = map.answers.get(text) ?? map.otherwise;
-    if (answer === 'held') return;
-    if (answer instanceof Error) reject(answer);
-    else resolve(answer);
+/** Has the map draw its pictures from now on, fail to, or hold them until `answerDrawing`. */
+export function mapDraws(answer: 'drawn' | Error | 'held') {
+  map.draws = answer;
+}
+
+/** The pictures of the map the app asked for, in order. */
+export const mapDrawings = () => map.drawings.map(({ picture }) => picture);
+
+/** Answers the held drawing number `index` (from 0): drawn, or failed with `answer`. */
+export async function answerDrawing(index: number, answer: 'drawn' | Error) {
+  const drawing = map.drawings[index];
+  await act(async () => {
+    if (answer instanceof Error) drawing.reject(answer);
+    else drawing.resolve(pictureUri(drawing.picture));
   });
+  await settle();
+}
+
+/** The phone runs an iOS before 18, which cannot show the card of a place. */
+export function phoneShowsNoPlaceCards() {
+  map.showsPlaces = false;
+}
+
+/** Has the system show the cards of places from now on, fail to, or hold them until `answerShowing`. */
+export function mapShows(answer: 'shown' | Error | 'held') {
+  map.shows = answer;
+}
+
+/** The places whose cards the app asked the system to show, in order. */
+export const placeCards = () => map.showings.map(({ place }) => place);
+
+/** Answers the held card number `index` (from 0): shown, or failed with `answer`. */
+export async function answerShowing(index: number, answer: 'shown' | Error) {
+  const showing = map.showings[index];
+  await act(async () => {
+    if (answer instanceof Error) showing.reject(answer);
+    else showing.resolve();
+  });
+  await settle();
 }
 
 // Places
@@ -371,6 +383,95 @@ export function detailStoreAsRead(on?: HostView) {
   return {
     name: nameOf(store),
     role: store.props.accessibilityRole ?? store.props.role,
+  };
+}
+
+/** Presses the store's link on the open details, or on `on`, whatever it then opens. */
+export async function tapDetailStore(on?: HostView) {
+  await fireEvent.press(detailStoreOrThrow(on));
+  await settle();
+}
+
+/** The width of the store's card on an iPhone 16 (393 points), between the screen's margins. */
+export const CARD_WIDTH = 361;
+
+const MAP = /^Map of /;
+
+/** The small map on the open details, or on `on`; null if it shows none. */
+export const detailMap = (on: HostView = detailScreen()): HostView | null =>
+  within(on).queryByLabelText(MAP);
+
+function detailMapOrThrow(on?: HostView) {
+  const shown = detailMap(on);
+  if (shown === null) throw new Error('The details show no map');
+  return shown;
+}
+
+/** How the map on the details is read: its name and role. */
+export function detailMapAsRead(on?: HostView) {
+  const shown = detailMapOrThrow(on);
+  return {
+    name: nameOf(shown),
+    role: shown.props.accessibilityRole ?? shown.props.role,
+  };
+}
+
+/** The map on the details is laid out `width` points wide, as the phone lays out its card. */
+export async function layOutMap(width = CARD_WIDTH, on?: HostView) {
+  await act(async () => {
+    await fireEvent(detailMapOrThrow(on), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width, height: 160 } },
+    });
+  });
+  await settle();
+}
+
+/** Opens the details of `title`, whose store has a location, with its map laid out. */
+export async function openDetailsWithMap(title: string) {
+  await openDetails(title);
+  await layOutMap();
+}
+
+/** The URI of the picture the map on the details shows; null while it shows none. */
+export function mapPictureShown(on?: HostView): string | null {
+  const uris = detailMapOrThrow(on)
+    .queryAll((view) => !!view.props.source, { includeSelf: true })
+    .map(
+      (view) =>
+        ([view.props.source].flat()[0] as { uri?: unknown } | undefined)?.uri,
+    )
+    .filter((uri): uri is string => typeof uri === 'string');
+  return uris[0] ?? null;
+}
+
+export async function pressDetailMap(on?: HostView) {
+  await fireEvent.press(detailMapOrThrow(on));
+  await settle();
+}
+
+/** How opaque `view` is drawn: its opacity times that of every view it is in. */
+function opacityOf(view: HostView) {
+  let opacity = 1;
+  for (let node: HostView | null = view; node; node = node.parent)
+    if (typeof node.type === 'string')
+      opacity *=
+        (StyleSheet.flatten(node.props.style) as { opacity?: number } | null)
+          ?.opacity ?? 1;
+  return opacity;
+}
+
+const isDisabled = (view: HostView) =>
+  view.props.accessibilityState?.disabled === true ||
+  view.props['aria-disabled'] === true ||
+  view.props.disabled === true;
+
+/** Whether the store's link and the map on the details are drawn faded and are disabled. */
+export function detailStoreLook(on?: HostView) {
+  const link = detailStoreOrThrow(on);
+  const shown = detailMap(on);
+  return {
+    link: { faded: opacityOf(link) < 1, disabled: isDisabled(link) },
+    map: shown && { faded: opacityOf(shown) < 1, disabled: isDisabled(shown) },
   };
 }
 

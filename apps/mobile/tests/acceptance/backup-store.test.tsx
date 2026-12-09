@@ -40,7 +40,6 @@ import {
   settle,
 } from './shell-appearance-app';
 import { tapTab } from './shell-tabs-app';
-import type { MapCenter } from '../../src/ledger/map-search';
 
 // Runs on iOS, as backup-import.test.tsx does: each test starts the app on a phone of
 // its own (backup-app), in Taipei at 2026-11-18 14:32, in a region whose currency is
@@ -61,12 +60,9 @@ jest.mock(
       .phoneFiles,
 );
 
-jest.mock('../../src/ledger/map-search', () => ({
-  searchMapPlaces: (text: string, center?: MapCenter) =>
-    jest
-      .requireActual<typeof import('./ledger-store-app')>('./ledger-store-app')
-      .searchMapPlacesForTests(text, center),
-}));
+jest.mock('../../src/ledger/map-search', () =>
+  jest.requireActual('./map-stand-in'),
+);
 
 // Not virtual, as in the expense form tests.
 jest.mock('expo-localization', () => {

@@ -7060,9 +7060,9 @@ WHEN 表單上的分類因為標題改變而換成另一個分類（LEDGER-245.1
 - **WHEN** Android 上打開 New Expense，或打開一筆有店家的支出的 Edit Expense 和明細
 - **THEN** 都沒有「Store」和店名；在 Edit Expense 把標題改成「Lunch」後按 Save，支出存著的店家不變
 
-### Requirement: LEDGER-253.1 Store 的選單列出最近用過的店家
+### Requirement: LEDGER-253.2 Store 的選單列出最近用過的店家
 
-WHEN 使用者按 Store 列，the mobile app SHALL 打開它的系統選單，由上而下是：表單上的店家，只在它有店家、而最近用過的店家裡沒有同名的時候；最近用過的店家的前 8 個；表單上有店家時是「No Store」；最後是「Search Stores…」。店家的選項顯示店名，和表單上的店家同名的那一項標成已選取。最近用過的店家，是這支手機存著、不在垃圾桶裡的支出的店家，個人支出和每個群組的支出都算：把這些支出照 Recently Edited 的順序（LEDGER-121.1）排，店名完全相同的算同一家，只出現一次，排在那個店名第一次出現的地方；它的地址和位置是這個店名的支出裡排在最前面、店家有位置的那一筆的，都沒有位置時是排在最前面那一筆的。選一個店家，就把它連同地址和位置選為表單上的店家；選表單上的店家那一項，店家不變。
+WHEN 使用者按 Store 列，the mobile app SHALL 打開它的系統選單，由上而下是：表單上的店家，只在它有店家、而選單列出的最近用過的店家的前 8 個裡沒有同名的時候；最近用過的店家的前 8 個；表單上有店家時是「No Store」；最後是「Search Stores…」。店家的選項顯示店名，和表單上的店家同名的那一項標成已選取。最近用過的店家，是這支手機存著、不在垃圾桶裡的支出的店家，個人支出和每個群組的支出都算：把這些支出照 Recently Edited 的順序（LEDGER-121.1）排，店名完全相同的算同一家，只出現一次，排在那個店名第一次出現的地方；它的地址和位置是這個店名的支出裡排在最前面、店家有位置的那一筆的，都沒有位置時是排在最前面那一筆的。選一個店家，就把它連同地址和位置選為表單上的店家；選表單上的店家那一項，店家不變。
 
 #### Scenario: 最近用過的店家
 
@@ -7099,9 +7099,14 @@ WHEN 使用者按 Store 列，the mobile app SHALL 打開它的系統選單，�
 - **WHEN** 打開店家是 Starbucks 的「Coffee」的 Edit Expense，按 Store 列
 - **THEN** Starbucks 標成已選取，倒數第二項是「No Store」；表單上的店家是最近用過的店家裡沒有的「Night market stall」時，它排在第一項，標成已選取
 
+#### Scenario: 表單上的店家排在 8 個之後
+
+- **WHEN** 依序新增店家是 Corner Deli 的「Sandwich」和 8 筆店家各不相同的支出，再打開 Sandwich 的 Edit Expense，按 Store 列
+- **THEN** 第一項是 Corner Deli，標成已選取，接著是最近的 8 家，然後是「No Store」和「Search Stores…」
+
 ### Requirement: LEDGER-254.1 用 Search Stores 找店家
 
-WHEN 使用者在 Store 的選單選「Search Stores…」，the mobile app SHALL 在支出表單上面打開標題是「Store」的 sheet，標題列左邊是「Cancel」，右邊是「Done」；下面是名稱和提示文字都是「Search stores」的文字欄位，打開時是空的，取得焦點、鍵盤出現。欄位的文字去掉頭尾空白後是空的時，Done 停用，欄位下面由上而下列出最近用過的店家（LEDGER-253.1）的前 12 個，每個一列，是按鈕，顯示店名，有地址時下面是灰色的地址，名稱是「<店名>」或「<店名>, <地址>」。按一列就把那個店家連同地址和位置選為表單上的店家，關閉 Store，回到表單。按 Done 或鍵盤上的 return 鍵，就把店名是欄位文字去掉頭尾空白、沒有地址也沒有位置的店家選為表單上的店家，關閉 Store；文字是空的時按 return 鍵和按 Cancel 一樣。按 Cancel 或往下滑關閉 Store，回到表單，表單上的店家不變。
+WHEN 使用者在 Store 的選單選「Search Stores…」，the mobile app SHALL 在支出表單上面打開標題是「Store」的 sheet，標題列左邊是「Cancel」，右邊是「Done」；下面是名稱和提示文字都是「Search stores」的文字欄位，打開時是空的，取得焦點、鍵盤出現。欄位的文字去掉頭尾空白後是空的時，Done 停用，欄位下面由上而下列出最近用過的店家（LEDGER-253.2）的前 12 個，每個一列，是按鈕，顯示店名，有地址時下面是灰色的地址，名稱是「<店名>」或「<店名>, <地址>」。按一列就把那個店家連同地址和位置選為表單上的店家，關閉 Store，回到表單。按 Done 或鍵盤上的 return 鍵，就把店名是欄位文字去掉頭尾空白、沒有地址也沒有位置的店家選為表單上的店家，關閉 Store；文字是空的時按 return 鍵和按 Cancel 一樣。按 Cancel 或往下滑關閉 Store，回到表單，表單上的店家不變。
 
 #### Scenario: 打開 Store
 
@@ -7135,7 +7140,7 @@ WHEN 使用者在 Store 的選單選「Search Stores…」，the mobile app SHAL
 
 ### Requirement: LEDGER-255.1 輸入文字時列出對到的最近用過的店家、地圖的搜尋結果和輸入的文字
 
-WHILE Store 的欄位的文字去掉頭尾空白後不是空的，the mobile app SHALL 在欄位下面由上而下列出這些按鈕：店名包含這段文字（不分大小寫）的最近用過的店家，在所有最近用過的店家裡照 LEDGER-253.1 的順序取前 3 個，不只看前 12 個；地圖的搜尋結果（LEDGER-256.1），照地圖給的順序，最多 6 個，每個一列，顯示它的名稱，有地址時下面是灰色的地址，名稱是「<名稱>」或「<名稱>, <地址>」；最後是名稱是「Use “<文字>”」的一列，文字是去掉頭尾空白之後的，但這段文字和上面列出的某個店名或地圖結果的名稱相同（不分大小寫）時沒有這一列。按地圖的一個結果，就把店名、地址和位置都是那個結果的店家選為表單上的店家，結果沒有地址時店家只有店名和位置；按「Use “<文字>”」和按 Done 一樣（LEDGER-254.1）；按對到的最近用過的店家照 LEDGER-254.1。選了之後都關閉 Store，回到表單。
+WHILE Store 的欄位的文字去掉頭尾空白後不是空的，the mobile app SHALL 在欄位下面由上而下列出這些按鈕：店名包含這段文字（不分大小寫）的最近用過的店家，在所有最近用過的店家裡照 LEDGER-253.2 的順序取前 3 個，不只看前 12 個；地圖的搜尋結果（LEDGER-256.1），照地圖給的順序，最多 6 個，每個一列，顯示它的名稱，有地址時下面是灰色的地址，名稱是「<名稱>」或「<名稱>, <地址>」；最後是名稱是「Use “<文字>”」的一列，文字是去掉頭尾空白之後的，但這段文字和上面列出的某個店名或地圖結果的名稱相同（不分大小寫）時沒有這一列。按地圖的一個結果，就把店名、地址和位置都是那個結果的店家選為表單上的店家，結果沒有地址時店家只有店名和位置；按「Use “<文字>”」和按 Done 一樣（LEDGER-254.1）；按對到的最近用過的店家照 LEDGER-254.1。選了之後都關閉 Store，回到表單。
 
 #### Scenario: 輸入文字
 
@@ -7184,7 +7189,7 @@ WHILE Store 的欄位的文字去掉頭尾空白後不是空的，the mobile app
 
 ### Requirement: LEDGER-256.1 什麼時候搜尋地圖，以哪裡為中心，列出哪一次的結果
 
-WHEN Store 的欄位的文字停止改變 0.35 秒，而且去掉頭尾空白後至少有 2 個字，the mobile app SHALL 用去掉頭尾空白之後的文字搜尋 Apple 地圖上的地點一次：照 LEDGER-253.1 的 Recently Edited 順序，不在垃圾桶裡的支出中第一筆店家有位置的，以它的店家的位置為搜尋的中心，沒有這樣的支出就不給中心。一次搜尋的結果，只在它送出之後欄位的文字沒有再改過時才列出；在下一次列出的結果回來之前，仍列出上一次列出的結果；文字去掉頭尾空白後少於 2 個字時不列出任何地圖的結果。
+WHEN Store 的欄位的文字停止改變 0.35 秒，而且去掉頭尾空白後至少有 2 個字，the mobile app SHALL 用去掉頭尾空白之後的文字搜尋 Apple 地圖上的地點一次：照 LEDGER-253.2 的 Recently Edited 順序，不在垃圾桶裡的支出中第一筆店家有位置的，以它的店家的位置為搜尋的中心，沒有這樣的支出就不給中心。一次搜尋的結果，只在它送出之後欄位的文字沒有再改過時才列出；在下一次列出的結果回來之前，仍列出上一次列出的結果；文字去掉頭尾空白後少於 2 個字時不列出任何地圖的結果。
 
 #### Scenario: 打字中不搜尋
 
@@ -7342,26 +7347,41 @@ WHERE iOS，the mobile app SHALL 在有店家的支出的明細上，分類的�
 #### Scenario: 唯讀明細
 
 - **WHEN** 把店家是 Starbucks Taipei 101 的「Coffee」移到垃圾桶，在 Trash 打開它
-- **THEN** 唯讀明細有同樣的卡片，按連結打開地圖 App（LEDGER-264.1）
+- **THEN** 唯讀明細有同樣的卡片，連結一樣能按（LEDGER-264.2、LEDGER-269.1）
 
 #### Scenario: 沒有店家
 
 - **WHEN** 打開沒有店家的支出的明細
 - **THEN** 沒有店家的卡片，沒有「Store」
 
-### Requirement: LEDGER-264.1 按明細上的店家打開地圖 App
+### Requirement: LEDGER-264.2 不顯示地點卡片時打開地圖 App
 
-WHEN 使用者按明細上店家的連結，the mobile app SHALL 打開 Apple 地圖的網址：店家有位置時是 `https://maps.apple.com/?q=<店名>&ll=<緯度>,<經度>`，到那個位置；沒有位置時是 `https://maps.apple.com/?q=<店名>`，用店名搜尋。店名照 URL 的規則編碼，緯度和經度是存著的數字。
+WHEN 使用者按明細上店家的連結或小地圖（LEDGER-267.1），而這一次不顯示地點卡片（LEDGER-269.1），the mobile app SHALL 打開 Apple 地圖的網址一次：店家有位置時是 `https://maps.apple.com/?q=<店名>&ll=<緯度>,<經度>`，到那個位置；沒有位置時是 `https://maps.apple.com/?q=<店名>`，用店名搜尋。店名照 URL 的規則編碼，緯度和經度是存著的數字。不顯示地點卡片的時候是：店家沒有位置，或這支手機不能顯示地點卡片（iOS 18 之前），這兩種都不搜尋地圖，直接打開網址；店家有位置，而找卡片的搜尋失敗（包括沒有網路）、找到的地點都離店家的位置超過 150 公尺，或系統沒有顯示卡片。
 
 #### Scenario: 有位置
 
-- **WHEN** 按店家是 Starbucks Taipei 101（緯度 25.033964、經度 121.564468）的支出的明細上的店家
+- **WHEN** 按店家是 Starbucks Taipei 101（緯度 25.033964、經度 121.564468）的支出的明細上的店家，地圖在那附近找不到 Starbucks Taipei 101
 - **THEN** 打開 `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468`
 
 #### Scenario: 沒有位置
 
 - **WHEN** 按店家只有店名「Ben & Jerry's」的支出的明細上的店家
-- **THEN** 打開 `https://maps.apple.com/?q=Ben%20%26%20Jerry's`
+- **THEN** 不搜尋地圖，打開 `https://maps.apple.com/?q=Ben%20%26%20Jerry's`
+
+#### Scenario: iOS 18 之前
+
+- **WHEN** 在 iOS 17 的 iPhone 上按 Starbucks Taipei 101 的明細上的店家或小地圖
+- **THEN** 不搜尋地圖，打開 `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468`
+
+#### Scenario: 沒有網路
+
+- **WHEN** 手機沒有網路，按 Starbucks Taipei 101 的明細上的店家，找卡片的搜尋失敗
+- **THEN** 打開 `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468`，沒有提示框
+
+#### Scenario: 卡片沒有出現
+
+- **WHEN** 地圖在店家的位置找到 Starbucks Taipei 101，系統卻沒有顯示它的卡片
+- **THEN** 打開 `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468`
 
 ### Requirement: LEDGER-265.1 共同帳本的支出的店家只在這支手機
 
@@ -7397,11 +7417,135 @@ WHILE 支出屬於共同帳本（sync），the mobile app SHALL 只把它的店�
 - **WHEN** Brisbane 還不是共同帳本時新增店家是 Night market stall 的 Dinner，Brisbane 變成共同帳本之後，在 Lunch 只選了店家 Starbucks Taipei 101 後存檔；這支手機做出 Brisbane 的快照，再把一份把 Dinner 的標題改成「Supper」、時間戳記較晚的快照併進來
 - **THEN** 做出的快照裡 Dinner 和 Lunch 都沒有店家；併進來之後 Supper 的店家仍是 Night market stall，沒有留著的時間戳記，Lunch 的店家和留著的時間戳記都不變
 
-### Requirement: LEDGER-266.1 (manual) 手機上選店家和打開地圖
+### Requirement: LEDGER-266.2 (manual) 手機上選店家和打開地圖
 
-WHILE 使用者在 iPhone 上選店家和打開地圖，the mobile app SHALL 照 LEDGER-252.1 到 LEDGER-264.1 運作：Store 的選單是系統選單，搜尋找得到附近的店家，不跳出定位權限的提示框，沒有網路時照常可以用輸入的文字，明細上店家的連結按著時變淡，按了打開地圖 App 到那家店。
+WHILE 使用者在 iPhone 上選店家和打開地圖，the mobile app SHALL 照 LEDGER-252.1 到 LEDGER-264.2 運作：Store 的選單是系統選單，搜尋找得到附近的店家，不跳出定位權限的提示框，沒有網路時照常可以用輸入的文字，明細上店家的連結按著時變淡，按了在 iOS 18 以上顯示那家店的地點卡片（LEDGER-269.1），在之前的 iOS 打開地圖 App 到那家店（LEDGER-264.2）。
 
 #### Scenario: 一次走完
 
 - **WHEN** 在 iPhone 上從沒給過 app 定位權限，在 New Expense 按 Store 列選「Search Stores…」，輸入一家附近的連鎖店，選地圖的一個結果後存檔，再打開明細按著店家的連結再放開；關掉網路後再找一次店家
-- **THEN** 搜尋有結果，沒有定位權限的提示框；按著時連結變淡；地圖 App 打開到那家分店；再按 Store 列時選單有那家店；沒有網路時沒有地圖的結果、沒有提示框，「Use “…”」照常可以選
+- **THEN** 搜尋有結果，沒有定位權限的提示框；按著時連結變淡；iOS 18 以上顯示那家分店的地點卡片，之前的 iOS 是地圖 App 打開到那家分店；再按 Store 列時選單有那家店；沒有網路時沒有地圖的結果、沒有提示框，「Use “…”」照常可以選
+
+### Requirement: LEDGER-267.1 明細上的小地圖
+
+WHERE iOS，WHEN 使用者打開店家有位置的支出的明細，the mobile app SHALL 在店家的卡片裡、「Store」那一列的上面放一張小地圖：寬度和卡片一樣，高 160 點，以店家的位置為中心，上下左右至少看得到 300 公尺，店家的位置有一個圖釘；app 的外觀（SHELL-26.1）是淺色時是淺色的地圖，深色時是深色的地圖，外觀改變時換成另一種的地圖。每次打開明細都向 Apple 地圖重新畫一次，地圖不存在手機上；畫好之前，地圖的地方是空白的，高度照樣是 160 點。個人支出、群組支出和唯讀明細（LEDGER-263.1）都一樣；店家沒有位置時沒有地圖，也不畫。
+
+#### Scenario: 淺色
+
+- **WHEN** app 的外觀是淺色，打開店家是 Starbucks Taipei 101（緯度 25.033964、經度 121.564468）的「Coffee」的明細，卡片寬 361 點
+- **THEN** 「Store」那一列上面是以緯度 25.033964、經度 121.564468 為中心、範圍 300 公尺、寬 361 點、高 160 點的淺色地圖
+
+#### Scenario: 深色和外觀改變
+
+- **WHEN** app 的外觀是深色時打開 Coffee 的明細；之後手機換成淺色
+- **THEN** 先是深色的地圖，之後換成淺色的地圖
+
+#### Scenario: 畫好之前
+
+- **WHEN** 地圖還在畫
+- **THEN** 「Store」那一列上面是地圖的空白，沒有圖片
+
+#### Scenario: 每次重新畫
+
+- **WHEN** 打開 Coffee 的明細，地圖畫好了；回到清單後手機沒有網路，再打開一次
+- **THEN** 第二次又畫了一次，畫不出來，沒有地圖（LEDGER-268.1）
+
+#### Scenario: 群組支出和唯讀明細
+
+- **WHEN** 打開店家是 Starbucks Taipei 101 的 Brisbane 的 Dinner 的明細；把 Coffee 移到垃圾桶後在 Trash 打開它
+- **THEN** 兩個明細都有 Starbucks Taipei 101 的小地圖
+
+#### Scenario: 沒有位置
+
+- **WHEN** 打開店家只有店名「Night market stall」的支出的明細
+- **THEN** 沒有地圖，也沒有畫地圖
+
+### Requirement: LEDGER-268.1 小地圖畫不出來時照常顯示店家
+
+IF 明細上的小地圖畫不出來，包括沒有網路，THEN the mobile app SHALL 拿掉地圖和它的空白，店家的卡片照常是「Store」那一列和地址，不跳出提示框；地圖還沒畫好或畫不出來，都不擋住明細：店名的連結和明細上的其他按鈕照常可以按。
+
+#### Scenario: 沒有網路
+
+- **WHEN** 手機沒有網路，打開 Starbucks Taipei 101 的「Coffee」的明細，地圖畫不出來
+- **THEN** 沒有地圖；依序是「Store」、「Starbucks Taipei 101 ›」和地址；沒有提示框；按店名照常打開（LEDGER-269.1、LEDGER-264.2）
+
+#### Scenario: 畫很久
+
+- **WHEN** Coffee 的地圖一直沒畫好時按店名
+- **THEN** 照常顯示 Starbucks Taipei 101 的地點卡片
+
+#### Scenario: 其他按鈕
+
+- **WHEN** Coffee 的地圖一直沒畫好，或畫不出來，按明細上的 Edit
+- **THEN** 打開 Coffee 的 Edit Expense
+
+### Requirement: LEDGER-269.1 按店家或小地圖顯示地點卡片
+
+WHERE 這支手機能顯示 Apple 地圖的地點卡片（iOS 18 以上），WHEN 使用者按明細上有位置的店家的連結或小地圖，the mobile app SHALL 用店名搜尋 Apple 地圖上的地點一次，以店家的位置為中心、範圍 500 公尺；在找到的地點裡，取離店家的位置 150 公尺以內（含）最近的一個，在 app 裡、明細上面顯示 Apple 地圖提供的這個地點的卡片，營業時間、電話和路線都是卡片上的，關閉卡片回到明細。距離是兩個位置在地面上的距離。個人支出、群組支出和唯讀明細都一樣。找不到這樣的地點，或卡片沒有出現時，照 LEDGER-264.2 打開地圖 App。
+
+#### Scenario: 找到那家店
+
+- **WHEN** 按 Starbucks Taipei 101（緯度 25.033964、經度 121.564468）的「Coffee」的明細上的店名，地圖找到在那個位置的 Starbucks Taipei 101
+- **THEN** 以緯度 25.033964、經度 121.564468 為中心、範圍 500 公尺搜尋「Starbucks Taipei 101」一次；顯示這個地點的卡片，沒有打開地圖 App
+
+#### Scenario: 最近的一個
+
+- **WHEN** 地圖找到三個 Starbucks Taipei 101，離店家的位置依序是 120 公尺、40 公尺和 300 公尺
+- **THEN** 顯示 40 公尺的那一個的卡片
+
+#### Scenario: 150 公尺
+
+- **WHEN** 地圖只找到離店家的位置 145 公尺的一個；或只找到 155 公尺的一個
+- **THEN** 145 公尺的顯示它的卡片；155 公尺的不顯示卡片，打開地圖 App（LEDGER-264.2）
+
+#### Scenario: 按小地圖
+
+- **WHEN** 按 Coffee 的明細上的小地圖
+- **THEN** 和按店名一樣，顯示 Starbucks Taipei 101 的卡片
+
+#### Scenario: 群組支出和唯讀明細
+
+- **WHEN** 按 Brisbane 的 Dinner 的明細上的店名；在 Trash 打開 Coffee，按它的店名
+- **THEN** 都顯示 Starbucks Taipei 101 的卡片
+
+### Requirement: LEDGER-270.1 找地點卡片時店家變淡
+
+WHILE 使用者按了明細上店家的連結或小地圖，而地點卡片還沒出現、也還沒打開地圖 App，the mobile app SHALL 讓店名的連結和小地圖都變淡、停用，螢幕閱讀器讀成停用：再按連結或地圖都沒有反應，不再搜尋，也不再打開卡片或地圖 App；卡片出現或打開地圖 App 之後，兩個都恢復。
+
+#### Scenario: 搜尋還沒回來
+
+- **WHEN** 按 Coffee 的店名，找卡片的搜尋還沒回來，再按店名和小地圖
+- **THEN** 店名和地圖都變淡、停用；只搜尋了一次；搜尋回來、找不到之後只打開一次地圖 App，店名和地圖恢復
+
+#### Scenario: 卡片還沒出現
+
+- **WHEN** 按 Coffee 的小地圖，找到了 Starbucks Taipei 101，卡片還沒出現
+- **THEN** 店名和地圖仍是變淡、停用；卡片出現之後恢復
+
+### Requirement: LEDGER-271.1 螢幕閱讀器讀小地圖
+
+The mobile app SHALL 讓螢幕閱讀器把明細上的小地圖讀成一個按鈕，名稱是「Map of <店名>, <地址>」，店家沒有地址時是「Map of <店名>」；啟用它和按小地圖一樣（LEDGER-269.1、LEDGER-264.2）。
+
+#### Scenario: 有地址
+
+- **WHEN** 螢幕閱讀器讀到 Starbucks Taipei 101 的小地圖
+- **THEN** 讀成按鈕「Map of Starbucks Taipei 101, No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110」；啟用它顯示 Starbucks Taipei 101 的卡片
+
+#### Scenario: 沒有地址
+
+- **WHEN** 螢幕閱讀器讀到地圖結果 Elephant Mountain（沒有地址）的小地圖
+- **THEN** 讀成按鈕「Map of Elephant Mountain」
+
+### Requirement: LEDGER-272.1 (manual) 手機上的小地圖和地點卡片
+
+WHILE 使用者在 iPhone 上打開店家有位置的支出的明細，the mobile app SHALL 照 LEDGER-264.2 和 LEDGER-267.1 到 LEDGER-271.1 運作：小地圖畫的是店家附近的街道，圖釘在店家的位置，深色外觀時是深色的地圖；iOS 18 以上按店名或地圖，店名和地圖變淡一下，然後顯示這家分店的地點卡片，有營業時間、電話和路線，關閉後回到明細；沒有網路時沒有地圖，按店名打開地圖 App；VoiceOver 讀出地圖的店名和地址，按兩下顯示地點卡片。
+
+#### Scenario: 一次走完
+
+- **WHEN** 在 iOS 18 以上的 iPhone 上，打開店家是地圖結果裡一家附近分店的支出的明細，先在淺色、再在深色外觀看地圖；按店名，關閉卡片，再按地圖；開 VoiceOver 移到地圖上按兩下；關掉網路後重新打開明細，按店名
+- **THEN** 地圖的圖釘在那家分店的位置，深色外觀時是深色的地圖；兩次都顯示那家分店的地點卡片，有營業時間、電話和路線，關閉後回到明細；VoiceOver 讀出「Map of」、店名和地址，按兩下顯示卡片；沒有網路時沒有地圖、沒有提示框，按店名打開地圖 App 到那家分店
+
+#### Scenario: iOS 18 之前
+
+- **WHEN** 在 iOS 17 的模擬器上打開同一筆支出的明細，按店名
+- **THEN** 有小地圖；地圖 App 打開到那家分店
