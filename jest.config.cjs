@@ -42,7 +42,7 @@ module.exports = {
     './apps/mobile/src/groups/groups-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/balances-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expenses.ts': { branches: 95.94 },
+    './apps/mobile/src/ledger/expenses.ts': { branches: 96.2 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
     './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98.21 },
     './apps/mobile/src/ledger/use-expense-form.ts': { branches: 94 },
