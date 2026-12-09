@@ -33,7 +33,6 @@ import {
   ArchivedExpenseError,
   ReadOnlyCopyError,
   readExpenseToEdit,
-  moneyReplacements,
   saveExpense,
   type Expense,
   type ExpenseUnits,
@@ -66,6 +65,8 @@ export interface LoadedForm {
   split?: ExpenseSplit;
   /** The units the record of a shared ledger's expense held when `expense` was read. */
   units?: ExpenseUnits;
+  /** `moneyReplacements` of `expense` when it was read (LEDGER-56.5). */
+  replaced?: number;
 }
 
 /** What the form shows from the local data, read again each time it comes back into focus. */
@@ -85,7 +86,7 @@ export function useExpenseFormData(
       listGroups(database),
     ]).then(async ([categories, toEdit, groups]) => {
       // The form edits no expense that is in the trash.
-      const { expense, units, split } =
+      const { expense, units, split, replaced } =
         toEdit?.expense.trashOrder === undefined ? { ...toEdit } : {};
       // Of every group: New Expense names a payer who left its group while it was open
       // by their stored name too (LEDGER-47.3, LEDGER-249.1).
@@ -99,6 +100,7 @@ export function useExpenseFormData(
         expense,
         units,
         split,
+        replaced,
         groups,
         formerMembers,
         initialGroupId: groups.find(
@@ -141,6 +143,7 @@ export function useExpenseForm({
   expense,
   units,
   split,
+  replaced,
   groups,
   formerMembers,
   initialGroupId,
@@ -218,7 +221,7 @@ export function useExpenseForm({
   const [opened] = useState(() => ({
     expense,
     units: units ?? (groupLocked ? unstampedExpenseUnits(expense) : undefined),
-    replaced: expense && moneyReplacements(expense.id),
+    replaced,
   }));
   type Draft = typeof initial;
   const amountOf = (draft: Draft) =>

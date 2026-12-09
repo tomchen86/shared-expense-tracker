@@ -167,7 +167,14 @@ export async function readExpenseToEdit(
   database: SqlExecutor,
   id: string,
 ): Promise<
-  { expense: Expense; units?: ExpenseUnits; split?: ExpenseSplit } | undefined
+  | {
+      expense: Expense;
+      units?: ExpenseUnits;
+      split?: ExpenseSplit;
+      /** `moneyReplacements` of the expense as this read found its money (LEDGER-56.5). */
+      replaced: number;
+    }
+  | undefined
 > {
   const [row] = await readExpenseRows<{ record: string | null } & SplitColumns>(
     database,
@@ -178,12 +185,20 @@ export async function readExpenseToEdit(
      ${SPLIT_COLUMNS}`,
   );
   if (!row) return undefined;
+  // Read in the row's own continuation: the database runs one statement or transaction at
+  // a time, so no replacement lies between the row and this count.
+  const replaced = moneyReplacements(id);
   const record =
     row.record === null
       ? undefined
       : (JSON.parse(row.record) as { units: ExpenseUnits });
   const expense = expenseOf(row);
-  return { expense, units: record?.units, split: expenseSplit(expense, row) };
+  return {
+    expense,
+    units: record?.units,
+    split: expenseSplit(expense, row),
+    replaced,
+  };
 }
 
 /**
