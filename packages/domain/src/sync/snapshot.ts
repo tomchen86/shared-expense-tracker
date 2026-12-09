@@ -2,6 +2,7 @@ import {
   compareSyncStamps,
   hasFields,
   isClockInteger,
+  isDeletableRecordType,
   isNonemptyString,
   isObject,
   isRecordType,
@@ -13,6 +14,7 @@ import {
   winningSyncUnit,
   type SyncMoney,
   type SyncRecord,
+  type SyncRepaymentMoney,
   type SyncStamp,
 } from './sync';
 
@@ -64,7 +66,9 @@ function isSnapshotRecord(value: unknown): value is SyncSnapshotRecord {
   const entries = Object.entries(units);
   if (tombstone)
     return (
-      (type === 'expense' || type === 'category') &&
+      // A revoked invite is not in a snapshot at all (SYNC-114.3).
+      isDeletableRecordType(type) &&
+      type !== 'invite' &&
       entries.length === 0 &&
       isStamp(value.deleted)
     );
@@ -76,7 +80,8 @@ function isSnapshotRecord(value: unknown): value is SyncSnapshotRecord {
         isStamp(unit.stamp) &&
         isSyncUnitValue(type, name, unit.value) &&
         (name !== 'money' ||
-          moneyRefusal(unit.value as SyncMoney) === undefined),
+          moneyRefusal(unit.value as SyncMoney | SyncRepaymentMoney) ===
+            undefined),
     )
   );
 }

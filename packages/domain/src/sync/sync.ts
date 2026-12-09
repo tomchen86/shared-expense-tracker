@@ -97,7 +97,10 @@ export interface SyncUnits {
     money: SyncMoney;
     /** Whether the expense is in the trash. */
     trashed: boolean;
+    /** Left out while the expense has never had the unit: it then has no store (SYNC-16.2). */
+    store?: SyncStore;
   };
+  repayment: SyncRepaymentUnits;
   category: { name: string; color: string; archived: boolean };
   group: { name: string };
   member: { name: string; removed: boolean };
@@ -124,7 +127,7 @@ export type SyncChange = {
     id: string;
     units: {
       [U in keyof SyncUnits[T]]?: {
-        value: SyncUnits[T][U];
+        value: Exclude<SyncUnits[T][U], undefined>;
         /** The stamp this unit had on the phone that made the change. Left out when it had none. */
         base?: SyncStamp;
       };
@@ -136,7 +139,7 @@ export type SyncChange = {
 export interface SyncDeletion {
   version: 1;
   stamp: SyncStamp;
-  type: 'expense' | 'category' | 'invite';
+  type: 'expense' | 'category' | 'invite' | 'repayment';
   id: string;
   deleted: true;
 }
@@ -154,7 +157,10 @@ export type SyncRecord = {
     /** The tombstone's stamp, once the record was permanently deleted (SYNC-13.1). */
     deleted?: SyncStamp;
     units: {
-      [U in keyof SyncUnits[T]]?: { value: SyncUnits[T][U]; stamp: SyncStamp };
+      [U in keyof SyncUnits[T]]?: {
+        value: Exclude<SyncUnits[T][U], undefined>;
+        stamp: SyncStamp;
+      };
     };
   };
 }[SyncRecordType];
@@ -253,7 +259,11 @@ export function checkSyncEvent(
   if (envelope !== null && content.stamp.ms - envelope.receivedAtMs > 600_000) {
     return { status: 'refused', reason: 'clock' };
   }
-  if (content.type === 'expense' && 'units' in content && content.units.money) {
+  if (
+    (content.type === 'expense' || content.type === 'repayment') &&
+    'units' in content &&
+    content.units.money
+  ) {
     const reason = moneyRefusal(content.units.money.value);
     if (reason) return { status: 'refused', reason };
   }
@@ -343,16 +353,23 @@ export function overridesSyncMoney(
 /**
  * Whether `event` overrode `mine`, this phone's own change to a repayment's money, without
  * its author having seen it (SYNC-384.1).
- *
- * Not written yet: issue 316's implementer writes it. Until then it finds no override.
  */
 export function overridesSyncRepaymentMoney(
   event: SyncEvent,
   mine: SyncRepaymentMoneyChange,
 ): boolean {
-  void event;
-  void mine;
-  return false;
+  if (event.type !== 'repayment' || event.id !== mine.id) {
+    throw new Error(
+      'The event must identify the repayment of the money change',
+    );
+  }
+  if ('deleted' in event || !event.units.money) return false;
+  const { base, value } = event.units.money;
+  return (
+    compareSyncStamps(event.stamp, mine.stamp) > 0 &&
+    (!base || compareSyncStamps(base, mine.stamp) < 0) &&
+    compareRepaymentMoney(value, mine.money) !== 0
+  );
 }
 
 /** Every unit's value, or undefined while the record lacks a unit or once it is deleted. */
@@ -364,6 +381,8 @@ export function syncRecordValues<R extends SyncRecord>(
   const values: Record<string, unknown> = {};
   for (const name of Object.keys(unitValidators[record.type])) {
     const unit = units[name];
+    // An expense needs its other six units, never its store (SYNC-16.2).
+    if (!unit && name === 'store') continue;
     if (!unit) return undefined;
     values[name] = unit.value;
   }
@@ -444,25 +463,162 @@ function isAllocations(value: unknown): boolean {
   return true;
 }
 
-function isMoney(value: unknown): boolean {
+/** Whether `list` names some of `people`, each once and in their order. */
+function isInOrderOf(list: unknown, people: string[]): list is string[] {
+  if (!Array.isArray(list)) return false;
+  let next = 0;
+  for (const person of list) {
+    const found = people.indexOf(person, next);
+    if (found < 0) return false;
+    next = found + 1;
+  }
+  return true;
+}
+
+function isSplitRest(value: unknown, people: string[]): value is SyncSplitRest {
+  if (hasFields(value, ['kind'])) return value.kind === 'proportional';
+  if (hasFields(value, ['kind', 'participants'])) {
+    // Everyone is written as an empty list, so one meaning has one spelling.
+    return (
+      value.kind === 'equally' &&
+      isInOrderOf(value.participants, people) &&
+      value.participants.length < people.length
+    );
+  }
+  if (
+    !hasFields(value, ['kind', 'percentages']) ||
+    value.kind !== 'percentage' ||
+    !Array.isArray(value.percentages) ||
+    value.percentages.length !== people.length
+  ) {
+    return false;
+  }
+  let total = 0;
+  for (const [index, entry] of value.percentages.entries()) {
+    if (
+      !hasFields(entry, ['participant', 'percentage']) ||
+      entry.participant !== people[index] ||
+      !isClockInteger(entry.percentage) ||
+      entry.percentage > 100
+    ) {
+      return false;
+    }
+    total += entry.percentage;
+  }
+  return total === 100;
+}
+
+/** The structure of a split, the table of its four ways included (SYNC-381.1). */
+function isSplit(value: unknown): boolean {
+  if (!hasFields(value, ['way', 'participants', 'rows', 'rest'])) return false;
+  const { way, participants: people, rows, rest } = value;
+  if (
+    !Array.isArray(people) ||
+    people.length === 0 ||
+    !people.every(isNonemptyString) ||
+    new Set(people).size !== people.length ||
+    !Array.isArray(rows) ||
+    !isSplitRest(rest, people)
+  ) {
+    return false;
+  }
+  for (const row of rows) {
+    if (
+      !hasFields(row, ['amountMinor', 'participants', 'name']) ||
+      !isAmount(row.amountMinor) ||
+      !isInOrderOf(row.participants, people) ||
+      !(row.name === null || isNonemptyString(row.name))
+    ) {
+      return false;
+    }
+  }
+  const typed = rows as SyncSplitRow[];
+  if (way === 'equally') {
+    return (
+      rows.length === 0 &&
+      rest.kind === 'equally' &&
+      rest.participants.length === 0
+    );
+  }
+  if (way === 'percentage') {
+    return rows.length === 0 && rest.kind === 'percentage';
+  }
+  if (way === 'amount') {
+    // One unnamed row a person, in the people's order: a row always names its one person.
+    return (
+      typed.every(
+        (row) => row.participants.length === 1 && row.name === null,
+      ) &&
+      isInOrderOf(
+        typed.map((row) => row.participants[0]),
+        people,
+      )
+    );
+  }
+  // A row for everyone names no one.
   return (
-    hasFields(value, ['amountMinor', 'currency', 'payments', 'shares']) &&
+    way === 'item' &&
+    typed.every((row) => row.participants.length < people.length)
+  );
+}
+
+function isMoney(value: unknown): boolean {
+  if (!isObject(value)) return false;
+  const fields = ['amountMinor', 'currency', 'payments', 'shares'];
+  if (Object.hasOwn(value, 'split')) fields.push('split');
+  return (
+    hasFields(value, fields) &&
     isAmount(value.amountMinor) &&
     value.amountMinor > 0 &&
     typeof value.currency === 'string' &&
     isAllocations(value.payments) &&
-    isAllocations(value.shares)
+    isAllocations(value.shares) &&
+    (fields.length === 4 || isSplit(value.split))
   );
 }
 
+function isRepaymentMoney(value: unknown): boolean {
+  return (
+    hasFields(value, ['amountMinor', 'currency', 'payer', 'receiver']) &&
+    isAmount(value.amountMinor) &&
+    value.amountMinor > 0 &&
+    typeof value.currency === 'string' &&
+    isNonemptyString(value.payer) &&
+    isNonemptyString(value.receiver) &&
+    value.payer !== value.receiver
+  );
+}
+
+/** A latitude or a longitude: any finite number within its bound, ends included. */
+const isDegrees = (value: unknown, bound: number) =>
+  typeof value === 'number' && Math.abs(value) <= bound;
+
+function isStore(value: unknown): boolean {
+  if (value === null) return true;
+  if (!hasFields(value, ['name', 'address', 'latitude', 'longitude'])) {
+    return false;
+  }
+  const { latitude, longitude } = value;
+  return (
+    isNonemptyString(value.name) &&
+    (value.address === null || isNonemptyString(value.address)) &&
+    ((latitude === null && longitude === null) ||
+      (isDegrees(latitude, 90) && isDegrees(longitude, 180)))
+  );
+}
+
+const isDate = (value: unknown) =>
+  typeof value === 'string' && isLocalDate(value);
+const isBoolean = (value: unknown) => typeof value === 'boolean';
+
 const unitValidators: {
   [T in SyncRecordType]: {
-    [U in keyof SyncUnits[T]]: (value: unknown) => boolean;
+    [U in keyof SyncUnits[T]]-?: (value: unknown) => boolean;
   };
 } = {
   expense: {
     title: isNonemptyString,
-    date: (value) => typeof value === 'string' && isLocalDate(value),
+    date: isDate,
     note: (value) => value === null || isNonemptyString(value),
     category: (value) =>
       hasFields(value, ['id', 'name', 'color']) &&
@@ -470,8 +626,10 @@ const unitValidators: {
       isNonemptyString(value.name) &&
       isColor(value.color),
     money: isMoney,
-    trashed: (value) => typeof value === 'boolean',
+    trashed: isBoolean,
+    store: isStore,
   },
+  repayment: { date: isDate, money: isRepaymentMoney, trashed: isBoolean },
   category: {
     name: isNonemptyString,
     color: isColor,
@@ -512,6 +670,18 @@ export function isRecordType(type: unknown): type is SyncRecordType {
   return typeof type === 'string' && Object.hasOwn(unitValidators, type);
 }
 
+/** The kinds an event may permanently delete (SYNC-4.5). */
+export function isDeletableRecordType(
+  type: SyncRecordType,
+): type is SyncDeletion['type'] {
+  return (
+    type === 'expense' ||
+    type === 'category' ||
+    type === 'invite' ||
+    type === 'repayment'
+  );
+}
+
 export function isSyncRecordId(
   type: SyncRecordType,
   id: unknown,
@@ -530,15 +700,24 @@ export function isSyncUnitValue(
   return Object.hasOwn(validators, name) && validators[name](value);
 }
 
-export function moneyRefusal({
-  amountMinor,
-  currency,
-  payments,
-  shares,
-}: SyncMoney): 'currency' | 'sum' | undefined {
-  if (currencyDecimals(currency) === undefined) return 'currency';
+/**
+ * Why a money unit of valid structure is still refused (SYNC-7.2, SYNC-8.2): an expense's
+ * or a repayment's, which has nothing to add up.
+ */
+export function moneyRefusal(
+  money: SyncMoney | SyncRepaymentMoney,
+): 'currency' | 'sum' | undefined {
+  if (currencyDecimals(money.currency) === undefined) return 'currency';
+  if ('payer' in money) return undefined;
+  const { amountMinor, payments, shares, split } = money;
   if (!addsUp(payments, amountMinor) || !addsUp(shares, amountMinor))
     return 'sum';
+  // The rows may leave a rest, so they add up to the amount at most.
+  let rest = amountMinor;
+  for (const row of split?.rows ?? []) {
+    rest -= row.amountMinor;
+    if (rest < 0) return 'sum';
+  }
 }
 
 function isSyncEvent(content: unknown): content is SyncEvent {
@@ -555,9 +734,7 @@ function isSyncEvent(content: unknown): content is SyncEvent {
     return (
       hasFields(content, ['version', 'stamp', 'type', 'id', 'deleted']) &&
       content.deleted === true &&
-      (content.type === 'expense' ||
-        content.type === 'category' ||
-        content.type === 'invite')
+      isDeletableRecordType(content.type)
     );
   }
   if (
@@ -607,12 +784,93 @@ function compareAllocations(a: Share<string>[], b: Share<string>[]): number {
   return compare(a.length, b.length);
 }
 
+/** A value that may be missing is smaller than one that is there. */
+function compareNullable<T>(
+  a: T | null | undefined,
+  b: T | null | undefined,
+  order: (a: T, b: T) => number,
+): number {
+  if (a == null || b == null) return compare(a != null, b != null);
+  return order(a, b);
+}
+
+function compareLists<T>(
+  a: T[],
+  b: T[],
+  order: (a: T, b: T) => number,
+): number {
+  for (let index = 0; index < Math.min(a.length, b.length); index += 1) {
+    const result = order(a[index], b[index]);
+    if (result !== 0) return result;
+  }
+  return compare(a.length, b.length);
+}
+
+/**
+ * The order of two splits (SYNC-388.1). Ways and the kinds of the rest go in the order of
+ * their stored names.
+ */
+function compareSplits(a: SyncSplit, b: SyncSplit): number {
+  return (
+    compare(a.way, b.way) ||
+    compareLists(a.participants, b.participants, compare) ||
+    compareLists(
+      a.rows,
+      b.rows,
+      (first, second) =>
+        compare(first.amountMinor, second.amountMinor) ||
+        compareLists(first.participants, second.participants, compare) ||
+        compareNullable(first.name, second.name, compare),
+    ) ||
+    compare(a.rest.kind, b.rest.kind) ||
+    // The kinds are the same from here on: each has its own list, or none to compare.
+    compareLists(restPeople(a.rest), restPeople(b.rest), compare) ||
+    compareLists(
+      restPercentages(a.rest),
+      restPercentages(b.rest),
+      (first, second) =>
+        compare(first.percentage, second.percentage) ||
+        compare(first.participant, second.participant),
+    )
+  );
+}
+
+const restPeople = (rest: SyncSplitRest) =>
+  rest.kind === 'equally' ? rest.participants : [];
+const restPercentages = (rest: SyncSplitRest) =>
+  rest.kind === 'percentage' ? rest.percentages : [];
+
 function compareMoney(a: SyncMoney, b: SyncMoney): number {
   return (
     compare(a.amountMinor, b.amountMinor) ||
     compare(a.currency, b.currency) ||
     compareAllocations(a.payments, b.payments) ||
-    compareAllocations(a.shares, b.shares)
+    compareAllocations(a.shares, b.shares) ||
+    compareNullable(a.split, b.split, compareSplits)
+  );
+}
+
+function compareRepaymentMoney(
+  a: SyncRepaymentMoney,
+  b: SyncRepaymentMoney,
+): number {
+  return (
+    compare(a.amountMinor, b.amountMinor) ||
+    compare(a.currency, b.currency) ||
+    compare(a.payer, b.payer) ||
+    compare(a.receiver, b.receiver)
+  );
+}
+
+function compareStores(
+  a: NonNullable<SyncStore>,
+  b: NonNullable<SyncStore>,
+): number {
+  return (
+    compare(a.name, b.name) ||
+    compareNullable(a.address, b.address, compare) ||
+    compareNullable(a.latitude, b.latitude, compare) ||
+    compareNullable(a.longitude, b.longitude, compare)
   );
 }
 
@@ -643,7 +901,16 @@ function compareUnitValues(name: string, a: unknown, b: unknown): number {
       compare(first.boxKey, second.boxKey)
     );
   }
-  if (name === 'money') return compareMoney(a as SyncMoney, b as SyncMoney);
+  if (name === 'money') {
+    // Two kinds have a unit of this name; only a repayment's names a payer (SYNC-380.1).
+    const first = a as SyncMoney | SyncRepaymentMoney;
+    return 'payer' in first
+      ? compareRepaymentMoney(first, b as SyncRepaymentMoney)
+      : compareMoney(first, b as SyncMoney);
+  }
+  if (name === 'store') {
+    return compareNullable(a as SyncStore, b as SyncStore, compareStores);
+  }
   if (name === 'category') {
     const first = a as SyncUnits['expense']['category'];
     const second = b as SyncUnits['expense']['category'];

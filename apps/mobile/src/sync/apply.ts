@@ -87,14 +87,18 @@ export async function canMergeInGroup(
   if (event.type === 'device') return true;
   // A distinct record lives entirely under its ledger's key in sync_records.
   if (event.type === 'distinct') return true;
-  const [table, owner] = recordOwners[event.type];
   // Partial records and tombstones can belong to another group even without a visible row.
+  // A received repayment has no row but its sync record (SYNC-389.1).
+  const rows =
+    event.type === 'repayment'
+      ? ''
+      : `SELECT 1 FROM ${recordOwners[event.type][0]}
+         WHERE id = ?1 AND ${recordOwners[event.type][1]} <> ?2 UNION ALL`;
   const foreign = await tx.all(
-    `SELECT 1 FROM ${table} WHERE id = ? AND ${owner} <> ?
-     UNION ALL SELECT 1 FROM sync_records WHERE type = ? AND id = ?
-       AND groupId IN (SELECT groupId FROM sync_groups WHERE groupId <> ?)
+    `${rows} SELECT 1 FROM sync_records WHERE type = ?3 AND id = ?1
+       AND groupId IN (SELECT groupId FROM sync_groups WHERE groupId <> ?2)
      LIMIT 1`,
-    [event.id, groupId, event.type, event.id, groupId],
+    [event.id, groupId, event.type],
   );
   return foreign.length === 0;
 }
@@ -130,6 +134,8 @@ export async function applyReceivedEvents(
         return false;
       case 'distinct':
         return false; // Its sync record itself is what the duplicate check reads.
+      case 'repayment':
+        return false; // Kept with the ledger's records; no screen or amount reads it (SYNC-389.1).
       case 'invite':
         return applyMergedInvite(tx, groupId, record);
       case 'member':
