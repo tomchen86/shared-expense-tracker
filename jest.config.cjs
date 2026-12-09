@@ -111,11 +111,11 @@ module.exports = {
     './apps/mobile/src/sharing/device-identity.ts': { branches: 100 },
     // Invite links, join requests and the sync records that carry links between phones.
     './apps/mobile/src/sharing/group-key.ts': { branches: 100 },
-    './apps/mobile/src/sharing/invite-api.ts': { branches: 86.2 },
+    './apps/mobile/src/sharing/invite-api.ts': { branches: 88.88 },
     './apps/mobile/src/sharing/invite-card.ts': { branches: 100 },
     './apps/mobile/src/sharing/invite-link-sheet.tsx': { branches: 100 },
     './apps/mobile/src/sharing/invite-sheet.tsx': { branches: 80 },
-    './apps/mobile/src/sharing/invites.ts': { branches: 95 },
+    './apps/mobile/src/sharing/invites.ts': { branches: 95.23 },
     './apps/mobile/src/sharing/join-form.tsx': { branches: 94.23 },
     './apps/mobile/src/sharing/join-invite.ts': { branches: 100 },
     './apps/mobile/src/sharing/join-requests.ts': { branches: 94.52 },

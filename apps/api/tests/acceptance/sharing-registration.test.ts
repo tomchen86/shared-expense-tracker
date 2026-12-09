@@ -641,13 +641,13 @@ describe('with requests from the address a test gives', () => {
     });
   });
 
-  describe('SHARING-42.1', () => {
+  describe('SHARING-42.2', () => {
     const AGENT = { 'user-agent': 'CaseysPhone/1.0' };
     const withAgent = <R extends { headers: Record<string, string> }>(
       request: R,
     ): R => ({ ...request, headers: { ...request.headers, ...AGENT } });
 
-    test('[SHARING-42.1] stores the device ID and the public key, and neither the IP, a plain digest of it, nor another header', async () => {
+    test('[SHARING-42.2] stores the device ID and the public key, and neither the IP, a plain digest of it, nor another header', async () => {
       const casey = newPhone(CASEY);
 
       expectRegistered(await send(withAgent(registrationBy(casey))), casey);
@@ -666,7 +666,7 @@ describe('with requests from the address a test gives', () => {
       expect(await timesStored('CaseysPhone')).toBe(0);
     });
 
-    test('[SHARING-42.1] stores no IPv6 address, none of its first 64 bits, and no plain digest of them', async () => {
+    test('[SHARING-42.2] stores no IPv6 address, none of its first 64 bits, and no plain digest of them', async () => {
       const address = '2001:db8:1:2::1';
       const prefixBytes = Uint8Array.of(0x20, 0x01, 0x0d, 0xb8, 0, 1, 0, 2);
       const addressBytes = Uint8Array.of(
@@ -706,7 +706,7 @@ describe('with requests from the address a test gives', () => {
       }
     });
 
-    test('[SHARING-42.1] stores nothing about a phone whose registration it refused', async () => {
+    test('[SHARING-42.2] stores nothing about a phone whose registration it refused', async () => {
       const casey = newPhone(CASEY);
 
       const answer = await send(

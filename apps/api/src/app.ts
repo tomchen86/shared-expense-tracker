@@ -43,7 +43,7 @@ export interface AppEnv {
     /** The address the request came from, as the runtime tells it; undefined when it does not. */
     clientIp: string | undefined;
     /**
-     * The key of the keyed hash that stands for an IP in the database (SHARING-42.1);
+     * The key of the keyed hash that stands for an IP in the database (SHARING-42.2);
      * undefined when the environment gives none.
      */
     ipHashKey: string | undefined;
