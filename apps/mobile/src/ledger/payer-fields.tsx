@@ -1,0 +1,94 @@
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { FadeText } from '../ui/fade-text';
+import { fontSizes } from '../ui/sizes';
+import { useThemeColors } from '../ui/theme';
+import type { PayerCursor } from './use-payer-cursor';
+
+/**
+ * The amount field of each payer, in the payers' order, while two or more people pay
+ * (LEDGER-249.1), and under the last one the sentence that says by how much what they pay
+ * misses the amount (LEDGER-251.1). Each field is named "<name> paid": the name drawn
+ * beside it is not read a second time.
+ */
+export function PayerFields({
+  payers,
+  notice,
+  disabled,
+  cursor,
+  onChange,
+}: {
+  payers: { id: string; name: string; paid: string; hint?: string }[];
+  notice?: string;
+  disabled: boolean;
+  /** Gives the cursor back to the field that had it when it left the form (LEDGER-100.2). */
+  cursor: PayerCursor;
+  onChange: (id: string, paid: string) => void;
+}) {
+  const colors = useThemeColors();
+  const { fontScale } = useWindowDimensions();
+  return (
+    <>
+      {payers.map((payer) => (
+        <View
+          key={payer.id}
+          style={[styles.row, fontScale > 1.3 && styles.stacked]}
+        >
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={styles.name}
+          >
+            <FadeText style={[styles.text, { color: colors.text }]}>
+              {payer.name}
+            </FadeText>
+          </View>
+          <TextInput
+            ref={cursor.field(payer.id)}
+            accessibilityLabel={`${payer.name} paid`}
+            keyboardType="decimal-pad"
+            editable={!disabled}
+            placeholder={payer.hint}
+            placeholderTextColor={colors.placeholder}
+            style={[styles.text, styles.paid, { color: colors.text }]}
+            value={payer.paid}
+            onChangeText={(text) => onChange(payer.id, text)}
+          />
+        </View>
+      ))}
+      {notice && (
+        <Text style={[styles.notice, { color: colors.error }]}>{notice}</Text>
+      )}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    minHeight: 54,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  stacked: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    paddingVertical: 12,
+    gap: 4,
+  },
+  name: { flex: 1 },
+  text: { fontSize: fontSizes.body },
+  // Android pads a field's sides, which would set the amount in from the row's values.
+  paid: { flex: 1, minHeight: 44, textAlign: 'right', padding: 0 },
+  notice: {
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+    fontSize: fontSizes.formNote,
+  },
+});
