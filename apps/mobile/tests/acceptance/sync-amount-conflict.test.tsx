@@ -509,7 +509,7 @@ test('[SYNC-23.3] [LEDGER-56.3] leaves the amount in the currency another phone 
   expect(await expenseTitled('Supper')).toMatchObject(stored(theirs));
 });
 
-test('[LEDGER-55.2] [LEDGER-56.3] [SYNC-23.2] takes a stored payment of 0 for no payer, and writes only the title when only the title changes', async () => {
+test('[LEDGER-55.2] [LEDGER-56.3] [SYNC-23.3] takes a stored payment of 0 for no payer, and writes only the title when only the title changes', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');
@@ -574,7 +574,7 @@ test('[LEDGER-55.2] leaves the payer fields empty when the stored payments are t
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-56.3] [SYNC-23.2] writes the payments without a stored one of 0 once the amount group changes, in the event and on this phone alike', async () => {
+test('[LEDGER-56.3] [SYNC-23.3] writes the payments without a stored one of 0 once the amount group changes, in the event and on this phone alike', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');

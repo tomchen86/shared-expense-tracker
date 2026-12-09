@@ -30,7 +30,7 @@ import {
 import { settle } from './shell-appearance-app';
 
 // The store of an expense (LEDGER-252.1 to LEDGER-265.1). The Store row is a system
-// menu on iOS, as the form's other lists are (LEDGER-100.1): the tests read what the
+// menu on iOS, as the form's other lists are (LEDGER-100.2): the tests read what the
 // form gives its ui/ MenuField and choose as the menu does (ledger-expense-app). The
 // Store sheet's search field is a text field in the sheet's content, not a system
 // search bar. The tests stand in for Apple Maps through ledger/map-search, the one
