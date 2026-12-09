@@ -2124,6 +2124,11 @@ WHEN 使用者在群組支出的 Edit Expense 按 Save，the mobile app SHALL �
 - **WHEN** 共同帳本的 Dinner 套用了別支手機把付款改成依序是 Casey 的 10001 和 Taylor 的 0 的事件，在它的 Edit Expense 只把標題改成「Supper」後按 Save
 - **THEN** 寫下的事件只帶標題，存著的付款仍依序是 Casey 的 10001 和 Taylor 的 0
 
+#### Scenario: 存著一筆 0 的付款，只改分攤的人
+
+- **WHEN** 同樣的 Dinner，分攤依序是 Blake、Taylor 和 Casey，在它的 Edit Expense 把 Blake 從 Split Between 拿掉後按 Save；之後再打開它的 Edit Expense，只把標題改成「Supper」後按 Save
+- **THEN** 第一次寫下的事件帶金額那一項，付款只有 Casey 的 10001，分攤依序是 Taylor 5001、Casey 5000，存著的付款也只有 Casey 的 10001；第二次寫下的事件只帶標題
+
 #### Scenario: 改成照百分比
 
 - **WHEN** 分攤依序是 Taylor 5001、Casey 5000 的 10001 USD 的 Dinner，把分法選成 By percentage，填「70」和「30」後按 Save
@@ -2382,6 +2387,11 @@ WHILE 修改的群組支出的付款人或分攤的人裡有前成員，the mobi
 
 - **WHEN** 存成 By percentage、Taylor 70、Casey 30 的 Dinner，把 Casey 移出 Brisbane 之後，打開它的 Edit Expense，把標題改成「Supper」後按 Save
 - **THEN** 打開時是「Split, By percentage」且停用，「Taylor (You) percentage」是「70」、「Casey percentage」是「30」，兩個欄位都停用；存好之後分攤仍依序是 Taylor 7001、Casey 3000，再打開仍是「Split, By percentage」
+
+#### Scenario: 被移出的人只存著一筆 0 的付款
+
+- **WHEN** 共同帳本的 Dinner 套用了別支手機把付款改成依序是 Casey 的 10001 和 Blake 的 0、分攤改成依序是 Taylor 和 Casey 的事件，把 Blake 移出 Brisbane 之後，打開它的 Edit Expense，金額改成「90」後按 Save
+- **THEN** 打開時是「Paid by, Casey」和「Split between, Everyone」；金額欄位、「Paid by」、「Split between」和「Split」都可以操作，沒有這句話：Blake 不是付款人（LEDGER-55.3），也不分攤；存好之後金額是 9000，付款只有 Casey 的 9000，分攤依序是 Taylor 4500、Casey 4500（LEDGER-56.4）
 
 ### Requirement: LEDGER-61.1 修改封存群組的支出時擋下
 
