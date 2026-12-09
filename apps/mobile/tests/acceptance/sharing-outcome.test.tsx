@@ -1,5 +1,15 @@
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import { listRepayments } from '../../src/ledger';
 import { makeReadOnlyCopy, readOnlyCopyOf } from '../../src/sync';
+import { showGroup } from './group-balances-app';
+import {
+  expectRepaymentForm,
+  expectRepaymentFormClosed,
+  fillRepayment,
+  pressInRepayment,
+  pushNewRepayment,
+  repaymentRowTitles,
+} from './ledger-repayment-app';
 import {
   addMember,
   alertsShown,
@@ -1281,7 +1291,7 @@ describe('SHARING-217.2', () => {
     expect(await members('Brisbane')).toEqual(ids);
   });
 
-  test('[SHARING-217.2] [SHARING-289.2] saves no key and asks for no snapshot when the approval names a group of the phone that the request was not sent for', async () => {
+  test('[SHARING-217.2] [SHARING-289.4] saves no key and asks for no snapshot when the approval names a group of the phone that the request was not sent for', async () => {
     await waiting();
     // Tokyo is this phone's own group; the request is for Brisbane and records no copy.
     await tapTab('Groups');
@@ -1506,7 +1516,7 @@ describe('SHARING-140.2', () => {
   });
 });
 
-describe('SHARING-289.2', () => {
+describe('SHARING-289.4', () => {
   const JOINED = [
     'Taylor, Joined',
     'Casey',
@@ -1515,7 +1525,7 @@ describe('SHARING-289.2', () => {
     'Add Member',
   ];
 
-  test('[SHARING-289.2] [SHARING-226.2] replaces a read-only copy with the snapshot once the phone is approved again, without the change the copy never sent', async () => {
+  test('[SHARING-289.4] [SHARING-226.2] replaces a read-only copy with the snapshot once the phone is approved again, without the change the copy never sent', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -1560,7 +1570,7 @@ describe('SHARING-289.2', () => {
     await expectMembers(JOINED);
   });
 
-  test('[SHARING-289.2] [SHARING-226.2] replaces a read-only copy that has nothing unsent once the phone is approved again, though sending the request asked nothing', async () => {
+  test('[SHARING-289.4] [SHARING-226.2] replaces a read-only copy that has nothing unsent once the phone is approved again, though sending the request asked nothing', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -1592,7 +1602,50 @@ describe('SHARING-289.2', () => {
     await expectMembers(JOINED);
   });
 
-  test('[SHARING-289.2] [LEDGER-265.1] keeps the store and kept stamp of an expense of a read-only copy that the snapshot brings back with the same ID, also when the store was removed, and asks nothing for it', async () => {
+  test('[SHARING-289.4] [LEDGER-354.1] keeps the repayments this phone recorded in the copy when the snapshot replaces it, and asks nothing more for them', async () => {
+    await waiting();
+    memberApproves();
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    // Dana records on this phone that she paid Taylor 20.00: no other phone has it.
+    await tapTab('Groups');
+    await pushNewRepayment(BRISBANE_ID);
+    await expectRepaymentForm();
+    await fillRepayment({ to: 'Taylor', amount: '20' });
+    await pressInRepayment('Add');
+    await expectRepaymentFormClosed();
+    const recorded = await listRepayments(appDatabase(), BRISBANE_ID);
+    expect(recorded).toHaveLength(1);
+    // A member has removed the phone: the API takes a new request from it.
+    memberRemovesThePhone();
+    await act(async () => {
+      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+    });
+    await settle();
+    await tapTab('Settings');
+    await openLink(BRISBANE_LINK);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    const shown = alertsShown().length;
+
+    await send();
+
+    // The repayment stays, so it is nothing the copy would lose: no alert asks.
+    expect(alertsShown()).toHaveLength(shown);
+    await closeJoin();
+    memberApproves();
+    await comesBack();
+
+    await waitFor(() => expect(rowsWith(CODE_A, S)).toEqual([]));
+    expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined();
+    expect(await listRepayments(appDatabase(), BRISBANE_ID)).toEqual(recorded);
+    await tapTab('Groups');
+    await showGroup('Brisbane');
+    await waitFor(() =>
+      expect(repaymentRowTitles('Brisbane')).toEqual(['You paid Taylor']),
+    );
+  });
+
+  test('[SHARING-289.4] [LEDGER-265.1] keeps the store and kept stamp of an expense of a read-only copy that the snapshot brings back with the same ID, also when the store was removed, and asks nothing for it', async () => {
     const DINNER_ID = 'c0000000-0000-4000-8000-000000000002';
     const LUNCH_ID = 'c0000000-0000-4000-8000-000000000003';
     const dinner = (title: string, id = DINNER_ID) => ({
@@ -1700,7 +1753,7 @@ describe('SHARING-289.2', () => {
     });
   });
 
-  test('[SHARING-289.2] replaces an archived read-only copy too, and the group it joins is not archived', async () => {
+  test('[SHARING-289.4] replaces an archived read-only copy too, and the group it joins is not archived', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -1734,7 +1787,7 @@ describe('SHARING-289.2', () => {
     await expectMembers(JOINED);
   });
 
-  test("[SHARING-289.2] [SHARING-226.2] replaces the phone's own copy of the group with the snapshot once it is approved, and keeps it until then", async () => {
+  test("[SHARING-289.4] [SHARING-226.2] replaces the phone's own copy of the group with the snapshot once it is approved, and keeps it until then", async () => {
     const { own, ids } = await ownCopyAsks();
     expect(await members('Brisbane')).toEqual(ids);
 
@@ -1750,7 +1803,7 @@ describe('SHARING-289.2', () => {
     expect(JSON.stringify(everything())).not.toContain(ids.Casey);
   });
 
-  test('[SHARING-289.2] keeps the copy and the request when the snapshot cannot be written, and replaces the copy on Try Again once it can', async () => {
+  test('[SHARING-289.4] keeps the copy and the request when the snapshot cannot be written, and replaces the copy on Try Again once it can', async () => {
     const { own, ids } = await ownCopyAsks();
     memberApproves({ groupId: own });
     afterTheAnswerTo(isChunk, failWrites);
@@ -1769,7 +1822,7 @@ describe('SHARING-289.2', () => {
     expect(JSON.stringify(everything())).not.toContain(ids.Casey);
   });
 
-  test('[SHARING-289.2] keeps a read-only copy as it was when the request is declined', async () => {
+  test('[SHARING-289.4] keeps a read-only copy as it was when the request is declined', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -1826,7 +1879,7 @@ describe('SHARING-289.2', () => {
     };
   }
 
-  test('[SHARING-289.2] [SHARING-214.1] keeps a read-only copy as it was when the invite of its request is no longer valid', async () => {
+  test('[SHARING-289.4] [SHARING-214.1] keeps a read-only copy as it was when the invite of its request is no longer valid', async () => {
     const expectCopyAsItWas = await copyAsksAgain();
     await closeJoin();
 
@@ -1838,7 +1891,7 @@ describe('SHARING-289.2', () => {
     await expectCopyAsItWas();
   });
 
-  test('[SHARING-289.2] [SHARING-142.1] keeps a read-only copy as it was when its request is cancelled', async () => {
+  test('[SHARING-289.4] [SHARING-142.1] keeps a read-only copy as it was when its request is cancelled', async () => {
     const expectCopyAsItWas = await copyAsksAgain();
 
     await pressInJoin(CANCEL);

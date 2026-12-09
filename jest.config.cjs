@@ -60,6 +60,9 @@ module.exports = {
     // phone's database works out (ADR-0053).
     './apps/mobile/src/ledger/expense-list.ts': { branches: 100 },
     './apps/mobile/src/groups/group-amounts.ts': { branches: 100 },
+    // Repayments (ADR-0058): storing one and its place among a group's cards, and New Repayment.
+    './apps/mobile/src/ledger/repayments.ts': { branches: 84.09 },
+    './apps/mobile/src/ledger/repayment-form-screen.tsx': { branches: 94.54 },
     // Offline sync: what writes a shared ledger's changes as events and applies the
     // events received, in the sync capability and in the capabilities whose tables it changes.
     './apps/mobile/src/sync/apply.ts': { branches: 100 },
@@ -79,7 +82,7 @@ module.exports = {
     // Possible duplicates (ADR-0035): the pairing rule, the ledger read and save, and the card.
     './packages/domain/src/sync/duplicates.ts': { branches: 91.66 },
     './apps/mobile/src/sync/duplicates.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expense-card.tsx': { branches: 89.47 },
+    './apps/mobile/src/ledger/expense-card.tsx': { branches: 90.47 },
     // The phone's sync with the API (ADR-0027): the loop, what its requests share, its
     // tables, the check of unsent stamps, and what starts a sync and shows its notices.
     // Measured with the tests against the API (`*-api.test.*`), which need Docker.

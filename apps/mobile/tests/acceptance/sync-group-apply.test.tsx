@@ -160,7 +160,7 @@ test('[SYNC-36.4] lists a member another phone added, with no user ID, in Member
   ]);
 });
 
-test('[SYNC-36.4] [GROUPS-71.1] lists a member another phone added in Balances that is open, settled up', async () => {
+test('[SYNC-36.4] [GROUPS-71.2] lists a member another phone added in Balances that is open, settled up', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
