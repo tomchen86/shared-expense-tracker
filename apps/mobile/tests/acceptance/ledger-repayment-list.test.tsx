@@ -431,7 +431,7 @@ test('[LEDGER-351.1] hides repayment rows while a filter is on, counts only expe
     expect(repaymentRowTitles('Brisbane')).toEqual(['Casey paid you']),
   );
 
-  await choose('Brisbane', 'Currency', 'USD');
+  await choose('Brisbane', 'Paid by', 'You');
 
   await waitFor(() => expect(repaymentRowsOn('Brisbane')).toHaveLength(0));
   expect(groupCardTitles('Brisbane')).toEqual(['Dinner']);
@@ -460,7 +460,7 @@ test('[LEDGER-351.1] hides repayment rows during a search, whatever is searched 
 test('[LEDGER-351.1] shows the repayment rows again once the filters are cleared', async () => {
   await startWithDinner();
   await repay({ from: 'Casey', to: YOU, amount: '20' });
-  await choose('Brisbane', 'Currency', 'USD');
+  await choose('Brisbane', 'Paid by', 'You');
   await waitFor(() => expect(capsuleRow(brisbane())).toBeDefined());
 
   await clearInFilters('Brisbane');
@@ -936,6 +936,7 @@ test('[GROUPS-181.1] does not say Everyone is settled up when the nets of two cu
 test('[GROUPS-181.1] counts a former member who still owes', async () => {
   await startWithDinner();
   await repay({ from: 'Casey', to: YOU, amount: '20' });
+  await goBackFrom('Brisbane');
   await removeFromGroup('Brisbane', 'Blake');
   await showGroup('Brisbane');
   await openBalances('Brisbane');

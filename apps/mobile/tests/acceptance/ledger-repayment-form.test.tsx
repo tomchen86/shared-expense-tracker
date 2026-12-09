@@ -394,6 +394,7 @@ test('[LEDGER-341.1] keeps listing a former member whom only a repayment names',
     to: 'Casey',
     amount: '5',
   });
+  await goBackFrom('Brisbane');
   await removeFromGroup('Brisbane', 'Blake');
 
   await openNewRepayment('Brisbane');
