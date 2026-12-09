@@ -73,7 +73,7 @@ name: "[LEDGER-68.2] [GROUPS-64.1] [LEDGER-46.2] [LEDGER-48.3] [LEDGER-49.2] [LE
 - waitForAnimationToEnd
 - assertVisible: Paid by, Casey
 - assertVisible: Dinner
-# Split between opens with every member of the group chosen (LEDGER-50.3).
+# Split between opens with every member of the group chosen (LEDGER-50.4).
 - tapOn: Split between, Everyone
 - waitForAnimationToEnd
 - assertVisible:

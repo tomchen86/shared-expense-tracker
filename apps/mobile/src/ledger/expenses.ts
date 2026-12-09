@@ -31,10 +31,10 @@ import { revealPlacedExpense } from './list-filter-storage';
 import { paysInFull } from './payer-amounts';
 import {
   SPLIT_COLUMNS,
+  deleteSplit,
   expenseSplit,
   sameShares,
   splitShares,
-  wayOf,
   writeSplit,
   type ExpenseSplit,
   type SplitBy,
@@ -230,7 +230,7 @@ export async function readExpense(
 }
 
 /**
- * The expense as Edit Expense opens with it, the way it has (LEDGER-287.1) and, for a shared
+ * The expense as Edit Expense opens with it, the way it has (LEDGER-287.2) and, for a shared
  * ledger's expense, the units its record holds then. One statement reads them all, so no
  * event is applied between them: a save bases on these stamps (SYNC-23.4).
  */
@@ -242,7 +242,7 @@ export async function readExpenseToEdit(
       expense: Expense;
       units?: ExpenseUnits;
       split?: ExpenseSplit;
-      /** `moneyReplacements` of the expense as this read found its money (LEDGER-56.5). */
+      /** `moneyReplacements` of the expense as this read found its money (LEDGER-56.6). */
       replaced: number;
     }
   | undefined
@@ -280,7 +280,7 @@ export interface CardSelection {
   where: string;
   parameters: readonly SqlValue[];
   orderBy?: string;
-  /** Also read the way each expense has (LEDGER-287.1), which the details show. */
+  /** Also read the way each expense has (LEDGER-287.2), which the details show. */
   split?: boolean;
 }
 
@@ -488,7 +488,7 @@ export class ReadOnlyCopyError extends Error {}
 
 // How often each expense's money unit took another value than the one its form saved,
 // since the app started: a form reads it when it opens and again when it saves
-// (LEDGER-56.5). ponytail: in memory, one number per replaced expense; a form does not
+// (LEDGER-56.6). ponytail: in memory, one number per replaced expense; a form does not
 // outlive the app either.
 const replacements = new Map<string, number>();
 export const moneyReplacements = (expenseId: string) =>
@@ -500,15 +500,13 @@ export const moneyReplacements = (expenseId: string) =>
  */
 export async function forgetWay(transaction: SqlExecutor, expenseId: string) {
   replacements.set(expenseId, moneyReplacements(expenseId) + 1);
-  await transaction.run('DELETE FROM expense_splits WHERE expenseId = ?', [
-    expenseId,
-  ]);
+  await deleteSplit(transaction, expenseId);
 }
 
 /**
  * Write the expense and its ordered allocations, keeping an existing expense's rowid. The way
  * the phone stores for an existing expense goes when this gives its money another value
- * (LEDGER-288.2); a save by the form stores its own way afterwards (LEDGER-56.5).
+ * (LEDGER-288.2); a save by the form stores its own way afterwards (LEDGER-56.6).
  */
 export async function writeExpenseRows(
   transaction: SqlExecutor,
@@ -637,7 +635,7 @@ export async function saveExpense(
       );
       const locked =
         existing?.spaceId === spaceId &&
-        // A stored payment of 0 makes nobody a payer (LEDGER-55.3, LEDGER-60.3).
+        // A stored payment of 0 makes nobody a payer (LEDGER-55.4, LEDGER-60.4).
         [
           ...existing.payments.filter((payment) => payment.amountMinor !== 0),
           ...existing.shares,
@@ -693,7 +691,7 @@ export async function saveExpense(
     };
     const units: Partial<SyncUnits['expense']> = expenseSyncValues(expense);
     // Whether the stored money is this save's, or was never replaced while the form was
-    // open: not even by a value that came back to the opened one (LEDGER-56.5).
+    // open: not even by a value that came back to the opened one (LEDGER-56.6).
     let ownMoney = true;
     if (existing && since) {
       // Not changed on the form: whether the expense is in the trash, the category it left
@@ -705,7 +703,7 @@ export async function saveExpense(
         // A stored payment of 0 is no payer on the form. When the form's money differs
         // from the stored money only in those, it has not changed, and the stored money
         // stays; once anything else of it changed, the payments are written without
-        // them, on the phone and in the event alike (LEDGER-56.5).
+        // them, on the phone and in the event alike (LEDGER-56.6).
         const stored = { ...units.money!, payments: before!.payments };
         if (
           sameShares(
@@ -759,17 +757,17 @@ export async function saveExpense(
     )
       throw new Error('Member not found');
     await writeExpenseRows(transaction, expense, !!existing);
-    // The form's way, when the shares now stored are the ones it gave (LEDGER-56.5): not
+    // The form's way, when the shares now stored are the ones it gave (LEDGER-56.6): not
     // while the form had none, nor while the stored money was replaced since the form
     // opened and this save left it as it was, even with the same shares (LEDGER-288.2).
-    const way = split && wayOf(split);
+    const hasWay = split && !('shares' in split);
     if (
-      way &&
+      hasWay &&
       ownMoney &&
       allocations &&
       sameShares(expense.shares, allocations)
     )
-      await writeSplit(transaction, id, way, split);
+      await writeSplit(transaction, id, split);
     // The store is a unit of its own (SYNC-22.2, SYNC-23.4). An edit writes the form's store
     // when it differs from the one the expense had when the form opened, based on the stamp
     // the record's unit had then; an expense new to the ledger carries the store it holds.

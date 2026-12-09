@@ -20,7 +20,7 @@ import { useDisplayLocale } from '../ui/use-display-locale';
 import { participantName } from './expense-card';
 import { formatExpenseDate } from './format-date';
 import { DuplicateBlock, ReviewBlock } from './review-block';
-import { WAY_NAMES } from './split';
+import { LEFT_OVER_NAMES, WAY_NAMES, type ExpenseSplit } from './split';
 import { StoreCard } from './store-field';
 import {
   useExpenseAndDuplicate,
@@ -320,6 +320,16 @@ export function ExpenseScreen({
                           />
                         );
                       })}
+                      {amountRows(
+                        expense,
+                        expense.split,
+                        (participant) =>
+                          participantName(expense, participant, userId),
+                        (amountMinor) =>
+                          formatCurrency(amountMinor, expense.currency, locale),
+                      ).map(([label, value], index) => (
+                        <DetailRow key={index} label={label} value={value} />
+                      ))}
                     </GroupedSection>
                   </>
                 )}
@@ -372,6 +382,44 @@ function CategoryTag({ color, name }: { color: string; name: string }) {
       <Text style={[styles.tagName, { color: colors.text }]}>{name}</Text>
     </View>
   );
+}
+
+/**
+ * The rows HOW IT WAS SPLIT has under Split for a split By amount (LEDGER-66.5): each stored
+ * amount, then, while the amounts leave some of the expense's amount, what is left over
+ * with its way and the people who share it, when not everyone does, or each sharer's
+ * percentage of it.
+ */
+function amountRows(
+  expense: { amountMinor: number; shares: { participant: string }[] },
+  { byAmount }: ExpenseSplit,
+  name: (participant: string) => string,
+  money: (amountMinor: number) => string,
+): string[][] {
+  if (!byAmount) return [];
+  const sharers = expense.shares.map((share) => share.participant);
+  const left =
+    expense.amountMinor -
+    byAmount.amounts.reduce((sum, amount) => sum + amount, 0);
+  return [
+    ...sharers.flatMap((id, index) =>
+      byAmount.amounts[index]
+        ? [[name(id), money(byAmount.amounts[index])]]
+        : [],
+    ),
+    ...(left > 0
+      ? [
+          [`Left over ${money(left)}`, LEFT_OVER_NAMES[byAmount.leftOver]],
+          ...(byAmount.between
+            ? [['Between', byAmount.between.map(name).join(', ')]]
+            : []),
+          ...(byAmount.percentages ?? []).map((percentage, index) => [
+            name(sharers[index]),
+            `${percentage}%`,
+          ]),
+        ]
+      : []),
+  ];
 }
 
 export function DetailRow({ label, value }: { label: string; value: string }) {

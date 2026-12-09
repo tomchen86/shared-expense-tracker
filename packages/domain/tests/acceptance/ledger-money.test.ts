@@ -5,6 +5,7 @@ import {
   parseAmount,
   splitByPercentage,
   splitEvenly,
+  splitInProportion,
   toLocalDate,
 } from '../../src';
 
@@ -358,6 +359,229 @@ test('[LEDGER-281.1] takes percentages that add up to 100, which a rejected spli
     shares(['A'], [1000]),
   );
 });
+
+const weights = (pairs: [string, number][]) =>
+  pairs.map(([participant, weight]) => ({ participant, weight }));
+
+test.each<[number, [string, number][], number[]]>([
+  // Divides evenly.
+  [
+    8001,
+    [
+      ['A', 2000],
+      ['B', 1000],
+    ],
+    [5334, 2667],
+  ],
+  [
+    1000,
+    [
+      ['A', 3000],
+      ['B', 1000],
+    ],
+    [750, 250],
+  ],
+  // The unit left goes to the largest remainder: not to the first, nor to the largest weight.
+  [
+    8501,
+    [
+      ['A', 1000],
+      ['B', 500],
+    ],
+    [5667, 2834],
+  ],
+  [
+    1,
+    [
+      ['A', 1],
+      ['B', 2],
+    ],
+    [0, 1],
+  ],
+  // Equal remainders: in the participants' order.
+  [
+    1,
+    [
+      ['A', 1],
+      ['B', 1],
+    ],
+    [1, 0],
+  ],
+  [
+    1,
+    [
+      ['B', 1],
+      ['A', 1],
+    ],
+    [1, 0],
+  ],
+  // Equal remainders: whatever the weights.
+  [
+    2,
+    [
+      ['A', 1],
+      ['B', 3],
+    ],
+    [1, 1],
+  ],
+  // More than one unit left.
+  [
+    11,
+    [
+      ['A', 1],
+      ['B', 1],
+      ['C', 1],
+      ['D', 1],
+    ],
+    [3, 3, 3, 2],
+  ],
+  [
+    3,
+    [
+      ['A', 5],
+      ['B', 5],
+      ['C', 5],
+      ['D', 5],
+    ],
+    [1, 1, 1, 0],
+  ],
+  // A weight of 0 stays in the result.
+  [
+    1000,
+    [
+      ['A', 3000],
+      ['B', 0],
+      ['C', 1000],
+    ],
+    [750, 0, 250],
+  ],
+  // One participant.
+  [1, [['A', LIMIT]], [1]],
+  // Products past 9,007,199,254,740,991, which floating point cannot hold exactly.
+  [
+    999_999_999_997,
+    [
+      ['A', 999_999_999_998],
+      ['B', 1],
+    ],
+    [999_999_999_996, 1],
+  ],
+  [
+    999_999_999_990,
+    [
+      ['A', 499_999_999_999],
+      ['B', 500_000_000_000],
+    ],
+    [499_999_999_995, 499_999_999_995],
+  ],
+  // The remainders are 292,793,973,426 and 292,797,020,784, so the unit left is B's. In
+  // floating point A's comes out as the larger one, and the unit goes to A.
+  [
+    514_995_135_314,
+    [
+      ['A', 179_021_469_984],
+      ['B', 406_569_524_226],
+    ],
+    [157_439_556_055, 357_555_579_259],
+  ],
+])(
+  '[LEDGER-289.1] splits %i in proportion to the weights %j',
+  (amountMinor, pairs, amounts) => {
+    expect(splitInProportion(amountMinor, weights(pairs))).toEqual(
+      shares(
+        pairs.map(([participant]) => participant),
+        amounts,
+      ),
+    );
+  },
+);
+
+test.each<[number, [string, number][]]>([
+  // Weights that are all 0.
+  [
+    1000,
+    [
+      ['A', 0],
+      ['B', 0],
+    ],
+  ],
+  // A weight that is no whole number from 0 to the limit.
+  [
+    1000,
+    [
+      ['A', 1.5],
+      ['B', 1],
+    ],
+  ],
+  [
+    1000,
+    [
+      ['A', -1],
+      ['B', 2],
+    ],
+  ],
+  [1000, [['A', 1_000_000_000_000]]],
+  // Weights that add up to more than the limit.
+  [
+    1000,
+    [
+      ['A', LIMIT],
+      ['B', 1],
+    ],
+  ],
+  [1000, []],
+  [
+    1000,
+    [
+      ['A', 1],
+      ['A', 1],
+    ],
+  ],
+  [
+    0,
+    [
+      ['A', 1],
+      ['B', 1],
+    ],
+  ],
+  [
+    -1000,
+    [
+      ['A', 1],
+      ['B', 1],
+    ],
+  ],
+  [
+    12.5,
+    [
+      ['A', 1],
+      ['B', 1],
+    ],
+  ],
+  [
+    1_000_000_000_000,
+    [
+      ['A', 1],
+      ['B', 1],
+    ],
+  ],
+])(
+  '[LEDGER-290.1] rejects splitting %p in proportion to the weights %j',
+  (amountMinor, pairs) => {
+    // A split it takes, which a rejected one is told from: weights adding up to the limit.
+    expect(
+      splitInProportion(
+        1000,
+        weights([
+          ['A', LIMIT - 1],
+          ['B', 1],
+        ]),
+      ),
+    ).toEqual(shares(['A', 'B'], [1000, 0]));
+
+    expect(splitInProportion(amountMinor, weights(pairs))).toBeUndefined();
+  },
+);
 
 test.each<[string, string, string]>([
   ['Australia/Sydney', '2025-01-01T13:30:00Z', '2025-01-02'],
