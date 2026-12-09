@@ -56,14 +56,19 @@ import {
   typeName,
 } from './groups-app';
 import {
+  IOS_CARD,
   allowWrites,
+  cardLook,
   colorsInBoth,
+  cornersUnlikeTheCard,
   failWrites,
   failWritesAfter,
   fakePhoneAppearance,
   fakeReduceTransparency,
   fixedColors,
   holdWrites,
+  outline,
+  sectionOf,
   settle,
   switchPhoneTo,
   textsWithoutColor,
@@ -856,6 +861,22 @@ test('[SHELL-34.1] uses colors that follow the appearance on the Groups list and
 
   expect(colorsInBoth(light.colors, dark.colors)).toEqual([]);
   expect([...light.uncolored, ...dark.uncolored]).toEqual([]);
+});
+
+test('[SHELL-74.1] draws each group card opaque on the grouped page, with 26-pt continuous corners on the card and on the layers it swipes with, and no blur, glass or shadow', async () => {
+  await startWithName();
+  await createGroup('Brisbane');
+  await createGroup('Tokyo');
+
+  const [first, second] = cards();
+  for (const [shown, other] of [
+    [first, second],
+    [second, first],
+  ]) {
+    const look = cardLook(shown, sectionOf(shown, other));
+    expect(outline(look)).toEqual(IOS_CARD);
+    expect(cornersUnlikeTheCard(look)).toEqual([]);
+  }
 });
 
 test('[SHELL-36.1] adds no blur or glass of its own to the Groups list or New Group while Reduce Transparency is on', async () => {

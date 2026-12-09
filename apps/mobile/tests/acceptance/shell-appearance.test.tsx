@@ -2,20 +2,23 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { Appearance } from 'react-native';
-import { screen } from '@testing-library/react-native';
+import { screen, within } from '@testing-library/react-native';
 import type { Database } from '../../src/storage';
-import { openApp, startApp } from './shell-tabs-app';
+import { openApp, startApp, tab, tapTab } from './shell-tabs-app';
 import {
+  IOS_CARD,
   allowWrites,
   answerReduceTransparency,
   appAppearance,
+  cardLook,
   changeReduceTransparency,
   fakePhoneAppearance,
   fakeReduceTransparency,
   inOrder,
+  outline,
   reduceTransparencyQuestions,
   sectionsNotOpaque,
-  sectionsWithoutBlur,
+  settingsSections,
   settle,
   switchPhoneTo,
   testColorsFollowTheAppearance,
@@ -104,51 +107,58 @@ testColorsFollowTheAppearance((open) => {
   mockOpen = open;
 });
 
-test('[SHELL-35.1] puts blur behind the PROFILE and APP sections while Reduce Transparency is off', async () => {
-  await startApp('/settings');
-
-  expect(sectionsWithoutBlur()).toEqual([]);
-});
+/** The + button's own glass on the Expenses root: none, or the glass it floats in. */
+const addButtonGlass = () =>
+  translucentViews(
+    within(tab('Expenses')).getByRole('button', { name: 'Add expense' }),
+  ).length;
 
 test('[SHELL-36.1] adds no blur or glass of its own while Reduce Transparency is on', async () => {
   fakeReduceTransparency(true);
-  await startApp('/settings');
+  await startApp('/');
+  expect(translucentViews()).toHaveLength(0);
+
+  await tapTab('Settings');
 
   expect(translucentViews()).toHaveLength(0);
   expect(sectionsNotOpaque()).toEqual([]);
 });
 
-test('[SHELL-36.1] makes the sections opaque as soon as Reduce Transparency is turned on', async () => {
-  await startApp('/settings');
-  expect(sectionsWithoutBlur()).toEqual([]);
+test('[SHELL-36.1] takes the glass off the + button as soon as Reduce Transparency is turned on', async () => {
+  await startApp('/');
+  expect(addButtonGlass()).toBeGreaterThan(0);
 
   await changeReduceTransparency(true);
 
+  expect(addButtonGlass()).toBe(0);
   expect(translucentViews()).toHaveLength(0);
-  expect(sectionsNotOpaque()).toEqual([]);
 });
 
-test('[SHELL-36.1] brings the blur back as soon as Reduce Transparency is turned off', async () => {
+test('[SHELL-36.1] brings the glass back to the + button as soon as Reduce Transparency is turned off', async () => {
   fakeReduceTransparency(true);
-  await startApp('/settings');
+  await startApp('/');
+  expect(addButtonGlass()).toBe(0);
 
   await changeReduceTransparency(false);
 
-  expect(sectionsWithoutBlur()).toEqual([]);
+  expect(addButtonGlass()).toBeGreaterThan(0);
 });
 
 test('[SHELL-36.1] asks iOS about Reduce Transparency only once', async () => {
-  await startApp('/settings');
+  await startApp('/');
   await changeReduceTransparency(true);
   await changeReduceTransparency(false);
 
-  expect(sectionsWithoutBlur()).toEqual([]);
+  expect(addButtonGlass()).toBeGreaterThan(0);
   expect(reduceTransparencyQuestions()).toBe(1);
 });
 
 test('[SHELL-37.1] treats Reduce Transparency as on when iOS cannot answer', async () => {
   fakeReduceTransparency('error');
-  await startApp('/settings');
+  await startApp('/');
+  expect(addButtonGlass()).toBe(0);
+
+  await tapTab('Settings');
 
   expect(screen.getByText('PROFILE')).toBeOnTheScreen();
   expect(translucentViews()).toHaveLength(0);
@@ -157,9 +167,30 @@ test('[SHELL-37.1] treats Reduce Transparency as on when iOS cannot answer', asy
 
 test('[SHELL-37.1] follows iOS once it reports Reduce Transparency is off', async () => {
   fakeReduceTransparency('error');
-  await startApp('/settings');
+  await startApp('/');
 
   await changeReduceTransparency(false);
 
-  expect(sectionsWithoutBlur()).toEqual([]);
+  expect(addButtonGlass()).toBeGreaterThan(0);
 });
+
+test.each([
+  ['off', false],
+  ['on', true],
+])(
+  '[SHELL-74.1] draws the PROFILE and APP sections opaque on the grouped page, with 26-pt continuous corners and no blur, glass or shadow, while Reduce Transparency is %s',
+  async (_state, reduced) => {
+    fakeReduceTransparency(reduced);
+    await startApp('/settings');
+
+    expect(
+      settingsSections().map(({ name, marker, section }) => [
+        name,
+        outline(cardLook(marker, section)),
+      ]),
+    ).toEqual([
+      ['PROFILE', IOS_CARD],
+      ['APP', IOS_CARD],
+    ]);
+  },
+);

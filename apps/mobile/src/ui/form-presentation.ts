@@ -6,7 +6,10 @@ export const formPresentation = {
 
 export const formScrollInsetAdjustment = 'automatic' as const;
 
-export const sheetLayout = undefined;
-
 /** Android's sheets are full screens with the header above their content. */
 export const contentUnderSheetTitle = false;
+
+/** Nothing runs under Android's header, so nothing makes room for it. */
+export function TitleSpace() {
+  return null;
+}

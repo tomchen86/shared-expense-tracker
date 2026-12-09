@@ -1,15 +1,13 @@
 import { Stack } from 'expo-router';
-import {
-  formPresentation,
-  sheetLayout,
-} from '../../../src/ui/form-presentation';
+import { formPresentation } from '../../../src/ui/form-presentation';
+import { sheetScreenLayout } from '../../../src/ui/in-sheet';
 
 export const unstable_settings = { anchor: 'index' };
 
 export default function SettingsLayout() {
   return (
     <Stack
-      screenLayout={sheetLayout}
+      screenLayout={sheetScreenLayout}
       screenOptions={{
         headerBackButtonDisplayMode: 'minimal',
         headerBackTitle: 'Back',

@@ -15,6 +15,7 @@ import { categoryExpenseCounts } from '../ledger/expenses';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
 import { useSyncedFocusEffect } from '../sync/use-synced-focus-effect';
 import { HeaderActions } from '../ui/header-actions';
+import { OpaqueSection } from '../ui/grouped-section';
 import { SwipeScrollView } from '../ui/swipe-action';
 import { useThemeColors } from '../ui/theme';
 import { useSheetScroll } from '../ui/use-sheet-scroll';
@@ -412,9 +413,7 @@ export function ManageCategoriesScreen({
               </Pressable>
             )}
           </View>
-          <View style={[styles.section, { backgroundColor: colors.surface }]}>
-            {rows(activeCategories)}
-          </View>
+          <OpaqueSection>{rows(activeCategories)}</OpaqueSection>
           {archivedCategories.length > 0 && (
             <View
               style={[styles.archived, { backgroundColor: colors.background }]}
@@ -425,11 +424,7 @@ export function ManageCategoriesScreen({
               >
                 ARCHIVED
               </Text>
-              <View
-                style={[styles.section, { backgroundColor: colors.surface }]}
-              >
-                {rows(archivedCategories)}
-              </View>
+              <OpaqueSection>{rows(archivedCategories)}</OpaqueSection>
               <Text style={[styles.footer, { color: colors.textMuted }]}>
                 Archived categories remain on historical expenses and in
                 Insights.
