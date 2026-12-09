@@ -181,7 +181,7 @@ test('[SYNC-11.1] leaves the record and the event it was given as they were', ()
   });
 });
 
-test('[SYNC-12.1] the later money replaces the amount, payments and shares together', () => {
+test('[SYNC-12.2] the later money replaces the amount, payments and shares together', () => {
   const amount = dinnerChange(at(2000, 0, 'phone-a'), { money: TEN_THOUSAND });
   const split = dinnerChange(at(3000, 0, 'phone-b'), { money: TWO_WAYS });
 
@@ -193,7 +193,7 @@ test('[SYNC-12.1] the later money replaces the amount, payments and shares toget
   }
 });
 
-test('[SYNC-12.1] an earlier amount is not paired with a later payer', () => {
+test('[SYNC-12.2] an earlier amount is not paired with a later payer', () => {
   const taylorPaid = money({ payments: [share('taylor', 10001)] });
   const payer = dinnerChange(at(3000, 0, 'phone-a'), { money: taylorPaid });
   const amount = dinnerChange(at(2000, 0, 'phone-b'), {
@@ -216,7 +216,7 @@ test('[SYNC-12.1] an earlier amount is not paired with a later payer', () => {
   }
 });
 
-test('[SYNC-12.1] money changed on one phone and the title on another are both kept', () => {
+test('[SYNC-12.2] money changed on one phone and the title on another are both kept', () => {
   const amount = dinnerChange(at(2000, 0, 'phone-a'), { money: TEN_THOUSAND });
   const title = dinnerChange(at(3000, 0, 'phone-b'), { title: 'Supper' });
 
@@ -332,7 +332,7 @@ const overrides = (content: unknown, mine = yours()) =>
 const bobs = (stamp: SyncStamp, base?: SyncStamp, value = lunchMoney(350)) =>
   lunchChange(stamp, { money: value }, base);
 
-test('[SYNC-14.1] a later money change made without seeing yours overrode it, however often it is asked', () => {
+test('[SYNC-14.2] a later money change made without seeing yours overrode it, however often it is asked', () => {
   const event = bobs(BOBS, LUNCH_CREATED);
 
   expect(overrides(event)).toBe(true);
@@ -353,7 +353,7 @@ test.each<[string, unknown]>([
       LUNCH_CREATED,
     ),
   ],
-])('[SYNC-14.1] a money change %s overrode yours', (_case, event) => {
+])('[SYNC-14.2] a money change %s overrode yours', (_case, event) => {
   expect(overrides(event)).toBe(true);
 });
 
@@ -366,11 +366,11 @@ test.each<[string, unknown]>([
   ['stamped earlier than yours', bobs(at(4000, 0, 'phone-bob'), LUNCH_CREATED)],
   ['that is your own event', bobs(YOURS, LUNCH_CREATED, lunchMoney(320))],
   ['stamped exactly like yours, with other money', bobs(YOURS, LUNCH_CREATED)],
-])('[SYNC-14.1] a money change %s did not override it', (_case, event) => {
+])('[SYNC-14.2] a money change %s did not override it', (_case, event) => {
   expect(overrides(event)).toBe(false);
 });
 
-test('[SYNC-14.1] a third phone changing the money first does not hide that yours was overridden', () => {
+test('[SYNC-14.2] a third phone changing the money first does not hide that yours was overridden', () => {
   const carols = bobs(at(5500, 0, 'phone-carol'), YOURS, lunchMoney(330));
   const bobsEvent = bobs(BOBS, LUNCH_CREATED);
   const onYourPhone = merged([
@@ -389,7 +389,7 @@ test('[SYNC-14.1] a third phone changing the money first does not hide that your
   }
 });
 
-test('[SYNC-14.1] a change to exactly the same money did not override yours', () => {
+test('[SYNC-14.2] a change to exactly the same money did not override yours', () => {
   expect(overrides(bobs(BOBS, LUNCH_CREATED), yours(lunchMoney(350)))).toBe(
     false,
   );
@@ -404,7 +404,7 @@ test.each<[string, SyncMoney]>([
     { ...lunchMoney(350), shares: [share('you', 176), share('bob', 174)] },
   ],
 ])(
-  '[SYNC-14.1] a change to the same amount overrode yours when %s',
+  '[SYNC-14.2] a change to the same amount overrode yours when %s',
   (_case, bobsMoney) => {
     expect(
       overrides(bobs(BOBS, LUNCH_CREATED, bobsMoney), yours(lunchMoney(350))),
@@ -418,7 +418,7 @@ test.each<[string, unknown]>([
     lunchChange(BOBS, { title: 'Late lunch' }, LUNCH_CREATED),
   ],
   ['deletes the expense', deletion('expense', 'lunch', BOBS)],
-])('[SYNC-14.1] an event that %s did not override yours', (_case, event) => {
+])('[SYNC-14.2] an event that %s did not override yours', (_case, event) => {
   expect(overrides(event)).toBe(false);
 });
 
@@ -504,7 +504,7 @@ test('[SYNC-15.1] the next change is stamped after the event just merged', () =>
   );
 });
 
-test('[SYNC-16.1] a record with every unit shows the value each unit holds now', () => {
+test('[SYNC-16.2] a record with every unit shows the value each unit holds now', () => {
   const record = merged(
     [dinnerChange(at(2000), { title: 'Supper' })],
     dinner(),
@@ -514,7 +514,7 @@ test('[SYNC-16.1] a record with every unit shows the value each unit holds now',
   expect(syncRecordValues(record)).toEqual({ ...DINNER, title: 'Supper' });
 });
 
-test('[SYNC-16.1] a record that only got a later change shows nothing until its first event arrives', () => {
+test('[SYNC-16.2] a record that only got a later change shows nothing until its first event arrives', () => {
   const early = merged([
     dinnerChange(at(2000, 0, 'phone-b'), { title: 'Supper' }),
   ]);
@@ -526,13 +526,13 @@ test('[SYNC-16.1] a record that only got a later change shows nothing until its 
   });
 });
 
-test('[SYNC-16.1] a deleted record shows nothing', () => {
+test('[SYNC-16.2] a deleted record shows nothing', () => {
   const gone = merged([deletion('expense', 'dinner', at(2000))], dinner());
 
   expect(syncRecordValues(gone)).toBeUndefined();
 });
 
-test('[SYNC-16.1] a category shows nothing until it has its name, color and archived mark', () => {
+test('[SYNC-16.2] a category shows nothing until it has its name, color and archived mark', () => {
   const partial = merged([
     change('category', 'cat-fuel', CREATED, { name: 'Fuel', color: '#1E88E5' }),
   ]);
@@ -545,7 +545,7 @@ test('[SYNC-16.1] a category shows nothing until it has its name, color and arch
   expect(syncRecordValues(whole)).toEqual(FUEL_CATEGORY);
 });
 
-test('[SYNC-16.1] a member shows nothing until it has its name and removed mark', () => {
+test('[SYNC-16.2] a member shows nothing until it has its name and removed mark', () => {
   const partial = merged([
     change('member', 'blake', CREATED, { name: 'Blake' }),
   ]);
@@ -558,7 +558,7 @@ test('[SYNC-16.1] a member shows nothing until it has its name and removed mark'
   expect(syncRecordValues(whole)).toEqual({ name: 'Blake', removed: true });
 });
 
-test('[SYNC-16.1] a group shows its name', () => {
+test('[SYNC-16.2] a group shows its name', () => {
   const group = merged([
     change('group', 'brisbane', CREATED, { name: 'Brisbane' }),
   ]);
@@ -1163,7 +1163,7 @@ test.each<[string, string, string, unknown, unknown]>([
     '#43A047',
   ],
 ])(
-  '[SYNC-19.1] two events with one stamp leave %s',
+  '[SYNC-19.2] two events with one stamp leave %s',
   (_case, key, name, smaller, larger) => {
     const [type, id] = key.split('/');
     const record = merged([FIRST_EVENTS[key]]);
@@ -1181,7 +1181,7 @@ test.each<[string, string, string, unknown, unknown]>([
   },
 );
 
-test('[SYNC-19.1] three events with one stamp leave the largest value in all six orders', () => {
+test('[SYNC-19.2] three events with one stamp leave the largest value in all six orders', () => {
   const [supper, lateDinner, atEight] = [
     'Supper',
     'Late dinner',

@@ -6,6 +6,7 @@ import {
   nextSyncStamp,
   sameSyncUnitValue,
   type SyncEvent,
+  type SyncMoney,
   type SyncRecord,
   type SyncRecordType,
   type SyncStamp,
@@ -170,6 +171,15 @@ export async function storeSyncRecord(
   );
 }
 
+/**
+ * A money unit's value as the stored expense and the form hold it: without the split
+ * this phone keeps and does not show (SYNC-391.1, SYNC-392.1).
+ */
+export function moneyWithoutSplit(money: SyncMoney): SyncMoney {
+  const { amountMinor, currency, payments, shares } = money;
+  return { amountMinor, currency, payments, shares };
+}
+
 export function expenseSyncValues(expense: Expense): SyncUnits['expense'] {
   const { title, date, category, amountMinor, currency, payments, shares } =
     expense;
@@ -187,6 +197,21 @@ export function expenseSyncValues(expense: Expense): SyncUnits['expense'] {
 export type UnitBaseline<Values = Record<string, unknown>> = {
   [Name in keyof Values]?: { value: Values[Name]; stamp?: SyncStamp };
 };
+
+/**
+ * An expense's units as its stored row and its form hold them: the six without the store,
+ * the money without its split. A change to the others alone is no change to the stored
+ * expense, and none the form made (SYNC-390.1, SYNC-391.1, SYNC-392.1).
+ */
+export function storedExpenseUnits(
+  units: UnitBaseline<SyncUnits['expense']>,
+): UnitBaseline {
+  const { store, money, ...rest } = units;
+  void store;
+  return money
+    ? { ...rest, money: { ...money, value: moneyWithoutSplit(money.value) } }
+    : rest;
+}
 
 export function unstampedExpenseUnits(
   expense: Expense,

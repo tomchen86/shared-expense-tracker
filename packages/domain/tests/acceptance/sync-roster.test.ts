@@ -58,7 +58,7 @@ test.each<[string, unknown]>([
   expect(judge(content)).toEqual(VALID(content));
 });
 
-test('[SYNC-4.4] accepts a roster entry as a kind of record', () => {
+test('[SYNC-4.5] accepts a roster entry as a kind of record', () => {
   expect(judge(entry())).toEqual(VALID(entry()));
 });
 
@@ -81,7 +81,7 @@ test.each<[string, unknown]>([
       deleted: true,
     },
   ],
-])('[SYNC-4.4] refuses %s for its structure', (_case, content) => {
+])('[SYNC-4.5] refuses %s for its structure', (_case, content) => {
   // Otherwise every roster entry is refused, whatever it holds.
   expect(judge(entry())).toEqual(VALID(entry()));
 
@@ -289,7 +289,7 @@ test.each<[string, unknown[]]>([
     ],
   ],
   ['a roster entry that represents nobody', [rosterRecord(null)]],
-])('[SYNC-98.4] a snapshot with %s can be imported', (_case, records) => {
+])('[SYNC-98.5] a snapshot with %s can be imported', (_case, records) => {
   const content = snapshot(records);
 
   expect(checkSyncSnapshot(content)).toEqual({
@@ -330,7 +330,7 @@ test.each<[string, unknown]>([
   ],
   ['the same device twice', [rosterRecord(), rosterRecord()]],
 ])(
-  '[SYNC-98.4] refuses a snapshot whose roster entry has %s',
+  '[SYNC-98.5] refuses a snapshot whose roster entry has %s',
   (_case, wrong) => {
     // Otherwise every snapshot with a roster entry is refused.
     expect(checkSyncSnapshot(snapshot([rosterRecord()])).status).toBe('valid');

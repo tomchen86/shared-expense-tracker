@@ -6,7 +6,11 @@ import {
   type SyncMoney,
   type SyncRecord,
   type SyncRecordType,
+  type SyncRepaymentMoney,
+  type SyncRepaymentUnits,
+  type SyncSplit,
   type SyncStamp,
+  type SyncStore,
   type SyncUnits,
   type SyncVerdict,
 } from '../../src';
@@ -78,6 +82,137 @@ export function change<T extends SyncRecordType>(
     ) as Record<string, { value: unknown; base?: SyncStamp }>,
   };
 }
+
+/**
+ * What an event that changes units holds, for any record kind and any unit, also ones the
+ * rules refuse: `change` without its types.
+ */
+export function unitsEvent(
+  type: string,
+  id: string,
+  stamp: SyncStamp,
+  values: object,
+  base?: SyncStamp,
+) {
+  return {
+    version: 1,
+    stamp,
+    type,
+    id,
+    units: Object.fromEntries(
+      Object.entries(values).map(([name, value]) => [
+        name,
+        base ? { value, base } : { value },
+      ]),
+    ) as Record<string, { value: unknown; base?: SyncStamp }>,
+  };
+}
+
+/** The stamp of the first event of the repayment the spec's scenarios call Blake's. */
+export const REPAID = at(1000, 0, 'phone-b');
+
+export const REPAYMENT_MONEY: SyncRepaymentMoney = {
+  amountMinor: 5000,
+  currency: 'USD',
+  payer: 'blake',
+  receiver: 'casey',
+};
+
+/** The repayment the spec's scenarios call Blake's: its ID is `payback`. */
+export const REPAYMENT: SyncRepaymentUnits = {
+  date: '2025-03-20',
+  money: REPAYMENT_MONEY,
+  trashed: false,
+};
+
+/** The repayment's money with some of it changed. */
+export const repaid = (
+  changes: Partial<SyncRepaymentMoney>,
+): SyncRepaymentMoney => ({ ...REPAYMENT_MONEY, ...changes });
+
+/** The first event of Blake's repayment. */
+export const repaymentCreated = (id = 'payback', stamp: SyncStamp = REPAID) =>
+  unitsEvent('repayment', id, stamp, REPAYMENT);
+
+/** A change to Blake's repayment made on top of its first event. */
+export const repaymentChange = (
+  stamp: SyncStamp,
+  values: Partial<Record<keyof SyncRepaymentUnits, unknown>>,
+  base: SyncStamp = REPAID,
+) => unitsEvent('repayment', 'payback', stamp, values, base);
+
+/** What an event that permanently deletes a repayment holds. */
+export const repaymentDeletion = (stamp: SyncStamp, id = 'payback') => ({
+  version: 1,
+  stamp,
+  type: 'repayment',
+  id,
+  deleted: true,
+});
+
+/** The stores of the spec's scenarios. */
+export const STARBUCKS: NonNullable<SyncStore> = {
+  name: 'Starbucks Taipei 101',
+  address:
+    'No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110',
+  latitude: 25.033964,
+  longitude: 121.564468,
+};
+
+export const STALL: NonNullable<SyncStore> = {
+  name: 'Night market stall',
+  address: null,
+  latitude: null,
+  longitude: null,
+};
+
+/** A store with only a name, or with what is given. */
+export const store = (
+  name: string,
+  rest: Partial<NonNullable<SyncStore>> = {},
+): NonNullable<SyncStore> => ({ ...STALL, name, ...rest });
+
+/** An event that changes only Dinner's store; `value` may be anything, to try what the rules refuse. */
+export const storeChange = (
+  stamp: SyncStamp,
+  value: unknown,
+  base?: SyncStamp,
+) => unitsEvent('expense', 'dinner', stamp, { store: value }, base);
+
+const EVERYONE = ['blake', 'taylor', 'casey'];
+
+/** "Dinner 平均的分法". */
+export const EQUAL_SPLIT: SyncSplit = {
+  way: 'equally',
+  participants: EVERYONE,
+  rows: [],
+  rest: { kind: 'equally', participants: [] },
+};
+
+/** "Dinner 的品項". */
+export const ITEMS: SyncSplit = {
+  way: 'item',
+  participants: EVERYONE,
+  rows: [
+    { amountMinor: 4001, participants: [], name: 'Pizza' },
+    { amountMinor: 6000, participants: [], name: 'Drinks' },
+  ],
+  rest: { kind: 'equally', participants: [] },
+};
+
+/** Dinner's money with a split, which may be anything, to try what the rules refuse. */
+export const split = (value: unknown, changes: Partial<SyncMoney> = {}) => ({
+  ...DINNER_MONEY,
+  ...changes,
+  split: value,
+});
+
+/** An event that changes only Dinner's money, to one with the split given. */
+export const splitChange = (
+  stamp: SyncStamp,
+  value: unknown,
+  base?: SyncStamp,
+) => unitsEvent('expense', 'dinner', stamp, { money: split(value) }, base);
 
 /** What an event that permanently deletes a record holds. */
 export const deletion = (
