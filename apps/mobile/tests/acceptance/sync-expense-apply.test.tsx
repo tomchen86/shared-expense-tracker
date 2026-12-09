@@ -1318,7 +1318,7 @@ describe('GROUPS-175.2', () => {
   });
 });
 
-test('[LEDGER-241.1] [LEDGER-243.1] lists an expense another phone deleted on Deleted Expenses, and restores it from there with an event that takes it out of the trash', async () => {
+test('[LEDGER-241.2] [LEDGER-243.1] lists an expense another phone deleted on Deleted Expenses, and restores it from there with an event that takes it out of the trash', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const { dinner } = await dinnerLunchAndTaxi();

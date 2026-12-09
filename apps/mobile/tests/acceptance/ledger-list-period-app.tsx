@@ -119,7 +119,7 @@ export const pressNextPeriod = (root: HostView) =>
 
 // The total under the period row
 
-/** The buttons of the list in `root` that open Insights: its total (LEDGER-35.6, GROUPS-68.8). */
+/** The buttons of the list in `root` that open Insights: its total (LEDGER-35.6, GROUPS-68.9). */
 export const totalButtons = (root: HostView) =>
   ownButtons(root).filter(
     (button) => button.props.accessibilityHint === 'Opens Insights',

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-群組：Groups 分頁根畫面上的群組列表、建立群組的 New Group、每個群組的畫面，以及從群組的畫面打開的 Members、Rename Member 和 Rename Group，群組的封存和還原、Settings 分頁上列出封存群組的 Archived Groups，還有存在本機資料裡的群組和成員（ADR-0006）。每個群組有一個群組 ID、一個名稱和成員；每位成員有一個成員 ID 和一個名稱，你在群組裡的成員另外有使用者 ID，從 Members 加入的成員沒有使用者 ID。你是這支手機的本機身分：你的使用者 ID、個人空間 ID、個人 participant ID 和名字都在本機身分裡（shell）。存過名字是指名字不是空字串。你在群組裡的成員，是使用者 ID 等於你的使用者 ID 的那位成員；群組裡其他的成員是別人。前成員是被移出群組、還沒加回來的人；群組的成員只算現在的成員，不算前成員。共同帳本是在這支手機上已經變成共同帳本的群組（sync）。兩個成員名稱去掉頭尾空白並轉成小寫（JavaScript 的 `toLowerCase()`，不依裝置的語言設定）後相同，就是同名。New Group 是建立群組的表單。建立中是指 New Group 開始把群組寫入本機資料之後，存好或存不進去之前。Rename Member 和 Rename Group 是名稱表單；Members 的名稱欄位是在 Members 按「Add Member」後出現、用來加入成員的欄位（GROUPS-29.2）；Members 的成員清單是成員那幾列，加上最後的「Add Member」或名稱欄位，和清單下面關於人數上限的那句話（GROUPS-105.1）；「Invite with Link」在成員清單的上面，自成一區，不是清單的一列（GROUPS-106.1），它打開的 Invite 見 sharing；手機上的申請是這支手機用邀請連結申請加入別人的群組的申請，六種狀態的都算（sharing），申請的卡片是 Groups 根畫面上替它顯示的卡片（GROUPS-108.2）；收到的申請是別的手機申請加入這支手機上的共同帳本、這支手機讀得懂的申請（sharing 的 SHARING-190.2、SHARING-191.2），其中要接手的申請是要接手一位已經有手機的成員的（sharing 的 SHARING-191.2），它們顯示在群組的畫面上的按鈕（GROUPS-130.2）和 Members 的申請那一區（GROUPS-131.2），點了跳出申請的選單（GROUPS-132.2）；有手機的成員是共同帳本裡存著使用者 ID 的成員，或名冊裡有別支手機的紀錄代表的成員，不看那筆紀錄的使用者 ID（sync 的 SYNC-251.2、sharing 的 SHARING-95.2）：你在裡面的成員一定是，別支手機用你的使用者 ID 代表的成員也是，雖然他沒有存著使用者 ID；儲存中是指名稱表單或 Members 的名稱欄位開始寫入本機資料之後，存好或存不進去之前，所以名稱空白、和成員同名，或還在問要不要加回前成員時，都不是儲存中；移除中是指選了 Remove from Group 之後，存好或存不進去之前；移除別支手機代表的成員時，是按了確認框的「Remove」之後，到移除有結果為止（GROUPS-151.1），退出中是按了確認框的「Leave」之後，到退出有結果為止。別支手機代表的成員，是共同帳本的名冊裡有別支手機的紀錄代表的成員，不看那筆紀錄的使用者 ID（sync 的 SYNC-251.2）。唯讀副本是在這支手機上不再同步、只能看的共同帳本（sync 的 SYNC-300.1 到 SYNC-302.1）：這支手機被移除、被別支手機接手（sync 的 SYNC-330.2）、退出了，或授權失效。這份 spec 說未封存的群組和共同帳本能做的事——改名、加入和移出成員、邀請、同意申請、新增支出——唯讀副本都不能做，它的畫面照封存的群組顯示（GROUPS-155.4、GROUPS-156.2）；它的卡片仍留在原本的地方（GROUPS-153.1）。使用者可以把它從這支手機刪掉（GROUPS-157.1 到 GROUPS-159.1）；別的群組 app 都不刪除。封存的群組是本機資料裡標成封存的群組，它的群組 ID、名稱和成員都留著；其他的群組是未封存的群組；還原是拿掉封存的標記。封存中是指開始把封存寫入本機資料之後，存好或存不進去之前；還原中也一樣。群組的卡片是 Groups 根畫面上的卡片，封存群組的卡片是 Archived Groups 上的卡片。群組的畫面在 Groups 分頁上，從封存群組的卡片打開時在 Settings 分頁上；從群組的畫面打開的 Members 和名稱表單都和它在同一個分頁。群組的畫面也列出這個群組不在垃圾桶裡、日期在群組的畫面的期間裡、通過這個畫面的篩選的支出（GROUPS-61.7），支出的卡片、明細、垃圾桶、期間、期間列、篩選和膠囊列見 ledger。Balances 是從群組的畫面打開、列出群組裡每個人的已付、份額和淨額的畫面，和群組的畫面在同一個分頁。一個人在群組裡某個幣別的已付，是這個群組不在垃圾桶裡、這個幣別的支出的付款裡記在他的成員 ID 下的金額總和；份額是這些支出的分攤裡記在他的成員 ID 下的金額總和；還出是這個群組這個幣別的還款（ledger）裡他是還的人的金額總和，收到是他是收的人的金額總和，還款沒有垃圾桶，ledger 說的還款每一筆都算，也就是這支手機記下的和匯入帶進來的，共同帳本從別支手機收到的不算；淨額是已付減份額，加還出，減收到。群組有還款，是指本機資料裡有屬於它的還款。你的已付、份額和淨額是你在群組裡的成員的。群組的金額是群組的畫面上清單上方的總額（GROUPS-68.8）和你的淨額、Balances，以及群組的卡片上的份額和淨額；它們都依幣別分開，不把不同幣別的金額相加或換算。
+群組：Groups 分頁根畫面上的群組列表、建立群組的 New Group、每個群組的畫面，以及從群組的畫面打開的 Members、Rename Member 和 Rename Group，群組的封存和還原、Settings 分頁上列出封存群組的 Archived Groups，還有存在本機資料裡的群組和成員（ADR-0006）。每個群組有一個群組 ID、一個名稱和成員；每位成員有一個成員 ID 和一個名稱，你在群組裡的成員另外有使用者 ID，從 Members 加入的成員沒有使用者 ID。你是這支手機的本機身分：你的使用者 ID、個人空間 ID、個人 participant ID 和名字都在本機身分裡（shell）。存過名字是指名字不是空字串。你在群組裡的成員，是使用者 ID 等於你的使用者 ID 的那位成員；群組裡其他的成員是別人。前成員是被移出群組、還沒加回來的人；群組的成員只算現在的成員，不算前成員。共同帳本是在這支手機上已經變成共同帳本的群組（sync）。兩個成員名稱去掉頭尾空白並轉成小寫（JavaScript 的 `toLowerCase()`，不依裝置的語言設定）後相同，就是同名。New Group 是建立群組的表單。建立中是指 New Group 開始把群組寫入本機資料之後，存好或存不進去之前。Rename Member 和 Rename Group 是名稱表單；Members 的名稱欄位是在 Members 按「Add Member」後出現、用來加入成員的欄位（GROUPS-29.2）；Members 的成員清單是成員那幾列，加上最後的「Add Member」或名稱欄位，和清單下面關於人數上限的那句話（GROUPS-105.1）；「Invite with Link」在成員清單的上面，自成一區，不是清單的一列（GROUPS-106.1），它打開的 Invite 見 sharing；手機上的申請是這支手機用邀請連結申請加入別人的群組的申請，六種狀態的都算（sharing），申請的卡片是 Groups 根畫面上替它顯示的卡片（GROUPS-108.2）；收到的申請是別的手機申請加入這支手機上的共同帳本、這支手機讀得懂的申請（sharing 的 SHARING-190.2、SHARING-191.2），其中要接手的申請是要接手一位已經有手機的成員的（sharing 的 SHARING-191.2），它們顯示在群組的畫面上的按鈕（GROUPS-130.2）和 Members 的申請那一區（GROUPS-131.2），點了跳出申請的選單（GROUPS-132.2）；有手機的成員是共同帳本裡存著使用者 ID 的成員，或名冊裡有別支手機的紀錄代表的成員，不看那筆紀錄的使用者 ID（sync 的 SYNC-251.2、sharing 的 SHARING-95.2）：你在裡面的成員一定是，別支手機用你的使用者 ID 代表的成員也是，雖然他沒有存著使用者 ID；儲存中是指名稱表單或 Members 的名稱欄位開始寫入本機資料之後，存好或存不進去之前，所以名稱空白、和成員同名，或還在問要不要加回前成員時，都不是儲存中；移除中是指選了 Remove from Group 之後，存好或存不進去之前；移除別支手機代表的成員時，是按了確認框的「Remove」之後，到移除有結果為止（GROUPS-151.1），退出中是按了確認框的「Leave」之後，到退出有結果為止。別支手機代表的成員，是共同帳本的名冊裡有別支手機的紀錄代表的成員，不看那筆紀錄的使用者 ID（sync 的 SYNC-251.2）。唯讀副本是在這支手機上不再同步、只能看的共同帳本（sync 的 SYNC-300.1 到 SYNC-302.1）：這支手機被移除、被別支手機接手（sync 的 SYNC-330.2）、退出了，或授權失效。這份 spec 說未封存的群組和共同帳本能做的事——改名、加入和移出成員、邀請、同意申請、新增支出——唯讀副本都不能做，它的畫面照封存的群組顯示（GROUPS-155.4、GROUPS-156.2）；它的卡片仍留在原本的地方（GROUPS-153.1）。使用者可以把它從這支手機刪掉（GROUPS-157.1 到 GROUPS-159.1）；別的群組 app 都不刪除。封存的群組是本機資料裡標成封存的群組，它的群組 ID、名稱和成員都留著；其他的群組是未封存的群組；還原是拿掉封存的標記。封存中是指開始把封存寫入本機資料之後，存好或存不進去之前；還原中也一樣。群組的卡片是 Groups 根畫面上的卡片，封存群組的卡片是 Archived Groups 上的卡片。群組的畫面在 Groups 分頁上，從封存群組的卡片打開時在 Settings 分頁上；從群組的畫面打開的 Members 和名稱表單都和它在同一個分頁。群組的畫面也列出這個群組不在垃圾桶裡、日期在群組的畫面的期間裡、通過這個畫面的篩選的支出（GROUPS-61.7），支出的卡片、明細、垃圾桶、期間、期間列、篩選和膠囊列見 ledger。Balances 是從群組的畫面打開、列出群組裡每個人的已付、份額和淨額的畫面，和群組的畫面在同一個分頁。一個人在群組裡某個幣別的已付，是這個群組不在垃圾桶裡、這個幣別的支出的付款裡記在他的成員 ID 下的金額總和；份額是這些支出的分攤裡記在他的成員 ID 下的金額總和；還出是這個群組這個幣別的還款（ledger）裡他是還的人的金額總和，收到是他是收的人的金額總和，垃圾桶裡的還款（ledger 的 LEDGER-377.1）不算，ledger 說的其他還款每一筆都算，也就是這支手機記下的和匯入帶進來的，共同帳本從別支手機收到的不算；淨額是已付減份額，加還出，減收到。群組有還款，是指本機資料裡有屬於它、不在垃圾桶裡的還款。你的已付、份額和淨額是你在群組裡的成員的。群組的金額是群組的畫面上清單上方的總額（GROUPS-68.9）和你的淨額、Balances，以及群組的卡片上的份額和淨額；它們都依幣別分開，不把不同幣別的金額相加或換算。
 
 ## Requirements
 
@@ -1417,7 +1417,7 @@ WHEN 使用者把成員移出群組（GROUPS-26.2），the mobile app SHALL 不�
 
 ### Requirement: GROUPS-179.1 移出成員時不改還款
 
-WHEN 使用者把成員移出群組（GROUPS-26.2），the mobile app SHALL 不改這個群組的還款：他還出和收到的每一筆還款，金額和成員 ID 都保留，照樣算進每個人的淨額（GROUPS-71.2），還款的列用他存著的名稱（ledger 的 LEDGER-350.1）；把他加回來之後（GROUPS-34.4），這些還款仍記在他原本的成員 ID 下。
+WHEN 使用者把成員移出群組（GROUPS-26.2），the mobile app SHALL 不改這個群組的還款：他還出和收到的每一筆還款，金額和成員 ID 都保留，照樣算進每個人的淨額（GROUPS-71.3），還款的列用他存著的名稱（ledger 的 LEDGER-350.2）；把他加回來之後（GROUPS-34.4），這些還款仍記在他原本的成員 ID 下。
 
 #### Scenario: 移出還的人
 
@@ -1438,9 +1438,9 @@ WHERE iPhone 或 Android 手機，WHEN 群組的畫面捲到最底，the mobile 
 - **WHEN** Brisbane 有 20 筆支出，把它的畫面捲到最底
 - **THEN** 最後一張卡片整張在 + 按鈕上方，沒有被擋住
 
-### Requirement: GROUPS-68.8 群組的畫面上的期間列和總額
+### Requirement: GROUPS-68.9 群組的畫面上的期間列和總額
 
-WHILE 群組有不在垃圾桶裡的支出或有還款，而且群組的畫面不在搜尋中（LEDGER-126.2），the mobile app SHALL 在群組的畫面上、支出的卡片上方顯示期間列（LEDGER-108.2），它下面是清單上方的總額：一行「<畫面上的卡片用到的每個幣別的全額總和，依幣別代碼排序，以「, 」隔開>」，放不下時尾端漸層消失（SHELL-68.1），沒有卡片時是「—」；期間是全部期間時期間列是「Group Total」，沒有篩選時總額就是這個群組全部不在垃圾桶裡的支出的總額；有篩選時（LEDGER-129.1）卡片只有通過篩選的那些，總額也只加總它們。總額只加總支出，還款不算（ledger 的 LEDGER-353.1）。總額是一個按鈕，右邊有「›」，螢幕閱讀器把它讀成一個按鈕，讀出「<期間的名稱>: <這一行的總額>」，沒有卡片時讀出「<期間的名稱>: nothing」，都不讀「›」，再讀出無障礙提示「Opens Insights」；按一下就在群組的畫面所在的分頁推入開在同一段期間的這個群組的 Insights（INSIGHTS-14.1、INSIGHTS-45.1）：Groups 分頁是 `/groups/insights?groupId=<群組 ID>`，Settings 分頁是 `/settings/archived-groups/insights?groupId=<群組 ID>`，再照 LEDGER-35.6 加上期間，全部期間時和這個月一樣，連按兩次也只推入一個；Insights 不跟著篩選。群組沒有不在垃圾桶裡的支出也沒有還款時，或在搜尋中，SHALL 不顯示期間列和總額。
+WHILE 群組有不在垃圾桶裡的支出或有不在垃圾桶裡的還款，而且群組的畫面不在搜尋中（LEDGER-126.2），the mobile app SHALL 在群組的畫面上、支出的卡片上方顯示期間列（LEDGER-108.2），它下面是清單上方的總額：一行「<畫面上的卡片用到的每個幣別的全額總和，依幣別代碼排序，以「, 」隔開>」，放不下時尾端漸層消失（SHELL-68.1），沒有卡片時是「—」；期間是全部期間時期間列是「Group Total」，沒有篩選時總額就是這個群組全部不在垃圾桶裡的支出的總額；有篩選時（LEDGER-129.1）卡片只有通過篩選的那些，總額也只加總它們。總額只加總支出，還款不算（ledger 的 LEDGER-353.2）。總額是一個按鈕，右邊有「›」，螢幕閱讀器把它讀成一個按鈕，讀出「<期間的名稱>: <這一行的總額>」，沒有卡片時讀出「<期間的名稱>: nothing」，都不讀「›」，再讀出無障礙提示「Opens Insights」；按一下就在群組的畫面所在的分頁推入開在同一段期間的這個群組的 Insights（INSIGHTS-14.1、INSIGHTS-45.1）：Groups 分頁是 `/groups/insights?groupId=<群組 ID>`，Settings 分頁是 `/settings/archived-groups/insights?groupId=<群組 ID>`，再照 LEDGER-35.6 加上期間，全部期間時和這個月一樣，連按兩次也只推入一個；Insights 不跟著篩選。群組沒有不在垃圾桶裡的支出也沒有不在垃圾桶裡的還款時，或在搜尋中，SHALL 不顯示期間列和總額。
 
 #### Scenario: 一個幣別
 
@@ -1517,9 +1517,14 @@ WHILE 群組有不在垃圾桶裡的支出或有還款，而且群組的畫面�
 - **WHEN** 封存 Brisbane 之後，從 Archived Groups 打開它的畫面
 - **THEN** 大標題下面是期間列「Group Total」和總額「$125.01」，再下面是你的淨額、唯讀的提示和「Restore Group」（GROUPS-177.1），然後是卡片；按「$125.01」時，在 Settings 分頁推入 `/settings/archived-groups/insights`，加上 Brisbane 的群組 ID，堆疊由下而上是「Settings」、「Archived Groups」、「Brisbane」和「Insights」
 
-### Requirement: GROUPS-69.5 群組的畫面上你的淨額
+#### Scenario: 只剩垃圾桶裡的還款
 
-WHILE 群組有不在垃圾桶裡的支出或有還款，而且群組的畫面不在搜尋中（LEDGER-126.2），the mobile app SHALL 在群組的畫面上、清單上方的總額（GROUPS-68.8）的下面、支出的卡片上方顯示你在這個群組的淨額，算的是這個群組全部不在垃圾桶裡的支出和全部的還款，不跟著期間，也不跟著篩選；最多兩行，先是「You owe: <淨額小於 0 的每個幣別的淨額絕對值>」，再是「You're owed: <淨額大於 0 的每個幣別的淨額>」，都依幣別代碼排序，以「, 」隔開，放不下時尾端漸層消失（SHELL-68.1），沒有這個方向的幣別時就沒有這一行；每個幣別的淨額都是 0 時，只有一行「Settled up」；這幾行合起來是一個按鈕，右邊有「›」，螢幕閱讀器把它讀成一個按鈕，讀出這幾行但不讀「›」，再讀出無障礙提示「Opens Balances」，按一下就打開 Balances（GROUPS-70.1）；群組沒有不在垃圾桶裡的支出也沒有還款時，或在搜尋中，SHALL 不顯示這幾行。
+- **WHEN** Brisbane 唯一的支出 Dinner 在垃圾桶裡，唯一的還款也刪除了（ledger 的 LEDGER-377.1）
+- **THEN** Brisbane 的畫面沒有期間列和總額，顯示「No expenses in this group yet.」；還原那筆還款之後，有期間列「Group Total」和總額「—」
+
+### Requirement: GROUPS-69.6 群組的畫面上你的淨額
+
+WHILE 群組有不在垃圾桶裡的支出或有不在垃圾桶裡的還款，而且群組的畫面不在搜尋中（LEDGER-126.2），the mobile app SHALL 在群組的畫面上、清單上方的總額（GROUPS-68.9）的下面、支出的卡片上方顯示你在這個群組的淨額，算的是這個群組全部不在垃圾桶裡的支出和全部不在垃圾桶裡的還款，垃圾桶裡的還款不算（GROUPS-75.3），不跟著期間，也不跟著篩選；最多兩行，先是「You owe: <淨額小於 0 的每個幣別的淨額絕對值>」，再是「You're owed: <淨額大於 0 的每個幣別的淨額>」，都依幣別代碼排序，以「, 」隔開，放不下時尾端漸層消失（SHELL-68.1），沒有這個方向的幣別時就沒有這一行；每個幣別的淨額都是 0 時，只有一行「Settled up」；這幾行合起來是一個按鈕，右邊有「›」，螢幕閱讀器把它讀成一個按鈕，讀出這幾行但不讀「›」，再讀出無障礙提示「Opens Balances」，按一下就打開 Balances（GROUPS-70.1）；群組沒有不在垃圾桶裡的支出也沒有不在垃圾桶裡的還款時，或在搜尋中，SHALL 不顯示這幾行。
 
 #### Scenario: 別人欠你
 
@@ -1611,9 +1616,14 @@ WHILE 群組有不在垃圾桶裡的支出或有還款，而且群組的畫面�
 - **WHEN** 今天是 `2026-10-30`，Brisbane 有今天 Casey 付、三人平分的 60.00 USD 的 Dinner，記下 `2026-09-30` Taylor 還 Casey 20.00 USD，再把期間換成這個月
 - **THEN** 你的淨額是「Settled up」
 
+#### Scenario: 刪掉的還款
+
+- **WHEN** 名字是「Taylor」，Brisbane 只有 Casey 付的 60.00 USD 的 Dinner，分給 Taylor、Casey 和 Blake，記下 Taylor 還 Casey 5.00 USD 之後刪除這筆還款（ledger 的 LEDGER-377.1）
+- **THEN** 你的淨額從「You owe: $15.00」回到「You owe: $20.00」；還原它之後又是「You owe: $15.00」
+
 ### Requirement: GROUPS-70.1 開啟和關閉 Balances
 
-WHEN 使用者按群組的畫面上你的淨額（GROUPS-69.5），the mobile app SHALL 開啟從畫面底部升起、蓋在群組的畫面上的 Balances，標題是「Balances」，標題列只有取消「Close」（SHELL-47.2、SHELL-48.3）；按 Close、把 Balances 往下滑或按 Android 的返回鍵，SHALL 關閉 Balances，回到群組的畫面。
+WHEN 使用者按群組的畫面上你的淨額（GROUPS-69.6），the mobile app SHALL 開啟從畫面底部升起、蓋在群組的畫面上的 Balances，標題是「Balances」，標題列只有取消「Close」（SHELL-47.2、SHELL-48.3）；按 Close、把 Balances 往下滑或按 Android 的返回鍵，SHALL 關閉 Balances，回到群組的畫面。
 
 #### Scenario: 開啟
 
@@ -1635,9 +1645,9 @@ WHEN 使用者按群組的畫面上你的淨額（GROUPS-69.5），the mobile ap
 - **WHEN** 封存 Brisbane 之後，從 Archived Groups 打開它的畫面，按你的淨額
 - **THEN** Balances 蓋在 Brisbane 的畫面上，分頁列仍選中 Settings
 
-### Requirement: GROUPS-71.2 Balances 列出每個人的已付、份額、還款和淨額
+### Requirement: GROUPS-71.3 Balances 列出每個人的已付、份額、還款和淨額
 
-The mobile app SHALL 在 Balances 依幣別代碼排序，為群組不在垃圾桶裡的支出和它的還款用到的每個幣別各放一個區塊，用到兩個以上幣別時每個區塊的標題是幣別代碼，只有一個幣別時沒有標題，區塊裡由上而下先依 GROUPS-24.5 的順序列出群組的每位成員，再依被移出的先後列出這個幣別不在垃圾桶裡的支出的付款或分攤裡、或這個幣別的還款裡的前成員；每個人一列，依序是他的名稱（你的成員是你的成員名稱加上「 (You)」，前成員是他存著的名稱）、淨額大於 0 時的「Is Owed <淨額>」、小於 0 時的「Owes <淨額的絕對值>」或等於 0 時的「Settled up」、「Paid <已付> · Share <份額>」，以及他在這個幣別有還出或收到時多的一行「Repaid <還出> · Received <收到>」，兩個金額都顯示，其中一個是 0 也顯示，沒有還出也沒有收到的人沒有這一行；每一列的淨額是已付減份額、加還出、減收到，所以每個幣別所有人的淨額加總是 0。
+The mobile app SHALL 在 Balances 依幣別代碼排序，為群組不在垃圾桶裡的支出和它不在垃圾桶裡的還款用到的每個幣別各放一個區塊，用到兩個以上幣別時每個區塊的標題是幣別代碼，只有一個幣別時沒有標題，區塊裡由上而下先依 GROUPS-24.5 的順序列出群組的每位成員，再依被移出的先後列出這個幣別不在垃圾桶裡的支出的付款或分攤裡、或這個幣別不在垃圾桶裡的還款裡的前成員；每個人一列，依序是他的名稱（你的成員是你的成員名稱加上「 (You)」，前成員是他存著的名稱）、淨額大於 0 時的「Is Owed <淨額>」、小於 0 時的「Owes <淨額的絕對值>」或等於 0 時的「Settled up」、「Paid <已付> · Share <份額>」，以及他在這個幣別有還出或收到時多的一行「Repaid <還出> · Received <收到>」，兩個金額都顯示，其中一個是 0 也顯示，沒有還出也沒有收到的人沒有這一行；每一列的淨額是已付減份額、加還出、減收到，還出和收到都不算垃圾桶裡的還款（GROUPS-75.3），所以每個幣別所有人的淨額加總是 0。
 
 #### Scenario: 兩個人一起付
 
@@ -1714,6 +1724,11 @@ The mobile app SHALL 在 Balances 依幣別代碼排序，為群組不在垃圾�
 - **WHEN** Brisbane 只有 Taylor 付、只分給 Taylor 的 20.00 USD 的 Coffee，記下 Blake 還 Casey 5.00 USD，再把 Blake 移出 Brisbane
 - **THEN** Balances 仍有 Blake，排在 Casey 下面：「Blake」「Is Owed $5.00」「Paid $0.00 · Share $0.00」「Repaid $5.00 · Received $0.00」；Casey 是「Owes $5.00」
 
+#### Scenario: 刪掉的還款
+
+- **WHEN** 有「一個人付了全部」的三筆支出，記下 Casey 還 Taylor 10.00 USD 之後刪除這筆還款（ledger 的 LEDGER-377.1）
+- **THEN** 由上而下是「Taylor (You)」「Is Owed $80.00」「Paid $100.00 · Share $20.00」、「Casey」「Owes $30.00」「Paid $0.00 · Share $30.00」、「Blake」「Owes $50.00」「Paid $0.00 · Share $50.00」，沒有一列有「Repaid」那一行；淨額 +8000、−3000、−5000 加總是 0
+
 ### Requirement: GROUPS-178.1 未封存群組的 Balances 有 Record Repayment
 
 WHILE 群組沒有封存，也不是唯讀副本，the mobile app SHALL 在它的 Balances 的幣別區塊上面、「Everyone is settled up」那一行（GROUPS-181.1）的下面另外顯示一區，裡面只有一列：角色為 button、名稱為「Record Repayment」的按鈕，右邊有「›」，按了以 `/repayments/new?groupId=<群組 ID>` 打開這個群組的 New Repayment（ledger 的 LEDGER-340.1），連按兩次也只打開一個；每個人的淨額都是 0 時也有這一列。封存群組和唯讀副本的 Balances 沒有這一列。
@@ -1764,7 +1779,7 @@ The mobile app SHALL 在群組的卡片上、群組名稱那一行的右邊顯�
 
 ### Requirement: GROUPS-181.1 每個人都結清時 Balances 說 Everyone is settled up
 
-WHILE 群組的 Balances 至少有一個幣別的區塊（GROUPS-71.2），而且每個區塊裡每一列的淨額都是 0，列出的前成員也算，the mobile app SHALL 在 Balances 的最上面、「Record Repayment」那一區（GROUPS-178.1）和幣別區塊的上面顯示一行次要文字顏色的「Everyone is settled up」：它是文字，不是按鈕，只佔一行。任何一個幣別裡有任何一個人的淨額不是 0 時 SHALL 沒有這一行，你自己的淨額是 0 也一樣；不同幣別的淨額不相加也不換算，所以兩個幣別的金額換算後剛好相抵不算結清。封存的群組和唯讀副本的 Balances 也照這一條顯示。這一行跟著存著的資料：還開著的 Balances 在還款存好之後（ledger 的 LEDGER-344.1）不必重新打開就照新的淨額顯示或拿掉它。群組的畫面和卡片上的「Settled up」仍只說你自己的淨額（GROUPS-69.5、GROUPS-73.3）。
+WHILE 群組的 Balances 至少有一個幣別的區塊（GROUPS-71.3），而且每個區塊裡每一列的淨額都是 0，列出的前成員也算，the mobile app SHALL 在 Balances 的最上面、「Record Repayment」那一區（GROUPS-178.1）和幣別區塊的上面顯示一行次要文字顏色的「Everyone is settled up」：它是文字，不是按鈕，只佔一行。任何一個幣別裡有任何一個人的淨額不是 0 時 SHALL 沒有這一行，你自己的淨額是 0 也一樣；不同幣別的淨額不相加也不換算，所以兩個幣別的金額換算後剛好相抵不算結清。封存的群組和唯讀副本的 Balances 也照這一條顯示。這一行跟著存著的資料：還開著的 Balances 在還款存好之後（ledger 的 LEDGER-344.1）不必重新打開就照新的淨額顯示或拿掉它。群組的畫面和卡片上的「Settled up」仍只說你自己的淨額（GROUPS-69.6、GROUPS-73.4）。
 
 #### Scenario: 都還清了
 
@@ -1796,9 +1811,9 @@ WHILE 群組的 Balances 至少有一個幣別的區塊（GROUPS-71.2），而�
 - **WHEN** 每個人都結清的 Brisbane 被封存，從 Archived Groups 打開它的畫面，按你的淨額
 - **THEN** Balances 最上面是「Everyone is settled up」，沒有「Record Repayment」
 
-### Requirement: GROUPS-73.3 群組的卡片顯示你的份額和淨額
+### Requirement: GROUPS-73.4 群組的卡片顯示你的份額和淨額
 
-The mobile app SHALL 在群組的卡片上、名稱那一行的下面固定顯示兩行，每一行只佔一行，放不下時尾端漸層消失（SHELL-68.1）：群組沒有不在垃圾桶裡的支出也沒有還款時，是「No spending yet」和一行空白；你的淨額同時有大於 0 和小於 0 的幣別時，是「You owe: <淨額小於 0 的每個幣別的淨額絕對值>」和「You're owed: <淨額大於 0 的每個幣別的淨額>」；其他時候是「Your share: <每個幣別的你的份額>」，以及「You owe: <…>」、「You're owed: <…>」或每個幣別的淨額都是 0 時的「Settled up」。同一行的幣別依幣別代碼排序，以「, 」隔開；「Your share」那一行的每個幣別，是群組不在垃圾桶裡的支出和它的還款用到的幣別，你的份額不算還款（ledger 的 LEDGER-353.1），淨額算。卡片的名稱仍是「Open <群組名稱>」（GROUPS-2.2），螢幕閱讀器讀完名稱，接著依序讀出成員人數和有內容的每一行。
+The mobile app SHALL 在群組的卡片上、名稱那一行的下面固定顯示兩行，每一行只佔一行，放不下時尾端漸層消失（SHELL-68.1）：群組沒有不在垃圾桶裡的支出也沒有不在垃圾桶裡的還款時，是「No spending yet」和一行空白；你的淨額同時有大於 0 和小於 0 的幣別時，是「You owe: <淨額小於 0 的每個幣別的淨額絕對值>」和「You're owed: <淨額大於 0 的每個幣別的淨額>」；其他時候是「Your share: <每個幣別的你的份額>」，以及「You owe: <…>」、「You're owed: <…>」或每個幣別的淨額都是 0 時的「Settled up」。同一行的幣別依幣別代碼排序，以「, 」隔開；「Your share」那一行的每個幣別，是群組不在垃圾桶裡的支出和它不在垃圾桶裡的還款用到的幣別，你的份額不算還款（ledger 的 LEDGER-353.2），淨額算不在垃圾桶裡的還款（GROUPS-75.3）。卡片的名稱仍是「Open <群組名稱>」（GROUPS-2.2），螢幕閱讀器讀完名稱，接著依序讀出成員人數和有內容的每一行。
 
 #### Scenario: 兩個方向
 
@@ -1845,6 +1860,16 @@ The mobile app SHALL 在群組的卡片上、名稱那一行的下面固定顯�
 - **WHEN** 接著把 Dinner 移到垃圾桶
 - **THEN** 卡片上是「Your share: $0.00」和「You're owed: $20.00」，沒有「No spending yet」
 
+#### Scenario: 刪掉的還款
+
+- **WHEN** 名字是「Taylor」，Brisbane 只有 Casey 付、分給 Taylor、Casey 和 Blake 的 60.00 USD 的 Dinner，記下 Taylor 還 Casey 20.00 USD 之後刪除這筆還款（ledger 的 LEDGER-377.1）
+- **THEN** 卡片上從「Your share: $20.00」和「Settled up」變成「Your share: $20.00」和「You owe: $20.00」
+
+#### Scenario: 只剩垃圾桶裡的還款
+
+- **WHEN** 再把 Dinner 移到垃圾桶
+- **THEN** 卡片上是「No spending yet」
+
 ### Requirement: GROUPS-74.1 讀完支出之前不顯示 No spending yet
 
 WHILE Groups 根畫面還沒讀完存著的支出，the mobile app SHALL 不在群組的卡片上顯示「No spending yet」。
@@ -1854,9 +1879,9 @@ WHILE Groups 根畫面還沒讀完存著的支出，the mobile app SHALL 不在�
 - **WHEN** Brisbane 有 Dinner 時打開 Groups 分頁，Groups 根畫面還沒讀完存著的支出
 - **THEN** Brisbane 的卡片上沒有「No spending yet」；讀完之後顯示你的份額
 
-### Requirement: GROUPS-75.2 群組的金額不算垃圾桶裡的支出
+### Requirement: GROUPS-75.3 群組的金額不算垃圾桶裡的支出和還款
 
-The mobile app SHALL 讓群組的金額不算這個群組在垃圾桶裡的支出：群組的支出移到垃圾桶或從垃圾桶還原並存好之後，群組的畫面、Balances 和群組的卡片再出現時，都是照新的狀態算的金額；還款不跟著支出進垃圾桶，群組的支出都在垃圾桶裡時，它的還款照樣算進淨額。
+The mobile app SHALL 讓群組的金額不算這個群組在垃圾桶裡的支出，也不算它在垃圾桶裡的還款（ledger 的 LEDGER-377.1）：垃圾桶裡的還款不算進任何人的還出、收到和淨額（GROUPS-69.6、GROUPS-71.3、GROUPS-73.4、GROUPS-152.2、GROUPS-181.1），它的幣別沒有別的支出或還款用到時，Balances 沒有那個幣別的區塊，卡片的「Your share」也沒有那個幣別，只在它裡面出現的前成員不列在 Balances，群組也不因為它而算有還款（GROUPS-68.9）。群組的支出或還款移到垃圾桶或從垃圾桶還原，或還款的修改（ledger 的 LEDGER-374.1）存好之後，群組的畫面、Balances 和群組的卡片再出現時，都是照新的狀態算的金額；群組的畫面在刪除、Undo 或還原還款之後不必重新打開就是新的金額。還款不跟著支出進垃圾桶，群組的支出都在垃圾桶裡時，它不在垃圾桶裡的還款照樣算進淨額。
 
 #### Scenario: 移到垃圾桶
 
@@ -1877,6 +1902,41 @@ The mobile app SHALL 讓群組的金額不算這個群組在垃圾桶裡的支�
 
 - **WHEN** 記下 Casey 還 Taylor 10.00 USD 之後，把 Dinner 和 Taxi 都移到垃圾桶
 - **THEN** Brisbane 的畫面有期間列「Group Total」、總額「—」和你的淨額「You owe: $10.00」，仍顯示「No expenses in this group yet.」；Balances 是「Taylor (You)」「Owes $10.00」「Paid $0.00 · Share $0.00」「Repaid $0.00 · Received $10.00」、「Casey」「Is Owed $10.00」「Paid $0.00 · Share $0.00」「Repaid $10.00 · Received $0.00」、「Blake」「Settled up」「Paid $0.00 · Share $0.00」
+
+#### Scenario: 刪除還款
+
+- **WHEN** 名字是「Taylor」，Brisbane 依序加入 Casey 和 Blake，只有 Taylor 付、分給 Taylor、Casey 和 Blake 的 60.00 USD 的 Dinner，記下 Casey 還 Taylor 20.00 USD，然後刪除這筆還款
+- **THEN** Brisbane 的畫面上你的淨額從「You're owed: $20.00」變成「You're owed: $40.00」；Balances 是「Taylor (You)」「Is Owed $40.00」「Paid $60.00 · Share $20.00」、「Casey」「Owes $20.00」「Paid $0.00 · Share $20.00」、「Blake」「Owes $20.00」「Paid $0.00 · Share $20.00」，沒有一列有「Repaid」那一行；卡片上是「Your share: $20.00」和「You're owed: $40.00」
+
+#### Scenario: 還原還款
+
+- **WHEN** 按 Undo 提示的「Undo」，或在 Brisbane 的 Deleted Expenses 還原這筆還款
+- **THEN** 你的淨額又是「You're owed: $20.00」；Balances 上 Taylor 是「Is Owed $20.00」和「Repaid $0.00 · Received $20.00」，Casey 是「Settled up」和「Repaid $20.00 · Received $0.00」，Blake 是「Owes $20.00」
+
+#### Scenario: 刪掉一筆，留下另一筆
+
+- **WHEN** 記下 Casey 還 Taylor 20.00 USD 和 Blake 還 Taylor 5.00 USD，只刪除 Casey 的那一筆
+- **THEN** 你的淨額是「You're owed: $35.00」；Balances 上 Taylor 是「Is Owed $35.00」和「Repaid $0.00 · Received $5.00」，Casey 是「Owes $20.00」，沒有「Repaid」那一行，Blake 是「Owes $15.00」和「Repaid $5.00 · Received $0.00」；淨額 +3500、−2000、−1500 加總是 0
+
+#### Scenario: 每個人都結清之後刪除
+
+- **WHEN** 記下 Casey 還 Taylor 20.00 USD 和 Blake 還 Taylor 20.00 USD，Balances 最上面是「Everyone is settled up」；刪除 Blake 的那一筆
+- **THEN** Balances 沒有「Everyone is settled up」，Blake 是「Owes $20.00」
+
+#### Scenario: 只有垃圾桶裡的還款用到的幣別
+
+- **WHEN** Brisbane 有那筆 Dinner，和 Casey 付、分給 Taylor 和 Casey 的 3000 JPY 的 Sushi；記下 Taylor 還 Casey 1500 JPY，把 Sushi 移到垃圾桶，再刪除這筆還款
+- **THEN** Balances 只有 USD 的金額，沒有「JPY」和「USD」的標題；卡片上是「Your share: $20.00」和「You're owed: $40.00」，沒有 JPY 的金額
+
+#### Scenario: 只在垃圾桶裡的還款出現的前成員
+
+- **WHEN** Brisbane 只有 Taylor 付、只分給 Taylor 的 20.00 USD 的 Coffee，記下 Blake 還 Casey 5.00 USD，把 Blake 移出 Brisbane，再刪除這筆還款
+- **THEN** Balances 沒有 Blake；Casey 是「Settled up」和「Paid $0.00 · Share $0.00」，沒有「Repaid」那一行
+
+#### Scenario: 支出和還款都在垃圾桶裡
+
+- **WHEN** Brisbane 只有那筆 Dinner 和 Casey 還 Taylor 的 20.00 USD，把 Dinner 移到垃圾桶，再刪除這筆還款
+- **THEN** Brisbane 的畫面沒有期間列、總額和你的淨額，顯示「No expenses in this group yet.」；卡片上是「No spending yet」
 
 ### Requirement: GROUPS-76.1 (e2e) 名稱表單開著鍵盤時能一次按下儲存或取消
 
@@ -2430,7 +2490,7 @@ WHILE 別支手機代表的成員在移除中，也就是按了「Remove」之�
 
 ### Requirement: GROUPS-152.2 退出之前先確認，並寫出你還沒結清的金額
 
-WHEN 使用者在共同帳本裡你的選單選「Leave Group」，the mobile app SHALL 跳出提示框：標題「Leave <群組名稱>?」；訊息依序是這幾段，段落之間空一行：「This phone keeps a read-only copy. You won't see new expenses or be able to change this group.」；你在這個群組的淨額有不是 0 的幣別時，GROUPS-69.5 的那一行或兩行，也就是「You owe: …」、「You're owed: …」或兩行都有，中間換行，淨額算進這支手機上的還款；名冊裡沒有別支手機代表任何一位成員時，「No other phone has joined this group, so nobody else will have its expenses.」。按鈕是「Cancel」和破壞性的「Leave」。按「Leave」才照 sharing 的 SHARING-276.2 退出，這要連上線；按「Cancel」關閉提示框，什麼都不做，Android 上按返回鍵或點提示框外面也一樣。退出不必先結清，也不必別的成員同意。
+WHEN 使用者在共同帳本裡你的選單選「Leave Group」，the mobile app SHALL 跳出提示框：標題「Leave <群組名稱>?」；訊息依序是這幾段，段落之間空一行：「This phone keeps a read-only copy. You won't see new expenses or be able to change this group.」；你在這個群組的淨額有不是 0 的幣別時，GROUPS-69.6 的那一行或兩行，也就是「You owe: …」、「You're owed: …」或兩行都有，中間換行，淨額算進這支手機上的還款；名冊裡沒有別支手機代表任何一位成員時，「No other phone has joined this group, so nobody else will have its expenses.」。按鈕是「Cancel」和破壞性的「Leave」。按「Leave」才照 sharing 的 SHARING-276.2 退出，這要連上線；按「Cancel」關閉提示框，什麼都不做，Android 上按返回鍵或點提示框外面也一樣。退出不必先結清，也不必別的成員同意。
 
 #### Scenario: 你欠別人
 
@@ -2464,7 +2524,7 @@ WHEN 使用者在共同帳本裡你的選單選「Leave Group」，the mobile ap
 
 ### Requirement: GROUPS-153.1 唯讀副本的卡片留在原本的地方，寫著 Read-only copy
 
-WHILE 群組是唯讀副本（sync），the mobile app SHALL 讓它的卡片留在原本的地方：沒有封存的在 Groups 根畫面依建立的先後該在的位置（GROUPS-2.2），封存的在 Archived Groups（GROUPS-52.1）。群組的卡片上，原本顯示成員人數的地方（GROUPS-72.4、GROUPS-104.1）改顯示「Read-only copy」，其他都不變：名稱、你的份額和淨額（GROUPS-73.3）和無障礙名稱。它照常可以封存和還原（GROUPS-48.1、GROUPS-57.1），兩者都不改它是唯讀副本。
+WHILE 群組是唯讀副本（sync），the mobile app SHALL 讓它的卡片留在原本的地方：沒有封存的在 Groups 根畫面依建立的先後該在的位置（GROUPS-2.2），封存的在 Archived Groups（GROUPS-52.1）。群組的卡片上，原本顯示成員人數的地方（GROUPS-72.4、GROUPS-104.1）改顯示「Read-only copy」，其他都不變：名稱、你的份額和淨額（GROUPS-73.4）和無障礙名稱。它照常可以封存和還原（GROUPS-48.1、GROUPS-57.1），兩者都不改它是唯讀副本。
 
 #### Scenario: Groups 根畫面
 
@@ -2798,7 +2858,7 @@ The mobile app SHALL 讓群組的畫面上的按鈕和 Changes Not Applied 在�
 
 ### Requirement: GROUPS-174.2 Group actions 的 Deleted Expenses 打開群組的 Deleted Expenses
 
-WHEN 使用者在群組的畫面的 Group actions 選「Deleted Expenses」（GROUPS-22.4），the mobile app SHALL 在同一個分頁推入這個群組的 Deleted Expenses（ledger 的 LEDGER-241.1），標題是「Deleted Expenses」，返回時回到群組的畫面。不管群組有沒有封存、是不是共同帳本或唯讀副本，選單都有這一項，群組的垃圾桶裡沒有支出時也有；群組的畫面的清單裡沒有通往 Deleted Expenses 的列。
+WHEN 使用者在群組的畫面的 Group actions 選「Deleted Expenses」（GROUPS-22.4），the mobile app SHALL 在同一個分頁推入這個群組的 Deleted Expenses（ledger 的 LEDGER-241.2），標題是「Deleted Expenses」，返回時回到群組的畫面。不管群組有沒有封存、是不是共同帳本或唯讀副本，選單都有這一項，群組的垃圾桶裡沒有支出時也有；群組的畫面的清單裡沒有通往 Deleted Expenses 的列。
 
 #### Scenario: 選 Deleted Expenses
 
@@ -2822,7 +2882,7 @@ WHEN 使用者在群組的畫面的 Group actions 選「Deleted Expenses」（GR
 
 ### Requirement: GROUPS-175.2 Group actions 上的小圓點和選單裡的筆數：別支手機刪的、還沒看過的支出
 
-WHILE 群組的垃圾桶裡有別支手機移到垃圾桶、這支手機還沒看過的支出，the mobile app SHALL 在群組的畫面的 Group actions 按鈕（GROUPS-22.4）上加一個小圓點——iOS 是標題列按鈕的徽章，Android 是 `more_vert` 圖示右上角的圓點——按鈕的無障礙名稱是「Group actions, new deleted expenses」——改的只有按鈕的無障礙名稱，選單的名稱仍是「Group actions」，所以 Android 的列表對話框的標題仍是「Group actions」（SHELL-48.3）——；並在選單裡「Deleted Expenses」那一項顯示它們的筆數：iOS 是那一項的副標題「<筆數>」，Android 是列表對話框裡那一列右邊的「<筆數>」，那一列的無障礙名稱是「Deleted Expenses, <筆數>」（SHELL-48.3）。沒有這樣的支出時 SHALL 沒有小圓點和筆數，按鈕的無障礙名稱是「Group actions」。別支手機移到垃圾桶的支出，是它「在不在垃圾桶裡」這個單位現在的值是「是」，那個值的時間戳記的裝置 ID 不是這支手機在這個共同帳本的裝置 ID（sync 的 SYNC-24.1、SYNC-29.3）的支出：這支手機自己刪的不算，所以還不是共同帳本的群組不會有筆數。看過的支出：每一次 Deleted Expenses 顯示清單——打開它，或它開著時照新的資料顯示（LEDGER-241.1）——那時在清單裡的支出，收合在「Older」下面的也算（LEDGER-244.2），都算這支手機看過；看過的支出之後離開垃圾桶，又被別支手機移到垃圾桶時，又算沒看過。這支手機加入共同帳本時匯入的快照（sync 的 SYNC-124.2）裡已經在垃圾桶裡的支出，都算看過。看過了哪些記在本機資料裡：重新啟動之後還在，匯出檔帶著它，匯入之後和匯出時一樣（backup 的 BACKUP-13.3）。本機資料開始記看過了哪些的那一次升級（一個新的 migration），以及之前的 app 匯出、照 backup 的 BACKUP-18.1 升級之後匯入的匯出檔，當時已經在垃圾桶裡的支出都算看過：更新 app 或匯入舊的匯出檔不會讓筆數出現。
+WHILE 群組的垃圾桶裡有別支手機移到垃圾桶、這支手機還沒看過的支出，the mobile app SHALL 在群組的畫面的 Group actions 按鈕（GROUPS-22.4）上加一個小圓點——iOS 是標題列按鈕的徽章，Android 是 `more_vert` 圖示右上角的圓點——按鈕的無障礙名稱是「Group actions, new deleted expenses」——改的只有按鈕的無障礙名稱，選單的名稱仍是「Group actions」，所以 Android 的列表對話框的標題仍是「Group actions」（SHELL-48.3）——；並在選單裡「Deleted Expenses」那一項顯示它們的筆數：iOS 是那一項的副標題「<筆數>」，Android 是列表對話框裡那一列右邊的「<筆數>」，那一列的無障礙名稱是「Deleted Expenses, <筆數>」（SHELL-48.3）。沒有這樣的支出時 SHALL 沒有小圓點和筆數，按鈕的無障礙名稱是「Group actions」。別支手機移到垃圾桶的支出，是它「在不在垃圾桶裡」這個單位現在的值是「是」，那個值的時間戳記的裝置 ID 不是這支手機在這個共同帳本的裝置 ID（sync 的 SYNC-24.1、SYNC-29.3）的支出：這支手機自己刪的不算，所以還不是共同帳本的群組不會有筆數。看過的支出：每一次 Deleted Expenses 顯示清單——打開它，或它開著時照新的資料顯示（LEDGER-241.2）——那時在清單裡的支出，收合在「Older」下面的也算（LEDGER-244.2），都算這支手機看過；看過的支出之後離開垃圾桶，又被別支手機移到垃圾桶時，又算沒看過。這支手機加入共同帳本時匯入的快照（sync 的 SYNC-124.2）裡已經在垃圾桶裡的支出，都算看過。看過了哪些記在本機資料裡：重新啟動之後還在，匯出檔帶著它，匯入之後和匯出時一樣（backup 的 BACKUP-13.3）。本機資料開始記看過了哪些的那一次升級（一個新的 migration），以及之前的 app 匯出、照 backup 的 BACKUP-18.1 升級之後匯入的匯出檔，當時已經在垃圾桶裡的支出都算看過：更新 app 或匯入舊的匯出檔不會讓筆數出現。
 
 #### Scenario: 別支手機刪了兩筆
 
@@ -2915,7 +2975,7 @@ WHERE iPhone 或 Android 手機，WHILE 群組有別支手機刪的、這支手�
 
 ### Requirement: GROUPS-177.1 群組的畫面上的提示在你的淨額下面
 
-The mobile app SHALL 把群組的畫面上的提示放在同一處，依各自的先後由上而下排列：SYNC-75.2 和 SYNC-83.2 的那兩句話、SYNC-317.2 的那一句（sync），GROUPS-107.3、GROUPS-170.3 和 GROUPS-130.2 的按鈕，唯讀副本的橫幅和「Delete Copy」（GROUPS-155.4、GROUPS-157.1），封存群組的提示和「Restore Group」（GROUPS-55.3）。畫面上有你的淨額（GROUPS-69.5）時，提示在它的下面；沒有時，也就是群組沒有不在垃圾桶裡的支出也沒有還款，或畫面在搜尋中（LEDGER-126.2），提示在大標題（GROUPS-100.1）下面。提示都在膠囊列（LEDGER-133.2）、第一個日期那一行（LEDGER-122.5）和卡片的上面；沒有卡片時，也在卡片的位置上的說明的上面，也就是 LEDGER-116.3 的「No Expenses in <期間>」、LEDGER-138.1 和 LEDGER-127.2 的提示，和 GROUPS-20.2 的「No expenses in this group yet.」；還款的列（ledger 的 LEDGER-350.1）也在提示的下面。提示跟著卡片一起捲動。大標題和期間列（GROUPS-68.8）之間 SHALL 沒有別的東西。
+The mobile app SHALL 把群組的畫面上的提示放在同一處，依各自的先後由上而下排列：SYNC-75.2 和 SYNC-83.2 的那兩句話、SYNC-317.2 的那一句（sync），GROUPS-107.3、GROUPS-170.3 和 GROUPS-130.2 的按鈕，唯讀副本的橫幅和「Delete Copy」（GROUPS-155.4、GROUPS-157.1），封存群組的提示和「Restore Group」（GROUPS-55.3）。畫面上有你的淨額（GROUPS-69.6）時，提示在它的下面；沒有時，也就是群組沒有不在垃圾桶裡的支出也沒有還款，或畫面在搜尋中（LEDGER-126.2），提示在大標題（GROUPS-100.1）下面。提示都在膠囊列（LEDGER-133.2）、第一個日期那一行（LEDGER-122.5）和卡片的上面；沒有卡片時，也在卡片的位置上的說明的上面，也就是 LEDGER-116.3 的「No Expenses in <期間>」、LEDGER-138.1 和 LEDGER-127.2 的提示，和 GROUPS-20.2 的「No expenses in this group yet.」；還款的列（ledger 的 LEDGER-350.2）也在提示的下面。提示跟著卡片一起捲動。大標題和期間列（GROUPS-68.9）之間 SHALL 沒有別的東西。
 
 #### Scenario: 有支出的群組
 

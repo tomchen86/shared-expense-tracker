@@ -18,7 +18,7 @@ Scenario 裡「Taylor 的資料」是指：名字是「Taylor」，外觀選項�
 
 有共同帳本的 Scenario 裡，T 是 `2026-11-18T06:32:00Z` 的毫秒數；Taylor 的手機的裝置 ID 是 `phone-a`，別支手機是 `phone-b`；Brisbane 是 Taylor 建立、依序加入 Casey 和 Blake 的群組，在校正後的時間 T 變成共同帳本，Tokyo 是另一個群組，不是共同帳本；時間戳記的寫法和 sync 一樣，例如 `T+60000/0/phone-a`。Lunch 是 `phone-b` 新增的 Brisbane 的支出，3000 USD，除非另外說明，Casey 付款、Taylor 和 Casey 各分攤 1500，收到時間是它的時間戳記的毫秒。
 
-全部資料也包括每個群組的還款（ledger）。還款、還的人、收的人和淨額，都和 ledger、groups 的定義一樣。有還款的 Scenario 裡，「Taylor 的資料加上還款」是指 Taylor 的資料之外，Brisbane 還有一筆 `2026-11-14` Taylor 還 Casey 的 20.00 USD 的還款：Dinner 是 Casey 付、Taylor、Casey 和 Blake 分攤的 100.01 USD，Taylor 的份額是 33.34，所以 Taylor 在 Brisbane 的淨額是欠 13.34 USD。
+全部資料也包括每個群組的還款（ledger），垃圾桶裡的也算，連同每筆還款在不在垃圾桶裡和它的最後修改時間。還款、還的人、收的人和淨額，都和 ledger、groups 的定義一樣。有還款的 Scenario 裡，「Taylor 的資料加上還款」是指 Taylor 的資料之外，Brisbane 還有一筆 `2026-11-14` Taylor 還 Casey 的 20.00 USD 的還款：Dinner 是 Casey 付、Taylor、Casey 和 Blake 分攤的 100.01 USD，Taylor 的份額是 33.34，所以 Taylor 在 Brisbane 的淨額是欠 13.34 USD。
 
 ## Requirements
 
@@ -667,7 +667,7 @@ WHEN 使用者選了一個版本比 app 舊的匯出檔，the mobile app SHALL �
 
 ### Requirement: BACKUP-30.1 匯出檔帶著還款，匯入之後還款和淨額不變
 
-The mobile app SHALL 讓匯出檔帶著每個群組的每一筆還款（BACKUP-3.1），匯入時和其他資料一起取代（BACKUP-13.3）：匯入之後，每筆還款的群組、還的人、收的人、金額、幣別和日期，以及它在群組的畫面上同一天裡的位置（ledger 的 LEDGER-350.1），都和匯出時一樣，所以每個群組每個人的淨額也和匯出時一樣；原本在這支手機上、匯出檔裡沒有的還款都不在了。確認框的摘要不算還款：支出數只算支出（BACKUP-11.2）。
+The mobile app SHALL 讓匯出檔帶著每個群組的每一筆還款（BACKUP-3.1），匯入時和其他資料一起取代（BACKUP-13.3）：匯入之後，每筆還款的群組、還的人、收的人、金額、幣別和日期，以及它在群組的畫面上同一天裡的位置（ledger 的 LEDGER-350.2），都和匯出時一樣，所以每個群組每個人的淨額也和匯出時一樣；原本在這支手機上、匯出檔裡沒有的還款都不在了。確認框的摘要不算還款：支出數只算支出（BACKUP-11.2）。
 
 #### Scenario: 新手機
 
@@ -746,6 +746,35 @@ IF 匯出檔裡有一筆還款違反規則，THEN the mobile app SHALL 照 BACKU
 #### Scenario: 共同帳本的還款仍要守其他規則
 
 - **WHEN** 那個匯出檔裡，還款的收的人被改成和還的人一樣；或金額被改成 0
+- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+
+### Requirement: BACKUP-32.1 匯出檔帶著還款在不在垃圾桶裡和它的最後修改時間
+
+The mobile app SHALL 讓匯出檔帶著每筆還款在不在垃圾桶裡、它的最後修改時間（ledger 的 LEDGER-350.2），以及垃圾桶裡的還款在 Deleted Expenses 的位置（ledger 的 LEDGER-379.1），匯入之後都和匯出時一樣（BACKUP-13.3、BACKUP-30.1）：垃圾桶裡的還款仍在它的群組的 Deleted Expenses，不算進淨額，可以還原；改過的還款是改過之後的樣子。垃圾桶裡的還款也是還款：它違反 BACKUP-31.1 的規則時，匯出檔一樣不寫入。
+
+#### Scenario: 刪掉的還款
+
+- **WHEN** 手機上是 Taylor 的資料加上還款，刪除這筆還款（ledger 的 LEDGER-377.1）之後點「Export Data」；在一支第一次打開 app 的手機上選這個匯出檔並按「Replace」
+- **THEN** 新手機的本機資料和匯出時完全一樣；Brisbane 的畫面沒有「You paid Casey」那一列，你的淨額是「You owe: $33.34」；Brisbane 的 Deleted Expenses 有「You paid Casey」那一列
+
+#### Scenario: 匯入之後還原
+
+- **WHEN** 接著在新手機上 Brisbane 的 Deleted Expenses 打開那一列，按「Restore」
+- **THEN** Brisbane 的畫面有「You paid Casey」那一列，你的淨額是「You owe: $13.34」
+
+#### Scenario: Deleted Expenses 的位置
+
+- **WHEN** 手機上是 Taylor 的資料加上還款，依序刪除這筆還款、把 Brisbane 的 Dinner 移到垃圾桶之後匯出；在新手機上匯入
+- **THEN** 新手機上 Brisbane 的 Deleted Expenses 由上而下是 Dinner 的卡片和「You paid Casey」那一列
+
+#### Scenario: 改過的還款
+
+- **WHEN** 手機上是 Taylor 的資料加上還款，把這筆還款的金額改成 10.00（ledger 的 LEDGER-374.1）之後匯出；在新手機上匯入
+- **THEN** Brisbane 的畫面上那一列是「You paid Casey」「$10.00」，你的淨額是「You owe: $23.34」
+
+#### Scenario: 垃圾桶裡的還款違反規則
+
+- **WHEN** 匯出檔裡那筆還款在垃圾桶裡，它的金額被改成 0；或它的收的人被改成和還的人一樣
 - **THEN** 都跳出「Unable to Import Data」，本機資料不變
 
 ### Requirement: BACKUP-19.1 沒有網路時照常匯入

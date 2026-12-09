@@ -2,7 +2,12 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { ActionSheetIOS } from 'react-native';
-import { fireEvent, waitFor, within } from '@testing-library/react-native';
+import {
+  fireEvent,
+  renderHook,
+  waitFor,
+  within,
+} from '@testing-library/react-native';
 import {
   phoneDatabase,
   resetPhone,
@@ -12,11 +17,14 @@ import {
 } from './ledger-expense-app';
 import {
   cardTitles,
+  drawnTexts,
+  expectOneFadingLine,
   expensesRoot,
   linesIn,
   listTotal,
   shownInOrder,
 } from './ledger-expense-list-app';
+import { iconsIn } from './shell-actions-app';
 import { allowWrites, resetTextSize } from './shell-appearance-app';
 import { tapTab } from './shell-tabs-app';
 import { NO_EXPENSES, goBackFrom, isOpen, screenOf } from './group-details-app';
@@ -53,6 +61,7 @@ import {
   expectTotals,
   goBackFromInsights,
   openInsights,
+  rows,
 } from './insights-app';
 import {
   choosePeriod,
@@ -72,7 +81,13 @@ import {
 } from './ledger-list-find-app';
 import { capsuleRow, choose, clearInFilters } from './ledger-list-filter-app';
 import {
+  categoryCardTitles,
+  categorySummary,
+  openCategory,
+} from './insights-category-app';
+import {
   NO_DELETED,
+  actionLabels,
   deletedLines,
   showDeletedExpenses,
 } from './ledger-trash-app';
@@ -88,6 +103,7 @@ import {
   storedRepayments,
 } from './ledger-repayment-app';
 import type { Database } from '../../src/storage';
+import { useThemeColors } from '../../src/ui/theme';
 
 // Runs on iOS; ledger-repayment-android.test.tsx checks the row's symbol on Android.
 // Each test starts the app as the group expense tests do: its own phone database
@@ -211,7 +227,7 @@ async function brisbaneBalances() {
 
 // Repayment rows on the group's screen
 
-test('[LEDGER-350.1] lists a repayment to you as a row that is not a button, under the date it shares with the cards', async () => {
+test('[LEDGER-350.2] lists a repayment to you as a row that is one button, without Delete expense, under the date it shares with the cards', async () => {
   await startWithDinner();
 
   await repay({ from: 'Casey', to: YOU, amount: '20' });
@@ -227,12 +243,16 @@ test('[LEDGER-350.1] lists a repayment to you as a row that is not a button, und
   expect(shownInOrder(groupLines('Brisbane'), expected)).toEqual(expected);
   expect(dateHeadings(brisbane())).toEqual(['Oct 30, 2026']);
   expect(groupCardTitles('Brisbane')).toEqual(['Dinner']);
-  expect(within(brisbane()).queryAllByRole('button')).not.toContain(row);
-  expect(within(row).queryAllByRole('button')).toEqual([]);
-  expect(row.props.accessibilityActions ?? []).toEqual([]);
+  expect(within(brisbane()).queryAllByRole('button')).toContain(row);
+  expect(
+    within(row)
+      .queryAllByRole('button')
+      .filter((button) => button !== row),
+  ).toEqual([]);
+  expect(actionLabels(row)).not.toContain('Delete expense');
 });
 
-test('[LEDGER-350.1] names a repayment from you You paid <receiver> and one between others by both names', async () => {
+test('[LEDGER-350.2] names a repayment from you You paid <receiver> and one between others by both names', async () => {
   await startWithDinner('Casey');
 
   await repay({ to: 'Casey', amount: '5' });
@@ -246,7 +266,7 @@ test('[LEDGER-350.1] names a repayment from you You paid <receiver> and one betw
   );
 });
 
-test('[LEDGER-350.1] draws the arrow.left.arrow.right symbol on a repayment row, which a screen reader does not read', async () => {
+test('[LEDGER-350.2] draws the arrow.left.arrow.right symbol on a repayment row, which a screen reader does not read', async () => {
   await startWithDinner();
 
   await repay({ from: 'Casey', to: YOU, amount: '20' });
@@ -258,7 +278,41 @@ test('[LEDGER-350.1] draws the arrow.left.arrow.right symbol on a repayment row,
   ]);
 });
 
-test('[LEDGER-350.1] names a renamed member by the new name and a former member by the name kept', async () => {
+test('[LEDGER-350.2] draws the symbol of a repayment row in the color of secondary text', async () => {
+  // Before the app starts: a hook's render becomes what `screen` queries.
+  const { textMuted } = (await renderHook(() => useThemeColors())).result
+    .current;
+  await startWithDinner();
+
+  await repay({ from: 'Casey', to: YOU, amount: '20' });
+
+  const row = repaymentRowOn('Brisbane', 'Casey paid you');
+  expect(iconsIn(row, 'ios').map(({ name, color }) => [name, color])).toEqual([
+    ['arrow.left.arrow.right', textMuted],
+  ]);
+});
+
+test('[LEDGER-350.2] [SHELL-68.1] keeps a long name on one line that fades out, with the amount whole and the whole name read', async () => {
+  const long = 'a'.repeat(200);
+  await startWithDinner();
+  await repay({ from: 'Casey', to: YOU, amount: '20' });
+  await goBackFrom('Brisbane');
+
+  await renameInGroup('Brisbane', 'Casey', long);
+  await showGroup('Brisbane');
+
+  await waitFor(() =>
+    expect(repaymentRowNames('Brisbane')).toEqual([
+      `${long} paid you, $20.00, Repayment, Oct 30, 2026`,
+    ]),
+  );
+  const [row] = repaymentRowsOn('Brisbane');
+  const [title] = drawnTexts(row, `${long} paid you`);
+  expectOneFadingLine(title);
+  expect(drawnTexts(row, '$20.00')).toHaveLength(1);
+});
+
+test('[LEDGER-350.2] names a renamed member by the new name and a former member by the name kept', async () => {
   await startWithDinner();
   await repay({ from: 'Blake', to: 'Casey', amount: '12.50' });
   await goBackFrom('Brisbane');
@@ -282,7 +336,7 @@ async function startWithFour() {
   await showGroup('Brisbane');
 }
 
-test('[LEDGER-350.1] orders repayment rows among the cards by date, then by when each was saved, newest first', async () => {
+test('[LEDGER-350.2] orders repayment rows among the cards by date, then by when each was saved, newest first', async () => {
   await startWithFour();
 
   const expected = [
@@ -299,7 +353,7 @@ test('[LEDGER-350.1] orders repayment rows among the cards by date, then by when
   expect(dateHeadings(brisbane())).toEqual(['Oct 30, 2026', 'Oct 28, 2026']);
 });
 
-test('[LEDGER-350.1] orders repayment rows among the cards by the order chosen for the screen', async () => {
+test('[LEDGER-350.2] orders repayment rows among the cards by the order chosen for the screen', async () => {
   await startWithFour();
   const order = () => orderOf(groupLines('Brisbane'), ['Dinner', 'Taxi']);
   await waitFor(() => expect(order()).toHaveLength(4));
@@ -325,6 +379,62 @@ test('[LEDGER-350.1] orders repayment rows among the cards by the order chosen f
   );
 });
 
+test('[LEDGER-350.2] orders repayment rows among the cards from the lowest amount', async () => {
+  await startWithFour();
+  const order = () => orderOf(groupLines('Brisbane'), ['Dinner', 'Taxi']);
+  await waitFor(() => expect(order()).toHaveLength(4));
+
+  await chooseSort(brisbane(), 'Lowest Amount');
+
+  await waitFor(() =>
+    expect(order()).toEqual([
+      'Blake paid you',
+      'Casey paid you',
+      'Taxi',
+      'Dinner',
+    ]),
+  );
+});
+
+test.each(['Highest Amount', 'Lowest Amount'])(
+  '[LEDGER-350.2] [LEDGER-121.1] orders a card and repayment rows of one amount as Newest First does under %s',
+  async (sort) => {
+    await startWithGroups(BRISBANE);
+    await spend('Dinner', YOU, { amount: '20.00' });
+    await repay({ from: 'Casey', to: YOU, amount: '20' });
+    await repay({ from: 'Blake', to: YOU, amount: '20', date: '2026-10-28' });
+    const order = () => orderOf(groupLines('Brisbane'), ['Dinner']);
+    await waitFor(() => expect(order()).toHaveLength(3));
+
+    await chooseSort(brisbane(), sort);
+
+    await waitFor(() =>
+      expect(order()).toEqual(['Casey paid you', 'Dinner', 'Blake paid you']),
+    );
+  },
+);
+
+test('[LEDGER-350.2] [LEDGER-121.1] puts the one saved later first under Recently Edited when a card and a repayment row were written at one moment', async () => {
+  // The clock is put back to the moment the app started at before each of the three is
+  // saved; at most a retry inside a helper moves it on by milliseconds.
+  await startWithGroups(BRISBANE);
+  afterMinutes(0);
+  await spend('Dinner', YOU);
+  afterMinutes(0);
+  await repay({ from: 'Casey', to: YOU, amount: '20' });
+  afterMinutes(0);
+  await spend('Taxi', YOU, { amount: '25.00' });
+  await showGroup('Brisbane');
+  const order = () => orderOf(groupLines('Brisbane'), ['Dinner', 'Taxi']);
+  await waitFor(() => expect(order()).toHaveLength(3));
+
+  await chooseSort(brisbane(), 'Recently Edited');
+
+  await waitFor(() =>
+    expect(order()).toEqual(['Taxi', 'Casey paid you', 'Dinner']),
+  );
+});
+
 /** Puts the phone's clock `minutes` after the moment the app started at. */
 const afterMinutes = (minutes: number) =>
   setPhoneClock(
@@ -334,7 +444,7 @@ const afterMinutes = (minutes: number) =>
       .replace('.000Z', 'Z'),
   );
 
-test('[LEDGER-350.1] places a repayment by the moment it was recorded under Recently Edited, not by its date and not after the cards', async () => {
+test('[LEDGER-350.2] places a repayment by the moment it was recorded under Recently Edited, not by its date and not after the cards', async () => {
   await startWithGroups(BRISBANE);
   afterMinutes(1);
   await spend('Dinner', YOU);
@@ -356,7 +466,7 @@ test('[LEDGER-350.1] places a repayment by the moment it was recorded under Rece
   );
 });
 
-test("[LEDGER-350.1] [LEDGER-122.5] keeps the sort button on the first date's line when a repayment row starts the list", async () => {
+test("[LEDGER-350.2] [LEDGER-122.5] keeps the sort button on the first date's line when a repayment row starts the list", async () => {
   await startWithGroups(BRISBANE);
   await spend('Dinner', YOU, { date: '2026-10-28' });
   await repay({ from: 'Casey', to: YOU, amount: '20' });
@@ -370,7 +480,7 @@ test("[LEDGER-350.1] [LEDGER-122.5] keeps the sort button on the first date's li
   expect(sortOnDateLine(brisbane(), 'Oct 28, 2026')).toBe(false);
 });
 
-test('[LEDGER-350.1] lists the repayments dated in the period, under the notice of a period with no expense and without a sort button', async () => {
+test('[LEDGER-350.2] lists the repayments dated in the period, under the notice of a period with no expense and without a sort button', async () => {
   await startWithDinner();
   await repay({ from: 'Casey', to: YOU, amount: '20' });
   await repay({ from: 'Blake', to: YOU, amount: '5', date: '2026-09-30' });
@@ -395,7 +505,7 @@ test('[LEDGER-350.1] lists the repayments dated in the period, under the notice 
   expect(sortView(brisbane())).toBeUndefined();
 });
 
-test('[LEDGER-350.1] lists the repayments of a group whose expenses are all in the Trash, under its note', async () => {
+test('[LEDGER-350.2] lists the repayments of a group whose expenses are all in the Trash, under its note', async () => {
   await startWithDinner();
   await repay({ from: 'Casey', to: YOU, amount: '20' });
 
@@ -408,7 +518,7 @@ test('[LEDGER-350.1] lists the repayments of a group whose expenses are all in t
   expect(groupCards('Brisbane')).toEqual([]);
 });
 
-test('[LEDGER-350.1] lists the repayments on the screen of an archived group', async () => {
+test('[LEDGER-350.2] lists the repayments on the screen of an archived group', async () => {
   await startWithDinner();
   await repay({ from: 'Casey', to: YOU, amount: '20' });
   await goBackFrom('Brisbane');
@@ -520,7 +630,7 @@ test('[LEDGER-352.1] removes the filters of the group screen when a repayment is
 
 // Repayments are not expenses
 
-test('[LEDGER-353.1] leaves a repayment to you and one you made out of the total of the group and of the Insights of the group and of your own', async () => {
+test('[LEDGER-353.2] leaves a repayment to you and one you made out of the total of the group and of the Insights of the group and of your own', async () => {
   await startWithDinner();
   await repay({ from: 'Casey', to: YOU, amount: '20' });
   // One you made is no spending of yours either.
@@ -541,7 +651,7 @@ test('[LEDGER-353.1] leaves a repayment to you and one you made out of the total
   await expectTotals(['$20.00']);
 });
 
-test('[LEDGER-353.1] leaves a repayment to you and one you made out of the expense list, its total and its search', async () => {
+test('[LEDGER-353.2] leaves a repayment to you and one you made out of the expense list, its total and its search', async () => {
   await startWithDinner();
   await repay({ from: 'Casey', to: YOU, amount: '20' });
   await repay({ to: 'Casey', amount: '5' });
@@ -561,7 +671,30 @@ test('[LEDGER-353.1] leaves a repayment to you and one you made out of the expen
   expect(cardTitles()).toEqual([]);
 });
 
-test('[LEDGER-353.1] leaves a repayment out of Deleted Expenses', async () => {
+test("[LEDGER-353.2] leaves repayments out of the categories of the group's Insights and out of a category's expenses and their count", async () => {
+  const FOOD = 'Food & Dining';
+  await startWithDinner();
+  await repay({ from: 'Casey', to: YOU, amount: '20' });
+  await repay({ to: 'Casey', amount: '5' });
+  await waitFor(() => expect(repaymentRowsOn('Brisbane')).toHaveLength(2));
+
+  await fireEvent.press(groupTotalButtons('Brisbane')[0]);
+  await expectInsights('Groups');
+
+  await waitFor(() =>
+    expect(rows('Groups')).toEqual([[FOOD, '$60.00 · 100.0%']]),
+  );
+  await openCategory(FOOD, 'Groups');
+  await waitFor(() =>
+    expect(categorySummary(FOOD, 'Groups').slice(1)).toEqual([
+      '$60.00',
+      '1 expense',
+    ]),
+  );
+  expect(categoryCardTitles(FOOD, 'Groups')).toEqual(['Dinner']);
+});
+
+test('[LEDGER-353.2] leaves a repayment out of Deleted Expenses', async () => {
   await startWithDinner();
   await repay({ from: 'Casey', to: YOU, amount: '20' });
   expect(await storedRepayments(file)).toHaveLength(1);
@@ -573,7 +706,7 @@ test('[LEDGER-353.1] leaves a repayment out of Deleted Expenses', async () => {
 
 // The group's total
 
-test('[GROUPS-68.8] leaves a repayment out of the Group Total', async () => {
+test('[GROUPS-68.9] leaves a repayment out of the Group Total', async () => {
   await startWithDinner();
 
   await repay({ from: 'Casey', to: YOU, amount: '20' });
@@ -584,7 +717,7 @@ test('[GROUPS-68.8] leaves a repayment out of the Group Total', async () => {
   expect(groupTotals('Brisbane')).toEqual(['Group Total: $60.00']);
 });
 
-test('[GROUPS-68.8] keeps the period row and shows — for a group left with repayments only', async () => {
+test('[GROUPS-68.9] keeps the period row and shows — for a group left with repayments only', async () => {
   await startWithDinner();
   await repay({ from: 'Casey', to: YOU, amount: '20' });
 
@@ -605,7 +738,7 @@ test.each([
   ['more than you owe', YOU, '25', "You're owed: $5.00"],
   ['between two others', 'Blake', '20', 'You owe: $20.00'],
 ])(
-  '[GROUPS-69.5] counts a repayment of %s in your net balance',
+  '[GROUPS-69.6] counts a repayment of %s in your net balance',
   async (_, from, amount, expected) => {
     await startWithDinner('Casey');
     await showGroup('Brisbane');
@@ -621,7 +754,7 @@ test.each([
   },
 );
 
-test('[GROUPS-69.5] keeps a repayment in one currency out of the net balance of another', async () => {
+test('[GROUPS-69.6] keeps a repayment in one currency out of the net balance of another', async () => {
   await startWithDinner();
   await addSushi();
   await showGroup('Brisbane');
@@ -637,7 +770,7 @@ test('[GROUPS-69.5] keeps a repayment in one currency out of the net balance of 
   );
 });
 
-test('[GROUPS-69.5] says Settled up once repayments bring your net to 0 in both currencies', async () => {
+test('[GROUPS-69.6] says Settled up once repayments bring your net to 0 in both currencies', async () => {
   await startWithDinner('Casey');
   await spend('Ramen', YOU, {
     amount: '3000',
@@ -656,7 +789,7 @@ test('[GROUPS-69.5] says Settled up once repayments bring your net to 0 in both 
   await waitFor(() => expect(balanceLines('Brisbane')).toEqual(['Settled up']));
 });
 
-test('[GROUPS-69.5] keeps both lines when nets of two currencies would cancel only if their minor units were added', async () => {
+test('[GROUPS-69.6] keeps both lines when nets of two currencies would cancel only if their minor units were added', async () => {
   // Lunch, 30.00 USD that Casey pays for Taylor and Casey: you owe 1500 cents.
   await startWithGroups(BRISBANE);
   await spend('Lunch', 'Casey', { amount: '30.00', sharers: [YOU, 'Casey'] });
@@ -666,7 +799,7 @@ test('[GROUPS-69.5] keeps both lines when nets of two currencies would cancel on
     sharers: [YOU, 'Casey'],
     currency: 'JPY',
   });
-  // A repayment in each currency that changes neither net in the end.
+  // Two USD repayments that cancel each other: neither net changes in the end.
   await repay({ to: 'Casey', currency: 'USD', amount: '5' });
   await repay({ from: 'Casey', to: YOU, currency: 'USD', amount: '5' });
 
@@ -680,7 +813,7 @@ test('[GROUPS-69.5] keeps both lines when nets of two currencies would cancel on
   );
 });
 
-test('[GROUPS-69.5] shows the cent that is left when you repay 19.99 of the 20.00 you owe', async () => {
+test('[GROUPS-69.6] shows the cent that is left when you repay 19.99 of the 20.00 you owe', async () => {
   await startWithDinner('Casey');
 
   await repay({ to: 'Casey', amount: '19.99' });
@@ -690,7 +823,7 @@ test('[GROUPS-69.5] shows the cent that is left when you repay 19.99 of the 20.0
   );
 });
 
-test('[GROUPS-69.5] shows your net balance for a group left with repayments only', async () => {
+test('[GROUPS-69.6] shows your net balance for a group left with repayments only', async () => {
   await startWithDinner('Casey');
   await repay({ to: 'Casey', amount: '20' });
 
@@ -703,7 +836,7 @@ test('[GROUPS-69.5] shows your net balance for a group left with repayments only
   expect(shownInOrder(groupLines('Brisbane'), expected)).toEqual(expected);
 });
 
-test('[GROUPS-69.5] counts a repayment dated outside the period in your net balance', async () => {
+test('[GROUPS-69.6] counts a repayment dated outside the period in your net balance', async () => {
   await startWithDinner('Casey');
   await repay({ to: 'Casey', amount: '20', date: '2026-09-30' });
 
@@ -716,7 +849,7 @@ test('[GROUPS-69.5] counts a repayment dated outside the period in your net bala
 
 // Balances
 
-test('[GROUPS-71.2] adds Repaid and Received to the rows of those a repayment names, and counts it in their nets', async () => {
+test('[GROUPS-71.3] adds Repaid and Received to the rows of those a repayment names, and counts it in their nets', async () => {
   await startWithTaylorsThree();
 
   await repay({ from: 'Casey', to: YOU, amount: '10' });
@@ -736,7 +869,7 @@ test('[GROUPS-71.2] adds Repaid and Received to the rows of those a repayment na
   ]);
 });
 
-test('[GROUPS-71.2] shows everyone Settled up once every debt is repaid', async () => {
+test('[GROUPS-71.3] shows everyone Settled up once every debt is repaid', async () => {
   await startWithTaylorsThree();
 
   await repay({ from: 'Casey', to: YOU, amount: '30' });
@@ -758,7 +891,7 @@ test('[GROUPS-71.2] shows everyone Settled up once every debt is repaid', async 
   ]);
 });
 
-test('[GROUPS-71.2] shows someone who repaid too much as owed the rest', async () => {
+test('[GROUPS-71.3] shows someone who repaid too much as owed the rest', async () => {
   await startWithTaylorsThree();
 
   await repay({ from: 'Casey', to: YOU, amount: '40' });
@@ -778,7 +911,7 @@ test('[GROUPS-71.2] shows someone who repaid too much as owed the rest', async (
   ]);
 });
 
-test('[GROUPS-71.2] shows both amounts for someone who repaid and received', async () => {
+test('[GROUPS-71.3] shows both amounts for someone who repaid and received', async () => {
   await startWithTaylorsThree();
 
   await repay({ from: 'Casey', to: YOU, amount: '10' });
@@ -796,7 +929,7 @@ test('[GROUPS-71.2] shows both amounts for someone who repaid and received', asy
   ]);
 });
 
-test('[GROUPS-71.2] keeps the block of a currency that only a repayment uses', async () => {
+test('[GROUPS-71.3] keeps the block of a currency that only a repayment uses', async () => {
   await startWithDinner();
   await addSushi();
   await repay({ to: 'Casey', currency: 'JPY', amount: '1500' });
@@ -821,7 +954,7 @@ test('[GROUPS-71.2] keeps the block of a currency that only a repayment uses', a
   expect(lines).toContain('USD');
 });
 
-test('[GROUPS-71.2] lists a former member whom only a repayment names', async () => {
+test('[GROUPS-71.3] lists a former member whom only a repayment names', async () => {
   await startWithGroups(BRISBANE);
   await spend('Coffee', YOU, { amount: '20.00', sharers: [YOU] });
   await repay({ from: 'Blake', to: 'Casey', amount: '5' });
@@ -968,7 +1101,7 @@ test('[GROUPS-181.1] says Everyone is settled up in the Balances of an archived 
   );
 });
 
-test("[GROUPS-73.3] shows Settled up on the group's card once you repaid what you owed", async () => {
+test("[GROUPS-73.4] shows Settled up on the group's card once you repaid what you owed", async () => {
   await startWithDinner('Casey');
   await repay({ to: 'Casey', amount: '20' });
 
@@ -982,7 +1115,7 @@ test("[GROUPS-73.3] shows Settled up on the group's card once you repaid what yo
   );
 });
 
-test('[GROUPS-73.3] shows a share of $0.00 and your net balance on the card of a group left with repayments only', async () => {
+test('[GROUPS-73.4] shows a share of $0.00 and your net balance on the card of a group left with repayments only', async () => {
   await startWithDinner('Casey');
   await repay({ to: 'Casey', amount: '20' });
   await deleteFromGroup('Brisbane', 'Dinner');
@@ -1000,7 +1133,7 @@ test('[GROUPS-73.3] shows a share of $0.00 and your net balance on the card of a
 
 // Expenses in the Trash
 
-test('[GROUPS-75.2] counts the repayments of a group whose expenses are all in the Trash', async () => {
+test('[GROUPS-75.3] counts the repayments of a group whose expenses are all in the Trash', async () => {
   await startWithDinner();
   await spend('Taxi', 'Casey', { amount: '30.00' });
   await repay({ from: 'Casey', to: YOU, amount: '10' });
@@ -1028,6 +1161,32 @@ test('[GROUPS-75.2] counts the repayments of a group whose expenses are all in t
     'Settled up',
     'Paid $0.00 · Share $0.00',
   ]);
+});
+
+// An archived group's notice
+
+test('[GROUPS-177.1] [GROUPS-69.6] puts Restore Group under your net balance on an archived group left with repayments only', async () => {
+  await startWithDinner('Casey');
+  await repay({ to: 'Casey', amount: '20' });
+  await deleteFromGroup('Brisbane', 'Dinner');
+  await goBackFrom('Brisbane');
+  await archiveGroup('Brisbane');
+  await openArchivedGroups();
+
+  await openArchivedGroup('Brisbane');
+
+  const expected = [
+    'Group Total',
+    '—',
+    "You're owed: $20.00",
+    'Restore Group',
+    NO_EXPENSES,
+    'Oct 30, 2026',
+    'You paid Casey',
+  ];
+  await waitFor(() =>
+    expect(shownInOrder(groupLines('Brisbane'), expected)).toEqual(expected),
+  );
 });
 
 // Removing a member

@@ -212,7 +212,7 @@ export async function pressUndo(title: string) {
 // Bars titled Expense: the details on the Expenses tab or on a group's tab, the
 // read-only details on Settings
 
-type ExpenseTab = 'Expenses' | 'Groups' | 'Settings';
+export type ExpenseTab = 'Expenses' | 'Groups' | 'Settings';
 
 interface BarMenuItem {
   type: string;
@@ -231,101 +231,133 @@ interface BarItem {
   menu?: { items: BarMenuItem[] };
 }
 
-/** The navigation bars titled Expense on the tab, bottom first. */
-export const expenseBars = (on: ExpenseTab) =>
-  navigationBars(tab(on)).filter((bar) => bar.props.title === 'Expense');
+/**
+ * The helpers for the details titled `title`, whose bar holds the menu named `menu`:
+ * an expense's (Expense, Expense actions) or a repayment's (Repayment, Repayment
+ * actions, in ledger-repayment-app).
+ */
+export function detailsTitled(title: string, menu: string) {
+  /** The navigation bars with the title on the tab, bottom first. */
+  const bars = (on: ExpenseTab) =>
+    navigationBars(tab(on)).filter((bar) => bar.props.title === title);
 
-function expenseBar(on: ExpenseTab) {
-  const bar = expenseBars(on).at(-1);
-  if (bar === undefined) throw new Error(`No Expense is open on ${on}`);
-  return bar;
+  function topBar(on: ExpenseTab) {
+    const bar = bars(on).at(-1);
+    if (bar === undefined) throw new Error(`No ${title} is open on ${on}`);
+    return bar;
+  }
+
+  /** The native screen of the open details on the tab. */
+  function screenOn(on: ExpenseTab): HostView {
+    for (let view = topBar(on).parent; view; view = view.parent)
+      if (String(view.type) === 'RNSScreen') return view;
+    throw new Error('The details are not a screen');
+  }
+
+  const rightItems = (on: ExpenseTab): BarItem[] =>
+    topBar(on).props.headerRightBarButtonItems ?? [];
+
+  return {
+    bars,
+    /** The navigation bar of the open details on the tab. */
+    bar: topBar,
+    screen: screenOn,
+    /** The lines of text on the open details on the tab, top to bottom. */
+    lines: (on: ExpenseTab) => linesIn(screenOn(on)),
+    /** The iOS bar items at the right of the open details' bar on the tab, from the trailing edge. */
+    barItems: (on: ExpenseTab) =>
+      rightItems(on).map((item) =>
+        item.type === 'menu'
+          ? {
+              menu: item.accessibilityLabel,
+              icon: item.icon?.type === 'sfSymbol' ? item.icon.name : item.icon,
+              items: (item.menu?.items ?? []).map((entry) => ({
+                title: entry.title,
+                destructive: entry.destructive === true,
+              })),
+            }
+          : {
+              button: item.accessibilityLabel || item.title,
+              variant: item.variant,
+            },
+      ),
+    /** The items of the menu on the open details' bar on the tab, as iOS shows them. */
+    menuItems: (on: ExpenseTab) =>
+      rightItems(on)
+        .filter((item) => item.type === 'menu')
+        .flatMap((item) => item.menu?.items ?? [])
+        .map((entry) => ({
+          title: entry.title,
+          disabled: entry.disabled === true,
+        })),
+    /** The Android header buttons at the right of the open details' bar on the tab, left to right. */
+    headerButtons: (on: ExpenseTab) =>
+      nativeViews(/^RNSScreenStackHeaderSubview$/, topBar(on))
+        .filter((subview) => subview.props.type === 'right')
+        .flatMap((subview) => within(subview).queryAllByRole('button')),
+    /** Whether the open details' bar on the tab offers the menu, on iOS or Android. */
+    hasActions: (on: ExpenseTab) =>
+      rightItems(on).some(
+        (item) => item.type === 'menu' && item.accessibilityLabel === menu,
+      ) || within(topBar(on)).queryByRole('button', { name: menu }) !== null,
+    /**
+     * Chooses `action` in the menu of the open details on the tab: an iOS menu item, as
+     * the native menu reports it, or a button of the Android dialog.
+     */
+    async chooseAction(on: ExpenseTab, action: string) {
+      const bar = topBar(on);
+      const entry = rightItems(on)
+        .flatMap((item) => item.menu?.items ?? [])
+        .find((candidate) => candidate.title === action);
+      if (entry !== undefined) {
+        if (!entry.disabled)
+          await fireEvent(bar, 'pressHeaderBarButtonMenuItem', {
+            nativeEvent: { menuId: entry.menuId },
+          });
+        await settle();
+        return;
+      }
+      await fireEvent.press(within(bar).getByRole('button', { name: menu }));
+      await settle();
+      // Android's list dialog (SHELL-48.3), which only Android tests load.
+      await jest
+        .requireActual<typeof import('./android-dialog-app')>(
+          './android-dialog-app',
+        )
+        .pressInListDialog(action);
+      await settle();
+    },
+  };
 }
+
+const expense = detailsTitled('Expense', 'Expense actions');
+
+/** The navigation bars titled Expense on the tab, bottom first. */
+export const expenseBars = expense.bars;
 
 /** The native screen of the open details on the tab. */
-export function expenseScreen(on: ExpenseTab): HostView {
-  for (let view = expenseBar(on).parent; view; view = view.parent)
-    if (String(view.type) === 'RNSScreen') return view;
-  throw new Error('The details are not a screen');
-}
+export const expenseScreen = expense.screen;
 
 /** The lines of text on the open details on the tab, top to bottom. */
-export const expenseLines = (on: ExpenseTab) => linesIn(expenseScreen(on));
-
-const rightItems = (on: ExpenseTab): BarItem[] =>
-  expenseBar(on).props.headerRightBarButtonItems ?? [];
+export const expenseLines = expense.lines;
 
 /** The iOS bar items at the right of the open details' bar on the tab, from the trailing edge. */
-export const expenseBarItems = (on: ExpenseTab) =>
-  rightItems(on).map((item) =>
-    item.type === 'menu'
-      ? {
-          menu: item.accessibilityLabel,
-          icon: item.icon?.type === 'sfSymbol' ? item.icon.name : item.icon,
-          items: (item.menu?.items ?? []).map((entry) => ({
-            title: entry.title,
-            destructive: entry.destructive === true,
-          })),
-        }
-      : {
-          button: item.accessibilityLabel || item.title,
-          variant: item.variant,
-        },
-  );
+export const expenseBarItems = expense.barItems;
 
 /** The items of the Expense actions menu on the open details' bar on the tab, as iOS shows them. */
-export const expenseMenuItems = (on: ExpenseTab) =>
-  rightItems(on)
-    .filter((item) => item.type === 'menu')
-    .flatMap((item) => item.menu?.items ?? [])
-    .map((entry) => ({
-      title: entry.title,
-      disabled: entry.disabled === true,
-    }));
+export const expenseMenuItems = expense.menuItems;
 
 /** The Android header buttons at the right of the open details' bar on the tab, left to right. */
-export const expenseHeaderButtons = (on: ExpenseTab) =>
-  nativeViews(/^RNSScreenStackHeaderSubview$/, expenseBar(on))
-    .filter((subview) => subview.props.type === 'right')
-    .flatMap((subview) => within(subview).queryAllByRole('button'));
+export const expenseHeaderButtons = expense.headerButtons;
 
 /** Whether the open details' bar on the tab offers the Expense actions menu, on iOS or Android. */
-export const hasExpenseActions = (on: ExpenseTab) =>
-  rightItems(on).some(
-    (item) =>
-      item.type === 'menu' && item.accessibilityLabel === 'Expense actions',
-  ) ||
-  within(expenseBar(on)).queryByRole('button', { name: 'Expense actions' }) !==
-    null;
+export const hasExpenseActions = expense.hasActions;
 
 /**
  * Chooses `action` in the Expense actions menu of the open details on the tab: an
  * iOS menu item, as the native menu reports it, or a button of the Android dialog.
  */
-export async function chooseExpenseAction(on: ExpenseTab, action: string) {
-  const bar = expenseBar(on);
-  const entry = rightItems(on)
-    .flatMap((item) => item.menu?.items ?? [])
-    .find((candidate) => candidate.title === action);
-  if (entry !== undefined) {
-    if (!entry.disabled)
-      await fireEvent(bar, 'pressHeaderBarButtonMenuItem', {
-        nativeEvent: { menuId: entry.menuId },
-      });
-    await settle();
-    return;
-  }
-  await fireEvent.press(
-    within(bar).getByRole('button', { name: 'Expense actions' }),
-  );
-  await settle();
-  // Android's list dialog (SHELL-48.3), which only Android tests load.
-  await jest
-    .requireActual<typeof import('./android-dialog-app')>(
-      './android-dialog-app',
-    )
-    .pressInListDialog(action);
-  await settle();
-}
+export const chooseExpenseAction = expense.chooseAction;
 
 /** The buttons of the last alert, as [text, style]. */
 export const lastAlertButtonStyles = () =>
@@ -447,7 +479,7 @@ export async function goBackFromTrashed() {
   await settle();
 }
 
-// A group's Deleted Expenses (LEDGER-241.1, GROUPS-174.2)
+// A group's Deleted Expenses (LEDGER-241.2, GROUPS-174.2)
 
 interface GroupMenuItem {
   title?: string;
