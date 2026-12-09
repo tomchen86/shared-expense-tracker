@@ -336,7 +336,7 @@ function expenseOf(row: ExpenseRow): Expense {
 
 /**
  * The stores of the expenses that are not in the trash, personal ones and every group's, in
- * Recently Edited order (LEDGER-121.1), each name once (LEDGER-253.2). A name's address and
+ * Recently Edited order (LEDGER-121.1), each name once (LEDGER-253.3). A name's address and
  * location are those of the first expense that has a location for it, else of the first.
  * `center` is the location of the first expense whose store has one (LEDGER-256.2).
  */
