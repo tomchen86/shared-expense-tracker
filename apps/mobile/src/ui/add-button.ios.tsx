@@ -37,16 +37,19 @@ export function AddButton({ label = 'Add expense', onPress }: AddButtonProps) {
   );
 }
 
+/** The button is a circle this wide (SHELL-41.1). */
+const SIZE = 60;
+
 const styles = StyleSheet.create({
   button: {
     position: 'absolute',
     alignSelf: 'center',
-    width: 60,
-    height: 60,
+    width: SIZE,
+    height: SIZE,
   },
   surface: {
     flex: 1,
-    borderRadius: 30,
+    borderRadius: SIZE / 2,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',

@@ -88,6 +88,7 @@ import {
   type ChangeFilter,
   type ListFilterState,
 } from './use-list-filter';
+import { fontSizes } from '../ui/sizes';
 
 /**
  * The period of one list (LEDGER-107.2), its filter, order and search, and what they leave of
@@ -890,10 +891,15 @@ function NoticeButton({
       onPress={onPress}
       style={({ pressed }) => [styles.show, pressed && styles.pressed]}
     >
-      <Text style={{ color: colors.accent, fontSize: 17 }}>{label}</Text>
+      <Text style={{ color: colors.accent, fontSize: fontSizes.body }}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
+
+/** The period capsule's least height: its ends are round. */
+const CAPSULE_HEIGHT = 44;
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingBottom: 112 },
@@ -909,7 +915,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginVertical: -14,
   },
-  matchCount: { fontSize: 15, flexShrink: 1 },
+  matchCount: { fontSize: fontSizes.subheadline, flexShrink: 1 },
   sortButton: {
     width: 48,
     height: 48,
@@ -919,8 +925,8 @@ const styles = StyleSheet.create({
   capsule: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 44,
-    borderRadius: 22,
+    minHeight: CAPSULE_HEIGHT,
+    borderRadius: CAPSULE_HEIGHT / 2,
     overflow: 'hidden',
   },
   arrow: {
@@ -946,8 +952,8 @@ const styles = StyleSheet.create({
   shrinks: { flexShrink: 1 },
   // Apart from the total above it, as the cards are.
   summary: { marginTop: 18 },
-  amount: { fontSize: 34, fontWeight: '700' },
-  count: { fontSize: 20, fontWeight: '600' },
+  amount: { fontSize: fontSizes.largeTitle, fontWeight: '700' },
+  count: { fontSize: fontSizes.title3, fontWeight: '600' },
   pressed: { opacity: 0.4 },
   // Room under the words for a swipe to land on.
   empty: {
@@ -957,7 +963,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     gap: 8,
   },
-  emptyTitle: { fontSize: 22, fontWeight: '700', textAlign: 'center' },
-  emptyHint: { fontSize: 16, lineHeight: 22, textAlign: 'center' },
+  emptyTitle: {
+    fontSize: fontSizes.title2,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  emptyHint: {
+    fontSize: fontSizes.callout,
+    lineHeight: 22,
+    textAlign: 'center',
+  },
   show: { minHeight: 44, justifyContent: 'center', marginTop: 4 },
 });

@@ -10,6 +10,7 @@ import { useDisplayLocale } from '../ui/use-display-locale';
 import { useGroup } from './use-group';
 import { formatBalance } from './format-balance';
 import { useGroupAmounts } from './group-amounts';
+import { fontSizes } from '../ui/sizes';
 
 export function BalancesScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -59,7 +60,9 @@ export function BalancesScreen() {
                   const balance = members.get(member.id)!;
                   return (
                     <View key={member.id} style={styles.row}>
-                      <Text style={{ color: colors.text, fontSize: 17 }}>
+                      <Text
+                        style={{ color: colors.text, fontSize: fontSizes.body }}
+                      >
                         {member.name}
                         {member.userId === userId ? ' (You)' : ''}
                       </Text>
@@ -84,6 +87,10 @@ export function BalancesScreen() {
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 32 },
   section: { marginBottom: 20 },
-  heading: { fontSize: 13, marginHorizontal: 16, marginBottom: 8 },
+  heading: {
+    fontSize: fontSizes.footnote,
+    marginHorizontal: 16,
+    marginBottom: 8,
+  },
   row: { padding: 16, gap: 8 },
 });

@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import type { InsightCurrency } from '@shared-expense/domain';
 import { useThemeColors } from './theme';
+import { radii } from './sizes';
 
 /** A currency's chart as the domain package chose it (INSIGHTS-10.1, INSIGHTS-11.1). */
 export type CategoryChartProps = InsightCurrency['chart'];
@@ -75,6 +76,9 @@ function ringColors(categories: CategoryChartProps['categories']) {
   );
 }
 
+/** The bar's height: its ends are round. */
+const TRACK = 12;
+
 const styles = StyleSheet.create({
   chart: { paddingVertical: 12, gap: 8 },
   ring: {
@@ -84,7 +88,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tick: { position: 'absolute', width: 5, height: 20, borderRadius: 1 },
-  track: { height: 12, borderRadius: 6, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 6 },
+  tick: {
+    position: 'absolute',
+    width: 5,
+    height: 20,
+    borderRadius: radii.chartTick,
+  },
+  track: { height: TRACK, borderRadius: TRACK / 2, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: TRACK / 2 },
 });

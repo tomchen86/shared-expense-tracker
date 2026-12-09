@@ -4,6 +4,7 @@ import { BlurView } from 'expo-blur';
 import { useReduceTransparency } from './reduce-transparency';
 import { useSheetLook } from './sheet-look';
 import { useThemeColors } from './theme';
+import { radii } from './sizes';
 
 export interface GroupedSectionProps {
   children: ReactNode;
@@ -50,7 +51,7 @@ export function GroupedSection({ children, style }: GroupedSectionProps) {
 const styles = StyleSheet.create({
   section: {
     borderCurve: 'continuous',
-    borderRadius: 12,
+    borderRadius: radii.card,
     overflow: 'hidden',
   },
   blurred: {

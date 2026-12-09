@@ -12,6 +12,7 @@ import { MaterialMenu } from './material-menu.android';
 import type { MenuFieldOption, MenuFieldProps } from './menu-field';
 import { Sheet } from './sheet';
 import { useThemeColors } from './theme';
+import { fontSizes, circle } from './sizes';
 
 export function MenuField(props: MenuFieldProps) {
   if (!props.trigger) return <SheetField {...props} />;
@@ -143,7 +144,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
-  text: { fontSize: 17 },
+  text: { fontSize: fontSizes.body },
   value: {
     flex: 1,
     flexDirection: 'row',
@@ -152,6 +153,6 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   option: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  valueText: { flexShrink: 1, fontSize: 17 },
-  dot: { width: 12, height: 12, borderRadius: 6 },
+  valueText: { flexShrink: 1, fontSize: fontSizes.body },
+  dot: circle(12),
 });

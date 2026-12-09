@@ -11,6 +11,7 @@ import { ExpenseCard } from './expense-card';
 import { PeriodList, useListPeriod } from './list-period-ui';
 import { formatItemCount } from './list-search';
 import { useTrashActions } from './trash-provider';
+import { fontSizes } from '../ui/sizes';
 
 export function ExpensesScreen() {
   const colors = useThemeColors();
@@ -82,5 +83,10 @@ export function ExpensesScreen() {
 }
 
 const styles = StyleSheet.create({
-  empty: { textAlign: 'center', marginTop: 48, fontSize: 16, lineHeight: 24 },
+  empty: {
+    textAlign: 'center',
+    marginTop: 48,
+    fontSize: fontSizes.callout,
+    lineHeight: 24,
+  },
 });

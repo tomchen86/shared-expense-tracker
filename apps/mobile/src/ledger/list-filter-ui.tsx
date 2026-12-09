@@ -31,6 +31,7 @@ import type {
   FilterMenu,
   ListFilterState,
 } from './use-list-filter';
+import { fontSizes, radii } from '../ui/sizes';
 
 function menuProps(menu: FilterMenu, change: ChangeFilter) {
   return {
@@ -108,7 +109,7 @@ export function SavedFilterRows({
               >
                 <FadeText
                   containerStyle={styles.shrinks}
-                  style={{ fontSize: 17, color: colors.text }}
+                  style={{ fontSize: fontSizes.body, color: colors.text }}
                 >
                   {name}
                 </FadeText>
@@ -322,7 +323,11 @@ export function FilterCapsules({
 }
 
 const styles = StyleSheet.create({
-  heading: { fontSize: 13, marginHorizontal: 16, marginBottom: 8 },
+  heading: {
+    fontSize: fontSizes.footnote,
+    marginHorizontal: 16,
+    marginBottom: 8,
+  },
   savedSection: { marginBottom: 16 },
   savedRow: { flexDirection: 'row' },
   apply: {
@@ -345,15 +350,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  label: { flex: 1, fontSize: 17 },
+  label: { flex: 1, fontSize: fontSizes.body },
   input: {
     width: '25%',
     maxWidth: 100,
     minHeight: 36,
-    borderRadius: 8,
+    borderRadius: radii.field,
     paddingHorizontal: 4,
     textAlign: 'center',
-    fontSize: 17,
+    fontSize: fontSizes.body,
   },
   // The first date's line follows, with no line of its own for the sort button between them.
   capsules: { marginHorizontal: -20, flexGrow: 0, marginBottom: 16 },

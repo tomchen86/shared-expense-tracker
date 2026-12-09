@@ -5,6 +5,7 @@ import {
   groupCard,
 } from './ledger-group-expense-app';
 import { showGroup } from './group-balances-app';
+import { iconNamesBesideTile } from './ledger-expense-list-app';
 import { iconNames } from './shell-actions-app';
 import {
   eachTestGetsAPhone,
@@ -70,10 +71,12 @@ test('[LEDGER-156.1] [LEDGER-157.1] [GROUPS-107.3] draws the mark of a possible 
   await showGroup('Brisbane');
 
   await waitFor(() => expect(duplicatesOn('Brisbane')).toEqual(['Supper']));
-  expect(iconNames(groupCard('Brisbane', 'Supper'), 'android')).toEqual([
-    MARK_ICON.android,
-  ]);
-  expect(iconNames(groupCard('Brisbane', 'Dinner'), 'android')).toEqual([]);
+  expect(
+    iconNamesBesideTile(groupCard('Brisbane', 'Supper'), 'android'),
+  ).toEqual([MARK_ICON.android]);
+  expect(
+    iconNamesBesideTile(groupCard('Brisbane', 'Dinner'), 'android'),
+  ).toEqual([]);
   expect(reviewCount('Brisbane')).toBe(needsReview(1));
   expect(iconNames(reviewButton('Brisbane')!, 'android')).toEqual([
     MARK_ICON.android,

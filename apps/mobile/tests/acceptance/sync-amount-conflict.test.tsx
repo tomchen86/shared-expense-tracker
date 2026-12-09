@@ -20,6 +20,8 @@ import {
   openDetails,
   readOut,
   shownInOrder,
+  iconNamesBesideTile,
+  iconsBesideTile,
 } from './ledger-expense-list-app';
 import { chooseSort, typeSearch } from './ledger-list-find-app';
 import { capsuleRow, setAmounts } from './ledger-list-filter-app';
@@ -67,7 +69,7 @@ import {
 } from './group-details-app';
 import { openGroupInsights, openInsights } from './insights-app';
 import { categoryCard, openCategory } from './insights-category-app';
-import { iconNames, iconsIn } from './shell-actions-app';
+import { iconNames } from './shell-actions-app';
 import {
   allowWrites,
   failWrites,
@@ -1165,8 +1167,8 @@ test('[LEDGER-151.1] draws the warning icon before the text of the mark, and rea
   await tapTab('Expenses');
   await waitFor(() => expect(linesIn(card('Dinner'))).toContain(MARK));
 
-  expect(iconNames(card('Dinner'), 'ios')).toEqual([MARK_ICON.ios]);
-  const [icon] = iconsIn(card('Dinner'), 'ios');
+  expect(iconNamesBesideTile(card('Dinner'), 'ios')).toEqual([MARK_ICON.ios]);
+  const [icon] = iconsBesideTile(card('Dinner'), 'ios');
   const [text] = drawnTexts(card('Dinner'), MARK);
   // After the category, and before the words of the mark.
   expect(
@@ -1218,7 +1220,7 @@ test('[LEDGER-151.1] shows no mark on a card of an expense that does not need re
   await expectCards(['Taxi', 'Dinner']);
   await waitFor(() => expect(linesIn(card('Dinner'))).toContain(MARK));
   expect(linesIn(card('Taxi'))).not.toContain(MARK);
-  expect(iconNames(card('Taxi'), 'ios')).toEqual([]);
+  expect(iconNamesBesideTile(card('Taxi'), 'ios')).toEqual([]);
 
   // Someone who had seen the 90.00 sets the amount group back to exactly yours.
   await receive(

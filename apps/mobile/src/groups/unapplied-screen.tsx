@@ -17,6 +17,7 @@ import { useDisplayLocale } from '../ui/use-display-locale';
 import { useSheetScroll } from '../ui/use-sheet-scroll';
 import type { GroupMember } from './index';
 import { useGroup } from './use-group';
+import { fontSizes } from '../ui/sizes';
 
 type Changes = Awaited<ReturnType<typeof listGroupUnapplied>>;
 
@@ -182,7 +183,10 @@ export function UnappliedScreen() {
                     {lines.map((line, index) => (
                       <Text
                         key={index}
-                        style={{ fontSize: 16, color: colors.text }}
+                        style={{
+                          fontSize: fontSizes.callout,
+                          color: colors.text,
+                        }}
                       >
                         {line}
                       </Text>

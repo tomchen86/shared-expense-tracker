@@ -10,6 +10,7 @@ import { GroupedSection } from '../ui/grouped-section';
 import { SwipeAction } from '../ui/swipe-action';
 import { useThemeColors } from '../ui/theme';
 import type { Group } from './index';
+import { fontSizes } from '../ui/sizes';
 
 /** A group on the Groups root: always this tall, whatever its two lines under the name say. */
 export function GroupCard({
@@ -93,7 +94,7 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   stacked: { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
   nameBox: { flex: 1 },
-  name: { fontSize: 18, fontWeight: '700' },
-  count: { fontSize: 14 },
-  detail: { fontSize: 14, marginTop: 8 },
+  name: { fontSize: fontSizes.cardTitle, fontWeight: '700' },
+  count: { fontSize: fontSizes.cardDetail },
+  detail: { fontSize: fontSizes.cardDetail, marginTop: 8 },
 });

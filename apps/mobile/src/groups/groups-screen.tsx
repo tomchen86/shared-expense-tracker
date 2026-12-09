@@ -16,6 +16,7 @@ import { JoinRequestCards } from './join-request-cards';
 import { useGroups } from './use-groups';
 import { useGroupArchive } from './use-group-archive';
 import { useRequireName } from './use-require-name';
+import { fontSizes } from '../ui/sizes';
 
 export function GroupsScreen() {
   useTabRootBack('/');
@@ -99,5 +100,5 @@ export function GroupsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 112 },
-  empty: { textAlign: 'center', marginTop: 48, fontSize: 16 },
+  empty: { textAlign: 'center', marginTop: 48, fontSize: fontSizes.callout },
 });
