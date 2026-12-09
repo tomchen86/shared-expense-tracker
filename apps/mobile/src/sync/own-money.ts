@@ -4,6 +4,7 @@ import {
   sameSyncUnitValue,
   type SyncEvent,
   type SyncMoney,
+  type SyncSplit,
   type SyncStamp,
 } from '@shared-expense/domain';
 import type { Expense } from '../ledger/expenses';
@@ -117,7 +118,7 @@ export async function forgetRefusedMoney(
     await tx.run('DELETE FROM sync_own_money WHERE expenseId = ?', [id]);
 }
 
-/** The user's own money of an expense marked as overridden: what Use Mine sets it back to (SYNC-132.1). */
+/** The user's own money of an expense marked as overridden, split included: what Use Mine sets it back to (SYNC-132.1, SYNC-392.1). */
 export const readOverriddenMoney = async (tx: SqlExecutor, expenseId: string) =>
   (await readOwnMoney(tx, expenseId, 'AND overridden = 1'))?.money;
 
@@ -143,10 +144,13 @@ export async function forgetOverriddenMoney(
 export function moneyToReview(
   expense: Expense,
   overridden: string | null,
+  /** The split the expense's money unit holds, as stored, or null: the two are compared with it (SYNC-391.1). */
+  split: string | null,
 ): SyncMoney | undefined {
   if (overridden === null || expense.trashOrder !== undefined) return undefined;
   const yours = JSON.parse(overridden) as SyncMoney;
   const { amountMinor, currency, payments, shares } = expense;
   const current: SyncMoney = { amountMinor, currency, payments, shares };
+  if (split !== null) current.split = JSON.parse(split) as SyncSplit;
   return sameSyncUnitValue('money', current, yours) ? undefined : yours;
 }
