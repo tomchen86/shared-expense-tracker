@@ -25,6 +25,11 @@ export function useCardRadius() {
   return radii.card;
 }
 
+/** The fill a row in a section draws under itself, to cover what it slides over: the section's. */
+export function useRowFill() {
+  return useThemeColors().surface;
+}
+
 const styles = StyleSheet.create({
   section: { borderRadius: radii.card, overflow: 'hidden' },
 });

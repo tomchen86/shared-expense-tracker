@@ -7,6 +7,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useInSheet } from './in-sheet';
+import { useSheetLook } from './sheet-look';
 import { MaskedView } from './masked-view';
 import { useThemeColors } from './theme';
 import { radii } from './sizes';
@@ -47,6 +48,17 @@ export function OpaqueSection({ children, style }: GroupedSectionProps) {
 /** The corner radius of a card drawn by GroupedSection here, for the layers it swipes with. */
 export function useCardRadius() {
   return useInSheet() ? radii.card : radii.pageCard;
+}
+
+/**
+ * The fill a row in a section draws under itself, to cover what it slides over: the section's,
+ * except on a glass sheet, where the section's faint grey is translucent and a second layer would
+ * darken the row (SHELL-67.5). There a row draws none; what it slides over shows only where it
+ * has moved out of.
+ */
+export function useRowFill() {
+  const colors = useThemeColors();
+  return useSheetLook() === 'glass' ? undefined : colors.surface;
 }
 
 // The width of a page card's edge, between its outline and its fill.
