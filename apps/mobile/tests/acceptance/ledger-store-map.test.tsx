@@ -74,7 +74,7 @@ import {
 import { pictureUri } from './map-stand-in';
 
 // The small map of an expense's store on its details, and Apple Maps' card of the store
-// (LEDGER-264.2, LEDGER-267.1 to LEDGER-271.1). Runs on iOS, as ledger-store.test.tsx
+// (LEDGER-264.3, LEDGER-267.1 to LEDGER-271.1). Runs on iOS, as ledger-store.test.tsx
 // does. The phone can show the cards of places, its map draws its pictures, and the map
 // finds a place picked from it again where it was picked, unless a test says otherwise
 // (ledger-store-app). The store's card is laid out 361 points wide, as on an iPhone 16.
@@ -474,7 +474,7 @@ describe('LEDGER-269.1', () => {
     expect(openedUrls()).toEqual([]);
   });
 
-  test('[LEDGER-269.1] [LEDGER-264.2] opens Maps instead of the card of a place 155 metres due east of the store', async () => {
+  test('[LEDGER-269.1] [LEDGER-264.3] opens Maps instead of the card of a place 155 metres due east of the store', async () => {
     await startExpenses();
     await addCoffee();
     mapFinds(STARBUCKS_101.name, [eastOf101(155)]);
@@ -535,7 +535,7 @@ describe('LEDGER-269.1', () => {
     ['opens Edit Expense', 'the place is found', openEdit, [STARBUCKS_101]],
     ['opens Edit Expense', 'the search fails', openEdit, NO_NETWORK],
   ] as const)(
-    '[LEDGER-269.1] [LEDGER-264.2] shows no card and opens no Maps when the user %s before the search answers and %s',
+    '[LEDGER-269.1] [LEDGER-264.3] shows no card and opens no Maps when the user %s before the search answers and %s',
     async (_, __, leave, answer) => {
       await startExpenses();
       await addCoffee();
@@ -559,8 +559,8 @@ describe('LEDGER-269.1', () => {
 
 // When no card shows
 
-describe('LEDGER-264.2', () => {
-  test('[LEDGER-264.2] opens Maps from the link and the map without searching on an iOS that cannot show cards', async () => {
+describe('LEDGER-264.3', () => {
+  test('[LEDGER-264.3] opens Maps from the link and the map without searching on an iOS that cannot show cards', async () => {
     phoneShowsNoPlaceCards();
     await startExpenses();
     await addCoffee();
@@ -576,7 +576,7 @@ describe('LEDGER-264.2', () => {
     expect(placeCards()).toEqual([]);
   });
 
-  test('[LEDGER-264.2] opens Maps, with no alert, when the search for the card fails, and brings the link and the map back', async () => {
+  test('[LEDGER-264.3] opens Maps, with no alert, when the search for the card fails, and brings the link and the map back', async () => {
     await startExpenses();
     await addCoffee();
     mapFinds(STARBUCKS_101.name, NO_NETWORK);
@@ -590,7 +590,7 @@ describe('LEDGER-264.2', () => {
     expect(detailStoreLook()).toEqual(NOT_FADED);
   });
 
-  test('[LEDGER-264.2] opens Maps once when the system does not show the card of the place found, and brings the link and the map back', async () => {
+  test('[LEDGER-264.3] opens Maps once when the system does not show the card of the place found, and brings the link and the map back', async () => {
     await startExpenses();
     await addCoffee();
     mapShows(new Error('The place could not be shown'));
