@@ -322,6 +322,11 @@ WHEN 使用者在確認框按「Replace」，the mobile app SHALL 在一個 tran
 - **WHEN** 名字是「Taylor」的手機上，Brisbane 有一筆 Casey 付款、存成 By percentage、Taylor 70、Casey 30 的 100.01 USD 的 Lunch；在一支第一次打開 app 的手機上選它的匯出檔並按「Replace」
 - **THEN** 新手機的本機資料和匯出時完全一樣，Lunch 的分攤依序是 Taylor 7001、Casey 3000，它的 Edit Expense 是「Split between, 2 people」和「Split, By percentage」，欄位是「70」和「30」
 
+#### Scenario: iPhone 和 Android 之間
+
+- **WHEN** 一支 Android 手機匯入 iPhone 匯出、Coffee run 的店家是 Starbucks Taipei 101（有地址和位置）的帳本；或一支手機匯入 Android 匯出、Snack 的店家是只有店名的 Night market stall 的帳本
+- **THEN** 匯入之後 Coffee run 的店名、地址和位置都和匯出時一樣，Android 的明細顯示它（ledger 的 LEDGER-276.1）；Snack 的店家只有店名 Night market stall
+
 ### Requirement: BACKUP-27.1 匯入不讓手機看過的最新時間戳記倒退
 
 WHEN 使用者在確認框按「Replace」，the mobile app SHALL 在寫入匯出檔內容的同一個 transaction 裡，讓手機看過的最新時間戳記（SYNC-15.1）是匯出檔裡的和這支手機匯入之前的兩個裡比較晚的那一個（SYNC-1.1）；只有一邊有就用那一個，兩邊都沒有就沒有。所以匯入之後新修改的時間戳記（SYNC-2.1），比這支手機匯入之前寫過和看過的時間戳記都晚，也比匯出檔記著的看過的最新時間戳記晚。
@@ -515,7 +520,7 @@ IF 使用者選的資料庫檔裡，除了 app 的 migration 建出來的表和�
 
 ### Requirement: BACKUP-16.5 內容違反規則的匯出檔不寫入
 
-IF 匯出檔的內容違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。還款的規則見 BACKUP-31.1；其他內容的規則只有這些：資料庫自己的限制都成立，也就是每張表的 CHECK、NOT NULL、UNIQUE、主鍵和 foreign key；有本機身分；每個分類和每筆支出所屬的空間，是本機身分的個人空間或匯出檔裡的一個群組；個人空間的支出，付款和分攤都記在個人 participant 下；不是共同帳本的群組的支出，付款和分攤都記在那個群組的成員下，前成員也算；每筆支出的付款加總和分攤加總都等於它的金額；存著的分法是 By percentage 的支出（LEDGER-287.1），每位分攤的人各有一個百分比，沒有記在別人下面的百分比，每個百分比都是 0 到 100 的整數，加起來是 100；每筆支出的幣別是支援的幣別（LEDGER-1.1）；每筆支出的日期是有效的支出日期（LEDGER-9.1）；每筆支出的店家（LEDGER-252.1）有的話，店名不是空的，有地址時地址不是空的，緯度和經度兩個都有或都沒有，緯度是 −90 到 90、經度是 −180 到 180 的數字，沒有店名時也沒有地址和位置。匯出檔裡的共同帳本的支出，付款和分攤記在誰下面都不算違反規則，其他規則照舊：套用事件之後，它們可以記在這支手機上不是那個群組成員的 ID 下（ADR-0021），這樣的手機匯出的檔案也要匯得回去（ADR-0025）。
+IF 匯出檔的內容違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。還款的規則見 BACKUP-31.1；其他內容的規則只有這些：資料庫自己的限制都成立，也就是每張表的 CHECK、NOT NULL、UNIQUE、主鍵和 foreign key；有本機身分；每個分類和每筆支出所屬的空間，是本機身分的個人空間或匯出檔裡的一個群組；個人空間的支出，付款和分攤都記在個人 participant 下；不是共同帳本的群組的支出，付款和分攤都記在那個群組的成員下，前成員也算；每筆支出的付款加總和分攤加總都等於它的金額；存著的分法是 By percentage 的支出（LEDGER-287.1），每位分攤的人各有一個百分比，沒有記在別人下面的百分比，每個百分比都是 0 到 100 的整數，加起來是 100；每筆支出的幣別是支援的幣別（LEDGER-1.1）；每筆支出的日期是有效的支出日期（LEDGER-9.1）；每筆支出的店家（LEDGER-252.2）有的話，店名不是空的，有地址時地址不是空的，緯度和經度兩個都有或都沒有，緯度是 −90 到 90、經度是 −180 到 180 的數字，沒有店名時也沒有地址和位置。匯出檔裡的共同帳本的支出，付款和分攤記在誰下面都不算違反規則，其他規則照舊：套用事件之後，它們可以記在這支手機上不是那個群組成員的 ID 下（ADR-0021），這樣的手機匯出的檔案也要匯得回去（ADR-0025）。
 
 #### Scenario: 分攤加起來不等於金額
 
@@ -652,7 +657,7 @@ WHEN 使用者選了一個版本比 app 舊的匯出檔，the mobile app SHALL �
 
 #### Scenario: 支出還沒有店家的 app 所匯出的檔案
 
-- **WHEN** 選了一個 app 在支出有店家（ledger 的 LEDGER-252.1）之前所匯出的 Taylor 的資料，按「Replace」
+- **WHEN** 選了一個 app 在支出有店家（ledger 的 LEDGER-252.2）之前所匯出的 Taylor 的資料，按「Replace」
 - **THEN** 照常匯入；Coffee run 的明細沒有店家，它的 Edit Expense 的 Store 列是「Store, None」
 
 #### Scenario: 升級後違反規則

@@ -2,6 +2,7 @@ import type { Database } from '../storage';
 import { sharedGroup, writeLocalChange } from '../sync/records';
 import { forgetSeenDeletion } from './deleted';
 import { revealPlacedExpense } from './list-filter-storage';
+import { NEXT_TRASH_ORDER, keepRepaymentPlaces } from './repayments';
 import {
   notifyExpensesChanged,
   readExpense,
@@ -43,8 +44,7 @@ async function setTrashed(
   const changed = await database.transaction(async (tx) => {
     const { changes } = await tx.run(
       trashed
-        ? `UPDATE expenses SET trashOrder =
-        (SELECT COALESCE(MAX(trashOrder), 0) + 1 FROM expenses)
+        ? `UPDATE expenses SET trashOrder = ${NEXT_TRASH_ORDER}
        WHERE id = ? AND (spaceId = ? OR spaceId IN (SELECT id FROM groups))
        AND NOT EXISTS (SELECT 1 FROM groups WHERE id = expenses.spaceId AND archived = 1)
        AND ${NO_COPY} AND trashOrder IS NULL`
@@ -77,14 +77,14 @@ export async function deleteTrashedExpenses(
   spaceId: string,
   id?: string,
 ): Promise<boolean> {
-  const { changes } = await database.transaction((tx) =>
-    tx.run(
-      // A group's expense is never deleted for good, whichever space is asked for (LEDGER-80.2).
-      `DELETE FROM expenses WHERE spaceId = ? AND spaceId NOT IN (SELECT id FROM groups)
-       AND trashOrder IS NOT NULL${id === undefined ? '' : ' AND id = ?'}`,
-      id === undefined ? [spaceId] : [spaceId, id],
-    ),
-  );
+  // A group's expense is never deleted for good, whichever space is asked for (LEDGER-80.2).
+  const doomed = `spaceId = ?1 AND spaceId NOT IN (SELECT id FROM groups)
+    AND trashOrder IS NOT NULL${id === undefined ? '' : ' AND id = ?2'}`;
+  const parameters = id === undefined ? [spaceId] : [spaceId, id];
+  const { changes } = await database.transaction(async (tx) => {
+    await keepRepaymentPlaces(tx, doomed, parameters);
+    return tx.run(`DELETE FROM expenses WHERE ${doomed}`, parameters);
+  });
   if (changes) notifyExpensesChanged(database);
   return changes !== 0;
 }

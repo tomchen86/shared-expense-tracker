@@ -45,6 +45,14 @@ export default function SettingsLayout() {
         options={{ title: 'Expense' }}
       />
       <Stack.Screen
+        name="archived-groups/repayments/[id]"
+        options={{ title: 'Repayment' }}
+      />
+      <Stack.Screen
+        name="archived-groups/deleted/repayments/[id]"
+        options={{ title: 'Repayment' }}
+      />
+      <Stack.Screen
         name="archived-groups/insights"
         options={{ title: 'Insights', fullScreenGestureEnabled: false }}
       />

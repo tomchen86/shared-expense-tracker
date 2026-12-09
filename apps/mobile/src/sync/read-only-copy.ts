@@ -1,3 +1,4 @@
+import { keepRepaymentPlaces } from '../ledger/repayments';
 import { deleteGroupKey, readGroupKeyEntry } from '../sharing/group-key';
 import type { Database, SqlExecutor, SqlValue } from '../storage';
 import { notifyApplied } from './apply';
@@ -134,6 +135,14 @@ export async function becomeReadOnlyCopy(
  */
 export async function deleteGroupData(tx: SqlExecutor, groupId: string) {
   const expenses = 'SELECT id FROM expenses WHERE spaceId = ?';
+  // Another group's repayment keeps its place within its day (LEDGER-350.2). This group's own
+  // are deleted with a copy, or find their expenses again in the snapshot that replaces it.
+  await keepRepaymentPlaces(
+    tx,
+    'spaceId = ?1',
+    [groupId],
+    'repayments.spaceId <> ?1',
+  );
   for (const statement of [
     `DELETE FROM sync_unapplied WHERE refusal IN
        (SELECT position FROM sync_refusals WHERE groupId = ?)`,
@@ -174,7 +183,7 @@ type KeptStore = Record<(typeof STORE_COLUMNS)[number] | 'id', SqlValue>;
 /**
  * The stores of the group's expenses, each with the stamp the phone keeps with it, also where
  * the store was removed and only the stamp is left (LEDGER-265.1). They were never sent, so
- * joining the group again reads them before it deletes the copy (SHARING-289.2).
+ * joining the group again reads them before it deletes the copy (SHARING-289.4).
  */
 export const readKeptStores = (tx: SqlExecutor, groupId: string) =>
   tx.all<KeptStore>(
@@ -183,7 +192,7 @@ export const readKeptStores = (tx: SqlExecutor, groupId: string) =>
     [groupId],
   );
 
-/** Puts `stores` back on the expenses the snapshot brought with the same IDs (SHARING-289.2). */
+/** Puts `stores` back on the expenses the snapshot brought with the same IDs (SHARING-289.4). */
 export async function restoreKeptStores(
   tx: SqlExecutor,
   groupId: string,
@@ -211,7 +220,7 @@ export async function deleteReadOnlyCopy(
       throw new Error('Not a read-only copy');
     await deleteGroupData(tx, groupId);
     // Only here: a copy that a snapshot replaces keeps its repayments (GROUPS-180.1,
-    // LEDGER-354.1).
+    // LEDGER-354.2).
     await tx.run('DELETE FROM repayments WHERE spaceId = ?', [groupId]);
   });
   notifyApplied(database, groupId);

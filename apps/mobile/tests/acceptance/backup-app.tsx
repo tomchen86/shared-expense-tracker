@@ -877,7 +877,7 @@ export const fromBeforeSeenDeletions = (file: string): Promise<string> =>
   fromBefore(file, appMigrations.indexOf(expenseIndexMigration) + 1);
 
 /**
- * `file` as the version of the app before expenses had a store (LEDGER-252.1) would have
+ * `file` as the version of the app before expenses had a store (LEDGER-252.2) would have
  * exported it: the migrations before the one that adds the store, whatever comes after it.
  * Until the app has that migration, the file is the current one.
  */

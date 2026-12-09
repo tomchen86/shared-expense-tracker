@@ -1,4 +1,20 @@
-import { withRepayments, type RepaymentRow } from './repayments';
+import {
+  ensureDefaultCategories,
+  listCategories,
+} from '../categories/repository';
+import { addGroupMember, createGroup, listGroups } from '../groups';
+import { ensureLocalIdentity } from '../shell/identity';
+import { appMigrations } from '../shell/migrations';
+import { initializeDatabase } from '../storage';
+import { openNodeDatabase } from '../storage/node';
+import { listExpenses, saveExpense } from './expenses';
+import {
+  keepRepaymentPlaces,
+  readRepaymentRows,
+  saveRepayment,
+  withRepayments,
+  type RepaymentRow,
+} from './repayments';
 
 const card = (
   id: string,
@@ -14,7 +30,7 @@ const repayment = (
   addedOrder: number,
   addedAfter: number,
   amountMinor = 1000,
-  recordedAt = 0,
+  changedAt = 0,
 ): RepaymentRow => ({
   id,
   spaceId: 'group',
@@ -27,9 +43,10 @@ const repayment = (
   payerUserId: null,
   receiverName: 'B',
   receiverUserId: null,
-  recordedAt,
+  changedAt,
   addedOrder,
   addedAfter,
+  trashOrder: null,
 });
 
 const ids = (items: { id: string }[]) => items.map(({ id }) => id).join(' ');
@@ -50,7 +67,7 @@ test('puts a repayment after the expense added last before it, within its day', 
   );
 });
 
-test('orders by amount in whole units and by the moment recorded', () => {
+test('orders by amount in whole units and by the moment last written', () => {
   const big = card('big', '2026-10-01', 1, 6000, 10);
   const small = card('small', '2026-10-02', 2, 500, null);
   const yen = {
@@ -79,4 +96,79 @@ test('holds back the repayments after the last card read until every card is rea
   expect(ids(withRepayments(cards, rows, 'newest', true))).toBe(
     'newer c2 older',
   );
+});
+
+test('places a repayment after the last expense that stays when the one before it is deleted for good', async () => {
+  const database = openNodeDatabase(':memory:');
+  const identity = await initializeDatabase(
+    database,
+    appMigrations,
+    false,
+    async (tx) => {
+      const local = await ensureLocalIdentity(tx);
+      await ensureDefaultCategories(tx, local.personalSpaceId);
+      return { ...local, name: 'Taylor' };
+    },
+  );
+  await createGroup(database, 'Trip', identity);
+  const [{ id: groupId }] = await listGroups(database);
+  await addGroupMember(database, groupId, 'Casey');
+  const [{ members }] = await listGroups(database);
+  const [category] = await listCategories(database, groupId);
+  const spend = (title: string) =>
+    saveExpense(
+      database,
+      identity,
+      {
+        title,
+        amountMinor: 1000,
+        currency: 'USD',
+        date: '2026-10-30',
+        categoryId: category.id,
+      },
+      undefined,
+      {
+        groupId,
+        payerId: members[0].id,
+        participants: members.map((member) => member.id),
+      },
+    );
+  await spend('First');
+  await spend('Second');
+  await spend('Third');
+  await saveRepayment(database, {
+    spaceId: groupId,
+    date: '2026-10-30',
+    amountMinor: 500,
+    currency: 'USD',
+    payer: members[1].id,
+    receiver: members[0].id,
+  });
+  const order = new Map(
+    (
+      await database.all<{ title: string; place: number }>(
+        'SELECT title, rowid AS place FROM expenses',
+      )
+    ).map(({ title, place }) => [title, place]),
+  );
+  const placedAfter = async () =>
+    (await readRepaymentRows(database, groupId, undefined))[0].addedAfter;
+  const titled = (...titles: string[]) =>
+    `title IN (${titles.map((title) => `'${title}'`).join(', ')})`;
+  expect(await placedAfter()).toBe(order.get('Third'));
+
+  // Not a repayment the caller leaves out, and not for an expense it was not placed after.
+  await keepRepaymentPlaces(database, titled('Third'), [], 'false');
+  await keepRepaymentPlaces(database, titled('Second'), []);
+  expect(await placedAfter()).toBe(order.get('Third'));
+
+  // Past every expense that goes with it, to the last one that stays.
+  await keepRepaymentPlaces(database, titled('Third', 'Second'), []);
+  expect(await placedAfter()).toBe(order.get('First'));
+
+  // After none, once none before it stays.
+  await keepRepaymentPlaces(database, titled('First'), []);
+  expect(await placedAfter()).toBe(0);
+  expect(await listExpenses(database)).toHaveLength(3);
+  await database.close();
 });

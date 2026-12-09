@@ -29,6 +29,7 @@ import {
   addExpenseAt,
   detailStore,
   detailStoreAsRead,
+  phoneShowsNoPlaceCards,
   pressDetailStore,
   resetMap,
   storeRowValue,
@@ -40,7 +41,6 @@ import {
   settle,
 } from './shell-appearance-app';
 import { tapTab } from './shell-tabs-app';
-import type { MapCenter } from '../../src/ledger/map-search';
 
 // Runs on iOS, as backup-import.test.tsx does: each test starts the app on a phone of
 // its own (backup-app), in Taipei at 2026-11-18 14:32, in a region whose currency is
@@ -61,12 +61,9 @@ jest.mock(
       .phoneFiles,
 );
 
-jest.mock('../../src/ledger/map-search', () => ({
-  searchMapPlaces: (text: string, center?: MapCenter) =>
-    jest
-      .requireActual<typeof import('./ledger-store-app')>('./ledger-store-app')
-      .searchMapPlacesForTests(text, center),
-}));
+jest.mock('../../src/ledger/map-search', () =>
+  jest.requireActual('./map-stand-in'),
+);
 
 // Not virtual, as in the expense form tests.
 jest.mock('expo-localization', () => {
@@ -119,7 +116,7 @@ async function startWithSamsData() {
   return startOn(phone);
 }
 
-test("[BACKUP-13.3] [LEDGER-262.1] brings each expense's store, with its address and location, to the phone an export file is imported on", async () => {
+test("[BACKUP-13.3] [LEDGER-262.2] brings each expense's store, with its address and location, to the phone an export file is imported on", async () => {
   const source = newPhone();
   const app = await startOn(source, { url: '/' });
   await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
@@ -134,6 +131,8 @@ test("[BACKUP-13.3] [LEDGER-262.1] brings each expense's store, with its address
 
   await openDetails('Coffee');
   expect(detailStoreAsRead().name).toBe('Open Starbucks Taipei 101 in Maps');
+  // Where the phone shows no place cards, the link opens Maps at the stored location.
+  phoneShowsNoPlaceCards();
   expect(await pressDetailStore()).toBe(
     `${MAPS}?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468`,
   );
@@ -234,7 +233,7 @@ test.each([
   expect((await nextAlert(1))[0]).toBe(REPLACE);
 });
 
-test('[BACKUP-18.1] [LEDGER-252.1] imports a file exported before expenses had a store, with no store on its expenses', async () => {
+test('[BACKUP-18.1] [LEDGER-252.2] imports a file exported before expenses had a store, with no store on its expenses', async () => {
   const { file } = await taylorsExport();
   await startOn(phone);
 

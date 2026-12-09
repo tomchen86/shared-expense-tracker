@@ -1134,7 +1134,7 @@ async function join(
     const [{ userId }] = await database.all<{ userId: string }>(
       'SELECT userId FROM local_identity',
     );
-    // The stores of the copy the snapshot replaces, which only this phone has (SHARING-289.2).
+    // The stores of the copy the snapshot replaces, which only this phone has (SHARING-289.4).
     let stores: Awaited<ReturnType<typeof readKeptStores>> = [];
     const taken = await fetchSnapshot(database, ledger, {
       accepts: (snapshot) => rosterFits(snapshot, handover, device, userId),

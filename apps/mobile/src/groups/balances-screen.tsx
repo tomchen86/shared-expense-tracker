@@ -24,7 +24,7 @@ export function BalancesScreen() {
   const locale = useDisplayLocale();
   const amounts = (group && read?.get(group.id)) ?? [];
   // Each currency's rows: the members, then the former members it has a balance for, in the
-  // order they were removed (GROUPS-71.2).
+  // order they were removed (GROUPS-71.3).
   const blocks = amounts.map(({ currency, members }) => ({
     currency,
     rows: [

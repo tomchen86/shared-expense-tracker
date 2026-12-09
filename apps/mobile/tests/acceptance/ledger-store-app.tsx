@@ -6,7 +6,8 @@ import {
   waitFor,
   within,
 } from '@testing-library/react-native';
-import type { MapCenter, MapPlace } from '../../src/ledger/map-search';
+import type { MapPlace } from '../../src/ledger/map-search';
+import { map, pictureUri, resetMapStandIn } from './map-stand-in';
 import {
   expectFormClosed,
   fillForm,
@@ -20,7 +21,7 @@ import {
   pressInMenu,
   type ExpenseInput,
 } from './ledger-expense-app';
-import { detailScreen } from './ledger-expense-list-app';
+import { detailScreen, openDetails } from './ledger-expense-list-app';
 import {
   barAction,
   barTitled,
@@ -29,43 +30,27 @@ import {
 } from './group-details-app';
 import { settle } from './shell-appearance-app';
 
-// The store of an expense (LEDGER-252.1 to LEDGER-265.1). The Store row is a system
+// The store of an expense (LEDGER-252.2 to LEDGER-265.1). The Store row is a system
 // menu on iOS, as the form's other lists are (LEDGER-100.3): the tests read what the
 // form gives its ui/ MenuField and choose as the menu does (ledger-expense-app). The
 // Store sheet's search field is a text field in the sheet's content, not a system
 // search bar. The tests stand in for Apple Maps through ledger/map-search, the one
-// module the app searches the map with: each search is recorded, with the text and the
-// center it was given, and answered with the places set for its text, none unless set,
-// or held until the test answers it. They stand in for the Maps app through React
-// Native's Linking.openURL, whose URLs they record.
+// file the app reaches the map through (map-stand-in): its searches, the pictures of
+// the map on the details and the cards of places. They stand in for the Maps app
+// through React Native's Linking.openURL, whose URLs they record.
 
 type HostView = ReturnType<typeof formScreen>;
 
 // The map
 
-interface Search {
-  text: string;
-  center: MapCenter | undefined;
-  resolve: (places: MapPlace[]) => void;
-  reject: (error: Error) => void;
-}
+/** What ledger/map-search's searchMapPlaces does in the tests. */
+export { searchMapPlaces as searchMapPlacesForTests } from './map-stand-in';
 
-type Answer = MapPlace[] | Error | 'held';
-
-const map = {
-  searches: [] as Search[],
-  answers: new Map<string, Answer>(),
-  otherwise: [] as Answer,
-};
-
-export function resetMap() {
-  map.searches = [];
-  map.answers = new Map();
-  map.otherwise = [];
-}
+/** The map answers as at the start: no places, pictures drawn, cards shown. */
+export const resetMap = resetMapStandIn;
 
 /** Has the map answer a search for `text` with `answer`: places, a failure, or nothing until `answerSearch`. */
-export function mapFinds(text: string, answer: Answer) {
+export function mapFinds(text: string, answer: MapPlace[] | Error | 'held') {
   map.answers.set(text, answer);
 }
 
@@ -74,9 +59,9 @@ export const NO_NETWORK = new Error(
   'The Internet connection appears to be offline.',
 );
 
-/** The searches the app sent, in order: the text and the center. */
+/** The searches the app sent, in order: the text, the center and, when given, the area's size in metres. */
 export const mapSearches = () =>
-  map.searches.map(({ text, center }) => ({ text, center }));
+  map.searches.map(({ text, center, meters }) => ({ text, center, meters }));
 
 /** Answers the held search number `index` (from 0) with `answer`. */
 export async function answerSearch(index: number, answer: MapPlace[] | Error) {
@@ -88,18 +73,45 @@ export async function answerSearch(index: number, answer: MapPlace[] | Error) {
   await settle();
 }
 
-/** What ledger/map-search's searchMapPlaces does in the tests. */
-export function searchMapPlacesForTests(
-  text: string,
-  center?: MapCenter,
-): Promise<MapPlace[]> {
-  return new Promise((resolve, reject) => {
-    map.searches.push({ text, center, resolve, reject });
-    const answer = map.answers.get(text) ?? map.otherwise;
-    if (answer === 'held') return;
-    if (answer instanceof Error) reject(answer);
-    else resolve(answer);
+/** Has the map draw its pictures from now on, fail to, or hold them until `answerDrawing`. */
+export function mapDraws(answer: 'drawn' | Error | 'held') {
+  map.draws = answer;
+}
+
+/** The pictures of the map the app asked for, in order. */
+export const mapDrawings = () => map.drawings.map(({ picture }) => picture);
+
+/** Answers the held drawing number `index` (from 0): drawn, or failed with `answer`. */
+export async function answerDrawing(index: number, answer: 'drawn' | Error) {
+  const drawing = map.drawings[index];
+  await act(async () => {
+    if (answer instanceof Error) drawing.reject(answer);
+    else drawing.resolve(pictureUri(drawing.picture));
   });
+  await settle();
+}
+
+/** The phone runs an iOS before 18, which cannot show the card of a place. */
+export function phoneShowsNoPlaceCards() {
+  map.showsPlaces = false;
+}
+
+/** Has the system show the cards of places from now on, fail to, or hold them until `answerShowing`. */
+export function mapShows(answer: 'shown' | Error | 'held') {
+  map.shows = answer;
+}
+
+/** The places whose cards the app asked the system to show, in order. */
+export const placeCards = () => map.showings.map(({ place }) => place);
+
+/** Answers the held card number `index` (from 0): shown, or failed with `answer`. */
+export async function answerShowing(index: number, answer: 'shown' | Error) {
+  const showing = map.showings[index];
+  await act(async () => {
+    if (answer instanceof Error) showing.reject(answer);
+    else showing.resolve();
+  });
+  await settle();
 }
 
 // Places
@@ -374,6 +386,154 @@ export function detailStoreAsRead(on?: HostView) {
   };
 }
 
+/** Presses the store's link on the open details, or on `on`, whatever it then opens. */
+export async function tapDetailStore(on?: HostView) {
+  await fireEvent.press(detailStoreOrThrow(on));
+  await settle();
+}
+
+/** The width of the store's card on an iPhone 16 (393 points), between the screen's margins. */
+export const CARD_WIDTH = 361;
+
+const MAP = /^Map of /;
+
+/** The small map on the open details, or on `on`; null if it shows none. */
+export const detailMap = (on: HostView = detailScreen()): HostView | null =>
+  within(on).queryByLabelText(MAP);
+
+function detailMapOrThrow(on?: HostView) {
+  const shown = detailMap(on);
+  if (shown === null) throw new Error('The details show no map');
+  return shown;
+}
+
+/** How the map on the details is read: its name and role. */
+export function detailMapAsRead(on?: HostView) {
+  const shown = detailMapOrThrow(on);
+  return {
+    name: nameOf(shown),
+    role: shown.props.accessibilityRole ?? shown.props.role,
+  };
+}
+
+/** The map on the details is laid out `width` points wide, as the phone lays out its card. */
+export async function layOutMap(width = CARD_WIDTH, on?: HostView) {
+  await act(async () => {
+    await fireEvent(detailMapOrThrow(on), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width, height: 160 } },
+    });
+  });
+  await settle();
+}
+
+/** Opens the details of `title`, whose store has a location, with its map laid out. */
+export async function openDetailsWithMap(title: string) {
+  await openDetails(title);
+  await layOutMap();
+}
+
+/** The URI of the picture the map on the details shows; null while it shows none. */
+export function mapPictureShown(on?: HostView): string | null {
+  const uris = detailMapOrThrow(on)
+    .queryAll((view) => !!view.props.source, { includeSelf: true })
+    .map(
+      (view) =>
+        ([view.props.source].flat()[0] as { uri?: unknown } | undefined)?.uri,
+    )
+    .filter((uri): uri is string => typeof uri === 'string');
+  return uris[0] ?? null;
+}
+
+export async function pressDetailMap(on?: HostView) {
+  await fireEvent.press(detailMapOrThrow(on));
+  await settle();
+}
+
+/**
+ * Presses `view` and waits until the app has handled the press as far as it goes without an
+ * answer from the map, but not for the rest: `done` settles once the press's handler has
+ * finished, which for a held search or card is only after the test answers it.
+ */
+// renderRouter fakes the global timers; Node's own module keeps the real ones.
+const { setImmediate: nextTurn } =
+  jest.requireActual<typeof import('node:timers')>('node:timers');
+
+async function startPress(view: HostView) {
+  const done = fireEvent.press(view);
+  // The press's own act() scope ends a few microtasks on, and React's last flush for it runs
+  // one turn later; the next act() may start only after both, two turns on.
+  await new Promise((resolve) => nextTurn(resolve));
+  await new Promise((resolve) => nextTurn(resolve));
+  await settle();
+  return { done };
+}
+
+/** Presses the store's link on the open details, or on `on`, without waiting for what it then waits on (startPress). */
+export const startTapDetailStore = (on?: HostView) =>
+  startPress(detailStoreOrThrow(on));
+
+/** Presses the map on the open details, or on `on`, without waiting for what it then waits on (startPress). */
+export const startPressDetailMap = (on?: HostView) =>
+  startPress(detailMapOrThrow(on));
+
+const heightIn = (view: HostView) =>
+  (StyleSheet.flatten(view.props.style) as { height?: unknown } | null)?.height;
+
+const pointsHigh = (view: HostView) => {
+  const height = typeof view.type === 'string' ? heightIn(view) : undefined;
+  return typeof height === 'number' ? height : undefined;
+};
+
+/**
+ * The height in points the map on the details is laid out at: the number of points set as a
+ * height on it; with none, the first set on a view inside it, then on a view it is in.
+ */
+export function mapHeight(on?: HostView) {
+  const shown = detailMapOrThrow(on);
+  const own = pointsHigh(shown);
+  if (own !== undefined) return own;
+  const inside = shown.queryAll((view) => pointsHigh(view) !== undefined)[0];
+  if (inside !== undefined) return pointsHigh(inside);
+  for (let node = shown.parent; node; node = node.parent) {
+    const height = pointsHigh(node);
+    if (height !== undefined) return height;
+  }
+  return undefined;
+}
+
+/** The views on the open details, or on `on`, laid out `height` points high. */
+export const viewsOfHeight = (height: number, on: HostView = detailScreen()) =>
+  on.queryAll(
+    (view) => typeof view.type === 'string' && heightIn(view) === height,
+    { includeSelf: true },
+  );
+
+/** How opaque `view` is drawn: its opacity times that of every view it is in. */
+function opacityOf(view: HostView) {
+  let opacity = 1;
+  for (let node: HostView | null = view; node; node = node.parent)
+    if (typeof node.type === 'string')
+      opacity *=
+        (StyleSheet.flatten(node.props.style) as { opacity?: number } | null)
+          ?.opacity ?? 1;
+  return opacity;
+}
+
+const isDisabled = (view: HostView) =>
+  view.props.accessibilityState?.disabled === true ||
+  view.props['aria-disabled'] === true ||
+  view.props.disabled === true;
+
+/** Whether the store's link and the map on the details are drawn faded and are disabled. */
+export function detailStoreLook(on?: HostView) {
+  const link = detailStoreOrThrow(on);
+  const shown = detailMap(on);
+  return {
+    link: { faded: opacityOf(link) < 1, disabled: isDisabled(link) },
+    map: shown && { faded: opacityOf(shown) < 1, disabled: isDisabled(shown) },
+  };
+}
+
 // The Maps app
 
 /** Watches the URLs the app opens; call before the app starts. */
@@ -392,4 +552,131 @@ export async function pressDetailStore(on?: HostView) {
   await waitFor(() => expect(openedUrls().length).toBe(before + 1));
   await settle();
   return openedUrls()[before];
+}
+
+// Android: the Store row opens a sheet, and Search Stores… the Store sheet, each a
+// Modal under a Store header (LEDGER-273.1 to LEDGER-275.1). The search field and the
+// details are found as on iOS.
+
+/** The form's Store row on Android, its button, if the form has one. */
+export const androidStoreRow = (): HostView | null =>
+  inForm().queryByRole('button', { name: /^Store, / });
+
+/** The open sheets titled Store on Android: the Modal around each Store header. */
+function androidStoreSheets(): HostView[] {
+  return screen.queryAllByRole('header', { name: 'Store' }).map((header) => {
+    for (let outer = header.parent; outer; outer = outer.parent)
+      if (String(outer.type) === 'Modal') return outer;
+    throw new Error('A Store header outside a sheet');
+  });
+}
+
+const hasSearchField = (sheet: HostView) =>
+  within(sheet).queryByLabelText(SEARCH_FIELD) !== null;
+
+/** The open sheet of the Store row on Android, the Store menu. */
+export const androidStoreMenu = () =>
+  androidStoreSheets().find((sheet) => !hasSearchField(sheet));
+
+/** The open Store sheet on Android, with its search field. */
+export const androidStoreSearch = () =>
+  androidStoreSheets().find(hasSearchField);
+
+function sheetOrThrow(sheet: HostView | undefined, what: string) {
+  if (sheet === undefined) throw new Error(`The ${what} is not open`);
+  return sheet;
+}
+
+/** The buttons of `sheet` under its bar, top to bottom, as [name, selected]. */
+function rowsOf(sheet: HostView) {
+  return within(sheet)
+    .queryAllByRole('button')
+    .filter((button) => !BAR_BUTTONS.includes(nameOf(button)))
+    .map(
+      (button) =>
+        [
+          nameOf(button),
+          button.props.accessibilityState?.selected === true,
+        ] as const,
+    );
+}
+
+/** The names of the buttons on the bar of `sheet`. */
+export const androidBarButtons = (sheet: HostView) =>
+  within(sheet)
+    .queryAllByRole('button')
+    .map(nameOf)
+    .filter((name) => BAR_BUTTONS.includes(name));
+
+/** Presses the Store row on Android and waits for its sheet. */
+export async function openAndroidStoreMenu() {
+  const row = androidStoreRow();
+  if (row === null) throw new Error('The form has no Store row');
+  await fireEvent.press(row);
+  await waitFor(() => expect(androidStoreMenu()).toBeDefined());
+  await settle();
+}
+
+/** The Store menu's rows on Android, top to bottom, as [name, selected]. */
+export const androidStoreMenuRows = () =>
+  rowsOf(sheetOrThrow(androidStoreMenu(), 'Store menu'));
+
+/** Presses the button named `name` in the Store menu on Android, and waits for the menu to close. */
+export async function pressInAndroidStoreMenu(name: string) {
+  const menu = sheetOrThrow(androidStoreMenu(), 'Store menu');
+  await fireEvent.press(within(menu).getByRole('button', { name }));
+  await waitFor(() => expect(androidStoreMenu()).toBeUndefined());
+  await settle();
+}
+
+/** Chooses Search Stores… in the Store menu on Android and waits for the Store sheet. */
+export async function openAndroidStoreSearch() {
+  await openAndroidStoreMenu();
+  await pressInAndroidStoreMenu(SEARCH_STORES);
+  await waitFor(() => expect(androidStoreSearch()).toBeDefined());
+  await settle();
+}
+
+/** The Store sheet's buttons under the search field on Android, top to bottom, by name. */
+export const androidStoreChoices = () =>
+  rowsOf(sheetOrThrow(androidStoreSearch(), 'Store sheet')).map(
+    ([name]) => name,
+  );
+
+/** Presses Done on the Store sheet on Android, and waits for it to close. */
+export async function pressAndroidDone() {
+  const sheet = sheetOrThrow(androidStoreSearch(), 'Store sheet');
+  await fireEvent.press(within(sheet).getByRole('button', { name: 'Done' }));
+  await waitFor(() => expect(androidStoreSearch()).toBeUndefined());
+  await settle();
+}
+
+/**
+ * Presses Android's back button on `sheet`. A sheet drawn in a Modal hears it as a
+ * request to close, which Jest's hardwareBackPress never sends.
+ */
+export async function pressBackOnSheet(sheet: HostView) {
+  await act(async () => {
+    await fireEvent(sheet, 'requestClose');
+  });
+  await settle();
+}
+
+/** Chooses a store named `name`, typed in the Store sheet, on Android. */
+export async function chooseAndroidStore(name: string) {
+  await openAndroidStoreSearch();
+  await typeInSearch(name);
+  await pressAndroidDone();
+}
+
+/** Adds an expense through New Expense on Android at a store named `name`: Coffee run for 8.75 unless `input` says otherwise. */
+export async function addAndroidExpenseAt(
+  name: string,
+  input: ExpenseInput = {},
+) {
+  await openNewExpense();
+  await fillForm({ amount: '8.75', title: 'Coffee run', ...input });
+  await chooseAndroidStore(name);
+  await press('Add');
+  await expectFormClosed();
 }

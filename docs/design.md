@@ -32,16 +32,17 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 | 空的清單和 + 按鈕 | Reminders 裡一個空的列表 | 26.5 | `sim26-empty-list-and-add-button__reminders-empty-list.png` |
 | Settings 根畫面 | Settings 的首頁 | 26.5 | `sim26-settings__settings-root.png` |
 | Manage Categories（調整順序） | Settings › General › Language & Region | 26.5 | `sim26-reorder-list-and-value-rows__settings-language-region.png` |
-| New Expense、Edit Expense、New Repayment | Calendar 的 New Event | 26.5、27.2.1 | `sim26-new-expense-form__calendar-new-event.png`、`sim26-new-expense-form__calendar-new-event-keyboard.png`、`ios27-new-expense-form__calendar-new-event-dark.jpg` |
+| New Expense、Edit Expense、New Repayment、Edit Repayment | Calendar 的 New Event | 26.5、27.2.1 | `sim26-new-expense-form__calendar-new-event.png`、`sim26-new-expense-form__calendar-new-event-keyboard.png`、`ios27-new-expense-form__calendar-new-event-dark.jpg` |
 | New Expense、Edit Expense 的分攤那一區：Split 那一列、每位分攤的人的百分比欄位、表單最下面的 RESULT 區塊（LEDGER-282.1、LEDGER-283.1、LEDGER-286.1） | Split 那一列是 `MenuField`，和表單的其他清單一樣。百分比欄位照同一張表單上付款人的金額欄位畫，RESULT 的標題和列照支出明細的區塊畫；兩者都未定：沒有在原廠 app 裡找過對照的畫面，也還沒在手機上看過 | | |
 | New Expense、Edit Expense 的 Store 列 | 表單的清單列之一，和 Category 一樣用 `MenuField`：選單列出最近用過的店家、No Store 和 Search Stores…；有地址時灰色的地址在這一列下面。沒有對照的原廠畫面：互動是 owner 在 prototype 上確認的（issue 306） | | |
 | Store（選 Search Stores… 打開的 sheet） | 共用的 `Sheet`，標題列左邊 Cancel、右邊 Done；搜尋欄位是 sheet 內容裡的文字欄位，不是系統的搜尋列，下面的每一列是一家店。沒有對照的原廠畫面：同上 | | |
-| 支出明細的店家卡片 | 一個區塊：左邊「Store」，右邊強調色的店名和「›」，按了打開地圖 App；地址在下面。沒有對照的原廠畫面：同上 | | |
+| 支出明細的店家卡片 | 一個區塊：店家有位置時最上面是和區塊一樣寬、160 點高的小地圖（Apple 地圖畫的圖片，圖釘在店家，跟著淺色或深色外觀，畫好之前是空白，畫不出來就沒有），下面是一條分隔線；接著左邊「Store」，右邊強調色的店名和「›」；地址在下面。按店名或地圖，在 iOS 18 以上顯示 Apple 地圖的地點卡片（系統的 `MKMapItemDetailViewController`，從下方出現），之前的 iOS 打開地圖 App；找卡片時店名和地圖變淡（不透明度 0.7，和按著時一樣）。地圖照 Wallet 裡一筆付款的地點小地圖畫，沒有在原廠 app 裡截過對照的圖；其他沒有對照的原廠畫面：同上 | | |
 | Members | Contacts 的聯絡人列表 | 26.5 | `sim26-members-list-and-bottom-search__contacts-list.png` |
 | Filters 的金額範圍 | Health › Add Data。原廠 app 裡沒有找到輸入數字範圍的畫面，這是最接近的數字輸入 | 26.5 | `sim26-amount-entry__health-add-data-dark.png` |
 | 群組的畫面上的提示（在你的淨額下面） | 沒有：原廠 app 裡沒有找到對照的畫面，是 owner 2026-12-08 的決定 | | |
 | 支出清單和群組的畫面的排序鈕（在第一個日期那一行） | 沒有：原廠 app 裡沒有找到對照的畫面，是 owner 2026-12-08 的決定 | | |
-| 群組的畫面上還款的列 | 沒有：是支出的卡片的外觀，放 emoji 的地方換成系統的符號，是按鈕，點了推入還款的明細（LEDGER-350.2、LEDGER-370.1） | | |
+| 群組的畫面和 Deleted Expenses 上還款的列 | 沒有：是支出的卡片的外觀，放 emoji 的地方換成系統的符號，是按鈕，點了推入還款的明細，在 Deleted Expenses 是唯讀明細（LEDGER-350.2、LEDGER-370.1、LEDGER-379.1） | | |
+| 還款的明細和唯讀明細 | 沒有：照支出的明細畫，用同一組樣式。最上面是「<還的人> paid <收的人>」，下面一列是金額和灰色的日期，再下面是一個區塊，裡面是 Group，群組只能看時多一列 Status；標題列是 Edit 和 Repayment actions 選單。唯讀明細在最上面多一行說明和 Restore，標題列沒有動作（LEDGER-371.1、LEDGER-376.1、LEDGER-380.1）。支出的明細本身還沒有對照，這兩個畫面也還沒在手機上看過 | | |
 | 其他畫面 | 未定 | | |
 
 各功能資料夾裡自己畫的列和卡片（`ledger/`、`groups/`、`categories/`、`sharing/`、`shell/`）跟著它所在的畫面。
@@ -87,4 +88,4 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 | + 按鈕在畫面底部的正中間 | Reminders 放在右下角，Contacts 放在底部搜尋列的旁邊，Calendar 放在上方的工具列 | SHELL-41.1 |
 | Sheet 的初始高度貼合內容，比整個可用高度矮時是玻璃，區塊和列是半透明的灰底 | Calendar 的 New Event 一打開就是整個高度，是不透明的 sheet，區塊和列也不透明 | SHELL-66.2、SHELL-67.5 |
 | 只佔一行、放不下的文字在尾端漸層消失 | 顯示「…」 | SHELL-68.1 |
-| 支出表單和 New Repayment 打開時沒有欄位取得焦點，按了欄位鍵盤才出現 | Calendar 的 New Event 一打開，標題欄位就有焦點，鍵盤也出現 | 支出表單沒有需求，是 owner 的要求；New Repayment 是 LEDGER-341.2 |
+| 支出表單、New Repayment 和 Edit Repayment 打開時沒有欄位取得焦點，按了欄位鍵盤才出現 | Calendar 的 New Event 一打開，標題欄位就有焦點，鍵盤也出現 | 支出表單沒有需求，是 owner 的要求；New Repayment 是 LEDGER-341.2，Edit Repayment 是 LEDGER-372.1 |
