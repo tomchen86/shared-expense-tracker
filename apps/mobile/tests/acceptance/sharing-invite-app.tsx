@@ -43,7 +43,7 @@ import {
 // The invite tests start the whole app as the sync tests do (sync-app) and press Invite
 // with Link as a person would. Around the app they stand in for the phone and the API as
 // the sharing tests do (sharing-app): the secure store, the random source, and an API
-// behind `fetch` that here also creates groups (SYNC-45.1 to 48.1), keeps invites
+// behind `fetch` that here also creates groups (SYNC-45.2 to 48.1), keeps invites
 // (SHARING-77.1 to 87.2) and takes join requests (SHARING-112.1 to 122.1) as docs/specs
 // say the real one does. The app is built with
 // `EXPO_PUBLIC_API_URL` set to that API's address, and reads it when it prepares an
@@ -374,7 +374,7 @@ function route(request: Received) {
   }
   const joined = joinedGroup(request);
   if (joined) return joined;
-  // Nothing else has a route here, the event API (SYNC-45.1 to 64.1) included, on purpose:
+  // Nothing else has a route here, the event API (SYNC-45.2 to 64.1) included, on purpose:
   // a sync that the app starts after a save in a shared ledger gets "not found" for its
   // download, keeps its unsent events, and changes nothing these tests look at. The tests
   // leave such requests out of what they count (`apiRequests`).

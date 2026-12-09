@@ -21,6 +21,7 @@ const messages = {
   members:
     'A shared group can have up to 20 members. Remove members to invite people.',
   size: 'The group and member names are too long to invite people. Shorten them and try again.',
+  groups: 'This phone can share up to 5 groups in 24 hours. Try again later.',
 };
 
 /** The wire permits whole milliseconds past the end of JavaScript's Date range. */

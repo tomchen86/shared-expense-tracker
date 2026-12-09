@@ -1,5 +1,8 @@
+import { randomUUID } from 'node:crypto';
+import type { GroupRefusal } from '@shared-expense/domain/api';
 import { runMigrations } from '../../src/database/migrate';
 import { migrations } from '../../src/migrations';
+import { lockKey } from '../../src/sharing/devices';
 import { createGroup } from '../../src/sync/groups';
 import { useTestDatabase } from '../support/database';
 
@@ -11,6 +14,8 @@ import { useTestDatabase } from '../support/database';
 const BRISBANE = '9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8';
 const TAYLOR = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const CASEY = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+/** The API's time in these creations. */
+const NOW = 1_794_983_520_000;
 
 const database = useTestDatabase();
 
@@ -32,7 +37,7 @@ const waiting = async () =>
   ).length;
 
 test('a creation that waits for another of the same group answers by what that one committed', async () => {
-  let answers: Promise<boolean[]> | undefined;
+  let answers: Promise<(GroupRefusal | undefined)[]> | undefined;
   let answered = false;
   let waitedForTheFirst = false;
 
@@ -45,8 +50,8 @@ test('a creation that waits for another of the same group answers by what that o
 
     // The same device once more, and another device. Both wait for the first to end.
     answers = Promise.all([
-      createGroup(database.sql, BRISBANE, TAYLOR),
-      createGroup(database.sql, BRISBANE, CASEY),
+      createGroup(database.sql, BRISBANE, TAYLOR, NOW),
+      createGroup(database.sql, BRISBANE, CASEY, NOW),
     ]);
     const mark = () => {
       answered = true;
@@ -60,8 +65,48 @@ test('a creation that waits for another of the same group answers by what that o
 
   // Neither was answered before the first committed, and each by what it committed.
   expect(waitedForTheFirst).toBe(true);
-  expect(await answers).toEqual([true, false]);
+  expect(await answers).toEqual([undefined, { error: 'not-a-member' }]);
   expect(
     await database.sql`SELECT group_id, device_id FROM group_members`,
   ).toEqual([{ group_id: BRISBANE, device_id: TAYLOR }]);
+  // Neither wrote a record of creating a group: the first creation here was the test's.
+  expect(await database.sql`SELECT 1 FROM group_creations`).toEqual([]);
+});
+
+// The acceptance tests' rounds of requests that arrive together pass as well when the
+// count and the insert are one statement with no lock, which can still let a sixth group
+// through. So this holds the device's lock, as a creation of its own that has not
+// committed would: two creations of new groups by a device with four records must both
+// wait for it, and then only one of them may create.
+test("a device's creations of new groups wait for one another, so two that meet at four records create one group", async () => {
+  await database.sql`
+    INSERT INTO group_creations (device_id, created_at_ms)
+    SELECT ${TAYLOR}::uuid, ${NOW}::bigint FROM generate_series(1, 4)`;
+  let answers: Promise<(GroupRefusal | undefined)[]> | undefined;
+  let answered = false;
+  let bothWaited = false;
+
+  await database.sql.begin(async (holder) => {
+    await holder`SELECT pg_advisory_xact_lock(4, ${lockKey(TAYLOR)})`;
+    answers = Promise.all([
+      createGroup(database.sql, randomUUID(), TAYLOR, NOW + 1_000),
+      createGroup(database.sql, randomUUID(), TAYLOR, NOW + 1_000),
+    ]);
+    const mark = () => {
+      answered = true;
+    };
+    answers.then(mark, mark);
+    while (!answered && (await waiting()) < 2) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    bothWaited = !answered;
+  });
+
+  expect(bothWaited).toBe(true);
+  const refused = (await answers)?.filter((answer) => answer !== undefined);
+  expect(refused).toEqual([
+    { error: 'too-many-groups', retryAfterMs: 86_400_000 - 1_000 },
+  ]);
+  expect(await database.sql`SELECT 1 FROM groups`).toHaveLength(1);
+  expect(await database.sql`SELECT 1 FROM group_creations`).toHaveLength(5);
 });
