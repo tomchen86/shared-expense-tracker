@@ -59,6 +59,7 @@ test(
       'device_registrations',
       'device_requests',
       'devices',
+      'group_creations',
       'group_events',
       'group_invites',
       'group_key_boxes',
