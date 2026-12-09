@@ -1248,7 +1248,7 @@ describe('SHARING-379.1', () => {
 });
 
 describe('SHARING-381.1', () => {
-  test('[SHARING-381.1] sends the approval, then start and one chunk that opens to the export file of that moment and the key of the shared ledger', async () => {
+  test('[SHARING-381.1] sends the approval, then start and the chunks, which open to the export file of that moment and the key of the shared ledger', async () => {
     const dana = await danasPhone();
     otherPhoneAddsAMember(
       dana.groups.Brisbane,
@@ -1271,8 +1271,16 @@ describe('SHARING-381.1', () => {
         groups: [{ groupId: brisbane, epoch: 1, cursor: 1 }],
       },
     ]);
-    expect(peer.texts().slice(-1)).toEqual([{ type: 'start', count: 1 }]);
-    expect(peer.chunks).toHaveLength(1);
+    // A chunk is its piece of the bundle and 41 bytes more: the format version, the
+    // nonce and the tag. However many pages the schema gives the export file, count is the
+    // number of segments of the bundle sent.
+    const count = Math.ceil(
+      (peer.chunks.reduce((sum, chunk) => sum + chunk.length, 0) -
+        41 * peer.chunks.length) /
+        PIECE,
+    );
+    expect(peer.texts().slice(-1)).toEqual([{ type: 'start', count }]);
+    expect(peer.chunks).toHaveLength(count);
     const bundle = peer.bundle();
     expect(bundle).toBeDefined();
     expect(bundle!.keys).toEqual([
@@ -1386,7 +1394,7 @@ describe('SHARING-381.1', () => {
 
     await release();
 
-    await until(() => peer.chunks.length === 1, 'chunk 0');
+    await until(() => peer.chunks.length > 0, 'chunk 0');
   });
 
   test('[SHARING-381.1] syncs, packs and approves again when the first approval is stale, and sends the bundle with the key of epoch 2', async () => {

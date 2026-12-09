@@ -7370,7 +7370,7 @@ WHEN 對方回 `ready`，the mobile app SHALL 送同意的請求（SHARING-368.1
 #### Scenario: Dana 的手機
 
 - **WHEN** Dana 的手機有個人支出 Coffee；讀到 P，輸入 `482915`，按「Move to New Phone」，對方回 `ready`
-- **THEN** API 收到 `POST /transfers/<X>/approval`，內容是 `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","epoch":1,"cursor":<這支手機在 Brisbane 的 cursor>}]}`；之後對方收到 `{"type":"start","count":1}` 和一則二進位訊息；用 box 裡的打包金鑰和附加資料解得開它，解開的是打包：它的匯出檔和同一刻按「Export Data」得到的一樣，有 Brisbane 和 Coffee；它的群組鑰匙只有 Brisbane 鑰匙世代 1 的那一把，和 secure store 裡的一樣
+- **THEN** API 收到 `POST /transfers/<X>/approval`，內容是 `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","epoch":1,"cursor":<這支手機在 Brisbane 的 cursor>}]}`；之後對方收到 `{"type":"start","count":<段數>}`——打包不超過一段時是 1——和每一塊；用 box 裡的打包金鑰和附加資料解得開它們，連起來是打包：它的匯出檔和同一刻按「Export Data」得到的一樣，有 Brisbane 和 Coffee；它的群組鑰匙只有 Brisbane 鑰匙世代 1 的那一把，和 secure store 裡的一樣
 
 #### Scenario: 好幾塊
 
