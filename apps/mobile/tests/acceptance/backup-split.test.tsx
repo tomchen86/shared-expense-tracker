@@ -53,11 +53,13 @@ import { selectedTab, tapTab } from './shell-tabs-app';
 // expenses split by percentage or By amount (issue 324) are added through the expense
 // form, so the export files hold what the app itself stores of the way. The files that
 // break a rule of By amount are made by changing the expense, its payments and its shares
-// in such a file, so the tests name no table that holds the way. Where the app keeps a
+// in such a file, and those tests name no table that holds the way. Where the app keeps a
 // person's amount, percentage of what was left over or place among the people sharing it
 // is its own business: when taking a share out of a file would take those along in one
 // layout and leave them behind in another, the test accepts a refusal, or an import that
-// shows nothing of them (NEVER_KEPT).
+// shows nothing of them (NEVER_KEPT). The files a change of the shares cannot make (a
+// percentage of what was left over changed, taken out or emptied; a second stored way) are
+// made in the tables the app keeps the way in.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: () =>
@@ -313,7 +315,7 @@ test('[BACKUP-13.3] [LEDGER-287.3] keeps how expenses split By amount were split
   expect(leftOver()).toBe('Left over $70.01, In proportion');
 });
 
-test('[BACKUP-35.1] imports an expense split By amount whose left over was shared by a former member', async () => {
+test('[BACKUP-35.2] imports an expense split By amount whose left over was shared by a former member', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);
@@ -335,6 +337,11 @@ test('[BACKUP-35.1] imports an expense split By amount whose left over was share
 });
 
 const LUNCH = "(SELECT id FROM expenses WHERE title = 'Lunch')";
+/**
+ * The table that holds, for an expense split By amount, the people sharing what was left
+ * over and each one's percentage of it.
+ */
+const LEFT_OVER_PEOPLE = 'expense_left_over_people';
 const SHARE_OF = (name: string) =>
   `expenseId = ${LUNCH} AND participant = ${MEMBER(name)}`;
 
@@ -354,8 +361,38 @@ test.each<[string, Partial<GroupExpenseInput>, number[], string]>([
     `DELETE FROM expense_shares WHERE ${SHARE_OF('Taylor')};
      UPDATE expense_shares SET position = position - 1 WHERE expenseId = ${LUNCH}`,
   ],
+  [
+    'percentages of what was left over that add up to 110',
+    {
+      sharers: [YOU, 'Casey'],
+      amounts: ['20', ''],
+      leftOver: { percentages: ['60', '40'] },
+    },
+    [6801, 3200],
+    `UPDATE ${LEFT_OVER_PEOPLE} SET percentage = 50 WHERE ${SHARE_OF('Casey')}`,
+  ],
+  [
+    // Blake's stored percentage is 0, so the others still add up to 100.
+    'no percentage of what was left over for someone in the split',
+    { leftOver: { percentages: ['60', '40', ''] } },
+    [6801, 3200, 0],
+    `DELETE FROM ${LEFT_OVER_PEOPLE} WHERE ${SHARE_OF('Blake')}`,
+  ],
+  [
+    'an empty percentage of what was left over for someone in the split',
+    { leftOver: { percentages: ['60', '40', ''] } },
+    [6801, 3200, 0],
+    `UPDATE ${LEFT_OVER_PEOPLE} SET percentage = NULL WHERE ${SHARE_OF('Blake')}`,
+  ],
+  [
+    // On its own, a stored Equally breaks no rule (BACKUP-16.7): the two ways together do.
+    'another way stored for it as well',
+    {},
+    [4667, 2667, 2667],
+    `INSERT INTO expense_splits (expenseId, way) VALUES (${LUNCH}, 'equally')`,
+  ],
 ])(
-  '[BACKUP-35.1] writes nothing and says the file cannot be used for an expense split By amount with %s',
+  '[BACKUP-35.2] writes nothing and says the file cannot be used for an expense split By amount with %s',
   async (_what, input, shares, sql) => {
     const taylors = newPhone();
     await writeData(taylors, BRISBANE);
@@ -463,7 +500,7 @@ const NEVER_KEPT: [
 ];
 
 test.each(NEVER_KEPT)(
-  '[BACKUP-35.1] never keeps %s for an expense split By amount: the file is refused, or imported without it',
+  '[BACKUP-35.2] never keeps %s for an expense split By amount: the file is refused, or imported without it',
   async (_what, input, shares, sql, kept) => {
     const taylors = newPhone();
     await writeData(taylors, BRISBANE);
@@ -513,7 +550,7 @@ test.each(NEVER_KEPT)(
   },
 );
 
-test('[BACKUP-35.1] imports an expense split By amount whose shares are not what its way gives, and keeps both', async () => {
+test('[BACKUP-35.2] imports an expense split By amount whose shares are not what its way gives, and keeps both', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);
