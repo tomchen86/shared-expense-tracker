@@ -455,6 +455,43 @@ test('[LEDGER-66.3] says what you owe when someone else paid', async () => {
   expect(detailLines()).not.toContain('You are owed');
 });
 
+test('[LEDGER-66.3] lists each of two payers with what they paid, in the stored order, and counts your part as You paid', async () => {
+  await startWithGroups(BRISBANE);
+  await addGroupExpense({
+    group: 'Brisbane',
+    payers: [
+      ['Casey', '60'],
+      ['Taylor (You)', '40.01'],
+    ],
+    sharers: ['Taylor (You)', 'Blake'],
+  });
+  await showExpenses();
+
+  await openDetails('Dinner');
+
+  const expected = [
+    'You paid',
+    '$40.01',
+    'Your share',
+    '$50.01',
+    'You owe',
+    '$10.00',
+    'PAID BY',
+    'Casey',
+    '$60.00',
+    'Taylor (You)',
+    '$40.01',
+    'SPLIT',
+    'Taylor (You)',
+    '$50.01',
+    'Blake',
+    '$50.00',
+  ];
+  await waitFor(() =>
+    expect(shownInOrder(detailLines(), expected)).toEqual(expected),
+  );
+});
+
 test('[LEDGER-66.3] says Settled up when what you paid is your share', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({

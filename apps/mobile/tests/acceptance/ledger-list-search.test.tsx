@@ -290,7 +290,7 @@ test('[LEDGER-125.2] [LEDGER-64.5] matches the name of the group of a group expe
   expect(cardTitles()).toEqual(['Taxi', 'Dinner']);
 });
 
-test("[LEDGER-125.2] [GROUPS-61.6] searches a group's own expenses on its screen, where the group's name matches them all", async () => {
+test("[LEDGER-125.2] [GROUPS-61.7] searches a group's own expenses on its screen, where the group's name matches them all", async () => {
   await startWithGroups(BRISBANE);
   await spend('Taxi home');
   await brisbaneSpends('Dinner');

@@ -42,10 +42,15 @@ module.exports = {
     './apps/mobile/src/groups/groups-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/balances-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expenses.ts': { branches: 94.69 },
+    './apps/mobile/src/ledger/expenses.ts': { branches: 95.2 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98 },
-    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 92.7 },
+    './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98.14 },
+    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 93.84 },
+    // What each payer of a group's expense pays, and the fields that take it (LEDGER-249.1
+    // to LEDGER-251.1).
+    './apps/mobile/src/ledger/payer-amounts.ts': { branches: 100 },
+    './apps/mobile/src/ledger/payer-fields.tsx': { branches: 100 },
+    './apps/mobile/src/ledger/use-payer-cursor.ts': { branches: 75 },
     './apps/mobile/src/ledger/use-expenses.ts': { branches: 97.29 },
     './apps/mobile/src/ledger/expense-screen.tsx': { branches: 100 },
     './apps/mobile/src/ledger/expenses-screen.tsx': { branches: 100 },
@@ -66,13 +71,13 @@ module.exports = {
     // review.ts leaves alone, nor holds a button down, which draws it pressed.
     './apps/mobile/src/sync/own-money.ts': { branches: 100 },
     './apps/mobile/src/ledger/review.ts': { branches: 50 },
-    './apps/mobile/src/ledger/review-block.tsx': { branches: 90 },
+    './apps/mobile/src/ledger/review-block.tsx': { branches: 92.85 },
     './apps/mobile/src/ledger/review-mark.tsx': { branches: 100 },
     './apps/mobile/src/groups/review-button.tsx': { branches: 87.5 },
     // Possible duplicates (ADR-0035): the pairing rule, the ledger read and save, and the card.
     './packages/domain/src/sync/duplicates.ts': { branches: 91.66 },
     './apps/mobile/src/sync/duplicates.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expense-card.tsx': { branches: 88.88 },
+    './apps/mobile/src/ledger/expense-card.tsx': { branches: 89.47 },
     // The phone's sync with the API (ADR-0027): the loop, what its requests share, its
     // tables, the check of unsent stamps, and what starts a sync and shows its notices.
     // Measured with the tests against the API (`*-api.test.*`), which need Docker.

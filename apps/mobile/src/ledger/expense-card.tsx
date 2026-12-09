@@ -25,11 +25,19 @@ export function participantName(
   );
 }
 
-/** The trailing label on an expense card viewed in its group's ledger. */
+/**
+ * The trailing label on an expense card viewed in its group's ledger (GROUPS-61.7): who
+ * paid, you first when two did, or how many did.
+ */
 export function paidBy(expense: ExpenseView, userId: string) {
-  const { participant } = expense.payments[0];
-  const payer = expense.members.find((member) => member.id === participant);
-  return `Paid by ${payer?.userId === userId ? 'You' : (payer?.name ?? participant)}`;
+  const payers = expense.payments.map(({ participant }) => {
+    const payer = expense.members.find((member) => member.id === participant);
+    return payer?.userId === userId
+      ? { yours: true, name: 'You' }
+      : { yours: false, name: payer?.name ?? participant };
+  });
+  if (payers.length > 2) return `Paid by ${payers.length} people`;
+  return `Paid by ${[...payers.filter((payer) => payer.yours), ...payers.filter((payer) => !payer.yours)].map((payer) => payer.name).join(' and ')}`;
 }
 
 export function ExpenseCard({
