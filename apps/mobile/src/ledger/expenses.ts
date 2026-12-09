@@ -19,6 +19,7 @@ import {
   storedExpenseUnits,
   readSyncRecord,
   sharedGroup,
+  takeStamp,
   writeLocalChange,
   type SharedGroup,
   type UnitBaseline,
@@ -37,6 +38,24 @@ import {
   type SplitBy,
   type SplitColumns,
 } from './split';
+
+/** Where an expense was made (LEDGER-252.1): a name, which may have an address and a location. */
+export interface Store {
+  name: string;
+  address: string | null;
+  /** Both, in degrees, or neither. */
+  latitude: number | null;
+  longitude: number | null;
+}
+
+const NO_STORE = { name: null, address: null, latitude: null, longitude: null };
+
+/** Whether the two are one store, or neither is a store (LEDGER-261.1). */
+export const sameStore = (one?: Store, other?: Store) =>
+  one?.name === other?.name &&
+  one?.address === other?.address &&
+  one?.latitude === other?.latitude &&
+  one?.longitude === other?.longitude;
 
 /** An expense as the phone stores it (LEDGER-27.2). */
 export interface Expense {
@@ -58,12 +77,18 @@ export interface Expense {
   shares: Share<string>[];
   /** Present only in the trash; larger values were moved in later. */
   trashOrder?: number;
+  /** Left out when the expense has no store. */
+  store?: Store;
 }
 
 interface ExpenseRow extends Omit<
   Expense,
-  'category' | 'note' | 'payments' | 'shares' | 'trashOrder'
+  'category' | 'note' | 'payments' | 'shares' | 'trashOrder' | 'store'
 > {
+  storeName: string | null;
+  storeAddress: string | null;
+  storeLatitude: number | null;
+  storeLongitude: number | null;
   categoryId: string;
   categoryName: string;
   categoryColor: string;
@@ -161,7 +186,7 @@ export async function readExpense(
 /**
  * The expense as Edit Expense opens with it, the way it has (LEDGER-287.1) and, for a shared
  * ledger's expense, the units its record holds then. One statement reads them all, so no
- * event is applied between them: a save bases on these stamps (SYNC-23.2).
+ * event is applied between them: a save bases on these stamps (SYNC-23.3).
  */
 export async function readExpenseToEdit(
   database: SqlExecutor,
@@ -296,13 +321,64 @@ function expenseOf(row: ExpenseRow): Expense {
     payments: JSON.parse(row.payments) as Share<string>[],
     shares: JSON.parse(row.shares) as Share<string>[],
     ...(row.trashOrder == null ? {} : { trashOrder: row.trashOrder }),
+    ...(row.storeName === null
+      ? {}
+      : {
+          store: {
+            name: row.storeName,
+            address: row.storeAddress,
+            latitude: row.storeLatitude,
+            longitude: row.storeLongitude,
+          },
+        }),
   };
 }
+
+/**
+ * The stores of the expenses that are not in the trash, personal ones and every group's, in
+ * Recently Edited order (LEDGER-121.1), each name once (LEDGER-253.1). A name's address and
+ * location are those of the first expense that has a location for it, else of the first.
+ * `center` is the location of the first expense whose store has one (LEDGER-256.1).
+ */
+export async function listRecentStores(database: SqlExecutor) {
+  const rows = await database.all<Store>(
+    `SELECT e.storeName AS name, e.storeAddress AS address,
+       e.storeLatitude AS latitude, e.storeLongitude AS longitude
+     FROM expenses e WHERE e.storeName IS NOT NULL AND e.trashOrder IS NULL
+     ORDER BY (SELECT changedAt FROM expense_changes WHERE expenseId = e.id) DESC, e.rowid DESC`,
+  );
+  const stores: Store[] = [];
+  // Where each name is in `stores`, so a ledger with many stores is read through once.
+  const places = new Map<string, number>();
+  for (const row of rows) {
+    const known = places.get(row.name);
+    if (known === undefined) places.set(row.name, stores.push(row) - 1);
+    else if (stores[known].latitude === null && row.latitude !== null)
+      stores[known] = row;
+  }
+  const located = rows.find((row) => row.latitude !== null);
+  return {
+    stores,
+    center: located && {
+      latitude: located.latitude!,
+      longitude: located.longitude!,
+    },
+  };
+}
+
+export type RecentStores = Awaited<ReturnType<typeof listRecentStores>>;
 
 type ExpenseInput = Pick<
   Expense,
   'title' | 'amountMinor' | 'currency' | 'date' | 'note'
-> & { categoryId: string };
+> & {
+  categoryId: string;
+  /**
+   * The store the form changed the expense's to, or null when it took the store off. Left
+   * out, the expense keeps the store it has (LEDGER-252.1, LEDGER-262.1).
+   */
+  store?: Store | null;
+};
 
 /**
  * `leftTrash` are the expenses an applied event took out of the trash. `placed` is the expense the
@@ -448,7 +524,7 @@ export async function writeExpenseRows(
  * Save the expense and its ordered allocations together, or leave all of them unchanged.
  * An edit of a shared ledger's expense saves only the units that differ from `opened`,
  * the values and any stamps its form opened with, and leaves the others as they are
- * stored, whatever was applied meanwhile (SYNC-23.2). Without `opened`, the edit is taken
+ * stored, whatever was applied meanwhile (SYNC-23.3). Without `opened`, the edit is taken
  * as made on what the record holds now.
  */
 export async function saveExpense(
@@ -648,8 +724,35 @@ export async function saveExpense(
       sameShares(expense.shares, allocations)
     )
       await writeSplit(transaction, id, way, split);
-    if (shared)
-      await writeLocalChange(transaction, shared, 'expense', id, units, since);
+    const written =
+      shared &&
+      (await writeLocalChange(
+        transaction,
+        shared,
+        'expense',
+        id,
+        units,
+        since,
+      ));
+    if (input.store !== undefined) {
+      // A shared ledger's store stays on this phone, with the stamp of the save that changed
+      // it: the event's, or one taken for a save that wrote none (LEDGER-265.1, SYNC-23.3).
+      const stamp =
+        shared && (written ?? (await takeStamp(transaction, shared)));
+      const { name, address, latitude, longitude } = input.store ?? NO_STORE;
+      await transaction.run(
+        `UPDATE expenses SET storeName = ?, storeAddress = ?, storeLatitude = ?, storeLongitude = ?,
+         storeStamp = COALESCE(?, storeStamp) WHERE id = ?`,
+        [
+          name,
+          address,
+          latitude,
+          longitude,
+          stamp ? JSON.stringify(stamp) : null,
+          id,
+        ],
+      );
+    }
     if (!existing) await revealPlacedExpense(transaction, expense);
     return id;
   });

@@ -667,7 +667,7 @@ IF 支出存不進本機資料，THEN the mobile app SHALL 跳出標題「Unable
 
 ### Requirement: LEDGER-27.2 本機資料保存的支出
 
-The mobile app SHALL 在本機資料保存每筆支出的 ID、標題、金額、幣別、日期、分類（分類的 ID，以及最後一次存檔時分類的名稱和顏色；共同帳本的支出存的是合併後的分類，它的名稱和顏色只在支出換分類時才換，分類改了名稱或顏色之後再存檔也不變，見 SYNC-23.2 和 SYNC-29.3）、有的話還有備註、所屬的空間（個人空間或某個群組）、付款和分攤，重新啟動 app 後都還在。
+The mobile app SHALL 在本機資料保存每筆支出的 ID、標題、金額、幣別、日期、分類（分類的 ID，以及最後一次存檔時分類的名稱和顏色；共同帳本的支出存的是合併後的分類，它的名稱和顏色只在支出換分類時才換，分類改了名稱或顏色之後再存檔也不變，見 SYNC-23.3 和 SYNC-29.3）、有的話還有備註、所屬的空間（個人空間或某個群組）、付款和分攤，重新啟動 app 後都還在。
 
 #### Scenario: 重新啟動
 
@@ -2079,7 +2079,7 @@ WHEN 打開群組支出的 Edit Expense，the mobile app SHALL 照 LEDGER-16.1 �
 
 ### Requirement: LEDGER-56.5 按 Save 存下群組支出的修改
 
-WHEN 使用者在群組支出的 Edit Expense 按 Save，the mobile app SHALL 照 LEDGER-21.2 的規則更新標題、備註、金額、分類和日期，保留它的 ID、幣別和群組，付款改成每位付款人付的金額，分攤改成每位分攤的人的份額（LEDGER-284.1），寫法都和 LEDGER-54.3 一樣，然後關閉表單；表單有分法，而且這次存檔更新了金額那一項，或表單開著時這筆支出的金額那一組一次都沒有被換成別的值（LEDGER-288.2 說的換：只換了它帶著的分法也算，換過之後又和打開表單時一樣也算換過）時，把存著的分法換成表單的分法（LEDGER-287.1）；其他時候存著的分法不變：表單沒有分法（LEDGER-55.3），或表單開著時金額那一組被換成別的值而這次沒有更新它，換來的分攤和表單算出的份額相同時也一樣；打開表單時已經是共同帳本的支出的（sync），只更新表單要存下的值和打開表單時存著的值不同的那幾項，金額、付款和分攤算一項，比較付款時不看存著的付款裡金額是 0 的那幾筆，分法和百分比不在這一項裡，只改了它們而每位的份額都沒變時這一項不算不同，其他的維持存著的值（SYNC-23.2）；更新金額那一項時，幣別是表單的幣別（LEDGER-16.1），表單開著時別支手機換了這筆支出的幣別也一樣。
+WHEN 使用者在群組支出的 Edit Expense 按 Save，the mobile app SHALL 照 LEDGER-21.2 的規則更新標題、備註、金額、分類和日期，保留它的 ID、幣別和群組，付款改成每位付款人付的金額，分攤改成每位分攤的人的份額（LEDGER-284.1），寫法都和 LEDGER-54.3 一樣，然後關閉表單；表單有分法，而且這次存檔更新了金額那一項，或表單開著時這筆支出的金額那一組一次都沒有被換成別的值（LEDGER-288.2 說的換：只換了它帶著的分法也算，換過之後又和打開表單時一樣也算換過）時，把存著的分法換成表單的分法（LEDGER-287.1）；其他時候存著的分法不變：表單沒有分法（LEDGER-55.3），或表單開著時金額那一組被換成別的值而這次沒有更新它，換來的分攤和表單算出的份額相同時也一樣；打開表單時已經是共同帳本的支出的（sync），只更新表單要存下的值和打開表單時存著的值不同的那幾項，金額、付款和分攤算一項，比較付款時不看存著的付款裡金額是 0 的那幾筆，分法和百分比不在這一項裡，只改了它們而每位的份額都沒變時這一項不算不同，其他的維持存著的值（SYNC-23.3）；更新金額那一項時，幣別是表單的幣別（LEDGER-16.1），表單開著時別支手機換了這筆支出的幣別也一樣。
 
 #### Scenario: 只改金額
 
@@ -2236,7 +2236,7 @@ The mobile app SHALL 在本機資料保存群組支出的分攤的順序，重�
 
 ### Requirement: LEDGER-287.1 存下分法
 
-The mobile app SHALL 在本機資料保存群組支出的分法，分法是 By percentage 時連同每位分攤的人的百分比，只存表單上選中的那一種：存成 Equally 的支出不留著百分比欄位裡打過的數字。重新啟動 app 之後，Edit Expense（LEDGER-55.3）和明細（LEDGER-66.4）都照存著的分法。沒有存著分法的群組支出，存著的分攤是照 LEDGER-6.1 依分攤的順序平分它的金額的結果時，分法是 Equally；不是時它沒有分法：明細不寫它是怎麼分的（LEDGER-66.4），Edit Expense 照 LEDGER-55.3。分法只存在這支手機上：這支手機寫出的同步事件不帶這裡存著的分法和百分比（SYNC-22.1、SYNC-23.2）；事件的金額那一組帶著的分法，只會是從別支手機收到、存檔時原樣帶著的那一個（SYNC-392.1）。
+The mobile app SHALL 在本機資料保存群組支出的分法，分法是 By percentage 時連同每位分攤的人的百分比，只存表單上選中的那一種：存成 Equally 的支出不留著百分比欄位裡打過的數字。重新啟動 app 之後，Edit Expense（LEDGER-55.3）和明細（LEDGER-66.4）都照存著的分法。沒有存著分法的群組支出，存著的分攤是照 LEDGER-6.1 依分攤的順序平分它的金額的結果時，分法是 Equally；不是時它沒有分法：明細不寫它是怎麼分的（LEDGER-66.4），Edit Expense 照 LEDGER-55.3。分法只存在這支手機上：這支手機寫出的同步事件不帶這裡存著的分法和百分比（SYNC-22.1、SYNC-23.3）；事件的金額那一組帶著的分法，只會是從別支手機收到、存檔時原樣帶著的那一個（SYNC-392.1）。
 
 #### Scenario: 重新啟動
 
@@ -3793,7 +3793,7 @@ The mobile app SHALL 讓還款只改變淨額（groups）：還款不是支出�
 
 ### Requirement: LEDGER-354.1 還款不離開這支手機
 
-The mobile app SHALL 讓還款只存在這支手機的本機資料（ADR-0058），群組變成共同帳本（sync）之前記下的和之後記下的都一樣：記下還款（LEDGER-344.1）不寫同步的事件，待上傳的事件不變；群組變成共同帳本時（sync 的 SYNC-20.1），它的還款不是這個共同帳本的紀錄，沒有單位、時間戳記和事件；這支手機替共同帳本產生的快照（sync 的 SYNC-114.3）都不帶還款，第一次 Invite 之後的和之後同步時的都一樣。所以別支手機沒有這筆還款，它們的淨額和這支手機差了這筆還款。套用別支手機的事件不改也不刪這支手機的還款。WHEN 匯入的快照取代這支手機上的副本（sharing 的 SHARING-289.3），the mobile app SHALL 留著這個群組的每一筆還款，ID 和內容都不變，不另外詢問；取代之後的共同帳本照樣列出它們、把它們算進淨額。
+The mobile app SHALL 讓還款只存在這支手機的本機資料（ADR-0058），群組變成共同帳本（sync）之前記下的和之後記下的都一樣：記下還款（LEDGER-344.1）不寫同步的事件，待上傳的事件不變；群組變成共同帳本時（sync 的 SYNC-20.1），它的還款不是這個共同帳本的紀錄，沒有單位、時間戳記和事件；這支手機替共同帳本產生的快照（sync 的 SYNC-114.3）都不帶還款，第一次 Invite 之後的和之後同步時的都一樣。所以別支手機沒有這筆還款，它們的淨額和這支手機差了這筆還款。套用別支手機的事件不改也不刪這支手機的還款。WHEN 匯入的快照取代這支手機上的副本（sharing 的 SHARING-289.4），the mobile app SHALL 留著這個群組的每一筆還款，ID 和內容都不變，不另外詢問；取代之後的共同帳本照樣列出它們、把它們算進淨額。
 
 #### Scenario: 在共同帳本記下還款
 
@@ -7035,3 +7035,373 @@ WHEN 表單上的分類因為標題改變而換成另一個分類（LEDGER-245.1
 
 - **WHEN** 從清單選 Shopping 之後輸入「Netflix」
 - **THEN** 螢幕閱讀器沒有讀出「Category set to」開頭的話
+
+### Requirement: LEDGER-252.1 iOS 上支出表單的 Store 列
+
+店家是一筆支出在哪家店花的：一個店名，可以再有地址和位置，位置是緯度和經度；店家是選填，沒有店家的支出和其他欄位都照舊。WHERE iOS，the mobile app SHALL 在支出表單金額欄位的下面、同一個區塊裡放標籤是「Store」的一列，它和表單的其他清單一樣是打開系統選單的一列（LEDGER-100.3）：右邊是表單上的店家的店名，沒有店家時是「None」，名稱是「Store, <店名>」或「Store, None」；表單上的店家有地址時，這一列下面是灰色的地址，最多兩行。打開 New Expense 時表單上沒有店家。WHERE Android，表單和明細都沒有店家，在 Android 上存檔不改支出存著的店家。
+
+#### Scenario: New Expense
+
+- **WHEN** iOS 上打開 New Expense
+- **THEN** 金額欄位下面、同一個區塊裡是「Store, None」；沒有地址
+
+#### Scenario: 有店家
+
+- **WHEN** 選了店名「Starbucks」、地址「No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110」的店家
+- **THEN** 這一列是「Store, Starbucks」，下面是灰色的地址
+
+#### Scenario: 只有店名
+
+- **WHEN** 店家只有店名「Night market stall」
+- **THEN** 這一列是「Store, Night market stall」，下面沒有地址
+
+#### Scenario: Android
+
+- **WHEN** Android 上打開 New Expense，或打開一筆有店家的支出的 Edit Expense 和明細
+- **THEN** 都沒有「Store」和店名；在 Edit Expense 把標題改成「Lunch」後按 Save，支出存著的店家不變
+
+### Requirement: LEDGER-253.1 Store 的選單列出最近用過的店家
+
+WHEN 使用者按 Store 列，the mobile app SHALL 打開它的系統選單，由上而下是：表單上的店家，只在它有店家、而最近用過的店家裡沒有同名的時候；最近用過的店家的前 8 個；表單上有店家時是「No Store」；最後是「Search Stores…」。店家的選項顯示店名，和表單上的店家同名的那一項標成已選取。最近用過的店家，是這支手機存著、不在垃圾桶裡的支出的店家，個人支出和每個群組的支出都算：把這些支出照 Recently Edited 的順序（LEDGER-121.1）排，店名完全相同的算同一家，只出現一次，排在那個店名第一次出現的地方；它的地址和位置是這個店名的支出裡排在最前面、店家有位置的那一筆的，都沒有位置時是排在最前面那一筆的。選一個店家，就把它連同地址和位置選為表單上的店家；選表單上的店家那一項，店家不變。
+
+#### Scenario: 最近用過的店家
+
+- **WHEN** 依序新增店家是 Din Tai Fung 的「Lunch」、Starbucks 的「Coffee」、Night market stall 的「Snack」，和店家又是 Din Tai Fung 的「Dinner」，再打開 New Expense 按 Store 列
+- **THEN** 選單依序是 Din Tai Fung、Night market stall、Starbucks、「Search Stores…」，沒有「No Store」，沒有標成已選取的
+
+#### Scenario: 群組支出的店家也算
+
+- **WHEN** 新增 Brisbane 的 Dinner 時選了 Night market stall，再打開個人支出的 New Expense 按 Store 列
+- **THEN** 選單有 Night market stall
+
+#### Scenario: 同名的店家
+
+- **WHEN** 依序新增店家是信義路的 Starbucks（有位置）的「Coffee」、店家是南京東路的 Starbucks（有位置）的「Latte」，和店家是只有店名「Starbucks」的「Tea」，再在 New Expense 選 Starbucks
+- **THEN** 選單只有一個 Starbucks；表單上的店家是南京東路的 Starbucks，帶著它的地址和位置
+
+#### Scenario: 改了支出也算用過
+
+- **WHEN** 依序新增店家是 Starbucks 的「Coffee」和 Din Tai Fung 的「Lunch」，再修改 Coffee 的標題
+- **THEN** 選單依序是 Starbucks、Din Tai Fung
+
+#### Scenario: 垃圾桶裡的支出不算
+
+- **WHEN** 把店家是 Starbucks 的唯一一筆支出移到垃圾桶
+- **THEN** 選單沒有 Starbucks
+
+#### Scenario: 最多 8 個
+
+- **WHEN** 有 9 家不同店家的支出
+- **THEN** 選單只有最近的 8 家
+
+#### Scenario: 表單上的店家
+
+- **WHEN** 打開店家是 Starbucks 的「Coffee」的 Edit Expense，按 Store 列
+- **THEN** Starbucks 標成已選取，倒數第二項是「No Store」；表單上的店家是最近用過的店家裡沒有的「Night market stall」時，它排在第一項，標成已選取
+
+### Requirement: LEDGER-254.1 用 Search Stores 找店家
+
+WHEN 使用者在 Store 的選單選「Search Stores…」，the mobile app SHALL 在支出表單上面打開標題是「Store」的 sheet，標題列左邊是「Cancel」，右邊是「Done」；下面是名稱和提示文字都是「Search stores」的文字欄位，打開時是空的，取得焦點、鍵盤出現。欄位的文字去掉頭尾空白後是空的時，Done 停用，欄位下面由上而下列出最近用過的店家（LEDGER-253.1）的前 12 個，每個一列，是按鈕，顯示店名，有地址時下面是灰色的地址，名稱是「<店名>」或「<店名>, <地址>」。按一列就把那個店家連同地址和位置選為表單上的店家，關閉 Store，回到表單。按 Done 或鍵盤上的 return 鍵，就把店名是欄位文字去掉頭尾空白、沒有地址也沒有位置的店家選為表單上的店家，關閉 Store；文字是空的時按 return 鍵和按 Cancel 一樣。按 Cancel 或往下滑關閉 Store，回到表單，表單上的店家不變。
+
+#### Scenario: 打開 Store
+
+- **WHEN** iOS 上在 New Expense 按 Store 列，選「Search Stores…」
+- **THEN** 打開標題「Store」的 sheet，左邊是「Cancel」，右邊是停用的「Done」；「Search stores」取得焦點
+
+#### Scenario: 最多 12 個
+
+- **WHEN** 有 13 家不同店家的支出，打開 Store
+- **THEN** 只列出最近的 12 家
+
+#### Scenario: 選最近用過的店家
+
+- **WHEN** 按 Din Tai Fung 那一列
+- **THEN** Store 關閉；Store 列是「Store, Din Tai Fung」，下面是它的地址；存檔後支出的店家是 Din Tai Fung，帶著它的地址和位置
+
+#### Scenario: Done 和 return 鍵
+
+- **WHEN** 輸入「 Night market stall 」後按 Done；或輸入後按鍵盤上的 return 鍵
+- **THEN** Store 關閉；Store 列是「Store, Night market stall」，沒有地址；存檔後支出的店家只有店名，沒有地址和位置
+
+#### Scenario: 空的時候按 return 鍵
+
+- **WHEN** 表單上的店家是 Starbucks，打開 Store 後什麼都沒輸入就按 return 鍵
+- **THEN** Store 關閉，店家仍是 Starbucks
+
+#### Scenario: Cancel 和往下滑
+
+- **WHEN** 表單上的店家是 Starbucks，打開 Store 輸入「Din」後按 Cancel；或打開 Store 後往下滑
+- **THEN** 回到表單，店家仍是 Starbucks
+
+### Requirement: LEDGER-255.1 輸入文字時列出對到的最近用過的店家、地圖的搜尋結果和輸入的文字
+
+WHILE Store 的欄位的文字去掉頭尾空白後不是空的，the mobile app SHALL 在欄位下面由上而下列出這些按鈕：店名包含這段文字（不分大小寫）的最近用過的店家，在所有最近用過的店家裡照 LEDGER-253.1 的順序取前 3 個，不只看前 12 個；地圖的搜尋結果（LEDGER-256.1），照地圖給的順序，最多 6 個，每個一列，顯示它的名稱，有地址時下面是灰色的地址，名稱是「<名稱>」或「<名稱>, <地址>」；最後是名稱是「Use “<文字>”」的一列，文字是去掉頭尾空白之後的，但這段文字和上面列出的某個店名或地圖結果的名稱相同（不分大小寫）時沒有這一列。按地圖的一個結果，就把店名、地址和位置都是那個結果的店家選為表單上的店家，結果沒有地址時店家只有店名和位置；按「Use “<文字>”」和按 Done 一樣（LEDGER-254.1）；按對到的最近用過的店家照 LEDGER-254.1。選了之後都關閉 Store，回到表單。
+
+#### Scenario: 輸入文字
+
+- **WHEN** 有 Starbucks 和 Din Tai Fung 的支出，在 Store 輸入「 star 」，地圖找到 Starbucks Taipei 101 和 Starbucks Xinyi A11
+- **THEN** 依序是 Starbucks（最近用過的）、Starbucks Taipei 101、Starbucks Xinyi A11、「Use “star”」；沒有 Din Tai Fung
+
+#### Scenario: 輸入的文字就是列出的店名
+
+- **WHEN** 有 Starbucks 的支出，輸入「starbucks」
+- **THEN** 只列出 Starbucks，沒有「Use “starbucks”」
+
+#### Scenario: 用輸入的文字
+
+- **WHEN** 輸入「Night market stall」後按「Use “Night market stall”」
+- **THEN** 和輸入後按 Done 一樣
+
+#### Scenario: 選地圖的結果
+
+- **WHEN** 按地圖的結果 Starbucks Taipei 101，地址「No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110」，位置是緯度 25.033964、經度 121.564468
+- **THEN** Store 關閉；Store 列是「Store, Starbucks Taipei 101」，下面是這個地址；存檔後支出的店家有這個店名、地址和位置
+
+#### Scenario: 地圖的結果沒有地址
+
+- **WHEN** 按地圖的結果 Elephant Mountain，沒有地址，位置是緯度 25.027222、經度 121.576944
+- **THEN** 那一列只顯示名稱；Store 列下面沒有地址；存檔後支出的店家有這個店名和位置，沒有地址
+
+#### Scenario: 對到很多最近用過的店家
+
+- **WHEN** 有 Starbucks、Star Bakery、Starlight Cafe 和 Five Stars 的支出，輸入「star」
+- **THEN** 列出最近的 3 家，最後是「Use “star”」
+
+#### Scenario: 對到排在 12 個之後的店家
+
+- **WHEN** 依序有 Corner Deli 和 12 家其他店家的支出，Corner Deli 不在欄位空著時列出的 12 家裡，輸入「deli」
+- **THEN** 列出 Corner Deli
+
+#### Scenario: 地圖找到很多
+
+- **WHEN** 地圖找到 8 個結果
+- **THEN** 只列出前 6 個
+
+#### Scenario: 清空文字
+
+- **WHEN** 輸入「star」之後清空欄位，或只留下空白
+- **THEN** 回到 LEDGER-254.1 的最近用過的店家，沒有「Use “”」，Done 停用
+
+### Requirement: LEDGER-256.1 什麼時候搜尋地圖，以哪裡為中心，列出哪一次的結果
+
+WHEN Store 的欄位的文字停止改變 0.35 秒，而且去掉頭尾空白後至少有 2 個字，the mobile app SHALL 用去掉頭尾空白之後的文字搜尋 Apple 地圖上的地點一次：照 LEDGER-253.1 的 Recently Edited 順序，不在垃圾桶裡的支出中第一筆店家有位置的，以它的店家的位置為搜尋的中心，沒有這樣的支出就不給中心。一次搜尋的結果，只在它送出之後欄位的文字沒有再改過時才列出；在下一次列出的結果回來之前，仍列出上一次列出的結果；文字去掉頭尾空白後少於 2 個字時不列出任何地圖的結果。
+
+#### Scenario: 打字中不搜尋
+
+- **WHEN** 依序輸入「S」、「St」、「Sta」、「Star」，每次之間不到 0.35 秒，最後一次之後過了 0.35 秒
+- **THEN** 只用「Star」搜尋一次
+
+#### Scenario: 只有一個字
+
+- **WHEN** 輸入「S」，過了 1 秒
+- **THEN** 沒有搜尋，只有「Use “S”」和對到的最近用過的店家
+
+#### Scenario: 搜尋的中心
+
+- **WHEN** 依序新增店家是 Din Tai Fung（有位置，緯度 25.033493、經度 121.529961）的「Lunch」和店家是 Night market stall（只有店名）的「Snack」，再在 Store 輸入「coffee」
+- **THEN** 以緯度 25.033493、經度 121.529961 為中心搜尋「coffee」
+
+#### Scenario: 垃圾桶裡的支出
+
+- **WHEN** 依序新增店家是 Din Tai Fung（緯度 25.033493、經度 121.529961）的「Lunch」和店家是信義路的 Starbucks（緯度 25.032726、經度 121.568524）的「Coffee」，把 Coffee 移到垃圾桶，再在 Store 輸入「coffee」
+- **THEN** 以緯度 25.033493、經度 121.529961 為中心搜尋「coffee」
+
+#### Scenario: 沒有有位置的店家
+
+- **WHEN** 第一次啟動後，在 Store 輸入「coffee」
+- **THEN** 搜尋「coffee」，不給中心
+
+#### Scenario: 文字改了之後才回來
+
+- **WHEN** 「Sta」的結果列著 Starbucks Xinyi A11；輸入「Star」等搜尋送出，再改成「Starbucks」；「Star」的結果在「Starbucks」的搜尋送出之前回來，「Starbucks」的結果之後才回來
+- **THEN** 「Star」的結果一直沒有列出：「Starbucks」的結果回來之前列著 Starbucks Xinyi A11，之後列著「Starbucks」的結果
+
+#### Scenario: 早送出的晚回來
+
+- **WHEN** 輸入「Star」等搜尋送出，再改成「Starbucks」等搜尋送出；「Starbucks」的結果先回來，「Star」的結果之後才回來
+- **THEN** 一直列出的是「Starbucks」的結果
+
+### Requirement: LEDGER-257.1 地圖搜尋失敗時照常選店家
+
+IF 地圖的搜尋失敗，包括沒有網路，THEN the mobile app SHALL 不跳出提示框；搜尋送出之後欄位的文字沒有再改過時，不再列出任何地圖的結果，之前列出的也不列；對到的最近用過的店家和「Use “<文字>”」照常列出，照常可以選，Done 照常可以按。
+
+#### Scenario: 沒有網路
+
+- **WHEN** 有 Starbucks 的支出，手機沒有網路，在 Store 輸入「star」，搜尋失敗
+- **THEN** 列出 Starbucks 和「Use “star”」，沒有提示框；按 Starbucks 照常選它
+
+#### Scenario: 之前列著結果
+
+- **WHEN** 「coffee」的結果列著 Starbucks Taipei 101，改成「coffee shop」後搜尋失敗
+- **THEN** 只列出「Use “coffee shop”」，沒有 Starbucks Taipei 101
+
+### Requirement: LEDGER-258.1 選店家不要求定位權限
+
+The mobile app SHALL NOT 為了選店家要求定位權限：搜尋地圖不用手機的位置，app 不帶定位的程式庫，也不宣告要用定位。
+
+#### Scenario: app 的設定
+
+- **WHEN** 讀 app 的設定和相依的套件
+- **THEN** 沒有 iOS 的定位用途說明，也沒有定位的程式庫
+
+### Requirement: LEDGER-259.1 選 No Store 拿掉店家
+
+WHEN 使用者在 Store 的選單選「No Store」，the mobile app SHALL 拿掉表單上的店家，Store 列回到「Store, None」，下面沒有地址；存檔後這筆支出沒有店家：沒有店名，也沒有地址和位置，個人支出和群組支出都一樣。
+
+#### Scenario: 拿掉
+
+- **WHEN** 打開店家是 Starbucks Taipei 101 的「Coffee」的 Edit Expense，選「No Store」後按 Save
+- **THEN** 選了之後 Store 列是「Store, None」，選單沒有「No Store」；Coffee 的明細沒有店家，存著的支出沒有店名、地址和位置
+
+#### Scenario: 群組支出
+
+- **WHEN** 同樣拿掉 Brisbane 的 Dinner 的店家 Starbucks Taipei 101
+- **THEN** 存著的 Dinner 沒有店名、地址和位置
+
+### Requirement: LEDGER-260.1 選店家不改標題和分類
+
+WHEN 使用者選了店家或拿掉店家，the mobile app SHALL 不改表單上的標題和分類；店家和標題是兩個各自獨立的欄位，New Expense 的分類照舊跟著標題（LEDGER-245.1），不跟著店名，選了店家之後也一樣。
+
+#### Scenario: 標題是空的
+
+- **WHEN** 在 New Expense 選了地圖的結果 Starbucks Taipei 101
+- **THEN** 標題仍是空的，分類仍是「Category, Food & Dining」
+
+#### Scenario: 店名對到商家
+
+- **WHEN** 在 New Expense 輸入標題「Lunch」，再選只有店名的「Netflix」
+- **THEN** 標題仍是「Lunch」，分類仍是「Category, Food & Dining」，螢幕閱讀器沒有讀出「Category set to」開頭的話
+
+#### Scenario: 先選店家再輸入標題
+
+- **WHEN** 在 New Expense 先選了只有店名的「Night market stall」，再輸入標題「Netflix」
+- **THEN** 分類跟著標題變成 Netflix 對到的分類（LEDGER-245.1）
+
+### Requirement: LEDGER-261.1 店家也是表單的欄位
+
+The mobile app SHALL 讓表單上的店家和打開表單時不同，也就是有和沒有不同，或店名、地址、位置任何一個不同，都算表單有變更（LEDGER-20.1、LEDGER-23.1、LEDGER-24.1）；按 Discard 放棄時支出存著的店家不變；支出儲存中 Store 列停用（LEDGER-25.1）。
+
+#### Scenario: 只改了店家
+
+- **WHEN** 打開「Coffee」的 Edit Expense，只選了店家 Starbucks
+- **THEN** Save 可以按；按 Cancel 時跳出「Discard Changes?」；按 Discard 之後 Coffee 的明細沒有店家
+
+#### Scenario: 拿掉再選回同一家
+
+- **WHEN** 打開店家是 Starbucks 的「Coffee」的 Edit Expense，選「No Store」，再從選單選回同一家 Starbucks
+- **THEN** Save 停用；按 Cancel 時表單直接關閉
+
+#### Scenario: 只有位置不同
+
+- **WHEN** 「Coffee」和較晚改過的「Latte」的店家都是 Starbucks、地址相同、位置不同；打開 Coffee 的 Edit Expense，從選單選 Starbucks
+- **THEN** 表單上的店家換成 Latte 的位置，Save 可以按
+
+#### Scenario: 儲存中
+
+- **WHEN** 選了店家後按 Add，儲存還沒完成
+- **THEN** Store 列停用
+
+### Requirement: LEDGER-262.1 存下支出的店家
+
+WHERE iOS，WHEN 使用者按 Add 或 Save，the mobile app SHALL 把表單上的店家和支出一起存在本機資料，個人支出和群組支出都一樣，重新啟動 app 後還在；打開 Edit Expense 時，Store 列是這筆支出存著的店家（LEDGER-252.1）。
+
+#### Scenario: 新增
+
+- **WHEN** 在 New Expense 輸入「Coffee」和「5.00」，選地圖的結果 Starbucks Taipei 101 後按 Add，再重新啟動 app
+- **THEN** 打開 Coffee 的 Edit Expense，Store 列是「Store, Starbucks Taipei 101」，下面是它的地址
+
+#### Scenario: 群組支出
+
+- **WHEN** 新增 Brisbane 的 Dinner 時選了只有店名的「Night market stall」
+- **THEN** 打開 Dinner 的 Edit Expense，Store 列是「Store, Night market stall」
+
+#### Scenario: 只改別的欄位
+
+- **WHEN** 打開店家是 Starbucks 的「Coffee」的 Edit Expense，只把金額改成「6.00」後按 Save
+- **THEN** Coffee 的店家仍是 Starbucks，地址和位置都不變
+
+### Requirement: LEDGER-263.1 明細顯示店家
+
+WHERE iOS，the mobile app SHALL 在有店家的支出的明細上，分類的標籤下面放店家的卡片：一列左邊是「Store」，右邊是強調色的「<店名> ›」，有地址時這一列下面是灰色的地址；「<店名> ›」是連結，螢幕閱讀器讀成「Open <店名> in Maps」。群組支出的明細也一樣，卡片在分類的標籤和「YOUR POSITION」之間；Trash 和 Deleted Expenses 的唯讀明細（LEDGER-78.5、LEDGER-242.2）也有，連結一樣能按。沒有店家的支出的明細沒有這張卡片。
+
+#### Scenario: 有地址
+
+- **WHEN** 打開店家是 Starbucks Taipei 101 的「Coffee」的明細，分類是 Food & Dining，備註是「Oat milk」
+- **THEN** 依序顯示「Coffee」、「$5.00」、日期、「Food & Dining」、「Store」、「Starbucks Taipei 101 ›」、「No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110」、「NOTE」、「Oat milk」；「Starbucks Taipei 101 ›」是連結「Open Starbucks Taipei 101 in Maps」
+
+#### Scenario: 只有店名
+
+- **WHEN** 打開店家只有店名「Night market stall」的支出的明細
+- **THEN** 分類的標籤下面是「Store」和「Night market stall ›」，沒有地址
+
+#### Scenario: 群組支出
+
+- **WHEN** 打開店家是 Night market stall 的 Brisbane 的 Dinner 的明細
+- **THEN** 「Food & Dining」和「YOUR POSITION」之間是「Store」和「Night market stall ›」
+
+#### Scenario: 唯讀明細
+
+- **WHEN** 把店家是 Starbucks Taipei 101 的「Coffee」移到垃圾桶，在 Trash 打開它
+- **THEN** 唯讀明細有同樣的卡片，按連結打開地圖 App（LEDGER-264.1）
+
+#### Scenario: 沒有店家
+
+- **WHEN** 打開沒有店家的支出的明細
+- **THEN** 沒有店家的卡片，沒有「Store」
+
+### Requirement: LEDGER-264.1 按明細上的店家打開地圖 App
+
+WHEN 使用者按明細上店家的連結，the mobile app SHALL 打開 Apple 地圖的網址：店家有位置時是 `https://maps.apple.com/?q=<店名>&ll=<緯度>,<經度>`，到那個位置；沒有位置時是 `https://maps.apple.com/?q=<店名>`，用店名搜尋。店名照 URL 的規則編碼，緯度和經度是存著的數字。
+
+#### Scenario: 有位置
+
+- **WHEN** 按店家是 Starbucks Taipei 101（緯度 25.033964、經度 121.564468）的支出的明細上的店家
+- **THEN** 打開 `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468`
+
+#### Scenario: 沒有位置
+
+- **WHEN** 按店家只有店名「Ben & Jerry's」的支出的明細上的店家
+- **THEN** 打開 `https://maps.apple.com/?q=Ben%20%26%20Jerry's`
+
+### Requirement: LEDGER-265.1 共同帳本的支出的店家只在這支手機
+
+WHILE 支出屬於共同帳本（sync），the mobile app SHALL 只把它的店家留在這支手機：這支手機寫出的事件和快照（SYNC-162.1）都不帶這支手機記的店家，群組變成共同帳本之前就有的店家也一樣；只改了店家的存檔不寫出事件（SYNC-23.3）。這支手機把店家和改了它的最後一次存檔的時間戳記一起留著：新增時選了店家，或修改時店家有任何不同（LEDGER-261.1），拿掉店家也算，就是改了店家的存檔；這次存檔寫了事件（SYNC-22.1、SYNC-23.3）時，留著的是那個事件的時間戳記，沒寫時是 SYNC-23.3 為它取的那一個。群組變成共同帳本之前記下的店家，以及個人支出改成共同帳本的支出時沒改的店家，沒有留著的時間戳記。套用其他手機對這筆支出的事件，或把收到的快照併進這支手機的紀錄（SYNC-99.1）之後，這支手機上它的店家和留著的時間戳記都不變，事件或快照帶著店家時也一樣：收到的店家留在本機資料（SYNC-390.1），不取代這支手機記的店家；其他手機新增的支出在這支手機上沒有店家；重新加入時快照取代副本，副本裡支出的店家和留著的時間戳記留在快照裡同一個支出 ID 的支出上（SHARING-289.4）。
+
+#### Scenario: 新增有店家的群組支出
+
+- **WHEN** Brisbane 是共同帳本，新增 Dinner 時選了店家 Night market stall
+- **THEN** 寫出的第一個事件只有標題、日期、備註、分類、金額那一組和是否在垃圾桶裡這六個單位；Dinner 的明細有 Night market stall；這支手機和店家一起留著的是這個事件的時間戳記
+
+#### Scenario: 只改了店家
+
+- **WHEN** 在 Dinner 的 Edit Expense 只選了店家 Starbucks Taipei 101 後按 Save，再打開一次只選「No Store」後按 Save
+- **THEN** 兩次都沒有寫出事件；第一次之後這支手機和 Starbucks Taipei 101 一起留著第一次存檔取的時間戳記，第二次之後 Dinner 沒有店家，留著的是第二次存檔取的時間戳記
+
+#### Scenario: 改了標題和店家
+
+- **WHEN** 在 Dinner 的 Edit Expense 把標題改成「Supper」，選了店家 Starbucks Taipei 101 後按 Save
+- **THEN** 寫出的事件只改標題；這支手機和 Starbucks Taipei 101 一起留著的是這個事件的時間戳記
+
+#### Scenario: 其他手機的修改
+
+- **WHEN** Dinner 的店家是 Starbucks Taipei 101，套用 `phone-b` 把 Dinner 的標題改成「Supper」、金額那一組改成 9000 USD 的事件
+- **THEN** Supper 的明細顯示 $90.00，店家仍是 Starbucks Taipei 101，地址、位置和留著的時間戳記都不變
+
+#### Scenario: 其他手機改了店家
+
+- **WHEN** Dinner 的店家是 Starbucks Taipei 101，套用 `phone-b` 把 Dinner 的店家改成 Night market stall 的事件
+- **THEN** Dinner 的明細仍是 Starbucks Taipei 101，留著的時間戳記不變；這支手機的快照裡 Dinner 的店家是 Night market stall，時間戳記是那個事件的
+
+#### Scenario: 快照
+
+- **WHEN** Brisbane 還不是共同帳本時新增店家是 Night market stall 的 Dinner，Brisbane 變成共同帳本之後，在 Lunch 只選了店家 Starbucks Taipei 101 後存檔；這支手機做出 Brisbane 的快照，再把一份把 Dinner 的標題改成「Supper」、時間戳記較晚的快照併進來
+- **THEN** 做出的快照裡 Dinner 和 Lunch 都沒有店家；併進來之後 Supper 的店家仍是 Night market stall，沒有留著的時間戳記，Lunch 的店家和留著的時間戳記都不變
+
+### Requirement: LEDGER-266.1 (manual) 手機上選店家和打開地圖
+
+WHILE 使用者在 iPhone 上選店家和打開地圖，the mobile app SHALL 照 LEDGER-252.1 到 LEDGER-264.1 運作：Store 的選單是系統選單，搜尋找得到附近的店家，不跳出定位權限的提示框，沒有網路時照常可以用輸入的文字，明細上店家的連結按著時變淡，按了打開地圖 App 到那家店。
+
+#### Scenario: 一次走完
+
+- **WHEN** 在 iPhone 上從沒給過 app 定位權限，在 New Expense 按 Store 列選「Search Stores…」，輸入一家附近的連鎖店，選地圖的一個結果後存檔，再打開明細按著店家的連結再放開；關掉網路後再找一次店家
+- **THEN** 搜尋有結果，沒有定位權限的提示框；按著時連結變淡；地圖 App 打開到那家分店；再按 Store 列時選單有那家店；沒有網路時沒有地圖的結果、沒有提示框，「Use “…”」照常可以選

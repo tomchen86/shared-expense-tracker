@@ -21,6 +21,7 @@ import { participantName } from './expense-card';
 import { formatExpenseDate } from './format-date';
 import { DuplicateBlock, ReviewBlock } from './review-block';
 import { WAY_NAMES } from './split';
+import { StoreCard } from './store-field';
 import {
   useExpenseAndDuplicate,
   type ExpensePlace,
@@ -218,6 +219,7 @@ export function ExpenseScreen({
               color={expense.category.color}
               name={expense.categoryLabel}
             />
+            <StoreCard store={expense.store} />
             {locked && !trashed && (
               <GroupedSection style={styles.history}>
                 <Text style={{ color: colors.text }}>Shared history</Text>

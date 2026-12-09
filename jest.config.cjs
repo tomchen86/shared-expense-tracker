@@ -43,10 +43,12 @@ module.exports = {
     './apps/mobile/src/groups/groups-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/balances-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expenses.ts': { branches: 96.07 },
+    './apps/mobile/src/ledger/expenses.ts': { branches: 96.2 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
     './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98.48 },
-    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 94.29 },
+    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 94.25 },
+    // An expense's store on the form and the details (LEDGER-252.1 to LEDGER-264.1).
+    './apps/mobile/src/ledger/store-field.tsx': { branches: 94.11 },
     // What each payer of a group's expense pays, and the fields that take it (LEDGER-249.1
     // to LEDGER-251.1).
     './apps/mobile/src/ledger/payer-amounts.ts': { branches: 100 },

@@ -19,6 +19,15 @@ import {
 } from '../../src/storage';
 import { openNodeDatabase } from '../../src/storage/node';
 
+// The columns that came after: an expense's store, which an upgrade leaves empty.
+const noStore = {
+  storeName: null,
+  storeAddress: null,
+  storeLatitude: null,
+  storeLongitude: null,
+  storeStamp: null,
+};
+
 let database: Database;
 beforeEach(() => {
   database = openNodeDatabase(':memory:');
@@ -101,7 +110,7 @@ test('upgrading preserves existing expenses, payments, shares, row order and mig
 
   expect(
     await database.all('SELECT rowid, * FROM expenses ORDER BY rowid'),
-  ).toEqual(before.map((row) => ({ ...row, trashOrder: null })));
+  ).toEqual(before.map((row) => ({ ...row, trashOrder: null, ...noStore })));
   for (const [index, table] of ['expense_payments', 'expense_shares'].entries())
     expect(await database.all(`SELECT * FROM ${table} ORDER BY rowid`)).toEqual(
       allocations[index].map((row) => ({ ...row, position: 0 })),

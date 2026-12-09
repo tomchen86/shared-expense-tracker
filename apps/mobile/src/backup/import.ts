@@ -58,7 +58,7 @@ const schemaOf = async (executor: SqlExecutor) =>
     ),
   );
 
-/** One row for each thing in the file that breaks a bookkeeping rule the schema cannot express (BACKUP-16.4). */
+/** One row for each thing in the file that breaks a bookkeeping rule the schema cannot express (BACKUP-16.5). */
 const BROKEN_RULES = `
   SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM local_identity)
   UNION ALL

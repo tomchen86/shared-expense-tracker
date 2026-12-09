@@ -118,6 +118,24 @@ export const repaymentMigration = `
 `;
 
 /**
+ * An expense's store (LEDGER-252.1): a name, which may have an address and a location, and for
+ * a shared ledger's expense the stamp of the last save that changed the store, as JSON
+ * (LEDGER-265.1). An expense from before this has none.
+ */
+export const expenseStoreMigration = `
+  ALTER TABLE expenses ADD COLUMN storeName TEXT
+    CHECK (storeName IS NULL OR (typeof(storeName) = 'text' AND length(storeName) > 0));
+  ALTER TABLE expenses ADD COLUMN storeAddress TEXT CHECK (storeAddress IS NULL OR (
+    storeName IS NOT NULL AND typeof(storeAddress) = 'text' AND length(storeAddress) > 0));
+  ALTER TABLE expenses ADD COLUMN storeLatitude REAL CHECK (storeLatitude IS NULL OR (
+    storeName IS NOT NULL AND typeof(storeLatitude) = 'real' AND storeLatitude BETWEEN -90 AND 90));
+  ALTER TABLE expenses ADD COLUMN storeLongitude REAL CHECK (
+    (storeLongitude IS NULL) = (storeLatitude IS NULL) AND (storeLongitude IS NULL OR (
+      typeof(storeLongitude) = 'real' AND storeLongitude BETWEEN -180 AND 180)));
+  ALTER TABLE expenses ADD COLUMN storeStamp TEXT;
+`;
+
+/**
  * How a group's expense was split, which only this phone keeps (LEDGER-287.1): the way, and
  * for a split by percentage each sharer's percentage. An expense with no row has no stored way.
  * Neither table has a rowid, so each is one page while empty: a new table makes every export

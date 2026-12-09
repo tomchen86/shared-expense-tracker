@@ -7,6 +7,7 @@ import {
   expenseListOrderMigration,
   expenseSplitMigration,
   expenseMigrations,
+  expenseStoreMigration,
   expenseTrashMigration,
   repaymentMigration,
   seenDeletionsMigration,
@@ -58,5 +59,6 @@ export const appMigrations: readonly string[] = [
   expenseIndexMigration,
   seenDeletionsMigration,
   repaymentMigration,
+  expenseStoreMigration,
   expenseSplitMigration,
 ];

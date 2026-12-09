@@ -32,10 +32,14 @@ import { SyncEventTooLargeError, unstampedExpenseUnits } from '../sync/records';
 import {
   ArchivedExpenseError,
   ReadOnlyCopyError,
+  listRecentStores,
   readExpenseToEdit,
+  sameStore,
   saveExpense,
   type Expense,
   type ExpenseUnits,
+  type RecentStores,
+  type Store,
 } from './expenses';
 import { formatBalance } from '../groups/format-balance';
 import { normalizeAmount } from './list-filter';
@@ -59,6 +63,8 @@ export interface LoadedForm {
   categories: Category[];
   groups: Group[];
   formerMembers: GroupMember[];
+  /** The stores used recently, which the Store row and the Store sheet list (LEDGER-253.1). */
+  recentStores: RecentStores;
   initialGroupId?: string;
   expense?: Expense;
   /** The way `expense` has (LEDGER-287.1), read with it. */
@@ -84,7 +90,8 @@ export function useExpenseFormData(
       listCategories(database),
       expenseId ? readExpenseToEdit(database, expenseId) : undefined,
       listGroups(database),
-    ]).then(async ([categories, toEdit, groups]) => {
+      listRecentStores(database),
+    ]).then(async ([categories, toEdit, groups, recentStores]) => {
       // The form edits no expense that is in the trash.
       const { expense, units, split, replaced } =
         toEdit?.expense.trashOrder === undefined ? { ...toEdit } : {};
@@ -103,6 +110,7 @@ export function useExpenseFormData(
         replaced,
         groups,
         formerMembers,
+        recentStores,
         initialGroupId: groups.find(
           (group) => group.id === initialGroupId && !isReadOnlyGroup(group),
         )?.id,
@@ -146,6 +154,7 @@ export function useExpenseForm({
   replaced,
   groups,
   formerMembers,
+  recentStores,
   initialGroupId,
   latestRead,
   reread,
@@ -210,13 +219,14 @@ export function useExpenseForm({
       categoryId,
       date: expense?.date ?? today,
       note: expense?.note ?? '',
+      store: expense?.store,
       // New Expense's category follows the title until one is chosen (LEDGER-245.1,
       // LEDGER-246.1); this is the category it has while the title names no merchant.
       follows: !expense,
       fallbackCategoryId: categoryId,
     };
   });
-  // What the form opened with: a save writes what differs from it (SYNC-23.2). The form
+  // What the form opened with: a save writes what differs from it (SYNC-23.3). The form
   // reads the expense again each time it comes back into focus, and keeps this.
   const [opened] = useState(() => ({
     expense,
@@ -338,6 +348,7 @@ export function useExpenseForm({
       draft.amount.trim() !== initial.amount.trim() ||
       draft.title.trim() !== initial.title.trim() ||
       draft.note.trim() !== initial.note.trim() ||
+      !sameStore(draft.store, initial.store) ||
       category.id !== initial.categoryId ||
       draft.date !== initial.date ||
       draft.split !== initial.split ||
@@ -557,6 +568,11 @@ export function useExpenseForm({
     );
   }
 
+  /** Puts `store` on the form, or takes the form's store off: the title and the category stay (LEDGER-260.1). */
+  function chooseStore(store: Store | undefined) {
+    update((previous) => ({ ...previous, store }));
+  }
+
   function changeDate(date: string) {
     if (isLocalDate(date) && date <= today) change('date', date);
   }
@@ -734,6 +750,11 @@ export function useExpenseForm({
           date: draft.date,
           categoryId,
           note: draft.note,
+          // Only a store the form changed is saved, so Android, whose form has none, keeps
+          // the one the expense has (LEDGER-252.1).
+          ...(sameStore(draft.store, initial.store)
+            ? {}
+            : { store: draft.store ?? null }),
         },
         opened.expense,
         draft.split
@@ -794,11 +815,13 @@ export function useExpenseForm({
     result,
     category,
     spaceCategories,
+    recentStores,
     groupLocked,
     financialLocked,
     memberName,
     change,
     chooseCategory,
+    chooseStore,
     changeDate,
     chooseGroup,
     changeSplit,

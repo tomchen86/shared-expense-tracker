@@ -144,7 +144,7 @@ test('[BACKUP-13.3] [LEDGER-287.1] keeps how an expense was split through an exp
   await expectFormClosed();
 });
 
-test('[BACKUP-16.4] imports expenses split by percentage with a former member in the split and with a percentage of 0', async () => {
+test('[BACKUP-16.5] imports expenses split by percentage with a former member in the split and with a percentage of 0', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);
@@ -198,7 +198,7 @@ test.each([
     `UPDATE ${PERCENTAGES} SET participant = ${MEMBER('Blake')} WHERE ${OF_LUNCH} AND participant = ${MEMBER('Casey')}`,
   ],
 ])(
-  '[BACKUP-16.4] writes nothing and says the file cannot be used for an expense split by percentage with %s',
+  '[BACKUP-16.5] writes nothing and says the file cannot be used for an expense split by percentage with %s',
   async (_what, sql) => {
     const taylors = newPhone();
     await writeData(taylors, BRISBANE);
