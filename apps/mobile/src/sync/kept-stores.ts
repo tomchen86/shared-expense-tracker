@@ -1,4 +1,5 @@
 import {
+  sameSyncUnitValue,
   winningSyncUnit,
   type SyncStamp,
   type SyncStore,
@@ -92,11 +93,11 @@ export async function sendKeptStores(
           throw error;
         }
         changed = true;
-      } else if (
-        held &&
-        (await takeStore(tx, row.id, held.value, held.stamp.ms, true))
-      )
+      } else if (held && !sameSyncUnitValue('store', held.value, stored)) {
+        // The record's store, and the time it was last edited when it differs (SYNC-390.2).
+        await takeStore(tx, row.id, held.value, held.stamp.ms, true);
         changed = true;
+      }
       if (row.storeStamp !== null)
         await tx.run('UPDATE expenses SET storeStamp = NULL WHERE id = ?', [
           row.id,
