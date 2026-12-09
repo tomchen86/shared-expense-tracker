@@ -569,7 +569,7 @@ test('[LEDGER-241.2] never shows No deleted expenses. while Deleted Expenses rea
   expect(screen.queryByText(NO_DELETED)).toBeNull();
 });
 
-test('[LEDGER-379.1] [GROUPS-175.2] adds no dot and no count to Group actions for a repayment this phone deleted', async () => {
+test('[LEDGER-379.1] [GROUPS-175.3] adds no dot and no count to Group actions for a repayment this phone deleted', async () => {
   await startWithDeleted();
 
   await waitFor(() => expect(repaymentRowsOn('Brisbane')).toHaveLength(0));

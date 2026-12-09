@@ -95,7 +95,7 @@ test("[GROUPS-170.3] [GROUPS-171.1] draws the Material warning symbol on Android
   expect(exitApp).not.toHaveBeenCalled();
 });
 
-test('[GROUPS-175.2] [SHELL-48.3] names more_vert after the new deleted expenses on Android, and shows their number on the Deleted Expenses row of its list dialog', async () => {
+test('[GROUPS-175.3] [SHELL-48.3] names more_vert after the new deleted expenses on Android, and shows their number on the Deleted Expenses row of its list dialog', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();

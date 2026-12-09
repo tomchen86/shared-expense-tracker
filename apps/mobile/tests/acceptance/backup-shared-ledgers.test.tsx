@@ -413,7 +413,7 @@ async function expectLunchSeen() {
   await expectDeleted(['Lunch']);
 }
 
-test('[GROUPS-175.2] counts as seen every expense in the trash of a file exported before the app kept what it has seen, and lists it on Deleted Expenses', async () => {
+test('[GROUPS-175.3] counts as seen every expense in the trash of a file exported before the app kept what it has seen, and lists it on Deleted Expenses', async () => {
   const taylors = await taylorsWithLunchDeletedElsewhere();
   const { file } = await exportFrom(taylors, iso(T + 2 * MINUTE));
   await startOn(phone);
@@ -427,7 +427,7 @@ test('[GROUPS-175.2] counts as seen every expense in the trash of a file exporte
   await expectLunchSeen();
 });
 
-test('[GROUPS-175.2] counts as seen every expense in the trash when the phone itself upgrades to the version that keeps what it has seen', async () => {
+test('[GROUPS-175.3] counts as seen every expense in the trash when the phone itself upgrades to the version that keeps what it has seen', async () => {
   const taylors = await taylorsWithLunchDeletedElsewhere();
   const older = await fromBeforeSeenDeletions(
     fileWith('phone.sqlite', fs.readFileSync(taylors.database)),

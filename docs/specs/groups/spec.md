@@ -2741,7 +2741,7 @@ WHILE 共同帳本有沒有套用的變更（sync），the mobile app SHALL 在�
 
 ### Requirement: GROUPS-171.1 Changes Not Applied 列出沒有套用的變更，一個一個按掉
 
-WHEN 使用者按群組的畫面上「<個數> change(s) wasn't/weren't applied」的按鈕（GROUPS-170.3），the mobile app SHALL 開啟從畫面底部升起、蓋在群組的畫面上的 Changes Not Applied，標題是「Changes Not Applied」，標題列只有取消「Close」（SHELL-47.2、SHELL-48.3）；按 Close、把它往下滑或按 Android 的返回鍵，SHALL 關閉它，回到群組的畫面。Changes Not Applied 依記下的先後（SYNC-350.1）由上而下替這個共同帳本每一個沒有套用的變更顯示一個區塊，每個區塊由上而下是：LEDGER-151.1 的圖示和區塊的標題；一句說明；這個變更的內容（LEDGER-230.4、GROUPS-172.3）；和角色為 button、名稱為「Dismiss」的按鈕。說明看不套用的原因：原因是時鐘時是「This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.」；其他原因都是「The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it.」。WHEN 使用者按一個區塊的「Dismiss」，the mobile app SHALL 按掉那個沒有套用的變更（SYNC-352.1）：存好之後那個區塊消失，其他區塊不變，群組的畫面上的個數跟著少；按掉的是最後一個時，Changes Not Applied 關閉，群組的畫面沒有那個按鈕；存好之前再按「Dismiss」不再做一次；存不進本機資料時，跳出標題「Unable to Dismiss」、內容「Your change could not be saved. Please try again.」的提示框，區塊還在，本機資料和按之前一樣。Changes Not Applied 開著時多了一個沒有套用的變更，不必重新打開就多一個區塊。封存的共同帳本也照樣可以按「Dismiss」。
+WHEN 使用者按群組的畫面上「<個數> change(s) wasn't/weren't applied」的按鈕（GROUPS-170.3），the mobile app SHALL 開啟從畫面底部升起、蓋在群組的畫面上的 Changes Not Applied，標題是「Changes Not Applied」，標題列只有取消「Close」（SHELL-47.2、SHELL-48.3）；按 Close、把它往下滑或按 Android 的返回鍵，SHALL 關閉它，回到群組的畫面。Changes Not Applied 依記下的先後（SYNC-350.1）由上而下替這個共同帳本每一個沒有套用的變更顯示一個區塊，每個區塊由上而下是：LEDGER-151.1 的圖示和區塊的標題；一句說明；這個變更的內容（LEDGER-230.4、GROUPS-172.4）；和角色為 button、名稱為「Dismiss」的按鈕。說明看不套用的原因：原因是時鐘時是「This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.」；其他原因都是「The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it.」。WHEN 使用者按一個區塊的「Dismiss」，the mobile app SHALL 按掉那個沒有套用的變更（SYNC-352.1）：存好之後那個區塊消失，其他區塊不變，群組的畫面上的個數跟著少；按掉的是最後一個時，Changes Not Applied 關閉，群組的畫面沒有那個按鈕；存好之前再按「Dismiss」不再做一次；存不進本機資料時，跳出標題「Unable to Dismiss」、內容「Your change could not be saved. Please try again.」的提示框，區塊還在，本機資料和按之前一樣。Changes Not Applied 開著時多了一個沒有套用的變更，不必重新打開就多一個區塊。封存的共同帳本也照樣可以按「Dismiss」。
 
 #### Scenario: 開啟和關閉
 
@@ -2798,9 +2798,9 @@ WHEN 使用者按群組的畫面上「<個數> change(s) wasn't/weren't applied�
 - **WHEN** 新增 Dinner，自己的事件不套用之後封存 Brisbane，從 Archived Groups 打開它的畫面，打開 Changes Not Applied，按「Dismiss」
 - **THEN** Changes Not Applied 關閉，Brisbane 的畫面沒有那個按鈕，它仍是封存的
 
-### Requirement: GROUPS-172.3 不是支出的變更和讀不出內容的變更的區塊
+### Requirement: GROUPS-172.4 不是支出也不是還款的變更，和讀不出內容的變更的區塊
 
-The mobile app SHALL 在 Changes Not Applied（GROUPS-171.1）替事件指的不是支出、原因不是結構的沒有套用的變更這樣顯示：區塊的標題是「Group change not applied」；內容只有一行，看事件指的紀錄的種類：群組是「Group name: <事件帶的名稱>」；成員是「Member: <名稱>」；分類是「Category: <名稱>」；邀請是「Invite link」；「不是重複」紀錄是「Not a Duplicate」；名冊紀錄看事件帶的代表：代表一位成員的是「Join approval」，它是同意加入申請時寫下的（sharing 的 SHARING-196.2）；不代表任何人的是「Member removal」，它是替群組換鑰匙時為離開的手機寫下的（sharing 的 SHARING-271.1）。成員和分類的名稱，是事件帶著名稱這個單位時它的值；沒有帶時，是退回之後（SYNC-351.1）這支手機存著的那位成員或那個分類現在的名稱，前成員和封存的分類也算；這支手機沒有他或它時，那一行只有「Member」或「Category」。原因是結構的沒有套用的變更，不論事件指的是什麼，區塊的標題是「Change not applied」，沒有內容那一行。
+The mobile app SHALL 在 Changes Not Applied（GROUPS-171.1）替事件指的不是支出也不是還款、原因不是結構的沒有套用的變更這樣顯示（還款的見 ledger 的 LEDGER-387.1）：區塊的標題是「Group change not applied」；內容只有一行，看事件指的紀錄的種類：群組是「Group name: <事件帶的名稱>」；成員是「Member: <名稱>」；分類是「Category: <名稱>」；邀請是「Invite link」；「不是重複」紀錄是「Not a Duplicate」；名冊紀錄看事件帶的代表：代表一位成員的是「Join approval」，它是同意加入申請時寫下的（sharing 的 SHARING-196.2）；不代表任何人的是「Member removal」，它是替群組換鑰匙時為離開的手機寫下的（sharing 的 SHARING-271.1）。成員和分類的名稱，是事件帶著名稱這個單位時它的值；沒有帶時，是退回之後（SYNC-351.1）這支手機存著的那位成員或那個分類現在的名稱，前成員和封存的分類也算；這支手機沒有他或它時，那一行只有「Member」或「Category」。原因是結構的沒有套用的變更，不論事件指的是什麼，區塊的標題是「Change not applied」，沒有內容那一行。
 
 #### Scenario: 群組的名稱
 
@@ -2836,6 +2836,16 @@ The mobile app SHALL 在 Changes Not Applied（GROUPS-171.1）替事件指的不
 
 - **WHEN** 有 Lunch；套用一個上傳的裝置 ID 是 `phone-a`、把 Lunch 的標題改成空字串的事件，和一個上傳的裝置 ID 是 `phone-a`、內容是空值的事件
 - **THEN** 兩個區塊由上而下都是「Change not applied」、其他原因的說明和「Dismiss」，沒有別的
+
+#### Scenario: 還款的變更不是 Group change
+
+- **WHEN** 這支手機記下的還款的事件因為時鐘不套用，打開 Changes Not Applied
+- **THEN** 區塊的標題是「Repayment not added」（LEDGER-387.1），不是「Group change not applied」
+
+#### Scenario: 結構不對的還款事件
+
+- **WHEN** 套用一個上傳的裝置 ID 是 `phone-a`、付款的人和收款的人相同的還款的第一個事件
+- **THEN** 區塊由上而下是「Change not applied」、其他原因的說明和「Dismiss」，沒有別的
 
 ### Requirement: GROUPS-173.1 (manual) 手機上的沒有套用的變更
 
@@ -2880,9 +2890,9 @@ WHEN 使用者在群組的畫面的 Group actions 選「Deleted Expenses」（GR
 - **WHEN** Brisbane 成為唯讀副本之後打開它的畫面
 - **THEN** Group actions 仍有「Deleted Expenses」，選了推入 Brisbane 的 Deleted Expenses
 
-### Requirement: GROUPS-175.2 Group actions 上的小圓點和選單裡的筆數：別支手機刪的、還沒看過的支出
+### Requirement: GROUPS-175.3 Group actions 上的小圓點和選單裡的筆數：別支手機刪的、還沒看過的支出和還款
 
-WHILE 群組的垃圾桶裡有別支手機移到垃圾桶、這支手機還沒看過的支出，the mobile app SHALL 在群組的畫面的 Group actions 按鈕（GROUPS-22.4）上加一個小圓點——iOS 是標題列按鈕的徽章，Android 是 `more_vert` 圖示右上角的圓點——按鈕的無障礙名稱是「Group actions, new deleted expenses」——改的只有按鈕的無障礙名稱，選單的名稱仍是「Group actions」，所以 Android 的列表對話框的標題仍是「Group actions」（SHELL-48.3）——；並在選單裡「Deleted Expenses」那一項顯示它們的筆數：iOS 是那一項的副標題「<筆數>」，Android 是列表對話框裡那一列右邊的「<筆數>」，那一列的無障礙名稱是「Deleted Expenses, <筆數>」（SHELL-48.3）。沒有這樣的支出時 SHALL 沒有小圓點和筆數，按鈕的無障礙名稱是「Group actions」。別支手機移到垃圾桶的支出，是它「在不在垃圾桶裡」這個單位現在的值是「是」，那個值的時間戳記的裝置 ID 不是這支手機在這個共同帳本的裝置 ID（sync 的 SYNC-24.1、SYNC-29.3）的支出：這支手機自己刪的不算，所以還不是共同帳本的群組不會有筆數。看過的支出：每一次 Deleted Expenses 顯示清單——打開它，或它開著時照新的資料顯示（LEDGER-241.2）——那時在清單裡的支出，收合在「Older」下面的也算（LEDGER-244.3），都算這支手機看過；看過的支出之後離開垃圾桶，又被別支手機移到垃圾桶時，又算沒看過。這支手機加入共同帳本時匯入的快照（sync 的 SYNC-124.2）裡已經在垃圾桶裡的支出，都算看過。看過了哪些記在本機資料裡：重新啟動之後還在，匯出檔帶著它，匯入之後和匯出時一樣（backup 的 BACKUP-13.3）。本機資料開始記看過了哪些的那一次升級（一個新的 migration），以及之前的 app 匯出、照 backup 的 BACKUP-18.1 升級之後匯入的匯出檔，當時已經在垃圾桶裡的支出都算看過：更新 app 或匯入舊的匯出檔不會讓筆數出現。
+WHILE 群組的垃圾桶裡有別支手機移到垃圾桶、這支手機還沒看過的支出或還款，the mobile app SHALL 在群組的畫面的 Group actions 按鈕（GROUPS-22.4）上加一個小圓點——iOS 是標題列按鈕的徽章，Android 是 `more_vert` 圖示右上角的圓點——按鈕的無障礙名稱是「Group actions, new deleted expenses」——改的只有按鈕的無障礙名稱，選單的名稱仍是「Group actions」，所以 Android 的列表對話框的標題仍是「Group actions」（SHELL-48.3）——；並在選單裡「Deleted Expenses」那一項顯示它們的筆數，支出和還款合起來算：iOS 是那一項的副標題「<筆數>」，Android 是列表對話框裡那一列右邊的「<筆數>」，那一列的無障礙名稱是「Deleted Expenses, <筆數>」（SHELL-48.3）。沒有這樣的支出也沒有這樣的還款時 SHALL 沒有小圓點和筆數，按鈕的無障礙名稱是「Group actions」。別支手機移到垃圾桶的支出，是它「在不在垃圾桶裡」這個單位現在的值是「是」，那個值的時間戳記的裝置 ID 不是這支手機在這個共同帳本的裝置 ID（sync 的 SYNC-24.1、SYNC-29.3）的支出；別支手機移到垃圾桶的還款，照同樣的方式看它的紀錄的「在不在垃圾桶裡」這個單位（sync 的 SYNC-423.1、SYNC-389.3）：這支手機自己刪的都不算，所以還不是共同帳本的群組不會有筆數。看過的支出：每一次 Deleted Expenses 顯示清單——打開它，或它開著時照新的資料顯示（LEDGER-241.2）——那時在清單裡的支出和還款（LEDGER-379.1），收合在「Older」下面的也算（LEDGER-244.3），都算這支手機看過；看過的支出或還款之後離開垃圾桶，又被別支手機移到垃圾桶時，又算沒看過。這支手機加入共同帳本時匯入的快照（sync 的 SYNC-124.2）裡已經在垃圾桶裡的支出和還款，都算看過；這支手機再加入時照快照在垃圾桶裡的還款（ledger 的 LEDGER-354.3），和同步開始時才存成這個群組的還款、已經在垃圾桶裡的（sync 的 SYNC-427.1），也都算看過。看過了哪些記在本機資料裡：重新啟動之後還在，匯出檔帶著它，匯入之後和匯出時一樣（backup 的 BACKUP-13.3）。本機資料開始記看過了哪些的那一次升級（一個新的 migration），以及之前的 app 匯出、照 backup 的 BACKUP-18.1 升級之後匯入的匯出檔，當時已經在垃圾桶裡的支出都算看過：更新 app 或匯入舊的匯出檔不會讓筆數出現。
 
 #### Scenario: 別支手機刪了兩筆
 
@@ -2959,9 +2969,29 @@ WHILE 群組的垃圾桶裡有別支手機移到垃圾桶、這支手機還沒�
 - **WHEN** 匯入一個 app 在記看過了哪些之前所匯出的匯出檔，裡面 Brisbane 是共同帳本，別支手機刪的 Lunch 在垃圾桶裡
 - **THEN** Brisbane 的畫面上沒有小圓點，也沒有筆數；Brisbane 的 Deleted Expenses 有 Lunch 的卡片
 
+#### Scenario: 別支手機刪了還款
+
+- **WHEN** Brisbane 是共同帳本，有 Dinner 和別支手機記下的一筆還款；套用別支手機把這筆還款移到垃圾桶的事件
+- **THEN** Group actions 上有小圓點，無障礙名稱是「Group actions, new deleted expenses」；選單裡「Deleted Expenses」的筆數是「1」；再套用別支手機把 Dinner 移到垃圾桶的事件之後是「2」
+
+#### Scenario: 看過刪掉的還款之後
+
+- **WHEN** 接著在 Group actions 選「Deleted Expenses」，再返回
+- **THEN** 沒有小圓點，也沒有筆數
+
+#### Scenario: 自己刪的還款不算
+
+- **WHEN** Brisbane 是共同帳本，這支手機刪除一筆還款
+- **THEN** 沒有小圓點，也沒有筆數
+
+#### Scenario: 還款還原了，又被刪
+
+- **WHEN** 看過別支手機刪的還款之後，套用別支手機把它還原的事件，再套用別支手機又把它移到垃圾桶的事件
+- **THEN** 有小圓點，筆數是「1」
+
 ### Requirement: GROUPS-176.1 (manual) 手機上 Group actions 的小圓點
 
-WHERE iPhone 或 Android 手機，WHILE 群組有別支手機刪的、這支手機還沒看過的支出（GROUPS-175.2），the mobile app SHALL 在 Group actions 按鈕的右上角畫出看得到的小圓點，不擋住按鈕的圖示，並讓 VoiceOver 和 TalkBack 念出「Group actions, new deleted expenses」。
+WHERE iPhone 或 Android 手機，WHILE 群組有別支手機刪的、這支手機還沒看過的支出（GROUPS-175.3），the mobile app SHALL 在 Group actions 按鈕的右上角畫出看得到的小圓點，不擋住按鈕的圖示，並讓 VoiceOver 和 TalkBack 念出「Group actions, new deleted expenses」。
 
 #### Scenario: iPhone
 
@@ -3006,3 +3036,56 @@ The mobile app SHALL 把群組的畫面上的提示放在同一處，依各自�
 
 - **WHEN** 封存還沒有支出的 Brisbane，從 Archived Groups 打開它的畫面
 - **THEN** 大標題「Brisbane」下面直接是「Archived group. Expenses and allocations are read-only.」和「Restore Group」，再下面是「No expenses in this group yet.」
+
+### Requirement: GROUPS-196.1 Balances 也列出還款裡不是成員的 ID
+
+WHILE 群組一個幣別不在垃圾桶裡的還款裡，有還的人或收的人既不是這個群組的成員、也不是前成員（共同帳本收到的還款可以這樣，sync 的 SYNC-389.3），the mobile app SHALL 在 Balances 那個幣別的區塊裡、前成員的後面（GROUPS-71.3），替每個這樣的成員 ID 各列一列，依 ID 由小到大，逐一比 UTF-16 code unit，不依語言設定：名稱的位置顯示那個 ID（ledger 的 LEDGER-389.1），其餘各行和別的列一樣算、一樣寫，所以每個幣別所有列的淨額加總仍是 0。這些列也算進 GROUPS-181.1：其中有一列的淨額不是 0，就沒有「Everyone is settled up」。只在垃圾桶裡的還款出現的這種 ID 不列（GROUPS-75.3）。他之後成為這個群組的成員或前成員時，不必重新打開 Balances，就照 GROUPS-71.3 列在成員或前成員裡，用他的名稱。你的淨額（GROUPS-69.6）和群組的卡片（GROUPS-73.4）不因此改變：它們只算你自己的。
+
+#### Scenario: 還的人不是成員
+
+- **WHEN** 名字是「Taylor」，共同帳本 Brisbane 有 Casey 付、Blake、Taylor 和 Casey 分攤的 100.01 USD 的 Dinner（Blake 33.34、Taylor 33.34、Casey 33.33）；套用一筆還款：5000 USD，收款的人是 Casey，付款的人是 `c0000000-0000-4000-8000-0000000000c9`，Brisbane 沒有這個 ID 的成員或前成員；打開 Balances
+- **THEN** 依序是「Taylor (You)」「Owes $33.34」「Paid $0.00 · Share $33.34」、「Casey」「Is Owed $16.68」「Paid $100.01 · Share $33.33」「Repaid $0.00 · Received $50.00」、「Blake」「Owes $33.34」「Paid $0.00 · Share $33.34」，最後一列是「c0000000-0000-4000-8000-0000000000c9」「Is Owed $50.00」「Paid $0.00 · Share $0.00」「Repaid $50.00 · Received $0.00」
+
+#### Scenario: 不算結清
+
+- **WHEN** 有 Dinner，套用 Taylor 還 Casey 33.34 USD、Blake 還 Casey 33.34 USD 和那筆還款；打開 Balances
+- **THEN** 群組的畫面上你的淨額是「Settled up」；Balances 沒有「Everyone is settled up」，最後一列是那個 ID 的「Is Owed $50.00」
+
+#### Scenario: 那筆還款在垃圾桶裡
+
+- **WHEN** 套用把那筆還款移到垃圾桶的事件
+- **THEN** Balances 沒有那個 ID 的列
+
+#### Scenario: 他的事件比較晚到
+
+- **WHEN** 有 Dinner 和那筆還款，Balances 開著；套用讓那個 ID 成為 Brisbane 的成員「Dana」的事件
+- **THEN** 不必重新打開，那一列的名稱是「Dana」，排在成員裡
+
+### Requirement: GROUPS-197.1 群組的畫面的提示顯示有幾筆還款需要確認
+
+WHILE 共同帳本有需要確認的還款（sync 的 SYNC-424.1），the mobile app SHALL 在它的畫面的提示裡（GROUPS-177.1）顯示一個按鈕：LEDGER-151.1 的圖示，後面是「1 repayment needs review」，不只一筆時是「<筆數> repayments need review」，右邊有「›」；筆數是這個群組全部需要確認的還款，不跟著期間、篩選和搜尋，它們不算進 GROUPS-107.3 的筆數。它在 GROUPS-107.3 的按鈕下面、GROUPS-170.3 的按鈕上面；沒有 GROUPS-107.3 的按鈕時就在那個按鈕的位置。螢幕閱讀器把它讀成一個按鈕，讀出這句話，不讀圖示和「›」，再讀出無障礙提示「Opens the first one」；按一下就推入第一筆的明細（ledger 的 LEDGER-370.1、LEDGER-385.1），也就是這些還款照群組的畫面 Newest First 的順序（LEDGER-350.2）最前面的那一筆，不管畫面的排序，連按兩次也只推入一個。群組的畫面開著時多了或少了需要確認的還款，不必重新打開，按鈕就跟著出現、改筆數或消失。群組沒有需要確認的還款時，SHALL 不顯示這個按鈕；別的群組的畫面只算自己的；封存的共同帳本照樣顯示，在唯讀的提示（GROUPS-55.3）上面。
+
+#### Scenario: 一筆
+
+- **WHEN** 名字是「Taylor」，共同帳本 Brisbane 有 Dinner；這支手機記下 Taylor 還 Casey 50.00 USD，把它改成 60.00，再套用別支手機把它改成 90.00、沒看過那次 60.00 的事件
+- **THEN** Brisbane 的畫面的提示裡有按鈕「1 repayment needs review」，無障礙提示是「Opens the first one」；沒有「expense needs review」的按鈕
+
+#### Scenario: 按下去
+
+- **WHEN** 按這個按鈕，連按兩次
+- **THEN** 只推入那筆還款的明細，最上面是標記的區塊（LEDGER-385.1）
+
+#### Scenario: 兩筆，和需要確認的支出
+
+- **WHEN** Brisbane 有兩筆需要確認的還款，日期是 `2026-10-29` 和 `2026-10-30`，Dinner 也需要確認
+- **THEN** 提示由上而下是「1 expense needs review」和「2 repayments need review」；按後者推入 `2026-10-30` 那一筆的明細
+
+#### Scenario: 處理之後
+
+- **WHEN** 只有一筆需要確認的還款，在它的明細按「Keep Current」，返回
+- **THEN** Brisbane 的畫面沒有這個按鈕
+
+#### Scenario: 在垃圾桶裡
+
+- **WHEN** 那筆需要確認的還款被刪除
+- **THEN** Brisbane 的畫面沒有這個按鈕；還原之後又有

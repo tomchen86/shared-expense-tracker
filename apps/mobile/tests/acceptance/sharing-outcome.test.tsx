@@ -1,5 +1,6 @@
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { listRepayments } from '../../src/ledger';
+import { snapshotRecords } from '../../src/sync/records';
 import { makeReadOnlyCopy, readOnlyCopyOf } from '../../src/sync';
 import { showGroup } from './group-balances-app';
 import { balanceLines } from './group-balances-app';
@@ -884,8 +885,8 @@ describe('SHARING-215.1', () => {
   );
 });
 
-describe('GROUPS-175.2', () => {
-  test('[GROUPS-175.2] counts none of the expenses the snapshot the phone joins with holds in the trash, and lists them on Deleted Expenses', async () => {
+describe('GROUPS-175.3', () => {
+  test('[GROUPS-175.3] counts none of the expenses the snapshot the phone joins with holds in the trash, and lists them on Deleted Expenses', async () => {
     await waiting();
     // Dinner, which Taylor's phone moved to the trash before this phone joined.
     memberApproves({
@@ -1605,7 +1606,97 @@ describe('SHARING-289.4', () => {
     await expectMembers(JOINED);
   });
 
-  test('[SHARING-289.4] [LEDGER-354.2] keeps the repayments this phone recorded in the copy when the snapshot replaces it, and asks nothing more for them', async () => {
+  /**
+   * Dana joined Brisbane and recorded on this phone that she paid Taylor 20.00; a member
+   * removed the phone, and it has asked to join again. Gives the stored repayment.
+   */
+  async function askedAgainWithRepayment() {
+    await waiting();
+    memberApproves();
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    await tapTab('Groups');
+    await pushNewRepayment(BRISBANE_ID);
+    await expectRepaymentForm();
+    await fillRepayment({ to: 'Taylor', amount: '20' });
+    await pressInRepayment('Add');
+    await expectRepaymentFormClosed();
+    const [recorded] = await listRepayments(appDatabase(), BRISBANE_ID);
+    memberRemovesThePhone();
+    await act(async () => {
+      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+    });
+    await settle();
+    await tapTab('Settings');
+    await openLink(BRISBANE_LINK);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    await send();
+    await closeJoin();
+    return recorded;
+  }
+
+  test('[SHARING-289.4] [LEDGER-354.3] makes a repayment of the copy what the snapshot holds under the same ID: its amount, once', async () => {
+    const { id, payer, receiver, date } = await askedAgainWithRepayment();
+
+    memberApproves({
+      repayments: [
+        {
+          id,
+          units: {
+            date,
+            money: { amountMinor: 3000, currency: 'USD', payer, receiver },
+            trashed: false,
+          },
+        },
+      ],
+    });
+    await comesBack();
+
+    await waitFor(async () =>
+      expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined(),
+    );
+    expect(await listRepayments(appDatabase(), BRISBANE_ID)).toEqual([
+      expect.objectContaining({ id, amountMinor: 3000, payer, receiver }),
+    ]);
+    await tapTab('Groups');
+    await showGroup('Brisbane');
+    await waitFor(() =>
+      expect(repaymentRowTitles('Brisbane')).toEqual(['You paid Taylor']),
+    );
+    expect(balanceLines('Brisbane')).toEqual(["You're owed: $30.00"]);
+  });
+
+  test('[SHARING-289.4] [LEDGER-354.3] [GROUPS-175.3] moves a repayment of the copy to the trash when the snapshot holds it there, with no dot on Group actions', async () => {
+    const { id, payer, receiver, date } = await askedAgainWithRepayment();
+
+    memberApproves({
+      repayments: [
+        {
+          id,
+          units: {
+            date,
+            money: { amountMinor: 2000, currency: 'USD', payer, receiver },
+            trashed: true,
+          },
+        },
+      ],
+    });
+    await comesBack();
+
+    await waitFor(async () =>
+      expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined(),
+    );
+    await tapTab('Groups');
+    await showGroup('Brisbane');
+    await settle();
+    expect(repaymentRowTitles('Brisbane')).toEqual([]);
+    expect(balanceLines('Brisbane')).not.toEqual(["You're owed: $20.00"]);
+    expect(groupMenuBadged('Brisbane')).toBe(false);
+    await openDeletedExpenses('Brisbane');
+    await expectDeleted(['You paid Taylor']);
+  });
+
+  test('[SHARING-289.4] [LEDGER-354.3] [SYNC-427.1] keeps the repayments this phone recorded in the copy when the snapshot replaces it, asks nothing more for them, and gives each a record once the ledger syncs again', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -1646,9 +1737,29 @@ describe('SHARING-289.4', () => {
     await waitFor(() =>
       expect(repaymentRowTitles('Brisbane')).toEqual(['You paid Taylor']),
     );
+    // The snapshot did not hold it: the next sync writes its first event, so it has a record.
+    await comesBack();
+    await waitFor(async () =>
+      expect(
+        (await snapshotRecords(appDatabase(), BRISBANE_ID)).filter(
+          ({ type }) => type === 'repayment',
+        ),
+      ).toEqual([
+        expect.objectContaining({
+          id: recorded[0].id,
+          units: expect.objectContaining({
+            money: expect.objectContaining({
+              value: expect.objectContaining({ amountMinor: 2000 }),
+            }),
+            trashed: expect.objectContaining({ value: false }),
+          }),
+        }),
+      ]),
+    );
+    expect(await listRepayments(appDatabase(), BRISBANE_ID)).toEqual(recorded);
   });
 
-  test('[SHARING-289.4] [LEDGER-354.2] keeps a repayment of the copy in the trash, outside your net, when the snapshot replaces the copy', async () => {
+  test('[SHARING-289.4] [LEDGER-354.3] keeps a repayment of the copy in the trash, outside your net, when the snapshot replaces the copy', async () => {
     const PAID = 'You paid Taylor';
     const COUNTED = ["You're owed: $20.00"];
     await waiting();

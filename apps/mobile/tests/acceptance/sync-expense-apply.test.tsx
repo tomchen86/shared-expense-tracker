@@ -1125,7 +1125,7 @@ async function dinnerLunchAndTaxi() {
 /** Waits until the group's screen, open on the Groups tab, shows `counts` on its Deleted Expenses row. */
 /**
  * Waits until the group's screen, open on the Groups tab, shows `count` new deleted
- * expenses (GROUPS-175.2): the dot on Group actions and its name, and the count on the
+ * expenses (GROUPS-175.3): the dot on Group actions and its name, and the count on the
  * menu's Deleted Expenses; with no count, neither.
  */
 async function expectNewDeleted(group: string, count?: string) {
@@ -1144,8 +1144,8 @@ async function expectNewDeleted(group: string, count?: string) {
   );
 }
 
-describe('GROUPS-175.2', () => {
-  test('[GROUPS-175.2] puts a dot on Group actions and the number of expenses another phone deleted on its Deleted Expenses, and neither once the list was opened, also after a restart', async () => {
+describe('GROUPS-175.3', () => {
+  test('[GROUPS-175.3] puts a dot on Group actions and the number of expenses another phone deleted on its Deleted Expenses, and neither once the list was opened, also after a restart', async () => {
     const app = await startShared();
     const brisbane = await groupId('Brisbane');
     const { dinner, lunch } = await dinnerLunchAndTaxi();
@@ -1168,7 +1168,7 @@ describe('GROUPS-175.2', () => {
     await expectNewDeleted('Brisbane');
   });
 
-  test('[GROUPS-175.2] counts none of the expenses this phone deleted, in a shared ledger or a group that is not one', async () => {
+  test('[GROUPS-175.3] counts none of the expenses this phone deleted, in a shared ledger or a group that is not one', async () => {
     await startShared({ Brisbane: ['Casey', 'Blake'], Tokyo: ['Dana'] });
     await dinnerLunchAndTaxi();
     await addGroupExpense({
@@ -1189,7 +1189,7 @@ describe('GROUPS-175.2', () => {
     await expectDeleted(['Ramen']);
   });
 
-  test('[GROUPS-175.2] counts an expense another phone deletes after the list was opened', async () => {
+  test('[GROUPS-175.3] counts an expense another phone deletes after the list was opened', async () => {
     await startShared();
     const brisbane = await groupId('Brisbane');
     const { dinner, lunch, taxi } = await dinnerLunchAndTaxi();
@@ -1207,7 +1207,7 @@ describe('GROUPS-175.2', () => {
     await expectNewDeleted('Brisbane', '1');
   });
 
-  test('[GROUPS-175.2] counts none of what another phone deletes while Deleted Expenses is open and shows it', async () => {
+  test('[GROUPS-175.3] counts none of what another phone deletes while Deleted Expenses is open and shows it', async () => {
     await startShared();
     const brisbane = await groupId('Brisbane');
     const { taxi } = await dinnerLunchAndTaxi();
@@ -1220,7 +1220,7 @@ describe('GROUPS-175.2', () => {
     await expectNewDeleted('Brisbane');
   });
 
-  test('[GROUPS-175.2] counts nothing for an expense it saw when another phone moves it to the trash again while it is still there', async () => {
+  test('[GROUPS-175.3] counts nothing for an expense it saw when another phone moves it to the trash again while it is still there', async () => {
     await startShared();
     const brisbane = await groupId('Brisbane');
     const { dinner } = await dinnerLunchAndTaxi();
@@ -1234,7 +1234,7 @@ describe('GROUPS-175.2', () => {
     await expectNewDeleted('Brisbane');
   });
 
-  test('[GROUPS-175.2] counts as seen an expense folded under Older when Deleted Expenses was opened, though Older was not', async () => {
+  test('[GROUPS-175.3] counts as seen an expense folded under Older when Deleted Expenses was opened, though Older was not', async () => {
     await startShared();
     const brisbane = await groupId('Brisbane');
     const { dinner } = await dinnerLunchAndTaxi();
@@ -1251,7 +1251,7 @@ describe('GROUPS-175.2', () => {
     await expectNewDeleted('Brisbane');
   });
 
-  test('[GROUPS-175.2] counts again an expense it saw that another phone restored and deleted again', async () => {
+  test('[GROUPS-175.3] counts again an expense it saw that another phone restored and deleted again', async () => {
     await startShared();
     const brisbane = await groupId('Brisbane');
     const { dinner } = await dinnerLunchAndTaxi();
@@ -1269,7 +1269,7 @@ describe('GROUPS-175.2', () => {
     await expectNewDeleted('Brisbane', '1');
   });
 
-  test('[GROUPS-175.2] counts again an expense it saw and restored itself from Deleted Expenses when another phone deletes it again', async () => {
+  test('[GROUPS-175.3] counts again an expense it saw and restored itself from Deleted Expenses when another phone deletes it again', async () => {
     await startShared();
     const brisbane = await groupId('Brisbane');
     const { dinner } = await dinnerLunchAndTaxi();
@@ -1285,7 +1285,7 @@ describe('GROUPS-175.2', () => {
     await expectDeleted(['Dinner']);
   });
 
-  test('[GROUPS-175.2] counts nothing for an expense another phone deleted and restored before the list was opened', async () => {
+  test('[GROUPS-175.3] counts nothing for an expense another phone deleted and restored before the list was opened', async () => {
     await startShared();
     const brisbane = await groupId('Brisbane');
     const { dinner } = await dinnerLunchAndTaxi();
@@ -1297,7 +1297,7 @@ describe('GROUPS-175.2', () => {
     await expectNewDeleted('Brisbane');
   });
 
-  test("[GROUPS-175.2] counts on each shared ledger's Group actions only its own expenses", async () => {
+  test("[GROUPS-175.3] counts on each shared ledger's Group actions only its own expenses", async () => {
     await startShared({ Brisbane: ['Casey', 'Blake'], Tokyo: ['Dana'] });
     const tokyo = await share('Tokyo');
     await addDinner();
