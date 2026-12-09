@@ -226,13 +226,15 @@ function SplitSection({
     groups,
     group,
     members,
-    payer,
+    payers,
+    paidNotice,
     groupLocked,
     financialLocked,
     memberName,
     changeSplit,
     chooseGroup,
-    choosePayer,
+    togglePayer,
+    changePaid,
     toggleParticipant,
   },
 }: {
@@ -277,14 +279,50 @@ function SplitSection({
           {group && (
             <>
               <MenuField
+                multiple
                 title="Who Paid?"
                 label="Paid by"
-                value={payer ? memberName(payer) : 'not selected'}
+                value={
+                  payers.length === 0
+                    ? 'not selected'
+                    : payers.length > 2
+                      ? `${payers.length} people`
+                      : payers.map((payer) => payer.name).join(' and ')
+                }
                 disabled={saving || financialLocked}
                 options={memberOptions}
-                selected={form.payerId ? [form.payerId] : []}
-                onSelect={choosePayer}
+                selected={payers.map((payer) => payer.id)}
+                onSelect={togglePayer}
               />
+              {payers.length > 1 &&
+                payers.map((payer) => (
+                  <View key={payer.id} style={styles.row}>
+                    {/* The field carries the row's name, "<name> paid" (LEDGER-249.1). */}
+                    <Text
+                      accessibilityElementsHidden
+                      importantForAccessibility="no"
+                      numberOfLines={1}
+                      style={[styles.rowLabel, { color: colors.text }]}
+                    >
+                      {payer.name}
+                    </Text>
+                    <TextInput
+                      accessibilityLabel={`${payer.name} paid`}
+                      keyboardType="decimal-pad"
+                      editable={!saving && !financialLocked}
+                      placeholder={payer.hint}
+                      placeholderTextColor={colors.placeholder}
+                      style={[styles.paid, { color: colors.text }]}
+                      value={payer.paid}
+                      onChangeText={(text) => changePaid(payer.id, text)}
+                    />
+                  </View>
+                ))}
+              {paidNotice && (
+                <Text style={[styles.paidNotice, { color: colors.error }]}>
+                  {paidNotice}
+                </Text>
+              )}
               <MenuField
                 multiple
                 title="Split Between"
@@ -338,4 +376,15 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   rowLabel: { flex: 1, fontSize: fontSizes.body },
+  paid: {
+    flex: 1,
+    fontSize: fontSizes.body,
+    textAlign: 'right',
+    paddingVertical: 0,
+  },
+  paidNotice: {
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+    fontSize: fontSizes.formNote,
+  },
 });
