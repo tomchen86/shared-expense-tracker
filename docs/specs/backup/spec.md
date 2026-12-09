@@ -4,7 +4,7 @@
 
 手動匯出入：把這支手機的全部資料存成一個檔案，以及用一個檔案的內容取代這支手機的資料。兩者都只讀寫手機上的東西，不連任何伺服器（ADR-0005）。入口是 Settings 根畫面 DATA 區塊的「Export Data」和「Import Data」兩列（SHELL-71.3）。
 
-全部資料是本機資料（shell）裡的所有內容：個人和群組的支出連同它們的付款、分攤、存著的分法（ledger 的 LEDGER-287.2）、最後修改時間和店家，垃圾桶裡的也算，以及支出清單和每個群組的畫面的排序、篩選和存起來的篩選（ledger）；每個空間的分類，封存的也算（categories）；群組和成員，封存的群組和前成員也算（groups）；本機身分和它的名字、外觀選項（shell）和 Insights 的圖表類型（insights）；以及這份資料跑過的 migration 紀錄（ADR-0006）。匯出檔是 app 匯出時產生的檔案：一個 SQLite 資料庫檔，內容是全部資料在同一個時間點的複本，另外記著匯出時間，也就是產生它的那一刻（ADR-0020）。匯出檔的版本是它的 migration 紀錄：紀錄是 app 的 migration 清單開頭的一部分，就是比 app 舊；紀錄包含整份清單，後面還有 app 沒有的 migration，就是比 app 新。
+全部資料是本機資料（shell）裡的所有內容：個人和群組的支出連同它們的付款、分攤、存著的分法（ledger 的 LEDGER-287.3）、最後修改時間和店家，垃圾桶裡的也算，以及支出清單和每個群組的畫面的排序、篩選和存起來的篩選（ledger）；每個空間的分類，封存的也算（categories）；群組和成員，封存的群組和前成員也算（groups）；本機身分和它的名字、外觀選項（shell）和 Insights 的圖表類型（insights）；以及這份資料跑過的 migration 紀錄（ADR-0006）。匯出檔是 app 匯出時產生的檔案：一個 SQLite 資料庫檔，內容是全部資料在同一個時間點的複本，另外記著匯出時間，也就是產生它的那一刻（ADR-0020）。匯出檔的版本是它的 migration 紀錄：紀錄是 app 的 migration 清單開頭的一部分，就是比 app 舊；紀錄包含整份清單，後面還有 app 沒有的 migration，就是比 app 新。
 
 分享畫面是系統用來把檔案存到別處或交給其他 app 的畫面。檔案選擇畫面是系統讓使用者選一個檔案的畫面，它交給 app 的是那個檔案的複本。暫存檔是 app 為了一次匯出或匯入寫在手機上、本機資料以外的檔案，包括交給分享畫面的匯出檔和檔案選擇畫面交來的複本。匯出的暫存檔在分享畫面關閉之後還留著，到 app 下一次啟動或下一次匯出時才刪（BACKUP-25.1）。匯出正在進行，是從點「Export Data」到分享畫面關閉，或到跳出匯出失敗的提示框。匯入正在進行，是從點「Import Data」到下面其中一件事發生：使用者在檔案選擇畫面取消、跳出不能匯入的提示框、使用者在確認框按「Cancel」、匯入完成，或跳出匯入失敗的提示框。裝置所在的時區、手機地區的日期格式和手機的地區，都和 ledger 的定義一樣。
 
@@ -327,6 +327,11 @@ WHEN 使用者在確認框按「Replace」，the mobile app SHALL 在一個 tran
 - **WHEN** 名字是「Taylor」的手機上，Brisbane 有三筆 Casey 付款、分給 Taylor、Casey 和 Blake 的 100.01 USD 的支出，都存成 By amount、Taylor 20、Casey 10：Lunch 的 Left over 是 Shared equally、由 Casey 和 Blake 分，Tea 的是 By percentage、50、30 和 20，Cake 的是 In proportion；在一支第一次打開 app 的手機上選它的匯出檔並按「Replace」
 - **THEN** 新手機的本機資料和匯出時完全一樣；三筆的 Edit Expense 都是「Split, By amount」，欄位依序是「20.00」、「10.00」和空的；Lunch 是「Left over $70.01, Shared equally」和「Between, 2 people」，Tea 是「Left over $70.01, By percentage」，Left over 的百分比欄位是「50」、「30」和「20」，Cake 是「Left over $70.01, In proportion」
 
+#### Scenario: By item 的支出
+
+- **WHEN** 名字是「Taylor」的手機上，Brisbane 有一筆 Casey 付款、分給 Taylor、Casey 和 Blake、存成 By item 的 100.01 USD 的 Lunch：「Wine」30.01 給 Taylor 和 Casey，另一個沒有名稱的 12 給每一位，Left over 是 In proportion；在一支第一次打開 app 的手機上選它的匯出檔並按「Replace」
+- **THEN** 新手機的本機資料和匯出時完全一樣；Lunch 的分攤依序是 Taylor 4526、Casey 4523、Blake 952；它的 Edit Expense 是「Split, By item」，第一個品項是「Wine」、「30.01」和「For, Taylor (You) and Casey」，第二個的名稱欄位是空的，金額是「12.00」，是「For, Everyone」，是「Left over $58.00, In proportion」；它的明細在「By item」下面依序是「Wine」、「Taylor (You), Casey」、「$30.01」、「Item 2」、「Everyone」、「$12.00」、「Left over $58.00」和「In proportion」
+
 #### Scenario: iPhone 和 Android 之間
 
 - **WHEN** 一支 Android 手機匯入 iPhone 匯出、Coffee run 的店家是 Starbucks Taipei 101（有地址和位置）的帳本；或一支手機匯入 Android 匯出、Snack 的店家是只有店名的 Night market stall 的帳本
@@ -457,7 +462,7 @@ WHEN 匯入完成，the mobile app SHALL 不必重新啟動就回到 app 載入�
 
 ### Requirement: BACKUP-15.1 不能用的檔案不寫入
 
-IF 使用者選的檔案不能用，THEN the mobile app SHALL 不寫入任何資料，本機資料和畫面都不變，並跳出標題「Unable to Import Data」、內容「This file is damaged or was not exported by this app. Your data was not changed.」的提示框。檔案不能用，是指它符合下面任何一項：不是 SQLite 資料庫檔；不完整或損壞；沒有 migration 紀錄，或它的 migration 紀錄和 app 的 migration 清單開頭對不上；裡面有 BACKUP-24.1 不允許的東西；沒有匯出時間，或匯出時間不是一個有效的時刻；內容違反 BACKUP-16.6 的規則，或還款違反 BACKUP-31.1 的規則。沒有損壞、版本比 app 新的匯出檔不算在這裡，照 BACKUP-17.1 處理。開發版也一樣，不會因為 migration 對不上就刪掉本機資料（SHELL-5.1）。
+IF 使用者選的檔案不能用，THEN the mobile app SHALL 不寫入任何資料，本機資料和畫面都不變，並跳出標題「Unable to Import Data」、內容「This file is damaged or was not exported by this app. Your data was not changed.」的提示框。檔案不能用，是指它符合下面任何一項：不是 SQLite 資料庫檔；不完整或損壞；沒有 migration 紀錄，或它的 migration 紀錄和 app 的 migration 清單開頭對不上；裡面有 BACKUP-24.1 不允許的東西；沒有匯出時間，或匯出時間不是一個有效的時刻；內容違反 BACKUP-16.7 的規則，或還款違反 BACKUP-31.1 的規則。沒有損壞、版本比 app 新的匯出檔不算在這裡，照 BACKUP-17.1 處理。開發版也一樣，不會因為 migration 對不上就刪掉本機資料（SHELL-5.1）。
 
 #### Scenario: 不是資料庫
 
@@ -523,9 +528,9 @@ IF 使用者選的資料庫檔裡，除了 app 的 migration 建出來的表和�
 - **WHEN** 選了一個版本比 app 舊、多了一個 trigger 的匯出檔
 - **THEN** 跳出「Unable to Import Data」，本機資料不變
 
-### Requirement: BACKUP-16.6 內容違反規則的匯出檔不寫入
+### Requirement: BACKUP-16.7 內容違反規則的匯出檔不寫入
 
-IF 匯出檔的內容違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。還款的規則見 BACKUP-31.1，存著的分法是 By amount 的支出另外有 BACKUP-35.1 的規則；其他內容的規則只有這些：資料庫自己的限制都成立，也就是每張表的 CHECK、NOT NULL、UNIQUE、主鍵和 foreign key；有本機身分；每個分類和每筆支出所屬的空間，是本機身分的個人空間或匯出檔裡的一個群組；個人空間的支出，付款和分攤都記在個人 participant 下；不是共同帳本的群組的支出，付款和分攤都記在那個群組的成員下，前成員也算；每筆支出的付款加總和分攤加總都等於它的金額；存著的分法是 By percentage 的支出（LEDGER-287.2），每位分攤的人各有一個百分比，沒有記在別人下面的百分比，每個百分比都是 0 到 100 的整數，加起來是 100；每筆支出的幣別是支援的幣別（LEDGER-1.1）；每筆支出的日期是有效的支出日期（LEDGER-9.1）；每筆支出的店家（LEDGER-252.2）有的話，店名不是空的，有地址時地址不是空的，緯度和經度兩個都有或都沒有，緯度是 −90 到 90、經度是 −180 到 180 的數字，沒有店名時也沒有地址和位置。匯出檔裡的共同帳本的支出，付款和分攤記在誰下面都不算違反規則，其他規則照舊：套用事件之後，它們可以記在這支手機上不是那個群組成員的 ID 下（ADR-0021），這樣的手機匯出的檔案也要匯得回去（ADR-0025）。
+IF 匯出檔的內容違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。還款的規則見 BACKUP-31.1，存著的分法是 By amount 的支出另外有 BACKUP-35.1 的規則，By item 的有 BACKUP-44.1 的；其他內容的規則只有這些：資料庫自己的限制都成立，也就是每張表的 CHECK、NOT NULL、UNIQUE、主鍵和 foreign key；有本機身分；每個分類和每筆支出所屬的空間，是本機身分的個人空間或匯出檔裡的一個群組；個人空間的支出，付款和分攤都記在個人 participant 下；不是共同帳本的群組的支出，付款和分攤都記在那個群組的成員下，前成員也算；每筆支出的付款加總和分攤加總都等於它的金額；存著的分法是 By percentage 的支出（LEDGER-287.3），每位分攤的人各有一個百分比，沒有記在別人下面的百分比，每個百分比都是 0 到 100 的整數，加起來是 100；每筆支出的幣別是支援的幣別（LEDGER-1.1）；每筆支出的日期是有效的支出日期（LEDGER-9.1）；每筆支出的店家（LEDGER-252.2）有的話，店名不是空的，有地址時地址不是空的，緯度和經度兩個都有或都沒有，緯度是 −90 到 90、經度是 −180 到 180 的數字，沒有店名時也沒有地址和位置。匯出檔裡的共同帳本的支出，付款和分攤記在誰下面都不算違反規則，其他規則照舊：套用事件之後，它們可以記在這支手機上不是那個群組成員的 ID 下（ADR-0021），這樣的手機匯出的檔案也要匯得回去（ADR-0025）。
 
 #### Scenario: 分攤加起來不等於金額
 
@@ -619,7 +624,7 @@ IF 匯出檔的內容違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 �
 
 ### Requirement: BACKUP-35.1 By amount 的分法違反規則的匯出檔不寫入
 
-IF 匯出檔裡有一筆支出存著的分法是 By amount（ledger 的 LEDGER-287.2），而跟著它存的東西違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。規則是：每個存著的分攤的金額記在這筆支出的一位分攤的人下面，每位最多一個，是 1 到 999,999,999,999 的整數，加起來不超過這筆支出的金額；存著的 Left over 的分法是 Shared equally、By percentage 或 In proportion；是 Shared equally 時，存著分 Left over 的人都是這筆支出的分攤的人，而且不是每一位分攤的人都在裡面，因為每一位都分時不存人；是 By percentage 時，每位分攤的人各有一個 Left over 的百分比，沒有記在別人下面的，每個都是 0 到 100 的整數，加起來是 100。這些規則不拿分攤和分法相比：分攤不是照存著的分法算出來的支出也匯得進去（ADR-0058）。分攤的人是前成員不算違反規則；匯出檔裡的共同帳本的支出，分攤可以記在不是那個群組成員的 ID 下（BACKUP-16.6），分法裡的人也只要是這筆支出的分攤的人。
+IF 匯出檔裡有一筆支出存著的分法是 By amount（ledger 的 LEDGER-287.3），而跟著它存的東西違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。規則是：每個存著的分攤的金額記在這筆支出的一位分攤的人下面，每位最多一個，是 1 到 999,999,999,999 的整數，加起來不超過這筆支出的金額；存著的 Left over 的分法是 Shared equally、By percentage 或 In proportion；是 Shared equally 時，存著分 Left over 的人都是這筆支出的分攤的人，而且不是每一位分攤的人都在裡面，因為每一位都分時不存人；是 By percentage 時，每位分攤的人各有一個 Left over 的百分比，沒有記在別人下面的，每個都是 0 到 100 的整數，加起來是 100。這些規則不拿分攤和分法相比：分攤不是照存著的分法算出來的支出也匯得進去（ADR-0058）。分攤的人是前成員不算違反規則；匯出檔裡的共同帳本的支出，分攤可以記在不是那個群組成員的 ID 下（BACKUP-16.7），分法裡的人也只要是這筆支出的分攤的人。
 
 #### Scenario: 有前成員
 
@@ -661,9 +666,38 @@ IF 匯出檔裡有一筆支出存著的分法是 By amount（ledger 的 LEDGER-2
 - **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By amount、沒有分攤的金額、Left over 由 Casey 和 Blake 平分的 Lunch，Taylor 那一筆 0 的分攤被拿掉
 - **THEN** 跳出「Unable to Import Data」，本機資料不變
 
+### Requirement: BACKUP-44.1 By item 的分法違反規則的匯出檔不寫入
+
+IF 匯出檔裡有一筆支出存著的分法是 By item（ledger 的 LEDGER-287.3），而跟著它存的東西違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。規則是：存著的品項最多 100 個（ledger 的 LEDGER-303.1）；每個品項的金額是 0 到 999,999,999,999 的整數，加起來不超過這筆支出的金額；品項存著名稱時名稱不是空的；品項存著給的人都是這筆支出的分攤的人，同一位在一個品項裡最多一次，而且不是每一位分攤的人都在裡面，因為給每一位時不存人；Left over 的設定守 BACKUP-35.1 對它的規則：存著的 Left over 的分法是 Shared equally、By percentage 或 In proportion，是 Shared equally 時存著分 Left over 的人都是這筆支出的分攤的人，而且不是每一位都在裡面，是 By percentage 時每位分攤的人各有一個 Left over 的百分比，沒有記在別人下面的，每個都是 0 到 100 的整數，加起來是 100。這些規則不拿分攤和分法相比：分攤不是照存著的分法算出來的支出也匯得進去（ADR-0058）。分攤的人是前成員不算違反規則；匯出檔裡的共同帳本的支出，分攤可以記在不是那個群組成員的 ID 下（BACKUP-16.7），品項和 Left over 的設定裡的人也只要是這筆支出的分攤的人。
+
+#### Scenario: 有前成員
+
+- **WHEN** 匯出檔裡 Brisbane 有分給 Taylor、Casey 和 Blake、存成 By item、「Wine」30.01 給 Taylor 和 Blake 的 Lunch，是 Blake 被移出之前記的
+- **THEN** 不算違反規則，跳出的是「Replace All Data?」；按「Replace」之後本機資料和匯出時一樣
+
+#### Scenario: 品項的金額加起來超過支出的金額
+
+- **WHEN** 匯出檔裡分給 Taylor 和 Casey、存成 By item、「Wine」70.01、「Steak」30 的 100.01 USD 的 Lunch，金額被改成 5000，付款被改成 5000，分攤被改成 2500 和 2500
+- **THEN** 跳出「Unable to Import Data」，本機資料不變
+
+#### Scenario: 品項給不分攤的人
+
+- **WHEN** 匯出檔裡 Taylor 付的、分給 Taylor、Casey 和 Blake、存成 By item、「Wine」30.01 給 Taylor 和 Casey 的 100.01 USD 的 Lunch，Casey 的分攤被拿掉，Taylor 的分攤被改成 7668
+- **THEN** 檔案裡「Wine」還存著給 Casey 時，跳出「Unable to Import Data」，本機資料不變；這一項跟著 Casey 的分攤一起不在檔案裡時，檔案沒有違反規則，匯入之後 Lunch 的明細在「By item」下面是「Wine」、「Taylor (You)」、「$30.01」、「Left over $70.00」和「Shared equally」
+
+#### Scenario: 品項存著給的人是每一位分攤的人
+
+- **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By item、一個 100.01 的品項給 Casey 和 Blake 的 100.01 USD 的 Lunch，Taylor 那一筆 0 的分攤被拿掉
+- **THEN** 跳出「Unable to Import Data」，本機資料不變
+
+#### Scenario: 分攤不是照分法算出來的
+
+- **WHEN** 匯出檔裡分給 Taylor 和 Casey、存成 By item、「Wine」20 只給 Taylor、分攤是 6001 和 4000 的 100.01 USD 的 Lunch，分攤被改成 7001 和 3000
+- **THEN** 不算違反規則；按「Replace」之後分攤是 7001 和 3000，Lunch 的 Edit Expense 仍是「Split, By item」，品項是「Wine」、「20.00」和「For, Taylor (You)」，是「Left over $80.01, Shared equally」
+
 ### Requirement: BACKUP-17.1 比 app 新的匯出檔不寫入，請使用者更新 app
 
-IF 使用者選的檔案是沒有損壞的 SQLite 資料庫檔，而它的版本比 app 新，THEN the mobile app SHALL 不寫入任何資料，本機資料和畫面都不變，並跳出標題「Unable to Import Data」、內容「This file was exported by a newer version of the app. Update the app, then try again. Your data was not changed.」的提示框，不再照 BACKUP-24.1 和 BACKUP-16.6 檢查它，因為新版的匯出檔本來就可能有 app 不認得的表和欄位；開發版也一樣。沒有損壞，是指 SQLite 自己檢查這個檔案的完整性時找不到問題；這項檢查不看 foreign key。
+IF 使用者選的檔案是沒有損壞的 SQLite 資料庫檔，而它的版本比 app 新，THEN the mobile app SHALL 不寫入任何資料，本機資料和畫面都不變，並跳出標題「Unable to Import Data」、內容「This file was exported by a newer version of the app. Update the app, then try again. Your data was not changed.」的提示框，不再照 BACKUP-24.1 和 BACKUP-16.7 檢查它，因為新版的匯出檔本來就可能有 app 不認得的表和欄位；開發版也一樣。沒有損壞，是指 SQLite 自己檢查這個檔案的完整性時找不到問題；這項檢查不看 foreign key。
 
 #### Scenario: 違反 foreign key 的新版匯出檔
 
@@ -687,7 +721,7 @@ IF 使用者選的檔案是沒有損壞的 SQLite 資料庫檔，而它的版本
 
 ### Requirement: BACKUP-18.1 比 app 舊的匯出檔升級之後匯入
 
-WHEN 使用者選了一個版本比 app 舊的匯出檔，the mobile app SHALL 先在它的複本上跑它還沒跑過的 migration（ADR-0006），再把升級後的內容當成匯出檔，照 BACKUP-11.2 到 BACKUP-16.6 和 BACKUP-24.1 處理；確認框和同一個版本的匯出檔一樣，不另外說明它是舊版的。有一個 migration 跑不完的檔案是不能用的檔案（BACKUP-15.1）。
+WHEN 使用者選了一個版本比 app 舊的匯出檔，the mobile app SHALL 先在它的複本上跑它還沒跑過的 migration（ADR-0006），再把升級後的內容當成匯出檔，照 BACKUP-11.2 到 BACKUP-16.7 和 BACKUP-24.1 處理；確認框和同一個版本的匯出檔一樣，不另外說明它是舊版的。有一個 migration 跑不完的檔案是不能用的檔案（BACKUP-15.1）。
 
 #### Scenario: 還沒有圖表類型的 app 所匯出的檔案
 
