@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: "[LEDGER-68.2] [GROUPS-64.1] [LEDGER-46.2] [LEDGER-48.2] [LEDGER-49.2] [LEDGER-62.2] [LEDGER-54.1] [GROUPS-61.6] [LEDGER-65.4] Adds a group expense from the group's screen, with a category added over the form, then finds it on the group's screen at its full amount and on Expenses at your share"
+name: "[LEDGER-68.2] [GROUPS-64.1] [LEDGER-46.2] [LEDGER-48.3] [LEDGER-49.2] [LEDGER-62.2] [LEDGER-54.2] [GROUPS-61.7] [LEDGER-65.4] Adds a group expense from the group's screen, with a category added over the form, then finds it on the group's screen at its full amount and on Expenses at your share"
 ---
 - runFlow:
     file: common/launch-with-seed.yaml
@@ -17,7 +17,7 @@ name: "[LEDGER-68.2] [GROUPS-64.1] [LEDGER-46.2] [LEDGER-48.2] [LEDGER-49.2] [LE
 - inputText: '100.01'
 - tapOn: Expense title
 - inputText: Dinner
-# Add stays disabled until the payer and the split are chosen, so only the
+# Add stays disabled until the split is chosen, so only the
 # category form's Add is enabled while Group Categories is open.
 - tapOn: Category, Food & Dining
 - waitForAnimationToEnd
@@ -55,9 +55,21 @@ name: "[LEDGER-68.2] [GROUPS-64.1] [LEDGER-46.2] [LEDGER-48.2] [LEDGER-49.2] [LE
 - assertVisible: Group, Brisbane
 - assertVisible: Dinner
 - assertVisible: Category, Flights
-- tapOn: Paid by, not selected
+- tapOn: Paid by, Taylor \(You\)
+- waitForAnimationToEnd
+# Who Paid? opens with you as the payer and stays open: take yourself out, choose Casey,
+# then close it with a press on the form's margin.
+- tapOn:
+    text: Taylor \(You\)
+    selected: true
 - waitForAnimationToEnd
 - tapOn: Casey
+- waitForAnimationToEnd
+- assertVisible:
+    text: Casey
+    selected: true
+- tapOn:
+    point: 3%,50%
 - waitForAnimationToEnd
 - assertVisible: Paid by, Casey
 - assertVisible: Dinner

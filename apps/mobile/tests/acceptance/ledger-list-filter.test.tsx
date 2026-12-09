@@ -371,7 +371,7 @@ test('[LEDGER-129.1] [LEDGER-64.5] lists only the expenses of the ledgers chosen
   expect(cardTitles()).toEqual(['Sushi', 'Coffee run']);
 });
 
-test("[LEDGER-129.1] [GROUPS-61.6] lists only the expenses the payers chosen paid on a group's screen", async () => {
+test("[LEDGER-129.1] [GROUPS-61.7] lists only the expenses the payers chosen paid on a group's screen", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner');
   await brisbaneSpends('Taxi', { payer: 'Casey' });
@@ -396,6 +396,35 @@ test('[LEDGER-129.1] [LEDGER-64.5] lists only what you paid while Paid by Me is 
   await turnPaidByMe(true);
 
   expect(cardTitles()).toEqual(['Dinner', 'Coffee run']);
+});
+
+test('[LEDGER-129.1] [LEDGER-64.5] counts an expense you paid together with someone as paid by each of you, for Paid by Me and for Paid by', async () => {
+  await startWithGroups(BRISBANE);
+  await addGroupExpense({
+    group: 'Brisbane',
+    title: 'Hotel',
+    amount: '60.00',
+    payers: [
+      ['Casey', ''],
+      ['Taylor (You)', ''],
+    ],
+    sharers: ['Blake'],
+  });
+  await brisbaneSpends('Taxi', { payer: 'Blake' });
+  expect(cardTitles()).toEqual(['Taxi', 'Hotel']);
+
+  await turnPaidByMe(true);
+  expect(cardTitles()).toEqual(['Hotel']);
+
+  await showGroup('Brisbane');
+  await choose('Brisbane', 'Paid by', 'Casey');
+  expect(groupCardTitles('Brisbane')).toEqual(['Hotel']);
+  await choose('Brisbane', 'Paid by', 'Casey');
+  await choose('Brisbane', 'Paid by', 'You');
+  expect(groupCardTitles('Brisbane')).toEqual(['Hotel']);
+  await choose('Brisbane', 'Paid by', 'You');
+  await choose('Brisbane', 'Paid by', 'Blake');
+  expect(groupCardTitles('Brisbane')).toEqual(['Taxi']);
 });
 
 test('[LEDGER-129.1] keeps the expenses whose amount is from Min to Max, both included, and limits one side only when the other is empty', async () => {
@@ -558,7 +587,7 @@ test('[LEDGER-64.5] takes a group expense off the expense list once an edit make
   expect(paidByMeCapsuleSelected(expensesRoot())).toBe(true);
 });
 
-test("[GROUPS-61.6] takes an expense off a group's screen once an edit makes it fail the filter, and keeps the filter", async () => {
+test("[GROUPS-61.7] takes an expense off a group's screen once an edit makes it fail the filter, and keeps the filter", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner');
   await brisbaneSpends('Taxi', { payer: 'Casey' });
@@ -627,7 +656,7 @@ test('[LEDGER-64.5] [LEDGER-141.2] keeps the ledger chosen when an edit leaves y
   expect(noMatchesTitle(expensesRoot())).toBe(NO_MATCHES_TITLE);
 });
 
-test("[GROUPS-61.6] [LEDGER-141.2] keeps the payer chosen when an edit leaves them no expense paid, and says that no expense matches on the group's screen", async () => {
+test("[GROUPS-61.7] [LEDGER-141.2] keeps the payer chosen when an edit leaves them no expense paid, and says that no expense matches on the group's screen", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner');
   await brisbaneSpends('Taxi', { payer: 'Casey' });
@@ -753,6 +782,24 @@ test("[LEDGER-130.1] offers You first, then the others who paid one of the group
   await showGroup('Brisbane');
   await openFilters('Brisbane');
   expect(await rowOptionNames('Paid by')).toEqual(['You', 'Blake', 'Casey']);
+});
+
+test('[LEDGER-130.1] offers each of the people who paid an expense together', async () => {
+  await startWithGroups(BRISBANE);
+  await addGroupExpense({
+    group: 'Brisbane',
+    title: 'Hotel',
+    payers: [
+      ['Casey', ''],
+      ['Taylor (You)', ''],
+    ],
+    sharers: ['Blake'],
+  });
+  await showGroup('Brisbane');
+
+  await openFilters('Brisbane');
+
+  expect(await rowOptionNames('Paid by')).toEqual(['You', 'Casey']);
 });
 
 test("[LEDGER-130.1] offers All and then the currencies the list's expenses use, by code, with All marked while none is chosen", async () => {
@@ -2440,7 +2487,7 @@ test('[LEDGER-125.2] follows a change of the filter during a search, and keeps t
   expect(cardTitles()).toEqual(['Coffee mug']);
 });
 
-test("[LEDGER-125.2] [GROUPS-61.6] applies the filter of a group's screen to its search", async () => {
+test("[LEDGER-125.2] [GROUPS-61.7] applies the filter of a group's screen to its search", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner');
   await brisbaneSpends('Dinner for two', { payer: 'Casey' });

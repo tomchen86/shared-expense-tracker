@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[LEDGER-86.2] [LEDGER-100.1] Choosing Paid by or closing its list leaves Split between immediately usable in New and Edit Expense'
+name: '[LEDGER-86.3] [LEDGER-100.2] Changing the payer or closing Who Paid? leaves Split between immediately usable in New and Edit Expense'
 ---
 - runFlow:
     file: common/launch-with-seed.yaml
@@ -28,11 +28,23 @@ name: '[LEDGER-86.2] [LEDGER-100.1] Choosing Paid by or closing its list leaves 
     direction: DOWN
     centerElement: true
     timeout: 60000
-- assertVisible: Paid by, not selected
+- assertVisible: Paid by, Taylor \(You\)
 - takeScreenshot: expense-before-payer
-- tapOn: Paid by, not selected
+- tapOn: Paid by, Taylor \(You\)
+- waitForAnimationToEnd
+# Who Paid? opens with you as the payer and stays open: take yourself out, choose Casey,
+# then close it with a press on the form's margin.
+- tapOn:
+    text: Taylor \(You\)
+    selected: true
 - waitForAnimationToEnd
 - tapOn: Casey
+- waitForAnimationToEnd
+- assertVisible:
+    text: Casey
+    selected: true
+- tapOn:
+    point: 3%,50%
 - waitForAnimationToEnd
 - takeScreenshot: expense-after-payer
 # Deliberately no scroll or expansion between returning and opening the next row.

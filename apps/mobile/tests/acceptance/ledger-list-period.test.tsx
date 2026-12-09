@@ -1314,7 +1314,7 @@ test('[LEDGER-146.2] leaves the period at midnight while the app stays in front,
   await expectPeriod(expensesRoot, 'November 2026');
 });
 
-test("[GROUPS-61.6] lists only the group's expenses dated in the period", async () => {
+test("[GROUPS-61.7] lists only the group's expenses dated in the period", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Taxi', '2026-10-29');
   await brisbaneSpends('Dinner', '2026-09-30');

@@ -2,7 +2,11 @@ import { fireEvent, waitFor } from '@testing-library/react-native';
 import {
   addCategory,
   editExpense,
+  expectFormClosed,
+  fillForm,
   inTreeOrder,
+  openEditExpense,
+  press,
   restart,
   storedExpenses,
 } from './ledger-expense-app';
@@ -12,6 +16,8 @@ import {
   addGroupExpense,
   addToGroup,
   archiveGroup,
+  choosePayers,
+  fillPaid,
   groupCard,
   groupCardTitles,
   removeFromGroup,
@@ -219,7 +225,7 @@ async function showSheet(group = 'Brisbane') {
   await openSheet(group);
 }
 
-/** The block of a new Dinner that was refused for its clock (LEDGER-230.2). */
+/** The block of a new Dinner that was refused for its clock (LEDGER-230.3). */
 const DINNER_BLOCK = [
   NOT_ADDED,
   CLOCK_TEXT,
@@ -988,7 +994,7 @@ test('[GROUPS-171.1] closes Changes Not Applied when it is swiped down', async (
   expect(navigationBarTitles(tab('Groups'))).toEqual(['Groups', 'Brisbane']);
 });
 
-test('[GROUPS-171.1] [LEDGER-230.2] shows one block for a new expense refused for its clock: the icon and heading, the clock sentence, what you entered, and Dismiss', async () => {
+test('[GROUPS-171.1] [LEDGER-230.3] shows one block for a new expense refused for its clock: the icon and heading, the clock sentence, what you entered, and Dismiss', async () => {
   const { brisbane } = await start();
   await addDinner();
   await refuseOwn(brisbane);
@@ -1265,7 +1271,7 @@ test('[GROUPS-172.3] shows a change refused for its structure with a heading, th
 
 // Blocks of expense changes
 
-test('[LEDGER-230.2] shows a refused change of the amount under the expense it was made to', async () => {
+test('[LEDGER-230.3] shows a refused change of the amount under the expense it was made to', async () => {
   const { brisbane } = await startWithLunch();
   await editExpense(LUNCH, { amount: '45.00' });
   await refuseOwn(brisbane);
@@ -1287,7 +1293,35 @@ test('[LEDGER-230.2] shows a refused change of the amount under the expense it w
   ]);
 });
 
-test('[LEDGER-230.2] lists only the units the event changed, in order: the title before the note, the date before the category', async () => {
+test('[LEDGER-230.3] writes what each payer paid after their name in a refused change with two payers', async () => {
+  const { brisbane } = await startWithLunch();
+  await openEditExpense(LUNCH);
+  await fillForm({ amount: '100.01' });
+  await choosePayers(YOU, 'Casey');
+  await fillPaid(YOU, '40.01');
+  await fillPaid('Casey', '60');
+  await press('Save');
+  await expectFormClosed();
+  await refuseOwn(brisbane);
+
+  await showSheet();
+
+  await expectBlocks([
+    [
+      EXPENSE_CHANGE,
+      CLOCK_TEXT,
+      'EXPENSE',
+      'Lunch',
+      'YOU ENTERED',
+      '$100.01',
+      `Paid by ${YOU} $40.01, Casey $60.00`,
+      `Split between ${YOU}, Casey`,
+      DISMISS,
+    ],
+  ]);
+});
+
+test('[LEDGER-230.3] lists only the units the event changed, in order: the title before the note, the date before the category', async () => {
   const { brisbane } = await startWithLunch();
   await editExpense(LUNCH, { title: 'Brunch', note: 'Window seat' });
   await refuseOwn(brisbane);
@@ -1304,7 +1338,7 @@ test('[LEDGER-230.2] lists only the units the event changed, in order: the title
   );
 });
 
-test('[LEDGER-230.2] says No note for a note that was cleared', async () => {
+test('[LEDGER-230.3] says No note for a note that was cleared', async () => {
   const { brisbane } = await startWithLunch({ note: 'Window seat' });
   await editExpense(LUNCH, { note: '' });
   await refuseOwn(brisbane);
@@ -1319,7 +1353,7 @@ test('[LEDGER-230.2] says No note for a note that was cleared', async () => {
   expect((await lunch()).note).toBe('Window seat');
 });
 
-test('[LEDGER-230.2] says Deleted and Restored, and names the expense though it is in the trash', async () => {
+test('[LEDGER-230.3] says Deleted and Restored, and names the expense though it is in the trash', async () => {
   const { brisbane } = await startWithLunch();
   await expectCards(['Lunch']);
   await deleteByAction('Lunch');
@@ -1350,7 +1384,7 @@ test('[LEDGER-230.2] says Deleted and Restored, and names the expense though it 
   );
 });
 
-test('[LEDGER-230.2] names the payer and the sharers as they are called now', async () => {
+test('[LEDGER-230.3] names the payer and the sharers as they are called now', async () => {
   const { brisbane } = await start();
   await addDinner();
   await refuseOwn(brisbane);
@@ -1364,7 +1398,7 @@ test('[LEDGER-230.2] names the payer and the sharers as they are called now', as
   );
 });
 
-test('[LEDGER-230.2] leaves the amount group out for an event refused for its currency or its sums', async () => {
+test('[LEDGER-230.3] leaves the amount group out for an event refused for its currency or its sums', async () => {
   const { brisbane } = await startWithLunch();
   const { money } = await lunchUnits();
 
@@ -1412,7 +1446,7 @@ test('[LEDGER-230.2] leaves the amount group out for an event refused for its cu
   ]);
 });
 
-test('[LEDGER-230.2] leaves the amount group out when its currency or its sums are wrong, though the event was refused for its clock or its device', async () => {
+test('[LEDGER-230.3] leaves the amount group out when its currency or its sums are wrong, though the event was refused for its clock or its device', async () => {
   const { brisbane } = await startWithLunch();
   const { money } = await lunchUnits();
 
@@ -1461,7 +1495,7 @@ test('[LEDGER-230.2] leaves the amount group out when its currency or its sums a
   ]);
 });
 
-test('[LEDGER-230.2] leaves EXPENSE out for an expense the phone does not have', async () => {
+test('[LEDGER-230.3] leaves EXPENSE out for an expense the phone does not have', async () => {
   const { brisbane } = await start();
 
   await receiveEvents(
@@ -1476,7 +1510,7 @@ test('[LEDGER-230.2] leaves EXPENSE out for an expense the phone does not have',
   ]);
 });
 
-test('[LEDGER-230.2] shows a refused permanent deletion with the expense alone, and the expense stays', async () => {
+test('[LEDGER-230.3] shows a refused permanent deletion with the expense alone, and the expense stays', async () => {
   const { brisbane } = await startWithLunch();
 
   await receiveEvents(
