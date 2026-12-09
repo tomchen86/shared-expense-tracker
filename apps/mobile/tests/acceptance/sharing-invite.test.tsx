@@ -104,6 +104,7 @@ import {
   created,
   eventsOf,
   everything,
+  expenseTitled,
   groupId,
   leaveMembers,
   members,
@@ -1273,7 +1274,7 @@ test('[SHARING-111.1] gives each request 60 seconds of its own: a registration a
 
 // Other answers
 
-test('[SHARING-106.1] says the group cannot be shared from this phone when its ID is already a group of another phone', async () => {
+test('[SHARING-106.2] says the group cannot be shared from this phone when its ID is already a group of another phone', async () => {
   await startAt(ALONE);
   apiAnswersNext(isCreateGroup, 403, JSON.stringify({ error: 'not-a-member' }));
 
@@ -1286,7 +1287,7 @@ test('[SHARING-106.1] says the group cannot be shared from this phone when its I
   );
 });
 
-test('[SHARING-106.1] says the group cannot be shared from this phone, and sends nothing, when its authorization is lost', async () => {
+test('[SHARING-106.2] says the group cannot be shared from this phone, and sends nothing, when its authorization is lost', async () => {
   await startAt(TWO_GROUPS);
   await invitedAndLeft('Tokyo');
   const seed = secureStoreEntries().find(({ key }) =>
@@ -1301,7 +1302,7 @@ test('[SHARING-106.1] says the group cannot be shared from this phone, and sends
   expect(asked()).toBe(sent);
 });
 
-test('[SHARING-106.1] says another member has an invite when the API has one this phone does not hold, then shows it once its event is applied', async () => {
+test('[SHARING-106.2] says another member has an invite when the API has one this phone does not hold, then shows it once its event is applied', async () => {
   await startAt(ALONE);
   await invited('Brisbane');
   await pressInInvite('Revoke Link');
@@ -1324,7 +1325,7 @@ test('[SHARING-106.1] says another member has an invite when the API has one thi
   expect(inviteRequests()).toHaveLength(cards);
 });
 
-test('[SHARING-106.1] takes a new code when the API says the one it sent names no invite', async () => {
+test('[SHARING-106.2] takes a new code when the API says the one it sent names no invite', async () => {
   await startAt(ALONE);
   apiAnswersNext(isPutInvite, 404, JSON.stringify({ error: 'no-invite' }));
 
@@ -1357,7 +1358,7 @@ test.each<[string, () => void]>([
     },
   ],
 ])(
-  '[SHARING-106.1] says something went wrong, with Try Again, when the API %s',
+  '[SHARING-106.2] says something went wrong, with Try Again, when the API %s',
   async (_case, tellTheApi) => {
     await startAt(ALONE);
     tellTheApi();
@@ -1372,7 +1373,7 @@ test.each<[string, () => void]>([
   },
 );
 
-test('[SHARING-106.1] takes a 404 that gives no reason for an answer it cannot read, not for a used code', async () => {
+test('[SHARING-106.2] takes a 404 that gives no reason for an answer it cannot read, not for a used code', async () => {
   await startAt(ALONE);
   apiAnswersNext(isPutInvite, 404, '404 Not Found');
 
@@ -1382,7 +1383,7 @@ test('[SHARING-106.1] takes a 404 that gives no reason for an answer it cannot r
   expect(inviteRequests()).toHaveLength(1);
 });
 
-test('[SHARING-106.1] says something went wrong when the API still refuses for too many requests after the wait', async () => {
+test('[SHARING-106.2] says something went wrong when the API still refuses for too many requests after the wait', async () => {
   await startAt(ALONE);
   for (let times = 0; times < 2; times += 1) {
     apiRefusesNext(isCreateGroup, {
@@ -1406,6 +1407,125 @@ test('[SHARING-106.1] says something went wrong when the API still refuses for t
   expect(inviteLines()).toEqual([WENT_WRONG, 'Try Again']);
   expect(requestsReceived().filter(isCreateGroup)).toHaveLength(2);
 });
+
+const TOO_MANY_GROUPS =
+  "You've shared too many groups today. Try again tomorrow.";
+
+/** Brisbane with Casey and Blake and the expense Dinner, which Taylor paid. */
+async function brisbaneWithDinner() {
+  await startAt(BRISBANE);
+  await addGroupExpense({
+    group: 'Brisbane',
+    title: 'Dinner',
+    amount: '100.01',
+    date: '2026-10-30',
+    category: 'Food & Dining',
+    payer: 'Casey',
+    sharers: ['Blake', 'Taylor (You)', 'Casey'],
+  });
+}
+
+test('[SHARING-106.2] says the phone has shared too many groups today, without Try Again, and keeps the group as it was', async () => {
+  await brisbaneWithDinner();
+  const id = await groupId('Brisbane');
+  apiAnswersNext(
+    isCreateGroup,
+    429,
+    JSON.stringify({ error: 'too-many-groups', retryAfterMs: 86_390_000 }),
+  );
+
+  await invite('Brisbane');
+
+  expect(inviteLines()).toEqual([TOO_MANY_GROUPS]);
+  expect(inviteButton('Try Again')).toBeUndefined();
+  expect(shownLink()).toBeUndefined();
+  // The app sent the request once and went no further.
+  expect(registrationsReceived()).toHaveLength(1);
+  expect(requestsReceived().filter(isCreateGroup)).toHaveLength(1);
+  expect(inviteRequests()).toEqual([]);
+  expect(groupOnApi(id)).toBe(false);
+  // Brisbane is no shared ledger, and has all it had.
+  expect(groupKeys()).toEqual([]);
+  expect(Object.keys(await members('Brisbane'))).toEqual(
+    expect.arrayContaining(['Casey', 'Blake']),
+  );
+  expect((await expenseTitled('Dinner')).title).toBe('Dinner');
+  await leaveInvite('Brisbane');
+  expect(
+    await eventsOf(() =>
+      addGroupExpense({
+        group: 'Brisbane',
+        title: 'Taxi',
+        amount: '20.00',
+        date: '2026-10-30',
+        category: 'Food & Dining',
+        payer: 'Casey',
+        sharers: ['Blake', 'Taylor (You)', 'Casey'],
+      }),
+    ),
+  ).toEqual([]);
+  expect((await expenseTitled('Taxi')).title).toBe('Taxi');
+});
+
+test('[SHARING-106.2] does not send the request again by itself after a refusal for too many groups', async () => {
+  await startAt(ALONE);
+  apiAnswersNext(
+    isCreateGroup,
+    429,
+    JSON.stringify({ error: 'too-many-groups', retryAfterMs: 1_000 }),
+  );
+
+  await invite('Brisbane');
+  expect(inviteLines()).toEqual([TOO_MANY_GROUPS]);
+  await secondsPass(5);
+
+  expect(requestsReceived().filter(isCreateGroup)).toHaveLength(1);
+  expect(inviteLines()).toEqual([TOO_MANY_GROUPS]);
+});
+
+test('[SHARING-106.2] asks for the same group again the next time Invite with Link is pressed, and shares it', async () => {
+  await brisbaneWithDinner();
+  const id = await groupId('Brisbane');
+  apiAnswersNext(
+    isCreateGroup,
+    429,
+    JSON.stringify({ error: 'too-many-groups', retryAfterMs: 86_390_000 }),
+  );
+  await invite('Brisbane');
+  expect(inviteLines()).toEqual([TOO_MANY_GROUPS]);
+  await closeInvite();
+
+  await pressInvite();
+
+  expect(shownLink()).toMatch(LINK);
+  const [first, second] = requestsReceived().filter(isCreateGroup);
+  expect(second?.path).toBe(first?.path);
+  expect(first?.path).toBe(`/groups/${id}`);
+  expect(registrationsReceived()).toHaveLength(1);
+  expect(groupOnApi(id)).toBe(true);
+  expect(Object.keys(await members('Brisbane'))).toEqual(
+    expect.arrayContaining(['Casey', 'Blake']),
+  );
+  expect((await expenseTitled('Dinner')).title).toBe('Dinner');
+});
+
+test.each<[string, string]>([
+  [
+    'waits 0 milliseconds',
+    JSON.stringify({ error: 'too-many-groups', retryAfterMs: 0 }),
+  ],
+  ['gives no wait', JSON.stringify({ error: 'too-many-groups' })],
+])(
+  '[SHARING-106.2] takes a refusal for too many groups that %s for an answer it cannot read',
+  async (_case, body) => {
+    await startAt(ALONE);
+    apiAnswersNext(isCreateGroup, 429, body);
+
+    await invite('Brisbane');
+
+    expect(inviteLines()).toEqual([WENT_WRONG, 'Try Again']);
+  },
+);
 
 // Limits
 

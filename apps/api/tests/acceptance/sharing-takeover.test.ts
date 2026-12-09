@@ -1347,7 +1347,7 @@ describe('SHARING-306.1', () => {
     expect(await timesStored('Dana-Kim')).toBe(0);
   });
 
-  test('[SHARING-306.1] [SYNC-61.6] keeps one row for the device that was replaced, which names neither the device that replaced it nor the one that approved', async () => {
+  test('[SHARING-306.1] [SYNC-61.7] keeps one row for the device that was replaced, which names neither the device that replaced it nor the one that approved', async () => {
     const world = await caseyAsksWithDanaIn();
     const { taylor, casey, dana } = world;
     await reach(dana, 0);

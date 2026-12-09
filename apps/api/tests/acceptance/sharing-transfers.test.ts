@@ -1439,8 +1439,8 @@ describe('SYNC-49.3', () => {
   });
 });
 
-describe('SYNC-61.6', () => {
-  test('[SYNC-61.6] keeps one row for the phone a transfer replaced, which does not name the phone that replaced it, and no other header of the request', async () => {
+describe('SYNC-61.7', () => {
+  test('[SYNC-61.7] keeps one row for the phone a transfer replaced, which does not name the phone that replaced it, and no other header of the request', async () => {
     const world = await danaApproved();
     const { dana, fresh, X } = world;
     await reach(dana, 0);
