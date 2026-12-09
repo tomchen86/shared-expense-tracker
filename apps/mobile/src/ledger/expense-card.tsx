@@ -184,14 +184,9 @@ export function RepaymentCard({ repayment }: { repayment: RepaymentRow }) {
     repayment.currency,
     locale,
   );
-  const payer =
-    repayment.payerUserId === userId
-      ? 'You'
-      : (repayment.payerName ?? repayment.payer);
+  const payer = repayment.payerUserId === userId ? 'You' : repayment.payerName;
   const receiver =
-    repayment.receiverUserId === userId
-      ? 'you'
-      : (repayment.receiverName ?? repayment.receiver);
+    repayment.receiverUserId === userId ? 'you' : repayment.receiverName;
   const title = `${payer} paid ${receiver}`;
   return (
     <View style={styles.card} {...dragIsNoPress}>

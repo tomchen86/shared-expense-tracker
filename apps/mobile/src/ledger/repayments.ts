@@ -1,4 +1,4 @@
-import { currencyDecimals, isLocalDate } from '@shared-expense/domain';
+import { currencyDecimals } from '@shared-expense/domain';
 import { createUuid, type Database, type SqlExecutor } from '../storage';
 import {
   ArchivedExpenseError,
@@ -63,9 +63,7 @@ export async function saveRepayment(
     if (!group) throw new Error('Group not found');
     if (group.readOnly) throw new ReadOnlyCopyError();
     if (group.archived) throw new ArchivedExpenseError();
-    // The table checks the amount and that the two differ.
-    if (currencyDecimals(currency) === undefined || !isLocalDate(date))
-      throw new Error('Invalid repayment');
+    // The table checks the amount and that the two differ; the form gives the rest.
     const id = await createUuid(transaction);
     await transaction.run(
       `INSERT INTO repayments
@@ -81,10 +79,10 @@ export async function saveRepayment(
 
 /** A repayment as a group's screen lists it (LEDGER-350.1). */
 export interface RepaymentRow extends Repayment {
-  /** The members' names as they are now, and whose members they are; null for an ID that is no member's. */
-  payerName: string | null;
+  /** The members' names as they are now, or the ID that is no member's, and whose members they are. */
+  payerName: string;
   payerUserId: string | null;
-  receiverName: string | null;
+  receiverName: string;
   receiverUserId: string | null;
   /** When it was saved, which is its time under Recently Edited. */
   recordedAt: number;
@@ -108,8 +106,8 @@ export function readRepaymentRows(
     `LEFT JOIN group_members AS ${id} ON ${id}.id = r.${id} AND ${id}.groupId = r.spaceId`;
   return database.all<RepaymentRow>(
     `SELECT ${COLUMNS}, r.recordedAt, r.rowid AS addedOrder, COALESCE(a.rowid, 0) AS addedAfter,
-       payer.name AS payerName, payer.userId AS payerUserId,
-       receiver.name AS receiverName, receiver.userId AS receiverUserId
+       COALESCE(payer.name, r.payer) AS payerName, payer.userId AS payerUserId,
+       COALESCE(receiver.name, r.receiver) AS receiverName, receiver.userId AS receiverUserId
      FROM repayments AS r LEFT JOIN expenses AS a ON a.id = r.addedAfter
      ${member('payer')} ${member('receiver')}
      WHERE r.spaceId = ?1 AND (?2 IS NULL OR r.date BETWEEN ?2 AND ?3)`,
