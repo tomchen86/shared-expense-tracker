@@ -473,6 +473,28 @@ test('[LEDGER-254.1] chooses the text typed, without its spaces, as a store with
   expect(await pressDetailStore()).toBe(`${MAPS}?q=Night%20market%20stall`);
 });
 
+test('[LEDGER-254.1] chooses only the name on Done when the text typed is the name of a store used recently, with no address or location', async () => {
+  await startExpenses();
+  await addExpenseAt(DIN_TAI_FUNG, { title: 'Lunch' });
+  mapFinds(DIN_TAI_FUNG.name, []);
+  await openNewExpense();
+  await fillForm({ title: 'Dinner', amount: '30.00' });
+  await openStoreSheet();
+  await typeInSearch('Din Tai Fung');
+  expect(storeChoices()).toEqual([placeName(DIN_TAI_FUNG)]);
+
+  await pressDone();
+
+  expect(storeRowValue()).toBe('Din Tai Fung');
+  expect(formText(DIN_TAI_FUNG.address!)).toBeNull();
+  await press('Add');
+  await expectFormClosed();
+  expect(storeColumnsOf('Dinner')).toEqual({
+    ...NO_STORE_COLUMNS,
+    storeName: 'Din Tai Fung',
+  });
+});
+
 test('[LEDGER-254.1] chooses the text typed when return is pressed on the keyboard', async () => {
   await startExpenses();
   await openStoreOnNewExpense();
@@ -1126,7 +1148,7 @@ test('[LEDGER-263.1] shows the store of a group expense between the category tag
   expect(shownInOrder(detailLines(), expected)).toEqual(expected);
 });
 
-test('[LEDGER-263.1] [LEDGER-264.3] shows the store on the read-only details on Trash, and its link opens Maps where Maps has no card of it', async () => {
+test('[LEDGER-263.1] [LEDGER-264.4] shows the store on the read-only details on Trash, and its link opens Maps where Maps has no card of it', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
   mapFinds(STARBUCKS_101.name, []);
@@ -1144,7 +1166,7 @@ test('[LEDGER-263.1] [LEDGER-264.3] shows the store on the read-only details on 
   );
 });
 
-test("[LEDGER-263.1] [LEDGER-264.3] shows the store on the read-only details on a group's Deleted Expenses, and its link opens Maps where Maps has no card of it", async () => {
+test("[LEDGER-263.1] [LEDGER-264.4] shows the store on the read-only details on a group's Deleted Expenses, and its link opens Maps where Maps has no card of it", async () => {
   await startWithGroups(BRISBANE);
   await addDinnerAt(STARBUCKS_101);
   mapFinds(STARBUCKS_101.name, []);
@@ -1174,7 +1196,7 @@ test('[LEDGER-263.1] shows no store on the details of an expense without one', a
 
 // Opening Maps
 
-test('[LEDGER-264.3] opens Maps at the location of a store that has one when Maps finds no such place near it', async () => {
+test('[LEDGER-264.4] opens Maps at the location of a store that has one when Maps finds no such place near it', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
   mapFinds(STARBUCKS_101.name, []);
@@ -1188,7 +1210,7 @@ test('[LEDGER-264.3] opens Maps at the location of a store that has one when Map
   expect(openedUrls()).toEqual([url]);
 });
 
-test('[LEDGER-264.3] searches Maps for the name, encoded for a URL, of a store with no location, without searching the map', async () => {
+test('[LEDGER-264.4] searches Maps for the name, encoded for a URL, of a store with no location, without searching the map', async () => {
   await startExpenses();
   await addExpenseAt("Ben & Jerry's", { title: 'Ice cream' });
   await openDetails('Ice cream');
