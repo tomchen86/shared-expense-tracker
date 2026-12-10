@@ -30,7 +30,7 @@ import {
 } from './ledger-repayment-app';
 import { deletedLines, showDeletedExpenses } from './ledger-trash-app';
 import { iconNames } from './shell-actions-app';
-import { settle } from './shell-appearance-app';
+import { holdWrites, settle } from './shell-appearance-app';
 import {
   BRISBANE,
   LATER,
@@ -426,7 +426,11 @@ test.each([
       repaymentBlockButton(second)!,
     ];
 
-    await Promise.all([fireEvent.press(one), fireEvent.press(two)]);
+    const writes = holdWrites();
+    await fireEvent.press(one);
+    await fireEvent.press(two);
+    await writes.release();
+    await settle();
 
     await waitFor(() => expect(repaymentBlock()).toEqual([]));
     expect(await unsent()).toHaveLength(events + 1);
@@ -481,7 +485,9 @@ test("[GROUPS-197.1] counts the repayments to review in a button under your net 
     ),
   ).toBe(true);
 
-  await Promise.all([fireEvent.press(button), fireEvent.press(button)]);
+  await fireEvent.press(button);
+  await fireEvent.press(button);
+  await settle();
 
   await waitFor(() => expect(repaymentBars('Groups')).toHaveLength(1));
   await waitFor(() => expect(repaymentBlock()).toEqual(BLOCK_90_60));
