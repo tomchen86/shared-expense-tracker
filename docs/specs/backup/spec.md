@@ -14,7 +14,7 @@ Scenario 裡「Taylor 的資料」是指：名字是「Taylor」，外觀選項�
 
 唯讀副本和授權失效都和 sync、sharing 的定義一樣。這支手機在一個共同帳本裡，是指那個共同帳本在這支手機上不是唯讀副本：API 還把這支手機當成它的成員手機。匯入有兩處要看共同帳本（ADR-0042）：這支手機在裡面的共同帳本，匯入之後會不見時，不讓它匯入（BACKUP-28.1）；匯入之後這支手機授權失效時，匯出檔裡的共同帳本成為唯讀副本（BACKUP-29.1）。兩處都只看本機資料、匯出檔和 secure store，不連任何伺服器。
 
-換機（sharing 的 SHARING-340.2 到 SHARING-387.1）用同一種匯出檔把資料搬到新手機：舊手機照 BACKUP-3.1 和 BACKUP-4.1 寫出匯出檔，放進打包；新手機照 BACKUP-15.1 到 BACKUP-18.1 和 BACKUP-24.1 檢查它，照 BACKUP-11.2 的寫法顯示摘要，取代資料時和匯入不同的地方見 SHARING-352.2。換機、匯出和匯入一次只進行一個（SHARING-358.2）。這裡的 requirement 說的都是「Export Data」和「Import Data」。
+換機（sharing 的 SHARING-340.2 到 SHARING-387.1）用同一種匯出檔把資料搬到新手機：舊手機照 BACKUP-3.1 和 BACKUP-4.1 寫出匯出檔，放進打包；新手機照 BACKUP-15.1 到 BACKUP-18.1 和 BACKUP-24.1 檢查它，照 BACKUP-11.3 的寫法顯示摘要，取代資料時和匯入不同的地方見 SHARING-352.2。換機、匯出和匯入一次只進行一個（SHARING-358.2）。這裡的 requirement 說的都是「Export Data」和「Import Data」。
 
 有共同帳本的 Scenario 裡，T 是 `2026-11-18T06:32:00Z` 的毫秒數；Taylor 的手機的裝置 ID 是 `phone-a`，別支手機是 `phone-b`；Brisbane 是 Taylor 建立、依序加入 Casey 和 Blake 的群組，在校正後的時間 T 變成共同帳本，Tokyo 是另一個群組，不是共同帳本；時間戳記的寫法和 sync 一樣，例如 `T+60000/0/phone-a`。Lunch 是 `phone-b` 新增的 Brisbane 的支出，3000 USD，除非另外說明，Casey 付款、Taylor 和 Casey 各分攤 1500，收到時間是它的時間戳記的毫秒。
 
@@ -210,9 +210,9 @@ IF 使用者點「Import Data」之後檔案選擇畫面打不開，或它交不
 - **WHEN** 檔案選擇畫面恢復正常之後，再點「Import Data」並選同一個匯出檔
 - **THEN** 跳出「Replace All Data?」
 
-### Requirement: BACKUP-11.2 寫入之前顯示摘要並確認
+### Requirement: BACKUP-11.3 寫入之前顯示摘要並確認
 
-WHEN 使用者選了一個可以匯入的匯出檔，而它沒有被 BACKUP-28.1 擋下，the mobile app SHALL 在寫入任何資料之前跳出確認框：標題「Replace All Data?」，內容「This file was exported on <匯出時間> and has <群組數> and <支出數>. Importing it replaces all the data on this phone. This cannot be undone.」，選項是「Cancel」和破壞性的「Replace」。匯出時間是手機地區的日期格式（LEDGER-30.2）的日期、「at」、和英文加手機的地區所用的短時間格式的時和分，手機回報不出地區或平台沒有這個地區的英文格式時只用英文，都以裝置所在的時區顯示；群組數是匯出檔裡的群組有幾個，封存的也算，寫成「1 group」或「2 groups」；支出數是匯出檔裡個人和群組的支出有幾筆，垃圾桶裡的不算，寫成「1 expense」或「2 expenses」，0 也用複數。IF 匯入會讓這支手機還沒送出的變更不見，THEN the mobile app SHALL 在內容後面空一行，再接一段：不見的是一個時，「1 change in your shared groups hasn't been sent yet and will be lost. To send it first, tap Cancel, connect to the internet, and open the app again.」；其他時候，「<個數> changes in your shared groups haven't been sent yet and will be lost. To send them first, tap Cancel, connect to the internet, and open the app again.」。會不見的，是這支手機在裡面的共同帳本的待上傳事件裡，事件 ID 不是匯出檔的待上傳事件的那些：匯出檔裡的那些跟著匯入回來，之後照常上傳（BACKUP-13.3）；唯讀副本的待上傳事件本來就送不出去，不算。匯入不替使用者同步：它不連任何伺服器。
+WHEN 使用者選了一個可以匯入的匯出檔，而它沒有被 BACKUP-28.1 擋下，the mobile app SHALL 在寫入任何資料之前跳出確認框：標題「Replace All Data?」，內容「This file was exported on <匯出時間> and has <群組數> and <支出數>. Importing it replaces all the data on this phone. This cannot be undone.」，選項是「Cancel」和破壞性的「Replace」。匯出時間是手機地區的日期格式（LEDGER-30.2）的日期、「at」、和英文加手機的地區所用的短時間格式的時和分，手機回報不出地區或平台沒有這個地區的英文格式時只用英文，都以裝置所在的時區顯示；群組數是匯出檔裡的群組有幾個，封存的也算，寫成「1 group」或「2 groups」；支出數是匯出檔裡個人和群組的支出有幾筆，垃圾桶裡的不算，寫成「1 expense」或「2 expenses」，0 也用複數。IF 匯入會讓這支手機還沒送出的變更不見，THEN the mobile app SHALL 在內容後面空一行，再接一段：不見的是一個時，「1 change in your shared groups hasn't been sent yet and will be lost. To send it first, tap Cancel, connect to the internet, and open the app again.」；其他時候，「<個數> changes in your shared groups haven't been sent yet and will be lost. To send them first, tap Cancel, connect to the internet, and open the app again.」。會不見的有兩種，個數是兩種加起來的。一種是這支手機在裡面的共同帳本的待上傳事件裡，事件 ID 不是匯出檔的待上傳事件的那些：匯出檔裡的那些跟著匯入回來，之後照常上傳（BACKUP-13.3）。另一種是唯讀副本裡沒送出過的還款（sharing 的 SHARING-226.4 說的那一種：記下之後還沒送出的，和紀錄還缺單位、只有這支手機沒送出的變更的，沒有紀錄也沒有事件的也算），垃圾桶裡的也算，匯出檔沒有存著同一筆的：一筆算一個，不管指著它的待上傳事件有幾個。這支手機再加入那個群組時，這些還款整筆留著，之後送給其他成員（ledger 的 LEDGER-354.4、sharing 的 SHARING-289.6）；匯入把它們連同副本換掉（BACKUP-13.3），它們就不在了，所以先說。匯出檔存著同一筆，是指匯出檔裡群組 ID 相同的群組有 ID 相同的還款，還的人、收的人、金額、幣別、日期和在不在垃圾桶裡都相同：它跟著匯入回來。唯讀副本的待上傳事件本來就送不出去，再加入時也不留著（SHARING-226.4），都不算：指著沒送出過的還款的那些，算的是那筆還款。IF 會不見的全是唯讀副本裡沒送出過的還款，THEN the mobile app SHALL 讓那一段只有第一句：一個時「1 change in your shared groups hasn't been sent yet and will be lost.」，其他時候「<個數> changes in your shared groups haven't been sent yet and will be lost.」，沒有「To send it first」或「To send them first」那一句：唯讀副本不同步（sync 的 SYNC-302.1），連上網路再打開 app 也送不出它們。兩種都有時，那一段和只有第一種時一樣，兩句都有。匯入不替使用者同步：它不連任何伺服器。
 
 #### Scenario: Taylor 的資料
 
@@ -251,8 +251,53 @@ WHEN 使用者選了一個可以匯入的匯出檔，而它沒有被 BACKUP-28.1
 
 #### Scenario: 唯讀副本的不算
 
-- **WHEN** Brisbane 是唯讀副本，有兩個待上傳的事件；選 Taylor 的資料的匯出檔
+- **WHEN** Brisbane 是唯讀副本，有兩個待上傳的事件，都是改群組名稱的；選 Taylor 的資料的匯出檔
 - **THEN** 內容只有原本那一段
+
+#### Scenario: 唯讀副本裡沒送出過的還款
+
+- **WHEN** Taylor 的手機沒有網路時在共同帳本 Brisbane 記下 Taylor 還 Casey 的 20.00 USD，記下它的事件還沒上傳，Brisbane 就成為唯讀副本；選 Taylor 的資料的匯出檔，裡面沒有這筆還款
+- **THEN** 內容是原本那一段、空一行，和「1 change in your shared groups hasn't been sent yet and will be lost.」，後面沒有「To send it first」那一句
+
+#### Scenario: 改過、刪過的還款也只算一個
+
+- **WHEN** 同上，但那筆還款記下之後又把金額改成 25.00，另外記下一筆 Blake 還 Taylor 的 5.00 USD 再刪除它，四個事件都還沒上傳；選同一個匯出檔
+- **THEN** 第二段是「2 changes in your shared groups haven't been sent yet and will be lost.」
+
+#### Scenario: 沒有紀錄也沒有事件的還款
+
+- **WHEN** 唯讀副本 Brisbane 存著一筆 Taylor 還 Casey 的 20.00 USD，本機資料沒有它的紀錄，也沒有指著它的待上傳事件，像還款還不同步的 app 留下的；選同一個匯出檔
+- **THEN** 第二段是「1 change in your shared groups hasn't been sent yet and will be lost.」
+
+#### Scenario: 群組已經有的還款不算
+
+- **WHEN** Brisbane 還是共同帳本時，那筆 20.00 USD 的還款記下它的事件上傳了；之後把金額改成 25.00，這個事件還沒上傳，Brisbane 就成為唯讀副本；選同一個匯出檔
+- **THEN** 內容只有原本那一段
+
+#### Scenario: 匯出檔也存著那筆還款
+
+- **WHEN** Taylor 的手機的唯讀副本 Brisbane 存著那筆沒送出過的 20.00 USD 的還款，這時匯出；選自己剛才的匯出檔
+- **THEN** 內容只有原本那一段
+
+#### Scenario: 匯出之後改了那筆還款
+
+- **WHEN** Taylor 的手機沒有網路時在 Brisbane 記下那筆 20.00 USD 的還款，匯出，再把金額改成 25.00，兩個事件都還沒上傳，Brisbane 就成為唯讀副本；選自己剛才的匯出檔
+- **THEN** 第二段是「1 change in your shared groups hasn't been sent yet and will be lost.」
+
+#### Scenario: 兩種都有
+
+- **WHEN** Taylor 的手機的唯讀副本 Brisbane 存著那筆沒送出過的 20.00 USD 的還款；它在裡面的共同帳本 Tokyo 改名為「Kyoto」，這個事件還沒上傳；選一個匯出檔，裡面 Tokyo 是這支手機的共同帳本，沒有這個事件，也沒有那筆還款
+- **THEN** 第二段是「2 changes in your shared groups haven't been sent yet and will be lost. To send them first, tap Cancel, connect to the internet, and open the app again.」
+
+#### Scenario: 看到之後按 Replace
+
+- **WHEN** 唯讀副本裡沒送出過的還款那個 Scenario 的確認框跳出之後，按「Replace」
+- **THEN** 本機資料是匯出檔的內容，沒有那筆還款（BACKUP-13.3）
+
+#### Scenario: 看到之後按 Cancel
+
+- **WHEN** 同一個確認框跳出之後，按「Cancel」
+- **THEN** 那筆還款還在，內容和在不在垃圾桶裡都不變，記下它的事件仍在待上傳的事件裡，Brisbane 仍是唯讀副本（BACKUP-12.1）
 
 #### Scenario: 一個群組和一筆支出
 
@@ -761,7 +806,7 @@ IF 使用者選的檔案是沒有損壞的 SQLite 資料庫檔，而它的版本
 
 ### Requirement: BACKUP-18.1 比 app 舊的匯出檔升級之後匯入
 
-WHEN 使用者選了一個版本比 app 舊的匯出檔，the mobile app SHALL 先在它的複本上跑它還沒跑過的 migration（ADR-0006），再把升級後的內容當成匯出檔，照 BACKUP-11.2 到 BACKUP-16.7 和 BACKUP-24.1 處理；確認框和同一個版本的匯出檔一樣，不另外說明它是舊版的。有一個 migration 跑不完的檔案是不能用的檔案（BACKUP-15.1）。
+WHEN 使用者選了一個版本比 app 舊的匯出檔，the mobile app SHALL 先在它的複本上跑它還沒跑過的 migration（ADR-0006），再把升級後的內容當成匯出檔，照 BACKUP-11.3 到 BACKUP-16.7 和 BACKUP-24.1 處理；確認框和同一個版本的匯出檔一樣，不另外說明它是舊版的。有一個 migration 跑不完的檔案是不能用的檔案（BACKUP-15.1）。
 
 #### Scenario: 還沒有圖表類型的 app 所匯出的檔案
 
@@ -795,7 +840,7 @@ WHEN 使用者選了一個版本比 app 舊的匯出檔，the mobile app SHALL �
 
 ### Requirement: BACKUP-30.1 匯出檔帶著還款，匯入之後還款和淨額不變
 
-The mobile app SHALL 讓匯出檔帶著每個群組的每一筆還款（BACKUP-3.1），匯入時和其他資料一起取代（BACKUP-13.3）：匯入之後，每筆還款的群組、還的人、收的人、金額、幣別和日期，以及它在群組的畫面上同一天裡的位置（ledger 的 LEDGER-350.3），都和匯出時一樣，所以每個群組每個人的淨額也和匯出時一樣；原本在這支手機上、匯出檔裡沒有的還款都不在了。確認框的摘要不算還款：支出數只算支出（BACKUP-11.2）。
+The mobile app SHALL 讓匯出檔帶著每個群組的每一筆還款（BACKUP-3.1），匯入時和其他資料一起取代（BACKUP-13.3）：匯入之後，每筆還款的群組、還的人、收的人、金額、幣別和日期，以及它在群組的畫面上同一天裡的位置（ledger 的 LEDGER-350.3），都和匯出時一樣，所以每個群組每個人的淨額也和匯出時一樣；原本在這支手機上、匯出檔裡沒有的還款都不在了。確認框的摘要不算還款：支出數只算支出（BACKUP-11.3）。
 
 #### Scenario: 新手機
 
