@@ -105,7 +105,9 @@ export async function undoRefusedEvent(
   const { type, id, stamp } = target;
   const previous = await readSyncRecord(tx, groupId, type, id);
   if (!previous) return;
-  if (type === 'expense') await forgetRefusedMoney(tx, id, stamp);
+  // Only an event that held the money: another event can share its stamp (SYNC-411.1).
+  if (type === 'expense' && (!target.units || 'money' in target.units))
+    await forgetRefusedMoney(tx, id, stamp);
   if (type === 'repayment') await forgetRefusedRepaymentMoney(tx, id, stamp);
 
   const held = [

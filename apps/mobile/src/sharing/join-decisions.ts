@@ -1090,7 +1090,7 @@ async function heldGroup(
  * Joins the group this phone was approved for (SHARING-216.1 to 219.2): opens the box,
  * saves its keys, takes the snapshot in with the request deleted in the same transaction,
  * and syncs. A copy of the group that the request recorded is replaced in that
- * transaction (SHARING-289.4); any other group of that ID stops the join before a key is
+ * transaction (SHARING-289.6); any other group of that ID stops the join before a key is
  * saved.
  */
 async function join(
@@ -1135,7 +1135,7 @@ async function join(
     const [{ userId }] = await database.all<{ userId: string }>(
       'SELECT userId FROM local_identity',
     );
-    // The stores of the copy the snapshot replaces, which only this phone has (SHARING-289.4).
+    // The stores of the copy the snapshot replaces, which only this phone has (SHARING-289.6).
     let stores: Awaited<ReturnType<typeof readKeptStores>> = [];
     const taken = await fetchSnapshot(database, ledger, {
       accepts: (snapshot) => rosterFits(snapshot, handover, device, userId),

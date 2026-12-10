@@ -10,7 +10,14 @@ import {
   moneyWithoutSplit,
   storedExpenseUnits,
 } from '../sync/records';
-import { forgetWay, recordExpenseChanges, writeExpenseRows } from './expenses';
+import {
+  forgetWay,
+  keptStoreStamp,
+  recordExpenseChanges,
+  writeExpenseRows,
+  writeStore,
+  type Store,
+} from './expenses';
 import { NEXT_TRASH_ORDER, keepRepaymentPlaces } from './repayments';
 
 /** A category has arrived. Each waiting expense gets its own saved label and color back. */
@@ -37,6 +44,28 @@ export async function restoreMergedExpenseCategories(
   );
 }
 
+/**
+ * The expense stores `store`, or no store, unless it keeps a stamp for its own store, which
+ * SYNC-411.1 settles instead (SYNC-390.2). It counts as an edit at `eventMs`. Returns
+ * whether it stored it.
+ */
+export async function takeStore(
+  tx: SqlExecutor,
+  id: string,
+  store: Store | null,
+  eventMs: number | null,
+  keptStampToo = false,
+) {
+  const [row] = await tx.all<{ storeStamp: string | null }>(
+    'SELECT storeStamp FROM expenses WHERE id = ?',
+    [id],
+  );
+  if (!row || (!keptStampToo && keptStoreStamp(row.storeStamp))) return false;
+  await writeStore(tx, id, store);
+  await recordExpenseChanges(tx, [id], eventMs);
+  return true;
+}
+
 /** Returns whether the merge changed the expense that screens read. */
 export async function applyMergedExpense(
   tx: SqlExecutor,
@@ -56,8 +85,13 @@ export async function applyMergedExpense(
     );
     return changes > 0;
   }
-  // The stored expense holds neither the store nor the split: an event or a snapshot that
-  // brings only those leaves it, and the time it was last edited, as they are.
+  // The store goes to the stored expense when the merge gave its unit another value
+  // (SYNC-390.2). The split does not: an event or a snapshot that brings only that leaves
+  // the expense, and the time it was last edited, as they are.
+  const store = values.store ?? null;
+  const storeChanged =
+    previous?.type !== 'expense' ||
+    !sameSyncUnitValue('store', store, previous.units.store?.value ?? null);
   const money = moneyWithoutSplit(values.money);
   const shown: Record<string, unknown> = { ...values, money };
   delete shown.store;
@@ -75,46 +109,54 @@ export async function applyMergedExpense(
       previous?.type === 'expense' ? storedExpenseUnits(previous.units) : {},
     ),
   );
-  if (changed.length === 0) return false;
-
-  const category = await resolveExpenseCategory(tx, groupId, values.category);
-  const [existing] = await tx.all<{
-    trashOrder: number | null;
-    sameCategory: number;
-  }>(
-    `SELECT trashOrder, (categoryId = ? AND categoryName = ? AND categoryColor = ?) AS sameCategory
-     FROM expenses WHERE id = ? AND spaceId = ?`,
-    [category.id, category.name, category.color, id, groupId],
-  );
-  // Two missing categories both resolve to the same stored Uncategorized assignment.
-  if (
-    changed.length === 1 &&
-    changed[0] === 'category' &&
-    existing?.sameCategory
-  )
-    return false;
-  let trashOrder: number | null | undefined = existing?.trashOrder;
-  if (!values.trashed) trashOrder = undefined;
-  else if (trashOrder == null) {
-    const [next] = await tx.all<{ trashOrder: number }>(
-      `SELECT ${NEXT_TRASH_ORDER} AS trashOrder`,
+  let wrote = false;
+  if (changed.length > 0) {
+    const category = await resolveExpenseCategory(tx, groupId, values.category);
+    const [existing] = await tx.all<{
+      trashOrder: number | null;
+      sameCategory: number;
+    }>(
+      `SELECT trashOrder, (categoryId = ? AND categoryName = ? AND categoryColor = ?) AS sameCategory
+       FROM expenses WHERE id = ? AND spaceId = ?`,
+      [category.id, category.name, category.color, id, groupId],
     );
-    trashOrder = next.trashOrder;
+    // Two missing categories both resolve to the same stored Uncategorized assignment.
+    wrote = !(
+      changed.length === 1 &&
+      changed[0] === 'category' &&
+      existing?.sameCategory
+    );
+    if (wrote) {
+      let trashOrder: number | null | undefined = existing?.trashOrder;
+      if (!values.trashed) trashOrder = undefined;
+      else if (trashOrder == null) {
+        const [next] = await tx.all<{ trashOrder: number }>(
+          `SELECT ${NEXT_TRASH_ORDER} AS trashOrder`,
+        );
+        trashOrder = next.trashOrder;
+      }
+      await writeExpenseRows(
+        tx,
+        {
+          id,
+          spaceId: groupId,
+          title: values.title,
+          date: values.date,
+          note: values.note ?? undefined,
+          category,
+          ...money,
+          trashOrder,
+        },
+        !!existing,
+        eventMs,
+      );
+      // A new expense stores its store unit's value, whenever that arrived (SYNC-390.2).
+      if (!existing) {
+        await writeStore(tx, id, store);
+        return true;
+      }
+    }
   }
-  await writeExpenseRows(
-    tx,
-    {
-      id,
-      spaceId: groupId,
-      title: values.title,
-      date: values.date,
-      note: values.note ?? undefined,
-      category,
-      ...money,
-      trashOrder,
-    },
-    !!existing,
-    eventMs,
-  );
-  return true;
+  const took = storeChanged && (await takeStore(tx, id, store, eventMs));
+  return took || wrote;
 }

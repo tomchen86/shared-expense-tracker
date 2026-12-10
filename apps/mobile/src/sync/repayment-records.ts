@@ -101,9 +101,9 @@ export async function writeMissingRepaymentUnits(
  * Once a sync's first download has run to its end and been applied, before its upload: writes
  * the events of writeMissingRepaymentUnits in one transaction (SYNC-427.1). Only then, since
  * the API may hold events of such a repayment, which the download has made its record.
- * `stopped` says that the download stopped before the last event the API has, for a key the
- * phone lacks; a ledger that waits for an update of the app stopped the same way. Then
- * nothing is written: an event the phone could not read may hold these units.
+ * `stopped` says that the download stopped before the last event the API has, at an event
+ * the phone could not read or for a key it lacks; a ledger that waits for an update of the
+ * app stopped the same way. Then nothing is written: such an event may hold these units.
  */
 export async function sendMissingRepaymentUnits(
   database: Database,

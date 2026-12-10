@@ -288,7 +288,7 @@ export interface Joining {
   alsoIn: (tx: SqlExecutor) => Promise<void>;
   /**
    * Runs in that transaction before the snapshot is taken in: deletes the copy of the
-   * group the phone holds, which the snapshot replaces (SHARING-289.4). A snapshot that
+   * group the phone holds, which the snapshot replaces (SHARING-289.6). A snapshot that
    * is then not taken in leaves the copy as it was.
    */
   replaces: (tx: SqlExecutor) => Promise<void>;

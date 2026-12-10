@@ -2,6 +2,7 @@ import { categoryMigrations } from '../categories/migrations';
 import { groupArchiveMigration, groupMigrations } from '../groups/migrations';
 import {
   expenseAllocationOrderMigration,
+  expenseAmountSplitMigration,
   expenseIndexMigration,
   expenseListFilterMigration,
   expenseListOrderMigration,
@@ -62,5 +63,6 @@ export const appMigrations: readonly string[] = [
   repaymentMigration,
   expenseStoreMigration,
   expenseSplitMigration,
+  expenseAmountSplitMigration,
   repaymentSyncMigration,
 ];

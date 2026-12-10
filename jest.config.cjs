@@ -22,6 +22,7 @@ module.exports = {
   coverageThreshold: {
     './packages/domain/src/ledger/money.ts': { branches: 100 },
     './packages/domain/src/ledger/percentage.ts': { branches: 100 },
+    './packages/domain/src/ledger/proportion.ts': { branches: 100 },
     // Measured using acceptance tests alone, so test:traced enforces these too.
     './packages/domain/src/crypto/index.ts': { branches: 100 },
     './packages/domain/src/groups/amounts.ts': { branches: 100 },
@@ -43,10 +44,10 @@ module.exports = {
     './apps/mobile/src/groups/groups-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/balances-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expenses.ts': { branches: 96.59 },
+    './apps/mobile/src/ledger/expenses.ts': { branches: 96.95 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98.52 },
-    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 94.36 },
+    './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98.82 },
+    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 95.1 },
     // An expense's store on the form and the details (LEDGER-252.2 to LEDGER-278.1).
     './apps/mobile/src/ledger/store-field.tsx': { branches: 97.91 },
     // What each payer of a group's expense pays, and the fields that take it (LEDGER-249.1
@@ -54,7 +55,7 @@ module.exports = {
     './apps/mobile/src/ledger/payer-amounts.ts': { branches: 100 },
     './apps/mobile/src/ledger/payer-fields.tsx': { branches: 100 },
     './apps/mobile/src/ledger/percentage-fields.tsx': { branches: 100 },
-    './apps/mobile/src/ledger/split.ts': { branches: 97.05 },
+    './apps/mobile/src/ledger/split.ts': { branches: 98.59 },
     './apps/mobile/src/ledger/use-payer-cursor.ts': { branches: 75 },
     './apps/mobile/src/ledger/use-expenses.ts': { branches: 97.43 },
     './apps/mobile/src/ledger/expense-screen.tsx': { branches: 100 },
@@ -84,9 +85,9 @@ module.exports = {
     // Offline sync: what writes a shared ledger's changes as events and applies the
     // events received, in the sync capability and in the capabilities whose tables it changes.
     './apps/mobile/src/sync/apply.ts': { branches: 100 },
-    './apps/mobile/src/sync/index.ts': { branches: 75 },
+    './apps/mobile/src/sync/index.ts': { branches: 83.33 },
     './apps/mobile/src/sync/positions.ts': { branches: 75 },
-    './apps/mobile/src/sync/records.ts': { branches: 97.95 },
+    './apps/mobile/src/sync/records.ts': { branches: 98.07 },
     './apps/mobile/src/sync/use-synced-focus-effect.ts': { branches: 100 },
     // The mark of an expense whose money another phone replaced (ADR-0029): what keeps the
     // phone's own money change and raises the mark, what settles it, and what shows it.
@@ -108,7 +109,11 @@ module.exports = {
     './apps/mobile/src/sync/notices.ts': { branches: 100 },
     './apps/mobile/src/sync/transport.ts': { branches: 100 },
     './apps/mobile/src/sync/migrations.ts': { branches: 100 },
-    './apps/mobile/src/sync/stamps.ts': { branches: 96.55 },
+    './apps/mobile/src/sync/stamps.ts': { branches: 96.96 },
+    // Stores the app before #314 left unsent (SYNC-411.1). No acceptance test loses the ledger
+    // mid-sync, leaves an expense with no record, or keeps an earlier stamp for the store the
+    // record already holds.
+    './apps/mobile/src/sync/kept-stores.ts': { branches: 87.5 },
     './apps/mobile/src/sync/use-sync-notices.ts': { branches: 87.5 },
     './apps/mobile/src/sync/use-sync-triggers.ts': { branches: 100 },
     // No acceptance test decodes a character that is cut short; utf8.test.ts reaches every branch.
@@ -178,7 +183,7 @@ module.exports = {
     // A phone's own event that no phone applies (ADR-0043): what keeps the result of what
     // it has received, takes the refused event back and keeps the notices, and the sheet
     // that lists them. No acceptance test dismisses a notice that is gone already.
-    './apps/mobile/src/sync/undo-refused.ts': { branches: 93.75 },
+    './apps/mobile/src/sync/undo-refused.ts': { branches: 93.84 },
     './apps/mobile/src/sync/unapplied.ts': { branches: 50 },
     './apps/mobile/src/groups/unapplied-screen.tsx': { branches: 95.78 },
     // Taking a device out of a group (ADR-0041, ADR-0042): the API's rotation, leave and

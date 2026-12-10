@@ -101,7 +101,9 @@ function describe(
   }
 
   const units = 'units' in event ? event.units : undefined;
-  const added = units && Object.keys(units).length === 6;
+  // The six units of an expense's first event, with or without its store (LEDGER-230.5).
+  const added =
+    units && Object.keys(units).filter((name) => name !== 'store').length === 6;
   if (!added && change.currentName) lines.push('EXPENSE', change.currentName);
   if (units) {
     lines.push('YOU ENTERED');
@@ -114,8 +116,9 @@ function describe(
       );
     if (units.date) lines.push(formatExpenseDate(units.date.value, locale));
     if (units.category) lines.push(units.category.value.name);
+    if (units.store) lines.push(units.store.value?.name ?? 'No store');
     if (units.note) lines.push(units.note.value ?? 'No note');
-    // A shared ledger's expense goes to its group's Deleted Expenses, not to Trash (LEDGER-230.4).
+    // A shared ledger's expense goes to its group's Deleted Expenses, not to Trash (LEDGER-230.5).
     if (units.trashed && !added)
       lines.push(units.trashed.value ? 'Deleted' : 'Restored');
   }

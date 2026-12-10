@@ -10,6 +10,7 @@ import {
   type SyncRecord,
   type SyncRecordType,
   type SyncStamp,
+  type SyncStore,
   type SyncUnits,
 } from '@shared-expense/domain';
 import type { Expense } from '../ledger/expenses';
@@ -201,8 +202,9 @@ export type UnitBaseline<Values = Record<string, unknown>> = {
 
 /**
  * An expense's units as its stored row and its form hold them: the six without the store,
- * the money without its split. A change to the others alone is no change to the stored
- * expense, and none the form made (SYNC-390.1, SYNC-391.1, SYNC-392.1).
+ * which goes on its own (SYNC-23.4, SYNC-390.2), the money without its split. A change to
+ * the split alone is no change to the stored expense, and none the form made (SYNC-391.1,
+ * SYNC-392.1).
  */
 export function storedExpenseUnits(
   units: UnitBaseline<SyncUnits['expense']>,
@@ -229,7 +231,7 @@ export function unstampedExpenseUnits(
  * The units among `values` whose value differs from the one in `stored`, each with the
  * stamp it has there as its base, and with no base where `stored` has none. `stored` is
  * what the record holds, or what it held when the form that made the change opened
- * (SYNC-23.3).
+ * (SYNC-23.4).
  */
 export function changedUnits(values: object, stored: UnitBaseline) {
   const changes: Record<string, { value: unknown; base?: SyncStamp }> = {};
@@ -298,16 +300,6 @@ async function nextStamp(tx: SqlExecutor, group: SharedGroup) {
 }
 
 /**
- * Takes a stamp for a change to `group` that writes no event, as a save that changes only
- * an expense's store (SYNC-23.3): the phone's next event has the stamp after it.
- */
-export async function takeStamp(tx: SqlExecutor, group: SharedGroup) {
-  const stamp = await nextStamp(tx, group);
-  await saveLatestStamp(tx, stamp);
-  return stamp;
-}
-
-/**
  * Stamps, checks, measures and stores one event of this phone, with the record it changes.
  * Resolves with the event's stamp.
  */
@@ -318,8 +310,10 @@ async function writeEvent(
   change: { type: SyncRecordType; id: string } & (
     { units: object } | { deleted: true }
   ),
+  /** The stamp the event keeps, when it is not the phone's next one (SYNC-411.1). */
+  at?: SyncStamp,
 ) {
-  const stamp = await nextStamp(tx, group);
+  const stamp = at ?? (await nextStamp(tx, group));
   const verdict = checkSyncEvent({ version: 1, stamp, ...change }, null);
   if (verdict.status !== 'valid') throw new Error('Invalid local sync event');
   const { event } = verdict;
@@ -350,7 +344,10 @@ async function writeEvent(
     'INSERT INTO sync_outbox (id, groupId, content) VALUES (?, ?, ?)',
     [await createUuid(tx), group.groupId, content],
   );
-  await saveLatestStamp(tx, stamp);
+  // A kept stamp can be earlier than the latest the phone has seen (SYNC-15.1).
+  const seen = at && (await latestStamp(tx));
+  if (!seen || compareSyncStamps(stamp, seen) > 0)
+    await saveLatestStamp(tx, stamp);
   for (const listener of unsentListeners) {
     try {
       listener(group.groupId, lastInsertRowId, change.type);
@@ -366,7 +363,7 @@ async function writeEvent(
  * `values` that changed, or nothing when none did. Called inside the transaction that
  * writes the capability's own rows (SYNC-21.1). A change made in a form gives `opened`,
  * the units the record held when the form opened: the event then holds what differs from
- * those, based on their stamps, whatever the record holds now (SYNC-23.3). Resolves with
+ * those, based on their stamps, whatever the record holds now (SYNC-23.4). Resolves with
  * the stamp of the event it wrote, if it wrote one.
  */
 export async function writeLocalChange<T extends SyncRecordType>(
@@ -381,6 +378,28 @@ export async function writeLocalChange<T extends SyncRecordType>(
   const units = changedUnits(values, opened ?? previous?.record.units ?? {});
   if (Object.keys(units).length === 0) return undefined;
   return writeEvent(tx, group, previous, { type, id, units });
+}
+
+/**
+ * Writes the event that gives the expense `store`, or no store, with no base: at `at`, or
+ * at the phone's next stamp (SYNC-411.1). Rejects with `SyncEventTooLargeError`, having
+ * written nothing, when the event is too large.
+ */
+export async function writeStoreEvent(
+  tx: SqlExecutor,
+  group: SharedGroup,
+  id: string,
+  store: SyncStore,
+  at?: SyncStamp,
+) {
+  const previous = await readSyncRecord(tx, group.groupId, 'expense', id);
+  await writeEvent(
+    tx,
+    group,
+    previous,
+    { type: 'expense', id, units: { store: { value: store } } },
+    at,
+  );
 }
 
 /**

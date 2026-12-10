@@ -27,7 +27,12 @@ import {
 } from './use-expense-form';
 import { PayerFields } from './payer-fields';
 import { PercentageFields } from './percentage-fields';
-import { WAY_NAMES, type SplitWay } from './split';
+import {
+  LEFT_OVER_NAMES,
+  WAY_NAMES,
+  type LeftOverWay,
+  type SplitWay,
+} from './split';
 import { usePayerCursor } from './use-payer-cursor';
 import { fontSizes } from '../ui/sizes';
 
@@ -282,6 +287,9 @@ function SplitSection({
     wayName,
     sharers,
     percentageNotice,
+    amountSharers,
+    amountNotice,
+    leftOver,
     groupLocked,
     financialLocked,
     memberName,
@@ -292,14 +300,20 @@ function SplitSection({
     toggleParticipant,
     chooseWay,
     changePercentage,
+    changeAmount,
+    chooseLeftOver,
+    toggleLeftOverSharer,
+    changeLeftOverPercentage,
   },
 }: {
   editor: ExpenseFormEditor;
 }) {
   const colors = useThemeColors();
   const cursor = usePayerCursor();
-  // The same for a percentage field across Split Between (LEDGER-100.3).
-  const percentageCursor = usePayerCursor();
+  // The same across Split Between for a percentage field (LEDGER-100.3), a sharer's amount
+  // field and a field for a percentage of what is left over (LEDGER-297.1).
+  const sharerCursors = [usePayerCursor(), usePayerCursor(), usePayerCursor()];
+  const [percentageCursor, amountCursor, leftOverCursor] = sharerCursors;
   const splitCount = form.participants.length;
   const memberOptions = members.map((member) => ({
     id: member.id,
@@ -362,13 +376,18 @@ function SplitSection({
               {payers.length > 1 && (
                 <PayerFields
                   payers={payers}
+                  suffix="paid"
                   notice={paidNotice}
                   disabled={saving || financialLocked}
                   cursor={cursor}
                   onChange={changePaid}
                 />
               )}
-              <View onTouchStart={percentageCursor.opening}>
+              <View
+                onTouchStart={() =>
+                  sharerCursors.forEach((fields) => fields.opening())
+                }
+              >
                 <MenuField
                   multiple
                   title="Split Between"
@@ -386,7 +405,7 @@ function SplitSection({
                   options={memberOptions}
                   selected={form.participants}
                   onSelect={(id) => {
-                    percentageCursor.pressing();
+                    sharerCursors.forEach((fields) => fields.pressing());
                     toggleParticipant(id);
                   }}
                 />
@@ -403,11 +422,57 @@ function SplitSection({
               {way === 'percentage' && (
                 <PercentageFields
                   sharers={sharers}
+                  suffix="percentage"
                   notice={percentageNotice}
                   disabled={saving || financialLocked}
                   cursor={percentageCursor}
                   onChange={changePercentage}
                 />
+              )}
+              {way === 'amount' && (
+                <PayerFields
+                  payers={amountSharers}
+                  suffix="amount"
+                  notice={amountNotice}
+                  disabled={saving || financialLocked}
+                  cursor={amountCursor}
+                  onChange={changeAmount}
+                />
+              )}
+              {way === 'amount' && leftOver && (
+                <>
+                  <MenuField
+                    title="Left Over"
+                    label={leftOver.label}
+                    value={leftOver.value}
+                    disabled={saving || financialLocked}
+                    options={LEFT_OVERS}
+                    selected={[leftOver.way]}
+                    onSelect={(id) => chooseLeftOver(id as LeftOverWay)}
+                  />
+                  {leftOver.way === 'equally' && (
+                    <MenuField
+                      multiple
+                      title="Shared Between"
+                      label="Between"
+                      value={leftOver.betweenValue}
+                      disabled={saving || financialLocked}
+                      options={leftOver.sharers}
+                      selected={leftOver.between}
+                      onSelect={toggleLeftOverSharer}
+                    />
+                  )}
+                  {leftOver.way === 'percentage' && (
+                    <PercentageFields
+                      sharers={leftOver.sharers}
+                      suffix="percentage of left over"
+                      notice={leftOver.notice}
+                      disabled={saving || financialLocked}
+                      cursor={leftOverCursor}
+                      onChange={changeLeftOverPercentage}
+                    />
+                  )}
+                </>
               )}
             </>
           )}
@@ -417,11 +482,12 @@ function SplitSection({
   );
 }
 
-/** The Split list, in its order (LEDGER-282.1). */
-const WAYS = (Object.keys(WAY_NAMES) as SplitWay[]).map((id) => ({
-  id,
-  name: WAY_NAMES[id],
-}));
+/** The rows of a list of ways, in the order of their names. */
+const rowsOf = (names: Record<string, string>) =>
+  Object.entries(names).map(([id, name]) => ({ id, name }));
+/** The Split list (LEDGER-282.2) and the Left Over list (LEDGER-293.1). */
+const WAYS = rowsOf(WAY_NAMES);
+const LEFT_OVERS = rowsOf(LEFT_OVER_NAMES);
 
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 40 },

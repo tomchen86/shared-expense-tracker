@@ -184,7 +184,7 @@ const STORES_AGAINST_THE_RULES: [string, string][] = [
 ];
 
 test.each(STORES_AGAINST_THE_RULES)(
-  '[BACKUP-16.5] writes nothing and says the file cannot be used for %s',
+  '[BACKUP-16.6] writes nothing and says the file cannot be used for %s',
   async (_what, sql) => {
     const { file } = await taylorsExport();
     const app = await startWithSamsData();
@@ -224,7 +224,7 @@ test.each([
     'a store with a name, an address and a location',
     `UPDATE expenses SET storeName = 'Starbucks', storeAddress = '${TAIPEI_101_ADDRESS}', storeLatitude = 25.033964, storeLongitude = 121.564468 WHERE ${COFFEE_RUN}`,
   ],
-])('[BACKUP-16.5] asks to replace for a file with %s', async (_what, sql) => {
+])('[BACKUP-16.6] asks to replace for a file with %s', async (_what, sql) => {
   const { file } = await taylorsExport();
   await startWithSamsData();
 

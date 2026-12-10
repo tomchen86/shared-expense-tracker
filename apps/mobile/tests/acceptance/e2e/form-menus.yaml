@@ -107,6 +107,7 @@ name: "[LEDGER-100.3] The form's lists are system menus, one choice closes the c
 - assertVisible:
     text: Equally
     selected: true
+- assertVisible: By amount
 - takeScreenshot: split-menu
 - tapOn: By percentage
 - waitForAnimationToEnd

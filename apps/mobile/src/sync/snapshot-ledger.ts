@@ -142,7 +142,7 @@ function byCreation(
 
 /**
  * New rows get their creation order and their trash order from two independent stamps,
- * expenses and repayments alike (SYNC-125.3, SYNC-389.3).
+ * expenses and repayments alike (SYNC-125.4, SYNC-389.3).
  */
 async function applyExpensesAndRepayments(
   tx: SqlExecutor,
@@ -184,14 +184,14 @@ async function applyExpensesAndRepayments(
   await orderImportedTrash(tx, groupId, before.last);
 }
 
-/** An expense's store does not count: it is no change to the stored expense (SYNC-125.3). */
+/** The latest of the record's stamps, an expense's store unit's too (SYNC-125.4). */
 function lastChangeMs(record: SyncRecord) {
   return (
     record.deleted?.ms ??
     Math.max(
-      ...Object.entries(record.units)
-        .filter(([name]) => name !== 'store')
-        .map(([, unit]) => unit.stamp.ms),
+      ...Object.values<{ stamp: { ms: number } }>(record.units).map(
+        (unit) => unit.stamp.ms,
+      ),
     )
   );
 }

@@ -123,9 +123,9 @@ export const repaymentMigration = `
 `;
 
 /**
- * An expense's store (LEDGER-252.2): a name, which may have an address and a location, and for
- * a shared ledger's expense the stamp of the last save that changed the store, as JSON
- * (LEDGER-265.1). An expense from before this has none.
+ * An expense's store (LEDGER-252.2): a name, which may have an address and a location, and
+ * the stamp the app before stores synced kept, as JSON, for a shared ledger's store it did
+ * not send (SYNC-411.1). An expense from before this has none.
  */
 export const expenseStoreMigration = `
   ALTER TABLE expenses ADD COLUMN storeName TEXT
@@ -141,7 +141,7 @@ export const expenseStoreMigration = `
 `;
 
 /**
- * How a group's expense was split, which only this phone keeps (LEDGER-287.1): the way, and
+ * How a group's expense was split, which only this phone keeps (LEDGER-287.2): the way, and
  * for a split by percentage each sharer's percentage. An expense with no row has no stored way.
  * Neither table has a rowid, so each is one page while empty: a new table makes every export
  * file larger, and the file of SHARING-381.1's phone has to stay within one chunk of a move.
@@ -155,6 +155,33 @@ export const expenseSplitMigration = `
     expenseId TEXT NOT NULL REFERENCES expense_splits(expenseId) ON DELETE CASCADE,
     participant TEXT NOT NULL,
     percentage INTEGER NOT NULL CHECK (typeof(percentage) = 'integer' AND percentage BETWEEN 0 AND 100),
+    PRIMARY KEY (expenseId, participant)
+  ) WITHOUT ROWID;
+`;
+
+/**
+ * What the phone keeps with a split By amount (LEDGER-287.2), which an expense has while it has
+ * a row in the first table: how what is left over is split, each sharer's amount above 0, and
+ * the people of what is left over: under 'equally' the ones who share it, with no row when
+ * every sharer does, and under 'percentage' each sharer with their percentage. The way column
+ * of expense_splits cannot take a third way without rebuilding that table, so these stand
+ * beside it: an expense has a row there or here. Without rowids, as expense_splits is.
+ */
+export const expenseAmountSplitMigration = `
+  CREATE TABLE expense_splits_by_amount (
+    expenseId TEXT PRIMARY KEY NOT NULL REFERENCES expenses(id) ON DELETE CASCADE,
+    leftOver TEXT NOT NULL CHECK (leftOver IN ('equally', 'percentage', 'proportion'))
+  ) WITHOUT ROWID;
+  CREATE TABLE expense_split_amounts (
+    expenseId TEXT NOT NULL REFERENCES expense_splits_by_amount(expenseId) ON DELETE CASCADE,
+    participant TEXT NOT NULL,
+    amountMinor INTEGER NOT NULL CHECK (typeof(amountMinor) = 'integer' AND amountMinor BETWEEN 1 AND 999999999999),
+    PRIMARY KEY (expenseId, participant)
+  ) WITHOUT ROWID;
+  CREATE TABLE expense_left_over_people (
+    expenseId TEXT NOT NULL REFERENCES expense_splits_by_amount(expenseId) ON DELETE CASCADE,
+    participant TEXT NOT NULL,
+    percentage INTEGER CHECK (percentage IS NULL OR (typeof(percentage) = 'integer' AND percentage BETWEEN 0 AND 100)),
     PRIMARY KEY (expenseId, participant)
   ) WITHOUT ROWID;
 `;

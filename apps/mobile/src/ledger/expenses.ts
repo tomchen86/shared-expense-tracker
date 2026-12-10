@@ -1,6 +1,9 @@
 import {
+  isStamp,
   type Share,
   type SyncRecord,
+  type SyncStamp,
+  type SyncStore,
   type SyncUnits,
 } from '@shared-expense/domain';
 import {
@@ -19,7 +22,6 @@ import {
   storedExpenseUnits,
   readSyncRecord,
   sharedGroup,
-  takeStamp,
   writeLocalChange,
   type SharedGroup,
   type UnitBaseline,
@@ -29,10 +31,10 @@ import { revealPlacedExpense } from './list-filter-storage';
 import { paysInFull } from './payer-amounts';
 import {
   SPLIT_COLUMNS,
+  deleteSplit,
   expenseSplit,
   sameShares,
   splitShares,
-  wayOf,
   writeSplit,
   type ExpenseSplit,
   type SplitBy,
@@ -48,7 +50,51 @@ export interface Store {
   longitude: number | null;
 }
 
-const NO_STORE = { name: null, address: null, latitude: null, longitude: null };
+/** The value of an expense's store unit (SYNC-22.2): only the four fields, or null. */
+export const syncStore = (store?: Store | null): SyncStore =>
+  store
+    ? {
+        name: store.name,
+        address: store.address,
+        latitude: store.latitude,
+        longitude: store.longitude,
+      }
+    : null;
+
+/** Writes the expense's store, or no store, with any `more` assignments of its row. */
+export async function writeStore(
+  transaction: SqlExecutor,
+  id: string,
+  store: Store | null,
+  more?: string,
+) {
+  const value = syncStore(store);
+  await transaction.run(
+    `UPDATE expenses SET storeName = ?, storeAddress = ?, storeLatitude = ?, storeLongitude = ?
+     ${more ? `, ${more}` : ''} WHERE id = ?`,
+    [
+      value?.name ?? null,
+      value?.address ?? null,
+      value?.latitude ?? null,
+      value?.longitude ?? null,
+      id,
+    ],
+  );
+}
+
+/**
+ * The stamp the app that did not sync stores kept for the expense's store, or undefined
+ * when it kept none or what it kept is no stamp (SYNC-411.1).
+ */
+export function keptStoreStamp(text: string | null): SyncStamp | undefined {
+  if (text === null) return undefined;
+  try {
+    const stamp: unknown = JSON.parse(text);
+    return isStamp(stamp) ? stamp : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** Whether the two are one store, or neither is a store (LEDGER-261.1). */
 export const sameStore = (one?: Store, other?: Store) =>
@@ -184,9 +230,9 @@ export async function readExpense(
 }
 
 /**
- * The expense as Edit Expense opens with it, the way it has (LEDGER-287.1) and, for a shared
+ * The expense as Edit Expense opens with it, the way it has (LEDGER-287.2) and, for a shared
  * ledger's expense, the units its record holds then. One statement reads them all, so no
- * event is applied between them: a save bases on these stamps (SYNC-23.3).
+ * event is applied between them: a save bases on these stamps (SYNC-23.4).
  */
 export async function readExpenseToEdit(
   database: SqlExecutor,
@@ -196,7 +242,7 @@ export async function readExpenseToEdit(
       expense: Expense;
       units?: ExpenseUnits;
       split?: ExpenseSplit;
-      /** `moneyReplacements` of the expense as this read found its money (LEDGER-56.5). */
+      /** `moneyReplacements` of the expense as this read found its money (LEDGER-56.6). */
       replaced: number;
     }
   | undefined
@@ -234,7 +280,7 @@ export interface CardSelection {
   where: string;
   parameters: readonly SqlValue[];
   orderBy?: string;
-  /** Also read the way each expense has (LEDGER-287.1), which the details show. */
+  /** Also read the way each expense has (LEDGER-287.2), which the details show. */
   split?: boolean;
 }
 
@@ -442,7 +488,7 @@ export class ReadOnlyCopyError extends Error {}
 
 // How often each expense's money unit took another value than the one its form saved,
 // since the app started: a form reads it when it opens and again when it saves
-// (LEDGER-56.5). ponytail: in memory, one number per replaced expense; a form does not
+// (LEDGER-56.6). ponytail: in memory, one number per replaced expense; a form does not
 // outlive the app either.
 const replacements = new Map<string, number>();
 export const moneyReplacements = (expenseId: string) =>
@@ -454,15 +500,13 @@ export const moneyReplacements = (expenseId: string) =>
  */
 export async function forgetWay(transaction: SqlExecutor, expenseId: string) {
   replacements.set(expenseId, moneyReplacements(expenseId) + 1);
-  await transaction.run('DELETE FROM expense_splits WHERE expenseId = ?', [
-    expenseId,
-  ]);
+  await deleteSplit(transaction, expenseId);
 }
 
 /**
  * Write the expense and its ordered allocations, keeping an existing expense's rowid. The way
  * the phone stores for an existing expense goes when this gives its money another value
- * (LEDGER-288.2); a save by the form stores its own way afterwards (LEDGER-56.5).
+ * (LEDGER-288.2); a save by the form stores its own way afterwards (LEDGER-56.6).
  */
 export async function writeExpenseRows(
   transaction: SqlExecutor,
@@ -524,7 +568,7 @@ export async function writeExpenseRows(
  * Save the expense and its ordered allocations together, or leave all of them unchanged.
  * An edit of a shared ledger's expense saves only the units that differ from `opened`,
  * the values and any stamps its form opened with, and leaves the others as they are
- * stored, whatever was applied meanwhile (SYNC-23.3). Without `opened`, the edit is taken
+ * stored, whatever was applied meanwhile (SYNC-23.4). Without `opened`, the edit is taken
  * as made on what the record holds now.
  */
 export async function saveExpense(
@@ -591,7 +635,7 @@ export async function saveExpense(
       );
       const locked =
         existing?.spaceId === spaceId &&
-        // A stored payment of 0 makes nobody a payer (LEDGER-55.3, LEDGER-60.3).
+        // A stored payment of 0 makes nobody a payer (LEDGER-55.4, LEDGER-60.4).
         [
           ...existing.payments.filter((payment) => payment.amountMinor !== 0),
           ...existing.shares,
@@ -647,7 +691,7 @@ export async function saveExpense(
     };
     const units: Partial<SyncUnits['expense']> = expenseSyncValues(expense);
     // Whether the stored money is this save's, or was never replaced while the form was
-    // open: not even by a value that came back to the opened one (LEDGER-56.5).
+    // open: not even by a value that came back to the opened one (LEDGER-56.6).
     let ownMoney = true;
     if (existing && since) {
       // Not changed on the form: whether the expense is in the trash, the category it left
@@ -659,7 +703,7 @@ export async function saveExpense(
         // A stored payment of 0 is no payer on the form. When the form's money differs
         // from the stored money only in those, it has not changed, and the stored money
         // stays; once anything else of it changed, the payments are written without
-        // them, on the phone and in the event alike (LEDGER-56.5).
+        // them, on the phone and in the event alike (LEDGER-56.6).
         const stored = { ...units.money!, payments: before!.payments };
         if (
           sameShares(
@@ -713,45 +757,45 @@ export async function saveExpense(
     )
       throw new Error('Member not found');
     await writeExpenseRows(transaction, expense, !!existing);
-    // The form's way, when the shares now stored are the ones it gave (LEDGER-56.5): not
+    // The form's way, when the shares now stored are the ones it gave (LEDGER-56.6): not
     // while the form had none, nor while the stored money was replaced since the form
     // opened and this save left it as it was, even with the same shares (LEDGER-288.2).
-    const way = split && wayOf(split);
+    const hasWay = split && !('shares' in split);
     if (
-      way &&
+      hasWay &&
       ownMoney &&
       allocations &&
       sameShares(expense.shares, allocations)
     )
-      await writeSplit(transaction, id, way, split);
-    const written =
-      shared &&
-      (await writeLocalChange(
+      await writeSplit(transaction, id, split);
+    // The store is a unit of its own (SYNC-22.2, SYNC-23.4). An edit writes the form's store
+    // when it differs from the one the expense had when the form opened, based on the stamp
+    // the record's unit had then; an expense new to the ledger carries the store it holds.
+    let baseline = since;
+    if (shared && since) {
+      if (input.store !== undefined) {
+        units.store = syncStore(input.store);
+        baseline = {
+          ...since,
+          store: { value: syncStore(before?.store), stamp: since.store?.stamp },
+        };
+      }
+    } else if (shared) {
+      const store = input.store === undefined ? existing?.store : input.store;
+      if (store) units.store = syncStore(store);
+    }
+    if (shared)
+      await writeLocalChange(
         transaction,
         shared,
         'expense',
         id,
         units,
-        since,
-      ));
-    if (input.store !== undefined) {
-      // A shared ledger's store stays on this phone, with the stamp of the save that changed
-      // it: the event's, or one taken for a save that wrote none (LEDGER-265.1, SYNC-23.3).
-      const stamp =
-        shared && (written ?? (await takeStamp(transaction, shared)));
-      const { name, address, latitude, longitude } = input.store ?? NO_STORE;
-      await transaction.run(
-        `UPDATE expenses SET storeName = ?, storeAddress = ?, storeLatitude = ?, storeLongitude = ?,
-         storeStamp = COALESCE(?, storeStamp) WHERE id = ?`,
-        [
-          name,
-          address,
-          latitude,
-          longitude,
-          stamp ? JSON.stringify(stamp) : null,
-          id,
-        ],
+        baseline,
       );
+    if (input.store !== undefined) {
+      // A save that writes the store keeps no stamp for it (SYNC-411.1).
+      await writeStore(transaction, id, input.store, 'storeStamp = NULL');
     }
     if (!existing) await revealPlacedExpense(transaction, expense);
     return id;
