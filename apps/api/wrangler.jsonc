@@ -43,7 +43,8 @@
   // while its Worker has none.
   // Each Worker's requests run next to its own Neon database, rather than next to the
   // phone, because a request makes its database round trips one after another; a database
-  // that moves takes its hint along (ADR-0062). The cron and the rooms are not placed.
+  // that moves takes its hint along (ADR-0062). The cron is not placed; the rooms are not
+  // either, but new ones start near the placed Worker and stay there.
   "env": {
     "staging": {
       "placement": { "region": "aws:ap-southeast-1" },
