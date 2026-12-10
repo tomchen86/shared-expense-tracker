@@ -2,6 +2,8 @@ import {
   compareSyncStamps,
   currencyDecimals,
   isLocalDate,
+  isSyncId,
+  syncUnitIds,
 } from '@shared-expense/domain';
 import { appMigrations } from '../shell';
 import {
@@ -159,6 +161,38 @@ const BROKEN_RULES = `
         typeof(payer) <> 'text' OR payer = '' OR typeof(receiver) <> 'text' OR receiver = '')`;
 
 /**
+ * What the shared ledgers' records hold, and the received results kept beside them
+ * (SYNC-351.1), each as `{"record": …}`. The ID is in hex: on iOS a text is read up to
+ * its first NUL (ADR-0061).
+ */
+const STORED_RECORDS = `
+  SELECT type, hex(id) AS id, '{"record":' || record || '}' AS state FROM sync_records
+  UNION ALL
+  SELECT type, hex(id), state FROM sync_received WHERE state IS NOT NULL`;
+
+/** One or more visible ASCII characters, U+0021 to U+007E, as SQLite's `hex` writes them. */
+const VISIBLE_ASCII_IN_HEX = /^(?:2[1-9A-F]|[3-6][0-9A-F]|7[0-9A-E])+$/;
+
+/**
+ * The IDs in a stored record: its own, and those its units' values hold. What is no
+ * record of the app's holds none from where it differs, and no rule here is about it.
+ */
+function idsIn(type: string, state: string): unknown[] {
+  const ids: unknown[] = [];
+  try {
+    const { record } = JSON.parse(state) as {
+      record: { id: unknown; units: Record<string, { value: unknown }> };
+    };
+    ids.push(record.id);
+    for (const [name, unit] of Object.entries(record.units))
+      ids.push(...syncUnitIds(type, name, unit.value));
+  } catch {
+    // Not JSON, or of another shape.
+  }
+  return ids;
+}
+
+/**
  * Whether the phone holds the group key of its own key epoch for the ledger and lacks the
  * one of the epoch the file records: the file is from an earlier time in the group, whose
  * keys went when the ledger became a copy (BACKUP-28.1). A secure store that cannot be
@@ -281,6 +315,16 @@ export async function readExportFile(
       'SELECT name FROM expense_split_items WHERE name IS NOT NULL',
     );
     check(names.every(({ name }) => name.trim() !== ''));
+    // No phone stores a record with an ID that no event or snapshot may hold (BACKUP-48.1).
+    const stored = await file.all<{ type: string; id: string; state: string }>(
+      STORED_RECORDS,
+    );
+    check(
+      stored.every(
+        ({ type, id, state }) =>
+          VISIBLE_ASCII_IN_HEX.test(id) && idsIn(type, state).every(isSyncId),
+      ),
+    );
     const used = await file.all<{ currency: string; date: string }>(
       'SELECT currency, date FROM expenses UNION SELECT currency, date FROM repayments',
     );

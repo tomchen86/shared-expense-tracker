@@ -456,7 +456,7 @@ function isAllocations(value: unknown): boolean {
   for (const share of value) {
     if (
       !hasFields(share, ['participant', 'amountMinor']) ||
-      !isSyncId(share.participant) ||
+      !isNonemptyString(share.participant) ||
       !isAmount(share.amountMinor) ||
       participants.has(share.participant)
     ) {
@@ -526,7 +526,7 @@ function isSplit(value: unknown): boolean {
     return false;
   }
   // A loop, which reads an empty slot too: as JSON it is a null.
-  for (const person of people) if (!isSyncId(person)) return false;
+  for (const person of people) if (!isNonemptyString(person)) return false;
   for (const row of rows) {
     if (
       !hasFields(row, ['amountMinor', 'participants', 'name']) ||
@@ -588,8 +588,8 @@ function isRepaymentMoney(value: unknown): boolean {
     isAmount(value.amountMinor) &&
     value.amountMinor > 0 &&
     typeof value.currency === 'string' &&
-    isSyncId(value.payer) &&
-    isSyncId(value.receiver) &&
+    isNonemptyString(value.payer) &&
+    isNonemptyString(value.receiver) &&
     value.payer !== value.receiver
   );
 }
@@ -627,7 +627,7 @@ const unitValidators: {
     note: (value) => value === null || isNonemptyString(value),
     category: (value) =>
       hasFields(value, ['id', 'name', 'color']) &&
-      isSyncId(value.id) &&
+      isNonemptyString(value.id) &&
       isNonemptyString(value.name) &&
       isColor(value.color),
     money: isMoney,
@@ -656,8 +656,8 @@ const unitValidators: {
     member: (value) =>
       value === null ||
       (hasFields(value, ['memberId', 'userId', 'boxKey']) &&
-        isSyncId(value.memberId) &&
-        isSyncId(value.userId) &&
+        isNonemptyString(value.memberId) &&
+        isNonemptyString(value.userId) &&
         typeof value.boxKey === 'string' &&
         /^[0-9a-f]{64}$/.test(value.boxKey)),
   },
@@ -665,10 +665,58 @@ const unitValidators: {
     expenses: (value) =>
       Array.isArray(value) &&
       value.length === 2 &&
-      isSyncId(value[0]) &&
-      isSyncId(value[1]) &&
+      isNonemptyString(value[0]) &&
+      isNonemptyString(value[1]) &&
       value[0] !== value[1],
   },
+};
+
+const fieldOf = (value: unknown, field: string): unknown =>
+  isObject(value) ? value[field] : undefined;
+const listOf = (value: unknown): unknown[] =>
+  Array.isArray(value) ? [...value] : [];
+const participantsOf = (list: unknown): unknown[] =>
+  listOf(list).map((entry) => fieldOf(entry, 'participant'));
+
+/**
+ * Where a unit's value holds IDs (SYNC-451.1). Each reads a value of any shape, and finds
+ * no ID where the shape is another: what an export file stores may be anything.
+ */
+const unitIds: {
+  [T in SyncRecordType]: Record<string, (value: unknown) => unknown[]>;
+} = {
+  expense: {
+    category: (value) => [fieldOf(value, 'id')],
+    money: (value) => {
+      const split = fieldOf(value, 'split');
+      const rest = fieldOf(split, 'rest');
+      return [
+        ...participantsOf(fieldOf(value, 'payments')),
+        ...participantsOf(fieldOf(value, 'shares')),
+        ...listOf(fieldOf(split, 'participants')),
+        ...listOf(fieldOf(split, 'rows')).flatMap((row) =>
+          listOf(fieldOf(row, 'participants')),
+        ),
+        ...listOf(fieldOf(rest, 'participants')),
+        ...participantsOf(fieldOf(rest, 'percentages')),
+      ];
+    },
+  },
+  repayment: {
+    money: (value) => [fieldOf(value, 'payer'), fieldOf(value, 'receiver')],
+  },
+  category: {},
+  group: {},
+  member: {},
+  invite: {},
+  device: {
+    // An entry that represents no one names no one.
+    member: (value) =>
+      value === null
+        ? []
+        : [fieldOf(value, 'memberId'), fieldOf(value, 'userId')],
+  },
+  distinct: { expenses: listOf },
 };
 
 export function isRecordType(type: unknown): type is SyncRecordType {
@@ -702,7 +750,24 @@ export function isSyncUnitValue(
 ): boolean {
   const validators: Record<string, (value: unknown) => boolean> =
     unitValidators[type];
-  return Object.hasOwn(validators, name) && validators[name](value);
+  return (
+    Object.hasOwn(validators, name) &&
+    validators[name](value) &&
+    syncUnitIds(type, name, value).every(isSyncId)
+  );
+}
+
+/**
+ * The IDs that the value of a record's unit holds, each of which is to be one that
+ * `isSyncId` allows (SYNC-451.1): none for a kind or a unit that holds no ID.
+ */
+export function syncUnitIds(
+  type: string,
+  name: string,
+  value: unknown,
+): unknown[] {
+  if (!isRecordType(type) || !Object.hasOwn(unitIds[type], name)) return [];
+  return unitIds[type][name](value);
 }
 
 /**
