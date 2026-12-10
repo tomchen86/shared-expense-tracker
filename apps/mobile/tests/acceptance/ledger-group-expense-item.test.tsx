@@ -939,7 +939,7 @@ test("[LEDGER-293.2] [LEDGER-295.1] lists the three ways for what By item leaves
   expect(hasRow('Between')).toBe(false);
 });
 
-test('[LEDGER-296.1] says what the percentages of what By item leaves over add up to while they fall short, and disables Add', async () => {
+test('[LEDGER-296.2] says what the percentages of what By item leaves over add up to while they fall short, and disables Add', async () => {
   await newByItemBetween([YOU, 'Casey'], { amount: '20' });
   await chooseLeftOver('By percentage');
 
@@ -954,7 +954,7 @@ test('[LEDGER-296.1] says what the percentages of what By item leaves over add u
   expect(formButton('Add').disabled).toBe(false);
 });
 
-test('[LEDGER-296.1] lets the percentages of what By item leaves over stop nothing once the items leave nothing over', async () => {
+test('[LEDGER-296.2] lets the percentages of what By item leaves over stop nothing once the items leave nothing over', async () => {
   await newByItemBetween([YOU, 'Casey'], { amount: '20' });
   await chooseLeftOver('By percentage');
   await fillLeftOverPercentages([YOU, '70'], ['Casey', '20']);

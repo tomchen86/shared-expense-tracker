@@ -64,6 +64,10 @@ import {
   startWithGroups,
   closeList,
   type GroupExpenseInput,
+  addItems,
+  colorOf,
+  percentageNotice,
+  textColors,
 } from './ledger-group-expense-app';
 import { linesIn } from './ledger-expense-list-app';
 import type { Database } from '../../src/storage';
@@ -254,7 +258,7 @@ test('[LEDGER-282.3] keeps what each way holds when the way is changed and chang
   expect(percentageText(YOU)).toBe('100');
 });
 
-test('[LEDGER-283.2] [LEDGER-285.2] shows no percentage field while the way is By amount, and what was typed in them stops nothing', async () => {
+test('[LEDGER-283.2] [LEDGER-285.3] shows no percentage field while the way is By amount, and what was typed in them stops nothing', async () => {
   await newDinner(YOU, 'Casey');
   await chooseWay('By percentage');
   await fillPercentage(YOU, '70');
@@ -832,24 +836,35 @@ async function newWithLeftOverByPercentage(yours: string, caseys: string) {
   );
 }
 
-test('[LEDGER-296.1] says the percentages add up to 0% under the last field for what is left over, and disables Add, right after By percentage is chosen for it', async () => {
+test('[LEDGER-296.2] says nothing about the percentages of what is left over, and disables Add, right after By percentage is chosen for it', async () => {
   await newWithLeftOverByPercentage('', '');
 
-  expect(percentageNoticeText()).toBe(
-    'The percentages add up to 0%, not 100%.',
-  );
-  const lines = linesIn(formScreen());
-  expect(
-    lines.indexOf('The percentages add up to 0%, not 100%.'),
-  ).toBeGreaterThan(lines.lastIndexOf('%'));
+  expect(percentageNotice()).toBeNull();
   expect(formButton('Add').disabled).toBe(true);
 });
 
-test('[LEDGER-296.1] says what the percentages of what is left over add up to while they fall short, and nothing once they add up to 100', async () => {
+test('[LEDGER-296.2] says what the percentages of what is left over add up to under their last field, in the secondary text colour, once one is typed', async () => {
+  const colors = await textColors();
+  await newWithLeftOverByPercentage('70', '');
+
+  expect(percentageNoticeText()).toBe(
+    'The percentages add up to 70%, not 100%.',
+  );
+  const lines = linesIn(formScreen());
+  expect(
+    lines.indexOf('The percentages add up to 70%, not 100%.'),
+  ).toBeGreaterThan(lines.lastIndexOf('%'));
+  expect(colorOf(percentageNotice()!)).toEqual(colors.secondary);
+  expect(formButton('Add').disabled).toBe(true);
+});
+
+test('[LEDGER-296.2] says what the percentages of what is left over add up to while they fall short, in the secondary text colour, and nothing once they add up to 100', async () => {
+  const colors = await textColors();
   await newWithLeftOverByPercentage('70', '20');
   expect(percentageNoticeText()).toBe(
     'The percentages add up to 90%, not 100%.',
   );
+  expect(colorOf(percentageNotice()!)).toEqual(colors.secondary);
   expect(formButton('Add').disabled).toBe(true);
 
   await fillLeftOverPercentages(['Casey', '30']);
@@ -858,8 +873,34 @@ test('[LEDGER-296.1] says what the percentages of what is left over add up to wh
   expect(formButton('Add').disabled).toBe(false);
 });
 
+test('[LEDGER-296.2] says what the percentages of what is left over add up to in red when they go over 100', async () => {
+  const colors = await textColors();
+  await newWithLeftOverByPercentage('70', '40');
+
+  expect(percentageNoticeText()).toBe(
+    'The percentages add up to 110%, not 100%.',
+  );
+  expect(colorOf(percentageNotice()!)).toEqual(colors.error);
+  expect(formButton('Add').disabled).toBe(true);
+});
+
+test('[LEDGER-296.2] counts a percentage of what is left over typed By amount as begun once the way is By item', async () => {
+  const colors = await textColors();
+  await newWithLeftOverByPercentage('70', '');
+  await fillLeftOverPercentages([YOU, '']);
+
+  await chooseWay('By item');
+  await addItems([YOU, 'Casey'], { amount: '20' });
+
+  expect(percentageNoticeText()).toBe(
+    'The percentages add up to 0%, not 100%.',
+  );
+  expect(colorOf(percentageNotice()!)).toEqual(colors.secondary);
+  expect(formButton('Add').disabled).toBe(true);
+});
+
 test.each(['7.5', '05', '-1', 'abc', '1000'])(
-  '[LEDGER-296.1] disables Add without the sentence while a field for a percentage of what is left over holds %p',
+  '[LEDGER-296.2] disables Add without the sentence while a field for a percentage of what is left over holds %p',
   async (typed) => {
     await newWithLeftOverByPercentage('70', '30');
     expect(formButton('Add').disabled).toBe(false);
@@ -871,7 +912,7 @@ test.each(['7.5', '05', '-1', 'abc', '1000'])(
   },
 );
 
-test('[LEDGER-296.1] lets the percentages of what is left over stop nothing once the amounts leave nothing over', async () => {
+test('[LEDGER-296.2] lets the percentages of what is left over stop nothing once the amounts leave nothing over', async () => {
   await newWithLeftOverByPercentage('70', 'abc');
   expect(formButton('Add').disabled).toBe(true);
 
@@ -883,7 +924,7 @@ test('[LEDGER-296.1] lets the percentages of what is left over stop nothing once
   expect(formButton('Add').disabled).toBe(false);
 });
 
-test('[LEDGER-296.1] lets the percentages of what is left over stop nothing once it is split another way', async () => {
+test('[LEDGER-296.2] lets the percentages of what is left over stop nothing once it is split another way', async () => {
   await newWithLeftOverByPercentage('70', '20');
   expect(formButton('Add').disabled).toBe(true);
 
