@@ -471,7 +471,7 @@ test('[SYNC-23.4] writes the whole money unit when the order of the split change
 
   const events = await eventsOf(() =>
     editWith(dinner.id, async () => {
-      // Taking Blake out and choosing him again puts him last (LEDGER-56.6).
+      // Taking Blake out and choosing him again puts him last (LEDGER-56.7).
       await pressSharers('Blake', 'Blake');
       await fillForm({ title: 'Supper' });
     }),

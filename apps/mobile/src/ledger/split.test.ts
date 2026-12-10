@@ -91,6 +91,8 @@ test('gives an expense its stored way, Equally for an even split with none, and 
     splitLeftOver: null,
     splitAmounts: '{}',
     splitLeftOverPeople: '{}',
+    splitByAmountWay: null,
+    splitItems: '[]',
   };
   const even = { amountMinor: 101, shares: [share('a', 51), share('b', 50)] };
   const uneven = { amountMinor: 101, shares: [share('a', 71), share('b', 30)] };

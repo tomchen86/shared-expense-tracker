@@ -10,6 +10,7 @@ import {
   fillForm,
   formCategory,
   formTitle,
+  inTreeOrder,
   openCategoryList,
   openEditExpense,
   storedExpenses,
@@ -42,6 +43,19 @@ import { isOpen, openGroup } from './group-details-app';
 import {
   ADD_NEW_CATEGORY,
   addGroupExpense,
+  addItem,
+  fillItem,
+  itemAmountField,
+  itemFields,
+  itemForOptions,
+  itemForRow,
+  itemNameField,
+  itemTexts,
+  itemsFor,
+  openItemFor,
+  pressInItemFor,
+  removeButtons,
+  removeItem,
   addNewCategoryFromForm,
   archiveGroup,
   chooseGroup,
@@ -349,13 +363,14 @@ test('[LEDGER-101.3] opens the lists as sheets titled Select Group, Who Paid?, S
     ['Equally', true],
     ['By percentage', false],
     ['By amount', false],
+    ['By item', false],
   ]);
   await pressInList('Split', 'By percentage');
   await expectListClosed('Split');
   expect(rowValue('Split')).toBe('By percentage');
 });
 
-test('[LEDGER-101.3] [LEDGER-282.2] leaves the way as it was when Cancel or Back closes the Split sheet', async () => {
+test('[LEDGER-101.3] [LEDGER-282.3] leaves the way as it was when Cancel or Back closes the Split sheet', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await chooseGroup('Brisbane');
@@ -366,6 +381,7 @@ test('[LEDGER-101.3] [LEDGER-282.2] leaves the way as it was when Cancel or Back
     ['Equally', false],
     ['By percentage', true],
     ['By amount', false],
+    ['By item', false],
   ]);
   await closeList('Split');
   expect(rowValue('Split')).toBe('By percentage');
@@ -378,7 +394,7 @@ test('[LEDGER-101.3] [LEDGER-282.2] leaves the way as it was when Cancel or Back
   expect(rowValue('Split')).toBe('By percentage');
 });
 
-test('[LEDGER-47.4] [LEDGER-50.4] shows Split between Everyone and Split Equally once a group is chosen on Android', async () => {
+test('[LEDGER-47.5] [LEDGER-50.5] shows Split between Everyone and Split Equally once a group is chosen on Android', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
 
@@ -395,7 +411,7 @@ test('[LEDGER-47.4] [LEDGER-50.4] shows Split between Everyone and Split Equally
   ]);
 });
 
-test('[LEDGER-283.2] [LEDGER-285.2] [LEDGER-286.2] [LEDGER-54.3] splits by percentage on Android: a field for each person, the sentence until they add up, RESULT, and the shares stored', async () => {
+test('[LEDGER-283.2] [LEDGER-285.2] [LEDGER-286.3] [LEDGER-54.3] splits by percentage on Android: a field for each person, the sentence until they add up, RESULT, and the shares stored', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await fillForm({ amount: '100.01', title: 'Dinner' });
@@ -441,7 +457,7 @@ async function newByAmount() {
   await chooseWay('By amount');
 }
 
-test('[LEDGER-291.1] [LEDGER-292.1] [LEDGER-293.1] [LEDGER-286.2] [LEDGER-54.3] splits By amount on Android: a field for each person, the sentence while they are over, Left over, RESULT, and the shares stored', async () => {
+test('[LEDGER-291.1] [LEDGER-292.1] [LEDGER-293.2] [LEDGER-286.3] [LEDGER-54.3] splits By amount on Android: a field for each person, the sentence while they are over, Left over, RESULT, and the shares stored', async () => {
   await newByAmount();
 
   expect(rowValue('Split')).toBe('By amount');
@@ -550,6 +566,80 @@ test('[LEDGER-298.1] keeps the people pressed in Shared Between when Back closes
   expect(rowValue('Between')).toBe('2 people');
 });
 
+/** Opens New Expense with 100.01 for Dinner in Brisbane, split By item between everyone, with no item yet. */
+async function newByItem() {
+  await startWithGroups(BRISBANE);
+  await openNewExpense();
+  await fillForm({ amount: '100.01', title: 'Dinner' });
+  await chooseGroup('Brisbane');
+  await chooseWay('By item');
+}
+
+test("[LEDGER-305.1] opens an item's Who Shares It? as a sheet with Done, which stays open as people are pressed", async () => {
+  await newByItem();
+  await addItem();
+
+  await openItemFor(1);
+
+  expect(listButtons('Who Shares It?')).toContain('Done');
+  expect(listButtons('Who Shares It?')).not.toContain('Cancel');
+  expect(itemForOptions(1)).toEqual([
+    ['Taylor (You)', true],
+    ['Casey', true],
+    ['Blake', true],
+  ]);
+  await pressInItemFor(1, 'Blake');
+  expect(isListOpen('Who Shares It?')).toBe(true);
+  await closeList('Who Shares It?');
+  expect(itemsFor()).toEqual(['Taylor (You) and Casey']);
+});
+
+test('[LEDGER-305.1] keeps the people pressed in Who Shares It? when Back closes it', async () => {
+  await newByItem();
+  await addItem();
+  await openItemFor(1);
+  await pressInItemFor(1, 'Blake');
+
+  await fireEvent(nativeViews(/^Modal$/).at(-1)!, 'requestClose');
+  await settle();
+
+  await expectListClosed('Who Shares It?');
+  expect(itemsFor()).toEqual(['Taylor (You) and Casey']);
+});
+
+test('[LEDGER-305.1] [LEDGER-300.1] adds and removes items on Android, under the names they have on iOS', async () => {
+  await newByItem();
+  await addItem();
+  await fillItem(1, { name: 'Wine', amount: '30' });
+
+  await addItem();
+
+  expect(removeButtons()).toEqual(['Remove item 1', 'Remove item 2']);
+  expect(itemFields()).toEqual([
+    'Item 1 name',
+    'Item 1 amount',
+    'Item 2 name',
+    'Item 2 amount',
+  ]);
+  expect(itemsFor()).toEqual(['Everyone', 'Everyone']);
+  expect(
+    inTreeOrder(
+      itemNameField(1),
+      itemAmountField(1),
+      itemForRow(1),
+      itemNameField(2),
+      itemAmountField(2),
+      itemForRow(2),
+    ),
+  ).toBe(true);
+
+  await removeItem(1);
+
+  expect(itemTexts()).toEqual([['', '']]);
+  expect(removeButtons()).toEqual(['Remove item 1']);
+  expect(leftOver()).toBe('Left over $100.01, Shared equally');
+});
+
 test("[GROUPS-63.1] goes back to the group's screen when Back is pressed on the details", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
@@ -578,7 +668,7 @@ test("[GROUPS-64.1] opens New Expense for the group from the + button on the gro
   expect(rowValue('Group')).toBe('Brisbane');
 });
 
-test("[LEDGER-66.5] [LEDGER-72.2] puts Edit and, at its right, Expense actions on a group expense's details on Android", async () => {
+test("[LEDGER-66.6] [LEDGER-72.2] puts Edit and, at its right, Expense actions on a group expense's details on Android", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await tapTab('Expenses');

@@ -327,8 +327,13 @@ export function ExpenseScreen({
                           participantName(expense, participant, userId),
                         (amountMinor) =>
                           formatCurrency(amountMinor, expense.currency, locale),
-                      ).map(([label, value], index) => (
-                        <DetailRow key={index} label={label} value={value} />
+                      ).map(([label, value, people], index) => (
+                        <DetailRow
+                          key={index}
+                          label={label}
+                          value={value}
+                          subtitle={people}
+                        />
                       ))}
                     </GroupedSection>
                   </>
@@ -385,48 +390,85 @@ function CategoryTag({ color, name }: { color: string; name: string }) {
 }
 
 /**
- * The rows HOW IT WAS SPLIT has under Split for a split By amount (LEDGER-66.5): each stored
- * amount, then, while the amounts leave some of the expense's amount, what is left over
- * with its way and the people who share it, when not everyone does, or each sharer's
- * percentage of it.
+ * The rows HOW IT WAS SPLIT has under Split for a split By amount or By item (LEDGER-66.6):
+ * each stored amount, or each stored item with who shares it, then, while they leave some
+ * of the expense's amount, what is left over with its way and the people who share it,
+ * when not everyone does, or each sharer's percentage of it.
  */
 function amountRows(
   expense: { amountMinor: number; shares: { participant: string }[] },
-  { byAmount }: ExpenseSplit,
+  { byAmount, byItem }: ExpenseSplit,
   name: (participant: string) => string,
   money: (amountMinor: number) => string,
-): string[][] {
-  if (!byAmount) return [];
+): [string, string, string?][] {
+  const kept = byAmount ?? byItem;
+  if (!kept) return [];
   const sharers = expense.shares.map((share) => share.participant);
+  const rows: [string, string, string?][] = byAmount
+    ? sharers.flatMap((id, index) =>
+        byAmount.amounts[index]
+          ? [[name(id), money(byAmount.amounts[index])] as [string, string]]
+          : [],
+      )
+    : byItem!.items.map((item, index) => [
+        item.name ?? `Item ${index + 1}`,
+        money(item.amountMinor),
+        item.people ? item.people.map(name).join(', ') : 'Everyone',
+      ]);
   const left =
     expense.amountMinor -
-    byAmount.amounts.reduce((sum, amount) => sum + amount, 0);
+    (byAmount?.amounts ?? byItem!.items.map((item) => item.amountMinor)).reduce(
+      (sum, amount) => sum + amount,
+      0,
+    );
   return [
-    ...sharers.flatMap((id, index) =>
-      byAmount.amounts[index]
-        ? [[name(id), money(byAmount.amounts[index])]]
-        : [],
-    ),
+    ...rows,
     ...(left > 0
       ? [
-          [`Left over ${money(left)}`, LEFT_OVER_NAMES[byAmount.leftOver]],
-          ...(byAmount.between
-            ? [['Between', byAmount.between.map(name).join(', ')]]
+          [`Left over ${money(left)}`, LEFT_OVER_NAMES[kept.leftOver]] as [
+            string,
+            string,
+          ],
+          ...(kept.between
+            ? [
+                ['Between', kept.between.map(name).join(', ')] as [
+                  string,
+                  string,
+                ],
+              ]
             : []),
-          ...(byAmount.percentages ?? []).map((percentage, index) => [
-            name(sharers[index]),
-            `${percentage}%`,
-          ]),
+          ...(kept.percentages ?? []).map(
+            (percentage, index) =>
+              [name(sharers[index]), `${percentage}%`] as [string, string],
+          ),
         ]
       : []),
   ];
 }
 
-export function DetailRow({ label, value }: { label: string; value: string }) {
+/** A row of the details: a label, with a line under it when there is a `subtitle`, and a value at its end. */
+export function DetailRow({
+  label,
+  value,
+  subtitle,
+}: {
+  label: string;
+  value: string;
+  subtitle?: string;
+}) {
   const colors = useThemeColors();
   return (
     <View style={styles.row}>
-      <Text style={{ color: colors.text }}>{label}</Text>
+      {subtitle === undefined ? (
+        <Text style={{ color: colors.text }}>{label}</Text>
+      ) : (
+        <View style={styles.labels}>
+          <Text style={{ color: colors.text }}>{label}</Text>
+          <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+            {subtitle}
+          </Text>
+        </View>
+      )}
       <Text style={[styles.value, { color: colors.textMuted }]}>{value}</Text>
     </View>
   );
@@ -487,6 +529,8 @@ export const styles = StyleSheet.create({
     gap: 16,
   },
   value: { flexShrink: 1, textAlign: 'right' },
+  labels: { flexShrink: 1, gap: 2 },
+  subtitle: { fontSize: fontSizes.footnote },
   note: { padding: 16, fontSize: fontSizes.body },
   missing: { textAlign: 'center', marginTop: 48, fontSize: fontSizes.callout },
 });

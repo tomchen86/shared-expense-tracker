@@ -66,7 +66,8 @@ import { isListControl, linesIn } from './ledger-expense-list-app';
 // as a person would, through the Groups tab (groups-app, group-details-app). They
 // add group expenses through the expense form, and read them back through the
 // ledger's listExpenses and from what the app shows. The form's lists (Select
-// Group, Who Paid?, Split Between, Split, Left Over, Shared Between) are system menus on
+// Group, Who Paid?, Split Between, Split, Left Over, Shared Between and each item's Who
+// Shares It?) are system menus on
 // iOS, which the helpers read
 // and press through the ui/ MenuField of each row (ledger-expense-app). On Android
 // they are sheets, which may be screens of their own or views in the form: the
@@ -277,7 +278,7 @@ export type RowLabel =
 
 /**
  * How the names of the form's row labelled `row` start. The Left over row's label holds
- * what is left over, as in Left over $80.01 (LEDGER-293.1), so only its first words are
+ * what is left over, as in Left over $80.01 (LEDGER-293.2), so only its first words are
  * known.
  */
 const rowStart = (row: RowLabel) =>
@@ -337,13 +338,17 @@ export const hasRow = (row: RowLabel) =>
 
 // The lists the form opens
 
-export type ListTitle =
+/** The lists one row of the form opens. */
+export type RowListTitle =
   | 'Select Group'
   | 'Who Paid?'
   | 'Split Between'
   | 'Split'
   | 'Left Over'
   | 'Shared Between';
+
+/** Those, and the list of who shares an item, which each item's For row opens (LEDGER-301.1). */
+export type ListTitle = RowListTitle | 'Who Shares It?';
 
 const ROW_OF_LIST = {
   'Select Group': 'Group',
@@ -354,7 +359,7 @@ const ROW_OF_LIST = {
   'Shared Between': 'Between',
 } as const;
 
-const LIST_OF_ROW: Record<RowLabel, ListTitle> = {
+const LIST_OF_ROW: Record<RowLabel, RowListTitle> = {
   Group: 'Select Group',
   'Paid by': 'Who Paid?',
   'Split between': 'Split Between',
@@ -370,6 +375,7 @@ const CLOSERS: Record<ListTitle, string> = {
   Split: 'Cancel',
   'Left Over': 'Cancel',
   'Shared Between': 'Done',
+  'Who Shares It?': 'Done',
 };
 
 const SCREEN = /^RNS(Modal)?Screen$/;
@@ -434,18 +440,15 @@ export const listButtons = (title: ListTitle) => [
   ...within(openList(title)).queryAllByRole('button').map(nameOf),
 ];
 
-/** The rows of the open list, top to bottom, as [name, selected]. */
-export const listOptions = (title: ListTitle) =>
-  listsAreMenus()
-    ? menuOptions(menuLabel(ROW_OF_LIST[title]))
-    : within(openList(title))
-        .queryAllByRole('button')
-        .filter((button) => nameOf(button) !== CLOSERS[title])
-        .map((button) => [nameOf(button), isSelected(button)] as const);
+/** The rows of the list open as a sheet, top to bottom, as [name, selected]. */
+const sheetOptions = (title: ListTitle) =>
+  within(openList(title))
+    .queryAllByRole('button')
+    .filter((button) => nameOf(button) !== CLOSERS[title])
+    .map((button) => [nameOf(button), isSelected(button)] as const);
 
-/** Presses the row named `name` in the open list. */
-export async function pressInList(title: ListTitle, name: string) {
-  if (listsAreMenus()) return pressInMenu(menuLabel(ROW_OF_LIST[title]), name);
+/** Presses the button named `name` in the list open as a sheet. */
+async function pressInSheet(title: ListTitle, name: string) {
   const button = within(openList(title))
     .getAllByRole('button')
     .find((candidate) => nameOf(candidate) === name);
@@ -454,17 +457,29 @@ export async function pressInList(title: ListTitle, name: string) {
   await settle();
 }
 
+/** The rows of the open list, top to bottom, as [name, selected]. */
+export const listOptions = (title: RowListTitle) =>
+  listsAreMenus()
+    ? menuOptions(menuLabel(ROW_OF_LIST[title]))
+    : sheetOptions(title);
+
+/** Presses the row named `name` in the open list. */
+export async function pressInList(title: RowListTitle, name: string) {
+  if (listsAreMenus()) return pressInMenu(menuLabel(ROW_OF_LIST[title]), name);
+  await pressInSheet(title, name);
+}
+
 /**
  * Whether the list stays open when one of its rows is pressed: on iOS its menu is one
  * for choosing several, on Android its sheet is still open after a press.
  */
-export const listStaysOpen = (title: ListTitle) =>
+export const listStaysOpen = (title: RowListTitle) =>
   listsAreMenus()
     ? menuField(menuLabel(ROW_OF_LIST[title])).props.multiple === true
     : isListOpen(title);
 
 /** Waits for the list: on iOS only checks that its row can open its menu. */
-export async function expectList(title: ListTitle) {
+export async function expectList(title: RowListTitle) {
   if (listsAreMenus()) {
     expect(isRowDisabled(ROW_OF_LIST[title])).toBe(false);
     return;
@@ -486,7 +501,7 @@ export async function closeList(title: ListTitle) {
   if (listsAreMenus()) return;
   const bar = barTitled(title);
   if (bar !== undefined) await pressOnBar(title, CLOSERS[title]);
-  else await pressInList(title, CLOSERS[title]);
+  else await pressInSheet(title, CLOSERS[title]);
   await expectListClosed(title);
 }
 
@@ -621,7 +636,7 @@ export async function pressSharers(...names: string[]) {
 /**
  * Makes the split start from nobody and then presses each of `names` in order, by the
  * names the list shows, such as Taylor (You): takes out everyone Split Between marks,
- * as it marks every member once a group is chosen (LEDGER-50.4), presses each name,
+ * as it marks every member once a group is chosen (LEDGER-50.5), presses each name,
  * then closes the list. A name given twice is pressed twice.
  */
 export async function chooseSharers(...names: string[]) {
@@ -630,9 +645,9 @@ export async function chooseSharers(...names: string[]) {
   await closeList('Split Between');
 }
 
-// The way to split (LEDGER-282.2) and, by percentage, each person's field (LEDGER-283.2)
+// The way to split (LEDGER-282.3) and, by percentage, each person's field (LEDGER-283.2)
 
-export type Way = 'Equally' | 'By percentage' | 'By amount';
+export type Way = 'Equally' | 'By percentage' | 'By amount' | 'By item';
 
 /** Opens the Split list, chooses `way`, which closes it. */
 export async function chooseWay(way: Way) {
@@ -680,7 +695,7 @@ export const percentageNoticeText = () => {
   return notice === null ? undefined : textOf(notice);
 };
 
-// By amount: each person's amount field (LEDGER-291.1), the Left over row (LEDGER-293.1),
+// By amount: each person's amount field (LEDGER-291.1), the Left over row (LEDGER-293.2),
 // who shares what is left over (LEDGER-294.1) and each person's percentage of it
 // (LEDGER-295.1)
 
@@ -778,6 +793,201 @@ export async function fillLeftOverPercentages(...entries: [string, string][]) {
   }
 }
 
+// By item: a row of fields and a For row for each item (LEDGER-300.1, LEDGER-301.1), Add
+// Item, and the sentences about the items (LEDGER-302.1, LEDGER-303.1). Items are counted
+// from 1, as the form numbers them.
+
+export const ITEM_LIMIT = 'An expense can have up to 100 items.';
+
+/** The name field of the form's item number `item`. */
+export const itemNameField = (item: number) =>
+  inForm().getByLabelText(`Item ${item} name`);
+
+/** The amount field of the form's item number `item`. */
+export const itemAmountField = (item: number) =>
+  inForm().getByLabelText(`Item ${item} amount`);
+
+/** The names of the items' fields on the form, top to bottom. */
+export const itemFields = () =>
+  inForm()
+    .queryAllByLabelText(/^Item \d+ (name|amount)$/)
+    .map(nameOf);
+
+/** How many items the form shows. */
+export const itemCount = () =>
+  inForm().queryAllByLabelText(/^Item \d+ name$/).length;
+
+/** What the name and amount fields of each item hold, top to bottom. */
+export const itemTexts = (): [string, string][] =>
+  Array.from({ length: itemCount() }, (_, index) => [
+    itemNameField(index + 1).props.value ?? '',
+    itemAmountField(index + 1).props.value ?? '',
+  ]);
+
+/** The form's button named `name`, such as Add Item or Remove item 2, if it shows one. */
+export const itemButton = (name: string) =>
+  inForm()
+    .queryAllByRole('button')
+    .find((button) => nameOf(button) === name);
+
+/** The names of the form's Remove item buttons, top to bottom. */
+export const removeButtons = () =>
+  inForm()
+    .queryAllByRole('button')
+    .map(nameOf)
+    .filter((name) => /^Remove item \d+$/.test(name));
+
+async function pressItemButton(name: string) {
+  const button = itemButton(name);
+  if (button === undefined) throw new Error(`No ${name} on the form`);
+  await fireEvent.press(button);
+  await settle();
+}
+
+/** Presses Add Item. */
+export const addItem = () => pressItemButton('Add Item');
+
+/** Presses Remove item `item`. */
+export const removeItem = (item: number) =>
+  pressItemButton(`Remove item ${item}`);
+
+/** Types over the name, the amount or both of the form's item number `item`. */
+export async function fillItem(
+  item: number,
+  { name, amount }: { name?: string; amount?: string },
+) {
+  if (name !== undefined) await fireEvent.changeText(itemNameField(item), name);
+  if (amount !== undefined)
+    await fireEvent.changeText(itemAmountField(item), amount);
+  await settle();
+}
+
+/** The sentence that says by how much the items are over, if it is shown. */
+export const itemsNoticeText = () => {
+  const notice = inForm().queryByText(/^The items are /);
+  return notice === null ? undefined : textOf(notice);
+};
+
+/** The For rows of the items, top to bottom: their menus on iOS, their buttons on Android. */
+const forMenus = () =>
+  menuFields().filter(({ props }) => props.label === 'For');
+const forButtons = () =>
+  inForm()
+    .queryAllByRole('button')
+    .filter((button) => nameOf(button).startsWith('For, '));
+
+function forMenu(item: number) {
+  const found = forMenus()[item - 1];
+  if (found === undefined) throw new Error(`No For row for item ${item}`);
+  return found;
+}
+
+function forButton(item: number) {
+  const found = forButtons()[item - 1];
+  if (found === undefined) throw new Error(`No For row for item ${item}`);
+  return found;
+}
+
+/** The view of the For row of item number `item`. */
+export const itemForRow = (item: number) =>
+  listsAreMenus() ? forMenu(item).view : forButton(item);
+
+/** What the For row of each item says after its label, such as Everyone, top to bottom. */
+export const itemsFor = (): string[] =>
+  listsAreMenus()
+    ? forMenus().map(({ props }) => props.value)
+    : forButtons().map((button) => nameOf(button).slice('For, '.length));
+
+/** Whether the For row of item number `item` can't be pressed. */
+export const isItemForDisabled = (item: number) =>
+  listsAreMenus()
+    ? forMenu(item).props.disabled === true
+    : isDisabled(forButton(item));
+
+/** Presses the For row of item number `item` and waits for Who Shares It?. */
+export async function openItemFor(item: number) {
+  if (listsAreMenus()) {
+    expect(isItemForDisabled(item)).toBe(false);
+    return;
+  }
+  await fireEvent.press(forButton(item));
+  await waitFor(() => expect(isListOpen('Who Shares It?')).toBe(true));
+  await settle();
+}
+
+/** The rows of the Who Shares It? of item number `item`, open, as [name, selected]. */
+export const itemForOptions = (item: number) => {
+  if (!listsAreMenus()) return sheetOptions('Who Shares It?');
+  const { props } = forMenu(item);
+  return props.options.map(
+    (option) => [option.name, props.selected.includes(option.id)] as const,
+  );
+};
+
+/** Presses `name` in the Who Shares It? of item number `item`, which is open. */
+export async function pressInItemFor(item: number, name: string) {
+  if (!listsAreMenus()) return pressInSheet('Who Shares It?', name);
+  const { props } = forMenu(item);
+  if (props.disabled)
+    throw new Error(`The For menu of item ${item} is disabled`);
+  const option = props.options.find((candidate) => candidate.name === name);
+  if (option === undefined) throw new Error(`Who Shares It? has no ${name}`);
+  await act(async () => props.onSelect(option.id));
+  await settle();
+}
+
+/** Whether the Who Shares It? of item number `item` stays open when a person is pressed. */
+export const itemForStaysOpen = (item: number) =>
+  listsAreMenus()
+    ? forMenu(item).props.multiple === true
+    : isListOpen('Who Shares It?');
+
+/** Opens the Who Shares It? of item number `item`, presses each of `names` in order, then closes it. */
+export async function pressItemPeople(item: number, ...names: string[]) {
+  await openItemFor(item);
+  for (const name of names) await pressInItemFor(item, name);
+  await closeList('Who Shares It?');
+}
+
+/**
+ * An item to add to the form: the name and the amount to type, where none types nothing,
+ * and the people it is `for`, by the names the form shows: everyone in the split when
+ * left out.
+ */
+export interface ItemInput {
+  name?: string;
+  amount?: string;
+  for?: string[];
+}
+
+/**
+ * Adds each of `items` after the items the form has, with Add Item, and fills it. `sharers`
+ * are the people in the split, as the form names them: an item for only some of them has
+ * the others pressed in its Who Shares It?.
+ */
+export async function addItems(sharers: string[], ...items: ItemInput[]) {
+  for (const { for: people, ...typed } of items) {
+    await addItem();
+    const item = itemCount();
+    await fillItem(item, typed);
+    if (people !== undefined)
+      await pressItemPeople(
+        item,
+        ...sharers.filter((name) => !people.includes(name)),
+      );
+  }
+}
+
+/** The names the Who Shares It? of item number `item` marks, top to bottom: opens it, reads it, then closes it. */
+export async function itemPeople(item: number) {
+  await openItemFor(item);
+  const marked = itemForOptions(item)
+    .filter(([, selected]) => selected)
+    .map(([name]) => name);
+  await closeList('Who Shares It?');
+  return marked;
+}
+
 const isTitleBar = (view: HostView) =>
   String(view.type) === 'RNSScreenStackHeaderConfig';
 
@@ -794,7 +1004,7 @@ const linesOutsideBars = (view: HostView): string[] => {
 };
 
 /**
- * The lines of the RESULT block at the bottom of the form (LEDGER-286.2), after its
+ * The lines of the RESULT block at the bottom of the form (LEDGER-286.3), after its
  * title: a name, a share and what comes of it for each person; undefined when the form
  * shows no such block.
  */
@@ -830,8 +1040,10 @@ export interface GroupExpenseInput extends ExpenseInput {
    * order, where '' types nothing.
    */
   amounts?: string[];
+  /** Splits By item: the items to add, in order. */
+  items?: ItemInput[];
   /**
-   * With `amounts`, how what is left over is split when not equally between everyone:
+   * With `amounts` or `items`, how what is left over is split when not equally between everyone:
    * In proportion; equally between only `between`, by the names the form shows; or by
    * `percentages`, typed for each of `sharers` in their order, where '' types nothing.
    */
@@ -841,8 +1053,8 @@ export interface GroupExpenseInput extends ExpenseInput {
 
 /**
  * Fills the open New Expense: amount, title, note and date first, then the group,
- * the payer or payers, the people to split between, their percentages or amounts if
- * any and, last, the category, which the group's categories then hold.
+ * the payer or payers, the people to split between, their percentages or amounts or the
+ * items if any and, last, the category, which the group's categories then hold.
  */
 export async function fillGroupExpense({
   group,
@@ -851,6 +1063,7 @@ export async function fillGroupExpense({
   sharers,
   percentages,
   amounts,
+  items,
   leftOver: rest,
   category,
   ...input
@@ -872,6 +1085,12 @@ export async function fillGroupExpense({
     await chooseWay('By amount');
     for (const [index, typed] of amounts.entries())
       if (typed !== '') await fillAmount(sharers[index], typed);
+  }
+  if (items !== undefined) {
+    await chooseWay('By item');
+    await addItems(sharers, ...items);
+  }
+  if (amounts !== undefined || items !== undefined) {
     if (rest === 'In proportion') await chooseLeftOver(rest);
     else if (rest !== undefined && 'percentages' in rest) {
       await chooseLeftOver('By percentage');
