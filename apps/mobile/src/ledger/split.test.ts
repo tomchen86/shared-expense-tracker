@@ -1,7 +1,10 @@
 import {
   expenseSplit,
   splitShares,
+  syncSplit,
   typedPercentage,
+  wayBy,
+  wayOfMoney,
   type AmountSplit,
 } from './split';
 
@@ -93,6 +96,7 @@ test('gives an expense its stored way, Equally for an even split with none, and 
     splitLeftOverPeople: '{}',
     splitByAmountWay: null,
     splitItems: '[]',
+    splitMoney: null,
   };
   const even = { amountMinor: 101, shares: [share('a', 51), share('b', 50)] };
   const uneven = { amountMinor: 101, shares: [share('a', 71), share('b', 30)] };
@@ -136,4 +140,198 @@ test('gives an expense its stored way, Equally for an even split with none, and 
       percentages: [60, 40],
     },
   });
+});
+
+// A way as a money unit's split, and back
+
+const sharesOf = (...amounts: number[]) =>
+  amounts.map((amount, index) => share('abc'[index], amount));
+
+/** `way` of an expense of `amountMinor` with these shares, as its money carries it. */
+const written = (
+  amountMinor: number,
+  shares: ReturnType<typeof sharesOf>,
+  way: Parameters<typeof wayBy>[1],
+) => syncSplit(amountMinor, wayBy(shares, way));
+
+test.each<[string, Parameters<typeof wayBy>[1]]>([
+  ['By percentage', { way: 'percentage', percentages: [70, 30, 0] }],
+  [
+    'By amount, the rest between two',
+    {
+      way: 'amount',
+      percentages: [],
+      byAmount: {
+        amounts: [2000, 0, 1000],
+        leftOver: 'equally',
+        between: ['b', 'c'],
+      },
+    },
+  ],
+  [
+    'By amount, the rest by percentage',
+    {
+      way: 'amount',
+      percentages: [],
+      byAmount: {
+        amounts: [0, 0, 1000],
+        leftOver: 'percentage',
+        percentages: [50, 30, 20],
+      },
+    },
+  ],
+  [
+    'By amount, nothing left',
+    {
+      way: 'amount',
+      percentages: [],
+      byAmount: { amounts: [7001, 3000, 0], leftOver: 'equally' },
+    },
+  ],
+  [
+    'By item, the rest in proportion',
+    {
+      way: 'item',
+      percentages: [],
+      byItem: {
+        items: [
+          { name: 'Wine', amountMinor: 3001, people: ['a', 'c'] },
+          { amountMinor: 1200 },
+          { name: 'Bread', amountMinor: 0 },
+        ],
+        leftOver: 'proportion',
+      },
+    },
+  ],
+  [
+    'By item, no item',
+    {
+      way: 'item',
+      percentages: [],
+      byItem: { items: [], leftOver: 'equally' },
+    },
+  ],
+])('a way written as a split reads back as the same way: %s', (_name, way) => {
+  const shares = sharesOf(7001, 3000, 0);
+  const split = written(10001, shares, way);
+  expect(split).toBeDefined();
+  expect(
+    wayOfMoney({
+      amountMinor: 10001,
+      currency: 'USD',
+      payments: [share('a', 10001)],
+      shares,
+      split,
+    }),
+  ).toEqual(way);
+});
+
+test('writes no split for Equally or for no way', () => {
+  const shares = sharesOf(51, 50);
+  expect(
+    written(101, shares, { way: 'equally', percentages: [] }),
+  ).toBeUndefined();
+  expect(written(101, shares, undefined)).toBeUndefined();
+});
+
+test('writes a way as a save stores it, whatever the phone stores', () => {
+  const shares = sharesOf(60, 41);
+  // An item with no name and no amount is no row; a name loses the blanks around it; an
+  // item for nobody left names no one; people come in the shares' order.
+  expect(
+    written(101, shares, {
+      way: 'item',
+      percentages: [],
+      byItem: {
+        items: [
+          { amountMinor: 0 },
+          { name: ' Wine ', amountMinor: 20 },
+          { name: '  ', amountMinor: 10, people: ['z'] },
+          { name: 'Tea', amountMinor: 5, people: ['b'] },
+        ],
+        // Everyone listed is everyone.
+        leftOver: 'equally',
+        between: ['b', 'a'],
+      },
+    }),
+  ).toEqual({
+    way: 'item',
+    participants: ['a', 'b'],
+    rows: [
+      { amountMinor: 20, participants: [], name: 'Wine' },
+      { amountMinor: 10, participants: [], name: null },
+      { amountMinor: 5, participants: ['b'], name: 'Tea' },
+    ],
+    rest: { kind: 'equally', participants: [] },
+  });
+  // Amounts that leave nothing: the rest is shared equally by everyone, whatever is kept.
+  expect(
+    written(101, shares, {
+      way: 'amount',
+      percentages: [],
+      byAmount: { amounts: [60, 41], leftOver: 'proportion' },
+    })?.rest,
+  ).toEqual({ kind: 'equally', participants: [] });
+});
+
+test('money gives no way when the split it carries is not one this app writes', () => {
+  const money = (split: unknown, amounts = [60, 41]) =>
+    wayOfMoney({
+      amountMinor: 101,
+      currency: 'USD',
+      payments: [share('a', 101)],
+      shares: sharesOf(...amounts),
+      split: split as never,
+    });
+  const everyone = { kind: 'equally', participants: [] };
+  const row = (
+    amountMinor: number,
+    participants: string[],
+    name: string | null = null,
+  ) => ({
+    amountMinor,
+    participants,
+    name,
+  });
+  const item = (rows: unknown[], rest: unknown = everyone) => ({
+    way: 'item',
+    participants: ['a', 'b'],
+    rows,
+    rest,
+  });
+  expect(money(undefined)).toBeUndefined();
+  expect(
+    money({
+      way: 'equally',
+      participants: ['a', 'b'],
+      rows: [],
+      rest: everyone,
+    }),
+  ).toBeUndefined();
+  // Other people than the shares', or the same in another order.
+  expect(money({ ...item([]), participants: ['a'] })).toBeUndefined();
+  expect(money({ ...item([]), participants: ['b', 'a'] })).toBeUndefined();
+  expect(money(item([row(0, [])]))).toBeUndefined();
+  expect(money(item([row(1, [], ' Wine')]))).toBeUndefined();
+  expect(
+    money(item(Array.from({ length: 101 }, () => row(1, [])))),
+  ).toBeUndefined();
+  expect(
+    money(item([row(60, []), row(41, [])], { kind: 'proportional' })),
+  ).toBeUndefined();
+  expect(
+    money({
+      way: 'amount',
+      participants: ['a', 'b'],
+      rows: [row(0, ['a'])],
+      rest: everyone,
+    }),
+  ).toBeUndefined();
+  // At the edges it is one: 100 items, a named item of 0, a name with a blank inside.
+  expect(
+    money(item(Array.from({ length: 100 }, () => row(1, []))))?.byItem?.items,
+  ).toHaveLength(100);
+  expect(money(item([row(0, [], 'Red wine')]))?.byItem?.items).toEqual([
+    { name: 'Red wine', amountMinor: 0 },
+  ]);
 });

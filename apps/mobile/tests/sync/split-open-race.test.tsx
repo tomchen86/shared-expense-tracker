@@ -25,10 +25,10 @@ import {
   startShared,
 } from '../acceptance/sync-app';
 
-// The count of replacements the form opens with has to be the one its read of the expense
-// found (LEDGER-56.7): a replacement that arrives after that read and before the form
-// first renders counts as one made while the form was open. Set up as
-// sync-split.test.tsx is, whose helpers these follow.
+// The way the form opens with is the one its read of the expense found (LEDGER-56.8): a
+// replacement that arrives after that read and before the form first renders is one made
+// while the form was open, and a save of the title alone stores nothing of the form's way.
+// Set up as sync-split.test.tsx is, whose helpers these follow.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>

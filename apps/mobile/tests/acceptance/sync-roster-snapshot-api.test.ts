@@ -125,7 +125,7 @@ test('[SYNC-125.4] a phone that takes a snapshot in gives each member the user I
   });
 });
 
-test('[SYNC-127.2] a phone that has the ledger follows the roster a snapshot brings, and keeps the rest', async () => {
+test('[SYNC-127.3] a phone that has the ledger follows the roster a snapshot brings, and keeps the rest', async () => {
   const setup = await twoPhones();
   const { a, b, B } = setup;
   const { Casey } = await memberIds(a);
@@ -139,7 +139,7 @@ test('[SYNC-127.2] a phone that has the ledger follows the roster a snapshot bri
   expect(await userIds(b)).toEqual({ ...before, Casey: 'user-x' });
 });
 
-test('[SYNC-127.2] a snapshot with no roster entry leaves every user ID as it was', async () => {
+test('[SYNC-127.3] a snapshot with no roster entry leaves every user ID as it was', async () => {
   const setup = await twoPhones();
   const { a, b, B } = setup;
   const before = await userIds(b);

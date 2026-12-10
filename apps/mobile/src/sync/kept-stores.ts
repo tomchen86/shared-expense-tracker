@@ -7,6 +7,7 @@ import {
 import { keptStoreStamp, syncStore } from '../ledger/expenses';
 import { takeStore } from '../ledger/merged-expense';
 import type { Database } from '../storage';
+import { sendKeptSplits } from './kept-splits';
 import {
   SyncEventTooLargeError,
   writeStoreEvent,
@@ -30,8 +31,9 @@ type StoreUnit = { value: SyncStore; stamp: SyncStamp };
  * `groupId`, in one transaction, after the download that comes before a sync's upload
  * (SYNC-411.1): each is written as an event, or gives way to the store unit its record
  * holds. Only expenses whose stored store differs from that unit, or that keep a stamp,
- * are read. Rejects, having written nothing, when the local data cannot be written.
- * Resolves with whether it changed anything.
+ * are read. Then, in the same transaction, the ways that app left unsent are written as
+ * events (SYNC-437.1). Rejects, having written nothing, when the local data cannot be
+ * written. Resolves with whether it changed anything.
  * ponytail: every sync compares each expense's row with its record in SQL; keep a column
  * of settled expenses if that ever shows up in a profile.
  */
@@ -107,6 +109,6 @@ export async function sendKeptStores(
           row.id,
         ]);
     }
-    return changed;
+    return (await sendKeptSplits(tx, group)) || changed;
   });
 }

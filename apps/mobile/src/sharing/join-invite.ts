@@ -7,6 +7,7 @@ import {
   isReadInviteResponse,
 } from '@shared-expense/domain/api';
 import { decrypt } from '@shared-expense/domain/crypto';
+import { listUnsentWays } from '../ledger/expenses';
 import type { SqlExecutor } from '../storage';
 import { GIVE_UP_AFTER_MS, jsonIn } from '../sync/loop';
 import { countUnsentLost } from '../sync/repayment-records';
@@ -30,14 +31,17 @@ interface LocalGroup {
 }
 
 /**
- * A copy of an invite's group that this phone holds (SHARING-226.3): a read-only copy,
- * with how many of its unsent events an approval loses, or a group of its own that is no
+ * A copy of an invite's group that this phone holds (SHARING-226.4): a read-only copy,
+ * with how many changes it never sent an approval loses, or a group of its own that is no
  * shared ledger. An approval replaces it, so the user is asked before the request is sent.
  */
 export interface JoinCopy {
   groupId: string;
   own: boolean;
-  /** Without the events of a repayment that was never sent, which a rejoin keeps (LEDGER-354.4). */
+  /**
+   * Its unsent events, without those of a repayment that was never sent, which a rejoin
+   * keeps (LEDGER-354.4), and its expenses whose way was never sent (SYNC-437.1).
+   */
   unsent: number;
 }
 
@@ -172,7 +176,7 @@ export async function readJoinInvite(
   );
   if (group) return { kind: 'group', group };
   // A read-only copy, or a group of this phone that is no shared ledger, with one of
-  // these members is a copy of the invite's group (SHARING-226.3).
+  // these members is a copy of the invite's group (SHARING-226.4).
   const [copy] = await db.all<{ groupId: string; own: number }>(
     `SELECT m.groupId, s.groupId IS NULL AS own
      FROM json_each(?) c JOIN group_members m ON m.id = c.value
@@ -187,7 +191,10 @@ export async function readJoinInvite(
         copy: {
           groupId: copy.groupId,
           own: copy.own === 1,
-          unsent: await countUnsentLost(db, copy.groupId),
+          // The unsent events an approval loses, and the expenses whose way was never sent.
+          unsent:
+            (await countUnsentLost(db, copy.groupId)) +
+            (await listUnsentWays(db, copy.groupId)).length,
         },
       }
     : { kind: 'form', card };

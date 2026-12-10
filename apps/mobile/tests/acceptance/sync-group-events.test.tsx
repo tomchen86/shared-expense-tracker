@@ -275,7 +275,7 @@ test('[SYNC-35.1] still writes the event when an expense of an archived shared l
 
 // Names too long for an event
 
-test("[SYNC-27.1] keeps a shared ledger's name when the new one would write too large an event, and says why", async () => {
+test("[SYNC-27.2] keeps a shared ledger's name when the new one would write too large an event, and says why", async () => {
   await startShared();
   await tapTab('Groups');
   await openGroup('Brisbane');
@@ -293,7 +293,7 @@ test("[SYNC-27.1] keeps a shared ledger's name when the new one would write too 
   expect(await unsent()).toEqual([]);
 });
 
-test('[SYNC-27.1] adds no member whose name would write too large an event, and says why', async () => {
+test('[SYNC-27.2] adds no member whose name would write too large an event, and says why', async () => {
   await startShared();
   await showMembers('Brisbane');
   await openMemberField();
@@ -313,7 +313,7 @@ test('[SYNC-27.1] adds no member whose name would write too large an event, and 
   expect(await unsent()).toEqual([]);
 });
 
-test("[SYNC-27.1] keeps a member's name when the new one would write too large an event, and says why", async () => {
+test("[SYNC-27.2] keeps a member's name when the new one would write too large an event, and says why", async () => {
   await startShared();
   await showMembers('Brisbane');
   await openRenameMember('Casey');
@@ -330,7 +330,7 @@ test("[SYNC-27.1] keeps a member's name when the new one would write too large a
   expect(await unsent()).toEqual([]);
 });
 
-test('[SYNC-27.1] [GROUPS-17.2] puts no limit on the names of a group that is not a shared ledger', async () => {
+test('[SYNC-27.2] [GROUPS-17.2] puts no limit on the names of a group that is not a shared ledger', async () => {
   await startShared({ Brisbane: ['Casey', 'Blake'], Tokyo: [] });
   const long = 'a'.repeat(70_000);
 

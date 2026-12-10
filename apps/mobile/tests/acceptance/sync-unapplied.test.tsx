@@ -1385,7 +1385,7 @@ test('[LEDGER-230.5] says No note for a note that was cleared', async () => {
 
 // A store an event holds: Changes Not Applied lists its name, or No store (LEDGER-230.5).
 // The events are ones this phone uploaded and every phone refuses for their clock, as
-// its saves that change a store are written (SYNC-23.4).
+// its saves that change a store are written (SYNC-23.5).
 const STARBUCKS = {
   name: 'Starbucks Taipei 101',
   address:

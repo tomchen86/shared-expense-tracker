@@ -273,7 +273,7 @@ test('[SYNC-21.1] moves nothing to the trash and writes no event when a write fa
 
 // Adding
 
-test('[SYNC-22.2] writes a first event with all six units and no base when an expense is added to a shared ledger', async () => {
+test('[SYNC-22.3] writes a first event with all six units and no base when an expense is added to a shared ledger', async () => {
   await startShared();
 
   const events = await eventsOf(addDinner);
@@ -282,7 +282,7 @@ test('[SYNC-22.2] writes a first event with all six units and no base when an ex
   expect(events).toEqual([await dinnerCreated(dinner.id)]);
 });
 
-test('[SYNC-22.2] writes the note, the date and the category the expense was added with', async () => {
+test('[SYNC-22.3] writes the note, the date and the category the expense was added with', async () => {
   await startShared();
   const ids = await members('Brisbane');
 
@@ -324,7 +324,7 @@ test('[SYNC-22.2] writes the note, the date and the category the expense was add
   ]);
 });
 
-test("[SYNC-22.2] writes a first event under the expense's own ID when a personal expense becomes the shared ledger's", async () => {
+test("[SYNC-22.3] writes a first event under the expense's own ID when a personal expense becomes the shared ledger's", async () => {
   await startShared();
   const ids = await members('Brisbane');
   await addExpense();
@@ -368,7 +368,7 @@ test("[SYNC-22.2] writes a first event under the expense's own ID when a persona
 
 // Editing
 
-test('[SYNC-23.4] writes only the title, with the stamp it replaces as its base, when only the title changes', async () => {
+test('[SYNC-23.5] writes only the title, with the stamp it replaces as its base, when only the title changes', async () => {
   await startShared();
   await addDinner();
   const dinner = await expenseTitled('Dinner');
@@ -384,7 +384,7 @@ test('[SYNC-23.4] writes only the title, with the stamp it replaces as its base,
   ]);
 });
 
-test('[SYNC-23.4] writes no event, and takes no stamp, for a save that leaves every unit as it was', async () => {
+test('[SYNC-23.5] writes no event, and takes no stamp, for a save that leaves every unit as it was', async () => {
   await startShared();
   await addDinner();
   const dinner = await expenseTitled('Dinner');
@@ -405,7 +405,7 @@ test('[SYNC-23.4] writes no event, and takes no stamp, for a save that leaves ev
   ]);
 });
 
-test('[SYNC-23.4] writes the whole money unit when the amount changes', async () => {
+test('[SYNC-23.5] writes the whole money unit when the amount changes', async () => {
   await startShared();
   const ids = await members('Brisbane');
   await addDinner();
@@ -434,7 +434,7 @@ test('[SYNC-23.4] writes the whole money unit when the amount changes', async ()
   ]);
 });
 
-test('[SYNC-23.4] writes the whole money unit when only the payer changes', async () => {
+test('[SYNC-23.5] writes the whole money unit when only the payer changes', async () => {
   await startShared();
   const ids = await members('Brisbane');
   await addDinner();
@@ -463,7 +463,7 @@ test('[SYNC-23.4] writes the whole money unit when only the payer changes', asyn
   ]);
 });
 
-test('[SYNC-23.4] writes the whole money unit when the order of the split changes, beside the title that changed with it', async () => {
+test('[SYNC-23.5] writes the whole money unit when the order of the split changes, beside the title that changed with it', async () => {
   await startShared();
   const ids = await members('Brisbane');
   await addDinner();
@@ -471,7 +471,7 @@ test('[SYNC-23.4] writes the whole money unit when the order of the split change
 
   const events = await eventsOf(() =>
     editWith(dinner.id, async () => {
-      // Taking Blake out and choosing him again puts him last (LEDGER-56.7).
+      // Taking Blake out and choosing him again puts him last (LEDGER-56.8).
       await pressSharers('Blake', 'Blake');
       await fillForm({ title: 'Supper' });
     }),
@@ -497,7 +497,7 @@ test('[SYNC-23.4] writes the whole money unit when the order of the split change
   ]);
 });
 
-test('[SYNC-23.4] writes the note, the date and the category when they change, and the note as null once it is cleared', async () => {
+test('[SYNC-23.5] writes the note, the date and the category when they change, and the note as null once it is cleared', async () => {
   await startShared();
   await addDinner();
   const dinner = await expenseTitled('Dinner');
@@ -526,7 +526,7 @@ test('[SYNC-23.4] writes the note, the date and the category when they change, a
   ]);
 });
 
-test('[SYNC-23.4] [LEDGER-27.2] leaves the category out, and the stored name and color as they were, when the category was only renamed and recolored', async () => {
+test('[SYNC-23.5] [LEDGER-27.2] leaves the category out, and the stored name and color as they were, when the category was only renamed and recolored', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -549,7 +549,7 @@ test('[SYNC-23.4] [LEDGER-27.2] leaves the category out, and the stored name and
   });
 });
 
-test('[SYNC-23.4] [LEDGER-27.2] writes the category, with its name and color at that save, once the expense is moved to it', async () => {
+test('[SYNC-23.5] [LEDGER-27.2] writes the category, with its name and color at that save, once the expense is moved to it', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -739,7 +739,7 @@ test("[SYNC-26.1] [LEDGER-81.3] writes no event when the trash is emptied: the p
 
 // Changes too large for an event
 
-test('[SYNC-27.1] saves nothing of an expense whose event would be too large, says why, and saves it once the note is shorter', async () => {
+test('[SYNC-27.2] saves nothing of an expense whose event would be too large, says why, and saves it once the note is shorter', async () => {
   await startShared();
   await openNewExpense();
   await fillGroupExpense({ ...DINNER, note: 'a'.repeat(70_000) });
@@ -764,7 +764,7 @@ test('[SYNC-27.1] saves nothing of an expense whose event would be too large, sa
   ]);
 });
 
-test('[SYNC-27.1] saves an expense whose event is exactly 65,536 bytes once encrypted, and not one a byte larger', async () => {
+test('[SYNC-27.2] saves an expense whose event is exactly 65,536 bytes once encrypted, and not one a byte larger', async () => {
   await startShared();
   const empty = await dinnerCreated(
     '00000000-0000-4000-8000-000000000000',
@@ -787,7 +787,7 @@ test('[SYNC-27.1] saves an expense whose event is exactly 65,536 bytes once encr
   expect(alertsShown()).toEqual([EXPENSE_TOO_LARGE]);
 });
 
-test('[SYNC-27.1] counts bytes, not characters', async () => {
+test('[SYNC-27.2] counts bytes, not characters', async () => {
   await startShared();
   await openNewExpense();
   await fillGroupExpense({ ...DINNER, note: '帳'.repeat(22_000) });
@@ -801,7 +801,7 @@ test('[SYNC-27.1] counts bytes, not characters', async () => {
   expect(await unsent()).toHaveLength(1);
 });
 
-test("[SYNC-27.1] keeps a personal expense personal when making it the shared ledger's would write too large an event", async () => {
+test("[SYNC-27.2] keeps a personal expense personal when making it the shared ledger's would write too large an event", async () => {
   await startShared();
   await addExpense({ note: 'a'.repeat(70_000) });
   const before = await storedExpenses();
@@ -818,7 +818,7 @@ test("[SYNC-27.1] keeps a personal expense personal when making it the shared le
   expect(await unsent()).toEqual([]);
 });
 
-test('[SYNC-27.1] puts no limit on what writes no event: personal expenses and groups that are not shared ledgers', async () => {
+test('[SYNC-27.2] puts no limit on what writes no event: personal expenses and groups that are not shared ledgers', async () => {
   await startShared({ Brisbane: ['Casey', 'Blake'], Tokyo: ['Dana'] });
 
   await addExpense({ note: 'a'.repeat(70_000) });
@@ -836,7 +836,7 @@ test('[SYNC-27.1] puts no limit on what writes no event: personal expenses and g
   ).toEqual([70_000, 70_000]);
 });
 
-test('[SYNC-27.1] saves a small change to an expense that has held a long note since before its group was shared', async () => {
+test('[SYNC-27.2] saves a small change to an expense that has held a long note since before its group was shared', async () => {
   await startWithGroups({ Brisbane: ['Casey', 'Blake'] });
   await addGroupExpense({ ...DINNER, note: 'a'.repeat(70_000) });
   await share('Brisbane');

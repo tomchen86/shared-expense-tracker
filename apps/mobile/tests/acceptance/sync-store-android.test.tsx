@@ -165,7 +165,7 @@ test('[LEDGER-265.2] [SYNC-390.2] shows a store another phone chose on the Store
   expect(formText(TAIPEI_101_ADDRESS)).not.toBeNull();
 });
 
-test('[LEDGER-265.2] [SYNC-23.4] writes only the store when a name typed in on Android replaces the store another phone chose, and "no store" when No Store takes it off', async () => {
+test('[LEDGER-265.2] [SYNC-23.5] writes only the store when a name typed in on Android replaces the store another phone chose, and "no store" when No Store takes it off', async () => {
   const { dinner } = await withDinnerAtStarbucks();
 
   const events = await eventsOf(async () => {

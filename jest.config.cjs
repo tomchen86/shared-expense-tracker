@@ -45,10 +45,10 @@ module.exports = {
     './apps/mobile/src/groups/groups-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/balances-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expenses.ts': { branches: 96.95 },
+    './apps/mobile/src/ledger/expenses.ts': { branches: 97.11 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
     './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98.88 },
-    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 95.75 },
+    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 95.88 },
     // An expense's store on the form and the details (LEDGER-252.2 to LEDGER-278.1).
     './apps/mobile/src/ledger/store-field.tsx': { branches: 97.91 },
     // What each payer of a group's expense pays, and the fields that take it (LEDGER-249.1
@@ -56,7 +56,7 @@ module.exports = {
     './apps/mobile/src/ledger/payer-amounts.ts': { branches: 100 },
     './apps/mobile/src/ledger/payer-fields.tsx': { branches: 100 },
     './apps/mobile/src/ledger/percentage-fields.tsx': { branches: 100 },
-    './apps/mobile/src/ledger/split.ts': { branches: 99.09 },
+    './apps/mobile/src/ledger/split.ts': { branches: 99.44 },
     './apps/mobile/src/ledger/item-fields.tsx': { branches: 100 },
     './apps/mobile/src/ledger/use-payer-cursor.ts': { branches: 75 },
     './apps/mobile/src/ledger/use-expenses.ts': { branches: 97.43 },
@@ -89,7 +89,7 @@ module.exports = {
     './apps/mobile/src/sync/apply.ts': { branches: 100 },
     './apps/mobile/src/sync/index.ts': { branches: 83.33 },
     './apps/mobile/src/sync/positions.ts': { branches: 75 },
-    './apps/mobile/src/sync/records.ts': { branches: 98.24 },
+    './apps/mobile/src/sync/records.ts': { branches: 98.3 },
     './apps/mobile/src/sync/use-synced-focus-effect.ts': { branches: 100 },
     // The mark of an expense whose money another phone replaced (ADR-0029): what keeps the
     // phone's own money change and raises the mark, what settles it, and what shows it.
@@ -97,7 +97,7 @@ module.exports = {
     // review.ts leaves alone, nor holds a button down, which draws it pressed.
     './apps/mobile/src/sync/own-money.ts': { branches: 100 },
     './apps/mobile/src/ledger/review.ts': { branches: 50 },
-    './apps/mobile/src/ledger/review-block.tsx': { branches: 94.44 },
+    './apps/mobile/src/ledger/review-block.tsx': { branches: 95.45 },
     './apps/mobile/src/ledger/review-mark.tsx': { branches: 100 },
     './apps/mobile/src/groups/review-button.tsx': { branches: 87.5 },
     // Possible duplicates (ADR-0035): the pairing rule, the ledger read and save, and the card.
@@ -115,7 +115,9 @@ module.exports = {
     // Stores the app before #314 left unsent (SYNC-411.1). No acceptance test loses the ledger
     // mid-sync, leaves an expense with no record, or keeps an earlier stamp for the store the
     // record already holds.
-    './apps/mobile/src/sync/kept-stores.ts': { branches: 87.5 },
+    './apps/mobile/src/sync/kept-stores.ts': { branches: 88.46 },
+    // Ways the app before #326 left unsent (SYNC-437.1), written in the same transaction.
+    './apps/mobile/src/sync/kept-splits.ts': { branches: 100 },
     './apps/mobile/src/sync/use-sync-notices.ts': { branches: 87.5 },
     './apps/mobile/src/sync/use-sync-triggers.ts': { branches: 100 },
     // No acceptance test decodes a character that is cut short; utf8.test.ts reaches every branch.

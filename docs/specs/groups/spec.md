@@ -312,7 +312,7 @@ WHEN app 重新啟動，the mobile app SHALL 保留每個群組、它們建立�
 
 ### Requirement: GROUPS-17.2 群組名稱不限長度，也可以重複
 
-The mobile app SHALL 讓群組名稱不限長度，也可以和其他群組的名稱相同；共同帳本的名稱寫成的事件太大時不儲存（SYNC-27.1）。
+The mobile app SHALL 讓群組名稱不限長度，也可以和其他群組的名稱相同；共同帳本的名稱寫成的事件太大時不儲存（SYNC-27.2）。
 
 #### Scenario: 很長的名稱
 
@@ -578,7 +578,7 @@ WHEN 使用者在 Members 的名稱欄位按 Return，而名稱去掉頭尾空�
 
 ### Requirement: GROUPS-31.3 按 Return 時加入新的成員
 
-WHEN 使用者在 Members 的名稱欄位按 Return，而名稱去掉頭尾空白後不是空的，也和群組的成員、這個群組的前成員都不同名，the mobile app SHALL 以去掉頭尾空白的名稱把一位新的成員加入群組，存好後把他列在成員的最後，名稱欄位清空並保有焦點，仍在最下面，可以接著加下一位；名稱的長度沒有上限，還不是共同帳本的群組，成員的人數也沒有上限。共同帳本的人數見 GROUPS-105.1，名稱寫成的事件太大時見 SYNC-27.1。
+WHEN 使用者在 Members 的名稱欄位按 Return，而名稱去掉頭尾空白後不是空的，也和群組的成員、這個群組的前成員都不同名，the mobile app SHALL 以去掉頭尾空白的名稱把一位新的成員加入群組，存好後把他列在成員的最後，名稱欄位清空並保有焦點，仍在最下面，可以接著加下一位；名稱的長度沒有上限，還不是共同帳本的群組，成員的人數也沒有上限。共同帳本的人數見 GROUPS-105.1，名稱寫成的事件太大時見 SYNC-27.2。
 
 #### Scenario: 去掉頭尾空白
 
@@ -2093,7 +2093,7 @@ WHILE 共同帳本有掛著標記的支出，也就是需要確認的支出或�
 #### Scenario: 按下
 
 - **WHEN** Dinner（`2026-10-30`）和 Taxi（`2026-10-29`）都需要確認，Brisbane 的畫面的排序是 Oldest First，按「2 expenses need review」
-- **THEN** 仍選中 Groups 分頁，Groups 分頁的堆疊由下而上是「Groups」、「Brisbane」和「Expense」，網址是 `/groups/expenses/` 加上 Dinner 的 ID，明細最上面是標記的區塊（LEDGER-152.3）
+- **THEN** 仍選中 Groups 分頁，Groups 分頁的堆疊由下而上是「Groups」、「Brisbane」和「Expense」，網址是 `/groups/expenses/` 加上 Dinner 的 ID，明細最上面是標記的區塊（LEDGER-152.4）
 
 #### Scenario: 連按兩次
 
@@ -2143,7 +2143,7 @@ WHILE 共同帳本有掛著標記的支出，也就是需要確認的支出或�
 #### Scenario: 需要確認的那一筆日期比較新
 
 - **WHEN** `2026-10-29` 的 Supper 是可能重複的支出，`2026-10-30` 的 Taxi 需要確認，按「2 expenses need review」
-- **THEN** 按了推入 Taxi 的明細，最上面是 LEDGER-152.3 的區塊：先後只看 LEDGER-28.1 的順序，不看標記的種類
+- **THEN** 按了推入 Taxi 的明細，最上面是 LEDGER-152.4 的區塊：先後只看 LEDGER-28.1 的順序，不看標記的種類
 
 #### Scenario: 一筆支出掛著兩種標記
 

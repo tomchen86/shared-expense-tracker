@@ -1,7 +1,10 @@
 import {
   isStamp,
+  sameSyncUnitValue,
   type Share,
+  type SyncMoney,
   type SyncRecord,
+  type SyncSplit,
   type SyncStamp,
   type SyncStore,
   type SyncUnits,
@@ -19,6 +22,8 @@ import {
   UNSENT_EVENTS,
   changedUnits,
   expenseSyncValues,
+  moneyWithSplit,
+  moneyWithoutSplit,
   storedExpenseUnits,
   readSyncRecord,
   sharedGroup,
@@ -35,6 +40,8 @@ import {
   expenseSplit,
   sameShares,
   splitShares,
+  syncSplit,
+  wayBy,
   writeSplit,
   type ExpenseSplit,
   type SplitBy,
@@ -50,7 +57,7 @@ export interface Store {
   longitude: number | null;
 }
 
-/** The value of an expense's store unit (SYNC-22.2): only the four fields, or null. */
+/** The value of an expense's store unit (SYNC-22.3): only the four fields, or null. */
 export const syncStore = (store?: Store | null): SyncStore =>
   store
     ? {
@@ -146,7 +153,7 @@ interface ExpenseRow extends Omit<
   changedAt: number | null;
   /** This phone's own money change of the expense, once an event has overridden it. */
   overriddenMoney: string | null;
-  /** The split the money unit of such an expense holds, which no screen shows. */
+  /** The split the money unit of such an expense carries. */
   heldSplit: string | null;
 }
 
@@ -230,22 +237,16 @@ export async function readExpense(
 }
 
 /**
- * The expense as Edit Expense opens with it, the way it has (LEDGER-287.3) and, for a shared
+ * The expense as Edit Expense opens with it, the way it has (LEDGER-287.4) and, for a shared
  * ledger's expense, the units its record holds then. One statement reads them all, so no
- * event is applied between them: a save bases on these stamps (SYNC-23.4).
+ * event is applied between them: a save bases on these stamps and compares with this way
+ * (SYNC-23.5).
  */
 export async function readExpenseToEdit(
   database: SqlExecutor,
   id: string,
 ): Promise<
-  | {
-      expense: Expense;
-      units?: ExpenseUnits;
-      split?: ExpenseSplit;
-      /** `moneyReplacements` of the expense as this read found its money (LEDGER-56.7). */
-      replaced: number;
-    }
-  | undefined
+  { expense: Expense; units?: ExpenseUnits; split?: ExpenseSplit } | undefined
 > {
   const [row] = await readExpenseRows<{ record: string | null } & SplitColumns>(
     database,
@@ -256,20 +257,105 @@ export async function readExpenseToEdit(
      ${SPLIT_COLUMNS}`,
   );
   if (!row) return undefined;
-  // Read in the row's own continuation: the database runs one statement or transaction at
-  // a time, so no replacement lies between the row and this count.
-  const replaced = moneyReplacements(id);
   const record =
     row.record === null
       ? undefined
       : (JSON.parse(row.record) as { units: ExpenseUnits });
   const expense = expenseOf(row);
-  return {
-    expense,
-    units: record?.units,
-    split: expenseSplit(expense, row),
-    replaced,
-  };
+  return { expense, units: record?.units, split: expenseSplit(expense, row) };
+}
+
+/**
+ * The way the expense has (LEDGER-287.4). With `money`, the way it has while its record's
+ * money is that value, or while it has no record's money when that is null: what a merge
+ * reads of the money it has just replaced.
+ */
+export async function readWay(
+  database: SqlExecutor,
+  id: string,
+  money?: SyncMoney | null,
+): Promise<ExpenseSplit | undefined> {
+  const [row] = await readExpenseRows<SplitColumns>(
+    database,
+    'WHERE e.id = ?',
+    [id],
+    SPLIT_COLUMNS,
+  );
+  return (
+    row &&
+    expenseSplit(
+      expenseOf(row),
+      money === undefined
+        ? row
+        : { ...row, splitMoney: money && JSON.stringify(money) },
+    )
+  );
+}
+
+/** The split the money of `expense` carries for `way`, the way it has (SYNC-435.1). */
+export const splitOfWay = (
+  expense: Pick<Expense, 'amountMinor' | 'shares'>,
+  way: ExpenseSplit | undefined,
+) => syncSplit(expense.amountMinor, wayBy(expense.shares, way));
+
+/**
+ * A group's expenses, those in the trash too, each with the split its money carries for the
+ * way it has: what the group's first Invite records (SYNC-436.1).
+ */
+export async function listExpensesWithSplits(
+  database: SqlExecutor,
+  spaceId: string,
+): Promise<{ expense: Expense; split?: SyncSplit }[]> {
+  const rows = await readExpenseRows<SplitColumns>(
+    database,
+    'WHERE e.spaceId = ?',
+    [spaceId],
+    SPLIT_COLUMNS,
+  );
+  return rows.map((row) => {
+    const expense = expenseOf(row);
+    return { expense, split: splitOfWay(expense, expenseSplit(expense, row)) };
+  });
+}
+
+/**
+ * The expenses of the shared ledger `groupId` whose way was never sent (SYNC-437.1), those
+ * in the trash too, by ID: the way the phone stores for each is written as another split
+ * than its record's money carries, as the app that did not sync splits left it. Each comes
+ * with that money carrying the stored way's split. A stored Equally beside money with no
+ * split is the same, and is not read.
+ * ponytail: every sync reads each expense of the ledger that stores a way other than
+ * Equally, with its record; mark the sent ones in a column if that shows up in a profile.
+ */
+export async function listUnsentWays(
+  database: SqlExecutor,
+  groupId: string,
+): Promise<{ id: string; money: SyncMoney }[]> {
+  const rows = await readExpenseRows<SplitColumns>(
+    database,
+    `WHERE e.spaceId = ? AND json_type((SELECT record FROM sync_records
+         WHERE groupId = e.spaceId AND type = 'expense' AND id = e.id), '$.units.money') IS NOT NULL
+       AND (e.id IN (SELECT expenseId FROM expense_splits_by_amount)
+         OR EXISTS (SELECT 1 FROM expense_splits s WHERE s.expenseId = e.id
+           AND (s.way <> 'equally' OR json_type((SELECT record FROM sync_records
+             WHERE groupId = e.spaceId AND type = 'expense' AND id = e.id),
+             '$.units.money.value.split') IS NOT NULL)))`,
+    [groupId],
+    SPLIT_COLUMNS,
+  );
+  return rows
+    .map((row) => {
+      const held = JSON.parse(row.splitMoney!) as SyncMoney;
+      const expense = expenseOf(row);
+      const money = moneyWithSplit(
+        held,
+        splitOfWay(expense, expenseSplit(expense, row)),
+      );
+      return { id: row.id, money, held };
+    })
+    .filter(({ money, held }) => !sameSyncUnitValue('money', money, held))
+    .sort((a, b) => Number(a.id > b.id) - Number(a.id < b.id))
+    .map(({ id, money }) => ({ id, money }));
 }
 
 /**
@@ -280,7 +366,7 @@ export interface CardSelection {
   where: string;
   parameters: readonly SqlValue[];
   orderBy?: string;
-  /** Also read the way each expense has (LEDGER-287.3), which the details show. */
+  /** Also read the way each expense has (LEDGER-287.4), which the details show. */
   split?: boolean;
 }
 
@@ -317,7 +403,7 @@ export async function listExpensesForCards(
       addedOrder: row.addedOrder,
       changedAt: row.changedAt,
       unsent: row.unsent === 1,
-      yours: moneyToReview(expense, row.overriddenMoney, row.heldSplit),
+      ...moneyToReview(expense, row.overriddenMoney, row.heldSplit),
     };
   });
 }
@@ -486,27 +572,10 @@ export class ArchivedExpenseError extends Error {}
 /** The expense's group is a read-only copy: nothing of it is changed (LEDGER-221.1). */
 export class ReadOnlyCopyError extends Error {}
 
-// How often each expense's money unit took another value than the one its form saved,
-// since the app started: a form reads it when it opens and again when it saves
-// (LEDGER-56.7). ponytail: in memory, one number per replaced expense; a form does not
-// outlive the app either.
-const replacements = new Map<string, number>();
-export const moneyReplacements = (expenseId: string) =>
-  replacements.get(expenseId) ?? 0;
-
-/**
- * The expense's money unit took another value, if only in the split it carries: the way
- * the phone stores for it goes (LEDGER-288.2).
- */
-export async function forgetWay(transaction: SqlExecutor, expenseId: string) {
-  replacements.set(expenseId, moneyReplacements(expenseId) + 1);
-  await deleteSplit(transaction, expenseId);
-}
-
 /**
  * Write the expense and its ordered allocations, keeping an existing expense's rowid. The way
  * the phone stores for an existing expense goes when this gives its money another value
- * (LEDGER-288.2); a save by the form stores its own way afterwards (LEDGER-56.7).
+ * (LEDGER-288.3); a save by the form stores its own way afterwards (LEDGER-56.8).
  */
 export async function writeExpenseRows(
   transaction: SqlExecutor,
@@ -530,7 +599,7 @@ export async function writeExpenseRows(
   ];
   if (existing) {
     const before = (await readExpense(transaction, id))!;
-    if (!sameMoney(before, expense)) await forgetWay(transaction, id);
+    if (!sameMoney(before, expense)) await deleteSplit(transaction, id);
     await transaction.run(
       `UPDATE expenses SET title = ?, amountMinor = ?, currency = ?, date = ?,
        categoryId = ?, categoryName = ?, categoryColor = ?, note = ?, spaceId = ?, trashOrder = ? WHERE id = ?`,
@@ -568,8 +637,10 @@ export async function writeExpenseRows(
  * Save the expense and its ordered allocations together, or leave all of them unchanged.
  * An edit of a shared ledger's expense saves only the units that differ from `opened`,
  * the values and any stamps its form opened with, and leaves the others as they are
- * stored, whatever was applied meanwhile (SYNC-23.4). Without `opened`, the edit is taken
- * as made on what the record holds now.
+ * stored, whatever was applied meanwhile (SYNC-23.5). Its money is one of them, with the
+ * way: it differs when the form's way is written as another split than `openedWay`, the way
+ * the expense had when the form opened, if every share stays the same. Without `opened`, the
+ * edit is taken as made on what the record holds now and on the way the expense has now.
  */
 export async function saveExpense(
   database: Database,
@@ -578,8 +649,7 @@ export async function saveExpense(
   original?: Expense,
   split?: GroupSplit | PaidSplit,
   opened?: UnitBaseline<SyncUnits['expense']>,
-  /** `moneyReplacements` of the expense when the form opened. */
-  replacedAtOpen?: number,
+  openedWay?: ExpenseSplit,
 ): Promise<void> {
   const id = await database.transaction(async (transaction) => {
     const spaceId = split?.groupId ?? identity.personalSpaceId;
@@ -604,10 +674,19 @@ export async function saveExpense(
         ? await readSyncRecord(transaction, spaceId, 'expense', existing.id)
         : undefined;
     const since = stored && (opened ?? (stored.record.units as ExpenseUnits));
-    // What the form could change of them: it has no field for the store or the split.
-    const sinceOnForm = since && storedExpenseUnits(since);
     // The expense those units belong to: `original` is the one the form opened with.
     const before = opened ? original : existing;
+    // What the form could change of them: it has no field for the store, and its money
+    // carries the split the way it opened with is written as (SYNC-23.5).
+    const sinceOnForm =
+      since &&
+      storedExpenseUnits(
+        since,
+        splitOfWay(
+          before!,
+          opened ? openedWay : await readWay(transaction, before!.id),
+        ),
+      );
     // The group's members, while the save takes the payer and the sharers from the form:
     // they have to be among them.
     let currentMembers: ReadonlySet<string> | undefined;
@@ -689,10 +768,14 @@ export async function saveExpense(
       shares,
       trashOrder: existing?.trashOrder,
     };
-    const units: Partial<SyncUnits['expense']> = expenseSyncValues(expense);
-    // Whether the stored money is this save's, or was never replaced while the form was
-    // open: not even by a value that came back to the opened one (LEDGER-56.7).
-    let ownMoney = true;
+    // The form's way, unless it has none, and the split the money carries for it (SYNC-435.1).
+    const way = split && !('shares' in split) ? split : undefined;
+    const units: Partial<SyncUnits['expense']> = expenseSyncValues(
+      expense,
+      way && syncSplit(amountMinor, way),
+    );
+    // Whether the save leaves a shared ledger's expense the money it stores.
+    let moneyKept = false;
     if (existing && since) {
       // Not changed on the form: whether the expense is in the trash, the category it left
       // as it was, and the money of an expense with a former member, kept above.
@@ -703,7 +786,7 @@ export async function saveExpense(
         // A stored payment of 0 is no payer on the form. When the form's money differs
         // from the stored money only in those, it has not changed, and the stored money
         // stays; once anything else of it changed, the payments are written without
-        // them, on the phone and in the event alike (LEDGER-56.7).
+        // them, on the phone and in the event alike (LEDGER-56.8).
         const stored = { ...units.money!, payments: before!.payments };
         if (
           sameShares(
@@ -715,27 +798,12 @@ export async function saveExpense(
           units.money = stored;
       }
       const changed = changedUnits(units, sinceOnForm!);
-      const money = 'money' in changed ? units.money : undefined;
-      if (!money) {
+      if (!('money' in changed)) {
         // The money stays as it is stored, whoever pays and shares it now, with the
-        // split it holds.
+        // split it carries and the way the expense has (LEDGER-56.8).
         currentMembers = undefined;
         delete units.money;
-        ownMoney =
-          replacedAtOpen === undefined ||
-          moneyReplacements(existing.id) === replacedAtOpen;
-      } else {
-        // The split the money unit holds at this moment still describes money whose
-        // amount, currency and shares the save leaves as they are, so it goes with it;
-        // any other money is written without one (SYNC-392.1).
-        const held = (stored.record.units as ExpenseUnits).money?.value;
-        if (
-          held?.split &&
-          money.amountMinor === held.amountMinor &&
-          money.currency === held.currency &&
-          sameShares(money.shares, held.shares)
-        )
-          units.money = { ...money, split: held.split };
+        moneyKept = true;
       }
       const form = expense;
       const from = (unit: string) => (unit in changed ? form : existing);
@@ -745,7 +813,7 @@ export async function saveExpense(
         date: from('date').date,
         note: from('note').note,
         category: from('category').category,
-        ...expenseSyncValues(from('money')).money,
+        ...moneyWithoutSplit(from('money')),
       };
     }
     if (
@@ -757,26 +825,32 @@ export async function saveExpense(
     )
       throw new Error('Member not found');
     await writeExpenseRows(transaction, expense, !!existing);
-    // The form's way, when the shares now stored are the ones it gave (LEDGER-56.7): not
-    // while the form had none, nor while the stored money was replaced since the form
-    // opened and this save left it as it was, even with the same shares (LEDGER-288.2).
-    const hasWay = split && !('shares' in split);
-    if (
-      hasWay &&
-      ownMoney &&
-      allocations &&
-      sameShares(expense.shares, allocations)
-    )
-      await writeSplit(transaction, id, split);
-    // The store is a unit of its own (SYNC-22.2, SYNC-23.4). An edit writes the form's store
+    if (existing && since) {
+      // A shared ledger's expense: the way goes with the money. A save that wrote the money
+      // stores the form's way, or none when the form has none; one that left the money as it
+      // was stores nothing of the form's way (LEDGER-56.8).
+      if (!moneyKept) {
+        if (way) await writeSplit(transaction, id, way);
+        else await deleteSplit(transaction, id);
+      }
+    } else if (way && allocations && sameShares(expense.shares, allocations))
+      // The form's way, when the shares now stored are the ones it gave: not while the form
+      // had none, nor while a former member keeps the money as it was stored.
+      await writeSplit(transaction, id, way);
+    // The store is a unit of its own (SYNC-22.3, SYNC-23.5). An edit writes the form's store
     // when it differs from the one the expense had when the form opened, based on the stamp
     // the record's unit had then; an expense new to the ledger carries the store it holds.
-    let baseline = since;
+    // The other units are compared as the form held them, the money with the way it opened
+    // with, each based on the stamp its unit had then.
+    let baseline: UnitBaseline | undefined = sinceOnForm && {
+      ...sinceOnForm,
+      ...(since!.store && { store: since!.store }),
+    };
     if (shared && since) {
       if (input.store !== undefined) {
         units.store = syncStore(input.store);
         baseline = {
-          ...since,
+          ...baseline,
           store: { value: syncStore(before?.store), stamp: since.store?.stamp },
         };
       }

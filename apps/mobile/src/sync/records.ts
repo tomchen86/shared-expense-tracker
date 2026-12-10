@@ -9,6 +9,7 @@ import {
   type SyncMoney,
   type SyncRecord,
   type SyncRecordType,
+  type SyncSplit,
   type SyncStamp,
   type SyncStore,
   type SyncUnits,
@@ -173,24 +174,30 @@ export async function storeSyncRecord(
   );
 }
 
-/**
- * A money unit's value as the stored expense and the form hold it: without the split
- * this phone keeps and does not show (SYNC-391.1, SYNC-392.1).
- */
-export function moneyWithoutSplit(money: SyncMoney): SyncMoney {
+/** A money unit's value as the stored expense's row holds it: without the split it carries. */
+export function moneyWithoutSplit(money: Omit<SyncMoney, 'split'>): SyncMoney {
   const { amountMinor, currency, payments, shares } = money;
   return { amountMinor, currency, payments, shares };
 }
 
-export function expenseSyncValues(expense: Expense): SyncUnits['expense'] {
-  const { title, date, category, amountMinor, currency, payments, shares } =
-    expense;
+/** The same money carrying `split`, or no split (SYNC-435.1). */
+export const moneyWithSplit = (
+  money: Omit<SyncMoney, 'split'>,
+  split: SyncSplit | undefined,
+): SyncMoney => ({ ...moneyWithoutSplit(money), ...(split && { split }) });
+
+/** The six units of an expense, its money carrying `split` when its way is written as one (SYNC-435.1). */
+export function expenseSyncValues(
+  expense: Expense,
+  split?: SyncSplit,
+): SyncUnits['expense'] {
+  const { title, date, category } = expense;
   return {
     title,
     date,
     note: expense.note ?? null,
     category,
-    money: { amountMinor, currency, payments, shares },
+    money: moneyWithSplit(expense, split),
     trashed: expense.trashOrder !== undefined,
   };
 }
@@ -201,18 +208,21 @@ export type UnitBaseline<Values = Record<string, unknown>> = {
 };
 
 /**
- * An expense's units as its stored row and its form hold them: the six without the store,
- * which goes on its own (SYNC-23.4, SYNC-390.2), the money without its split. A change to
- * the split alone is no change to the stored expense, and none the form made (SYNC-391.1,
- * SYNC-392.1).
+ * An expense's units as its stored row holds them: the six without the store, which goes on
+ * its own (SYNC-23.5, SYNC-390.2), the money carrying `split`, which stands for the way the
+ * expense has (SYNC-391.2), or none.
  */
 export function storedExpenseUnits(
   units: UnitBaseline<SyncUnits['expense']>,
+  split?: SyncSplit,
 ): UnitBaseline {
   const { store, money, ...rest } = units;
   void store;
   return money
-    ? { ...rest, money: { ...money, value: moneyWithoutSplit(money.value) } }
+    ? {
+        ...rest,
+        money: { ...money, value: moneyWithSplit(money.value, split) },
+      }
     : rest;
 }
 
@@ -231,7 +241,7 @@ export function unstampedExpenseUnits(
  * The units among `values` whose value differs from the one in `stored`, each with the
  * stamp it has there as its base, and with no base where `stored` has none. `stored` is
  * what the record holds, or what it held when the form that made the change opened
- * (SYNC-23.4).
+ * (SYNC-23.5).
  */
 export function changedUnits(values: object, stored: UnitBaseline) {
   const changes: Record<string, { value: unknown; base?: SyncStamp }> = {};
@@ -363,7 +373,7 @@ async function writeEvent(
  * `values` that changed, or nothing when none did. Called inside the transaction that
  * writes the capability's own rows (SYNC-21.1). A change made in a form gives `opened`,
  * the units the record held when the form opened: the event then holds what differs from
- * those, based on their stamps, whatever the record holds now (SYNC-23.4). Resolves with
+ * those, based on their stamps, whatever the record holds now (SYNC-23.5). Resolves with
  * the stamp of the event it wrote, if it wrote one.
  */
 export async function writeLocalChange<T extends SyncRecordType>(

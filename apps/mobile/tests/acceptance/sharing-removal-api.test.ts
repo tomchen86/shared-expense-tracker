@@ -1800,7 +1800,7 @@ async function danaIsApprovedAgain() {
   await addExpense(taylor, { title: 'Lunch' });
   await sync(taylor);
   const invite = await invitesAgain(world);
-  // Join Group finds the copy from the invite's card and hands it over (SHARING-226.3).
+  // Join Group finds the copy from the invite's card and hands it over (SHARING-226.4).
   await asks(dana, invite, { copyGroupId: brisbane });
   const request = await listedFor(invite, D);
   const from = mark();

@@ -34,7 +34,6 @@ import { chooseSort } from './ledger-list-find-app';
 import {
   addGroupExpense,
   choosePayer,
-  pressSharers,
   detailLinesOn,
   groupCard,
   groupCardTitles,
@@ -84,9 +83,11 @@ import {
 // stands a minute later, so Dinner is added at LATER/0. The tests hand the app events of
 // phone-b that give an expense a store, or its money a split, as its sync will
 // (applySyncEvents). A received store becomes the stored expense's store and is shown
-// (SYNC-390.2). This app shows no split yet (ADR-0058): it keeps it with the shared
-// ledger's records. The tests read both where another phone would get them from, the
-// records of the snapshot the phone would make now (snapshotRecords).
+// (SYNC-390.2). A received split stays in the shared ledger's record as it came, and is
+// the expense's way when it is one this app writes (SYNC-391.2, SYNC-435.1): what the
+// screens show of it is in sync-split-events.test.tsx. The tests read both where another
+// phone would get them from, the records of the snapshot the phone would make now
+// (snapshotRecords).
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>
@@ -486,9 +487,9 @@ test("[SYNC-390.2] [SYNC-351.1] puts back the store another phone chose when thi
   expect(await storedStoreOf(dinner.id)).toEqual(STALL);
 });
 
-// SYNC-391.1: a split another phone gave an expense's money
+// SYNC-391.2: a split another phone gave an expense's money
 
-test('[SYNC-391.1] keeps the split of an expense another phone added, and stores its amount, payments and shares as received', async () => {
+test('[SYNC-391.2] keeps the split of an expense another phone added, and stores its amount, payments and shares as received', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');
@@ -530,7 +531,7 @@ test('[SYNC-391.1] keeps the split of an expense another phone added, and stores
   });
 });
 
-test('[SYNC-391.1] counts the shares it received, not shares worked out from a split they do not match', async () => {
+test('[SYNC-391.2] counts the shares it received, not shares worked out from a split they do not match', async () => {
   const { brisbane } = await withDinner();
   const ids = await members('Brisbane');
   const units = await lunchUnits();
@@ -575,7 +576,7 @@ test('[SYNC-391.1] counts the shares it received, not shares worked out from a s
   );
 });
 
-test('[SYNC-391.1] [SYNC-12.2] holds no split once a later event sets the money without one', async () => {
+test('[SYNC-391.2] [SYNC-12.2] holds no split once a later event sets the money without one', async () => {
   const { brisbane, dinner } = await withDinnerItems();
   expect((await keptUnits(dinner.id)).money).toEqual({
     value: await withItems(),
@@ -601,7 +602,7 @@ test('[SYNC-391.1] [SYNC-12.2] holds no split once a later event sets the money 
   expect((await keptUnits(dinner.id)).money?.value).not.toHaveProperty('split');
 });
 
-test('[SYNC-391.1] [LEDGER-120.1] an event that changes only the split, giving one or taking it away, leaves the stored expense, the time it was last changed and its place in Recently Edited as they were', async () => {
+test('[SYNC-391.2] [SYNC-435.1] [LEDGER-120.1] an event that changes only the split to one this app does not write, or takes it away, leaves the stored expense, the time it was last changed and its place in Recently Edited as they were, and the record holds the split', async () => {
   const { brisbane, dinner } = await withDinner();
   await addGroupExpense({
     group: 'Brisbane',
@@ -615,11 +616,21 @@ test('[SYNC-391.1] [LEDGER-120.1] an event that changes only the split, giving o
   expect(groupCardTitles('Brisbane')).toEqual(['Taxi', 'Dinner']);
   const before = everything();
 
-  await receive(brisbane, await itemsEvent(dinner.id));
+  const explicit = { ...(await moneyOf(10001)), split: (await splits()).equal };
+  await receive(
+    brisbane,
+    changed(
+      'expense',
+      dinner.id,
+      at(T120),
+      { money: explicit },
+      { money: stamped(0) },
+    ),
+  );
 
   expect(await refused()).toEqual([]);
   expect((await keptUnits(dinner.id)).money).toEqual({
-    value: await withItems(),
+    value: explicit,
     stamp: at(T120),
   });
   expect(everything().expenses).toEqual(before.expenses);
@@ -648,7 +659,7 @@ test('[SYNC-391.1] [LEDGER-120.1] an event that changes only the split, giving o
   expect(groupCardTitles('Brisbane')).toEqual(['Taxi', 'Dinner']);
 });
 
-test('[SYNC-391.1] [SYNC-14.2] marks your expense for review when money that differs from yours only by its split overrode it, and not when it has no split either', async () => {
+test('[SYNC-391.2] [SYNC-14.2] marks your expense for review when money that differs from yours only by its split overrode it, and not when it has no split either', async () => {
   const { brisbane, dinner } = await withDinner();
   await addDinner('Supper');
   const supper = await expenseTitled('Supper');
@@ -678,7 +689,7 @@ test('[SYNC-391.1] [SYNC-14.2] marks your expense for review when money that dif
   await expectToReview('Brisbane', ['Dinner']);
 });
 
-test('[SYNC-391.1] [SYNC-8.2] does not apply a split whose rows add up to more than the amount, and keeps the event with its reason', async () => {
+test('[SYNC-391.2] [SYNC-8.2] does not apply a split whose rows add up to more than the amount, and keeps the event with its reason', async () => {
   const { brisbane, dinner } = await withDinner();
   const before = await storedExpenses();
   const units = await keptUnits(dinner.id);
@@ -708,9 +719,9 @@ test('[SYNC-391.1] [SYNC-8.2] does not apply a split whose rows add up to more t
   expect(await keptUnits(dinner.id)).toEqual(units);
 });
 
-// SYNC-392.1: a save on this phone and the split it does not show
+// SYNC-23.5: a save on this phone of an expense whose money carries another phone's split
 
-test('[SYNC-392.1] a save that changes only who paid writes the money with the split it holds, every row as it was', async () => {
+test('[SYNC-23.5] [SYNC-435.1] a save that changes only who paid writes the money with the items another phone wrote, every row as it was', async () => {
   const { dinner } = await withDinnerItems();
 
   const events = await eventsOf(() =>
@@ -725,55 +736,7 @@ test('[SYNC-392.1] a save that changes only who paid writes the money with the s
   ]);
 });
 
-test('[SYNC-392.1] a save that changes the amount writes the money with no split, and the phone holds none after it', async () => {
-  const { dinner } = await withDinnerItems();
-
-  const events = await eventsOf(() =>
-    editExpense(dinner.id, { amount: '100.00' }),
-  );
-
-  const lower = await moneyOf(10000);
-  expect(events).toEqual([
-    moneyEvent(dinner.id, stamped(1, T120), { value: lower, base: at(T120) }),
-  ]);
-  expect((await keptUnits(dinner.id)).money).toEqual({
-    value: lower,
-    stamp: stamped(1, T120),
-  });
-});
-
-test('[SYNC-392.1] a save that changes the order of the shares writes the money with no split', async () => {
-  const { dinner } = await withDinnerItems();
-
-  const events = await eventsOf(() =>
-    editWith(dinner.id, async () => {
-      // Taking Blake out and choosing him again puts him last (LEDGER-49.2), which moves
-      // the odd cent from him to Casey. The scenario changes the title as well.
-      await pressSharers('Blake', 'Blake');
-      await fillForm({ title: 'Supper' });
-    }),
-  );
-
-  expect(events).toEqual([
-    {
-      version: 1,
-      stamp: stamped(1, T120),
-      type: 'expense',
-      id: dinner.id,
-      units: {
-        title: { value: 'Supper', base: stamped(0) },
-        money: {
-          value: await moneyOf(10001, {
-            sharers: ['Taylor', 'Casey', 'Blake'],
-          }),
-          base: at(T120),
-        },
-      },
-    },
-  ]);
-});
-
-test('[SYNC-392.1] a save that changes only the title writes no money, and the phone still holds the split', async () => {
+test('[SYNC-23.5] a save that changes only the title writes no money, and the record still holds the split', async () => {
   const { dinner } = await withDinnerItems();
 
   const events = await eventsOf(() =>
@@ -810,7 +773,7 @@ async function saveAround(
   });
 }
 
-test('[SYNC-392.1] a save that changes only who paid carries a split that arrived while the form was open, based on the stamp the money had when it opened', async () => {
+test("[SYNC-23.5] [SYNC-435.1] a save that changes only who paid writes the form's money, split Equally and so with no split, though a split arrived while the form was open: based on the stamp the money had when it opened", async () => {
   const setup = await withDinner();
 
   const events = await saveAround(
@@ -821,13 +784,13 @@ test('[SYNC-392.1] a save that changes only who paid carries a split that arrive
 
   expect(events).toEqual([
     moneyEvent(setup.dinner.id, stamped(1, T120), {
-      value: await withItems({ payer: 'Taylor' }),
+      value: await moneyOf(10001, { payer: 'Taylor' }),
       base: stamped(0),
     }),
   ]);
 });
 
-test('[SYNC-392.1] a save that changes only the title, after a split arrived while the form was open, writes no money and leaves the split', async () => {
+test('[SYNC-23.5] a save that changes only the title, after a split arrived while the form was open, writes no money and leaves the split in the record', async () => {
   const setup = await withDinner();
 
   const events = await saveAround(
@@ -851,7 +814,7 @@ test('[SYNC-392.1] a save that changes only the title, after a split arrived whi
   });
 });
 
-test('[SYNC-392.1] a save whose amount and shares differ from the money another phone set while the form was open writes no split, though that money has one', async () => {
+test("[SYNC-23.5] a save whose amount and shares differ from the money another phone set while the form was open writes the form's money with no split, though that money has one", async () => {
   const setup = await withDinner();
   const theirs = { ...(await moneyOf(9000)), split: (await splits()).equal };
 
@@ -880,7 +843,7 @@ test('[SYNC-392.1] a save whose amount and shares differ from the money another 
   });
 });
 
-test('[SYNC-392.1] [SYNC-132.1] Use Mine writes the money this phone recorded as its own change, with the split that change carried', async () => {
+test('[SYNC-132.1] [SYNC-391.2] Use Mine writes the money this phone recorded as its own change, with the split that change carried', async () => {
   const { brisbane, dinner } = await withDinnerItems();
   await editWith(dinner.id, () => choosePayer(YOU));
   await receive(

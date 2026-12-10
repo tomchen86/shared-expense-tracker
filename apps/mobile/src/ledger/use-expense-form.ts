@@ -52,8 +52,10 @@ import {
   type PayerDraft,
 } from './payer-amounts';
 import {
+  ITEM_LIMIT,
   LEFT_OVER_NAMES,
   WAY_NAMES,
+  sameShares,
   splitShares,
   typedPercentage,
   type AmountSplit,
@@ -73,12 +75,10 @@ export interface LoadedForm {
   recentStores: RecentStores;
   initialGroupId?: string;
   expense?: Expense;
-  /** The way `expense` has (LEDGER-287.3), read with it. */
+  /** The way `expense` has (LEDGER-287.4), read with it. */
   split?: ExpenseSplit;
   /** The units the record of a shared ledger's expense held when `expense` was read. */
   units?: ExpenseUnits;
-  /** `moneyReplacements` of `expense` when it was read (LEDGER-56.7). */
-  replaced?: number;
 }
 
 /** What the form shows from the local data, read again each time it comes back into focus. */
@@ -99,7 +99,7 @@ export function useExpenseFormData(
       listRecentStores(database),
     ]).then(async ([categories, toEdit, groups, recentStores]) => {
       // The form edits no expense that is in the trash.
-      const { expense, units, split, replaced } =
+      const { expense, units, split } =
         toEdit?.expense.trashOrder === undefined ? { ...toEdit } : {};
       // Of every group: New Expense names a payer who left its group while it was open
       // by their stored name too (LEDGER-47.5, LEDGER-249.1).
@@ -113,7 +113,6 @@ export function useExpenseFormData(
         expense,
         units,
         split,
-        replaced,
         groups,
         formerMembers,
         recentStores,
@@ -195,9 +194,6 @@ const itemPeople = (participants: string[], people: string[]) => {
   return kept.length === participants.length ? [] : kept;
 };
 
-/** How many items an expense can have (LEDGER-303.1). */
-const ITEM_LIMIT = 100;
-
 /** The currency a new expense starts in: the region's, or USD when the app has no format for it. */
 export function defaultCurrency() {
   const reported = getLocales()[0]?.currencyCode ?? 'USD';
@@ -210,7 +206,6 @@ export function useExpenseForm({
   expense,
   units,
   split,
-  replaced,
   groups,
   formerMembers,
   recentStores,
@@ -325,12 +320,13 @@ export function useExpenseForm({
       fallbackCategoryId: categoryId,
     };
   });
-  // What the form opened with: a save writes what differs from it (SYNC-23.4). The form
-  // reads the expense again each time it comes back into focus, and keeps this.
+  // What the form opened with, the expense's way included: a save writes what differs from
+  // it (SYNC-23.5). The form reads the expense again each time it comes back into focus, and
+  // keeps this.
   const [opened] = useState(() => ({
     expense,
     units: units ?? (groupLocked ? unstampedExpenseUnits(expense) : undefined),
-    replaced,
+    way: split,
   }));
   type Draft = typeof initial;
   const amountOf = (draft: Draft) =>
@@ -360,6 +356,14 @@ export function useExpenseForm({
   /** Each sharer's percentage, in the split's order. */
   const percentagesOf = (draft: Draft) =>
     draft.participants.map((id) => percentageOf(draft, id));
+  /** The text of each sharer's amount field of a split By amount, in the split's order. */
+  const amountTextsOf = (draft: Draft) =>
+    draft.participants.map((id) => draft.amounts.get(id) ?? '');
+  /** Each sharer's percentage of what is left over, in the split's order, read as `percentageOf` reads one. */
+  const leftOverPercentagesOf = (draft: Draft) =>
+    draft.participants.map((id) =>
+      typedPercentage(draft.leftOverPercentages.get(id) ?? ''),
+    );
   /**
    * The amounts typed in `texts`, empty ones as 0, with `left`, what they leave of the
    * form's amount, undefined while the form has no amount; nothing while a field holds text
@@ -382,7 +386,7 @@ export function useExpenseForm({
   }
   /**
    * The Left over setting a save keeps when the amounts or the items leave `left`
-   * (LEDGER-287.3): none of it unless they leave some, and undefined while a percentage
+   * (LEDGER-287.4): none of it unless they leave some, and undefined while a percentage
    * field of it holds text that is no percentage.
    */
   function leftOverOf(
@@ -391,9 +395,7 @@ export function useExpenseForm({
   ): LeftOverSplit | undefined {
     if (!(left! > 0)) return { leftOver: 'equally' };
     if (draft.leftOver === 'percentage') {
-      const percentages = draft.participants.map((id) =>
-        typedPercentage(draft.leftOverPercentages.get(id) ?? ''),
-      );
+      const percentages = leftOverPercentagesOf(draft);
       return percentages.includes(undefined)
         ? undefined
         : { leftOver: 'percentage', percentages: percentages as number[] };
@@ -411,17 +413,14 @@ export function useExpenseForm({
   }
   /**
    * A split By amount as the form holds it: `left`, what the amounts leave of the form's
-   * amount; and `byAmount`, what a save keeps with the way (LEDGER-287.3), undefined while a
+   * amount; and `byAmount`, what a save keeps with the way (LEDGER-287.4), undefined while a
    * field it would keep holds text that is no amount or no percentage.
    */
   function amountSplitOf(draft: Draft): {
     left?: number;
     byAmount?: AmountSplit;
   } {
-    const typed = typedAmounts(
-      draft,
-      draft.participants.map((id) => draft.amounts.get(id) ?? ''),
-    );
+    const typed = typedAmounts(draft, amountTextsOf(draft));
     if (!typed) return {};
     const { amounts, left } = typed;
     const leftOver = leftOverOf(draft, left);
@@ -429,7 +428,7 @@ export function useExpenseForm({
   }
   /**
    * A split By item as the form holds it: `left`, what the items leave of the form's amount;
-   * and `byItem`, what a save keeps with the way (LEDGER-287.3): the items in the form's
+   * and `byItem`, what a save keeps with the way (LEDGER-287.4): the items in the form's
    * order, without those with no name and an amount of 0, each name without the spaces
    * around it. Undefined while a field it would keep holds text that is no amount or no
    * percentage.
@@ -457,24 +456,54 @@ export function useExpenseForm({
     return { left, byItem: leftOver && { items, ...leftOver } };
   }
   /**
-   * What the form splits the amount by (LEDGER-284.3): undefined while a field of its way
+   * What LEDGER-284.4 compares with what the form opened with, as text: the amount, the
+   * sharers in their order, the way, and the numbers of every way and of Left over as a save
+   * reads them, whichever way is chosen. Each item counts with its amount and its people,
+   * not its name.
+   */
+  const numbersOf = (draft: Draft) =>
+    JSON.stringify([
+      amountOf(draft),
+      draft.participants,
+      wayOf(draft),
+      percentagesOf(draft),
+      typedAmounts(draft, amountTextsOf(draft)),
+      typedAmounts(
+        draft,
+        draft.items.map((item) => item.amount),
+      ),
+      draft.items.map((item) => item.people),
+      draft.leftOver,
+      draft.participants.filter((id) => draft.leftOverSkips.includes(id)),
+      leftOverPercentagesOf(draft),
+    ]);
+  /**
+   * What the form splits the amount by (LEDGER-284.4): undefined while a field of its way
    * holds text that is no percentage or no amount.
    */
   function splitBy(
     draft: Draft,
     byAmount: AmountSplit | undefined,
     byItem: ItemSplit | undefined,
+    keeps: string | undefined,
   ): SplitBy | undefined {
     const { participants } = draft;
     const way = wayOf(draft);
-    if (way === 'equally') return { participants };
-    if (way === 'amount') return byAmount && { participants, byAmount };
-    if (way === 'item') return byItem && { participants, byItem };
+    // The shares the expense stores, while the form's numbers are the ones it opened with
+    // and do not give them (LEDGER-284.4).
+    const kept =
+      keeps !== undefined && keeps === numbersOf(draft)
+        ? { keptShares: opened.expense!.shares }
+        : {};
+    if (way === 'equally') return { participants, ...kept };
+    if (way === 'amount')
+      return byAmount && { participants, byAmount, ...kept };
+    if (way === 'item') return byItem && { participants, byItem, ...kept };
     if (way === 'percentage') {
       const percentages = percentagesOf(draft);
       return percentages.includes(undefined)
         ? undefined
-        : { participants, percentages: percentages as number[] };
+        : { participants, percentages: percentages as number[], ...kept };
     }
     // No way: the shares the expense opened with, in the split's order.
     return {
@@ -486,8 +515,9 @@ export function useExpenseForm({
   /**
    * The form's way, what it splits by, and each sharer's share when it gives one; By amount
    * and By item, also what the amounts or the items leave and what a save keeps with the way.
+   * `keeps` is `numbersOf` the form as it opened, while its shares are the stored ones.
    */
-  function splitOf(draft: Draft) {
+  function splitOf(draft: Draft, keeps?: string) {
     const amountMinor = amountOf(draft);
     const way = wayOf(draft);
     const {
@@ -500,7 +530,7 @@ export function useExpenseForm({
         : way === 'item'
           ? itemSplitOf(draft)
           : {};
-    const by = splitBy(draft, byAmount, byItem);
+    const by = splitBy(draft, byAmount, byItem, keeps);
     return {
       way,
       left,
@@ -513,8 +543,19 @@ export function useExpenseForm({
           : splitShares(amountMinor, by),
     };
   }
+  // A group's expense whose way and numbers do not give the shares it stores, as money
+  // received with such a split (SYNC-391.2): the form keeps those shares until one of the
+  // numbers differs from what it opened with (LEDGER-284.4).
+  const [keeps] = useState(() => {
+    const first = splitOf(initial);
+    return groupLocked &&
+      first.way !== undefined &&
+      !sameShares(first.shares!, expense.shares)
+      ? numbersOf(initial)
+      : undefined;
+  });
   /** What the form opened with of the split. */
-  const [openedSplit] = useState(() => splitOf(initial));
+  const [openedSplit] = useState(() => splitOf(initial, keeps));
   const [form, setForm] = useState(initial);
   // What the form holds now, which Add and Save save. `form` can be older: when the
   // phone is busy, the keys typed or the choice made just before Add or Save reach
@@ -561,7 +602,7 @@ export function useExpenseForm({
       spaceCategories.find(isUncategorizedCategory)!;
     const amountMinor = amountOf(draft);
     const payments = payerPayments(amountMinor, draft.payers, initial.currency);
-    const { way, left, byAmount, byItem, by, shares } = splitOf(draft);
+    const { way, left, byAmount, byItem, by, shares } = splitOf(draft, keeps);
     const dirty =
       draft.amount.trim() !== initial.amount.trim() ||
       draft.title.trim() !== initial.title.trim() ||
@@ -1162,7 +1203,7 @@ export function useExpenseForm({
             }
           : undefined,
         opened.units,
-        opened.replaced,
+        opened.way,
       );
       savingRef.current = false;
       closingRef.current = true;
@@ -1182,7 +1223,10 @@ export function useExpenseForm({
         Alert.alert(
           'Unable to Save Expense',
           error instanceof SyncEventTooLargeError
-            ? 'This expense is too large to sync. Shorten the title or note and try again.'
+            ? // A form By item with an item to store names the items too (SYNC-27.2).
+              latest.way === 'item' && latest.byItem!.items.length > 0
+              ? 'This expense is too large to sync. Shorten the item names, title or note, or remove some items, and try again.'
+              : 'This expense is too large to sync. Shorten the title or note and try again.'
             : 'Your expense could not be saved. Please try again.',
         );
     } finally {

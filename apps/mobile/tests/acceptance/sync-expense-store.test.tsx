@@ -188,9 +188,9 @@ const NO_STORE_STORED = {
   longitude: null,
 };
 
-// SYNC-22.2: the first event
+// SYNC-22.3: the first event
 
-test('[SYNC-22.2] [LEDGER-265.2] writes a first event with seven units when a shared expense is added at a store: its name, address and location, without a base', async () => {
+test('[SYNC-22.3] [LEDGER-265.2] writes a first event with seven units when a shared expense is added at a store: its name, address and location, without a base', async () => {
   await startShared();
 
   const events = await eventsOf(() => addDinnerAt(STARBUCKS_101));
@@ -202,7 +202,7 @@ test('[SYNC-22.2] [LEDGER-265.2] writes a first event with seven units when a sh
   expect(detailStoreAsRead().name).toBe('Open Starbucks Taipei 101 in Maps');
 });
 
-test('[SYNC-22.2] [LEDGER-265.2] writes a store that is only a name with a null address, latitude and longitude', async () => {
+test('[SYNC-22.3] [LEDGER-265.2] writes a store that is only a name with a null address, latitude and longitude', async () => {
   await startShared();
 
   const events = await eventsOf(() => addDinnerAt('Night market stall'));
@@ -211,7 +211,7 @@ test('[SYNC-22.2] [LEDGER-265.2] writes a store that is only a name with a null 
   expect(unitsIn(events[0]).store).toEqual({ value: STALL });
 });
 
-test('[LEDGER-230.5] [SYNC-22.2] lists the store of a new expense that was not added by its name, after its category and before its note', async () => {
+test('[LEDGER-230.5] [SYNC-22.3] lists the store of a new expense that was not added by its name, after its category and before its note', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinnerAt('Night market stall');
@@ -240,7 +240,7 @@ test('[LEDGER-230.5] [SYNC-22.2] lists the store of a new expense that was not a
   );
 });
 
-test("[SYNC-22.2] writes the store a personal expense has into its first event when it becomes the shared ledger's, though that save left the store as it was", async () => {
+test("[SYNC-22.3] writes the store a personal expense has into its first event when it becomes the shared ledger's, though that save left the store as it was", async () => {
   await startShared();
   const added = await eventsOf(() => addExpenseAt(STARBUCKS_101));
   const coffee = await expenseTitled('Coffee run');
@@ -259,9 +259,9 @@ test("[SYNC-22.2] writes the store a personal expense has into its first event w
   expect(unitsIn(events[0]).store).toEqual({ value: STARBUCKS });
 });
 
-// SYNC-23.4: a save that changes the store
+// SYNC-23.5: a save that changes the store
 
-test('[SYNC-23.4] [LEDGER-265.2] writes only the store, with no base, when a store is chosen for a shared expense that had none, and "no store" based on that event when it is taken off', async () => {
+test('[SYNC-23.5] [LEDGER-265.2] writes only the store, with no base, when a store is chosen for a shared expense that had none, and "no store" based on that event when it is taken off', async () => {
   await startShared();
   await addDinnerAt(undefined);
   const dinner = await expenseTitled('Dinner');
@@ -292,7 +292,7 @@ test('[SYNC-23.4] [LEDGER-265.2] writes only the store, with no base, when a sto
   expect(detailStore()).toBeNull();
 });
 
-test('[SYNC-23.4] writes the title and the store, each based on the stamp it had, when both change in one save', async () => {
+test('[SYNC-23.5] writes the title and the store, each based on the stamp it had, when both change in one save', async () => {
   await startShared();
   await addDinnerAt('Night market stall');
   const dinner = await expenseTitled('Dinner');
@@ -313,7 +313,7 @@ test('[SYNC-23.4] writes the title and the store, each based on the stamp it had
   expect(baseOf(events[0], 'title')).toEqual(stamped(0));
 });
 
-test('[SYNC-23.4] writes no store when a save leaves the store as it was, also when it was taken off and chosen again on the form', async () => {
+test('[SYNC-23.5] writes no store when a save leaves the store as it was, also when it was taken off and chosen again on the form', async () => {
   await startShared();
   await addDinnerAt(STARBUCKS_101);
   const dinner = await expenseTitled('Dinner');
@@ -335,7 +335,7 @@ test('[SYNC-23.4] writes no store when a save leaves the store as it was, also w
   });
 });
 
-test('[SYNC-23.4] [SYNC-390.2] leaves the store another phone chose while the form was open when the save changes only the title', async () => {
+test('[SYNC-23.5] [SYNC-390.2] leaves the store another phone chose while the form was open when the save changes only the title', async () => {
   await startShared();
   await addDinnerAt(undefined);
   const dinner = await expenseTitled('Dinner');
@@ -355,7 +355,7 @@ test('[SYNC-23.4] [SYNC-390.2] leaves the store another phone chose while the fo
   expect(await storedStoreOf(dinner.id)).toEqual(STARBUCKS);
 });
 
-test('[SYNC-23.4] bases a store changed on the form on the stamp the store had when the form opened, though another phone changed it meanwhile, and the later save wins', async () => {
+test('[SYNC-23.5] bases a store changed on the form on the stamp the store had when the form opened, though another phone changed it meanwhile, and the later save wins', async () => {
   await startShared();
   await addDinnerAt('Night market stall');
   const dinner = await expenseTitled('Dinner');

@@ -102,12 +102,12 @@ export const BRISBANE = { Brisbane: ['Casey', 'Blake'] };
 /** You as the app's lists name you. */
 export const YOU = 'Taylor (You)';
 
-/** The alert for an expense whose event would be too large (SYNC-27.1). */
+/** The alert for an expense whose event would be too large (SYNC-27.2). */
 export const EXPENSE_TOO_LARGE = [
   'Unable to Save Expense',
   'This expense is too large to sync. Shorten the title or note and try again.',
 ];
-/** What the alert says for a group or member name whose event would be too large (SYNC-27.1). */
+/** What the alert says for a group or member name whose event would be too large (SYNC-27.2). */
 export const NAME_TOO_LONG =
   'This name is too long to sync. Shorten it and try again.';
 

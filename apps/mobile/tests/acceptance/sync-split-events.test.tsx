@@ -1,0 +1,1054 @@
+import { waitFor } from '@testing-library/react-native';
+import { snapshotRecords } from '../../src/sync/records';
+import {
+  addExpense,
+  expectFormClosed,
+  fillForm,
+  formTitle,
+  openEditExpense,
+  openNewExpense,
+  press,
+  restart,
+  storedExpenses,
+} from './ledger-expense-app';
+import { chooseSort } from './ledger-list-find-app';
+import {
+  addGroupExpense,
+  addItems,
+  amountText,
+  chooseGroup,
+  choosePayer,
+  chooseSharers,
+  chooseWay,
+  deleteFromGroup,
+  detailLinesOn,
+  fillGroupExpense,
+  fillItem,
+  fillPercentages,
+  groupCardTitles,
+  itemCount,
+  itemTexts,
+  itemsFor,
+  leftOver,
+  percentageText,
+  resultLines,
+  rowValue,
+  startWithGroups,
+} from './ledger-group-expense-app';
+import { showGroup } from './group-balances-app';
+import { alertsShown, goBackFrom, screenOf } from './group-details-app';
+import {
+  BRISBANE,
+  EXPENSE_TOO_LARGE,
+  LATER,
+  MINUTE,
+  YOU,
+  appDatabase,
+  at,
+  changed,
+  created,
+  eachTestGetsAPhone,
+  editWith,
+  eventsOf,
+  expenseTitled,
+  groupId,
+  members,
+  receive,
+  refused,
+  share,
+  stamped,
+  startShared,
+  unsent,
+} from './sync-app';
+import { addDinner, moneyOf, openFromGroup } from './sync-conflict-app';
+import {
+  LUNCH,
+  LUNCH_STAMP,
+  lunchUnits,
+  refuseOwn,
+} from './sync-unapplied-app';
+
+// Runs on iOS. Each test starts the app as the other sync tests do (sync-app): Taylor is
+// your name, Brisbane's members are Taylor, Casey and Blake, Brisbane becomes a shared
+// ledger at 2026-10-30T04:00:00Z with phone-a as this phone's device ID, and the clock
+// stands a minute later, so Dinner is added at LATER/0. How an expense is split syncs
+// (issue 326): the money of an event carries the way the form had (SYNC-435.1), a group's
+// first Invite records it (SYNC-436.1), and the way an expense has is the one its money
+// gives (SYNC-391.2). The tests hand the app events of phone-b, as its sync will, and read
+// what another phone would get from the records of the snapshot the phone would make now.
+
+jest.mock('../../src/storage/expo', () => ({
+  openPhoneDatabase: async () =>
+    jest.requireActual<typeof import('./sync-app')>('./sync-app').openPhone(),
+}));
+
+// Not virtual, as in ledger-expense-form.test.tsx.
+jest.mock('expo-localization', () => {
+  const phone = () =>
+    jest.requireActual<typeof import('./ledger-expense-app')>(
+      './ledger-expense-app',
+    );
+  return {
+    ...jest.requireActual<object>('expo-localization'),
+    getLocales: () => phone().phoneLocales(),
+    getCalendars: () => phone().phoneCalendars(),
+    useLocales: () => phone().phoneLocales(),
+    useCalendars: () => phone().phoneCalendars(),
+  };
+});
+
+eachTestGetsAPhone('sync-split-events-');
+
+/** T+120000 and T+180000 of the sync spec's scenarios: LATER is T+60000. */
+const T120 = LATER + MINUTE;
+const T180 = LATER + 2 * MINUTE;
+
+/** What the alert says when the form has items to store and the event would be too large (SYNC-27.2). */
+const ITEMS_TOO_LARGE = [
+  'Unable to Save Expense',
+  'This expense is too large to sync. Shorten the item names, title or note, or remove some items, and try again.',
+];
+
+type Ids = Awaited<ReturnType<typeof members>>;
+type Unit = { value: { split?: unknown }; stamp: unknown } | undefined;
+
+/** What is left over shared equally by everyone, as a money unit's split writes it. */
+const EVERYONE = { kind: 'equally', participants: [] };
+
+/** A row of a money unit's split: for the members named, or for everyone when none is. */
+const row = (
+  amountMinor: number,
+  participants: string[],
+  name: string | null = null,
+) => ({ amountMinor, participants, name });
+
+/** The split a money unit carries for a way By percentage between `between`, in that order. */
+const byPercentage = (ids: Ids, values: number[], between: string[]) => ({
+  way: 'percentage',
+  participants: between.map((name) => ids[name]),
+  rows: [],
+  rest: {
+    kind: 'percentage',
+    percentages: between.map((name, index) => ({
+      participant: ids[name],
+      percentage: values[index],
+    })),
+  },
+});
+
+/** The units of the expense with this ID in the snapshot the phone would make of Brisbane now. */
+async function keptUnits(id: string) {
+  const records = await snapshotRecords(
+    appDatabase(),
+    await groupId('Brisbane'),
+  );
+  const record = records.find((each) => each.id === id);
+  return (record?.units ?? {}) as Record<string, Unit>;
+}
+
+/** The split the money of the expense with this ID carries in that snapshot. */
+const keptSplit = async (id: string) =>
+  (await keptUnits(id)).money?.value.split;
+
+/** "Dinner 的品項", between Blake, Taylor and Casey of Brisbane. */
+async function dinnerItems() {
+  const ids = await members('Brisbane');
+  return {
+    way: 'item',
+    participants: [ids.Blake, ids.Taylor, ids.Casey],
+    rows: [row(4001, [], 'Pizza'), row(6000, [], 'Drinks')],
+    rest: EVERYONE,
+  };
+}
+
+/** "帶著品項的事件": phone-b gives Dinner's money, otherwise as it was added, its items, at T+120000. */
+const itemsEvent = async (id: string) =>
+  changed(
+    'expense',
+    id,
+    at(T120),
+    { money: { ...(await moneyOf(10001)), split: await dinnerItems() } },
+    { money: stamped(0) },
+  );
+
+/** Brisbane is a shared ledger with Dinner, added at LATER/0 and split evenly between Blake, Taylor and Casey. */
+async function withDinner() {
+  const app = await startShared();
+  const brisbane = await groupId('Brisbane');
+  await addDinner();
+  return { app, brisbane, dinner: await expenseTitled('Dinner') };
+}
+
+/** As withDinner, and phone-b's event has given Dinner's money its items. */
+async function withDinnerItems() {
+  const setup = await withDinner();
+  await receive(setup.brisbane, await itemsEvent(setup.dinner.id));
+  return setup;
+}
+
+/**
+ * Phone-b's first event of Lunch reaches the app: 30.00 that Casey pays, with these
+ * shares for Taylor and Casey, and this split in its money when one is given.
+ */
+async function haveLunchWith(shares: [number, number], split?: unknown) {
+  const brisbane = await groupId('Brisbane');
+  const ids = await members('Brisbane');
+  const units = await lunchUnits();
+  const money = {
+    ...units.money,
+    shares: [
+      { participant: ids.Taylor, amountMinor: shares[0] },
+      { participant: ids.Casey, amountMinor: shares[1] },
+    ],
+    ...(split ? { split } : {}),
+  };
+  await receive(
+    brisbane,
+    created('expense', LUNCH, LUNCH_STAMP, { ...units, money }),
+  );
+  return { brisbane, ids, money };
+}
+
+/** The lines of the expense's details, opened from Brisbane's screen; goes back afterwards. */
+async function detailsOf(title: string) {
+  await openFromGroup('Brisbane', title);
+  const lines = detailLinesOn('Groups');
+  await goBackFrom('Expense');
+  return lines;
+}
+
+/** The details' lines from HOW IT WAS SPLIT up to Group; empty when the details have no such block. */
+function howItWasSplit(lines: string[]) {
+  const from = lines.indexOf('HOW IT WAS SPLIT');
+  return from < 0 ? [] : lines.slice(from + 1, lines.indexOf('Group', from));
+}
+
+/** The shares the form's RESULT block shows, top to bottom. */
+const resultShares = () =>
+  (resultLines() ?? []).filter((_, index) => index % 3 === 1);
+
+/** The units the one event in `events` carries. */
+function unitsOfOnly(events: unknown[]) {
+  expect(events).toHaveLength(1);
+  return (
+    events[0] as {
+      units: Record<string, { value: { split?: unknown }; base?: unknown }>;
+    }
+  ).units;
+}
+
+// SYNC-391.2: the way an expense has is the one its money gives
+
+test('[SYNC-391.2] [LEDGER-287.4] an expense another phone added By percentage has that way here: the details name it with each percentage, and Edit Expense opens with them', async () => {
+  await startShared();
+  const ids = await members('Brisbane');
+  const split = byPercentage(ids, [70, 30], ['Taylor', 'Casey']);
+
+  await haveLunchWith([2100, 900], split);
+
+  expect(await refused()).toEqual([]);
+  expect(howItWasSplit(await detailsOf('Lunch'))).toEqual([
+    'Split',
+    'By percentage',
+    YOU,
+    '70%',
+    'Casey',
+    '30%',
+  ]);
+  await openEditExpense(LUNCH);
+  expect(rowValue('Split')).toBe('By percentage');
+  expect([YOU, 'Casey'].map(percentageText)).toEqual(['70', '30']);
+  expect(await keptSplit(LUNCH)).toEqual(split);
+});
+
+test('[SYNC-391.2] [LEDGER-288.3] the items another phone wrote are the expense’s items here: their names, amounts and people on the details and in Edit Expense, and nothing left over', async () => {
+  const { dinner } = await withDinnerItems();
+
+  const how = howItWasSplit(await detailsOf('Dinner'));
+  expect(how).toEqual([
+    'Split',
+    'By item',
+    'Pizza',
+    'Everyone',
+    '$40.01',
+    'Drinks',
+    'Everyone',
+    '$60.00',
+  ]);
+  await openEditExpense(dinner.id);
+  expect(rowValue('Split')).toBe('By item');
+  expect(itemTexts()).toEqual([
+    ['Pizza', '40.01'],
+    ['Drinks', '60.00'],
+  ]);
+  expect(itemsFor()).toEqual(['Everyone', 'Everyone']);
+});
+
+test('[SYNC-391.2] [SYNC-435.1] amounts another phone wrote, and the people it left the rest to, are what Edit Expense opens with and the details show', async () => {
+  const { brisbane, dinner } = await withDinner();
+  const ids = await members('Brisbane');
+  const money = {
+    ...(await moneyOf(10001)),
+    shares: [
+      { participant: ids.Blake, amountMinor: 2000 },
+      { participant: ids.Taylor, amountMinor: 4001 },
+      { participant: ids.Casey, amountMinor: 4000 },
+    ],
+    split: {
+      way: 'amount',
+      participants: [ids.Blake, ids.Taylor, ids.Casey],
+      rows: [row(2000, [ids.Blake])],
+      rest: { kind: 'equally', participants: [ids.Taylor, ids.Casey] },
+    },
+  };
+
+  await receive(
+    brisbane,
+    changed('expense', dinner.id, at(T120), { money }, { money: stamped(0) }),
+  );
+
+  expect(await refused()).toEqual([]);
+  expect(howItWasSplit(await detailsOf('Dinner'))).toEqual([
+    'Split',
+    'By amount',
+    'Blake',
+    '$20.00',
+    'Left over $80.01',
+    'Shared equally',
+    'Between',
+    `${YOU}, Casey`,
+  ]);
+  await openEditExpense(dinner.id);
+  expect(rowValue('Split')).toBe('By amount');
+  expect(['Blake', YOU, 'Casey'].map(amountText)).toEqual(['20.00', '', '']);
+  expect(leftOver()).toBe('Left over $80.01, Shared equally');
+  expect(rowValue('Between')).toBe('2 people');
+});
+
+test('[SYNC-391.2] shows the split it received beside the shares it received, though the split does not give those shares', async () => {
+  await startShared();
+  const ids = await members('Brisbane');
+
+  await haveLunchWith(
+    [1000, 2000],
+    byPercentage(ids, [50, 50], ['Taylor', 'Casey']),
+  );
+
+  const lines = await detailsOf('Lunch');
+  expect(lines).toEqual(expect.arrayContaining(['$10.00', '$20.00']));
+  expect(howItWasSplit(lines)).toEqual([
+    'Split',
+    'By percentage',
+    YOU,
+    '50%',
+    'Casey',
+    '50%',
+  ]);
+  expect((await storedExpenses())[0].shares.map((s) => s.amountMinor)).toEqual([
+    1000, 2000,
+  ]);
+});
+
+test('[LEDGER-284.4] [SYNC-391.2] [SYNC-23.5] Edit Expense shows the shares it received while no amount or split field is changed, though its percentages do not give them, and a save of the title writes only the title', async () => {
+  await startShared();
+  const ids = await members('Brisbane');
+  const split = byPercentage(ids, [50, 50], ['Taylor', 'Casey']);
+  await haveLunchWith([1000, 2000], split);
+
+  await openEditExpense(LUNCH);
+  expect(rowValue('Split')).toBe('By percentage');
+  expect([YOU, 'Casey'].map(percentageText)).toEqual(['50', '50']);
+  expect(resultShares()).toEqual(['$10.00', '$20.00']);
+
+  // A percentage that changes works the shares out from the form; back at 50 and 50
+  // they are the stored ones again.
+  await fillPercentages([YOU, '60'], ['Casey', '40']);
+  expect(resultShares()).toEqual(['$18.00', '$12.00']);
+  await fillPercentages([YOU, '50'], ['Casey', '50']);
+  expect(resultShares()).toEqual(['$10.00', '$20.00']);
+
+  const events = await eventsOf(async () => {
+    await fillForm({ title: 'Brunch' });
+    await press('Save');
+    await expectFormClosed();
+  });
+
+  expect(Object.keys(unitsOfOnly(events))).toEqual(['title']);
+  expect((await storedExpenses())[0].shares.map((s) => s.amountMinor)).toEqual([
+    1000, 2000,
+  ]);
+  expect(await keptSplit(LUNCH)).toEqual(split);
+});
+
+test('[LEDGER-284.4] [SYNC-23.5] a save that changes who paid keeps the shares it received beside their split, and one that changes the amount works the shares out from the form', async () => {
+  await startShared();
+  const ids = await members('Brisbane');
+  const split = byPercentage(ids, [50, 50], ['Taylor', 'Casey']);
+  await haveLunchWith([1000, 2000], split);
+
+  const payer = await eventsOf(() => editWith(LUNCH, () => choosePayer(YOU)));
+
+  expect(unitsOfOnly(payer).money.value).toMatchObject({
+    payments: [{ participant: ids.Taylor, amountMinor: 3000 }],
+    shares: [
+      { participant: ids.Taylor, amountMinor: 1000 },
+      { participant: ids.Casey, amountMinor: 2000 },
+    ],
+    split,
+  });
+
+  await openEditExpense(LUNCH);
+  await fillForm({ amount: '40' });
+  expect(resultShares()).toEqual(['$20.00', '$20.00']);
+  const amount = await eventsOf(async () => {
+    await press('Save');
+    await expectFormClosed();
+  });
+
+  expect(unitsOfOnly(amount).money.value).toMatchObject({
+    amountMinor: 4000,
+    shares: [
+      { participant: ids.Taylor, amountMinor: 2000 },
+      { participant: ids.Casey, amountMinor: 2000 },
+    ],
+    split,
+  });
+  expect((await storedExpenses())[0].shares.map((s) => s.amountMinor)).toEqual([
+    2000, 2000,
+  ]);
+});
+
+test('[SYNC-391.2] [LEDGER-288.3] has no item left once a later event sets the money with no split: the even shares it brings are split Equally', async () => {
+  const { brisbane, dinner } = await withDinnerItems();
+
+  await receive(
+    brisbane,
+    changed(
+      'expense',
+      dinner.id,
+      at(T180),
+      { money: await moneyOf(9000) },
+      { money: at(T120) },
+    ),
+  );
+
+  expect(howItWasSplit(await detailsOf('Dinner'))).toEqual([
+    'Split',
+    'Equally',
+  ]);
+  await openEditExpense(dinner.id);
+  expect(rowValue('Split')).toBe('Equally');
+  await chooseWay('By item');
+  expect(itemCount()).toBe(0);
+});
+
+test('[SYNC-391.2] [LEDGER-120.1] an event that changes only the split to items shows them on details that are open, and moves the expense to the top of Recently Edited', async () => {
+  const { brisbane, dinner } = await withDinner();
+  await addGroupExpense({
+    group: 'Brisbane',
+    payer: 'Casey',
+    sharers: [YOU, 'Casey'],
+    title: 'Taxi',
+    amount: '25.00',
+  });
+  await showGroup('Brisbane');
+  await chooseSort(screenOf('Brisbane'), 'Recently Edited');
+  expect(groupCardTitles('Brisbane')).toEqual(['Taxi', 'Dinner']);
+  await openFromGroup('Brisbane', 'Dinner');
+  expect(detailLinesOn('Groups')).not.toContain('Pizza');
+
+  await receive(brisbane, await itemsEvent(dinner.id));
+
+  await waitFor(() =>
+    expect(detailLinesOn('Groups')).toEqual(
+      expect.arrayContaining(['By item', 'Pizza', 'Drinks']),
+    ),
+  );
+  await goBackFrom('Expense');
+  expect(groupCardTitles('Brisbane')).toEqual(['Dinner', 'Taxi']);
+  expect((await keptUnits(dinner.id)).money?.stamp).toEqual(at(T120));
+});
+
+test('[SYNC-391.2] [SYNC-351.1] the items come back when this phone’s own change that took them off is not applied', async () => {
+  const { brisbane, dinner } = await withDinnerItems();
+  await openEditExpense(dinner.id);
+  expect(rowValue('Split')).toBe('By item');
+  await chooseWay('Equally');
+  await press('Save');
+  await expectFormClosed();
+  expect(await keptSplit(dinner.id)).toBeUndefined();
+
+  await refuseOwn(brisbane);
+
+  await waitFor(async () =>
+    expect((await keptUnits(dinner.id)).money).toEqual({
+      value: { ...(await moneyOf(10001)), split: await dinnerItems() },
+      stamp: at(T120),
+    }),
+  );
+  await openEditExpense(dinner.id);
+  expect(rowValue('Split')).toBe('By item');
+  expect(itemTexts()).toEqual([
+    ['Pizza', '40.01'],
+    ['Drinks', '60.00'],
+  ]);
+});
+
+test('[SYNC-391.2] an expense whose record holds items from the app that did not show them, and no way of the phone’s own, opens By item once this app starts, with no sync', async () => {
+  const { app, dinner } = await withDinnerItems();
+  // What the app that did not sync splits left: the record's money with its split, and
+  // nothing in the phone's own tables for the way.
+  await appDatabase().run('DELETE FROM expense_splits WHERE expenseId = ?', [
+    dinner.id,
+  ]);
+  await appDatabase().run(
+    'DELETE FROM expense_splits_by_amount WHERE expenseId = ?',
+    [dinner.id],
+  );
+
+  await restart(app);
+
+  expect(howItWasSplit(await detailsOf('Dinner')).slice(0, 3)).toEqual([
+    'Split',
+    'By item',
+    'Pizza',
+  ]);
+  await openEditExpense(dinner.id);
+  expect(rowValue('Split')).toBe('By item');
+  expect(itemTexts()).toEqual([
+    ['Pizza', '40.01'],
+    ['Drinks', '60.00'],
+  ]);
+});
+
+// SYNC-435.1: which splits are this app's
+
+/** Each a split of valid structure for Lunch, between Taylor and Casey, that this app does not write. */
+const NOT_THIS_APPS: [string, (ids: Ids) => unknown][] = [
+  [
+    'its way is Equally',
+    (ids) => ({
+      way: 'equally',
+      participants: [ids.Taylor, ids.Casey],
+      rows: [],
+      rest: EVERYONE,
+    }),
+  ],
+  [
+    'its people are in another order than the shares',
+    (ids) => byPercentage(ids, [50, 50], ['Casey', 'Taylor']),
+  ],
+  [
+    'its people are not all of the shares',
+    (ids) => byPercentage(ids, [100], ['Taylor']),
+  ],
+  [
+    'a row By amount is 0',
+    (ids) => ({
+      way: 'amount',
+      participants: [ids.Taylor, ids.Casey],
+      rows: [row(0, [ids.Taylor])],
+      rest: EVERYONE,
+    }),
+  ],
+  [
+    'it has 101 items',
+    (ids) => ({
+      way: 'item',
+      participants: [ids.Taylor, ids.Casey],
+      rows: Array.from({ length: 101 }, () => row(1, [])),
+      rest: EVERYONE,
+    }),
+  ],
+  [
+    'an item has no name and an amount of 0',
+    (ids) => ({
+      way: 'item',
+      participants: [ids.Taylor, ids.Casey],
+      rows: [row(0, [ids.Taylor])],
+      rest: EVERYONE,
+    }),
+  ],
+  [
+    'an item’s name has a space before and after it',
+    (ids) => ({
+      way: 'item',
+      participants: [ids.Taylor, ids.Casey],
+      rows: [row(1000, [ids.Taylor], ' Wine ')],
+      rest: EVERYONE,
+    }),
+  ],
+  [
+    'its amounts leave nothing and the rest is in proportion',
+    (ids) => ({
+      way: 'amount',
+      participants: [ids.Taylor, ids.Casey],
+      rows: [row(1000, [ids.Taylor]), row(2000, [ids.Casey])],
+      rest: { kind: 'proportional' },
+    }),
+  ],
+];
+
+test.each(NOT_THIS_APPS)(
+  '[SYNC-435.1] [SYNC-391.2] applies money whose split this app does not write, because %s, and keeps the split in the record, but the expense has no way from it',
+  async (_, splitOf) => {
+    await startShared();
+    const split = splitOf(await members('Brisbane'));
+
+    await haveLunchWith([1000, 2000], split);
+
+    expect(await refused()).toEqual([]);
+    expect(await keptSplit(LUNCH)).toEqual(split);
+    expect(await detailsOf('Lunch')).not.toContain('HOW IT WAS SPLIT');
+    await openEditExpense(LUNCH);
+    expect(rowValue('Split')).toBe('not selected');
+  },
+);
+
+test('[SYNC-435.1] [LEDGER-287.4] even shares whose money carries a split this app does not write are split Equally, as with no split', async () => {
+  await startShared();
+  const ids = await members('Brisbane');
+
+  await haveLunchWith([1500, 1500], NOT_THIS_APPS[0][1](ids));
+
+  expect(howItWasSplit(await detailsOf('Lunch'))).toEqual(['Split', 'Equally']);
+  await openEditExpense(LUNCH);
+  expect(rowValue('Split')).toBe('Equally');
+});
+
+test.each([
+  [
+    '100 items',
+    (ids: Ids) => ({
+      way: 'item',
+      participants: [ids.Taylor, ids.Casey],
+      rows: Array.from({ length: 100 }, () => row(1, [])),
+      rest: EVERYONE,
+    }),
+    100,
+  ],
+  [
+    'a named item of 0',
+    (ids: Ids) => ({
+      way: 'item',
+      participants: [ids.Taylor, ids.Casey],
+      rows: [row(0, [], 'Bread')],
+      rest: EVERYONE,
+    }),
+    1,
+  ],
+  [
+    'an item whose name has a space inside it',
+    (ids: Ids) => ({
+      way: 'item',
+      participants: [ids.Taylor, ids.Casey],
+      rows: [row(1000, [ids.Taylor], 'Red wine')],
+      rest: EVERYONE,
+    }),
+    1,
+  ],
+])(
+  '[SYNC-435.1] [SYNC-391.2] a split with %s is one this app writes: Edit Expense opens By item with every item',
+  async (_, splitOf, items) => {
+    await startShared();
+
+    await haveLunchWith([1000, 2000], splitOf(await members('Brisbane')));
+
+    expect(await refused()).toEqual([]);
+    await openEditExpense(LUNCH);
+    expect(rowValue('Split')).toBe('By item');
+    expect(itemCount()).toBe(items);
+  },
+);
+
+test('[SYNC-435.1] [SYNC-22.3] writes the items in the form’s order, each with its people in the order of the shares, a named item of 0 too and no item left empty, and the rest in proportion', async () => {
+  await startShared();
+  const ids = await members('Brisbane');
+
+  const events = await eventsOf(() =>
+    addGroupExpense({
+      group: 'Brisbane',
+      payer: 'Casey',
+      sharers: ['Blake', YOU, 'Casey'],
+      items: [
+        { name: 'Wine', amount: '30.01', for: [YOU, 'Blake'] },
+        { amount: '12' },
+        { name: 'Bread' },
+        {},
+      ],
+      leftOver: 'In proportion',
+    }),
+  );
+
+  expect(unitsOfOnly(events).money.value.split).toEqual({
+    way: 'item',
+    participants: [ids.Blake, ids.Taylor, ids.Casey],
+    rows: [
+      row(3001, [ids.Blake, ids.Taylor], 'Wine'),
+      row(1200, []),
+      row(0, [], 'Bread'),
+    ],
+    rest: { kind: 'proportional' },
+  });
+});
+
+test('[SYNC-435.1] [SYNC-22.3] writes a row for each amount typed, none for a sharer with no amount, and the people who share the rest; a percentage of 0 is written too', async () => {
+  await startShared();
+  const ids = await members('Brisbane');
+
+  const amounts = await eventsOf(() =>
+    addGroupExpense({
+      group: 'Brisbane',
+      payer: 'Casey',
+      sharers: [YOU, 'Casey', 'Blake'],
+      amounts: ['20', '10', ''],
+      leftOver: { between: ['Casey', 'Blake'] },
+    }),
+  );
+  const percentages = await eventsOf(() =>
+    addGroupExpense({
+      group: 'Brisbane',
+      payer: 'Casey',
+      sharers: [YOU, 'Casey'],
+      title: 'Taxi',
+      percentages: ['100', '0'],
+    }),
+  );
+
+  expect(unitsOfOnly(amounts).money.value.split).toEqual({
+    way: 'amount',
+    participants: [ids.Taylor, ids.Casey, ids.Blake],
+    rows: [row(2000, [ids.Taylor]), row(1000, [ids.Casey])],
+    rest: { kind: 'equally', participants: [ids.Casey, ids.Blake] },
+  });
+  expect(unitsOfOnly(percentages).money.value).toMatchObject({
+    shares: [
+      { participant: ids.Taylor, amountMinor: 10001 },
+      { participant: ids.Casey, amountMinor: 0 },
+    ],
+    split: byPercentage(ids, [100, 0], ['Taylor', 'Casey']),
+  });
+});
+
+test('[SYNC-22.3] [SYNC-435.1] a personal expense that becomes the shared ledger’s By item is written with its item and its shares', async () => {
+  await startShared();
+  const ids = await members('Brisbane');
+  await addExpense({ amount: '10.00' });
+  const coffee = await expenseTitled('Coffee run');
+
+  const events = await eventsOf(() =>
+    editWith(coffee.id, async () => {
+      await chooseGroup('Brisbane');
+      await choosePayer(YOU);
+      await chooseSharers(YOU, 'Casey');
+      await chooseWay('By item');
+      await addItems([YOU, 'Casey'], {
+        name: 'Latte',
+        amount: '6',
+        for: ['Casey'],
+      });
+    }),
+  );
+
+  const { money } = unitsOfOnly(events);
+  expect(money.base).toBeUndefined();
+  expect(money.value).toMatchObject({
+    shares: [
+      { participant: ids.Taylor, amountMinor: 200 },
+      { participant: ids.Casey, amountMinor: 800 },
+    ],
+    split: {
+      way: 'item',
+      participants: [ids.Taylor, ids.Casey],
+      rows: [row(600, [ids.Casey], 'Latte')],
+      rest: EVERYONE,
+    },
+  });
+});
+
+// SYNC-23.5: a save of an expense whose money carries no split, or one this app does not write
+
+test.each([
+  ['are no even split', [1000, 2000] as [number, number], 'not selected'],
+  ['are an even split', [1500, 1500] as [number, number], 'Equally'],
+])(
+  '[SYNC-23.5] [LEDGER-56.8] a save that changes only the title of an expense with no split, whose shares %s, writes only the title: it gives the money no split and leaves its stamp',
+  async (_, shares, way) => {
+    await startShared();
+    await haveLunchWith(shares);
+    await openEditExpense(LUNCH);
+    expect(rowValue('Split')).toBe(way);
+
+    const events = await eventsOf(async () => {
+      await fillForm({ title: 'Brunch' });
+      await press('Save');
+      await expectFormClosed();
+    });
+
+    expect(Object.keys(unitsOfOnly(events))).toEqual(['title']);
+    const { money } = await keptUnits(LUNCH);
+    expect(money?.stamp).toEqual(LUNCH_STAMP);
+    expect(money?.value.split).toBeUndefined();
+  },
+);
+
+test.each([
+  ['are no even split', [1000, 2000] as [number, number]],
+  ['are an even split', [1500, 1500] as [number, number]],
+])(
+  '[SYNC-23.5] [SYNC-435.1] a save that changes only who paid for an expense with no split, whose shares %s, writes the money with the same shares and no split',
+  async (_, shares) => {
+    await startShared();
+    const { ids, money } = await haveLunchWith(shares);
+
+    const events = await eventsOf(() =>
+      editWith(LUNCH, () => choosePayer(YOU)),
+    );
+
+    expect(unitsOfOnly(events)).toEqual({
+      money: {
+        value: {
+          ...money,
+          payments: [{ participant: ids.Taylor, amountMinor: 3000 }],
+        },
+        base: LUNCH_STAMP,
+      },
+    });
+  },
+);
+
+test('[SYNC-23.5] [SYNC-435.1] a save leaves a split this app does not write in the record while it changes only the title, and writes the money without it once it changes who paid', async () => {
+  const { brisbane, dinner } = await withDinner();
+  const ids = await members('Brisbane');
+  const explicit = {
+    way: 'equally',
+    participants: [ids.Blake, ids.Taylor, ids.Casey],
+    rows: [],
+    rest: EVERYONE,
+  };
+  await receive(
+    brisbane,
+    changed(
+      'expense',
+      dinner.id,
+      at(T120),
+      { money: { ...(await moneyOf(10001)), split: explicit } },
+      { money: stamped(0) },
+    ),
+  );
+
+  const title = await eventsOf(() =>
+    editWith(dinner.id, () => fillForm({ title: 'Supper' })),
+  );
+  expect(Object.keys(unitsOfOnly(title))).toEqual(['title']);
+  expect(await keptSplit(dinner.id)).toEqual(explicit);
+
+  const payer = await eventsOf(() =>
+    editWith(dinner.id, () => choosePayer(YOU)),
+  );
+  expect(unitsOfOnly(payer)).toEqual({
+    money: {
+      value: await moneyOf(10001, { payer: 'Taylor' }),
+      base: at(T120),
+    },
+  });
+});
+
+test('[SYNC-23.5] [SYNC-14.2] a save that changes the way while another phone’s split arrived with the form open writes the form’s money and way, based on the stamp the money had when the form opened', async () => {
+  const { brisbane, dinner } = await withDinner();
+  const ids = await members('Brisbane');
+  await openEditExpense(dinner.id);
+  await receive(brisbane, await itemsEvent(dinner.id));
+
+  const events = await eventsOf(async () => {
+    await chooseWay('By percentage');
+    await fillPercentages(['Blake', '50'], [YOU, '25'], ['Casey', '25']);
+    await press('Save');
+    await expectFormClosed();
+  });
+
+  expect(unitsOfOnly(events)).toEqual({
+    money: {
+      value: {
+        ...(await moneyOf(10001)),
+        shares: [
+          { participant: ids.Blake, amountMinor: 5001 },
+          { participant: ids.Taylor, amountMinor: 2500 },
+          { participant: ids.Casey, amountMinor: 2500 },
+        ],
+        split: byPercentage(ids, [50, 25, 25], ['Blake', 'Taylor', 'Casey']),
+      },
+      base: stamped(0),
+    },
+  });
+});
+
+// SYNC-436.1: the ways a group has when it becomes a shared ledger
+
+test('[SYNC-436.1] [SYNC-435.1] a group’s first Invite records each expense’s way in its money, under the stamp of its other units, and no split for one split Equally; it writes no event', async () => {
+  await startWithGroups(BRISBANE);
+  const sharers = [YOU, 'Casey', 'Blake'];
+  const base = { group: 'Brisbane', payer: 'Casey', sharers };
+  await addGroupExpense({ ...base, percentages: ['70', '30', '0'] });
+  await addGroupExpense({
+    ...base,
+    title: 'Taxi',
+    amounts: ['20', '', ''],
+    leftOver: 'In proportion',
+  });
+  await addGroupExpense({
+    ...base,
+    title: 'Lunch',
+    items: [{ name: 'Wine', amount: '30.01', for: [YOU, 'Casey'] }],
+  });
+  await addGroupExpense({ ...base, title: 'Coffee' });
+
+  const events = await eventsOf(() => share('Brisbane'));
+
+  expect(events).toEqual([]);
+  const ids = await members('Brisbane');
+  const participants = [ids.Taylor, ids.Casey, ids.Blake];
+  const unitsOf = async (title: string) =>
+    keptUnits((await expenseTitled(title)).id);
+  const dinner = await unitsOf('Dinner');
+  expect(dinner.money?.value.split).toEqual(
+    byPercentage(ids, [70, 30, 0], ['Taylor', 'Casey', 'Blake']),
+  );
+  expect(dinner.money?.stamp).toEqual(dinner.title?.stamp);
+  expect((await unitsOf('Taxi')).money?.value.split).toEqual({
+    way: 'amount',
+    participants,
+    rows: [row(2000, [ids.Taylor])],
+    rest: { kind: 'proportional' },
+  });
+  expect((await unitsOf('Lunch')).money?.value.split).toEqual({
+    way: 'item',
+    participants,
+    rows: [row(3001, [ids.Taylor, ids.Casey], 'Wine')],
+    rest: EVERYONE,
+  });
+  expect((await unitsOf('Coffee')).money?.value.split).toBeUndefined();
+  await openEditExpense((await expenseTitled('Dinner')).id);
+  expect(rowValue('Split')).toBe('By percentage');
+  expect(sharers.map(percentageText)).toEqual(['70', '30', '0']);
+});
+
+test('[SYNC-436.1] records the way of an expense in the trash too', async () => {
+  await startWithGroups(BRISBANE);
+  await addGroupExpense({
+    group: 'Brisbane',
+    payer: 'Casey',
+    sharers: [YOU, 'Casey'],
+    percentages: ['70', '30'],
+  });
+  const dinner = await expenseTitled('Dinner');
+  await showGroup('Brisbane');
+  await deleteFromGroup('Brisbane', 'Dinner');
+
+  await share('Brisbane');
+
+  expect(await keptSplit(dinner.id)).toEqual(
+    byPercentage(await members('Brisbane'), [70, 30], ['Taylor', 'Casey']),
+  );
+});
+
+test('[SYNC-436.1] [SYNC-23.5] a save that changes only the title afterwards writes only the title', async () => {
+  await startWithGroups(BRISBANE);
+  await addGroupExpense({
+    group: 'Brisbane',
+    payer: 'Casey',
+    sharers: [YOU, 'Casey'],
+    percentages: ['70', '30'],
+  });
+  const dinner = await expenseTitled('Dinner');
+  await share('Brisbane');
+
+  const events = await eventsOf(() =>
+    editWith(dinner.id, () => fillForm({ title: 'Supper' })),
+  );
+
+  expect(Object.keys(unitsOfOnly(events))).toEqual(['title']);
+});
+
+// SYNC-27.2: an expense whose items make its event too large
+
+/** New Expense is filled for Dinner in Brisbane, By item, with one item of 30.00 named `name`. */
+async function fillDinnerWithItem(name: string | undefined, note?: string) {
+  await openNewExpense();
+  await fillGroupExpense({
+    group: 'Brisbane',
+    payer: 'Casey',
+    sharers: [YOU, 'Casey'],
+    title: 'Dinner',
+    amount: '100.01',
+    note,
+    items: [name === undefined ? {} : { name, amount: '30' }],
+  });
+}
+
+test('[SYNC-27.2] saves nothing of an expense whose item’s name makes its event too large, says to shorten item names or remove items, and saves it once the name is shorter', async () => {
+  await startShared();
+  await fillDinnerWithItem('a'.repeat(70_000));
+
+  await press('Add');
+
+  await waitFor(() => expect(alertsShown()).toEqual([ITEMS_TOO_LARGE]));
+  expect(formTitle()).toBe('New Expense');
+  expect(itemTexts()).toEqual([['a'.repeat(70_000), '30']]);
+  expect(await storedExpenses()).toEqual([]);
+  expect(await unsent()).toEqual([]);
+
+  await fillItem(1, { name: 'Wine' });
+  await press('Add');
+  await expectFormClosed();
+  expect(await unsent()).toHaveLength(1);
+});
+
+test('[SYNC-27.2] names the items in the alert when the form has an item to store and it is the note that is too long', async () => {
+  await startShared();
+  await fillDinnerWithItem('Wine', 'a'.repeat(70_000));
+
+  await press('Add');
+
+  await waitFor(() => expect(alertsShown()).toEqual([ITEMS_TOO_LARGE]));
+  expect(await unsent()).toEqual([]);
+});
+
+test('[SYNC-27.2] says to shorten the title or note when the form is By item with no item a save would store', async () => {
+  await startShared();
+  await fillDinnerWithItem(undefined, 'a'.repeat(70_000));
+
+  await press('Add');
+
+  await waitFor(() => expect(alertsShown()).toEqual([EXPENSE_TOO_LARGE]));
+  expect(await unsent()).toEqual([]);
+});
+
+test('[SYNC-27.2] [SYNC-436.1] an item too long for an event is recorded when the group becomes a shared ledger, with no alert; a save of the title goes through, and a save of who paid is refused with the alert that names the items', async () => {
+  await startWithGroups(BRISBANE);
+  await fillDinnerWithItem('a'.repeat(70_000));
+  await press('Add');
+  await expectFormClosed();
+  const dinner = await expenseTitled('Dinner');
+
+  await share('Brisbane');
+
+  expect(alertsShown()).toEqual([]);
+  expect(await keptSplit(dinner.id)).toMatchObject({
+    way: 'item',
+    rows: [{ amountMinor: 3000, name: 'a'.repeat(70_000) }],
+  });
+  const title = await eventsOf(() =>
+    editWith(dinner.id, () => fillForm({ title: 'Supper' })),
+  );
+  expect(Object.keys(unitsOfOnly(title))).toEqual(['title']);
+
+  await openEditExpense(dinner.id);
+  await choosePayer(YOU);
+  const before = await unsent();
+  await press('Save');
+
+  await waitFor(() => expect(alertsShown()).toEqual([ITEMS_TOO_LARGE]));
+  expect(formTitle()).toBe('Edit Expense');
+  expect(await unsent()).toEqual(before);
+});
