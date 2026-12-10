@@ -200,7 +200,7 @@ const storeAlone = async (
 });
 
 describe('LEDGER-265.2', () => {
-  test('[LEDGER-265.2] [SYNC-22.3] [SYNC-390.2] the store one phone chooses for a new expense reaches the other phone whole, and so do another store and its removal', async () => {
+  test('[LEDGER-265.2] [SYNC-22.3] [SYNC-390.3] the store one phone chooses for a new expense reaches the other phone whole, and so do another store and its removal', async () => {
     const { a, b } = await twoPhones();
     await addExpense(a, { title: 'Dinner', store: STARBUCKS });
 
@@ -316,7 +316,7 @@ describe('SYNC-411.1', () => {
     ['its record already holds', true],
     ['this sync downloads', false],
   ])(
-    "[SYNC-411.1] [SYNC-390.2] a store with no kept stamp gives way to the other phone's store that %s, with no event",
+    "[SYNC-411.1] [SYNC-390.3] a store with no kept stamp gives way to the other phone's store that %s, with no event",
     async (_, alreadyHeld) => {
       const setup = await twoPhones({ expenses: ['Dinner'] });
       const { a, b } = setup;
@@ -413,7 +413,7 @@ describe('SYNC-411.1', () => {
     expect(await storeEvents(setup)).toHaveLength(2);
   });
 
-  test("[SYNC-411.1] [SYNC-390.2] writes no event and takes the other phone's store when the record holds that one with a later stamp", async () => {
+  test("[SYNC-411.1] [SYNC-390.3] writes no event and takes the other phone's store when the record holds that one with a later stamp", async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     const edited = await lastEdited(a, 'Dinner');
@@ -488,7 +488,7 @@ describe('SYNC-411.1', () => {
     ['earlier: its own store is written and both phones hold it', true],
     ["later: it takes the other phone's store and writes nothing", false],
   ])(
-    "[SYNC-411.1] [SYNC-390.2] a store this sync downloads does not replace a store with a kept stamp before the two are compared, when the other phone's is %s",
+    "[SYNC-411.1] [SYNC-390.3] a store this sync downloads does not replace a store with a kept stamp before the two are compared, when the other phone's is %s",
     async (_, otherIsEarlier) => {
       const setup = await twoPhones({ expenses: ['Dinner'] });
       const { a, b } = setup;
@@ -555,7 +555,7 @@ describe('SYNC-411.1', () => {
     },
   );
 
-  test('[SYNC-411.1] [SYNC-390.2] writes no event and has no store when the record holds a later No Store of another phone', async () => {
+  test('[SYNC-411.1] [SYNC-390.3] writes no event and has no store when the record holds a later No Store of another phone', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     await editExpense(b, 'Dinner', { store: STALL });
@@ -572,7 +572,7 @@ describe('SYNC-411.1', () => {
     expect(await storeEvents(setup)).toHaveLength(2);
   });
 
-  test('[SYNC-411.1] [SYNC-390.2] gives an expense that has no store and no kept stamp the store its record holds, with no event', async () => {
+  test('[SYNC-411.1] [SYNC-390.3] gives an expense that has no store and no kept stamp the store its record holds, with no event', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     const edited = await lastEdited(a, 'Dinner');
@@ -625,7 +625,7 @@ describe('SYNC-411.1', () => {
     expect(await storeEvents(setup)).toHaveLength(3);
   });
 
-  test("[SYNC-411.1] [SYNC-390.2] a store's removal with a kept stamp earlier than the other phone's store loses: no event, and the expense takes that store", async () => {
+  test("[SYNC-411.1] [SYNC-390.3] a store's removal with a kept stamp earlier than the other phone's store loses: no event, and the expense takes that store", async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     const edited = await lastEdited(a, 'Dinner');
