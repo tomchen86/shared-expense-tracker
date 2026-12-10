@@ -74,7 +74,7 @@ async function readLocalData(transaction: SqlExecutor) {
 interface LocalDataContextValue extends LocalData {
   /**
    * Whether everything inside started again on the data an import wrote, which is not the app
-   * opening (SHARING-210.2, BACKUP-11.2): false when the app started, and after a transfer.
+   * opening (SHARING-210.2, BACKUP-11.3): false when the app started, and after a transfer.
    */
   imported: boolean;
   /**

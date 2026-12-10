@@ -19,6 +19,7 @@ import type { LocalIdentity } from '../shell';
 import { apiUrl } from '../sharing/api-address';
 import { moneyToReview } from '../sync/own-money';
 import {
+  ReadOnlyCopyError,
   UNSENT_EVENTS,
   changedUnits,
   expenseSyncValues,
@@ -570,8 +571,8 @@ const sameMoney = (left: Expense, right: Expense) =>
   sameShares(left.shares, right.shares);
 
 export class ArchivedExpenseError extends Error {}
-/** The expense's group is a read-only copy: nothing of it is changed (LEDGER-221.1). */
-export class ReadOnlyCopyError extends Error {}
+// The expense's group is a read-only copy: nothing of it is changed (LEDGER-221.1).
+export { ReadOnlyCopyError };
 
 /**
  * Write the expense and its ordered allocations, keeping an existing expense's rowid. The way

@@ -13,11 +13,11 @@ import {
 
 const CANNOT_IMPORT = 'Unable to Import Data';
 
-/** `1 group`, `2 groups`, `0 groups` (BACKUP-11.2). */
+/** `1 group`, `2 groups`, `0 groups` (BACKUP-11.3). */
 export const counted = (count: number, one: string) =>
   `${count} ${one}${count === 1 ? '' : 's'}`;
 
-/** A moment as the phone's locale writes it, in the time zone the device is in (BACKUP-11.2). */
+/** A moment as the phone's locale writes it, in the time zone the device is in (BACKUP-11.3). */
 export function formatMoment(
   moment: Date | number,
   locale: string,
@@ -29,23 +29,27 @@ export function formatMoment(
   );
 }
 
-/** When an export file was made: `Nov 18, 2026 at 2:32 PM` (BACKUP-11.2). */
+/** When an export file was made: `Nov 18, 2026 at 2:32 PM` (BACKUP-11.3). */
 export const exportedWhen = (moment: Date | number, locale: string) =>
   `${formatMoment(moment, locale, { dateStyle: 'medium' })} at ${formatMoment(moment, locale, { timeStyle: 'short' })}`;
 
-/** What the confirmation says about the file, in the time zone the device is in (BACKUP-11.2). */
+/** What the confirmation says about the file, in the time zone the device is in (BACKUP-11.3). */
 function describe(
-  { exportedAt, groups, expenses, unsentLost }: ExportFileSummary,
+  { exportedAt, groups, expenses, unsentLost, couldBeSent }: ExportFileSummary,
   locale: string,
 ) {
   const summary = `This file was exported on ${exportedWhen(exportedAt, locale)} and has ${counted(groups, 'group')} and ${counted(expenses, 'expense')}. Importing it replaces all the data on this phone. This cannot be undone.`;
   if (unsentLost === 0) return summary;
+  const one = unsentLost === 1;
+  const lost = `${summary}\n\n${
+    one
+      ? "1 change in your shared groups hasn't been sent yet and will be lost."
+      : `${unsentLost} changes in your shared groups haven't been sent yet and will be lost.`
+  }`;
+  // Nothing sends what only read-only copies hold: a copy does not sync (SYNC-302.1).
+  if (couldBeSent === 0) return lost;
   // An import connects to no server, so it cannot send them first.
-  return `${summary}\n\n${
-    unsentLost === 1
-      ? "1 change in your shared groups hasn't been sent yet and will be lost. To send it first"
-      : `${unsentLost} changes in your shared groups haven't been sent yet and will be lost. To send them first`
-  }, tap Cancel, connect to the internet, and open the app again.`;
+  return `${lost} To send ${one ? 'it' : 'them'} first, tap Cancel, connect to the internet, and open the app again.`;
 }
 
 /** The names with commas between them and "and" before the last. */

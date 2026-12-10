@@ -25,7 +25,9 @@ import {
   type GroupMember,
 } from './index';
 import { nameSaveErrorMessage } from './name-save-error';
+import { alertReadOnlyCopy } from './read-only-copy-alert';
 import { useGroup } from './use-group';
+import { ReadOnlyCopyError } from '../sync/records';
 import { fontSizes } from '../ui/sizes';
 
 type Form = 'Rename Member' | 'Rename Group';
@@ -110,6 +112,10 @@ function NameEditor({
       submitting.current = false;
       setStatus('editing');
       if (error instanceof MemberNameExistsError) showDuplicate();
+      // The group became a read-only copy while the form was open: the form stays, with
+      // the name typed (SYNC-460.1).
+      else if (error instanceof ReadOnlyCopyError)
+        alertReadOnlyCopy(isGroup ? 'name' : 'members');
       else
         Alert.alert(
           `Unable to ${form}`,

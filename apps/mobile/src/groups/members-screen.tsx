@@ -51,7 +51,9 @@ import {
 } from './index';
 import { JoinRequests } from './join-requests';
 import { nameSaveErrorMessage } from './name-save-error';
+import { alertReadOnlyCopy } from './read-only-copy-alert';
 import { readGroupDetails, useGroup } from './use-group';
+import { ReadOnlyCopyError } from '../sync/records';
 import { fontSizes } from '../ui/sizes';
 
 const ALREADY_EXISTS = 'A member with this name already exists.';
@@ -164,6 +166,18 @@ export function MembersScreen({
     AccessibilityInfo.announceForAccessibility(ALREADY_EXISTS);
   }
 
+  /**
+   * A change of the members that stored nothing, because the group is a read-only copy by
+   * now: says so, and draws Members as the copy's, which has no name field (SYNC-460.1).
+   */
+  async function refusedForCopy() {
+    alertReadOnlyCopy('members');
+    setAdding(false);
+    setName('');
+    setDuplicate(false);
+    await readGroupDetails(database, id).then(setGroup, () => undefined);
+  }
+
   async function add(text: string, former?: GroupMember) {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -190,6 +204,7 @@ export function MembersScreen({
       else setAdding(false);
     } catch (error) {
       if (error instanceof MemberNameExistsError) showDuplicate();
+      else if (error instanceof ReadOnlyCopyError) await refusedForCopy();
       else
         Alert.alert(
           'Unable to Add Member',
@@ -252,11 +267,13 @@ export function MembersScreen({
             formerMembers: [member, ...current.formerMembers],
           },
       );
-    } catch {
-      Alert.alert(
-        'Unable to Remove Member',
-        'The member could not be removed. Please try again.',
-      );
+    } catch (error) {
+      if (error instanceof ReadOnlyCopyError) await refusedForCopy();
+      else
+        Alert.alert(
+          'Unable to Remove Member',
+          'The member could not be removed. Please try again.',
+        );
     } finally {
       busyRef.current = false;
       setBusy(false);

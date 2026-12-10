@@ -7564,6 +7564,50 @@ WHILE 群組是唯讀副本，the mobile app SHALL 不替它送任何請求—�
 - **WHEN** Brisbane 成為唯讀副本、原因是不是成員之後匯出；在同一支手機匯入這個匯出檔
 - **THEN** Brisbane 仍是唯讀副本，原因是不是成員；API 沒有收到 Brisbane 的請求
 
+### Requirement: SYNC-460.1 唯讀副本的群組名稱、成員和分類，存檔的那一刻擋下
+
+IF 使用者要改一個群組的名稱、成員或分類，而存檔的那一刻這個群組已經是唯讀副本（SYNC-302.1），不論原因是不是成員、退出還是授權失效（SYNC-300.1、SYNC-301.1，sharing 的 SHARING-276.2）——例如表單是它成為唯讀副本之前打開的，或它剛成為唯讀副本、畫面還沒照新的資料重畫——THEN the mobile app SHALL 不存：這個群組的名稱、成員、前成員、分類和支出的分類都和之前一樣，不寫事件，待上傳的事件和之前一樣；並跳出標題「Read-only Copy」的提示框，內容依要改的是什麼：名稱是「This group is a read-only copy. Its name can't be changed.」，成員是「This group is a read-only copy. Its members can't be changed.」，分類是「This group is a read-only copy. Its categories can't be changed.」，和存它的支出和還款時的提示框是同一種（ledger 的 LEDGER-221.1、LEDGER-376.1）。要改名稱，是在 Rename Group 存檔；要改成員，是在 Rename Member 存檔、在 Members 的名稱欄位按 Return 新增成員（groups 的 GROUPS-29.2；在「Add Back」的提示框按「Add Back」也算），或在 Members 選「Remove from Group」把沒有手機的成員移出（groups）；要改分類，是在 Group Categories 新增、修改、封存、還原或刪除分類，或把一個分類的支出搬到另一個分類（categories），或在 New Expense 或 Edit Expense 的分類清單用「+ Add New Category」新增（ledger）：唯讀副本的支出的 Edit Expense 打得開，按 Save 才擋下（LEDGER-221.1），選著這個群組的 New Expense 也可能在它成為唯讀副本之前就開著，這兩個表單的分類清單都不能替副本加分類。這個檢查和存檔在同一個 SQLite transaction 裡，照那一刻本機資料裡的狀態，不照畫面上次讀到的，和 Use Mine 一樣（SYNC-441.1）。提示框跳出時，開著的表單——Rename Group、Rename Member、New Category 和 Edit Category——保持開啟並保留輸入，和 Edit Expense 一樣（LEDGER-221.1）；搬支出時，「Move <名稱> Expenses」的清單也保持開啟，列出的分類不變，和搬移存不進去時一樣（categories 的 CATEGORIES-41.1）。沒有表單也沒有這個清單開著的 Members 和 Group Categories 照這時的資料重畫，只能看（groups 的 GROUPS-156.2、categories 的 CATEGORIES-60.1）：Members 只列出成員，唯讀副本的 Members 沒有「Add Member」，所以名稱欄位和裡面還沒加入的名稱都不在了，它不算留著的表單。不是唯讀副本的群組和個人空間的分類照常存；封存和還原唯讀副本只改這支手機上的顯示，不在此限（groups 的 GROUPS-153.1）。
+
+#### Scenario: Rename Group 開著時成為唯讀副本
+
+- **WHEN** 名字是「Taylor」，共同帳本 Brisbane 的 Rename Group 開著時，這支手機同步，API 說它不是 Brisbane 的成員（SYNC-300.1）；把名稱改成「Brissie」後按 Save
+- **THEN** 跳出「Read-only Copy」和「This group is a read-only copy. Its name can't be changed.」；Rename Group 仍開著，欄位是「Brissie」；群組仍叫 Brisbane，待上傳的事件沒有多
+
+#### Scenario: Rename Member 開著時成為唯讀副本
+
+- **WHEN** Casey 的 Rename Member 開著時 Brisbane 成為唯讀副本；把名字改成「Kasey」後按 Save
+- **THEN** 跳出「Read-only Copy」和「This group is a read-only copy. Its members can't be changed.」；Rename Member 仍開著，欄位是「Kasey」；成員仍是 Taylor、Casey 和 Blake，待上傳的事件沒有多
+
+#### Scenario: 唯讀副本的支出的表單裡新增分類
+
+- **WHEN** Brisbane 的 Lunch 的 Edit Expense 開著時 Brisbane 成為唯讀副本；在表單的分類清單選「+ Add New Category」，名稱填「Flights」後按 Add
+- **THEN** 跳出「Read-only Copy」和「This group is a read-only copy. Its categories can't be changed.」；New Category 仍開著，名稱是「Flights」；Brisbane 沒有分類 Flights，待上傳的事件沒有多
+
+#### Scenario: New Expense 選著的群組成為唯讀副本之後新增分類
+
+- **WHEN** New Expense 開著、群組選了 Brisbane 時 Brisbane 成為唯讀副本；在表單的分類清單選「+ Add New Category」，名稱填「Flights」後按 Add
+- **THEN** 跳出「Read-only Copy」和「This group is a read-only copy. Its categories can't be changed.」；New Category 仍開著，名稱是「Flights」；Brisbane 沒有分類 Flights，待上傳的事件沒有多
+
+#### Scenario: Members 還沒重畫時新增和移出成員
+
+- **WHEN** Brisbane 的 Members 開著，Brisbane 成為唯讀副本，原因是退出、授權失效或不是成員，Members 還沒重畫時：在名稱欄位輸入「Dana」後按 Return；或輸入前成員的名字，在「Add Back」的提示框按「Add Back」；或替沒有手機的 Blake 選「Remove from Group」
+- **THEN** 三種都跳出「Read-only Copy」和「This group is a read-only copy. Its members can't be changed.」；成員和前成員都和之前一樣，待上傳的事件沒有多；之後 Members 只列出成員，沒有名稱欄位和「Add Member」，成員列都不是按鈕
+
+#### Scenario: Group Categories 還沒重畫時改分類
+
+- **WHEN** Brisbane 的 Group Categories 開著，Lunch 的分類是 Food & Dining，Brisbane 成為唯讀副本，原因是退出、授權失效或不是成員，畫面還沒重畫時：新增「Flights」；或把 Other 改名為「Misc」；或封存 Food & Dining；或刪除 Other；或把 Food & Dining 的支出搬到 Shopping；或還原之前封存的 Food & Dining
+- **THEN** 每一種都跳出「Read-only Copy」和「This group is a read-only copy. Its categories can't be changed.」；Brisbane 的分類和 Lunch 的分類都和之前一樣，待上傳的事件沒有多；新增和改名時 New Category 和 Edit Category 仍開著，名稱是輸入的；搬支出時「Move Food & Dining Expenses」仍開著；封存、刪除和還原之後，Group Categories 最上面是「Read-only copy. Categories are read-only.」
+
+#### Scenario: 別的群組和個人空間照常
+
+- **WHEN** Brisbane 成為唯讀副本之後，把還不是共同帳本的 Tokyo 改名為「Kyoto」，在 Tokyo 加入成員 Dana，在個人空間新增分類「Gym」
+- **THEN** 三件事都存下了，沒有跳出提示框
+
+#### Scenario: 另一個共同帳本照常
+
+- **WHEN** Tokyo 也是這支手機在裡面的共同帳本；Brisbane 成為唯讀副本之後，把 Tokyo 改名為「Kyoto」，在 Kyoto 加入成員 Dana，在 Kyoto 的 Group Categories 新增分類「Flights」
+- **THEN** 三件事都存下了，沒有跳出提示框；Kyoto 仍是這支手機在裡面的共同帳本，不是唯讀副本
+
 ### Requirement: SYNC-376.1 共同帳本成為唯讀副本時，開著的 Invite 關閉，撤回也不送出
 
 WHEN 共同帳本成為唯讀副本，不管原因（groups 的 GROUPS-155.5 列出的那幾種）和是哪一次同步或哪一個操作讓它成為唯讀副本，而它的 Invite 開著，the mobile app SHALL 關閉 Invite，回到 Members，和 Invite 顯示的邀請被永久刪除時一樣（SYNC-81.1），不跳出提示框，不送任何請求；Members 這時照 GROUPS-156.2 只能看，沒有「Invite with Link」。IF 使用者在「Revoke Link?」（sharing 的 SHARING-102.1）按「Revoke」，而這時這個群組已經是唯讀副本——提示框是它成為唯讀副本之前跳出的——THEN the mobile app SHALL 不送撤回的請求（SYNC-302.1），不寫事件，也不跳出「Unable to Revoke Link」（SHARING-103.1）。這支手機存著的它的邀請留在本機資料裡，和唯讀副本的其他紀錄一樣不改（SYNC-302.1）。
@@ -8453,7 +8497,7 @@ The domain package SHALL 寫出門鈴連線的兩個路徑和兩種通知，並�
 
 ### Requirement: SYNC-370.2 app 在前景時，替每個共同帳本保持一條門鈴連線
 
-WHILE app 在前景，the mobile app SHALL 替這支手機上的每個共同帳本保持一條成員手機的連線，封存的也算：app 打開時（啟動，或從背景回到前景）替每一個開始連，群組在 app 開著時成為這支手機上的共同帳本的時候（SYNC-20.1；加入一個群組，sharing 的 SHARING-219.2）替它開始連。連線是 WebSocket，網址是這個 build 設定的 API 網址把 `https` 換成 `wss`、後面接 `/groups/<群組 ID>/socket`；升級請求帶著和別的請求一樣寫法的簽名（sharing 的 SHARING-25.1），用這支手機的裝置身分，沒有內容。一個共同帳本同時最多一條連線或一次嘗試：存檔、同步和換畫面都不另外開。WHEN app 進到背景，the mobile app SHALL 關閉每一條連線，放棄進行中的嘗試，在背景不連也不再試；app 只是不在作用中、沒有到過背景時不關，和 SYNC-89.4 分辨 app 打開的做法一樣。WHEN 一個共同帳本成為唯讀副本（SYNC-300.1 到 SYNC-302.1），the mobile app SHALL 關閉它的連線，不再替它連。WHEN 本機資料的全部內容被取代——匯入（backup 的 BACKUP-13.3），或換機的新手機按了 Replace（sharing 的 SHARING-352.2）——the mobile app SHALL 關閉每一條門鈴連線，成員手機的和申請的手機的（sharing 的 SHARING-393.2）都一樣，放棄進行中的嘗試和等著的再試，不替取代完成的那一刻本機資料裡的共同帳本開始連，匯入之前就在的和匯入帶來的都一樣：匯入不連任何伺服器（backup 的 BACKUP-11.2）。那些共同帳本到 app 下一次打開時（啟動，或從背景回到前景）才照第一句連。取代之後才成為這支手機上的共同帳本的群組（SYNC-20.1；加入一個群組，sharing 的 SHARING-219.2），照第一句在成為共同帳本的時候開始連，不等 app 下一次打開：那是使用者之後做的事，它本來就會送請求給 API，不是匯入做的。WHILE 一個共同帳本等著完成換機（sharing 的 SHARING-355.2），the mobile app SHALL 不替它連，app 打開時也不連：API 還沒有把這支手機當成它的成員手機。WHEN API 回答換機好了（sharing 的 SHARING-354.2），the mobile app SHALL 替那個換機的每個共同帳本開始連，不必等 app 下一次打開。IF 這個 build 沒有設定 API 的網址（SYNC-93.1），或這支手機授權失效（sharing 的 SHARING-29.1），THEN the mobile app SHALL 不送升級請求。IF 要送升級請求時 secure store 一時讀不了（sharing 的 SHARING-30.1），THEN the mobile app SHALL 不送它，把這一次當成接不上的嘗試，照 SYNC-373.1 隔一段時間再試：這支手機不算授權失效，之後讀得到了就連上，不必重新啟動。不是共同帳本的群組沒有連線：只有個人的資料和不是共同帳本的群組的手機不開任何連線，不發出網路請求，沒有裝置身分。
+WHILE app 在前景，the mobile app SHALL 替這支手機上的每個共同帳本保持一條成員手機的連線，封存的也算：app 打開時（啟動，或從背景回到前景）替每一個開始連，群組在 app 開著時成為這支手機上的共同帳本的時候（SYNC-20.1；加入一個群組，sharing 的 SHARING-219.2）替它開始連。連線是 WebSocket，網址是這個 build 設定的 API 網址把 `https` 換成 `wss`、後面接 `/groups/<群組 ID>/socket`；升級請求帶著和別的請求一樣寫法的簽名（sharing 的 SHARING-25.1），用這支手機的裝置身分，沒有內容。一個共同帳本同時最多一條連線或一次嘗試：存檔、同步和換畫面都不另外開。WHEN app 進到背景，the mobile app SHALL 關閉每一條連線，放棄進行中的嘗試，在背景不連也不再試；app 只是不在作用中、沒有到過背景時不關，和 SYNC-89.4 分辨 app 打開的做法一樣。WHEN 一個共同帳本成為唯讀副本（SYNC-300.1 到 SYNC-302.1），the mobile app SHALL 關閉它的連線，不再替它連。WHEN 本機資料的全部內容被取代——匯入（backup 的 BACKUP-13.3），或換機的新手機按了 Replace（sharing 的 SHARING-352.2）——the mobile app SHALL 關閉每一條門鈴連線，成員手機的和申請的手機的（sharing 的 SHARING-393.2）都一樣，放棄進行中的嘗試和等著的再試，不替取代完成的那一刻本機資料裡的共同帳本開始連，匯入之前就在的和匯入帶來的都一樣：匯入不連任何伺服器（backup 的 BACKUP-11.3）。那些共同帳本到 app 下一次打開時（啟動，或從背景回到前景）才照第一句連。取代之後才成為這支手機上的共同帳本的群組（SYNC-20.1；加入一個群組，sharing 的 SHARING-219.2），照第一句在成為共同帳本的時候開始連，不等 app 下一次打開：那是使用者之後做的事，它本來就會送請求給 API，不是匯入做的。WHILE 一個共同帳本等著完成換機（sharing 的 SHARING-355.2），the mobile app SHALL 不替它連，app 打開時也不連：API 還沒有把這支手機當成它的成員手機。WHEN API 回答換機好了（sharing 的 SHARING-354.2），the mobile app SHALL 替那個換機的每個共同帳本開始連，不必等 app 下一次打開。IF 這個 build 沒有設定 API 的網址（SYNC-93.1），或這支手機授權失效（sharing 的 SHARING-29.1），THEN the mobile app SHALL 不送升級請求。IF 要送升級請求時 secure store 一時讀不了（sharing 的 SHARING-30.1），THEN the mobile app SHALL 不送它，把這一次當成接不上的嘗試，照 SYNC-373.1 隔一段時間再試：這支手機不算授權失效，之後讀得到了就連上，不必重新啟動。不是共同帳本的群組沒有連線：只有個人的資料和不是共同帳本的群組的手機不開任何連線，不發出網路請求，沒有裝置身分。
 
 #### Scenario: 啟動
 
