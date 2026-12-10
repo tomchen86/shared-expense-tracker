@@ -52,6 +52,8 @@ export function TrashProvider({ children }: { children: ReactNode }) {
   }>();
   const [screenReader, setScreenReader] = useState(false);
   const pending = useRef(new Set<string>());
+  /** The expenses and repayments whose Undo press has not finished, the copy's read too. */
+  const undoing = useRef(new Set<string>());
   const mounted = useRef(false);
 
   useEffect(
@@ -132,9 +134,25 @@ export function TrashProvider({ children }: { children: ReactNode }) {
   }
 
   /**
+   * Runs one Undo press on the notice of `id`, and ignores another press until it has
+   * finished: `update` frees its key before the press reads whether the group became a
+   * read-only copy, so a second press then would show the alert again (LEDGER-391.2,
+   * LEDGER-392.2).
+   */
+  async function pressUndo(id: string, press: () => Promise<void>) {
+    if (undoing.current.has(id)) return;
+    undoing.current.add(id);
+    try {
+      await press();
+    } finally {
+      undoing.current.delete(id);
+    }
+  }
+
+  /**
    * Undo on a repayment's notice. When nothing was restored because its group became a
-   * read-only copy after the notice came up, the notice goes and an alert says why
-   * (LEDGER-391.1).
+   * read-only copy after the notice came up, the notice goes and an alert says why, once
+   * however often Undo is pressed (LEDGER-391.2).
    */
   async function undoRepayment(id: string) {
     if (await actions.restoreRepayment(id)) return;
@@ -147,7 +165,7 @@ export function TrashProvider({ children }: { children: ReactNode }) {
     );
   }
 
-  /** Undo on an expense's notice: on a read-only copy as undoRepayment does (LEDGER-392.1). */
+  /** Undo on an expense's notice: on a read-only copy as undoRepayment does (LEDGER-392.2). */
   async function undoExpense(id: string) {
     if (await actions.restore(id)) return;
     const [copy] = await database
@@ -189,7 +207,8 @@ export function TrashProvider({ children }: { children: ReactNode }) {
             id: expense.id,
             personal: expense.spaceId === personalSpaceId,
             name: expense.title,
-            undo: () => void undoExpense(expense.id),
+            undo: () =>
+              void pressUndo(expense.id, () => undoExpense(expense.id)),
             shownAt: Date.now(),
             line,
           });
@@ -224,7 +243,7 @@ export function TrashProvider({ children }: { children: ReactNode }) {
             id,
             personal: false,
             name: 'repayment',
-            undo: () => void undoRepayment(id),
+            undo: () => void pressUndo(id, () => undoRepayment(id)),
             shownAt: Date.now(),
             line: `Deleted from ${group}`,
           });

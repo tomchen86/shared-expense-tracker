@@ -156,7 +156,12 @@ const BROKEN_RULES = `
         payer NOT IN (SELECT id FROM group_members WHERE groupId = repayments.spaceId)
         OR receiver NOT IN (SELECT id FROM group_members WHERE groupId = repayments.spaceId))
       OR spaceId IN (SELECT groupId FROM sync_groups) AND (
-        typeof(payer) <> 'text' OR payer = '' OR typeof(receiver) <> 'text' OR receiver = '')`;
+        typeof(payer) <> 'text' OR payer = '' OR typeof(receiver) <> 'text' OR receiver = '')
+  UNION ALL
+  -- An expense's or a repayment's own ID is text of one character or more, in every space
+  -- and in the trash too (BACKUP-46.1). What characters it holds is not looked at.
+  SELECT 1 FROM (SELECT id FROM expenses UNION ALL SELECT id FROM repayments)
+    WHERE typeof(id) <> 'text' OR id = ''`;
 
 /**
  * Whether the phone holds the group key of its own key epoch for the ledger and lacks the
