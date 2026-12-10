@@ -130,7 +130,7 @@ export async function becomeReadOnlyCopy(
  * and former members, its categories, its expenses with those in the trash, its list's
  * order and filters, and what the phone kept to sync it, its invites included. It is what
  * Delete Copy does, and what joining a group again does to the copy the snapshot replaces
- * (SHARING-289.4). The phone's latest stamp, its device identity and its own join
+ * (SHARING-289.5). The phone's latest stamp, its device identity and its own join
  * requests stay.
  */
 export async function deleteGroupData(tx: SqlExecutor, groupId: string) {
@@ -158,6 +158,9 @@ export async function deleteGroupData(tx: SqlExecutor, groupId: string) {
     `DELETE FROM expense_changes WHERE expenseId IN (${expenses})`,
     `DELETE FROM expense_split_percentages WHERE expenseId IN (${expenses})`,
     `DELETE FROM expense_splits WHERE expenseId IN (${expenses})`,
+    `DELETE FROM expense_split_amounts WHERE expenseId IN (${expenses})`,
+    `DELETE FROM expense_left_over_people WHERE expenseId IN (${expenses})`,
+    `DELETE FROM expense_splits_by_amount WHERE expenseId IN (${expenses})`,
     `DELETE FROM expense_payments WHERE expenseId IN (${expenses})`,
     `DELETE FROM expense_shares WHERE expenseId IN (${expenses})`,
     'DELETE FROM expenses WHERE spaceId = ?',
@@ -181,18 +184,23 @@ const STORE_COLUMNS = [
 type KeptStore = Record<(typeof STORE_COLUMNS)[number] | 'id', SqlValue>;
 
 /**
- * The stores of the group's expenses, each with the stamp the phone keeps with it, also where
- * the store was removed and only the stamp is left (LEDGER-265.1). They were never sent, so
- * joining the group again reads them before it deletes the copy (SHARING-289.4).
+ * The stores of the group's expenses that the copy never sent (SYNC-411.1): those that keep
+ * a stamp, also where the store was removed and only the stamp is left, and stores the
+ * copy's record has no store unit for, which is every store of the phone's own copy.
+ * Joining the group again reads them before it deletes the copy (SHARING-289.5).
  */
 export const readKeptStores = (tx: SqlExecutor, groupId: string) =>
   tx.all<KeptStore>(
-    `SELECT id, ${STORE_COLUMNS.join(', ')} FROM expenses
-     WHERE spaceId = ? AND (storeName IS NOT NULL OR storeStamp IS NOT NULL)`,
+    `SELECT e.id, ${STORE_COLUMNS.map((column) => `e.${column}`).join(', ')}
+     FROM expenses e WHERE e.spaceId = ? AND (e.storeStamp IS NOT NULL OR (
+       e.storeName IS NOT NULL AND NOT EXISTS (
+         SELECT 1 FROM sync_records s
+         WHERE s.groupId = e.spaceId AND s.type = 'expense' AND s.id = e.id
+           AND json_type(s.record, '$.units.store') IS NOT NULL)))`,
     [groupId],
   );
 
-/** Puts `stores` back on the expenses the snapshot brought with the same IDs (SHARING-289.4). */
+/** Puts `stores` back on the expenses the snapshot brought with the same IDs (SHARING-289.5). */
 export async function restoreKeptStores(
   tx: SqlExecutor,
   groupId: string,

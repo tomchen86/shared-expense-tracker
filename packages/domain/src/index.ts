@@ -1,6 +1,7 @@
 export * from './ledger/dates';
 export * from './ledger/money';
 export * from './ledger/percentage';
+export * from './ledger/proportion';
 export * from './ledger/format-currency';
 export * from './insights/insights';
 export * from './categories/categories';
@@ -10,6 +11,7 @@ export * from './groups/members';
 export {
   checkSyncEvent,
   compareSyncStamps,
+  isStamp,
   MAX_SYNC_PLAINTEXT_BYTES,
   mergeSyncEvent,
   moneyRefusal,
@@ -18,6 +20,7 @@ export {
   overridesSyncRepaymentMoney,
   sameSyncUnitValue,
   syncRecordValues,
+  winningSyncUnit,
   type SyncChange,
   type SyncDeletion,
   type SyncEvent,

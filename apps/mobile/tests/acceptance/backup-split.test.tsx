@@ -1,4 +1,5 @@
 import { Alert } from 'react-native';
+import { waitFor } from '@testing-library/react-native';
 import { listGroups, removeGroupMember } from '../../src/groups';
 import {
   alertsShown,
@@ -12,6 +13,8 @@ import {
   importFile,
   newPhone,
   nextAlert,
+  pressAlertButton,
+  REPLACE,
   removePhones,
   resetPhones,
   rowsOf,
@@ -27,20 +30,34 @@ import {
 } from './ledger-expense-app';
 import {
   addGroupExpense,
+  amountText,
+  leftOver,
+  leftOverPercentageText,
   percentageText,
   rowValue,
+  type GroupExpenseInput,
 } from './ledger-group-expense-app';
 import {
   fakePhoneAppearance,
   fakeReduceTransparency,
+  settle,
 } from './shell-appearance-app';
-import { tapTab } from './shell-tabs-app';
+import { detailLines, openDetails } from './ledger-expense-list-app';
+import { selectedTab, tapTab } from './shell-tabs-app';
 
 // How an expense was split, through an export and an import (issue 323). Runs as
 // backup-import.test.tsx does: on iOS, on a development build, each test on phones of its
 // own (backup-app), in Taipei at 2026-11-18 14:32, in a region whose currency is USD. The
-// expenses split by percentage are added through the expense form, so the export files
-// hold what the app itself stores of the way.
+// expenses split by percentage or By amount (issue 324) are added through the expense
+// form, so the export files hold what the app itself stores of the way. The files that
+// break a rule of By amount are made by changing the expense, its payments and its shares
+// in such a file, and those tests name no table that holds the way. Where the app keeps a
+// person's amount, percentage of what was left over or place among the people sharing it
+// is its own business: when taking a share out of a file would take those along in one
+// layout and leave them behind in another, the test accepts a refusal, or an import that
+// shows nothing of them (NEVER_KEPT). The files a change of the shares cannot make (a
+// percentage of what was left over changed, taken out or emptied; a second stored way) are
+// made in the tables the app keeps the way in.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: () =>
@@ -112,7 +129,7 @@ const sharesOf = (data: ReturnType<typeof dataIn>, id: string) =>
     .sort((a, b) => a.position - b.position)
     .map((share) => share.amountMinor);
 
-test('[BACKUP-13.3] [LEDGER-287.1] keeps how an expense was split through an export and an import on a new phone', async () => {
+test('[BACKUP-13.3] [LEDGER-287.2] keeps how an expense was split through an export and an import on a new phone', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);
@@ -144,7 +161,7 @@ test('[BACKUP-13.3] [LEDGER-287.1] keeps how an expense was split through an exp
   await expectFormClosed();
 });
 
-test('[BACKUP-16.5] imports expenses split by percentage with a former member in the split and with a percentage of 0', async () => {
+test('[BACKUP-16.6] imports expenses split by percentage with a former member in the split and with a percentage of 0', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);
@@ -198,7 +215,7 @@ test.each([
     `UPDATE ${PERCENTAGES} SET participant = ${MEMBER('Blake')} WHERE ${OF_LUNCH} AND participant = ${MEMBER('Casey')}`,
   ],
 ])(
-  '[BACKUP-16.5] writes nothing and says the file cannot be used for an expense split by percentage with %s',
+  '[BACKUP-16.6] writes nothing and says the file cannot be used for an expense split by percentage with %s',
   async (_what, sql) => {
     const taylors = newPhone();
     await writeData(taylors, BRISBANE);
@@ -222,3 +239,337 @@ test.each([
     expect(dataIn(phone.database)).toEqual(before);
   },
 );
+
+// By amount
+
+const EVERYONE = [YOU, 'Casey', 'Blake'];
+
+/**
+ * Adds Brisbane's Lunch for 100.01 through the form: Casey pays, split By amount between
+ * Taylor, Casey and Blake, with 20 typed for Taylor, unless `input` says otherwise.
+ */
+const addAmountLunch = (input: Partial<GroupExpenseInput> = {}) =>
+  addGroupExpense({
+    group: 'Brisbane',
+    title: 'Lunch',
+    payer: 'Casey',
+    sharers: EVERYONE,
+    amounts: ['20', '', ''],
+    ...input,
+  });
+
+test('[BACKUP-13.3] [LEDGER-287.2] keeps how expenses split By amount were split, each way to split what was left over, through an export and an import on a new phone', async () => {
+  const taylors = newPhone();
+  await writeData(taylors, BRISBANE);
+  const app = await startOn(taylors);
+  await addAmountLunch({
+    amounts: ['20', '10', ''],
+    leftOver: { between: ['Casey', 'Blake'] },
+  });
+  await addAmountLunch({
+    title: 'Tea',
+    amounts: ['20', '10', ''],
+    leftOver: { percentages: ['50', '30', '20'] },
+  });
+  await addAmountLunch({
+    title: 'Cake',
+    amounts: ['20', '10', ''],
+    leftOver: 'In proportion',
+  });
+  await tapTab('Settings');
+  const exported = await exportData();
+  const data = dataIn(taylors.database);
+  await close(app);
+  jest.mocked(Alert.alert).mockClear();
+  await startOn(phone);
+
+  await importFile(exported.copy);
+
+  const now = dataIn(phone.database);
+  expect(now).toEqual(data);
+  expect(sharesOf(now, idOf(now, 'Lunch'))).toEqual([2000, 4501, 3500]);
+  expect(sharesOf(now, idOf(now, 'Tea'))).toEqual([5501, 3100, 1400]);
+  expect(sharesOf(now, idOf(now, 'Cake'))).toEqual([6667, 3334, 0]);
+
+  await openEditExpense(idOf(now, 'Lunch'));
+  expect(rowValue('Split')).toBe('By amount');
+  expect(EVERYONE.map(amountText)).toEqual(['20.00', '10.00', '']);
+  expect(leftOver()).toBe('Left over $70.01, Shared equally');
+  expect(rowValue('Between')).toBe('2 people');
+  await press('Cancel');
+  await expectFormClosed();
+
+  await openEditExpense(idOf(now, 'Tea'));
+  expect(rowValue('Split')).toBe('By amount');
+  expect(EVERYONE.map(amountText)).toEqual(['20.00', '10.00', '']);
+  expect(leftOver()).toBe('Left over $70.01, By percentage');
+  expect(EVERYONE.map(leftOverPercentageText)).toEqual(['50', '30', '20']);
+  await press('Cancel');
+  await expectFormClosed();
+
+  await openEditExpense(idOf(now, 'Cake'));
+  expect(rowValue('Split')).toBe('By amount');
+  expect(EVERYONE.map(amountText)).toEqual(['20.00', '10.00', '']);
+  expect(leftOver()).toBe('Left over $70.01, In proportion');
+});
+
+test('[BACKUP-35.2] imports an expense split By amount whose left over was shared by a former member', async () => {
+  const taylors = newPhone();
+  await writeData(taylors, BRISBANE);
+  const app = await startOn(taylors);
+  await addAmountLunch({ leftOver: { between: ['Casey', 'Blake'] } });
+  await close(app);
+  await writeData(taylors, {}, async (database) => {
+    const [brisbane] = await listGroups(database);
+    const blake = brisbane.members.find((member) => member.name === 'Blake')!;
+    await removeGroupMember(database, brisbane.id, blake.id);
+  });
+  const { file, data } = await exportFrom(taylors);
+  await startOn(phone);
+
+  await importFile(file);
+
+  const now = dataIn(phone.database);
+  expect(now).toEqual(data);
+  expect(sharesOf(now, idOf(now, 'Lunch'))).toEqual([2000, 4001, 4000]);
+});
+
+const LUNCH = "(SELECT id FROM expenses WHERE title = 'Lunch')";
+/**
+ * The table that holds, for an expense split By amount, the people sharing what was left
+ * over and each one's percentage of it.
+ */
+const LEFT_OVER_PEOPLE = 'expense_left_over_people';
+const SHARE_OF = (name: string) =>
+  `expenseId = ${LUNCH} AND participant = ${MEMBER(name)}`;
+
+test.each<[string, Partial<GroupExpenseInput>, number[], string]>([
+  [
+    "amounts that add up to more than the expense's amount",
+    { sharers: [YOU, 'Casey'], amounts: ['70.01', '30'] },
+    [7001, 3000],
+    `UPDATE expenses SET amountMinor = 5000 WHERE id = ${LUNCH};
+     UPDATE expense_payments SET amountMinor = 5000 WHERE expenseId = ${LUNCH};
+     UPDATE expense_shares SET amountMinor = 2500 WHERE expenseId = ${LUNCH}`,
+  ],
+  [
+    'everyone in the split stored as sharing what was left over',
+    { amounts: ['', '', ''], leftOver: { between: ['Casey', 'Blake'] } },
+    [0, 5001, 5000],
+    `DELETE FROM expense_shares WHERE ${SHARE_OF('Taylor')};
+     UPDATE expense_shares SET position = position - 1 WHERE expenseId = ${LUNCH}`,
+  ],
+  [
+    'percentages of what was left over that add up to 110',
+    {
+      sharers: [YOU, 'Casey'],
+      amounts: ['20', ''],
+      leftOver: { percentages: ['60', '40'] },
+    },
+    [6801, 3200],
+    `UPDATE ${LEFT_OVER_PEOPLE} SET percentage = 50 WHERE ${SHARE_OF('Casey')}`,
+  ],
+  [
+    // Blake's stored percentage is 0, so the others still add up to 100.
+    'no percentage of what was left over for someone in the split',
+    { leftOver: { percentages: ['60', '40', ''] } },
+    [6801, 3200, 0],
+    `DELETE FROM ${LEFT_OVER_PEOPLE} WHERE ${SHARE_OF('Blake')}`,
+  ],
+  [
+    'an empty percentage of what was left over for someone in the split',
+    { leftOver: { percentages: ['60', '40', ''] } },
+    [6801, 3200, 0],
+    `UPDATE ${LEFT_OVER_PEOPLE} SET percentage = NULL WHERE ${SHARE_OF('Blake')}`,
+  ],
+  [
+    // On its own, a stored Equally breaks no rule (BACKUP-16.6): the two ways together do.
+    'another way stored for it as well',
+    {},
+    [4667, 2667, 2667],
+    `INSERT INTO expense_splits (expenseId, way) VALUES (${LUNCH}, 'equally')`,
+  ],
+])(
+  '[BACKUP-35.2] writes nothing and says the file cannot be used for an expense split By amount with %s',
+  async (_what, input, shares, sql) => {
+    const taylors = newPhone();
+    await writeData(taylors, BRISBANE);
+    const app = await startOn(taylors);
+    await addAmountLunch(input);
+    await close(app);
+    const { file, data } = await exportFrom(taylors);
+    expect(sharesOf(data, idOf(data, 'Lunch'))).toEqual(shares);
+    await startOn(phone);
+    const before = dataIn(phone.database);
+
+    await chooseFile(edited(file, sql));
+
+    expect(await nextAlert(1)).toEqual(CANNOT_USE_FILE);
+    expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
+    expect(dataIn(phone.database)).toEqual(before);
+  },
+);
+
+/** How Lunch was split, as its details say it: the lines from HOW IT WAS SPLIT up to Group. */
+function howLunchWasSplit() {
+  const lines = detailLines();
+  return lines.slice(lines.indexOf('HOW IT WAS SPLIT'), lines.indexOf('Group'));
+}
+
+const BY_AMOUNT = ['HOW IT WAS SPLIT', 'Split', 'By amount'];
+
+/**
+ * Files where a share was taken out of, or put into, an expense split By amount. Where
+ * the app stores what it keeps for a person apart from their share, the file now breaks
+ * the rule named first and is refused. Where it stores it with the share, the change
+ * took it along, the file breaks no rule, and the details of the imported Lunch read as
+ * the last element says. The details show nothing kept under a person who is not in the
+ * split, so the test also looks through the phone's data: apart from a payment, no row
+ * names both Lunch and a member who is not in its split. Either way the phone never holds
+ * what the rule forbids.
+ */
+const NEVER_KEPT: [
+  string,
+  Partial<GroupExpenseInput>,
+  number[],
+  string,
+  string[],
+][] = [
+  [
+    'an amount under someone who is not in the split',
+    // Taylor pays, so the Lunch that is left with Casey alone in the split still has to
+    // do with Taylor and stays on the Expenses list (LEDGER-64.5).
+    { payer: YOU, sharers: [YOU, 'Casey'], amounts: ['20', ''] },
+    [6001, 4000],
+    `DELETE FROM expense_shares WHERE ${SHARE_OF('Taylor')};
+     UPDATE expense_shares SET amountMinor = 10001, position = 0 WHERE ${SHARE_OF('Casey')}`,
+    [...BY_AMOUNT, 'Left over $100.01', 'Shared equally'],
+  ],
+  [
+    'someone sharing what was left over who is not in the split',
+    { amounts: ['', '', ''], leftOver: { between: ['Casey'] } },
+    [0, 10001, 0],
+    `DELETE FROM expense_shares WHERE ${SHARE_OF('Casey')};
+     UPDATE expense_shares SET amountMinor = 10001 WHERE ${SHARE_OF('Taylor')};
+     UPDATE expense_shares SET position = 1 WHERE ${SHARE_OF('Blake')}`,
+    [...BY_AMOUNT, 'Left over $100.01', 'Shared equally'],
+  ],
+  [
+    'someone in the split who has no percentage of what was left over',
+    {
+      sharers: [YOU, 'Casey'],
+      amounts: ['20', ''],
+      leftOver: { percentages: ['60', '40'] },
+    },
+    [6801, 3200],
+    `INSERT INTO expense_shares (expenseId, participant, amountMinor, position)
+       VALUES (${LUNCH}, ${MEMBER('Blake')}, 0, 2)`,
+    [
+      ...BY_AMOUNT,
+      YOU,
+      '$20.00',
+      'Left over $80.01',
+      'By percentage',
+      YOU,
+      '60%',
+      'Casey',
+      '40%',
+      'Blake',
+      '0%',
+    ],
+  ],
+  [
+    'a percentage of what was left over under someone who is not in the split',
+    { amounts: ['20', '', ''], leftOver: { percentages: ['60', '40', ''] } },
+    [6801, 3200, 0],
+    `DELETE FROM expense_shares WHERE ${SHARE_OF('Blake')}`,
+    [
+      ...BY_AMOUNT,
+      YOU,
+      '$20.00',
+      'Left over $80.01',
+      'By percentage',
+      YOU,
+      '60%',
+      'Casey',
+      '40%',
+    ],
+  ],
+];
+
+test.each(NEVER_KEPT)(
+  '[BACKUP-35.2] never keeps %s for an expense split By amount: the file is refused, or imported without it',
+  async (_what, input, shares, sql, kept) => {
+    const taylors = newPhone();
+    await writeData(taylors, BRISBANE);
+    const app = await startOn(taylors);
+    await addAmountLunch(input);
+    await close(app);
+    const { file, data } = await exportFrom(taylors);
+    expect(sharesOf(data, idOf(data, 'Lunch'))).toEqual(shares);
+    await startOn(phone);
+    const before = dataIn(phone.database);
+
+    await chooseFile(edited(file, sql));
+
+    const alert = await nextAlert(1);
+    if (alert[0] !== REPLACE) {
+      expect(alert).toEqual(CANNOT_USE_FILE);
+      expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
+      expect(dataIn(phone.database)).toEqual(before);
+      return;
+    }
+    await pressAlertButton('Replace');
+    await waitFor(() => expect(selectedTab()).toBe('Expenses'));
+    await settle();
+    await openDetails('Lunch');
+    expect(howLunchWasSplit()).toEqual(kept);
+    const now = dataIn(phone.database);
+    const lunch = idOf(now, 'Lunch');
+    const inSplit = new Set(
+      rowsOf<{ expenseId: string; participant: string }>(now, 'expense_shares')
+        .filter((share) => share.expenseId === lunch)
+        .map((share) => share.participant),
+    );
+    const outside = rowsOf<{ id: string }>(now, 'group_members')
+      .map((member) => member.id)
+      .filter((id) => !inSplit.has(id));
+    expect(
+      Object.entries(now)
+        .filter(([table]) => table !== 'expense_payments')
+        .filter(([, rows]) =>
+          rows.some(
+            (row) =>
+              row.includes(lunch) && outside.some((id) => row.includes(id)),
+          ),
+        )
+        .map(([table]) => table),
+    ).toEqual([]);
+  },
+);
+
+test('[BACKUP-35.2] imports an expense split By amount whose shares are not what its way gives, and keeps both', async () => {
+  const taylors = newPhone();
+  await writeData(taylors, BRISBANE);
+  const app = await startOn(taylors);
+  await addAmountLunch({ sharers: [YOU, 'Casey'], amounts: ['20', ''] });
+  await close(app);
+  const { file, data } = await exportFrom(taylors);
+  expect(sharesOf(data, idOf(data, 'Lunch'))).toEqual([6001, 4000]);
+  await startOn(phone);
+
+  await importFile(
+    edited(
+      file,
+      `UPDATE expense_shares SET amountMinor = 7001 WHERE ${SHARE_OF('Taylor')};
+       UPDATE expense_shares SET amountMinor = 3000 WHERE ${SHARE_OF('Casey')}`,
+    ),
+  );
+
+  const now = dataIn(phone.database);
+  expect(sharesOf(now, idOf(now, 'Lunch'))).toEqual([7001, 3000]);
+  await openEditExpense(idOf(now, 'Lunch'));
+  expect(rowValue('Split')).toBe('By amount');
+  expect([YOU, 'Casey'].map(amountText)).toEqual(['20.00', '']);
+  expect(leftOver()).toBe('Left over $80.01, Shared equally');
+});
