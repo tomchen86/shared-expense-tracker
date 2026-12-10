@@ -346,7 +346,7 @@ test('[LEDGER-46.2] lists no groups, only a disabled No Groups, when there are n
 
 // The rows under the switch
 
-test('[LEDGER-47.4] shows only Group, not selected until a group is chosen', async () => {
+test('[LEDGER-47.5] shows only Group, not selected until a group is chosen', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await setSplit(true);
@@ -357,7 +357,7 @@ test('[LEDGER-47.4] shows only Group, not selected until a group is chosen', asy
   expect(inTreeOrder(splitSwitch(), splitRow('Group'))).toBe(true);
 });
 
-test('[LEDGER-47.4] adds Paid by, naming you, Split between Everyone and Split Equally under Group once a group is chosen', async () => {
+test('[LEDGER-47.5] adds Paid by, naming you, Split between Everyone and Split Equally under Group once a group is chosen', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
 
@@ -379,7 +379,7 @@ test('[LEDGER-47.4] adds Paid by, naming you, Split between Everyone and Split E
   ).toBe(true);
 });
 
-test('[LEDGER-47.4] counts the people to split between once someone is taken out, down to Choose people', async () => {
+test('[LEDGER-47.5] counts the people to split between once someone is taken out, down to Choose people', async () => {
   await startWithGroups(BRISBANE);
   await newExpenseIn('Brisbane');
 
@@ -391,7 +391,7 @@ test('[LEDGER-47.4] counts the people to split between once someone is taken out
   expect(rowValue('Split between')).toBe('Choose people');
 });
 
-test('[LEDGER-47.4] says Everyone again once every member is back in the split, in whatever order', async () => {
+test('[LEDGER-47.5] says Everyone again once every member is back in the split, in whatever order', async () => {
   await startWithGroups(BRISBANE);
   await newExpenseIn('Brisbane');
   await pressSharers(YOU, 'Casey');
@@ -402,14 +402,14 @@ test('[LEDGER-47.4] says Everyone again once every member is back in the split, 
   expect(rowValue('Split between')).toBe('Everyone');
 });
 
-test('[LEDGER-47.4] says Everyone in a group where you are the only member', async () => {
+test('[LEDGER-47.5] says Everyone in a group where you are the only member', async () => {
   await startWithGroups({ Tokyo: [] });
   await newExpenseIn('Tokyo');
 
   expect(rowValue('Split between')).toBe('Everyone');
 });
 
-test('[LEDGER-47.4] says Everyone for an expense split between every member, and counts them once the group has another member', async () => {
+test('[LEDGER-47.5] says Everyone for an expense split between every member, and counts them once the group has another member', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinner();
   await openEditExpense(dinner.id);
@@ -424,7 +424,7 @@ test('[LEDGER-47.4] says Everyone for an expense split between every member, and
   expect(rowValue('Split between')).toBe('3 people');
 });
 
-test('[LEDGER-47.4] names the way to split after Split', async () => {
+test('[LEDGER-47.5] names the way to split after Split', async () => {
   await startWithGroups(BRISBANE);
   await newExpenseIn('Brisbane');
 
@@ -433,7 +433,7 @@ test('[LEDGER-47.4] names the way to split after Split', async () => {
   expect(rowValue('Split')).toBe('By percentage');
 });
 
-test('[LEDGER-47.4] names two payers in the order they pay, joined by and', async () => {
+test('[LEDGER-47.5] names two payers in the order they pay, joined by and', async () => {
   await startWithGroups(BRISBANE);
   await newExpenseIn('Brisbane');
 
@@ -444,7 +444,7 @@ test('[LEDGER-47.4] names two payers in the order they pay, joined by and', asyn
   expect(rowValue('Paid by')).toBe('Casey and Taylor (You)');
 });
 
-test('[LEDGER-47.4] counts the payers once three people pay', async () => {
+test('[LEDGER-47.5] counts the payers once three people pay', async () => {
   await startWithGroups(BRISBANE);
   await newExpenseIn('Brisbane');
 
@@ -453,7 +453,7 @@ test('[LEDGER-47.4] counts the payers once three people pay', async () => {
   expect(rowValue('Paid by')).toBe('3 people');
 });
 
-test('[LEDGER-47.4] says not selected once the only payer is taken out', async () => {
+test('[LEDGER-47.5] says not selected once the only payer is taken out', async () => {
   await startWithGroups(BRISBANE);
   await newExpenseIn('Brisbane');
   expect(rowValue('Paid by')).toBe('Taylor (You)');
@@ -463,7 +463,7 @@ test('[LEDGER-47.4] says not selected once the only payer is taken out', async (
   expect(rowValue('Paid by')).toBe('not selected');
 });
 
-test('[LEDGER-47.4] names the payer, with (You) for your member, and counts the people to split between', async () => {
+test('[LEDGER-47.5] names the payer, with (You) for your member, and counts the people to split between', async () => {
   await startWithGroups(BRISBANE);
   await newExpenseIn('Brisbane');
 
@@ -482,7 +482,7 @@ test('[LEDGER-47.4] names the payer, with (You) for your member, and counts the 
   expect(rowValue('Split between')).toBe('1 person');
 });
 
-test('[LEDGER-47.4] names a payer removed from the group by their stored name, and still counts removed people in the split', async () => {
+test('[LEDGER-47.5] names a payer removed from the group by their stored name, and still counts removed people in the split', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinner();
   await removeFromGroup('Brisbane', 'Casey');
@@ -494,7 +494,7 @@ test('[LEDGER-47.4] names a payer removed from the group by their stored name, a
   expect(rowValue('Split between')).toBe('3 people');
 });
 
-test('[LEDGER-47.4] hides Group, Paid by and Split between when the switch is turned off', async () => {
+test('[LEDGER-47.5] hides Group, Paid by and Split between when the switch is turned off', async () => {
   await startWithGroups(BRISBANE);
   await newExpenseIn('Brisbane');
 
@@ -697,7 +697,7 @@ test('[LEDGER-49.2] leaves former members out of Split Between', async () => {
 
 // Choosing another group
 
-test('[LEDGER-50.4] makes you the only payer and splits between everyone, equally, when a group is first chosen', async () => {
+test('[LEDGER-50.5] makes you the only payer and splits between everyone, equally, when a group is first chosen', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
 
@@ -721,7 +721,7 @@ test('[LEDGER-50.4] makes you the only payer and splits between everyone, equall
   ]);
 });
 
-test('[LEDGER-50.4] [LEDGER-54.3] splits between everyone in the order of Members when Add is pressed right after the group is chosen', async () => {
+test('[LEDGER-50.5] [LEDGER-54.3] splits between everyone in the order of Members when Add is pressed right after the group is chosen', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   await openNewExpense();
@@ -742,7 +742,7 @@ test('[LEDGER-50.4] [LEDGER-54.3] splits between everyone in the order of Member
   );
 });
 
-test('[LEDGER-50.4] goes back to you as the only payer, everyone in the split and Equally, with no percentage kept, when another group is chosen', async () => {
+test('[LEDGER-50.5] goes back to you as the only payer, everyone in the split and Equally, with no percentage kept, when another group is chosen', async () => {
   await startWithGroups({ ...BRISBANE, Tokyo: ['Casey'] });
   await newExpenseIn('Brisbane');
   await choosePayers('Casey');
@@ -769,7 +769,7 @@ test('[LEDGER-50.4] goes back to you as the only payer, everyone in the split an
   expect(percentageTexts(YOU, 'Casey')).toEqual(['', '']);
 });
 
-test('[LEDGER-50.4] keeps the payers, what was typed for them, the split, the way and the percentages when the same group is chosen again', async () => {
+test('[LEDGER-50.5] keeps the payers, what was typed for them, the split, the way and the percentages when the same group is chosen again', async () => {
   await startWithGroups({ ...BRISBANE, Tokyo: [] });
   await newExpenseIn('Brisbane');
   await fillForm({ amount: '100.01' });
@@ -796,7 +796,7 @@ test('[LEDGER-50.4] keeps the payers, what was typed for them, the split, the wa
   expect(percentageTexts('Casey', YOU)).toEqual(['30', '70']);
 });
 
-test('[LEDGER-50.4] clears the group, the payers, the split and the way when the switch is turned off', async () => {
+test('[LEDGER-50.5] clears the group, the payers, the split and the way when the switch is turned off', async () => {
   await startWithGroups(BRISBANE);
   await newExpenseIn('Brisbane');
   await choosePayers('Casey', 'Blake');
@@ -1765,7 +1765,7 @@ test('[LEDGER-26.1] stores nothing of a group expense whose save fails partway, 
 
 // Editing a group expense
 
-test("[LEDGER-55.4] opens a group expense's Edit Expense with its group, payer, split and way, the switch and Group disabled", async () => {
+test("[LEDGER-55.5] opens a group expense's Edit Expense with its group, payer, split and way, the switch and Group disabled", async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinner();
 
@@ -1788,7 +1788,7 @@ test("[LEDGER-55.4] opens a group expense's Edit Expense with its group, payer, 
   ]);
 });
 
-test('[LEDGER-55.4] names the payer by their current name', async () => {
+test('[LEDGER-55.5] names the payer by their current name', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinner();
   await renameInGroup('Brisbane', 'Casey', 'Cass');
@@ -1798,7 +1798,7 @@ test('[LEDGER-55.4] names the payer by their current name', async () => {
   expect(rowValue('Paid by')).toBe('Cass');
 });
 
-test('[LEDGER-55.4] opens with the payers in their stored order and empty payer fields when the payments are the even split', async () => {
+test('[LEDGER-55.5] opens with the payers in their stored order and empty payer fields when the payments are the even split', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinnerPaidBy(['Casey', ''], [YOU, '']);
 
@@ -1816,7 +1816,7 @@ test('[LEDGER-55.4] opens with the payers in their stored order and empty payer 
   ]);
 });
 
-test('[LEDGER-55.4] opens with the stored amounts in the payer fields when the payments are not the even split', async () => {
+test('[LEDGER-55.5] opens with the stored amounts in the payer fields when the payments are not the even split', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinnerPaidBy([YOU, '40.01'], ['Casey', '60']);
 
@@ -1827,7 +1827,7 @@ test('[LEDGER-55.4] opens with the stored amounts in the payer fields when the p
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-55.4] fills the payer fields when the even split is stored the other way round', async () => {
+test('[LEDGER-55.5] fills the payer fields when the even split is stored the other way round', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinnerPaidBy([YOU, '50'], ['Casey', '50.01']);
 
@@ -1836,7 +1836,7 @@ test('[LEDGER-55.4] fills the payer fields when the even split is stored the oth
   expect(paidTexts(YOU, 'Casey')).toEqual(['50.00', '50.01']);
 });
 
-test("[LEDGER-55.4] lists the group's categories in a group expense's Edit Expense", async () => {
+test("[LEDGER-55.5] lists the group's categories in a group expense's Edit Expense", async () => {
   await startWithGroups(BRISBANE);
   const brisbane = await storedGroup(file, 'Brisbane');
   await addCategory('Flights', brisbane.id);
@@ -1850,7 +1850,7 @@ test("[LEDGER-55.4] lists the group's categories in a group expense's Edit Expen
   ).toEqual([...DEFAULT_NAMES, 'Flights']);
 });
 
-test('[LEDGER-56.6] splits a changed amount again in the stored order', async () => {
+test('[LEDGER-56.7] splits a changed amount again in the stored order', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addDinner();
@@ -1873,7 +1873,7 @@ test('[LEDGER-56.6] splits a changed amount again in the stored order', async ()
   );
 });
 
-test('[LEDGER-56.6] changes the payer and keeps the split', async () => {
+test('[LEDGER-56.7] changes the payer and keeps the split', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addDinner();
@@ -1887,7 +1887,7 @@ test('[LEDGER-56.6] changes the payer and keeps the split', async () => {
   expect(saved.shares).toEqual(dinner.shares);
 });
 
-test('[LEDGER-56.6] adds a second payer after the first and keeps the split', async () => {
+test('[LEDGER-56.7] adds a second payer after the first and keeps the split', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addDinner();
@@ -1907,7 +1907,7 @@ test('[LEDGER-56.6] adds a second payer after the first and keeps the split', as
   expect(saved.shares).toEqual(dinner.shares);
 });
 
-test('[LEDGER-56.6] splits a changed amount again between payers with nothing typed', async () => {
+test('[LEDGER-56.7] splits a changed amount again between payers with nothing typed', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addDinnerPaidBy(['Casey', ''], [YOU, '']);
@@ -1925,7 +1925,7 @@ test('[LEDGER-56.6] splits a changed amount again between payers with nothing ty
   );
 });
 
-test('[LEDGER-56.6] stores the amounts typed over the stored ones', async () => {
+test('[LEDGER-56.7] stores the amounts typed over the stored ones', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addDinnerPaidBy([YOU, '40.01'], ['Casey', '60']);
@@ -1944,7 +1944,7 @@ test('[LEDGER-56.6] stores the amounts typed over the stored ones', async () => 
   );
 });
 
-test('[LEDGER-56.6] leaves a payer whose amount is changed to 0 out of the payments', async () => {
+test('[LEDGER-56.7] leaves a payer whose amount is changed to 0 out of the payments', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addDinnerPaidBy([YOU, '40.01'], ['Casey', '60']);
@@ -1960,7 +1960,7 @@ test('[LEDGER-56.6] leaves a payer whose amount is changed to 0 out of the payme
   );
 });
 
-test('[LEDGER-56.6] puts someone added to the split at the end', async () => {
+test('[LEDGER-56.7] puts someone added to the split at the end', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   await addGroupExpense({
@@ -1982,7 +1982,7 @@ test('[LEDGER-56.6] puts someone added to the split at the end', async () => {
   );
 });
 
-test('[LEDGER-56.6] moves someone taken out and chosen again to the end of the split', async () => {
+test('[LEDGER-56.7] moves someone taken out and chosen again to the end of the split', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addDinner();
@@ -2068,7 +2068,7 @@ test('[LEDGER-58.1] keeps the order of the split after a restart, for the stored
 
 // The split's fields are form fields
 
-test('[LEDGER-59.4] asks before discarding when only the switch was turned on', async () => {
+test('[LEDGER-59.5] asks before discarding when only the switch was turned on', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await setSplit(true);
@@ -2080,7 +2080,7 @@ test('[LEDGER-59.4] asks before discarding when only the switch was turned on', 
   expect(formTitle()).toBe('New Expense');
 });
 
-test('[LEDGER-59.4] closes without asking when the switch was turned on and off again', async () => {
+test('[LEDGER-59.5] closes without asking when the switch was turned on and off again', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await chooseGroup('Brisbane');
@@ -2092,7 +2092,7 @@ test('[LEDGER-59.4] closes without asking when the switch was turned on and off 
   expect(alerts.shown()).toEqual([]);
 });
 
-test('[LEDGER-59.4] enables Save when only the payer changes, and disables it once the payer is changed back', async () => {
+test('[LEDGER-59.5] enables Save when only the payer changes, and disables it once the payer is changed back', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinner();
   await openEditExpense(dinner.id);
@@ -2104,7 +2104,7 @@ test('[LEDGER-59.4] enables Save when only the payer changes, and disables it on
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-59.4] enables Save when only a payer is added, and disables it once they are taken out again', async () => {
+test('[LEDGER-59.5] enables Save when only a payer is added, and disables it once they are taken out again', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinner();
   await openEditExpense(dinner.id);
@@ -2117,7 +2117,7 @@ test('[LEDGER-59.4] enables Save when only a payer is added, and disables it onc
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-59.4] enables Save, and asks before discarding, when only what the payers pay changes', async () => {
+test('[LEDGER-59.5] enables Save, and asks before discarding, when only what the payers pay changes', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinnerPaidBy([YOU, '40.01'], ['Casey', '60']);
   await openEditExpense(dinner.id);
@@ -2129,7 +2129,7 @@ test('[LEDGER-59.4] enables Save, and asks before discarding, when only what the
   expect(alerts.shown()).toEqual([DISCARD_CHANGES]);
 });
 
-test('[LEDGER-59.4] disables Save again once the payers pay what they paid, however it is typed', async () => {
+test('[LEDGER-59.5] disables Save again once the payers pay what they paid, however it is typed', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinnerPaidBy([YOU, '40.01'], ['Casey', '60']);
   await openEditExpense(dinner.id);
@@ -2143,7 +2143,7 @@ test('[LEDGER-59.4] disables Save again once the payers pay what they paid, howe
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-59.4] keeps Save disabled when the amount typed for a payer is what they paid anyway', async () => {
+test('[LEDGER-59.5] keeps Save disabled when the amount typed for a payer is what they paid anyway', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinnerPaidBy(['Casey', ''], [YOU, '']);
   await openEditExpense(dinner.id);
@@ -2154,7 +2154,7 @@ test('[LEDGER-59.4] keeps Save disabled when the amount typed for a payer is wha
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-59.4] keeps Save disabled when the payers change places and each still pays the same', async () => {
+test('[LEDGER-59.5] keeps Save disabled when the payers change places and each still pays the same', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -2175,7 +2175,7 @@ test('[LEDGER-59.4] keeps Save disabled when the payers change places and each s
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-59.4] enables Save when the payers change places and the uneven cent goes to the other', async () => {
+test('[LEDGER-59.5] enables Save when the payers change places and the uneven cent goes to the other', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinnerPaidBy(['Casey', ''], [YOU, '']);
   await openEditExpense(dinner.id);
@@ -2187,7 +2187,7 @@ test('[LEDGER-59.4] enables Save when the payers change places and the uneven ce
   expect(formButton('Save').disabled).toBe(false);
 });
 
-test('[LEDGER-59.4] counts text that is no amount in a payer field as a change, so Cancel asks before discarding', async () => {
+test('[LEDGER-59.5] counts text that is no amount in a payer field as a change, so Cancel asks before discarding', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinnerPaidBy(['Casey', ''], [YOU, '']);
   await openEditExpense(dinner.id);
@@ -2199,7 +2199,7 @@ test('[LEDGER-59.4] counts text that is no amount in a payer field as a change, 
   expect(alerts.shown()).toEqual([DISCARD_CHANGES]);
 });
 
-test('[LEDGER-59.4] enables Save, and asks before discarding, when only the people in the split change', async () => {
+test('[LEDGER-59.5] enables Save, and asks before discarding, when only the people in the split change', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinner();
   await openEditExpense(dinner.id);
@@ -2212,7 +2212,7 @@ test('[LEDGER-59.4] enables Save, and asks before discarding, when only the peop
   expect(formTitle()).toBe('Edit Expense');
 });
 
-test('[LEDGER-59.4] keeps Save disabled when the people in the split change places and each share stays the same', async () => {
+test('[LEDGER-59.5] keeps Save disabled when the people in the split change places and each share stays the same', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -2233,7 +2233,7 @@ test('[LEDGER-59.4] keeps Save disabled when the people in the split change plac
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-59.4] enables Save when the people in the split change places and the uneven cent goes to another', async () => {
+test('[LEDGER-59.5] enables Save when the people in the split change places and the uneven cent goes to another', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinner();
   await openEditExpense(dinner.id);
@@ -2251,7 +2251,7 @@ test('[LEDGER-59.4] enables Save when the people in the split change places and 
   expect(formButton('Save').disabled).toBe(false);
 });
 
-test('[LEDGER-59.4] locks the switch, the rows under it and the payer fields while the expense is saved', async () => {
+test('[LEDGER-59.5] locks the switch, the rows under it and the payer fields while the expense is saved', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await fillGroupExpense({
@@ -2278,7 +2278,7 @@ test('[LEDGER-59.4] locks the switch, the rows under it and the payer fields whi
 
 // Former members
 
-test('[LEDGER-60.4] locks the amount, the payer and the split when someone in the split was removed', async () => {
+test('[LEDGER-60.5] locks the amount, the payer and the split when someone in the split was removed', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinner();
   await removeFromGroup('Brisbane', 'Blake');
@@ -2294,7 +2294,7 @@ test('[LEDGER-60.4] locks the amount, the payer and the split when someone in th
   expect(titleField()).not.toBeDisabled();
 });
 
-test('[LEDGER-60.4] saves the other changes and keeps the payments and shares as they were', async () => {
+test('[LEDGER-60.5] saves the other changes and keeps the payments and shares as they were', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinner();
   await removeFromGroup('Brisbane', 'Blake');
@@ -2311,7 +2311,7 @@ test('[LEDGER-60.4] saves the other changes and keeps the payments and shares as
   expect(saved.shares).toEqual(dinner.shares);
 });
 
-test('[LEDGER-60.4] locks the amount, the payer and the split when the payer was removed, and still saves the other changes', async () => {
+test('[LEDGER-60.5] locks the amount, the payer and the split when the payer was removed, and still saves the other changes', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinner();
   await removeFromGroup('Brisbane', 'Casey');
@@ -2333,7 +2333,7 @@ test('[LEDGER-60.4] locks the amount, the payer and the split when the payer was
   expect(saved.shares).toEqual(dinner.shares);
 });
 
-test('[LEDGER-60.4] unlocks them once the former member is added back', async () => {
+test('[LEDGER-60.5] unlocks them once the former member is added back', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinner();
   await removeFromGroup('Brisbane', 'Blake');
@@ -2348,7 +2348,7 @@ test('[LEDGER-60.4] unlocks them once the former member is added back', async ()
   expect(within(formScreen()).queryByText(FORMER_MEMBER_LOCK)).toBeNull();
 });
 
-test('[LEDGER-60.4] locks the payer fields too, naming a removed payer by their stored name, and keeps the payments', async () => {
+test('[LEDGER-60.5] locks the payer fields too, naming a removed payer by their stored name, and keeps the payments', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinnerPaidBy([YOU, '40.01'], ['Casey', '60']);
   await removeFromGroup('Brisbane', 'Casey');

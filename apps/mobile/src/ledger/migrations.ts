@@ -141,7 +141,7 @@ export const expenseStoreMigration = `
 `;
 
 /**
- * How a group's expense was split, which only this phone keeps (LEDGER-287.2): the way, and
+ * How a group's expense was split, which only this phone keeps (LEDGER-287.3): the way, and
  * for a split by percentage each sharer's percentage. An expense with no row has no stored way.
  * Neither table has a rowid, so each is one page while empty: a new table makes every export
  * file larger, and the file of SHARING-381.1's phone has to stay within one chunk of a move.
@@ -160,7 +160,7 @@ export const expenseSplitMigration = `
 `;
 
 /**
- * What the phone keeps with a split By amount (LEDGER-287.2), which an expense has while it has
+ * What the phone keeps with a split By amount (LEDGER-287.3), which an expense has while it has
  * a row in the first table: how what is left over is split, each sharer's amount above 0, and
  * the people of what is left over: under 'equally' the ones who share it, with no row when
  * every sharer does, and under 'percentage' each sharer with their percentage. The way column
@@ -183,6 +183,33 @@ export const expenseAmountSplitMigration = `
     participant TEXT NOT NULL,
     percentage INTEGER CHECK (percentage IS NULL OR (typeof(percentage) = 'integer' AND percentage BETWEEN 0 AND 100)),
     PRIMARY KEY (expenseId, participant)
+  ) WITHOUT ROWID;
+`;
+
+/**
+ * What the phone keeps with a split By item (LEDGER-287.3). Its Left over setting is By
+ * amount's, so a split By item is a row of expense_splits_by_amount whose way is 'item', and
+ * it has no amounts there. Its items, in the form's order from 1, each with a name or none
+ * and an amount, and the people of an item that is not for everyone in the split. The rules
+ * the import checks beyond these (no more than 100 items, no empty name, people in the
+ * split) are BACKUP-44.2's. Without rowids, as the tables before.
+ */
+export const expenseItemSplitMigration = `
+  ALTER TABLE expense_splits_by_amount ADD COLUMN way TEXT NOT NULL DEFAULT 'amount'
+    CHECK (way IN ('amount', 'item'));
+  CREATE TABLE expense_split_items (
+    expenseId TEXT NOT NULL REFERENCES expense_splits_by_amount(expenseId) ON DELETE CASCADE,
+    position INTEGER NOT NULL CHECK (typeof(position) = 'integer' AND position > 0),
+    name TEXT CHECK (name IS NULL OR typeof(name) = 'text'),
+    amountMinor INTEGER NOT NULL CHECK (typeof(amountMinor) = 'integer' AND amountMinor BETWEEN 0 AND 999999999999),
+    PRIMARY KEY (expenseId, position)
+  ) WITHOUT ROWID;
+  CREATE TABLE expense_split_item_people (
+    expenseId TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    participant TEXT NOT NULL,
+    PRIMARY KEY (expenseId, position, participant),
+    FOREIGN KEY (expenseId, position) REFERENCES expense_split_items(expenseId, position) ON DELETE CASCADE
   ) WITHOUT ROWID;
 `;
 

@@ -28,7 +28,7 @@ export interface ExpenseView extends Expense {
   unsent: boolean;
   /** The money the user entered, while the expense needs review (LEDGER-151.1). */
   yours?: SyncMoney;
-  /** The way the expense has, on the screens that read it: the details (LEDGER-66.5). */
+  /** The way the expense has, on the screens that read it: the details (LEDGER-66.6). */
   split?: ExpenseSplit;
   /** The earlier expense shown in the possible duplicate block, while this one is marked. */
   duplicateOf?: string;

@@ -26,7 +26,7 @@ import {
 } from '../acceptance/sync-app';
 
 // The count of replacements the form opens with has to be the one its read of the expense
-// found (LEDGER-56.6): a replacement that arrives after that read and before the form
+// found (LEDGER-56.7): a replacement that arrives after that read and before the form
 // first renders counts as one made while the form was open. Set up as
 // sync-split.test.tsx is, whose helpers these follow.
 

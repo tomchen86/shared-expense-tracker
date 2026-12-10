@@ -7497,7 +7497,7 @@ WHEN 新手機送過 `ready` 之後收到 `start`，the mobile app SHALL 記下�
 
 ### Requirement: SHARING-349.2 收到的東西用不了時告訴對方，並說明，資料不變
 
-IF 新手機在收滿每一塊之前，或檢查打包時有下面的情況，THEN the mobile app SHALL 結束這一次換機：對方連著時送 `{"type":"stop"}`，關閉連線，不跳出確認框，本機資料和 secure store 都不變（裝置身分除外，SHARING-373.1），刪掉這一次的暫存檔，畫面回到 SHARING-340.2，並跳出標題「Unable to Move Data」的提示框，內容照原因。對方送來的不是這時該有的訊息——第一則不是 `hello`、不是 SHARING-366.1 的訊息、種類不是這時等的那一個、`start` 之前就來了二進位訊息——或有一塊解不開（SHARING-3.1、SHARING-4.2）、解開的不是打包（SHARING-334.1）、打包裡的匯出檔照 backup 的 BACKUP-15.1、BACKUP-24.1 或 BACKUP-16.6 不能用，或打包少了匯出檔裡一個不是唯讀副本的共同帳本記著的鑰匙世代的群組鑰匙：「The data from your old phone can't be used. Show a new QR code and try again. Your data was not changed.」。第五個打不開的 box 照 SHARING-380.1 的那一句。打包裡的匯出檔比 app 新時（backup 的 BACKUP-17.1）：「Your old phone has a newer version of the app. Update the app on this phone, then try again. Your data was not changed.」；比 app 舊的照 BACKUP-18.1 升級之後匯入。
+IF 新手機在收滿每一塊之前，或檢查打包時有下面的情況，THEN the mobile app SHALL 結束這一次換機：對方連著時送 `{"type":"stop"}`，關閉連線，不跳出確認框，本機資料和 secure store 都不變（裝置身分除外，SHARING-373.1），刪掉這一次的暫存檔，畫面回到 SHARING-340.2，並跳出標題「Unable to Move Data」的提示框，內容照原因。對方送來的不是這時該有的訊息——第一則不是 `hello`、不是 SHARING-366.1 的訊息、種類不是這時等的那一個、`start` 之前就來了二進位訊息——或有一塊解不開（SHARING-3.1、SHARING-4.2）、解開的不是打包（SHARING-334.1）、打包裡的匯出檔照 backup 的 BACKUP-15.1、BACKUP-24.1 或 BACKUP-16.7 不能用，或打包少了匯出檔裡一個不是唯讀副本的共同帳本記著的鑰匙世代的群組鑰匙：「The data from your old phone can't be used. Show a new QR code and try again. Your data was not changed.」。第五個打不開的 box 照 SHARING-380.1 的那一句。打包裡的匯出檔比 app 新時（backup 的 BACKUP-17.1）：「Your old phone has a newer version of the app. Update the app on this phone, then try again. Your data was not changed.」；比 app 舊的照 BACKUP-18.1 升級之後匯入。
 
 #### Scenario: 第一則不是 hello
 

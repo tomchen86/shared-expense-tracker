@@ -439,7 +439,7 @@ test('[GROUPS-175.3] counts as seen every expense in the trash when the phone it
   await expectLunchSeen();
 });
 
-test('[BACKUP-16.6] imports, on the phone that exported it, the file of a phone that applied a shared ledger expense paid and shared by someone who is no member', async () => {
+test('[BACKUP-16.7] imports, on the phone that exported it, the file of a phone that applied a shared ledger expense paid and shared by someone who is no member', async () => {
   const { taylors, file, data } = await exportNamingSomeoneWhoIsNoMember();
   expect(await refusedOn(taylors)).toMatchObject([
     { id: expect.any(String), device: OTHER, reason: 'clock' },
@@ -453,7 +453,7 @@ test('[BACKUP-16.6] imports, on the phone that exported it, the file of a phone 
   await expectLunchNamesSomeoneWhoIsNoMember(taylors);
 });
 
-test('[BACKUP-16.6] imports that file on a new phone, with the expense still paid and shared by someone who is no member', async () => {
+test('[BACKUP-16.7] imports that file on a new phone, with the expense still paid and shared by someone who is no member', async () => {
   const { file, data } = await exportNamingSomeoneWhoIsNoMember();
 
   await importOn(phone, file);
@@ -463,7 +463,7 @@ test('[BACKUP-16.6] imports that file on a new phone, with the expense still pai
   await expectLunchNamesSomeoneWhoIsNoMember(phone);
 });
 
-test("[BACKUP-16.6] asks to replace for a file edited so that a shared ledger's expense is paid by someone who is no member", async () => {
+test("[BACKUP-16.7] asks to replace for a file edited so that a shared ledger's expense is paid by someone who is no member", async () => {
   const taylors = newPhone();
   await writeSharedBrisbane(taylors);
   await receiveOn(taylors, T + MINUTE, async (database) => [
@@ -505,7 +505,7 @@ const STILL_AGAINST_THE_RULES: [string, string][] = [
 ];
 
 test.each(STILL_AGAINST_THE_RULES)(
-  "[BACKUP-16.6] writes nothing and says the file cannot be used for a shared ledger's expense with %s",
+  "[BACKUP-16.7] writes nothing and says the file cannot be used for a shared ledger's expense with %s",
   async (_what, sql) => {
     const { file } = await exportNamingSomeoneWhoIsNoMember();
     await writeSamsData(phone);
@@ -538,7 +538,7 @@ const OUTSIDE_THE_SHARED_LEDGER: [string, string][] = [
 ];
 
 test.each(OUTSIDE_THE_SHARED_LEDGER)(
-  '[BACKUP-16.6] writes nothing and says the file cannot be used when a file with a shared ledger has %s',
+  '[BACKUP-16.7] writes nothing and says the file cannot be used when a file with a shared ledger has %s',
   async (_what, sql) => {
     const taylors = newPhone();
     jest.useFakeTimers();
