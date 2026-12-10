@@ -1,12 +1,21 @@
 import { waitFor } from '@testing-library/react-native';
 import { showGroup } from './group-balances-app';
+import { alertsShown } from './group-details-app';
 import { deleteFromGroup, groupLines } from './ledger-group-expense-app';
-import { deleteRepayment, orderOf } from './ledger-repayment-app';
 import {
+  deleteRepayment,
+  openDeletedRepayment,
+  orderOf,
+  pressRestoreRepayment,
+} from './ledger-repayment-app';
+import {
+  TRASH_FAILED,
   expectDeleted,
   openDeletedExpenses,
   restoreFromDeleted,
+  showDeletedExpenses,
 } from './ledger-trash-app';
+import { allowWrites, failWritesAfter, settle } from './shell-appearance-app';
 import {
   at,
   changed,
@@ -14,6 +23,8 @@ import {
   eachTestGetsAPhone,
   expenseTitled,
   receive,
+  stamped,
+  unsent,
 } from './sync-app';
 import { addDinner } from './sync-conflict-app';
 import {
@@ -21,6 +32,7 @@ import {
   T120,
   recordTaylors,
   startWithDinner,
+  storedWithTrashIn,
 } from './sync-repayment-app';
 
 // Runs on iOS. Brisbane is a shared ledger of Taylor, Casey and Blake with Dinner, phone-a
@@ -28,7 +40,9 @@ import {
 // hand the app events of another phone, phone-b, that delete an expense for good or move one
 // to the trash, and read where that leaves a repayment: within its day on the group's
 // screen, and on Deleted Expenses. ledger-repayment-order.test.tsx has the same orders for
-// what the user does on this phone.
+// what the user does on this phone. The last test restores a repayment here, as a failed
+// save that ledger-repayment-order.test.tsx cannot have: there the group is no shared
+// ledger, so the restore writes no event.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>
@@ -95,4 +109,48 @@ test('[LEDGER-379.1] lists an expense that an event of another phone moves to th
 
   await openDeletedExpenses('Brisbane');
   await expectDeleted(['Taxi', ROW, 'Dinner']);
+});
+
+test('[LEDGER-382.1] [SYNC-423.1] leaves a repayment of a shared ledger in the trash, with no event to send, when its Restore fails at any of its writes, and writes the one event once it saves', async () => {
+  await startWithDinner();
+  const { id } = await recordTaylors();
+  await deleteRepayment('Brisbane', ROW);
+  await showDeletedExpenses('Brisbane');
+  await openDeletedRepayment(ROW);
+  const before = await unsent();
+  const inTrash = async () =>
+    (await storedWithTrashIn('Brisbane')).find(
+      (repayment) => repayment.id === id,
+    )?.trashed;
+
+  // Each try lets one more write through, so one try fails at the event once the restore
+  // itself is written.
+  let failed = 0;
+  for (let writesThrough = 0; writesThrough < 50; writesThrough += 1) {
+    const shown = alertsShown().length;
+    failWritesAfter(writesThrough);
+    await pressRestoreRepayment();
+    await settle();
+    allowWrites();
+    if (alertsShown().length === shown) break;
+    failed += 1;
+    expect(alertsShown().slice(shown)).toEqual([TRASH_FAILED]);
+    expect(await inTrash()).toBe(true);
+    expect(await unsent()).toEqual(before);
+  }
+
+  expect(failed).toBeGreaterThan(1);
+  expect(await inTrash()).toBe(false);
+  // Dinner, the repayment and its move to the trash took the stamps before it.
+  expect(
+    (await unsent()).slice(before.length).map(({ content }) => content),
+  ).toEqual([
+    {
+      version: 1,
+      stamp: stamped(3),
+      type: 'repayment',
+      id,
+      units: { trashed: { value: false, base: stamped(2) } },
+    },
+  ]);
 });

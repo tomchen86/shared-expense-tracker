@@ -1636,7 +1636,7 @@ test('[LEDGER-59.5] locks the fields for the percentages of what is left over wh
 
 // Former members
 
-test('[LEDGER-60.5] locks the amount fields, the Left over row and Between, with what is stored, when someone in the split was removed, and keeps the shares and the way', async () => {
+test('[LEDGER-60.6] locks the amount fields, the Left over row and Between, with what is stored, when someone in the split was removed, and keeps the shares and the way', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addAmountDinner({
@@ -1676,7 +1676,7 @@ test('[LEDGER-60.5] locks the amount fields, the Left over row and Between, with
   expect(rowValue('Between')).toBe('2 people');
 });
 
-test('[LEDGER-60.5] locks the fields for the percentages of what is left over, with the stored percentages, when someone in the split was removed', async () => {
+test('[LEDGER-60.6] locks the fields for the percentages of what is left over, with the stored percentages, when someone in the split was removed', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addAmountDinner({
     amounts: ['20', '', ''],

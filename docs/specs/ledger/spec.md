@@ -1497,7 +1497,7 @@ WHEN 使用者按「Group」，the mobile app SHALL 打開 Select Group 清單�
 
 ### Requirement: LEDGER-47.5 開關下面的 Group、Paid by、Split between 和 Split
 
-WHILE「Split with others」開著，the mobile app SHALL 在開關下面放名稱是「Group, <群組名稱>」的按鈕，還沒選群組時是「Group, not selected」；選了群組之後，再依序放名稱是「Paid by, <付款人>」的按鈕、名稱是「Split between, <分攤的人>」的按鈕，以及名稱是「Split, <分法>」的按鈕（LEDGER-282.3）。「Paid by, 」後面，沒有付款人時是「not selected」，一位時是他的名稱，兩位時是兩位的名稱，依付款人的順序（LEDGER-48.3）以「 and 」連接，三位以上時是「<人數> people」。「Split between, 」後面，分攤的人剛好是選的群組現在的每一位成員時是「Everyone」，其他時候沒有分攤的人是「Choose people」，一位是「1 person」，兩位以上是「<人數> people」。「Split, 」後面是分法的名稱，「Equally」、「By percentage」、「By amount」或「By item」，表單沒有分法時（LEDGER-55.5）是「not selected」。名稱是成員現在的名稱，你的成員後面加上「 (You)」，前成員是他存著的名稱；付款人和分攤的人數都算前成員，分攤的人裡有前成員時不是「Everyone」。開關關著時，這四個按鈕都不顯示。
+WHILE「Split with others」開著，the mobile app SHALL 在開關下面放名稱是「Group, <群組名稱>」的按鈕，還沒選群組時是「Group, not selected」；選了群組之後，再依序放名稱是「Paid by, <付款人>」的按鈕、名稱是「Split between, <分攤的人>」的按鈕，以及名稱是「Split, <分法>」的按鈕（LEDGER-282.3）。「Paid by, 」後面，沒有付款人時是「not selected」，一位時是他的名稱，兩位時是兩位的名稱，依付款人的順序（LEDGER-48.3）以「 and 」連接，三位以上時是「<人數> people」。「Split between, 」後面，分攤的人剛好是選的群組現在的每一位成員時是「Everyone」，其他時候沒有分攤的人是「Choose people」，一位是「1 person」，兩位以上是「<人數> people」。「Split, 」後面是分法的名稱，「Equally」、「By percentage」、「By amount」或「By item」，表單沒有分法時（LEDGER-55.5）是「not selected」。名稱是成員現在的名稱，你的成員後面加上「 (You)」，前成員是他存著的名稱；付款人和分攤的人數都算前成員，分攤的人裡有前成員時不是「Everyone」；表單開著時才被移出群組的成員照 LEDGER-412.1，在這個表單上仍算成員。開關關著時，這四個按鈕都不顯示。
 
 #### Scenario: 還沒選群組
 
@@ -3622,9 +3622,9 @@ The mobile app SHALL 讓「Split with others」、群組、付款人（不管順
 - **WHEN** 分法是 By amount、Left over 的分法是 Shared equally 時按 Add，儲存還沒完成；或 Left over 的分法是 By percentage 時
 - **THEN** 分攤的金額欄位、Left over 那一列和「Between」都不能操作；Left over 的分法是 By percentage 時 Left over 的百分比欄位也不能操作
 
-### Requirement: LEDGER-60.5 有前成員時不能改金額和分攤
+### Requirement: LEDGER-60.6 有前成員時不能改金額和分攤
 
-WHILE 修改的群組支出的付款人或分攤的人裡有前成員，the mobile app SHALL 停用金額欄位、「Paid by」、付款人的金額欄位（LEDGER-249.1）、「Split between」、「Split」、百分比欄位（LEDGER-283.2）、分攤的金額欄位（LEDGER-291.1）、每個品項的「Remove item」、名稱欄位、金額欄位和「For」（LEDGER-300.1、LEDGER-301.1）、「Add Item」、Left over 那一列（LEDGER-293.2）、「Between」（LEDGER-294.1）和 Left over 的百分比欄位（LEDGER-295.1），在金額欄位下面顯示「Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved.」，按 Save 時付款、分攤和存著的分法都不變；標題、分類、日期和備註照常可以改。付款人或分攤的人裡有不是成員的 ID 時照 LEDGER-411.1；Edit Expense 開著時才被移出群組的成員照 LEDGER-412.1。
+WHILE Edit Expense 開著，而打開它時修改的群組支出的付款人或分攤的人裡有前成員，the mobile app SHALL 停用金額欄位、「Paid by」、付款人的金額欄位（LEDGER-249.1）、「Split between」、「Split」、百分比欄位（LEDGER-283.2）、分攤的金額欄位（LEDGER-291.1）、每個品項的「Remove item」、名稱欄位、金額欄位和「For」（LEDGER-300.1、LEDGER-301.1）、「Add Item」、Left over 那一列（LEDGER-293.2）、「Between」（LEDGER-294.1）和 Left over 的百分比欄位（LEDGER-295.1），在金額欄位下面顯示「Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved.」，按 Save 時付款、分攤和存著的分法都不變；標題、分類、日期和備註照常可以改。停不停用在打開表單時決定，表單開著時不變：表單開著時套用的事件（sync 的 SYNC-36.4）把前成員帶進這筆支出的付款或分攤，或把表單上的一位成員移出群組（LEDGER-412.1），都不停用這些欄位，也不顯示這句話，按 Save 時照表單上的值存下付款、分攤和分法，和沒有這個事件時一樣（LEDGER-56.8），共同帳本的事件帶著表單的金額那一組，根據的版本是打開表單時的版本（sync 的 SYNC-23.5）；打開時停用的表單，事件之後仍停用，按 Save 時付款、分攤和存著的分法仍不變。付款人或分攤的人裡有不是成員的 ID 時照 LEDGER-411.1。
 
 #### Scenario: 分攤的人被移出
 
@@ -3635,6 +3635,11 @@ WHILE 修改的群組支出的付款人或分攤的人裡有前成員，the mobi
 
 - **WHEN** 把標題改成「Supper」後按 Save
 - **THEN** 標題是「Supper」，付款和分攤都和之前一樣，Blake 的分攤也還在
+
+#### Scenario: 表單開著時才有前成員
+
+- **WHEN** 共同帳本 Brisbane 有 Taylor、Casey、Blake 和 Dana，Dana 被移出之後，有 Casey 付、依序分給 Blake、Taylor 和 Casey 的 100.01 USD 的 Dinner；打開它的 Edit Expense，把金額改成「90」；套用別支手機把 Dinner 的分攤改成 Taylor 的 5001 和 Dana 的 5000 的事件；按 Save
+- **THEN** 表單關閉；Dinner 的金額是 9000，付款是 Casey 的 9000，分攤依序是 Blake 的 3000、Taylor 的 3000 和 Casey 的 3000；寫出的事件帶著這一組金額，根據的版本是打開表單時的版本
 
 #### Scenario: 付款人被移出
 
@@ -3702,7 +3707,7 @@ WHILE 一筆群組支出的付款或分攤記在既不是它的群組的成員�
 
 ### Requirement: LEDGER-411.1 有不是成員的 ID 時也不能改金額和分攤
 
-WHILE 修改的群組支出的付款人或分攤的人裡有既不是它的群組的成員、也不是前成員的成員 ID（LEDGER-410.1），the mobile app SHALL 和有前成員時一樣處理（LEDGER-60.5）：停用 LEDGER-60.5 列的每一個欄位和按鈕，在金額欄位下面顯示同一句話，按 Save 時付款、分攤和存著的分法都不變，共同帳本的支出寫出的事件不帶金額那一組（sync 的 SYNC-23.5）；標題、分類、日期和備註照常可以改。存著的付款裡金額是 0 的那一筆不讓那個 ID 成為付款人（LEDGER-55.5）。「Paid by, 」後面和付款人的金額欄位的名稱裡，他的名稱是那個 ID；「Split between, 」後面的人數算他，不是「Everyone」。他成為這個群組的成員之後打開的 Edit Expense 不再因為他停用這些欄位，也沒有這句話。
+WHILE Edit Expense 開著，而打開它時修改的群組支出的付款人或分攤的人裡有既不是它的群組的成員、也不是前成員的成員 ID（LEDGER-410.1），the mobile app SHALL 和有前成員時一樣處理（LEDGER-60.6）：停用 LEDGER-60.6 列的每一個欄位和按鈕，在金額欄位下面顯示同一句話，按 Save 時付款、分攤和存著的分法都不變，共同帳本的支出寫出的事件不帶金額那一組（sync 的 SYNC-23.5）；標題、分類、日期和備註照常可以改。存著的付款裡金額是 0 的那一筆不讓那個 ID 成為付款人（LEDGER-55.5）。「Paid by, 」後面和付款人的金額欄位的名稱裡，他的名稱是那個 ID；「Split between, 」後面的人數算他，不是「Everyone」。他成為這個群組的成員之後打開的 Edit Expense 不再因為他停用這些欄位，也沒有這句話。停不停用和 LEDGER-60.6 一樣在打開表單時決定：表單開著時套用的事件把這樣的 ID 帶進這筆支出的付款或分攤，不停用這些欄位，按 Save 時照表單上的值存下，共同帳本的事件帶著表單的金額那一組；打開時停用的表單，他在表單開著時成為成員也仍停用。
 
 #### Scenario: 付款的人不是成員
 
@@ -3719,9 +3724,14 @@ WHILE 修改的群組支出的付款人或分攤的人裡有既不是它的群�
 - **WHEN** 套用讓那個 ID 成為 Brisbane 的成員「Dana」的事件之後，打開 Lunch 的 Edit Expense
 - **THEN** 是「Paid by, Dana」和「Split between, 2 people」，金額欄位、「Paid by」、「Split between」和「Split」都可以操作，沒有這句話
 
+#### Scenario: 表單開著時才有這樣的 ID
+
+- **WHEN** Brisbane 有 Casey 付、依序分給 Blake、Taylor 和 Casey 的 100.01 USD 的 Dinner；打開它的 Edit Expense，把金額改成「90」；套用別支手機把 Dinner 的分攤改成 Taylor 的 5001 和那個 ID 的 5000 的事件；按 Save
+- **THEN** 表單關閉；Dinner 的金額是 9000，付款是 Casey 的 9000，分攤依序是 Blake 的 3000、Taylor 的 3000 和 Casey 的 3000；寫出的事件帶著這一組金額，根據的版本是打開表單時的版本
+
 ### Requirement: LEDGER-412.1 支出表單開著時成員被別支手機移出群組
 
-WHILE New Expense 或 Edit Expense 開著並選了群組，the mobile app SHALL 不因為套用的事件（sync 的 SYNC-36.4）把表單上選的群組的一位成員移出群組而改變表單，和還款的表單一樣（LEDGER-390.1）：到表單關閉、或使用者在 Select Group 選了別的群組（LEDGER-50.5）為止，他在這個表單上仍算這個群組的成員。他是付款人或分攤的人時仍然是，他的付款人的金額欄位（LEDGER-249.1）、百分比欄位（LEDGER-283.2）和分攤的金額欄位（LEDGER-291.1）裡的文字、給他的品項（LEDGER-301.1）、他分不分 Left over 和他的 Left over 的百分比（LEDGER-294.1、LEDGER-295.1）都不變，表單上其他的內容也不因此改變：「Paid by, 」後面仍有他的名稱，分攤的人原本是「Everyone」的仍是「Everyone」，每位算出來的金額不變；Who Paid?、Split Between、Who Shares It? 和 Shared Between 照樣在原來的位置列出他，選著的仍選著，所以使用者可以把他拿掉，拿掉之後清單仍列出他，還能再選。表單重新讀本機資料之後也一樣，例如從表單打開的分類清單關閉之後。Edit Expense 不因為他停用金額和分攤的欄位：LEDGER-60.5 看的是打開表單時這筆支出裡的前成員。WHEN 使用者接著按 Add 或 Save，the mobile app SHALL 存下表單上的值並關閉表單，不跳出提示框，和他沒有被移出時一樣（LEDGER-54.3、LEDGER-56.8）：他仍是付款人或分攤的人時，他的付款和分攤照樣記在他的成員 ID 下，存下的分法照樣帶著他，共同帳本的事件也照樣帶著他的成員 ID，別支手機套用之後存著同樣的付款和分攤。存好之後他是這筆支出裡的前成員：卡片和明細用他存著的名稱（groups 的 GROUPS-61.7、LEDGER-66.6），Balances 把他列在前成員裡（GROUPS-71.3），之後打開這筆支出的 Edit Expense 照 LEDGER-60.5。使用者在 Select Group 選了別的群組之後再選回這個群組時，付款人、分攤的人和清單都照那時候這個群組的成員（LEDGER-50.5），不再有他。
+WHILE New Expense 或 Edit Expense 開著並選了群組，the mobile app SHALL 不因為套用的事件（sync 的 SYNC-36.4）把表單上選的群組的一位成員移出群組而改變表單，和還款的表單一樣（LEDGER-390.1）：到表單關閉、或使用者在 Select Group 選了別的群組（LEDGER-50.5）為止，他在這個表單上仍算這個群組的成員。他是付款人或分攤的人時仍然是，他的付款人的金額欄位（LEDGER-249.1）、百分比欄位（LEDGER-283.2）和分攤的金額欄位（LEDGER-291.1）裡的文字、給他的品項（LEDGER-301.1）、他分不分 Left over 和他的 Left over 的百分比（LEDGER-294.1、LEDGER-295.1）都不變，表單上其他的內容也不因此改變：「Paid by, 」後面仍有他的名稱，分攤的人原本是「Everyone」的仍是「Everyone」，每位算出來的金額不變；Who Paid?、Split Between、Who Shares It? 和 Shared Between 照樣在原來的位置列出他，選著的仍選著，所以使用者可以把他拿掉，拿掉之後清單仍列出他，還能再選。表單重新讀本機資料之後也一樣，例如從表單打開的分類清單關閉之後。Edit Expense 不因為他停用金額和分攤的欄位（LEDGER-60.6）。WHEN 使用者接著按 Add 或 Save，the mobile app SHALL 存下表單上的值並關閉表單，不跳出提示框，和他沒有被移出時一樣（LEDGER-54.3、LEDGER-56.8）：他仍是付款人或分攤的人時，他的付款和分攤照樣記在他的成員 ID 下，存下的分法照樣帶著他，共同帳本的事件也照樣帶著他的成員 ID，別支手機套用之後存著同樣的付款和分攤。存好之後他是這筆支出裡的前成員：卡片和明細用他存著的名稱（groups 的 GROUPS-61.7、LEDGER-66.6），Balances 把他列在前成員裡（GROUPS-71.3），之後打開這筆支出的 Edit Expense 照 LEDGER-60.6。使用者在 Select Group 選了別的群組之後再選回這個群組時，付款人、分攤的人和清單都照那時候這個群組的成員（LEDGER-50.5），不再有他。
 
 #### Scenario: New Expense 開著時付款人被移出
 
@@ -3746,7 +3756,7 @@ WHILE New Expense 或 Edit Expense 開著並選了群組，the mobile app SHALL 
 #### Scenario: Edit Expense 開著時分攤的人被移出
 
 - **WHEN** Brisbane 有 Casey 付、依序分給 Blake、Taylor 和 Casey 的 100.01 USD 的 Dinner，它的 Edit Expense 開著；套用把 Blake 移出群組的事件；從表單打開分類清單再關閉；把金額改成「90」，按 Save
-- **THEN** 金額欄位、「Paid by」、「Split between」和「Split」都可以操作，沒有 LEDGER-60.5 的那句話；存好之後金額是 9000，分攤依序是 Blake 的 3000、Taylor 的 3000 和 Casey 的 3000，寫出的事件的金額那一組帶著 Blake 的成員 ID；再打開它的 Edit Expense 時，這些欄位停用，有那句話
+- **THEN** 金額欄位、「Paid by」、「Split between」和「Split」都可以操作，沒有 LEDGER-60.6 的那句話；存好之後金額是 9000，分攤依序是 Blake 的 3000、Taylor 的 3000 和 Casey 的 3000，寫出的事件的金額那一組帶著 Blake 的成員 ID；再打開它的 Edit Expense 時，這些欄位停用，有那句話
 
 #### Scenario: 換了群組再換回來
 
@@ -6353,7 +6363,7 @@ WHERE iOS，the mobile app SHALL 讓分類清單、Select Group、Who Paid?、Sp
 
 ### Requirement: LEDGER-297.1 (e2e) iOS 上 Left Over 清單和 Shared Between 也是系統選單
 
-WHERE iOS，the mobile app SHALL 讓 Left Over 清單（LEDGER-293.2）和 Shared Between（LEDGER-294.1）和表單的其他清單一樣（LEDGER-100.3），是從表單那一列彈出的系統選單，列的名稱是「<標籤>, <值>」，標籤是「Left over <Left over 的金額>」和「Between」，列停用時（LEDGER-59.5、LEDGER-60.5）按了不打開選單。Left Over 清單是單選的，按一項就關閉；Shared Between 按一項不關閉；按 sheet 裡選單外面的地方只關閉清單。有欄位正在輸入時打開這兩個清單，關閉後游標還在原來的欄位；那個欄位是 Left over 的百分比欄位（LEDGER-295.1）、關閉時已經不在表單上的話，關閉後沒有欄位在輸入。正在輸入的分攤的金額欄位（LEDGER-291.1）或 Left over 的百分比欄位，因為在 Split Between 拿掉那位分攤的人或在 Split 清單換了分法而不在表單上時，關閉後也沒有欄位在輸入（手動檢查見 LEDGER-87.7）。
+WHERE iOS，the mobile app SHALL 讓 Left Over 清單（LEDGER-293.2）和 Shared Between（LEDGER-294.1）和表單的其他清單一樣（LEDGER-100.3），是從表單那一列彈出的系統選單，列的名稱是「<標籤>, <值>」，標籤是「Left over <Left over 的金額>」和「Between」，列停用時（LEDGER-59.5、LEDGER-60.6）按了不打開選單。Left Over 清單是單選的，按一項就關閉；Shared Between 按一項不關閉；按 sheet 裡選單外面的地方只關閉清單。有欄位正在輸入時打開這兩個清單，關閉後游標還在原來的欄位；那個欄位是 Left over 的百分比欄位（LEDGER-295.1）、關閉時已經不在表單上的話，關閉後沒有欄位在輸入。正在輸入的分攤的金額欄位（LEDGER-291.1）或 Left over 的百分比欄位，因為在 Split Between 拿掉那位分攤的人或在 Split 清單換了分法而不在表單上時，關閉後也沒有欄位在輸入（手動檢查見 LEDGER-87.7）。
 
 #### Scenario: Left Over 清單是單選
 
@@ -6372,7 +6382,7 @@ WHERE iOS，the mobile app SHALL 讓 Left Over 清單（LEDGER-293.2）和 Share
 
 ### Requirement: LEDGER-304.1 (e2e) iOS 上 Who Shares It? 也是系統選單
 
-WHERE iOS，the mobile app SHALL 讓每個品項的 Who Shares It?（LEDGER-301.1）和表單的其他清單一樣（LEDGER-100.3），是從表單上那個品項的「For」那一列彈出的系統選單，列的名稱是「For, <值>」，列停用時（LEDGER-59.5、LEDGER-60.5）按了不打開選單；它按一項不關閉，按 sheet 裡選單外面的地方只關閉清單。有欄位正在輸入時打開它，關閉後游標還在原來的欄位。品項的欄位、「Remove item <編號>」和「Add Item」的名稱照 LEDGER-300.1；正在輸入的品項被「Remove item」拿掉之後，沒有欄位在輸入（手動檢查見 LEDGER-87.7）。
+WHERE iOS，the mobile app SHALL 讓每個品項的 Who Shares It?（LEDGER-301.1）和表單的其他清單一樣（LEDGER-100.3），是從表單上那個品項的「For」那一列彈出的系統選單，列的名稱是「For, <值>」，列停用時（LEDGER-59.5、LEDGER-60.6）按了不打開選單；它按一項不關閉，按 sheet 裡選單外面的地方只關閉清單。有欄位正在輸入時打開它，關閉後游標還在原來的欄位。品項的欄位、「Remove item <編號>」和「Add Item」的名稱照 LEDGER-300.1；正在輸入的品項被「Remove item」拿掉之後，沒有欄位在輸入（手動檢查見 LEDGER-87.7）。
 
 #### Scenario: Who Shares It? 是多選
 

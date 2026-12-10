@@ -53,6 +53,7 @@ import {
 import {
   YOU,
   at,
+  baseOf,
   categoryOf,
   changed,
   created,
@@ -62,9 +63,10 @@ import {
   groupId,
   members,
   receive,
+  stamped,
   startShared,
 } from './sync-app';
-import { openFromGroup } from './sync-conflict-app';
+import { moneyOf, openFromGroup } from './sync-conflict-app';
 import {
   DINNER_BALANCES,
   STRANGER,
@@ -173,7 +175,7 @@ async function offeredIn(
   return options;
 }
 
-/** Whether the form shows what LEDGER-60.5 says under the amount field. */
+/** Whether the form shows what LEDGER-60.6 says under the amount field. */
 const lockShown = () =>
   within(formScreen()).queryByText(FORMER_MEMBER_LOCK) !== null;
 
@@ -350,6 +352,50 @@ test('[LEDGER-411.1] no longer locks Edit Expense once that ID is a member of th
   expect(lockShown()).toBe(false);
 });
 
+test('[LEDGER-411.1] [SYNC-23.5] saves the amount typed on an Edit Expense that opened unlocked, though an event brought that ID into the split while the form was open', async () => {
+  const brisbane = await startWithDinner();
+  const ids = await members('Brisbane');
+  const dinner = await expenseTitled('Dinner');
+  await openEditExpense(dinner.id);
+  await fillForm({ amount: '90' });
+  await receive(
+    brisbane,
+    changed(
+      'expense',
+      dinner.id,
+      at(T120),
+      {
+        money: {
+          ...(await moneyOf(10001)),
+          shares: [
+            { participant: ids.Taylor, amountMinor: 5001 },
+            { participant: STRANGER, amountMinor: 5000 },
+          ],
+        },
+      },
+      { money: stamped(0) },
+    ),
+  );
+
+  const events = await eventsOf(async () => {
+    await press('Save');
+    await expectFormClosed();
+  });
+
+  // The form opened with Blake, Taylor and Casey in the split, so it saves them.
+  const yours = await moneyOf(9000);
+  const saved = await expenseTitled('Dinner');
+  expect(saved.amountMinor).toBe(9000);
+  expect(saved.payments).toEqual(yours.payments);
+  expect(saved.shares).toEqual(yours.shares);
+  expect(moneyIn(events)).toMatchObject({
+    amountMinor: 9000,
+    payments: yours.payments,
+    shares: yours.shares,
+  });
+  expect(baseOf(events[0], 'money')).toEqual(stamped(0));
+});
+
 // Balances
 
 test('[GROUPS-204.1] lists that ID in Balances after the members, with what it paid and its share, so the nets still add up to nothing', async () => {
@@ -424,6 +470,51 @@ test('[GROUPS-204.1] [GROUPS-196.1] gives an ID that an expense and a repayment 
     STRANGER,
     'Is Owed $65.00',
     'Paid $30.00 · Share $15.00',
+    'Repaid $50.00 · Received $0.00',
+  ]);
+});
+
+test('[GROUPS-204.1] [GROUPS-196.1] [GROUPS-71.3] lists an ID only an expense names and an ID only a repayment names together, after the former member, in the order of their UTF-16 code units', async () => {
+  const brisbane = await startWithDinner();
+  const ids = await members('Brisbane');
+  // By UTF-16 code units OTHER_STRANGER, which only Lunch names, comes before STRANGER,
+  // which only the repayment names. Blake, removed, keeps his share of Dinner.
+  await receive(
+    brisbane,
+    await lunchCreated({
+      payments: [{ participant: OTHER_STRANGER, amountMinor: 3000 }],
+      shares: [
+        { participant: ids.Taylor, amountMinor: 1500 },
+        { participant: OTHER_STRANGER, amountMinor: 1500 },
+      ],
+    }),
+    changed('member', ids.Blake, at(T120, 1), { removed: true }),
+    await repaid(at(T150), { payer: STRANGER }),
+  );
+  await showGroup('Brisbane');
+  await waitFor(() =>
+    expect(balanceLines('Brisbane')).toEqual(['You owe: $48.34']),
+  );
+
+  await openBalances('Brisbane');
+
+  expect(balancesLines()).toEqual([
+    'Taylor (You)',
+    'Owes $48.34',
+    'Paid $0.00 · Share $48.34',
+    'Casey',
+    'Is Owed $16.68',
+    'Paid $100.01 · Share $33.33',
+    'Repaid $0.00 · Received $50.00',
+    'Blake',
+    'Owes $33.34',
+    'Paid $0.00 · Share $33.34',
+    OTHER_STRANGER,
+    'Is Owed $15.00',
+    'Paid $30.00 · Share $15.00',
+    STRANGER,
+    'Is Owed $50.00',
+    'Paid $0.00 · Share $0.00',
     'Repaid $50.00 · Received $0.00',
   ]);
 });
@@ -598,6 +689,9 @@ test('[LEDGER-412.1] lets the user take the removed member out of the payers and
   await chooseGroup('Brisbane');
   await choosePayers(YOU, 'Blake');
   await receive(brisbane, removed(ids.Blake));
+  // The form reads the group again, as it does whenever it shows again.
+  await openCategorySheet();
+  await closeCategorySheet();
 
   await openRow('Paid by');
   await togglePayers('Blake');
@@ -626,7 +720,7 @@ test('[LEDGER-412.1] lets the user take the removed member out of the payers and
   ]);
 });
 
-test('[LEDGER-412.1] [LEDGER-60.5] does not lock an Edit Expense that was open when another phone removed a sharer: a changed amount is saved with their share, and the form is locked the next time it opens', async () => {
+test('[LEDGER-412.1] [LEDGER-60.6] does not lock an Edit Expense that was open when another phone removed a sharer: a changed amount is saved with their share, and the form is locked the next time it opens', async () => {
   const brisbane = await startWithDinner();
   const ids = await members('Brisbane');
   const dinner = await expenseTitled('Dinner');
