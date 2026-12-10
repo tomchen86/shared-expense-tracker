@@ -1037,7 +1037,7 @@ WHILE 本機資料裡沒有支出清單可列的支出，the mobile app SHALL �
 
 ### Requirement: LEDGER-33.5 卡片的內容
 
-The mobile app SHALL 讓每張卡片是一個按鈕，最左邊是分類的 emoji（CATEGORIES-63.2），emoji 的右邊上面一行是支出的標題和右邊的卡片金額，下面一行是分類現在顏色的圓點，後面接分類現在的名稱，分類已封存時是「<分類現在的名稱> (Archived)」，不顯示日期（LEDGER-102.1）、付款人和備註；emoji 沒有底色；iOS 上它的字級是 24 pt 乘上手機文字大小的倍數，最多 48 pt；Android 上它是 24 sp 的字，和卡片上其他的字一樣由系統跟著手機的字型大小放大，最多 48 dp，Android 14 起系統放大大字的比例比小字少，所以不是 24 乘上倍數；圓點是直徑 12 pt 的圓，不跟著文字大小變，填滿分類現在的顏色，分類已封存時和沒封存時一樣，卡片上沒有別的分類顏色；螢幕閱讀器把卡片讀成一個按鈕，依序讀出標題、卡片金額、卡片上分類的名稱和日期，不讀 emoji 和圓點。個人支出的卡片金額是它的全額。
+The mobile app SHALL 讓每張卡片是一個按鈕，最左邊是分類的 emoji（CATEGORIES-63.3），emoji 的右邊上面一行是支出的標題和右邊的卡片金額，下面一行是分類現在顏色的圓點，後面接分類現在的名稱，分類已封存時是「<分類現在的名稱> (Archived)」，不顯示日期（LEDGER-102.1）、付款人和備註；emoji 沒有底色；iOS 上它的字級是 24 pt 乘上手機文字大小的倍數，最多 48 pt；Android 上它是 24 sp 的字，和卡片上其他的字一樣由系統跟著手機的字型大小放大，最多 48 dp，Android 14 起系統放大大字的比例比小字少，所以不是 24 乘上倍數；圓點是直徑 12 pt 的圓，不跟著文字大小變，填滿分類現在的顏色，分類已封存時和沒封存時一樣，卡片上沒有別的分類顏色；螢幕閱讀器把卡片讀成一個按鈕，依序讀出標題、卡片金額、卡片上分類的名稱和日期，不讀 emoji 和圓點。個人支出的卡片金額是它的全額。
 
 #### Scenario: 一筆支出
 
@@ -9035,7 +9035,7 @@ WHILE 一筆共同帳本的支出還沒上傳，也就是這支手機有改這�
 
 ### Requirement: LEDGER-245.1 New Expense 的分類跟著標題
 
-WHILE New Expense 的分類還跟著標題，也就是這張表單還沒有照 LEDGER-246.1 選過分類，the mobile app SHALL 在標題每次改變時決定表單上的分類：標題對到商家（CATEGORIES-62.1），而且表單的空間有名稱和那個商家的預設分類相同（CATEGORIES-4.1 的比法）的未封存分類時，是那個分類；否則是標題沒有對到商家時的分類，也就是打開表單時的分類（LEDGER-14.3），表單的空間改變過時是照 LEDGER-51.2 換過的那一個，它在表單開著時被刪除（CATEGORIES-34.1）的話是表單的空間的 Uncategorized，被封存的話仍是它（LEDGER-17.5）；Edit Expense 的分類不跟著標題。
+WHILE New Expense 的分類還跟著標題，也就是這張表單還沒有照 LEDGER-246.1 選過分類，the mobile app SHALL 在標題每次改變時決定表單上的分類：標題對到商家（CATEGORIES-62.2），而且表單的空間有名稱和那個商家的預設分類相同（CATEGORIES-4.1 的比法）的未封存分類時，是那個分類；否則是標題沒有對到商家時的分類，也就是打開表單時的分類（LEDGER-14.3），表單的空間改變過時是照 LEDGER-51.2 換過的那一個，它在表單開著時被刪除（CATEGORIES-34.1）的話是表單的空間的 Uncategorized，被封存的話仍是它（LEDGER-17.5）；Edit Expense 的分類不跟著標題。
 
 #### Scenario: 對到商家
 
@@ -9125,6 +9125,11 @@ WHEN 使用者在 New Expense 的分類清單選了和表單上不同的分類�
 
 - **WHEN** 在 New Expense 輸入「Netflix」，分類按鈕是「Category, Entertainment」，從以網址 `/manage-categories` 打開的 Manage Categories 刪除 Entertainment 後關閉它，再把標題改成「Uber」，然後改成「Lunch」
 - **THEN** 刪除之後分類按鈕是「Category, Uncategorized」（LEDGER-63.1），之後一直是它；螢幕閱讀器沒有讀出「Category set to Uncategorized」
+
+#### Scenario: 照標題帶的分類被刪除後換空間
+
+- **WHEN** 在 New Expense 輸入「Netflix」，分類按鈕是「Category, Entertainment」，從分類清單刪除 Entertainment 後關閉清單，打開開關選 Brisbane，再把標題改成「Uber」，填好金額、付款人和分攤的人之後按 Add
+- **THEN** 選了 Brisbane 之後分類按鈕是「Category, Uncategorized」，是 Brisbane 的 Uncategorized（LEDGER-51.2），標題改成「Uber」之後仍是它；螢幕閱讀器沒有讀出「Category set to Transportation」；支出存的是 Brisbane 的 Uncategorized 的 ID
 
 #### Scenario: 沒有選就關閉清單
 

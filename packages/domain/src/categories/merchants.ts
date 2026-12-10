@@ -50,46 +50,101 @@ export const MERCHANTS: readonly Merchant[] = Object.freeze([
   merchant('Expedia', 'Travel', ['Expedia']),
 ]);
 
-/** NFKC, lower case, and the curly apostrophe as a straight one (CATEGORIES-62.1). */
+/** NFKC, lower case, and the curly apostrophe as a straight one (CATEGORIES-62.2). */
 const normalized = (text: string) =>
   text.normalize('NFKC').toLowerCase().replace(/’/g, "'");
 
 const isAsciiAlphanumeric = (character: string | undefined) =>
   character !== undefined && /^[a-z0-9]$/i.test(character);
 
+const isAsciiDigit = (character: string | undefined) =>
+  character !== undefined && /^[0-9]$/.test(character);
+
+const isHan = (character: string) => /^\p{Script=Han}$/u.test(character);
+
+/** Words an alias is part of that do not name its merchant (CATEGORIES-62.2). */
+const NOT_THE_MERCHANT: Readonly<Record<string, readonly string[]>> = {
+  滴滴: ['點點滴滴', '滴滴答答'],
+  亞馬遜: ['亞馬遜雨林', '亞馬遜河'],
+};
+
 interface Alias {
   text: string;
   category: string;
+  /** The alias's length, a Han character counted as two (CATEGORIES-62.2). */
+  length: number;
+  /** Each word the alias does not count inside, with where in it the alias starts. */
+  notInside: readonly { word: string; offset: number }[];
+}
+
+function wordsNotInside(alias: string) {
+  return (NOT_THE_MERCHANT[alias] ?? []).flatMap((word) => {
+    const offsets = [];
+    for (
+      let at = word.indexOf(alias);
+      at !== -1;
+      at = word.indexOf(alias, at + 1)
+    )
+      offsets.push({ word, offset: at });
+    return offsets;
+  });
 }
 
 const ALIASES: readonly Alias[] = MERCHANTS.flatMap(({ aliases, category }) =>
-  aliases.map((alias) => ({ text: normalized(alias), category })),
+  aliases.map((alias) => {
+    const text = normalized(alias);
+    return {
+      text,
+      category,
+      length: Array.from(text).reduce(
+        (sum, character) => sum + (isHan(character) ? 2 : 1),
+        0,
+      ),
+      notInside: wordsNotInside(text),
+    };
+  }),
 );
 
-/** Where `alias` first appears in `title` with no ASCII letter or digit joined to an ASCII end of it, or -1. */
-function aliasPosition(title: string, alias: string): number {
-  const guardsStart = isAsciiAlphanumeric(alias[0]);
-  const guardsEnd = isAsciiAlphanumeric(alias[alias.length - 1]);
+/** Whether `title` has a hyphen at `hyphen` with an ASCII digit at `digit`, as a number or a date joins one. */
+const joinsNumber = (title: string, hyphen: number, digit: number) =>
+  title[hyphen] === '-' && isAsciiDigit(title[digit]);
+
+/** Where the first occurrence of `alias` in `title` that names its merchant starts, or -1. */
+function aliasPosition(title: string, alias: Alias): number {
+  const { text } = alias;
+  const first = text[0];
+  const last = text[text.length - 1];
   for (
-    let at = title.indexOf(alias);
+    let at = title.indexOf(text);
     at !== -1;
-    at = title.indexOf(alias, at + 1)
+    at = title.indexOf(text, at + 1)
   ) {
-    if (guardsStart && isAsciiAlphanumeric(title[at - 1])) continue;
-    if (guardsEnd && isAsciiAlphanumeric(title[at + alias.length])) continue;
+    const end = at + text.length;
+    if (isAsciiAlphanumeric(first) && isAsciiAlphanumeric(title[at - 1]))
+      continue;
+    if (isAsciiAlphanumeric(last) && isAsciiAlphanumeric(title[end])) continue;
+    if (isAsciiDigit(first) && joinsNumber(title, at - 1, at - 2)) continue;
+    if (isAsciiDigit(last) && joinsNumber(title, end, end + 1)) continue;
+    if (
+      alias.notInside.some(
+        ({ word, offset }) =>
+          at >= offset && title.startsWith(word, at - offset),
+      )
+    )
+      continue;
     return at;
   }
   return -1;
 }
 
-/** The name of the default category of the merchant that an expense's title names, if it names one (CATEGORIES-62.1). */
+/** The name of the default category of the merchant that an expense's title names, if it names one (CATEGORIES-62.2). */
 export function merchantCategory(title: string): string | undefined {
   const text = normalized(title);
   let best: { length: number; at: number; category: string } | undefined;
   for (const alias of ALIASES) {
-    const at = aliasPosition(text, alias.text);
+    const at = aliasPosition(text, alias);
     if (at === -1) continue;
-    const length = alias.text.length;
+    const { length } = alias;
     if (
       best === undefined ||
       length > best.length ||
