@@ -12,10 +12,21 @@ const UNITS = ['date', 'money', 'trashed'] as const;
 /**
  * A repayment `r` as its row stores it: its group and ID, who paid and received, the amount,
  * the currency, the date, and whether it is in the trash, as one text that is the same in
- * every database that stores the same repayment.
+ * every database that stores the same repayment. Each value is written as SQL writes it, so
+ * a value of an export file that is no text makes no query fail.
  */
-export const STORED_REPAYMENT = `json_array(r.spaceId, r.id, r.payer, r.receiver,
-  r.amountMinor, r.currency, r.date, r.trashOrder IS NOT NULL)`;
+export const STORED_REPAYMENT = `(${[
+  'r.spaceId',
+  'r.id',
+  'r.payer',
+  'r.receiver',
+  'r.amountMinor',
+  'r.currency',
+  'r.date',
+  'r.trashOrder IS NOT NULL',
+]
+  .map((value) => `quote(${value})`)
+  .join(" || ',' || ")})`;
 
 /** A stored repayment that its group does not have whole. */
 export interface UnsentRepayment {
