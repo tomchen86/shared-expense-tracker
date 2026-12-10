@@ -15,7 +15,8 @@ export function useSheetScroll(enabled = true) {
   // height; under a transparent title it starts at the sheet's top. Add scrollable space only when
   // the content needs scrolling: the bottom safe area, and that overrun where there is one.
   const sheetHeight = contentHeight + headerHeight + insets.bottom;
-  const overflowing = enabled && sheetHeight > height - insets.top;
+  const fullHeight = height - insets.top;
+  const overflowing = enabled && sheetHeight > fullHeight;
   const bottomPadding = overflowing
     ? insets.bottom + (liquidGlass ? 0 : headerHeight)
     : 0;
@@ -39,5 +40,13 @@ export function useSheetScroll(enabled = true) {
         setContentHeight(size - bottomPadding),
     },
     bottomPadding,
+    /**
+     * The sheet's height at full height. While the sheet fits its content, that content has no
+     * bottom edge, so React lays a scroll view out as tall as what it holds; react-native-screens
+     * then sizes the scroll view to the sheet from native code, but only when the sheet's layout
+     * finds it. When it does not, the scroll view stays taller than the sheet and cannot scroll to
+     * its end (#363). This bounds it.
+     */
+    maxScrollHeight: enabled ? fullHeight : undefined,
   };
 }
