@@ -1,7 +1,8 @@
-import { Alert, type AlertButton } from 'react-native';
+import { Alert, StyleSheet, type AlertButton } from 'react-native';
 import {
   act,
   fireEvent,
+  renderHook,
   screen,
   waitFor,
   within,
@@ -38,6 +39,7 @@ import {
   pressRestore,
 } from './group-archive-app';
 import { listCategories } from '../../src/categories';
+import { useThemeColors } from '../../src/ui/theme';
 import { openNodeDatabase } from '../../src/storage/node';
 import {
   categoryListView,
@@ -605,6 +607,22 @@ export async function fillPaid(name: PayerName, text: string) {
   await fireEvent.changeText(paidField(name), text);
   await settle();
 }
+
+/**
+ * The app's colours for text: call it before the app starts, as a hook's render becomes what
+ * `screen` queries until then.
+ */
+export async function textColors() {
+  const { textMuted, error } = (await renderHook(() => useThemeColors())).result
+    .current;
+  return { secondary: textMuted, error };
+}
+
+/** The colour a sentence under the fields is drawn in. */
+export const colorOf = (sentence: { props: { style?: unknown } }) =>
+  StyleSheet.flatten(
+    sentence.props.style as Parameters<typeof StyleSheet.flatten>[0],
+  )?.color;
 
 /** The sentence under the payers' amount fields that says by how much they are off, if it is shown. */
 export const paidNotice = () => inForm().queryByText(/^The amounts paid are /);

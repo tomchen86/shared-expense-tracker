@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -17,6 +17,7 @@ import { HeaderActions } from '../ui/header-actions';
 import { MenuField } from '../ui/menu-field';
 import { useThemeColors } from '../ui/theme';
 import { useKeyboardScroll } from '../ui/use-keyboard-scroll';
+import { useRevealBelow } from '../ui/use-reveal-below';
 import { useSheetScroll } from '../ui/use-sheet-scroll';
 import { StoreField, StoreSheet } from './store-field';
 import {
@@ -89,6 +90,7 @@ function ExpenseEditor(props: ExpenseFormProps) {
   const keyboardScroll = useKeyboardScroll(
     sheetScroll.scrollProps.contentInsetAdjustmentBehavior,
   );
+  const reveal = useRevealBelow(keyboardScroll.ref);
   const editor = useExpenseForm(props);
   const { form, saving, currency, financialLocked, change } = editor;
   const [addingCategory, setAddingCategory] = useState(false);
@@ -114,6 +116,12 @@ function ExpenseEditor(props: ExpenseFormProps) {
       <ScrollView
         {...keyboardScroll}
         {...sheetScroll.scrollProps}
+        onScroll={(event) => {
+          keyboardScroll.onScroll(event);
+          reveal.onScroll(event);
+        }}
+        onLayout={reveal.onLayout}
+        onScrollBeginDrag={reveal.onScrollBeginDrag}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
@@ -182,7 +190,7 @@ function ExpenseEditor(props: ExpenseFormProps) {
             onChangeText={(value) => change('note', value)}
           />
         </GroupedSection>
-        <SplitSection editor={editor} />
+        <SplitSection editor={editor} reveal={reveal} />
         {editor.result && (
           <>
             <Text style={[styles.heading, { color: colors.textMuted }]}>
@@ -274,8 +282,12 @@ function CategoryField({
   );
 }
 
+/** How many payer amount fields `payers` payers have on the form (LEDGER-249.1). */
+const payerFieldCount = (payers: number) => (payers > 1 ? payers : 0);
+
 function SplitSection({
   editor,
+  reveal,
   editor: {
     form,
     saving,
@@ -309,9 +321,24 @@ function SplitSection({
   },
 }: {
   editor: ExpenseFormEditor;
+  reveal: ReturnType<typeof useRevealBelow>;
 }) {
   const colors = useThemeColors();
   const cursor = usePayerCursor();
+  // The rows a choice adds rows or fields below, and where those end, which the form moves down
+  // to bring into view (LEDGER-400.1).
+  const groupRow = useRef<ComponentRef<typeof View>>(null);
+  const paidByRow = useRef<ComponentRef<typeof View>>(null);
+  const splitBetweenRow = useRef<ComponentRef<typeof View>>(null);
+  const splitRow = useRef<ComponentRef<typeof View>>(null);
+  const leftOverRow = useRef<ComponentRef<typeof View>>(null);
+  const sectionEnd = useRef<ComponentRef<typeof View>>(null);
+  // How many payer amount fields the form had when Who Paid? opened, and has now: the form moves
+  // when the list closes with more (LEDGER-400.1). Only the list changes the payers while it is
+  // open, so the count before its first press is the count it opened with.
+  const payerFieldsAtOpen = useRef<number>(undefined);
+  const payerFields = useRef(0);
+  payerFields.current = payerFieldCount(payers.length);
   // The same across Split Between for a percentage field (LEDGER-100.3), a sharer's amount
   // field and a field for a percentage of what is left over (LEDGER-297.1).
   const sharerCursors = [usePayerCursor(), usePayerCursor(), usePayerCursor()];
@@ -338,23 +365,44 @@ function SplitSection({
       </View>
       {form.split && (
         <>
-          <MenuField
-            title="Select Group"
-            label="Group"
-            value={group?.name ?? 'not selected'}
-            disabled={saving || groupLocked}
-            options={groups
-              .filter((item) => !isReadOnlyGroup(item))
-              .map(({ id, name }) => ({ id, name }))}
-            selected={form.groupId ? [form.groupId] : []}
-            empty="No Groups"
-            openOnMount={!form.groupId}
-            onSelect={chooseGroup}
-          />
+          <View ref={groupRow} collapsable={false} onLayout={reveal.onLayout}>
+            <MenuField
+              title="Select Group"
+              label="Group"
+              value={group?.name ?? 'not selected'}
+              disabled={saving || groupLocked}
+              options={groups
+                .filter((item) => !isReadOnlyGroup(item))
+                .map(({ id, name }) => ({ id, name }))}
+              selected={form.groupId ? [form.groupId] : []}
+              empty="No Groups"
+              openOnMount={!form.groupId}
+              onSelect={(id) => {
+                // A first group adds Paid by, Split between and Split below it.
+                const adds = !form.groupId;
+                chooseGroup(id);
+                if (adds)
+                  reveal.reveal({
+                    row: groupRow,
+                    end: splitRow,
+                    edge: 'bottom',
+                  });
+              }}
+            />
+          </View>
           {group && (
             <>
               {/* A touch on the row opens the list; presses in an open menu reach no view. */}
-              <View onTouchStart={cursor.opening}>
+              <View
+                ref={paidByRow}
+                collapsable={false}
+                onLayout={reveal.onLayout}
+                onTouchStart={() => {
+                  cursor.opening();
+                  // A close iOS did not report leaves no count for this opening.
+                  payerFieldsAtOpen.current = undefined;
+                }}
+              >
                 <MenuField
                   multiple
                   title="Who Paid?"
@@ -371,7 +419,18 @@ function SplitSection({
                   selected={payers.map((payer) => payer.id)}
                   onSelect={(id) => {
                     cursor.pressing();
+                    payerFieldsAtOpen.current ??= payerFields.current;
                     togglePayer(id);
+                  }}
+                  onClose={() => {
+                    const opened = payerFieldsAtOpen.current;
+                    payerFieldsAtOpen.current = undefined;
+                    if (opened !== undefined && payerFields.current > opened)
+                      reveal.reveal({
+                        row: paidByRow,
+                        end: splitBetweenRow,
+                        edge: 'top',
+                      });
                   }}
                 />
               </View>
@@ -386,6 +445,9 @@ function SplitSection({
                 />
               )}
               <View
+                ref={splitBetweenRow}
+                collapsable={false}
+                onLayout={reveal.onLayout}
                 onTouchStart={() =>
                   sharerCursors.forEach((fields) => fields.opening())
                 }
@@ -412,15 +474,31 @@ function SplitSection({
                   }}
                 />
               </View>
-              <MenuField
-                title="Split"
-                label="Split"
-                value={wayName}
-                disabled={saving || financialLocked}
-                options={WAYS}
-                selected={way ? [way] : []}
-                onSelect={(id) => chooseWay(id as SplitWay)}
-              />
+              <View
+                ref={splitRow}
+                collapsable={false}
+                onLayout={reveal.onLayout}
+              >
+                <MenuField
+                  title="Split"
+                  label="Split"
+                  value={wayName}
+                  disabled={saving || financialLocked}
+                  options={WAYS}
+                  selected={way ? [way] : []}
+                  onSelect={(id) => {
+                    // Every way but Equally adds fields below Split.
+                    const adds = id !== way && id !== 'equally';
+                    chooseWay(id as SplitWay);
+                    if (adds)
+                      reveal.reveal({
+                        row: splitRow,
+                        end: sectionEnd,
+                        edge: 'bottom',
+                      });
+                  }}
+                />
+              </View>
               {way === 'percentage' && (
                 <PercentageFields
                   sharers={sharers}
@@ -450,15 +528,31 @@ function SplitSection({
               )}
               {(way === 'amount' || way === 'item') && leftOver && (
                 <>
-                  <MenuField
-                    title="Left Over"
-                    label={leftOver.label}
-                    value={leftOver.value}
-                    disabled={saving || financialLocked}
-                    options={LEFT_OVERS}
-                    selected={[leftOver.way]}
-                    onSelect={(id) => chooseLeftOver(id as LeftOverWay)}
-                  />
+                  <View
+                    ref={leftOverRow}
+                    collapsable={false}
+                    onLayout={reveal.onLayout}
+                  >
+                    <MenuField
+                      title="Left Over"
+                      label={leftOver.label}
+                      value={leftOver.value}
+                      disabled={saving || financialLocked}
+                      options={LEFT_OVERS}
+                      selected={[leftOver.way]}
+                      onSelect={(id) => {
+                        // Between or the percentage fields appear below it; In proportion has none.
+                        const adds = id !== leftOver.way && id !== 'proportion';
+                        chooseLeftOver(id as LeftOverWay);
+                        if (adds)
+                          reveal.reveal({
+                            row: leftOverRow,
+                            end: sectionEnd,
+                            edge: 'bottom',
+                          });
+                      }}
+                    />
+                  </View>
                   {leftOver.way === 'equally' && (
                     <MenuField
                       multiple
@@ -483,6 +577,11 @@ function SplitSection({
                   )}
                 </>
               )}
+              <View
+                ref={sectionEnd}
+                collapsable={false}
+                onLayout={reveal.onLayout}
+              />
             </>
           )}
         </>
