@@ -1458,3 +1458,72 @@ describe('BACKUP-48.2', () => {
     },
   );
 });
+
+/**
+ * SQL that adds to the file a category Fuel under the ID `id`, an SQL expression, in the
+ * space of the shared ledger or read-only copy, beside its Uncategorized.
+ */
+const fuelInTheLedgersSpace = (id: string) =>
+  `INSERT INTO categories (id, name, color, isDefault, position, createdByUserId, spaceId, isUncategorized, isArchived)
+    SELECT ${id}, 'Fuel', color, 0, (SELECT max(position) + 1 FROM categories), createdByUserId, spaceId, 0, 0
+    FROM categories WHERE isUncategorized = 1 AND spaceId IN (SELECT groupId FROM sync_groups)`;
+
+describe('BACKUP-49.1', () => {
+  const asShared = { copy: false, readOnly: null };
+  const asCopy = { copy: true, readOnly: 'left' };
+
+  test.each([
+    ['shared ledger', asShared],
+    ['read-only copy', asCopy],
+  ])(
+    '[BACKUP-49.1] writes nothing and says the file cannot be used when a %s has a category Fuel whose ID is cat-fuel with NUL and then x',
+    async (_what, { copy, readOnly }) => {
+      const { file } = await exportWithLunch({ copy });
+      const edit = edited(
+        file,
+        fuelInTheLedgersSpace(`'cat-fuel' || char(0) || 'x'`),
+      );
+      // The edit did what it says: one Fuel, in the ledger's space, under that ID.
+      expect(
+        rowsIn(
+          edit,
+          `SELECT c.id = 'cat-fuel' || char(0) || 'x' AS nul, s.readOnly AS readOnly
+            FROM categories c JOIN sync_groups s ON s.groupId = c.spaceId WHERE c.name = 'Fuel'`,
+        ),
+      ).toEqual([{ nul: 1, readOnly }]);
+      await writeSamsData(phone);
+      await startOn(phone);
+      const before = dataIn(phone.database);
+
+      await chooseFile(edit);
+
+      expect(await nextAlert(1)).toEqual(CANNOT_USE_FILE);
+      await settle();
+      expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
+      expect(dataIn(phone.database)).toEqual(before);
+    },
+  );
+
+  test.each([
+    ['shared ledger', asShared],
+    ['read-only copy', asCopy],
+  ])(
+    '[BACKUP-49.1] asks to replace for a file whose %s has a category Fuel under the ID !~',
+    async (_what, { copy, readOnly }) => {
+      const { file } = await exportWithLunch({ copy });
+      const edit = edited(file, fuelInTheLedgersSpace(`'!~'`));
+      expect(
+        rowsIn(
+          edit,
+          `SELECT c.id, s.readOnly AS readOnly
+            FROM categories c JOIN sync_groups s ON s.groupId = c.spaceId WHERE c.name = 'Fuel'`,
+        ),
+      ).toEqual([{ id: '!~', readOnly }]);
+      await startOn(phone);
+
+      await chooseFile(edit);
+
+      expect((await nextAlert(1))[0]).toBe(REPLACE);
+    },
+  );
+});

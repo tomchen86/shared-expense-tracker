@@ -1010,7 +1010,7 @@ IF 匯出檔裡一個不是共同帳本的群組，它自己的 ID 或它的一�
 
 #### Scenario: 別的空間的分類
 
-- **WHEN** 那個匯出檔裡多了一個個人的分類 Fuel，它的 ID 是 `cat-fuel` 接 NUL 再接 `x`，Brisbane 的 Dinner 的分類是它
+- **WHEN** 那個匯出檔裡多了一個個人的分類 Fuel，它的 ID 是 `cat-fuel` 接 NUL 再接 `x`，Brisbane 的 Dinner 的分類是它；或 Brisbane 是共同帳本，它多了一個分類 Fuel，ID 是 `cat-fuel` 接 NUL 再接 `x`；或 Brisbane 是唯讀副本，多了同樣的分類
 - **THEN** 跳出「Unable to Import Data」，本機資料不變
 
 #### Scenario: 群組的 ID
