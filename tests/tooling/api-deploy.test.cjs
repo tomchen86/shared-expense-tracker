@@ -57,6 +57,22 @@ test.each(environments)(
   },
 );
 
+test.each(environments)(
+  "%s runs its Worker next to its database's cloud region",
+  (environment) => {
+    // ADR-0062: a placement hint, not smart placement or a host.
+    expect(wrangler.env[environment].placement).toEqual({
+      region: expect.stringMatching(/^(aws|gcp|azure):[a-z0-9-]+$/),
+    });
+  },
+);
+
+test('the top level, which every environment inherits, places nothing', () => {
+  // Wrangler hands a top-level placement down to each environment that has none,
+  // and local development runs the top level.
+  expect(wrangler).not.toHaveProperty('placement');
+});
+
 test.each([
   ['the top level, for local development', () => wrangler],
   ...environments.map((name) => [name, () => wrangler.env[name]]),
