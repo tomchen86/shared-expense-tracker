@@ -7,8 +7,9 @@ const whole = (word: string) => ({ word, whole: true as const });
 
 type Keyword = string | { word: string; whole: true };
 
-// CATEGORIES-63.2, top to bottom: the first row with a keyword in the name gives its emoji,
-// written with the U+FE0F the requirement writes.
+// CATEGORIES-63.3, top to bottom: the first row with a keyword in the name gives its emoji,
+// written with the U+FE0F the requirement writes. A Chinese keyword of one Han character counts
+// only when no other keyword is in the name.
 const ROWS: [Keyword[], string][] = [
   [['coffee', 'cafe', 'café', '咖啡'], '\u2615\uFE0F'],
   [['grocer', 'supermarket', '買菜', '超市', '菜市'], '\u{1F6D2}'],
@@ -55,12 +56,23 @@ const ROWS: [Keyword[], string][] = [
       '旅',
       '機票',
       '住宿',
+      '飯店',
     ],
     '\u2708\uFE0F',
   ],
-  [['rent', 'home', 'house', '房', '家'], '\u{1F3E0}'],
+  [['rent', whole('home'), whole('homes'), 'house', '房', '家'], '\u{1F3E0}'],
   [
-    ['bill', 'utilit', 'electric', 'internet', '帳單', '水電', '電費', '網路'],
+    [
+      whole('bill'),
+      whole('bills'),
+      'utilit',
+      'electric',
+      'internet',
+      '帳單',
+      '水電',
+      '電費',
+      '網路',
+    ],
     '\u26A1\uFE0F',
   ],
   [['shop', 'cloth', '購物', '衣'], '\u{1F6CD}\uFE0F'],
@@ -91,28 +103,50 @@ const TAG = '\u{1F3F7}\uFE0F';
 const isEnglishLetter = (character: string | undefined) =>
   character !== undefined && /^[a-z]$/i.test(character);
 
-/** Whether `keyword` is in `name`: an English one at a word's start (and end, if whole), a Chinese one anywhere. */
+const isHan = (character: string | undefined) =>
+  character !== undefined && /^\p{Script=Han}$/u.test(character);
+
+const wordOf = (keyword: Keyword) =>
+  typeof keyword === 'string' ? keyword : keyword.word;
+
+/** A Chinese keyword of one Han character, which counts only when no other keyword does. */
+const isOneHanCharacter = (keyword: Keyword) =>
+  typeof keyword === 'string' && keyword.length === 1 && isHan(keyword);
+
+/** The one Chinese keyword that does not count right after a Han character. */
+const NOT_AFTER_HAN = '家';
+
+/**
+ * Whether `keyword` is in `name`: an English one at a word's start (and end, if whole), a Chinese
+ * one anywhere but 家 after a Han character.
+ */
 function hasKeyword(name: string, keyword: Keyword) {
-  const { word, whole: ends } =
-    typeof keyword === 'string' ? { word: keyword, whole: false } : keyword;
+  const word = wordOf(keyword);
+  const ends = typeof keyword !== 'string';
   const english = isEnglishLetter(word[0]);
   for (let at = name.indexOf(word); at !== -1; at = name.indexOf(word, at + 1))
     if (
-      !english ||
-      (!isEnglishLetter(name[at - 1]) &&
-        !(ends && isEnglishLetter(name[at + word.length])))
+      english
+        ? !isEnglishLetter(name[at - 1]) &&
+          !(ends && isEnglishLetter(name[at + word.length]))
+        : !(word === NOT_AFTER_HAN && isHan(name[at - 1]))
     )
       return true;
   return false;
 }
 
-/** The emoji of a category, worked out from its name as it is now (CATEGORIES-63.2). */
+const firstRow = (name: string, counts: (keyword: Keyword) => boolean) =>
+  ROWS.find(([keywords]) =>
+    keywords.some((keyword) => counts(keyword) && hasKeyword(name, keyword)),
+  )?.[1];
+
+/** The emoji of a category, worked out from its name as it is now (CATEGORIES-63.3). */
 export function categoryEmoji(name: string): string {
   const lower = name.toLowerCase();
   return (
-    ROWS.find(([keywords]) =>
-      keywords.some((keyword) => hasKeyword(lower, keyword)),
-    )?.[1] ?? TAG
+    firstRow(lower, (keyword) => !isOneHanCharacter(keyword)) ??
+    firstRow(lower, isOneHanCharacter) ??
+    TAG
   );
 }
 
