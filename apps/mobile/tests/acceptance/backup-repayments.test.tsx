@@ -423,6 +423,10 @@ test.each([
     'a receiver with a letter outside ASCII',
     "UPDATE repayments SET receiver = 'c' || char(228) || 'sey'",
   ],
+  [
+    "a receiver of Casey's member ID stored as bytes, each a visible ASCII character",
+    'UPDATE repayments SET receiver = CAST(receiver AS BLOB)',
+  ],
 ])(
   "[BACKUP-45.2] writes nothing and says the file cannot be used for a shared ledger's repayment with %s",
   async (_what, sql) => {

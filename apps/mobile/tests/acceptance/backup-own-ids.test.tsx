@@ -301,6 +301,11 @@ const DEL = (id: string) => `'${id}' || char(127)`;
 test.each([
   ['a personal expense whose own ID holds NUL', 'Coffee run', NUL_X('coffee')],
   ["a group's expense whose own ID holds a space", 'Dinner', "'din ner'"],
+  [
+    'a personal expense whose own ID is visible ASCII stored as bytes',
+    'Coffee run',
+    "CAST('coffee' AS BLOB)",
+  ],
 ])(
   '[BACKUP-46.2] writes nothing and says the file cannot be used for %s, whose payments and shares name that ID too',
   async (_what, title, value) => {
@@ -371,11 +376,22 @@ const memberDana = (value: string, removed = false) =>
     SELECT ${value}, groupId, NULL, 'Dana', (SELECT max(position) + 1 FROM group_members), ${removed ? 1 : 0}
     FROM group_members WHERE name = 'Casey'`;
 
-/** Adds to Brisbane a category Fuel under the ID `value`, an SQL value, like its category Flights. */
-const categoryFuel = (value: string) =>
+/**
+ * Adds a category Fuel under the ID `value`, an SQL value, like the category `like`: by
+ * default Brisbane's Flights. `archived` archives it.
+ */
+const categoryFuel = (
+  value: string,
+  { like = 'Flights', archived = false } = {},
+) =>
   `INSERT INTO categories (id, name, color, isDefault, position, createdByUserId, spaceId, isUncategorized, isArchived)
-    SELECT ${value}, 'Fuel', color, 0, (SELECT max(position) + 1 FROM categories), createdByUserId, spaceId, 0, 0
-    FROM categories WHERE name = 'Flights'`;
+    SELECT ${value}, 'Fuel', color, 0, (SELECT max(position) + 1 FROM categories), createdByUserId, spaceId, 0, ${archived ? 1 : 0}
+    FROM categories WHERE name = '${like}'`;
+
+/** Adds a personal category Fuel, like Gym, under the ID `value`, an SQL value, and makes it Brisbane's Dinner's category. */
+const personalFuelForDinner = (value: string) =>
+  `${categoryFuel(value, { like: 'Gym' })};
+  UPDATE expenses SET categoryId = ${value} WHERE title = 'Dinner'`;
 
 /** Gives archived Tokyo's Uncategorized the ID `value`, an SQL value. */
 const tokyosUncategorized = (value: string) =>
@@ -420,6 +436,14 @@ const EDITS_OF_GROUPS: [string, Edit][] = [
   ['Brisbane a former member Dana', (_file, value) => memberDana(value, true)],
   ['Brisbane a category Fuel', (_file, value) => categoryFuel(value)],
   [
+    'Brisbane an archived category Fuel',
+    (_file, value) => categoryFuel(value, { archived: true }),
+  ],
+  [
+    "a personal category Fuel that Brisbane's Dinner names",
+    (_file, value) => personalFuelForDinner(value),
+  ],
+  [
     "archived Tokyo's Uncategorized",
     (_file, value) => tokyosUncategorized(value),
   ],
@@ -445,6 +469,59 @@ test.each<[string, string, string]>([
     const file = await taylorsExport();
 
     await expectRefused(file, edit(what)(file, value));
+  },
+);
+
+/** What `sql` reads from the SQLite database `file`. */
+function rowsIn(file: string, sql: string) {
+  const database = new DatabaseSync(file, { readOnly: true });
+  try {
+    return database.prepare(sql).all();
+  } finally {
+    database.close();
+  }
+}
+
+test.each<[string, string, string, string]>([
+  [
+    'Brisbane a member Dana',
+    'visible ASCII stored as bytes',
+    "CAST('dana' AS BLOB)",
+    "SELECT typeof(id) = 'blob' AND CAST(id AS TEXT) = 'dana' AS edited FROM group_members WHERE name = 'Dana'",
+  ],
+  [
+    'Brisbane a member Dana',
+    'no character',
+    EMPTY,
+    "SELECT typeof(id) = 'text' AND id = '' AS edited FROM group_members WHERE name = 'Dana'",
+  ],
+  [
+    'Brisbane an archived category Fuel',
+    'cat-fuel with NUL and then x',
+    NUL_X('cat-fuel'),
+    `SELECT isArchived = 1 AND spaceId = (SELECT spaceId FROM categories WHERE name = 'Flights')
+        AND hex(id) = '6361742D6675656C0078' AS edited
+      FROM categories WHERE name = 'Fuel'`,
+  ],
+  [
+    "a personal category Fuel that Brisbane's Dinner names",
+    'cat-fuel with NUL and then x',
+    NUL_X('cat-fuel'),
+    `SELECT c.spaceId = (SELECT spaceId FROM categories WHERE name = 'Gym')
+        AND e.spaceId = (SELECT id FROM groups WHERE name = 'Brisbane')
+        AND NOT EXISTS (SELECT 1 FROM sync_groups)
+        AND hex(c.id) = '6361742D6675656C0078' AS edited
+      FROM expenses e JOIN categories c ON c.id = e.categoryId WHERE e.title = 'Dinner'`,
+  ],
+])(
+  '[BACKUP-49.1] writes nothing and says the file cannot be used when it gives %s an ID of %s',
+  async (what, _holding, value, check) => {
+    const file = await taylorsExport();
+    const sql = edit(what)(file, value);
+    // The edit did what it says.
+    expect(rowsIn(edited(file, sql), check)).toEqual([{ edited: 1 }]);
+
+    await expectRefused(file, sql);
   },
 );
 
