@@ -334,11 +334,11 @@ function SplitSection({
   const leftOverRow = useRef<ComponentRef<typeof View>>(null);
   const sectionEnd = useRef<ComponentRef<typeof View>>(null);
   // How many payer amount fields the form had when Who Paid? opened, and has now: the form moves
-  // when the list closes with more (LEDGER-400.1).
+  // when the list closes with more (LEDGER-400.1). Only the list changes the payers while it is
+  // open, so the count before its first press is the count it opened with.
   const payerFieldsAtOpen = useRef<number>(undefined);
   const payerFields = useRef(0);
   payerFields.current = payerFieldCount(payers.length);
-  const locked = saving || financialLocked;
   // The same across Split Between for a percentage field (LEDGER-100.3), a sharer's amount
   // field and a field for a percentage of what is left over (LEDGER-297.1).
   const sharerCursors = [usePayerCursor(), usePayerCursor(), usePayerCursor()];
@@ -379,7 +379,7 @@ function SplitSection({
               openOnMount={!form.groupId}
               onSelect={(id) => {
                 // A first group adds Paid by, Split between and Split below it.
-                const adds = !form.groupId && !saving && !groupLocked;
+                const adds = !form.groupId;
                 chooseGroup(id);
                 if (adds)
                   reveal.reveal({
@@ -397,10 +397,7 @@ function SplitSection({
                 ref={paidByRow}
                 collapsable={false}
                 onLayout={reveal.onLayout}
-                onTouchStart={() => {
-                  cursor.opening();
-                  payerFieldsAtOpen.current = payerFields.current;
-                }}
+                onTouchStart={cursor.opening}
               >
                 <MenuField
                   multiple
@@ -418,6 +415,7 @@ function SplitSection({
                   selected={payers.map((payer) => payer.id)}
                   onSelect={(id) => {
                     cursor.pressing();
+                    payerFieldsAtOpen.current ??= payerFields.current;
                     togglePayer(id);
                   }}
                   onClose={() => {
@@ -486,7 +484,7 @@ function SplitSection({
                   selected={way ? [way] : []}
                   onSelect={(id) => {
                     // Every way but Equally adds fields below Split.
-                    const adds = !locked && id !== way && id !== 'equally';
+                    const adds = id !== way && id !== 'equally';
                     chooseWay(id as SplitWay);
                     if (adds)
                       reveal.reveal({
@@ -540,8 +538,7 @@ function SplitSection({
                       selected={[leftOver.way]}
                       onSelect={(id) => {
                         // Between or the percentage fields appear below it; In proportion has none.
-                        const adds =
-                          !locked && id !== leftOver.way && id !== 'proportion';
+                        const adds = id !== leftOver.way && id !== 'proportion';
                         chooseLeftOver(id as LeftOverWay);
                         if (adds)
                           reveal.reveal({
