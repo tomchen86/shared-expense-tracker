@@ -50,7 +50,7 @@ export const MERCHANTS: readonly Merchant[] = Object.freeze([
   merchant('Expedia', 'Travel', ['Expedia']),
 ]);
 
-/** NFKC, lower case, and the curly apostrophe as a straight one (CATEGORIES-62.2). */
+/** NFKC, lower case, and the curly apostrophe as a straight one (CATEGORIES-62.3). */
 const normalized = (text: string) =>
   text.normalize('NFKC').toLowerCase().replace(/’/g, "'");
 
@@ -62,16 +62,19 @@ const isAsciiDigit = (character: string | undefined) =>
 
 const isHan = (character: string) => /^\p{Script=Han}$/u.test(character);
 
-/** Words an alias is part of that do not name its merchant (CATEGORIES-62.2). */
+/**
+ * Words an alias is part of that do not name its merchant: an occurrence of the alias inside one
+ * does not count, and each other occurrence is judged on its own (CATEGORIES-62.3).
+ */
 const NOT_THE_MERCHANT: Readonly<Record<string, readonly string[]>> = {
-  滴滴: ['點點滴滴', '滴滴答答'],
+  滴滴: ['點點滴滴', '点点滴滴', '滴滴答答'],
   亞馬遜: ['亞馬遜雨林', '亞馬遜河'],
 };
 
 interface Alias {
   text: string;
   category: string;
-  /** The alias's length, a Han character counted as two (CATEGORIES-62.2). */
+  /** The alias's length, a Han character counted as two (CATEGORIES-62.3). */
   length: number;
   /** Each word the alias does not count inside, with where in it the alias starts. */
   notInside: readonly { word: string; offset: number }[];
@@ -137,7 +140,7 @@ function aliasPosition(title: string, alias: Alias): number {
   return -1;
 }
 
-/** The name of the default category of the merchant that an expense's title names, if it names one (CATEGORIES-62.2). */
+/** The name of the default category of the merchant that an expense's title names, if it names one (CATEGORIES-62.3). */
 export function merchantCategory(title: string): string | undefined {
   const text = normalized(title);
   let best: { length: number; at: number; category: string } | undefined;

@@ -44,6 +44,7 @@ import {
   expectRepaymentsToReview,
   kept,
   repaid,
+  repaymentEvent,
   storedIn,
   storedWithTrashIn,
   unbinned,
@@ -377,6 +378,106 @@ test('[SYNC-440.1] removes a stored repayment whose record says the group delete
   expect(balanceLines('Brisbane')).toEqual(OWE);
   expect(await unsent()).toEqual([]);
   expect(apiEventIds(brisbane)).toEqual(events);
+});
+
+/** When the phone last wrote the repayment (LEDGER-350.3): what Recently Edited sorts it by. */
+async function lastChanged(id = PAYBACK) {
+  const [row] = await appDatabase().all<{ changedAt: number | null }>(
+    'SELECT changedAt FROM repayments WHERE id = ?',
+    [id],
+  );
+  return row?.changedAt;
+}
+
+test.each([
+  [
+    'the latest stamp among the units of its record, when that is later than the time it held',
+    LATER - 60_000,
+    LATER + 30_000,
+  ],
+  [
+    'the latest stamp among the units of its record, when the time it held lies between their stamps',
+    LATER + 15_000,
+    LATER + 30_000,
+  ],
+  [
+    'the time it held, when that is later than every unit of its record',
+    LATER + 60_000,
+    LATER + 60_000,
+  ],
+])(
+  '[SYNC-440.1] a stored repayment that takes the values of its record was last changed at %s',
+  async (_what, held, after) => {
+    // The record is phone-b's 60.00 at LATER, its date then changed at LATER+30000: the
+    // money and whether it is in the trash are stamped LATER, the date LATER+30000.
+    await storedBesideRecord(
+      `UPDATE repayments SET amountMinor = 5000, changedAt = ${held} WHERE id = ?`,
+      async () => [
+        await repaid(otherStamp(LATER), { amountMinor: 6000 }),
+        repaymentEvent(
+          PAYBACK,
+          otherStamp(LATER + 30_000),
+          { date: '2026-10-31' },
+          { date: otherStamp(LATER) },
+        ),
+      ],
+    );
+    expect(await lastChanged()).toBe(held);
+    goOffline();
+
+    await syncs();
+
+    await waitFor(async () =>
+      expect(
+        (await storedValues()).map(({ amountMinor, date }) => ({
+          amountMinor,
+          date,
+        })),
+      ).toEqual([{ amountMinor: 6000, date: '2026-10-31' }]),
+    );
+    expect(await lastChanged()).toBe(after);
+  },
+);
+
+test('[SYNC-440.1] leaves the time a stored repayment was last changed when it holds what its record holds already', async () => {
+  await storedBesideRecord(
+    `UPDATE repayments SET changedAt = ${LATER - 60_000} WHERE id = ?`,
+    async () => [await repaid(otherStamp(LATER))],
+  );
+  const before = await storedValues();
+  goOffline();
+
+  await syncs();
+  await showGroup('Brisbane');
+
+  await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([ROW]));
+  expect(await storedValues()).toEqual(before);
+  expect(await lastChanged()).toBe(LATER - 60_000);
+});
+
+test('[GROUPS-175.3] [SYNC-440.1] a repayment another phone moved to the trash, applied by this build and not seen yet, keeps the dot on Group actions through the syncs that start after', async () => {
+  // Nothing is set back: the stored repayment is in the trash as its record says, unseen.
+  await storedBesideRecord(null, async () => [
+    await repaid(otherStamp(LATER)),
+    binned(otherStamp(LATER, 1), otherStamp(LATER)),
+  ]);
+  await waitFor(async () =>
+    expect((await storedValues()).map(({ trashed }) => trashed)).toEqual([
+      true,
+    ]),
+  );
+  await showGroup('Brisbane');
+  await waitFor(() => expect(groupMenuBadged('Brisbane')).toBe(true));
+
+  await syncs();
+  goOffline();
+  await syncs();
+
+  await showGroup('Brisbane');
+  expect(groupMenuBadged('Brisbane')).toBe(true);
+  // Seen once Deleted Expenses lists it.
+  await showDeletedExpenses('Brisbane');
+  await expectDeleted([ROW]);
 });
 
 // A repayment whose event would be over 65,536 bytes: only an edited export file brings
