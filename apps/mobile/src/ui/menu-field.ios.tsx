@@ -27,6 +27,7 @@ import {
   menuActionDismissBehavior,
   menuIndicator,
   menuOrder,
+  onDisappear,
   pickerStyle,
   tag,
 } from '@expo/ui/swift-ui/modifiers';
@@ -55,6 +56,7 @@ export function MenuField({
   empty,
   action,
   onSelect,
+  onClose,
 }: MenuFieldProps) {
   const colors = useThemeColors();
   const { fontScale } = useWindowDimensions();
@@ -108,6 +110,7 @@ export function MenuField({
         empty={empty}
         action={action}
         onSelect={onSelect}
+        onClose={onClose}
       />
     </View>
   );
@@ -128,6 +131,7 @@ export function MenuOverlay({
   empty,
   action,
   onSelect,
+  onClose,
   fixedOrder,
 }: Pick<
   MenuFieldProps,
@@ -139,17 +143,20 @@ export function MenuOverlay({
   | 'empty'
   | 'action'
   | 'onSelect'
+  | 'onClose'
 > & {
   accessibilityLabel: string;
   title?: string;
   fixedOrder?: boolean;
 }) {
+  // A menu's options disappear as it closes: the only word a system menu gives of that.
   const toggles = options.map((option) => (
     <Toggle
       key={option.id}
       label={option.name}
       isOn={selected.includes(option.id)}
       onIsOnChange={() => onSelect(option.id)}
+      modifiers={onClose ? [onDisappear(onClose)] : undefined}
     />
   ));
   const picker = (

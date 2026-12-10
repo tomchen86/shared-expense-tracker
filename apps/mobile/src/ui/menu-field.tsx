@@ -35,6 +35,11 @@ export interface MenuFieldProps {
   /** Opens the list as the row appears, on Android: a system menu can't be opened from code. */
   openOnMount?: boolean;
   onSelect: (id: string) => void;
+  /**
+   * Called once the list of a standard row closes: the sheet on Android, and on iOS a menu that
+   * stays open as options are pressed (`multiple`), as its options disappear.
+   */
+  onClose?: () => void;
 }
 
 export { MenuField } from './menu-field.android';

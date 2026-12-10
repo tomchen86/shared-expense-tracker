@@ -147,6 +147,24 @@ export function TrashProvider({ children }: { children: ReactNode }) {
     );
   }
 
+  /** Undo on an expense's notice: on a read-only copy as undoRepayment does (LEDGER-392.1). */
+  async function undoExpense(id: string) {
+    if (await actions.restore(id)) return;
+    const [copy] = await database
+      .all(
+        `SELECT 1 FROM expenses e JOIN sync_groups s ON s.groupId = e.spaceId
+         WHERE e.id = ? AND s.readOnly IS NOT NULL`,
+        [id],
+      )
+      .catch(() => []);
+    if (!copy || !mounted.current) return;
+    clearNotice(id);
+    Alert.alert(
+      'Read-only Copy',
+      "This group is a read-only copy. Its expenses can't be changed.",
+    );
+  }
+
   const actions: TrashActions = {
     move: (expense) => {
       let place: TrashedPlace | undefined;
@@ -171,7 +189,7 @@ export function TrashProvider({ children }: { children: ReactNode }) {
             id: expense.id,
             personal: expense.spaceId === personalSpaceId,
             name: expense.title,
-            undo: () => void actions.restore(expense.id),
+            undo: () => void undoExpense(expense.id),
             shownAt: Date.now(),
             line,
           });

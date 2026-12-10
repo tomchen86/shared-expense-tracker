@@ -55,7 +55,8 @@ const native = requireOptionalNativeModule<{
     height: number,
     dark: boolean,
   ): Promise<string>;
-  canShowPlaces(): boolean;
+  /** Missing from a build whose native module is older than this JavaScript. */
+  canShowPlaces?(): boolean;
   showPlace(latitude: number, longitude: number): Promise<void>;
 }>('MapSearch');
 
@@ -81,12 +82,13 @@ export async function drawMap(picture: MapPicture): Promise<string> {
   return native.draw(latitude, longitude, meters, width, height, dark);
 }
 
-/** Whether this phone can show Apple Maps' card of a place over the app: iOS 18 and later (LEDGER-269.1). */
-export const canShowMapPlaces = (): boolean => native?.canShowPlaces() ?? false;
+/** Whether this phone can show Apple Maps' card of a place over the app: iOS 18 and later (LEDGER-269.2). */
+export const canShowMapPlaces = (): boolean =>
+  native?.canShowPlaces?.() ?? false;
 
 /**
  * Shows Apple Maps' card of `place`, a place the last searchMapPlaces found, over the app, and
- * resolves once it shows. Rejects when it cannot be shown (LEDGER-264.3).
+ * resolves once it shows. Rejects when it cannot be shown (LEDGER-264.4).
  */
 export async function showMapPlace({
   latitude,

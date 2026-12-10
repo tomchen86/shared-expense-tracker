@@ -1,3 +1,4 @@
+import type { SyncStamp } from '@shared-expense/domain';
 import { waitFor } from '@testing-library/react-native';
 import { showGroup } from './group-balances-app';
 import {
@@ -17,6 +18,8 @@ import {
 import { openDetails } from './ledger-expense-list-app';
 import {
   STARBUCKS_101,
+  STARBUCKS_NANJING,
+  STARBUCKS_XINYI,
   TAIPEI_101_ADDRESS,
   addExpenseAt,
   chooseInStoreMenu,
@@ -389,6 +392,100 @@ test('[SYNC-23.5] bases a store changed on the form on the stamp the store had w
   ]);
   expect(await storedStoreOf(dinner.id)).toEqual(NO_STORE_STORED);
   expect((await keptUnits(dinner.id)).store).toEqual({ value: null, stamp });
+});
+
+test('[SYNC-23.5] writes the store when a save changes only its address and location, or only its location, the name staying', async () => {
+  await startShared();
+  await addDinnerAt(STARBUCKS_XINYI);
+  const dinner = await expenseTitled('Dinner');
+  // The same Starbucks a little way off: only its location differs.
+  const moved = {
+    ...STARBUCKS_NANJING,
+    latitude: 25.0525,
+    longitude: 121.5447,
+  };
+
+  const events = await eventsOf(async () => {
+    await editWith(dinner.id, () => chooseStore(STARBUCKS_NANJING));
+    await editWith(dinner.id, () => chooseStore(moved));
+  });
+
+  expect(events.map(unitsOf)).toEqual([['store'], ['store']]);
+  expect(unitsIn(events[0]).store).toEqual({
+    value: STARBUCKS_NANJING,
+    base: stamped(0),
+  });
+  expect(unitsIn(events[1]).store).toEqual({ value: moved, base: stamped(1) });
+  expect(await storedStoreOf(dinner.id)).toEqual(moved);
+});
+
+// SYNC-23.5 and SYNC-411.1: a save of an expense that keeps a stamp for its store
+
+/**
+ * The expense's row holds `store` and keeps the stamp `kept` for it, while its record stays
+ * as it is: what the app that did not sync stores left of a store chosen on this phone,
+ * written with SQL, since this app writes every store it saves into an event.
+ */
+async function heldOnlyHere(
+  id: string,
+  store: typeof STARBUCKS | typeof STALL,
+  kept: SyncStamp,
+) {
+  await appDatabase().run(
+    'UPDATE expenses SET storeName = ?, storeAddress = ?, storeLatitude = ?, storeLongitude = ?, storeStamp = ? WHERE id = ?',
+    [
+      store.name,
+      store.address,
+      store.latitude,
+      store.longitude,
+      JSON.stringify(kept),
+      id,
+    ],
+  );
+}
+
+/** The stamp the expense keeps for its store, as its row holds it, or null when it keeps none. */
+async function keptStampOf(id: string) {
+  const [row] = await appDatabase().all<{ storeStamp: string | null }>(
+    'SELECT storeStamp FROM expenses WHERE id = ?',
+    [id],
+  );
+  return row.storeStamp;
+}
+
+test('[SYNC-23.5] [SYNC-411.1] judges whether a save changed the store of an expense that keeps a stamp by the store the form opened with, not by the store unit of its record', async () => {
+  await startShared();
+  await addDinnerAt(undefined);
+  const dinner = await expenseTitled('Dinner');
+  await receive(
+    await groupId('Brisbane'),
+    changed('expense', dinner.id, at(T120), { store: STARBUCKS }),
+  );
+  // The app that did not sync stores chose Night market stall and kept that save's stamp;
+  // the store another phone sent stayed in the record only.
+  const kept = stamped(3);
+  await heldOnlyHere(dinner.id, STALL, kept);
+
+  const titleOnly = await eventsOf(() =>
+    editWith(dinner.id, () => fillForm({ title: 'Supper' })),
+  );
+
+  expect(titleOnly.map(unitsOf)).toEqual([['title']]);
+  expect(await storedStoreOf(dinner.id)).toEqual(STALL);
+  expect(await keptStampOf(dinner.id)).toBe(JSON.stringify(kept));
+
+  // The store the record holds, which is not the one the form opened with.
+  const toRecords = await eventsOf(() =>
+    editWith(dinner.id, () => chooseStore(STARBUCKS_101)),
+  );
+
+  expect(toRecords.map(unitsOf)).toEqual([['store']]);
+  expect(unitsIn(toRecords[0]).store).toEqual({
+    value: STARBUCKS,
+    base: at(T120),
+  });
+  expect(await storedStoreOf(dinner.id)).toEqual(STARBUCKS);
+  expect(await keptStampOf(dinner.id)).toBeNull();
 });
 
 // SYNC-410.1: the stores a group has when it becomes a shared ledger

@@ -1037,7 +1037,7 @@ WHILE 本機資料裡沒有支出清單可列的支出，the mobile app SHALL �
 
 ### Requirement: LEDGER-33.5 卡片的內容
 
-The mobile app SHALL 讓每張卡片是一個按鈕，最左邊是分類的 emoji（CATEGORIES-63.2），emoji 的右邊上面一行是支出的標題和右邊的卡片金額，下面一行是分類現在顏色的圓點，後面接分類現在的名稱，分類已封存時是「<分類現在的名稱> (Archived)」，不顯示日期（LEDGER-102.1）、付款人和備註；emoji 沒有底色；iOS 上它的字級是 24 pt 乘上手機文字大小的倍數，最多 48 pt；Android 上它是 24 sp 的字，和卡片上其他的字一樣由系統跟著手機的字型大小放大，最多 48 dp，Android 14 起系統放大大字的比例比小字少，所以不是 24 乘上倍數；圓點是直徑 12 pt 的圓，不跟著文字大小變，填滿分類現在的顏色，分類已封存時和沒封存時一樣，卡片上沒有別的分類顏色；螢幕閱讀器把卡片讀成一個按鈕，依序讀出標題、卡片金額、卡片上分類的名稱和日期，不讀 emoji 和圓點。個人支出的卡片金額是它的全額。
+The mobile app SHALL 讓每張卡片是一個按鈕，最左邊是分類的 emoji（CATEGORIES-63.3），emoji 的右邊上面一行是支出的標題和右邊的卡片金額，下面一行是分類現在顏色的圓點，後面接分類現在的名稱，分類已封存時是「<分類現在的名稱> (Archived)」，不顯示日期（LEDGER-102.1）、付款人和備註；emoji 沒有底色；iOS 上它的字級是 24 pt 乘上手機文字大小的倍數，最多 48 pt；Android 上它是 24 sp 的字，和卡片上其他的字一樣由系統跟著手機的字型大小放大，最多 48 dp，Android 14 起系統放大大字的比例比小字少，所以不是 24 乘上倍數；圓點是直徑 12 pt 的圓，不跟著文字大小變，填滿分類現在的顏色，分類已封存時和沒封存時一樣，卡片上沒有別的分類顏色；螢幕閱讀器把卡片讀成一個按鈕，依序讀出標題、卡片金額、卡片上分類的名稱和日期，不讀 emoji 和圓點。個人支出的卡片金額是它的全額。
 
 #### Scenario: 一筆支出
 
@@ -1700,14 +1700,14 @@ The mobile app SHALL 這樣算表單上每位付款人付的金額：只有一�
 - **WHEN** 表單的幣別是 JPY，金額是「1000」，付款人依序是 Casey、Taylor 和 Blake，欄位都空著
 - **THEN** 提示文字依序是「334」、「333」和「333」
 
-### Requirement: LEDGER-251.1 付款人付的金額加起來和表單的金額不一樣時不能存
+### Requirement: LEDGER-251.2 付款人付的金額加起來和表單的金額不一樣時不能存
 
-IF 表單上有兩位以上的付款人、表單的金額是合法的金額、每位付款人的欄位都空著或填了一個金額（LEDGER-249.1），而他們付的金額（LEDGER-250.1）加起來不等於表單的金額，THEN the mobile app SHALL 在最後一個付款人的金額欄位下面、「Split between」上面顯示一句話，加起來比較少時是「The amounts paid are <差額> short.」，比較多時是「The amounts paid are <差額> over.」，差額用表單的幣別和手機地區的貨幣格式（LEDGER-40.2），並停用 Add 或 Save（SHELL-49.1）；加起來相等時沒有這句話。IF 有一位付款人的欄位有文字卻不是填了一個金額，THEN the mobile app SHALL 停用 Add 或 Save，不顯示這句話。
+IF 表單上有兩位以上的付款人、表單的金額是合法的金額、每位付款人的欄位都空著或填了一個金額（LEDGER-249.1），而他們付的金額（LEDGER-250.1）加起來不等於表單的金額，THEN the mobile app SHALL 在最後一個付款人的金額欄位下面、「Split between」上面顯示一句話，加起來比較少時是次要文字的顏色的「The amounts paid are <差額> short.」，比較多時是錯誤的紅色的「The amounts paid are <差額> over.」，差額用表單的幣別和手機地區的貨幣格式（LEDGER-40.2），並停用 Add 或 Save（SHELL-49.1）；加起來相等時沒有這句話。使用者還沒開始填時本來就沒有這句話，和 LEDGER-285.3 一樣：每位付款人的欄位都空著時，空著的人平分表單的金額（LEDGER-250.1），加起來就是表單的金額。IF 有一位付款人的欄位有文字卻不是填了一個金額，THEN the mobile app SHALL 停用 Add 或 Save，不顯示這句話。
 
 #### Scenario: 加起來比較少
 
 - **WHEN** 金額是「100.01」、標題是「Dinner」，選了 Brisbane 和 Blake 分攤，付款人是 Taylor 和 Casey，「Taylor (You) paid」填「40」，「Casey paid」填「55」
-- **THEN** 「Casey paid」下面是「The amounts paid are $5.01 short.」，Add 停用
+- **THEN** 「Casey paid」下面是次要文字顏色的「The amounts paid are $5.01 short.」，Add 停用
 
 #### Scenario: 補上之後
 
@@ -1717,7 +1717,7 @@ IF 表單上有兩位以上的付款人、表單的金額是合法的金額、�
 #### Scenario: 加起來比較多
 
 - **WHEN** 「Taylor (You) paid」填「120」，「Casey paid」空著
-- **THEN** 是「The amounts paid are $19.99 over.」，Add 停用
+- **THEN** 是錯誤的紅色的「The amounts paid are $19.99 over.」，Add 停用
 
 #### Scenario: 還有人空著
 
@@ -1727,12 +1727,12 @@ IF 表單上有兩位以上的付款人、表單的金額是合法的金額、�
 #### Scenario: 都填 0
 
 - **WHEN** 兩個欄位都填「0」
-- **THEN** 是「The amounts paid are $100.01 short.」，Add 停用
+- **THEN** 是次要文字顏色的「The amounts paid are $100.01 short.」，Add 停用
 
 #### Scenario: 改了表單的金額之後對不上
 
 - **WHEN** 「Taylor (You) paid」填「40.01」，「Casey paid」填「60」，再把金額改成「110」
-- **THEN** 兩個欄位仍是「40.01」和「60」，是「The amounts paid are $9.99 short.」，Add 停用
+- **THEN** 兩個欄位仍是「40.01」和「60」，是次要文字顏色的「The amounts paid are $9.99 short.」，Add 停用
 
 #### Scenario: 欄位裡不是金額
 
@@ -1845,21 +1845,26 @@ WHILE 表單的分法是 By percentage，the mobile app SHALL 在「Split」下�
 #### Scenario: 全形數字
 
 - **WHEN** 分攤的人是 Taylor 和 Casey，在「Taylor (You) percentage」填「７０」、「Casey percentage」填「30」
-- **THEN** 百分比是 70 和 30，沒有 LEDGER-285.2 的那句話
+- **THEN** 百分比是 70 和 30，沒有 LEDGER-285.3 的那句話
 
 #### Scenario: 0 的寫法
 
 - **WHEN** 分攤的人是 Taylor 和 Casey，「Taylor (You) percentage」填「100」，「Casey percentage」填「0」或空著
-- **THEN** 兩種都是 100 和 0，沒有 LEDGER-285.2 的那句話
+- **THEN** 兩種都是 100 和 0，沒有 LEDGER-285.3 的那句話
 
-### Requirement: LEDGER-284.4 每位分攤的人的份額
+### Requirement: LEDGER-284.5 每位分攤的人的份額
 
-The mobile app SHALL 這樣算表單上每位分攤的人的份額：分法是 Equally 時，照 LEDGER-6.1 依分攤的順序平分表單的金額；分法是 By percentage 時，照 LEDGER-280.1 依分攤的順序，把表單的金額照每位的百分比（LEDGER-283.2）分；分法是 By amount 時，是他的分攤的金額（LEDGER-291.1）加上他分到的 Left over。Left over 是表單的金額減掉指定的金額的總和，指定的金額在 By amount 時是每位的分攤的金額，By item 時是每個品項的金額（LEDGER-300.1）。By amount 的 Left over 大於 0 時照 Left over 的分法（LEDGER-293.2）分：Shared equally 是照 LEDGER-6.1 依分攤的順序平分給分 Left over 的人（LEDGER-294.1），不分的人分到 0；By percentage 是照 LEDGER-280.1 依分攤的順序，照每位的 Left over 的百分比（LEDGER-295.1）分；In proportion 是照 LEDGER-289.1 依分攤的順序，以每位的分攤的金額為權重分，每位的權重都是 0 時，照 LEDGER-6.1 依分攤的順序平分給每位分攤的人；它是 0 時每位分到的 Left over 都是 0。分法是 By item 時，品項和 Left over 一起只算一次零頭：照 LEDGER-306.1 依分攤的順序，把表單的金額照這幾份分給分攤的人。每個品項是一份，金額是品項的金額，它給的每一位（LEDGER-301.1）權重都是 1，它不給的人從它分到 0，金額是 0 的品項，每位從它分到 0。Left over 大於 0 時，Left over 的分法是 Shared equally 就再一份，金額是 Left over，分 Left over 的人權重都是 1；是 By percentage 就再一份，金額是 Left over，權重是每位的 Left over 的百分比；是 In proportion 就沒有這一份，整筆金額照每位從品項分到的精確份額的比例分出去（LEDGER-306.1 裡每一份的金額加起來比要分的金額少的情況），Left over 也就照這個比例分；品項的金額都是 0 而 Left over 的分法是 In proportion 時，照 LEDGER-6.1 依分攤的順序平分給每位分攤的人。每個品項都給每一位、Left over 也由每一位平分時，By item 的份額和 Equally 一樣。每位的份額加起來等於表單的金額。表單的金額改了，百分比欄位、分攤的金額欄位、品項和 Left over 的百分比欄位裡的文字都不變，份額照新的金額重算。表單沒有分法時（LEDGER-55.5），每位的份額是打開表單時這筆支出存著的分攤。Edit Expense 帶入的分法和數字（LEDGER-55.5）照上面算出的份額和這筆支出存著的分攤不同時，也就是共同帳本收到的分法給不出和它一起收到的分攤時（sync 的 SYNC-391.2），在表單的金額的值、分攤的人和他們的順序、分法、百分比、分攤的金額、品項的個數和每個品項的金額和給誰、Left over 的分法、誰分 Left over 和 Left over 的百分比都和打開表單時帶入的一樣的期間，每位的份額是打開表單時這筆支出存著的分攤，RESULT（LEDGER-286.3）顯示的和存檔存下的（LEDGER-56.8）都是它；其中有一樣不同時，照上面由表單算，都改回帶入的值時又是存著的分攤。所以打開這樣的支出只改標題、付款人或品項的名稱再存檔，它的分攤不變：收到的分攤只在使用者改了金額、分攤的人或分法的數字時才重算（ADR-0058）。表單的金額不是合法的金額、沒有分攤的人，或分法是 By percentage 而百分比加起來不是 100、或有一個百分比欄位有文字卻不是填了一個百分比時，份額算不出來；分法是 By amount 而有一個分攤的金額欄位有文字卻不是填了一個金額、分攤的金額加起來比表單的金額多（LEDGER-292.1），分法是 By item 而有一個品項的金額欄位有文字卻不是填了一個金額、品項的金額加起來比表單的金額多（LEDGER-302.1），或這兩種分法下 Left over 大於 0、它的分法是 By percentage 而 Left over 的百分比加起來不是 100 或有一個 Left over 的百分比欄位有文字卻不是填了一個百分比（LEDGER-296.1）時，也算不出來。
+The mobile app SHALL 這樣算表單上每位分攤的人的份額：分法是 Equally 時，照 LEDGER-6.1 依分攤的順序平分表單的金額；分法是 By percentage 時，照 LEDGER-280.1 依分攤的順序，把表單的金額照每位的百分比（LEDGER-283.2）分；分法是 By amount 時，是他的分攤的金額（LEDGER-291.1）加上他分到的 Left over。Left over 是表單的金額減掉指定的金額的總和，指定的金額在 By amount 時是每位的分攤的金額，By item 時是每個品項的金額（LEDGER-300.1）。By amount 的 Left over 大於 0 時照 Left over 的分法（LEDGER-293.2）分：Shared equally 是照 LEDGER-6.1 依分攤的順序平分給分 Left over 的人（LEDGER-294.1），不分的人分到 0；By percentage 是照 LEDGER-280.1 依分攤的順序，照每位的 Left over 的百分比（LEDGER-295.1）分；In proportion 是照 LEDGER-289.1 依分攤的順序，以每位的分攤的金額為權重分，每位的權重都是 0 時，照 LEDGER-6.1 依分攤的順序平分給每位分攤的人；它是 0 時每位分到的 Left over 都是 0。分法是 By item 時，品項和 Left over 一起只算一次零頭：照 LEDGER-306.1 依分攤的順序，把表單的金額照這幾份分給分攤的人。每個品項是一份，金額是品項的金額，它給的每一位（LEDGER-301.1）權重都是 1，它不給的人從它分到 0，金額是 0 的品項，每位從它分到 0。Left over 大於 0 時，Left over 的分法是 Shared equally 就再一份，金額是 Left over，分 Left over 的人權重都是 1；是 By percentage 就再一份，金額是 Left over，權重是每位的 Left over 的百分比；是 In proportion 就沒有這一份，整筆金額照每位從品項分到的精確份額的比例分出去（LEDGER-306.1 裡每一份的金額加起來比要分的金額少的情況），Left over 也就照這個比例分；品項的金額都是 0 而 Left over 的分法是 In proportion 時，照 LEDGER-6.1 依分攤的順序平分給每位分攤的人。每個品項都給每一位、Left over 也由每一位平分時，By item 的份額和 Equally 一樣。每位的份額加起來等於表單的金額。表單的金額改了，百分比欄位、分攤的金額欄位、品項和 Left over 的百分比欄位裡的文字都不變，份額照新的金額重算。表單沒有分法時（LEDGER-55.5），每位的份額是打開表單時這筆支出存著的分攤。Edit Expense 帶入的分法和數字（LEDGER-55.5）照上面算出的份額和這筆支出存著的分攤不同時，也就是共同帳本收到的分法給不出和它一起收到的分攤時（sync 的 SYNC-391.2），在表單的金額的值、分攤的人和他們的順序、分法，以及存檔會跟著分法存下的數字（LEDGER-287.4）都和打開表單時帶入的一樣的期間，每位的份額是打開表單時這筆支出存著的分攤，RESULT（LEDGER-286.3）顯示的和存檔存下的（LEDGER-56.8）都是它；其中有一樣不同時，照上面由表單算，都改回帶入的值時又是存著的分攤。跟著分法存下的數字和 LEDGER-59.5 比的一樣，只是不看品項的名稱：分法是 By percentage 時是每位的百分比；分法是 By amount 時是每位的分攤的金額，By item 時是存檔會存下的品項的個數和每個的金額和給誰；這兩種分法下再加上存檔會存下的 Left over 的設定，也就是 Left over 的分法，它是 Shared equally 時誰分 Left over，是 By percentage 時每位的 Left over 的百分比。存檔不存的都不算：沒選中的分法的欄位裡留著的文字和品項，加了而沒有名稱、金額是 0 的品項，Left over 那一列不顯示時留著的 Left over 的設定，和 Left over 沒選中的分法留著的人和百分比。所以打開這樣的支出只改標題、付款人或品項的名稱再存檔，它的分攤不變：收到的分攤只在使用者改了金額、分攤的人或分法的數字時才重算（ADR-0058）。只有一種改名稱的例外：清掉一個金額是 0 的品項的名稱，或替一個沒有名稱、金額是 0 的品項取名，會讓存檔少存或多存一個品項，存下的品項的個數就和帶入的不同，份額照上面由表單算。表單的金額不是合法的金額、沒有分攤的人，或分法是 By percentage 而百分比加起來不是 100、或有一個百分比欄位有文字卻不是填了一個百分比時，份額算不出來；分法是 By amount 而有一個分攤的金額欄位有文字卻不是填了一個金額、分攤的金額加起來比表單的金額多（LEDGER-292.1），分法是 By item 而有一個品項的金額欄位有文字卻不是填了一個金額、品項的金額加起來比表單的金額多（LEDGER-302.1），或這兩種分法下 Left over 大於 0、它的分法是 By percentage 而 Left over 的百分比加起來不是 100 或有一個 Left over 的百分比欄位有文字卻不是填了一個百分比（LEDGER-296.2）時，也算不出來。
 
 #### Scenario: 收到的分法給不出收到的分攤
 
 - **WHEN** Brisbane 是共同帳本，Lunch 是 30.00 USD、Casey 付款，存著的分攤依序是 Taylor 1000、Casey 2000，它的金額那一組帶著 By percentage、Taylor 50、Casey 50 的分法；打開 Lunch 的 Edit Expense
 - **THEN** 是「Split, By percentage」，欄位是「50」和「50」，RESULT 裡的份額依序是「$10.00」和「$20.00」；只把標題改成「Brunch」按 Save，存著的分攤仍依序是 1000 和 2000，寫出的事件只帶標題
+
+#### Scenario: Left over 那一列不顯示時留著的設定
+
+- **WHEN** 同樣的 Lunch，金額那一組帶著的是 By amount、Taylor 20.00、Casey 10.00、Left over Shared equally，存著的分攤依序是 Taylor 1000、Casey 2000；在它的 Edit Expense 把金額改成「40」，把 Left over 的分法選成 In proportion，再把金額改回「30.00」
+- **THEN** 沒有 Left over 那一列，RESULT 裡的份額依序是「$10.00」和「$20.00」；只把標題改成「Brunch」按 Save，存著的分攤仍依序是 1000 和 2000
 
 #### Scenario: 改了百分比才重算
 
@@ -1870,6 +1875,21 @@ The mobile app SHALL 這樣算表單上每位分攤的人的份額：分法是 E
 
 - **WHEN** 在同一筆 Lunch 的 Edit Expense 只把金額改成「40」按 Save
 - **THEN** RESULT 裡的份額依序是「$20.00」和「$20.00」，存下的分攤依序是 2000 和 2000
+
+#### Scenario: 存檔不存的改變不重算
+
+- **WHEN** 在同一筆 Lunch 的 Edit Expense 把分法選成 By amount，在 Taylor 的欄位填「10」，再選回 By percentage；之後把分法選成 By item，按「Add Item」，再選回 By percentage
+- **THEN** 份額每一步之後都依序是「$10.00」和「$20.00」；只把標題改成「Brunch」按 Save，存著的分攤仍依序是 1000 和 2000
+
+#### Scenario: 加了空的品項
+
+- **WHEN** Lunch 的金額那一組帶著 By item、只有一個給每一位的 30.00 的「Pizza」，存著的分攤依序是 Taylor 1000、Casey 2000；打開 Lunch 的 Edit Expense，按「Add Item」，新的品項空著
+- **THEN** RESULT 裡的份額依序是「$10.00」和「$20.00」，Save 停用；在新的品項的名稱欄位填「Wine」之後，存檔會存下這個品項，份額依序是「$15.00」和「$15.00」
+
+#### Scenario: 換過又換回的 Left over 的分法
+
+- **WHEN** Lunch 的金額那一組帶著 By amount、給 Taylor 的 10.00、剩下的由每一位平分，存著的分攤依序是 Taylor 1000、Casey 2000；打開 Lunch 的 Edit Expense，把 Left over 的分法選成 By percentage、填「50」和「50」，再選回 Shared equally
+- **THEN** 選了 By percentage、填好之後份額依序是「$20.00」和「$10.00」；選回 Shared equally 之後又是「$10.00」和「$20.00」
 
 #### Scenario: Equally
 
@@ -2051,19 +2071,29 @@ The mobile app SHALL 這樣算表單上每位分攤的人的份額：分法是 E
 - **WHEN** 在同一筆 Dinner 的 Edit Expense，把分法選成 By item
 - **THEN** 沒有品項，是「Left over $100.01, Shared equally」，份額依序是「$50.01」和「$50.00」，Save 可以按
 
-### Requirement: LEDGER-285.2 百分比加起來不是 100 時不能存
+### Requirement: LEDGER-285.3 百分比加起來不是 100 時不能存
 
-IF 表單的分法是 By percentage、有分攤的人、每個百分比欄位都空著或填了一個百分比（LEDGER-283.2），而百分比加起來不是 100，THEN the mobile app SHALL 在最後一個百分比欄位下面顯示「The percentages add up to <總和>%, not 100%.」，並停用 Add 或 Save（SHELL-49.1）；加起來是 100 時沒有這句話，表單的金額有沒有填都一樣。IF 表單的分法是 By percentage，而有一個百分比欄位有文字卻不是填了一個百分比，THEN the mobile app SHALL 停用 Add 或 Save，不顯示這句話。分法不是 By percentage 時，百分比欄位裡留著的文字不管是什麼，都不因此顯示這句話，也不因此停用 Add 或 Save；分法是 By amount 時 Left over 的百分比欄位自己的這句話見 LEDGER-296.1。
+IF 表單的分法是 By percentage、有分攤的人、每個百分比欄位都空著或填了一個百分比（LEDGER-283.2），而百分比加起來不是 100，THEN the mobile app SHALL 停用 Add 或 Save（SHELL-49.1），並在最後一個百分比欄位下面顯示「The percentages add up to <總和>%, not 100%.」：加起來比 100 少時這句話是次要文字的顏色，比 100 多時是錯誤的紅色。使用者還沒開始填時沒有這句話，Add 或 Save 照樣停用：每個百分比欄位都空著，而且從打開表單，或從 LEDGER-50.5 最後一次丟掉百分比欄位的文字（換了群組，或關掉「Split with others」）之後，使用者還沒改過任何一個百分比欄位的文字時，就是還沒開始填；Edit Expense 帶入的百分比讓欄位不是都空著，所以是開始填了。開始填了之後，就算又清空每一個欄位、改過文字的欄位跟著它的分攤的人被拿掉（LEDGER-283.2），或 Edit Expense 帶入百分比的欄位全都跟著它們的分攤的人被拿掉、只剩後來選的分攤的人的空欄位，仍是開始填了，照上面顯示「The percentages add up to 0%, not 100%.」這樣的句子。加起來是 100 時沒有這句話，表單的金額有沒有填都一樣。IF 表單的分法是 By percentage，而有一個百分比欄位有文字卻不是填了一個百分比，THEN the mobile app SHALL 停用 Add 或 Save，不顯示這句話。分法不是 By percentage 時，百分比欄位裡留著的文字不管是什麼，都不因此顯示這句話，也不因此停用 Add 或 Save；分法是 By amount 時 Left over 的百分比欄位自己的這句話見 LEDGER-296.2。
 
 #### Scenario: 剛選 By percentage
 
 - **WHEN** 金額是「100.01」、標題是「Dinner」，選了 Brisbane，分攤的人是 Taylor 和 Casey，把分法選成 By percentage
-- **THEN** 「Casey percentage」下面是「The percentages add up to 0%, not 100%.」，Add 停用
+- **THEN** 沒有這句話，Add 停用
+
+#### Scenario: 開始填了
+
+- **WHEN** 「Taylor (You) percentage」填「70」
+- **THEN** 「Casey percentage」下面是次要文字顏色的「The percentages add up to 70%, not 100%.」，Add 停用
+
+#### Scenario: 填了又清空
+
+- **WHEN** 「Taylor (You) percentage」填「70」，再把它清空
+- **THEN** 是次要文字顏色的「The percentages add up to 0%, not 100%.」，Add 停用
 
 #### Scenario: 加起來比較少
 
 - **WHEN** 「Taylor (You) percentage」填「70」，「Casey percentage」填「20」
-- **THEN** 是「The percentages add up to 90%, not 100%.」，Add 停用
+- **THEN** 是次要文字顏色的「The percentages add up to 90%, not 100%.」，Add 停用
 
 #### Scenario: 補上之後
 
@@ -2073,7 +2103,7 @@ IF 表單的分法是 By percentage、有分攤的人、每個百分比欄位都
 #### Scenario: 加起來比較多
 
 - **WHEN** 把「Casey percentage」改成「40」；或把它清空、「Taylor (You) percentage」改成「150」
-- **THEN** 分別是「The percentages add up to 110%, not 100%.」和「The percentages add up to 150%, not 100%.」，Add 停用
+- **THEN** 分別是「The percentages add up to 110%, not 100%.」和「The percentages add up to 150%, not 100%.」，都是錯誤的紅色，Add 停用
 
 #### Scenario: 欄位裡不是百分比
 
@@ -2088,7 +2118,27 @@ IF 表單的分法是 By percentage、有分攤的人、每個百分比欄位都
 #### Scenario: 拿掉一位分攤的人
 
 - **WHEN** 填了「70」和「30」之後，在 Split Between 拿掉 Casey
-- **THEN** 「Taylor (You) percentage」下面是「The percentages add up to 70%, not 100%.」，Add 停用
+- **THEN** 「Taylor (You) percentage」下面是次要文字顏色的「The percentages add up to 70%, not 100%.」，Add 停用
+
+#### Scenario: 開始填之前多一位分攤的人
+
+- **WHEN** 剛把分法選成 By percentage、還沒填，在 Split Between 選 Blake
+- **THEN** 仍沒有這句話，Add 停用
+
+#### Scenario: 填了的人被拿掉
+
+- **WHEN** 只在「Casey percentage」填「30」，在 Split Between 拿掉 Casey
+- **THEN** 「Taylor (You) percentage」是空的，下面是次要文字顏色的「The percentages add up to 0%, not 100%.」，Add 停用
+
+#### Scenario: 換了群組之後
+
+- **WHEN** Tokyo 有 Taylor 和 Casey；在 Brisbane 把分法選成 By percentage、在「Taylor (You) percentage」填「100」之後，改選 Tokyo，再把分法選成 By percentage
+- **THEN** 兩個百分比欄位都是空的，沒有這句話，Add 停用
+
+#### Scenario: 關掉開關再打開之後
+
+- **WHEN** 在 Brisbane 把分法選成 By percentage、在「Taylor (You) percentage」填「100」之後，關掉開關再打開，選 Brisbane，再把分法選成 By percentage
+- **THEN** 百分比欄位都是空的，沒有這句話，Add 停用
 
 #### Scenario: 沒有分攤的人
 
@@ -2103,7 +2153,22 @@ IF 表單的分法是 By percentage、有分攤的人、每個百分比欄位都
 #### Scenario: Edit Expense
 
 - **WHEN** 在存成 By percentage、Taylor 70、Casey 30 的 Dinner 的 Edit Expense，把「Casey percentage」改成「20」
-- **THEN** 是「The percentages add up to 90%, not 100%.」，Save 停用
+- **THEN** 是次要文字顏色的「The percentages add up to 90%, not 100%.」，Save 停用
+
+#### Scenario: Edit Expense 裡帶入的百分比
+
+- **WHEN** 在同一筆 Dinner 的 Edit Expense，沒有改任何百分比欄位，在 Split Between 拿掉 Casey
+- **THEN** 欄位裡有帶入的「70」，不是還沒開始填：是次要文字顏色的「The percentages add up to 70%, not 100%.」，Save 停用
+
+#### Scenario: Edit Expense 帶入的百分比都被拿掉
+
+- **WHEN** 在同一筆 Dinner 的 Edit Expense，沒有改任何百分比欄位，在 Split Between 選 Blake，再拿掉 Taylor 和 Casey
+- **THEN** 只有空的「Blake percentage」，下面是次要文字顏色的「The percentages add up to 0%, not 100%.」，Save 停用
+
+#### Scenario: Edit Expense 裡第一次選 By percentage
+
+- **WHEN** 在存成 Equally 的 Dinner 的 Edit Expense，把分法選成 By percentage
+- **THEN** 沒有這句話，Save 停用
 
 ### Requirement: LEDGER-291.1 By amount 時每位分攤的人一個分攤的金額欄位
 
@@ -2269,7 +2334,7 @@ WHILE 表單的分法是 By item，the mobile app SHALL 在「Split」下面依�
 
 ### Requirement: LEDGER-301.1 選一個品項給誰
 
-WHILE 表單的分法是 By item，the mobile app SHALL 在每個品項的欄位下面放一個名稱是「For, <這個品項給的人>」的按鈕：它給每一位分攤的人時是「Everyone」，其他時候給一位是他的名稱，給兩位是兩位的名稱，依分攤的順序以「 and 」連接，給三位以上是「<人數> people」；名稱照 LEDGER-48.3 的寫法，前成員是他存著的名稱。WHEN 使用者按它，the mobile app SHALL 打開這個品項的 Who Shares It? 清單，依分攤的順序列出每位分攤的人，名稱同 LEDGER-48.3，這個品項給的人標示為已選取；按一位它給的人就把他拿掉，按一位它沒給的人就也給他，兩種情況清單都不關閉；拿掉的是它唯一給的那一位時，變回給每一位分攤的人：一個人都沒選，等於每一位。關閉清單就回到表單。一個品項由它給的人平分（LEDGER-284.4），品項裡不分百分比。一位成員成為分攤的人時，這時給每一位分攤的人的品項也給他，其他的品項不給他；拿掉一位分攤的人，每個品項就都不再給他，之後再選他，他和新成為分攤的人一樣；拿掉之後，一個品項沒有給剩下的任何一位分攤的人時，變回給每一位。分法不是 By item 時品項給誰也照這些規則跟著分攤的人變（LEDGER-282.3）。
+WHILE 表單的分法是 By item，the mobile app SHALL 在每個品項的欄位下面放一個名稱是「For, <這個品項給的人>」的按鈕：它給每一位分攤的人時是「Everyone」，其他時候給一位是他的名稱，給兩位是兩位的名稱，依分攤的順序以「 and 」連接，給三位以上是「<人數> people」；名稱照 LEDGER-48.3 的寫法，前成員是他存著的名稱。WHEN 使用者按它，the mobile app SHALL 打開這個品項的 Who Shares It? 清單，依分攤的順序列出每位分攤的人，名稱同 LEDGER-48.3，這個品項給的人標示為已選取；按一位它給的人就把他拿掉，按一位它沒給的人就也給他，兩種情況清單都不關閉；拿掉的是它唯一給的那一位時，變回給每一位分攤的人：一個人都沒選，等於每一位。關閉清單就回到表單。一個品項由它給的人平分（LEDGER-284.5），品項裡不分百分比。一位成員成為分攤的人時，這時給每一位分攤的人的品項也給他，其他的品項不給他；拿掉一位分攤的人，每個品項就都不再給他，之後再選他，他和新成為分攤的人一樣；拿掉之後，一個品項沒有給剩下的任何一位分攤的人時，變回給每一位。分法不是 By item 時品項給誰也照這些規則跟著分攤的人變（LEDGER-282.3）。
 
 #### Scenario: 預設是每一位
 
@@ -2397,7 +2462,7 @@ WHILE 表單的分法是 By item 而表單上有 100 個品項，the mobile app 
 #### Scenario: 存下 100 個
 
 - **WHEN** 金額是「100.01」，Taylor 付款，分攤的順序是 Taylor、Casey、Blake，100 個品項的金額都是「1」，都沒有名稱，都給每一位，按 Add；再打開這筆支出的明細和 Edit Expense
-- **THEN** 分攤依序是 Taylor 3334、Casey 3334、Blake 3333，和 Equally 平分 100.01 一樣：零頭不是每個品項各自算（LEDGER-284.4）；明細列出「Item 1」到「Item 100」和「Left over $0.01」；Edit Expense 有 100 個品項，沒有「Add Item」
+- **THEN** 分攤依序是 Taylor 3334、Casey 3334、Blake 3333，和 Equally 平分 100.01 一樣：零頭不是每個品項各自算（LEDGER-284.5）；明細列出「Item 1」到「Item 100」和「Left over $0.01」；Edit Expense 有 100 個品項，沒有「Add Item」
 
 ### Requirement: LEDGER-293.2 Left over 那一列和它的分法
 
@@ -2556,24 +2621,39 @@ WHILE Left over 那一列顯示著（LEDGER-293.2），而 Left over 的分法�
 - **WHEN** 三個欄位依序填了「50」、「30」和「20」，把 Left over 的分法選成 Shared equally，再選回 By percentage
 - **THEN** 三個欄位仍是「50」、「30」和「20」
 
-### Requirement: LEDGER-296.1 Left over 的百分比加起來不是 100 時不能存
+### Requirement: LEDGER-296.2 Left over 的百分比加起來不是 100 時不能存
 
-IF Left over 那一列顯示著（LEDGER-293.2）、Left over 的分法是 By percentage、每個 Left over 的百分比欄位都空著或填了一個百分比（LEDGER-295.1），而這些百分比加起來不是 100，THEN the mobile app SHALL 在最後一個 Left over 的百分比欄位下面顯示「The percentages add up to <總和>%, not 100%.」，並停用 Add 或 Save（SHELL-49.1）；加起來是 100 時沒有這句話。IF Left over 那一列顯示著、Left over 的分法是 By percentage，而有一個 Left over 的百分比欄位有文字卻不是填了一個百分比，THEN the mobile app SHALL 停用 Add 或 Save，不顯示這句話。其他時候，Left over 的百分比欄位裡留著的文字不管是什麼，都沒有這句話，也不因此停用 Add 或 Save：Left over 那一列不顯示時，和 Left over 的分法不是 By percentage 時。
+IF Left over 那一列顯示著（LEDGER-293.2）、Left over 的分法是 By percentage、每個 Left over 的百分比欄位都空著或填了一個百分比（LEDGER-295.1），而這些百分比加起來不是 100，THEN the mobile app SHALL 停用 Add 或 Save（SHELL-49.1），並在最後一個 Left over 的百分比欄位下面顯示「The percentages add up to <總和>%, not 100%.」：加起來比 100 少時這句話是次要文字的顏色，比 100 多時是錯誤的紅色。使用者還沒開始填時沒有這句話，Add 或 Save 照樣停用：每個 Left over 的百分比欄位都空著，而且從打開表單，或從 LEDGER-50.5 最後一次丟掉 Left over 的百分比欄位的文字之後，使用者還沒改過任何一個 Left over 的百分比欄位的文字時，就是還沒開始填；Edit Expense 帶入的 Left over 的百分比讓欄位不是都空著，所以是開始填了；開始填了之後又清空、改過文字的欄位跟著它的分攤的人被拿掉，或 Edit Expense 帶入 Left over 的百分比的欄位全都跟著它們的分攤的人被拿掉，仍是開始填了，都和 LEDGER-285.3 一樣。Left over 的百分比欄位和 By percentage 的百分比欄位（LEDGER-283.2）各自算有沒有開始填：只在其中一種改過文字，另一種仍是還沒開始填。Left over 的設定是 By amount 和 By item 共用的（LEDGER-282.3），在一種分法下開始填了，換到另一種也是開始填了。加起來是 100 時沒有這句話。IF Left over 那一列顯示著、Left over 的分法是 By percentage，而有一個 Left over 的百分比欄位有文字卻不是填了一個百分比，THEN the mobile app SHALL 停用 Add 或 Save，不顯示這句話。其他時候，Left over 的百分比欄位裡留著的文字不管是什麼，都沒有這句話，也不因此停用 Add 或 Save：Left over 那一列不顯示時，和 Left over 的分法不是 By percentage 時。
 
 #### Scenario: 剛選 By percentage
 
 - **WHEN** 金額是「100.01」、標題是「Dinner」，選了 Brisbane，分攤的人是 Taylor 和 Casey，把分法選成 By amount，在「Taylor (You) amount」填「20」，把 Left over 的分法選成 By percentage
-- **THEN** 「Casey percentage of left over」下面是「The percentages add up to 0%, not 100%.」，Add 停用
+- **THEN** 沒有這句話，Add 停用
+
+#### Scenario: 開始填了
+
+- **WHEN** 在 Taylor 的 Left over 的百分比欄位填「70」
+- **THEN** 「Casey percentage of left over」下面是次要文字顏色的「The percentages add up to 70%, not 100%.」，Add 停用
 
 #### Scenario: 加起來比較少
 
 - **WHEN** 在 Taylor 的 Left over 的百分比欄位填「70」，Casey 的填「20」
-- **THEN** 是「The percentages add up to 90%, not 100%.」，Add 停用
+- **THEN** 是次要文字顏色的「The percentages add up to 90%, not 100%.」，Add 停用
+
+#### Scenario: 加起來比較多
+
+- **WHEN** 在 Taylor 的 Left over 的百分比欄位填「70」，Casey 的填「40」
+- **THEN** 是錯誤的紅色的「The percentages add up to 110%, not 100%.」，Add 停用
 
 #### Scenario: 補上之後
 
 - **WHEN** 把 Casey 的改成「30」
 - **THEN** 沒有這句話，Add 可以按
+
+#### Scenario: 填了的人被拿掉
+
+- **WHEN** 只在 Casey 的 Left over 的百分比欄位填「30」，在 Split Between 拿掉 Casey
+- **THEN** Taylor 的 Left over 的百分比欄位是空的，下面是次要文字顏色的「The percentages add up to 0%, not 100%.」，Add 停用
 
 #### Scenario: 欄位裡不是百分比
 
@@ -2593,11 +2673,36 @@ IF Left over 那一列顯示著（LEDGER-293.2）、Left over 的分法是 By pe
 #### Scenario: By item
 
 - **WHEN** 金額是「100.01」、標題是「Dinner」，選了 Brisbane，分攤的人是 Taylor 和 Casey，把分法選成 By item，加一個金額是「20」的品項，把 Left over 的分法選成 By percentage，Taylor 的 Left over 的百分比填「70」、Casey 的填「20」；再加一個金額是「80.01」的品項
-- **THEN** 先是「The percentages add up to 90%, not 100%.」，Add 停用；加了第二個品項之後沒有 Left over 那一列、它的百分比欄位和這句話，Add 可以按
+- **THEN** 先是次要文字顏色的「The percentages add up to 90%, not 100%.」，Add 停用；加了第二個品項之後沒有 Left over 那一列、它的百分比欄位和這句話，Add 可以按
+
+#### Scenario: 在 By amount 開始填了，再換成 By item
+
+- **WHEN** 分法是 By amount、「Taylor (You) amount」是「20」、Left over 的分法是 By percentage，在 Taylor 的 Left over 的百分比欄位填「70」再清空，把分法選成 By item，加一個金額是「20」的品項
+- **THEN** 是次要文字顏色的「The percentages add up to 0%, not 100%.」，Add 停用
+
+#### Scenario: 只在 By percentage 填過
+
+- **WHEN** 把分法選成 By percentage、在「Taylor (You) percentage」填「70」，再把分法選成 By amount、在「Taylor (You) amount」填「20」，把 Left over 的分法選成 By percentage
+- **THEN** 沒有這句話，Add 停用
+
+#### Scenario: 換了群組之後
+
+- **WHEN** Tokyo 有 Taylor 和 Casey；在 Brisbane 把分法選成 By amount、在「Taylor (You) amount」填「20」、把 Left over 的分法選成 By percentage 並在 Taylor 的 Left over 的百分比欄位填「70」之後，改選 Tokyo，再把分法選成 By amount、在「Taylor (You) amount」填「20」，把 Left over 的分法選成 By percentage
+- **THEN** 兩個 Left over 的百分比欄位都是空的，沒有這句話，Add 停用
+
+#### Scenario: Edit Expense 裡帶入的 Left over 的百分比
+
+- **WHEN** 存成 By amount、Taylor 20、Casey 空著、Left over 的分法是 By percentage、Taylor 70、Casey 30 的 Dinner，在它的 Edit Expense 沒有改任何 Left over 的百分比欄位，在 Split Between 拿掉 Casey
+- **THEN** 是次要文字顏色的「The percentages add up to 70%, not 100%.」，Save 停用
+
+#### Scenario: Edit Expense 帶入的 Left over 的百分比都被拿掉
+
+- **WHEN** 在同一筆 Dinner 的 Edit Expense，沒有改任何 Left over 的百分比欄位，在 Split Between 選 Blake，再拿掉 Taylor 和 Casey
+- **THEN** 只有 Blake 的空的 Left over 的百分比欄位，下面是次要文字顏色的「The percentages add up to 0%, not 100%.」，Save 停用
 
 ### Requirement: LEDGER-286.3 表單最下面的 RESULT 區塊
 
-WHILE「Split with others」開著並選了群組，每位付款人付的金額（LEDGER-250.1）都算得出來、加起來等於表單的金額，每位分攤的人的份額（LEDGER-284.4）也算得出來，the mobile app SHALL 在表單的最下面顯示標題是「RESULT」的區塊，它在「Split」和「Split」下面每一種分法的欄位和按鈕的下面：百分比欄位（LEDGER-283.2），或分攤的金額欄位（LEDGER-291.1）、品項和「Add Item」（LEDGER-300.1 到 LEDGER-303.1），以及 Left over 那一列和它下面的「Between」或 Left over 的百分比欄位（LEDGER-293.2 到 LEDGER-296.1）：依分攤的順序每位分攤的人一列，再依付款人的順序，每位不分攤而付的金額不是 0 的付款人一列；每一列依序是他的名稱（LEDGER-48.3 的寫法，前成員是他存著的名稱）、他的份額（不分攤的人是 0），用表單的幣別和手機地區的貨幣格式（LEDGER-40.2），以及他付的金額減他的份額的結果：大於 0 時是「Is Owed <差額>」，小於 0 時是「Owes <差額的絕對值>」，等於 0 時是「Settled up」，和 Balances 的寫法一樣（GROUPS-71.3），差額的格式和份額一樣；不是付款人的人，付的金額是 0。其他時候表單上沒有這個區塊。
+WHILE「Split with others」開著並選了群組，每位付款人付的金額（LEDGER-250.1）都算得出來、加起來等於表單的金額，每位分攤的人的份額（LEDGER-284.5）也算得出來，the mobile app SHALL 在表單的最下面顯示標題是「RESULT」的區塊，它在「Split」和「Split」下面每一種分法的欄位和按鈕的下面：百分比欄位（LEDGER-283.2），或分攤的金額欄位（LEDGER-291.1）、品項和「Add Item」（LEDGER-300.1 到 LEDGER-303.1），以及 Left over 那一列和它下面的「Between」或 Left over 的百分比欄位（LEDGER-293.2 到 LEDGER-296.2）：依分攤的順序每位分攤的人一列，再依付款人的順序，每位不分攤而付的金額不是 0 的付款人一列；每一列依序是他的名稱（LEDGER-48.3 的寫法，前成員是他存著的名稱）、他的份額（不分攤的人是 0），用表單的幣別和手機地區的貨幣格式（LEDGER-40.2），以及他付的金額減他的份額的結果：大於 0 時是「Is Owed <差額>」，小於 0 時是「Owes <差額的絕對值>」，等於 0 時是「Settled up」，和 Balances 的寫法一樣（GROUPS-71.3），差額的格式和份額一樣；不是付款人的人，付的金額是 0。其他時候表單上沒有這個區塊。
 
 #### Scenario: 一位付款人，平分
 
@@ -2646,7 +2751,7 @@ WHILE「Split with others」開著並選了群組，每位付款人付的金額�
 
 #### Scenario: 算不出來時
 
-- **WHEN** 金額是空的；或沒有付款人；或沒有分攤的人；或付款人付的金額加起來和表單的金額不一樣（LEDGER-251.1）；或分法是 By percentage 而百分比加起來是 90
+- **WHEN** 金額是空的；或沒有付款人；或沒有分攤的人；或付款人付的金額加起來和表單的金額不一樣（LEDGER-251.2）；或分法是 By percentage 而百分比加起來是 90
 - **THEN** 每一種表單上都沒有「RESULT」
 
 #### Scenario: 個人支出
@@ -2817,7 +2922,7 @@ WHILE「Split with others」開著，卻還沒選群組、沒有任何一位付�
 
 ### Requirement: LEDGER-54.3 按 Add 存下群組支出
 
-WHEN 使用者在「Split with others」開著的 New Expense 按 Add，the mobile app SHALL 存下一筆屬於選的群組的新支出並關閉表單：標題、備註、金額、幣別、分類和日期照 LEDGER-21.2 的規則，付款是每位付款人付的金額（LEDGER-250.1），依付款人的順序，付 0 的付款人不記在付款裡，分攤是每位分攤的人的份額（LEDGER-284.4），依分攤的順序，份額是 0 的人也記，都記在他們的成員 ID 下，並存下表單的分法（LEDGER-287.4）；儲存完成前再按 Add 也只存一筆。
+WHEN 使用者在「Split with others」開著的 New Expense 按 Add，the mobile app SHALL 存下一筆屬於選的群組的新支出並關閉表單：標題、備註、金額、幣別、分類和日期照 LEDGER-21.2 的規則，付款是每位付款人付的金額（LEDGER-250.1），依付款人的順序，付 0 的付款人不記在付款裡，分攤是每位分攤的人的份額（LEDGER-284.5），依分攤的順序，份額是 0 的人也記，都記在他們的成員 ID 下，並存下表單的分法（LEDGER-287.4）；儲存完成前再按 Add 也只存一筆。
 
 #### Scenario: 除不盡
 
@@ -2946,7 +3051,7 @@ WHEN 打開群組支出的 Edit Expense，the mobile app SHALL 照 LEDGER-16.1 �
 #### Scenario: 照百分比分的支出
 
 - **WHEN** 打開存成 By percentage、Taylor 70、Casey 30 的 10001 USD 的 Dinner 的 Edit Expense
-- **THEN** 是「Split between, 2 people」和「Split, By percentage」，「Taylor (You) percentage」是「70」，「Casey percentage」是「30」，沒有 LEDGER-285.2 的那句話，Save 停用
+- **THEN** 是「Split between, 2 people」和「Split, By percentage」，「Taylor (You) percentage」是「70」，「Casey percentage」是「30」，沒有 LEDGER-285.3 的那句話，Save 停用
 
 #### Scenario: 百分比是 0
 
@@ -2966,7 +3071,7 @@ WHEN 打開群組支出的 Edit Expense，the mobile app SHALL 照 LEDGER-16.1 �
 #### Scenario: By amount 的支出，Left over 照百分比
 
 - **WHEN** 打開存成 By amount、Taylor 20、Left over 是 By percentage、Taylor 100、Casey 0、Blake 0 的 Dinner 的 Edit Expense
-- **THEN** 是「Left over $80.01, By percentage」，三個 Left over 的百分比欄位依序是「100」、「0」和「0」，沒有 LEDGER-296.1 的那句話，Save 停用
+- **THEN** 是「Left over $80.01, By percentage」，三個 Left over 的百分比欄位依序是「100」、「0」和「0」，沒有 LEDGER-296.2 的那句話，Save 停用
 
 #### Scenario: By amount 的支出，填滿的
 
@@ -3000,7 +3105,7 @@ WHEN 打開群組支出的 Edit Expense，the mobile app SHALL 照 LEDGER-16.1 �
 
 ### Requirement: LEDGER-56.8 按 Save 存下群組支出的修改
 
-WHEN 使用者在群組支出的 Edit Expense 按 Save，the mobile app SHALL 照 LEDGER-21.2 的規則更新標題、備註、金額、分類和日期，保留它的 ID、幣別和群組，付款改成每位付款人付的金額，分攤改成每位分攤的人的份額（LEDGER-284.4），寫法都和 LEDGER-54.3 一樣，然後關閉表單。不是共同帳本的群組的支出，表單有分法時把存著的分法換成表單的分法（LEDGER-287.4），表單沒有分法時（LEDGER-55.5）存著的分法不變。打開表單時已經是共同帳本的支出的（sync），只更新表單要存下的值和打開表單時存著的值不同的那幾項，其他的維持存著的值（SYNC-23.5）：金額、付款、分攤和分法算一項，也就是金額那一組，比較付款時不看存著的付款裡金額是 0 的那幾筆，分法比的是 LEDGER-59.5 說的那幾樣（分法，和存檔會跟著它存下的百分比、分攤的金額、品項和 Left over 的設定），所以只改了分法或跟著它存的數字、每位的份額都沒變時，這一項也算不同，整項一起更新，寫進事件（SYNC-23.5）。這一項更新時，這筆支出的分法是表單的分法，表單沒有分法時它沒有分法。這一項沒有不同時，金額、付款、分攤和這筆支出的分法都維持存著的，表單上的不存：表單開著時別支手機把金額那一組換成了別的值時，留下的是換來的那一組和它給的分法（LEDGER-288.3）；沒有分法的支出（LEDGER-287.4）也一樣，使用者沒有改這一項時，存檔不替它補上分法，也不重算它的分攤。更新金額那一項時，幣別是表單的幣別（LEDGER-16.1），表單開著時別支手機換了這筆支出的幣別也一樣。
+WHEN 使用者在群組支出的 Edit Expense 按 Save，the mobile app SHALL 照 LEDGER-21.2 的規則更新標題、備註、金額、分類和日期，保留它的 ID、幣別和群組，付款改成每位付款人付的金額，分攤改成每位分攤的人的份額（LEDGER-284.5），寫法都和 LEDGER-54.3 一樣，然後關閉表單。不是共同帳本的群組的支出，表單有分法時把存著的分法換成表單的分法（LEDGER-287.4），表單沒有分法時（LEDGER-55.5）存著的分法不變。打開表單時已經是共同帳本的支出的（sync），只更新表單要存下的值和打開表單時存著的值不同的那幾項，其他的維持存著的值（SYNC-23.5）：金額、付款、分攤和分法算一項，也就是金額那一組，比較付款時不看存著的付款裡金額是 0 的那幾筆，分法比的是 LEDGER-59.5 說的那幾樣（分法，和存檔會跟著它存下的百分比、分攤的金額、品項和 Left over 的設定），所以只改了分法或跟著它存的數字、每位的份額都沒變時，這一項也算不同，整項一起更新，寫進事件（SYNC-23.5）。這一項更新時，這筆支出的分法是表單的分法，表單沒有分法時它沒有分法。這一項沒有不同時，金額、付款、分攤和這筆支出的分法都維持存著的，表單上的不存：表單開著時別支手機把金額那一組換成了別的值時，留下的是換來的那一組和它給的分法（LEDGER-288.3）；沒有分法的支出（LEDGER-287.4）也一樣，使用者沒有改這一項時，存檔不替它補上分法，也不重算它的分攤。更新金額那一項時，幣別是表單的幣別（LEDGER-16.1），表單開著時別支手機換了這筆支出的幣別也一樣。
 
 #### Scenario: 只改金額
 
@@ -3174,7 +3279,7 @@ WHEN 使用者在群組支出的 Edit Expense 按 Save，the mobile app SHALL �
 
 ### Requirement: LEDGER-57.2 把個人支出改成群組支出
 
-WHEN 使用者在個人支出的 Edit Expense 打開「Split with others」，選好群組、付款人、分攤的人和分法後按 Save，the mobile app SHALL 照 LEDGER-56.8 的規則把這筆支出存成屬於選的群組的支出，分攤是表單算出來的每位分攤的人的份額（LEDGER-284.4），保留它的 ID 和幣別，然後關閉表單。
+WHEN 使用者在個人支出的 Edit Expense 打開「Split with others」，選好群組、付款人、分攤的人和分法後按 Save，the mobile app SHALL 照 LEDGER-56.8 的規則把這筆支出存成屬於選的群組的支出，分攤是表單算出來的每位分攤的人的份額（LEDGER-284.5），保留它的 ID 和幣別，然後關閉表單。
 
 #### Scenario: 改成群組支出
 
@@ -3301,7 +3406,7 @@ WHEN 共同帳本的一筆支出的金額那一組（sync）換成別的值：�
 #### Scenario: 別支手機只改了付款人，沒有帶著分法
 
 - **WHEN** 同一筆 Dinner，套用的是別支手機把金額那一組改成 10001 USD、Taylor 付 10001、分攤仍依序是 Taylor 7001、Casey 3000、不帶分法的事件
-- **THEN** 明細沒有「HOW IT WAS SPLIT」，SPLIT 仍是「$70.01」和「$30.00」；Edit Expense 是「Split, not selected」，RESULT 裡的份額仍是「$70.01」和「$30.00」（LEDGER-284.4）
+- **THEN** 明細沒有「HOW IT WAS SPLIT」，SPLIT 仍是「$70.01」和「$30.00」；Edit Expense 是「Split, not selected」，RESULT 裡的份額仍是「$70.01」和「$30.00」（LEDGER-284.5）
 
 #### Scenario: 別支手機只改了付款人，帶著同樣的分法
 
@@ -3370,7 +3475,7 @@ WHEN 共同帳本的一筆支出的金額那一組（sync）換成別的值：�
 
 ### Requirement: LEDGER-59.5 分攤的欄位也是表單的欄位
 
-The mobile app SHALL 讓「Split with others」、群組、付款人（不管順序）、任何一位付款人付的金額（LEDGER-250.1）、分攤的人（不管順序）、任何一位分攤的人的份額（LEDGER-284.4）、分法（沒有分法和 Equally 也算不同），分法是 By percentage 時任何一位分攤的人的百分比（LEDGER-283.2），以及分法是 By amount 或 By item 時存檔會跟著它存下的任何一項（LEDGER-287.4：By amount 時任何一位的分攤的金額，By item 時存下的品項有幾個和任何一個的名稱、金額或給的人，Left over 的分法，它是 Shared equally 時誰分 Left over，是 By percentage 時任何一位的 Left over 的百分比）任何一個和打開表單時不同，都算表單有變更（LEDGER-20.1、23.1、24.1），付款人的欄位有文字卻不是填了一個金額（LEDGER-249.1）也算，分法是 By percentage 而百分比欄位有文字卻不是填了一個百分比也算，分法是 By amount 而分攤的金額欄位有文字卻不是填了一個金額（LEDGER-291.1）、分法是 By item 而品項的金額欄位有文字卻不是填了一個金額（LEDGER-300.1）、或顯示著的 Left over 的百分比欄位有文字卻不是填了一個百分比（LEDGER-295.1）也算，並在支出儲存中讓開關、「Group」、「Paid by」、付款人的金額欄位（LEDGER-249.1）、「Split between」、「Split」、百分比欄位、分攤的金額欄位、每個品項的「Remove item」、名稱欄位、金額欄位和「For」、「Add Item」、Left over 那一列、「Between」和 Left over 的百分比欄位和其他欄位一樣不能操作（LEDGER-25.1）。分法不是 By percentage 時，百分比欄位裡留著的文字不算變更；分法不是 By amount 時，分攤的金額欄位裡留著的文字不算，分法不是 By item 時留著的品項不算，兩種都不是時留著的 Left over 的設定也不算；分法是 By item 時，沒有名稱而金額是 0 的品項存檔不存（LEDGER-287.4），加了或拿掉這樣的品項不算，品項的名稱只差在頭尾的空白也不算；Left over 那一列不顯示時留著的 Left over 的設定，和 Left over 沒選中的分法留著的人和百分比，存檔不存（LEDGER-287.4），也不算。
+The mobile app SHALL 讓「Split with others」、群組、付款人（不管順序）、任何一位付款人付的金額（LEDGER-250.1）、分攤的人（不管順序）、任何一位分攤的人的份額（LEDGER-284.5）、分法（沒有分法和 Equally 也算不同），分法是 By percentage 時任何一位分攤的人的百分比（LEDGER-283.2），以及分法是 By amount 或 By item 時存檔會跟著它存下的任何一項（LEDGER-287.4：By amount 時任何一位的分攤的金額，By item 時存下的品項有幾個和任何一個的名稱、金額或給的人，Left over 的分法，它是 Shared equally 時誰分 Left over，是 By percentage 時任何一位的 Left over 的百分比）任何一個和打開表單時不同，都算表單有變更（LEDGER-20.1、23.1、24.1），付款人的欄位有文字卻不是填了一個金額（LEDGER-249.1）也算，分法是 By percentage 而百分比欄位有文字卻不是填了一個百分比也算，分法是 By amount 而分攤的金額欄位有文字卻不是填了一個金額（LEDGER-291.1）、分法是 By item 而品項的金額欄位有文字卻不是填了一個金額（LEDGER-300.1）、或顯示著的 Left over 的百分比欄位有文字卻不是填了一個百分比（LEDGER-295.1）也算，並在支出儲存中讓開關、「Group」、「Paid by」、付款人的金額欄位（LEDGER-249.1）、「Split between」、「Split」、百分比欄位、分攤的金額欄位、每個品項的「Remove item」、名稱欄位、金額欄位和「For」、「Add Item」、Left over 那一列、「Between」和 Left over 的百分比欄位和其他欄位一樣不能操作（LEDGER-25.1）。分法不是 By percentage 時，百分比欄位裡留著的文字不算變更；分法不是 By amount 時，分攤的金額欄位裡留著的文字不算，分法不是 By item 時留著的品項不算，兩種都不是時留著的 Left over 的設定也不算；分法是 By item 時，沒有名稱而金額是 0 的品項存檔不存（LEDGER-287.4），加了或拿掉這樣的品項不算，品項的名稱只差在頭尾的空白也不算；Left over 那一列不顯示時留著的 Left over 的設定，和 Left over 沒選中的分法留著的人和百分比，存檔不存（LEDGER-287.4），也不算。
 
 #### Scenario: 只打開開關
 
@@ -4095,7 +4200,7 @@ The mobile app SHALL 讓 Undo 提示從那一筆存好時起顯示 Undo 時間�
 
 ### Requirement: LEDGER-75.5 按 Undo 時還原支出
 
-WHEN 使用者按 Undo 提示的「Undo」，the mobile app SHALL 不另外確認，就把這筆支出從垃圾桶還原，存好後收起提示，讓它的卡片照 LEDGER-31.5、LEDGER-64.5 和 GROUPS-61.7 回到支出清單和群組的畫面上依那個畫面的排序（LEDGER-121.1）該在的位置，再照 LEDGER-35.6 算進清單上方的總額和群組的金額（GROUPS-75.3），也不再出現在 Trash 或它的群組的 Deleted Expenses（LEDGER-77.4、LEDGER-241.2）。還原也算寫入這筆支出（LEDGER-120.1），所以排序是 Recently Edited 時它排到最上面。它的日期不在某個畫面的期間裡時，那個畫面的期間照 LEDGER-117.2 換成它的月份，所以還原之後列得出它的畫面上都有它的卡片；在搜尋中的畫面上，它符合搜尋的文字時才有（LEDGER-125.2）。
+WHEN 使用者按 Undo 提示的「Undo」，the mobile app SHALL 不另外確認，就把這筆支出從垃圾桶還原，存好後收起提示，讓它的卡片照 LEDGER-31.5、LEDGER-64.5 和 GROUPS-61.7 回到支出清單和群組的畫面上依那個畫面的排序（LEDGER-121.1）該在的位置，再照 LEDGER-35.6 算進清單上方的總額和群組的金額（GROUPS-75.3），也不再出現在 Trash 或它的群組的 Deleted Expenses（LEDGER-77.4、LEDGER-241.2）。還原也算寫入這筆支出（LEDGER-120.1），所以排序是 Recently Edited 時它排到最上面。它的日期不在某個畫面的期間裡時，那個畫面的期間照 LEDGER-117.2 換成它的月份，所以還原之後列得出它的畫面上都有它的卡片；在搜尋中的畫面上，它符合搜尋的文字時才有（LEDGER-125.2）。提示顯示之後這筆支出的群組成了唯讀副本時，照 LEDGER-392.1。
 
 #### Scenario: 按 Undo
 
@@ -5044,7 +5149,7 @@ The mobile app SHALL 讓還款只改變淨額（groups）：還款不是支出�
 
 ### Requirement: LEDGER-354.4 不是共同帳本的群組的還款留在這支手機，共同帳本的還款同步給其他成員
 
-The mobile app SHALL 讓還不是共同帳本的群組的還款只存在這支手機的本機資料：記下、修改、刪除和還原它都不寫同步的事件，待上傳的事件不變，本機資料也不替它記任何紀錄。群組變成共同帳本時，它的還款成為這個共同帳本的紀錄（sync 的 SYNC-420.1）；在共同帳本記下、修改、刪除和還原還款都寫成事件（SYNC-421.1 到 SYNC-423.1），和 API 同步之後，每位成員的手機存著同樣的還款，算出同樣的淨額（SYNC-428.1）。別支手機記下的還款是這個群組的還款（SYNC-389.3）：這份 spec 和 groups 對還款的規則對它都一樣，任何成員都能修改、刪除和還原任何一筆。共同帳本存著、同步的紀錄卻還缺單位的還款（SYNC-427.2），例如這個 build 之前記下的，也一樣顯示、一樣算進淨額，一樣可以修改、刪除和還原。WHEN 匯入的快照取代這支手機上的唯讀副本（sharing 的 SHARING-289.6），the mobile app SHALL 留著副本的每一筆還款，垃圾桶裡的也留著，不另外詢問，並在同一個 SQLite transaction 裡照快照處理它們。快照沒有這個 ID 的還款的紀錄時，這筆還款原樣留著：ID、內容、是不是在垃圾桶裡、最後修改時間和它在清單裡的先後都不變，垃圾桶裡的仍列在 Deleted Expenses 原來的先後（LEDGER-379.1）；它是只記在這支手機上的還款，之後的同步下載做完之後寫成事件送給其他成員（SYNC-427.2）。快照有這個 ID 的還款三個單位到齊的紀錄時，存著的這一筆是快照合併的結果（SYNC-389.3）：內容和在不在垃圾桶裡都照快照。快照只有這個 ID 的還款一部分的單位、沒有它的刪除紀錄時，例如這支手機記下它之後只上傳了它的一部分單位就被移除，這筆還款照樣存著，不因為快照缺單位而刪掉：快照有的單位照快照，快照沒有的單位留著副本存著的值，它是紀錄還缺單位的還款，照樣顯示、照樣算進淨額，之後的同步下載做完之後把快照沒有的單位寫成事件送給其他成員（SYNC-427.2），其他成員的手機收到之後三個單位到齊，每支手機存著同樣的還款，算出同樣的淨額。這兩種，它在同一天裡的先後都不變，最後修改時間是原本記著的和快照裡它的單位最晚的時間戳記的毫秒兩個裡比較晚的那一個；照快照在垃圾桶裡的，算這支手機看過（groups 的 GROUPS-175.3）。快照裡這個 ID 的還款只有刪除紀錄，也就是群組已經把它永久刪除時，它不再存著，垃圾桶裡的也一樣，和套用永久刪除的事件時一樣（SYNC-389.3）：留著它，它就只在這支手機上，SYNC-427.2 也不替有刪除紀錄的還款寫事件，別支手機永遠看不到它。所以副本裡對群組已經有的還款沒送出的修改、刪除和還原，和副本裡沒送出的其他變更一樣不在了；沒送出過的還款本身留著，之後送出，送出申請之前的提示也不把它算成會遺失的變更（sharing 的 SHARING-226.4）。WHEN 匯入的快照取代的是這支手機自己的一份，也就是不是共同帳本的群組（SHARING-226.4、SHARING-289.6），the mobile app SHALL 不留著那一份的還款：它們和那一份的其他資料一起刪掉，取代之後這個群組的還款就是快照的還款（SYNC-389.3），垃圾桶裡的也一樣；只有那一份有的還款不在了，也不送給其他成員，和「Replace Your Copy?」說的一樣。
+The mobile app SHALL 讓還不是共同帳本的群組的還款只存在這支手機的本機資料：記下、修改、刪除和還原它都不寫同步的事件，待上傳的事件不變，本機資料也不替它記任何紀錄。群組變成共同帳本時，它的還款成為這個共同帳本的紀錄（sync 的 SYNC-420.1）；在共同帳本記下、修改、刪除和還原還款都寫成事件（SYNC-421.1 到 SYNC-423.1），和 API 同步之後，每位成員的手機存著同樣的還款，算出同樣的淨額（SYNC-428.1）。別支手機記下的還款是這個群組的還款（SYNC-389.3）：這份 spec 和 groups 對還款的規則對它都一樣，任何成員都能修改、刪除和還原任何一筆。共同帳本存著、同步的紀錄卻還缺單位的還款（SYNC-427.2），例如這個 build 之前記下的，也一樣顯示、一樣算進淨額，一樣可以修改、刪除和還原。WHEN 匯入的快照取代這支手機上的唯讀副本（sharing 的 SHARING-289.6），the mobile app SHALL 留著副本的每一筆還款，垃圾桶裡的也留著，不另外詢問，並在同一個 SQLite transaction 裡照快照處理它們。快照沒有這個 ID 的還款的紀錄時，這筆還款原樣留著：ID、內容、是不是在垃圾桶裡、最後修改時間和它在清單裡的先後（LEDGER-393.1）都不變，垃圾桶裡的仍列在 Deleted Expenses 原來的先後（LEDGER-379.1）；它是只記在這支手機上的還款，之後的同步下載做完之後寫成事件送給其他成員（SYNC-427.2）。快照有這個 ID 的還款三個單位到齊的紀錄時，存著的這一筆是快照合併的結果（SYNC-389.3）：內容和在不在垃圾桶裡都照快照。快照只有這個 ID 的還款一部分的單位、沒有它的刪除紀錄時，例如這支手機記下它之後只上傳了它的一部分單位就被移除，這筆還款照樣存著，不因為快照缺單位而刪掉：快照有的單位照快照，快照沒有的單位留著副本存著的值，它是紀錄還缺單位的還款，照樣顯示、照樣算進淨額，之後的同步下載做完之後把快照沒有的單位寫成事件送給其他成員（SYNC-427.2），其他成員的手機收到之後三個單位到齊，每支手機存著同樣的還款，算出同樣的淨額。這兩種，它在同一天裡的先後都不變（LEDGER-393.1），最後修改時間是原本記著的和快照裡它的單位最晚的時間戳記的毫秒兩個裡比較晚的那一個；照快照在垃圾桶裡的，算這支手機看過（groups 的 GROUPS-175.3）。快照裡這個 ID 的還款只有刪除紀錄，也就是群組已經把它永久刪除時，它不再存著，垃圾桶裡的也一樣，和套用永久刪除的事件時一樣（SYNC-389.3）：留著它，它就只在這支手機上，SYNC-427.2 也不替有刪除紀錄的還款寫事件，別支手機永遠看不到它。所以副本裡對群組已經有的還款沒送出的修改、刪除和還原，和副本裡沒送出的其他變更一樣不在了；沒送出過的還款本身留著，之後送出，送出申請之前的提示也不把它算成會遺失的變更（sharing 的 SHARING-226.4）。WHEN 匯入的快照取代的是這支手機自己的一份，也就是不是共同帳本的群組（SHARING-226.4、SHARING-289.6），the mobile app SHALL 不留著那一份的還款：它們和那一份的其他資料一起刪掉，取代之後這個群組的還款就是快照的還款（SYNC-389.3），垃圾桶裡的也一樣；只有那一份有的還款不在了，也不送給其他成員，和「Replace Your Copy?」說的一樣。
 
 #### Scenario: 不是共同帳本的群組
 
@@ -5765,6 +5870,54 @@ IF 使用者按還款的 Undo 提示的「Undo」（LEDGER-378.1），而它的�
 - **WHEN** 名字是「Taylor」，在共同帳本 Brisbane 刪除一筆還款，Undo 提示還在時 Brisbane 成為唯讀副本；按「Undo」
 - **THEN** 跳出「Read-only Copy」和「This group is a read-only copy. Repayments can't be changed.」，提示收起；那筆還款仍在垃圾桶裡，待上傳的事件和按之前一樣
 
+### Requirement: LEDGER-392.1 群組成為唯讀副本之後，Undo 提示的 Undo 不還原支出
+
+IF 使用者按支出的 Undo 提示的「Undo」（LEDGER-75.5），而這筆支出的群組在提示顯示之後成了唯讀副本（sync 的 SYNC-302.1），THEN the mobile app SHALL 不還原這筆支出，不寫事件，收起提示，並跳出 LEDGER-221.1 的提示框：標題「Read-only Copy」、內容「This group is a read-only copy. Its expenses can't be changed.」；這筆支出仍在垃圾桶裡，列在這個副本的 Deleted Expenses，它的唯讀明細上「Restore」停用（LEDGER-222.2），和還款的一樣（LEDGER-391.1）。在支出清單或在群組的畫面把它移到垃圾桶的都一樣。個人支出和別的群組的支出的 Undo 不受影響。
+
+#### Scenario: 刪除之後群組成了唯讀副本
+
+- **WHEN** 名字是「Taylor」，在共同帳本 Brisbane 的畫面把 Lunch 移到垃圾桶，Undo 提示還在時 Brisbane 成為唯讀副本；按「Undo」
+- **THEN** 跳出「Read-only Copy」和「This group is a read-only copy. Its expenses can't be changed.」，提示收起；Lunch 仍在垃圾桶裡，列在 Brisbane 的 Deleted Expenses，待上傳的事件和按之前一樣
+
+#### Scenario: 在支出清單刪除的
+
+- **WHEN** 在支出清單把 Brisbane 的 Lunch 移到垃圾桶，Undo 提示還在時 Brisbane 成為唯讀副本；按「Undo」
+- **THEN** 跳出同一個提示框，提示收起；Lunch 仍在垃圾桶裡，待上傳的事件和按之前一樣
+
+#### Scenario: 個人支出照常還原
+
+- **WHEN** Brisbane 成為唯讀副本之後，把個人支出 Coffee run 移到垃圾桶，按「Undo」
+- **THEN** 沒有跳出提示框，提示收起，Coffee run 回到支出清單
+
+### Requirement: LEDGER-393.1 再加入時留著的還款在同一天裡的位置
+
+WHEN 匯入的快照取代這支手機上的唯讀副本（sharing 的 SHARING-289.6），the mobile app SHALL 替副本留著的每一筆還款（LEDGER-354.4）決定它接在這個群組的哪一筆支出之後存下（LEDGER-350.3 說的存下的先後）：只看這個群組的支出，垃圾桶裡的也算，別的空間的支出不看，在它之前存下的是不是別的空間的支出都一樣。那筆支出是取代之前，這個群組比這筆還款早存下、快照也有同一個 ID 的支出當中最晚存下的一筆：這個群組在它之前最後存下的支出只在副本裡、快照沒有同一個 ID 的支出時，例如它沒有送出過，就在這個群組裡往前找。找不到時，也就是這個群組比它早存下的支出快照都沒有，或這個群組在它之前沒有存下過支出，它算在這個群組所有支出之前存下。取代之後，它在存下的先後裡緊接在那筆支出之後，在比那筆支出晚存下的支出之前；接在同一筆支出之後的幾筆還款，彼此照記下的先後。快照的支出在這支手機上存下的先後照 sync 的 SYNC-125.4，建立的時間戳記比較晚的後存下：所以副本裡比這筆還款晚存下、快照也有的支出，比那筆支出晚建立時仍排在這筆還款之後存下；快照帶來、副本裡沒有的支出，也看它和那筆支出誰先建立。這個先後只決定同一天裡的位置；留著的還款的日期、最後修改時間和它在 Deleted Expenses 裡的先後照 LEDGER-354.4。
+
+#### Scenario: 接著的支出，快照也有
+
+- **WHEN** 名字是「Dana」，這支手機的 Brisbane 有群組的 Breakfast 和之後建立的 Dinner，日期都是今天；記下今天 Dana 還 Taylor 20.00 USD 之後，Brisbane 成為唯讀副本；這支手機再加入，匯入的快照有 Breakfast、Dinner 和更晚建立、日期也是今天的 Taxi
+- **THEN** 取代之後，Brisbane 的畫面由上而下是 Taxi、「You paid Taylor」、Dinner 和 Breakfast：還款仍緊接在 Dinner 之後存下
+
+#### Scenario: 接著的支出只在副本裡
+
+- **WHEN** 這支手機的 Brisbane 有群組的 Dinner；手機沒有網路時新增今天的 Lunch，再記下今天 Dana 還 Taylor 20.00 USD，兩個都沒有送出，Brisbane 就成為唯讀副本；這支手機再加入，匯入的快照有 Dinner 和更晚建立的 Taxi，沒有 Lunch
+- **THEN** 取代之後，Brisbane 的畫面由上而下是 Taxi、「You paid Taylor」和 Dinner：Lunch 不在了，還款改接在 Dinner 之後存下，不是排到所有支出之前
+
+#### Scenario: 中間存過個人支出
+
+- **WHEN** 這支手機的 Brisbane 有群組的 Dinner；新增今天的個人支出 Coffee，再記下今天 Dana 還 Taylor 20.00 USD，Brisbane 的畫面由上而下是「You paid Taylor」和 Dinner；Brisbane 成為唯讀副本，這支手機再加入，匯入的快照有 Dinner 和更晚建立的 Taxi
+- **THEN** 取代之後，Brisbane 的畫面由上而下是 Taxi、「You paid Taylor」和 Dinner：還款接在 Dinner 之後存下，Coffee 不算，還款沒有排到 Dinner 之下
+
+#### Scenario: 還款之後存下的支出，快照也有
+
+- **WHEN** 這支手機的 Brisbane 有群組的 Dinner；記下今天 Dana 還 Taylor 20.00 USD 之後新增今天的 Supper，它的上傳沒有得到回應，群組卻收到了；Brisbane 成為唯讀副本，這支手機再加入，匯入的快照有 Dinner 和比它晚建立的 Supper
+- **THEN** 取代之後，Brisbane 的畫面由上而下是 Supper、「You paid Taylor」和 Dinner，和取代之前一樣：還款接在 Dinner 之後，不是接在 Supper 之後
+
+#### Scenario: 前面沒有留下來的支出
+
+- **WHEN** 這支手機的 Brisbane 沒有支出，手機沒有網路時新增今天的 Lunch，再記下今天 Dana 還 Taylor 20.00 USD；Brisbane 成為唯讀副本，再加入時匯入的快照只有今天的 Taxi
+- **THEN** 取代之後，Brisbane 的畫面由上而下是 Taxi 和「You paid Taylor」
+
 ### Requirement: LEDGER-83.1 (manual) 手機上的 Undo 提示
 
 WHERE iPhone 或 Android 手機，WHILE Undo 提示顯示，the mobile app SHALL 讓它整個在 + 按鈕和分頁列的上方，不擋住它們，並讓 VoiceOver 和 TalkBack 念出它（LEDGER-73.3）。
@@ -5851,9 +6004,9 @@ WHEN 使用者在 New Expense 或 Edit Expense 已捲到 Paid by 與 Split betwe
 - **WHEN** Edit Expense 的付款人是 Casey、分攤有 Taylor 和 Casey，捲到選人區後打開 Who Paid? 並關閉清單
 - **THEN** 不用再捲動就能打開 Split Between，Taylor 和 Casey 仍標示為已選取，付款人仍是 Casey
 
-### Requirement: LEDGER-87.6 (manual) 清單和 New Category 關閉後保留支出表單的位置與高度
+### Requirement: LEDGER-87.7 (manual) 清單和 New Category 關閉後保留支出表單的位置與高度
 
-WHERE iOS，WHEN 從 New Expense 或 Edit Expense 打開的分類清單、Select Group、Who Paid?、Split Between、Split 清單、Left Over 清單、Shared Between、Who Shares It? 或 New Category 關閉，或使用者按了「Add Item」或「Remove item」，the mobile app SHALL 保留原支出表單的展開高度與捲動位置，除了內容變長、變短（付款人的金額欄位、百分比欄位、分攤的金額欄位、品項和「Add Item」、Left over 那一列和它下面的「Between」或 Left over 的百分比欄位，或 RESULT 區塊出現或消失也算，LEDGER-249.1、283.2、291.1 到 295.1、300.1 到 303.1、286.3）或鍵盤改變可用空間時只作維持有效位置所需的調整，且不能讓原本可見的 Paid by 因返回而移出可操作範圍；原本可見的 Split between 也一樣，只有付款人的金額欄位出現或消失時例外：它在這些欄位下面，跟著欄位的高度往下或往上移，往下時可以移出可見的範圍。
+WHERE iOS，WHEN 從 New Expense 或 Edit Expense 打開的分類清單、Select Group、Who Paid?、Split Between、Split 清單、Left Over 清單、Shared Between、Who Shares It? 或 New Category 關閉，或使用者按了「Add Item」或「Remove item」，the mobile app SHALL 保留原支出表單的展開高度與捲動位置，除了內容變長、變短（付款人的金額欄位、百分比欄位、分攤的金額欄位、品項和「Add Item」、Left over 那一列和它下面的「Between」或 Left over 的百分比欄位，或 RESULT 區塊出現或消失也算，LEDGER-249.1、283.2、291.1 到 295.1、300.1 到 303.1、286.3）或鍵盤改變可用空間時只作維持有效位置所需的調整，且不能讓原本可見的 Paid by 因返回而移出可操作範圍；原本可見的 Split between 也一樣，只有付款人的金額欄位出現或消失時例外：它在這些欄位下面，跟著欄位的高度往下或往上移，往下時可以移出可見的範圍。LEDGER-400.1 讓表單往下移的選擇例外，照那一條。
 
 #### Scenario: 展開與捲動後改選付款人
 
@@ -5872,33 +6025,132 @@ WHERE iOS，WHEN 從 New Expense 或 Edit Expense 打開的分類清單、Select
 
 #### Scenario: 多一位付款人
 
-- **WHEN** 鍵盤收起，把 New Expense 展開並捲到 Paid by 和 Split between，記下 sheet 頂緣與 Paid by 的位置，打開 Who Paid? 選 Casey，再關閉清單
-- **THEN** sheet 頂緣和 Paid by 的位置維持原樣，Paid by 下面多了兩個付款人的金額欄位，Split between 往下移；表單沒有跳到頂端
+- **WHEN** 鍵盤收起，把 New Expense 展開並捲到 Paid by 和 Split between，Paid by 在看得見的範圍的上半部，下面放得下兩個付款人的金額欄位，記下 sheet 頂緣與 Paid by 的位置，打開 Who Paid? 選 Casey，再關閉清單
+- **THEN** sheet 頂緣和 Paid by 的位置維持原樣，Paid by 下面多了兩個付款人的金額欄位，都看得見，Split between 往下移；表單沒有跳到頂端（多出來的一段已經整個看得見，LEDGER-400.1）
 
 #### Scenario: 正在輸入的付款人欄位被拿掉
 
 - **WHEN** 付款人是 Taylor 和 Casey，「Casey paid」正在輸入且鍵盤開著，打開 Who Paid? 拿掉 Casey，再關閉清單
 - **THEN** 鍵盤收起，沒有欄位在輸入，表單不跳到頂端，Paid by 可直接操作
 
-#### Scenario: 選了 By percentage
+#### Scenario: 換回 Equally
 
-- **WHEN** 鍵盤收起，把 New Expense 展開並捲到 Split between 和 Split，記下 sheet 頂緣與兩列的位置，在 Split 清單選 By percentage
-- **THEN** sheet 頂緣、Split between 和 Split 的位置維持原樣，Split 下面多了百分比欄位；表單沒有跳到頂端
+- **WHEN** 鍵盤收起，分法是 By percentage，把 New Expense 展開並捲到 Split between 和 Split，記下 sheet 頂緣與兩列的位置，在 Split 清單選 Equally
+- **THEN** sheet 頂緣、Split between 和 Split 的位置維持原樣，Split 下面的百分比欄位不見了；表單沒有跳到頂端
 
-#### Scenario: 選了 By amount，再換 Left over 的分法
+#### Scenario: 關閉 Split 清單沒有換分法
 
-- **WHEN** 鍵盤收起，金額是「100.01」，把 New Expense 展開並捲到 Split，記下 sheet 頂緣與 Split 的位置，在 Split 清單選 By amount；再捲到 Left over 那一列，記下它的位置，在 Left Over 清單選 By percentage，再選 Shared equally，然後在 Shared Between 拿掉一位再關閉清單
-- **THEN** 選了 By amount 之後 sheet 頂緣和 Split 的位置維持原樣，Split 下面多了分攤的金額欄位和 Left over 那一列；每次清單關閉後 Left over 那一列的位置都維持原樣，它下面換成 Left over 的百分比欄位，再換回 Between；表單都沒有跳到頂端
+- **WHEN** 同樣記下位置，打開 Split 清單，選已經選著的 Equally，或按選單外面的地方關閉它
+- **THEN** sheet 頂緣、Split between 和 Split 的位置維持原樣
 
-#### Scenario: 選了 By item，加品項再拿掉
+#### Scenario: Shared Between
 
-- **WHEN** 鍵盤收起，金額是「100.01」，把 New Expense 展開並捲到 Split，記下 sheet 頂緣與 Split 的位置，在 Split 清單選 By item；按「Add Item」；收起鍵盤，再按「Add Item」並收起鍵盤，在第一個品項的 Who Shares It? 拿掉一位再關閉清單，再按「Remove item 2」
-- **THEN** 選了 By item、關閉 Who Shares It? 和拿掉品項之後，sheet 頂緣和 Split 的位置都維持原樣，Split 下面的品項一個一個多出來、再少一個，「Add Item」和 Left over 那一列跟著往下或往上移；按「Add Item」之後新的名稱欄位在輸入、在鍵盤上方看得見，表單只捲動到看得見它所需的距離；表單都沒有跳到頂端
+- **WHEN** 鍵盤收起，金額是「100.01」，分法是 By amount，Left over 的分法是 Shared equally，捲到 Left over 那一列和「Between」，記下 sheet 頂緣和兩列的位置，在 Shared Between 拿掉一位再關閉清單
+- **THEN** sheet 頂緣、Left over 那一列和「Between」的位置維持原樣；表單沒有跳到頂端
+
+#### Scenario: 加品項再拿掉
+
+- **WHEN** 鍵盤收起，金額是「100.01」，分法是 By item，捲到 Split，記下 sheet 頂緣與 Split 的位置；按「Add Item」；收起鍵盤，再按「Add Item」並收起鍵盤，在第一個品項的 Who Shares It? 拿掉一位再關閉清單，再按「Remove item 2」
+- **THEN** 關閉 Who Shares It? 和拿掉品項之後，sheet 頂緣和 Split 的位置都維持原樣，Split 下面的品項一個一個多出來、再少一個，「Add Item」和 Left over 那一列跟著往下或往上移；按「Add Item」之後新的名稱欄位在輸入、在鍵盤上方看得見，表單只捲動到看得見它所需的距離；表單都沒有跳到頂端
 
 #### Scenario: 正在輸入的品項被拿掉
 
 - **WHEN** 「Item 2 name」正在輸入且鍵盤開著，按「Remove item 2」
 - **THEN** 鍵盤收起，沒有欄位在輸入，表單不跳到頂端
+
+### Requirement: LEDGER-400.1 (manual) 選了群組、多了付款人或換了分法之後，表單往下移，露出下面多出來的列和欄位
+
+WHEN 使用者在 New Expense 或 Edit Expense 的清單做了一個讓表單在那個清單的那一列下面多出列或欄位的選擇，the mobile app SHALL 在清單關閉之後讓表單往下移，把多出來的一段移進看得見的範圍。這些選擇、各自的那一列和多出來的一段是：表單還沒有群組時在 Select Group 選了群組，那一列是「Group」，多出來的是它下面的「Paid by」、「Split between」和「Split」三列（LEDGER-47.5）；關閉 Who Paid? 時付款人的金額欄位（LEDGER-249.1）比打開時多，也就是付款人從一位以下變成兩位以上，或本來就有兩位以上、關閉時比打開時多，那一列是「Paid by」，多出來的是它下面、「Split between」上面的所有欄位和句子；在 Split 清單把分法換成 By percentage、By amount 或 By item，那一列是「Split」，多出來的是它下面、RESULT 區塊（LEDGER-286.3）上面的所有欄位、按鈕和句子，也就是百分比欄位（LEDGER-283.2），或分攤的金額欄位（LEDGER-291.1），或品項和「Add Item」（LEDGER-300.1），以及 By amount 和 By item 的 Left over 那一列和它下面的「Between」或 Left over 的百分比欄位（LEDGER-293.2 到 LEDGER-296.2）；在 Left Over 清單換成 In proportion 以外的分法，那一列是 Left over 那一列，多出來的是它下面的「Between」或 Left over 的百分比欄位。iOS 上 sheet 還沒到整個可用高度時，先照 SHELL-66.2 跟著內容長高；長到整個可用高度還放不下，或在 Android 上，表單往上捲。表單往上捲時，捲到多出來的一段的最下面剛好在看得見的範圍的最下面，不多捲；但那一列一定留在看得見的範圍裡，最多捲到它在標題列下面、看得見的範圍的最上面，多出來的一段比這樣還高時，下面放不下的部分由使用者自己捲。多出來的一段已經整個看得見時，表單不動。看得見的範圍不含鍵盤：鍵盤開著時是鍵盤上方的部分。iOS 上清單關閉後正在輸入的欄位還在表單上時，游標和鍵盤留著（LEDGER-100.3），表單照樣往下移，那個欄位因此捲出看得見的範圍也一樣；正在輸入的欄位在清單關閉時已經不在表單上（在 Who Paid? 拿掉了那位付款人，或換了分法）時，鍵盤收起（LEDGER-100.3、LEDGER-297.1），照鍵盤收起之後的範圍移；Android 上清單關閉後鍵盤收著時，照鍵盤收著的範圍移。在 Select Group 選了已經選著的群組或換到另一個群組（三列已經在表單上，換群組只會讓它們下面的欄位變少，LEDGER-50.5）、關閉 Who Paid? 時付款人的金額欄位沒有比打開時多（拿掉付款人、選了又拿掉，或付款人從沒有變成一位）、在 Split 清單換成 Equally、在 Left Over 清單換成 In proportion（Left over 那一列下面沒有多出來的欄位）、在 Split 清單或 Left Over 清單選了已經選著的分法、關閉清單沒有選，以及 Split Between、Shared Between、Who Shares It?、「Add Item」和「Remove item」，都照 LEDGER-87.7，不照這一條；打開「Split with others」只多出「Group」那一列，也不照這一條；Android 上在跟著打開的 Select Group（LEDGER-46.2）選了群組，是上面的第一種選擇，照這一條。這一條是看得見的範圍在實際的螢幕上的位置，所以手動檢查。
+
+#### Scenario: 選了 By percentage
+
+- **WHEN** 在 iPhone 17 上，在「設定」把文字大小調大，讓選了群組的 New Expense 的 sheet 在整個可用高度（預設字級時 sheet 放得下內容，拉不到整個可用高度），鍵盤收起，New Expense 選了 Brisbane，分攤的人是 Taylor、Casey 和 Blake，捲到「Split」那一列是看得見的最後一列，在 Split 清單選 By percentage
+- **THEN** 表單往上捲，「Blake percentage」整個看得見，是看得見的範圍裡最下面的欄位；「Split」那一列仍看得見；表單沒有跳到頂端
+
+#### Scenario: 已經看得見
+
+- **WHEN** 同樣的表單，「Split」那一列在看得見的範圍的上半部，下面放得下三個百分比欄位，在 Split 清單選 By percentage
+- **THEN** 表單不動，三個百分比欄位都看得見
+
+#### Scenario: sheet 還能長高
+
+- **WHEN** 在 iPhone 17 上，以預設字級打開 New Expense、選了 Brisbane，sheet 比整個可用高度矮，在 Split 清單選 By percentage
+- **THEN** sheet 長高，和選了群組時一樣，三個百分比欄位都看得見；sheet 長到整個可用高度還放不下時，表單再往上捲到看得見「Blake percentage」為止
+
+#### Scenario: 選了 By amount
+
+- **WHEN** 金額是「100.01」，「Split」那一列是看得見的最後一列，在 Split 清單選 By amount
+- **THEN** 表單往上捲，三個分攤的金額欄位、Left over 那一列和「Between」都看得見，「Between」在最下面
+
+#### Scenario: 選了 By item
+
+- **WHEN** 金額是「100.01」，「Split」那一列是看得見的最後一列，在 Split 清單選 By item
+- **THEN** 表單往上捲，「Add Item」、Left over 那一列和「Between」都看得見，「Between」在最下面
+
+#### Scenario: 多出來的一段比看得見的範圍還高
+
+- **WHEN** 文字放到系統最大的輔助使用字級，「Split」那一列是看得見的最後一列，在 Split 清單選 By amount
+- **THEN** 表單往上捲到「Split」那一列在標題列下面，是看得見的第一列，下面是分攤的金額欄位；Left over 那一列看不到時，往上捲就看得到
+
+#### Scenario: 換 Left over 的分法
+
+- **WHEN** 金額是「100.01」，分法是 By amount，Left over 那一列是看得見的最後一列，在 Left Over 清單選 By percentage
+- **THEN** 表單往上捲，三個 Left over 的百分比欄位都看得見，「Blake percentage of left over」在最下面；Left over 那一列仍看得見
+
+#### Scenario: 鍵盤開著
+
+- **WHEN** 備註欄位正在輸入且鍵盤開著，捲到「Split」那一列在鍵盤上方、是看得見的最後一列，在 Split 清單選 By percentage
+- **THEN** 游標還在備註欄位，鍵盤開著；表單往上捲，三個百分比欄位都在鍵盤上方看得見，「Split」那一列仍看得見
+
+#### Scenario: 正在輸入的欄位不在表單上了
+
+- **WHEN** 分法是 By amount，「Casey amount」正在輸入且鍵盤開著，在 Split 清單選 By percentage
+- **THEN** 鍵盤收起，沒有欄位在輸入，三個百分比欄位都看得見，「Split」那一列仍看得見
+
+#### Scenario: Android
+
+- **WHEN** 在 360×640 dp 的 Android 手機上，New Expense 選了 Brisbane，捲到「Split」那一列是看得見的最後一列，在 Split 清單選 By percentage；再選 By amount
+- **THEN** 每次 sheet 關閉後表單往上捲，多出來的欄位都看得見，最下面的剛好在畫面的最下面，「Split」那一列仍看得見
+
+#### Scenario: 選了群組，sheet 還能長高
+
+- **WHEN** 在 iPhone 17 上以預設字級打開 New Expense，打開「Split with others」，在 Select Group 選 Brisbane
+- **THEN** sheet 長高，「Paid by」、「Split between」和「Split」都看得見；表單不往上捲
+
+#### Scenario: 選了群組，sheet 在整個可用高度
+
+- **WHEN** 在 iPhone 17 上，文字放到系統最大的輔助使用字級，鍵盤收起，New Expense 的「Split with others」開著、還沒選群組，sheet 在整個可用高度，捲到「Group, not selected」是看得見的最後一列，按它，在 Select Group 選 Brisbane
+- **THEN** 表單往上捲，「Split」是看得見的範圍裡最下面的一列，「Group, Brisbane」仍看得見；三列連同「Group」放不下時，表單捲到「Group」在標題列下面，是看得見的第一列；表單沒有跳到頂端
+
+#### Scenario: Android 上打開開關選了群組
+
+- **WHEN** 在 360×640 dp 的 Android 手機上，鍵盤收起，New Expense 捲到「Split with others」是看得見的最後一列，打開它，在跟著打開的 Select Group（LEDGER-46.2）選 Brisbane
+- **THEN** sheet 關閉後表單往上捲，「Group, Brisbane」、「Paid by」、「Split between」和「Split」都看得見，「Split」是看得見的範圍裡最下面的一列；表單沒有跳到頂端
+
+#### Scenario: Android 上關閉清單之後選了群組
+
+- **WHEN** 在 Android 手機上，鍵盤收起，New Expense 的「Split with others」開著、還沒選群組（打開它時跟著打開的 Select Group 沒有選就關閉了），捲到「Group, not selected」是看得見的最後一列，按它，在 Select Group 選 Brisbane
+- **THEN** 表單往上捲，「Paid by」、「Split between」和「Split」都看得見，「Split」是看得見的範圍裡最下面的一列；「Group, Brisbane」仍看得見；表單沒有跳到頂端
+
+#### Scenario: 多選一位付款人
+
+- **WHEN** 在 Android 手機上，或在 iPhone 17 上照「選了 By percentage」把文字調大、sheet 在整個可用高度，鍵盤收起，金額是「100.01」，選了 Brisbane，捲到「Paid by」那一列是看得見的最後一列，在 Who Paid? 選 Casey，再關閉清單
+- **THEN** 表單往上捲，「Taylor (You) paid」和「Casey paid」都看得見，「Casey paid」是看得見的範圍裡最下面的欄位；「Paid by」那一列仍看得見；表單沒有跳到頂端
+
+#### Scenario: 第三位付款人
+
+- **WHEN** 同樣的表單，付款人是 Taylor 和 Casey，捲到「Casey paid」是看得見的最後一個欄位，在 Who Paid? 選 Blake，再關閉清單
+- **THEN** 表單往上捲，「Blake paid」整個看得見，是看得見的範圍裡最下面的欄位；「Paid by」那一列仍看得見
+
+#### Scenario: 付款人的欄位沒有變多
+
+- **WHEN** 同樣的表單，付款人只有 Taylor，「Paid by」那一列是看得見的最後一列，在 Who Paid? 選 Casey 再按 Casey 拿掉，關閉清單；再把付款人改成 Taylor 和 Casey，捲到「Paid by」那一列是看得見的最後一列，在 Who Paid? 拿掉 Casey，關閉清單
+- **THEN** 兩次關閉清單之後表單都不往上捲
+
+#### Scenario: 正在輸入付款人的金額時多選一位
+
+- **WHEN** 在 iPhone 17 上，付款人是 Taylor 和 Casey，「Casey paid」正在輸入且鍵盤開著，是鍵盤上方看得見的最後一個欄位，在 Who Paid? 選 Blake，再關閉清單
+- **THEN** 游標和鍵盤留在「Casey paid」，表單往上捲，「Blake paid」在鍵盤上方整個看得見
 
 ### Requirement: LEDGER-88.1 (e2e) 往右斜向拖曳或捲動清單時收起露出的 Delete
 
@@ -5980,7 +6232,7 @@ WHEN 使用者從能露出「Delete」、還沒露出的支出卡片開始拖曳
 
 ### Requirement: LEDGER-100.3 (e2e) iOS 上表單的清單是系統選單
 
-WHERE iOS，the mobile app SHALL 讓分類清單、Select Group、Who Paid?、Split Between 和 Split 清單都是從表單那一列彈出的系統選單，列的名稱是「<標籤>, <值>」，列停用時按了不打開選單。單選的清單（分類清單、Select Group 和 Split 清單）按一項就關閉，Who Paid? 和 Split Between 按一項不關閉；按 sheet 裡選單外面的地方只關閉清單，那一下不觸發表單上的其他東西；有欄位正在輸入時打開清單，關閉後游標還在原來的欄位；那個欄位是付款人的金額欄位（LEDGER-249.1）或百分比欄位（LEDGER-283.2）、關閉時已經不在表單上的話，關閉後沒有欄位在輸入（手動檢查見 LEDGER-87.6）。沒有群組時，Select Group 裡只有停用的「No Groups」。
+WHERE iOS，the mobile app SHALL 讓分類清單、Select Group、Who Paid?、Split Between 和 Split 清單都是從表單那一列彈出的系統選單，列的名稱是「<標籤>, <值>」，列停用時按了不打開選單。單選的清單（分類清單、Select Group 和 Split 清單）按一項就關閉，Who Paid? 和 Split Between 按一項不關閉；按 sheet 裡選單外面的地方只關閉清單，那一下不觸發表單上的其他東西；有欄位正在輸入時打開清單，關閉後游標還在原來的欄位；那個欄位是付款人的金額欄位（LEDGER-249.1）或百分比欄位（LEDGER-283.2）、關閉時已經不在表單上的話，關閉後沒有欄位在輸入（手動檢查見 LEDGER-87.7）。沒有群組時，Select Group 裡只有停用的「No Groups」。
 
 #### Scenario: 分類
 
@@ -6024,7 +6276,7 @@ WHERE iOS，the mobile app SHALL 讓分類清單、Select Group、Who Paid?、Sp
 
 ### Requirement: LEDGER-297.1 (e2e) iOS 上 Left Over 清單和 Shared Between 也是系統選單
 
-WHERE iOS，the mobile app SHALL 讓 Left Over 清單（LEDGER-293.2）和 Shared Between（LEDGER-294.1）和表單的其他清單一樣（LEDGER-100.3），是從表單那一列彈出的系統選單，列的名稱是「<標籤>, <值>」，標籤是「Left over <Left over 的金額>」和「Between」，列停用時（LEDGER-59.5、LEDGER-60.5）按了不打開選單。Left Over 清單是單選的，按一項就關閉；Shared Between 按一項不關閉；按 sheet 裡選單外面的地方只關閉清單。有欄位正在輸入時打開這兩個清單，關閉後游標還在原來的欄位；那個欄位是 Left over 的百分比欄位（LEDGER-295.1）、關閉時已經不在表單上的話，關閉後沒有欄位在輸入。正在輸入的分攤的金額欄位（LEDGER-291.1）或 Left over 的百分比欄位，因為在 Split Between 拿掉那位分攤的人或在 Split 清單換了分法而不在表單上時，關閉後也沒有欄位在輸入（手動檢查見 LEDGER-87.6）。
+WHERE iOS，the mobile app SHALL 讓 Left Over 清單（LEDGER-293.2）和 Shared Between（LEDGER-294.1）和表單的其他清單一樣（LEDGER-100.3），是從表單那一列彈出的系統選單，列的名稱是「<標籤>, <值>」，標籤是「Left over <Left over 的金額>」和「Between」，列停用時（LEDGER-59.5、LEDGER-60.5）按了不打開選單。Left Over 清單是單選的，按一項就關閉；Shared Between 按一項不關閉；按 sheet 裡選單外面的地方只關閉清單。有欄位正在輸入時打開這兩個清單，關閉後游標還在原來的欄位；那個欄位是 Left over 的百分比欄位（LEDGER-295.1）、關閉時已經不在表單上的話，關閉後沒有欄位在輸入。正在輸入的分攤的金額欄位（LEDGER-291.1）或 Left over 的百分比欄位，因為在 Split Between 拿掉那位分攤的人或在 Split 清單換了分法而不在表單上時，關閉後也沒有欄位在輸入（手動檢查見 LEDGER-87.7）。
 
 #### Scenario: Left Over 清單是單選
 
@@ -6043,7 +6295,7 @@ WHERE iOS，the mobile app SHALL 讓 Left Over 清單（LEDGER-293.2）和 Share
 
 ### Requirement: LEDGER-304.1 (e2e) iOS 上 Who Shares It? 也是系統選單
 
-WHERE iOS，the mobile app SHALL 讓每個品項的 Who Shares It?（LEDGER-301.1）和表單的其他清單一樣（LEDGER-100.3），是從表單上那個品項的「For」那一列彈出的系統選單，列的名稱是「For, <值>」，列停用時（LEDGER-59.5、LEDGER-60.5）按了不打開選單；它按一項不關閉，按 sheet 裡選單外面的地方只關閉清單。有欄位正在輸入時打開它，關閉後游標還在原來的欄位。品項的欄位、「Remove item <編號>」和「Add Item」的名稱照 LEDGER-300.1；正在輸入的品項被「Remove item」拿掉之後，沒有欄位在輸入（手動檢查見 LEDGER-87.6）。
+WHERE iOS，the mobile app SHALL 讓每個品項的 Who Shares It?（LEDGER-301.1）和表單的其他清單一樣（LEDGER-100.3），是從表單上那個品項的「For」那一列彈出的系統選單，列的名稱是「For, <值>」，列停用時（LEDGER-59.5、LEDGER-60.5）按了不打開選單；它按一項不關閉，按 sheet 裡選單外面的地方只關閉清單。有欄位正在輸入時打開它，關閉後游標還在原來的欄位。品項的欄位、「Remove item <編號>」和「Add Item」的名稱照 LEDGER-300.1；正在輸入的品項被「Remove item」拿掉之後，沒有欄位在輸入（手動檢查見 LEDGER-87.7）。
 
 #### Scenario: Who Shares It? 是多選
 
@@ -8923,7 +9175,7 @@ The mobile app SHALL 在 Changes Not Applied（GROUPS-171.1）替事件指的是
 
 ### Requirement: LEDGER-240.1 還沒上傳的支出的卡片顯示時鐘
 
-WHILE 一筆共同帳本的支出還沒上傳，也就是這支手機有改這筆支出的待上傳的事件（sync 的 SYNC-21.1）——新增它、修改它、把它搬到別的分類（SYNC-25.1）、移到垃圾桶或還原它的事件——the mobile app SHALL 在它的每一張卡片上、標題的後面、卡片金額的前面顯示一個時鐘圖示：iOS 上是 SF Symbol `clock`，Android 上是 Material Symbol `schedule`；卡片的其他內容不變（LEDGER-33.5、LEDGER-65.4、GROUPS-61.7），螢幕閱讀器在日期之後、標記（LEDGER-151.1、LEDGER-156.1）之前讀出「Not sent yet」，不讀圖示。支出清單、群組的畫面、類別的支出（INSIGHTS-49.1）和 Deleted Expenses 的卡片都一樣。它的事件上傳得到 API 確認、這支手機不再有改它的待上傳的事件時（sync 的 SYNC-77.1），不必重新打開畫面，圖示就消失；重新啟動 app 之後、還沒上傳之前仍顯示。只改別的紀錄的待上傳的事件——分類、群組、成員的——不讓支出的卡片顯示它。個人支出、不是共同帳本的群組的支出和唯讀副本的支出（LEDGER-220.1）都沒有這個圖示：唯讀副本沒送出的變更寫在它的橫幅上（GROUPS-155.4）。這個 build 沒有設定 API 的網址時（sync 的 SYNC-93.1）也沒有：它的事件不是還沒送出，是從不送出。
+WHILE 一筆共同帳本的支出還沒上傳，也就是這支手機有改這筆支出的待上傳的事件（sync 的 SYNC-21.1）——新增它、修改它、把它搬到別的分類（SYNC-25.1）、移到垃圾桶或還原它的事件——the mobile app SHALL 在它的每一張卡片上、標題的後面、卡片金額的前面顯示一個時鐘圖示：iOS 上是 SF Symbol `clock`，Android 上是 Material Symbol `schedule`；卡片的其他內容不變（LEDGER-33.5、LEDGER-65.4、GROUPS-61.7），螢幕閱讀器在日期之後、標記（LEDGER-151.1、LEDGER-156.1）之前讀出「Not sent yet」，不讀圖示。支出清單、群組的畫面、類別的支出（INSIGHTS-49.1）和 Deleted Expenses 的卡片都一樣。它的事件上傳得到 API 確認、這支手機不再有改它的待上傳的事件時（sync 的 SYNC-77.1），不必重新打開畫面，圖示就消失；重新啟動 app 之後、還沒上傳之前仍顯示。只改別的紀錄的待上傳的事件——分類、群組、成員的——不讓支出的卡片顯示它。個人支出、不是共同帳本的群組的支出和唯讀副本的支出（LEDGER-220.1）都沒有這個圖示：唯讀副本沒送出的變更寫在它的橫幅上（GROUPS-155.5）。這個 build 沒有設定 API 的網址時（sync 的 SYNC-93.1）也沒有：它的事件不是還沒送出，是從不送出。
 
 #### Scenario: 群組的畫面和支出清單
 
@@ -8987,7 +9239,7 @@ WHILE 一筆共同帳本的支出還沒上傳，也就是這支手機有改這�
 
 ### Requirement: LEDGER-245.1 New Expense 的分類跟著標題
 
-WHILE New Expense 的分類還跟著標題，也就是這張表單還沒有照 LEDGER-246.1 選過分類，the mobile app SHALL 在標題每次改變時決定表單上的分類：標題對到商家（CATEGORIES-62.1），而且表單的空間有名稱和那個商家的預設分類相同（CATEGORIES-4.1 的比法）的未封存分類時，是那個分類；否則是標題沒有對到商家時的分類，也就是打開表單時的分類（LEDGER-14.3），表單的空間改變過時是照 LEDGER-51.2 換過的那一個，它在表單開著時被刪除（CATEGORIES-34.1）的話是表單的空間的 Uncategorized，被封存的話仍是它（LEDGER-17.5）；Edit Expense 的分類不跟著標題。
+WHILE New Expense 的分類還跟著標題，也就是這張表單還沒有照 LEDGER-246.1 選過分類，the mobile app SHALL 在標題每次改變時決定表單上的分類：標題對到商家（CATEGORIES-62.2），而且表單的空間有名稱和那個商家的預設分類相同（CATEGORIES-4.1 的比法）的未封存分類時，是那個分類；否則是標題沒有對到商家時的分類，也就是打開表單時的分類（LEDGER-14.3），表單的空間改變過時是照 LEDGER-51.2 換過的那一個，它在表單開著時被刪除（CATEGORIES-34.1）的話是表單的空間的 Uncategorized，被封存的話仍是它（LEDGER-17.5）；Edit Expense 的分類不跟著標題。
 
 #### Scenario: 對到商家
 
@@ -9077,6 +9329,11 @@ WHEN 使用者在 New Expense 的分類清單選了和表單上不同的分類�
 
 - **WHEN** 在 New Expense 輸入「Netflix」，分類按鈕是「Category, Entertainment」，從以網址 `/manage-categories` 打開的 Manage Categories 刪除 Entertainment 後關閉它，再把標題改成「Uber」，然後改成「Lunch」
 - **THEN** 刪除之後分類按鈕是「Category, Uncategorized」（LEDGER-63.1），之後一直是它；螢幕閱讀器沒有讀出「Category set to Uncategorized」
+
+#### Scenario: 照標題帶的分類被刪除後換空間
+
+- **WHEN** 在 New Expense 輸入「Netflix」，分類按鈕是「Category, Entertainment」，從分類清單刪除 Entertainment 後關閉清單，打開開關選 Brisbane，再把標題改成「Uber」，填好金額、付款人和分攤的人之後按 Add
+- **THEN** 選了 Brisbane 之後分類按鈕是「Category, Uncategorized」，是 Brisbane 的 Uncategorized（LEDGER-51.2），標題改成「Uber」之後仍是它；螢幕閱讀器沒有讀出「Category set to Transportation」；支出存的是 Brisbane 的 Uncategorized 的 ID
 
 #### Scenario: 沒有選就關閉清單
 
@@ -9438,16 +9695,16 @@ WHERE iOS，the mobile app SHALL 在有店家的支出的明細上，分類的�
 #### Scenario: 唯讀明細
 
 - **WHEN** 把店家是 Starbucks Taipei 101 的「Coffee」移到垃圾桶，在 Trash 打開它
-- **THEN** 唯讀明細有同樣的卡片，連結一樣能按（LEDGER-264.3、LEDGER-269.1）
+- **THEN** 唯讀明細有同樣的卡片，連結一樣能按（LEDGER-264.4、LEDGER-269.2）
 
 #### Scenario: 沒有店家
 
 - **WHEN** 打開沒有店家的支出的明細
 - **THEN** 沒有店家的卡片，沒有「Store」
 
-### Requirement: LEDGER-264.3 iOS 上不顯示地點卡片時打開地圖 App
+### Requirement: LEDGER-264.4 iOS 上不顯示地點卡片時打開地圖 App
 
-WHERE iOS，WHEN 使用者按明細上店家的連結或小地圖（LEDGER-267.1），而這一次不顯示地點卡片（LEDGER-269.1），the mobile app SHALL 打開 Apple 地圖的網址一次：店家有位置時是 `https://maps.apple.com/?q=<店名>&ll=<緯度>,<經度>`，到那個位置；沒有位置時是 `https://maps.apple.com/?q=<店名>`，用店名搜尋。店名照 URL 的規則編碼，緯度和經度是存著的數字。不顯示地點卡片的時候是：店家沒有位置，或這支 iPhone 不能顯示地點卡片（iOS 18 之前），這兩種都不搜尋地圖，直接打開網址；店家有位置，而找卡片的搜尋失敗（包括沒有網路）、找到的地點都離店家的位置超過 150 公尺，或系統沒有顯示卡片。找卡片的搜尋在明細已經不是最上面的畫面之後才回來時，照 LEDGER-269.1 什麼都不做，也不打開網址。Android 上按明細上的店家見 LEDGER-277.1。
+WHERE iOS，WHEN 使用者按明細上店家的連結或小地圖（LEDGER-267.1），而這一次不顯示地點卡片（LEDGER-269.2），the mobile app SHALL 打開 Apple 地圖的網址一次：店家有位置時是 `https://maps.apple.com/?q=<店名>&ll=<緯度>,<經度>`，到那個位置；沒有位置時是 `https://maps.apple.com/?q=<店名>`，用店名搜尋。店名照 URL 的規則編碼，緯度和經度是存著的數字。不顯示地點卡片的時候是：店家沒有位置，或這支 iPhone 不能顯示地點卡片（iOS 18 之前），這兩種都不搜尋地圖，直接打開網址；店家有位置，而找卡片的搜尋失敗（包括沒有網路）、找到的地點都離店家的位置超過 150 公尺，或系統沒有顯示卡片。找卡片的搜尋回來時，要是明細已經不是最上面的畫面，或這筆支出存著的店家已經不是按的時候的那一個，照 LEDGER-269.2 什麼都不做，也不打開網址：搜尋失敗、找到的地點都太遠時也一樣。Android 上按明細上的店家見 LEDGER-277.1。
 
 #### Scenario: 有位置
 
@@ -9510,7 +9767,7 @@ WHILE 支出屬於共同帳本（sync），the mobile app SHALL 讓它的店家�
 
 ### Requirement: LEDGER-266.2 (manual) 手機上選店家和打開地圖
 
-WHILE 使用者在 iPhone 上選店家和打開地圖，the mobile app SHALL 照 LEDGER-252.2 到 LEDGER-264.3 運作：Store 的選單是系統選單，搜尋找得到附近的店家，不跳出定位權限的提示框，沒有網路時照常可以用輸入的文字，明細上店家的連結按著時變淡，按了在 iOS 18 以上顯示那家店的地點卡片（LEDGER-269.1），在之前的 iOS 打開地圖 App 到那家店（LEDGER-264.3）。
+WHILE 使用者在 iPhone 上選店家和打開地圖，the mobile app SHALL 照 LEDGER-252.2 到 LEDGER-264.4 運作：Store 的選單是系統選單，搜尋找得到附近的店家，不跳出定位權限的提示框，沒有網路時照常可以用輸入的文字，明細上店家的連結按著時變淡，按了在 iOS 18 以上顯示那家店的地點卡片（LEDGER-269.2），在之前的 iOS 打開地圖 App 到那家店（LEDGER-264.4）。
 
 #### Scenario: 一次走完
 
@@ -9519,7 +9776,7 @@ WHILE 使用者在 iPhone 上選店家和打開地圖，the mobile app SHALL 照
 
 ### Requirement: LEDGER-267.1 明細上的小地圖
 
-WHERE iOS，WHEN 使用者打開店家有位置的支出的明細，the mobile app SHALL 在店家的卡片裡、「Store」那一列的上面放一張小地圖：寬度和卡片一樣，高 160 點，以店家的位置為中心，邊長 300 公尺的正方形都在圖裡（上下和左右都至少看得到 300 公尺），店家的位置有一個圖釘；app 套用的外觀（SHELL-26.1、SHELL-29.1、SHELL-30.1）是淺色時是淺色的地圖，深色時是深色的地圖，外觀改變時換成另一種的地圖。每次打開明細都向 Apple 地圖重新畫一次，地圖不存在手機上；畫好之前，地圖是同樣大小的空白，不顯示之前畫的圖；這片空白就是地圖：螢幕閱讀器照樣讀它（LEDGER-271.1），按它和按地圖一樣（LEDGER-269.1、LEDGER-264.3），也一樣變淡和停用（LEDGER-270.1）。明細上只顯示照店家現在的位置、app 現在的外觀和地圖現在的寬度畫的地圖：明細打開著時店家在 Edit Expense 被改成另一個有位置的店家，就照新的位置重畫；改成沒有位置的店家或拿掉店家，就拿掉地圖；畫好或畫不出來的回答，要是它畫的位置、外觀或寬度已經不是現在的，就不理它，不換掉也不拿掉明細上的地圖。個人支出、群組支出和唯讀明細（LEDGER-263.1）都一樣；店家沒有位置時沒有地圖，也不畫。
+WHERE iOS，WHEN 使用者打開店家有位置的支出的明細，the mobile app SHALL 在店家的卡片裡、「Store」那一列的上面放一張小地圖：寬度和卡片一樣，高 160 點，以店家的位置為中心，邊長 300 公尺的正方形都在圖裡（上下和左右都至少看得到 300 公尺），店家的位置有一個圖釘；app 套用的外觀（SHELL-26.1、SHELL-29.1、SHELL-30.1）是淺色時是淺色的地圖，深色時是深色的地圖，外觀改變時換成另一種的地圖。每次打開明細都向 Apple 地圖重新畫一次，地圖不存在手機上；畫好之前，地圖是同樣大小的空白，不顯示之前畫的圖；這片空白就是地圖：螢幕閱讀器照樣讀它（LEDGER-271.1），按它和按地圖一樣（LEDGER-269.2、LEDGER-264.4），也一樣變淡和停用（LEDGER-270.2）。明細上只顯示照店家現在的位置、app 現在的外觀和地圖現在的寬度畫的地圖：明細打開著時店家在 Edit Expense 被改成另一個有位置的店家，就照新的位置重畫；改成沒有位置的店家或拿掉店家，就拿掉地圖；畫好或畫不出來的回答，要是它畫的位置、外觀或寬度已經不是現在的，就不理它，不換掉也不拿掉明細上的地圖。個人支出、群組支出和唯讀明細（LEDGER-263.1）都一樣；店家沒有位置時沒有地圖，也不畫。
 
 #### Scenario: 淺色
 
@@ -9568,7 +9825,7 @@ IF 明細上的小地圖畫不出來，包括沒有網路，THEN the mobile app 
 #### Scenario: 沒有網路
 
 - **WHEN** 手機沒有網路，打開 Starbucks Taipei 101 的「Coffee」的明細，地圖畫不出來
-- **THEN** 沒有地圖；依序是「Store」、「Starbucks Taipei 101 ›」和地址；沒有提示框；按店名照常打開（LEDGER-269.1、LEDGER-264.3）
+- **THEN** 沒有地圖；依序是「Store」、「Starbucks Taipei 101 ›」和地址；沒有提示框；按店名照常打開（LEDGER-269.2、LEDGER-264.4）
 
 #### Scenario: 畫很久
 
@@ -9580,9 +9837,9 @@ IF 明細上的小地圖畫不出來，包括沒有網路，THEN the mobile app 
 - **WHEN** Coffee 的地圖一直沒畫好，或畫不出來，按明細上的 Edit
 - **THEN** 打開 Coffee 的 Edit Expense
 
-### Requirement: LEDGER-269.1 按店家或小地圖顯示地點卡片
+### Requirement: LEDGER-269.2 按店家或小地圖顯示地點卡片
 
-WHERE 這支手機能顯示 Apple 地圖的地點卡片（iOS 18 以上），WHEN 使用者按明細上有位置的店家的連結或小地圖，the mobile app SHALL 用店名搜尋 Apple 地圖上的地點一次，請地圖找以店家的位置為中心、邊長 500 公尺的範圍：這個範圍只是給地圖的提示，地圖也可能給範圍外的地點，150 公尺才是限制。在找到的地點裡，取離店家的位置 150 公尺以內（含）最近的一個，不比對它的名稱和店名，在 app 裡、明細上面顯示 Apple 地圖提供的這個地點的卡片，營業時間、電話和路線都是卡片上的，關閉卡片回到明細。距離是兩個位置在地面上的距離。個人支出、群組支出和唯讀明細都一樣。找不到這樣的地點，或卡片沒有出現時，照 LEDGER-264.3 打開地圖 App。搜尋回來時，要是明細已經不是最上面的畫面，例如回到了清單或打開了 Edit Expense，這一次按就什麼都不做：不顯示卡片，也不打開地圖 App。
+WHERE 這支手機能顯示 Apple 地圖的地點卡片（iOS 18 以上），WHEN 使用者按明細上有位置的店家的連結或小地圖，the mobile app SHALL 用店名搜尋 Apple 地圖上的地點一次，請地圖找以店家的位置為中心、邊長 500 公尺的範圍：這個範圍只是給地圖的提示，地圖也可能給範圍外的地點，150 公尺才是限制。在找到的地點裡，取離店家的位置 150 公尺以內（含）最近的一個，不比對它的名稱和店名，在 app 裡、明細上面顯示 Apple 地圖提供的這個地點的卡片，營業時間、電話和路線都是卡片上的，關閉卡片回到明細。距離是兩個位置在地面上的距離。個人支出、群組支出和唯讀明細都一樣。找不到這樣的地點，或卡片沒有出現時，照 LEDGER-264.4 打開地圖 App。搜尋回來時，要是明細已經不是最上面的畫面，例如回到了清單或打開了 Edit Expense，這一次按就什麼都不做：不顯示卡片，也不打開地圖 App。搜尋回來時，要是這筆支出存著的店家已經不是按的時候的那一個，也就是店名、地址或位置有一樣不同，或它沒有店家了，這一次按也什麼都不做，不論搜尋找到了地點、找不到還是失敗：例如按了之後在 Edit Expense 換了店家存下、回到明細，按的那個店家的搜尋才回來，或套用的事件換了店家（sync 的 SYNC-390.2）；明細顯示的是現在的店家，不能在它上面顯示原本那個店家的卡片，也不能替原本那個店家打開地圖 App。
 
 #### Scenario: 找到那家店
 
@@ -9602,7 +9859,7 @@ WHERE 這支手機能顯示 Apple 地圖的地點卡片（iOS 18 以上），WHE
 #### Scenario: 150 公尺
 
 - **WHEN** 地圖只找到在店家的位置正東方 145 公尺的一個；或只找到正東方 155 公尺的一個
-- **THEN** 145 公尺的顯示它的卡片；155 公尺的不顯示卡片，打開地圖 App（LEDGER-264.3）
+- **THEN** 145 公尺的顯示它的卡片；155 公尺的不顯示卡片，打開地圖 App（LEDGER-264.4）
 
 #### Scenario: 按小地圖
 
@@ -9619,9 +9876,29 @@ WHERE 這支手機能顯示 Apple 地圖的地點卡片（iOS 18 以上），WHE
 - **WHEN** 按 Coffee 的店名，找卡片的搜尋還沒回來時回到清單，或按 Edit 打開 Edit Expense；之後搜尋回來，找到在店家的位置的 Starbucks Taipei 101，或搜尋失敗
 - **THEN** 不顯示卡片，也不打開地圖 App
 
-### Requirement: LEDGER-270.1 找地點卡片時店家變淡
+#### Scenario: 搜尋回來前換了店家
 
-WHERE iOS，WHILE 使用者按了明細上店家的連結或小地圖，而地點卡片還沒出現、app 也還沒要求打開地圖 App，the mobile app SHALL 讓店名的連結和小地圖都變淡、停用，螢幕閱讀器讀成停用：再按連結或地圖都沒有反應，不再搜尋，也不再打開卡片或地圖 App；卡片出現，或 app 已經要求打開地圖 App 之後，或這一次按因為搜尋回來時明細已經不是最上面的畫面而什麼都不做（LEDGER-269.1），搜尋回來之後，兩個都恢復：搜尋失敗、找不到 150 公尺以內的地點和系統沒有顯示卡片都一樣，不論地圖 App 有沒有真的打開。只有店名的連結和小地圖變淡，「Store」和地址不變。
+- **WHEN** 按 Coffee 的店名 Starbucks Taipei 101，找卡片的搜尋還沒回來時按 Edit，把店家換成有位置的 Elephant Mountain 存下，回到明細；之後 Starbucks Taipei 101 的搜尋回來，找到在它的位置的地點，或找不到 150 公尺以內的地點，或搜尋失敗
+- **THEN** 三種都不顯示卡片，也不打開地圖 App；明細上是「Elephant Mountain ›」
+
+#### Scenario: 換成同名、位置不同的店家
+
+- **WHEN** 按 Coffee 的店名 Starbucks Taipei 101，找卡片的搜尋還沒回來時按 Edit，把店家換成店名和地址相同、位置在北邊 300 公尺的另一家存下，回到明細；之後原本那個位置的搜尋回來，找到在原本位置的地點，或搜尋失敗
+- **THEN** 都不顯示卡片，也不打開地圖 App：店名相同，位置不同，就不是按的時候的那一個
+
+#### Scenario: 離開明細又回來，店家沒變
+
+- **WHEN** 按 Coffee 的店名，找卡片的搜尋還沒回來時按 Edit 打開 Edit Expense，按 Cancel 回到明細；之後搜尋回來，找到在店家的位置的 Starbucks Taipei 101
+- **THEN** 顯示它的卡片，沒有打開地圖 App：只看搜尋回來的那一刻明細是不是最上面的畫面
+
+#### Scenario: 搜尋回來前拿掉了店家
+
+- **WHEN** 按 Coffee 的店名，找卡片的搜尋還沒回來時按 Edit，拿掉店家存下，回到明細；之後搜尋回來
+- **THEN** 不顯示卡片，也不打開地圖 App
+
+### Requirement: LEDGER-270.2 找地點卡片時店家變淡
+
+WHERE iOS，WHILE 使用者按了明細上店家的連結或小地圖，而地點卡片還沒出現、app 也還沒要求打開地圖 App，the mobile app SHALL 讓店名的連結和小地圖都變淡、停用，螢幕閱讀器讀成停用：再按連結或地圖都沒有反應，不再搜尋，也不再打開卡片或地圖 App；卡片出現，或 app 已經要求打開地圖 App 之後，或這一次按因為搜尋回來時明細已經不是最上面的畫面、或存著的店家已經不是按的那一個而什麼都不做（LEDGER-269.2），搜尋回來之後，兩個都恢復，換了店家時恢復的是現在這個店家的連結和小地圖，再按就找現在這個店家：搜尋失敗、找不到 150 公尺以內的地點和系統沒有顯示卡片都一樣，不論地圖 App 有沒有真的打開。只有店名的連結和小地圖變淡，「Store」和地址不變。
 
 #### Scenario: 搜尋還沒回來
 
@@ -9643,9 +9920,14 @@ WHERE iOS，WHILE 使用者按了明細上店家的連結或小地圖，而地�
 - **WHEN** 按 Coffee 的小地圖，找到了 Starbucks Taipei 101，卡片還沒出現
 - **THEN** 店名和地圖仍是變淡、停用；卡片出現之後恢復
 
+#### Scenario: 搜尋回來時店家已經換了
+
+- **WHEN** 按 Coffee 的店名 Starbucks Taipei 101，找卡片的搜尋還沒回來時按 Edit，把店家換成 Elephant Mountain 存下，回到明細；Starbucks Taipei 101 的搜尋回來之後，按「Elephant Mountain ›」
+- **THEN** 搜尋回來之後「Elephant Mountain ›」和它的小地圖沒有變淡、沒有停用；按了之後只用「Elephant Mountain」搜尋一次，顯示它的卡片
+
 ### Requirement: LEDGER-271.1 螢幕閱讀器讀小地圖
 
-The mobile app SHALL 讓螢幕閱讀器把明細上的小地圖讀成一個按鈕，名稱是「Map of <店名>, <地址>」，店家沒有地址時是「Map of <店名>」，地圖還沒畫好時也一樣；啟用它和按小地圖一樣（LEDGER-269.1、LEDGER-264.3）。
+The mobile app SHALL 讓螢幕閱讀器把明細上的小地圖讀成一個按鈕，名稱是「Map of <店名>, <地址>」，店家沒有地址時是「Map of <店名>」，地圖還沒畫好時也一樣；啟用它和按小地圖一樣（LEDGER-269.2、LEDGER-264.4）。
 
 #### Scenario: 有地址
 
@@ -9659,7 +9941,7 @@ The mobile app SHALL 讓螢幕閱讀器把明細上的小地圖讀成一個按�
 
 ### Requirement: LEDGER-272.1 (manual) 手機上的小地圖和地點卡片
 
-WHILE 使用者在 iPhone 上打開店家有位置的支出的明細，the mobile app SHALL 照 LEDGER-264.3 和 LEDGER-267.1 到 LEDGER-271.1 運作：小地圖畫的是店家附近的街道，圖釘在店家的位置，深色外觀時是深色的地圖；iOS 18 以上按店名或地圖，店名和地圖變淡一下，然後顯示這家分店的地點卡片，有營業時間、電話和路線，不跳出定位權限的提示框，關閉後回到明細；沒有網路時沒有地圖，按店名打開地圖 App；VoiceOver 讀出地圖的店名和地址，按兩下顯示地點卡片。
+WHILE 使用者在 iPhone 上打開店家有位置的支出的明細，the mobile app SHALL 照 LEDGER-264.4 和 LEDGER-267.1 到 LEDGER-271.1 運作：小地圖畫的是店家附近的街道，圖釘在店家的位置，深色外觀時是深色的地圖；iOS 18 以上按店名或地圖，店名和地圖變淡一下，然後顯示這家分店的地點卡片，有營業時間、電話和路線，不跳出定位權限的提示框，關閉後回到明細；沒有網路時沒有地圖，按店名打開地圖 App；VoiceOver 讀出地圖的店名和地址，按兩下顯示地點卡片。
 
 #### Scenario: 一次走完
 
@@ -9668,7 +9950,7 @@ WHILE 使用者在 iPhone 上打開店家有位置的支出的明細，the mobil
 
 #### Scenario: iOS 18 之前
 
-- **WHEN** 檢查 iOS 18 之前的 iPhone：這個情境不在裝置或模擬器上跑，改讀 LEDGER-264.3 的測試，和程式碼裡判斷這支手機能不能顯示地點卡片的地方
+- **WHEN** 檢查 iOS 18 之前的 iPhone：這個情境不在裝置或模擬器上跑，改讀 LEDGER-264.4 的測試，和程式碼裡判斷這支手機能不能顯示地點卡片的地方
 - **THEN** iOS 18 之前判斷成不能顯示地點卡片，按店名或小地圖不搜尋，打開地圖 App 到那家分店；小地圖照樣畫
 
 ### Requirement: LEDGER-273.1 Android 上支出表單的 Store 列
