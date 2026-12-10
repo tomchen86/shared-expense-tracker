@@ -44,6 +44,25 @@ const keyOf = ({ ms, counter, device }: SyncStamp) =>
 const placeholders = (values: readonly unknown[]) =>
   values.map(() => '?').join(', ');
 
+const recordOf = ({ groupId, event }: { groupId: string; event: SyncEvent }) =>
+  `${groupId}/${event.type}/${event.id}`;
+
+/**
+ * Where an event's stamp stands in the local data, as `record/unit/stamp`: each unit it
+ * changed, and the record's creation (the unit `''`). Two events of a record can share a
+ * stamp, and each stands only for its own units (SYNC-411.1).
+ */
+function placesOf(row: Unsent): string[] {
+  const record = recordOf(row);
+  const old = keyOf(row.event.stamp);
+  const names =
+    'units' in row.event ? Object.keys(row.event.units) : ['deleted'];
+  // An event that gives an expense only its store never created the record: it can
+  // share the stamp of the event that did (SYNC-411.1).
+  if (names.length !== 1 || names[0] !== 'store') names.push('');
+  return names.map((name) => `${record}/${name}/${old}`);
+}
+
 /** The phone's unsent events that `where` selects, in the order it wrote them. */
 async function readUnsent(
   tx: SqlExecutor,
@@ -62,41 +81,52 @@ async function readUnsent(
 
 /**
  * The latest of the stamps left (SYNC-85.1): those the records of every shared ledger
- * hold, and the stamps and bases of the unsent events, without the ones being replaced.
+ * hold, and the stamps and bases of the unsent events, without the ones being replaced:
+ * the `replaced` events' own stamps, and their places (`placesOf`).
  */
 async function latestStampLeft(
   tx: SqlExecutor,
   unsent: readonly Unsent[],
-  replaced: ReadonlySet<string>,
+  replaced: readonly Unsent[],
 ) {
+  const places = new Set(replaced.flatMap(placesOf));
+  const positions = new Set(replaced.map(({ position }) => position));
   let latest: SyncStamp | undefined;
-  const hold = (stamp: SyncStamp | undefined) => {
+  const hold = (stamp: SyncStamp | undefined, place?: string) => {
     if (
       stamp &&
-      !replaced.has(keyOf(stamp)) &&
+      !(place && places.has(`${place}/${keyOf(stamp)}`)) &&
       (!latest || compareSyncStamps(stamp, latest) > 0)
     )
       latest = stamp;
   };
   // ponytail: reads every record of every shared ledger. Only a stamp more than 5 minutes
   // ahead gets here; keep the latest stamp held in a column if that is ever common.
-  const records = await tx.all<{ created: string; record: string }>(
-    `SELECT created, record FROM sync_records
-     UNION ALL SELECT json_extract(state, '$.created'), json_extract(state, '$.record')
+  const records = await tx.all<{
+    place: string;
+    created: string;
+    record: string;
+  }>(
+    `SELECT groupId || '/' || type || '/' || id AS place, created, record FROM sync_records
+     UNION ALL SELECT groupId || '/' || type || '/' || id, json_extract(state, '$.created'),
+       json_extract(state, '$.record')
      FROM sync_received WHERE state IS NOT NULL`,
   );
   for (const row of records) {
     const record = JSON.parse(row.record) as SyncRecord;
-    hold(JSON.parse(row.created) as SyncStamp);
-    hold(record.deleted);
-    Object.values<{ stamp: SyncStamp }>(record.units).forEach((unit) =>
-      hold(unit.stamp),
+    hold(JSON.parse(row.created) as SyncStamp, `${row.place}/`);
+    hold(record.deleted, `${row.place}/deleted`);
+    Object.entries<{ stamp: SyncStamp }>(record.units).forEach(([name, unit]) =>
+      hold(unit.stamp, `${row.place}/${name}`),
     );
   }
-  for (const { event } of unsent) {
-    hold(event.stamp);
+  for (const row of unsent) {
+    const { event } = row;
+    if (!positions.has(row.position)) hold(event.stamp);
     if ('units' in event)
-      Object.values<Change>(event.units).forEach((change) => hold(change.base));
+      Object.entries<Change>(event.units).forEach(([name, change]) =>
+        hold(change.base, `${recordOf(row)}/${name}`),
+      );
   }
   return latest;
 }
@@ -111,26 +141,14 @@ async function rename(
   unsent: readonly Unsent[],
   renames: ReadonlyMap<number, SyncStamp>,
 ): Promise<Set<string>> {
-  // Per record, the new stamp of each unit an event changed, and of the record's creation,
-  // by the old stamp: two events of a record can share a stamp, and each takes only its
-  // own units along (SYNC-411.1).
+  // The new stamp of each place an event's stamp stands (`placesOf`).
   const to = new Map<string, SyncStamp>();
   const records = new Map<string, Unsent>();
-  const recordOf = ({ groupId, event }: Unsent) =>
-    `${groupId}/${event.type}/${event.id}`;
   for (const row of unsent) {
     const stamp = renames.get(row.position);
     if (!stamp) continue;
-    const record = recordOf(row);
-    const old = keyOf(row.event.stamp);
-    const names =
-      'units' in row.event ? Object.keys(row.event.units) : ['deleted'];
-    for (const name of names) to.set(`${record}/${name}/${old}`, stamp);
-    // An event that gives an expense only its store never created the record: it can
-    // share the stamp of the event that did (SYNC-411.1).
-    if (names.length !== 1 || names[0] !== 'store')
-      to.set(`${record}//${old}`, stamp);
-    records.set(record, row);
+    for (const place of placesOf(row)) to.set(place, stamp);
+    records.set(recordOf(row), row);
   }
   const renamed =
     (record: string, name: string) =>
@@ -224,11 +242,7 @@ async function replaceStampsAhead(
 
   const unsent = await readUnsent(tx);
   const replaced = unsent.filter(({ position }) => ahead.has(position));
-  const left = await latestStampLeft(
-    tx,
-    unsent,
-    new Set(replaced.map(({ event }) => keyOf(event.stamp))),
-  );
+  const left = await latestStampLeft(tx, unsent, replaced);
   const firstMs = left && left.ms >= nowMs ? left.ms + 1 : nowMs;
   const renames = new Map<number, SyncStamp>(
     replaced.map(({ position, event }, index) => [
@@ -261,7 +275,7 @@ export async function takeCheckedStamps(
     stamps.push(seen);
   }
   if (stamps.some(({ ms }) => ms - nowMs > MOST_AHEAD_MS)) {
-    const left = await latestStampLeft(tx, await readUnsent(tx), new Set());
+    const left = await latestStampLeft(tx, await readUnsent(tx), []);
     const firstMs = left && left.ms >= nowMs ? left.ms + 1 : nowMs;
     stamps = stamps.map((_, index) => ({
       ms: firstMs + index,

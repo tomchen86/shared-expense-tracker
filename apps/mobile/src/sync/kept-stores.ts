@@ -9,8 +9,8 @@ import { takeStore } from '../ledger/merged-expense';
 import type { Database } from '../storage';
 import {
   SyncEventTooLargeError,
-  sharedGroup,
   writeStoreEvent,
+  type SharedGroup,
 } from './records';
 
 interface Row {
@@ -42,7 +42,11 @@ export async function sendKeptStores(
 ): Promise<boolean> {
   return database.transaction(async (tx) => {
     check();
-    const group = await sharedGroup(tx, groupId);
+    // A read-only copy writes no event (SYNC-302.1).
+    const [group] = await tx.all<SharedGroup>(
+      'SELECT groupId, device FROM sync_groups WHERE groupId = ? AND readOnly IS NULL',
+      [groupId],
+    );
     if (!group) return false;
     const unit = (field: string) =>
       `json_extract(s.record, '$.units.store.value.${field}')`;
