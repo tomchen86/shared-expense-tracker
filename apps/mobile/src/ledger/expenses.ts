@@ -563,6 +563,15 @@ export type PaidSplit = {
   payments: Share<string>[];
 } & SplitBy;
 
+/**
+ * A group's expense whose Edit Expense opened with its money locked (LEDGER-60.6,
+ * LEDGER-411.1): a save keeps the amount, the payments, the shares and the way it stores.
+ */
+export interface LockedSplit {
+  groupId: string;
+  locked: true;
+}
+
 const sameMoney = (left: Expense, right: Expense) =>
   left.amountMinor === right.amountMinor &&
   left.currency === right.currency &&
@@ -642,13 +651,16 @@ export async function writeExpenseRows(
  * way: it differs when the form's way is written as another split than `openedWay`, the way
  * the expense had when the form opened, if every share stays the same. Without `opened`, the
  * edit is taken as made on what the record holds now and on the way the expense has now.
+ * Whether the money is locked is the form's to say, which decides it as it opens
+ * (LEDGER-60.6): a `split` that is not locked is saved whoever pays and shares the stored
+ * expense by now.
  */
 export async function saveExpense(
   database: Database,
   identity: LocalIdentity,
   input: ExpenseInput,
   original?: Expense,
-  split?: GroupSplit | PaidSplit,
+  split?: GroupSplit | PaidSplit | LockedSplit,
   opened?: UnitBaseline<SyncUnits['expense']>,
   openedWay?: ExpenseSplit,
 ): Promise<void> {
@@ -688,9 +700,10 @@ export async function saveExpense(
           opened ? openedWay : await readWay(transaction, before!.id),
         ),
       );
-    // The group's members, while the save takes the payer and the sharers from the form:
-    // they have to be among them.
-    let currentMembers: ReadonlySet<string> | undefined;
+    // The group's members and former members, while the save takes the payers and the
+    // sharers from the form: they have to be among them. The form offers only members, and
+    // keeps one whom another phone removed while it was open (LEDGER-412.1).
+    let formMembers: ReadonlySet<string> | undefined;
     // The shares the form's way gives, while the save takes them from the form.
     let allocations: Share<string>[] | undefined;
     if (split) {
@@ -706,25 +719,17 @@ export async function saveExpense(
       // A copy that is archived too is a copy first (LEDGER-221.1).
       if (group.readOnly) throw new ReadOnlyCopyError();
       if (group.archived) throw new ArchivedExpenseError();
-      const members = await transaction.all<{ id: string; removed: number }>(
-        'SELECT id, removed FROM group_members WHERE groupId = ?',
-        [spaceId],
-      );
-      const current = new Set(
-        members.filter((member) => !member.removed).map((member) => member.id),
-      );
-      const locked =
-        existing?.spaceId === spaceId &&
-        // A stored payment of 0 makes nobody a payer (LEDGER-55.5, LEDGER-60.5).
-        [
-          ...existing.payments.filter((payment) => payment.amountMinor !== 0),
-          ...existing.shares,
-        ].some((share) => !current.has(share.participant));
-      if (locked) {
-        amountMinor = existing.amountMinor;
-        payments = existing.payments;
-        shares = existing.shares;
+      if ('locked' in split) {
+        // The money stays as it is stored, also when an event applied while the form was
+        // open changed it (LEDGER-60.6, LEDGER-411.1).
+        amountMinor = existing!.amountMinor;
+        payments = existing!.payments;
+        shares = existing!.shares;
       } else {
+        const members = await transaction.all<{ id: string }>(
+          'SELECT id FROM group_members WHERE groupId = ?',
+          [spaceId],
+        );
         allocations = splitShares(amountMinor, split);
         const paid =
           'payments' in split
@@ -734,7 +739,7 @@ export async function saveExpense(
           throw new Error('Invalid split');
         payments = paid;
         shares = allocations;
-        currentMembers = current;
+        formMembers = new Set(members.map((member) => member.id));
       }
     }
     // A shared ledger's expense keeps its category, with the name and color it stores,
@@ -770,7 +775,8 @@ export async function saveExpense(
       trashOrder: existing?.trashOrder,
     };
     // The form's way, unless it has none, and the split the money carries for it (SYNC-435.1).
-    const way = split && !('shares' in split) ? split : undefined;
+    const way =
+      split && !('locked' in split) && !('shares' in split) ? split : undefined;
     const units: Partial<SyncUnits['expense']> = expenseSyncValues(
       expense,
       way && syncSplit(amountMinor, way),
@@ -779,10 +785,10 @@ export async function saveExpense(
     let moneyKept = false;
     if (existing && since) {
       // Not changed on the form: whether the expense is in the trash, the category it left
-      // as it was, and the money of an expense with a former member, kept above.
+      // as it was, and the money of an expense whose form opened locked, kept above.
       delete units.trashed;
       if (keepCategory) delete units.category;
-      if (!currentMembers) delete units.money;
+      if (!formMembers) delete units.money;
       else {
         // A stored payment of 0 is no payer on the form. When the form's money differs
         // from the stored money only in those, it has not changed, and the stored money
@@ -802,7 +808,7 @@ export async function saveExpense(
       if (!('money' in changed)) {
         // The money stays as it is stored, whoever pays and shares it now, with the
         // split it carries and the way the expense has (LEDGER-56.8).
-        currentMembers = undefined;
+        formMembers = undefined;
         delete units.money;
         moneyKept = true;
       }
@@ -819,9 +825,9 @@ export async function saveExpense(
     }
     if (
       split &&
-      currentMembers &&
+      formMembers &&
       [...expense.payments, ...expense.shares].some(
-        (share) => !currentMembers.has(share.participant),
+        (share) => !formMembers.has(share.participant),
       )
     )
       throw new Error('Member not found');
@@ -836,7 +842,7 @@ export async function saveExpense(
       }
     } else if (way && allocations && sameShares(expense.shares, allocations))
       // The form's way, when the shares now stored are the ones it gave: not while the form
-      // had none, nor while a former member keeps the money as it was stored.
+      // had none, nor while a locked form keeps the money as it was stored.
       await writeSplit(transaction, id, way);
     // The store is a unit of its own (SYNC-22.3, SYNC-23.5). An edit writes the form's store
     // when it differs from the one the expense had when the form opened, based on the stamp
