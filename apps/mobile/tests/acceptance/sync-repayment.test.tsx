@@ -415,7 +415,7 @@ test('[SYNC-422.1] writes only the money, on top of the stamp it had when the fo
   ]);
 });
 
-test('[LEDGER-374.1] [SYNC-422.1] a Save on Edit Repayment that changes nothing, the amount only typed another way, closes the form and writes nothing: no event, and the stored repayment and the time it was last changed stay', async () => {
+test('[LEDGER-374.2] [SYNC-422.1] a Save on Edit Repayment that changes nothing, the amount only typed another way, closes the form and writes nothing: no event, and the stored repayment and the time it was last changed stay', async () => {
   await startWithDinner();
   const { id } = await recordTaylors();
   const row = async () =>

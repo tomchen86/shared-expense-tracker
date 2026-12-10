@@ -44,6 +44,7 @@ import {
   expectRepaymentsToReview,
   kept,
   repaid,
+  repaymentEvent,
   storedIn,
   storedWithTrashIn,
   unbinned,
@@ -392,7 +393,12 @@ test.each([
   [
     'the latest stamp among the units of its record, when that is later than the time it held',
     LATER - 60_000,
-    LATER,
+    LATER + 30_000,
+  ],
+  [
+    'the latest stamp among the units of its record, when the time it held lies between their stamps',
+    LATER + 15_000,
+    LATER + 30_000,
   ],
   [
     'the time it held, when that is later than every unit of its record',
@@ -402,10 +408,19 @@ test.each([
 ])(
   '[SYNC-440.1] a stored repayment that takes the values of its record was last changed at %s',
   async (_what, held, after) => {
-    // The record is phone-b's 60.00, every unit stamped LATER.
+    // The record is phone-b's 60.00 at LATER, its date then changed at LATER+30000: the
+    // money and whether it is in the trash are stamped LATER, the date LATER+30000.
     await storedBesideRecord(
       `UPDATE repayments SET amountMinor = 5000, changedAt = ${held} WHERE id = ?`,
-      async () => [await repaid(otherStamp(LATER), { amountMinor: 6000 })],
+      async () => [
+        await repaid(otherStamp(LATER), { amountMinor: 6000 }),
+        repaymentEvent(
+          PAYBACK,
+          otherStamp(LATER + 30_000),
+          { date: '2026-10-31' },
+          { date: otherStamp(LATER) },
+        ),
+      ],
     );
     expect(await lastChanged()).toBe(held);
     goOffline();
@@ -413,9 +428,12 @@ test.each([
     await syncs();
 
     await waitFor(async () =>
-      expect((await storedValues()).map((row) => row.amountMinor)).toEqual([
-        6000,
-      ]),
+      expect(
+        (await storedValues()).map(({ amountMinor, date }) => ({
+          amountMinor,
+          date,
+        })),
+      ).toEqual([{ amountMinor: 6000, date: '2026-10-31' }]),
     );
     expect(await lastChanged()).toBe(after);
   },

@@ -50,6 +50,7 @@ import {
   card,
   detailLines,
   drawnTexts,
+  holdReads,
   linesIn,
   openDetails,
   shownInOrder,
@@ -1271,6 +1272,34 @@ describe('LEDGER-392.2', () => {
     await fireEvent.press(undo);
     await fireEvent.press(undo);
     await writes.release();
+    await settle();
+
+    expect(alertsShown().slice(shown)).toEqual([['Read-only Copy', NO_CHANGE]]);
+    expect(noticeShown()).toBe(false);
+    expect((await expenseTitled('Lunch')).trashOrder).toBeDefined();
+  });
+
+  test("[LEDGER-392.2] says so once when Undo is pressed again after the first press's write, while the first press still reads the group", async () => {
+    await startSynced(GROUPS);
+    await withLunch();
+    await tapTab('Groups');
+    await openGroup('Brisbane');
+    await deleteFromGroup('Brisbane', 'Lunch');
+    await thisPhoneIsRemoved();
+    expect(noticeShown()).toBe(true);
+    const shown = alertsShown().length;
+    const undo = undoButton('Lunch')!;
+
+    // The first press's write finishes and its read of the group waits; the notice is still up.
+    const reads = holdReads();
+    const writes = holdWrites();
+    await fireEvent.press(undo);
+    await writes.release();
+    await settle();
+    expect(noticeShown()).toBe(true);
+    await fireEvent.press(undo);
+    await settle();
+    await reads.release();
     await settle();
 
     expect(alertsShown().slice(shown)).toEqual([['Read-only Copy', NO_CHANGE]]);

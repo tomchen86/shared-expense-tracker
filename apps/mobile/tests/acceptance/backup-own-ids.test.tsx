@@ -285,15 +285,13 @@ test.each([
   },
 );
 
-test.each([
-  ['a deleted repayment', repaymentId(EMPTY)],
-  ['a personal expense in the Trash', expenseId('Lunch', EMPTY)],
-])(
-  '[BACKUP-46.1] [BACKUP-32.1] writes nothing and says the file cannot be used for %s with an empty own ID',
-  async (_what, sql) => {
-    await expectRefused(await taylorsExport(true), sql);
-  },
-);
+test('[BACKUP-46.1] [BACKUP-32.1] writes nothing and says the file cannot be used for a deleted repayment with an empty own ID', async () => {
+  await expectRefused(await taylorsExport(true), repaymentId(EMPTY));
+});
+
+test('[BACKUP-46.1] writes nothing and says the file cannot be used for a personal expense in the Trash with an empty own ID', async () => {
+  await expectRefused(await taylorsExport(true), expenseId('Lunch', EMPTY));
+});
 
 test.each([
   ['repayment', repaymentId(LONG)],

@@ -59,6 +59,7 @@ import {
   startRemovalApi,
   thisPhoneIsRemoved,
 } from './sharing-removal-app';
+import { holdReads } from './ledger-expense-list-app';
 import { holdWrites, settle } from './shell-appearance-app';
 import { tapTab } from './shell-tabs-app';
 import { appDatabase, eachTestGetsAPhone, groupId, unsent } from './sync-app';
@@ -414,6 +415,32 @@ test('[LEDGER-391.2] says so once when Undo is pressed twice before the first pr
   await fireEvent.press(undo);
   await fireEvent.press(undo);
   await writes.release();
+  await settle();
+
+  expect(alertsShown().slice(shown)).toEqual([EDIT_READ_ONLY_COPY]);
+  expect(noticeShown()).toBe(false);
+  expect(repaymentRowTitles('Brisbane')).toEqual([]);
+});
+
+test("[LEDGER-391.2] says so once when Undo is pressed again after the first press's write, while the first press still reads the group", async () => {
+  await startSynced(GROUPS);
+  await taylorRepaysCaseyIn('Brisbane');
+  await deleteRepayment('Brisbane', ROW);
+  await thisPhoneIsRemoved('Brisbane');
+  expect(noticeShown()).toBe(true);
+  const shown = alertsShown().length;
+  const undo = undoButton('repayment')!;
+
+  // The first press's write finishes and its read of the group waits; the notice is still up.
+  const reads = holdReads();
+  const writes = holdWrites();
+  await fireEvent.press(undo);
+  await writes.release();
+  await settle();
+  expect(noticeShown()).toBe(true);
+  await fireEvent.press(undo);
+  await settle();
+  await reads.release();
   await settle();
 
   expect(alertsShown().slice(shown)).toEqual([EDIT_READ_ONLY_COPY]);

@@ -277,7 +277,7 @@ test('[LEDGER-372.1] opens From of Edit Repayment as a sheet with who paid selec
   expect(isRepaymentFormOpen()).toBe(true);
 });
 
-test('[LEDGER-374.1] saves the payer chosen in the sheet and the typed amount on Android, back on the details', async () => {
+test('[LEDGER-374.2] saves the payer chosen in the sheet and the typed amount on Android, back on the details', async () => {
   await startOnEdit();
   const [before] = await storedRepayments(file);
   const ids = await memberIds(file, 'Brisbane');
