@@ -7,9 +7,11 @@ import {
   REPAYMENT,
   REPAYMENT_NOT_FOUND,
   deleteRepayment,
+  editRepayment,
   openRepayment,
   orderOf,
   repaymentLines,
+  repaymentRowNames,
   repaymentRowOn,
   repaymentRowTitles,
 } from './ledger-repayment-app';
@@ -66,7 +68,9 @@ import {
   ROW,
   STRANGER,
   T120,
+  T150,
   T180,
+  asRecordedBeforeSync,
   binned,
   erased,
   kept,
@@ -74,8 +78,10 @@ import {
   raised,
   recordTaylors,
   repaid,
+  repaymentEvent,
   startWithDinner,
   storedIn,
+  storedWithTrashIn,
   unbinned,
 } from './sync-repayment-app';
 import { HOUR, LUNCH, LUNCH_STAMP, lunchUnits } from './sync-unapplied-app';
@@ -227,6 +233,110 @@ test("[SYNC-389.3] [LEDGER-350.3] merges a later change of the amount: the row a
   // Recently Edited the repayment stays behind Lunch, though it was applied later.
   await chooseSort(screenOf('Brisbane'), 'Recently Edited');
   await waitFor(() => expect(order()).toEqual(['Lunch', ROW, 'Dinner']));
+});
+
+test("[SYNC-389.3] [LEDGER-350.3] never moves the repayment's last change earlier: an event stamped before this phone's own later change stores its date, and the repayment stays ahead of Lunch under Recently Edited", async () => {
+  const brisbane = await startWithDinner();
+  await receive(brisbane, await repaid());
+  // Lunch is saved on this phone at T+240000.
+  setClock(LATER + 3 * MINUTE);
+  await addDinner('Lunch');
+  // This phone changes the repayment's amount at T+600000.
+  setClock(LATER + 9 * MINUTE);
+  await editRepayment('Brisbane', ROW, { amount: '60.00' });
+  await goBackFrom(REPAYMENT);
+  await chooseSort(screenOf('Brisbane'), 'Recently Edited');
+  const order = () => orderOf(groupLines('Brisbane'), ['Dinner', 'Lunch']);
+  await waitFor(() => expect(order()).toEqual([ROW, 'Lunch', 'Dinner']));
+
+  await receive(
+    brisbane,
+    repaymentEvent(
+      PAYBACK,
+      at(T180),
+      { date: '2026-10-29' },
+      { date: at(T120) },
+    ),
+  );
+
+  expect(await refused()).toEqual([]);
+  expect(await storedIn('Brisbane')).toEqual([
+    expect.objectContaining({
+      id: PAYBACK,
+      date: '2026-10-29',
+      amountMinor: 6000,
+    }),
+  ]);
+  await showGroup('Brisbane');
+  await waitFor(() =>
+    expect(repaymentRowNames('Brisbane')[0]).toMatch(
+      /^You paid Casey, \$60\.00, Repayment, Oct 29, 2026/,
+    ),
+  );
+  // Its last change stays T+600000, later than Lunch's T+240000, not the event's T+180000.
+  expect(order()).toEqual([ROW, 'Lunch', 'Dinner']);
+});
+
+test('[SYNC-389.3] changes only the unit an event holds of a repayment the group stores and whose record lacks its money: the date, then in the trash and out, while its amount, currency, payer and receiver stay as stored and your net follows', async () => {
+  const brisbane = await startWithDinner();
+  const ids = await members('Brisbane');
+  const { id } = await recordTaylors();
+  await asRecordedBeforeSync(id);
+  const money = {
+    amountMinor: 5000,
+    currency: 'USD',
+    payer: ids.Taylor,
+    receiver: ids.Casey,
+  };
+
+  await receive(brisbane, repaymentEvent(id, at(T120), { date: '2026-10-29' }));
+
+  expect(await refused()).toEqual([]);
+  expect(Object.keys((await kept('Brisbane', id))?.units ?? {})).toEqual([
+    'date',
+  ]);
+  expect(await storedWithTrashIn('Brisbane')).toEqual([
+    expect.objectContaining({
+      id,
+      date: '2026-10-29',
+      ...money,
+      trashed: false,
+    }),
+  ]);
+  await showGroup('Brisbane');
+  await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([ROW]));
+  expect(linesIn(repaymentRowOn('Brisbane', ROW))).toContain('$50.00');
+  expect(balanceLines('Brisbane')).toEqual(OWED);
+
+  await receive(brisbane, repaymentEvent(id, at(T150), { trashed: true }));
+
+  expect(Object.keys((await kept('Brisbane', id))?.units ?? {}).sort()).toEqual(
+    ['date', 'trashed'],
+  );
+  expect(await storedWithTrashIn('Brisbane')).toEqual([
+    expect.objectContaining({
+      id,
+      date: '2026-10-29',
+      ...money,
+      trashed: true,
+    }),
+  ]);
+  await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([]));
+  expect(balanceLines('Brisbane')).toEqual(OWE);
+
+  await receive(brisbane, unbinned(at(T180), at(T150), id));
+
+  expect(await storedWithTrashIn('Brisbane')).toEqual([
+    expect.objectContaining({
+      id,
+      date: '2026-10-29',
+      ...money,
+      trashed: false,
+    }),
+  ]);
+  await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([ROW]));
+  expect(linesIn(repaymentRowOn('Brisbane', ROW))).toContain('$50.00');
+  expect(balanceLines('Brisbane')).toEqual(OWED);
 });
 
 test("[SYNC-389.3] moves the repayment to the top of Deleted Expenses without an Undo notice when another phone deletes it, and back to the group's screen when it restores it", async () => {

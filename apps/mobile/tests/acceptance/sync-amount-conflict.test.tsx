@@ -100,6 +100,7 @@ import {
   MINUTE,
   PHONE,
   YOU,
+  appDatabase,
   at,
   baseOf,
   categoryOf,
@@ -2131,3 +2132,52 @@ test('[GROUPS-107.3] still counts it after a restart', async () => {
 
   await expectToReview('Brisbane', ['Dinner']);
 });
+
+// Use Mine pressed while the details still show what they last read (SYNC-441.1)
+
+test.each<[string, (brisbane: string, dinner: string) => Promise<unknown>]>([
+  [
+    'its group became a read-only copy',
+    (brisbane) =>
+      appDatabase().run(
+        "UPDATE sync_groups SET readOnly = 'not-a-member' WHERE groupId = ?",
+        [brisbane],
+      ),
+  ],
+  [
+    'its group was archived',
+    (brisbane) =>
+      appDatabase().run('UPDATE groups SET archived = 1 WHERE id = ?', [
+        brisbane,
+      ]),
+  ],
+  [
+    'it was moved to the trash',
+    (_brisbane, dinner) =>
+      appDatabase().run('UPDATE expenses SET trashOrder = 1 WHERE id = ?', [
+        dinner,
+      ]),
+  ],
+])(
+  '[SYNC-441.1] saves nothing when Use Mine is pressed on an expense after %s and before its details were drawn again',
+  async (_what, change) => {
+    const { brisbane, dinner } = await overridden();
+    await openFromGroup('Brisbane', 'Dinner');
+    await expectBlockOn('Groups');
+    const events = await unsent();
+    const shown = alertsShown().length;
+    // Written under the open details, which nothing tells to read again: they still show
+    // the block they last read, as in the moment before a change reaches the screen.
+    await change(brisbane, dinner.id);
+
+    await pressInBlockOn('Groups', USE_MINE);
+
+    expect(await unsent()).toEqual(events);
+    expect(
+      await appDatabase().all('SELECT amountMinor FROM expenses WHERE id = ?', [
+        dinner.id,
+      ]),
+    ).toEqual([{ amountMinor: 9000 }]);
+    expect(alertsShown()).toHaveLength(shown);
+  },
+);

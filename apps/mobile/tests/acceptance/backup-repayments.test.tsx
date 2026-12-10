@@ -402,6 +402,31 @@ test.each([
   },
 );
 
+test.each([
+  ['an empty payer', "UPDATE repayments SET payer = ''"],
+  ['an empty receiver', "UPDATE repayments SET receiver = ''"],
+  ['a receiver that is no text', "UPDATE repayments SET receiver = x'00ff'"],
+  ['a payer that is no text', "UPDATE repayments SET payer = x'00ff'"],
+])(
+  "[BACKUP-45.1] writes nothing and says the file cannot be used for a shared ledger's repayment with %s",
+  async (_what, sql) => {
+    const { file } = await exportOfSharedBrisbane();
+
+    await expectRefused(file, sql);
+  },
+);
+
+test("[BACKUP-45.1] [BACKUP-31.1] asks to replace for a shared ledger's repayment whose receiver is a very long ID", async () => {
+  const { file } = await exportOfSharedBrisbane();
+  await startOn(phone);
+
+  await chooseFile(
+    edited(file, `UPDATE repayments SET receiver = '${'a'.repeat(70_000)}'`),
+  );
+
+  expect((await nextAlert(1))[0]).toBe(REPLACE);
+});
+
 // Repayments in the trash, and edited ones
 
 const ROW = 'You paid Casey';

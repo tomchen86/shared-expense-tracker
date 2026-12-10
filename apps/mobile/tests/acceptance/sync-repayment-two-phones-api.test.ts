@@ -616,3 +616,29 @@ test("[SYNC-424.1] marks a repayment for review when a snapshot the phone takes 
     expect.objectContaining({ id, amountMinor: 9000, needsReview: false }),
   ]);
 });
+
+test("[SYNC-440.1] [SYNC-428.1] a repayment a phone stores beside another phone's record of the same ID, as a build from before repayments synced left it, becomes what the record holds when the phone next syncs: no event is written, and both phones hold the same repayment and work out the same nets", async () => {
+  const { a, b, brisbane } = await start();
+  await repay(b, 'Taylor', 'Casey', 6000);
+  await syncBoth(b, a);
+  const id = await onlyRepayment(a);
+  // As that build left Taylor's phone: the record is the one Casey's phone sent, and the
+  // stored repayment is the 50.00 Taylor's phone had recorded itself under the same ID.
+  await a.database.run(
+    'UPDATE repayments SET amountMinor = 5000 WHERE id = ?',
+    [id],
+  );
+  expect(await netsOf(a)).toEqual({ Taylor: 1666, Casey: 1668, Blake: -3334 });
+  const from = (await storedEvents(brisbane)).length;
+
+  await syncBoth(a, b);
+
+  expect(await storedEvents(brisbane)).toHaveLength(from);
+  expect(await unsent(a)).toEqual([]);
+  expect(await syncedRepaymentsOf(a)).toEqual([
+    expect.objectContaining({ id, amountMinor: 6000, trashed: false }),
+  ]);
+  expect(await syncedRepaymentsOf(a)).toEqual(await syncedRepaymentsOf(b));
+  expect(await netsOf(a)).toEqual({ Taylor: 2666, Casey: 668, Blake: -3334 });
+  expect(await netsOf(a)).toEqual(await netsOf(b));
+});

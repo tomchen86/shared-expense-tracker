@@ -45,6 +45,7 @@ import {
   created,
   eachTestGetsAPhone,
   eventsOf,
+  everything,
   expectUnsentAreValid,
   expenseTitled,
   groupId,
@@ -54,8 +55,10 @@ import {
   share,
   stamped,
   startShared,
+  tryShare,
   unsent,
 } from './sync-app';
+import { allowWrites, failWritesAfter } from './shell-appearance-app';
 import { addDinner } from './sync-conflict-app';
 import {
   OWED,
@@ -204,6 +207,60 @@ test('[SYNC-420.1] gives each repayment of a group a record when the group becom
   expect(inStampOrder([first!.created, second!.created])).toBe(true);
   // The stored repayments are the ones on record, and nothing changed them.
   expect(stored.map(({ id }) => id)).toContain(first!.id);
+  expect(await listRepayments(appDatabase())).toEqual(stored);
+});
+
+test('[SYNC-420.1] keeps nothing when a write fails while the group becomes a shared ledger, whichever write it is: the group is no shared ledger and no repayment has a record; once writes work, both get their three units', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await recordRepayment('Brisbane', { to: 'Casey', amount: '20.00' });
+  await recordRepayment('Brisbane', {
+    from: 'Blake',
+    to: 'Casey',
+    amount: '10.00',
+  });
+  await deleteRepayment('Brisbane', 'Blake paid Casey');
+  const stored = await listRepayments(appDatabase());
+  expect(stored).toHaveLength(2);
+  const before = everything();
+  const brisbane = await groupId('Brisbane');
+  const shared = async () =>
+    (
+      await appDatabase().all('SELECT 1 FROM sync_groups WHERE groupId = ?', [
+        brisbane,
+      ])
+    ).length > 0;
+  const recordsOfRepayments = async () =>
+    appDatabase().all<{ id: string }>(
+      "SELECT id FROM sync_records WHERE type = 'repayment'",
+    );
+
+  // Each try lets one more write through, so some fail at a repayment's record: after the
+  // group's and its expense's records, before the last stamp is saved.
+  let failed = 0;
+  for (let writesThrough = 0; writesThrough < 500; writesThrough += 1) {
+    failWritesAfter(writesThrough);
+    if ((await tryShare('Brisbane')) === undefined) break;
+    failed += 1;
+    expect(everything()).toEqual(before);
+    expect(await shared()).toBe(false);
+    expect(await recordsOfRepayments()).toEqual([]);
+  }
+  allowWrites();
+
+  expect(failed).toBeGreaterThan(2);
+  expect(await shared()).toBe(true);
+  expect(await unsent()).toEqual([]);
+  const records = await repaymentRecords('Brisbane');
+  expect(records.map(({ id }) => id).sort()).toEqual(
+    stored.map(({ id }) => id).sort(),
+  );
+  for (const record of records)
+    expect(Object.keys(record.units).sort()).toEqual([
+      'date',
+      'money',
+      'trashed',
+    ]);
   expect(await listRepayments(appDatabase())).toEqual(stored);
 });
 

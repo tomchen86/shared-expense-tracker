@@ -473,6 +473,28 @@ test('[LEDGER-254.1] chooses the text typed, without its spaces, as a store with
   expect(await pressDetailStore()).toBe(`${MAPS}?q=Night%20market%20stall`);
 });
 
+test('[LEDGER-254.1] chooses only the name on Done when the text typed is the name of a store used recently, with no address or location', async () => {
+  await startExpenses();
+  await addExpenseAt(DIN_TAI_FUNG, { title: 'Lunch' });
+  mapFinds(DIN_TAI_FUNG.name, []);
+  await openNewExpense();
+  await fillForm({ title: 'Dinner', amount: '30.00' });
+  await openStoreSheet();
+  await typeInSearch('Din Tai Fung');
+  expect(storeChoices()).toEqual([placeName(DIN_TAI_FUNG)]);
+
+  await pressDone();
+
+  expect(storeRowValue()).toBe('Din Tai Fung');
+  expect(formText(DIN_TAI_FUNG.address!)).toBeNull();
+  await press('Add');
+  await expectFormClosed();
+  expect(storeColumnsOf('Dinner')).toEqual({
+    ...NO_STORE_COLUMNS,
+    storeName: 'Din Tai Fung',
+  });
+});
+
 test('[LEDGER-254.1] chooses the text typed when return is pressed on the keyboard', async () => {
   await startExpenses();
   await openStoreOnNewExpense();
