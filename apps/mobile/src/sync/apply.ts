@@ -14,7 +14,7 @@ import { applyMergedExpense } from '../ledger/merged-expense';
 import { applyMergedRepayment } from '../ledger/merged-repayment';
 import type { Database, SqlExecutor } from '../storage';
 import { applyMergedInvite } from './invites';
-import { markIfOverridden } from './own-money';
+import { isMarked, markIfOverridden } from './own-money';
 import { markRepaymentIfOverridden } from './own-repayment-money';
 import { orderSyncedRows } from './positions';
 import { applyRoster } from './roster';
@@ -241,7 +241,10 @@ export async function applyReceivedEvents(
     if (record.type === 'expense') {
       // An earlier event may change who recorded the expense without winning a unit.
       if (previous && created !== previous.created) visibleChange = true;
-      if (await markIfOverridden(tx, event)) visibleChange = true;
+      // Newly marked, or marked already: the screens read the review again, which an
+      // event can end or change without changing the stored expense (LEDGER-152.4).
+      await markIfOverridden(tx, event);
+      if (await isMarked(tx, event.id)) visibleChange = true;
     }
     if (
       record.type === 'repayment' &&

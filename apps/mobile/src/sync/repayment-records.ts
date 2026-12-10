@@ -130,7 +130,7 @@ const sameStamp = (a: SyncStamp, b: SyncStamp) =>
 
 /**
  * How many of the unsent events of the read-only copy `groupId` are lost when a snapshot
- * replaces the copy (SHARING-226.3): all of them but those of a repayment that was never
+ * replaces the copy (SHARING-226.4): all of them but those of a repayment that was never
  * sent, which the rejoin keeps whole and sends later (LEDGER-354.4). A repayment was never
  * sent while every unit of its record has the stamp of one of its unsent events, the record
  * was not there when the group became a shared ledger, nothing was ever received for it, and

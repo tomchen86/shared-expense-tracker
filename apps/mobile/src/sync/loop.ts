@@ -696,8 +696,8 @@ async function syncOnce(
   );
   end.downloaded = recipients !== undefined;
   if (!recipients) return end;
-  // Stores the app before stores synced left unsent, before the stamp check, once the
-  // download read to its end (SYNC-411.1).
+  // Stores and ways the app before they synced left unsent, before the stamp check, once
+  // the download read to its end (SYNC-411.1, SYNC-437.1).
   if (
     !follow.stopped &&
     (await sendKeptStores(database, ledger.groupId, () => ledger.round.check()))

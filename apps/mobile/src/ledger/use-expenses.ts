@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useIsFocused } from 'expo-router/react-navigation';
-import type { SyncMoney } from '@shared-expense/domain';
+import type { SyncMoney, SyncSplit } from '@shared-expense/domain';
 import { listCategories, type Category } from '../categories';
 import { listGroups, type Group, type GroupMember } from '../groups';
 import {
@@ -28,6 +28,8 @@ export interface ExpenseView extends Expense {
   unsent: boolean;
   /** The money the user entered, while the expense needs review (LEDGER-151.1). */
   yours?: SyncMoney;
+  /** The split the money such an expense holds now carries, if any (LEDGER-152.4). */
+  held?: SyncSplit;
   /** The way the expense has, on the screens that read it: the details (LEDGER-66.6). */
   split?: ExpenseSplit;
   /** The earlier expense shown in the possible duplicate block, while this one is marked. */

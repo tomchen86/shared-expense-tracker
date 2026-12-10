@@ -157,12 +157,15 @@ async function applyExpensesAndRepayments(
     `SELECT ${NEXT_TRASH_ORDER} - 1 AS last`,
   );
   for (const { record, previous } of expenses.sort(byCreation)) {
+    // An expense the phone already stores takes the stamps of the units that change it,
+    // and one that is new the latest of its stamps (SYNC-127.3, SYNC-125.4).
     await applyMergedExpense(
       tx,
       groupId,
       record,
       previous,
       lastChangeMs(record),
+      true,
     );
   }
   // After the expenses, so that one that is new is placed among them by its creation stamp.

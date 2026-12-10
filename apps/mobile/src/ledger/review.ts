@@ -6,11 +6,11 @@ import {
   writeLocalChange,
 } from '../sync/records';
 import {
-  forgetWay,
   notifyExpensesChanged,
   readExpense,
   writeExpenseRows,
 } from './expenses';
+import { deleteSplit } from './split';
 
 // What the user chooses for an expense that needs review (sync spec): one whose money
 // another phone changed without having seen this phone's own change of it. Either choice
@@ -37,9 +37,9 @@ export async function restoreOwnMoney(database: Database, expenseId: string) {
     // Only an expense of a shared ledger has an own money change, and it goes with its expense.
     const expense = (await readExpense(tx, expenseId))!;
     const group = (await sharedGroup(tx, expense.spaceId))!;
-    // Also when yours differs from the current money only in the split it carries
-    // (LEDGER-288.2).
-    await forgetWay(tx, expenseId);
+    // The way is the one your money gives, also when it differs from the current money
+    // only in the split it carries: the phone stores none beside it (LEDGER-288.3).
+    await deleteSplit(tx, expenseId);
     await writeExpenseRows(
       tx,
       { ...expense, ...moneyWithoutSplit(yours) },

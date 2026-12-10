@@ -9,21 +9,25 @@ import {
 } from '@shared-expense/domain';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
 import type { Database } from '../storage';
+import { moneyWithSplit } from '../sync/records';
 import { GroupedSection } from '../ui/grouped-section';
 import { useThemeColors } from '../ui/theme';
 import { useDisplayLocale } from '../ui/use-display-locale';
 import { participantName } from './expense-card';
 import { keepCurrentMoney, restoreOwnMoney } from './review';
 import { POSSIBLE_DUPLICATE, REPLACED, ReviewIcon } from './review-mark';
-import { sameShares } from './split';
+import { WAY_NAMES, sameShares, wayOfMoney } from './split';
 import type { ExpenseView } from './use-expenses';
 import { fontSizes } from '../ui/sizes';
 
-/** The money a side shows: an expense's own, or a money unit's without the split it carries. */
+/** The money a side names people for: an expense's own, or a money unit's without the split it carries. */
 type Money = Omit<SyncMoney, 'split'>;
 
+/** What the block says under two sides whose every line is the same (LEDGER-152.4). */
+const SPLIT_DETAILS_DIFFER = 'Only the details of the split differ.';
+
 /**
- * The mark's block above the details of an expense that needs review (LEDGER-152.3): the
+ * The mark's block above the details of an expense that needs review (LEDGER-152.4): the
  * money the expense has now beside the money the user entered, and the two ways to settle
  * it (LEDGER-153.1, LEDGER-154.1).
  */
@@ -36,6 +40,7 @@ export function ReviewBlock({
 }) {
   const locale = useDisplayLocale();
   const database = useLocalDatabase();
+  const colors = useThemeColors();
   const archived = expense.group?.archived === true;
   // A press while a choice is being saved does nothing (LEDGER-153.1, LEDGER-154.1).
   const saving = useRef(false);
@@ -52,22 +57,37 @@ export function ReviewBlock({
     }
   }
 
-  const side = (heading: string, money: Money) => (
-    <ReviewSide
-      heading={heading}
-      expense={expense}
-      money={money}
-      summary={formatCurrency(money.amountMinor, money.currency, locale)}
-      locale={locale}
-    />
+  const { userId } = useLocalIdentity();
+  // Each side's lines: its amount, who paid, who shares it, and its way when its money
+  // carries a split this app writes.
+  const linesOf = (money: SyncMoney) => [
+    formatCurrency(money.amountMinor, money.currency, locale),
+    ...moneyPeople(money, expense, userId, locale),
+    ...splitLine(money),
+  ];
+  // The money the expense holds now, with the split its record's money carries.
+  const current = linesOf(moneyWithSplit(expense, expense.held));
+  const mine = linesOf(yours);
+  const side = (heading: string, [summary, ...lines]: string[]) => (
+    <ReviewSideLines heading={heading} summary={summary} lines={lines} />
   );
   return (
     <ReviewPanel
       title={REPLACED}
       explanation="This expense was changed on another phone before your change reached it. Choose which version to keep."
     >
-      {side('CURRENT', expense)}
-      {side('YOURS', yours)}
+      {side('CURRENT', current)}
+      {side('YOURS', mine)}
+      {current.join('\n') === mine.join('\n') && (
+        <Text
+          style={[
+            styles.differ,
+            { color: colors.textMuted, borderTopColor: colors.separator },
+          ]}
+        >
+          {SPLIT_DETAILS_DIFFER}
+        </Text>
+      )}
       <ReviewAction
         label="Keep Current"
         onPress={() => void choose(keepCurrentMoney)}
@@ -136,10 +156,19 @@ async function saveReviewChoice(save: () => Promise<void>) {
 }
 
 /**
+ * The line that names the way of an amount group whose split is one this app writes, such
+ * as "Split by percentage"; none for any other group, one split Equally too (LEDGER-152.4).
+ */
+function splitLine(money: SyncMoney): string[] {
+  const way = wayOfMoney(money);
+  return way ? [`Split ${WAY_NAMES[way.way].toLowerCase()}`] : [];
+}
+
+/**
  * The two lines that name who paid and who shares an amount group. With `locale`, each
  * payer's name is followed by what they paid once two or more payments are in the group,
  * and each sharer's by their share when the shares are no even split of the amount in
- * their order (LEDGER-152.3); without it the lines hold names only (LEDGER-157.1).
+ * their order (LEDGER-152.4); without it the lines hold names only (LEDGER-157.1).
  */
 export function moneyPeople(
   money: Money,
@@ -306,6 +335,12 @@ const styles = StyleSheet.create({
   heading: { fontSize: fontSizes.footnote, marginBottom: 2 },
   amount: { fontSize: fontSizes.title3, fontWeight: '600' },
   people: { fontSize: fontSizes.subheadline },
+  differ: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: fontSizes.subheadline,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
   button: {
     minHeight: 48,
     paddingHorizontal: 16,

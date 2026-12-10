@@ -45,7 +45,7 @@ export interface JoinRequest extends InviteCredentials {
   outcome?: 'choose-again' | 'approved' | null;
   /**
    * The group ID of the copy of the invite's group this phone held when the request was
-   * first stored (SHARING-226.3): the only group an approval of it may replace.
+   * first stored (SHARING-226.4): the only group an approval of it may replace.
    */
   copyGroupId?: string | null;
 }
@@ -242,7 +242,7 @@ async function replaceLapsedJoinDevice(
   return device;
 }
 
-/** Only a lapsed identity changes before the user confirms replacing a copy (SHARING-226.3). */
+/** Only a lapsed identity changes before the user confirms replacing a copy (SHARING-226.4). */
 export function renewBeforeCopyConfirmation(db: Database) {
   return inDeviceTurn(async () => {
     const identity = await readDeviceIdentity(db).catch(() => undefined);

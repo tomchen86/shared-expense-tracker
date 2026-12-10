@@ -75,6 +75,19 @@ export function markIfOverridden(tx: SqlExecutor, event: SyncEvent) {
   );
 }
 
+/**
+ * Whether the expense is marked as overridden. Its review compares the money unit whole, so
+ * an event that changes only the split the unit carries can end the review or change what
+ * it shows while the stored expense stays as it is (LEDGER-152.4).
+ */
+export async function isMarked(tx: SqlExecutor, expenseId: string) {
+  const marked = await tx.all(
+    'SELECT 1 FROM sync_own_money WHERE expenseId = ? AND overridden = 1',
+    [expenseId],
+  );
+  return marked.length > 0;
+}
+
 /** A snapshot carries no base. Compare its incoming money, even when the merge keeps another (SYNC-168.1). */
 export function markSnapshotMoney(
   tx: SqlExecutor,
@@ -118,7 +131,7 @@ export async function forgetRefusedMoney(
     await tx.run('DELETE FROM sync_own_money WHERE expenseId = ?', [id]);
 }
 
-/** The user's own money of an expense marked as overridden, split included: what Use Mine sets it back to (SYNC-132.1, SYNC-392.1). */
+/** The user's own money of an expense marked as overridden, split included: what Use Mine sets it back to (SYNC-132.1). */
 export const readOverriddenMoney = async (tx: SqlExecutor, expenseId: string) =>
   (await readOwnMoney(tx, expenseId, 'AND overridden = 1'))?.money;
 
@@ -137,20 +150,24 @@ export async function forgetOverriddenMoney(
 }
 
 /**
- * The money the user entered, when the expense needs review (sync spec): it is marked as
- * overridden, it is out of the trash, and the money it holds now is not the user's.
- * `overridden` is the own money change of a marked expense as stored, or null.
+ * `yours`, the money the user entered, when the expense needs review (sync spec): it is
+ * marked as overridden, it is out of the trash, and the money it holds now is not the
+ * user's; with `held`, the split the money it holds now carries, if any, which the review
+ * names (LEDGER-152.4). `overridden` is the own money change of a marked expense as stored,
+ * or null.
  */
 export function moneyToReview(
   expense: Expense,
   overridden: string | null,
-  /** The split the expense's money unit holds, as stored, or null: the two are compared with it (SYNC-391.1). */
+  /** The split the expense's money unit carries, as stored, or null: the two are compared with it (SYNC-391.2). */
   split: string | null,
-): SyncMoney | undefined {
-  if (overridden === null || expense.trashOrder !== undefined) return undefined;
+): { yours?: SyncMoney; held?: SyncSplit } {
+  if (overridden === null || expense.trashOrder !== undefined) return {};
   const yours = JSON.parse(overridden) as SyncMoney;
   const { amountMinor, currency, payments, shares } = expense;
   const current: SyncMoney = { amountMinor, currency, payments, shares };
   if (split !== null) current.split = JSON.parse(split) as SyncSplit;
-  return sameSyncUnitValue('money', current, yours) ? undefined : yours;
+  return sameSyncUnitValue('money', current, yours)
+    ? {}
+    : { yours, held: current.split };
 }

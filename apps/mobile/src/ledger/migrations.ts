@@ -141,8 +141,9 @@ export const expenseStoreMigration = `
 `;
 
 /**
- * How a group's expense was split, which only this phone keeps (LEDGER-287.3): the way, and
- * for a split by percentage each sharer's percentage. An expense with no row has no stored way.
+ * How a group's expense was split, as the phone stores it (LEDGER-287.4): the way, and for a
+ * split by percentage each sharer's percentage. An expense with no row has no stored way; in
+ * a shared ledger its way is then the one its record's money gives (SYNC-391.2).
  * Neither table has a rowid, so each is one page while empty: a new table makes every export
  * file larger, and the file of SHARING-381.1's phone has to stay within one chunk of a move.
  */
@@ -160,7 +161,7 @@ export const expenseSplitMigration = `
 `;
 
 /**
- * What the phone keeps with a split By amount (LEDGER-287.3), which an expense has while it has
+ * What the phone keeps with a split By amount (LEDGER-287.4), which an expense has while it has
  * a row in the first table: how what is left over is split, each sharer's amount above 0, and
  * the people of what is left over: under 'equally' the ones who share it, with no row when
  * every sharer does, and under 'percentage' each sharer with their percentage. The way column
@@ -187,7 +188,7 @@ export const expenseAmountSplitMigration = `
 `;
 
 /**
- * What the phone keeps with a split By item (LEDGER-287.3). Its Left over setting is By
+ * What the phone keeps with a split By item (LEDGER-287.4). Its Left over setting is By
  * amount's, so a split By item is a row of expense_splits_by_amount whose way is 'item', and
  * it has no amounts there. Its items, in the form's order from 1, each with a name or none
  * and an amount, and the people of an item that is not for everyone in the split. The rules

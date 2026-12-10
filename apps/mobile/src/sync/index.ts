@@ -5,7 +5,7 @@ import {
   type SyncUnits,
 } from '@shared-expense/domain';
 import { listCategories } from '../categories/repository';
-import { listExpenses, syncStore } from '../ledger/expenses';
+import { listExpensesWithSplits, syncStore } from '../ledger/expenses';
 import { readStoredRepayments, repaymentMoney } from '../ledger/repayments';
 import { readCorrectedTime } from '../sharing/device-identity';
 import { tellDoorbell } from '../sharing/doorbell-signal';
@@ -122,9 +122,11 @@ export async function shareGroup(
         archived: category.isArchived,
       });
     // An expense with a store gets its store unit too; one without gets none (SYNC-410.1).
-    for (const expense of await listExpenses(tx, groupId))
+    // Its money carries the split its way is written as, with no check of its size
+    // (SYNC-436.1).
+    for (const { expense, split } of await listExpensesWithSplits(tx, groupId))
       await seed('expense', expense.id, {
-        ...expenseSyncValues(expense),
+        ...expenseSyncValues(expense, split),
         ...(expense.store && { store: syncStore(expense.store) }),
       });
     // Its repayments, those in the trash too, in the order they were recorded, with no

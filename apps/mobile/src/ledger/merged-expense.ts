@@ -7,18 +7,21 @@ import { resolveExpenseCategory } from '../categories/repository';
 import type { SqlExecutor } from '../storage';
 import {
   changedUnits,
+  moneyWithSplit,
   moneyWithoutSplit,
   storedExpenseUnits,
 } from '../sync/records';
 import {
-  forgetWay,
   keptStoreStamp,
+  readWay,
   recordExpenseChanges,
+  splitOfWay,
   writeExpenseRows,
   writeStore,
   type Store,
 } from './expenses';
 import { NEXT_TRASH_ORDER, keepRepaymentPlaces } from './repayments';
+import { deleteSplit } from './split';
 
 /** A category has arrived. Each waiting expense gets its own saved label and color back. */
 export async function restoreMergedExpenseCategories(
@@ -66,13 +69,19 @@ export async function takeStore(
   return true;
 }
 
-/** Returns whether the merge changed the expense that screens read. */
+/**
+ * Stores the merged record as the group's expense. `eventMs` is when the expense was last
+ * edited once this changes it; with `byUnit`, an expense the phone already stores takes the
+ * latest stamp among the units that changed it instead, as a snapshot's import does
+ * (SYNC-127.3). Returns whether the merge changed the expense that screens read.
+ */
 export async function applyMergedExpense(
   tx: SqlExecutor,
   groupId: string,
   record: Extract<SyncRecord, { type: 'expense' }>,
   previous: SyncRecord | undefined,
   eventMs: number | null,
+  byUnit = false,
 ): Promise<boolean> {
   const { id } = record;
   const values = syncRecordValues(record);
@@ -86,8 +95,7 @@ export async function applyMergedExpense(
     return changes > 0;
   }
   // The store goes to the stored expense when the merge gave its unit another value
-  // (SYNC-390.2). The split does not: an event or a snapshot that brings only that leaves
-  // the expense, and the time it was last edited, as they are.
+  // (SYNC-390.2).
   const store = values.store ?? null;
   const storeChanged =
     previous?.type !== 'expense' ||
@@ -95,20 +103,43 @@ export async function applyMergedExpense(
   const money = moneyWithoutSplit(values.money);
   const shown: Record<string, unknown> = { ...values, money };
   delete shown.store;
-  // Another value of the money unit, if only another split, is no longer the money the
-  // stored way was saved for (LEDGER-288.2).
-  if (
-    previous?.type === 'expense' &&
-    previous.units.money &&
-    !sameSyncUnitValue('money', values.money, previous.units.money.value)
-  )
-    await forgetWay(tx, id);
   const changed = Object.keys(
     changedUnits(
       shown,
       previous?.type === 'expense' ? storedExpenseUnits(previous.units) : {},
     ),
   );
+  // Another value of the money unit, if only another split, is no longer the money the
+  // stored way was saved for: the way is now the one this money gives (LEDGER-288.3). The
+  // way is part of the stored expense, so money that differs only in its split changes
+  // the expense when it gives another way, and leaves it and the time it was last edited
+  // as they are when it does not, as with a split this app does not write (SYNC-391.2).
+  const held = previous?.type === 'expense' && previous.units.money?.value;
+  if (held && !sameSyncUnitValue('money', values.money, held)) {
+    const splitOnly = !changed.includes('money');
+    const before = splitOnly ? await readWay(tx, id, held) : undefined;
+    await deleteSplit(tx, id);
+    const after = splitOnly ? await readWay(tx, id, values.money) : undefined;
+    // Equally and no way are written as the same money, and are two ways.
+    if (
+      before?.way !== after?.way ||
+      !sameSyncUnitValue(
+        'money',
+        moneyWithSplit(money, splitOfWay(money, before)),
+        moneyWithSplit(money, splitOfWay(money, after)),
+      )
+    )
+      changed.push('money');
+  }
+  /** When the expense was last edited, once the units named changed it. */
+  const editedAt = (units: string[]) =>
+    byUnit
+      ? Math.max(
+          ...units.map(
+            (unit) => record.units[unit as keyof typeof record.units]!.stamp.ms,
+          ),
+        )
+      : eventMs;
   let wrote = false;
   if (changed.length > 0) {
     const category = await resolveExpenseCategory(tx, groupId, values.category);
@@ -121,11 +152,10 @@ export async function applyMergedExpense(
       [category.id, category.name, category.color, id, groupId],
     );
     // Two missing categories both resolve to the same stored Uncategorized assignment.
-    wrote = !(
-      changed.length === 1 &&
-      changed[0] === 'category' &&
-      existing?.sameCategory
-    );
+    const edited = existing?.sameCategory
+      ? changed.filter((unit) => unit !== 'category')
+      : changed;
+    wrote = edited.length > 0;
     if (wrote) {
       let trashOrder: number | null | undefined = existing?.trashOrder;
       if (!values.trashed) trashOrder = undefined;
@@ -148,7 +178,7 @@ export async function applyMergedExpense(
           trashOrder,
         },
         !!existing,
-        eventMs,
+        existing ? editedAt(edited) : eventMs,
       );
       // A new expense stores its store unit's value, whenever that arrived (SYNC-390.2).
       if (!existing) {
@@ -157,6 +187,13 @@ export async function applyMergedExpense(
       }
     }
   }
-  const took = storeChanged && (await takeStore(tx, id, store, eventMs));
+  const took =
+    storeChanged &&
+    (await takeStore(
+      tx,
+      id,
+      store,
+      record.units.store ? editedAt(['store']) : eventMs,
+    ));
   return took || wrote;
 }

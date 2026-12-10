@@ -515,13 +515,14 @@ function isSplit(value: unknown): boolean {
   if (
     !Array.isArray(people) ||
     people.length === 0 ||
-    !people.every(isNonemptyString) ||
     new Set(people).size !== people.length ||
     !Array.isArray(rows) ||
     !isSplitRest(rest, people)
   ) {
     return false;
   }
+  // A loop, which reads an empty slot too: as JSON it is a null.
+  for (const person of people) if (!isNonemptyString(person)) return false;
   for (const row of rows) {
     if (
       !hasFields(row, ['amountMinor', 'participants', 'name']) ||
