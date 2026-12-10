@@ -47,11 +47,11 @@ Also considered:
 
 - An event of another phone with such an ID is refused and recorded. The rest of its page is applied, and the ledger syncs on. Nobody is told, as for any other phone's event refused for its structure. A snapshot with such an ID is not taken in, as any unusable snapshot (SYNC-123.1).
 - A build from main before this accepts such an event. On iOS it can stop the ledger's sync as #343 describes; on Android it stores the ID. After the update the phone keeps what it stored, and that record is stuck there:
-  - A change to it cannot be saved: the phone judges its own event as any other (SYNC-21.1), refuses it, and the change fails as a whole.
-  - A change written before the update and sent after it is refused by updated phones and by this one, which takes it back (ADR-0043).
+  - A change to it that carries such an ID cannot be saved: the phone judges its own event as any other (SYNC-21.1), refuses it, and the change fails as a whole. An event holds only the units that changed, so a change that leaves alone the unit holding such an ID is saved, unless the ID is the record's own, which every change to it carries.
+  - Such a change written before the update and sent after it is refused by updated phones and by this one, which takes it back (ADR-0043).
   - The phone cannot make a snapshot of that ledger at all: its snapshot holds the record, and fails its own check. Each of its syncs ends with an error while a newcomer waits for its snapshot, and no newcomer gets one from it; another member's phone can still give one.
   - Its own export file is refused on import (BACKUP-48.1), on that phone and every other.
-  - Only an event a member wrote with such an ID before the update, or a received result (SYNC-351.1) that holds one, leads there. None is known, and no release contains the earlier rule, so no rule repairs such a record.
+  - Only these lead there: an event or a snapshot with such an ID that the phone took in before the update; a received result (SYNC-351.1) that holds one; or an export file that holds one, changed by hand and imported by a build from before the update. None is known, and no release contains the earlier rule, so no rule repairs such a record.
 - Texts (a title, a note, a name) can still hold any character, and on iOS a NUL in one cuts what the phone stores and shows. This decision does not cover them.
 - After the first release, allowing any other character in an ID takes a new format version (ADR-0058).
 - The check is offline sync, so it gets a branch coverage threshold as it is added (`AGENTS.md` rule 8).
