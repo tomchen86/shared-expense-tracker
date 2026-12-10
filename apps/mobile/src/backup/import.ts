@@ -152,10 +152,11 @@ const BROKEN_RULES = `
   -- table checks the amount and that the two differ.
   SELECT 1 FROM repayments
     WHERE spaceId NOT IN (SELECT id FROM groups)
-      OR typeof(payer) <> 'text' OR payer = '' OR typeof(receiver) <> 'text' OR receiver = ''
       OR spaceId NOT IN (SELECT groupId FROM sync_groups) AND (
         payer NOT IN (SELECT id FROM group_members WHERE groupId = repayments.spaceId)
-        OR receiver NOT IN (SELECT id FROM group_members WHERE groupId = repayments.spaceId))`;
+        OR receiver NOT IN (SELECT id FROM group_members WHERE groupId = repayments.spaceId))
+      OR spaceId IN (SELECT groupId FROM sync_groups) AND (
+        typeof(payer) <> 'text' OR payer = '' OR typeof(receiver) <> 'text' OR receiver = '')`;
 
 /**
  * Whether the phone holds the group key of its own key epoch for the ledger and lacks the
