@@ -4530,6 +4530,11 @@ IF 移到垃圾桶、Undo、Restore、Delete Permanently 或 Empty Trash 存不�
 - **WHEN** 失敗後資料庫恢復，再把 Coffee run 移到垃圾桶
 - **THEN** Coffee run 的卡片移出支出清單，顯示 Undo 提示
 
+#### Scenario: Undo 存不進去之後再按
+
+- **WHEN** 把 Coffee run 移到垃圾桶之後資料庫無法寫入，按「Undo」，跳出這個提示框；資料庫恢復之後再按一次「Undo」
+- **THEN** 這是新的一次 Undo（LEDGER-75.5）：Coffee run 回到支出清單，提示收起，不再跳出提示框
+
 ### Requirement: LEDGER-241.2 群組的 Deleted Expenses 列出這個群組在垃圾桶裡的支出
 
 The mobile app SHALL 在一個群組的 Deleted Expenses，也就是從它的畫面的 Group actions 推入、標題是「Deleted Expenses」的畫面（groups 的 GROUPS-174.2），依移到垃圾桶的先後，最後移入的在最上面，由上而下列出這個群組在垃圾桶裡每筆支出的卡片：和你無關的也列出，別的群組的支出和個人支出不列；不管是在支出清單、群組的畫面還是明細刪的，也不管是這支手機刪的，還是套用別支手機的事件而進到垃圾桶的（sync 的 SYNC-29.3），所以共同帳本的每位成員在自己的手機上都看得到被刪的支出；不管群組是不是共同帳本，封存的群組和唯讀副本的也照樣列出。卡片顯示的內容和螢幕閱讀器讀出的，都和群組的畫面上的卡片一樣（GROUPS-61.7）：金額是支出的全額，分類那一行的右邊是付款的人；卡片都不能左滑，也沒有「Delete expense」動作；每一段連續同一天的卡片上方照 LEDGER-102.1 顯示這一天的日期，和 Trash 一樣。這個畫面沒有期間列、總額、搜尋、篩選、排序和「Add expense」按鈕，也沒有永久刪除或清空的按鈕（LEDGER-80.2）：清單不分期間，列出每一筆。這個群組在垃圾桶裡的還款也列在這裡，是還款的列，和卡片排在一起（LEDGER-379.1）。這個群組的垃圾桶裡沒有支出也沒有還款時，SHALL 只顯示「No deleted expenses.」，但讀完存著的支出和還款之前不顯示這句話。清單跟著存著的支出：它開著時有支出進到或離開這個群組的垃圾桶，不必重新打開就照新的資料顯示。
@@ -5658,6 +5663,11 @@ IF 把還款移到垃圾桶、Undo 或 Restore 存不進本機資料，THEN the 
 - **WHEN** 刪除還款之後資料庫無法寫入，按「Undo」
 - **THEN** 跳出這個提示框，Undo 提示仍在，這筆還款仍不在 Brisbane 的畫面上
 
+#### Scenario: Undo 存不進去之後再按
+
+- **WHEN** 同上，跳出這個提示框之後資料庫恢復，再按一次「Undo」
+- **THEN** 這是新的一次 Undo（LEDGER-378.1）：這筆還款回到 Brisbane 的畫面上，提示收起，不再跳出提示框
+
 #### Scenario: Restore
 
 - **WHEN** 資料庫無法寫入時，在還款的唯讀明細按「Restore」
@@ -5900,6 +5910,11 @@ IF 使用者按還款的 Undo 提示的「Undo」（LEDGER-378.1），而它的�
 - **WHEN** 同上，第一次按的寫入已經做完、還在讀這個群組是不是唯讀副本，提示還在；這時「Undo」又被按了一次
 - **THEN** 只跳出一個「Read-only Copy」的提示框，提示收起；那筆還款仍在垃圾桶裡
 
+#### Scenario: 第一次按的提示框跳出之後、提示收起之前又按
+
+- **WHEN** 同上，第一次按已經做完，跳出了「Read-only Copy」的提示框，提示還在畫面上；這時「Undo」又被按了一次
+- **THEN** 只有那一個「Read-only Copy」的提示框，提示收起；那筆還款仍在垃圾桶裡
+
 ### Requirement: LEDGER-392.2 群組成為唯讀副本之後，Undo 提示的 Undo 不還原支出
 
 IF 使用者按支出的 Undo 提示的「Undo」（LEDGER-75.5），而這筆支出的群組在提示顯示之後成了唯讀副本（sync 的 SYNC-302.1），THEN the mobile app SHALL 不還原這筆支出，不寫事件，收起提示，並跳出 LEDGER-221.1 的提示框：標題「Read-only Copy」、內容「This group is a read-only copy. Its expenses can't be changed.」；這筆支出仍在垃圾桶裡，列在這個副本的 Deleted Expenses，它的唯讀明細上「Restore」停用（LEDGER-222.2），和還款的一樣（LEDGER-391.2）。在支出清單或在群組的畫面把它移到垃圾桶的都一樣。提示框只跳出一次：提示收起之前「Undo」被按了兩次時，例如連點兩下，也只有一個提示框。個人支出和別的群組的支出的 Undo 不受影響。
@@ -5923,6 +5938,11 @@ IF 使用者按支出的 Undo 提示的「Undo」（LEDGER-75.5），而這筆�
 
 - **WHEN** 同上，第一次按的寫入已經做完、還在讀這個群組是不是唯讀副本，提示還在；這時「Undo」又被按了一次
 - **THEN** 只跳出一個「Read-only Copy」的提示框，提示收起；Lunch 仍在垃圾桶裡
+
+#### Scenario: 第一次按的提示框跳出之後、提示收起之前又按
+
+- **WHEN** 同上，第一次按已經做完，跳出了「Read-only Copy」的提示框，提示還在畫面上；這時「Undo」又被按了一次
+- **THEN** 只有那一個「Read-only Copy」的提示框，提示收起；Lunch 仍在垃圾桶裡
 
 #### Scenario: 個人支出照常還原
 

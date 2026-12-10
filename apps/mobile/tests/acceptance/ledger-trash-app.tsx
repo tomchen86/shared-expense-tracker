@@ -209,6 +209,30 @@ export async function pressUndo(title: string) {
   await settle();
 }
 
+// renderRouter fakes the global timers; Node's own module keeps the real ones.
+const { setImmediate: nextTurn } =
+  jest.requireActual<typeof import('node:timers')>('node:timers');
+
+/**
+ * Runs `finish`, lets what it lets through answer, then presses `button` again, all in
+ * one act(): React renders nothing in between, so the second press lands on the screen
+ * the first press left, as a tap does on a phone before React commits what the first
+ * press changed. `between` looks at that moment, just before the second press.
+ */
+export async function pressAgainBeforeRender(
+  button: HostView,
+  finish: () => Promise<unknown>,
+  between: () => void,
+) {
+  await act(async () => {
+    await finish();
+    await new Promise((resolve) => nextTurn(resolve));
+    between();
+    await fireEvent.press(button);
+  });
+  await settle();
+}
+
 // Bars titled Expense: the details on the Expenses tab or on a group's tab, the
 // read-only details on Settings
 
