@@ -14,6 +14,8 @@ import {
   availableCategoryColors,
   categoryNameProblem,
 } from '@shared-expense/domain';
+import { alertReadOnlyCopy } from '../groups/read-only-copy-alert';
+import { ReadOnlyCopyError } from '../sync/records';
 import { useThemeColors } from '../ui/theme';
 import { GroupedSection } from '../ui/grouped-section';
 import { Sheet } from '../ui/sheet';
@@ -93,11 +95,15 @@ export function CategoryForm({
     setIsSaving(true);
     try {
       await onSave({ name: trimmed, color });
-    } catch {
-      Alert.alert(
-        'Unable to Save Category',
-        'Your category could not be saved. Please try again.',
-      );
+    } catch (error) {
+      // The form stays open with what it holds, in Group Categories and in an expense's
+      // form alike (SYNC-460.1).
+      if (error instanceof ReadOnlyCopyError) alertReadOnlyCopy('categories');
+      else
+        Alert.alert(
+          'Unable to Save Category',
+          'Your category could not be saved. Please try again.',
+        );
     } finally {
       savingRef.current = false;
       if (mountedRef.current) {

@@ -38,6 +38,29 @@ export async function sharedGroup(
   return group;
 }
 
+/** The group is a read-only copy: nothing of it is changed (SYNC-302.1). */
+export class ReadOnlyCopyError extends Error {}
+
+/**
+ * The shared ledger a change to the group `groupId` is written for as an event, or undefined
+ * for a group that is not shared and for the personal space. Throws ReadOnlyCopyError for a
+ * read-only copy, whatever made it one: called inside the transaction that would store the
+ * change, it refuses by what the local data holds at that moment, not by what a screen last
+ * read (SYNC-460.1).
+ */
+export async function sharedGroupToChange(
+  tx: SqlExecutor,
+  groupId: string,
+): Promise<SharedGroup | undefined> {
+  const [group] = await tx.all<SharedGroup & { readOnly: string | null }>(
+    'SELECT groupId, device, readOnly FROM sync_groups WHERE groupId = ?',
+    [groupId],
+  );
+  if (!group) return undefined;
+  if (group.readOnly) throw new ReadOnlyCopyError();
+  return { groupId: group.groupId, device: group.device };
+}
+
 export async function latestStamp(
   tx: SqlExecutor,
 ): Promise<SyncStamp | undefined> {
