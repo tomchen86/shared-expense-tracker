@@ -196,20 +196,20 @@ export async function updateRepayment(
     const { date } = 'date' in changed ? values : stored;
     const money = 'money' in changed ? values : stored;
     // Nothing is written, the time of its last change neither, when no unit changed.
-    if (Object.keys(changed).length > 0)
-      await transaction.run(
-        `UPDATE repayments SET date = ?1, amountMinor = ?2, currency = ?3, payer = ?4,
-           receiver = ?5, changedAt = ?6 WHERE id = ?7`,
-        [
-          date,
-          money.amountMinor,
-          money.currency,
-          money.payer,
-          money.receiver,
-          Date.now(),
-          id,
-        ],
-      );
+    await transaction.run(
+      `UPDATE repayments SET date = ?1, amountMinor = ?2, currency = ?3, payer = ?4,
+         receiver = ?5, changedAt = ?6 WHERE id = ?7 AND ?8 > 0`,
+      [
+        date,
+        money.amountMinor,
+        money.currency,
+        money.payer,
+        money.receiver,
+        Date.now(),
+        id,
+        Object.keys(changed).length,
+      ],
+    );
     if (group)
       await writeLocalChange(transaction, group, 'repayment', id, units, since);
   });
