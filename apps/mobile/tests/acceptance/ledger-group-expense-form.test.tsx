@@ -116,6 +116,8 @@ import {
   startWithGroups,
   storedGroup,
   toggleSharers,
+  colorOf,
+  textColors,
 } from './ledger-group-expense-app';
 import { announcements } from './ledger-trash-app';
 import type { Database } from '../../src/storage';
@@ -1009,13 +1011,15 @@ test("[LEDGER-250.1] splits a currency without decimals evenly in the payers' or
 
 // Amounts paid that do not add up
 
-test('[LEDGER-251.1] says by how much the amounts paid fall short, under the last payer field, and disables Add until they add up', async () => {
+test('[LEDGER-251.2] says by how much the amounts paid fall short, under the last payer field, in the secondary text colour, and disables Add until they add up', async () => {
+  const colors = await textColors();
   await dinnerForTwoPayers();
 
   await fillPaid(YOU, '40');
   await fillPaid('Casey', '55');
 
   expect(paidNoticeText()).toBe('The amounts paid are $5.01 short.');
+  expect(colorOf(paidNotice()!)).toEqual(colors.secondary);
   expect(
     inTreeOrder(paidField('Casey'), paidNotice()!, splitRow('Split between')),
   ).toBe(true);
@@ -1026,16 +1030,18 @@ test('[LEDGER-251.1] says by how much the amounts paid fall short, under the las
   expect(formButton('Add').disabled).toBe(false);
 });
 
-test('[LEDGER-251.1] says by how much the amounts paid are over, and disables Add', async () => {
+test('[LEDGER-251.2] says by how much the amounts paid are over, in red, and disables Add', async () => {
+  const colors = await textColors();
   await dinnerForTwoPayers();
 
   await fillPaid(YOU, '120');
 
   expect(paidNoticeText()).toBe('The amounts paid are $19.99 over.');
+  expect(colorOf(paidNotice()!)).toEqual(colors.error);
   expect(formButton('Add').disabled).toBe(true);
 });
 
-test('[LEDGER-251.1] says nothing and lets Add be pressed while a payer with nothing typed takes the rest', async () => {
+test('[LEDGER-251.2] says nothing and lets Add be pressed while a payer with nothing typed takes the rest', async () => {
   await dinnerForTwoPayers();
 
   await fillPaid(YOU, '40');
@@ -1045,7 +1051,7 @@ test('[LEDGER-251.1] says nothing and lets Add be pressed while a payer with not
   expect(formButton('Add').disabled).toBe(false);
 });
 
-test('[LEDGER-251.1] says the whole amount is short when every payer typed 0', async () => {
+test('[LEDGER-251.2] says the whole amount is short when every payer typed 0', async () => {
   await dinnerForTwoPayers();
 
   await fillPaid(YOU, '0');
@@ -1055,7 +1061,7 @@ test('[LEDGER-251.1] says the whole amount is short when every payer typed 0', a
   expect(formButton('Add').disabled).toBe(true);
 });
 
-test('[LEDGER-251.1] keeps the amounts typed when the amount changes, and says by how much they are then off', async () => {
+test('[LEDGER-251.2] keeps the amounts typed when the amount changes, and says by how much they are then off', async () => {
   await dinnerForTwoPayers();
   await fillPaid(YOU, '40.01');
   await fillPaid('Casey', '60');
@@ -1082,7 +1088,7 @@ test.each([
   '0.000',
   '10000000000.00',
 ])(
-  '[LEDGER-251.1] disables Add and says nothing while a payer field holds "%s"',
+  '[LEDGER-251.2] disables Add and says nothing while a payer field holds "%s"',
   async (typed) => {
     await dinnerForTwoPayers();
     await fillPaid(YOU, '40');
@@ -1097,7 +1103,7 @@ test.each([
 );
 
 test.each(['', '0', '12abc'])(
-  '[LEDGER-251.1] says nothing about the amounts paid while the amount of the form is "%s"',
+  '[LEDGER-251.2] says nothing about the amounts paid while the amount of the form is "%s"',
   async (amount) => {
     await dinnerForTwoPayers();
     await fillPaid(YOU, '40');
@@ -1112,7 +1118,7 @@ test.each(['', '0', '12abc'])(
   },
 );
 
-test('[LEDGER-251.1] says by how much the amounts paid are off in Edit Expense, and disables Save', async () => {
+test('[LEDGER-251.2] says by how much the amounts paid are off in Edit Expense, and disables Save', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinnerPaidBy([YOU, '40.01'], ['Casey', '60']);
   await openEditExpense(dinner.id);
@@ -1123,7 +1129,21 @@ test('[LEDGER-251.1] says by how much the amounts paid are off in Edit Expense, 
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test("[LEDGER-251.1] writes the difference in the form's currency", async () => {
+test('[LEDGER-251.2] says by how much the amounts paid Edit Expense opens with fall short once the amount changes, in the secondary text colour', async () => {
+  const colors = await textColors();
+  await startWithGroups(BRISBANE);
+  const dinner = await addDinnerPaidBy([YOU, '40.01'], ['Casey', '60']);
+  await openEditExpense(dinner.id);
+  expect(paidNoticeText()).toBeUndefined();
+
+  await fillForm({ amount: '110' });
+
+  expect(paidNoticeText()).toBe('The amounts paid are $9.99 short.');
+  expect(colorOf(paidNotice()!)).toEqual(colors.secondary);
+  expect(formButton('Save').disabled).toBe(true);
+});
+
+test("[LEDGER-251.2] writes the difference in the form's currency", async () => {
   setRegionCurrency('JPY');
   await startWithGroups(BRISBANE);
   await newExpenseIn('Brisbane');
@@ -1452,7 +1472,7 @@ test('[LEDGER-245.1] goes back to the category the form opened with when it was 
   expect(lunch?.category).toEqual(coffee.category);
 });
 
-test('[LEDGER-251.1] takes 0.00 for no amount in a payer field of a currency without decimals', async () => {
+test('[LEDGER-251.2] takes 0.00 for no amount in a payer field of a currency without decimals', async () => {
   setRegionCurrency('JPY');
   await startWithGroups(BRISBANE);
   await newExpenseIn('Brisbane');
@@ -1468,7 +1488,7 @@ test('[LEDGER-251.1] takes 0.00 for no amount in a payer field of a currency wit
   expect(formButton('Add').disabled).toBe(true);
 });
 
-test("[LEDGER-251.1] writes the difference in the expense's currency in Edit Expense, whatever the phone's region", async () => {
+test("[LEDGER-251.2] writes the difference in the expense's currency in Edit Expense, whatever the phone's region", async () => {
   setRegionCurrency('JPY');
   await startWithGroups(BRISBANE);
   await addGroupExpense({

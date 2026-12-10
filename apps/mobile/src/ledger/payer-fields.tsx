@@ -11,9 +11,19 @@ import { useThemeColors } from '../ui/theme';
 import type { PayerCursor } from './use-payer-cursor';
 
 /**
+ * A sentence under fields that says how their total misses what it must reach: in the
+ * secondary text colour while it falls short, and in red once it is over (LEDGER-251.2,
+ * LEDGER-285.3, LEDGER-296.2).
+ */
+export interface TotalNotice {
+  text: string;
+  over: boolean;
+}
+
+/**
  * The amount field of each payer, in the payers' order, while two or more people pay
  * (LEDGER-249.1), and under the last one the sentence that says by how much what they pay
- * misses the amount (LEDGER-251.1). Each field is named "<name> paid": the name drawn
+ * misses the amount (LEDGER-251.2). Each field is named "<name> paid": the name drawn
  * beside it is not read a second time. With the suffix "amount", the same for each sharer
  * of a split By amount (LEDGER-291.1, LEDGER-292.1).
  */
@@ -27,7 +37,7 @@ export function PayerFields({
 }: {
   payers: { id: string; name: string; paid: string; hint?: string }[];
   suffix: 'paid' | 'amount';
-  notice?: string;
+  notice?: TotalNotice;
   disabled: boolean;
   /** Gives the cursor back to the field that had it when it left the form (LEDGER-100.3). */
   cursor: PayerCursor;
@@ -65,7 +75,14 @@ export function PayerFields({
         </View>
       ))}
       {notice && (
-        <Text style={[styles.notice, { color: colors.error }]}>{notice}</Text>
+        <Text
+          style={[
+            styles.notice,
+            { color: notice.over ? colors.error : colors.textMuted },
+          ]}
+        >
+          {notice.text}
+        </Text>
       )}
     </>
   );

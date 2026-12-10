@@ -80,7 +80,7 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
   // An archived group and a read-only copy can only be looked at (GROUPS-156.2).
   const readOnly = group ? isReadOnlyGroup(group) : false;
   const [deleting, setDeleting] = useState(false);
-  /** Deletes this copy from the phone once the user has confirmed (GROUPS-157.1 to 159.1). */
+  /** Deletes this copy from the phone once the user has confirmed (GROUPS-157.2 to 159.1). */
   function deleteCopy(copy: ReadOnlyCopy) {
     const unsent =
       copy.unsent === 0
