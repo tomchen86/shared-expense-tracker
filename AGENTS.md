@@ -31,6 +31,7 @@ A bookkeeping app for personal and shared expenses: no sign-up by default, works
 - Direction: `docs/roadmap.md`. The owner decides it; do not edit it unless asked.
 - Future plans: `docs/proposals/`. An accepted proposal is decided direction for work not started yet: not current behavior, not a work order.
 - Work in progress (task plans, progress, discussion): GitHub Issues and PRs, never files in this repo.
+- What waits for the first release (UI problems, checks that need a real phone): issue #171, as its description says, not a fix PR or an issue of its own. Crashes and data loss are fixed as usual.
 
 ## Rules
 
