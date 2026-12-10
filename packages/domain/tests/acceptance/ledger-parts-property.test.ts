@@ -5,8 +5,9 @@ import { splitInParts, type PartOf } from '../../src';
 // ledger's 20 members and By item's 100 items with the Left over, small weights that make
 // fractional parts equal and large ones whose products pass 2^53. Each run draws new splits. On a
 // failure fast-check prints the smallest split it finds that breaks the rule, with a `seed` and a
-// `path`. To replay it, pass both to `fc.assert` beside `numRuns`. A failure is a bug in a level-2
-// rule, so never rerun the CI job.
+// `path`. Shrinking stops after 30 s, so that split may not be the smallest; replaying its seed and
+// path shrinks it further. To replay it, pass both to `fc.assert` beside `numRuns`. A failure is a
+// bug in a level-2 rule, so never rerun the CI job.
 
 const LIMIT = 999_999_999_999;
 const PEOPLE = 'ABCDEFGHIJKLMNOPQRST'.split('');
@@ -182,7 +183,8 @@ test('[LEDGER-306.1] shares of any split in parts add up to the amount, none neg
       });
       expect(misplaced).toEqual([]);
     }),
-    { numRuns: 1000 },
+    // A shrink can otherwise run for minutes before the failure is printed.
+    { numRuns: 1000, plugins: [fc.interruptAfterTimeLimit(30_000)] },
   );
 });
 
