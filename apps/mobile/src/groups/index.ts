@@ -176,8 +176,8 @@ export function listFormerMembers(
 export type ListedMember = GroupMember & { groupId: string; removed: number };
 
 /**
- * Every group's members and former members, each group's in the order of Members
- * (GROUPS-24.5), which a former member keeps a place in.
+ * Every group's members and former members: each group's members in the order of Members
+ * (GROUPS-24.5), then its former members in the order they were removed (GROUPS-71.3).
  */
 export function listEveryMember(database: SqlExecutor) {
   return database.all<ListedMember>(

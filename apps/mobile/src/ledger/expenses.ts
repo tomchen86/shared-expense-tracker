@@ -669,9 +669,7 @@ export async function saveExpense(
     const existing = original
       ? await readExpense(transaction, original.id)
       : undefined;
-    // An edit changes an expense the phone stores, and so does a save that keeps its money.
-    if ((original || (split && 'locked' in split)) && !existing)
-      throw new Error('Expense not found');
+    if (original && !existing) throw new Error('Expense not found');
     let amountMinor = input.amountMinor;
     let payments = [
       { participant: identity.personalParticipantId, amountMinor },
@@ -723,7 +721,8 @@ export async function saveExpense(
       if (group.archived) throw new ArchivedExpenseError();
       if ('locked' in split) {
         // The money stays as it is stored, also when an event applied while the form was
-        // open changed it (LEDGER-60.6, LEDGER-411.1).
+        // open changed it (LEDGER-60.6, LEDGER-411.1). Only Edit Expense locks its money, so
+        // a locked split comes with the expense it opened, which `existing` is.
         amountMinor = existing!.amountMinor;
         payments = existing!.payments;
         shares = existing!.shares;

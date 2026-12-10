@@ -240,6 +240,16 @@ export function useExpenseForm({
     among
       .find((item) => item.id === groupId)
       ?.members.map((member) => member.id) ?? [];
+  /** The members `draft` has listed, then those its group has now that it has not listed yet. */
+  const listedAfterRead = (draft: {
+    groupId: string | undefined;
+    listedMembers: string[];
+  }) => [
+    ...draft.listedMembers,
+    ...everyone(draft.groupId).filter(
+      (id) => !draft.listedMembers.includes(id),
+    ),
+  ];
   const [initial] = useState(() => {
     const groupId = groupLocked ? expense.spaceId : initialGroupId;
     const spaceId = groupId ?? identity.personalSpaceId;
@@ -259,9 +269,11 @@ export function useExpenseForm({
     return {
       split: !!groupId,
       groupId,
-      // The members the group had when it was chosen, or when Edit Expense opened: on this
-      // form each stays one, though an event applied since removes them (LEDGER-412.1).
-      keptMembers: everyone(groupId),
+      // The members the form has listed for its group, in the order it listed them: those
+      // the group had when it was chosen, or when the form opened, in the order of Members,
+      // then those each read since added after them. On this form each stays one, in their
+      // place, though an event applied since removes them (LEDGER-412.1).
+      listedMembers: everyone(groupId),
       // The payers in the order they pay, each with the text of their amount field
       // (LEDGER-48.3, LEDGER-249.1).
       payers: groupLocked
@@ -604,7 +616,7 @@ export function useExpenseForm({
       [
         ...expense.payments.filter((payment) => payment.amountMinor !== 0),
         ...expense.shares,
-      ].some((share) => !initial.keptMembers.includes(share.participant)),
+      ].some((share) => !initial.listedMembers.includes(share.participant)),
   );
 
   /** What `draft` makes of the form: its space and category, whether it changed, and whether it can be saved. */
@@ -718,14 +730,29 @@ export function useExpenseForm({
     canSave,
   } = derive(form);
   const group = groups.find((item) => item.id === form.groupId);
-  // Who the lists offer, in the order of Members (LEDGER-48.3): the members the chosen group
-  // has now, and where they were, those it had when it was chosen and has no longer
-  // (LEDGER-412.1).
-  const members: GroupMember[] = everyMember.filter(
-    (member) =>
-      member.groupId === form.groupId &&
-      (!member.removed || form.keptMembers.includes(member.id)),
-  );
+  // Who the lists offer (LEDGER-48.3, LEDGER-412.1): every member the form has listed for
+  // the chosen group, removed since or not, in the order it listed them, then the members
+  // the group has now that it has not listed yet, in the order of Members.
+  const listed = listedAfterRead(form);
+  const members: GroupMember[] = listed.flatMap((id) => {
+    const member = everyMember.find(
+      (row) => row.groupId === form.groupId && row.id === id,
+    );
+    return member ? [member] : [];
+  });
+  // Each read adds the members it brings to what the form has listed, so that the form keeps
+  // listing them once they are removed (LEDGER-412.1). Only a new read does: until a group
+  // chosen on Select Group is rendered with the read it was chosen from, `groups` can be
+  // older than it.
+  const listedRead = useRef(everyMember);
+  useEffect(() => {
+    if (listedRead.current === everyMember) return;
+    listedRead.current = everyMember;
+    update((previous) => ({
+      ...previous,
+      listedMembers: listedAfterRead(previous),
+    }));
+  });
   const memberName = (member: GroupMember) =>
     member.name + (member.userId === identity.userId ? ' (You)' : '');
   // A payer's or a sharer's name on the form: a member's, or a former member's stored one
@@ -985,7 +1012,7 @@ export function useExpenseForm({
       categoryId: matching.id,
       fallbackCategoryId: matching.id,
       follows,
-      keptMembers: everyone(groupId, now),
+      listedMembers: everyone(groupId, now),
       payers: yourPayer(groupId, now),
       // Everyone shares it equally, and nothing typed for another group is kept (LEDGER-50.5).
       participants: everyone(groupId, now),

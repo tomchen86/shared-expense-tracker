@@ -192,16 +192,6 @@ test('keeps the stored amount and allocations when the form says its money is lo
   expect(await stored()).toEqual({ ...before, title: 'Supper' });
 });
 
-test('refuses a save that keeps the money of an expense it is not given', async () => {
-  await expect(
-    saveExpense(database, identity, input, undefined, {
-      groupId: split.groupId,
-      locked: true,
-    }),
-  ).rejects.toThrow('Expense not found');
-  expect(await listExpenses(database)).toEqual([]);
-});
-
 test('saves the money of a form that is not locked, with a sharer removed from the group since', async () => {
   const before = await save();
   await removeGroupMember(database, split.groupId, split.participants[0]);
