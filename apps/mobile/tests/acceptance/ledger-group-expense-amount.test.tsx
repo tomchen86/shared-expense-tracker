@@ -899,6 +899,76 @@ test('[LEDGER-296.2] counts a percentage of what is left over typed By amount as
   expect(formButton('Add').disabled).toBe(true);
 });
 
+test('[LEDGER-296.2] counts the percentages of what is left over apart from those of By percentage: says nothing when only those were typed', async () => {
+  await newDinner(YOU, 'Casey');
+  await chooseWay('By percentage');
+  await fillPercentage(YOU, '70');
+
+  await chooseWay('By amount');
+  await fillAmounts([YOU, '20']);
+  await chooseLeftOver('By percentage');
+
+  expect(leftOverPercentageTexts(YOU, 'Casey')).toEqual(['', '']);
+  expect(percentageNotice()).toBeNull();
+  expect(formButton('Add').disabled).toBe(true);
+});
+
+test.each<[string, () => Promise<void>]>([
+  ['another group is chosen', () => chooseGroup('Tokyo')],
+  [
+    'the switch is turned off and on and the group chosen again',
+    async () => {
+      await setSplit(false);
+      await chooseGroup('Brisbane');
+    },
+  ],
+])(
+  '[LEDGER-296.2] says nothing again, and disables Add, once the percentages of what is left over are dropped because %s',
+  async (_what, dropThem) => {
+    await startWithGroups({ ...BRISBANE, Tokyo: ['Casey'] });
+    await tapTab('Expenses');
+    await openNewExpense();
+    await fillForm({ amount: '100.01', title: 'Dinner' });
+    await chooseGroup('Brisbane');
+    await chooseWay('By amount');
+    await fillAmounts([YOU, '20']);
+    await chooseLeftOver('By percentage');
+    await fillLeftOverPercentages([YOU, '70']);
+
+    await dropThem();
+    await chooseWay('By amount');
+    await fillAmounts([YOU, '20']);
+    await chooseLeftOver('By percentage');
+
+    expect(leftOverPercentageText(YOU)).toBe('');
+    expect(percentageNotice()).toBeNull();
+    expect(formButton('Add').disabled).toBe(true);
+  },
+);
+
+test('[LEDGER-296.2] counts the percentages of what is left over Edit Expense opens with as typed: says what they add up to once someone leaves the split', async () => {
+  const colors = await textColors();
+  await startWithGroups(BRISBANE);
+  const dinner = await addAmountDinner({
+    sharers: [YOU, 'Casey'],
+    amounts: ['20', ''],
+    leftOver: { percentages: ['70', '30'] },
+  });
+  await openEditExpense(dinner.id);
+  expect(percentageNotice()).toBeNull();
+
+  await pressSharers('Casey');
+
+  expect(leftOverPercentageFields()).toEqual([
+    'Taylor (You) percentage of left over',
+  ]);
+  expect(percentageNoticeText()).toBe(
+    'The percentages add up to 70%, not 100%.',
+  );
+  expect(colorOf(percentageNotice()!)).toEqual(colors.secondary);
+  expect(formButton('Save').disabled).toBe(true);
+});
+
 test.each(['7.5', '05', '-1', 'abc', '1000'])(
   '[LEDGER-296.2] disables Add without the sentence while a field for a percentage of what is left over holds %p',
   async (typed) => {

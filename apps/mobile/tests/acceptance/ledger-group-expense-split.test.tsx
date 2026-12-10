@@ -53,6 +53,7 @@ import {
   resultLines,
   resultTitle,
   rowValue,
+  setSplit,
   splitRow,
   startWithGroups,
   textColors,
@@ -442,6 +443,52 @@ test('[LEDGER-285.3] still says nothing when someone joins the split before a pe
   expect(formButton('Add').disabled).toBe(true);
 });
 
+test('[LEDGER-285.3] counts a percentage typed as begun after its field leaves with the person: says the percentages add up to 0%', async () => {
+  const colors = await textColors();
+  await newDinner(YOU, 'Casey');
+  await chooseWay('By percentage');
+  await fillPercentage('Casey', '30');
+
+  await pressSharers('Casey');
+
+  expect(percentageFields()).toEqual(['Taylor (You) percentage']);
+  expect(percentageText(YOU)).toBe('');
+  expect(percentageNoticeText()).toBe(
+    'The percentages add up to 0%, not 100%.',
+  );
+  expect(colorOf(percentageNotice()!)).toEqual(colors.secondary);
+  expect(formButton('Add').disabled).toBe(true);
+});
+
+test.each<[string, () => Promise<void>]>([
+  ['another group is chosen', () => chooseGroup('Tokyo')],
+  [
+    'the switch is turned off and on and the group chosen again',
+    async () => {
+      await setSplit(false);
+      await chooseGroup('Brisbane');
+    },
+  ],
+])(
+  '[LEDGER-285.3] says nothing again, and disables Add, once the percentages typed are dropped because %s',
+  async (_what, dropThem) => {
+    await startWithGroups({ ...BRISBANE, Tokyo: ['Casey'] });
+    await tapTab('Expenses');
+    await openNewExpense();
+    await fillForm({ amount: '100.01', title: 'Dinner' });
+    await chooseGroup('Brisbane');
+    await chooseWay('By percentage');
+    await fillPercentage(YOU, '100');
+
+    await dropThem();
+    await chooseWay('By percentage');
+
+    expect(percentageText(YOU)).toBe('');
+    expect(percentageNotice()).toBeNull();
+    expect(formButton('Add').disabled).toBe(true);
+  },
+);
+
 test('[LEDGER-285.3] says what the percentages add up to while they fall short, in the secondary text colour, and nothing once they reach 100', async () => {
   const colors = await textColors();
   await newDinnerByPercentage('70', '20');
@@ -689,7 +736,7 @@ test('[LEDGER-286.3] shows no RESULT while nobody pays or nobody is in the split
   expect(resultTitle()).toBeNull();
 });
 
-test('[LEDGER-286.3] [LEDGER-251.1] shows no RESULT while the amounts paid do not add up to the amount', async () => {
+test('[LEDGER-286.3] [LEDGER-251.2] shows no RESULT while the amounts paid do not add up to the amount', async () => {
   await newDinner();
   await pressPayers('Casey');
   await fillPaid(YOU, '40');

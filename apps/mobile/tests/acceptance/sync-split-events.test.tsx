@@ -1165,6 +1165,34 @@ test('[LEDGER-284.5] keeps the shares it received when another Left over way is 
   expect(resultShares()).toEqual(['$10.00', '$20.00']);
 });
 
+test('[LEDGER-284.5] keeps the shares it received when the Left over row comes and goes, whatever Left over way was chosen while it showed; a save of the title then keeps them', async () => {
+  await startShared();
+  const ids = await members('Brisbane');
+  await haveLunchWith([1000, 2000], {
+    way: 'amount',
+    participants: [ids.Taylor, ids.Casey],
+    rows: [row(2000, [ids.Taylor]), row(1000, [ids.Casey])],
+    rest: EVERYONE,
+  });
+  await openEditExpense(LUNCH);
+  expect(leftOver()).toBeUndefined();
+  expect(resultShares()).toEqual(['$10.00', '$20.00']);
+
+  await fillForm({ amount: '40' });
+  expect(leftOver()).toBe('Left over $10.00, Shared equally');
+  await chooseLeftOver('In proportion');
+  await fillForm({ amount: '30.00' });
+
+  expect(leftOver()).toBeUndefined();
+  expect(resultShares()).toEqual(['$10.00', '$20.00']);
+  await fillForm({ title: 'Brunch' });
+  await press('Save');
+  await expectFormClosed();
+  expect((await storedExpenses())[0].shares.map((s) => s.amountMinor)).toEqual([
+    1000, 2000,
+  ]);
+});
+
 // SYNC-391.2: a way stored on this phone that writes as the record's money carries it is
 // no unsent way, so the record's money gives the way
 
@@ -1207,6 +1235,44 @@ test('[SYNC-391.2] [SYNC-437.1] shows the record’s items when the phone stores
     'By item',
     'Pizza',
   ]);
+});
+
+test('[SYNC-391.2] [SYNC-437.1] shows the record’s Left over when the phone stores In proportion, as an edited export brought it, beside amounts that use the whole amount', async () => {
+  const { app } = await withDinner();
+  const ids = await members('Brisbane');
+  await haveLunchWith([1000, 2000], {
+    way: 'amount',
+    participants: [ids.Taylor, ids.Casey],
+    rows: [row(1000, [ids.Taylor]), row(2000, [ids.Casey])],
+    rest: EVERYONE,
+  });
+  const database = appDatabase();
+  for (const table of [
+    'expense_splits',
+    'expense_splits_by_amount',
+    'expense_split_amounts',
+  ])
+    await database.run(`DELETE FROM ${table} WHERE expenseId = ?`, [LUNCH]);
+  await database.run(
+    "INSERT INTO expense_splits_by_amount (expenseId, leftOver, way) VALUES (?, 'proportion', 'amount')",
+    [LUNCH],
+  );
+  for (const [name, amountMinor] of [
+    ['Taylor', 1000],
+    ['Casey', 2000],
+  ] as const)
+    await database.run(
+      'INSERT INTO expense_split_amounts (expenseId, participant, amountMinor) VALUES (?, ?, ?)',
+      [LUNCH, ids[name], amountMinor],
+    );
+
+  await restart(app);
+
+  await openEditExpense(LUNCH);
+  expect(rowValue('Split')).toBe('By amount');
+  expect(leftOver()).toBeUndefined();
+  await fillForm({ amount: '40' });
+  expect(leftOver()).toBe('Left over $10.00, Shared equally');
 });
 
 test('[SYNC-391.2] [SYNC-437.1] has no way when the phone stores Equally, as an edited export brought it, beside shares that are no even split and money with no split', async () => {
