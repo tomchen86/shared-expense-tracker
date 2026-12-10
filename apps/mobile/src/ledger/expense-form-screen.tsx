@@ -25,6 +25,7 @@ import {
   type ExpenseFormEditor,
   type ExpenseFormProps,
 } from './use-expense-form';
+import { ItemFields } from './item-fields';
 import { PayerFields } from './payer-fields';
 import { PercentageFields } from './percentage-fields';
 import {
@@ -274,6 +275,7 @@ function CategoryField({
 }
 
 function SplitSection({
+  editor,
   editor: {
     form,
     saving,
@@ -439,7 +441,14 @@ function SplitSection({
                   onChange={changeAmount}
                 />
               )}
-              {way === 'amount' && leftOver && (
+              {way === 'item' && (
+                <ItemFields
+                  editor={editor}
+                  sharers={sharers.map(({ id, name }) => ({ id, name }))}
+                  disabled={saving || financialLocked}
+                />
+              )}
+              {(way === 'amount' || way === 'item') && leftOver && (
                 <>
                   <MenuField
                     title="Left Over"
@@ -485,7 +494,7 @@ function SplitSection({
 /** The rows of a list of ways, in the order of their names. */
 const rowsOf = (names: Record<string, string>) =>
   Object.entries(names).map(([id, name]) => ({ id, name }));
-/** The Split list (LEDGER-282.2) and the Left Over list (LEDGER-293.1). */
+/** The Split list (LEDGER-282.3) and the Left Over list (LEDGER-293.2). */
 const WAYS = rowsOf(WAY_NAMES);
 const LEFT_OVERS = rowsOf(LEFT_OVER_NAMES);
 

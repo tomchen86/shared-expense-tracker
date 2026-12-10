@@ -1,0 +1,124 @@
+appId: com.tomchen.sharedexpensetracker
+name: "[LEDGER-304.1] An item's Who Shares It? is a system menu that stays open while people are pressed, a press outside only closes it, the caret stays in the item's amount field being typed in, and Add Item and Remove item add and take out an item"
+---
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{"name":"Taylor","groups":[{"name":"Brisbane","members":["Casey"]}]}'
+- tapOn: Groups
+- tapOn: Open Brisbane
+- waitForAnimationToEnd
+- tapOn: Add expense
+- waitForAnimationToEnd
+- tapOn: Amount in .*
+- inputText: '100.01'
+# Where the simulator shows the software keyboard, it covers the rows below Date, and iOS still
+# reports them as visible. A press on the form's margin closes it first.
+- tapOn:
+    point: 3%,50%
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: Split, Equally
+    direction: DOWN
+    centerElement: true
+    # The last row of the form never reaches the center, so Maestro swipes a
+    # few more times first, which can outlast the default 20 s.
+    timeout: 60000
+- tapOn: Split, Equally
+- waitForAnimationToEnd
+- tapOn: By item
+- waitForAnimationToEnd
+- assertVisible: Split, By item
+- scrollUntilVisible:
+    element: Add Item
+    direction: DOWN
+- tapOn: Add Item
+- waitForAnimationToEnd
+# Add Item opens the keyboard on the new item's name, and the keyboard covers rows iOS still
+# reports as visible: a press on the form's margin closes it.
+- tapOn:
+    point: 3%,50%
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: For, Everyone
+    direction: DOWN
+- assertVisible: Item 1 name
+- assertVisible: Item 1 amount
+- assertVisible: Remove item 1
+# Who Shares It? opens with everyone in the split chosen, and stays open while a person is
+# taken out. The RESULT block names the same people, so the menu's rows are found as the
+# ones marked as chosen.
+- tapOn: For, Everyone
+- waitForAnimationToEnd
+- takeScreenshot: who-shares-it-menu
+- assertVisible:
+    text: Taylor \(You\)
+    selected: true
+- assertVisible:
+    text: Casey
+    selected: true
+- tapOn:
+    text: Casey
+    selected: true
+- waitForAnimationToEnd
+- assertNotVisible:
+    text: Casey
+    selected: true
+- assertVisible:
+    text: Taylor \(You\)
+    selected: true
+# A press on the form's margin, outside the menu, only closes it.
+- tapOn:
+    point: 3%,50%
+- waitForAnimationToEnd
+- assertVisible: For, Taylor \(You\)
+- assertNotVisible:
+    text: Taylor \(You\)
+    selected: true
+# Typing: the caret comes back to the item's amount once Who Shares It? is closed. Maestro's
+# iOS driver reads no text a field holds, so the Left over row shows what was typed.
+- tapOn: Item 1 amount
+- inputText: '2'
+- scrollUntilVisible:
+    element: For, Taylor \(You\)
+    direction: DOWN
+- tapOn: For, Taylor \(You\)
+- waitForAnimationToEnd
+- assertVisible:
+    text: Taylor \(You\)
+    selected: true
+- tapOn:
+    point: 3%,50%
+- waitForAnimationToEnd
+- assertNotVisible:
+    text: Taylor \(You\)
+    selected: true
+- inputText: '0'
+- tapOn:
+    point: 3%,50%
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: Left over \$80\.01, Shared equally
+    direction: DOWN
+# Add Item puts a second item under the first, and Remove item takes it out again. Add Item
+# opens the keyboard on the new item's name, so a press on the form's margin closes it first.
+- scrollUntilVisible:
+    element: Add Item
+    direction: DOWN
+- tapOn: Add Item
+- waitForAnimationToEnd
+- tapOn:
+    point: 3%,50%
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: Item 2 amount
+    direction: DOWN
+- assertVisible: Item 2 name
+- assertVisible: Remove item 2
+- tapOn: Remove item 2
+- waitForAnimationToEnd
+- assertNotVisible: Item 2 name
+- assertNotVisible: Item 2 amount
+- scrollUntilVisible:
+    element: Left over \$80\.01, Shared equally
+    direction: DOWN

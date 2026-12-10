@@ -86,7 +86,7 @@ export const paysInFull = (
   paidTotal(payments) === amountMinor;
 
 /**
- * The payers Edit Expense opens with (LEDGER-55.4): the people whose stored payment is not
+ * The payers Edit Expense opens with (LEDGER-55.5): the people whose stored payment is not
  * 0, in the stored order. Their fields are empty when the stored payments are what empty
  * fields give, and hold the stored amounts otherwise.
  */
