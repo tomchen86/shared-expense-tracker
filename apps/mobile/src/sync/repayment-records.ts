@@ -5,11 +5,19 @@ import type {
   SyncUnits,
 } from '@shared-expense/domain';
 import { notifyExpensesChanged } from '../ledger/expenses';
-import { storeReceivedRepayments } from '../ledger/merged-repayment';
+import {
+  settleStoredRepayments,
+  storeReceivedRepayments,
+} from '../ledger/merged-repayment';
 import { repaymentMoney } from '../ledger/repayments';
 import type { Database, SqlExecutor } from '../storage';
 import { notifyApplied } from './apply';
-import { UNSENT_EVENTS, writeLocalChange, type SharedGroup } from './records';
+import {
+  SyncEventTooLargeError,
+  UNSENT_EVENTS,
+  writeLocalChange,
+  type SharedGroup,
+} from './records';
 
 // What a sync does for the repayments a shared ledger stores whose records are not whole,
 // and for the records that have no stored repayment (SYNC-427.2): the repayments recorded
@@ -28,8 +36,9 @@ const readSyncing = (tx: SqlExecutor, groupId: string) =>
 
 /**
  * Before a sync's first request: stores the whole repayment records that have no stored
- * repayment as the group's repayments, in one transaction, and tells the screens
- * (SYNC-427.2). `guard` throws inside the transaction when the sync may no longer write.
+ * repayment as the group's repayments (SYNC-427.2), and makes each stored repayment that has
+ * a record what its record holds (SYNC-440.1), in one transaction, and tells the screens.
+ * `guard` throws inside the transaction when the sync may no longer write.
  */
 export async function storeOlderRepayments(
   database: Database,
@@ -39,8 +48,10 @@ export async function storeOlderRepayments(
   const stored = await database.transaction(async (tx) => {
     guard();
     let any = false;
-    for (const ledger of await readSyncing(tx, groupId))
-      any = await storeReceivedRepayments(tx, ledger.groupId);
+    for (const ledger of await readSyncing(tx, groupId)) {
+      const settled = await settleStoredRepayments(tx, ledger.groupId);
+      any = (await storeReceivedRepayments(tx, ledger.groupId)) || settled;
+    }
     return any;
   });
   if (stored) notifyApplied(database, groupId);
@@ -50,8 +61,9 @@ export async function storeOlderRepayments(
  * Writes one event for each repayment the ledger stores whose record lacks units and has no
  * tombstone, in the order they were recorded: only the units the record lacks, with the
  * stored values, none with a base, under one new stamp each (SYNC-427.2). One with no record
- * at all gets its first event. The stored repayments stay as they are, the time of their
- * last change too. Resolves with whether it wrote any.
+ * at all gets its first event. One whose event would be too large gets none, and stays on this
+ * phone only (SYNC-439.1). The stored repayments stay as they are, the time of their last
+ * change too. Resolves with whether it wrote any.
  */
 export async function writeMissingRepaymentUnits(
   tx: SqlExecutor,
@@ -91,7 +103,13 @@ export async function writeMissingRepaymentUnits(
     );
     // Nothing for a record that has its three units: also one the download just completed.
     if (Object.keys(missing).length === 0) continue;
-    await writeLocalChange(tx, group, 'repayment', row.id, missing);
+    try {
+      await writeLocalChange(tx, group, 'repayment', row.id, missing);
+    } catch (error) {
+      // Nothing of it is written, and it is tried again at every sync.
+      if (error instanceof SyncEventTooLargeError) continue;
+      throw error;
+    }
     wrote = true;
   }
   return wrote;
@@ -132,9 +150,9 @@ const sameStamp = (a: SyncStamp, b: SyncStamp) =>
  * How many of the unsent events of the read-only copy `groupId` are lost when a snapshot
  * replaces the copy (SHARING-226.4): all of them but those of a repayment that was never
  * sent, which the rejoin keeps whole and sends later (LEDGER-354.4). A repayment was never
- * sent while every unit of its record has the stamp of one of its unsent events, the record
- * was not there when the group became a shared ledger, nothing was ever received for it, and
- * no event of it waits for the page that confirms its upload.
+ * sent while it is still stored, every unit of its record has the stamp of one of its unsent
+ * events, the record was not there when the group became a shared ledger, nothing was ever
+ * received for it, and no event of it waits for the page that confirms its upload.
  */
 export async function countUnsentLost(
   database: SqlExecutor,
@@ -150,6 +168,7 @@ export async function countUnsentLost(
     `SELECT s.id, s.record FROM sync_records s
      JOIN sync_received r ON r.groupId = s.groupId AND r.type = s.type AND r.id = s.id
      WHERE s.groupId = ?1 AND s.type = 'repayment' AND s.seeded = 0 AND r.state IS NULL
+       AND EXISTS (SELECT 1 FROM repayments WHERE id = s.id AND spaceId = s.groupId)
        AND NOT EXISTS (
          SELECT 1 FROM sync_outbox o JOIN sync_uploaded_events u ON u.eventId = o.id
          WHERE o.groupId = ?1 AND json_extract(o.content, '$.type') = 'repayment'

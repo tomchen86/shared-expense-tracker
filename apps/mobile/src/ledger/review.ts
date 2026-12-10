@@ -10,6 +10,7 @@ import {
   readExpense,
   writeExpenseRows,
 } from './expenses';
+import { takesUseMine } from './repayments';
 import { deleteSplit } from './split';
 
 // What the user chooses for an expense that needs review (sync spec): one whose money
@@ -28,10 +29,16 @@ export async function keepCurrentMoney(database: Database, expenseId: string) {
 /**
  * Use Mine: sets the expense's money back to the user's own as one more change of the
  * expense, written as an event based on the money it replaces (SYNC-132.1). Saves
- * nothing once the expense has been settled.
+ * nothing, and forgets nothing, once the expense has been settled or can no longer take
+ * Use Mine (SYNC-441.1).
  */
 export async function restoreOwnMoney(database: Database, expenseId: string) {
   await database.transaction(async (tx) => {
+    const [open] = await tx.all(
+      `SELECT 1 FROM expenses WHERE id = ? AND ${takesUseMine('expenses')}`,
+      [expenseId],
+    );
+    if (!open) return;
     const yours = await readOverriddenMoney(tx, expenseId);
     if (!yours) return;
     // Only an expense of a shared ledger has an own money change, and it goes with its expense.

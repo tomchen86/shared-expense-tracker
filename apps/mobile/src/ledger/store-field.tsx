@@ -16,7 +16,7 @@ import { MenuField } from '../ui/menu-field';
 import { Sheet } from '../ui/sheet';
 import { fontSizes } from '../ui/sizes';
 import { useThemeColors } from '../ui/theme';
-import type { RecentStores, Store } from './expenses';
+import { sameStore, type RecentStores, type Store } from './expenses';
 import {
   canShowMapPlaces,
   drawMap,
@@ -233,7 +233,7 @@ export function StoreSheet({
   );
 }
 
-/** The Apple Maps address that shows the store: at its location, or by its name (LEDGER-264.3). */
+/** The Apple Maps address that shows the store: at its location, or by its name (LEDGER-264.4). */
 const mapsUrl = ({ name, latitude, longitude }: Store) =>
   `https://maps.apple.com/?q=${encodeURIComponent(name)}${
     latitude === null ? '' : `&ll=${latitude},${longitude}`
@@ -268,7 +268,7 @@ function metersBetween(one: Located | MapPlace, other: Located | MapPlace) {
   return 2 * 6371000 * Math.asin(Math.sqrt(across + along));
 }
 
-/** The place Maps found nearest `store`, if one is within 150 metres of it (LEDGER-269.1). */
+/** The place Maps found nearest `store`, if one is within 150 metres of it (LEDGER-269.2). */
 function nearestPlace(store: Located, found: MapPlace[]) {
   let nearest: { place: MapPlace; away: number } | undefined;
   for (const place of found) {
@@ -281,8 +281,8 @@ function nearestPlace(store: Located, found: MapPlace[]) {
 
 /**
  * Opens `store` from the details: Apple Maps' card of the place nearest it, over the app, or
- * the Maps app where no card shows (LEDGER-264.3, LEDGER-269.1). `busy` is true while the card
- * is on its way, and a press then does nothing (LEDGER-270.1).
+ * the Maps app where no card shows (LEDGER-264.4, LEDGER-269.2). `busy` is true while the card
+ * is on its way, and a press then does nothing (LEDGER-270.2).
  */
 function useOpenStore(store: Store) {
   const [busy, setBusy] = useState(false);
@@ -297,6 +297,11 @@ function useOpenStore(store: Store) {
       onTop.current = false;
     };
   }, [focused]);
+  // The store the details show now: a search for another one opens nothing (LEDGER-269.2).
+  const now = useRef(store);
+  useEffect(() => {
+    now.current = store;
+  }, [store]);
 
   async function openStore() {
     if (opening.current) return;
@@ -310,7 +315,7 @@ function useOpenStore(store: Store) {
         { latitude, longitude },
         500,
       ).catch(() => []);
-      if (!onTop.current) return;
+      if (!onTop.current || !sameStore(now.current, store)) return;
       const place = nearestPlace(store, found);
       const shown =
         !!place &&
@@ -403,7 +408,7 @@ function StoreMap({
 
 /**
  * The store on an expense's details on iOS: its small map when it has a location, and its
- * name, a press away from its card in Maps (LEDGER-263.1, LEDGER-267.1, LEDGER-269.1).
+ * name, a press away from its card in Maps (LEDGER-263.1, LEDGER-267.1, LEDGER-269.2).
  */
 function IosCard({ store }: { store: Store }) {
   const colors = useThemeColors();

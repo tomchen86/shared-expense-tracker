@@ -204,6 +204,46 @@ export async function orderImportedTrash(
 }
 
 /**
+ * Makes each repayment the shared ledger stores whose record the local data holds what that
+ * record holds (SYNC-440.1): a build from before repayments synced kept a received record
+ * beside a stored repayment of the same ID. Units the record lacks keep their stored values, a
+ * tombstone deletes the repayment, and one this moves into the trash counts as seen
+ * (GROUPS-175.3). It is no change of this phone's: no event, no own money change, no mark.
+ * Resolves with whether it changed any.
+ * ponytail: reads every repayment record of the ledger at each sync's start; keep a column of
+ * settled repayments if that ever shows up in a profile.
+ */
+export async function settleStoredRepayments(
+  tx: SqlExecutor,
+  groupId: string,
+): Promise<boolean> {
+  const rows = await tx.all<{ record: string; outOfTrash: number }>(
+    `SELECT s.record, r.trashOrder IS NULL AS outOfTrash
+     FROM sync_records s JOIN repayments r ON r.id = s.id AND r.spaceId = s.groupId
+     WHERE s.groupId = ? AND s.type = 'repayment'`,
+    [groupId],
+  );
+  let changed = false;
+  for (const row of rows) {
+    const record = JSON.parse(row.record) as RepaymentRecord;
+    // The record as its own previous one: nothing completes it, and a partial one stays.
+    const applied = await applyMergedRepayment(
+      tx,
+      groupId,
+      record,
+      record,
+      lastRepaymentChangeMs(record.units),
+    );
+    changed = applied.changed || changed;
+    if (row.outOfTrash && record.units.trashed?.value)
+      await tx.run('UPDATE repayments SET deletionSeen = 1 WHERE id = ?', [
+        record.id,
+      ]);
+  }
+  return changed;
+}
+
+/**
  * Stores, as the group's repayments, the whole repayment records of the shared ledger that
  * have no stored repayment: those a build from before repayments synced received
  * (SYNC-427.2). Each is stored as a new phone stores a snapshot's (SYNC-389.3): placed within

@@ -36,6 +36,10 @@ import {
 import { toByteArray } from 'base64-js';
 import { getRandomValues } from 'expo-crypto';
 import { memberNameKey, type GroupMember } from '../groups';
+import {
+  placeKeptRepayments,
+  readKeptRepaymentPlaces,
+} from '../ledger/repayments';
 import { createUuid, type Database, type SqlExecutor } from '../storage';
 import {
   GIVE_UP_AFTER_MS,
@@ -1135,8 +1139,10 @@ async function join(
     const [{ userId }] = await database.all<{ userId: string }>(
       'SELECT userId FROM local_identity',
     );
-    // The stores of the copy the snapshot replaces, which only this phone has (SHARING-289.6).
+    // The stores of the copy the snapshot replaces, which only this phone has (SHARING-289.6),
+    // and where its repayments were saved among its expenses (LEDGER-393.1).
     let stores: Awaited<ReturnType<typeof readKeptStores>> = [];
+    let places: Awaited<ReturnType<typeof readKeptRepaymentPlaces>> = [];
     const taken = await fetchSnapshot(database, ledger, {
       accepts: (snapshot) => rosterFits(snapshot, handover, device, userId),
       // The group rotated since the approval: the keys after the handover's come from
@@ -1148,6 +1154,7 @@ async function join(
       replaces: async (tx) => {
         if ((await heldGroup(tx, groupId)) === 'copy') {
           stores = await readKeptStores(tx, groupId);
+          places = await readKeptRepaymentPlaces(tx, groupId);
           // The phone's own copy, a group that is not shared, goes with its repayments; a
           // read-only copy's stay, for the snapshot to merge or to be sent later
           // (LEDGER-354.4).
@@ -1162,6 +1169,7 @@ async function join(
       },
       alsoIn: async (tx) => {
         await restoreKeptStores(tx, groupId, stores);
+        await placeKeptRepayments(tx, groupId, places);
         await tx.run('DELETE FROM join_requests WHERE code = ?', [
           request.code,
         ]);

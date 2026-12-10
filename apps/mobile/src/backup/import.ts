@@ -148,9 +148,11 @@ const BROKEN_RULES = `
         SELECT 1 FROM expense_split_items WHERE expenseId = split.expenseId)
   UNION ALL
   -- A repayment is a group's, between two of its members, former ones too; a shared ledger's
-  -- may name anyone (BACKUP-31.1). Its table checks the amount and that the two differ.
+  -- may name anyone, by an ID that is text and not empty (BACKUP-31.1, BACKUP-45.1). Its
+  -- table checks the amount and that the two differ.
   SELECT 1 FROM repayments
     WHERE spaceId NOT IN (SELECT id FROM groups)
+      OR typeof(payer) <> 'text' OR payer = '' OR typeof(receiver) <> 'text' OR receiver = ''
       OR spaceId NOT IN (SELECT groupId FROM sync_groups) AND (
         payer NOT IN (SELECT id FROM group_members WHERE groupId = repayments.spaceId)
         OR receiver NOT IN (SELECT id FROM group_members WHERE groupId = repayments.spaceId))`;

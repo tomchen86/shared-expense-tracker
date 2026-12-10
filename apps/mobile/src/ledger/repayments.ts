@@ -89,6 +89,16 @@ export function listRepayments(
 export const NEXT_TRASH_ORDER = `(SELECT COALESCE(MAX(trashOrder), 0) + 1 FROM (
   SELECT trashOrder FROM expenses UNION ALL SELECT trashOrder FROM repayments))`;
 
+/**
+ * Whether the row of `table`, an expense or a repayment, can take Use Mine at this moment: out
+ * of the trash, in a group that is neither archived nor a read-only copy (SYNC-441.1).
+ */
+export const takesUseMine = (table: 'expenses' | 'repayments') =>
+  `${table}.trashOrder IS NULL
+   AND NOT EXISTS (SELECT 1 FROM groups WHERE id = ${table}.spaceId AND archived = 1)
+   AND NOT EXISTS (SELECT 1 FROM sync_groups
+     WHERE groupId = ${table}.spaceId AND readOnly IS NOT NULL)`;
+
 /** Throws what the forms tell apart: a read-only copy, also an archived one, then an archived group. */
 async function checkGroupOpen(transaction: SqlExecutor, groupId: string) {
   const [group] = await transaction.all<{
@@ -186,20 +196,20 @@ export async function updateRepayment(
     const { date } = 'date' in changed ? values : stored;
     const money = 'money' in changed ? values : stored;
     // Nothing is written, the time of its last change neither, when no unit changed.
-    await transaction.run(
-      `UPDATE repayments SET date = ?1, amountMinor = ?2, currency = ?3, payer = ?4,
-         receiver = ?5, changedAt = ?6 WHERE id = ?7 AND ?8 > 0`,
-      [
-        date,
-        money.amountMinor,
-        money.currency,
-        money.payer,
-        money.receiver,
-        Date.now(),
-        id,
-        Object.keys(changed).length,
-      ],
-    );
+    if (Object.keys(changed).length > 0)
+      await transaction.run(
+        `UPDATE repayments SET date = ?1, amountMinor = ?2, currency = ?3, payer = ?4,
+           receiver = ?5, changedAt = ?6 WHERE id = ?7`,
+        [
+          date,
+          money.amountMinor,
+          money.currency,
+          money.payer,
+          money.receiver,
+          Date.now(),
+          id,
+        ],
+      );
     if (group)
       await writeLocalChange(transaction, group, 'repayment', id, units, since);
   });
@@ -265,14 +275,15 @@ export async function keepCurrentRepaymentMoney(
 /**
  * Use Mine on a repayment that needs review: sets its money back to the user's own as one more
  * change of the repayment, written as an event on top of the money it replaces (SYNC-425.1).
- * Its date and whether it is in the trash stay. Saves nothing once it has been settled.
+ * Its date and whether it is in the trash stay. Saves nothing, and forgets nothing, once it has
+ * been settled or can no longer take Use Mine (SYNC-441.1).
  */
 export async function restoreOwnRepaymentMoney(database: Database, id: string) {
   await database.transaction(async (transaction) => {
     // None once it is settled. Only a repayment of a shared ledger has an own money change.
     const marked = await transaction.all<{ spaceId: string; money: string }>(
       `SELECT spaceId, ownMoney AS money FROM repayments
-       WHERE id = ? AND overridden = 1`,
+       WHERE id = ? AND overridden = 1 AND ${takesUseMine('repayments')}`,
       [id],
     );
     for (const { spaceId, money } of marked) {
@@ -320,6 +331,42 @@ export async function keepRepaymentPlaces(
      WHERE addedAfter IN ${gone} AND ${repayments}`,
     [...parameters],
   );
+}
+
+/**
+ * Before a snapshot replaces the read-only copy `groupId`: for each of its repayments, the
+ * group's expenses saved before it, the last first, the trash's too (LEDGER-393.1). Other
+ * spaces' expenses do not count. placeKeptRepayments places them once the snapshot is in.
+ */
+export const readKeptRepaymentPlaces = (tx: SqlExecutor, groupId: string) =>
+  tx.all<{ id: string; before: string }>(
+    `SELECT r.id, (SELECT json_group_array(e.id ORDER BY e.rowid DESC) FROM expenses e
+       WHERE e.spaceId = r.spaceId
+         AND e.rowid <= COALESCE((SELECT rowid FROM expenses WHERE id = r.addedAfter), 0)
+     ) AS before
+     FROM repayments r WHERE r.spaceId = ?`,
+    [groupId],
+  );
+
+/**
+ * Once the snapshot is in, places each kept repayment right after the first of its expenses
+ * from readKeptRepaymentPlaces that the group holds now; with none, before all of the
+ * group's expenses (LEDGER-393.1).
+ */
+export async function placeKeptRepayments(
+  tx: SqlExecutor,
+  groupId: string,
+  places: Awaited<ReturnType<typeof readKeptRepaymentPlaces>>,
+) {
+  for (const { id, before } of places)
+    await tx.run(
+      `UPDATE repayments SET addedAfter = (
+         SELECT e.id FROM json_each(?2) AS j JOIN expenses AS e
+           ON e.id = j.value AND e.spaceId = ?3
+         ORDER BY j.key LIMIT 1)
+       WHERE id = ?1 AND spaceId = ?3`,
+      [id, before, groupId],
+    );
 }
 
 /** Who paid and who received, as a screen names them. */

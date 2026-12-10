@@ -180,7 +180,7 @@ interface Follow {
    * when that is how it found out.
    */
   keyMissing?: { stoppedAt?: RelayedEvent };
-  /** The download stopped at an event it could not read, before the last page (SYNC-69.2). */
+  /** The download stopped at an event it could not read, before the end of the download (SYNC-69.2). */
   stopped?: true;
 }
 
