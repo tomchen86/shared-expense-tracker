@@ -40,8 +40,8 @@ import { openNodeDatabase } from '../../src/storage/node';
 
 // A member can leave a group while an expense form is open: another phone's removal is
 // applied, and the form reads the group again when it comes back from a screen it
-// opened. Here the member is removed straight in the phone's database, and the form
-// comes back from + Add New Category.
+// opened. On that form they stay a member. Here the member is removed straight in the
+// phone's database, and the form comes back from + Add New Category.
 
 let mockOpen: () => Promise<Database>;
 
@@ -127,12 +127,24 @@ async function dinnerOfTwoPayers() {
 }
 
 test.each([
-  ['text that is no amount in a payer field', () => fillPaid('Casey', '12abc')],
-  ['amounts paid that no longer add up', () => fillPaid('Casey', '50')],
-  ['an amount that is no amount', () => fillForm({ amount: '12abc' })],
+  [
+    'text that is no amount in a payer field',
+    () => fillPaid('Casey', '12abc'),
+    () => fillPaid('Casey', '60'),
+  ],
+  [
+    'amounts paid that no longer add up',
+    () => fillPaid('Casey', '50'),
+    () => fillPaid('Casey', '60'),
+  ],
+  [
+    'an amount that is no amount',
+    () => fillForm({ amount: '12abc' }),
+    () => fillForm({ amount: '100.01' }),
+  ],
 ])(
-  'saves the title once a payer left behind Edit Expense, whatever the locked fields hold: %s',
-  async (_case, spoil) => {
+  'leaves Edit Expense unlocked once a payer left behind it, with what its fields hold, and saves it with that payer: %s',
+  async (_case, spoil, repair) => {
     const dinner = await dinnerOfTwoPayers();
     await openEditExpense(dinner.id);
     await fillForm({ title: 'Supper' });
@@ -141,8 +153,12 @@ test.each([
 
     await caseyLeavesBehindTheForm();
 
-    expect(isRowDisabled('Paid by')).toBe(true);
-    expect(paidField('Casey')).toBeDisabled();
+    // The form decided when it opened that its money is not locked, and what it reads
+    // since does not lock it.
+    expect(isRowDisabled('Paid by')).toBe(false);
+    expect(paidField('Casey')).not.toBeDisabled();
+    expect(formButton('Save').disabled).toBe(true);
+    await repair();
     expect(formButton('Save').disabled).toBe(false);
     await press('Save');
     await expectFormClosed();
@@ -151,6 +167,10 @@ test.each([
     expect(saved.amountMinor).toBe(dinner.amountMinor);
     expect(saved.payments).toEqual(dinner.payments);
     expect(saved.shares).toEqual(dinner.shares);
+    // Casey is a former member in it now, so the next Edit Expense opens locked.
+    await openEditExpense(dinner.id);
+    expect(isRowDisabled('Paid by')).toBe(true);
+    expect(paidField('Casey')).toBeDisabled();
   },
 );
 

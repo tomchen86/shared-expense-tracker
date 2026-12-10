@@ -669,7 +669,9 @@ export async function saveExpense(
     const existing = original
       ? await readExpense(transaction, original.id)
       : undefined;
-    if (original && !existing) throw new Error('Expense not found');
+    // An edit changes an expense the phone stores, and so does a save that keeps its money.
+    if ((original || (split && 'locked' in split)) && !existing)
+      throw new Error('Expense not found');
     let amountMinor = input.amountMinor;
     let payments = [
       { participant: identity.personalParticipantId, amountMinor },
