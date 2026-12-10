@@ -29,7 +29,7 @@ export interface HeaderActionsProps {
   /**
    * The other actions, any number of them, in a menu named `label`: the accessible name of
    * its button and the title of Android's list dialog (SHELL-48.3). `badge` puts a dot on
-   * the button, which is then named `badgeLabel` (GROUPS-175.2).
+   * the button, which is then named `badgeLabel` (GROUPS-175.3).
    */
   menu?: {
     label: string;

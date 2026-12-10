@@ -8,6 +8,7 @@ import {
 import { readCorrectedTime } from '../sharing/device-identity';
 import type { SqlExecutor, SqlValue } from '../storage';
 import { renameOwnMoney } from './own-money';
+import { renameOwnRepaymentMoney } from './own-repayment-money';
 import { orderSyncedRows } from './positions';
 import {
   CONFIRMED_EVENT_IDS,
@@ -21,7 +22,8 @@ import {
 // The checks of an unsent event's stamp (ADR-0016, ADR-0027). A stamp more than 5 minutes
 // ahead of the corrected time is replaced before any other phone sees it, wherever the
 // local data holds it: in the event, in the record it changed, as the base of later
-// unsent events, and in the phone's own money change of the expense (ADR-0029).
+// unsent events, and in the phone's own money change of the expense (ADR-0029) or of the
+// repayment (SYNC-424.1).
 // Everything here runs inside the caller's transaction, and resolves with
 // the shared ledgers whose member order, category order or duplicate marks may have changed.
 
@@ -186,6 +188,8 @@ async function rename(
       // Duplicate marks depend on creation order, even if every expense value stayed the same.
       if (compareSyncStamps(created, stored.created) !== 0) moved.add(groupId);
     }
+    if (event.type === 'repayment')
+      await renameOwnRepaymentMoney(tx, event.id, renamed(key, 'money'));
     if (event.type === 'member' || event.type === 'category')
       toOrder.set(`${groupId}/${event.type}`, [groupId, event.type]);
   }

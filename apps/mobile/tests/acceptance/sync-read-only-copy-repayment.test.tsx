@@ -45,7 +45,12 @@ import {
   repaymentRestore,
   repaymentRowTitles,
 } from './ledger-repayment-app';
-import { expectDeleted, openDeletedExpenses } from './ledger-trash-app';
+import {
+  expectDeleted,
+  noticeShown,
+  openDeletedExpenses,
+  pressUndo,
+} from './ledger-trash-app';
 import { mistakes, removeWorld, resetWorld } from './sharing-app';
 import { startDecisionApi, syncs } from './sharing-decision-app';
 import {
@@ -55,7 +60,7 @@ import {
 } from './sharing-removal-app';
 import { settle } from './shell-appearance-app';
 import { tapTab } from './shell-tabs-app';
-import { appDatabase, eachTestGetsAPhone, groupId } from './sync-app';
+import { appDatabase, eachTestGetsAPhone, groupId, unsent } from './sync-app';
 import {
   lunchCreated,
   otherPhoneUploads,
@@ -245,7 +250,7 @@ test('[LEDGER-349.1] refuses to save when the group was archived after the form 
   expect(await repaymentsOf('Tokyo')).toEqual([]);
 });
 
-test('[LEDGER-350.2] lists the repayments on the screen of a read-only copy', async () => {
+test('[LEDGER-350.3] lists the repayments on the screen of a read-only copy', async () => {
   await startSynced(GROUPS);
   await taylorRepaysCaseyIn('Brisbane');
 
@@ -371,5 +376,25 @@ test("[LEDGER-381.1] [LEDGER-379.1] lists a deleted repayment on a read-only cop
   await pressRestoreRepayment();
   expect(repaymentBars('Groups')).toHaveLength(1);
   await goBackFrom(REPAYMENT);
+  await expectDeleted([ROW]);
+});
+
+test('[LEDGER-391.1] does not restore a repayment when Undo is pressed after the ledger became a read-only copy: it says why, the notice goes, and no event is written', async () => {
+  await startSynced(GROUPS);
+  await taylorRepaysCaseyIn('Brisbane');
+  await deleteRepayment('Brisbane', ROW);
+  // The notice came up on a shared ledger; only now does the phone learn it was removed.
+  await thisPhoneIsRemoved('Brisbane');
+  expect(noticeShown()).toBe(true);
+  const events = await unsent();
+  const shown = alertsShown().length;
+
+  await pressUndo('repayment');
+
+  expect(alertsShown().slice(shown)).toEqual([EDIT_READ_ONLY_COPY]);
+  expect(noticeShown()).toBe(false);
+  expect(await unsent()).toEqual(events);
+  expect(repaymentRowTitles('Brisbane')).toEqual([]);
+  await openDeletedExpenses('Brisbane');
   await expectDeleted([ROW]);
 });

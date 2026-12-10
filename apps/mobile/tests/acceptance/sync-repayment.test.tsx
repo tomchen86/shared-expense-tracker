@@ -1,56 +1,89 @@
 import { waitFor } from '@testing-library/react-native';
 import { listRepayments } from '../../src/ledger';
-import { saveGroupKey } from '../../src/sync';
 import { snapshotRecords } from '../../src/sync/records';
-import { makeSnapshot } from '../../src/sync/snapshot-ledger';
 import { storedExpenses } from './ledger-expense-app';
-import { balanceLines, showGroup } from './group-balances-app';
-import { addGroupExpense, startWithGroups } from './ledger-group-expense-app';
 import { goBackFrom } from './group-details-app';
+import { balanceLines, showGroup } from './group-balances-app';
 import {
-  REPAYMENT,
+  addGroupExpense,
+  removeFromGroup,
+  startWithGroups,
+} from './ledger-group-expense-app';
+import {
   deleteRepayment,
   editRepayment,
+  fillRepayment,
+  openRepayment,
+  pressEditRepayment,
+  pressInRepayment,
   recordRepayment,
+  repaymentLines,
   repaymentRowTitles,
   restoreRepayment,
+  spend,
 } from './ledger-repayment-app';
 import {
+  DELETED_EXPENSES,
   deletedCounts,
   expectDeleted,
   groupMenuBadged,
   groupMenuName,
+  noticeShown,
   openDeletedExpenses,
   pressUndo,
 } from './ledger-trash-app';
-import { emptySecureStore } from './sharing-app';
 import {
   BRISBANE,
   LATER,
+  PHONE,
+  START,
   YOU,
   appDatabase,
   at,
   categoryOf,
+  changed,
   created,
   eachTestGetsAPhone,
   eventsOf,
+  expectUnsentAreValid,
+  expenseTitled,
   groupId,
+  inStampOrder,
   members,
   receive,
   share,
+  stamped,
   startShared,
   unsent,
 } from './sync-app';
+import { addDinner } from './sync-conflict-app';
+import {
+  OWED,
+  PAYBACK,
+  ROW,
+  T120,
+  T150,
+  T180,
+  binned,
+  changeTo60,
+  kept,
+  ninety,
+  paid,
+  recordTaylors,
+  repaid,
+  repaymentEvent,
+  startWithDinner,
+  storedIn,
+  unbinned,
+} from './sync-repayment-app';
 
 // Runs on iOS. Each test starts the app as the group expense tests do, with Taylor
 // saved as your name and Brisbane's members Taylor, Casey and Blake, makes Brisbane a
 // shared ledger at 2026-10-30T04:00:00Z with phone-a as this phone's device ID, and
-// leaves the clock a minute later (sync-app). It records a repayment in New
-// Repayment, reads the events the phone wrote meanwhile, and hands the app an event
-// another phone, phone-b, wrote, as its sync will. One test records the repayment
-// first and shares Brisbane afterwards, as its first Invite does. Two tests give the
-// phone Brisbane's group key and make the snapshot it uploads after Invite and hands a
-// phone it approves.
+// leaves the clock a minute later (sync-app). The tests record, change, delete and
+// restore a repayment on the repayment screens, read the events the phone wrote
+// meanwhile, and hand the app events another phone, phone-b, wrote, as its sync will.
+// Some record the repayment first and share Brisbane afterwards, as its first Invite does.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>
@@ -72,34 +105,10 @@ jest.mock('expo-localization', () => {
   };
 });
 
-// The secure store the group key is read from, as in sync-read-only-copy.test.tsx.
-jest.mock(
-  'expo-secure-store',
-  () =>
-    jest.requireActual<typeof import('./sharing-app')>('./sharing-app')
-      .secureStore,
-  { virtual: true },
-);
-
 eachTestGetsAPhone('sync-repayment-');
-beforeEach(emptySecureStore);
 
 /** The ID of Lunch, an expense another phone adds. */
 const LUNCH = 'b0000000-0000-4000-8000-000000000001';
-
-/** Starts with shared Brisbane and its Dinner, 60.00 USD that Taylor pays, split between all three, then records that Casey paid Taylor 20.00; returns the events the repayment made the phone write. */
-async function startWithARepayment() {
-  await startShared();
-  await addGroupExpense({
-    group: 'Brisbane',
-    amount: '60.00',
-    payer: YOU,
-    sharers: [YOU, 'Casey', 'Blake'],
-  });
-  return eventsOf(() =>
-    recordRepayment('Brisbane', { from: 'Casey', to: YOU, amount: '20' }),
-  );
-}
 
 /** Lunch for 30.00 as another phone adds it: Casey pays, split between Taylor and Casey. */
 async function lunchCreated() {
@@ -122,46 +131,14 @@ async function lunchCreated() {
   });
 }
 
-test('[LEDGER-354.2] writes no event for a repayment recorded in a shared ledger, and counts it on this phone', async () => {
-  await startShared();
-  await addGroupExpense({
-    group: 'Brisbane',
-    amount: '60.00',
-    payer: YOU,
-    sharers: [YOU, 'Casey', 'Blake'],
-  });
-  const pending = await unsent();
-
-  const written = await eventsOf(() =>
-    recordRepayment('Brisbane', { from: 'Casey', to: YOU, amount: '20' }),
+/** The records of repayments in the snapshot the phone would make of the group now. */
+const repaymentRecords = async (group: string) =>
+  (await snapshotRecords(appDatabase(), await groupId(group))).filter(
+    ({ type }) => type === 'repayment',
   );
 
-  expect(written).toEqual([]);
-  expect(await unsent()).toEqual(pending);
-  expect(await listRepayments(appDatabase())).toHaveLength(1);
-  await waitFor(() =>
-    expect(repaymentRowTitles('Brisbane')).toEqual(['Casey paid you']),
-  );
-  expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]);
-});
-
-test("[LEDGER-354.2] keeps the repayment when another phone's event is applied, and counts both in the nets", async () => {
-  await startWithARepayment();
-  const before = await listRepayments(appDatabase());
-  expect(before).toHaveLength(1);
-
-  await receive(await groupId('Brisbane'), await lunchCreated());
-
-  expect(await listRepayments(appDatabase())).toEqual(before);
-  await showGroup('Brisbane');
-  await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(["You're owed: $5.00"]),
-  );
-  expect(repaymentRowTitles('Brisbane')).toEqual(['Casey paid you']);
-});
-
-/** Every row of every table the phone keeps for syncing, as text: its records, stamps, events and what it still has to send. */
-async function syncTables() {
+/** Every row the phone keeps for syncing that names `text`. */
+async function syncRowsNaming(text: string) {
   const database = appDatabase();
   const tables = await database.all<{ name: string }>(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'sync!_%' ESCAPE '!' ORDER BY name",
@@ -171,86 +148,431 @@ async function syncTables() {
   for (const { name } of tables)
     for (const row of await database.all(`SELECT * FROM "${name}"`))
       rows.push(`${name}: ${JSON.stringify(row)}`);
-  return rows;
+  return rows.filter((row) => row.includes(text));
 }
 
-/** The records of the snapshot this phone makes of the shared ledger, once it holds the group's key. */
-async function snapshotRecordsOf(group: string) {
-  const database = appDatabase();
-  await saveGroupKey(database, {
-    groupId: group,
-    epoch: 1,
-    key: new Uint8Array(32).fill(7),
-  });
-  const snapshot = await database.transaction((tx) => makeSnapshot(tx, group));
-  if (snapshot.outcome !== 'made')
-    throw new Error(`No snapshot: ${snapshot.outcome}`);
-  // The snapshot was read: it holds the group's own record.
-  expect(snapshot.content.records.map(({ id }) => id)).toContain(group);
-  return snapshot.content.records;
-}
+// The first Invite
 
-test('[LEDGER-354.2] gives a repayment recorded before the group was shared no record, stamp or event when the group becomes a shared ledger', async () => {
-  await startWithGroups({ Brisbane: ['Casey', 'Blake'] });
-  await addGroupExpense({
-    group: 'Brisbane',
-    amount: '60.00',
-    payer: YOU,
-    sharers: [YOU, 'Casey', 'Blake'],
+test('[SYNC-420.1] gives each repayment of a group a record when the group becomes a shared ledger: three units under one new stamp, in the order they were recorded, the one in the trash too, and no event', async () => {
+  await startWithGroups(BRISBANE);
+  await addDinner();
+  await recordRepayment('Brisbane', { to: 'Casey', amount: '20.00' });
+  await recordRepayment('Brisbane', {
+    from: 'Blake',
+    to: 'Casey',
+    amount: '10.00',
   });
-  await recordRepayment('Brisbane', { from: 'Casey', to: YOU, amount: '20' });
-  const [repayment] = await listRepayments(appDatabase());
-  expect(repayment).toBeDefined();
+  await deleteRepayment('Brisbane', 'Blake paid Casey');
+  const stored = await listRepayments(appDatabase());
+  const ids = await members('Brisbane');
 
-  const brisbane = await share('Brisbane');
+  await share('Brisbane');
 
   expect(await unsent()).toEqual([]);
-  // A snapshot holds the records these tables keep for the ledger (SYNC-114.3), so it
-  // has no repayment either. The group itself is there: the tables were read.
-  const rows = await syncTables();
-  expect(rows.some((row) => row.includes(brisbane))).toBe(true);
-  expect(rows.filter((row) => row.includes(repayment.id))).toEqual([]);
-  expect(rows.filter((row) => /repayment/i.test(row))).toEqual([]);
-  const records = await snapshotRecordsOf(brisbane);
-  expect(records.filter(({ id }) => id === repayment.id)).toEqual([]);
-  expect(JSON.stringify(records)).not.toContain(repayment.id);
-  expect(await listRepayments(appDatabase())).toEqual([repayment]);
-  await showGroup('Brisbane');
-  await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]),
-  );
+  const records = await repaymentRecords('Brisbane');
+  expect(records).toHaveLength(2);
+  const [first, second] = [
+    records.find(({ units }) => 'trashed' in units && !units.trashed?.value),
+    records.find(({ units }) => 'trashed' in units && units.trashed?.value),
+  ];
+  const own = expect.objectContaining({ ms: START, device: PHONE });
+  expect(first).toEqual({
+    type: 'repayment',
+    id: expect.any(String),
+    units: {
+      date: { value: '2026-10-30', stamp: own },
+      money: { value: await paid({ amountMinor: 2000 }), stamp: own },
+      trashed: { value: false, stamp: own },
+    },
+    created: own,
+    seeded: true,
+  });
+  expect(second).toMatchObject({
+    type: 'repayment',
+    units: {
+      money: {
+        value: await paid({ amountMinor: 1000, payer: ids.Blake }),
+      },
+      trashed: { value: true },
+    },
+    seeded: true,
+  });
+  for (const record of [first!, second!]) {
+    const stamps = Object.values(record.units).map((unit) => unit?.stamp);
+    expect(stamps).toEqual([record.created, record.created, record.created]);
+  }
+  expect(inStampOrder([first!.created, second!.created])).toBe(true);
+  // The stored repayments are the ones on record, and nothing changed them.
+  expect(stored.map(({ id }) => id)).toContain(first!.id);
+  expect(await listRepayments(appDatabase())).toEqual(stored);
 });
 
-test('[LEDGER-354.2] leaves a repayment recorded in a shared ledger out of the snapshot this phone makes of it', async () => {
-  await startWithGroups({ Brisbane: ['Casey', 'Blake'] });
+test('[SYNC-420.1] gives a shared ledger no record of a repayment of another group, and none when the group has no repayment', async () => {
+  await startWithGroups({ ...BRISBANE, Tokyo: ['Casey'] });
   await addGroupExpense({
-    group: 'Brisbane',
+    group: 'Tokyo',
     amount: '60.00',
     payer: YOU,
-    sharers: [YOU, 'Casey', 'Blake'],
+    sharers: [YOU, 'Casey'],
   });
-  const brisbane = await share('Brisbane');
-  await recordRepayment('Brisbane', { from: 'Casey', to: YOU, amount: '20' });
-  const [repayment] = await listRepayments(appDatabase());
-  expect(repayment).toBeDefined();
+  await recordRepayment('Tokyo', { from: 'Casey', to: YOU, amount: '20' });
+  const before = await listRepayments(appDatabase());
+  expect(before).toHaveLength(1);
 
-  // Nothing waits to be sent, so the phone makes a snapshot.
-  const records = await snapshotRecordsOf(brisbane);
+  await share('Brisbane');
 
-  expect(records.filter(({ id }) => id === repayment.id)).toEqual([]);
-  expect(JSON.stringify(records)).not.toContain(repayment.id);
-  expect(records.length).toBeGreaterThan(1);
-  expect(await listRepayments(appDatabase())).toEqual([repayment]);
+  expect(await repaymentRecords('Brisbane')).toEqual([]);
+  expect(await syncRowsNaming(before[0].id)).toEqual([]);
+  expect(await listRepayments(appDatabase())).toEqual(before);
 });
 
-// SYNC-389.2: an ID that a repayment recorded on this phone has in another group, shared
+// Recording
+
+test('[SYNC-421.1] writes the first event of a repayment recorded in a shared ledger: its date, its money and not in the trash, none with a base', async () => {
+  await startWithDinner();
+
+  let id = '';
+  const events = await eventsOf(async () => {
+    ({ id } = await recordTaylors());
+  });
+
+  expect(events).toEqual([
+    {
+      version: 1,
+      stamp: stamped(1),
+      type: 'repayment',
+      id,
+      units: {
+        date: { value: '2026-10-30' },
+        money: { value: await paid() },
+        trashed: { value: false },
+      },
+    },
+  ]);
+  await expectUnsentAreValid();
+  expect(await kept('Brisbane', id)).toEqual({
+    type: 'repayment',
+    id,
+    units: {
+      date: { value: '2026-10-30', stamp: stamped(1) },
+      money: { value: await paid(), stamp: stamped(1) },
+      trashed: { value: false, stamp: stamped(1) },
+    },
+    created: stamped(1),
+    seeded: false,
+  });
+});
+
+test('[SYNC-421.1] writes the member ID a former member keeps as the payer', async () => {
+  await startWithDinner();
+  const ids = await members('Brisbane');
+  await removeFromGroup('Brisbane', 'Blake');
+
+  const events = await eventsOf(() =>
+    recordRepayment('Brisbane', { from: 'Blake', to: 'Casey', amount: '10' }),
+  );
+
+  expect(events).toEqual([
+    expect.objectContaining({
+      type: 'repayment',
+      units: {
+        date: { value: '2026-10-30' },
+        money: {
+          value: await paid({ amountMinor: 1000, payer: ids.Blake }),
+        },
+        trashed: { value: false },
+      },
+    }),
+  ]);
+});
+
+test('[SYNC-421.1] writes the amount in the units of the currency chosen on the form', async () => {
+  await startWithDinner();
+  // A second currency in Brisbane, so that New Repayment offers one to choose.
+  await spend('Sushi', 'Casey', { amount: '3000', currency: 'JPY' });
+
+  const events = await eventsOf(() =>
+    recordTaylors({ currency: 'JPY', amount: '1500' }),
+  );
+
+  expect(events).toHaveLength(1);
+  expect(events[0]).toMatchObject({
+    type: 'repayment',
+    units: {
+      money: { value: await paid({ amountMinor: 1500, currency: 'JPY' }) },
+    },
+  });
+});
+
+test('[LEDGER-354.4] [SYNC-421.1] [SYNC-423.1] writes no event and keeps no record for a repayment of a group that is not shared, when it is recorded, changed, deleted and restored', async () => {
+  await startShared({ ...BRISBANE, Tokyo: ['Casey'] });
+  await addGroupExpense({
+    group: 'Tokyo',
+    amount: '60.00',
+    payer: YOU,
+    sharers: [YOU, 'Casey'],
+  });
+  const pending = await unsent();
+  const tokyo = await groupId('Tokyo');
+  const row = 'Casey paid you';
+
+  const written = await eventsOf(async () => {
+    await recordRepayment('Tokyo', { from: 'Casey', to: YOU, amount: '20' });
+    await editRepayment('Tokyo', row, { amount: '15' });
+    await goBackFrom('Repayment');
+    await deleteRepayment('Tokyo', row);
+    await pressUndo('repayment');
+  });
+
+  expect(written).toEqual([]);
+  expect(await unsent()).toEqual(pending);
+  const [repayment] = await storedIn('Tokyo');
+  expect(repayment).toMatchObject({ amountMinor: 1500 });
+  expect(await syncRowsNaming(repayment.id)).toEqual([]);
+  expect(await syncRowsNaming(tokyo)).toEqual([]);
+  await waitFor(() => expect(repaymentRowTitles('Tokyo')).toEqual([row]));
+});
+
+// Changing
+
+test('[SYNC-422.1] writes only the money, on top of the stamp it had when the form opened, when only the amount is changed', async () => {
+  await startWithDinner();
+  const { id } = await recordTaylors();
+
+  const events = await eventsOf(changeTo60);
+
+  expect(events).toEqual([
+    {
+      version: 1,
+      stamp: stamped(2),
+      type: 'repayment',
+      id,
+      units: {
+        money: { value: await paid({ amountMinor: 6000 }), base: stamped(1) },
+      },
+    },
+  ]);
+  expect(await storedIn('Brisbane')).toEqual([
+    expect.objectContaining({ id, amountMinor: 6000, date: '2026-10-30' }),
+  ]);
+});
+
+test('[SYNC-422.1] writes only the date when only the date is changed', async () => {
+  await startWithDinner();
+  const { id } = await recordTaylors();
+
+  const events = await eventsOf(() =>
+    editRepayment('Brisbane', ROW, { date: '2026-10-29' }),
+  );
+
+  expect(events).toEqual([
+    {
+      version: 1,
+      stamp: stamped(2),
+      type: 'repayment',
+      id,
+      units: { date: { value: '2026-10-29', base: stamped(1) } },
+    },
+  ]);
+});
+
+test('[SYNC-422.1] writes the whole money when who paid is changed', async () => {
+  await startWithDinner();
+  const { id } = await recordTaylors();
+  const ids = await members('Brisbane');
+
+  const events = await eventsOf(() =>
+    editRepayment('Brisbane', ROW, { from: 'Blake' }),
+  );
+
+  expect(events).toEqual([
+    {
+      version: 1,
+      stamp: stamped(2),
+      type: 'repayment',
+      id,
+      units: {
+        money: { value: await paid({ payer: ids.Blake }), base: stamped(1) },
+      },
+    },
+  ]);
+});
+
+test('[SYNC-422.1] writes one event with both units when the date and the amount are changed', async () => {
+  await startWithDinner();
+  const { id } = await recordTaylors();
+
+  const events = await eventsOf(() =>
+    editRepayment('Brisbane', ROW, { date: '2026-10-29', amount: '60.00' }),
+  );
+
+  expect(events).toEqual([
+    {
+      version: 1,
+      stamp: stamped(2),
+      type: 'repayment',
+      id,
+      units: {
+        date: { value: '2026-10-29', base: stamped(1) },
+        money: { value: await paid({ amountMinor: 6000 }), base: stamped(1) },
+      },
+    },
+  ]);
+});
+
+test('[SYNC-422.1] leaves a date another phone changed while Edit Repayment was open as it is, and writes only the amount the user changed', async () => {
+  const brisbane = await startWithDinner();
+  const { id } = await recordTaylors();
+  await showGroup('Brisbane');
+  await openRepayment('Brisbane', ROW);
+  await pressEditRepayment();
+  await receive(
+    brisbane,
+    repaymentEvent(id, at(T120), { date: '2026-10-29' }, { date: stamped(1) }),
+  );
+  await fillRepayment({ amount: '60.00' });
+
+  const events = await eventsOf(() => pressInRepayment('Save'));
+
+  expect(events).toEqual([
+    {
+      version: 1,
+      stamp: stamped(1, T120),
+      type: 'repayment',
+      id,
+      units: {
+        money: { value: await paid({ amountMinor: 6000 }), base: stamped(1) },
+      },
+    },
+  ]);
+  expect(await storedIn('Brisbane')).toEqual([
+    expect.objectContaining({ id, date: '2026-10-29', amountMinor: 6000 }),
+  ]);
+});
+
+test('[SYNC-422.1] stores the amount on the form, on top of the stamp the money had when the form opened, when another phone changed the amount meanwhile', async () => {
+  const brisbane = await startWithDinner();
+  const { id } = await recordTaylors();
+  await showGroup('Brisbane');
+  await openRepayment('Brisbane', ROW);
+  await pressEditRepayment();
+  await receive(brisbane, await ninety(id));
+  await fillRepayment({ amount: '60.00' });
+
+  const events = await eventsOf(() => pressInRepayment('Save'));
+
+  expect(events).toEqual([
+    {
+      version: 1,
+      stamp: stamped(1, T120),
+      type: 'repayment',
+      id,
+      units: {
+        money: { value: await paid({ amountMinor: 6000 }), base: stamped(1) },
+      },
+    },
+  ]);
+  expect(await storedIn('Brisbane')).toEqual([
+    expect.objectContaining({ id, amountMinor: 6000 }),
+  ]);
+});
+
+test("[LEDGER-354.4] [SYNC-422.1] lets this phone change a repayment another phone recorded, and writes the change on top of that phone's stamp", async () => {
+  const brisbane = await startWithDinner();
+  await receive(brisbane, await repaid());
+
+  const events = await eventsOf(changeTo60);
+
+  expect(events).toEqual([
+    {
+      version: 1,
+      stamp: stamped(1, T120),
+      type: 'repayment',
+      id: PAYBACK,
+      units: {
+        money: { value: await paid({ amountMinor: 6000 }), base: at(T120) },
+      },
+    },
+  ]);
+  await waitFor(() => expect(repaymentLines('Groups')).toContain('$60.00'));
+});
+
+// Deleting and restoring
+
+test.each(['the Undo notice', 'Deleted Expenses'])(
+  '[SYNC-423.1] writes a change of trashed alone when a repayment is deleted, and another when it is restored from %s, each on top of the one before',
+  async (way) => {
+    await startWithDinner();
+    const { id } = await recordTaylors();
+    const trashed = (value: boolean, counter: number) => ({
+      version: 1,
+      stamp: stamped(counter),
+      type: 'repayment',
+      id,
+      units: { trashed: { value, base: stamped(counter - 1) } },
+    });
+
+    const deleted = await eventsOf(() => deleteRepayment('Brisbane', ROW));
+
+    expect(deleted).toEqual([trashed(true, 2)]);
+
+    const restored = await eventsOf(() =>
+      way === 'the Undo notice'
+        ? pressUndo('repayment')
+        : restoreRepayment('Brisbane', ROW),
+    );
+
+    expect(restored).toEqual([trashed(false, 3)]);
+    await showGroup('Brisbane');
+    await waitFor(() => expect(balanceLines('Brisbane')).toEqual(OWED));
+  },
+);
+
+test("[SYNC-423.1] restores a repayment another phone deleted with a change on top of that phone's stamp", async () => {
+  const brisbane = await startWithDinner();
+  await receive(brisbane, await repaid(), binned());
+
+  const events = await eventsOf(() => restoreRepayment('Brisbane', ROW));
+
+  expect(events).toEqual([
+    {
+      version: 1,
+      stamp: stamped(1, T150),
+      type: 'repayment',
+      id: PAYBACK,
+      units: { trashed: { value: false, base: at(T150) } },
+    },
+  ]);
+});
+
+test('[LEDGER-354.4] [SYNC-423.1] lets this phone delete a repayment another phone recorded: it goes to Deleted Expenses with an Undo notice, and the delete is written as an event', async () => {
+  const brisbane = await startWithDinner();
+  await receive(brisbane, await repaid());
+
+  const events = await eventsOf(() => deleteRepayment('Brisbane', ROW));
+
+  expect(events).toEqual([
+    {
+      version: 1,
+      stamp: stamped(1, T120),
+      type: 'repayment',
+      id: PAYBACK,
+      units: { trashed: { value: true, base: at(T120) } },
+    },
+  ]);
+  expect(noticeShown()).toBe(true);
+  await openDeletedExpenses('Brisbane');
+  await expectDeleted([ROW]);
+});
+
+// SYNC-389.3: an ID that a repayment recorded on this phone has in another group, shared
 // or not, is another group's. Phone-b's event with that ID changes nothing there and
 // stores nothing in Brisbane.
 test.each([
   ['a group that is not shared', false],
   ['another shared ledger', true],
 ])(
-  "[SYNC-389.2] leaves a repayment this phone recorded in %s as it is when Brisbane's event names its ID, and stores nothing for it in Brisbane",
+  "[SYNC-389.3] leaves a repayment this phone recorded in %s as it is when Brisbane's event names its ID, and stores nothing for it in Brisbane",
   async (_name, shared) => {
     await startShared({ ...BRISBANE, Tokyo: ['Casey'] });
     if (shared) await share('Tokyo');
@@ -265,114 +587,35 @@ test.each([
     const before = await listRepayments(appDatabase());
     expect(before).toHaveLength(1);
     const brisbane = await groupId('Brisbane');
-    const ids = await members('Brisbane');
 
     await receive(
       brisbane,
-      {
-        version: 1,
-        stamp: at(LATER, 1),
-        type: 'repayment',
-        id: before[0].id,
-        units: {
-          date: { value: '2026-10-30' },
-          money: {
-            value: {
-              amountMinor: 5000,
-              currency: 'USD',
-              payer: ids.Taylor,
-              receiver: ids.Casey,
-            },
-          },
-          trashed: { value: false },
-        },
-      },
+      await repaid(at(LATER, 1), {}, before[0].id),
       await lunchCreated(),
     );
 
     expect(await listRepayments(appDatabase())).toEqual(before);
-    expect(
-      (await snapshotRecords(appDatabase(), brisbane)).filter(
-        ({ id }) => id === before[0].id,
-      ),
-    ).toEqual([]);
+    expect(await kept('Brisbane', before[0].id)).toBeUndefined();
     expect((await storedExpenses()).map(({ title }) => title)).toContain(
       'Lunch',
     );
+    await showGroup('Tokyo');
     await waitFor(() =>
       expect(repaymentRowTitles('Tokyo')).toEqual(['Casey paid you']),
     );
+    await goBackFrom('Tokyo');
+    await showGroup('Brisbane');
+    expect(repaymentRowTitles('Brisbane')).toEqual([]);
   },
 );
 
-// Editing, deleting and restoring a repayment stay on this phone
+// The dot on Group actions
 
-const ROW = 'Casey paid you';
+const NEW_DELETED = 'Group actions, new deleted expenses';
 
-test('[LEDGER-383.1] writes no event when a repayment of a shared ledger is edited, and counts the change on this phone', async () => {
-  await startWithARepayment();
-  const pending = await unsent();
-  const tables = await syncTables();
-
-  const written = await eventsOf(() =>
-    editRepayment('Brisbane', ROW, { amount: '15' }),
-  );
-
-  expect(written).toEqual([]);
-  expect(await unsent()).toEqual(pending);
-  expect(await syncTables()).toEqual(tables);
-  await goBackFrom(REPAYMENT);
-  await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(["You're owed: $25.00"]),
-  );
-});
-
-test.each(['the Undo notice', 'Deleted Expenses'])(
-  '[LEDGER-383.1] writes no event when a repayment of a shared ledger is deleted and then restored from %s',
-  async (way) => {
-    await startWithARepayment();
-    const pending = await unsent();
-    const tables = await syncTables();
-
-    const deleted = await eventsOf(() => deleteRepayment('Brisbane', ROW));
-    expect(deleted).toEqual([]);
-    expect(await syncTables()).toEqual(tables);
-    await waitFor(() =>
-      expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]),
-    );
-    const restored = await eventsOf(() =>
-      way === 'the Undo notice'
-        ? pressUndo('repayment')
-        : restoreRepayment('Brisbane', ROW),
-    );
-
-    expect(restored).toEqual([]);
-    expect(await unsent()).toEqual(pending);
-    expect(await syncTables()).toEqual(tables);
-    await waitFor(() =>
-      expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]),
-    );
-  },
-);
-
-test("[LEDGER-383.1] keeps a deleted repayment in the trash when another phone's event is applied", async () => {
-  await startWithARepayment();
-  await deleteRepayment('Brisbane', ROW);
-
-  await receive(await groupId('Brisbane'), await lunchCreated());
-
-  // Dinner leaves Taylor owed 40.00, and Lunch takes 15.00 of it: the repayment counts for nothing.
-  await showGroup('Brisbane');
-  await waitFor(() =>
-    expect(balanceLines('Brisbane')).toEqual(["You're owed: $25.00"]),
-  );
-  expect(repaymentRowTitles('Brisbane')).toEqual([]);
-  await openDeletedExpenses('Brisbane');
-  await expectDeleted([ROW]);
-});
-
-test('[LEDGER-379.1] [GROUPS-175.2] adds no dot and no count to the Group actions of a shared ledger for a repayment this phone deleted', async () => {
-  await startWithARepayment();
+test('[LEDGER-379.1] [GROUPS-175.3] adds no dot and no count to the Group actions of a shared ledger for a repayment this phone deleted', async () => {
+  await startWithDinner();
+  await recordTaylors();
 
   await deleteRepayment('Brisbane', ROW);
 
@@ -380,4 +623,54 @@ test('[LEDGER-379.1] [GROUPS-175.2] adds no dot and no count to the Group action
   expect(groupMenuBadged('Brisbane')).toBe(false);
   expect(groupMenuName('Brisbane')).toBe('Group actions');
   expect(deletedCounts('Brisbane')).toEqual([]);
+});
+
+test('[GROUPS-175.3] adds the dot and counts a repayment another phone deleted, together with an expense it deleted', async () => {
+  const brisbane = await startWithDinner();
+  await receive(brisbane, await repaid());
+  await showGroup('Brisbane');
+  await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([ROW]));
+  expect(groupMenuBadged('Brisbane')).toBe(false);
+
+  await receive(brisbane, binned());
+
+  await waitFor(() => expect(groupMenuBadged('Brisbane')).toBe(true));
+  expect(groupMenuName('Brisbane')).toBe(NEW_DELETED);
+  expect(deletedCounts('Brisbane')).toEqual(['1']);
+
+  const dinner = await expenseTitled('Dinner');
+  await receive(
+    brisbane,
+    changed(
+      'expense',
+      dinner.id,
+      at(T150, 1),
+      { trashed: true },
+      { trashed: stamped(0) },
+    ),
+  );
+
+  await waitFor(() => expect(deletedCounts('Brisbane')).toEqual(['2']));
+});
+
+test('[GROUPS-175.3] counts a deleted repayment as seen once Deleted Expenses has listed it, and as new again when another phone restores it and deletes it again', async () => {
+  const brisbane = await startWithDinner();
+  await receive(brisbane, await repaid(), binned());
+  await showGroup('Brisbane');
+  await waitFor(() => expect(deletedCounts('Brisbane')).toEqual(['1']));
+
+  await openDeletedExpenses('Brisbane');
+  await expectDeleted([ROW]);
+  await goBackFrom(DELETED_EXPENSES);
+
+  await waitFor(() => expect(groupMenuBadged('Brisbane')).toBe(false));
+  expect(groupMenuName('Brisbane')).toBe('Group actions');
+  expect(deletedCounts('Brisbane')).toEqual([]);
+
+  await receive(brisbane, unbinned());
+  expect(deletedCounts('Brisbane')).toEqual([]);
+  await receive(brisbane, binned(at(T180 + 1000), at(T180)));
+
+  await waitFor(() => expect(deletedCounts('Brisbane')).toEqual(['1']));
+  expect(groupMenuBadged('Brisbane')).toBe(true);
 });

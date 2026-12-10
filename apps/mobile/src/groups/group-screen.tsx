@@ -18,7 +18,10 @@ import { ExpenseCard, paidBy } from '../ledger/expense-card';
 import { PeriodList, useListPeriod } from '../ledger/list-period-ui';
 import { useTrashActions } from '../ledger/trash-provider';
 import { useUnseenDeletions } from '../ledger/use-deleted-expenses';
-import { useGroupReview } from '../ledger/use-expense-list';
+import {
+  useGroupReview,
+  useRepaymentsToReview,
+} from '../ledger/use-expense-list';
 import { apiUrl } from '../sharing/api-address';
 import { useReceivedRequests } from '../sharing/received-requests';
 import { syncGroup } from '../sync/loop';
@@ -32,6 +35,7 @@ import { GroupSummary } from './group-summary';
 import { isReadOnlyGroup } from './index';
 import {
   JoinRequestsButton,
+  RepaymentReviewButton,
   ReviewButton,
   UnappliedButton,
 } from './review-button';
@@ -116,7 +120,7 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
   const titleScroll = useLargeTitleScroll();
   const base = inSettings ? '/settings/archived-groups' : '/groups';
   const periods = useListPeriod(id);
-  // Expenses another phone deleted that this phone has not seen (GROUPS-175.2).
+  // Expenses and repayments another phone deleted that this phone has not seen (GROUPS-175.3).
   const unseen = useUnseenDeletions(id) ?? 0;
   // Every expense of the group that needs review, whatever the list shows of them, in the
   // order of LEDGER-28.1 (GROUPS-107.3).
@@ -124,6 +128,9 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
     useGroupReview(id)?.filter(
       (expense) => expense.yours || expense.duplicateOf,
     ) ?? [];
+  // Every repayment of the group that needs review, the first of Newest First first
+  // (GROUPS-197.1).
+  const repaymentsToReview = useRepaymentsToReview(id) ?? [];
   // Your balance uses every expense and every repayment out of the trash (GROUPS-69.6). The total uses every
   // card that passes the dates and the filter, and no repayment (GROUPS-68.9, LEDGER-118.2).
   const read = useGroupAmounts(group ? [group] : undefined);
@@ -151,7 +158,7 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
         params: { scopeKind: 'group', spaceId: id },
       }),
   };
-  // The last item, whatever the group is (GROUPS-174.2), with the count of GROUPS-175.2.
+  // The last item, whatever the group is (GROUPS-174.2), with the count of GROUPS-175.3.
   const deletedAction = {
     label: 'Deleted Expenses',
     ...(unseen > 0 && { detail: String(unseen) }),
@@ -255,6 +262,16 @@ export function GroupScreen({ inSettings = false }: { inSettings?: boolean }) {
                   count={toReview.length}
                   onPress={() =>
                     router.navigate(`${base}/expenses/${toReview[0].id}`)
+                  }
+                />
+              )}
+              {repaymentsToReview.length > 0 && (
+                <RepaymentReviewButton
+                  count={repaymentsToReview.length}
+                  onPress={() =>
+                    router.navigate(
+                      `${base}/repayments/${repaymentsToReview[0].id}`,
+                    )
                   }
                 />
               )}

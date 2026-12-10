@@ -55,6 +55,7 @@ import {
 } from '../sync/key-rotation';
 import {
   deleteGroupData,
+  deleteGroupRepayments,
   readKeptStores,
   restoreKeptStores,
 } from '../sync/read-only-copy';
@@ -1089,7 +1090,7 @@ async function heldGroup(
  * Joins the group this phone was approved for (SHARING-216.1 to 219.2): opens the box,
  * saves its keys, takes the snapshot in with the request deleted in the same transaction,
  * and syncs. A copy of the group that the request recorded is replaced in that
- * transaction (SHARING-289.5); any other group of that ID stops the join before a key is
+ * transaction (SHARING-289.6); any other group of that ID stops the join before a key is
  * saved.
  */
 async function join(
@@ -1134,7 +1135,7 @@ async function join(
     const [{ userId }] = await database.all<{ userId: string }>(
       'SELECT userId FROM local_identity',
     );
-    // The stores of the copy the snapshot replaces, which only this phone has (SHARING-289.5).
+    // The stores of the copy the snapshot replaces, which only this phone has (SHARING-289.6).
     let stores: Awaited<ReturnType<typeof readKeptStores>> = [];
     const taken = await fetchSnapshot(database, ledger, {
       accepts: (snapshot) => rosterFits(snapshot, handover, device, userId),
@@ -1147,7 +1148,16 @@ async function join(
       replaces: async (tx) => {
         if ((await heldGroup(tx, groupId)) === 'copy') {
           stores = await readKeptStores(tx, groupId);
+          // The phone's own copy, a group that is not shared, goes with its repayments; a
+          // read-only copy's stay, for the snapshot to merge or to be sent later
+          // (LEDGER-354.4).
+          const [own] = await tx.all(
+            `SELECT 1 FROM groups WHERE id = ?
+             AND id NOT IN (SELECT groupId FROM sync_groups)`,
+            [groupId],
+          );
           await deleteGroupData(tx, groupId);
+          if (own) await deleteGroupRepayments(tx, groupId);
         }
       },
       alsoIn: async (tx) => {

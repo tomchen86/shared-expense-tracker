@@ -525,7 +525,7 @@ export function deletedCounts(group: string) {
 export const groupMenuName = (group: string) =>
   groupMenu(group).accessibilityLabel;
 
-/** Whether the group's Group actions carries a badge, the dot of GROUPS-175.2, on iOS. */
+/** Whether the group's Group actions carries a badge, the dot of GROUPS-175.3, on iOS. */
 export const groupMenuBadged = (group: string) =>
   groupMenu(group).badge !== undefined;
 

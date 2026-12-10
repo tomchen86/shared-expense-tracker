@@ -47,6 +47,7 @@ const repayment = (
   addedOrder,
   addedAfter,
   trashOrder: null,
+  unsent: false,
 });
 
 const ids = (items: { id: string }[]) => items.map(({ id }) => id).join(' ');

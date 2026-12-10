@@ -11,6 +11,7 @@ import { useDisplayLocale } from '../ui/use-display-locale';
 import { repaymentTitle } from './expense-card';
 import { DetailRow, styles } from './expense-screen';
 import { formatExpenseDate } from './format-date';
+import { RepaymentReviewBlock } from './repayment-review-block';
 import { readRepayment, type RepaymentDetails } from './repayments';
 import { useTrashActions } from './trash-provider';
 import { useRepayment } from './use-expenses';
@@ -22,7 +23,9 @@ export const isLockedRepayment = (repayment: RepaymentDetails) =>
 /**
  * A repayment's details, pushed from its row on its group's screen (LEDGER-370.1,
  * LEDGER-371.1), or with `trashed` the read-only details of one in the trash, pushed from its
- * group's Deleted Expenses (LEDGER-380.1).
+ * group's Deleted Expenses (LEDGER-380.1). They follow the stored repayment while they are
+ * open, also when another phone's event changes it, deletes it or restores it
+ * (LEDGER-390.1), and show the mark's block while it needs review (LEDGER-385.1).
  */
 export function RepaymentScreen({ trashed = false }: { trashed?: boolean }) {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -130,6 +133,12 @@ export function RepaymentScreen({ trashed = false }: { trashed?: boolean }) {
                   </Text>
                 </Pressable>
               </>
+            )}
+            {!trashed && repayment.yours && (
+              <RepaymentReviewBlock
+                repayment={repayment}
+                yours={repayment.yours}
+              />
             )}
             <Text style={[styles.title, { color: colors.text }]}>
               {repaymentTitle(repayment, userId)}

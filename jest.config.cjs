@@ -33,7 +33,7 @@ module.exports = {
     './apps/mobile/src/backup/import.ts': { branches: 100 },
     './apps/mobile/src/groups/group-card.tsx': { branches: 85.71 },
     './apps/mobile/src/groups/join-request-cards.tsx': { branches: 86.36 },
-    './apps/mobile/src/groups/group-screen.tsx': { branches: 97.91 },
+    './apps/mobile/src/groups/group-screen.tsx': { branches: 98 },
     // A group's Deleted Expenses and what this phone has seen of them (GROUPS-174.2 to
     // LEDGER-244.3).
     './apps/mobile/src/ledger/deleted.ts': { branches: 100 },
@@ -71,15 +71,25 @@ module.exports = {
     // acceptance test reaches: a group or a repayment gone under a save, a move to the trash or
     // back that changes nothing, a press while a save runs, and Edit pressed on details whose
     // repayment can no longer be changed.
-    './apps/mobile/src/ledger/repayments.ts': { branches: 91.07 },
-    './apps/mobile/src/ledger/repayment-form-screen.tsx': { branches: 95.65 },
-    './apps/mobile/src/ledger/repayment-screen.tsx': { branches: 97.36 },
+    './apps/mobile/src/ledger/repayments.ts': { branches: 97.43 },
+    './apps/mobile/src/ledger/repayment-form-screen.tsx': { branches: 96.1 },
+    './apps/mobile/src/ledger/repayment-screen.tsx': { branches: 97.56 },
+    // Repayments in a shared ledger (#319): the merged record stored as the group's repayment,
+    // the phone's own money change and its mark, the records of repayments an older build kept,
+    // the review block, and what the two-phone tests call. No acceptance test takes back an event
+    // that completes a record, gets a record without its money for a stored repayment, or
+    // restamps a repayment with no own change.
+    './apps/mobile/src/ledger/merged-repayment.ts': { branches: 96.15 },
+    './apps/mobile/src/sync/own-repayment-money.ts': { branches: 93.75 },
+    './apps/mobile/src/sync/repayment-records.ts': { branches: 100 },
+    './apps/mobile/src/ledger/repayment-review-block.tsx': { branches: 100 },
+    './apps/mobile/src/ledger/repayment-changes.ts': { branches: 100 },
     // Offline sync: what writes a shared ledger's changes as events and applies the
     // events received, in the sync capability and in the capabilities whose tables it changes.
     './apps/mobile/src/sync/apply.ts': { branches: 100 },
     './apps/mobile/src/sync/index.ts': { branches: 83.33 },
     './apps/mobile/src/sync/positions.ts': { branches: 75 },
-    './apps/mobile/src/sync/records.ts': { branches: 98.07 },
+    './apps/mobile/src/sync/records.ts': { branches: 98.24 },
     './apps/mobile/src/sync/use-synced-focus-effect.ts': { branches: 100 },
     // The mark of an expense whose money another phone replaced (ADR-0029): what keeps the
     // phone's own money change and raises the mark, what settles it, and what shows it.
@@ -93,7 +103,7 @@ module.exports = {
     // Possible duplicates (ADR-0035): the pairing rule, the ledger read and save, and the card.
     './packages/domain/src/sync/duplicates.ts': { branches: 91.66 },
     './apps/mobile/src/sync/duplicates.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expense-card.tsx': { branches: 90.47 },
+    './apps/mobile/src/ledger/expense-card.tsx': { branches: 92 },
     // The phone's sync with the API (ADR-0027): the loop, what its requests share, its
     // tables, the check of unsent stamps, and what starts a sync and shows its notices.
     // Measured with the tests against the API (`*-api.test.*`), which need Docker.
@@ -101,7 +111,7 @@ module.exports = {
     './apps/mobile/src/sync/notices.ts': { branches: 100 },
     './apps/mobile/src/sync/transport.ts': { branches: 100 },
     './apps/mobile/src/sync/migrations.ts': { branches: 100 },
-    './apps/mobile/src/sync/stamps.ts': { branches: 96.96 },
+    './apps/mobile/src/sync/stamps.ts': { branches: 97.05 },
     // Stores the app before #314 left unsent (SYNC-411.1). No acceptance test loses the ledger
     // mid-sync, leaves an expense with no record, or keeps an earlier stamp for the store the
     // record already holds.
@@ -150,7 +160,7 @@ module.exports = {
     './apps/api/src/sharing/decision-routes.ts': { branches: 100 },
     './apps/api/src/sharing/join-decisions.ts': { branches: 100 },
     './apps/mobile/src/sync/roster.ts': { branches: 100 },
-    './apps/mobile/src/sharing/join-decisions.ts': { branches: 95.38 },
+    './apps/mobile/src/sharing/join-decisions.ts': { branches: 95.41 },
     './apps/mobile/src/sharing/received-requests.ts': { branches: 97.05 },
     './apps/mobile/src/groups/join-requests.tsx': { branches: 95 },
     // The event API: what stores a shared ledger's events, numbers them and hands them
@@ -170,14 +180,14 @@ module.exports = {
     './packages/domain/src/api/group-snapshots.ts': { branches: 100 },
     './packages/domain/src/sync/snapshot.ts': { branches: 100 },
     './apps/api/src/sync/snapshots.ts': { branches: 100 },
-    './apps/mobile/src/sync/snapshot-ledger.ts': { branches: 97.77 },
+    './apps/mobile/src/sync/snapshot-ledger.ts': { branches: 98.14 },
     './apps/mobile/src/sync/snapshots.ts': { branches: 98.95 },
     // A phone's own event that no phone applies (ADR-0043): what keeps the result of what
     // it has received, takes the refused event back and keeps the notices, and the sheet
     // that lists them. No acceptance test dismisses a notice that is gone already.
-    './apps/mobile/src/sync/undo-refused.ts': { branches: 93.84 },
+    './apps/mobile/src/sync/undo-refused.ts': { branches: 94.02 },
     './apps/mobile/src/sync/unapplied.ts': { branches: 50 },
-    './apps/mobile/src/groups/unapplied-screen.tsx': { branches: 94.52 },
+    './apps/mobile/src/groups/unapplied-screen.tsx': { branches: 95.95 },
     // Taking a device out of a group (ADR-0041, ADR-0042): the API's rotation, leave and
     // key boxes, the phone's rotation and the keys it fetches, removing and leaving, the
     // read-only copy with its deletion, the keys of a join that has not finished, and what

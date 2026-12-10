@@ -43,13 +43,17 @@ export function NewRepaymentScreen() {
 /** Edit Repayment of the repayment in the URL, which is not in the trash (LEDGER-372.1). */
 export function EditRepaymentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const repayment = useRepayment(id);
+  const read = useRepayment(id);
+  // The repayment as the first read found it: the form opens with it and stays as it is,
+  // whatever is applied to the repayment meanwhile (LEDGER-390.1).
+  const [opened, setOpened] = useState(read);
+  if (opened === undefined && read !== undefined) setOpened(read);
+  const repayment = opened ?? read;
   const colors = useThemeColors();
   if (repayment === undefined)
     return <View style={{ flex: 1, backgroundColor: colors.background }} />;
   if (repayment === null || repayment.trashOrder !== null)
     return <Missing text="Repayment not found." />;
-  // The form fills its fields once, as the repayment is when it opens.
   return (
     <GroupRepaymentForm groupId={repayment.spaceId} repayment={repayment} />
   );
@@ -130,24 +134,41 @@ function RepaymentEditor({
     sheetScroll.scrollProps.contentInsetAdjustmentBehavior,
   );
   const day = today();
-  // As a block of Balances lists them: the members, then the former members any block has, in
-  // the order they were removed (LEDGER-341.2).
-  const people = [
-    ...group.members,
-    ...group.formerMembers
-      .slice()
-      .reverse()
-      .filter((member) =>
-        amounts.some(({ members }) => members.has(member.id)),
-      ),
-  ].map((member) => ({
-    id: member.id,
-    name: member.name + (member.userId === userId ? ' (You)' : ''),
-  }));
+  // What the lists offer is what they offered when the form opened: events applied while it
+  // is open change neither them nor who is chosen (LEDGER-390.1).
+  const [{ people, currencies }] = useState(() => {
+    // As a block of Balances lists them: the members, then the former members any block has,
+    // in the order they were removed (LEDGER-341.2).
+    const listed = [
+      ...group.members,
+      ...group.formerMembers
+        .slice()
+        .reverse()
+        .filter((member) =>
+          amounts.some(({ members }) => members.has(member.id)),
+        ),
+    ].map((member) => ({
+      id: member.id,
+      name: member.name + (member.userId === userId ? ' (You)' : ''),
+    }));
+    // Edit Repayment also lists, last, who paid or received its repayment and is not among
+    // them, by the name the row shows: the ID that is no member's (LEDGER-389.1).
+    const others = (
+      editing
+        ? [
+            { id: editing.payer, name: editing.payerName },
+            { id: editing.receiver, name: editing.receiverName },
+          ]
+        : []
+    ).filter(({ id }) => !listed.some((person) => person.id === id));
+    return {
+      people: [...listed, ...others],
+      // The currencies the group's expenses and repayments use, by code (LEDGER-342.2).
+      currencies: amounts.map(({ currency }) => currency),
+    };
+  });
   const nameOf = (id: string | undefined) =>
     people.find((person) => person.id === id)?.name ?? 'not selected';
-  // The currencies the group's expenses and repayments use, by code (LEDGER-342.2).
-  const currencies = amounts.map(({ currency }) => currency);
   const [initial] = useState(() => {
     // Edit Repayment opens with the repayment as it is stored (LEDGER-372.1).
     if (editing)
@@ -233,7 +254,13 @@ function RepaymentEditor({
     savingRef.current = true;
     setSaving(true);
     try {
-      if (editing) await updateRepayment(database, editing.id, repayment);
+      // An edit saves what differs from the repayment the form opened with, on top of the
+      // stamps its units had then (SYNC-422.1).
+      if (editing)
+        await updateRepayment(database, editing.id, repayment, {
+          values: editing,
+          units: editing.units,
+        });
       else await saveRepayment(database, repayment);
       savingRef.current = false;
       closingRef.current = true;

@@ -9,7 +9,7 @@ import {
 import { decrypt } from '@shared-expense/domain/crypto';
 import type { SqlExecutor } from '../storage';
 import { GIVE_UP_AFTER_MS, jsonIn } from '../sync/loop';
-import { UNSENT_EVENTS } from '../sync/records';
+import { countUnsentLost } from '../sync/repayment-records';
 import { apiUrl } from './api-address';
 import { fetchAnswer } from './api-request';
 import { cardCipher, type InviteCredentials } from './invite-card';
@@ -30,13 +30,14 @@ interface LocalGroup {
 }
 
 /**
- * A copy of an invite's group that this phone holds (SHARING-226.2): a read-only copy,
- * with how many of its events were never sent, or a group of its own that is no shared
- * ledger. An approval replaces it, so the user is asked before the request is sent.
+ * A copy of an invite's group that this phone holds (SHARING-226.3): a read-only copy,
+ * with how many of its unsent events an approval loses, or a group of its own that is no
+ * shared ledger. An approval replaces it, so the user is asked before the request is sent.
  */
 export interface JoinCopy {
   groupId: string;
   own: boolean;
+  /** Without the events of a repayment that was never sent, which a rejoin keeps (LEDGER-354.4). */
   unsent: number;
 }
 
@@ -171,16 +172,23 @@ export async function readJoinInvite(
   );
   if (group) return { kind: 'group', group };
   // A read-only copy, or a group of this phone that is no shared ledger, with one of
-  // these members is a copy of the invite's group (SHARING-226.2).
-  const [copy] = await db.all<{ groupId: string; own: number; unsent: number }>(
-    `SELECT m.groupId, s.groupId IS NULL AS own,
-       (SELECT COUNT(*) FROM ${UNSENT_EVENTS} o WHERE o.groupId = m.groupId) AS unsent
+  // these members is a copy of the invite's group (SHARING-226.3).
+  const [copy] = await db.all<{ groupId: string; own: number }>(
+    `SELECT m.groupId, s.groupId IS NULL AS own
      FROM json_each(?) c JOIN group_members m ON m.id = c.value
      LEFT JOIN sync_groups s ON s.groupId = m.groupId
      ORDER BY c.key LIMIT 1`,
     [memberIds],
   );
   return copy
-    ? { kind: 'form', card, copy: { ...copy, own: copy.own === 1 } }
+    ? {
+        kind: 'form',
+        card,
+        copy: {
+          groupId: copy.groupId,
+          own: copy.own === 1,
+          unsent: await countUnsentLost(db, copy.groupId),
+        },
+      }
     : { kind: 'form', card };
 }

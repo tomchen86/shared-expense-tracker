@@ -348,7 +348,7 @@ export async function chooseGroupAction(group: string, action: string) {
   await settle();
 }
 
-/** The accessible name of a group's Group actions: with the dot of GROUPS-175.2, or without. */
+/** The accessible name of a group's Group actions: with the dot of GROUPS-175.3, or without. */
 export const GROUP_ACTIONS = /^Group actions(, new deleted expenses)?$/;
 
 // Members

@@ -1288,7 +1288,7 @@ const groupButtons = (group: string) =>
     .queryAllByRole('button')
     .filter((button) => !inTitleBar(button));
 
-/** The expense cards on the group's screen, top to bottom: its buttons besides its large title, the number of expenses to review (GROUPS-107.3), the number of changes that were not applied (GROUPS-170.3), +, Restore Group, the repayments' rows (LEDGER-350.2) and the list's controls, which include the total and your net balance. */
+/** The expense cards on the group's screen, top to bottom: its buttons besides its large title, the number of expenses to review (GROUPS-107.3), the number of changes that were not applied (GROUPS-170.3), +, Restore Group, the repayments' rows (LEDGER-350.3) and the list's controls, which include the total and your net balance. */
 export const groupCards = (group: string) =>
   groupButtons(group).filter((button) => {
     const name = nameOf(button);

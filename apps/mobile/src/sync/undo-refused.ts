@@ -6,6 +6,7 @@ import {
 } from '@shared-expense/domain';
 import type { SqlExecutor } from '../storage';
 import { forgetRefusedMoney } from './own-money';
+import { forgetRefusedRepaymentMoney } from './own-repayment-money';
 import {
   mergeRecordEvent,
   readReceived,
@@ -107,6 +108,7 @@ export async function undoRefusedEvent(
   // Only an event that held the money: another event can share its stamp (SYNC-411.1).
   if (type === 'expense' && (!target.units || 'money' in target.units))
     await forgetRefusedMoney(tx, id, stamp);
+  if (type === 'repayment') await forgetRefusedRepaymentMoney(tx, id, stamp);
 
   const held = [
     previous.created,

@@ -164,6 +164,8 @@ export interface ApprovalChanges {
   groupId?: string;
   /** Expenses the snapshot holds besides its other records, each written by the approving phone, by its ID and units. */
   expenses?: { id: string; units: Record<string, unknown> }[];
+  /** Repayments the snapshot holds, each written by the approving phone, by its ID and units. */
+  repayments?: { id: string; units: Record<string, unknown> }[];
 }
 
 /**
@@ -229,6 +231,9 @@ export function memberApproves(changes: ApprovalChanges = {}) {
     ),
     ...(changes.expenses ?? []).map(({ id, units }, index) =>
       whole('expense', id, units, 8 + index, false),
+    ),
+    ...(changes.repayments ?? []).map(({ id, units }, index) =>
+      whole('repayment', id, units, 100 + index, false),
     ),
   ]
     .filter(({ type, id }) => !changes.without?.includes(`${type} ${id}`))
