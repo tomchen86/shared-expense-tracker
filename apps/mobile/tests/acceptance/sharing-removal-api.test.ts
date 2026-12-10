@@ -1812,7 +1812,7 @@ describe('SYNC-302.1', () => {
     expect(await remove(world, ids.Dana)).toEqual({ outcome: 'removed' });
     failSecureStoreDeletes(dana, keyEntry(brisbane, 1));
 
-    await trySync(dana);
+    expect(await trySync(dana)).toBeUndefined();
 
     expect(await copyOn(dana, brisbane)).toMatchObject({
       reason: 'not-a-member',
@@ -2466,8 +2466,8 @@ describe('SYNC-302.1 in an export file, and before an approval', () => {
   });
 });
 
-describe('SYNC-306.1', () => {
-  test('[SYNC-306.1] deletes the keys above its key epoch too when a phone whose local data went back becomes a read-only copy', async () => {
+describe('SYNC-306.2', () => {
+  test('[SYNC-306.2] deletes the keys above its key epoch too when a phone whose local data went back becomes a read-only copy', async () => {
     const world = await danaIn();
     const { invite, taylor, brisbane, ids } = world;
     // Dana's phone at key epoch 1.
@@ -2513,7 +2513,7 @@ describe('SYNC-306.1', () => {
       secureStoreEntry(phone, keyEntry(brisbane, epoch)),
     );
 
-  test('[SYNC-306.1] keeps a key above its key epoch that the secure store cannot read, and every key above that one, when it becomes a read-only copy', async () => {
+  test('[SYNC-306.2] keeps a key above its key epoch that the secure store cannot read, and every key above that one, when it becomes a read-only copy', async () => {
     const world = await danaWentBack();
     const { brisbane, ids } = world;
     const dana = await restoreData(world.dana, world.copy);
@@ -2521,7 +2521,7 @@ describe('SYNC-306.1', () => {
     expect(await remove(world, ids.Dana)).toEqual({ outcome: 'removed' });
     failSecureStoreReadsOf(dana, keyEntry(brisbane, 2));
 
-    await trySync(dana);
+    expect(await trySync(dana)).toBeUndefined();
 
     expect(await copyOn(dana, brisbane)).toMatchObject({
       reason: 'not-a-member',
@@ -2529,7 +2529,7 @@ describe('SYNC-306.1', () => {
     expect(keysHeld(dana, brisbane)).toEqual([2, 3]);
   });
 
-  test('[SYNC-306.1] keeps a key above its key epoch that the secure store cannot delete, and deletes the ones above it, when it becomes a read-only copy', async () => {
+  test('[SYNC-306.2] keeps a key above its key epoch that the secure store cannot delete, and deletes the ones above it, when it becomes a read-only copy', async () => {
     const world = await danaWentBack();
     const { brisbane, ids } = world;
     const dana = await restoreData(world.dana, world.copy);
@@ -2537,7 +2537,7 @@ describe('SYNC-306.1', () => {
     expect(await remove(world, ids.Dana)).toEqual({ outcome: 'removed' });
     failSecureStoreDeletes(dana, keyEntry(brisbane, 2));
 
-    await trySync(dana);
+    expect(await trySync(dana)).toBeUndefined();
 
     expect(await copyOn(dana, brisbane)).toMatchObject({
       reason: 'not-a-member',
@@ -2545,7 +2545,7 @@ describe('SYNC-306.1', () => {
     expect(keysHeld(dana, brisbane)).toEqual([2]);
   });
 
-  test('[SYNC-306.1] deletes the keys above its key epoch too when a sync finds the authorization of a phone whose local data went back lost', async () => {
+  test('[SYNC-306.2] deletes the keys above its key epoch too when a sync finds the authorization of a phone whose local data went back lost', async () => {
     const world = await danaWentBack();
     const { brisbane } = world;
     const dana = await restoreData(world.dana, world.copy);
@@ -2558,7 +2558,7 @@ describe('SYNC-306.1', () => {
     expect(keysHeld(dana, brisbane)).toEqual([]);
   });
 
-  test('[SYNC-306.1] deletes the keys above the key epoch of the file when an import makes its shared ledger a read-only copy', async () => {
+  test('[SYNC-306.2] deletes the keys above the key epoch of the file when an import makes its shared ledger a read-only copy', async () => {
     const world = await danaWentBack();
     const { dana, brisbane, copy } = world;
     await loseSeed(dana);
@@ -2570,7 +2570,7 @@ describe('SYNC-306.1', () => {
     expect(keysHeld(dana, brisbane)).toEqual([]);
   });
 
-  test('[SYNC-306.1] deletes a key above its key epoch too when the phone leaves, whatever the entry holds', async () => {
+  test('[SYNC-306.2] deletes a key above its key epoch too when the phone leaves, whatever the entry holds', async () => {
     const world = await danaIn();
     const { dana, brisbane } = world;
     writeKeyEntry(dana, brisbane, 2, 'not a key');

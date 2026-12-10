@@ -1079,6 +1079,49 @@ const IDS_NO_PHONE_STORES: [string, string, string, boolean][] = [
   ],
 ];
 
+/**
+ * SQL that keeps a received result beside Lunch's record (SYNC-351.1): Lunch's record as
+ * it is, except that `casey`, as JSON writes it, follows Casey's member ID in its payment
+ * and share.
+ */
+const receivedBesideLunch = (casey: string) => {
+  const caseyId = `(SELECT id FROM group_members WHERE name = 'Casey')`;
+  return `INSERT OR REPLACE INTO sync_received (groupId, type, id, state)
+    SELECT groupId, type, id, json_object(
+      'record', json(replace(record, ${caseyId}, ${caseyId} || '${casey}')),
+      'created', json(created),
+      'seeded', json(CASE seeded WHEN 1 THEN 'true' ELSE 'false' END))
+    FROM sync_records WHERE type = 'expense' AND id = '${LUNCH}'`;
+};
+
+/** Whose shares the received result beside Lunch's record names, as the file holds it. */
+function sharersReceivedIn(file: string) {
+  const database = new DatabaseSync(file, { readOnly: true });
+  try {
+    const rows = database
+      .prepare(
+        `SELECT state FROM sync_received WHERE type = 'expense' AND id = '${LUNCH}'`,
+      )
+      .all() as { state: string }[];
+    return rows.map(({ state }) => {
+      const parsed = JSON.parse(state) as {
+        record: {
+          id: string;
+          units: { money: { value: { shares: { participant: string }[] } } };
+        };
+      };
+      return {
+        id: parsed.record.id,
+        sharers: parsed.record.units.money.value.shares.map(
+          ({ participant }) => participant,
+        ),
+      };
+    });
+  } finally {
+    database.close();
+  }
+}
+
 describe('BACKUP-48.1', () => {
   test.each(IDS_NO_PHONE_STORES)(
     '[BACKUP-48.1] writes nothing and says the file cannot be used when a shared ledger has %s',
@@ -1109,6 +1152,31 @@ describe('BACKUP-48.1', () => {
     },
   );
 
+  test("[BACKUP-48.1] writes nothing and says the file cannot be used when the received result beside a shared ledger's record names Casey's member ID with NUL and then x", async () => {
+    const { file } = await exportWithLunch();
+    const copy = edited(file, receivedBesideLunch('\\u0000x'));
+    // The edit did what it says: Lunch's record is as it was, and its received result
+    // names Casey's member ID with NUL and then x.
+    expect(expenseRecordsIn(copy).map(({ id, json }) => [id, json])).toEqual([
+      [LUNCH, LUNCH],
+    ]);
+    const received = sharersReceivedIn(copy);
+    expect(received.map(({ id }) => id)).toEqual([LUNCH]);
+    expect(
+      received[0]?.sharers.some((sharer) => sharer.endsWith('\u0000x')),
+    ).toBe(true);
+    await writeSamsData(phone);
+    await startOn(phone);
+    const before = dataIn(phone.database);
+
+    await chooseFile(copy);
+
+    expect(await nextAlert(1)).toEqual(CANNOT_USE_FILE);
+    await settle();
+    expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
+    expect(dataIn(phone.database)).toEqual(before);
+  });
+
   test('[BACKUP-48.1] asks to replace for a file whose shared ledger has a second record like Lunch under an ID the app could have written', async () => {
     const { file } = await exportWithLunch();
     await startOn(phone);
@@ -1116,6 +1184,17 @@ describe('BACKUP-48.1', () => {
     await chooseFile(
       edited(file, copyOfLunchsRecord(`'${LUNCH_AGAIN}'`, LUNCH_AGAIN)),
     );
+
+    expect((await nextAlert(1))[0]).toBe(REPLACE);
+  });
+
+  test("[BACKUP-48.1] asks to replace for a file whose shared ledger keeps a received result like Lunch's record beside it", async () => {
+    const { file } = await exportWithLunch();
+    const copy = edited(file, receivedBesideLunch(''));
+    expect(sharersReceivedIn(copy).map(({ id }) => id)).toEqual([LUNCH]);
+    await startOn(phone);
+
+    await chooseFile(copy);
 
     expect((await nextAlert(1))[0]).toBe(REPLACE);
   });

@@ -529,7 +529,7 @@ describe('SHARING-274.1', () => {
     for (let each = 0; each < 3; each += 1) {
       apiAnswersRemoval('rotation', 409, {
         error: 'devices',
-        devices: [device, D],
+        devices: [device, D].sort(),
       });
     }
 
@@ -971,26 +971,30 @@ describe('SHARING-286.1', () => {
 
     await syncs();
     await waitFor(() => expect(keyQuestions(from)).toHaveLength(1));
-    await secondsPass(65);
+    await secondsPass(50);
 
-    // No key, and no sync after the question.
+    // At 50 seconds the question is still open: a sync asked for now waits for that one
+    // to end (SYNC-90.1), so nothing more is sent for Brisbane.
+    const again = mark();
+    await syncs();
+    expect(ofBrisbane(again)).toEqual([]);
+    expect(keyEntries(brisbane)).toEqual([`group-key.${brisbane}.1`]);
+
+    await secondsPass(15);
+
+    // The first sync gave up with no key, and went no further than its question; the
+    // sync asked for at 50 seconds then runs, and asks again.
+    await waitFor(() =>
+      expect(keyQuestions(again)).toEqual([`/groups/${brisbane}/keys?after=1`]),
+    );
     expect(ofBrisbane(from)).toEqual([
+      `GET /groups/${brisbane}/events`,
+      `GET /groups/${brisbane}/keys`,
       `GET /groups/${brisbane}/events`,
       `GET /groups/${brisbane}/keys`,
     ]);
     expect(keyEntries(brisbane)).toEqual([`group-key.${brisbane}.1`]);
     expect(alertsShown().slice(before)).toEqual([]);
-
-    const again = mark();
-    await syncs();
-
-    await waitFor(() =>
-      expect(keyQuestions(again)).toEqual([`/groups/${brisbane}/keys?after=1`]),
-    );
-    expect(ofBrisbane(again)).toEqual([
-      `GET /groups/${brisbane}/events`,
-      `GET /groups/${brisbane}/keys`,
-    ]);
     await releaseRemovals();
   });
 });

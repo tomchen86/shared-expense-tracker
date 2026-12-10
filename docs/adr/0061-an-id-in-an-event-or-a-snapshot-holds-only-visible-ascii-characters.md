@@ -32,7 +32,7 @@ ADR-0058 keeps every value format version 1 allowed, and lets version 1 change b
   - An event against it is refused for its structure, also one that deletes a record for good. Structure is the first reason (SYNC-10.2), and a phone keeps a record of the refused event (SYNC-31.2).
   - A snapshot against it cannot be imported (SYNC-98.6), and the phone reports it unusable (SYNC-123.1).
   - The phone's own unsent changes are judged the same way, though the app never writes such an ID.
-- An import refuses an export file whose shared ledger holds a record with such an ID, with the alert every unusable file gets (BACKUP-48.1). No phone stores such a record after this, so the file was changed by hand. Without this check, the phone would upload snapshots that no phone can take in.
+- An import refuses an export file whose shared ledger holds a record with such an ID, or keeps a received result with one beside a record (SYNC-351.1), with the alert every unusable file gets (BACKUP-48.1). No phone stores such a record after this, so the file was changed by hand, or a build from before this stored it (Consequences). Without this check, the phone would hold a record that it cannot change and that stops it from making a snapshot.
 - The API does not change. It reads no event or snapshot content (ADR-0015). The IDs it does read (group IDs, event IDs, device IDs and invite codes) already have a narrower form.
 - The format version stays 1 (ADR-0058).
 
@@ -46,7 +46,12 @@ Also considered:
 ## Consequences
 
 - An event of another phone with such an ID is refused and recorded. The rest of its page is applied, and the ledger syncs on. Nobody is told, as for any other phone's event refused for its structure. A snapshot with such an ID is not taken in, as any unusable snapshot (SYNC-123.1).
-- A build from main before this accepts such an event. On iOS it can stop the ledger's sync as #343 describes; on Android it stores the ID. After the update the phone keeps what it stored. Updated phones refuse its later changes to that record (ADR-0043 takes them back on it), and its snapshots that hold that record. Only an event a member wrote with such an ID, before the update, leads there, and none is known.
+- A build from main before this accepts such an event. On iOS it can stop the ledger's sync as #343 describes; on Android it stores the ID. After the update the phone keeps what it stored, and that record is stuck there:
+  - A change to it cannot be saved: the phone judges its own event as any other (SYNC-21.1), refuses it, and the change fails as a whole.
+  - A change written before the update and sent after it is refused by updated phones and by this one, which takes it back (ADR-0043).
+  - The phone cannot make a snapshot of that ledger at all: its snapshot holds the record, and fails its own check. Each of its syncs ends with an error while a newcomer waits for its snapshot, and no newcomer gets one from it; another member's phone can still give one.
+  - Its own export file is refused on import (BACKUP-48.1), on that phone and every other.
+  - Only an event a member wrote with such an ID before the update, or a received result (SYNC-351.1) that holds one, leads there. None is known, and no release contains the earlier rule, so no rule repairs such a record.
 - Texts (a title, a note, a name) can still hold any character, and on iOS a NUL in one cuts what the phone stores and shows. This decision does not cover them.
 - After the first release, allowing any other character in an ID takes a new format version (ADR-0058).
 - The check is offline sync, so it gets a branch coverage threshold as it is added (`AGENTS.md` rule 8).
