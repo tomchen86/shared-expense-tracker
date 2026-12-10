@@ -7,14 +7,10 @@ import {
 } from '@shared-expense/domain';
 import { apiUrl } from '../sharing/api-address';
 import { createUuid, type Database, type SqlExecutor } from '../storage';
-import {
-  forgetOverriddenRepaymentMoney,
-  readOverriddenRepaymentMoney,
-} from '../sync/own-repayment-money';
+import { forgetOverriddenRepaymentMoney } from '../sync/own-repayment-money';
 import {
   UNSENT_EVENTS,
   changedUnits,
-  readSyncRecord,
   sharedGroup,
   writeLocalChange,
   type UnitBaseline,
@@ -160,16 +156,15 @@ export interface OpenedRepayment {
  * stored, whatever was applied meanwhile, and so does whether it is in the trash
  * (LEDGER-390.1). For a shared ledger the same transaction writes one event with those units,
  * each on top of the stamp it had in `opened`, or with no base where it had none (SYNC-422.1).
- * Without `opened`, the edit is taken as made on what is stored now. Its place within its day
- * stays, and the group's screen keeps its period and its filter. Throws as saveRepayment does
- * for a read-only copy and an archived group (LEDGER-376.1), and when there is no such
- * repayment.
+ * A save that changes nothing writes nothing. Its place within its day stays, and the group's
+ * screen keeps its period and its filter. Throws as saveRepayment does for a read-only copy
+ * and an archived group (LEDGER-376.1), and when there is no such repayment.
  */
 export async function updateRepayment(
   database: Database,
   id: string,
   values: RepaymentValues,
-  opened?: OpenedRepayment,
+  opened: OpenedRepayment,
 ): Promise<void> {
   await database.transaction(async (transaction) => {
     const [stored] = await transaction.all<Repayment>(
@@ -179,24 +174,21 @@ export async function updateRepayment(
     if (!stored) throw new Error('Repayment not found');
     await checkGroupOpen(transaction, stored.spaceId);
     const group = await sharedGroup(transaction, stored.spaceId);
-    const from = opened?.values ?? stored;
-    const stamps = opened
-      ? opened.units
-      : group &&
-        ((await readSyncRecord(transaction, group.groupId, 'repayment', id))
-          ?.record.units as RepaymentUnits | undefined);
     const since: UnitBaseline<Omit<SyncUnits['repayment'], 'trashed'>> = {
-      date: { value: from.date, stamp: stamps?.date?.stamp },
-      money: { value: repaymentMoney(from), stamp: stamps?.money?.stamp },
+      date: { value: opened.values.date, stamp: opened.units?.date?.stamp },
+      money: {
+        value: repaymentMoney(opened.values),
+        stamp: opened.units?.money?.stamp,
+      },
     };
     const units = { date: values.date, money: repaymentMoney(values) };
     const changed = changedUnits(units, since);
-    if (Object.keys(changed).length === 0) return;
     const { date } = 'date' in changed ? values : stored;
     const money = 'money' in changed ? values : stored;
+    // Nothing is written, the time of its last change neither, when no unit changed.
     await transaction.run(
-      `UPDATE repayments SET date = ?, amountMinor = ?, currency = ?, payer = ?, receiver = ?,
-         changedAt = ? WHERE id = ?`,
+      `UPDATE repayments SET date = ?1, amountMinor = ?2, currency = ?3, payer = ?4,
+         receiver = ?5, changedAt = ?6 WHERE id = ?7 AND ?8 > 0`,
       [
         date,
         money.amountMinor,
@@ -205,6 +197,7 @@ export async function updateRepayment(
         money.receiver,
         Date.now(),
         id,
+        Object.keys(changed).length,
       ],
     );
     if (group)
@@ -276,29 +269,31 @@ export async function keepCurrentRepaymentMoney(
  */
 export async function restoreOwnRepaymentMoney(database: Database, id: string) {
   await database.transaction(async (transaction) => {
-    const yours = await readOverriddenRepaymentMoney(transaction, id);
-    if (!yours) return;
-    // Only a repayment of a shared ledger has an own money change.
-    const [{ spaceId }] = await transaction.all<{ spaceId: string }>(
-      'SELECT spaceId FROM repayments WHERE id = ?',
+    // None once it is settled. Only a repayment of a shared ledger has an own money change.
+    const marked = await transaction.all<{ spaceId: string; money: string }>(
+      `SELECT spaceId, ownMoney AS money FROM repayments
+       WHERE id = ? AND overridden = 1`,
       [id],
     );
-    const group = (await sharedGroup(transaction, spaceId))!;
-    await transaction.run(
-      `UPDATE repayments SET amountMinor = ?, currency = ?, payer = ?, receiver = ?,
-         changedAt = ? WHERE id = ?`,
-      [
-        yours.amountMinor,
-        yours.currency,
-        yours.payer,
-        yours.receiver,
-        Date.now(),
-        id,
-      ],
-    );
-    await writeLocalChange(transaction, group, 'repayment', id, {
-      money: yours,
-    });
+    for (const { spaceId, money } of marked) {
+      const yours = JSON.parse(money) as SyncRepaymentMoney;
+      const group = (await sharedGroup(transaction, spaceId))!;
+      await transaction.run(
+        `UPDATE repayments SET amountMinor = ?, currency = ?, payer = ?, receiver = ?,
+           changedAt = ? WHERE id = ?`,
+        [
+          yours.amountMinor,
+          yours.currency,
+          yours.payer,
+          yours.receiver,
+          Date.now(),
+          id,
+        ],
+      );
+      await writeLocalChange(transaction, group, 'repayment', id, {
+        money: yours,
+      });
+    }
   });
   notifyExpensesChanged(database);
 }
@@ -361,9 +356,10 @@ type StoredRow<Row> = Omit<Row, 'unsent' | 'yours'> & {
   unsent: number;
   /** The own money change of a marked repayment as stored, or null. */
   overriddenMoney: string | null;
-  yoursPayerName: string | null;
+  /** Who paid and received in the own money change, named as the row names them; read only with one. */
+  yoursPayerName: string;
   yoursPayerUserId: string | null;
-  yoursReceiverName: string | null;
+  yoursReceiverName: string;
   yoursReceiverUserId: string | null;
 };
 
@@ -393,8 +389,11 @@ async function readRows<Row extends RepaymentRow = RepaymentRow>(
        CASE WHEN r.overridden = 1 AND r.trashOrder IS NULL AND NOT EXISTS (
          SELECT 1 FROM sync_groups WHERE groupId = r.spaceId AND readOnly IS NOT NULL)
        THEN r.ownMoney END AS overriddenMoney,
-       yoursPayer.name AS yoursPayerName, yoursPayer.userId AS yoursPayerUserId,
-       yoursReceiver.name AS yoursReceiverName, yoursReceiver.userId AS yoursReceiverUserId
+       COALESCE(yoursPayer.name, json_extract(r.ownMoney, '$.payer')) AS yoursPayerName,
+       yoursPayer.userId AS yoursPayerUserId,
+       COALESCE(yoursReceiver.name, json_extract(r.ownMoney, '$.receiver'))
+         AS yoursReceiverName,
+       yoursReceiver.userId AS yoursReceiverUserId
        ${more}
      FROM repayments AS r LEFT JOIN expenses AS a ON a.id = r.addedAfter
      ${member('payer')} ${member('receiver')}
@@ -424,9 +423,9 @@ async function readRows<Row extends RepaymentRow = RepaymentRow>(
           !sameSyncUnitValue('money', repaymentMoney(row), mine) && {
             yours: {
               ...mine,
-              payerName: yoursPayerName ?? mine.payer,
+              payerName: yoursPayerName,
               payerUserId: yoursPayerUserId,
-              receiverName: yoursReceiverName ?? mine.receiver,
+              receiverName: yoursReceiverName,
               receiverUserId: yoursReceiverUserId,
             },
           }),

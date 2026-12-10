@@ -126,13 +126,6 @@ export async function forgetOwnRepaymentMoney(
   );
 }
 
-/** The user's own money of a repayment marked as overridden: what Use Mine sets it back to (SYNC-425.1). */
-export const readOverriddenRepaymentMoney = async (
-  tx: SqlExecutor,
-  repaymentId: string,
-) =>
-  (await readOwnRepaymentMoney(tx, repaymentId, 'AND overridden = 1'))?.money;
-
 /**
  * Forgets this phone's own money change of a repayment marked as overridden, and the mark
  * with it: what Keep Current does, and all it does (SYNC-425.1).

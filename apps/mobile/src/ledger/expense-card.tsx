@@ -201,12 +201,11 @@ export function repaymentTitleAmong(
   members: readonly { id: string; userId: string | null; name: string }[],
   userId: string,
 ) {
-  const [from, to] = [payer, receiver].map(
-    (id) =>
-      members.find((member) => member.id === id) ?? {
-        userId: null,
-        name: id,
-      },
+  // One who is no member, nor a former one, is named by the ID (LEDGER-389.1).
+  const [from, to] = [payer, receiver].map((id) =>
+    [...members, { id, userId: null, name: id }].find(
+      (member) => member.id === id,
+    )!,
   );
   return repaymentTitle(
     {
