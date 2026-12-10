@@ -45,7 +45,7 @@ module.exports = {
     './apps/mobile/src/groups/groups-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/balances-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expenses.ts': { branches: 96.59 },
+    './apps/mobile/src/ledger/expenses.ts': { branches: 96.95 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
     './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98.88 },
     './apps/mobile/src/ledger/use-expense-form.ts': { branches: 95.75 },
@@ -77,9 +77,9 @@ module.exports = {
     // Offline sync: what writes a shared ledger's changes as events and applies the
     // events received, in the sync capability and in the capabilities whose tables it changes.
     './apps/mobile/src/sync/apply.ts': { branches: 100 },
-    './apps/mobile/src/sync/index.ts': { branches: 75 },
+    './apps/mobile/src/sync/index.ts': { branches: 83.33 },
     './apps/mobile/src/sync/positions.ts': { branches: 75 },
-    './apps/mobile/src/sync/records.ts': { branches: 97.72 },
+    './apps/mobile/src/sync/records.ts': { branches: 98.07 },
     './apps/mobile/src/sync/use-synced-focus-effect.ts': { branches: 100 },
     // The mark of an expense whose money another phone replaced (ADR-0029): what keeps the
     // phone's own money change and raises the mark, what settles it, and what shows it.
@@ -101,7 +101,11 @@ module.exports = {
     './apps/mobile/src/sync/notices.ts': { branches: 100 },
     './apps/mobile/src/sync/transport.ts': { branches: 100 },
     './apps/mobile/src/sync/migrations.ts': { branches: 100 },
-    './apps/mobile/src/sync/stamps.ts': { branches: 96.42 },
+    './apps/mobile/src/sync/stamps.ts': { branches: 96.96 },
+    // Stores the app before #314 left unsent (SYNC-411.1). No acceptance test loses the ledger
+    // mid-sync, leaves an expense with no record, or keeps an earlier stamp for the store the
+    // record already holds.
+    './apps/mobile/src/sync/kept-stores.ts': { branches: 87.5 },
     './apps/mobile/src/sync/use-sync-notices.ts': { branches: 87.5 },
     './apps/mobile/src/sync/use-sync-triggers.ts': { branches: 100 },
     // No acceptance test decodes a character that is cut short; utf8.test.ts reaches every branch.
@@ -171,9 +175,9 @@ module.exports = {
     // A phone's own event that no phone applies (ADR-0043): what keeps the result of what
     // it has received, takes the refused event back and keeps the notices, and the sheet
     // that lists them. No acceptance test dismisses a notice that is gone already.
-    './apps/mobile/src/sync/undo-refused.ts': { branches: 93.54 },
+    './apps/mobile/src/sync/undo-refused.ts': { branches: 93.84 },
     './apps/mobile/src/sync/unapplied.ts': { branches: 50 },
-    './apps/mobile/src/groups/unapplied-screen.tsx': { branches: 94.2 },
+    './apps/mobile/src/groups/unapplied-screen.tsx': { branches: 94.52 },
     // Taking a device out of a group (ADR-0041, ADR-0042): the API's rotation, leave and
     // key boxes, the phone's rotation and the keys it fetches, removing and leaving, the
     // read-only copy with its deletion, the keys of a join that has not finished, and what

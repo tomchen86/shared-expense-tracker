@@ -1091,6 +1091,17 @@ test('[LEDGER-284.3] [LEDGER-295.1] splits what By item leaves over by percentag
   expect(resultShares()).toEqual(['$99.51', '$0.50']);
 });
 
+test('[LEDGER-284.3] [LEDGER-295.1] rounds once across the items and what is left over By percentage, not each on its own', async () => {
+  await newByItemBetween([YOU, 'Casey'], { amount: '0.01' });
+  await fillForm({ amount: '0.02' });
+
+  await chooseLeftOver('By percentage');
+  await fillLeftOverPercentages([YOU, '50'], ['Casey', '50']);
+
+  expect(leftOver()).toBe('Left over $0.01, By percentage');
+  expect(resultShares()).toEqual(['$0.01', '$0.01']);
+});
+
 test("[LEDGER-284.3] gives each person just what they get from the items when the items add up to the form's amount", async () => {
   await newByItem({ amount: '70.01' }, { amount: '30', for: ['Casey'] });
 
@@ -1485,6 +1496,22 @@ test('[LEDGER-59.5] counts a changed amount of an item, or other people sharing 
   expect(formButton('Save').disabled).toBe(false);
   await pressItemPeople(1, 'Casey');
   expect(formButton('Save').disabled).toBe(true);
+});
+
+test('[LEDGER-59.5] counts other people sharing an item as a change though every share stays what it was', async () => {
+  await startWithGroups(BRISBANE);
+  const dinner = await addItemDinner({
+    items: [WINE, { name: 'Bread', for: ['Casey'] }],
+  });
+  await openEditExpense(dinner.id);
+  const shares = resultShares();
+  expect(formButton('Save').disabled).toBe(true);
+
+  await pressItemPeople(2, 'Casey');
+
+  expect(itemsFor()).toEqual(['Taylor (You) and Casey', 'Everyone']);
+  expect(resultShares()).toEqual(shares);
+  expect(formButton('Save').disabled).toBe(false);
 });
 
 test("[LEDGER-59.5] counts no change when an item's amount is only written another way", async () => {

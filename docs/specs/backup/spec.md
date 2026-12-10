@@ -530,7 +530,7 @@ IF 使用者選的資料庫檔裡，除了 app 的 migration 建出來的表和�
 
 ### Requirement: BACKUP-16.7 內容違反規則的匯出檔不寫入
 
-IF 匯出檔的內容違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。還款的規則見 BACKUP-31.1，存著的分法是 By amount 的支出另外有 BACKUP-35.2 的規則，By item 的有 BACKUP-44.1 的；其他內容的規則只有這些：資料庫自己的限制都成立，也就是每張表的 CHECK、NOT NULL、UNIQUE、主鍵和 foreign key；有本機身分；每個分類和每筆支出所屬的空間，是本機身分的個人空間或匯出檔裡的一個群組；個人空間的支出，付款和分攤都記在個人 participant 下；不是共同帳本的群組的支出，付款和分攤都記在那個群組的成員下，前成員也算；每筆支出的付款加總和分攤加總都等於它的金額；存著的分法是 By percentage 的支出（LEDGER-287.3），每位分攤的人各有一個百分比，沒有記在別人下面的百分比，每個百分比都是 0 到 100 的整數，加起來是 100；每筆支出的幣別是支援的幣別（LEDGER-1.1）；每筆支出的日期是有效的支出日期（LEDGER-9.1）；每筆支出的店家（LEDGER-252.2）有的話，店名不是空的，有地址時地址不是空的，緯度和經度兩個都有或都沒有，緯度是 −90 到 90、經度是 −180 到 180 的數字，沒有店名時也沒有地址和位置。匯出檔裡的共同帳本的支出，付款和分攤記在誰下面都不算違反規則，其他規則照舊：套用事件之後，它們可以記在這支手機上不是那個群組成員的 ID 下（ADR-0021），這樣的手機匯出的檔案也要匯得回去（ADR-0025）。
+IF 匯出檔的內容違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。還款的規則見 BACKUP-31.1，存著的分法是 By amount 的支出另外有 BACKUP-35.2 的規則，By item 的有 BACKUP-44.2 的；其他內容的規則只有這些：資料庫自己的限制都成立，也就是每張表的 CHECK、NOT NULL、UNIQUE、主鍵和 foreign key；有本機身分；每個分類和每筆支出所屬的空間，是本機身分的個人空間或匯出檔裡的一個群組；個人空間的支出，付款和分攤都記在個人 participant 下；不是共同帳本的群組的支出，付款和分攤都記在那個群組的成員下，前成員也算；每筆支出的付款加總和分攤加總都等於它的金額；存著的分法是 By percentage 的支出（LEDGER-287.3），每位分攤的人各有一個百分比，沒有記在別人下面的百分比，每個百分比都是 0 到 100 的整數，加起來是 100；每筆支出的幣別是支援的幣別（LEDGER-1.1）；每筆支出的日期是有效的支出日期（LEDGER-9.1）；每筆支出的店家（LEDGER-252.2）有的話，店名不是空的，有地址時地址不是空的，緯度和經度兩個都有或都沒有，緯度是 −90 到 90、經度是 −180 到 180 的數字，沒有店名時也沒有地址和位置。匯出檔裡的共同帳本的支出，付款和分攤記在誰下面都不算違反規則，其他規則照舊：套用事件之後，它們可以記在這支手機上不是那個群組成員的 ID 下（ADR-0021），這樣的手機匯出的檔案也要匯得回去（ADR-0025）。
 
 #### Scenario: 分攤加起來不等於金額
 
@@ -624,7 +624,7 @@ IF 匯出檔的內容違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 �
 
 ### Requirement: BACKUP-35.2 By amount 的分法違反規則的匯出檔不寫入
 
-IF 匯出檔裡有一筆支出存著的分法是 By amount（ledger 的 LEDGER-287.3），而跟著它存的東西違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。規則是：這筆支出沒有同時存著另一種分法（Equally 或 By percentage）；每個存著的分攤的金額記在這筆支出的一位分攤的人下面，每位最多一個，是 1 到 999,999,999,999 的整數，加起來不超過這筆支出的金額；存著的 Left over 的分法是 Shared equally、By percentage 或 In proportion；是 Shared equally 時，存著分 Left over 的人都是這筆支出的分攤的人，而且不是每一位分攤的人都在裡面，因為每一位都分時不存人；是 By percentage 時，每位分攤的人各有一個 Left over 的百分比，空著的算沒有；不分攤的人下面不存百分比，空著的也不行；每個都是 0 到 100 的整數，加起來是 100。存著的 Left over 的分法用不到的東西不算違反規則，也就是 Shared equally 時跟著分 Left over 的人存的百分比，和 In proportion 時存著的分 Left over 的人和百分比：這樣的檔案匯得進去，the mobile app 不看它們，下一次儲存這筆支出時把它們拿掉。這些規則不拿分攤和分法相比：分攤不是照存著的分法算出來的支出也匯得進去（ADR-0058）。分攤的人是前成員不算違反規則；匯出檔裡的共同帳本的支出，分攤可以記在不是那個群組成員的 ID 下（BACKUP-16.7），分法裡的人也只要是這筆支出的分攤的人。
+IF 匯出檔裡有一筆支出存著的分法是 By amount（ledger 的 LEDGER-287.3），而跟著它存的東西違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。規則是：這筆支出沒有同時存著另一種分法（Equally 或 By percentage）；每個存著的分攤的金額記在這筆支出的一位分攤的人下面，每位最多一個，是 1 到 999,999,999,999 的整數，加起來不超過這筆支出的金額；存著的 Left over 的分法是 Shared equally、By percentage 或 In proportion；是 Shared equally 時，存著分 Left over 的人都是這筆支出的分攤的人，而且不是每一位分攤的人都在裡面，因為每一位都分時不存人；是 By percentage 時，每位分攤的人各有一個 Left over 的百分比，空著的算沒有；不分攤的人下面不存百分比，空著的也不行；每個都是 0 到 100 的整數，加起來是 100。存著的 Left over 的分法用不到的東西不算違反規則，也就是 Shared equally 時跟著分 Left over 的人存的百分比，和 In proportion 時存著的分 Left over 的人和百分比：這樣的檔案匯得進去，the mobile app 不看它們，下一次存下這筆支出的分法時把它們拿掉（ledger 的 LEDGER-287.3）。這些規則不拿分攤和分法相比：分攤不是照存著的分法算出來的支出也匯得進去（ADR-0058）。分攤的人是前成員不算違反規則；匯出檔裡的共同帳本的支出，分攤可以記在不是那個群組成員的 ID 下（BACKUP-16.7），分法裡的人也只要是這筆支出的分攤的人。
 
 #### Scenario: 有前成員
 
@@ -681,9 +681,9 @@ IF 匯出檔裡有一筆支出存著的分法是 By amount（ledger 的 LEDGER-2
 - **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By amount、沒有分攤的金額、Left over 由 Casey 和 Blake 平分的 Lunch，Taylor 那一筆 0 的分攤被拿掉
 - **THEN** 跳出「Unable to Import Data」，本機資料不變
 
-### Requirement: BACKUP-44.1 By item 的分法違反規則的匯出檔不寫入
+### Requirement: BACKUP-44.2 By item 的分法違反規則的匯出檔不寫入
 
-IF 匯出檔裡有一筆支出存著的分法是 By item（ledger 的 LEDGER-287.3），而跟著它存的東西違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。規則是：這筆支出沒有同時存著另一種分法（Equally、By percentage 或 By amount）；存著的品項最多 100 個（ledger 的 LEDGER-303.1）；每個品項的金額是 0 到 999,999,999,999 的整數，加起來不超過這筆支出的金額；品項存著名稱時名稱不是空的；品項存著給的人都是這筆支出的分攤的人，同一位在一個品項裡最多一次，而且不是每一位分攤的人都在裡面，因為給每一位時不存人；Left over 的設定守 BACKUP-35.2 對 By amount 的 Left over 的設定的規則，用不到的東西也照 BACKUP-35.2 不算違反規則：the mobile app 不看它們，下一次儲存這筆支出時把它們拿掉。這些規則不拿分攤和分法相比：分攤不是照存著的分法算出來的支出也匯得進去（ADR-0058）。分攤的人是前成員不算違反規則；匯出檔裡的共同帳本的支出，分攤可以記在不是那個群組成員的 ID 下（BACKUP-16.7），品項和 Left over 的設定裡的人也只要是這筆支出的分攤的人。
+IF 匯出檔裡有一筆支出存著的分法是 By item（ledger 的 LEDGER-287.3），而跟著它存的東西違反規則，或一筆支出存著的分法不是 By item 卻存著品項，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。規則是：這筆支出沒有同時存著另一種分法（Equally、By percentage 或 By amount）；存著的品項最多 100 個（ledger 的 LEDGER-303.1）；每個品項的金額是 0 到 999,999,999,999 的整數，加起來不超過這筆支出的金額；品項存著名稱時，名稱去掉頭尾的空白之後不是空的，空白和名稱欄位去掉的一樣（ledger 的 LEDGER-300.1），是 tab、換行（LF、CR、U+2028 和 U+2029）、垂直 tab、換頁、U+FEFF 和 Unicode 的空白分隔字元（Zs，像是空格、不換行空格 U+00A0 和全形空格 U+3000）；品項存著給的人都是這筆支出的分攤的人，同一位在一個品項裡最多一次，而且不是每一位分攤的人都在裡面，因為給每一位時不存人；Left over 的設定守 BACKUP-35.2 對 By amount 的 Left over 的設定的規則，用不到的東西也照 BACKUP-35.2 不算違反規則：the mobile app 不看它們，下一次存下這筆支出的分法時把它們拿掉（ledger 的 LEDGER-287.3）。這些規則不拿分攤和分法相比：分攤不是照存著的分法算出來的支出也匯得進去（ADR-0058）。分攤的人是前成員不算違反規則；匯出檔裡的共同帳本的支出，分攤可以記在不是那個群組成員的 ID 下（BACKUP-16.7），品項和 Left over 的設定裡的人也只要是這筆支出的分攤的人。
 
 #### Scenario: 有前成員
 
@@ -713,6 +713,21 @@ IF 匯出檔裡有一筆支出存著的分法是 By item（ledger 的 LEDGER-287
 #### Scenario: 品項存著給的人是每一位分攤的人
 
 - **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By item、一個 100.01 的品項給 Casey 和 Blake 的 100.01 USD 的 Lunch，Taylor 那一筆 0 的分攤被拿掉
+- **THEN** 跳出「Unable to Import Data」，本機資料不變
+
+#### Scenario: 100 個品項
+
+- **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By item、「Wine」30.01 給 Taylor 和 Casey 的 100.01 USD 的 Lunch，多了 99 個名稱是「Bread」、金額是 0、給每一位的品項
+- **THEN** 不算違反規則；按「Replace」之後 Lunch 存著 100 個品項
+
+#### Scenario: 只有空白的名稱
+
+- **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By item、「Wine」30.01 給 Taylor 和 Casey 的 100.01 USD 的 Lunch，「Wine」被改成三個空格、一個 tab 或一個全形空格
+- **THEN** 三種都跳出「Unable to Import Data」，本機資料不變
+
+#### Scenario: By amount 的支出存著品項
+
+- **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By item、「Wine」30.01 給 Taylor 和 Casey 的 100.01 USD 的 Lunch，存著的分法被改成 By amount
 - **THEN** 跳出「Unable to Import Data」，本機資料不變
 
 #### Scenario: 分攤不是照分法算出來的

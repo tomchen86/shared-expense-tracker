@@ -16,6 +16,7 @@ import {
   type TestDatabase,
 } from '../../../api/tests/support/database';
 import { addMemberDevice } from '../../../api/tests/support/group-members';
+import type { Store } from '../../src/ledger/expenses';
 import type { LocalIdentity } from '../../src/shell';
 import type { Database } from '../../src/storage';
 
@@ -1199,6 +1200,8 @@ export interface ExpenseDetails {
   payer: string;
   sharers: string[];
   group: string;
+  /** The store the form changed the expense's to, or null when it took the store off; left out, the store stays as it is. */
+  store?: Store | null;
 }
 
 const DINNER: ExpenseDetails = {
@@ -1238,6 +1241,7 @@ async function saveDetails(
       date: details.date,
       note: details.note,
       categoryId: (await categoryOf(phone, details.category, groupId)).id,
+      store: details.store,
     },
     original,
     {
@@ -1453,16 +1457,21 @@ const WRITE = /^\s*(INSERT|UPDATE|DELETE|REPLACE)\b/i;
 
 /**
  * The phone's database as it is when its `nth` write from now fails, as when the app is
- * ended there or the disk is full: that statement and every later one are refused.
- * `failed()` says whether a write was refused.
+ * ended there or the disk is full: that statement and every later one are refused. With
+ * `readsWork`, only the later writes are refused, so the phone can still read, and send,
+ * what it holds. `failed()` says whether a write was refused.
  */
-export function failingAtWrite(database: Database, nth: number) {
+export function failingAtWrite(
+  database: Database,
+  nth: number,
+  { readsWork = false } = {},
+) {
   let writes = 0;
   let refused = false;
   const refuse = (sql: string) => {
     if (WRITE.test(sql)) writes += 1;
     if (writes < nth && !refused) return undefined;
-    if (!WRITE.test(sql) && !refused) return undefined;
+    if (!WRITE.test(sql) && (!refused || readsWork)) return undefined;
     refused = true;
     return Promise.reject(new Error('disk I/O error'));
   };

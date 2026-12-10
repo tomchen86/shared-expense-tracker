@@ -87,6 +87,13 @@ test.each<[string, number, string[], PartOf<string>[], number[]]>([
     [5667, 2834],
   ],
   [
+    'gives 0 to a participant whose weight is 0',
+    100,
+    ['A', 'B'],
+    [part(100, ['A', 1], ['B', 0])],
+    [100, 0],
+  ],
+  [
     'keeps to the rule where floating point gives the unit to the other participant',
     242_922_121_347,
     ['A', 'B'],
@@ -114,6 +121,12 @@ test.each<[string, number, string[], PartOf<string>[]]>([
     1000,
     ['A', 'B'],
     [part(600, ['A', 1]), part(500, ['B', 1])],
+  ],
+  [
+    'parts that add up to one unit more than the amount',
+    1000,
+    ['A', 'B'],
+    [part(1001, ['A', 1], ['B', 1])],
   ],
   [
     'a part of -1',
