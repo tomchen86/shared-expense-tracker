@@ -816,6 +816,11 @@ IF 支出存不進本機資料，THEN the mobile app SHALL 跳出標題「Unable
 - **WHEN** 存下一筆支出的寫入裡，前面的成功、後面的失敗，不論是在第幾筆寫入失敗
 - **THEN** 存著的支出和按 Add 或 Save 之前一樣，沒有只存了一半的支出；恢復後再按一次，存下完整的一筆
 
+#### Scenario: 表單開著時別支手機永久刪除這筆支出
+
+- **WHEN** 打開共同帳本 Brisbane 的 Dinner 的 Edit Expense，把標題改成「Supper」；套用別支手機永久刪除 Dinner 的事件；按 Save。Dinner 的分攤裡有前成員 Blake、表單打開時金額和分攤就停用（LEDGER-60.6）的也一樣
+- **THEN** 跳出這個提示框，表單仍開著，標題是「Supper」；沒有存下 Dinner 或 Supper，也沒有寫出事件
+
 ### Requirement: LEDGER-27.2 本機資料保存的支出
 
 The mobile app SHALL 在本機資料保存每筆支出的 ID、標題、金額、幣別、日期、分類（分類的 ID，以及最後一次存檔時分類的名稱和顏色；共同帳本的支出存的是合併後的分類，它的名稱和顏色只在支出換分類時才換，分類改了名稱或顏色之後再存檔也不變，見 SYNC-23.5 和 SYNC-29.3）、有的話還有備註、所屬的空間（個人空間或某個群組）、付款和分攤，重新啟動 app 後都還在。
@@ -3729,6 +3734,11 @@ WHILE Edit Expense 開著，而打開它時修改的群組支出的付款人或�
 - **WHEN** Brisbane 有 Casey 付、依序分給 Blake、Taylor 和 Casey 的 100.01 USD 的 Dinner；打開它的 Edit Expense，把金額改成「90」；套用別支手機把 Dinner 的分攤改成 Taylor 的 5001 和那個 ID 的 5000 的事件；打開分類清單再關閉；按 Save
 - **THEN** 分類清單關閉之後「Paid by」仍可以操作，沒有這句話；按 Save 之後表單關閉；Dinner 的金額是 9000，付款是 Casey 的 9000，分攤依序是 Blake 的 3000、Taylor 的 3000 和 Casey 的 3000；寫出的事件帶著這一組金額，根據的版本是打開表單時的版本
 
+#### Scenario: 表單開著時才有這樣的 ID，只改標題
+
+- **WHEN** 打開同一筆 Dinner 的 Edit Expense，把標題改成「Supper」；套用同一個把分攤改成 Taylor 的 5001 和那個 ID 的 5000 的事件；打開分類清單再關閉；按 Save
+- **THEN** 表單關閉，沒有提示框；Supper 的金額是 10001，付款是 Casey 的 10001，分攤依序是 Taylor 的 5001 和那個 ID 的 5000；寫出的事件只帶標題
+
 #### Scenario: 表單開著時他成為成員
 
 - **WHEN** 打開 LEDGER-410.1 的 Lunch 的 Edit Expense；套用讓那個 ID 成為 Brisbane 的成員「Dana」的事件；打開分類清單再關閉；把標題改成「Brunch」後按 Save
@@ -3757,6 +3767,16 @@ WHILE New Expense 或 Edit Expense 開著並選了群組，the mobile app SHALL 
 
 - **WHEN** New Expense 選了 Brisbane，金額「100.00」，付款人是 Taylor 和 Blake；套用把 Blake 移出群組的事件；在 Who Paid? 按 Blake，在 Split Between 按 Blake，按 Add
 - **THEN** 按了之後 Who Paid? 仍列出 Blake，沒有標示為已選取，表單是「Paid by, Taylor (You)」和「Split between, 2 people」；存下的付款只有 Taylor 的 10000，分攤依序是 Taylor 的 5000 和 Casey 的 5000
+
+#### Scenario: 移出的不是最後一位
+
+- **WHEN** New Expense 選了 Brisbane，付款人依序選 Taylor 和 Casey；套用把 Casey 移出群組的事件；從表單打開分類清單再關閉
+- **THEN** 仍是「Paid by, Taylor (You) and Casey」和「Split between, Everyone」；Who Paid? 和 Split Between 由上而下仍是「Taylor (You)」、「Casey」和「Blake」
+
+#### Scenario: 表單開著時加入，又被移出
+
+- **WHEN** New Expense 選了 Brisbane，是「Split between, Everyone」；套用讓 Dana 加入 Brisbane 的事件，打開分類清單再關閉，是「Split between, 3 people」；在 Split Between 選 Dana，是「Split between, Everyone」；再套用把 Dana 移出群組的事件，打開分類清單再關閉
+- **THEN** 仍是「Split between, Everyone」，Split Between 由上而下是「Taylor (You)」、「Casey」、「Blake」和「Dana」，都標示為已選取；在 Split Between 按 Dana 之後，仍列出 Dana，沒有標示為已選取，是「Split between, 3 people」；按 Add 之後存下的分攤依序是 Taylor 的 3334、Casey 的 3333 和 Blake 的 3333
 
 #### Scenario: Edit Expense 開著時分攤的人被移出
 

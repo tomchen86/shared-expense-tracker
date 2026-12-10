@@ -9,10 +9,12 @@ import {
 } from './group-balances-app';
 import { alertsShown, goBackFrom } from './group-details-app';
 import {
+  SAVE_FAILED,
   amountField,
   expectFormClosed,
   fillForm,
   formScreen,
+  formTitle,
   nameOf,
   openEditExpense,
   openNewExpense,
@@ -51,12 +53,14 @@ import {
   showDeletedExpenses,
 } from './ledger-trash-app';
 import {
+  MINUTE,
   YOU,
   at,
   baseOf,
   categoryOf,
   changed,
   created,
+  deleted,
   eachTestGetsAPhone,
   eventsOf,
   expenseTitled,
@@ -400,6 +404,51 @@ test('[LEDGER-411.1] [SYNC-23.5] saves the amount typed on an Edit Expense that 
     shares: yours.shares,
   });
   expect(baseOf(events[0], 'money')).toEqual(stamped(0));
+});
+
+test('[LEDGER-411.1] [SYNC-23.5] saves only the title typed on an Edit Expense that opened unlocked, though an event brought that ID into the split while the form was open: the payments and shares stay as the event left them', async () => {
+  const brisbane = await startWithDinner();
+  const ids = await members('Brisbane');
+  const dinner = await expenseTitled('Dinner');
+  await openEditExpense(dinner.id);
+  await fillForm({ title: 'Supper' });
+  const theirs = {
+    ...(await moneyOf(10001)),
+    shares: [
+      { participant: ids.Taylor, amountMinor: 5001 },
+      { participant: STRANGER, amountMinor: 5000 },
+    ],
+  };
+  await receive(
+    brisbane,
+    changed(
+      'expense',
+      dinner.id,
+      at(T120),
+      { money: theirs },
+      { money: stamped(0) },
+    ),
+  );
+  await openCategorySheet();
+  await closeCategorySheet();
+  expect(amountField()).not.toBeDisabled();
+  expect(lockShown()).toBe(false);
+  const shown = alertsShown().length;
+
+  const events = await eventsOf(async () => {
+    await press('Save');
+    await expectFormClosed();
+  });
+
+  // The user changed no money, so Save checks none: the ID that is no member stays in the split.
+  expect(alertsShown()).toHaveLength(shown);
+  const saved = await expenseTitled('Supper');
+  expect(saved.amountMinor).toBe(10001);
+  expect(saved.payments).toEqual(theirs.payments);
+  expect(saved.shares).toEqual(theirs.shares);
+  expect(
+    events.map((event) => ('units' in event ? event.units : event)),
+  ).toEqual([{ title: { value: 'Supper', base: stamped(0) } }]);
 });
 
 test('[LEDGER-411.1] [SYNC-23.5] keeps an Edit Expense that opened locked locked, though that ID became a member while the form was open: a changed title is saved, the payments and shares stay, and the event has the title alone', async () => {
@@ -760,6 +809,83 @@ test('[LEDGER-412.1] lets the user take the removed member out of the payers and
   ]);
 });
 
+test('[LEDGER-412.1] lists a removed member who was not last in their place in Who Paid? and Split Between, after the form reads again', async () => {
+  const brisbane = await startWithDinner();
+  const ids = await members('Brisbane');
+  await openNewExpense();
+  await fillForm({ amount: '100.00', title: 'Lunch' });
+  await chooseGroup('Brisbane');
+  await choosePayers(YOU, 'Casey');
+  await receive(brisbane, removed(ids.Casey));
+
+  await openCategorySheet();
+  await closeCategorySheet();
+
+  expect(rowValue('Paid by')).toBe(`${YOU} and Casey`);
+  expect(rowValue('Split between')).toBe('Everyone');
+  expect(await offeredIn('Paid by', 'Who Paid?')).toEqual([
+    [YOU, true],
+    ['Casey', true],
+    ['Blake', false],
+  ]);
+  expect(await offeredIn('Split between', 'Split Between')).toEqual([
+    [YOU, true],
+    ['Casey', true],
+    ['Blake', true],
+  ]);
+});
+
+test('[LEDGER-412.1] still lists a member who joined and was then removed while the form was open, so the user can take them out of the split again', async () => {
+  const brisbane = await startWithDinner();
+  await openNewExpense();
+  await fillForm({ amount: '100.00', title: 'Lunch' });
+  await chooseGroup('Brisbane');
+  await receive(brisbane, danaJoined());
+  await openCategorySheet();
+  await closeCategorySheet();
+  expect(rowValue('Split between')).toBe('3 people');
+  await openRow('Split between');
+  await toggleSharers('Dana');
+  await closeList('Split Between');
+  expect(rowValue('Split between')).toBe('Everyone');
+
+  // phone-b removes Dana, after the event that made them a member.
+  await receive(
+    brisbane,
+    changed('member', STRANGER, at(T180 + MINUTE), { removed: true }),
+  );
+  await openCategorySheet();
+  await closeCategorySheet();
+
+  expect(rowValue('Split between')).toBe('Everyone');
+  await openRow('Split between');
+  const listed = listOptions('Split Between');
+  await toggleSharers('Dana');
+  const afterTakingOut = listOptions('Split Between');
+  await closeList('Split Between');
+  expect(listed).toEqual([
+    [YOU, true],
+    ['Casey', true],
+    ['Blake', true],
+    ['Dana', true],
+  ]);
+  expect(afterTakingOut).toEqual([
+    [YOU, true],
+    ['Casey', true],
+    ['Blake', true],
+    ['Dana', false],
+  ]);
+  expect(rowValue('Split between')).toBe('3 people');
+  await press('Add');
+  await expectFormClosed();
+  const ids = await members('Brisbane');
+  expect((await expenseTitled('Lunch')).shares).toEqual([
+    { participant: ids.Taylor, amountMinor: 3334 },
+    { participant: ids.Casey, amountMinor: 3333 },
+    { participant: ids.Blake, amountMinor: 3333 },
+  ]);
+});
+
 test('[LEDGER-412.1] [LEDGER-60.6] does not lock an Edit Expense that was open when another phone removed a sharer: a changed amount is saved with their share, and the form is locked the next time it opens', async () => {
   const brisbane = await startWithDinner();
   const ids = await members('Brisbane');
@@ -822,3 +948,29 @@ test('[LEDGER-412.1] [LEDGER-50.5] offers only the members the group has now onc
     ['Casey', true],
   ]);
 });
+
+// The expense deleted for good while its Edit Expense is open
+
+test.each(['unlocked', 'locked'] as const)(
+  '[LEDGER-26.1] [LEDGER-60.6] shows the alert on Save of an Edit Expense that opened %s when another phone has deleted the expense for good meanwhile, and keeps the form open with what was typed',
+  async (opened) => {
+    const brisbane = await startWithDinner();
+    const ids = await members('Brisbane');
+    const dinner = await expenseTitled('Dinner');
+    if (opened === 'locked') await receive(brisbane, removed(ids.Blake));
+    await openEditExpense(dinner.id);
+    expect(lockShown()).toBe(opened === 'locked');
+    await fillForm({ title: 'Supper' });
+    await receive(brisbane, deleted('expense', dinner.id, at(T180)));
+    const shown = alertsShown().length;
+
+    const events = await eventsOf(() => press('Save'));
+
+    expect(alertsShown().slice(shown)).toEqual([SAVE_FAILED]);
+    expect(formTitle()).toBe('Edit Expense');
+    expect(titleField().props.value).toBe('Supper');
+    expect(events).toEqual([]);
+    await expect(expenseTitled('Dinner')).rejects.toThrow();
+    await expect(expenseTitled('Supper')).rejects.toThrow();
+  },
+);
