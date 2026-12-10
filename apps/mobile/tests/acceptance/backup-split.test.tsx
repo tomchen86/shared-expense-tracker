@@ -664,7 +664,7 @@ test('[BACKUP-13.3] [LEDGER-287.3] keeps how an expense split By item was split,
   ]);
 });
 
-test('[BACKUP-44.1] imports an expense split By item with an item for a former member', async () => {
+test('[BACKUP-44.2] imports an expense split By item with an item for a former member', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);
@@ -685,6 +685,35 @@ test('[BACKUP-44.1] imports an expense split By item with an item for a former m
   const now = dataIn(phone.database);
   expect(now).toEqual(data);
   expect(sharesOf(now, idOf(now, 'Lunch'))).toEqual([3834, 2333, 3834]);
+});
+
+test('[BACKUP-44.2] imports an expense split By item with 100 items', async () => {
+  const taylors = newPhone();
+  await writeData(taylors, BRISBANE);
+  const app = await startOn(taylors);
+  await addItemLunch();
+  await close(app);
+  const { file } = await exportFrom(taylors);
+  await startOn(phone);
+
+  await importFile(
+    edited(
+      file,
+      `WITH RECURSIVE item(position) AS (
+         SELECT 2 UNION ALL SELECT position + 1 FROM item WHERE position < 100)
+       INSERT INTO expense_split_items (expenseId, position, name, amountMinor)
+         SELECT ${LUNCH}, position, 'Bread', 0 FROM item`,
+    ),
+  );
+
+  const now = dataIn(phone.database);
+  const lunch = idOf(now, 'Lunch');
+  expect(sharesOf(now, lunch)).toEqual([3834, 3834, 2333]);
+  expect(
+    rowsOf<{ expenseId: string }>(now, 'expense_split_items').filter(
+      (item) => item.expenseId === lunch,
+    ),
+  ).toHaveLength(100);
 });
 
 test.each<[string, Partial<GroupExpenseInput>, number[], string]>([
@@ -709,8 +738,126 @@ test.each<[string, Partial<GroupExpenseInput>, number[], string]>([
     `DELETE FROM expense_shares WHERE ${SHARE_OF('Taylor')};
      UPDATE expense_shares SET position = position - 1 WHERE expenseId = ${LUNCH}`,
   ],
+  // The rows below name the tables the app keeps a split By item in: a split By item is a
+  // row of expense_splits_by_amount whose way is 'item', with its items in
+  // expense_split_items, the people of each in expense_split_item_people, and its Left over
+  // setting in LEFT_OVER_PEOPLE, as By amount's. An amount out of range and one person twice
+  // in an item are refused by those tables' own CHECK and primary key (BACKUP-16.7).
+  [
+    // On its own, a stored Equally breaks no rule (BACKUP-16.7): the two ways together do.
+    'another way stored for it as well',
+    {},
+    [3834, 3834, 2333],
+    `INSERT INTO expense_splits (expenseId, way) VALUES (${LUNCH}, 'equally')`,
+  ],
+  [
+    "By amount's amounts stored for it as well",
+    {},
+    [3834, 3834, 2333],
+    `INSERT INTO expense_split_amounts (expenseId, participant, amountMinor)
+       VALUES (${LUNCH}, ${MEMBER('Blake')}, 100)`,
+  ],
+  [
+    'more than 100 stored items',
+    {},
+    [3834, 3834, 2333],
+    `WITH RECURSIVE item(position) AS (
+       SELECT 2 UNION ALL SELECT position + 1 FROM item WHERE position < 101)
+     INSERT INTO expense_split_items (expenseId, position, name, amountMinor)
+       SELECT ${LUNCH}, position, 'Bread', 0 FROM item`,
+  ],
+  [
+    'an empty stored name',
+    {},
+    [3834, 3834, 2333],
+    `UPDATE expense_split_items SET name = '' WHERE expenseId = ${LUNCH}`,
+  ],
+  // A name is empty once the form's trim leaves nothing of it (LEDGER-300.1).
+  ...(
+    [
+      ['spaces', "'   '"],
+      ['a tab', 'char(9)'],
+      ['a full-width space', 'char(12288)'],
+    ] as const
+  ).map(
+    ([what, name]): [string, Partial<GroupExpenseInput>, number[], string] => [
+      `a stored name of only ${what}`,
+      {},
+      [3834, 3834, 2333],
+      `UPDATE expense_split_items SET name = ${name} WHERE expenseId = ${LUNCH}`,
+    ],
+  ),
+  [
+    // Items go with a split By item only.
+    'its way stored as By amount, its items kept',
+    {},
+    [3834, 3834, 2333],
+    `UPDATE expense_splits_by_amount SET way = 'amount' WHERE expenseId = ${LUNCH}`,
+  ],
+  [
+    'percentages of what was left over that add up to 110',
+    {
+      sharers: [YOU, 'Casey'],
+      items: [{ name: 'Wine', amount: '20', for: [YOU] }],
+      leftOver: { percentages: ['60', '40'] },
+    },
+    [6801, 3200],
+    `UPDATE ${LEFT_OVER_PEOPLE} SET percentage = 50 WHERE ${SHARE_OF('Casey')}`,
+  ],
+  [
+    'percentages of what was left over that add up to 90',
+    {
+      sharers: [YOU, 'Casey'],
+      items: [{ name: 'Wine', amount: '20', for: [YOU] }],
+      leftOver: { percentages: ['60', '40'] },
+    },
+    [6801, 3200],
+    `UPDATE ${LEFT_OVER_PEOPLE} SET percentage = 30 WHERE ${SHARE_OF('Casey')}`,
+  ],
+  [
+    // Blake's stored percentage is 0, so the others still add up to 100.
+    'no percentage of what was left over for someone in the split',
+    { leftOver: { percentages: ['60', '40', ''] } },
+    [5701, 4300, 0],
+    `DELETE FROM ${LEFT_OVER_PEOPLE} WHERE ${SHARE_OF('Blake')}`,
+  ],
+  [
+    'an empty percentage of what was left over for someone in the split',
+    { leftOver: { percentages: ['60', '40', ''] } },
+    [5701, 4300, 0],
+    `UPDATE ${LEFT_OVER_PEOPLE} SET percentage = NULL WHERE ${SHARE_OF('Blake')}`,
+  ],
+  [
+    'everyone in the split stored as sharing what was left over',
+    { items: [], leftOver: { between: ['Casey', 'Blake'] } },
+    [0, 5001, 5000],
+    `DELETE FROM expense_shares WHERE ${SHARE_OF('Taylor')};
+     UPDATE expense_shares SET position = position - 1 WHERE expenseId = ${LUNCH}`,
+  ],
+  [
+    'a percentage of what was left over under someone who is not in the split',
+    {
+      sharers: [YOU, 'Casey'],
+      items: [{ name: 'Wine', amount: '20', for: [YOU] }],
+      leftOver: { percentages: ['60', '40'] },
+    },
+    [6801, 3200],
+    `INSERT INTO ${LEFT_OVER_PEOPLE} (expenseId, participant, percentage)
+       VALUES (${LUNCH}, ${MEMBER('Blake')}, 0)`,
+  ],
+  [
+    'an empty percentage of what was left over under someone who is not in the split',
+    {
+      sharers: [YOU, 'Casey'],
+      items: [{ name: 'Wine', amount: '20', for: [YOU] }],
+      leftOver: { percentages: ['60', '40'] },
+    },
+    [6801, 3200],
+    `INSERT INTO ${LEFT_OVER_PEOPLE} (expenseId, participant, percentage)
+       VALUES (${LUNCH}, ${MEMBER('Blake')}, NULL)`,
+  ],
 ])(
-  '[BACKUP-44.1] writes nothing and says the file cannot be used for an expense split By item with %s',
+  '[BACKUP-44.2] writes nothing and says the file cannot be used for an expense split By item with %s',
   async (_what, input, shares, sql) => {
     const taylors = newPhone();
     await writeData(taylors, BRISBANE);
@@ -771,14 +918,14 @@ function tablesNamingOutsiders(data: ReturnType<typeof dataIn>, lunch: string) {
  * Files where a share was taken out of, or put into, an expense split By item, as
  * NEVER_KEPT has them for By amount, and what the details of the imported Lunch say where
  * the file breaks no rule. Where the edited file still holds a row that names Lunch, or one
- * of its items, and someone who is no longer in its split, it breaks BACKUP-44.1 and must be
+ * of its items, and someone who is no longer in its split, it breaks BACKUP-44.2 and must be
  * refused: an import that drops that row instead does not pass. Where the change took such
  * rows along with the share, the file breaks no rule about who is outside the split, and is
  * either refused for what it lacks or imported as the last element says. Where the last
- * element is null, the file breaks another rule of BACKUP-44.1 and must be refused: an
+ * element is null, the file breaks another rule of BACKUP-44.2 and must be refused: an
  * import does not pass. The item is for
  * Casey alone, so once Casey is out it names nobody left in the split, and no rule about an
- * item stored as for everyone (BACKUP-44.1) refuses the file in Casey's place. Taylor is in
+ * item stored as for everyone (BACKUP-44.2) refuses the file in Casey's place. Taylor is in
  * every split, so Lunch stays on the Expenses list (LEDGER-64.5).
  */
 const NEVER_KEPT_BY_ITEM: [
@@ -832,7 +979,7 @@ const NEVER_KEPT_BY_ITEM: [
 ];
 
 test.each(NEVER_KEPT_BY_ITEM)(
-  '[BACKUP-44.1] never keeps %s for an expense split By item: the file is refused where it still holds it, or imported without it',
+  '[BACKUP-44.2] never keeps %s for an expense split By item: the file is refused where it still holds it, or imported without it',
   async (_what, input, shares, sql, kept) => {
     const taylors = newPhone();
     await writeData(taylors, BRISBANE);
@@ -869,7 +1016,7 @@ test.each(NEVER_KEPT_BY_ITEM)(
   },
 );
 
-test('[BACKUP-44.1] imports an expense split By item whose shares are not what its way gives, and keeps both', async () => {
+test('[BACKUP-44.2] imports an expense split By item whose shares are not what its way gives, and keeps both', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);
