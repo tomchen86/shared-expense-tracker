@@ -50,6 +50,7 @@ import {
   noticeShown,
   openDeletedExpenses,
   pressUndo,
+  undoButton,
 } from './ledger-trash-app';
 import { mistakes, removeWorld, resetWorld } from './sharing-app';
 import { startDecisionApi, syncs } from './sharing-decision-app';
@@ -58,7 +59,7 @@ import {
   startRemovalApi,
   thisPhoneIsRemoved,
 } from './sharing-removal-app';
-import { settle } from './shell-appearance-app';
+import { holdWrites, settle } from './shell-appearance-app';
 import { tapTab } from './shell-tabs-app';
 import { appDatabase, eachTestGetsAPhone, groupId, unsent } from './sync-app';
 import {
@@ -379,7 +380,7 @@ test("[LEDGER-381.1] [LEDGER-379.1] lists a deleted repayment on a read-only cop
   await expectDeleted([ROW]);
 });
 
-test('[LEDGER-391.1] does not restore a repayment when Undo is pressed after the ledger became a read-only copy: it says why, the notice goes, and no event is written', async () => {
+test('[LEDGER-391.2] does not restore a repayment when Undo is pressed after the ledger became a read-only copy: it says why, the notice goes, and no event is written', async () => {
   await startSynced(GROUPS);
   await taylorRepaysCaseyIn('Brisbane');
   await deleteRepayment('Brisbane', ROW);
@@ -397,4 +398,25 @@ test('[LEDGER-391.1] does not restore a repayment when Undo is pressed after the
   expect(repaymentRowTitles('Brisbane')).toEqual([]);
   await openDeletedExpenses('Brisbane');
   await expectDeleted([ROW]);
+});
+
+test('[LEDGER-391.2] says so once when Undo is pressed twice before the first press is done', async () => {
+  await startSynced(GROUPS);
+  await taylorRepaysCaseyIn('Brisbane');
+  await deleteRepayment('Brisbane', ROW);
+  await thisPhoneIsRemoved('Brisbane');
+  expect(noticeShown()).toBe(true);
+  const shown = alertsShown().length;
+  const undo = undoButton('repayment')!;
+
+  // The second press arrives while the first one's write has not finished.
+  const writes = holdWrites();
+  await fireEvent.press(undo);
+  await fireEvent.press(undo);
+  await writes.release();
+  await settle();
+
+  expect(alertsShown().slice(shown)).toEqual([EDIT_READ_ONLY_COPY]);
+  expect(noticeShown()).toBe(false);
+  expect(repaymentRowTitles('Brisbane')).toEqual([]);
 });

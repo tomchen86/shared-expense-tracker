@@ -30,6 +30,7 @@ import {
   storeRowValue,
   watchOpenedUrls,
 } from './ledger-store-app';
+import { settle } from './shell-appearance-app';
 import { tapTab } from './shell-tabs-app';
 import { chooseSort } from './ledger-list-find-app';
 import {
@@ -458,6 +459,50 @@ test('[SYNC-390.2] [SYNC-411.1] a received store replaces at once a store the ex
   expect(detailStoreAsRead().name).toBe('Open Night market stall in Maps');
   expect(await lastChanged(dinner.id)).toBe(T120);
 });
+
+test.each([
+  ['"no store" for an expense that holds none', undefined, null],
+  [
+    'store that the expense holds already, address and location too',
+    STARBUCKS,
+    STARBUCKS,
+  ],
+])(
+  '[SYNC-390.2] [LEDGER-120.1] a received %s, while its record has no store unit, joins the record and leaves the stored expense, the time it was last changed and its place in Recently Edited as they were',
+  async (_what, held, received) => {
+    const { brisbane, dinner } = await withDinner();
+    await addGroupExpense({
+      group: 'Brisbane',
+      payer: 'Casey',
+      sharers: [YOU, 'Casey'],
+      title: 'Taxi',
+      amount: '25.00',
+    });
+    if (held) await heldOnlyHere(dinner.id, held);
+    await showGroup('Brisbane');
+    await chooseSort(screenOf('Brisbane'), 'Recently Edited');
+    expect(groupCardTitles('Brisbane')).toEqual(['Taxi', 'Dinner']);
+    expect(await keptUnits(dinner.id)).not.toHaveProperty('store');
+    const columns = await storeColumnsOf(dinner.id);
+    const before = await lastChanged(dinner.id);
+    expect(before).toBeLessThan(T120);
+
+    await receive(
+      brisbane,
+      changed('expense', dinner.id, at(T120), { store: received }),
+    );
+
+    expect(await refused()).toEqual([]);
+    expect((await keptUnits(dinner.id)).store).toEqual({
+      value: received,
+      stamp: at(T120),
+    });
+    expect(await storeColumnsOf(dinner.id)).toEqual(columns);
+    expect(await lastChanged(dinner.id)).toBe(before);
+    await settle();
+    expect(groupCardTitles('Brisbane')).toEqual(['Taxi', 'Dinner']);
+  },
+);
 
 test('[SYNC-390.2] shows a store another phone chose on details that are open, on the Store row of Edit Expense with its address, and among the stores used recently', async () => {
   const { brisbane, dinner } = await withDinner();

@@ -2989,6 +2989,11 @@ WHILE 群組的垃圾桶裡有別支手機移到垃圾桶、這支手機還沒�
 - **WHEN** 看過別支手機刪的還款之後，套用別支手機把它還原的事件，再套用別支手機又把它移到垃圾桶的事件
 - **THEN** 有小圓點，筆數是「1」
 
+#### Scenario: 還沒看過的還款，之後又同步
+
+- **WHEN** 套用別支手機把一筆還款移到垃圾桶的事件，Brisbane 的畫面有小圓點；還沒打開 Deleted Expenses，這支手機又同步了兩次
+- **THEN** 小圓點還在：同步開始時，只有那時才照紀錄移到垃圾桶的還款算看過（sync 的 SYNC-440.1），已經在垃圾桶裡的不因為同步而算看過
+
 ### Requirement: GROUPS-176.1 (manual) 手機上 Group actions 的小圓點
 
 WHERE iPhone 或 Android 手機，WHILE 群組有別支手機刪的、這支手機還沒看過的支出（GROUPS-175.3），the mobile app SHALL 在 Group actions 按鈕的右上角畫出看得到的小圓點，不擋住按鈕的圖示，並讓 VoiceOver 和 TalkBack 念出「Group actions, new deleted expenses」。

@@ -100,6 +100,7 @@ import {
   openDeletedExpense,
   openDeletedExpenses,
   pressUndo,
+  undoButton,
 } from './ledger-trash-app';
 import {
   allowWrites,
@@ -1212,8 +1213,8 @@ describe('LEDGER-222.2', () => {
   });
 });
 
-describe('LEDGER-392.1', () => {
-  test('[LEDGER-392.1] does not restore an expense when Undo is pressed after the ledger became a read-only copy: it says why, the notice goes, and no event is written', async () => {
+describe('LEDGER-392.2', () => {
+  test('[LEDGER-392.2] does not restore an expense when Undo is pressed after the ledger became a read-only copy: it says why, the notice goes, and no event is written', async () => {
     await startSynced(GROUPS);
     await withLunch();
     await tapTab('Groups');
@@ -1236,7 +1237,7 @@ describe('LEDGER-392.1', () => {
     await expectDeleted(['Lunch']);
   });
 
-  test('[LEDGER-392.1] says the same when the expense was moved to the trash from the expense list', async () => {
+  test('[LEDGER-392.2] says the same when the expense was moved to the trash from the expense list', async () => {
     await startSynced(GROUPS);
     await withLunch();
     await tapTab('Expenses');
@@ -1254,7 +1255,30 @@ describe('LEDGER-392.1', () => {
     expect((await expenseTitled('Lunch')).trashOrder).toBeDefined();
   });
 
-  test('[LEDGER-392.1] [LEDGER-75.5] still restores a personal expense with no alert once a ledger of the phone is a read-only copy', async () => {
+  test('[LEDGER-392.2] says so once when Undo is pressed twice before the first press is done', async () => {
+    await startSynced(GROUPS);
+    await withLunch();
+    await tapTab('Groups');
+    await openGroup('Brisbane');
+    await deleteFromGroup('Brisbane', 'Lunch');
+    await thisPhoneIsRemoved();
+    expect(noticeShown()).toBe(true);
+    const shown = alertsShown().length;
+    const undo = undoButton('Lunch')!;
+
+    // The second press arrives while the first one's write has not finished.
+    const writes = holdWrites();
+    await fireEvent.press(undo);
+    await fireEvent.press(undo);
+    await writes.release();
+    await settle();
+
+    expect(alertsShown().slice(shown)).toEqual([['Read-only Copy', NO_CHANGE]]);
+    expect(noticeShown()).toBe(false);
+    expect((await expenseTitled('Lunch')).trashOrder).toBeDefined();
+  });
+
+  test('[LEDGER-392.2] [LEDGER-75.5] still restores a personal expense with no alert once a ledger of the phone is a read-only copy', async () => {
     await startSynced(GROUPS);
     await withLunch();
     await thisPhoneIsRemoved();
