@@ -1384,6 +1384,35 @@ test('[LEDGER-246.1] [LEDGER-63.1] stops following the title once the category t
   ).toEqual(['Category set to Entertainment']);
 });
 
+test("[LEDGER-246.1] [LEDGER-51.2] keeps the group's Uncategorized when the space changes after the category the title set is deleted, and the title then names another merchant", async () => {
+  await startWithGroups(BRISBANE);
+  const brisbane = await storedGroup(file, 'Brisbane');
+  await openNewExpense();
+  await typeTitle('Netflix');
+  expect(formCategory()).toBe('Entertainment');
+  await openCategorySheet();
+  await removeCategoryInSheet('Entertainment', 'Delete');
+  await closeCategorySheet();
+  expect(formCategory()).toBe('Uncategorized');
+
+  await chooseGroup('Brisbane');
+  const shown = [formCategory()];
+  await typeTitle('Uber');
+  shown.push(formCategory());
+
+  expect(shown).toEqual(['Uncategorized', 'Uncategorized']);
+  expect(
+    announcements().filter((message) => message.startsWith('Category set to')),
+  ).toEqual(['Category set to Entertainment']);
+  await fillForm({ amount: '24.00' });
+  await choosePayer('Taylor (You)');
+  await chooseSharers('Taylor (You)');
+  await press('Add');
+  expect((await onlyExpense()).category).toEqual(
+    await categoryIn(file, brisbane.id, 'Uncategorized'),
+  );
+});
+
 test('[LEDGER-245.1] goes back to Uncategorized when the category the form opened with was deleted while the title set another', async () => {
   await startWithGroups(BRISBANE);
   const identity = await readIdentity();
