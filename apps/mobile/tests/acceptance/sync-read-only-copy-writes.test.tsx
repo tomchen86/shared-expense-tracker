@@ -26,8 +26,16 @@ import {
   startAddingMember,
   textsOn,
 } from './group-details-app';
-import { addCategory, openEditExpense } from './ledger-expense-app';
-import { isNewCategoryOpen, openNewCategory } from './ledger-group-expense-app';
+import {
+  addCategory,
+  openEditExpense,
+  openNewExpense,
+} from './ledger-expense-app';
+import {
+  chooseGroup,
+  isNewCategoryOpen,
+  openNewCategory,
+} from './ledger-group-expense-app';
 import { mistakes, removeWorld, resetWorld } from './sharing-app';
 import { startDecisionApi, syncs } from './sharing-decision-app';
 import { startRemovalApi, thisPhoneIsRemoved } from './sharing-removal-app';
@@ -44,8 +52,10 @@ import {
   groupNamed,
   leaveMembers,
   members,
-  moveGroupCategoryExpenses,
+  moveListIsOpen,
   openGroupCategories,
+  openMoveList,
+  pressMoveTarget,
   removeGroupCategory,
   renameGroupTo,
   restoreGroupCategory,
@@ -139,15 +149,18 @@ const NO_CATEGORY_CHANGE = [
 ];
 const CATEGORIES_OF_A_COPY = 'Read-only copy. Categories are read-only.';
 
+/** Why a group is a read-only copy: the phone was removed, it left, or its authorization lapsed. */
+type Reason = 'not-a-member' | 'left' | 'lapsed';
+
 /**
- * Brisbane becomes a read-only copy in the phone's data, under the open screens, which
- * nothing tells to read again: they still show what they last read, as in the moment
- * before the change reaches them (as the tests of SYNC-441.1 do).
+ * Brisbane becomes a read-only copy in the phone's data, for `reason`, under the open
+ * screens, which nothing tells to read again: they still show what they last read, as in
+ * the moment before the change reaches them (as the tests of SYNC-441.1 do).
  */
-async function becomesACopyUnderTheScreens() {
+async function becomesACopyUnderTheScreens(reason: Reason) {
   await appDatabase().run(
-    "UPDATE sync_groups SET readOnly = 'not-a-member' WHERE groupId = ?",
-    [await groupId('Brisbane')],
+    'UPDATE sync_groups SET readOnly = ? WHERE groupId = ?',
+    [reason, await groupId('Brisbane')],
   );
 }
 
@@ -276,6 +289,26 @@ describe('a form that was open when the group became a read-only copy', () => {
     expect(isNewCategoryOpen()).toBe(true);
     expect(categoryNameField().props.value).toBe('Flights');
   });
+
+  test('[SYNC-302.1] [SYNC-460.1] adds no category to a read-only copy from + Add New Category in a New Expense that had the group chosen before it became one: it says so, and keeps New Category and the name typed', async () => {
+    await startSynced(GROUPS);
+    await withLunch();
+    await openNewExpense();
+    await chooseGroup('Brisbane');
+    await thisPhoneIsRemoved();
+    const stored = await categoriesAndLunch();
+    const before = alertsShown().length;
+    await openNewCategory();
+    await fireEvent.changeText(categoryNameField(), 'Flights');
+
+    await pressInCategoryForm('Add');
+
+    expect(await categoriesAndLunch()).toEqual(stored);
+    expect(await unsent()).toEqual([]);
+    expect(alertsShown().slice(before)).toEqual([NO_CATEGORY_CHANGE]);
+    expect(isNewCategoryOpen()).toBe(true);
+    expect(categoryNameField().props.value).toBe('Flights');
+  });
 });
 
 describe('Members that was not drawn again yet', () => {
@@ -289,41 +322,34 @@ describe('Members that was not drawn again yet', () => {
   test('[SYNC-302.1] [SYNC-460.1] adds no member to a group that just became a read-only copy: it says so, and Members then only lists the members', async () => {
     await startSynced(GROUPS);
     await showMembers('Brisbane');
-    const adding = await startAddingMember();
+    await startAddingMember();
     const stored = await membersOfBrisbane();
     const before = alertsShown().length;
-    await becomesACopyUnderTheScreens();
-    const field = adding.inForm ? memberNameField() : memberField()!;
-    await fireEvent.changeText(field, 'Dana');
+    await becomesACopyUnderTheScreens('left');
+    await fireEvent.changeText(memberField()!, 'Dana');
 
-    if (adding.inForm) await pressOnBar('Add Member', 'Add');
-    else await pressReturn(field);
+    await pressReturn(memberField()!);
     await settle();
 
     expect(await membersOfBrisbane()).toEqual(stored);
     expect(await unsent()).toEqual([]);
     expect(alertsShown().slice(before)).toEqual([NO_MEMBER_CHANGE]);
-    if (adding.inForm) {
-      expect(isOpen('Add Member')).toBe(true);
-      expect(memberNameField().props.value).toBe('Dana');
-    } else await expectMembersOnlyListed([YOU, 'Casey', 'Blake']);
+    await expectMembersOnlyListed([YOU, 'Casey', 'Blake']);
   });
 
-  test('[SYNC-302.1] [SYNC-460.1] adds no former member back to a group that just became a read-only copy, once Add Back is pressed', async () => {
+  test('[SYNC-302.1] [SYNC-460.1] adds no former member back to a group that just became a read-only copy, once Add Back is pressed: it says so, and Members then only lists the members', async () => {
     await startSynced(GROUPS);
     await showMembers('Brisbane');
     await removeMember('Blake');
     await waitFor(() => expect(textsOn('Members')).not.toContain('Blake'));
     await syncs();
-    const adding = await startAddingMember();
+    await startAddingMember();
     const stored = await membersOfBrisbane();
     const waiting = await unsent();
     const before = alertsShown().length;
-    await becomesACopyUnderTheScreens();
-    const field = adding.inForm ? memberNameField() : memberField()!;
-    await fireEvent.changeText(field, 'Blake');
-    if (adding.inForm) await pressOnBar('Add Member', 'Add');
-    else await pressReturn(field);
+    await becomesACopyUnderTheScreens('lapsed');
+    await fireEvent.changeText(memberField()!, 'Blake');
+    await pressReturn(memberField()!);
     expect(alertsShown().slice(before)).toEqual([addBackAlert('Blake')]);
 
     await pressAlertButton('Add Back');
@@ -332,6 +358,7 @@ describe('Members that was not drawn again yet', () => {
     expect(await membersOfBrisbane()).toEqual(stored);
     expect(await unsent()).toEqual(waiting);
     expect(alertsShown().slice(before + 1)).toEqual([NO_MEMBER_CHANGE]);
+    await expectMembersOnlyListed([YOU, 'Casey']);
   });
 
   test('[SYNC-302.1] [SYNC-460.1] removes no member from a group that just became a read-only copy: it says so, and Members then only lists the members', async () => {
@@ -339,7 +366,7 @@ describe('Members that was not drawn again yet', () => {
     await showMembers('Brisbane');
     const stored = await membersOfBrisbane();
     const before = alertsShown().length;
-    await becomesACopyUnderTheScreens();
+    await becomesACopyUnderTheScreens('not-a-member');
 
     await removeMember('Blake');
     await settle();
@@ -356,9 +383,10 @@ describe('Group Categories that was not drawn again yet', () => {
   const expectCategoriesOnlyListed = () =>
     waitFor(() => expect(categoriesLines()[0]).toBe(CATEGORIES_OF_A_COPY));
 
-  test.each<[string, () => Promise<unknown>]>([
+  test.each<[string, Reason, () => Promise<unknown>]>([
     [
       'New Category adds none',
+      'left',
       async () => {
         await pressAddCategory();
         await fireEvent.changeText(categoryNameField(), 'Flights');
@@ -367,6 +395,7 @@ describe('Group Categories that was not drawn again yet', () => {
     ],
     [
       'Edit Category renames none',
+      'lapsed',
       async () => {
         await fireEvent.press(within(tab('Settings')).getByText('Other'));
         await fireEvent.changeText(
@@ -378,13 +407,13 @@ describe('Group Categories that was not drawn again yet', () => {
     ],
   ])(
     '[SYNC-302.1] [SYNC-460.1] changes no category of a group that just became a read-only copy, says so, and keeps the form and the name typed: %s',
-    async (_what, save) => {
+    async (_what, reason, save) => {
       await startSynced(GROUPS);
       await withLunch();
       await openGroupCategories(await groupId('Brisbane'));
       const stored = await categoriesAndLunch();
       const before = alertsShown().length;
-      await becomesACopyUnderTheScreens();
+      await becomesACopyUnderTheScreens(reason);
 
       await save();
 
@@ -397,17 +426,21 @@ describe('Group Categories that was not drawn again yet', () => {
     },
   );
 
-  test.each<[string, () => Promise<unknown>]>([
-    ['archives none', () => removeGroupCategory('Food & Dining', 'Archive')],
-    ['deletes none', () => removeGroupCategory('Other', 'Delete')],
+  test.each<[string, Reason, () => Promise<unknown>]>([
+    [
+      'archives none',
+      'not-a-member',
+      () => removeGroupCategory('Food & Dining', 'Archive'),
+    ],
+    ['deletes none', 'left', () => removeGroupCategory('Other', 'Delete')],
   ])(
     '[SYNC-302.1] [SYNC-460.1] changes no category of a group that just became a read-only copy, says so, and then only lists them: %s',
-    async (_what, change) => {
+    async (_what, reason, change) => {
       await startSynced(GROUPS);
       await withLunch();
       await openGroupCategories(await groupId('Brisbane'));
       const stored = await categoriesAndLunch();
-      await becomesACopyUnderTheScreens();
+      await becomesACopyUnderTheScreens(reason);
       const before = alertsShown().length;
 
       await change();
@@ -420,19 +453,26 @@ describe('Group Categories that was not drawn again yet', () => {
     },
   );
 
-  test('[SYNC-302.1] [SYNC-460.1] moves no expense to another category, and archives none, in a group that just became a read-only copy', async () => {
+  test('[SYNC-302.1] [SYNC-460.1] moves no expense to another category, and archives none, in a group that just became a read-only copy: it says so, and keeps the Move list open', async () => {
     await startSynced(GROUPS);
     await withLunch();
     await openGroupCategories(await groupId('Brisbane'));
     const stored = await categoriesAndLunch();
-    await becomesACopyUnderTheScreens();
+    await becomesACopyUnderTheScreens('lapsed');
     const before = alertsShown().length;
+    await openMoveList('Food & Dining');
 
-    await moveGroupCategoryExpenses('Food & Dining', 'Shopping');
+    await pressMoveTarget('Food & Dining', 'Shopping');
 
     expect(await categoriesAndLunch()).toEqual(stored);
     expect(await unsent()).toEqual([]);
     expect(alertsShown().slice(before + 1)).toEqual([NO_CATEGORY_CHANGE]);
+    expect(moveListIsOpen('Food & Dining')).toBe(true);
+    // The list still offers what it offered: pressing a target again is refused again.
+    await pressMoveTarget('Food & Dining', 'Shopping');
+    expect(await categoriesAndLunch()).toEqual(stored);
+    expect(alertsShown().slice(before + 2)).toEqual([NO_CATEGORY_CHANGE]);
+    expect(moveListIsOpen('Food & Dining')).toBe(true);
   });
 
   test('[SYNC-302.1] [SYNC-460.1] restores no archived category of a group that just became a read-only copy, says so, and then only lists them', async () => {
@@ -449,7 +489,7 @@ describe('Group Categories that was not drawn again yet', () => {
       ),
     ).toMatchObject({ isArchived: true });
     const waiting = await unsent();
-    await becomesACopyUnderTheScreens();
+    await becomesACopyUnderTheScreens('left');
     const before = alertsShown().length;
 
     await restoreGroupCategory('Food & Dining');

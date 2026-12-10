@@ -7551,7 +7551,7 @@ WHILE 群組是唯讀副本，the mobile app SHALL 不替它送任何請求—�
 
 ### Requirement: SYNC-460.1 唯讀副本的群組名稱、成員和分類，存檔的那一刻擋下
 
-IF 使用者要改一個群組的名稱、成員或分類，而存檔的那一刻這個群組已經是唯讀副本（SYNC-302.1）——例如表單是它成為唯讀副本之前打開的，或它剛成為唯讀副本、畫面還沒照新的資料重畫——THEN the mobile app SHALL 不存：這個群組的名稱、成員、前成員、分類和支出的分類都和之前一樣，不寫事件，待上傳的事件和之前一樣；並跳出標題「Read-only Copy」的提示框，內容依要改的是什麼：名稱是「This group is a read-only copy. Its name can't be changed.」，成員是「This group is a read-only copy. Its members can't be changed.」，分類是「This group is a read-only copy. Its categories can't be changed.」，和存它的支出和還款時的提示框是同一種（ledger 的 LEDGER-221.1、LEDGER-376.1）。要改名稱，是在 Rename Group 存檔；要改成員，是在 Rename Member 存檔、在 Members 新增成員（「Add Back」也算），或在 Members 選「Remove from Group」把沒有手機的成員移出（groups）；要改分類，是在 Group Categories 新增、修改、封存、還原或刪除分類，或把一個分類的支出搬到另一個分類，從支出表單打開的分類畫面做這些事也算，在支出表單用「+ Add New Category」新增也算（categories、ledger）：唯讀副本的支出的 Edit Expense 打得開，按 Save 才擋下（LEDGER-221.1），它的分類清單在那之前也不能替副本加分類。這個檢查和存檔在同一個 SQLite transaction 裡，照那一刻本機資料裡的狀態，不照畫面上次讀到的，和 Use Mine 一樣（SYNC-441.1）。提示框跳出時，開著的表單——Rename Group、Rename Member、Add Member、New Category 和 Edit Category——保持開啟並保留輸入，和 Edit Expense 一樣（LEDGER-221.1）；沒有表單開著的 Members 和 Group Categories 照這時的資料重畫，只能看（groups 的 GROUPS-156.2、categories 的 CATEGORIES-60.1），Members 裡的名字欄位也收起。不是唯讀副本的群組和個人空間的分類照常存；封存和還原唯讀副本只改這支手機上的顯示，不在此限（groups 的 GROUPS-153.1）。
+IF 使用者要改一個群組的名稱、成員或分類，而存檔的那一刻這個群組已經是唯讀副本（SYNC-302.1），不論原因是不是成員、退出還是授權失效（SYNC-300.1、SYNC-301.1，sharing 的 SHARING-276.2）——例如表單是它成為唯讀副本之前打開的，或它剛成為唯讀副本、畫面還沒照新的資料重畫——THEN the mobile app SHALL 不存：這個群組的名稱、成員、前成員、分類和支出的分類都和之前一樣，不寫事件，待上傳的事件和之前一樣；並跳出標題「Read-only Copy」的提示框，內容依要改的是什麼：名稱是「This group is a read-only copy. Its name can't be changed.」，成員是「This group is a read-only copy. Its members can't be changed.」，分類是「This group is a read-only copy. Its categories can't be changed.」，和存它的支出和還款時的提示框是同一種（ledger 的 LEDGER-221.1、LEDGER-376.1）。要改名稱，是在 Rename Group 存檔；要改成員，是在 Rename Member 存檔、在 Members 的名稱欄位按 Return 新增成員（groups 的 GROUPS-29.2；在「Add Back」的提示框按「Add Back」也算），或在 Members 選「Remove from Group」把沒有手機的成員移出（groups）；要改分類，是在 Group Categories 新增、修改、封存、還原或刪除分類，或把一個分類的支出搬到另一個分類（categories），或在 New Expense 或 Edit Expense 的分類清單用「+ Add New Category」新增（ledger）：唯讀副本的支出的 Edit Expense 打得開，按 Save 才擋下（LEDGER-221.1），選著這個群組的 New Expense 也可能在它成為唯讀副本之前就開著，這兩個表單的分類清單都不能替副本加分類。這個檢查和存檔在同一個 SQLite transaction 裡，照那一刻本機資料裡的狀態，不照畫面上次讀到的，和 Use Mine 一樣（SYNC-441.1）。提示框跳出時，開著的表單——Rename Group、Rename Member、New Category 和 Edit Category——保持開啟並保留輸入，和 Edit Expense 一樣（LEDGER-221.1）；搬支出時，「Move <名稱> Expenses」的清單也保持開啟，列出的分類不變，和搬移存不進去時一樣（categories 的 CATEGORIES-41.1）。沒有表單也沒有這個清單開著的 Members 和 Group Categories 照這時的資料重畫，只能看（groups 的 GROUPS-156.2、categories 的 CATEGORIES-60.1）：Members 只列出成員，唯讀副本的 Members 沒有「Add Member」，所以名稱欄位和裡面還沒加入的名稱都不在了，它不算留著的表單。不是唯讀副本的群組和個人空間的分類照常存；封存和還原唯讀副本只改這支手機上的顯示，不在此限（groups 的 GROUPS-153.1）。
 
 #### Scenario: Rename Group 開著時成為唯讀副本
 
@@ -7568,15 +7568,20 @@ IF 使用者要改一個群組的名稱、成員或分類，而存檔的那一�
 - **WHEN** Brisbane 的 Lunch 的 Edit Expense 開著時 Brisbane 成為唯讀副本；在表單的分類清單選「+ Add New Category」，名稱填「Flights」後按 Add
 - **THEN** 跳出「Read-only Copy」和「This group is a read-only copy. Its categories can't be changed.」；New Category 仍開著，名稱是「Flights」；Brisbane 沒有分類 Flights，待上傳的事件沒有多
 
+#### Scenario: New Expense 選著的群組成為唯讀副本之後新增分類
+
+- **WHEN** New Expense 開著、群組選了 Brisbane 時 Brisbane 成為唯讀副本；在表單的分類清單選「+ Add New Category」，名稱填「Flights」後按 Add
+- **THEN** 跳出「Read-only Copy」和「This group is a read-only copy. Its categories can't be changed.」；New Category 仍開著，名稱是「Flights」；Brisbane 沒有分類 Flights，待上傳的事件沒有多
+
 #### Scenario: Members 還沒重畫時新增和移出成員
 
-- **WHEN** Brisbane 的 Members 開著，Brisbane 成為唯讀副本，Members 還沒重畫時：在名字欄位輸入「Dana」後按 Return；或輸入前成員的名字，在「Add Back」的提示框按「Add Back」；或替沒有手機的 Blake 選「Remove from Group」
-- **THEN** 三種都跳出「Read-only Copy」和「This group is a read-only copy. Its members can't be changed.」；成員和前成員都和之前一樣，待上傳的事件沒有多；之後 Members 只列出成員，沒有「Add Member」，成員列都不是按鈕
+- **WHEN** Brisbane 的 Members 開著，Brisbane 成為唯讀副本，原因是退出、授權失效或不是成員，Members 還沒重畫時：在名稱欄位輸入「Dana」後按 Return；或輸入前成員的名字，在「Add Back」的提示框按「Add Back」；或替沒有手機的 Blake 選「Remove from Group」
+- **THEN** 三種都跳出「Read-only Copy」和「This group is a read-only copy. Its members can't be changed.」；成員和前成員都和之前一樣，待上傳的事件沒有多；之後 Members 只列出成員，沒有名稱欄位和「Add Member」，成員列都不是按鈕
 
 #### Scenario: Group Categories 還沒重畫時改分類
 
-- **WHEN** Brisbane 的 Group Categories 開著，Lunch 的分類是 Food & Dining，Brisbane 成為唯讀副本，畫面還沒重畫時：新增「Flights」；或把 Other 改名為「Misc」；或封存 Food & Dining；或刪除 Other；或把 Food & Dining 的支出搬到 Shopping；或還原之前封存的 Food & Dining
-- **THEN** 每一種都跳出「Read-only Copy」和「This group is a read-only copy. Its categories can't be changed.」；Brisbane 的分類和 Lunch 的分類都和之前一樣，待上傳的事件沒有多
+- **WHEN** Brisbane 的 Group Categories 開著，Lunch 的分類是 Food & Dining，Brisbane 成為唯讀副本，原因是退出、授權失效或不是成員，畫面還沒重畫時：新增「Flights」；或把 Other 改名為「Misc」；或封存 Food & Dining；或刪除 Other；或把 Food & Dining 的支出搬到 Shopping；或還原之前封存的 Food & Dining
+- **THEN** 每一種都跳出「Read-only Copy」和「This group is a read-only copy. Its categories can't be changed.」；Brisbane 的分類和 Lunch 的分類都和之前一樣，待上傳的事件沒有多；新增和改名時 New Category 和 Edit Category 仍開著，名稱是輸入的；搬支出時「Move Food & Dining Expenses」仍開著；封存、刪除和還原之後，Group Categories 最上面是「Read-only copy. Categories are read-only.」
 
 #### Scenario: 別的群組和個人空間照常
 
