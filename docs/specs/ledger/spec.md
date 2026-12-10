@@ -3519,7 +3519,7 @@ The mobile app SHALL 讓「Split with others」、群組、付款人（不管順
 
 ### Requirement: LEDGER-60.5 有前成員時不能改金額和分攤
 
-WHILE 修改的群組支出的付款人或分攤的人裡有前成員，the mobile app SHALL 停用金額欄位、「Paid by」、付款人的金額欄位（LEDGER-249.1）、「Split between」、「Split」、百分比欄位（LEDGER-283.2）、分攤的金額欄位（LEDGER-291.1）、每個品項的「Remove item」、名稱欄位、金額欄位和「For」（LEDGER-300.1、LEDGER-301.1）、「Add Item」、Left over 那一列（LEDGER-293.2）、「Between」（LEDGER-294.1）和 Left over 的百分比欄位（LEDGER-295.1），在金額欄位下面顯示「Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved.」，按 Save 時付款、分攤和存著的分法都不變；標題、分類、日期和備註照常可以改。
+WHILE 修改的群組支出的付款人或分攤的人裡有前成員，the mobile app SHALL 停用金額欄位、「Paid by」、付款人的金額欄位（LEDGER-249.1）、「Split between」、「Split」、百分比欄位（LEDGER-283.2）、分攤的金額欄位（LEDGER-291.1）、每個品項的「Remove item」、名稱欄位、金額欄位和「For」（LEDGER-300.1、LEDGER-301.1）、「Add Item」、Left over 那一列（LEDGER-293.2）、「Between」（LEDGER-294.1）和 Left over 的百分比欄位（LEDGER-295.1），在金額欄位下面顯示「Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved.」，按 Save 時付款、分攤和存著的分法都不變；標題、分類、日期和備註照常可以改。付款人或分攤的人裡有不是成員的 ID 時照 LEDGER-411.1；Edit Expense 開著時才被移出群組的成員照 LEDGER-412.1。
 
 #### Scenario: 分攤的人被移出
 
@@ -3570,6 +3570,83 @@ WHILE 修改的群組支出的付款人或分攤的人裡有前成員，the mobi
 
 - **WHEN** 共同帳本的 Dinner 套用了別支手機把付款改成依序是 Casey 的 10001 和 Blake 的 0、分攤改成依序是 Taylor 和 Casey 的事件，把 Blake 移出 Brisbane 之後，打開它的 Edit Expense，金額改成「90」後按 Save
 - **THEN** 打開時是「Paid by, Casey」和「Split between, Everyone」；金額欄位、「Paid by」、「Split between」和「Split」都可以操作，沒有這句話：Blake 不是付款人（LEDGER-55.5），也不分攤；存好之後金額是 9000，付款只有 Casey 的 9000，分攤依序是 Taylor 4500、Casey 4500（LEDGER-56.8）
+
+### Requirement: LEDGER-410.1 付款人或分攤的人不是成員時顯示他的 ID
+
+WHILE 一筆群組支出的付款或分攤記在既不是它的群組的成員、也不是前成員的成員 ID 下——共同帳本收到的支出可以這樣（ADR-0021），例如他的紀錄的單位還沒到齊（sync 的 SYNC-36.4）——the mobile app SHALL 在每個顯示他的名稱的地方顯示那個成員 ID，和還款的一樣（LEDGER-389.1）：群組的畫面上卡片的「Paid by <ID>」和卡片的無障礙名稱（groups 的 GROUPS-61.7）、明細和唯讀明細的「PAID BY」、「SPLIT」和「HOW IT WAS SPLIT」區塊（LEDGER-66.6、LEDGER-242.2）、標記的區塊（LEDGER-152.4、LEDGER-157.1）、Changes Not Applied 的區塊（LEDGER-230.5）、Filters 的 Paid by 的選項（LEDGER-130.1），以及這筆支出的 Edit Expense（LEDGER-411.1）；他不是你，所以不寫成「You」，也不加「 (You)」。付款人和分攤的人數照樣算他。這筆支出照樣算進卡片金額、清單上方的總額、你的淨額和 Balances，Balances 替這個 ID 列一列（groups 的 GROUPS-204.1）。New Expense 的 Who Paid? 和 Split Between 只列成員（LEDGER-48.3、LEDGER-49.2），New Repayment 的 From 和 To 也不因為支出列出這樣的 ID（LEDGER-341.2）。他之後成為這個群組的成員或前成員時——他的事件比這筆支出的晚到——不必重新打開畫面，就顯示他的名稱。
+
+#### Scenario: 卡片和明細
+
+- **WHEN** 名字是「Taylor」，今天是 `2026-10-30`，共同帳本 Brisbane 套用一筆今天的支出 Lunch：3000 USD，分類是 Food & Dining，付款的人是 `c0000000-0000-4000-8000-0000000000c9`，分攤的人依序是 Taylor 的 1500 和那個 ID 的 1500，Brisbane 沒有這個 ID 的成員或前成員
+- **THEN** Brisbane 的畫面上 Lunch 的卡片依序是「Lunch」、「$30.00」、「Food & Dining」和「Paid by c0000000-0000-4000-8000-0000000000c9」，無障礙名稱是「Lunch, $30.00, Food & Dining, Paid by c0000000-0000-4000-8000-0000000000c9, Oct 30, 2026」；它的明細上「PAID BY」下面是那個 ID 和「$30.00」，「SPLIT」下面依序是「Taylor (You)」「$15.00」和那個 ID「$15.00」，「Your share」是「$15.00」
+
+#### Scenario: Filters
+
+- **WHEN** 打開 Brisbane 的畫面的 Filters
+- **THEN** Paid by 的選項裡有那個 ID
+
+#### Scenario: New Expense 和 New Repayment
+
+- **WHEN** 打開 New Expense 選 Brisbane，或打開 Brisbane 的 New Repayment
+- **THEN** Who Paid? 和 Split Between，From 和 To，都只有 Taylor、Casey 和 Blake，沒有那個 ID
+
+#### Scenario: 他的事件比較晚到
+
+- **WHEN** Lunch 的明細開著，套用讓那個 ID 成為 Brisbane 的成員「Dana」的事件
+- **THEN** 不必重新打開，明細的「PAID BY」下面是「Dana」，回到 Brisbane 的畫面，卡片是「Paid by Dana」
+
+### Requirement: LEDGER-411.1 有不是成員的 ID 時也不能改金額和分攤
+
+WHILE 修改的群組支出的付款人或分攤的人裡有既不是它的群組的成員、也不是前成員的成員 ID（LEDGER-410.1），the mobile app SHALL 和有前成員時一樣處理（LEDGER-60.5）：停用 LEDGER-60.5 列的每一個欄位和按鈕，在金額欄位下面顯示同一句話，按 Save 時付款、分攤和存著的分法都不變，共同帳本的支出寫出的事件不帶金額那一組（sync 的 SYNC-23.5）；標題、分類、日期和備註照常可以改。存著的付款裡金額是 0 的那一筆不讓那個 ID 成為付款人（LEDGER-55.5）。「Paid by, 」後面和付款人的金額欄位的名稱裡，他的名稱是那個 ID；「Split between, 」後面的人數算他，不是「Everyone」。他成為這個群組的成員之後打開的 Edit Expense 不再因為他停用這些欄位，也沒有這句話。
+
+#### Scenario: 付款的人不是成員
+
+- **WHEN** 打開 LEDGER-410.1 的 Lunch 的 Edit Expense
+- **THEN** 依序是「Group, Brisbane」、「Paid by, c0000000-0000-4000-8000-0000000000c9」、「Split between, 2 people」和「Split, Equally」；金額欄位、「Paid by」、「Split between」和「Split」都停用，金額欄位下面是「Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved.」
+
+#### Scenario: 改其他欄位
+
+- **WHEN** 把標題改成「Brunch」後按 Save
+- **THEN** 表單關閉，標題是「Brunch」；存著的付款仍是那個 ID 的 3000，分攤仍依序是 Taylor 的 1500 和那個 ID 的 1500；寫出的事件只帶標題
+
+#### Scenario: 他成為成員之後
+
+- **WHEN** 套用讓那個 ID 成為 Brisbane 的成員「Dana」的事件之後，打開 Lunch 的 Edit Expense
+- **THEN** 是「Paid by, Dana」和「Split between, 2 people」，金額欄位、「Paid by」、「Split between」和「Split」都可以操作，沒有這句話
+
+### Requirement: LEDGER-412.1 支出表單開著時成員被別支手機移出群組
+
+WHILE New Expense 或 Edit Expense 開著並選了群組，the mobile app SHALL 不因為套用的事件（sync 的 SYNC-36.4）把表單上選的群組的一位成員移出群組而改變表單，和還款的表單一樣（LEDGER-390.1）：到表單關閉、或使用者在 Select Group 選了別的群組（LEDGER-50.5）為止，他在這個表單上仍算這個群組的成員。他是付款人或分攤的人時仍然是，他的付款人的金額欄位（LEDGER-249.1）、百分比欄位（LEDGER-283.2）和分攤的金額欄位（LEDGER-291.1）裡的文字、給他的品項（LEDGER-301.1）、他分不分 Left over 和他的 Left over 的百分比（LEDGER-294.1、LEDGER-295.1）都不變，表單上其他的內容也不因此改變：「Paid by, 」後面仍有他的名稱，分攤的人原本是「Everyone」的仍是「Everyone」，每位算出來的金額不變；Who Paid?、Split Between、Who Shares It? 和 Shared Between 照樣在原來的位置列出他，選著的仍選著，所以使用者可以把他拿掉，拿掉之後清單仍列出他，還能再選。表單重新讀本機資料之後也一樣，例如從表單打開的分類清單關閉之後。Edit Expense 不因為他停用金額和分攤的欄位：LEDGER-60.5 看的是打開表單時這筆支出裡的前成員。WHEN 使用者接著按 Add 或 Save，the mobile app SHALL 存下表單上的值並關閉表單，不跳出提示框，和他沒有被移出時一樣（LEDGER-54.3、LEDGER-56.8）：他仍是付款人或分攤的人時，他的付款和分攤照樣記在他的成員 ID 下，存下的分法照樣帶著他，共同帳本的事件也照樣帶著他的成員 ID，別支手機套用之後存著同樣的付款和分攤。存好之後他是這筆支出裡的前成員：卡片和明細用他存著的名稱（groups 的 GROUPS-61.7、LEDGER-66.6），Balances 把他列在前成員裡（GROUPS-71.3），之後打開這筆支出的 Edit Expense 照 LEDGER-60.5。使用者在 Select Group 選了別的群組之後再選回這個群組時，付款人、分攤的人和清單都照那時候這個群組的成員（LEDGER-50.5），不再有他。
+
+#### Scenario: New Expense 開著時付款人被移出
+
+- **WHEN** 名字是「Taylor」，共同帳本 Brisbane 有 Taylor、Casey 和 Blake；打開 New Expense，標題「Lunch」，金額「100.00」，選 Brisbane，付款人依序選 Taylor 和 Blake，「Blake paid」輸入「60」；套用別支手機把 Blake 移出群組的事件
+- **THEN** 表單仍是「Paid by, Taylor (You) and Blake」和「Split between, Everyone」，「Blake paid」仍是「60」；Who Paid? 由上而下仍是「Taylor (You)」、「Casey」和「Blake」，Taylor 和 Blake 標示為已選取
+
+#### Scenario: 按 Add
+
+- **WHEN** 接著按 Add
+- **THEN** 表單關閉，沒有提示框；存下的 Lunch 的付款依序是 Taylor 的 4000 和 Blake 的 6000，分攤依序是 Taylor 的 3334、Casey 的 3333 和 Blake 的 3333，都記在他們的成員 ID 下，寫出的事件的金額那一組也是；Brisbane 的畫面上它的卡片是「Paid by You and Blake」
+
+#### Scenario: 表單重新讀過，照百分比分
+
+- **WHEN** New Expense 選了 Brisbane，金額「100.00」，分法是 By percentage，Taylor「20」、Casey「30」、Blake「50」；套用把 Blake 移出群組的事件；從表單打開分類清單再關閉；按 Add
+- **THEN** 關閉分類清單之後，「Blake percentage」仍是「50」，仍是「Split between, Everyone」，Split Between 仍列出 Blake，標示為已選取；存下的分攤依序是 Taylor 的 2000、Casey 的 3000 和 Blake 的 5000，分法是 By percentage
+
+#### Scenario: 把他拿掉
+
+- **WHEN** New Expense 選了 Brisbane，金額「100.00」，付款人是 Taylor 和 Blake；套用把 Blake 移出群組的事件；在 Who Paid? 按 Blake，在 Split Between 按 Blake，按 Add
+- **THEN** 按了之後 Who Paid? 仍列出 Blake，沒有標示為已選取，表單是「Paid by, Taylor (You)」和「Split between, 2 people」；存下的付款只有 Taylor 的 10000，分攤依序是 Taylor 的 5000 和 Casey 的 5000
+
+#### Scenario: Edit Expense 開著時分攤的人被移出
+
+- **WHEN** Brisbane 有 Casey 付、依序分給 Blake、Taylor 和 Casey 的 100.01 USD 的 Dinner，它的 Edit Expense 開著；套用把 Blake 移出群組的事件；從表單打開分類清單再關閉；把金額改成「90」，按 Save
+- **THEN** 金額欄位、「Paid by」、「Split between」和「Split」都可以操作，沒有 LEDGER-60.5 的那句話；存好之後金額是 9000，分攤依序是 Blake 的 3000、Taylor 的 3000 和 Casey 的 3000，寫出的事件的金額那一組帶著 Blake 的成員 ID；再打開它的 Edit Expense 時，這些欄位停用，有那句話
+
+#### Scenario: 換了群組再換回來
+
+- **WHEN** New Expense 選了 Brisbane；套用把 Blake 移出群組的事件；在 Select Group 選 Tokyo，再選 Brisbane
+- **THEN** Who Paid? 只有「Taylor (You)」和「Casey」，是「Split between, Everyone」，分攤的人是 Taylor 和 Casey
 
 ### Requirement: LEDGER-61.1 修改封存群組的支出時擋下
 
