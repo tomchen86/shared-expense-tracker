@@ -1026,9 +1026,9 @@ The domain package SHALL 提供一份常見商家的清單，每個商家有一�
 - **WHEN** 數清單上的商家
 - **THEN** 有 30 個：Food & Dining 9 個、Transportation 3 個、Shopping 8 個、Entertainment 7 個、Travel 3 個
 
-### Requirement: CATEGORIES-62.1 標題對到商家
+### Requirement: CATEGORIES-62.2 標題對到商家
 
-WHEN 拿一個支出的標題來查商家，the domain package SHALL 先把標題和別名都做 Unicode 的 NFKC 正規化、轉成小寫、把彎的撇號「’」換成「'」，再找出現在標題裡的別名（CATEGORIES-61.1）：別名的第一個字元是 ASCII 的英文字母或數字時，標題裡緊接在它前面的字元不能是 ASCII 的英文字母或數字，別名的最後一個字元是 ASCII 的英文字母或數字時，緊接在它後面的字元也不能是；其他情況出現在標題的任何位置都算；有幾個別名對到時取最長的，一樣長時取在標題裡最前面的，回答這個別名的商家的預設分類的名稱，沒有別名對到時回答沒有。
+WHEN 拿一個支出的標題來查商家，the domain package SHALL 先把標題和別名都做 Unicode 的 NFKC 正規化、轉成小寫、把彎的撇號「’」換成「'」，再找出現在標題裡的別名（CATEGORIES-61.1）：別名的第一個字元是 ASCII 的英文字母或數字時，標題裡緊接在它前面的字元不能是 ASCII 的英文字母或數字，別名的最後一個字元是 ASCII 的英文字母或數字時，緊接在它後面的字元也不能是；別名的第一個字元是 ASCII 的數字時，緊接在它前面的也不能是前面接著 ASCII 數字的連字號「-」，別名的最後一個字元是 ASCII 的數字時，緊接在它後面的也不能是後面接著 ASCII 數字的連字號；「滴滴」和「亞馬遜」緊接在前面和後面的字元都不能是漢字（Unicode 的 Han 文字）；其他情況出現在標題的任何位置都算；有幾個別名對到時取最長的，長度是別名的字元數，但一個漢字算兩個，一樣長時取在標題裡最前面的，回答這個別名的商家的預設分類的名稱，沒有別名對到時回答沒有。
 
 #### Scenario: 大小寫和前後的字
 
@@ -1065,6 +1065,16 @@ WHEN 拿一個支出的標題來查商家，the domain package SHALL 先把標�
 - **WHEN** 標題是「星巴克」、「早上的星巴克咖啡」、「在好市多買牛奶」
 - **THEN** 分別回答 Food & Dining、Food & Dining、Shopping
 
+#### Scenario: 滴滴和亞馬遜不接著漢字
+
+- **WHEN** 標題是「滴滴」、「滴滴 去機場」、「亞馬遜」、「亞馬遜Prime」、「點點滴滴」、「滴滴答答」、「搭滴滴」、「亞馬遜雨林」、「在亞馬遜買書」
+- **THEN** 前四個分別回答 Transportation、Transportation、Shopping、Shopping，後五個都回答沒有
+
+#### Scenario: 日期裡的 7-11
+
+- **WHEN** 標題是「7-11-2026」、「2026-7-11」、「2026-07-11」、「７－１１－２０２６」、「7-11 2026」、「7-11-ATM」
+- **THEN** 前四個都回答沒有，後兩個都回答 Food & Dining
+
 #### Scenario: 別名尾端不是字母或數字
 
 - **WHEN** 標題是「Disney+」、「Disney+annual」、「Disney」
@@ -1074,6 +1084,11 @@ WHEN 拿一個支出的標題來查商家，the domain package SHALL 先把標�
 
 - **WHEN** 標題是「Uber Eats」、「UberEats order」、「Uber to Starbucks」
 - **THEN** 分別回答 Food & Dining、Food & Dining、Food & Dining
+
+#### Scenario: 一個漢字算兩個
+
+- **WHEN** 標題是「麥當勞 Uber」、「Uber 麥當勞」、「宜家 Uber」、「Uber 宜家」、「麥當勞 Spotify」
+- **THEN** 分別回答 Food & Dining、Food & Dining、Shopping、Transportation、Entertainment
 
 #### Scenario: 一樣長時取最前面的
 
@@ -1085,9 +1100,9 @@ WHEN 拿一個支出的標題來查商家，the domain package SHALL 先把標�
 - **WHEN** 標題是空的、只有空白、「Coffee run」、「Booking」、「Burger」
 - **THEN** 都回答沒有
 
-### Requirement: CATEGORIES-63.2 分類的 emoji
+### Requirement: CATEGORIES-63.3 分類的 emoji
 
-The mobile app SHALL 依分類現在的名稱決定它的 emoji，不存起來也不同步，iOS 和 Android 一樣：不分大小寫，由上而下取下面第一列有關鍵字對到的，都對不到時是 🏷️；英文關鍵字要出現在名稱裡一個字的開頭，也就是緊接在它前面的字元不是英文字母，中文關鍵字出現在名稱的任何位置都算，標了「整個字」的英文關鍵字後面緊接的字元也不能是英文字母；emoji 照下面寫的字元顯示，包括寫在裡面的 U+FE0F，依序是：☕️：coffee、cafe、café、咖啡；🛒：grocer、supermarket、買菜、超市、菜市；🍽️：food、dining、restaurant、meal、lunch、dinner、breakfast、餐、食、飯；⛽️：fuel、petrol、parking、加油、停車；🚗：transport、taxi、uber、commute、整個字的 car 和 cars、交通、捷運、計程車、公車、高鐵；✈️：travel、trip、flight、hotel、vacation、holiday、旅、機票、住宿；🏠：rent、home、house、房、家；⚡️：bill、utilit、electric、internet、帳單、水電、電費、網路；🛍️：shop、cloth、購物、衣；🎟️：entertain、movie、cinema、game、music、娛樂、電影、遊戲；💊：health、medic、doctor、pharmac、醫、藥、健康；🏃：sport、gym、fitness、運動、健身；🎁：gift、present、禮；🐾：整個字的 pet、pets、dog、dogs、cat、cats，和寵物；📚：educat、school、book、course、tuition、學、書。
+The mobile app SHALL 依分類現在的名稱決定它的 emoji，不存起來也不同步，iOS 和 Android 一樣：不分大小寫，由上而下取下面第一列有關鍵字對到的，但只有一個字的中文關鍵字只在其他關鍵字都對不到時才算，這時也由上而下取第一列對到的，都對不到時是 🏷️；英文關鍵字要出現在名稱裡一個字的開頭，也就是緊接在它前面的字元不是英文字母，標了「整個字」的英文關鍵字後面緊接的字元也不能是英文字母；中文關鍵字出現在名稱的任何位置都算，只有「家」緊接在前面的字元不能是漢字（Unicode 的 Han 文字）；emoji 照下面寫的字元顯示，包括寫在裡面的 U+FE0F，依序是：☕️：coffee、cafe、café、咖啡；🛒：grocer、supermarket、買菜、超市、菜市；🍽️：food、dining、restaurant、meal、lunch、dinner、breakfast、餐、食、飯；⛽️：fuel、petrol、parking、加油、停車；🚗：transport、taxi、uber、commute、整個字的 car 和 cars、交通、捷運、計程車、公車、高鐵；✈️：travel、trip、flight、hotel、vacation、holiday、旅、機票、住宿、飯店；🏠：rent、整個字的 home 和 homes、house、房、家；⚡️：整個字的 bill 和 bills、utilit、electric、internet、帳單、水電、電費、網路；🛍️：shop、cloth、購物、衣；🎟️：entertain、movie、cinema、game、music、娛樂、電影、遊戲；💊：health、medic、doctor、pharmac、醫、藥、健康；🏃：sport、gym、fitness、運動、健身；🎁：gift、present、禮；🐾：整個字的 pet、pets、dog、dogs、cat、cats，和寵物；📚：educat、school、book、course、tuition、學、書。
 
 #### Scenario: 預設分類
 
@@ -1113,6 +1128,21 @@ The mobile app SHALL 依分類現在的名稱決定它的 emoji，不存起來�
 
 - **WHEN** 分類的名稱是「Coffee shop」、「Pet food」
 - **THEN** emoji 分別是 ☕️、🍽️
+
+#### Scenario: 一個字的中文關鍵字
+
+- **WHEN** 分類的名稱是「健身房」、「飯店」、「午飯」、「書房」
+- **THEN** emoji 分別是 🏃、✈️、🍽️、🏠
+
+#### Scenario: 接在漢字後面的「家」
+
+- **WHEN** 分類的名稱是「大家」、「國家公園」、「搬家」、「家」、「家用」、「My 家」
+- **THEN** emoji 分別是 🏷️、🏷️、🏷️、🏠、🏠、🏠
+
+#### Scenario: 整個字的 home 和 bill
+
+- **WHEN** 分類的名稱是「Homework」、「Billiards」、「Homeware」、「Home」、「Homes」、「Bills」、「Phone bill」
+- **THEN** emoji 分別是 🏷️、🏷️、🏷️、🏠、🏠、⚡️、⚡️
 
 #### Scenario: 對不到
 

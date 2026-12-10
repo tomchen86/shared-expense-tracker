@@ -1229,7 +1229,7 @@ async function addExpenseOfEach(names: string[]) {
   for (const name of names) await addExpense({ title: name, category: name });
 }
 
-test('[CATEGORIES-63.2] draws the emoji of each default category on its card', async () => {
+test('[CATEGORIES-63.3] draws the emoji of each default category on its card', async () => {
   await startExpenses();
 
   await addExpenseOfEach(DEFAULT_CATEGORY_EMOJI.map(([name]) => name));
@@ -1272,8 +1272,40 @@ test.each([
       ['Misc', '🏷️'],
     ],
   ],
+  [
+    'a keyword of one Chinese character only when no other keyword matches, then by the first row',
+    [
+      ['健身房', '🏃'],
+      ['飯店', '✈️'],
+      ['午飯', '🍽️'],
+      ['書房', '🏠'],
+    ],
+  ],
+  [
+    '家 only where no Han character comes right before it',
+    [
+      ['大家', '🏷️'],
+      ['國家公園', '🏷️'],
+      ['搬家', '🏷️'],
+      ['家', '🏠'],
+      ['家用', '🏠'],
+      ['My 家', '🏠'],
+    ],
+  ],
+  [
+    'home, homes, bill and bills only as whole words',
+    [
+      ['Homework', '🏷️'],
+      ['Billiards', '🏷️'],
+      ['Homeware', '🏷️'],
+      ['Home', '🏠'],
+      ['Homes', '🏠'],
+      ['Bills', '⚡️'],
+      ['Phone bill', '⚡️'],
+    ],
+  ],
 ] as [string, [string, string][]][])(
-  '[CATEGORIES-63.2] picks the emoji by the name: %s',
+  '[CATEGORIES-63.3] picks the emoji by the name: %s',
   async (_rule, categories) => {
     await startExpenses();
     for (const [name] of categories) await addCategory(name);
@@ -1286,7 +1318,7 @@ test.each([
   },
 );
 
-test('[CATEGORIES-63.2] changes the emoji when the category is renamed', async () => {
+test('[CATEGORIES-63.3] changes the emoji when the category is renamed', async () => {
   await startExpenses();
   await addExpense({ category: 'Shopping' });
   expect(emojiOn('Coffee run')).toEqual(['🛍️']);

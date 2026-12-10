@@ -76,7 +76,7 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 | `GlassSurface` | 系統 | 未定 | SHELL-36.1 |
 | `FadeText` | 自己畫 | 沒有：原廠顯示「…」 | SHELL-68.1 |
 | `CategoryChart` | 自己畫 | 未定 | |
-| `CategoryEmoji` | 系統的 emoji 字 | 未定 | LEDGER-33.5、CATEGORIES-63.2 |
+| `CategoryEmoji` | 系統的 emoji 字 | 未定 | LEDGER-33.5、CATEGORIES-63.3 |
 | `QrCode` | 自己畫 | 未定 | |
 
 ## 因為需求而和原廠不同的地方
