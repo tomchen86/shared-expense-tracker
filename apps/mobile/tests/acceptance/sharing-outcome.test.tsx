@@ -37,6 +37,7 @@ import { linesIn } from './ledger-expense-list-app';
 import {
   archiveGroup,
   chooseGroup,
+  deleteFromGroup,
   groupLines,
   listOptions,
   openRow,
@@ -2458,6 +2459,100 @@ describe('LEDGER-393.1', () => {
     await tapTab('Groups');
     await showGroup('Brisbane');
     await waitFor(() => expect(order()).toEqual(['Taxi', PAID, 'Dinner']));
+  });
+
+  test("[LEDGER-393.1] counts an expense that was in the copy's trash when the repayment was saved: the repayment stays right after it when the snapshot holds it out of the trash", async () => {
+    const before = [
+      storeDinner('Breakfast', BREAKFAST_ID),
+      storeDinner('Dinner'),
+    ];
+    await waiting();
+    memberApproves({ expenses: before });
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    // With no network: Dinner goes to the trash, which the group never hears of, and then the repayment.
+    goOffline();
+    await tapTab('Groups');
+    await showGroup('Brisbane');
+    await deleteFromGroup('Brisbane', 'Dinner');
+    await danaRepaysTaylor();
+    await showGroup('Brisbane');
+    await waitFor(() => expect(order()).toEqual([PAID, 'Breakfast']));
+    await goBackFrom('Brisbane');
+    goOnline();
+    await removedAndAsksAgain();
+    const shown = alertsShown().length;
+    await pressInJoin(SEND);
+    // The delete was never sent and goes with the copy; the repayment stays (SHARING-226.4).
+    expect(alertsShown().slice(shown)).toEqual([
+      [REPLACE_THIS_COPY, replaceThisCopy(1)],
+    ]);
+    await pressAlertButton(SEND);
+    await waitFor(() => expect(joinLines()).toContain(WAITING));
+    await closeJoin();
+
+    memberApproves({ expenses: [...before, storeDinner('Taxi', TAXI_ID)] });
+    await comesBack();
+
+    await waitFor(async () =>
+      expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined(),
+    );
+    await tapTab('Groups');
+    await showGroup('Brisbane');
+    // Not below Dinner, right after Breakfast, as with only the expenses out of the trash.
+    await waitFor(() =>
+      expect(order()).toEqual(['Taxi', PAID, 'Dinner', 'Breakfast']),
+    );
+  });
+
+  test("[LEDGER-354.4] gives a repayment the snapshot's place within its day when the phone's own copy held one with the same ID, saved before every expense", async () => {
+    const SNAPSHOTS = 'b0000000-0000-4000-8000-0000000000b7';
+    const { own } = await ownCopyAsks(async (id) => {
+      // The copy has no expense: its repayment is saved before all of them, under the snapshot's ID.
+      await pushNewRepayment(id);
+      await expectRepaymentForm();
+      await fillRepayment({ to: 'Casey', amount: '20', date: DAY });
+      await pressInRepayment('Add');
+      await expectRepaymentFormClosed();
+      await appDatabase().run('UPDATE repayments SET id = ?', [SNAPSHOTS]);
+    });
+
+    memberApproves({
+      groupId: own,
+      expenses: [storeDinner('Dinner'), storeDinner('Taxi', TAXI_ID)],
+      // Its record is created after both expenses' (sharing-outcome-app).
+      repayments: [
+        {
+          id: SNAPSHOTS,
+          units: {
+            date: DAY,
+            money: {
+              amountMinor: 1000,
+              currency: 'USD',
+              payer: CASEY_ID,
+              receiver: TAYLOR_ID,
+            },
+            trashed: false,
+          },
+        },
+      ],
+    });
+    await comesBack();
+
+    await waitFor(() => expect(rowsWith(CODE_A, S)).toEqual([]));
+    expect(await listRepayments(appDatabase(), own)).toEqual([
+      expect.objectContaining({ id: SNAPSHOTS, amountMinor: 1000 }),
+    ]);
+    await tapTab('Groups');
+    await showGroup('Brisbane');
+    // Not below the expenses, where the copy's repayment was saved.
+    await waitFor(() =>
+      expect(orderOf(groupLines('Brisbane'), ['Dinner', 'Taxi'])).toEqual([
+        'Casey paid Taylor',
+        'Taxi',
+        'Dinner',
+      ]),
+    );
   });
 
   test('[LEDGER-393.1] keeps an expense of the copy that was saved after a kept repayment, and that the snapshot holds too, above the repayment', async () => {

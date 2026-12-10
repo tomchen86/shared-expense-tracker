@@ -338,7 +338,7 @@ test('[SYNC-23.5] writes no store when a save leaves the store as it was, also w
   });
 });
 
-test('[SYNC-23.5] [SYNC-390.2] leaves the store another phone chose while the form was open when the save changes only the title', async () => {
+test('[SYNC-23.5] [SYNC-390.3] leaves the store another phone chose while the form was open when the save changes only the title', async () => {
   await startShared();
   await addDinnerAt(undefined);
   const dinner = await expenseTitled('Dinner');

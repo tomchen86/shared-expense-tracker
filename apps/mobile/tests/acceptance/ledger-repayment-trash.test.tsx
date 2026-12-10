@@ -855,6 +855,23 @@ test('[LEDGER-382.1] says Unable to Update Trash and keeps the notice when an Un
   expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]);
 });
 
+test('[LEDGER-382.1] [LEDGER-391.2] restores the repayment when Undo is pressed again after an Undo that could not be saved, once writes work', async () => {
+  await startWithDeleted();
+  await waitFor(() => expect(undoButton(NOTICE_OF)).not.toBeNull());
+  failWrites();
+  await pressUndo(NOTICE_OF);
+  await waitFor(() => expect(alerts.shown()).toEqual([TRASH_FAILED]));
+  allowWrites();
+
+  // The first press is over; this one is a new Undo.
+  await pressUndo(NOTICE_OF);
+
+  await waitFor(() => expect(noticeShown()).toBe(false));
+  expect(alerts.shown()).toEqual([TRASH_FAILED]);
+  await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([ROW]));
+  expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]);
+});
+
 test('[LEDGER-382.1] says Unable to Update Trash and keeps the read-only details open when a Restore cannot be saved', async () => {
   await startWithDeleted();
   await showDeletedExpenses('Brisbane');

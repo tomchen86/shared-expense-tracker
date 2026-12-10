@@ -232,7 +232,7 @@ export type UnitBaseline<Values = Record<string, unknown>> = {
 
 /**
  * An expense's units as its stored row holds them: the six without the store, which goes on
- * its own (SYNC-23.5, SYNC-390.2), the money carrying `split`, which stands for the way the
+ * its own (SYNC-23.5, SYNC-390.3), the money carrying `split`, which stands for the way the
  * expense has (SYNC-391.2), or none.
  */
 export function storedExpenseUnits(

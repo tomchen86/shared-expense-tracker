@@ -4,7 +4,7 @@
 
 記帳：金額規則（每個幣別的小數位數、金額文字怎麼解析和轉回文字、金額上限、平均分攤、照百分比分攤、照比例分攤和支出日期），以及手機 app 上新增和修改支出的支出表單、和群組分攤、存著的支出、Expenses 分頁的支出清單和支出的明細。金額規則放在 `packages/domain`，每個客戶端都照同一套套用（ADR-0002、ADR-0004）；手機 app 把支出存在本機資料裡（ADR-0006）。支出表單是新增支出的 New Expense 和修改支出的 Edit Expense。個人支出是屬於本機身分的個人空間、付款和分攤都是個人 participant 的支出（SHELL-2.1）。群組支出是屬於一個群組的空間的支出，付款和分攤都記在這個群組的成員的成員 ID 下；成員、你的成員、前成員和成員現在的名稱見 groups。你的 participant 是個人 participant，以及每個群組裡你的成員；一筆支出裡你付的，是它的付款裡你的 participant 的金額總和，你的份額是它的分攤裡你的 participant 的金額總和。和你有關的群組支出，是付款或分攤裡有你的 participant 的群組支出，分攤的金額是 0 也算。表單的空間在「Split with others」開著並選了群組時是那個群組，其他時候是個人空間；分攤的欄位是「Split with others」、群組、付款人、每位付款人付的金額（LEDGER-250.1）、分攤的人、分法、每位分攤的人的百分比（LEDGER-283.2），分法是 By amount 時每位分攤的人的分攤的金額（LEDGER-291.1），分法是 By item 時的品項和每個品項給誰（LEDGER-300.1、LEDGER-301.1），以及這兩種分法下 Left over 的分法（LEDGER-293.2）、誰分 Left over（LEDGER-294.1）和每位分攤的人的 Left over 的百分比（LEDGER-295.1）；分法是分攤的人怎麼分這筆金額，是 Equally、By percentage、By amount 或 By item（LEDGER-282.3）；分攤的金額是 By amount 時一位分攤的人自己先負擔的金額；品項是 By item 時的一列，有名稱、金額和它給的人，由它給的人平分，品項的編號（「Item 1」）是它在清單裡是第幾個，只是顯示，不存；指定的金額是 By amount 時每位的分攤的金額、By item 時每個品項的金額，Left over 是表單的金額減掉指定的金額之後剩下的金額，一筆群組支出存著的分法見 LEDGER-287.4，這份規格說的分法都是這一個；共同帳本的事件在金額那一組裡帶著的分法（sync 的 SYNC-381.1），這裡都寫成「金額那一組帶著的分法」：手機 app 把共同帳本支出的分法寫成它（SYNC-435.1），那筆支出在每支手機上的分法就是它的金額那一組給的（SYNC-391.2、LEDGER-288.3）；表單的清單是分類清單、Select Group、Who Paid?、Split Between、選分法的 Split 清單、選 Left over 的分法的 Left Over 清單、選誰分 Left over 的 Shared Between 和選一個品項給誰的 Who Shares It?：iOS 上是系統選單（LEDGER-100.3、LEDGER-297.1、LEDGER-304.1），Android 上是 sheet（LEDGER-101.3、LEDGER-298.1、LEDGER-305.1）；關閉清單是離開清單回到表單，那一下不選也不拿掉任何一項，iOS 上是按 sheet 裡選單外面的地方，Android 上是按 Cancel 或 Done，或按返回鍵。分攤的順序是分攤的人被選的先後（LEDGER-49.2），剛選了群組時是 Members 的順序（LEDGER-50.5），存下之後是存著的順序（LEDGER-58.1）。手機地區的幣別是手機第一個偏好的語言和地區所用的幣別。表單的幣別在 New Expense 是新支出的幣別（LEDGER-15.1），在 Edit Expense 是打開表單時這筆支出的幣別（LEDGER-16.1）；金額欄位的文字經 LEDGER-19.1 轉換後，依 LEDGER-2.1 到 LEDGER-4.1 能換成表單幣別的最小單位，就是合法的金額。表單有變更，是指金額、標題、分類、日期、備註或分攤的欄位（LEDGER-59.5）有任何一欄和打開表單時不同；比較金額、標題和備註時不管頭尾空白。裝置所在的時區是 JavaScript 執行環境回報的時區，今天是裝置所在時區的今天（LEDGER-8.1）。支出清單是 Expenses 分頁的根畫面，上方是期間列（LEDGER-108.2）和清單上方的總額（LEDGER-35.6），下面是期間裡的支出的卡片；明細是點卡片後推入、顯示一筆支出的畫面。期間是支出清單或群組的畫面現在顯示的那一段日期：某個月、某一年、最近三個月、自訂範圍或全部期間（LEDGER-107.2），兩個畫面各有自己的期間；這個月是今天所在的月份，上個月是它的前一個月，今年是今天所在的年份；期間的名稱是期間列上顯示的名稱（LEDGER-108.2）。一個畫面可列的支出，是不看期間時它會列出的支出：支出清單是不在垃圾桶裡的個人支出和不在垃圾桶裡、和你有關的群組支出，群組的畫面是這個群組不在垃圾桶裡的支出。清單上方的總額是期間列下面的那一行，支出清單的見 LEDGER-35.6，群組的畫面的見 GROUPS-68.9。Filters 是從支出清單或群組的畫面打開、設定那個畫面顯示哪些支出的畫面（LEDGER-109.2）。篩選是支出清單或群組的畫面上，期間和搜尋以外用來縮小卡片的條件：Category、Ledger（支出清單）或 Paid by（群組的畫面）、支出清單的 Paid by Me、Amount 和 Currency（LEDGER-129.1），兩個畫面各有自己的篩選；一個條件有選擇、開關開著或有數字時是開著的，有篩選是指至少一個條件開著，一筆支出通過篩選是指它符合每一個開著的條件；期間和排序都不算篩選。帳本是個人空間或一個群組。膠囊列是有篩選時卡片上方的那一列條件（LEDGER-133.2）。存起來的篩選是使用者取了名稱存下來的一組條件（LEDGER-143.3），支出清單和每個群組的畫面各有自己的。手機的語言不影響 app 顯示的金額和日期：手機地區的貨幣格式，是英文加手機的地區用來顯示一個幣別的金額的格式，手機回報不出地區或平台沒有這個地區的英文格式時只用英文；手機的地區是手機設定的地區，不是語言標籤裡的地區；手機地區的日期格式見 LEDGER-30.2。刪除支出是把它移到垃圾桶：本機資料把它標成在垃圾桶裡，它的其他資料都不變，所以垃圾桶裡的支出仍是存著的支出，仍算使用它的分類（CATEGORIES-34.1、35.1、40.1）；還原是拿掉這個標記，永久刪除是把這筆支出和它的付款、分攤從本機資料刪掉，只有個人支出能永久刪除（LEDGER-80.2、LEDGER-81.3）。Undo 提示是支出移到垃圾桶之後，顯示在畫面底部、可以按 Undo 的提示；Undo 時間是 5 秒，螢幕閱讀器開著時是 15 秒，螢幕閱讀器是 iOS 的 VoiceOver 或 Android 的 TalkBack。Trash 是 Settings 分頁上列出垃圾桶裡的個人支出的畫面；Deleted Expenses 是從一個群組的畫面推入、列出這個群組在垃圾桶裡的支出的畫面（groups 的 GROUPS-174.2）；唯讀明細是在 Trash 或 Deleted Expenses 點卡片後推入、顯示垃圾桶裡一筆支出的畫面。需要確認的支出，和它現在的那一組、你的那一組，都和 sync 的定義一樣（SYNC-129.1 到 SYNC-133.1）；標記是需要確認的支出的卡片上多的那一行（LEDGER-151.1）和明細最上面的區塊（LEDGER-152.4）。
 
-還款是群組裡一位成員把錢還給另一位的紀錄：它屬於一個群組，有還的人和收的人，都是成員 ID，還有金額、幣別和日期，沒有標題、分類和備註（ADR-0058）；存下之後可以修改（LEDGER-374.1）、刪除（LEDGER-377.1）和還原（LEDGER-378.1、LEDGER-381.1）：刪除是把它移到它的群組的垃圾桶，垃圾桶裡的還款留在本機資料裡，列在那個群組的 Deleted Expenses（LEDGER-379.1）；app 不永久刪除還款，只有匯入（backup 的 BACKUP-13.3）、刪掉唯讀副本（groups 的 GROUPS-180.1）和共同帳本同步的結果（sync 的 SYNC-389.3、SYNC-426.1）會讓它從本機資料消失，重新加入共同帳本時見 LEDGER-354.4。這份 spec、groups 和 backup 說的還款，是一個群組存著的還款：在這支手機的 New Repayment 記下的、匯入帶進來的，和共同帳本從別支手機收到的（sync 的 SYNC-389.3），規則都一樣。不是共同帳本的群組的還款不離開這支手機；共同帳本的還款和它的修改、刪除、還原都同步給其他成員（LEDGER-354.4、ADR-0058）。需要確認的還款（sync 的 SYNC-424.1）在它的列和明細上掛著標記（LEDGER-384.1、LEDGER-385.1）；這支手機寫的還款事件沒有被其他手機接受時，列在 Changes Not Applied（LEDGER-387.1）。New Repayment 是記下還款的表單（LEDGER-340.1），從群組的 Balances 打開（groups 的 GROUPS-178.1）；Edit Repayment 是修改一筆還款的表單（LEDGER-372.1），從還款的明細打開；兩個表單的清單都是 From、To 和 Currency（LEDGER-341.2）。New Repayment 或 Edit Repayment 有變更，是指 From、To、表單的幣別、金額或日期有任何一項和打開表單時不同，比較金額時不管頭尾空白。群組的還款算進金額、用到幣別或提到成員的地方，算的都是不在垃圾桶裡的還款；群組有還款，是指本機資料裡有屬於這個群組、不在垃圾桶裡的還款。還款的明細是替一筆不在垃圾桶裡的還款顯示的畫面（LEDGER-370.1、LEDGER-371.1），還款的唯讀明細是替垃圾桶裡的還款顯示的（LEDGER-380.1）。還款的最後修改時間是這支手機最後一次寫入這筆還款的時刻（LEDGER-350.3），套用別支手機的事件時照 sync 的 SYNC-389.3。還款的列是群組的畫面或 Deleted Expenses 上替一筆還款顯示的那一列（LEDGER-350.3、LEDGER-379.1）；它不是卡片：這份 spec 和 groups 說卡片、筆數、可列的支出和清單上方的總額的地方，指的都是支出，不算還款。還款怎麼算進淨額見 groups。
+還款是群組裡一位成員把錢還給另一位的紀錄：它屬於一個群組，有還的人和收的人，都是成員 ID，還有金額、幣別和日期，沒有標題、分類和備註（ADR-0058）；存下之後可以修改（LEDGER-374.2）、刪除（LEDGER-377.1）和還原（LEDGER-378.1、LEDGER-381.1）：刪除是把它移到它的群組的垃圾桶，垃圾桶裡的還款留在本機資料裡，列在那個群組的 Deleted Expenses（LEDGER-379.1）；app 不永久刪除還款，只有匯入（backup 的 BACKUP-13.3）、刪掉唯讀副本（groups 的 GROUPS-180.1）和共同帳本同步的結果（sync 的 SYNC-389.3、SYNC-426.1）會讓它從本機資料消失，重新加入共同帳本時見 LEDGER-354.4。這份 spec、groups 和 backup 說的還款，是一個群組存著的還款：在這支手機的 New Repayment 記下的、匯入帶進來的，和共同帳本從別支手機收到的（sync 的 SYNC-389.3），規則都一樣。不是共同帳本的群組的還款不離開這支手機；共同帳本的還款和它的修改、刪除、還原都同步給其他成員（LEDGER-354.4、ADR-0058）。需要確認的還款（sync 的 SYNC-424.1）在它的列和明細上掛著標記（LEDGER-384.1、LEDGER-385.1）；這支手機寫的還款事件沒有被其他手機接受時，列在 Changes Not Applied（LEDGER-387.1）。New Repayment 是記下還款的表單（LEDGER-340.1），從群組的 Balances 打開（groups 的 GROUPS-178.1）；Edit Repayment 是修改一筆還款的表單（LEDGER-372.1），從還款的明細打開；兩個表單的清單都是 From、To 和 Currency（LEDGER-341.2）。New Repayment 或 Edit Repayment 有變更，是指 From、To、表單的幣別、金額或日期有任何一項和打開表單時不同，比較金額時不管頭尾空白。群組的還款算進金額、用到幣別或提到成員的地方，算的都是不在垃圾桶裡的還款；群組有還款，是指本機資料裡有屬於這個群組、不在垃圾桶裡的還款。還款的明細是替一筆不在垃圾桶裡的還款顯示的畫面（LEDGER-370.1、LEDGER-371.1），還款的唯讀明細是替垃圾桶裡的還款顯示的（LEDGER-380.1）。還款的最後修改時間是這支手機最後一次寫入這筆還款的時刻（LEDGER-350.3），套用別支手機的事件時照 sync 的 SYNC-389.3。還款的列是群組的畫面或 Deleted Expenses 上替一筆還款顯示的那一列（LEDGER-350.3、LEDGER-379.1）；它不是卡片：這份 spec 和 groups 說卡片、筆數、可列的支出和清單上方的總額的地方，指的都是支出，不算還款。還款怎麼算進淨額見 groups。
 
 ## Requirements
 
@@ -4200,7 +4200,7 @@ The mobile app SHALL 讓 Undo 提示從那一筆存好時起顯示 Undo 時間�
 
 ### Requirement: LEDGER-75.5 按 Undo 時還原支出
 
-WHEN 使用者按 Undo 提示的「Undo」，the mobile app SHALL 不另外確認，就把這筆支出從垃圾桶還原，存好後收起提示，讓它的卡片照 LEDGER-31.5、LEDGER-64.5 和 GROUPS-61.7 回到支出清單和群組的畫面上依那個畫面的排序（LEDGER-121.1）該在的位置，再照 LEDGER-35.6 算進清單上方的總額和群組的金額（GROUPS-75.3），也不再出現在 Trash 或它的群組的 Deleted Expenses（LEDGER-77.4、LEDGER-241.2）。還原也算寫入這筆支出（LEDGER-120.1），所以排序是 Recently Edited 時它排到最上面。它的日期不在某個畫面的期間裡時，那個畫面的期間照 LEDGER-117.2 換成它的月份，所以還原之後列得出它的畫面上都有它的卡片；在搜尋中的畫面上，它符合搜尋的文字時才有（LEDGER-125.2）。提示顯示之後這筆支出的群組成了唯讀副本時，照 LEDGER-392.1。
+WHEN 使用者按 Undo 提示的「Undo」，the mobile app SHALL 不另外確認，就把這筆支出從垃圾桶還原，存好後收起提示，讓它的卡片照 LEDGER-31.5、LEDGER-64.5 和 GROUPS-61.7 回到支出清單和群組的畫面上依那個畫面的排序（LEDGER-121.1）該在的位置，再照 LEDGER-35.6 算進清單上方的總額和群組的金額（GROUPS-75.3），也不再出現在 Trash 或它的群組的 Deleted Expenses（LEDGER-77.4、LEDGER-241.2）。還原也算寫入這筆支出（LEDGER-120.1），所以排序是 Recently Edited 時它排到最上面。它的日期不在某個畫面的期間裡時，那個畫面的期間照 LEDGER-117.2 換成它的月份，所以還原之後列得出它的畫面上都有它的卡片；在搜尋中的畫面上，它符合搜尋的文字時才有（LEDGER-125.2）。提示顯示之後這筆支出的群組成了唯讀副本時，照 LEDGER-392.2。
 
 #### Scenario: 按 Undo
 
@@ -4529,6 +4529,11 @@ IF 移到垃圾桶、Undo、Restore、Delete Permanently 或 Empty Trash 存不�
 
 - **WHEN** 失敗後資料庫恢復，再把 Coffee run 移到垃圾桶
 - **THEN** Coffee run 的卡片移出支出清單，顯示 Undo 提示
+
+#### Scenario: Undo 存不進去之後再按
+
+- **WHEN** 把 Coffee run 移到垃圾桶之後資料庫無法寫入，按「Undo」，跳出這個提示框；資料庫恢復之後再按一次「Undo」
+- **THEN** 這是新的一次 Undo（LEDGER-75.5）：Coffee run 回到支出清單，提示收起，不再跳出提示框
 
 ### Requirement: LEDGER-241.2 群組的 Deleted Expenses 列出這個群組在垃圾桶裡的支出
 
@@ -4993,7 +4998,7 @@ IF 使用者在 New Repayment 按 Add，而這個群組已封存，或是唯讀�
 
 ### Requirement: LEDGER-350.3 群組的畫面列出還款的列
 
-WHILE 群組的畫面不在搜尋中（LEDGER-125.2）也沒有篩選（LEDGER-129.1），the mobile app SHALL 在群組的畫面的清單裡，替這個群組不在垃圾桶裡、日期在期間裡（LEDGER-107.2）的每一筆還款顯示一列，和你無關的也列出，並和支出的卡片照這個畫面的排序排在一起（LEDGER-121.1）：排序時還款的日期當日期，還款的金額當卡片金額的數字，還款的最後修改時間當最後修改時間；同一天裡，還款和支出一起依存下的先後排，Newest First 時後存下的在前（LEDGER-28.1），還款存下的先後是記下它的先後，別支手機記下的還款是它在這支手機上單位到齊的先後（sync 的 SYNC-389.3），修改和還原都不改它，在它前後存下的支出被移到垃圾桶或永久刪除（LEDGER-81.3）也不改它；LEDGER-121.1 說時間或數字相同時怎麼排的地方，還款和卡片也一起照這個先後。還款的最後修改時間照支出的規則（LEDGER-120.1），是這支手機最後一次寫入這筆還款的時刻。使用者在這支手機記下它（LEDGER-344.1）、存下它的修改（LEDGER-374.1）、把它移到垃圾桶或還原（LEDGER-377.1、LEDGER-378.1、LEDGER-381.1）、選 Use Mine 把你的那一組再存一次（LEDGER-386.1）時，是手機的時鐘當下的時刻，所以這支手機記下、之後沒有修改、刪除過，也沒有被收到的事件改過的還款，是記下它的時刻。套用收到的事件讓它的單位到齊，或改了存著的這筆還款時，是那個事件的時間戳記的毫秒，比原本記著的早時不改（sync 的 SYNC-389.3）；從快照存下的還款，和這個 build 之前收到、同步開始時才存下的還款，是它三個單位裡最晚的時間戳記的毫秒（SYNC-389.3、SYNC-427.2）；再加入時留著的還款照 LEDGER-354.4。沒有寫入這筆還款的事不改它：成員改了名字、同一個事件再收到、Keep Current（LEDGER-386.1）、替紀錄還缺單位的還款把缺的單位寫成事件（SYNC-427.2）、它的事件被退回（SYNC-426.1）都不算。它和支出的一樣只留在這支手機，不寫進同步的事件。還款的列上方照 LEDGER-102.1 顯示日期，分段時和卡片一樣算：連續同一天的卡片和還款的列是一段，只顯示一次日期。還款的列是和支出的卡片同樣外觀的一張卡片，角色為 button，點了推入這筆還款的明細（LEDGER-370.1）；它沒有 Delete，刪除在它的明細裡（LEDGER-377.1）：往左滑時和沒有 Delete 的卡片一樣（LEDGER-84.2），不露出「Delete」，也不打開明細，左右滑都不換期間（LEDGER-114.2），也沒有「Delete expense」動作。最左邊、卡片放 emoji 的地方是一個圖示，iOS 上是 SF Symbol `arrow.left.arrow.right`，Android 上是 Material Symbols `swap_horiz`，是次要文字的顏色；圖示的右邊，上面一行是「<還的人> paid <收的人>」和右邊的金額，金額是還款的全額，用手機地區的貨幣格式（LEDGER-40.2）；下面一行是「Repayment」。名稱是成員現在的名稱，前成員是他存著的名稱；還的人是你時是「You paid <收的人>」，收的人是你時是「<還的人> paid you」；放不下時這一行的文字尾端漸層消失（SHELL-68.1），金額完整顯示。螢幕閱讀器把這一列讀成一個按鈕，無障礙名稱是「<上面一行的文字>, <金額>, Repayment, <日期>」，日期用手機地區的日期格式（LEDGER-30.2），不讀圖示。畫面上有支出的卡片時，排序鈕在清單第一個日期那一行（LEDGER-122.5），清單由還款的列開頭時就是那一列上方的日期那一行。畫面上沒有支出的卡片時，還款的列在卡片的位置上的說明（groups 的 GROUPS-20.2、LEDGER-116.3）的下面，這時沒有排序鈕（LEDGER-122.5），還款的列仍照這個畫面的排序排列。封存的群組和唯讀副本的畫面也照樣列出還款的列。清單跟著存著的還款：還款存好之後（LEDGER-344.1），不必重新打開群組的畫面就有它的列；它的修改、刪除或還原存好之後，清單也照新的資料顯示。
+WHILE 群組的畫面不在搜尋中（LEDGER-125.2）也沒有篩選（LEDGER-129.1），the mobile app SHALL 在群組的畫面的清單裡，替這個群組不在垃圾桶裡、日期在期間裡（LEDGER-107.2）的每一筆還款顯示一列，和你無關的也列出，並和支出的卡片照這個畫面的排序排在一起（LEDGER-121.1）：排序時還款的日期當日期，還款的金額當卡片金額的數字，還款的最後修改時間當最後修改時間；同一天裡，還款和支出一起依存下的先後排，Newest First 時後存下的在前（LEDGER-28.1），還款存下的先後是記下它的先後，別支手機記下的還款是它在這支手機上單位到齊的先後（sync 的 SYNC-389.3），修改和還原都不改它，在它前後存下的支出被移到垃圾桶或永久刪除（LEDGER-81.3）也不改它；LEDGER-121.1 說時間或數字相同時怎麼排的地方，還款和卡片也一起照這個先後。還款的最後修改時間照支出的規則（LEDGER-120.1），是這支手機最後一次寫入這筆還款的時刻。使用者在這支手機記下它（LEDGER-344.1）、存下它的修改（LEDGER-374.2）、把它移到垃圾桶或還原（LEDGER-377.1、LEDGER-378.1、LEDGER-381.1）、選 Use Mine 把你的那一組再存一次（LEDGER-386.1）時，是手機的時鐘當下的時刻，所以這支手機記下、之後沒有修改、刪除過，也沒有被收到的事件改過的還款，是記下它的時刻。套用收到的事件讓它的單位到齊，或改了存著的這筆還款時，是那個事件的時間戳記的毫秒，比原本記著的早時不改（sync 的 SYNC-389.3）；從快照存下的還款，和這個 build 之前收到、同步開始時才存下的還款，是它三個單位裡最晚的時間戳記的毫秒（SYNC-389.3、SYNC-427.2）；再加入時留著的還款照 LEDGER-354.4。沒有寫入這筆還款的事不改它：成員改了名字、同一個事件再收到、Keep Current（LEDGER-386.1）、替紀錄還缺單位的還款把缺的單位寫成事件（SYNC-427.2）、它的事件被退回（SYNC-426.1）都不算。它和支出的一樣只留在這支手機，不寫進同步的事件。還款的列上方照 LEDGER-102.1 顯示日期，分段時和卡片一樣算：連續同一天的卡片和還款的列是一段，只顯示一次日期。還款的列是和支出的卡片同樣外觀的一張卡片，角色為 button，點了推入這筆還款的明細（LEDGER-370.1）；它沒有 Delete，刪除在它的明細裡（LEDGER-377.1）：往左滑時和沒有 Delete 的卡片一樣（LEDGER-84.2），不露出「Delete」，也不打開明細，左右滑都不換期間（LEDGER-114.2），也沒有「Delete expense」動作。最左邊、卡片放 emoji 的地方是一個圖示，iOS 上是 SF Symbol `arrow.left.arrow.right`，Android 上是 Material Symbols `swap_horiz`，是次要文字的顏色；圖示的右邊，上面一行是「<還的人> paid <收的人>」和右邊的金額，金額是還款的全額，用手機地區的貨幣格式（LEDGER-40.2）；下面一行是「Repayment」。名稱是成員現在的名稱，前成員是他存著的名稱；還的人是你時是「You paid <收的人>」，收的人是你時是「<還的人> paid you」；放不下時這一行的文字尾端漸層消失（SHELL-68.1），金額完整顯示。螢幕閱讀器把這一列讀成一個按鈕，無障礙名稱是「<上面一行的文字>, <金額>, Repayment, <日期>」，日期用手機地區的日期格式（LEDGER-30.2），不讀圖示。畫面上有支出的卡片時，排序鈕在清單第一個日期那一行（LEDGER-122.5），清單由還款的列開頭時就是那一列上方的日期那一行。畫面上沒有支出的卡片時，還款的列在卡片的位置上的說明（groups 的 GROUPS-20.2、LEDGER-116.3）的下面，這時沒有排序鈕（LEDGER-122.5），還款的列仍照這個畫面的排序排列。封存的群組和唯讀副本的畫面也照樣列出還款的列。清單跟著存著的還款：還款存好之後（LEDGER-344.1），不必重新打開群組的畫面就有它的列；它的修改、刪除或還原存好之後，清單也照新的資料顯示。
 
 #### Scenario: 別人還你
 
@@ -5206,6 +5211,11 @@ The mobile app SHALL 讓還不是共同帳本的群組的還款只存在這支�
 - **WHEN** 那一份存著 Casey 還 Taylor 的 20.00 USD，快照有另一個 ID 的 Blake 還 Casey 10.00 USD
 - **THEN** 取代之後 Brisbane 只存著快照的那一筆
 
+#### Scenario: 這支手機自己的一份，快照有同一個 ID 的還款
+
+- **WHEN** 這支手機自己的那份 Brisbane 沒有支出，存著一筆還款；快照有 Dinner、更晚建立的 Taxi，和同一個 ID、比兩筆支出都晚建立的還款，日期都相同；這支手機加入，匯入的快照取代那一份
+- **THEN** Brisbane 的還款只有快照的那一筆，內容照快照；Brisbane 的畫面由上而下是它的列、Taxi 和 Dinner：它在同一天裡的位置照快照的（SYNC-389.3），不是那一份裡存下的位置，LEDGER-393.1 只管唯讀副本留著的還款
+
 ### Requirement: LEDGER-370.1 點還款的列推入還款的明細
 
 WHEN 使用者點群組的畫面上還款的列（LEDGER-350.3），the mobile app SHALL 在群組的畫面所在的分頁推入這筆還款的明細，標題是「Repayment」，網址在 Groups 分頁是 `/groups/repayments/<還款的 ID>`，在 Settings 分頁是 `/settings/archived-groups/repayments/<還款的 ID>`，分頁列仍選中同一個分頁；連點兩次也只推入一個明細，返回或按 Android 的返回鍵就回到群組的畫面。IF 網址裡的 ID 不是任何還款的 ID，或那筆還款在垃圾桶裡，THEN the mobile app SHALL 讓明細的標題是「Repayment」，只顯示「Repayment not found.」，標題列沒有「Edit」和「Repayment actions」；打開存在、不在垃圾桶裡的還款時，SHALL 從推入明細到讀完還款都不顯示「Repayment not found.」。
@@ -5342,9 +5352,9 @@ WHILE Edit Repayment 沒有變更，或 From 和 To 是同一位成員，或金�
 - **WHEN** 名字是「Taylor」，Brisbane 只有 Taylor 付、分給 Taylor、Casey 和 Blake 的 60.00 USD 的 Dinner，Casey 和 Blake 各還了 Taylor 20.00 USD，Balances 顯示「Everyone is settled up」；在 Casey 那一筆的 Edit Repayment 把金額改成「25」，按 Save
 - **THEN** 金額是「25」時 Save 可以按；存下之後你的淨額是「You owe: $5.00」，Balances 沒有「Everyone is settled up」，Taylor 是「Owes $5.00」，Casey 是「Is Owed $5.00」，Blake 是「Settled up」
 
-### Requirement: LEDGER-374.1 按 Save 存下還款的修改
+### Requirement: LEDGER-374.2 按 Save 存下還款的修改
 
-WHEN 使用者在 Edit Repayment 按 Save，the mobile app SHALL 把這筆還款的還的人、收的人、金額、幣別和日期改成表單上的，換算和 LEDGER-344.1 一樣，存好後關閉表單、回到明細：它的 ID 和群組不變，本機資料沒有多出還款，重新啟動 app 後還是改過的樣子；儲存完成前再按 Save 也只存一次。和記下還款一樣，任何成員都能改任何一筆，還的人和收的人可以換成清單裡任何兩個人，不必是你。修改算寫入這筆還款，它的最後修改時間是手機的時鐘當下的時刻（LEDGER-350.3）；它在同一天裡的位置仍照記下它的先後，不因為修改而變，日期改了就照那個先後排進新的日期。存好之後，群組的金額（groups 的 GROUPS-75.3）不必重新打開就照改過的還款算，群組的畫面上它的列也是新的內容。修改不換群組的畫面的期間，也不拿掉它的篩選，和修改支出一樣（LEDGER-117.2、LEDGER-142.1）：日期改到期間外面的還款，它的列離開清單，把期間換過去才看得到，淨額照樣算它。
+WHEN 使用者在 Edit Repayment 按 Save，the mobile app SHALL 把這筆還款的還的人、收的人、金額、幣別和日期改成表單上的，換算和 LEDGER-344.1 一樣，存好後關閉表單、回到明細：它的 ID 和群組不變，本機資料沒有多出還款，重新啟動 app 後還是改過的樣子；儲存完成前再按 Save 也只存一次。表單要存下的值都和打開表單時這筆還款存著的相同時——金額只是換了寫法，例如「20.00」改成「20」，這時 Save 可以按（LEDGER-373.1）——按 Save 不寫入這筆還款：表單照常關閉、回到明細，存著的還款和它的最後修改時間都不變，共同帳本的也不寫事件（sync 的 SYNC-422.1）。和記下還款一樣，任何成員都能改任何一筆，還的人和收的人可以換成清單裡任何兩個人，不必是你。修改算寫入這筆還款，它的最後修改時間是手機的時鐘當下的時刻（LEDGER-350.3）；它在同一天裡的位置仍照記下它的先後，不因為修改而變，日期改了就照那個先後排進新的日期。存好之後，群組的金額（groups 的 GROUPS-75.3）不必重新打開就照改過的還款算，群組的畫面上它的列也是新的內容。修改不換群組的畫面的期間，也不拿掉它的篩選，和修改支出一樣（LEDGER-117.2、LEDGER-142.1）：日期改到期間外面的還款，它的列離開清單，把期間換過去才看得到，淨額照樣算它。
 
 #### Scenario: 改金額
 
@@ -5375,6 +5385,16 @@ WHEN 使用者在 Edit Repayment 按 Save，the mobile app SHALL 把這筆還款
 
 - **WHEN** 接著把排序換成 Recently Edited
 - **THEN** 「Casey paid you」排在最上面：修改是它最後一次寫入
+
+#### Scenario: 金額只換了寫法
+
+- **WHEN** Brisbane 是共同帳本，有 Taylor 還 Casey 的 50.00 USD，它的最後修改時間是一分鐘之前；在 Edit Repayment 把金額「50.00」改成「50」，按 Save
+- **THEN** 表單關閉，回到明細，明細仍是「$50.00」；存著的還款和它的最後修改時間都和按之前一樣，沒有寫事件
+
+#### Scenario: 金額只換了寫法，不是共同帳本的群組
+
+- **WHEN** Brisbane 不是共同帳本，今天依序新增 Dinner、記下 Casey 還 Taylor 20.00、再新增 Taxi；在 Edit Repayment 把金額「20.00」改成「20」，按 Save，排序換成 Recently Edited
+- **THEN** 表單關閉，回到明細，明細仍是「$20.00」；存著的還款和它的最後修改時間都和按之前一樣；由上而下仍是 Taxi、「Casey paid you」和 Dinner
 
 #### Scenario: 改幣別
 
@@ -5643,6 +5663,11 @@ IF 把還款移到垃圾桶、Undo 或 Restore 存不進本機資料，THEN the 
 - **WHEN** 刪除還款之後資料庫無法寫入，按「Undo」
 - **THEN** 跳出這個提示框，Undo 提示仍在，這筆還款仍不在 Brisbane 的畫面上
 
+#### Scenario: Undo 存不進去之後再按
+
+- **WHEN** 同上，跳出這個提示框之後資料庫恢復，再按一次「Undo」
+- **THEN** 這是新的一次 Undo（LEDGER-378.1）：這筆還款回到 Brisbane 的畫面上，提示收起，不再跳出提示框
+
 #### Scenario: Restore
 
 - **WHEN** 資料庫無法寫入時，在還款的唯讀明細按「Restore」
@@ -5812,6 +5837,11 @@ WHILE 一筆還款的還的人或收的人既不是它的群組的成員、也�
 - **WHEN** 在那筆還款的明細按「Edit」，把金額改成「60.00」，按 Save
 - **THEN** 表單打開時 From 顯示那個 ID，From 的清單最後一項是那個 ID；存好之後這筆還款的還的人仍是那個 ID，金額是 6000
 
+#### Scenario: Changes Not Applied
+
+- **WHEN** 在那筆還款的 Edit Repayment 把金額改成「60.00」，按 Save，自己的這個事件不套用；打開 Brisbane 的 Changes Not Applied
+- **THEN** 區塊是「Repayment change not applied」：「REPAYMENT」下面是「c0000000-0000-4000-8000-0000000000c9 paid Casey」，「YOU ENTERED」下面是「$60.00」和同一句；存著的還款仍是 5000 USD，還的人仍是那個 ID
+
 #### Scenario: New Repayment
 
 - **WHEN** 打開 Brisbane 的 New Repayment
@@ -5861,18 +5891,33 @@ WHILE 還款的明細開著，the mobile app SHALL 讓它跟著存著的還款�
 - **WHEN** 那筆還款的 Edit Repayment 開著，套用永久刪除它的事件；把金額改成「60.00」，按 Save
 - **THEN** 跳出「Unable to Save Repayment」，表單仍開著，金額欄位仍是「60.00」；沒有寫出事件，本機資料沒有這筆還款
 
-### Requirement: LEDGER-391.1 群組成為唯讀副本之後，Undo 提示的 Undo 不還原還款
+### Requirement: LEDGER-391.2 群組成為唯讀副本之後，Undo 提示的 Undo 不還原還款
 
-IF 使用者按還款的 Undo 提示的「Undo」（LEDGER-378.1），而它的群組在提示顯示之後成了唯讀副本（sync 的 SYNC-302.1），THEN the mobile app SHALL 不還原這筆還款，不寫事件，收起提示，並跳出 LEDGER-376.1 的提示框：標題「Read-only Copy」、內容「This group is a read-only copy. Repayments can't be changed.」；這筆還款仍在垃圾桶裡，列在這個副本的 Deleted Expenses，它的唯讀明細上「Restore」停用（LEDGER-381.1）。
+IF 使用者按還款的 Undo 提示的「Undo」（LEDGER-378.1），而它的群組在提示顯示之後成了唯讀副本（sync 的 SYNC-302.1），THEN the mobile app SHALL 不還原這筆還款，不寫事件，收起提示，並跳出 LEDGER-376.1 的提示框：標題「Read-only Copy」、內容「This group is a read-only copy. Repayments can't be changed.」；這筆還款仍在垃圾桶裡，列在這個副本的 Deleted Expenses，它的唯讀明細上「Restore」停用（LEDGER-381.1）。提示框只跳出一次：提示收起之前「Undo」被按了兩次時，例如連點兩下，也只有一個提示框。
 
 #### Scenario: 刪除之後群組成了唯讀副本
 
 - **WHEN** 名字是「Taylor」，在共同帳本 Brisbane 刪除一筆還款，Undo 提示還在時 Brisbane 成為唯讀副本；按「Undo」
 - **THEN** 跳出「Read-only Copy」和「This group is a read-only copy. Repayments can't be changed.」，提示收起；那筆還款仍在垃圾桶裡，待上傳的事件和按之前一樣
 
-### Requirement: LEDGER-392.1 群組成為唯讀副本之後，Undo 提示的 Undo 不還原支出
+#### Scenario: 連按兩次 Undo
 
-IF 使用者按支出的 Undo 提示的「Undo」（LEDGER-75.5），而這筆支出的群組在提示顯示之後成了唯讀副本（sync 的 SYNC-302.1），THEN the mobile app SHALL 不還原這筆支出，不寫事件，收起提示，並跳出 LEDGER-221.1 的提示框：標題「Read-only Copy」、內容「This group is a read-only copy. Its expenses can't be changed.」；這筆支出仍在垃圾桶裡，列在這個副本的 Deleted Expenses，它的唯讀明細上「Restore」停用（LEDGER-222.2），和還款的一樣（LEDGER-391.1）。在支出清單或在群組的畫面把它移到垃圾桶的都一樣。個人支出和別的群組的支出的 Undo 不受影響。
+- **WHEN** 那個提示還在、Brisbane 已經是唯讀副本時，「Undo」在第一次按還沒做完之前又被按了一次
+- **THEN** 只跳出一個「Read-only Copy」的提示框，提示收起；那筆還款仍在垃圾桶裡
+
+#### Scenario: 第一次按還在看群組時又按
+
+- **WHEN** 同上，第一次按的寫入已經做完、還在讀這個群組是不是唯讀副本，提示還在；這時「Undo」又被按了一次
+- **THEN** 只跳出一個「Read-only Copy」的提示框，提示收起；那筆還款仍在垃圾桶裡
+
+#### Scenario: 第一次按的提示框跳出之後、提示收起之前又按
+
+- **WHEN** 同上，第一次按已經做完，跳出了「Read-only Copy」的提示框，提示還在畫面上；這時「Undo」又被按了一次
+- **THEN** 只有那一個「Read-only Copy」的提示框，提示收起；那筆還款仍在垃圾桶裡
+
+### Requirement: LEDGER-392.2 群組成為唯讀副本之後，Undo 提示的 Undo 不還原支出
+
+IF 使用者按支出的 Undo 提示的「Undo」（LEDGER-75.5），而這筆支出的群組在提示顯示之後成了唯讀副本（sync 的 SYNC-302.1），THEN the mobile app SHALL 不還原這筆支出，不寫事件，收起提示，並跳出 LEDGER-221.1 的提示框：標題「Read-only Copy」、內容「This group is a read-only copy. Its expenses can't be changed.」；這筆支出仍在垃圾桶裡，列在這個副本的 Deleted Expenses，它的唯讀明細上「Restore」停用（LEDGER-222.2），和還款的一樣（LEDGER-391.2）。在支出清單或在群組的畫面把它移到垃圾桶的都一樣。提示框只跳出一次：提示收起之前「Undo」被按了兩次時，例如連點兩下，也只有一個提示框。個人支出和別的群組的支出的 Undo 不受影響。
 
 #### Scenario: 刪除之後群組成了唯讀副本
 
@@ -5883,6 +5928,21 @@ IF 使用者按支出的 Undo 提示的「Undo」（LEDGER-75.5），而這筆�
 
 - **WHEN** 在支出清單把 Brisbane 的 Lunch 移到垃圾桶，Undo 提示還在時 Brisbane 成為唯讀副本；按「Undo」
 - **THEN** 跳出同一個提示框，提示收起；Lunch 仍在垃圾桶裡，待上傳的事件和按之前一樣
+
+#### Scenario: 連按兩次 Undo
+
+- **WHEN** 在 Brisbane 的畫面把 Lunch 移到垃圾桶，Undo 提示還在時 Brisbane 成為唯讀副本；「Undo」在第一次按還沒做完之前又被按了一次
+- **THEN** 只跳出一個「Read-only Copy」的提示框，提示收起；Lunch 仍在垃圾桶裡
+
+#### Scenario: 第一次按還在看群組時又按
+
+- **WHEN** 同上，第一次按的寫入已經做完、還在讀這個群組是不是唯讀副本，提示還在；這時「Undo」又被按了一次
+- **THEN** 只跳出一個「Read-only Copy」的提示框，提示收起；Lunch 仍在垃圾桶裡
+
+#### Scenario: 第一次按的提示框跳出之後、提示收起之前又按
+
+- **WHEN** 同上，第一次按已經做完，跳出了「Read-only Copy」的提示框，提示還在畫面上；這時「Undo」又被按了一次
+- **THEN** 只有那一個「Read-only Copy」的提示框，提示收起；Lunch 仍在垃圾桶裡
 
 #### Scenario: 個人支出照常還原
 
@@ -5917,6 +5977,11 @@ WHEN 匯入的快照取代這支手機上的唯讀副本（sharing 的 SHARING-2
 
 - **WHEN** 這支手機的 Brisbane 沒有支出，手機沒有網路時新增今天的 Lunch，再記下今天 Dana 還 Taylor 20.00 USD；Brisbane 成為唯讀副本，再加入時匯入的快照只有今天的 Taxi
 - **THEN** 取代之後，Brisbane 的畫面由上而下是 Taxi 和「You paid Taylor」
+
+#### Scenario: 記下還款時，接著的支出在垃圾桶裡
+
+- **WHEN** 這支手機的 Brisbane 有群組的 Breakfast 和之後建立的 Dinner，日期都是今天；手機沒有網路時把 Dinner 移到垃圾桶，再記下今天 Dana 還 Taylor 20.00 USD，兩個都沒有送出，Brisbane 就成為唯讀副本；這支手機再加入，匯入的快照有 Breakfast、不在垃圾桶裡的 Dinner 和更晚建立的 Taxi
+- **THEN** 取代之後，Brisbane 的畫面由上而下是 Taxi、「You paid Taylor」、Dinner 和 Breakfast：垃圾桶裡的 Dinner 也算，還款接在它之後存下，不是接在 Breakfast 之後
 
 ### Requirement: LEDGER-83.1 (manual) 手機上的 Undo 提示
 
@@ -9733,7 +9798,7 @@ WHERE iOS，WHEN 使用者按明細上店家的連結或小地圖（LEDGER-267.1
 
 ### Requirement: LEDGER-265.2 共同帳本的支出的店家同步給其他成員
 
-WHILE 支出屬於共同帳本（sync），the mobile app SHALL 讓它的店家和它的其他欄位一樣同步給這個共同帳本的其他成員，iOS 和 Android 都一樣：新增時選的店家寫進這筆支出的第一個事件（sync 的 SYNC-22.3），修改時換了或拿掉了店家就寫進那次存檔的事件（SYNC-23.5），群組變成共同帳本之前就有的店家在它變成共同帳本時記下（SYNC-410.1），這支手機的快照都帶著；店名、地址和位置在事件的內容裡，和其他內容一起加密之後才上傳（SYNC-67.1），API 看不到。其他成員的手機收到之後，這筆支出的明細（LEDGER-263.1、LEDGER-276.1）、Edit Expense 的 Store 列（LEDGER-252.2、LEDGER-273.1）和最近用過的店家（LEDGER-253.3）顯示的就是它（SYNC-390.2），別支手機拿掉店家之後就沒有店家。兩支手機各自改了同一筆支出的店家時，每支手機留下的都是比較晚改的那一個，店名、地址和位置都是它的（SYNC-386.1），沒有提示。支出的店家還不同步的 app 記下、還沒送出的店家和拿掉店家的修改，同步時在上傳之前連同當時的時間戳記送出，和別支手機的店家比先後，比較晚的留下（SYNC-411.1）。個人支出和不是共同帳本的群組的支出，店家只存在這支手機，不寫事件。
+WHILE 支出屬於共同帳本（sync），the mobile app SHALL 讓它的店家和它的其他欄位一樣同步給這個共同帳本的其他成員，iOS 和 Android 都一樣：新增時選的店家寫進這筆支出的第一個事件（sync 的 SYNC-22.3），修改時換了或拿掉了店家就寫進那次存檔的事件（SYNC-23.5），群組變成共同帳本之前就有的店家在它變成共同帳本時記下（SYNC-410.1），這支手機的快照都帶著；店名、地址和位置在事件的內容裡，和其他內容一起加密之後才上傳（SYNC-67.1），API 看不到。其他成員的手機收到之後，這筆支出的明細（LEDGER-263.1、LEDGER-276.1）、Edit Expense 的 Store 列（LEDGER-252.2、LEDGER-273.1）和最近用過的店家（LEDGER-253.3）顯示的就是它（SYNC-390.3），別支手機拿掉店家之後就沒有店家。兩支手機各自改了同一筆支出的店家時，每支手機留下的都是比較晚改的那一個，店名、地址和位置都是它的（SYNC-386.1），沒有提示。支出的店家還不同步的 app 記下、還沒送出的店家和拿掉店家的修改，同步時在上傳之前連同當時的時間戳記送出，和別支手機的店家比先後，比較晚的留下（SYNC-411.1）。個人支出和不是共同帳本的群組的支出，店家只存在這支手機，不寫事件。
 
 #### Scenario: 新增有店家的群組支出
 
@@ -9839,7 +9904,7 @@ IF 明細上的小地圖畫不出來，包括沒有網路，THEN the mobile app 
 
 ### Requirement: LEDGER-269.2 按店家或小地圖顯示地點卡片
 
-WHERE 這支手機能顯示 Apple 地圖的地點卡片（iOS 18 以上），WHEN 使用者按明細上有位置的店家的連結或小地圖，the mobile app SHALL 用店名搜尋 Apple 地圖上的地點一次，請地圖找以店家的位置為中心、邊長 500 公尺的範圍：這個範圍只是給地圖的提示，地圖也可能給範圍外的地點，150 公尺才是限制。在找到的地點裡，取離店家的位置 150 公尺以內（含）最近的一個，不比對它的名稱和店名，在 app 裡、明細上面顯示 Apple 地圖提供的這個地點的卡片，營業時間、電話和路線都是卡片上的，關閉卡片回到明細。距離是兩個位置在地面上的距離。個人支出、群組支出和唯讀明細都一樣。找不到這樣的地點，或卡片沒有出現時，照 LEDGER-264.4 打開地圖 App。搜尋回來時，要是明細已經不是最上面的畫面，例如回到了清單或打開了 Edit Expense，這一次按就什麼都不做：不顯示卡片，也不打開地圖 App。搜尋回來時，要是這筆支出存著的店家已經不是按的時候的那一個，也就是店名、地址或位置有一樣不同，或它沒有店家了，這一次按也什麼都不做，不論搜尋找到了地點、找不到還是失敗：例如按了之後在 Edit Expense 換了店家存下、回到明細，按的那個店家的搜尋才回來，或套用的事件換了店家（sync 的 SYNC-390.2）；明細顯示的是現在的店家，不能在它上面顯示原本那個店家的卡片，也不能替原本那個店家打開地圖 App。
+WHERE 這支手機能顯示 Apple 地圖的地點卡片（iOS 18 以上），WHEN 使用者按明細上有位置的店家的連結或小地圖，the mobile app SHALL 用店名搜尋 Apple 地圖上的地點一次，請地圖找以店家的位置為中心、邊長 500 公尺的範圍：這個範圍只是給地圖的提示，地圖也可能給範圍外的地點，150 公尺才是限制。在找到的地點裡，取離店家的位置 150 公尺以內（含）最近的一個，不比對它的名稱和店名，在 app 裡、明細上面顯示 Apple 地圖提供的這個地點的卡片，營業時間、電話和路線都是卡片上的，關閉卡片回到明細。距離是兩個位置在地面上的距離。個人支出、群組支出和唯讀明細都一樣。找不到這樣的地點，或卡片沒有出現時，照 LEDGER-264.4 打開地圖 App。搜尋回來時，要是明細已經不是最上面的畫面，例如回到了清單或打開了 Edit Expense，這一次按就什麼都不做：不顯示卡片，也不打開地圖 App。搜尋回來時，要是這筆支出存著的店家已經不是按的時候的那一個，也就是店名、地址或位置有一樣不同，或它沒有店家了，這一次按也什麼都不做，不論搜尋找到了地點、找不到還是失敗：例如按了之後在 Edit Expense 換了店家存下、回到明細，按的那個店家的搜尋才回來，或套用的事件換了店家（sync 的 SYNC-390.3）；明細顯示的是現在的店家，不能在它上面顯示原本那個店家的卡片，也不能替原本那個店家打開地圖 App。
 
 #### Scenario: 找到那家店
 
@@ -9885,6 +9950,11 @@ WHERE 這支手機能顯示 Apple 地圖的地點卡片（iOS 18 以上），WHE
 
 - **WHEN** 按 Coffee 的店名 Starbucks Taipei 101，找卡片的搜尋還沒回來時按 Edit，把店家換成店名和地址相同、位置在北邊 300 公尺的另一家存下，回到明細；之後原本那個位置的搜尋回來，找到在原本位置的地點，或搜尋失敗
 - **THEN** 都不顯示卡片，也不打開地圖 App：店名相同，位置不同，就不是按的時候的那一個
+
+#### Scenario: 換成同名、同位置、地址不同的店家
+
+- **WHEN** 按 Coffee 的店名 Starbucks Taipei 101，找卡片的搜尋還沒回來時按 Edit，把店家換成店名和位置相同、地址是「No. 45, City Hall Rd, Xinyi District, Taipei」的另一家存下，回到明細；之後原本的搜尋回來，找到在那個位置的地點，找到的地點都在 150 公尺以外，或搜尋失敗
+- **THEN** 都不顯示卡片，也不打開地圖 App：店名和位置相同，地址不同，也不是按的時候的那一個
 
 #### Scenario: 離開明細又回來，店家沒變
 

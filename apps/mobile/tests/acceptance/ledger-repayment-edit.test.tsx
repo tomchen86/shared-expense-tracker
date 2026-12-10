@@ -102,6 +102,7 @@ import {
   swipeRepaymentDown,
 } from './ledger-repayment-app';
 import type { Database } from '../../src/storage';
+import { openNodeDatabase } from '../../src/storage/node';
 
 // Runs on iOS; ledger-repayment-edit-android.test.tsx checks what differs on Android.
 // Each test starts the app as the repayment list tests do: its own phone database
@@ -169,6 +170,18 @@ async function theRepayment() {
   const stored = await storedRepayments(file);
   expect(stored).toHaveLength(1);
   return stored[0];
+}
+
+/** Every stored repayment with all its columns, the time it was last changed among them. */
+async function storedRows() {
+  const database = openNodeDatabase(file, { readOnly: true });
+  try {
+    return await database.all<Record<string, unknown>>(
+      'SELECT * FROM repayments ORDER BY id',
+    );
+  } finally {
+    await database.close();
+  }
 }
 
 /** Opens the details of Casey's repayment from Brisbane's screen, then Edit Repayment. */
@@ -471,7 +484,7 @@ test('[LEDGER-373.1] disables Save until something changes, and again once the c
   expect(repaymentButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-373.1] [LEDGER-374.1] lets Save raise a repayment above what was owed, in a group where everyone was settled', async () => {
+test('[LEDGER-373.1] [LEDGER-374.2] lets Save raise a repayment above what was owed, in a group where everyone was settled', async () => {
   await startWithCaseysRepayment();
   await repay({ from: 'Blake', to: YOU, amount: '20' });
   await openBalances('Brisbane');
@@ -538,7 +551,7 @@ test('[LEDGER-373.1] disables Save when the amount is not legal in the currency 
 
 // Saving a change
 
-test('[LEDGER-374.1] saves a changed amount under the same ID, goes back to the details, and moves the nets', async () => {
+test('[LEDGER-374.2] saves a changed amount under the same ID, goes back to the details, and moves the nets', async () => {
   await startWithCaseysRepayment();
   const before = await theRepayment();
   expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]);
@@ -563,7 +576,7 @@ test('[LEDGER-374.1] saves a changed amount under the same ID, goes back to the 
   expect(balanceLines('Brisbane')).toEqual(["You're owed: $25.00"]);
 });
 
-test('[LEDGER-374.1] saves another payer under his member ID, and moves the repayment between their rows of Balances', async () => {
+test('[LEDGER-374.2] saves another payer under his member ID, and moves the repayment between their rows of Balances', async () => {
   await startWithCaseysRepayment();
   const before = await theRepayment();
   const ids = await memberIds(file, 'Brisbane');
@@ -593,7 +606,7 @@ test('[LEDGER-374.1] saves another payer under his member ID, and moves the repa
   ]);
 });
 
-test('[LEDGER-374.1] turns a repayment the other way round when From and To are swapped', async () => {
+test('[LEDGER-374.2] turns a repayment the other way round when From and To are swapped', async () => {
   await startWithCaseysRepayment();
   const before = await theRepayment();
 
@@ -613,7 +626,7 @@ test('[LEDGER-374.1] turns a repayment the other way round when From and To are 
   expect(balanceLines('Brisbane')).toEqual(["You're owed: $60.00"]);
 });
 
-test('[LEDGER-374.1] moves a repayment under its new date', async () => {
+test('[LEDGER-374.2] moves a repayment under its new date', async () => {
   await startWithCaseysRepayment();
 
   await editRepayment('Brisbane', ROW, { date: '2026-10-28' });
@@ -629,7 +642,7 @@ test('[LEDGER-374.1] moves a repayment under its new date', async () => {
   );
 });
 
-test('[LEDGER-374.1] [LEDGER-350.3] keeps an edited repayment where it was saved within its day, and puts it first under Recently Edited', async () => {
+test('[LEDGER-374.2] [LEDGER-350.3] keeps an edited repayment where it was saved within its day, and puts it first under Recently Edited', async () => {
   await startWithDinner();
   afterMinutes(1);
   await repay({ from: 'Casey', to: YOU, amount: '20' });
@@ -658,7 +671,35 @@ test('[LEDGER-374.1] [LEDGER-350.3] keeps an edited repayment where it was saved
   );
 });
 
-test('[LEDGER-374.1] saves a changed currency with the amount in its units, and moves the repayment between the nets of the two', async () => {
+test('[LEDGER-374.2] [LEDGER-350.3] writes nothing when Save changes nothing, the amount only typed another way, in a group that is no shared ledger: the repayment keeps its time and its place under Recently Edited', async () => {
+  await startWithDinner();
+  afterMinutes(1);
+  await repay({ from: 'Casey', to: YOU, amount: '20' });
+  afterMinutes(2);
+  await spend('Taxi', YOU, { amount: '25.00' });
+  afterMinutes(3);
+  const before = await storedRows();
+
+  // "20" for "20.00": Save can be pressed (LEDGER-373.1), and no value differs.
+  await editRepayment('Brisbane', ROW, { amount: '20' });
+
+  expect(repaymentLines('Groups')).toEqual(
+    expect.arrayContaining([ROW, '$20.00']),
+  );
+  expect(await storedRows()).toEqual(before);
+  await goBackFrom(REPAYMENT);
+  await chooseSort(brisbane(), 'Recently Edited');
+  const titles = ['Dinner', 'Taxi'];
+  await waitFor(() =>
+    expect(orderOf(groupLines('Brisbane'), titles)).toEqual([
+      'Taxi',
+      ROW,
+      'Dinner',
+    ]),
+  );
+});
+
+test('[LEDGER-374.2] saves a changed currency with the amount in its units, and moves the repayment between the nets of the two', async () => {
   await startWithDinner();
   await spend('Sushi', 'Casey', {
     amount: '3000',
@@ -686,7 +727,7 @@ test('[LEDGER-374.1] saves a changed currency with the amount in its units, and 
   );
 });
 
-test("[LEDGER-374.1] keeps the group screen's period when a repayment is moved to a date outside it, and still counts it", async () => {
+test("[LEDGER-374.2] keeps the group screen's period when a repayment is moved to a date outside it, and still counts it", async () => {
   await startWithCaseysRepayment();
   await choosePeriod('Brisbane', 'This Month');
   await waitFor(() => expect(periodName(brisbane())).toBe('October 2026'));
@@ -700,7 +741,7 @@ test("[LEDGER-374.1] keeps the group screen's period when a repayment is moved t
   expect((await theRepayment()).date).toBe('2026-09-30');
 });
 
-test('[LEDGER-374.1] saves once and closes once when Save is pressed twice before the save finishes', async () => {
+test('[LEDGER-374.2] saves once and closes once when Save is pressed twice before the save finishes', async () => {
   await startWithCaseysRepayment();
   await openEdit();
   await typeAmount('15');
@@ -716,7 +757,7 @@ test('[LEDGER-374.1] saves once and closes once when Save is pressed twice befor
   expect(await theRepayment()).toMatchObject({ amountMinor: 1500 });
 });
 
-test('[LEDGER-374.1] keeps the changed repayment and the nets after the app starts again', async () => {
+test('[LEDGER-374.2] keeps the changed repayment and the nets after the app starts again', async () => {
   const app = await startWithCaseysRepayment();
   await editRepayment('Brisbane', ROW, { amount: '15' });
 

@@ -160,7 +160,7 @@ export interface OpenedRepayment {
 }
 
 /**
- * Stores an edit of a repayment, under its ID and in its group (LEDGER-374.1): the units among
+ * Stores an edit of a repayment, under its ID and in its group (LEDGER-374.2): the units among
  * the date and the money, which is who paid and received, the amount and the currency, that
  * differ from `opened`, the repayment as its form opened with it. The others stay as they are
  * stored, whatever was applied meanwhile, and so does whether it is in the trash
@@ -196,20 +196,20 @@ export async function updateRepayment(
     const { date } = 'date' in changed ? values : stored;
     const money = 'money' in changed ? values : stored;
     // Nothing is written, the time of its last change neither, when no unit changed.
-    await transaction.run(
-      `UPDATE repayments SET date = ?1, amountMinor = ?2, currency = ?3, payer = ?4,
-         receiver = ?5, changedAt = ?6 WHERE id = ?7 AND ?8 > 0`,
-      [
-        date,
-        money.amountMinor,
-        money.currency,
-        money.payer,
-        money.receiver,
-        Date.now(),
-        id,
-        Object.keys(changed).length,
-      ],
-    );
+    if (Object.keys(changed).length > 0)
+      await transaction.run(
+        `UPDATE repayments SET date = ?1, amountMinor = ?2, currency = ?3, payer = ?4,
+           receiver = ?5, changedAt = ?6 WHERE id = ?7`,
+        [
+          date,
+          money.amountMinor,
+          money.currency,
+          money.payer,
+          money.receiver,
+          Date.now(),
+          id,
+        ],
+      );
     if (group)
       await writeLocalChange(transaction, group, 'repayment', id, units, since);
   });
