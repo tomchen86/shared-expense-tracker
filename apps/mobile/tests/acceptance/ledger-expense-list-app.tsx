@@ -363,7 +363,7 @@ export const colorDots = (root: HostView) =>
 /** The colors of the color dots inside `root`, top to bottom. */
 export const dotColors = (root: HostView) => colorDots(root).map(backgroundOf);
 
-// A card's category (LEDGER-33.5): its emoji (CATEGORIES-63.2) at the card's left, with no fill
+// A card's category (LEDGER-33.5): its emoji (CATEGORIES-63.3) at the card's left, with no fill
 // of its own, and a dot in the category's color before the category's name, which colorDots and
 // dotColors find.
 
@@ -399,7 +399,7 @@ export const emojiTexts = (root: HostView) =>
     )
     .filter((view) => !isInvisible(view));
 
-/** The emoji of each default category (CATEGORIES-63.2). */
+/** The emoji of each default category (CATEGORIES-63.3). */
 export const DEFAULT_CATEGORY_EMOJI: [string, string][] = [
   ['Food & Dining', '🍽️'],
   ['Transportation', '🚗'],
