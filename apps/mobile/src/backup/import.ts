@@ -124,11 +124,11 @@ const BROKEN_RULES = `
             SELECT participant FROM expense_left_over_people
             WHERE expenseId = split.expenseId AND percentage IS NOT NULL)))
   UNION ALL
-  -- What goes with a split By item, a row above whose way is 'item' (BACKUP-44.1): no amounts
+  -- What goes with a split By item, a row above whose way is 'item' (BACKUP-44.2): no amounts
   -- of By amount; no more than 100 items, which come to no more than the expense's amount;
-  -- a name that is not empty; an item's people in the split and not all of it. Its Left over
-  -- setting is By amount's, checked above. Items go with a split By item only. The tables
-  -- check each amount, and one row for a person in an item.
+  -- an item's people in the split and not all of it. Its Left over setting is By amount's,
+  -- checked above. Items go with a split By item only. The tables check each amount, and one
+  -- row for a person in an item; readExportFile checks the names, trimmed as the form trims.
   SELECT 1 FROM expense_splits_by_amount AS split
     WHERE split.way = 'item' AND (
         EXISTS (SELECT 1 FROM expense_split_amounts WHERE expenseId = split.expenseId)
@@ -136,8 +136,6 @@ const BROKEN_RULES = `
         OR (SELECT COALESCE(SUM(amountMinor), 0) FROM expense_split_items
           WHERE expenseId = split.expenseId)
           > (SELECT amountMinor FROM expenses WHERE id = split.expenseId)
-        OR EXISTS (SELECT 1 FROM expense_split_items
-          WHERE expenseId = split.expenseId AND trim(name) = '')
         OR EXISTS (SELECT 1 FROM expense_split_item_people AS person
           WHERE person.expenseId = split.expenseId AND person.participant NOT IN (
             SELECT participant FROM expense_shares WHERE expenseId = split.expenseId))
@@ -275,6 +273,11 @@ export async function readExportFile(
 
     check((await file.all('PRAGMA foreign_key_check')).length === 0);
     check((await file.all(BROKEN_RULES)).length === 0);
+    // A stored item name is not empty once trimmed as the name field trims (BACKUP-44.2).
+    const names = await file.all<{ name: string }>(
+      'SELECT name FROM expense_split_items WHERE name IS NOT NULL',
+    );
+    check(names.every(({ name }) => name.trim() !== ''));
     const used = await file.all<{ currency: string; date: string }>(
       'SELECT currency, date FROM expenses UNION SELECT currency, date FROM repayments',
     );

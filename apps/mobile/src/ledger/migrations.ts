@@ -191,7 +191,7 @@ export const expenseAmountSplitMigration = `
  * it has no amounts there. Its items, in the form's order from 1, each with a name or none
  * and an amount, and the people of an item that is not for everyone in the split. The rules
  * the import checks beyond these (no more than 100 items, no empty name, people in the
- * split) are BACKUP-44.1's. Without rowids, as the tables before.
+ * split) are BACKUP-44.2's. Without rowids, as the tables before.
  */
 export const expenseItemSplitMigration = `
   ALTER TABLE expense_splits_by_amount ADD COLUMN way TEXT NOT NULL DEFAULT 'amount'
