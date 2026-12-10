@@ -75,9 +75,9 @@ module.exports = {
     // Repayments in a shared ledger (#319): the merged record stored as the group's repayment,
     // the phone's own money change and its mark, the records of repayments an older build kept,
     // the review block, and what the two-phone tests call. No acceptance test takes back an event
-    // that completes a record, gets a record without its money for a stored repayment, rejoins
-    // with a snapshot holding part of a kept repayment, or restamps a repayment with no own change.
-    './apps/mobile/src/ledger/merged-repayment.ts': { branches: 94.44 },
+    // that completes a record, gets a record without its money for a stored repayment, or
+    // restamps a repayment with no own change.
+    './apps/mobile/src/ledger/merged-repayment.ts': { branches: 96.15 },
     './apps/mobile/src/sync/own-repayment-money.ts': { branches: 93.75 },
     './apps/mobile/src/sync/repayment-records.ts': { branches: 100 },
     './apps/mobile/src/ledger/repayment-review-block.tsx': { branches: 100 },
