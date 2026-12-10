@@ -1105,7 +1105,7 @@ describe('SHARING-226.3', () => {
     return added[0].id;
   }
 
-  test('[SHARING-226.3] [LEDGER-354.3] sends the request without asking when all the read-only copy never sent is a repayment and its delete, which a replaced copy keeps', async () => {
+  test('[SHARING-226.3] [LEDGER-354.4] sends the request without asking when all the read-only copy never sent is a repayment and its delete, which a replaced copy keeps', async () => {
     await startAt({ Brisbane: ['Casey', 'Blake'] });
     await share('Brisbane');
     const brisbane = await groupId('Brisbane');

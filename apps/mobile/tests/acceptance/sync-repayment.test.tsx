@@ -304,7 +304,7 @@ test('[SYNC-421.1] writes the amount in the units of the currency chosen on the 
   });
 });
 
-test('[LEDGER-354.3] [SYNC-421.1] [SYNC-423.1] writes no event and keeps no record for a repayment of a group that is not shared, when it is recorded, changed, deleted and restored', async () => {
+test('[LEDGER-354.4] [SYNC-421.1] [SYNC-423.1] writes no event and keeps no record for a repayment of a group that is not shared, when it is recorded, changed, deleted and restored', async () => {
   await startShared({ ...BRISBANE, Tokyo: ['Casey'] });
   await addGroupExpense({
     group: 'Tokyo',
@@ -477,7 +477,7 @@ test('[SYNC-422.1] stores the amount on the form, on top of the stamp the money 
   ]);
 });
 
-test("[LEDGER-354.3] [SYNC-422.1] lets this phone change a repayment another phone recorded, and writes the change on top of that phone's stamp", async () => {
+test("[LEDGER-354.4] [SYNC-422.1] lets this phone change a repayment another phone recorded, and writes the change on top of that phone's stamp", async () => {
   const brisbane = await startWithDinner();
   await receive(brisbane, await repaid());
 
@@ -545,7 +545,7 @@ test("[SYNC-423.1] restores a repayment another phone deleted with a change on t
   ]);
 });
 
-test('[LEDGER-354.3] [SYNC-423.1] lets this phone delete a repayment another phone recorded: it goes to Deleted Expenses with an Undo notice, and the delete is written as an event', async () => {
+test('[LEDGER-354.4] [SYNC-423.1] lets this phone delete a repayment another phone recorded: it goes to Deleted Expenses with an Undo notice, and the delete is written as an event', async () => {
   const brisbane = await startWithDinner();
   await receive(brisbane, await repaid());
 
