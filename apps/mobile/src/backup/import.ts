@@ -175,21 +175,24 @@ const VISIBLE_ASCII_IN_HEX = /^(?:2[1-9A-F]|[3-6][0-9A-F]|7[0-9A-E])+$/;
 
 /**
  * The IDs in a stored record: its own, and those its units' values hold. What is no
- * record of the app's holds none from where it differs, and no rule here is about it.
+ * record of the app's holds none from where it differs, and no rule here is about it:
+ * an ID that is absent is not judged, and a unit that cannot be read leaves the others.
  */
 function idsIn(type: string, state: string): unknown[] {
   const ids: unknown[] = [];
   try {
     const { record } = JSON.parse(state) as {
-      record: { id: unknown; units: Record<string, { value: unknown }> };
+      record: { id?: unknown; units: Record<string, unknown> };
     };
     ids.push(record.id);
     for (const [name, unit] of Object.entries(record.units))
-      ids.push(...syncUnitIds(type, name, unit.value));
+      ids.push(
+        ...syncUnitIds(type, name, (unit as { value?: unknown } | null)?.value),
+      );
   } catch {
     // Not JSON, or of another shape.
   }
-  return ids;
+  return ids.filter((id) => id !== undefined);
 }
 
 /**
