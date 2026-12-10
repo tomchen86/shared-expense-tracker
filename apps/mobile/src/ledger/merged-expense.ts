@@ -17,6 +17,7 @@ import {
   recordExpenseChanges,
   splitOfWay,
   writeExpenseRows,
+  syncStore,
   writeStore,
   type Store,
 } from './expenses';
@@ -50,7 +51,8 @@ export async function restoreMergedExpenseCategories(
 /**
  * The expense stores `store`, or no store, unless it keeps a stamp for its own store, which
  * SYNC-411.1 settles instead (SYNC-390.2). It counts as an edit at `eventMs`. Returns
- * whether it stored it.
+ * whether it stored it: not when it holds that store already, which leaves the time it was
+ * last edited alone.
  */
 export async function takeStore(
   tx: SqlExecutor,
@@ -59,11 +61,20 @@ export async function takeStore(
   eventMs: number | null,
   keptStampToo = false,
 ) {
-  const [row] = await tx.all<{ storeStamp: string | null }>(
-    'SELECT storeStamp FROM expenses WHERE id = ?',
-    [id],
+  const value = syncStore(store);
+  const [row] = await tx.all<{ storeStamp: string | null; holds: number }>(
+    `SELECT storeStamp, storeName IS ?2 AND storeAddress IS ?3 AND storeLatitude IS ?4
+       AND storeLongitude IS ?5 AS holds FROM expenses WHERE id = ?1`,
+    [
+      id,
+      value?.name ?? null,
+      value?.address ?? null,
+      value?.latitude ?? null,
+      value?.longitude ?? null,
+    ],
   );
-  if (!row || (!keptStampToo && keptStoreStamp(row.storeStamp))) return false;
+  if (!row || row.holds || (!keptStampToo && keptStoreStamp(row.storeStamp)))
+    return false;
   await writeStore(tx, id, store);
   await recordExpenseChanges(tx, [id], eventMs);
   return true;
@@ -94,12 +105,15 @@ export async function applyMergedExpense(
     );
     return changes > 0;
   }
-  // The store goes to the stored expense when the merge gave its unit another value
-  // (SYNC-390.2).
+  // The store goes to the stored expense when the merge gave its unit another value, or its
+  // first one: a store the expense holds while its record has none gives way to it, also to
+  // "no store" (SYNC-390.2, SYNC-411.1).
   const store = values.store ?? null;
   const storeChanged =
     previous?.type !== 'expense' ||
-    !sameSyncUnitValue('store', store, previous.units.store?.value ?? null);
+    (previous.units.store
+      ? !sameSyncUnitValue('store', store, previous.units.store.value)
+      : record.units.store !== undefined);
   const money = moneyWithoutSplit(values.money);
   const shown: Record<string, unknown> = { ...values, money };
   delete shown.store;

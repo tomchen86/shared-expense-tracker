@@ -94,10 +94,13 @@ import {
 } from './sharing-removal-app';
 import {
   actionLabels,
+  deleteByAction,
   expectDeleted,
   expenseScreen,
+  noticeShown,
   openDeletedExpense,
   openDeletedExpenses,
+  pressUndo,
 } from './ledger-trash-app';
 import {
   allowWrites,
@@ -1332,6 +1335,68 @@ describe('LEDGER-222.2', () => {
       ),
     ).toBe(true);
     expect(await unsent()).toEqual([]);
+  });
+});
+
+describe('LEDGER-392.1', () => {
+  test('[LEDGER-392.1] does not restore an expense when Undo is pressed after the ledger became a read-only copy: it says why, the notice goes, and no event is written', async () => {
+    await startSynced(GROUPS);
+    await withLunch();
+    await tapTab('Groups');
+    await openGroup('Brisbane');
+    await deleteFromGroup('Brisbane', 'Lunch');
+    // The notice came up on a shared ledger; only now does the phone learn it was removed.
+    await thisPhoneIsRemoved();
+    expect(await copyOf('Brisbane')).toBeDefined();
+    expect(noticeShown()).toBe(true);
+    const events = await unsent();
+    const shown = alertsShown().length;
+
+    await pressUndo('Lunch');
+
+    expect(alertsShown().slice(shown)).toEqual([['Read-only Copy', NO_CHANGE]]);
+    expect(noticeShown()).toBe(false);
+    expect(await unsent()).toEqual(events);
+    expect((await expenseTitled('Lunch')).trashOrder).toBeDefined();
+    await openDeletedExpenses('Brisbane');
+    await expectDeleted(['Lunch']);
+  });
+
+  test('[LEDGER-392.1] says the same when the expense was moved to the trash from the expense list', async () => {
+    await startSynced(GROUPS);
+    await withLunch();
+    await tapTab('Expenses');
+    await deleteByAction('Lunch');
+    await thisPhoneIsRemoved();
+    expect(noticeShown()).toBe(true);
+    const events = await unsent();
+    const shown = alertsShown().length;
+
+    await pressUndo('Lunch');
+
+    expect(alertsShown().slice(shown)).toEqual([['Read-only Copy', NO_CHANGE]]);
+    expect(noticeShown()).toBe(false);
+    expect(await unsent()).toEqual(events);
+    expect((await expenseTitled('Lunch')).trashOrder).toBeDefined();
+  });
+
+  test('[LEDGER-392.1] [LEDGER-75.5] still restores a personal expense with no alert once a ledger of the phone is a read-only copy', async () => {
+    await startSynced(GROUPS);
+    await withLunch();
+    await thisPhoneIsRemoved();
+    await tapTab('Expenses');
+    await openNewExpense();
+    await fillForm({ title: 'Coffee run', amount: '8.75' });
+    await press('Add');
+    await settle();
+    await deleteByAction('Coffee run');
+    const shown = alertsShown().length;
+
+    await pressUndo('Coffee run');
+
+    expect(alertsShown()).toHaveLength(shown);
+    expect(noticeShown()).toBe(false);
+    expect((await expenseTitled('Coffee run')).trashOrder).toBeUndefined();
   });
 });
 

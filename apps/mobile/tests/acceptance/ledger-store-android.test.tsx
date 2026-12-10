@@ -62,6 +62,9 @@ import {
   openAndroidStoreMenu,
   openAndroidStoreSearch,
   openedUrls,
+  placeName,
+  pressAndroidDone,
+  pressAndroidStoreChoice,
   pressBackOnSheet,
   pressDetailStore,
   pressInAndroidStoreMenu,
@@ -411,6 +414,49 @@ test('[LEDGER-274.1] keeps the store when Back reaches the Store sheet on Androi
   expect(storeRowName()).toBe('Store, Starbucks Taipei 101');
 });
 
+// The Store sheet
+
+test('[LEDGER-254.1] [LEDGER-275.1] chooses a store used recently in the Store sheet with its address and its location on Android', async () => {
+  await startWithLunchAndSnack();
+  await openNewExpense();
+  await fillForm({ title: 'Dinner', amount: '20.00' });
+  await openAndroidStoreSearch();
+  expect(androidStoreChoices()).toEqual([
+    'Night market stall',
+    placeName(DIN_TAI_FUNG),
+  ]);
+
+  await pressAndroidStoreChoice(placeName(DIN_TAI_FUNG));
+
+  expect(storeRowName()).toBe('Store, Din Tai Fung');
+  expect(formText(DIN_TAI_FUNG.address!)).not.toBeNull();
+  await press('Add');
+  await expectFormClosed();
+  expect(storeOf('Dinner')).toEqual({
+    storeName: 'Din Tai Fung',
+    storeAddress: DIN_TAI_FUNG.address,
+    storeLatitude: DIN_TAI_FUNG.latitude,
+    storeLongitude: DIN_TAI_FUNG.longitude,
+  });
+});
+
+test('[LEDGER-254.1] [LEDGER-275.1] chooses only the name on Done when the text typed is the name of a store used recently, with no address or location, on Android', async () => {
+  await startWithLunchAndSnack();
+  await openNewExpense();
+  await fillForm({ title: 'Dinner', amount: '20.00' });
+  await openAndroidStoreSearch();
+  await typeInSearch('Din Tai Fung');
+  expect(androidStoreChoices()).toEqual([placeName(DIN_TAI_FUNG)]);
+
+  await pressAndroidDone();
+
+  expect(storeRowName()).toBe('Store, Din Tai Fung');
+  expect(formText(DIN_TAI_FUNG.address!)).toBeNull();
+  await press('Add');
+  await expectFormClosed();
+  expect(storeOf('Dinner')).toEqual(nameOnly('Din Tai Fung'));
+});
+
 // No map search
 
 test('[LEDGER-275.1] lists only the stores used recently that the text names and Use “<text>”, and searches no map, on Android', async () => {
@@ -622,6 +668,19 @@ test('[LEDGER-277.1] opens a geo: link at the location of a store that has one, 
     'geo:25.033964,121.564468?q=25.033964,121.564468(Starbucks%20Taipei%20101)',
   );
   expect(openedUrls()).toEqual([url]);
+});
+
+test('[LEDGER-277.1] encodes the whole name in the geo: link of a store with a location, so # & ? and % in it cut nothing, on Android', async () => {
+  const first = await startExpenses();
+  await addExpense();
+  await putStores(first, {
+    'Coffee run': { ...STARBUCKS_101, name: 'Bar #1 & Grill? 100% fun' },
+  });
+  await openDetails('Coffee run');
+
+  expect(await pressDetailStore()).toBe(
+    'geo:25.033964,121.564468?q=25.033964,121.564468(Bar%20%231%20%26%20Grill%3F%20100%25%20fun)',
+  );
 });
 
 test('[LEDGER-277.1] opens a geo: link that searches for the name, encoded for a URL, of a store with no location on Android', async () => {

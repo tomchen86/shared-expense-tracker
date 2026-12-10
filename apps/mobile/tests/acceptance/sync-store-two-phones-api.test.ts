@@ -7,6 +7,7 @@ import {
   T,
   addExpense,
   apiDatabaseHolds,
+  copyOfData,
   editExpense,
   endWorld,
   failingAtWrite,
@@ -20,6 +21,7 @@ import {
   refusals,
   requestHolds,
   restart,
+  restoreData,
   saveKey,
   sent,
   setApiTime,
@@ -34,6 +36,8 @@ import {
   unsent,
   uploadAs,
   uploads,
+  whenAnswered,
+  withAfterTransaction,
   type Phone,
   type Setup,
 } from './sync-loop-app';
@@ -128,6 +132,15 @@ async function heldOnlyHere(
       (await expenseOf(phone, title)).id,
     ],
   );
+}
+
+/** The stamp the expense keeps for its store, as its row holds it, or null when it keeps none. */
+async function keptStampOf(phone: Phone, title: string) {
+  const [row] = await phone.database.all<{ storeStamp: string | null }>(
+    'SELECT storeStamp FROM expenses WHERE id = ?',
+    [(await expenseOf(phone, title)).id],
+  );
+  return row.storeStamp;
 }
 
 interface Written {
@@ -424,6 +437,31 @@ describe('SYNC-411.1', () => {
     await sync(a);
     expect(await uploads(a, from)).toEqual([]);
     expect(await storeOn(a, 'Dinner')).toEqual(STALL);
+  });
+
+  test('[SYNC-411.1] writes no event and leaves the time the expense was last edited when the record holds the same store as the expense, with a later stamp', async () => {
+    const setup = await twoPhones({ expenses: ['Dinner'] });
+    const { a, b } = setup;
+    const edited = await lastEdited(a, 'Dinner');
+    everyClockAt(setup, LATER);
+    await editExpense(b, 'Dinner', { store: STARBUCKS });
+    await sync(b);
+    await sync(a);
+    // This phone chose the same store before that, on the app that did not sync stores,
+    // which left the stored expense as it was when the other phone's store arrived.
+    await heldOnlyHere(a, 'Dinner', STARBUCKS, await stampOf(a, T + 30_000, 1));
+    await editedBack(a, 'Dinner', edited);
+    const from = mark();
+
+    await sync(a);
+
+    expect(await uploads(a, from)).toEqual([]);
+    expect(await storeOn(a, 'Dinner')).toEqual(STARBUCKS);
+    // The stored store did not change, so neither did the time it was last edited.
+    expect(edited).toBeLessThan(LATER);
+    expect(await lastEdited(a, 'Dinner')).toBe(edited);
+    expect(await keptStampOf(a, 'Dinner')).toBeNull();
+    expect(await storeEvents(setup)).toHaveLength(1);
   });
 
   test("[SYNC-411.1] writes the event and keeps its store when the record holds the other phone's store with an earlier stamp", async () => {
@@ -736,7 +774,7 @@ describe('SYNC-411.1', () => {
     await sync(a);
     expect(await unsent(a)).toEqual([]);
     await heldOnlyHere(a, 'Supper', STARBUCKS, save.content.stamp);
-    // Taylor's clock is now 8 minutes behind the stamp, and 2.5 behind the API.
+    // Taylor's clock is now 7 minutes behind the stamp, and 2.5 behind the API.
     setClock(a, T + 3 * MINUTE);
 
     await sync(a);
@@ -755,6 +793,36 @@ describe('SYNC-411.1', () => {
     expect(await ledgerOf(b)).toEqual(await ledgerOf(a));
   });
 
+  test("[SYNC-411.1] [SYNC-15.1] an event written at a kept stamp earlier than the latest stamp the phone has seen leaves that latest stamp: the phone's next change comes after it", async () => {
+    const setup = await twoPhones({ expenses: ['Dinner'] });
+    const { a } = setup;
+    const saved = T + 10 * MINUTE;
+    // Taylor's clock is 4.5 minutes ahead of the API, which it accepts: the title's event is
+    // uploaded at its stamp, which is the latest stamp the phone has seen.
+    setApiTime(T + 330_000);
+    setClock(setup.b, T + 330_000);
+    setClock(a, saved);
+    await editExpense(a, 'Dinner', { title: 'Supper' });
+    const [save] = await unsent(a);
+    expect(save.content.stamp).toEqual(await stampOf(a, saved));
+    await sync(a);
+    expect(await unsent(a)).toEqual([]);
+    // A store the app that did not sync stores chose long before.
+    const kept = await stampOf(a, NOW, 3);
+    await heldOnlyHere(a, 'Supper', STARBUCKS, kept);
+    // Taylor's clock is now 7 minutes behind the title's stamp.
+    setClock(a, T + 3 * MINUTE);
+
+    await sync(a);
+
+    expect(await storeEvents(setup)).toEqual([
+      await storeAlone(a, 'Supper', STARBUCKS, kept),
+    ]);
+    await editExpense(a, 'Supper', { title: 'Late supper' });
+    const [late] = await unsent(a);
+    expect(late.content.stamp).toEqual(await stampOf(a, saved, 1));
+  });
+
   test.each([
     ['an event in a format version it does not know', 'version'],
     ['an event of a key epoch it has no key for', 'epoch'],
@@ -766,21 +834,22 @@ describe('SYNC-411.1', () => {
       // A store recorded before sharing: no kept stamp, and no store unit in the record.
       await heldOnlyHere(a, 'Dinner', STARBUCKS);
       const second = randomKey();
+      // Casey's phone first uploads an event Taylor's phone cannot download.
+      const newer = {
+        version: 1,
+        stamp: await stampOf(b, NOW),
+        type: 'expense',
+        id: randomId(),
+        units: { title: { value: 'Newer' } },
+      };
       if (stop === 'version') {
-        await uploadAs(b, key, [
-          {
-            version: 2,
-            stamp: await stampOf(b, NOW),
-            type: 'expense',
-            id: randomId(),
-            units: { title: { value: 'Newer' } },
-            extra: true,
-          },
-        ]);
+        await uploadAs(b, key, [{ ...newer, version: 2, extra: true }]);
       } else {
-        // The key was rotated, and Casey's phone uploads under the new key epoch.
+        // The key was rotated, and Casey's phone uploads under the new key epoch, which
+        // Taylor's phone has no key for.
         await setEpoch(brisbane, 2);
         await saveKey(b, brisbane, 2, second);
+        await uploadAs(b, second, [newer], { epoch: 2 });
       }
       everyClockAt(setup, LATER);
       await editExpense(b, 'Dinner', { store: STALL });
@@ -829,6 +898,30 @@ describe('SYNC-411.1', () => {
     expect(await storeOn(a, 'Dinner')).toEqual(STARBUCKS);
   });
 
+  test('[SYNC-411.1] writes no second event when the record already holds the same store at the very stamp the expense keeps, as after a backup taken before the first sync is restored, and keeps the stamp no more', async () => {
+    const setup = await twoPhones({ expenses: ['Dinner'] });
+    const kept = await stampOf(setup.a, T + MINUTE / 2, 3);
+    await heldOnlyHere(setup.a, 'Dinner', STARBUCKS, kept);
+    const backup = await copyOfData(setup.a);
+    await sync(setup.a);
+    expect(await storeEvents(setup)).toEqual([
+      await storeAlone(setup.a, 'Dinner', STARBUCKS, kept),
+    ]);
+
+    // The backup still keeps the stamp, and its record has no store: the next download
+    // brings the store event this phone wrote, at that very stamp.
+    const a = await restoreData(setup.a, backup);
+    expect(await keptStampOf(a, 'Dinner')).toBe(JSON.stringify(kept));
+    const from = mark();
+    await sync(a);
+
+    expect(await uploads(a, from)).toEqual([]);
+    expect(await unsent(a)).toEqual([]);
+    expect(await storeEvents(setup)).toHaveLength(1);
+    expect(await storeOn(a, 'Dinner')).toEqual(STARBUCKS);
+    expect(await keptStampOf(a, 'Dinner')).toBeNull();
+  });
+
   test('[SYNC-411.1] [SYNC-22.3] writes nothing more for a store that a save put into an event', async () => {
     const setup = await twoPhones();
     const { a, b } = setup;
@@ -842,6 +935,32 @@ describe('SYNC-411.1', () => {
     expect(await storedContents(setup.brisbane, setup.key)).toHaveLength(1);
     expect(await storeEvents(setup)).toHaveLength(1);
     expect(await storeOn(b, 'Dinner')).toEqual(STARBUCKS);
+  });
+
+  test('[SYNC-23.5] [SYNC-411.1] a save in Edit Expense that changes the store of an expense that keeps a stamp writes the store into its event and keeps the stamp no more, so the next sync writes no other store event', async () => {
+    const setup = await twoPhones({ expenses: ['Dinner'] });
+    const { a, b } = setup;
+    // Kept on another phone, whose clock was ahead of this one's: later than the save's
+    // stamp, so a stamp still kept would win over the save at the next sync.
+    await heldOnlyHere(a, 'Dinner', STARBUCKS, {
+      ms: T + 10 * MINUTE,
+      counter: 0,
+      device: randomId(),
+    });
+
+    await editExpense(a, 'Dinner', { store: STALL });
+
+    const [save] = await unsent(a);
+    expect((save.content as unknown as Written).units.store).toEqual({
+      value: STALL,
+    });
+    expect(await keptStampOf(a, 'Dinner')).toBeNull();
+    await sync(a);
+    expect(await unsent(a)).toEqual([]);
+    expect(await storeEvents(setup)).toEqual([save.content]);
+    expect(await storeOn(a, 'Dinner')).toEqual(STALL);
+    await sync(b);
+    expect(await storeOn(b, 'Dinner')).toEqual(STALL);
   });
 
   test('[SYNC-411.1] writes the store of an expense in the trash too', async () => {
@@ -878,6 +997,41 @@ describe('SYNC-411.1', () => {
 
     await trySync(a);
 
+    expect(await row()).toEqual(before);
+    expect(await unsent(a)).toEqual([]);
+    expect(await storeEvents(setup)).toEqual([]);
+  });
+
+  test('[SYNC-411.1] [SYNC-302.1] a ledger that becomes a read-only copy between the download and the writing of such stores keeps the store and its kept stamp, and writes no event', async () => {
+    const setup = await twoPhones({ expenses: ['Dinner'] });
+    const { a, b } = setup;
+    const kept = await stampOf(a, T + MINUTE / 2, 3);
+    await heldOnlyHere(a, 'Dinner', STARBUCKS, kept);
+    // An event for the download to bring, which shows that its page was stored.
+    await editExpense(b, 'Dinner', { title: 'Supper' });
+    await sync(b);
+    const row = () =>
+      a.database.all(
+        'SELECT storeName, storeAddress, storeLatitude, storeLongitude, storeStamp FROM expenses',
+      );
+    const before = await row();
+    // Once the download's page is stored, which is the first transaction after its answer,
+    // the ledger becomes a read-only copy, as leaving it does.
+    let answered = false;
+    let copied = false;
+    whenAnswered('GET', async () => {
+      answered = true;
+    });
+    const database = withAfterTransaction(a.database, async () => {
+      if (!answered || copied) return;
+      copied = true;
+      await a.sync.makeReadOnlyCopy(a.database, setup.brisbane, 'left');
+    });
+
+    await trySync(a, database);
+
+    expect(copied).toBe(true);
+    expect(await storeOn(a, 'Supper')).toEqual(STARBUCKS);
     expect(await row()).toEqual(before);
     expect(await unsent(a)).toEqual([]);
     expect(await storeEvents(setup)).toEqual([]);
