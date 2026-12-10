@@ -1,4 +1,5 @@
 import {
+  sameSyncUnitValue,
   splitByPercentage,
   splitEvenly,
   splitInParts,
@@ -74,7 +75,7 @@ export interface ExpenseSplit {
  * A way to split an amount: evenly between `participants`, by a percentage for each of them,
  * by an amount for each of them or by items, with a way for the rest. With `keptShares`, the
  * shares are those, which the expense was stored with: a form keeps them while its way and
- * its numbers are the ones it opened with and do not give them (LEDGER-284.4).
+ * its numbers are the ones it opened with and do not give them (LEDGER-284.5).
  */
 export interface WayBy {
   participants: string[];
@@ -105,7 +106,7 @@ const isAmount = (amount: number) =>
   Number.isSafeInteger(amount) && amount >= 0;
 
 /**
- * Each person's share of a split By amount (LEDGER-284.4): their own amount, and their part
+ * Each person's share of a split By amount (LEDGER-284.5): their own amount, and their part
  * of what the amounts leave. Undefined when the amounts come to more than `amountMinor`, or
  * the way to split the rest gives no shares.
  */
@@ -158,7 +159,7 @@ function amountShares(
 }
 
 /**
- * Each person's share of a split By item (LEDGER-284.4): the items and what they leave, rounded
+ * Each person's share of a split By item (LEDGER-284.5): the items and what they leave, rounded
  * once across all of them. Each item is a part for its people; what is left is one more
  * part, Shared equally or By percentage, and In proportion is none, so the whole amount
  * scales to the items, or splits evenly between everyone when they come to 0. Undefined when
@@ -203,7 +204,7 @@ function itemShares(
 }
 
 /**
- * Each person's share of `amountMinor` (LEDGER-284.4), or undefined when `by` gives none:
+ * Each person's share of `amountMinor` (LEDGER-284.5), or undefined when `by` gives none:
  * nobody to split between, percentages that do not add up to 100, amounts or items that
  * come to more than it, or kept shares that do not add up to the amount.
  */
@@ -301,12 +302,58 @@ const leftOverSetting = (
 });
 
 /**
- * The way an expense has (LEDGER-287.4). The one the phone stores for it, which the money
- * of a shared ledger's expense carries too unless it was never sent (SYNC-437.1). With none
- * stored, the one its record's money gives (SYNC-391.2); and with none there either, Equally
- * when its shares are the even split of its amount in their order. Otherwise it has no way.
+ * The way an expense has (LEDGER-287.4). Outside a shared ledger, the one the phone stores
+ * for it. In a shared ledger, the one its record's money gives (SYNC-391.2), unless the
+ * stored way was never sent (SYNC-437.1): written as another split than that money carries.
+ * A stored way written as the same split is not shown as stored, which an edited export can
+ * make differ (an item's blanks, an unnamed item of 0, Equally beside uneven shares). With
+ * no way given either, Equally when its shares are the even split of its amount in their
+ * order. Otherwise it has no way.
  */
 export function expenseSplit(
+  expense: { amountMinor: number; shares: Share<string>[] },
+  stored: SplitColumns,
+): ExpenseSplit | undefined {
+  const own = storedSplit(expense, stored);
+  const held =
+    stored.splitMoney === null
+      ? undefined
+      : (JSON.parse(stored.splitMoney) as SyncMoney);
+  if (own && (!held || isUnsent(expense, own, held))) return own;
+  const given = held && wayOfMoney(held);
+  if (given) return given;
+  const even = splitEvenly(
+    expense.amountMinor,
+    expense.shares.map((share) => share.participant),
+  );
+  return even && sameShares(even, expense.shares)
+    ? { way: 'equally', percentages: [] }
+    : undefined;
+}
+
+/** Whether `way`, stored for `expense`, is written as another split than its record's money `held` carries (SYNC-437.1). */
+function isUnsent(
+  expense: { amountMinor: number; shares: Share<string>[] },
+  way: ExpenseSplit,
+  held: SyncMoney,
+) {
+  const { amountMinor, currency, payments, shares } = held;
+  const written = syncSplit(expense.amountMinor, wayBy(expense.shares, way));
+  return !sameSyncUnitValue(
+    'money',
+    {
+      amountMinor,
+      currency,
+      payments,
+      shares,
+      ...(written && { split: written }),
+    },
+    held,
+  );
+}
+
+/** The way the phone stores for an expense, if any (LEDGER-287.4), whatever its record's money carries. */
+export function storedSplit(
   expense: { amountMinor: number; shares: Share<string>[] },
   stored: SplitColumns,
 ): ExpenseSplit | undefined {
@@ -357,15 +404,7 @@ export function expenseSplit(
     };
   }
   if (stored.splitWay === 'equally') return { way: 'equally', percentages: [] };
-  const given =
-    stored.splitMoney === null
-      ? undefined
-      : wayOfMoney(JSON.parse(stored.splitMoney) as SyncMoney);
-  if (given) return given;
-  const even = splitEvenly(expense.amountMinor, sharers);
-  return even && sameShares(even, expense.shares)
-    ? { way: 'equally', percentages: [] }
-    : undefined;
+  return undefined;
 }
 
 /** How many items an expense can have (LEDGER-303.1). */
