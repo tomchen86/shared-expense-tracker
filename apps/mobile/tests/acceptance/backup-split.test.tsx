@@ -709,6 +709,102 @@ test.each<[string, Partial<GroupExpenseInput>, number[], string]>([
     `DELETE FROM expense_shares WHERE ${SHARE_OF('Taylor')};
      UPDATE expense_shares SET position = position - 1 WHERE expenseId = ${LUNCH}`,
   ],
+  // The rows below name the tables the app keeps a split By item in: a split By item is a
+  // row of expense_splits_by_amount whose way is 'item', with its items in
+  // expense_split_items, the people of each in expense_split_item_people, and its Left over
+  // setting in LEFT_OVER_PEOPLE, as By amount's. An amount out of range and one person twice
+  // in an item are refused by those tables' own CHECK and primary key (BACKUP-16.7).
+  [
+    // On its own, a stored Equally breaks no rule (BACKUP-16.7): the two ways together do.
+    'another way stored for it as well',
+    {},
+    [3834, 3834, 2333],
+    `INSERT INTO expense_splits (expenseId, way) VALUES (${LUNCH}, 'equally')`,
+  ],
+  [
+    "By amount's amounts stored for it as well",
+    {},
+    [3834, 3834, 2333],
+    `INSERT INTO expense_split_amounts (expenseId, participant, amountMinor)
+       VALUES (${LUNCH}, ${MEMBER('Blake')}, 100)`,
+  ],
+  [
+    'more than 100 stored items',
+    {},
+    [3834, 3834, 2333],
+    `WITH RECURSIVE item(position) AS (
+       SELECT 2 UNION ALL SELECT position + 1 FROM item WHERE position < 101)
+     INSERT INTO expense_split_items (expenseId, position, name, amountMinor)
+       SELECT ${LUNCH}, position, 'Bread', 0 FROM item`,
+  ],
+  [
+    'an empty stored name',
+    {},
+    [3834, 3834, 2333],
+    `UPDATE expense_split_items SET name = '' WHERE expenseId = ${LUNCH}`,
+  ],
+  [
+    'percentages of what was left over that add up to 110',
+    {
+      sharers: [YOU, 'Casey'],
+      items: [{ name: 'Wine', amount: '20', for: [YOU] }],
+      leftOver: { percentages: ['60', '40'] },
+    },
+    [6801, 3200],
+    `UPDATE ${LEFT_OVER_PEOPLE} SET percentage = 50 WHERE ${SHARE_OF('Casey')}`,
+  ],
+  [
+    'percentages of what was left over that add up to 90',
+    {
+      sharers: [YOU, 'Casey'],
+      items: [{ name: 'Wine', amount: '20', for: [YOU] }],
+      leftOver: { percentages: ['60', '40'] },
+    },
+    [6801, 3200],
+    `UPDATE ${LEFT_OVER_PEOPLE} SET percentage = 30 WHERE ${SHARE_OF('Casey')}`,
+  ],
+  [
+    // Blake's stored percentage is 0, so the others still add up to 100.
+    'no percentage of what was left over for someone in the split',
+    { leftOver: { percentages: ['60', '40', ''] } },
+    [5701, 4300, 0],
+    `DELETE FROM ${LEFT_OVER_PEOPLE} WHERE ${SHARE_OF('Blake')}`,
+  ],
+  [
+    'an empty percentage of what was left over for someone in the split',
+    { leftOver: { percentages: ['60', '40', ''] } },
+    [5701, 4300, 0],
+    `UPDATE ${LEFT_OVER_PEOPLE} SET percentage = NULL WHERE ${SHARE_OF('Blake')}`,
+  ],
+  [
+    'everyone in the split stored as sharing what was left over',
+    { items: [], leftOver: { between: ['Casey', 'Blake'] } },
+    [0, 5001, 5000],
+    `DELETE FROM expense_shares WHERE ${SHARE_OF('Taylor')};
+     UPDATE expense_shares SET position = position - 1 WHERE expenseId = ${LUNCH}`,
+  ],
+  [
+    'a percentage of what was left over under someone who is not in the split',
+    {
+      sharers: [YOU, 'Casey'],
+      items: [{ name: 'Wine', amount: '20', for: [YOU] }],
+      leftOver: { percentages: ['60', '40'] },
+    },
+    [6801, 3200],
+    `INSERT INTO ${LEFT_OVER_PEOPLE} (expenseId, participant, percentage)
+       VALUES (${LUNCH}, ${MEMBER('Blake')}, 0)`,
+  ],
+  [
+    'an empty percentage of what was left over under someone who is not in the split',
+    {
+      sharers: [YOU, 'Casey'],
+      items: [{ name: 'Wine', amount: '20', for: [YOU] }],
+      leftOver: { percentages: ['60', '40'] },
+    },
+    [6801, 3200],
+    `INSERT INTO ${LEFT_OVER_PEOPLE} (expenseId, participant, percentage)
+       VALUES (${LUNCH}, ${MEMBER('Blake')}, NULL)`,
+  ],
 ])(
   '[BACKUP-44.1] writes nothing and says the file cannot be used for an expense split By item with %s',
   async (_what, input, shares, sql) => {
