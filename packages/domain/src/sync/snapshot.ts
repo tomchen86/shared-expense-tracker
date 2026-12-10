@@ -3,10 +3,10 @@ import {
   hasFields,
   isClockInteger,
   isDeletableRecordType,
-  isNonemptyString,
   isObject,
   isRecordType,
   isStamp,
+  isSyncId,
   isSyncRecordId,
   isSyncUnitValue,
   moneyRefusal,
@@ -28,7 +28,7 @@ export type SyncSnapshotRecord = SyncRecord & {
   seeded: boolean;
 };
 
-/** What a snapshot of format version 1 holds (SYNC-98.5). */
+/** What a snapshot of format version 1 holds (SYNC-98.6). */
 export interface SyncSnapshot {
   /** The snapshot's own format version. */
   version: 1;
@@ -101,7 +101,8 @@ function isSnapshot(content: unknown): content is SyncSnapshot {
     ]) ||
     content.version !== 1 ||
     content.eventVersion !== 1 ||
-    !isNonemptyString(content.groupId) ||
+    !isSyncId(content.groupId) ||
+    !isSyncId(content.uncategorized) ||
     !isClockInteger(content.sequence) ||
     !Array.isArray(content.records)
   )
@@ -130,7 +131,7 @@ function isSnapshot(content: unknown): content is SyncSnapshot {
   return groupFound && uncategorizedFound;
 }
 
-/** Judges what a snapshot holds once decrypted and parsed (SYNC-98.5). */
+/** Judges what a snapshot holds once decrypted and parsed (SYNC-98.6). */
 export function checkSyncSnapshot(content: unknown): SyncSnapshotVerdict {
   if (
     isObject(content) &&

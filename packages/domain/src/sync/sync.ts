@@ -218,7 +218,7 @@ export function nextSyncStamp(input: {
   device: string;
 }): SyncStamp {
   const { seen, nowMs, device } = input;
-  if (!isClockInteger(nowMs) || !isDevice(device)) {
+  if (!isClockInteger(nowMs) || !isSyncId(device)) {
     throw new Error('Invalid corrected time or device ID');
   }
   if (!seen || nowMs > seen.ms) return { ms: nowMs, counter: 0, device };
@@ -417,7 +417,11 @@ export function isClockInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
 
-function isDevice(value: unknown): value is string {
+/**
+ * Whether a value can be an ID in an event or a snapshot: one or more visible ASCII
+ * characters (SYNC-451.1, ADR-0061), which is also all a device ID may be (SYNC-4.5).
+ */
+export function isSyncId(value: unknown): value is string {
   return isNonemptyString(value) && !/[^\x21-\x7e]/.test(value);
 }
 
@@ -430,7 +434,7 @@ export function isStamp(value: unknown): value is SyncStamp {
     hasFields(value, ['ms', 'counter', 'device']) &&
     isClockInteger(value.ms) &&
     isClockInteger(value.counter) &&
-    isDevice(value.device)
+    isSyncId(value.device)
   );
 }
 
@@ -452,7 +456,7 @@ function isAllocations(value: unknown): boolean {
   for (const share of value) {
     if (
       !hasFields(share, ['participant', 'amountMinor']) ||
-      !isNonemptyString(share.participant) ||
+      !isSyncId(share.participant) ||
       !isAmount(share.amountMinor) ||
       participants.has(share.participant)
     ) {
@@ -522,7 +526,7 @@ function isSplit(value: unknown): boolean {
     return false;
   }
   // A loop, which reads an empty slot too: as JSON it is a null.
-  for (const person of people) if (!isNonemptyString(person)) return false;
+  for (const person of people) if (!isSyncId(person)) return false;
   for (const row of rows) {
     if (
       !hasFields(row, ['amountMinor', 'participants', 'name']) ||
@@ -584,8 +588,8 @@ function isRepaymentMoney(value: unknown): boolean {
     isAmount(value.amountMinor) &&
     value.amountMinor > 0 &&
     typeof value.currency === 'string' &&
-    isNonemptyString(value.payer) &&
-    isNonemptyString(value.receiver) &&
+    isSyncId(value.payer) &&
+    isSyncId(value.receiver) &&
     value.payer !== value.receiver
   );
 }
@@ -623,7 +627,7 @@ const unitValidators: {
     note: (value) => value === null || isNonemptyString(value),
     category: (value) =>
       hasFields(value, ['id', 'name', 'color']) &&
-      isNonemptyString(value.id) &&
+      isSyncId(value.id) &&
       isNonemptyString(value.name) &&
       isColor(value.color),
     money: isMoney,
@@ -652,8 +656,8 @@ const unitValidators: {
     member: (value) =>
       value === null ||
       (hasFields(value, ['memberId', 'userId', 'boxKey']) &&
-        isNonemptyString(value.memberId) &&
-        isNonemptyString(value.userId) &&
+        isSyncId(value.memberId) &&
+        isSyncId(value.userId) &&
         typeof value.boxKey === 'string' &&
         /^[0-9a-f]{64}$/.test(value.boxKey)),
   },
@@ -661,8 +665,8 @@ const unitValidators: {
     expenses: (value) =>
       Array.isArray(value) &&
       value.length === 2 &&
-      isNonemptyString(value[0]) &&
-      isNonemptyString(value[1]) &&
+      isSyncId(value[0]) &&
+      isSyncId(value[1]) &&
       value[0] !== value[1],
   },
 };
@@ -687,8 +691,8 @@ export function isSyncRecordId(
   type: SyncRecordType,
   id: unknown,
 ): id is string {
-  if (type === 'invite') return isInviteCode(id);
-  return type === 'device' ? isDevice(id) : isNonemptyString(id);
+  // An invite's code is narrower still; every other ID, a device ID among them, has one rule.
+  return type === 'invite' ? isInviteCode(id) : isSyncId(id);
 }
 
 export function isSyncUnitValue(
