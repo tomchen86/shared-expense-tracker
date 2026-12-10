@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { Alert } from 'react-native';
 import { waitFor } from '@testing-library/react-native';
 import { listCategories } from '../../src/categories';
@@ -992,4 +993,130 @@ test('[BACKUP-11.2] does not count the unsent changes of a read-only copy', asyn
     REPLACE,
     replaceMessage('Nov 18, 2026 at 2:32 PM', '2 groups', '3 expenses'),
   ]);
+});
+
+// A shared ledger's record with an ID that no phone stores (#343)
+
+/** A record ID the app could have written, for the record a test adds to the file. */
+const LUNCH_AGAIN = 'b0000000-0000-4000-8000-0000000000aa';
+
+/**
+ * SQL that adds to the file a copy of Lunch's record of the shared ledger under the ID
+ * `id`, an SQL expression, which its JSON writes as `json`. `casey`, when given, takes the
+ * place of Casey's member ID in the copy's payment and share, as JSON writes it.
+ */
+const copyOfLunchsRecord = (id: string, json: string, casey?: string) => {
+  const caseyId = `(SELECT id FROM group_members WHERE name = 'Casey')`;
+  const record = casey
+    ? `replace(replace(record, '${LUNCH}', '${json}'), ${caseyId}, ${caseyId} || '${casey}')`
+    : `replace(record, '${LUNCH}', '${json}')`;
+  return `INSERT INTO sync_records (groupId, type, id, created, record, seeded)
+    SELECT groupId, type, ${id}, created, ${record}, seeded
+    FROM sync_records WHERE type = 'expense' AND id = '${LUNCH}'`;
+};
+
+/** Taylor's file, exported at 14:34, with Brisbane a shared ledger whose Lunch another phone added. */
+async function exportWithLunch() {
+  const taylors = newPhone();
+  await writeSharedBrisbane(taylors);
+  await receiveOn(taylors, T + MINUTE, async (database) => [
+    relayed(
+      created('expense', LUNCH, at(T + MINUTE), await lunchUnits(database)),
+    ),
+  ]);
+  return exportFrom(taylors, iso(T + 2 * MINUTE));
+}
+
+/** The file's expense records: each one's ID and the ID its JSON holds, and whose shares it names. */
+function expenseRecordsIn(file: string) {
+  const database = new DatabaseSync(file, { readOnly: true });
+  try {
+    const rows = database
+      .prepare("SELECT id, record FROM sync_records WHERE type = 'expense'")
+      .all() as { id: string; record: string }[];
+    return rows
+      .map(({ id, record }) => {
+        const parsed = JSON.parse(record) as {
+          id: string;
+          units: { money: { value: { shares: { participant: string }[] } } };
+        };
+        return {
+          id,
+          json: parsed.id,
+          sharers: parsed.units.money.value.shares.map(
+            ({ participant }) => participant,
+          ),
+        };
+      })
+      .sort((one, other) => (one.id < other.id ? -1 : 1));
+  } finally {
+    database.close();
+  }
+}
+
+/**
+ * Edits that give the shared ledger a record with an ID that SYNC-451.1 refuses: what the
+ * edit does, its SQL, the copy's ID, and whether Casey's member ID in it ends with NUL and x.
+ */
+const IDS_NO_PHONE_STORES: [string, string, string, boolean][] = [
+  [
+    "a record whose ID is Lunch's with NUL and then x",
+    copyOfLunchsRecord(`'${LUNCH}' || char(0) || 'x'`, `${LUNCH}\\u0000x`),
+    `${LUNCH}\u0000x`,
+    false,
+  ],
+  [
+    "a record whose ID is Lunch's with a space and then x",
+    copyOfLunchsRecord(`'${LUNCH} x'`, `${LUNCH} x`),
+    `${LUNCH} x`,
+    false,
+  ],
+  [
+    "a record whose payment and share name Casey's member ID with NUL and then x",
+    copyOfLunchsRecord(`'${LUNCH_AGAIN}'`, LUNCH_AGAIN, '\\u0000x'),
+    LUNCH_AGAIN,
+    true,
+  ],
+];
+
+describe('BACKUP-48.1', () => {
+  test.each(IDS_NO_PHONE_STORES)(
+    '[BACKUP-48.1] writes nothing and says the file cannot be used when a shared ledger has %s',
+    async (_what, sql, id, caseyChanged) => {
+      const { file } = await exportWithLunch();
+      const copy = edited(file, sql);
+      // The edit did what it says: Lunch's record, and the copy beside it.
+      const [lunch, added] = expenseRecordsIn(copy);
+      expect([lunch?.id, lunch?.json, added?.id, added?.json]).toEqual([
+        LUNCH,
+        LUNCH,
+        id,
+        id,
+      ]);
+      expect(added?.sharers.some((sharer) => sharer.endsWith('\u0000x'))).toBe(
+        caseyChanged,
+      );
+      await writeSamsData(phone);
+      await startOn(phone);
+      const before = dataIn(phone.database);
+
+      await chooseFile(copy);
+
+      expect(await nextAlert(1)).toEqual(CANNOT_USE_FILE);
+      await settle();
+      expect(alertsShown()).toEqual([CANNOT_USE_FILE]);
+      expect(dataIn(phone.database)).toEqual(before);
+    },
+  );
+
+  test('[BACKUP-48.1] asks to replace for a file whose shared ledger has a second record like Lunch under an ID the app could have written', async () => {
+    const { file } = await exportWithLunch();
+    await startOn(phone);
+
+    await chooseFile(
+      edited(file, copyOfLunchsRecord(`'${LUNCH_AGAIN}'`, LUNCH_AGAIN)),
+    );
+
+    expect((await nextAlert(1))[0]).toBe(REPLACE);
+  });
 });

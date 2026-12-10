@@ -28,7 +28,9 @@ import {
   copyOfData,
   created,
   drewFromTheRandomSource,
+  failSecureStoreDeletes,
   failSecureStoreReads,
+  failSecureStoreReadsOf,
   failSecureStoreWrites,
   fromHex,
   goOffline,
@@ -475,6 +477,42 @@ describe('SHARING-272.1', () => {
     expect(keys[1]).not.toBe(keys[0]);
     expect(toHex(keyOf(taylor, brisbane, 2))).toBe(keys[1]);
   });
+
+  test('[SHARING-272.1] [SHARING-274.1] makes another new key, and new nonces, when one press of Remove prepares the request again after the API refused it for its member devices', async () => {
+    const world = await danaIn();
+    const { taylor, brisbane, A, D, key, ids } = world;
+    // The sync before the rotation uploads nothing, so the rotation is the next POST. The
+    // API's member devices, in the order of their IDs, are the ones the phone named: it
+    // prepares the same request again.
+    answerNext('POST', 409, { error: 'devices', devices: [A, D].sort() });
+    const from = mark();
+
+    expect(await remove(world, ids.Dana)).toEqual({ outcome: 'removed' });
+
+    const rotations = await rotationsBy(taylor, from);
+    expect(rotations.map(({ remove: gone }) => gone)).toEqual([[D], [D]]);
+    const sealed = rotations.map((rotation) => ({
+      senderKey: rotation.senderKey,
+      box: rotation.boxes.find(({ deviceId }) => deviceId === A)?.box ?? '',
+    }));
+    const keys = [];
+    for (const box of sealed) {
+      const opened = (await openedRotationBox(taylor, box, {
+        groupId: brisbane,
+        device: A,
+        epoch: 2,
+        previous: key,
+      })) as { keys: { epoch: number; key: string }[] };
+      keys.push(opened.keys[0].key);
+    }
+    expect(keys[0]).toMatch(/^[0-9a-f]{64}$/);
+    expect(keys[1]).not.toBe(keys[0]);
+    expect(toHex(keyOf(taylor, brisbane, 2))).toBe(keys[1]);
+    const [first, second] = sealed.map(({ box }) =>
+      toHex(fromHex(box).slice(1, 25)),
+    );
+    expect(second).not.toBe(first);
+  });
 });
 
 describe('SHARING-273.1', () => {
@@ -744,6 +782,34 @@ describe('SHARING-275.1', () => {
     await addExpense(taylor, { title: 'Lunch' });
     const waiting = await unsent(taylor);
     noAnswerTo('POST');
+    const from = mark();
+
+    await sync(taylor);
+
+    expect(await lines(taylor, from)).toEqual([
+      `GET /groups/${brisbane}/events`,
+      `POST /groups/${brisbane}/rotation`,
+    ]);
+    expect(await unsent(taylor)).toEqual(waiting);
+    expect(secureStoreEntry(taylor, keyEntry(brisbane, 2))).toBeUndefined();
+
+    const again = mark();
+    await sync(taylor);
+
+    expect(await rotationsBy(taylor, again)).toHaveLength(1);
+    expect(secureStoreEntry(taylor, keyEntry(brisbane, 2))).toBeDefined();
+    expect((await unsent(taylor)).map(({ id }) => id)).not.toContain(
+      waiting[0].id,
+    );
+  });
+
+  test('[SHARING-275.1] syncs no more, and keeps what it has not sent, when the API answers its rotation with a 500; the next sync rotates', async () => {
+    const { taylor, dana, brisbane } = await danaIn();
+    expect(await leave(dana, brisbane)).toEqual({ outcome: 'left' });
+    await addExpense(taylor, { title: 'Lunch' });
+    const waiting = await unsent(taylor);
+    // The download is refused, since the group needs a rotation: the rotation is the next POST.
+    answerNext('POST', 500, '');
     const from = mark();
 
     await sync(taylor);
@@ -1618,6 +1684,39 @@ describe('SHARING-284.1', () => {
       (await sendAs(taylor, 'GET', `/invites/${invite.code}`)).status,
     ).toBe(404);
   });
+
+  test('[SHARING-284.1] keeps the invite, with no deletion written, when its revocation gets no answer, and revokes it after the next sync', async () => {
+    const world = await danaIn();
+    const { invite, taylor, brisbane, ids } = world;
+    const invitesHeld = async () =>
+      (
+        await taylor.database.all<{ id: string }>(
+          'SELECT id FROM group_invites WHERE groupId = ?',
+          [brisbane],
+        )
+      ).map(({ id }) => id);
+    noAnswerTo('DELETE');
+
+    expect(await remove(world, ids.Dana)).toEqual({ outcome: 'removed' });
+
+    expect(await invitesHeld()).toEqual([invite.code]);
+    expect(await unsent(taylor)).toEqual([]);
+    expect(
+      (await sendAs(taylor, 'GET', `/invites/${invite.code}`)).status,
+    ).toBe(200);
+
+    const from = mark();
+    await sync(taylor);
+    await sync(taylor);
+
+    expect(await lines(taylor, from)).toContain(
+      `DELETE /groups/${brisbane}/invites/${invite.code}`,
+    );
+    expect(await invitesHeld()).toEqual([]);
+    expect(
+      (await sendAs(taylor, 'GET', `/invites/${invite.code}`)).status,
+    ).toBe(404);
+  });
 });
 
 describe('SHARING-285.1', () => {
@@ -1702,6 +1801,24 @@ describe('SYNC-302.1', () => {
     await sync(dana);
     await sync(dana);
     expect(await lines(dana, from)).toEqual([]);
+  });
+
+  test('[SYNC-302.1] keeps a key the secure store cannot delete, deletes the other keys, and is a read-only copy all the same', async () => {
+    const world = await evanRemoved();
+    const { dana, brisbane, ids } = world;
+    // Dana's phone takes the key of key epoch 2: it holds keys 1 and 2, at key epoch 2.
+    await sync(dana);
+    expect(secureStoreEntry(dana, keyEntry(brisbane, 2))).toBeDefined();
+    expect(await remove(world, ids.Dana)).toEqual({ outcome: 'removed' });
+    failSecureStoreDeletes(dana, keyEntry(brisbane, 1));
+
+    await trySync(dana);
+
+    expect(await copyOn(dana, brisbane)).toMatchObject({
+      reason: 'not-a-member',
+    });
+    expect(secureStoreEntry(dana, keyEntry(brisbane, 1))).toBeDefined();
+    expect(secureStoreEntry(dana, keyEntry(brisbane, 2))).toBeUndefined();
   });
 });
 
@@ -2212,6 +2329,67 @@ describe('SYNC-305.1', () => {
     expect(await keyQuestionsBy(dana, asked)).toEqual(['?after=2']);
     expect(secureStoreEntry(dana, keyEntry(brisbane, 3))).toBeDefined();
   });
+
+  test('[SYNC-305.1] keeps its key epoch when a page it downloads holds only events under a lower one', async () => {
+    const world = await danaIn();
+    const { taylor, dana, brisbane, key, ids } = world;
+    const recordedEpoch = async () =>
+      (
+        await taylor.database.all<{ epoch: number }>(
+          'SELECT epoch FROM sync_groups WHERE groupId = ?',
+          [brisbane],
+        )
+      )[0].epoch;
+    // Nothing unsent, so the removal's sync is one download.
+    await sync(taylor);
+    await sync(taylor);
+    expect(await unsent(taylor)).toEqual([]);
+    // Once that download is answered, and before the rotation, Dana's phone uploads more
+    // than a page of events under key epoch 1 (PAGE_EVENT_LIMIT, 100). Taylor's phone then
+    // holds the key of epoch 2, and the first page of the sync after the rotation holds
+    // only those events; the page after it gets no answer.
+    const dinners = 101;
+    whenAnswered('GET', async () => {
+      const events = [];
+      for (let each = 0; each < dinners; each += 1)
+        events.push(
+          await created(
+            dana,
+            `Dinner ${each}`,
+            await stampOf(dana, LATER, each),
+          ),
+        );
+      await uploadAs(dana, key, events);
+      whenAnswered('GET', async () => noAnswerTo('GET'));
+    });
+    const from = mark();
+
+    expect(await remove(world, ids.Dana)).toEqual({ outcome: 'removed' });
+
+    const [rotation, ...more] = await rotationsBy(taylor, from);
+    expect(more).toEqual([]);
+    expect(rotation.epoch).toBe(2);
+    const sentLines = await lines(taylor, from);
+    const after = sentLines.slice(
+      sentLines.indexOf(`POST /groups/${brisbane}/rotation`) + 1,
+    );
+    expect(after).toEqual([
+      `GET /groups/${brisbane}/events`,
+      `GET /groups/${brisbane}/events`,
+    ]);
+    // The rotation's two events follow Dana's under key epoch 1, and the phone stored the
+    // first page, the first 100 of hers, and no more.
+    expect(
+      (await storedEvents(brisbane))
+        .slice(-(dinners + 2))
+        .map(({ epoch }) => epoch),
+    ).toEqual([...new Array<number>(dinners).fill(1), 2, 2]);
+    expect(
+      (await titles(taylor)).filter((title) => title.startsWith('Dinner ')),
+    ).toHaveLength(100);
+
+    expect(await recordedEpoch()).toBe(2);
+  });
 });
 
 describe('SYNC-301.1 while the secure store cannot be read', () => {
@@ -2334,6 +2512,38 @@ describe('SYNC-306.1', () => {
     [1, 2, 3].filter((epoch) =>
       secureStoreEntry(phone, keyEntry(brisbane, epoch)),
     );
+
+  test('[SYNC-306.1] keeps a key above its key epoch that the secure store cannot read, and every key above that one, when it becomes a read-only copy', async () => {
+    const world = await danaWentBack();
+    const { brisbane, ids } = world;
+    const dana = await restoreData(world.dana, world.copy);
+    writeKeyEntry(dana, brisbane, 3, toHex(randomBytes(32)));
+    expect(await remove(world, ids.Dana)).toEqual({ outcome: 'removed' });
+    failSecureStoreReadsOf(dana, keyEntry(brisbane, 2));
+
+    await trySync(dana);
+
+    expect(await copyOn(dana, brisbane)).toMatchObject({
+      reason: 'not-a-member',
+    });
+    expect(keysHeld(dana, brisbane)).toEqual([2, 3]);
+  });
+
+  test('[SYNC-306.1] keeps a key above its key epoch that the secure store cannot delete, and deletes the ones above it, when it becomes a read-only copy', async () => {
+    const world = await danaWentBack();
+    const { brisbane, ids } = world;
+    const dana = await restoreData(world.dana, world.copy);
+    writeKeyEntry(dana, brisbane, 3, toHex(randomBytes(32)));
+    expect(await remove(world, ids.Dana)).toEqual({ outcome: 'removed' });
+    failSecureStoreDeletes(dana, keyEntry(brisbane, 2));
+
+    await trySync(dana);
+
+    expect(await copyOn(dana, brisbane)).toMatchObject({
+      reason: 'not-a-member',
+    });
+    expect(keysHeld(dana, brisbane)).toEqual([2]);
+  });
 
   test('[SYNC-306.1] deletes the keys above its key epoch too when a sync finds the authorization of a phone whose local data went back lost', async () => {
     const world = await danaWentBack();
