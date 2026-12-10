@@ -1,7 +1,7 @@
 # ADR-0062: The API's Worker runs next to its database, not next to the phone
 
 - Date: 2026-12-11
-- Status: Accepted
+- Status: Superseded by ADR-0063
 
 ## Context
 
