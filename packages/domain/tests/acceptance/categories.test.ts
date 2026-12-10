@@ -398,13 +398,13 @@ test.each([
     ],
   ],
 ] as [string, [string, string][]][])(
-  '[CATEGORIES-62.2] matches %s',
+  '[CATEGORIES-62.3] matches %s',
   (_rule, expected) => {
     expect(answers(expected.map(([title]) => title))).toEqual(expected);
   },
 );
 
-test('[CATEGORIES-62.2] matches no alias that is only part of a word or a number', () => {
+test('[CATEGORIES-62.3] matches no alias that is only part of a word or a number', () => {
   // Uber and Netflix match, so a list that matched nothing would fail here.
   expect(
     answers([
@@ -435,7 +435,7 @@ test('[CATEGORIES-62.2] matches no alias that is only part of a word or a number
   ]);
 });
 
-test('[CATEGORIES-62.2] matches 滴滴 and 亞馬遜 anywhere in a title, but not inside 點點滴滴, 滴滴答答, 亞馬遜雨林 or 亞馬遜河', () => {
+test('[CATEGORIES-62.3] matches 滴滴 and 亞馬遜 anywhere in a title, but not inside 點點滴滴, 滴滴答答, 亞馬遜雨林 or 亞馬遜河', () => {
   expect(
     answers([
       '滴滴',
@@ -453,6 +453,8 @@ test('[CATEGORIES-62.2] matches 滴滴 and 亞馬遜 anywhere in a title, but no
       '滴滴答答',
       '亞馬遜雨林',
       '亞馬遜河',
+      '點點滴滴紀念冊',
+      '亞馬遜河遊船',
     ]),
   ).toEqual([
     ['滴滴', 'Transportation'],
@@ -470,10 +472,53 @@ test('[CATEGORIES-62.2] matches 滴滴 and 亞馬遜 anywhere in a title, but no
     ['滴滴答答', undefined],
     ['亞馬遜雨林', undefined],
     ['亞馬遜河', undefined],
+    ['點點滴滴紀念冊', undefined],
+    ['亞馬遜河遊船', undefined],
   ]);
 });
 
-test('[CATEGORIES-62.2] matches no 7-11 joined to a number by a hyphen, as in a date', () => {
+test('[CATEGORIES-62.3] matches a 滴滴 or 亞馬遜 of its own in a title that has an excluded word elsewhere', () => {
+  expect(
+    answers([
+      '點點滴滴 滴滴',
+      '滴滴答答 叫滴滴',
+      '滴滴 點點滴滴',
+      '亞馬遜雨林 亞馬遜',
+      '亞馬遜河 亞馬遜',
+      '亞馬遜 亞馬遜河',
+    ]),
+  ).toEqual([
+    ['點點滴滴 滴滴', 'Transportation'],
+    ['滴滴答答 叫滴滴', 'Transportation'],
+    ['滴滴 點點滴滴', 'Transportation'],
+    ['亞馬遜雨林 亞馬遜', 'Shopping'],
+    ['亞馬遜河 亞馬遜', 'Shopping'],
+    ['亞馬遜 亞馬遜河', 'Shopping'],
+  ]);
+});
+
+test('[CATEGORIES-62.3] matches no 滴滴 inside the Simplified 点点滴滴, and nothing in the Simplified 亚马逊, 亚马逊雨林 or 亚马逊河', () => {
+  // 滴滴 matches, so a list that matched nothing would fail here.
+  expect(
+    answers([
+      '滴滴',
+      '点点滴滴',
+      '亚马逊',
+      '亚马逊雨林',
+      '亚马逊河',
+      '点点滴滴 滴滴',
+    ]),
+  ).toEqual([
+    ['滴滴', 'Transportation'],
+    ['点点滴滴', undefined],
+    ['亚马逊', undefined],
+    ['亚马逊雨林', undefined],
+    ['亚马逊河', undefined],
+    ['点点滴滴 滴滴', 'Transportation'],
+  ]);
+});
+
+test('[CATEGORIES-62.3] matches no 7-11 joined to a number by a hyphen, as in a date', () => {
   expect(
     answers([
       '7-11-2026',
@@ -484,6 +529,7 @@ test('[CATEGORIES-62.2] matches no 7-11 joined to a number by a hyphen, as in a 
       '7-11-ATM',
       'ATM-7-11',
       '2026-7-11 7-11',
+      '7-11 2026-7-11',
     ]),
   ).toEqual([
     ['7-11-2026', undefined],
@@ -494,10 +540,33 @@ test('[CATEGORIES-62.2] matches no 7-11 joined to a number by a hyphen, as in a 
     ['7-11-ATM', 'Food & Dining'],
     ['ATM-7-11', 'Food & Dining'],
     ['2026-7-11 7-11', 'Food & Dining'],
+    ['7-11 2026-7-11', 'Food & Dining'],
   ]);
 });
 
-test('[CATEGORIES-62.2] answers nothing for an empty title, spaces, or a title that names no merchant', () => {
+test('[CATEGORIES-62.3] matches no 7-Eleven or 7 Eleven whose 7 is joined to a number before it by a hyphen', () => {
+  expect(
+    answers([
+      '2026-7-Eleven',
+      '2026-7 Eleven',
+      '7-Eleven-2026',
+      'ATM-7-Eleven',
+    ]),
+  ).toEqual([
+    ['2026-7-Eleven', undefined],
+    ['2026-7 Eleven', undefined],
+    ['7-Eleven-2026', 'Food & Dining'],
+    ['ATM-7-Eleven', 'Food & Dining'],
+  ]);
+});
+
+test('[CATEGORIES-62.3] matches an alias that starts with a letter right after a number and a hyphen', () => {
+  expect(answers(['2026-12-Uber'])).toEqual([
+    ['2026-12-Uber', 'Transportation'],
+  ]);
+});
+
+test('[CATEGORIES-62.3] answers nothing for an empty title, spaces, or a title that names no merchant', () => {
   expect(merchantCategory('Burger King')).toBe('Food & Dining');
   expect(answers(['', '   ', 'Coffee run', 'Booking', 'Burger'])).toEqual([
     ['', undefined],
