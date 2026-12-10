@@ -10,8 +10,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { isReadOnlyGroup, listGroups } from '../groups';
+import { alertReadOnlyCopy } from '../groups/read-only-copy-alert';
 import { categoryExpenseCounts } from '../ledger/expenses';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
+import { ReadOnlyCopyError } from '../sync/records';
 import { useSyncedFocusEffect } from '../sync/use-synced-focus-effect';
 import { HeaderActions } from '../ui/header-actions';
 import { OpaqueSection } from '../ui/grouped-section';
@@ -87,45 +89,43 @@ export function ManageCategoriesScreen({
   const updatingRef = useRef(false);
   const [updating, setUpdating] = useState(false);
 
-  useSyncedFocusEffect(
-    database,
-    managedSpaceId,
-    useCallback(() => {
-      let active = true;
-      const read = Promise.all([
-        listCategories(database, managedSpaceId),
-        categoryExpenseCounts(database),
-        groupId ? listGroups(database) : Promise.resolve([]),
-      ]).then(([rows, counts, groups]) => {
-        const group = groups.find((group) => group.id === groupId);
-        const fresh = {
-          rows,
-          exists: group !== undefined,
-          archived: group ? isReadOnlyGroup(group) : false,
-          copy: group?.readOnlyCopy !== undefined,
-        };
-        if (active) {
-          setCategories(rows);
-          setExpenseCounts(counts);
-          setCheckedGroup({ id: groupId, ...fresh });
-        }
-        return fresh;
-      });
-      pending.current = read;
-      read.then(
-        () => {
-          if (pending.current === read) pending.current = undefined;
-        },
-        (failure: unknown) => {
-          if (pending.current === read) pending.current = undefined;
-          if (active) setError(failure);
-        },
-      );
-      return () => {
-        active = false;
+  /** Reads the categories and their group, and draws them; returns what ends the read. */
+  const load = useCallback(() => {
+    let active = true;
+    const read = Promise.all([
+      listCategories(database, managedSpaceId),
+      categoryExpenseCounts(database),
+      groupId ? listGroups(database) : Promise.resolve([]),
+    ]).then(([rows, counts, groups]) => {
+      const group = groups.find((group) => group.id === groupId);
+      const fresh = {
+        rows,
+        exists: group !== undefined,
+        archived: group ? isReadOnlyGroup(group) : false,
+        copy: group?.readOnlyCopy !== undefined,
       };
-    }, [database, groupId, managedSpaceId]),
-  );
+      if (active) {
+        setCategories(rows);
+        setExpenseCounts(counts);
+        setCheckedGroup({ id: groupId, ...fresh });
+      }
+      return fresh;
+    });
+    pending.current = read;
+    read.then(
+      () => {
+        if (pending.current === read) pending.current = undefined;
+      },
+      (failure: unknown) => {
+        if (pending.current === read) pending.current = undefined;
+        if (active) setError(failure);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [database, groupId, managedSpaceId]);
+  useSyncedFocusEffect(database, managedSpaceId, load);
 
   /** Runs `go` on the categories as read again, once a read in progress has finished, if they can be edited then. */
   function afterRead(go: (rows: Category[]) => void) {
@@ -142,7 +142,29 @@ export function ManageCategoriesScreen({
     );
   }
 
+  /**
+   * Whether `error` says that a change stored nothing because the group is a read-only copy
+   * by now, though the screen had not drawn it as one yet. The screen then reads the group
+   * again and shows the copy's categories, which can only be looked at (SYNC-460.1,
+   * CATEGORIES-60.1); an open form or Move list stays open over them.
+   */
+  function refusedForCopy(error: unknown) {
+    if (!(error instanceof ReadOnlyCopyError)) return false;
+    load();
+    return true;
+  }
+
   async function handleSave(input: { name: string; color: string }) {
+    try {
+      await save(input);
+    } catch (error) {
+      // The form says why, as it does for any save that fails.
+      refusedForCopy(error);
+      throw error;
+    }
+  }
+
+  async function save(input: { name: string; color: string }) {
     if (formState?.kind === 'edit') {
       const editingId = formState.category.id;
       await updateCategory(database, {
@@ -182,8 +204,9 @@ export function ManageCategoriesScreen({
     try {
       await write();
       saved();
-    } catch {
-      updateFailed();
+    } catch (error) {
+      if (refusedForCopy(error)) alertReadOnlyCopy('categories');
+      else updateFailed();
     } finally {
       updatingRef.current = false;
       setUpdating(false);

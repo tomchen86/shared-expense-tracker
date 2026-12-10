@@ -17,9 +17,13 @@ import { deleteGroupKeys } from '../sync/read-only-copy';
 import { UNSENT_EVENTS, latestStamp, saveLatestStamp } from '../sync/records';
 import { countLocalDataReplacement } from '../sync/replacements';
 import { readGroupKey } from '../sync/transport';
+import {
+  STORED_REPAYMENT,
+  listUnsentRepayments,
+} from '../sync/unsent-repayments';
 import { CREATE_EXPORT_TABLE, EXPORT_TABLE } from './export';
 
-/** What the confirmation says about an export file (BACKUP-11.2). */
+/** What the confirmation says about an export file (BACKUP-11.3). */
 export interface ExportFileSummary {
   exportedAt: Date;
   /** Archived groups too. */
@@ -31,8 +35,18 @@ export interface ExportFileSummary {
    * the order they were created: such a file is not imported (BACKUP-28.1).
    */
   memberOf: string[];
-  /** How many unsent events of the shared ledgers this phone is in the file does not hold. */
+  /**
+   * How many changes of the phone's shared groups an import of the file would lose: the
+   * unsent events of the shared ledgers this phone is in that the file does not hold, and
+   * the repayments a shared ledger or a read-only copy does not have whole that the file
+   * does not hold as they are stored.
+   */
   unsentLost: number;
+  /**
+   * How many of them are of shared ledgers this phone is in, which a sync would send first.
+   * The others are repayments of read-only copies, which do not sync (SYNC-302.1).
+   */
+  couldBeSent: number;
   /** The file's shared ledgers that are no read-only copies, with their key epochs. */
   ledgers: { groupId: string; epoch: number }[];
 }
@@ -183,7 +197,13 @@ async function lacksTheFilesKey(
 /**
  * What an import of `file` would do to the shared ledgers this phone is in (ADR-0042):
  * which of them the file does not hold as this phone's shared ledger, and how many of
- * their unsent events it does not hold either. A read-only copy is not one the phone is in.
+ * their unsent events it does not hold either. A read-only copy is not one the phone is in,
+ * and none of its unsent events counts: it could not send them, and a rejoin drops them.
+ * What a rejoin keeps of a copy does count (BACKUP-11.3): each repayment its group does not
+ * have whole, once, however many unsent events point at it. In a shared ledger the phone is
+ * in, such a repayment counts when no unsent event points at it, as one a build from before
+ * repayments synced left: with one, its events are counted already. A repayment the file
+ * holds as the phone stores it comes back with the import, and is not counted.
  */
 async function sharedLedgersAtStake(database: Database, file: SqlExecutor) {
   const mine = await database.all<{
@@ -220,9 +240,22 @@ async function sharedLedgersAtStake(database: Database, file: SqlExecutor) {
     `SELECT o.id FROM ${UNSENT_EVENTS} o JOIN sync_groups s ON s.groupId = o.groupId
      WHERE s.readOnly IS NULL`,
   );
+  const filedRepayments = new Set(
+    (
+      await file.all<{ stored: string }>(
+        `SELECT ${STORED_REPAYMENT} AS stored FROM repayments r`,
+      )
+    ).map(({ stored }) => stored),
+  );
+  const repayments = (await listUnsentRepayments(database)).filter(
+    ({ inCopy, waiting, stored }) =>
+      (inCopy || !waiting) && !filedRepayments.has(stored),
+  );
+  const lostEvents = unsent.filter(({ id }) => !kept.has(id)).length;
   return {
     memberOf,
-    unsentLost: unsent.filter(({ id }) => !kept.has(id)).length,
+    unsentLost: lostEvents + repayments.length,
+    couldBeSent: lostEvents + repayments.filter(({ inCopy }) => !inCopy).length,
   };
 }
 
