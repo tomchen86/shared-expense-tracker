@@ -57,11 +57,12 @@ tags:
 - assertNotVisible:
     text: Archive .*
     enabled: true
+# Its notice also closes after 5 seconds, which waiting for the list to settle can use up on a slow
+# runner, so the notice is checked right away.
 - swipe:
     start: 90%, 50%
     end: 3%, 50%
     duration: 500
-- waitForAnimationToEnd
 - assertVisible: Group archived.*
 - assertNotVisible: Open ${output.group}.*
 - tapOn: Settings

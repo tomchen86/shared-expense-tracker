@@ -90,6 +90,13 @@ name: '[LEDGER-297.1] The Left Over list and Shared Between are system menus: on
     direction: UP
 - tapOn: Taylor \(You\) amount
 - inputText: '2'
+# The number keypad covers the Left over row, and iOS still reports it as visible: a slow drag on
+# the form's margin above the keypad brings the row up, and leaves the caret where it is.
+- swipe:
+    start: 3%, 60%
+    end: 3%, 35%
+    duration: 1500
+- waitForAnimationToEnd
 - scrollUntilVisible:
     element: Left over \$98\.01, Shared equally
     direction: DOWN

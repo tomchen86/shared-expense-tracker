@@ -79,6 +79,13 @@ name: "[LEDGER-304.1] An item's Who Shares It? is a system menu that stays open 
 # iOS driver reads no text a field holds, so the Left over row shows what was typed.
 - tapOn: Item 1 amount
 - inputText: '2'
+# The number keypad covers the For row, and iOS still reports it as visible: a slow drag on the
+# form's margin above the keypad brings the row up, and leaves the caret where it is.
+- swipe:
+    start: 3%, 60%
+    end: 3%, 40%
+    duration: 1500
+- waitForAnimationToEnd
 - scrollUntilVisible:
     element: For, Taylor \(You\)
     direction: DOWN
