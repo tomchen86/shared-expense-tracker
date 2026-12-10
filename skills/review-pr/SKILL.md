@@ -39,7 +39,15 @@ On a draft PR with no `spec/<branch>`, review once, without running tests or wai
    ```
 
    Send a missing or outdated record back to the implementer.
-9. Post the report as a PR comment, whether or not CI has finished: what changed, the risks, the reviewed head SHA, and the spec SHA step 3 compared it with. Cite code with links pinned to that SHA: `gh browse <path>:<line> --commit <sha> --no-browser`. Give the owner a brief summary and the comment's link. The Merge commands below wait for CI: once `gh pr checks <N> --watch --fail-fast` shows it green on the reviewed head, give them to the owner, filled in; never put those commands in the comment. When CI fails on that head, tell the implementer, and review what the fix changes as under Merge.
+9. Post the report as a PR comment, whether or not CI has finished: what changed, the risks, the reviewed head SHA, and the spec SHA step 3 compared it with. Cite code with links pinned to that SHA: `gh browse <path>:<line> --commit=<sha> --no-browser` (with a space, `gh` reads the SHA as a second path). Give the owner a brief summary and the comment's link. The Merge commands below wait for CI: once `gh pr checks <N> --watch --fail-fast` shows it green on the reviewed head, give them to the owner, filled in; never put those commands in the comment. When CI fails on that head, tell the implementer, and review what the fix changes as under Merge.
+
+## Rounds
+
+Each thing under review gets at most three rounds: the spec before its first publication, each amendment, the implementation. Merges of main and conflict notes are not rounds. A finding still open after the third round goes into an issue if you judge it worth changing, not into a fourth round; drop the rest. A finding that blocks the merge is still settled in the PR, and when the approach itself is in question, ask the owner.
+
+- File it as a comment on the issue that will own it, starting `[#<issue> <role>→#<issue> <role>]`, or as a new issue like the repo's others: a missing rule uses the feature template, labelled `enhancement`; anything else has no label and the sections of #70. Leave the milestone empty.
+- A UI finding goes into the pre-release issue #171 instead.
+- Say in your report where each one went.
 
 ## Merge
 
