@@ -220,7 +220,7 @@ export function useListPeriod(groupId: string | undefined) {
     setList((current) => ({ ...current, range: next }));
   // What the cards are: a search's, once its cards are read, or else the period's.
   const searching = shown !== undefined && shown.query !== '';
-  // The cards with the repayment rows among them (LEDGER-350.2); none while a search is typed
+  // The cards with the repayment rows among them (LEDGER-350.3); none while a search is typed
   // (LEDGER-351.1).
   const count = summary?.count;
   const rows = useMemo(

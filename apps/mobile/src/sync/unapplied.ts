@@ -39,7 +39,11 @@ export async function countGroupUnapplied(
   return count;
 }
 
-/** Resolve names against the ledger as it is now, including trash and former members. */
+/**
+ * Resolve names against the ledger as it is now, including trash and former members. A
+ * repayment's `currentName` is who paid and who received as it is stored now, as JSON
+ * (LEDGER-387.1).
+ */
 export async function listGroupUnapplied(
   database: SqlExecutor,
   groupId: string,
@@ -50,6 +54,8 @@ export async function listGroupUnapplied(
        WHEN 'expense' THEN (SELECT title FROM expenses WHERE spaceId = r.groupId AND id = ${recordId})
        WHEN 'member' THEN (SELECT name FROM group_members WHERE groupId = r.groupId AND id = ${recordId})
        WHEN 'category' THEN (SELECT name FROM categories WHERE spaceId = r.groupId AND id = ${recordId})
+       WHEN 'repayment' THEN (SELECT json_object('payer', payer, 'receiver', receiver)
+         FROM repayments WHERE spaceId = r.groupId AND id = ${recordId})
      END AS currentName
      ${notices} WHERE r.groupId = ? ORDER BY r.position`,
     [groupId],

@@ -869,7 +869,7 @@ export const fromBeforeLastMigration = (file: string): Promise<string> =>
 
 /**
  * `file` as the version of the app before it kept which deleted expenses it has seen
- * (GROUPS-175.2) would have it: the migrations up to the expense indexes, the last ones
+ * (GROUPS-175.3) would have it: the migrations up to the expense indexes, the last ones
  * the app had when that rule was written, whatever migrations come after them. The same
  * works for a phone's own database, which is what an export file copies (ADR-0020).
  */

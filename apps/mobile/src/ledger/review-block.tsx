@@ -184,17 +184,38 @@ function ReviewSide({
   /** Given for an amount group, whose payers are followed by what they paid. */
   locale?: string;
 }) {
-  const colors = useThemeColors();
   const { userId } = useLocalIdentity();
-  const [paid, split] = moneyPeople(money, expense, userId, locale);
+  return (
+    <ReviewSideLines
+      heading={heading}
+      summary={summary}
+      lines={moneyPeople(money, expense, userId, locale)}
+    />
+  );
+}
+
+/** One side of a mark's block: its heading, what it sums up to, and the lines that say whose it is. */
+export function ReviewSideLines({
+  heading,
+  summary,
+  lines,
+}: {
+  heading: string;
+  summary: string;
+  lines: readonly string[];
+}) {
+  const colors = useThemeColors();
   return (
     <View style={[styles.side, { borderTopColor: colors.separator }]}>
       <Text style={[styles.heading, { color: colors.textMuted }]}>
         {heading}
       </Text>
       <Text style={[styles.amount, { color: colors.text }]}>{summary}</Text>
-      <Text style={[styles.people, { color: colors.textMuted }]}>{paid}</Text>
-      <Text style={[styles.people, { color: colors.textMuted }]}>{split}</Text>
+      {lines.map((line) => (
+        <Text key={line} style={[styles.people, { color: colors.textMuted }]}>
+          {line}
+        </Text>
+      ))}
     </View>
   );
 }

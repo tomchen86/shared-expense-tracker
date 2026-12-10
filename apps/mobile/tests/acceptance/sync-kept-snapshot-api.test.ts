@@ -9,10 +9,12 @@ import {
   memberIds,
   randomId,
   refusals,
+  repaymentsOf,
   setApiTime,
   setClock,
   stampOf,
   sync,
+  syncedRepaymentsOf,
   twoPhones,
   uploadAs,
   type Phone,
@@ -96,7 +98,7 @@ async function throughSnapshots(
   return { first, second: await contentFor(a, key), c: newPhone };
 }
 
-test('[SYNC-389.2] [SYNC-114.3] [SYNC-124.2] a snapshot holds a repayment with its stamps, a new phone stores it, and its own snapshot holds the same', async () => {
+test('[SYNC-389.3] [SYNC-114.3] [SYNC-124.2] a snapshot holds a repayment with its stamps, a new phone stores it, and its own snapshot holds the same', async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const { a, b } = setup;
   const ids = await memberIds(a);
@@ -142,6 +144,80 @@ test('[SYNC-389.2] [SYNC-114.3] [SYNC-124.2] a snapshot holds a repayment with i
   expect(recordsOf(second, id)).toEqual(recordsOf(first, id));
   expect((await ledgerOf(a)).expenses).toEqual(expenses);
   expect((await ledgerOf(c)).expenses).toEqual(expenses);
+  // Both phones store it as Brisbane's repayment.
+  const stored = [
+    expect.objectContaining({
+      id,
+      spaceId: a.brisbane,
+      date: values.date,
+      amountMinor: 5000,
+      currency: 'USD',
+      payer: ids.Taylor,
+      receiver: ids.Casey,
+    }),
+  ];
+  expect(await a.repayments.listRepayments(a.database, a.brisbane)).toEqual(
+    stored,
+  );
+  expect(await c.repayments.listRepayments(c.database, c.brisbane)).toEqual(
+    stored,
+  );
+});
+
+test('[SYNC-389.3] [SYNC-125.4] a new phone that takes a snapshot in stores its repayments, the one in the trash in the trash', async () => {
+  const setup = await twoPhones({ expenses: ['Dinner'] });
+  const { a, b, key } = setup;
+  const ids = await memberIds(a);
+  const [live, binned] = [randomId(), randomId()];
+  const first = (id: string, counter: number) => ({
+    version: 1,
+    stamp: { ms: NOW, counter, device: setup.B },
+    type: 'repayment',
+    id,
+    units: {
+      date: { value: '2026-10-30' },
+      money: {
+        value: {
+          amountMinor: 5000,
+          currency: 'USD',
+          payer: ids.Taylor,
+          receiver: ids.Casey,
+        },
+      },
+      trashed: { value: false },
+    },
+  });
+  await uploadAs(b, key, [
+    first(binned, 0),
+    {
+      version: 1,
+      stamp: { ms: NOW + 30_000, counter: 0, device: setup.B },
+      type: 'repayment',
+      id: binned,
+      units: {
+        trashed: {
+          value: true,
+          base: { ms: NOW, counter: 0, device: setup.B },
+        },
+      },
+    },
+  ]);
+
+  const { c } = await throughSnapshots(setup, first(live, 1));
+
+  const held = (await repaymentsOf(c)).map(({ id, trashed }) => ({
+    id,
+    trashed,
+  }));
+  expect(held).toEqual(
+    [
+      { id: live, trashed: false },
+      { id: binned, trashed: true },
+    ].sort(
+      (one, other) => Number(one.id > other.id) - Number(one.id < other.id),
+    ),
+  );
+  expect(await syncedRepaymentsOf(c)).toEqual(await syncedRepaymentsOf(a));
 });
 
 test("[SYNC-390.2] [SYNC-114.3] [SYNC-124.2] a snapshot holds an expense's store with its stamp, a new phone stores it, and both phones hold the expense at that store, with its address and location", async () => {
@@ -516,7 +592,7 @@ test("[SYNC-127.3] [LEDGER-120.1] a phone that takes a snapshot in holds the sam
   }
 });
 
-// SYNC-389.2 with SYNC-128.3: a repayment whose ID another shared ledger of the phone holds
+// SYNC-389.3 with SYNC-128.3: a repayment whose ID another shared ledger of the phone holds
 
 /** Every row of the phone's local data that names this ID, by table. */
 const rowsNaming = (phone: Phone, id: string) =>
@@ -529,7 +605,7 @@ const rowsNaming = (phone: Phone, id: string) =>
       .filter(([, rows]) => rows.length > 0),
   );
 
-test("[SYNC-389.2] [SYNC-128.3] a snapshot's repayment whose ID another shared ledger of the phone holds is left out, and the rest is taken", async () => {
+test("[SYNC-389.3] [SYNC-128.3] a snapshot's repayment whose ID another shared ledger of the phone holds is left out, and the rest is taken", async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const { a, b, key } = setup;
   const ids = await memberIds(a);

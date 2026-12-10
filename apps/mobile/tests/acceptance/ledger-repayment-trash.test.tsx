@@ -569,7 +569,7 @@ test('[LEDGER-241.2] never shows No deleted expenses. while Deleted Expenses rea
   expect(screen.queryByText(NO_DELETED)).toBeNull();
 });
 
-test('[LEDGER-379.1] [GROUPS-175.2] adds no dot and no count to Group actions for a repayment this phone deleted', async () => {
+test('[LEDGER-379.1] [GROUPS-175.3] adds no dot and no count to Group actions for a repayment this phone deleted', async () => {
   await startWithDeleted();
 
   await waitFor(() => expect(repaymentRowsOn('Brisbane')).toHaveLength(0));
@@ -676,7 +676,7 @@ test('[LEDGER-380.1] shows only Repayment not found., with no Restore, once Undo
 
 // Restore
 
-test("[LEDGER-381.1] [LEDGER-350.2] restores a repayment from its read-only details without asking, back on the group's screen and in its amounts", async () => {
+test("[LEDGER-381.1] [LEDGER-350.3] restores a repayment from its read-only details without asking, back on the group's screen and in its amounts", async () => {
   await startWithDeleted();
   await showDeletedExpenses('Brisbane');
   await openDeletedRepayment(ROW);
@@ -696,7 +696,7 @@ test("[LEDGER-381.1] [LEDGER-350.2] restores a repayment from its read-only deta
   expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]);
 });
 
-test('[LEDGER-381.1] [LEDGER-350.2] puts a restored repayment back where it was saved within its day, and first under Recently Edited', async () => {
+test('[LEDGER-381.1] [LEDGER-350.3] puts a restored repayment back where it was saved within its day, and first under Recently Edited', async () => {
   await startWithDinner();
   afterMinutes(1);
   await repay({ from: 'Casey', to: YOU, amount: '20' });

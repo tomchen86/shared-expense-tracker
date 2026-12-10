@@ -23,6 +23,7 @@ import {
   NOW,
   addExpense,
   answerNext,
+  asRecordedBeforeSync,
   apiSql,
   copyOfData,
   created,
@@ -40,9 +41,12 @@ import {
   loseSeed,
   mark,
   memberIds,
+  netsOf,
   noAnswerTo,
   opened,
   refusals,
+  repay,
+  repaymentsOf,
   requestHolds,
   restoreData,
   saveKey,
@@ -52,7 +56,10 @@ import {
   setApiTime,
   setClock,
   setEpoch,
+  stampOf,
+  storedEvents,
   sync,
+  syncedRepaymentsOf,
   takeKey,
   titles,
   toHex,
@@ -1793,7 +1800,7 @@ async function danaIsApprovedAgain() {
   await addExpense(taylor, { title: 'Lunch' });
   await sync(taylor);
   const invite = await invitesAgain(world);
-  // Join Group finds the copy from the invite's card and hands it over (SHARING-226.3).
+  // Join Group finds the copy from the invite's card and hands it over (SHARING-226.4).
   await asks(dana, invite, { copyGroupId: brisbane });
   const request = await listedFor(invite, D);
   const from = mark();
@@ -1842,8 +1849,8 @@ describe('SHARING-196.2', () => {
   });
 });
 
-describe('SHARING-289.5', () => {
-  test('[SHARING-289.5] [SHARING-219.2] a removed phone that is approved again takes the snapshot in place of its copy, and is the member it was', async () => {
+describe('SHARING-289.6', () => {
+  test('[SHARING-289.6] [SHARING-219.2] a removed phone that is approved again takes the snapshot in place of its copy, and is the member it was', async () => {
     const { taylor, dana, brisbane, ids, invite } = await danaIsApprovedAgain();
 
     expect(
@@ -1877,7 +1884,7 @@ describe('SHARING-289.5', () => {
     expect(await titles(taylor)).toContain('Taxi');
   });
 
-  test('[SHARING-289.5] [SYNC-411.1] [SYNC-300.1] a phone removed before it knew keeps a store only it holds: the sync that learns of the removal writes no event for it, the copy counts nothing unsent, and once the phone is approved again the store reaches the group', async () => {
+  test('[SHARING-289.6] [SYNC-411.1] [SYNC-300.1] a phone removed before it knew keeps a store only it holds: the sync that learns of the removal writes no event for it, the copy counts nothing unsent, and once the phone is approved again the store reaches the group', async () => {
     const world = await danaIn();
     const { taylor, dana, D, brisbane, ids } = world;
     await addExpense(taylor, { title: 'Dinner' });
@@ -1945,7 +1952,133 @@ describe('SHARING-289.5', () => {
     expect(await refusals(taylor)).toEqual([]);
   });
 
-  test('[SHARING-289.5] keeps the copy, with what it never sent, while its request waits', async () => {
+  /** Taylor's phone removes Dana's, which learns of it from its next sync and holds a read-only copy. */
+  async function danaRemoved(world: Joined) {
+    expect(await remove(world, world.ids.Dana)).toEqual({ outcome: 'removed' });
+    await sync(world.taylor);
+    await sync(world.dana);
+    expect(await copyOn(world.dana, world.brisbane)).toMatchObject({
+      reason: 'not-a-member',
+    });
+  }
+
+  /** Dana's phone asks again with its copy, Taylor's approves Dana, and the snapshot replaces the copy. */
+  async function danaRejoins(world: Joined) {
+    const { taylor, dana, D, brisbane, ids } = world;
+    const invite = await invitesAgain(world);
+    await asks(dana, invite, { copyGroupId: brisbane });
+    const request = await listedFor(invite, D);
+    expect(
+      await on(taylor, () =>
+        taylor.sharing.approveJoinRequest(
+          taylor.database,
+          brisbane,
+          request,
+          ids.Dana,
+        ),
+      ),
+    ).toEqual({ outcome: 'approved' });
+    expect(
+      await on(dana, () =>
+        dana.sharing.askJoinResult(dana.database, invite.code),
+      ),
+    ).toMatchObject({ outcome: 'joined' });
+  }
+
+  test('[SHARING-289.6] [LEDGER-354.4] [SYNC-427.2] a phone approved again keeps a repayment of its copy that the snapshot holds only partly: it takes the units the snapshot holds, sends those it lacks, and both phones end with the same repayment', async () => {
+    const world = await danaIn();
+    const { taylor, dana, ids, key } = world;
+    await repay(dana, 'Dana', 'Taylor', 2000);
+    const [{ id }] = await repaymentsOf(dana);
+    await asRecordedBeforeSync(dana, id);
+    // The API holds the repayment's money alone, 25.00, as Dana's phone sent it before
+    // a sync that was cut short: its date and whether it is in the trash never left.
+    await uploadAs(dana, key, [
+      {
+        version: 1,
+        stamp: await stampOf(dana, LATER, 1),
+        type: 'repayment',
+        id,
+        units: {
+          money: {
+            value: {
+              amountMinor: 2500,
+              currency: 'USD',
+              payer: ids.Dana,
+              receiver: ids.Taylor,
+            },
+          },
+        },
+      },
+    ]);
+    await sync(taylor);
+    expect(await repaymentsOf(taylor)).toEqual([]);
+    await danaRemoved(world);
+
+    await danaRejoins(world);
+
+    const kept = expect.objectContaining({
+      id,
+      date: '2026-10-30',
+      amountMinor: 2500,
+      currency: 'USD',
+      payer: ids.Dana,
+      receiver: ids.Taylor,
+      trashed: false,
+    });
+    expect(await repaymentsOf(dana)).toEqual([kept]);
+    await sync(dana);
+    await sync(taylor);
+    await sync(dana);
+    expect(await syncedRepaymentsOf(taylor)).toEqual([kept]);
+    expect(await syncedRepaymentsOf(dana)).toEqual(
+      await syncedRepaymentsOf(taylor),
+    );
+    expect(await netsOf(dana)).toEqual(await netsOf(taylor));
+    expect(await unsent(dana)).toEqual([]);
+    expect(await refusals(taylor)).toEqual([]);
+  });
+
+  test('[SHARING-289.6] [LEDGER-354.4] [SYNC-427.2] a phone approved again keeps no repayment of its copy that the snapshot holds as deleted for good, and sends nothing for it', async () => {
+    const world = await danaIn();
+    const { taylor, dana, D, brisbane, key } = world;
+    await repay(dana, 'Dana', 'Taylor', 2000);
+    const [{ id }] = await repaymentsOf(dana);
+    await sync(dana);
+    await sync(taylor);
+    expect(await repaymentsOf(taylor)).toHaveLength(1);
+    // A build that deletes repayments for good, on Taylor's phone (the app does not, ADR-0058).
+    await uploadAs(taylor, key, [
+      {
+        version: 1,
+        stamp: await stampOf(taylor, LATER, 900),
+        type: 'repayment',
+        id,
+        deleted: true,
+      },
+    ]);
+    await sync(taylor);
+    expect(await repaymentsOf(taylor)).toEqual([]);
+    await danaRemoved(world);
+    expect(await repaymentsOf(dana)).toHaveLength(1);
+
+    await danaRejoins(world);
+
+    expect(await repaymentsOf(dana)).toEqual([]);
+    const from = (await storedEvents(brisbane)).length;
+    await sync(dana);
+    await sync(taylor);
+    expect(
+      (await storedEvents(brisbane))
+        .slice(from)
+        .filter(({ deviceId }) => deviceId === D),
+    ).toEqual([]);
+    expect(await repaymentsOf(dana)).toEqual([]);
+    expect(await repaymentsOf(taylor)).toEqual([]);
+    expect(await unsent(dana)).toEqual([]);
+  });
+
+  test('[SHARING-289.6] keeps the copy, with what it never sent, while its request waits', async () => {
     const world = await danaIn();
     const { taylor, dana, brisbane, ids } = world;
     goOffline();
@@ -2000,7 +2133,7 @@ describe('SHARING-289.5', () => {
     return { ...world, keys, copy, before, ask };
   }
 
-  test('[SHARING-289.5] [SHARING-282.1] a phone that was approved again and removed before it joined keeps none of the group’s keys, and its copy as it was', async () => {
+  test('[SHARING-289.6] [SHARING-282.1] a phone that was approved again and removed before it joined keeps none of the group’s keys, and its copy as it was', async () => {
     const { taylor, A, D, brisbane, keys, copy, before, ask } =
       await danaStopsAtTheSnapshot();
     // Taylor's phone removes it again while the invite is still active: the test sends that
@@ -2025,7 +2158,7 @@ describe('SHARING-289.5', () => {
     expect(await copy()).toEqual(before);
   });
 
-  test('[SHARING-289.5] [SHARING-214.1] a phone that was approved again keeps none of the group’s keys, and its copy as it was, once a member has removed it and revoked its invite', async () => {
+  test('[SHARING-289.6] [SHARING-214.1] a phone that was approved again keeps none of the group’s keys, and its copy as it was, once a member has removed it and revoked its invite', async () => {
     const world = await danaStopsAtTheSnapshot();
     const { taylor, ids, invite, keys, copy, before, ask } = world;
     // Taylor's phone removes it as the app does: it rotates, and its sync then revokes

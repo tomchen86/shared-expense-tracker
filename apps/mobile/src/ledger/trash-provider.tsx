@@ -10,7 +10,7 @@ import { AccessibilityInfo, Alert } from 'react-native';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
 import { BottomNotice } from '../ui/bottom-notice';
 import { subscribeToExpenses, type Expense } from './expenses';
-import { setRepaymentTrashed } from './repayments';
+import { readRepayment, setRepaymentTrashed } from './repayments';
 import {
   deleteTrashedExpenses,
   moveExpenseToTrash,
@@ -131,6 +131,22 @@ export function TrashProvider({ children }: { children: ReactNode }) {
     });
   }
 
+  /**
+   * Undo on a repayment's notice. When nothing was restored because its group became a
+   * read-only copy after the notice came up, the notice goes and an alert says why
+   * (LEDGER-391.1).
+   */
+  async function undoRepayment(id: string) {
+    if (await actions.restoreRepayment(id)) return;
+    const now = await readRepayment(database, id).catch(() => undefined);
+    if (!now?.readOnly || !mounted.current) return;
+    clearNotice(id);
+    Alert.alert(
+      'Read-only Copy',
+      "This group is a read-only copy. Repayments can't be changed.",
+    );
+  }
+
   const actions: TrashActions = {
     move: (expense) => {
       let place: TrashedPlace | undefined;
@@ -190,7 +206,7 @@ export function TrashProvider({ children }: { children: ReactNode }) {
             id,
             personal: false,
             name: 'repayment',
-            undo: () => void actions.restoreRepayment(id),
+            undo: () => void undoRepayment(id),
             shownAt: Date.now(),
             line: `Deleted from ${group}`,
           });

@@ -130,12 +130,14 @@ export async function becomeReadOnlyCopy(
  * and former members, its categories, its expenses with those in the trash, its list's
  * order and filters, and what the phone kept to sync it, its invites included. It is what
  * Delete Copy does, and what joining a group again does to the copy the snapshot replaces
- * (SHARING-289.5). The phone's latest stamp, its device identity and its own join
- * requests stay.
+ * (SHARING-289.6). The phone's latest stamp, its device identity and its own join
+ * requests stay. So do the group's repayments, as repayments that only this phone has
+ * recorded: without what the phone kept to sync them. The caller deletes them, or leaves
+ * them to the snapshot that replaces a read-only copy (LEDGER-354.4).
  */
 export async function deleteGroupData(tx: SqlExecutor, groupId: string) {
   const expenses = 'SELECT id FROM expenses WHERE spaceId = ?';
-  // Another group's repayment keeps its place within its day (LEDGER-350.2). This group's own
+  // Another group's repayment keeps its place within its day (LEDGER-350.3). This group's own
   // are deleted with a copy, or find their expenses again in the snapshot that replaces it.
   await keepRepaymentPlaces(
     tx,
@@ -152,6 +154,8 @@ export async function deleteGroupData(tx: SqlExecutor, groupId: string) {
     'DELETE FROM sync_outbox WHERE groupId = ?',
     'DELETE FROM sync_received WHERE groupId = ?',
     'DELETE FROM sync_records WHERE groupId = ?',
+    `UPDATE repayments SET ownMoneyStamp = NULL, ownMoney = NULL, overridden = 0,
+       deletionSeen = 0 WHERE spaceId = ?`,
     'DELETE FROM pending_invites WHERE groupId = ?',
     'DELETE FROM group_invites WHERE groupId = ?',
     `DELETE FROM sync_own_money WHERE expenseId IN (${expenses})`,
@@ -189,7 +193,7 @@ type KeptStore = Record<(typeof STORE_COLUMNS)[number] | 'id', SqlValue>;
  * The stores of the group's expenses that the copy never sent (SYNC-411.1): those that keep
  * a stamp, also where the store was removed and only the stamp is left, and stores the
  * copy's record has no store unit for, which is every store of the phone's own copy.
- * Joining the group again reads them before it deletes the copy (SHARING-289.5).
+ * Joining the group again reads them before it deletes the copy (SHARING-289.6).
  */
 export const readKeptStores = (tx: SqlExecutor, groupId: string) =>
   tx.all<KeptStore>(
@@ -202,7 +206,7 @@ export const readKeptStores = (tx: SqlExecutor, groupId: string) =>
     [groupId],
   );
 
-/** Puts `stores` back on the expenses the snapshot brought with the same IDs (SHARING-289.5). */
+/** Puts `stores` back on the expenses the snapshot brought with the same IDs (SHARING-289.6). */
 export async function restoreKeptStores(
   tx: SqlExecutor,
   groupId: string,
@@ -229,9 +233,17 @@ export async function deleteReadOnlyCopy(
     if (!(await readOnlyCopyOf(tx, groupId)))
       throw new Error('Not a read-only copy');
     await deleteGroupData(tx, groupId);
-    // Only here: a copy that a snapshot replaces keeps its repayments (GROUPS-180.1,
-    // LEDGER-354.2).
-    await tx.run('DELETE FROM repayments WHERE spaceId = ?', [groupId]);
+    // A read-only copy that a snapshot replaces keeps its repayments instead (GROUPS-180.1,
+    // LEDGER-354.4).
+    await deleteGroupRepayments(tx, groupId);
   });
   notifyApplied(database, groupId);
 }
+
+/**
+ * Deletes the group's repayments, those in the trash too: with a copy that is deleted, and
+ * with the phone's own copy of a group, one that is not shared, when a snapshot replaces
+ * it (LEDGER-354.4).
+ */
+export const deleteGroupRepayments = (tx: SqlExecutor, groupId: string) =>
+  tx.run('DELETE FROM repayments WHERE spaceId = ?', [groupId]);

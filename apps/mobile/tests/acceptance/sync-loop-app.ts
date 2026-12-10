@@ -434,6 +434,8 @@ export interface Phone {
   groups: typeof import('../../src/groups');
   expenses: typeof import('../../src/ledger/expenses');
   trash: typeof import('../../src/ledger/trash');
+  repayments: typeof import('../../src/ledger/repayments');
+  repaymentChanges: typeof import('../../src/ledger/repayment-changes');
   categories: typeof import('../../src/categories/repository');
   /** The ID of Brisbane, and of Tokyo. */
   brisbane: string;
@@ -510,6 +512,12 @@ async function startOn(
     trash: actual<typeof import('../../src/ledger/trash')>(
       '../../src/ledger/trash',
     ),
+    repayments: actual<typeof import('../../src/ledger/repayments')>(
+      '../../src/ledger/repayments',
+    ),
+    repaymentChanges: actual<
+      typeof import('../../src/ledger/repayment-changes')
+    >('../../src/ledger/repayment-changes'),
     categories,
     state,
   };
@@ -1329,6 +1337,137 @@ export async function restoreFromTrash(
     phone.database,
     groupId,
     await expenseId(phone, title, groupId),
+  );
+}
+
+// Repayments, as their screens record and change them
+
+/** Records a repayment in a group, Brisbane unless given: `from` pays `to` back, in USD on 2026-10-30. */
+export async function repay(
+  phone: Phone,
+  from: string,
+  to: string,
+  amountMinor: number,
+  groupId = phone.brisbane,
+) {
+  turnTo(phone);
+  const ids = await memberIds(phone, groupId);
+  await phone.repayments.saveRepayment(phone.database, {
+    spaceId: groupId,
+    date: '2026-10-30',
+    amountMinor,
+    currency: 'USD',
+    payer: ids[from],
+    receiver: ids[to],
+  });
+}
+
+/** The group's repayments on the phone, those in the trash too, by ID. */
+export async function repaymentsOf(phone: Phone, groupId = phone.brisbane) {
+  turnTo(phone);
+  return (
+    await phone.repaymentChanges.readGroupRepayments(phone.database, groupId)
+  ).sort((a, b) => Number(a.id > b.id) - Number(a.id < b.id));
+}
+
+/** What every phone of a shared ledger should hold of its repayments: what syncs of each, by ID. */
+export const syncedRepaymentsOf = async (
+  phone: Phone,
+  groupId = phone.brisbane,
+) =>
+  (await repaymentsOf(phone, groupId)).map(({ needsReview, ...synced }) => {
+    void needsReview;
+    return synced;
+  });
+
+/** Opens Edit Repayment on the repayment `id`, changes `values` and saves. */
+export async function changeRepayment(
+  phone: Phone,
+  id: string,
+  values: Partial<import('../../src/ledger/repayment-changes').RepaymentValues>,
+) {
+  turnTo(phone);
+  const opened = (await phone.repayments.listRepayments(phone.database)).find(
+    (repayment) => repayment.id === id,
+  );
+  if (!opened) throw new Error(`No repayment ${id}`);
+  const { date, amountMinor, currency, payer, receiver } = opened;
+  await phone.repaymentChanges.changeRepayment(phone.database, opened, {
+    date,
+    amountMinor,
+    currency,
+    payer,
+    receiver,
+    ...values,
+  });
+}
+
+export async function trashRepayment(phone: Phone, id: string) {
+  turnTo(phone);
+  await phone.repaymentChanges.trashRepayment(phone.database, id);
+}
+
+export async function restoreRepayment(phone: Phone, id: string) {
+  turnTo(phone);
+  await phone.repaymentChanges.restoreRepayment(phone.database, id);
+}
+
+/**
+ * Leaves the repayment as a build from before repayments synced kept it: stored for its
+ * group, with no record and no event to send (SYNC-427.2).
+ */
+export async function asRecordedBeforeSync(phone: Phone, id: string) {
+  await phone.database.transaction(async (transaction) => {
+    await transaction.run(
+      `DELETE FROM sync_outbox WHERE json_extract(content, '$.type') = 'repayment'
+         AND json_extract(content, '$.id') = ?`,
+      [id],
+    );
+    await transaction.run(
+      "DELETE FROM sync_records WHERE type = 'repayment' AND id = ?",
+      [id],
+    );
+  });
+}
+
+let amounts: typeof import('../../src/groups/group-amounts') | undefined;
+
+/**
+ * What Balances reads its amounts from (GROUPS-71.3), loaded the first time a test reads
+ * them, once for the file: it loads the app's screens with it, too slow for every start of
+ * a phone. It only reads the database it is given. The screens put Expo's `fetch` in place
+ * of the one that sends this world's requests: the phones keep the world's.
+ */
+function groupAmounts() {
+  if (amounts) return amounts;
+  const fetchOfTheWorld = globalThis.fetch;
+  jest.isolateModules(() => {
+    amounts = jest.requireActual('../../src/groups/group-amounts');
+  });
+  globalThis.fetch = fetchOfTheWorld;
+  return amounts!;
+}
+
+/** Each member's net in the group's USD as the phone works it out (GROUPS-71.3), by name, in minor units. */
+export async function netsOf(
+  phone: Phone,
+  groupId = phone.brisbane,
+): Promise<Record<string, number>> {
+  turnTo(phone);
+  const { readGroupAmounts } = groupAmounts();
+  const group = (await phone.groups.listGroups(phone.database)).find(
+    (each) => each.id === groupId,
+  );
+  if (!group) throw new Error('The phone does not have the group');
+  const usd = (await readGroupAmounts(phone.database, [group]))
+    .get(groupId)!
+    .find(({ currency }) => currency === 'USD');
+  const ids = await memberIds(phone, groupId);
+  return Object.fromEntries(
+    Object.entries(ids).map(([name, id]) => [
+      name,
+      Number(usd?.members.get(id)?.net ?? 0),
+    ]),
   );
 }
 

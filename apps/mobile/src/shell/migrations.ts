@@ -12,6 +12,7 @@ import {
   expenseStoreMigration,
   expenseTrashMigration,
   repaymentMigration,
+  repaymentSyncMigration,
   seenDeletionsMigration,
 } from '../ledger/migrations';
 import { joinRequestMigration, sharingMigrations } from '../sharing/migrations';
@@ -65,4 +66,5 @@ export const appMigrations: readonly string[] = [
   expenseSplitMigration,
   expenseAmountSplitMigration,
   expenseItemSplitMigration,
+  repaymentSyncMigration,
 ];

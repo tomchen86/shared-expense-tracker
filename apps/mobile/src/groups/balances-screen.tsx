@@ -24,7 +24,8 @@ export function BalancesScreen() {
   const locale = useDisplayLocale();
   const amounts = (group && read?.get(group.id)) ?? [];
   // Each currency's rows: the members, then the former members it has a balance for, in the
-  // order they were removed (GROUPS-71.3).
+  // order they were removed (GROUPS-71.3), then each ID a repayment names that is neither,
+  // by the ID, in the order of its UTF-16 code units (GROUPS-196.1).
   const blocks = amounts.map(({ currency, members }) => ({
     currency,
     rows: [
@@ -33,6 +34,17 @@ export function BalancesScreen() {
         .slice()
         .reverse()
         .filter((member) => members.has(member.id)),
+      ...[...members]
+        .filter(
+          ([id, balance]) =>
+            balance.repaid + balance.received !== 0n &&
+            ![...group!.members, ...group!.formerMembers].some(
+              (member) => member.id === id,
+            ),
+        )
+        .map(([id]) => id)
+        .sort()
+        .map((id) => ({ id, userId: null, name: id })),
     ].map((member) => ({ member, balance: members.get(member.id)! })),
   }));
   return (

@@ -16,7 +16,7 @@ import { useThemeColors } from '../ui/theme';
 import { useDisplayLocale } from '../ui/use-display-locale';
 import { useLocalIdentity } from '../shell';
 import { formatExpenseDate } from './format-date';
-import type { RepaymentRow } from './repayments';
+import type { RepaymentPeople, RepaymentRow } from './repayments';
 import { POSSIBLE_DUPLICATE, REPLACED, ReviewIcon } from './review-mark';
 import type { ExpenseView } from './use-expenses';
 import { circle, fontSizes } from '../ui/sizes';
@@ -181,8 +181,11 @@ export function ExpenseCard({
   );
 }
 
-/** A repayment's first line, as its row and its details write it (LEDGER-350.2, LEDGER-371.1). */
-export function repaymentTitle(repayment: RepaymentRow, userId: string) {
+/**
+ * A repayment's first line, as its row and its details write it (LEDGER-350.3, LEDGER-371.1):
+ * each by the name they have now, or by the ID that is no member's (LEDGER-389.1).
+ */
+export function repaymentTitle(repayment: RepaymentPeople, userId: string) {
   const payer = repayment.payerUserId === userId ? 'You' : repayment.payerName;
   const receiver =
     repayment.receiverUserId === userId ? 'you' : repayment.receiverName;
@@ -190,9 +193,36 @@ export function repaymentTitle(repayment: RepaymentRow, userId: string) {
 }
 
 /**
- * A repayment's row on its group's screen and on Deleted Expenses (LEDGER-350.2, LEDGER-379.1):
+ * A repayment's first line for who paid and who received by member ID, with the names
+ * `members` gives them: Changes Not Applied names them this way (LEDGER-387.1).
+ */
+export function repaymentTitleAmong(
+  { payer, receiver }: { payer: string; receiver: string },
+  members: readonly { id: string; userId: string | null; name: string }[],
+  userId: string,
+) {
+  // One who is no member, nor a former one, is named by the ID (LEDGER-389.1).
+  const [from, to] = [payer, receiver].map((id) =>
+    [...members, { id, userId: null, name: id }].find(
+      (member) => member.id === id,
+    )!,
+  );
+  return repaymentTitle(
+    {
+      payerName: from.name,
+      payerUserId: from.userId,
+      receiverName: to.name,
+      receiverUserId: to.userId,
+    },
+    userId,
+  );
+}
+
+/**
+ * A repayment's row on its group's screen and on Deleted Expenses (LEDGER-350.3, LEDGER-379.1):
  * a card like an expense's with no Delete, and a symbol where the emoji is, which a screen
- * reader skips.
+ * reader skips. While an event of it is not uploaded it draws the clock an expense's card
+ * draws (LEDGER-388.1), and while it needs review the mark's line (LEDGER-384.1).
  */
 export function RepaymentCard({
   repayment,
@@ -221,6 +251,8 @@ export function RepaymentCard({
             amount,
             'Repayment',
             formatExpenseDate(repayment.date, locale),
+            ...(repayment.unsent ? ['Not sent yet'] : []),
+            ...(repayment.yours ? [REPLACED] : []),
           ].join(', ')}
           onPress={onPress}
           style={contentStyle(colors.pressedSurface)}
@@ -235,12 +267,24 @@ export function RepaymentCard({
           />
           <View style={styles.lines}>
             <View style={styles.main}>
-              <FadeText
-                containerStyle={styles.fills}
-                style={[styles.title, { color: colors.text }]}
-              >
-                {title}
-              </FadeText>
+              <View style={styles.titleBox}>
+                <FadeText
+                  containerStyle={styles.shrinks}
+                  style={[styles.title, { color: colors.text }]}
+                >
+                  {title}
+                </FadeText>
+                {repayment.unsent && (
+                  <SymbolView
+                    name={{ ios: 'clock', android: 'schedule' }}
+                    size={16}
+                    tintColor={colors.textMuted}
+                    style={materialSymbolFrame}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                  />
+                )}
+              </View>
               <Text style={[styles.amount, { color: colors.text }]}>
                 {amount}
               </Text>
@@ -248,6 +292,14 @@ export function RepaymentCard({
             <Text style={[styles.repayment, { color: colors.textMuted }]}>
               Repayment
             </Text>
+            {repayment.yours && (
+              <View style={styles.mark}>
+                <ReviewIcon size={16} />
+                <Text style={[styles.markText, { color: colors.text }]}>
+                  {REPLACED}
+                </Text>
+              </View>
+            )}
           </View>
         </Pressable>
       </GroupedSection>
@@ -279,7 +331,6 @@ const styles = StyleSheet.create({
   shrinks: { flexShrink: 1 },
   gap: { flexGrow: 1, minWidth: 4 },
   detail: { fontSize: fontSizes.cardDetail },
-  fills: { flex: 1 },
   // Where a card's category line is.
   repayment: { marginTop: 8, fontSize: fontSizes.cardDetail },
   mark: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 6 },

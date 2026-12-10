@@ -53,7 +53,7 @@ type Page =
       kind: 'form';
       card: JoinCard;
       link: InviteCredentials;
-      /** The copy of the group this phone holds, which an approval replaces (SHARING-226.2). */
+      /** The copy of the group this phone holds, which an approval replaces (SHARING-226.3). */
       copy?: JoinCopy;
       preparing?: boolean;
       /** The request whose choice no longer fits the card, when the form is to choose again. */
@@ -504,7 +504,7 @@ export function useJoinGroup() {
         copyGroupId: copy?.groupId ?? null,
       };
       // Asked once, where something of the copy can be lost: always for the phone's own
-      // copy, and for a read-only copy that has changes it never sent (SHARING-226.2).
+      // copy, and for a read-only copy that has changes it never sent (SHARING-226.3).
       const ask = copy && (copy.own || copy.unsent > 0);
       if (!ask) {
         send(form, request);

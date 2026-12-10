@@ -276,7 +276,7 @@ test('[LEDGER-347.1] keeps New Repayment open when Back is pressed while the rep
   expect(await storedRepayments(file)).toHaveLength(1);
 });
 
-test('[LEDGER-350.2] draws the swap_horiz symbol on a repayment row on Android, which a screen reader does not read', async () => {
+test('[LEDGER-350.3] draws the swap_horiz symbol on a repayment row on Android, which a screen reader does not read', async () => {
   await startWithDinner();
 
   await recordRepayment('Brisbane', { from: 'Casey', to: YOU, amount: '20' });

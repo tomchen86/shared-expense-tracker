@@ -44,6 +44,10 @@ function NoticeButton({
   );
 }
 
+/** What a button says of `count` expenses or repayments that need review. */
+const needReview = (count: number, what: 'expense' | 'repayment') =>
+  count === 1 ? `1 ${what} needs review` : `${count} ${what}s need review`;
+
 /**
  * The button that says how many of the group's expenses need review, and opens the
  * first (GROUPS-107.3).
@@ -57,9 +61,28 @@ export function ReviewButton({
 }) {
   return (
     <NoticeButton
-      label={
-        count === 1 ? '1 expense needs review' : `${count} expenses need review`
-      }
+      label={needReview(count, 'expense')}
+      hint="Opens the first one"
+      icon={<ReviewIcon size={18} />}
+      onPress={onPress}
+    />
+  );
+}
+
+/**
+ * The button that says how many of the group's repayments need review, and opens the first
+ * (GROUPS-197.1).
+ */
+export function RepaymentReviewButton({
+  count,
+  onPress,
+}: {
+  count: number;
+  onPress: () => void;
+}) {
+  return (
+    <NoticeButton
+      label={needReview(count, 'repayment')}
       hint="Opens the first one"
       icon={<ReviewIcon size={18} />}
       onPress={onPress}

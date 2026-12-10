@@ -4,7 +4,7 @@
 
 記帳：金額規則（每個幣別的小數位數、金額文字怎麼解析和轉回文字、金額上限、平均分攤、照百分比分攤、照比例分攤和支出日期），以及手機 app 上新增和修改支出的支出表單、和群組分攤、存著的支出、Expenses 分頁的支出清單和支出的明細。金額規則放在 `packages/domain`，每個客戶端都照同一套套用（ADR-0002、ADR-0004）；手機 app 把支出存在本機資料裡（ADR-0006）。支出表單是新增支出的 New Expense 和修改支出的 Edit Expense。個人支出是屬於本機身分的個人空間、付款和分攤都是個人 participant 的支出（SHELL-2.1）。群組支出是屬於一個群組的空間的支出，付款和分攤都記在這個群組的成員的成員 ID 下；成員、你的成員、前成員和成員現在的名稱見 groups。你的 participant 是個人 participant，以及每個群組裡你的成員；一筆支出裡你付的，是它的付款裡你的 participant 的金額總和，你的份額是它的分攤裡你的 participant 的金額總和。和你有關的群組支出，是付款或分攤裡有你的 participant 的群組支出，分攤的金額是 0 也算。表單的空間在「Split with others」開著並選了群組時是那個群組，其他時候是個人空間；分攤的欄位是「Split with others」、群組、付款人、每位付款人付的金額（LEDGER-250.1）、分攤的人、分法、每位分攤的人的百分比（LEDGER-283.2），分法是 By amount 時每位分攤的人的分攤的金額（LEDGER-291.1），分法是 By item 時的品項和每個品項給誰（LEDGER-300.1、LEDGER-301.1），以及這兩種分法下 Left over 的分法（LEDGER-293.2）、誰分 Left over（LEDGER-294.1）和每位分攤的人的 Left over 的百分比（LEDGER-295.1）；分法是分攤的人怎麼分這筆金額，是 Equally、By percentage、By amount 或 By item（LEDGER-282.3）；分攤的金額是 By amount 時一位分攤的人自己先負擔的金額；品項是 By item 時的一列，有名稱、金額和它給的人，由它給的人平分，品項的編號（「Item 1」）是它在清單裡是第幾個，只是顯示，不存；指定的金額是 By amount 時每位的分攤的金額、By item 時每個品項的金額，Left over 是表單的金額減掉指定的金額之後剩下的金額，一筆群組支出存著的分法見 LEDGER-287.4，這份規格說的分法都是這一個；共同帳本的事件在金額那一組裡帶著的分法（sync 的 SYNC-381.1），這裡都寫成「金額那一組帶著的分法」：手機 app 把共同帳本支出的分法寫成它（SYNC-435.1），那筆支出在每支手機上的分法就是它的金額那一組給的（SYNC-391.2、LEDGER-288.3）；表單的清單是分類清單、Select Group、Who Paid?、Split Between、選分法的 Split 清單、選 Left over 的分法的 Left Over 清單、選誰分 Left over 的 Shared Between 和選一個品項給誰的 Who Shares It?：iOS 上是系統選單（LEDGER-100.3、LEDGER-297.1、LEDGER-304.1），Android 上是 sheet（LEDGER-101.3、LEDGER-298.1、LEDGER-305.1）；關閉清單是離開清單回到表單，那一下不選也不拿掉任何一項，iOS 上是按 sheet 裡選單外面的地方，Android 上是按 Cancel 或 Done，或按返回鍵。分攤的順序是分攤的人被選的先後（LEDGER-49.2），剛選了群組時是 Members 的順序（LEDGER-50.5），存下之後是存著的順序（LEDGER-58.1）。手機地區的幣別是手機第一個偏好的語言和地區所用的幣別。表單的幣別在 New Expense 是新支出的幣別（LEDGER-15.1），在 Edit Expense 是打開表單時這筆支出的幣別（LEDGER-16.1）；金額欄位的文字經 LEDGER-19.1 轉換後，依 LEDGER-2.1 到 LEDGER-4.1 能換成表單幣別的最小單位，就是合法的金額。表單有變更，是指金額、標題、分類、日期、備註或分攤的欄位（LEDGER-59.5）有任何一欄和打開表單時不同；比較金額、標題和備註時不管頭尾空白。裝置所在的時區是 JavaScript 執行環境回報的時區，今天是裝置所在時區的今天（LEDGER-8.1）。支出清單是 Expenses 分頁的根畫面，上方是期間列（LEDGER-108.2）和清單上方的總額（LEDGER-35.6），下面是期間裡的支出的卡片；明細是點卡片後推入、顯示一筆支出的畫面。期間是支出清單或群組的畫面現在顯示的那一段日期：某個月、某一年、最近三個月、自訂範圍或全部期間（LEDGER-107.2），兩個畫面各有自己的期間；這個月是今天所在的月份，上個月是它的前一個月，今年是今天所在的年份；期間的名稱是期間列上顯示的名稱（LEDGER-108.2）。一個畫面可列的支出，是不看期間時它會列出的支出：支出清單是不在垃圾桶裡的個人支出和不在垃圾桶裡、和你有關的群組支出，群組的畫面是這個群組不在垃圾桶裡的支出。清單上方的總額是期間列下面的那一行，支出清單的見 LEDGER-35.6，群組的畫面的見 GROUPS-68.9。Filters 是從支出清單或群組的畫面打開、設定那個畫面顯示哪些支出的畫面（LEDGER-109.2）。篩選是支出清單或群組的畫面上，期間和搜尋以外用來縮小卡片的條件：Category、Ledger（支出清單）或 Paid by（群組的畫面）、支出清單的 Paid by Me、Amount 和 Currency（LEDGER-129.1），兩個畫面各有自己的篩選；一個條件有選擇、開關開著或有數字時是開著的，有篩選是指至少一個條件開著，一筆支出通過篩選是指它符合每一個開著的條件；期間和排序都不算篩選。帳本是個人空間或一個群組。膠囊列是有篩選時卡片上方的那一列條件（LEDGER-133.2）。存起來的篩選是使用者取了名稱存下來的一組條件（LEDGER-143.3），支出清單和每個群組的畫面各有自己的。手機的語言不影響 app 顯示的金額和日期：手機地區的貨幣格式，是英文加手機的地區用來顯示一個幣別的金額的格式，手機回報不出地區或平台沒有這個地區的英文格式時只用英文；手機的地區是手機設定的地區，不是語言標籤裡的地區；手機地區的日期格式見 LEDGER-30.2。刪除支出是把它移到垃圾桶：本機資料把它標成在垃圾桶裡，它的其他資料都不變，所以垃圾桶裡的支出仍是存著的支出，仍算使用它的分類（CATEGORIES-34.1、35.1、40.1）；還原是拿掉這個標記，永久刪除是把這筆支出和它的付款、分攤從本機資料刪掉，只有個人支出能永久刪除（LEDGER-80.2、LEDGER-81.3）。Undo 提示是支出移到垃圾桶之後，顯示在畫面底部、可以按 Undo 的提示；Undo 時間是 5 秒，螢幕閱讀器開著時是 15 秒，螢幕閱讀器是 iOS 的 VoiceOver 或 Android 的 TalkBack。Trash 是 Settings 分頁上列出垃圾桶裡的個人支出的畫面；Deleted Expenses 是從一個群組的畫面推入、列出這個群組在垃圾桶裡的支出的畫面（groups 的 GROUPS-174.2）；唯讀明細是在 Trash 或 Deleted Expenses 點卡片後推入、顯示垃圾桶裡一筆支出的畫面。需要確認的支出，和它現在的那一組、你的那一組，都和 sync 的定義一樣（SYNC-129.1 到 SYNC-133.1）；標記是需要確認的支出的卡片上多的那一行（LEDGER-151.1）和明細最上面的區塊（LEDGER-152.4）。
 
-還款是群組裡一位成員把錢還給另一位的紀錄：它屬於一個群組，有還的人和收的人，都是成員 ID，還有金額、幣別和日期，沒有標題、分類和備註（ADR-0058）；存下之後可以修改（LEDGER-374.1）、刪除（LEDGER-377.1）和還原（LEDGER-378.1、LEDGER-381.1）：刪除是把它移到它的群組的垃圾桶，垃圾桶裡的還款留在本機資料裡，列在那個群組的 Deleted Expenses（LEDGER-379.1）；app 不永久刪除還款，只有匯入（backup 的 BACKUP-13.3）和刪掉唯讀副本（groups 的 GROUPS-180.1）會讓它從本機資料消失，重新加入共同帳本時它留著（LEDGER-354.2）。這份 spec、groups 和 backup 說的還款，都是在這支手機的 New Repayment 記下的，或匯入帶進來的；它和它的修改、刪除、還原都不離開這支手機（LEDGER-354.2、LEDGER-383.1）。共同帳本從別支手機收到、由 sync 保存的還款不是這裡說的還款：這些規則不列出它，不把它算進任何金額，也不修改或刪除它（ADR-0058）。New Repayment 是記下還款的表單（LEDGER-340.1），從群組的 Balances 打開（groups 的 GROUPS-178.1）；Edit Repayment 是修改一筆還款的表單（LEDGER-372.1），從還款的明細打開；兩個表單的清單都是 From、To 和 Currency（LEDGER-341.2）。New Repayment 或 Edit Repayment 有變更，是指 From、To、表單的幣別、金額或日期有任何一項和打開表單時不同，比較金額時不管頭尾空白。群組的還款算進金額、用到幣別或提到成員的地方，算的都是不在垃圾桶裡的還款；群組有還款，是指本機資料裡有屬於這個群組、不在垃圾桶裡的還款。還款的明細是替一筆不在垃圾桶裡的還款顯示的畫面（LEDGER-370.1、LEDGER-371.1），還款的唯讀明細是替垃圾桶裡的還款顯示的（LEDGER-380.1）。還款的最後修改時間是這支手機最後一次寫入這筆還款的時刻（LEDGER-350.2）。還款的列是群組的畫面或 Deleted Expenses 上替一筆還款顯示的那一列（LEDGER-350.2、LEDGER-379.1）；它不是卡片：這份 spec 和 groups 說卡片、筆數、可列的支出和清單上方的總額的地方，指的都是支出，不算還款。還款怎麼算進淨額見 groups。
+還款是群組裡一位成員把錢還給另一位的紀錄：它屬於一個群組，有還的人和收的人，都是成員 ID，還有金額、幣別和日期，沒有標題、分類和備註（ADR-0058）；存下之後可以修改（LEDGER-374.1）、刪除（LEDGER-377.1）和還原（LEDGER-378.1、LEDGER-381.1）：刪除是把它移到它的群組的垃圾桶，垃圾桶裡的還款留在本機資料裡，列在那個群組的 Deleted Expenses（LEDGER-379.1）；app 不永久刪除還款，只有匯入（backup 的 BACKUP-13.3）、刪掉唯讀副本（groups 的 GROUPS-180.1）和共同帳本同步的結果（sync 的 SYNC-389.3、SYNC-426.1）會讓它從本機資料消失，重新加入共同帳本時見 LEDGER-354.4。這份 spec、groups 和 backup 說的還款，是一個群組存著的還款：在這支手機的 New Repayment 記下的、匯入帶進來的，和共同帳本從別支手機收到的（sync 的 SYNC-389.3），規則都一樣。不是共同帳本的群組的還款不離開這支手機；共同帳本的還款和它的修改、刪除、還原都同步給其他成員（LEDGER-354.4、ADR-0058）。需要確認的還款（sync 的 SYNC-424.1）在它的列和明細上掛著標記（LEDGER-384.1、LEDGER-385.1）；這支手機寫的還款事件沒有被其他手機接受時，列在 Changes Not Applied（LEDGER-387.1）。New Repayment 是記下還款的表單（LEDGER-340.1），從群組的 Balances 打開（groups 的 GROUPS-178.1）；Edit Repayment 是修改一筆還款的表單（LEDGER-372.1），從還款的明細打開；兩個表單的清單都是 From、To 和 Currency（LEDGER-341.2）。New Repayment 或 Edit Repayment 有變更，是指 From、To、表單的幣別、金額或日期有任何一項和打開表單時不同，比較金額時不管頭尾空白。群組的還款算進金額、用到幣別或提到成員的地方，算的都是不在垃圾桶裡的還款；群組有還款，是指本機資料裡有屬於這個群組、不在垃圾桶裡的還款。還款的明細是替一筆不在垃圾桶裡的還款顯示的畫面（LEDGER-370.1、LEDGER-371.1），還款的唯讀明細是替垃圾桶裡的還款顯示的（LEDGER-380.1）。還款的最後修改時間是這支手機最後一次寫入這筆還款的時刻（LEDGER-350.3），套用別支手機的事件時照 sync 的 SYNC-389.3。還款的列是群組的畫面或 Deleted Expenses 上替一筆還款顯示的那一列（LEDGER-350.3、LEDGER-379.1）；它不是卡片：這份 spec 和 groups 說卡片、筆數、可列的支出和清單上方的總額的地方，指的都是支出，不算還款。還款怎麼算進淨額見 groups。
 
 ## Requirements
 
@@ -4554,7 +4554,7 @@ WHEN 使用者在 Deleted Expenses 的唯讀明細按「Restore」，the mobile 
 
 ### Requirement: LEDGER-244.3 Deleted Expenses 把超過 30 天沒有寫入的支出和還款收合在 Older 下面
 
-WHILE 群組的 Deleted Expenses 裡有支出的最後修改時間（LEDGER-120.1）或還款的最後修改時間（LEDGER-350.2）比手機的時鐘早超過 30 天，也就是早超過 2,592,000,000 毫秒，the mobile app SHALL 把這些支出和還款（LEDGER-379.1）收在清單最後、可以收合的「Older」區段裡，其餘的列在「Older」上面，兩邊各自照 LEDGER-241.2 的先後；沒有最後修改時間的支出也在「Older」裡。「Older」區段的標題是一列，照 iOS 備忘錄和提醒事項的可收合區段：左邊是「Older」，最右邊是表示收合或展開的箭頭，iOS 是 SF Symbol `chevron.right`，展開時是 `chevron.down`，Android 是 Material Symbols 的 `expand_more`，展開時是 `expand_less`；這一列角色為 button，無障礙名稱是「Older」，無障礙狀態是收合或展開。展開之後，它下面的卡片另起日期：第一張卡片上方照 LEDGER-102.1 顯示它的日期，「Older」上面最後一張卡片是同一天時也一樣，和備忘錄每個區段有自己的標題一樣。每次打開 Deleted Expenses 時它是收合的，只顯示這一列，它下面的支出的卡片和還款的列都不顯示；按一下展開，依先後列出它們；再按一下收合。展開或收合不記住：返回再打開 Deleted Expenses，又是收合的；Deleted Expenses 開著、照新的資料顯示時（LEDGER-241.2），維持那時的展開或收合。沒有這樣的支出也沒有這樣的還款時 SHALL 不顯示「Older」，只有這樣的還款時照樣顯示；每一筆都是時，「Older」這一列在清單的最上面。移到垃圾桶算寫入這筆支出，這支手機刪的記的是手機的時鐘當下的時刻，套用別支手機把它移到垃圾桶的事件時是那個事件的時間戳記的毫秒（LEDGER-120.1），所以剛刪的支出在「Older」上面；移到垃圾桶也算寫入還款（LEDGER-377.1），剛刪的還款也在「Older」上面，記下它是多久以前都一樣；看的是 Deleted Expenses 打開時和它照新的資料顯示時手機的時鐘。
+WHILE 群組的 Deleted Expenses 裡有支出的最後修改時間（LEDGER-120.1）或還款的最後修改時間（LEDGER-350.3）比手機的時鐘早超過 30 天，也就是早超過 2,592,000,000 毫秒，the mobile app SHALL 把這些支出和還款（LEDGER-379.1）收在清單最後、可以收合的「Older」區段裡，其餘的列在「Older」上面，兩邊各自照 LEDGER-241.2 的先後；沒有最後修改時間的支出也在「Older」裡。「Older」區段的標題是一列，照 iOS 備忘錄和提醒事項的可收合區段：左邊是「Older」，最右邊是表示收合或展開的箭頭，iOS 是 SF Symbol `chevron.right`，展開時是 `chevron.down`，Android 是 Material Symbols 的 `expand_more`，展開時是 `expand_less`；這一列角色為 button，無障礙名稱是「Older」，無障礙狀態是收合或展開。展開之後，它下面的卡片另起日期：第一張卡片上方照 LEDGER-102.1 顯示它的日期，「Older」上面最後一張卡片是同一天時也一樣，和備忘錄每個區段有自己的標題一樣。每次打開 Deleted Expenses 時它是收合的，只顯示這一列，它下面的支出的卡片和還款的列都不顯示；按一下展開，依先後列出它們；再按一下收合。展開或收合不記住：返回再打開 Deleted Expenses，又是收合的；Deleted Expenses 開著、照新的資料顯示時（LEDGER-241.2），維持那時的展開或收合。沒有這樣的支出也沒有這樣的還款時 SHALL 不顯示「Older」，只有這樣的還款時照樣顯示；每一筆都是時，「Older」這一列在清單的最上面。移到垃圾桶算寫入這筆支出，這支手機刪的記的是手機的時鐘當下的時刻，套用別支手機把它移到垃圾桶的事件時是那個事件的時間戳記的毫秒（LEDGER-120.1），所以剛刪的支出在「Older」上面；移到垃圾桶也算寫入還款（LEDGER-377.1），剛刪的還款也在「Older」上面，記下它是多久以前都一樣；看的是 Deleted Expenses 打開時和它照新的資料顯示時手機的時鐘。
 
 #### Scenario: 30 天
 
@@ -4886,9 +4886,9 @@ IF 使用者在 New Repayment 按 Add，而這個群組已封存，或是唯讀�
 - **WHEN** 打開共同帳本 Brisbane 的 New Repayment、選好之後，Brisbane 才成為唯讀副本；再按 Add
 - **THEN** 跳出「Read-only Copy」，本機資料沒有還款
 
-### Requirement: LEDGER-350.2 群組的畫面列出還款的列
+### Requirement: LEDGER-350.3 群組的畫面列出還款的列
 
-WHILE 群組的畫面不在搜尋中（LEDGER-125.2）也沒有篩選（LEDGER-129.1），the mobile app SHALL 在群組的畫面的清單裡，替這個群組不在垃圾桶裡、日期在期間裡（LEDGER-107.2）的每一筆還款顯示一列，和你無關的也列出，並和支出的卡片照這個畫面的排序排在一起（LEDGER-121.1）：排序時還款的日期當日期，還款的金額當卡片金額的數字，還款的最後修改時間當最後修改時間；同一天裡，還款和支出一起依存下的先後排，Newest First 時後存下的在前（LEDGER-28.1），還款存下的先後是記下它的先後，修改和還原都不改它，在它前後存下的支出被移到垃圾桶或永久刪除（LEDGER-81.3）也不改它；LEDGER-121.1 說時間或數字相同時怎麼排的地方，還款和卡片也一起照這個先後。還款的最後修改時間，是這支手機最後一次寫入這筆還款時手機的時鐘當下的時刻：記下它（LEDGER-344.1）、存下它的修改（LEDGER-374.1）、把它移到垃圾桶或還原（LEDGER-377.1、LEDGER-378.1、LEDGER-381.1）都算，所以沒有修改、刪除過的還款是記下它的時刻；成員改了名字不算；它和支出的一樣只留在這支手機（LEDGER-120.1）。還款的列上方照 LEDGER-102.1 顯示日期，分段時和卡片一樣算：連續同一天的卡片和還款的列是一段，只顯示一次日期。還款的列是和支出的卡片同樣外觀的一張卡片，角色為 button，點了推入這筆還款的明細（LEDGER-370.1）；它沒有 Delete，刪除在它的明細裡（LEDGER-377.1）：往左滑時和沒有 Delete 的卡片一樣（LEDGER-84.2），不露出「Delete」，也不打開明細，左右滑都不換期間（LEDGER-114.2），也沒有「Delete expense」動作。最左邊、卡片放 emoji 的地方是一個圖示，iOS 上是 SF Symbol `arrow.left.arrow.right`，Android 上是 Material Symbols `swap_horiz`，是次要文字的顏色；圖示的右邊，上面一行是「<還的人> paid <收的人>」和右邊的金額，金額是還款的全額，用手機地區的貨幣格式（LEDGER-40.2）；下面一行是「Repayment」。名稱是成員現在的名稱，前成員是他存著的名稱；還的人是你時是「You paid <收的人>」，收的人是你時是「<還的人> paid you」；放不下時這一行的文字尾端漸層消失（SHELL-68.1），金額完整顯示。螢幕閱讀器把這一列讀成一個按鈕，無障礙名稱是「<上面一行的文字>, <金額>, Repayment, <日期>」，日期用手機地區的日期格式（LEDGER-30.2），不讀圖示。畫面上有支出的卡片時，排序鈕在清單第一個日期那一行（LEDGER-122.5），清單由還款的列開頭時就是那一列上方的日期那一行。畫面上沒有支出的卡片時，還款的列在卡片的位置上的說明（groups 的 GROUPS-20.2、LEDGER-116.3）的下面，這時沒有排序鈕（LEDGER-122.5），還款的列仍照這個畫面的排序排列。封存的群組和唯讀副本的畫面也照樣列出還款的列。清單跟著存著的還款：還款存好之後（LEDGER-344.1），不必重新打開群組的畫面就有它的列；它的修改、刪除或還原存好之後，清單也照新的資料顯示。
+WHILE 群組的畫面不在搜尋中（LEDGER-125.2）也沒有篩選（LEDGER-129.1），the mobile app SHALL 在群組的畫面的清單裡，替這個群組不在垃圾桶裡、日期在期間裡（LEDGER-107.2）的每一筆還款顯示一列，和你無關的也列出，並和支出的卡片照這個畫面的排序排在一起（LEDGER-121.1）：排序時還款的日期當日期，還款的金額當卡片金額的數字，還款的最後修改時間當最後修改時間；同一天裡，還款和支出一起依存下的先後排，Newest First 時後存下的在前（LEDGER-28.1），還款存下的先後是記下它的先後，別支手機記下的還款是它在這支手機上單位到齊的先後（sync 的 SYNC-389.3），修改和還原都不改它，在它前後存下的支出被移到垃圾桶或永久刪除（LEDGER-81.3）也不改它；LEDGER-121.1 說時間或數字相同時怎麼排的地方，還款和卡片也一起照這個先後。還款的最後修改時間照支出的規則（LEDGER-120.1），是這支手機最後一次寫入這筆還款的時刻。使用者在這支手機記下它（LEDGER-344.1）、存下它的修改（LEDGER-374.1）、把它移到垃圾桶或還原（LEDGER-377.1、LEDGER-378.1、LEDGER-381.1）、選 Use Mine 把你的那一組再存一次（LEDGER-386.1）時，是手機的時鐘當下的時刻，所以這支手機記下、之後沒有修改、刪除過，也沒有被收到的事件改過的還款，是記下它的時刻。套用收到的事件讓它的單位到齊，或改了存著的這筆還款時，是那個事件的時間戳記的毫秒，比原本記著的早時不改（sync 的 SYNC-389.3）；從快照存下的還款，和這個 build 之前收到、同步開始時才存下的還款，是它三個單位裡最晚的時間戳記的毫秒（SYNC-389.3、SYNC-427.2）；再加入時留著的還款照 LEDGER-354.4。沒有寫入這筆還款的事不改它：成員改了名字、同一個事件再收到、Keep Current（LEDGER-386.1）、替紀錄還缺單位的還款把缺的單位寫成事件（SYNC-427.2）、它的事件被退回（SYNC-426.1）都不算。它和支出的一樣只留在這支手機，不寫進同步的事件。還款的列上方照 LEDGER-102.1 顯示日期，分段時和卡片一樣算：連續同一天的卡片和還款的列是一段，只顯示一次日期。還款的列是和支出的卡片同樣外觀的一張卡片，角色為 button，點了推入這筆還款的明細（LEDGER-370.1）；它沒有 Delete，刪除在它的明細裡（LEDGER-377.1）：往左滑時和沒有 Delete 的卡片一樣（LEDGER-84.2），不露出「Delete」，也不打開明細，左右滑都不換期間（LEDGER-114.2），也沒有「Delete expense」動作。最左邊、卡片放 emoji 的地方是一個圖示，iOS 上是 SF Symbol `arrow.left.arrow.right`，Android 上是 Material Symbols `swap_horiz`，是次要文字的顏色；圖示的右邊，上面一行是「<還的人> paid <收的人>」和右邊的金額，金額是還款的全額，用手機地區的貨幣格式（LEDGER-40.2）；下面一行是「Repayment」。名稱是成員現在的名稱，前成員是他存著的名稱；還的人是你時是「You paid <收的人>」，收的人是你時是「<還的人> paid you」；放不下時這一行的文字尾端漸層消失（SHELL-68.1），金額完整顯示。螢幕閱讀器把這一列讀成一個按鈕，無障礙名稱是「<上面一行的文字>, <金額>, Repayment, <日期>」，日期用手機地區的日期格式（LEDGER-30.2），不讀圖示。畫面上有支出的卡片時，排序鈕在清單第一個日期那一行（LEDGER-122.5），清單由還款的列開頭時就是那一列上方的日期那一行。畫面上沒有支出的卡片時，還款的列在卡片的位置上的說明（groups 的 GROUPS-20.2、LEDGER-116.3）的下面，這時沒有排序鈕（LEDGER-122.5），還款的列仍照這個畫面的排序排列。封存的群組和唯讀副本的畫面也照樣列出還款的列。清單跟著存著的還款：還款存好之後（LEDGER-344.1），不必重新打開群組的畫面就有它的列；它的修改、刪除或還原存好之後，清單也照新的資料顯示。
 
 #### Scenario: 別人還你
 
@@ -4977,7 +4977,7 @@ WHILE 群組的畫面不在搜尋中（LEDGER-125.2）也沒有篩選（LEDGER-1
 
 ### Requirement: LEDGER-351.1 有篩選或搜尋中不列還款
 
-WHILE 群組的畫面有篩選（LEDGER-129.1）或在搜尋中（LEDGER-125.2），the mobile app SHALL 不顯示還款的列：篩選和搜尋找的是支出，筆數（LEDGER-126.2、LEDGER-137.1）也只算支出；篩選都拿掉、搜尋也結束之後，還款的列照 LEDGER-350.2 回來。你的淨額不跟著篩選（groups 的 GROUPS-69.6），所以有篩選時仍算進還款。
+WHILE 群組的畫面有篩選（LEDGER-129.1）或在搜尋中（LEDGER-125.2），the mobile app SHALL 不顯示還款的列：篩選和搜尋找的是支出，筆數（LEDGER-126.2、LEDGER-137.1）也只算支出；篩選都拿掉、搜尋也結束之後，還款的列照 LEDGER-350.3 回來。你的淨額不跟著篩選（groups 的 GROUPS-69.6），所以有篩選時仍算進還款。
 
 #### Scenario: 有篩選
 
@@ -5042,38 +5042,68 @@ The mobile app SHALL 讓還款只改變淨額（groups）：還款不是支出�
 - **WHEN** 沒有刪除任何還款，打開 Brisbane 的 Deleted Expenses
 - **THEN** 只顯示「No deleted expenses.」
 
-### Requirement: LEDGER-354.2 還款不離開這支手機
+### Requirement: LEDGER-354.4 不是共同帳本的群組的還款留在這支手機，共同帳本的還款同步給其他成員
 
-The mobile app SHALL 讓還款只存在這支手機的本機資料（ADR-0058），群組變成共同帳本（sync）之前記下的和之後記下的都一樣：記下還款（LEDGER-344.1）不寫同步的事件，待上傳的事件不變；群組變成共同帳本時（sync 的 SYNC-20.1），它的還款不是這個共同帳本的紀錄，沒有單位、時間戳記和事件；這支手機替共同帳本產生的快照（sync 的 SYNC-114.3）都不帶還款，第一次 Invite 之後的和之後同步時的都一樣。所以別支手機沒有這筆還款，它們的淨額和這支手機差了這筆還款。套用別支手機的事件不改也不刪這支手機的還款。WHEN 匯入的快照取代這支手機上的副本（sharing 的 SHARING-289.5），the mobile app SHALL 留著這個群組的每一筆還款，垃圾桶裡的也留著，ID、內容、是不是在垃圾桶裡、最後修改時間和它在清單裡的先後都不變，不另外詢問；取代之後的共同帳本照樣列出不在垃圾桶裡的還款、把它們算進淨額，垃圾桶裡的還款仍在垃圾桶裡：不列在群組的畫面，不算進任何人的淨額（groups 的 GROUPS-75.3），仍列在 Deleted Expenses 原來的先後（LEDGER-379.1），到使用者還原它為止（LEDGER-381.1）。
+The mobile app SHALL 讓還不是共同帳本的群組的還款只存在這支手機的本機資料：記下、修改、刪除和還原它都不寫同步的事件，待上傳的事件不變，本機資料也不替它記任何紀錄。群組變成共同帳本時，它的還款成為這個共同帳本的紀錄（sync 的 SYNC-420.1）；在共同帳本記下、修改、刪除和還原還款都寫成事件（SYNC-421.1 到 SYNC-423.1），和 API 同步之後，每位成員的手機存著同樣的還款，算出同樣的淨額（SYNC-428.1）。別支手機記下的還款是這個群組的還款（SYNC-389.3）：這份 spec 和 groups 對還款的規則對它都一樣，任何成員都能修改、刪除和還原任何一筆。共同帳本存著、同步的紀錄卻還缺單位的還款（SYNC-427.2），例如這個 build 之前記下的，也一樣顯示、一樣算進淨額，一樣可以修改、刪除和還原。WHEN 匯入的快照取代這支手機上的唯讀副本（sharing 的 SHARING-289.6），the mobile app SHALL 留著副本的每一筆還款，垃圾桶裡的也留著，不另外詢問，並在同一個 SQLite transaction 裡照快照處理它們。快照沒有這個 ID 的還款的紀錄時，這筆還款原樣留著：ID、內容、是不是在垃圾桶裡、最後修改時間和它在清單裡的先後都不變，垃圾桶裡的仍列在 Deleted Expenses 原來的先後（LEDGER-379.1）；它是只記在這支手機上的還款，之後的同步下載做完之後寫成事件送給其他成員（SYNC-427.2）。快照有這個 ID 的還款三個單位到齊的紀錄時，存著的這一筆是快照合併的結果（SYNC-389.3）：內容和在不在垃圾桶裡都照快照。快照只有這個 ID 的還款一部分的單位、沒有它的刪除紀錄時，例如這支手機記下它之後只上傳了它的一部分單位就被移除，這筆還款照樣存著，不因為快照缺單位而刪掉：快照有的單位照快照，快照沒有的單位留著副本存著的值，它是紀錄還缺單位的還款，照樣顯示、照樣算進淨額，之後的同步下載做完之後把快照沒有的單位寫成事件送給其他成員（SYNC-427.2），其他成員的手機收到之後三個單位到齊，每支手機存著同樣的還款，算出同樣的淨額。這兩種，它在同一天裡的先後都不變，最後修改時間是原本記著的和快照裡它的單位最晚的時間戳記的毫秒兩個裡比較晚的那一個；照快照在垃圾桶裡的，算這支手機看過（groups 的 GROUPS-175.3）。快照裡這個 ID 的還款只有刪除紀錄，也就是群組已經把它永久刪除時，它不再存著，垃圾桶裡的也一樣，和套用永久刪除的事件時一樣（SYNC-389.3）：留著它，它就只在這支手機上，SYNC-427.2 也不替有刪除紀錄的還款寫事件，別支手機永遠看不到它。所以副本裡對群組已經有的還款沒送出的修改、刪除和還原，和副本裡沒送出的其他變更一樣不在了；沒送出過的還款本身留著，之後送出，送出申請之前的提示也不把它算成會遺失的變更（sharing 的 SHARING-226.4）。WHEN 匯入的快照取代的是這支手機自己的一份，也就是不是共同帳本的群組（SHARING-226.4、SHARING-289.6），the mobile app SHALL 不留著那一份的還款：它們和那一份的其他資料一起刪掉，取代之後這個群組的還款就是快照的還款（SYNC-389.3），垃圾桶裡的也一樣；只有那一份有的還款不在了，也不送給其他成員，和「Replace Your Copy?」說的一樣。
 
-#### Scenario: 在共同帳本記下還款
+#### Scenario: 不是共同帳本的群組
 
-- **WHEN** 名字是「Taylor」，Brisbane 是共同帳本，有 Taylor 付、分給 Taylor、Casey 和 Blake 的 60.00 USD 的 Dinner，記下 Casey 還 Taylor 20.00 USD
-- **THEN** 這支手機沒有為這筆還款寫出任何事件，待上傳的事件和記下之前一樣；Brisbane 的畫面有「Casey paid you」那一列，你的淨額是「You're owed: $20.00」
+- **WHEN** 名字是「Taylor」，Brisbane 是共同帳本，Tokyo 不是；在 Tokyo 記下一筆還款，改它的金額，刪除它，再按「Undo」
+- **THEN** 每一步之後待上傳的事件都和之前一樣，本機資料沒有替 Tokyo 記下任何紀錄
 
-#### Scenario: 之後套用別支手機的事件
+#### Scenario: 別支手機記下的還款可以改
 
-- **WHEN** 接著套用別支手機新增 Lunch 的事件：Casey 付、Taylor 和 Casey 平分的 30.00 USD
-- **THEN** 這筆還款還在，你的淨額是「You're owed: $5.00」
+- **WHEN** Brisbane 是共同帳本，套用別支手機記下的 Taylor 還 Casey 50.00 USD；在 Brisbane 的畫面點「You paid Casey」那一列，按「Edit」，把金額改成「60.00」，按 Save
+- **THEN** 存好之後明細是「$60.00」，這支手機替這次修改寫了一個事件（SYNC-422.1）
 
-#### Scenario: 先記下還款，群組才變成共同帳本
+#### Scenario: 別支手機記下的還款可以刪
 
-- **WHEN** Brisbane 還不是共同帳本，有那筆 Dinner，記下 Casey 還 Taylor 20.00 USD；之後 Brisbane 變成共同帳本
-- **THEN** 沒有待上傳的事件；本機資料替同步記著的紀錄、時間戳記和事件裡，都沒有這筆還款的 ID，所以這支手機的快照沒有它；這筆還款還在，你的淨額仍是「You're owed: $20.00」
+- **WHEN** 在那筆還款的明細選「Delete」
+- **THEN** 它移到 Brisbane 的 Deleted Expenses，有 Undo 提示，這支手機替這次刪除寫了一個事件（SYNC-423.1）
 
-#### Scenario: 重新加入
+#### Scenario: 重新加入，群組沒有這筆還款
 
-- **WHEN** 這支手機在共同帳本 Brisbane 記下一筆還款之後被移出，Brisbane 成為唯讀副本；它用新的邀請申請，被同意，匯入的快照取代了副本
-- **THEN** 送出申請時沒有因為這筆還款多問一次；取代之後這筆還款還在，ID、還的人、收的人、金額、幣別和日期都和原本一樣，Brisbane 的畫面有它的列
+- **WHEN** 這支手機的 Brisbane 是唯讀副本，存著一筆群組沒有的還款；它用新的邀請申請，被同意，匯入的快照取代了副本
+- **THEN** 取代之後這筆還款還在，ID、還的人、收的人、金額、幣別和日期都和原本一樣，Brisbane 的畫面有它的列；下一次同步之後，這支手機的快照有它的紀錄，三個單位到齊
 
-#### Scenario: 重新加入時還款在垃圾桶裡
+#### Scenario: 重新加入時，群組沒有的還款在垃圾桶裡
 
-- **WHEN** 名字是「Dana」，這支手機在共同帳本 Brisbane 記下 Dana 還 Taylor 的 20.00 USD，Brisbane 沒有支出，你的淨額是「You're owed: $20.00」；刪除這筆還款之後這支手機被移出，它用新的邀請申請，被同意，匯入的快照取代了副本
-- **THEN** 送出申請時沒有因為這筆還款多問一次；取代之後 Brisbane 的畫面沒有「You paid Taylor」那一列，你的淨額不是「You're owed: $20.00」，和被移出之前一樣；Brisbane 的 Deleted Expenses 有「You paid Taylor」那一列；還原它之後你的淨額又是「You're owed: $20.00」
+- **WHEN** 名字是「Dana」，這支手機的副本存著一筆刪除了的 Dana 還 Taylor 的 20.00 USD，群組沒有它；這支手機再加入，匯入的快照取代了副本
+- **THEN** 取代之後 Brisbane 的畫面沒有「You paid Taylor」那一列，你的淨額不算它；Brisbane 的 Deleted Expenses 有「You paid Taylor」那一列；還原它之後你的淨額又算進這 20.00
+
+#### Scenario: 重新加入，群組的這筆還款不一樣
+
+- **WHEN** 副本存著一筆 Dana 還 Taylor 的 20.00 USD，快照裡同一個 ID 的還款是 30.00 USD
+- **THEN** 取代之後這筆還款是 30.00 USD，只有一筆
+
+#### Scenario: 重新加入，群組的這筆還款在垃圾桶裡
+
+- **WHEN** 副本存著那筆 20.00 USD，快照裡同一個 ID 的還款在垃圾桶裡
+- **THEN** 取代之後它不在 Brisbane 的畫面上，你的淨額不算它，它列在 Deleted Expenses，Group actions 沒有小圓點
+
+#### Scenario: 重新加入，快照只有這筆還款的一部分
+
+- **WHEN** 副本存著一筆 Dana 還 Taylor 的 20.00 USD，本機資料沒有它的紀錄；快照裡同一個 ID 的還款只有金額那一組，是 Dana 還 Taylor 的 25.00 USD；這支手機再加入，匯入的快照取代了副本，之後這支手機和 Taylor 的手機先後同步
+- **THEN** 取代之後這筆還款還在，是 25.00 USD，日期和原本一樣，不在垃圾桶裡，Brisbane 的畫面有它的列；同步之後 Taylor 的手機也存著它，兩支手機上它都是同樣的 25.00 USD，淨額相同
+
+#### Scenario: 重新加入，群組已經永久刪除這筆還款
+
+- **WHEN** 副本存著那筆 20.00 USD，快照裡同一個 ID 的還款只有刪除紀錄
+- **THEN** 取代之後它不在 Brisbane 的畫面上，也不在 Deleted Expenses；之後的同步沒有替它寫事件，兩支手機都沒有它
+
+#### Scenario: 這支手機自己的一份
+
+- **WHEN** 這支手機有一個不是共同帳本的 Brisbane，是它自己的一份，存著兩筆還款：Casey 還 Taylor 的 20.00 USD，和在垃圾桶裡的 Blake 還 Taylor 的 5.00 USD；它申請加入 Brisbane，在「Replace Your Copy?」按「Send Request」，被同意，匯入的快照沒有還款
+- **THEN** 取代之後 Brisbane 沒有存著還款：畫面沒有還款的列，Deleted Expenses 沒有還款，淨額不算它們；之後的同步沒有替它們寫事件
+
+#### Scenario: 這支手機自己的一份，快照有還款
+
+- **WHEN** 那一份存著 Casey 還 Taylor 的 20.00 USD，快照有另一個 ID 的 Blake 還 Casey 10.00 USD
+- **THEN** 取代之後 Brisbane 只存著快照的那一筆
 
 ### Requirement: LEDGER-370.1 點還款的列推入還款的明細
 
-WHEN 使用者點群組的畫面上還款的列（LEDGER-350.2），the mobile app SHALL 在群組的畫面所在的分頁推入這筆還款的明細，標題是「Repayment」，網址在 Groups 分頁是 `/groups/repayments/<還款的 ID>`，在 Settings 分頁是 `/settings/archived-groups/repayments/<還款的 ID>`，分頁列仍選中同一個分頁；連點兩次也只推入一個明細，返回或按 Android 的返回鍵就回到群組的畫面。IF 網址裡的 ID 不是任何還款的 ID，或那筆還款在垃圾桶裡，THEN the mobile app SHALL 讓明細的標題是「Repayment」，只顯示「Repayment not found.」，標題列沒有「Edit」和「Repayment actions」；打開存在、不在垃圾桶裡的還款時，SHALL 從推入明細到讀完還款都不顯示「Repayment not found.」。
+WHEN 使用者點群組的畫面上還款的列（LEDGER-350.3），the mobile app SHALL 在群組的畫面所在的分頁推入這筆還款的明細，標題是「Repayment」，網址在 Groups 分頁是 `/groups/repayments/<還款的 ID>`，在 Settings 分頁是 `/settings/archived-groups/repayments/<還款的 ID>`，分頁列仍選中同一個分頁；連點兩次也只推入一個明細，返回或按 Android 的返回鍵就回到群組的畫面。IF 網址裡的 ID 不是任何還款的 ID，或那筆還款在垃圾桶裡，THEN the mobile app SHALL 讓明細的標題是「Repayment」，只顯示「Repayment not found.」，標題列沒有「Edit」和「Repayment actions」；打開存在、不在垃圾桶裡的還款時，SHALL 從推入明細到讀完還款都不顯示「Repayment not found.」。
 
 #### Scenario: Groups 分頁
 
@@ -5107,7 +5137,7 @@ WHEN 使用者點群組的畫面上還款的列（LEDGER-350.2），the mobile a
 
 ### Requirement: LEDGER-371.1 還款的明細的內容
 
-The mobile app SHALL 在還款的明細上由上而下顯示：和還款的列上面一行同樣寫法的「<還的人> paid <收的人>」（LEDGER-350.2），也就是你還的是「You paid <收的人>」，還給你的是「<還的人> paid you」，名稱是成員現在的名稱，前成員是他存著的名稱，完整顯示，不截斷；還款的全額和同一列右邊灰色的日期，用手機地區的格式（LEDGER-40.2）；再來是沒有標題的區塊，裡面是「Group」和群組名稱。明細沒有分類、備註、「YOUR POSITION」、「PAID BY」和「SPLIT」。標題列和支出的明細一樣排（LEDGER-72.2），有名稱是「Edit」的編輯動作（SHELL-52.1、LEDGER-372.1）和它右邊名稱是「Repayment actions」的選單（SHELL-47.2、SHELL-48.3），選單裡只有破壞性的「Delete」（SHELL-53.1、LEDGER-377.1）。
+The mobile app SHALL 在還款的明細上由上而下顯示：和還款的列上面一行同樣寫法的「<還的人> paid <收的人>」（LEDGER-350.3），也就是你還的是「You paid <收的人>」，還給你的是「<還的人> paid you」，名稱是成員現在的名稱，前成員是他存著的名稱，完整顯示，不截斷；還款的全額和同一列右邊灰色的日期，用手機地區的格式（LEDGER-40.2）；再來是沒有標題的區塊，裡面是「Group」和群組名稱。明細沒有分類、備註、「YOUR POSITION」、「PAID BY」和「SPLIT」。標題列和支出的明細一樣排（LEDGER-72.2），有名稱是「Edit」的編輯動作（SHELL-52.1、LEDGER-372.1）和它右邊名稱是「Repayment actions」的選單（SHELL-47.2、SHELL-48.3），選單裡只有破壞性的「Delete」（SHELL-53.1、LEDGER-377.1）。
 
 #### Scenario: 別人還你
 
@@ -5209,7 +5239,7 @@ WHILE Edit Repayment 沒有變更，或 From 和 To 是同一位成員，或金�
 
 ### Requirement: LEDGER-374.1 按 Save 存下還款的修改
 
-WHEN 使用者在 Edit Repayment 按 Save，the mobile app SHALL 把這筆還款的還的人、收的人、金額、幣別和日期改成表單上的，換算和 LEDGER-344.1 一樣，存好後關閉表單、回到明細：它的 ID 和群組不變，本機資料沒有多出還款，重新啟動 app 後還是改過的樣子；儲存完成前再按 Save 也只存一次。和記下還款一樣，任何成員都能改任何一筆，還的人和收的人可以換成清單裡任何兩個人，不必是你。修改算寫入這筆還款，它的最後修改時間是手機的時鐘當下的時刻（LEDGER-350.2）；它在同一天裡的位置仍照記下它的先後，不因為修改而變，日期改了就照那個先後排進新的日期。存好之後，群組的金額（groups 的 GROUPS-75.3）不必重新打開就照改過的還款算，群組的畫面上它的列也是新的內容。修改不換群組的畫面的期間，也不拿掉它的篩選，和修改支出一樣（LEDGER-117.2、LEDGER-142.1）：日期改到期間外面的還款，它的列離開清單，把期間換過去才看得到，淨額照樣算它。
+WHEN 使用者在 Edit Repayment 按 Save，the mobile app SHALL 把這筆還款的還的人、收的人、金額、幣別和日期改成表單上的，換算和 LEDGER-344.1 一樣，存好後關閉表單、回到明細：它的 ID 和群組不變，本機資料沒有多出還款，重新啟動 app 後還是改過的樣子；儲存完成前再按 Save 也只存一次。和記下還款一樣，任何成員都能改任何一筆，還的人和收的人可以換成清單裡任何兩個人，不必是你。修改算寫入這筆還款，它的最後修改時間是手機的時鐘當下的時刻（LEDGER-350.3）；它在同一天裡的位置仍照記下它的先後，不因為修改而變，日期改了就照那個先後排進新的日期。存好之後，群組的金額（groups 的 GROUPS-75.3）不必重新打開就照改過的還款算，群組的畫面上它的列也是新的內容。修改不換群組的畫面的期間，也不拿掉它的篩選，和修改支出一樣（LEDGER-117.2、LEDGER-142.1）：日期改到期間外面的還款，它的列離開清單，把期間換過去才看得到，淨額照樣算它。
 
 #### Scenario: 改金額
 
@@ -5316,7 +5346,7 @@ WHILE 還款的群組已封存，或是唯讀副本（sync 的 SYNC-302.1），t
 
 ### Requirement: LEDGER-377.1 刪除還款時移到垃圾桶
 
-WHEN 使用者在還款的明細的 Repayment actions 選「Delete」，the mobile app SHALL 不另外確認，就把這筆還款移到它的群組的垃圾桶，存好後返回推入明細的群組的畫面：它的列移出群組的畫面，群組的金額不再算它（groups 的 GROUPS-75.3），重新啟動 app 之後也一樣；存好之前再選一次，也只移一次、只返回一次。移到垃圾桶算寫入這筆還款（LEDGER-350.2）。它留在本機資料裡，內容不變，列在這個群組的 Deleted Expenses（LEDGER-379.1），可以還原（LEDGER-378.1、LEDGER-381.1）；app 沒有永久刪除還款的動作，Settings 的 Trash（LEDGER-77.4）不列它，Empty Trash（LEDGER-81.3）也不刪它。
+WHEN 使用者在還款的明細的 Repayment actions 選「Delete」，the mobile app SHALL 不另外確認，就把這筆還款移到它的群組的垃圾桶，存好後返回推入明細的群組的畫面：它的列移出群組的畫面，群組的金額不再算它（groups 的 GROUPS-75.3），重新啟動 app 之後也一樣；存好之前再選一次，也只移一次、只返回一次。移到垃圾桶算寫入這筆還款（LEDGER-350.3）。它留在本機資料裡，內容不變，列在這個群組的 Deleted Expenses（LEDGER-379.1），可以還原（LEDGER-378.1、LEDGER-381.1）；app 沒有永久刪除還款的動作，Settings 的 Trash（LEDGER-77.4）不列它，Empty Trash（LEDGER-81.3）也不刪它。
 
 #### Scenario: 選 Delete
 
@@ -5384,7 +5414,7 @@ WHEN 使用者把還款移到垃圾桶並存好，the mobile app SHALL 顯示 LE
 
 ### Requirement: LEDGER-379.1 Deleted Expenses 列出垃圾桶裡的還款
 
-The mobile app SHALL 在群組的 Deleted Expenses（LEDGER-241.2）替這個群組在垃圾桶裡的每一筆還款顯示還款的列，內容和螢幕閱讀器讀出的都和群組的畫面上的一樣（LEDGER-350.2），角色為 button，和垃圾桶裡的支出的卡片排在一起：依移到垃圾桶的先後，最後移入的在最上面，日期照 LEDGER-102.1 和卡片一起分段；最後修改時間比手機的時鐘早超過 30 天的還款，和這樣的支出一起收在「Older」下面（LEDGER-244.3）。別的群組的還款和不在垃圾桶裡的還款不列；封存的群組和唯讀副本的也照樣列出。清單跟著存著的還款：它開著時有還款進到或離開這個群組的垃圾桶，不必重新打開就照新的資料顯示。這支手機刪的還款不讓 Group actions 有小圓點和筆數（groups 的 GROUPS-175.2）。
+The mobile app SHALL 在群組的 Deleted Expenses（LEDGER-241.2）替這個群組在垃圾桶裡的每一筆還款顯示還款的列，內容和螢幕閱讀器讀出的都和群組的畫面上的一樣（LEDGER-350.3），角色為 button，和垃圾桶裡的支出的卡片排在一起：依移到垃圾桶的先後，最後移入的在最上面，日期照 LEDGER-102.1 和卡片一起分段；最後修改時間比手機的時鐘早超過 30 天的還款，和這樣的支出一起收在「Older」下面（LEDGER-244.3）。別的群組的還款和不在垃圾桶裡的還款不列；封存的群組和唯讀副本的也照樣列出。清單跟著存著的還款：它開著時有還款進到或離開這個群組的垃圾桶，不必重新打開就照新的資料顯示。這支手機刪的還款不讓 Group actions 有小圓點和筆數（groups 的 GROUPS-175.3）。
 
 #### Scenario: 列出
 
@@ -5447,7 +5477,7 @@ WHEN 使用者點 Deleted Expenses 上還款的列，the mobile app SHALL 在同
 
 ### Requirement: LEDGER-381.1 在唯讀明細按 Restore 時還原還款
 
-WHEN 使用者在還款的唯讀明細按「Restore」，the mobile app SHALL 不另外確認，就把這筆還款從垃圾桶還原，存好後返回 Deleted Expenses：它不再列在那裡，它的列回到群組的畫面上依那個畫面的排序該在的位置（LEDGER-350.2），同一天裡仍照記下它的先後，群組的金額又算進它（groups 的 GROUPS-75.3）；它的內容和刪除之前一樣。存好之前再按一次，也只還原一次、只返回一次。還原算寫入這筆還款（LEDGER-350.2），所以排序是 Recently Edited 時它排到最上面。它的日期不在群組的畫面的期間裡時，那個畫面的期間換成它的月份，那個畫面有篩選時拿掉篩選，和 LEDGER-352.1 對新記下的還款一樣，Undo 提示的 Undo 也是。群組已封存時也一樣還原。WHILE 群組是唯讀副本，the mobile app SHALL 停用唯讀明細上的「Restore」，和它的支出一樣（LEDGER-222.2）。
+WHEN 使用者在還款的唯讀明細按「Restore」，the mobile app SHALL 不另外確認，就把這筆還款從垃圾桶還原，存好後返回 Deleted Expenses：它不再列在那裡，它的列回到群組的畫面上依那個畫面的排序該在的位置（LEDGER-350.3），同一天裡仍照記下它的先後，群組的金額又算進它（groups 的 GROUPS-75.3）；它的內容和刪除之前一樣。存好之前再按一次，也只還原一次、只返回一次。還原算寫入這筆還款（LEDGER-350.3），所以排序是 Recently Edited 時它排到最上面。它的日期不在群組的畫面的期間裡時，那個畫面的期間換成它的月份，那個畫面有篩選時拿掉篩選，和 LEDGER-352.1 對新記下的還款一樣，Undo 提示的 Undo 也是。群組已封存時也一樣還原。WHILE 群組是唯讀副本，the mobile app SHALL 停用唯讀明細上的「Restore」，和它的支出一樣（LEDGER-222.2）。
 
 #### Scenario: 還原
 
@@ -5518,24 +5548,222 @@ IF 把還款移到垃圾桶、Undo 或 Restore 存不進本機資料，THEN the 
 - **WHEN** 失敗後資料庫恢復，再在明細選「Delete」
 - **THEN** 返回 Brisbane 的畫面，沒有那一列，顯示 Undo 提示
 
-### Requirement: LEDGER-383.1 修改、刪除和還原還款都不離開這支手機
+### Requirement: LEDGER-384.1 需要確認的還款的列多一行標記
 
-The mobile app SHALL 讓還款的修改、刪除和還原和還款本身一樣只留在這支手機（LEDGER-354.2、ADR-0058）：在共同帳本裡存下還款的修改（LEDGER-374.1）、把還款移到垃圾桶（LEDGER-377.1）或還原它（LEDGER-378.1、LEDGER-381.1），都不寫同步的事件，待上傳的事件不變，本機資料替同步記著的紀錄、時間戳記和事件也都不變，所以別支手機的淨額不跟著變；套用別支手機的事件不改這支手機的還款，也不改它在不在垃圾桶裡。
+WHILE 一筆還款需要確認（sync 的 SYNC-424.1），the mobile app SHALL 在群組的畫面上它的列、「Repayment」那一行的下面多顯示一行標記：LEDGER-151.1 的圖示，後面是文字「Your change was replaced」；列的其他內容不變（LEDGER-350.3），螢幕閱讀器在日期之後讀出「Your change was replaced」，不讀圖示。不需要確認的還款的列沒有這一行；垃圾桶裡的還款不算需要確認，所以 Deleted Expenses 的列也沒有；唯讀副本的還款沒有（sync 的 SYNC-302.1）。
 
-#### Scenario: 在共同帳本修改
+#### Scenario: 需要確認的還款
 
-- **WHEN** 名字是「Taylor」，Brisbane 是共同帳本，有 Taylor 付、三人平分的 60.00 USD 的 Dinner 和這支手機記下的 Casey 還 Taylor 的 20.00 USD；把它的金額改成「15」，按 Save
-- **THEN** 這支手機沒有寫出任何事件，待上傳的事件和修改之前一樣；你的淨額是「You're owed: $25.00」
+- **WHEN** 名字是「Taylor」，Brisbane 是共同帳本，這支手機記下 Taylor 還 Casey 50.00 USD，把它改成 60.00，再套用別支手機把它改成 90.00、沒看過那次 60.00 的事件
+- **THEN** Brisbane 的畫面上「You paid Casey」那一列的金額是「$90.00」，「Repayment」下面是警示圖示和「Your change was replaced」；螢幕閱讀器把這一列讀成「You paid Casey, $90.00, Repayment, 」加上它的日期，再加上「, Your change was replaced」
 
-#### Scenario: 在共同帳本刪除和還原
+#### Scenario: 圖示
 
-- **WHEN** 接著刪除這筆還款，再按「Undo」；或在 Deleted Expenses 還原它
-- **THEN** 每一步都沒有寫出事件，待上傳的事件不變，本機資料替同步記著的紀錄、時間戳記和事件都和之前一樣
+- **WHEN** 在 iOS 和 Android 上看那一列
+- **THEN** iOS 上的圖示是 SF Symbol `exclamationmark.triangle.fill`，Android 上是 Material Symbol `warning`
 
-#### Scenario: 刪除之後套用別支手機的事件
+#### Scenario: 不需要確認的還款
 
-- **WHEN** 刪除這筆還款之後，套用別支手機新增 Lunch 的事件：Casey 付、Taylor 和 Casey 平分的 30.00 USD
-- **THEN** 這筆還款仍在 Brisbane 的 Deleted Expenses，不在 Brisbane 的畫面上；你的淨額是「You're owed: $25.00」
+- **WHEN** 套用的是看過那次 60.00 才改的事件；或這筆還款沒有被改過
+- **THEN** 它的列沒有標記那一行
+
+#### Scenario: 在垃圾桶裡
+
+- **WHEN** 需要確認的那筆還款被刪除
+- **THEN** Deleted Expenses 上它的列沒有標記那一行
+
+### Requirement: LEDGER-385.1 需要確認的還款的明細最上面列出現在的和你的那一組
+
+WHILE 一筆還款需要確認（sync 的 SYNC-424.1），the mobile app SHALL 在它的明細最上面、「<還的人> paid <收的人>」的上方顯示標記的區塊，由上而下是：LEDGER-151.1 的圖示和「Your change was replaced」；「This repayment was changed on another phone before your change reached it. Choose which version to keep.」；「CURRENT」和現在的那一組；「YOURS」和你的那一組；以及角色為 button、名稱為「Keep Current」和「Use Mine」的兩個按鈕（LEDGER-386.1）。每一組依序兩行：全額，用那一組的幣別和手機地區的貨幣格式（LEDGER-40.2）；「<還的人> paid <收的人>」，寫法和明細的那一行一樣（LEDGER-371.1），所以你還的是「You paid <收的人>」，還給你的是「<還的人> paid you」，名稱是成員現在的名稱，前成員是他存著的名稱。區塊下面是明細原本的內容，不因此改變；明細開著時還款變成需要確認，區塊不必重新打開就出現。還款不需要確認時沒有這個區塊；Deleted Expenses 的唯讀明細（LEDGER-380.1）也沒有。
+
+#### Scenario: 金額被改掉
+
+- **WHEN** 有 LEDGER-384.1 那筆需要確認的還款，點它的列
+- **THEN** 明細最上面依序是警示圖示和「Your change was replaced」、「This repayment was changed on another phone before your change reached it. Choose which version to keep.」、「CURRENT」「$90.00」「You paid Casey」、「YOURS」「$60.00」「You paid Casey」，和「Keep Current」「Use Mine」兩個按鈕；下面是明細原本的內容：「You paid Casey」和「$90.00」
+
+#### Scenario: 還的人被換掉
+
+- **WHEN** 這支手機把那筆還款的 From 換成 Blake 之後，套用別支手機把金額那一組改成 5000 USD、Casey 還給 Taylor、沒看過這次修改的事件
+- **THEN** 區塊的「CURRENT」下面是「$50.00」「Casey paid you」，「YOURS」下面是「$50.00」「Blake paid Casey」
+
+#### Scenario: 明細開著時被蓋掉
+
+- **WHEN** 把還款改成 60.00 之後留在它的明細，套用別支手機的 90.00
+- **THEN** 不必重新打開，明細最上面就有標記的區塊
+
+#### Scenario: 不需要確認
+
+- **WHEN** 打開一筆不需要確認的還款的明細；或那筆需要確認的還款被刪除之後，從 Deleted Expenses 打開它的唯讀明細
+- **THEN** 沒有「Your change was replaced」，也沒有「Keep Current」和「Use Mine」
+
+### Requirement: LEDGER-386.1 按 Keep Current 或 Use Mine 處理需要確認的還款
+
+WHEN 使用者在需要確認的還款的明細按「Keep Current」，the mobile app SHALL 不改這筆還款，讓它不再需要確認（sync 的 SYNC-425.1）：存好之後明細仍開著，標記的區塊消失，其他內容不變，它的列沒有標記那一行，重新啟動 app 之後也一樣。WHEN 使用者按「Use Mine」，the mobile app SHALL 把這筆還款的金額、幣別、還的人和收的人換成你的那一組，日期不變，當成一次新的修改存下（SYNC-425.1），讓它不再需要確認：存好之後明細仍開著，標記的區塊消失，明細、它的列和群組的金額（groups 的 GROUPS-75.3）都照這一組顯示；這是對這筆還款的一次寫入，最後修改時間是這時（LEDGER-350.3），它在同一天裡的位置不變；你的那一組裡有前成員時也照樣存下。存好之前再按「Keep Current」或「Use Mine」都不再做一次；存不進本機資料時，跳出 LEDGER-348.1 的提示框，還款仍需要確認，本機資料和按之前一樣。還款的群組已封存時「Keep Current」照樣可以按。WHILE 還款的群組已封存，the mobile app SHALL 停用「Use Mine」（SHELL-49.1），它不能按，按了也不儲存。
+
+#### Scenario: Keep Current
+
+- **WHEN** 在 LEDGER-385.1 那筆還款的明細按「Keep Current」
+- **THEN** 明細仍開著，沒有標記的區塊，金額仍是「$90.00」；Brisbane 的畫面上它的列沒有「Your change was replaced」；重新啟動 app 之後也沒有
+
+#### Scenario: Use Mine
+
+- **WHEN** 在那筆還款的明細按「Use Mine」
+- **THEN** 明細仍開著，沒有標記的區塊，金額是「$60.00」；Brisbane 的畫面上它的列是「$60.00」，沒有標記那一行；你的淨額照 60.00 算
+
+#### Scenario: 連按兩次
+
+- **WHEN** 存好之前連按兩次「Use Mine」，或按了「Use Mine」又按「Keep Current」
+- **THEN** 只存一次，只寫一個事件
+
+#### Scenario: 封存的群組
+
+- **WHEN** 那筆還款需要確認之後封存 Brisbane，從 Archived Groups 打開它的明細
+- **THEN** 「Use Mine」停用，按了也不儲存；按「Keep Current」之後標記的區塊消失
+
+### Requirement: LEDGER-387.1 還款的沒有套用的變更的區塊
+
+The mobile app SHALL 在 Changes Not Applied（groups 的 GROUPS-171.1）替事件指的是還款、原因不是結構的沒有套用的變更（sync 的 SYNC-426.1）這樣顯示。事件帶著還款的三個單位時，區塊的標題是「Repayment not added」，內容是「YOU ENTERED」和事件帶的值。其他時候區塊的標題是「Repayment change not applied」，內容先是「REPAYMENT」和退回之後這支手機存著的這筆還款現在的「<還的人> paid <收的人>」，寫法和它的列上面一行一樣（LEDGER-350.3），垃圾桶裡的也算，這支手機沒有這筆還款時沒有這兩行；再是「YOU ENTERED」和事件帶的值。事件帶的值只列事件改的單位，依這個順序：金額那一組的兩行，寫法和 LEDGER-385.1 的一組一樣，是全額和「<付款的人> paid <收款的人>」；日期，用手機地區的日期格式（LEDGER-30.2）；在不在垃圾桶裡，是的時候是「Deleted」，否的時候是「Restored」，帶著三個單位的事件不列這一行。事件帶的金額那一組的幣別不支援時（sync 的 SYNC-7.2），不列金額那一組的兩行。永久刪除還款的事件沒有「YOU ENTERED」和它下面的值。成員改了名之後，這些行跟著用現在的名稱。原因是結構的照 groups 的 GROUPS-172.4。
+
+#### Scenario: 記下的還款沒有被接受
+
+- **WHEN** 名字是「Taylor」，這支手機在共同帳本 Brisbane 記下 `2026-10-30` Taylor 還 Casey 的 50.00 USD，它的事件因為時鐘不套用，這支手機收到它；打開 Changes Not Applied
+- **THEN** 區塊的標題是「Repayment not added」，說明是時鐘的那一段（GROUPS-171.1），內容是「YOU ENTERED」、「$50.00」、「You paid Casey」和那一天的日期，沒有「REPAYMENT」，沒有「Deleted」和「Restored」
+
+#### Scenario: 金額的修改沒有被接受
+
+- **WHEN** 把那筆還款改成 60.00 的事件不套用，這支手機收到它
+- **THEN** 區塊的標題是「Repayment change not applied」，內容是「REPAYMENT」「You paid Casey」、「YOU ENTERED」「$60.00」「You paid Casey」，沒有日期
+
+#### Scenario: 日期的修改、刪除和還原
+
+- **WHEN** 沒有套用的是只改日期的事件；刪除它的事件；或還原它的事件
+- **THEN** 「YOU ENTERED」下面各只有一行：那個日期；「Deleted」；「Restored」
+
+#### Scenario: 這支手機已經沒有這筆還款
+
+- **WHEN** 套用一個上傳的裝置 ID 是 `phone-a`、時間戳記比收到時間晚一小時、把這支手機沒有的還款的金額那一組改成 6000 USD、Taylor 付給 Casey 的事件
+- **THEN** 區塊沒有「REPAYMENT」和它下面那一行，仍有「YOU ENTERED」「$60.00」「You paid Casey」
+
+#### Scenario: 幣別不支援
+
+- **WHEN** 套用一個上傳的裝置 ID 是 `phone-a`、帶著三個單位、金額那一組的幣別是 `XYZ` 的還款事件，原因是幣別
+- **THEN** 區塊的標題是「Repayment not added」，說明是其他原因的那一段；「YOU ENTERED」下面只有日期，沒有金額那一組的兩行
+
+#### Scenario: 永久刪除
+
+- **WHEN** 套用一個上傳的裝置 ID 是 `phone-a`、時間戳記比收到時間晚一小時、永久刪除那筆還款的事件
+- **THEN** 區塊由上而下是「Repayment change not applied」、時鐘的說明、「REPAYMENT」「You paid Casey」和「Dismiss」；那筆還款還存著
+
+#### Scenario: 成員改了名
+
+- **WHEN** 記下的還款沒有被接受之後，把 Casey 改名為「Cass」，打開 Changes Not Applied
+- **THEN** 「YOU ENTERED」下面是「$50.00」、「You paid Cass」和那一天的日期
+
+### Requirement: LEDGER-388.1 還沒上傳的還款的列顯示時鐘
+
+WHILE 一筆共同帳本的還款還沒上傳，也就是這支手機有改這筆還款的待上傳的事件——記下它、修改它、刪除或還原它的事件（sync 的 SYNC-421.1 到 SYNC-423.1），Use Mine 的（SYNC-425.1），和替紀錄還缺單位的還款把缺的單位寫成的事件（SYNC-427.2）——the mobile app SHALL 在它的列上、「<還的人> paid <收的人>」的後面、金額的前面顯示 LEDGER-240.1 的時鐘圖示：iOS 上是 SF Symbol `clock`，Android 上是 Material Symbol `schedule`；列的其他內容不變（LEDGER-350.3），螢幕閱讀器在日期之後、標記（LEDGER-384.1）之前讀出「Not sent yet」，不讀圖示。群組的畫面和 Deleted Expenses 的列都一樣。它的事件上傳得到 API 確認、這支手機不再有改它的待上傳的事件時（sync 的 SYNC-77.1），不必重新打開畫面，圖示就消失；重新啟動 app 之後、還沒上傳之前仍顯示。只改別的紀錄的待上傳的事件不讓還款的列顯示它。不是共同帳本的群組的還款和唯讀副本的還款都沒有這個圖示，這個 build 沒有設定 API 的網址時（sync 的 SYNC-93.1）也沒有，和支出一樣。
+
+#### Scenario: 剛記下的還款
+
+- **WHEN** 名字是「Taylor」，在共同帳本 Brisbane 記下 Taylor 還 Casey 50.00 USD，還沒同步
+- **THEN** Brisbane 的畫面上它的列在「You paid Casey」後面、「$50.00」前面有時鐘圖示；螢幕閱讀器把這一列讀成「You paid Casey, $50.00, Repayment, 」加上它的日期，再加上「, Not sent yet」
+
+#### Scenario: 圖示
+
+- **WHEN** 在 iOS 和 Android 上看那一列
+- **THEN** iOS 上是 SF Symbol `clock`，Android 上是 Material Symbol `schedule`
+
+#### Scenario: 上傳之後
+
+- **WHEN** 同步，API 確認了這個事件
+- **THEN** 不必重新打開 Brisbane 的畫面，時鐘圖示就消失，螢幕閱讀器不再讀「Not sent yet」
+
+#### Scenario: 修改和刪除
+
+- **WHEN** 上傳之後改它的金額；或刪除它，打開 Deleted Expenses
+- **THEN** 它的列又有時鐘圖示，Deleted Expenses 上的也有
+
+#### Scenario: 別支手機記下的還款
+
+- **WHEN** 套用別支手機記下的還款
+- **THEN** 它的列沒有時鐘圖示
+
+#### Scenario: 不是共同帳本的群組
+
+- **WHEN** 在不是共同帳本的 Tokyo 記下一筆還款
+- **THEN** 它的列沒有時鐘圖示
+
+### Requirement: LEDGER-389.1 還的人或收的人不是成員時顯示他的 ID
+
+WHILE 一筆還款的還的人或收的人既不是它的群組的成員、也不是前成員——共同帳本收到的還款可以這樣（sync 的 SYNC-389.3）——the mobile app SHALL 在每個顯示他的名稱的地方顯示那個成員 ID：還款的列和它的無障礙名稱（LEDGER-350.3）、明細和唯讀明細（LEDGER-371.1、LEDGER-380.1）、標記的區塊（LEDGER-385.1）和 Changes Not Applied 的區塊（LEDGER-387.1）。這筆還款的 Edit Repayment 打開時，From 和 To 的清單在最後多列出這筆還款裡這樣的 ID，選著的就是它；按 Save 時，使用者沒有換掉的那一位存下的仍是那個 ID。New Repayment 的清單不列這樣的 ID。他之後成為這個群組的成員或前成員時——他的事件比還款的晚到——不必重新打開畫面，就顯示他的名稱。這筆還款照樣算進淨額（groups 的 GROUPS-196.1）。
+
+#### Scenario: 列和明細
+
+- **WHEN** 名字是「Taylor」，共同帳本 Brisbane 套用一筆還款：5000 USD，收款的人是 Casey，付款的人是 `c0000000-0000-4000-8000-0000000000c9`，Brisbane 沒有這個 ID 的成員或前成員
+- **THEN** Brisbane 的畫面上它的列是「c0000000-0000-4000-8000-0000000000c9 paid Casey」；點它，明細的第一行也是這一句
+
+#### Scenario: Edit Repayment
+
+- **WHEN** 在那筆還款的明細按「Edit」，把金額改成「60.00」，按 Save
+- **THEN** 表單打開時 From 顯示那個 ID，From 的清單最後一項是那個 ID；存好之後這筆還款的還的人仍是那個 ID，金額是 6000
+
+#### Scenario: New Repayment
+
+- **WHEN** 打開 Brisbane 的 New Repayment
+- **THEN** From 和 To 的清單都沒有那個 ID
+
+#### Scenario: 他的事件比較晚到
+
+- **WHEN** 接著套用讓那個 ID 成為 Brisbane 的成員「Dana」的事件
+- **THEN** 不必重新打開，Brisbane 的畫面上那一列是「Dana paid Casey」
+
+### Requirement: LEDGER-390.1 還款的畫面開著時套用別支手機的事件
+
+WHILE 還款的明細開著，the mobile app SHALL 讓它跟著存著的還款：套用的事件（sync 的 SYNC-389.3）改了這筆還款時，不必重新打開就照新的內容顯示；這筆還款被移到垃圾桶或永久刪除時，只顯示「Repayment not found.」，標題列沒有「Edit」和「Repayment actions」（LEDGER-370.1），之後它被還原時又照常顯示。還款的唯讀明細開著，而套用的事件把這筆還款還原或永久刪除時，SHALL 只顯示「Repayment not found.」，沒有「Restore」，和它被 Undo 還原時一樣（LEDGER-380.1）。WHILE New Repayment 或 Edit Repayment 開著，the mobile app SHALL 不因為套用的事件改變表單：填的內容、From 和 To 的清單和選著的人、幣別選項都和套用之前一樣。按 Save 時存下的是表單上的值：表單開著時被別支手機移出群組的成員，照樣存成還的人或收的人，他是前成員（groups 的 GROUPS-179.1）；Edit Repayment 開著時這筆還款被別支手機移到垃圾桶，Save 照常存下使用者改過的單位（SYNC-422.1），它仍在垃圾桶裡，表單關閉後明細只顯示「Repayment not found.」；Edit Repayment 開著時這筆還款被永久刪除，Save 不儲存，不寫事件，跳出 LEDGER-348.1 的提示框，表單保持開啟並保留輸入。
+
+#### Scenario: 明細開著時別支手機改了金額
+
+- **WHEN** 名字是「Taylor」，共同帳本 Brisbane 有別支手機記下的 Taylor 還 Casey 50.00 USD，它的明細開著；套用別支手機把它的金額改成 60.00 的事件
+- **THEN** 不必重新打開，明細的金額是「$60.00」
+
+#### Scenario: 明細開著時別支手機刪了它
+
+- **WHEN** 明細開著，套用別支手機把它移到垃圾桶的事件；之後再套用還原它的事件
+- **THEN** 先是只顯示「Repayment not found.」，沒有「Edit」和「Repayment actions」；還原之後又是它的內容
+
+#### Scenario: 唯讀明細開著時別支手機還原了它
+
+- **WHEN** 那筆還款在垃圾桶裡，從 Deleted Expenses 打開它的唯讀明細；套用別支手機還原它的事件
+- **THEN** 只顯示「Repayment not found.」，沒有「Restore」
+
+#### Scenario: Edit Repayment 開著時別支手機改了金額
+
+- **WHEN** 那筆還款的 Edit Repayment 開著，套用別支手機把它的金額改成 60.00 的事件
+- **THEN** 金額欄位仍是「50.00」，Save 仍停用
+
+#### Scenario: New Repayment 開著時成員被移出
+
+- **WHEN** Brisbane 的 New Repayment 開著，From 選了 Blake；套用別支手機把 Blake 移出群組的事件；To 選 Casey，金額輸入「10」，按 Add
+- **THEN** From 仍是 Blake；存下的還款的還的人是 Blake 的成員 ID，Brisbane 的畫面上它的列是「Blake paid Casey」
+
+#### Scenario: Edit Repayment 開著時別支手機刪了它
+
+- **WHEN** 那筆還款的 Edit Repayment 開著，套用別支手機把它移到垃圾桶的事件；把金額改成「60.00」，按 Save
+- **THEN** 表單關閉，明細只顯示「Repayment not found.」；存著的還款是 6000 USD，在垃圾桶裡；寫出的事件只帶金額那一組
+
+#### Scenario: Edit Repayment 開著時它被永久刪除
+
+- **WHEN** 那筆還款的 Edit Repayment 開著，套用永久刪除它的事件；把金額改成「60.00」，按 Save
+- **THEN** 跳出「Unable to Save Repayment」，表單仍開著，金額欄位仍是「60.00」；沒有寫出事件，本機資料沒有這筆還款
+
+### Requirement: LEDGER-391.1 群組成為唯讀副本之後，Undo 提示的 Undo 不還原還款
+
+IF 使用者按還款的 Undo 提示的「Undo」（LEDGER-378.1），而它的群組在提示顯示之後成了唯讀副本（sync 的 SYNC-302.1），THEN the mobile app SHALL 不還原這筆還款，不寫事件，收起提示，並跳出 LEDGER-376.1 的提示框：標題「Read-only Copy」、內容「This group is a read-only copy. Repayments can't be changed.」；這筆還款仍在垃圾桶裡，列在這個副本的 Deleted Expenses，它的唯讀明細上「Restore」停用（LEDGER-381.1）。
+
+#### Scenario: 刪除之後群組成了唯讀副本
+
+- **WHEN** 名字是「Taylor」，在共同帳本 Brisbane 刪除一筆還款，Undo 提示還在時 Brisbane 成為唯讀副本；按「Undo」
+- **THEN** 跳出「Read-only Copy」和「This group is a read-only copy. Repayments can't be changed.」，提示收起；那筆還款仍在垃圾桶裡，待上傳的事件和按之前一樣
 
 ### Requirement: LEDGER-83.1 (manual) 手機上的 Undo 提示
 
@@ -5916,7 +6144,7 @@ WHERE Android，the mobile app SHALL 讓每個品項的 Who Shares It?（LEDGER-
 
 ### Requirement: LEDGER-102.1 卡片之間用日期分隔
 
-The mobile app SHALL 在支出清單、群組的畫面和 Trash，在每一段連續同一天的卡片上方顯示這一天的日期（格式照 LEDGER-30.2）；群組的畫面上還款的列和卡片一樣算在一段裡（LEDGER-350.2），角色是標題，每一段顯示一次；Trash 依移到垃圾桶的先後排列，支出清單和群組的畫面的排序也可以不是按日期（LEDGER-121.1），所以同一天可能分成幾段。
+The mobile app SHALL 在支出清單、群組的畫面和 Trash，在每一段連續同一天的卡片上方顯示這一天的日期（格式照 LEDGER-30.2）；群組的畫面上還款的列和卡片一樣算在一段裡（LEDGER-350.3），角色是標題，每一段顯示一次；Trash 依移到垃圾桶的先後排列，支出清單和群組的畫面的排序也可以不是按日期（LEDGER-121.1），所以同一天可能分成幾段。
 
 #### Scenario: 支出清單
 
@@ -6724,7 +6952,7 @@ The mobile app SHALL 讓支出清單和每個群組的畫面各有自己的排�
 
 ### Requirement: LEDGER-122.5 第一個日期那一行的排序鈕
 
-WHILE 支出清單或群組的畫面有卡片，the mobile app SHALL 在清單第一個日期（LEDGER-102.1）那一行的右邊顯示排序鈕，也就是第一張卡片上方的日期，群組的畫面的清單由還款的列開頭時是那一列上方的日期（LEDGER-350.2），這一行跟著卡片一起捲動；日期在這一行的左邊，排序鈕的左邊是清單的筆數，只在 LEDGER-126.2 和 LEDGER-137.1 說的時候顯示，其他時候日期和排序鈕之間沒有別的東西。日期上面沒有另外一行給排序鈕；其他日期那一行沒有排序鈕。排序鈕的圖示是上下兩個箭頭，iOS 上是 SF Symbol `arrow.up.arrow.down`，Android 上是 Material Symbols `swap_vert`，名稱是「Sort By, <這個畫面的排序>」；按一下就打開清單，依序列出「Newest First」、「Oldest First」、「Recently Edited」、「Highest Amount」和「Lowest Amount」，只標出這個畫面的排序；選一個就關閉清單，立即照它排列卡片。排序是 Newest First 時箭頭是次要文字的顏色，是其他四種時是強調色。這個清單 iOS 上是從排序鈕彈出、標題是「Sort By」的系統選單（LEDGER-123.1），Android 上是從排序鈕彈出的 Material 3 下拉選單（LEDGER-149.1）。畫面沒有卡片時 SHALL 沒有排序鈕。排序不是篩選：Filters（LEDGER-109.2）裡沒有它。
+WHILE 支出清單或群組的畫面有卡片，the mobile app SHALL 在清單第一個日期（LEDGER-102.1）那一行的右邊顯示排序鈕，也就是第一張卡片上方的日期，群組的畫面的清單由還款的列開頭時是那一列上方的日期（LEDGER-350.3），這一行跟著卡片一起捲動；日期在這一行的左邊，排序鈕的左邊是清單的筆數，只在 LEDGER-126.2 和 LEDGER-137.1 說的時候顯示，其他時候日期和排序鈕之間沒有別的東西。日期上面沒有另外一行給排序鈕；其他日期那一行沒有排序鈕。排序鈕的圖示是上下兩個箭頭，iOS 上是 SF Symbol `arrow.up.arrow.down`，Android 上是 Material Symbols `swap_vert`，名稱是「Sort By, <這個畫面的排序>」；按一下就打開清單，依序列出「Newest First」、「Oldest First」、「Recently Edited」、「Highest Amount」和「Lowest Amount」，只標出這個畫面的排序；選一個就關閉清單，立即照它排列卡片。排序是 Newest First 時箭頭是次要文字的顏色，是其他四種時是強調色。這個清單 iOS 上是從排序鈕彈出、標題是「Sort By」的系統選單（LEDGER-123.1），Android 上是從排序鈕彈出的 Material 3 下拉選單（LEDGER-149.1）。畫面沒有卡片時 SHALL 沒有排序鈕。排序不是篩選：Filters（LEDGER-109.2）裡沒有它。
 
 #### Scenario: 只有排序鈕
 

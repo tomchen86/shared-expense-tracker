@@ -194,7 +194,7 @@ const afterMinutes = (minutes: number) =>
 
 // The details
 
-test("[LEDGER-370.1] [LEDGER-350.2] pushes the repayment's details on the Groups tab at /groups/repayments/<ID> when its row is pressed", async () => {
+test("[LEDGER-370.1] [LEDGER-350.3] pushes the repayment's details on the Groups tab at /groups/repayments/<ID> when its row is pressed", async () => {
   const app = await startWithCaseysRepayment();
   const { id } = await theRepayment();
 
@@ -629,7 +629,7 @@ test('[LEDGER-374.1] moves a repayment under its new date', async () => {
   );
 });
 
-test('[LEDGER-374.1] [LEDGER-350.2] keeps an edited repayment where it was saved within its day, and puts it first under Recently Edited', async () => {
+test('[LEDGER-374.1] [LEDGER-350.3] keeps an edited repayment where it was saved within its day, and puts it first under Recently Edited', async () => {
   await startWithDinner();
   afterMinutes(1);
   await repay({ from: 'Casey', to: YOU, amount: '20' });
