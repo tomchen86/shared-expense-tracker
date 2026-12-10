@@ -734,12 +734,9 @@ export function useExpenseForm({
   // the chosen group, removed since or not, in the order it listed them, then the members
   // the group has now that it has not listed yet, in the order of Members.
   const listed = listedAfterRead(form);
-  const members: GroupMember[] = listed.flatMap((id) => {
-    const member = everyMember.find(
-      (row) => row.groupId === form.groupId && row.id === id,
-    );
-    return member ? [member] : [];
-  });
+  const members: GroupMember[] = everyMember
+    .filter((row) => row.groupId === form.groupId && listed.includes(row.id))
+    .sort((a, b) => listed.indexOf(a.id) - listed.indexOf(b.id));
   // Each read adds the members it brings to what the form has listed, so that the form keeps
   // listing them once they are removed (LEDGER-412.1). Only a new read does: until a group
   // chosen on Select Group is rendered with the read it was chosen from, `groups` can be
