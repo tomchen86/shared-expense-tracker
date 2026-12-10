@@ -7588,6 +7588,11 @@ IF 使用者要改一個群組的名稱、成員或分類，而存檔的那一�
 - **WHEN** Brisbane 成為唯讀副本之後，把還不是共同帳本的 Tokyo 改名為「Kyoto」，在 Tokyo 加入成員 Dana，在個人空間新增分類「Gym」
 - **THEN** 三件事都存下了，沒有跳出提示框
 
+#### Scenario: 另一個共同帳本照常
+
+- **WHEN** Tokyo 也是這支手機在裡面的共同帳本；Brisbane 成為唯讀副本之後，把 Tokyo 改名為「Kyoto」，在 Kyoto 加入成員 Dana，在 Kyoto 的 Group Categories 新增分類「Flights」
+- **THEN** 三件事都存下了，沒有跳出提示框；Kyoto 仍是這支手機在裡面的共同帳本，不是唯讀副本
+
 ### Requirement: SYNC-376.1 共同帳本成為唯讀副本時，開著的 Invite 關閉，撤回也不送出
 
 WHEN 共同帳本成為唯讀副本，不管原因（groups 的 GROUPS-155.5 列出的那幾種）和是哪一次同步或哪一個操作讓它成為唯讀副本，而它的 Invite 開著，the mobile app SHALL 關閉 Invite，回到 Members，和 Invite 顯示的邀請被永久刪除時一樣（SYNC-81.1），不跳出提示框，不送任何請求；Members 這時照 GROUPS-156.2 只能看，沒有「Invite with Link」。IF 使用者在「Revoke Link?」（sharing 的 SHARING-102.1）按「Revoke」，而這時這個群組已經是唯讀副本——提示框是它成為唯讀副本之前跳出的——THEN the mobile app SHALL 不送撤回的請求（SYNC-302.1），不寫事件，也不跳出「Unable to Revoke Link」（SHARING-103.1）。這支手機存著的它的邀請留在本機資料裡，和唯讀副本的其他紀錄一樣不改（SYNC-302.1）。

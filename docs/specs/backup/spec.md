@@ -264,6 +264,11 @@ WHEN 使用者選了一個可以匯入的匯出檔，而它沒有被 BACKUP-28.1
 - **WHEN** 同上，但那筆還款記下之後又把金額改成 25.00，另外記下一筆 Blake 還 Taylor 的 5.00 USD 再刪除它，四個事件都還沒上傳；選同一個匯出檔
 - **THEN** 第二段是「2 changes in your shared groups haven't been sent yet and will be lost.」
 
+#### Scenario: 每個單位都改過的還款
+
+- **WHEN** 同上那筆 20.00 USD 的還款，記下之後把金額改成 25.00，再把日期改成 11 月 15 日，然後刪除它，四個事件都還沒上傳：三個單位最後都是改它們的事件寫的，那些事件都接著記下它的事件，沒有一個單位還是記下它的事件寫的；Brisbane 就成為唯讀副本，選同一個匯出檔
+- **THEN** 第二段是「1 change in your shared groups hasn't been sent yet and will be lost.」
+
 #### Scenario: 沒有紀錄也沒有事件的還款
 
 - **WHEN** 唯讀副本 Brisbane 存著一筆 Taylor 還 Casey 的 20.00 USD，本機資料沒有它的紀錄，也沒有指著它的待上傳事件，像還款還不同步的 app 留下的；選同一個匯出檔
@@ -296,8 +301,13 @@ WHEN 使用者選了一個可以匯入的匯出檔，而它沒有被 BACKUP-28.1
 
 #### Scenario: 匯出之後改了那筆還款
 
-- **WHEN** Taylor 的手機沒有網路時在 Brisbane 記下那筆 Taylor 還 Casey、11 月 14 日的 20.00 USD 的還款，匯出，再改它：金額改成 25.00；或日期改成 11 月 15 日；或還的人改成 Blake；或收的人改成 Blake；或刪除它。事件都還沒上傳，Brisbane 就成為唯讀副本；選自己剛才的匯出檔
+- **WHEN** Taylor 的手機沒有網路時在 Brisbane 記下那筆 Taylor 還 Casey、11 月 14 日的 20.00 USD 的還款，匯出，再改它：金額改成 25.00；或日期改成 11 月 15 日；或還的人改成 Blake；或收的人改成 Blake；或幣別改成 EUR；或刪除它。事件都還沒上傳，Brisbane 就成為唯讀副本；選自己剛才的匯出檔
 - **THEN** 每一種的第二段都是「1 change in your shared groups hasn't been sent yet and will be lost.」
+
+#### Scenario: 兩筆一樣的還款，匯出檔只存著一筆
+
+- **WHEN** Taylor 的手機沒有網路時在 Brisbane 記下那筆 Taylor 還 Casey、11 月 14 日的 20.00 USD 的還款，匯出，再記下一筆一樣的：還的人、收的人、金額、幣別和日期都相同，只有 ID 不同（ledger 的 LEDGER-344.1）。事件都還沒上傳，Brisbane 就成為唯讀副本；選自己剛才的匯出檔
+- **THEN** 第二段是「1 change in your shared groups hasn't been sent yet and will be lost.」：匯出檔存著的只有第一筆
 
 #### Scenario: 唯讀副本的還款和共同帳本的事件都有
 
