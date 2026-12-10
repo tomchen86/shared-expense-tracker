@@ -5,5 +5,6 @@ export function useSheetScroll(enabled = true) {
     screenOptions: {},
     scrollProps: { contentInsetAdjustmentBehavior: 'automatic' as const },
     bottomPadding: 0,
+    maxScrollHeight: undefined,
   };
 }
