@@ -273,7 +273,7 @@ test('[SYNC-21.1] moves nothing to the trash and writes no event when a write fa
 
 // Adding
 
-test('[SYNC-22.1] writes a first event with all six units and no base when an expense is added to a shared ledger', async () => {
+test('[SYNC-22.2] writes a first event with all six units and no base when an expense is added to a shared ledger', async () => {
   await startShared();
 
   const events = await eventsOf(addDinner);
@@ -282,7 +282,7 @@ test('[SYNC-22.1] writes a first event with all six units and no base when an ex
   expect(events).toEqual([await dinnerCreated(dinner.id)]);
 });
 
-test('[SYNC-22.1] writes the note, the date and the category the expense was added with', async () => {
+test('[SYNC-22.2] writes the note, the date and the category the expense was added with', async () => {
   await startShared();
   const ids = await members('Brisbane');
 
@@ -324,7 +324,7 @@ test('[SYNC-22.1] writes the note, the date and the category the expense was add
   ]);
 });
 
-test("[SYNC-22.1] writes a first event under the expense's own ID when a personal expense becomes the shared ledger's", async () => {
+test("[SYNC-22.2] writes a first event under the expense's own ID when a personal expense becomes the shared ledger's", async () => {
   await startShared();
   const ids = await members('Brisbane');
   await addExpense();
@@ -368,7 +368,7 @@ test("[SYNC-22.1] writes a first event under the expense's own ID when a persona
 
 // Editing
 
-test('[SYNC-23.3] writes only the title, with the stamp it replaces as its base, when only the title changes', async () => {
+test('[SYNC-23.4] writes only the title, with the stamp it replaces as its base, when only the title changes', async () => {
   await startShared();
   await addDinner();
   const dinner = await expenseTitled('Dinner');
@@ -384,7 +384,7 @@ test('[SYNC-23.3] writes only the title, with the stamp it replaces as its base,
   ]);
 });
 
-test('[SYNC-23.3] writes no event, and takes no stamp, for a save that leaves every unit as it was', async () => {
+test('[SYNC-23.4] writes no event, and takes no stamp, for a save that leaves every unit as it was', async () => {
   await startShared();
   await addDinner();
   const dinner = await expenseTitled('Dinner');
@@ -405,7 +405,7 @@ test('[SYNC-23.3] writes no event, and takes no stamp, for a save that leaves ev
   ]);
 });
 
-test('[SYNC-23.3] writes the whole money unit when the amount changes', async () => {
+test('[SYNC-23.4] writes the whole money unit when the amount changes', async () => {
   await startShared();
   const ids = await members('Brisbane');
   await addDinner();
@@ -434,7 +434,7 @@ test('[SYNC-23.3] writes the whole money unit when the amount changes', async ()
   ]);
 });
 
-test('[SYNC-23.3] writes the whole money unit when only the payer changes', async () => {
+test('[SYNC-23.4] writes the whole money unit when only the payer changes', async () => {
   await startShared();
   const ids = await members('Brisbane');
   await addDinner();
@@ -463,7 +463,7 @@ test('[SYNC-23.3] writes the whole money unit when only the payer changes', asyn
   ]);
 });
 
-test('[SYNC-23.3] writes the whole money unit when the order of the split changes, beside the title that changed with it', async () => {
+test('[SYNC-23.4] writes the whole money unit when the order of the split changes, beside the title that changed with it', async () => {
   await startShared();
   const ids = await members('Brisbane');
   await addDinner();
@@ -497,7 +497,7 @@ test('[SYNC-23.3] writes the whole money unit when the order of the split change
   ]);
 });
 
-test('[SYNC-23.3] writes the note, the date and the category when they change, and the note as null once it is cleared', async () => {
+test('[SYNC-23.4] writes the note, the date and the category when they change, and the note as null once it is cleared', async () => {
   await startShared();
   await addDinner();
   const dinner = await expenseTitled('Dinner');
@@ -526,7 +526,7 @@ test('[SYNC-23.3] writes the note, the date and the category when they change, a
   ]);
 });
 
-test('[SYNC-23.3] [LEDGER-27.2] leaves the category out, and the stored name and color as they were, when the category was only renamed and recolored', async () => {
+test('[SYNC-23.4] [LEDGER-27.2] leaves the category out, and the stored name and color as they were, when the category was only renamed and recolored', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -549,7 +549,7 @@ test('[SYNC-23.3] [LEDGER-27.2] leaves the category out, and the stored name and
   });
 });
 
-test('[SYNC-23.3] [LEDGER-27.2] writes the category, with its name and color at that save, once the expense is moved to it', async () => {
+test('[SYNC-23.4] [LEDGER-27.2] writes the category, with its name and color at that save, once the expense is moved to it', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();

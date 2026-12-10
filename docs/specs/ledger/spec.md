@@ -818,7 +818,7 @@ IF 支出存不進本機資料，THEN the mobile app SHALL 跳出標題「Unable
 
 ### Requirement: LEDGER-27.2 本機資料保存的支出
 
-The mobile app SHALL 在本機資料保存每筆支出的 ID、標題、金額、幣別、日期、分類（分類的 ID，以及最後一次存檔時分類的名稱和顏色；共同帳本的支出存的是合併後的分類，它的名稱和顏色只在支出換分類時才換，分類改了名稱或顏色之後再存檔也不變，見 SYNC-23.3 和 SYNC-29.3）、有的話還有備註、所屬的空間（個人空間或某個群組）、付款和分攤，重新啟動 app 後都還在。
+The mobile app SHALL 在本機資料保存每筆支出的 ID、標題、金額、幣別、日期、分類（分類的 ID，以及最後一次存檔時分類的名稱和顏色；共同帳本的支出存的是合併後的分類，它的名稱和顏色只在支出換分類時才換，分類改了名稱或顏色之後再存檔也不變，見 SYNC-23.4 和 SYNC-29.3）、有的話還有備註、所屬的空間（個人空間或某個群組）、付款和分攤，重新啟動 app 後都還在。
 
 #### Scenario: 重新啟動
 
@@ -2985,7 +2985,7 @@ WHEN 打開群組支出的 Edit Expense，the mobile app SHALL 照 LEDGER-16.1 �
 
 ### Requirement: LEDGER-56.7 按 Save 存下群組支出的修改
 
-WHEN 使用者在群組支出的 Edit Expense 按 Save，the mobile app SHALL 照 LEDGER-21.2 的規則更新標題、備註、金額、分類和日期，保留它的 ID、幣別和群組，付款改成每位付款人付的金額，分攤改成每位分攤的人的份額（LEDGER-284.3），寫法都和 LEDGER-54.3 一樣，然後關閉表單；表單有分法，而且這次存檔更新了金額那一項，或表單開著時這筆支出的金額那一組一次都沒有被換成別的值（LEDGER-288.2 說的換：只換了它帶著的分法也算，換過之後又和打開表單時一樣也算換過）時，把存著的分法換成表單的分法（LEDGER-287.3）；其他時候存著的分法不變：表單沒有分法（LEDGER-55.5），或表單開著時金額那一組被換成別的值而這次沒有更新它，換來的分攤和表單算出的份額相同時也一樣；打開表單時已經是共同帳本的支出的（sync），只更新表單要存下的值和打開表單時存著的值不同的那幾項，金額、付款和分攤算一項，比較付款時不看存著的付款裡金額是 0 的那幾筆，分法和跟著它存的數字（LEDGER-287.3：百分比，分攤的金額，品項，Left over 的分法、誰分 Left over 和 Left over 的百分比）不在這一項裡，只改了它們而每位的份額都沒變時這一項不算不同，其他的維持存著的值（SYNC-23.3）；更新金額那一項時，幣別是表單的幣別（LEDGER-16.1），表單開著時別支手機換了這筆支出的幣別也一樣。
+WHEN 使用者在群組支出的 Edit Expense 按 Save，the mobile app SHALL 照 LEDGER-21.2 的規則更新標題、備註、金額、分類和日期，保留它的 ID、幣別和群組，付款改成每位付款人付的金額，分攤改成每位分攤的人的份額（LEDGER-284.3），寫法都和 LEDGER-54.3 一樣，然後關閉表單；表單有分法，而且這次存檔更新了金額那一項，或表單開著時這筆支出的金額那一組一次都沒有被換成別的值（LEDGER-288.2 說的換：只換了它帶著的分法也算，換過之後又和打開表單時一樣也算換過）時，把存著的分法換成表單的分法（LEDGER-287.3）；其他時候存著的分法不變：表單沒有分法（LEDGER-55.5），或表單開著時金額那一組被換成別的值而這次沒有更新它，換來的分攤和表單算出的份額相同時也一樣；打開表單時已經是共同帳本的支出的（sync），只更新表單要存下的值和打開表單時存著的值不同的那幾項，金額、付款和分攤算一項，比較付款時不看存著的付款裡金額是 0 的那幾筆，分法和跟著它存的數字（LEDGER-287.3：百分比，分攤的金額，品項，Left over 的分法、誰分 Left over 和 Left over 的百分比）不在這一項裡，只改了它們而每位的份額都沒變時這一項不算不同，其他的維持存著的值（SYNC-23.4）；更新金額那一項時，幣別是表單的幣別（LEDGER-16.1），表單開著時別支手機換了這筆支出的幣別也一樣。
 
 #### Scenario: 只改金額
 
@@ -3182,7 +3182,7 @@ The mobile app SHALL 在本機資料保存群組支出的分攤的順序，重�
 
 ### Requirement: LEDGER-287.3 存下分法
 
-The mobile app SHALL 在本機資料保存群組支出的分法，只存表單上選中的那一種和跟著它的數字：分法是 By percentage 時連同每位分攤的人的百分比；分法是 By amount 時連同每位分攤的金額大於 0 的分攤的人的金額（LEDGER-291.1）和 Left over 的設定；分法是 By item 時連同品項（LEDGER-300.1）和 Left over 的設定，品項依表單上的順序，每個是它的名稱、金額和它給的人（LEDGER-301.1），沒有名稱的不存名稱，給每一位分攤的人的不另外存人，沒有名稱而金額是 0 的品項不存。Left over 的設定是 Left over 的分法（LEDGER-293.2），它是 Shared equally 時再連同分 Left over 的人（LEDGER-294.1），每位分攤的人都分時不另外存人，是 By percentage 時再連同每位分攤的人的 Left over 的百分比（LEDGER-295.1）；存檔時指定的金額加起來等於支出的金額、沒有剩下的時，存的 Left over 的分法是 Shared equally、每位都分，不管表單上留著的是什麼。沒選中的不存：存成 Equally 的支出不留著百分比欄位和分攤的金額欄位裡打過的數字，也不留品項，存成 By percentage 的不留著分攤的金額、品項和 Left over 的設定，存成 By amount 的不留著 By percentage 的百分比和品項，存成 By item 的不留著 By percentage 的百分比和分攤的金額，Left over 沒選中的分法的人和百分比也不留；分攤的金額是 0 的人，填「0」和空著一樣，都不存金額。重新啟動 app 之後，Edit Expense（LEDGER-55.5）和明細（LEDGER-66.6）都照存著的分法。沒有存著分法的群組支出，存著的分攤是照 LEDGER-6.1 依分攤的順序平分它的金額的結果時，分法是 Equally；不是時它沒有分法：明細不寫它是怎麼分的（LEDGER-66.6），Edit Expense 照 LEDGER-55.5。分法只存在這支手機上：這支手機寫出的同步事件不帶這裡存著的分法、百分比和品項（SYNC-22.1、SYNC-23.3）；事件的金額那一組帶著的分法，只會是從別支手機收到、存檔時原樣帶著的那一個（SYNC-392.1）。
+The mobile app SHALL 在本機資料保存群組支出的分法，只存表單上選中的那一種和跟著它的數字：分法是 By percentage 時連同每位分攤的人的百分比；分法是 By amount 時連同每位分攤的金額大於 0 的分攤的人的金額（LEDGER-291.1）和 Left over 的設定；分法是 By item 時連同品項（LEDGER-300.1）和 Left over 的設定，品項依表單上的順序，每個是它的名稱、金額和它給的人（LEDGER-301.1），沒有名稱的不存名稱，給每一位分攤的人的不另外存人，沒有名稱而金額是 0 的品項不存。Left over 的設定是 Left over 的分法（LEDGER-293.2），它是 Shared equally 時再連同分 Left over 的人（LEDGER-294.1），每位分攤的人都分時不另外存人，是 By percentage 時再連同每位分攤的人的 Left over 的百分比（LEDGER-295.1）；存檔時指定的金額加起來等於支出的金額、沒有剩下的時，存的 Left over 的分法是 Shared equally、每位都分，不管表單上留著的是什麼。沒選中的不存：存成 Equally 的支出不留著百分比欄位和分攤的金額欄位裡打過的數字，也不留品項，存成 By percentage 的不留著分攤的金額、品項和 Left over 的設定，存成 By amount 的不留著 By percentage 的百分比和品項，存成 By item 的不留著 By percentage 的百分比和分攤的金額，Left over 沒選中的分法的人和百分比也不留；分攤的金額是 0 的人，填「0」和空著一樣，都不存金額。重新啟動 app 之後，Edit Expense（LEDGER-55.5）和明細（LEDGER-66.6）都照存著的分法。沒有存著分法的群組支出，存著的分攤是照 LEDGER-6.1 依分攤的順序平分它的金額的結果時，分法是 Equally；不是時它沒有分法：明細不寫它是怎麼分的（LEDGER-66.6），Edit Expense 照 LEDGER-55.5。分法只存在這支手機上：這支手機寫出的同步事件不帶這裡存著的分法、百分比和品項（SYNC-22.2、SYNC-23.4）；事件的金額那一組帶著的分法，只會是從別支手機收到、存檔時原樣帶著的那一個（SYNC-392.1）。
 
 #### Scenario: 重新啟動
 
@@ -4994,7 +4994,7 @@ The mobile app SHALL 讓還款只改變淨額（groups）：還款不是支出�
 
 ### Requirement: LEDGER-354.2 還款不離開這支手機
 
-The mobile app SHALL 讓還款只存在這支手機的本機資料（ADR-0058），群組變成共同帳本（sync）之前記下的和之後記下的都一樣：記下還款（LEDGER-344.1）不寫同步的事件，待上傳的事件不變；群組變成共同帳本時（sync 的 SYNC-20.1），它的還款不是這個共同帳本的紀錄，沒有單位、時間戳記和事件；這支手機替共同帳本產生的快照（sync 的 SYNC-114.3）都不帶還款，第一次 Invite 之後的和之後同步時的都一樣。所以別支手機沒有這筆還款，它們的淨額和這支手機差了這筆還款。套用別支手機的事件不改也不刪這支手機的還款。WHEN 匯入的快照取代這支手機上的副本（sharing 的 SHARING-289.4），the mobile app SHALL 留著這個群組的每一筆還款，垃圾桶裡的也留著，ID、內容、是不是在垃圾桶裡、最後修改時間和它在清單裡的先後都不變，不另外詢問；取代之後的共同帳本照樣列出不在垃圾桶裡的還款、把它們算進淨額，垃圾桶裡的還款仍在垃圾桶裡：不列在群組的畫面，不算進任何人的淨額（groups 的 GROUPS-75.3），仍列在 Deleted Expenses 原來的先後（LEDGER-379.1），到使用者還原它為止（LEDGER-381.1）。
+The mobile app SHALL 讓還款只存在這支手機的本機資料（ADR-0058），群組變成共同帳本（sync）之前記下的和之後記下的都一樣：記下還款（LEDGER-344.1）不寫同步的事件，待上傳的事件不變；群組變成共同帳本時（sync 的 SYNC-20.1），它的還款不是這個共同帳本的紀錄，沒有單位、時間戳記和事件；這支手機替共同帳本產生的快照（sync 的 SYNC-114.3）都不帶還款，第一次 Invite 之後的和之後同步時的都一樣。所以別支手機沒有這筆還款，它們的淨額和這支手機差了這筆還款。套用別支手機的事件不改也不刪這支手機的還款。WHEN 匯入的快照取代這支手機上的副本（sharing 的 SHARING-289.5），the mobile app SHALL 留著這個群組的每一筆還款，垃圾桶裡的也留著，ID、內容、是不是在垃圾桶裡、最後修改時間和它在清單裡的先後都不變，不另外詢問；取代之後的共同帳本照樣列出不在垃圾桶裡的還款、把它們算進淨額，垃圾桶裡的還款仍在垃圾桶裡：不列在群組的畫面，不算進任何人的淨額（groups 的 GROUPS-75.3），仍列在 Deleted Expenses 原來的先後（LEDGER-379.1），到使用者還原它為止（LEDGER-381.1）。
 
 #### Scenario: 在共同帳本記下還款
 
@@ -8539,9 +8539,9 @@ WHILE 群組是唯讀副本，the mobile app SHALL 不讓它出現在 Select Gro
 - **WHEN** Dinner 在垃圾桶裡時 Brisbane 成為唯讀副本；在 Brisbane 的 Deleted Expenses 點 Dinner 的卡片
 - **THEN** 唯讀明細上「Restore」是停用的；Dinner 仍在垃圾桶裡，沒有多的待上傳的事件
 
-### Requirement: LEDGER-230.4 支出的沒有套用的變更的區塊
+### Requirement: LEDGER-230.5 支出的沒有套用的變更的區塊
 
-The mobile app SHALL 在 Changes Not Applied（GROUPS-171.1）替事件指的是支出、原因不是結構的沒有套用的變更（sync）這樣顯示。事件帶著支出的六個單位時，區塊的標題是「Expense not added」，內容是「YOU ENTERED」和事件帶的值。其他時候區塊的標題是「Expense change not applied」，內容先是「EXPENSE」和退回之後（SYNC-351.1）這支手機存著的這筆支出現在的標題，垃圾桶裡的也算，這支手機沒有這筆支出時沒有這兩行；再是「YOU ENTERED」和事件帶的值。事件帶的值只列事件改的單位，依這個順序：標題；金額那一組的三行，寫法和 LEDGER-152.3 的一組一樣，有兩筆以上的付款時名稱後面也接他付的金額，分攤不是平分的結果時名稱後面也接他的份額；日期，用手機地區的日期格式（LEDGER-30.2）；分類，是事件帶著的名稱；備註，沒有備註時是「No note」；在不在垃圾桶裡，是的時候是「Deleted」，否的時候是「Restored」，帶著六個單位的事件不列這一行：沒有套用的變更都是共同帳本的，它的支出移到垃圾桶是進群組的 Deleted Expenses（LEDGER-241.2），不是 Trash。事件帶的金額那一組的幣別不支援（SYNC-7.2）或加總不對（SYNC-8.2）時，不列金額那一組的三行：原因是幣別或加總時是這樣，原因是裝置或時鐘、而那一組另外有這兩種問題時也一樣（SYNC-10.2）。永久刪除支出的事件沒有「YOU ENTERED」和它下面的值。成員改了名之後，「Paid by」和「Split between」跟著用現在的名稱。
+The mobile app SHALL 在 Changes Not Applied（GROUPS-171.1）替事件指的是支出、原因不是結構的沒有套用的變更（sync）這樣顯示。事件帶著支出除了店家以外的六個單位時，不論有沒有另外帶店家，區塊的標題是「Expense not added」，內容是「YOU ENTERED」和事件帶的值。其他時候區塊的標題是「Expense change not applied」，內容先是「EXPENSE」和退回之後（SYNC-351.1）這支手機存著的這筆支出現在的標題，垃圾桶裡的也算，這支手機沒有這筆支出時沒有這兩行；再是「YOU ENTERED」和事件帶的值。事件帶的值只列事件改的單位，依這個順序：標題；金額那一組的三行，寫法和 LEDGER-152.3 的一組一樣，有兩筆以上的付款時名稱後面也接他付的金額，分攤不是平分的結果時名稱後面也接他的份額；日期，用手機地區的日期格式（LEDGER-30.2）；分類，是事件帶著的名稱；店家，是事件帶著的店名，不列地址，事件把店家改成沒有店家時是「No store」；備註，沒有備註時是「No note」；在不在垃圾桶裡，是的時候是「Deleted」，否的時候是「Restored」，新增支出的事件（上面說的那一種）不列這一行：沒有套用的變更都是共同帳本的，它的支出移到垃圾桶是進群組的 Deleted Expenses（LEDGER-241.2），不是 Trash。事件帶的金額那一組的幣別不支援（SYNC-7.2）或加總不對（SYNC-8.2）時，不列金額那一組的三行：原因是幣別或加總時是這樣，原因是裝置或時鐘、而那一組另外有這兩種問題時也一樣（SYNC-10.2）。永久刪除支出的事件沒有「YOU ENTERED」和它下面的值。成員改了名之後，「Paid by」和「Split between」跟著用現在的名稱。
 
 #### Scenario: 新增的支出
 
@@ -8567,6 +8567,21 @@ The mobile app SHALL 在 Changes Not Applied（GROUPS-171.1）替事件指的是
 
 - **WHEN** 有 Lunch，它的備註是「Window seat」；在 Edit Expense 清掉備註，按 Save，自己的事件不套用
 - **THEN** 「YOU ENTERED」下面是「No note」
+
+#### Scenario: 改了店家
+
+- **WHEN** 有 Lunch；在 Edit Expense 把分類改成 Shopping、店家選成 Starbucks Taipei 101（有地址和位置）、備註改成「Window seat」，按 Save，自己的事件不套用
+- **THEN** 「YOU ENTERED」下面依序是「Shopping」、「Starbucks Taipei 101」和「Window seat」，沒有地址
+
+#### Scenario: 拿掉店家
+
+- **WHEN** 有 Lunch，別支手機替它選了店家 Starbucks Taipei 101；在 Edit Expense 選「No Store」，按 Save，自己的事件不套用
+- **THEN** 區塊由上而下是「Expense change not applied」、時鐘的說明、「EXPENSE」、「Lunch」、「YOU ENTERED」、「No store」和「Dismiss」
+
+#### Scenario: 新增有店家的支出
+
+- **WHEN** 新增 Dinner 時選了店家 Night market stall，自己的事件不套用
+- **THEN** 「YOU ENTERED」下面依序是「Dinner」、「$100.01」、「Paid by Casey」、「Split between Blake, Taylor (You), Casey」、「Oct 30, 2026」、「Food & Dining」、「Night market stall」和「No note」
 
 #### Scenario: 移到垃圾桶和還原
 
@@ -9161,39 +9176,39 @@ WHERE iOS，WHEN 使用者按明細上店家的連結或小地圖（LEDGER-267.1
 - **WHEN** 地圖在店家的位置找到 Starbucks Taipei 101，系統卻沒有顯示它的卡片
 - **THEN** 打開 `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468`
 
-### Requirement: LEDGER-265.1 共同帳本的支出的店家只在這支手機
+### Requirement: LEDGER-265.2 共同帳本的支出的店家同步給其他成員
 
-WHILE 支出屬於共同帳本（sync），the mobile app SHALL 只把它的店家留在這支手機：這支手機寫出的事件和快照（SYNC-162.1）都不帶這支手機記的店家，群組變成共同帳本之前就有的店家也一樣；只改了店家的存檔不寫出事件（SYNC-23.3）。這支手機把店家和改了它的最後一次存檔的時間戳記一起留著：新增時選了店家，或修改時店家有任何不同（LEDGER-261.1），拿掉店家也算，就是改了店家的存檔；這次存檔寫了事件（SYNC-22.1、SYNC-23.3）時，留著的是那個事件的時間戳記，沒寫時是 SYNC-23.3 為它取的那一個。群組變成共同帳本之前記下的店家，以及個人支出改成共同帳本的支出時沒改的店家，沒有留著的時間戳記。套用其他手機對這筆支出的事件，或把收到的快照併進這支手機的紀錄（SYNC-99.1）之後，這支手機上它的店家和留著的時間戳記都不變，事件或快照帶著店家時也一樣：收到的店家留在本機資料（SYNC-390.1），不取代這支手機記的店家；其他手機新增的支出在這支手機上沒有店家；重新加入時快照取代副本，副本裡支出的店家和留著的時間戳記留在快照裡同一個支出 ID 的支出上（SHARING-289.4）。
+WHILE 支出屬於共同帳本（sync），the mobile app SHALL 讓它的店家和它的其他欄位一樣同步給這個共同帳本的其他成員，iOS 和 Android 都一樣：新增時選的店家寫進這筆支出的第一個事件（sync 的 SYNC-22.2），修改時換了或拿掉了店家就寫進那次存檔的事件（SYNC-23.4），群組變成共同帳本之前就有的店家在它變成共同帳本時記下（SYNC-410.1），這支手機的快照都帶著；店名、地址和位置在事件的內容裡，和其他內容一起加密之後才上傳（SYNC-67.1），API 看不到。其他成員的手機收到之後，這筆支出的明細（LEDGER-263.1、LEDGER-276.1）、Edit Expense 的 Store 列（LEDGER-252.2、LEDGER-273.1）和最近用過的店家（LEDGER-253.3）顯示的就是它（SYNC-390.2），別支手機拿掉店家之後就沒有店家。兩支手機各自改了同一筆支出的店家時，每支手機留下的都是比較晚改的那一個，店名、地址和位置都是它的（SYNC-386.1），沒有提示。支出的店家還不同步的 app 記下、還沒送出的店家和拿掉店家的修改，同步時在上傳之前連同當時的時間戳記送出，和別支手機的店家比先後，比較晚的留下（SYNC-411.1）。個人支出和不是共同帳本的群組的支出，店家只存在這支手機，不寫事件。
 
 #### Scenario: 新增有店家的群組支出
 
 - **WHEN** Brisbane 是共同帳本，新增 Dinner 時選了店家 Night market stall
-- **THEN** 寫出的第一個事件只有標題、日期、備註、分類、金額那一組和是否在垃圾桶裡這六個單位；Dinner 的明細有 Night market stall；這支手機和店家一起留著的是這個事件的時間戳記
+- **THEN** 寫出的第一個事件帶著七個單位，店家是 Night market stall；Dinner 的明細有 Night market stall
 
-#### Scenario: 只改了店家
+#### Scenario: 其他成員新增的支出
 
-- **WHEN** 在 Dinner 的 Edit Expense 只選了店家 Starbucks Taipei 101 後按 Save，再打開一次只選「No Store」後按 Save
-- **THEN** 兩次都沒有寫出事件；第一次之後這支手機和 Starbucks Taipei 101 一起留著第一次存檔取的時間戳記，第二次之後 Dinner 沒有店家，留著的是第二次存檔取的時間戳記
+- **WHEN** iOS 上套用別支手機新增的 Lunch 的第一個事件，它帶著店家 Starbucks Taipei 101，連同地址和位置
+- **THEN** Lunch 的明細在「Food & Dining」和「YOUR POSITION」之間有「Store」、「Starbucks Taipei 101 ›」和「No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110」
 
-#### Scenario: 改了標題和店家
+#### Scenario: Android 上其他成員選的店家
 
-- **WHEN** 在 Dinner 的 Edit Expense 把標題改成「Supper」，選了店家 Starbucks Taipei 101 後按 Save
-- **THEN** 寫出的事件只改標題；這支手機和 Starbucks Taipei 101 一起留著的是這個事件的時間戳記
+- **WHEN** Android 上有 Dinner；套用別支手機把 Dinner 的店家改成 Starbucks Taipei 101（有地址和位置）的事件
+- **THEN** Dinner 的明細有店家的卡片，是「Store」、「Starbucks Taipei 101」和它的地址，按了打開 `geo:25.033964,121.564468?q=25.033964,121.564468(Starbucks%20Taipei%20101)`；Dinner 的 Edit Expense 是「Store, Starbucks Taipei 101」，下面是它的地址
 
-#### Scenario: 其他手機的修改
+#### Scenario: Android 上換掉和拿掉店家
 
-- **WHEN** Dinner 的店家是 Starbucks Taipei 101，套用 `phone-b` 把 Dinner 的標題改成「Supper」、金額那一組改成 9000 USD 的事件
-- **THEN** Supper 的明細顯示 $90.00，店家仍是 Starbucks Taipei 101，地址、位置和留著的時間戳記都不變
+- **WHEN** Android 上在 Dinner 的 Edit Expense 把店家換成只有店名的 Night market stall 後按 Save，再打開一次選「No Store」後按 Save
+- **THEN** 第一次寫出的事件只帶店家，值是 Night market stall；第二次寫出的事件只帶店家，值是沒有店家
 
-#### Scenario: 其他手機改了店家
+#### Scenario: 其他成員拿掉店家
 
-- **WHEN** Dinner 的店家是 Starbucks Taipei 101，套用 `phone-b` 把 Dinner 的店家改成 Night market stall 的事件
-- **THEN** Dinner 的明細仍是 Starbucks Taipei 101，留著的時間戳記不變；這支手機的快照裡 Dinner 的店家是 Night market stall，時間戳記是那個事件的
+- **WHEN** Dinner 的店家是 Starbucks Taipei 101；套用別支手機比較晚、把 Dinner 的店家改成沒有店家的事件
+- **THEN** Dinner 的明細沒有店家的卡片，它的 Edit Expense 是「Store, None」
 
-#### Scenario: 快照
+#### Scenario: 個人支出
 
-- **WHEN** Brisbane 還不是共同帳本時新增店家是 Night market stall 的 Dinner，Brisbane 變成共同帳本之後，在 Lunch 只選了店家 Starbucks Taipei 101 後存檔；這支手機做出 Brisbane 的快照，再把一份把 Dinner 的標題改成「Supper」、時間戳記較晚的快照併進來
-- **THEN** 做出的快照裡 Dinner 和 Lunch 都沒有店家；併進來之後 Supper 的店家仍是 Night market stall，沒有留著的時間戳記，Lunch 的店家和留著的時間戳記都不變
+- **WHEN** Brisbane 是共同帳本；新增個人支出「Coffee」時選了店家 Starbucks Taipei 101，之後換成 Night market stall
+- **THEN** 兩次都沒有寫出事件
 
 ### Requirement: LEDGER-266.2 (manual) 手機上選店家和打開地圖
 

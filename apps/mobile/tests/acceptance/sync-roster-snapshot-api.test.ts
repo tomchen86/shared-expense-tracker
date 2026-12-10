@@ -108,7 +108,7 @@ test('[SYNC-114.3] a snapshot holds the roster entries of its shared ledger', as
   });
 });
 
-test('[SYNC-125.3] a phone that takes a snapshot in gives each member the user ID its roster has, and none to the others', async () => {
+test('[SYNC-125.4] a phone that takes a snapshot in gives each member the user ID its roster has, and none to the others', async () => {
   const setup = await twoPhones();
   const { a } = setup;
   const { Casey } = await memberIds(a);
