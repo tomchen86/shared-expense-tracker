@@ -126,7 +126,7 @@ module.exports = {
     // LEDGER-392.2). Left are guards no acceptance test reaches: the provider missing, a screen
     // reader turned on with no notice or before the first read of it, and a failed write after
     // the app closed.
-    './apps/mobile/src/ledger/trash-provider.tsx': { branches: 92.3 },
+    './apps/mobile/src/ledger/trash-provider.tsx': { branches: 92.59 },
     './apps/mobile/src/categories/merged-category.ts': { branches: 100 },
     './apps/mobile/src/categories/repository.ts': { branches: 88.23 },
     './apps/mobile/src/groups/index.ts': { branches: 82.69 },
