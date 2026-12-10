@@ -1,5 +1,24 @@
-import { currencyDecimals } from '@shared-expense/domain';
+import {
+  currencyDecimals,
+  sameSyncUnitValue,
+  type SyncRecord,
+  type SyncRepaymentMoney,
+  type SyncUnits,
+} from '@shared-expense/domain';
+import { apiUrl } from '../sharing/api-address';
 import { createUuid, type Database, type SqlExecutor } from '../storage';
+import {
+  forgetOverriddenRepaymentMoney,
+  readOverriddenRepaymentMoney,
+} from '../sync/own-repayment-money';
+import {
+  UNSENT_EVENTS,
+  changedUnits,
+  readSyncRecord,
+  sharedGroup,
+  writeLocalChange,
+  type UnitBaseline,
+} from '../sync/records';
 import {
   ArchivedExpenseError,
   ReadOnlyCopyError,
@@ -26,6 +45,31 @@ export interface Repayment {
 
 const COLUMNS =
   'r.id, r.spaceId, r.date, r.amountMinor, r.currency, r.payer, r.receiver';
+
+/** What Edit Repayment's form holds of a repayment. */
+export type RepaymentValues = Pick<
+  Repayment,
+  'date' | 'amountMinor' | 'currency' | 'payer' | 'receiver'
+>;
+
+/** The units a repayment's sync record holds, each with its stamp. */
+export type RepaymentUnits = Extract<
+  SyncRecord,
+  { type: 'repayment' }
+>['units'];
+
+/** A repayment's money unit (SYNC-380.1): the payer is who paid, the receiver who received. */
+export const repaymentMoney = ({
+  amountMinor,
+  currency,
+  payer,
+  receiver,
+}: Omit<RepaymentValues, 'date'>): SyncRepaymentMoney => ({
+  amountMinor,
+  currency,
+  payer,
+  receiver,
+});
 
 /**
  * Every stored repayment, those in the trash too, or those of the group `spaceId`, in the order
@@ -65,11 +109,12 @@ async function checkGroupOpen(transaction: SqlExecutor, groupId: string) {
 }
 
 /**
- * Stores a new repayment of a group, on this phone only: no sync event and no sync record
- * (LEDGER-344.1, LEDGER-354.2). Throws ReadOnlyCopyError for a read-only copy, also an archived
- * one, and ArchivedExpenseError for an archived group (LEDGER-349.1). The group's screen then
- * shows its row: its filter is removed, and its period moves as for a placed expense
- * (LEDGER-352.1).
+ * Stores a new repayment of a group (LEDGER-344.1), and for a shared ledger writes its first
+ * event in the same transaction: its three units, none with a base (SYNC-421.1). A group that
+ * is not shared keeps it on this phone, with no event and no record (LEDGER-354.3). Throws
+ * ReadOnlyCopyError for a read-only copy, also an archived one, and ArchivedExpenseError for an
+ * archived group (LEDGER-349.1). The group's screen then shows its row: its filter is removed,
+ * and its period moves as for a placed expense (LEDGER-352.1).
  */
 export async function saveRepayment(
   database: Database,
@@ -86,6 +131,13 @@ export async function saveRepayment(
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT id FROM expenses ORDER BY rowid DESC LIMIT 1))`,
       [id, spaceId, date, amountMinor, currency, payer, receiver, Date.now()],
     );
+    const group = await sharedGroup(transaction, spaceId);
+    if (group)
+      await writeLocalChange(transaction, group, 'repayment', id, {
+        date,
+        money: repaymentMoney(repayment),
+        trashed: false,
+      });
     await clearListFilter(transaction, spaceId);
     return id;
   });
@@ -93,40 +145,82 @@ export async function saveRepayment(
 }
 
 /**
- * Stores an edit of a repayment that is not in the trash, under its ID and in its group, on this
- * phone only (LEDGER-374.1, LEDGER-383.1): who paid and received, the amount, the currency and
- * the date. Its place within its day stays, and the group's screen keeps its period and its
- * filter. Throws as saveRepayment does for a read-only copy and an archived group
- * (LEDGER-376.1), and when there is no such repayment.
+ * What a repayment was when its form opened: its values, and the units its sync record held
+ * then, if it had one (SYNC-422.1).
+ */
+export interface OpenedRepayment {
+  values: RepaymentValues;
+  units?: RepaymentUnits;
+}
+
+/**
+ * Stores an edit of a repayment, under its ID and in its group (LEDGER-374.1): the units among
+ * the date and the money, which is who paid and received, the amount and the currency, that
+ * differ from `opened`, the repayment as its form opened with it. The others stay as they are
+ * stored, whatever was applied meanwhile, and so does whether it is in the trash
+ * (LEDGER-390.1). For a shared ledger the same transaction writes one event with those units,
+ * each on top of the stamp it had in `opened`, or with no base where it had none (SYNC-422.1).
+ * Without `opened`, the edit is taken as made on what is stored now. Its place within its day
+ * stays, and the group's screen keeps its period and its filter. Throws as saveRepayment does
+ * for a read-only copy and an archived group (LEDGER-376.1), and when there is no such
+ * repayment.
  */
 export async function updateRepayment(
   database: Database,
   id: string,
-  values: Omit<Repayment, 'id' | 'spaceId'>,
+  values: RepaymentValues,
+  opened?: OpenedRepayment,
 ): Promise<void> {
-  const { date, amountMinor, currency, payer, receiver } = values;
   await database.transaction(async (transaction) => {
-    const [stored] = await transaction.all<{ spaceId: string }>(
-      'SELECT spaceId FROM repayments WHERE id = ? AND trashOrder IS NULL',
+    const [stored] = await transaction.all<Repayment>(
+      `SELECT ${COLUMNS} FROM repayments AS r WHERE r.id = ?`,
       [id],
     );
     if (!stored) throw new Error('Repayment not found');
     await checkGroupOpen(transaction, stored.spaceId);
+    const group = await sharedGroup(transaction, stored.spaceId);
+    const from = opened?.values ?? stored;
+    const stamps = opened
+      ? opened.units
+      : group &&
+        ((await readSyncRecord(transaction, group.groupId, 'repayment', id))
+          ?.record.units as RepaymentUnits | undefined);
+    const since: UnitBaseline<Omit<SyncUnits['repayment'], 'trashed'>> = {
+      date: { value: from.date, stamp: stamps?.date?.stamp },
+      money: { value: repaymentMoney(from), stamp: stamps?.money?.stamp },
+    };
+    const units = { date: values.date, money: repaymentMoney(values) };
+    const changed = changedUnits(units, since);
+    if (Object.keys(changed).length === 0) return;
+    const { date } = 'date' in changed ? values : stored;
+    const money = 'money' in changed ? values : stored;
     await transaction.run(
       `UPDATE repayments SET date = ?, amountMinor = ?, currency = ?, payer = ?, receiver = ?,
          changedAt = ? WHERE id = ?`,
-      [date, amountMinor, currency, payer, receiver, Date.now(), id],
+      [
+        date,
+        money.amountMinor,
+        money.currency,
+        money.payer,
+        money.receiver,
+        Date.now(),
+        id,
+      ],
     );
+    if (group)
+      await writeLocalChange(transaction, group, 'repayment', id, units, since);
   });
   notifyExpensesChanged(database);
 }
 
 /**
- * Moves a repayment to its group's trash or back, on this phone only (LEDGER-377.1,
- * LEDGER-381.1, LEDGER-383.1): the name its group has now, or undefined when nothing changed.
- * A repayment of an archived group stays out of the trash, and one of a read-only copy stays
- * where it is (LEDGER-376.1). A restored one shows on its group's screen as a new one does:
- * the screen's filter is removed and its period moves (LEDGER-352.1).
+ * Moves a repayment to its group's trash or back (LEDGER-377.1, LEDGER-381.1): the name its
+ * group has now, or undefined when nothing changed. For a shared ledger the same transaction
+ * writes one event that changes only whether it is in the trash, on top of the stamp that unit
+ * has, or with no base while its record has no such unit (SYNC-423.1). A repayment of an
+ * archived group stays out of the trash, and one of a read-only copy stays where it is
+ * (LEDGER-376.1). A restored one shows on its group's screen as a new one does: the screen's
+ * filter is removed and its period moves (LEDGER-352.1).
  */
 export async function setRepaymentTrashed(
   database: Database,
@@ -135,7 +229,7 @@ export async function setRepaymentTrashed(
 ): Promise<{ groupName: string } | undefined> {
   const group = await database.transaction(async (transaction) => {
     const { changes } = await transaction.run(
-      `UPDATE repayments SET changedAt = ?1, trashOrder = ${
+      `UPDATE repayments SET changedAt = ?1, deletionSeen = 0, trashOrder = ${
         trashed
           ? `${NEXT_TRASH_ORDER} WHERE trashOrder IS NULL AND NOT EXISTS
                (SELECT 1 FROM groups WHERE id = repayments.spaceId AND archived = 1)`
@@ -150,6 +244,9 @@ export async function setRepaymentTrashed(
        WHERE r.id = ?`,
       [id],
     );
+    const shared = await sharedGroup(transaction, group.id);
+    if (shared)
+      await writeLocalChange(transaction, shared, 'repayment', id, { trashed });
     if (!trashed) await clearListFilter(transaction, group.id);
     return group;
   });
@@ -159,9 +256,57 @@ export async function setRepaymentTrashed(
 }
 
 /**
+ * Keep Current on a repayment that needs review: it stays as it is and no event is written.
+ * The phone forgets its own money change of the repayment, and the mark with it (SYNC-425.1).
+ */
+export async function keepCurrentRepaymentMoney(
+  database: Database,
+  id: string,
+) {
+  await database.transaction((transaction) =>
+    forgetOverriddenRepaymentMoney(transaction, id),
+  );
+  notifyExpensesChanged(database);
+}
+
+/**
+ * Use Mine on a repayment that needs review: sets its money back to the user's own as one more
+ * change of the repayment, written as an event on top of the money it replaces (SYNC-425.1).
+ * Its date and whether it is in the trash stay. Saves nothing once it has been settled.
+ */
+export async function restoreOwnRepaymentMoney(database: Database, id: string) {
+  await database.transaction(async (transaction) => {
+    const yours = await readOverriddenRepaymentMoney(transaction, id);
+    if (!yours) return;
+    // Only a repayment of a shared ledger has an own money change.
+    const [{ spaceId }] = await transaction.all<{ spaceId: string }>(
+      'SELECT spaceId FROM repayments WHERE id = ?',
+      [id],
+    );
+    const group = (await sharedGroup(transaction, spaceId))!;
+    await transaction.run(
+      `UPDATE repayments SET amountMinor = ?, currency = ?, payer = ?, receiver = ?,
+         changedAt = ? WHERE id = ?`,
+      [
+        yours.amountMinor,
+        yours.currency,
+        yours.payer,
+        yours.receiver,
+        Date.now(),
+        id,
+      ],
+    );
+    await writeLocalChange(transaction, group, 'repayment', id, {
+      money: yours,
+    });
+  });
+  notifyExpensesChanged(database);
+}
+
+/**
  * Before the expenses that `doomed` selects (a condition on `expenses`, with `parameters`) are
  * deleted for good: the repayments placed after one of them are placed after the expense added
- * last before it that stays, so they keep their place within their day (LEDGER-350.2).
+ * last before it that stays, so they keep their place within their day (LEDGER-350.3).
  * `repayments` narrows which repayments, by a condition on `repayments`.
  */
 export async function keepRepaymentPlaces(
@@ -182,13 +327,17 @@ export async function keepRepaymentPlaces(
   );
 }
 
-/** A repayment as a screen shows it (LEDGER-350.2). */
-export interface RepaymentRow extends Repayment {
-  /** The members' names as they are now, or the ID that is no member's, and whose members they are. */
+/** Who paid and who received, as a screen names them. */
+export interface RepaymentPeople {
+  /** The members' names as they are now, or the ID that is no member's (LEDGER-389.1), and whose members they are. */
   payerName: string;
   payerUserId: string | null;
   receiverName: string;
   receiverUserId: string | null;
+}
+
+/** A repayment as a screen shows it (LEDGER-350.3). */
+export interface RepaymentRow extends Repayment, RepaymentPeople {
   /** When this phone last wrote it, which is its time under Recently Edited. */
   changedAt: number;
   /** Larger for one recorded later. */
@@ -197,26 +346,92 @@ export interface RepaymentRow extends Repayment {
   addedAfter: number;
   /** Its place in its group's trash, larger for one moved there later; null out of the trash. */
   trashOrder: number | null;
+  /** Whether an event of this phone that changes it is not uploaded yet (LEDGER-388.1). */
+  unsent: boolean;
+  /**
+   * The money the user entered, while the repayment needs review (SYNC-424.1): it is marked as
+   * overridden, it is out of the trash, its group is no read-only copy, and the money it
+   * holds now is not the user's.
+   */
+  yours?: SyncRepaymentMoney & RepaymentPeople;
 }
 
-function readRows<Row extends RepaymentRow = RepaymentRow>(
+/** A repayment's row as the database gives it. */
+type StoredRow<Row> = Omit<Row, 'unsent' | 'yours'> & {
+  unsent: number;
+  /** The own money change of a marked repayment as stored, or null. */
+  overriddenMoney: string | null;
+  yoursPayerName: string | null;
+  yoursPayerUserId: string | null;
+  yoursReceiverName: string | null;
+  yoursReceiverUserId: string | null;
+};
+
+async function readRows<Row extends RepaymentRow = RepaymentRow>(
   database: SqlExecutor,
   where: string,
   parameters: readonly (string | null)[],
   more = '',
 ): Promise<Row[]> {
-  const member = (id: string) =>
-    `LEFT JOIN group_members AS ${id} ON ${id}.id = r.${id} AND ${id}.groupId = r.spaceId`;
-  return database.all<Row>(
+  const member = (name: string, id = `r.${name}`) =>
+    `LEFT JOIN group_members AS ${name} ON ${name}.id = ${id} AND ${name}.groupId = r.spaceId`;
+  // As an expense's card has it (listExpensesForCards): not in a build that names no API,
+  // and not for a read-only copy.
+  const unsent = apiUrl()
+    ? `(r.spaceId, r.id) IN (
+         SELECT o.groupId, json_extract(o.content, '$.id') FROM ${UNSENT_EVENTS} o
+         JOIN sync_groups g ON g.groupId = o.groupId
+         WHERE g.readOnly IS NULL AND json_extract(o.content, '$.type') = 'repayment'
+       )`
+    : '0';
+  const rows = await database.all<StoredRow<Row>>(
     `SELECT ${COLUMNS}, r.trashOrder, COALESCE(r.changedAt, r.recordedAt) AS changedAt,
        r.rowid AS addedOrder, COALESCE(a.rowid, 0) AS addedAfter,
        COALESCE(payer.name, r.payer) AS payerName, payer.userId AS payerUserId,
-       COALESCE(receiver.name, r.receiver) AS receiverName, receiver.userId AS receiverUserId
+       COALESCE(receiver.name, r.receiver) AS receiverName, receiver.userId AS receiverUserId,
+       ${unsent} AS unsent,
+       CASE WHEN r.overridden = 1 AND r.trashOrder IS NULL AND NOT EXISTS (
+         SELECT 1 FROM sync_groups WHERE groupId = r.spaceId AND readOnly IS NOT NULL)
+       THEN r.ownMoney END AS overriddenMoney,
+       yoursPayer.name AS yoursPayerName, yoursPayer.userId AS yoursPayerUserId,
+       yoursReceiver.name AS yoursReceiverName, yoursReceiver.userId AS yoursReceiverUserId
        ${more}
      FROM repayments AS r LEFT JOIN expenses AS a ON a.id = r.addedAfter
      ${member('payer')} ${member('receiver')}
-     WHERE ${where}`,
+     ${member('yoursPayer', "json_extract(r.ownMoney, '$.payer')")}
+     ${member('yoursReceiver', "json_extract(r.ownMoney, '$.receiver')")}
+     WHERE ${where} ORDER BY r.rowid`,
     [...parameters],
+  );
+  return rows.map(
+    ({
+      unsent,
+      overriddenMoney,
+      yoursPayerName,
+      yoursPayerUserId,
+      yoursReceiverName,
+      yoursReceiverUserId,
+      ...row
+    }) => {
+      const mine =
+        overriddenMoney === null
+          ? undefined
+          : (JSON.parse(overriddenMoney) as SyncRepaymentMoney);
+      return {
+        ...row,
+        unsent: unsent === 1,
+        ...(mine &&
+          !sameSyncUnitValue('money', repaymentMoney(row), mine) && {
+            yours: {
+              ...mine,
+              payerName: yoursPayerName ?? mine.payer,
+              payerUserId: yoursPayerUserId,
+              receiverName: yoursReceiverName ?? mine.receiver,
+              receiverUserId: yoursReceiverUserId,
+            },
+          }),
+      } as unknown as Row;
+    },
   );
 }
 
@@ -247,6 +462,14 @@ export function readDeletedRepayments(
   ]);
 }
 
+/** Every repayment the group has stored, those in the trash too, in the order they were saved. */
+export function readStoredRepayments(
+  database: SqlExecutor,
+  groupId: string,
+): Promise<RepaymentRow[]> {
+  return readRows(database, 'r.spaceId = ?1', [groupId]);
+}
+
 /** A repayment with what its details say of its group (LEDGER-371.1, LEDGER-376.1). */
 export interface RepaymentDetails extends RepaymentRow {
   groupName: string;
@@ -254,6 +477,8 @@ export interface RepaymentDetails extends RepaymentRow {
   archived: number;
   /** Set for a read-only copy. */
   readOnly: string | null;
+  /** The units its sync record holds, read with it: a save bases on their stamps (SYNC-422.1). */
+  units?: RepaymentUnits;
 }
 
 /** The repayment with the ID, in the trash or out of it, if this phone has it. */
@@ -261,15 +486,24 @@ export async function readRepayment(
   database: SqlExecutor,
   id: string,
 ): Promise<RepaymentDetails | undefined> {
-  const [row] = await readRows<RepaymentDetails>(
+  const [row] = await readRows<RepaymentDetails & { record: string | null }>(
     database,
     'r.id = ?1',
     [id],
     `, (SELECT name FROM groups WHERE id = r.spaceId) AS groupName,
        (SELECT archived FROM groups WHERE id = r.spaceId) AS archived,
-       (SELECT readOnly FROM sync_groups WHERE groupId = r.spaceId) AS readOnly`,
+       (SELECT readOnly FROM sync_groups WHERE groupId = r.spaceId) AS readOnly,
+       (SELECT record FROM sync_records
+        WHERE groupId = r.spaceId AND type = 'repayment' AND id = r.id) AS record`,
   );
-  return row;
+  if (!row) return undefined;
+  const { record, ...details } = row;
+  return record === null
+    ? details
+    : {
+        ...details,
+        units: (JSON.parse(record) as { units: RepaymentUnits }).units,
+      };
 }
 
 /** What an item of a group's list is ordered by: a card's expense or a repayment row. */
@@ -329,7 +563,7 @@ function compare(
 
 /**
  * `cards`, which are in `order`, with each of `repayments` where that order puts it among them
- * (LEDGER-350.2). While more cards are still to be read (`complete` false), the repayments that
+ * (LEDGER-350.3). While more cards are still to be read (`complete` false), the repayments that
  * come after the last card read wait for them.
  */
 export function withRepayments<Card extends Exclude<Listed, RepaymentRow>>(

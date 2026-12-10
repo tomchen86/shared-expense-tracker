@@ -36,7 +36,7 @@ export function useDeletedExpenses(groupId: string) {
   }).data;
 }
 
-/** The number Deleted Expenses' row shows on the group's screen (GROUPS-175.2): undefined until read. */
+/** The number Deleted Expenses' row shows on the group's screen (GROUPS-175.3): undefined until read. */
 export function useUnseenDeletions(groupId: string) {
   return useExpenseRead(
     `unseen-deletions:${groupId}`,

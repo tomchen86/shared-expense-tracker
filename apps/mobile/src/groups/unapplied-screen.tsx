@@ -6,6 +6,7 @@ import {
   moneyRefusal,
   type SyncEvent,
 } from '@shared-expense/domain';
+import { repaymentTitleAmong } from '../ledger/expense-card';
 import { formatExpenseDate } from '../ledger/format-date';
 import { moneyPeople, ReviewAction, ReviewPanel } from '../ledger/review-block';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
@@ -37,6 +38,37 @@ function describe(
     return { title: 'Change not applied', lines };
   // Every other verdict has already passed the event's structural checks.
   const event = change.content as SyncEvent;
+  if (event.type === 'repayment') {
+    // A repayment's block (LEDGER-387.1): the repayment as it is stored now, in the trash
+    // or out of it, then what the event set, in this order.
+    const units = 'units' in event ? event.units : undefined;
+    const added = units !== undefined && Object.keys(units).length === 3;
+    if (!added && change.currentName)
+      lines.push(
+        'REPAYMENT',
+        repaymentTitleAmong(
+          JSON.parse(change.currentName) as { payer: string; receiver: string },
+          members,
+          userId,
+        ),
+      );
+    if (units) {
+      lines.push('YOU ENTERED');
+      const money = units.money?.value;
+      if (money && moneyRefusal(money) === undefined)
+        lines.push(
+          formatCurrency(money.amountMinor, money.currency, locale),
+          repaymentTitleAmong(money, members, userId),
+        );
+      if (units.date) lines.push(formatExpenseDate(units.date.value, locale));
+      if (units.trashed && !added)
+        lines.push(units.trashed.value ? 'Deleted' : 'Restored');
+    }
+    return {
+      title: added ? 'Repayment not added' : 'Repayment change not applied',
+      lines,
+    };
+  }
   if (event.type !== 'expense') {
     switch (event.type) {
       case 'group':
@@ -57,7 +89,7 @@ function describe(
         lines.push('Not a Duplicate');
         break;
       case 'device':
-        // An approval's entry names a member; a rotation's says a device left (GROUPS-172.3).
+        // An approval's entry names a member; a rotation's says a device left (GROUPS-172.4).
         lines.push(
           event.units.member?.value === null
             ? 'Member removal'

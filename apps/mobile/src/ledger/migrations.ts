@@ -84,7 +84,7 @@ export const expenseIndexMigration = `
 
 /**
  * The deleted expenses of a group that this phone has seen on its Deleted Expenses
- * (GROUPS-175.2). What is in the trash when a phone or an older export file first gets this
+ * (GROUPS-175.3). What is in the trash when a phone or an older export file first gets this
  * table counts as seen, so an update shows no count.
  */
 export const seenDeletionsMigration = `
@@ -95,11 +95,12 @@ export const seenDeletionsMigration = `
 `;
 
 /**
- * The repayments recorded on this phone (ADR-0058). No foreign keys: a repayment stays while its
- * shared ledger's copy is replaced (LEDGER-354.2), and a shared ledger's may name any member ID.
+ * A group's repayments (ADR-0058). No foreign keys: a read-only copy's repayment stays while a
+ * snapshot replaces the copy (LEDGER-354.3), and a shared ledger's may name any member ID.
  * `recordedAt` is the moment it was recorded and `changedAt` the moment of this phone's last
- * write to it since: an edit, a move to the trash or a restore; `changedAt` when set, else
- * `recordedAt`, is its time under Recently Edited (LEDGER-350.2). `addedAfter` is the expense last added before it,
+ * write to it since: an edit, a move to the trash or a restore, or the stamp of an applied event
+ * that changed it; `changedAt` when set, else `recordedAt`, is its time under Recently Edited
+ * (LEDGER-350.3). `addedAfter` is the expense last added before it,
  * which places it among the expenses of its day. `trashOrder` is set while it is in its group's
  * trash, and counts on with the expenses' own (LEDGER-379.1).
  * ponytail: no index by group. A group's repayments are few; add one if reading a group's
@@ -156,4 +157,22 @@ export const expenseSplitMigration = `
     percentage INTEGER NOT NULL CHECK (typeof(percentage) = 'integer' AND percentage BETWEEN 0 AND 100),
     PRIMARY KEY (expenseId, participant)
   ) WITHOUT ROWID;
+`;
+
+/**
+ * What a phone keeps of a shared ledger's repayment beside its record (SYNC-424.1,
+ * GROUPS-175.3), on the repayment itself, so that it goes with it. `ownMoney` is the money of
+ * the last event this phone wrote itself that held the repayment's money unit, `ownMoneyStamp`
+ * that event's stamp, both as JSON, and `overridden` whether an event has overridden that
+ * change since. `deletionSeen` is whether Deleted Expenses has listed it since it was last
+ * moved to the trash.
+ */
+export const repaymentSyncMigration = `
+  ALTER TABLE repayments ADD COLUMN ownMoneyStamp TEXT;
+  ALTER TABLE repayments ADD COLUMN ownMoney TEXT
+    CHECK ((ownMoney IS NULL) = (ownMoneyStamp IS NULL));
+  ALTER TABLE repayments ADD COLUMN overridden INTEGER NOT NULL DEFAULT 0
+    CHECK (overridden IN (0, 1) AND (overridden = 0 OR ownMoney IS NOT NULL));
+  ALTER TABLE repayments ADD COLUMN deletionSeen INTEGER NOT NULL DEFAULT 0
+    CHECK (deletionSeen IN (0, 1));
 `;

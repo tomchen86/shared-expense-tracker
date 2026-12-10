@@ -55,6 +55,7 @@ import {
 } from '../sync/key-rotation';
 import {
   deleteGroupData,
+  deleteGroupRepayments,
   readKeptStores,
   restoreKeptStores,
 } from '../sync/read-only-copy';
@@ -1147,7 +1148,16 @@ async function join(
       replaces: async (tx) => {
         if ((await heldGroup(tx, groupId)) === 'copy') {
           stores = await readKeptStores(tx, groupId);
+          // The phone's own copy, a group that is not shared, goes with its repayments; a
+          // read-only copy's stay, for the snapshot to merge or to be sent later
+          // (LEDGER-354.3).
+          const [own] = await tx.all(
+            `SELECT 1 FROM groups WHERE id = ?
+             AND id NOT IN (SELECT groupId FROM sync_groups)`,
+            [groupId],
+          );
           await deleteGroupData(tx, groupId);
+          if (own) await deleteGroupRepayments(tx, groupId);
         }
       },
       alsoIn: async (tx) => {

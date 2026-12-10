@@ -11,9 +11,11 @@ import { groupUncategorized } from '../categories/repository';
 import { applyMergedGroup } from '../groups';
 import { notifyExpensesChanged } from '../ledger/expenses';
 import { applyMergedExpense } from '../ledger/merged-expense';
+import { applyMergedRepayment } from '../ledger/merged-repayment';
 import type { Database, SqlExecutor } from '../storage';
 import { applyMergedInvite } from './invites';
 import { markIfOverridden } from './own-money';
+import { markRepaymentIfOverridden } from './own-repayment-money';
 import { orderSyncedRows } from './positions';
 import { applyRoster } from './roster';
 import {
@@ -75,7 +77,7 @@ const recordOwners = {
   member: ['group_members', 'groupId'],
   category: ['categories', 'spaceId'],
   invite: ['group_invites', 'groupId'],
-  // The repayments this phone recorded; a received one has only its sync record (SYNC-389.2).
+  // A group's repayments, a shared ledger's or not (SYNC-389.3).
   repayment: ['repayments', 'spaceId'],
 } as const;
 
@@ -104,7 +106,7 @@ export async function canMergeInGroup(
 /**
  * Judges, merges and stores a shared ledger's received events in delivery order, inside
  * the transaction `tx`. Resolves with whether that changed what the screens read, and
- * adds to `leftTrash` the expenses an event took out of the trash.
+ * adds to `leftTrash` the expenses and repayments an event took out of the trash.
  */
 export async function applyReceivedEvents(
   tx: SqlExecutor,
@@ -132,8 +134,17 @@ export async function applyReceivedEvents(
         return false;
       case 'distinct':
         return false; // Its sync record itself is what the duplicate check reads.
-      case 'repayment':
-        return false; // Kept with the ledger's records; no screen or amount reads it (SYNC-389.2).
+      case 'repayment': {
+        const applied = await applyMergedRepayment(
+          tx,
+          groupId,
+          record,
+          previous,
+          eventMs,
+        );
+        if (applied.leftTrash) leftTrash.add(record.id);
+        return applied.changed;
+      }
       case 'invite':
         return applyMergedInvite(tx, groupId, record);
       case 'member':
@@ -232,6 +243,11 @@ export async function applyReceivedEvents(
       if (previous && created !== previous.created) visibleChange = true;
       if (await markIfOverridden(tx, event)) visibleChange = true;
     }
+    if (
+      record.type === 'repayment' &&
+      (await markRepaymentIfOverridden(tx, event))
+    )
+      visibleChange = true;
     // Invite cards and Members also read the roster itself, even when the member's
     // stored user ID did not change (SHARING-109.2).
     if ((record.type === 'distinct' || record.type === 'device') && changes > 0)

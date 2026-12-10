@@ -33,12 +33,13 @@ export function DeletedExpensesScreen({
   const [olderOpen, setOlderOpen] = useState(false);
 
   // What the list shows, each time it shows it, this phone has seen, also what is folded
-  // under Older (GROUPS-175.2).
+  // under Older (GROUPS-175.3).
   useEffect(() => {
     if (read)
       void markDeletionsSeen(
         database,
         read.expenses.map((expense) => expense.id),
+        read.items.filter(isRepayment).map((repayment) => repayment.id),
       ).catch(() => undefined);
   }, [database, read]);
 

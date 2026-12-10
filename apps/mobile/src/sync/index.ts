@@ -6,6 +6,7 @@ import {
 } from '@shared-expense/domain';
 import { listCategories } from '../categories/repository';
 import { listExpenses } from '../ledger/expenses';
+import { readStoredRepayments, repaymentMoney } from '../ledger/repayments';
 import { readCorrectedTime } from '../sharing/device-identity';
 import { tellDoorbell } from '../sharing/doorbell-signal';
 import type { Database, SqlExecutor } from '../storage';
@@ -122,6 +123,14 @@ export async function shareGroup(
       });
     for (const expense of await listExpenses(tx, groupId))
       await seed('expense', expense.id, expenseSyncValues(expense));
+    // Its repayments, those in the trash too, in the order they were recorded, with no
+    // event and no own money change (SYNC-420.1).
+    for (const repayment of await readStoredRepayments(tx, groupId))
+      await seed('repayment', repayment.id, {
+        date: repayment.date,
+        money: repaymentMoney(repayment),
+        trashed: repayment.trashOrder !== null,
+      });
     await saveLatestStamp(tx, seen!); // The group itself always has a stamp.
   });
   // The new shared ledger gets its connection (SYNC-370.2).

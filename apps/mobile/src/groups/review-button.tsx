@@ -68,6 +68,31 @@ export function ReviewButton({
 }
 
 /**
+ * The button that says how many of the group's repayments need review, and opens the first
+ * (GROUPS-197.1).
+ */
+export function RepaymentReviewButton({
+  count,
+  onPress,
+}: {
+  count: number;
+  onPress: () => void;
+}) {
+  return (
+    <NoticeButton
+      label={
+        count === 1
+          ? '1 repayment needs review'
+          : `${count} repayments need review`
+      }
+      hint="Opens the first one"
+      icon={<ReviewIcon size={18} />}
+      onPress={onPress}
+    />
+  );
+}
+
+/**
  * The button that says how many changes weren't applied to the group, and opens
  * Changes Not Applied (GROUPS-170.3).
  */

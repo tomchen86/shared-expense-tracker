@@ -16,6 +16,7 @@ import type { Expense } from '../ledger/expenses';
 import { readCorrectedTime } from '../sharing/device-identity';
 import { createUuid, type SqlExecutor } from '../storage';
 import { keepOwnMoney } from './own-money';
+import { keepOwnRepaymentMoney } from './own-repayment-money';
 
 export interface SharedGroup {
   groupId: string;
@@ -339,9 +340,12 @@ async function writeEvent(
       previous ? JSON.stringify(previous) : null,
     ],
   );
-  // The last event of this phone that held the expense's money (SYNC-129.1).
+  // The last event of this phone that held the expense's money (SYNC-129.1), or the
+  // repayment's (SYNC-424.1).
   if (event.type === 'expense' && 'units' in event && event.units.money)
     await keepOwnMoney(tx, event.id, stamp, event.units.money.value);
+  if (event.type === 'repayment' && 'units' in event && event.units.money)
+    await keepOwnRepaymentMoney(tx, event.id, stamp, event.units.money.value);
   const { lastInsertRowId } = await tx.run(
     'INSERT INTO sync_outbox (id, groupId, content) VALUES (?, ?, ?)',
     [await createUuid(tx), group.groupId, content],

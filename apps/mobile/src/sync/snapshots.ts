@@ -26,6 +26,7 @@ import { readDeviceIdentity } from '../sharing/device-identity';
 import type { Database, SqlExecutor } from '../storage';
 import { notifyApplied } from './apply';
 import { markGroupDeletionsSeen } from '../ledger/deleted';
+import { dropPartRecordedRepayments } from '../ledger/merged-repayment';
 import { makeSnapshot, importSnapshot } from './snapshot-ledger';
 import { GIVE_UP_AFTER_MS, jsonIn, readGroupKey } from './transport';
 
@@ -381,7 +382,9 @@ async function downloadChunks(
         if (!(await importSnapshot(tx, verdict.snapshot, envelope.epoch)))
           throw new NotTakenIn();
         if (joining) {
-          // What the phone joins with was deleted before it was there (GROUPS-175.2).
+          // Of a copy the snapshot replaced (LEDGER-354.3).
+          await dropPartRecordedRepayments(tx, groupId);
+          // What the phone joins with was deleted before it was there (GROUPS-175.3).
           await markGroupDeletionsSeen(tx, groupId);
           await joining.alsoIn(tx);
         }
