@@ -1154,15 +1154,15 @@ async function join(
       replaces: async (tx) => {
         if ((await heldGroup(tx, groupId)) === 'copy') {
           stores = await readKeptStores(tx, groupId);
-          places = await readKeptRepaymentPlaces(tx, groupId);
           // The phone's own copy, a group that is not shared, goes with its repayments; a
           // read-only copy's stay, for the snapshot to merge or to be sent later
-          // (LEDGER-354.4).
+          // (LEDGER-354.4), where they were saved (LEDGER-393.1).
           const [own] = await tx.all(
             `SELECT 1 FROM groups WHERE id = ?
              AND id NOT IN (SELECT groupId FROM sync_groups)`,
             [groupId],
           );
+          if (!own) places = await readKeptRepaymentPlaces(tx, groupId);
           await deleteGroupData(tx, groupId);
           if (own) await deleteGroupRepayments(tx, groupId);
         }
