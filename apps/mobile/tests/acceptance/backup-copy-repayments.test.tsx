@@ -202,6 +202,7 @@ const repaysOn = (
 interface Change {
   date?: string;
   amountMinor?: number;
+  currency?: string;
   from?: string;
   to?: string;
 }
@@ -418,6 +419,26 @@ test('[BACKUP-11.3] counts each such repayment once, however many of its events 
   expect(message).toBe(`${TAYLORS_FILE}\n\n${lostWithACopy(2)}`);
 });
 
+test('[BACKUP-11.3] counts a repayment the copy never sent whose every unit a later unsent event wrote again: its amount and its date changed, then moved to the trash', async () => {
+  const { file } = await taylorsExport();
+  const taylors = newPhone();
+  await writeGroups(taylors);
+  const id = await repaysOn(taylors, 'Taylor', 'Casey', 2000);
+  // Each change is based on what recording it wrote, which waits to be sent too.
+  await changesOn(taylors, id, { amountMinor: 2500 });
+  await changesOn(taylors, id, { date: '2026-11-15' }, T + 3 * MINUTE);
+  await deletesOn(taylors, id, T + 4 * MINUTE);
+  await becomesACopy(taylors);
+  expect(await recordOn(taylors, id)).toEqual({
+    units: ['date', 'money', 'trashed'],
+    waiting: 4,
+  });
+
+  const { message } = await chooseOn(taylors, file);
+
+  expect(message).toBe(`${TAYLORS_FILE}\n\n${lostWithACopy(1)}`);
+});
+
 test.each(NOT_WHOLE)(
   '[BACKUP-11.3] counts a repayment of a read-only copy that the group does not have whole: %s',
   async (_which, leave, held) => {
@@ -493,6 +514,7 @@ test.each<[string, (on: Phone, id: string) => Promise<unknown>]>([
   ['with another date', (on, id) => changesOn(on, id, { date: '2026-11-15' })],
   ['with another payer', (on, id) => changesOn(on, id, { from: 'Blake' })],
   ['with another receiver', (on, id) => changesOn(on, id, { to: 'Blake' })],
+  ['in another currency', (on, id) => changesOn(on, id, { currency: 'EUR' })],
   ['out of the trash, while the phone has it in the trash', deletesOn],
 ])(
   '[BACKUP-11.3] counts a repayment the copy never sent when the export file holds it %s',
@@ -512,6 +534,30 @@ test.each<[string, (on: Phone, id: string) => Promise<unknown>]>([
     );
   },
 );
+
+test('[BACKUP-11.3] counts a repayment the copy never sent when the export file holds only another one with the same payer, receiver, amount, currency, date and trash state', async () => {
+  const taylors = newPhone();
+  await writeGroups(taylors);
+  await repaysOn(taylors, 'Taylor', 'Casey', 2000);
+  const { file } = await exportFrom(taylors, iso(T + MINUTE));
+  await repaysOn(taylors, 'Taylor', 'Casey', 2000, T + 2 * MINUTE);
+  await becomesACopy(taylors);
+  const stored = await storedOn(taylors);
+  expect(
+    stored.repayments.map(({ amountMinor, trashed }) => [amountMinor, trashed]),
+  ).toEqual([
+    [2000, false],
+    [2000, false],
+  ]);
+  expect(stored.unsent).toHaveLength(2);
+
+  const { title, message } = await chooseOn(taylors, file);
+
+  expect(title).toBe(REPLACE);
+  expect(message).toBe(
+    `${OWN_FILE('Nov 18, 2026 at 2:33 PM')}\n\n${lostWithACopy(1)}`,
+  );
+});
 
 test('[BACKUP-11.3] adds the repayments of every read-only copy to the unsent changes of the shared ledgers the phone is in, counts a repayment waiting in such a ledger by its event only, and then says how to send them first', async () => {
   const taylors = newPhone();

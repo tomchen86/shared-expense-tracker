@@ -519,3 +519,40 @@ test('[SYNC-460.1] still saves the name and the members of another group, and a 
   ]);
   expect((await allCategories()).map(({ name }) => name)).toContain('Gym');
 });
+
+test('[SYNC-460.1] still saves the name, the members and the categories of another shared ledger the phone is in while a group is a read-only copy', async () => {
+  await startSynced(GROUPS, ['Brisbane', 'Tokyo']);
+  await thisPhoneIsRemoved();
+  const before = alertsShown().length;
+
+  await renameGroupTo('Tokyo', 'Kyoto');
+  await showMembers('Kyoto');
+  await addMember('Dana');
+  await leaveMembers('Kyoto');
+  const kyoto = await groupId('Kyoto');
+  await openGroupCategories(kyoto);
+  await pressAddCategory();
+  await fireEvent.changeText(categoryNameField(), 'Flights');
+  await pressInCategoryForm('Add');
+  await waitFor(() =>
+    expect(screen.queryByLabelText('Category name')).toBeNull(),
+  );
+
+  expect(alertsShown()).toHaveLength(before);
+  expect((await groupNamed('Kyoto')).members.map(({ name }) => name)).toEqual([
+    'Taylor',
+    'Dana',
+  ]);
+  expect(
+    (await allCategories())
+      .filter(({ spaceId }) => spaceId === kyoto)
+      .map(({ name }) => name),
+  ).toContain('Flights');
+  // Still a shared ledger the phone is in, not a read-only copy.
+  expect(
+    await appDatabase().all(
+      'SELECT readOnly FROM sync_groups WHERE groupId = ?',
+      [kyoto],
+    ),
+  ).toEqual([{ readOnly: null }]);
+});
