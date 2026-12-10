@@ -1,4 +1,5 @@
 import { waitFor } from '@testing-library/react-native';
+import { sendKeptStores } from '../../src/sync/kept-stores';
 import { snapshotRecords } from '../../src/sync/records';
 import {
   editExpense,
@@ -71,6 +72,7 @@ import {
 import {
   LUNCH,
   LUNCH_STAMP,
+  lastUnsent,
   lunchUnits,
   receiveOwn,
   refuseOwn,
@@ -227,6 +229,54 @@ async function withDinnerAt(store: Parameters<typeof chooseStore>[0]) {
   return setup;
 }
 
+/**
+ * The expense's row holds `store`, and the stamp `kept` for it or none, while its record
+ * stays as it is: what the app that did not sync stores left of a store chosen on this
+ * phone, written with SQL, since this app writes every store it saves into an event.
+ */
+async function heldOnlyHere(
+  id: string,
+  store: typeof STARBUCKS,
+  kept?: unknown,
+) {
+  await appDatabase().run(
+    'UPDATE expenses SET storeName = ?, storeAddress = ?, storeLatitude = ?, storeLongitude = ?, storeStamp = ? WHERE id = ?',
+    [
+      store.name,
+      store.address,
+      store.latitude,
+      store.longitude,
+      kept === undefined ? null : JSON.stringify(kept),
+      id,
+    ],
+  );
+}
+
+/** The store columns of the expense's row: its name, address and location. */
+async function storeColumnsOf(id: string) {
+  const [row] = await appDatabase().all(
+    'SELECT storeName AS name, storeAddress AS address, storeLatitude AS latitude, storeLongitude AS longitude FROM expenses WHERE id = ?',
+    [id],
+  );
+  return row;
+}
+
+const NO_STORE_COLUMNS = {
+  name: null,
+  address: null,
+  latitude: null,
+  longitude: null,
+};
+
+/** The time the expense was last changed (LEDGER-120.1). */
+async function lastChanged(id: string) {
+  const [row] = await appDatabase().all<{ changedAt: number }>(
+    'SELECT changedAt FROM expense_changes WHERE expenseId = ?',
+    [id],
+  );
+  return row?.changedAt;
+}
+
 test('[SYNC-390.2] [LEDGER-265.2] stores the store of an expense another phone added, and shows it on the details with its address, where its link opens Maps', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
@@ -365,6 +415,50 @@ test('[SYNC-390.2] [LEDGER-265.2] takes the store off the stored expense and its
   expect(storeRowValue()).toBe('None');
 });
 
+test('[SYNC-390.2] [SYNC-411.1] a received "no store" takes off at once a store the expense holds with no kept stamp while its record has no store unit, with the time it was last changed', async () => {
+  const { brisbane, dinner } = await withDinner();
+  await heldOnlyHere(dinner.id, STARBUCKS);
+  expect(await keptUnits(dinner.id)).not.toHaveProperty('store');
+
+  await receive(
+    brisbane,
+    changed('expense', dinner.id, at(T120), { store: null }),
+  );
+
+  expect(await refused()).toEqual([]);
+  expect((await keptUnits(dinner.id)).store).toEqual({
+    value: null,
+    stamp: at(T120),
+  });
+  expect(await storeColumnsOf(dinner.id)).toEqual(NO_STORE_COLUMNS);
+  await tapTab('Expenses');
+  await openDetails('Dinner');
+  expect(detailStore()).toBeNull();
+  expect(await lastChanged(dinner.id)).toBe(T120);
+});
+
+test('[SYNC-390.2] [SYNC-411.1] a received store replaces at once a store the expense holds with no kept stamp while its record has no store unit, its address and location too, with the time it was last changed', async () => {
+  const { brisbane, dinner } = await withDinner();
+  await heldOnlyHere(dinner.id, STARBUCKS);
+  expect(await keptUnits(dinner.id)).not.toHaveProperty('store');
+
+  await receive(
+    brisbane,
+    changed('expense', dinner.id, at(T120), { store: STALL }),
+  );
+
+  expect(await refused()).toEqual([]);
+  expect((await keptUnits(dinner.id)).store).toEqual({
+    value: STALL,
+    stamp: at(T120),
+  });
+  expect(await storeColumnsOf(dinner.id)).toEqual(STALL);
+  await tapTab('Expenses');
+  await openDetails('Dinner');
+  expect(detailStoreAsRead().name).toBe('Open Night market stall in Maps');
+  expect(await lastChanged(dinner.id)).toBe(T120);
+});
+
 test('[SYNC-390.2] shows a store another phone chose on details that are open, on the Store row of Edit Expense with its address, and among the stores used recently', async () => {
   const { brisbane, dinner } = await withDinner();
   await tapTab('Expenses');
@@ -485,6 +579,44 @@ test("[SYNC-390.2] [SYNC-351.1] puts back the store another phone chose when thi
   await refuseOwn(brisbane);
 
   expect(await storedStoreOf(dinner.id)).toEqual(STALL);
+});
+
+test("[SYNC-351.1] [SYNC-411.1] a store event that shares its stamp with this phone's save that changed the money leaves this phone's own money change when it is not applied: a later money that did not see it still marks the expense for review", async () => {
+  const { brisbane, dinner } = await withDinner();
+  await receiveOwn(brisbane);
+  // The app that did not sync stores saved a new amount and a store at once: it wrote the
+  // money's event and kept that event's stamp for the store.
+  await editExpense(dinner.id, { amount: '120.00' });
+  const save = await lastUnsent();
+  expect(save.content.stamp).toEqual(stamped(1));
+  await heldOnlyHere(dinner.id, STARBUCKS, stamped(1));
+  // The step of a sync after its download writes the store's event at that stamp.
+  await sendKeptStores(appDatabase(), brisbane, () => undefined);
+  const store = await lastUnsent();
+  expect(store.content).toEqual({
+    version: 1,
+    stamp: stamped(1),
+    type: 'expense',
+    id: dinner.id,
+    units: { store: { value: STARBUCKS } },
+  });
+
+  await refuseOwn(brisbane, store);
+
+  expect(await keptUnits(dinner.id)).not.toHaveProperty('store');
+  expect((await keptUnits(dinner.id)).money?.stamp).toEqual(stamped(1));
+  await receive(
+    brisbane,
+    changed(
+      'expense',
+      dinner.id,
+      at(T120),
+      { money: await moneyOf(9000) },
+      { money: stamped(0) },
+    ),
+  );
+
+  await expectToReview('Brisbane', ['Dinner']);
 });
 
 // SYNC-391.2: a split another phone gave an expense's money

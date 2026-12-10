@@ -3051,6 +3051,11 @@ WHILE 群組一個幣別不在垃圾桶裡的還款裡，有還的人或收的�
 - **WHEN** 有 Dinner，套用 Taylor 還 Casey 33.34 USD、Blake 還 Casey 33.34 USD 和那筆還款；打開 Balances
 - **THEN** 群組的畫面上你的淨額是「Settled up」；Balances 沒有「Everyone is settled up」，最後一列是那個 ID 的「Is Owed $50.00」
 
+#### Scenario: 兩個不是成員的 ID
+
+- **WHEN** Brisbane 的成員和前成員都結清了；套用一筆還款：5000 USD，付款的人是 `c0000000-0000-4000-8000-0000000000c9`，收款的人是 `D0000000-0000-4000-8000-0000000000d9`，Brisbane 沒有這兩個 ID 的成員或前成員；打開 Balances
+- **THEN** 前成員的後面依序是「D0000000-0000-4000-8000-0000000000d9」「Owes $50.00」和「c0000000-0000-4000-8000-0000000000c9」「Is Owed $50.00」，大寫的「D」排在小寫的「c」前面；沒有「Everyone is settled up」，群組的畫面上你的淨額是「Settled up」
+
 #### Scenario: 那筆還款在垃圾桶裡
 
 - **WHEN** 套用把那筆還款移到垃圾桶的事件

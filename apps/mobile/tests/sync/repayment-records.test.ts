@@ -235,6 +235,14 @@ describe('the unsent events a snapshot that replaces a read-only copy loses', ()
     expect(await unsent()).toHaveLength(3);
     expect(await countUnsentLost(database, trip)).toBe(2);
   });
+
+  test('are those of a repayment that is no longer stored, as when every phone refused its first event', async () => {
+    const id = await repay();
+    await edit(id, { date: '2026-10-29', ...money(6000) });
+    await database.run('DELETE FROM repayments WHERE id = ?', [id]);
+
+    expect(await countUnsentLost(database, trip)).toBe(2);
+  });
 });
 
 describe('a refused event of a repayment whose record lacked units', () => {

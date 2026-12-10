@@ -450,6 +450,26 @@ export async function pressDetailMap(on?: HostView) {
 }
 
 /**
+ * Presses the map on the details as a finger does: the touch goes to the map's own view,
+ * whose responder calls what the map itself was given. fireEvent.press would also find the
+ * onPress of the component around it, which the view may never call (as tap in
+ * sharing-invite-app).
+ */
+export async function tapDetailMap(on?: HostView) {
+  const view = detailMapOrThrow(on);
+  const touch = (registrationName: string) => ({
+    persist: () => {},
+    currentTarget: { measure: () => {} },
+    dispatchConfig: { registrationName },
+    nativeEvent: { timestamp: Date.now(), touches: [], changedTouches: [] },
+  });
+  expect(view.props.onStartShouldSetResponder?.()).toBe(true);
+  await fireEvent(view, 'responderGrant', touch('onResponderGrant'));
+  await fireEvent(view, 'responderRelease', touch('onResponderRelease'));
+  await settle();
+}
+
+/**
  * Presses `view` and waits until the app has handled the press as far as it goes without an
  * answer from the map, but not for the rest: `done` settles once the press's handler has
  * finished, which for a held search or card is only after the test answers it.
@@ -532,6 +552,15 @@ export function detailStoreLook(on?: HostView) {
     link: { faded: opacityOf(link) < 1, disabled: isDisabled(link) },
     map: shown && { faded: opacityOf(shown) < 1, disabled: isDisabled(shown) },
   };
+}
+
+/** Whether the text `shown` on the open details, or on `on`, is drawn faded, and whether it or a view it is in is disabled. */
+export function detailTextLook(shown: string, on: HostView = detailScreen()) {
+  const text = within(on).getByText(shown);
+  let disabled = false;
+  for (let node: HostView | null = text; node; node = node.parent)
+    disabled ||= isDisabled(node);
+  return { faded: opacityOf(text) < 1, disabled };
 }
 
 // The Maps app
@@ -647,6 +676,14 @@ export const androidStoreChoices = () =>
 export async function pressAndroidDone() {
   const sheet = sheetOrThrow(androidStoreSearch(), 'Store sheet');
   await fireEvent.press(within(sheet).getByRole('button', { name: 'Done' }));
+  await waitFor(() => expect(androidStoreSearch()).toBeUndefined());
+  await settle();
+}
+
+/** Presses the button named `name` in the Store sheet on Android, and waits for it to close. */
+export async function pressAndroidStoreChoice(name: string) {
+  const sheet = sheetOrThrow(androidStoreSearch(), 'Store sheet');
+  await fireEvent.press(within(sheet).getByRole('button', { name }));
   await waitFor(() => expect(androidStoreSearch()).toBeUndefined());
   await settle();
 }

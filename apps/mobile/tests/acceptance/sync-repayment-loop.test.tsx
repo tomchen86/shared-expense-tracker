@@ -41,6 +41,7 @@ import {
   eachTestGetsAPhone,
   groupId,
   inStampOrder,
+  members,
   setClock,
   unsent,
 } from './sync-app';
@@ -642,6 +643,48 @@ test('[SYNC-389.3] [SYNC-427.2] keeps a repayment with no record on the screen w
   expect(balanceLines('Brisbane')).toEqual(["You're owed: $26.66"]);
   // The amount is the other phone's: this phone made no change of its own to mark.
   await expectRepaymentsToReview('Brisbane', []);
+});
+
+test('[SYNC-389.3] [SYNC-427.2] has stored that merge before the upload is answered: the downloaded amount and its own date, with only the date and that it is not in the trash waiting', async () => {
+  const { id } = await storedWithNoRecord();
+  const brisbane = await groupId('Brisbane');
+  const ids = await members('Brisbane');
+  otherPhoneUploads(
+    brisbane,
+    repaymentEvent(id, otherStamp(LATER), {
+      money: await paid({ amountMinor: 6000 }),
+    }),
+  );
+  const before = apiEventIds(brisbane);
+  // The upload reaches the API and its answer never comes, so no download follows it.
+  holdAnswers('POST');
+
+  goOnline();
+  await syncs();
+  await waitFor(() =>
+    expect(apiEventIds(brisbane)).toHaveLength(before.length + 1),
+  );
+
+  expect(await waiting()).toEqual([
+    eventWith(id, { date: '2026-10-30', trashed: false }),
+  ]);
+  expect(await storedWithTrashIn('Brisbane')).toEqual([
+    expect.objectContaining({
+      id,
+      date: '2026-10-30',
+      amountMinor: 6000,
+      currency: 'USD',
+      payer: ids.Taylor,
+      receiver: ids.Casey,
+      trashed: false,
+    }),
+  ]);
+  await showGroup('Brisbane');
+  await waitFor(() => expect(linesIn(row())).toContain('$60.00'));
+  expect(balanceLines('Brisbane')).toEqual(["You're owed: $26.66"]);
+
+  await releaseAnswers();
+  await expectAllUploaded();
 });
 
 test('[SYNC-427.2] stores the repayments a build from before repayments synced had received, at the start of a sync: the complete one alone, with its row and in your net, and writes no event for it', async () => {
