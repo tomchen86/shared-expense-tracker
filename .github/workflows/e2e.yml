@@ -54,13 +54,13 @@ jobs:
         id: xcode
         run: echo "build=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_OUTPUT"
       # The native build changes only with these files and Xcode. While they stay the same, the
-      # app built for them gets this merge's JavaScript instead of a new build (ADR-0017).
+      # app built for them gets this merge's JavaScript instead of a new build (ADR-0017, ADR-0060).
       - name: Restore the native build
         id: cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.BUILT }}
-          key: ios-release-${{ steps.xcode.outputs.build }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json', 'patches/**', 'apps/mobile/package.json', 'apps/mobile/app.json', 'apps/mobile/assets/**', 'scripts/e2e-ios.sh') }}
+          key: ios-release-${{ steps.xcode.outputs.build }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json', 'patches/**', 'apps/mobile/package.json', 'apps/mobile/app.json', 'apps/mobile/assets/**', 'apps/mobile/modules/**', 'scripts/e2e-ios.sh') }}
       - name: Build the app
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
