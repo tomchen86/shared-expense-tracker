@@ -628,3 +628,33 @@ test.each<[string, unknown]>([
     status: 'refused',
   });
 });
+
+// Found by the review of PR 335: a list with an empty slot, and numbers compared as text
+
+test.each<[string, unknown]>([
+  [
+    'its people',
+    { way: 'item', participants: new Array(1), rows: [], rest: equally() },
+  ],
+  ['the people of a row', byItem([row(1, new Array(1))])],
+  ['the people who share the rest', byItem([], equally(new Array(1)))],
+])(
+  '[SYNC-381.1] refuses a split with an empty slot in %s for its structure: sent as JSON the slot is a null, which every receiver refuses',
+  (_name, value) => {
+    expectRefused(value);
+  },
+);
+
+test.each<[string, unknown, unknown]>([
+  ['a row of 1000 over a row of 900', byItem([row(900)]), byItem([row(1000)])],
+  [
+    '10 percent over 9 percent',
+    byItem([], byPercentage(9, 91, 0)),
+    byItem([], byPercentage(10, 90, 0)),
+  ],
+])(
+  '[SYNC-388.1] at one stamp amounts and percentages are compared as numbers, not as text: %s',
+  (_name, smaller, larger) => {
+    expect(tiedWinner(smaller, larger)).toEqual(larger);
+  },
+);

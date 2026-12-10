@@ -24,7 +24,7 @@ type HostView = ReturnType<typeof screenOf>;
 
 /** The line a card of an expense that needs review shows under its category (LEDGER-151.1). */
 export const MARK = 'Your change was replaced';
-/** What the mark's block on the details says under that line (LEDGER-152.3). */
+/** What the mark's block on the details says under that line (LEDGER-152.4). */
 export const MARK_TEXT =
   'This expense was changed on another phone before your change reached it. Choose which version to keep.';
 export const KEEP_CURRENT = 'Keep Current';

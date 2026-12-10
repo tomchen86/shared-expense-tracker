@@ -322,3 +322,40 @@ describe('SYNC-168.1', () => {
     expect(await toReview(a)).toEqual([]);
   });
 });
+
+test('[SYNC-168.1] [SYNC-391.2] marks the expense when the snapshot holds money that differs from the phone’s own change of it only by its split', async () => {
+  const setup = await twoPhones();
+  const { a, b } = setup;
+  await addExpense(a);
+  await sync(a);
+  await sync(b);
+  // Casey's phone gives the same shares a way of its own a minute later, and syncs.
+  setClock(b, NOW + MINUTE);
+  setApiTime(NOW + MINUTE);
+  await editExpense(b, 'Dinner', {
+    way: {
+      byItem: {
+        items: [{ name: 'Pizza', amountMinor: 10001 }],
+        leftOver: 'equally',
+      },
+    },
+  });
+  await sync(b);
+  // Taylor's phone, which has not synced since, had given them another way.
+  setClock(a, NOW);
+  await editExpense(a, 'Dinner', {
+    way: { byAmount: { amounts: [3334, 3334, 3333], leftOver: 'equally' } },
+  });
+  allAt(setup, NOW + MINUTE);
+  await sentSnapshot(b, a);
+  expect(await toReview(a)).toEqual([]);
+
+  expect(await takeSnapshot(a)).toEqual(IMPORTED);
+
+  expect(await toReview(a)).toEqual(['Dinner']);
+  const { current, yours } = await moneyOf(a, 'Dinner');
+  expect(yours).toMatchObject({
+    shares: current.shares,
+    split: { way: 'amount' },
+  });
+});

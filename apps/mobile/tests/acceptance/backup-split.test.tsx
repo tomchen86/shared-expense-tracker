@@ -131,7 +131,7 @@ const sharesOf = (data: ReturnType<typeof dataIn>, id: string) =>
     .sort((a, b) => a.position - b.position)
     .map((share) => share.amountMinor);
 
-test('[BACKUP-13.3] [LEDGER-287.3] keeps how an expense was split through an export and an import on a new phone', async () => {
+test('[BACKUP-13.3] [LEDGER-287.4] keeps how an expense was split through an export and an import on a new phone', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);
@@ -260,7 +260,7 @@ const addAmountLunch = (input: Partial<GroupExpenseInput> = {}) =>
     ...input,
   });
 
-test('[BACKUP-13.3] [LEDGER-287.3] keeps how expenses split By amount were split, each way to split what was left over, through an export and an import on a new phone', async () => {
+test('[BACKUP-13.3] [LEDGER-287.4] keeps how expenses split By amount were split, each way to split what was left over, through an export and an import on a new phone', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);
@@ -618,7 +618,7 @@ const addItemLunch = (input: Partial<GroupExpenseInput> = {}) =>
 
 const BY_ITEM = ['HOW IT WAS SPLIT', 'Split', 'By item'];
 
-test('[BACKUP-13.3] [LEDGER-287.3] keeps how an expense split By item was split, its items, who shares each and the way to split what was left over, through an export and an import on a new phone', async () => {
+test('[BACKUP-13.3] [LEDGER-287.4] keeps how an expense split By item was split, its items, who shares each and the way to split what was left over, through an export and an import on a new phone', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);

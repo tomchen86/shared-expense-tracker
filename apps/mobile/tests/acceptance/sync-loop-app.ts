@@ -17,6 +17,7 @@ import {
 } from '../../../api/tests/support/database';
 import { addMemberDevice } from '../../../api/tests/support/group-members';
 import type { Store } from '../../src/ledger/expenses';
+import type { AmountSplit, ItemSplit } from '../../src/ledger/split';
 import type { LocalIdentity } from '../../src/shell';
 import type { Database } from '../../src/storage';
 
@@ -1202,6 +1203,13 @@ export interface ExpenseDetails {
   group: string;
   /** The store the form changed the expense's to, or null when it took the store off; left out, the store stays as it is. */
   store?: Store | null;
+  /**
+   * The way the form splits the amount between the sharers, with what goes with it, as
+   * the form hands it to the save: a percentage for each sharer, in their order; By amount,
+   * each sharer's amount; or By item, the items. Members are named by their IDs. Left
+   * out, the form splits Equally.
+   */
+  way?: { percentages?: number[]; byAmount?: AmountSplit; byItem?: ItemSplit };
 }
 
 const DINNER: ExpenseDetails = {
@@ -1248,6 +1256,7 @@ async function saveDetails(
       groupId,
       payerId: ids[details.payer],
       participants: details.sharers.map((name) => ids[name]),
+      ...details.way,
     },
   );
 }
@@ -1533,8 +1542,8 @@ export interface Setup {
 }
 
 export interface SetupOptions {
-  /** Expenses Brisbane has before it becomes a shared ledger, by title. */
-  expenses?: string[];
+  /** Expenses Brisbane has before it becomes a shared ledger: by title, or with the details that differ from Dinner's. */
+  expenses?: (string | Partial<ExpenseDetails>)[];
   /** Whether Tokyo becomes a shared ledger too, with a key of its own in both phones. */
   tokyoShared?: boolean;
   /** Whether the phones get Brisbane's key of key epoch 1. */
@@ -1565,8 +1574,11 @@ export async function twoPhones(options: SetupOptions = {}): Promise<Setup> {
     await first.groups.addGroupMember(first.database, groupId, 'Blake');
   }
   const seeded: Phone = { ...first, identity, brisbane, tokyo };
-  for (const title of options.expenses ?? []) {
-    await addExpense(seeded, { title });
+  for (const expense of options.expenses ?? []) {
+    await addExpense(
+      seeded,
+      typeof expense === 'string' ? { title: expense } : expense,
+    );
   }
   await first.database.close();
 

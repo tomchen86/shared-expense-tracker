@@ -1160,8 +1160,8 @@ describe('SYNC-126.1', () => {
   });
 });
 
-describe('SYNC-127.2', () => {
-  test('[SYNC-127.2] a phone that has the ledger merges the snapshot, and keeps its unsent events', async () => {
+describe('SYNC-127.3', () => {
+  test('[SYNC-127.3] a phone that has the ledger merges the snapshot, and keeps its unsent events', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     await sync(a);
@@ -1215,7 +1215,7 @@ describe('SYNC-127.2', () => {
     ]);
   });
 
-  test('[SYNC-127.2] keeps a change of its own that is later than the snapshot’s', async () => {
+  test('[SYNC-127.3] keeps a change of its own that is later than the snapshot’s', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     await sync(a);
@@ -1238,7 +1238,7 @@ describe('SYNC-127.2', () => {
     expect(await ledgerOf(a)).toEqual(await ledgerOf(b));
   });
 
-  test('[SYNC-127.2] never takes the cursor back', async () => {
+  test('[SYNC-127.3] never takes the cursor back', async () => {
     const setup = await twoPhones();
     const { a, b } = setup;
     for (const title of ['One', 'Two', 'Three']) await addExpense(a, { title });
@@ -1260,7 +1260,7 @@ describe('SYNC-127.2', () => {
     expect(await downloads(b, from)).toEqual(['after=5']);
   });
 
-  test('[SYNC-127.2] leaves what the phone keeps to itself as it was', async () => {
+  test('[SYNC-127.3] leaves what the phone keeps to itself as it was', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b, B, key, brisbane } = setup;
     // An event Taylor's phone uploads under Casey's device ID: Casey's phone refuses it.

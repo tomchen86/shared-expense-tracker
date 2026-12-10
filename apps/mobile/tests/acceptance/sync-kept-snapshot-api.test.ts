@@ -30,7 +30,8 @@ import {
 // Runs in Node against the real API (sync-loop-app, sync-snapshot-app). A repayment, an
 // expense's store and the split in an expense's money (ADR-0058) are records and units of
 // the shared ledger like any other, so a snapshot carries them to a phone that was not
-// there when their events were relayed, though this app shows none of them yet.
+// there when their events were relayed. A split this app writes is the expense's way on
+// the phone that takes the snapshot in (SYNC-391.2).
 
 jest.mock(
   'expo-secure-store',
@@ -175,7 +176,7 @@ test("[SYNC-390.2] [SYNC-114.3] [SYNC-124.2] a snapshot holds an expense's store
   expect((await ledgerOf(c)).expenses).toEqual(expenses);
 });
 
-test("[SYNC-391.1] [SYNC-114.3] [SYNC-124.2] a snapshot holds the split in an expense's money, every row of it, a new phone stores it, and both phones hold the amount, payments and shares as before", async () => {
+test("[SYNC-391.2] [SYNC-114.3] [SYNC-124.2] a snapshot holds the split in an expense's money, every row of it, a new phone stores it, and both phones hold the amount, payments and shares as before", async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const { a, b, key } = setup;
   const ids = await memberIds(a);
@@ -330,7 +331,7 @@ test('[SYNC-125.4] on a new phone the stamp of the money counts when its last ch
   expect((await cardsOf(c)).map((card) => card.changedAt)).toEqual([LATER]);
 });
 
-test("[SYNC-390.2] [SYNC-127.2] [LEDGER-120.1] a snapshot that brings only a store gives the stored expense that store, and the time it was last edited is the store's stamp", async () => {
+test("[SYNC-390.2] [SYNC-127.3] [LEDGER-120.1] a snapshot that brings only a store gives the stored expense that store, and the time it was last edited is the store's stamp", async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const { a, b, key } = setup;
   const [dinner] = (await ledgerOf(a)).expenses;
@@ -360,7 +361,7 @@ test("[SYNC-390.2] [SYNC-127.2] [LEDGER-120.1] a snapshot that brings only a sto
   });
 });
 
-test('[SYNC-391.1] [SYNC-127.2] [LEDGER-120.1] a snapshot whose money differs from the stored one only by its split leaves the stored expense and the time it was last edited as they were', async () => {
+test('[SYNC-391.2] [SYNC-127.3] [SYNC-435.1] [LEDGER-120.1] a snapshot whose money differs from the stored one only by a split this app does not write leaves the stored expense and the time it was last edited as they were', async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const { a, b, key } = setup;
   const ids = await memberIds(a);
@@ -392,6 +393,127 @@ test('[SYNC-391.1] [SYNC-127.2] [LEDGER-120.1] a snapshot whose money differs fr
   );
 
   expect(kept).toEqual({ value: money, stamp });
+});
+
+/** The way the phone's Edit Expense opens the expense with (LEDGER-55.5). */
+const wayOn = async (phone: Phone, id: string) =>
+  (await phone.expenses.readExpenseToEdit(phone.database, id))?.split;
+
+/** Dinner's money and title as a new phone's snapshot holds them, each with its stamp. */
+async function heldOfDinner(setup: Setup) {
+  const [dinner] = (await ledgerOf(setup.a)).expenses;
+  const c = await newcomer(setup);
+  await sentSnapshot(setup.a, c);
+  const content = await contentFor(c, setup.key);
+  return {
+    dinner,
+    money: unitIn(content, dinner.id, 'money')!,
+    title: unitIn(content, dinner.id, 'title')!,
+  };
+}
+
+test('[SYNC-127.3] [SYNC-391.2] [LEDGER-120.1] a snapshot that gives a stored expense the items another phone wrote sets the time it was last edited to the stamp of its money, as applying the event does, and both phones open it By item', async () => {
+  const setup = await twoPhones({ expenses: ['Dinner'] });
+  const { a, b } = setup;
+  const ids = await memberIds(a);
+  const { dinner, money } = await heldOfDinner(setup);
+  const stamp = await stampOf(b, LATER);
+  const split = {
+    way: 'item',
+    participants: [ids.Blake, ids.Taylor, ids.Casey],
+    rows: [
+      { amountMinor: 4001, participants: [], name: 'Pizza' },
+      { amountMinor: 6000, participants: [], name: 'Drinks' },
+    ],
+    rest: { kind: 'equally', participants: [] },
+  };
+  // Casey's phone has Dinner and has not applied the event, which Taylor's phone has.
+  await uploadedLater(setup, {
+    version: 1,
+    stamp,
+    type: 'expense',
+    id: dinner.id,
+    units: {
+      money: {
+        value: { ...(money.value as object), split },
+        base: money.stamp,
+      },
+    },
+  });
+  await sentSnapshot(a, b);
+  expect((await cardsOf(b)).map((card) => card.changedAt)).toEqual([T]);
+
+  expect(await takeSnapshot(b)).toEqual(IMPORTED);
+
+  for (const phone of [a, b]) {
+    expect((await cardsOf(phone)).map((card) => card.changedAt)).toEqual([
+      LATER,
+    ]);
+    expect(await wayOn(phone, dinner.id)).toMatchObject({
+      way: 'item',
+      byItem: {
+        items: [
+          { name: 'Pizza', amountMinor: 4001 },
+          { name: 'Drinks', amountMinor: 6000 },
+        ],
+      },
+    });
+  }
+});
+
+test("[SYNC-127.3] [LEDGER-120.1] a phone that takes a snapshot in holds the same time of last edit as the phone that applied the events: that of a change of the title, not that of a later change of the money's split to one this app does not write", async () => {
+  const setup = await twoPhones({ expenses: ['Dinner'] });
+  const { a, b, key } = setup;
+  const ids = await memberIds(a);
+  const { dinner, money, title } = await heldOfDinner(setup);
+  const titled = await stampOf(b, LATER);
+  const split = await stampOf(b, LATER + MINUTE);
+  setApiTime(LATER + MINUTE);
+  setClock(a, LATER + MINUTE);
+  setClock(b, LATER + MINUTE);
+  await uploadAs(b, key, [
+    {
+      version: 1,
+      stamp: titled,
+      type: 'expense',
+      id: dinner.id,
+      units: { title: { value: 'Supper', base: title.stamp } },
+    },
+    {
+      version: 1,
+      stamp: split,
+      type: 'expense',
+      id: dinner.id,
+      units: {
+        money: {
+          value: {
+            ...(money.value as object),
+            split: {
+              way: 'equally',
+              participants: [ids.Blake, ids.Taylor, ids.Casey],
+              rows: [],
+              rest: { kind: 'equally', participants: [] },
+            },
+          },
+          base: money.stamp,
+        },
+      },
+    },
+  ]);
+  await sync(a);
+  expect(await refusals(a)).toEqual([]);
+  await sentSnapshot(a, b);
+
+  expect(await takeSnapshot(b)).toEqual(IMPORTED);
+
+  for (const phone of [a, b]) {
+    expect((await ledgerOf(phone)).expenses.map((each) => each.title)).toEqual([
+      'Supper',
+    ]);
+    expect((await cardsOf(phone)).map((card) => card.changedAt)).toEqual([
+      LATER,
+    ]);
+  }
 });
 
 // SYNC-389.2 with SYNC-128.3: a repayment whose ID another shared ledger of the phone holds

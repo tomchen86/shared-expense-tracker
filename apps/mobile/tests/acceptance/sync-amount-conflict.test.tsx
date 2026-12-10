@@ -248,7 +248,7 @@ async function choose(name: string, title = 'Dinner') {
 
 // Saving a change made on a form that was open while events were applied
 
-test('[SYNC-23.4] [LEDGER-56.7] writes only the unit changed on the form, and leaves what another phone changed while the form was open', async () => {
+test('[SYNC-23.5] [LEDGER-56.8] writes only the unit changed on the form, and leaves what another phone changed while the form was open', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -287,7 +287,7 @@ test('[SYNC-23.4] [LEDGER-56.7] writes only the unit changed on the form, and le
   });
 });
 
-test('[SYNC-23.4] bases a unit changed on the form on the stamp it had when the form opened, though another phone changed it meanwhile', async () => {
+test('[SYNC-23.5] bases a unit changed on the form on the stamp it had when the form opened, though another phone changed it meanwhile', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -354,7 +354,7 @@ async function sharedWhileTheFormIsOpen(
   return { dinner, theirs };
 }
 
-test('[SYNC-23.4] writes only the unit changed on a form that opened before the group became a shared ledger, with no base, and leaves what another phone changed since', async () => {
+test('[SYNC-23.5] writes only the unit changed on a form that opened before the group became a shared ledger, with no base, and leaves what another phone changed since', async () => {
   const { dinner, theirs } = await sharedWhileTheFormIsOpen((money) => ({
     note: 'Window seat',
     money,
@@ -381,7 +381,7 @@ test('[SYNC-23.4] writes only the unit changed on a form that opened before the 
   });
 });
 
-test('[SYNC-23.4] writes the amount changed on a form that opened before the group became a shared ledger with no base, so the phone that changed it meanwhile is told', async () => {
+test('[SYNC-23.5] writes the amount changed on a form that opened before the group became a shared ledger with no base, so the phone that changed it meanwhile is told', async () => {
   const { dinner, theirs } = await sharedWhileTheFormIsOpen((money) => ({
     title: 'Brunch',
     money,
@@ -414,7 +414,7 @@ test('[SYNC-23.4] writes the amount changed on a form that opened before the gro
   ).toBe(true);
 });
 
-test('[SYNC-23.4] saves a change of the title though another phone deleted the category of the expense while the form was open', async () => {
+test('[SYNC-23.5] saves a change of the title though another phone deleted the category of the expense while the form was open', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addCategory('Gym', brisbane);
@@ -465,7 +465,7 @@ async function yenWhileTheFormIsOpen() {
   return { dinner, theirs };
 }
 
-test('[SYNC-23.4] [LEDGER-56.7] saves an amount changed on the form in the currency the form shows, though another phone changed the currency while it was open', async () => {
+test('[SYNC-23.5] [LEDGER-56.8] saves an amount changed on the form in the currency the form shows, though another phone changed the currency while it was open', async () => {
   const { dinner } = await yenWhileTheFormIsOpen();
   expect(formCurrency()).toBe('USD');
 
@@ -488,7 +488,7 @@ test('[SYNC-23.4] [LEDGER-56.7] saves an amount changed on the form in the curre
   expect(await expenseTitled('Dinner')).toMatchObject(stored(yours));
 });
 
-test('[SYNC-23.4] [LEDGER-56.7] leaves the amount in the currency another phone gave it when the form changed only the title', async () => {
+test('[SYNC-23.5] [LEDGER-56.8] leaves the amount in the currency another phone gave it when the form changed only the title', async () => {
   const { dinner, theirs } = await yenWhileTheFormIsOpen();
 
   const events = await eventsOf(async () => {
@@ -509,7 +509,7 @@ test('[SYNC-23.4] [LEDGER-56.7] leaves the amount in the currency another phone 
   expect(await expenseTitled('Supper')).toMatchObject(stored(theirs));
 });
 
-test('[LEDGER-55.5] [LEDGER-56.7] [SYNC-23.4] takes a stored payment of 0 for no payer, and writes only the title when only the title changes', async () => {
+test('[LEDGER-55.5] [LEDGER-56.8] [SYNC-23.5] takes a stored payment of 0 for no payer, and writes only the title when only the title changes', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');
@@ -574,7 +574,7 @@ test('[LEDGER-55.5] leaves the payer fields empty when the stored payments are t
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-56.7] [SYNC-23.4] writes the payments without a stored one of 0 once the amount group changes, in the event and on this phone alike', async () => {
+test('[LEDGER-56.8] [SYNC-23.5] writes the payments without a stored one of 0 once the amount group changes, in the event and on this phone alike', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');
@@ -629,7 +629,7 @@ test('[LEDGER-56.7] [SYNC-23.4] writes the payments without a stored one of 0 on
   expect(await expenseTitled('Supper')).toMatchObject(stored(yours));
 });
 
-test('[LEDGER-60.5] [LEDGER-55.5] [LEDGER-56.7] leaves the amount and the split open, and saves a changed amount, when the only former member in the expense has a stored payment of 0', async () => {
+test('[LEDGER-60.5] [LEDGER-55.5] [LEDGER-56.8] leaves the amount and the split open, and saves a changed amount, when the only former member in the expense has a stored payment of 0', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');
@@ -678,7 +678,7 @@ test('[LEDGER-60.5] [LEDGER-55.5] [LEDGER-56.7] leaves the amount and the split 
   expect(await expenseTitled('Dinner')).toMatchObject(stored(yours));
 });
 
-test('[SYNC-23.4] writes only the title of an expense with a former member, whose amount is locked, though another phone changed the amount while the form was open', async () => {
+test('[SYNC-23.5] writes only the title of an expense with a former member, whose amount is locked, though another phone changed the amount while the form was open', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -1449,7 +1449,7 @@ test('[LEDGER-151.1] still shows the mark after a restart', async () => {
 
 // The mark's block on the details
 
-test('[LEDGER-152.3] lists the current amount group and yours above the title of the details, with Keep Current and Use Mine', async () => {
+test('[LEDGER-152.4] lists the current amount group and yours above the title of the details, with Keep Current and Use Mine', async () => {
   await overridden();
   await tapTab('Expenses');
   await waitFor(() => expect(linesIn(card('Dinner'))).toContain(MARK));
@@ -1478,7 +1478,7 @@ test('[LEDGER-152.3] lists the current amount group and yours above the title of
   }
 });
 
-test('[LEDGER-152.3] names who paid and who shares each amount group when the amounts are the same', async () => {
+test('[LEDGER-152.4] names who paid and who shares each amount group when the amounts are the same', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -1501,7 +1501,7 @@ test('[LEDGER-152.3] names who paid and who shares each amount group when the am
   });
 });
 
-test('[LEDGER-152.3] writes what each payer paid after their name once two people pay, so amount groups that differ only in that can be told apart', async () => {
+test('[LEDGER-152.4] writes what each payer paid after their name once two people pay, so amount groups that differ only in that can be told apart', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');
@@ -1533,7 +1533,7 @@ test('[LEDGER-152.3] writes what each payer paid after their name once two peopl
   });
 });
 
-test('[LEDGER-152.3] shows each amount in the currency of its own amount group', async () => {
+test('[LEDGER-152.4] shows each amount in the currency of its own amount group', async () => {
   const { brisbane, dinner } = await withYourChange();
 
   await receive(
@@ -1549,7 +1549,7 @@ test('[LEDGER-152.3] shows each amount in the currency of its own amount group',
   });
 });
 
-test('[LEDGER-152.3] names each person as they are called now: a renamed member by the new name, a former member by the stored one', async () => {
+test('[LEDGER-152.4] names each person as they are called now: a renamed member by the new name, a former member by the stored one', async () => {
   await overridden();
 
   await renameInGroup('Brisbane', 'Casey', 'Cass');
@@ -1562,7 +1562,7 @@ test('[LEDGER-152.3] names each person as they are called now: a renamed member 
   });
 });
 
-test('[LEDGER-152.3] shows the block on details that are open when the expense is overridden', async () => {
+test('[LEDGER-152.4] shows the block on details that are open when the expense is overridden', async () => {
   const { brisbane, dinner } = await withYourChange();
   await openDetails('Dinner');
   expect(detailLines()).not.toContain(MARK);
@@ -1577,7 +1577,7 @@ test('[LEDGER-152.3] shows the block on details that are open when the expense i
   expect(detailLines()).toContain('$90.00');
 });
 
-test('[LEDGER-152.3] shows no block on the details of an expense that does not need review, nor on the read-only details in Deleted Expenses', async () => {
+test('[LEDGER-152.4] shows no block on the details of an expense that does not need review, nor on the read-only details in Deleted Expenses', async () => {
   await overridden();
   await addGroupExpense({
     group: 'Brisbane',

@@ -187,7 +187,7 @@ const storeAlone = async (
 });
 
 describe('LEDGER-265.2', () => {
-  test('[LEDGER-265.2] [SYNC-22.2] [SYNC-390.2] the store one phone chooses for a new expense reaches the other phone whole, and so do another store and its removal', async () => {
+  test('[LEDGER-265.2] [SYNC-22.3] [SYNC-390.2] the store one phone chooses for a new expense reaches the other phone whole, and so do another store and its removal', async () => {
     const { a, b } = await twoPhones();
     await addExpense(a, { title: 'Dinner', store: STARBUCKS });
 
@@ -612,7 +612,7 @@ describe('SYNC-411.1', () => {
   // The expenses' IDs are random: each case picks the expense by where its ID sorts, so
   // one case meets the too-large store first and the other meets it last.
   test.each([['first'], ['last']])(
-    "[SYNC-411.1] [SYNC-27.1] leaves a store whose event would be too large on this phone, sync after sync, and still writes the other's, when the expense with the too-large store sorts %s by ID",
+    "[SYNC-411.1] [SYNC-27.2] leaves a store whose event would be too large on this phone, sync after sync, and still writes the other's, when the expense with the too-large store sorts %s by ID",
     async (where) => {
       const setup = await twoPhones({ expenses: ['Dinner', 'Lunch'] });
       const { a, b } = setup;
@@ -647,7 +647,7 @@ describe('SYNC-411.1', () => {
     },
   );
 
-  test("[SYNC-411.1] [SYNC-27.1] a too-large store with a kept stamp stays through another phone's earlier store, and gives way to a later one", async () => {
+  test("[SYNC-411.1] [SYNC-27.2] a too-large store with a kept stamp stays through another phone's earlier store, and gives way to a later one", async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     const huge: Store = { ...STALL, name: 'a'.repeat(70_000) };
@@ -829,7 +829,7 @@ describe('SYNC-411.1', () => {
     expect(await storeOn(a, 'Dinner')).toEqual(STARBUCKS);
   });
 
-  test('[SYNC-411.1] [SYNC-22.2] writes nothing more for a store that a save put into an event', async () => {
+  test('[SYNC-411.1] [SYNC-22.3] writes nothing more for a store that a save put into an event', async () => {
     const setup = await twoPhones();
     const { a, b } = setup;
     await addExpense(a, { title: 'Dinner', store: STARBUCKS });

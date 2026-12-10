@@ -1329,7 +1329,7 @@ test('[LEDGER-55.5] opens an expense whose items left nothing over with no Left 
 
 // Save
 
-test('[LEDGER-56.7] [LEDGER-287.3] changes an expense split evenly to By item', async () => {
+test('[LEDGER-56.8] [LEDGER-287.4] changes an expense split evenly to By item', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   await addGroupExpense({
@@ -1358,7 +1358,7 @@ test('[LEDGER-56.7] [LEDGER-287.3] changes an expense split evenly to By item', 
   expect(leftOver()).toBe('Left over $80.00, Shared equally');
 });
 
-test('[LEDGER-56.7] works the shares of an expense split By item out again when only its amount changes, with the stored items', async () => {
+test('[LEDGER-56.8] works the shares of an expense split By item out again when only its amount changes, with the stored items', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addItemDinner({
@@ -1388,7 +1388,7 @@ test('[LEDGER-56.7] works the shares of an expense split By item out again when 
 
 // What the phone keeps of the way
 
-test('[LEDGER-287.3] keeps the items, who shares each and the way left over is split when the app starts again', async () => {
+test('[LEDGER-287.4] keeps the items, who shares each and the way left over is split when the app starts again', async () => {
   const app = await startWithGroups(BRISBANE);
   const dinner = await addItemDinner({ leftOver: 'In proportion' });
 
@@ -1398,7 +1398,7 @@ test('[LEDGER-287.3] keeps the items, who shares each and the way left over is s
   expectWineAndAnother();
 });
 
-test('[LEDGER-287.3] keeps no item that has neither a name nor an amount', async () => {
+test('[LEDGER-287.4] keeps no item that has neither a name nor an amount', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addItemDinner({ items: [{}, { amount: '20' }, {}] });
 
@@ -1407,7 +1407,7 @@ test('[LEDGER-287.3] keeps no item that has neither a name nor an amount', async
   expect(itemTexts()).toEqual([['', '20.00']]);
 });
 
-test('[LEDGER-287.3] keeps an item that has a name and no amount, and none that has an amount of 0 and no name', async () => {
+test('[LEDGER-287.4] keeps an item that has a name and no amount, and none that has an amount of 0 and no name', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addItemDinner({
     items: [{ name: 'Bread' }, { amount: '0' }],
@@ -1418,7 +1418,7 @@ test('[LEDGER-287.3] keeps an item that has a name and no amount, and none that 
   expect(itemTexts()).toEqual([['Bread', '']]);
 });
 
-test('[LEDGER-287.3] keeps none of the items of an expense saved as Equally', async () => {
+test('[LEDGER-287.4] keeps none of the items of an expense saved as Equally', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await fillGroupExpense({
@@ -1439,7 +1439,7 @@ test('[LEDGER-287.3] keeps none of the items of an expense saved as Equally', as
   expect(itemCount()).toBe(0);
 });
 
-test('[LEDGER-287.3] keeps nothing of how left over was to be split when the items leave nothing over', async () => {
+test('[LEDGER-287.4] keeps nothing of how left over was to be split when the items leave nothing over', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await fillGroupExpense({
