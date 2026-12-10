@@ -2832,7 +2832,7 @@ IF 要寫的事件的大小超過 65,536 bytes（SYNC-27.1），THEN the mobile 
 #### Scenario: 只有店家的事件換時間戳記
 
 - **WHEN** API 的時間是 T+330000、這支手機的時鐘是 T+600000 時，那個 app 把 Dinner 的標題改成 Supper、選了店家 Starbucks，寫下標題的事件 `T+600000/0/phone-a`，留著的時間戳記和它相同，同步時照常上傳了標題的事件；之後這支手機的時鐘是 T+180000 時同步 Brisbane，接著把標題改成「Late supper」，再同步，Casey 的手機再同步
-- **THEN** 只有店家的事件換了時間戳記，換成 `T+600001/0/phone-a`：標題這個單位仍記著 `T+600000/0/phone-a`，它是留下的時間戳記；Late supper 的事件的時間戳記是 `T+600001/1/phone-a`；Casey 的手機存著的是 Late supper、店家 Starbucks
+- **THEN** 只有店家的事件換了時間戳記，換成 `T+600001/0/phone-a`：標題這個單位仍記著 `T+600000/0/phone-a`，它是留下的時間戳記；Late supper 的事件寫下時的時間戳記是 `T+600001/1/phone-a`，上傳之前照 SYNC-85.1 換成 `T+600002/0/phone-a`；Casey 的手機存著的是 Late supper、店家 Starbucks
 
 #### Scenario: 下載沒有做完的同步
 
