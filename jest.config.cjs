@@ -99,7 +99,7 @@ module.exports = {
     './apps/mobile/src/sync/notices.ts': { branches: 100 },
     './apps/mobile/src/sync/transport.ts': { branches: 100 },
     './apps/mobile/src/sync/migrations.ts': { branches: 100 },
-    './apps/mobile/src/sync/stamps.ts': { branches: 96.77 },
+    './apps/mobile/src/sync/stamps.ts': { branches: 96.96 },
     // Stores the app before #314 left unsent (SYNC-411.1). No acceptance test loses the ledger
     // mid-sync, leaves an expense with no record, or keeps an earlier stamp for the store the
     // record already holds.
