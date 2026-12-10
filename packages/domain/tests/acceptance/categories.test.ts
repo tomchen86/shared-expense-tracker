@@ -435,32 +435,41 @@ test('[CATEGORIES-62.2] matches no alias that is only part of a word or a number
   ]);
 });
 
-test('[CATEGORIES-62.2] matches 滴滴 and 亞馬遜 only where no Han character comes right before or after them', () => {
-  // Every other Chinese alias still matches anywhere, so 星巴克 matches between Han characters.
+test('[CATEGORIES-62.2] matches 滴滴 and 亞馬遜 anywhere in a title, but not inside 點點滴滴, 滴滴答答, 亞馬遜雨林 or 亞馬遜河', () => {
   expect(
     answers([
       '滴滴',
       '滴滴 去機場',
+      '滴滴打車',
+      '叫滴滴',
+      '搭滴滴',
+      '滴滴回家',
       '亞馬遜',
       '亞馬遜Prime',
+      '亞馬遜訂單',
+      '日本亞馬遜',
+      '在亞馬遜買書',
       '點點滴滴',
       '滴滴答答',
-      '搭滴滴',
       '亞馬遜雨林',
-      '在亞馬遜買書',
-      '早上的星巴克咖啡',
+      '亞馬遜河',
     ]),
   ).toEqual([
     ['滴滴', 'Transportation'],
     ['滴滴 去機場', 'Transportation'],
+    ['滴滴打車', 'Transportation'],
+    ['叫滴滴', 'Transportation'],
+    ['搭滴滴', 'Transportation'],
+    ['滴滴回家', 'Transportation'],
     ['亞馬遜', 'Shopping'],
     ['亞馬遜Prime', 'Shopping'],
+    ['亞馬遜訂單', 'Shopping'],
+    ['日本亞馬遜', 'Shopping'],
+    ['在亞馬遜買書', 'Shopping'],
     ['點點滴滴', undefined],
     ['滴滴答答', undefined],
-    ['搭滴滴', undefined],
     ['亞馬遜雨林', undefined],
-    ['在亞馬遜買書', undefined],
-    ['早上的星巴克咖啡', 'Food & Dining'],
+    ['亞馬遜河', undefined],
   ]);
 });
 
@@ -473,6 +482,8 @@ test('[CATEGORIES-62.2] matches no 7-11 joined to a number by a hyphen, as in a 
       '７－１１－２０２６',
       '7-11 2026',
       '7-11-ATM',
+      'ATM-7-11',
+      '2026-7-11 7-11',
     ]),
   ).toEqual([
     ['7-11-2026', undefined],
@@ -481,6 +492,8 @@ test('[CATEGORIES-62.2] matches no 7-11 joined to a number by a hyphen, as in a 
     ['７－１１－２０２６', undefined],
     ['7-11 2026', 'Food & Dining'],
     ['7-11-ATM', 'Food & Dining'],
+    ['ATM-7-11', 'Food & Dining'],
+    ['2026-7-11 7-11', 'Food & Dining'],
   ]);
 });
 

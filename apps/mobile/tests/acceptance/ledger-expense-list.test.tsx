@@ -1269,14 +1269,17 @@ test.each([
     [
       ['Coffee shop', '☕️'],
       ['Pet food', '🍽️'],
+      ['Car rental', '🚗'],
+      ['School lunch', '🍽️'],
       ['Misc', '🏷️'],
     ],
   ],
   [
-    'a keyword of one Chinese character only when no other keyword matches, then by the first row',
+    'a Chinese keyword of one Han character only when no English keyword and no longer Chinese keyword matches, then by the first row',
     [
       ['健身房', '🏃'],
       ['飯店', '✈️'],
+      ['School 餐費', '📚'],
       ['午飯', '🍽️'],
       ['書房', '🏠'],
     ],
@@ -1287,6 +1290,8 @@ test.each([
       ['大家', '🏷️'],
       ['國家公園', '🏷️'],
       ['搬家', '🏷️'],
+      ['全家', '🏷️'],
+      ['大家 家用', '🏠'],
       ['家', '🏠'],
       ['家用', '🏠'],
       ['My 家', '🏠'],
