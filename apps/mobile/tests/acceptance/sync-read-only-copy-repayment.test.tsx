@@ -20,7 +20,11 @@ import {
   openBalances,
   showGroup,
 } from './group-balances-app';
-import { archiveGroup } from './ledger-group-expense-app';
+import {
+  addGroupExpense,
+  archiveGroup,
+  groupLines,
+} from './ledger-group-expense-app';
 import {
   ARCHIVED_GROUP,
   EDIT_READ_ONLY_COPY,
@@ -33,6 +37,7 @@ import {
   isRepaymentFormOpen,
   openDeletedRepayment,
   openRepayment,
+  orderOf,
   pressInRepayment,
   pressRestoreRepayment,
   pushEditRepayment,
@@ -278,6 +283,42 @@ test('[GROUPS-180.1] deletes the repayments of a read-only copy with the copy, a
   await waitFor(() => expect(isOpen('Brisbane')).toBe(false));
   expect(await listRepayments(appDatabase(), brisbane)).toEqual([]);
   expect(await listRepayments(appDatabase())).toEqual(tokyo);
+});
+
+test("[LEDGER-350.3] keeps another group's repayment after the nearest of that group's expenses saved before it, once Delete Copy deletes the copy's expense it was saved right after", async () => {
+  await startSynced(GROUPS);
+  const spend = (group: string, title: string) =>
+    addGroupExpense({
+      group,
+      title,
+      payer: 'Casey',
+      sharers: ['Taylor (You)', 'Casey'],
+    });
+  await spend('Tokyo', 'Dinner');
+  await spend('Tokyo', 'Lunch');
+  // Brisbane's expense, the last one saved before Tokyo's repayment.
+  await spend('Brisbane', 'Coffee');
+  await taylorRepaysCaseyIn('Tokyo');
+  await spend('Tokyo', 'Taxi');
+  await showGroup('Tokyo');
+  const order = () => orderOf(groupLines('Tokyo'), ['Dinner', 'Lunch', 'Taxi']);
+  await waitFor(() =>
+    expect(order()).toEqual(['Taxi', 'You paid Casey', 'Lunch', 'Dinner']),
+  );
+  await goBackFrom('Tokyo');
+  await copyIsOpen();
+
+  await fireEvent.press(contentButton('Brisbane', 'Delete Copy'));
+  await settle();
+  await pressAlertButton('Delete');
+
+  await waitFor(() => expect(isOpen('Brisbane')).toBe(false));
+  await showGroup('Tokyo');
+  // Not below every expense, as a repayment that follows none is, and not right above
+  // Dinner, the earliest of Tokyo's two that were saved before Coffee.
+  await waitFor(() =>
+    expect(order()).toEqual(['Taxi', 'You paid Casey', 'Lunch', 'Dinner']),
+  );
 });
 
 // A repayment of a read-only copy can only be looked at
