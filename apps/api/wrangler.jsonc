@@ -41,8 +41,12 @@
   // Each also has its own IP_HASH_KEY, which the owner sets on the Worker with
   // `wrangler secret put IP_HASH_KEY --env <environment>`: a deploy fails, and says so,
   // while its Worker has none.
+  // Each Worker's requests run next to its own Neon database, rather than next to the
+  // phone, because a request makes its database round trips one after another; a database
+  // that moves takes its hint along (ADR-0062). The cron and the rooms are not placed.
   "env": {
     "staging": {
+      "placement": { "region": "aws:ap-southeast-1" },
       "triggers": { "crons": ["10 17 * * *"] },
       "vars": {
         "APP_LINKS": {
@@ -66,6 +70,7 @@
       "secrets": { "required": ["IP_HASH_KEY"] },
     },
     "production": {
+      "placement": { "region": "aws:ap-southeast-1" },
       "triggers": { "crons": ["40 17 * * *"] },
       "vars": {
         "APP_LINKS": {
