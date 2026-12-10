@@ -759,10 +759,11 @@ export function isSyncUnitValue(
 
 /**
  * The IDs that the value of a record's unit holds, each of which is to be one that
- * `isSyncId` allows (SYNC-451.1): none for a kind or a unit that holds no ID.
+ * `isSyncId` allows (SYNC-451.1): none for a kind or a unit that holds no ID, nor for a
+ * `type` that is no kind.
  */
 export function syncUnitIds(
-  type: string,
+  type: unknown,
   name: string,
   value: unknown,
 ): unknown[] {
