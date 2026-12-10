@@ -380,6 +380,16 @@ test.each([
     ],
   ],
   [
+    'the longest alias, a Han character counted as two characters',
+    [
+      ['麥當勞 Uber', 'Food & Dining'],
+      ['Uber 麥當勞', 'Food & Dining'],
+      ['宜家 Uber', 'Shopping'],
+      ['Uber 宜家', 'Transportation'],
+      ['麥當勞 Spotify', 'Entertainment'],
+    ],
+  ],
+  [
     'the alias that comes first in the title when the longest are of one length',
     [
       ['Uber Zara', 'Transportation'],
@@ -388,13 +398,13 @@ test.each([
     ],
   ],
 ] as [string, [string, string][]][])(
-  '[CATEGORIES-62.1] matches %s',
+  '[CATEGORIES-62.2] matches %s',
   (_rule, expected) => {
     expect(answers(expected.map(([title]) => title))).toEqual(expected);
   },
 );
 
-test('[CATEGORIES-62.1] matches no alias that is only part of a word or a number', () => {
+test('[CATEGORIES-62.2] matches no alias that is only part of a word or a number', () => {
   // Uber and Netflix match, so a list that matched nothing would fail here.
   expect(
     answers([
@@ -425,7 +435,69 @@ test('[CATEGORIES-62.1] matches no alias that is only part of a word or a number
   ]);
 });
 
-test('[CATEGORIES-62.1] answers nothing for an empty title, spaces, or a title that names no merchant', () => {
+test('[CATEGORIES-62.2] matches 滴滴 and 亞馬遜 anywhere in a title, but not inside 點點滴滴, 滴滴答答, 亞馬遜雨林 or 亞馬遜河', () => {
+  expect(
+    answers([
+      '滴滴',
+      '滴滴 去機場',
+      '滴滴打車',
+      '叫滴滴',
+      '搭滴滴',
+      '滴滴回家',
+      '亞馬遜',
+      '亞馬遜Prime',
+      '亞馬遜訂單',
+      '日本亞馬遜',
+      '在亞馬遜買書',
+      '點點滴滴',
+      '滴滴答答',
+      '亞馬遜雨林',
+      '亞馬遜河',
+    ]),
+  ).toEqual([
+    ['滴滴', 'Transportation'],
+    ['滴滴 去機場', 'Transportation'],
+    ['滴滴打車', 'Transportation'],
+    ['叫滴滴', 'Transportation'],
+    ['搭滴滴', 'Transportation'],
+    ['滴滴回家', 'Transportation'],
+    ['亞馬遜', 'Shopping'],
+    ['亞馬遜Prime', 'Shopping'],
+    ['亞馬遜訂單', 'Shopping'],
+    ['日本亞馬遜', 'Shopping'],
+    ['在亞馬遜買書', 'Shopping'],
+    ['點點滴滴', undefined],
+    ['滴滴答答', undefined],
+    ['亞馬遜雨林', undefined],
+    ['亞馬遜河', undefined],
+  ]);
+});
+
+test('[CATEGORIES-62.2] matches no 7-11 joined to a number by a hyphen, as in a date', () => {
+  expect(
+    answers([
+      '7-11-2026',
+      '2026-7-11',
+      '2026-07-11',
+      '７－１１－２０２６',
+      '7-11 2026',
+      '7-11-ATM',
+      'ATM-7-11',
+      '2026-7-11 7-11',
+    ]),
+  ).toEqual([
+    ['7-11-2026', undefined],
+    ['2026-7-11', undefined],
+    ['2026-07-11', undefined],
+    ['７－１１－２０２６', undefined],
+    ['7-11 2026', 'Food & Dining'],
+    ['7-11-ATM', 'Food & Dining'],
+    ['ATM-7-11', 'Food & Dining'],
+    ['2026-7-11 7-11', 'Food & Dining'],
+  ]);
+});
+
+test('[CATEGORIES-62.2] answers nothing for an empty title, spaces, or a title that names no merchant', () => {
   expect(merchantCategory('Burger King')).toBe('Food & Dining');
   expect(answers(['', '   ', 'Coffee run', 'Booking', 'Burger'])).toEqual([
     ['', undefined],
