@@ -33,7 +33,7 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 | Settings 根畫面 | Settings 的首頁 | 26.5 | `sim26-settings__settings-root.png` |
 | Manage Categories（調整順序） | Settings › General › Language & Region | 26.5 | `sim26-reorder-list-and-value-rows__settings-language-region.png` |
 | New Expense、Edit Expense、New Repayment、Edit Repayment | Calendar 的 New Event | 26.5、27.2.1 | `sim26-new-expense-form__calendar-new-event.png`、`sim26-new-expense-form__calendar-new-event-keyboard.png`、`ios27-new-expense-form__calendar-new-event-dark.jpg` |
-| New Expense、Edit Expense 的分攤那一區：Split 那一列、每位分攤的人的百分比欄位、By amount 時每位的分攤的金額欄位、By item 時的品項和「Add Item」、Left over 那一列和它下面的 Between 或 Left over 的百分比欄位、表單最下面的 RESULT 區塊（LEDGER-282.3、LEDGER-283.2、LEDGER-291.1 到 LEDGER-295.1、LEDGER-300.1 到 LEDGER-303.1、LEDGER-286.3） | Split、Left over、Between 和每個品項的 For 都是 `MenuField`，和表單的其他清單一樣。百分比欄位、分攤的金額欄位和 Left over 的百分比欄位照同一張表單上付款人的金額欄位畫，RESULT 的標題和列照支出明細的區塊畫。一個品項是一列：左邊是紅色的減號按鈕（Remove item）和名稱欄位，右邊是靠右的金額欄位，字很大時金額欄位換到下一行，下面是 For 那一列；「Add Item」是一列藍色文字按鈕。都未定：沒有在原廠 app 裡找過對照的畫面，也還沒在手機上看過 | | |
+| New Expense、Edit Expense 的分攤那一區：Split 那一列、每位分攤的人的百分比欄位、By amount 時每位的分攤的金額欄位、By item 時的品項和「Add Item」、Left over 那一列和它下面的 Between 或 Left over 的百分比欄位、表單最下面的 RESULT 區塊（LEDGER-282.3、LEDGER-283.2、LEDGER-291.1 到 LEDGER-295.1、LEDGER-300.1 到 LEDGER-303.1、LEDGER-286.3） | Split、Left over、Between 和每個品項的 For 都是 `MenuField`，和表單的其他清單一樣。百分比欄位、分攤的金額欄位和 Left over 的百分比欄位照同一張表單上付款人的金額欄位畫，RESULT 的標題和列照支出明細的區塊畫。欄位下面說加起來差多少的那句話（LEDGER-251.2、LEDGER-285.3、LEDGER-296.2）是小字：不夠時是次要文字的顏色，超過時是紅色；百分比的那句在開始填之前不顯示。一個品項是一列：左邊是紅色的減號按鈕（Remove item）和名稱欄位，右邊是靠右的金額欄位，字很大時金額欄位換到下一行，下面是 For 那一列；「Add Item」是一列藍色文字按鈕。都未定：沒有在原廠 app 裡找過對照的畫面，也還沒在手機上看過 | | |
 | New Expense、Edit Expense 的 Store 列 | 表單的清單列之一，和 Category 一樣用 `MenuField`：選單列出最近用過的店家、No Store 和 Search Stores…；有地址時灰色的地址在這一列下面。沒有對照的原廠畫面：互動是 owner 在 prototype 上確認的（issue 306） | | |
 | Store（選 Search Stores… 打開的 sheet） | 共用的 `Sheet`，標題列左邊 Cancel、右邊 Done；搜尋欄位是 sheet 內容裡的文字欄位，不是系統的搜尋列，下面的每一列是一家店。沒有對照的原廠畫面：同上 | | |
 | 支出明細的店家卡片 | 一個區塊：店家有位置時最上面是和區塊一樣寬、160 點高的小地圖（Apple 地圖畫的圖片，圖釘在店家，跟著淺色或深色外觀，畫好之前是空白，畫不出來就沒有），下面是一條分隔線；接著左邊「Store」，右邊強調色的店名和「›」；地址在下面。按店名或地圖，在 iOS 18 以上顯示 Apple 地圖的地點卡片（系統的 `MKMapItemDetailViewController`，從下方出現），之前的 iOS 打開地圖 App；找卡片時店名和地圖變淡（不透明度 0.7，和按著時一樣）。地圖照 Wallet 裡一筆付款的地點小地圖畫，沒有在原廠 app 裡截過對照的圖；其他沒有對照的原廠畫面：同上 | | |
@@ -89,4 +89,5 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 | + 按鈕在畫面底部的正中間 | Reminders 放在右下角，Contacts 放在底部搜尋列的旁邊，Calendar 放在上方的工具列 | SHELL-41.1 |
 | Sheet 的初始高度貼合內容，比整個可用高度矮時是玻璃，區塊和列是半透明的灰底 | Calendar 的 New Event 一打開就是整個高度，是不透明的 sheet，區塊和列也不透明 | SHELL-66.2、SHELL-67.5 |
 | 只佔一行、放不下的文字在尾端漸層消失 | 顯示「…」 | SHELL-68.1 |
+| 在支出表單選了群組、多了付款人，或換了會多出欄位的分法之後，sheet 先長高，放不下時表單往上捲，把多出來的列捲進看得見的範圍 | 未定：沒有在原廠 app 裡找過選了選項、下面多出列時會不會自己捲動 | LEDGER-400.1 |
 | 支出表單、New Repayment 和 Edit Repayment 打開時沒有欄位取得焦點，按了欄位鍵盤才出現 | Calendar 的 New Event 一打開，標題欄位就有焦點，鍵盤也出現 | 支出表單沒有需求，是 owner 的要求；New Repayment 是 LEDGER-341.2，Edit Repayment 是 LEDGER-372.1 |

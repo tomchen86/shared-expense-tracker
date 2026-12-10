@@ -44,6 +44,7 @@ function SheetField({
   action,
   openOnMount = false,
   onSelect,
+  onClose,
 }: MenuFieldProps) {
   const colors = useThemeColors();
   const { fontScale } = useWindowDimensions();
@@ -51,7 +52,10 @@ function SheetField({
   useEffect(() => {
     if (open) Keyboard.dismiss();
   }, [open]);
-  const close = () => setOpen(false);
+  const close = () => {
+    setOpen(false);
+    onClose?.();
+  };
   return (
     <>
       <Pressable
