@@ -154,6 +154,9 @@ const northOf101 = (meters: number): MapPlace => ({
   latitude: STARBUCKS_101.latitude + meters / 111195,
 });
 
+/** An address Starbucks Taipei 101 does not have. */
+const ANOTHER_ADDRESS = 'No. 45, City Hall Rd, Xinyi District, Taipei';
+
 /** A place of Starbucks Taipei 101's name, `meters` due east of it on the ground. */
 const eastOf101 = (meters: number): MapPlace => ({
   ...STARBUCKS_101,
@@ -655,6 +658,35 @@ describe('LEDGER-269.2', () => {
       expect(detailStoreAsRead().name).toBe(
         'Open Starbucks Taipei 101 in Maps',
       );
+      await answerSearch(search, answer as MapPlace[] | Error);
+      await pressing.done;
+      await settle();
+
+      expect(placeCards()).toEqual([]);
+      expect(openedUrls()).toEqual([]);
+    },
+  );
+
+  test.each([
+    ['finds the place at the store', [STARBUCKS_101]],
+    ['finds no place within 150 metres of it', [eastOf101(155)]],
+    ['fails', NO_NETWORK],
+  ] as const)(
+    '[LEDGER-269.2] [LEDGER-264.4] shows no card and opens no Maps when the store was changed to one of the same name and location with another address before the search answers, and the search %s',
+    async (_, answer) => {
+      await startExpenses();
+      await addCoffee();
+      mapFinds(STARBUCKS_101.name, 'held');
+      await openDetails('Coffee');
+      const pressing = await startTapDetailStore();
+      const search = mapSearches().length - 1;
+
+      // Only the address differs: the name on the details and the place on the map are the same as when it was pressed.
+      await editStoreTo({ ...STARBUCKS_101, address: ANOTHER_ADDRESS });
+      expect(detailStoreAsRead().name).toBe(
+        'Open Starbucks Taipei 101 in Maps',
+      );
+      expect(within(detailScreen()).getByText(ANOTHER_ADDRESS)).toBeTruthy();
       await answerSearch(search, answer as MapPlace[] | Error);
       await pressing.done;
       await settle();

@@ -9,7 +9,7 @@ type Keyword = string | { word: string; whole: true };
 
 // CATEGORIES-63.3, top to bottom: the first row with a keyword in the name gives its emoji,
 // written with the U+FE0F the requirement writes. A Chinese keyword of one Han character counts
-// only when no other keyword is in the name.
+// only when no English keyword and no Chinese keyword of two or more Han characters matches.
 const ROWS: [Keyword[], string][] = [
   [['coffee', 'cafe', 'café', '咖啡'], '\u2615\uFE0F'],
   [['grocer', 'supermarket', '買菜', '超市', '菜市'], '\u{1F6D2}'],
@@ -106,10 +106,16 @@ const isEnglishLetter = (character: string | undefined) =>
 const isHan = (character: string | undefined) =>
   character !== undefined && /^\p{Script=Han}$/u.test(character);
 
+/** Whether the last character of `text` is a Han character, read by code point, not UTF-16 unit. */
+const endsWithHan = (text: string) => /\p{Script=Han}$/u.test(text);
+
 const wordOf = (keyword: Keyword) =>
   typeof keyword === 'string' ? keyword : keyword.word;
 
-/** A Chinese keyword of one Han character, which counts only when no other keyword does. */
+/**
+ * A Chinese keyword of one Han character, which counts only when no English keyword and no Chinese
+ * keyword of two or more Han characters matches.
+ */
 const isOneHanCharacter = (keyword: Keyword) =>
   typeof keyword === 'string' && keyword.length === 1 && isHan(keyword);
 
@@ -129,7 +135,7 @@ function hasKeyword(name: string, keyword: Keyword) {
       english
         ? !isEnglishLetter(name[at - 1]) &&
           !(ends && isEnglishLetter(name[at + word.length]))
-        : !(word === NOT_AFTER_HAN && isHan(name[at - 1]))
+        : !(word === NOT_AFTER_HAN && endsWithHan(name.slice(0, at)))
     )
       return true;
   return false;

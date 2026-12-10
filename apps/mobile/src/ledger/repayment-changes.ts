@@ -41,7 +41,7 @@ export async function readGroupRepayments(
 
 /**
  * What Save in Edit Repayment does: stores `values` for the repayment `opened`, which is the
- * repayment as it was when the form opened (LEDGER-374.1, SYNC-422.1). The form is taken as
+ * repayment as it was when the form opened (LEDGER-374.2, SYNC-422.1). The form is taken as
  * opened now: a unit that changed is written on top of the stamp its record has for it now.
  */
 export async function changeRepayment(

@@ -58,6 +58,17 @@ test.each(environments)(
 );
 
 test.each([
+  ['the top level, which every environment inherits,', () => wrangler],
+  ...environments.map((name) => [name, () => wrangler.env[name]]),
+])(
+  '%s places nothing, so a room is not relayed through a far data center',
+  (_, config) => {
+    // ADR-0063: placement moved the fetch handler, which relays every message of a room.
+    expect(config()).not.toHaveProperty('placement');
+  },
+);
+
+test.each([
   ['the top level, for local development', () => wrangler],
   ...environments.map((name) => [name, () => wrangler.env[name]]),
 ])(

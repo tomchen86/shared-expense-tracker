@@ -1260,6 +1260,23 @@ test('[LEDGER-82.1] keeps the notice and the expense in the trash when Undo is n
   expect(localData(file)).toEqual(before);
 });
 
+test('[LEDGER-82.1] [LEDGER-392.2] restores the expense when Undo is pressed again after an Undo that could not be saved, once writes work', async () => {
+  await startExpenses();
+  await addExpense();
+  await deleteByAction('Coffee run');
+  failWrites();
+  await pressUndo('Coffee run');
+  expect(alertsShown()).toEqual([TRASH_FAILED]);
+  allowWrites();
+
+  // The first press is over; this one is a new Undo.
+  await pressUndo('Coffee run');
+
+  expect(alertsShown()).toEqual([TRASH_FAILED]);
+  expect(noticeShown()).toBe(false);
+  await expectCards(['Coffee run']);
+});
+
 test('[LEDGER-82.1] keeps the read-only details open when Restore is not saved', async () => {
   await startExpenses();
   await addExpense();

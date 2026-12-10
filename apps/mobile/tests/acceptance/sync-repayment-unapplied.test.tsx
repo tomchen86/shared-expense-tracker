@@ -33,6 +33,7 @@ import {
   OWED,
   PAYBACK,
   ROW,
+  STRANGER,
   T120,
   binned,
   changeTo60,
@@ -226,6 +227,38 @@ test('[SYNC-426.1] [SYNC-352.1] dismisses the change of a repayment: none is lef
 });
 
 // Blocks of repayment changes
+
+test('[LEDGER-387.1] [LEDGER-389.1] names by the ID someone who is no member or former member of the group, under REPAYMENT and under YOU ENTERED', async () => {
+  const brisbane = await startWithDinner();
+  await receiveOwn(brisbane);
+  // phone-b's repayment: 50.00 to Casey from an ID Brisbane has no member for.
+  await receive(brisbane, await repaid(at(T120), { payer: STRANGER }));
+  const row = `${STRANGER} paid Casey`;
+  await showGroup('Brisbane');
+  await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([row]));
+  // The amount alone is changed: the payer the save keeps is still that ID.
+  await editRepayment('Brisbane', row, { amount: '60.00' });
+  await goBackFrom(REPAYMENT);
+
+  await refuseOwn(brisbane);
+
+  expect(await storedIn('Brisbane')).toEqual([
+    expect.objectContaining({ amountMinor: 5000, payer: STRANGER }),
+  ]);
+  await showSheet();
+  await expectBlocks([
+    [
+      REPAYMENT_CHANGE,
+      CLOCK_TEXT,
+      'REPAYMENT',
+      row,
+      'YOU ENTERED',
+      '$60.00',
+      row,
+      DISMISS,
+    ],
+  ]);
+});
 
 test('[LEDGER-387.1] lists only what the event changed: the date alone, Deleted, and Restored, each under the repayment', async () => {
   const { brisbane, id } = await startWithRepayment();

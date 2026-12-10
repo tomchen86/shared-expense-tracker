@@ -71,7 +71,7 @@ module.exports = {
     // acceptance test reaches: a group or a repayment gone under a save, a move to the trash or
     // back that changes nothing, a press while a save runs, and Edit pressed on details whose
     // repayment can no longer be changed.
-    './apps/mobile/src/ledger/repayments.ts': { branches: 97.43 },
+    './apps/mobile/src/ledger/repayments.ts': { branches: 97.5 },
     './apps/mobile/src/ledger/repayment-form-screen.tsx': { branches: 96.1 },
     './apps/mobile/src/ledger/repayment-screen.tsx': { branches: 97.56 },
     // Repayments in a shared ledger (#319): the merged record stored as the group's repayment,
@@ -102,7 +102,7 @@ module.exports = {
     // Possible duplicates (ADR-0035): the pairing rule, the ledger read and save, and the card.
     './packages/domain/src/sync/duplicates.ts': { branches: 91.66 },
     './apps/mobile/src/sync/duplicates.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expense-card.tsx': { branches: 92 },
+    './apps/mobile/src/ledger/expense-card.tsx': { branches: 92.3 },
     // The phone's sync with the API (ADR-0027): the loop, what its requests share, its
     // tables, the check of unsent stamps, and what starts a sync and shows its notices.
     // Measured with the tests against the API (`*-api.test.*`), which need Docker.
@@ -122,6 +122,11 @@ module.exports = {
     './apps/mobile/src/sync/utf8.ts': { branches: 95.83 },
     './apps/mobile/src/ledger/merged-expense.ts': { branches: 100 },
     './apps/mobile/src/ledger/trash.ts': { branches: 95 },
+    // The trash's Undo notice, and Undo on a group that became a read-only copy (LEDGER-391.2,
+    // LEDGER-392.2). Left are guards no acceptance test reaches: the provider missing, a screen
+    // reader turned on with no notice or before the first read of it, and a failed write after
+    // the app closed.
+    './apps/mobile/src/ledger/trash-provider.tsx': { branches: 92.59 },
     './apps/mobile/src/categories/merged-category.ts': { branches: 100 },
     './apps/mobile/src/categories/repository.ts': { branches: 88.23 },
     './apps/mobile/src/groups/index.ts': { branches: 82.69 },

@@ -35,6 +35,7 @@ import {
 import {
   BRISBANE,
   LATER,
+  MINUTE,
   PHONE,
   START,
   YOU,
@@ -412,6 +413,37 @@ test('[SYNC-422.1] writes only the money, on top of the stamp it had when the fo
   expect(await storedIn('Brisbane')).toEqual([
     expect.objectContaining({ id, amountMinor: 6000, date: '2026-10-30' }),
   ]);
+});
+
+test('[LEDGER-374.2] [SYNC-422.1] a Save on Edit Repayment that changes nothing, the amount only typed another way, closes the form and writes nothing: no event, and the stored repayment and the time it was last changed stay', async () => {
+  await startWithDinner();
+  const { id } = await recordTaylors();
+  const row = async () =>
+    (
+      await appDatabase().all<Record<string, unknown>>(
+        'SELECT * FROM repayments WHERE id = ?',
+        [id],
+      )
+    )[0];
+  // Last changed a minute ago: a write now would give it another time.
+  await appDatabase().run('UPDATE repayments SET changedAt = ? WHERE id = ?', [
+    LATER - MINUTE,
+    id,
+  ]);
+  const before = await row();
+  const record = await kept('Brisbane', id);
+
+  // "50" for "50.00": Save can be pressed, and no unit differs.
+  const events = await eventsOf(() =>
+    editRepayment('Brisbane', ROW, { amount: '50' }),
+  );
+
+  expect(events).toEqual([]);
+  expect(await row()).toEqual(before);
+  expect(await kept('Brisbane', id)).toEqual(record);
+  expect(repaymentLines('Groups')).toEqual(
+    expect.arrayContaining([ROW, '$50.00']),
+  );
 });
 
 test('[SYNC-422.1] writes only the date when only the date is changed', async () => {

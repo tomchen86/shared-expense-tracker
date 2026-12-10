@@ -220,7 +220,7 @@ test('[SYNC-389.3] [SYNC-125.4] a new phone that takes a snapshot in stores its 
   expect(await syncedRepaymentsOf(c)).toEqual(await syncedRepaymentsOf(a));
 });
 
-test("[SYNC-390.2] [SYNC-114.3] [SYNC-124.2] a snapshot holds an expense's store with its stamp, a new phone stores it, and both phones hold the expense at that store, with its address and location", async () => {
+test("[SYNC-390.3] [SYNC-114.3] [SYNC-124.2] a snapshot holds an expense's store with its stamp, a new phone stores it, and both phones hold the expense at that store, with its address and location", async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const { a, b } = setup;
   const { expenses } = await ledgerOf(a);
@@ -344,7 +344,7 @@ async function onlyBySnapshot(setup: Setup, event: unknown, unit: string) {
   return unitIn(await contentFor(a, key), dinner.id, unit);
 }
 
-test("[SYNC-125.4] [SYNC-390.2] on a new phone an expense is at the store its snapshot holds, and was last edited at the latest stamp of its units, its store's later one too", async () => {
+test("[SYNC-125.4] [SYNC-390.3] on a new phone an expense is at the store its snapshot holds, and was last edited at the latest stamp of its units, its store's later one too", async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const { a, b, key } = setup;
   const [dinner] = (await ledgerOf(a)).expenses;
@@ -407,7 +407,7 @@ test('[SYNC-125.4] on a new phone the stamp of the money counts when its last ch
   expect((await cardsOf(c)).map((card) => card.changedAt)).toEqual([LATER]);
 });
 
-test("[SYNC-390.2] [SYNC-127.3] [LEDGER-120.1] a snapshot that brings only a store gives the stored expense that store, and the time it was last edited is the store's stamp", async () => {
+test("[SYNC-390.3] [SYNC-127.3] [LEDGER-120.1] a snapshot that brings only a store gives the stored expense that store, and the time it was last edited is the store's stamp", async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const { a, b, key } = setup;
   const [dinner] = (await ledgerOf(a)).expenses;
