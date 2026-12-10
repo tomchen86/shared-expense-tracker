@@ -47,7 +47,7 @@ module.exports = {
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
     './apps/mobile/src/ledger/expenses.ts': { branches: 97.11 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98.88 },
+    './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 99.05 },
     './apps/mobile/src/ledger/use-expense-form.ts': { branches: 96.01 },
     // An expense's store on the form and the details (LEDGER-252.2 to LEDGER-278.1).
     './apps/mobile/src/ledger/store-field.tsx': { branches: 97.91 },
