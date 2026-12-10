@@ -610,6 +610,23 @@ test('[LEDGER-285.3] counts the percentages Edit Expense opens with as typed: sa
   expect(formButton('Save').disabled).toBe(true);
 });
 
+test('[LEDGER-285.3] counts the percentages Edit Expense opens with as typed after every field they were in leaves with its person: says the percentages add up to 0%', async () => {
+  const colors = await textColors();
+  await startWithGroups(BRISBANE);
+  const dinner = await addPercentDinner();
+  await openEditExpense(dinner.id);
+
+  await pressSharers('Blake', YOU, 'Casey');
+
+  expect(percentageFields()).toEqual(['Blake percentage']);
+  expect(percentageText('Blake')).toBe('');
+  expect(percentageNoticeText()).toBe(
+    'The percentages add up to 0%, not 100%.',
+  );
+  expect(colorOf(percentageNotice()!)).toEqual(colors.secondary);
+  expect(formButton('Save').disabled).toBe(true);
+});
+
 test('[LEDGER-285.3] says nothing in Edit Expense when By percentage is first chosen there, and disables Save', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({

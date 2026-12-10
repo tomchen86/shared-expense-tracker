@@ -899,6 +899,23 @@ test('[LEDGER-296.2] counts a percentage of what is left over typed By amount as
   expect(formButton('Add').disabled).toBe(true);
 });
 
+test('[LEDGER-296.2] counts a percentage of what is left over typed as begun after its field leaves with the person: says they add up to 0%', async () => {
+  const colors = await textColors();
+  await newWithLeftOverByPercentage('', '30');
+
+  await pressSharers('Casey');
+
+  expect(leftOverPercentageFields()).toEqual([
+    'Taylor (You) percentage of left over',
+  ]);
+  expect(leftOverPercentageText(YOU)).toBe('');
+  expect(percentageNoticeText()).toBe(
+    'The percentages add up to 0%, not 100%.',
+  );
+  expect(colorOf(percentageNotice()!)).toEqual(colors.secondary);
+  expect(formButton('Add').disabled).toBe(true);
+});
+
 test('[LEDGER-296.2] counts the percentages of what is left over apart from those of By percentage: says nothing when only those were typed', async () => {
   await newDinner(YOU, 'Casey');
   await chooseWay('By percentage');
@@ -964,6 +981,27 @@ test('[LEDGER-296.2] counts the percentages of what is left over Edit Expense op
   ]);
   expect(percentageNoticeText()).toBe(
     'The percentages add up to 70%, not 100%.',
+  );
+  expect(colorOf(percentageNotice()!)).toEqual(colors.secondary);
+  expect(formButton('Save').disabled).toBe(true);
+});
+
+test('[LEDGER-296.2] counts the percentages of what is left over Edit Expense opens with as typed after every field they were in leaves with its person: says they add up to 0%', async () => {
+  const colors = await textColors();
+  await startWithGroups(BRISBANE);
+  const dinner = await addAmountDinner({
+    sharers: [YOU, 'Casey'],
+    amounts: ['20', ''],
+    leftOver: { percentages: ['70', '30'] },
+  });
+  await openEditExpense(dinner.id);
+
+  await pressSharers('Blake', YOU, 'Casey');
+
+  expect(leftOverPercentageFields()).toEqual(['Blake percentage of left over']);
+  expect(leftOverPercentageText('Blake')).toBe('');
+  expect(percentageNoticeText()).toBe(
+    'The percentages add up to 0%, not 100%.',
   );
   expect(colorOf(percentageNotice()!)).toEqual(colors.secondary);
   expect(formButton('Save').disabled).toBe(true);
