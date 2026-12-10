@@ -40,6 +40,7 @@ import {
   expenseSplit,
   sameShares,
   splitShares,
+  storedSplit,
   syncSplit,
   wayBy,
   writeSplit,
@@ -349,7 +350,7 @@ export async function listUnsentWays(
       const expense = expenseOf(row);
       const money = moneyWithSplit(
         held,
-        splitOfWay(expense, expenseSplit(expense, row)),
+        splitOfWay(expense, storedSplit(expense, row)),
       );
       return { id: row.id, money, held };
     })

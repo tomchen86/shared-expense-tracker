@@ -1,3 +1,4 @@
+import { listUnsentWays } from '../ledger/expenses';
 import { keepRepaymentPlaces } from '../ledger/repayments';
 import { deleteGroupKey, readGroupKeyEntry } from '../sharing/group-key';
 import type { Database, SqlExecutor, SqlValue } from '../storage';
@@ -13,7 +14,7 @@ import { UNSENT_EVENTS } from './records';
 /** Why a shared ledger is a read-only copy on this phone. */
 export type ReadOnlyCopyReason = 'not-a-member' | 'left' | 'lapsed';
 
-/** A read-only copy: why it is one, and how many of its events were never uploaded. */
+/** A read-only copy: why it is one, and how many of its changes were never sent. */
 export interface ReadOnlyCopy {
   reason: ReadOnlyCopyReason;
   unsent: number;
@@ -46,7 +47,9 @@ export async function readOnlyCopyOf(
   const { reason, unsent, takenOver, transferred } = copy;
   return {
     reason,
-    unsent,
+    // What it never sent: its unsent events, and each expense whose way was never sent
+    // (GROUPS-155.5, SYNC-437.1), which a copy that does not sync never sends either.
+    unsent: unsent + (await listUnsentWays(database, groupId)).length,
     ...(takenOver === 1 && { takenOver: true }),
     ...(transferred === 1 && { transferred: true }),
   };

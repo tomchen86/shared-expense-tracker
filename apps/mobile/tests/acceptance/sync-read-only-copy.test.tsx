@@ -56,6 +56,7 @@ import {
 } from './ledger-expense-list-app';
 import {
   SHARED_HISTORY,
+  addGroupExpense,
   archiveGroup,
   deleteFromGroup,
   editOn,
@@ -241,6 +242,67 @@ async function withLunch() {
   otherPhoneUploads(brisbane, await lunchCreated());
   await syncs();
   return brisbane;
+}
+
+/**
+ * The phone's own tables hold By amount for Lunch, each sharer's share as their amount,
+ * while its money carries no split: a way never sent (SYNC-437.1), as the app that did not
+ * sync splits left it. Lunch has no pending event.
+ */
+async function lunchWayOnlyHere(lunch?: { id: string; shares: Share[] }) {
+  const { id, shares } = lunch ?? (await expenseTitled('Lunch'));
+  const database = appDatabase();
+  await database.run(
+    "INSERT INTO expense_splits_by_amount (expenseId, leftOver, way) VALUES (?, 'equally', 'amount')",
+    [id],
+  );
+  for (const share of shares)
+    await database.run(
+      'INSERT INTO expense_split_amounts (expenseId, participant, amountMinor) VALUES (?, ?, ?)',
+      [id, share.participant, share.amountMinor],
+    );
+}
+
+type Share = { participant: string; amountMinor: number };
+
+/**
+ * Brisbane, before the phone loses its access, has three things the count of changes never
+ * sent could take in: one pending event, as the phone added Dana while offline; Lunch, in the
+ * trash, with a way never sent (lunchWayOnlyHere), its move to the trash sent; and Snacks,
+ * which you added By percentage and the phone sent with its way. Two were never sent.
+ */
+async function twoUnsentAndOneSent() {
+  await startSynced(GROUPS);
+  await withLunch();
+  await addGroupExpense({
+    group: 'Brisbane',
+    title: 'Snacks',
+    payer: YOU,
+    sharers: [YOU, 'Casey'],
+    percentages: ['70', '30'],
+  });
+  await syncs();
+  const snacks = await expenseTitled('Snacks');
+  expect(
+    await appDatabase().all(
+      'SELECT way FROM expense_splits WHERE expenseId = ?',
+      [snacks.id],
+    ),
+  ).toEqual([{ way: 'percentage' }]);
+  expect(await unsent()).toEqual([]);
+  const lunch = await expenseTitled('Lunch');
+  await tapTab('Groups');
+  await openGroup('Brisbane');
+  await deleteFromGroup('Brisbane', 'Lunch');
+  await syncs();
+  await goBackFrom('Brisbane');
+  await lunchWayOnlyHere(lunch);
+  goOffline();
+  await showMembers('Brisbane');
+  await addMember('Dana');
+  await leaveMembers('Brisbane');
+  goOnline();
+  expect(await unsent()).toHaveLength(1);
 }
 
 /** While the phone was a member, it uploaded a change that no phone applied: its stamp is an hour ahead of when the API got it (SYNC-350.1). */
@@ -446,8 +508,8 @@ describe('GROUPS-153.1', () => {
   });
 });
 
-describe('GROUPS-155.4', () => {
-  test('[GROUPS-155.4] says under the title why the group is a read-only copy, with no Restore Group', async () => {
+describe('GROUPS-155.5', () => {
+  test('[GROUPS-155.5] says under the title why the group is a read-only copy, with no Restore Group', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsRemoved();
     await tapTab('Groups');
@@ -464,7 +526,7 @@ describe('GROUPS-155.4', () => {
     expect(textsOn('Brisbane')).not.toContain(READ_ONLY);
   });
 
-  test('[GROUPS-155.4] [GROUPS-177.1] says why a copy with an expense is read-only under your net balance, above its cards', async () => {
+  test('[GROUPS-155.5] [GROUPS-177.1] says why a copy with an expense is read-only under your net balance, above its cards', async () => {
     await startSynced(GROUPS);
     await withLunch();
 
@@ -484,7 +546,7 @@ describe('GROUPS-155.4', () => {
     ).toBe(true);
   });
 
-  test('[GROUPS-155.4] [SYNC-330.2] says that another phone took the place of this one, when the API said so as it refused the phone', async () => {
+  test('[GROUPS-155.5] [SYNC-330.2] says that another phone took the place of this one, when the API said so as it refused the phone', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsTakenOver();
     await tapTab('Groups');
@@ -501,7 +563,7 @@ describe('GROUPS-155.4', () => {
     expect(textsOn('Brisbane')).not.toContain(NO_MEMBER_BANNER);
   });
 
-  test('[GROUPS-155.4] [SYNC-330.2] says that you moved the group to another phone, above the change that was never sent, when the API said so as it refused the phone', async () => {
+  test('[GROUPS-155.5] [SYNC-330.2] says that you moved the group to another phone, above the change that was never sent, when the API said so as it refused the phone', async () => {
     await startSynced(GROUPS);
     goOffline();
     await showMembers('Brisbane');
@@ -528,7 +590,7 @@ describe('GROUPS-155.4', () => {
     expect((await copyOf('Brisbane'))?.takenOver ?? false).toBe(false);
   });
 
-  test('[GROUPS-155.4] [SYNC-330.2] keeps the banner of a removed phone when the header says anything else, and still says after a restart which phone was taken over and which was moved', async () => {
+  test('[GROUPS-155.5] [SYNC-330.2] keeps the banner of a removed phone when the header says anything else, and still says after a restart which phone was taken over and which was moved', async () => {
     const groups = { ...GROUPS, Osaka: [] };
     let app = await startSynced(groups, ['Brisbane', 'Tokyo', 'Osaka']);
     await thisPhoneIsTakenOver('Brisbane', 'other');
@@ -555,7 +617,7 @@ describe('GROUPS-155.4', () => {
     expect(textsOn('Osaka')).not.toContain(TAKEN_OVER_BANNER);
   });
 
-  test('[GROUPS-155.4] shows no button for the changes that were not applied, which the copy keeps', async () => {
+  test('[GROUPS-155.5] shows no button for the changes that were not applied, which the copy keeps', async () => {
     await startSynced(GROUPS);
     await aChangeWasNotApplied(await groupId('Brisbane'));
     await tapTab('Groups');
@@ -580,7 +642,7 @@ describe('GROUPS-155.4', () => {
     [1, ['Dana']],
     [3, ['Dana', 'Evan', 'Finn']],
   ])(
-    '[GROUPS-155.4] says how many changes were never sent: %s',
+    '[GROUPS-155.5] says how many changes were never sent: %s',
     async (count, added) => {
       await startSynced(GROUPS);
       goOffline();
@@ -604,7 +666,45 @@ describe('GROUPS-155.4', () => {
     },
   );
 
-  test('[GROUPS-155.4] shows the banner of the copy, not the notice of an archived group, on an archived read-only copy', async () => {
+  test('[GROUPS-155.5] [SYNC-437.1] counts an expense whose way was never sent among the changes never sent', async () => {
+    await startSynced(GROUPS);
+    await withLunch();
+    await lunchWayOnlyHere();
+    expect(await unsent()).toEqual([]);
+
+    await copyIsOpen();
+
+    // The banner comes under your net balance when the copy has an expense (GROUPS-177.1).
+    await waitFor(() =>
+      expect(textsOn('Brisbane')).toContain(NO_MEMBER_BANNER),
+    );
+    const texts = textsOn('Brisbane');
+    const banner = texts.indexOf(NO_MEMBER_BANNER);
+    expect(texts.slice(banner, banner + 3)).toEqual([
+      NO_MEMBER_BANNER,
+      neverSent(1),
+      DELETE_COPY,
+    ]);
+  });
+
+  test('[GROUPS-155.5] [SYNC-437.1] adds the pending events and the expenses whose way was never sent, those in the trash too, and leaves out a way already sent', async () => {
+    await twoUnsentAndOneSent();
+
+    await copyIsOpen();
+
+    await waitFor(() =>
+      expect(textsOn('Brisbane')).toContain(NO_MEMBER_BANNER),
+    );
+    const texts = textsOn('Brisbane');
+    const banner = texts.indexOf(NO_MEMBER_BANNER);
+    expect(texts.slice(banner, banner + 3)).toEqual([
+      NO_MEMBER_BANNER,
+      neverSent(2),
+      DELETE_COPY,
+    ]);
+  });
+
+  test('[GROUPS-155.5] shows the banner of the copy, not the notice of an archived group, on an archived read-only copy', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsRemoved();
     await archiveGroup('Brisbane');
@@ -746,8 +846,8 @@ describe('SYNC-376.1', () => {
   });
 });
 
-describe('GROUPS-157.1', () => {
-  test('[GROUPS-157.1] asks before it deletes a read-only copy, and changes nothing until then', async () => {
+describe('GROUPS-157.2', () => {
+  test('[GROUPS-157.2] asks before it deletes a read-only copy, and changes nothing until then', async () => {
     await startSynced(GROUPS);
     await copyIsOpen();
     const before = everything();
@@ -769,7 +869,7 @@ describe('GROUPS-157.1', () => {
     [1, ['Dana']],
     [3, ['Dana', 'Evan', 'Finn']],
   ])(
-    '[GROUPS-157.1] says in the alert how many changes were never sent: %s',
+    '[GROUPS-157.2] says in the alert how many changes were never sent: %s',
     async (count, added) => {
       await startSynced(GROUPS);
       goOffline();
@@ -788,7 +888,33 @@ describe('GROUPS-157.1', () => {
     },
   );
 
-  test('[GROUPS-157.1] keeps the copy, and everything the phone holds, when Cancel is pressed', async () => {
+  test('[GROUPS-157.2] [SYNC-437.1] counts an expense whose way was never sent among the changes the alert says were never sent', async () => {
+    await startSynced(GROUPS);
+    await withLunch();
+    await lunchWayOnlyHere();
+    await copyIsOpen();
+    const shown = alertsShown().length;
+
+    await pressDeleteCopy();
+
+    expect(alertsShown().slice(shown)).toEqual([
+      [DELETE_THIS_COPY, deleteMessage(1)],
+    ]);
+  });
+
+  test('[GROUPS-157.2] [SYNC-437.1] adds in the alert the pending events and the expenses whose way was never sent, those in the trash too, and leaves out a way already sent', async () => {
+    await twoUnsentAndOneSent();
+    await copyIsOpen();
+    const shown = alertsShown().length;
+
+    await pressDeleteCopy();
+
+    expect(alertsShown().slice(shown)).toEqual([
+      [DELETE_THIS_COPY, deleteMessage(2)],
+    ]);
+  });
+
+  test('[GROUPS-157.2] keeps the copy, and everything the phone holds, when Cancel is pressed', async () => {
     await startSynced(GROUPS);
     await copyIsOpen();
     const before = everything();
@@ -805,7 +931,7 @@ describe('GROUPS-157.1', () => {
     expect(everything()).toEqual(before);
   });
 
-  test('[GROUPS-157.1] has Delete Copy on an archived read-only copy too', async () => {
+  test('[GROUPS-157.2] has Delete Copy on an archived read-only copy too', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsRemoved();
     await archiveGroup('Brisbane');
@@ -822,7 +948,7 @@ describe('GROUPS-157.1', () => {
     );
   });
 
-  test('[GROUPS-157.1] has no Delete Copy on a group that is no read-only copy', async () => {
+  test('[GROUPS-157.2] has no Delete Copy on a group that is no read-only copy', async () => {
     await startSynced(GROUPS, ['Brisbane', 'Tokyo']);
     await copyIsOpen('Brisbane');
     expect(textsOn('Brisbane')).toContain(DELETE_COPY);
@@ -833,7 +959,7 @@ describe('GROUPS-157.1', () => {
     expect(textsOn('Tokyo')).not.toContain(DELETE_COPY);
   });
 
-  test('[GROUPS-157.1] has no Delete Copy on an archived group that is no read-only copy', async () => {
+  test('[GROUPS-157.2] has no Delete Copy on an archived group that is no read-only copy', async () => {
     await startSynced(GROUPS, ['Brisbane', 'Tokyo']);
     await thisPhoneIsRemoved();
     await archiveGroup('Brisbane');
@@ -849,7 +975,7 @@ describe('GROUPS-157.1', () => {
     expect(textsOn('Tokyo')).not.toContain(DELETE_COPY);
   });
 
-  test('[GROUPS-157.1] keeps the copy, and everything the phone holds, when Back or a tap outside closes the alert on Android', async () => {
+  test('[GROUPS-157.2] keeps the copy, and everything the phone holds, when Back or a tap outside closes the alert on Android', async () => {
     await startSynced(GROUPS);
     await copyIsOpen();
     const before = everything();

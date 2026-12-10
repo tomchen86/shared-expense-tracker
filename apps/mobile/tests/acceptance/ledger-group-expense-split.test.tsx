@@ -30,6 +30,7 @@ import {
   choosePayers,
   chooseSharers,
   chooseWay,
+  colorOf,
   fillGroupExpense,
   fillPaid,
   fillPercentage,
@@ -52,8 +53,10 @@ import {
   resultLines,
   resultTitle,
   rowValue,
+  setSplit,
   splitRow,
   startWithGroups,
+  textColors,
 } from './ledger-group-expense-app';
 import { linesIn } from './ledger-expense-list-app';
 import type { Database } from '../../src/storage';
@@ -339,19 +342,19 @@ test.each(['0', ''])(
 
 // What each person's share is
 
-test('[LEDGER-284.4] splits the amount evenly in the order of the split while the way is Equally', async () => {
+test('[LEDGER-284.5] splits the amount evenly in the order of the split while the way is Equally', async () => {
   await newDinner();
 
   expect(resultShares()).toEqual(['$33.34', '$33.34', '$33.33']);
 });
 
-test('[LEDGER-284.4] splits the amount by the percentages typed', async () => {
+test('[LEDGER-284.5] splits the amount by the percentages typed', async () => {
   await newDinnerByPercentage('70', '30');
 
   expect(resultShares()).toEqual(['$70.01', '$30.00']);
 });
 
-test('[LEDGER-284.4] gives the cent left over to the largest remainder: neither the first person nor the largest percentage', async () => {
+test('[LEDGER-284.5] gives the cent left over to the largest remainder: neither the first person nor the largest percentage', async () => {
   await newDinner(YOU, 'Casey');
   await fillForm({ amount: '1.11' });
   await chooseWay('By percentage');
@@ -361,7 +364,7 @@ test('[LEDGER-284.4] gives the cent left over to the largest remainder: neither 
   expect(resultShares()).toEqual(['$0.61', '$0.50']);
 });
 
-test('[LEDGER-284.4] keeps the percentages typed and works the shares out again when the amount changes', async () => {
+test('[LEDGER-284.5] keeps the percentages typed and works the shares out again when the amount changes', async () => {
   await newDinnerByPercentage('70', '30');
 
   await fillForm({ amount: '90' });
@@ -370,7 +373,7 @@ test('[LEDGER-284.4] keeps the percentages typed and works the shares out again 
   expect(resultShares()).toEqual(['$63.00', '$27.00']);
 });
 
-test('[LEDGER-284.4] splits an amount of a currency without decimals by percentage', async () => {
+test('[LEDGER-284.5] splits an amount of a currency without decimals by percentage', async () => {
   setRegionCurrency('JPY');
   await startWithGroups(BRISBANE);
   await openNewExpense();
@@ -385,24 +388,114 @@ test('[LEDGER-284.4] splits an amount of a currency without decimals by percenta
 
 // Percentages that do not add up to 100
 
-test('[LEDGER-285.2] says the percentages add up to 0% under the last field, and disables Add, right after By percentage is chosen', async () => {
+test('[LEDGER-285.3] says nothing about the percentages, and disables Add, right after By percentage is chosen', async () => {
   await newDinner(YOU, 'Casey');
   expect(formButton('Add').disabled).toBe(false);
 
   await chooseWay('By percentage');
 
-  expect(percentageNoticeText()).toBe(
-    'The percentages add up to 0%, not 100%.',
-  );
-  expect(inTreeOrder(percentageField('Casey'), percentageNotice()!)).toBe(true);
+  expect(percentageNotice()).toBeNull();
   expect(formButton('Add').disabled).toBe(true);
 });
 
-test('[LEDGER-285.2] says what the percentages add up to while they fall short, and nothing once they reach 100', async () => {
+test('[LEDGER-285.3] says what the percentages add up to under the last field, in the secondary text colour, once one is typed', async () => {
+  const colors = await textColors();
+  await newDinner(YOU, 'Casey');
+  await chooseWay('By percentage');
+
+  await fillPercentage(YOU, '70');
+
+  expect(percentageNoticeText()).toBe(
+    'The percentages add up to 70%, not 100%.',
+  );
+  expect(inTreeOrder(percentageField('Casey'), percentageNotice()!)).toBe(true);
+  expect(colorOf(percentageNotice()!)).toEqual(colors.secondary);
+  expect(formButton('Add').disabled).toBe(true);
+});
+
+test('[LEDGER-285.3] says the percentages add up to 0% once what was typed is cleared again', async () => {
+  const colors = await textColors();
+  await newDinner(YOU, 'Casey');
+  await chooseWay('By percentage');
+
+  await fillPercentage(YOU, '70');
+  await fillPercentage(YOU, '');
+
+  expect(percentageNoticeText()).toBe(
+    'The percentages add up to 0%, not 100%.',
+  );
+  expect(colorOf(percentageNotice()!)).toEqual(colors.secondary);
+  expect(formButton('Add').disabled).toBe(true);
+});
+
+test('[LEDGER-285.3] still says nothing when someone joins the split before a percentage is typed', async () => {
+  await newDinner(YOU, 'Casey');
+  await chooseWay('By percentage');
+
+  await pressSharers('Blake');
+
+  expect(percentageFields()).toEqual([
+    'Taylor (You) percentage',
+    'Casey percentage',
+    'Blake percentage',
+  ]);
+  expect(percentageNotice()).toBeNull();
+  expect(formButton('Add').disabled).toBe(true);
+});
+
+test('[LEDGER-285.3] counts a percentage typed as begun after its field leaves with the person: says the percentages add up to 0%', async () => {
+  const colors = await textColors();
+  await newDinner(YOU, 'Casey');
+  await chooseWay('By percentage');
+  await fillPercentage('Casey', '30');
+
+  await pressSharers('Casey');
+
+  expect(percentageFields()).toEqual(['Taylor (You) percentage']);
+  expect(percentageText(YOU)).toBe('');
+  expect(percentageNoticeText()).toBe(
+    'The percentages add up to 0%, not 100%.',
+  );
+  expect(colorOf(percentageNotice()!)).toEqual(colors.secondary);
+  expect(formButton('Add').disabled).toBe(true);
+});
+
+test.each<[string, () => Promise<void>]>([
+  ['another group is chosen', () => chooseGroup('Tokyo')],
+  [
+    'the switch is turned off and on and the group chosen again',
+    async () => {
+      await setSplit(false);
+      await chooseGroup('Brisbane');
+    },
+  ],
+])(
+  '[LEDGER-285.3] says nothing again, and disables Add, once the percentages typed are dropped because %s',
+  async (_what, dropThem) => {
+    await startWithGroups({ ...BRISBANE, Tokyo: ['Casey'] });
+    await tapTab('Expenses');
+    await openNewExpense();
+    await fillForm({ amount: '100.01', title: 'Dinner' });
+    await chooseGroup('Brisbane');
+    await chooseWay('By percentage');
+    await fillPercentage(YOU, '100');
+
+    await dropThem();
+    await chooseWay('By percentage');
+
+    expect(percentageText(YOU)).toBe('');
+    expect(percentageNotice()).toBeNull();
+    expect(formButton('Add').disabled).toBe(true);
+  },
+);
+
+test('[LEDGER-285.3] says what the percentages add up to while they fall short, in the secondary text colour, and nothing once they reach 100', async () => {
+  const colors = await textColors();
   await newDinnerByPercentage('70', '20');
   expect(percentageNoticeText()).toBe(
     'The percentages add up to 90%, not 100%.',
   );
+  expect(colorOf(percentageNotice()!)).toEqual(colors.secondary);
   expect(formButton('Add').disabled).toBe(true);
 
   await fillPercentage('Casey', '30');
@@ -411,11 +504,13 @@ test('[LEDGER-285.2] says what the percentages add up to while they fall short, 
   expect(formButton('Add').disabled).toBe(false);
 });
 
-test('[LEDGER-285.2] says what the percentages add up to when they go over 100, one field alone too', async () => {
+test('[LEDGER-285.3] says what the percentages add up to in red when they go over 100, one field alone too', async () => {
+  const colors = await textColors();
   await newDinnerByPercentage('70', '40');
   expect(percentageNoticeText()).toBe(
     'The percentages add up to 110%, not 100%.',
   );
+  expect(colorOf(percentageNotice()!)).toEqual(colors.error);
   expect(formButton('Add').disabled).toBe(true);
 
   await fillPercentages([YOU, '150'], ['Casey', '']);
@@ -423,11 +518,12 @@ test('[LEDGER-285.2] says what the percentages add up to when they go over 100, 
   expect(percentageNoticeText()).toBe(
     'The percentages add up to 150%, not 100%.',
   );
+  expect(colorOf(percentageNotice()!)).toEqual(colors.error);
   expect(formButton('Add').disabled).toBe(true);
 });
 
 test.each(['7.5', '05', '00', '-1', 'abc', '1000', '30%'])(
-  '[LEDGER-285.2] disables Add without the sentence while a percentage field holds %p',
+  '[LEDGER-285.3] disables Add without the sentence while a percentage field holds %p',
   async (typed) => {
     await newDinnerByPercentage('70', typed);
 
@@ -440,7 +536,7 @@ test.each(['7.5', '05', '00', '-1', 'abc', '1000', '30%'])(
   },
 );
 
-test('[LEDGER-285.2] says what the percentages add up to while the form has no amount', async () => {
+test('[LEDGER-285.3] says what the percentages add up to while the form has no amount', async () => {
   await newDinnerByPercentage('70', '20');
 
   await fillForm({ amount: '' });
@@ -450,7 +546,7 @@ test('[LEDGER-285.2] says what the percentages add up to while the form has no a
   );
 });
 
-test('[LEDGER-285.2] counts only the people still in the split', async () => {
+test('[LEDGER-285.3] counts only the people still in the split', async () => {
   await newDinnerByPercentage('70', '30');
   expect(percentageNotice()).toBeNull();
 
@@ -463,7 +559,7 @@ test('[LEDGER-285.2] counts only the people still in the split', async () => {
   expect(formButton('Add').disabled).toBe(true);
 });
 
-test('[LEDGER-285.2] [LEDGER-53.1] shows no field and no sentence, and disables Add, while nobody is in the split', async () => {
+test('[LEDGER-285.3] [LEDGER-53.1] shows no field and no sentence, and disables Add, while nobody is in the split', async () => {
   await newDinner(YOU, 'Casey');
   await chooseWay('By percentage');
 
@@ -474,7 +570,7 @@ test('[LEDGER-285.2] [LEDGER-53.1] shows no field and no sentence, and disables 
   expect(formButton('Add').disabled).toBe(true);
 });
 
-test('[LEDGER-285.2] leaves Add enabled, with no sentence, while the way is Equally, whatever the percentage fields were left holding', async () => {
+test('[LEDGER-285.3] leaves Add enabled, with no sentence, while the way is Equally, whatever the percentage fields were left holding', async () => {
   await newDinnerByPercentage('70', 'abc');
   expect(formButton('Add').disabled).toBe(true);
 
@@ -485,7 +581,7 @@ test('[LEDGER-285.2] leaves Add enabled, with no sentence, while the way is Equa
   expect(resultShares()).toEqual(['$50.01', '$50.00']);
 });
 
-test('[LEDGER-285.2] disables Save in Edit Expense while the percentages do not add up to 100', async () => {
+test('[LEDGER-285.3] disables Save in Edit Expense while the percentages do not add up to 100', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addPercentDinner();
   await openEditExpense(dinner.id);
@@ -495,6 +591,59 @@ test('[LEDGER-285.2] disables Save in Edit Expense while the percentages do not 
   expect(percentageNoticeText()).toBe(
     'The percentages add up to 90%, not 100%.',
   );
+  expect(formButton('Save').disabled).toBe(true);
+});
+
+test('[LEDGER-285.3] counts the percentages Edit Expense opens with as typed: says what they add up to once someone leaves the split', async () => {
+  const colors = await textColors();
+  await startWithGroups(BRISBANE);
+  const dinner = await addPercentDinner();
+  await openEditExpense(dinner.id);
+  expect(percentageNotice()).toBeNull();
+
+  await pressSharers('Casey');
+
+  expect(percentageNoticeText()).toBe(
+    'The percentages add up to 70%, not 100%.',
+  );
+  expect(colorOf(percentageNotice()!)).toEqual(colors.secondary);
+  expect(formButton('Save').disabled).toBe(true);
+});
+
+test('[LEDGER-285.3] counts the percentages Edit Expense opens with as typed after every field they were in leaves with its person: says the percentages add up to 0%', async () => {
+  const colors = await textColors();
+  await startWithGroups(BRISBANE);
+  const dinner = await addPercentDinner();
+  await openEditExpense(dinner.id);
+
+  await pressSharers('Blake', YOU, 'Casey');
+
+  expect(percentageFields()).toEqual(['Blake percentage']);
+  expect(percentageText('Blake')).toBe('');
+  expect(percentageNoticeText()).toBe(
+    'The percentages add up to 0%, not 100%.',
+  );
+  expect(colorOf(percentageNotice()!)).toEqual(colors.secondary);
+  expect(formButton('Save').disabled).toBe(true);
+});
+
+test('[LEDGER-285.3] says nothing in Edit Expense when By percentage is first chosen there, and disables Save', async () => {
+  await startWithGroups(BRISBANE);
+  await addGroupExpense({
+    group: 'Brisbane',
+    payer: 'Casey',
+    sharers: [YOU, 'Casey'],
+  });
+  const dinner = await onlyExpense();
+  await openEditExpense(dinner.id);
+
+  await chooseWay('By percentage');
+
+  expect(percentageFields()).toEqual([
+    'Taylor (You) percentage',
+    'Casey percentage',
+  ]);
+  expect(percentageNotice()).toBeNull();
   expect(formButton('Save').disabled).toBe(true);
 });
 
@@ -604,7 +753,7 @@ test('[LEDGER-286.3] shows no RESULT while nobody pays or nobody is in the split
   expect(resultTitle()).toBeNull();
 });
 
-test('[LEDGER-286.3] [LEDGER-251.1] shows no RESULT while the amounts paid do not add up to the amount', async () => {
+test('[LEDGER-286.3] [LEDGER-251.2] shows no RESULT while the amounts paid do not add up to the amount', async () => {
   await newDinner();
   await pressPayers('Casey');
   await fillPaid(YOU, '40');
