@@ -262,7 +262,7 @@ test('[LEDGER-55.5] [LEDGER-47.5] opens shares that are no even split, and that 
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-284.4] splits shares the phone holds no way for By amount once it is chosen: empty amounts, all of it left over and shared equally, and Save enabled', async () => {
+test('[LEDGER-284.5] splits shares the phone holds no way for By amount once it is chosen: empty amounts, all of it left over and shared equally, and Save enabled', async () => {
   const { dinner } = await withTheirShares();
   await openEditExpense(dinner.id);
 
@@ -274,7 +274,7 @@ test('[LEDGER-284.4] splits shares the phone holds no way for By amount once it 
   expect(formButton('Save').disabled).toBe(false);
 });
 
-test('[LEDGER-284.4] splits shares the phone holds no way for By item once it is chosen: no item, all of it left over and shared equally, and Save enabled', async () => {
+test('[LEDGER-284.5] splits shares the phone holds no way for By item once it is chosen: no item, all of it left over and shared equally, and Save enabled', async () => {
   const { dinner } = await withTheirShares();
   await openEditExpense(dinner.id);
 
@@ -286,7 +286,7 @@ test('[LEDGER-284.4] splits shares the phone holds no way for By item once it is
   expect(formButton('Save').disabled).toBe(false);
 });
 
-test('[LEDGER-284.4] [LEDGER-55.5] shows the stored shares while the form has no way, says Equally and splits evenly while the amount differs, and has no way again once it is put back', async () => {
+test('[LEDGER-284.5] [LEDGER-55.5] shows the stored shares while the form has no way, says Equally and splits evenly while the amount differs, and has no way again once it is put back', async () => {
   const { dinner } = await withTheirShares();
 
   await openEditExpense(dinner.id);
@@ -302,7 +302,7 @@ test('[LEDGER-284.4] [LEDGER-55.5] shows the stored shares while the form has no
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-284.4] [LEDGER-59.5] keeps the stored shares, with nothing to save, when someone is taken out of a split with no way and chosen again', async () => {
+test('[LEDGER-284.5] [LEDGER-59.5] keeps the stored shares, with nothing to save, when someone is taken out of a split with no way and chosen again', async () => {
   const { dinner } = await withTheirShares();
   await openEditExpense(dinner.id);
 
@@ -320,7 +320,7 @@ test('[LEDGER-284.4] [LEDGER-59.5] keeps the stored shares, with nothing to save
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-284.4] [LEDGER-59.5] splits evenly, with Save enabled, once Equally is chosen after By percentage on a split that had no way', async () => {
+test('[LEDGER-284.5] [LEDGER-59.5] splits evenly, with Save enabled, once Equally is chosen after By percentage on a split that had no way', async () => {
   const { dinner } = await withTheirShares();
   await openEditExpense(dinner.id);
 
@@ -390,7 +390,7 @@ test('[LEDGER-56.8] [SYNC-23.5] writes only the title, and leaves shares that ar
   expect(rowValue('Split')).toBe('not selected');
 });
 
-test("[LEDGER-56.8] [LEDGER-55.5] [LEDGER-284.4] [SYNC-23.5] keeps no way and the shares it opened with when another phone changes the amount while the form is open and the form reads again, and a title-only save leaves the other phone's money", async () => {
+test("[LEDGER-56.8] [LEDGER-55.5] [LEDGER-284.5] [SYNC-23.5] keeps no way and the shares it opened with when another phone changes the amount while the form is open and the form reads again, and a title-only save leaves the other phone's money", async () => {
   const { brisbane, dinner } = await withTheirShares();
   const ids = await members('Brisbane');
   await openEditExpense(dinner.id);
@@ -1104,7 +1104,7 @@ test("[LEDGER-288.3] [SYNC-391.2] is split Equally once another phone's amount g
   expect([YOU, 'Casey'].map(percentageText)).toEqual(['', '']);
 });
 
-test("[LEDGER-288.3] [LEDGER-284.4] has no way once another phone's amount group with the same shares and no split replaces it, and still shows those shares", async () => {
+test("[LEDGER-288.3] [LEDGER-284.5] has no way once another phone's amount group with the same shares and no split replaces it, and still shows those shares", async () => {
   const { brisbane, dinner } = await withPercentDinner();
 
   await receive(
@@ -1721,6 +1721,64 @@ test('[LEDGER-152.4] [SYNC-391.2] takes the block off details that are open once
     'Casey',
     '50%',
   ]);
+});
+
+test('[LEDGER-152.4] [SYNC-391.2] takes the block off details that are open once a later event gives the amount group yours again, though only a split this app does not write left it and the stored expense stays as it was', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  const ids = await members('Brisbane');
+  await addGroupExpense({
+    group: 'Brisbane',
+    payer: 'Casey',
+    sharers: [YOU, 'Casey'],
+    title: 'Lunch',
+    amount: '100.00',
+  });
+  const lunch = await expenseTitled('Lunch');
+  await openEditExpense(lunch.id);
+  await fillForm({ amount: '120.00' });
+  await press('Save');
+  await expectFormClosed();
+  /** Your amount group: 120.00 that Casey pays, 60.00 each, with no split. */
+  const yours = {
+    amountMinor: 12000,
+    currency: 'USD',
+    payments: [{ participant: ids.Casey, amountMinor: 12000 }],
+    shares: [
+      { participant: ids.Taylor, amountMinor: 6000 },
+      { participant: ids.Casey, amountMinor: 6000 },
+    ],
+  } as Money;
+  await receive(
+    brisbane,
+    await theirMoney(lunch.id, {
+      ...yours,
+      split: {
+        way: 'equally',
+        participants: [ids.Taylor, ids.Casey],
+        rows: [],
+        rest: EVERYONE,
+      },
+    } as Money),
+  );
+  await openFromGroup('Brisbane', 'Lunch');
+  await waitFor(() => expect(detailLinesOn('Groups')).toContain(USE_MINE));
+  const before = await expenseTitled('Lunch');
+
+  await receive(
+    brisbane,
+    changed(
+      'expense',
+      lunch.id,
+      at(T120 + MINUTE),
+      { money: yours },
+      { money: at(T120) },
+    ),
+  );
+
+  await waitFor(() => expect(detailLinesOn('Groups')).not.toContain(MARK));
+  expect(detailLinesOn('Groups')).not.toContain(USE_MINE);
+  expect(await expenseTitled('Lunch')).toEqual(before);
 });
 
 // A form that was open while another phone changed only the split (LEDGER-56.8)
