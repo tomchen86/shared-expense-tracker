@@ -761,8 +761,8 @@ IF 匯出檔裡一個共同帳本存著的紀錄（sync，ADR-0025），有一�
 
 #### Scenario: 存成 bytes 的 ID
 
-- **WHEN** 那筆多出來的紀錄的 ID 欄存的是 `b0000000-0000-4000-8000-0000000000aa` 這段文字的 bytes，內容寫的 ID 是同一段文字；或 Lunch 旁邊存著的收到的結果和 Lunch 的紀錄一樣，它的 ID 欄存的是 Lunch 的 ID 的 bytes
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** 那筆多出來的紀錄的 ID 欄存的是 `b0000000-0000-4000-8000-0000000000aa` 這段文字的 bytes，內容寫的 ID 是同一段文字
+- **THEN** 跳出「Unable to Import Data」，本機資料不變
 
 #### Scenario: 兩種紀錄種類
 
