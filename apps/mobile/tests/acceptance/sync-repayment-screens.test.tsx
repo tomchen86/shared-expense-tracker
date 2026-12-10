@@ -257,6 +257,58 @@ test('[GROUPS-196.1] [GROUPS-181.1] does not say Everyone is settled up while th
   ]);
 });
 
+test('[GROUPS-196.1] [GROUPS-181.1] lists two IDs that are no members and owe each other after the former members, in the order of their UTF-16 code units, and does not say Everyone is settled up', async () => {
+  const brisbane = await startWithDinner();
+  const ids = await members('Brisbane');
+  // By UTF-16 code units the upper-case D comes before the lower-case c, which a
+  // comparison by language would put first, and so would the order of payer and receiver.
+  const receiver = 'D0000000-0000-4000-8000-0000000000d9';
+  // Taylor and Blake each repay their share, Blake is removed, and STRANGER pays the other ID.
+  await receive(
+    brisbane,
+    await repaid(at(T120), { amountMinor: 3334 }, PAYBACK),
+    await repaid(
+      at(T120, 1),
+      { amountMinor: 3334, payer: ids.Blake },
+      'b0000000-0000-4000-8000-0000000000a2',
+    ),
+    changed('member', ids.Blake, at(T120, 2), { removed: true }),
+    await repaid(
+      at(T120, 3),
+      { payer: STRANGER, receiver },
+      'b0000000-0000-4000-8000-0000000000a3',
+    ),
+  );
+  await showGroup('Brisbane');
+  await waitFor(() => expect(balanceLines('Brisbane')).toEqual(['Settled up']));
+
+  await openBalances('Brisbane');
+
+  expect(allBalancesLines()).not.toContain(EVERYONE_SETTLED);
+  expect(balancesLines()).toEqual([
+    'Taylor (You)',
+    'Settled up',
+    'Paid $0.00 · Share $33.34',
+    'Repaid $33.34 · Received $0.00',
+    'Casey',
+    'Settled up',
+    'Paid $100.01 · Share $33.33',
+    'Repaid $0.00 · Received $66.68',
+    'Blake',
+    'Settled up',
+    'Paid $0.00 · Share $33.34',
+    'Repaid $33.34 · Received $0.00',
+    receiver,
+    'Owes $50.00',
+    'Paid $0.00 · Share $0.00',
+    'Repaid $0.00 · Received $50.00',
+    STRANGER,
+    'Is Owed $50.00',
+    'Paid $0.00 · Share $0.00',
+    'Repaid $50.00 · Received $0.00',
+  ]);
+});
+
 test('[GROUPS-196.1] does not list that ID once its only repayment is in the trash', async () => {
   const brisbane = await startWithDinner();
   await receive(brisbane, await strangerPaid(), binned());

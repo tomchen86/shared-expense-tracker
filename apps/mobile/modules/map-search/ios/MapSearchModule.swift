@@ -3,7 +3,7 @@ import MapKit
 import Network
 
 /// Apple Maps for the app: searches for places by name (LEDGER-256.2), draws the small map of a
-/// store (LEDGER-267.1) and shows Maps' card of a place (LEDGER-269.1). It never asks where the
+/// store (LEDGER-267.1) and shows Maps' card of a place (LEDGER-269.2). It never asks where the
 /// phone is (LEDGER-258.1): a search is centred on the place it is given, or on none.
 public class MapSearchModule: Module {
   /// The places the last search found: a card shows one of them, as Maps found it, so that it
@@ -98,8 +98,8 @@ public class MapSearchModule: Module {
       let presenter = appContext?.utilities?.currentViewController()
     else { throw MapError.noPlace }
     // UIKit refuses a card while something over the app is still coming or going, as Edit Expense
-    // sliding away, and then never calls back: the store would stay faded (LEDGER-270.1). Reject
-    // first, so the app opens Maps instead (LEDGER-264.3).
+    // sliding away, and then never calls back: the store would stay faded (LEDGER-270.2). Reject
+    // first, so the app opens Maps instead (LEDGER-264.4).
     guard presenter.presentedViewController == nil, !presenter.isBeingPresented else {
       throw MapError.noPlace
     }

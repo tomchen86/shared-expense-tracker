@@ -2,7 +2,7 @@ import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { makeReadOnlyCopy } from '../../src/sync';
 import { openArchivedGroup, openArchivedGroups } from './group-archive-app';
 import { balanceButtons, balanceLines, showGroup } from './group-balances-app';
-import { goBackFrom } from './group-details-app';
+import { goBackFrom, screenOf } from './group-details-app';
 import {
   editExpense,
   inTreeOrder,
@@ -10,6 +10,7 @@ import {
   restart,
 } from './ledger-expense-app';
 import { linesIn } from './ledger-expense-list-app';
+import { chooseSort } from './ledger-list-find-app';
 import {
   archiveGroup,
   isDisabled,
@@ -256,6 +257,46 @@ test('[SYNC-424.1] [LEDGER-386.1] still marks it after a restart, with the same 
   await expectRepaymentsToReview('Brisbane', [ROW]);
   await openMarked();
   expect(repaymentBlock()).toEqual(BLOCK_90_60);
+});
+
+test("[SYNC-424.1] no longer marks it once the amount is changed and saved on Edit Repayment, and keeps that money as the phone's own change", async () => {
+  const { brisbane, id } = await overriddenRepayment();
+  await expectRepaymentsToReview('Brisbane', [ROW]);
+
+  await editRepayment('Brisbane', ROW, { amount: '70.00' });
+
+  await waitFor(() =>
+    expect(repaymentLines('Groups').slice(0, 2)).toEqual([ROW, '$70.00']),
+  );
+  expect(repaymentBlock()).toEqual([]);
+  await goBackFrom(REPAYMENT);
+  await expectRepaymentsToReview('Brisbane', []);
+  expect(linesIn(repaymentRowOn('Brisbane', ROW))).not.toContain(MARK);
+  expect(await amounts()).toEqual([7000]);
+  const saved = (await unsent()).at(-1)!.content.stamp;
+
+  // A change that has seen the save replaces it without a mark: the earlier mark is gone,
+  // not only hidden while the stored money was the saved one.
+  await receive(
+    brisbane,
+    await ninety(id, at(T150), saved, { amountMinor: 7500 }),
+  );
+
+  await waitFor(async () => expect(await amounts()).toEqual([7500]));
+  await expectRepaymentsToReview('Brisbane', []);
+
+  // A change that had not seen the save replaces it: the money it saved is yours.
+  await receive(
+    brisbane,
+    await ninety(id, at(T180), at(T120), { amountMinor: 8000 }),
+  );
+
+  await expectRepaymentsToReview('Brisbane', [ROW]);
+  await openMarked();
+  expect(repaymentSides()).toEqual({
+    current: ['$80.00', ROW],
+    yours: ['$70.00', ROW],
+  });
 });
 
 test('[SYNC-424.1] does not mark a repayment recorded before the group became a shared ledger', async () => {
@@ -562,6 +603,49 @@ test('[GROUPS-197.1] counts two repayments by themselves, under the expenses to 
       notAppliedButton('Brisbane')!,
     ),
   ).toBe(true);
+  await fireEvent.press(button);
+  await waitFor(() => expect(repaymentBars('Groups')).toHaveLength(1));
+  await waitFor(() =>
+    expect(repaymentSides()).toEqual({
+      current: ['$90.00', ROW],
+      yours: ['$60.00', ROW],
+    }),
+  );
+});
+
+test('[GROUPS-197.1] opens the first repayment to review by Newest First when the screen is sorted Oldest First: the one of 2026-10-30, not of 2026-10-29', async () => {
+  const brisbane = await startWithDinner();
+  const first = await recordTaylors();
+  await recordRepayment('Brisbane', {
+    from: 'Blake',
+    to: 'Casey',
+    amount: '20.00',
+    date: '2026-10-29',
+  });
+  const second = (await storedIn('Brisbane')).at(-1)!;
+  const { Blake } = await members('Brisbane');
+  await changeTo60();
+  await goBackFrom(REPAYMENT);
+  await editRepayment('Brisbane', 'Blake paid Casey', { amount: '25.00' });
+  await goBackFrom(REPAYMENT);
+  await receive(
+    brisbane,
+    await ninety(second.id, at(T120), stamped(2), {
+      amountMinor: 8000,
+      payer: Blake,
+    }),
+    await ninety(first.id, at(T120, 1)),
+  );
+  await showGroup('Brisbane');
+
+  await chooseSort(screenOf('Brisbane'), 'Oldest First');
+
+  // The screen lists the one of 2026-10-29 first now.
+  await waitFor(() =>
+    expect(markedRepayments('Brisbane')).toEqual(['Blake paid Casey', ROW]),
+  );
+  const button = repaymentReviewButton('Brisbane')!;
+  expect(nameOf(button)).toBe(repaymentsToReview(2));
   await fireEvent.press(button);
   await waitFor(() => expect(repaymentBars('Groups')).toHaveLength(1));
   await waitFor(() =>

@@ -50,7 +50,7 @@ module.exports = {
     './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 98.88 },
     './apps/mobile/src/ledger/use-expense-form.ts': { branches: 95.88 },
     // An expense's store on the form and the details (LEDGER-252.2 to LEDGER-278.1).
-    './apps/mobile/src/ledger/store-field.tsx': { branches: 97.91 },
+    './apps/mobile/src/ledger/store-field.tsx': { branches: 97.95 },
     // What each payer of a group's expense pays, and the fields that take it (LEDGER-249.1
     // to LEDGER-251.1).
     './apps/mobile/src/ledger/payer-amounts.ts': { branches: 100 },
@@ -77,9 +77,8 @@ module.exports = {
     // Repayments in a shared ledger (#319): the merged record stored as the group's repayment,
     // the phone's own money change and its mark, the records of repayments an older build kept,
     // the review block, and what the two-phone tests call. No acceptance test takes back an event
-    // that completes a record, gets a record without its money for a stored repayment, or
-    // restamps a repayment with no own change.
-    './apps/mobile/src/ledger/merged-repayment.ts': { branches: 96.15 },
+    // that completes a record, or restamps a repayment with no own change.
+    './apps/mobile/src/ledger/merged-repayment.ts': { branches: 98.27 },
     './apps/mobile/src/sync/own-repayment-money.ts': { branches: 93.75 },
     './apps/mobile/src/sync/repayment-records.ts': { branches: 100 },
     './apps/mobile/src/ledger/repayment-review-block.tsx': { branches: 100 },
@@ -96,7 +95,7 @@ module.exports = {
     // No acceptance test presses Use Mine on an expense that is settled already, which
     // review.ts leaves alone, nor holds a button down, which draws it pressed.
     './apps/mobile/src/sync/own-money.ts': { branches: 100 },
-    './apps/mobile/src/ledger/review.ts': { branches: 50 },
+    './apps/mobile/src/ledger/review.ts': { branches: 75 },
     './apps/mobile/src/ledger/review-block.tsx': { branches: 95.45 },
     './apps/mobile/src/ledger/review-mark.tsx': { branches: 100 },
     './apps/mobile/src/groups/review-button.tsx': { branches: 87.5 },
@@ -112,10 +111,9 @@ module.exports = {
     './apps/mobile/src/sync/transport.ts': { branches: 100 },
     './apps/mobile/src/sync/migrations.ts': { branches: 100 },
     './apps/mobile/src/sync/stamps.ts': { branches: 97.05 },
-    // Stores the app before #314 left unsent (SYNC-411.1). No acceptance test loses the ledger
-    // mid-sync, leaves an expense with no record, or keeps an earlier stamp for the store the
-    // record already holds.
-    './apps/mobile/src/sync/kept-stores.ts': { branches: 88.46 },
+    // Stores the app before #314 left unsent (SYNC-411.1). The ledger a test loses mid-sync is one
+    // that becomes a read-only copy; no acceptance test leaves an expense with no record.
+    './apps/mobile/src/sync/kept-stores.ts': { branches: 96.15 },
     // Ways the app before #326 left unsent (SYNC-437.1), written in the same transaction.
     './apps/mobile/src/sync/kept-splits.ts': { branches: 100 },
     './apps/mobile/src/sync/use-sync-notices.ts': { branches: 87.5 },
@@ -123,7 +121,7 @@ module.exports = {
     // No acceptance test decodes a character that is cut short; utf8.test.ts reaches every branch.
     './apps/mobile/src/sync/utf8.ts': { branches: 95.83 },
     './apps/mobile/src/ledger/merged-expense.ts': { branches: 100 },
-    './apps/mobile/src/ledger/trash.ts': { branches: 85 },
+    './apps/mobile/src/ledger/trash.ts': { branches: 95 },
     './apps/mobile/src/categories/merged-category.ts': { branches: 100 },
     './apps/mobile/src/categories/repository.ts': { branches: 88.23 },
     './apps/mobile/src/groups/index.ts': { branches: 82.69 },
@@ -162,7 +160,7 @@ module.exports = {
     './apps/api/src/sharing/decision-routes.ts': { branches: 100 },
     './apps/api/src/sharing/join-decisions.ts': { branches: 100 },
     './apps/mobile/src/sync/roster.ts': { branches: 100 },
-    './apps/mobile/src/sharing/join-decisions.ts': { branches: 95.41 },
+    './apps/mobile/src/sharing/join-decisions.ts': { branches: 95.44 },
     './apps/mobile/src/sharing/received-requests.ts': { branches: 97.05 },
     './apps/mobile/src/groups/join-requests.tsx': { branches: 95 },
     // The event API: what stores a shared ledger's events, numbers them and hands them
