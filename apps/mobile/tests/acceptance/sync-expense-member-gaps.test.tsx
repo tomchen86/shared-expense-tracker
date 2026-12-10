@@ -376,6 +376,12 @@ test('[LEDGER-411.1] [SYNC-23.5] saves the amount typed on an Edit Expense that 
       { money: stamped(0) },
     ),
   );
+  // The form reads again: what it reads now does not lock it.
+  await openCategorySheet();
+  await closeCategorySheet();
+  expect(amountField()).not.toBeDisabled();
+  expect(isRowDisabled('Paid by')).toBe(false);
+  expect(lockShown()).toBe(false);
 
   const events = await eventsOf(async () => {
     await press('Save');
@@ -394,6 +400,40 @@ test('[LEDGER-411.1] [SYNC-23.5] saves the amount typed on an Edit Expense that 
     shares: yours.shares,
   });
   expect(baseOf(events[0], 'money')).toEqual(stamped(0));
+});
+
+test('[LEDGER-411.1] [SYNC-23.5] keeps an Edit Expense that opened locked locked, though that ID became a member while the form was open: a changed title is saved, the payments and shares stay, and the event has the title alone', async () => {
+  const brisbane = await startWithLunch();
+  const before = await expenseTitled('Lunch');
+  await openEditExpense(LUNCH);
+  expect(isRowDisabled('Paid by')).toBe(true);
+
+  await receive(brisbane, danaJoined());
+  // The form reads again: what it reads now would not lock it.
+  await openCategorySheet();
+  await closeCategorySheet();
+
+  expect(amountField()).toBeDisabled();
+  expect(isRowDisabled('Paid by')).toBe(true);
+  expect(isRowDisabled('Split between')).toBe(true);
+  expect(isRowDisabled('Split')).toBe(true);
+  expect(lockShown()).toBe(true);
+
+  const events = await eventsOf(async () => {
+    await fillForm({ title: 'Brunch' });
+    await press('Save');
+    await expectFormClosed();
+  });
+
+  const saved = await expenseTitled('Brunch');
+  expect(saved.payments).toEqual([
+    { participant: STRANGER, amountMinor: 3000 },
+  ]);
+  expect(saved.payments).toEqual(before.payments);
+  expect(saved.shares).toEqual(before.shares);
+  expect(
+    events.map((event) => ('units' in event ? event.units : event)),
+  ).toEqual([{ title: { value: 'Brunch', base: at(T120) } }]);
 });
 
 // Balances

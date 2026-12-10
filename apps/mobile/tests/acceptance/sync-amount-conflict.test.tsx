@@ -35,6 +35,8 @@ import {
   archiveGroup,
   choosePayer,
   choosePayers,
+  closeCategorySheet,
+  openCategorySheet,
   pressSharers,
   fillPaid,
   paidFields,
@@ -741,6 +743,11 @@ test('[LEDGER-60.6] [SYNC-23.5] saves the amount typed on an Edit Expense that o
       },
     }),
   );
+  // The form reads again: what it reads now does not lock it.
+  await openCategorySheet();
+  await closeCategorySheet();
+  expect(isRowDisabled('Paid by')).toBe(false);
+  expect(within(formScreen()).queryByText(FORMER_MEMBER_LOCK)).toBeNull();
 
   const events = await eventsOf(async () => {
     await press('Save');
