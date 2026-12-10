@@ -11,6 +11,7 @@ export * from './groups/members';
 export {
   checkSyncEvent,
   compareSyncStamps,
+  isStamp,
   MAX_SYNC_PLAINTEXT_BYTES,
   mergeSyncEvent,
   moneyRefusal,
@@ -19,6 +20,7 @@ export {
   overridesSyncRepaymentMoney,
   sameSyncUnitValue,
   syncRecordValues,
+  winningSyncUnit,
   type SyncChange,
   type SyncDeletion,
   type SyncEvent,

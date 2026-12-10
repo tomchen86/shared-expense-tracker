@@ -30,7 +30,7 @@ import {
 } from './group-details-app';
 import { settle } from './shell-appearance-app';
 
-// The store of an expense (LEDGER-252.2 to LEDGER-265.1). The Store row is a system
+// The store of an expense (LEDGER-252.2 to LEDGER-265.2). The Store row is a system
 // menu on iOS, as the form's other lists are (LEDGER-100.3): the tests read what the
 // form gives its ui/ MenuField and choose as the menu does (ledger-expense-app). The
 // Store sheet's search field is a text field in the sheet's content, not a system

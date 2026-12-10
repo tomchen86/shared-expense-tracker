@@ -5,15 +5,29 @@ import {
   expectFormClosed,
   fillForm,
   openEditExpense,
+  openNewExpense,
   press,
   storedExpenses,
 } from './ledger-expense-app';
-import { linesIn, openDetails, shownInOrder } from './ledger-expense-list-app';
+import {
+  detailLines,
+  goBackFromDetails,
+  linesIn,
+  openDetails,
+  shownInOrder,
+} from './ledger-expense-list-app';
 import {
   STARBUCKS_101,
   chooseStore,
+  detailStore,
   detailStoreAsRead,
+  formText,
+  pressDetailStore,
+  removeStore,
   resetMap,
+  storeMenuNames,
+  storeRowValue,
+  watchOpenedUrls,
 } from './ledger-store-app';
 import { tapTab } from './shell-tabs-app';
 import { chooseSort } from './ledger-list-find-app';
@@ -55,16 +69,24 @@ import {
   openFromGroup,
   pressInBlockOn,
 } from './sync-conflict-app';
-import { LUNCH, LUNCH_STAMP, lunchUnits } from './sync-unapplied-app';
+import {
+  LUNCH,
+  LUNCH_STAMP,
+  lunchUnits,
+  receiveOwn,
+  refuseOwn,
+  unapplied,
+} from './sync-unapplied-app';
 
 // Runs on iOS. Each test starts the app as the other sync tests do (sync-app): Taylor is
 // your name, Brisbane's members are Taylor, Casey and Blake, Brisbane becomes a shared
 // ledger at 2026-10-30T04:00:00Z with phone-a as this phone's device ID, and the clock
 // stands a minute later, so Dinner is added at LATER/0. The tests hand the app events of
 // phone-b that give an expense a store, or its money a split, as its sync will
-// (applySyncEvents). This app shows neither yet (ADR-0058): it keeps them with the
-// shared ledger's records, so the tests read them where another phone would get them
-// from, the records of the snapshot the phone would make now (snapshotRecords).
+// (applySyncEvents). A received store becomes the stored expense's store and is shown
+// (SYNC-390.2). This app shows no split yet (ADR-0058): it keeps it with the shared
+// ledger's records. The tests read both where another phone would get them from, the
+// records of the snapshot the phone would make now (snapshotRecords).
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>
@@ -86,14 +108,17 @@ jest.mock('expo-localization', () => {
   };
 });
 
-// The Store sheet's search, for the store this phone records itself (LEDGER-265.1).
+// The Store sheet's search, for the store this phone chooses itself.
 jest.mock('../../src/ledger/map-search', () =>
   jest.requireActual('./map-stand-in'),
 );
 
 eachTestGetsAPhone('sync-store-split-');
 
-beforeEach(resetMap);
+beforeEach(() => {
+  resetMap();
+  watchOpenedUrls();
+});
 
 /** T+120000 and T+180000 of the sync spec's scenarios: LATER is T+60000. */
 const T120 = LATER + MINUTE;
@@ -183,9 +208,25 @@ const moneyEvent = (id: string, stamp: unknown, money: unknown) => ({
   units: { money },
 });
 
-// SYNC-390.1: a store another phone gave an expense
+// SYNC-390.2: a store another phone gave an expense
 
-test('[SYNC-390.1] keeps the store of an expense another phone added, and shows the expense as one without a store', async () => {
+/** The store of the stored expense with this ID, or undefined when it has none. */
+const storedStoreOf = async (id: string) =>
+  (await storedExpenses()).find((expense) => expense.id === id)?.store;
+
+/** Dinner is added at the store `store` on this phone, at LATER/0. */
+async function withDinnerAt(store: Parameters<typeof chooseStore>[0]) {
+  const setup = await withDinner();
+  await editWith(setup.dinner.id, async () => {
+    // Typing in the Store sheet moves the faked clock; back, so the save is stamped LATER/1.
+    const now = Date.now();
+    await chooseStore(store);
+    jest.setSystemTime(now);
+  });
+  return setup;
+}
+
+test('[SYNC-390.2] [LEDGER-265.2] stores the store of an expense another phone added, and shows it on the details with its address, where its link opens Maps', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
 
@@ -201,20 +242,31 @@ test('[SYNC-390.1] keeps the store of an expense another phone added, and shows 
   const units = await keptUnits(LUNCH);
   expect(Object.keys(units)).toHaveLength(7);
   expect(units.store).toEqual({ value: STARBUCKS, stamp: LUNCH_STAMP });
+  expect(await storedStoreOf(LUNCH)).toEqual(STARBUCKS);
   await showGroup('Brisbane');
   await waitFor(() => expect(groupCardTitles('Brisbane')).toEqual(['Lunch']));
-  const shown = ['Lunch', '$30.00', 'Food & Dining', 'Paid by Casey'];
-  expect(shownInOrder(linesIn(groupCard('Brisbane', 'Lunch')), shown)).toEqual(
-    shown,
-  );
-  expect(linesIn(groupCard('Brisbane', 'Lunch')).join('\n')).not.toMatch(
-    /Starbucks|Xinyi/,
+  const card = ['Lunch', '$30.00', 'Food & Dining', 'Paid by Casey'];
+  expect(shownInOrder(linesIn(groupCard('Brisbane', 'Lunch')), card)).toEqual(
+    card,
   );
   await openFromGroup('Brisbane', 'Lunch');
-  expect(detailLinesOn('Groups').join('\n')).not.toMatch(/Starbucks|Xinyi/);
+  const shown = [
+    'Food & Dining',
+    'Store',
+    'Starbucks Taipei 101 ›',
+    STARBUCKS.address,
+    'YOUR POSITION',
+  ];
+  expect(shownInOrder(detailLinesOn('Groups'), shown)).toEqual(shown);
+  await tapTab('Expenses');
+  await openDetails('Lunch');
+  expect(detailStoreAsRead().name).toBe('Open Starbucks Taipei 101 in Maps');
+  expect(await pressDetailStore()).toBe(
+    'https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468',
+  );
 });
 
-test('[SYNC-390.1] [LEDGER-120.1] an event that changes only the store leaves the stored expense, the time it was last changed and its place in Recently Edited as they were', async () => {
+test('[SYNC-390.2] [LEDGER-120.1] an event that changes only the store changes the stored store, the time the expense was last changed and its place in Recently Edited, and no other unit', async () => {
   const { brisbane, dinner } = await withDinner();
   await addGroupExpense({
     group: 'Brisbane',
@@ -226,7 +278,6 @@ test('[SYNC-390.1] [LEDGER-120.1] an event that changes only the store leaves th
   await showGroup('Brisbane');
   await chooseSort(screenOf('Brisbane'), 'Recently Edited');
   expect(groupCardTitles('Brisbane')).toEqual(['Taxi', 'Dinner']);
-  const before = everything();
   const { store: none, ...others } = await keptUnits(dinner.id);
   expect(none).toBeUndefined();
 
@@ -240,47 +291,15 @@ test('[SYNC-390.1] [LEDGER-120.1] an event that changes only the store leaves th
     ...others,
     store: { value: STALL, stamp: at(T120) },
   });
-  expect(everything().expenses).toEqual(before.expenses);
-  expect(everything().expense_changes).toEqual(before.expense_changes);
-  expect(groupCardTitles('Brisbane')).toEqual(['Taxi', 'Dinner']);
+  expect(await storedStoreOf(dinner.id)).toEqual(STALL);
+  await waitFor(() =>
+    expect(groupCardTitles('Brisbane')).toEqual(['Dinner', 'Taxi']),
+  );
 });
 
-test('[SYNC-390.1] a save on this phone writes no store, and leaves the store another phone gave the expense', async () => {
-  const { brisbane, dinner } = await withDinner();
-  await receive(
-    brisbane,
-    changed('expense', dinner.id, at(T120), { store: STALL }),
-  );
-
-  const events = await eventsOf(() =>
-    editExpense(dinner.id, { title: 'Supper', amount: '100.00' }),
-  );
-
-  expect(events).toHaveLength(1);
-  expect(Object.keys((events[0] as { units: object }).units).sort()).toEqual([
-    'money',
-    'title',
-  ]);
-  expect((await keptUnits(dinner.id)).store).toEqual({
-    value: STALL,
-    stamp: at(T120),
-  });
-});
-
-/** The stamp this phone keeps with the store it recorded for the expense with this ID (LEDGER-265.1). */
-async function keptStampOf(id: string) {
-  const [row] = await appDatabase().all<{ storeStamp: string | null }>(
-    'SELECT storeStamp FROM expenses WHERE id = ?',
-    [id],
-  );
-  return row.storeStamp;
-}
-
-test("[LEDGER-265.1] [SYNC-390.1] keeps the store this phone recorded, and its kept stamp, when another phone's event changes the expense's store", async () => {
-  const { brisbane, dinner } = await withDinner();
-  await editWith(dinner.id, () => chooseStore(STARBUCKS_101));
-  const kept = await keptStampOf(dinner.id);
-  expect(kept).not.toBeNull();
+test('[SYNC-390.2] [SYNC-386.1] [LEDGER-265.2] a later store of another phone replaces the one this phone chose whole: no address or location of the old one stays, and nothing is flagged', async () => {
+  const { brisbane, dinner } = await withDinnerAt(STARBUCKS_101);
+  expect(await storedStoreOf(dinner.id)).toEqual(STARBUCKS);
 
   await receive(
     brisbane,
@@ -288,39 +307,88 @@ test("[LEDGER-265.1] [SYNC-390.1] keeps the store this phone recorded, and its k
   );
 
   expect(await refused()).toEqual([]);
-  expect(await keptStampOf(dinner.id)).toBe(kept);
-  expect((await keptUnits(dinner.id)).store).toEqual({
-    value: STALL,
-    stamp: at(T120),
-  });
+  expect(await storedStoreOf(dinner.id)).toEqual(STALL);
   await tapTab('Expenses');
   await openDetails('Dinner');
-  expect(detailStoreAsRead().name).toBe('Open Starbucks Taipei 101 in Maps');
+  expect(detailStoreAsRead().name).toBe('Open Night market stall in Maps');
+  expect(detailLines().join('\n')).not.toMatch(/Xinyi/);
+  await goBackFromDetails();
+  await expectToReview('Brisbane', []);
 });
 
-test('[SYNC-390.1] keeps "no store" as the value once another phone takes the store off', async () => {
-  const { brisbane, dinner } = await withDinner();
+test('[SYNC-390.2] [LEDGER-120.1] an earlier store of another phone leaves the stored store, the time the expense was last changed and every screen as they were', async () => {
+  const { brisbane, dinner } = await withDinnerAt(STARBUCKS_101);
+  const before = everything();
+  const units = await keptUnits(dinner.id);
+  expect(units.store).toEqual({ value: STARBUCKS, stamp: stamped(1) });
 
   await receive(
     brisbane,
-    changed('expense', dinner.id, at(T120), { store: STARBUCKS }),
+    changed('expense', dinner.id, at(LATER - MINUTE / 2), { store: STALL }),
+  );
+
+  expect(await refused()).toEqual([]);
+  expect(await keptUnits(dinner.id)).toEqual(units);
+  expect(everything().expenses).toEqual(before.expenses);
+  expect(everything().expense_changes).toEqual(before.expense_changes);
+  expect(await storedStoreOf(dinner.id)).toEqual(STARBUCKS);
+});
+
+test('[SYNC-390.2] [LEDGER-265.2] takes the store off the stored expense and its details once another phone takes it off, and keeps "no store" as the unit\'s value', async () => {
+  const { brisbane, dinner } = await withDinnerAt(STARBUCKS_101);
+  await tapTab('Expenses');
+  await openDetails('Dinner');
+  expect(detailStore()).not.toBeNull();
+
+  await receive(
+    brisbane,
     changed(
       'expense',
       dinner.id,
-      at(T180),
+      at(T120),
       { store: null },
-      { store: at(T120) },
+      { store: stamped(1) },
     ),
   );
 
   expect(await refused()).toEqual([]);
   expect((await keptUnits(dinner.id)).store).toEqual({
     value: null,
-    stamp: at(T180),
+    stamp: at(T120),
   });
+  expect(await storedStoreOf(dinner.id)).toBeUndefined();
+  // The details were open: they show no store without being opened again.
+  await waitFor(() => expect(detailStore()).toBeNull());
+  await goBackFromDetails();
+  await openEditExpense(dinner.id);
+  expect(storeRowValue()).toBe('None');
 });
 
-test('[SYNC-390.1] shows no expense that has only its store, and shows it once its six other units arrive, with that store kept', async () => {
+test('[SYNC-390.2] shows a store another phone chose on details that are open, on the Store row of Edit Expense with its address, and among the stores used recently', async () => {
+  const { brisbane, dinner } = await withDinner();
+  await tapTab('Expenses');
+  await openDetails('Dinner');
+  expect(detailStore()).toBeNull();
+
+  await receive(
+    brisbane,
+    changed('expense', dinner.id, at(T120), { store: STARBUCKS }),
+  );
+
+  await waitFor(() =>
+    expect(detailStoreAsRead().name).toBe('Open Starbucks Taipei 101 in Maps'),
+  );
+  await goBackFromDetails();
+  await openEditExpense(dinner.id);
+  expect(storeRowValue()).toBe('Starbucks Taipei 101');
+  expect(formText(STARBUCKS.address)).not.toBeNull();
+  await press('Cancel');
+  await expectFormClosed();
+  await openNewExpense();
+  expect(storeMenuNames()).toContain('Starbucks Taipei 101');
+});
+
+test('[SYNC-390.2] shows no expense that has only its store, and shows it at that store once its six other units arrive', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
 
@@ -347,10 +415,11 @@ test('[SYNC-390.1] shows no expense that has only its store, and shows it once i
     value: STARBUCKS,
     stamp: at(T120),
   });
+  expect(await storedStoreOf(LUNCH)).toEqual(STARBUCKS);
 });
 
-test('[SYNC-390.1] [SYNC-31.2] does not apply a store that breaks the rules, and keeps the event with its reason', async () => {
-  const { brisbane, dinner } = await withDinner();
+test('[SYNC-390.2] [SYNC-31.2] does not apply a store that breaks the rules: the stored store stays, and the event is kept with its reason', async () => {
+  const { brisbane, dinner } = await withDinnerAt('Night market stall');
 
   await receive(
     brisbane,
@@ -360,19 +429,61 @@ test('[SYNC-390.1] [SYNC-31.2] does not apply a store that breaks the rules, and
   );
 
   expect((await refused()).map(({ reason }) => reason)).toEqual(['structure']);
-  expect(await keptUnits(dinner.id)).not.toHaveProperty('store');
+  expect((await keptUnits(dinner.id)).store).toEqual({
+    value: STALL,
+    stamp: stamped(1),
+  });
+  expect(await storedStoreOf(dinner.id)).toEqual(STALL);
 
-  // A store within the rules, later, is kept: the phone refused the value, not the unit.
+  // A store within the rules, later, is stored: the phone refused the value, not the unit.
   await receive(
     brisbane,
     changed('expense', dinner.id, at(T180), { store: STARBUCKS }),
   );
 
   expect(await refused()).toHaveLength(1);
+  expect(await storedStoreOf(dinner.id)).toEqual(STARBUCKS);
+});
+
+test("[SYNC-390.2] [SYNC-351.1] takes the store back off the stored expense when this phone's own event that chose it is not applied, and lists the change", async () => {
+  const { brisbane, dinner } = await withDinner();
+  await receiveOwn(brisbane);
+  await editWith(dinner.id, () => chooseStore(STARBUCKS_101));
+  expect(await storedStoreOf(dinner.id)).toEqual(STARBUCKS);
+
+  await refuseOwn(brisbane);
+
+  expect(await storedStoreOf(dinner.id)).toBeUndefined();
+  expect(await keptUnits(dinner.id)).not.toHaveProperty('store');
+  expect(await unapplied()).toHaveLength(1);
+  await tapTab('Expenses');
+  await openDetails('Dinner');
+  expect(detailStore()).toBeNull();
+});
+
+test("[SYNC-390.2] [SYNC-351.1] puts back the store another phone chose when this phone's own event that replaced it, or took it off, is not applied", async () => {
+  const { brisbane, dinner } = await withDinner();
+  await receiveOwn(brisbane);
+  await receive(
+    brisbane,
+    changed('expense', dinner.id, at(T120), { store: STALL }),
+  );
+  await editWith(dinner.id, () => chooseStore(STARBUCKS_101));
+  expect(await storedStoreOf(dinner.id)).toEqual(STARBUCKS);
+
+  await refuseOwn(brisbane);
+
+  expect(await storedStoreOf(dinner.id)).toEqual(STALL);
   expect((await keptUnits(dinner.id)).store).toEqual({
-    value: STARBUCKS,
-    stamp: at(T180),
+    value: STALL,
+    stamp: at(T120),
   });
+
+  await editWith(dinner.id, () => removeStore());
+  expect(await storedStoreOf(dinner.id)).toBeUndefined();
+  await refuseOwn(brisbane);
+
+  expect(await storedStoreOf(dinner.id)).toEqual(STALL);
 });
 
 // SYNC-391.1: a split another phone gave an expense's money

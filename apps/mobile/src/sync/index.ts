@@ -5,7 +5,7 @@ import {
   type SyncUnits,
 } from '@shared-expense/domain';
 import { listCategories } from '../categories/repository';
-import { listExpenses } from '../ledger/expenses';
+import { listExpenses, syncStore } from '../ledger/expenses';
 import { readCorrectedTime } from '../sharing/device-identity';
 import { tellDoorbell } from '../sharing/doorbell-signal';
 import type { Database, SqlExecutor } from '../storage';
@@ -120,8 +120,12 @@ export async function shareGroup(
         color: category.color,
         archived: category.isArchived,
       });
+    // An expense with a store gets its store unit too; one without gets none (SYNC-410.1).
     for (const expense of await listExpenses(tx, groupId))
-      await seed('expense', expense.id, expenseSyncValues(expense));
+      await seed('expense', expense.id, {
+        ...expenseSyncValues(expense),
+        ...(expense.store && { store: syncStore(expense.store) }),
+      });
     await saveLatestStamp(tx, seen!); // The group itself always has a stamp.
   });
   // The new shared ledger gets its connection (SYNC-370.2).

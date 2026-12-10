@@ -1,6 +1,9 @@
 import {
+  isStamp,
   type Share,
   type SyncRecord,
+  type SyncStamp,
+  type SyncStore,
   type SyncUnits,
 } from '@shared-expense/domain';
 import {
@@ -19,7 +22,6 @@ import {
   storedExpenseUnits,
   readSyncRecord,
   sharedGroup,
-  takeStamp,
   writeLocalChange,
   type SharedGroup,
   type UnitBaseline,
@@ -48,7 +50,51 @@ export interface Store {
   longitude: number | null;
 }
 
-const NO_STORE = { name: null, address: null, latitude: null, longitude: null };
+/** The value of an expense's store unit (SYNC-22.2): only the four fields, or null. */
+export const syncStore = (store?: Store | null): SyncStore =>
+  store
+    ? {
+        name: store.name,
+        address: store.address,
+        latitude: store.latitude,
+        longitude: store.longitude,
+      }
+    : null;
+
+/** Writes the expense's store, or no store, with any `more` assignments of its row. */
+export async function writeStore(
+  transaction: SqlExecutor,
+  id: string,
+  store: Store | null,
+  more?: string,
+) {
+  const value = syncStore(store);
+  await transaction.run(
+    `UPDATE expenses SET storeName = ?, storeAddress = ?, storeLatitude = ?, storeLongitude = ?
+     ${more ? `, ${more}` : ''} WHERE id = ?`,
+    [
+      value?.name ?? null,
+      value?.address ?? null,
+      value?.latitude ?? null,
+      value?.longitude ?? null,
+      id,
+    ],
+  );
+}
+
+/**
+ * The stamp the app that did not sync stores kept for the expense's store, or undefined
+ * when it kept none or what it kept is no stamp (SYNC-411.1).
+ */
+export function keptStoreStamp(text: string | null): SyncStamp | undefined {
+  if (text === null) return undefined;
+  try {
+    const stamp: unknown = JSON.parse(text);
+    return isStamp(stamp) ? stamp : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** Whether the two are one store, or neither is a store (LEDGER-261.1). */
 export const sameStore = (one?: Store, other?: Store) =>
@@ -186,7 +232,7 @@ export async function readExpense(
 /**
  * The expense as Edit Expense opens with it, the way it has (LEDGER-287.2) and, for a shared
  * ledger's expense, the units its record holds then. One statement reads them all, so no
- * event is applied between them: a save bases on these stamps (SYNC-23.3).
+ * event is applied between them: a save bases on these stamps (SYNC-23.4).
  */
 export async function readExpenseToEdit(
   database: SqlExecutor,
@@ -522,7 +568,7 @@ export async function writeExpenseRows(
  * Save the expense and its ordered allocations together, or leave all of them unchanged.
  * An edit of a shared ledger's expense saves only the units that differ from `opened`,
  * the values and any stamps its form opened with, and leaves the others as they are
- * stored, whatever was applied meanwhile (SYNC-23.3). Without `opened`, the edit is taken
+ * stored, whatever was applied meanwhile (SYNC-23.4). Without `opened`, the edit is taken
  * as made on what the record holds now.
  */
 export async function saveExpense(
@@ -722,34 +768,34 @@ export async function saveExpense(
       sameShares(expense.shares, allocations)
     )
       await writeSplit(transaction, id, split);
-    const written =
-      shared &&
-      (await writeLocalChange(
+    // The store is a unit of its own (SYNC-22.2, SYNC-23.4). An edit writes the form's store
+    // when it differs from the one the expense had when the form opened, based on the stamp
+    // the record's unit had then; an expense new to the ledger carries the store it holds.
+    let baseline = since;
+    if (shared && since) {
+      if (input.store !== undefined) {
+        units.store = syncStore(input.store);
+        baseline = {
+          ...since,
+          store: { value: syncStore(before?.store), stamp: since.store?.stamp },
+        };
+      }
+    } else if (shared) {
+      const store = input.store === undefined ? existing?.store : input.store;
+      if (store) units.store = syncStore(store);
+    }
+    if (shared)
+      await writeLocalChange(
         transaction,
         shared,
         'expense',
         id,
         units,
-        since,
-      ));
-    if (input.store !== undefined) {
-      // A shared ledger's store stays on this phone, with the stamp of the save that changed
-      // it: the event's, or one taken for a save that wrote none (LEDGER-265.1, SYNC-23.3).
-      const stamp =
-        shared && (written ?? (await takeStamp(transaction, shared)));
-      const { name, address, latitude, longitude } = input.store ?? NO_STORE;
-      await transaction.run(
-        `UPDATE expenses SET storeName = ?, storeAddress = ?, storeLatitude = ?, storeLongitude = ?,
-         storeStamp = COALESCE(?, storeStamp) WHERE id = ?`,
-        [
-          name,
-          address,
-          latitude,
-          longitude,
-          stamp ? JSON.stringify(stamp) : null,
-          id,
-        ],
+        baseline,
       );
+    if (input.store !== undefined) {
+      // A save that writes the store keeps no stamp for it (SYNC-411.1).
+      await writeStore(transaction, id, input.store, 'storeStamp = NULL');
     }
     if (!existing) await revealPlacedExpense(transaction, expense);
     return id;
