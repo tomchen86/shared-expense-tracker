@@ -14,6 +14,11 @@ name: '[LEDGER-86.3] [LEDGER-100.3] Changing the payer or closing Who Paid? leav
 - inputText: '12'
 - tapOn: Expense title
 - inputText: Dinner
+# The keyboard covers the rows below Date, and iOS still reports them as visible: a press on the
+# form's margin closes it before the note and again before Who Paid? (see form-menus.yaml).
+- tapOn:
+    point: 3%,50%
+- waitForAnimationToEnd
 - scrollUntilVisible:
     element: Expense note.*
     direction: DOWN
@@ -23,6 +28,9 @@ name: '[LEDGER-86.3] [LEDGER-100.3] Changing the payer or closing Who Paid? leav
     timeout: 60000
 - tapOn: Expense note.*
 - inputText: Dinner note
+- tapOn:
+    point: 3%,50%
+- waitForAnimationToEnd
 - scrollUntilVisible:
     element: Split between, Everyone
     direction: DOWN
