@@ -1298,6 +1298,15 @@ test.each([
     ],
   ],
   [
+    '家 after a Han character outside the Basic Multilingual Plane, as after any Han character',
+    [
+      ['𠮷家', '🏷️'],
+      ['𪜶家', '🏷️'],
+      ['😀家', '🏠'],
+      ['𠮷 家', '🏠'],
+    ],
+  ],
+  [
     'home, homes, bill and bills only as whole words',
     [
       ['Homework', '🏷️'],
