@@ -397,7 +397,11 @@ function SplitSection({
                 ref={paidByRow}
                 collapsable={false}
                 onLayout={reveal.onLayout}
-                onTouchStart={cursor.opening}
+                onTouchStart={() => {
+                  cursor.opening();
+                  // A close iOS did not report leaves no count for this opening.
+                  payerFieldsAtOpen.current = undefined;
+                }}
               >
                 <MenuField
                   multiple

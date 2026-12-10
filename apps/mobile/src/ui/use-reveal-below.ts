@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ComponentRef, type RefObject } from 'react';
 import {
   Keyboard,
+  Platform,
   useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -35,6 +36,15 @@ export interface Reveal {
 const SETTLE_MS = 250;
 
 /**
+ * The keyboard events a reveal measures by. On iOS they tell where the keyboard is moving to, so
+ * one still closing is not measured; Android sends only the events after a move.
+ */
+export const keyboardMoves =
+  Platform.OS === 'ios'
+    ? ({ show: 'keyboardWillShow', hide: 'keyboardWillHide' } as const)
+    : ({ show: 'keyboardDidShow', hide: 'keyboardDidHide' } as const);
+
+/**
  * Moves a form down to bring into view what a choice added below a row (LEDGER-400.1): once the
  * layout settles, it scrolls until the bottom of the new part reaches the bottom of what is
  * visible, no further, and never so far that the row leaves the top. What is visible is the scroll
@@ -63,6 +73,22 @@ export function useRevealBelow(
   const pending = useRef<Reveal>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+  // The keyboard's top in the window, or undefined when it is closed.
+  const keyboardTop = useRef(
+    Keyboard.isVisible() ? Keyboard.metrics()?.screenY : undefined,
+  );
+  useEffect(() => {
+    const shown = Keyboard.addListener(keyboardMoves.show, (event) => {
+      keyboardTop.current = event.endCoordinates.screenY;
+    });
+    const hidden = Keyboard.addListener(keyboardMoves.hide, () => {
+      keyboardTop.current = undefined;
+    });
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
 
   async function revealNow() {
     const request = pending.current;
@@ -75,14 +101,11 @@ export function useRevealBelow(
     ]);
     if (!frame || !row || !end) return;
     const { windowHeight, bottom, titleOverlap } = geometry.current;
-    const keyboard = Keyboard.isVisible()
-      ? Keyboard.metrics()?.screenY
-      : undefined;
     const visibleTop = frame.y + titleOverlap;
     const visibleBottom = Math.min(
       frame.y + frame.height,
       windowHeight - bottom,
-      keyboard ?? Infinity,
+      keyboardTop.current ?? Infinity,
     );
     const endY = request.edge === 'top' ? end.y : end.y + end.height;
     const by = Math.min(endY - visibleBottom, row.y - visibleTop);

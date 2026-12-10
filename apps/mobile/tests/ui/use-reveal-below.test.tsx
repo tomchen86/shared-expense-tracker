@@ -1,7 +1,12 @@
 import type { ComponentRef } from 'react';
-import { Dimensions, Keyboard, type ScrollView, type View } from 'react-native';
+import {
+  DeviceEventEmitter,
+  Dimensions,
+  type ScrollView,
+  type View,
+} from 'react-native';
 import { act, renderHook } from '@testing-library/react-native';
-import { useRevealBelow } from '../../src/ui/use-reveal-below';
+import { keyboardMoves, useRevealBelow } from '../../src/ui/use-reveal-below';
 
 jest.mock('expo-router/react-navigation', () => ({
   useHeaderHeight: () => 56,
@@ -22,7 +27,7 @@ const at = (y: number, height: number) => ({
 
 // A scroll view from y = 100 to the bottom of an 800-point window, whose visible part ends above
 // the 34-point home indicator, at 766.
-function setup(keyboardTop?: number) {
+function setup() {
   const scrollTo = jest.fn();
   const scroll = {
     current: {
@@ -30,16 +35,20 @@ function setup(keyboardTop?: number) {
       scrollTo,
     } as unknown as ComponentRef<typeof ScrollView>,
   };
-  jest.spyOn(Keyboard, 'isVisible').mockReturnValue(keyboardTop !== undefined);
-  jest
-    .spyOn(Keyboard, 'metrics')
-    .mockReturnValue(
-      keyboardTop === undefined
-        ? undefined
-        : { screenX: 0, screenY: keyboardTop, width: 400, height: 300 },
-    );
   return { scroll, scrollTo };
 }
+
+const keyboardAt = (screenY: number) => ({
+  endCoordinates: { screenX: 0, screenY, width: 400, height: 800 - screenY },
+});
+/** A keyboard that has finished opening with its top at `screenY`. */
+function keyboardOpen(screenY: number) {
+  DeviceEventEmitter.emit(keyboardMoves.show, keyboardAt(screenY));
+  DeviceEventEmitter.emit('keyboardDidShow', keyboardAt(screenY));
+}
+/** The keyboard starts to close: iOS tells at once, while it is still on screen. */
+const keyboardClosing = () =>
+  DeviceEventEmitter.emit(keyboardMoves.hide, keyboardAt(800));
 
 async function revealed(
   scroll: ReturnType<typeof setup>['scroll'],
@@ -47,8 +56,10 @@ async function revealed(
   end: ReturnType<typeof at>,
   edge: 'top' | 'bottom' = 'bottom',
   offset = 200,
+  before?: () => void,
 ) {
   const { result } = await renderHook(() => useRevealBelow(scroll));
+  before?.();
   result.current.onScroll({
     nativeEvent: { contentOffset: { x: 0, y: offset } },
   } as Parameters<typeof result.current.onScroll>[0]);
@@ -66,6 +77,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // React Native's Keyboard keeps what it last heard; the next test starts with none.
+  DeviceEventEmitter.emit('keyboardDidHide', keyboardAt(800));
   jest.useRealTimers();
   jest.restoreAllMocks();
 });
@@ -89,9 +102,20 @@ test('does not move when what appeared is already visible', async () => {
 });
 
 test('reveals above the keyboard', async () => {
-  const { scroll, scrollTo } = setup(500);
-  await revealed(scroll, at(300, 50), at(640, 0));
+  const { scroll, scrollTo } = setup();
+  await revealed(scroll, at(300, 50), at(640, 0), 'bottom', 200, () =>
+    keyboardOpen(500),
+  );
   expect(scrollTo).toHaveBeenCalledWith({ y: 200 + (640 - 500) });
+});
+
+test('measures against where a closing keyboard is going, not where it still is', async () => {
+  const { scroll, scrollTo } = setup();
+  await revealed(scroll, at(300, 50), at(800, 0), 'bottom', 200, () => {
+    keyboardOpen(500);
+    keyboardClosing();
+  });
+  expect(scrollTo).toHaveBeenCalledWith({ y: 200 + (800 - 766) });
 });
 
 test("stops at the top edge of the row after what appeared, for a payer's fields", async () => {
