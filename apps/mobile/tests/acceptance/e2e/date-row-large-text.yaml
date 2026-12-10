@@ -30,12 +30,12 @@ name: '[LEDGER-106.1] At the smallest accessibility text size, pressing the date
 # where Expense note is, below the calendar, which covers Expense title at this size. The second
 # press on the same point shows that the first one was on that field.
 - tapOn:
-    point: 50%,77%
+    point: 50%,85%
 - waitForAnimationToEnd
 - assertNotVisible: Previous Month
 - inputText: Lost
 - assertNotVisible: Lost
 - tapOn:
-    point: 50%,77%
+    point: 50%,85%
 - inputText: Kept
 - assertVisible: Kept
