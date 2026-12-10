@@ -133,7 +133,7 @@ export async function becomeReadOnlyCopy(
  * (SHARING-289.6). The phone's latest stamp, its device identity and its own join
  * requests stay. So do the group's repayments, as repayments that only this phone has
  * recorded: without what the phone kept to sync them. The caller deletes them, or leaves
- * them to the snapshot that replaces a read-only copy (LEDGER-354.3).
+ * them to the snapshot that replaces a read-only copy (LEDGER-354.4).
  */
 export async function deleteGroupData(tx: SqlExecutor, groupId: string) {
   const expenses = 'SELECT id FROM expenses WHERE spaceId = ?';
@@ -232,7 +232,7 @@ export async function deleteReadOnlyCopy(
       throw new Error('Not a read-only copy');
     await deleteGroupData(tx, groupId);
     // A read-only copy that a snapshot replaces keeps its repayments instead (GROUPS-180.1,
-    // LEDGER-354.3).
+    // LEDGER-354.4).
     await deleteGroupRepayments(tx, groupId);
   });
   notifyApplied(database, groupId);
@@ -241,7 +241,7 @@ export async function deleteReadOnlyCopy(
 /**
  * Deletes the group's repayments, those in the trash too: with a copy that is deleted, and
  * with the phone's own copy of a group, one that is not shared, when a snapshot replaces
- * it (LEDGER-354.3).
+ * it (LEDGER-354.4).
  */
 export const deleteGroupRepayments = (tx: SqlExecutor, groupId: string) =>
   tx.run('DELETE FROM repayments WHERE spaceId = ?', [groupId]);

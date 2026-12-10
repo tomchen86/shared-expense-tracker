@@ -42,7 +42,7 @@ export interface AppliedRepayment {
 /**
  * The expense of the group that was created last before `created`, by the stamps their
  * records were created with: a repayment stored from a snapshot or from records an older
- * build kept is placed after it within its day (SYNC-389.3, SYNC-427.1).
+ * build kept is placed after it within its day (SYNC-389.3, SYNC-427.2).
  */
 async function expenseCreatedBefore(
   tx: SqlExecutor,
@@ -71,7 +71,7 @@ async function expenseCreatedBefore(
  * not stored counts as recorded now, or with `created`, the stamp its record was created
  * with, where that stamp puts it. A tombstone removes the stored repayment. While the record
  * lacks units, nothing is stored for it; a repayment the group stores already, which only
- * this phone had recorded (SYNC-427.1), takes the units the record has and keeps the rest.
+ * this phone had recorded (SYNC-427.2), takes the units the record has and keeps the rest.
  * A record a taken-back event leaves without its three units takes its stored repayment
  * with it (SYNC-426.1).
  */
@@ -206,7 +206,7 @@ export async function orderImportedTrash(
 /**
  * Stores, as the group's repayments, the whole repayment records of the shared ledger that
  * have no stored repayment: those a build from before repayments synced received
- * (SYNC-427.1). Each is stored as a new phone stores a snapshot's (SYNC-389.3): placed within
+ * (SYNC-427.2). Each is stored as a new phone stores a snapshot's (SYNC-389.3): placed within
  * its day by the stamp its record was created with, in the trash by the stamp of that unit,
  * last changed at its latest unit stamp, and seen where it is in the trash (GROUPS-175.3).
  * No event is written and no record changes. Resolves with whether it stored any.
@@ -249,27 +249,4 @@ export async function storeReceivedRepayments(
     [JSON.stringify(whole.map(({ record }) => record.id))],
   );
   return true;
-}
-
-/**
- * Once a snapshot has replaced a read-only copy (LEDGER-354.3): a repayment of the copy that
- * the snapshot holds a record of without its three units is no longer stored. The group has
- * something of it, so it is not one that only this phone recorded.
- */
-export async function dropPartRecordedRepayments(
-  tx: SqlExecutor,
-  groupId: string,
-) {
-  const rows = await tx.all<{ id: string; record: string }>(
-    `SELECT s.id, s.record FROM sync_records s JOIN repayments r
-       ON r.id = s.id AND r.spaceId = s.groupId
-     WHERE s.groupId = ? AND s.type = 'repayment'`,
-    [groupId],
-  );
-  for (const { id, record } of rows)
-    if (!isWholeRepayment(JSON.parse(record) as SyncRecord))
-      await tx.run('DELETE FROM repayments WHERE id = ? AND spaceId = ?', [
-        id,
-        groupId,
-      ]);
 }

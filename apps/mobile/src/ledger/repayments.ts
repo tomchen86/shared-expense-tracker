@@ -107,7 +107,7 @@ async function checkGroupOpen(transaction: SqlExecutor, groupId: string) {
 /**
  * Stores a new repayment of a group (LEDGER-344.1), and for a shared ledger writes its first
  * event in the same transaction: its three units, none with a base (SYNC-421.1). A group that
- * is not shared keeps it on this phone, with no event and no record (LEDGER-354.3). Throws
+ * is not shared keeps it on this phone, with no event and no record (LEDGER-354.4). Throws
  * ReadOnlyCopyError for a read-only copy, also an archived one, and ArchivedExpenseError for an
  * archived group (LEDGER-349.1). The group's screen then shows its row: its filter is removed,
  * and its period moves as for a placed expense (LEDGER-352.1).

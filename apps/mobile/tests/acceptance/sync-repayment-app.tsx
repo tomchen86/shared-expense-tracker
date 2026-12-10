@@ -30,7 +30,7 @@ import {
 } from './sync-app';
 import { KEEP_CURRENT, MARK, USE_MINE, addDinner } from './sync-conflict-app';
 
-// The sync spec's repayment scenarios on a phone (SYNC-389.3, SYNC-420.1 to SYNC-427.1):
+// The sync spec's repayment scenarios on a phone (SYNC-389.3, SYNC-420.1 to SYNC-427.2):
 // Brisbane is a shared ledger of Taylor, Casey and Blake, phone-a is this phone and the
 // clock stands at T+60000 (sync-app). Dinner is 100.01 USD that Casey pays, split between
 // Blake, Taylor and Casey, so with nothing else Taylor owes 33.34.
@@ -308,7 +308,7 @@ export async function overriddenRepayment() {
 
 /**
  * Leaves the repayment as a build from before repayments synced kept it: stored for its
- * group, with no record and no event to send (SYNC-427.1).
+ * group, with no record and no event to send (SYNC-427.2).
  */
 export async function asRecordedBeforeSync(id: string) {
   await appDatabase().transaction(async (transaction) => {
@@ -326,7 +326,7 @@ export async function asRecordedBeforeSync(id: string) {
 
 /**
  * Leaves the group as a build from before repayments synced kept what it received: the
- * records of its repayments, and no stored repayment (SYNC-427.1).
+ * records of its repayments, and no stored repayment (SYNC-427.2).
  */
 export const asReceivedBeforeSync = async (group: string) =>
   appDatabase().run('DELETE FROM repayments WHERE spaceId = ?', [

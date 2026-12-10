@@ -153,7 +153,7 @@ async function applyExpensesAndRepayments(
   newGroup: boolean,
 ) {
   const [before] = await tx.all<{ last: number }>(
-    // After the repayments in the trash too, which keep their places (LEDGER-354.3).
+    // After the repayments in the trash too, which keep their places (LEDGER-354.4).
     `SELECT ${NEXT_TRASH_ORDER} - 1 AS last`,
   );
   for (const { record, previous } of expenses.sort(byCreation)) {

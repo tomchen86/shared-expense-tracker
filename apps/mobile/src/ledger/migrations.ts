@@ -96,7 +96,7 @@ export const seenDeletionsMigration = `
 
 /**
  * A group's repayments (ADR-0058). No foreign keys: a read-only copy's repayment stays while a
- * snapshot replaces the copy (LEDGER-354.3), and a shared ledger's may name any member ID.
+ * snapshot replaces the copy (LEDGER-354.4), and a shared ledger's may name any member ID.
  * `recordedAt` is the moment it was recorded and `changedAt` the moment of this phone's last
  * write to it since: an edit, a move to the trash or a restore, or the stamp of an applied event
  * that changed it; `changedAt` when set, else `recordedAt`, is its time under Recently Edited

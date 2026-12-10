@@ -77,7 +77,7 @@ export {
 // A phone syncs one shared ledger with the API (ADR-0027, ADR-0034). It downloads
 // from its cursor, uploads its unsent events under the group key, and downloads once
 // more if the API confirmed any upload. Between the first download and the upload it
-// writes the events its repayments still lack (SYNC-427.1). What the API's answers ask of the phone it does
+// writes the events its repayments still lack (SYNC-427.2). What the API's answers ask of the phone it does
 // before the sync has ended (ADR-0041): it makes the ledger a read-only copy, fetches a
 // group key it lacks, rotates the key for a group that needs it, and revokes the invites
 // a device that left knows.
@@ -674,7 +674,7 @@ async function syncOnce(
   const end = { downloaded: false, uploaded: false, noAnswer: false };
   const guard = () => ledger.round.check();
   // Before the first request: the repayments an older build received and did not store
-  // become the group's (SYNC-427.1).
+  // become the group's (SYNC-427.2).
   await storeOlderRepayments(database, ledger.groupId, guard);
   // A ledger that waits to finish a transfer finishes it first (SHARING-355.2).
   const [waiting] = await database.all(
@@ -704,7 +704,7 @@ async function syncOnce(
   )
     notifyApplied(database, ledger.groupId);
   // The download is applied: what the records of the group's repayments still lack is
-  // written, and goes up with the rest (SYNC-427.1).
+  // written, and goes up with the rest (SYNC-427.2).
   await sendMissingRepaymentUnits(
     database,
     ledger.groupId,

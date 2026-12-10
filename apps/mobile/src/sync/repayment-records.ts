@@ -12,9 +12,9 @@ import { notifyApplied } from './apply';
 import { UNSENT_EVENTS, writeLocalChange, type SharedGroup } from './records';
 
 // What a sync does for the repayments a shared ledger stores whose records are not whole,
-// and for the records that have no stored repayment (SYNC-427.1): the repayments recorded
+// and for the records that have no stored repayment (SYNC-427.2): the repayments recorded
 // or received by a build from before repayments synced, brought in by an older export
-// file, or kept through a rejoin (LEDGER-354.3).
+// file, or kept through a rejoin (LEDGER-354.4).
 
 type RepaymentRecord = Extract<SyncRecord, { type: 'repayment' }>;
 
@@ -29,7 +29,7 @@ const readSyncing = (tx: SqlExecutor, groupId: string) =>
 /**
  * Before a sync's first request: stores the whole repayment records that have no stored
  * repayment as the group's repayments, in one transaction, and tells the screens
- * (SYNC-427.1). `guard` throws inside the transaction when the sync may no longer write.
+ * (SYNC-427.2). `guard` throws inside the transaction when the sync may no longer write.
  */
 export async function storeOlderRepayments(
   database: Database,
@@ -49,7 +49,7 @@ export async function storeOlderRepayments(
 /**
  * Writes one event for each repayment the ledger stores whose record lacks units and has no
  * tombstone, in the order they were recorded: only the units the record lacks, with the
- * stored values, none with a base, under one new stamp each (SYNC-427.1). One with no record
+ * stored values, none with a base, under one new stamp each (SYNC-427.2). One with no record
  * at all gets its first event. The stored repayments stay as they are, the time of their
  * last change too. Resolves with whether it wrote any.
  */
@@ -99,7 +99,7 @@ export async function writeMissingRepaymentUnits(
 
 /**
  * Once a sync's first download has run to its end and been applied, before its upload: writes
- * the events of writeMissingRepaymentUnits in one transaction (SYNC-427.1). Only then, since
+ * the events of writeMissingRepaymentUnits in one transaction (SYNC-427.2). Only then, since
  * the API may hold events of such a repayment, which the download has made its record.
  * `stopped` says that the download stopped before the last event the API has, at an event
  * the phone could not read or for a key it lacks; a ledger that waits for an update of the
@@ -131,7 +131,7 @@ const sameStamp = (a: SyncStamp, b: SyncStamp) =>
 /**
  * How many of the unsent events of the read-only copy `groupId` are lost when a snapshot
  * replaces the copy (SHARING-226.3): all of them but those of a repayment that was never
- * sent, which the rejoin keeps whole and sends later (LEDGER-354.3). A repayment was never
+ * sent, which the rejoin keeps whole and sends later (LEDGER-354.4). A repayment was never
  * sent while every unit of its record has the stamp of one of its unsent events, the record
  * was not there when the group became a shared ledger, nothing was ever received for it, and
  * no event of it waits for the page that confirms its upload.

@@ -6,7 +6,6 @@ import {
 } from '../../src/categories/repository';
 import { addGroupMember, createGroup, listGroups } from '../../src/groups';
 import { saveExpense } from '../../src/ledger/expenses';
-import { dropPartRecordedRepayments } from '../../src/ledger/merged-repayment';
 import {
   readRepayment,
   readStoredRepayments,
@@ -397,32 +396,4 @@ describe('storing the repayments an older build received', () => {
     await storeOlderRepayments(database, trip, () => undefined);
     expect(await stored()).toEqual(rows);
   });
-});
-
-test('a rejoin drops a kept repayment whose record the snapshot holds without its three units, and keeps the others', async () => {
-  const whole = await remoteRepays();
-  const partial = await repay();
-  const unrecorded = await repay();
-  await asRecordedBeforeSync(unrecorded);
-  // As after the copy's own records went and the snapshot brought only the money of one.
-  await asRecordedBeforeSync(partial);
-  await receive(
-    {
-      version: 1,
-      stamp: remoteStamp(),
-      type: 'repayment',
-      id: partial,
-      units: { money: { value: money(7000) } },
-    },
-    'remote',
-  );
-  expect((await stored()).map(({ id }) => id).sort()).toEqual(
-    [whole.id, partial, unrecorded].sort(),
-  );
-
-  await database.transaction((tx) => dropPartRecordedRepayments(tx, trip));
-
-  expect((await stored()).map(({ id }) => id).sort()).toEqual(
-    [whole.id, unrecorded].sort(),
-  );
 });

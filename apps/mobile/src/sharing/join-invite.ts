@@ -37,7 +37,7 @@ interface LocalGroup {
 export interface JoinCopy {
   groupId: string;
   own: boolean;
-  /** Without the events of a repayment that was never sent, which a rejoin keeps (LEDGER-354.3). */
+  /** Without the events of a repayment that was never sent, which a rejoin keeps (LEDGER-354.4). */
   unsent: number;
 }
 

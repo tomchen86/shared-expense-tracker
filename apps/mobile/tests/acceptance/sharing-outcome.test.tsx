@@ -1720,7 +1720,7 @@ describe('SHARING-289.6', () => {
     return recorded;
   }
 
-  test('[SHARING-289.6] [LEDGER-354.3] makes a repayment of the copy what the snapshot holds under the same ID: its amount, once', async () => {
+  test('[SHARING-289.6] [LEDGER-354.4] makes a repayment of the copy what the snapshot holds under the same ID: its amount, once', async () => {
     const { id, payer, receiver, date } = await askedAgainWithRepayment();
 
     memberApproves({
@@ -1751,7 +1751,7 @@ describe('SHARING-289.6', () => {
     expect(balanceLines('Brisbane')).toEqual(["You're owed: $30.00"]);
   });
 
-  test('[SHARING-289.6] [LEDGER-354.3] [GROUPS-175.3] moves a repayment of the copy to the trash when the snapshot holds it there, with no dot on Group actions', async () => {
+  test('[SHARING-289.6] [LEDGER-354.4] [GROUPS-175.3] moves a repayment of the copy to the trash when the snapshot holds it there, with no dot on Group actions', async () => {
     const { id, payer, receiver, date } = await askedAgainWithRepayment();
 
     memberApproves({
@@ -1781,7 +1781,7 @@ describe('SHARING-289.6', () => {
     await expectDeleted(['You paid Taylor']);
   });
 
-  test('[SHARING-289.6] [LEDGER-354.3] [SHARING-226.3] keeps the repayment this phone recorded in the copy and never sent when the snapshot replaces it, asks nothing for it, and writes its first event once the sync after the rejoin has downloaded', async () => {
+  test('[SHARING-289.6] [LEDGER-354.4] [SHARING-226.3] keeps the repayment this phone recorded in the copy and never sent when the snapshot replaces it, asks nothing for it, and writes its first event once the sync after the rejoin has downloaded', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -1825,7 +1825,7 @@ describe('SHARING-289.6', () => {
     // The snapshot did not hold it, and the event the copy never sent went with the copy's
     // other events: it is a repayment only this phone holds. The API answers this member's
     // download with an empty page, so the sync after the rejoin writes its first event
-    // (SYNC-427.1): its own values, three units, no base. The API takes no upload here.
+    // (SYNC-427.2): its own values, three units, no base. The API takes no upload here.
     const [{ id, date, amountMinor, currency, payer, receiver }] = recorded;
     const first = {
       version: 1,
@@ -1872,7 +1872,7 @@ describe('SHARING-289.6', () => {
     expect(await listRepayments(appDatabase(), BRISBANE_ID)).toEqual(recorded);
   });
 
-  test('[SHARING-289.6] [LEDGER-354.3] [SHARING-226.3] keeps a repayment of the copy in the trash, outside your net, when the snapshot replaces the copy, and asks nothing for it or its delete', async () => {
+  test('[SHARING-289.6] [LEDGER-354.4] [SHARING-226.3] keeps a repayment of the copy in the trash, outside your net, when the snapshot replaces the copy, and asks nothing for it or its delete', async () => {
     const PAID = 'You paid Taylor';
     const COUNTED = ["You're owed: $20.00"];
     await waiting();
@@ -2164,7 +2164,7 @@ describe('SHARING-289.6', () => {
     expect(JSON.stringify(everything())).not.toContain(ids.Casey);
   });
 
-  test("[SHARING-289.6] [LEDGER-354.3] does not keep the repayments of the phone's own copy when the snapshot replaces it: the group's repayments are the snapshot's, and none of the copy's is sent", async () => {
+  test("[SHARING-289.6] [LEDGER-354.4] does not keep the repayments of the phone's own copy when the snapshot replaces it: the group's repayments are the snapshot's, and none of the copy's is sent", async () => {
     const SNAPSHOTS = 'b0000000-0000-4000-8000-0000000000b7';
     // The copy holds a repayment from you to Casey in its trash, and another on its screen.
     const record = async (id: string, amount: string) => {
