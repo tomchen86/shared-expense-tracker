@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { Alert } from 'react-native';
 import { screen } from '@testing-library/react-native';
 import { listGroups } from '../../src/groups';
@@ -47,7 +48,7 @@ import {
 // export files come from the app's own Export Data, and the ones that cannot be imported
 // are copies of those, edited as the SQLite databases they are (ADR-0020). An edit that
 // changes an expense's own ID changes the rows that point at it too, so that the ID is the
-// only thing in the file that breaks a rule (BACKUP-46.1).
+// only thing in the file that breaks a rule (BACKUP-46.2).
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: () =>
@@ -248,7 +249,7 @@ test.each([
   ['an empty own ID', EMPTY],
   ['an own ID that is no text', BYTES],
 ])(
-  '[BACKUP-46.1] writes nothing and says the file cannot be used for a repayment with %s, in a group that is no shared ledger',
+  '[BACKUP-46.2] writes nothing and says the file cannot be used for a repayment with %s, in a group that is no shared ledger',
   async (_what, value) => {
     await expectRefused(await taylorsExport(), repaymentId(value));
   },
@@ -258,7 +259,7 @@ test.each([
   ['an empty own ID', EMPTY],
   ['an own ID that is no text', BYTES],
 ])(
-  "[BACKUP-46.1] writes nothing and says the file cannot be used for a shared ledger's repayment with %s",
+  "[BACKUP-46.2] writes nothing and says the file cannot be used for a shared ledger's repayment with %s",
   async (_what, value) => {
     await expectRefused(await sharedExport(), repaymentId(value));
   },
@@ -269,7 +270,7 @@ test.each([
   ['a personal expense with an own ID that is no text', 'Coffee run', BYTES],
   ["a group's expense with an empty own ID", 'Dinner', EMPTY],
 ])(
-  '[BACKUP-46.1] writes nothing and says the file cannot be used for %s, whose payments and shares name that ID too',
+  '[BACKUP-46.2] writes nothing and says the file cannot be used for %s, whose payments and shares name that ID too',
   async (_what, title, value) => {
     await expectRefused(await taylorsExport(), expenseId(title, value));
   },
@@ -279,31 +280,79 @@ test.each([
   ['an empty own ID', EMPTY],
   ['an own ID that is no text', BYTES],
 ])(
-  "[BACKUP-46.1] writes nothing and says the file cannot be used for a shared ledger's expense with %s",
+  "[BACKUP-46.2] writes nothing and says the file cannot be used for a shared ledger's expense with %s",
   async (_what, value) => {
     await expectRefused(await sharedExport(), expenseId('Dinner', value));
   },
 );
 
-test('[BACKUP-46.1] [BACKUP-32.1] writes nothing and says the file cannot be used for a deleted repayment with an empty own ID', async () => {
+test('[BACKUP-46.2] [BACKUP-32.1] writes nothing and says the file cannot be used for a deleted repayment with an empty own ID', async () => {
   await expectRefused(await taylorsExport(true), repaymentId(EMPTY));
 });
 
-test('[BACKUP-46.1] writes nothing and says the file cannot be used for a personal expense in the Trash with an empty own ID', async () => {
+test('[BACKUP-46.2] writes nothing and says the file cannot be used for a personal expense in the Trash with an empty own ID', async () => {
   await expectRefused(await taylorsExport(true), expenseId('Lunch', EMPTY));
 });
+
+/** The own IDs these tests give, as SQL values: what SYNC-451.1 refuses in each. */
+const NUL_X = (id: string) => `'${id}' || char(0) || 'x'`;
+const DEL = (id: string) => `'${id}' || char(127)`;
+
+test.each([
+  ['a personal expense whose own ID holds NUL', 'Coffee run', NUL_X('coffee')],
+  ["a group's expense whose own ID holds a space", 'Dinner', "'din ner'"],
+])(
+  '[BACKUP-46.2] writes nothing and says the file cannot be used for %s, whose payments and shares name that ID too',
+  async (_what, title, value) => {
+    await expectRefused(await taylorsExport(), expenseId(title, value));
+  },
+);
+
+test("[BACKUP-46.2] writes nothing and says the file cannot be used for a shared ledger's expense whose own ID holds a letter outside ASCII", async () => {
+  await expectRefused(
+    await sharedExport(),
+    expenseId('Dinner', "'d' || char(238) || 'nner'"),
+  );
+});
+
+test.each([
+  [
+    'a repayment whose own ID holds DEL, in a group that is no shared ledger',
+    () => taylorsExport(),
+    DEL('payback'),
+  ],
+  [
+    "a shared ledger's repayment whose own ID holds NUL",
+    sharedExport,
+    NUL_X('payback'),
+  ],
+  [
+    'a deleted repayment whose own ID holds a space',
+    () => taylorsExport(true),
+    "'pay back'",
+  ],
+])(
+  '[BACKUP-46.2] writes nothing and says the file cannot be used for %s',
+  async (_what, file, value) => {
+    await expectRefused(await file(), repaymentId(value));
+  },
+);
 
 test.each([
   ['repayment', repaymentId(LONG)],
   ['expense', expenseId('Dinner', LONG)],
 ])(
-  "[BACKUP-46.1] asks to replace for a shared ledger's %s whose own ID is very long",
+  "[BACKUP-46.2] asks to replace for a shared ledger's %s whose own ID is very long",
   async (_what, sql) => {
     await expectAccepted(await sharedExport(), sql);
   },
 );
 
-test('[BACKUP-46.1] asks to replace for the files these tests edit, as the app exported them', async () => {
+test('[BACKUP-46.2] asks to replace for a personal expense whose own ID is the first and the last visible character', async () => {
+  await expectAccepted(await taylorsExport(), expenseId('Coffee run', "'!~'"));
+});
+
+test('[BACKUP-46.2] asks to replace for the files these tests edit, as the app exported them', async () => {
   // What the edits above start from is a file the app takes.
   await startOn(phone);
 
@@ -311,3 +360,104 @@ test('[BACKUP-46.1] asks to replace for the files these tests edit, as the app e
 
   expect((await nextAlert(1))[0]).toBe(REPLACE);
 });
+
+// The IDs of a group that is no shared ledger, and of its members and categories (BACKUP-49.1)
+
+const TOKYO = "(SELECT id FROM groups WHERE name = 'Tokyo')";
+
+/** Adds to Brisbane a member Dana under the ID `value`, an SQL value; `removed` makes her a former member. */
+const memberDana = (value: string, removed = false) =>
+  `INSERT INTO group_members (id, groupId, userId, name, position, removed)
+    SELECT ${value}, groupId, NULL, 'Dana', (SELECT max(position) + 1 FROM group_members), ${removed ? 1 : 0}
+    FROM group_members WHERE name = 'Casey'`;
+
+/** Adds to Brisbane a category Fuel under the ID `value`, an SQL value, like its category Flights. */
+const categoryFuel = (value: string) =>
+  `INSERT INTO categories (id, name, color, isDefault, position, createdByUserId, spaceId, isUncategorized, isArchived)
+    SELECT ${value}, 'Fuel', color, 0, (SELECT max(position) + 1 FROM categories), createdByUserId, spaceId, 0, 0
+    FROM categories WHERE name = 'Flights'`;
+
+/** Gives archived Tokyo's Uncategorized the ID `value`, an SQL value. */
+const tokyosUncategorized = (value: string) =>
+  `UPDATE categories SET id = ${value} WHERE isUncategorized = 1 AND spaceId = ${TOKYO}`;
+
+/**
+ * Gives archived Tokyo the ID `value`, an SQL value, and points at it every row of `file`
+ * that pointed at Tokyo: each column named `groupId` or `spaceId`.
+ */
+function tokyoId(file: string, value: string) {
+  const database = new DatabaseSync(file, { readOnly: true });
+  try {
+    const tables = database
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+      .all() as { name: string }[];
+    const updates = tables.flatMap(({ name: table }) =>
+      (
+        database.prepare(`PRAGMA table_info("${table}")`).all() as {
+          name: string;
+        }[]
+      )
+        .filter(({ name }) => name === 'groupId' || name === 'spaceId')
+        .map(
+          ({ name: column }) =>
+            `UPDATE "${table}" SET ${column} = ${value} WHERE ${column} = ${TOKYO}`,
+        ),
+    );
+    return [
+      ...updates,
+      `UPDATE groups SET id = ${value} WHERE name = 'Tokyo'`,
+    ].join(';\n');
+  } finally {
+    database.close();
+  }
+}
+
+type Edit = (file: string, value: string) => string;
+
+/** The edits of BACKUP-49.1: what each gives the ID `value`, an SQL value, in a copy of Taylor's file. */
+const EDITS_OF_GROUPS: [string, Edit][] = [
+  ['Brisbane a member Dana', (_file, value) => memberDana(value)],
+  ['Brisbane a former member Dana', (_file, value) => memberDana(value, true)],
+  ['Brisbane a category Fuel', (_file, value) => categoryFuel(value)],
+  [
+    "archived Tokyo's Uncategorized",
+    (_file, value) => tokyosUncategorized(value),
+  ],
+  ['archived Tokyo', tokyoId],
+];
+
+const edit = (what: string) =>
+  EDITS_OF_GROUPS.find(([name]) => name === what)![1];
+
+test.each<[string, string, string]>([
+  ['Brisbane a member Dana', 'NUL and then x', NUL_X('dana')],
+  ['Brisbane a former member Dana', 'a space', "'da na'"],
+  ['Brisbane a category Fuel', 'NUL and then x', NUL_X('cat-fuel')],
+  [
+    "archived Tokyo's Uncategorized",
+    'a letter outside ASCII',
+    "'cat-n' || char(246) || 'ne'",
+  ],
+  ['archived Tokyo', 'DEL', DEL('tokyo')],
+])(
+  '[BACKUP-49.1] writes nothing and says the file cannot be used when it gives %s an ID with %s',
+  async (what, _holding, value) => {
+    const file = await taylorsExport();
+
+    await expectRefused(file, edit(what)(file, value));
+  },
+);
+
+test.each(
+  EDITS_OF_GROUPS.flatMap(([what]) => [
+    [what, 'the first and the last visible character', "'!~'"],
+    [what, 'a UUID', "'9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8'"],
+  ]),
+)(
+  '[BACKUP-49.1] asks to replace when the file gives %s an ID of %s',
+  async (what, _which, value) => {
+    const file = await taylorsExport();
+
+    await expectAccepted(file, edit(what!)(file, value!));
+  },
+);

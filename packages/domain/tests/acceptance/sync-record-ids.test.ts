@@ -137,6 +137,13 @@ describe('SYNC-451.1', () => {
       ),
     ],
     [
+      "a repayment's payer",
+      unitsEvent('repayment', 'payback', REPAID, {
+        ...REPAYMENT,
+        money: repaid({ payer: `blake${NUL}` }),
+      }),
+    ],
+    [
       "a repayment's receiver",
       unitsEvent('repayment', 'payback', REPAID, {
         ...REPAYMENT,
@@ -152,7 +159,11 @@ describe('SYNC-451.1', () => {
       rosterEntry('phone-b', { ...REPRESENTS, userId: `user-b${NUL}` }),
     ],
     [
-      'one of the expenses of a "not a duplicate" record',
+      'the first expense of a "not a duplicate" record',
+      notADuplicate('pair-1', [`dinner${NUL}`, 'taxi']),
+    ],
+    [
+      'the second expense of a "not a duplicate" record',
       notADuplicate('pair-1', ['dinner', `taxi${NUL}`]),
     ],
   ])(

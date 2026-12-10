@@ -209,7 +209,7 @@ IF 事件裡紀錄的 ID，或單位的值裡的 ID，不是一個以上的 ASCI
 
 #### Scenario: 單位的值裡的 ID
 
-- **WHEN** Dinner 的第一個事件裡，分類的 ID 是 `cat-food` 接 NUL 再接 `x`；或付款的 participant 是 `casey` 接 NUL 再接 `x`；或分攤的 Blake 寫成 `blake` 接一個空白；或它的金額那一組帶著 Dinner 的品項，分法的分攤的人裡 Blake 寫成 `blake` 接 NUL；或 Blake 的還款的收款的人是 `casey` 接 NUL；或名冊紀錄代表的成員 ID 是 `blake` 接 NUL、使用者 ID 是 `user-b` 接 NUL；或「不是重複」紀錄的一筆支出是 `taxi` 接 NUL
+- **WHEN** Dinner 的第一個事件裡，分類的 ID 是 `cat-food` 接 NUL 再接 `x`；或付款的 participant 是 `casey` 接 NUL 再接 `x`；或分攤的 Blake 寫成 `blake` 接一個空白；或它的金額那一組帶著 Dinner 的品項，分法的分攤的人裡 Blake 寫成 `blake` 接 NUL；或 Blake 的還款的付款的人是 `blake` 接 NUL，或收款的人是 `casey` 接 NUL；或名冊紀錄代表的成員 ID 是 `blake` 接 NUL、使用者 ID 是 `user-b` 接 NUL；或「不是重複」紀錄的第一筆支出是 `dinner` 接 NUL，或第二筆是 `taxi` 接 NUL
 - **THEN** 都不套用，原因是結構
 
 #### Scenario: 合法的 ID
@@ -3666,7 +3666,7 @@ WHEN 一個共同帳本的成員手機各自記下、修改、刪除或還原還
 
 ### Requirement: SYNC-439.1 替紀錄還缺單位的還款寫的事件太大時不寫
 
-IF 同步下載之後要替一筆紀錄還缺單位的還款寫的事件（SYNC-427.2）大小超過 65,536 bytes（SYNC-27.2），THEN the mobile app SHALL 不寫這個事件，不替它取時間戳記，不改這筆還款的紀錄、存著的還款和這支手機記著的自己的金額修改，也不跳出提示框；其他還款照常處理，這次同步照常上傳。這樣的還款只會來自被改過的匯出檔：還的人或收的人的 ID 很長，或這筆還款自己的 ID 很長，本機資料又沒有它的紀錄（backup 的 BACKUP-31.1 不限制共同帳本的還款記在誰下面，也不限制還款的 ID 多長，BACKUP-45.1 只擋不是 ID 的）。它就只在這支手機上，照樣顯示、照樣算進這支手機的淨額，別支手機看不到它，和太大的店家一樣（SYNC-411.1）；之後每次同步照 SYNC-427.2 再試一次，結果相同，到使用者在 Edit Repayment 把還的人和收的人換成寫得出事件的成員為止；自己的 ID 很長的還款每一個事件都帶著那個 ID，每次同步都不寫。IF 使用者對一筆還款的變更要寫的事件超過 65,536 bytes——存下 Edit Repayment 的修改（SYNC-422.1）或選 Use Mine（SYNC-425.1）——THEN the mobile app SHALL 照 SYNC-27.2 不儲存這次變更，不留下任何事件，並跳出 ledger 的 LEDGER-348.1 的提示框，標題「Unable to Save Repayment」、內容「Your repayment could not be saved. Please try again.」，Edit Repayment 保持開啟並保留輸入。刪除和還原只寫「在不在垃圾桶裡」（SYNC-423.1），事件不帶還的人和收的人，不會因為它們的 ID 而太大。
+IF 同步下載之後要替一筆紀錄還缺單位的還款寫的事件（SYNC-427.2）大小超過 65,536 bytes（SYNC-27.2），THEN the mobile app SHALL 不寫這個事件，不替它取時間戳記，不改這筆還款的紀錄、存著的還款和這支手機記著的自己的金額修改，也不跳出提示框；其他還款照常處理，這次同步照常上傳。這樣的還款只會來自被改過的匯出檔：還的人或收的人的 ID 很長，或這筆還款自己的 ID 很長，本機資料又沒有它的紀錄（backup 的 BACKUP-31.1 不限制共同帳本的還款記在誰下面，也不限制還款的 ID 多長，BACKUP-45.2 只擋不合 SYNC-451.1 的）。它就只在這支手機上，照樣顯示、照樣算進這支手機的淨額，別支手機看不到它，和太大的店家一樣（SYNC-411.1）；之後每次同步照 SYNC-427.2 再試一次，結果相同，到使用者在 Edit Repayment 把還的人和收的人換成寫得出事件的成員為止；自己的 ID 很長的還款每一個事件都帶著那個 ID，每次同步都不寫。IF 使用者對一筆還款的變更要寫的事件超過 65,536 bytes——存下 Edit Repayment 的修改（SYNC-422.1）或選 Use Mine（SYNC-425.1）——THEN the mobile app SHALL 照 SYNC-27.2 不儲存這次變更，不留下任何事件，並跳出 ledger 的 LEDGER-348.1 的提示框，標題「Unable to Save Repayment」、內容「Your repayment could not be saved. Please try again.」，Edit Repayment 保持開啟並保留輸入。刪除和還原只寫「在不在垃圾桶裡」（SYNC-423.1），事件不帶還的人和收的人，不會因為它們的 ID 而太大。
 
 #### Scenario: ID 很長的還款
 
