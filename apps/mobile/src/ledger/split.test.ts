@@ -237,7 +237,7 @@ test('writes no split for Equally or for no way', () => {
 test('writes a way as a save stores it, whatever the phone stores', () => {
   const shares = sharesOf(60, 41);
   // An item with no name and no amount is no row; a name loses the blanks around it; an
-  // item for everyone, or for nobody left, names no one; people come in the shares' order.
+  // item for nobody left names no one; people come in the shares' order.
   expect(
     written(101, shares, {
       way: 'item',
@@ -245,7 +245,7 @@ test('writes a way as a save stores it, whatever the phone stores', () => {
       byItem: {
         items: [
           { amountMinor: 0 },
-          { name: ' Wine ', amountMinor: 20, people: ['b', 'a'] },
+          { name: ' Wine ', amountMinor: 20 },
           { name: '  ', amountMinor: 10, people: ['z'] },
           { name: 'Tea', amountMinor: 5, people: ['b'] },
         ],

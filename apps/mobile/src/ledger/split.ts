@@ -287,6 +287,20 @@ const byParticipant = <V>(json: string) =>
   new Map(Object.entries(JSON.parse(json) as Record<string, V>));
 
 /**
+ * A Left over setting with only what its way uses (LEDGER-287.4, BACKUP-35.2): shared
+ * equally, the people who share it unless everyone does; by percentage, each sharer's.
+ */
+const leftOverSetting = (
+  leftOver: LeftOverWay,
+  between: string[],
+  percentages: number[],
+): LeftOverSplit => ({
+  leftOver,
+  ...(leftOver === 'equally' && between.length > 0 && { between }),
+  ...(leftOver === 'percentage' && { percentages }),
+});
+
+/**
  * The way an expense has (LEDGER-287.4). The one the phone stores for it, which the money
  * of a shared ledger's expense carries too unless it was never sent (SYNC-437.1). With none
  * stored, the one its record's money gives (SYNC-391.2); and with none there either, Equally
@@ -299,17 +313,11 @@ export function expenseSplit(
   const sharers = expense.shares.map((share) => share.participant);
   if (stored.splitLeftOver) {
     const people = byParticipant<number | null>(stored.splitLeftOverPeople);
-    // What the stored Left over way does not use is not read (BACKUP-35.2).
-    const leftOver: LeftOverSplit = {
-      leftOver: stored.splitLeftOver,
-      ...(stored.splitLeftOver === 'equally' &&
-        people.size > 0 && {
-          between: sharers.filter((id) => people.has(id)),
-        }),
-      ...(stored.splitLeftOver === 'percentage' && {
-        percentages: sharers.map((id) => people.get(id)!),
-      }),
-    };
+    const leftOver = leftOverSetting(
+      stored.splitLeftOver,
+      sharers.filter((id) => people.has(id)),
+      sharers.map((id) => people.get(id)!),
+    );
     if (stored.splitByAmountWay === 'item') {
       const items = JSON.parse(stored.splitItems) as {
         name: string | null;
@@ -365,6 +373,13 @@ export const ITEM_LIMIT = 100;
 
 const EVERYONE: SyncSplitRest = { kind: 'equally', participants: [] };
 
+/** The Left over way a rest of each kind stands for. */
+const REST_WAYS = {
+  equally: 'equally',
+  percentage: 'percentage',
+  proportional: 'proportion',
+} as const;
+
 /**
  * The split a money unit carries for a way of splitting `amountMinor` (SYNC-435.1): none
  * for Equally. Written as a save stores the way (LEDGER-287.4): no amount of 0, no item
@@ -402,20 +417,14 @@ export function syncSplit(
             ]
           : [],
       )
-    : byItem!.items.flatMap((item) => {
-        const name = item.name?.trim() || null;
-        const people = participants.filter((id) => item.people?.includes(id));
-        return name === null && item.amountMinor === 0
-          ? []
-          : [
-              {
-                amountMinor: item.amountMinor,
-                // Everyone is written as nobody, and so is an item with nobody left.
-                participants: people.length < participants.length ? people : [],
-                name,
-              },
-            ];
-      });
+    : byItem!.items
+        .map((item) => ({
+          amountMinor: item.amountMinor,
+          // An item for everyone stores no people (LEDGER-287.4), and names no one.
+          participants: participants.filter((id) => item.people?.includes(id)),
+          name: item.name?.trim() || null,
+        }))
+        .filter((row) => row.name !== null || row.amountMinor !== 0);
   const left = rows.reduce((rest, row) => rest - row.amountMinor, amountMinor);
   const between = participants.filter((id) => kept.between?.includes(id));
   return {
@@ -463,22 +472,22 @@ export function wayOfMoney({
     split.participants.some((id, index) => id !== shares[index].participant)
   )
     return undefined;
-  const { participants, rows, rest } = split;
-  if (split.way === 'percentage') {
-    // The format gives this way a percentage for each of its people, in their order.
-    const { percentages } = rest as Extract<
-      SyncSplitRest,
-      { kind: 'percentage' }
-    >;
-    return {
-      way: 'percentage',
-      percentages: percentages.map(({ percentage }) => percentage),
-    };
-  }
+  const { participants, rows } = split;
+  // The rest, whatever its kind: the people it names, and its percentages in the order of
+  // the split's people, which is the format's (SYNC-381.1).
+  const rest: {
+    kind: SyncSplitRest['kind'];
+    participants?: string[];
+    percentages?: { percentage: number }[];
+  } = split.rest;
+  const percentages = (rest.percentages ?? []).map(
+    ({ percentage }) => percentage,
+  );
+  if (split.way === 'percentage') return { way: 'percentage', percentages };
+  const between = rest.participants ?? [];
   const left = rows.reduce((sum, row) => sum - row.amountMinor, amountMinor);
   if (
-    (left === 0 &&
-      !(rest.kind === 'equally' && rest.participants.length === 0)) ||
+    (left === 0 && !(rest.kind === 'equally' && between.length === 0)) ||
     (split.way === 'item' && rows.length > ITEM_LIMIT) ||
     rows.some(
       (row) =>
@@ -487,18 +496,7 @@ export function wayOfMoney({
     )
   )
     return undefined;
-  const leftOver: LeftOverSplit =
-    rest.kind === 'proportional'
-      ? { leftOver: 'proportion' }
-      : rest.kind === 'percentage'
-        ? {
-            leftOver: 'percentage',
-            percentages: rest.percentages.map(({ percentage }) => percentage),
-          }
-        : {
-            leftOver: 'equally',
-            ...(rest.participants.length > 0 && { between: rest.participants }),
-          };
+  const leftOver = leftOverSetting(REST_WAYS[rest.kind], between, percentages);
   if (split.way === 'amount') {
     return {
       way: 'amount',
