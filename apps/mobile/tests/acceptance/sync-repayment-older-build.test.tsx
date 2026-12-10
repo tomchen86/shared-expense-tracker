@@ -30,10 +30,12 @@ import {
   appDatabase,
   eachTestGetsAPhone,
   groupId,
+  members,
   unsent,
 } from './sync-app';
 import {
   OWE,
+  OWED,
   PAYBACK,
   ROW,
   asRecordedBeforeSync,
@@ -44,6 +46,7 @@ import {
   repaid,
   storedIn,
   storedWithTrashIn,
+  unbinned,
 } from './sync-repayment-app';
 import {
   apiEventIds,
@@ -234,6 +237,91 @@ test('[SYNC-440.1] [GROUPS-175.3] moves a stored repayment to Deleted Expenses w
   await expectDeleted([ROW]);
 });
 
+test('[SYNC-440.1] takes every value of a whole record that differs from the stored repayment: its date, its amount and currency, who paid and who received', async () => {
+  // The record is phone-b's: Blake paid Casey 60.00 on the 31st.
+  await storedBesideRecord(null, async () => [
+    await repaid(
+      otherStamp(LATER),
+      { amountMinor: 6000, payer: (await members('Brisbane')).Blake },
+      PAYBACK,
+      '2026-10-31',
+    ),
+  ]);
+  const ids = await members('Brisbane');
+  // The stored one is what this phone had recorded: Taylor paid Blake 5000 JPY on the 29th.
+  await appDatabase().run(
+    `UPDATE repayments SET amountMinor = 5000, currency = 'JPY', payer = ?, receiver = ?,
+       date = '2026-10-29' WHERE id = ?`,
+    [ids.Taylor, ids.Blake, PAYBACK],
+  );
+  const whole = async () =>
+    (await storedWithTrashIn('Brisbane')).map(
+      ({ id, date, amountMinor, currency, payer, receiver, trashed }) => ({
+        id,
+        date,
+        amountMinor,
+        currency,
+        payer,
+        receiver,
+        trashed,
+      }),
+    );
+  const record = await kept('Brisbane');
+  goOffline();
+
+  await syncs();
+
+  await waitFor(async () =>
+    expect(await whole()).toEqual([
+      {
+        id: PAYBACK,
+        date: '2026-10-31',
+        amountMinor: 6000,
+        currency: 'USD',
+        payer: ids.Blake,
+        receiver: ids.Casey,
+        trashed: false,
+      },
+    ]),
+  );
+  await showGroup('Brisbane');
+  await waitFor(() =>
+    expect(repaymentRowTitles('Brisbane')).toEqual(['Blake paid Casey']),
+  );
+  // Blake's repayment is none of yours: your net is Dinner's alone.
+  expect(balanceLines('Brisbane')).toEqual(OWE);
+  expect(await unsent()).toEqual([]);
+  expect(await kept('Brisbane')).toEqual(record);
+});
+
+test("[SYNC-440.1] brings a stored repayment out of the trash when its record says it is not in it: back on the group's screen and in your net, and off Deleted Expenses", async () => {
+  // phone-b recorded it, moved it to the trash and restored it.
+  await storedBesideRecord(
+    'UPDATE repayments SET trashOrder = 1 WHERE id = ?',
+    async () => [
+      await repaid(otherStamp(LATER)),
+      binned(otherStamp(LATER, 1), otherStamp(LATER)),
+      unbinned(otherStamp(LATER, 2), otherStamp(LATER, 1)),
+    ],
+  );
+  expect((await storedValues()).map(({ trashed }) => trashed)).toEqual([true]);
+  goOffline();
+
+  await syncs();
+
+  await waitFor(async () =>
+    expect(await storedValues()).toEqual([
+      { id: PAYBACK, amountMinor: 5000, date: '2026-10-30', trashed: false },
+    ]),
+  );
+  await showGroup('Brisbane');
+  await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([ROW]));
+  expect(balanceLines('Brisbane')).toEqual(OWED);
+  await showDeletedExpenses('Brisbane');
+  await expectDeleted([]);
+  expect(await unsent()).toEqual([]);
+});
+
 test('[SYNC-440.1] takes the units a record has, and keeps the stored value of the ones it lacks: the amount of the record, the stored date', async () => {
   const brisbane = await storedBesideRecord(
     "UPDATE repayments SET amountMinor = 5000, date = '2026-10-29' WHERE id = ?",
@@ -370,4 +458,40 @@ test('[SYNC-439.1] [SYNC-27.2] does not save a change of a repayment whose event
   expect(isRepaymentFormOpen()).toBe(true);
   expect(await storedValues()).toEqual(before);
   expect(await unsent()).toEqual([]);
+});
+
+test('[SYNC-439.1] writes no event either for a repayment whose own ID makes its event too large, and still writes and uploads the first event of the other', async () => {
+  await dinnerUploaded();
+  const brisbane = await groupId('Brisbane');
+  goOffline();
+  await recordRepayment('Brisbane', { to: 'Casey', amount: '20.00' });
+  const [recorded] = await storedIn('Brisbane');
+  await recordRepayment('Brisbane', { to: 'Casey', amount: '50.00' });
+  const plain = (await storedIn('Brisbane')).find(
+    ({ id }) => id !== recorded.id,
+  )!;
+  for (const { id } of [recorded, plain]) await asRecordedBeforeSync(id);
+  await appDatabase().run('UPDATE repayments SET id = ? WHERE id = ?', [
+    LONG_ID,
+    recorded.id,
+  ]);
+  const before = await storedValues();
+  const uploaded = apiEventIds(brisbane);
+  const shown = alertsShown().length;
+  goOnline();
+
+  await syncs();
+  await expectAllUploaded();
+
+  await waitFor(() =>
+    expect(apiEventIds(brisbane)).toHaveLength(uploaded.length + 1),
+  );
+  expect(Object.keys((await unitsOf(plain.id)) ?? {}).sort()).toEqual([
+    'date',
+    'money',
+    'trashed',
+  ]);
+  expect(await unitsOf(LONG_ID)).toBeUndefined();
+  expect(await storedValues()).toEqual(before);
+  expect(alertsShown()).toHaveLength(shown);
 });

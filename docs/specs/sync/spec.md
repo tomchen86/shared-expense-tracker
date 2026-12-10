@@ -3555,6 +3555,11 @@ WHEN 手機 app 開始同步一個共同帳本，the mobile app SHALL 在這次�
 - **WHEN** Tokyo 不是共同帳本，有一筆還款；手機 app 同步 Brisbane
 - **THEN** 沒有替 Tokyo 的還款寫事件
 
+#### Scenario: 寫到一半寫不進去
+
+- **WHEN** Brisbane 存著兩筆本機資料沒有紀錄的還款；手機 app 同步 Brisbane，下載做完之後替它們寫事件時，本機資料的某一次寫入失敗，之後的寫入也都失敗；之後手機 app 再同步 Brisbane
+- **THEN** 寫入失敗的那次同步之後，兩筆還款或者都有事件和紀錄，或者都沒有，看失敗的是不是這個 transaction 裡的寫入；存著的還款不變，沒有哪一筆有紀錄卻沒有事件；之後的同步替兩筆各寫一個事件並上傳，別支手機同步之後存著同樣的兩筆
+
 ### Requirement: SYNC-428.1 成員的手機同步之後，還款和淨額都一樣
 
 WHEN 一個共同帳本的成員手機各自記下、修改、刪除或還原還款，之後都和 API 同步到沒有新的事件，the mobile app SHALL 讓每支手機上這個共同帳本存著的還款一模一樣：同樣的 ID，每一筆的日期、金額、幣別、還的人、收的人和在不在垃圾桶裡都相同；所以每支手機算出的每位成員每個幣別的淨額也相同（groups 的 GROUPS-71.3），每個人的淨額都是 0 時，每支手機都顯示「Settled up」（GROUPS-69.6）。兩支手機沒有網路時各自改了同一筆還款，同步之後也一樣：同一個單位留下時間戳記比較晚的那一個（SYNC-382.1），自己的金額修改被蓋掉的那支手機上，這筆還款需要確認（SYNC-424.1）。還款的事件和其他事件一樣加密之後才上傳（SYNC-67.1）：API 收到和存下的內容裡沒有還的人和收的人的成員 ID，也沒有金額。
@@ -3592,12 +3597,17 @@ WHEN 一個共同帳本的成員手機各自記下、修改、刪除或還原還
 
 ### Requirement: SYNC-439.1 替紀錄還缺單位的還款寫的事件太大時不寫
 
-IF 同步下載之後要替一筆紀錄還缺單位的還款寫的事件（SYNC-427.2）大小超過 65,536 bytes（SYNC-27.2），THEN the mobile app SHALL 不寫這個事件，不替它取時間戳記，不改這筆還款的紀錄、存著的還款和這支手機記著的自己的金額修改，也不跳出提示框；其他還款照常處理，這次同步照常上傳。這樣的還款只會來自被改過的匯出檔：還的人或收的人的 ID 很長，本機資料又沒有它的紀錄（backup 的 BACKUP-31.1 不限制共同帳本的還款記在誰下面，BACKUP-45.1 只擋不是 ID 的）。它就只在這支手機上，照樣顯示、照樣算進這支手機的淨額，別支手機看不到它，和太大的店家一樣（SYNC-411.1）；之後每次同步照 SYNC-427.2 再試一次，結果相同，到使用者在 Edit Repayment 把還的人和收的人換成寫得出事件的成員為止。IF 使用者對一筆還款的變更要寫的事件超過 65,536 bytes——存下 Edit Repayment 的修改（SYNC-422.1）或選 Use Mine（SYNC-425.1）——THEN the mobile app SHALL 照 SYNC-27.2 不儲存這次變更，不留下任何事件，並跳出 ledger 的 LEDGER-348.1 的提示框，標題「Unable to Save Repayment」、內容「Your repayment could not be saved. Please try again.」，Edit Repayment 保持開啟並保留輸入。刪除和還原只寫「在不在垃圾桶裡」（SYNC-423.1），事件不會太大。
+IF 同步下載之後要替一筆紀錄還缺單位的還款寫的事件（SYNC-427.2）大小超過 65,536 bytes（SYNC-27.2），THEN the mobile app SHALL 不寫這個事件，不替它取時間戳記，不改這筆還款的紀錄、存著的還款和這支手機記著的自己的金額修改，也不跳出提示框；其他還款照常處理，這次同步照常上傳。這樣的還款只會來自被改過的匯出檔：還的人或收的人的 ID 很長，或這筆還款自己的 ID 很長，本機資料又沒有它的紀錄（backup 的 BACKUP-31.1 不限制共同帳本的還款記在誰下面，也不限制還款的 ID 多長，BACKUP-45.1 只擋不是 ID 的）。它就只在這支手機上，照樣顯示、照樣算進這支手機的淨額，別支手機看不到它，和太大的店家一樣（SYNC-411.1）；之後每次同步照 SYNC-427.2 再試一次，結果相同，到使用者在 Edit Repayment 把還的人和收的人換成寫得出事件的成員為止；自己的 ID 很長的還款每一個事件都帶著那個 ID，每次同步都不寫。IF 使用者對一筆還款的變更要寫的事件超過 65,536 bytes——存下 Edit Repayment 的修改（SYNC-422.1）或選 Use Mine（SYNC-425.1）——THEN the mobile app SHALL 照 SYNC-27.2 不儲存這次變更，不留下任何事件，並跳出 ledger 的 LEDGER-348.1 的提示框，標題「Unable to Save Repayment」、內容「Your repayment could not be saved. Please try again.」，Edit Repayment 保持開啟並保留輸入。刪除和還原只寫「在不在垃圾桶裡」（SYNC-423.1），事件不帶還的人和收的人，不會因為它們的 ID 而太大。
 
 #### Scenario: ID 很長的還款
 
 - **WHEN** Brisbane 是共同帳本，存著兩筆本機資料沒有紀錄的還款：先記下的那一筆，還的人是 70,000 個「a」的 ID、收的人是 Casey、20.00 USD；後記下的是 Taylor 還 Casey 50.00 USD；手機 app 同步 Brisbane 兩次
 - **THEN** 沒有提示框，同步照常做完；只替 Taylor 還 Casey 的那一筆寫了第一個事件，一次，並上傳；那筆 ID 很長的還款仍存著，內容不變，仍沒有紀錄，Brisbane 的畫面仍有它的列，Balances 仍算它
+
+#### Scenario: 還款自己的 ID 很長
+
+- **WHEN** 先記下的那一筆改成還款自己的 ID 是 70,000 個「a」，還的人和收的人是 Taylor 和 Casey；手機 app 同步 Brisbane
+- **THEN** 沒有提示框；只替另一筆寫了第一個事件並上傳；ID 很長的那一筆仍存著，內容不變，仍沒有紀錄
 
 #### Scenario: 修改 ID 很長的還款
 
@@ -3618,10 +3628,20 @@ WHEN 手機 app 開始同步一個共同帳本，the mobile app SHALL 在這次�
 - **WHEN** Brisbane 是共同帳本，有 Dinner；這支手機存著 Taylor 還 Casey 50.00 USD，本機資料卻有同一個 ID 的還款的紀錄，三個單位到齊，金額那一組是 6000 USD、付款的人 Taylor、收款的人 Casey；手機沒有網路時手機 app 開始同步 Brisbane
 - **THEN** 存著的這筆還款是 6000 USD，ID 不變，它的列是「$60.00」，你的淨額是「You're owed: $26.66」；沒有因為它多寫事件，它的紀錄不變；它不需要確認
 
+#### Scenario: 日期、還的人和幣別也照紀錄
+
+- **WHEN** 這支手機存著 Taylor 還 Blake 5000 JPY，日期 `2026-10-29`，本機資料卻有同一個 ID 的還款的紀錄，三個單位到齊：日期 `2026-10-31`，金額那一組是 6000 USD、付款的人 Blake、收款的人 Casey；手機沒有網路時手機 app 開始同步 Brisbane
+- **THEN** 存著的這筆還款是 Blake 還 Casey 6000 USD，日期 `2026-10-31`，它的列是「Blake paid Casey」，你的淨額是「You owe: $33.34」；沒有寫事件，紀錄不變
+
 #### Scenario: 紀錄說它在垃圾桶裡
 
 - **WHEN** 那筆紀錄「在不在垃圾桶裡」是「是」，這支手機存著的卻不在垃圾桶裡；手機 app 開始同步 Brisbane
 - **THEN** 這筆還款不在 Brisbane 的畫面上，你的淨額不算它；它列在 Brisbane 的 Deleted Expenses，Group actions 沒有小圓點和筆數
+
+#### Scenario: 紀錄說它不在垃圾桶裡
+
+- **WHEN** 那筆紀錄「在不在垃圾桶裡」是「否」，這支手機存著的 Taylor 還 Casey 50.00 USD 卻在垃圾桶裡；手機 app 開始同步 Brisbane
+- **THEN** 這筆還款回到 Brisbane 的畫面，你的淨額是「You're owed: $16.66」；Brisbane 的 Deleted Expenses 沒有它；沒有寫事件
 
 #### Scenario: 紀錄還缺單位
 
@@ -3645,7 +3665,7 @@ IF 使用者對支出或還款按「Use Mine」（ledger 的 LEDGER-154.1、LEDG
 #### Scenario: 群組剛成為唯讀副本
 
 - **WHEN** 需要確認的還款的明細開著，Brisbane 成為唯讀副本，明細還沒重畫時按「Use Mine」；或開著的是需要確認的 Dinner 的明細
-- **THEN** 都沒有寫事件，待上傳的事件和按之前一樣；存著的還款仍是 9000 USD，存著的 Dinner 仍是現在的那一組；沒有提示框
+- **THEN** 都沒有寫事件，待上傳的事件和按之前一樣；存著的還款仍是 9000 USD，存著的 Dinner 仍是現在的那一組；沒有提示框；這支手機記著的自己的金額修改和被蓋掉過的記號都還在
 
 #### Scenario: 群組剛封存
 
@@ -3655,7 +3675,7 @@ IF 使用者對支出或還款按「Use Mine」（ledger 的 LEDGER-154.1、LEDG
 #### Scenario: 剛被移到垃圾桶
 
 - **WHEN** 需要確認的還款的明細開著，它被移到垃圾桶，明細還沒重畫時按「Use Mine」；或開著的是需要確認的 Dinner 的明細，Dinner 被移到垃圾桶
-- **THEN** 都沒有寫事件，存著的金額那一組不變，它們仍在垃圾桶裡
+- **THEN** 都沒有寫事件，存著的金額那一組不變，它們仍在垃圾桶裡；把它們從垃圾桶還原之後，它們又需要確認，區塊的兩邊和之前一樣，按「Use Mine」照常存下
 
 ### Requirement: SYNC-45.2 建立群組
 

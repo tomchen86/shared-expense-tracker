@@ -2135,12 +2135,20 @@ test('[GROUPS-107.3] still counts it after a restart', async () => {
 
 // Use Mine pressed while the details still show what they last read (SYNC-441.1)
 
-test.each<[string, (brisbane: string, dinner: string) => Promise<unknown>]>([
+/** Writes to the phone's data under the open screens, which nothing tells to read again. */
+type Write = (brisbane: string, dinner: string) => Promise<unknown>;
+
+test.each<[string, Write, Write]>([
   [
     'its group became a read-only copy',
     (brisbane) =>
       appDatabase().run(
         "UPDATE sync_groups SET readOnly = 'not-a-member' WHERE groupId = ?",
+        [brisbane],
+      ),
+    (brisbane) =>
+      appDatabase().run(
+        'UPDATE sync_groups SET readOnly = NULL WHERE groupId = ?',
         [brisbane],
       ),
   ],
@@ -2150,6 +2158,10 @@ test.each<[string, (brisbane: string, dinner: string) => Promise<unknown>]>([
       appDatabase().run('UPDATE groups SET archived = 1 WHERE id = ?', [
         brisbane,
       ]),
+    (brisbane) =>
+      appDatabase().run('UPDATE groups SET archived = 0 WHERE id = ?', [
+        brisbane,
+      ]),
   ],
   [
     'it was moved to the trash',
@@ -2157,13 +2169,18 @@ test.each<[string, (brisbane: string, dinner: string) => Promise<unknown>]>([
       appDatabase().run('UPDATE expenses SET trashOrder = 1 WHERE id = ?', [
         dinner,
       ]),
+    (_brisbane, dinner) =>
+      appDatabase().run('UPDATE expenses SET trashOrder = NULL WHERE id = ?', [
+        dinner,
+      ]),
   ],
 ])(
-  '[SYNC-441.1] saves nothing when Use Mine is pressed on an expense after %s and before its details were drawn again',
-  async (_what, change) => {
-    const { brisbane, dinner } = await overridden();
+  '[SYNC-441.1] saves nothing when Use Mine is pressed on an expense after %s and before its details were drawn again, and forgets nothing: once that is undone it needs review again and Use Mine saves',
+  async (_what, change, undo) => {
+    const { app, brisbane, dinner } = await overridden();
     await openFromGroup('Brisbane', 'Dinner');
     await expectBlockOn('Groups');
+    const sides = sidesIn(detailLinesOn('Groups'));
     const events = await unsent();
     const shown = alertsShown().length;
     // Written under the open details, which nothing tells to read again: they still show
@@ -2179,5 +2196,22 @@ test.each<[string, (brisbane: string, dinner: string) => Promise<unknown>]>([
       ]),
     ).toEqual([{ amountMinor: 9000 }]);
     expect(alertsShown()).toHaveLength(shown);
+
+    // The phone's own money change and the mark are as they were: with the group or the
+    // expense as before, it needs review again, with the same two sides, and Use Mine saves.
+    await undo(brisbane, dinner.id);
+    await restart(app);
+    await openFromGroup('Brisbane', 'Dinner');
+    await expectBlockOn('Groups');
+    expect(sidesIn(detailLinesOn('Groups'))).toEqual(sides);
+    await pressInBlockOn('Groups', USE_MINE);
+    await waitFor(async () =>
+      expect(await unsent()).toHaveLength(events.length + 1),
+    );
+    expect(
+      await appDatabase().all('SELECT amountMinor FROM expenses WHERE id = ?', [
+        dinner.id,
+      ]),
+    ).toEqual([{ amountMinor: 12000 }]);
   },
 );

@@ -7,6 +7,7 @@ import {
   asRecordedBeforeSync,
   changeRepayment,
   copyOfData,
+  failingAtWrite,
   goOffline,
   goOnline,
   mark,
@@ -358,6 +359,62 @@ test.each([
     }
   },
 );
+
+test('[SYNC-427.2] [SYNC-439.1] writes the first events of all the repayments stored before repayments synced or of none when the phone cannot write, never the record of one without its event, and writes them at a later sync', async () => {
+  const { a, b, brisbane, key } = await start();
+  await repay(a, 'Taylor', 'Casey', 5000);
+  await repay(a, 'Blake', 'Casey', 1000);
+  const ids = (await repaymentsOf(a)).map(({ id }) => id);
+  expect(ids).toHaveLength(2);
+  for (const id of ids) await asRecordedBeforeSync(a, id);
+  expect(await unsent(a)).toEqual([]);
+  const before = await repaymentsOf(a);
+  const from = (await storedEvents(brisbane)).length;
+  /** The repayments that have an event, waiting on the phone or on the API. */
+  const withEvent = async () => {
+    const waiting = (await unsent(a)).map(
+      ({ content }) => (content as unknown as { id: string }).id,
+    );
+    const uploaded = (await storedContents(brisbane, key))
+      .slice(from)
+      .map((content) => (content as unknown as { id: string }).id);
+    return ids.filter((id) => [...waiting, ...uploaded].includes(id));
+  };
+  /** The repayments the phone holds a record of. */
+  const withRecord = async () => {
+    const rows = await a.database.all<{ id: string }>(
+      "SELECT id FROM sync_records WHERE type = 'repayment'",
+    );
+    return ids.filter((id) => rows.some((row) => row.id === id));
+  };
+
+  // The phone's nth write of a sync fails, and every write after it, while reads still
+  // work: for each nth until a sync gets past writing the events, or until no write of a
+  // sync fails any more.
+  for (let nth = 1; ; nth += 1) {
+    if ((await withEvent()).length !== 0) break;
+    const failing = failingAtWrite(a.database, nth, { readsWork: true });
+    await trySync(a, failing.database);
+    if (!failing.failed()) break;
+    // Never one repayment's event without the other's, and never a record without its event:
+    // a repayment with a whole record and no event would never reach another phone.
+    const events = await withEvent();
+    expect([[], ids]).toContainEqual(events);
+    expect(await withRecord()).toEqual(events);
+    expect(await repaymentsOf(a)).toEqual(before);
+  }
+  expect(await withEvent()).toEqual(ids);
+  expect(await withRecord()).toEqual(ids);
+  await sync(a);
+  await sync(a);
+  await sync(b);
+
+  expect(await unsent(a)).toEqual([]);
+  expect((await storedEvents(brisbane)).slice(from)).toHaveLength(2);
+  expect(await syncedRepaymentsOf(b)).toEqual(await syncedRepaymentsOf(a));
+  expect(await netsOf(b)).toEqual(await netsOf(a));
+  expect(await netsOf(b)).toEqual({ Taylor: 1666, Casey: 668, Blake: -2334 });
+});
 
 test("[SYNC-427.2] [SYNC-428.1] writes no new event for a repayment the API already has events of: local data put back to before it was sent takes the other phone's change and delete of it from the download", async () => {
   const setup = await start();

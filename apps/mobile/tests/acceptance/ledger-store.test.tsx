@@ -1148,7 +1148,7 @@ test('[LEDGER-263.1] shows the store of a group expense between the category tag
   expect(shownInOrder(detailLines(), expected)).toEqual(expected);
 });
 
-test('[LEDGER-263.1] [LEDGER-264.3] shows the store on the read-only details on Trash, and its link opens Maps where Maps has no card of it', async () => {
+test('[LEDGER-263.1] [LEDGER-264.4] shows the store on the read-only details on Trash, and its link opens Maps where Maps has no card of it', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
   mapFinds(STARBUCKS_101.name, []);
@@ -1166,7 +1166,7 @@ test('[LEDGER-263.1] [LEDGER-264.3] shows the store on the read-only details on 
   );
 });
 
-test("[LEDGER-263.1] [LEDGER-264.3] shows the store on the read-only details on a group's Deleted Expenses, and its link opens Maps where Maps has no card of it", async () => {
+test("[LEDGER-263.1] [LEDGER-264.4] shows the store on the read-only details on a group's Deleted Expenses, and its link opens Maps where Maps has no card of it", async () => {
   await startWithGroups(BRISBANE);
   await addDinnerAt(STARBUCKS_101);
   mapFinds(STARBUCKS_101.name, []);
@@ -1196,7 +1196,7 @@ test('[LEDGER-263.1] shows no store on the details of an expense without one', a
 
 // Opening Maps
 
-test('[LEDGER-264.3] opens Maps at the location of a store that has one when Maps finds no such place near it', async () => {
+test('[LEDGER-264.4] opens Maps at the location of a store that has one when Maps finds no such place near it', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
   mapFinds(STARBUCKS_101.name, []);
@@ -1210,7 +1210,7 @@ test('[LEDGER-264.3] opens Maps at the location of a store that has one when Map
   expect(openedUrls()).toEqual([url]);
 });
 
-test('[LEDGER-264.3] searches Maps for the name, encoded for a URL, of a store with no location, without searching the map', async () => {
+test('[LEDGER-264.4] searches Maps for the name, encoded for a URL, of a store with no location, without searching the map', async () => {
   await startExpenses();
   await addExpenseAt("Ben & Jerry's", { title: 'Ice cream' });
   await openDetails('Ice cream');

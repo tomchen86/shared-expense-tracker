@@ -2351,7 +2351,13 @@ describe('LEDGER-393.1', () => {
 
   /** Brisbane's expenses and repayment rows of that day, top to bottom, on its screen. */
   const order = () =>
-    orderOf(groupLines('Brisbane'), ['Breakfast', 'Dinner', 'Lunch', 'Taxi']);
+    orderOf(groupLines('Brisbane'), [
+      'Breakfast',
+      'Dinner',
+      'Lunch',
+      'Supper',
+      'Taxi',
+    ]);
 
   test('[LEDGER-393.1] [LEDGER-354.4] keeps a kept repayment right after the expense it was saved after, which the snapshot holds too, and before an expense the snapshot adds that was created later', async () => {
     const before = [
@@ -2420,5 +2426,77 @@ describe('LEDGER-393.1', () => {
     await showGroup('Brisbane');
     // Not below Dinner, as a repayment saved before every expense would be.
     await waitFor(() => expect(order()).toEqual(['Taxi', PAID, 'Dinner']));
+  });
+
+  test("[LEDGER-393.1] looks for that expense only in the group: a personal expense saved between the group's last expense and the repayment does not take the repayment below the group's expenses", async () => {
+    await waiting();
+    memberApproves({ expenses: [storeDinner('Dinner')] });
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    // A personal expense, then the repayment: the expense saved last before it is not Brisbane's.
+    await push('/expenses/new');
+    await expectForm('New Expense');
+    await fillForm({ amount: '4', title: 'Coffee', date: DAY });
+    await press('Add');
+    await expectFormClosed();
+    await danaRepaysTaylor();
+    await showGroup('Brisbane');
+    await waitFor(() => expect(order()).toEqual([PAID, 'Dinner']));
+    await goBackFrom('Brisbane');
+    await removedAndAsksAgain();
+    await send();
+    await closeJoin();
+
+    memberApproves({
+      expenses: [storeDinner('Dinner'), storeDinner('Taxi', TAXI_ID)],
+    });
+    await comesBack();
+
+    await waitFor(async () =>
+      expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined(),
+    );
+    await tapTab('Groups');
+    await showGroup('Brisbane');
+    await waitFor(() => expect(order()).toEqual(['Taxi', PAID, 'Dinner']));
+  });
+
+  test('[LEDGER-393.1] keeps an expense of the copy that was saved after a kept repayment, and that the snapshot holds too, above the repayment', async () => {
+    await waiting();
+    memberApproves({ expenses: [storeDinner('Dinner')] });
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    await danaRepaysTaylor();
+    // Supper is saved after the repayment. Its upload gets no answer, and the group has it.
+    goOffline();
+    await push(`/expenses/new?groupId=${BRISBANE_ID}`);
+    await expectForm('New Expense');
+    await fillForm({ amount: '12', title: 'Supper', date: DAY });
+    await press('Add');
+    await expectFormClosed();
+    const [{ id: supperId }] = await appDatabase().all<{ id: string }>(
+      "SELECT id FROM expenses WHERE title = 'Supper'",
+    );
+    await showGroup('Brisbane');
+    await waitFor(() => expect(order()).toEqual(['Supper', PAID, 'Dinner']));
+    await goBackFrom('Brisbane');
+    goOnline();
+    await removedAndAsksAgain();
+    await pressInJoin(SEND);
+    await pressAlertButton(SEND);
+    await waitFor(() => expect(joinLines()).toContain(WAITING));
+    await closeJoin();
+
+    memberApproves({
+      expenses: [storeDinner('Dinner'), storeDinner('Supper', supperId)],
+    });
+    await comesBack();
+
+    await waitFor(async () =>
+      expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined(),
+    );
+    await tapTab('Groups');
+    await showGroup('Brisbane');
+    // Not above Supper, as a repayment placed after the copy's last expense the snapshot holds would be.
+    await waitFor(() => expect(order()).toEqual(['Supper', PAID, 'Dinner']));
   });
 });
