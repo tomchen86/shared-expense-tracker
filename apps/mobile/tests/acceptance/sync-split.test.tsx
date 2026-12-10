@@ -262,7 +262,7 @@ test('[LEDGER-55.5] [LEDGER-47.5] opens shares that are no even split, and that 
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-284.3] splits shares the phone holds no way for By amount once it is chosen: empty amounts, all of it left over and shared equally, and Save enabled', async () => {
+test('[LEDGER-284.4] splits shares the phone holds no way for By amount once it is chosen: empty amounts, all of it left over and shared equally, and Save enabled', async () => {
   const { dinner } = await withTheirShares();
   await openEditExpense(dinner.id);
 
@@ -274,7 +274,7 @@ test('[LEDGER-284.3] splits shares the phone holds no way for By amount once it 
   expect(formButton('Save').disabled).toBe(false);
 });
 
-test('[LEDGER-284.3] splits shares the phone holds no way for By item once it is chosen: no item, all of it left over and shared equally, and Save enabled', async () => {
+test('[LEDGER-284.4] splits shares the phone holds no way for By item once it is chosen: no item, all of it left over and shared equally, and Save enabled', async () => {
   const { dinner } = await withTheirShares();
   await openEditExpense(dinner.id);
 
@@ -286,7 +286,7 @@ test('[LEDGER-284.3] splits shares the phone holds no way for By item once it is
   expect(formButton('Save').disabled).toBe(false);
 });
 
-test('[LEDGER-284.3] [LEDGER-55.5] shows the stored shares while the form has no way, says Equally and splits evenly while the amount differs, and has no way again once it is put back', async () => {
+test('[LEDGER-284.4] [LEDGER-55.5] shows the stored shares while the form has no way, says Equally and splits evenly while the amount differs, and has no way again once it is put back', async () => {
   const { dinner } = await withTheirShares();
 
   await openEditExpense(dinner.id);
@@ -302,7 +302,7 @@ test('[LEDGER-284.3] [LEDGER-55.5] shows the stored shares while the form has no
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-284.3] [LEDGER-59.5] keeps the stored shares, with nothing to save, when someone is taken out of a split with no way and chosen again', async () => {
+test('[LEDGER-284.4] [LEDGER-59.5] keeps the stored shares, with nothing to save, when someone is taken out of a split with no way and chosen again', async () => {
   const { dinner } = await withTheirShares();
   await openEditExpense(dinner.id);
 
@@ -320,7 +320,7 @@ test('[LEDGER-284.3] [LEDGER-59.5] keeps the stored shares, with nothing to save
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-284.3] [LEDGER-59.5] splits evenly, with Save enabled, once Equally is chosen after By percentage on a split that had no way', async () => {
+test('[LEDGER-284.4] [LEDGER-59.5] splits evenly, with Save enabled, once Equally is chosen after By percentage on a split that had no way', async () => {
   const { dinner } = await withTheirShares();
   await openEditExpense(dinner.id);
 
@@ -390,7 +390,7 @@ test('[LEDGER-56.8] [SYNC-23.5] writes only the title, and leaves shares that ar
   expect(rowValue('Split')).toBe('not selected');
 });
 
-test("[LEDGER-56.8] [LEDGER-55.5] [LEDGER-284.3] [SYNC-23.5] keeps no way and the shares it opened with when another phone changes the amount while the form is open and the form reads again, and a title-only save leaves the other phone's money", async () => {
+test("[LEDGER-56.8] [LEDGER-55.5] [LEDGER-284.4] [SYNC-23.5] keeps no way and the shares it opened with when another phone changes the amount while the form is open and the form reads again, and a title-only save leaves the other phone's money", async () => {
   const { brisbane, dinner } = await withTheirShares();
   const ids = await members('Brisbane');
   await openEditExpense(dinner.id);
@@ -1049,7 +1049,8 @@ test("[LEDGER-56.8] [LEDGER-287.4] stores the form's way when another phone repl
     await expectFormClosed();
   });
 
-  const yours: Money = {
+  // The save writes the money, so it carries the form's way (SYNC-23.5, SYNC-435.1).
+  const yours = {
     amountMinor: 12000,
     currency: 'USD',
     payments: [{ participant: ids.Casey, amountMinor: 12000 }],
@@ -1057,6 +1058,7 @@ test("[LEDGER-56.8] [LEDGER-287.4] stores the form's way when another phone repl
       { participant: ids.Taylor, amountMinor: 8400 },
       { participant: ids.Casey, amountMinor: 3600 },
     ],
+    split: byPercentage(ids, [70, 30]),
   };
   expect(events).toEqual([
     {
@@ -1102,7 +1104,7 @@ test("[LEDGER-288.3] [SYNC-391.2] is split Equally once another phone's amount g
   expect([YOU, 'Casey'].map(percentageText)).toEqual(['', '']);
 });
 
-test("[LEDGER-288.3] [LEDGER-284.3] has no way once another phone's amount group with the same shares and no split replaces it, and still shows those shares", async () => {
+test("[LEDGER-288.3] [LEDGER-284.4] has no way once another phone's amount group with the same shares and no split replaces it, and still shows those shares", async () => {
   const { brisbane, dinner } = await withPercentDinner();
 
   await receive(

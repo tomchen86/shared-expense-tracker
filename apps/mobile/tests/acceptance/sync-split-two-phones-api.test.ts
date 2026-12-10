@@ -403,6 +403,35 @@ describe('SYNC-438.1', () => {
     },
   );
 
+  test('[SYNC-438.1] [SYNC-14.2] two phones that each gave the expense the same way offline both hold it, and neither is asked to review', async () => {
+    const setup = await twoPhones({
+      expenses: [
+        { title: 'Lunch', amountMinor: 10000, sharers: ['Taylor', 'Casey'] },
+      ],
+    });
+    const { a, b } = setup;
+    goOffline();
+    await editExpense(a, 'Lunch', { way: { percentages: [50, 50] } });
+    setClock(b, LATER);
+    await editExpense(b, 'Lunch', { way: { percentages: [50, 50] } });
+    goOnline();
+    everyClockAt(setup, LATER);
+
+    await syncBoth(a, b);
+
+    // Each phone wrote its change: the two are the same money with the same split.
+    expect(await moneyEvents(setup)).toHaveLength(2);
+    for (const phone of [a, b]) {
+      expect(await sharesOf(phone, 'Lunch')).toEqual([5000, 5000]);
+      expect(await wayOf(phone, 'Lunch')).toMatchObject({
+        way: 'percentage',
+        percentages: [50, 50],
+      });
+      expect(await toReview(phone)).toEqual([]);
+    }
+    expect(await ledgerOf(b)).toEqual(await ledgerOf(a));
+  });
+
   test("[SYNC-438.1] [SYNC-132.1] [LEDGER-288.3] after Use Mine both phones hold the earlier phone's whole money again: its shares and its percentages, and no item", async () => {
     const setup = await twoPhones({
       expenses: [
@@ -692,28 +721,41 @@ describe('SYNC-437.1', () => {
     expect(way?.byItem).toBeUndefined();
   });
 
-  test('[SYNC-437.1] [SYNC-27.2] leaves a way whose event would be too large on this phone, sync after sync, and still writes the other expense’s', async () => {
-    const setup = await twoPhones({ expenses: ['Dinner', 'Lunch'] });
+  test('[SYNC-437.1] [SYNC-438.1] [SYNC-27.2] leaves a way whose event would be too large on this phone, sync after sync, and still writes the ways of the expenses before and after it', async () => {
+    const setup = await twoPhones({ expenses: ['Dinner', 'Lunch', 'Brunch'] });
     const { a, b } = setup;
+    // The step takes the expenses in the order of their IDs, which are random: the way
+    // too large to send is given to the middle one, so one is written before it and one after.
+    const inOrder = (
+      await Promise.all(
+        ['Dinner', 'Lunch', 'Brunch'].map((title) => expenseOf(a, title)),
+      )
+    ).sort((one, other) => (one.id < other.id ? -1 : 1));
+    const [first, middle, last] = inOrder;
     const huge = 'a'.repeat(70_000);
-    await itemOnlyHere(a, 'Lunch', huge);
-    await amountsOnlyHere(a, 'Dinner');
-    const dinner = await expenseOf(a, 'Dinner');
+    await amountsOnlyHere(a, first.title);
+    await itemOnlyHere(a, middle.title, huge);
+    await amountsOnlyHere(a, last.title);
 
     await sync(a);
     await sync(a);
 
     const events = await moneyEvents(setup);
-    expect(events.map((event) => event.id)).toEqual([dinner.id]);
+    expect(events.map((event) => event.id)).toEqual([first.id, last.id]);
     expect(await unsent(a)).toEqual([]);
     expect(await refusals(a)).toEqual([]);
-    expect(await wayOf(a, 'Lunch')).toMatchObject({
+    expect(await wayOf(a, middle.title)).toMatchObject({
       way: 'item',
       byItem: { items: [{ name: huge, amountMinor: 1000 }] },
     });
     await sync(b);
-    expect(await wayOf(b, 'Lunch')).toMatchObject({ way: 'equally' });
-    expect(await wayOf(b, 'Dinner')).toMatchObject({ way: 'amount' });
+    // The way stays on the phone that holds it; the money is the same on both.
+    expect(await wayOf(b, middle.title)).toMatchObject({ way: 'equally' });
+    expect(await sharesOf(b, middle.title)).toEqual(
+      await sharesOf(a, middle.title),
+    );
+    expect(await wayOf(b, first.title)).toMatchObject({ way: 'amount' });
+    expect(await wayOf(b, last.title)).toMatchObject({ way: 'amount' });
   });
 
   test('[SYNC-437.1] [SYNC-435.1] writes no event for an expense whose money carries a split this app does not write: the phone holds no way of its own for it', async () => {

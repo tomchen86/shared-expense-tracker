@@ -1544,7 +1544,7 @@ WHILE 支出是個人支出、分類是個人分類，或群組還不是共同�
 
 ### Requirement: SYNC-27.2 寫成的事件太大時不儲存
 
-IF 一次變更要寫的事件裡，有一個的大小超過 65,536 bytes，THEN the mobile app SHALL 不儲存這次變更，不留下任何事件，並跳出提示框，表單或名稱欄位保持開啟並保留輸入：支出表單是標題「Unable to Save Expense」，內容在表單的分法是 By item、而且有存檔會存下的品項時（ledger 的 LEDGER-287.4）是「This expense is too large to sync. Shorten the title, note or item names, or remove some items, and try again.」，其他時候是「This expense is too large to sync. Shorten the title or note and try again.」；Rename Group、Members 的名稱欄位和 Rename Member 的標題分別是「Unable to Rename Group」、「Unable to Add Member」和「Unable to Rename Member」，內容都是「This name is too long to sync. Shorten it and try again.」。不寫事件的變更沒有這個限制。分法在金額那一組裡（SYNC-435.1），所以品項多、名稱長，或每個品項列的人多的支出，事件比較大：格式不限制行數和一行列幾個人（ADR-0058），這個 app 除了 100 個品項（LEDGER-303.1）也不另外限制，事件超過 65,536 bytes 時就照這裡不儲存，使用者照提示框縮短名稱或拿掉品項。群組變成共同帳本時不寫事件（SYNC-20.1、SYNC-436.1），那時不檢查大小；之後要寫的事件帶著金額那一組時才檢查。
+IF 一次變更要寫的事件裡，有一個的大小超過 65,536 bytes，THEN the mobile app SHALL 不儲存這次變更，不留下任何事件，並跳出提示框，表單或名稱欄位保持開啟並保留輸入：支出表單是標題「Unable to Save Expense」，內容在表單的分法是 By item、而且有存檔會存下的品項時（ledger 的 LEDGER-287.4）是「This expense is too large to sync. Shorten the item names, title or note, or remove some items, and try again.」，其他時候是「This expense is too large to sync. Shorten the title or note and try again.」；Rename Group、Members 的名稱欄位和 Rename Member 的標題分別是「Unable to Rename Group」、「Unable to Add Member」和「Unable to Rename Member」，內容都是「This name is too long to sync. Shorten it and try again.」。不寫事件的變更沒有這個限制。分法在金額那一組裡（SYNC-435.1），所以品項多、名稱長，或每個品項列的人多的支出，事件比較大：格式不限制行數和一行列幾個人（ADR-0058），這個 app 除了 100 個品項（LEDGER-303.1）也不另外限制，事件超過 65,536 bytes 時就照這裡不儲存，使用者照提示框縮短名稱或拿掉品項。群組變成共同帳本時不寫事件（SYNC-20.1、SYNC-436.1），那時不檢查大小；之後要寫的事件帶著金額那一組時才檢查。
 
 #### Scenario: 很長的備註
 
@@ -1589,7 +1589,7 @@ IF 一次變更要寫的事件裡，有一個的大小超過 65,536 bytes，THEN
 #### Scenario: 品項的名稱很長
 
 - **WHEN** 在 Brisbane 的 New Expense 填好 Dinner，把分法選成 By item，加一個金額是「30」、名稱是 70,000 個「a」的品項，按 Add
-- **THEN** 跳出「Unable to Save Expense」和「This expense is too large to sync. Shorten the title, note or item names, or remove some items, and try again.」，表單仍開著，品項還在；沒有存下支出，也沒有事件。把品項的名稱改成「Wine」再按 Add，表單關閉，寫出一個事件
+- **THEN** 跳出「Unable to Save Expense」和「This expense is too large to sync. Shorten the item names, title or note, or remove some items, and try again.」，表單仍開著，品項還在；沒有存下支出，也沒有事件。把品項的名稱改成「Wine」再按 Add，表單關閉，寫出一個事件
 
 #### Scenario: 有品項的支出，備註很長
 
@@ -2936,7 +2936,7 @@ IF 要寫的事件的大小超過 65,536 bytes（SYNC-27.2），THEN the mobile 
 
 ### Requirement: SYNC-391.2 共同帳本支出的分法是它的金額那一組給的
 
-The mobile app SHALL 讓共同帳本每筆支出的分法（ledger 的 LEDGER-287.4），也就是 Edit Expense 帶入的（LEDGER-55.5）和明細顯示的（LEDGER-66.6），是它的紀錄裡金額那一組給的（SYNC-435.1）：這一組帶著這個 app 寫的分法時是那個分法，同一種分法和同樣的百分比、分攤的金額、品項和 Left over 的設定；不帶分法，或帶著的不是這個 app 寫的分法時，分攤是平分的結果的是 Equally，不是的沒有分法。只有還沒送出的分法例外（SYNC-437.1）。這一組的值是怎麼來的都一樣：這支手機存檔寫的（SYNC-22.3、SYNC-23.5、SYNC-132.1），群組變成共同帳本時記下的（SYNC-436.1），套用的事件（SYNC-28.3）或匯入的快照（SYNC-124.2）合併來的，退回這支手機不套用的事件得到的（SYNC-351.1），或分法還不同步的 app 留在紀錄裡的：那個 app 留著收到的分法而不顯示，這個 app 啟動之後不必等同步就照它顯示。
+The mobile app SHALL 讓共同帳本每筆支出的分法（ledger 的 LEDGER-287.4），也就是 Edit Expense 帶入的（LEDGER-55.5）和明細顯示的（LEDGER-66.6），是它的紀錄裡金額那一組給的（SYNC-435.1）：這一組帶著這個 app 寫的分法時是那個分法，同一種分法和同樣的百分比、分攤的金額、品項和 Left over 的設定；不帶分法，或帶著的不是這個 app 寫的分法時，分攤是平分的結果的是 Equally，不是的沒有分法。只有還沒送出的分法例外（SYNC-437.1）。這一組的值是怎麼來的都一樣：這支手機存檔寫的（SYNC-22.3、SYNC-23.5、SYNC-132.1），群組變成共同帳本時記下的（SYNC-436.1），套用的事件（SYNC-28.3）或匯入的快照（SYNC-124.2）合併來的，退回這支手機不套用的事件得到的（SYNC-351.1），或分法還不同步的 app 留在紀錄裡的：那個 app 留著收到的分法而不顯示，這個 app 啟動之後不必等同步就照它顯示。這一組帶著的分法給不出它帶著的分攤時，分法照樣是那個分法，分攤照樣是收到的，沒有手機重算（ADR-0058）：Edit Expense 在使用者改金額、分攤的人或分法的數字之前，份額是存著的分攤（ledger 的 LEDGER-284.4），所以沒有改這一組的存檔不寫它，也不改分攤（SYNC-23.5）。
 
 WHEN 套用的事件或匯入的快照讓共同帳本支出的金額那一組帶著分法，the mobile app SHALL 照 SYNC-12.2 合併，連分法原樣存下這個單位的值和時間戳記，不是這個 app 寫的分法也一樣，這支手機的快照原樣帶著它（SYNC-114.3）；存著的支出的金額、幣別、付款和分攤是那一組的，每個畫面照它們顯示和計算（SYNC-29.3），不照分法重算分攤，分攤和分法對不上時用的也是收到的分攤，明細和 Edit Expense 仍照那個分法顯示，到有人再存一次金額那一組為止（ADR-0058）。之後換成一組不帶分法的金額時，這筆支出的分法也照那一組。拿收到的事件或快照和這支手機自己的金額修改相比（SYNC-130.1、SYNC-168.1），和判斷一筆支出需不需要確認時，兩組金額連分法一起比（SYNC-14.2）：金額、幣別、付款和分攤都相同、只差在分法的兩組，是不同的兩組。
 
@@ -2960,7 +2960,7 @@ WHEN 套用的事件或匯入的快照讓共同帳本支出的金額那一組帶
 #### Scenario: 分攤和分法對不上
 
 - **WHEN** 有 Dinner，套用 Lunch 的第一個事件，它的分攤依序是 Taylor 1000、Casey 2000，分法卻是百分比 50 和 50
-- **THEN** 存著的 Lunch 的分攤是 Taylor 1000、Casey 2000；Brisbane 的 Balances 裡 Taylor 那一行是「Owes $43.34」「Paid $0.00 · Share $43.34」；Lunch 的明細的 SPLIT 是「$10.00」和「$20.00」，HOW IT WAS SPLIT 是「By percentage」、「50%」和「50%」
+- **THEN** 存著的 Lunch 的分攤是 Taylor 1000、Casey 2000；Brisbane 的 Balances 裡 Taylor 那一行是「Owes $43.34」「Paid $0.00 · Share $43.34」；Lunch 的明細的 SPLIT 是「$10.00」和「$20.00」，HOW IT WAS SPLIT 是「By percentage」、「50%」和「50%」；它的 Edit Expense 是「Split, By percentage」，欄位是「50」和「50」，RESULT 裡的份額是「$10.00」和「$20.00」，只把標題改成「Brunch」的存檔寫出的事件只帶標題，存著的分攤不變
 
 #### Scenario: 之後換成沒有分法的一組
 
@@ -3080,7 +3080,7 @@ WHEN 手機 app 同步一個共同帳本（SYNC-68.3），the mobile app SHALL �
 
 IF 要寫的事件的大小超過 65,536 bytes（SYNC-27.2），THEN the mobile app SHALL 不寫這個事件，不改這筆支出的紀錄和存著的分法，也不跳出提示框，其他支出照常處理。這個分法就只在這支手機上，別支手機看不到它；之後每次同步照上面再做一次，結果相同。它留到使用者在 Edit Expense 改了這筆支出的金額那一組存檔，那時照 SYNC-27.2 檢查大小、跳出提示框，或別支手機的金額那一組換掉它為止。
 
-做完之後，除了太大的那些，這個共同帳本沒有支出有還沒送出的分法，所以同一個分法只寫一次事件，之後的同步不再寫；寫下的事件照 SYNC-84.1 檢查之後，在這一次同步上傳。其中任何一筆存不進去就都不留下，SYNC-411.1 那一步寫的也一樣，這次同步到此結束，不再送出請求；下一次同步從頭再做。這次同步的下載沒有做完時（SYNC-411.1 說的那幾種），這一步還沒有做，不寫分法的事件。唯讀副本不同步，也不寫事件（SYNC-302.1），它存著的分法不變。重新加入時，副本連同它存著的分法都刪掉（sharing 的 SHARING-289.5），還沒送出的分法不留：使用者送出申請之前確認過，匯入之後每筆支出的分法是快照的金額那一組給的（SYNC-125.4、SYNC-391.2）。
+做完之後，除了太大的那些，這個共同帳本沒有支出有還沒送出的分法，所以同一個分法只寫一次事件，之後的同步不再寫；寫下的事件照 SYNC-84.1 檢查之後，在這一次同步上傳。其中任何一筆存不進去就都不留下，SYNC-411.1 那一步寫的也一樣，這次同步到此結束，不再送出請求；下一次同步從頭再做。這次同步的下載沒有做完時（SYNC-411.1 說的那幾種），這一步還沒有做，不寫分法的事件。唯讀副本不同步，也不寫事件（SYNC-302.1），它存著的分法不變。重新加入時，副本連同它存著的分法都刪掉（sharing 的 SHARING-289.5），還沒送出的分法不留：唯讀副本有這樣的支出時，使用者送出申請之前，「Replace This Copy?」把每一筆算成一個沒送出的變更，說了它會不見（SHARING-226.3）；匯入之後每筆支出的分法是快照的金額那一組給的（SYNC-125.4、SYNC-391.2）。
 
 情境沿用手機 app 的情境。「只存在這支手機上的每人金額」是：Brisbane 是共同帳本，這支手機新增了 Dinner，替它存著 By amount、Blake 33.34、Taylor 33.34、Casey 33.33，而它的紀錄裡金額那一組不帶分法，時間戳記是 `T+60000/0/phone-a`，除非另外說明。
 
@@ -3156,7 +3156,9 @@ IF 要寫的事件的大小超過 65,536 bytes（SYNC-27.2），THEN the mobile 
 
 ### Requirement: SYNC-438.1 成員的手機同步之後，分法和份額都一樣
 
-WHEN 共同帳本的成員手機各自同步到沒有新的事件、也沒有待上傳的事件，the mobile app SHALL 讓每支手機上每筆支出的金額、付款、分攤和分法（SYNC-391.2）都相同：一位成員存下或改了分法之後，其他成員的手機的 Edit Expense 是同一種分法和同樣的數字，份額是寫下那次修改的手機算的（ledger 的 LEDGER-284.3），其他手機不重算。兩支手機都沒收到對方的修改就各自改了同一筆支出的金額那一組時，只改分法也算，每支手機留下的都是時間戳記比較晚的那一支的整組（SYNC-12.2）：金額、付款、分攤和分法都是它的，沒有一項是另一支的；另一支手機上這筆支出需要確認（SYNC-130.1），它選了 Use Mine 之後（SYNC-132.1），每支手機留下的是它的整組。之後才加入的手機從快照拿到同樣的分法（SYNC-125.4）。iOS 和 Android 都一樣。
+WHEN 共同帳本的成員手機各自同步到沒有新的事件、也沒有待上傳的事件，the mobile app SHALL 讓每支手機上每筆支出的金額、付款和分攤都相同，分法（SYNC-391.2）除了下面說的一種之外也都相同：一位成員存下或改了分法之後，其他成員的手機的 Edit Expense 是同一種分法和同樣的數字，份額是寫下那次修改的手機算的（ledger 的 LEDGER-284.4），其他手機不重算。兩支手機都沒收到對方的修改就各自改了同一筆支出的金額那一組時，只改分法也算，每支手機留下的都是時間戳記比較晚的那一支的整組（SYNC-12.2）：金額、付款、分攤和分法都是它的，沒有一項是另一支的；兩支寫下的這一組不同時（SYNC-14.2，分法照 SYNC-388.1 比），另一支手機上這筆支出需要確認（SYNC-130.1），它選了 Use Mine 之後（SYNC-132.1），每支手機留下的是它的整組；兩支寫下的這一組一樣時，例如各自把同一筆支出改成同樣的百分比，沒有一支需要確認。之後才加入的手機從快照拿到同樣的分法（SYNC-125.4）。iOS 和 Android 都一樣。
+
+分法不相同的只有一種：分法還不同步的 app 留下的還沒送出的分法，寫成事件會超過 65,536 bytes 的（SYNC-437.1）。這支手機不替它寫事件，它也不是待上傳的事件，所以同步完了它仍只在存著它的那支手機上：那支手機照它顯示，其他手機照紀錄裡的金額那一組顯示，這筆支出的金額、付款和分攤仍然每支手機都相同。它留到那支手機的使用者改了這筆支出的金額那一組存檔，或別支手機的金額那一組換掉它為止；Edit Expense 停用金額和分法的欄位的支出（ledger 的 LEDGER-60.5），只有後一種。
 
 #### Scenario: 一位成員存下 By item 的支出
 
@@ -3172,6 +3174,16 @@ WHEN 共同帳本的成員手機各自同步到沒有新的事件、也沒有待
 
 - **WHEN** 兩支手機都有平分的 10000 USD 的 Lunch；都還沒同步時，Taylor 的手機把它的分法改成 By percentage、Taylor 60、Casey 40，之後 Casey 的手機把它改成 By item、「Soup」20 只給 Casey；兩支手機都同步到沒有新的事件
 - **THEN** 兩支手機存著的 Lunch 都是 Casey 的手機的整組：分攤依序是 Taylor 4000、Casey 6000，Edit Expense 是「Split, By item」，有一個「Soup」的品項，把分法選成 By percentage 時欄位都是空的；Taylor 的手機上 Lunch 需要確認，Casey 的手機上不需要
+
+#### Scenario: 兩支手機寫下一樣的分法
+
+- **WHEN** 兩支手機都有平分的 10000 USD 的 Lunch；都還沒同步時，Taylor 的手機把它的分法改成 By percentage、Taylor 50、Casey 50，之後 Casey 的手機也把它改成 By percentage、Taylor 50、Casey 50；兩支手機都同步到沒有新的事件
+- **THEN** 兩支手機的 Lunch 的 Edit Expense 都是「Split, By percentage」，欄位是「50」和「50」；沒有一支手機上 Lunch 需要確認
+
+#### Scenario: 太大的分法只在一支手機上
+
+- **WHEN** Taylor 的手機替 Lunch 存著分法還不同步的 app 留下的 By item 的分法，品項的名稱有 70,000 個字母，Lunch 的紀錄裡金額那一組不帶分法；兩支手機都同步到沒有新的事件
+- **THEN** 沒有 Lunch 的事件，也沒有提示；Taylor 的手機的 Lunch 仍是 By item 和那個品項，Casey 的手機的 Lunch 是 Equally；兩支手機存著的 Lunch 的金額、付款和分攤都相同
 
 #### Scenario: Use Mine 之後
 
@@ -6537,7 +6549,7 @@ WHEN 手機 app 匯入快照之後同步這個共同帳本，the mobile app SHAL
 
 ### Requirement: SYNC-127.3 已經有這個共同帳本的手機匯入時，自己的修改和待上傳的事件都留著
 
-WHEN 匯入快照的手機已經有這個共同帳本，the mobile app SHALL 把快照併進它原有的紀錄（SYNC-99.1），存著的群組名稱、成員、分類和支出是合併的結果，和套用事件時一樣（SYNC-29.3、SYNC-36.4、SYNC-39.1 到 SYNC-41.1）：它自己時間戳記比較晚的修改留下，比較早的換成快照的；它待上傳的事件都留著，事件 ID、順序、內容和檢查過沒有都不變，之後照常上傳；群組的封存、這支手機在這個共同帳本的裝置 ID 和不套用的事件的紀錄都不變，成員的使用者 ID 照合併之後的名冊（SYNC-251.2），快照沒有帶來名冊紀錄時也都不變；cursor 不倒退（SYNC-124.2）。這支手機已經有的支出，最後修改時間（LEDGER-120.1）照這次匯入改了存著的這筆支出的那些單位：是它們在快照裡的時間戳記中最晚的那個的毫秒，比原本記著的早時不改；匯入沒有改存著的這筆支出時不改。金額那一組只有在存著的金額、幣別、付款、分攤或這筆支出的分法因它而不同時才算（SYNC-391.2），店家照 SYNC-390.2；時間戳記換了、存著的支出卻沒有因它而不同的單位不算，所以經由快照和經由事件收到同樣的修改的兩支手機，最後修改時間相同。快照帶來這支手機原本沒有的支出時，和 SYNC-125.4 一樣是它的單位裡最晚的時間戳記的毫秒。
+WHEN 匯入快照的手機已經有這個共同帳本，the mobile app SHALL 把快照併進它原有的紀錄（SYNC-99.1），存著的群組名稱、成員、分類和支出是合併的結果，和套用事件時一樣（SYNC-29.3、SYNC-36.4、SYNC-39.1 到 SYNC-41.1）：它自己時間戳記比較晚的修改留下，比較早的換成快照的；它待上傳的事件都留著，事件 ID、順序、內容和檢查過沒有都不變，之後照常上傳；群組的封存、這支手機在這個共同帳本的裝置 ID 和不套用的事件的紀錄都不變，成員的使用者 ID 照合併之後的名冊（SYNC-251.2），快照沒有帶來名冊紀錄時也都不變；cursor 不倒退（SYNC-124.2）。這支手機已經有的支出，最後修改時間（LEDGER-120.1）照這次匯入改了存著的這筆支出的那些單位：是它們在快照裡的時間戳記中最晚的那個的毫秒，比原本記著的早時不改；匯入沒有改存著的這筆支出時不改。金額那一組只有在存著的金額、幣別、付款、分攤或這筆支出的分法因它而不同時才算（SYNC-391.2），店家照 SYNC-390.2；時間戳記換了、存著的支出卻沒有因它而不同的單位不算。所以一個修改之後沒有再被改掉時，經由快照和經由事件收到它的兩支手機，最後修改時間相同；一個單位改了之後又改回原來的值時不保證相同：逐一套用事件的手機記著後一次修改的時間，只收到之後的快照的手機，存著的支出沒有因它而不同，時間不變。快照帶來這支手機原本沒有的支出時，和 SYNC-125.4 一樣是它的單位裡最晚的時間戳記的毫秒。
 
 #### Scenario: 離線很久之後回來
 

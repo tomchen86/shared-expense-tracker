@@ -31,6 +31,7 @@ import {
   itemsFor,
   leftOver,
   percentageText,
+  resultLines,
   rowValue,
   startWithGroups,
 } from './ledger-group-expense-app';
@@ -105,7 +106,7 @@ const T180 = LATER + 2 * MINUTE;
 /** What the alert says when the form has items to store and the event would be too large (SYNC-27.2). */
 const ITEMS_TOO_LARGE = [
   'Unable to Save Expense',
-  'This expense is too large to sync. Shorten the title, note or item names, or remove some items, and try again.',
+  'This expense is too large to sync. Shorten the item names, title or note, or remove some items, and try again.',
 ];
 
 type Ids = Awaited<ReturnType<typeof members>>;
@@ -221,6 +222,10 @@ function howItWasSplit(lines: string[]) {
   const from = lines.indexOf('HOW IT WAS SPLIT');
   return from < 0 ? [] : lines.slice(from + 1, lines.indexOf('Group', from));
 }
+
+/** The shares the form's RESULT block shows, top to bottom. */
+const resultShares = () =>
+  (resultLines() ?? []).filter((_, index) => index % 3 === 1);
 
 /** The units the one event in `events` carries. */
 function unitsOfOnly(events: unknown[]) {
@@ -341,6 +346,75 @@ test('[SYNC-391.2] shows the split it received beside the shares it received, th
   ]);
   expect((await storedExpenses())[0].shares.map((s) => s.amountMinor)).toEqual([
     1000, 2000,
+  ]);
+});
+
+test('[LEDGER-284.4] [SYNC-391.2] [SYNC-23.5] Edit Expense shows the shares it received while no amount or split field is changed, though its percentages do not give them, and a save of the title writes only the title', async () => {
+  await startShared();
+  const ids = await members('Brisbane');
+  const split = byPercentage(ids, [50, 50], ['Taylor', 'Casey']);
+  await haveLunchWith([1000, 2000], split);
+
+  await openEditExpense(LUNCH);
+  expect(rowValue('Split')).toBe('By percentage');
+  expect([YOU, 'Casey'].map(percentageText)).toEqual(['50', '50']);
+  expect(resultShares()).toEqual(['$10.00', '$20.00']);
+
+  // A percentage that changes works the shares out from the form; back at 50 and 50
+  // they are the stored ones again.
+  await fillPercentages([YOU, '60'], ['Casey', '40']);
+  expect(resultShares()).toEqual(['$18.00', '$12.00']);
+  await fillPercentages([YOU, '50'], ['Casey', '50']);
+  expect(resultShares()).toEqual(['$10.00', '$20.00']);
+
+  const events = await eventsOf(async () => {
+    await fillForm({ title: 'Brunch' });
+    await press('Save');
+    await expectFormClosed();
+  });
+
+  expect(Object.keys(unitsOfOnly(events))).toEqual(['title']);
+  expect((await storedExpenses())[0].shares.map((s) => s.amountMinor)).toEqual([
+    1000, 2000,
+  ]);
+  expect(await keptSplit(LUNCH)).toEqual(split);
+});
+
+test('[LEDGER-284.4] [SYNC-23.5] a save that changes who paid keeps the shares it received beside their split, and one that changes the amount works the shares out from the form', async () => {
+  await startShared();
+  const ids = await members('Brisbane');
+  const split = byPercentage(ids, [50, 50], ['Taylor', 'Casey']);
+  await haveLunchWith([1000, 2000], split);
+
+  const payer = await eventsOf(() => editWith(LUNCH, () => choosePayer(YOU)));
+
+  expect(unitsOfOnly(payer).money.value).toMatchObject({
+    payments: [{ participant: ids.Taylor, amountMinor: 3000 }],
+    shares: [
+      { participant: ids.Taylor, amountMinor: 1000 },
+      { participant: ids.Casey, amountMinor: 2000 },
+    ],
+    split,
+  });
+
+  await openEditExpense(LUNCH);
+  await fillForm({ amount: '40' });
+  expect(resultShares()).toEqual(['$20.00', '$20.00']);
+  const amount = await eventsOf(async () => {
+    await press('Save');
+    await expectFormClosed();
+  });
+
+  expect(unitsOfOnly(amount).money.value).toMatchObject({
+    amountMinor: 4000,
+    shares: [
+      { participant: ids.Taylor, amountMinor: 2000 },
+      { participant: ids.Casey, amountMinor: 2000 },
+    ],
+    split,
+  });
+  expect((await storedExpenses())[0].shares.map((s) => s.amountMinor)).toEqual([
+    2000, 2000,
   ]);
 });
 

@@ -1613,7 +1613,7 @@ describe('SHARING-289.5', () => {
     'Add Member',
   ];
 
-  test('[SHARING-289.5] [SHARING-226.2] replaces a read-only copy with the snapshot once the phone is approved again, without the change the copy never sent', async () => {
+  test('[SHARING-289.5] [SHARING-226.3] replaces a read-only copy with the snapshot once the phone is approved again, without the change the copy never sent', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -1658,7 +1658,7 @@ describe('SHARING-289.5', () => {
     await expectMembers(JOINED);
   });
 
-  test('[SHARING-289.5] [SHARING-226.2] replaces a read-only copy that has nothing unsent once the phone is approved again, though sending the request asked nothing', async () => {
+  test('[SHARING-289.5] [SHARING-226.3] replaces a read-only copy that has nothing unsent once the phone is approved again, though sending the request asked nothing', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -2009,7 +2009,7 @@ describe('SHARING-289.5', () => {
     await expectMembers(JOINED);
   });
 
-  test("[SHARING-289.5] [SHARING-226.2] replaces the phone's own copy of the group with the snapshot once it is approved, and keeps it until then", async () => {
+  test("[SHARING-289.5] [SHARING-226.3] replaces the phone's own copy of the group with the snapshot once it is approved, and keeps it until then", async () => {
     const { own, ids } = await ownCopyAsks();
     expect(await members('Brisbane')).toEqual(ids);
 
