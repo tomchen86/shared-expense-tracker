@@ -16,12 +16,15 @@ import {
   mark,
   moveToTrash,
   randomId,
+  randomKey,
   refusals,
   requestHolds,
   restart,
+  saveKey,
   sent,
   setApiTime,
   setClock,
+  setEpoch,
   stampOf,
   startWorld,
   storedContents,
@@ -29,6 +32,7 @@ import {
   trySync,
   twoPhones,
   unsent,
+  uploadAs,
   uploads,
   type Phone,
   type Setup,
@@ -715,6 +719,99 @@ describe('SYNC-411.1', () => {
       expect(next.units.store.base).toEqual(store.stamp);
     }
   });
+
+  test("[SYNC-411.1] [SYNC-85.1] when only the store event's stamp is replaced, the stamp the save's event keeps still counts: the new stamp and the phone's latest stamp come after it, and a title edit made afterwards reaches the other phone", async () => {
+    const setup = await twoPhones({ expenses: ['Dinner'] });
+    const { a, b } = setup;
+    const saved = T + 10 * MINUTE;
+    // The app that did not sync stores saved a new title and a store at once while Taylor's
+    // clock was 4.5 minutes ahead of the API, which it accepts: the title's event was
+    // checked and uploaded at its stamp, and the store kept that stamp.
+    setApiTime(T + 330_000);
+    setClock(b, T + 330_000);
+    setClock(a, saved);
+    await editExpense(a, 'Dinner', { title: 'Supper' });
+    const [save] = await unsent(a);
+    expect(save.content.stamp).toEqual(await stampOf(a, saved));
+    await sync(a);
+    expect(await unsent(a)).toEqual([]);
+    await heldOnlyHere(a, 'Supper', STARBUCKS, save.content.stamp);
+    // Taylor's clock is now 8 minutes behind the stamp, and 2.5 behind the API.
+    setClock(a, T + 3 * MINUTE);
+
+    await sync(a);
+
+    // Only the store's event was replaced, and the title's stamp, which stays, is left.
+    expect(await storeEvents(setup)).toEqual([
+      await storeAlone(a, 'Supper', STARBUCKS, await stampOf(a, saved + 1)),
+    ]);
+    await editExpense(a, 'Supper', { title: 'Late supper' });
+    const [late] = await unsent(a);
+    expect(late.content.stamp).toEqual(await stampOf(a, saved + 1, 1));
+    await sync(a);
+    await sync(b);
+    expect(await storeOn(b, 'Late supper')).toEqual(STARBUCKS);
+    expect(await refusals(b)).toEqual([]);
+    expect(await ledgerOf(b)).toEqual(await ledgerOf(a));
+  });
+
+  test.each([
+    ['an event in a format version it does not know', 'version'],
+    ['an event of a key epoch it has no key for', 'epoch'],
+  ] as const)(
+    '[SYNC-411.1] a sync whose download stops at %s writes no store event: a store from before sharing is sent only after a download that reads to the end, and gives way to the later store of the other phone',
+    async (_, stop) => {
+      const setup = await twoPhones({ expenses: ['Dinner'] });
+      const { a, b, brisbane, key } = setup;
+      // A store recorded before sharing: no kept stamp, and no store unit in the record.
+      await heldOnlyHere(a, 'Dinner', STARBUCKS);
+      const second = randomKey();
+      if (stop === 'version') {
+        await uploadAs(b, key, [
+          {
+            version: 2,
+            stamp: await stampOf(b, NOW),
+            type: 'expense',
+            id: randomId(),
+            units: { title: { value: 'Newer' } },
+            extra: true,
+          },
+        ]);
+      } else {
+        // The key was rotated, and Casey's phone uploads under the new key epoch.
+        await setEpoch(brisbane, 2);
+        await saveKey(b, brisbane, 2, second);
+      }
+      everyClockAt(setup, LATER);
+      await editExpense(b, 'Dinner', { store: STALL });
+      await sync(b);
+      everyClockAt(setup, LATER + MINUTE);
+      const read = { ...setup, key: stop === 'version' ? key : second };
+      const from = mark();
+
+      await sync(a);
+      await sync(a);
+
+      expect(await unsent(a)).toEqual([]);
+      expect(await uploads(a, from)).toEqual([]);
+      expect(await storeOn(a, 'Dinner')).toEqual(STARBUCKS);
+      expect(
+        (await storeEvents(read)).map((event) => event.units.store.value),
+      ).toEqual([STALL]);
+      if (stop === 'epoch') {
+        await saveKey(a, brisbane, 2, second);
+        await sync(a);
+        await sync(b);
+        expect(await unsent(a)).toEqual([]);
+        expect(await storeOn(a, 'Dinner')).toEqual(STALL);
+        expect(
+          (await storeEvents(read)).map((event) => event.units.store.value),
+        ).toEqual([STALL]);
+      }
+      await sync(b);
+      expect(await storeOn(b, 'Dinner')).toEqual(STALL);
+    },
+  );
 
   test('[SYNC-411.1] writes a store once: not at the next sync, nor after the app starts again', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
