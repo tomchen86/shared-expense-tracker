@@ -378,6 +378,8 @@ export function ManageCategoriesScreen({
       {groupExists && (
         <SwipeScrollView
           {...sheetScroll.scrollProps}
+          // Never taller than the sheet, even where the sheet's native sizing misses it (#363).
+          style={{ maxHeight: sheetScroll.maxScrollHeight }}
           contentContainerStyle={[
             styles.content,
             { paddingBottom: 32 + sheetScroll.bottomPadding },
