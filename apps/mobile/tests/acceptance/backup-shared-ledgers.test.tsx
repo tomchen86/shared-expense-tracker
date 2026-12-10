@@ -948,7 +948,7 @@ test.each([
   [1, ['Brissie']],
   [3, ['Bris', 'Brissie', 'Sydney']],
 ])(
-  '[BACKUP-11.2] says in the confirmation how many unsent changes the import would lose, and how to send them first: %s',
+  '[BACKUP-11.3] says in the confirmation how many unsent changes the import would lose, and how to send them first: %s',
   async (count, names) => {
     const taylors = newPhone();
     await writeSharedBrisbane(taylors);
@@ -967,7 +967,7 @@ test.each([
   },
 );
 
-test('[BACKUP-11.2] does not count an unsent change that the export file holds too', async () => {
+test('[BACKUP-11.3] does not count an unsent change that the export file holds too', async () => {
   const taylors = newPhone();
   await writeSharedBrisbane(taylors);
   await renameOn(taylors, T + MINUTE, 'Brisbane', 'Brissie');
@@ -980,7 +980,7 @@ test('[BACKUP-11.2] does not count an unsent change that the export file holds t
   expect(written).toBe(`${EXPORTED_AT_1433}\n\n${lost(1)}`);
 });
 
-test('[BACKUP-11.2] does not count the unsent changes of a read-only copy', async () => {
+test('[BACKUP-11.3] does not count the unsent changes of a read-only copy', async () => {
   const { file } = await taylorsExport();
   const taylors = newPhone();
   await writeSharedBrisbane(taylors);

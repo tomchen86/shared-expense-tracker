@@ -4352,7 +4352,7 @@ IF 列出申請、同意、拒絕或問結果時送出的一個請求送出 60 �
 
 ### Requirement: SHARING-210.2 app 打開和打開申請時問結果
 
-WHEN app 打開（sync：啟動，或從背景回到前景），the mobile app SHALL 替本機資料裡每個還沒送出、等待同意、要重選，或同意了還沒加入好的申請各問一次結果；匯入完成後回到 app 載入後的樣子（backup 的 BACKUP-14.1）不算 app 打開，匯入不連任何伺服器（BACKUP-11.2），所以匯出檔帶來的申請到 app 下一次打開才問；WHEN Join Group 為這樣的一個申請打開（從連結，SHARING-131.2；或從申請的卡片，GROUPS-108.2），或使用者在同意了還沒加入好的申請按「Try Again」（SHARING-221.1），SHALL 替那個申請問一次。問結果是送問結果的請求（SHARING-183.1），路徑帶著那個申請的代號；它不重送申請，也不取消。這些時候不問：這支手機授權失效（SHARING-29.1）；app 建置時沒有給 API 的網址；那個申請正在送出或正在取消（SHARING-134.2、SHARING-142.1）；那個申請已經在問結果或加入中，這時等的是同一次的結果。被拒絕和邀請不再有效的申請不問。還沒有結果時，Join Group 和申請的卡片顯示的和問之前一樣。
+WHEN app 打開（sync：啟動，或從背景回到前景），the mobile app SHALL 替本機資料裡每個還沒送出、等待同意、要重選，或同意了還沒加入好的申請各問一次結果；匯入完成後回到 app 載入後的樣子（backup 的 BACKUP-14.1）不算 app 打開，匯入不連任何伺服器（BACKUP-11.3），所以匯出檔帶來的申請到 app 下一次打開才問；WHEN Join Group 為這樣的一個申請打開（從連結，SHARING-131.2；或從申請的卡片，GROUPS-108.2），或使用者在同意了還沒加入好的申請按「Try Again」（SHARING-221.1），SHALL 替那個申請問一次。問結果是送問結果的請求（SHARING-183.1），路徑帶著那個申請的代號；它不重送申請，也不取消。這些時候不問：這支手機授權失效（SHARING-29.1）；app 建置時沒有給 API 的網址；那個申請正在送出或正在取消（SHARING-134.2、SHARING-142.1）；那個申請已經在問結果或加入中，這時等的是同一次的結果。被拒絕和邀請不再有效的申請不問。還沒有結果時，Join Group 和申請的卡片顯示的和問之前一樣。
 
 #### Scenario: 重新啟動 app
 
@@ -7565,7 +7565,7 @@ WHILE 換機正在進行，而畫面不是 QR code（SHARING-373.1）、驗證�
 
 ### Requirement: SHARING-351.2 取代資料之前顯示摘要並確認
 
-WHEN 打包收滿了、可以用（SHARING-349.2），而這支手機沒有被 SHARING-394.1 擋下，the mobile app SHALL 在寫入任何資料之前跳出確認框：標題「Replace All Data?」，內容「The data on your old phone is from <匯出時間> and has <群組數> and <支出數>. Moving it here replaces all the data on this phone, and your old phone will lose access to your shared groups. This cannot be undone.」，選項是「Cancel」和破壞性的「Replace」；匯出時間、群組數和支出數是打包裡的匯出檔的，寫法照 backup 的 BACKUP-11.2。WHEN 使用者按「Cancel」，the mobile app SHALL 不寫入任何資料，不送完成換機的請求，刪掉暫存檔，對方連著時送 `{"type":"stop"}`，關閉連線，畫面回到 SHARING-340.2；舊手機的同意留在 API 上，沒有人用它。
+WHEN 打包收滿了、可以用（SHARING-349.2），而這支手機沒有被 SHARING-394.1 擋下，the mobile app SHALL 在寫入任何資料之前跳出確認框：標題「Replace All Data?」，內容「The data on your old phone is from <匯出時間> and has <群組數> and <支出數>. Moving it here replaces all the data on this phone, and your old phone will lose access to your shared groups. This cannot be undone.」，選項是「Cancel」和破壞性的「Replace」；匯出時間、群組數和支出數是打包裡的匯出檔的，寫法照 backup 的 BACKUP-11.3。WHEN 使用者按「Cancel」，the mobile app SHALL 不寫入任何資料，不送完成換機的請求，刪掉暫存檔，對方連著時送 `{"type":"stop"}`，關閉連線，畫面回到 SHARING-340.2；舊手機的同意留在 API 上，沒有人用它。
 
 #### Scenario: Dana 的資料
 

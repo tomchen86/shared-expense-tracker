@@ -88,7 +88,7 @@ module.exports = {
     './apps/mobile/src/sync/apply.ts': { branches: 100 },
     './apps/mobile/src/sync/index.ts': { branches: 83.33 },
     './apps/mobile/src/sync/positions.ts': { branches: 75 },
-    './apps/mobile/src/sync/records.ts': { branches: 98.3 },
+    './apps/mobile/src/sync/records.ts': { branches: 98.41 },
     './apps/mobile/src/sync/use-synced-focus-effect.ts': { branches: 100 },
     // The mark of an expense whose money another phone replaced (ADR-0029): what keeps the
     // phone's own money change and raises the mark, what settles it, and what shows it.
@@ -128,7 +128,7 @@ module.exports = {
     // the app closed.
     './apps/mobile/src/ledger/trash-provider.tsx': { branches: 92.59 },
     './apps/mobile/src/categories/merged-category.ts': { branches: 100 },
-    './apps/mobile/src/categories/repository.ts': { branches: 88.23 },
+    './apps/mobile/src/categories/repository.ts': { branches: 88.88 },
     './apps/mobile/src/groups/index.ts': { branches: 82.69 },
     // Device identity and signed requests: what lets a phone reach the API that a shared
     // ledger syncs through, and what the API checks before it takes anything (ADR-0015,
@@ -211,12 +211,24 @@ module.exports = {
     './apps/mobile/src/sharing/removal.ts': { branches: 91.66 },
     './apps/mobile/src/sharing/join-keys.ts': { branches: 100 },
     './apps/mobile/src/groups/copy-banner.tsx': { branches: 90 },
-    './apps/mobile/src/groups/members-screen.tsx': { branches: 88.59 },
+    './apps/mobile/src/groups/members-screen.tsx': { branches: 88.88 },
     './apps/mobile/src/groups/use-group.ts': { branches: 91.3 },
-    './apps/mobile/src/backup/use-backup.ts': { branches: 95 },
+    './apps/mobile/src/backup/use-backup.ts': { branches: 95.83 },
     './apps/mobile/src/categories/manage-categories-screen.tsx': {
-      branches: 90.75,
+      branches: 91.05,
     },
+    // What a read-only copy refuses when saved, its name, members and categories, with the
+    // alert and the forms that show it, and the repayments a group does not have whole,
+    // which an import counts (#377). Left in unsent-repayments.ts are a unit the phone
+    // received, or one an uploaded event carries, under an unsent event that is based on
+    // nothing: no acceptance test builds them, and tests/sync/unsent-repayments.test.ts
+    // does. Left in the forms are guards from before: a save that fails for another
+    // reason, a press or a key while a save runs, a form closed before its save ends, and
+    // an edited category whose colour is not in the palette.
+    './apps/mobile/src/sync/unsent-repayments.ts': { branches: 88.88 },
+    './apps/mobile/src/groups/read-only-copy-alert.ts': { branches: 100 },
+    './apps/mobile/src/groups/group-name-screen.tsx': { branches: 91.66 },
+    './apps/mobile/src/categories/category-form.tsx': { branches: 89.79 },
     // Moving a phone from a QR code the new phone shows (ADR-0050, ADR-0051): the pairing
     // code, the digits and the bundle, the API's transfers and the rules of their room,
     // the Node room, the two sides of the move on the phone, the request that finishes

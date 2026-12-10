@@ -362,7 +362,7 @@ export function useJoinGroup() {
   // When the app opens, which is when it starts and when it comes back from the
   // background, it asks about every request it holds that has not ended (SHARING-210.2).
   // Coming back to the loaded app after an import is no opening: an import connects to no
-  // server (BACKUP-11.2), so what it brought is asked about at the next opening.
+  // server (BACKUP-11.3), so what it brought is asked about at the next opening.
   useEffect(() => {
     const askAll = () =>
       void listJoinRequests(db).then(

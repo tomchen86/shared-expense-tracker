@@ -2,7 +2,8 @@ import { DEFAULT_CATEGORIES } from '@shared-expense/domain';
 import { createUuid, type Database, type SqlExecutor } from '../storage';
 import { moveExpensesToCategory } from '../ledger/expenses';
 import {
-  sharedGroup,
+  ReadOnlyCopyError,
+  sharedGroupToChange,
   writeLocalChange,
   writeLocalDeletion,
   type SharedGroup,
@@ -118,6 +119,11 @@ export async function listCategories(
   }));
 }
 
+/**
+ * Adds a category to a space. Rejects with ReadOnlyCopyError, having stored nothing, when the
+ * space is a group that is a read-only copy at that moment (SYNC-460.1), as every change of a
+ * category below does.
+ */
 export async function createCategory(
   database: Database,
   input: {
@@ -128,6 +134,7 @@ export async function createCategory(
   },
 ): Promise<Category> {
   return database.transaction(async (transaction) => {
+    const group = await sharedGroupToChange(transaction, input.spaceId);
     const id = await createUuid(transaction);
     const [row] = await transaction.all<{ nextPosition: number }>(
       'SELECT COALESCE(MAX(position), 0) + 1 AS nextPosition FROM categories',
@@ -143,7 +150,6 @@ export async function createCategory(
         input.spaceId,
       ],
     );
-    const group = await sharedGroup(transaction, input.spaceId);
     if (group)
       await writeLocalChange(transaction, group, 'category', id, {
         name: input.name,
@@ -166,15 +172,22 @@ export async function createCategory(
 type SharedCategory = SharedGroup &
   Pick<CategoryRow, 'isDefault' | 'createdByUserId'>;
 
+/**
+ * The shared ledger the category is in, with what a deletion keeps of the category. Throws
+ * ReadOnlyCopyError when its group is a read-only copy at that moment (SYNC-460.1).
+ */
 async function sharedGroupForCategory(
   transaction: SqlExecutor,
   id: string,
 ): Promise<SharedCategory | undefined> {
-  const [group] = await transaction.all<SharedCategory>(
-    `SELECT s.groupId, s.device, c.isDefault, c.createdByUserId FROM categories c
+  const [group] = await transaction.all<
+    SharedCategory & { readOnly: string | null }
+  >(
+    `SELECT s.groupId, s.device, s.readOnly, c.isDefault, c.createdByUserId FROM categories c
      JOIN sync_groups s ON s.groupId = c.spaceId WHERE c.id = ?`,
     [id],
   );
+  if (group?.readOnly) throw new ReadOnlyCopyError();
   return group;
 }
 
@@ -253,7 +266,7 @@ export async function moveAndArchiveCategory(
       source.spaceId !== target.spaceId
     )
       throw new Error('Categories cannot be moved');
-    const group = await sharedGroup(transaction, source.spaceId);
+    const group = await sharedGroupToChange(transaction, source.spaceId);
     await moveExpensesToCategory(transaction, sourceId, target, group);
     await writeCategoryArchived(transaction, sourceId, true, group);
   });
@@ -265,12 +278,12 @@ export async function updateCategory(
 ): Promise<void> {
   await database.transaction(async (transaction) => {
     const { id, name, color } = input;
+    const group = await sharedGroupForCategory(transaction, id);
     const result = await transaction.run(
       'UPDATE categories SET name = ?, color = ? WHERE id = ? AND isUncategorized = 0',
       [name, color, id],
     );
     if (result.changes === 0) throw new Error('Category cannot be updated');
-    const group = await sharedGroupForCategory(transaction, id);
     if (group)
       await writeLocalChange(transaction, group, 'category', id, {
         name,
