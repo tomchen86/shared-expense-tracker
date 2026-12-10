@@ -100,7 +100,7 @@ export async function sendKeptStores(
         }
         changed = true;
       } else if (held && !sameSyncUnitValue('store', held.value, stored)) {
-        // The record's store, and the time it was last edited when it differs (SYNC-390.2).
+        // The record's store, and the time it was last edited when it differs (SYNC-390.3).
         await takeStore(tx, row.id, held.value, held.stamp.ms, true);
         changed = true;
       }

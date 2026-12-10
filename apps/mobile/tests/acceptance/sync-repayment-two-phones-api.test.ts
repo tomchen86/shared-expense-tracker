@@ -613,6 +613,61 @@ test("[SYNC-427.2] [SYNC-422.1] [SYNC-428.1] a phone back on an old backup that 
   expect(await netsOf(a)).toEqual(await netsOf(b));
 });
 
+// A repayment whose event would be too large stays on its phone (SYNC-439.1) until its payer
+// is changed to a member: then it is written and sent like any repayment with no record.
+
+test('[SYNC-439.1] [SYNC-427.2] [SYNC-428.1] a repayment with no record whose payer ID is too long for an event stays on its phone alone through its syncs; once Edit Repayment makes a member its payer, the next sync writes its other units, and both phones hold it and work out the same nets', async () => {
+  const { a, b, A, brisbane } = await start();
+  const ids = await memberIds(a);
+  await repay(a, 'Taylor', 'Casey', 2000);
+  const id = await onlyRepayment(a);
+  await asRecordedBeforeSync(a, id);
+  await a.database.run('UPDATE repayments SET payer = ? WHERE id = ?', [
+    'a'.repeat(70_000),
+    id,
+  ]);
+  const from = (await storedEvents(brisbane)).length;
+
+  await syncBoth(a, b);
+
+  // Nothing was written or sent for it, and it is still this phone's.
+  expect(await storedEvents(brisbane)).toHaveLength(from);
+  expect(await unsent(a)).toEqual([]);
+  expect(await repaymentsOf(b)).toEqual([]);
+  expect(await repaymentsOf(a)).toEqual([
+    expect.objectContaining({ id, amountMinor: 2000, trashed: false }),
+  ]);
+  expect(await netsOf(b)).toEqual({ Taylor: -3334, Casey: 6668, Blake: -3334 });
+
+  await changeRepayment(a, id, { payer: ids.Blake });
+
+  // The save writes the money alone (SYNC-422.1); the sync writes the rest after its download.
+  const money = {
+    amountMinor: 2000,
+    currency: 'USD',
+    payer: ids.Blake,
+    receiver: ids.Casey,
+  };
+  expect(await waitingOn(a)).toEqual([eventWith(id, A, { money })]);
+
+  await syncBoth(a, b);
+
+  expect((await storedEvents(brisbane)).slice(from)).toHaveLength(2);
+  expect(await unsent(a)).toEqual([]);
+  expect(await repaymentsOf(b)).toEqual([
+    expect.objectContaining({
+      id,
+      date: '2026-10-30',
+      ...money,
+      trashed: false,
+      needsReview: false,
+    }),
+  ]);
+  expect(await syncedRepaymentsOf(a)).toEqual(await syncedRepaymentsOf(b));
+  expect(await netsOf(a)).toEqual({ Taylor: -3334, Casey: 4668, Blake: -1334 });
+  expect(await netsOf(a)).toEqual(await netsOf(b));
+});
+
 test('[SYNC-428.1] [SYNC-67.1] the API is sent and stores neither who paid whom nor how much: the event of a repayment opens only with the group key', async () => {
   const { a, A, brisbane, key } = await start();
   const ids = await memberIds(a);
