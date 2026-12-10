@@ -1,7 +1,7 @@
 # ADR-0059: Native code of the app's own lives in local Expo modules, each reached through one file that tests stand in for
 
 - Date: 2026-12-10
-- Status: Accepted
+- Status: Accepted; parts are superseded by ADR-0060
 
 ## Context
 
