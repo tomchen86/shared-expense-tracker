@@ -49,6 +49,7 @@ import {
   expectDeleted,
   noticeShown,
   openDeletedExpenses,
+  pressAgainBeforeRender,
   pressUndo,
   undoButton,
 } from './ledger-trash-app';
@@ -442,6 +443,29 @@ test("[LEDGER-391.2] says so once when Undo is pressed again after the first pre
   await settle();
   await reads.release();
   await settle();
+
+  expect(alertsShown().slice(shown)).toEqual([EDIT_READ_ONLY_COPY]);
+  expect(noticeShown()).toBe(false);
+  expect(repaymentRowTitles('Brisbane')).toEqual([]);
+});
+
+test("[LEDGER-391.2] says so once when Undo is pressed again after the first press's alert, while the notice is still on the screen", async () => {
+  await startSynced(GROUPS);
+  await taylorRepaysCaseyIn('Brisbane');
+  await deleteRepayment('Brisbane', ROW);
+  await thisPhoneIsRemoved('Brisbane');
+  expect(noticeShown()).toBe(true);
+  const shown = alertsShown().length;
+  const undo = undoButton('repayment')!;
+  const reads = holdReads();
+  await fireEvent.press(undo);
+  await settle();
+
+  await pressAgainBeforeRender(undo, reads.release, () => {
+    // The first press is done and its alert is up; the notice has not gone yet.
+    expect(alertsShown().slice(shown)).toEqual([EDIT_READ_ONLY_COPY]);
+    expect(noticeShown()).toBe(true);
+  });
 
   expect(alertsShown().slice(shown)).toEqual([EDIT_READ_ONLY_COPY]);
   expect(noticeShown()).toBe(false);
