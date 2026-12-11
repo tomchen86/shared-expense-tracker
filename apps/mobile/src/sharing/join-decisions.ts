@@ -284,9 +284,9 @@ function readRequest(
     unknown
   >;
   if (
-    // A text, with none of the characters no event's text may hold anywhere in it: an
-    // approval would write a member event under this name, which every phone would refuse
-    // (SYNC-468.1).
+    typeof name !== 'string' ||
+    // None of the characters no event's text may hold, anywhere in it: an approval would
+    // write a member event under this name, which every phone would refuse (SYNC-468.1).
     !isSyncText(name) ||
     name.trim() === '' ||
     (memberId !== null && !isGroupId(memberId)) ||

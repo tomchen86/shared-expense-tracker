@@ -38,8 +38,3 @@ test('a cleaned text is one the rule allows, and cleaning it again changes nothi
       expect(cleanSyncText(cleaned, lines)).toBe(cleaned);
     }
 });
-
-test('what is no text is not a text the rule allows', () => {
-  for (const value of [undefined, null, 7, ['Dinner'], { text: 'Dinner' }])
-    expect(isSyncText(value)).toBe(false);
-});

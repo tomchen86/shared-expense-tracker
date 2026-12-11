@@ -22,13 +22,12 @@ function isRefusedAt(text: string, index: number, lines: boolean): boolean {
 }
 
 /**
- * Whether a value is a text that holds none of those characters (SYNC-468.1). Nothing else
- * is asked of it: it may be empty, and may start or end with spaces.
+ * Whether `text` holds none of those characters (SYNC-468.1). Nothing else is asked of it:
+ * it may be empty, and may start or end with spaces.
  */
-export function isSyncText(value: unknown, lines = false): value is string {
-  if (typeof value !== 'string') return false;
-  for (let index = 0; index < value.length; index += 1)
-    if (isRefusedAt(value, index, lines)) return false;
+export function isSyncText(text: string, lines = false): boolean {
+  for (let index = 0; index < text.length; index += 1)
+    if (isRefusedAt(text, index, lines)) return false;
   return true;
 }
 
