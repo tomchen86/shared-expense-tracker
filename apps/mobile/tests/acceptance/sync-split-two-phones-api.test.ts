@@ -702,6 +702,175 @@ describe('SYNC-437.1', () => {
     expect(await wayOf(b, 'Dinner')).toMatchObject({ way: 'amount' });
   });
 
+  // The record's money carries a way of the same kind as the one this phone holds, with
+  // other numbers or another name, as an edited export can leave it. A check of the kind
+  // alone would take the two for the same way. Each row: the way
+  // Lunch is saved with before Brisbane becomes a shared ledger, which the first Invite
+  // records in its money (SYNC-436.1); what this phone's own tables then hold instead; the
+  // way the expense opens with; and the split that way is written as. Lunch's sharers are
+  // Blake, Taylor and Casey, in that order.
+  test.each<{
+    kind: string;
+    saved: NonNullable<Parameters<typeof addExpense>[1]>['way'];
+    table: string;
+    column: string;
+    held: Record<string, [string | number, string | number]>;
+    shown: object;
+    rows: (ids: Record<string, string>) => object[];
+    rest: (ids: Record<string, string>) => object;
+  }>([
+    {
+      kind: 'its percentages',
+      saved: { percentages: [0, 50, 50] },
+      table: 'expense_split_percentages',
+      column: 'percentage',
+      held: { Taylor: ['participant', 70], Casey: ['participant', 30] },
+      shown: { way: 'percentage', percentages: [0, 70, 30] },
+      rows: () => [],
+      rest: (ids) => ({
+        kind: 'percentage',
+        percentages: [
+          { participant: ids.Blake, percentage: 0 },
+          { participant: ids.Taylor, percentage: 70 },
+          { participant: ids.Casey, percentage: 30 },
+        ],
+      }),
+    },
+    {
+      kind: 'its amounts',
+      saved: { byAmount: { amounts: [2001, 3000, 5000], leftOver: 'equally' } },
+      table: 'expense_split_amounts',
+      column: 'amountMinor',
+      held: { Blake: ['participant', 5000], Casey: ['participant', 2001] },
+      shown: { way: 'amount', byAmount: { amounts: [5000, 3000, 2001] } },
+      rows: (ids) => [
+        { amountMinor: 5000, participants: [ids.Blake], name: null },
+        { amountMinor: 3000, participants: [ids.Taylor], name: null },
+        { amountMinor: 2001, participants: [ids.Casey], name: null },
+      ],
+      rest: () => EVERYONE,
+    },
+    {
+      kind: 'the name of an item',
+      saved: {
+        byItem: {
+          items: [
+            { name: 'Pizza', amountMinor: 4001 },
+            { name: 'Drinks', amountMinor: 6000 },
+          ],
+          leftOver: 'equally',
+        },
+      },
+      table: 'expense_split_items',
+      column: 'name',
+      held: { Pasta: ['position', 1] },
+      shown: {
+        way: 'item',
+        byItem: {
+          items: [
+            { name: 'Pasta', amountMinor: 4001 },
+            { name: 'Drinks', amountMinor: 6000 },
+          ],
+        },
+      },
+      rows: () => [
+        { amountMinor: 4001, participants: [], name: 'Pasta' },
+        { amountMinor: 6000, participants: [], name: 'Drinks' },
+      ],
+      rest: () => EVERYONE,
+    },
+  ])(
+    '[SYNC-437.1] [SYNC-391.2] a way held here that differs from the money’s split of the same kind only in $kind is a way never sent: the expense opens with it, and a sync writes it once, for the other phone too',
+    async ({ saved, table, column, held, shown, rows, rest }) => {
+      const setup = await twoPhones({
+        expenses: ['Dinner', { title: 'Lunch', way: saved }],
+      });
+      const { a, b } = setup;
+      const ids = await memberIds(a);
+      const { id, shares } = await expenseOf(a, 'Lunch');
+      const sent = await wayOf(a, 'Lunch');
+      for (const [key, [where, value]] of Object.entries(held)) {
+        // The row of this member, or of the item at this position.
+        const { changes } = await a.database.run(
+          `UPDATE ${table} SET ${column} = ? WHERE expenseId = ? AND ${where} = ?`,
+          column === 'name' ? [key, id, value] : [value, id, ids[key]],
+        );
+        expect(changes).toBe(1);
+      }
+      const base = await moneyStamp(a, 'Lunch');
+      everyClockAt(setup, T + 10 * MINUTE);
+
+      expect(await wayOf(a, 'Lunch')).toMatchObject(shown);
+      expect(await wayOf(b, 'Lunch')).toEqual(sent);
+      await sync(a);
+
+      expect(await moneyEvents(setup)).toEqual([
+        await moneyAlone(
+          a,
+          'Lunch',
+          {
+            way: (shown as { way: string }).way,
+            participants: shares.map((share) => share.participant),
+            rows: rows(ids),
+            rest: rest(ids),
+          },
+          base,
+          T + 10 * MINUTE,
+        ),
+      ]);
+      await sync(a);
+      await sync(b);
+      expect(await moneyEvents(setup)).toHaveLength(1);
+      expect(await unsent(a)).toEqual([]);
+      expect(await wayOf(b, 'Lunch')).toMatchObject(shown);
+      expect(await wayOf(b, 'Lunch')).toEqual(await wayOf(a, 'Lunch'));
+      expect(await sharesOf(b, 'Lunch')).toEqual(
+        shares.map((share) => share.amountMinor),
+      );
+      expect(await refusals(b)).toEqual([]);
+    },
+  );
+
+  test('[SYNC-437.1] [SYNC-27.2] [SYNC-438.1] a save refused as too large leaves no way of this phone’s own for a sync to send: after the next save, which renames an item, both phones open the expense with the new name, and only the two saves’ events change the money', async () => {
+    const setup = await twoPhones();
+    const { a, b } = setup;
+    const items = (name: string) => ({
+      byItem: {
+        items: [
+          { name, amountMinor: 4001 },
+          { name: 'Drinks', amountMinor: 6000 },
+        ],
+        leftOver: 'equally' as const,
+      },
+    });
+    await addExpense(a, { way: items('Pizza') });
+    const added = await unsent(a);
+
+    // The form's amount, an item's name and its note changed; the event is too large.
+    const refusal: unknown = await editExpense(a, 'Dinner', {
+      amountMinor: 11001,
+      note: 'a'.repeat(70_000),
+      way: items('Pasta'),
+    }).then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+    expect(Object(refusal).constructor.name).toBe('SyncEventTooLargeError');
+    expect(await unsent(a)).toEqual(added);
+    expect(await wayOf(a, 'Dinner')).toMatchObject(items('Pizza'));
+    // The amount is back, the note is gone, and the new name stays on the form.
+    await editExpense(a, 'Dinner', { way: items('Pasta') });
+
+    await syncBoth(a, b);
+
+    // Dinner's first event and the one that renamed the item.
+    expect(await moneyEvents(setup)).toHaveLength(2);
+    expect(await unsent(a)).toEqual([]);
+    expect(await wayOf(a, 'Dinner')).toMatchObject(items('Pasta'));
+    expect(await wayOf(b, 'Dinner')).toEqual(await wayOf(a, 'Dinner'));
+    expect(await refusals(b)).toEqual([]);
+  });
+
   test('[SYNC-437.1] [SYNC-435.1] Equally held only here against a split in the record: the expense opens Equally, and the sync writes the money with no split', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;

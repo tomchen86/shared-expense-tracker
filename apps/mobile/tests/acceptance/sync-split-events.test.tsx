@@ -1059,39 +1059,74 @@ test('[SYNC-27.2] [SYNC-436.1] an item too long for an event is recorded when th
   expect(await unsent()).toEqual(before);
 });
 
-test('[SYNC-27.2] [LEDGER-56.8] [SYNC-435.1] a save refused as too large after the amount and an item’s name changed leaves the way as it was, and a save once the amount is back and the note shorter stores the new name and sends it', async () => {
-  const { dinner } = await withDinnerItems();
-  await openEditExpense(dinner.id);
-  await fillForm({ amount: '110.01', note: 'a'.repeat(70_000) });
-  await fillItem(1, { name: 'Pasta' });
-  const before = await unsent();
-
-  await press('Save');
-
-  await waitFor(() => expect(alertsShown()).toEqual([ITEMS_TOO_LARGE]));
-  expect(formTitle()).toBe('Edit Expense');
-  expect(await unsent()).toEqual(before);
-  expect(await keptSplit(dinner.id)).toEqual(await dinnerItems());
-
-  const events = await eventsOf(async () => {
-    await fillForm({ amount: '100.01', note: '' });
-    await press('Save');
-    await expectFormClosed();
+/**
+ * As withDinner, and this phone has saved Dinner's items itself, in Edit Expense: its own
+ * tables hold the way, and its event gave the record's money the same items.
+ */
+async function withOwnDinnerItems() {
+  const setup = await withDinner();
+  await editWith(setup.dinner.id, async () => {
+    await chooseWay('By item');
+    await addItems(
+      ['Blake', YOU, 'Casey'],
+      { name: 'Pizza', amount: '40.01' },
+      { name: 'Drinks', amount: '60' },
+    );
   });
+  expect(await keptSplit(setup.dinner.id)).toEqual(await dinnerItems());
+  return setup;
+}
 
-  const items = await dinnerItems();
-  const renamed = {
-    ...items,
-    rows: [row(4001, [], 'Pasta'), row(6000, [], 'Drinks')],
-  };
-  expect(unitsOfOnly(events).money.value.split).toEqual(renamed);
-  expect(await keptSplit(dinner.id)).toEqual(renamed);
-  await openEditExpense(dinner.id);
-  expect(itemTexts()).toEqual([
-    ['Pasta', '40.01'],
-    ['Drinks', '60.00'],
-  ]);
-});
+// Two starting states: the items came from another phone, so the record's money alone gives
+// the way; or this phone saved them, so its own tables hold the way too. A second save that
+// wrote the event and left those tables as they were would pass the first and leave the
+// old name here as a way never sent (SYNC-437.1).
+test.each([
+  ['another phone gave it', withDinnerItems],
+  ['this phone saved itself', withOwnDinnerItems],
+])(
+  '[SYNC-27.2] [LEDGER-56.8] [SYNC-435.1] a save refused as too large after the amount and an item’s name changed leaves the way as it was, and a save once the amount is back and the note shorter stores the new name and sends it: items %s',
+  async (_from, withItems) => {
+    const { dinner } = await withItems();
+    await openEditExpense(dinner.id);
+    await fillForm({ amount: '110.01', note: 'a'.repeat(70_000) });
+    await fillItem(1, { name: 'Pasta' });
+    const before = await unsent();
+
+    await press('Save');
+
+    await waitFor(() => expect(alertsShown()).toEqual([ITEMS_TOO_LARGE]));
+    expect(formTitle()).toBe('Edit Expense');
+    expect(await unsent()).toEqual(before);
+    expect(await keptSplit(dinner.id)).toEqual(await dinnerItems());
+
+    const events = await eventsOf(async () => {
+      await fillForm({ amount: '100.01', note: '' });
+      await press('Save');
+      await expectFormClosed();
+    });
+
+    const items = await dinnerItems();
+    const renamed = {
+      ...items,
+      rows: [row(4001, [], 'Pasta'), row(6000, [], 'Drinks')],
+    };
+    expect(unitsOfOnly(events).money.value.split).toEqual(renamed);
+    expect(await keptSplit(dinner.id)).toEqual(renamed);
+    await openEditExpense(dinner.id);
+    expect(itemTexts()).toEqual([
+      ['Pasta', '40.01'],
+      ['Drinks', '60.00'],
+    ]);
+    await press('Cancel');
+    await expectFormClosed();
+    expect(howItWasSplit(await detailsOf('Dinner')).slice(0, 3)).toEqual([
+      'Split',
+      'By item',
+      'Pasta',
+    ]);
+  },
+);
 
 // LEDGER-284.5: what a save would not store does not work the received shares out again
 
@@ -1290,6 +1325,52 @@ test('[SYNC-391.2] [SYNC-437.1] has no way when the phone stores Equally, as an 
   await press('Cancel');
   await expectFormClosed();
   expect(await detailsOf('Lunch')).not.toContain('HOW IT WAS SPLIT');
+});
+
+// SYNC-437.1: a stored way of the same kind as the record's, with other numbers, is written
+// as another split, so it was never sent. A check of the kind alone would show the record's.
+
+test('[SYNC-437.1] [SYNC-391.2] percentages the phone stores beside other percentages in the record’s money, as an edited export brought them, are a way never sent: Edit Expense and the details show the stored ones', async () => {
+  const { app } = await withDinner();
+  const ids = await members('Brisbane');
+  await haveLunchWith(
+    [1500, 1500],
+    byPercentage(ids, [50, 50], ['Taylor', 'Casey']),
+  );
+  const database = appDatabase();
+  await database.run('DELETE FROM expense_splits WHERE expenseId = ?', [LUNCH]);
+  await database.run(
+    "INSERT INTO expense_splits (expenseId, way) VALUES (?, 'percentage')",
+    [LUNCH],
+  );
+  for (const [name, percentage] of [
+    ['Taylor', 70],
+    ['Casey', 30],
+  ] as const)
+    await database.run(
+      'INSERT INTO expense_split_percentages (expenseId, participant, percentage) VALUES (?, ?, ?)',
+      [LUNCH, ids[name], percentage],
+    );
+
+  await restart(app);
+
+  await openEditExpense(LUNCH);
+  expect(rowValue('Split')).toBe('By percentage');
+  expect([YOU, 'Casey'].map(percentageText)).toEqual(['70', '30']);
+  await press('Cancel');
+  await expectFormClosed();
+  expect(howItWasSplit(await detailsOf('Lunch'))).toEqual([
+    'Split',
+    'By percentage',
+    YOU,
+    '70%',
+    'Casey',
+    '30%',
+  ]);
+  // The record's money is as it arrived: only a sync writes the stored way into it.
+  expect(await keptSplit(LUNCH)).toEqual(
+    byPercentage(ids, [50, 50], ['Taylor', 'Casey']),
+  );
 });
 
 test('[SYNC-391.2] [SYNC-435.1] what is left over by percentage, as another phone wrote it, is what Edit Expense opens with and the details show', async () => {
