@@ -2,3149 +2,3149 @@
 
 ## Purpose
 
-群組：Groups 分頁根畫面上的群組列表、建立群組的 New Group、每個群組的畫面，以及從群組的畫面打開的 Members、Rename Member 和 Rename Group，群組的封存和還原、Settings 分頁上列出封存群組的 Archived Groups，還有存在本機資料裡的群組和成員（ADR-0006）。每個群組有一個群組 ID、一個名稱和成員；每位成員有一個成員 ID 和一個名稱，你在群組裡的成員另外有使用者 ID，從 Members 加入的成員沒有使用者 ID。你是這支手機的本機身分：你的使用者 ID、個人空間 ID、個人 participant ID 和名字都在本機身分裡（shell）。存過名字是指名字不是空字串。你在群組裡的成員，是使用者 ID 等於你的使用者 ID 的那位成員；群組裡其他的成員是別人。前成員是被移出群組、還沒加回來的人；群組的成員只算現在的成員，不算前成員。共同帳本是在這支手機上已經變成共同帳本的群組（sync）。兩個成員名稱去掉頭尾空白並轉成小寫（JavaScript 的 `toLowerCase()`，不依裝置的語言設定）後相同，就是同名。New Group 是建立群組的表單。建立中是指 New Group 開始把群組寫入本機資料之後，存好或存不進去之前。Rename Member 和 Rename Group 是名稱表單；Members 的名稱欄位是在 Members 按「Add Member」後出現、用來加入成員的欄位（GROUPS-29.2）；Members 的成員清單是成員那幾列，加上最後的「Add Member」或名稱欄位，和清單下面關於人數上限的那句話（GROUPS-105.1）；「Invite with Link」在成員清單的上面，自成一區，不是清單的一列（GROUPS-106.1），它打開的 Invite 見 sharing；手機上的申請是這支手機用邀請連結申請加入別人的群組的申請，六種狀態的都算（sharing），申請的卡片是 Groups 根畫面上替它顯示的卡片（GROUPS-108.2）；收到的申請是別的手機申請加入這支手機上的共同帳本、這支手機讀得懂的申請（sharing 的 SHARING-190.2、SHARING-191.3），其中要接手的申請是要接手一位已經有手機的成員的（sharing 的 SHARING-191.3），它們顯示在群組的畫面上的按鈕（GROUPS-130.2）和 Members 的申請那一區（GROUPS-131.2），點了跳出申請的選單（GROUPS-132.2）；有手機的成員是共同帳本裡存著使用者 ID 的成員，或名冊裡有別支手機的紀錄代表的成員，不看那筆紀錄的使用者 ID（sync 的 SYNC-251.2、sharing 的 SHARING-95.2）：你在裡面的成員一定是，別支手機用你的使用者 ID 代表的成員也是，雖然他沒有存著使用者 ID；儲存中是指名稱表單或 Members 的名稱欄位開始寫入本機資料之後，存好或存不進去之前，所以名稱空白、和成員同名，或還在問要不要加回前成員時，都不是儲存中；移除中是指選了 Remove from Group 之後，存好或存不進去之前；移除別支手機代表的成員時，是按了確認框的「Remove」之後，到移除有結果為止（GROUPS-151.1），退出中是按了確認框的「Leave」之後，到退出有結果為止。別支手機代表的成員，是共同帳本的名冊裡有別支手機的紀錄代表的成員，不看那筆紀錄的使用者 ID（sync 的 SYNC-251.2）。唯讀副本是在這支手機上不再同步、只能看的共同帳本（sync 的 SYNC-300.1 到 SYNC-302.1）：這支手機被移除、被別支手機接手（sync 的 SYNC-330.2）、退出了，或授權失效。這份 spec 說未封存的群組和共同帳本能做的事——改名、加入和移出成員、邀請、同意申請、新增支出——唯讀副本都不能做，它的畫面照封存的群組顯示（GROUPS-155.5、GROUPS-156.2）；它的卡片仍留在原本的地方（GROUPS-153.1）。使用者可以把它從這支手機刪掉（GROUPS-157.2 到 GROUPS-159.1）；別的群組 app 都不刪除。封存的群組是本機資料裡標成封存的群組，它的群組 ID、名稱和成員都留著；其他的群組是未封存的群組；還原是拿掉封存的標記。封存中是指開始把封存寫入本機資料之後，存好或存不進去之前；還原中也一樣。群組的卡片是 Groups 根畫面上的卡片，封存群組的卡片是 Archived Groups 上的卡片。群組的畫面在 Groups 分頁上，從封存群組的卡片打開時在 Settings 分頁上；從群組的畫面打開的 Members 和名稱表單都和它在同一個分頁。群組的畫面也列出這個群組不在垃圾桶裡、日期在群組的畫面的期間裡、通過這個畫面的篩選的支出（GROUPS-61.7），支出的卡片、明細、垃圾桶、期間、期間列、篩選和膠囊列見 ledger。Balances 是從群組的畫面打開、列出群組裡每個人的已付、份額和淨額的畫面，和群組的畫面在同一個分頁。一個人在群組裡某個幣別的已付，是這個群組不在垃圾桶裡、這個幣別的支出的付款裡記在他的成員 ID 下的金額總和；份額是這些支出的分攤裡記在他的成員 ID 下的金額總和；還出是這個群組這個幣別的還款（ledger）裡他是還的人的金額總和，收到是他是收的人的金額總和，垃圾桶裡的還款（ledger 的 LEDGER-377.1）不算，ledger 說的其他還款每一筆都算，也就是這支手機記下的和匯入帶進來的，共同帳本從別支手機收到的不算；淨額是已付減份額，加還出，減收到。群組有還款，是指本機資料裡有屬於它、不在垃圾桶裡的還款。你的已付、份額和淨額是你在群組裡的成員的。群組的金額是群組的畫面上清單上方的總額（GROUPS-68.9）和你的淨額、Balances，以及群組的卡片上的份額和淨額；它們都依幣別分開，不把不同幣別的金額相加或換算。
+Groups: the group list on the Groups root screen, New Group, which creates a group, each group's screen, and Members, Rename Member and Rename Group, opened from the group's screen; archiving and restoring groups, and Archived Groups on the Settings tab, which lists archived groups; and the groups and members stored in the local data (ADR-0006). Each group has a group ID, a name and members; each member has a member ID and a name, your member in a group also has a user ID, and members added from Members have no user ID. You are this phone's local identity: your user ID, personal space ID, personal participant ID and name are all in the local identity (shell). A name has been saved when the name is not the empty string. Your member in a group is the member whose user ID equals your user ID; the group's other members are others. A former member is someone who was removed from a group and has not been added back; a group's members count only its current members, not former members. A shared ledger is a group that has become a shared ledger on this phone (sync). Two member names are the same name when they are the same after being trimmed and converted to lowercase (JavaScript's `toLowerCase()`, not depending on the device's language setting). New Group is the form that creates a group. A group is being created from when New Group starts writing the group to the local data until it is saved or cannot be saved. Rename Member and Rename Group are the name forms; Members' name field is the field for adding a member that appears after "Add Member" is tapped on Members (GROUPS-29.2); Members' member list is the member rows, plus the "Add Member" or name field at the end, and the sentence below the list about the limit on the number of people (GROUPS-105.1); "Invite with Link" is above the member list, in a section of its own, not a row of the list (GROUPS-106.1), and for the Invite it opens, see sharing; a request on the phone is a request this phone made with an invite link to join someone else's group, in any of the six states (sharing), and the request's card is the card the Groups root screen shows for it (GROUPS-108.2); a received request is a request that this phone can read, from another phone to join a shared ledger on this phone (sharing's SHARING-190.2, SHARING-191.3), and among them a takeover request is one to take over a member who already has a phone (sharing's SHARING-191.3); they show in the button on the group's screen (GROUPS-130.2) and in the requests section of Members (GROUPS-131.2), and tapping one pops up the request's menu (GROUPS-132.2); a member with a phone is a member for whom the shared ledger stores a user ID, or a member that another phone's entry in the roster represents, whatever that entry's user ID (sync's SYNC-251.2, sharing's SHARING-95.2): your member always is, and so is a member another phone represents with your user ID, though no user ID is stored for that member; saving is in progress from when a name form or Members' name field starts writing to the local data until it is saved or cannot be saved, so while the name is blank or is the same name as a member's, or while the app is still asking whether to add a former member back, saving is not in progress; removing is in progress from when Remove from Group is chosen until it is saved or cannot be saved; when a member another phone represents is removed, it is from when "Remove" is tapped in the confirmation until the removal has a result (GROUPS-151.1); leaving is in progress from when "Leave" is tapped in the confirmation until leaving has a result. A member another phone represents is a member that another phone's entry in the shared ledger's roster represents, whatever that entry's user ID (sync's SYNC-251.2). A read-only copy is a shared ledger that no longer syncs on this phone and can only be viewed (sync's SYNC-300.1 to SYNC-302.1): this phone was removed, was taken over by another phone (sync's SYNC-330.2), left, or its authorization lapsed. Of what this spec says unarchived groups and shared ledgers can do—renaming, adding and removing members, inviting, approving requests, adding expenses—a read-only copy can do none, and its screen shows as an archived group's does (GROUPS-155.5, GROUPS-156.2); its card stays where it was (GROUPS-153.1). The user can delete it from this phone (GROUPS-157.2 to GROUPS-159.1); the app deletes no other group. An archived group is a group marked as archived in the local data, and its group ID, name and members all stay; the other groups are unarchived groups; restoring is removing the archived mark. Archiving is in progress from when the archiving starts being written to the local data until it is saved or cannot be saved; restoring is in progress in the same way. A group's card is its card on the Groups root screen, and an archived group's card is its card on Archived Groups. A group's screen is on the Groups tab, and on the Settings tab when opened from an archived group's card; Members and the name forms opened from the group's screen are in the same tab as it. A group's screen also lists the group's expenses that are not in the trash, whose date is in the period of the group's screen, and that pass this screen's filter (GROUPS-61.7); for expense cards, details screens, the trash, the period, the period row, filters and the capsule row, see ledger. Balances is the screen opened from the group's screen that lists the paid, share and net of each person in the group, and it is in the same tab as the group's screen. A person's paid in a group in a currency is the total of the amounts recorded under their member ID in the payments of the group's expenses in that currency that are not in the trash; their share is the total of the amounts recorded under their member ID in the shares of these expenses; their repaid is the total of the amounts of the group's repayments (ledger) in that currency of which they are the payer, and their received the total of those of which they are the receiver; repayments in the trash (ledger's LEDGER-377.1) do not count, and every other repayment ledger speaks of counts, that is, those this phone recorded and those an import brought in, while those a shared ledger received from other phones do not count; net is paid minus share, plus repaid, minus received. A group has repayments when the local data has repayments that belong to it and are not in the trash. Your paid, share and net are those of your member in the group. A group's amounts are the total above the list on the group's screen (GROUPS-68.9) and your net, Balances, and the share and net on the group's card; they are all kept apart by currency, and amounts in different currencies are not added up or converted.
 
 ## Requirements
 
-### Requirement: GROUPS-1.2 沒有未封存的群組時顯示提示
+### Requirement: GROUPS-1.2 Shows a message when there are no unarchived groups
 
-WHILE 本機資料裡沒有未封存的群組，the mobile app SHALL 在 Groups 根畫面顯示「No groups yet. Tap + to create a group.」；Groups 根畫面讀完存著的群組之前，SHALL 不顯示這句話。
+WHILE the local data has no unarchived groups, the mobile app SHALL show "No groups yet. Tap + to create a group." on the Groups root screen; before the Groups root screen has finished reading the stored groups, it SHALL not show this sentence.
 
-#### Scenario: 第一次打開 Groups
+#### Scenario: opening Groups for the first time
 
-- **WHEN** 第一次啟動 app，選中 Groups 分頁
-- **THEN** 顯示「No groups yet. Tap + to create a group.」，沒有任何群組的卡片
+- **WHEN** the app is launched for the first time, and the Groups tab is selected
+- **THEN** "No groups yet. Tap + to create a group." shows, and there is no group card
 
-#### Scenario: 建立第一個群組
+#### Scenario: creating the first group
 
-- **WHEN** 建立「Brisbane」
-- **THEN** 這句話消失，只有 Brisbane 的卡片
+- **WHEN** "Brisbane" is created
+- **THEN** this sentence goes away, and there is only Brisbane's card
 
-#### Scenario: 封存唯一的群組
+#### Scenario: archiving the only group
 
-- **WHEN** 只有 Brisbane 時封存它
-- **THEN** 又顯示這句話，沒有任何群組的卡片
+- **WHEN** Brisbane is archived while it is the only group
+- **THEN** this sentence shows again, and there is no group card
 
-#### Scenario: 讀完之前
+#### Scenario: before reading finishes
 
-- **WHEN** 有 Brisbane 時開啟 app，Groups 根畫面還沒讀完存著的群組
-- **THEN** 沒有顯示這句話；讀完之後顯示 Brisbane 的卡片
+- **WHEN** the app is opened while there is Brisbane, and the Groups root screen has not yet finished reading the stored groups
+- **THEN** this sentence does not show; after reading finishes, Brisbane's card shows
 
-### Requirement: GROUPS-2.2 依建立的先後列出未封存的群組
+### Requirement: GROUPS-2.2 Lists unarchived groups in the order they were created
 
-The mobile app SHALL 在 Groups 根畫面依建立的先後，由上而下列出每個未封存群組的卡片，不列出封存的群組；卡片顯示群組名稱，是角色為 button、無障礙名稱為「Open <群組名稱>」的按鈕。
+The mobile app SHALL list, on the Groups root screen, the card of each unarchived group from top to bottom in the order they were created, and not list archived groups; a card shows the group's name, and is a button with the role button and the accessibility label "Open <group name>".
 
-#### Scenario: 三個群組
+#### Scenario: three groups
 
-- **WHEN** 依序建立「Brisbane」、「Tokyo」、「Paris」
-- **THEN** 由上而下是 Brisbane、Tokyo、Paris 的卡片，名稱分別是「Open Brisbane」、「Open Tokyo」、「Open Paris」
+- **WHEN** "Brisbane", "Tokyo" and "Paris" are created in that order
+- **THEN** from top to bottom are the cards of Brisbane, Tokyo and Paris, with the accessibility labels "Open Brisbane", "Open Tokyo" and "Open Paris" respectively
 
-#### Scenario: 手機的時間往回調
+#### Scenario: the phone's time set back
 
-- **WHEN** 建立「Brisbane」之後，把手機的時間調回前一天，再建立「Tokyo」
-- **THEN** Tokyo 仍排在 Brisbane 下面
+- **WHEN** after "Brisbane" is created, the phone's time is set back to the day before, and then "Tokyo" is created
+- **THEN** Tokyo still comes below Brisbane
 
-#### Scenario: 封存其中一個
+#### Scenario: archiving one of them
 
-- **WHEN** 依序建立「Brisbane」、「Tokyo」、「Paris」，封存 Tokyo
-- **THEN** 由上而下是 Brisbane 和 Paris 的卡片
+- **WHEN** "Brisbane", "Tokyo" and "Paris" are created in that order, and Tokyo is archived
+- **THEN** from top to bottom are the cards of Brisbane and Paris
 
-### Requirement: GROUPS-3.1 Groups 根畫面有 Add group 按鈕
+### Requirement: GROUPS-3.1 The Groups root screen has an Add group button
 
-The mobile app SHALL 在 Groups 根畫面顯示名稱為「Add group」的 + 按鈕。
+The mobile app SHALL show a + button with the accessibility label "Add group" on the Groups root screen.
 
-#### Scenario: 打開 Groups
+#### Scenario: opening Groups
 
-- **WHEN** 選中 Groups 分頁，不論有沒有群組
-- **THEN** 有名稱為「Add group」的 + 按鈕
+- **WHEN** the Groups tab is selected, whether or not there are groups
+- **THEN** there is a + button with the accessibility label "Add group"
 
-### Requirement: GROUPS-4.1 還沒有名字時按 Add group 只跳出提示
+### Requirement: GROUPS-4.1 Tapping Add group before a name is saved only shows an alert
 
-IF 使用者還沒存過名字時按「Add group」，THEN the mobile app SHALL 不開啟 New Group，跳出標題「Username Required」、內容「Please set your username in Settings before creating a group.」、按鈕是「Cancel」和「Go to Settings」的提示框；按「Go to Settings」時切到 Settings 分頁的根畫面，按「Cancel」時留在 Groups 根畫面。
+IF the user taps "Add group" before a name has been saved, THEN the mobile app SHALL not open New Group, and show an alert with the title "Username Required", the message "Please set your username in Settings before creating a group." and the buttons "Cancel" and "Go to Settings"; when "Go to Settings" is tapped, it switches to the Settings tab's root screen, and when "Cancel" is tapped, it stays on the Groups root screen.
 
-#### Scenario: 第一次啟動
+#### Scenario: launching for the first time
 
-- **WHEN** 第一次啟動 app，在 Groups 根畫面按「Add group」
-- **THEN** 跳出這個提示框，沒有開啟 New Group
+- **WHEN** the app is launched for the first time, and "Add group" is tapped on the Groups root screen
+- **THEN** this alert shows, and New Group does not open
 
-#### Scenario: 按 Go to Settings
+#### Scenario: tapping Go to Settings
 
-- **WHEN** 在提示框按「Go to Settings」
-- **THEN** 選中 Settings 分頁，顯示 Settings 的根畫面
+- **WHEN** "Go to Settings" is tapped in the alert
+- **THEN** the Settings tab is selected, showing the Settings root screen
 
-#### Scenario: Settings 分頁已經推入其他畫面
+#### Scenario: the Settings tab already has another screen pushed
 
-- **WHEN** 在 Settings 分頁打開 Manage Categories，再回到 Groups 按「Add group」，在提示框按「Go to Settings」
-- **THEN** 選中 Settings 分頁，Settings 分頁的堆疊只剩 Settings 的根畫面
+- **WHEN** Manage Categories is opened on the Settings tab, then the user goes back to Groups and taps "Add group", and taps "Go to Settings" in the alert
+- **THEN** the Settings tab is selected, and the Settings tab's stack has only the Settings root screen left
 
-#### Scenario: 按 Cancel
+#### Scenario: tapping Cancel
 
-- **WHEN** 在提示框按「Cancel」
-- **THEN** 仍選中 Groups 分頁，顯示 Groups 根畫面，沒有開啟 New Group
+- **WHEN** "Cancel" is tapped in the alert
+- **THEN** the Groups tab is still selected, showing the Groups root screen, and New Group does not open
 
-### Requirement: GROUPS-5.1 按 Add group 開啟 New Group
+### Requirement: GROUPS-5.1 Tapping Add group opens New Group
 
-WHEN 使用者存過名字後按「Add group」，the mobile app SHALL 開啟從畫面底部升起、蓋在 Groups 根畫面上的 New Group；連按兩次也只開啟一個。
+WHEN the user taps "Add group" after a name has been saved, the mobile app SHALL open New Group, which rises from the bottom of the screen and covers the Groups root screen; when the button is tapped two times in a row, it still opens only one.
 
-#### Scenario: 開啟
+#### Scenario: opening
 
-- **WHEN** 存好名字「Taylor」後，在 Groups 根畫面按「Add group」
-- **THEN** New Group 從底部升起，蓋在 Groups 根畫面上，仍選中 Groups 分頁
+- **WHEN** after the name "Taylor" is saved, "Add group" is tapped on the Groups root screen
+- **THEN** New Group rises from the bottom and covers the Groups root screen, and the Groups tab is still selected
 
-#### Scenario: 連按兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連按兩次「Add group」
-- **THEN** 只開啟一個 New Group；按一次 Cancel 就回到 Groups 根畫面
+- **WHEN** "Add group" is tapped two times in a row
+- **THEN** only one New Group opens; tapping Cancel once goes back to the Groups root screen
 
-### Requirement: GROUPS-6.1 New Group 的內容
+### Requirement: GROUPS-6.1 What New Group has
 
-The mobile app SHALL 讓 New Group 的標題是「New Group」，標題列有取消「Cancel」和確認「Create」（SHELL-47.2、SHELL-48.3），內容由上而下是區塊標題「GROUP DETAILS」、區塊裡唯一的一列「Name」和它的名稱欄位，以及說明「Members can be added after the group is created.」；名稱欄位的無障礙名稱是「Group name」，開啟時是空的、顯示「Group name」，並取得焦點。
+The mobile app SHALL give New Group the title "New Group", the cancel "Cancel" and the confirm "Create" in the header (SHELL-47.2, SHELL-48.3), and as its content, from top to bottom, the section heading "GROUP DETAILS", the one row "Name" in the section with its name field, and the description "Members can be added after the group is created."; the name field's accessibility label is "Group name", and when New Group opens, it is empty, shows "Group name", and has focus.
 
-#### Scenario: 開啟 New Group
+#### Scenario: opening New Group
 
-- **WHEN** 開啟 New Group
-- **THEN** 標題是「New Group」，標題列的取消是「Cancel」、確認是「Create」；由上而下是「GROUP DETAILS」、「Name」、名稱欄位、「Members can be added after the group is created.」，沒有其他欄位
+- **WHEN** New Group is opened
+- **THEN** the title is "New Group", and in the header the cancel is "Cancel" and the confirm is "Create"; from top to bottom are "GROUP DETAILS", "Name", the name field and "Members can be added after the group is created.", with no other field
 
-#### Scenario: 名稱欄位
+#### Scenario: the name field
 
-- **WHEN** 開啟 New Group
-- **THEN** 名稱欄位是空的，顯示「Group name」，已經取得焦點，鍵盤隨著出現
+- **WHEN** New Group is opened
+- **THEN** the name field is empty, shows "Group name" and already has focus, and the keyboard appears with it
 
-### Requirement: GROUPS-7.1 名稱空白時停用 Create
+### Requirement: GROUPS-7.1 Disables Create while the name is blank
 
-WHILE New Group 的名稱去掉頭尾空白後是空的，the mobile app SHALL 停用 Create（SHELL-49.1）。
+WHILE New Group's name is empty once trimmed, the mobile app SHALL disable Create (SHELL-49.1).
 
-#### Scenario: 還沒輸入名稱
+#### Scenario: no name typed yet
 
-- **WHEN** 名稱是空的，或只有「   」
-- **THEN** Create 停用；輸入「Brisbane」後 Create 可以按
+- **WHEN** the name is empty, or only "   "
+- **THEN** Create is disabled; after "Brisbane" is typed, Create can be tapped
 
-#### Scenario: 清空名稱
+#### Scenario: clearing the name
 
-- **WHEN** 輸入「Brisbane」後把名稱清空
-- **THEN** Create 又停用
+- **WHEN** after "Brisbane" is typed, the name is cleared
+- **THEN** Create is disabled again
 
-### Requirement: GROUPS-8.1 按 Create 或 Return 時建立群組
+### Requirement: GROUPS-8.1 Creates the group when Create is tapped or Return is pressed
 
-WHEN 使用者按 Create，或在名稱欄位按 Return，而名稱去掉頭尾空白後不是空的，the mobile app SHALL 以去掉頭尾空白的名稱存下一個新的群組，存好後關閉 New Group，回到 Groups 根畫面，把這個群組列在最下面。
+WHEN the user taps Create, or presses Return in the name field, and the name is not empty once trimmed, the mobile app SHALL save a new group with the trimmed name, and once it is saved, close New Group, go back to the Groups root screen, and list this group at the bottom.
 
-#### Scenario: 去掉頭尾空白
+#### Scenario: trimming
 
-- **WHEN** 輸入「 Brisbane 」，按 Create
-- **THEN** New Group 關閉，Groups 根畫面有「Brisbane」，存下的名稱是「Brisbane」
+- **WHEN** " Brisbane " is typed, and Create is tapped
+- **THEN** New Group closes, the Groups root screen has "Brisbane", and the saved name is "Brisbane"
 
-#### Scenario: 按 Return
+#### Scenario: pressing Return
 
-- **WHEN** 輸入「Tokyo」，在名稱欄位按 Return
-- **THEN** New Group 關閉，建立了「Tokyo」
+- **WHEN** "Tokyo" is typed, and Return is pressed in the name field
+- **THEN** New Group closes, and "Tokyo" has been created
 
-#### Scenario: 名稱空白時按 Return
+#### Scenario: pressing Return while the name is blank
 
-- **WHEN** 名稱只有「   」時按 Return
-- **THEN** 沒有建立群組，New Group 仍開著
+- **WHEN** Return is pressed while the name is only "   "
+- **THEN** no group is created, and New Group stays open
 
-#### Scenario: 建立中切到別的分頁
+#### Scenario: switching to another tab while the group is being created
 
-- **WHEN** Android 上輸入「Brisbane」按 Create，還沒存好時點 Settings 分頁
-- **THEN** 存好後回到 Groups 分頁，New Group 已經關閉，Groups 根畫面有「Brisbane」
+- **WHEN** on Android, "Brisbane" is typed and Create is tapped, and before it is saved the Settings tab is tapped
+- **THEN** once it is saved, back on the Groups tab, New Group has closed, and the Groups root screen has "Brisbane"
 
-### Requirement: GROUPS-9.1 新群組的 ID 和唯一的成員
+### Requirement: GROUPS-9.1 A new group's IDs and only member
 
-WHEN 群組建立，the mobile app SHALL 給它一個新的群組 ID，並把你加為它唯一的成員：一個新的成員 ID，使用者 ID 是你的使用者 ID，名稱是按 Create 或 Return 時的名字；群組 ID 和成員 ID 都是小寫的第 4 版 UUID，和本機資料裡其他任何 ID 都不同，所以成員 ID 也不是你的個人 participant ID。
+WHEN a group is created, the mobile app SHALL give it a new group ID, and add you as its only member: a new member ID, with your user ID as the user ID, and as the name the name at the time Create was tapped or Return was pressed; the group ID and the member ID are both lowercase version 4 UUIDs, different from every other ID in the local data, so the member ID is not your personal participant ID either.
 
-#### Scenario: 建立第一個群組
+#### Scenario: creating the first group
 
-- **WHEN** 名字是「Taylor」，建立「Brisbane」
-- **THEN** Brisbane 只有一位成員，名稱是「Taylor」，使用者 ID 是你的使用者 ID；群組 ID 和成員 ID 都是小寫的第 4 版 UUID，彼此不同，也和你的使用者 ID、個人空間 ID、個人 participant ID 都不同
+- **WHEN** the name is "Taylor", and "Brisbane" is created
+- **THEN** Brisbane has only one member, named "Taylor", whose user ID is your user ID; the group ID and the member ID are both lowercase version 4 UUIDs, different from each other, and also different from your user ID, personal space ID and personal participant ID
 
-#### Scenario: 改名之後再建立
+#### Scenario: creating another after a rename
 
-- **WHEN** 建立「Brisbane」之後把名字改成「Sam」，再建立「Tokyo」
-- **THEN** Tokyo 唯一的成員名稱是「Sam」，使用者 ID 和 Brisbane 的成員相同；Tokyo 的群組 ID 和成員 ID 都和 Brisbane 的不同
+- **WHEN** after "Brisbane" is created, the name is changed to "Sam", and then "Tokyo" is created
+- **THEN** the name of Tokyo's only member is "Sam", and its user ID is the same as Brisbane's member's; Tokyo's group ID and member ID are both different from Brisbane's
 
-### Requirement: GROUPS-10.1 還沒有名字時按 Create 只跳出提示
+### Requirement: GROUPS-10.1 Tapping Create before a name is saved only shows an alert
 
-IF 使用者還沒存過名字時在 New Group 按 Create 或 Return，THEN the mobile app SHALL 不建立群組，跳出和按「Add group」時一樣的「Username Required」提示框（GROUPS-4.1）；按「Go to Settings」時關閉 New Group 並切到 Settings 分頁的根畫面，按「Cancel」時留在 New Group 並保留輸入。
+IF the user taps Create or presses Return in New Group before a name has been saved, THEN the mobile app SHALL not create a group, and show the same "Username Required" alert as when "Add group" is tapped (GROUPS-4.1); when "Go to Settings" is tapped, it closes New Group and switches to the Settings tab's root screen, and when "Cancel" is tapped, it stays on New Group and keeps what was typed.
 
-#### Scenario: 以網址開啟 New Group
+#### Scenario: opening New Group by URL
 
-- **WHEN** 第一次啟動 app 時以 `/groups/new` 開啟，輸入「Brisbane」後按 Create
-- **THEN** 跳出這個提示框，沒有建立群組
+- **WHEN** on the app's first launch, it is opened with `/groups/new`, "Brisbane" is typed, and Create is tapped
+- **THEN** this alert shows, and no group is created
 
-#### Scenario: 按 Cancel
+#### Scenario: tapping Cancel
 
-- **WHEN** 在提示框按「Cancel」
-- **THEN** New Group 仍開著，名稱欄位是「Brisbane」
+- **WHEN** "Cancel" is tapped in the alert
+- **THEN** New Group stays open, and the name field is "Brisbane"
 
-#### Scenario: 按 Go to Settings
+#### Scenario: tapping Go to Settings
 
-- **WHEN** 在提示框按「Go to Settings」
-- **THEN** New Group 關閉，選中 Settings 分頁，顯示 Settings 的根畫面；Groups 分頁沒有群組
+- **WHEN** "Go to Settings" is tapped in the alert
+- **THEN** New Group closes, the Settings tab is selected, showing the Settings root screen; the Groups tab has no groups
 
-### Requirement: GROUPS-11.1 建立中鎖住 New Group
+### Requirement: GROUPS-11.1 Locks New Group while a group is being created
 
-WHILE 群組正在建立，the mobile app SHALL 停用 Cancel 和 Create，讓名稱欄位不能編輯，再按 Create 或 Return 也不再建立一次，也不讓 New Group 因為往下滑或按 Android 的返回鍵而關閉，直到存好或存不進去為止。
+WHILE a group is being created, the mobile app SHALL disable Cancel and Create, make the name field not editable, not create the group again when Create is tapped or Return is pressed again, and not let New Group close because it is swiped down or Android's back button is pressed, until it is saved or cannot be saved.
 
-#### Scenario: 建立中
+#### Scenario: while the group is being created
 
-- **WHEN** 輸入「Brisbane」按 Create，還沒存好
-- **THEN** Cancel 和 Create 都停用，名稱欄位不能編輯，New Group 仍開著；存好後 New Group 關閉，多了「Brisbane」
+- **WHEN** "Brisbane" is typed and Create is tapped, and it has not been saved yet
+- **THEN** Cancel and Create are both disabled, the name field is not editable, and New Group stays open; once it is saved, New Group closes, and "Brisbane" has been added
 
-#### Scenario: 連按兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 輸入「Brisbane」後連按兩次 Create，第二次在存好之前
-- **THEN** 只建立了一個「Brisbane」
+- **WHEN** after "Brisbane" is typed, Create is tapped two times in a row, the second time before it is saved
+- **THEN** only one "Brisbane" has been created
 
-#### Scenario: 建立中按 Return
+#### Scenario: pressing Return while the group is being created
 
-- **WHEN** 輸入「Brisbane」按 Create，存好之前在名稱欄位按 Return
-- **THEN** 只建立了一個「Brisbane」
+- **WHEN** "Brisbane" is typed and Create is tapped, and before it is saved, Return is pressed in the name field
+- **THEN** only one "Brisbane" has been created
 
-#### Scenario: 往下滑或按返回鍵
+#### Scenario: swiping down or pressing the back button
 
-- **WHEN** 還沒存好時往下滑 New Group，或在 Android 上按返回鍵
-- **THEN** New Group 不關閉；存好後才關閉，回到 Groups 根畫面，仍選中 Groups 分頁
+- **WHEN** before it is saved, New Group is swiped down, or the back button is pressed on Android
+- **THEN** New Group does not close; only once it is saved does it close, going back to the Groups root screen, with the Groups tab still selected
 
-#### Scenario: 存不進去之後
+#### Scenario: after it cannot be saved
 
-- **WHEN** 存不進去之後
-- **THEN** Cancel、Create 和名稱欄位都恢復可以用
+- **WHEN** after it cannot be saved
+- **THEN** Cancel, Create and the name field can all be used again
 
-### Requirement: GROUPS-12.1 存不進去時提示
+### Requirement: GROUPS-12.1 Shows an alert when it cannot be saved
 
-IF 群組或它的成員存不進本機資料，THEN the mobile app SHALL 跳出標題「Unable to Create Group」、內容「Your group could not be saved. Please try again.」的提示框，New Group 保持開啟並保留輸入，本機資料維持按下 Create 之前的樣子，不留下這次的群組或成員。
+IF the group or its member cannot be saved to the local data, THEN the mobile app SHALL show an alert with the title "Unable to Create Group" and the message "Your group could not be saved. Please try again.", keep New Group open with what was typed, and leave the local data as it was before Create was tapped, with none of this attempt's group or member left.
 
-#### Scenario: 寫不進去
+#### Scenario: cannot be written
 
-- **WHEN** 資料庫無法寫入時，輸入「Brisbane」按 Create
-- **THEN** 跳出這個提示框，New Group 仍開著，名稱欄位是「Brisbane」，Create 可以再按；本機資料和按 Create 之前一樣
+- **WHEN** while the database cannot be written to, "Brisbane" is typed and Create is tapped
+- **THEN** this alert shows, New Group stays open, the name field is "Brisbane", and Create can be tapped again; the local data is the same as before Create was tapped
 
-#### Scenario: 寫到一半失敗
+#### Scenario: failing partway
 
-- **WHEN** 建立時的某一筆寫入失敗，在它之前的寫入都成功了，不論是哪一筆
-- **THEN** 跳出這個提示框，本機資料和按 Create 之前一樣
+- **WHEN** one of the writes when creating fails, and the writes before it all succeeded, whichever write it is
+- **THEN** this alert shows, and the local data is the same as before Create was tapped
 
-#### Scenario: 再試一次
+#### Scenario: trying again
 
-- **WHEN** 失敗後資料庫恢復，再按一次 Create
-- **THEN** New Group 關閉，只建立了一個「Brisbane」
+- **WHEN** after the failure, the database recovers, and Create is tapped once more
+- **THEN** New Group closes, and only one "Brisbane" has been created
 
-#### Scenario: 失敗後取消
+#### Scenario: canceling after a failure
 
-- **WHEN** 失敗後按 Cancel
-- **THEN** New Group 關閉，沒有群組
+- **WHEN** after the failure, Cancel is tapped
+- **THEN** New Group closes, and there are no groups
 
-### Requirement: GROUPS-13.1 按 Cancel、往下滑或按返回鍵時不建立
+### Requirement: GROUPS-13.1 Does not create a group when Cancel is tapped, the form is swiped down or the back button is pressed
 
-WHEN 沒有在建立中，而使用者在 New Group 按 Cancel、把它往下滑或按 Android 的返回鍵，the mobile app SHALL 關閉 New Group，回到 Groups 根畫面，不建立群組。
+WHEN no group is being created, and the user taps Cancel in New Group, swipes it down or presses Android's back button, the mobile app SHALL close New Group, go back to the Groups root screen, and not create a group.
 
-#### Scenario: 按 Cancel
+#### Scenario: tapping Cancel
 
-- **WHEN** 輸入「Brisbane」後按 Cancel
-- **THEN** New Group 關閉，沒有群組；再按「Add group」時名稱欄位是空的
+- **WHEN** after "Brisbane" is typed, Cancel is tapped
+- **THEN** New Group closes, and there are no groups; when "Add group" is tapped again, the name field is empty
 
-#### Scenario: 往下滑
+#### Scenario: swiping down
 
-- **WHEN** 在 iOS 上輸入「Brisbane」後把 New Group 往下滑
-- **THEN** New Group 關閉，沒有群組
+- **WHEN** on iOS, after "Brisbane" is typed, New Group is swiped down
+- **THEN** New Group closes, and there are no groups
 
-#### Scenario: 按 Android 的返回鍵
+#### Scenario: pressing Android's back button
 
-- **WHEN** 在 Android 上輸入「Brisbane」後按返回鍵
-- **THEN** New Group 關閉，仍選中 Groups 分頁，沒有群組
+- **WHEN** on Android, after "Brisbane" is typed, the back button is pressed
+- **THEN** New Group closes, the Groups tab is still selected, and there are no groups
 
-### Requirement: GROUPS-14.1 New Group 和群組畫面的網址
+### Requirement: GROUPS-14.1 The URLs of New Group and of a group's screen
 
-The mobile app SHALL 以網址 `/groups/new` 代表開在 Groups 根畫面上的 New Group，以 `/groups/<群組 ID>` 代表 Groups 分頁上那個群組的畫面。
+The mobile app SHALL use the URL `/groups/new` for New Group opened on the Groups root screen, and `/groups/<group ID>` for that group's screen on the Groups tab.
 
-#### Scenario: 開啟 New Group
+#### Scenario: opening New Group
 
-- **WHEN** 在 Groups 根畫面按「Add group」開啟 New Group
-- **THEN** 目前的網址是 `/groups/new`
+- **WHEN** "Add group" is tapped on the Groups root screen to open New Group
+- **THEN** the current URL is `/groups/new`
 
-#### Scenario: 以網址開啟 New Group
+#### Scenario: opening New Group by URL
 
-- **WHEN** 存過名字後以 `/groups/new` 開啟 app，然後按 Cancel
-- **THEN** 開啟時選中 Groups 分頁，New Group 蓋在 Groups 根畫面上；按 Cancel 後顯示 Groups 根畫面，網址是 `/groups`
+- **WHEN** after a name has been saved, the app is opened with `/groups/new`, and then Cancel is tapped
+- **THEN** when it opens, the Groups tab is selected, and New Group covers the Groups root screen; after Cancel, the Groups root screen shows, and the URL is `/groups`
 
-#### Scenario: 以網址開啟 New Group 再建立
+#### Scenario: opening New Group by URL and then creating
 
-- **WHEN** 存過名字後以 `/groups/new` 開啟 app，建立「Brisbane」
-- **THEN** 顯示 Groups 根畫面，列出 Brisbane
+- **WHEN** after a name has been saved, the app is opened with `/groups/new`, and "Brisbane" is created
+- **THEN** the Groups root screen shows, listing Brisbane
 
-#### Scenario: 開啟群組
+#### Scenario: opening a group
 
-- **WHEN** 點「Open Brisbane」
-- **THEN** 目前的網址是 `/groups/` 加上 Brisbane 的群組 ID
+- **WHEN** "Open Brisbane" is tapped
+- **THEN** the current URL is `/groups/` followed by Brisbane's group ID
 
-#### Scenario: 以網址開啟群組
+#### Scenario: opening a group by URL
 
-- **WHEN** 以 `/groups/` 加上 Brisbane 的群組 ID 開啟 app
-- **THEN** 選中 Groups 分頁，Groups 分頁的堆疊由下而上是「Groups」根畫面和「Brisbane」
+- **WHEN** the app is opened with `/groups/` followed by Brisbane's group ID
+- **THEN** the Groups tab is selected, and the Groups tab's stack, from bottom to top, is the "Groups" root screen and "Brisbane"
 
-### Requirement: GROUPS-15.1 點卡片開啟群組的畫面
+### Requirement: GROUPS-15.1 Tapping a card opens the group's screen
 
-WHEN 使用者點群組的卡片，the mobile app SHALL 在 Groups 分頁推入這個群組的畫面，大標題是群組名稱（GROUPS-100.1），分頁列仍選中 Groups。
+WHEN the user taps a group's card, the mobile app SHALL push this group's screen on the Groups tab, with the group's name as the large title (GROUPS-100.1), and the tab bar still has Groups selected.
 
-#### Scenario: 點卡片
+#### Scenario: tapping a card
 
-- **WHEN** 有 Brisbane 和 Tokyo 時點「Open Tokyo」
-- **THEN** 分頁列仍選中 Groups，Groups 分頁的堆疊由下而上是「Groups」根畫面和「Tokyo」
+- **WHEN** while there are Brisbane and Tokyo, "Open Tokyo" is tapped
+- **THEN** the tab bar still has Groups selected, and the Groups tab's stack, from bottom to top, is the "Groups" root screen and "Tokyo"
 
-#### Scenario: 同名的群組
+#### Scenario: groups with the same name
 
-- **WHEN** 有兩個「Trip」時點第二張卡片
-- **THEN** 推入的是後建立的那個 Trip 的畫面，網址是它的群組 ID
+- **WHEN** while there are two "Trip" groups, the second card is tapped
+- **THEN** what is pushed is the screen of the Trip created later, and the URL has its group ID
 
-#### Scenario: 返回
+#### Scenario: going back
 
-- **WHEN** 在群組的畫面返回，或在 Android 上按返回鍵
-- **THEN** 回到 Groups 根畫面，分頁列仍選中 Groups
+- **WHEN** the user goes back from the group's screen, or presses the back button on Android
+- **THEN** the Groups root screen shows again, and the tab bar still has Groups selected
 
-### Requirement: GROUPS-16.1 重新啟動後保留群組和成員
+### Requirement: GROUPS-16.1 Keeps groups and members after a relaunch
 
-WHEN app 重新啟動，the mobile app SHALL 保留每個群組、它們建立的先後和每位成員。
+WHEN the app is relaunched, the mobile app SHALL keep every group, the order they were created in, and every member.
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 依序建立「Brisbane」和「Tokyo」後重新啟動 app
-- **THEN** Groups 根畫面由上而下是 Brisbane、Tokyo；兩個群組的 ID、名稱和成員都和重新啟動前一樣
+- **WHEN** after "Brisbane" and "Tokyo" are created in that order, the app is relaunched
+- **THEN** the Groups root screen, from top to bottom, is Brisbane, Tokyo; the two groups' IDs, names and members are all the same as before the relaunch
 
-### Requirement: GROUPS-17.2 群組名稱不限長度，也可以重複
+### Requirement: GROUPS-17.2 A group name has no length limit, and can be a duplicate
 
-The mobile app SHALL 讓群組名稱不限長度，也可以和其他群組的名稱相同；共同帳本的名稱寫成的事件太大時不儲存（SYNC-27.2）。
+The mobile app SHALL let a group name be of any length, and also be the same as another group's name; when the event a shared ledger's name is written into is too large, it is not saved (SYNC-27.2).
 
-#### Scenario: 很長的名稱
+#### Scenario: a very long name
 
-- **WHEN** 一個一個輸入 300 個「a」，按 Create
-- **THEN** 存下的名稱是 300 個「a」
+- **WHEN** 300 "a" are typed one by one, and Create is tapped
+- **THEN** the saved name is 300 "a"
 
-#### Scenario: 同名的群組
+#### Scenario: groups with the same name
 
-- **WHEN** 建立「Trip」之後再建立一個「Trip」
-- **THEN** Groups 根畫面有兩張「Trip」的卡片
+- **WHEN** after "Trip" is created, another "Trip" is created
+- **THEN** the Groups root screen has two "Trip" cards
 
-### Requirement: GROUPS-18.2 卡片上的群組名稱只佔一行
+### Requirement: GROUPS-18.2 The group name on a card takes only one line
 
-The mobile app SHALL 在群組的卡片上只用一行顯示群組名稱，放不下時尾端漸層消失（SHELL-68.1）；卡片的無障礙名稱仍是完整的「Open <群組名稱>」。
+The mobile app SHALL show the group's name on the group's card in only one line, its end fading out with a gradient when it does not fit (SHELL-68.1); the card's accessibility label is still the full "Open <group name>".
 
-#### Scenario: 很長的名稱
+#### Scenario: a very long name
 
-- **WHEN** 建立名稱是 300 個「a」的群組
-- **THEN** 卡片上的名稱只佔一行，放不下的部分不顯示，也沒有「…」；卡片的無障礙名稱是「Open 」加上完整的 300 個「a」
+- **WHEN** a group whose name is 300 "a" is created
+- **THEN** the name on the card takes only one line, the part that does not fit is not shown, and there is no "…"; the card's accessibility label is "Open " followed by the full 300 "a"
 
-### Requirement: GROUPS-19.1 名稱欄位的鍵盤
+### Requirement: GROUPS-19.1 The name field's keyboard
 
-The mobile app SHALL 讓 New Group 名稱欄位的鍵盤把每個字的開頭自動大寫、不自動校正，並以完成鍵當 Return 鍵。
+The mobile app SHALL make the keyboard of New Group's name field capitalize the start of each word automatically, not autocorrect, and use the Done key as the Return key.
 
-#### Scenario: 輸入名稱
+#### Scenario: typing a name
 
-- **WHEN** 開啟 New Group，用手機的鍵盤輸入「teh trip」
-- **THEN** 名稱欄位是「Teh Trip」：每個字的開頭都大寫，「teh」沒有被校正成「the」；鍵盤的 Return 鍵是完成鍵
+- **WHEN** New Group is opened, and "teh trip" is typed on the phone's keyboard
+- **THEN** the name field is "Teh Trip": the start of each word is capitalized, and "teh" was not corrected to "the"; the keyboard's Return key is the Done key
 
-### Requirement: GROUPS-20.2 群組的畫面在沒有支出時顯示提示
+### Requirement: GROUPS-20.2 A group's screen shows a message when there are no expenses
 
-WHILE 群組沒有不在垃圾桶裡的支出，the mobile app SHALL 在群組的畫面顯示「No expenses in this group yet.」。
+WHILE the group has no expenses that are not in the trash, the mobile app SHALL show "No expenses in this group yet." on the group's screen.
 
-#### Scenario: 新建立的群組
+#### Scenario: a newly created group
 
-- **WHEN** 建立「Brisbane」後點「Open Brisbane」
-- **THEN** 群組的畫面顯示「No expenses in this group yet.」
+- **WHEN** after "Brisbane" is created, "Open Brisbane" is tapped
+- **THEN** the group's screen shows "No expenses in this group yet."
 
-#### Scenario: 唯一的支出移到垃圾桶
+#### Scenario: the only expense moved to the trash
 
-- **WHEN** Brisbane 只有 Dinner 時，在 Brisbane 的畫面把 Dinner 移到垃圾桶（LEDGER-71.3）
-- **THEN** Brisbane 的畫面沒有卡片，顯示「No expenses in this group yet.」
+- **WHEN** while Brisbane has only Dinner, Dinner is moved to the trash on Brisbane's screen (LEDGER-71.3)
+- **THEN** Brisbane's screen has no cards, and shows "No expenses in this group yet."
 
-### Requirement: GROUPS-21.1 找不到群組時顯示「Group not found.」
+### Requirement: GROUPS-21.1 Shows "Group not found." when the group cannot be found
 
-IF 群組的畫面的網址裡的 ID 不是任何群組的群組 ID，THEN the mobile app SHALL 讓這個畫面的標題是「Group Details」，只顯示「Group not found.」，標題列沒有「Group actions」選單；開啟存在的群組時，SHALL 從推入畫面到讀完群組都不顯示「Group not found.」。
+IF the ID in the URL of a group's screen is not the group ID of any group, THEN the mobile app SHALL give this screen the title "Group Details", show only "Group not found.", and have no "Group actions" menu in the header; when a group that exists is opened, it SHALL not show "Group not found." from when the screen is pushed until the group has been read.
 
-#### Scenario: 不存在的群組
+#### Scenario: a group that does not exist
 
-- **WHEN** 以 `/groups/00000000-0000-4000-8000-000000000000` 開啟 app
-- **THEN** 選中 Groups 分頁，標題是「Group Details」，顯示「Group not found.」，沒有「No expenses in this group yet.」，也沒有「Group actions」選單
+- **WHEN** the app is opened with `/groups/00000000-0000-4000-8000-000000000000`
+- **THEN** the Groups tab is selected, the title is "Group Details", and "Group not found." shows, with no "No expenses in this group yet." and no "Group actions" menu
 
-#### Scenario: 存在的群組
+#### Scenario: a group that exists
 
-- **WHEN** 點「Open Brisbane」
-- **THEN** 推入的畫面一開始和讀完 Brisbane 之後，都沒有顯示「Group not found.」
+- **WHEN** "Open Brisbane" is tapped
+- **THEN** the pushed screen does not show "Group not found." at first, nor after Brisbane has been read
 
-### Requirement: GROUPS-22.4 群組的畫面的 Group actions 選單
+### Requirement: GROUPS-22.4 The Group actions menu on a group's screen
 
-The mobile app SHALL 在群組的畫面的標題列放一個名稱是「Group actions」的選單（SHELL-47.2、SHELL-48.3）：未封存的群組依序是「Members」、「Rename Group」、「Categories」和「Deleted Expenses」，封存的群組依序是「Members」、「Categories」和「Deleted Expenses」（GROUPS-174.2）。
+The mobile app SHALL put a menu with the accessibility label "Group actions" in the header of a group's screen (SHELL-47.2, SHELL-48.3): for an unarchived group, it is "Members", "Rename Group", "Categories" and "Deleted Expenses", in that order, and for an archived group, "Members", "Categories" and "Deleted Expenses", in that order (GROUPS-174.2).
 
 #### Scenario: iOS
 
-- **WHEN** iOS 上開啟 Brisbane 的畫面
-- **THEN** 標題列右邊是圖示 `ellipsis.circle`、名稱「Group actions」的選單，依序列出「Members」、「Rename Group」、「Categories」和「Deleted Expenses」
+- **WHEN** Brisbane's screen is opened on iOS
+- **THEN** on the right of the header is a menu with the icon `ellipsis.circle` and the accessibility label "Group actions", listing "Members", "Rename Group", "Categories" and "Deleted Expenses" in that order
 
 #### Scenario: Android
 
-- **WHEN** Android 上在 Brisbane 的畫面按「Group actions」
-- **THEN** 跳出標題「Group actions」的列表對話框，依序是「Members」、「Rename Group」、「Categories」和「Deleted Expenses」四列，最後是「Cancel」
+- **WHEN** on Android, "Group actions" is tapped on Brisbane's screen
+- **THEN** a list dialog with the title "Group actions" pops up, with the four rows "Members", "Rename Group", "Categories" and "Deleted Expenses" in that order, and "Cancel" last
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** 封存 Brisbane 之後，在 iOS 上開啟它的畫面，或在 Android 上按它的「Group actions」
-- **THEN** iOS 的選單依序列出「Members」、「Categories」和「Deleted Expenses」；Android 的列表對話框依序是這三列和「Cancel」
+- **WHEN** after Brisbane is archived, its screen is opened on iOS, or its "Group actions" is tapped on Android
+- **THEN** the iOS menu lists "Members", "Categories" and "Deleted Expenses" in that order; the Android list dialog is these three rows and "Cancel", in that order
 
-### Requirement: GROUPS-23.2 開啟和關閉 Members
+### Requirement: GROUPS-23.2 Opening and closing Members
 
-WHEN 使用者在 Group actions 選「Members」，the mobile app SHALL 開啟從畫面底部升起、蓋在群組的畫面上的 Members，標題是「Members」，標題列只有取消「Close」（SHELL-47.2、SHELL-48.3）；沒有在移除中，Members 的名稱欄位也沒有在儲存中時，按 Close、把 Members 往下滑或按 Android 的返回鍵，SHALL 關閉 Members，回到群組的畫面。
+WHEN the user chooses "Members" in Group actions, the mobile app SHALL open Members, which rises from the bottom of the screen and covers the group's screen, with the title "Members" and only the cancel "Close" in the header (SHELL-47.2, SHELL-48.3); when removing is not in progress and Members' name field is not saving either, tapping Close, swiping Members down or pressing Android's back button SHALL close Members and go back to the group's screen.
 
-#### Scenario: 開啟
+#### Scenario: opening
 
-- **WHEN** 在 Brisbane 的畫面選 Group actions 的「Members」
-- **THEN** Members 從底部升起，蓋在 Brisbane 的畫面上，標題是「Members」，標題列只有「Close」；仍選中 Groups 分頁
+- **WHEN** "Members" is chosen in Group actions on Brisbane's screen
+- **THEN** Members rises from the bottom and covers Brisbane's screen, with the title "Members" and only "Close" in the header; the Groups tab is still selected
 
-#### Scenario: 按 Close
+#### Scenario: tapping Close
 
-- **WHEN** 在 Members 按「Close」
-- **THEN** Members 關閉，顯示 Brisbane 的畫面
+- **WHEN** "Close" is tapped on Members
+- **THEN** Members closes, and Brisbane's screen shows
 
-#### Scenario: 往下滑或按返回鍵
+#### Scenario: swiping down or pressing the back button
 
-- **WHEN** 在 iOS 上把 Members 往下滑，或在 Android 上按返回鍵
-- **THEN** Members 關閉，顯示 Brisbane 的畫面
+- **WHEN** on iOS, Members is swiped down, or on Android, the back button is pressed
+- **THEN** Members closes, and Brisbane's screen shows
 
-### Requirement: GROUPS-24.5 未封存群組的 Members 列出成員
+### Requirement: GROUPS-24.5 An unarchived group's Members lists the members
 
-The mobile app SHALL 在未封存群組的 Members 依加入的先後，由上而下列出群組的每位成員，被移出後再加回來的排在最後；每位成員那一列都是角色為 button 的按鈕，右邊有「›」：你那一列是你的成員名稱加上「 (You)」，無障礙名稱也是這樣；別人那一列是他的名稱，無障礙名稱是他的名稱；共同帳本裡有手機的別人，那一列另外顯示第二行，無障礙名稱是他的名稱、逗號、空格和第二行，例如「Casey, Joined」，所以每位成員都看得出誰已經用自己的手機加入：不知道他上次同步的時間時（sync 的 SYNC-320.1）第二行是「Joined」；知道時，那個時間在手機時區的日期不比今天早就是「Last synced today」，比今天早就是「Last synced 」加上那個日期，用手機地區的日期格式（LEDGER-30.2），例如「Casey, Last synced Oct 27, 2026」，所以也看得出誰的手機很久沒有同步；你那一列和沒有手機的成員那一列都沒有第二行；最後一列是角色為 button、名稱為「Add Member」的按鈕，共同帳本有 20 位以上的成員時沒有這一列（GROUPS-105.1）。
+The mobile app SHALL list, on an unarchived group's Members, each member of the group from top to bottom in the order they joined, with those removed and then added back last; each member's row is a button with the role button and a "›" on the right: your row is your member's name followed by " (You)", and so is its accessibility label; someone else's row is their name, and its accessibility label is their name; for someone else in a shared ledger who has a phone, the row also shows its second line, and its accessibility label is their name, a comma, a space and the second line, for example "Casey, Joined", so every member can see who has joined with their own phone: when the time they last synced is not known (sync's SYNC-320.1), the second line is "Joined"; when it is known, it is "Last synced today" when that time's date in the phone's time zone is not earlier than today, and "Last synced " followed by that date when it is earlier than today, in the date format of the phone's region (LEDGER-30.2), for example "Casey, Last synced Oct 27, 2026", so it can also be seen whose phone has not synced for a long time; your row and the rows of members with no phone have no second line; the last row is a button with the role button and the accessibility label "Add Member", and there is no such row when the shared ledger has 20 or more members (GROUPS-105.1).
 
-#### Scenario: 只有你
+#### Scenario: only you
 
-- **WHEN** 名字是「Taylor」，建立「Brisbane」後開啟它的 Members
-- **THEN** 由上而下是「Taylor (You)」和「Add Member」；「Taylor (You)」那一列右邊有「›」，是名稱為「Taylor (You)」的按鈕
+- **WHEN** the name is "Taylor", and after "Brisbane" is created, its Members is opened
+- **THEN** from top to bottom are "Taylor (You)" and "Add Member"; the "Taylor (You)" row has a "›" on the right, and is a button with the accessibility label "Taylor (You)"
 
-#### Scenario: 三位成員
+#### Scenario: three members
 
-- **WHEN** 在 Brisbane 依序加入「Casey」和「Blake」
-- **THEN** 由上而下是「Taylor (You)」、「Casey」、「Blake」和「Add Member」；Casey 和 Blake 那兩列右邊有「›」，是名稱分別為「Casey」和「Blake」的按鈕
+- **WHEN** "Casey" and "Blake" are added to Brisbane in that order
+- **THEN** from top to bottom are "Taylor (You)", "Casey", "Blake" and "Add Member"; the two rows of Casey and Blake have a "›" on the right, and are buttons with the accessibility labels "Casey" and "Blake" respectively
 
-#### Scenario: 有手機的成員
+#### Scenario: a member with a phone
 
-- **WHEN** Brisbane 是共同帳本，名冊裡有別支手機代表 Casey 的紀錄（sync 的 SYNC-251.2），開啟它的 Members
-- **THEN** Casey 那一列顯示「Casey」和「Joined」，是名稱為「Casey, Joined」的按鈕；Blake 那一列沒有「Joined」；你那一列仍是「Taylor (You)」，沒有「Joined」
+- **WHEN** Brisbane is a shared ledger, the roster has another phone's entry representing Casey (sync's SYNC-251.2), and its Members is opened
+- **THEN** Casey's row shows "Casey" and "Joined", and is a button with the accessibility label "Casey, Joined"; Blake's row has no "Joined"; your row is still "Taylor (You)", with no "Joined"
 
-#### Scenario: 知道上次同步的時間
+#### Scenario: the time last synced is known
 
-- **WHEN** 手機在台北，今天是 `2026-10-30`；Brisbane 的 Members 開著，得知 Casey 上次同步的時間是 `2026-10-27T04:00:00Z`（sync 的 SYNC-320.1）
-- **THEN** Casey 那一列顯示「Casey」和「Last synced Oct 27, 2026」，是名稱為「Casey, Last synced Oct 27, 2026」的按鈕，右邊仍有「›」，點了仍跳出他的選單（GROUPS-25.4）
+- **WHEN** the phone is in Taipei, and today is `2026-10-30`; while Brisbane's Members is open, the time Casey last synced is learned to be `2026-10-27T04:00:00Z` (sync's SYNC-320.1)
+- **THEN** Casey's row shows "Casey" and "Last synced Oct 27, 2026", and is a button with the accessibility label "Casey, Last synced Oct 27, 2026", still with a "›" on the right, and tapping it still pops up their menu (GROUPS-25.4)
 
-#### Scenario: 今天
+#### Scenario: today
 
-- **WHEN** Casey 上次同步的時間是 `2026-10-30T04:00:00Z`；或 `2026-10-29T16:00:00Z`，在台北是今天的 0 點；或 `2026-10-30T16:30:00Z`，在台北已經是明天
-- **THEN** Casey 那一列都顯示「Last synced today」，名稱是「Casey, Last synced today」
+- **WHEN** the time Casey last synced is `2026-10-30T04:00:00Z`; or `2026-10-29T16:00:00Z`, which is 0:00 today in Taipei; or `2026-10-30T16:30:00Z`, which is already tomorrow in Taipei
+- **THEN** in each case, Casey's row shows "Last synced today", with the accessibility label "Casey, Last synced today"
 
-#### Scenario: 昨天的最後一毫秒
+#### Scenario: the last millisecond of yesterday
 
-- **WHEN** Casey 上次同步的時間是 `2026-10-29T15:59:59.999Z`
-- **THEN** Casey 那一列顯示「Last synced Oct 29, 2026」
+- **WHEN** the time Casey last synced is `2026-10-29T15:59:59.999Z`
+- **THEN** Casey's row shows "Last synced Oct 29, 2026"
 
-#### Scenario: 你和沒有手機的成員
+#### Scenario: you and members with no phone
 
-- **WHEN** 得知 Casey 上次同步的時間之後
-- **THEN** 你那一列仍是「Taylor (You)」，Blake 那一列仍是「Blake」，都沒有第二行
+- **WHEN** after the time Casey last synced is learned
+- **THEN** your row is still "Taylor (You)", and Blake's row is still "Blake", both with no second line
 
-### Requirement: GROUPS-25.4 在未封存群組的 Members 點成員那一列跳出他的選單
+### Requirement: GROUPS-25.4 Tapping a member's row on an unarchived group's Members pops up their menu
 
-WHEN 使用者在未封存群組的 Members 點成員那一列，the mobile app SHALL 跳出標題是這位成員的名稱的選單：別人的選單內容是「If removed, their historical payments and shares will be retained.」，依序是「Rename」、「Remove from Group」和「Cancel」，別支手機代表的成員也是這個選單；你的選單沒有內容，依序是「Rename」和「Cancel」，群組是共同帳本時依序是「Rename」、「Leave Group」和「Cancel」。iOS 上選單是動作表（action sheet），「Remove from Group」和「Leave Group」是破壞性的樣式；Android 上選單是對話框。按 Cancel 時關閉選單，什麼都不改；Android 上按返回鍵或點對話框外面也一樣。
+WHEN the user taps a member's row on an unarchived group's Members, the mobile app SHALL pop up a menu whose title is this member's name: someone else's menu has the message "If removed, their historical payments and shares will be retained." and "Rename", "Remove from Group" and "Cancel", in that order, and a member another phone represents has this menu too; your menu has no message and has "Rename" and "Cancel", in that order, and when the group is a shared ledger, "Rename", "Leave Group" and "Cancel", in that order. On iOS the menu is an action sheet, with "Remove from Group" and "Leave Group" in the destructive style; on Android the menu is a dialog. Tapping Cancel closes the menu and changes nothing; so does pressing the back button or tapping outside the dialog on Android.
 
 #### Scenario: iOS
 
-- **WHEN** iOS 上在 Members 點「Blake」
-- **THEN** 跳出標題「Blake」、內容是這句話的動作表，依序是「Rename」、破壞性的「Remove from Group」和「Cancel」
+- **WHEN** on iOS, "Blake" is tapped on Members
+- **THEN** an action sheet pops up with the title "Blake" and this sentence as its message, with "Rename", a destructive "Remove from Group" and "Cancel", in that order
 
 #### Scenario: Android
 
-- **WHEN** Android 上在 Members 點「Blake」
-- **THEN** 跳出標題「Blake」、內容是這句話的對話框，依序是「Rename」、「Remove from Group」和「Cancel」
+- **WHEN** on Android, "Blake" is tapped on Members
+- **THEN** a dialog pops up with the title "Blake" and this sentence as its message, with "Rename", "Remove from Group" and "Cancel", in that order
 
-#### Scenario: 你的選單
+#### Scenario: your menu
 
-- **WHEN** 名字是「Taylor」，Brisbane 還不是共同帳本，在 Members 點「Taylor (You)」
-- **THEN** 跳出標題「Taylor」、沒有內容的選單，依序是「Rename」和「Cancel」
+- **WHEN** the name is "Taylor", Brisbane is not yet a shared ledger, and "Taylor (You)" is tapped on Members
+- **THEN** a menu pops up with the title "Taylor" and no message, with "Rename" and "Cancel", in that order
 
-#### Scenario: 共同帳本裡你的選單
+#### Scenario: your menu in a shared ledger
 
-- **WHEN** Brisbane 是共同帳本，在 Members 點「Taylor (You)」
-- **THEN** iOS 上跳出標題「Taylor」、沒有內容的動作表，依序是「Rename」、破壞性的「Leave Group」和「Cancel」；Android 上是按鈕「Rename」、「Leave Group」和「Cancel」的對話框
+- **WHEN** Brisbane is a shared ledger, and "Taylor (You)" is tapped on Members
+- **THEN** on iOS, an action sheet pops up with the title "Taylor" and no message, with "Rename", a destructive "Leave Group" and "Cancel", in that order; on Android, it is a dialog with the buttons "Rename", "Leave Group" and "Cancel"
 
-#### Scenario: 有手機的成員的選單
+#### Scenario: the menu of a member with a phone
 
-- **WHEN** Brisbane 是共同帳本，名冊裡有別支手機代表 Casey 的紀錄，在 Members 點 Casey 那一列
-- **THEN** 跳出標題「Casey」、內容是「If removed, their historical payments and shares will be retained.」的選單，依序是「Rename」、「Remove from Group」和「Cancel」
+- **WHEN** Brisbane is a shared ledger, the roster has another phone's entry representing Casey, and Casey's row is tapped on Members
+- **THEN** a menu pops up with the title "Casey" and the message "If removed, their historical payments and shares will be retained.", with "Rename", "Remove from Group" and "Cancel", in that order
 
-#### Scenario: 按 Cancel
+#### Scenario: tapping Cancel
 
-- **WHEN** 在 Blake 的選單按「Cancel」
-- **THEN** 選單關閉，Members 仍列出 Blake，Brisbane 的成員沒有改變
+- **WHEN** "Cancel" is tapped in Blake's menu
+- **THEN** the menu closes, Members still lists Blake, and Brisbane's members have not changed
 
-#### Scenario: Android 上直接關掉
+#### Scenario: dismissing it on Android
 
-- **WHEN** Android 上 Blake 的對話框開著時按返回鍵，或點對話框外面
-- **THEN** 對話框關閉，Members 仍列出 Blake，Brisbane 的成員沒有改變
+- **WHEN** on Android, while Blake's dialog is open, the back button is pressed, or outside the dialog is tapped
+- **THEN** the dialog closes, Members still lists Blake, and Brisbane's members have not changed
 
-### Requirement: GROUPS-26.2 選 Remove from Group 時移出群組
+### Requirement: GROUPS-26.2 Choosing Remove from Group removes the member from the group
 
-WHEN 使用者在沒有別支手機代表的別人的選單選「Remove from Group」，the mobile app SHALL 不再另外確認，直接把他移出群組，存好後 Members 不再列出他，離線也一樣；別支手機代表的成員照 GROUPS-150.1 先確認，再連上線移除。
+WHEN the user chooses "Remove from Group" in the menu of someone else whom no other phone represents, the mobile app SHALL remove them from the group at once, without asking for another confirmation, and once it is saved, Members does not list them anymore, offline too; for a member another phone represents, the removal is first confirmed as GROUPS-150.1 says, and then made online.
 
-#### Scenario: 移除
+#### Scenario: removing
 
-- **WHEN** Brisbane 有 Taylor、Blake 和 Casey，在 Blake 的選單選「Remove from Group」
-- **THEN** 沒有跳出其他提示框；Members 由上而下是「Taylor (You)」、「Casey」和「Add Member」；Brisbane 的成員是 Taylor 和 Casey
+- **WHEN** Brisbane has Taylor, Blake and Casey, and "Remove from Group" is chosen in Blake's menu
+- **THEN** no other alert shows; Members, from top to bottom, is "Taylor (You)", "Casey" and "Add Member"; Brisbane's members are Taylor and Casey
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 移除 Blake 之後重新啟動 app
-- **THEN** Brisbane 的成員仍是 Taylor 和 Casey
+- **WHEN** after Blake is removed, the app is relaunched
+- **THEN** Brisbane's members are still Taylor and Casey
 
-### Requirement: GROUPS-27.2 移除中鎖住 Members
+### Requirement: GROUPS-27.2 Locks Members while removing is in progress
 
-WHILE 有成員在移除中，the mobile app SHALL 停用 Close，讓每一列和「Add Member」都不能按，名稱欄位輸入的字不會改變名稱、按 Return 也不加入成員，也不讓 Members 因為往下滑或按 Android 的返回鍵而關閉，直到存好或存不進去為止。
+WHILE removing a member is in progress, the mobile app SHALL disable Close, make every row and "Add Member" impossible to tap, have the text typed in the name field not change the name and Return not add a member, and not let Members close because it is swiped down or Android's back button is pressed, until it is saved or cannot be saved.
 
-#### Scenario: 移除中
+#### Scenario: while removing is in progress
 
-- **WHEN** 在 Blake 的選單選「Remove from Group」，還沒存好
-- **THEN** Close 停用；點「Casey」或「Taylor (You)」都不跳出選單，按「Add Member」不出現名稱欄位；Members 仍開著；存好後 Blake 不在了，Close 恢復可以按
+- **WHEN** "Remove from Group" is chosen in Blake's menu, and it has not been saved yet
+- **THEN** Close is disabled; tapping "Casey" or "Taylor (You)" pops up no menu, and tapping "Add Member" brings up no name field; Members stays open; once it is saved, Blake is gone, and Close can be tapped again
 
-#### Scenario: 往下滑或按返回鍵
+#### Scenario: swiping down or pressing the back button
 
-- **WHEN** 還沒存好時往下滑 Members，或在 Android 上按返回鍵
-- **THEN** Members 不關閉
+- **WHEN** before it is saved, Members is swiped down, or the back button is pressed on Android
+- **THEN** Members does not close
 
-#### Scenario: 名稱欄位開著時
+#### Scenario: while the name field is open
 
-- **WHEN** 名稱欄位裡有「Dana」時移除 Blake，還沒存好時在名稱欄位按 Return
-- **THEN** 沒有加入 Dana；存好後 Blake 不在了，名稱欄位仍是「Dana」
+- **WHEN** Blake is removed while the name field holds "Dana", and before it is saved, Return is pressed in the name field
+- **THEN** Dana is not added; once it is saved, Blake is gone, and the name field is still "Dana"
 
-#### Scenario: 存不進去之後
+#### Scenario: after it cannot be saved
 
-- **WHEN** 移除存不進去之後
-- **THEN** Close、每一列和「Add Member」都恢復可以按
+- **WHEN** after the removal cannot be saved
+- **THEN** Close, every row and "Add Member" can all be tapped again
 
-### Requirement: GROUPS-28.1 移除存不進去時提示
+### Requirement: GROUPS-28.1 Shows an alert when a removal cannot be saved
 
-IF 移除存不進本機資料，THEN the mobile app SHALL 跳出標題「Unable to Remove Member」、內容「The member could not be removed. Please try again.」的提示框，Members 仍列出這位成員，本機資料維持選 Remove from Group 之前的樣子。
+IF the removal cannot be saved to the local data, THEN the mobile app SHALL show an alert with the title "Unable to Remove Member" and the message "The member could not be removed. Please try again.", Members still lists this member, and the local data stays as it was before Remove from Group was chosen.
 
-#### Scenario: 寫不進去
+#### Scenario: cannot be written
 
-- **WHEN** 資料庫無法寫入時，在 Blake 的選單選「Remove from Group」
-- **THEN** 跳出這個提示框，Members 仍列出 Blake，本機資料和移除之前一樣
+- **WHEN** while the database cannot be written to, "Remove from Group" is chosen in Blake's menu
+- **THEN** this alert shows, Members still lists Blake, and the local data is the same as before the removal
 
-#### Scenario: 寫到一半失敗
+#### Scenario: failing partway
 
-- **WHEN** 移除時的某一筆寫入失敗，在它之前的寫入都成功了，不論是哪一筆
-- **THEN** 跳出這個提示框，本機資料和移除之前一樣
+- **WHEN** one of the writes when removing fails, and the writes before it all succeeded, whichever write it is
+- **THEN** this alert shows, and the local data is the same as before the removal
 
-#### Scenario: 再試一次
+#### Scenario: trying again
 
-- **WHEN** 失敗後資料庫恢復，再選一次「Remove from Group」
-- **THEN** Members 不再列出 Blake
+- **WHEN** after the failure, the database recovers, and "Remove from Group" is chosen once more
+- **THEN** Members does not list Blake anymore
 
-### Requirement: GROUPS-29.2 按 Add Member 時多一列名稱欄位
+### Requirement: GROUPS-29.2 Tapping Add Member adds a row with a name field
 
-WHEN 使用者在未封存群組的 Members 按「Add Member」，the mobile app SHALL 不開新的畫面，把「Add Member」那一列換成名稱欄位，讓它取得焦點並打開鍵盤：名稱欄位的無障礙名稱是「Member name」，開啟時是空的、顯示「Enter member name」；名稱欄位失去焦點時，例如收起鍵盤或點了成員那一列，名稱欄位和裡面的名稱都留著，名稱欄位開著時點成員那一列，第一下就跳出他的選單（GROUPS-25.4）；Members 關閉時，名稱欄位裡還沒加入的名稱不會存下。
+WHEN the user taps "Add Member" on an unarchived group's Members, the mobile app SHALL open no new screen, but replace the "Add Member" row with a name field, give it focus and open the keyboard: the name field's accessibility label is "Member name", and when it opens, it is empty and shows "Enter member name"; when the name field loses focus, for example when the keyboard is dismissed or a member's row is tapped, the name field and the name in it both stay, and tapping a member's row while the name field is open pops up their menu on the first tap (GROUPS-25.4); when Members closes, a name in the name field that has not been added is not saved.
 
-#### Scenario: 按 Add Member
+#### Scenario: tapping Add Member
 
-- **WHEN** 在 Brisbane 的 Members 按「Add Member」
-- **THEN** 沒有打開新的畫面，最上面仍是 Members；「Add Member」那一列變成空的名稱欄位，顯示「Enter member name」，已經取得焦點
+- **WHEN** "Add Member" is tapped on Brisbane's Members
+- **THEN** no new screen opens, and Members is still on top; the "Add Member" row becomes an empty name field, showing "Enter member name", which already has focus
 
-#### Scenario: 收起鍵盤
+#### Scenario: dismissing the keyboard
 
-- **WHEN** 名稱欄位裡有「Blake」時收起鍵盤
-- **THEN** 名稱欄位仍在最下面，仍是「Blake」
+- **WHEN** the keyboard is dismissed while the name field holds "Blake"
+- **THEN** the name field is still at the bottom, and is still "Blake"
 
-#### Scenario: 點成員那一列
+#### Scenario: tapping a member's row
 
-- **WHEN** 名稱欄位裡有「Dana」、鍵盤開著時點「Blake」
-- **THEN** 第一下就跳出 Blake 的選單；按 Cancel 後名稱欄位仍是「Dana」
+- **WHEN** while the name field holds "Dana" and the keyboard is open, "Blake" is tapped
+- **THEN** Blake's menu pops up on the first tap; after Cancel, the name field is still "Dana"
 
-#### Scenario: 還沒加入就關閉 Members
+#### Scenario: closing Members before adding
 
-- **WHEN** 在名稱欄位輸入「Blake」後按 Members 的「Close」
-- **THEN** Members 關閉，Brisbane 的成員仍只有 Taylor
+- **WHEN** after "Blake" is typed in the name field, Members' "Close" is tapped
+- **THEN** Members closes, and Brisbane's members are still only Taylor
 
-### Requirement: GROUPS-30.2 名稱空白時按 Return 收起名稱欄位
+### Requirement: GROUPS-30.2 Pressing Return while the name is blank closes the name field
 
-WHEN 使用者在 Members 的名稱欄位按 Return，而名稱去掉頭尾空白後是空的，the mobile app SHALL 不新增成員，收起名稱欄位和鍵盤，那一列又是「Add Member」。
+WHEN the user presses Return in Members' name field, and the name is empty once trimmed, the mobile app SHALL add no member, close the name field and the keyboard, and that row is "Add Member" again.
 
-#### Scenario: 空的或只有空白
+#### Scenario: empty or only spaces
 
-- **WHEN** 名稱欄位是空的，或只有「   」，按 Return
-- **THEN** 沒有新增成員；名稱欄位收起，最後一列又是「Add Member」
+- **WHEN** the name field is empty, or only "   ", and Return is pressed
+- **THEN** no member is added; the name field closes, and the last row is "Add Member" again
 
-### Requirement: GROUPS-31.3 按 Return 時加入新的成員
+### Requirement: GROUPS-31.3 Pressing Return adds a new member
 
-WHEN 使用者在 Members 的名稱欄位按 Return，而名稱去掉頭尾空白後不是空的，也和群組的成員、這個群組的前成員都不同名，the mobile app SHALL 以去掉頭尾空白的名稱把一位新的成員加入群組，存好後把他列在成員的最後，名稱欄位清空並保有焦點，仍在最下面，可以接著加下一位；名稱的長度沒有上限，還不是共同帳本的群組，成員的人數也沒有上限。共同帳本的人數見 GROUPS-105.1，名稱寫成的事件太大時見 SYNC-27.2。
+WHEN the user presses Return in Members' name field, and the name is not empty once trimmed, and is not the same name as any of the group's members or any of this group's former members, the mobile app SHALL add a new member to the group with the trimmed name, and once it is saved, list them last among the members, and clear the name field, which keeps focus and stays at the bottom, so the next one can be added straight away; there is no limit on the name's length, and for a group that is not yet a shared ledger, no limit on the number of members either. For the number of people in a shared ledger, see GROUPS-105.1, and for when the event the name is written into is too large, see SYNC-27.2.
 
-#### Scenario: 去掉頭尾空白
+#### Scenario: trimming
 
-- **WHEN** 在 Brisbane 的名稱欄位輸入「 Blake 」，按 Return
-- **THEN** Members 由上而下是「Taylor (You)」、「Blake」和空的名稱欄位，名稱欄位仍有焦點；存下的名稱是「Blake」
+- **WHEN** " Blake " is typed in Brisbane's name field, and Return is pressed
+- **THEN** Members, from top to bottom, is "Taylor (You)", "Blake" and an empty name field, which still has focus; the saved name is "Blake"
 
-#### Scenario: 接著加下一位
+#### Scenario: adding the next one straight away
 
-- **WHEN** 再輸入「Casey」，按 Return
-- **THEN** 依序是「Taylor (You)」、「Blake」、「Casey」和空的名稱欄位
+- **WHEN** "Casey" is typed next, and Return is pressed
+- **THEN** in order are "Taylor (You)", "Blake", "Casey" and an empty name field
 
-#### Scenario: 很多成員
+#### Scenario: many members
 
-- **WHEN** 在還不是共同帳本的 Brisbane 一位一位加入 30 位成員
-- **THEN** Brisbane 有 31 位成員，依加入的先後排列
+- **WHEN** 30 members are added one by one to Brisbane, which is not yet a shared ledger
+- **THEN** Brisbane has 31 members, in the order they were added
 
-#### Scenario: 很長的名稱
+#### Scenario: a very long name
 
-- **WHEN** 輸入 300 個「a」，按 Return
-- **THEN** 存下的名稱是 300 個「a」
+- **WHEN** 300 "a" are typed, and Return is pressed
+- **THEN** the saved name is 300 "a"
 
-#### Scenario: 儲存中切到別的分頁
+#### Scenario: switching to another tab while saving is in progress
 
-- **WHEN** Android 上在名稱欄位輸入「Blake」按 Return，還沒存好時點 Settings 分頁
-- **THEN** 存好後回到 Groups 分頁，Members 列出 Blake
+- **WHEN** on Android, "Blake" is typed in the name field and Return is pressed, and before it is saved the Settings tab is tapped
+- **THEN** once it is saved, back on the Groups tab, Members lists Blake
 
-### Requirement: GROUPS-32.1 加入的成員的 ID
+### Requirement: GROUPS-32.1 The IDs of an added member
 
-WHEN 一位新的成員從 Members 加入群組，the mobile app SHALL 給他一個新的成員 ID，不給他使用者 ID；成員 ID 是小寫的第 4 版 UUID，和本機資料裡其他任何 ID 都不同。
+WHEN a new member is added to a group from Members, the mobile app SHALL give them a new member ID, and no user ID; the member ID is a lowercase version 4 UUID, different from every other ID in the local data.
 
-#### Scenario: 加入 Blake
+#### Scenario: adding Blake
 
-- **WHEN** 在 Brisbane 加入「Blake」
-- **THEN** Blake 沒有使用者 ID；他的成員 ID 是小寫的第 4 版 UUID，和 Brisbane 的群組 ID、你的成員 ID、你的使用者 ID、個人空間 ID 和個人 participant ID 都不同
+- **WHEN** "Blake" is added to Brisbane
+- **THEN** Blake has no user ID; their member ID is a lowercase version 4 UUID, different from Brisbane's group ID, your member ID, your user ID, personal space ID and personal participant ID
 
-#### Scenario: 兩個群組都有 Blake
+#### Scenario: two groups both have Blake
 
-- **WHEN** 在 Brisbane 和 Tokyo 都加入「Blake」
-- **THEN** 兩位 Blake 的成員 ID 不同
+- **WHEN** "Blake" is added to both Brisbane and Tokyo
+- **THEN** the member IDs of the two Blakes are different
 
-### Requirement: GROUPS-33.2 和群組的成員同名時在欄位下方提示
+### Requirement: GROUPS-33.2 The same name as a member of the group is pointed out under the field
 
-IF 使用者在 Members 的名稱欄位按 Return 時，名稱和群組的某位成員同名，或在 Rename Member 按 Save 或 Return 時，名稱和群組的另一位成員同名，THEN the mobile app SHALL 不儲存、不收起名稱欄位也不關閉 Rename Member、不跳出提示框，保留輸入，在名稱欄位下方顯示「A member with this name already exists.」並讓螢幕閱讀器念出來，直到名稱被修改；你也算群組的成員。
+IF, when the user presses Return in Members' name field, the name is the same name as one of the group's members, or, when the user taps Save or presses Return in Rename Member, the name is the same name as another member of the group, THEN the mobile app SHALL not save, not close the name field nor Rename Member, and show no alert, but keep what was typed, show "A member with this name already exists." under the name field and have the screen reader read it out, until the name is changed; you count as a member of the group too.
 
-#### Scenario: 和別人同名
+#### Scenario: the same name as someone else
 
-- **WHEN** Brisbane 有 Taylor 和 Blake，在名稱欄位輸入「 blake 」，按 Return
-- **THEN** 名稱欄位仍是「 blake 」，下方顯示這句話，螢幕閱讀器念出來，沒有提示框；Brisbane 仍只有 Taylor 和 Blake
+- **WHEN** Brisbane has Taylor and Blake, " blake " is typed in the name field, and Return is pressed
+- **THEN** the name field is still " blake ", this sentence shows below it, the screen reader reads it out, and there is no alert; Brisbane still has only Taylor and Blake
 
-#### Scenario: 你的名字
+#### Scenario: your name
 
-- **WHEN** 你的名字是「Taylor」，在名稱欄位輸入「TAYLOR」，按 Return
-- **THEN** 名稱欄位下方顯示這句話，沒有新增成員
+- **WHEN** your name is "Taylor", "TAYLOR" is typed in the name field, and Return is pressed
+- **THEN** this sentence shows under the name field, and no member is added
 
-#### Scenario: 改成別人的名稱
+#### Scenario: changing to someone else's name
 
-- **WHEN** Brisbane 有 Taylor、Blake 和 Casey，在 Casey 的 Rename Member 把名稱改成「 blake 」，按 Save 或 Return
-- **THEN** Rename Member 仍開著，名稱欄位下方顯示這句話；Casey 的名稱沒有改變
+- **WHEN** Brisbane has Taylor, Blake and Casey, and on Casey's Rename Member the name is changed to " blake ", and Save is tapped or Return is pressed
+- **THEN** Rename Member stays open, and this sentence shows under the name field; Casey's name has not changed
 
-#### Scenario: 修改名稱
+#### Scenario: changing the name
 
-- **WHEN** 出現這句話之後，把名稱改成「Blake K.」
-- **THEN** 這句話消失
+- **WHEN** after this sentence appears, the name is changed to "Blake K."
+- **THEN** this sentence goes away
 
-#### Scenario: 同時和成員、前成員同名
+#### Scenario: the same name as a member and a former member at once
 
-- **WHEN** 移除 Blake 之後，把 Casey 改名為「Blake」，再在名稱欄位輸入「blake」，按 Return
-- **THEN** 名稱欄位下方顯示這句話，沒有問要不要加回來
+- **WHEN** after Blake is removed, Casey is renamed "Blake", and then "blake" is typed in the name field, and Return is pressed
+- **THEN** this sentence shows under the name field, and the app does not ask whether to add them back
 
-### Requirement: GROUPS-34.4 和前成員同名時問要不要加回來
+### Requirement: GROUPS-34.4 Asks whether to add a former member back when the name is the same as theirs
 
-IF 使用者在 Members 的名稱欄位按 Return 時，名稱不和群組的任何成員同名，但和這個群組的前成員同名，THEN the mobile app SHALL 先不儲存，跳出標題「Add <前成員的名稱> Back?」、內容「<前成員的名稱> was in this group before. Adding them back reconnects their past payments and shares.」的提示框，選項是「Cancel」和「Add Back」，同名的前成員不只一位時問的是最近被移出的那一位：按 Add Back 時讓他回到群組，沿用他原本的成員 ID 和名稱，存好後把他列在成員的最後，名稱欄位清空並保有焦點，他是共同帳本的第 20 位成員時名稱欄位就收起（GROUPS-105.1）；按 Cancel 時名稱欄位保留輸入，Android 上按返回鍵或點提示框外面也一樣。
+IF, when the user presses Return in Members' name field, the name is not the same name as any of the group's members, but is the same name as a former member of this group, THEN the mobile app SHALL not save yet, and show an alert with the title "Add <former member's name> Back?", the message "<former member's name> was in this group before. Adding them back reconnects their past payments and shares." and the options "Cancel" and "Add Back", asking about the one removed most recently when more than one former member has the same name: when Add Back is tapped, it brings them back to the group, with their original member ID and name, and once it is saved, lists them last among the members and clears the name field, which keeps focus, and when they are the shared ledger's 20th member, the name field closes (GROUPS-105.1); when Cancel is tapped, the name field keeps what was typed, and so it does when the back button is pressed or outside the alert is tapped on Android.
 
-#### Scenario: 加回來
+#### Scenario: adding back
 
-- **WHEN** Brisbane 有 Taylor、Blake 和 Casey，移除 Blake 之後，在名稱欄位輸入「blake」，按 Return，再按「Add Back」
-- **THEN** 先跳出標題「Add Blake Back?」、內容「Blake was in this group before. Adding them back reconnects their past payments and shares.」的提示框；按 Add Back 後 Members 由上而下是「Taylor (You)」、「Casey」、「Blake」和空的名稱欄位；Blake 的成員 ID 和移除之前一樣，名稱是「Blake」
+- **WHEN** Brisbane has Taylor, Blake and Casey, and after Blake is removed, "blake" is typed in the name field, Return is pressed, and then "Add Back" is tapped
+- **THEN** first an alert shows with the title "Add Blake Back?" and the message "Blake was in this group before. Adding them back reconnects their past payments and shares."; after Add Back, Members, from top to bottom, is "Taylor (You)", "Casey", "Blake" and an empty name field; Blake's member ID is the same as before the removal, and the name is "Blake"
 
-#### Scenario: 按 Cancel
+#### Scenario: tapping Cancel
 
-- **WHEN** 在這個提示框按「Cancel」
-- **THEN** 名稱欄位仍是「blake」而且可以編輯；Brisbane 的成員是 Taylor 和 Casey
+- **WHEN** "Cancel" is tapped in this alert
+- **THEN** the name field is still "blake" and can be edited; Brisbane's members are Taylor and Casey
 
-#### Scenario: Android 上直接關掉
+#### Scenario: dismissing it on Android
 
-- **WHEN** Android 上這個提示框開著時按返回鍵，或點提示框外面
-- **THEN** 提示框關閉，名稱欄位仍是「blake」；Brisbane 的成員是 Taylor 和 Casey
+- **WHEN** on Android, while this alert is open, the back button is pressed, or outside the alert is tapped
+- **THEN** the alert closes, and the name field is still "blake"; Brisbane's members are Taylor and Casey
 
-#### Scenario: 同名的前成員不只一位
+#### Scenario: more than one former member with the same name
 
-- **WHEN** 移除 Blake 之後，把 Casey 改名為「BLAKE」再移除他，然後在名稱欄位輸入「blake」，按 Return，再按「Add Back」
-- **THEN** 提示框的標題是「Add BLAKE Back?」；回到 Brisbane 的是原本的 Casey，成員 ID 和移除之前一樣，名稱是「BLAKE」；原本的 Blake 仍是前成員
+- **WHEN** after Blake is removed, Casey is renamed "BLAKE" and then removed, and then "blake" is typed in the name field, Return is pressed, and then "Add Back" is tapped
+- **THEN** the alert's title is "Add BLAKE Back?"; the one who comes back to Brisbane is the original Casey, with the same member ID as before the removal and the name "BLAKE"; the original Blake is still a former member
 
-#### Scenario: 最後被移除的人比較早加入
+#### Scenario: the one removed last joined earlier
 
-- **WHEN** Brisbane 依序加入 Blake 和 Casey，移除 Casey 之後，把 Blake 改名為「casey」再移除他，然後在名稱欄位輸入「Casey」，按 Return，再按「Add Back」
-- **THEN** 提示框的標題是「Add casey Back?」；回到 Brisbane 的是原本的 Blake，成員 ID 和移除之前一樣，名稱是「casey」；原本的 Casey 仍是前成員
+- **WHEN** Blake and Casey are added to Brisbane in that order, and after Casey is removed, Blake is renamed "casey" and then removed, and then "Casey" is typed in the name field, Return is pressed, and then "Add Back" is tapped
+- **THEN** the alert's title is "Add casey Back?"; the one who comes back to Brisbane is the original Blake, with the same member ID as before the removal and the name "casey"; the original Casey is still a former member
 
-#### Scenario: 重新啟動之後
+#### Scenario: after a relaunch
 
-- **WHEN** 移除 Blake、重新啟動 app 之後，在名稱欄位輸入「Blake」，按 Return，再按「Add Back」
-- **THEN** Blake 回到 Brisbane，成員 ID 和移除之前一樣
+- **WHEN** after Blake is removed and the app is relaunched, "Blake" is typed in the name field, Return is pressed, and then "Add Back" is tapped
+- **THEN** Blake comes back to Brisbane, with the same member ID as before the removal
 
-#### Scenario: 別的群組的前成員
+#### Scenario: another group's former member
 
-- **WHEN** 在 Tokyo 移除「Blake」之後，在 Brisbane 的名稱欄位輸入「Blake」，按 Return
-- **THEN** 沒有問要不要加回來，Brisbane 加入一位新的 Blake，成員 ID 和 Tokyo 的 Blake 不同
+- **WHEN** after "Blake" is removed in Tokyo, "Blake" is typed in Brisbane's name field, and Return is pressed
+- **THEN** the app does not ask whether to add them back, and a new Blake is added to Brisbane, with a member ID different from Tokyo's Blake
 
-### Requirement: GROUPS-35.2 新增存不進去時提示
+### Requirement: GROUPS-35.2 Shows an alert when adding cannot be saved
 
-IF 新的成員，或按 Add Back 時加回來的前成員，存不進本機資料，THEN the mobile app SHALL 跳出標題「Unable to Add Member」、內容「The member could not be saved. Please try again.」的提示框，名稱欄位保留輸入，本機資料維持按下之前的樣子。
+IF a new member, or a former member added back when Add Back is tapped, cannot be saved to the local data, THEN the mobile app SHALL show an alert with the title "Unable to Add Member" and the message "The member could not be saved. Please try again.", the name field keeps what was typed, and the local data stays as it was before the tap or press.
 
-#### Scenario: 寫不進去
+#### Scenario: cannot be written
 
-- **WHEN** 資料庫無法寫入時，在名稱欄位輸入「Blake」按 Return
-- **THEN** 跳出這個提示框，名稱欄位仍是「Blake」而且可以編輯；本機資料和按 Return 之前一樣
+- **WHEN** while the database cannot be written to, "Blake" is typed in the name field and Return is pressed
+- **THEN** this alert shows, and the name field is still "Blake" and can be edited; the local data is the same as before Return was pressed
 
-#### Scenario: 寫到一半失敗
+#### Scenario: failing partway
 
-- **WHEN** 加入時的某一筆寫入失敗，在它之前的寫入都成功了，不論是哪一筆
-- **THEN** 跳出這個提示框，本機資料和按 Return 之前一樣
+- **WHEN** one of the writes when adding fails, and the writes before it all succeeded, whichever write it is
+- **THEN** this alert shows, and the local data is the same as before Return was pressed
 
-#### Scenario: 加回來時寫不進去
+#### Scenario: cannot be written when adding back
 
-- **WHEN** 資料庫無法寫入時，在「Add Blake Back?」按「Add Back」
-- **THEN** 跳出這個提示框，名稱欄位仍是「Blake」，Blake 仍是前成員
+- **WHEN** while the database cannot be written to, "Add Back" is tapped in "Add Blake Back?"
+- **THEN** this alert shows, the name field is still "Blake", and Blake is still a former member
 
-#### Scenario: 再試一次
+#### Scenario: trying again
 
-- **WHEN** 失敗後資料庫恢復，再按一次 Return
-- **THEN** Brisbane 只多了一位 Blake
+- **WHEN** after the failure, the database recovers, and Return is pressed once more
+- **THEN** Brisbane has only one Blake more
 
-### Requirement: GROUPS-36.1 開啟 Rename Member
+### Requirement: GROUPS-36.1 Opening Rename Member
 
-WHEN 使用者在成員的選單選「Rename」，the mobile app SHALL 開啟從畫面底部升起、蓋在 Members 上的 Rename Member，標題是「Rename Member」，標題列有取消「Cancel」和確認「Save」（SHELL-47.2、SHELL-48.3），內容只有名稱欄位：名稱欄位的無障礙名稱是「Member name」，開啟時是這位成員現在的名稱，並取得焦點，清空時顯示「Enter member name」。
+WHEN the user chooses "Rename" in a member's menu, the mobile app SHALL open Rename Member, which rises from the bottom of the screen and covers Members, with the title "Rename Member", the cancel "Cancel" and the confirm "Save" in the header (SHELL-47.2, SHELL-48.3), and only the name field as its content: the name field's accessibility label is "Member name", and when Rename Member opens, it holds this member's current name and has focus, and when cleared, it shows "Enter member name".
 
-#### Scenario: 開啟
+#### Scenario: opening
 
-- **WHEN** 在 Members 點「Blake」，選「Rename」
-- **THEN** Rename Member 從底部升起，蓋在 Members 上，標題是「Rename Member」，標題列的取消是「Cancel」、確認是「Save」；名稱欄位是「Blake」，已經取得焦點
+- **WHEN** "Blake" is tapped on Members, and "Rename" is chosen
+- **THEN** Rename Member rises from the bottom and covers Members, with the title "Rename Member", and in the header the cancel is "Cancel" and the confirm is "Save"; the name field is "Blake" and already has focus
 
-#### Scenario: 你的名稱
+#### Scenario: your name
 
-- **WHEN** 名字是「Taylor」，在 Members 點「Taylor (You)」，選「Rename」
-- **THEN** Rename Member 的名稱欄位是「Taylor」
+- **WHEN** the name is "Taylor", "Taylor (You)" is tapped on Members, and "Rename" is chosen
+- **THEN** Rename Member's name field is "Taylor"
 
-#### Scenario: 清空名稱
+#### Scenario: clearing the name
 
-- **WHEN** 在 Blake 的 Rename Member 清空名稱
-- **THEN** 名稱欄位顯示「Enter member name」
+- **WHEN** the name is cleared on Blake's Rename Member
+- **THEN** the name field shows "Enter member name"
 
-### Requirement: GROUPS-37.1 名稱沒有改變或空白時停用 Save
+### Requirement: GROUPS-37.1 Disables Save while the name is unchanged or blank
 
-WHILE Rename Member 或 Rename Group 的名稱去掉頭尾空白後是空的，或和打開表單時的名稱完全相同，the mobile app SHALL 停用 Save（SHELL-49.1），在名稱欄位按 Return 也不儲存。
+WHILE the name in Rename Member or Rename Group is empty once trimmed, or exactly the same as the name when the form opened, the mobile app SHALL disable Save (SHELL-49.1), and not save when Return is pressed in the name field either.
 
-#### Scenario: 剛開啟
+#### Scenario: just opened
 
-- **WHEN** 開啟 Blake 的 Rename Member，或 Brisbane 的 Rename Group
-- **THEN** Save 停用
+- **WHEN** Blake's Rename Member, or Brisbane's Rename Group, is opened
+- **THEN** Save is disabled
 
-#### Scenario: 只多了空白
+#### Scenario: only spaces added
 
-- **WHEN** 在 Blake 的 Rename Member 把名稱改成「 Blake 」，或清空成「   」
-- **THEN** Save 停用，按 Return 不儲存
+- **WHEN** on Blake's Rename Member, the name is changed to " Blake ", or cleared to "   "
+- **THEN** Save is disabled, and pressing Return does not save
 
-#### Scenario: 只改了大小寫
+#### Scenario: only the case changed
 
-- **WHEN** 在 Blake 的 Rename Member 把名稱改成「BLAKE」
-- **THEN** Save 可以按
+- **WHEN** on Blake's Rename Member, the name is changed to "BLAKE"
+- **THEN** Save can be tapped
 
-### Requirement: GROUPS-38.1 按 Save 或 Return 時存下成員的新名稱
+### Requirement: GROUPS-38.1 Saves a member's new name when Save is tapped or Return is pressed
 
-WHEN 使用者在 Rename Member 按 Save 或在名稱欄位按 Return，而 Save 沒有停用，名稱也不和群組的另一位成員同名，the mobile app SHALL 把這位成員的名稱改成去掉頭尾空白的名稱，成員 ID 和他在 Members 的位置都不變，存好後關閉 Rename Member，回到 Members。
+WHEN the user taps Save in Rename Member or presses Return in the name field, and Save is not disabled, and the name is not the same name as another member of the group, the mobile app SHALL change this member's name to the trimmed name, with their member ID and their place on Members unchanged, and once it is saved, close Rename Member and go back to Members.
 
-#### Scenario: 改正打錯的名稱
+#### Scenario: correcting a mistyped name
 
-- **WHEN** Brisbane 有 Taylor、Blak 和 Casey，在 Blak 的 Rename Member 輸入「 Blake 」，按 Save
-- **THEN** Rename Member 關閉，Members 由上而下是「Taylor (You)」、「Blake」、「Casey」和「Add Member」；他的成員 ID 沒有改變，存下的名稱是「Blake」
+- **WHEN** Brisbane has Taylor, Blak and Casey, " Blake " is typed on Blak's Rename Member, and Save is tapped
+- **THEN** Rename Member closes, and Members, from top to bottom, is "Taylor (You)", "Blake", "Casey" and "Add Member"; their member ID has not changed, and the saved name is "Blake"
 
-#### Scenario: 按 Return
+#### Scenario: pressing Return
 
-- **WHEN** 在 Casey 的 Rename Member 輸入「Casey Lee」，在名稱欄位按 Return
-- **THEN** Rename Member 關閉，Casey 那一列是「Casey Lee」
+- **WHEN** "Casey Lee" is typed on Casey's Rename Member, and Return is pressed in the name field
+- **THEN** Rename Member closes, and Casey's row is "Casey Lee"
 
-#### Scenario: 和前成員同名
+#### Scenario: the same name as a former member
 
-- **WHEN** 移除 Blake 之後，在 Casey 的 Rename Member 輸入「Blake」，按 Save
-- **THEN** Casey 的名稱改成「Blake」
+- **WHEN** after Blake is removed, "Blake" is typed on Casey's Rename Member, and Save is tapped
+- **THEN** Casey's name is changed to "Blake"
 
-#### Scenario: 改你的名稱
+#### Scenario: changing your name
 
-- **WHEN** 名字是「Taylor」，在你的 Rename Member 輸入「Sam」，按 Save
-- **THEN** Rename Member 關閉，Members 由上而下是「Sam (You)」和「Add Member」；你在 Brisbane 的成員 ID 和使用者 ID 都沒有改變
+- **WHEN** the name is "Taylor", "Sam" is typed on your Rename Member, and Save is tapped
+- **THEN** Rename Member closes, and Members, from top to bottom, is "Sam (You)" and "Add Member"; your member ID and user ID in Brisbane have not changed
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 把 Blak 改名為「Blake」之後重新啟動 app
-- **THEN** 他的名稱仍是「Blake」
+- **WHEN** after Blak is renamed "Blake", the app is relaunched
+- **THEN** their name is still "Blake"
 
-#### Scenario: 儲存中切到別的分頁
+#### Scenario: switching to another tab while saving is in progress
 
-- **WHEN** Android 上在 Blak 的 Rename Member 輸入「Blake」按 Save，還沒存好時點 Settings 分頁
-- **THEN** 存好後回到 Groups 分頁，Rename Member 已經關閉，Members 列出 Blake
+- **WHEN** on Android, "Blake" is typed on Blak's Rename Member and Save is tapped, and before it is saved the Settings tab is tapped
+- **THEN** once it is saved, back on the Groups tab, Rename Member has closed, and Members lists Blake
 
-### Requirement: GROUPS-39.1 成員的新名稱存不進去時提示
+### Requirement: GROUPS-39.1 Shows an alert when a member's new name cannot be saved
 
-IF 成員的新名稱存不進本機資料，THEN the mobile app SHALL 跳出標題「Unable to Rename Member」、內容「The member could not be saved. Please try again.」的提示框，Rename Member 保持開啟並保留輸入，本機資料維持按下之前的樣子。
+IF a member's new name cannot be saved to the local data, THEN the mobile app SHALL show an alert with the title "Unable to Rename Member" and the message "The member could not be saved. Please try again.", keep Rename Member open with what was typed, and leave the local data as it was before the tap or press.
 
-#### Scenario: 寫不進去
+#### Scenario: cannot be written
 
-- **WHEN** 資料庫無法寫入時，在 Blak 的 Rename Member 輸入「Blake」按 Save
-- **THEN** 跳出這個提示框，Rename Member 仍開著，名稱欄位是「Blake」，Save 可以再按；本機資料和按 Save 之前一樣，他的名稱仍是「Blak」
+- **WHEN** while the database cannot be written to, "Blake" is typed on Blak's Rename Member and Save is tapped
+- **THEN** this alert shows, Rename Member stays open, the name field is "Blake", and Save can be tapped again; the local data is the same as before Save was tapped, and their name is still "Blak"
 
-#### Scenario: 寫到一半失敗
+#### Scenario: failing partway
 
-- **WHEN** 改名時的某一筆寫入失敗，在它之前的寫入都成功了，不論是哪一筆
-- **THEN** 跳出這個提示框，本機資料和按 Save 之前一樣
+- **WHEN** one of the writes when renaming fails, and the writes before it all succeeded, whichever write it is
+- **THEN** this alert shows, and the local data is the same as before Save was tapped
 
-#### Scenario: 再試一次
+#### Scenario: trying again
 
-- **WHEN** 失敗後資料庫恢復，再按一次 Save
-- **THEN** Rename Member 關閉，他的名稱是「Blake」
+- **WHEN** after the failure, the database recovers, and Save is tapped once more
+- **THEN** Rename Member closes, and their name is "Blake"
 
-### Requirement: GROUPS-40.3 長按標題或在 Group actions 選 Rename Group 時開啟 Rename Group
+### Requirement: GROUPS-40.3 Long-pressing the title or choosing Rename Group in Group actions opens Rename Group
 
-WHEN 使用者在未封存群組的畫面長按大標題（GROUPS-100.1），或在 Group actions 選「Rename Group」，the mobile app SHALL 開啟從畫面底部升起、蓋在群組的畫面上的 Rename Group，標題是「Rename Group」，標題列有取消「Cancel」和確認「Save」（SHELL-47.2、SHELL-48.3），內容由上而下是區塊標題「GROUP DETAILS」、區塊裡唯一的一列「Name」和它的名稱欄位；名稱欄位的無障礙名稱是「Group name」，開啟時是群組現在的名稱，並取得焦點，清空時顯示「Group name」；封存的群組長按大標題沒有作用。
+WHEN the user long-presses the large title on an unarchived group's screen (GROUPS-100.1), or chooses "Rename Group" in Group actions, the mobile app SHALL open Rename Group, which rises from the bottom of the screen and covers the group's screen, with the title "Rename Group", the cancel "Cancel" and the confirm "Save" in the header (SHELL-47.2, SHELL-48.3), and as its content, from top to bottom, the section heading "GROUP DETAILS", the one row "Name" in the section with its name field; the name field's accessibility label is "Group name", and when Rename Group opens, it holds the group's current name and has focus, and when cleared, it shows "Group name"; on an archived group, long-pressing the large title does nothing.
 
-#### Scenario: 長按標題
+#### Scenario: long-pressing the title
 
-- **WHEN** 在 Brisbane 的畫面長按大標題「Brisbane」
-- **THEN** Rename Group 從底部升起，蓋在 Brisbane 的畫面上，名稱欄位是「Brisbane」，已經取得焦點
+- **WHEN** the large title "Brisbane" is long-pressed on Brisbane's screen
+- **THEN** Rename Group rises from the bottom and covers Brisbane's screen, and the name field is "Brisbane" and already has focus
 
-#### Scenario: 從 Group actions 開啟
+#### Scenario: opening from Group actions
 
-- **WHEN** 在 Brisbane 的畫面選 Group actions 的「Rename Group」
-- **THEN** Rename Group 從底部升起，蓋在 Brisbane 的畫面上，標題是「Rename Group」，標題列的取消是「Cancel」、確認是「Save」；由上而下是「GROUP DETAILS」、「Name」和名稱欄位，名稱欄位是「Brisbane」，已經取得焦點
+- **WHEN** "Rename Group" is chosen in Group actions on Brisbane's screen
+- **THEN** Rename Group rises from the bottom and covers Brisbane's screen, with the title "Rename Group", and in the header the cancel is "Cancel" and the confirm is "Save"; from top to bottom are "GROUP DETAILS", "Name" and the name field, and the name field is "Brisbane" and already has focus
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** 封存 Brisbane 之後打開它的畫面，長按大標題
-- **THEN** 沒有打開 Rename Group
+- **WHEN** after Brisbane is archived, its screen is opened, and the large title is long-pressed
+- **THEN** Rename Group does not open
 
-#### Scenario: 清空名稱
+#### Scenario: clearing the name
 
-- **WHEN** 在 Brisbane 的 Rename Group 清空名稱
-- **THEN** 名稱欄位顯示「Group name」
+- **WHEN** the name is cleared on Brisbane's Rename Group
+- **THEN** the name field shows "Group name"
 
-### Requirement: GROUPS-41.1 按 Save 或 Return 時存下群組的新名稱
+### Requirement: GROUPS-41.1 Saves a group's new name when Save is tapped or Return is pressed
 
-WHEN 使用者在 Rename Group 按 Save 或在名稱欄位按 Return，而 Save 沒有停用，the mobile app SHALL 把群組的名稱改成去掉頭尾空白的名稱，群組 ID、成員和群組在 Groups 根畫面的位置都不變，存好後關閉 Rename Group，回到群組的畫面，畫面的大標題和 Groups 根畫面上這個群組的卡片都改用新的名稱。
+WHEN the user taps Save in Rename Group or presses Return in the name field, and Save is not disabled, the mobile app SHALL change the group's name to the trimmed name, with the group ID, the members and the group's place on the Groups root screen unchanged, and once it is saved, close Rename Group and go back to the group's screen, and the screen's large title and this group's card on the Groups root screen both use the new name.
 
-#### Scenario: 改名
+#### Scenario: renaming
 
-- **WHEN** 有 Trip 和 Paris，在 Trip 的 Rename Group 輸入「 Tokyo 2026 」，按 Save
-- **THEN** Rename Group 關閉，群組的畫面的大標題是「Tokyo 2026」；返回 Groups 根畫面，由上而下是「Open Tokyo 2026」和「Open Paris」；群組 ID 和成員都沒有改變，存下的名稱是「Tokyo 2026」
+- **WHEN** there are Trip and Paris, " Tokyo 2026 " is typed on Trip's Rename Group, and Save is tapped
+- **THEN** Rename Group closes, and the large title of the group's screen is "Tokyo 2026"; back on the Groups root screen, from top to bottom are "Open Tokyo 2026" and "Open Paris"; the group ID and the members have not changed, and the saved name is "Tokyo 2026"
 
-#### Scenario: 按 Return
+#### Scenario: pressing Return
 
-- **WHEN** 在 Rename Group 輸入「Kyoto」，在名稱欄位按 Return
-- **THEN** Rename Group 關閉，群組的畫面的大標題是「Kyoto」
+- **WHEN** "Kyoto" is typed on Rename Group, and Return is pressed in the name field
+- **THEN** Rename Group closes, and the large title of the group's screen is "Kyoto"
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 把 Trip 改名為「Tokyo 2026」之後重新啟動 app
-- **THEN** Groups 根畫面有「Open Tokyo 2026」，沒有 Trip
+- **WHEN** after Trip is renamed "Tokyo 2026", the app is relaunched
+- **THEN** the Groups root screen has "Open Tokyo 2026", and no Trip
 
-#### Scenario: 儲存中切到別的分頁
+#### Scenario: switching to another tab while saving is in progress
 
-- **WHEN** Android 上在 Trip 的 Rename Group 輸入「Tokyo」按 Save，還沒存好時點 Settings 分頁
-- **THEN** 存好後回到 Groups 分頁，Rename Group 已經關閉，群組的畫面的大標題是「Tokyo」
+- **WHEN** on Android, "Tokyo" is typed on Trip's Rename Group and Save is tapped, and before it is saved the Settings tab is tapped
+- **THEN** once it is saved, back on the Groups tab, Rename Group has closed, and the large title of the group's screen is "Tokyo"
 
-### Requirement: GROUPS-42.1 群組的新名稱存不進去時提示
+### Requirement: GROUPS-42.1 Shows an alert when a group's new name cannot be saved
 
-IF 群組的新名稱存不進本機資料，THEN the mobile app SHALL 跳出標題「Unable to Rename Group」、內容「Your group could not be saved. Please try again.」的提示框，Rename Group 保持開啟並保留輸入，本機資料維持按下之前的樣子。
+IF a group's new name cannot be saved to the local data, THEN the mobile app SHALL show an alert with the title "Unable to Rename Group" and the message "Your group could not be saved. Please try again.", keep Rename Group open with what was typed, and leave the local data as it was before the tap or press.
 
-#### Scenario: 寫不進去
+#### Scenario: cannot be written
 
-- **WHEN** 資料庫無法寫入時，在 Trip 的 Rename Group 輸入「Tokyo」按 Save
-- **THEN** 跳出這個提示框，Rename Group 仍開著，名稱欄位是「Tokyo」，Save 可以再按；本機資料和按 Save 之前一樣，群組的名稱仍是「Trip」
+- **WHEN** while the database cannot be written to, "Tokyo" is typed on Trip's Rename Group and Save is tapped
+- **THEN** this alert shows, Rename Group stays open, the name field is "Tokyo", and Save can be tapped again; the local data is the same as before Save was tapped, and the group's name is still "Trip"
 
-#### Scenario: 寫到一半失敗
+#### Scenario: failing partway
 
-- **WHEN** 改名時的某一筆寫入失敗，在它之前的寫入都成功了，不論是哪一筆
-- **THEN** 跳出這個提示框，本機資料和按 Save 之前一樣
+- **WHEN** one of the writes when renaming fails, and the writes before it all succeeded, whichever write it is
+- **THEN** this alert shows, and the local data is the same as before Save was tapped
 
-#### Scenario: 再試一次
+#### Scenario: trying again
 
-- **WHEN** 失敗後資料庫恢復，再按一次 Save
-- **THEN** Rename Group 關閉，群組的名稱是「Tokyo」
+- **WHEN** after the failure, the database recovers, and Save is tapped once more
+- **THEN** Rename Group closes, and the group's name is "Tokyo"
 
-### Requirement: GROUPS-43.2 按 Cancel、往下滑或按返回鍵時不儲存
+### Requirement: GROUPS-43.2 Does not save when Cancel is tapped, the form is swiped down or the back button is pressed
 
-WHEN 沒有在儲存中，而使用者在名稱表單按 Cancel、把它往下滑或按 Android 的返回鍵，the mobile app SHALL 關閉這個表單，不儲存：從 Rename Member 回到 Members，從 Rename Group 回到群組的畫面。
+WHEN saving is not in progress, and the user taps Cancel in a name form, swipes it down or presses Android's back button, the mobile app SHALL close this form without saving: from Rename Member back to Members, and from Rename Group back to the group's screen.
 
 #### Scenario: Rename Member
 
-- **WHEN** 在 Blake 的 Rename Member 輸入「Blake K.」後按 Cancel
-- **THEN** Rename Member 關閉，Members 仍是「Blake」
+- **WHEN** after "Blake K." is typed on Blake's Rename Member, Cancel is tapped
+- **THEN** Rename Member closes, and Members is still "Blake"
 
 #### Scenario: Rename Group
 
-- **WHEN** 在 Trip 的 Rename Group 輸入「Tokyo」後按 Cancel
-- **THEN** Rename Group 關閉，群組的畫面的大標題仍是「Trip」
+- **WHEN** after "Tokyo" is typed on Trip's Rename Group, Cancel is tapped
+- **THEN** Rename Group closes, and the large title of the group's screen is still "Trip"
 
-#### Scenario: 往下滑或按返回鍵
+#### Scenario: swiping down or pressing the back button
 
-- **WHEN** 在 iOS 上把名稱表單往下滑，或在 Android 上按返回鍵
-- **THEN** 表單關閉，沒有儲存
+- **WHEN** on iOS, a name form is swiped down, or on Android, the back button is pressed
+- **THEN** the form closes, and nothing is saved
 
-### Requirement: GROUPS-44.2 儲存中鎖住名稱表單和名稱欄位
+### Requirement: GROUPS-44.2 Locks the name forms and the name field while saving is in progress
 
-WHILE 名稱表單或 Members 的名稱欄位在儲存中，the mobile app SHALL 不讓名稱被修改，再按確認或 Return 也不再儲存一次、不再提示；名稱表單另外讓名稱欄位不能編輯，停用它的 Cancel 和確認，也不因為往下滑或按 Android 的返回鍵而關閉；Members 的名稱欄位在儲存中時保有焦點和鍵盤，輸入的字不會改變名稱，Members 的 Close 停用，成員列都不能按，Members 也不因為往下滑或按 Android 的返回鍵而關閉；這些都到存好或存不進去為止。
+WHILE a name form or Members' name field is saving, the mobile app SHALL not let the name be changed, and not save again or point anything out again when confirm is tapped or Return is pressed again; a name form also makes the name field not editable, disables its Cancel and confirm, and does not close because it is swiped down or Android's back button is pressed; Members' name field keeps focus and the keyboard while saving, the text typed does not change the name, Members' Close is disabled, no member row can be tapped, and Members does not close because it is swiped down or Android's back button is pressed either; all of these last until it is saved or cannot be saved.
 
-#### Scenario: 新增中
+#### Scenario: while adding
 
-- **WHEN** 在 Members 的名稱欄位輸入「Blake」按 Return，還沒存好
-- **THEN** 名稱欄位仍是「Blake」，鍵盤仍開著，這時輸入的字不會改變名稱；Close 停用，Members 仍開著；存好後多了 Blake，名稱欄位清空，可以輸入下一位，Close 恢復可以按
+- **WHEN** "Blake" is typed in Members' name field and Return is pressed, and it has not been saved yet
+- **THEN** the name field is still "Blake", the keyboard stays open, and text typed now does not change the name; Close is disabled, and Members stays open; once it is saved, Blake has been added, the name field is cleared and the next one can be typed, and Close can be tapped again
 
-#### Scenario: 連按兩次
+#### Scenario: pressing two times in a row
 
-- **WHEN** 在名稱欄位輸入「Blake」後連按兩次 Return，第二次在存好之前
-- **THEN** 只加入一位 Blake，沒有顯示「A member with this name already exists.」
+- **WHEN** after "Blake" is typed in the name field, Return is pressed two times in a row, the second time before it is saved
+- **THEN** only one Blake is added, and "A member with this name already exists." does not show
 
-#### Scenario: 加回來中
+#### Scenario: while adding back
 
-- **WHEN** 在「Add Blake Back?」按「Add Back」，還沒存好
-- **THEN** 輸入的字不會改變名稱欄位的名稱，Close 停用；這時按 Return 也不再問一次；存好後 Blake 回到群組
+- **WHEN** "Add Back" is tapped in "Add Blake Back?", and it has not been saved yet
+- **THEN** text typed does not change the name in the name field, and Close is disabled; pressing Return now does not ask again either; once it is saved, Blake is back in the group
 
-#### Scenario: 改名中
+#### Scenario: while renaming
 
-- **WHEN** 在 Rename Member 或 Rename Group 按 Save，還沒存好
-- **THEN** Cancel 和 Save 都停用，名稱欄位不能編輯，表單仍開著
+- **WHEN** Save is tapped on Rename Member or Rename Group, and it has not been saved yet
+- **THEN** Cancel and Save are both disabled, the name field is not editable, and the form stays open
 
-#### Scenario: 往下滑或按返回鍵
+#### Scenario: swiping down or pressing the back button
 
-- **WHEN** Members 的名稱欄位、Rename Member 或 Rename Group 還沒存好時，往下滑 Members 或名稱表單，或在 Android 上按返回鍵
-- **THEN** 都不關閉；存好後名稱表單才關閉，Members 仍開著
+- **WHEN** before Members' name field, Rename Member or Rename Group has saved, Members or the name form is swiped down, or the back button is pressed on Android
+- **THEN** none of them closes; only once it is saved does the name form close, and Members stays open
 
-#### Scenario: 存不進去之後
+#### Scenario: after it cannot be saved
 
-- **WHEN** Members 的名稱欄位、Rename Member 或 Rename Group 存不進去之後
-- **THEN** 名稱欄位、Close、Cancel 和確認都恢復可以用：可以修改名稱，按 Close 或 Cancel 會關閉，也能往下滑關閉
+- **WHEN** after Members' name field, Rename Member or Rename Group cannot save
+- **THEN** the name field, Close, Cancel and confirm can all be used again: the name can be changed, tapping Close or Cancel closes, and swiping down closes too
 
-### Requirement: GROUPS-45.2 名稱表單和名稱欄位的鍵盤
+### Requirement: GROUPS-45.2 The keyboard of the name forms and the name field
 
-The mobile app SHALL 讓名稱表單和 Members 的名稱欄位的鍵盤把每個字的開頭自動大寫、不自動校正，並以完成鍵當 Return 鍵。
+The mobile app SHALL make the keyboard of the name forms and of Members' name field capitalize the start of each word automatically, not autocorrect, and use the Done key as the Return key.
 
-#### Scenario: 輸入名稱
+#### Scenario: typing a name
 
-- **WHEN** 在 Members 的名稱欄位、Rename Member 或 Rename Group，用手機的鍵盤輸入「teh trip」
-- **THEN** 名稱欄位是「Teh Trip」：每個字的開頭都大寫，「teh」沒有被校正成「the」；鍵盤的 Return 鍵是完成鍵
+- **WHEN** on Members' name field, Rename Member or Rename Group, "teh trip" is typed on the phone's keyboard
+- **THEN** the name field is "Teh Trip": the start of each word is capitalized, and "teh" was not corrected to "the"; the keyboard's Return key is the Done key
 
-### Requirement: GROUPS-46.1 你在群組裡的名稱和你的名字分開
+### Requirement: GROUPS-46.1 Your name in a group is separate from your name
 
-The mobile app SHALL 讓你的名字和你在每個群組裡的成員名稱各自獨立：在 Settings 存下新的名字（SHELL-18.1）時，不改你在任何群組裡的成員名稱，之後建立的群組才用新的名字（GROUPS-9.1）；在 Rename Member 改你在一個群組裡的名稱時，不改你的名字，也不改你在其他群組裡的成員名稱。
+The mobile app SHALL keep your name and your member's name in each group independent of each other: saving a new name in Settings (SHELL-18.1) changes none of your member names in any group, and only groups created afterwards use the new name (GROUPS-9.1); changing your name in a group on Rename Member changes neither your name nor your member names in other groups.
 
-#### Scenario: 在 Settings 改名
+#### Scenario: renaming in Settings
 
-- **WHEN** 名字是「Taylor」，建立「Brisbane」之後，在 Settings 把名字改成「Sam」
-- **THEN** Brisbane 裡你的成員名稱仍是「Taylor」，Members 是「Taylor (You)」
+- **WHEN** the name is "Taylor", and after "Brisbane" is created, the name is changed to "Sam" in Settings
+- **THEN** your member's name in Brisbane is still "Taylor", and Members has "Taylor (You)"
 
-#### Scenario: 在群組裡改你的名稱
+#### Scenario: changing your name in a group
 
-- **WHEN** 名字是「Taylor」，建立「Brisbane」和「Tokyo」之後，在 Brisbane 的 Members 把你的名稱改成「Sam」
-- **THEN** 你的名字仍是「Taylor」，Tokyo 裡你的成員名稱也仍是「Taylor」
+- **WHEN** the name is "Taylor", and after "Brisbane" and "Tokyo" are created, your name is changed to "Sam" on Brisbane's Members
+- **THEN** your name is still "Taylor", and your member's name in Tokyo is still "Taylor" too
 
-### Requirement: GROUPS-47.1 (e2e) 左滑群組的卡片露出 Archive
+### Requirement: GROUPS-47.1 (e2e) Swiping a group's card left reveals Archive
 
-WHEN 使用者在 Groups 根畫面把群組的卡片往左滑，the mobile app SHALL 在卡片右邊露出顯示「Archive」的按鈕，它的無障礙名稱是「Archive <群組名稱>」。
+WHEN the user swipes a group's card left on the Groups root screen, the mobile app SHALL reveal a button showing "Archive" on the right of the card, with the accessibility label "Archive <group name>".
 
-#### Scenario: 左滑
+#### Scenario: swiping left
 
-- **WHEN** 在 Groups 根畫面把 Brisbane 的卡片往左滑
-- **THEN** 卡片右邊露出「Archive」，它的無障礙名稱是「Archive Brisbane」
+- **WHEN** Brisbane's card is swiped left on the Groups root screen
+- **THEN** "Archive" is revealed on the right of the card, with the accessibility label "Archive Brisbane"
 
-### Requirement: GROUPS-48.1 按 Archive 時封存群組
+### Requirement: GROUPS-48.1 Tapping Archive archives the group
 
-WHEN 使用者按群組的卡片露出的「Archive」，或使用卡片上名稱是「Archive group」的輔助功能動作，the mobile app SHALL 不另外確認，就把這個群組存成封存的，群組 ID、名稱和成員都不變，存好後才把它的卡片移出 Groups 根畫面。
+WHEN the user taps the "Archive" a group's card reveals, or uses the card's accessibility action named "Archive group", the mobile app SHALL save this group as archived, without asking for another confirmation, with the group ID, name and members unchanged, and only once it is saved, take its card off the Groups root screen.
 
-#### Scenario: 卡片的輔助功能動作
+#### Scenario: the card's accessibility action
 
-- **WHEN** 有 Brisbane 和 Tokyo
-- **THEN** 兩張卡片都有名稱是「Archive group」的輔助功能動作
+- **WHEN** there are Brisbane and Tokyo
+- **THEN** the two cards both have an accessibility action named "Archive group"
 
-#### Scenario: 封存
+#### Scenario: archiving
 
-- **WHEN** 有 Brisbane 和 Tokyo，Brisbane 的成員是 Taylor 和 Blake，對 Brisbane 的卡片使用「Archive group」
-- **THEN** 沒有跳出提示框；Groups 根畫面只剩 Tokyo；本機資料裡 Brisbane 的群組 ID、名稱和成員都和封存之前一樣
+- **WHEN** there are Brisbane and Tokyo, Brisbane's members are Taylor and Blake, and "Archive group" is used on Brisbane's card
+- **THEN** no alert shows; the Groups root screen has only Tokyo left; in the local data, Brisbane's group ID, name and members are all the same as before it was archived
 
-#### Scenario: 存好之前
+#### Scenario: before it is saved
 
-- **WHEN** 封存 Brisbane 還沒存好
-- **THEN** Brisbane 的卡片仍在 Groups 根畫面；存好後才移出
+- **WHEN** archiving Brisbane has not been saved yet
+- **THEN** Brisbane's card is still on the Groups root screen; only once it is saved is it taken off
 
-#### Scenario: 按 Archive
+#### Scenario: tapping Archive
 
-- **WHEN** 左滑 Brisbane 的卡片，按「Archive」
-- **THEN** Brisbane 移出 Groups 根畫面
+- **WHEN** Brisbane's card is swiped left, and "Archive" is tapped
+- **THEN** Brisbane is taken off the Groups root screen
 
-### Requirement: GROUPS-49.1 封存後顯示通知
+### Requirement: GROUPS-49.1 Shows a notice after archiving
 
-WHEN 群組存成封存的，the mobile app SHALL 在 Groups 根畫面顯示「Group archived · Find it in Settings」並讓螢幕閱讀器念出來，4.5 秒後收起；收起之前又有群組存成封存的，就從那時起重新算 4.5 秒。
+WHEN a group is saved as archived, the mobile app SHALL show "Group archived · Find it in Settings" on the Groups root screen and have the screen reader read it out, and hide it after 4.5 seconds; when another group is saved as archived before it is hidden, the 4.5 seconds start again from then.
 
-#### Scenario: 封存 Brisbane
+#### Scenario: archiving Brisbane
 
-- **WHEN** 封存 Brisbane
-- **THEN** 存好時顯示「Group archived · Find it in Settings」，螢幕閱讀器念出來；過了 4.4 秒仍顯示，到 4.5 秒時收起
+- **WHEN** Brisbane is archived
+- **THEN** when it is saved, "Group archived · Find it in Settings" shows, and the screen reader reads it out; after 4.4 seconds it still shows, and at 4.5 seconds it is hidden
 
-#### Scenario: 接著封存另一個
+#### Scenario: archiving another next
 
-- **WHEN** 封存 Brisbane 3 秒後封存 Tokyo
-- **THEN** Tokyo 存好時螢幕閱讀器再念一次；這句話一直顯示，到 Tokyo 存好之後 4.5 秒才收起
+- **WHEN** 3 seconds after Brisbane is archived, Tokyo is archived
+- **THEN** when Tokyo is saved, the screen reader reads it out again; this sentence keeps showing, and is hidden only 4.5 seconds after Tokyo is saved
 
-#### Scenario: 還沒存好
+#### Scenario: not saved yet
 
-- **WHEN** 封存 Brisbane 還沒存好
-- **THEN** 不顯示這句話
+- **WHEN** archiving Brisbane has not been saved yet
+- **THEN** this sentence does not show
 
-### Requirement: GROUPS-50.1 封存存不進去時提示
+### Requirement: GROUPS-50.1 Shows an alert when archiving cannot be saved
 
-IF 封存存不進本機資料，THEN the mobile app SHALL 跳出標題「Unable to Archive Group」、內容「The group could not be saved as archived. Please try again.」的提示框，不顯示「Group archived · Find it in Settings」，群組的卡片留在 Groups 根畫面，本機資料維持封存之前的樣子。
+IF archiving cannot be saved to the local data, THEN the mobile app SHALL show an alert with the title "Unable to Archive Group" and the message "The group could not be saved as archived. Please try again.", not show "Group archived · Find it in Settings", keep the group's card on the Groups root screen, and leave the local data as it was before archiving.
 
-#### Scenario: 寫不進去
+#### Scenario: cannot be written
 
-- **WHEN** 資料庫無法寫入時封存 Brisbane
-- **THEN** 跳出這個提示框，沒有顯示通知；Brisbane 的卡片仍在 Groups 根畫面，本機資料和封存之前一樣
+- **WHEN** Brisbane is archived while the database cannot be written to
+- **THEN** this alert shows, and no notice shows; Brisbane's card is still on the Groups root screen, and the local data is the same as before archiving
 
-#### Scenario: 寫到一半失敗
+#### Scenario: failing partway
 
-- **WHEN** 封存時的某一筆寫入失敗，在它之前的寫入都成功了，不論是哪一筆
-- **THEN** 跳出這個提示框，本機資料和封存之前一樣
+- **WHEN** one of the writes when archiving fails, and the writes before it all succeeded, whichever write it is
+- **THEN** this alert shows, and the local data is the same as before archiving
 
-#### Scenario: 再試一次
+#### Scenario: trying again
 
-- **WHEN** 失敗後資料庫恢復，再封存一次 Brisbane
-- **THEN** Brisbane 移出 Groups 根畫面，顯示「Group archived · Find it in Settings」
+- **WHEN** after the failure, the database recovers, and Brisbane is archived once more
+- **THEN** Brisbane is taken off the Groups root screen, and "Group archived · Find it in Settings" shows
 
-### Requirement: GROUPS-51.1 Settings 的 Archived Groups 列顯示封存群組的數量
+### Requirement: GROUPS-51.1 The Archived Groups row in Settings shows the number of archived groups
 
-The mobile app SHALL 在 Settings 根畫面「Archived Groups」那一列的文字右邊顯示封存群組的數量，沒有封存群組時是「0」，這一列的無障礙名稱是「Archived groups, <數量>」；Settings 根畫面讀完存著的群組之前，SHALL 不顯示數量，這一列的無障礙名稱是「Archived groups」。
+The mobile app SHALL show the number of archived groups to the right of the text of the "Archived Groups" row on the Settings root screen, "0" when there are no archived groups, and this row's accessibility label is "Archived groups, <number>"; before the Settings root screen has finished reading the stored groups, it SHALL not show the number, and this row's accessibility label is "Archived groups".
 
-#### Scenario: 還沒有封存
+#### Scenario: nothing archived yet
 
-- **WHEN** 第一次啟動 app，選中 Settings 分頁
-- **THEN** 「Archived Groups」右邊是「0」，這一列的無障礙名稱是「Archived groups, 0」
+- **WHEN** the app is launched for the first time, and the Settings tab is selected
+- **THEN** to the right of "Archived Groups" is "0", and this row's accessibility label is "Archived groups, 0"
 
-#### Scenario: 封存兩個
+#### Scenario: archiving two
 
-- **WHEN** 封存 Brisbane 和 Tokyo 之後選中 Settings 分頁
-- **THEN** 「Archived Groups」右邊是「2」，這一列的無障礙名稱是「Archived groups, 2」
+- **WHEN** after Brisbane and Tokyo are archived, the Settings tab is selected
+- **THEN** to the right of "Archived Groups" is "2", and this row's accessibility label is "Archived groups, 2"
 
-#### Scenario: 還原一個
+#### Scenario: restoring one
 
-- **WHEN** 在 Archived Groups 還原 Tokyo，再返回 Settings 的根畫面
-- **THEN** 「Archived Groups」右邊是「1」，這一列的無障礙名稱是「Archived groups, 1」
+- **WHEN** Tokyo is restored on Archived Groups, and the user then goes back to the Settings root screen
+- **THEN** to the right of "Archived Groups" is "1", and this row's accessibility label is "Archived groups, 1"
 
-#### Scenario: 讀完之前
+#### Scenario: before reading finishes
 
-- **WHEN** 有封存的 Brisbane 時開啟 app 並選中 Settings 分頁，Settings 根畫面還沒讀完存著的群組
-- **THEN** 「Archived Groups」右邊沒有數量，這一列的無障礙名稱是「Archived groups」；讀完之後右邊是「1」，無障礙名稱是「Archived groups, 1」
+- **WHEN** while there is the archived Brisbane, the app is opened and the Settings tab is selected, and the Settings root screen has not yet finished reading the stored groups
+- **THEN** to the right of "Archived Groups" there is no number, and this row's accessibility label is "Archived groups"; after reading finishes, to the right is "1", and the accessibility label is "Archived groups, 1"
 
-### Requirement: GROUPS-52.1 Archived Groups 列出封存的群組
+### Requirement: GROUPS-52.1 Archived Groups lists the archived groups
 
-The mobile app SHALL 在 Archived Groups 依建立的先後，由上而下列出每個封存群組的卡片，不列出未封存的群組；沒有封存群組時只顯示「No archived groups.」，但讀完存著的群組之前不顯示這句話。
+The mobile app SHALL list, on Archived Groups, the card of each archived group from top to bottom in the order they were created, and not list unarchived groups; when there are no archived groups, it shows only "No archived groups.", but not before it has finished reading the stored groups.
 
-#### Scenario: 還沒有封存
+#### Scenario: nothing archived yet
 
-- **WHEN** 有 Brisbane，沒有封存任何群組時打開 Archived Groups
-- **THEN** 只顯示「No archived groups.」，沒有任何卡片
+- **WHEN** there is Brisbane, and Archived Groups is opened while no group has been archived
+- **THEN** only "No archived groups." shows, and there is no card
 
-#### Scenario: 依建立的先後
+#### Scenario: in the order they were created
 
-- **WHEN** 依序建立 Tokyo、Brisbane、Lisbon、Paris，依序封存 Brisbane、Tokyo、Paris，然後打開 Archived Groups
-- **THEN** 由上而下是 Tokyo、Brisbane 和 Paris 的卡片，沒有 Lisbon，也沒有「No archived groups.」
+- **WHEN** Tokyo, Brisbane, Lisbon and Paris are created in that order, Brisbane, Tokyo and Paris are archived in that order, and then Archived Groups is opened
+- **THEN** from top to bottom are the cards of Tokyo, Brisbane and Paris, with no Lisbon, and no "No archived groups." either
 
-#### Scenario: 讀完之前
+#### Scenario: before reading finishes
 
-- **WHEN** 封存 Brisbane 之後打開 Archived Groups，Archived Groups 還沒讀完存著的群組
-- **THEN** 沒有顯示「No archived groups.」；讀完之後顯示 Brisbane 的卡片
+- **WHEN** after Brisbane is archived, Archived Groups is opened, and Archived Groups has not yet finished reading the stored groups
+- **THEN** "No archived groups." does not show; after reading finishes, Brisbane's card shows
 
-### Requirement: GROUPS-53.2 封存群組的卡片
+### Requirement: GROUPS-53.2 An archived group's card
 
-The mobile app SHALL 讓封存群組的卡片由上而下顯示群組名稱和「Archived group」，名稱只佔一行、放不下時尾端漸層消失（SHELL-68.1）；卡片是角色為 button、無障礙名稱為完整的「Open <群組名稱>」的按鈕，卡片之外另有一個顯示「Restore」、無障礙名稱為「Restore <群組名稱>」的按鈕。
+The mobile app SHALL make an archived group's card show, from top to bottom, the group's name and "Archived group", the name taking only one line, its end fading out with a gradient when it does not fit (SHELL-68.1); the card is a button with the role button and the full "Open <group name>" as the accessibility label, and outside the card there is a button showing "Restore", with the accessibility label "Restore <group name>".
 
-#### Scenario: 封存的 Brisbane
+#### Scenario: the archived Brisbane
 
-- **WHEN** 封存 Brisbane 之後打開 Archived Groups
-- **THEN** 卡片由上而下是「Brisbane」和「Archived group」，是名稱為「Open Brisbane」的按鈕；卡片之外有顯示「Restore」、名稱為「Restore Brisbane」的按鈕
+- **WHEN** after Brisbane is archived, Archived Groups is opened
+- **THEN** the card, from top to bottom, is "Brisbane" and "Archived group", and is a button with the accessibility label "Open Brisbane"; outside the card there is a button showing "Restore", with the accessibility label "Restore Brisbane"
 
-#### Scenario: 很長的名稱
+#### Scenario: a very long name
 
-- **WHEN** 封存名稱是 300 個「a」的群組
-- **THEN** 卡片上的名稱只佔一行，放不下的部分不顯示，也沒有「…」；卡片的無障礙名稱是「Open 」加上完整的 300 個「a」，Restore 按鈕的是「Restore 」加上完整的 300 個「a」
+- **WHEN** a group whose name is 300 "a" is archived
+- **THEN** the name on the card takes only one line, the part that does not fit is not shown, and there is no "…"; the card's accessibility label is "Open " followed by the full 300 "a", and the Restore button's is "Restore " followed by the full 300 "a"
 
-### Requirement: GROUPS-54.1 點封存群組的卡片在 Settings 分頁推入群組的畫面
+### Requirement: GROUPS-54.1 Tapping an archived group's card pushes the group's screen on the Settings tab
 
-WHEN 使用者點封存群組的卡片，the mobile app SHALL 在 Settings 分頁推入這個群組的畫面，網址是 `/settings/archived-groups/<群組 ID>`，大標題是群組名稱（GROUPS-100.1），分頁列仍選中 Settings；從這個畫面返回時回到 Archived Groups，從它打開的 Members 和名稱表單也都蓋在它上面，留在 Settings 分頁。
+WHEN the user taps an archived group's card, the mobile app SHALL push this group's screen on the Settings tab, with the URL `/settings/archived-groups/<group ID>` and the group's name as the large title (GROUPS-100.1), and the tab bar still has Settings selected; going back from this screen goes back to Archived Groups, and Members and the name forms opened from it also cover it, staying on the Settings tab.
 
-#### Scenario: 點卡片
+#### Scenario: tapping the card
 
-- **WHEN** 封存 Brisbane 之後，在 Archived Groups 點「Open Brisbane」
-- **THEN** 分頁列仍選中 Settings，Settings 分頁的堆疊由下而上是「Settings」根畫面、「Archived Groups」和「Brisbane」，網址是 `/settings/archived-groups/` 加上 Brisbane 的群組 ID；Groups 分頁的堆疊仍只有「Groups」根畫面
+- **WHEN** after Brisbane is archived, "Open Brisbane" is tapped on Archived Groups
+- **THEN** the tab bar still has Settings selected, the Settings tab's stack, from bottom to top, is the "Settings" root screen, "Archived Groups" and "Brisbane", and the URL is `/settings/archived-groups/` followed by Brisbane's group ID; the Groups tab's stack still has only the "Groups" root screen
 
-#### Scenario: 返回
+#### Scenario: going back
 
-- **WHEN** 在這個畫面返回，或在 Android 上按返回鍵
-- **THEN** 回到 Archived Groups，分頁列仍選中 Settings
+- **WHEN** the user goes back from this screen, or presses the back button on Android
+- **THEN** Archived Groups shows again, and the tab bar still has Settings selected
 
-#### Scenario: 打開 Members
+#### Scenario: opening Members
 
-- **WHEN** 在這個畫面選 Group actions 的「Members」
-- **THEN** Members 蓋在 Brisbane 的畫面上，分頁列仍選中 Settings
+- **WHEN** "Members" is chosen in Group actions on this screen
+- **THEN** Members covers Brisbane's screen, and the tab bar still has Settings selected
 
-#### Scenario: 還原後新增成員和改名
+#### Scenario: adding a member and renaming after restoring
 
-- **WHEN** 在這個畫面按「Restore Group」，從 Members 加入「Blake」並把他改名為「Casey」，再從 Group actions 把群組改名為「Tokyo」
-- **THEN** Members 的名稱欄位在 Members 裡，Rename Member 和 Rename Group 都蓋在這個畫面上，分頁列一直選中 Settings；群組的名稱是 Tokyo，成員是 Taylor 和 Casey
+- **WHEN** "Restore Group" is tapped on this screen, "Blake" is added from Members and renamed "Casey", and then the group is renamed "Tokyo" from Group actions
+- **THEN** Members' name field is in Members, Rename Member and Rename Group both cover this screen, and the tab bar has Settings selected all along; the group's name is Tokyo, and its members are Taylor and Casey
 
-### Requirement: GROUPS-55.3 封存群組的畫面顯示唯讀的提示和 Restore Group
+### Requirement: GROUPS-55.3 An archived group's screen shows a read-only message and Restore Group
 
-WHILE 群組已封存，the mobile app SHALL 在它的畫面的提示裡（GROUPS-177.1）顯示「Archived group. Expenses and allocations are read-only.」，下面是角色為 button、名稱為「Restore Group」的按鈕。
+WHILE a group is archived, the mobile app SHALL show "Archived group. Expenses and allocations are read-only." in the messages on its screen (GROUPS-177.1), with a button below it with the role button and the accessibility label "Restore Group".
 
-#### Scenario: 從 Archived Groups 打開
+#### Scenario: opened from Archived Groups
 
-- **WHEN** 封存 Brisbane 之後，從 Archived Groups 打開它的畫面
-- **THEN** 由上而下是大標題「Brisbane」、「Archived group. Expenses and allocations are read-only.」、「Restore Group」按鈕和「No expenses in this group yet.」
+- **WHEN** after Brisbane is archived, its screen is opened from Archived Groups
+- **THEN** from top to bottom are the large title "Brisbane", "Archived group. Expenses and allocations are read-only.", the "Restore Group" button and "No expenses in this group yet."
 
-#### Scenario: 以網址在 Groups 分頁打開
+#### Scenario: opened on the Groups tab by URL
 
-- **WHEN** 封存 Brisbane 之後，以 `/groups/` 加上 Brisbane 的群組 ID 開啟 app
-- **THEN** Groups 分頁上 Brisbane 的畫面也顯示這句話和「Restore Group」按鈕
+- **WHEN** after Brisbane is archived, the app is opened with `/groups/` followed by Brisbane's group ID
+- **THEN** Brisbane's screen on the Groups tab also shows this sentence and the "Restore Group" button
 
-#### Scenario: 未封存的群組
+#### Scenario: an unarchived group
 
-- **WHEN** 打開未封存的 Tokyo 的畫面
-- **THEN** 沒有這句話，也沒有「Restore Group」
+- **WHEN** the screen of the unarchived Tokyo is opened
+- **THEN** there is no such sentence, and no "Restore Group"
 
-### Requirement: GROUPS-56.1 封存群組的 Members 只能看
+### Requirement: GROUPS-56.1 An archived group's Members is view-only
 
-WHILE 群組已封存，the mobile app SHALL 在它的 Members 依加入的先後，由上而下列出每位成員，你那一列是你的成員名稱加上「 (You)」，別人那一列是他的名稱；成員列都不是按鈕、右邊沒有「›」，點了不跳出選單，也沒有「Add Member」。
+WHILE a group is archived, the mobile app SHALL list, on its Members, each member from top to bottom in the order they joined, your row being your member's name followed by " (You)", and someone else's row their name; no member row is a button or has a "›" on the right, tapping one pops up no menu, and there is no "Add Member".
 
-#### Scenario: 封存的 Brisbane
+#### Scenario: the archived Brisbane
 
-- **WHEN** 名字是「Taylor」，Brisbane 依序加入 Casey 和 Blake，封存之後打開它的 Members
-- **THEN** 由上而下是「Taylor (You)」、「Casey」和「Blake」；Members 的內容裡沒有任何按鈕和「›」，也沒有「Add Member」
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after it is archived, its Members is opened
+- **THEN** from top to bottom are "Taylor (You)", "Casey" and "Blake"; Members' content has no button or "›", and no "Add Member"
 
-#### Scenario: 點成員
+#### Scenario: tapping a member
 
-- **WHEN** 在封存的 Brisbane 的 Members 點「Blake」或「Taylor (You)」
-- **THEN** 沒有跳出選單或提示框，Members 仍開著
+- **WHEN** "Blake" or "Taylor (You)" is tapped on the archived Brisbane's Members
+- **THEN** no menu pops up and no alert shows, and Members stays open
 
-#### Scenario: 還原之後
+#### Scenario: after restoring
 
-- **WHEN** 還原 Brisbane 之後打開它的 Members
-- **THEN** 成員列又是按鈕，最後一列是「Add Member」（GROUPS-24.5）
+- **WHEN** after Brisbane is restored, its Members is opened
+- **THEN** the member rows are buttons again, and the last row is "Add Member" (GROUPS-24.5)
 
-### Requirement: GROUPS-57.1 按 Restore 或 Restore Group 時還原群組
+### Requirement: GROUPS-57.1 Tapping Restore or Restore Group restores the group
 
-WHEN 使用者在 Archived Groups 按群組的「Restore」，或在封存群組的畫面按「Restore Group」，the mobile app SHALL 不另外確認，只拿掉這個群組的封存標記，存好後把它移出 Archived Groups，讓它回到 Groups 根畫面上依建立的先後該在的位置；在群組的畫面還原時，畫面不再顯示唯讀的提示和「Restore Group」。
+WHEN the user taps a group's "Restore" on Archived Groups, or taps "Restore Group" on an archived group's screen, the mobile app SHALL only remove this group's archived mark, without asking for another confirmation, and once it is saved, take it off Archived Groups and put it back on the Groups root screen in the place where it belongs in the order of creation; when it is restored on the group's screen, the screen does not show the read-only message and "Restore Group" anymore.
 
-#### Scenario: 在 Archived Groups 還原
+#### Scenario: restoring on Archived Groups
 
-- **WHEN** 依序建立 Brisbane、Tokyo、Paris，封存 Tokyo，再建立 Rome，然後在 Archived Groups 按「Restore Tokyo」
-- **THEN** 沒有跳出提示框；Archived Groups 只顯示「No archived groups.」；Groups 根畫面由上而下是 Brisbane、Tokyo、Paris、Rome
+- **WHEN** Brisbane, Tokyo and Paris are created in that order, Tokyo is archived, then Rome is created, and then "Restore Tokyo" is tapped on Archived Groups
+- **THEN** no alert shows; Archived Groups shows only "No archived groups."; the Groups root screen, from top to bottom, is Brisbane, Tokyo, Paris, Rome
 
-#### Scenario: 在群組的畫面還原
+#### Scenario: restoring on the group's screen
 
-- **WHEN** 從 Archived Groups 打開封存的 Tokyo，按「Restore Group」
-- **THEN** 畫面不再顯示唯讀的提示和「Restore Group」，Group actions 依序是「Members」和「Rename Group」；返回 Archived Groups 時只顯示「No archived groups.」
+- **WHEN** the archived Tokyo is opened from Archived Groups, and "Restore Group" is tapped
+- **THEN** the screen does not show the read-only message and "Restore Group" anymore, and Group actions is "Members" and "Rename Group", in that order; back on Archived Groups, only "No archived groups." shows
 
-#### Scenario: 只拿掉封存標記
+#### Scenario: only the archived mark is removed
 
-- **WHEN** Brisbane 有成員 Blake 和前成員 Casey，封存之後還原
-- **THEN** 本機資料和封存之前完全一樣
+- **WHEN** Brisbane has the member Blake and the former member Casey, and is archived and then restored
+- **THEN** the local data is exactly the same as before it was archived
 
-#### Scenario: 在 Groups 分頁還原
+#### Scenario: restoring on the Groups tab
 
-- **WHEN** 有 Brisbane、Tokyo、Paris，以網址在 Groups 分頁打開封存的 Tokyo，按「Restore Group」，再返回
-- **THEN** Groups 根畫面由上而下是 Brisbane、Tokyo、Paris
+- **WHEN** there are Brisbane, Tokyo and Paris, the archived Tokyo is opened on the Groups tab by URL, "Restore Group" is tapped, and then the user goes back
+- **THEN** the Groups root screen, from top to bottom, is Brisbane, Tokyo, Paris
 
-### Requirement: GROUPS-58.1 還原存不進去時提示
+### Requirement: GROUPS-58.1 Shows an alert when restoring cannot be saved
 
-IF 還原存不進本機資料，THEN the mobile app SHALL 跳出標題「Unable to Restore Group」、內容「The group could not be restored. Please try again.」的提示框，群組仍是封存的：Archived Groups 仍列出它，群組的畫面仍顯示唯讀的提示和「Restore Group」，本機資料維持還原之前的樣子。
+IF restoring cannot be saved to the local data, THEN the mobile app SHALL show an alert with the title "Unable to Restore Group" and the message "The group could not be restored. Please try again.", and the group stays archived: Archived Groups still lists it, the group's screen still shows the read-only message and "Restore Group", and the local data stays as it was before restoring.
 
-#### Scenario: 在 Archived Groups 寫不進去
+#### Scenario: cannot be written on Archived Groups
 
-- **WHEN** 資料庫無法寫入時，在 Archived Groups 按「Restore Brisbane」
-- **THEN** 跳出這個提示框；Archived Groups 仍列出 Brisbane，本機資料和還原之前一樣
+- **WHEN** while the database cannot be written to, "Restore Brisbane" is tapped on Archived Groups
+- **THEN** this alert shows; Archived Groups still lists Brisbane, and the local data is the same as before restoring
 
-#### Scenario: 在群組的畫面寫不進去
+#### Scenario: cannot be written on the group's screen
 
-- **WHEN** 資料庫無法寫入時，在封存的 Brisbane 的畫面按「Restore Group」
-- **THEN** 跳出這個提示框，畫面仍顯示唯讀的提示和「Restore Group」
+- **WHEN** while the database cannot be written to, "Restore Group" is tapped on the archived Brisbane's screen
+- **THEN** this alert shows, and the screen still shows the read-only message and "Restore Group"
 
-#### Scenario: 寫到一半失敗
+#### Scenario: failing partway
 
-- **WHEN** 還原時的某一筆寫入失敗，在它之前的寫入都成功了，不論是哪一筆
-- **THEN** 跳出這個提示框，本機資料和還原之前一樣
+- **WHEN** one of the writes when restoring fails, and the writes before it all succeeded, whichever write it is
+- **THEN** this alert shows, and the local data is the same as before restoring
 
-#### Scenario: 再試一次
+#### Scenario: trying again
 
-- **WHEN** 失敗後資料庫恢復，再按一次「Restore Brisbane」
-- **THEN** Brisbane 移出 Archived Groups，回到 Groups 根畫面
+- **WHEN** after the failure, the database recovers, and "Restore Brisbane" is tapped once more
+- **THEN** Brisbane is taken off Archived Groups and is back on the Groups root screen
 
-### Requirement: GROUPS-59.1 封存中和還原中不會再做一次
+### Requirement: GROUPS-59.1 Archiving and restoring are not done again while in progress
 
-WHILE 群組在封存中，the mobile app SHALL 不再封存它一次，所以再按 Archive 或再用「Archive group」都不再儲存、不跳出提示框；WHILE 群組在還原中，SHALL 停用它的「Restore」和「Restore Group」；兩者都到存好或存不進去為止。
+WHILE archiving a group is in progress, the mobile app SHALL not archive it again, so tapping Archive again or using "Archive group" again saves nothing more and shows no alert; WHILE restoring a group is in progress, it SHALL disable its "Restore" and "Restore Group"; the two both last until it is saved or cannot be saved.
 
-#### Scenario: 封存中再封存
+#### Scenario: archiving again while archiving is in progress
 
-- **WHEN** 封存 Brisbane 還沒存好時，再對它的卡片使用一次「Archive group」
-- **THEN** 存好後 Brisbane 移出 Groups 根畫面，沒有跳出提示框
+- **WHEN** before archiving Brisbane has been saved, "Archive group" is used on its card once more
+- **THEN** once it is saved, Brisbane is taken off the Groups root screen, and no alert shows
 
-#### Scenario: 在 Archived Groups 還原中
+#### Scenario: while restoring is in progress on Archived Groups
 
-- **WHEN** 按「Restore Brisbane」，還沒存好
-- **THEN** 「Restore Brisbane」停用，再按也沒有反應；存好後 Brisbane 移出 Archived Groups，沒有跳出提示框
+- **WHEN** "Restore Brisbane" is tapped, and it has not been saved yet
+- **THEN** "Restore Brisbane" is disabled, and tapping it again does nothing; once it is saved, Brisbane is taken off Archived Groups, and no alert shows
 
-#### Scenario: 在群組的畫面還原中
+#### Scenario: while restoring is in progress on the group's screen
 
-- **WHEN** 在封存的 Brisbane 的畫面按「Restore Group」，還沒存好
-- **THEN** 「Restore Group」停用；存好後唯讀的提示消失
+- **WHEN** "Restore Group" is tapped on the archived Brisbane's screen, and it has not been saved yet
+- **THEN** "Restore Group" is disabled; once it is saved, the read-only message goes away
 
-#### Scenario: 存不進去之後
+#### Scenario: after it cannot be saved
 
-- **WHEN** 還原存不進去之後
-- **THEN** 「Restore」和「Restore Group」都恢復可以按
+- **WHEN** after restoring cannot be saved
+- **THEN** "Restore" and "Restore Group" can both be tapped again
 
-### Requirement: GROUPS-60.1 重新啟動後保留封存和還原
+### Requirement: GROUPS-60.1 Keeps archiving and restoring after a relaunch
 
-WHEN app 重新啟動，the mobile app SHALL 保留每個群組有沒有封存。
+WHEN the app is relaunched, the mobile app SHALL keep whether each group is archived.
 
-#### Scenario: 封存後重新啟動
+#### Scenario: relaunching after archiving
 
-- **WHEN** 依序建立 Brisbane、Tokyo、Paris，封存 Tokyo 之後重新啟動 app
-- **THEN** Groups 根畫面由上而下是 Brisbane 和 Paris；Archived Groups 只列出 Tokyo
+- **WHEN** Brisbane, Tokyo and Paris are created in that order, and after Tokyo is archived, the app is relaunched
+- **THEN** the Groups root screen, from top to bottom, is Brisbane and Paris; Archived Groups lists only Tokyo
 
-#### Scenario: 還原後重新啟動
+#### Scenario: relaunching after restoring
 
-- **WHEN** 還原 Tokyo 之後重新啟動 app
-- **THEN** Groups 根畫面由上而下是 Brisbane、Tokyo、Paris；Archived Groups 只顯示「No archived groups.」
+- **WHEN** after Tokyo is restored, the app is relaunched
+- **THEN** the Groups root screen, from top to bottom, is Brisbane, Tokyo, Paris; Archived Groups shows only "No archived groups."
 
-### Requirement: GROUPS-61.7 群組的畫面列出群組在期間裡通過篩選的支出
+### Requirement: GROUPS-61.7 A group's screen lists the group's expenses in the period that pass the filter
 
-WHILE 群組有不在垃圾桶裡的支出，the mobile app SHALL 在群組的畫面依這個畫面的排序（LEDGER-121.1）列出這個群組每一筆不在垃圾桶裡、日期在群組的畫面的期間裡（LEDGER-107.2）、通過這個畫面的篩選（LEDGER-129.1）的支出的卡片，包括和你無關的，不顯示「No expenses in this group yet.」；還沒選過排序時是 LEDGER-28.1 的順序，搜尋中列出的是這個群組符合搜尋、通過篩選的支出，不管日期（LEDGER-125.2）；修改之後沒有通過篩選的支出，卡片離開群組的畫面，篩選不變，篩選裡選著的一項因此沒有支出用到時也不變（LEDGER-141.2）；卡片和支出清單上群組支出的卡片一樣（LEDGER-33.5、LEDGER-65.4），但卡片金額是支出的全額，分類那一行的右邊不是群組名稱，而是付款的人：付款裡只有一位時是「Paid by <他的名稱>」；有兩位時是「Paid by <第一位> and <第二位>」，依付款存下的順序，但其中一位是你時你排第一；有三位以上時是「Paid by <人數> people」。名稱是成員現在的名稱，你是「You」，前成員是他存著的名稱；放不下時尾端漸層消失（SHELL-68.1），螢幕閱讀器在分類和日期之間讀出它。
+WHILE a group has expenses that are not in the trash, the mobile app SHALL list on the group's screen, in this screen's sort order (LEDGER-121.1), the card of each of this group's expenses that is not in the trash, whose date is in the period of the group's screen (LEDGER-107.2), and that passes this screen's filter (LEDGER-129.1), those that do not involve you included, and not show "No expenses in this group yet."; before a sort order has been chosen, it is the order of LEDGER-28.1, and while searching, what is listed is this group's expenses that match the search and pass the filter, whatever their date (LEDGER-125.2); when an expense no longer passes the filter after an edit, its card leaves the group's screen, and the filter does not change, not even when an item selected in the filter is then used by no expense (LEDGER-141.2); the cards are the same as the cards of group expenses on the expense list (LEDGER-33.5, LEDGER-65.4), except that the card amount is the expense's full amount, and on the right of the category line is not the group's name but who paid: when the payments have only one person, it is "Paid by <their name>"; when they have two, "Paid by <first> and <second>", in the order the payments were saved, except that when one of them is you, you come first; when they have three or more, "Paid by <count> people". The names are the members' current names, you are "You", and a former member is the name stored for them; when it does not fit, its end fades out with a gradient (SHELL-68.1), and the screen reader reads it between the category and the date.
 
-#### Scenario: 兩筆支出
+#### Scenario: two expenses
 
-- **WHEN** Brisbane 依序新增 `2026-10-29` 的「Taxi」和 `2026-10-30` 的「Dinner」
-- **THEN** Brisbane 的畫面由上而下是 Dinner 和 Taxi 的卡片，沒有「No expenses in this group yet.」
+- **WHEN** "Taxi" on `2026-10-29` and "Dinner" on `2026-10-30` are added to Brisbane in that order
+- **THEN** Brisbane's screen, from top to bottom, has the cards of Dinner and Taxi, and no "No expenses in this group yet."
 
-#### Scenario: 卡片
+#### Scenario: the card
 
-- **WHEN** Dinner 是 10001 USD、Food & Dining，Casey 付款，依序分給 Blake、Taylor 和 Casey
-- **THEN** 卡片依序顯示「Dinner」、「$100.01」、「Food & Dining」、「Paid by Casey」；螢幕閱讀器讀出這四項和「Oct 30, 2026」
+- **WHEN** Dinner is 10001 USD, Food & Dining, paid by Casey, and split between Blake, Taylor and Casey, in that order
+- **THEN** the card shows, in order, "Dinner", "$100.01", "Food & Dining" and "Paid by Casey"; the screen reader reads these four and "Oct 30, 2026"
 
-#### Scenario: 你付款
+#### Scenario: you paid
 
-- **WHEN** 名字是「Taylor」，Taylor 付了 Dinner
-- **THEN** 卡片上是「Paid by You」
+- **WHEN** the name is "Taylor", and Taylor paid for Dinner
+- **THEN** the card has "Paid by You"
 
-#### Scenario: 前成員付款
+#### Scenario: a former member paid
 
-- **WHEN** 把付了 Dinner 的 Casey 移出 Brisbane（GROUPS-34.4）
-- **THEN** 卡片上仍是「Paid by Casey」
+- **WHEN** Casey, who paid for Dinner, is removed from Brisbane (GROUPS-34.4)
+- **THEN** the card still has "Paid by Casey"
 
-#### Scenario: 兩位付款，其中一位是你
+#### Scenario: two people paid, one of them you
 
-- **WHEN** 名字是「Taylor」，Dinner 的付款依序是 Casey 和 Taylor
-- **THEN** 卡片上是「Paid by You and Casey」，螢幕閱讀器在「Food & Dining」和日期之間讀出它
+- **WHEN** the name is "Taylor", and Dinner's payments are Casey and Taylor, in that order
+- **THEN** the card has "Paid by You and Casey", and the screen reader reads it between "Food & Dining" and the date
 
-#### Scenario: 兩位付款，都不是你
+#### Scenario: two people paid, neither of them you
 
-- **WHEN** Dinner 的付款依序是 Blake 和 Casey
-- **THEN** 卡片上是「Paid by Blake and Casey」
+- **WHEN** Dinner's payments are Blake and Casey, in that order
+- **THEN** the card has "Paid by Blake and Casey"
 
-#### Scenario: 三位付款
+#### Scenario: three people paid
 
-- **WHEN** Dinner 的付款是 Taylor、Casey 和 Blake
-- **THEN** 卡片上是「Paid by 3 people」
+- **WHEN** Dinner's payments are Taylor, Casey and Blake
+- **THEN** the card has "Paid by 3 people"
 
-#### Scenario: 兩位裡有前成員和改了名的
+#### Scenario: of the two, a former member and one renamed
 
-- **WHEN** Dinner 的付款依序是 Blake 和 Casey，把 Casey 改名為「Cass」，再把 Blake 移出 Brisbane
-- **THEN** 卡片上是「Paid by Blake and Cass」
+- **WHEN** Dinner's payments are Blake and Casey, in that order, Casey is renamed "Cass", and then Blake is removed from Brisbane
+- **THEN** the card has "Paid by Blake and Cass"
 
-#### Scenario: 和你無關的支出
+#### Scenario: an expense that does not involve you
 
-- **WHEN** Taxi 是 Casey 付款，只有 Blake 分攤
-- **THEN** Brisbane 的畫面有 Taxi 的卡片
+- **WHEN** Taxi is paid by Casey, and only Blake shares it
+- **THEN** Brisbane's screen has Taxi's card
 
-#### Scenario: 其他群組的支出
+#### Scenario: another group's expense
 
-- **WHEN** Tokyo 有一筆「Sushi」
-- **THEN** Brisbane 的畫面沒有 Sushi 的卡片
+- **WHEN** Tokyo has an expense "Sushi"
+- **THEN** Brisbane's screen has no Sushi card
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** 封存 Brisbane 之後，從 Archived Groups 打開它的畫面
-- **THEN** 唯讀的提示和「Restore Group」下面是 Dinner 和 Taxi 的卡片，卡片上是「Paid by <付款人的名稱>」
+- **WHEN** after Brisbane is archived, its screen is opened from Archived Groups
+- **THEN** below the read-only message and "Restore Group" are the cards of Dinner and Taxi, and the cards have "Paid by <payer's name>"
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 重新啟動 app 後打開 Brisbane 的畫面
-- **THEN** 仍是 Dinner 和 Taxi 的卡片
+- **WHEN** after the app is relaunched, Brisbane's screen is opened
+- **THEN** there are still the cards of Dinner and Taxi
 
-#### Scenario: 垃圾桶裡的支出
+#### Scenario: an expense in the trash
 
-- **WHEN** 把 Taxi 移到垃圾桶
-- **THEN** Brisbane 的畫面只有 Dinner 的卡片
+- **WHEN** Taxi is moved to the trash
+- **THEN** Brisbane's screen has only Dinner's card
 
-#### Scenario: 期間
+#### Scenario: the period
 
-- **WHEN** 今天是 `2026-10-30`，Brisbane 有 `2026-10-29` 的「Taxi」和 `2026-09-30` 的「Dinner」，打開 Brisbane 的畫面，再把期間換成這個月
-- **THEN** 打開時由上而下是 Taxi 和 Dinner 的卡片；換成這個月之後只有 Taxi 的卡片，沒有「No expenses in this group yet.」
+- **WHEN** today is `2026-10-30`, Brisbane has "Taxi" on `2026-10-29` and "Dinner" on `2026-09-30`, Brisbane's screen is opened, and then the period is changed to this month
+- **THEN** when it opens, from top to bottom are the cards of Taxi and Dinner; after the change to this month, there is only Taxi's card, and no "No expenses in this group yet."
 
-#### Scenario: 換了排序
+#### Scenario: a changed sort order
 
-- **WHEN** 把 Brisbane 的畫面的排序換成 Oldest First
-- **THEN** 由上而下是 Dinner 和 Taxi 的卡片
+- **WHEN** the sort order of Brisbane's screen is changed to Oldest First
+- **THEN** from top to bottom are the cards of Dinner and Taxi
 
-#### Scenario: 搜尋中
+#### Scenario: while searching
 
-- **WHEN** 期間是這個月時，在 Brisbane 的畫面搜尋「dinner」
-- **THEN** 只有 Dinner 的卡片，卡片上仍是「Paid by <付款人的名稱>」
+- **WHEN** while the period is this month, "dinner" is searched for on Brisbane's screen
+- **THEN** there is only Dinner's card, and the card still has "Paid by <payer's name>"
 
-#### Scenario: 有篩選
+#### Scenario: with a filter
 
-- **WHEN** Brisbane 有 Taylor 付的「Dinner」和 Casey 付的「Taxi」，在 Filters 的 Paid by 選「Casey」
-- **THEN** Brisbane 的畫面只有 Taxi 的卡片，沒有「No expenses in this group yet.」
+- **WHEN** Brisbane has "Dinner", paid by Taylor, and "Taxi", paid by Casey, and "Casey" is selected under Paid by in Filters
+- **THEN** Brisbane's screen has only Taxi's card, and no "No expenses in this group yet."
 
-#### Scenario: 修改之後沒有通過篩選
+#### Scenario: not passing the filter after an edit
 
-- **WHEN** Casey 還付了「Hotel」，篩選是 Paid by 的 Casey 時，在 Edit Expense 把 Taxi 的付款人改成 Taylor 後按 Save
-- **THEN** Brisbane 的畫面只有 Hotel 的卡片，膠囊列的 Paid by 仍是「Paid by Casey」
+- **WHEN** Casey also paid for "Hotel", and while the filter is Casey under Paid by, Taxi's payer is changed to Taylor on Edit Expense and Save is tapped
+- **THEN** Brisbane's screen has only Hotel's card, and the capsule row's Paid by is still "Paid by Casey"
 
-#### Scenario: 修改之後沒有支出用到選著的付款人
+#### Scenario: no expense uses the selected payer after an edit
 
-- **WHEN** Brisbane 有 Taylor 付的「Dinner」，Casey 只付了「Taxi」，篩選是 Paid by 的 Casey 時，在 Edit Expense 把 Taxi 的付款人改成 Taylor 後按 Save
-- **THEN** Brisbane 的畫面的膠囊列仍是「Paid by Casey」，沒有卡片，顯示「No Matching Expenses」；清除篩選之後 Dinner 和 Taxi 的卡片都在
+- **WHEN** Brisbane has "Dinner", paid by Taylor, Casey paid only for "Taxi", and while the filter is Casey under Paid by, Taxi's payer is changed to Taylor on Edit Expense and Save is tapped
+- **THEN** the capsule row of Brisbane's screen is still "Paid by Casey", there are no cards, and "No Matching Expenses" shows; after the filter is cleared, the cards of Dinner and Taxi are both there
 
-#### Scenario: 兩位付款人不照名稱排
+#### Scenario: two payers not sorted by name
 
-- **WHEN** 名字是「Taylor」，Brisbane 有一筆付款依序是 Casey 和 Blake 的 Dinner
-- **THEN** 卡片上是「Paid by Casey and Blake」
+- **WHEN** the name is "Taylor", and Brisbane has Dinner, whose payments are Casey and Blake, in that order
+- **THEN** the card has "Paid by Casey and Blake"
 
-### Requirement: GROUPS-62.1 讀完支出之前不顯示沒有支出的樣子
+### Requirement: GROUPS-62.1 Does not look empty before the expenses have been read
 
-WHILE 群組的畫面還沒讀完這個群組的支出，the mobile app SHALL 不顯示「No expenses in this group yet.」。
+WHILE a group's screen has not yet finished reading this group's expenses, the mobile app SHALL not show "No expenses in this group yet.".
 
-#### Scenario: 打開群組
+#### Scenario: opening a group
 
-- **WHEN** Brisbane 有 Dinner 時打開它的畫面，還沒讀完支出
-- **THEN** 沒有「No expenses in this group yet.」；讀完之後顯示 Dinner 的卡片
+- **WHEN** while Brisbane has Dinner, its screen is opened, and the expenses have not been read yet
+- **THEN** there is no "No expenses in this group yet."; after reading finishes, Dinner's card shows
 
-### Requirement: GROUPS-63.1 點群組畫面上的卡片推入明細
+### Requirement: GROUPS-63.1 Tapping a card on a group's screen pushes the details screen
 
-WHEN 使用者點群組的畫面上的卡片，the mobile app SHALL 在群組的畫面所在的分頁推入這筆支出的明細（LEDGER-37.3、LEDGER-66.6），標題是「Expense」，網址在 Groups 分頁是 `/groups/expenses/<支出的 ID>`，在 Settings 分頁是 `/settings/archived-groups/expenses/<支出的 ID>`，分頁列仍選中同一個分頁；連點兩次也只推入一個明細，返回或按 Android 的返回鍵就回到群組的畫面。
+WHEN the user taps a card on a group's screen, the mobile app SHALL push this expense's details screen (LEDGER-37.3, LEDGER-66.6) on the tab the group's screen is in, with the title "Expense" and the URL `/groups/expenses/<expense ID>` on the Groups tab and `/settings/archived-groups/expenses/<expense ID>` on the Settings tab, and the tab bar still has the same tab selected; tapped two times in a row, it still pushes only one details screen, and going back or pressing Android's back button goes back to the group's screen.
 
-#### Scenario: Groups 分頁
+#### Scenario: the Groups tab
 
-- **WHEN** 在 Brisbane 的畫面點 Dinner 的卡片
-- **THEN** 分頁列仍選中 Groups，Groups 分頁的堆疊由下而上是「Groups」根畫面、「Brisbane」和「Expense」，網址是 `/groups/expenses/` 加上 Dinner 的 ID
+- **WHEN** Dinner's card is tapped on Brisbane's screen
+- **THEN** the tab bar still has Groups selected, the Groups tab's stack, from bottom to top, is the "Groups" root screen, "Brisbane" and "Expense", and the URL is `/groups/expenses/` followed by Dinner's ID
 
-#### Scenario: Settings 分頁
+#### Scenario: the Settings tab
 
-- **WHEN** 封存 Brisbane 之後，從 Archived Groups 打開它的畫面，點 Dinner 的卡片
-- **THEN** 分頁列仍選中 Settings，Settings 分頁的堆疊由下而上是「Settings」根畫面、「Archived Groups」、「Brisbane」和「Expense」，網址是 `/settings/archived-groups/expenses/` 加上 Dinner 的 ID
+- **WHEN** after Brisbane is archived, its screen is opened from Archived Groups, and Dinner's card is tapped
+- **THEN** the tab bar still has Settings selected, the Settings tab's stack, from bottom to top, is the "Settings" root screen, "Archived Groups", "Brisbane" and "Expense", and the URL is `/settings/archived-groups/expenses/` followed by Dinner's ID
 
-#### Scenario: 返回
+#### Scenario: going back
 
-- **WHEN** 在明細返回，或在 Android 上按返回鍵
-- **THEN** 回到 Brisbane 的畫面
+- **WHEN** the user goes back from the details screen, or presses the back button on Android
+- **THEN** Brisbane's screen shows again
 
-#### Scenario: 連點兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連點兩次 Dinner 的卡片
-- **THEN** 只推入一個明細；返回一次就回到 Brisbane 的畫面
+- **WHEN** Dinner's card is tapped two times in a row
+- **THEN** only one details screen is pushed; going back once goes back to Brisbane's screen
 
-### Requirement: GROUPS-64.1 群組的畫面的 + 按鈕
+### Requirement: GROUPS-64.1 The + button on a group's screen
 
-WHILE 群組的畫面顯示的是未封存的群組，the mobile app SHALL 在畫面底部放名稱是「Add expense」的 + 按鈕（SHELL-41.1），按一下就以 `/expenses/new?groupId=<群組 ID>` 打開 New Expense（LEDGER-52.3），表單關閉後回到群組的畫面；封存的群組和找不到的群組的畫面都沒有 + 按鈕。
+WHILE a group's screen shows an unarchived group, the mobile app SHALL put a + button with the accessibility label "Add expense" at the bottom of the screen (SHELL-41.1), which, when tapped, opens New Expense with `/expenses/new?groupId=<group ID>` (LEDGER-52.3), and when the form closes, the group's screen shows again; the screens of an archived group and of a group that cannot be found have no + button.
 
-#### Scenario: 打開 New Expense
+#### Scenario: opening New Expense
 
-- **WHEN** 在 Brisbane 的畫面按「Add expense」
-- **THEN** 打開 New Expense，是「Group, Brisbane」
+- **WHEN** "Add expense" is tapped on Brisbane's screen
+- **THEN** New Expense opens, with "Group, Brisbane"
 
-#### Scenario: 存好之後
+#### Scenario: once it is saved
 
-- **WHEN** 選好付款人和分攤的人後按 Add
-- **THEN** 表單關閉，分頁列仍選中 Groups，回到 Brisbane 的畫面，畫面上有這筆支出的卡片
+- **WHEN** after the payer and the people sharing are chosen, Add is tapped
+- **THEN** the form closes, the tab bar still has Groups selected, Brisbane's screen shows again, and the screen has this expense's card
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** 封存 Brisbane 之後，從 Archived Groups 打開它的畫面，或以 `/groups/` 加上它的群組 ID 開啟 app
-- **THEN** 畫面上沒有「Add expense」按鈕
+- **WHEN** after Brisbane is archived, its screen is opened from Archived Groups, or the app is opened with `/groups/` followed by its group ID
+- **THEN** the screen has no "Add expense" button
 
-#### Scenario: 還原之後
+#### Scenario: after restoring
 
-- **WHEN** 在 Settings 分頁上 Brisbane 的畫面按「Restore Group」
-- **THEN** 出現「Add expense」按鈕；按了打開 New Expense，是「Group, Brisbane」
+- **WHEN** "Restore Group" is tapped on Brisbane's screen on the Settings tab
+- **THEN** the "Add expense" button appears; tapping it opens New Expense, with "Group, Brisbane"
 
-#### Scenario: 找不到的群組
+#### Scenario: a group that cannot be found
 
-- **WHEN** 以 `/groups/00000000-0000-4000-8000-000000000000` 開啟 app
-- **THEN** 畫面上沒有「Add expense」按鈕
+- **WHEN** the app is opened with `/groups/00000000-0000-4000-8000-000000000000`
+- **THEN** the screen has no "Add expense" button
 
-### Requirement: GROUPS-65.1 存好支出後群組的畫面是新的
+### Requirement: GROUPS-65.1 A group's screen is up to date once an expense is saved
 
-WHEN 支出存好，the mobile app SHALL 讓群組的畫面再出現時就是存著的卡片，從明細返回或表單關閉時，不先出現存好之前的內容。
+WHEN an expense is saved, the mobile app SHALL make the group's screen show the stored cards as soon as it appears again, without first showing the content from before the save when the user goes back from the details screen or the form closes.
 
-#### Scenario: 從明細修改
+#### Scenario: editing from the details screen
 
-- **WHEN** 在 Brisbane 的畫面點 10001 USD 的 Dinner，在明細按「Edit」把金額改成「90.00」後按 Save，再從明細返回
-- **THEN** Brisbane 的畫面一出現就是「$90.00」，沒有先出現「$100.01」
+- **WHEN** the 10001 USD Dinner is tapped on Brisbane's screen, "Edit" is tapped on the details screen, the amount is changed to "90.00" and Save is tapped, and then the user goes back from the details screen
+- **THEN** Brisbane's screen shows "$90.00" as soon as it appears, without first showing "$100.01"
 
-#### Scenario: 從 Expenses 分頁新增
+#### Scenario: adding from the Expenses tab
 
-- **WHEN** Groups 分頁上開著 Brisbane 的畫面時，從 Expenses 分頁的 New Expense 新增一筆 Brisbane 的「Taxi」，再選 Groups 分頁
-- **THEN** Brisbane 的畫面有 Taxi 的卡片
+- **WHEN** while Brisbane's screen is open on the Groups tab, a Brisbane expense "Taxi" is added from New Expense on the Expenses tab, and then the Groups tab is selected
+- **THEN** Brisbane's screen has Taxi's card
 
-### Requirement: GROUPS-66.1 移出成員時不改支出
+### Requirement: GROUPS-66.1 Removing a member does not change expenses
 
-WHEN 使用者把成員移出群組（GROUPS-26.2），the mobile app SHALL 不改這個群組的支出，他的付款和分攤的金額和成員 ID 都保留。
+WHEN the user removes a member from a group (GROUPS-26.2), the mobile app SHALL not change this group's expenses, and keep the amounts and member IDs of their payments and shares.
 
-#### Scenario: 移出分攤的人
+#### Scenario: removing someone sharing
 
-- **WHEN** Dinner 依序分給 Blake、Taylor 和 Casey，把 Blake 移出 Brisbane
-- **THEN** 存著的 Dinner 的付款和分攤都和移出之前一樣
+- **WHEN** Dinner is split between Blake, Taylor and Casey, in that order, and Blake is removed from Brisbane
+- **THEN** the stored Dinner's payments and shares are all the same as before the removal
 
-#### Scenario: 加回來
+#### Scenario: adding back
 
-- **WHEN** 再把 Blake 加回 Brisbane（GROUPS-34.4）
-- **THEN** Dinner 的分攤仍記在 Blake 原本的成員 ID 下，他又是 Brisbane 的成員
+- **WHEN** Blake is then added back to Brisbane (GROUPS-34.4)
+- **THEN** Dinner's share is still recorded under Blake's original member ID, and Blake is a member of Brisbane again
 
-### Requirement: GROUPS-179.1 移出成員時不改還款
+### Requirement: GROUPS-179.1 Removing a member does not change repayments
 
-WHEN 使用者把成員移出群組（GROUPS-26.2），the mobile app SHALL 不改這個群組的還款：他還出和收到的每一筆還款，金額和成員 ID 都保留，照樣算進每個人的淨額（GROUPS-71.3），還款的列用他存著的名稱（ledger 的 LEDGER-350.3）；把他加回來之後（GROUPS-34.4），這些還款仍記在他原本的成員 ID 下。
+WHEN the user removes a member from a group (GROUPS-26.2), the mobile app SHALL not change this group's repayments: each repayment they repaid or received keeps its amount and member IDs, and still counts toward each person's net (GROUPS-71.3), and the repayment's row uses the name stored for them (ledger's LEDGER-350.3); after they are added back (GROUPS-34.4), these repayments are still recorded under their original member ID.
 
-#### Scenario: 移出還的人
+#### Scenario: removing the payer
 
-- **WHEN** 名字是「Taylor」，Brisbane 只有 Taylor 付、分給 Taylor、Casey 和 Blake 的 60.00 USD 的 Dinner，記下 Blake 還 Taylor 20.00 USD，再把 Blake 移出 Brisbane
-- **THEN** 存著的還款和移出之前一樣；你的淨額仍是「You're owed: $20.00」；Balances 上 Blake 是「Settled up」和「Repaid $20.00 · Received $0.00」；Brisbane 的畫面上那一列仍是「Blake paid you」
+- **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, Blake repaying Taylor 20.00 USD is recorded, and then Blake is removed from Brisbane
+- **THEN** the stored repayment is the same as before the removal; your net is still "You're owed: $20.00"; on Balances, Blake is "Settled up" and "Repaid $20.00 · Received $0.00"; that row on Brisbane's screen is still "Blake paid you"
 
-#### Scenario: 加回來
+#### Scenario: adding back
 
-- **WHEN** 再把 Blake 加回 Brisbane
-- **THEN** 這筆還款仍記在 Blake 原本的成員 ID 下，Balances 上他和其他成員排在一起，仍是「Settled up」
+- **WHEN** Blake is then added back to Brisbane
+- **THEN** this repayment is still recorded under Blake's original member ID, and on Balances Blake is listed together with the other members, still "Settled up"
 
-### Requirement: GROUPS-67.3 (manual) 群組畫面最後一張卡片不被 + 按鈕擋住
+### Requirement: GROUPS-67.3 (manual) The last card on a group's screen is not covered by the + button
 
-WHERE iPhone 或 Android 手機，WHEN 群組的畫面捲到最底，the mobile app SHALL 讓最後一張卡片整張露在 + 按鈕上方。
+WHERE an iPhone or an Android phone, WHEN a group's screen is scrolled to the bottom, the mobile app SHALL show the whole last card above the + button.
 
-#### Scenario: 很多支出
+#### Scenario: many expenses
 
-- **WHEN** Brisbane 有 20 筆支出，把它的畫面捲到最底
-- **THEN** 最後一張卡片整張在 + 按鈕上方，沒有被擋住
+- **WHEN** Brisbane has 20 expenses, and its screen is scrolled to the bottom
+- **THEN** the whole last card is above the + button, not covered
 
-### Requirement: GROUPS-68.9 群組的畫面上的期間列和總額
+### Requirement: GROUPS-68.9 The period row and the total on a group's screen
 
-WHILE 群組有不在垃圾桶裡的支出或有不在垃圾桶裡的還款，而且群組的畫面不在搜尋中（LEDGER-126.2），the mobile app SHALL 在群組的畫面上、支出的卡片上方顯示期間列（LEDGER-108.2），它下面是清單上方的總額：一行「<畫面上的卡片用到的每個幣別的全額總和，依幣別代碼排序，以「, 」隔開>」，放不下時尾端漸層消失（SHELL-68.1），沒有卡片時是「—」；期間是全部期間時期間列是「Group Total」，沒有篩選時總額就是這個群組全部不在垃圾桶裡的支出的總額；有篩選時（LEDGER-129.1）卡片只有通過篩選的那些，總額也只加總它們。總額只加總支出，還款不算（ledger 的 LEDGER-353.2）。總額是一個按鈕，右邊有「›」，螢幕閱讀器把它讀成一個按鈕，讀出「<期間的名稱>: <這一行的總額>」，沒有卡片時讀出「<期間的名稱>: nothing」，都不讀「›」，再讀出無障礙提示「Opens Insights」；按一下就在群組的畫面所在的分頁推入開在同一段期間的這個群組的 Insights（INSIGHTS-14.1、INSIGHTS-45.1）：Groups 分頁是 `/groups/insights?groupId=<群組 ID>`，Settings 分頁是 `/settings/archived-groups/insights?groupId=<群組 ID>`，再照 LEDGER-35.6 加上期間，全部期間時和這個月一樣，連按兩次也只推入一個；Insights 不跟著篩選。群組沒有不在垃圾桶裡的支出也沒有不在垃圾桶裡的還款時，或在搜尋中，SHALL 不顯示期間列和總額。
+WHILE a group has expenses that are not in the trash or repayments that are not in the trash, and the group's screen is not searching (LEDGER-126.2), the mobile app SHALL show the period row (LEDGER-108.2) on the group's screen above the expense cards, and below it the total above the list: one line 「<the totals of the full amounts in each currency the cards on the screen use, sorted by currency code, separated by ", ">」, its end fading out with a gradient when it does not fit (SHELL-68.1), and "—" when there are no cards; when the period is the whole period, the period row is "Group Total", and when there is no filter, the total is the total of all of this group's expenses that are not in the trash; when there is a filter (LEDGER-129.1), the cards are only those that pass the filter, and the total adds up only them. The total adds up only expenses, not repayments (ledger's LEDGER-353.2). The total is a button with a "›" on the right, which the screen reader reads as one button, reading "<period name>: <this line's total>", and "<period name>: nothing" when there are no cards, without reading the "›" in either case, and then the accessibility hint "Opens Insights"; tapping it pushes, on the tab the group's screen is in, this group's Insights opened on the same period (INSIGHTS-14.1, INSIGHTS-45.1): on the Groups tab `/groups/insights?groupId=<group ID>`, and on the Settings tab `/settings/archived-groups/insights?groupId=<group ID>`, with the period added as LEDGER-35.6 says, the whole period being the same as this month; tapped two times in a row, it still pushes only one; Insights does not follow the filter. When the group has no expenses that are not in the trash and no repayments that are not in the trash, or while searching, it SHALL not show the period row and the total.
 
-#### Scenario: 一個幣別
+#### Scenario: one currency
 
-- **WHEN** 名字是「Taylor」，Brisbane 有 Taylor 付的 10001 USD 的 Dinner，以及 Casey 付、只有 Blake 分攤的 2500 USD 的 Taxi
-- **THEN** Brisbane 的畫面在卡片上方由上而下是期間列「Group Total」和總額「$125.01」；總額是一個按鈕，右邊有「›」，螢幕閱讀器讀出「Group Total: $125.01」和提示「Opens Insights」
+- **WHEN** the name is "Taylor", and Brisbane has Dinner 10001 USD, paid by Taylor, and Taxi 2500 USD, paid by Casey and shared only by Blake
+- **THEN** Brisbane's screen, above the cards, from top to bottom, has the period row "Group Total" and the total "$125.01"; the total is a button with a "›" on the right, and the screen reader reads "Group Total: $125.01" and the hint "Opens Insights"
 
-#### Scenario: 幾個幣別
+#### Scenario: several currencies
 
-- **WHEN** Brisbane 還有一筆 3000 JPY 的 Sushi
-- **THEN** 總額是一行「¥3,000, $125.01」，螢幕閱讀器讀出「Group Total: ¥3,000, $125.01」，按鈕右邊只有一個「›」
+- **WHEN** Brisbane also has Sushi 3000 JPY
+- **THEN** the total is one line "¥3,000, $125.01", the screen reader reads "Group Total: ¥3,000, $125.01", and the button has only one "›" on the right
 
-#### Scenario: 跟著期間
+#### Scenario: following the period
 
-- **WHEN** 今天是 `2026-10-30`，Brisbane 有 `2026-10-29` 的 10001 USD 的 Dinner 和 `2026-09-30` 的 2500 USD 的 Taxi，把期間換成這個月
-- **THEN** 期間列是「October 2026」，總額是「$100.01」，螢幕閱讀器讀出「October 2026: $100.01」；卡片只有 Dinner
+- **WHEN** today is `2026-10-30`, Brisbane has Dinner 10001 USD on `2026-10-29` and Taxi 2500 USD on `2026-09-30`, and the period is changed to this month
+- **THEN** the period row is "October 2026", the total is "$100.01", and the screen reader reads "October 2026: $100.01"; the cards are only Dinner
 
-#### Scenario: 期間裡沒有支出
+#### Scenario: no expenses in the period
 
-- **WHEN** 今天是 `2026-10-30`，Brisbane 只有 `2026-09-30` 的 Taxi，把期間換成這個月
-- **THEN** 總額是「—」，螢幕閱讀器讀出「October 2026: nothing」
+- **WHEN** today is `2026-10-30`, Brisbane has only Taxi on `2026-09-30`, and the period is changed to this month
+- **THEN** the total is "—", and the screen reader reads "October 2026: nothing"
 
-#### Scenario: 修改之後
+#### Scenario: after an edit
 
-- **WHEN** 在 Brisbane 的畫面打開 Dinner 的明細，按「Edit」把金額改成「90.00」後按 Save，再返回 Brisbane 的畫面
-- **THEN** 總額是「$115.00」
+- **WHEN** Dinner's details screen is opened from Brisbane's screen, "Edit" is tapped, the amount is changed to "90.00" and Save is tapped, and then the user goes back to Brisbane's screen
+- **THEN** the total is "$115.00"
 
-#### Scenario: 按一下
+#### Scenario: tapping it
 
-- **WHEN** 今天是 `2026-10-30`，Dinner 和 Taxi 的日期都是今天，期間是全部期間時按「$125.01」
-- **THEN** 仍選中 Groups 分頁，Groups 分頁的堆疊由下而上是「Groups」、「Brisbane」和「Insights」，網址是 `/groups/insights`，加上 Brisbane 的群組 ID；Insights 選中的期間是「October 2026」，總額是「$125.01」
+- **WHEN** today is `2026-10-30`, the dates of Dinner and Taxi are both today, and while the period is the whole period, "$125.01" is tapped
+- **THEN** the Groups tab is still selected, the Groups tab's stack, from bottom to top, is "Groups", "Brisbane" and "Insights", and the URL is `/groups/insights`, with Brisbane's group ID added; the period selected on Insights is "October 2026", and the total is "$125.01"
 
-#### Scenario: 上個月
+#### Scenario: last month
 
-- **WHEN** 今天是 `2026-10-30`，Brisbane 有 `2026-10-29` 的 Dinner 和 `2026-09-30` 的 Taxi，把期間換成上個月之後按總額
-- **THEN** Insights 選中的期間是「September 2026」，總額是「$25.00」
+- **WHEN** today is `2026-10-30`, Brisbane has Dinner on `2026-10-29` and Taxi on `2026-09-30`, and after the period is changed to last month, the total is tapped
+- **THEN** the period selected on Insights is "September 2026", and the total is "$25.00"
 
-#### Scenario: 連按兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連按兩次「$125.01」
-- **THEN** 只推入一個 Insights
+- **WHEN** "$125.01" is tapped two times in a row
+- **THEN** only one Insights is pushed
 
-#### Scenario: 沒有支出
+#### Scenario: no expenses
 
-- **WHEN** 打開還沒有支出的 Brisbane 的畫面
-- **THEN** 沒有期間列和總額
+- **WHEN** the screen of Brisbane, which has no expenses yet, is opened
+- **THEN** there is no period row and no total
 
-#### Scenario: 搜尋中
+#### Scenario: while searching
 
-- **WHEN** 在 Brisbane 的畫面搜尋「dinner」，再結束搜尋
-- **THEN** 搜尋中沒有期間列和總額；結束之後期間列是「Group Total」，總額是「$125.01」
+- **WHEN** "dinner" is searched for on Brisbane's screen, and then the search ends
+- **THEN** while searching, there is no period row and no total; after it ends, the period row is "Group Total", and the total is "$125.01"
 
-#### Scenario: 有篩選
+#### Scenario: with a filter
 
-- **WHEN** 名字是「Taylor」，Brisbane 有 Taylor 付的 10001 USD 的 Dinner 和 Casey 付的 2500 USD 的 Taxi，在 Filters 的 Paid by 選「Casey」
-- **THEN** 期間列仍是「Group Total」，總額是「$25.00」，螢幕閱讀器讀出「Group Total: $25.00」
+- **WHEN** the name is "Taylor", Brisbane has Dinner 10001 USD, paid by Taylor, and Taxi 2500 USD, paid by Casey, and "Casey" is selected under Paid by in Filters
+- **THEN** the period row is still "Group Total", the total is "$25.00", and the screen reader reads "Group Total: $25.00"
 
-#### Scenario: 篩選之後沒有卡片
+#### Scenario: no cards after filtering
 
-- **WHEN** 接著把 Amount 的 Min 改成「100」
-- **THEN** 總額是「—」，螢幕閱讀器讀出「Group Total: nothing」
+- **WHEN** next, the Min of Amount is changed to "100"
+- **THEN** the total is "—", and the screen reader reads "Group Total: nothing"
 
-#### Scenario: 有還款
+#### Scenario: with a repayment
 
-- **WHEN** 名字是「Taylor」，Brisbane 只有 Taylor 付、分給 Taylor、Casey 和 Blake 的 60.00 USD 的 Dinner，記下 Casey 還 Taylor 20.00 USD
-- **THEN** 總額仍是「$60.00」，螢幕閱讀器讀出「Group Total: $60.00」
+- **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and Casey repaying Taylor 20.00 USD is recorded
+- **THEN** the total is still "$60.00", and the screen reader reads "Group Total: $60.00"
 
-#### Scenario: 只剩還款
+#### Scenario: only a repayment left
 
-- **WHEN** 接著把 Dinner 移到垃圾桶
-- **THEN** 期間列仍是「Group Total」，總額是「—」，螢幕閱讀器讀出「Group Total: nothing」
+- **WHEN** next, Dinner is moved to the trash
+- **THEN** the period row is still "Group Total", the total is "—", and the screen reader reads "Group Total: nothing"
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** 封存 Brisbane 之後，從 Archived Groups 打開它的畫面
-- **THEN** 大標題下面是期間列「Group Total」和總額「$125.01」，再下面是你的淨額、唯讀的提示和「Restore Group」（GROUPS-177.1），然後是卡片；按「$125.01」時，在 Settings 分頁推入 `/settings/archived-groups/insights`，加上 Brisbane 的群組 ID，堆疊由下而上是「Settings」、「Archived Groups」、「Brisbane」和「Insights」
+- **WHEN** after Brisbane is archived, its screen is opened from Archived Groups
+- **THEN** below the large title are the period row "Group Total" and the total "$125.01", below them your net, the read-only message and "Restore Group" (GROUPS-177.1), and then the cards; when "$125.01" is tapped, `/settings/archived-groups/insights`, with Brisbane's group ID added, is pushed on the Settings tab, and the stack, from bottom to top, is "Settings", "Archived Groups", "Brisbane" and "Insights"
 
-#### Scenario: 只剩垃圾桶裡的還款
+#### Scenario: only a repayment in the trash left
 
-- **WHEN** Brisbane 唯一的支出 Dinner 在垃圾桶裡，唯一的還款也刪除了（ledger 的 LEDGER-377.1）
-- **THEN** Brisbane 的畫面沒有期間列和總額，顯示「No expenses in this group yet.」；還原那筆還款之後，有期間列「Group Total」和總額「—」
+- **WHEN** Brisbane's only expense Dinner is in the trash, and its only repayment has been deleted too (ledger's LEDGER-377.1)
+- **THEN** Brisbane's screen has no period row and no total, and shows "No expenses in this group yet."; after that repayment is restored, there are the period row "Group Total" and the total "—"
 
-### Requirement: GROUPS-69.6 群組的畫面上你的淨額
+### Requirement: GROUPS-69.6 Your net on a group's screen
 
-WHILE 群組有不在垃圾桶裡的支出或有不在垃圾桶裡的還款，而且群組的畫面不在搜尋中（LEDGER-126.2），the mobile app SHALL 在群組的畫面上、清單上方的總額（GROUPS-68.9）的下面、支出的卡片上方顯示你在這個群組的淨額，算的是這個群組全部不在垃圾桶裡的支出和全部不在垃圾桶裡的還款，垃圾桶裡的還款不算（GROUPS-75.3），不跟著期間，也不跟著篩選；最多兩行，先是「You owe: <淨額小於 0 的每個幣別的淨額絕對值>」，再是「You're owed: <淨額大於 0 的每個幣別的淨額>」，都依幣別代碼排序，以「, 」隔開，放不下時尾端漸層消失（SHELL-68.1），沒有這個方向的幣別時就沒有這一行；每個幣別的淨額都是 0 時，只有一行「Settled up」；這幾行合起來是一個按鈕，右邊有「›」，螢幕閱讀器把它讀成一個按鈕，讀出這幾行但不讀「›」，再讀出無障礙提示「Opens Balances」，按一下就打開 Balances（GROUPS-70.1）；群組沒有不在垃圾桶裡的支出也沒有不在垃圾桶裡的還款時，或在搜尋中，SHALL 不顯示這幾行。
+WHILE a group has expenses that are not in the trash or repayments that are not in the trash, and the group's screen is not searching (LEDGER-126.2), the mobile app SHALL show your net in this group on the group's screen, below the total above the list (GROUPS-68.9) and above the expense cards, calculated from all of this group's expenses that are not in the trash and all of its repayments that are not in the trash, repayments in the trash not counting (GROUPS-75.3), and following neither the period nor the filter; at most two lines, first "You owe: <the absolute value of the net in each currency whose net is less than 0>", then "You're owed: <the net in each currency whose net is greater than 0>", each sorted by currency code and separated by ", ", its end fading out with a gradient when it does not fit (SHELL-68.1), and with no such line when no currency is in that direction; when the net in every currency is 0, only one line "Settled up"; these lines together are one button with a "›" on the right, which the screen reader reads as one button, reading these lines but not the "›", and then the accessibility hint "Opens Balances", and tapping it opens Balances (GROUPS-70.1); when the group has no expenses that are not in the trash and no repayments that are not in the trash, or while searching, it SHALL not show these lines.
 
-#### Scenario: 別人欠你
+#### Scenario: others owe you
 
-- **WHEN** 名字是「Taylor」，Brisbane 依序加入 Casey 和 Blake，有 Taylor 付的 60.00 USD 的 Dinner，分給 Taylor、Casey 和 Blake，以及 Casey 付、只有 Blake 分攤的 25.00 USD 的 Taxi
-- **THEN** 總額「$85.00」下面是「You're owed: $40.00」，再下面是卡片；它是一個按鈕，右邊有「›」，螢幕閱讀器讀出「You're owed: $40.00」和提示「Opens Balances」
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and it has Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and Taxi 25.00 USD, paid by Casey and shared only by Blake
+- **THEN** below the total "$85.00" is "You're owed: $40.00", and below that are the cards; it is a button with a "›" on the right, and the screen reader reads "You're owed: $40.00" and the hint "Opens Balances"
 
-#### Scenario: 你欠別人
+#### Scenario: you owe others
 
-- **WHEN** Brisbane 只有 Casey 付的 60.00 USD 的 Dinner，分給 Taylor、Casey 和 Blake
-- **THEN** 總額下面是「You owe: $20.00」
+- **WHEN** Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake
+- **THEN** below the total is "You owe: $20.00"
 
-#### Scenario: 打平
+#### Scenario: even
 
-- **WHEN** Brisbane 只有 Taylor 付、只分給 Taylor 的 20.00 USD 的 Coffee，或只有和你無關的支出
-- **THEN** 總額下面是「Settled up」
+- **WHEN** Brisbane has only Coffee 20.00 USD, paid by Taylor and split only with Taylor, or only expenses that do not involve you
+- **THEN** below the total is "Settled up"
 
-#### Scenario: 兩個方向
+#### Scenario: two directions
 
-- **WHEN** Brisbane 有 Casey 付的 3000 JPY 的 Sushi，分給 Taylor 和 Casey，以及 Taylor 付、分給 Taylor、Casey 和 Blake 的 60.00 USD 的 Dinner
-- **THEN** 由上而下是「You owe: ¥1,500」和「You're owed: $40.00」，兩行在同一個按鈕裡，按鈕右邊只有一個「›」
+- **WHEN** Brisbane has Sushi 3000 JPY, paid by Casey and split between Taylor and Casey, and Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake
+- **THEN** from top to bottom are "You owe: ¥1,500" and "You're owed: $40.00", the two lines in the same button, which has only one "›" on the right
 
-#### Scenario: 同一個方向幾個幣別
+#### Scenario: several currencies in the same direction
 
-- **WHEN** Brisbane 有 Taylor 付、分給 Taylor 和 Casey 的 60.00 AUD 的 Taxi，以及 Taylor 付、分給 Taylor、Casey 和 Blake 的 60.00 USD 的 Dinner
-- **THEN** 只有一行「You're owed: A$30.00, $40.00」
+- **WHEN** Brisbane has Taxi 60.00 AUD, paid by Taylor and split between Taylor and Casey, and Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake
+- **THEN** there is only one line "You're owed: A$30.00, $40.00"
 
-#### Scenario: 有一個幣別打平
+#### Scenario: one currency even
 
-- **WHEN** Brisbane 有 Casey 付的 Sushi，以及 Taylor 付、只分給 Taylor 的 20.00 USD 的 Coffee
-- **THEN** 只有「You owe: ¥1,500」，沒有「Settled up」
+- **WHEN** Brisbane has Sushi, paid by Casey, and Coffee 20.00 USD, paid by Taylor and split only with Taylor
+- **THEN** there is only "You owe: ¥1,500", and no "Settled up"
 
-#### Scenario: 沒有支出
+#### Scenario: no expenses
 
-- **WHEN** 打開還沒有支出的 Brisbane 的畫面
-- **THEN** 沒有「You're owed」、「You owe」和「Settled up」
+- **WHEN** the screen of Brisbane, which has no expenses yet, is opened
+- **THEN** there is no "You're owed", "You owe" or "Settled up"
 
-#### Scenario: 按下
+#### Scenario: tapping it
 
-- **WHEN** 按「You're owed: $40.00」
-- **THEN** 打開 Brisbane 的 Balances
+- **WHEN** "You're owed: $40.00" is tapped
+- **THEN** Brisbane's Balances opens
 
-#### Scenario: 不跟著期間
+#### Scenario: not following the period
 
-- **WHEN** 今天是 `2026-10-30`，Brisbane 只有 `2026-09-30` Taylor 付的 60.00 USD 的 Dinner，分給 Taylor、Casey 和 Blake，把期間換成這個月
-- **THEN** 總額是「—」，它下面仍是「You're owed: $40.00」
+- **WHEN** today is `2026-10-30`, Brisbane has only Dinner 60.00 USD on `2026-09-30`, paid by Taylor and split between Taylor, Casey and Blake, and the period is changed to this month
+- **THEN** the total is "—", and below it is still "You're owed: $40.00"
 
-#### Scenario: 搜尋中
+#### Scenario: while searching
 
-- **WHEN** 在 Brisbane 的畫面搜尋「dinner」，再結束搜尋
-- **THEN** 搜尋中沒有「You're owed: $40.00」，也沒有打開 Balances 的按鈕；結束之後它又在總額下面
+- **WHEN** "dinner" is searched for on Brisbane's screen, and then the search ends
+- **THEN** while searching, there is no "You're owed: $40.00" and no button that opens Balances; after it ends, it is below the total again
 
-#### Scenario: 不跟著篩選
+#### Scenario: not following the filter
 
-- **WHEN** 名字是「Taylor」，Brisbane 只有 Taylor 付、分給 Taylor、Casey 和 Blake 的 60.00 USD 的 Dinner，在 Filters 把 Amount 的 Min 改成「100」
-- **THEN** 總額是「—」，它下面仍是「You're owed: $40.00」，再下面是膠囊列
+- **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and the Min of Amount is changed to "100" in Filters
+- **THEN** the total is "—", below it is still "You're owed: $40.00", and below that is the capsule row
 
-#### Scenario: 還了一部分
+#### Scenario: part repaid
 
-- **WHEN** 名字是「Taylor」，Brisbane 只有 Casey 付的 60.00 USD 的 Dinner，分給 Taylor、Casey 和 Blake，記下 Taylor 還 Casey 5.00 USD
-- **THEN** 你的淨額從「You owe: $20.00」變成「You owe: $15.00」
+- **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, and Taylor repaying Casey 5.00 USD is recorded
+- **THEN** your net changes from "You owe: $20.00" to "You owe: $15.00"
 
-#### Scenario: 還清
+#### Scenario: repaid in full
 
-- **WHEN** 改成記下 Taylor 還 Casey 20.00 USD
-- **THEN** 你的淨額是「Settled up」，仍是一個按鈕，按了打開 Balances
+- **WHEN** Taylor repaying Casey 20.00 USD is recorded instead
+- **THEN** your net is "Settled up", still a button, and tapping it opens Balances
 
-#### Scenario: 還多了
+#### Scenario: repaid too much
 
-- **WHEN** 改成記下 Taylor 還 Casey 25.00 USD
-- **THEN** 你的淨額是「You're owed: $5.00」
+- **WHEN** Taylor repaying Casey 25.00 USD is recorded instead
+- **THEN** your net is "You're owed: $5.00"
 
-#### Scenario: 別人之間的還款
+#### Scenario: a repayment between others
 
-- **WHEN** 改成記下 Blake 還 Casey 20.00 USD
-- **THEN** 你的淨額仍是「You owe: $20.00」
+- **WHEN** Blake repaying Casey 20.00 USD is recorded instead
+- **THEN** your net is still "You owe: $20.00"
 
-#### Scenario: 各幣別分開
+#### Scenario: each currency kept apart
 
-- **WHEN** Brisbane 有 Casey 付的 3000 JPY 的 Sushi，分給 Taylor 和 Casey，以及 Taylor 付、分給 Taylor、Casey 和 Blake 的 60.00 USD 的 Dinner，記下 Taylor 還 Casey 1500 JPY
-- **THEN** 你的淨額只有「You're owed: $40.00」：JPY 的還款沒有動到 USD 的淨額
+- **WHEN** Brisbane has Sushi 3000 JPY, paid by Casey and split between Taylor and Casey, and Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and Taylor repaying Casey 1500 JPY is recorded
+- **THEN** your net is only "You're owed: $40.00": the JPY repayment did not touch the USD net
 
-#### Scenario: 只剩還款
+#### Scenario: only a repayment left
 
-- **WHEN** Brisbane 只有 Casey 付的 60.00 USD 的 Dinner，分給 Taylor、Casey 和 Blake，記下 Taylor 還 Casey 20.00 USD，再把 Dinner 移到垃圾桶
-- **THEN** 總額「—」下面是「You're owed: $20.00」
+- **WHEN** Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, Taylor repaying Casey 20.00 USD is recorded, and then Dinner is moved to the trash
+- **THEN** below the total "—" is "You're owed: $20.00"
 
-#### Scenario: 還款不在期間裡
+#### Scenario: a repayment outside the period
 
-- **WHEN** 今天是 `2026-10-30`，Brisbane 有今天 Casey 付、三人平分的 60.00 USD 的 Dinner，記下 `2026-09-30` Taylor 還 Casey 20.00 USD，再把期間換成這個月
-- **THEN** 你的淨額是「Settled up」
+- **WHEN** today is `2026-10-30`, Brisbane has Dinner 60.00 USD today, paid by Casey and split equally between the three, Taylor repaying Casey 20.00 USD on `2026-09-30` is recorded, and then the period is changed to this month
+- **THEN** your net is "Settled up"
 
-#### Scenario: 刪掉的還款
+#### Scenario: a deleted repayment
 
-- **WHEN** 名字是「Taylor」，Brisbane 只有 Casey 付的 60.00 USD 的 Dinner，分給 Taylor、Casey 和 Blake，記下 Taylor 還 Casey 5.00 USD 之後刪除這筆還款（ledger 的 LEDGER-377.1）
-- **THEN** 你的淨額從「You owe: $15.00」回到「You owe: $20.00」；還原它之後又是「You owe: $15.00」
+- **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, and after Taylor repaying Casey 5.00 USD is recorded, this repayment is deleted (ledger's LEDGER-377.1)
+- **THEN** your net goes from "You owe: $15.00" back to "You owe: $20.00"; after it is restored, it is "You owe: $15.00" again
 
-### Requirement: GROUPS-70.1 開啟和關閉 Balances
+### Requirement: GROUPS-70.1 Opening and closing Balances
 
-WHEN 使用者按群組的畫面上你的淨額（GROUPS-69.6），the mobile app SHALL 開啟從畫面底部升起、蓋在群組的畫面上的 Balances，標題是「Balances」，標題列只有取消「Close」（SHELL-47.2、SHELL-48.3）；按 Close、把 Balances 往下滑或按 Android 的返回鍵，SHALL 關閉 Balances，回到群組的畫面。
+WHEN the user taps your net on a group's screen (GROUPS-69.6), the mobile app SHALL open Balances, which rises from the bottom of the screen and covers the group's screen, with the title "Balances" and only the cancel "Close" in the header (SHELL-47.2, SHELL-48.3); tapping Close, swiping Balances down or pressing Android's back button SHALL close Balances and go back to the group's screen.
 
-#### Scenario: 開啟
+#### Scenario: opening
 
-- **WHEN** 在 Brisbane 的畫面按「You're owed: $40.00」
-- **THEN** Balances 從底部升起，蓋在 Brisbane 的畫面上，標題是「Balances」，標題列只有「Close」；仍選中 Groups 分頁
+- **WHEN** "You're owed: $40.00" is tapped on Brisbane's screen
+- **THEN** Balances rises from the bottom and covers Brisbane's screen, with the title "Balances" and only "Close" in the header; the Groups tab is still selected
 
-#### Scenario: 按 Close
+#### Scenario: tapping Close
 
-- **WHEN** 在 Balances 按「Close」
-- **THEN** Balances 關閉，顯示 Brisbane 的畫面
+- **WHEN** "Close" is tapped on Balances
+- **THEN** Balances closes, and Brisbane's screen shows
 
-#### Scenario: 往下滑或按返回鍵
+#### Scenario: swiping down or pressing the back button
 
-- **WHEN** 在 iOS 上把 Balances 往下滑，或在 Android 上按返回鍵
-- **THEN** Balances 關閉，顯示 Brisbane 的畫面
+- **WHEN** on iOS, Balances is swiped down, or on Android, the back button is pressed
+- **THEN** Balances closes, and Brisbane's screen shows
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** 封存 Brisbane 之後，從 Archived Groups 打開它的畫面，按你的淨額
-- **THEN** Balances 蓋在 Brisbane 的畫面上，分頁列仍選中 Settings
+- **WHEN** after Brisbane is archived, its screen is opened from Archived Groups, and your net is tapped
+- **THEN** Balances covers Brisbane's screen, and the tab bar still has Settings selected
 
-### Requirement: GROUPS-71.3 Balances 列出每個人的已付、份額、還款和淨額
+### Requirement: GROUPS-71.3 Balances lists each person's paid, share, repayments and net
 
-The mobile app SHALL 在 Balances 依幣別代碼排序，為群組不在垃圾桶裡的支出和它不在垃圾桶裡的還款用到的每個幣別各放一個區塊，用到兩個以上幣別時每個區塊的標題是幣別代碼，只有一個幣別時沒有標題，區塊裡由上而下先依 GROUPS-24.5 的順序列出群組的每位成員，再依被移出的先後列出這個幣別不在垃圾桶裡的支出的付款或分攤裡、或這個幣別不在垃圾桶裡的還款裡的前成員；每個人一列，依序是他的名稱（你的成員是你的成員名稱加上「 (You)」，前成員是他存著的名稱）、淨額大於 0 時的「Is Owed <淨額>」、小於 0 時的「Owes <淨額的絕對值>」或等於 0 時的「Settled up」、「Paid <已付> · Share <份額>」，以及他在這個幣別有還出或收到時多的一行「Repaid <還出> · Received <收到>」，兩個金額都顯示，其中一個是 0 也顯示，沒有還出也沒有收到的人沒有這一行；每一列的淨額是已付減份額、加還出、減收到，還出和收到都不算垃圾桶裡的還款（GROUPS-75.3），所以每個幣別所有人的淨額加總是 0。
+The mobile app SHALL put on Balances, sorted by currency code, one section for each currency the group's expenses that are not in the trash and its repayments that are not in the trash use, each section titled with the currency code when two or more currencies are used, and with no title when there is only one currency; in a section, from top to bottom, first each member of the group in the order of GROUPS-24.5, then, in the order they were removed, the former members in the payments or shares of this currency's expenses that are not in the trash, or in this currency's repayments that are not in the trash; one row for each person, showing, in order, their name (for your member, your member's name followed by " (You)", and for a former member, the name stored for them), "Is Owed <net>" when the net is greater than 0, "Owes <absolute value of the net>" when it is less than 0, or "Settled up" when it is equal to 0, "Paid <paid> · Share <share>", and, when they have repaid or received in this currency, an extra line "Repaid <repaid> · Received <received>", which shows the two amounts, even when one of them is 0, and which someone who has neither repaid nor received does not have; each row's net is paid minus share, plus repaid, minus received, repaid and received counting no repayments in the trash (GROUPS-75.3), so everyone's nets in each currency add up to 0.
 
-#### Scenario: 兩個人一起付
+#### Scenario: two people paying together
 
-- **WHEN** 名字是「Taylor」，Brisbane 依序加入 Casey 和 Blake；只有一筆 100.01 USD 的 Dinner，付款依序是 Taylor 的 40.01 和 Casey 的 60.00，分給 Taylor、Casey 和 Blake
-- **THEN** 依序是「Taylor (You)」、「Is Owed $6.67」、「Paid $40.01 · Share $33.34」；「Casey」、「Is Owed $26.66」、「Paid $60.00 · Share $33.34」；「Blake」、「Owes $33.33」、「Paid $0.00 · Share $33.33」
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order; there is only Dinner 100.01 USD, with the payments Taylor's 40.01 and Casey's 60.00, in that order, split between Taylor, Casey and Blake
+- **THEN** in order are "Taylor (You)", "Is Owed $6.67", "Paid $40.01 · Share $33.34"; "Casey", "Is Owed $26.66", "Paid $60.00 · Share $33.34"; "Blake", "Owes $33.33", "Paid $0.00 · Share $33.33"
 
-#### Scenario: 照百分比分的支出
+#### Scenario: an expense split by percentage
 
-- **WHEN** 名字是「Taylor」，Brisbane 依序加入 Casey 和 Blake；只有一筆 Casey 付的 100.01 USD 的 Dinner，分攤的人依序是 Taylor 和 Casey，分法是 By percentage，Taylor 70、Casey 30
-- **THEN** 依序是「Taylor (You)」、「Owes $70.01」、「Paid $0.00 · Share $70.01」；「Casey」、「Is Owed $70.01」、「Paid $100.01 · Share $30.00」；「Blake」、「Settled up」、「Paid $0.00 · Share $0.00」
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order; there is only Dinner 100.01 USD, paid by Casey, with the people sharing Taylor and Casey, in that order, and the split By percentage, Taylor 70 and Casey 30
+- **THEN** in order are "Taylor (You)", "Owes $70.01", "Paid $0.00 · Share $70.01"; "Casey", "Is Owed $70.01", "Paid $100.01 · Share $30.00"; "Blake", "Settled up", "Paid $0.00 · Share $0.00"
 
-#### Scenario: 一個人付了全部
+#### Scenario: one person paid for everything
 
-- **WHEN** 名字是「Taylor」，Brisbane 依序加入 Casey 和 Blake；Taylor 付了 60.00 USD 的 Dinner，分給 Taylor、Casey 和 Blake，20.00 USD 的 Taxi，分給 Casey 和 Blake，以及 20.00 USD 的 Tickets，只分給 Blake
-- **THEN** Balances 沒有標題，由上而下是「Taylor (You)」「Is Owed $80.00」「Paid $100.00 · Share $20.00」、「Casey」「Owes $30.00」「Paid $0.00 · Share $30.00」、「Blake」「Owes $50.00」「Paid $0.00 · Share $50.00」；淨額 +8000、−3000、−5000 加總是 0
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order; Taylor paid for Dinner 60.00 USD, split between Taylor, Casey and Blake, Taxi 20.00 USD, split between Casey and Blake, and Tickets 20.00 USD, split only with Blake
+- **THEN** Balances has no title, and from top to bottom are "Taylor (You)" "Is Owed $80.00" "Paid $100.00 · Share $20.00", "Casey" "Owes $30.00" "Paid $0.00 · Share $30.00", "Blake" "Owes $50.00" "Paid $0.00 · Share $50.00"; the nets +8000, −3000 and −5000 add up to 0
 
-#### Scenario: 幾個幣別
+#### Scenario: several currencies
 
-- **WHEN** 還有 Casey 付的 3000 JPY 的 Sushi，分給 Taylor 和 Casey
-- **THEN** 有「JPY」和「USD」兩個區塊，「JPY」的區塊在上面，由上而下是「Taylor (You)」「Owes ¥1,500」「Paid ¥0 · Share ¥1,500」、「Casey」「Is Owed ¥1,500」「Paid ¥3,000 · Share ¥1,500」、「Blake」「Settled up」「Paid ¥0 · Share ¥0」
+- **WHEN** there is also Sushi 3000 JPY, paid by Casey and split between Taylor and Casey
+- **THEN** there are the two sections "JPY" and "USD", the "JPY" section on top, which, from top to bottom, is "Taylor (You)" "Owes ¥1,500" "Paid ¥0 · Share ¥1,500", "Casey" "Is Owed ¥1,500" "Paid ¥3,000 · Share ¥1,500", "Blake" "Settled up" "Paid ¥0 · Share ¥0"
 
-#### Scenario: 前成員
+#### Scenario: a former member
 
-- **WHEN** 有這四筆支出時，把 Blake 移出 Brisbane
-- **THEN** 「USD」的區塊仍有 Blake，排在 Casey 下面，是「Blake」「Owes $50.00」「Paid $0.00 · Share $50.00」；「JPY」的區塊沒有 Blake
+- **WHEN** while there are these four expenses, Blake is removed from Brisbane
+- **THEN** the "USD" section still has Blake, below Casey, as "Blake" "Owes $50.00" "Paid $0.00 · Share $50.00"; the "JPY" section has no Blake
 
-#### Scenario: 依被移出的先後
+#### Scenario: in the order they were removed
 
-- **WHEN** 只有那三筆 USD 的支出，依序把 Blake 和 Casey 移出 Brisbane
-- **THEN** 由上而下是「Taylor (You)」、「Blake」和「Casey」那三列
+- **WHEN** there are only those three USD expenses, and Blake and Casey are removed from Brisbane in that order
+- **THEN** from top to bottom are the three rows "Taylor (You)", "Blake" and "Casey"
 
-#### Scenario: 後來加入的成員
+#### Scenario: a member added later
 
-- **WHEN** 只有那三筆 USD 的支出，加入 Riley
-- **THEN** Riley 排在 Blake 下面，是「Riley」「Settled up」「Paid $0.00 · Share $0.00」；把他移出 Brisbane 之後，Balances 沒有 Riley
+- **WHEN** there are only those three USD expenses, and Riley is added
+- **THEN** Riley is below Blake, as "Riley" "Settled up" "Paid $0.00 · Share $0.00"; after Riley is removed from Brisbane, Balances has no Riley
 
-#### Scenario: 成員改了名
+#### Scenario: a renamed member
 
-- **WHEN** 把 Casey 改名為「Cass」
-- **THEN** 那一列是「Cass」
+- **WHEN** Casey is renamed "Cass"
+- **THEN** that row is "Cass"
 
-#### Scenario: 只在垃圾桶裡的支出出現的前成員
+#### Scenario: a former member who appears only in an expense in the trash
 
-- **WHEN** Brisbane 有 Taylor 付、Taylor 和 Casey 分攤的 60.00 USD 的 Dinner，以及 Casey 付、只有 Blake 分攤的 25.00 USD 的 Taxi，把 Blake 移出 Brisbane，再把 Taxi 移到垃圾桶
-- **THEN** Balances 沒有 Blake；按 Undo 提示的「Undo」之後又有 Blake
+- **WHEN** Brisbane has Dinner 60.00 USD, paid by Taylor and shared by Taylor and Casey, and Taxi 25.00 USD, paid by Casey and shared only by Blake, Blake is removed from Brisbane, and then Taxi is moved to the trash
+- **THEN** Balances has no Blake; after "Undo" is tapped in the Undo message, it has Blake again
 
-#### Scenario: 還了一部分
+#### Scenario: part repaid
 
-- **WHEN** 有「一個人付了全部」的三筆支出，記下 Casey 還 Taylor 10.00 USD
-- **THEN** 由上而下是「Taylor (You)」「Is Owed $70.00」「Paid $100.00 · Share $20.00」「Repaid $0.00 · Received $10.00」、「Casey」「Owes $20.00」「Paid $0.00 · Share $30.00」「Repaid $10.00 · Received $0.00」、「Blake」「Owes $50.00」「Paid $0.00 · Share $50.00」，Blake 那一列沒有「Repaid」那一行；淨額 +7000、−2000、−5000 加總是 0
+- **WHEN** there are the three expenses of "one person paid for everything", and Casey repaying Taylor 10.00 USD is recorded
+- **THEN** from top to bottom are "Taylor (You)" "Is Owed $70.00" "Paid $100.00 · Share $20.00" "Repaid $0.00 · Received $10.00", "Casey" "Owes $20.00" "Paid $0.00 · Share $30.00" "Repaid $10.00 · Received $0.00", "Blake" "Owes $50.00" "Paid $0.00 · Share $50.00", and Blake's row has no "Repaid" line; the nets +7000, −2000 and −5000 add up to 0
 
-#### Scenario: 還清
+#### Scenario: repaid in full
 
-- **WHEN** 有那三筆支出，記下 Casey 還 Taylor 30.00 USD 和 Blake 還 Taylor 50.00 USD
-- **THEN** 三列都是「Settled up」，Taylor 那一列是「Repaid $0.00 · Received $80.00」
+- **WHEN** there are those three expenses, and Casey repaying Taylor 30.00 USD and Blake repaying Taylor 50.00 USD are recorded
+- **THEN** the three rows are all "Settled up", and Taylor's row has "Repaid $0.00 · Received $80.00"
 
-#### Scenario: 還多了
+#### Scenario: repaid too much
 
-- **WHEN** 有那三筆支出，只記下 Casey 還 Taylor 40.00 USD
-- **THEN** Taylor 是「Is Owed $40.00」，Casey 是「Is Owed $10.00」和「Repaid $40.00 · Received $0.00」，Blake 是「Owes $50.00」
+- **WHEN** there are those three expenses, and only Casey repaying Taylor 40.00 USD is recorded
+- **THEN** Taylor is "Is Owed $40.00", Casey is "Is Owed $10.00" and "Repaid $40.00 · Received $0.00", and Blake is "Owes $50.00"
 
-#### Scenario: 同一個人還出也收到
+#### Scenario: the same person both repaid and received
 
-- **WHEN** 有那三筆支出，記下 Casey 還 Taylor 10.00 USD 和 Taylor 還 Casey 4.00 USD
-- **THEN** Taylor 是「Is Owed $74.00」和「Repaid $4.00 · Received $10.00」，Casey 是「Owes $24.00」和「Repaid $10.00 · Received $4.00」
+- **WHEN** there are those three expenses, and Casey repaying Taylor 10.00 USD and Taylor repaying Casey 4.00 USD are recorded
+- **THEN** Taylor is "Is Owed $74.00" and "Repaid $4.00 · Received $10.00", and Casey is "Owes $24.00" and "Repaid $10.00 · Received $4.00"
 
-#### Scenario: 只有還款用到的幣別
+#### Scenario: a currency only a repayment uses
 
-- **WHEN** Brisbane 有 Taylor 付、三人平分的 60.00 USD 的 Dinner，和 Casey 付、分給 Taylor 和 Casey 的 3000 JPY 的 Sushi；記下 Taylor 還 Casey 1500 JPY，再把 Sushi 移到垃圾桶
-- **THEN** 仍有「JPY」和「USD」兩個區塊；「JPY」的區塊是「Taylor (You)」「Is Owed ¥1,500」「Paid ¥0 · Share ¥0」「Repaid ¥1,500 · Received ¥0」、「Casey」「Owes ¥1,500」「Paid ¥0 · Share ¥0」「Repaid ¥0 · Received ¥1,500」、「Blake」「Settled up」「Paid ¥0 · Share ¥0」
+- **WHEN** Brisbane has Dinner 60.00 USD, paid by Taylor and split equally between the three, and Sushi 3000 JPY, paid by Casey and split between Taylor and Casey; Taylor repaying Casey 1500 JPY is recorded, and then Sushi is moved to the trash
+- **THEN** there are still the two sections "JPY" and "USD"; the "JPY" section is "Taylor (You)" "Is Owed ¥1,500" "Paid ¥0 · Share ¥0" "Repaid ¥1,500 · Received ¥0", "Casey" "Owes ¥1,500" "Paid ¥0 · Share ¥0" "Repaid ¥0 · Received ¥1,500", "Blake" "Settled up" "Paid ¥0 · Share ¥0"
 
-#### Scenario: 只在還款裡出現的前成員
+#### Scenario: a former member who appears only in a repayment
 
-- **WHEN** Brisbane 只有 Taylor 付、只分給 Taylor 的 20.00 USD 的 Coffee，記下 Blake 還 Casey 5.00 USD，再把 Blake 移出 Brisbane
-- **THEN** Balances 仍有 Blake，排在 Casey 下面：「Blake」「Is Owed $5.00」「Paid $0.00 · Share $0.00」「Repaid $5.00 · Received $0.00」；Casey 是「Owes $5.00」
+- **WHEN** Brisbane has only Coffee 20.00 USD, paid by Taylor and split only with Taylor, Blake repaying Casey 5.00 USD is recorded, and then Blake is removed from Brisbane
+- **THEN** Balances still has Blake, below Casey: "Blake" "Is Owed $5.00" "Paid $0.00 · Share $0.00" "Repaid $5.00 · Received $0.00"; Casey is "Owes $5.00"
 
-#### Scenario: 刪掉的還款
+#### Scenario: a deleted repayment
 
-- **WHEN** 有「一個人付了全部」的三筆支出，記下 Casey 還 Taylor 10.00 USD 之後刪除這筆還款（ledger 的 LEDGER-377.1）
-- **THEN** 由上而下是「Taylor (You)」「Is Owed $80.00」「Paid $100.00 · Share $20.00」、「Casey」「Owes $30.00」「Paid $0.00 · Share $30.00」、「Blake」「Owes $50.00」「Paid $0.00 · Share $50.00」，沒有一列有「Repaid」那一行；淨額 +8000、−3000、−5000 加總是 0
+- **WHEN** there are the three expenses of "one person paid for everything", and after Casey repaying Taylor 10.00 USD is recorded, this repayment is deleted (ledger's LEDGER-377.1)
+- **THEN** from top to bottom are "Taylor (You)" "Is Owed $80.00" "Paid $100.00 · Share $20.00", "Casey" "Owes $30.00" "Paid $0.00 · Share $30.00", "Blake" "Owes $50.00" "Paid $0.00 · Share $50.00", and no row has the "Repaid" line; the nets +8000, −3000 and −5000 add up to 0
 
-### Requirement: GROUPS-178.1 未封存群組的 Balances 有 Record Repayment
+### Requirement: GROUPS-178.1 An unarchived group's Balances has Record Repayment
 
-WHILE 群組沒有封存，也不是唯讀副本，the mobile app SHALL 在它的 Balances 的幣別區塊上面、「Everyone is settled up」那一行（GROUPS-181.1）的下面另外顯示一區，裡面只有一列：角色為 button、名稱為「Record Repayment」的按鈕，右邊有「›」，按了以 `/repayments/new?groupId=<群組 ID>` 打開這個群組的 New Repayment（ledger 的 LEDGER-340.1），連按兩次也只打開一個；每個人的淨額都是 0 時也有這一列。封存群組和唯讀副本的 Balances 沒有這一列。
+WHILE a group is not archived and is not a read-only copy, the mobile app SHALL show on its Balances another section above the currency sections and below the "Everyone is settled up" line (GROUPS-181.1), with only one row in it: a button with the role button and the accessibility label "Record Repayment", with a "›" on the right, which, when tapped, opens this group's New Repayment with `/repayments/new?groupId=<group ID>` (ledger's LEDGER-340.1), opening only one when tapped two times in a row; this row is there even when everyone's net is 0. The Balances of an archived group or a read-only copy has no such row.
 
-#### Scenario: 未封存的群組
+#### Scenario: an unarchived group
 
-- **WHEN** 打開 Brisbane 的 Balances
-- **THEN** 第一個區塊上面是「Record Repayment」那一列，右邊有「›」；按了打開 Brisbane 的 New Repayment
+- **WHEN** Brisbane's Balances is opened
+- **THEN** above the first section is the "Record Repayment" row, with a "›" on the right; tapping it opens Brisbane's New Repayment
 
-#### Scenario: 都結清了
+#### Scenario: everyone settled
 
-- **WHEN** Brisbane 每個人的淨額都是 0，打開它的 Balances
-- **THEN** 仍有「Record Repayment」那一列
+- **WHEN** everyone's net in Brisbane is 0, and its Balances is opened
+- **THEN** there is still the "Record Repayment" row
 
-#### Scenario: 連按兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連按兩次「Record Repayment」
-- **THEN** 只打開一個 New Repayment；關閉一次就回到 Balances
+- **WHEN** "Record Repayment" is tapped two times in a row
+- **THEN** only one New Repayment opens; closing it once goes back to Balances
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** 封存 Brisbane 之後，從 Archived Groups 打開它的畫面，按你的淨額
-- **THEN** Balances 沒有「Record Repayment」
+- **WHEN** after Brisbane is archived, its screen is opened from Archived Groups, and your net is tapped
+- **THEN** Balances has no "Record Repayment"
 
-#### Scenario: 唯讀副本
+#### Scenario: a read-only copy
 
-- **WHEN** Brisbane 成為唯讀副本之後，打開它的 Balances
-- **THEN** Balances 沒有「Record Repayment」
+- **WHEN** after Brisbane becomes a read-only copy, its Balances is opened
+- **THEN** Balances has no "Record Repayment"
 
-### Requirement: GROUPS-72.4 群組的卡片顯示成員人數
+### Requirement: GROUPS-72.4 A group's card shows the number of members
 
-The mobile app SHALL 在群組的卡片上、群組名稱那一行的右邊顯示群組的成員人數，一位時是「1 member」，其他時候是「<人數> members」；前成員不算在內；唯讀副本顯示的不是成員人數，是「Read-only copy」（GROUPS-153.1）。群組名稱是粗體。字級很大時，成員人數改在名稱的下一行（GROUPS-104.1）。
+The mobile app SHALL show the group's number of members on the group's card, to the right of the group's name line, "1 member" when there is one, and "<count> members" otherwise; former members are not counted; a read-only copy shows not the number of members but "Read-only copy" (GROUPS-153.1). The group's name is bold. At a very large text size, the number of members moves to the line below the name (GROUPS-104.1).
 
-#### Scenario: 新建立的群組
+#### Scenario: a newly created group
 
-- **WHEN** 以預設的字級建立「Brisbane」
-- **THEN** Brisbane 的卡片依序是「Brisbane」和「1 member」，「1 member」在「Brisbane」右邊
+- **WHEN** "Brisbane" is created at the default text size
+- **THEN** Brisbane's card is "Brisbane" and "1 member", in that order, with "1 member" to the right of "Brisbane"
 
-#### Scenario: 加入成員
+#### Scenario: adding members
 
-- **WHEN** 在 Brisbane 依序加入 Casey 和 Blake，再回到 Groups 根畫面
-- **THEN** 卡片上是「3 members」
+- **WHEN** Casey and Blake are added to Brisbane in that order, and then the user goes back to the Groups root screen
+- **THEN** the card has "3 members"
 
-#### Scenario: 移出和加回
+#### Scenario: removing and adding back
 
-- **WHEN** 把 Blake 移出 Brisbane
-- **THEN** 卡片上是「2 members」；把他加回來之後是「3 members」
+- **WHEN** Blake is removed from Brisbane
+- **THEN** the card has "2 members"; after Blake is added back, it has "3 members"
 
-### Requirement: GROUPS-181.1 每個人都結清時 Balances 說 Everyone is settled up
+### Requirement: GROUPS-181.1 Balances says Everyone is settled up when everyone is settled
 
-WHILE 群組的 Balances 至少有一個幣別的區塊（GROUPS-71.3），而且每個區塊裡每一列的淨額都是 0，列出的前成員也算，the mobile app SHALL 在 Balances 的最上面、「Record Repayment」那一區（GROUPS-178.1）和幣別區塊的上面顯示一行次要文字顏色的「Everyone is settled up」：它是文字，不是按鈕，只佔一行。任何一個幣別裡有任何一個人的淨額不是 0 時 SHALL 沒有這一行，你自己的淨額是 0 也一樣；不同幣別的淨額不相加也不換算，所以兩個幣別的金額換算後剛好相抵不算結清。封存的群組和唯讀副本的 Balances 也照這一條顯示。這一行跟著存著的資料：還開著的 Balances 在還款存好之後（ledger 的 LEDGER-344.1）不必重新打開就照新的淨額顯示或拿掉它。群組的畫面和卡片上的「Settled up」仍只說你自己的淨額（GROUPS-69.6、GROUPS-73.4）。
+WHILE a group's Balances has at least one currency section (GROUPS-71.3), and the net of every row in every section is 0, the former members listed included, the mobile app SHALL show one line "Everyone is settled up" in the secondary text color at the very top of Balances, above the "Record Repayment" section (GROUPS-178.1) and the currency sections: it is text, not a button, and takes only one line. When anyone's net in any currency is not 0, there SHALL be no such line, even when your own net is 0; nets in different currencies are not added up or converted, so amounts in two currencies that would cancel out exactly after conversion do not count as settled. The Balances of an archived group or a read-only copy shows it by this requirement too. This line follows the stored data: on a Balances still open, once a repayment is saved (ledger's LEDGER-344.1), it shows or takes it away by the new nets without being reopened. "Settled up" on the group's screen and card still speaks only of your own net (GROUPS-69.6, GROUPS-73.4).
 
-#### Scenario: 都還清了
+#### Scenario: all repaid
 
-- **WHEN** 名字是「Taylor」，Brisbane 只有 Taylor 付、分給 Taylor、Casey 和 Blake 的 60.00 USD 的 Dinner，記下 Casey 還 Taylor 20.00 USD 和 Blake 還 Taylor 20.00 USD
-- **THEN** Balances 由上而下是「Everyone is settled up」、「Record Repayment」那一列，再是三列「Settled up」
+- **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and Casey repaying Taylor 20.00 USD and Blake repaying Taylor 20.00 USD are recorded
+- **THEN** Balances, from top to bottom, is "Everyone is settled up", the "Record Repayment" row, and then three rows of "Settled up"
 
-#### Scenario: 你結清了，別人還沒
+#### Scenario: you are settled, others are not yet
 
-- **WHEN** Brisbane 只有 Casey 付、分給 Taylor、Casey 和 Blake 的 60.00 USD 的 Dinner，記下 Taylor 還 Casey 20.00 USD
-- **THEN** 群組的畫面上你的淨額是「Settled up」；Balances 沒有「Everyone is settled up」：Blake 仍是「Owes $20.00」
+- **WHEN** Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, and Taylor repaying Casey 20.00 USD is recorded
+- **THEN** your net on the group's screen is "Settled up"; Balances has no "Everyone is settled up": Blake is still "Owes $20.00"
 
-#### Scenario: 兩個幣別
+#### Scenario: two currencies
 
-- **WHEN** Brisbane 有 Taylor 付、Taylor 和 Casey 平分的 30.00 USD 的 Lunch，和 Casey 付、Taylor 和 Casey 平分的 3000 JPY 的 Sushi；記下 Casey 還 Taylor 15.00 USD
-- **THEN** USD 的區塊每一列都是「Settled up」，但 Balances 沒有「Everyone is settled up」：Taylor 還欠 ¥1,500；再記下 Taylor 還 Casey 1500 JPY 之後才有
+- **WHEN** Brisbane has Lunch 30.00 USD, paid by Taylor and split equally between Taylor and Casey, and Sushi 3000 JPY, paid by Casey and split equally between Taylor and Casey; Casey repaying Taylor 15.00 USD is recorded
+- **THEN** every row of the USD section is "Settled up", but Balances has no "Everyone is settled up": Taylor still owes ¥1,500; only after Taylor repaying Casey 1500 JPY is also recorded does it have it
 
-#### Scenario: 還開著的 Balances
+#### Scenario: a Balances still open
 
-- **WHEN** Casey 欠 Taylor 20.00 USD，別人都結清，從 Balances 打開 New Repayment，記下 Casey 還 Taylor 20.00 USD
-- **THEN** 表單關閉後，還開著的 Balances 最上面多了「Everyone is settled up」
+- **WHEN** Casey owes Taylor 20.00 USD, everyone else is settled, New Repayment is opened from Balances, and Casey repaying Taylor 20.00 USD is recorded
+- **THEN** after the form closes, the Balances still open has "Everyone is settled up" added at the very top
 
-#### Scenario: 前成員還欠著
+#### Scenario: a former member still owes
 
-- **WHEN** Blake 欠 Taylor 20.00 USD，Casey 已經還清，把 Blake 移出 Brisbane
-- **THEN** Balances 沒有「Everyone is settled up」；記下 Blake 還 Taylor 20.00 USD 之後才有
+- **WHEN** Blake owes Taylor 20.00 USD, Casey has repaid in full, and Blake is removed from Brisbane
+- **THEN** Balances has no "Everyone is settled up"; only after Blake repaying Taylor 20.00 USD is recorded does it have it
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** 每個人都結清的 Brisbane 被封存，從 Archived Groups 打開它的畫面，按你的淨額
-- **THEN** Balances 最上面是「Everyone is settled up」，沒有「Record Repayment」
+- **WHEN** Brisbane, where everyone is settled, is archived, its screen is opened from Archived Groups, and your net is tapped
+- **THEN** at the very top of Balances is "Everyone is settled up", and there is no "Record Repayment"
 
-### Requirement: GROUPS-73.4 群組的卡片顯示你的份額和淨額
+### Requirement: GROUPS-73.4 A group's card shows your share and net
 
-The mobile app SHALL 在群組的卡片上、名稱那一行的下面固定顯示兩行，每一行只佔一行，放不下時尾端漸層消失（SHELL-68.1）：群組沒有不在垃圾桶裡的支出也沒有不在垃圾桶裡的還款時，是「No spending yet」和一行空白；你的淨額同時有大於 0 和小於 0 的幣別時，是「You owe: <淨額小於 0 的每個幣別的淨額絕對值>」和「You're owed: <淨額大於 0 的每個幣別的淨額>」；其他時候是「Your share: <每個幣別的你的份額>」，以及「You owe: <…>」、「You're owed: <…>」或每個幣別的淨額都是 0 時的「Settled up」。同一行的幣別依幣別代碼排序，以「, 」隔開；「Your share」那一行的每個幣別，是群組不在垃圾桶裡的支出和它不在垃圾桶裡的還款用到的幣別，你的份額不算還款（ledger 的 LEDGER-353.2），淨額算不在垃圾桶裡的還款（GROUPS-75.3）。卡片的名稱仍是「Open <群組名稱>」（GROUPS-2.2），螢幕閱讀器讀完名稱，接著依序讀出成員人數和有內容的每一行。
+The mobile app SHALL always show two lines on a group's card below the name line, each taking only one line, its end fading out with a gradient when it does not fit (SHELL-68.1): when the group has no expenses that are not in the trash and no repayments that are not in the trash, they are "No spending yet" and a blank line; when your net has currencies both greater than 0 and less than 0, they are "You owe: <the absolute value of the net in each currency whose net is less than 0>" and "You're owed: <the net in each currency whose net is greater than 0>"; otherwise they are "Your share: <your share in each currency>", and "You owe: <…>", "You're owed: <…>", or "Settled up" when the net in every currency is 0. The currencies in one line are sorted by currency code and separated by ", "; the currencies of the "Your share" line are those the group's expenses that are not in the trash and its repayments that are not in the trash use, your share does not count repayments (ledger's LEDGER-353.2), and the net counts repayments that are not in the trash (GROUPS-75.3). The card's accessibility label is still "Open <group name>" (GROUPS-2.2), and after reading the accessibility label, the screen reader reads, in order, the number of members and each line that has content.
 
-#### Scenario: 兩個方向
+#### Scenario: two directions
 
-- **WHEN** 名字是「Taylor」，Brisbane 依序加入 Casey 和 Blake，有 Taylor 付的 120.00 AUD 的 Groceries，分給 Taylor 和 Casey，以及 Casey 付的 60.00 USD 的 Tickets，分給 Taylor、Casey 和 Blake
-- **THEN** Brisbane 的卡片依序是「Brisbane」、「3 members」、「You owe: $20.00」、「You're owed: A$60.00」，沒有「Your share」
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and it has Groceries 120.00 AUD, paid by Taylor and split between Taylor and Casey, and Tickets 60.00 USD, paid by Casey and split between Taylor, Casey and Blake
+- **THEN** Brisbane's card is, in order, "Brisbane", "3 members", "You owe: $20.00" and "You're owed: A$60.00", with no "Your share"
 
-#### Scenario: 同一個方向幾個幣別
+#### Scenario: several currencies in the same direction
 
-- **WHEN** Brisbane 有 Taylor 付的 120.00 AUD 的 Groceries，分給 Taylor 和 Casey，以及 Taylor 付的 60.00 USD 的 Dinner，分給 Taylor、Casey 和 Blake
-- **THEN** 卡片上是「Your share: A$60.00, $20.00」和「You're owed: A$60.00, $40.00」
+- **WHEN** Brisbane has Groceries 120.00 AUD, paid by Taylor and split between Taylor and Casey, and Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake
+- **THEN** the card has "Your share: A$60.00, $20.00" and "You're owed: A$60.00, $40.00"
 
-#### Scenario: 打平
+#### Scenario: even
 
-- **WHEN** Brisbane 只有 Taylor 付的 20.00 USD 的 Coffee，只分給 Taylor
-- **THEN** 卡片上是「Your share: $20.00」和「Settled up」
+- **WHEN** Brisbane has only Coffee 20.00 USD, paid by Taylor and split only with Taylor
+- **THEN** the card has "Your share: $20.00" and "Settled up"
 
-#### Scenario: 和你無關的支出
+#### Scenario: an expense that does not involve you
 
-- **WHEN** Brisbane 只有 Casey 付的 25.00 USD 的 Taxi，只分給 Blake
-- **THEN** 卡片上是「Your share: $0.00」和「Settled up」
+- **WHEN** Brisbane has only Taxi 25.00 USD, paid by Casey and split only with Blake
+- **THEN** the card has "Your share: $0.00" and "Settled up"
 
-#### Scenario: 還沒有支出
+#### Scenario: no expenses yet
 
-- **WHEN** Brisbane 還沒有支出
-- **THEN** 卡片依序是「Brisbane」、「1 member」和「No spending yet」
+- **WHEN** Brisbane has no expenses yet
+- **THEN** the card is, in order, "Brisbane", "1 member" and "No spending yet"
 
-#### Scenario: 螢幕閱讀器
+#### Scenario: the screen reader
 
-- **WHEN** 螢幕閱讀器讀「兩個方向」的 Brisbane 的卡片
-- **THEN** 讀出名稱「Open Brisbane」，接著依序是「3 members」、「You owe: $20.00」、「You're owed: A$60.00」
+- **WHEN** the screen reader reads Brisbane's card in "two directions"
+- **THEN** it reads the accessibility label "Open Brisbane", and then, in order, "3 members", "You owe: $20.00" and "You're owed: A$60.00"
 
-#### Scenario: 從 Expenses 分頁新增之後
+#### Scenario: after adding from the Expenses tab
 
-- **WHEN** 在 Expenses 分頁新增一筆 Brisbane 的支出，再選 Groups 分頁
-- **THEN** Brisbane 的卡片已經算進這筆支出
+- **WHEN** a Brisbane expense is added on the Expenses tab, and then the Groups tab is selected
+- **THEN** Brisbane's card already counts this expense
 
-#### Scenario: 還清之後
+#### Scenario: after repaying in full
 
-- **WHEN** 名字是「Taylor」，Brisbane 只有 Casey 付的 60.00 USD 的 Dinner，分給 Taylor、Casey 和 Blake，記下 Taylor 還 Casey 20.00 USD，回到 Groups 根畫面
-- **THEN** 卡片上是「Your share: $20.00」和「Settled up」
+- **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, Taylor repaying Casey 20.00 USD is recorded, and the user goes back to the Groups root screen
+- **THEN** the card has "Your share: $20.00" and "Settled up"
 
-#### Scenario: 只剩還款
+#### Scenario: only a repayment left
 
-- **WHEN** 接著把 Dinner 移到垃圾桶
-- **THEN** 卡片上是「Your share: $0.00」和「You're owed: $20.00」，沒有「No spending yet」
+- **WHEN** next, Dinner is moved to the trash
+- **THEN** the card has "Your share: $0.00" and "You're owed: $20.00", and no "No spending yet"
 
-#### Scenario: 刪掉的還款
+#### Scenario: a deleted repayment
 
-- **WHEN** 名字是「Taylor」，Brisbane 只有 Casey 付、分給 Taylor、Casey 和 Blake 的 60.00 USD 的 Dinner，記下 Taylor 還 Casey 20.00 USD 之後刪除這筆還款（ledger 的 LEDGER-377.1）
-- **THEN** 卡片上從「Your share: $20.00」和「Settled up」變成「Your share: $20.00」和「You owe: $20.00」
+- **WHEN** the name is "Taylor", Brisbane has only Dinner 60.00 USD, paid by Casey and split between Taylor, Casey and Blake, and after Taylor repaying Casey 20.00 USD is recorded, this repayment is deleted (ledger's LEDGER-377.1)
+- **THEN** the card changes from "Your share: $20.00" and "Settled up" to "Your share: $20.00" and "You owe: $20.00"
 
-#### Scenario: 只剩垃圾桶裡的還款
+#### Scenario: only a repayment in the trash left
 
-- **WHEN** 再把 Dinner 移到垃圾桶
-- **THEN** 卡片上是「No spending yet」
+- **WHEN** Dinner is then moved to the trash
+- **THEN** the card has "No spending yet"
 
-### Requirement: GROUPS-74.1 讀完支出之前不顯示 No spending yet
+### Requirement: GROUPS-74.1 Does not show No spending yet before the expenses have been read
 
-WHILE Groups 根畫面還沒讀完存著的支出，the mobile app SHALL 不在群組的卡片上顯示「No spending yet」。
+WHILE the Groups root screen has not yet finished reading the stored expenses, the mobile app SHALL not show "No spending yet" on a group's card.
 
-#### Scenario: 開啟 app
+#### Scenario: opening the app
 
-- **WHEN** Brisbane 有 Dinner 時打開 Groups 分頁，Groups 根畫面還沒讀完存著的支出
-- **THEN** Brisbane 的卡片上沒有「No spending yet」；讀完之後顯示你的份額
+- **WHEN** while Brisbane has Dinner, the Groups tab is opened, and the Groups root screen has not yet finished reading the stored expenses
+- **THEN** Brisbane's card has no "No spending yet"; after reading finishes, it shows your share
 
-### Requirement: GROUPS-75.3 群組的金額不算垃圾桶裡的支出和還款
+### Requirement: GROUPS-75.3 A group's amounts do not count expenses and repayments in the trash
 
-The mobile app SHALL 讓群組的金額不算這個群組在垃圾桶裡的支出，也不算它在垃圾桶裡的還款（ledger 的 LEDGER-377.1）：垃圾桶裡的還款不算進任何人的還出、收到和淨額（GROUPS-69.6、GROUPS-71.3、GROUPS-73.4、GROUPS-152.2、GROUPS-181.1），它的幣別沒有別的支出或還款用到時，Balances 沒有那個幣別的區塊，卡片的「Your share」也沒有那個幣別，只在它裡面出現的前成員不列在 Balances，群組也不因為它而算有還款（GROUPS-68.9）。群組的支出或還款移到垃圾桶或從垃圾桶還原，或還款的修改（ledger 的 LEDGER-374.2）存好之後，群組的畫面、Balances 和群組的卡片再出現時，都是照新的狀態算的金額；群組的畫面在刪除、Undo 或還原還款之後不必重新打開就是新的金額。還款不跟著支出進垃圾桶，群組的支出都在垃圾桶裡時，它不在垃圾桶裡的還款照樣算進淨額。
+The mobile app SHALL make a group's amounts count neither this group's expenses in the trash nor its repayments in the trash (ledger's LEDGER-377.1): a repayment in the trash is not counted in anyone's repaid, received or net (GROUPS-69.6, GROUPS-71.3, GROUPS-73.4, GROUPS-152.2, GROUPS-181.1); when no other expense or repayment uses its currency, Balances has no section for that currency, and the card's "Your share" does not have that currency either; former members who appear only in it are not listed on Balances, and the group does not count as having repayments because of it (GROUPS-68.9). Once a group's expense or repayment is moved to the trash or restored from the trash, or an edit of a repayment (ledger's LEDGER-374.2) is saved, the group's screen, Balances and the group's card, when they appear again, all show amounts calculated from the new state; after a repayment is deleted, its deletion is undone, or it is restored, the group's screen has the new amounts without being reopened. Repayments do not go into the trash along with expenses, and when a group's expenses are all in the trash, its repayments that are not in the trash still count toward the nets.
 
-#### Scenario: 移到垃圾桶
+#### Scenario: moving to the trash
 
-- **WHEN** 名字是「Taylor」，Brisbane 依序加入 Casey 和 Blake，有 Taylor 付的 60.00 USD 的 Dinner 和 Casey 付的 30.00 USD 的 Taxi，都分給 Taylor、Casey 和 Blake，然後把 Dinner 移到垃圾桶
-- **THEN** Brisbane 的畫面的總額是「$30.00」，你的淨額是「You owe: $10.00」；Balances 是「Taylor (You)」「Owes $10.00」「Paid $0.00 · Share $10.00」、「Casey」「Is Owed $20.00」「Paid $30.00 · Share $10.00」、「Blake」「Owes $10.00」「Paid $0.00 · Share $10.00」；卡片上是「Your share: $10.00」和「You owe: $10.00」
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, it has Dinner 60.00 USD, paid by Taylor, and Taxi 30.00 USD, paid by Casey, both split between Taylor, Casey and Blake, and then Dinner is moved to the trash
+- **THEN** the total on Brisbane's screen is "$30.00", and your net is "You owe: $10.00"; Balances is "Taylor (You)" "Owes $10.00" "Paid $0.00 · Share $10.00", "Casey" "Is Owed $20.00" "Paid $30.00 · Share $10.00", "Blake" "Owes $10.00" "Paid $0.00 · Share $10.00"; the card has "Your share: $10.00" and "You owe: $10.00"
 
-#### Scenario: 還原
+#### Scenario: restoring
 
-- **WHEN** 按 Undo 提示的「Undo」，或在 Brisbane 的 Deleted Expenses 還原 Dinner
-- **THEN** 總額又是「$90.00」，你的淨額是「You're owed: $30.00」，卡片上是「Your share: $30.00」和「You're owed: $30.00」
+- **WHEN** "Undo" is tapped in the Undo message, or Dinner is restored on Brisbane's Deleted Expenses
+- **THEN** the total is "$90.00" again, your net is "You're owed: $30.00", and the card has "Your share: $30.00" and "You're owed: $30.00"
 
-#### Scenario: 都在垃圾桶裡
+#### Scenario: all in the trash
 
-- **WHEN** 把 Dinner 和 Taxi 都移到垃圾桶
-- **THEN** Brisbane 的畫面沒有期間列、總額和你的淨額，顯示「No expenses in this group yet.」；卡片上是「No spending yet」
+- **WHEN** Dinner and Taxi are both moved to the trash
+- **THEN** Brisbane's screen has no period row, total or net of yours, and shows "No expenses in this group yet."; the card has "No spending yet"
 
-#### Scenario: 都在垃圾桶裡，但有還款
+#### Scenario: all in the trash, but with a repayment
 
-- **WHEN** 記下 Casey 還 Taylor 10.00 USD 之後，把 Dinner 和 Taxi 都移到垃圾桶
-- **THEN** Brisbane 的畫面有期間列「Group Total」、總額「—」和你的淨額「You owe: $10.00」，仍顯示「No expenses in this group yet.」；Balances 是「Taylor (You)」「Owes $10.00」「Paid $0.00 · Share $0.00」「Repaid $0.00 · Received $10.00」、「Casey」「Is Owed $10.00」「Paid $0.00 · Share $0.00」「Repaid $10.00 · Received $0.00」、「Blake」「Settled up」「Paid $0.00 · Share $0.00」
+- **WHEN** after Casey repaying Taylor 10.00 USD is recorded, Dinner and Taxi are both moved to the trash
+- **THEN** Brisbane's screen has the period row "Group Total", the total "—" and your net "You owe: $10.00", and still shows "No expenses in this group yet."; Balances is "Taylor (You)" "Owes $10.00" "Paid $0.00 · Share $0.00" "Repaid $0.00 · Received $10.00", "Casey" "Is Owed $10.00" "Paid $0.00 · Share $0.00" "Repaid $10.00 · Received $0.00", "Blake" "Settled up" "Paid $0.00 · Share $0.00"
 
-#### Scenario: 刪除還款
+#### Scenario: deleting a repayment
 
-- **WHEN** 名字是「Taylor」，Brisbane 依序加入 Casey 和 Blake，只有 Taylor 付、分給 Taylor、Casey 和 Blake 的 60.00 USD 的 Dinner，記下 Casey 還 Taylor 20.00 USD，然後刪除這筆還款
-- **THEN** Brisbane 的畫面上你的淨額從「You're owed: $20.00」變成「You're owed: $40.00」；Balances 是「Taylor (You)」「Is Owed $40.00」「Paid $60.00 · Share $20.00」、「Casey」「Owes $20.00」「Paid $0.00 · Share $20.00」、「Blake」「Owes $20.00」「Paid $0.00 · Share $20.00」，沒有一列有「Repaid」那一行；卡片上是「Your share: $20.00」和「You're owed: $40.00」
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, it has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, Casey repaying Taylor 20.00 USD is recorded, and then this repayment is deleted
+- **THEN** your net on Brisbane's screen changes from "You're owed: $20.00" to "You're owed: $40.00"; Balances is "Taylor (You)" "Is Owed $40.00" "Paid $60.00 · Share $20.00", "Casey" "Owes $20.00" "Paid $0.00 · Share $20.00", "Blake" "Owes $20.00" "Paid $0.00 · Share $20.00", and no row has the "Repaid" line; the card has "Your share: $20.00" and "You're owed: $40.00"
 
-#### Scenario: 還原還款
+#### Scenario: restoring a repayment
 
-- **WHEN** 按 Undo 提示的「Undo」，或在 Brisbane 的 Deleted Expenses 還原這筆還款
-- **THEN** 你的淨額又是「You're owed: $20.00」；Balances 上 Taylor 是「Is Owed $20.00」和「Repaid $0.00 · Received $20.00」，Casey 是「Settled up」和「Repaid $20.00 · Received $0.00」，Blake 是「Owes $20.00」
+- **WHEN** "Undo" is tapped in the Undo message, or this repayment is restored on Brisbane's Deleted Expenses
+- **THEN** your net is "You're owed: $20.00" again; on Balances, Taylor is "Is Owed $20.00" and "Repaid $0.00 · Received $20.00", Casey is "Settled up" and "Repaid $20.00 · Received $0.00", and Blake is "Owes $20.00"
 
-#### Scenario: 刪掉一筆，留下另一筆
+#### Scenario: deleting one and keeping another
 
-- **WHEN** 記下 Casey 還 Taylor 20.00 USD 和 Blake 還 Taylor 5.00 USD，只刪除 Casey 的那一筆
-- **THEN** 你的淨額是「You're owed: $35.00」；Balances 上 Taylor 是「Is Owed $35.00」和「Repaid $0.00 · Received $5.00」，Casey 是「Owes $20.00」，沒有「Repaid」那一行，Blake 是「Owes $15.00」和「Repaid $5.00 · Received $0.00」；淨額 +3500、−2000、−1500 加總是 0
+- **WHEN** Casey repaying Taylor 20.00 USD and Blake repaying Taylor 5.00 USD are recorded, and only Casey's is deleted
+- **THEN** your net is "You're owed: $35.00"; on Balances, Taylor is "Is Owed $35.00" and "Repaid $0.00 · Received $5.00", Casey is "Owes $20.00", with no "Repaid" line, and Blake is "Owes $15.00" and "Repaid $5.00 · Received $0.00"; the nets +3500, −2000 and −1500 add up to 0
 
-#### Scenario: 每個人都結清之後刪除
+#### Scenario: deleting after everyone is settled
 
-- **WHEN** 記下 Casey 還 Taylor 20.00 USD 和 Blake 還 Taylor 20.00 USD，Balances 最上面是「Everyone is settled up」；刪除 Blake 的那一筆
-- **THEN** Balances 沒有「Everyone is settled up」，Blake 是「Owes $20.00」
+- **WHEN** Casey repaying Taylor 20.00 USD and Blake repaying Taylor 20.00 USD are recorded, and the very top of Balances is "Everyone is settled up"; Blake's is deleted
+- **THEN** Balances has no "Everyone is settled up", and Blake is "Owes $20.00"
 
-#### Scenario: 只有垃圾桶裡的還款用到的幣別
+#### Scenario: a currency only a repayment in the trash uses
 
-- **WHEN** Brisbane 有那筆 Dinner，和 Casey 付、分給 Taylor 和 Casey 的 3000 JPY 的 Sushi；記下 Taylor 還 Casey 1500 JPY，把 Sushi 移到垃圾桶，再刪除這筆還款
-- **THEN** Balances 只有 USD 的金額，沒有「JPY」和「USD」的標題；卡片上是「Your share: $20.00」和「You're owed: $40.00」，沒有 JPY 的金額
+- **WHEN** Brisbane has that Dinner, and Sushi 3000 JPY, paid by Casey and split between Taylor and Casey; Taylor repaying Casey 1500 JPY is recorded, Sushi is moved to the trash, and then this repayment is deleted
+- **THEN** Balances has only USD amounts, with no "JPY" or "USD" title; the card has "Your share: $20.00" and "You're owed: $40.00", with no JPY amount
 
-#### Scenario: 只在垃圾桶裡的還款出現的前成員
+#### Scenario: a former member who appears only in a repayment in the trash
 
-- **WHEN** Brisbane 只有 Taylor 付、只分給 Taylor 的 20.00 USD 的 Coffee，記下 Blake 還 Casey 5.00 USD，把 Blake 移出 Brisbane，再刪除這筆還款
-- **THEN** Balances 沒有 Blake；Casey 是「Settled up」和「Paid $0.00 · Share $0.00」，沒有「Repaid」那一行
+- **WHEN** Brisbane has only Coffee 20.00 USD, paid by Taylor and split only with Taylor, Blake repaying Casey 5.00 USD is recorded, Blake is removed from Brisbane, and then this repayment is deleted
+- **THEN** Balances has no Blake; Casey is "Settled up" and "Paid $0.00 · Share $0.00", with no "Repaid" line
 
-#### Scenario: 支出和還款都在垃圾桶裡
+#### Scenario: the expense and the repayment both in the trash
 
-- **WHEN** Brisbane 只有那筆 Dinner 和 Casey 還 Taylor 的 20.00 USD，把 Dinner 移到垃圾桶，再刪除這筆還款
-- **THEN** Brisbane 的畫面沒有期間列、總額和你的淨額，顯示「No expenses in this group yet.」；卡片上是「No spending yet」
+- **WHEN** Brisbane has only that Dinner and Casey's 20.00 USD repaying Taylor, Dinner is moved to the trash, and then this repayment is deleted
+- **THEN** Brisbane's screen has no period row, total or net of yours, and shows "No expenses in this group yet."; the card has "No spending yet"
 
-### Requirement: GROUPS-76.1 (e2e) 名稱表單開著鍵盤時能一次按下儲存或取消
+### Requirement: GROUPS-76.1 (e2e) A name form can save or cancel with one tap while the keyboard is open
 
-WHILE Rename Group 或 Rename Member 的鍵盤開著，the mobile app SHALL 讓名稱欄位、Cancel 與 Save 可見且可操作，使用者輸入有效的新名稱後按一次 Save 就儲存並返回原畫面，按一次 Cancel 就放棄這次修改並返回原畫面，不需要先按一次收起鍵盤。
+WHILE the keyboard of Rename Group or Rename Member is open, the mobile app SHALL keep the name field, Cancel and Save visible and usable: after the user types a valid new name, one tap on Save saves and goes back to the screen before, and one tap on Cancel discards this change and goes back to the screen before, without first having to tap once to dismiss the keyboard.
 
 #### Scenario: Rename Group
 
-- **WHEN** 在 Brisbane 的 Rename Group 輸入 Tokyo，鍵盤保持開著，按一次 Save
-- **THEN** 回到群組畫面，名稱是 Tokyo；重新打開後輸入 Osaka 並按一次 Cancel，回到群組畫面仍是 Tokyo
+- **WHEN** Tokyo is typed on Brisbane's Rename Group, the keyboard stays open, and Save is tapped once
+- **THEN** the group's screen shows again, with the name Tokyo; after it is reopened, Osaka is typed and Cancel is tapped once, and the group's screen shows again, still Tokyo
 
 #### Scenario: Rename Member
 
-- **WHEN** 在 Casey 的 Rename Member 輸入 Casey K.，鍵盤保持開著，按一次 Save
-- **THEN** 回到 Members，成員是 Casey K.；重新打開後輸入 Casey L. 並按一次 Cancel，回到 Members 仍是 Casey K.
+- **WHEN** Casey K. is typed on Casey's Rename Member, the keyboard stays open, and Save is tapped once
+- **THEN** Members shows again, with the member Casey K.; after it is reopened, Casey L. is typed and Cancel is tapped once, and Members shows again, still Casey K.
 
-#### Scenario: 放大的文字
+#### Scenario: larger text
 
-- **WHEN** 使用較小螢幕或放大字級開啟名稱表單
-- **THEN** 可藉由增高或捲動 sheet 操作名稱欄位；Cancel 與 Save 仍留在標題列，沒有被鍵盤遮住
+- **WHEN** a name form is opened on a smaller screen or at a larger text size
+- **THEN** the name field can be used by growing or scrolling the sheet; Cancel and Save stay in the header, not hidden by the keyboard
 
-### Requirement: GROUPS-77.1 群組的金額用手機地區的貨幣格式
+### Requirement: GROUPS-77.1 A group's amounts use the currency format of the phone's region
 
-The mobile app SHALL 讓 Groups 根畫面、群組的畫面和 Balances，用手機地區的貨幣格式（LEDGER-40.2）顯示金額。
+The mobile app SHALL show amounts on the Groups root screen, a group's screen and Balances in the currency format of the phone's region (LEDGER-40.2).
 
-#### Scenario: 手機的語言不是英文
+#### Scenario: the phone's language is not English
 
-- **WHEN** 手機第一個偏好的語言和地區是法文（澳洲），Brisbane 有 Taylor、Casey 和 Blake，Taylor 付了 60.00 AUD，三人平分
-- **THEN** Groups 根畫面的 Brisbane 是「Your share: $20.00」和「You're owed: $40.00」；Brisbane 的畫面的總額是「$60.00」，你的淨額是「You're owed: $40.00」；Balances 上 Taylor 是「Is Owed $40.00」和「Paid $60.00 · Share $20.00」，都不是「20,00 $AU」這樣的格式
+- **WHEN** the phone's first preferred language and region is French (Australia), Brisbane has Taylor, Casey and Blake, and Taylor paid 60.00 AUD, split equally between the three
+- **THEN** Brisbane on the Groups root screen has "Your share: $20.00" and "You're owed: $40.00"; the total on Brisbane's screen is "$60.00", and your net is "You're owed: $40.00"; on Balances, Taylor is "Is Owed $40.00" and "Paid $60.00 · Share $20.00", none of them in a format like "20,00 $AU"
 
-### Requirement: GROUPS-78.1 (e2e) 往右斜向拖曳或捲動清單時收起露出的 Archive
+### Requirement: GROUPS-78.1 (e2e) Dragging diagonally right or scrolling the list closes a revealed Archive
 
-WHILE 群組的卡片露出「Archive」，WHEN 使用者從這張卡片或露出的「Archive」往右拖過露出寬度的一半或快速往右滑，或捲動 Groups 根畫面，the mobile app SHALL 收起這張卡片並停用「Archive」，不按下「Archive」，也不打開群組的畫面；手指開始移動時橫向位移大於縱向位移就是往右拖曳，放手前清單都不捲動；開始移動時縱向位移大於或等於橫向位移就是捲動清單，方向確定後直到放手都不改變。
+WHILE a group's card reveals "Archive", WHEN the user drags right from this card or from the revealed "Archive" past half the revealed width, or swipes right quickly, or scrolls the Groups root screen, the mobile app SHALL close this card and disable "Archive", without tapping "Archive" or opening the group's screen; when the finger starts moving with a horizontal offset greater than the vertical offset, it is a drag right, and the list does not scroll until the finger lifts; when it starts moving with a vertical offset greater than or equal to the horizontal offset, it is a scroll of the list, and once the direction is decided, it does not change until the finger lifts.
 
-#### Scenario: 往右下斜向拖曳
+#### Scenario: dragging diagonally right and down
 
-- **WHEN** Groups 根畫面的群組多到能捲動，把其中一張卡片往左滑露出「Archive」，再從這張卡片往右約 120 pt、往下約 80 pt 拖曳後放手
-- **THEN** 「Archive」收起並停用
+- **WHEN** the Groups root screen has enough groups to scroll, one card is swiped left to reveal "Archive", and then the user drags from this card about 120 pt right and about 80 pt down and lifts the finger
+- **THEN** "Archive" closes and is disabled
 
-#### Scenario: 清單不跟著動
+#### Scenario: the list does not move with it
 
-- **WHEN** 同一張卡片再露出「Archive」，從這張卡片往右約 300 pt、往上約 220 pt 拖曳後放手
-- **THEN** 「Archive」收起，清單沒有捲動，這張卡片還在原來的位置
+- **WHEN** the same card reveals "Archive" again, and the user drags from this card about 300 pt right and about 220 pt up and lifts the finger
+- **THEN** "Archive" closes, the list does not scroll, and this card is still where it was
 
-#### Scenario: 主要是上下拖
+#### Scenario: mostly dragging up or down
 
-- **WHEN** 同一張卡片再露出「Archive」，從這張卡片往右約 120 pt、往上約 390 pt 拖曳後放手
-- **THEN** 清單捲動，「Archive」收起
+- **WHEN** the same card reveals "Archive" again, and the user drags from this card about 120 pt right and about 390 pt up and lifts the finger
+- **THEN** the list scrolls, and "Archive" closes
 
-#### Scenario: 從露出的 Archive 往右拖
+#### Scenario: dragging right from the revealed Archive
 
-- **WHEN** 一張卡片露出「Archive」，從「Archive」上往右約 90 pt 拖曳後放手
-- **THEN** 「Archive」收起，沒有按下它，群組沒有封存
+- **WHEN** a card reveals "Archive", and the user drags from "Archive" about 90 pt right and lifts the finger
+- **THEN** "Archive" closes, it was not tapped, and the group has not been archived
 
-#### Scenario: 從別張卡片捲動清單
+#### Scenario: scrolling the list from another card
 
-- **WHEN** 一張卡片露出「Archive」時，從另一張卡片往上約 390 pt 拖曳
-- **THEN** 清單捲動，「Archive」收起，沒有打開群組的畫面，群組沒有封存
-
-#### Scenario: Android
-
-- **WHEN** 在 Android 手機重複上述拖曳
-- **THEN** 結果相同，pt 在 Android 以 dp 計
-
-### Requirement: GROUPS-79.2 (e2e) 往左拖群組的卡片時清單不捲動
-
-WHEN 使用者從還沒露出「Archive」的群組的卡片開始拖曳，且手指開始移動時橫向位移大於縱向位移，the mobile app SHALL 容許手指的縱向偏移，放手前清單都不捲動，往左拖時依 GROUPS-47.1 露出「Archive」，超過 SHELL-69.1 的位置時依它觸發；開始移動時縱向位移大於或等於橫向位移就是捲動清單，不露出「Archive」，方向確定後直到放手都不改變。
-
-#### Scenario: 斜向往左拖
-
-- **WHEN** Groups 根畫面的群組多到能捲動，從一張卡片往左約 200 pt、往上約 150 pt 拖曳後放手
-- **THEN** 這張卡片露出「Archive」，清單沒有捲動，這張卡片還在原來的位置
-
-#### Scenario: 主要是上下拖
-
-- **WHEN** 從一張卡片往左約 120 pt、往上約 390 pt 拖曳後放手
-- **THEN** 清單捲動，沒有露出「Archive」
+- **WHEN** while a card reveals "Archive", the user drags from another card about 390 pt up
+- **THEN** the list scrolls, "Archive" closes, the group's screen does not open, and the group has not been archived
 
 #### Scenario: Android
 
-- **WHEN** 在 Android 手機重複上述拖曳，往左不超過 SHELL-69.1 的位置
-- **THEN** 結果相同，pt 在 Android 以 dp 計
+- **WHEN** the drags above are repeated on an Android phone
+- **THEN** the results are the same, with pt counted as dp on Android
 
-### Requirement: GROUPS-80.1 (e2e) iOS 26 以上從收起的卡片水平往右拖返回
+### Requirement: GROUPS-79.2 (e2e) The list does not scroll while a group's card is dragged left
 
-WHERE iOS 26 以上，WHILE 未封存群組的畫面開著，WHEN 使用者從沒有露出「Delete」的支出卡片幾乎水平地往右拖曳，the mobile app SHALL 返回上一頁；比較斜的拖曳由系統決定返回或捲動清單。
+WHEN the user starts a drag from a group's card that does not reveal "Archive", and the finger starts moving with a horizontal offset greater than the vertical offset, the mobile app SHALL allow vertical drift of the finger, not scroll the list until the finger lifts, reveal "Archive" by GROUPS-47.1 when dragged left, and trigger it by SHELL-69.1 when dragged past the position there; when the finger starts moving with a vertical offset greater than or equal to the horizontal offset, it is a scroll of the list, which does not reveal "Archive", and once the direction is decided, it does not change until the finger lifts.
 
-#### Scenario: 水平往右拖
+#### Scenario: dragging diagonally left
 
-- **WHEN** 從 Groups 根畫面打開 Brisbane，從 Dinner 的卡片水平往右約 280 pt 拖曳
-- **THEN** 回到 Groups 根畫面
+- **WHEN** the Groups root screen has enough groups to scroll, and the user drags from one card about 200 pt left and about 150 pt up and lifts the finger
+- **THEN** this card reveals "Archive", the list does not scroll, and this card is still where it was
 
-#### Scenario: 比較斜的拖曳
+#### Scenario: mostly dragging up or down
 
-- **WHEN** 從 Dinner 的卡片往右約 280 pt、往上約 90 pt 拖曳
-- **THEN** 系統可能捲動清單並留在 Brisbane 的畫面，卡片不露出也不打開明細
-
-### Requirement: GROUPS-100.1 群組的畫面的大標題
-
-The mobile app SHALL 在群組的畫面的標題列下方，用大字顯示群組名稱，標題列上不顯示名稱；大標題捲出畫面之後，標題列才顯示名稱。大標題是一個按鈕，名稱是群組名稱，預設收起只佔一行，按一下展開成完整的名稱，再按一下收起；未封存的群組長按時打開 Rename Group（GROUPS-40.3），螢幕閱讀器讀出無障礙提示「Shows the full name. Long press renames the group.」；封存的群組沒有這個提示。找不到群組時，標題列是「Group Details」。
-
-#### Scenario: 打開群組
-
-- **WHEN** 打開 Brisbane 的畫面
-- **THEN** 標題列沒有「Brisbane」；標題列下方是名稱「Brisbane」的按鈕，標示為收起，無障礙提示是「Shows the full name. Long press renames the group.」
-
-#### Scenario: 展開和收起
-
-- **WHEN** 打開名稱是 300 個「a」的群組，按大標題，再按一次
-- **THEN** 第一次按完標示為展開，完整顯示 300 個「a」；第二次按完標示為收起，只佔一行
-
-#### Scenario: 封存的群組
-
-- **WHEN** 打開封存的 Brisbane 的畫面，按大標題
-- **THEN** 標示為展開，沒有無障礙提示
-
-#### Scenario: 捲出畫面
-
-- **WHEN** 把 Brisbane 的畫面往下捲到大標題捲出畫面
-- **THEN** 標題列顯示「Brisbane」
-
-#### Scenario: 找不到的群組
-
-- **WHEN** 以不存在的群組 ID 打開群組的畫面
-- **THEN** 標題列是「Group Details」，沒有大標題
-
-### Requirement: GROUPS-101.1 (manual) 長群組名先縮小再漸層
-
-The mobile app SHALL 讓群組的畫面的大標題放不下時先縮小，最小到 24 pt，還放不下才尾端漸層消失（SHELL-68.1）；展開時維持同一個字級，換行顯示完整的名稱。
-
-#### Scenario: 稍長的名稱
-
-- **WHEN** 打開名稱是「Brisbane Road Trip 2026」的群組
-- **THEN** 大標題縮小到放得下，沒有漸層
-
-#### Scenario: 很長的名稱
-
-- **WHEN** 打開名稱是 300 個「a」的群組，再按大標題
-- **THEN** 收起時字級是 24 pt，尾端漸層消失；展開時字級不變，顯示完整的名稱
-
-### Requirement: GROUPS-107.3 群組的畫面的提示顯示有幾筆支出掛著標記
-
-WHILE 共同帳本有掛著標記的支出，也就是需要確認的支出或可能重複的支出（sync），the mobile app SHALL 在它的畫面的提示裡（GROUPS-177.1）顯示一個按鈕：LEDGER-151.1 的圖示，後面是「1 expense needs review」，不只一筆時是「<筆數> expenses need review」，右邊有「›」；筆數是這個群組全部掛著標記的支出，同時需要確認又可能重複的支出只算一筆，可能重複的支出的對象不算，不跟著期間、篩選和搜尋；它在 SYNC-75.2 和 SYNC-83.2 的那兩句話下面，封存的共同帳本顯示在唯讀的提示（GROUPS-55.3）上面；螢幕閱讀器把它讀成一個按鈕，讀出這句話，不讀圖示和「›」，再讀出無障礙提示「Opens the first one」；按一下就照 GROUPS-63.1 推入第一筆的明細，也就是這些支出依 LEDGER-28.1 的順序最前面的那一筆，不管畫面的排序，也不管它掛的是哪一種標記，連按兩次也只推入一個。群組沒有掛著標記的支出時，SHALL 不顯示這個按鈕；別的群組的畫面只算自己的。
-
-#### Scenario: 一筆
-
-- **WHEN** Brisbane 是共同帳本，你把 Dinner 的金額改成 120.00，之後套用別支手機的 90.00（sync），打開 Brisbane 的畫面
-- **THEN** 你的淨額下面是一個按鈕「1 expense needs review」，前面是 LEDGER-151.1 的圖示，右邊有「›」，再下面是第一張卡片的日期；螢幕閱讀器讀出一個按鈕「1 expense needs review」和提示「Opens the first one」
-
-#### Scenario: 兩筆
-
-- **WHEN** Brisbane 還有日期是 `2026-10-29` 的 Taxi，它也需要確認
-- **THEN** 按鈕是「2 expenses need review」
-
-#### Scenario: 按下
-
-- **WHEN** Dinner（`2026-10-30`）和 Taxi（`2026-10-29`）都需要確認，Brisbane 的畫面的排序是 Oldest First，按「2 expenses need review」
-- **THEN** 仍選中 Groups 分頁，Groups 分頁的堆疊由下而上是「Groups」、「Brisbane」和「Expense」，網址是 `/groups/expenses/` 加上 Dinner 的 ID，明細最上面是標記的區塊（LEDGER-152.4）
-
-#### Scenario: 連按兩次
-
-- **WHEN** 連按兩次這個按鈕
-- **THEN** 只推入一個明細；返回一次就回到 Brisbane 的畫面
-
-#### Scenario: 處理之後
-
-- **WHEN** 在 Dinner 的明細按「Keep Current」再返回；之後在 Taxi 的明細按「Use Mine」再返回
-- **THEN** 第一次返回時按鈕是「1 expense needs review」，按了打開的是 Taxi；第二次返回時沒有這個按鈕
-
-#### Scenario: 不跟著期間、篩選和搜尋
-
-- **WHEN** 今天是 `2026-10-30`，需要確認的只有 `2026-09-15` 的 Hotel，它現在是 $90.00，Brisbane 另有今天的 Taxi（$100.01）；Brisbane 的畫面的期間是這個月，或期間是全部期間而篩選是 Amount 的 Min「95」，或正在搜尋「taxi」
-- **THEN** 畫面上都只有 Taxi 的卡片，仍有「1 expense needs review」；按了打開 Hotel 的明細
-
-#### Scenario: 垃圾桶裡的支出
-
-- **WHEN** 只有 Dinner 需要確認，把它移到垃圾桶，再按 Undo
-- **THEN** 移到垃圾桶之後沒有這個按鈕；Undo 之後又是「1 expense needs review」
-
-#### Scenario: 和同步的那兩句話
-
-- **WHEN** Brisbane 停在格式版本 2 的事件（SYNC-75.2），Dinner 也需要確認
-- **THEN** 提示由上而下是 SYNC-75.2 的那句話和「1 expense needs review」
-
-#### Scenario: 封存的共同帳本
-
-- **WHEN** Dinner 需要確認時封存 Brisbane，從 Archived Groups 打開它的畫面，按「1 expense needs review」
-- **THEN** 提示由上而下是「1 expense needs review」、「Archived group. Expenses and allocations are read-only.」和「Restore Group」；按了之後在 Settings 分頁推入 `/settings/archived-groups/expenses/` 加上 Dinner 的 ID
-
-#### Scenario: 沒有掛著標記的支出
-
-- **WHEN** 打開沒有支出被蓋掉過、也沒有可能重複的支出的 Brisbane 的畫面，和不是共同帳本的 Tokyo 的畫面；或 Brisbane 的 Dinner 需要確認時打開 Tokyo 的畫面
-- **THEN** 都沒有這個按鈕
-
-#### Scenario: 可能重複的支出
-
-- **WHEN** Brisbane 是共同帳本，新增 Dinner 之後套用別支手機的 Supper 的第一個事件（sync），打開 Brisbane 的畫面，按「1 expense needs review」
-- **THEN** 按鈕是「1 expense needs review」，不是 2：Supper 算，它的對象 Dinner 不算；按了推入 Supper 的明細，最上面是可能重複的區塊（LEDGER-157.1）
-
-#### Scenario: 兩種標記各一筆
-
-- **WHEN** Brisbane 的 Taxi（`2026-10-29`）需要確認，`2026-10-30` 的 Supper 是可能重複的支出，按「2 expenses need review」
-- **THEN** 按鈕是「2 expenses need review」；按了推入 Supper 的明細
-
-#### Scenario: 需要確認的那一筆日期比較新
-
-- **WHEN** `2026-10-29` 的 Supper 是可能重複的支出，`2026-10-30` 的 Taxi 需要確認，按「2 expenses need review」
-- **THEN** 按了推入 Taxi 的明細，最上面是 LEDGER-152.4 的區塊：先後只看 LEDGER-28.1 的順序，不看標記的種類
-
-#### Scenario: 一筆支出掛著兩種標記
-
-- **WHEN** Dinner 同時需要確認，也是可能重複的支出（LEDGER-156.1），Brisbane 沒有別的掛著標記的支出
-- **THEN** 按鈕是「1 expense needs review」；在 Dinner 的明細按「Keep Current」之後仍是「1 expense needs review」，再按「Not a Duplicate」之後沒有這個按鈕
-
-#### Scenario: 處理可能重複的支出之後
-
-- **WHEN** Supper 是 Brisbane 唯一掛著標記的支出，在它的明細按「Not a Duplicate」再返回；或按「Delete This Expense」
-- **THEN** 回到 Brisbane 的畫面時都沒有這個按鈕
-
-#### Scenario: 別支手機說了不是重複
-
-- **WHEN** Brisbane 的畫面開著、顯示「1 expense needs review」時，套用說 Dinner 和 Supper 不是重複的事件（sync）
-- **THEN** 不必重新打開，這個按鈕就消失
-
-#### Scenario: 重新啟動
-
-- **WHEN** Dinner 需要確認時重新啟動 app，打開 Brisbane 的畫面
-- **THEN** 仍是「1 expense needs review」
-
-### Requirement: GROUPS-102.1 在 Group actions 打開 Group Categories
-
-WHEN 使用者在 Group actions 選「Categories」，the mobile app SHALL 打開蓋在群組的畫面上的 sheet，網址是 `/manage-categories?scopeKind=group&spaceId=<群組 ID>`，內容是這個群組的 Group Categories（CATEGORIES-23.4）；按「Close」，或 iOS 上往下滑、Android 上按返回鍵時關閉，回到群組的畫面。封存的群組打開時是唯讀的（CATEGORIES-43.1）。
-
-#### Scenario: 打開
-
-- **WHEN** 在 Brisbane 的畫面選 Group actions 的「Categories」
-- **THEN** 網址是 `/manage-categories`，加上 `scopeKind=group` 和 Brisbane 的群組 ID；標題是「Group Categories」，列出 Brisbane 的分類
-
-#### Scenario: 關閉
-
-- **WHEN** 按「Close」
-- **THEN** 回到 Brisbane 的畫面
-
-#### Scenario: 封存的群組
-
-- **WHEN** 封存 Brisbane 之後，在它的畫面選 Group actions 的「Categories」
-- **THEN** 打開唯讀的 Group Categories，沒有「Add category」
-
-### Requirement: GROUPS-103.1 (manual) 群組的卡片一樣高
-
-The mobile app SHALL 讓 Groups 根畫面上每張群組的卡片一樣高，不管內容是兩行金額還是「No spending yet」。
-
-#### Scenario: 幾種卡片
-
-- **WHEN** 有還沒有支出的 Brisbane、打平的 Tokyo，以及同時有 You owe 和 You're owed 的 Paris
-- **THEN** 三張卡片一樣高
-
-#### Scenario: 最大的字級
-
-- **WHEN** iOS 上把字級設成最大的輔助使用字級，有同樣三個群組
-- **THEN** 三張卡片仍然一樣高，名稱、成員人數和下面兩行都在卡片裡，沒有被切掉
-
-### Requirement: GROUPS-104.1 字級很大時，群組卡片的成員人數在名稱下一行
-
-WHILE 手機的字級是 iOS 的輔助使用字級，或 Android 的字型大小在 150% 以上，the mobile app SHALL 在群組的卡片上把成員人數放在群組名稱的下一行，讓名稱使用整行的寬度，仍然只佔一行，放不下時尾端漸層消失（SHELL-68.1）；比這小的字級，成員人數在名稱右邊（GROUPS-72.4）。
-
-#### Scenario: iOS 的輔助使用字級
-
-- **WHEN** iOS 上把字級設成最小的輔助使用字級，建立「Brisbane」；再把字級設成最大的輔助使用字級
-- **THEN** 兩種字級時，Brisbane 的卡片都依序是「Brisbane」和「1 member」，「1 member」在「Brisbane」下一行；「Brisbane」只佔一行，放不下時尾端漸層消失
-
-#### Scenario: iOS 最大的一般字級
-
-- **WHEN** iOS 上把字級設成最大的非輔助使用字級，建立「Brisbane」
-- **THEN** 「1 member」仍在「Brisbane」右邊
+- **WHEN** the user drags from one card about 120 pt left and about 390 pt up and lifts the finger
+- **THEN** the list scrolls, and "Archive" is not revealed
 
 #### Scenario: Android
 
-- **WHEN** Android 上把字型大小設成 150%，建立「Brisbane」；再依序設成 200% 和 130%
-- **THEN** 150% 和 200% 時「1 member」在「Brisbane」下一行；130% 時回到「Brisbane」右邊
+- **WHEN** the drags above are repeated on an Android phone, not going left past the position of SHELL-69.1
+- **THEN** the results are the same, with pt counted as dp on Android
 
-### Requirement: GROUPS-105.1 共同帳本有 20 位成員時不能再加
+### Requirement: GROUPS-80.1 (e2e) On iOS 26 or later, dragging horizontally right from a closed card goes back
 
-WHILE 未封存的共同帳本有 20 位以上的成員，the mobile app SHALL 在它的 Members 不顯示「Add Member」和名稱欄位，在成員的下面顯示「A shared group can have up to 20 members.」；第 20 位成員存好後，不管是新加入的還是加回來的前成員，名稱欄位就收起。前成員不算；別支手機加入的成員讓人數超過 20 位時每一位都留下（SYNC-37.1）；成員少於 20 位時，SHALL 照常顯示「Add Member」，不顯示這句話。
+WHERE iOS 26 or later, WHILE an unarchived group's screen is open, WHEN the user drags almost horizontally right from an expense card that does not reveal "Delete", the mobile app SHALL go back to the screen before; for a more diagonal drag, the system decides whether to go back or scroll the list.
 
-#### Scenario: 20 位成員
+#### Scenario: dragging horizontally right
 
-- **WHEN** 你和 19 位成員的共同帳本 Brisbane，打開它的 Members
-- **THEN** 由上而下是 20 位成員，最後是「A shared group can have up to 20 members.」；沒有「Add Member」，也沒有名稱欄位
+- **WHEN** Brisbane is opened from the Groups root screen, and the user drags from Dinner's card horizontally about 280 pt right
+- **THEN** the Groups root screen shows again
 
-#### Scenario: 加入第 20 位
+#### Scenario: a more diagonal drag
 
-- **WHEN** Brisbane 有 19 位成員，在 Members 的名稱欄位輸入「Tina」，按 Return
-- **THEN** Tina 排在成員的最後，名稱欄位收起，沒有「Add Member」，最後是這句話
+- **WHEN** the user drags from Dinner's card about 280 pt right and about 90 pt up
+- **THEN** the system may scroll the list and stay on Brisbane's screen, and the card neither reveals anything nor opens the details screen
 
-#### Scenario: 移出一位
+### Requirement: GROUPS-100.1 The large title on a group's screen
 
-- **WHEN** 接著把一位成員移出 Brisbane
-- **THEN** Members 最後又是「Add Member」，沒有這句話
+The mobile app SHALL show the group's name in large type below the header of the group's screen, and not show the name in the header; only after the large title scrolls off the screen does the header show the name. The large title is a button, with the group's name as the accessibility label, collapsed by default to take only one line; one tap expands it to the full name, and another tap collapses it; on an unarchived group, a long press opens Rename Group (GROUPS-40.3), and the screen reader reads the accessibility hint "Shows the full name. Long press renames the group."; an archived group has no such hint. When the group cannot be found, the header is "Group Details".
 
-#### Scenario: 加回來的是第 20 位
+#### Scenario: opening a group
 
-- **WHEN** Brisbane 有 19 位成員和前成員 Member 19，在 Members 的名稱欄位輸入「member 19」按 Return，再按「Add Back」
-- **THEN** Member 19 排在成員的最後，名稱欄位收起，沒有「Add Member」，最後是這句話
+- **WHEN** Brisbane's screen is opened
+- **THEN** the header has no "Brisbane"; below the header is a button with the accessibility label "Brisbane", marked as collapsed, with the accessibility hint "Shows the full name. Long press renames the group."
 
-#### Scenario: 前成員不算
+#### Scenario: expanding and collapsing
 
-- **WHEN** Brisbane 有 21 位成員，移出兩位之後變成共同帳本
-- **THEN** Members 列出 19 位成員和「Add Member」，沒有這句話
+- **WHEN** a group whose name is 300 "a" is opened, the large title is tapped, and then tapped once more
+- **THEN** after the first tap, it is marked as expanded and shows the full 300 "a"; after the second tap, it is marked as collapsed and takes only one line
 
-#### Scenario: 別支手機讓人數超過 20 位
+#### Scenario: an archived group
 
-- **WHEN** Brisbane 有 20 位成員，Members 開著時套用別支手機加入 Dana 的事件，之後一位一位移出兩位成員
-- **THEN** 先是列出 21 位成員，沒有「Add Member」；移出一位之後有 20 位，仍沒有「Add Member」；再移出一位之後有 19 位，最後是「Add Member」
+- **WHEN** the archived Brisbane's screen is opened, and the large title is tapped
+- **THEN** it is marked as expanded, with no accessibility hint
 
-#### Scenario: 名稱欄位開著時別支手機加入第 20 位
+#### Scenario: scrolling off the screen
 
-- **WHEN** Brisbane 有 19 位成員，Members 的名稱欄位裡有「Tina」時，套用別支手機加入 Dana 的事件；之後移出一位成員，再按「Add Member」
-- **THEN** 先是名稱欄位收起，最後是這句話；按「Add Member」之後，名稱欄位是空的（GROUPS-29.2）
+- **WHEN** Brisbane's screen is scrolled down until the large title scrolls off the screen
+- **THEN** the header shows "Brisbane"
 
-#### Scenario: 還不是共同帳本
+#### Scenario: a group that cannot be found
 
-- **WHEN** 還不是共同帳本的群組有 31 位成員
-- **THEN** Members 最後仍是「Add Member」（GROUPS-31.3）
+- **WHEN** a group's screen is opened with a group ID that does not exist
+- **THEN** the header is "Group Details", and there is no large title
 
-### Requirement: GROUPS-106.1 未封存群組的 Members 有 Invite with Link
+### Requirement: GROUPS-101.1 (manual) A long group name shrinks first, then fades out
 
-WHILE 群組沒有封存，the mobile app SHALL 在它的 Members 的成員清單上面另外顯示一區，裡面只有一列：角色為 button、名稱為「Invite with Link」的按鈕，右邊有「›」，按了開啟 Invite（SHARING-91.1）。封存群組的 Members 沒有這一列。
+The mobile app SHALL make the large title on a group's screen, when it does not fit, first shrink, down to 24 pt at the smallest, and only when it still does not fit, fade out at its end with a gradient (SHELL-68.1); when expanded, it keeps the same text size and wraps to show the full name.
 
-#### Scenario: 未封存的群組
+#### Scenario: a somewhat long name
 
-- **WHEN** 名字是「Taylor」，建立「Brisbane」後開啟它的 Members
-- **THEN** 由上而下是「Invite with Link」、「Taylor (You)」和「Add Member」；「Invite with Link」是名稱為「Invite with Link」的按鈕，右邊有「›」，在成員清單的那一區之外
+- **WHEN** a group named "Brisbane Road Trip 2026" is opened
+- **THEN** the large title shrinks until it fits, with no gradient
 
-#### Scenario: 共同帳本有 20 位成員
+#### Scenario: a very long name
 
-- **WHEN** 你和 19 位成員的共同帳本 Brisbane，打開它的 Members
-- **THEN** 最上面仍是「Invite with Link」，最後是「A shared group can have up to 20 members.」（GROUPS-105.1）
+- **WHEN** a group whose name is 300 "a" is opened, and then the large title is tapped
+- **THEN** when collapsed, the text size is 24 pt, and the end fades out with a gradient; when expanded, the text size does not change, and the full name shows
 
-#### Scenario: 封存的群組
+### Requirement: GROUPS-107.3 The messages on a group's screen show how many expenses have a mark
 
-- **WHEN** 封存 Brisbane 之後打開它的 Members
-- **THEN** 沒有「Invite with Link」（GROUPS-56.1）；還原之後又有
+WHILE a shared ledger has expenses with a mark, that is, expenses that need review or possible duplicates (sync), the mobile app SHALL show a button in the messages on its screen (GROUPS-177.1): LEDGER-151.1's icon, followed by "1 expense needs review", or "<count> expenses need review" when there is more than one, with a "›" on the right; the count is all of this group's expenses with a mark, an expense that both needs review and is a possible duplicate counting only once, and the expense a possible duplicate may duplicate not counting, and it follows neither the period, the filter nor the search; it is below the two sentences of SYNC-75.2 and SYNC-83.2, and on an archived shared ledger it shows above the read-only message (GROUPS-55.3); the screen reader reads it as one button, reading this sentence, but not the icon and the "›", and then the accessibility hint "Opens the first one"; tapping it pushes the details screen of the first one as GROUPS-63.1 says, that is, the first of these expenses in the order of LEDGER-28.1, whatever the screen's sort order and whichever mark it has, and tapped two times in a row, it still pushes only one. When the group has no expenses with a mark, it SHALL not show this button; another group's screen counts only its own.
 
-### Requirement: GROUPS-108.2 Groups 根畫面列出這支手機的申請
+#### Scenario: one
 
-WHILE 本機資料存著申請（sharing），the mobile app SHALL 在 Groups 根畫面群組的卡片上面，依存下的先後由上而下各顯示一張申請的卡片：卡片顯示申請的群組名稱，下面一行照申請的狀態（sharing）：等待同意的是「Waiting for approval」，還沒送出的是「Not sent」，要重選的是「Choose again」，同意了還沒加入好的是「Approved」，被拒絕的是「Request declined」，邀請不再有效的是「Invite no longer valid」；狀態變了，卡片不必重新啟動就跟著換。卡片是角色為 button、無障礙名稱為「Open request to join <群組名稱>」的按鈕，按了打開 Join Group，顯示這個申請（SHARING-225.1）。沒有申請時沒有這些卡片；沒有未封存的群組時，申請的卡片下面仍是 GROUPS-1.2 的那句話。
+- **WHEN** Brisbane is a shared ledger, you change Dinner's amount to 120.00, and afterwards another phone's 90.00 is applied (sync), and Brisbane's screen is opened
+- **THEN** below your net is a button "1 expense needs review", with LEDGER-151.1's icon before it and a "›" on the right, and below that is the date of the first card; the screen reader reads a button "1 expense needs review" and the hint "Opens the first one"
 
-#### Scenario: 一個等待中的申請
+#### Scenario: two
 
-- **WHEN** 沒有群組的手機用邀請連結申請加入 Brisbane，API 回答申請送出了，關閉 Join Group 之後選中 Groups 分頁
-- **THEN** 由上而下是名稱為「Open request to join Brisbane」的卡片，上面有「Brisbane」和「Waiting for approval」，再來才是「No groups yet. Tap + to create a group.」
+- **WHEN** Brisbane also has Taxi, dated `2026-10-29`, which needs review too
+- **THEN** the button is "2 expenses need review"
 
-#### Scenario: 按卡片
+#### Scenario: tapping it
 
-- **WHEN** 按這張卡片
-- **THEN** Join Group 蓋在 Groups 根畫面上，顯示「Waiting for Approval」和「Brisbane」；關閉之後回到 Groups 根畫面
+- **WHEN** Dinner (`2026-10-30`) and Taxi (`2026-10-29`) both need review, the sort order of Brisbane's screen is Oldest First, and "2 expenses need review" is tapped
+- **THEN** the Groups tab is still selected, the Groups tab's stack, from bottom to top, is "Groups", "Brisbane" and "Expense", the URL is `/groups/expenses/` followed by Dinner's ID, and at the very top of the details screen is the mark's block (LEDGER-152.4)
 
-#### Scenario: 還沒送出的申請
+#### Scenario: tapping two times in a row
 
-- **WHEN** 沒有網路時按了「Send Request」，關閉 Join Group 之後選中 Groups 分頁
-- **THEN** 申請的卡片上有「Brisbane」和「Not sent」；按了之後 Join Group 顯示「Your request hasn't been sent.」、「Try Again」和「Cancel Request」
+- **WHEN** this button is tapped two times in a row
+- **THEN** only one details screen is pushed; going back once goes back to Brisbane's screen
 
-#### Scenario: 其他的狀態
+#### Scenario: after dealing with them
 
-- **WHEN** Brisbane 的申請是要重選的；是同意了還沒加入好的；是被拒絕的；或是邀請不再有效的
-- **THEN** 卡片上「Brisbane」的下面依序是「Choose again」、「Approved」、「Request declined」和「Invite no longer valid」；四種的無障礙名稱都是「Open request to join Brisbane」
+- **WHEN** "Keep Current" is tapped on Dinner's details screen and the user goes back; afterwards "Use Mine" is tapped on Taxi's details screen and the user goes back
+- **THEN** after going back the first time, the button is "1 expense needs review", and tapping it opens Taxi; after going back the second time, there is no such button
 
-#### Scenario: 加入好了之後
+#### Scenario: not following the period, the filter and the search
 
-- **WHEN** 成員同意了 Brisbane 的申請，這支手機加入好了（sharing 的 SHARING-219.2）
-- **THEN** 沒有申請的卡片，群組的卡片裡有「Open Brisbane」
+- **WHEN** today is `2026-10-30`, the only expense that needs review is Hotel on `2026-09-15`, which is now $90.00, and Brisbane also has Taxi ($100.01) today; the period of Brisbane's screen is this month, or the period is the whole period and the filter is the Min of Amount "95", or "taxi" is being searched for
+- **THEN** in each case, the screen has only Taxi's card, and still has "1 expense needs review"; tapping it opens Hotel's details screen
 
-#### Scenario: 排在群組的卡片上面
+#### Scenario: an expense in the trash
 
-- **WHEN** 有群組 Paris 的手機，依序申請加入 Brisbane 和 Tokyo
-- **THEN** 由上而下是 Brisbane 的申請的卡片、Tokyo 的申請的卡片，和「Open Paris」
+- **WHEN** only Dinner needs review, it is moved to the trash, and then Undo is tapped
+- **THEN** after it is moved to the trash, there is no such button; after Undo, it is "1 expense needs review" again
 
-#### Scenario: 取消之後
+#### Scenario: with the two sentences of sync
 
-- **WHEN** 取消 Brisbane 的申請
-- **THEN** Groups 根畫面沒有它的卡片
+- **WHEN** Brisbane is stopped at an event of format version 2 (SYNC-75.2), and Dinner needs review too
+- **THEN** the messages, from top to bottom, are SYNC-75.2's sentence and "1 expense needs review"
 
-#### Scenario: 重新啟動之後
+#### Scenario: an archived shared ledger
 
-- **WHEN** 有一個等待中的申請時重新啟動 app，選中 Groups 分頁
-- **THEN** 申請的卡片還在
+- **WHEN** Brisbane is archived while Dinner needs review, its screen is opened from Archived Groups, and "1 expense needs review" is tapped
+- **THEN** the messages, from top to bottom, are "1 expense needs review", "Archived group. Expenses and allocations are read-only." and "Restore Group"; after the tap, `/settings/archived-groups/expenses/` followed by Dinner's ID is pushed on the Settings tab
 
-### Requirement: GROUPS-130.2 群組的畫面的提示顯示有幾個人想加入
+#### Scenario: no expenses with a mark
 
-WHILE 未封存的共同帳本有收到的申請，the mobile app SHALL 在它的畫面的提示裡（GROUPS-177.1）顯示一個按鈕：「1 person wants to join」，不只一個時是「<個數> people want to join」，右邊有「›」；它在 GROUPS-107.3 的按鈕下面，沒有那顆按鈕時在 SYNC-75.2 和 SYNC-83.2 的那兩句話下面；螢幕閱讀器把它讀成一個按鈕，讀出這句話，不讀「›」，再讀出無障礙提示「Opens Members」；按一下開啟這個群組的 Members（GROUPS-23.2），連按兩次也只開一個。沒有收到的申請時 SHALL 不顯示這個按鈕；封存的共同帳本和還不是共同帳本的群組都沒有；別的群組的畫面只算自己的。
+- **WHEN** the screen of Brisbane, where no expense has been replaced and there are no possible duplicates, and the screen of Tokyo, which is not a shared ledger, are opened; or Tokyo's screen is opened while Brisbane's Dinner needs review
+- **THEN** none of them has this button
 
-#### Scenario: 一個申請
+#### Scenario: a possible duplicate
 
-- **WHEN** Brisbane 是共同帳本，收到的申請有 Dana 的（sharing 的 SHARING-190.2），打開 Brisbane 的畫面
-- **THEN** 提示是一個按鈕「1 person wants to join」，右邊有「›」；螢幕閱讀器讀出一個按鈕「1 person wants to join」和提示「Opens Members」
+- **WHEN** Brisbane is a shared ledger, and after Dinner is added, the first event of another phone's Supper is applied (sync), Brisbane's screen is opened, and "1 expense needs review" is tapped
+- **THEN** the button is "1 expense needs review", not 2: Supper counts, and Dinner, the expense it may duplicate, does not; the tap pushes Supper's details screen, at the very top of which is the possible duplicate block (LEDGER-157.1)
 
-#### Scenario: 兩個申請
+#### Scenario: one of each of the two marks
 
-- **WHEN** 收到的申請另外有一個
-- **THEN** 按鈕是「2 people want to join」
+- **WHEN** Brisbane's Taxi (`2026-10-29`) needs review, Supper on `2026-10-30` is a possible duplicate, and "2 expenses need review" is tapped
+- **THEN** the button is "2 expenses need review"; the tap pushes Supper's details screen
 
-#### Scenario: 按下
+#### Scenario: the one that needs review has the later date
 
-- **WHEN** 按這個按鈕
-- **THEN** Members 蓋在 Brisbane 的畫面上，申請那一區有 Dana 那一列（GROUPS-131.2）
+- **WHEN** Supper on `2026-10-29` is a possible duplicate, Taxi on `2026-10-30` needs review, and "2 expenses need review" is tapped
+- **THEN** the tap pushes Taxi's details screen, at the very top of which is LEDGER-152.4's block: which comes first depends only on the order of LEDGER-28.1, not on the kind of mark
 
-#### Scenario: 和需要確認的支出一起
+#### Scenario: one expense with the two kinds of mark
 
-- **WHEN** Brisbane 另外有一筆需要確認的支出（GROUPS-107.3）
-- **THEN** 提示依序是「1 expense needs review」和「1 person wants to join」兩個按鈕
+- **WHEN** Dinner both needs review and is a possible duplicate (LEDGER-156.1), and Brisbane has no other expense with a mark
+- **THEN** the button is "1 expense needs review"; after "Keep Current" is tapped on Dinner's details screen, it is still "1 expense needs review", and after "Not a Duplicate" is tapped too, there is no such button
 
-#### Scenario: 沒有申請，或別的群組
+#### Scenario: after dealing with a possible duplicate
 
-- **WHEN** Brisbane 沒有收到的申請；或另一個共同帳本 Tokyo 有收到的申請，打開 Brisbane 的畫面
-- **THEN** Brisbane 的畫面沒有這個按鈕
+- **WHEN** Supper is Brisbane's only expense with a mark, and "Not a Duplicate" is tapped on its details screen and the user goes back; or "Delete This Expense" is tapped
+- **THEN** in each case, back on Brisbane's screen, there is no such button
 
-### Requirement: GROUPS-131.2 Members 列出收到的申請
+#### Scenario: another phone said it is not a duplicate
 
-WHILE 未封存的共同帳本有收到的申請，the mobile app SHALL 在它的 Members，「Invite with Link」那一區和成員清單之間另外顯示一區，最上面是「Requests」，下面照 API 列出的順序（sharing 的 SHARING-170.1）一個申請一列：每一列是角色為 button 的按鈕，右邊有「›」，上面一行是申請的名字，下面一行在要當新成員時是「Wants to join as a new member」，選了成員時是「Wants to join as <那位成員現在的名稱>」，要接手的申請（sharing 的 SHARING-191.3）是「Wants to take over <那位成員現在的名稱>」，選的成員不是這個共同帳本的成員時不論是不是要接手都是「Wants to join as a member who left」，正在處理時是「Approving…」或「Declining…」（SHARING-202.1）；無障礙名稱是這兩行以逗號和空格相連。收到的申請變了，這一區不必關閉再打開就跟著換；沒有收到的申請時沒有這一區，封存群組的 Members 也沒有。
+- **WHEN** while Brisbane's screen is open showing "1 expense needs review", an event saying Dinner and Supper are not duplicates is applied (sync)
+- **THEN** this button goes away without the screen being reopened
 
-#### Scenario: 兩個申請
+#### Scenario: relaunching
 
-- **WHEN** 收到的申請依序是 Dana 當新成員的，和名字是「Evan」、選了 Casey 的；打開 Brisbane 的 Members
-- **THEN** 由上而下是「Invite with Link」、「Requests」、名稱為「Dana, Wants to join as a new member」的按鈕、名稱為「Evan, Wants to join as Casey」的按鈕，再來才是「Taylor (You)」、「Casey」、「Blake」和「Add Member」
+- **WHEN** the app is relaunched while Dinner needs review, and Brisbane's screen is opened
+- **THEN** it is still "1 expense needs review"
 
-#### Scenario: 選的成員改了名，或被移出了
+### Requirement: GROUPS-102.1 Opening Group Categories from Group actions
 
-- **WHEN** Members 開著時把 Casey 改名為「Casey Lee」；之後把他移出群組
-- **THEN** Evan 那一列的第二行先是「Wants to join as Casey Lee」，之後是「Wants to join as a member who left」
+WHEN the user chooses "Categories" in Group actions, the mobile app SHALL open a sheet covering the group's screen, with the URL `/manage-categories?scopeKind=group&spaceId=<group ID>` and this group's Group Categories as its content (CATEGORIES-23.4); it closes when "Close" is tapped, when it is swiped down on iOS, or when the back button is pressed on Android, going back to the group's screen. For an archived group, it opens read-only (CATEGORIES-43.1).
 
-#### Scenario: 沒有申請
+#### Scenario: opening
 
-- **WHEN** 沒有收到的申請
-- **THEN** Members 沒有「Requests」，由上而下是「Invite with Link」和成員清單
+- **WHEN** "Categories" is chosen in Group actions on Brisbane's screen
+- **THEN** the URL is `/manage-categories`, with `scopeKind=group` and Brisbane's group ID added; the title is "Group Categories", listing Brisbane's categories
 
-#### Scenario: 封存的群組
+#### Scenario: closing
 
-- **WHEN** 封存 Brisbane 之後打開它的 Members
-- **THEN** 沒有「Requests」那一區（GROUPS-56.1）
+- **WHEN** "Close" is tapped
+- **THEN** Brisbane's screen shows again
 
-#### Scenario: 要接手的申請
+#### Scenario: an archived group
 
-- **WHEN** 名冊裡有別支手機代表 Dana 的紀錄；收到的申請有名字是「Dana K.」、要接手 Dana 的；打開 Brisbane 的 Members
-- **THEN** 「Requests」下面是名稱為「Dana K., Wants to take over Dana」的按鈕，上面一行是「Dana K.」，下面一行是「Wants to take over Dana」
+- **WHEN** after Brisbane is archived, "Categories" is chosen in Group actions on its screen
+- **THEN** a read-only Group Categories opens, with no "Add category"
 
-#### Scenario: 要接手的成員離開了
+### Requirement: GROUPS-103.1 (manual) Group cards are the same height
 
-- **WHEN** 之後 Dana 的手機離開，她成為前成員，這支手機同步到那些事件；那個邀請比這次離開早，這支手機撤回它（sharing 的 SHARING-284.1）
-- **THEN** 撤回的請求還沒有成功時，那一列的第二行是「Wants to join as a member who left」；撤回成功之後，那個申請跟著邀請不在了，Members 沒有「Requests」那一區
+The mobile app SHALL make every group card on the Groups root screen the same height, whether its content is two lines of amounts or "No spending yet".
 
-### Requirement: GROUPS-132.2 點申請那一列跳出同意或拒絕的選單
+#### Scenario: several kinds of cards
 
-WHEN 使用者在 Members 點一個申請的那一列，the mobile app SHALL 跳出標題是申請的名字的選單，iOS 上是動作表（action sheet），Android 上是對話框：可以同意的申請，內容是「They'll see this group's expenses and can add and change them.」，要接手的申請的內容則是「<申請的名字> wants to take over <成員名稱>. <成員名稱>'s current phone will lose access to this group right away.」，成員名稱是選的成員現在的名稱，兩種都依序是「Approve」、「Decline」和「Cancel」；不能同意的申請，內容是 sharing 的 SHARING-194.2 那個原因的那一句，依序是「Decline」和「Cancel」。iOS 上「Decline」是破壞性的樣式。按「Approve」，要接手的申請照 sharing 的 SHARING-322.1 接手，別的申請照 SHARING-195.3 同意；按「Decline」照 SHARING-201.1 拒絕，選單都先關閉；按「Cancel」關閉選單，什麼都不做，Android 上按返回鍵或點對話框外面也一樣。
+- **WHEN** there are Brisbane, which has no expenses yet, Tokyo, which is even, and Paris, which has both You owe and You're owed
+- **THEN** the three cards are the same height
+
+#### Scenario: the largest text size
+
+- **WHEN** on iOS, the text size is set to the largest accessibility text size, with the same three groups
+- **THEN** the three cards are still the same height, and the name, the number of members and the two lines below are all inside the card, not cut off
+
+### Requirement: GROUPS-104.1 At a very large text size, the number of members on a group card goes on the line below the name
+
+WHILE the phone's text size is one of iOS's accessibility text sizes, or Android's font size is 150% or more, the mobile app SHALL put the number of members on a group's card on the line below the group's name, so that the name uses the full width of the line, still taking only one line, its end fading out with a gradient when it does not fit (SHELL-68.1); at text sizes smaller than these, the number of members is to the right of the name (GROUPS-72.4).
+
+#### Scenario: iOS's accessibility text sizes
+
+- **WHEN** on iOS, the text size is set to the smallest accessibility text size, and "Brisbane" is created; then the text size is set to the largest accessibility text size
+- **THEN** at the two text sizes, Brisbane's card is, in order, "Brisbane" and "1 member", with "1 member" on the line below "Brisbane"; "Brisbane" takes only one line, its end fading out with a gradient when it does not fit
+
+#### Scenario: iOS's largest standard text size
+
+- **WHEN** on iOS, the text size is set to the largest text size that is not an accessibility text size, and "Brisbane" is created
+- **THEN** "1 member" is still to the right of "Brisbane"
+
+#### Scenario: Android
+
+- **WHEN** on Android, the font size is set to 150%, and "Brisbane" is created; then it is set to 200% and 130%, in that order
+- **THEN** at 150% and 200%, "1 member" is on the line below "Brisbane"; at 130%, it is back to the right of "Brisbane"
+
+### Requirement: GROUPS-105.1 A shared ledger with 20 members cannot add more
+
+WHILE an unarchived shared ledger has 20 or more members, the mobile app SHALL not show "Add Member" or the name field on its Members, but show "A shared group can have up to 20 members." below the members; once the 20th member is saved, whether newly added or a former member added back, the name field closes. Former members do not count; when members added by other phones take the number of people to more than 20, every one of them stays (SYNC-37.1); when there are fewer than 20 members, it SHALL show "Add Member" as usual, and not show this sentence.
+
+#### Scenario: 20 members
+
+- **WHEN** the shared ledger Brisbane, with you and 19 other members, has its Members opened
+- **THEN** from top to bottom are 20 members, and last "A shared group can have up to 20 members."; there is no "Add Member", and no name field
+
+#### Scenario: adding the 20th
+
+- **WHEN** Brisbane has 19 members, "Tina" is typed in Members' name field, and Return is pressed
+- **THEN** Tina is last among the members, the name field closes, there is no "Add Member", and last is this sentence
+
+#### Scenario: removing one
+
+- **WHEN** next, a member is removed from Brisbane
+- **THEN** Members ends with "Add Member" again, with no such sentence
+
+#### Scenario: the one added back is the 20th
+
+- **WHEN** Brisbane has 19 members and the former member Member 19, "member 19" is typed in Members' name field and Return is pressed, and then "Add Back" is tapped
+- **THEN** Member 19 is last among the members, the name field closes, there is no "Add Member", and last is this sentence
+
+#### Scenario: former members do not count
+
+- **WHEN** Brisbane has 21 members, and after two are removed, it becomes a shared ledger
+- **THEN** Members lists 19 members and "Add Member", with no such sentence
+
+#### Scenario: another phone takes the number of people to more than 20
+
+- **WHEN** Brisbane has 20 members, and while Members is open, another phone's event adding Dana is applied, and afterwards two members are removed one by one
+- **THEN** at first 21 members are listed, with no "Add Member"; after one is removed, there are 20, still with no "Add Member"; after another is removed, there are 19, ending with "Add Member"
+
+#### Scenario: another phone adds the 20th while the name field is open
+
+- **WHEN** Brisbane has 19 members, and while Members' name field holds "Tina", another phone's event adding Dana is applied; afterwards a member is removed, and then "Add Member" is tapped
+- **THEN** first the name field closes, and last is this sentence; after "Add Member" is tapped, the name field is empty (GROUPS-29.2)
+
+#### Scenario: not yet a shared ledger
+
+- **WHEN** a group that is not yet a shared ledger has 31 members
+- **THEN** Members still ends with "Add Member" (GROUPS-31.3)
+
+### Requirement: GROUPS-106.1 An unarchived group's Members has Invite with Link
+
+WHILE a group is not archived, the mobile app SHALL show on its Members another section above the member list, with only one row in it: a button with the role button and the accessibility label "Invite with Link", with a "›" on the right, which, when tapped, opens Invite (SHARING-91.1). An archived group's Members has no such row.
+
+#### Scenario: an unarchived group
+
+- **WHEN** the name is "Taylor", and after "Brisbane" is created, its Members is opened
+- **THEN** from top to bottom are "Invite with Link", "Taylor (You)" and "Add Member"; "Invite with Link" is a button with the accessibility label "Invite with Link", with a "›" on the right, outside the member list's section
+
+#### Scenario: a shared ledger with 20 members
+
+- **WHEN** the shared ledger Brisbane, with you and 19 other members, has its Members opened
+- **THEN** at the very top is still "Invite with Link", and last is "A shared group can have up to 20 members." (GROUPS-105.1)
+
+#### Scenario: an archived group
+
+- **WHEN** after Brisbane is archived, its Members is opened
+- **THEN** there is no "Invite with Link" (GROUPS-56.1); after it is restored, it has it again
+
+### Requirement: GROUPS-108.2 The Groups root screen lists this phone's requests
+
+WHILE the local data stores requests (sharing), the mobile app SHALL show on the Groups root screen, above the group cards, one request card for each, from top to bottom in the order they were stored: the card shows the name of the group requested, and below it a line by the request's state (sharing): "Waiting for approval" for one waiting for approval, "Not sent" for one not yet sent, "Choose again" for one that must choose again, "Approved" for one approved but not yet fully joined, "Request declined" for one declined, and "Invite no longer valid" for one whose invite is no longer valid; when the state changes, the card changes with it without a relaunch. The card is a button with the role button and the accessibility label "Open request to join <group name>", which, when tapped, opens Join Group, showing this request (SHARING-225.1). When there are no requests, there are none of these cards; when there are no unarchived groups, below the request cards is still the sentence of GROUPS-1.2.
+
+#### Scenario: one waiting request
+
+- **WHEN** a phone with no groups requests to join Brisbane with an invite link, the API answers that the request was sent, and after Join Group is closed, the Groups tab is selected
+- **THEN** from top to bottom are the card with the accessibility label "Open request to join Brisbane", which has "Brisbane" and "Waiting for approval", and only then "No groups yet. Tap + to create a group."
+
+#### Scenario: tapping the card
+
+- **WHEN** this card is tapped
+- **THEN** Join Group covers the Groups root screen, showing "Waiting for Approval" and "Brisbane"; after it is closed, the Groups root screen shows again
+
+#### Scenario: a request not yet sent
+
+- **WHEN** "Send Request" was tapped with no network, and after Join Group is closed, the Groups tab is selected
+- **THEN** the request card has "Brisbane" and "Not sent"; after it is tapped, Join Group shows "Your request hasn't been sent.", "Try Again" and "Cancel Request"
+
+#### Scenario: the other states
+
+- **WHEN** Brisbane's request must choose again; is approved but not yet fully joined; is declined; or its invite is no longer valid
+- **THEN** below "Brisbane" on the card are, respectively, "Choose again", "Approved", "Request declined" and "Invite no longer valid"; the accessibility label of all four is "Open request to join Brisbane"
+
+#### Scenario: after joining fully
+
+- **WHEN** a member approves the request for Brisbane, and this phone has fully joined (sharing's SHARING-219.2)
+- **THEN** there is no request card, and the group cards include "Open Brisbane"
+
+#### Scenario: above the group cards
+
+- **WHEN** a phone with the group Paris requests to join Brisbane and Tokyo, in that order
+- **THEN** from top to bottom are Brisbane's request card, Tokyo's request card, and "Open Paris"
+
+#### Scenario: after canceling
+
+- **WHEN** the request for Brisbane is canceled
+- **THEN** the Groups root screen has no card for it
+
+#### Scenario: after a relaunch
+
+- **WHEN** the app is relaunched while there is a waiting request, and the Groups tab is selected
+- **THEN** the request card is still there
+
+### Requirement: GROUPS-130.2 The messages on a group's screen show how many people want to join
+
+WHILE an unarchived shared ledger has received requests, the mobile app SHALL show a button in the messages on its screen (GROUPS-177.1): "1 person wants to join", or "<count> people want to join" when there is more than one, with a "›" on the right; it is below the button of GROUPS-107.3, and when there is no such button, below the two sentences of SYNC-75.2 and SYNC-83.2; the screen reader reads it as one button, reading this sentence, but not the "›", and then the accessibility hint "Opens Members"; tapping it opens this group's Members (GROUPS-23.2), and tapped two times in a row, it still opens only one. When there are no received requests, it SHALL not show this button; an archived shared ledger and a group that is not yet a shared ledger have none; another group's screen counts only its own.
+
+#### Scenario: one request
+
+- **WHEN** Brisbane is a shared ledger, the received requests include Dana's (sharing's SHARING-190.2), and Brisbane's screen is opened
+- **THEN** the messages are one button "1 person wants to join", with a "›" on the right; the screen reader reads a button "1 person wants to join" and the hint "Opens Members"
+
+#### Scenario: two requests
+
+- **WHEN** there is one more received request
+- **THEN** the button is "2 people want to join"
+
+#### Scenario: tapping it
+
+- **WHEN** this button is tapped
+- **THEN** Members covers Brisbane's screen, and the requests section has Dana's row (GROUPS-131.2)
+
+#### Scenario: together with an expense that needs review
+
+- **WHEN** Brisbane also has an expense that needs review (GROUPS-107.3)
+- **THEN** the messages are the two buttons "1 expense needs review" and "1 person wants to join", in that order
+
+#### Scenario: no requests, or another group
+
+- **WHEN** Brisbane has no received requests; or another shared ledger, Tokyo, has received requests, and Brisbane's screen is opened
+- **THEN** Brisbane's screen does not have this button
+
+### Requirement: GROUPS-131.2 Members lists the received requests
+
+WHILE an unarchived shared ledger has received requests, the mobile app SHALL show on its Members another section between the "Invite with Link" section and the member list, with "Requests" at the top, and below it one row for each request, in the order the API lists them (sharing's SHARING-170.1): each row is a button with the role button and a "›" on the right; the upper line is the request's name, and the lower line is "Wants to join as a new member" when they want to be a new member, "Wants to join as <that member's current name>" when they chose a member, "Wants to take over <that member's current name>" for a takeover request (sharing's SHARING-191.3), "Wants to join as a member who left" when the member chosen is not a member of this shared ledger, whether or not it is a takeover, and "Approving…" or "Declining…" while it is being handled (SHARING-202.1); the accessibility label is these two lines joined with a comma and a space. When the received requests change, this section changes with them without being closed and reopened; when there are no received requests, there is no such section, and an archived group's Members has none either.
+
+#### Scenario: two requests
+
+- **WHEN** the received requests are, in order, Dana's as a new member and one with the name "Evan" that chose Casey; Brisbane's Members is opened
+- **THEN** from top to bottom are "Invite with Link", "Requests", a button with the accessibility label "Dana, Wants to join as a new member", a button with the accessibility label "Evan, Wants to join as Casey", and only then "Taylor (You)", "Casey", "Blake" and "Add Member"
+
+#### Scenario: the member chosen is renamed, or removed
+
+- **WHEN** while Members is open, Casey is renamed "Casey Lee"; afterwards Casey is removed from the group
+- **THEN** the second line of Evan's row is first "Wants to join as Casey Lee", and afterwards "Wants to join as a member who left"
+
+#### Scenario: no requests
+
+- **WHEN** there are no received requests
+- **THEN** Members has no "Requests", and from top to bottom is "Invite with Link" and the member list
+
+#### Scenario: an archived group
+
+- **WHEN** after Brisbane is archived, its Members is opened
+- **THEN** there is no "Requests" section (GROUPS-56.1)
+
+#### Scenario: a takeover request
+
+- **WHEN** the roster has another phone's entry representing Dana; the received requests include one with the name "Dana K." to take over Dana; Brisbane's Members is opened
+- **THEN** below "Requests" is a button with the accessibility label "Dana K., Wants to take over Dana", whose upper line is "Dana K." and lower line "Wants to take over Dana"
+
+#### Scenario: the member to be taken over has left
+
+- **WHEN** afterwards Dana's phone leaves, Dana becomes a former member, and this phone syncs those events; that invite is older than this leaving, and this phone revokes it (sharing's SHARING-284.1)
+- **THEN** while the revoke request has not yet succeeded, the second line of that row is "Wants to join as a member who left"; once the revoke succeeds, that request is gone along with the invite, and Members has no "Requests" section
+
+### Requirement: GROUPS-132.2 Tapping a request's row pops up a menu to approve or decline
+
+WHEN the user taps a request's row on Members, the mobile app SHALL pop up a menu whose title is the request's name, an action sheet on iOS and a dialog on Android: for a request that can be approved, the message is "They'll see this group's expenses and can add and change them.", and for a takeover request, the message is instead "<request's name> wants to take over <member name>. <member name>'s current phone will lose access to this group right away.", the member name being the current name of the member chosen, and the two both have "Approve", "Decline" and "Cancel", in that order; for a request that cannot be approved, the message is the sentence for that reason in sharing's SHARING-194.2, with "Decline" and "Cancel", in that order. On iOS, "Decline" is in the destructive style. When "Approve" is tapped, for a takeover request, the member is taken over as sharing's SHARING-322.1 says, and other requests are approved as SHARING-195.3 says; when "Decline" is tapped, it is declined as SHARING-201.1 says, the menu closing first in each case; tapping "Cancel" closes the menu and does nothing, and so does pressing the back button or tapping outside the dialog on Android.
 
 #### Scenario: iOS
 
-- **WHEN** iOS 上在 Members 點 Dana 當新成員的那一列
-- **THEN** 跳出標題「Dana」、內容是「They'll see this group's expenses and can add and change them.」的動作表，依序是「Approve」、破壞性的「Decline」和「Cancel」
+- **WHEN** on iOS, the row of Dana as a new member is tapped on Members
+- **THEN** an action sheet pops up with the title "Dana" and the message "They'll see this group's expenses and can add and change them.", with "Approve", a destructive "Decline" and "Cancel", in that order
 
 #### Scenario: Android
 
-- **WHEN** Android 上點同一列
-- **THEN** 跳出標題「Dana」、內容是這句話的對話框，依序是「Approve」、「Decline」和「Cancel」
+- **WHEN** on Android, the same row is tapped
+- **THEN** a dialog pops up with the title "Dana" and this sentence as its message, with "Approve", "Decline" and "Cancel", in that order
 
-#### Scenario: 不能同意的申請
+#### Scenario: a request that cannot be approved
 
-- **WHEN** Evan 的申請選了 Casey，而 Casey 已經有手機；點 Evan 那一列
-- **THEN** 選單的內容是「Casey has already joined from another phone. This request can't be approved.」，依序是「Decline」和「Cancel」，沒有「Approve」
+- **WHEN** Evan's request chose Casey, and Casey already has a phone; Evan's row is tapped
+- **THEN** the menu's message is "Casey has already joined from another phone. This request can't be approved.", with "Decline" and "Cancel", in that order, and no "Approve"
 
-#### Scenario: 按 Cancel
+#### Scenario: tapping Cancel
 
-- **WHEN** 在 Dana 的選單按「Cancel」；或 Android 上按返回鍵，或點對話框外面
-- **THEN** 選單關閉，Dana 那一列還在；API 沒有收到同意和拒絕的請求
+- **WHEN** "Cancel" is tapped in Dana's menu; or on Android, the back button is pressed, or outside the dialog is tapped
+- **THEN** the menu closes, and Dana's row is still there; the API has received no approve or decline request
 
-#### Scenario: 要接手的申請
+#### Scenario: a takeover request
 
-- **WHEN** 名冊裡有別支手機代表 Dana 的紀錄；在 Members 點名字是「Dana K.」、要接手 Dana 的那一列
-- **THEN** 跳出標題「Dana K.」的選單，內容是「Dana K. wants to take over Dana. Dana's current phone will lose access to this group right away.」，依序是「Approve」、「Decline」和「Cancel」；iOS 上「Decline」是破壞性的樣式
+- **WHEN** the roster has another phone's entry representing Dana; the row with the name "Dana K." to take over Dana is tapped on Members
+- **THEN** a menu pops up with the title "Dana K." and the message "Dana K. wants to take over Dana. Dana's current phone will lose access to this group right away.", with "Approve", "Decline" and "Cancel", in that order; on iOS, "Decline" is in the destructive style
 
-#### Scenario: 按 Approve 同意接手
+#### Scenario: tapping Approve to approve a takeover
 
-- **WHEN** 在這個選單按「Approve」
-- **THEN** 選單關閉；API 收到接手的請求（sharing 的 SHARING-322.1），沒有收到同意的請求；那一列的第二行是「Approving…」
+- **WHEN** "Approve" is tapped in this menu
+- **THEN** the menu closes; the API receives a takeover request (sharing's SHARING-322.1), and no approve request; the second line of that row is "Approving…"
 
-#### Scenario: 不能同意的接手
+#### Scenario: a takeover that cannot be approved
 
-- **WHEN** 收到的申請要接手的是你自己的成員 Taylor；點那一列
-- **THEN** 選單的內容是「You're already in this group as Taylor. This request can't be approved.」，依序是「Decline」和「Cancel」，沒有「Approve」
+- **WHEN** a received request wants to take over your own member Taylor; that row is tapped
+- **THEN** the menu's message is "You're already in this group as Taylor. This request can't be approved.", with "Decline" and "Cancel", in that order, and no "Approve"
 
-### Requirement: GROUPS-133.1 點申請那一列之後，選單照那一刻的本機資料跳出一次
+### Requirement: GROUPS-133.1 After a request's row is tapped, its menu pops up once, by the local data at that moment
 
-WHEN 使用者在 Members 點一個申請的那一列，the mobile app SHALL 照那一刻的本機資料判斷這個申請能不能同意（sharing 的 SHARING-194.2），判斷有了結果才跳出那一列的選單（GROUPS-132.2）。判斷還沒有結果時，Members 照常顯示，那一列的文字不變；這時再點那一列，或別的申請的那一列，都不再跳出選單：點一次最多跳出一個選單。IF 判斷有結果之前 Members 已經關閉，THEN the mobile app SHALL 不跳出選單。IF 判斷時讀不到本機資料，THEN the mobile app SHALL 照樣跳出選單，標題是申請的名字，內容是「Something went wrong. Try again later.」，依序是「Decline」和「Cancel」，沒有「Approve」：拒絕不必讀本機資料（sharing 的 SHARING-201.1）。
+WHEN the user taps a request's row on Members, the mobile app SHALL decide by the local data at that moment whether this request can be approved (sharing's SHARING-194.2), and pop up that row's menu (GROUPS-132.2) only once the decision has a result. While the decision has no result yet, Members shows as usual, and that row's text does not change; tapping that row again, or another request's row, now pops up no menu: one tap pops up at most one menu. IF Members has already closed before the decision has a result, THEN the mobile app SHALL pop up no menu. IF the local data cannot be read for the decision, THEN the mobile app SHALL still pop up the menu, with the request's name as the title, the message "Something went wrong. Try again later.", and "Decline" and "Cancel", in that order, with no "Approve": declining does not need to read the local data (sharing's SHARING-201.1).
 
-#### Scenario: 判斷還沒有結果時再點一次
+#### Scenario: tapping again while the decision has no result
 
-- **WHEN** 讀本機資料還沒有結果時，在 Members 點 Dana 那一列兩次；之後讀到了
-- **THEN** 讀到之前沒有選單，Dana 那一列仍是「Dana」和「Wants to join as a new member」；讀到之後跳出一個選單，標題是「Dana」
+- **WHEN** while reading the local data has no result yet, Dana's row is tapped two times on Members; afterwards the reading finishes
+- **THEN** before the reading finishes, there is no menu, and Dana's row is still "Dana" and "Wants to join as a new member"; after it finishes, one menu pops up, with the title "Dana"
 
-#### Scenario: 選單跳出之前關閉 Members
+#### Scenario: closing Members before the menu pops up
 
-- **WHEN** 讀本機資料還沒有結果時點 Dana 那一列，接著關閉 Members；之後讀到了
-- **THEN** 沒有跳出選單
+- **WHEN** while reading the local data has no result yet, Dana's row is tapped, and then Members is closed; afterwards the reading finishes
+- **THEN** no menu pops up
 
-#### Scenario: 讀不到本機資料
+#### Scenario: the local data cannot be read
 
-- **WHEN** 點 Dana 那一列時讀不到本機資料；之後讀得到了，再點一次
-- **THEN** 第一次的選單標題是「Dana」，內容是「Something went wrong. Try again later.」，依序是「Decline」和「Cancel」；第二次的選單有「Approve」
+- **WHEN** the local data cannot be read when Dana's row is tapped; afterwards it can be read, and the row is tapped once more
+- **THEN** the first menu has the title "Dana", the message "Something went wrong. Try again later.", and "Decline" and "Cancel", in that order; the second menu has "Approve"
 
-### Requirement: GROUPS-150.1 移除別支手機代表的成員之前先確認
+### Requirement: GROUPS-150.1 Confirms before removing a member another phone represents
 
-WHEN 使用者在未封存的共同帳本的 Members，在別支手機代表的成員的選單選「Remove from Group」，the mobile app SHALL 先跳出提示框：標題「Remove <成員名稱>?」，訊息「<成員名稱>'s phone will lose access to this group right away. Their past payments and shares will be kept.」，按鈕是「Cancel」和破壞性的「Remove」。按「Remove」才照 sharing 的 SHARING-270.2 移除，這要連上線；按「Cancel」關閉提示框，什麼都不做，Android 上按返回鍵或點提示框外面也一樣。
+WHEN the user, on an unarchived shared ledger's Members, chooses "Remove from Group" in the menu of a member another phone represents, the mobile app SHALL first show an alert: the title "Remove <member name>?", the message "<member name>'s phone will lose access to this group right away. Their past payments and shares will be kept.", and the buttons "Cancel" and a destructive "Remove". Only when "Remove" is tapped is the member removed as sharing's SHARING-270.2 says, which needs to be online; tapping "Cancel" closes the alert and does nothing, and so does pressing the back button or tapping outside the alert on Android.
 
-#### Scenario: 確認
+#### Scenario: confirming
 
-- **WHEN** Brisbane 是共同帳本，名冊裡有別支手機代表 Dana 的紀錄；在 Members 點 Dana 那一列，選「Remove from Group」
-- **THEN** 跳出標題「Remove Dana?」的提示框，訊息是「Dana's phone will lose access to this group right away. Their past payments and shares will be kept.」，按鈕是「Cancel」和破壞性的「Remove」；API 還沒有收到任何請求，Members 仍列出 Dana
+- **WHEN** Brisbane is a shared ledger, and the roster has another phone's entry representing Dana; Dana's row is tapped on Members, and "Remove from Group" is chosen
+- **THEN** an alert shows with the title "Remove Dana?", the message "Dana's phone will lose access to this group right away. Their past payments and shares will be kept." and the buttons "Cancel" and a destructive "Remove"; the API has not yet received any request, and Members still lists Dana
 
-#### Scenario: 按 Cancel
+#### Scenario: tapping Cancel
 
-- **WHEN** 在提示框按「Cancel」
-- **THEN** 提示框關閉，Members 仍列出 Dana，她那一列有「Joined」；API 沒有收到換鑰匙的請求
+- **WHEN** "Cancel" is tapped in the alert
+- **THEN** the alert closes, Members still lists Dana, and Dana's row has "Joined"; the API has received no key rotation request
 
-#### Scenario: 沒有手機的成員不問
+#### Scenario: a member with no phone is not asked about
 
-- **WHEN** 在同一個共同帳本的 Members 點沒有手機的 Blake，選「Remove from Group」
-- **THEN** 沒有跳出提示框，Members 不再列出 Blake（GROUPS-26.2）；API 沒有收到換鑰匙的請求
+- **WHEN** on the same shared ledger's Members, Blake, who has no phone, is tapped, and "Remove from Group" is chosen
+- **THEN** no alert shows, and Members does not list Blake anymore (GROUPS-26.2); the API has received no key rotation request
 
-### Requirement: GROUPS-151.1 移除別支手機代表的成員和退出的時候鎖住 Members
+### Requirement: GROUPS-151.1 Locks Members while a member another phone represents is being removed and while leaving
 
-WHILE 別支手機代表的成員在移除中，也就是按了「Remove」之後、移除有結果之前，the mobile app SHALL 讓他那一列的第二行顯示「Removing…」，不顯示「Joined」，無障礙名稱是他的名稱、逗號、空格和「Removing…」，並照 GROUPS-27.2 鎖住 Members；WHILE 退出中，也就是按了「Leave」之後、退出有結果之前，SHALL 讓你那一列的第二行顯示「Leaving…」，無障礙名稱是你那一列原本的名稱、逗號、空格和「Leaving…」，也照 GROUPS-27.2 鎖住 Members。移除好了時 Members 不再列出他，並解開；退出好了時 Members 關閉（SHARING-276.2）；沒成功時解開，並照 SHARING-270.2、SHARING-274.2 或 SHARING-277.1 跳出提示框。
+WHILE removing a member another phone represents is in progress, that is, after "Remove" is tapped and before the removal has a result, the mobile app SHALL make the second line of their row show "Removing…", not "Joined", with the accessibility label their name, a comma, a space and "Removing…", and lock Members as GROUPS-27.2 says; WHILE leaving is in progress, that is, after "Leave" is tapped and before leaving has a result, it SHALL make the second line of your row show "Leaving…", with the accessibility label your row's original label, a comma, a space and "Leaving…", and also lock Members as GROUPS-27.2 says. Once the removal is done, Members does not list them anymore and is unlocked; once leaving is done, Members closes (SHARING-276.2); when it does not succeed, Members is unlocked, and an alert shows as SHARING-270.2, SHARING-274.2 or SHARING-277.1 says.
 
-#### Scenario: 移除中
+#### Scenario: while removing is in progress
 
-- **WHEN** 在 Dana 的確認框按「Remove」，API 還沒回答換鑰匙的請求
-- **THEN** Dana 那一列是「Dana」和「Removing…」，是名稱為「Dana, Removing…」的按鈕；Close 停用，點「Casey」不跳出選單，按「Add Member」不出現名稱欄位，往下滑或按 Android 的返回鍵 Members 都不關閉
+- **WHEN** "Remove" is tapped in Dana's confirmation, and the API has not yet answered the key rotation request
+- **THEN** Dana's row is "Dana" and "Removing…", a button with the accessibility label "Dana, Removing…"; Close is disabled, tapping "Casey" pops up no menu, tapping "Add Member" brings up no name field, and Members does not close when swiped down or when Android's back button is pressed
 
-#### Scenario: 移除好了
+#### Scenario: the removal is done
 
-- **WHEN** API 回答換好了，這支手機同步之後
-- **THEN** Members 不再列出 Dana，Close 恢復可以按
+- **WHEN** the API answers that the key has been rotated, and this phone has synced
+- **THEN** Members does not list Dana anymore, and Close can be tapped again
 
-#### Scenario: 退出中
+#### Scenario: while leaving is in progress
 
-- **WHEN** 在退出的確認框按「Leave」，API 還沒回答退出的請求
-- **THEN** 你那一列是「Taylor (You)」和「Leaving…」，名稱是「Taylor (You), Leaving…」；Close 停用，每一列都按了沒有反應
+- **WHEN** "Leave" is tapped in the confirmation for leaving, and the API has not yet answered the leave request
+- **THEN** your row is "Taylor (You)" and "Leaving…", with the accessibility label "Taylor (You), Leaving…"; Close is disabled, and tapping any row does nothing
 
-#### Scenario: 沒成功
+#### Scenario: not succeeding
 
-- **WHEN** 換鑰匙的請求沒有得到回應
-- **THEN** 跳出「Unable to Remove Member」之後，Dana 那一列又是「Dana」和「Joined」，Close 和每一列都恢復可以按
+- **WHEN** the key rotation request gets no response
+- **THEN** after "Unable to Remove Member" shows, Dana's row is "Dana" and "Joined" again, and Close and every row can be tapped again
 
-### Requirement: GROUPS-152.2 退出之前先確認，並寫出你還沒結清的金額
+### Requirement: GROUPS-152.2 Confirms before leaving, and writes out the amounts you have not yet settled
 
-WHEN 使用者在共同帳本裡你的選單選「Leave Group」，the mobile app SHALL 跳出提示框：標題「Leave <群組名稱>?」；訊息依序是這幾段，段落之間空一行：「This phone keeps a read-only copy. You won't see new expenses or be able to change this group.」；你在這個群組的淨額有不是 0 的幣別時，GROUPS-69.6 的那一行或兩行，也就是「You owe: …」、「You're owed: …」或兩行都有，中間換行，淨額算進這支手機上的還款；名冊裡沒有別支手機代表任何一位成員時，「No other phone has joined this group, so nobody else will have its expenses.」。按鈕是「Cancel」和破壞性的「Leave」。按「Leave」才照 sharing 的 SHARING-276.2 退出，這要連上線；按「Cancel」關閉提示框，什麼都不做，Android 上按返回鍵或點提示框外面也一樣。退出不必先結清，也不必別的成員同意。
+WHEN the user chooses "Leave Group" in your menu in a shared ledger, the mobile app SHALL show an alert: the title "Leave <group name>?"; the message is these paragraphs, in order, with a blank line between paragraphs: "This phone keeps a read-only copy. You won't see new expenses or be able to change this group."; when your net in this group has a currency that is not 0, the one or two lines of GROUPS-69.6, that is, "You owe: …", "You're owed: …" or the two lines both, with a newline between them, the net counting the repayments on this phone; when the roster has no other phone's entry representing any member, "No other phone has joined this group, so nobody else will have its expenses.". The buttons are "Cancel" and a destructive "Leave". Only when "Leave" is tapped does it leave as sharing's SHARING-276.2 says, which needs to be online; tapping "Cancel" closes the alert and does nothing, and so does pressing the back button or tapping outside the alert on Android. Leaving does not need settling first, nor the approval of the other members.
 
-#### Scenario: 你欠別人
+#### Scenario: you owe others
 
-- **WHEN** Brisbane 是共同帳本，名冊裡有別支手機代表 Dana 的紀錄；只有 Casey 付的 30.00 USD 的 Lunch，Taylor 和 Casey 平分；在 Members 點「Taylor (You)」，選「Leave Group」
-- **THEN** 跳出標題「Leave Brisbane?」的提示框，訊息是「This phone keeps a read-only copy. You won't see new expenses or be able to change this group.」、一行空白和「You owe: $15.00」，按鈕是「Cancel」和破壞性的「Leave」；API 還沒有收到退出的請求
+- **WHEN** Brisbane is a shared ledger, and the roster has another phone's entry representing Dana; there is only Lunch 30.00 USD, paid by Casey and split equally between Taylor and Casey; "Taylor (You)" is tapped on Members, and "Leave Group" is chosen
+- **THEN** an alert shows with the title "Leave Brisbane?", the message "This phone keeps a read-only copy. You won't see new expenses or be able to change this group.", a blank line and "You owe: $15.00", and the buttons "Cancel" and a destructive "Leave"; the API has not yet received a leave request
 
-#### Scenario: 兩個方向
+#### Scenario: two directions
 
-- **WHEN** Brisbane 另外有 Taylor 付的 3000 JPY 的 Sushi，分給 Taylor 和 Casey
-- **THEN** 訊息的第二段是兩行：「You owe: $15.00」和「You're owed: ¥1,500」
+- **WHEN** Brisbane also has Sushi 3000 JPY, paid by Taylor and split between Taylor and Casey
+- **THEN** the second paragraph of the message is two lines: "You owe: $15.00" and "You're owed: ¥1,500"
 
-#### Scenario: 打平，或沒有支出也沒有還款
+#### Scenario: even, or no expenses and no repayments
 
-- **WHEN** Brisbane 沒有支出也沒有還款，或你的淨額每個幣別都是 0
-- **THEN** 訊息只有第一段，沒有「Settled up」
+- **WHEN** Brisbane has no expenses and no repayments, or your net in every currency is 0
+- **THEN** the message has only the first paragraph, with no "Settled up"
 
-#### Scenario: 記了還款
+#### Scenario: a repayment recorded
 
-- **WHEN** 在「你欠別人」的 Brisbane，你欠 15.00 USD，記下 Taylor 還 Casey 5.00 USD，再選「Leave Group」；或記下的是 15.00 USD
-- **THEN** 5.00 時訊息的第二段是「You owe: $10.00」；15.00 時訊息只有第一段
+- **WHEN** in Brisbane of "you owe others", where you owe 15.00 USD, Taylor repaying Casey 5.00 USD is recorded, and then "Leave Group" is chosen; or what is recorded is 15.00 USD
+- **THEN** for 5.00, the second paragraph of the message is "You owe: $10.00"; for 15.00, the message has only the first paragraph
 
-#### Scenario: 沒有別的手機
+#### Scenario: no other phone
 
-- **WHEN** Brisbane 是 Taylor 邀請過、還沒有人加入的共同帳本，名冊沒有紀錄；選「Leave Group」
-- **THEN** 訊息的最後一段是「No other phone has joined this group, so nobody else will have its expenses.」
+- **WHEN** Brisbane is a shared ledger Taylor has invited people to, which no one has joined yet, and the roster has no entries; "Leave Group" is chosen
+- **THEN** the last paragraph of the message is "No other phone has joined this group, so nobody else will have its expenses."
 
-#### Scenario: 按 Cancel
+#### Scenario: tapping Cancel
 
-- **WHEN** 在提示框按「Cancel」
-- **THEN** 提示框關閉，Brisbane 不是唯讀副本；API 沒有收到退出的請求
+- **WHEN** "Cancel" is tapped in the alert
+- **THEN** the alert closes, and Brisbane is not a read-only copy; the API has received no leave request
 
-### Requirement: GROUPS-153.1 唯讀副本的卡片留在原本的地方，寫著 Read-only copy
+### Requirement: GROUPS-153.1 A read-only copy's card stays where it was, saying Read-only copy
 
-WHILE 群組是唯讀副本（sync），the mobile app SHALL 讓它的卡片留在原本的地方：沒有封存的在 Groups 根畫面依建立的先後該在的位置（GROUPS-2.2），封存的在 Archived Groups（GROUPS-52.1）。群組的卡片上，原本顯示成員人數的地方（GROUPS-72.4、GROUPS-104.1）改顯示「Read-only copy」，其他都不變：名稱、你的份額和淨額（GROUPS-73.4）和無障礙名稱。它照常可以封存和還原（GROUPS-48.1、GROUPS-57.1），兩者都不改它是唯讀副本。
+WHILE a group is a read-only copy (sync), the mobile app SHALL keep its card where it was: an unarchived one on the Groups root screen in the place where it belongs in the order of creation (GROUPS-2.2), and an archived one on Archived Groups (GROUPS-52.1). On the group's card, the place where the number of members was shown (GROUPS-72.4, GROUPS-104.1) now shows "Read-only copy", and everything else stays the same: the name, your share and net (GROUPS-73.4) and the accessibility label. It can be archived and restored as usual (GROUPS-48.1, GROUPS-57.1), and neither of the two changes its being a read-only copy.
 
-#### Scenario: Groups 根畫面
+#### Scenario: the Groups root screen
 
-- **WHEN** 依序建立 Brisbane、Tokyo 和 Paris，Tokyo 成為唯讀副本
-- **THEN** Groups 根畫面依序是 Brisbane、Tokyo 和 Paris 的卡片；Tokyo 的卡片是名稱為「Open Tokyo」的按鈕，上面是「Tokyo」和「Read-only copy」，沒有「1 member」；另外兩張仍顯示成員人數
+- **WHEN** Brisbane, Tokyo and Paris are created in that order, and Tokyo becomes a read-only copy
+- **THEN** the Groups root screen has, in order, the cards of Brisbane, Tokyo and Paris; Tokyo's card is a button with the accessibility label "Open Tokyo", which has "Tokyo" and "Read-only copy", and no "1 member"; the other two cards still show the number of members
 
-#### Scenario: 封存和還原
+#### Scenario: archiving and restoring
 
-- **WHEN** 封存唯讀副本 Tokyo，再從 Archived Groups 按它的「Restore」
-- **THEN** 先是它的卡片在 Archived Groups，由上而下是「Tokyo」和「Archived group」；還原之後回到 Groups 根畫面原本的位置，仍寫著「Read-only copy」，它的畫面仍有唯讀副本的橫幅
+- **WHEN** the read-only copy Tokyo is archived, and then its "Restore" is tapped on Archived Groups
+- **THEN** first its card is on Archived Groups, being, from top to bottom, "Tokyo" and "Archived group"; after it is restored, it is back in its original place on the Groups root screen, still saying "Read-only copy", and its screen still has the read-only copy's banner
 
-### Requirement: GROUPS-155.5 唯讀副本的畫面用橫幅說明，沒有 Restore Group
+### Requirement: GROUPS-155.5 A read-only copy's screen explains with a banner, and has no Restore Group
 
-WHILE 群組是唯讀副本，the mobile app SHALL 在它的畫面的提示裡（GROUPS-177.1）顯示橫幅，文字依它成為唯讀副本的原因（sync 的 SYNC-300.1、SYNC-301.1，sharing 的 SHARING-276.2）：不是成員是「You're no longer a member of this group. This copy is read-only and won't update.」，這支手機記著它是被接手的時候（sync 的 SYNC-330.2）改成「Another phone took over your place in this group. This copy is read-only and won't update.」，記著它是被換機取代的時候改成「You moved this group to another phone. This copy is read-only and won't update.」；退出是「You left this group. This copy is read-only and won't update.」；授權失效是「This phone can't sync this group anymore. This copy is read-only and won't update.」。它有沒送出的變更時，橫幅下面多一行：一個時是「1 change made on this phone was never sent to the group.」，其他時候是「<個數> changes made on this phone were never sent to the group.」。沒送出的變更的個數，是它的待上傳的事件的個數，加上有還沒送出的分法的支出的筆數（sync 的 SYNC-437.1：這支手機替它存著的分法，和它的紀錄裡金額那一組帶著的不同，垃圾桶裡的支出也算）：唯讀副本不同步，這些分法也就不會送出。這個畫面沒有「Restore Group」，封存的唯讀副本也沒有；也不顯示封存群組的那句提示（GROUPS-55.3）、等 app 更新和群組滿了的那兩句話（SYNC-75.2、SYNC-83.2、SYNC-169.1）、需要確認的按鈕（GROUPS-107.3）、沒有套用的變更的按鈕（GROUPS-170.3）和想加入的按鈕（GROUPS-130.2）。
+WHILE a group is a read-only copy, the mobile app SHALL show a banner in the messages on its screen (GROUPS-177.1), whose text depends on the reason it became a read-only copy (sync's SYNC-300.1, SYNC-301.1, sharing's SHARING-276.2): for not a member, it is "You're no longer a member of this group. This copy is read-only and won't update.", changed to "Another phone took over your place in this group. This copy is read-only and won't update." when this phone records that it was taken over (sync's SYNC-330.2), and to "You moved this group to another phone. This copy is read-only and won't update." when it records that it was replaced by moving to a new phone; for leaving, it is "You left this group. This copy is read-only and won't update."; for lapsed authorization, it is "This phone can't sync this group anymore. This copy is read-only and won't update.". When it has changes not sent, there is one more line below the banner: "1 change made on this phone was never sent to the group." when there is one, and otherwise "<count> changes made on this phone were never sent to the group.". The count of changes not sent is the count of its events waiting to upload, plus the count of expenses with a split not yet sent (sync's SYNC-437.1: the split this phone stores for it differs from the one the money unit in its record carries, expenses in the trash included): a read-only copy does not sync, so these splits will never be sent either. This screen has no "Restore Group", and an archived read-only copy has none either; it does not show the archived group's message (GROUPS-55.3), the two sentences about waiting for an app update and the group being full (SYNC-75.2, SYNC-83.2, SYNC-169.1), the button for expenses that need review (GROUPS-107.3), the button for changes not applied (GROUPS-170.3), or the button for people who want to join (GROUPS-130.2) either.
 
-#### Scenario: 被移除
+#### Scenario: removed
 
-- **WHEN** Brisbane 成為唯讀副本，原因是不是成員，沒有待上傳的事件；打開它的畫面
-- **THEN** 提示由上而下是「You're no longer a member of this group. This copy is read-only and won't update.」和「Delete Copy」按鈕（GROUPS-157.2），再下面是支出的清單；沒有「Restore Group」，也沒有「Archived group. Expenses and allocations are read-only.」
+- **WHEN** Brisbane becomes a read-only copy, with the reason not a member, and has no events waiting to upload; its screen is opened
+- **THEN** the messages, from top to bottom, are "You're no longer a member of this group. This copy is read-only and won't update." and the "Delete Copy" button (GROUPS-157.2), and below it is the expense list; there is no "Restore Group", and no "Archived group. Expenses and allocations are read-only."
 
-#### Scenario: 退出和授權失效
+#### Scenario: leaving and lapsed authorization
 
-- **WHEN** Brisbane 成為唯讀副本的原因是退出；或是授權失效
-- **THEN** 橫幅分別是「You left this group. This copy is read-only and won't update.」和「This phone can't sync this group anymore. This copy is read-only and won't update.」
+- **WHEN** the reason Brisbane became a read-only copy is leaving; or lapsed authorization
+- **THEN** the banner is, respectively, "You left this group. This copy is read-only and won't update." and "This phone can't sync this group anymore. This copy is read-only and won't update."
 
-#### Scenario: 沒送出的變更
+#### Scenario: changes not sent
 
-- **WHEN** Brisbane 成為唯讀副本時有一個待上傳的事件；或有三個
-- **THEN** 橫幅下面分別是「1 change made on this phone was never sent to the group.」和「3 changes made on this phone were never sent to the group.」
+- **WHEN** Brisbane has one event waiting to upload when it becomes a read-only copy; or three
+- **THEN** below the banner is, respectively, "1 change made on this phone was never sent to the group." and "3 changes made on this phone were never sent to the group."
 
-#### Scenario: 沒送出的分法
+#### Scenario: a split not sent
 
-- **WHEN** Brisbane 有別支手機新增的 Lunch，這支手機替它存著 By amount 的分法，而 Lunch 的紀錄裡金額那一組不帶分法（SYNC-437.1）；沒有待上傳的事件時 Brisbane 成為唯讀副本，打開它的畫面
-- **THEN** 橫幅下面是「1 change made on this phone was never sent to the group.」，再下面是「Delete Copy」按鈕
+- **WHEN** Brisbane has Lunch, added by another phone, for which this phone stores a By amount split, while the money unit in Lunch's record carries no split (SYNC-437.1); Brisbane becomes a read-only copy with no events waiting to upload, and its screen is opened
+- **THEN** below the banner is "1 change made on this phone was never sent to the group.", and below that the "Delete Copy" button
 
-#### Scenario: 封存的唯讀副本
+#### Scenario: an archived read-only copy
 
-- **WHEN** 封存唯讀副本 Brisbane 之後，從 Archived Groups 打開它的畫面
-- **THEN** 畫面上是唯讀副本的橫幅，沒有「Archived group. Expenses and allocations are read-only.」，也沒有「Restore Group」
+- **WHEN** after the read-only copy Brisbane is archived, its screen is opened from Archived Groups
+- **THEN** the screen has the read-only copy's banner, no "Archived group. Expenses and allocations are read-only.", and no "Restore Group"
 
-#### Scenario: 原本顯示的提示都不顯示
+#### Scenario: the messages shown before are not shown
 
-- **WHEN** Brisbane 成為唯讀副本之前在等 app 更新（SYNC-75.2），有一筆需要確認的支出和一個收到的申請
-- **THEN** 它的畫面只有唯讀副本的橫幅，沒有那句話和那兩個按鈕
+- **WHEN** before Brisbane became a read-only copy, it was waiting for an app update (SYNC-75.2), and had an expense that needs review and a received request
+- **THEN** its screen has only the read-only copy's banner, with neither that sentence nor those two buttons
 
-#### Scenario: 被接手
+#### Scenario: taken over
 
-- **WHEN** Brisbane 成為唯讀副本，原因是不是成員，這支手機記著它是被接手的，沒有待上傳的事件；打開它的畫面
-- **THEN** 橫幅是「Another phone took over your place in this group. This copy is read-only and won't update.」，下面是「Delete Copy」按鈕；沒有「You're no longer a member of this group.」
+- **WHEN** Brisbane becomes a read-only copy, with the reason not a member, this phone records that it was taken over, and it has no events waiting to upload; its screen is opened
+- **THEN** the banner is "Another phone took over your place in this group. This copy is read-only and won't update.", with the "Delete Copy" button below it; there is no "You're no longer a member of this group."
 
-#### Scenario: 被換機取代
+#### Scenario: replaced by moving to a new phone
 
-- **WHEN** Brisbane 成為唯讀副本，原因是不是成員，這支手機記著它是被換機取代的，有一個待上傳的事件；打開它的畫面
-- **THEN** 橫幅是「You moved this group to another phone. This copy is read-only and won't update.」，下面是「1 change made on this phone was never sent to the group.」和「Delete Copy」按鈕；沒有「You're no longer a member of this group.」，也沒有被接手的那一句
+- **WHEN** Brisbane becomes a read-only copy, with the reason not a member, this phone records that it was replaced by moving to a new phone, and it has one event waiting to upload; its screen is opened
+- **THEN** the banner is "You moved this group to another phone. This copy is read-only and won't update.", with "1 change made on this phone was never sent to the group." and the "Delete Copy" button below it; there is no "You're no longer a member of this group.", and no sentence for being taken over
 
-#### Scenario: 被移除的仍是原本那一句
+#### Scenario: removed is still the original sentence
 
-- **WHEN** Brisbane 成為唯讀副本時 API 的拒絕帶著 `x-replaced: other`，另一個共同帳本 Tokyo 的帶著 `x-replaced: takeover`，第三個共同帳本 Osaka 的帶著 `x-replaced: transfer`；重新啟動 app，打開三個群組的畫面
-- **THEN** Brisbane 的橫幅是「You're no longer a member of this group. This copy is read-only and won't update.」；Tokyo 的是被接手的那一句，Osaka 的是被換機取代的那一句，重新啟動之後也是
+- **WHEN** when Brisbane becomes a read-only copy, the API's refusal carries `x-replaced: other`, that of another shared ledger, Tokyo, carries `x-replaced: takeover`, and that of the third shared ledger, Osaka, carries `x-replaced: transfer`; the app is relaunched, and the screens of the three groups are opened
+- **THEN** Brisbane's banner is "You're no longer a member of this group. This copy is read-only and won't update."; Tokyo's is the sentence for being taken over, and Osaka's the sentence for being replaced by moving to a new phone, after the relaunch too
 
-### Requirement: GROUPS-156.2 唯讀副本的畫面和 Members 只能看
+### Requirement: GROUPS-156.2 A read-only copy's screen and Members are view-only
 
-WHILE 群組是唯讀副本，the mobile app SHALL 不管它有沒有封存，都照封存的群組顯示它的畫面和 Members：Group actions 依序是「Members」、「Categories」和「Deleted Expenses」（GROUPS-22.4 裡封存的群組的那一種），畫面沒有「Add expense」按鈕（GROUPS-64.1），長按大標題不開啟 Rename Group；Members 照 GROUPS-56.1 只列出成員，成員列都不是按鈕、沒有「›」和「Joined」，沒有「Add Member」、「Invite with Link」和「Requests」那一區。它的支出和分類也只能看（ledger 的 LEDGER-220.1 到 LEDGER-222.2、categories 的 CATEGORIES-60.1）。
+WHILE a group is a read-only copy, the mobile app SHALL show its screen and Members as an archived group's, whether or not it is archived: Group actions is "Members", "Categories" and "Deleted Expenses", in that order (the archived group's kind in GROUPS-22.4), the screen has no "Add expense" button (GROUPS-64.1), and long-pressing the large title does not open Rename Group; Members lists only the members, as GROUPS-56.1 says, no member row is a button or has a "›" or "Joined", and there is no "Add Member", "Invite with Link" or "Requests" section. Its expenses and categories are view-only too (ledger's LEDGER-220.1 to LEDGER-222.2, categories' CATEGORIES-60.1).
 
 #### Scenario: Group actions
 
-- **WHEN** 沒有封存的 Brisbane 成為唯讀副本；iOS 上打開它的畫面，或 Android 上按「Group actions」
-- **THEN** iOS 的選單依序列出「Members」、「Categories」和「Deleted Expenses」，沒有「Rename Group」；Android 的列表對話框依序是「Members」、「Categories」和「Deleted Expenses」三列和「Cancel」
+- **WHEN** the unarchived Brisbane becomes a read-only copy; on iOS, its screen is opened, or on Android, "Group actions" is tapped
+- **THEN** the iOS menu lists "Members", "Categories" and "Deleted Expenses" in that order, with no "Rename Group"; the Android list dialog is the three rows "Members", "Categories" and "Deleted Expenses" and "Cancel", in that order
 
-#### Scenario: 沒有 Add expense，也不能改名
+#### Scenario: no Add expense, and no renaming
 
-- **WHEN** 打開唯讀副本 Brisbane 的畫面，長按大標題
-- **THEN** 畫面上沒有「Add expense」按鈕；沒有開啟 Rename Group
+- **WHEN** the screen of the read-only copy Brisbane is opened, and the large title is long-pressed
+- **THEN** the screen has no "Add expense" button; Rename Group does not open
 
 #### Scenario: Members
 
-- **WHEN** Brisbane 的成員是 Taylor、Casey、Blake 和有手機的 Dana，它成為唯讀副本之後打開 Members
-- **THEN** 由上而下是「Taylor (You)」、「Casey」、「Blake」和「Dana」；Members 的內容裡沒有任何按鈕、「›」和「Joined」，沒有「Invite with Link」和「Add Member」；點任何一列都沒有跳出選單
+- **WHEN** Brisbane's members are Taylor, Casey, Blake and Dana, who has a phone, and after it becomes a read-only copy, Members is opened
+- **THEN** from top to bottom are "Taylor (You)", "Casey", "Blake" and "Dana"; Members' content has no button, "›" or "Joined", and no "Invite with Link" or "Add Member"; tapping any row pops up no menu
 
-### Requirement: GROUPS-157.2 唯讀副本的畫面有 Delete Copy，按了先確認
+### Requirement: GROUPS-157.2 A read-only copy's screen has Delete Copy, which asks for confirmation first
 
-WHILE 群組是唯讀副本，the mobile app SHALL 在它的畫面的橫幅下面——有沒送出的變更那一行時，在那一行下面（GROUPS-155.5）——顯示角色為 button、名稱為「Delete Copy」的按鈕，封存的唯讀副本也有。WHEN 使用者按它，the mobile app SHALL 在改動本機資料之前跳出提示框：標題「Delete This Copy?」；訊息在它沒有沒送出的變更（GROUPS-155.5 的個數：待上傳的事件，和有還沒送出的分法的支出）時是「This copy and its expenses will be deleted from this phone. This can't be undone.」，有一個時是「This copy and its expenses will be deleted from this phone, including 1 change that was never sent to the group. This can't be undone.」，其他時候是「This copy and its expenses will be deleted from this phone, including <個數> changes that were never sent to the group. This can't be undone.」；按鈕是「Cancel」和破壞性的「Delete」。按「Delete」才照 GROUPS-158.1 刪除；按「Cancel」關閉提示框，什麼都不做，Android 上按返回鍵或點提示框外面也一樣。不是唯讀副本的群組，畫面上沒有這個按鈕：app 只刪除唯讀副本，不刪除別的群組。
+WHILE a group is a read-only copy, the mobile app SHALL show a button with the role button and the accessibility label "Delete Copy" below the banner on its screen—below the line about changes not sent, when there is one (GROUPS-155.5)—and an archived read-only copy has it too. WHEN the user taps it, the mobile app SHALL show an alert before changing the local data: the title "Delete This Copy?"; the message "This copy and its expenses will be deleted from this phone. This can't be undone." when it has no changes not sent (the count of GROUPS-155.5: events waiting to upload, and expenses with a split not yet sent), "This copy and its expenses will be deleted from this phone, including 1 change that was never sent to the group. This can't be undone." when it has one, and otherwise "This copy and its expenses will be deleted from this phone, including <count> changes that were never sent to the group. This can't be undone."; the buttons "Cancel" and a destructive "Delete". Only when "Delete" is tapped is it deleted as GROUPS-158.1 says; tapping "Cancel" closes the alert and does nothing, and so does pressing the back button or tapping outside the alert on Android. A group that is not a read-only copy has no such button on its screen: the app deletes only read-only copies, and no other group.
 
-#### Scenario: 按 Delete Copy
+#### Scenario: tapping Delete Copy
 
-- **WHEN** Brisbane 成為唯讀副本，沒有待上傳的事件；在它的畫面按「Delete Copy」
-- **THEN** 跳出「Delete This Copy?」，訊息是「This copy and its expenses will be deleted from this phone. This can't be undone.」，按鈕是 Cancel 和破壞性的 Delete；本機資料還沒有任何改變
+- **WHEN** Brisbane becomes a read-only copy with no events waiting to upload; "Delete Copy" is tapped on its screen
+- **THEN** "Delete This Copy?" shows, with the message "This copy and its expenses will be deleted from this phone. This can't be undone." and the buttons Cancel and a destructive Delete; the local data has not changed at all yet
 
-#### Scenario: 有沒送出的變更
+#### Scenario: with changes not sent
 
-- **WHEN** Brisbane 成為唯讀副本時有一個待上傳的事件；或有三個；按「Delete Copy」
-- **THEN** 橫幅、那一行和「Delete Copy」由上而下排列；訊息分別是「This copy and its expenses will be deleted from this phone, including 1 change that was never sent to the group. This can't be undone.」和「This copy and its expenses will be deleted from this phone, including 3 changes that were never sent to the group. This can't be undone.」
+- **WHEN** Brisbane has one event waiting to upload when it becomes a read-only copy; or three; "Delete Copy" is tapped
+- **THEN** the banner, that line and "Delete Copy" are arranged from top to bottom; the message is, respectively, "This copy and its expenses will be deleted from this phone, including 1 change that was never sent to the group. This can't be undone." and "This copy and its expenses will be deleted from this phone, including 3 changes that were never sent to the group. This can't be undone."
 
-#### Scenario: 有沒送出的分法
+#### Scenario: with a split not sent
 
-- **WHEN** Brisbane 有別支手機新增的 Lunch，這支手機替它存著 By amount 的分法，而 Lunch 的紀錄裡金額那一組不帶分法（SYNC-437.1）；沒有待上傳的事件時 Brisbane 成為唯讀副本，在它的畫面按「Delete Copy」
-- **THEN** 訊息是「This copy and its expenses will be deleted from this phone, including 1 change that was never sent to the group. This can't be undone.」
+- **WHEN** Brisbane has Lunch, added by another phone, for which this phone stores a By amount split, while the money unit in Lunch's record carries no split (SYNC-437.1); Brisbane becomes a read-only copy with no events waiting to upload, and "Delete Copy" is tapped on its screen
+- **THEN** the message is "This copy and its expenses will be deleted from this phone, including 1 change that was never sent to the group. This can't be undone."
 
-#### Scenario: 按 Cancel
+#### Scenario: tapping Cancel
 
-- **WHEN** 在這個提示框按「Cancel」
-- **THEN** Brisbane 仍是唯讀副本，畫面不變，本機資料和按「Delete Copy」之前完全一樣
+- **WHEN** "Cancel" is tapped in this alert
+- **THEN** Brisbane is still a read-only copy, the screen does not change, and the local data is exactly the same as before "Delete Copy" was tapped
 
-#### Scenario: 封存的唯讀副本
+#### Scenario: an archived read-only copy
 
-- **WHEN** 封存唯讀副本 Brisbane 之後，從 Archived Groups 打開它的畫面
-- **THEN** 橫幅下面是「Delete Copy」按鈕
+- **WHEN** after the read-only copy Brisbane is archived, its screen is opened from Archived Groups
+- **THEN** below the banner is the "Delete Copy" button
 
-#### Scenario: 不是唯讀副本的群組
+#### Scenario: a group that is not a read-only copy
 
-- **WHEN** 打開共同帳本 Tokyo 的畫面；或打開封存的、不是唯讀副本的群組的畫面
-- **THEN** 畫面上都沒有「Delete Copy」
+- **WHEN** the screen of the shared ledger Tokyo is opened; or the screen of an archived group that is not a read-only copy is opened
+- **THEN** neither screen has "Delete Copy"
 
-### Requirement: GROUPS-158.1 按 Delete 時把這份副本從這支手機刪掉
+### Requirement: GROUPS-158.1 Tapping Delete deletes this copy from this phone
 
-WHEN 使用者在「Delete This Copy?」按「Delete」，the mobile app SHALL 在一個 SQLite transaction 裡，從本機資料刪掉這個群組和本機資料替它存著的每一樣東西：它的成員和前成員；它的分類；它的支出，垃圾桶裡的也算；它的支出清單的排序和篩選條件（ledger）；它的同步資料，也就是每筆紀錄的值和時間戳記、刪除紀錄、待上傳的事件、API 確認過而 cursor 還沒有涵蓋的事件（SYNC-161.1）、不套用的事件留下的紀錄、沒有套用的變更（SYNC-350.1）、它在等快照這件事（SYNC-165.1）、名冊，和它是唯讀副本這件事（sync）；還有它的邀請（sharing）。刪除不發出任何網路請求，不寫事件。手機看過的最新時間戳記（SYNC-2.1）、這支手機的裝置身分和 secure store 的內容都不變；別的群組、個人的帳和這支手機送出的加入申請都不受影響。存好之後，SHALL 關閉這個群組的畫面：從 Groups 根畫面打開的，回到 Groups 根畫面；從 Archived Groups 打開的，回到 Archived Groups；那裡不再有它的卡片。它的支出不再出現在 Expenses 和 Trash。別的分頁上還開著它的畫面或它的支出的明細時，那些畫面照找不到群組和找不到支出的規則顯示（GROUPS-21.1、ledger 的 LEDGER-39.1）。
+WHEN the user taps "Delete" in "Delete This Copy?", the mobile app SHALL delete from the local data, in one SQLite transaction, this group and everything the local data stores for it: its members and former members; its categories; its expenses, those in the trash included; the sort order and filter conditions of its expense list (ledger); its sync data, that is, each record's value and stamp, tombstones, events waiting to upload, events the API has confirmed that the cursor does not cover yet (SYNC-161.1), the records events not applied leave, changes not applied (SYNC-350.1), the fact that it is waiting for a snapshot (SYNC-165.1), the roster, and the fact that it is a read-only copy (sync); and its invites (sharing). Deleting sends no network request, and writes no event. The latest stamp the phone has seen (SYNC-2.1), this phone's device identity and the contents of the secure store do not change; other groups, the personal ledger and the join requests this phone sent are not affected. Once it is saved, it SHALL close this group's screen: if it was opened from the Groups root screen, back to the Groups root screen; if it was opened from Archived Groups, back to Archived Groups; its card is not there anymore. Its expenses do not appear in Expenses or Trash anymore. When its screen or the details screen of one of its expenses is still open on another tab, those screens show by the rules for a group that cannot be found and an expense that cannot be found (GROUPS-21.1, ledger's LEDGER-39.1).
 
-#### Scenario: 刪除
+#### Scenario: deleting
 
-- **WHEN** 唯讀副本 Brisbane 有成員 Taylor、Casey 和 Blake，有支出 Lunch，垃圾桶裡有它的支出 Taxi；Tokyo 是共同帳本，另外有個人支出 Coffee；在 Brisbane 的畫面按「Delete Copy」，再按「Delete」
-- **THEN** 回到 Groups 根畫面，上面只有 Tokyo 的卡片；Expenses 只列出 Coffee；本機資料裡沒有任何一列帶著 Brisbane 的群組 ID、它的成員的成員 ID、它的分類的 ID 或它的支出的 ID；Tokyo、Coffee 和手機看過的最新時間戳記都和刪除之前一樣；API 沒有收到任何請求
+- **WHEN** the read-only copy Brisbane has the members Taylor, Casey and Blake, the expense Lunch, and its expense Taxi in the trash; Tokyo is a shared ledger, and there is also the personal expense Coffee; "Delete Copy" is tapped on Brisbane's screen, and then "Delete"
+- **THEN** the Groups root screen shows again, with only Tokyo's card on it; Expenses lists only Coffee; no row in the local data carries Brisbane's group ID, its members' member IDs, its categories' IDs or its expenses' IDs; Tokyo, Coffee and the latest stamp the phone has seen are all the same as before the deletion; the API has received no request
 
-#### Scenario: 沒送出的變更一起刪掉
+#### Scenario: changes not sent are deleted with it
 
-- **WHEN** Brisbane 成為唯讀副本時有兩個待上傳的事件；刪除這份副本
-- **THEN** 這支手機沒有待上傳的事件，之後的同步也不上傳它們
+- **WHEN** Brisbane has two events waiting to upload when it becomes a read-only copy; this copy is deleted
+- **THEN** this phone has no events waiting to upload, and later syncs do not upload them either
 
-#### Scenario: 封存的唯讀副本
+#### Scenario: an archived read-only copy
 
-- **WHEN** 封存唯讀副本 Brisbane 之後，從 Archived Groups 打開它的畫面，按「Delete Copy」，再按「Delete」
-- **THEN** 回到 Archived Groups，顯示「No archived groups.」
+- **WHEN** after the read-only copy Brisbane is archived, its screen is opened from Archived Groups, "Delete Copy" is tapped, and then "Delete"
+- **THEN** Archived Groups shows again, showing "No archived groups."
 
-#### Scenario: 重新啟動之後
+#### Scenario: after a relaunch
 
-- **WHEN** 刪除唯讀副本 Brisbane 之後重新啟動 app
-- **THEN** Groups 根畫面沒有 Brisbane 的卡片；API 沒有收到 Brisbane 的請求
+- **WHEN** after the read-only copy Brisbane is deleted, the app is relaunched
+- **THEN** the Groups root screen has no Brisbane card; the API has received no request for Brisbane
 
-#### Scenario: 別的分頁上開著它的支出
+#### Scenario: one of its expenses open on another tab
 
-- **WHEN** Expenses 分頁上開著 Lunch 的明細；到 Groups 分頁打開唯讀副本 Brisbane 的畫面，刪除這份副本，再回到 Expenses 分頁
-- **THEN** 明細只顯示「Expense not found.」
+- **WHEN** Lunch's details screen is open on the Expenses tab; on the Groups tab, the screen of the read-only copy Brisbane is opened, this copy is deleted, and the user goes back to the Expenses tab
+- **THEN** the details screen shows only "Expense not found."
 
-### Requirement: GROUPS-159.1 刪不掉時說明，副本還在
+### Requirement: GROUPS-159.1 Explains when it cannot be deleted, and the copy stays
 
-IF 刪除唯讀副本存不進本機資料，THEN the mobile app SHALL 跳出標題「Unable to Delete Copy」、內容「The copy could not be deleted. Please try again.」的提示框，本機資料和按「Delete」之前完全一樣，畫面不關閉，仍是唯讀副本的畫面。WHILE 刪除還沒存好，the mobile app SHALL 停用「Delete Copy」，到存好或失敗為止。
+IF deleting a read-only copy cannot be saved to the local data, THEN the mobile app SHALL show an alert with the title "Unable to Delete Copy" and the message "The copy could not be deleted. Please try again.", the local data is exactly the same as before "Delete" was tapped, and the screen does not close, still being the read-only copy's screen. WHILE the deletion has not been saved yet, the mobile app SHALL disable "Delete Copy", until it is saved or fails.
 
-#### Scenario: 寫不進去
+#### Scenario: cannot be written
 
-- **WHEN** 資料庫無法寫入時，在唯讀副本 Brisbane 的畫面按「Delete Copy」，再按「Delete」
-- **THEN** 跳出這個提示框；畫面仍顯示唯讀副本的橫幅和「Delete Copy」；本機資料和之前完全一樣
+- **WHEN** while the database cannot be written to, "Delete Copy" is tapped on the screen of the read-only copy Brisbane, and then "Delete"
+- **THEN** this alert shows; the screen still shows the read-only copy's banner and "Delete Copy"; the local data is exactly the same as before
 
-#### Scenario: 之後再刪一次
+#### Scenario: deleting again afterwards
 
-- **WHEN** 資料庫又可以寫入之後，再按「Delete Copy」和「Delete」
-- **THEN** 回到 Groups 根畫面，沒有 Brisbane 的卡片
+- **WHEN** after the database can be written to again, "Delete Copy" and "Delete" are tapped again
+- **THEN** the Groups root screen shows again, with no Brisbane card
 
-#### Scenario: 還沒存好
+#### Scenario: not saved yet
 
-- **WHEN** 按了「Delete」，還沒存好
-- **THEN** 「Delete Copy」停用；存好之後回到 Groups 根畫面
+- **WHEN** "Delete" has been tapped, and it has not been saved yet
+- **THEN** "Delete Copy" is disabled; once it is saved, the Groups root screen shows again
 
-### Requirement: GROUPS-180.1 刪掉唯讀副本時也刪掉它的還款
+### Requirement: GROUPS-180.1 Deleting a read-only copy also deletes its repayments
 
-WHEN 使用者在「Delete This Copy?」按「Delete」（GROUPS-158.1），the mobile app SHALL 在同一個 SQLite transaction 裡也刪掉這個群組的每一筆還款（ledger）；別的群組的還款不變。
+WHEN the user taps "Delete" in "Delete This Copy?" (GROUPS-158.1), the mobile app SHALL also delete each of this group's repayments (ledger) in the same SQLite transaction; other groups' repayments do not change.
 
-#### Scenario: 有還款的副本
+#### Scenario: a copy with repayments
 
-- **WHEN** Brisbane 和 Tokyo 各有一筆還款，Brisbane 成為唯讀副本之後按「Delete Copy」，再按「Delete」
-- **THEN** 本機資料沒有 Brisbane 的還款，Tokyo 的還款還在
+- **WHEN** Brisbane and Tokyo each have a repayment, and after Brisbane becomes a read-only copy, "Delete Copy" is tapped, and then "Delete"
+- **THEN** the local data has no Brisbane repayment, and Tokyo's repayment is still there
 
-### Requirement: GROUPS-170.3 群組的畫面的提示顯示有幾個沒有套用的變更
+### Requirement: GROUPS-170.3 The messages on a group's screen show how many changes were not applied
 
-WHILE 共同帳本有沒有套用的變更（sync），the mobile app SHALL 在它的畫面的提示裡（GROUPS-177.1）顯示一個按鈕：LEDGER-151.1 的圖示，後面是「1 change wasn't applied」，不只一個時是「<個數> changes weren't applied」，右邊有「›」；個數是這個共同帳本全部沒有套用的變更，不跟著期間、篩選和搜尋，它們不算進 GROUPS-107.3 的筆數；它在 GROUPS-107.3 的按鈕下面、GROUPS-130.2 的按鈕上面，所以三個都有時由上而下是掛著標記的支出、沒有套用的變更和想加入的人；沒有 GROUPS-107.3 的按鈕時就在 SYNC-75.2 和 SYNC-83.2 的那兩句話下面，封存的共同帳本顯示在唯讀的提示（GROUPS-55.3）上面；螢幕閱讀器把它讀成一個按鈕，讀出這句話，不讀圖示和「›」，再讀出無障礙提示「Opens the list」；按一下就開啟 Changes Not Applied（GROUPS-171.1），連按兩次也只開啟一個。群組的畫面開著時多了或少了沒有套用的變更，不必重新打開，按鈕就跟著出現、改個數或消失。共同帳本沒有沒有套用的變更時，SHALL 不顯示這個按鈕；別的群組的畫面只算自己的。
+WHILE a shared ledger has changes not applied (sync), the mobile app SHALL show a button in the messages on its screen (GROUPS-177.1): LEDGER-151.1's icon, followed by "1 change wasn't applied", or "<count> changes weren't applied" when there is more than one, with a "›" on the right; the count is all of this shared ledger's changes not applied, following neither the period, the filter nor the search, and they are not counted in the count of GROUPS-107.3; it is below the button of GROUPS-107.3 and above the button of GROUPS-130.2, so when there are all three, from top to bottom they are the expenses with a mark, the changes not applied and the people who want to join; when there is no button of GROUPS-107.3, it is below the two sentences of SYNC-75.2 and SYNC-83.2, and on an archived shared ledger it shows above the read-only message (GROUPS-55.3); the screen reader reads it as one button, reading this sentence, but not the icon and the "›", and then the accessibility hint "Opens the list"; tapping it opens Changes Not Applied (GROUPS-171.1), and tapped two times in a row, it still opens only one. When changes not applied are added or removed while the group's screen is open, the button appears, changes its count or goes away without the screen being reopened. When the shared ledger has no changes not applied, it SHALL not show this button; another group's screen counts only its own.
 
-#### Scenario: 一個
+#### Scenario: one
 
-- **WHEN** Brisbane 是共同帳本，有 Lunch（sync）；新增 Dinner，自己的事件不套用，打開 Brisbane 的畫面
-- **THEN** 你的淨額下面是一個按鈕「1 change wasn't applied」，前面是 LEDGER-151.1 的圖示，右邊有「›」，再下面是 Lunch 那一天的日期和 Lunch 的卡片；螢幕閱讀器讀出一個按鈕「1 change wasn't applied」和提示「Opens the list」；畫面上沒有 Dinner 的卡片
+- **WHEN** Brisbane is a shared ledger with Lunch (sync); Dinner is added, its own event is not applied, and Brisbane's screen is opened
+- **THEN** below your net is a button "1 change wasn't applied", with LEDGER-151.1's icon before it and a "›" on the right, and below that are the date of Lunch's day and Lunch's card; the screen reader reads a button "1 change wasn't applied" and the hint "Opens the list"; the screen has no Dinner card
 
-#### Scenario: 兩個
+#### Scenario: two
 
-- **WHEN** 再新增 Taxi，自己的事件不套用
-- **THEN** 按鈕是「2 changes weren't applied」
+- **WHEN** Taxi is added too, and its own event is not applied
+- **THEN** the button is "2 changes weren't applied"
 
-#### Scenario: 畫面開著時
+#### Scenario: while the screen is open
 
-- **WHEN** Brisbane 的畫面開著，新增 Dinner，自己的事件不套用
-- **THEN** 不必重新打開，提示裡就有「1 change wasn't applied」
+- **WHEN** while Brisbane's screen is open, Dinner is added, and its own event is not applied
+- **THEN** without the screen being reopened, the messages have "1 change wasn't applied"
 
-#### Scenario: 和掛著標記的支出
+#### Scenario: with expenses with a mark
 
-- **WHEN** 你把 Dinner 的金額改成 120.00，之後套用別支手機的 90.00（sync）；再新增 Taxi，自己的事件不套用
-- **THEN** 提示由上而下是「1 expense needs review」和「1 change wasn't applied」
+- **WHEN** you change Dinner's amount to 120.00, and afterwards another phone's 90.00 is applied (sync); then Taxi is added, and its own event is not applied
+- **THEN** the messages, from top to bottom, are "1 expense needs review" and "1 change wasn't applied"
 
-#### Scenario: 和想加入的人
+#### Scenario: with people who want to join
 
-- **WHEN** Brisbane 收到的申請有 Dana 的（GROUPS-130.2），又有一個沒有套用的變更
-- **THEN** 提示由上而下是「1 change wasn't applied」和「1 person wants to join」；另外有一筆需要確認的支出時，「1 expense needs review」在這兩個上面
+- **WHEN** Brisbane's received requests include Dana's (GROUPS-130.2), and it also has a change not applied
+- **THEN** the messages, from top to bottom, are "1 change wasn't applied" and "1 person wants to join"; when there is also an expense that needs review, "1 expense needs review" is above these two
 
-#### Scenario: 搜尋中
+#### Scenario: while searching
 
-- **WHEN** 有「1 change wasn't applied」時，在 Brisbane 的畫面搜尋「taxi」
-- **THEN** 按鈕還在，仍是「1 change wasn't applied」
+- **WHEN** while there is "1 change wasn't applied", "taxi" is searched for on Brisbane's screen
+- **THEN** the button is still there, still "1 change wasn't applied"
 
-#### Scenario: 連按兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連按兩次這個按鈕
-- **THEN** 只開啟一個 Changes Not Applied；按 Close 一次就回到 Brisbane 的畫面
+- **WHEN** this button is tapped two times in a row
+- **THEN** only one Changes Not Applied opens; tapping Close once goes back to Brisbane's screen
 
-#### Scenario: 封存的共同帳本
+#### Scenario: an archived shared ledger
 
-- **WHEN** 新增 Dinner，自己的事件不套用之後封存 Brisbane，從 Archived Groups 打開它的畫面，按「1 change wasn't applied」
-- **THEN** 提示由上而下是「1 change wasn't applied」、「Archived group. Expenses and allocations are read-only.」和「Restore Group」；按了之後 Changes Not Applied 蓋在 Brisbane 的畫面上，分頁列仍選中 Settings
+- **WHEN** after Dinner is added and its own event is not applied, Brisbane is archived, its screen is opened from Archived Groups, and "1 change wasn't applied" is tapped
+- **THEN** the messages, from top to bottom, are "1 change wasn't applied", "Archived group. Expenses and allocations are read-only." and "Restore Group"; after the tap, Changes Not Applied covers Brisbane's screen, and the tab bar still has Settings selected
 
-#### Scenario: 別的群組和沒有的時候
+#### Scenario: another group, and when there are none
 
-- **WHEN** 打開沒有沒有套用的變更的 Brisbane 的畫面，和不是共同帳本的 Tokyo 的畫面；或 Brisbane 有一個沒有套用的變更時打開 Tokyo 的畫面
-- **THEN** 都沒有這個按鈕
+- **WHEN** the screen of Brisbane, which has no changes not applied, and the screen of Tokyo, which is not a shared ledger, are opened; or Tokyo's screen is opened while Brisbane has a change not applied
+- **THEN** none of them has this button
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 新增 Dinner，自己的事件不套用，重新啟動 app，打開 Brisbane 的畫面
-- **THEN** 仍是「1 change wasn't applied」
+- **WHEN** Dinner is added, its own event is not applied, the app is relaunched, and Brisbane's screen is opened
+- **THEN** it is still "1 change wasn't applied"
 
-### Requirement: GROUPS-171.1 Changes Not Applied 列出沒有套用的變更，一個一個按掉
+### Requirement: GROUPS-171.1 Changes Not Applied lists the changes not applied, to be dismissed one by one
 
-WHEN 使用者按群組的畫面上「<個數> change(s) wasn't/weren't applied」的按鈕（GROUPS-170.3），the mobile app SHALL 開啟從畫面底部升起、蓋在群組的畫面上的 Changes Not Applied，標題是「Changes Not Applied」，標題列只有取消「Close」（SHELL-47.2、SHELL-48.3）；按 Close、把它往下滑或按 Android 的返回鍵，SHALL 關閉它，回到群組的畫面。Changes Not Applied 依記下的先後（SYNC-350.1）由上而下替這個共同帳本每一個沒有套用的變更顯示一個區塊，每個區塊由上而下是：LEDGER-151.1 的圖示和區塊的標題；一句說明；這個變更的內容（LEDGER-230.5、GROUPS-172.4）；和角色為 button、名稱為「Dismiss」的按鈕。說明看不套用的原因：原因是時鐘時是「This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.」；其他原因都是「The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it.」。WHEN 使用者按一個區塊的「Dismiss」，the mobile app SHALL 按掉那個沒有套用的變更（SYNC-352.1）：存好之後那個區塊消失，其他區塊不變，群組的畫面上的個數跟著少；按掉的是最後一個時，Changes Not Applied 關閉，群組的畫面沒有那個按鈕；存好之前再按「Dismiss」不再做一次；存不進本機資料時，跳出標題「Unable to Dismiss」、內容「Your change could not be saved. Please try again.」的提示框，區塊還在，本機資料和按之前一樣。Changes Not Applied 開著時多了一個沒有套用的變更，不必重新打開就多一個區塊。封存的共同帳本也照樣可以按「Dismiss」。
+WHEN the user taps the "<count> change(s) wasn't/weren't applied" button on a group's screen (GROUPS-170.3), the mobile app SHALL open Changes Not Applied, which rises from the bottom of the screen and covers the group's screen, with the title "Changes Not Applied" and only the cancel "Close" in the header (SHELL-47.2, SHELL-48.3); tapping Close, swiping it down or pressing Android's back button SHALL close it and go back to the group's screen. Changes Not Applied shows one block for each of this shared ledger's changes not applied, from top to bottom in the order they were recorded (SYNC-350.1), each block being, from top to bottom: LEDGER-151.1's icon and the block's title; a sentence of explanation; this change's content (LEDGER-230.5, GROUPS-172.4); and a button with the role button and the accessibility label "Dismiss". The explanation depends on the reason it was not applied: when the reason is the clock, it is "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again."; for every other reason, it is "The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it.". WHEN the user taps a block's "Dismiss", the mobile app SHALL dismiss that change not applied (SYNC-352.1): once it is saved, that block goes away, the other blocks do not change, and the count on the group's screen goes down with it; when the one dismissed is the last, Changes Not Applied closes, and the group's screen has no such button; tapping "Dismiss" again before it is saved does not do it again; when it cannot be saved to the local data, an alert shows with the title "Unable to Dismiss" and the message "Your change could not be saved. Please try again.", the block is still there, and the local data is the same as before the tap. When a change not applied is added while Changes Not Applied is open, one more block appears without it being reopened. On an archived shared ledger, "Dismiss" can be tapped just the same.
 
-#### Scenario: 開啟和關閉
+#### Scenario: opening and closing
 
-- **WHEN** 新增 Dinner，自己的事件不套用，在 Brisbane 的畫面按「1 change wasn't applied」；再按「Close」
-- **THEN** Changes Not Applied 從底部升起，蓋在 Brisbane 的畫面上，標題是「Changes Not Applied」，標題列只有「Close」，仍選中 Groups 分頁；按 Close 之後它關閉，顯示 Brisbane 的畫面，按鈕仍是「1 change wasn't applied」
+- **WHEN** Dinner is added, its own event is not applied, and "1 change wasn't applied" is tapped on Brisbane's screen; then "Close" is tapped
+- **THEN** Changes Not Applied rises from the bottom and covers Brisbane's screen, with the title "Changes Not Applied" and only "Close" in the header, and the Groups tab is still selected; after Close, it closes, Brisbane's screen shows, and the button is still "1 change wasn't applied"
 
-#### Scenario: 往下滑或按返回鍵
+#### Scenario: swiping down or pressing the back button
 
-- **WHEN** 在 iOS 上把 Changes Not Applied 往下滑，或在 Android 上按返回鍵
-- **THEN** 它關閉，顯示 Brisbane 的畫面
+- **WHEN** on iOS, Changes Not Applied is swiped down, or on Android, the back button is pressed
+- **THEN** it closes, and Brisbane's screen shows
 
-#### Scenario: 時鐘的說明
+#### Scenario: the clock explanation
 
-- **WHEN** 新增 Dinner，自己的事件不套用，打開 Changes Not Applied
-- **THEN** 只有一個區塊：圖示和「Expense not added」，「This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.」，變更的內容（LEDGER-230.5），最後是按鈕「Dismiss」
+- **WHEN** Dinner is added, its own event is not applied, and Changes Not Applied is opened
+- **THEN** there is only one block: the icon and "Expense not added", "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", the change's content (LEDGER-230.5), and last the button "Dismiss"
 
-#### Scenario: 其他原因的說明
+#### Scenario: the explanation for other reasons
 
-- **WHEN** 有 Lunch；套用一個上傳的裝置 ID 是 `phone-a`、時間戳記的裝置 ID 是 `phone-b`、把 Lunch 的標題改成「Brunch」的事件，它因為裝置不套用；打開 Changes Not Applied
-- **THEN** 區塊的說明是「The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it.」
+- **WHEN** there is Lunch; an event uploaded with the device ID `phone-a`, whose stamp has the device ID `phone-b`, renaming Lunch's title to "Brunch" is applied, and it is not applied because of the device; Changes Not Applied is opened
+- **THEN** the block's explanation is "The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it."
 
-#### Scenario: 順序
+#### Scenario: the order
 
-- **WHEN** 依序新增 Dinner 和 Taxi，先讓新增 Taxi 的事件當成自己的事件不套用，再讓新增 Dinner 的；打開 Changes Not Applied
-- **THEN** 由上而下是 Taxi 的區塊和 Dinner 的區塊，各有一個「Dismiss」
+- **WHEN** Dinner and Taxi are added in that order, and first the event adding Taxi, then the one adding Dinner, are made own events that are not applied; Changes Not Applied is opened
+- **THEN** from top to bottom are Taxi's block and Dinner's block, each with a "Dismiss"
 
-#### Scenario: 按掉一個
+#### Scenario: dismissing one
 
-- **WHEN** 接著按 Taxi 那個區塊的「Dismiss」，再按「Close」
-- **THEN** 只剩 Dinner 的區塊，Changes Not Applied 仍開著；關閉之後 Brisbane 的畫面是「1 change wasn't applied」
+- **WHEN** next, "Dismiss" is tapped in Taxi's block, and then "Close"
+- **THEN** only Dinner's block is left, and Changes Not Applied stays open; after it closes, Brisbane's screen has "1 change wasn't applied"
 
-#### Scenario: 按掉最後一個
+#### Scenario: dismissing the last one
 
-- **WHEN** 只有一個沒有套用的變更，在 Changes Not Applied 按「Dismiss」
-- **THEN** Changes Not Applied 關閉，Brisbane 的畫面沒有那個按鈕；重新啟動 app 之後也沒有
+- **WHEN** there is only one change not applied, and "Dismiss" is tapped on Changes Not Applied
+- **THEN** Changes Not Applied closes, and Brisbane's screen has no such button; after the app is relaunched, it has none either
 
-#### Scenario: 連按兩次 Dismiss
+#### Scenario: tapping Dismiss two times in a row
 
-- **WHEN** 有兩個沒有套用的變更，連按兩次第一個區塊的「Dismiss」
-- **THEN** 只按掉第一個，另一個區塊還在
+- **WHEN** there are two changes not applied, and the first block's "Dismiss" is tapped two times in a row
+- **THEN** only the first one is dismissed, and the other block is still there
 
-#### Scenario: 存不進去
+#### Scenario: cannot be saved
 
-- **WHEN** 按「Dismiss」時寫入失敗
-- **THEN** 跳出「Unable to Dismiss」和「Your change could not be saved. Please try again.」；區塊還在，Brisbane 仍有一個沒有套用的變更；恢復後再按，區塊消失
+- **WHEN** the write fails when "Dismiss" is tapped
+- **THEN** "Unable to Dismiss" and "Your change could not be saved. Please try again." show; the block is still there, and Brisbane still has one change not applied; tapped again after recovery, the block goes away
 
-#### Scenario: 開著時多一個
+#### Scenario: one more while it is open
 
-- **WHEN** Changes Not Applied 開著、有 Dinner 的區塊時，套用一個上傳的裝置 ID 是 `phone-a`、時間戳記比收到時間晚一小時、新增 Taxi 的事件
-- **THEN** 不必重新打開，Dinner 的區塊下面多了 Taxi 的區塊
+- **WHEN** while Changes Not Applied is open with Dinner's block, an event uploaded with the device ID `phone-a`, whose stamp is an hour later than its received time, adding Taxi is applied
+- **THEN** without it being reopened, Taxi's block is added below Dinner's block
 
-#### Scenario: 封存的共同帳本
+#### Scenario: an archived shared ledger
 
-- **WHEN** 新增 Dinner，自己的事件不套用之後封存 Brisbane，從 Archived Groups 打開它的畫面，打開 Changes Not Applied，按「Dismiss」
-- **THEN** Changes Not Applied 關閉，Brisbane 的畫面沒有那個按鈕，它仍是封存的
+- **WHEN** after Dinner is added and its own event is not applied, Brisbane is archived, its screen is opened from Archived Groups, Changes Not Applied is opened, and "Dismiss" is tapped
+- **THEN** Changes Not Applied closes, Brisbane's screen has no such button, and it is still archived
 
-### Requirement: GROUPS-172.4 不是支出也不是還款的變更，和讀不出內容的變更的區塊
+### Requirement: GROUPS-172.4 The blocks of changes that are neither expenses nor repayments, and of changes whose content cannot be read
 
-The mobile app SHALL 在 Changes Not Applied（GROUPS-171.1）替事件指的不是支出也不是還款、原因不是結構的沒有套用的變更這樣顯示（還款的見 ledger 的 LEDGER-387.1）：區塊的標題是「Group change not applied」；內容只有一行，看事件指的紀錄的種類：群組是「Group name: <事件帶的名稱>」；成員是「Member: <名稱>」；分類是「Category: <名稱>」；邀請是「Invite link」；「不是重複」紀錄是「Not a Duplicate」；名冊紀錄看事件帶的代表：代表一位成員的是「Join approval」，它是同意加入申請時寫下的（sharing 的 SHARING-196.2）；不代表任何人的是「Member removal」，它是替群組換鑰匙時為離開的手機寫下的（sharing 的 SHARING-271.1）。成員和分類的名稱，是事件帶著名稱這個單位時它的值；沒有帶時，是退回之後（SYNC-351.1）這支手機存著的那位成員或那個分類現在的名稱，前成員和封存的分類也算；這支手機沒有他或它時，那一行只有「Member」或「Category」。原因是結構的沒有套用的變更，不論事件指的是什麼，區塊的標題是「Change not applied」，沒有內容那一行。
+The mobile app SHALL show on Changes Not Applied (GROUPS-171.1) a change not applied whose event refers to neither an expense nor a repayment, and whose reason is not the structure, like this (for repayments, see ledger's LEDGER-387.1): the block's title is "Group change not applied"; the content is only one line, depending on the kind of record the event refers to: for a group, "Group name: <name the event carries>"; for a member, "Member: <name>"; for a category, "Category: <name>"; for an invite, "Invite link"; for a "not a duplicate" record, "Not a Duplicate"; for a roster record, it depends on the representation the event carries: one representing a member is "Join approval", which is written when a join request is approved (sharing's SHARING-196.2); one representing no one is "Member removal", which is written for a phone that left when the group's key is rotated (sharing's SHARING-271.1). The name of a member or a category is the value of the name unit when the event carries that unit; when it does not, it is the current name of that member or that category this phone stores after the rollback (SYNC-351.1), former members and archived categories included; when this phone does not have that member or category, the line is only "Member" or "Category". For a change not applied whose reason is the structure, whatever the event refers to, the block's title is "Change not applied", and there is no content line.
 
-#### Scenario: 群組的名稱
+#### Scenario: the group's name
 
-- **WHEN** 把 Brisbane 改名為「Brissie」，自己的事件不套用，打開 Changes Not Applied
-- **THEN** 區塊由上而下是「Group change not applied」、時鐘的說明、「Group name: Brissie」和「Dismiss」；群組的畫面的大標題是「Brisbane」
+- **WHEN** Brisbane is renamed "Brissie", its own event is not applied, and Changes Not Applied is opened
+- **THEN** the block, from top to bottom, is "Group change not applied", the clock explanation, "Group name: Brissie" and "Dismiss"; the large title of the group's screen is "Brisbane"
 
-#### Scenario: 成員
+#### Scenario: members
 
-- **WHEN** 加入成員「Dana」，自己的事件不套用；把 Blake 移出 Brisbane，自己的事件不套用；再把 Blake 改名為「Blake Chen」，自己的事件不套用
-- **THEN** 三個區塊的內容依序是「Member: Dana」、「Member: Blake」和「Member: Blake Chen」；Brisbane 的成員仍是 Taylor、Casey 和 Blake
+- **WHEN** the member "Dana" is added, and its own event is not applied; Blake is removed from Brisbane, and its own event is not applied; then Blake is renamed "Blake Chen", and its own event is not applied
+- **THEN** the contents of the three blocks are, in order, "Member: Dana", "Member: Blake" and "Member: Blake Chen"; Brisbane's members are still Taylor, Casey and Blake
 
-#### Scenario: 分類
+#### Scenario: categories
 
-- **WHEN** 在 Group Categories 移除沒有支出使用的 Shopping，選 Delete，自己的事件不套用；再套用一個上傳的裝置 ID 是 `phone-a`、時間戳記比收到時間晚一小時、把 Other 封存的事件
-- **THEN** 兩個區塊的內容依序是「Category: Shopping」和「Category: Other」；Group Categories 仍有 Shopping，Other 沒有封存
+- **WHEN** on Group Categories, Shopping, which no expense uses, is removed, Delete is chosen, and its own event is not applied; then an event uploaded with the device ID `phone-a`, whose stamp is an hour later than its received time, archiving Other is applied
+- **THEN** the contents of the two blocks are, in order, "Category: Shopping" and "Category: Other"; Group Categories still has Shopping, and Other is not archived
 
-#### Scenario: 邀請、「不是重複」紀錄和名冊紀錄
+#### Scenario: an invite, a "not a duplicate" record and a roster record
 
-- **WHEN** 套用三個上傳的裝置 ID 是 `phone-a`、時間戳記比收到時間晚一小時、這支手機沒有寫過的事件：一個邀請的第一個事件、一筆「不是重複」紀錄的第一個事件，和一筆名冊紀錄的第一個事件
-- **THEN** 三個區塊的內容依序是「Invite link」、「Not a Duplicate」和「Join approval」
+- **WHEN** three events uploaded with the device ID `phone-a`, whose stamps are an hour later than their received time, and which this phone has not written, are applied: the first event of an invite, the first event of a "not a duplicate" record, and the first event of a roster record
+- **THEN** the contents of the three blocks are, in order, "Invite link", "Not a Duplicate" and "Join approval"
 
-#### Scenario: 手機離開時寫下的名冊紀錄
+#### Scenario: a roster record written when a phone left
 
-- **WHEN** 套用一個上傳的裝置 ID 是 `phone-a`、時間戳記比收到時間晚一小時、這支手機沒有寫過、代表是不代表任何人的名冊紀錄的第一個事件
-- **THEN** 區塊的內容是「Member removal」
+- **WHEN** an event uploaded with the device ID `phone-a`, whose stamp is an hour later than its received time, which this phone has not written, and which is the first event of a roster record whose representation is no one, is applied
+- **THEN** the block's content is "Member removal"
 
-#### Scenario: 這支手機沒有那位成員
+#### Scenario: this phone does not have that member
 
-- **WHEN** 套用一個上傳的裝置 ID 是 `phone-a`、時間戳記比收到時間晚一小時、把這支手機沒有的成員 ID 改成被移出群組的事件
-- **THEN** 內容是「Member」
+- **WHEN** an event uploaded with the device ID `phone-a`, whose stamp is an hour later than its received time, that marks a member ID this phone does not have as removed from the group, is applied
+- **THEN** the content is "Member"
 
-#### Scenario: 原因是結構
+#### Scenario: the reason is the structure
 
-- **WHEN** 有 Lunch；套用一個上傳的裝置 ID 是 `phone-a`、把 Lunch 的標題改成空字串的事件，和一個上傳的裝置 ID 是 `phone-a`、內容是空值的事件
-- **THEN** 兩個區塊由上而下都是「Change not applied」、其他原因的說明和「Dismiss」，沒有別的
+- **WHEN** there is Lunch; an event uploaded with the device ID `phone-a` that changes Lunch's title to the empty string, and an event uploaded with the device ID `phone-a` whose content is null, are applied
+- **THEN** the two blocks are both, from top to bottom, "Change not applied", the explanation for other reasons and "Dismiss", with nothing else
 
-#### Scenario: 還款的變更不是 Group change
+#### Scenario: a repayment's change is not a Group change
 
-- **WHEN** 這支手機記下的還款的事件因為時鐘不套用，打開 Changes Not Applied
-- **THEN** 區塊的標題是「Repayment not added」（LEDGER-387.1），不是「Group change not applied」
+- **WHEN** an event of a repayment this phone recorded is not applied because of the clock, and Changes Not Applied is opened
+- **THEN** the block's title is "Repayment not added" (LEDGER-387.1), not "Group change not applied"
 
-#### Scenario: 結構不對的還款事件
+#### Scenario: a repayment event with the wrong structure
 
-- **WHEN** 套用一個上傳的裝置 ID 是 `phone-a`、付款的人和收款的人相同的還款的第一個事件
-- **THEN** 區塊由上而下是「Change not applied」、其他原因的說明和「Dismiss」，沒有別的
+- **WHEN** the first event of a repayment uploaded with the device ID `phone-a`, whose payer and receiver are the same, is applied
+- **THEN** the block, from top to bottom, is "Change not applied", the explanation for other reasons and "Dismiss", with nothing else
 
-### Requirement: GROUPS-173.1 (manual) 手機上的沒有套用的變更
+### Requirement: GROUPS-173.1 (manual) Changes not applied on a phone
 
-The mobile app SHALL 讓群組的畫面上的按鈕和 Changes Not Applied 在手機上看得清楚、讀得出來：圖示是警示的顏色，文字是一般文字的顏色，所以不靠顏色也讀得出意思，淺色和深色外觀都一樣；系統字級最大時，按鈕的文字和區塊裡每一行都顯示完整，一行放不下時換行，不截斷也不重疊，每個「Dismiss」都按得到，區塊多的時候可以捲動；VoiceOver 和 TalkBack 把群組的畫面上的按鈕讀成一個按鈕，在 Changes Not Applied 依序讀出每個區塊的每一行和它的「Dismiss」。
+The mobile app SHALL make the button on a group's screen and Changes Not Applied clear to see and readable on a phone: the icon is in the warning color and the text in the normal text color, so the meaning can be read without relying on color, in light and dark appearance alike; at the largest system text size, the button's text and every line in the blocks show in full, wrapping when a line does not fit, neither truncated nor overlapping, every "Dismiss" can be tapped, and the blocks can be scrolled when there are many; VoiceOver and TalkBack read the button on the group's screen as one button, and on Changes Not Applied read, in order, every line of each block and its "Dismiss".
 
-#### Scenario: 兩種外觀
+#### Scenario: the two appearances
 
-- **WHEN** Brisbane 有一個沒有套用的變更，依序在淺色和深色外觀看 Brisbane 的畫面和 Changes Not Applied
-- **THEN** 圖示和文字都看得清楚，圖示和文字的顏色不同；把手機調成灰階之後仍讀得出這是提示
+- **WHEN** Brisbane has a change not applied, and Brisbane's screen and Changes Not Applied are looked at in light and then dark appearance
+- **THEN** the icon and the text are both clear to see, and the icon and the text differ in color; after the phone is set to grayscale, it can still be read as a message
 
-#### Scenario: 最大的字級
+#### Scenario: the largest text size
 
-- **WHEN** 把系統字級調到最大，看有三個沒有套用的變更的 Brisbane 的畫面和 Changes Not Applied
-- **THEN** 「3 changes weren't applied」顯示完整；每個區塊的每一行都完整，三個「Dismiss」捲動之後都按得到
+- **WHEN** the system text size is set to the largest, and the screen and Changes Not Applied of Brisbane, which has three changes not applied, are looked at
+- **THEN** "3 changes weren't applied" shows in full; every line of each block is complete, and the three "Dismiss" can all be tapped after scrolling
 
-#### Scenario: 螢幕閱讀器
+#### Scenario: the screen reader
 
-- **WHEN** 開著 VoiceOver 或 TalkBack 滑過 Brisbane 的畫面，再打開 Changes Not Applied 一項一項滑
-- **THEN** 按鈕讀成「1 change wasn't applied」和提示「Opens the list」；Changes Not Applied 依序讀出區塊的標題、說明、內容的每一行和「Dismiss」
+- **WHEN** with VoiceOver or TalkBack on, the user swipes through Brisbane's screen, and then opens Changes Not Applied and swipes item by item
+- **THEN** the button is read as "1 change wasn't applied" with the hint "Opens the list"; Changes Not Applied reads, in order, the block's title, explanation, every line of the content and "Dismiss"
 
-### Requirement: GROUPS-174.2 Group actions 的 Deleted Expenses 打開群組的 Deleted Expenses
+### Requirement: GROUPS-174.2 Deleted Expenses in Group actions opens the group's Deleted Expenses
 
-WHEN 使用者在群組的畫面的 Group actions 選「Deleted Expenses」（GROUPS-22.4），the mobile app SHALL 在同一個分頁推入這個群組的 Deleted Expenses（ledger 的 LEDGER-241.2），標題是「Deleted Expenses」，返回時回到群組的畫面。不管群組有沒有封存、是不是共同帳本或唯讀副本，選單都有這一項，群組的垃圾桶裡沒有支出時也有；群組的畫面的清單裡沒有通往 Deleted Expenses 的列。
+WHEN the user chooses "Deleted Expenses" in Group actions on a group's screen (GROUPS-22.4), the mobile app SHALL push this group's Deleted Expenses (ledger's LEDGER-241.2) on the same tab, with the title "Deleted Expenses", and going back goes back to the group's screen. Whether or not the group is archived, a shared ledger or a read-only copy, the menu has this item, even when the group's trash has no expenses; the list on the group's screen has no row leading to Deleted Expenses.
 
-#### Scenario: 選 Deleted Expenses
+#### Scenario: choosing Deleted Expenses
 
-- **WHEN** 在 Brisbane 的畫面的 Group actions 選「Deleted Expenses」
-- **THEN** 仍選中 Groups 分頁，Groups 分頁的堆疊由下而上是「Groups」根畫面、「Brisbane」和「Deleted Expenses」；返回一次就回到 Brisbane 的畫面
+- **WHEN** "Deleted Expenses" is chosen in Group actions on Brisbane's screen
+- **THEN** the Groups tab is still selected, and the Groups tab's stack, from bottom to top, is the "Groups" root screen, "Brisbane" and "Deleted Expenses"; going back once goes back to Brisbane's screen
 
-#### Scenario: 清單裡沒有這一列
+#### Scenario: no such row in the list
 
-- **WHEN** Brisbane 有 Dinner 和 Taxi，打開 Brisbane 的畫面
-- **THEN** 清單裡只有 Taxi 和 Dinner 的卡片，沒有「Deleted Expenses」那一列
+- **WHEN** Brisbane has Dinner and Taxi, and Brisbane's screen is opened
+- **THEN** the list has only the cards of Taxi and Dinner, and no "Deleted Expenses" row
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** 封存 Brisbane 之後，從 Archived Groups 打開它的畫面，在 Group actions 選「Deleted Expenses」
-- **THEN** 分頁列仍選中 Settings，Settings 分頁的堆疊由下而上是「Settings」根畫面、「Archived Groups」、「Brisbane」和「Deleted Expenses」
+- **WHEN** after Brisbane is archived, its screen is opened from Archived Groups, and "Deleted Expenses" is chosen in Group actions
+- **THEN** the tab bar still has Settings selected, and the Settings tab's stack, from bottom to top, is the "Settings" root screen, "Archived Groups", "Brisbane" and "Deleted Expenses"
 
-#### Scenario: 唯讀副本
+#### Scenario: a read-only copy
 
-- **WHEN** Brisbane 成為唯讀副本之後打開它的畫面
-- **THEN** Group actions 仍有「Deleted Expenses」，選了推入 Brisbane 的 Deleted Expenses
+- **WHEN** after Brisbane becomes a read-only copy, its screen is opened
+- **THEN** Group actions still has "Deleted Expenses", and choosing it pushes Brisbane's Deleted Expenses
 
-### Requirement: GROUPS-175.3 Group actions 上的小圓點和選單裡的筆數：別支手機刪的、還沒看過的支出和還款
+### Requirement: GROUPS-175.3 The dot on Group actions and the count in the menu: expenses and repayments other phones deleted that have not been seen
 
-WHILE 群組的垃圾桶裡有別支手機移到垃圾桶、這支手機還沒看過的支出或還款，the mobile app SHALL 在群組的畫面的 Group actions 按鈕（GROUPS-22.4）上加一個小圓點——iOS 是標題列按鈕的徽章，Android 是 `more_vert` 圖示右上角的圓點——按鈕的無障礙名稱是「Group actions, new deleted expenses」——改的只有按鈕的無障礙名稱，選單的名稱仍是「Group actions」，所以 Android 的列表對話框的標題仍是「Group actions」（SHELL-48.3）——；並在選單裡「Deleted Expenses」那一項顯示它們的筆數，支出和還款合起來算：iOS 是那一項的副標題「<筆數>」，Android 是列表對話框裡那一列右邊的「<筆數>」，那一列的無障礙名稱是「Deleted Expenses, <筆數>」（SHELL-48.3）。沒有這樣的支出也沒有這樣的還款時 SHALL 沒有小圓點和筆數，按鈕的無障礙名稱是「Group actions」。別支手機移到垃圾桶的支出，是它「在不在垃圾桶裡」這個單位現在的值是「是」，那個值的時間戳記的裝置 ID 不是這支手機在這個共同帳本的裝置 ID（sync 的 SYNC-24.1、SYNC-29.3）的支出；別支手機移到垃圾桶的還款，照同樣的方式看它的紀錄的「在不在垃圾桶裡」這個單位（sync 的 SYNC-423.1、SYNC-389.3）：這支手機自己刪的都不算，所以還不是共同帳本的群組不會有筆數。看過的支出：每一次 Deleted Expenses 顯示清單——打開它，或它開著時照新的資料顯示（LEDGER-241.2）——那時在清單裡的支出和還款（LEDGER-379.1），收合在「Older」下面的也算（LEDGER-244.3），都算這支手機看過；看過的支出或還款之後離開垃圾桶，又被別支手機移到垃圾桶時，又算沒看過。這支手機加入共同帳本時匯入的快照（sync 的 SYNC-124.2）裡已經在垃圾桶裡的支出和還款，都算看過；這支手機再加入時照快照在垃圾桶裡的還款（ledger 的 LEDGER-354.4），和同步開始時才存成這個群組的還款、已經在垃圾桶裡的（sync 的 SYNC-427.2），也都算看過。看過了哪些記在本機資料裡：重新啟動之後還在，匯出檔帶著它，匯入之後和匯出時一樣（backup 的 BACKUP-13.3）。本機資料開始記看過了哪些的那一次升級（一個新的 migration），以及之前的 app 匯出、照 backup 的 BACKUP-18.1 升級之後匯入的匯出檔，當時已經在垃圾桶裡的支出都算看過：更新 app 或匯入舊的匯出檔不會讓筆數出現。
+WHILE a group's trash has expenses or repayments another phone moved to the trash that this phone has not seen yet, the mobile app SHALL add a dot to the Group actions button on the group's screen (GROUPS-22.4)—on iOS a badge on the header button, on Android a dot at the top right of the `more_vert` icon—and the button's accessibility label is "Group actions, new deleted expenses"—only the button's accessibility label changes, and the menu's name is still "Group actions", so the title of Android's list dialog is still "Group actions" (SHELL-48.3)—; and show their count on the "Deleted Expenses" item in the menu, expenses and repayments counted together: on iOS as that item's subtitle "<count>", and on Android as "<count>" on the right of that row in the list dialog, the row's accessibility label being "Deleted Expenses, <count>" (SHELL-48.3). When there are no such expenses and no such repayments, there SHALL be no dot and no count, and the button's accessibility label is "Group actions". An expense another phone moved to the trash is an expense whose "in the trash" unit now has the value "yes", and the device ID of that value's stamp is not the device ID this phone uses in this shared ledger (sync's SYNC-24.1, SYNC-29.3); a repayment another phone moved to the trash is looked at in the same way, by the "in the trash" unit of its record (sync's SYNC-423.1, SYNC-389.3): none that this phone deleted itself count, so a group that is not yet a shared ledger never has a count. Seen expenses: each time Deleted Expenses shows its list—when it is opened, or when it shows new data while open (LEDGER-241.2)—the expenses and repayments in the list then (LEDGER-379.1), those collapsed under "Older" included (LEDGER-244.3), all count as seen by this phone; when a seen expense or repayment later leaves the trash and is moved to the trash again by another phone, it counts as not seen again. The expenses and repayments already in the trash in the snapshot imported when this phone joins a shared ledger (sync's SYNC-124.2) all count as seen; the repayments in the trash by the snapshot when this phone joins again (ledger's LEDGER-354.4), and those saved as this group's repayments only when syncing starts that are already in the trash (sync's SYNC-427.2), all count as seen too. Which have been seen is recorded in the local data: it is still there after a relaunch, export files carry it, and after an import it is the same as at the export (backup's BACKUP-13.3). With the upgrade by which the local data starts recording which have been seen (a new migration), and for an export file exported by an earlier app and imported after an upgrade as backup's BACKUP-18.1 says, the expenses already in the trash at that time all count as seen: updating the app or importing an old export file does not make a count appear.
 
-#### Scenario: 別支手機刪了兩筆
+#### Scenario: another phone deleted two
 
-- **WHEN** Brisbane 是共同帳本，有 Dinner、Lunch 和 Taxi；套用別支手機把 Dinner 和 Lunch 移到垃圾桶的事件，打開 Brisbane 的畫面
-- **THEN** Group actions 上有小圓點，無障礙名稱是「Group actions, new deleted expenses」；選單裡「Deleted Expenses」的筆數是「2」
+- **WHEN** Brisbane is a shared ledger with Dinner, Lunch and Taxi; another phone's events moving Dinner and Lunch to the trash are applied, and Brisbane's screen is opened
+- **THEN** Group actions has a dot, with the accessibility label "Group actions, new deleted expenses"; the count of "Deleted Expenses" in the menu is "2"
 
-#### Scenario: 打開之後
+#### Scenario: after opening it
 
-- **WHEN** 接著在 Group actions 選「Deleted Expenses」，再返回
-- **THEN** Group actions 上沒有小圓點，無障礙名稱是「Group actions」，選單裡「Deleted Expenses」沒有筆數；重新啟動 app 之後也一樣
+- **WHEN** next, "Deleted Expenses" is chosen in Group actions, and then the user goes back
+- **THEN** Group actions has no dot, its accessibility label is "Group actions", and "Deleted Expenses" in the menu has no count; after the app is relaunched, it is the same
 
-#### Scenario: 自己刪的不算
+#### Scenario: deleted by this phone do not count
 
-- **WHEN** Brisbane 是共同帳本，這支手機把 Taxi 移到垃圾桶；不是共同帳本的 Tokyo，這支手機把 Ramen 移到垃圾桶
-- **THEN** 兩個群組的畫面上都沒有小圓點，也沒有筆數
+- **WHEN** Brisbane is a shared ledger, and this phone moves Taxi to the trash; in Tokyo, which is not a shared ledger, this phone moves Ramen to the trash
+- **THEN** the screens of the two groups have no dot and no count
 
-#### Scenario: 收合在 Older 下面
+#### Scenario: collapsed under Older
 
-- **WHEN** Brisbane 是共同帳本，套用別支手機把 Dinner 移到垃圾桶的事件，它的時間戳記比手機的時鐘早 34 天，所以它收合在 Deleted Expenses 的「Older」下面（LEDGER-244.3）；這時有小圓點；打開 Deleted Expenses，沒有按「Older」，返回
-- **THEN** 沒有小圓點，也沒有筆數：收合在「Older」下面的 Dinner 也算看過
+- **WHEN** Brisbane is a shared ledger, and another phone's event moving Dinner to the trash is applied, whose stamp is 34 days earlier than the phone's clock, so it is collapsed under "Older" on Deleted Expenses (LEDGER-244.3); there is now a dot; Deleted Expenses is opened, "Older" is not tapped, and the user goes back
+- **THEN** there is no dot and no count: Dinner, collapsed under "Older", counts as seen too
 
-#### Scenario: Android 的列表對話框
+#### Scenario: Android's list dialog
 
-- **WHEN** Android 上有小圓點時按 Group actions
-- **THEN** 列表對話框的標題是「Group actions」，「Deleted Expenses」那一列的無障礙名稱是「Deleted Expenses, 1」
+- **WHEN** on Android, Group actions is tapped while there is a dot
+- **THEN** the list dialog's title is "Group actions", and the "Deleted Expenses" row's accessibility label is "Deleted Expenses, 1"
 
-#### Scenario: 看過之後又有一筆
+#### Scenario: one more after seeing them
 
-- **WHEN** 看過 Dinner 和 Lunch 之後，套用別支手機把 Taxi 移到垃圾桶的事件
-- **THEN** 有小圓點，筆數是「1」
+- **WHEN** after Dinner and Lunch have been seen, another phone's event moving Taxi to the trash is applied
+- **THEN** there is a dot, and the count is "1"
 
-#### Scenario: Deleted Expenses 開著時
+#### Scenario: while Deleted Expenses is open
 
-- **WHEN** Brisbane 的 Deleted Expenses 開著時，套用別支手機把 Taxi 移到垃圾桶的事件；它出現在清單裡之後返回
-- **THEN** 沒有小圓點，也沒有筆數
+- **WHEN** while Brisbane's Deleted Expenses is open, another phone's event moving Taxi to the trash is applied; after it appears in the list, the user goes back
+- **THEN** there is no dot and no count
 
-#### Scenario: 看過之後，同一筆又收到移到垃圾桶的事件
+#### Scenario: after it was seen, the same one receives another event moving it to the trash
 
-- **WHEN** 看過別支手機刪的 Dinner 之後，它還在垃圾桶裡時，套用別支手機也把它移到垃圾桶、時間戳記比較晚的事件
-- **THEN** 沒有小圓點：它沒有離開垃圾桶，仍算看過
+- **WHEN** after Dinner, deleted by another phone, has been seen, while it is still in the trash, another phone's event also moving it to the trash, with a later stamp, is applied
+- **THEN** there is no dot: it has not left the trash, and still counts as seen
 
-#### Scenario: 還原了，又被刪
+#### Scenario: restored, then deleted again
 
-- **WHEN** 看過別支手機刪的 Dinner 之後，套用別支手機把它還原的事件，再套用別支手機把它移到垃圾桶的事件
-- **THEN** 有小圓點，筆數是「1」
+- **WHEN** after Dinner, deleted by another phone, has been seen, another phone's event restoring it is applied, and then another phone's event moving it to the trash
+- **THEN** there is a dot, and the count is "1"
 
-#### Scenario: 這支手機還原了，又被別支手機刪
+#### Scenario: restored by this phone, then deleted by another phone
 
-- **WHEN** 套用別支手機把 Dinner 移到垃圾桶的事件；這支手機打開 Brisbane 的 Deleted Expenses，從 Dinner 的明細按「Restore」；之後套用別支手機又把它移到垃圾桶、時間戳記比較晚的事件
-- **THEN** 還原之後沒有小圓點；套用那個事件之後有小圓點，筆數是「1」，Brisbane 的 Deleted Expenses 有 Dinner 的卡片
+- **WHEN** another phone's event moving Dinner to the trash is applied; this phone opens Brisbane's Deleted Expenses and taps "Restore" on Dinner's details screen; afterwards another phone's event moving it to the trash again, with a later stamp, is applied
+- **THEN** after the restore, there is no dot; after that event is applied, there is a dot, the count is "1", and Brisbane's Deleted Expenses has Dinner's card
 
-#### Scenario: 還沒看過就被還原
+#### Scenario: restored before it was seen
 
-- **WHEN** 套用別支手機把 Dinner 移到垃圾桶的事件，還沒打開 Deleted Expenses，又套用別支手機把它還原的事件
-- **THEN** 沒有小圓點，也沒有筆數
+- **WHEN** another phone's event moving Dinner to the trash is applied, and before Deleted Expenses is opened, another phone's event restoring it is applied
+- **THEN** there is no dot and no count
 
-#### Scenario: 別的群組
+#### Scenario: another group
 
-- **WHEN** 共同帳本 Brisbane 和 Tokyo，套用別支手機把 Tokyo 的 Ramen 移到垃圾桶的事件
-- **THEN** Tokyo 的畫面上有小圓點，筆數是「1」；Brisbane 的沒有
+- **WHEN** with the shared ledgers Brisbane and Tokyo, another phone's event moving Tokyo's Ramen to the trash is applied
+- **THEN** Tokyo's screen has a dot, with the count "1"; Brisbane's does not
 
-#### Scenario: 加入時已經刪了的
+#### Scenario: already deleted at joining
 
-- **WHEN** 這支手機加入 Brisbane，匯入的快照裡 Dinner 在垃圾桶裡，是別支手機刪的
-- **THEN** 沒有小圓點，也沒有筆數；Brisbane 的 Deleted Expenses 有 Dinner 的卡片
+- **WHEN** this phone joins Brisbane, and in the imported snapshot Dinner is in the trash, deleted by another phone
+- **THEN** there is no dot and no count; Brisbane's Deleted Expenses has Dinner's card
 
-#### Scenario: 手機升級
+#### Scenario: the phone upgrades
 
-- **WHEN** 一支手機的本機資料是 app 在記看過了哪些之前的版本寫的，裡面 Brisbane 是共同帳本，別支手機刪的 Lunch 在垃圾桶裡；這支手機更新 app 之後打開
-- **THEN** Brisbane 的畫面上沒有小圓點，也沒有筆數；Brisbane 的 Deleted Expenses 有 Lunch 的卡片
+- **WHEN** a phone's local data was written by a version of the app from before it recorded which have been seen, Brisbane is a shared ledger in it, and Lunch, deleted by another phone, is in the trash; this phone updates the app and opens it
+- **THEN** Brisbane's screen has no dot and no count; Brisbane's Deleted Expenses has Lunch's card
 
-#### Scenario: 之前的 app 匯出的匯出檔
+#### Scenario: an export file an earlier app exported
 
-- **WHEN** 匯入一個 app 在記看過了哪些之前所匯出的匯出檔，裡面 Brisbane 是共同帳本，別支手機刪的 Lunch 在垃圾桶裡
-- **THEN** Brisbane 的畫面上沒有小圓點，也沒有筆數；Brisbane 的 Deleted Expenses 有 Lunch 的卡片
+- **WHEN** an export file exported by the app from before it recorded which have been seen is imported, in which Brisbane is a shared ledger, and Lunch, deleted by another phone, is in the trash
+- **THEN** Brisbane's screen has no dot and no count; Brisbane's Deleted Expenses has Lunch's card
 
-#### Scenario: 別支手機刪了還款
+#### Scenario: another phone deleted a repayment
 
-- **WHEN** Brisbane 是共同帳本，有 Dinner 和別支手機記下的一筆還款；套用別支手機把這筆還款移到垃圾桶的事件
-- **THEN** Group actions 上有小圓點，無障礙名稱是「Group actions, new deleted expenses」；選單裡「Deleted Expenses」的筆數是「1」；再套用別支手機把 Dinner 移到垃圾桶的事件之後是「2」
+- **WHEN** Brisbane is a shared ledger with Dinner and a repayment another phone recorded; another phone's event moving this repayment to the trash is applied
+- **THEN** Group actions has a dot, with the accessibility label "Group actions, new deleted expenses"; the count of "Deleted Expenses" in the menu is "1"; after another phone's event moving Dinner to the trash is also applied, it is "2"
 
-#### Scenario: 看過刪掉的還款之後
+#### Scenario: after seeing the deleted repayment
 
-- **WHEN** 接著在 Group actions 選「Deleted Expenses」，再返回
-- **THEN** 沒有小圓點，也沒有筆數
+- **WHEN** next, "Deleted Expenses" is chosen in Group actions, and then the user goes back
+- **THEN** there is no dot and no count
 
-#### Scenario: 自己刪的還款不算
+#### Scenario: a repayment deleted by this phone does not count
 
-- **WHEN** Brisbane 是共同帳本，這支手機刪除一筆還款
-- **THEN** 沒有小圓點，也沒有筆數
+- **WHEN** Brisbane is a shared ledger, and this phone deletes a repayment
+- **THEN** there is no dot and no count
 
-#### Scenario: 還款還原了，又被刪
+#### Scenario: a repayment restored, then deleted again
 
-- **WHEN** 看過別支手機刪的還款之後，套用別支手機把它還原的事件，再套用別支手機又把它移到垃圾桶的事件
-- **THEN** 有小圓點，筆數是「1」
+- **WHEN** after a repayment deleted by another phone has been seen, another phone's event restoring it is applied, and then another phone's event moving it to the trash again
+- **THEN** there is a dot, and the count is "1"
 
-#### Scenario: 還沒看過的還款，之後又同步
+#### Scenario: a repayment not yet seen, then more syncs
 
-- **WHEN** 套用別支手機把一筆還款移到垃圾桶的事件，Brisbane 的畫面有小圓點；還沒打開 Deleted Expenses，這支手機又同步了兩次
-- **THEN** 小圓點還在：同步開始時，只有那時才照紀錄移到垃圾桶的還款算看過（sync 的 SYNC-440.1），已經在垃圾桶裡的不因為同步而算看過
+- **WHEN** another phone's event moving a repayment to the trash is applied, and Brisbane's screen has a dot; before Deleted Expenses is opened, this phone syncs two more times
+- **THEN** the dot is still there: when syncing starts, only repayments moved to the trash by their records at that moment count as seen (sync's SYNC-440.1), and those already in the trash do not count as seen because of syncing
 
-### Requirement: GROUPS-176.1 (manual) 手機上 Group actions 的小圓點
+### Requirement: GROUPS-176.1 (manual) The dot on Group actions on a phone
 
-WHERE iPhone 或 Android 手機，WHILE 群組有別支手機刪的、這支手機還沒看過的支出（GROUPS-175.3），the mobile app SHALL 在 Group actions 按鈕的右上角畫出看得到的小圓點，不擋住按鈕的圖示，並讓 VoiceOver 和 TalkBack 念出「Group actions, new deleted expenses」。
+WHERE an iPhone or an Android phone, WHILE a group has expenses deleted by another phone that this phone has not seen yet (GROUPS-175.3), the mobile app SHALL draw a visible dot at the top right of the Group actions button, without covering the button's icon, and have VoiceOver and TalkBack read out "Group actions, new deleted expenses".
 
 #### Scenario: iPhone
 
-- **WHEN** 別支手機刪了 Brisbane 的 Dinner，在 iPhone 上打開 Brisbane 的畫面
-- **THEN** 標題列的 Group actions 按鈕右上角有小圓點；VoiceOver 念出「Group actions, new deleted expenses」；打開選單，「Deleted Expenses」下面是「1」
+- **WHEN** another phone deleted Brisbane's Dinner, and Brisbane's screen is opened on an iPhone
+- **THEN** the Group actions button in the header has a dot at its top right; VoiceOver reads out "Group actions, new deleted expenses"; when the menu is opened, below "Deleted Expenses" is "1"
 
 #### Scenario: Android
 
-- **WHEN** 同樣的情況，在 Android 手機上
-- **THEN** `more_vert` 右上角有小圓點；TalkBack 念出「Group actions, new deleted expenses」；按下之後列表對話框裡「Deleted Expenses」那一列右邊是「1」
+- **WHEN** the same happens on an Android phone
+- **THEN** `more_vert` has a dot at its top right; TalkBack reads out "Group actions, new deleted expenses"; after it is tapped, on the right of the "Deleted Expenses" row in the list dialog is "1"
 
-### Requirement: GROUPS-177.1 群組的畫面上的提示在你的淨額下面
+### Requirement: GROUPS-177.1 The messages on a group's screen are below your net
 
-The mobile app SHALL 把群組的畫面上的提示放在同一處，依各自的先後由上而下排列：SYNC-75.2 和 SYNC-83.2 的那兩句話、SYNC-317.2 的那一句（sync），GROUPS-107.3、GROUPS-170.3 和 GROUPS-130.2 的按鈕，唯讀副本的橫幅和「Delete Copy」（GROUPS-155.5、GROUPS-157.2），封存群組的提示和「Restore Group」（GROUPS-55.3）。畫面上有你的淨額（GROUPS-69.6）時，提示在它的下面；沒有時，也就是群組沒有不在垃圾桶裡的支出也沒有還款，或畫面在搜尋中（LEDGER-126.2），提示在大標題（GROUPS-100.1）下面。提示都在膠囊列（LEDGER-133.2）、第一個日期那一行（LEDGER-122.5）和卡片的上面；沒有卡片時，也在卡片的位置上的說明的上面，也就是 LEDGER-116.3 的「No Expenses in <期間>」、LEDGER-138.1 和 LEDGER-127.2 的提示，和 GROUPS-20.2 的「No expenses in this group yet.」；還款的列（ledger 的 LEDGER-350.3）也在提示的下面。提示跟著卡片一起捲動。大標題和期間列（GROUPS-68.9）之間 SHALL 沒有別的東西。
+The mobile app SHALL put the messages on a group's screen in one place, arranged from top to bottom in their own order: the two sentences of SYNC-75.2 and SYNC-83.2, the sentence of SYNC-317.2 (sync), the buttons of GROUPS-107.3, GROUPS-170.3 and GROUPS-130.2, the read-only copy's banner and "Delete Copy" (GROUPS-155.5, GROUPS-157.2), and the archived group's message and "Restore Group" (GROUPS-55.3). When the screen has your net (GROUPS-69.6), the messages are below it; when it does not, that is, when the group has no expenses that are not in the trash and no repayments, or the screen is searching (LEDGER-126.2), the messages are below the large title (GROUPS-100.1). The messages are all above the capsule row (LEDGER-133.2), the first date line (LEDGER-122.5) and the cards; when there are no cards, they are also above the explanation in the cards' place, that is, LEDGER-116.3's "No Expenses in <period>", the messages of LEDGER-138.1 and LEDGER-127.2, and GROUPS-20.2's "No expenses in this group yet."; the repayment rows (ledger's LEDGER-350.3) are below the messages too. The messages scroll together with the cards. Between the large title and the period row (GROUPS-68.9) there SHALL be nothing else.
 
-#### Scenario: 有支出的群組
+#### Scenario: a group with expenses
 
-- **WHEN** 今天是 `2026-10-30`，Brisbane 是共同帳本，有今天 Casey 付、Blake、你和 Casey 平分的 Dinner（100.01）；你把 Dinner 的金額改成 120.00，之後套用 Casey 的手機的 90.00（sync），打開 Brisbane 的畫面
-- **THEN** 由上而下是大標題「Brisbane」、期間列「Group Total」、總額「$90.00」、「You owe: $30.00」、「1 expense needs review」和「Oct 30, 2026」；大標題和期間列之間沒有別的東西
+- **WHEN** today is `2026-10-30`, Brisbane is a shared ledger with Dinner (100.01) today, paid by Casey and split equally between Blake, you and Casey; you change Dinner's amount to 120.00, and afterwards the 90.00 from Casey's phone is applied (sync), and Brisbane's screen is opened
+- **THEN** from top to bottom are the large title "Brisbane", the period row "Group Total", the total "$90.00", "You owe: $30.00", "1 expense needs review" and "Oct 30, 2026"; between the large title and the period row there is nothing else
 
-#### Scenario: 有篩選
+#### Scenario: with a filter
 
-- **WHEN** 接著在 Brisbane 的畫面開了 Amount 的 Min「50」的篩選
-- **THEN** 「You owe: $30.00」下面是「1 expense needs review」，再下面是膠囊列，然後是「Oct 30, 2026」
+- **WHEN** next, a filter with the Min of Amount "50" is turned on on Brisbane's screen
+- **THEN** below "You owe: $30.00" is "1 expense needs review", below that the capsule row, and then "Oct 30, 2026"
 
-#### Scenario: 沒有支出的月份
+#### Scenario: a month with no expenses
 
-- **WHEN** 在第一個情境的 Brisbane 的畫面把期間換成 Last Month
-- **THEN** 「You owe: $30.00」下面是「1 expense needs review」，再下面是「No Expenses in September 2026」
+- **WHEN** on Brisbane's screen of the first scenario, the period is changed to Last Month
+- **THEN** below "You owe: $30.00" is "1 expense needs review", and below that "No Expenses in September 2026"
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** 接著封存 Brisbane，從 Archived Groups 打開它的畫面
-- **THEN** 由上而下是大標題「Brisbane」、期間列「Group Total」、總額「$90.00」、「You owe: $30.00」、「1 expense needs review」、「Archived group. Expenses and allocations are read-only.」、「Restore Group」和「Oct 30, 2026」
+- **WHEN** next, Brisbane is archived, and its screen is opened from Archived Groups
+- **THEN** from top to bottom are the large title "Brisbane", the period row "Group Total", the total "$90.00", "You owe: $30.00", "1 expense needs review", "Archived group. Expenses and allocations are read-only.", "Restore Group" and "Oct 30, 2026"
 
-#### Scenario: 搜尋中
+#### Scenario: while searching
 
-- **WHEN** 在第一個情境的 Brisbane 的畫面搜尋「dinner」
-- **THEN** 沒有期間列、總額和你的淨額；「1 expense needs review」還在，下面是「Oct 30, 2026」，它那一行的右邊是「1 item」和排序鈕
+- **WHEN** "dinner" is searched for on Brisbane's screen of the first scenario
+- **THEN** there is no period row, total or net of yours; "1 expense needs review" is still there, and below it is "Oct 30, 2026", on the right of whose line are "1 item" and the sort button
 
-#### Scenario: 沒有支出的群組
+#### Scenario: a group with no expenses
 
-- **WHEN** 封存還沒有支出的 Brisbane，從 Archived Groups 打開它的畫面
-- **THEN** 大標題「Brisbane」下面直接是「Archived group. Expenses and allocations are read-only.」和「Restore Group」，再下面是「No expenses in this group yet.」
+- **WHEN** Brisbane, which has no expenses yet, is archived, and its screen is opened from Archived Groups
+- **THEN** right below the large title "Brisbane" are "Archived group. Expenses and allocations are read-only." and "Restore Group", and below that "No expenses in this group yet."
 
-### Requirement: GROUPS-196.1 Balances 也列出還款裡不是成員的 ID
+### Requirement: GROUPS-196.1 Balances also lists IDs in repayments that are not members
 
-WHILE 群組一個幣別不在垃圾桶裡的還款裡，有還的人或收的人既不是這個群組的成員、也不是前成員（共同帳本收到的還款可以這樣，sync 的 SYNC-389.3），the mobile app SHALL 在 Balances 那個幣別的區塊裡、前成員的後面（GROUPS-71.3），替每個這樣的成員 ID 各列一列，依 ID 由小到大，逐一比 UTF-16 code unit，不依語言設定：名稱的位置顯示那個 ID（ledger 的 LEDGER-389.1），其餘各行和別的列一樣算、一樣寫，所以每個幣別所有列的淨額加總仍是 0。這些列也算進 GROUPS-181.1：其中有一列的淨額不是 0，就沒有「Everyone is settled up」。只在垃圾桶裡的還款出現的這種 ID 不列（GROUPS-75.3）。他之後成為這個群組的成員或前成員時，不必重新打開 Balances，就照 GROUPS-71.3 列在成員或前成員裡，用他的名稱。你的淨額（GROUPS-69.6）和群組的卡片（GROUPS-73.4）不因此改變：它們只算你自己的。
+WHILE, among a group's repayments in one currency that are not in the trash, the payer or the receiver is neither a member nor a former member of this group (repayments a shared ledger receives can be like this, sync's SYNC-389.3), the mobile app SHALL list one row for each such member ID in that currency's section of Balances, after the former members (GROUPS-71.3), in ascending order of ID, comparing UTF-16 code unit by code unit, not by the language setting: the name's place shows that ID (ledger's LEDGER-389.1), and the other lines are calculated and written the same as in the other rows, so the nets of all rows in each currency still add up to 0. These rows also count for GROUPS-181.1: when one of them has a net that is not 0, there is no "Everyone is settled up". Such an ID that appears only in repayments in the trash is not listed (GROUPS-75.3). When they later become a member or a former member of this group, they are listed among the members or former members as GROUPS-71.3 says, with their name, without Balances being reopened. Your net (GROUPS-69.6) and the group's card (GROUPS-73.4) do not change because of this: they count only yourself.
 
-#### Scenario: 還的人不是成員
+#### Scenario: the payer is not a member
 
-- **WHEN** 名字是「Taylor」，共同帳本 Brisbane 有 Casey 付、Blake、Taylor 和 Casey 分攤的 100.01 USD 的 Dinner（Blake 33.34、Taylor 33.34、Casey 33.33）；套用一筆還款：5000 USD，收款的人是 Casey，付款的人是 `c0000000-0000-4000-8000-0000000000c9`，Brisbane 沒有這個 ID 的成員或前成員；打開 Balances
-- **THEN** 依序是「Taylor (You)」「Owes $33.34」「Paid $0.00 · Share $33.34」、「Casey」「Is Owed $16.68」「Paid $100.01 · Share $33.33」「Repaid $0.00 · Received $50.00」、「Blake」「Owes $33.34」「Paid $0.00 · Share $33.34」，最後一列是「c0000000-0000-4000-8000-0000000000c9」「Is Owed $50.00」「Paid $0.00 · Share $0.00」「Repaid $50.00 · Received $0.00」
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has Dinner 100.01 USD, paid by Casey and shared by Blake, Taylor and Casey (Blake 33.34, Taylor 33.34, Casey 33.33); a repayment is applied: 5000 USD, with the receiver Casey and the payer `c0000000-0000-4000-8000-0000000000c9`, and Brisbane has no member or former member with this ID; Balances is opened
+- **THEN** in order are "Taylor (You)" "Owes $33.34" "Paid $0.00 · Share $33.34", "Casey" "Is Owed $16.68" "Paid $100.01 · Share $33.33" "Repaid $0.00 · Received $50.00", "Blake" "Owes $33.34" "Paid $0.00 · Share $33.34", and the last row is "c0000000-0000-4000-8000-0000000000c9" "Is Owed $50.00" "Paid $0.00 · Share $0.00" "Repaid $50.00 · Received $0.00"
 
-#### Scenario: 不算結清
+#### Scenario: not counted as settled
 
-- **WHEN** 有 Dinner，套用 Taylor 還 Casey 33.34 USD、Blake 還 Casey 33.34 USD 和那筆還款；打開 Balances
-- **THEN** 群組的畫面上你的淨額是「Settled up」；Balances 沒有「Everyone is settled up」，最後一列是那個 ID 的「Is Owed $50.00」
+- **WHEN** there is Dinner, and Taylor repaying Casey 33.34 USD, Blake repaying Casey 33.34 USD and that repayment are applied; Balances is opened
+- **THEN** your net on the group's screen is "Settled up"; Balances has no "Everyone is settled up", and the last row is that ID's "Is Owed $50.00"
 
-#### Scenario: 兩個不是成員的 ID
+#### Scenario: two IDs that are not members
 
-- **WHEN** Brisbane 的成員和前成員都結清了；套用一筆還款：5000 USD，付款的人是 `c0000000-0000-4000-8000-0000000000c9`，收款的人是 `D0000000-0000-4000-8000-0000000000d9`，Brisbane 沒有這兩個 ID 的成員或前成員；打開 Balances
-- **THEN** 前成員的後面依序是「D0000000-0000-4000-8000-0000000000d9」「Owes $50.00」和「c0000000-0000-4000-8000-0000000000c9」「Is Owed $50.00」，大寫的「D」排在小寫的「c」前面；沒有「Everyone is settled up」，群組的畫面上你的淨額是「Settled up」
+- **WHEN** Brisbane's members and former members are all settled; a repayment is applied: 5000 USD, with the payer `c0000000-0000-4000-8000-0000000000c9` and the receiver `D0000000-0000-4000-8000-0000000000d9`, and Brisbane has no member or former member with these two IDs; Balances is opened
+- **THEN** after the former members are, in order, "D0000000-0000-4000-8000-0000000000d9" "Owes $50.00" and "c0000000-0000-4000-8000-0000000000c9" "Is Owed $50.00", the uppercase "D" coming before the lowercase "c"; there is no "Everyone is settled up", and your net on the group's screen is "Settled up"
 
-#### Scenario: 那筆還款在垃圾桶裡
+#### Scenario: that repayment is in the trash
 
-- **WHEN** 套用把那筆還款移到垃圾桶的事件
-- **THEN** Balances 沒有那個 ID 的列
+- **WHEN** an event moving that repayment to the trash is applied
+- **THEN** Balances has no row for that ID
 
-#### Scenario: 他的事件比較晚到
+#### Scenario: their event arrives later
 
-- **WHEN** 有 Dinner 和那筆還款，Balances 開著；套用讓那個 ID 成為 Brisbane 的成員「Dana」的事件
-- **THEN** 不必重新打開，那一列的名稱是「Dana」，排在成員裡
+- **WHEN** there are Dinner and that repayment, and Balances is open; an event making that ID Brisbane's member "Dana" is applied
+- **THEN** without Balances being reopened, that row's name is "Dana", listed among the members
 
-### Requirement: GROUPS-204.1 Balances 也列出支出裡不是成員的 ID
+### Requirement: GROUPS-204.1 Balances also lists IDs in expenses that are not members
 
-WHILE 群組一個幣別不在垃圾桶裡的支出的付款或分攤裡，有既不是這個群組的成員、也不是前成員的成員 ID（共同帳本收到的支出可以這樣，ledger 的 LEDGER-410.1），the mobile app SHALL 在 Balances 那個幣別的區塊裡替每個這樣的成員 ID 列一列，和還款裡這樣的 ID 的列（GROUPS-196.1）排在一起：都在前成員的後面，依 ID 由小到大，逐一比 UTF-16 code unit，不依語言設定；同一個 ID 在支出和還款裡都有時只有一列。名稱的位置顯示那個 ID（LEDGER-410.1），其餘各行和別的列一樣算、一樣寫（GROUPS-71.3）：已付和份額是他在這個幣別不在垃圾桶裡的支出裡的付款和分攤，所以每個幣別所有列的淨額加總仍是 0。和前成員一樣，付款或分攤裡有他就列，金額是 0 也列。這些列也算進 GROUPS-181.1：其中有一列的淨額不是 0，就沒有「Everyone is settled up」。只在垃圾桶裡的支出出現的這種 ID 不列（GROUPS-75.3）。他之後成為這個群組的成員或前成員時，不必重新打開 Balances，就照 GROUPS-71.3 列在成員或前成員裡，用他的名稱。你的淨額（GROUPS-69.6）、群組的卡片（GROUPS-73.4）和成員人數（GROUPS-72.4）不因此改變。
+WHILE the payments or shares of a group's expenses in one currency that are not in the trash have a member ID that is neither a member nor a former member of this group (expenses a shared ledger receives can be like this, ledger's LEDGER-410.1), the mobile app SHALL list one row for each such member ID in that currency's section of Balances, together with the rows of such IDs in repayments (GROUPS-196.1): all after the former members, in ascending order of ID, comparing UTF-16 code unit by code unit, not by the language setting; when the same ID is in both expenses and repayments, there is only one row. The name's place shows that ID (LEDGER-410.1), and the other lines are calculated and written the same as in the other rows (GROUPS-71.3): paid and share are their payments and shares in this currency's expenses that are not in the trash, so the nets of all rows in each currency still add up to 0. As with former members, they are listed when the payments or shares have them, even when the amount is 0. These rows also count for GROUPS-181.1: when one of them has a net that is not 0, there is no "Everyone is settled up". Such an ID that appears only in expenses in the trash is not listed (GROUPS-75.3). When they later become a member or a former member of this group, they are listed among the members or former members as GROUPS-71.3 says, with their name, without Balances being reopened. Your net (GROUPS-69.6), the group's card (GROUPS-73.4) and the number of members (GROUPS-72.4) do not change because of this.
 
-#### Scenario: 付款的人不是成員
+#### Scenario: the payer is not a member
 
-- **WHEN** 名字是「Taylor」，共同帳本 Brisbane 有 Casey 付、Blake、Taylor 和 Casey 分攤的 100.01 USD 的 Dinner（Blake 33.34、Taylor 33.34、Casey 33.33）；套用一筆支出 Lunch：3000 USD，付款的人是 `c0000000-0000-4000-8000-0000000000c9`，分攤的人依序是 Taylor 的 1500 和那個 ID 的 1500，Brisbane 沒有這個 ID 的成員或前成員；打開 Balances
-- **THEN** 群組的畫面上你的淨額是「You owe: $48.34」；Balances 依序是「Taylor (You)」「Owes $48.34」「Paid $0.00 · Share $48.34」、「Casey」「Is Owed $66.68」「Paid $100.01 · Share $33.33」、「Blake」「Owes $33.34」「Paid $0.00 · Share $33.34」，最後一列是「c0000000-0000-4000-8000-0000000000c9」「Is Owed $15.00」「Paid $30.00 · Share $15.00」
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has Dinner 100.01 USD, paid by Casey and shared by Blake, Taylor and Casey (Blake 33.34, Taylor 33.34, Casey 33.33); an expense Lunch is applied: 3000 USD, with the payer `c0000000-0000-4000-8000-0000000000c9` and the people sharing, in order, Taylor's 1500 and that ID's 1500, and Brisbane has no member or former member with this ID; Balances is opened
+- **THEN** your net on the group's screen is "You owe: $48.34"; Balances is, in order, "Taylor (You)" "Owes $48.34" "Paid $0.00 · Share $48.34", "Casey" "Is Owed $66.68" "Paid $100.01 · Share $33.33", "Blake" "Owes $33.34" "Paid $0.00 · Share $33.34", and the last row is "c0000000-0000-4000-8000-0000000000c9" "Is Owed $15.00" "Paid $30.00 · Share $15.00"
 
-#### Scenario: 不算結清
+#### Scenario: not counted as settled
 
-- **WHEN** Brisbane 沒有別的支出和還款；套用一筆支出：3000 USD，付款的人是 `c0000000-0000-4000-8000-0000000000c9`，分攤的人只有 `D0000000-0000-4000-8000-0000000000d9`，Brisbane 沒有這兩個 ID 的成員或前成員；打開 Balances
-- **THEN** Taylor、Casey 和 Blake 都是「Settled up」和「Paid $0.00 · Share $0.00」；他們的後面依序是「D0000000-0000-4000-8000-0000000000d9」「Owes $30.00」「Paid $0.00 · Share $30.00」和「c0000000-0000-4000-8000-0000000000c9」「Is Owed $30.00」「Paid $30.00 · Share $0.00」，大寫的「D」排在小寫的「c」前面；沒有「Everyone is settled up」
+- **WHEN** Brisbane has no other expenses or repayments; an expense is applied: 3000 USD, with the payer `c0000000-0000-4000-8000-0000000000c9` and only `D0000000-0000-4000-8000-0000000000d9` sharing, and Brisbane has no member or former member with these two IDs; Balances is opened
+- **THEN** Taylor, Casey and Blake are all "Settled up" and "Paid $0.00 · Share $0.00"; after them are, in order, "D0000000-0000-4000-8000-0000000000d9" "Owes $30.00" "Paid $0.00 · Share $30.00" and "c0000000-0000-4000-8000-0000000000c9" "Is Owed $30.00" "Paid $30.00 · Share $0.00", the uppercase "D" coming before the lowercase "c"; there is no "Everyone is settled up"
 
-#### Scenario: 同一個 ID 也在還款裡
+#### Scenario: the same ID also in a repayment
 
-- **WHEN** 有 Dinner 和 Lunch，再套用一筆還款：5000 USD，付款的人是那個 ID，收款的人是 Casey；打開 Balances
-- **THEN** 那個 ID 只有一列：「Is Owed $65.00」「Paid $30.00 · Share $15.00」「Repaid $50.00 · Received $0.00」
+- **WHEN** there are Dinner and Lunch, and then a repayment is applied: 5000 USD, with the payer that ID and the receiver Casey; Balances is opened
+- **THEN** that ID has only one row: "Is Owed $65.00" "Paid $30.00 · Share $15.00" "Repaid $50.00 · Received $0.00"
 
-#### Scenario: 份額是 0
+#### Scenario: a share of 0
 
-- **WHEN** 有 Dinner；套用一筆支出：3000 USD，Casey 付，分攤的人依序是 Taylor 的 3000 和那個 ID 的 0；打開 Balances
-- **THEN** 最後一列是那個 ID 的「Settled up」和「Paid $0.00 · Share $0.00」
+- **WHEN** there is Dinner; an expense is applied: 3000 USD, paid by Casey, with the people sharing, in order, Taylor's 3000 and that ID's 0; Balances is opened
+- **THEN** the last row is that ID's "Settled up" and "Paid $0.00 · Share $0.00"
 
-#### Scenario: 那筆支出在垃圾桶裡
+#### Scenario: that expense is in the trash
 
-- **WHEN** 有 Dinner 和 Lunch；套用把 Lunch 移到垃圾桶的事件
-- **THEN** Balances 沒有那個 ID 的列
+- **WHEN** there are Dinner and Lunch; an event moving Lunch to the trash is applied
+- **THEN** Balances has no row for that ID
 
-#### Scenario: 他的事件比較晚到
+#### Scenario: their event arrives later
 
-- **WHEN** 有 Dinner 和 Lunch，Balances 開著；套用讓那個 ID 成為 Brisbane 的成員「Dana」的事件
-- **THEN** 不必重新打開，那一列的名稱是「Dana」，排在成員裡，仍是「Is Owed $15.00」和「Paid $30.00 · Share $15.00」
+- **WHEN** there are Dinner and Lunch, and Balances is open; an event making that ID Brisbane's member "Dana" is applied
+- **THEN** without Balances being reopened, that row's name is "Dana", listed among the members, still "Is Owed $15.00" and "Paid $30.00 · Share $15.00"
 
-### Requirement: GROUPS-197.1 群組的畫面的提示顯示有幾筆還款需要確認
+### Requirement: GROUPS-197.1 The messages on a group's screen show how many repayments need review
 
-WHILE 共同帳本有需要確認的還款（sync 的 SYNC-424.1），the mobile app SHALL 在它的畫面的提示裡（GROUPS-177.1）顯示一個按鈕：LEDGER-151.1 的圖示，後面是「1 repayment needs review」，不只一筆時是「<筆數> repayments need review」，右邊有「›」；筆數是這個群組全部需要確認的還款，不跟著期間、篩選和搜尋，它們不算進 GROUPS-107.3 的筆數。它在 GROUPS-107.3 的按鈕下面、GROUPS-170.3 的按鈕上面；沒有 GROUPS-107.3 的按鈕時就在那個按鈕的位置。螢幕閱讀器把它讀成一個按鈕，讀出這句話，不讀圖示和「›」，再讀出無障礙提示「Opens the first one」；按一下就推入第一筆的明細（ledger 的 LEDGER-370.1、LEDGER-385.1），也就是這些還款照群組的畫面 Newest First 的順序（LEDGER-350.3）最前面的那一筆，不管畫面的排序，連按兩次也只推入一個。群組的畫面開著時多了或少了需要確認的還款，不必重新打開，按鈕就跟著出現、改筆數或消失。群組沒有需要確認的還款時，SHALL 不顯示這個按鈕；別的群組的畫面只算自己的；封存的共同帳本照樣顯示，在唯讀的提示（GROUPS-55.3）上面。唯讀副本的還款不算需要確認（SYNC-424.1），所以唯讀副本的畫面不顯示這個按鈕，和它不顯示 GROUPS-107.3 的按鈕一樣（GROUPS-155.5）。
+WHILE a shared ledger has repayments that need review (sync's SYNC-424.1), the mobile app SHALL show a button in the messages on its screen (GROUPS-177.1): LEDGER-151.1's icon, followed by "1 repayment needs review", or "<count> repayments need review" when there is more than one, with a "›" on the right; the count is all of this group's repayments that need review, following neither the period, the filter nor the search, and they are not counted in the count of GROUPS-107.3. It is below the button of GROUPS-107.3 and above the button of GROUPS-170.3; when there is no button of GROUPS-107.3, it is in that button's place. The screen reader reads it as one button, reading this sentence, but not the icon and the "›", and then the accessibility hint "Opens the first one"; tapping it pushes the details screen of the first one (ledger's LEDGER-370.1, LEDGER-385.1), that is, the first of these repayments in the Newest First order of the group's screen (LEDGER-350.3), whatever the screen's sort order, and tapped two times in a row, it still pushes only one. When repayments that need review are added or removed while the group's screen is open, the button appears, changes its count or goes away without the screen being reopened. When the group has no repayments that need review, it SHALL not show this button; another group's screen counts only its own; an archived shared ledger shows it just the same, above the read-only message (GROUPS-55.3). A read-only copy's repayments do not count as needing review (SYNC-424.1), so a read-only copy's screen does not show this button, just as it does not show the button of GROUPS-107.3 (GROUPS-155.5).
 
-#### Scenario: 一筆
+#### Scenario: one
 
-- **WHEN** 名字是「Taylor」，共同帳本 Brisbane 有 Dinner；這支手機記下 Taylor 還 Casey 50.00 USD，把它改成 60.00，再套用別支手機把它改成 90.00、沒看過那次 60.00 的事件
-- **THEN** Brisbane 的畫面的提示裡有按鈕「1 repayment needs review」，無障礙提示是「Opens the first one」；沒有「expense needs review」的按鈕
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has Dinner; this phone records Taylor repaying Casey 50.00 USD and changes it to 60.00, and then another phone's event changing it to 90.00, which had not seen that 60.00, is applied
+- **THEN** the messages on Brisbane's screen have the button "1 repayment needs review", with the accessibility hint "Opens the first one"; there is no "expense needs review" button
 
-#### Scenario: 按下去
+#### Scenario: tapping it
 
-- **WHEN** 按這個按鈕，連按兩次
-- **THEN** 只推入那筆還款的明細，最上面是標記的區塊（LEDGER-385.1）
+- **WHEN** this button is tapped, two times in a row
+- **THEN** only the details screen of that repayment is pushed, at the very top of which is the mark's block (LEDGER-385.1)
 
-#### Scenario: 兩筆，和需要確認的支出
+#### Scenario: two, and an expense that needs review
 
-- **WHEN** Brisbane 有兩筆需要確認的還款，日期是 `2026-10-29` 和 `2026-10-30`，Dinner 也需要確認
-- **THEN** 提示由上而下是「1 expense needs review」和「2 repayments need review」；按後者推入 `2026-10-30` 那一筆的明細
+- **WHEN** Brisbane has two repayments that need review, dated `2026-10-29` and `2026-10-30`, and Dinner needs review too
+- **THEN** the messages, from top to bottom, are "1 expense needs review" and "2 repayments need review"; tapping the latter pushes the details screen of the one on `2026-10-30`
 
-#### Scenario: 處理之後
+#### Scenario: after dealing with it
 
-- **WHEN** 只有一筆需要確認的還款，在它的明細按「Keep Current」，返回
-- **THEN** Brisbane 的畫面沒有這個按鈕
+- **WHEN** there is only one repayment that needs review, "Keep Current" is tapped on its details screen, and the user goes back
+- **THEN** Brisbane's screen has no such button
 
-#### Scenario: 在垃圾桶裡
+#### Scenario: in the trash
 
-- **WHEN** 那筆需要確認的還款被刪除
-- **THEN** Brisbane 的畫面沒有這個按鈕；還原之後又有
+- **WHEN** that repayment that needs review is deleted
+- **THEN** Brisbane's screen has no such button; after it is restored, it has it again
 
-#### Scenario: 唯讀副本
+#### Scenario: a read-only copy
 
-- **WHEN** Brisbane 有一筆需要確認的還款，之後成為唯讀副本；打開它的畫面，點那筆還款的列
-- **THEN** 畫面的提示裡沒有「1 repayment needs review」；那一列沒有標記，明細沒有標記的區塊，也沒有「Keep Current」和「Use Mine」
+- **WHEN** Brisbane has a repayment that needs review, and afterwards becomes a read-only copy; its screen is opened, and that repayment's row is tapped
+- **THEN** the messages on the screen have no "1 repayment needs review"; that row has no mark, and the details screen has no mark's block, and no "Keep Current" or "Use Mine"
