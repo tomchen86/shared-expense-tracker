@@ -31,6 +31,10 @@ test(
       "ok    an upgrade that names a room's kind, seat or side in headers of its own is refused as one with none\n",
     );
     expect(output).toContain('ok    the largest transfer: 256 chunks');
+    // Timed, and held to no limit on this machine (ADR-0064).
+    expect(output).toMatch(
+      /ok {4}a sync download is answered in \d+ ms \(the median of \d+(, \d+){4}\); no limit holds on this machine\n/,
+    );
     expect(output).toContain(
       "ok    a member device connects to the group's room",
     );

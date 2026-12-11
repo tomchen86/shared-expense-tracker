@@ -7,7 +7,8 @@
 // and to a device with a request, a second connection of one device, a message that
 // closes a connection, and the connections a request closes. What becomes of each
 // message and notice is decided by code both rooms share, which the acceptance tests
-// cover.
+// cover. On the way it times a sync download, and holds a deployed API to a limit
+// (ADR-0064).
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
@@ -31,7 +32,7 @@ import {
   type Phone,
   type RequestInput,
 } from '../acceptance/sharing-api';
-import { startServerCommand } from '../support/command';
+import { WRANGLER_DEV_API, startServerCommand } from '../support/command';
 
 const LOCAL_DATABASE_URL =
   'postgres://postgres:postgres@127.0.0.1:55432/postgres';
@@ -43,13 +44,20 @@ const DEPLOYED: Record<string, string> = {
     'https://shared-expense-tracker-api-production.tomchen86.workers.dev',
 };
 const WAIT_MS = 30_000;
+// What a deployed API may take to answer one download, as the median of that many
+// (ADR-0064). Three sync requests lie between a save on one phone and the other phone's
+// list, which SYNC-375.1 gives 5 seconds: above this, it cannot hold. Next to its
+// database a request took well under it; far from it, 2 seconds and more (#337).
+const SYNC_TIMING_LIMIT_MS = 1_500;
+const SYNC_TIMING_REQUESTS = 5;
 const USAGE = `Usage: pnpm --filter api check:rooms <local|staging|production>
 
   local                Runs this checkout's Worker in Wrangler's local runtime, against
                        DATABASE_URL's PostgreSQL or the one in compose.yaml, which has
                        run the API's migrations. It needs no Cloudflare account.
-  staging, production  Sends the same scenarios to that environment's deployed API. It
-                       needs no Cloudflare credentials.`;
+  staging, production  Sends the same scenarios to that environment's deployed API, and
+                       fails when a sync download takes over ${SYNC_TIMING_LIMIT_MS} ms. It needs no
+                       Cloudflare credentials.`;
 
 type Message = string | Uint8Array<ArrayBuffer>;
 
@@ -419,6 +427,32 @@ async function check(base: string): Promise<boolean> {
       },
     ],
     [
+      'a sync download is answered in time',
+      async () => {
+        // Not a room's scenario: the one check a deploy runs as a phone also times the
+        // request a sync makes most (ADR-0064), so that a deploy which made sync slow
+        // fails here and not on phones. A download makes every query a sync request
+        // makes, one after another, so it is slow when the Worker that asks is far from
+        // its database. Only a deployed API is held to the limit: this machine's load
+        // says nothing about Cloudflare.
+        const times: number[] = [];
+        for (let each = 0; each < SYNC_TIMING_REQUESTS; each += 1) {
+          const started = performance.now();
+          await send(member, { path: `/groups/${groupId}/events?after=0` });
+          times.push(Math.round(performance.now() - started));
+        }
+        times.sort((a, b) => a - b);
+        const median = times[Math.floor(times.length / 2)];
+        const measured = `${median} ms (the median of ${times.join(', ')})`;
+        if (!local && median > SYNC_TIMING_LIMIT_MS) {
+          throw new Error(
+            `A download took ${measured}, over the limit of ${SYNC_TIMING_LIMIT_MS} ms`,
+          );
+        }
+        return `a sync download is answered in ${measured}; ${local ? 'no limit holds on this machine' : `the limit is ${SYNC_TIMING_LIMIT_MS} ms`}`;
+      },
+    ],
+    [
       "a member device connects to the group's room, with no compression, and its pings are answered",
       async () => {
         first = await connect(member, groupPath);
@@ -567,7 +601,7 @@ async function main(): Promise<void> {
     const worker = await startServerCommand(
       'wrangler',
       [
-        'dev',
+        ...WRANGLER_DEV_API,
         ...['--ip', '127.0.0.1', '--port', '0', '--inspector-port', '0'],
         ...['--persist-to', state],
       ],

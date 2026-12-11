@@ -30,9 +30,10 @@ const REQUEST_TIMEOUT_MS = 60_000;
 const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
 const USAGE = `Usage: pnpm --filter api check:hyperdrive <staging|production|local> [wrangler options]
 
-  staging, production  Runs this checkout's Worker on Cloudflare with that environment's
-                       Hyperdrive configuration (wrangler dev --remote). It needs a
-                       Cloudflare login: pass --profile <name> for a named one.
+  staging, production  Runs this checkout's Worker next to the database, src/workers.ts,
+                       on Cloudflare with that environment's Hyperdrive configuration
+                       (wrangler dev --remote). It needs a Cloudflare login: pass
+                       --profile <name> for a named one.
   local                Runs it on this machine against DATABASE_URL's PostgreSQL, or the
                        one in compose.yaml: it checks this script, not Hyperdrive.`;
 
@@ -421,6 +422,8 @@ async function main(): Promise<void> {
       [
         'dev',
         'tests/hyperdrive/worker.ts',
+        // The Worker next to the database, which alone has Hyperdrive (ADR-0064).
+        ...['--config', 'wrangler.database.jsonc'],
         ...where.args,
         ...['--ip', '127.0.0.1', '--port', '0', '--inspector-port', '0'],
         ...['--persist-to', state],

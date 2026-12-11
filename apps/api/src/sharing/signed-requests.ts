@@ -14,7 +14,7 @@ import { createMiddleware } from 'hono/factory';
 import type { AppEnv } from '../app';
 import { CLOCK_TOLERANCE_MS, acceptRequest, findPublicKey } from './devices';
 import { fromHex } from './hex';
-import { keyedIpHash } from './ip';
+import type { IpHash } from './ip';
 import { readRequestBody } from './request-body';
 
 // The request time in decimal, with no sign, point, space or leading zero, and the
@@ -139,20 +139,26 @@ async function check(c: Context<AppEnv>): Promise<Response | undefined> {
   if (Math.abs(timestampMs - now) > CLOCK_TOLERANCE_MS) {
     return refuse({ error: 'clock', serverTimeMs: now });
   }
+  // A registration is counted under what stands for the address it came from.
+  let registration: { ipHash: string | undefined } | undefined;
+  let lacks: IpHash['lacks'];
+  if (registering) {
+    const ipHash = await c.env.ipHash();
+    registration = { ipHash: ipHash.hash };
+    lacks = ipHash.lacks;
+  }
   const outcome = await acceptRequest(c.env.sql, {
     deviceId,
     publicKey,
     nonce,
     timestampMs,
     now,
-    registration: registering
-      ? { ipHash: await keyedIpHash(c.env.ipHashKey, c.env.clientIp) }
-      : undefined,
+    registration,
   });
   if (outcome === 'cannot-count') {
     // SHARING-44.1. The log says what to put right, and never the address.
     console.error(
-      c.env.ipHashKey
+      lacks === 'address'
         ? 'No device was registered: the entry file gave no IP address for the request'
         : 'No device was registered: the API has no key for the IP hash, which the entry files read from IP_HASH_KEY',
     );

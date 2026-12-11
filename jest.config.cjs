@@ -179,6 +179,12 @@ module.exports = {
     './apps/api/src/sync/migrations.ts': { branches: 100 },
     // The traced Cron test calls scheduled. The branches in this entry file are in fetch.
     './apps/api/src/workers.ts': { branches: 0 },
+    // The Worker in front of it and what the two say to each other (ADR-0064), which no
+    // acceptance test reaches: they run on Node, through the app. tests/workers-front.test.ts
+    // runs both files, and tests/entries.test.ts and tests/rooms-check.test.ts run them
+    // in workerd.
+    './apps/api/src/workers-front.ts': { branches: 0 },
+    './apps/api/src/workers-between.ts': { branches: 0 },
     // Encrypted ledger snapshots (ADR-0028). The non-acceptance tests also exercise
     // damaged local records and an uploader that has lost its signing identity.
     './packages/domain/src/api/wire.ts': { branches: 100 },
