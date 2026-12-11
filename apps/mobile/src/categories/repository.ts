@@ -2,7 +2,6 @@ import { DEFAULT_CATEGORIES } from '@shared-expense/domain';
 import { createUuid, type Database, type SqlExecutor } from '../storage';
 import { moveExpensesToCategory } from '../ledger/expenses';
 import {
-  ReadOnlyCopyError,
   sharedGroupToChange,
   writeLocalChange,
   writeLocalDeletion,
@@ -172,34 +171,42 @@ export async function createCategory(
 type SharedCategory = SharedGroup &
   Pick<CategoryRow, 'isDefault' | 'createdByUserId'>;
 
+/** The space a category is stored in, or '' when it is not stored. */
+async function storedSpaceOf(transaction: SqlExecutor, id: string) {
+  const [{ spaceId }] = await transaction.all<{ spaceId: string }>(
+    `SELECT COALESCE((SELECT spaceId FROM categories WHERE id = ?), '') AS spaceId`,
+    [id],
+  );
+  return spaceId;
+}
+
 /**
  * The shared ledger the category is in, with what a deletion keeps of the category. Throws
  * ReadOnlyCopyError when its group is a read-only copy at that moment (SYNC-460.1).
  *
- * `spaceId` is the space the screen changes the category in. Its group is checked first, so
- * that a change refused because the group became a read-only copy says so even when the sync
- * that made it one also deleted the category, whose row then no longer names the group.
+ * `spaceId` is the space the screen changes the category in, and the one checked when given:
+ * a change refused because the group became a read-only copy says so even when the sync that
+ * made it one also deleted the category, whose row then no longer names the group.
  */
 async function sharedGroupForCategory(
   transaction: SqlExecutor,
   id: string,
   spaceId: string | undefined,
 ): Promise<SharedCategory | undefined> {
-  if (spaceId !== undefined) await sharedGroupToChange(transaction, spaceId);
-  const [group] = await transaction.all<
-    SharedCategory & { readOnly: string | null }
-  >(
-    `SELECT s.groupId, s.device, s.readOnly, c.isDefault, c.createdByUserId FROM categories c
-     JOIN sync_groups s ON s.groupId = c.spaceId WHERE c.id = ?`,
-    [id],
+  const group = await sharedGroupToChange(
+    transaction,
+    spaceId ?? (await storedSpaceOf(transaction, id)),
   );
-  if (group?.readOnly) throw new ReadOnlyCopyError();
-  return group;
+  if (!group) return undefined;
+  const [kept] = await transaction.all<
+    Pick<CategoryRow, 'isDefault' | 'createdByUserId'>
+  >('SELECT isDefault, createdByUserId FROM categories WHERE id = ?', [id]);
+  return { ...group, ...kept };
 }
 
 /**
- * Archives or restores a category. `spaceId`, the space the screen shows it in, is checked for a
- * read-only copy first (SYNC-460.1), as in each change of a category below.
+ * Archives or restores a category. `spaceId`, the space the screen shows it in, is the one
+ * checked for a read-only copy (SYNC-460.1), as in each change of a category below.
  */
 export function setCategoryArchived(
   database: Database,
@@ -255,14 +262,19 @@ export async function deleteCategory(
   });
 }
 
+/**
+ * Moves the expenses of `sourceId` to `targetId` and archives `sourceId`, both in `spaceId`.
+ * The space's group is checked for a read-only copy before either category is read, since the
+ * sync that made it one may also have archived or deleted them (SYNC-460.1).
+ */
 export async function moveAndArchiveCategory(
   database: Database,
   sourceId: string,
   targetId: string,
-  spaceId?: string,
+  spaceId: string,
 ): Promise<void> {
   await database.transaction(async (transaction) => {
-    if (spaceId !== undefined) await sharedGroupToChange(transaction, spaceId);
+    const group = await sharedGroupToChange(transaction, spaceId);
     const [source] = await transaction.all<CategoryRow>(
       'SELECT * FROM categories WHERE id = ?',
       [sourceId],
@@ -277,10 +289,10 @@ export async function moveAndArchiveCategory(
       sourceId === targetId ||
       source.isArchived ||
       target.isArchived ||
-      source.spaceId !== target.spaceId
+      source.spaceId !== spaceId ||
+      target.spaceId !== spaceId
     )
       throw new Error('Categories cannot be moved');
-    const group = await sharedGroupToChange(transaction, source.spaceId);
     await moveExpensesToCategory(transaction, sourceId, target, group);
     await writeCategoryArchived(transaction, sourceId, true, group);
   });

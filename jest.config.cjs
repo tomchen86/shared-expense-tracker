@@ -126,7 +126,7 @@ module.exports = {
     // LEDGER-392.2). Left are guards no acceptance test reaches: the provider missing, a screen
     // reader turned on with no notice or before the first read of it, and a failed write after
     // the app closed.
-    './apps/mobile/src/ledger/trash-provider.tsx': { branches: 92.59 },
+    './apps/mobile/src/ledger/trash-provider.tsx': { branches: 93.54 },
     './apps/mobile/src/categories/merged-category.ts': { branches: 100 },
     './apps/mobile/src/categories/repository.ts': { branches: 88.88 },
     './apps/mobile/src/groups/index.ts': { branches: 82.69 },
@@ -215,14 +215,14 @@ module.exports = {
     './apps/api/src/sharing/removal-routes.ts': { branches: 100 },
     './apps/mobile/src/sync/key-rotation.ts': { branches: 92.81 },
     './apps/mobile/src/sync/read-only-copy.ts': { branches: 92.85 },
-    './apps/mobile/src/sharing/removal.ts': { branches: 91.66 },
+    './apps/mobile/src/sharing/removal.ts': { branches: 92.1 },
     './apps/mobile/src/sharing/join-keys.ts': { branches: 100 },
     './apps/mobile/src/groups/copy-banner.tsx': { branches: 90 },
-    './apps/mobile/src/groups/members-screen.tsx': { branches: 88.88 },
+    './apps/mobile/src/groups/members-screen.tsx': { branches: 89.03 },
     './apps/mobile/src/groups/use-group.ts': { branches: 91.3 },
     './apps/mobile/src/backup/use-backup.ts': { branches: 95.83 },
     './apps/mobile/src/categories/manage-categories-screen.tsx': {
-      branches: 91.05,
+      branches: 91.86,
     },
     // What a read-only copy refuses when saved, its name, members and categories, with the
     // alert and the forms that show it, and the repayments a group does not have whole,
