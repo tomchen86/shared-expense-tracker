@@ -3788,9 +3788,9 @@ WHILE New Expense 或 Edit Expense 開著並選了群組，the mobile app SHALL 
 - **WHEN** New Expense 選了 Brisbane；套用把 Blake 移出群組的事件；在 Select Group 選 Tokyo，再選 Brisbane
 - **THEN** Who Paid? 只有「Taylor (You)」和「Casey」，是「Split between, Everyone」，分攤的人是 Taylor 和 Casey
 
-#### Scenario: 選群組之前移出，選群組時的讀取被表單回到畫面時的讀取趕過
+#### Scenario: 選群組之前移出，選群組時的讀取被後來的讀取趕過
 
-- **WHEN** 在 Android 上，New Expense 打開 Select Group 之後，套用把 Blake 移出 Brisbane 的事件；選 Brisbane：表單選群組時讀一次本機資料，Select Group 關閉、表單回到畫面時又讀一次，第一次讀完時第二次還沒讀完
+- **WHEN** New Expense 打開之後，套用把 Blake 移出 Brisbane 的事件；選 Brisbane，表單為這個選擇讀本機資料，還沒讀完時從表單打開分類清單再關閉，表單又讀了兩次；為選擇讀的那一次最先讀完
 - **THEN** 是「Split between, Everyone」；Who Paid? 和 Split Between 都只有「Taylor (You)」和「Casey」，Blake 從頭到尾都不在這個表單上；按 Add 之後存下的分攤依序是 Taylor 的 5000 和 Casey 的 5000
 
 ### Requirement: LEDGER-413.1 Undo 提示要還原的那一筆不在了時收起
