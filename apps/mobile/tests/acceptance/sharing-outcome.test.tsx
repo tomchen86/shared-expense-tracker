@@ -26,6 +26,7 @@ import {
 } from './group-details-app';
 import { cardNames, createGroup } from './groups-app';
 import {
+  addExpense,
   expectForm,
   expectFormClosed,
   fillForm,
@@ -157,8 +158,10 @@ import {
   groupMenuBadged,
   groupMenuName,
   groupMenuTitles,
+  deleteByAction,
   expectDeleted,
   openDeletedExpenses,
+  restoreFromTrash,
 } from './ledger-trash-app';
 import { allowWrites, failWrites, settle } from './shell-appearance-app';
 import { navigationBarTitles, push, tab, tapTab } from './shell-tabs-app';
@@ -1971,6 +1974,57 @@ describe('SHARING-289.6', () => {
     await restoreRepayment('Brisbane', PAID);
     await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([PAID]));
     expect(balanceLines('Brisbane')).toEqual(COUNTED);
+  });
+
+  test("[LEDGER-379.1] [LEDGER-354.4] lists an expense the snapshot holds in the trash above a repayment the copy kept in the trash: its place counts on from the repayment's, not from the last expense in a trash", async () => {
+    const PAID = 'You paid Taylor';
+    await waiting();
+    memberApproves();
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    // Two personal expenses go to the Trash, then Dana's repayment to Brisbane's trash, and
+    // the second personal expense comes back: the repayment was moved in last, two places
+    // after the only expense left in a trash.
+    await tapTab('Expenses');
+    await addExpense({ title: 'Coffee' });
+    await addExpense({ title: 'Tea' });
+    await deleteByAction('Coffee');
+    await deleteByAction('Tea');
+    await tapTab('Groups');
+    await pushNewRepayment(BRISBANE_ID);
+    await expectRepaymentForm();
+    await fillRepayment({ to: 'Taylor', amount: '20' });
+    await pressInRepayment('Add');
+    await expectRepaymentFormClosed();
+    await showGroup('Brisbane');
+    await deleteRepayment('Brisbane', PAID);
+    await restoreFromTrash('Tea');
+    // A member has removed the phone: the API takes a new request from it.
+    memberRemovesThePhone();
+    await act(async () => {
+      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+    });
+    await settle();
+    await tapTab('Settings');
+    await openLink(BRISBANE_LINK);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    await send();
+    await closeJoin();
+    const dinner = storeDinner('Dinner');
+
+    memberApproves({
+      expenses: [{ ...dinner, units: { ...dinner.units, trashed: true } }],
+    });
+    await comesBack();
+
+    await waitFor(async () =>
+      expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined(),
+    );
+    await tapTab('Groups');
+    await showGroup('Brisbane');
+    await openDeletedExpenses('Brisbane');
+    // Dinner reached this phone's trash after the repayment did.
+    await expectDeleted(['Dinner', PAID]);
   });
 
   test('[SHARING-289.6] [SYNC-411.1] keeps a store only this phone holds, and a removal it never sent, on the expenses the snapshot brings back, asks nothing for them, and writes each as an unsent event at its kept stamp in the sync after joining', async () => {

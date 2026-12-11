@@ -21,10 +21,11 @@ import {
 } from '../categories';
 import {
   isReadOnlyGroup,
-  listFormerMembers,
+  listEveryMember,
   listGroups,
   type Group,
   type GroupMember,
+  type ListedMember,
 } from '../groups';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
 import { useDisplayLocale } from '../ui/use-display-locale';
@@ -71,7 +72,12 @@ import type { TotalNotice } from './payer-fields';
 export interface LoadedForm {
   categories: Category[];
   groups: Group[];
-  formerMembers: GroupMember[];
+  /**
+   * Every group's members and former members, each group's in the order of Members: the
+   * form names a former member by their stored name (LEDGER-47.5, LEDGER-249.1), and keeps
+   * listing a member removed while it was open where they were (LEDGER-412.1).
+   */
+  everyMember: ListedMember[];
   /** The stores used recently, which the Store row and the Store sheet list (LEDGER-253.3). */
   recentStores: RecentStores;
   initialGroupId?: string;
@@ -97,25 +103,19 @@ export function useExpenseFormData(
       listCategories(database),
       expenseId ? readExpenseToEdit(database, expenseId) : undefined,
       listGroups(database),
+      listEveryMember(database),
       listRecentStores(database),
-    ]).then(async ([categories, toEdit, groups, recentStores]) => {
+    ]).then(([categories, toEdit, groups, everyMember, recentStores]) => {
       // The form edits no expense that is in the trash.
       const { expense, units, split } =
         toEdit?.expense.trashOrder === undefined ? { ...toEdit } : {};
-      // Of every group: New Expense names a payer who left its group while it was open
-      // by their stored name too (LEDGER-47.5, LEDGER-249.1).
-      const formerMembers = (
-        await Promise.all(
-          groups.map((group) => listFormerMembers(database, group.id)),
-        )
-      ).flat();
       return {
         categories,
         expense,
         units,
         split,
         groups,
-        formerMembers,
+        everyMember,
         recentStores,
         initialGroupId: groups.find(
           (group) => group.id === initialGroupId && !isReadOnlyGroup(group),
@@ -208,7 +208,7 @@ export function useExpenseForm({
   units,
   split,
   groups,
-  formerMembers,
+  everyMember,
   recentStores,
   initialGroupId,
   latestRead,
@@ -222,18 +222,34 @@ export function useExpenseForm({
     new Date(),
     Intl.DateTimeFormat().resolvedOptions().timeZone,
   );
-  /** You as the only payer of a group's expense (LEDGER-50.5), or nobody outside a group. */
-  function yourPayer(groupId: string | undefined): PayerDraft[] {
-    const yours = groups
+  /**
+   * You as the only payer of a group's expense (LEDGER-50.5), or nobody outside a group.
+   * `among` are the groups as they were read last.
+   */
+  function yourPayer(
+    groupId: string | undefined,
+    among = groups,
+  ): PayerDraft[] {
+    const yours = among
       .find((item) => item.id === groupId)
       ?.members.find((member) => member.userId === identity.userId);
     return yours ? [{ id: yours.id, paid: '' }] : [];
   }
-  /** Every member the group has now, in the order of Members (LEDGER-50.5). */
-  const everyone = (groupId: string | undefined) =>
-    groups
+  /** Every member the group has in `among`, in the order of Members (LEDGER-50.5). */
+  const everyone = (groupId: string | undefined, among = groups) =>
+    among
       .find((item) => item.id === groupId)
       ?.members.map((member) => member.id) ?? [];
+  /** The members `draft` has listed, then those its group has now that it has not listed yet. */
+  const listedAfterRead = (draft: {
+    groupId: string | undefined;
+    listedMembers: string[];
+  }) => [
+    ...draft.listedMembers,
+    ...everyone(draft.groupId).filter(
+      (id) => !draft.listedMembers.includes(id),
+    ),
+  ];
   const [initial] = useState(() => {
     const groupId = groupLocked ? expense.spaceId : initialGroupId;
     const spaceId = groupId ?? identity.personalSpaceId;
@@ -253,6 +269,11 @@ export function useExpenseForm({
     return {
       split: !!groupId,
       groupId,
+      // The members the form has listed for its group, in the order it listed them: those
+      // the group had when it was chosen, or when the form opened, in the order of Members,
+      // then those each read since added after them. On this form each stays one, in their
+      // place, though an event applied since removes them (LEDGER-412.1).
+      listedMembers: everyone(groupId),
       // The payers in the order they pay, each with the text of their amount field
       // (LEDGER-48.3, LEDGER-249.1).
       payers: groupLocked
@@ -584,19 +605,19 @@ export function useExpenseForm({
     };
   }, []);
 
-  // A former member among the people who pay or share the expense locks its money
-  // (LEDGER-60.5). A stored payment of 0 makes nobody a payer (LEDGER-55.5).
-  const financialLocked =
-    groupLocked &&
-    [
-      ...expense.payments.filter((payment) => payment.amountMinor !== 0),
-      ...expense.shares,
-    ].some(
-      (share) =>
-        !groups
-          .find((item) => item.id === expense.spaceId)
-          ?.members.some((member) => member.id === share.participant),
-    );
+  // Somebody who is no member of the group among the people who pay or share the expense
+  // locks its money: a former member (LEDGER-60.6), or an ID the group has no member for
+  // (LEDGER-411.1). A stored payment of 0 makes nobody a payer (LEDGER-55.5). It is decided
+  // once, from the expense and the members the form opened with: what the form reads later
+  // neither locks it nor unlocks it.
+  const [financialLocked] = useState(
+    () =>
+      groupLocked &&
+      [
+        ...expense.payments.filter((payment) => payment.amountMinor !== 0),
+        ...expense.shares,
+      ].some((share) => !initial.listedMembers.includes(share.participant)),
+  );
 
   /** What `draft` makes of the form: its space and category, whether it changed, and whether it can be saved. */
   function derive(draft: Draft) {
@@ -658,9 +679,9 @@ export function useExpenseForm({
           )?.amountMinor,
       );
     // While the money is locked, a save keeps the stored amount, payments and shares, so
-    // nothing typed for them holds it back (LEDGER-60.5).
+    // nothing typed for them holds it back (LEDGER-60.6).
     const savedAmountMinor = financialLocked
-      ? expense.amountMinor
+      ? expense!.amountMinor
       : amountMinor;
     const canSave =
       dirty &&
@@ -709,19 +730,38 @@ export function useExpenseForm({
     canSave,
   } = derive(form);
   const group = groups.find((item) => item.id === form.groupId);
-  const members = group?.members ?? [];
+  // Who the lists offer (LEDGER-48.3, LEDGER-412.1): every member the form has listed for
+  // the chosen group, removed since or not, in the order it listed them, then the members
+  // the group has now that it has not listed yet, in the order of Members.
+  const listed = listedAfterRead(form);
+  const members: GroupMember[] = everyMember
+    .filter((row) => row.groupId === form.groupId && listed.includes(row.id))
+    .sort((a, b) => listed.indexOf(a.id) - listed.indexOf(b.id));
+  // Each read adds the members it brings to what the form has listed, so that the form keeps
+  // listing them once they are removed (LEDGER-412.1). Only a new read does: until a group
+  // chosen on Select Group is rendered with the read it was chosen from, `groups` can be
+  // older than it.
+  const listedRead = useRef(everyMember);
+  useEffect(() => {
+    if (listedRead.current === everyMember) return;
+    listedRead.current = everyMember;
+    update((previous) => ({
+      ...previous,
+      listedMembers: listedAfterRead(previous),
+    }));
+  });
   const memberName = (member: GroupMember) =>
     member.name + (member.userId === identity.userId ? ' (You)' : '');
-  // A payer's or a sharer's name on the form. One who left the group while New Expense was
-  // open is in neither list, and keeps the ID.
+  // A payer's or a sharer's name on the form: a member's, or a former member's stored one
+  // (LEDGER-47.5, LEDGER-249.1). An ID the phone has no member for keeps the ID
+  // (LEDGER-411.1).
   const names = new Map(
     [...form.payers.map(({ id }) => id), ...form.participants].map((id) => [
       id,
       id,
     ]),
   );
-  for (const member of [...members, ...formerMembers])
-    names.set(member.id, memberName(member));
+  for (const member of everyMember) names.set(member.id, memberName(member));
   // The payers as the form names them, each with what their empty field hints: what they
   // pay now (LEDGER-249.1).
   const payers = form.payers.map(({ id, paid }, index) => ({
@@ -733,7 +773,8 @@ export function useExpenseForm({
         ? formatAmount(payments[index].amountMinor, initial.currency)
         : undefined,
   }));
-  // Whether the split is between exactly the group's members of now (LEDGER-47.5).
+  // Whether the split is between exactly the group's members on this form (LEDGER-47.5,
+  // LEDGER-412.1).
   const splitsEveryone =
     !!group &&
     form.participants.length === members.length &&
@@ -932,9 +973,21 @@ export function useExpenseForm({
     if (isLocalDate(date) && date <= today) change('date', date);
   }
 
-  function chooseGroup(groupId?: string) {
-    if (savingRef.current || groupLocked || groupId === form.groupId) return;
+  /**
+   * Takes the group Select Group chose, or none. The form first reads the members the group
+   * has now, which an event applied since its last read may have changed (LEDGER-50.5,
+   * LEDGER-412.1).
+   */
+  async function chooseGroup(groupId?: string) {
+    let now = groups;
+    try {
+      if (groupId !== undefined) now = (await reread()).groups;
+    } catch {
+      // The form shows the read error (SHELL-60.1).
+      return;
+    }
     const before = latestForm.current;
+    if (savingRef.current || groupLocked || groupId === before.groupId) return;
     const target = categories.filter(
       (item) => item.spaceId === (groupId ?? identity.personalSpaceId),
     );
@@ -956,9 +1009,10 @@ export function useExpenseForm({
       categoryId: matching.id,
       fallbackCategoryId: matching.id,
       follows,
-      payers: yourPayer(groupId),
+      listedMembers: everyone(groupId, now),
+      payers: yourPayer(groupId, now),
       // Everyone shares it equally, and nothing typed for another group is kept (LEDGER-50.5).
-      participants: everyone(groupId),
+      participants: everyone(groupId, now),
       way: 'equally',
       percentages: new Map(),
       amounts: new Map(),
@@ -979,7 +1033,7 @@ export function useExpenseForm({
   function changeSplit(enabled: boolean) {
     if (savingRef.current || groupLocked) return;
     update((previous) => ({ ...previous, split: enabled }));
-    if (!enabled) chooseGroup();
+    if (!enabled) void chooseGroup();
   }
 
   /**
@@ -1184,10 +1238,6 @@ export function useExpenseForm({
       latest.savedAmountMinor === undefined
     )
       return;
-    // A payer who pays 0 is not stored (LEDGER-54.3). Locked money is kept as it is stored.
-    const paid = (financialLocked ? expense.payments : latest.payments!).filter(
-      (payment) => payment.amountMinor !== 0,
-    );
     savingRef.current = true;
     setSaving(true);
     try {
@@ -1219,14 +1269,19 @@ export function useExpenseForm({
             : { store: draft.store ?? null }),
         },
         opened.expense,
-        draft.split
-          ? {
-              groupId: draft.groupId!,
-              payments: paid,
-              // Locked money is kept whatever the form holds.
-              ...(latest.by ?? { participants: draft.participants }),
-            }
-          : undefined,
+        !draft.split
+          ? undefined
+          : financialLocked
+            ? // Locked money is kept as it is stored, whatever the form holds.
+              { groupId: draft.groupId!, locked: true }
+            : {
+                groupId: draft.groupId!,
+                // A payer who pays 0 is not stored (LEDGER-54.3).
+                payments: latest.payments!.filter(
+                  (payment) => payment.amountMinor !== 0,
+                ),
+                ...latest.by!,
+              },
         opened.units,
         opened.way,
       );

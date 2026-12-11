@@ -3081,6 +3081,40 @@ WHILE 群組一個幣別不在垃圾桶裡的還款裡，有還的人或收的�
 - **WHEN** 有 Dinner 和那筆還款，Balances 開著；套用讓那個 ID 成為 Brisbane 的成員「Dana」的事件
 - **THEN** 不必重新打開，那一列的名稱是「Dana」，排在成員裡
 
+### Requirement: GROUPS-204.1 Balances 也列出支出裡不是成員的 ID
+
+WHILE 群組一個幣別不在垃圾桶裡的支出的付款或分攤裡，有既不是這個群組的成員、也不是前成員的成員 ID（共同帳本收到的支出可以這樣，ledger 的 LEDGER-410.1），the mobile app SHALL 在 Balances 那個幣別的區塊裡替每個這樣的成員 ID 列一列，和還款裡這樣的 ID 的列（GROUPS-196.1）排在一起：都在前成員的後面，依 ID 由小到大，逐一比 UTF-16 code unit，不依語言設定；同一個 ID 在支出和還款裡都有時只有一列。名稱的位置顯示那個 ID（LEDGER-410.1），其餘各行和別的列一樣算、一樣寫（GROUPS-71.3）：已付和份額是他在這個幣別不在垃圾桶裡的支出裡的付款和分攤，所以每個幣別所有列的淨額加總仍是 0。和前成員一樣，付款或分攤裡有他就列，金額是 0 也列。這些列也算進 GROUPS-181.1：其中有一列的淨額不是 0，就沒有「Everyone is settled up」。只在垃圾桶裡的支出出現的這種 ID 不列（GROUPS-75.3）。他之後成為這個群組的成員或前成員時，不必重新打開 Balances，就照 GROUPS-71.3 列在成員或前成員裡，用他的名稱。你的淨額（GROUPS-69.6）、群組的卡片（GROUPS-73.4）和成員人數（GROUPS-72.4）不因此改變。
+
+#### Scenario: 付款的人不是成員
+
+- **WHEN** 名字是「Taylor」，共同帳本 Brisbane 有 Casey 付、Blake、Taylor 和 Casey 分攤的 100.01 USD 的 Dinner（Blake 33.34、Taylor 33.34、Casey 33.33）；套用一筆支出 Lunch：3000 USD，付款的人是 `c0000000-0000-4000-8000-0000000000c9`，分攤的人依序是 Taylor 的 1500 和那個 ID 的 1500，Brisbane 沒有這個 ID 的成員或前成員；打開 Balances
+- **THEN** 群組的畫面上你的淨額是「You owe: $48.34」；Balances 依序是「Taylor (You)」「Owes $48.34」「Paid $0.00 · Share $48.34」、「Casey」「Is Owed $66.68」「Paid $100.01 · Share $33.33」、「Blake」「Owes $33.34」「Paid $0.00 · Share $33.34」，最後一列是「c0000000-0000-4000-8000-0000000000c9」「Is Owed $15.00」「Paid $30.00 · Share $15.00」
+
+#### Scenario: 不算結清
+
+- **WHEN** Brisbane 沒有別的支出和還款；套用一筆支出：3000 USD，付款的人是 `c0000000-0000-4000-8000-0000000000c9`，分攤的人只有 `D0000000-0000-4000-8000-0000000000d9`，Brisbane 沒有這兩個 ID 的成員或前成員；打開 Balances
+- **THEN** Taylor、Casey 和 Blake 都是「Settled up」和「Paid $0.00 · Share $0.00」；他們的後面依序是「D0000000-0000-4000-8000-0000000000d9」「Owes $30.00」「Paid $0.00 · Share $30.00」和「c0000000-0000-4000-8000-0000000000c9」「Is Owed $30.00」「Paid $30.00 · Share $0.00」，大寫的「D」排在小寫的「c」前面；沒有「Everyone is settled up」
+
+#### Scenario: 同一個 ID 也在還款裡
+
+- **WHEN** 有 Dinner 和 Lunch，再套用一筆還款：5000 USD，付款的人是那個 ID，收款的人是 Casey；打開 Balances
+- **THEN** 那個 ID 只有一列：「Is Owed $65.00」「Paid $30.00 · Share $15.00」「Repaid $50.00 · Received $0.00」
+
+#### Scenario: 份額是 0
+
+- **WHEN** 有 Dinner；套用一筆支出：3000 USD，Casey 付，分攤的人依序是 Taylor 的 3000 和那個 ID 的 0；打開 Balances
+- **THEN** 最後一列是那個 ID 的「Settled up」和「Paid $0.00 · Share $0.00」
+
+#### Scenario: 那筆支出在垃圾桶裡
+
+- **WHEN** 有 Dinner 和 Lunch；套用把 Lunch 移到垃圾桶的事件
+- **THEN** Balances 沒有那個 ID 的列
+
+#### Scenario: 他的事件比較晚到
+
+- **WHEN** 有 Dinner 和 Lunch，Balances 開著；套用讓那個 ID 成為 Brisbane 的成員「Dana」的事件
+- **THEN** 不必重新打開，那一列的名稱是「Dana」，排在成員裡，仍是「Is Owed $15.00」和「Paid $30.00 · Share $15.00」
+
 ### Requirement: GROUPS-197.1 群組的畫面的提示顯示有幾筆還款需要確認
 
 WHILE 共同帳本有需要確認的還款（sync 的 SYNC-424.1），the mobile app SHALL 在它的畫面的提示裡（GROUPS-177.1）顯示一個按鈕：LEDGER-151.1 的圖示，後面是「1 repayment needs review」，不只一筆時是「<筆數> repayments need review」，右邊有「›」；筆數是這個群組全部需要確認的還款，不跟著期間、篩選和搜尋，它們不算進 GROUPS-107.3 的筆數。它在 GROUPS-107.3 的按鈕下面、GROUPS-170.3 的按鈕上面；沒有 GROUPS-107.3 的按鈕時就在那個按鈕的位置。螢幕閱讀器把它讀成一個按鈕，讀出這句話，不讀圖示和「›」，再讀出無障礙提示「Opens the first one」；按一下就推入第一筆的明細（ledger 的 LEDGER-370.1、LEDGER-385.1），也就是這些還款照群組的畫面 Newest First 的順序（LEDGER-350.3）最前面的那一筆，不管畫面的排序，連按兩次也只推入一個。群組的畫面開著時多了或少了需要確認的還款，不必重新打開，按鈕就跟著出現、改筆數或消失。群組沒有需要確認的還款時，SHALL 不顯示這個按鈕；別的群組的畫面只算自己的；封存的共同帳本照樣顯示，在唯讀的提示（GROUPS-55.3）上面。唯讀副本的還款不算需要確認（SYNC-424.1），所以唯讀副本的畫面不顯示這個按鈕，和它不顯示 GROUPS-107.3 的按鈕一樣（GROUPS-155.5）。
