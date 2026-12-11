@@ -106,6 +106,27 @@ export function holdReads() {
   };
 }
 
+/**
+ * Holds every read outside a transaction that starts from now on, each until the test lets
+ * it go: `release(count)` lets the first `count` held reads go on, in the order they started,
+ * and every read that starts after that runs as usual. `held()` counts those still held.
+ */
+export function holdReadsInTurn() {
+  const held: (() => void)[] = [];
+  beforeRead = () =>
+    new Promise<void>((resolve) => {
+      held.push(resolve);
+    });
+  return {
+    held: () => held.length,
+    release: (count: number) =>
+      act(async () => {
+        beforeRead = () => Promise.resolve();
+        for (const go of held.splice(0, count)) go();
+      }),
+  };
+}
+
 /** Starts the app at `url`, in Taipei on 2026-10-30, as startExpenses does at `/`. */
 export async function startExpensesAt(url: string) {
   jest.useFakeTimers();

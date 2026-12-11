@@ -21,7 +21,11 @@ import {
   press,
   titleField,
 } from './ledger-expense-app';
-import { linesIn, shownInOrder } from './ledger-expense-list-app';
+import {
+  holdReadsInTurn,
+  linesIn,
+  shownInOrder,
+} from './ledger-expense-list-app';
 import {
   FORMER_MEMBER_LOCK,
   chooseGroup,
@@ -39,8 +43,10 @@ import {
   openCategorySheet,
   openRow,
   paidText,
+  pickGroup,
   percentageText,
   rowValue,
+  setSplit,
   splitRows,
   togglePayers,
   toggleSharers,
@@ -946,6 +952,47 @@ test('[LEDGER-412.1] [LEDGER-50.5] offers only the members the group has now onc
   expect(await offeredIn('Split between', 'Split Between')).toEqual([
     [YOU, true],
     ['Casey', true],
+  ]);
+});
+
+test('[LEDGER-412.1] [LEDGER-50.5] lists no member removed before the group was chosen, when the read of the choice ends before the reads of the form leaving and coming back started after it', async () => {
+  await startShared({ Brisbane: ['Casey', 'Blake'] });
+  const brisbane = await groupId('Brisbane');
+  const ids = await members('Brisbane');
+  await openNewExpense();
+  await fillForm({ amount: '100.00', title: 'Lunch' });
+  await setSplit(true);
+  await openRow('Group');
+  // The form last read when it opened, with Blake still a member.
+  await receive(brisbane, removed(ids.Blake));
+  const reads = holdReadsInTurn();
+  await pickGroup('Brisbane');
+  const choice = reads.held();
+  expect(choice).toBeGreaterThan(0);
+  // The form reads as the category list covers it and again as it comes back.
+  await openCategorySheet();
+  await closeCategorySheet();
+  expect(reads.held()).toBeGreaterThan(choice);
+
+  // The read of the choice ends first: the form draws Brisbane with what it read when it opened.
+  await reads.release(choice);
+  await reads.release(reads.held());
+
+  expect(rowValue('Split between')).toBe('Everyone');
+  expect(await offeredIn('Paid by', 'Who Paid?')).toEqual([
+    [YOU, true],
+    ['Casey', false],
+  ]);
+  expect(await offeredIn('Split between', 'Split Between')).toEqual([
+    [YOU, true],
+    ['Casey', true],
+  ]);
+  await press('Add');
+  await expectFormClosed();
+  const lunch = await expenseTitled('Lunch');
+  expect(lunch.shares).toEqual([
+    { participant: ids.Taylor, amountMinor: 5000 },
+    { participant: ids.Casey, amountMinor: 5000 },
   ]);
 });
 
