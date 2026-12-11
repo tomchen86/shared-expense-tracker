@@ -190,20 +190,19 @@ const OTHER_TYPES = `
     GROUP BY tables.name`;
 
 /**
- * An ID as SQLite's `hex` writes it where it is text, and NULL where it is not: on iOS a
- * text is read up to its first NUL (ADR-0061), and bytes are no ID however they read.
+ * An ID as SQLite's `hex` writes it: on iOS a text is read up to its first NUL (ADR-0061).
+ * Each ID read so is a text by then: bytes in its column, which are no ID however they
+ * read, are a value of another type than the column declares (BACKUP-53.2). NULL, which
+ * a key not declared NOT NULL can hold, reads as NUL, which no ID holds.
  */
-const inHex = (column: string) =>
-  `CASE typeof(${column}) WHEN 'text' THEN hex(${column}) END`;
+const inHex = (column: string) => `ifnull(hex(${column}), '00')`;
 
 /**
  * An ID `inHex` as the text it is, a character for each of its bytes, which reads as the
- * ID wherever the ID is ASCII; undefined for one that is no text.
+ * ID wherever the ID is ASCII.
  */
-const idOf = (hex: string | null) =>
-  hex === null
-    ? undefined
-    : hex.replace(/../g, (byte) => String.fromCharCode(parseInt(byte, 16)));
+const idOf = (hex: string) =>
+  hex.replace(/../g, (byte) => String.fromCharCode(parseInt(byte, 16)));
 
 /** The people a table of `tables` names for an expense, each with the expense. */
 const peopleIn = (...tables: string[]) =>
@@ -306,7 +305,7 @@ const found = (values: unknown[]) =>
  */
 function syncs(
   type: string,
-  id: string | null,
+  id: string,
   record: unknown,
   created: unknown,
 ): boolean {
@@ -476,7 +475,7 @@ export async function readExportFile(
     check(!Number.isNaN(new Date(exportedAt).getTime()));
 
     // Every column holds a value of the type it declares (BACKUP-53.2): what follows
-    // reads a text where the app wrote one.
+    // reads a text where the app wrote one, and no bytes as an ID.
     const tables = await file.all<{ query: string }>(OTHER_TYPES);
     const ofOtherTypes = tables.map(({ query }) => query).join(' UNION ALL ');
     check((await file.all(`${ofOtherTypes} LIMIT 1`)).length === 0);
@@ -492,9 +491,9 @@ export async function readExportFile(
     // one that no event or snapshot may hold (BACKUP-45.2, BACKUP-46.2, BACKUP-49.2,
     // BACKUP-52.2), and a group's, a member's and the user's are UUIDs (BACKUP-50.1,
     // BACKUP-51.1).
-    const own = await file.all<{ id: string | null }>(OWN_IDS);
+    const own = await file.all<{ id: string }>(OWN_IDS);
     check(own.every(({ id }) => isSyncId(idOf(id))));
-    const uuids = await file.all<{ id: string | null }>(OWN_UUIDS);
+    const uuids = await file.all<{ id: string }>(OWN_UUIDS);
     check(uuids.every(({ id }) => isGroupId(idOf(id))));
     // An own money change that is no JSON, or lacks a part, holds no ID there.
     const changes = await file.all<{ type: string; money: string }>(OWN_MONEY);
@@ -509,7 +508,7 @@ export async function readExportFile(
     // (BACKUP-48.3).
     const records = await file.all<{
       type: string;
-      id: string | null;
+      id: string;
       record: string;
       created: string;
     }>(STORED_RECORDS);
@@ -520,7 +519,7 @@ export async function readExportFile(
     );
     const received = await file.all<{
       type: string;
-      id: string | null;
+      id: string;
       state: string;
     }>(RECEIVED_RESULTS);
     check(
