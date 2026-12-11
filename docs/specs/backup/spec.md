@@ -482,9 +482,9 @@ If it were not stopped, after the import the local data would not have that shar
 - **WHEN** Taylor's phone exports while Brisbane's key epoch is 1; afterwards it leaves and is let back in, the key epoch it now records for Brisbane is 2, and the secure store has the group key of key epoch 2 but not that of key epoch 1; that export file is picked
 - **THEN** "Leave Shared Groups First" shows, and its message is about Brisbane; the local data is exactly the same as before
 
-#### Scenario: an export file from before a key change, with the keys all still there
+#### Scenario: an export file from before a key rotation, with the keys all still there
 
-- **WHEN** Taylor's phone exports while Brisbane's key epoch is 1; afterwards the group changes its key while the phone stays in it, and the secure store has the group keys of key epochs 1 and 2; that export file is picked
+- **WHEN** Taylor's phone exports while Brisbane's key epoch is 1; afterwards the group's key is rotated while the phone stays in the group, and the secure store has the group keys of key epochs 1 and 2; that export file is picked
 - **THEN** "Replace All Data?" shows
 
 #### Scenario: a read-only copy does not stop it
