@@ -208,14 +208,14 @@ export function isUploadEventsRequest(
   );
 }
 
-/** Whether `value` is exactly what the API answers once a group is created (SYNC-62.3). */
+/** Whether `value` is exactly what the API answers once a group is created (SYNC-62.4). */
 export function isCreateGroupResponse(
   value: unknown,
 ): value is CreateGroupResponse {
   return hasExactly(value, ['groupId']) && isId(value.groupId);
 }
 
-/** Whether `value` is exactly what the API answers to an upload (SYNC-62.3). */
+/** Whether `value` is exactly what the API answers to an upload (SYNC-62.4). */
 export function isUploadEventsResponse(
   value: unknown,
 ): value is UploadEventsResponse {
@@ -232,7 +232,7 @@ export function isUploadEventsResponse(
   );
 }
 
-/** Whether `value` is exactly a page of events (SYNC-62.3). */
+/** Whether `value` is exactly a page of events (SYNC-62.4). */
 export function isEventsPageResponse(
   value: unknown,
 ): value is EventsPageResponse {
@@ -265,7 +265,7 @@ export function isEventsPageResponse(
   );
 }
 
-/** Whether `value` is exactly the body of one of the event API's own refusals (SYNC-62.3). */
+/** Whether `value` is exactly the body of one of the event API's own refusals (SYNC-62.4). */
 export function isGroupRefusal(value: unknown): value is GroupRefusal {
   if (hasExactly(value, ['error', 'epoch'])) {
     return value.error === 'epoch' && isWhole(value.epoch, 1);

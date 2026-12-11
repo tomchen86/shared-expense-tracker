@@ -351,7 +351,7 @@ describe('SYNC-378.1', () => {
   );
 
   test(
-    '[SYNC-378.1] [SYNC-47.2] counts no record for a phone whose request for a group ID another phone created together with it was refused, round after round',
+    '[SYNC-378.1] [SYNC-47.3] counts no record for a phone whose request for a group ID another phone created together with it was refused, round after round',
     async () => {
       const taylor = await registered(TAYLOR);
       const casey = await registered(CASEY);
@@ -404,8 +404,8 @@ describe('SYNC-378.1', () => {
   );
 });
 
-describe('SYNC-47.2', () => {
-  test('[SYNC-47.2] lets the other phone have each of five IDs that two phones create together when one of them is at the limit', async () => {
+describe('SYNC-47.3', () => {
+  test('[SYNC-47.3] lets the other phone have each of five IDs that two phones create together when one of them is at the limit', async () => {
     const taylor = await registered(TAYLOR);
     const casey = await registered(CASEY);
     await createdMany(taylor, 5);
@@ -427,7 +427,7 @@ describe('SYNC-47.2', () => {
     }
   });
 
-  test('[SYNC-47.2] creates no group when both phones that create one ID together are at the limit', async () => {
+  test('[SYNC-47.3] creates no group when both phones that create one ID together are at the limit', async () => {
     const taylor = await registered(TAYLOR);
     const casey = await registered(CASEY);
     await createdMany(taylor, 5);

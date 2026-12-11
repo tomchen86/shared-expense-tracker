@@ -146,15 +146,28 @@ const world = {
   told: { issues: [], emails: [] } as Told,
   /** Whether each way of telling fails, as GitHub or the email service would. */
   failing: { issue: false, email: false },
+  /** Whether each way of telling never comes back, as a Worker that stopped would not. */
+  hanging: { issue: false, email: false },
+  /** Ends the tries that have not come back, as failures, when the test ends. */
+  unhang: [] as (() => void)[],
 };
+
+/** A try that comes back only when the test ends, and then as a failure. */
+function aTryThatHangs(): Promise<void> {
+  return new Promise((_, failed) => {
+    world.unhang.push(() => failed(new Error('The try never came back')));
+  });
+}
 
 /** The ways of telling the owner that the tests' servers use: they record what is sent. */
 const ownerNotices: OwnerNotices = {
   openIssue: async (issue) => {
+    if (world.hanging.issue) return aTryThatHangs();
     if (world.failing.issue) throw new Error('GitHub refused the issue');
     world.told.issues.push({ ...issue });
   },
   sendEmail: async (email) => {
+    if (world.hanging.email) return aTryThatHangs();
     if (world.failing.email) throw new Error('The email was not sent');
     world.told.emails.push({ ...email });
   },
@@ -194,6 +207,8 @@ export function useSharingApi({
     world.usage = ROOMY_USAGE;
     world.told = { issues: [], emails: [] };
     world.failing = { issue: false, email: false };
+    world.hanging = { issue: false, email: false };
+    world.unhang = [];
     world.database = await createTestDatabase();
     await runMigrations(world.database.sql, migrations);
     serverOptions = {
@@ -205,6 +220,7 @@ export function useSharingApi({
     world.server = await startServer({ ...serverOptions, ...usageOptions() });
   });
   afterEach(async () => {
+    for (const unhang of world.unhang) unhang();
     await world.server?.close();
     await world.database?.drop();
     world.server = undefined;
@@ -228,6 +244,11 @@ export async function serveWithUsage(usage: DatabaseUsage | undefined) {
 /** From now on, opening an issue or sending an email fails, or succeeds again. */
 export function tellingFails(ways: { issue?: boolean; email?: boolean }) {
   world.failing = { ...world.failing, ...ways };
+}
+
+/** From now on, opening an issue or sending an email never comes back, or does again. */
+export function tellingHangs(ways: { issue?: boolean; email?: boolean }) {
+  world.hanging = { ...world.hanging, ...ways };
 }
 
 /** What the API has told the owner so far. */

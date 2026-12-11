@@ -186,7 +186,7 @@ const GROUP_CREATION_LOCKS = 4;
  * device created a group (SYNC-45.3), or finds that the device is a member device of it
  * already and changes nothing (SYNC-46.1). Resolves with nothing when the device is a
  * member device of the group now, and otherwise with why it is not: the group is another
- * device's (SYNC-47.2), or the device has created too many groups (SYNC-378.1). `now` is
+ * device's (SYNC-47.3), or the device has created too many groups (SYNC-378.1). `now` is
  * the API's time.
  */
 export function createGroup(
@@ -221,7 +221,7 @@ export function createGroup(
         if (fifth) {
           return {
             error: 'too-many-groups',
-            // Never more than the phone takes for a wait (SYNC-62.3), also when a
+            // Never more than the phone takes for a wait (SYNC-62.4), also when a
             // record is ahead of this request's time.
             retryAfterMs: Math.min(
               Number(fifth.created_at_ms) + GROUP_CREATION_WINDOW_MS - now,
