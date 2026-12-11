@@ -152,7 +152,12 @@ const WRITES: [string, () => Promise<unknown>][] = [
   [
     "moving a category's expenses",
     () =>
-      moveAndArchiveCategory(database, categories.food, categories.shopping),
+      moveAndArchiveCategory(
+        database,
+        categories.food,
+        categories.shopping,
+        trip,
+      ),
   ],
 ];
 

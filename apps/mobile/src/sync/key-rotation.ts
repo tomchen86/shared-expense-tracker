@@ -46,7 +46,7 @@ import {
 } from './transport';
 
 // The group key changes when a device loses access (ADR-0015, ADR-0041;
-// docs/specs/sharing/spec.md, SHARING-270.1 to 286.1). A phone that stays makes the new
+// docs/specs/sharing/spec.md, SHARING-270.2 to 286.1). A phone that stays makes the new
 // key and seals it in a box for each device that stays, its own included, with a salt
 // only a holder of the key before it can derive. A phone that was away fetches the boxes
 // it missed and opens them one after another. And once a device has left, a phone revokes
@@ -354,7 +354,7 @@ export function sealRotation(
 }
 
 /**
- * In one transaction (SHARING-270.1 to SHARING-272.1): finds the devices that leave and
+ * In one transaction (SHARING-270.2 to SHARING-272.1): finds the devices that leave and
  * those that stay as the local data has them, writes the events that say who left without
  * storing them, makes the new group key and seals it for every device that stays.
  * Resolves with `nobody` when the plan names a member no other device represents, and
