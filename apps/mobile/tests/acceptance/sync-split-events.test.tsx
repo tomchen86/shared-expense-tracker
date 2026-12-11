@@ -1111,6 +1111,8 @@ test.each([
       ...items,
       rows: [row(4001, [], 'Pasta'), row(6000, [], 'Drinks')],
     };
+    // The note the refused save typed is not sent with it (SYNC-23.5).
+    expect(Object.keys(unitsOfOnly(events))).toEqual(['money']);
     expect(unitsOfOnly(events).money.value.split).toEqual(renamed);
     expect(await keptSplit(dinner.id)).toEqual(renamed);
     await openEditExpense(dinner.id);
