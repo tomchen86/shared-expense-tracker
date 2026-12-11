@@ -69,11 +69,10 @@ module.exports = {
     // Repayments (ADR-0058): storing one, changing it, its trash and its place among a group's
     // cards; New Repayment and Edit Repayment; and a repayment's details. Left are guards no
     // acceptance test reaches: a group or a repayment gone under a save, a move to the trash or
-    // back that changes nothing, a press while a save runs, and Edit pressed on details whose
-    // repayment can no longer be changed.
+    // back that changes nothing, and a press while a save runs.
     './apps/mobile/src/ledger/repayments.ts': { branches: 97.5 },
     './apps/mobile/src/ledger/repayment-form-screen.tsx': { branches: 96.1 },
-    './apps/mobile/src/ledger/repayment-screen.tsx': { branches: 97.56 },
+    './apps/mobile/src/ledger/repayment-screen.tsx': { branches: 100 },
     // Repayments in a shared ledger (#319): the merged record stored as the group's repayment,
     // the phone's own money change and its mark, the records of repayments an older build kept,
     // the review block, and what the two-phone tests call. No acceptance test takes back an event
@@ -102,7 +101,7 @@ module.exports = {
     // Possible duplicates (ADR-0035): the pairing rule, the ledger read and save, and the card.
     './packages/domain/src/sync/duplicates.ts': { branches: 91.66 },
     './apps/mobile/src/sync/duplicates.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expense-card.tsx': { branches: 92.3 },
+    './apps/mobile/src/ledger/expense-card.tsx': { branches: 96.15 },
     // The phone's sync with the API (ADR-0027): the loop, what its requests share, its
     // tables, the check of unsent stamps, and what starts a sync and shows its notices.
     // Measured with the tests against the API (`*-api.test.*`), which need Docker.
@@ -122,13 +121,13 @@ module.exports = {
     './apps/mobile/src/sync/utf8.ts': { branches: 95.83 },
     './apps/mobile/src/ledger/merged-expense.ts': { branches: 100 },
     './apps/mobile/src/ledger/trash.ts': { branches: 95 },
-    // The trash's Undo notice, and Undo on a group that became a read-only copy (LEDGER-391.2,
-    // LEDGER-392.2). Left are guards no acceptance test reaches: the provider missing, a screen
+    // The trash's Undo notice, and Undo on a group that became a read-only copy (LEDGER-391.3,
+    // LEDGER-392.3). Left are guards no acceptance test reaches: the provider missing, a screen
     // reader turned on with no notice or before the first read of it, and a failed write after
     // the app closed.
-    './apps/mobile/src/ledger/trash-provider.tsx': { branches: 92.59 },
+    './apps/mobile/src/ledger/trash-provider.tsx': { branches: 93.54 },
     './apps/mobile/src/categories/merged-category.ts': { branches: 100 },
-    './apps/mobile/src/categories/repository.ts': { branches: 88.88 },
+    './apps/mobile/src/categories/repository.ts': { branches: 89.74 },
     './apps/mobile/src/groups/index.ts': { branches: 82.69 },
     // Device identity and signed requests: what lets a phone reach the API that a shared
     // ledger syncs through, and what the API checks before it takes anything (ADR-0015,
@@ -138,7 +137,7 @@ module.exports = {
     './apps/api/src/node.ts': { branches: 67.64 },
     './apps/api/src/sharing/devices.ts': { branches: 100 },
     './apps/api/src/sharing/invite-routes.ts': { branches: 100 },
-    './apps/api/src/sharing/ip.ts': { branches: 93.33 },
+    './apps/api/src/sharing/ip.ts': { branches: 93.87 },
     './apps/api/src/sharing/join-requests.ts': { branches: 100 },
     './apps/api/src/sharing/request-body.ts': { branches: 100 },
     './apps/api/src/sharing/signed-requests.ts': { branches: 100 },
@@ -215,14 +214,14 @@ module.exports = {
     './apps/api/src/sharing/removal-routes.ts': { branches: 100 },
     './apps/mobile/src/sync/key-rotation.ts': { branches: 92.81 },
     './apps/mobile/src/sync/read-only-copy.ts': { branches: 92.85 },
-    './apps/mobile/src/sharing/removal.ts': { branches: 91.66 },
+    './apps/mobile/src/sharing/removal.ts': { branches: 92.1 },
     './apps/mobile/src/sharing/join-keys.ts': { branches: 100 },
     './apps/mobile/src/groups/copy-banner.tsx': { branches: 90 },
-    './apps/mobile/src/groups/members-screen.tsx': { branches: 88.88 },
+    './apps/mobile/src/groups/members-screen.tsx': { branches: 89.03 },
     './apps/mobile/src/groups/use-group.ts': { branches: 91.3 },
     './apps/mobile/src/backup/use-backup.ts': { branches: 95.83 },
     './apps/mobile/src/categories/manage-categories-screen.tsx': {
-      branches: 91.05,
+      branches: 91.86,
     },
     // What a read-only copy refuses when saved, its name, members and categories, with the
     // alert and the forms that show it, and the repayments a group does not have whole,

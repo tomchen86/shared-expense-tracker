@@ -3712,7 +3712,7 @@ WHILE 一筆群組支出的付款或分攤記在既不是它的群組的成員�
 
 ### Requirement: LEDGER-411.1 有不是成員的 ID 時也不能改金額和分攤
 
-WHILE Edit Expense 開著，而打開它時修改的群組支出的付款人或分攤的人裡有既不是它的群組的成員、也不是前成員的成員 ID（LEDGER-410.1），the mobile app SHALL 和有前成員時一樣處理（LEDGER-60.6）：停用 LEDGER-60.6 列的每一個欄位和按鈕，在金額欄位下面顯示同一句話，按 Save 時付款、分攤和存著的分法都不變，共同帳本的支出寫出的事件不帶金額那一組（sync 的 SYNC-23.5）；標題、分類、日期和備註照常可以改。存著的付款裡金額是 0 的那一筆不讓那個 ID 成為付款人（LEDGER-55.5）。「Paid by, 」後面和付款人的金額欄位的名稱裡，他的名稱是那個 ID；「Split between, 」後面的人數算他，不是「Everyone」。他成為這個群組的成員之後打開的 Edit Expense 不再因為他停用這些欄位，也沒有這句話。停不停用和 LEDGER-60.6 一樣在打開表單時決定：表單開著時套用的事件把這樣的 ID 帶進這筆支出的付款或分攤，不停用這些欄位，也不顯示這句話，按 Save 時和沒有這個事件時一樣，使用者改了金額、付款人、分攤的人或分法時才存下表單上的值、事件才帶著表單的金額那一組，沒有改時存著的付款、分攤和分法仍是事件留下的（LEDGER-60.6、sync 的 SYNC-23.5）；打開時停用的表單，他在表單開著時成為成員也仍停用，仍有這句話，按 Save 時付款、分攤和存著的分法仍不變，事件不帶金額那一組。兩種情形在表單重新讀本機資料之後都一樣。
+WHILE Edit Expense 開著，而打開它時修改的群組支出的付款人或分攤的人裡有既不是它的群組的成員、也不是前成員的成員 ID（LEDGER-410.1），the mobile app SHALL 和有前成員時一樣處理（LEDGER-60.6）：停用 LEDGER-60.6 列的每一個欄位和按鈕，在金額欄位下面顯示同一句話，按 Save 時付款、分攤和存著的分法都不變，共同帳本的支出寫出的事件不帶金額那一組（sync 的 SYNC-23.5）；標題、分類、日期和備註照常可以改。存著的付款裡金額是 0 的那一筆不讓那個 ID 成為付款人（LEDGER-55.5）。「Paid by, 」後面和付款人的金額欄位的名稱裡，他的名稱是那個 ID；「Split between, 」後面的人數算他，不是「Everyone」。他成為這個群組的成員之後打開的 Edit Expense 不再因為他停用這些欄位，也沒有這句話。停不停用和 LEDGER-60.6 一樣在打開表單時決定，表單開著時不變，表單重新讀本機資料之後也一樣。表單開著時，套用的事件把這樣的 ID 帶進這筆支出的付款或分攤：表單不停用這些欄位，也不顯示這句話；按 Save 時和沒有這個事件時一樣（LEDGER-60.6、sync 的 SYNC-23.5）：使用者改了金額、付款人、分攤的人或分法，讓表單的金額那一組和打開表單時存著的不同時，存下表單上的付款、分攤和分法，共同帳本的事件帶著表單的金額那一組，根據的版本是打開表單時的版本；沒有改時不寫金額那一組，存著的付款、分攤和分法仍是事件留下的。打開時停用的表單，他在表單開著時成為成員：表單仍停用，仍有這句話；按 Save 時付款、分攤和存著的分法仍不變，事件不帶金額那一組。
 
 #### Scenario: 付款的人不是成員
 
@@ -3787,6 +3787,50 @@ WHILE New Expense 或 Edit Expense 開著並選了群組，the mobile app SHALL 
 
 - **WHEN** New Expense 選了 Brisbane；套用把 Blake 移出群組的事件；在 Select Group 選 Tokyo，再選 Brisbane
 - **THEN** Who Paid? 只有「Taylor (You)」和「Casey」，是「Split between, Everyone」，分攤的人是 Taylor 和 Casey
+
+#### Scenario: 選群組之前移出，選群組時的讀取被後來的讀取趕過
+
+- **WHEN** New Expense 打開之後，套用把 Blake 移出 Brisbane 的事件；選 Brisbane，表單為這個選擇讀本機資料，還沒讀完時從表單打開分類清單再關閉，表單又讀了兩次；為選擇讀的那一次最先讀完
+- **THEN** 是「Split between, Everyone」；Who Paid? 和 Split Between 都只有「Taylor (You)」和「Casey」，Blake 從頭到尾都不在這個表單上；按 Add 之後存下的分攤依序是 Taylor 的 5000 和 Casey 的 5000
+
+### Requirement: LEDGER-413.1 Undo 提示要還原的那一筆不在了時收起
+
+WHEN Undo 提示（LEDGER-73.3、LEDGER-378.1）還在，而它要還原的支出或還款不再存在這支手機上，或不再在垃圾桶裡，不論是 Undo 以外的什麼讓它這樣，the mobile app SHALL 立刻收起這個提示，不等到 Undo 時間（LEDGER-74.2）過去，和套用的事件把它還原或永久刪除時一樣（sync 的 SYNC-44.1、SYNC-389.3）；提示要還原的是別筆時，提示不受影響。例如在「Delete This Copy?」按「Delete」，刪掉的唯讀副本的支出和還款都從本機資料刪掉（groups 的 GROUPS-158.1、GROUPS-180.1），提示要還原的是其中一筆時；或同步開始時，存著的還款的紀錄是刪除紀錄，存著的這一筆因此從本機資料刪掉（sync 的 SYNC-440.1），提示要還原的是這一筆時；或有這個共同帳本的手機匯入快照（sync 的 SYNC-127.3、SYNC-164.1），快照裡這一筆的紀錄是刪除紀錄，或合併之後它不在垃圾桶；或被同意再加入時，匯入的快照取代這支手機上的唯讀副本，這一筆不在新的那一份的垃圾桶裡（sharing 的 SHARING-289.6）。
+
+#### Scenario: 刪掉唯讀副本時它的還款的提示還在
+
+- **WHEN** 這支手機在共同帳本 Brisbane 記下 Taylor 還 Casey 20.00 USD 之後刪除它；提示還在時，這支手機被移出 Brisbane，Brisbane 成為唯讀副本；在 Brisbane 的畫面按「Delete Copy」，再按「Delete」
+- **THEN** 按了「Delete」之後提示立刻收起，不到 5 秒
+
+#### Scenario: 刪掉唯讀副本時它的支出的提示還在
+
+- **WHEN** 別支手機在 Brisbane 新增的 Lunch，這支手機把它移到垃圾桶；提示還在時 Brisbane 成為唯讀副本；在 Brisbane 的畫面按「Delete Copy」，再按「Delete」
+- **THEN** 按了「Delete」之後提示立刻收起，不到 5 秒
+
+#### Scenario: 刪掉的唯讀副本不是提示的那一筆的群組
+
+- **WHEN** Brisbane 是唯讀副本；把個人支出 Coffee run 移到垃圾桶，提示還在時，在 Brisbane 的畫面按「Delete Copy」，再按「Delete」
+- **THEN** 提示仍在，按「Undo」之後 Coffee run 回到支出清單
+
+#### Scenario: 刪掉的唯讀副本不是提示的那一筆的群組，那一筆是別的群組的
+
+- **WHEN** 把 Tokyo 的支出 Dinner 移到垃圾桶，或刪除 Tokyo 的還款；提示還在時 Brisbane 成為唯讀副本，在 Brisbane 的畫面按「Delete Copy」，再按「Delete」
+- **THEN** 提示仍在，按「Undo」之後 Dinner 或那筆還款回到 Tokyo
+
+#### Scenario: 同步開始時存著的還款照刪除紀錄刪掉
+
+- **WHEN** 共同帳本 Brisbane 存著一筆還款，本機資料裡它的紀錄卻是刪除紀錄，像這個 build 之前的 app 留下的（SYNC-440.1）；沒有網路時這支手機刪除這筆還款，刪除帶出的同步開始
+- **THEN** 提示出現過；那次同步一開始，存著的這筆還款就從本機資料刪掉，提示立刻收起，不到 5 秒
+
+#### Scenario: 刪除帶出的同步匯入的快照把它永久刪除
+
+- **WHEN** 加入 Brisbane 時匯入的快照裡有 Casey 還 Taylor 20.00 USD；之後別支手機把它移到垃圾桶再永久刪除，API 清掉了這支手機還沒拿到的事件，存著涵蓋到序號 5 的新快照；這支手機刪除這筆還款，刪除帶出的同步被告知需要快照（SYNC-136.2），匯入新快照
+- **THEN** 提示出現過；匯入之後這筆還款不在本機資料，提示立刻收起，不到 5 秒
+
+#### Scenario: 再加入時快照取代唯讀副本
+
+- **WHEN** 加入 Brisbane 時匯入的快照裡有 Lunch；沒有網路時這支手機把 Lunch 移到垃圾桶，提示還在時這支手機被移出，Brisbane 成為唯讀副本；這支手機再申請加入，被同意，快照裡 Lunch 不在垃圾桶
+- **THEN** 快照取代副本之後 Lunch 不在垃圾桶，提示立刻收起，不到 5 秒
 
 ### Requirement: LEDGER-61.1 修改封存群組的支出時擋下
 
@@ -4312,7 +4356,7 @@ The mobile app SHALL 讓 Undo 提示從那一筆存好時起顯示 Undo 時間�
 
 ### Requirement: LEDGER-75.5 按 Undo 時還原支出
 
-WHEN 使用者按 Undo 提示的「Undo」，the mobile app SHALL 不另外確認，就把這筆支出從垃圾桶還原，存好後收起提示，讓它的卡片照 LEDGER-31.5、LEDGER-64.5 和 GROUPS-61.7 回到支出清單和群組的畫面上依那個畫面的排序（LEDGER-121.1）該在的位置，再照 LEDGER-35.6 算進清單上方的總額和群組的金額（GROUPS-75.3），也不再出現在 Trash 或它的群組的 Deleted Expenses（LEDGER-77.4、LEDGER-241.2）。還原也算寫入這筆支出（LEDGER-120.1），所以排序是 Recently Edited 時它排到最上面。它的日期不在某個畫面的期間裡時，那個畫面的期間照 LEDGER-117.2 換成它的月份，所以還原之後列得出它的畫面上都有它的卡片；在搜尋中的畫面上，它符合搜尋的文字時才有（LEDGER-125.2）。提示顯示之後這筆支出的群組成了唯讀副本時，照 LEDGER-392.2。
+WHEN 使用者按 Undo 提示的「Undo」，the mobile app SHALL 不另外確認，就把這筆支出從垃圾桶還原，存好後收起提示，讓它的卡片照 LEDGER-31.5、LEDGER-64.5 和 GROUPS-61.7 回到支出清單和群組的畫面上依那個畫面的排序（LEDGER-121.1）該在的位置，再照 LEDGER-35.6 算進清單上方的總額和群組的金額（GROUPS-75.3），也不再出現在 Trash 或它的群組的 Deleted Expenses（LEDGER-77.4、LEDGER-241.2）。還原也算寫入這筆支出（LEDGER-120.1），所以排序是 Recently Edited 時它排到最上面。它的日期不在某個畫面的期間裡時，那個畫面的期間照 LEDGER-117.2 換成它的月份，所以還原之後列得出它的畫面上都有它的卡片；在搜尋中的畫面上，它符合搜尋的文字時才有（LEDGER-125.2）。提示顯示之後這筆支出的群組成了唯讀副本時，照 LEDGER-392.3。
 
 #### Scenario: 按 Undo
 
@@ -4598,9 +4642,9 @@ WHILE 垃圾桶裡有個人支出，the mobile app SHALL 在 Trash 的卡片上�
 - **WHEN** 垃圾桶裡只有 Brisbane 的 Dinner 時打開 Trash
 - **THEN** 只顯示「No deleted expenses.」，沒有「Empty Trash」按鈕
 
-### Requirement: LEDGER-82.1 垃圾桶的變更存不進去時提示
+### Requirement: LEDGER-82.2 垃圾桶的變更存不進去時提示
 
-IF 移到垃圾桶、Undo、Restore、Delete Permanently 或 Empty Trash 存不進本機資料，THEN the mobile app SHALL 跳出標題「Unable to Update Trash」、內容「Your change could not be saved. Please try again.」的提示框，畫面維持原樣，本機資料維持這個動作之前的樣子。
+IF 移到垃圾桶、Undo、Restore、Delete Permanently 或 Empty Trash 存不進本機資料，THEN the mobile app SHALL 跳出標題「Unable to Update Trash」、內容「Your change could not be saved. Please try again.」的提示框，畫面維持原樣，本機資料維持這個動作之前的樣子。只有一種 Undo 不跳出這個提示框：支出的群組在 Undo 提示顯示之後成了唯讀副本時，只跳出 LEDGER-392.3 的「Read-only Copy」，提示照它收起；副本是原因，再試一次也不會成功。
 
 #### Scenario: 移到垃圾桶
 
@@ -4616,6 +4660,11 @@ IF 移到垃圾桶、Undo、Restore、Delete Permanently 或 Empty Trash 存不�
 
 - **WHEN** 把 Coffee run 移到垃圾桶之後資料庫無法寫入，按「Undo」
 - **THEN** 跳出這個提示框，Undo 提示仍在，Coffee run 的卡片仍不在支出清單上
+
+#### Scenario: 群組成了唯讀副本之後的 Undo
+
+- **WHEN** 在共同帳本 Brisbane 的畫面把 Lunch 移到垃圾桶，Undo 提示還在時 Brisbane 成為唯讀副本，接著資料庫無法寫入；按「Undo」
+- **THEN** 只跳出「Read-only Copy」的提示框（LEDGER-392.3），沒有這個提示框；提示收起，Lunch 仍在垃圾桶裡
 
 #### Scenario: Restore 和 Delete Permanently
 
@@ -5761,9 +5810,9 @@ WHEN 使用者在還款的唯讀明細按「Restore」，the mobile app SHALL �
 - **WHEN** 刪除還款之後 Brisbane 成為唯讀副本；在 Brisbane 的 Deleted Expenses 點它的列
 - **THEN** 唯讀明細上「Restore」是停用的；這筆還款仍在垃圾桶裡
 
-### Requirement: LEDGER-382.1 還款的垃圾桶變更存不進去時提示
+### Requirement: LEDGER-382.2 還款的垃圾桶變更存不進去時提示
 
-IF 把還款移到垃圾桶、Undo 或 Restore 存不進本機資料，THEN the mobile app SHALL 跳出 LEDGER-82.1 的提示框，標題「Unable to Update Trash」、內容「Your change could not be saved. Please try again.」，畫面維持原樣，本機資料和群組的金額維持這個動作之前的樣子。
+IF 把還款移到垃圾桶、Undo 或 Restore 存不進本機資料，THEN the mobile app SHALL 跳出 LEDGER-82.2 的提示框，標題「Unable to Update Trash」、內容「Your change could not be saved. Please try again.」，畫面維持原樣，本機資料和群組的金額維持這個動作之前的樣子。只有一種 Undo 不跳出這個提示框：還款的群組在 Undo 提示顯示之後成了唯讀副本時，只跳出 LEDGER-391.3 的「Read-only Copy」，提示照它收起。
 
 #### Scenario: 刪除
 
@@ -5774,6 +5823,11 @@ IF 把還款移到垃圾桶、Undo 或 Restore 存不進本機資料，THEN the 
 
 - **WHEN** 刪除還款之後資料庫無法寫入，按「Undo」
 - **THEN** 跳出這個提示框，Undo 提示仍在，這筆還款仍不在 Brisbane 的畫面上
+
+#### Scenario: 群組成了唯讀副本之後的 Undo
+
+- **WHEN** 在共同帳本 Brisbane 刪除一筆還款，Undo 提示還在時 Brisbane 成為唯讀副本，接著資料庫無法寫入；按「Undo」
+- **THEN** 只跳出「Read-only Copy」的提示框（LEDGER-391.3），沒有這個提示框；提示收起，那筆還款仍在垃圾桶裡
 
 #### Scenario: Undo 存不進去之後再按
 
@@ -6003,14 +6057,19 @@ WHILE 還款的明細開著，the mobile app SHALL 讓它跟著存著的還款�
 - **WHEN** 那筆還款的 Edit Repayment 開著，套用永久刪除它的事件；把金額改成「60.00」，按 Save
 - **THEN** 跳出「Unable to Save Repayment」，表單仍開著，金額欄位仍是「60.00」；沒有寫出事件，本機資料沒有這筆還款
 
-### Requirement: LEDGER-391.2 群組成為唯讀副本之後，Undo 提示的 Undo 不還原還款
+### Requirement: LEDGER-391.3 群組成為唯讀副本之後，Undo 提示的 Undo 不還原還款
 
-IF 使用者按還款的 Undo 提示的「Undo」（LEDGER-378.1），而它的群組在提示顯示之後成了唯讀副本（sync 的 SYNC-302.1），THEN the mobile app SHALL 不還原這筆還款，不寫事件，收起提示，並跳出 LEDGER-376.1 的提示框：標題「Read-only Copy」、內容「This group is a read-only copy. Repayments can't be changed.」；這筆還款仍在垃圾桶裡，列在這個副本的 Deleted Expenses，它的唯讀明細上「Restore」停用（LEDGER-381.1）。提示框只跳出一次：提示收起之前「Undo」被按了兩次時，例如連點兩下，也只有一個提示框。
+IF 使用者按還款的 Undo 提示的「Undo」（LEDGER-378.1），而它的群組在提示顯示之後成了唯讀副本（sync 的 SYNC-302.1），THEN the mobile app SHALL 不還原這筆還款，不寫事件，收起提示，並跳出 LEDGER-376.1 的提示框：標題「Read-only Copy」、內容「This group is a read-only copy. Repayments can't be changed.」；這筆還款仍在垃圾桶裡，列在這個副本的 Deleted Expenses，它的唯讀明細上「Restore」停用（LEDGER-381.1）。本機資料這時無法寫入也一樣：只跳出這個提示框，不跳出 LEDGER-382.2 的「Unable to Update Trash」，提示照樣收起。提示框只跳出一次：提示收起之前「Undo」被按了兩次時，例如連點兩下，也只有一個提示框。
 
 #### Scenario: 刪除之後群組成了唯讀副本
 
 - **WHEN** 名字是「Taylor」，在共同帳本 Brisbane 刪除一筆還款，Undo 提示還在時 Brisbane 成為唯讀副本；按「Undo」
 - **THEN** 跳出「Read-only Copy」和「This group is a read-only copy. Repayments can't be changed.」，提示收起；那筆還款仍在垃圾桶裡，待上傳的事件和按之前一樣
+
+#### Scenario: 本機資料無法寫入
+
+- **WHEN** 同上，Brisbane 成為唯讀副本之後資料庫無法寫入；按「Undo」
+- **THEN** 只跳出「Read-only Copy」的提示框，沒有「Unable to Update Trash」；提示收起，那筆還款仍在垃圾桶裡
 
 #### Scenario: 連按兩次 Undo
 
@@ -6027,14 +6086,19 @@ IF 使用者按還款的 Undo 提示的「Undo」（LEDGER-378.1），而它的�
 - **WHEN** 同上，第一次按已經做完，跳出了「Read-only Copy」的提示框，提示還在畫面上；這時「Undo」又被按了一次
 - **THEN** 只有那一個「Read-only Copy」的提示框，提示收起；那筆還款仍在垃圾桶裡
 
-### Requirement: LEDGER-392.2 群組成為唯讀副本之後，Undo 提示的 Undo 不還原支出
+### Requirement: LEDGER-392.3 群組成為唯讀副本之後，Undo 提示的 Undo 不還原支出
 
-IF 使用者按支出的 Undo 提示的「Undo」（LEDGER-75.5），而這筆支出的群組在提示顯示之後成了唯讀副本（sync 的 SYNC-302.1），THEN the mobile app SHALL 不還原這筆支出，不寫事件，收起提示，並跳出 LEDGER-221.1 的提示框：標題「Read-only Copy」、內容「This group is a read-only copy. Its expenses can't be changed.」；這筆支出仍在垃圾桶裡，列在這個副本的 Deleted Expenses，它的唯讀明細上「Restore」停用（LEDGER-222.2），和還款的一樣（LEDGER-391.2）。在支出清單或在群組的畫面把它移到垃圾桶的都一樣。提示框只跳出一次：提示收起之前「Undo」被按了兩次時，例如連點兩下，也只有一個提示框。個人支出和別的群組的支出的 Undo 不受影響。
+IF 使用者按支出的 Undo 提示的「Undo」（LEDGER-75.5），而這筆支出的群組在提示顯示之後成了唯讀副本（sync 的 SYNC-302.1），THEN the mobile app SHALL 不還原這筆支出，不寫事件，收起提示，並跳出 LEDGER-221.1 的提示框：標題「Read-only Copy」、內容「This group is a read-only copy. Its expenses can't be changed.」；這筆支出仍在垃圾桶裡，列在這個副本的 Deleted Expenses，它的唯讀明細上「Restore」停用（LEDGER-222.2），和還款的一樣（LEDGER-391.3）。在支出清單或在群組的畫面把它移到垃圾桶的都一樣。本機資料這時無法寫入也一樣：只跳出這個提示框，不跳出 LEDGER-82.2 的「Unable to Update Trash」，提示照樣收起。提示框只跳出一次：提示收起之前「Undo」被按了兩次時，例如連點兩下，也只有一個提示框。個人支出和別的群組的支出的 Undo 不受影響。
 
 #### Scenario: 刪除之後群組成了唯讀副本
 
 - **WHEN** 名字是「Taylor」，在共同帳本 Brisbane 的畫面把 Lunch 移到垃圾桶，Undo 提示還在時 Brisbane 成為唯讀副本；按「Undo」
 - **THEN** 跳出「Read-only Copy」和「This group is a read-only copy. Its expenses can't be changed.」，提示收起；Lunch 仍在垃圾桶裡，列在 Brisbane 的 Deleted Expenses，待上傳的事件和按之前一樣
+
+#### Scenario: 本機資料無法寫入
+
+- **WHEN** 同上，Brisbane 成為唯讀副本之後資料庫無法寫入；按「Undo」
+- **THEN** 只跳出「Read-only Copy」的提示框，沒有「Unable to Update Trash」；提示收起，Lunch 仍在垃圾桶裡
 
 #### Scenario: 在支出清單刪除的
 
@@ -6183,7 +6247,7 @@ WHEN 使用者在 New Expense 或 Edit Expense 已捲到 Paid by 與 Split betwe
 
 ### Requirement: LEDGER-87.7 (manual) 清單和 New Category 關閉後保留支出表單的位置與高度
 
-WHERE iOS，WHEN 從 New Expense 或 Edit Expense 打開的分類清單、Select Group、Who Paid?、Split Between、Split 清單、Left Over 清單、Shared Between、Who Shares It? 或 New Category 關閉，或使用者按了「Add Item」或「Remove item」，the mobile app SHALL 保留原支出表單的展開高度與捲動位置，除了內容變長、變短（付款人的金額欄位、百分比欄位、分攤的金額欄位、品項和「Add Item」、Left over 那一列和它下面的「Between」或 Left over 的百分比欄位，或 RESULT 區塊出現或消失也算，LEDGER-249.1、283.2、291.1 到 295.1、300.1 到 303.1、286.3）或鍵盤改變可用空間時只作維持有效位置所需的調整，且不能讓原本可見的 Paid by 因返回而移出可操作範圍；原本可見的 Split between 也一樣，只有付款人的金額欄位出現或消失時例外：它在這些欄位下面，跟著欄位的高度往下或往上移，往下時可以移出可見的範圍。LEDGER-400.1 讓表單往下移的選擇例外，照那一條。
+WHERE iOS，WHEN 從 New Expense 或 Edit Expense 打開的分類清單、Select Group、Who Paid?、Split Between、Split 清單、Left Over 清單、Shared Between、Who Shares It? 或 New Category 關閉，或使用者按了「Add Item」或「Remove item」，the mobile app SHALL 保留原支出表單的展開高度與捲動位置，除了內容變長、變短（付款人的金額欄位、百分比欄位、分攤的金額欄位、品項和「Add Item」、Left over 那一列和它下面的「Between」或 Left over 的百分比欄位，或 RESULT 區塊出現或消失也算，LEDGER-249.1、283.2、291.1 到 295.1、300.1 到 303.1、286.3）或鍵盤改變可用空間時只作維持有效位置所需的調整，且不能讓原本可見的 Paid by 因返回而移出可操作範圍；原本可見的 Split between 也一樣，只有付款人的金額欄位出現或消失時例外：它在這些欄位下面，跟著欄位的高度往下或往上移，往下時可以移出可見的範圍。LEDGER-400.2 讓表單往下移的選擇例外，照那一條。
 
 #### Scenario: 展開與捲動後改選付款人
 
@@ -6203,7 +6267,7 @@ WHERE iOS，WHEN 從 New Expense 或 Edit Expense 打開的分類清單、Select
 #### Scenario: 多一位付款人
 
 - **WHEN** 鍵盤收起，把 New Expense 展開並捲到 Paid by 和 Split between，Paid by 在看得見的範圍的上半部，下面放得下兩個付款人的金額欄位，記下 sheet 頂緣與 Paid by 的位置，打開 Who Paid? 選 Casey，再關閉清單
-- **THEN** sheet 頂緣和 Paid by 的位置維持原樣，Paid by 下面多了兩個付款人的金額欄位，都看得見，Split between 往下移；表單沒有跳到頂端（多出來的一段已經整個看得見，LEDGER-400.1）
+- **THEN** sheet 頂緣和 Paid by 的位置維持原樣，Paid by 下面多了兩個付款人的金額欄位，都看得見，Split between 往下移；表單沒有跳到頂端（多出來的一段已經整個看得見，LEDGER-400.2）
 
 #### Scenario: 正在輸入的付款人欄位被拿掉
 
@@ -6235,9 +6299,9 @@ WHERE iOS，WHEN 從 New Expense 或 Edit Expense 打開的分類清單、Select
 - **WHEN** 「Item 2 name」正在輸入且鍵盤開著，按「Remove item 2」
 - **THEN** 鍵盤收起，沒有欄位在輸入，表單不跳到頂端
 
-### Requirement: LEDGER-400.1 (manual) 選了群組、多了付款人或換了分法之後，表單往下移，露出下面多出來的列和欄位
+### Requirement: LEDGER-400.2 (manual) 選了群組、多了付款人或換了分法之後，表單往下移，露出下面多出來的列和欄位
 
-WHEN 使用者在 New Expense 或 Edit Expense 的清單做了一個讓表單在那個清單的那一列下面多出列或欄位的選擇，the mobile app SHALL 在清單關閉之後讓表單往下移，把多出來的一段移進看得見的範圍。這些選擇、各自的那一列和多出來的一段是：表單還沒有群組時在 Select Group 選了群組，那一列是「Group」，多出來的是它下面的「Paid by」、「Split between」和「Split」三列（LEDGER-47.5）；關閉 Who Paid? 時付款人的金額欄位（LEDGER-249.1）比打開時多，也就是付款人從一位以下變成兩位以上，或本來就有兩位以上、關閉時比打開時多，那一列是「Paid by」，多出來的是它下面、「Split between」上面的所有欄位和句子；在 Split 清單把分法換成 By percentage、By amount 或 By item，那一列是「Split」，多出來的是它下面、RESULT 區塊（LEDGER-286.3）上面的所有欄位、按鈕和句子，也就是百分比欄位（LEDGER-283.2），或分攤的金額欄位（LEDGER-291.1），或品項和「Add Item」（LEDGER-300.1），以及 By amount 和 By item 的 Left over 那一列和它下面的「Between」或 Left over 的百分比欄位（LEDGER-293.2 到 LEDGER-296.2）；在 Left Over 清單換成 In proportion 以外的分法，那一列是 Left over 那一列，多出來的是它下面的「Between」或 Left over 的百分比欄位。iOS 上 sheet 還沒到整個可用高度時，先照 SHELL-66.2 跟著內容長高；長到整個可用高度還放不下，或在 Android 上，表單往上捲。表單往上捲時，捲到多出來的一段的最下面剛好在看得見的範圍的最下面，不多捲；但那一列一定留在看得見的範圍裡，最多捲到它在標題列下面、看得見的範圍的最上面，多出來的一段比這樣還高時，下面放不下的部分由使用者自己捲。多出來的一段已經整個看得見時，表單不動。看得見的範圍不含鍵盤：鍵盤開著時是鍵盤上方的部分。iOS 上清單關閉後正在輸入的欄位還在表單上時，游標和鍵盤留著（LEDGER-100.3），表單照樣往下移，那個欄位因此捲出看得見的範圍也一樣；正在輸入的欄位在清單關閉時已經不在表單上（在 Who Paid? 拿掉了那位付款人，或換了分法）時，鍵盤收起（LEDGER-100.3、LEDGER-297.1），照鍵盤收起之後的範圍移；Android 上清單關閉後鍵盤收著時，照鍵盤收著的範圍移。在 Select Group 選了已經選著的群組或換到另一個群組（三列已經在表單上，換群組只會讓它們下面的欄位變少，LEDGER-50.5）、關閉 Who Paid? 時付款人的金額欄位沒有比打開時多（拿掉付款人、選了又拿掉，或付款人從沒有變成一位）、在 Split 清單換成 Equally、在 Left Over 清單換成 In proportion（Left over 那一列下面沒有多出來的欄位）、在 Split 清單或 Left Over 清單選了已經選著的分法、關閉清單沒有選，以及 Split Between、Shared Between、Who Shares It?、「Add Item」和「Remove item」，都照 LEDGER-87.7，不照這一條；打開「Split with others」只多出「Group」那一列，也不照這一條；Android 上在跟著打開的 Select Group（LEDGER-46.2）選了群組，是上面的第一種選擇，照這一條。這一條是看得見的範圍在實際的螢幕上的位置，所以手動檢查。
+WHEN 使用者在 New Expense 或 Edit Expense 的清單做了一個讓表單在那個清單的那一列下面多出列或欄位的選擇，the mobile app SHALL 在清單關閉之後讓表單往下移，把多出來的一段移進看得見的範圍。這些選擇、各自的那一列和多出來的一段是：表單還沒有群組時在 Select Group 選了群組，那一列是「Group」，多出來的是它下面的「Paid by」、「Split between」和「Split」三列（LEDGER-47.5）；關閉 Who Paid? 時付款人的金額欄位（LEDGER-249.1）比打開時多，也就是付款人從一位以下變成兩位以上，或本來就有兩位以上、關閉時比打開時多，那一列是「Paid by」，多出來的是它下面、「Split between」上面的所有欄位和句子；在 Split 清單把分法換成 By percentage、By amount 或 By item，那一列是「Split」，多出來的是它下面、RESULT 區塊（LEDGER-286.3）上面的所有欄位、按鈕和句子，也就是百分比欄位（LEDGER-283.2），或分攤的金額欄位（LEDGER-291.1），或品項和「Add Item」（LEDGER-300.1），以及 By amount 和 By item 的 Left over 那一列和它下面的「Between」或 Left over 的百分比欄位（LEDGER-293.2 到 LEDGER-296.2）；在 Left Over 清單換成 In proportion 以外的分法，那一列是 Left over 那一列，多出來的是它下面的「Between」或 Left over 的百分比欄位。iOS 上 sheet 還沒到整個可用高度時，先照 SHELL-66.2 跟著內容長高；長到整個可用高度還放不下，或在 Android 上，表單往上捲。表單往上捲時，捲到多出來的一段的最下面剛好在看得見的範圍的最下面，不多捲；但那一列一定留在看得見的範圍裡，最多捲到它在標題列下面、看得見的範圍的最上面，多出來的一段比這樣還高時，下面放不下的部分由使用者自己捲。多出來的一段已經整個看得見時，表單不動。清單關閉之後、表單還沒開始移之前，使用者自己拖動了表單時，表單這一次不自己移：它跟著手指，停在使用者拖到的地方，多出來的一段還看不見的部分由使用者自己捲。看得見的範圍不含鍵盤：鍵盤開著時是鍵盤上方的部分。iOS 上清單關閉後正在輸入的欄位還在表單上時，游標和鍵盤留著（LEDGER-100.3），表單照樣往下移，那個欄位因此捲出看得見的範圍也一樣；正在輸入的欄位在清單關閉時已經不在表單上（在 Who Paid? 拿掉了那位付款人，或換了分法）時，鍵盤收起（LEDGER-100.3、LEDGER-297.1），照鍵盤收起之後的範圍移；Android 上清單關閉後鍵盤收著時，照鍵盤收著的範圍移。在 Select Group 選了已經選著的群組或換到另一個群組（三列已經在表單上，換群組只會讓它們下面的欄位變少，LEDGER-50.5）、關閉 Who Paid? 時付款人的金額欄位沒有比打開時多（拿掉付款人、選了又拿掉，或付款人從沒有變成一位）、在 Split 清單換成 Equally、在 Left Over 清單換成 In proportion（Left over 那一列下面沒有多出來的欄位）、在 Split 清單或 Left Over 清單選了已經選著的分法、關閉清單沒有選，以及 Split Between、Shared Between、Who Shares It?、「Add Item」和「Remove item」，都照 LEDGER-87.7，不照這一條；打開「Split with others」只多出「Group」那一列，也不照這一條；Android 上在跟著打開的 Select Group（LEDGER-46.2）選了群組，是上面的第一種選擇，照這一條。這一條是看得見的範圍在實際的螢幕上的位置，所以手動檢查。
 
 #### Scenario: 選了 By percentage
 
@@ -6248,6 +6312,11 @@ WHEN 使用者在 New Expense 或 Edit Expense 的清單做了一個讓表單在
 
 - **WHEN** 同樣的表單，「Split」那一列在看得見的範圍的上半部，下面放得下三個百分比欄位，在 Split 清單選 By percentage
 - **THEN** 表單不動，三個百分比欄位都看得見
+
+#### Scenario: 表單還沒移，使用者先拖動了
+
+- **WHEN** 同「選了 By percentage」的表單，在 Split 清單選 By percentage，清單一關閉、表單還沒往上捲，就用手指把表單往下拖一小段再放開
+- **THEN** 表單只跟著手指動，放開之後停在那裡，不自己往上捲；「Blake percentage」還看不見時，往上捲就看得到
 
 #### Scenario: sheet 還能長高
 
@@ -9153,7 +9222,7 @@ WHEN 使用者在可能重複的支出的明細按「Not a Duplicate」，the mo
 
 ### Requirement: LEDGER-160.1 按 Delete This Expense 把這筆支出移到垃圾桶
 
-WHEN 使用者在可能重複的支出的明細按「Delete This Expense」，the mobile app SHALL 做和在這個明細的 Expense actions 選「Delete」一樣的事（LEDGER-72.2），只對這個明細的這筆支出：不另外確認，把它移到垃圾桶（LEDGER-71.3），存好後返回推入這個明細的畫面，顯示 Undo 提示（LEDGER-73.3）；它的對象和別的支出都不動。存好之前再按一次，或在 Expense actions 選「Delete」，都只移一次、只返回一次；存好之前按「Not a Duplicate」不記下任何東西（SYNC-203.1）。存不進本機資料時，跳出 LEDGER-82.1 的提示框，明細仍開著，區塊仍在，這筆支出不在垃圾桶裡，本機資料和按之前一樣。按 Undo 還原之後，它又是可能重複的支出。WHILE 支出的群組已封存，the mobile app SHALL 停用「Delete This Expense」（LEDGER-67.2）。
+WHEN 使用者在可能重複的支出的明細按「Delete This Expense」，the mobile app SHALL 做和在這個明細的 Expense actions 選「Delete」一樣的事（LEDGER-72.2），只對這個明細的這筆支出：不另外確認，把它移到垃圾桶（LEDGER-71.3），存好後返回推入這個明細的畫面，顯示 Undo 提示（LEDGER-73.3）；它的對象和別的支出都不動。存好之前再按一次，或在 Expense actions 選「Delete」，都只移一次、只返回一次；存好之前按「Not a Duplicate」不記下任何東西（SYNC-203.1）。存不進本機資料時，跳出 LEDGER-82.2 的提示框，明細仍開著，區塊仍在，這筆支出不在垃圾桶裡，本機資料和按之前一樣。按 Undo 還原之後，它又是可能重複的支出。WHILE 支出的群組已封存，the mobile app SHALL 停用「Delete This Expense」（LEDGER-67.2）。
 
 #### Scenario: 按下
 

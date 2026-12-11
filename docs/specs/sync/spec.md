@@ -20,7 +20,7 @@
 
 還款在手機 app 這一邊（SYNC-389.3、SYNC-420.1 到 SYNC-428.1）：這個群組的還款，或說它存著的還款，是 ledger 存著的還款（LEDGER-344.1）；還款的紀錄的付款的人是它還的人，收款的人是它收的人，共同帳本存著的還款是合併的結果（SYNC-389.3）。這支手機對一筆還款自己的金額修改，是它自己最後一次寫下這筆還款金額那一組的事件的時間戳記和那一組的內容（SYNC-424.1），只留在這支手機。被蓋掉過的還款和需要確認的還款照支出的說法（下面「金額的標記」）：需要確認的還款，是被蓋掉過、不在垃圾桶裡，而且存著的金額那一組和自己的金額修改記著的那一組不同的還款；現在的那一組是它存著的金額、幣別、還的人和收的人，你的那一組是自己的金額修改記著的那一組；兩組相同，是金額、幣別、付款的人和收款的人都相同（SYNC-384.1）。只記在這支手機上的還款，是共同帳本存著、本機資料卻沒有它的紀錄的還款；紀錄還缺單位的還款，是共同帳本存著、本機資料替它記著的單位卻不到三個、也沒有它的刪除紀錄的還款，只記在這支手機上的還款也算（SYNC-427.2）。套用之後照新的資料顯示的畫面，不包括已經開著的 New Repayment 和 Edit Repayment（ledger 的 LEDGER-390.1）。這些情境除非另外說明都有 Dinner；「Taylor 的還款」是這支手機接著在 Brisbane 的 New Repayment 記下的：From 是 You，To 是 Casey，金額「50.00」，日期 `2026-10-30`，也就是 5000 USD、付款的人 Taylor、收款的人 Casey，它的第一個事件是 `T+60000/1/phone-a`；「把還款改成 60.00」是在 Taylor 的還款的 Edit Repayment 把金額改成「60.00」後按 Save，寫出 `T+60000/2/phone-a` 的事件；「別支手機的 90.00」是 `phone-b` 把 Taylor 的還款的金額那一組改成 9000 USD、付款的人 Taylor、收款的人 Casey 的事件，除非另外說明，時間戳記是 `T+120000/0/phone-b`，根據的版本是 `T+60000/1/phone-a`，所以寫它的手機沒看過那次 60.00。只有 Dinner 時，Brisbane 的畫面上你的淨額是「You owe: $33.34」；再有 Taylor 的還款或別支手機的還款時是「You're owed: $16.66」。
 
-手機 app 這一邊，共同帳本是在這支手機上已經變成共同帳本的群組（SYNC-20.1），它的紀錄是這個群組、它的成員和前成員、它的分類、它的支出、它的邀請（sharing）、它的「不是重複」紀錄（SYNC-203.1）、它的名冊和它的還款（SYNC-389.3、SYNC-420.1），封存的分類、垃圾桶裡的支出和垃圾桶裡的還款也算；邀請的事件由建立和撤回邀請的時候寫下（SHARING-97.1、SHARING-102.1），套用見 SYNC-81.1；名冊是這個共同帳本的名冊紀錄，每支加入過的手機一筆（SYNC-250.2），由成員同意加入申請的時候寫下（SHARING-196.2），手機離開時改成不代表任何人（SHARING-271.1），它和這支手機是誰一起決定每位成員存著的使用者 ID（SYNC-251.2）：有手機的成員，是存著使用者 ID 的成員，也就是你在這個共同帳本裡的成員，和名冊裡有別支手機的紀錄代表、而那筆紀錄的使用者 ID 不是你的使用者 ID 的成員；別支手機代表的成員，是名冊裡有別支手機的紀錄代表的成員，不看那筆紀錄的使用者 ID，移除和「是否被移出群組」的例外看的是這一種（SYNC-36.4、SHARING-270.1）；個人支出、個人分類和還不是共同帳本的群組都不是共同帳本的紀錄。群組什麼時候變成共同帳本（邀請）不在這裡。這支手機的裝置 ID 是群組變成共同帳本時交給手機 app 的裝置 ID。手機還沒有從伺服器得知時間差之前，校正後的時間就是手機的時鐘。本機資料替共同帳本的每筆紀錄記著每個單位的值和時間戳記、它的刪除紀錄，以及手機看過的最新時間戳記；支出、還款、分類、群組和成員的資料（ledger、categories、groups）存的是合併的結果。紀錄建立的時間戳記，是它合併過的事件裡最早的時間戳記；群組變成共同帳本時就有的紀錄，是那時給它的時間戳記。待上傳的事件是這支手機寫下、還沒上傳的事件，每個有自己的事件 ID 和所屬的共同帳本，依寫下的先後排列。收到的事件是 API 轉來、已經解密的事件，帶著它的事件 ID、上傳它的裝置 ID、收到時間和內容；套用是把一次交來的收到的事件判定、合併並存下（SYNC-28.3）。套用之後照新的資料顯示的畫面，不包括已經開著的支出表單（New Expense 和 Edit Expense）：表單裡填的內容，和它列出的群組、成員和分類，都不因套用而改變。事件的大小是它的內容寫成 JSON（JavaScript 的 `JSON.stringify`，沒有多餘的空白）、以 UTF-8 編碼後的 bytes 數，加上加密多出來的 41 bytes（ADR-0015、ADR-0021）。
+手機 app 這一邊，共同帳本是在這支手機上已經變成共同帳本的群組（SYNC-20.1），它的紀錄是這個群組、它的成員和前成員、它的分類、它的支出、它的邀請（sharing）、它的「不是重複」紀錄（SYNC-203.1）、它的名冊和它的還款（SYNC-389.3、SYNC-420.1），封存的分類、垃圾桶裡的支出和垃圾桶裡的還款也算；邀請的事件由建立和撤回邀請的時候寫下（SHARING-97.1、SHARING-102.1），套用見 SYNC-81.1；名冊是這個共同帳本的名冊紀錄，每支加入過的手機一筆（SYNC-250.2），由成員同意加入申請的時候寫下（SHARING-196.2），手機離開時改成不代表任何人（SHARING-271.1），它和這支手機是誰一起決定每位成員存著的使用者 ID（SYNC-251.2）：有手機的成員，是存著使用者 ID 的成員，也就是你在這個共同帳本裡的成員，和名冊裡有別支手機的紀錄代表、而那筆紀錄的使用者 ID 不是你的使用者 ID 的成員；別支手機代表的成員，是名冊裡有別支手機的紀錄代表的成員，不看那筆紀錄的使用者 ID，移除和「是否被移出群組」的例外看的是這一種（SYNC-36.4、SHARING-270.2）；個人支出、個人分類和還不是共同帳本的群組都不是共同帳本的紀錄。群組什麼時候變成共同帳本（邀請）不在這裡。這支手機的裝置 ID 是群組變成共同帳本時交給手機 app 的裝置 ID。手機還沒有從伺服器得知時間差之前，校正後的時間就是手機的時鐘。本機資料替共同帳本的每筆紀錄記著每個單位的值和時間戳記、它的刪除紀錄，以及手機看過的最新時間戳記；支出、還款、分類、群組和成員的資料（ledger、categories、groups）存的是合併的結果。紀錄建立的時間戳記，是它合併過的事件裡最早的時間戳記；群組變成共同帳本時就有的紀錄，是那時給它的時間戳記。待上傳的事件是這支手機寫下、還沒上傳的事件，每個有自己的事件 ID 和所屬的共同帳本，依寫下的先後排列。收到的事件是 API 轉來、已經解密的事件，帶著它的事件 ID、上傳它的裝置 ID、收到時間和內容；套用是把一次交來的收到的事件判定、合併並存下（SYNC-28.3）。套用之後照新的資料顯示的畫面，不包括已經開著的支出表單（New Expense 和 Edit Expense）：表單裡填的內容，和它列出的群組、成員和分類，都不因套用而改變。事件的大小是它的內容寫成 JSON（JavaScript 的 `JSON.stringify`，沒有多餘的空白）、以 UTF-8 編碼後的 bytes 數，加上加密多出來的 41 bytes（ADR-0015、ADR-0021）。
 
 手機 app 的情境裡，這支手機的裝置 ID 是 `phone-a`，別支手機是 `phone-b`；名字是 Taylor，Brisbane 是 Taylor 建立、依序加入 Casey 和 Blake 的群組，Tokyo 是另一個群組，各有九個預設分類（CATEGORIES-2.1）。T 是 `2026-10-30T04:00:00Z` 的毫秒數：除非另外說明，Brisbane 在校正後的時間 T 變成共同帳本，Tokyo 不是共同帳本，之後的變更都發生在校正後的時間 T+60000，所以這支手機寫的事件，時間戳記依序是 `T+60000/0/phone-a`、`T+60000/1/phone-a`，依此類推。這些情境裡的 Dinner 是在 Brisbane 用 New Expense 新增的那一筆（LEDGER-54.3）：10001 USD、`2026-10-30`、Food & Dining、沒有備註，Casey 付款，分攤依序是 Blake 3334、Taylor 3334、Casey 3333。Lunch 是 `phone-b` 新增的支出：3000 USD、`2026-10-30`、Food & Dining、沒有備註，Casey 付款，分攤依序是 Taylor 1500、Casey 1500，不在垃圾桶裡。別支手機的事件，收到時間都是它的時間戳記的毫秒，上傳的裝置 ID 都是它的時間戳記的裝置 ID，除非另外說明。
 
@@ -1336,7 +1336,7 @@ WHEN 使用者在共同帳本做了要寫成事件的變更（SYNC-22.3 到 SYNC
 #### Scenario: 移到垃圾桶到一半失敗
 
 - **WHEN** 把 Dinner 移到垃圾桶時，不論哪一筆寫入失敗
-- **THEN** 跳出「Unable to Update Trash」的提示框（LEDGER-82.1），本機資料和之前一樣；恢復後再做一次，Dinner 移到垃圾桶，寫出一個事件
+- **THEN** 跳出「Unable to Update Trash」的提示框（LEDGER-82.2），本機資料和之前一樣；恢復後再做一次，Dinner 移到垃圾桶，寫出一個事件
 
 #### Scenario: 加成員到一半失敗
 
@@ -1631,6 +1631,11 @@ IF 一次變更要寫的事件裡，有一個的大小超過 65,536 bytes，THEN
 
 - **WHEN** 在 Brisbane 的 New Expense 填好 Dinner，把分法選成 By item，加一個金額是「30」、名稱是 70,000 個「a」的品項，按 Add
 - **THEN** 跳出「Unable to Save Expense」和「This expense is too large to sync. Shorten the item names, title or note, or remove some items, and try again.」，表單仍開著，品項還在；沒有存下支出，也沒有事件。把品項的名稱改成「Wine」再按 Add，表單關閉，寫出一個事件
+
+#### Scenario: 沒存下之後再存一次
+
+- **WHEN** Brisbane 的 Dinner 的分法是 By item，品項是「Pizza」40.01 和「Drinks」60.00，是別支手機的事件帶來的，或是這支手機自己存的；在它的 Edit Expense 把金額改成「110.01」、第一個品項的名稱改成「Pasta」、備註改成 70,000 個「a」，按 Save；跳出提示框之後把金額改回「100.01」、清掉備註，再按 Save
+- **THEN** 第一次沒有存下，沒有事件，紀錄裡 Dinner 的品項仍是「Pizza」和「Drinks」；第二次存下，寫出一個事件，它的金額那一組帶著「Pasta」和「Drinks」，Dinner 的 Edit Expense 和明細都是「Pasta」。這支手機沒有替它留著還沒送出的分法（SYNC-437.1）：之後的同步不替它寫事件，別支手機同步之後也是「Pasta」
 
 #### Scenario: 有品項的支出，備註很長
 
@@ -3243,6 +3248,11 @@ IF 要寫的事件的大小超過 65,536 bytes（SYNC-27.2），THEN the mobile 
 - **WHEN** 有只存在這支手機上的每人金額，而紀錄裡 Dinner 的金額那一組帶著 `phone-b` 寫的 Dinner 的品項，時間戳記 `T+120000/0/phone-b`；手機 app 同步
 - **THEN** 寫出的事件的金額那一組帶著那個 By amount 的分法，根據的版本是 `T+120000/0/phone-b`
 
+#### Scenario: 存著的分法和金額那一組帶著的是同一種，數字不同
+
+- **WHEN** 紀錄裡 Lunch 的金額那一組是 `phone-b` 寫的 3000 USD、分攤依序是 Taylor 1500、Casey 1500，帶著 By percentage、Taylor 50、Casey 50 的分法，而這支手機替 Lunch 存著 By percentage、Taylor 70、Casey 30（被改過的匯出檔可以留下這樣的狀態）；同步之前打開 Lunch 的 Edit Expense 和明細，再同步
+- **THEN** 兩種寫出來不同，是還沒送出的分法：Edit Expense 是「Split, By percentage」，欄位是「70」和「30」，明細的 HOW IT WAS SPLIT 是「By percentage」、「70%」和「30%」；同步寫出一個事件，金額那一組的分攤仍是 1500 和 1500，帶著百分比 70 和 30 的分法，根據的版本是紀錄裡這一組原本的時間戳記，之後的同步不再寫，別支手機收到之後也是「70」和「30」。存著的和帶著的都是 By amount 而每人的金額不同，都是 By amount 而只有 Left over 的分法不同（每人的金額沒有用完金額，存著 In proportion，帶著 Shared equally），或都是 By item 而只有一個品項的名稱不同（存著「Pasta」，帶著「Pizza」）或只有一個品項給的人不同（存著給 Blake，帶著給每一位）時也一樣
+
 #### Scenario: 存著 Equally，金額那一組卻帶著分法
 
 - **WHEN** 這支手機替平分的 Dinner 存著 Equally，而紀錄裡它的金額那一組帶著 Dinner 的品項；同步之前打開 Dinner 的 Edit Expense，再同步
@@ -3257,6 +3267,11 @@ IF 要寫的事件的大小超過 65,536 bytes（SYNC-27.2），THEN the mobile 
 
 - **WHEN** 有只存在這支手機上的每人金額；這次同步的下載帶來 `phone-b` 只把 Dinner 的標題改成「Supper」的事件
 - **THEN** 仍替 Dinner 寫事件，帶著那個 By amount 的分法
+
+#### Scenario: 快照帶來的金額改過又改回原來的值
+
+- **WHEN** 有只存在這支手機上的每人金額；`phone-b` 把 Dinner 的金額改成 90.00，再改回 100.01，這支手機沒有下載這兩個事件，而是匯入 `phone-b` 之後上傳的快照（SYNC-127.3），再同步
+- **THEN** 金額那一組的時間戳記是 `phone-b` 第二次改的，值和原本一樣，所以存著的分法留著（LEDGER-288.3）：Dinner 的 Edit Expense 仍是「Split, By amount」，欄位是原本的每人金額；同步替 Dinner 寫一個事件，帶著那個 By amount 的分法，根據的版本是 `phone-b` 第二次改的時間戳記；`phone-b` 收到之後 Dinner 也是 By amount，沒有要檢視的支出
 
 #### Scenario: 太大的事件
 
@@ -3413,7 +3428,7 @@ WHEN 使用者在 Edit Repayment 存下共同帳本還款的修改（LEDGER-374.
 
 ### Requirement: SYNC-423.1 刪除和還原還款寫成「在不在垃圾桶裡」的修改
 
-WHEN 使用者把共同帳本的還款移到垃圾桶（LEDGER-377.1），或按 Undo 提示的 Undo 或唯讀明細的 Restore 把它從垃圾桶還原（LEDGER-378.1、LEDGER-381.1），the mobile app SHALL 照 SYNC-21.1 寫一個只改「在不在垃圾桶裡」的事件，帶著根據的版本，也就是這個單位這時的時間戳記：移到垃圾桶是「是」，還原是「否」。事件存不進去時，還款也不變，照 LEDGER-382.1 提示。紀錄還缺單位的還款（SYNC-427.2）也照這一條：紀錄還沒有「在不在垃圾桶裡」這個單位時，事件沒有根據的版本；事件不帶其他單位，也不替它們取時間戳記，本機資料只記下這一個單位的值和時間戳記，紀錄還缺的其他單位到同步下載做完之後才寫，存著的還款照樣移到垃圾桶或還原（SYNC-389.3）。手機 app 不寫永久刪除還款的事件（ADR-0058）。還不是共同帳本的群組的還款刪除和還原時不寫事件。
+WHEN 使用者把共同帳本的還款移到垃圾桶（LEDGER-377.1），或按 Undo 提示的 Undo 或唯讀明細的 Restore 把它從垃圾桶還原（LEDGER-378.1、LEDGER-381.1），the mobile app SHALL 照 SYNC-21.1 寫一個只改「在不在垃圾桶裡」的事件，帶著根據的版本，也就是這個單位這時的時間戳記：移到垃圾桶是「是」，還原是「否」。事件存不進去時，還款也不變，照 LEDGER-382.2 提示。紀錄還缺單位的還款（SYNC-427.2）也照這一條：紀錄還沒有「在不在垃圾桶裡」這個單位時，事件沒有根據的版本；事件不帶其他單位，也不替它們取時間戳記，本機資料只記下這一個單位的值和時間戳記，紀錄還缺的其他單位到同步下載做完之後才寫，存著的還款照樣移到垃圾桶或還原（SYNC-389.3）。手機 app 不寫永久刪除還款的事件（ADR-0058）。還不是共同帳本的群組的還款刪除和還原時不寫事件。
 
 #### Scenario: 刪除
 
@@ -7817,7 +7832,7 @@ WHILE 群組是唯讀副本，the mobile app SHALL 不替它送任何請求—�
 
 ### Requirement: SYNC-460.1 唯讀副本的群組名稱、成員和分類，存檔的那一刻擋下
 
-IF 使用者要改一個群組的名稱、成員或分類，而存檔的那一刻這個群組已經是唯讀副本（SYNC-302.1），不論原因是不是成員、退出還是授權失效（SYNC-300.1、SYNC-301.1，sharing 的 SHARING-276.2）——例如表單是它成為唯讀副本之前打開的，或它剛成為唯讀副本、畫面還沒照新的資料重畫——THEN the mobile app SHALL 不存：這個群組的名稱、成員、前成員、分類和支出的分類都和之前一樣，不寫事件，待上傳的事件和之前一樣；並跳出標題「Read-only Copy」的提示框，內容依要改的是什麼：名稱是「This group is a read-only copy. Its name can't be changed.」，成員是「This group is a read-only copy. Its members can't be changed.」，分類是「This group is a read-only copy. Its categories can't be changed.」，和存它的支出和還款時的提示框是同一種（ledger 的 LEDGER-221.1、LEDGER-376.1）。要改名稱，是在 Rename Group 存檔；要改成員，是在 Rename Member 存檔、在 Members 的名稱欄位按 Return 新增成員（groups 的 GROUPS-29.2；在「Add Back」的提示框按「Add Back」也算），或在 Members 選「Remove from Group」把沒有手機的成員移出（groups）；要改分類，是在 Group Categories 新增、修改、封存、還原或刪除分類，或把一個分類的支出搬到另一個分類（categories），或在 New Expense 或 Edit Expense 的分類清單用「+ Add New Category」新增（ledger）：唯讀副本的支出的 Edit Expense 打得開，按 Save 才擋下（LEDGER-221.1），選著這個群組的 New Expense 也可能在它成為唯讀副本之前就開著，這兩個表單的分類清單都不能替副本加分類。這個檢查和存檔在同一個 SQLite transaction 裡，照那一刻本機資料裡的狀態，不照畫面上次讀到的，和 Use Mine 一樣（SYNC-441.1）。提示框跳出時，開著的表單——Rename Group、Rename Member、New Category 和 Edit Category——保持開啟並保留輸入，和 Edit Expense 一樣（LEDGER-221.1）；搬支出時，「Move <名稱> Expenses」的清單也保持開啟，列出的分類不變，和搬移存不進去時一樣（categories 的 CATEGORIES-41.1）。沒有表單也沒有這個清單開著的 Members 和 Group Categories 照這時的資料重畫，只能看（groups 的 GROUPS-156.2、categories 的 CATEGORIES-60.1）：Members 只列出成員，唯讀副本的 Members 沒有「Add Member」，所以名稱欄位和裡面還沒加入的名稱都不在了，它不算留著的表單。不是唯讀副本的群組和個人空間的分類照常存；封存和還原唯讀副本只改這支手機上的顯示，不在此限（groups 的 GROUPS-153.1）。
+IF 使用者要改一個群組的名稱、成員或分類，而存檔的那一刻這個群組已經是唯讀副本（SYNC-302.1），不論原因是不是成員、退出還是授權失效（SYNC-300.1、SYNC-301.1，sharing 的 SHARING-276.2）——例如表單是它成為唯讀副本之前打開的，或它剛成為唯讀副本、畫面還沒照新的資料重畫——THEN the mobile app SHALL 不存：這個群組的名稱、成員、前成員、分類和支出的分類都和之前一樣，不寫事件，待上傳的事件和之前一樣；並跳出標題「Read-only Copy」的提示框，內容依要改的是什麼：名稱是「This group is a read-only copy. Its name can't be changed.」，成員是「This group is a read-only copy. Its members can't be changed.」，分類是「This group is a read-only copy. Its categories can't be changed.」，和存它的支出和還款時的提示框是同一種（ledger 的 LEDGER-221.1、LEDGER-376.1）。要改名稱，是在 Rename Group 存檔；要改成員，是在 Rename Member 存檔、在 Members 的名稱欄位按 Return 新增成員（groups 的 GROUPS-29.2；在「Add Back」的提示框按「Add Back」也算），或在 Members 選「Remove from Group」把沒有手機的成員移出（groups）；要改分類，是在 Group Categories 新增、修改、封存、還原或刪除分類，或把一個分類的支出搬到另一個分類（categories），或在 New Expense 或 Edit Expense 的分類清單用「+ Add New Category」新增（ledger）：唯讀副本的支出的 Edit Expense 打得開，按 Save 才擋下（LEDGER-221.1），選著這個群組的 New Expense 也可能在它成為唯讀副本之前就開著，這兩個表單的分類清單都不能替副本加分類。這個檢查和存檔在同一個 SQLite transaction 裡，照那一刻本機資料裡的狀態，不照畫面上次讀到的，和 Use Mine 一樣（SYNC-441.1）；讓這個群組成為唯讀副本的那次同步也封存或刪除了要改、封存、還原或刪除的分類，或搬支出時要搬出或搬去的分類時也一樣，跳出的是這個提示框，不是分類存不進去的提示框（categories 的 CATEGORIES-16.1、CATEGORIES-41.1）。提示框跳出時，開著的表單——Rename Group、Rename Member、New Category 和 Edit Category——保持開啟並保留輸入，和 Edit Expense 一樣（LEDGER-221.1）；搬支出時，「Move <名稱> Expenses」的清單也保持開啟，列出的分類不變，和搬移存不進去時一樣（categories 的 CATEGORIES-41.1）。沒有表單也沒有這個清單開著的 Members 和 Group Categories 照這時的資料重畫，只能看（groups 的 GROUPS-156.2、categories 的 CATEGORIES-60.1）：Members 只列出成員，唯讀副本的 Members 沒有「Add Member」，所以名稱欄位和裡面還沒加入的名稱都不在了，它不算留著的表單。不是唯讀副本的群組和個人空間的分類照常存；封存和還原唯讀副本只改這支手機上的顯示，不在此限（groups 的 GROUPS-153.1）。
 
 #### Scenario: Rename Group 開著時成為唯讀副本
 
@@ -7848,6 +7863,11 @@ IF 使用者要改一個群組的名稱、成員或分類，而存檔的那一�
 
 - **WHEN** Brisbane 的 Group Categories 開著，Lunch 的分類是 Food & Dining，Brisbane 成為唯讀副本，原因是退出、授權失效或不是成員，畫面還沒重畫時：新增「Flights」；或把 Other 改名為「Misc」；或封存 Food & Dining；或刪除 Other；或把 Food & Dining 的支出搬到 Shopping；或還原之前封存的 Food & Dining
 - **THEN** 每一種都跳出「Read-only Copy」和「This group is a read-only copy. Its categories can't be changed.」；Brisbane 的分類和 Lunch 的分類都和之前一樣，待上傳的事件沒有多；新增和改名時 New Category 和 Edit Category 仍開著，名稱是輸入的；搬支出時「Move Food & Dining Expenses」仍開著；封存、刪除和還原之後，Group Categories 最上面是「Read-only copy. Categories are read-only.」
+
+#### Scenario: 同一次同步也封存或刪除了那個分類
+
+- **WHEN** Brisbane 的 Group Categories 開著，Lunch 的分類是 Food & Dining，畫面還沒重畫時 Brisbane 成為唯讀副本，同一次同步也：封存了 Shopping，之後把 Food & Dining 的支出搬到 Shopping；或刪除了 Shopping，之後同樣搬；或封存了 Food & Dining，之後同樣搬；或刪除了 Food & Dining，之後同樣搬；或刪除了 Other，之後在同步前就開著的 Edit Category 把 Other 改名為「Misc」；或在同步前就開著的提示框封存 Food & Dining 或刪除 Other，而同步刪除了它；或刪除了之前封存的 Food & Dining，之後還原 Food & Dining
+- **THEN** 每一種都跳出「Read-only Copy」和「This group is a read-only copy. Its categories can't be changed.」，沒有「Unable to Save Category」或「Unable to Update Category」；Lunch 的分類是那次同步留下的：同步刪除了 Food & Dining 時是 Brisbane 的 Uncategorized（SYNC-41.1），其他時候仍是 Food & Dining；待上傳的事件沒有多；改名時 Edit Category 仍開著，名稱是「Misc」；搬支出時「Move Food & Dining Expenses」仍開著
 
 #### Scenario: 別的群組和個人空間照常
 

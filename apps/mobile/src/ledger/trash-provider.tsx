@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -8,6 +9,7 @@ import {
 } from 'react';
 import { AccessibilityInfo, Alert } from 'react-native';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
+import type { SqlExecutor } from '../storage';
 import { BottomNotice } from '../ui/bottom-notice';
 import { subscribeToExpenses, type Expense } from './expenses';
 import { readRepayment, setRepaymentTrashed } from './repayments';
@@ -29,6 +31,30 @@ interface TrashActions {
 
 const TrashContext = createContext<TrashActions | null>(null);
 
+interface Notice {
+  /** The expense or the repayment that Undo restores. */
+  id: string;
+  /** Whether `id` is an expense's or a repayment's. */
+  table: 'expenses' | 'repayments';
+  /** Whether it is a personal expense, which emptying the trash deletes. */
+  personal: boolean;
+  /** What Undo's name says was deleted: the expense's title, or "repayment" (LEDGER-378.1). */
+  name: string;
+  undo: () => void;
+  shownAt: number;
+  /** The notice's line: Moved to Trash, or Deleted from the group (LEDGER-73.3). */
+  line: string;
+}
+
+/** Whether the notice's expense or repayment is still stored, in a trash. */
+async function stillInTrash(database: SqlExecutor, notice: Notice) {
+  const [row] = await database.all(
+    `SELECT 1 FROM ${notice.table} WHERE id = ? AND trashOrder IS NOT NULL`,
+    [notice.id],
+  );
+  return row !== undefined;
+}
+
 export function useTrashActions() {
   const actions = useContext(TrashContext);
   if (!actions) throw new Error('TrashProvider is missing');
@@ -38,21 +64,33 @@ export function useTrashActions() {
 export function TrashProvider({ children }: { children: ReactNode }) {
   const database = useLocalDatabase();
   const { personalSpaceId } = useLocalIdentity();
-  const [notice, setNotice] = useState<{
-    /** The expense or the repayment that Undo restores. */
-    id: string;
-    /** Whether it is a personal expense, which emptying the trash deletes. */
-    personal: boolean;
-    /** What Undo's name says was deleted: the expense's title, or "repayment" (LEDGER-378.1). */
-    name: string;
-    undo: () => void;
-    shownAt: number;
-    /** The notice's line: Moved to Trash, or Deleted from the group (LEDGER-73.3). */
-    line: string;
-  }>();
+  const [notice, setNotice] = useState<Notice>();
   const [screenReader, setScreenReader] = useState(false);
   const pending = useRef(new Set<string>());
   const mounted = useRef(false);
+  const shownNotice = useRef<Notice>(undefined);
+
+  /**
+   * The notice goes at once when what it would restore is no longer stored on this phone,
+   * or no longer in its trash, whatever did that but its own Undo: an applied event, Delete
+   * Copy, a sync's start or a snapshot (LEDGER-413.1, SYNC-44.1, SYNC-389.3). So it is read
+   * again on each change of the expenses and repayments, and once as the notice comes up, in
+   * case that change came before this provider knew of the notice.
+   */
+  const closeIfGone = useCallback(
+    (shown: Notice) => {
+      // The same notice keeps its Undo when a screen reader's change shows it again.
+      const close = () =>
+        setNotice((current) =>
+          current?.undo === shown.undo ? undefined : current,
+        );
+      void stillInTrash(database, shown).then(
+        (kept) => kept || close(),
+        () => undefined,
+      );
+    },
+    [database],
+  );
 
   useEffect(
     () =>
@@ -61,9 +99,15 @@ export function TrashProvider({ children }: { children: ReactNode }) {
           setNotice((current) =>
             current && leftTrash.has(current.id) ? undefined : current,
           );
+        if (shownNotice.current) closeIfGone(shownNotice.current);
       }),
-    [database],
+    [database, closeIfGone],
   );
+
+  useEffect(() => {
+    shownNotice.current = notice;
+    if (notice) closeIfGone(notice);
+  }, [notice, closeIfGone]);
 
   useEffect(() => {
     mounted.current = true;
@@ -100,7 +144,11 @@ export function TrashProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timeout);
   }, [notice, screenReader]);
 
-  async function update(
+  /**
+   * Runs `write`, one at a time for `key`, and then `committed` if it changed anything;
+   * whether it did. Rejects when the change could not be saved.
+   */
+  async function attempt(
     key: string,
     write: () => Promise<boolean>,
     committed: () => void,
@@ -112,17 +160,29 @@ export function TrashProvider({ children }: { children: ReactNode }) {
       const changed = await write();
       if (changed && mounted.current) committed();
       return changed && mounted.current;
-    } catch {
-      if (mounted.current)
-        Alert.alert(
-          'Unable to Update Trash',
-          'Your change could not be saved. Please try again.',
-        );
-      return false;
     } finally {
       pending.current.delete(key);
     }
   }
+
+  /**
+   * Says that a change of the trash could not be saved (LEDGER-82.2, LEDGER-382.2); false,
+   * as nothing changed.
+   */
+  function notSaved() {
+    if (mounted.current)
+      Alert.alert(
+        'Unable to Update Trash',
+        'Your change could not be saved. Please try again.',
+      );
+    return false;
+  }
+
+  const update = (
+    key: string,
+    write: () => Promise<boolean>,
+    committed: () => void,
+  ) => attempt(key, write, committed).catch(notSaved);
 
   function clearNotice(id?: string) {
     setNotice((current) => {
@@ -131,13 +191,30 @@ export function TrashProvider({ children }: { children: ReactNode }) {
     });
   }
 
+  /** Restores the expense, without a word when that cannot be saved: `attempt` rejects. */
+  const restoring = (id: string) =>
+    attempt(
+      id,
+      () => restoreExpense(database, personalSpaceId, id),
+      () => clearNotice(id),
+    );
+
+  /** Restores the repayment, as `restoring` does an expense. */
+  const restoringRepayment = (id: string) =>
+    attempt(
+      id,
+      async () =>
+        (await setRepaymentTrashed(database, id, false)) !== undefined,
+      () => clearNotice(id),
+    );
+
   /**
    * The Undo of one notice. It ignores a press while an earlier press of it runs, the read
-   * of whether the group became a read-only copy too, since `update` frees its key before
+   * of whether the group became a read-only copy too, since `attempt` frees its key before
    * that read; and once a press has cleared the notice, it ignores the presses that land
    * before React takes the notice off the screen. Either would show the alert again
-   * (LEDGER-391.2, LEDGER-392.2). A press that left the notice up, as a failed write does
-   * (LEDGER-82.1, LEDGER-382.1), lets the next press run as a new Undo.
+   * (LEDGER-391.3, LEDGER-392.3). A press that left the notice up, as a failed write does
+   * (LEDGER-82.2, LEDGER-382.2), lets the next press run as a new Undo.
    */
   function undoOnce(press: () => Promise<boolean>) {
     let running = false;
@@ -156,13 +233,16 @@ export function TrashProvider({ children }: { children: ReactNode }) {
 
   /**
    * Undo on a repayment's notice; whether it cleared the notice. When nothing was restored
-   * because its group became a read-only copy after the notice came up, the notice goes
-   * and an alert says why (LEDGER-391.2).
+   * and its group became a read-only copy after the notice came up, the notice goes and one
+   * alert says why, also when the write failed: the copy is the reason, and trying again
+   * would not help (LEDGER-391.3). In any other group, a write that failed says so and
+   * leaves the notice up (LEDGER-382.2).
    */
   async function undoRepayment(id: string) {
-    if (await actions.restoreRepayment(id)) return true;
+    const restored = restoringRepayment(id);
+    if (await restored.catch(() => false)) return true;
     const now = await readRepayment(database, id).catch(() => undefined);
-    if (!now?.readOnly || !mounted.current) return false;
+    if (!now?.readOnly || !mounted.current) return restored.catch(notSaved);
     clearNotice(id);
     Alert.alert(
       'Read-only Copy',
@@ -171,9 +251,13 @@ export function TrashProvider({ children }: { children: ReactNode }) {
     return true;
   }
 
-  /** Undo on an expense's notice: on a read-only copy as undoRepayment does (LEDGER-392.2). */
+  /**
+   * Undo on an expense's notice: on a read-only copy, and after a write that failed, as
+   * undoRepayment does (LEDGER-392.3, LEDGER-82.2).
+   */
   async function undoExpense(id: string) {
-    if (await actions.restore(id)) return true;
+    const restored = restoring(id);
+    if (await restored.catch(() => false)) return true;
     const [copy] = await database
       .all(
         `SELECT 1 FROM expenses e JOIN sync_groups s ON s.groupId = e.spaceId
@@ -181,7 +265,7 @@ export function TrashProvider({ children }: { children: ReactNode }) {
         [id],
       )
       .catch(() => []);
-    if (!copy || !mounted.current) return false;
+    if (!copy || !mounted.current) return restored.catch(notSaved);
     clearNotice(id);
     Alert.alert(
       'Read-only Copy',
@@ -212,6 +296,7 @@ export function TrashProvider({ children }: { children: ReactNode }) {
               : [`Deleted from ${group}`, `deleted from ${group}`];
           setNotice({
             id: expense.id,
+            table: 'expenses',
             personal: expense.spaceId === personalSpaceId,
             name: expense.title,
             undo: undoOnce(() => undoExpense(expense.id)),
@@ -224,12 +309,7 @@ export function TrashProvider({ children }: { children: ReactNode }) {
         },
       );
     },
-    restore: (id) =>
-      update(
-        id,
-        () => restoreExpense(database, personalSpaceId, id),
-        () => clearNotice(id),
-      ),
+    restore: (id) => restoring(id).catch(notSaved),
     remove: (id) =>
       update(
         id ?? 'empty-trash',
@@ -247,6 +327,7 @@ export function TrashProvider({ children }: { children: ReactNode }) {
         () => {
           setNotice({
             id,
+            table: 'repayments',
             personal: false,
             name: 'repayment',
             undo: undoOnce(() => undoRepayment(id)),
@@ -259,13 +340,7 @@ export function TrashProvider({ children }: { children: ReactNode }) {
         },
       );
     },
-    restoreRepayment: (id) =>
-      update(
-        id,
-        async () =>
-          (await setRepaymentTrashed(database, id, false)) !== undefined,
-        () => clearNotice(id),
-      ),
+    restoreRepayment: (id) => restoringRepayment(id).catch(notSaved),
   };
 
   return (

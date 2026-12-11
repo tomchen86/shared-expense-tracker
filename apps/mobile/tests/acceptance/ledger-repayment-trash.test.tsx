@@ -819,7 +819,7 @@ test("[LEDGER-381.1] restores an archived group's repayment from its Deleted Exp
 
 // When the trash cannot be changed
 
-test('[LEDGER-382.1] says Unable to Update Trash and keeps the details open when a Delete cannot be saved, then deletes on the next try', async () => {
+test('[LEDGER-382.2] says Unable to Update Trash and keeps the details open when a Delete cannot be saved, then deletes on the next try', async () => {
   await startWithCaseysRepayment();
   await openRepayment('Brisbane', ROW);
   failWrites();
@@ -842,7 +842,7 @@ test('[LEDGER-382.1] says Unable to Update Trash and keeps the details open when
   expect(noticeShown()).toBe(true);
 });
 
-test('[LEDGER-382.1] says Unable to Update Trash and keeps the notice when an Undo cannot be saved', async () => {
+test('[LEDGER-382.2] says Unable to Update Trash and keeps the notice when an Undo cannot be saved', async () => {
   await startWithDeleted();
   await waitFor(() => expect(undoButton(NOTICE_OF)).not.toBeNull());
   failWrites();
@@ -855,7 +855,7 @@ test('[LEDGER-382.1] says Unable to Update Trash and keeps the notice when an Un
   expect(balanceLines('Brisbane')).toEqual(["You're owed: $40.00"]);
 });
 
-test('[LEDGER-382.1] [LEDGER-391.2] restores the repayment when Undo is pressed again after an Undo that could not be saved, once writes work', async () => {
+test('[LEDGER-382.2] [LEDGER-391.3] restores the repayment when Undo is pressed again after an Undo that could not be saved, once writes work', async () => {
   await startWithDeleted();
   await waitFor(() => expect(undoButton(NOTICE_OF)).not.toBeNull());
   failWrites();
@@ -872,7 +872,7 @@ test('[LEDGER-382.1] [LEDGER-391.2] restores the repayment when Undo is pressed 
   expect(balanceLines('Brisbane')).toEqual(["You're owed: $20.00"]);
 });
 
-test('[LEDGER-382.1] says Unable to Update Trash and keeps the read-only details open when a Restore cannot be saved', async () => {
+test('[LEDGER-382.2] says Unable to Update Trash and keeps the read-only details open when a Restore cannot be saved', async () => {
   await startWithDeleted();
   await showDeletedExpenses('Brisbane');
   await openDeletedRepayment(ROW);
