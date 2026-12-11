@@ -315,7 +315,9 @@ export function MembersScreen({
             void locked({ memberId: member.id, line: 'Removing…' }, () =>
               removeMemberDevices(database, id, member.id),
             ).then((result) => {
-              if (result && result.outcome !== 'removed')
+              if (result?.outcome === 'read-only-copy')
+                alertReadOnlyCopy('members');
+              else if (result && result.outcome !== 'removed')
                 Alert.alert(
                   'Unable to Remove Member',
                   result.outcome === 'no-answer' ? CONNECT : WENT_WRONG,

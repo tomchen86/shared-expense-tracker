@@ -110,16 +110,21 @@ test('rejects reserved, missing, archived and wrong-space mutation targets witho
     await expect(setCategoryArchived(database, id, true)).rejects.toThrow();
     await expect(deleteCategory(database, id)).rejects.toThrow();
     await expect(
-      moveAndArchiveCategory(database, id, target.id),
+      moveAndArchiveCategory(database, id, target.id, identity.personalSpaceId),
     ).rejects.toThrow();
   }
   for (const id of [source.id, archived.id, otherSpace.id, 'missing']) {
     await expect(
-      moveAndArchiveCategory(database, source.id, id),
+      moveAndArchiveCategory(database, source.id, id, identity.personalSpaceId),
     ).rejects.toThrow();
   }
   await expect(
-    moveAndArchiveCategory(database, archived.id, target.id),
+    moveAndArchiveCategory(
+      database,
+      archived.id,
+      target.id,
+      identity.personalSpaceId,
+    ),
   ).rejects.toThrow();
   await expect(deleteCategory(database, source.id)).rejects.toThrow();
   expect(await listCategories(database)).toEqual(categories);

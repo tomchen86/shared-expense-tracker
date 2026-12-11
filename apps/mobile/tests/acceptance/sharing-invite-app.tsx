@@ -335,7 +335,14 @@ function joinedGroup(request: Received) {
   if (!api().groups.get(groupId)?.has(request.deviceId!)) {
     return snapshot ? json(403, { error: 'not-a-member' }) : undefined;
   }
-  if (rest === 'events') return json(200, { events: [], more: false });
+  if (rest === 'events') {
+    // A snapshot that covers more than the phone's cursor stands for events the API
+    // cleared: the phone needs it (SYNC-136.2).
+    const after = Number(/[?&]after=(\d+)/.exec(request.path)?.[1] ?? 0);
+    return snapshot && snapshot.sequence > after
+      ? json(410, { error: 'snapshot-needed' })
+      : json(200, { events: [], more: false });
+  }
   if (!snapshot) return json(404, { error: 'no-snapshot' });
   if (rest === 'snapshot') {
     const { chunks, ...said } = snapshot;
@@ -468,6 +475,11 @@ export function approvedOnApi(
   api().requests.get(code)?.delete(deviceId);
   api().handovers.set(`${code} ${deviceId}`, handover);
   if (snapshot) api().snapshots.set(handover.groupId, snapshot);
+}
+
+/** A member's phone uploads a later snapshot of the group, which the API stores in place of the one before. */
+export function laterSnapshotOnApi(groupId: string, snapshot: StoredSnapshot) {
+  api().snapshots.set(groupId, snapshot);
 }
 
 /** The API holds no handover for the device any more, as once it has downloaded events (SHARING-185.1). */

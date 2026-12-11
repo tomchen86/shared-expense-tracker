@@ -73,9 +73,11 @@ export interface LoadedForm {
   categories: Category[];
   groups: Group[];
   /**
-   * Every group's members and former members, each group's in the order of Members: the
-   * form names a former member by their stored name (LEDGER-47.5, LEDGER-249.1), and keeps
-   * listing a member removed while it was open where they were (LEDGER-412.1).
+   * Every group's members and former members, in the order `listEveryMember` gives: the
+   * members in the order of Members, and a member added or added back after a removal after
+   * the former members already removed. The form names a former member by their stored name
+   * (LEDGER-47.5, LEDGER-249.1), and keeps listing a member removed while it was open where
+   * they were (LEDGER-412.1).
    */
   everyMember: ListedMember[];
   /** The stores used recently, which the Store row and the Store sheet list (LEDGER-253.3). */

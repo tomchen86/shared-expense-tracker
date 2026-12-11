@@ -1018,7 +1018,7 @@ test("[LEDGER-243.1] restores an archived group's expense from its Deleted Expen
   expect(actionLabels(shown)).not.toContain('Delete expense');
 });
 
-test('[LEDGER-82.1] says Unable to Update Trash and keeps the read-only details open when a Restore on Deleted Expenses cannot be saved', async () => {
+test('[LEDGER-82.2] says Unable to Update Trash and keeps the read-only details open when a Restore on Deleted Expenses cannot be saved', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await deleteFromList('Dinner');

@@ -194,7 +194,7 @@ async function startDeletedBehindAFilter() {
   await waitFor(() => expect(groupCardTitles('Brisbane')).toEqual(['Taxi']));
 }
 
-test('[LEDGER-382.1] [LEDGER-381.1] leaves the repayment in the trash, the filter in place and the amounts as they were when a Restore saves its first write and fails on the next', async () => {
+test('[LEDGER-382.2] [LEDGER-381.1] leaves the repayment in the trash, the filter in place and the amounts as they were when a Restore saves its first write and fails on the next', async () => {
   await startDeletedBehindAFilter();
   const net = balanceLines('Brisbane');
   await showDeletedExpenses('Brisbane');
@@ -222,7 +222,7 @@ test('[LEDGER-382.1] [LEDGER-381.1] leaves the repayment in the trash, the filte
   expect(repaymentRowTitles('Brisbane')).toEqual([]);
 });
 
-test('[LEDGER-382.1] [LEDGER-378.1] leaves the repayment in the trash and the amounts as they were when an Undo saves its first write and fails on the next', async () => {
+test('[LEDGER-382.2] [LEDGER-378.1] leaves the repayment in the trash and the amounts as they were when an Undo saves its first write and fails on the next', async () => {
   await startWithCaseysRepayment();
   await deleteRepayment('Brisbane', ROW);
   await waitFor(() => expect(undoButton(NOTICE_OF)).not.toBeNull());
