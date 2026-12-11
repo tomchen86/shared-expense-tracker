@@ -10,33 +10,58 @@ unit. A unit left exactly as it was is not translated yet and passes, so a spec
 that is only partly translated can be checked. Exits 1 on any failure, 2 when a
 file cannot be read.
 
-Failures, for each unit:
-  ids        every ID-shaped citation (LEDGER-2.1, LEDGER_2_1, ADR-0002), with the
-             same count on both sides.
-  numbers    every run of ASCII digits on the Chinese side (1,000 and 6.2 are one
-             run each) is still there, unchanged.
-  words      Chinese numerals of two or more (兩個, 三支, 二十七) and ordinals (第二)
-             against English number words (two, twenty-seven), ordinals (second,
-             3rd), and digits the translation added. So 兩 written as "both",
-             "twice" or "a pair" fails.
-  backticks  the same `...` spans, unchanged, except that a <...> placeholder
-             holding Chinese may be translated.
-  quotes     the same number of quotes; each quote with no Chinese outside its
-             <...> placeholders (UI text, English data) is still there, with every
-             <...> masked. A quote with Chinese that changed is printed instead of
-             failing: the reviewer checks it was a description, not UI text or data.
-  boundary   the count of each form, Chinese and English together, is the same on
-             both sides: N 以上 / "or more", "or later"; 超過 N / "more than N";
-             不超過 N / "no more than N"; 以內 / "within N"; 不到 N / "fewer than N";
-             至少 / "at least"; 最多 / "at most".
-  structure  the same requirements in the same order, and in each unit the same
-             lines in the same order: blank lines, heading levels, requirement
-             headings with their ID and marker, scenario headings, bullets with
-             their **WHEN**/**THEN** keyword, and the same count of each EARS
-             keyword (SHALL, WHEN, WHILE, IF, THEN, WHERE).
+The checks below run on each translated unit as a whole. When the unit's lines
+have the same shapes on both sides (structure, below), they also run on each pair
+of lines, the Chinese line against the English line in the same place, so a
+number, quote or boundary word moved to another line of the same unit fails too.
+A failure found on a line pair names the English file's line number.
 
-Printed, not failures: quotes whose text changed, and every run of Chinese left in
-a translated unit, so the reviewer can check each one is data.
+Failures:
+  ids          every ID-shaped citation (LEDGER-2.1, LEDGER_2_1, ADR-0002), with the
+               same count on both sides.
+  numbers      every run of ASCII digits on the Chinese side (1,000 and 6.2 are one
+               run each) is still there, unchanged, with its sign. A leading +, -
+               or − is part of the number when no letter or digit comes right
+               before it, so +8000 and −3000 are signed, while 7-11, 2026-07-11,
+               SHA-256 and ADR-0002 hold no sign. The sign's character stays as it is.
+  words        Chinese numerals of two or more (兩個, 三支, 二十七) and ordinals (第二)
+               against English number words (two, twenty-seven), ordinals (second,
+               3rd), and digits the translation added. So 兩 written as "both",
+               "twice" or "a pair" fails.
+  backticks    the same `...` spans, byte for byte, except the text inside a <...>
+               placeholder that holds Chinese.
+  quotes       the same number of quotes; each quote with no Chinese outside its
+               <...> placeholders (UI text, English data) is still there, byte for
+               byte except the text inside each placeholder that holds Chinese. A
+               placeholder with no Chinese (<Max>, <ID>) stays as it is. A quote
+               with Chinese outside its placeholders that changed is printed
+               instead of failing: the reviewer checks it was a description, not UI
+               text or data.
+  placeholders for each placeholder holding Chinese, in backticks or in a quote
+               checked above: every ASCII word and number in it (Brisbane, ID, 64,
+               B) is still a word of its English rendering ("ID" may become "IDs");
+               and each Chinese placeholder has one rendering in the whole file.
+               The table of renderings is printed.
+  boundary     the count of each form, Chinese and English together, is the same on
+               both sides:
+                 N 以上 / "or more", "or later" (versions)
+                 N 以下 / "or fewer"
+                 超過 N / "more than N" (not "no more than", not "not more than")
+                 不超過 N / "no more than N"
+                 N 以內, N <time unit>內 / "within N"
+                 不到 N, 少於 N / "fewer than N"
+                 至少 / "at least"
+                 最多 / "at most"
+  structure    the same requirements, each once, in the same order; in each unit the
+               same lines in the same order: blank lines, heading levels,
+               requirement headings with their ID and marker, scenario headings,
+               bullets with their **WHEN**/**THEN** keyword; and the same count of
+               each EARS keyword (SHALL, WHEN, WHILE, IF, THEN, WHERE), per unit and
+               per line pair.
+
+Printed, not failures: quotes whose text changed, every run of Chinese left in a
+translated unit, so the reviewer can check each one is data, and the placeholder
+renderings.
 
 Quotes: 「...」 becomes "..." in English. A line is scanned left to right outside
 backticks, and whichever opener comes first starts a quote: a straight " runs to
@@ -46,9 +71,9 @@ bracket itself), the 「 runs to the first 」. Data that holds a straight " kee
 its 「」 in English.
 
 Edge cases decided here:
-  - 一 and 第一 are not counted, nor "one", "first" and "1st": English writes "a",
-    "one", "the first" or "once" for them, and 最前面 is also "the first".
-    零 and "zero" are not counted either.
+  - 一 and 第一 are not counted as words, nor "one", "first" and "1st": English
+    writes "a", "one", "the first" or "once" for them, and 最前面 is also "the
+    first". 零 and "zero" are not counted either.
   - A numeral inside a word is still a number (三個, 十分鐘, 二十一個), except in
     these words, which are removed before counting: 百分比, 百分之 (the numeral
     after it is counted), 十六進位, 十進位, 二進位, 千分位, 四捨五入, 萬一. A
@@ -57,12 +82,23 @@ Edge cases decided here:
   - 第 followed by a numeral or digits is an ordinal, and so is each numeral that
     follows it after 、 (第二、四 is second and fourth). "second" after a number,
     "a", "one", "per", "each" or "every" is the unit of time, not an ordinal.
-  - 超過, 不超過 and 不到 count only when a number follows them (digits or a
-    Chinese numeral, after optional spaces): 找不到, 超過上限 and 超過 SHELL-6.1
-    do not. On the English side "more than", "no more than", "fewer than" and
+  - 以上, 以下 and 以內 count only right after a quantity: digits or a Chinese
+    numeral (一 included), optional spaces, an optional measure word (%, an ASCII
+    unit such as bytes, 位, 個, 筆, 毫秒, 公尺, ...), an optional 漢字 or 字元 after
+    it, and an optional parenthesis (毫秒（3 天）以上). So 所以上傳, 可以上傳 and
+    標題列以下 do not count.
+  - <time unit>內 counts with 以內 when a number comes right before the unit (秒,
+    毫秒, 分鐘, 小時, 天, 日, 週, 星期, 個月, 年, also with 之: 30 天之內), but not
+    after 同 (同一分鐘內 is "in the same minute") and never in 內容, 內建, 內部,
+    內側 or 內存.
+  - 超過, 不超過, 不到 and 少於 count only when a number follows them (digits or a
+    Chinese numeral, after optional spaces): 超過上限 and 超過 SHELL-6.1 do not.
+    不到 after 找, 看, 讀, 等, 得, 對, 拿, 收, 問, 選, 用 or 輪 is "cannot" (找不到
+    150 公尺以內的地點, 得不到一頁) and never counts. On the English side "more than", "no more than", "fewer than" and
     "within" count only when a number follows (digits, "$" and digits, or a number
-    word, "one" included). 以上, 至少 and 最多 always count; every 以上 in the
-    specs follows a number.
+    word, "one" included); "within" also before "a" or "an" and a unit of time
+    (within an hour). "or more", "or later", "or fewer", 至少, 最多, "at least" and
+    "at most" always count.
   - Each side counts the Chinese and the English forms, numerals and quotes it
     holds, so Chinese data and English UI text left as they were count the same on
     both sides.
@@ -77,11 +113,13 @@ REQUIREMENT = re.compile(r"^###\s+Requirement:\s+([A-Z][A-Z0-9]*-\d+\.\d+)(?:\s+
 PREAMBLE = "(before the requirements)"
 ID = re.compile(r"(?<![A-Za-z0-9])(?:[A-Z][A-Z0-9]*[-_]\d+[._]\d+(?![0-9])|ADR-\d{4}(?![0-9]))")
 BACKTICK = re.compile(r"(`+)(.+?)\1")
-HAN = r"㐀-䶿一-鿿豈-﫿\U00020000-\U0003134f"
+HAN = r"㐀-䶿一-鿿豈-﫿\U00020000-\U0003134f"
 HAN_CHAR = re.compile(f"[{HAN}]")
 CHINESE_RUN = re.compile(f"[{HAN}　-〿＀-￯]+")
 PLACEHOLDER = re.compile(r"<[^<>]*>")
-DIGITS = re.compile(r"(?<![0-9])[0-9]+(?:[.,][0-9]+)*")
+SIGNS = "+-−"
+DIGITS = re.compile(r"(?:(?<![0-9A-Za-z])[-+−])?(?<![0-9])[0-9]+(?:[.,][0-9]+)*")
+ASCII_TOKEN = re.compile(r"[A-Za-z0-9]+(?:[.,][0-9]+)*")
 
 ZH_DIGIT = {"〇": 0, "零": 0, "一": 1, "二": 2, "兩": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
 ZH_UNIT = {"十": 10, "百": 100, "千": 1000}
@@ -117,16 +155,36 @@ EN_FRACTION = re.compile(
     re.IGNORECASE)
 
 ZH_NUM_AFTER = f"\\s*(?=[0-9{ZH_NUM}])"
+CANNOT = "找看讀等得對拿收問選用輪"  # V不到 is "cannot V": 找不到 150 公尺以內的地點, 得不到一頁
+ZH_QUANTITY = (f"[0-9{ZH_NUM}]\\s*"
+               r"(?:%|[A-Za-z]+|毫秒|秒鐘|分鐘|小時|星期|個月|公尺|公里|[秒天日週年位個筆項次列塊段份張則])?\s*"
+               r"(?:漢字|字元)?\s*(?:（[^（）\n]*）)?\s*")
+ZH_TIME_WITHIN = re.compile(f"(?<!同)[0-9{ZH_NUM}]\\s*(?:毫秒|秒鐘|秒|分鐘|小時|天|日|週|星期|個月|年)之?內(?![容建部側存])")
 EN_NUM_AFTER = rf"\s+(?=\$?[0-9]|(?:{WORD_ALT}|hundred|thousand)\b)"
+EN_TIME_UNIT = r"(?:millisecond|second|minute|hour|day|week|month|year)s?\b"
+
+
+class Either:
+    """A regex-like object whose findall counts the matches of several regexes."""
+
+    def __init__(self, *regexes):
+        self.regexes = regexes
+
+    def findall(self, text):
+        return [m for regex in self.regexes for m in regex.findall(text)]
+
+
 BOUNDARY = {
-    "N 以上 / or more, or later": [re.compile("以上"), re.compile(r"\bor (?:more|later)\b", re.IGNORECASE)],
+    "N 以上 / N or more, or later": [re.compile(f"{ZH_QUANTITY}以上"), re.compile(r"\bor (?:more|later)\b", re.IGNORECASE)],
+    "N 以下 / N or fewer": [re.compile(f"{ZH_QUANTITY}以下"), re.compile(r"\bor fewer\b", re.IGNORECASE)],
     "超過 N / more than N": [re.compile(f"(?<!不)超過{ZH_NUM_AFTER}"),
-                           re.compile(rf"(?<!\bno )\bmore than{EN_NUM_AFTER}", re.IGNORECASE)],
+                           re.compile(rf"(?<!\bno )(?<!\bnot )\bmore than{EN_NUM_AFTER}", re.IGNORECASE)],
     "不超過 N / no more than N": [re.compile(f"不超過{ZH_NUM_AFTER}"),
                                re.compile(rf"\bno more than{EN_NUM_AFTER}", re.IGNORECASE)],
-    "N 以內 / within N": [re.compile("以內"), re.compile(rf"\bwithin{EN_NUM_AFTER}", re.IGNORECASE)],
-    "不到 N / fewer than N": [re.compile(f"不到{ZH_NUM_AFTER}"),
-                            re.compile(rf"\bfewer than{EN_NUM_AFTER}", re.IGNORECASE)],
+    "N 以內, N 秒內 / within N": [Either(re.compile(f"{ZH_QUANTITY}以內"), ZH_TIME_WITHIN),
+                              re.compile(rf"\bwithin(?:{EN_NUM_AFTER}|\s+an?\s+{EN_TIME_UNIT})", re.IGNORECASE)],
+    "不到 N, 少於 N / fewer than N": [re.compile(f"(?:(?<![{CANNOT}])不到|少於){ZH_NUM_AFTER}"),
+                                  re.compile(rf"\bfewer than{EN_NUM_AFTER}", re.IGNORECASE)],
     "至少 / at least": [re.compile("至少"), re.compile(r"\bat least\b", re.IGNORECASE)],
     "最多 / at most": [re.compile("最多"), re.compile(r"\bat most\b", re.IGNORECASE)],
 }
@@ -134,15 +192,15 @@ EARS = re.compile(r"\b(SHALL|WHEN|WHILE|IF|THEN|WHERE)\b")
 
 
 def split_units(text):
-    """[(key, lines)]: the preamble, then one unit per requirement heading."""
-    units, key, lines = [], PREAMBLE, []
-    for line in text.splitlines():
+    """[(key, lines, index of the unit's first line)]: the preamble, then one unit per requirement heading."""
+    units, key, lines, start = [], PREAMBLE, [], 0
+    for number, line in enumerate(text.splitlines()):
         match = REQUIREMENT.match(line)
         if match:
-            units.append((key, lines))
-            key, lines = match.group(1), []
+            units.append((key, lines, start))
+            key, lines, start = match.group(1), [], number
         lines.append(line)
-    units.append((key, lines))
+    units.append((key, lines, start))
     return units
 
 
@@ -216,8 +274,9 @@ def numbers(text):
 
 
 def digit_value(run):
+    bare = run.lstrip(SIGNS).replace(",", "")
     try:
-        return float(run.replace(",", "")) if "." in run else int(run.replace(",", ""))
+        return abs(float(bare)) if "." in bare else abs(int(bare))
     except ValueError:
         return run
 
@@ -254,33 +313,58 @@ def quotes(line):
     return found
 
 
-def pattern(text, only_chinese):
-    """A regex matching text with its <...> placeholders (or only those holding Chinese) as wildcards."""
+def chinese_placeholders(text):
+    return [m.group() for m in PLACEHOLDER.finditer(text) if HAN_CHAR.search(m.group())]
+
+
+def pattern(text):
+    """A regex matching text with each <...> placeholder holding Chinese as a capturing wildcard."""
     parts, last = [], 0
     for match in PLACEHOLDER.finditer(text):
-        if only_chinese and not HAN_CHAR.search(match.group()):
+        if not HAN_CHAR.search(match.group()):
             continue
-        parts += [re.escape(text[last:match.start()]), r"<[^<>]+>"]
+        parts += [re.escape(text[last:match.start()]), r"(<[^<>]+>)"]
         last = match.end()
     parts.append(re.escape(text[last:]))
     return re.compile("".join(parts), re.DOTALL)
 
 
-def match_up(zh_items, en_items, only_chinese):
-    """Pair each Chinese item with an English one it matches; return (unmatched zh, unmatched en)."""
+def keeps_tokens(placeholder, rendering):
+    """Every ASCII word and number of a Chinese placeholder is a word of its rendering."""
+    for token in ASCII_TOKEN.findall(placeholder):
+        if not re.search(rf"(?<![A-Za-z0-9]){re.escape(token)}(?:s|'s)?(?![A-Za-z0-9])", rendering):
+            return False
+    return True
+
+
+def match_up(zh_items, en_items):
+    """Pair each Chinese item with an English one it matches.
+
+    Returns (unmatched zh, unmatched en, [(Chinese placeholder, rendering)]). An item
+    with placeholders holding Chinese matches an English item that differs only
+    inside them; among several, the first whose renderings keep their ASCII words.
+    """
     left = list(en_items)
-    missing = []
+    missing, pairs = [], []
     for item in zh_items:
+        holders = chinese_placeholders(item)
         if item in left:
             left.remove(item)
+            pairs += [(h, h) for h in holders]
             continue
-        regex = pattern(item, only_chinese)
-        hit = next((other for other in left if regex.fullmatch(other)), None)
-        if hit is None:
+        if not holders:
             missing.append(item)
-        else:
-            left.remove(hit)
-    return missing, left
+            continue
+        regex = pattern(item)
+        hits = [(other, regex.fullmatch(other)) for other in left]
+        hits = [(other, m.groups()) for other, m in hits if m]
+        if not hits:
+            missing.append(item)
+            continue
+        other, renderings = next((h for h in hits if all(map(keeps_tokens, holders, h[1]))), hits[0])
+        left.remove(other)
+        pairs += list(zip(holders, renderings))
+    return missing, left, pairs
 
 
 def shape(line):
@@ -318,9 +402,9 @@ def diff(zh, en):
     return "; ".join(out)
 
 
-def compare_unit(zh_lines, en_lines):
-    """(failures, changed quotes, Chinese runs) for one translated unit."""
-    failures, changed, chinese = [], [], []
+def token_checks(zh_lines, en_lines):
+    """(failures, changed quotes, placeholder pairs) of the ids to EARS checks over these lines."""
+    failures, changed = [], []
     zh_text, en_text = "\n".join(zh_lines), "\n".join(en_lines)
 
     zh_ids, en_ids = Counter(ID.findall(zh_text)), Counter(ID.findall(en_text))
@@ -341,7 +425,7 @@ def compare_unit(zh_lines, en_lines):
 
     zh_ticks = [m.group(2) for m in BACKTICK.finditer(zh_text)]
     en_ticks = [m.group(2) for m in BACKTICK.finditer(en_text)]
-    gone, extra = match_up(zh_ticks, en_ticks, only_chinese=True)
+    gone, extra, pairs = match_up(zh_ticks, en_ticks)
     for item in gone:
         failures.append(f"backticks: `{short(item)}` missing or changed in English")
     for item in extra:
@@ -355,15 +439,17 @@ def compare_unit(zh_lines, en_lines):
     en_quotes = [q for q in en_quotes if q is not None]
     if len(zh_quotes) != len(en_quotes):
         failures.append(f"quotes: {len(zh_quotes)} in Chinese, {len(en_quotes)} in English")
-    gone, extra = match_up(zh_quotes, en_quotes, only_chinese=False)
-    described = [q for q in gone if HAN_CHAR.search(PLACEHOLDER.sub("", q))]
+    described = [q for q in zh_quotes if HAN_CHAR.search(PLACEHOLDER.sub("", q))]
+    exact = [q for q in zh_quotes if q not in described]
+    gone, extra, quote_pairs = match_up(exact, en_quotes)
+    pairs += quote_pairs
     for item in gone:
-        if item not in described:
-            failures.append(f"quotes: 「{short(item)}」 missing or changed in English")
-    if len(described) == len(extra):
-        changed += [f"「{short(a, 60)}」 → \"{short(b, 60)}\"" for a, b in zip(described, extra)]
+        failures.append(f"quotes: 「{short(item)}」 missing or changed in English")
+    gone, extra, _ = match_up(described, extra)
+    if len(gone) == len(extra):
+        changed += [f"「{short(a, 60)}」 → \"{short(b, 60)}\"" for a, b in zip(gone, extra)]
     else:
-        changed += [f"「{short(a, 60)}」 changed" for a in described]
+        changed += [f"「{short(a, 60)}」 changed" for a in gone]
         changed += [f"\"{short(b, 60)}\" is new" for b in extra]
 
     for name, (zh_form, en_form) in BOUNDARY.items():
@@ -372,20 +458,41 @@ def compare_unit(zh_lines, en_lines):
         if zh_count != en_count:
             failures.append(f"boundary: {name}: {zh_count} in Chinese, {en_count} in English")
 
+    zh_ears, en_ears = Counter(EARS.findall(zh_text)), Counter(EARS.findall(en_text))
+    if zh_ears != en_ears:
+        failures.append(f"structure: EARS keywords {diff(zh_ears, en_ears)}")
+    return failures, changed, pairs
+
+
+def compare_unit(zh_lines, en_lines, first_line=0):
+    """(failures, changed quotes, Chinese runs, placeholder pairs) for one translated unit.
+
+    Placeholder pairs are (Chinese placeholder, rendering, file line number or None).
+    """
+    failures, unit_changed, unit_pairs = token_checks(zh_lines, en_lines)
+    pairs = [(zh, en, None) for zh, en in unit_pairs]
+    changed = unit_changed
+
     zh_shapes, en_shapes = [shape(l) for l in zh_lines], [shape(l) for l in en_lines]
     if zh_shapes != en_shapes:
         at = next((i for i, (a, b) in enumerate(zip(zh_shapes, en_shapes)) if a != b), min(len(zh_shapes), len(en_shapes)))
         zh_at = zh_lines[at] if at < len(zh_lines) else "(end)"
         en_at = en_lines[at] if at < len(en_lines) else "(end)"
-        failures.append(f"structure: line {at + 1} of the unit is {short(zh_at, 60)!r} in Chinese, {short(en_at, 60)!r} in English"
-                        f" ({len(zh_lines)} and {len(en_lines)} lines)")
-    zh_ears, en_ears = Counter(EARS.findall(zh_text)), Counter(EARS.findall(en_text))
-    if zh_ears != en_ears:
-        failures.append(f"structure: EARS keywords {diff(zh_ears, en_ears)}")
+        failures.append(f"structure: line {first_line + at + 1} is {short(zh_at, 60)!r} in Chinese, {short(en_at, 60)!r} in English"
+                        f" ({len(zh_lines)} and {len(en_lines)} lines in the unit)")
+    else:
+        changed, pairs = [], []
+        for at, (zh_line, en_line) in enumerate(zip(zh_lines, en_lines)):
+            if zh_line == en_line:
+                continue
+            number = first_line + at + 1
+            line_failures, line_changed, line_pairs = token_checks([zh_line], [en_line])
+            failures += [f"line {number} {f}" for f in line_failures]
+            changed += line_changed
+            pairs += [(zh, en, number) for zh, en in line_pairs]
 
-    for run in dict.fromkeys(m.group() for m in CHINESE_RUN.finditer(en_text)):
-        chinese.append(run)
-    return failures, changed, chinese
+    chinese = list(dict.fromkeys(m.group() for m in CHINESE_RUN.finditer("\n".join(en_lines))))
+    return failures, changed, chinese, pairs
 
 
 def compare(ref, path):
@@ -396,30 +503,45 @@ def compare(ref, path):
         print(f"{path}: cannot read: {getattr(err, 'stderr', '') or err}".strip())
         return None
     zh_units, en_units = split_units(zh), split_units(en)
-    failures, changed, chinese = [], [], []
-    zh_keys, en_keys = [k for k, _ in zh_units], [k for k, _ in en_units]
-    if zh_keys != en_keys:
-        for key in [k for k in zh_keys if k not in en_keys]:
+    failures, changed, chinese, pairs = [], [], [], []
+    zh_keys, en_keys = [k for k, _, _ in zh_units], [k for k, _, _ in en_units]
+    zh_count, en_count = Counter(zh_keys), Counter(en_keys)
+    for key in dict.fromkeys(zh_keys + en_keys):
+        if not en_count[key]:
             failures.append((key, "structure: requirement missing in English"))
-        for key in [k for k in en_keys if k not in zh_keys]:
+        elif not zh_count[key]:
             failures.append((key, "structure: requirement added in English"))
-        if sorted(zh_keys) == sorted(en_keys):
-            failures.append(("(file)", "structure: requirements in another order"))
+        elif zh_count[key] != en_count[key]:
+            failures.append((key, f"structure: unit appears {zh_count[key]} times in Chinese, {en_count[key]} in English"))
+    if zh_keys != en_keys and zh_count == en_count:
+        failures.append(("(file)", "structure: requirements in another order"))
     en_by_key = {}
-    for key, lines in en_units:
-        en_by_key.setdefault(key, []).append(lines)
+    for key, lines, start in en_units:
+        en_by_key.setdefault(key, []).append((lines, start))
     translated = 0
-    for key, zh_lines in zh_units:
+    for key, zh_lines, _ in zh_units:
         if not en_by_key.get(key):
             continue
-        en_lines = en_by_key[key].pop(0)
+        en_lines, start = en_by_key[key].pop(0)
         if en_lines == zh_lines:
             continue
         translated += 1
-        unit_failures, unit_changed, unit_chinese = compare_unit(zh_lines, en_lines)
+        unit_failures, unit_changed, unit_chinese, unit_pairs = compare_unit(zh_lines, en_lines, start)
         failures += [(key, f) for f in unit_failures]
         changed += [(key, c) for c in unit_changed]
         chinese += [(key, c) for c in unit_chinese]
+        pairs += [(key, zh_holder, en_holder, number) for zh_holder, en_holder, number in unit_pairs]
+
+    renderings = {}
+    for key, zh_holder, en_holder, number in pairs:
+        renderings.setdefault(zh_holder, {}).setdefault(en_holder, []).append(f"{key}" + (f" line {number}" if number else ""))
+        if not keeps_tokens(zh_holder, en_holder):
+            where = f"line {number} " if number else ""
+            failures.append((key, f"{where}placeholders: {zh_holder} → {en_holder} drops an ASCII word or number"))
+    for zh_holder, by_rendering in renderings.items():
+        if len(by_rendering) > 1:
+            listed = "; ".join(f"{en} at {', '.join(places)}" for en, places in by_rendering.items())
+            failures.append(("(file)", f"placeholders: {zh_holder} has {len(by_rendering)} renderings: {listed}"))
 
     print(f"{path}: {len(zh_units)} units, {translated} translated, {len(zh_units) - translated} as they were")
     for key, failure in failures:
@@ -435,6 +557,11 @@ def compare(ref, path):
             by_key.setdefault(key, []).append(run)
         for key, runs in by_key.items():
             print(f"    {key}: {' | '.join(runs)}")
+    if renderings:
+        print("  placeholder renderings (check each once):")
+        for zh_holder, by_rendering in renderings.items():
+            for en_holder, places in by_rendering.items():
+                print(f"    {zh_holder} → {en_holder} ({len(places)}: {', '.join(dict.fromkeys(p.split(' line ')[0] for p in places))})")
     return not failures
 
 
