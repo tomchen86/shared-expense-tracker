@@ -802,14 +802,14 @@ describe('the Workers entry file', () => {
         refuseAtPercent: 60,
       });
 
+      // One byte of limit more, and the usage is below 50%, however little: nothing is told.
+      env.DATABASE_USAGE = await atHalf(1);
+      await cronFires(env);
+      expect(github.requests).toHaveLength(0);
+
       env.DATABASE_USAGE = await atHalf(0);
       await cronFires(env);
       expect(issueTitles()).toEqual([titleOf(50, 'staging')]);
-
-      // Below it, the threshold is no longer crossed, and nothing is told.
-      env.DATABASE_USAGE = await atHalf(1);
-      await cronFires(env);
-      expect(github.requests).toHaveLength(1);
     });
 
     test('[SYNC-464.1] tells nothing and ends without an error below the thresholds', async () => {
