@@ -204,10 +204,7 @@ module.exports = {
     // read-only copy with its deletion, the keys of a join that has not finished, and what
     // got its paths on the screens: Members, the group a screen reads, the import's check,
     // and the categories of a copy.
-    // One branch left is a case the spec states and no acceptance test reaches: a
-    // revocation that gets no answer (SHARING-284.1). Without the line that skips it the
-    // phone still keeps the invite, so no test could tell.
-    // The others are guards: an identity, an address, a group or a record that is gone in
+    // The branches left are guards: an identity, an address, a group or a record that is gone in
     // the middle, a malformed answer, an event that fails its own check, a group that is
     // no copy handed to the deletion, a press while another action runs, a screen closed
     // before its read ends, and a button or a row held down.
@@ -215,13 +212,13 @@ module.exports = {
     './packages/domain/src/api/group-takeover.ts': { branches: 100 },
     './apps/api/src/sharing/removal.ts': { branches: 100 },
     './apps/api/src/sharing/removal-routes.ts': { branches: 100 },
-    './apps/mobile/src/sync/key-rotation.ts': { branches: 91.5 },
+    './apps/mobile/src/sync/key-rotation.ts': { branches: 92.81 },
     './apps/mobile/src/sync/read-only-copy.ts': { branches: 92.85 },
     './apps/mobile/src/sharing/removal.ts': { branches: 91.66 },
     './apps/mobile/src/sharing/join-keys.ts': { branches: 100 },
     './apps/mobile/src/groups/copy-banner.tsx': { branches: 90 },
     './apps/mobile/src/groups/members-screen.tsx': { branches: 88.88 },
-    './apps/mobile/src/groups/use-group.ts': { branches: 82.6 },
+    './apps/mobile/src/groups/use-group.ts': { branches: 91.3 },
     './apps/mobile/src/backup/use-backup.ts': { branches: 95.83 },
     './apps/mobile/src/categories/manage-categories-screen.tsx': {
       branches: 91.05,

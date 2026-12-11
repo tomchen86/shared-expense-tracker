@@ -407,8 +407,28 @@ test.each([
   ['an empty receiver', "UPDATE repayments SET receiver = ''"],
   ['a receiver that is no text', "UPDATE repayments SET receiver = x'00ff'"],
   ['a payer that is no text', "UPDATE repayments SET payer = x'00ff'"],
+  [
+    "a receiver of Casey's member ID with NUL and then x",
+    "UPDATE repayments SET receiver = receiver || char(0) || 'x'",
+  ],
+  [
+    "a receiver of Casey's member ID with DEL",
+    'UPDATE repayments SET receiver = receiver || char(127)',
+  ],
+  [
+    "a payer of Taylor's member ID with a space",
+    "UPDATE repayments SET payer = payer || ' '",
+  ],
+  [
+    'a receiver with a letter outside ASCII',
+    "UPDATE repayments SET receiver = 'c' || char(228) || 'sey'",
+  ],
+  [
+    "a receiver of Casey's member ID stored as bytes, each a visible ASCII character",
+    'UPDATE repayments SET receiver = CAST(receiver AS BLOB)',
+  ],
 ])(
-  "[BACKUP-45.1] writes nothing and says the file cannot be used for a shared ledger's repayment with %s",
+  "[BACKUP-45.2] writes nothing and says the file cannot be used for a shared ledger's repayment with %s",
   async (_what, sql) => {
     const { file } = await exportOfSharedBrisbane();
 
@@ -416,16 +436,20 @@ test.each([
   },
 );
 
-test("[BACKUP-45.1] [BACKUP-31.1] asks to replace for a shared ledger's repayment whose receiver is a very long ID", async () => {
-  const { file } = await exportOfSharedBrisbane();
-  await startOn(phone);
+test.each([
+  ['a very long ID', `'${'a'.repeat(70_000)}'`],
+  ['the first and the last visible character', "'!~'"],
+])(
+  "[BACKUP-45.2] [BACKUP-31.1] asks to replace for a shared ledger's repayment whose receiver is %s",
+  async (_what, value) => {
+    const { file } = await exportOfSharedBrisbane();
+    await startOn(phone);
 
-  await chooseFile(
-    edited(file, `UPDATE repayments SET receiver = '${'a'.repeat(70_000)}'`),
-  );
+    await chooseFile(edited(file, `UPDATE repayments SET receiver = ${value}`));
 
-  expect((await nextAlert(1))[0]).toBe(REPLACE);
-});
+    expect((await nextAlert(1))[0]).toBe(REPLACE);
+  },
+);
 
 // Repayments in the trash, and edited ones
 

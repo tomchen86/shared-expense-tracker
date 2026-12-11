@@ -577,7 +577,7 @@ test.each<[string, unknown, unknown]>([
   },
 );
 
-// SYNC-98.5: a snapshot that holds splits
+// SYNC-98.6: a snapshot that holds splits
 
 const always = (type: string, id: string, values: object) => ({
   type,
@@ -605,7 +605,7 @@ const snapshotWith = (dinnerMoney: unknown) => ({
   ],
 });
 
-test('[SYNC-98.5] a snapshot may hold money with a split', () => {
+test('[SYNC-98.6] a snapshot may hold money with a split', () => {
   const content = snapshotWith(split(ITEMS));
 
   expect(checkSyncSnapshot(content)).toEqual({
@@ -620,7 +620,7 @@ test.each<[string, unknown]>([
     'rows that add up to more than the amount',
     byItem([row(4002, [], 'Pizza'), row(6000, [], 'Drinks')]),
   ],
-])('[SYNC-98.5] refuses a snapshot whose money holds %s', (_name, value) => {
+])('[SYNC-98.6] refuses a snapshot whose money holds %s', (_name, value) => {
   expect(checkSyncSnapshot(snapshotWith(split(ITEMS)))).toMatchObject({
     status: 'valid',
   });
