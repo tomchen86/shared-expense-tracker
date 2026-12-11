@@ -20,6 +20,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import {
   canAddGroupMember,
+  cleanSyncText,
   MAX_SHARED_GROUP_MEMBERS,
   toLocalDate,
 } from '@shared-expense/domain';
@@ -556,12 +557,15 @@ export function MembersScreen({
                   submitBehavior="submit"
                   onChangeText={(value) => {
                     if (!busyRef.current) {
-                      setName(value);
+                      // Without what no event's text may hold (SHELL-76.1).
+                      setName(cleanSyncText(value));
                       setDuplicate(false);
                     }
                   }}
+                  // The text the Return came with can be one the field has not shown,
+                  // and so not cleaned, yet.
                   onSubmitEditing={({ nativeEvent }) =>
-                    submit(nativeEvent.text)
+                    submit(cleanSyncText(nativeEvent.text))
                   }
                   style={[styles.input, { color: colors.text }]}
                 />
