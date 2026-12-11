@@ -87,6 +87,8 @@ Edge cases decided here:
   - 第 followed by a numeral or digits is an ordinal, and so is each numeral that
     follows it after 、 (第二、四 is second and fourth). "second" after a number,
     "a", "one", "per", "each" or "every" is the unit of time, not an ordinal.
+    第 N 版 with digits (第 4 版 UUID) is a version number, not an ordinal: its
+    digits count as a run of digits, as in "version 4 UUID".
   - 以上, 以下 and 以內 count only right after a quantity: digits or a Chinese
     numeral (一 included), optional spaces, an optional measure word (%, an ASCII
     unit such as bytes, 位, 個, 筆, 毫秒, 公尺, ...), an optional 漢字 or 字元 after
@@ -100,7 +102,9 @@ Edge cases decided here:
     (不到 60,000 毫秒內) counts once, as "fewer than N", not also as "within N".
   - 超過, 不超過, 不到, 少於, 不滿, 大於 and 小於 count only when a number follows
     them (digits or a Chinese numeral, after optional spaces): 超過上限, 超過
-    SHELL-6.1, 大於縱向位移, 大於或等於 X and Min 大於 Max do not. 超過, 少於, 大於
+    SHELL-6.1, 大於縱向位移, 大於或等於 X and Min 大於 Max do not. 超過 and 不超過
+    also count when one to four Han characters and 的 stand between them and the
+    number (超過寬度的 60% is "more than 60% of the width"). 超過, 少於, 大於
     and 小於 right after 不 do not count as these forms (不少於 is "no fewer than",
     不大於 "no greater than"). 不到 after 找, 看, 讀, 等, 得, 對, 拿, 收, 問, 選, 用
     or 輪 is "cannot" (找不到 150 公尺以內的地點, 得不到一頁) and never counts. On the
@@ -146,6 +150,7 @@ ZH_RUN = re.compile(f"[{ZH_NUM}]+")
 NOT_NUMBERS = ["百分比", "百分之", "十六進位", "十進位", "二進位", "千分位", "四捨五入", "萬一"]
 ZH_FRACTION = re.compile(f"[{ZH_NUM}]+分之[{ZH_NUM}]+")
 ZH_ORDINAL = re.compile(f"第\\s*([{ZH_NUM}]+|[0-9]+)((?:、[{ZH_NUM}]+)*)")
+ZH_VERSION = re.compile(r"第\s*([0-9]+)\s*版")
 
 EN_UNITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
             "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
@@ -177,6 +182,7 @@ ZH_MONTH = re.compile(r"(?<![0-9.,])(1[0-2]|0?[1-9])\s*月")
 EN_MONTH = re.compile(rf"\b(?:{'|'.join(MONTH_NAMES)})\b")
 
 ZH_NUM_AFTER = f"\\s*(?=[0-9{ZH_NUM}])"
+ZH_OF = f"(?:[{HAN}]{{1,4}}的)?"  # 超過寬度的 60% is "more than 60% of the width"
 CANNOT = "找看讀等得對拿收問選用輪"  # V不到 is "cannot V": 找不到 150 公尺以內的地點, 得不到一頁
 ZH_QUANTITY = (f"[0-9{ZH_NUM}]\\s*"
                r"(?:%|[A-Za-z]+|毫秒|秒鐘|分鐘|小時|星期|個月|公尺|公里|[秒天日週年位個筆項次列塊段份張則])?\s*"
@@ -213,9 +219,9 @@ class NotAfter:
 BOUNDARY = {
     "N 以上 / N or more, or later": [re.compile(f"{ZH_QUANTITY}以上"), re.compile(r"\bor (?:more|later)\b", re.IGNORECASE)],
     "N 以下 / N or fewer": [re.compile(f"{ZH_QUANTITY}以下"), re.compile(r"\bor fewer\b", re.IGNORECASE)],
-    "超過 N / more than N": [re.compile(f"(?<!不)超過{ZH_NUM_AFTER}"),
+    "超過 N / more than N": [re.compile(f"(?<!不)超過{ZH_OF}{ZH_NUM_AFTER}"),
                            re.compile(rf"(?<!\bno )(?<!\bnot )\bmore than{EN_NUM_AFTER}", re.IGNORECASE)],
-    "不超過 N / no more than N": [re.compile(f"不超過{ZH_NUM_AFTER}"),
+    "不超過 N / no more than N": [re.compile(f"不超過{ZH_OF}{ZH_NUM_AFTER}"),
                                re.compile(rf"\bno more than{EN_NUM_AFTER}", re.IGNORECASE)],
     "N 以內, N 秒內 / within N": [NotAfter(Either(re.compile(f"{ZH_QUANTITY}以內"), ZH_TIME_WITHIN),
                                        re.compile(f"{ZH_FEWER}\\s*[0-9{ZH_NUM},.]*$")),
@@ -292,6 +298,7 @@ def numbers(text):
             values += zh_value(more)
         ordinals.update(v for v in values if v >= 2)
         return " "
+    text = ZH_VERSION.sub(r" \1 ", text)
     text = ZH_ORDINAL.sub(zh_ordinal, text)
 
     def en_ordinal(match):
