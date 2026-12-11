@@ -48,8 +48,8 @@
   // passed threshold is opened in and whom it is assigned to (ADR-0065). Vars are not
   // inherited. planBytes is the plan's limit for the environment's database, 1 GB read
   // as 10^9 bytes; a change of plan changes it here. The issue is opened with
-  // GITHUB_ISSUES_TOKEN, a fine-grained token of the bot account that can write this
-  // repository's issues, which the owner sets on each Worker with
+  // GITHUB_ISSUES_TOKEN, a classic token of the bot account with only the public_repo
+  // scope, which the owner sets on each Worker with
   // `wrangler secret put GITHUB_ISSUES_TOKEN --env <environment> -c wrangler.database.jsonc`:
   // a deploy fails, and says so, while its Worker has none. An email is sent as well once
   // an environment has the send_email binding OWNER_EMAIL, `emailFrom` in OWNER_NOTICES
