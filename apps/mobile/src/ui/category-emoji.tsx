@@ -106,8 +106,13 @@ const isEnglishLetter = (character: string | undefined) =>
 const isHan = (character: string | undefined) =>
   character !== undefined && /^\p{Script=Han}$/u.test(character);
 
-/** Whether the last character of `text` is a Han character, read by code point, not UTF-16 unit. */
-const endsWithHan = (text: string) => /\p{Script=Han}$/u.test(text);
+/**
+ * Whether the character just before `at` in `text` is a Han character, read by code point, not
+ * UTF-16 unit. The two code units before `at` always hold that whole code point, so only they are
+ * read, and a name of many 家 costs linear time.
+ */
+const hanBefore = (text: string, at: number) =>
+  /\p{Script=Han}$/u.test(text.slice(Math.max(0, at - 2), at));
 
 const wordOf = (keyword: Keyword) =>
   typeof keyword === 'string' ? keyword : keyword.word;
@@ -135,7 +140,7 @@ function hasKeyword(name: string, keyword: Keyword) {
       english
         ? !isEnglishLetter(name[at - 1]) &&
           !(ends && isEnglishLetter(name[at + word.length]))
-        : !(word === NOT_AFTER_HAN && endsWithHan(name.slice(0, at)))
+        : !(word === NOT_AFTER_HAN && hanBefore(name, at))
     )
       return true;
   return false;

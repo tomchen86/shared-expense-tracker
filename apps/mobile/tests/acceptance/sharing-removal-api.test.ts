@@ -295,8 +295,8 @@ async function rotationBox(
 
 const namesOf = (people: { name: string }[]) => people.map(({ name }) => name);
 
-describe('SHARING-270.1', () => {
-  test('[SHARING-270.1] syncs, then removes the member’s phone and rotates the key in one request', async () => {
+describe('SHARING-270.2', () => {
+  test('[SHARING-270.2] syncs, then removes the member’s phone and rotates the key in one request', async () => {
     const world = await danaIn();
     const { taylor, brisbane, A, D, ids } = world;
     const from = mark();
@@ -314,7 +314,7 @@ describe('SHARING-270.1', () => {
     expect(await isMemberDevice(brisbane, A)).toBe(true);
   });
 
-  test('[SHARING-270.1] removes a device though its own sync is told it needs a snapshot', async () => {
+  test('[SHARING-270.2] removes a device though its own sync is told it needs a snapshot', async () => {
     const world = await danaIn();
     const { taylor, brisbane, D, ids } = world;
     answerNext('GET', 410, { error: 'snapshot-needed' });
@@ -326,7 +326,7 @@ describe('SHARING-270.1', () => {
     expect(await isMemberDevice(brisbane, D)).toBe(false);
   });
 
-  test('[SHARING-270.1] sends no rotation for a member whose phone has left already', async () => {
+  test('[SHARING-270.2] sends no rotation for a member whose phone has left already', async () => {
     const world = await danaIn();
     const { taylor, dana, brisbane, ids } = world;
     expect(await leave(dana, brisbane)).toEqual({ outcome: 'left' });
@@ -478,7 +478,7 @@ describe('SHARING-272.1', () => {
     expect(toHex(keyOf(taylor, brisbane, 2))).toBe(keys[1]);
   });
 
-  test('[SHARING-272.1] [SHARING-274.1] makes another new key, and new nonces, when one press of Remove prepares the request again after the API refused it for its member devices', async () => {
+  test('[SHARING-272.1] [SHARING-274.2] makes another new key, and new nonces, when one press of Remove prepares the request again after the API refused it for its member devices', async () => {
     const world = await danaIn();
     const { taylor, brisbane, A, D, key, ids } = world;
     // The sync before the rotation uploads nothing, so the rotation is the next POST. The
@@ -583,8 +583,8 @@ describe('SHARING-273.1', () => {
   });
 });
 
-describe('SHARING-274.1', () => {
-  test('[SHARING-274.1] reports no answer when the network is gone, and keeps the member and the old key', async () => {
+describe('SHARING-274.2', () => {
+  test('[SHARING-274.2] reports no answer when the network is gone, and keeps the member and the old key', async () => {
     const world = await danaIn();
     const { taylor, brisbane, D, ids } = world;
     goOffline();
@@ -598,7 +598,7 @@ describe('SHARING-274.1', () => {
     expect(await isMemberDevice(brisbane, D)).toBe(true);
   });
 
-  test('[SHARING-274.1] fails for an answer it cannot read, and saves no new key', async () => {
+  test('[SHARING-274.2] fails for an answer it cannot read, and saves no new key', async () => {
     const world = await danaIn();
     const { taylor, brisbane, ids } = world;
     // The sync before the rotation uploads nothing, so the rotation is the next POST.
@@ -610,7 +610,7 @@ describe('SHARING-274.1', () => {
     expect(namesOf((await ledgerOf(taylor)).members)).toContain('Dana');
   });
 
-  test('[SHARING-274.1] fetches the new key when the API refuses the rotation for its key epoch, and rotates again to the epoch after it with boxes sealed from that key', async () => {
+  test('[SHARING-274.2] fetches the new key when the API refuses the rotation for its key epoch, and rotates again to the epoch after it with boxes sealed from that key', async () => {
     const world = await danaIn();
     const { taylor, dana, brisbane, A, D, key, ids } = world;
     // Another member's phone has rotated since Taylor's phone last looked: the API is at
@@ -650,7 +650,7 @@ describe('SHARING-274.1', () => {
     expect(await isMemberDevice(brisbane, D)).toBe(false);
   });
 
-  test('[SHARING-274.1] [SHARING-272.1] fails with no rotation sent when the phone lacks the group key of its key epoch, and keeps the member', async () => {
+  test('[SHARING-274.2] [SHARING-272.1] fails with no rotation sent when the phone lacks the group key of its key epoch, and keeps the member', async () => {
     const world = await danaIn();
     const { taylor, brisbane, D, ids } = world;
     takeKey(taylor, brisbane, 1);
@@ -663,7 +663,7 @@ describe('SHARING-274.1', () => {
     expect(await isMemberDevice(brisbane, D)).toBe(true);
   });
 
-  test('[SHARING-274.1] gives up when the API refuses the rotation for its key epoch a third time', async () => {
+  test('[SHARING-274.2] gives up when the API refuses the rotation for its key epoch a third time', async () => {
     const world = await danaIn();
     const { taylor, brisbane, D, ids } = world;
     const from = mark();

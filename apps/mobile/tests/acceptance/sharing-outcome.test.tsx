@@ -149,17 +149,20 @@ import {
   memberApproves,
   memberRejects,
   memberRemovesThePhone,
+  memberUploadsSnapshot,
   phoneDevice,
   UNCATEGORIZED,
 } from './sharing-outcome-app';
 import {
   DELETED_EXPENSES,
+  announcements,
   deletedCounts,
   groupMenuBadged,
   groupMenuName,
   groupMenuTitles,
   deleteByAction,
   expectDeleted,
+  noticeShown,
   openDeletedExpenses,
   restoreFromTrash,
 } from './ledger-trash-app';
@@ -2728,5 +2731,94 @@ describe('LEDGER-393.1', () => {
     await showGroup('Brisbane');
     // Not above Supper, as a repayment placed after the copy's last expense the snapshot holds would be.
     await waitFor(() => expect(order()).toEqual(['Supper', PAID, 'Dinner']));
+  });
+});
+
+describe('LEDGER-413.1', () => {
+  const REPAYMENT_ID = 'c0000000-0000-4000-8000-000000000006';
+  const PAID = 'Casey paid Taylor';
+  /** Casey paid Taylor 20.00, as a snapshot holds it. */
+  const casey = {
+    id: REPAYMENT_ID,
+    units: {
+      date: '2026-11-17',
+      money: {
+        amountMinor: 2000,
+        currency: 'USD',
+        payer: CASEY_ID,
+        receiver: TAYLOR_ID,
+      },
+      trashed: false,
+    },
+  };
+
+  test('[LEDGER-413.1] [SYNC-164.1] takes the Undo notice of a repayment away at once when the snapshot the delete’s sync takes in holds it as deleted for good', async () => {
+    await waiting();
+    memberApproves({ repayments: [casey] });
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    await tapTab('Groups');
+    await showGroup('Brisbane');
+    await waitFor(() => expect(repaymentRowTitles('Brisbane')).toEqual([PAID]));
+    // Another phone moved it to the trash and deleted it for good, and the API has cleared
+    // the events of that: it holds a later snapshot, which this phone needs.
+    memberUploadsSnapshot(5, { tombstones: [`repayment ${REPAYMENT_ID}`] });
+
+    // The delete's own sync is told it needs a snapshot and takes this one in.
+    await deleteRepayment('Brisbane', PAID);
+
+    // The notice came up (LEDGER-378.1).
+    expect(announcements()).toContain(
+      'Repayment deleted from Brisbane. Undo available.',
+    );
+    await waitFor(async () =>
+      expect(
+        await appDatabase().all('SELECT id FROM repayments WHERE id = ?', [
+          REPAYMENT_ID,
+        ]),
+      ).toEqual([]),
+    );
+    expect(noticeShown()).toBe(false);
+  });
+
+  test('[LEDGER-413.1] [SHARING-289.6] takes the Undo notice of an expense of a read-only copy away at once when the snapshot that replaces the copy holds it out of the trash', async () => {
+    await waiting();
+    memberApproves({ expenses: [storeDinner('Lunch', LUNCH_ID)] });
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    // With no network, Lunch goes to the trash: the group never hears of it.
+    goOffline();
+    await tapTab('Groups');
+    await showGroup('Brisbane');
+    await deleteFromGroup('Brisbane', 'Lunch');
+    expect(noticeShown()).toBe(true);
+    await goBackFrom('Brisbane');
+    goOnline();
+    // A member removes the phone, and the phone asks to join again.
+    memberRemovesThePhone();
+    await act(async () => {
+      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+    });
+    await settle();
+    await tapTab('Settings');
+    await openLink(BRISBANE_LINK);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    await pressInJoin(SEND);
+    await pressAlertButton(SEND);
+    await waitFor(() => expect(joinLines()).toContain(WAITING));
+    await closeJoin();
+
+    memberApproves({ expenses: [storeDinner('Lunch', LUNCH_ID)] });
+    await comesBack();
+
+    await waitFor(async () =>
+      expect(await readOnlyCopyOf(appDatabase(), BRISBANE_ID)).toBeUndefined(),
+    );
+    expect(
+      await appDatabase().all('SELECT trashOrder FROM expenses WHERE id = ?', [
+        LUNCH_ID,
+      ]),
+    ).toEqual([{ trashOrder: null }]);
+    expect(noticeShown()).toBe(false);
   });
 });

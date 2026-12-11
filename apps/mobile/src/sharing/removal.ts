@@ -16,17 +16,19 @@ import { apiUrl } from './api-address';
 import { sendApiRequest } from './api-request';
 
 // Removing the phones of a member, and leaving a shared ledger
-// (docs/specs/sharing/spec.md, SHARING-270.1 to 287.1; ADR-0041). What follows a sync by
+// (docs/specs/sharing/spec.md, SHARING-270.2 to 287.1; ADR-0041). What follows a sync by
 // itself, rotating the key for a group that needs it, fetching a new key and revoking an
 // invite a phone that left knows, has no function here: a sync of the ledger does it.
 
-/** How removing a member who is represented by other phones ended (SHARING-270.1 to 274.1). */
+/** How removing a member who is represented by other phones ended (SHARING-270.2 to 274.2). */
 export interface RemoveResult {
   /**
-   * `removed`: the API took the phones off, or they were off already. `no-answer`: a
-   * request of the sync or of the rotation got no answer. `failed`: anything else.
+   * `removed`: the API took the phones off, or they were off already. `read-only-copy`: the
+   * group was a read-only copy when the rotation was to be prepared, so nothing was sent or
+   * changed. `no-answer`: a request of the sync or of the rotation got no answer. `failed`:
+   * anything else.
    */
-  outcome: 'removed' | 'no-answer' | 'failed';
+  outcome: 'removed' | 'read-only-copy' | 'no-answer' | 'failed';
 }
 
 /** How leaving a shared ledger ended (SHARING-276.2, SHARING-277.1). */
@@ -38,12 +40,12 @@ export interface LeaveResult {
   outcome: 'left' | 'no-answer' | 'failed';
 }
 
-/** A removal sends its rotation again at most twice (SHARING-274.1). */
+/** A removal sends its rotation again at most twice (SHARING-274.2). */
 const MOST_ROTATIONS = 3;
 
 /**
  * Takes every other phone that represents the member out of the shared ledger and rotates
- * its key, as pressing Remove in the confirmation does (SHARING-270.1). Until the API
+ * its key, as pressing Remove in the confirmation does (SHARING-270.2). Until the API
  * answers that it rotated, the local data does not change for the removal: the events
  * that say who left reach it as events the next sync downloads (SHARING-273.1).
  */
@@ -62,6 +64,11 @@ export async function removeMemberDevices(
     await sync();
     const plan: RotationPlan = { memberId };
     for (let sent = 1; ; sent += 1) {
+      // The sync before it, the first or a re-send's, may have made the group a read-only
+      // copy, or it was one already: a copy sends no rotation and changes nothing, and this
+      // comes before the roster is read (SHARING-270.2, SHARING-274.2).
+      if (await readOnlyCopyOf(database, groupId))
+        return { outcome: 'read-only-copy' };
       const result = await rotateGroupKey(database, ledger, plan);
       switch (result.outcome) {
         case 'rotated':
