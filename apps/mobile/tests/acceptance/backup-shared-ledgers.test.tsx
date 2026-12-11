@@ -1548,6 +1548,17 @@ describe('BACKUP-48.3', () => {
       `SELECT json_extract(created, '$.device') = 'phone a' AS edited FROM sync_records ${OF_LUNCH}`,
     ],
     [
+      "Lunch's creation stamp, beside its record, is the text soon",
+      `UPDATE sync_records SET created = 'soon' ${OF_LUNCH}`,
+      `SELECT created = 'soon' AND NOT json_valid(created) AS edited FROM sync_records ${OF_LUNCH}`,
+    ],
+    [
+      "Lunch's creation stamp, beside its record, is cut off after 10 characters",
+      `UPDATE sync_records SET created = substr(created, 1, 10) ${OF_LUNCH}`,
+      `SELECT length(created) = 10 AND typeof(created) = 'text' AND NOT json_valid(created) AS edited
+        FROM sync_records ${OF_LUNCH}`,
+    ],
+    [
       'a deleted expense record has a deletion stamp that names the device phone a',
       deletedRecord('phone a'),
       `SELECT json_extract(record, '$.deleted.device') = 'phone a' AS edited FROM sync_records WHERE id = '${LUNCH_AGAIN}'`,
