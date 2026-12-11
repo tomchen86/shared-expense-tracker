@@ -565,8 +565,13 @@ export async function removeGroupCategory(
   name: string,
   choice: 'Delete' | 'Archive',
 ) {
-  await doAction(categoriesScreen(), name, 'Remove');
+  await askToRemoveGroupCategory(name);
   await pressAlertButton(choice);
+}
+
+/** Does Remove on the row named `name` of the open Group Categories: its alert is up. */
+export async function askToRemoveGroupCategory(name: string) {
+  await doAction(categoriesScreen(), name, 'Remove');
 }
 
 /** Does Remove on the row named `name` of the open Group Categories, returns the alert it shows as [title, message], and presses Cancel. */

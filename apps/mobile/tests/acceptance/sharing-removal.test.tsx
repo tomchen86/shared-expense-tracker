@@ -64,6 +64,7 @@ import {
 import {
   LATER,
   YOU,
+  appDatabase,
   changed,
   eachTestGetsAPhone,
   everything,
@@ -76,6 +77,7 @@ import {
   unsent,
 } from './sync-app';
 import {
+  apiDropsThisPhone,
   apiEventIds,
   deviceId,
   download,
@@ -160,6 +162,11 @@ afterEach(async () => {
 });
 
 const DANA_ROW = 'Dana, Joined';
+/** The alert of a change to a read-only copy's members (SYNC-460.1). */
+const NO_MEMBER_CHANGE = [
+  'Read-only Copy',
+  "This group is a read-only copy. Its members can't be changed.",
+];
 const WITH_DANA = [YOU, 'Casey', 'Blake', DANA_ROW, 'Add Member'];
 const WITHOUT_DANA = [YOU, 'Casey', 'Blake', 'Add Member'];
 
@@ -248,8 +255,8 @@ describe('GROUPS-26.2', () => {
   });
 });
 
-describe('SHARING-270.1', () => {
-  test('[SHARING-270.1] syncs, then sends one rotation that removes the member’s phone and boxes the key for this phone', async () => {
+describe('SHARING-270.2', () => {
+  test('[SHARING-270.2] syncs, then sends one rotation that removes the member’s phone and boxes the key for this phone', async () => {
     const { brisbane, device } = await inMembersWithDana();
     await askToRemoveDana();
     const from = mark();
@@ -265,7 +272,7 @@ describe('SHARING-270.1', () => {
     expect(rotation.senderKey).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  test('[SHARING-270.1] changes nothing on the phone before the API has answered', async () => {
+  test('[SHARING-270.2] changes nothing on the phone before the API has answered', async () => {
     const { brisbane } = await inMembersWithDana();
     await askToRemoveDana();
     const from = mark();
@@ -282,7 +289,7 @@ describe('SHARING-270.1', () => {
     await releaseRemovals();
   });
 
-  test('[SHARING-270.1] removes every phone that represents the member, and boxes the key for a phone that represents another', async () => {
+  test('[SHARING-270.2] removes every phone that represents the member, and boxes the key for a phone that represents another', async () => {
     const { device } = await inMembersWithDana();
     const { Casey } = await members('Brisbane');
     const other = 'c0ffee00-0000-4000-8000-00000000000e';
@@ -305,7 +312,7 @@ describe('SHARING-270.1', () => {
     );
   });
 
-  test('[SHARING-270.1] asks, and removes the phone, when its roster entry carries your own user ID', async () => {
+  test('[SHARING-270.2] asks, and removes the phone, when its roster entry carries your own user ID', async () => {
     const { brisbane } = await inMembersWithDana();
     const { userId } = JSON.parse(
       (everything().local_identity as string[])[0],
@@ -332,6 +339,64 @@ describe('SHARING-270.1', () => {
     await waitFor(() => expect(rotations(from)).toHaveLength(1));
     expect(rotations(from)[0].remove).toEqual([D]);
   });
+});
+
+describe('SHARING-270.2: a group that is a read-only copy by then', () => {
+  /** The names of Brisbane's members, as the phone stores them. */
+  const brisbaneMembers = async () =>
+    (await groupNamed('Brisbane')).members.map(({ name }) => name);
+
+  test('[SHARING-270.2] sends no rotation once the sync before it made the group a read-only copy: it says the members of a read-only copy cannot change, and keeps Dana', async () => {
+    const { brisbane } = await inMembersWithDana();
+    await askToRemoveDana();
+    const from = mark();
+    const before = alertsShown().length;
+    apiDropsThisPhone(brisbane);
+
+    await pressAlertButton(REMOVE);
+
+    await waitFor(() =>
+      expect(alertsShown().slice(before)).toEqual([NO_MEMBER_CHANGE]),
+    );
+    expect(eventRequests(from)[0]).toBe(download(brisbane, 0));
+    expect(rotations(from)).toEqual([]);
+    expect(await brisbaneMembers()).toEqual([
+      'Taylor',
+      'Casey',
+      'Blake',
+      'Dana',
+    ]);
+    expect(await unsent()).toEqual([]);
+  });
+
+  test.each(['left', 'lapsed', 'not-a-member'])(
+    '[SHARING-270.2] sends no rotation when the group became a read-only copy (%s) while the confirmation was up: it says the members of a read-only copy cannot change, and keeps Dana',
+    async (reason) => {
+      const { brisbane } = await inMembersWithDana();
+      await askToRemoveDana();
+      const from = mark();
+      const before = alertsShown().length;
+      // Under Members, which nothing tells to read again.
+      await appDatabase().run(
+        'UPDATE sync_groups SET readOnly = ? WHERE groupId = ?',
+        [reason, brisbane],
+      );
+
+      await pressAlertButton(REMOVE);
+
+      await waitFor(() =>
+        expect(alertsShown().slice(before)).toEqual([NO_MEMBER_CHANGE]),
+      );
+      expect(rotations(from)).toEqual([]);
+      expect(await brisbaneMembers()).toEqual([
+        'Taylor',
+        'Casey',
+        'Blake',
+        'Dana',
+      ]);
+      expect(await unsent()).toEqual([]);
+    },
+  );
 });
 
 describe('SHARING-271.1', () => {
@@ -493,8 +558,8 @@ describe('SHARING-273.1', () => {
   });
 });
 
-describe('SHARING-274.1', () => {
-  test('[SHARING-274.1] says to connect when there is no network, and keeps the member', async () => {
+describe('SHARING-274.2', () => {
+  test('[SHARING-274.2] says to connect when there is no network, and keeps the member', async () => {
     await inMembersWithDana();
     await askToRemoveDana();
     goOffline();
@@ -508,7 +573,7 @@ describe('SHARING-274.1', () => {
     expect(await unsent()).toEqual([]);
   });
 
-  test('[SHARING-274.1] prepares the rotation again from the member devices the API lists, and removes nobody when the phone has left already', async () => {
+  test('[SHARING-274.2] prepares the rotation again from the member devices the API lists, and removes nobody when the phone has left already', async () => {
     const { device } = await inMembersWithDana();
     await askToRemoveDana();
     const from = mark();
@@ -526,7 +591,41 @@ describe('SHARING-274.1', () => {
     expect(alertsShown().slice(before)).toEqual([]);
   });
 
-  test('[SHARING-274.1] gives up after three rotations the API refuses for its member devices', async () => {
+  test.each([
+    ['its member devices', 'devices'],
+    ['its key epoch', 'epoch'],
+  ])(
+    '[SHARING-274.2] sends no second rotation once the sync before it made the group a read-only copy, after a refusal for %s: it says the members of a read-only copy cannot change, and keeps Dana',
+    async (_, refusal) => {
+      const { brisbane, device } = await inMembersWithDana();
+      await askToRemoveDana();
+      const from = mark();
+      holdRemovals('rotation');
+      apiAnswersRemoval(
+        'rotation',
+        409,
+        refusal === 'devices'
+          ? { error: 'devices', devices: [device, D].sort() }
+          : { error: 'epoch', epoch: 2 },
+      );
+      const before = alertsShown().length;
+
+      await pressAlertButton(REMOVE);
+      await waitFor(() => expect(rotations(from)).toHaveLength(1));
+      apiDropsThisPhone(brisbane);
+      await releaseRemovals();
+
+      await waitFor(() =>
+        expect(alertsShown().slice(before)).toEqual([NO_MEMBER_CHANGE]),
+      );
+      expect(rotations(from)).toHaveLength(1);
+      expect(
+        (await groupNamed('Brisbane')).members.map(({ name }) => name),
+      ).toEqual(['Taylor', 'Casey', 'Blake', 'Dana']);
+    },
+  );
+
+  test('[SHARING-274.2] gives up after three rotations the API refuses for its member devices', async () => {
     const { device } = await inMembersWithDana();
     await askToRemoveDana();
     const from = mark();
@@ -546,7 +645,7 @@ describe('SHARING-274.1', () => {
     await expectMembers(WITH_DANA);
   });
 
-  test('[SHARING-274.1] sends no second rotation, and says something went wrong, when the API lists a phone the roster has no entry for after the sync', async () => {
+  test('[SHARING-274.2] sends no second rotation, and says something went wrong, when the API lists a phone the roster has no entry for after the sync', async () => {
     const { brisbane, device } = await inMembersWithDana();
     await askToRemoveDana();
     const from = mark();
@@ -573,7 +672,7 @@ describe('SHARING-274.1', () => {
     await expectMembers(WITH_DANA);
   });
 
-  test('[SHARING-274.1] takes the removal for done when the API says no rotation is needed', async () => {
+  test('[SHARING-274.2] takes the removal for done when the API says no rotation is needed', async () => {
     await inMembersWithDana();
     await askToRemoveDana();
     const from = mark();
@@ -591,7 +690,7 @@ describe('SHARING-274.1', () => {
     ['a full group', 413, { error: 'group-full' }],
     ['an answer it cannot read', 500, {}],
   ])(
-    '[SHARING-274.1] says something went wrong for %s, and saves no new key',
+    '[SHARING-274.2] says something went wrong for %s, and saves no new key',
     async (_, status, body) => {
       const { brisbane } = await inMembersWithDana();
       await askToRemoveDana();

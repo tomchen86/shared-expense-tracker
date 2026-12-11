@@ -111,7 +111,7 @@ test('[LEDGER-379.1] lists an expense that an event of another phone moves to th
   await expectDeleted(['Taxi', ROW, 'Dinner']);
 });
 
-test('[LEDGER-382.1] [SYNC-423.1] leaves a repayment of a shared ledger in the trash, with no event to send, when its Restore fails at any of its writes, and writes the one event once it saves', async () => {
+test('[LEDGER-382.2] [SYNC-423.1] leaves a repayment of a shared ledger in the trash, with no event to send, when its Restore fails at any of its writes, and writes the one event once it saves', async () => {
   await startWithDinner();
   const { id } = await recordTaylors();
   await deleteRepayment('Brisbane', ROW);

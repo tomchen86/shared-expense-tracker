@@ -5,9 +5,11 @@ import { splitInParts, type PartOf } from '../../src';
 // ledger's 20 members and By item's 100 items with the Left over, small weights that make
 // fractional parts equal and large ones whose products pass 2^53. Each run draws new splits. On a
 // failure fast-check prints the smallest split it finds that breaks the rule, with a `seed` and a
-// `path`. Shrinking stops after 30 s, so that split may not be the smallest; replaying its seed and
-// path shrinks it further. To replay it, pass both to `fc.assert` beside `numRuns`. A failure is a
-// bug in a level-2 rule, so never rerun the CI job.
+// `path`. Shrinking stops after 30 s, so that split may not be the smallest. Replaying its seed and
+// path shrinks it only a little more, while the path grows (from 46k to 104k characters in 30 s
+// once), so start from the printed split. To replay it, pass the seed and path to `fc.assert`
+// beside `numRuns`, with `endOnFailure: true` to stop at the replayed split. A failure is a bug in
+// a level-2 rule, so never rerun the CI job.
 
 const LIMIT = 999_999_999_999;
 const PEOPLE = 'ABCDEFGHIJKLMNOPQRST'.split('');

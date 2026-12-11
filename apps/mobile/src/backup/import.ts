@@ -4,11 +4,13 @@ import {
   hasSyncTexts,
   hasUuidForId,
   isLocalDate,
+  isStamp,
   isSyncId,
   isSyncUuid,
   syncUnitIds,
   syncUnitUuids,
 } from '@shared-expense/domain';
+import { isGroupId, isInviteCode } from '@shared-expense/domain/api';
 import { appMigrations } from '../shell';
 import {
   compareMigrations,
@@ -177,19 +179,51 @@ const BROKEN_RULES = `
         OR receiver NOT IN (SELECT id FROM group_members WHERE groupId = repayments.spaceId))`;
 
 /**
- * An ID as SQLite's `hex` writes it where it is text, and NULL where it is not: on iOS a
- * text is read up to its first NUL (ADR-0061), and bytes are no ID however they read.
+ * One query for each table of the file, which reads a row where a column of the table
+ * holds a value of another type than the column declares, NULL apart (BACKUP-53.2).
+ * SQLite's `typeof` names the type of a stored value as the declared type reads in lower
+ * case: text, integer or real. The tables and columns are the app's own: the file's schema
+ * is the phone's by then.
  */
-const inHex = (column: string) =>
-  `CASE typeof(${column}) WHEN 'text' THEN hex(${column}) END`;
+const OTHER_TYPES = `
+  SELECT 'SELECT 1 FROM "' || tables.name || '" WHERE ' || group_concat(
+      'typeof("' || columns.name || '") NOT IN (''null'', ''' || lower(columns.type) || ''')',
+      ' OR ') AS query
+    FROM sqlite_master AS tables JOIN pragma_table_info(tables.name) AS columns
+    WHERE tables.type = 'table' AND substr(tables.name, 1, 7) <> 'sqlite_'
+    GROUP BY tables.name`;
+
+/**
+ * An ID as SQLite's `hex` writes it: on iOS a text is read up to its first NUL (ADR-0061).
+ * Each ID read so is a text by then: bytes in its column, which are no ID however they
+ * read, are a value of another type than the column declares (BACKUP-53.2). NULL, which
+ * a key not declared NOT NULL can hold, reads as an empty text, which is no ID.
+ */
+const inHex = (column: string) => `hex(${column})`;
+
+/**
+ * An ID `inHex` as the text it is, a character for each of its bytes, which reads as the
+ * ID wherever the ID is ASCII.
+ */
+const idOf = (hex: string) =>
+  hex.replace(/../g, (byte) => String.fromCharCode(parseInt(byte, 16)));
+
+/** The people a table of `tables` names for an expense, each with the expense. */
+const peopleIn = (...tables: string[]) =>
+  tables
+    .map((table) => `SELECT expenseId, participant FROM ${table}`)
+    .join(' UNION ALL ');
 
 /**
  * The file's own IDs that SYNC-451.1 rules, each `inHex`: an expense's and a repayment's
  * own, in every space and the trash (BACKUP-46.2); a repayment's payer and receiver, which
- * in a group that is no shared ledger are members of it, checked below (BACKUP-45.2); a
- * group's that is no shared ledger, and those of its members, former ones too; and every
- * category's, whatever its space (BACKUP-49.1). A shared ledger's group and members are
- * its stored records (BACKUP-48.2).
+ * in a group that is no shared ledger are members of it, checked above (BACKUP-45.2);
+ * every category's, whatever its space (BACKUP-49.2); and what a shared ledger's events
+ * take from the local data (BACKUP-52.2): everyone a group's expense names in each row
+ * kept with its split, used or not, in a group that is no shared ledger too, since sharing
+ * it keeps the rows; everyone a shared ledger's or a read-only copy's expense names in its
+ * payments and shares; and the device ID the phone syncs each of them as. A personal
+ * expense never syncs.
  */
 const OWN_IDS = `
   SELECT ${inHex('id')} AS id FROM expenses
@@ -200,33 +234,38 @@ const OWN_IDS = `
   UNION ALL
   SELECT ${inHex('receiver')} FROM repayments
   UNION ALL
-  SELECT ${inHex('id')} FROM groups WHERE id NOT IN (SELECT groupId FROM sync_groups)
+  SELECT ${inHex('id')} FROM categories
   UNION ALL
-  SELECT ${inHex('id')} FROM group_members
-    WHERE groupId NOT IN (SELECT groupId FROM sync_groups)
+  SELECT ${inHex('person.participant')} FROM (${peopleIn(
+    'expense_split_percentages',
+    'expense_split_amounts',
+    'expense_left_over_people',
+    'expense_split_item_people',
+  )}) AS person
+    JOIN expenses ON expenses.id = person.expenseId
+    WHERE expenses.spaceId IN (SELECT id FROM groups)
   UNION ALL
-  SELECT ${inHex('id')} FROM categories`;
+  SELECT ${inHex('allocation.participant')} FROM (${peopleIn(
+    'expense_payments',
+    'expense_shares',
+  )}) AS allocation
+    JOIN expenses ON expenses.id = allocation.expenseId
+    WHERE expenses.spaceId IN (SELECT groupId FROM sync_groups)
+  UNION ALL
+  SELECT ${inHex('device')} FROM sync_groups`;
 
 /**
- * What the shared ledgers' and read-only copies' records hold, and the received results
- * kept beside them (SYNC-351.1), each as `{"record": …}`, with its ID column `inHex`.
+ * The file's IDs that are lowercase version-4 UUIDs, each `inHex`: every group's own and
+ * every member's, former ones too, in a group that is no shared ledger, a shared ledger
+ * and a read-only copy alike (BACKUP-50.1), and the local identity's user ID (BACKUP-51.1).
+ * A shared ledger's group and member records are its stored records' (BACKUP-48.3).
  */
-const STORED_RECORDS = `
-  SELECT type, ${inHex('id')} AS id, '{"record":' || record || '}' AS state
-    FROM sync_records
+const OWN_UUIDS = `
+  SELECT ${inHex('id')} AS id FROM groups
   UNION ALL
-  SELECT type, ${inHex('id')}, state FROM sync_received WHERE state IS NOT NULL`;
-
-/** One or more visible ASCII characters, U+0021 to U+007E, as SQLite's `hex` writes them. */
-const VISIBLE_ASCII_IN_HEX = /^(?:2[1-9A-F]|[3-6][0-9A-F]|7[0-9A-E])+$/;
-
-/** Whether an ID `inHex` is one SYNC-451.1 lets in. */
-const isSyncIdInHex = (id: string | null): id is string =>
-  id !== null && VISIBLE_ASCII_IN_HEX.test(id);
-
-/** The ID that one `inHex` of visible ASCII characters is. */
-const idOfHex = (hex: string) =>
-  hex.replace(/../g, (byte) => String.fromCharCode(parseInt(byte, 16)));
+  SELECT ${inHex('id')} FROM group_members
+  UNION ALL
+  SELECT ${inHex('userId')} FROM local_identity`;
 
 /**
  * The texts a person typed that the file's tables hold, whatever their space, an expense's
@@ -271,64 +310,98 @@ const CONTROL_IN_HEX = /^(?:..)*?(?:[01].|7F|C2[89].)/;
 const CONTROL_IN_NOTE_IN_HEX = /^(?:..)*?(?:0[0-8B-F]|1.|7F|C2[89].)/;
 
 /**
- * Whether a stored record, or a received result, is one an event or a snapshot may bring.
- * Its ID column and the IDs in it follow SYNC-451.1 (BACKUP-48.2): its own, and those its
- * units' values hold. A group's or a member's ID, in the column and in the JSON, each by
- * itself, is a UUID, and so are the member ID and the user ID a roster entry represents
- * (SYNC-467.1), and the texts its units' values hold have no character SYNC-468.1 refuses
- * (BACKUP-55.1). It is read as a record of the type its row gives and as one of the type
- * its JSON gives, both. What is no record of the app's holds nothing from where it differs,
- * and no rule here is about it: an ID that is absent and a value that is no text are not
- * judged, and a unit that cannot be read leaves the others.
+ * This phone's own money changes, of expenses and of repayments, each with the kind of
+ * record its money is a unit of (BACKUP-52.2).
  */
-function isStoredRecord(
+const OWN_MONEY = `
+  SELECT 'expense' AS type, money FROM sync_own_money
+  UNION ALL
+  SELECT 'repayment', ownMoney FROM repayments WHERE ownMoney IS NOT NULL`;
+
+/** What the shared ledgers' and read-only copies' records hold, with each ID column `inHex`. */
+const STORED_RECORDS = `SELECT type, ${inHex('id')} AS id, record, created FROM sync_records`;
+
+/** The received results kept beside those records (SYNC-351.1), with each ID column `inHex`. */
+const RECEIVED_RESULTS = `
+  SELECT type, ${inHex('id')} AS id, state FROM sync_received WHERE state IS NOT NULL`;
+
+/**
+ * What a text holds as JSON, or `otherwise` where it holds none: undefined, which is not
+ * judged, unless the caller gives a value that is.
+ */
+function jsonIn(text: string, otherwise?: unknown): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return otherwise;
+  }
+}
+
+/** What was found among `values`: one that is absent is not judged. */
+const found = (values: unknown[]) =>
+  values.filter((value) => value !== undefined);
+
+/**
+ * Whether a stored record, or a received result, holds only what an event and a snapshot
+ * may hold (BACKUP-48.3, BACKUP-55.1). Its IDs: the one in its ID column, `inHex`, and the
+ * one its JSON writes, each an invite code for an invite record (SYNC-80.2) and an ID of
+ * SYNC-451.1 for any other, and a UUID besides for a group's or a member's record
+ * (SYNC-467.1); and those its units' values hold, read as a record of the type its row
+ * gives and as one of the type its JSON gives, both, of which the member ID and the user ID
+ * a roster entry represents are UUIDs too. Its texts, those a person typed that its units'
+ * values hold, read both ways alike: none holds a character SYNC-468.1 refuses. Its stamps,
+ * each one SYNC-4.5 takes: every unit's, its deletion's, and `created`, its creation's,
+ * which is kept beside a record and inside a received result. What is no record of the
+ * app's holds none from where it differs, and no rule here is about it: an ID or a stamp
+ * that is absent and a value that is no text are not judged, and a unit that cannot be read
+ * leaves the others.
+ */
+function syncs(
   type: string,
-  id: string | null,
-  state: string,
+  id: string,
+  record: unknown,
+  created: unknown,
 ): boolean {
+  const types: unknown[] = [type];
+  const written: unknown[] = [];
   const ids: unknown[] = [];
   const uuids: unknown[] = [];
-  let ofUuid = hasUuidForId(type);
   let texts = true;
+  const stamps = [created];
   try {
-    const { record } = JSON.parse(state) as {
-      record: { id?: unknown; type?: unknown; units: Record<string, unknown> };
+    const { units, ...own } = record as {
+      id?: unknown;
+      type?: unknown;
+      deleted?: unknown;
+      units: Record<string, { value?: unknown; stamp?: unknown } | null>;
     };
-    ids.push(record.id);
-    ofUuid ||= hasUuidForId(record.type);
-    for (const [name, unit] of Object.entries(record.units))
-      for (const of of [type, record.type]) {
-        const value = (unit as { value?: unknown } | null)?.value;
-        ids.push(...syncUnitIds(of, name, value));
-        uuids.push(...syncUnitUuids(of, name, value));
-        texts &&= hasSyncTexts(of, name, value);
+    written.push(own.id);
+    types.push(own.type);
+    stamps.push(own.deleted);
+    for (const [name, unit] of Object.entries(units)) {
+      stamps.push(unit?.stamp);
+      // One at a time: a unit's list can be longer than a call takes arguments.
+      for (const of of types) {
+        for (const held of syncUnitIds(of, name, unit?.value)) ids.push(held);
+        uuids.push(...syncUnitUuids(of, name, unit?.value));
+        texts &&= hasSyncTexts(of, name, unit?.value);
       }
+    }
   } catch {
     // Not JSON, or of another shape.
   }
-  const found = (list: unknown[]) => list.filter((one) => one !== undefined);
-  // The record's own ID is the first found, when its JSON writes one.
-  if (ofUuid) uuids.push(...ids.slice(0, 1));
+  const isCodeOrId = types.includes('invite') ? isInviteCode : isSyncId;
+  const ofUuid = types.some(hasUuidForId);
+  const isOwnId = (own: unknown) =>
+    isCodeOrId(own) && (!ofUuid || isSyncUuid(own));
   return (
-    isSyncIdInHex(id) &&
-    found(ids).every(isSyncId) &&
-    (!ofUuid || isSyncUuid(idOfHex(id))) &&
-    found(uuids).every(isSyncUuid) &&
-    texts
+    isOwnId(idOf(id)) &&
+    found(written).every((own) => isOwnId(own)) &&
+    found(ids).every((held) => isSyncId(held)) &&
+    found(uuids).every((held) => isSyncUuid(held)) &&
+    texts &&
+    found(stamps).every((stamp) => isStamp(stamp))
   );
-}
-
-/**
- * Whether the names of the split's rows in an own money change, which Use Mine makes an
- * event of (SYNC-132.1), have no character SYNC-468.1 refuses (BACKUP-55.1). What is no JSON
- * holds none.
- */
-function hasRowNamesOfEvents(money: string): boolean {
-  try {
-    return hasSyncTexts('expense', 'money', JSON.parse(money));
-  } catch {
-    return true;
-  }
 }
 
 /**
@@ -466,6 +539,12 @@ export async function readExportFile(
     check(typeof exportedAt === 'number' && Number.isInteger(exportedAt));
     check(!Number.isNaN(new Date(exportedAt).getTime()));
 
+    // Every column holds a value of the type it declares (BACKUP-53.2): what follows
+    // reads a text where the app wrote one, and no bytes as an ID.
+    const tables = await file.all<{ query: string }>(OTHER_TYPES);
+    const ofOtherTypes = tables.map(({ query }) => query).join(' UNION ALL ');
+    check((await file.all(`${ofOtherTypes} LIMIT 1`)).length === 0);
+
     check((await file.all('PRAGMA foreign_key_check')).length === 0);
     check((await file.all(BROKEN_RULES)).length === 0);
     // A stored item name is not empty once trimmed as the name field trims (BACKUP-44.2).
@@ -473,29 +552,59 @@ export async function readExportFile(
       'SELECT name FROM expense_split_items WHERE name IS NOT NULL',
     );
     check(names.every(({ name }) => name.trim() !== ''));
-    // No ID the app gives, and none a phone stores for a record, is one that no event or
-    // snapshot may hold (BACKUP-45.2, BACKUP-46.2, BACKUP-48.2, BACKUP-49.1), and neither is
-    // a text a stored record holds (BACKUP-55.1).
-    const own = await file.all<{ id: string | null }>(OWN_IDS);
-    check(own.every(({ id }) => isSyncIdInHex(id)));
-    const stored = await file.all<{
-      type: string;
-      id: string | null;
-      state: string;
-    }>(STORED_RECORDS);
+    // No ID the app gives, and none a shared ledger's events take from the local data, is
+    // one that no event or snapshot may hold (BACKUP-45.2, BACKUP-46.2, BACKUP-49.2,
+    // BACKUP-52.2), and a group's, a member's and the user's are UUIDs (BACKUP-50.1,
+    // BACKUP-51.1).
+    const own = await file.all<{ id: string }>(OWN_IDS);
+    check(own.every(({ id }) => isSyncId(idOf(id))));
+    const uuids = await file.all<{ id: string }>(OWN_UUIDS);
+    check(uuids.every(({ id }) => isGroupId(idOf(id))));
+    // An own money change that is no JSON, or lacks a part, holds no ID there, and no
+    // name of a split's row, which no event takes with a character SYNC-468.1 refuses
+    // (BACKUP-55.1).
+    const changes = await file.all<{ type: string; money: string }>(OWN_MONEY);
     check(
-      stored.every(({ type, id, state }) => isStoredRecord(type, id, state)),
+      changes.every(
+        ({ type, money }) =>
+          found(syncUnitIds(type, 'money', jsonIn(money))).every((id) =>
+            isSyncId(id),
+          ) && hasSyncTexts(type, 'money', jsonIn(money)),
+      ),
     );
-    const ownMoney = await file.all<{ money: string }>(
-      'SELECT money FROM sync_own_money',
-    );
-    check(ownMoney.every(({ money }) => hasRowNamesOfEvents(money)));
     // No text a person typed holds a control character; a note may hold a line feed and a
     // tab (BACKUP-54.1).
     const typed = await file.all<{ text: string }>(TYPED_TEXTS);
     check(!typed.some(({ text }) => CONTROL_IN_HEX.test(text)));
     const notes = await file.all<{ text: string }>(TYPED_NOTES);
     check(!notes.some(({ text }) => CONTROL_IN_NOTE_IN_HEX.test(text)));
+    // Nor does a phone store, for a record, an ID, a text or a stamp that none may hold
+    // (BACKUP-48.3, BACKUP-55.1).
+    const records = await file.all<{
+      type: string;
+      id: string;
+      record: string;
+      created: string;
+    }>(STORED_RECORDS);
+    check(
+      records.every(({ type, id, record, created }) =>
+        // The creation stamp is kept beside the content, so one that is no JSON is a
+        // stamp no event takes, not content of another shape.
+        syncs(type, id, jsonIn(record), jsonIn(created, null)),
+      ),
+    );
+    const received = await file.all<{
+      type: string;
+      id: string;
+      state: string;
+    }>(RECEIVED_RESULTS);
+    check(
+      received.every(({ type, id, state }) => {
+        const result = jsonIn(state) as
+          { record?: unknown; created?: unknown } | null | undefined;
+        return syncs(type, id, result?.record, result?.created);
+      }),
+    );
     const used = await file.all<{ currency: string; date: string }>(
       'SELECT currency, date FROM expenses UNION SELECT currency, date FROM repayments',
     );

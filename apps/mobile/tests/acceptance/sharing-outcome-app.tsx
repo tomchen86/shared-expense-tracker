@@ -12,6 +12,7 @@ import { T, fromHex, requestsReceived, toHex, utf8 } from './sharing-app';
 import {
   approvedOnApi,
   cardOnApi,
+  laterSnapshotOnApi,
   rejectedOnApi,
   removedOnApi,
   type Handover,
@@ -166,6 +167,8 @@ export interface ApprovalChanges {
   expenses?: { id: string; units: Record<string, unknown> }[];
   /** Repayments the snapshot holds, each written by the approving phone, by its ID and units. */
   repayments?: { id: string; units: Record<string, unknown> }[];
+  /** Records the snapshot holds as deleted for good (SYNC-13.1), by their type and ID. */
+  tombstones?: string[];
 }
 
 /**
@@ -174,6 +177,69 @@ export interface ApprovalChanges {
  * approving phone and this one. `changes` make it an approval a working app never sends.
  */
 export function memberApproves(changes: ApprovalChanges = {}) {
+  const device = phoneDevice();
+  const request = lastRequest();
+  const groupId = changes.groupId ?? BRISBANE_ID;
+  const senderKey = toHex(boxPublicKey(TAYLOR_BOX));
+  const sealedBox = toHex(
+    sealBox({
+      senderSecretKey: TAYLOR_BOX,
+      recipientPublicKey: fromHex(request.boxKey),
+      context: utf8([HANDOVER, CODE_A, groupId, '1'].join('\n')),
+      salt: deriveKey({
+        secret: new Uint8Array(
+          Buffer.from(changes.boxSecret ?? S, 'base64url'),
+        ),
+        purpose: HANDOVER,
+      }),
+      nonce: new Uint8Array(randomBytes(24)),
+      plaintext: utf8(
+        JSON.stringify(
+          changes.boxContent ?? {
+            keys: [{ epoch: 1, key: toHex(GROUP_KEY) }],
+          },
+        ),
+      ),
+    }),
+  );
+  // The last byte with its lowest bit turned over, when the box is to be a changed one.
+  const box = changes.boxChanged
+    ? sealedBox.slice(0, -2) +
+      (parseInt(sealedBox.slice(-2), 16) ^ 1).toString(16).padStart(2, '0')
+    : sealedBox;
+  approvedOnApi(
+    CODE_A,
+    device,
+    {
+      groupId,
+      deviceId: TAYLORS_PHONE,
+      senderKey,
+      epoch: 1,
+      box: (changes.boxVersion ?? box.slice(0, 2)) + box.slice(2),
+      ...changes.handover,
+    },
+    changes.snapshot === false ? undefined : snapshotOf(changes, 0),
+  );
+}
+
+/**
+ * Later, a member's phone uploads a snapshot of Brisbane that covers the events up to
+ * `sequence`, and the API has cleared those events: the phone's next download is told it
+ * needs a snapshot (SYNC-136.2), and takes this one in (SYNC-164.1). `changes` say what
+ * it holds besides the approval's records, as for memberApproves.
+ */
+export function memberUploadsSnapshot(
+  sequence: number,
+  changes: ApprovalChanges = {},
+) {
+  laterSnapshotOnApi(
+    changes.groupId ?? BRISBANE_ID,
+    snapshotOf(changes, sequence),
+  );
+}
+
+/** The snapshot of Brisbane an approving phone uploads, as memberApproves describes it, covering the events up to `sequence`. */
+function snapshotOf(changes: ApprovalChanges, sequence: number) {
   const device = phoneDevice();
   const request = lastRequest();
   const mine = request.memberId ?? NEW_MEMBER_ID;
@@ -235,6 +301,17 @@ export function memberApproves(changes: ApprovalChanges = {}) {
     ...(changes.repayments ?? []).map(({ id, units }, index) =>
       whole('repayment', id, units, 100 + index, false),
     ),
+    ...(changes.tombstones ?? []).map((each, index) => {
+      const [type, id] = each.split(' ');
+      return {
+        type,
+        id,
+        units: {} as ReturnType<typeof whole>['units'],
+        created: stamp(100 + index),
+        seeded: false,
+        deleted: stamp(200 + index),
+      };
+    }),
   ]
     .filter(({ type, id }) => !changes.without?.includes(`${type} ${id}`))
     .map((record) =>
@@ -258,7 +335,7 @@ export function memberApproves(changes: ApprovalChanges = {}) {
           version: 1,
           eventVersion: 1,
           groupId,
-          sequence: 0,
+          sequence,
           uncategorized: UNCATEGORIZED,
           records,
         }),
@@ -270,50 +347,12 @@ export function memberApproves(changes: ApprovalChanges = {}) {
       ),
     }),
   );
-  const sealedBox = toHex(
-    sealBox({
-      senderSecretKey: TAYLOR_BOX,
-      recipientPublicKey: fromHex(request.boxKey),
-      context: utf8([HANDOVER, CODE_A, groupId, '1'].join('\n')),
-      salt: deriveKey({
-        secret: new Uint8Array(
-          Buffer.from(changes.boxSecret ?? S, 'base64url'),
-        ),
-        purpose: HANDOVER,
-      }),
-      nonce: new Uint8Array(randomBytes(24)),
-      plaintext: utf8(
-        JSON.stringify(
-          changes.boxContent ?? {
-            keys: [{ epoch: 1, key: toHex(GROUP_KEY) }],
-          },
-        ),
-      ),
-    }),
-  );
-  // The last byte with its lowest bit turned over, when the box is to be a changed one.
-  const box = changes.boxChanged
-    ? sealedBox.slice(0, -2) +
-      (parseInt(sealedBox.slice(-2), 16) ^ 1).toString(16).padStart(2, '0')
-    : sealedBox;
   const snapshot: StoredSnapshot = {
     snapshotId,
     deviceId: TAYLORS_PHONE,
     epoch: 1,
-    sequence: 0,
+    sequence,
     chunks: [(changes.snapshotVersion ?? chunk.slice(0, 2)) + chunk.slice(2)],
   };
-  approvedOnApi(
-    CODE_A,
-    device,
-    {
-      groupId,
-      deviceId: TAYLORS_PHONE,
-      senderKey,
-      epoch: 1,
-      box: (changes.boxVersion ?? box.slice(0, 2)) + box.slice(2),
-      ...changes.handover,
-    },
-    changes.snapshot === false ? undefined : snapshot,
-  );
+  return snapshot;
 }
