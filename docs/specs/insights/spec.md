@@ -2,1391 +2,1391 @@
 
 ## Purpose
 
-支出分析：計算規則，以及手機 app 上顯示它的 Insights。計算規則是個人或群組情境下計入哪些支出、各計多少，依月份和年份建立期間，也替一段日期範圍算出一個期間，分幣別和類別加總，與上一個期間比較，以及每個幣別畫哪種圖；這些規則放在 `packages/domain`（ADR-0002）。金額都是最小單位的整數（ADR-0004），支出日期是 `YYYY-MM-DD`（LEDGER-8.1）。domain 只計算交給它的支出和類別清單，不判斷支出是否在垃圾桶裡，也不看群組或類別是否已封存。兩個類別名稱相同，是指兩邊都去掉頭尾空白並轉成小寫後相同，比法同 CATEGORIES-4.1。
+Spending analysis: the calculation rules, and Insights, which shows it in the mobile app. The calculation rules are which expenses count in a personal or group context and how much each counts, building periods by month and year, also working out one period for a date range, totaling by currency and category, comparing with the previous period, and which chart each currency draws; these rules live in `packages/domain` (ADR-0002). Amounts are all integers in minor units (ADR-0004), and expense dates are `YYYY-MM-DD` (LEDGER-8.1). The domain only calculates over the expenses and the category list passed to it: it does not decide whether an expense is in the trash, and does not look at whether a group or a category is archived. Two category names are the same when the two are the same after both are trimmed and lowercased, compared as in CATEGORIES-4.1.
 
-Insights 是手機 app 上分析支出的畫面：個人的 Insights 分析個人情境（INSIGHTS-1.1），群組的 Insights 分析一個群組（INSIGHTS-2.1），兩者的畫面相同。計入的支出是 domain 計入的支出（INSIGHTS-3.1）。Insights 一次看一種期間：月份模式看月份期間，年份模式看年份期間（INSIGHTS-4.1），自訂模式看 From 到 To 這一段日期（INSIGHTS-46.1）；選中的期間是 Insights 現在顯示的期間，上一期是它之前最近的同一種期間，下一期是它之後最近的同一種期間，最早和最新的期間是現在這一種期間裡最早和最新的那一個；期間名稱是 INSIGHTS-4.1 的名稱。自訂模式下，選中的期間是 From 到 To 的範圍裡計入的支出算出的期間（INSIGHTS-44.1），範圍裡沒有計入的支出時沒有選中的期間；它沒有上一期和下一期，也沒有期間名稱。期間選擇器是點期間名稱時打開、選一個期間的地方。類別的支出是按 Insights 上一個類別那一列時打開的畫面（INSIGHTS-47.1）；它的期間、幣別和類別，是按那一列時 Insights 顯示的期間、那一列所在的幣別和那一列的類別。圖表類型是 Auto、Donut 或 Bar（INSIGHTS-10.1），存在本機資料裡，個人和群組的 Insights 用同一個。手機地區的貨幣格式見 LEDGER-40.2；手機地區的數字格式和百分比格式，是貨幣格式用的同一個語言和地區用來顯示數字和百分比的格式。螢幕閱讀器是 iOS 的 VoiceOver 或 Android 的 TalkBack。
+Insights is the mobile app's screen that analyzes expenses: personal Insights analyzes the personal context (INSIGHTS-1.1), a group's Insights analyzes one group (INSIGHTS-2.1), and the two screens are the same. Counted expenses are the expenses the domain counts (INSIGHTS-3.1). Insights looks at one kind of period at a time: month mode looks at month periods, year mode at year periods (INSIGHTS-4.1), and custom mode at the dates from From to To (INSIGHTS-46.1); the selected period is the period Insights shows now, the previous period is the closest period of the same kind before it, the next period is the closest period of the same kind after it, and the earliest and latest periods are the earliest and latest of the current kind; the period name is the name from INSIGHTS-4.1. In custom mode, the selected period is the period worked out from the counted expenses in the range from From to To (INSIGHTS-44.1), and there is no selected period when the range has no counted expenses; it has no previous or next period, and no period name. The period picker is where a period is chosen, opened by tapping the period name. The category expenses screen is the screen that opens when a category's row on Insights is tapped (INSIGHTS-47.1); its period, currency and category are the period Insights showed when the row was tapped, the currency the row is under, and the row's category. The chart type is Auto, Donut or Bar (INSIGHTS-10.1), stored in the local data, and personal and group Insights use the same one. For the phone region's currency format, see LEDGER-40.2; the phone region's number format and percent format are the formats in which the same language and region that the currency format uses show numbers and percentages. The screen reader is VoiceOver on iOS or TalkBack on Android.
 
 ## Requirements
 
-### Requirement: INSIGHTS-1.1 個人情境計入個人空間的全額和自己的分攤額
+### Requirement: INSIGHTS-1.1 The personal context counts the personal space's full amounts and the user's own shares
 
-WHILE 分析個人支出，the domain package SHALL 對個人空間的支出計入全額，對其他支出計入使用者的 participant 在該支出的分攤額總和，不論誰付款。使用者的 participant 是個人 participant，以及 `userId` 是使用者的 participant。
+WHILE analyzing personal expenses, the domain package SHALL count the full amount of each expense in the personal space, and for other expenses the sum of the shares of the user's participants in that expense, whoever paid. The user's participants are the personal participant and the participants whose `userId` is the user.
 
-#### Scenario: 個人空間的支出
+#### Scenario: an expense in the personal space
 
-- **WHEN** 個人空間有一筆 1200 的支出，分攤記在另一個 participant 名下
-- **THEN** 計入 1200
+- **WHEN** the personal space has an expense of 1200 whose share is recorded under another participant
+- **THEN** 1200 is counted
 
-#### Scenario: 群組支出只算自己的分攤額
+#### Scenario: a group expense counts only the user's own share
 
-- **WHEN** 一筆 10000 的群組支出，個人 participant 分攤 2000，別人分攤 8000
-- **THEN** 計入 2000
+- **WHEN** a group expense of 10000 has a share of 2000 for the personal participant and 8000 for others
+- **THEN** 2000 is counted
 
-#### Scenario: 以 userId 連結的 participant
+#### Scenario: a participant linked by userId
 
-- **WHEN** 一筆 900 的群組支出，個人 participant 分攤 300，`userId` 是使用者的 participant 分攤 200，`userId` 是別人的 participant 分攤 400
-- **THEN** 計入 500
+- **WHEN** a group expense of 900 has a share of 300 for the personal participant, 200 for the participant whose `userId` is the user, and 400 for a participant whose `userId` is someone else
+- **THEN** 500 is counted
 
-#### Scenario: 別人的支出
+#### Scenario: someone else's expense
 
-- **WHEN** 同一個月還有一筆 700 的群組支出，全部由沒有 `userId` 的 participant 分攤
-- **THEN** 這筆不計入，該月的總額不變
+- **WHEN** the same month also has a group expense of 700, shared entirely by participants with no `userId`
+- **THEN** it is not counted, and the month's total does not change
 
-### Requirement: INSIGHTS-2.1 群組情境計入該群組支出的全額
+### Requirement: INSIGHTS-2.1 The group context counts the full amount of the group's expenses
 
-WHILE 分析一個群組，the domain package SHALL 計入該群組每筆支出的全額，不論誰分攤，也不計入其他群組和個人空間的支出。
+WHILE analyzing a group, the domain package SHALL count the full amount of every expense of that group, whoever shares it, and not count the expenses of other groups or of the personal space.
 
-#### Scenario: 只算這個群組
+#### Scenario: only this group
 
-- **WHEN** 群組在同一個月有 3000 和 1000 兩筆支出，另一個群組有 500，個人空間有 700
-- **THEN** 該月的總額是 4000
+- **WHEN** the group has two expenses of 3000 and 1000 in the same month, another group has 500, and the personal space has 700
+- **THEN** the month's total is 4000
 
-### Requirement: INSIGHTS-3.1 不計入日期無效或計入金額不在範圍內的支出
+### Requirement: INSIGHTS-3.1 Does not count expenses with an invalid date or a counted amount out of range
 
-IF 支出的日期不是有效的支出日期（LEDGER-9.1），或它的計入金額（INSIGHTS-1.1、INSIGHTS-2.1）不是 1 到 9,007,199,254,740,991 之間的整數，THEN the domain package SHALL 不計入這筆支出：它不算進任何總額，也不為它建立期間。
+IF an expense's date is not a valid expense date (LEDGER-9.1), or its counted amount (INSIGHTS-1.1, INSIGHTS-2.1) is not an integer between 1 and 9,007,199,254,740,991, THEN the domain package SHALL not count the expense: it goes into no total, and no period is built for it.
 
-#### Scenario: 日期無效
+#### Scenario: invalid date
 
-- **WHEN** 支出的日期是 `2025-02-30`、`2025/01/05` 或空字串
-- **THEN** 都不計入，沒有任何期間
+- **WHEN** the expense's date is `2025-02-30`, `2025/01/05` or an empty string
+- **THEN** none of them is counted, and there are no periods
 
-#### Scenario: 金額不在範圍內
+#### Scenario: amount out of range
 
-- **WHEN** 群組支出的金額是 0、-100、9,007,199,254,740,992，或 12.5 個最小單位
-- **THEN** 都不計入，沒有任何期間
+- **WHEN** a group expense's amount is 0, -100, 9,007,199,254,740,992, or 12.5 minor units
+- **THEN** none of them is counted, and there are no periods
 
-#### Scenario: 自己的分攤額是 0
+#### Scenario: the user's own share is 0
 
-- **WHEN** 個人情境下，一筆群組支出裡個人 participant 分攤 0，例如只付了款
-- **THEN** 不計入，沒有任何期間
+- **WHEN** in the personal context, the personal participant's share of a group expense is 0, for example because it only paid
+- **THEN** the expense is not counted, and there are no periods
 
-#### Scenario: 和計入的支出混在一起
+#### Scenario: mixed with counted expenses
 
-- **WHEN** 2025 年 1 月有 1000 和 0 兩筆支出，另有一筆日期是 `2025-02-30` 的 500，和一筆 3 月的 -5
-- **THEN** 只有 `2025-01` 一個月份期間和 `2025` 一個年份期間，總額都是 1000
+- **WHEN** January 2025 has two expenses of 1000 and 0, and there are also one of 500 dated `2025-02-30` and one of -5 in March
+- **THEN** there are only the one month period `2025-01` and the one year period `2025`, each with a total of 1000
 
-### Requirement: INSIGHTS-4.1 只為有計入支出的月份和年份建立期間
+### Requirement: INSIGHTS-4.1 Builds periods only for the months and years with counted expenses
 
-The domain package SHALL 依計入支出的日期，為每個有計入支出的月份和年份各建立一個期間，月份和年份各自由舊到新排列。月份期間以 `YYYY-MM` 識別，名稱是英文月份加年份；年份期間以 `YYYY` 識別，名稱就是年份。
+The domain package SHALL build one period for each month and one for each year with counted expenses, by the dates of the counted expenses, with months and years each ordered from oldest to newest. A month period is identified by `YYYY-MM` and named with the English month and the year; a year period is identified by `YYYY` and named with just the year.
 
-#### Scenario: 跳過沒有支出的月份
+#### Scenario: skipping months with no expenses
 
-- **WHEN** 支出的日期是 `2025-03-10`、`2024-12-31`、`2025-01-02`、`2025-01-20`
-- **THEN** 月份期間依序是 `2024-12`「December 2024」、`2025-01`「January 2025」、`2025-03`「March 2025」；年份期間依序是 `2024`「2024」、`2025`「2025」
+- **WHEN** the expenses' dates are `2025-03-10`, `2024-12-31`, `2025-01-02`, `2025-01-20`
+- **THEN** the month periods are, in order, `2024-12` "December 2024", `2025-01` "January 2025", `2025-03` "March 2025"; the year periods are, in order, `2024` "2024", `2025` "2025"
 
-#### Scenario: 月份的名稱
+#### Scenario: month names
 
-- **WHEN** 2025 年的每個月各有一筆支出
-- **THEN** 月份期間的名稱依序是「January 2025」、「February 2025」、「March 2025」、「April 2025」、「May 2025」、「June 2025」、「July 2025」、「August 2025」、「September 2025」、「October 2025」、「November 2025」、「December 2025」
+- **WHEN** every month of 2025 has one expense
+- **THEN** the month periods' names are, in order, "January 2025", "February 2025", "March 2025", "April 2025", "May 2025", "June 2025", "July 2025", "August 2025", "September 2025", "October 2025", "November 2025", "December 2025"
 
-#### Scenario: 沒有計入的支出
+#### Scenario: no counted expenses
 
-- **WHEN** 沒有任何計入的支出
-- **THEN** 沒有月份期間，也沒有年份期間
+- **WHEN** there are no counted expenses
+- **THEN** there are no month periods and no year periods
 
-### Requirement: INSIGHTS-5.1 每個期間分幣別加總
+### Requirement: INSIGHTS-5.1 Totals each period by currency
 
-The domain package SHALL 為每個期間依幣別代碼排序，列出該期間有計入支出的每個幣別和它的總額，不換算，也不跨幣別加總；只在其他期間有支出的幣別不列出。
+The domain package SHALL list for each period, ordered by currency code, each currency with counted expenses in that period and its total, without converting and without adding across currencies; a currency with expenses only in other periods is not listed.
 
-#### Scenario: 三個幣別
+#### Scenario: three currencies
 
-- **WHEN** 2025 年 1 月有 1200 USD、2000 JPY、450 AUD、300 USD
-- **THEN** 依序是 AUD 450、JPY 2000、USD 1500
+- **WHEN** January 2025 has 1200 USD, 2000 JPY, 450 AUD and 300 USD
+- **THEN** the order is AUD 450, JPY 2000, USD 1500
 
-#### Scenario: 年份的總額
+#### Scenario: year totals
 
-- **WHEN** 2024 年 12 月有 200 USD，2025 年 1 月有 1000 USD、3 月有 500 USD
-- **THEN** 2024 年是 USD 200，2025 年是 USD 1500
+- **WHEN** December 2024 has 200 USD, and in 2025 January has 1000 USD and March has 500 USD
+- **THEN** 2024 is USD 200, and 2025 is USD 1500
 
-#### Scenario: 只有上一期有的幣別
+#### Scenario: a currency only the previous period has
 
-- **WHEN** 2024 年 12 月有 2000 JPY 和 500 USD，2025 年 1 月只有 800 USD
-- **THEN** 2025 年 1 月只列出 USD
+- **WHEN** December 2024 has 2000 JPY and 500 USD, and January 2025 has only 800 USD
+- **THEN** January 2025 lists only USD
 
-### Requirement: INSIGHTS-6.2 在每個幣別內依類別名稱合併支出
+### Requirement: INSIGHTS-6.2 Merges expenses by category name within each currency
 
-The domain package SHALL 在每個幣別內，把對到的類別名稱相同的支出合併成一個類別，算在類別清單裡名稱相同的類別中最前面的那一個：有 `categoryId` 的支出對到清單裡 ID 相同的類別，沒有 `categoryId` 的支出對到清單裡第一個名稱和它存的類別名稱相同的類別。對不到類別的支出，有 `categoryId` 的依 `categoryId` 合併，沒有的依存的類別名稱合併，名稱相同就合成一個。
+The domain package SHALL, within each currency, merge expenses whose matched categories have the same name into one category, counted under the first of the categories with that name in the category list: an expense with a `categoryId` matches the category with the same ID in the list, and an expense with no `categoryId` matches the first category in the list whose name is the same as the expense's stored category name. Expenses that match no category are merged by `categoryId` when they have a `categoryId`, and by the stored category name when they do not, and those with the same name become one.
 
-#### Scenario: 同一個 categoryId
+#### Scenario: the same categoryId
 
-- **WHEN** 兩筆 `categoryId` 是 `food` 的支出 400 和 600，存的類別名稱分別是「Food」和「Old food name」，還有一筆 `travel` 的 500
-- **THEN** 類別是 Food 1000、Travel 500
+- **WHEN** two expenses of 400 and 600 have the `categoryId` `food`, with the stored category names "Food" and "Old food name" respectively, and one of 500 has `travel`
+- **THEN** the categories are Food 1000 and Travel 500
 
-#### Scenario: 沒有 categoryId 的支出依名稱對到類別
+#### Scenario: an expense with no categoryId matches a category by name
 
-- **WHEN** 一筆沒有 `categoryId`、存的類別名稱是「 food 」的 300，和一筆 `categoryId` 是 `food` 的 200
-- **THEN** 只有一個類別 Food 500
+- **WHEN** an expense of 300 has no `categoryId` and the stored category name " food ", and one of 200 has the `categoryId` `food`
+- **THEN** there is only one category, Food 500
 
-#### Scenario: 兩個空間的同名類別
+#### Scenario: same-named categories of two spaces
 
-- **WHEN** 類別清單依序有 `my-food`「Food & Dining」、`#D81B60` 和 `trip-food`「food & dining」、`#1E88E5`；支出是 `my-food` 的 300 和 `trip-food` 的 200
-- **THEN** 只有一個類別 Food & Dining、`#D81B60`，500
+- **WHEN** the category list has, in order, `my-food` "Food & Dining", `#D81B60` and `trip-food` "food & dining", `#1E88E5`; the expenses are 300 for `my-food` and 200 for `trip-food`
+- **THEN** there is only one category, Food & Dining, `#D81B60`, 500
 
-#### Scenario: 用清單裡最前面的類別
+#### Scenario: the first category in the list is used
 
-- **WHEN** 類別清單依序有 `snacks-1`「Snacks」、`#111111` 和 `snacks-2`「SNACKS」、`#222222`；支出只有 `snacks-2` 的 100
-- **THEN** 類別是 Snacks、`#111111`，100
+- **WHEN** the category list has, in order, `snacks-1` "Snacks", `#111111` and `snacks-2` "SNACKS", `#222222`; the only expense is 100 for `snacks-2`
+- **THEN** the category is Snacks, `#111111`, 100
 
-#### Scenario: 對不到類別的名稱
+#### Scenario: names that match no category
 
-- **WHEN** 沒有 `categoryId`、類別清單裡也沒有的「Gifts」100、「gifts」200，以及「Books」50，日期相同
-- **THEN** 類別是 Gifts 300、Books 50
+- **WHEN** expenses with no `categoryId` and names not in the category list either, "Gifts" 100, "gifts" 200 and "Books" 50, are on the same date
+- **THEN** the categories are Gifts 300 and Books 50
 
-#### Scenario: 同一個類別在不同幣別
+#### Scenario: the same category in different currencies
 
-- **WHEN** `food` 有一筆 400 USD 和一筆 1000 JPY
-- **THEN** USD 和 JPY 各有一個 Food，分別是 400 和 1000
+- **WHEN** `food` has one expense of 400 USD and one of 1000 JPY
+- **THEN** USD and JPY each have a Food, of 400 and 1000 respectively
 
-### Requirement: INSIGHTS-7.1 類別的名稱和顏色
+### Requirement: INSIGHTS-7.1 Category names and colors
 
-The domain package SHALL 用對到的類別目前的名稱和顏色；有 `categoryId` 卻不在類別清單裡的支出不再依名稱比對。對不到類別的那一列，用合併的支出中有快照、日期最晚的那筆的類別快照；都沒有快照時，用日期最晚的那筆存的類別名稱和灰色 `#808080`。同一天有好幾筆可選時，依名稱、再依顏色的 Unicode 碼位順序，取最前的那個。
+The domain package SHALL use the current name and color of the matched category; an expense whose `categoryId` is not in the category list is no longer matched by name. A row that matches no category uses the category snapshot of the latest-dated expense with a snapshot among the merged expenses; when none has a snapshot, it uses the stored category name of the latest-dated expense and gray `#808080`. When several on the same day could be chosen, the first by name, then by color, in Unicode code point order, is taken.
 
-#### Scenario: 類別改過名
+#### Scenario: a renamed category
 
-- **WHEN** `food` 現在叫「Meals」、顏色是 `#222222`，支出的快照是「Food」、`#111111`
-- **THEN** 類別的名稱和顏色是 Meals、`#222222`
+- **WHEN** `food` is now called "Meals" with the color `#222222`, and the expense's snapshot is "Food", `#111111`
+- **THEN** the category's name and color are Meals, `#222222`
 
-#### Scenario: categoryId 不在清單裡
+#### Scenario: a categoryId not in the list
 
-- **WHEN** 支出的 `categoryId` 是清單裡沒有的 `gone`，存的類別名稱是清單裡有的「Food」，快照是「Road Trip」、`#5678C8`
-- **THEN** 類別的名稱和顏色是 Road Trip、`#5678C8`
+- **WHEN** the expense's `categoryId` is `gone`, which is not in the list, its stored category name is "Food", which is in the list, and its snapshot is "Road Trip", `#5678C8`
+- **THEN** the category's name and color are Road Trip, `#5678C8`
 
-#### Scenario: 名稱對不到但有快照
+#### Scenario: the name matches nothing but there is a snapshot
 
-- **WHEN** 支出沒有 `categoryId`，存的類別名稱「Misc」不在清單裡，快照是「Snacks」、`#333333`
-- **THEN** 類別的名稱和顏色是 Snacks、`#333333`
+- **WHEN** the expense has no `categoryId`, its stored category name "Misc" is not in the list, and its snapshot is "Snacks", `#333333`
+- **THEN** the category's name and color are Snacks, `#333333`
 
-#### Scenario: 沒有快照
+#### Scenario: no snapshot
 
-- **WHEN** 支出的 `categoryId` 是清單裡沒有的 `gone`，存的類別名稱是「Food」，沒有快照；或支出沒有 `categoryId`，存的類別名稱「Misc」不在清單裡，也沒有快照
-- **THEN** 分別是 Food、`#808080` 和 Misc、`#808080`
+- **WHEN** the expense's `categoryId` is `gone`, which is not in the list, its stored category name is "Food", and it has no snapshot; or the expense has no `categoryId`, its stored category name "Misc" is not in the list, and it has no snapshot either
+- **THEN** they are Food, `#808080` and Misc, `#808080` respectively
 
-#### Scenario: 合併的支出快照不同
+#### Scenario: merged expenses with different snapshots
 
-- **WHEN** 三筆 `categoryId` 都是清單裡沒有的 `gone`：2025-01-05 的 100 快照是「Snacks」、`#111111`，2025-01-20 的 200 快照是「Treats」、`#222222`，2025-02-10 的 300 快照是「Sweets」、`#333333`
-- **THEN** 2025 年 1 月是 Treats、`#222222` 300，2 月是 Sweets、`#333333` 300，2025 年是 Sweets、`#333333` 600
+- **WHEN** three expenses have the `categoryId` `gone`, which is not in the list: 100 on 2025-01-05 with the snapshot "Snacks", `#111111`, 200 on 2025-01-20 with the snapshot "Treats", `#222222`, and 300 on 2025-02-10 with the snapshot "Sweets", `#333333`
+- **THEN** January 2025 is Treats, `#222222` 300, February is Sweets, `#333333` 300, and 2025 is Sweets, `#333333` 600
 
-#### Scenario: 較晚的那筆沒有快照
+#### Scenario: the later expense has no snapshot
 
-- **WHEN** 兩筆 `categoryId` 都是 `gone`：2025-01-05 的快照是「Snacks」、`#111111`，2025-01-20 的沒有快照，存的類別名稱是「Old name」
-- **THEN** 類別的名稱和顏色是 Snacks、`#111111`
+- **WHEN** two expenses have the `categoryId` `gone`: the one on 2025-01-05 has the snapshot "Snacks", `#111111`, and the one on 2025-01-20 has no snapshot and the stored category name "Old name"
+- **THEN** the category's name and color are Snacks, `#111111`
 
-#### Scenario: 同一天的快照不同
+#### Scenario: different snapshots on the same day
 
-- **WHEN** 兩筆 `categoryId` 都是 `gone`、日期相同，快照分別是「Treats」、`#222222` 和「Snacks」、`#111111`；或分別是「Snacks」、`#222222` 和「Snacks」、`#111111`
-- **THEN** 都是 Snacks、`#111111`
+- **WHEN** two expenses have the `categoryId` `gone` and the same date, with the snapshots "Treats", `#222222` and "Snacks", `#111111`; or "Snacks", `#222222` and "Snacks", `#111111`
+- **THEN** each case gives Snacks, `#111111`
 
-#### Scenario: 都沒有快照、存的名稱不同
+#### Scenario: no snapshots, and different stored names
 
-- **WHEN** 三筆 `categoryId` 都是 `gone`、都沒有快照：2025-01-05 存的類別名稱是「Alpha」，2025-01-20 的兩筆是「Zeta」和「Yak」
-- **THEN** 類別的名稱和顏色是 Yak、`#808080`
+- **WHEN** three expenses have the `categoryId` `gone` and no snapshot: the stored category name on 2025-01-05 is "Alpha", and the two on 2025-01-20 are "Zeta" and "Yak"
+- **THEN** the category's name and color are Yak, `#808080`
 
-### Requirement: INSIGHTS-8.1 類別的百分比和順序
+### Requirement: INSIGHTS-8.1 Category percentages and order
 
-The domain package SHALL 以類別金額佔該幣別總額的百分比作為類別的百分比，不四捨五入，並依金額由大到小排列類別。金額相同時，依名稱轉成小寫後的 Unicode 碼位順序排列；轉成小寫後相同時，依名稱本身的碼位順序；名稱也相同時，依顏色的碼位順序。
+The domain package SHALL take a category's amount as a percentage of the currency's total as the category's percentage, without rounding, and order the categories by amount from largest to smallest. When amounts are the same, they are ordered by the Unicode code point order of the lowercased names; when the lowercased names are the same, by the code point order of the names themselves; when the names are also the same, by the code point order of the colors.
 
-#### Scenario: 以該幣別的總額計
+#### Scenario: out of the currency's total
 
-- **WHEN** 2025 年 1 月有 Travel 2000 USD、Food 6000 USD、Food 5000 JPY
-- **THEN** USD 依序是 Food 75、Travel 25；JPY 是 Food 100
+- **WHEN** January 2025 has Travel 2000 USD, Food 6000 USD and Food 5000 JPY
+- **THEN** USD is, in order, Food 75 and Travel 25; JPY is Food 100
 
-#### Scenario: 除不盡
+#### Scenario: not dividing evenly
 
-- **WHEN** Food 100、Travel 200
-- **THEN** 依序是 Travel 66.666…、Food 33.333…，不四捨五入
+- **WHEN** Food 100 and Travel 200
+- **THEN** the order is Travel 66.666… and Food 33.333…, not rounded
 
-#### Scenario: 金額相同時依名稱
+#### Scenario: by name when amounts are the same
 
-- **WHEN** 「Coffee」是 900，「Banana」、「apple」、「Fig」、「Éclair」、「餐飲」、「交通」、「😀」、「ｆ」都是 500
-- **THEN** 依序是 Coffee、apple、Banana、Fig、Éclair、交通、餐飲、ｆ、😀，在每台裝置上都一樣
+- **WHEN** "Coffee" is 900, and "Banana", "apple", "Fig", "Éclair", "餐飲", "交通", "😀" and "ｆ" are all 500
+- **THEN** the order is Coffee, apple, Banana, Fig, Éclair, 交通, 餐飲, ｆ, 😀, the same on every device
 
-#### Scenario: 名稱只差大小寫或完全相同
+#### Scenario: names that differ only in case or are identical
 
-- **WHEN** 兩筆 `categoryId` 分別是清單裡沒有的 `gone-1` 和 `gone-2` 的支出，快照都是「Tea」，顏色是 `#FF0000` 和 `#00FF00`；它們和一筆存的類別名稱是「tea」、對不到類別、沒有快照的支出，金額都是 500
-- **THEN** 依序是 Tea `#00FF00`、Tea `#FF0000`、tea `#808080`
+- **WHEN** two expenses have the `categoryId` `gone-1` and `gone-2` respectively, neither in the list, both with the snapshot "Tea", in the colors `#FF0000` and `#00FF00`; they and an expense with the stored category name "tea" that matches no category and has no snapshot are each 500
+- **THEN** the order is Tea `#00FF00`, Tea `#FF0000`, tea `#808080`
 
-### Requirement: INSIGHTS-9.1 與上一個期間比較
+### Requirement: INSIGHTS-9.1 Compares with the previous period
 
-WHEN 期間之前還有同一種的期間（月份或年份），the domain package SHALL 為它的每個幣別和最近的上一個期間比較：差額是本期的總額減上一期該幣別的總額，百分比是差額佔上一期總額的百分比，不四捨五入；上一期沒有該幣別時，上一期的總額是 0，百分比是空值。最早的期間沒有比較。
+WHEN a period has an earlier period of the same kind (month or year), the domain package SHALL compare each of its currencies with the closest previous period: the difference is this period's total minus the previous period's total in that currency, and the percentage is the difference as a percentage of the previous period's total, not rounded; when the previous period does not have that currency, the previous period's total is 0 and the percentage is null. The earliest period has no comparison.
 
-#### Scenario: 增加、減少和持平
+#### Scenario: increase, decrease and no change
 
-- **WHEN** 上個月和這個月分別是 800 和 1200、1200 和 900、1000 和 1000
-- **THEN** 差額和百分比分別是 400 和 50、-300 和 -25、0 和 0
+- **WHEN** last month and this month are 800 and 1200, 1200 and 900, or 1000 and 1000
+- **THEN** the difference and the percentage are 400 and 50, -300 and -25, and 0 and 0 respectively
 
-#### Scenario: 跳過沒有支出的月份
+#### Scenario: skipping months with no expenses
 
-- **WHEN** 2024 年 10 月有 1000，11 月和 12 月沒有支出，2025 年 1 月有 2000
-- **THEN** 2025 年 1 月和 2024 年 10 月比較：上一期 1000，差額 1000，百分比 100
+- **WHEN** October 2024 has 1000, November and December have no expenses, and January 2025 has 2000
+- **THEN** January 2025 is compared with October 2024: previous period 1000, difference 1000, percentage 100
 
-#### Scenario: 上一期沒有這個幣別
+#### Scenario: the previous period does not have this currency
 
-- **WHEN** 2024 年 12 月只有 500 USD，2025 年 1 月有 1000 USD 和 2000 JPY
-- **THEN** 2025 年 1 月的 JPY 是上一期 0、差額 2000、百分比空值；USD 是上一期 500、差額 500、百分比 100
+- **WHEN** December 2024 has only 500 USD, and January 2025 has 1000 USD and 2000 JPY
+- **THEN** January 2025's JPY has previous period 0, difference 2000, percentage null; USD has previous period 500, difference 500, percentage 100
 
-#### Scenario: 除不盡
+#### Scenario: not dividing evenly
 
-- **WHEN** 上個月 300，這個月 400
-- **THEN** 百分比是 33.333…，不四捨五入
+- **WHEN** last month is 300, and this month 400
+- **THEN** the percentage is 33.333…, not rounded
 
-#### Scenario: 年份
+#### Scenario: years
 
-- **WHEN** 2022 年有 1000，2023 年沒有支出，2024 年有 1500
-- **THEN** 2024 年和 2022 年比較：上一期 1000，差額 500，百分比 50
+- **WHEN** 2022 has 1000, 2023 has no expenses, and 2024 has 1500
+- **THEN** 2024 is compared with 2022: previous period 1000, difference 500, percentage 50
 
-#### Scenario: 最早的期間
+#### Scenario: the earliest period
 
-- **WHEN** 期間是最早的月份或年份
-- **THEN** 它的幣別都沒有比較
+- **WHEN** the period is the earliest month or year
+- **THEN** none of its currencies has a comparison
 
-### Requirement: INSIGHTS-10.1 依圖表偏好選圖
+### Requirement: INSIGHTS-10.1 Chooses the chart by the chart preference
 
-The domain package SHALL 依圖表偏好決定每個幣別畫哪種圖：Auto 時 1 個類別是進度條，2 到 5 個是環圈圖，6 個以上是橫條圖；Donut 一律是環圈圖；Bar 一律是橫條圖。除了超過 5 個類別的環圈圖（INSIGHTS-11.1），圖表畫出該幣別的全部類別。
+The domain package SHALL decide which chart each currency draws by the chart preference: with Auto, 1 category is a progress bar, 2 to 5 are a donut chart, and 6 or more are a bar chart; Donut is always a donut chart; Bar is always a bar chart. Except for a donut chart with more than 5 categories (INSIGHTS-11.1), the chart draws all of the currency's categories.
 
 #### Scenario: Auto
 
-- **WHEN** 偏好是 Auto，類別有 1、2、5、6 個
-- **THEN** 分別是進度條、環圈圖、環圈圖、橫條圖
+- **WHEN** the preference is Auto, with 1, 2, 5 or 6 categories
+- **THEN** they are a progress bar, a donut chart, a donut chart and a bar chart respectively
 
-#### Scenario: Donut 和 Bar
+#### Scenario: Donut and Bar
 
-- **WHEN** 偏好是 Donut 或 Bar，類別有 1 或 7 個
-- **THEN** Donut 都是環圈圖，Bar 都是橫條圖
+- **WHEN** the preference is Donut or Bar, with 1 or 7 categories
+- **THEN** Donut is always a donut chart, and Bar always a bar chart
 
-#### Scenario: 畫出全部類別
+#### Scenario: all categories are drawn
 
-- **WHEN** Auto 有 1、5、6 個類別，Donut 有 5 個，Bar 有 7 個
-- **THEN** 圖表的類別和該幣別的類別相同
+- **WHEN** Auto has 1, 5 or 6 categories, Donut has 5, and Bar has 7
+- **THEN** the chart's categories are the same as the currency's categories
 
-### Requirement: INSIGHTS-11.1 環圈圖超過 5 個類別時合併成 Others
+### Requirement: INSIGHTS-11.1 Merges into Others when a donut chart has more than 5 categories
 
-IF 環圈圖有超過 5 個類別，THEN the domain package SHALL 只畫金額最大的 5 個類別，其餘合併成一個名為「Others」、灰色 `#808080` 的類別，金額是其餘類別的總和，百分比以該幣別的總額計；該幣別的類別仍是全部類別，不含 Others。
+IF a donut chart has more than 5 categories, THEN the domain package SHALL draw only the 5 categories with the largest amounts and merge the rest into one category named "Others", in gray `#808080`, whose amount is the sum of the rest and whose percentage is out of the currency's total; the currency's categories are still all the categories, without Others.
 
-#### Scenario: 7 個類別
+#### Scenario: 7 categories
 
-- **WHEN** 偏好是 Donut，7 個類別的金額是 70、60、50、40、30、20、10
-- **THEN** 圖表是金額最大的 5 個類別加上 Others 30，`#808080`，百分比 10.714…；該幣別的類別是全部 7 個，沒有 Others
+- **WHEN** the preference is Donut, and the 7 categories' amounts are 70, 60, 50, 40, 30, 20, 10
+- **THEN** the chart is the 5 categories with the largest amounts plus Others 30, `#808080`, percentage 10.714…; the currency's categories are all 7, without Others
 
-#### Scenario: 6 個類別
+#### Scenario: 6 categories
 
-- **WHEN** 偏好是 Donut，6 個類別的金額是 60、50、40、30、20、10
-- **THEN** 圖表是金額最大的 5 個類別加上 Others 10
+- **WHEN** the preference is Donut, and the 6 categories' amounts are 60, 50, 40, 30, 20, 10
+- **THEN** the chart is the 5 categories with the largest amounts plus Others 10
 
-### Requirement: INSIGHTS-12.1 總額超過安全整數時拒絕計算
+### Requirement: INSIGHTS-12.1 Refuses to calculate when a total exceeds the largest safe integer
 
-IF 任何一個期間裡某個幣別的總額超過 9,007,199,254,740,991，THEN the domain package SHALL 拒絕計算，不回傳任何期間。
+IF a currency's total in any period is more than 9,007,199,254,740,991, THEN the domain package SHALL refuse to calculate and return no periods.
 
-#### Scenario: 剛好在上限
+#### Scenario: exactly at the limit
 
-- **WHEN** 2025 年 1 月有 9,007,199,254,740,990 USD 和 500 JPY，2 月有 1 USD
-- **THEN** 照常計算，2025 年的 USD 總額是 9,007,199,254,740,991，JPY 總額是 500
+- **WHEN** January 2025 has 9,007,199,254,740,990 USD and 500 JPY, and February has 1 USD
+- **THEN** it calculates as usual: 2025's USD total is 9,007,199,254,740,991, and its JPY total is 500
 
-#### Scenario: 年份的總額超過上限
+#### Scenario: a year's total exceeds the limit
 
-- **WHEN** 2025 年 1 月有 9,007,199,254,740,990 USD，2 月有 2 USD，兩個月份各自都沒有超過
-- **THEN** 拒絕計算，不回傳任何期間
+- **WHEN** January 2025 has 9,007,199,254,740,990 USD and February has 2 USD, and neither of the two months exceeds the limit on its own
+- **THEN** it refuses to calculate and returns no periods
 
-### Requirement: INSIGHTS-13.1 個人的 Insights 開在 Expenses 分頁
+### Requirement: INSIGHTS-13.1 Personal Insights opens in the Expenses tab
 
-WHEN 以網址 `/insights` 開啟 app 或推入這個網址，the mobile app SHALL 在 Expenses 分頁推入標題是「Insights」的個人的 Insights，分頁列仍選中 Expenses；返回或按 Android 的返回鍵就回到下面的畫面。
+WHEN the app is opened with the URL `/insights` or that URL is pushed, the mobile app SHALL push personal Insights, titled "Insights", in the Expenses tab, with Expenses still selected in the tab bar; going back or pressing Android's back button returns to the screen below.
 
-#### Scenario: 以網址開啟
+#### Scenario: opened with the URL
 
-- **WHEN** 以 `/insights` 開啟 app
-- **THEN** 選中 Expenses 分頁，Expenses 分頁的堆疊由下而上是「Expenses」根畫面和「Insights」
+- **WHEN** the app is opened with `/insights`
+- **THEN** the Expenses tab is selected, and the Expenses tab's stack, from bottom to top, is the "Expenses" root screen and "Insights"
 
-#### Scenario: 返回
+#### Scenario: going back
 
-- **WHEN** 從支出清單打開 Insights 之後返回，或在 Android 上按返回鍵
-- **THEN** 回到支出清單，分頁列仍選中 Expenses
+- **WHEN** Insights is opened from the expense list and the user then goes back, or presses the back button on Android
+- **THEN** the expense list shows again, with Expenses still selected in the tab bar
 
-### Requirement: INSIGHTS-14.1 群組的 Insights 開在 Groups 或 Settings 分頁
+### Requirement: INSIGHTS-14.1 A group's Insights opens in the Groups or Settings tab
 
-WHEN 以網址 `/groups/insights?groupId=<群組 ID>` 或 `/settings/archived-groups/insights?groupId=<群組 ID>` 開啟 app 或推入這個網址，the mobile app SHALL 在 Groups 或 Settings 分頁推入這個群組的 Insights，標題是「Insights」，分頁列選中同一個分頁，封存的群組也一樣；返回或按 Android 的返回鍵就回到下面的畫面。
+WHEN the app is opened with the URL `/groups/insights?groupId=<group ID>` or `/settings/archived-groups/insights?groupId=<group ID>` or that URL is pushed, the mobile app SHALL push this group's Insights in the Groups or Settings tab, titled "Insights", with the same tab selected in the tab bar, for an archived group too; going back or pressing Android's back button returns to the screen below.
 
-#### Scenario: Groups 分頁
+#### Scenario: the Groups tab
 
-- **WHEN** Brisbane 有 6900 USD 的支出，以 `/groups/insights?groupId=` 加上 Brisbane 的群組 ID 開啟 app
-- **THEN** 選中 Groups 分頁，Groups 分頁的堆疊由下而上是「Groups」根畫面和「Insights」，總額是「$69.00」
+- **WHEN** Brisbane has expenses of 6900 USD, and the app is opened with `/groups/insights?groupId=` followed by Brisbane's group ID
+- **THEN** the Groups tab is selected, the Groups tab's stack, from bottom to top, is the "Groups" root screen and "Insights", and the total is "$69.00"
 
-#### Scenario: Settings 分頁
+#### Scenario: the Settings tab
 
-- **WHEN** 封存 Brisbane 之後，以 `/settings/archived-groups/insights?groupId=` 加上它的群組 ID 開啟 app
-- **THEN** 選中 Settings 分頁，Settings 分頁的堆疊由下而上是「Settings」根畫面和「Insights」，總額是「$69.00」
+- **WHEN** after Brisbane is archived, the app is opened with `/settings/archived-groups/insights?groupId=` followed by its group ID
+- **THEN** the Settings tab is selected, the Settings tab's stack, from bottom to top, is the "Settings" root screen and "Insights", and the total is "$69.00"
 
-### Requirement: INSIGHTS-15.1 找不到群組時顯示「Group not found.」
+### Requirement: INSIGHTS-15.1 Shows "Group not found." when the group cannot be found
 
-IF 群組的 Insights 的網址沒有群組 ID，或它不是任何群組的群組 ID，THEN the mobile app SHALL 讓這個畫面的標題是「Insights」，只顯示「Group not found.」，標題列沒有「Chart visualization」選單；打開存在的群組時，SHALL 從推入畫面到讀完支出都不顯示「Group not found.」。
+IF a group's Insights URL has no group ID, or the ID is not the group ID of any group, THEN the mobile app SHALL give this screen the title "Insights", show only "Group not found.", and have no "Chart visualization" menu in the header; when an existing group is opened, it SHALL not show "Group not found." at any time from pushing the screen until the expenses are read.
 
-#### Scenario: 不存在的群組
+#### Scenario: a group that does not exist
 
-- **WHEN** 以 `/groups/insights?groupId=00000000-0000-4000-8000-000000000000` 開啟 app
-- **THEN** 選中 Groups 分頁，標題是「Insights」，只顯示「Group not found.」，沒有「No expenses yet」，標題列沒有「Chart visualization」
+- **WHEN** the app is opened with `/groups/insights?groupId=00000000-0000-4000-8000-000000000000`
+- **THEN** the Groups tab is selected, the title is "Insights", only "Group not found." shows, there is no "No expenses yet", and the header has no "Chart visualization"
 
-#### Scenario: 沒有群組 ID
+#### Scenario: no group ID
 
-- **WHEN** 以 `/groups/insights` 開啟 app
-- **THEN** 只顯示「Group not found.」
+- **WHEN** the app is opened with `/groups/insights`
+- **THEN** only "Group not found." shows
 
-#### Scenario: 存在的群組
+#### Scenario: an existing group
 
-- **WHEN** Brisbane 有支出時以它的 Insights 的網址開啟 app，還沒讀完支出
-- **THEN** 沒有顯示「Group not found.」；讀完之後顯示 Brisbane 的總額
+- **WHEN** while Brisbane has expenses, the app is opened with the URL of its Insights, and the expenses are not read yet
+- **THEN** "Group not found." does not show; after they are read, Brisbane's total shows
 
-### Requirement: INSIGHTS-16.1 Insights 分析存著、不在垃圾桶裡的支出
+### Requirement: INSIGHTS-16.1 Insights analyzes the stored expenses that are not in the trash
 
-The mobile app SHALL 讓個人的 Insights 依 INSIGHTS-1.1 分析所有不在垃圾桶裡的支出，包括封存群組的支出，讓群組的 Insights 依 INSIGHTS-2.1 分析這個群組所有不在垃圾桶裡的支出；垃圾桶裡的支出不算進任何 Insights。新增、修改、移到垃圾桶或還原支出之後回到 Insights，或重新啟動 app 之後，Insights 都和存著的支出一致。
+The mobile app SHALL have personal Insights analyze, by INSIGHTS-1.1, all expenses not in the trash, archived groups' expenses included, and have a group's Insights analyze, by INSIGHTS-2.1, all of this group's expenses not in the trash; expenses in the trash go into no Insights. After an expense is added, edited, moved to the trash or restored and Insights is shown again, or after the app is relaunched, Insights matches the stored expenses.
 
-#### Scenario: 個人的 Insights 算你的份額
+#### Scenario: personal Insights counts your share
 
-- **WHEN** 存過名字「Taylor」，2026 年 10 月有 875 USD 的個人支出「Coffee run」，和 Brisbane 的 6000 USD 的「Dinner」，Casey 付款，依序分給 Taylor、Casey 和 Blake
-- **THEN** 個人的 Insights 的總額是「$28.75」，和支出清單上方的總額「$28.75」一樣
+- **WHEN** the name "Taylor" was saved, and October 2026 has the personal expense "Coffee run" of 875 USD and Brisbane's "Dinner" of 6000 USD, paid by Casey and split between Taylor, Casey and Blake, in that order
+- **THEN** personal Insights' total is "$28.75", the same as the total "$28.75" at the top of the expense list
 
-#### Scenario: 和你無關的群組支出
+#### Scenario: a group expense that has nothing to do with you
 
-- **WHEN** Brisbane 還有 900 USD 的「Taxi」，Casey 付款，只有 Blake 分攤
-- **THEN** 個人的 Insights 的總額仍是「$28.75」；Brisbane 的 Insights 的總額是「$69.00」
+- **WHEN** Brisbane also has "Taxi" of 900 USD, paid by Casey and shared only by Blake
+- **THEN** personal Insights' total is still "$28.75"; Brisbane's Insights' total is "$69.00"
 
-#### Scenario: 其他群組
+#### Scenario: another group
 
-- **WHEN** Tokyo 有 500 USD 的「Sushi」，Taylor 付款也分攤
-- **THEN** Brisbane 的 Insights 的總額仍是「$69.00」，Tokyo 的是「$5.00」，個人的是「$33.75」
+- **WHEN** Tokyo has "Sushi" of 500 USD, paid and shared by Taylor
+- **THEN** Brisbane's Insights' total is still "$69.00", Tokyo's is "$5.00", and the personal one's is "$33.75"
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** 沒有 Tokyo 時封存 Brisbane
-- **THEN** 個人的 Insights 的總額仍是「$28.75」，Brisbane 的 Insights 仍是「$69.00」
+- **WHEN** Brisbane is archived while there is no Tokyo
+- **THEN** personal Insights' total is still "$28.75", and Brisbane's Insights is still "$69.00"
 
-#### Scenario: 垃圾桶裡的支出
+#### Scenario: an expense in the trash
 
-- **WHEN** 把 Coffee run 移到垃圾桶
-- **THEN** 個人的 Insights 的總額是「$20.00」；在 Trash 還原 Coffee run 之後又是「$28.75」
+- **WHEN** Coffee run is moved to the trash
+- **THEN** personal Insights' total is "$20.00"; after Coffee run is restored in Trash, it is "$28.75" again
 
-#### Scenario: Insights 開著時改了支出
+#### Scenario: an expense changed while Insights is open
 
-- **WHEN** 個人的 Insights 開著時，在 Edit Expense 把 Dinner 的金額改成「90.00」後按 Save
-- **THEN** 回到 Insights 時總額是「$38.75」
+- **WHEN** while personal Insights is open, Dinner's amount is changed to "90.00" on Edit Expense and Save is tapped
+- **THEN** back on Insights, the total is "$38.75"
 
-#### Scenario: 重新啟動
+#### Scenario: relaunch
 
-- **WHEN** 重新啟動 app 後打開 Insights
-- **THEN** 總額和重新啟動之前一樣
+- **WHEN** Insights is opened after the app is relaunched
+- **THEN** the total is the same as before the relaunch
 
-### Requirement: INSIGHTS-17.1 個人的 Insights 合併不同空間的同名分類
+### Requirement: INSIGHTS-17.1 Personal Insights merges same-named categories of different spaces
 
-WHILE 分析個人支出，the mobile app SHALL 把名稱相同的分類算成一個類別（INSIGHTS-6.2），用個人空間那個分類現在的名稱和顏色；個人空間沒有同名的分類時，用有同名分類的群組中最早建立的那一個的。群組的 Insights 用這個群組的分類現在的名稱和顏色。封存的分類和封存群組的分類也照這條規則，名稱後面不加「(Archived)」。
+WHILE analyzing personal expenses, the mobile app SHALL count categories with the same name as one category (INSIGHTS-6.2), with the current name and color of the personal space's category; when the personal space has no category with that name, with those of the category of the earliest-created group among the groups that have one. A group's Insights uses the current names and colors of this group's categories. Archived categories and archived groups' categories follow this rule too, with no "(Archived)" after the name.
 
-#### Scenario: 個人和群組的 Food & Dining
+#### Scenario: personal and group Food & Dining
 
-- **WHEN** 存過名字「Taylor」，Brisbane 的 Food & Dining 改用 `#43A047`；有 875 USD 的個人支出「Coffee run」，和 Brisbane 的 6000 USD 的「Dinner」，依序分給 Taylor、Casey 和 Blake，都是 Food & Dining
-- **THEN** 個人的 Insights 只有一列 Food & Dining，色點是 `#D81B60`，金額是「$28.75」；Brisbane 的 Insights 是 Food & Dining，色點是 `#43A047`，金額是「$60.00」
+- **WHEN** the name "Taylor" was saved, and Brisbane's Food & Dining was changed to `#43A047`; there are the personal expense "Coffee run" of 875 USD and Brisbane's "Dinner" of 6000 USD, split between Taylor, Casey and Blake in that order, and both expenses are Food & Dining
+- **THEN** personal Insights has only one row, Food & Dining, with a `#D81B60` dot and the amount "$28.75"; Brisbane's Insights has Food & Dining, with a `#43A047` dot and the amount "$60.00"
 
-#### Scenario: 個人空間沒有同名的分類
+#### Scenario: the personal space has no category with that name
 
-- **WHEN** 依序建立 Tokyo 和 Brisbane，在 Tokyo 的 Group Categories 新增「flights」，在 Brisbane 的新增「Flights」，兩邊各有一筆 Taylor 分攤的支出用它
-- **THEN** 個人的 Insights 只有一列「flights」（最早建立的 Tokyo 的名稱，不是名稱排在前面的 Brisbane 或「Flights」），金額是兩筆的份額的總和
+- **WHEN** Tokyo and Brisbane are created in that order, "flights" is added on Tokyo's Group Categories and "Flights" on Brisbane's, and each of the two has an expense shared by Taylor that uses it
+- **THEN** personal Insights has only one row, "flights" (the name of Tokyo, created earliest, not of Brisbane, whose name comes first, nor "Flights"), and its amount is the sum of the two expenses' shares
 
-#### Scenario: 個人的分類改了名
+#### Scenario: the personal category renamed
 
-- **WHEN** 在 Manage Categories 把 Food & Dining 改名為「Meals」
-- **THEN** 個人的 Insights 有 Meals（Coffee run）和 Food & Dining（Dinner 的份額）兩列；Brisbane 的 Insights 仍是 Food & Dining
+- **WHEN** Food & Dining is renamed "Meals" on Manage Categories
+- **THEN** personal Insights has two rows, Meals (Coffee run) and Food & Dining (Dinner's share); Brisbane's Insights still has Food & Dining
 
-#### Scenario: 封存的分類
+#### Scenario: an archived category
 
-- **WHEN** 有 875 USD 的 Shopping 的支出時封存 Shopping
-- **THEN** 個人的 Insights 仍是一列「Shopping」，色點是 `#FBC02D`，沒有「(Archived)」
+- **WHEN** Shopping is archived while there is a Shopping expense of 875 USD
+- **THEN** personal Insights still has one row, "Shopping", with a `#FBC02D` dot and no "(Archived)"
 
-### Requirement: INSIGHTS-18.1 沒有計入的支出時顯示提示
+### Requirement: INSIGHTS-18.1 Shows a message when there are no counted expenses
 
-WHILE 沒有計入的支出，the mobile app SHALL 在 Insights 只顯示標題「No expenses yet」和「Add an expense to see spending insights.」，沒有期間的控制、總額和類別，標題列也沒有「Chart visualization」選單。
+WHILE there are no counted expenses, the mobile app SHALL show on Insights only the heading "No expenses yet" and "Add an expense to see spending insights.", with no period controls, total or categories, and no "Chart visualization" menu in the header.
 
-#### Scenario: 第一次啟動
+#### Scenario: first launch
 
-- **WHEN** 第一次啟動 app 後打開個人的 Insights
-- **THEN** 只顯示「No expenses yet」和「Add an expense to see spending insights.」，「No expenses yet」是標題；標題列沒有「Chart visualization」
+- **WHEN** personal Insights is opened after the app launches for the first time
+- **THEN** only "No expenses yet" and "Add an expense to see spending insights." show, and "No expenses yet" is a heading; the header has no "Chart visualization"
 
-#### Scenario: 只有垃圾桶裡的支出
+#### Scenario: only expenses in the trash
 
-- **WHEN** 唯一一筆支出 Coffee run 在垃圾桶裡，打開個人的 Insights
-- **THEN** 只顯示這兩句話
+- **WHEN** the only expense, Coffee run, is in the trash, and personal Insights is opened
+- **THEN** only these two sentences show
 
-#### Scenario: 份額是 0
+#### Scenario: a share of 0
 
-- **WHEN** 只有 Brisbane 的「Taxi」，Taylor 付款，只有 Casey 分攤
-- **THEN** 個人的 Insights 只顯示這兩句話；Brisbane 的 Insights 有 Taxi 的金額
+- **WHEN** there is only Brisbane's "Taxi", paid by Taylor and shared only by Casey
+- **THEN** personal Insights shows only these two sentences; Brisbane's Insights has Taxi's amount
 
-#### Scenario: 新的群組
+#### Scenario: a new group
 
-- **WHEN** 建立 Brisbane 之後打開它的 Insights
-- **THEN** 只顯示這兩句話
+- **WHEN** Brisbane's Insights is opened after Brisbane is created
+- **THEN** only these two sentences show
 
-### Requirement: INSIGHTS-19.2 讀完支出之前不顯示沒有支出的樣子
+### Requirement: INSIGHTS-19.2 Does not show what no expenses look like before the expenses are read
 
-WHILE Insights 還沒讀完存著的支出，the mobile app SHALL 不顯示「No expenses yet」、「Add an expense to see spending insights.」和 INSIGHTS-20.1 的提示，自訂模式的「No Expenses in These Dates」、「Choose other dates to see spending insights.」和「Totals Too Large」（INSIGHTS-46.1）也不顯示。
+WHILE Insights has not finished reading the stored expenses, the mobile app SHALL not show "No expenses yet", "Add an expense to see spending insights." or the message of INSIGHTS-20.1, nor custom mode's "No Expenses in These Dates", "Choose other dates to see spending insights." and "Totals Too Large" (INSIGHTS-46.1).
 
-#### Scenario: 開啟 app
+#### Scenario: opening the app
 
-- **WHEN** 有 Coffee run 時以 `/insights` 開啟 app，還沒讀完存著的支出
-- **THEN** 沒有「No expenses yet」和「Add an expense to see spending insights.」；讀完之後顯示 Coffee run 的金額
+- **WHEN** while Coffee run exists, the app is opened with `/insights`, and the stored expenses are not read yet
+- **THEN** there is no "No expenses yet" or "Add an expense to see spending insights."; after they are read, Coffee run's amount shows
 
-#### Scenario: 以起訖日期開啟 app
+#### Scenario: opening the app with start and end dates
 
-- **WHEN** 今天是 `2026-10-30`，有今天的 Coffee run 時以 `/insights?from=2026-10-01&to=2026-10-30` 開啟 app，還沒讀完存著的支出
-- **THEN** 沒有「No Expenses in These Dates」和「Choose other dates to see spending insights.」；讀完之後顯示 Coffee run 的金額
+- **WHEN** today is `2026-10-30`, and while today's Coffee run exists, the app is opened with `/insights?from=2026-10-01&to=2026-10-30`, and the stored expenses are not read yet
+- **THEN** there is no "No Expenses in These Dates" or "Choose other dates to see spending insights."; after they are read, Coffee run's amount shows
 
-### Requirement: INSIGHTS-20.1 domain 拒絕計算時顯示提示
+### Requirement: INSIGHTS-20.1 Shows a message when the domain refuses to calculate
 
-IF domain 因為總額超過上限拒絕計算（INSIGHTS-12.1），THEN the mobile app SHALL 在 Insights 只顯示標題「Totals Too Large」和「These totals are too large to show.」，沒有期間的控制、總額和類別，標題列也沒有「Chart visualization」選單。
+IF the domain refuses to calculate because a total exceeds the limit (INSIGHTS-12.1), THEN the mobile app SHALL show on Insights only the heading "Totals Too Large" and "These totals are too large to show.", with no period controls, total or categories, and no "Chart visualization" menu in the header.
 
-#### Scenario: 一年的總額超過上限
+#### Scenario: a year's total exceeds the limit
 
-- **WHEN** 2026 年的 USD 支出加起來超過 9,007,199,254,740,991，例如 9,008 筆 999,999,999,999 USD 的支出
-- **THEN** 只顯示「Totals Too Large」和「These totals are too large to show.」，標題列沒有「Chart visualization」
+- **WHEN** 2026's USD expenses add up to more than 9,007,199,254,740,991, for example 9,008 expenses of 999,999,999,999 USD
+- **THEN** only "Totals Too Large" and "These totals are too large to show." show, and the header has no "Chart visualization"
 
-### Requirement: INSIGHTS-21.2 打開時選中最新的月份
+### Requirement: INSIGHTS-21.2 Selects the latest month on opening
 
-WHEN Insights 打開而網址沒有指定期間（INSIGHTS-45.1），the mobile app SHALL 用月份模式，選中最新的月份期間。
+WHEN Insights opens and the URL specifies no period (INSIGHTS-45.1), the mobile app SHALL use month mode and select the latest month period.
 
-#### Scenario: 好幾個月份
+#### Scenario: several months
 
-- **WHEN** 支出的日期是 `2024-12-31`、`2025-01-20` 和 `2025-03-10`，以 `/insights` 打開 Insights
-- **THEN** 選中的期間是「March 2025」
+- **WHEN** the expenses' dates are `2024-12-31`, `2025-01-20` and `2025-03-10`, and Insights is opened with `/insights`
+- **THEN** the selected period is "March 2025"
 
-#### Scenario: 再打開一次
+#### Scenario: opening again
 
-- **WHEN** 在 Insights 選中「January 2025」之後返回，再打開 Insights
-- **THEN** 選中的期間又是「March 2025」
+- **WHEN** "January 2025" is selected on Insights, then the user goes back and opens Insights again
+- **THEN** the selected period is "March 2025" again
 
-### Requirement: INSIGHTS-22.3 總額卡
+### Requirement: INSIGHTS-22.3 The total card
 
-The mobile app SHALL 在 Insights 顯示一張總額卡，最上面是一次「TOTAL SPENT」，下面為選中的期間的每個幣別，依幣別代碼排序各顯示用手機地區的貨幣格式顯示的總額（INSIGHTS-5.1）、在群組的 Insights 上一行「Your share: <你在這個幣別、這個期間不在垃圾桶裡的支出的份額>」，以及選中的期間有上一期時的比較（INSIGHTS-9.1）：上一期沒有這個幣別時是「No spending in <上一期的名稱>.」，差額是 0 時是「Same as <上一期的名稱>.」，其他時候是「<差額的絕對值> more than <上一期的名稱>, <百分比> percent.」，差額小於 0 時「more」換成「less」；差額的絕對值用手機地區的貨幣格式，百分比是 INSIGHTS-9.1 的百分比的絕對值，用手機地區的數字格式顯示到小數一位，四捨五入。螢幕閱讀器把每個幣別讀成一項「Total spent <總額>.」，有你的份額時再接一個空格和「Your share <份額>.」，有比較時再接一個空格和比較。
+The mobile app SHALL show a total card on Insights: at the top, "TOTAL SPENT" once, and below it, for each currency of the selected period, ordered by currency code, the total in the phone region's currency format (INSIGHTS-5.1), on a group's Insights a line "Your share: <your share of the expenses in this currency and this period that are not in the trash>", and, when the selected period has a previous period, the comparison (INSIGHTS-9.1): "No spending in <previous period's name>." when the previous period does not have this currency, "Same as <previous period's name>." when the difference is 0, and otherwise "<absolute difference> more than <previous period's name>, <percentage> percent.", with "more" replaced by "less" when the difference is less than 0; the absolute difference is in the phone region's currency format, and the percentage is the absolute value of INSIGHTS-9.1's percentage, shown in the phone region's number format to one decimal place, rounded. The screen reader reads each currency as one item, "Total spent <total>.", followed, when there is your share, by a space and "Your share <share>.", and, when there is a comparison, by a space and the comparison.
 
-#### Scenario: 比上一期多
+#### Scenario: more than the previous period
 
-- **WHEN** 2024 年 12 月有 800 USD，2025 年 1 月有 1200 USD，選中 January 2025
-- **THEN** 總額卡依序是「TOTAL SPENT」、「$12.00」和「$4.00 more than December 2024, 50.0 percent.」；螢幕閱讀器讀出「Total spent $12.00. $4.00 more than December 2024, 50.0 percent.」
+- **WHEN** December 2024 has 800 USD, January 2025 has 1200 USD, and January 2025 is selected
+- **THEN** the total card is, in order, "TOTAL SPENT", "$12.00" and "$4.00 more than December 2024, 50.0 percent."; the screen reader reads "Total spent $12.00. $4.00 more than December 2024, 50.0 percent."
 
-#### Scenario: 比上一期少和持平
+#### Scenario: less than the previous period, and the same
 
-- **WHEN** 上一期和選中的期間分別是 1200 USD 和 900 USD，或都是 1000 USD
-- **THEN** 比較分別是「$3.00 less than December 2024, 25.0 percent.」和「Same as December 2024.」
+- **WHEN** the previous period and the selected period are 1200 USD and 900 USD respectively, or both 1000 USD
+- **THEN** the comparisons are "$3.00 less than December 2024, 25.0 percent." and "Same as December 2024." respectively
 
-#### Scenario: 上一期沒有這個幣別
+#### Scenario: the previous period does not have this currency
 
-- **WHEN** 2024 年 12 月只有 500 USD，2025 年 1 月有 1000 USD 和 2000 JPY，選中 January 2025
-- **THEN** 一張卡依序是「TOTAL SPENT」、「¥2,000」、「No spending in December 2024.」、「$10.00」、「$5.00 more than December 2024, 100.0 percent.」，「TOTAL SPENT」只有一個
+- **WHEN** December 2024 has only 500 USD, January 2025 has 1000 USD and 2000 JPY, and January 2025 is selected
+- **THEN** one card is, in order, "TOTAL SPENT", "¥2,000", "No spending in December 2024.", "$10.00", "$5.00 more than December 2024, 100.0 percent.", with only one "TOTAL SPENT"
 
-#### Scenario: 最早的期間
+#### Scenario: the earliest period
 
-- **WHEN** 選中 December 2024，它是最早的期間，有 800 USD
-- **THEN** 總額卡只有「TOTAL SPENT」和「$8.00」；螢幕閱讀器讀出「Total spent $8.00.」
+- **WHEN** December 2024 is selected; it is the earliest period, with 800 USD
+- **THEN** the total card has only "TOTAL SPENT" and "$8.00"; the screen reader reads "Total spent $8.00."
 
-#### Scenario: 跳過沒有支出的月份
+#### Scenario: skipping months with no expenses
 
-- **WHEN** 2024 年 10 月有 1000 USD，11 月和 12 月沒有支出，2025 年 1 月有 2000 USD，選中 January 2025
-- **THEN** 比較是「$10.00 more than October 2024, 100.0 percent.」
+- **WHEN** October 2024 has 1000 USD, November and December have no expenses, January 2025 has 2000 USD, and January 2025 is selected
+- **THEN** the comparison is "$10.00 more than October 2024, 100.0 percent."
 
-#### Scenario: 四捨五入和數字格式
+#### Scenario: rounding and number format
 
-- **WHEN** 手機第一個偏好的語言和地區是英文（美國），上一期和選中的期間分別是 300 USD 和 500 USD，或 1 USD 和 1235 USD
-- **THEN** 百分比分別是「66.7」和「123,400.0」
+- **WHEN** the phone's first preferred language and region is English (United States), and the previous period and the selected period are 300 USD and 500 USD, or 1 USD and 1235 USD
+- **THEN** the percentages are "66.7" and "123,400.0" respectively
 
-#### Scenario: 手機的語言不是英文
+#### Scenario: the phone's language is not English
 
-- **WHEN** 手機第一個偏好的語言和地區是法文（澳洲），2024 年 12 月有 800 AUD，選中有 1200 AUD 的 2025 年 1 月
-- **THEN** 總額是「$12.00」，比較是「$4.00 more than December 2024, 50.0 percent.」，不是「12,00 $AU」
+- **WHEN** the phone's first preferred language and region is French (Australia), December 2024 has 800 AUD, and January 2025, with 1200 AUD, is selected
+- **THEN** the total is "$12.00", and the comparison is "$4.00 more than December 2024, 50.0 percent.", not "12,00 $AU"
 
-#### Scenario: 群組的 Insights
+#### Scenario: a group's Insights
 
-- **WHEN** 名字是「Taylor」，Brisbane 只有 2025 年 1 月 Casey 付的 60.00 USD 的 Dinner，分給 Taylor、Casey 和 Blake，打開 Brisbane 的 Insights
-- **THEN** 總額卡依序是「TOTAL SPENT」、「$60.00」、「Your share: $20.00」；螢幕閱讀器讀出「Total spent $60.00. Your share $20.00.」
+- **WHEN** the name is "Taylor", Brisbane has only Dinner of 60.00 USD in January 2025, paid by Casey and split between Taylor, Casey and Blake, and Brisbane's Insights is opened
+- **THEN** the total card is, in order, "TOTAL SPENT", "$60.00", "Your share: $20.00"; the screen reader reads "Total spent $60.00. Your share $20.00."
 
-#### Scenario: 只算選中的期間
+#### Scenario: only the selected period counts
 
-- **WHEN** Brisbane 在 2024 年 12 月有 30.00 USD 的 Dinner，2025 年 1 月有 60.00 USD 的 Dinner，都是 Casey 付、分給 Taylor、Casey 和 Blake，2025 年 1 月還有 Casey 付、只分給 Taylor、已移到垃圾桶的 9.00 USD 的 Taxi，打開 Brisbane 的 Insights
-- **THEN** 總額卡依序是「TOTAL SPENT」、「$60.00」、「Your share: $20.00」和「$30.00 more than December 2024, 100.0 percent.」；螢幕閱讀器讀出「Total spent $60.00. Your share $20.00. $30.00 more than December 2024, 100.0 percent.」
+- **WHEN** Brisbane has Dinner of 30.00 USD in December 2024 and Dinner of 60.00 USD in January 2025, each paid by Casey and split between Taylor, Casey and Blake, and in January 2025 also Taxi of 9.00 USD, paid by Casey, split to Taylor alone and moved to the trash; Brisbane's Insights is opened
+- **THEN** the total card is, in order, "TOTAL SPENT", "$60.00", "Your share: $20.00" and "$30.00 more than December 2024, 100.0 percent."; the screen reader reads "Total spent $60.00. Your share $20.00. $30.00 more than December 2024, 100.0 percent."
 
-#### Scenario: 和你無關的幣別
+#### Scenario: a currency that has nothing to do with you
 
-- **WHEN** Brisbane 同一期還有 Casey 付、只有 Blake 分攤的 3000 JPY 的 Taxi
-- **THEN** 日圓的總額下面是「Your share: ¥0」
+- **WHEN** in the same period, Brisbane also has Taxi of 3000 JPY, paid by Casey and shared only by Blake
+- **THEN** under the yen total is "Your share: ¥0"
 
-#### Scenario: 個人的 Insights
+#### Scenario: personal Insights
 
-- **WHEN** 打開 Expenses 分頁的 Insights
-- **THEN** 沒有「Your share」
+- **WHEN** the Expenses tab's Insights is opened
+- **THEN** there is no "Your share"
 
-### Requirement: INSIGHTS-23.4 每個幣別的類別
+### Requirement: INSIGHTS-23.4 Each currency's categories
 
-The mobile app SHALL 在總額卡下面，為選中的期間的每個幣別依幣別代碼排序，顯示標題「<幣別代碼> categories」、這個幣別的圖（INSIGHTS-24.1），和這個幣別的類別（INSIGHTS-6.2 到 INSIGHTS-8.1，不含 INSIGHTS-11.1 的 Others），依 INSIGHTS-8.1 的順序由上而下每個類別一列：類別顏色的色點、類別的名稱，和「<金額> · <百分比>」，金額用手機地區的貨幣格式，百分比用手機地區的百分比格式顯示到小數一位，四捨五入，例如英文（美國）是「75.0%」；名稱只佔一行，放不下時尾端漸層消失（SHELL-68.1）；每一列是一個按鈕，右邊有「›」，按了打開這個類別的支出（INSIGHTS-47.1）。螢幕閱讀器把每個幣別的標題讀成標題，把每一列讀成一個按鈕「<完整的名稱>, <金額>, <百分比的數字> percent」，再讀出無障礙提示「Shows these expenses」，不讀色點和「›」。
+The mobile app SHALL show below the total card, for each currency of the selected period, ordered by currency code, the heading "<currency code> categories", this currency's chart (INSIGHTS-24.1), and this currency's categories (INSIGHTS-6.2 to INSIGHTS-8.1, without INSIGHTS-11.1's Others), one row per category from top to bottom in INSIGHTS-8.1's order: a dot in the category's color, the category's name, and "<amount> · <percentage>", the amount in the phone region's currency format and the percentage in the phone region's percent format to one decimal place, rounded, for example "75.0%" for English (United States); the name takes only one line, and when it does not fit, its end fades out (SHELL-68.1); each row is a button with "›" on the right, and tapping it opens the category expenses screen of this category (INSIGHTS-47.1). The screen reader reads each currency's heading as a heading and each row as a button "<full name>, <amount>, <percentage number> percent", then reads the accessibility hint "Shows these expenses", and does not read the dot or "›".
 
-#### Scenario: 一個幣別
+#### Scenario: one currency
 
-- **WHEN** 2025 年 1 月有 Food & Dining 的 600 USD 和 Transportation 的 200 USD
-- **THEN** 總額卡下面依序是「USD categories」、Food & Dining 和「$6.00 · 75.0%」、Transportation 和「$2.00 · 25.0%」；色點分別是 `#D81B60` 和 `#1E88E5`，在名稱前面；每一列的右邊是「›」
+- **WHEN** January 2025 has 600 USD of Food & Dining and 200 USD of Transportation
+- **THEN** below the total card are, in order, "USD categories", Food & Dining and "$6.00 · 75.0%", and Transportation and "$2.00 · 25.0%"; the dots are `#D81B60` and `#1E88E5` respectively, before the names; each row has "›" on the right
 
-#### Scenario: 螢幕閱讀器
+#### Scenario: screen reader
 
-- **WHEN** 螢幕閱讀器讀這兩列
-- **THEN** 「USD categories」是標題，兩列讀成按鈕「Food & Dining, $6.00, 75.0 percent」和「Transportation, $2.00, 25.0 percent」，提示都是「Shows these expenses」，不讀色點和「›」
+- **WHEN** the screen reader reads these two rows
+- **THEN** "USD categories" is a heading, the two rows are read as the buttons "Food & Dining, $6.00, 75.0 percent" and "Transportation, $2.00, 25.0 percent", each with the hint "Shows these expenses", and the dots and "›" are not read
 
-#### Scenario: 兩個幣別
+#### Scenario: two currencies
 
-- **WHEN** 2025 年 1 月有 Food & Dining 的 600 USD 和 Travel 的 2000 JPY
-- **THEN** 依序是「JPY categories」和 Travel「¥2,000 · 100.0%」，再來是「USD categories」和 Food & Dining「$6.00 · 100.0%」
+- **WHEN** January 2025 has 600 USD of Food & Dining and 2000 JPY of Travel
+- **THEN** in order come "JPY categories" and Travel "¥2,000 · 100.0%", then "USD categories" and Food & Dining "$6.00 · 100.0%"
 
-#### Scenario: 手機的語言不是英文
+#### Scenario: the phone's language is not English
 
-- **WHEN** 手機第一個偏好的語言和地區是法文（澳洲），2025 年 1 月有 Food & Dining 的 600 AUD 和 Transportation 的 200 AUD
-- **THEN** 兩列是「$6.00 · 75.0%」和「$2.00 · 25.0%」，不是「6,00 $AU · 75,0 %」
+- **WHEN** the phone's first preferred language and region is French (Australia), and January 2025 has 600 AUD of Food & Dining and 200 AUD of Transportation
+- **THEN** the two rows are "$6.00 · 75.0%" and "$2.00 · 25.0%", not "6,00 $AU · 75,0 %"
 
-#### Scenario: 不含 Others
+#### Scenario: without Others
 
-- **WHEN** 圖表類型是 Donut，2025 年 1 月有 7 個類別的支出
-- **THEN** 列出 7 個類別，沒有「Others」
+- **WHEN** the chart type is Donut, and January 2025 has expenses in 7 categories
+- **THEN** 7 categories are listed, with no "Others"
 
-#### Scenario: 四捨五入
+#### Scenario: rounding
 
-- **WHEN** 2025 年 1 月有 Food & Dining、Transportation 和 Shopping 各 100 USD
-- **THEN** 三列都是「$1.00 · 33.3%」
+- **WHEN** January 2025 has 100 USD each of Food & Dining, Transportation and Shopping
+- **THEN** all three rows are "$1.00 · 33.3%"
 
-#### Scenario: 很長的名稱
+#### Scenario: a long name
 
-- **WHEN** 分類的名稱是 50 個「a」
-- **THEN** 這一列的名稱只佔一行，放不下的部分不顯示，也沒有「…」；螢幕閱讀器讀出完整的 50 個「a」
+- **WHEN** the category's name is 50 "a" characters
+- **THEN** the row's name takes only one line, the part that does not fit does not show, and there is no "…"; the screen reader reads all 50 "a" characters
 
-### Requirement: INSIGHTS-24.1 每個幣別的圖
+### Requirement: INSIGHTS-24.1 Each currency's chart
 
-The mobile app SHALL 在每個幣別的標題和類別之間，畫出 domain 依圖表類型為這個幣別決定的圖（INSIGHTS-10.1、INSIGHTS-11.1）：圖的種類，和圖上每個類別的名稱、顏色、金額和百分比，都和 domain 決定的一樣；螢幕閱讀器略過整張圖。
+The mobile app SHALL draw, between each currency's heading and its categories, the chart the domain decided for this currency by the chart type (INSIGHTS-10.1, INSIGHTS-11.1): the kind of chart, and the name, color, amount and percentage of each category on it, are the same as the domain decided; the screen reader skips the whole chart.
 
 #### Scenario: Auto
 
-- **WHEN** 圖表類型是 Auto，選中的期間的 USD 有 1 個、JPY 有 2 個、AUD 有 7 個類別
-- **THEN** AUD 是畫出 7 個類別的橫條圖，JPY 是環圈圖，USD 是進度條
+- **WHEN** the chart type is Auto, and in the selected period USD has 1 category, JPY 2 and AUD 7
+- **THEN** AUD is a bar chart drawing 7 categories, JPY is a donut chart, and USD is a progress bar
 
-#### Scenario: Donut 合併 Others
+#### Scenario: Donut merges into Others
 
-- **WHEN** 圖表類型是 Donut，USD 有 7 個類別，金額是 70、60、50、40、30、20、10
-- **THEN** USD 的圖是金額最大的 5 個類別加上 Others 30、`#808080` 的環圈圖
+- **WHEN** the chart type is Donut, and USD has 7 categories with the amounts 70, 60, 50, 40, 30, 20, 10
+- **THEN** USD's chart is a donut chart of the 5 categories with the largest amounts plus Others 30, `#808080`
 
-#### Scenario: 螢幕閱讀器
+#### Scenario: screen reader
 
-- **WHEN** 螢幕閱讀器讀 Insights
-- **THEN** 跳過每一張圖，只讀標題、總額卡和類別
+- **WHEN** the screen reader reads Insights
+- **THEN** it skips every chart and reads only the headings, the total card and the categories
 
-### Requirement: INSIGHTS-25.1 (manual) 手機上的圖
+### Requirement: INSIGHTS-25.1 (manual) Charts on phones
 
-WHERE iPhone 或 Android 手機，the mobile app SHALL 用類別的顏色畫每個幣別的圖：進度條是一條長條，填滿的部分是那個類別的百分比；環圈圖是中間空心的圓環，每個類別一段，依類別的順序排列，每段的長度和它的金額成比例；橫條圖每個類別一列，依類別的順序由上而下，每條的長度和它的金額成比例，金額最大的最長。
+WHERE an iPhone or an Android phone, the mobile app SHALL draw each currency's chart in the categories' colors: a progress bar is one long bar, filled for that category's percentage; a donut chart is a ring hollow in the middle, with one segment per category in the categories' order, each segment's length proportional to its amount; a bar chart has one row per category, from top to bottom in the categories' order, each bar's length proportional to its amount, the largest amount the longest.
 
-#### Scenario: 進度條
+#### Scenario: progress bar
 
-- **WHEN** 圖表類型是 Auto，選中的期間只有 Food & Dining 的支出
-- **THEN** 圖是一條填滿的 `#D81B60` 長條
+- **WHEN** the chart type is Auto, and the selected period has only Food & Dining expenses
+- **THEN** the chart is one filled `#D81B60` bar
 
-#### Scenario: 環圈圖
+#### Scenario: donut chart
 
-- **WHEN** 圖表類型是 Auto，有 Food & Dining 500、Transportation 300 和 Shopping 200
-- **THEN** 圖是中間空心的圓環，依序是佔一半的 `#D81B60`、佔 30% 的 `#1E88E5` 和佔 20% 的 `#FBC02D`
+- **WHEN** the chart type is Auto, with Food & Dining 500, Transportation 300 and Shopping 200
+- **THEN** the chart is a ring hollow in the middle with, in order, `#D81B60` taking half, `#1E88E5` taking 30% and `#FBC02D` taking 20%
 
-#### Scenario: 橫條圖
+#### Scenario: bar chart
 
-- **WHEN** 圖表類型是 Bar，有 Food & Dining 600 和 Transportation 300
-- **THEN** 由上而下是 `#D81B60` 和 `#1E88E5` 的橫條，後者的長度是前者的一半
+- **WHEN** the chart type is Bar, with Food & Dining 600 and Transportation 300
+- **THEN** from top to bottom are a `#D81B60` bar and a `#1E88E5` bar, the latter half as long as the former
 
-### Requirement: INSIGHTS-26.1 圖表類型的選單
+### Requirement: INSIGHTS-26.1 The chart type menu
 
-WHILE Insights 有選中的期間，the mobile app SHALL 在標題列放名稱是「Chart visualization」、標題是「Visualization」的選項選單（SHELL-54.1、SHELL-55.1），圖示在 iOS 是 `chart.bar.xaxis`、在 Android 是 `bar_chart`，選項依序是「Auto」、「Donut」、「Bar」，標出現在的圖表類型，還沒選過時是 Auto；使用者選一個選項時，SHALL 立即用它重畫每個幣別的圖、標出它，並把它存成圖表類型，所以個人和群組的 Insights 都用它，重新啟動 app 之後也是它。
+WHILE Insights has a selected period, the mobile app SHALL put in the header an options menu named "Chart visualization" and titled "Visualization" (SHELL-54.1, SHELL-55.1), with the icon `chart.bar.xaxis` on iOS and `bar_chart` on Android, and the options "Auto", "Donut", "Bar" in that order, marking the current chart type, which is Auto before one is chosen; when the user chooses an option, it SHALL immediately redraw each currency's chart with it, mark it, and save it as the chart type, so personal and group Insights both use it, and it is still the chart type after the app is relaunched.
 
 #### Scenario: iOS
 
-- **WHEN** iOS 上第一次打開有支出的 Insights
-- **THEN** 標題列右邊是圖示 `chart.bar.xaxis`、名稱「Chart visualization」、標題「Visualization」的選單，依序列出「Auto」、「Donut」、「Bar」，只有 Auto 打勾
+- **WHEN** Insights with expenses is opened for the first time on iOS
+- **THEN** on the right of the header is a menu with the icon `chart.bar.xaxis`, the name "Chart visualization" and the title "Visualization", listing "Auto", "Donut", "Bar" in order, and only Auto has a checkmark
 
 #### Scenario: Android
 
-- **WHEN** Android 上第一次打開有支出的 Insights，按名稱「Chart visualization, Auto selected」的 `bar_chart`
-- **THEN** 跳出標題「Chart visualization」的對話框，依序列出「Auto, selected」、「Donut」和「Bar」
+- **WHEN** Insights with expenses is opened for the first time on Android, and the `bar_chart` named "Chart visualization, Auto selected" is tapped
+- **THEN** a dialog titled "Chart visualization" pops up, listing "Auto, selected", "Donut" and "Bar" in order
 
-#### Scenario: 選 Donut
+#### Scenario: choosing Donut
 
-- **WHEN** USD 有 7 個類別時選「Donut」
-- **THEN** USD 的圖立即變成金額最大的 5 個類別加上 Others 的環圈圖，Donut 打勾
+- **WHEN** "Donut" is chosen while USD has 7 categories
+- **THEN** USD's chart immediately becomes a donut chart of the 5 categories with the largest amounts plus Others, and Donut has a checkmark
 
-#### Scenario: 重新啟動
+#### Scenario: relaunch
 
-- **WHEN** 選了「Bar」之後重新啟動 app，再打開 Insights
-- **THEN** Bar 打勾，每個幣別的圖都是橫條圖
+- **WHEN** after "Bar" is chosen, the app is relaunched and Insights is opened again
+- **THEN** Bar has a checkmark, and every currency's chart is a bar chart
 
-#### Scenario: 個人和群組
+#### Scenario: personal and group
 
-- **WHEN** 在個人的 Insights 選了「Donut」，再打開 Brisbane 的 Insights
-- **THEN** Brisbane 的 Insights 也是 Donut 打勾
+- **WHEN** "Donut" is chosen on personal Insights, and Brisbane's Insights is opened next
+- **THEN** Brisbane's Insights also has a checkmark on Donut
 
-### Requirement: INSIGHTS-27.1 圖表類型存不進去時提示
+### Requirement: INSIGHTS-27.1 Shows a message when the chart type cannot be saved
 
-IF 圖表類型存不進本機資料，THEN the mobile app SHALL 跳出標題「Unable to Save Settings」、內容「Your settings could not be saved. Please try again.」的提示框，圖和標出的選項都回到原本的圖表類型。
+IF the chart type cannot be saved in the local data, THEN the mobile app SHALL show an alert titled "Unable to Save Settings" with the message "Your settings could not be saved. Please try again.", and the chart and the marked option both go back to the previous chart type.
 
-#### Scenario: 寫入失敗
+#### Scenario: the write fails
 
-- **WHEN** 圖表類型是 Auto，資料庫無法寫入時選「Bar」
-- **THEN** 跳出這個提示框一次，Auto 打勾，圖是 Auto 的圖；重新啟動 app 之後仍是 Auto
+- **WHEN** "Bar" is chosen while the chart type is Auto and the database cannot be written
+- **THEN** this alert shows once, Auto has a checkmark, and the chart is Auto's chart; after the app is relaunched it is still Auto
 
-#### Scenario: 再試一次
+#### Scenario: trying again
 
-- **WHEN** 寫入失敗後資料庫恢復，再選一次「Bar」
-- **THEN** Bar 打勾，圖是橫條圖；重新啟動 app 之後仍是 Bar
+- **WHEN** after the failed write the database recovers, and "Bar" is chosen again
+- **THEN** Bar has a checkmark, and the chart is a bar chart; after the app is relaunched it is still Bar
 
-### Requirement: INSIGHTS-28.2 期間的控制
+### Requirement: INSIGHTS-28.2 The period controls
 
-WHILE Insights 有選中的期間，或在自訂模式而 Insights 有計入的支出（From 到 To 的範圍裡沒有也算），the mobile app SHALL 在總額卡上方，由上而下顯示名稱是「Period aggregation」的單選群組，依序是「Month」、「Year」和「Custom」，標出現在的模式；月份和年份模式時，它下面是一列由左而右是名稱為「Previous period」的按鈕、期間名稱和名稱為「Next period」的按鈕，自訂模式時這一列換成 From 和 To（INSIGHTS-46.1）。有兩個以上的期間時，期間名稱後面有箭頭，按了打開期間選擇器（INSIGHTS-35.1）；除了 iOS 的年份選單（INSIGHTS-37.1），這時期間名稱是名稱為「Choose period. <期間名稱>」的按鈕。
+WHILE Insights has a selected period, or is in custom mode while Insights has counted expenses (also when the range from From to To has none), the mobile app SHALL show above the total card, from top to bottom, a radio group named "Period aggregation" with "Month", "Year" and "Custom" in that order, marking the current mode; in month and year modes, below it is a row with, from left to right, a button named "Previous period", the period name and a button named "Next period", and in custom mode this row is replaced by From and To (INSIGHTS-46.1). When there are two or more periods, the period name is followed by an arrow, and tapping it opens the period picker (INSIGHTS-35.1); except for iOS's year menu (INSIGHTS-37.1), the period name is then a button named "Choose period. <period name>".
 
-#### Scenario: 好幾個月份
+#### Scenario: several months
 
-- **WHEN** 支出的日期是 `2025-01-20` 和 `2025-03-10`，打開 Insights
-- **THEN** 總額卡上方是標出 Month 的「Period aggregation」，依序是「Month」、「Year」和「Custom」，和由左而右的「Previous period」、「March 2025」和「Next period」；「March 2025」是名稱為「Choose period. March 2025」的按鈕
+- **WHEN** the expenses' dates are `2025-01-20` and `2025-03-10`, and Insights is opened
+- **THEN** above the total card are "Period aggregation" with Month marked, holding "Month", "Year" and "Custom" in order, and, from left to right, "Previous period", "March 2025" and "Next period"; "March 2025" is a button named "Choose period. March 2025"
 
-#### Scenario: 自訂模式
+#### Scenario: custom mode
 
-- **WHEN** 接著選「Custom」
-- **THEN** 標出 Custom；「Period aggregation」下面是 From 和 To，沒有「Previous period」、期間名稱和「Next period」
+- **WHEN** then "Custom" is chosen
+- **THEN** Custom is marked; below "Period aggregation" are From and To, and there is no "Previous period", period name or "Next period"
 
-### Requirement: INSIGHTS-29.1 切換月份和年份
+### Requirement: INSIGHTS-29.1 Switches between month and year
 
-WHEN 使用者在月份模式選「Year」，the mobile app SHALL 換成年份模式，選中原本選中的月份所在的年份；WHEN 使用者在年份模式選「Month」，the mobile app SHALL 換成月份模式，選中這一年最新的月份期間。
+WHEN the user chooses "Year" in month mode, the mobile app SHALL switch to year mode and select the year of the month that was selected; WHEN the user chooses "Month" in year mode, the mobile app SHALL switch to month mode and select this year's latest month period.
 
-#### Scenario: 切到年份
+#### Scenario: switching to year
 
-- **WHEN** 支出的日期是 `2024-11-10`、`2025-01-20` 和 `2025-03-10`，選中 January 2025 時選「Year」
-- **THEN** 標出 Year，選中的期間是「2025」
+- **WHEN** the expenses' dates are `2024-11-10`, `2025-01-20` and `2025-03-10`, and "Year" is chosen while January 2025 is selected
+- **THEN** Year is marked, and the selected period is "2025"
 
-#### Scenario: 切回月份
+#### Scenario: switching back to month
 
-- **WHEN** 接著選「Month」
-- **THEN** 標出 Month，選中的期間是「March 2025」
+- **WHEN** then "Month" is chosen
+- **THEN** Month is marked, and the selected period is "March 2025"
 
-#### Scenario: 從較早的年份切回月份
+#### Scenario: switching back to month from an earlier year
 
-- **WHEN** 年份模式選中 2024 時選「Month」
-- **THEN** 選中的期間是「November 2024」
+- **WHEN** "Month" is chosen while year mode has 2024 selected
+- **THEN** the selected period is "November 2024"
 
-#### Scenario: 年份的比較
+#### Scenario: a year comparison
 
-- **WHEN** 2024 年有 1000 USD，2025 年有 1500 USD，年份模式選中 2025
-- **THEN** 比較是「$5.00 more than 2024, 50.0 percent.」
+- **WHEN** 2024 has 1000 USD, 2025 has 1500 USD, and year mode has 2025 selected
+- **THEN** the comparison is "$5.00 more than 2024, 50.0 percent."
 
-### Requirement: INSIGHTS-30.2 (e2e) iOS 的 Month、Year 和 Custom
+### Requirement: INSIGHTS-30.2 (e2e) Month, Year and Custom on iOS
 
-WHERE iOS，the mobile app SHALL 把 Month、Year 和 Custom 的單選群組顯示成系統的分段控制，點一個選項就選中那個模式。
+WHERE iOS, the mobile app SHALL show the Month, Year and Custom radio group as the system's segmented control, where tapping an option selects that mode.
 
-#### Scenario: 切到年份再切回月份
+#### Scenario: switching to year and back to month
 
-- **WHEN** iOS 上打開有這個月和上個月的支出的 Insights，點「Year」，再點「Month」
-- **THEN** 點「Year」之後期間名稱是今年，點「Month」之後是這個月
+- **WHEN** Insights with expenses this month and last month is opened on iOS, "Year" is tapped, and then "Month"
+- **THEN** after "Year" is tapped the period name is this year, and after "Month" is tapped it is this month
 
-#### Scenario: 切到自訂
+#### Scenario: switching to custom
 
-- **WHEN** iOS 上接著點「Custom」，再點「Month」
-- **THEN** 點「Custom」之後沒有期間名稱，出現 From 和 To 兩個日期；點「Month」之後期間名稱又是這個月
+- **WHEN** then "Custom" is tapped on iOS, and then "Month"
+- **THEN** after "Custom" is tapped there is no period name, and the two dates From and To appear; after "Month" is tapped the period name is this month again
 
-### Requirement: INSIGHTS-31.2 Android 的 Month、Year 和 Custom
+### Requirement: INSIGHTS-31.2 Month, Year and Custom on Android
 
-WHERE Android，the mobile app SHALL 把 Month、Year 和 Custom 的單選群組顯示成並排的「Month」、「Year」和「Custom」三個按鈕，螢幕閱讀器把現在的模式念成已勾選。
+WHERE Android, the mobile app SHALL show the Month, Year and Custom radio group as the three buttons "Month", "Year" and "Custom" side by side, and the screen reader reads the current mode as checked.
 
-#### Scenario: 打開 Insights
+#### Scenario: opening Insights
 
-- **WHEN** Android 上打開有支出的 Insights
-- **THEN** 「Period aggregation」裡是並排的「Month」、「Year」和「Custom」，Month 是已勾選
+- **WHEN** Insights with expenses is opened on Android
+- **THEN** in "Period aggregation" are "Month", "Year" and "Custom" side by side, and Month is checked
 
-### Requirement: INSIGHTS-32.1 上一期和下一期
+### Requirement: INSIGHTS-32.1 The previous and next periods
 
-WHEN 使用者按「Previous period」或「Next period」，the mobile app SHALL 選中上一期或下一期，跳過沒有計入的支出的月份或年份；選中的是最早的期間時，SHALL 停用「Previous period」，選中的是最新的期間時，SHALL 停用「Next period」。
+WHEN the user taps "Previous period" or "Next period", the mobile app SHALL select the previous or the next period, skipping months or years with no counted expenses; when the selected period is the earliest period, it SHALL disable "Previous period", and when the selected period is the latest period, it SHALL disable "Next period".
 
-#### Scenario: 跳過沒有支出的月份
+#### Scenario: skipping months with no expenses
 
-- **WHEN** 支出的日期是 `2024-10-05` 和 `2025-01-20`，選中 January 2025 時按「Previous period」
-- **THEN** 選中的期間是「October 2024」，總額卡和類別都是 October 2024 的；再按「Next period」又是「January 2025」
+- **WHEN** the expenses' dates are `2024-10-05` and `2025-01-20`, and "Previous period" is tapped while January 2025 is selected
+- **THEN** the selected period is "October 2024", and the total card and the categories are October 2024's; tapping "Next period" makes it "January 2025" again
 
-#### Scenario: 停用
+#### Scenario: disabled
 
-- **WHEN** 選中 January 2025，它是最新的期間
-- **THEN** 「Next period」停用，按了沒有反應，「Previous period」可以按；選中 October 2024 時，「Previous period」停用
+- **WHEN** January 2025 is selected, and it is the latest period
+- **THEN** "Next period" is disabled and tapping it does nothing, while "Previous period" can be tapped; when October 2024 is selected, "Previous period" is disabled
 
-### Requirement: INSIGHTS-33.2 (e2e) 在期間名稱或內容上滑動
+### Requirement: INSIGHTS-33.2 (e2e) Swiping on the period name or the content
 
-WHEN 使用者在期間名稱或下面的內容上往右滑，the mobile app SHALL 選中上一期；WHEN 使用者往左滑，the mobile app SHALL 選中下一期；那個方向沒有期間時，滑動沒有作用；往上滑時選中的期間不變。
+WHEN the user swipes right on the period name or the content below it, the mobile app SHALL select the previous period; WHEN the user swipes left, the mobile app SHALL select the next period; when there is no period in that direction, the swipe has no effect; swiping up does not change the selected period.
 
-#### Scenario: 往右滑再往左滑
+#### Scenario: swiping right, then left
 
-- **WHEN** iOS 上選中最新的月份時，在期間名稱上往右滑，再往左滑
-- **THEN** 往右滑之後選中上一期，「Next period」可以按；往左滑之後又是最新的月份，「Next period」停用
+- **WHEN** on iOS, while the latest month is selected, the period name is swiped right and then left
+- **THEN** after the right swipe the previous period is selected and "Next period" can be tapped; after the left swipe it is the latest month again, and "Next period" is disabled
 
-#### Scenario: 在內容上滑
+#### Scenario: swiping on the content
 
-- **WHEN** 選中最新的月份時，在總額卡上往右滑
-- **THEN** 選中上一期
+- **WHEN** while the latest month is selected, the total card is swiped right
+- **THEN** the previous period is selected
 
-#### Scenario: 最新的期間往左滑
+#### Scenario: swiping left on the latest period
 
-- **WHEN** 選中最新的月份時在期間名稱上往左滑
-- **THEN** 選中的期間不變
+- **WHEN** while the latest month is selected, the period name is swiped left
+- **THEN** the selected period does not change
 
-#### Scenario: 上下滑
+#### Scenario: swiping up and down
 
-- **WHEN** 在內容上往上滑
-- **THEN** 選中的期間不變
+- **WHEN** the content is swiped up
+- **THEN** the selected period does not change
 
-### Requirement: INSIGHTS-34.1 只有一個期間時
+### Requirement: INSIGHTS-34.1 When there is only one period
 
-WHILE 現在是月份或年份模式，而這個模式只有一個期間，the mobile app SHALL 只用文字顯示期間名稱：沒有「Previous period」和「Next period」，期間名稱不是按鈕，後面沒有箭頭，點它或在它上面滑動都沒有作用。自訂模式沒有期間名稱（INSIGHTS-28.2）。
+WHILE in month or year mode and this mode has only one period, the mobile app SHALL show the period name as text only: there is no "Previous period" or "Next period", the period name is not a button and has no arrow after it, and tapping or swiping on it has no effect. Custom mode has no period name (INSIGHTS-28.2).
 
-#### Scenario: 只有一個月份
+#### Scenario: only one month
 
-- **WHEN** 只有日期是 `2025-01-20` 的支出
-- **THEN** 「January 2025」是文字，不是按鈕；沒有「Previous period」和「Next period」
+- **WHEN** there are only expenses dated `2025-01-20`
+- **THEN** "January 2025" is text, not a button; there is no "Previous period" or "Next period"
 
-#### Scenario: 好幾個月份、只有一個年份
+#### Scenario: several months, only one year
 
-- **WHEN** 支出在 2025 年 1 月和 3 月，切到年份模式
-- **THEN** 「2025」是文字，不是按鈕；沒有「Previous period」和「Next period」
+- **WHEN** the expenses are in January and March 2025, and year mode is switched to
+- **THEN** "2025" is text, not a button; there is no "Previous period" or "Next period"
 
-### Requirement: INSIGHTS-35.1 期間選擇器
+### Requirement: INSIGHTS-35.1 The period picker
 
-WHEN 使用者按期間名稱，the mobile app SHALL 打開期間選擇器，只列出現在這一種期間裡的期間，也就是有計入的支出的月份或年份；在期間選擇器選定一個期間，就選中它。各平台的期間選擇器見 INSIGHTS-36.2 到 INSIGHTS-39.1。
+WHEN the user taps the period name, the mobile app SHALL open the period picker, listing only the periods of the current kind, that is, the months or years with counted expenses; choosing a period in the period picker selects it. For each platform's period picker, see INSIGHTS-36.2 to INSIGHTS-39.1.
 
-#### Scenario: 只列出有支出的月份
+#### Scenario: only months with expenses are listed
 
-- **WHEN** 支出的日期是 `2024-11-10`、`2025-01-20` 和 `2025-03-10`，在月份模式按「Choose period. March 2025」
-- **THEN** 期間選擇器的 2025 年只有 January 和 March，2024 年只有 November，沒有其他月份
+- **WHEN** the expenses' dates are `2024-11-10`, `2025-01-20` and `2025-03-10`, and "Choose period. March 2025" is tapped in month mode
+- **THEN** the period picker's 2025 has only January and March, and its 2024 only November, with no other months
 
-### Requirement: INSIGHTS-36.2 (e2e) iOS 的月份選擇器
+### Requirement: INSIGHTS-36.2 (e2e) The month picker on iOS
 
-WHERE iOS，WHEN 使用者在月份模式按期間名稱，the mobile app SHALL 從底部升起標題是「Period」的面板，左邊是名稱為「Cancel」的按鈕，右邊是名稱為「Done」的按鈕，中間是「Year」和「Month」兩列，各有一個系統選單：Year 由新到舊列出有計入的支出的年份，Month 依月份的先後列出 Year 選的那一年裡的月份期間，一開始是選中的期間；在 Year 換一個年份時，Month 換成那一年的同一個月，那一年沒有這個月時換成那一年最新的月份。按「Done」就選中面板上的月份並關掉面板；按「Cancel」或往下滑就關掉面板，選中的期間不變。
+WHERE iOS, WHEN the user taps the period name in month mode, the mobile app SHALL raise a sheet titled "Period" from the bottom, with a button named "Cancel" on the left, a button named "Done" on the right, and in the middle the two rows "Year" and "Month", each with a system menu: Year lists the years with counted expenses from newest to oldest, and Month lists the month periods of the year chosen in Year, in month order, starting at the selected period; when another year is chosen in Year, Month changes to the same month of that year, or to that year's latest month when that year does not have this month. Tapping "Done" selects the month on the sheet and closes the sheet; tapping "Cancel" or swiping down closes the sheet, and the selected period does not change.
 
-#### Scenario: 選一個月份
+#### Scenario: choosing a month
 
-- **WHEN** iOS 上選中 March 2025 時按期間名稱，在 Month 選「January」，按「Done」
-- **THEN** 面板關掉，選中的期間是「January 2025」
+- **WHEN** on iOS, while March 2025 is selected, the period name is tapped, "January" is chosen in Month, and "Done" is tapped
+- **THEN** the sheet closes, and the selected period is "January 2025"
 
-#### Scenario: 換年份
+#### Scenario: changing the year
 
-- **WHEN** 有 2024 年 11 月的支出，在面板的 Year 選「2024」，按「Done」
-- **THEN** 選中的期間是「November 2024」
+- **WHEN** with expenses in November 2024, "2024" is chosen in the sheet's Year, and "Done" is tapped
+- **THEN** the selected period is "November 2024"
 
-#### Scenario: 取消
+#### Scenario: cancel
 
-- **WHEN** 在 Month 選「January」之後按「Cancel」
-- **THEN** 面板關掉，選中的期間仍是「March 2025」
+- **WHEN** after "January" is chosen in Month, "Cancel" is tapped
+- **THEN** the sheet closes, and the selected period is still "March 2025"
 
-### Requirement: INSIGHTS-37.1 (e2e) iOS 的年份選單
+### Requirement: INSIGHTS-37.1 (e2e) The year menu on iOS
 
-WHERE iOS，WHILE 年份模式有 2 到 8 個期間，the mobile app SHALL 讓期間名稱是一個系統選單，由新到舊列出這些年份，選中的年份打勾；選一個年份就選中它。
+WHERE iOS, WHILE year mode has 2 to 8 periods, the mobile app SHALL make the period name a system menu listing these years from newest to oldest, with a checkmark on the selected year; choosing a year selects it.
 
-#### Scenario: 選去年
+#### Scenario: choosing last year
 
-- **WHEN** iOS 上有今年和去年的支出，年份模式選中今年時按期間名稱，選去年
-- **THEN** 選中的期間是去年
+- **WHEN** on iOS there are expenses this year and last year, and while year mode has this year selected, the period name is tapped and last year is chosen
+- **THEN** the selected period is last year
 
-### Requirement: INSIGHTS-38.2 (manual) iOS 年份很多時的選擇器
+### Requirement: INSIGHTS-38.2 (manual) The picker on iOS when there are many years
 
-WHERE iOS，WHILE 年份模式有 9 個以上的期間，WHEN 使用者按期間名稱，the mobile app SHALL 從底部升起標題是「Period」的面板：9 到 24 個期間時，面板裡是由舊到新的年份滾輪，一開始在選中的年份，左邊是名稱為「Cancel」的 ✕，右邊是名稱為「Done」的 ✓，按「Done」選中滾輪上的年份，按「Cancel」或往下滑選中的期間不變；25 個以上時，面板裡是「AVAILABLE PERIODS」和由新到舊的年份清單，選中的年份打勾，左邊是名稱為「Close」的 ✕，點一個年份就選中它並關掉面板，按「Close」或往下滑選中的期間不變。
+WHERE iOS, WHILE year mode has 9 or more periods, WHEN the user taps the period name, the mobile app SHALL raise a sheet titled "Period" from the bottom: with 9 to 24 periods, the sheet holds a wheel of years from oldest to newest, starting at the selected year, with ✕ named "Cancel" on the left and ✓ named "Done" on the right; tapping "Done" selects the year on the wheel, and tapping "Cancel" or swiping down leaves the selected period unchanged; with 25 or more, the sheet holds "AVAILABLE PERIODS" and a list of years from newest to oldest, with a checkmark on the selected year and ✕ named "Close" on the left; tapping a year selects it and closes the sheet, and tapping "Close" or swiping down leaves the selected period unchanged.
 
-#### Scenario: 滾輪
+#### Scenario: wheel
 
-- **WHEN** iPhone 上有 2001 到 2012 年每年一筆支出，年份模式選中 2012 時按「Choose period. 2012」，把滾輪轉到 2005，按「Done」
-- **THEN** 面板一開始在 2012；按 Done 之後選中的期間是「2005」
+- **WHEN** on an iPhone with one expense each year from 2001 to 2012, while year mode has 2012 selected, "Choose period. 2012" is tapped, the wheel is turned to 2005, and "Done" is tapped
+- **THEN** the sheet starts at 2012; after Done is tapped, the selected period is "2005"
 
-#### Scenario: 清單
+#### Scenario: list
 
-- **WHEN** 有 1991 到 2025 年每年一筆支出，年份模式按「Choose period. 2025」，點「2000」
-- **THEN** 清單由上而下從 2025 到 1991，2025 打勾；點了之後面板關掉，選中的期間是「2000」
+- **WHEN** with one expense each year from 1991 to 2025, "Choose period. 2025" is tapped in year mode, and "2000" is tapped
+- **THEN** the list runs from 2025 at the top to 1991, with a checkmark on 2025; after the tap the sheet closes, and the selected period is "2000"
 
-### Requirement: INSIGHTS-39.1 Android 的期間選擇器
+### Requirement: INSIGHTS-39.1 The period picker on Android
 
-WHERE Android，WHEN 使用者按期間名稱，the mobile app SHALL 跳出對話框：月份模式的標題是「Select Month」，有兩個以上的年份時，上面是「YEAR」和由新到舊的年份按鈕，名稱是「Year <年份>」，正在看的年份標成已選，下面是「MONTH」、正在看的年份，和這一年的月份期間，由新到舊，每個月份是顯示月份、名稱是期間名稱的按鈕；正在看的年份一開始是選中的期間所在的年份，點年份按鈕只換下面列出的月份。年份模式的標題是「Select Year」，下面是「YEAR」和由新到舊的年份，每個年份是名稱為那個年份的按鈕。選中的期間打勾並標成已選；點一個月份或年份就選中它並關掉對話框；按名稱是「Close <標題>」的按鈕、按返回鍵或點對話框外面就關掉對話框，選中的期間不變。
+WHERE Android, WHEN the user taps the period name, the mobile app SHALL pop up a dialog: in month mode its title is "Select Month", and when there are two or more years, at the top are "YEAR" and year buttons from newest to oldest, named "Year <year>", with the year being viewed marked as selected, and below are "MONTH", the year being viewed, and this year's month periods from newest to oldest, each month a button that shows the month and is named with the period name; the year being viewed starts as the year of the selected period, and tapping a year button changes only the months listed below. In year mode the title is "Select Year", and below it are "YEAR" and the years from newest to oldest, each year a button named with that year. The selected period has a checkmark and is marked as selected; tapping a month or a year selects it and closes the dialog; tapping the button named "Close <title>", pressing the back button or tapping outside the dialog closes the dialog, and the selected period does not change.
 
 #### Scenario: Select Month
 
-- **WHEN** Android 上支出的日期是 `2024-11-10`、`2025-01-20` 和 `2025-03-10`，選中 March 2025 時按「Choose period. March 2025」
-- **THEN** 跳出「Select Month」，依序是「YEAR」、「Year 2025」（已選）和「Year 2024」，再來是「MONTH」、「2025」、「March」（打勾、已選）和「January」，月份的名稱是「March 2025」和「January 2025」
+- **WHEN** on Android, the expenses' dates are `2024-11-10`, `2025-01-20` and `2025-03-10`, and "Choose period. March 2025" is tapped while March 2025 is selected
+- **THEN** "Select Month" pops up with, in order, "YEAR", "Year 2025" (selected) and "Year 2024", then "MONTH", "2025", "March" (checkmark, selected) and "January", and the months are named "March 2025" and "January 2025"
 
-#### Scenario: 看另一年
+#### Scenario: viewing another year
 
-- **WHEN** 點「Year 2024」
-- **THEN** 對話框仍開著，「Year 2024」已選，「MONTH」下是「2024」和「November」；選中的期間仍是「March 2025」
+- **WHEN** "Year 2024" is tapped
+- **THEN** the dialog stays open, "Year 2024" is selected, and under "MONTH" are "2024" and "November"; the selected period is still "March 2025"
 
-#### Scenario: 選一個月份
+#### Scenario: choosing a month
 
-- **WHEN** 點「November」
-- **THEN** 對話框關掉，選中的期間是「November 2024」
+- **WHEN** "November" is tapped
+- **THEN** the dialog closes, and the selected period is "November 2024"
 
-#### Scenario: 只有一個年份
+#### Scenario: only one year
 
-- **WHEN** 支出只在 2025 年 1 月和 3 月，按「Choose period. March 2025」
-- **THEN** 對話框沒有「YEAR」和年份按鈕，只有「MONTH」、「2025」、「March」和「January」
+- **WHEN** the expenses are only in January and March 2025, and "Choose period. March 2025" is tapped
+- **THEN** the dialog has no "YEAR" or year buttons, only "MONTH", "2025", "March" and "January"
 
 #### Scenario: Select Year
 
-- **WHEN** 年份模式選中 2025 時按「Choose period. 2025」，再點「2024」
-- **THEN** 跳出「Select Year」，依序是「YEAR」、「2025」（打勾、已選）和「2024」；點了之後對話框關掉，選中的期間是「2024」
+- **WHEN** "Choose period. 2025" is tapped while year mode has 2025 selected, and then "2024" is tapped
+- **THEN** "Select Year" pops up with, in order, "YEAR", "2025" (checkmark, selected) and "2024"; after the tap the dialog closes, and the selected period is "2024"
 
-#### Scenario: 關掉
+#### Scenario: closing
 
-- **WHEN** 對話框開著時按「Close Select Month」、按返回鍵或點對話框外面
-- **THEN** 對話框關掉，選中的期間不變
+- **WHEN** while the dialog is open, "Close Select Month" is tapped, the back button is pressed, or outside the dialog is tapped
+- **THEN** the dialog closes, and the selected period does not change
 
-### Requirement: INSIGHTS-40.1 選中的期間沒有支出了
+### Requirement: INSIGHTS-40.1 The selected period no longer has expenses
 
-IF 月份或年份模式選中的期間因為支出改變而不再是期間，THEN the mobile app SHALL 改選同一年最新的同一種期間，同一年沒有時改選最新的期間；一個期間都沒有時，顯示 INSIGHTS-18.1 的提示。自訂模式不改選，From 和 To 不變（INSIGHTS-46.1）。
+IF the period selected in month or year mode is no longer a period because expenses changed, THEN the mobile app SHALL select instead the latest period of the same kind in the same year, or the latest period when the same year has none; when there are no periods at all, it shows the message of INSIGHTS-18.1. Custom mode does not select another period, and From and To do not change (INSIGHTS-46.1).
 
-#### Scenario: 同一年還有月份
+#### Scenario: the same year still has months
 
-- **WHEN** 存過名字「Taylor」，有 2024 年 11 月和 2025 年 1 月的個人支出，和 2025 年 3 月 Brisbane 的「Dinner」，Taylor 有分攤；個人的 Insights 選中 March 2025 時，在 Edit Expense 把 Dinner 的日期改成 `2024-11-15` 後按 Save
-- **THEN** 回到 Insights 時選中的期間是「January 2025」
+- **WHEN** the name "Taylor" was saved, there are personal expenses in November 2024 and January 2025 and Brisbane's "Dinner" in March 2025, in which Taylor has a share; while personal Insights has March 2025 selected, Dinner's date is changed to `2024-11-15` on Edit Expense and Save is tapped
+- **THEN** back on Insights, the selected period is "January 2025"
 
-#### Scenario: 同一年沒有了
+#### Scenario: the same year has none left
 
-- **WHEN** 有 2024 年 11 月的個人支出和 2025 年 3 月的 Dinner，選中 March 2025 時把 Dinner 的日期改成 `2024-08-15`
-- **THEN** 選中的期間是「November 2024」
+- **WHEN** there are a personal expense in November 2024 and Dinner in March 2025, and Dinner's date is changed to `2024-08-15` while March 2025 is selected
+- **THEN** the selected period is "November 2024"
 
-#### Scenario: 都沒有了
+#### Scenario: none left
 
-- **WHEN** 只有 Dinner，個人的 Insights 開著時把 Dinner 改成只有 Casey 分攤
-- **THEN** 個人的 Insights 只顯示「No expenses yet」和「Add an expense to see spending insights.」
+- **WHEN** there is only Dinner, and while personal Insights is open, Dinner is changed so that only Casey shares it
+- **THEN** personal Insights shows only "No expenses yet" and "Add an expense to see spending insights."
 
-### Requirement: INSIGHTS-41.1 iOS 上只從螢幕邊緣滑動返回
+### Requirement: INSIGHTS-41.1 On iOS, goes back only on a swipe from the screen's edge
 
-WHERE iOS，WHILE Insights 開著，the mobile app SHALL 只讓使用者從螢幕的左邊緣往右滑返回，在畫面其他地方往右滑不會返回。
+WHERE iOS, WHILE Insights is open, the mobile app SHALL let the user go back only by swiping right from the left edge of the screen; swiping right anywhere else on the screen does not go back.
 
-#### Scenario: 從中間往右滑
+#### Scenario: swiping right from the middle
 
-- **WHEN** iOS 上在 Insights 從畫面中間往右滑
-- **THEN** Insights 仍開著
+- **WHEN** on iOS, Insights is swiped right from the middle of the screen
+- **THEN** Insights stays open
 
-#### Scenario: 從左邊緣往右滑
+#### Scenario: swiping right from the left edge
 
-- **WHEN** 從螢幕的左邊緣往右滑
-- **THEN** 回到下面的畫面
+- **WHEN** the screen is swiped right from its left edge
+- **THEN** it returns to the screen below
 
-### Requirement: INSIGHTS-42.1 (manual) 滑動換期間的手感
+### Requirement: INSIGHTS-42.1 (manual) How swiping between periods feels
 
-The mobile app SHALL 在手指開始移動時就決定是換期間還是捲動內容，之後不變；換期間時畫面跟著手指走，放開後新的期間滑進來。
+The mobile app SHALL decide as soon as the finger starts moving whether it is changing the period or scrolling the content, and keep that decision; when changing the period, the screen follows the finger, and after release the new period slides in.
 
-#### Scenario: 斜著滑
+#### Scenario: a diagonal swipe
 
-- **WHEN** 在總額卡上斜著往右滑，水平比垂直多
-- **THEN** 畫面跟著手指走，放開後換到上一期，內容沒有捲動
+- **WHEN** the total card is swiped diagonally to the right, more horizontally than vertically
+- **THEN** the screen follows the finger, after release it changes to the previous period, and the content does not scroll
 
-#### Scenario: 上下滑
+#### Scenario: swiping up and down
 
-- **WHEN** 內容比畫面長時，在內容上往上滑
-- **THEN** 內容捲動，選中的期間不變，畫面沒有左右移動
+- **WHEN** while the content is longer than the screen, the content is swiped up
+- **THEN** the content scrolls, the selected period does not change, and the screen does not move sideways
 
-### Requirement: INSIGHTS-43.1 (manual) iOS 的 Period 面板用 ✕ 和 ✓
+### Requirement: INSIGHTS-43.1 (manual) The Period sheet on iOS uses ✕ and ✓
 
-WHERE iOS，the mobile app SHALL 讓 Period 面板的 Cancel 和 Close 是 ✕ 的圖示、Done 是 prominent 的 ✓ 的圖示，和標題列的按鈕一樣（SHELL-47.2）。
+WHERE iOS, the mobile app SHALL make the Period sheet's Cancel and Close the ✕ icon and its Done the prominent ✓ icon, the same as the header's buttons (SHELL-47.2).
 
-#### Scenario: 月份選擇器
+#### Scenario: month picker
 
-- **WHEN** iOS 上在月份模式按期間名稱
-- **THEN** 面板左邊是 ✕，右邊是 prominent 的 ✓，顏色是系統的
+- **WHEN** on iOS, the period name is tapped in month mode
+- **THEN** the sheet has ✕ on the left and a prominent ✓ on the right, in the system's colors
 
-### Requirement: INSIGHTS-44.1 日期範圍的期間
+### Requirement: INSIGHTS-44.1 A date range's period
 
-WHEN 給一段起訖日期，the domain package SHALL 把日期在起日到訖日之間（含這兩天）的計入支出（INSIGHTS-1.1 到 INSIGHTS-3.1）當成一個期間，照 INSIGHTS-5.1 到 INSIGHTS-8.1、INSIGHTS-10.1 和 INSIGHTS-11.1 算出每個幣別的總額、類別和圖；這個期間沒有比較（INSIGHTS-9.1），範圍裡沒有計入的支出時沒有任何幣別。IF 範圍裡某個幣別的總額超過 9,007,199,254,740,991，THEN the domain package SHALL 拒絕計算這個範圍。
+WHEN given start and end dates, the domain package SHALL take the counted expenses (INSIGHTS-1.1 to INSIGHTS-3.1) dated from the start date to the end date (the two days included) as one period, and work out each currency's total, categories and chart by INSIGHTS-5.1 to INSIGHTS-8.1, INSIGHTS-10.1 and INSIGHTS-11.1; this period has no comparison (INSIGHTS-9.1), and it has no currencies when the range has no counted expenses. IF a currency's total in the range is more than 9,007,199,254,740,991, THEN the domain package SHALL refuse to calculate this range.
 
-#### Scenario: 含起訖兩天
+#### Scenario: the two end days included
 
-- **WHEN** 支出的日期是 `2025-01-09`、`2025-01-10`、`2025-01-20` 和 `2025-01-21`，金額是 100、200、400 和 800 USD，範圍是 `2025-01-10` 到 `2025-01-20`
-- **THEN** USD 的總額是 600
+- **WHEN** the expenses' dates are `2025-01-09`, `2025-01-10`, `2025-01-20` and `2025-01-21`, their amounts are 100, 200, 400 and 800 USD, and the range is `2025-01-10` to `2025-01-20`
+- **THEN** USD's total is 600
 
-#### Scenario: 跨月和跨年
+#### Scenario: across months and years
 
-- **WHEN** `2024-12-31` 有 200 USD，`2025-01-02` 有 300 USD，`2025-02-01` 有 500 USD，範圍是 `2024-12-15` 到 `2025-01-15`
-- **THEN** USD 的總額是 500，沒有比較
+- **WHEN** `2024-12-31` has 200 USD, `2025-01-02` has 300 USD, `2025-02-01` has 500 USD, and the range is `2024-12-15` to `2025-01-15`
+- **THEN** USD's total is 500, with no comparison
 
-#### Scenario: 同一天
+#### Scenario: a single day
 
-- **WHEN** `2025-01-10` 有 200 USD 和 2000 JPY，`2025-01-11` 有 400 USD，範圍是 `2025-01-10` 到 `2025-01-10`
-- **THEN** 依序是 JPY 2000 和 USD 200
+- **WHEN** `2025-01-10` has 200 USD and 2000 JPY, `2025-01-11` has 400 USD, and the range is `2025-01-10` to `2025-01-10`
+- **THEN** the order is JPY 2000 and USD 200
 
-#### Scenario: 類別和圖
+#### Scenario: categories and chart
 
-- **WHEN** 範圍裡有 Food 的 600 USD 和 Travel 的 200 USD，範圍外還有 Travel 的 5000 USD，偏好是 Auto
-- **THEN** USD 的類別依序是 Food 600、75% 和 Travel 200、25%，圖是畫出這兩個類別的環圈圖
+- **WHEN** the range has 600 USD of Food and 200 USD of Travel, outside the range there is also 5000 USD of Travel, and the preference is Auto
+- **THEN** USD's categories are, in order, Food 600, 75% and Travel 200, 25%, and the chart is a donut chart drawing these two categories
 
-#### Scenario: 對不到類別時用範圍裡日期最晚的快照
+#### Scenario: with no matching category, the latest-dated snapshot in the range is used
 
-- **WHEN** 三筆 `categoryId` 都是清單裡沒有的 `gone`：`2025-01-05` 的快照是「Snacks」，`2025-01-20` 的是「Treats」，`2025-02-10` 的是「Sweets」，範圍是 `2025-01-01` 到 `2025-01-31`
-- **THEN** 類別的名稱是 Treats
+- **WHEN** three expenses have the `categoryId` `gone`, which is not in the list: the one on `2025-01-05` has the snapshot "Snacks", the one on `2025-01-20` "Treats", and the one on `2025-02-10` "Sweets"; the range is `2025-01-01` to `2025-01-31`
+- **THEN** the category's name is Treats
 
-#### Scenario: 範圍裡沒有計入的支出
+#### Scenario: no counted expenses in the range
 
-- **WHEN** 只有 `2025-03-10` 的支出，範圍是 `2025-01-01` 到 `2025-01-31`；或範圍裡只有金額是 0 的支出
-- **THEN** 沒有任何幣別，不是拒絕計算
+- **WHEN** there are only expenses on `2025-03-10`, and the range is `2025-01-01` to `2025-01-31`; or the range has only expenses with an amount of 0
+- **THEN** there are no currencies, and it is not a refusal to calculate
 
-#### Scenario: 個人情境
+#### Scenario: personal context
 
-- **WHEN** 個人情境下，範圍裡有個人空間的 1200 和一筆 10000 的群組支出，個人 participant 分攤 2000
-- **THEN** 總額是 3200
+- **WHEN** in the personal context, the range has 1200 in the personal space and a group expense of 10000 in which the personal participant's share is 2000
+- **THEN** the total is 3200
 
-#### Scenario: 剛好在上限
+#### Scenario: exactly at the limit
 
-- **WHEN** `2024-12-31` 有 9,007,199,254,740,990 USD，`2025-01-01` 有 1 USD，範圍是 `2024-12-31` 到 `2025-01-01`
-- **THEN** USD 的總額是 9,007,199,254,740,991
+- **WHEN** `2024-12-31` has 9,007,199,254,740,990 USD, `2025-01-01` has 1 USD, and the range is `2024-12-31` to `2025-01-01`
+- **THEN** USD's total is 9,007,199,254,740,991
 
-#### Scenario: 範圍的總額超過上限
+#### Scenario: the range's total exceeds the limit
 
-- **WHEN** `2024-12-31` 有 9,007,199,254,740,990 USD，`2025-01-01` 有 2 USD，兩個年份各自都沒有超過，範圍是 `2024-12-31` 到 `2025-01-01`
-- **THEN** 拒絕計算這個範圍
+- **WHEN** `2024-12-31` has 9,007,199,254,740,990 USD, `2025-01-01` has 2 USD, neither of the two years exceeds the limit on its own, and the range is `2024-12-31` to `2025-01-01`
+- **THEN** it refuses to calculate this range
 
-### Requirement: INSIGHTS-45.1 網址指定的期間
+### Requirement: INSIGHTS-45.1 A period specified by the URL
 
-WHEN 個人或群組的 Insights 的網址（INSIGHTS-13.1、INSIGHTS-14.1）帶有 `period=<YYYY-MM>`，the mobile app SHALL 用月份模式打開，選中那個月份；帶有 `period=<YYYY>` 時，SHALL 用年份模式打開，選中那一年。指定的月份或年份不是期間時，SHALL 改選同一年最新的同一種期間，同一年沒有時改選最新的同一種期間（同 INSIGHTS-40.1）。帶有 `from=<YYYY-MM-DD>` 和 `to=<YYYY-MM-DD>` 時，SHALL 用自訂模式打開，From 和 To 是這兩個日期，晚於今天的改成今天，這時不看 `period`。IF `from` 和 `to` 沒有同時給，或其中一個不是有效的支出日期（LEDGER-9.1），THEN the mobile app SHALL 當成沒有 `from` 和 `to`，照 `period` 打開；IF `period` 不是有效的月份或年份，THEN the mobile app SHALL 當成沒有 `period`。兩種都沒有時，就是網址沒有指定期間（INSIGHTS-21.2）。
+WHEN the URL of personal or group Insights (INSIGHTS-13.1, INSIGHTS-14.1) has `period=<YYYY-MM>`, the mobile app SHALL open in month mode with that month selected; when it has `period=<YYYY>`, it SHALL open in year mode with that year selected. When the specified month or year is not a period, it SHALL select instead the latest period of the same kind in the same year, or the latest period of the same kind when the same year has none (as in INSIGHTS-40.1). When it has `from=<YYYY-MM-DD>` and `to=<YYYY-MM-DD>`, it SHALL open in custom mode with From and To set to these two dates, a date later than today changed to today, and `period` is then ignored. IF `from` and `to` are not both given, or one of them is not a valid expense date (LEDGER-9.1), THEN the mobile app SHALL treat the URL as having no `from` and `to` and open by `period`; IF `period` is not a valid month or year, THEN the mobile app SHALL treat the URL as having no `period`. When it has neither of the two kinds, the URL specifies no period (INSIGHTS-21.2).
 
-#### Scenario: 月份
+#### Scenario: month
 
-- **WHEN** 支出的日期是 `2024-12-31`、`2025-01-20` 和 `2025-03-10`，以 `/insights?period=2025-01` 開啟 app
-- **THEN** 標出 Month，選中的期間是「January 2025」，不是最新的「March 2025」
+- **WHEN** the expenses' dates are `2024-12-31`, `2025-01-20` and `2025-03-10`, and the app is opened with `/insights?period=2025-01`
+- **THEN** Month is marked, and the selected period is "January 2025", not the latest, "March 2025"
 
-#### Scenario: 年份
+#### Scenario: year
 
-- **WHEN** 以 `/insights?period=2024` 開啟 app
-- **THEN** 標出 Year，選中的期間是「2024」
+- **WHEN** the app is opened with `/insights?period=2024`
+- **THEN** Year is marked, and the selected period is "2024"
 
-#### Scenario: 這個月沒有支出
+#### Scenario: the month has no expenses
 
-- **WHEN** 以 `/insights?period=2025-02` 開啟 app；或以 `/insights?period=2026-10` 開啟 app
-- **THEN** 選中的期間分別是同一年最新的「March 2025」，和同一年沒有月份期間時最新的「March 2025」
+- **WHEN** the app is opened with `/insights?period=2025-02`; or the app is opened with `/insights?period=2026-10`
+- **THEN** the selected period is, respectively, "March 2025", the latest in the same year, and "March 2025", the latest when the same year has no month periods
 
-#### Scenario: 這一年沒有支出
+#### Scenario: the year has no expenses
 
-- **WHEN** 以 `/insights?period=2023` 開啟 app
-- **THEN** 標出 Year，選中的期間是最新的「2025」
+- **WHEN** the app is opened with `/insights?period=2023`
+- **THEN** Year is marked, and the selected period is the latest, "2025"
 
-#### Scenario: 日期範圍
+#### Scenario: a date range
 
-- **WHEN** 今天是 `2026-10-30`，以 `/insights?from=2025-01-01&to=2025-01-31` 開啟 app
-- **THEN** 標出 Custom，From 和 To 是「Jan 1, 2025」和「Jan 31, 2025」，總額是 `2025-01-20` 那一筆的
+- **WHEN** today is `2026-10-30`, and the app is opened with `/insights?from=2025-01-01&to=2025-01-31`
+- **THEN** Custom is marked, From and To are "Jan 1, 2025" and "Jan 31, 2025", and the total is that of the expense on `2025-01-20`
 
-#### Scenario: 晚於今天
+#### Scenario: later than today
 
-- **WHEN** 今天是 `2026-10-30`，以 `/insights?from=2026-10-01&to=2026-10-31` 開啟 app
-- **THEN** From 是「Oct 1, 2026」，To 是「Oct 30, 2026」
+- **WHEN** today is `2026-10-30`, and the app is opened with `/insights?from=2026-10-01&to=2026-10-31`
+- **THEN** From is "Oct 1, 2026", and To is "Oct 30, 2026"
 
-#### Scenario: 兩種都有
+#### Scenario: the two kinds together
 
-- **WHEN** 以 `/insights?period=2024-12&from=2025-01-01&to=2025-01-31` 開啟 app
-- **THEN** 標出 Custom，From 和 To 是「Jan 1, 2025」和「Jan 31, 2025」
+- **WHEN** the app is opened with `/insights?period=2024-12&from=2025-01-01&to=2025-01-31`
+- **THEN** Custom is marked, and From and To are "Jan 1, 2025" and "Jan 31, 2025"
 
-#### Scenario: 無效的期間
+#### Scenario: an invalid period
 
-- **WHEN** 以 `/insights?period=2025-13`、`/insights?period=abc`、`/insights?from=2025-01-01`，或 `/insights?from=2025-02-30&to=2025-03-10` 開啟 app
-- **THEN** 都標出 Month，選中的期間是最新的「March 2025」
+- **WHEN** the app is opened with `/insights?period=2025-13`, `/insights?period=abc`, `/insights?from=2025-01-01`, or `/insights?from=2025-02-30&to=2025-03-10`
+- **THEN** each time Month is marked, and the selected period is the latest, "March 2025"
 
-#### Scenario: 起訖日期無效時看 period
+#### Scenario: period is used when the start and end dates are invalid
 
-- **WHEN** 以 `/insights?period=2025-01&from=2025-02-30&to=2025-03-10`，或 `/insights?period=2025-01&from=2025-01-05` 開啟 app
-- **THEN** 都標出 Month，選中的期間是「January 2025」
+- **WHEN** the app is opened with `/insights?period=2025-01&from=2025-02-30&to=2025-03-10`, or `/insights?period=2025-01&from=2025-01-05`
+- **THEN** each time Month is marked, and the selected period is "January 2025"
 
-#### Scenario: 群組的 Insights
+#### Scenario: a group's Insights
 
-- **WHEN** Brisbane 有 `2026-09-30` 的 2500 USD 和 `2026-10-29` 的 6000 USD 的支出，以 `/groups/insights?groupId=<Brisbane 的群組 ID>&period=2026-09` 開啟 app
-- **THEN** 選中的期間是「September 2026」，總額是「$25.00」
+- **WHEN** Brisbane has expenses of 2500 USD on `2026-09-30` and 6000 USD on `2026-10-29`, and the app is opened with `/groups/insights?groupId=<Brisbane's group ID>&period=2026-09`
+- **THEN** the selected period is "September 2026", and the total is "$25.00"
 
-### Requirement: INSIGHTS-46.1 自訂模式
+### Requirement: INSIGHTS-46.1 Custom mode
 
-WHEN 使用者在月份或年份模式選「Custom」，the mobile app SHALL 換成自訂模式，From 是選中的期間的第一天，To 是它的最後一天，晚於今天時是今天。WHILE Insights 在自訂模式，the mobile app SHALL 在「Period aggregation」下面顯示一列：名稱是「From」和「To」的兩個日期欄位，中間是「–」，用手機地區的日期格式顯示日期（LEDGER-30.2），都最晚只能選今天；總額卡、每個幣別的類別和圖，都是 From 到 To 的範圍照 INSIGHTS-44.1 算出的，From 晚於 To 時是 To 到 From，總額卡沒有比較；選了日期就立即照新的範圍顯示，在內容上滑動不換期間。支出因為修改、移到垃圾桶或套用收到的事件而改變時，自訂模式不照 INSIGHTS-40.1 改選：仍在自訂模式，From 和 To 不變，照改變之後的支出顯示。有計入的支出、但範圍裡沒有時，SHALL 在 From 和 To 下面只顯示標題「No Expenses in These Dates」和「Choose other dates to see spending insights.」，標題列沒有「Chart visualization」選單；完全沒有計入的支出時照 INSIGHTS-18.1，沒有「Period aggregation」，也沒有 From 和 To；domain 拒絕計算這個範圍（INSIGHTS-44.1）時，SHALL 在 From 和 To 下面只顯示標題「Totals Too Large」和「These totals are too large to show.」，標題列也沒有那個選單；domain 拒絕計算月份和年份的期間（INSIGHTS-12.1）時，自訂模式也照 INSIGHTS-20.1 只顯示那兩行，沒有「Period aggregation」，也沒有 From 和 To，範圍裡的總額沒有超過上限也一樣。WHEN 使用者在自訂模式選「Month」或「Year」，the mobile app SHALL 換成那個模式，選中範圍的最後一天所在的月份或年份，它不是期間時照 INSIGHTS-45.1 改選。
+WHEN the user chooses "Custom" in month or year mode, the mobile app SHALL switch to custom mode, with From the first day of the selected period and To its last day, or today when that is later than today. WHILE Insights is in custom mode, the mobile app SHALL show a row below "Period aggregation": two date fields named "From" and "To", with "–" between them, showing dates in the phone region's date format (LEDGER-30.2), on both of which today is the latest date that can be chosen; the total card and each currency's categories and chart are all worked out for the range from From to To by INSIGHTS-44.1, from To to From when From is later than To, and the total card has no comparison; choosing a date immediately shows the new range, and swiping on the content does not change the period. When expenses change because they are edited, moved to the trash, or changed by an applied received event, custom mode does not select another period by INSIGHTS-40.1: it stays in custom mode, From and To do not change, and it shows the changed expenses. When there are counted expenses but none in the range, it SHALL show below From and To only the heading "No Expenses in These Dates" and "Choose other dates to see spending insights.", with no "Chart visualization" menu in the header; when there are no counted expenses at all, INSIGHTS-18.1 applies, with no "Period aggregation" and no From and To; when the domain refuses to calculate this range (INSIGHTS-44.1), it SHALL show below From and To only the heading "Totals Too Large" and "These totals are too large to show.", and the header has no such menu either; when the domain refuses to calculate the month and year periods (INSIGHTS-12.1), custom mode too shows only those two lines by INSIGHTS-20.1, with no "Period aggregation" and no From and To, even when the totals in the range do not exceed the limit. WHEN the user chooses "Month" or "Year" in custom mode, the mobile app SHALL switch to that mode and select the month or year of the range's last day, selecting another by INSIGHTS-45.1 when that is not a period.
 
-#### Scenario: 從月份換成自訂
+#### Scenario: from month to custom
 
-- **WHEN** 今天是 `2026-10-30`，支出的日期是 `2025-01-20` 和 `2025-03-10`，選中 March 2025 時選「Custom」
-- **THEN** 標出 Custom，From 是「Mar 1, 2025」，To 是「Mar 31, 2025」，總額是 `2025-03-10` 那一筆的，沒有比較
+- **WHEN** today is `2026-10-30`, the expenses' dates are `2025-01-20` and `2025-03-10`, and "Custom" is chosen while March 2025 is selected
+- **THEN** Custom is marked, From is "Mar 1, 2025", To is "Mar 31, 2025", the total is that of the expense on `2025-03-10`, and there is no comparison
 
-#### Scenario: 這個月和今年
+#### Scenario: this month and this year
 
-- **WHEN** 今天是 `2026-10-30`，選中 October 2026 時選「Custom」；或年份模式選中 2026 時選「Custom」
-- **THEN** From 分別是「Oct 1, 2026」和「Jan 1, 2026」，To 都是「Oct 30, 2026」
+- **WHEN** today is `2026-10-30`, and "Custom" is chosen while October 2026 is selected; or "Custom" is chosen while year mode has 2026 selected
+- **THEN** From is "Oct 1, 2026" and "Jan 1, 2026" respectively, and To is "Oct 30, 2026" each time
 
-#### Scenario: 改日期
+#### Scenario: changing the dates
 
-- **WHEN** 有 `2025-01-20` 的 800 USD 和 `2025-03-10` 的 1200 USD，把 From 選成 `2025-01-01`、To 選成 `2025-03-31`
-- **THEN** 總額卡依序是「TOTAL SPENT」和「$20.00」，沒有比較；類別和圖是這兩筆的
+- **WHEN** there are 800 USD on `2025-01-20` and 1200 USD on `2025-03-10`, and From is set to `2025-01-01` and To to `2025-03-31`
+- **THEN** the total card is, in order, "TOTAL SPENT" and "$20.00", with no comparison; the categories and chart are those of these two expenses
 
-#### Scenario: 不能選今天之後
+#### Scenario: no date after today
 
-- **WHEN** 今天是 `2026-10-30`，打開 From 或 To 的日期選擇器
-- **THEN** 最晚只能選 `2026-10-30`
+- **WHEN** today is `2026-10-30`, and the date picker of From or To is opened
+- **THEN** `2026-10-30` is the latest date that can be chosen
 
-#### Scenario: From 晚於 To
+#### Scenario: From later than To
 
-- **WHEN** 把 From 選成 `2025-03-31`、To 選成 `2025-01-01`
-- **THEN** 總額仍是「$20.00」
+- **WHEN** From is set to `2025-03-31` and To to `2025-01-01`
+- **THEN** the total is still "$20.00"
 
-#### Scenario: 範圍裡沒有支出
+#### Scenario: no expenses in the range
 
-- **WHEN** 把 From 選成 `2025-02-01`、To 選成 `2025-02-28`
-- **THEN** From 和 To 下面只有標題「No Expenses in These Dates」和「Choose other dates to see spending insights.」，沒有總額卡，標題列沒有「Chart visualization」；「Period aggregation」和 From、To 都還在
+- **WHEN** From is set to `2025-02-01` and To to `2025-02-28`
+- **THEN** below From and To there are only the heading "No Expenses in These Dates" and "Choose other dates to see spending insights.", with no total card, and the header has no "Chart visualization"; "Period aggregation", From and To are all still there
 
-#### Scenario: 完全沒有支出
+#### Scenario: no expenses at all
 
-- **WHEN** 第一次啟動 app 後以 `/insights?from=2026-10-01&to=2026-10-30` 打開個人的 Insights
-- **THEN** 只顯示「No expenses yet」和「Add an expense to see spending insights.」，沒有「Period aggregation」、From 和 To
+- **WHEN** personal Insights is opened with `/insights?from=2026-10-01&to=2026-10-30` after the app launches for the first time
+- **THEN** only "No expenses yet" and "Add an expense to see spending insights." show, with no "Period aggregation", From or To
 
-#### Scenario: 範圍裡的支出改到範圍外
+#### Scenario: an expense in the range moved out of it
 
-- **WHEN** 有 `2024-11-10` 的支出和 `2025-03-10` 的「Coffee run」，From 是 `2025-03-01`、To 是 `2025-03-31` 時，在 Edit Expense 把 Coffee run 的日期改成 `2024-11-15` 後按 Save
-- **THEN** 回到 Insights 時仍標出 Custom，From 和 To 仍是「Mar 1, 2025」和「Mar 31, 2025」，下面只有「No Expenses in These Dates」和「Choose other dates to see spending insights.」，沒有換成 November 2024
+- **WHEN** there are an expense on `2024-11-10` and "Coffee run" on `2025-03-10`, and while From is `2025-03-01` and To is `2025-03-31`, Coffee run's date is changed to `2024-11-15` on Edit Expense and Save is tapped
+- **THEN** back on Insights, Custom is still marked, From and To are still "Mar 1, 2025" and "Mar 31, 2025", below them are only "No Expenses in These Dates" and "Choose other dates to see spending insights.", and it has not changed to November 2024
 
-#### Scenario: 月份和年份的總額超過上限
+#### Scenario: month and year totals exceed the limit
 
-- **WHEN** 2026 年的 USD 支出加起來超過 9,007,199,254,740,991，`2025-01-20` 還有一筆 8.75 USD 的支出，以 `/insights?from=2025-01-01&to=2025-01-31` 打開個人的 Insights
-- **THEN** 只顯示「Totals Too Large」和「These totals are too large to show.」，沒有「Period aggregation」、From 和 To
+- **WHEN** 2026's USD expenses add up to more than 9,007,199,254,740,991, `2025-01-20` also has an expense of 8.75 USD, and personal Insights is opened with `/insights?from=2025-01-01&to=2025-01-31`
+- **THEN** only "Totals Too Large" and "These totals are too large to show." show, with no "Period aggregation", From or To
 
-#### Scenario: 群組的 Insights
+#### Scenario: a group's Insights
 
-- **WHEN** 名字是「Taylor」，Brisbane 有 `2025-01-20` Casey 付的 60.00 USD 的 Dinner，分給 Taylor、Casey 和 Blake，在 Brisbane 的 Insights 選「Custom」，把 From 選成 `2025-01-01`、To 選成 `2025-01-31`
-- **THEN** 總額卡依序是「TOTAL SPENT」、「$60.00」和「Your share: $20.00」
+- **WHEN** the name is "Taylor", Brisbane has Dinner of 60.00 USD on `2025-01-20`, paid by Casey and split between Taylor, Casey and Blake, "Custom" is chosen on Brisbane's Insights, and From is set to `2025-01-01` and To to `2025-01-31`
+- **THEN** the total card is, in order, "TOTAL SPENT", "$60.00" and "Your share: $20.00"
 
-#### Scenario: 換回月份和年份
+#### Scenario: back to month and year
 
-- **WHEN** From 是 `2025-01-01`、To 是 `2025-03-31` 時選「Month」；或選「Year」
-- **THEN** 選中的期間分別是「March 2025」和「2025」
+- **WHEN** "Month" is chosen while From is `2025-01-01` and To is `2025-03-31`; or "Year" is chosen
+- **THEN** the selected period is "March 2025" and "2025" respectively
 
-#### Scenario: 換回月份時那個月沒有支出
+#### Scenario: the month has no expenses when switching back to month
 
-- **WHEN** From 是 `2025-01-01`、To 是 `2025-02-28` 時選「Month」
-- **THEN** 選中的期間是同一年最新的「March 2025」
+- **WHEN** "Month" is chosen while From is `2025-01-01` and To is `2025-02-28`
+- **THEN** the selected period is the latest in the same year, "March 2025"
 
-#### Scenario: 範圍的總額超過上限
+#### Scenario: the range's total exceeds the limit
 
-- **WHEN** 2025 年和 2026 年的 USD 支出各自沒有超過 9,007,199,254,740,991，加起來超過，From 和 To 包含這兩年
-- **THEN** From 和 To 下面只有「Totals Too Large」和「These totals are too large to show.」；把範圍縮到 2026 年之後顯示 2026 年的總額
+- **WHEN** neither 2025's nor 2026's USD expenses add up to more than 9,007,199,254,740,991 on their own, but together they do, and From and To include these two years
+- **THEN** below From and To are only "Totals Too Large" and "These totals are too large to show."; after the range is narrowed to 2026, 2026's total shows
 
-### Requirement: INSIGHTS-47.1 按類別那一列打開類別的支出
+### Requirement: INSIGHTS-47.1 Tapping a category's row opens the category expenses screen
 
-WHEN 使用者在個人、群組或封存群組的 Insights 按一個類別那一列，the mobile app SHALL 在 Insights 所在的分頁、Insights 的上面推入這個類別的支出，標題是那一列的類別名稱，分頁列仍選中同一個分頁；連按兩次也只推入一個。返回或按 Android 的返回鍵就回到 Insights，它的模式、選中的期間、From 和 To 都和按之前一樣；這之間支出改變了時，Insights 照改變之後的支出顯示：月份或年份模式選中的期間不再是期間時照 INSIGHTS-40.1 改選，自訂模式的 From 和 To 不變（INSIGHTS-46.1）。
+WHEN the user taps a category's row on personal, group or archived group Insights, the mobile app SHALL push this category's category expenses screen in the tab Insights is in, on top of Insights, titled with the row's category name, with the same tab still selected in the tab bar; tapping two times in a row pushes only one. Going back or pressing Android's back button returns to Insights, with its mode, selected period, From and To all the same as before the tap; when expenses changed in between, Insights shows the changed expenses: a period selected in month or year mode that is no longer a period is replaced by INSIGHTS-40.1, and custom mode's From and To do not change (INSIGHTS-46.1).
 
-#### Scenario: 個人的 Insights
+#### Scenario: personal Insights
 
-- **WHEN** 2025 年 1 月有 Food & Dining 的 600 USD 和 Transportation 的 200 USD，在個人的 Insights 按 Food & Dining 那一列
-- **THEN** 分頁列仍選中 Expenses，Expenses 分頁的堆疊由下而上是「Expenses」根畫面、「Insights」和「Food & Dining」
+- **WHEN** January 2025 has 600 USD of Food & Dining and 200 USD of Transportation, and the Food & Dining row is tapped on personal Insights
+- **THEN** Expenses is still selected in the tab bar, and the Expenses tab's stack, from bottom to top, is the "Expenses" root screen, "Insights" and "Food & Dining"
 
-#### Scenario: 群組的 Insights
+#### Scenario: a group's Insights
 
-- **WHEN** Brisbane 有 Food & Dining 的 Dinner，在 Brisbane 的 Insights 按 Food & Dining 那一列
-- **THEN** 分頁列仍選中 Groups，Groups 分頁的堆疊最上面兩個是「Insights」和它上面的「Food & Dining」
+- **WHEN** Brisbane has Dinner in Food & Dining, and the Food & Dining row is tapped on Brisbane's Insights
+- **THEN** Groups is still selected in the tab bar, and the top two of the Groups tab's stack are "Insights" and "Food & Dining" above it
 
-#### Scenario: 封存群組的 Insights
+#### Scenario: an archived group's Insights
 
-- **WHEN** 封存 Brisbane 之後，在 Settings 分頁的 Brisbane 的 Insights 按 Food & Dining 那一列
-- **THEN** 分頁列仍選中 Settings，Settings 分頁的堆疊最上面兩個是「Insights」和它上面的「Food & Dining」
+- **WHEN** after Brisbane is archived, the Food & Dining row is tapped on Brisbane's Insights in the Settings tab
+- **THEN** Settings is still selected in the tab bar, and the top two of the Settings tab's stack are "Insights" and "Food & Dining" above it
 
-#### Scenario: 連按兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連按兩次 Food & Dining 那一列
-- **THEN** 只推入一個「Food & Dining」；返回一次就回到 Insights
+- **WHEN** the Food & Dining row is tapped two times in a row
+- **THEN** only one "Food & Dining" is pushed; going back once returns to Insights
 
-#### Scenario: 返回
+#### Scenario: going back
 
-- **WHEN** 有 2024 年和 2025 年的支出，年份模式選中 2024 時按 Food & Dining 那一列，再返回，或在 Android 上按返回鍵
-- **THEN** 回到 Insights，仍標出 Year，選中的期間仍是「2024」
+- **WHEN** there are expenses in 2024 and 2025, the Food & Dining row is tapped while year mode has 2024 selected, and then the user goes back, or presses the back button on Android
+- **THEN** back on Insights, Year is still marked, and the selected period is still "2024"
 
-#### Scenario: 從自訂模式打開再返回
+#### Scenario: opening from custom mode and going back
 
-- **WHEN** From 是 `2025-01-01`、To 是 `2025-01-31` 時按 Food & Dining 那一列，再返回
-- **THEN** 仍標出 Custom，From 和 To 仍是這兩個日期
+- **WHEN** the Food & Dining row is tapped while From is `2025-01-01` and To is `2025-01-31`, and then the user goes back
+- **THEN** Custom is still marked, and From and To are still these two dates
 
-#### Scenario: 選中的月份在這之間沒有支出了
+#### Scenario: the selected month has no expenses left in between
 
-- **WHEN** 有 `2026-09-15` Transportation 的「Bus」和 `2026-10-29` Food & Dining 的「Coffee run」，選中 October 2026 時按 Food & Dining 那一列，從 Coffee run 的明細把它移到垃圾桶，再返回
-- **THEN** 返回之前，類別的支出最上面仍是「October 2026」、「$0.00」和「0 expenses」（INSIGHTS-52.1）；回到 Insights 時選中的期間是「September 2026」，只有 Transportation 那一列
+- **WHEN** there are Transportation's "Bus" on `2026-09-15` and Food & Dining's "Coffee run" on `2026-10-29`; while October 2026 is selected, the Food & Dining row is tapped, Coffee run is moved to the trash from its details screen, and then the user goes back
+- **THEN** before going back, the top of the category expenses screen is still "October 2026", "$0.00" and "0 expenses" (INSIGHTS-52.1); back on Insights, the selected period is "September 2026", with only the Transportation row
 
-### Requirement: INSIGHTS-48.1 類別的支出最上面的期間、金額和筆數
+### Requirement: INSIGHTS-48.1 The period, amount and count at the top of the category expenses screen
 
-The mobile app SHALL 在類別的支出最上面由上而下顯示三行：它的期間、金額和筆數。期間在月份和年份模式是期間名稱，在自訂模式是「<範圍的第一天> – <範圍的最後一天>」，兩個日期用手機地區的日期格式（LEDGER-30.2），From 晚於 To 時第一天是 To；金額是下面每張卡片的卡片金額的總和（INSIGHTS-49.1），也就是 Insights 上那一列的金額，用手機地區的貨幣格式；筆數是下面的支出的筆數「<筆數> expenses」，只有一筆時是「1 expense」，只寫數字，不加千分位；還沒讀完存著的支出時，金額和筆數都不顯示。螢幕閱讀器把這三行讀成一項「Spent in <期間> <金額>. <筆數>.」，和支出清單上方的總額（LEDGER-35.6）同一個寫法；一筆都沒有時也是這樣讀，例如「Spent in October 2026 $0.00. 0 expenses.」，不換成 LEDGER-35.6 沒有卡片時的「Nothing spent in …」；還沒讀完時這一項只讀出期間。
+The mobile app SHALL show three lines at the top of the category expenses screen, from top to bottom: its period, amount and count. The period is the period name in month and year modes, and "<first day of the range> – <last day of the range>" in custom mode, the two dates in the phone region's date format (LEDGER-30.2), with To as the first day when From is later than To; the amount is the sum of the card amounts of the cards below (INSIGHTS-49.1), which is the amount of that row on Insights, in the phone region's currency format; the count is the number of expenses below, "<count> expenses", or "1 expense" when there is only one, written as digits only, with no thousands separators; before the stored expenses are read, neither the amount nor the count shows. The screen reader reads these three lines as one item, "Spent in <period> <amount>. <count>.", written the same way as the total at the top of the expense list (LEDGER-35.6); it is read this way also when there are none, for example "Spent in October 2026 $0.00. 0 expenses.", not replaced by LEDGER-35.6's "Nothing spent in …" for no cards; before reading finishes, this item reads only the period.
 
-#### Scenario: 月份
+#### Scenario: month
 
-- **WHEN** 2025 年 1 月有 Food & Dining 的 600 USD 和 250 USD 兩筆支出，和 Transportation 的 200 USD，選中 January 2025 時按 Food & Dining 那一列
-- **THEN** 最上面依序是「January 2025」、「$8.50」和「2 expenses」；螢幕閱讀器把它們讀成一項「Spent in January 2025 $8.50. 2 expenses.」
+- **WHEN** January 2025 has two Food & Dining expenses of 600 USD and 250 USD, and 200 USD of Transportation, and the Food & Dining row is tapped while January 2025 is selected
+- **THEN** the top is, in order, "January 2025", "$8.50" and "2 expenses"; the screen reader reads them as one item, "Spent in January 2025 $8.50. 2 expenses."
 
-#### Scenario: 年份
+#### Scenario: year
 
-- **WHEN** 2025 年 1 月和 3 月各有一筆 Food & Dining 的 600 USD，年份模式選中 2025 時按 Food & Dining 那一列
-- **THEN** 最上面依序是「2025」、「$12.00」和「2 expenses」
+- **WHEN** January and March 2025 each have a Food & Dining expense of 600 USD, and the Food & Dining row is tapped while year mode has 2025 selected
+- **THEN** the top is, in order, "2025", "$12.00" and "2 expenses"
 
-#### Scenario: 自訂範圍
+#### Scenario: a custom range
 
-- **WHEN** From 是 `2025-01-01`、To 是 `2025-01-31`，範圍裡只有一筆 Food & Dining 的 600 USD，按 Food & Dining 那一列
-- **THEN** 最上面依序是「Jan 1, 2025 – Jan 31, 2025」、「$6.00」和「1 expense」；螢幕閱讀器讀出「Spent in Jan 1, 2025 – Jan 31, 2025 $6.00. 1 expense.」
+- **WHEN** From is `2025-01-01`, To is `2025-01-31`, the range has only one Food & Dining expense of 600 USD, and the Food & Dining row is tapped
+- **THEN** the top is, in order, "Jan 1, 2025 – Jan 31, 2025", "$6.00" and "1 expense"; the screen reader reads "Spent in Jan 1, 2025 – Jan 31, 2025 $6.00. 1 expense."
 
-#### Scenario: From 晚於 To
+#### Scenario: From later than To
 
-- **WHEN** From 是 `2025-03-31`、To 是 `2025-01-01` 時按 Food & Dining 那一列
-- **THEN** 期間是「Jan 1, 2025 – Mar 31, 2025」
+- **WHEN** the Food & Dining row is tapped while From is `2025-03-31` and To is `2025-01-01`
+- **THEN** the period is "Jan 1, 2025 – Mar 31, 2025"
 
-#### Scenario: 同一天
+#### Scenario: a single day
 
-- **WHEN** From 和 To 都是 `2025-01-10` 時按 Food & Dining 那一列
-- **THEN** 期間是「Jan 10, 2025 – Jan 10, 2025」
+- **WHEN** the Food & Dining row is tapped while From and To are both `2025-01-10`
+- **THEN** the period is "Jan 10, 2025 – Jan 10, 2025"
 
-#### Scenario: 手機的地區不是美國
+#### Scenario: the phone's region is not the United States
 
-- **WHEN** 手機第一個偏好的語言和地區是法文（澳洲），From 是 `2025-01-01`、To 是 `2025-01-31`，範圍裡有 Food & Dining 的 600 AUD，按 Food & Dining 那一列
-- **THEN** 最上面依序是「1 Jan 2025 – 31 Jan 2025」、「$6.00」和「1 expense」
+- **WHEN** the phone's first preferred language and region is French (Australia), From is `2025-01-01`, To is `2025-01-31`, the range has 600 AUD of Food & Dining, and the Food & Dining row is tapped
+- **THEN** the top is, in order, "1 Jan 2025 – 31 Jan 2025", "$6.00" and "1 expense"
 
-#### Scenario: 讀完之前
+#### Scenario: before reading finishes
 
-- **WHEN** 按 Food & Dining 那一列，類別的支出還沒讀完存著的支出
-- **THEN** 沒有金額和筆數，也沒有「0 expenses」，螢幕閱讀器也讀不到金額和筆數；讀完之後顯示「$8.50」和「2 expenses」
+- **WHEN** the Food & Dining row is tapped, and the category expenses screen has not finished reading the stored expenses
+- **THEN** there is no amount or count, and no "0 expenses", and the screen reader cannot read an amount or a count either; after reading, "$8.50" and "2 expenses" show
 
-### Requirement: INSIGHTS-49.1 類別的支出列出 Insights 算進那一列的支出
+### Requirement: INSIGHTS-49.1 The category expenses screen lists the expenses Insights counts in that row
 
-The mobile app SHALL 在類別的支出的那三行下面，依 LEDGER-28.1 的順序由上而下，列出 Insights 在它的期間、它的幣別算進那一列的每一筆支出的卡片，也就是計入的支出（INSIGHTS-16.1）裡日期在期間裡、幣別相同、合併成這個類別的那些（INSIGHTS-6.2、INSIGHTS-17.1），由 domain 為那一列列出（INSIGHTS-55.1），每一段同一天的卡片上方照 LEDGER-102.1 顯示日期；沒有計入的支出不列出，例如你沒有分攤的群組支出。類別的支出沒有自己的排序和篩選：支出清單或群組的畫面選了別的排序（LEDGER-121.1）時，它的卡片仍照 LEDGER-28.1 的順序；那兩個畫面有篩選（LEDGER-129.1）時，它仍列出全部這些支出，和 Insights 一樣不跟著篩選（LEDGER-35.6）。從個人的 Insights 打開時，卡片和支出清單上的一樣（LEDGER-33.5、LEDGER-65.4），卡片金額是 Insights 計入的金額：個人支出是全額，群組支出是你的份額；從群組的 Insights 打開時，卡片和群組的畫面上的一樣（GROUPS-61.7），卡片金額是支出的全額。這些支出比螢幕上和它上下附近放得下的多時，SHALL 和 LEDGER-118.2 一樣只畫出螢幕上和附近的卡片，金額和筆數仍照全部的支出算。
+The mobile app SHALL list below those three lines of the category expenses screen, from top to bottom in LEDGER-28.1's order, a card for each expense Insights counts in that row in its period and its currency, that is, those of the counted expenses (INSIGHTS-16.1) dated in the period, in the same currency and merged into this category (INSIGHTS-6.2, INSIGHTS-17.1), as listed for that row by the domain (INSIGHTS-55.1), with the date shown above each run of cards of the same day by LEDGER-102.1; expenses that are not counted are not listed, for example a group expense you have no share in. The category expenses screen has no sort order or filter of its own: when the expense list or the group's screen has another sort order chosen (LEDGER-121.1), its cards still follow LEDGER-28.1's order; when those two screens have a filter (LEDGER-129.1), it still lists all these expenses, and, like Insights, does not follow the filter (LEDGER-35.6). Opened from personal Insights, the cards are the same as on the expense list (LEDGER-33.5, LEDGER-65.4), and the card amount is the amount Insights counts: the full amount for a personal expense, and your share for a group expense; opened from a group's Insights, the cards are the same as on the group's screen (GROUPS-61.7), and the card amount is the expense's full amount. When there are more of these expenses than fit on the screen and near it above and below, it SHALL draw only the cards on and near the screen, as in LEDGER-118.2, and the amount and count are still worked out from all the expenses.
 
-#### Scenario: 個人的 Insights 是你的份額
+#### Scenario: personal Insights shows your share
 
-- **WHEN** 名字是「Taylor」，有 `2026-10-29` 的 875 USD 的個人支出「Coffee run」，和 `2026-10-30` Brisbane 的 6000 USD 的「Dinner」，Casey 付款，依序分給 Taylor、Casey 和 Blake，都是 Food & Dining；在個人的 Insights 選中 October 2026 時按 Food & Dining 那一列
-- **THEN** 最上面是「October 2026」、「$28.75」和「2 expenses」；下面依序是「Oct 30, 2026」、Dinner 的卡片、「Oct 29, 2026」和 Coffee run 的卡片，日期是標題；Dinner 的卡片依序顯示「Dinner」、「$20.00」、「Food & Dining」、「Brisbane」，Coffee run 的依序顯示「Coffee run」、「$8.75」、「Food & Dining」
+- **WHEN** the name is "Taylor", and there are the personal expense "Coffee run" of 875 USD on `2026-10-29` and Brisbane's "Dinner" of 6000 USD on `2026-10-30`, paid by Casey and split between Taylor, Casey and Blake in that order, both expenses in Food & Dining; the Food & Dining row is tapped while personal Insights has October 2026 selected
+- **THEN** the top is "October 2026", "$28.75" and "2 expenses"; below are, in order, "Oct 30, 2026", Dinner's card, "Oct 29, 2026" and Coffee run's card, and the dates are headings; Dinner's card shows, in order, "Dinner", "$20.00", "Food & Dining", "Brisbane", and Coffee run's shows, in order, "Coffee run", "$8.75", "Food & Dining"
 
-#### Scenario: 群組的 Insights 是整筆金額
+#### Scenario: a group's Insights shows the full amount
 
-- **WHEN** 在 Brisbane 的 Insights 按 Food & Dining 那一列
-- **THEN** 最上面是「October 2026」、「$60.00」和「1 expense」；Dinner 的卡片依序顯示「Dinner」、「$60.00」、「Food & Dining」、「Paid by Casey」
+- **WHEN** the Food & Dining row is tapped on Brisbane's Insights
+- **THEN** the top is "October 2026", "$60.00" and "1 expense"; Dinner's card shows, in order, "Dinner", "$60.00", "Food & Dining", "Paid by Casey"
 
-#### Scenario: 和你無關的群組支出
+#### Scenario: a group expense that has nothing to do with you
 
-- **WHEN** Brisbane 還有 Food & Dining 的 900 USD 的「Taxi」，Casey 付款，只有 Blake 分攤
-- **THEN** 個人的 Insights 打開的 Food & Dining 仍是「$28.75」和「2 expenses」，沒有 Taxi 的卡片；Brisbane 的 Insights 打開的是「$69.00」和「2 expenses」，有 Taxi 的卡片
+- **WHEN** Brisbane also has "Taxi" of 900 USD in Food & Dining, paid by Casey and shared only by Blake
+- **THEN** the Food & Dining opened from personal Insights is still "$28.75" and "2 expenses", with no Taxi card; the one opened from Brisbane's Insights is "$69.00" and "2 expenses", with a Taxi card
 
-#### Scenario: 你只付款
+#### Scenario: you only paid
 
-- **WHEN** Brisbane 還有 Food & Dining 的 1200 USD 的「Snacks」，Taylor 付款，只有 Casey 和 Blake 分攤
-- **THEN** 個人的 Insights 打開的 Food & Dining 沒有 Snacks 的卡片，雖然支出清單上有它
+- **WHEN** Brisbane also has "Snacks" of 1200 USD in Food & Dining, paid by Taylor and shared only by Casey and Blake
+- **THEN** the Food & Dining opened from personal Insights has no Snacks card, although the expense list has it
 
-#### Scenario: 其他類別和其他期間
+#### Scenario: other categories and other periods
 
-- **WHEN** 有 `2025-01-10` Food & Dining 的「Lunch」、`2025-01-11` Transportation 的「Bus」和 `2025-03-10` Food & Dining 的「Brunch」，選中 January 2025 時按 Food & Dining 那一列
-- **THEN** 只有 Lunch 的卡片
+- **WHEN** there are Food & Dining's "Lunch" on `2025-01-10`, Transportation's "Bus" on `2025-01-11` and Food & Dining's "Brunch" on `2025-03-10`, and the Food & Dining row is tapped while January 2025 is selected
+- **THEN** there is only Lunch's card
 
-#### Scenario: 其他幣別
+#### Scenario: other currencies
 
-- **WHEN** 2025 年 1 月有 Food & Dining 的 600 USD 的「Lunch」和 2000 JPY 的「Ramen」，按「USD categories」下的 Food & Dining；或按「JPY categories」下的
-- **THEN** 分別是「$6.00」、「1 expense」和 Lunch 的卡片，以及「¥2,000」、「1 expense」和 Ramen 的卡片
+- **WHEN** January 2025 has Food & Dining's "Lunch" of 600 USD and "Ramen" of 2000 JPY, and the Food & Dining under "USD categories" is tapped; or the one under "JPY categories"
+- **THEN** they are "$6.00", "1 expense" and Lunch's card, and "¥2,000", "1 expense" and Ramen's card, respectively
 
-#### Scenario: 自訂範圍含起訖兩天
+#### Scenario: a custom range includes the two end days
 
-- **WHEN** Food & Dining 的支出的日期是 `2025-01-09`、`2025-01-10`、`2025-01-20` 和 `2025-01-21`，From 是 `2025-01-10`、To 是 `2025-01-20` 時按 Food & Dining 那一列
-- **THEN** 只有 `2025-01-20` 和 `2025-01-10` 那兩筆的卡片，由上而下
+- **WHEN** Food & Dining's expenses are dated `2025-01-09`, `2025-01-10`, `2025-01-20` and `2025-01-21`, and the Food & Dining row is tapped while From is `2025-01-10` and To is `2025-01-20`
+- **THEN** there are only the cards of the two expenses on `2025-01-20` and `2025-01-10`, from top to bottom
 
-#### Scenario: 同一天的順序
+#### Scenario: order on the same day
 
-- **WHEN** 依序新增日期都是 `2025-01-10`、Food & Dining 的「E」、「F」和「D」，按 Food & Dining 那一列
-- **THEN** 「Jan 10, 2025」只顯示一次，下面的卡片由上而下是 D、F、E
+- **WHEN** "E", "F" and "D", all dated `2025-01-10` and in Food & Dining, are added in that order, and the Food & Dining row is tapped
+- **THEN** "Jan 10, 2025" shows only once, and the cards below it are, from top to bottom, D, F, E
 
-#### Scenario: 清單換了排序
+#### Scenario: the list's sort order changed
 
-- **WHEN** 有 Coffee run 和 Dinner，Brisbane 還有 `2026-10-30`、在 Dinner 之後新增的 Food & Dining 的 3000 USD 的「Lunch」，Casey 付款，Taylor 和 Casey 分攤；把支出清單和 Brisbane 的畫面的排序都換成 Oldest First，再從個人的 Insights 和 Brisbane 的 Insights 打開 Food & Dining
-- **THEN** 支出清單由上而下是 Coffee run、Dinner、Lunch，Brisbane 的畫面是 Dinner、Lunch；個人的 Insights 打開的 Food & Dining 由上而下仍是 Lunch、Dinner、Coffee run，Brisbane 的 Insights 打開的仍是 Lunch、Dinner
+- **WHEN** there are Coffee run and Dinner, and Brisbane also has Food & Dining's "Lunch" of 3000 USD on `2026-10-30`, added after Dinner, paid by Casey and shared by Taylor and Casey; the sort order of both the expense list and Brisbane's screen is changed to Oldest First, and then Food & Dining is opened from personal Insights and from Brisbane's Insights
+- **THEN** the expense list is, from top to bottom, Coffee run, Dinner, Lunch, and Brisbane's screen is Dinner, Lunch; the Food & Dining opened from personal Insights is still, from top to bottom, Lunch, Dinner, Coffee run, and the one opened from Brisbane's Insights is still Lunch, Dinner
 
-#### Scenario: 清單有篩選
+#### Scenario: the list has a filter
 
-- **WHEN** 有 Coffee run 和 Dinner，支出清單的篩選是 Ledger 的 Personal，Brisbane 的畫面的篩選是 Amount 的 Min「100」，再從個人的 Insights 和 Brisbane 的 Insights 打開 Food & Dining
-- **THEN** 支出清單只有 Coffee run，Brisbane 的畫面沒有卡片；個人的 Insights 打開的 Food & Dining 仍是「$28.75」、Dinner 和 Coffee run，Brisbane 的 Insights 打開的仍是「$60.00」和 Dinner
+- **WHEN** there are Coffee run and Dinner, the expense list's filter is Ledger's Personal, Brisbane's screen's filter is Amount's Min "100", and then Food & Dining is opened from personal Insights and from Brisbane's Insights
+- **THEN** the expense list has only Coffee run, and Brisbane's screen has no cards; the Food & Dining opened from personal Insights is still "$28.75", Dinner and Coffee run, and the one opened from Brisbane's Insights is still "$60.00" and Dinner
 
-#### Scenario: 分類改了名
+#### Scenario: a renamed category
 
-- **WHEN** Coffee run 和 Dinner 都在 October 2026，在 Manage Categories 把個人空間的 Food & Dining 改名為「Meals」，個人的 Insights 有 Meals 和 Food & Dining 兩列
-- **THEN** 按 Meals 那一列，標題是「Meals」，只有 Coffee run 的卡片；按 Food & Dining 那一列，只有 Dinner 的卡片
+- **WHEN** Coffee run and Dinner are both in October 2026, the personal space's Food & Dining is renamed "Meals" on Manage Categories, and personal Insights has the two rows Meals and Food & Dining
+- **THEN** tapping the Meals row gives the title "Meals" and only Coffee run's card; tapping the Food & Dining row gives only Dinner's card
 
-#### Scenario: 名稱只差大小寫的分類
+#### Scenario: categories whose names differ only in case
 
-- **WHEN** 依序建立 Tokyo 和 Brisbane，Tokyo 的分類是「flights」，Brisbane 的是「Flights」；先新增 Brisbane 的 300 USD 的「To Brisbane」，再新增 Tokyo 的 200 USD 的「To Tokyo」，都是 Taylor 付款、自己分攤；個人的 Insights 只有一列「flights」（INSIGHTS-17.1），按那一列
-- **THEN** 標題是「flights」，最上面是「$5.00」和「2 expenses」，卡片由上而下是 To Tokyo 和 To Brisbane；To Brisbane 的卡片上的分類仍是它自己的「Flights」
+- **WHEN** Tokyo and Brisbane are created in that order, Tokyo's category is "flights" and Brisbane's is "Flights"; Brisbane's "To Brisbane" of 300 USD is added first, then Tokyo's "To Tokyo" of 200 USD, each paid by Taylor and shared by Taylor alone; personal Insights has only one row, "flights" (INSIGHTS-17.1), and that row is tapped
+- **THEN** the title is "flights", the top is "$5.00" and "2 expenses", and the cards, from top to bottom, are To Tokyo and To Brisbane; the category on To Brisbane's card is still its own "Flights"
 
-#### Scenario: 封存的分類
+#### Scenario: an archived category
 
-- **WHEN** 有 Shopping 的 875 USD 的「Shoes」時封存 Shopping，按 Shopping 那一列
-- **THEN** 標題是「Shopping」，沒有「(Archived)」；Shoes 的卡片上的分類是「Shopping (Archived)」
+- **WHEN** Shopping is archived while Shopping has "Shoes" of 875 USD, and the Shopping row is tapped
+- **THEN** the title is "Shopping", with no "(Archived)"; the category on Shoes' card is "Shopping (Archived)"
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** 封存 Brisbane 之後，在 Settings 分頁的 Brisbane 的 Insights 按 Food & Dining 那一列
-- **THEN** Dinner 的卡片依序顯示「Dinner」、「$60.00」、「Food & Dining」、「Paid by Casey」
+- **WHEN** after Brisbane is archived, the Food & Dining row is tapped on Brisbane's Insights in the Settings tab
+- **THEN** Dinner's card shows, in order, "Dinner", "$60.00", "Food & Dining", "Paid by Casey"
 
-#### Scenario: 300 筆
+#### Scenario: 300 expenses
 
-- **WHEN** 有依序新增、日期都是 `2026-11-18`、每筆 100 USD、都是 Food & Dining 的 300 筆個人支出「Expense 1」到「Expense 300」，選中 November 2026 時按 Food & Dining 那一列
-- **THEN** 畫出的卡片不到 300 張，從最上面的 Expense 300 起依序往下，中間沒有跳過；最上面是「$300.00」和「300 expenses」
+- **WHEN** there are 300 personal expenses, "Expense 1" to "Expense 300", added in that order, all dated `2026-11-18`, each 100 USD and all in Food & Dining, and the Food & Dining row is tapped while November 2026 is selected
+- **THEN** fewer than 300 cards are drawn, in order downward from Expense 300 at the top, with none skipped in between; the top is "$300.00" and "300 expenses"
 
-### Requirement: INSIGHTS-50.1 點類別的支出上的卡片推入明細
+### Requirement: INSIGHTS-50.1 Tapping a card on the category expenses screen pushes its details screen
 
-WHEN 使用者點類別的支出上的卡片，the mobile app SHALL 在同一個分頁推入這筆支出的明細（LEDGER-37.3、LEDGER-66.6），和從支出清單或群組的畫面打開的一樣：標題是「Expense」，網址在 Expenses 分頁是 `/expenses/<支出的 ID>`，在 Groups 分頁是 `/groups/expenses/<支出的 ID>`，在 Settings 分頁是 `/settings/archived-groups/expenses/<支出的 ID>`，分頁列仍選中同一個分頁；連點兩次也只推入一個明細，返回或按 Android 的返回鍵就回到類別的支出。
+WHEN the user taps a card on the category expenses screen, the mobile app SHALL push this expense's details screen (LEDGER-37.3, LEDGER-66.6) in the same tab, the same as when opened from the expense list or the group's screen: titled "Expense", with the URL `/expenses/<expense's ID>` in the Expenses tab, `/groups/expenses/<expense's ID>` in the Groups tab and `/settings/archived-groups/expenses/<expense's ID>` in the Settings tab, and with the same tab still selected in the tab bar; tapping two times in a row also pushes only one details screen, and going back or pressing Android's back button returns to the category expenses screen.
 
-#### Scenario: 個人的 Insights
+#### Scenario: personal Insights
 
-- **WHEN** 在個人的 Insights 打開的 Food & Dining 點 Dinner 的卡片
-- **THEN** 分頁列仍選中 Expenses，Expenses 分頁的堆疊最上面三個是「Insights」、「Food & Dining」和「Expense」，明細是 Dinner 的，網址是 `/expenses/` 加上 Dinner 的 ID，標題列有「Edit」和「Expense actions」
+- **WHEN** Dinner's card is tapped on the Food & Dining opened from personal Insights
+- **THEN** Expenses is still selected in the tab bar, the top three of the Expenses tab's stack are "Insights", "Food & Dining" and "Expense", the details screen is Dinner's, the URL is `/expenses/` followed by Dinner's ID, and the header has "Edit" and "Expense actions"
 
-#### Scenario: 群組的 Insights
+#### Scenario: a group's Insights
 
-- **WHEN** 在 Brisbane 的 Insights 打開的 Food & Dining 點 Dinner 的卡片
-- **THEN** 分頁列仍選中 Groups，網址是 `/groups/expenses/` 加上 Dinner 的 ID
+- **WHEN** Dinner's card is tapped on the Food & Dining opened from Brisbane's Insights
+- **THEN** Groups is still selected in the tab bar, and the URL is `/groups/expenses/` followed by Dinner's ID
 
-#### Scenario: 封存群組的 Insights
+#### Scenario: an archived group's Insights
 
-- **WHEN** 封存 Brisbane 之後，在 Settings 分頁的 Brisbane 的 Insights 打開的 Food & Dining 點 Dinner 的卡片
-- **THEN** 分頁列仍選中 Settings，網址是 `/settings/archived-groups/expenses/` 加上 Dinner 的 ID；明細照 LEDGER-67.2 是唯讀的
+- **WHEN** after Brisbane is archived, Dinner's card is tapped on the Food & Dining opened from Brisbane's Insights in the Settings tab
+- **THEN** Settings is still selected in the tab bar, and the URL is `/settings/archived-groups/expenses/` followed by Dinner's ID; the details screen is read-only by LEDGER-67.2
 
-#### Scenario: 連點兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連點兩次 Dinner 的卡片
-- **THEN** 只推入一個明細；返回一次就回到 Food & Dining
+- **WHEN** Dinner's card is tapped two times in a row
+- **THEN** only one details screen is pushed; going back once returns to Food & Dining
 
-#### Scenario: 返回
+#### Scenario: going back
 
-- **WHEN** 在明細返回，或在 Android 上按返回鍵
-- **THEN** 回到 Food & Dining，最上面的三行和卡片都和點之前一樣
+- **WHEN** the user goes back on the details screen, or presses the back button on Android
+- **THEN** it returns to Food & Dining, with the three lines at the top and the cards all the same as before the tap
 
-### Requirement: INSIGHTS-51.1 類別的支出只能看
+### Requirement: INSIGHTS-51.1 The category expenses screen is view-only
 
-The mobile app SHALL 讓類別的支出只能看：卡片沒有名稱是「Delete expense」的輔助功能動作，畫面上沒有 + 按鈕，也沒有排序鈕（LEDGER-122.5），標題列除了返回沒有其他動作，沒有篩選動作（SHELL-72.2），也沒有搜尋欄位（SHELL-73.2）；個人支出、未封存群組的支出和封存群組的支出的卡片都一樣。
+The mobile app SHALL make the category expenses screen view-only: the cards have no accessibility action named "Delete expense", the screen has no + button and no sort button (LEDGER-122.5), and the header has no actions other than back, no filter action (SHELL-72.2) and no search field (SHELL-73.2); the cards of personal expenses, unarchived groups' expenses and archived groups' expenses are all the same in this.
 
-#### Scenario: 個人的 Insights
+#### Scenario: personal Insights
 
-- **WHEN** 在個人的 Insights 打開的 Food & Dining 有 Coffee run 和 Brisbane 的 Dinner 的卡片
-- **THEN** 兩張卡片都沒有「Delete expense」的輔助功能動作，雖然它們在支出清單上有；畫面上沒有「Add expense」，也沒有支出清單上有的排序鈕；標題列右邊沒有動作，沒有支出清單的標題列有的篩選動作和搜尋欄位
+- **WHEN** the Food & Dining opened from personal Insights has the cards of Coffee run and Brisbane's Dinner
+- **THEN** neither of the two cards has the "Delete expense" accessibility action, although they have it on the expense list; the screen has no "Add expense", and no sort button like the one on the expense list; the header has no actions on the right, and no filter action or search field like those in the expense list's header
 
-#### Scenario: 群組的 Insights
+#### Scenario: a group's Insights
 
-- **WHEN** 在 Brisbane 的 Insights 打開 Food & Dining
-- **THEN** Dinner 的卡片沒有「Delete expense」的輔助功能動作，畫面上沒有「Add expense」和排序鈕，標題列沒有搜尋欄位
+- **WHEN** Food & Dining is opened from Brisbane's Insights
+- **THEN** Dinner's card has no "Delete expense" accessibility action, the screen has no "Add expense" or sort button, and the header has no search field
 
-### Requirement: INSIGHTS-52.1 類別的支出跟著存著的支出
+### Requirement: INSIGHTS-52.1 The category expenses screen follows the stored expenses
 
-The mobile app SHALL 讓類別的支出的金額、筆數和卡片都和存著的支出一致，期間、幣別、類別和畫面的標題仍是打開時的：新增、修改、移到垃圾桶或還原支出之後回到類別的支出時都一樣，不管是在它打開的明細、另一個分頁還是 Trash 做的；類別的支出開著時套用收到的事件（SYNC-29.3），也不必重新啟動就照新的資料顯示。這時才算進那一列的支出照 LEDGER-28.1 出現在它的位置，不再算進那一列的支出離開這個畫面，支出的金額或標題改了的照新的顯示；日期不在期間裡的支出不出現，期間不像 LEDGER-117.2 那樣換成它的月份。一筆都沒有時，金額是這個幣別的 0，筆數是「0 expenses」，下面沒有卡片，也沒有其他提示。在明細的 Expense actions 選「Delete」時，SHALL 照 LEDGER-72.2 存好後返回類別的支出，並照 LEDGER-73.3 顯示 Undo 提示；按「Undo」之後，這筆支出的卡片回到類別的支出。
+The mobile app SHALL keep the category expenses screen's amount, count and cards consistent with the stored expenses, while its period, currency, category and screen title stay those it was opened with: the same after an expense is added, edited, moved to the trash or restored and the category expenses screen is shown again, whether that was done on the details screen opened from it, in another tab or in Trash; when a received event is applied while the category expenses screen is open (SYNC-29.3), it also shows the new data without a relaunch. An expense that only now counts in that row appears in its place by LEDGER-28.1, an expense that no longer counts in that row leaves this screen, and an expense whose amount or title changed shows the new one; an expense dated outside the period does not appear, and the period does not change to its month as in LEDGER-117.2. When there are none, the amount is 0 in this currency, the count is "0 expenses", and below there are no cards and no other message. When "Delete" is chosen in the details screen's Expense actions, it SHALL save, return to the category expenses screen by LEDGER-72.2, and show the Undo message by LEDGER-73.3; after "Undo" is tapped, this expense's card returns to the category expenses screen.
 
-#### Scenario: 改了金額
+#### Scenario: a changed amount
 
-- **WHEN** 個人的 Insights 打開的 Food & Dining 有 875 USD 的 Coffee run 和 Dinner 的份額 2000 USD，點 Coffee run 的卡片，在 Edit Expense 把金額改成「10.00」後按 Save，再返回
-- **THEN** 最上面是「$30.00」和「2 expenses」，Coffee run 的卡片金額是「$10.00」
+- **WHEN** the Food & Dining opened from personal Insights has Coffee run of 875 USD and Dinner's share of 2000 USD; Coffee run's card is tapped, its amount is changed to "10.00" on Edit Expense, Save is tapped, and then the user goes back
+- **THEN** the top is "$30.00" and "2 expenses", and Coffee run's card amount is "$10.00"
 
-#### Scenario: 換了分類
+#### Scenario: a changed category
 
-- **WHEN** 點 Coffee run 的卡片，在 Edit Expense 把分類換成 Transportation 後按 Save，再返回
-- **THEN** 標題仍是「Food & Dining」，最上面是「$20.00」和「1 expense」，只有 Dinner 的卡片
+- **WHEN** Coffee run's card is tapped, its category is changed to Transportation on Edit Expense, Save is tapped, and then the user goes back
+- **THEN** the title is still "Food & Dining", the top is "$20.00" and "1 expense", and there is only Dinner's card
 
-#### Scenario: 日期改到期間外
+#### Scenario: a date changed to outside the period
 
-- **WHEN** 期間是 October 2026 時，把 Coffee run 的日期改成 `2026-09-15` 後按 Save，再返回
-- **THEN** 期間仍是「October 2026」，只有 Dinner 的卡片
+- **WHEN** while the period is October 2026, Coffee run's date is changed to `2026-09-15`, Save is tapped, and then the user goes back
+- **THEN** the period is still "October 2026", and there is only Dinner's card
 
-#### Scenario: 從明細移到垃圾桶
+#### Scenario: moved to the trash from the details screen
 
-- **WHEN** 點 Coffee run 的卡片，在明細的 Expense actions 選「Delete」
-- **THEN** 存好後回到 Food & Dining，不是 Insights 或支出清單；最上面是「$20.00」和「1 expense」，只有 Dinner 的卡片，畫面底部顯示「Moved to Trash」
+- **WHEN** Coffee run's card is tapped, and "Delete" is chosen in the details screen's Expense actions
+- **THEN** after saving, it returns to Food & Dining, not to Insights or the expense list; the top is "$20.00" and "1 expense", there is only Dinner's card, and "Moved to Trash" shows at the bottom of the screen
 
-#### Scenario: 按 Undo
+#### Scenario: tapping Undo
 
-- **WHEN** 接著按「Undo」
-- **THEN** Coffee run 的卡片回到 Food & Dining，最上面是「$28.75」和「2 expenses」
+- **WHEN** then "Undo" is tapped
+- **THEN** Coffee run's card returns to Food & Dining, and the top is "$28.75" and "2 expenses"
 
-#### Scenario: 在另一個分頁新增
+#### Scenario: adding in another tab
 
-- **WHEN** 個人的 Insights 打開的 Food & Dining 開在 Expenses 分頁，有 Coffee run 和 Dinner；到 Groups 分頁，在 Brisbane 的畫面新增 Food & Dining 的 3000 USD 的「Lunch」，Casey 付款，Taylor 和 Casey 分攤，再回到 Expenses 分頁
-- **THEN** 最上面是「October 2026」、「$43.75」和「3 expenses」，卡片由上而下是 Lunch、Dinner、Coffee run
+- **WHEN** the Food & Dining opened from personal Insights is open in the Expenses tab, with Coffee run and Dinner; in the Groups tab, Food & Dining's "Lunch" of 3000 USD is added on Brisbane's screen, paid by Casey and shared by Taylor and Casey, and then the Expenses tab is shown again
+- **THEN** the top is "October 2026", "$43.75" and "3 expenses", and the cards, from top to bottom, are Lunch, Dinner, Coffee run
 
-#### Scenario: 開著時套用另一支手機的事件
+#### Scenario: applying another phone's events while it is open
 
-- **WHEN** Brisbane 是共同帳本，有 10001 USD 的 Dinner，Casey 付款，依序分給 Blake、Taylor 和 Casey；個人的 Insights 打開的 Food & Dining 開著時，依序套用另一支手機新增的兩筆 Food & Dining 支出的第一個事件，都是 3000 USD、Casey 付款、Taylor 和 Casey 分攤：日期是 `2026-09-15` 的「Brunch」和日期是 `2026-10-30` 的「Lunch」
-- **THEN** 不必重新啟動，最上面是「October 2026」、「$48.34」和「2 expenses」，卡片由上而下是 Lunch、Dinner，沒有 Brunch
+- **WHEN** Brisbane is a shared ledger with Dinner of 10001 USD, paid by Casey and split between Blake, Taylor and Casey in that order; while the Food & Dining opened from personal Insights is open, the first events of two Food & Dining expenses added on another phone are applied in order, each 3000 USD, paid by Casey and shared by Taylor and Casey: "Brunch" dated `2026-09-15` and "Lunch" dated `2026-10-30`
+- **THEN** without a relaunch, the top is "October 2026", "$48.34" and "2 expenses", and the cards, from top to bottom, are Lunch, Dinner, with no Brunch
 
-#### Scenario: 一筆都沒有了
+#### Scenario: none left
 
-- **WHEN** October 2026 只有 Food & Dining 的 Coffee run 和 Transportation 的「Bus」，在個人的 Insights 打開 Food & Dining，從 Coffee run 的明細把它移到垃圾桶
-- **THEN** 回到 Food & Dining，最上面依序是「October 2026」、「$0.00」和「0 expenses」，螢幕閱讀器讀出「Spent in October 2026 $0.00. 0 expenses.」（INSIGHTS-48.1），下面沒有卡片，也沒有「No expenses yet」這類提示
+- **WHEN** October 2026 has only Food & Dining's Coffee run and Transportation's "Bus", Food & Dining is opened on personal Insights, and Coffee run is moved to the trash from its details screen
+- **THEN** back on Food & Dining, the top is, in order, "October 2026", "$0.00" and "0 expenses", the screen reader reads "Spent in October 2026 $0.00. 0 expenses." (INSIGHTS-48.1), and below there are no cards and no message such as "No expenses yet"
 
-#### Scenario: 回到 Insights
+#### Scenario: back to Insights
 
-- **WHEN** 一筆都沒有之後再返回 Insights
-- **THEN** Insights 只有 Transportation 那一列，沒有 Food & Dining
+- **WHEN** after none is left, the user goes back to Insights
+- **THEN** Insights has only the Transportation row, with no Food & Dining
 
-### Requirement: INSIGHTS-53.1 (e2e) 從類別那一列開始滑動時換期間，不打開類別的支出
+### Requirement: INSIGHTS-53.1 (e2e) Changes the period, and does not open the category expenses screen, when a swipe starts on a category's row
 
-WHEN 使用者從類別那一列開始往右或往左滑，the mobile app SHALL 照 INSIGHTS-33.2 選中上一期或下一期，不打開類別的支出；點一下那一列才打開。
+WHEN the user swipes right or left starting from a category's row, the mobile app SHALL select the previous or next period by INSIGHTS-33.2, and not open the category expenses screen; only a tap on the row opens it.
 
-#### Scenario: 在類別那一列上往右滑
+#### Scenario: swiping right on a category's row
 
-- **WHEN** iOS 上有這個月和上個月的支出，選中這個月時，從 Food & Dining 那一列開始往右滑
-- **THEN** 選中上個月，仍在 Insights，沒有打開「Food & Dining」
+- **WHEN** on iOS there are expenses this month and last month, and while this month is selected, a right swipe starts from the Food & Dining row
+- **THEN** last month is selected, Insights is still showing, and "Food & Dining" has not opened
 
-#### Scenario: 點一下
+#### Scenario: a tap
 
-- **WHEN** 接著點 Food & Dining 那一列
-- **THEN** 打開上個月的「Food & Dining」
+- **WHEN** then the Food & Dining row is tapped
+- **THEN** last month's "Food & Dining" opens
 
-### Requirement: INSIGHTS-54.1 (e2e) 往左滑類別的支出上的卡片時不露出 Delete
+### Requirement: INSIGHTS-54.1 (e2e) Does not reveal Delete when a card on the category expenses screen is swiped left
 
-WHEN 使用者把類別的支出上的卡片往左滑，the mobile app SHALL 不露出「Delete」或任何按鈕，也不打開明細。
+WHEN the user swipes a card on the category expenses screen to the left, the mobile app SHALL not reveal "Delete" or any button, and not open the details screen.
 
-#### Scenario: 個人支出的卡片
+#### Scenario: a personal expense's card
 
-- **WHEN** iOS 上在個人的 Insights 打開上個月的 Food & Dining，把裡面「Old lunch」的卡片往左滑
-- **THEN** 仍是 Food & Dining，卡片旁邊沒有露出「Delete」，也沒有打開 Old lunch 的明細；點一下卡片才打開明細
+- **WHEN** on iOS, last month's Food & Dining is opened on personal Insights, and the card of "Old lunch" in it is swiped left
+- **THEN** it is still Food & Dining, no "Delete" is revealed beside the card, and Old lunch's details screen has not opened; only a tap on the card opens the details screen
 
-### Requirement: INSIGHTS-55.1 每一列算進了哪些支出
+### Requirement: INSIGHTS-55.1 Which expenses each row counts
 
-WHEN 給一個月份、一個年份（INSIGHTS-4.1）或一段起訖日期（INSIGHTS-44.1），the domain package SHALL 為這個期間的每個幣別，依幣別代碼排序（INSIGHTS-5.1），再依它的類別的順序（INSIGHTS-8.1），列出每個類別算進的支出：就是給的支出裡算進這個類別的那些物件本身，照給的順序。每一筆計入的支出（INSIGHTS-1.1 到 INSIGHTS-3.1）只在它的幣別裡它合併進的那一個類別（INSIGHTS-6.2），沒有計入的支出不在任何類別，這個類別的金額就是這些支出計入的金額的總和。每個類別還有一個鍵，只看 INSIGHTS-6.2 合併的依據：對到的類別合併進的那個名稱，對不到時的 `categoryId` 或存的類別名稱；依據相同時鍵就相同，不管金額和其他支出，依據不同時鍵就不同，所以支出改了、類別的順序變了，也找得到同一個類別。期間裡沒有計入的支出時沒有任何幣別。IF 這個期間有幣別的總額超過 9,007,199,254,740,991，THEN the domain package SHALL 拒絕計算這個期間。
+WHEN given a month, a year (INSIGHTS-4.1) or start and end dates (INSIGHTS-44.1), the domain package SHALL list for each currency of this period, ordered by currency code (INSIGHTS-5.1) and then by the order of its categories (INSIGHTS-8.1), the expenses each category counts: the very objects among the given expenses that count in this category, in the order given. Each counted expense (INSIGHTS-1.1 to INSIGHTS-3.1) is only in the one category of its currency it was merged into (INSIGHTS-6.2), an expense that is not counted is in no category, and this category's amount is the sum of these expenses' counted amounts. Each category also has a key that depends only on the basis of INSIGHTS-6.2's merging: the name the matched category was merged into, or, with no match, the `categoryId` or the stored category name; the same basis gives the same key, whatever the amounts and the other expenses, and a different basis gives a different key, so the same category is found even after expenses change and the order of the categories changes. When the period has no counted expenses, there are no currencies. IF a currency's total in this period is more than 9,007,199,254,740,991, THEN the domain package SHALL refuse to calculate this period.
 
-#### Scenario: 幣別和類別的順序
+#### Scenario: currency and category order
 
-- **WHEN** 2025 年 1 月依序有 Food 的 600 USD、Travel 的 300 USD、Food 的 2000 JPY 和日期比 600 USD 那一筆早的 Food 的 200 USD
-- **THEN** 依序是 JPY 的 Food：2000 JPY 那一筆；USD 的 Food：600 和 200 USD 那兩筆，照給的順序，不照日期；USD 的 Travel：300 USD 那一筆
+- **WHEN** January 2025 has, in this order, 600 USD of Food, 300 USD of Travel, 2000 JPY of Food, and 200 USD of Food dated earlier than the 600 USD expense
+- **THEN** the order is JPY's Food: the 2000 JPY expense; USD's Food: the two expenses of 600 and 200 USD, in the order given, not by date; USD's Travel: the 300 USD expense
 
-#### Scenario: 金額相同的類別
+#### Scenario: categories with the same amount
 
-- **WHEN** 依序有 Travel 的 500 USD 和 Food 的 500 USD
-- **THEN** 和 Insights 的類別一樣，Food 在 Travel 前面（INSIGHTS-8.1），不照給的順序
+- **WHEN** there are, in order, 500 USD of Travel and 500 USD of Food
+- **THEN** as with Insights' categories, Food comes before Travel (INSIGHTS-8.1), not in the order given
 
-#### Scenario: 月份、年份和範圍
+#### Scenario: month, year and range
 
-- **WHEN** 2025 年 1 月 10 日、1 月 31 日和 3 月 10 日各有一筆 Food 的支出
-- **THEN** 2025-01 是前兩筆，2025 是三筆，`2025-01-31` 到 `2025-03-10` 是後兩筆
+- **WHEN** January 10, January 31 and March 10, 2025 each have a Food expense
+- **THEN** 2025-01 is the first two, 2025 is all three, and `2025-01-31` to `2025-03-10` is the last two
 
-#### Scenario: 合併成一個類別
+#### Scenario: merged into one category
 
-- **WHEN** 類別清單依序是 Food、另一個空間的 food 和現在名稱是 Meals 的 `meals`；支出依序是 `categoryId` 是 Food 的、是 food 的、沒有 `categoryId` 而存的名稱是「FOOD」的、`categoryId` 是 `meals` 而存的名稱是「Food」的，和 `categoryId` 是清單裡沒有的 `gone`、快照是「Food」的
-- **THEN** 一個類別是前三筆，Meals 是第四筆，另一個名稱也是 Food 的類別是第五筆，三個類別的鍵都不同
+- **WHEN** the category list is, in order, Food, another space's food, and `meals`, whose current name is Meals; the expenses are, in order, one whose `categoryId` is Food's, one whose is food's, one with no `categoryId` and the stored name "FOOD", one whose `categoryId` is `meals` with the stored name "Food", and one whose `categoryId` is `gone`, which is not in the list, with the snapshot "Food"
+- **THEN** one category is the first three, Meals is the fourth, another category also named Food is the fifth, and the three categories' keys are all different
 
-#### Scenario: 個人情境
+#### Scenario: personal context
 
-- **WHEN** 個人情境下，有個人空間的 Food 支出、你分攤的群組 Food 支出，和你只付款、沒有分攤的群組 Food 支出
-- **THEN** Food 是前兩筆；你只付款的那一筆不在任何類別
+- **WHEN** in the personal context, there are a Food expense of the personal space, a group Food expense you have a share in, and a group Food expense you only paid, with no share
+- **THEN** Food is the first two; the one you only paid is in no category
 
-#### Scenario: 鍵跟著類別
+#### Scenario: the key follows the category
 
-- **WHEN** 有類別 Tea 的 500 USD，和 `categoryId` 是 `gone`、快照是「Tea」的 300 USD；之後 `gone` 那一筆改成 900 USD；再之後類別 Tea 和那個快照都換了顏色
-- **THEN** 每次都是兩個名稱是 Tea 的類別，第二次順序對調，但 Tea 那一筆和 `gone` 那一筆各自的鍵都和第一次一樣
+- **WHEN** there are 500 USD of the category Tea and 300 USD whose `categoryId` is `gone` with the snapshot "Tea"; later the `gone` expense is changed to 900 USD; later still the category Tea and that snapshot both change color
+- **THEN** each time there are two categories named Tea, the second time in swapped order, but the keys of the Tea expense and the `gone` expense are each the same as the first time
 
-#### Scenario: 超過上限
+#### Scenario: over the limit
 
-- **WHEN** 2025 年 1 月有兩筆 USD，合起來超過 9,007,199,254,740,991
-- **THEN** 2025-01 和這兩筆所在的範圍都拒絕計算
+- **WHEN** January 2025 has two USD expenses that together are more than 9,007,199,254,740,991
+- **THEN** calculation is refused for 2025-01 and for a range holding these two expenses alike
 
-### Requirement: INSIGHTS-56.1 (manual) Android 上從類別那一列開始滑動時換期間
+### Requirement: INSIGHTS-56.1 (manual) On Android, changes the period when a swipe starts on a category's row
 
-WHERE Android 手機，WHEN 使用者從類別那一列開始往右或往左滑，the mobile app SHALL 和 INSIGHTS-53.1 一樣照 INSIGHTS-33.2 選中上一期或下一期，不打開類別的支出；點一下那一列才打開。
+WHERE an Android phone, WHEN the user swipes right or left starting from a category's row, the mobile app SHALL, as in INSIGHTS-53.1, select the previous or next period by INSIGHTS-33.2, and not open the category expenses screen; only a tap on the row opens it.
 
-#### Scenario: 在類別那一列上往右滑
+#### Scenario: swiping right on a category's row
 
-- **WHEN** Android 手機上有這個月和上個月的支出，選中這個月時，從 Food & Dining 那一列開始往右滑，再點一下那一列
-- **THEN** 滑動之後選中上個月，仍在 Insights，沒有打開「Food & Dining」；點一下之後打開上個月的「Food & Dining」
+- **WHEN** on an Android phone there are expenses this month and last month, and while this month is selected, a right swipe starts from the Food & Dining row, and then the row is tapped
+- **THEN** after the swipe, last month is selected, Insights is still showing, and "Food & Dining" has not opened; after the tap, last month's "Food & Dining" opens
 
-### Requirement: INSIGHTS-57.1 類別的支出開著時總額超過上限
+### Requirement: INSIGHTS-57.1 Totals exceed the limit while the category expenses screen is open
 
-IF 類別的支出開著時支出改變了，而 domain 因為總額超過上限拒絕計算它的期間（INSIGHTS-55.1），THEN the mobile app SHALL 在類別的支出只顯示標題「Totals Too Large」和「These totals are too large to show.」，和 Insights 拒絕計算時（INSIGHTS-20.1）一樣：沒有期間、金額、筆數和卡片，畫面的標題仍是類別的名稱。
+IF expenses change while the category expenses screen is open, and the domain refuses to calculate its period because a total exceeds the limit (INSIGHTS-55.1), THEN the mobile app SHALL show on the category expenses screen only the heading "Totals Too Large" and "These totals are too large to show.", as when Insights refuses to calculate (INSIGHTS-20.1): with no period, amount, count or cards, and with the screen's title still the category's name.
 
-#### Scenario: 刪除之後拒絕計算
+#### Scenario: a refusal to calculate after a delete
 
-- **WHEN** 打開 October 2026 的 Food & Dining，裡面有 Coffee run 和 Lunch；從 Lunch 的明細刪除它，而 domain 這時拒絕計算這個期間
-- **THEN** 回到 Food & Dining，畫面上只有「Totals Too Large」和「These totals are too large to show.」，沒有卡片；標題仍是「Food & Dining」
+- **WHEN** October 2026's Food & Dining is opened, holding Coffee run and Lunch; Lunch is deleted from its details screen, and the domain then refuses to calculate this period
+- **THEN** back on Food & Dining, the screen shows only "Totals Too Large" and "These totals are too large to show.", with no cards; the title is still "Food & Dining"
