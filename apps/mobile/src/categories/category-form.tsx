@@ -13,6 +13,7 @@ import {
   MAX_CATEGORY_NAME_LENGTH,
   availableCategoryColors,
   categoryNameProblem,
+  cleanSyncText,
 } from '@shared-expense/domain';
 import { alertReadOnlyCopy } from '../groups/read-only-copy-alert';
 import { ReadOnlyCopyError } from '../sync/records';
@@ -138,7 +139,9 @@ export function CategoryForm({
           accessibilityLabel="Category name"
           editable={!isSaving}
           maxLength={MAX_CATEGORY_NAME_LENGTH}
-          onChangeText={(next) => {
+          onChangeText={(typed) => {
+            // Without what no event's text may hold (SHELL-76.1).
+            const next = cleanSyncText(typed);
             typedName.current = next;
             setName(next);
             if (duplicateError) setDuplicateError(false);

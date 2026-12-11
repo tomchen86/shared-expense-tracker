@@ -93,6 +93,10 @@ import {
   startSynced,
 } from './sync-screens-app';
 
+/** User IDs another phone's roster entry represents: lowercase version-4 UUIDs (SYNC-467.1). */
+const USER_E = 'a5e70000-0000-4000-8000-00000000000e';
+const USER_F = 'a5e70000-0000-4000-8000-00000000000f';
+
 // Runs on iOS. Each test starts the whole app with Taylor saved as your name and Brisbane's
 // members Taylor, Casey and Blake, a shared ledger that syncs (sync-screens-app). Dana has
 // joined from a phone of her own: the app has applied her member and her phone's roster
@@ -292,8 +296,8 @@ describe('SHARING-270.2', () => {
     const third = 'c0ffee00-0000-4000-8000-00000000000f';
     await receive(
       await groupId('Brisbane'),
-      represents(other, DANA_MEMBER, 'user-e', LATER + 3_000),
-      represents(third, Casey, 'user-f', LATER + 4_000),
+      represents(other, DANA_MEMBER, USER_E, LATER + 3_000),
+      represents(third, Casey, USER_F, LATER + 4_000),
     );
     await askToRemoveDana();
     const from = mark();
@@ -435,7 +439,7 @@ describe('SHARING-271.1', () => {
     const other = 'c0ffee00-0000-4000-8000-00000000000e';
     await receive(
       brisbane,
-      represents(other, DANA_MEMBER, 'user-e', LATER + 3_000),
+      represents(other, DANA_MEMBER, USER_E, LATER + 3_000),
     );
     // Dana's phone D has left: the API's member devices are this phone and her other one.
     groupNeedsRotation(brisbane, [device, other]);

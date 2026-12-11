@@ -2,6 +2,8 @@ import { checkSyncEvent, nextSyncStamp } from '../../src';
 import {
   at,
   change,
+  BLAKE_ID,
+  BRISBANE,
   CREATED,
   deletion,
   dinner,
@@ -132,18 +134,18 @@ test.each<[string, unknown]>([
   [
     'a unit groups do not have',
     {
-      ...change('group', 'brisbane', CREATED, { name: 'Brisbane' }),
+      ...change('group', BRISBANE, CREATED, { name: 'Brisbane' }),
       units: { name: { value: 'Brisbane' }, removed: { value: false } },
     },
   ],
   ['a unit expenses do not have', dinnerWith('archived', false)],
   [
     'the deletion of a group',
-    { ...deletion('expense', 'brisbane', CREATED), type: 'group' },
+    { ...deletion('expense', BRISBANE, CREATED), type: 'group' },
   ],
   [
     'the deletion of a member',
-    { ...deletion('expense', 'blake', CREATED), type: 'member' },
+    { ...deletion('expense', BLAKE_ID, CREATED), type: 'member' },
   ],
   [
     'a deletion marked false',
@@ -317,8 +319,8 @@ test.each<[string, unknown]>([
 });
 
 const fuel = change('category', 'cat-fuel', CREATED, FUEL_CATEGORY);
-const brisbane = change('group', 'brisbane', CREATED, { name: 'Brisbane' });
-const blake = change('member', 'blake', CREATED, {
+const brisbane = change('group', BRISBANE, CREATED, { name: 'Brisbane' });
+const blake = change('member', BLAKE_ID, CREATED, {
   name: 'Blake',
   removed: false,
 });
@@ -333,13 +335,13 @@ test.each<[string, unknown]>([
   ['the first event of a category', fuel],
   [
     'a group renamed',
-    change('group', 'brisbane', at(2000), { name: 'Brissie' }, CREATED),
+    change('group', BRISBANE, at(2000), { name: 'Brissie' }, CREATED),
   ],
   ['the first event of a group', brisbane],
   ['the first event of a member', blake],
   [
     'a member removed',
-    change('member', 'blake', at(2000), { removed: true }, CREATED),
+    change('member', BLAKE_ID, at(2000), { removed: true }, CREATED),
   ],
   [
     'a category archived',

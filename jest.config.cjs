@@ -29,6 +29,9 @@ module.exports = {
     './packages/domain/src/groups/amounts.ts': { branches: 100 },
     './packages/domain/src/insights/insights.ts': { branches: 99.1 },
     './packages/domain/src/sync/sync.ts': { branches: 100 },
+    // The characters no text of an event may hold, and what takes them out of a text field
+    // as they are typed (SYNC-468.1, SHELL-76.1).
+    './packages/domain/src/sync/text.ts': { branches: 100 },
     // Checks imported amounts and keeps the latest sync stamp across an import.
     './apps/mobile/src/backup/import.ts': { branches: 100 },
     './apps/mobile/src/groups/group-card.tsx': { branches: 85.71 },
@@ -50,7 +53,7 @@ module.exports = {
     './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 99.05 },
     './apps/mobile/src/ledger/use-expense-form.ts': { branches: 96.28 },
     // An expense's store on the form and the details (LEDGER-252.2 to LEDGER-278.1).
-    './apps/mobile/src/ledger/store-field.tsx': { branches: 97.95 },
+    './apps/mobile/src/ledger/store-field.tsx': { branches: 98.05 },
     // What each payer of a group's expense pays, and the fields that take it (LEDGER-249.1
     // to LEDGER-251.1).
     './apps/mobile/src/ledger/payer-amounts.ts': { branches: 100 },
@@ -164,7 +167,7 @@ module.exports = {
     './apps/api/src/sharing/decision-routes.ts': { branches: 100 },
     './apps/api/src/sharing/join-decisions.ts': { branches: 100 },
     './apps/mobile/src/sync/roster.ts': { branches: 100 },
-    './apps/mobile/src/sharing/join-decisions.ts': { branches: 95.44 },
+    './apps/mobile/src/sharing/join-decisions.ts': { branches: 95.45 },
     './apps/mobile/src/sharing/received-requests.ts': { branches: 97.05 },
     './apps/mobile/src/groups/join-requests.tsx': { branches: 95 },
     // The event API: what stores a shared ledger's events, numbers them and hands them

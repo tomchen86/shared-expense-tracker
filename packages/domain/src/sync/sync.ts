@@ -1,6 +1,7 @@
 import { isInviteCode } from '../api/invites';
 import { isLocalDate } from '../ledger/dates';
 import { currencyDecimals, type Share } from '../ledger/money';
+import { isSyncText } from './text';
 
 /** When a change was made (SYNC-1.1). */
 export interface SyncStamp {
@@ -425,6 +426,20 @@ export function isSyncId(value: unknown): value is string {
   return isNonemptyString(value) && !/[^\x21-\x7e]/.test(value);
 }
 
+/**
+ * Whether a value is a lowercase version-4 UUID, the only form of a group's and a member's
+ * record ID, and of the member ID and the user ID a roster entry represents (SYNC-467.1,
+ * ADR-0066): the form the API asks of a group ID (SYNC-48.1).
+ */
+export function isSyncUuid(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
+      value,
+    )
+  );
+}
+
 export function isNonemptyString(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0;
 }
@@ -656,8 +671,8 @@ const unitValidators: {
     member: (value) =>
       value === null ||
       (hasFields(value, ['memberId', 'userId', 'boxKey']) &&
-        isNonemptyString(value.memberId) &&
-        isNonemptyString(value.userId) &&
+        isSyncUuid(value.memberId) &&
+        isSyncUuid(value.userId) &&
         typeof value.boxKey === 'string' &&
         /^[0-9a-f]{64}$/.test(value.boxKey)),
   },
@@ -719,6 +734,35 @@ const unitIds: {
   distinct: { expenses: listOf },
 };
 
+const itself = (value: unknown): unknown[] => [value];
+
+/**
+ * Where a unit's value holds a text a person typed (SYNC-468.1). Each reads a value of any
+ * shape, as `unitIds` does, and may find what is no text: a note that is null, a row with
+ * no name, a store with no address.
+ */
+const unitTexts: {
+  [T in SyncRecordType]: Record<string, (value: unknown) => unknown[]>;
+} = {
+  expense: {
+    title: itself,
+    note: itself,
+    category: (value) => [fieldOf(value, 'name')],
+    money: (value) =>
+      listOf(fieldOf(fieldOf(value, 'split'), 'rows')).map((row) =>
+        fieldOf(row, 'name'),
+      ),
+    store: (value) => [fieldOf(value, 'name'), fieldOf(value, 'address')],
+  },
+  repayment: {},
+  category: { name: itself },
+  group: { name: itself },
+  member: { name: itself },
+  invite: {},
+  device: {},
+  distinct: {},
+};
+
 export function isRecordType(type: unknown): type is SyncRecordType {
   return typeof type === 'string' && Object.hasOwn(unitValidators, type);
 }
@@ -739,8 +783,16 @@ export function isSyncRecordId(
   type: SyncRecordType,
   id: unknown,
 ): id is string {
-  // An invite's code is narrower still; every other ID, a device ID among them, has one rule.
-  return type === 'invite' ? isInviteCode(id) : isSyncId(id);
+  // An invite's code is narrower still, and so is a group's and a member's ID, which every
+  // phone stores a group and a member under (SYNC-467.1); every other ID, a device ID among
+  // them, has one rule.
+  if (type === 'invite') return isInviteCode(id);
+  return hasUuidForId(type) ? isSyncUuid(id) : isSyncId(id);
+}
+
+/** Whether `type` is a kind of record whose ID is a UUID (SYNC-467.1): a group's or a member's. */
+export function hasUuidForId(type: unknown): boolean {
+  return type === 'group' || type === 'member';
 }
 
 export function isSyncUnitValue(
@@ -753,7 +805,8 @@ export function isSyncUnitValue(
   return (
     Object.hasOwn(validators, name) &&
     validators[name](value) &&
-    syncUnitIds(type, name, value).every(isSyncId)
+    syncUnitIds(type, name, value).every(isSyncId) &&
+    hasSyncTexts(type, name, value)
   );
 }
 
@@ -769,6 +822,35 @@ export function syncUnitIds(
 ): unknown[] {
   if (!isRecordType(type) || !Object.hasOwn(unitIds[type], name)) return [];
   return unitIds[type][name](value);
+}
+
+/**
+ * The IDs among them that are to be UUIDs (SYNC-467.1): the member ID and the user ID a
+ * roster entry represents, which are all the IDs a roster entry's unit holds.
+ */
+export function syncUnitUuids(
+  type: unknown,
+  name: string,
+  value: unknown,
+): unknown[] {
+  return type === 'device' ? syncUnitIds(type, name, value) : [];
+}
+
+/**
+ * Whether every text a person typed that the value of a record's unit holds is one
+ * SYNC-468.1 allows; only an expense's note may hold a line feed and a tab. Like
+ * `syncUnitIds`, it reads a value of any shape: what is no text there is not judged, and
+ * nothing is for a kind or a unit that holds no such text, nor for a `type` that is no kind.
+ */
+export function hasSyncTexts(
+  type: unknown,
+  name: string,
+  value: unknown,
+): boolean {
+  if (!isRecordType(type) || !Object.hasOwn(unitTexts[type], name)) return true;
+  return unitTexts[type][name](value).every(
+    (text) => typeof text !== 'string' || isSyncText(text, name === 'note'),
+  );
 }
 
 /**
