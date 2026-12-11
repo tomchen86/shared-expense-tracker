@@ -24,6 +24,9 @@ Failures:
                or − is part of the number when no letter or digit comes right
                before it, so +8000 and −3000 are signed, while 7-11, 2026-07-11,
                SHA-256 and ADR-0002 hold no sign. The sign's character stays as it is.
+               A month written as digits and 月 (1 月 to 12 月) is its English name
+               (January to December), on both sides: 2025 年 1 月 10 日 is January
+               10, 2025.
   words        Chinese numerals of two or more (兩個, 三支, 二十七) and ordinals (第二)
                against English number words (two, twenty-seven), ordinals (second,
                3rd), and digits the translation added. So 兩 written as "both",
@@ -108,6 +111,11 @@ Edge cases decided here:
     right after "no" or "not" do not count as these forms. "or more", "or later",
     "or fewer", 至少, 最多, "at least" and "at most" always count, so 或更久 is "or
     longer", not "or more".
+  - Months: 1 月 to 12 月 (digits, optional spaces, 月, so N 個月 is not one)
+    and the full English month names, capitalized (January to December), count
+    as the same month on both sides; abbreviations (Jan, Oct) are not counted, so
+    a month in prose is written out. A capitalized "May" that is not the month
+    also counts as May.
   - Each side counts the Chinese and the English forms, numerals and quotes it
     holds, so Chinese data and English UI text left as they were count the same on
     both sides.
@@ -162,6 +170,11 @@ EN_TIME_SECOND = re.compile(r"(\b(?:[0-9][0-9.,]*|a|one|per|each|every)\s+)secon
 EN_FRACTION = re.compile(
     rf"\b(?:a|one|{UNITS_ALT})[ -](?:half|halves|thirds?|quarters?|fourths?|fifths?|sixths?|sevenths?|eighths?|ninths?|tenths?)\b",
     re.IGNORECASE)
+
+MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+               "October", "November", "December"]
+ZH_MONTH = re.compile(r"(?<![0-9.,])(1[0-2]|0?[1-9])\s*月")
+EN_MONTH = re.compile(rf"\b(?:{'|'.join(MONTH_NAMES)})\b")
 
 ZH_NUM_AFTER = f"\\s*(?=[0-9{ZH_NUM}])"
 CANNOT = "找看讀等得對拿收問選用輪"  # V不到 is "cannot V": 找不到 150 公尺以內的地點, 得不到一頁
@@ -268,6 +281,9 @@ def numbers(text):
     text = ZH_FRACTION.sub(" ", text)
     text = EN_FRACTION.sub(" ", text)
     text = EN_TIME_SECOND.sub(r"\1 ", text)
+    months = Counter(MONTH_NAMES[int(m.group(1)) - 1] for m in ZH_MONTH.finditer(text))
+    months.update(EN_MONTH.findall(text))
+    text = EN_MONTH.sub(" ", ZH_MONTH.sub(" ", text))
 
     def zh_ordinal(match):
         first = match.group(1)
@@ -298,7 +314,7 @@ def numbers(text):
         value = en_value(match)
         if value >= 2:
             cardinals[value] += 1
-    return Counter(DIGITS.findall(text)), cardinals, ordinals
+    return Counter(DIGITS.findall(text)) + months, cardinals, ordinals
 
 
 def digit_value(run):
