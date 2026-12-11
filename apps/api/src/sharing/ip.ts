@@ -92,3 +92,22 @@ export async function keyedIpHash(
   );
   return toHex(new Uint8Array(await crypto.subtle.sign('HMAC', hmacKey, ip)));
 }
+
+/**
+ * What stands for the address a request came from when it registers a device: the keyed
+ * hash, or what the entry file lacked to make one, the key or an address that is an IP
+ * (SHARING-44.1).
+ */
+export type IpHash =
+  | { hash: string; lacks?: undefined }
+  | { hash?: undefined; lacks: 'key' | 'address' };
+
+/** The keyed hash of `address` under `key`, or which of the two is missing. */
+export async function ipHashOf(
+  key: string | undefined,
+  address: string | undefined,
+): Promise<IpHash> {
+  const hash = await keyedIpHash(key, address);
+  if (hash !== undefined) return { hash };
+  return { lacks: key ? 'address' : 'key' };
+}
