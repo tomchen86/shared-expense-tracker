@@ -1218,7 +1218,7 @@ test('[LEDGER-81.3] no longer counts emptied expenses as using their category', 
 
 // When a change to the trash is not saved
 
-test('[LEDGER-82.1] says the expense could not move to the trash, and keeps it, when the write fails', async () => {
+test('[LEDGER-82.2] says the expense could not move to the trash, and keeps it, when the write fails', async () => {
   await startExpenses();
   await addExpense();
   const before = localData(file);
@@ -1232,7 +1232,7 @@ test('[LEDGER-82.1] says the expense could not move to the trash, and keeps it, 
   expect(localData(file)).toEqual(before);
 });
 
-test('[LEDGER-82.1] keeps the details open when Delete on them is not saved', async () => {
+test('[LEDGER-82.2] keeps the details open when Delete on them is not saved', async () => {
   await startExpenses();
   await addExpense();
   await openDetails('Coffee run');
@@ -1245,7 +1245,7 @@ test('[LEDGER-82.1] keeps the details open when Delete on them is not saved', as
   expect(detailLines()).toContain('Coffee run');
 });
 
-test('[LEDGER-82.1] keeps the notice and the expense in the trash when Undo is not saved', async () => {
+test('[LEDGER-82.2] keeps the notice and the expense in the trash when Undo is not saved', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -1260,7 +1260,7 @@ test('[LEDGER-82.1] keeps the notice and the expense in the trash when Undo is n
   expect(localData(file)).toEqual(before);
 });
 
-test('[LEDGER-82.1] [LEDGER-392.2] restores the expense when Undo is pressed again after an Undo that could not be saved, once writes work', async () => {
+test('[LEDGER-82.2] [LEDGER-392.3] restores the expense when Undo is pressed again after an Undo that could not be saved, once writes work', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -1277,7 +1277,7 @@ test('[LEDGER-82.1] [LEDGER-392.2] restores the expense when Undo is pressed aga
   await expectCards(['Coffee run']);
 });
 
-test('[LEDGER-82.1] keeps the read-only details open when Restore is not saved', async () => {
+test('[LEDGER-82.2] keeps the read-only details open when Restore is not saved', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -1293,7 +1293,7 @@ test('[LEDGER-82.1] keeps the read-only details open when Restore is not saved',
   expect(localData(file)).toEqual(before);
 });
 
-test('[LEDGER-82.1] keeps the read-only details open when Delete Permanently is not saved', async () => {
+test('[LEDGER-82.2] keeps the read-only details open when Delete Permanently is not saved', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -1310,7 +1310,7 @@ test('[LEDGER-82.1] keeps the read-only details open when Delete Permanently is 
   expect(localData(file)).toEqual(before);
 });
 
-test('[LEDGER-82.1] keeps the trash when Empty Trash is not saved', async () => {
+test('[LEDGER-82.2] keeps the trash when Empty Trash is not saved', async () => {
   await startWithTwo();
   await deleteByAction('Coffee run');
   await deleteByAction('Lunch');
@@ -1327,7 +1327,7 @@ test('[LEDGER-82.1] keeps the trash when Empty Trash is not saved', async () => 
   expect(localData(file)).toEqual(before);
 });
 
-test('[LEDGER-82.1] keeps the local data as it was whichever write of a move to the trash fails', async () => {
+test('[LEDGER-82.2] keeps the local data as it was whichever write of a move to the trash fails', async () => {
   await startExpenses();
   await addExpense();
   const before = localData(file);
@@ -1346,7 +1346,7 @@ test('[LEDGER-82.1] keeps the local data as it was whichever write of a move to 
   await expectCards([]);
 });
 
-test('[LEDGER-82.1] keeps the local data as it was whichever write of emptying the trash fails', async () => {
+test('[LEDGER-82.2] keeps the local data as it was whichever write of emptying the trash fails', async () => {
   await startWithTwo();
   await deleteByAction('Coffee run');
   await deleteByAction('Lunch');
@@ -1370,7 +1370,7 @@ test('[LEDGER-82.1] keeps the local data as it was whichever write of emptying t
   await waitFor(() => expect(trashLines()).toEqual([NO_DELETED]));
 });
 
-test('[LEDGER-82.1] moves the expense to the trash when tried again after writes recover', async () => {
+test('[LEDGER-82.2] moves the expense to the trash when tried again after writes recover', async () => {
   await startExpenses();
   await addExpense();
   failWrites();
