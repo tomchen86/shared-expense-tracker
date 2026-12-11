@@ -183,7 +183,7 @@ const GROUP_CREATION_LOCKS = 4;
 
 /**
  * Creates the group with the device as its only member device, and records that the
- * device created a group (SYNC-45.2), or finds that the device is a member device of it
+ * device created a group (SYNC-45.3), or finds that the device is a member device of it
  * already and changes nothing (SYNC-46.1). Resolves with nothing when the device is a
  * member device of the group now, and otherwise with why it is not: the group is another
  * device's (SYNC-47.2), or the device has created too many groups (SYNC-378.1). `now` is
@@ -206,7 +206,7 @@ export function createGroup(
         SELECT pg_advisory_xact_lock(${GROUP_CREATION_LOCKS}, ${lockKey(deviceId)})`;
       // After the lock, so it sees the group that this device's request for the same ID
       // committed meanwhile. A group that is there is never refused for the limit
-      // (SYNC-60.3).
+      // (SYNC-60.4).
       const [group] = await transaction`
         SELECT 1 FROM groups WHERE id = ${groupId}`;
       if (!group) {
@@ -337,7 +337,7 @@ export async function storeLockedGroupEvents(
 
   const fresh = events.filter(({ id }) => !sequences.has(id));
   if (fresh.length > 0) {
-    // Nothing new is stored under the key a device that left knows (SYNC-60.3).
+    // Nothing new is stored under the key a device that left knows (SYNC-60.4).
     if (group.rotation_needed) return rotationNeeded(transaction, groupId);
     if (epoch !== Number(group.epoch)) {
       return { error: 'epoch', epoch: Number(group.epoch) };

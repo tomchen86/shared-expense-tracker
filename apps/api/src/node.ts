@@ -18,6 +18,25 @@ export interface NodeServer {
   close(): Promise<void>;
 }
 
+/**
+ * What the environment gives the API to measure its database's usage by (SYNC-461.1,
+ * ADR-0065): its name, the plan's limit in bytes, and the two thresholds in whole percent.
+ */
+export interface DatabaseUsage {
+  environment: string;
+  planBytes: number;
+  tellAtPercent: number;
+  refuseAtPercent: number;
+}
+
+/** How the API tells the owner that a threshold was crossed (SYNC-462.1, SYNC-463.1). */
+export interface OwnerNotices {
+  /** Opens a GitHub issue; rejects when it could not. */
+  openIssue(issue: { title: string; body: string }): Promise<void>;
+  /** Sends the owner an email, where the environment has one; rejects when it could not. */
+  sendEmail?(email: { subject: string; text: string }): Promise<void>;
+}
+
 export interface NodeServerOptions {
   databaseUrl: string;
   port?: number;
@@ -32,6 +51,13 @@ export interface NodeServerOptions {
   ipHashKey?: string;
   /** What this environment's verification files and download page say (ADR-0023). */
   appLinks?: AppLinks;
+  /**
+   * The usage configuration (SYNC-461.1). Without one the API creates no new group.
+   * Not yet used: issue 329 builds it.
+   */
+  databaseUsage?: DatabaseUsage;
+  /** How the owner is told (SYNC-462.1). Not yet used: issue 329 builds it. */
+  ownerNotices?: OwnerNotices;
 }
 
 /** The request of a WebSocket upgrade, which the server hands over before any body. */

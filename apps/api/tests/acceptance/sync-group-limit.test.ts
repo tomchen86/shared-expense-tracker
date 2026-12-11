@@ -412,8 +412,8 @@ describe('SHARING-42.2', () => {
   });
 });
 
-describe('SYNC-60.3', () => {
-  test('[SYNC-60.3] refuses a request to create a group that is written wrongly for that before too many groups, and a refusal for too many groups uses its nonce', async () => {
+describe('SYNC-60.4', () => {
+  test('[SYNC-60.4] refuses a request to create a group that is written wrongly for that before too many groups, and a refusal for too many groups uses its nonce', async () => {
     const taylor = await registered(TAYLOR);
     await createdMany(taylor, 5);
     setTime(T + 1_000);

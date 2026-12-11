@@ -510,7 +510,13 @@ describe('SYNC-62.3', () => {
         'group-full': 413,
         'rotation-needed': 409,
         'too-many-groups': 429,
+        'no-new-groups': 507,
       });
+      // The database's usage passed the refusal threshold (SYNC-461.1).
+      expect(isGroupRefusal({ error: 'no-new-groups' })).toBe(true);
+      expect(isGroupRefusal({ error: 'no-new-groups', retryAfterMs: 1 })).toBe(
+        false,
+      );
     });
 
     test('[SYNC-62.3] is too many groups, with how long to wait: 1 to 86,400,000 milliseconds', () => {
