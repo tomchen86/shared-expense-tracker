@@ -69,6 +69,7 @@ import {
   receive,
   refused,
   removeGroupCategory,
+  restoreGroupCategory,
   setClock,
   share,
   stamped,
@@ -416,15 +417,17 @@ test('[SYNC-473.1] gives the icon unit to an archived category too', async () =>
 
   await share('Brisbane');
   setClock(LATER);
-  const gym = await categoryOf('Brisbane', 'Gym');
-
-  expect((await keptUnits(gym.id)).icon).toEqual({
-    value: GAME,
-    stamp: SHARED_STAMP,
+  const events = await eventsOf(async () => {
+    await openGroupCategories(brisbane);
+    await restoreGroupCategory('Gym');
+    await closeGroupCategories();
+    await chooseIcon('Gym', select(RUNNER), brisbane);
   });
-  expect((await keptUnits(gym.id)).icon?.stamp).toEqual(
-    (await keptUnits(gym.id)).archived?.stamp,
-  );
+
+  expect(events.map(unitNames)).toEqual([['archived'], ['icon']]);
+  expect(baseOf(events[0], 'archived')).toEqual(SHARED_STAMP);
+  expect(baseOf(events[1], 'icon')).toEqual(SHARED_STAMP);
+  expect(baseOf(events[1], 'icon')).toEqual(baseOf(events[0], 'archived'));
 });
 
 test('[SYNC-473.1] puts the chosen icons in the snapshot the phone makes, also one the app does not offer', async () => {
