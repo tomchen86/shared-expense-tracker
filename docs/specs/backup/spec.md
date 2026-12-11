@@ -1173,7 +1173,7 @@ IF 匯出檔裡一個共同帳本存著的紀錄（sync，ADR-0025），有一�
 
 #### Scenario: 紀錄裡的文字
 
-- **WHEN** 匯出檔裡 Brisbane 是共同帳本，有別的手機新增的 Lunch；Lunch 的紀錄裡，標題被改成 `Lun` 接 NUL 再接 `ch`，存著的支出沒有改；或標題被改成 `Lunch` 接一個不成對的 U+D800；或它的備註被改成帶著歸位字元；或它存檔時的分類名稱被改成 `Food` 接 NUL；或它的店家被改成只有店名 `Star` 接 tab 再接 `bucks`；或 Casey 的紀錄裡的名稱被改成 `Casey` 接換行；或群組的紀錄裡的名稱帶著 U+0085；或分類 Fuel 的紀錄裡的名稱帶著 tab
+- **WHEN** 匯出檔裡 Brisbane 是共同帳本，有別的手機新增的 Lunch；Lunch 的紀錄裡，標題被改成 `Lun` 接 NUL 再接 `ch`，存著的支出沒有改；或標題被改成 `Lunch` 接一個不成對的 U+D800；或它的備註被改成帶著歸位字元；或它存檔時的分類名稱被改成 `Food` 接 NUL；或它的店家被改成只有店名 `Star` 接 tab 再接 `bucks`；或店名是「Starbucks」、地址被改成 `No. 7` 接換行再接 `Xinyi Road`；或它的金額那一組被改成帶著 By item 的分法，第一行的名稱是 `Wine` 接 NUL；或 Casey 的紀錄裡的名稱被改成 `Casey` 接換行；或群組的紀錄裡的名稱帶著 U+0085；或分類 Fuel 的紀錄裡的名稱帶著 tab
 - **THEN** 都跳出「Unable to Import Data」，本機資料不變
 
 #### Scenario: 名冊紀錄

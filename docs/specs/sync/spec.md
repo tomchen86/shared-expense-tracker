@@ -209,7 +209,7 @@ IF 事件裡紀錄的 ID，或單位的值裡的 ID，不是一個以上的 ASCI
 
 #### Scenario: 單位的值裡的 ID
 
-- **WHEN** Dinner 的第一個事件裡，分類的 ID 是 `cat-food` 接 NUL 再接 `x`；或付款的 participant 是 `casey` 接 NUL 再接 `x`；或分攤的 Blake 寫成 `blake` 接一個空白；或它的金額那一組帶著 Dinner 的品項，分法的分攤的人裡 Blake 寫成 `blake` 接 NUL；或 Blake 的還款的付款的人是 `blake` 接 NUL，或收款的人是 `casey` 接 NUL；或名冊紀錄代表的成員 ID 是 `blake` 接 NUL、使用者 ID 是 `user-b` 接 NUL；或「不是重複」紀錄的第一筆支出是 `dinner` 接 NUL，或第二筆是 `taxi` 接 NUL
+- **WHEN** Dinner 的第一個事件裡，分類的 ID 是 `cat-food` 接 NUL 再接 `x`；或付款的 participant 是 `casey` 接 NUL 再接 `x`；或分攤的 Blake 寫成 `blake` 接一個空白；或它的金額那一組帶著 Dinner 的品項，分法的分攤的人裡 Blake 寫成 `blake` 接 NUL；或 Blake 的還款的付款的人是 `blake` 接 NUL，或收款的人是 `casey` 接 NUL；或名冊紀錄代表的成員 ID 是 Blake 的成員 ID `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f` 接 NUL、使用者 ID 是 `a5e70000-0000-4000-8000-00000000000b` 接 NUL；或「不是重複」紀錄的第一筆支出是 `dinner` 接 NUL，或第二筆是 `taxi` 接 NUL
 - **THEN** 都不套用，原因是結構
 
 #### Scenario: 合法的 ID
@@ -8232,7 +8232,7 @@ WHEN 使用者打開一個未封存的共同帳本的 Members，而它有別人�
 
 #### Scenario: 用你的使用者 ID 代表他的紀錄不算
 
-- **WHEN** 名冊裡 `phone-b` 用使用者 ID `user-b` 代表 Casey，`phone-c` 用你的使用者 ID 代表 Casey；API 回答它們的 `syncedAtMs` 分別是 `2026-10-27T04:00:00Z` 和 `2026-10-28T04:00:00Z` 的毫秒
+- **WHEN** 名冊裡 `phone-b` 用使用者 ID `a5e70000-0000-4000-8000-00000000000b` 代表 Casey，`phone-c` 用你的使用者 ID 代表 Casey；API 回答它們的 `syncedAtMs` 分別是 `2026-10-27T04:00:00Z` 和 `2026-10-28T04:00:00Z` 的毫秒
 - **THEN** Casey 那一列是「Last synced Oct 27, 2026」
 
 #### Scenario: 沒有進度的手機，和不用的項

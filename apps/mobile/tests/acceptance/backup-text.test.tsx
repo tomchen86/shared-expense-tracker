@@ -724,21 +724,23 @@ function lunchTitlesIn(file: string) {
 }
 
 /**
- * SQL that keeps an own money change of Dinner (SYNC-14.2): the money of Dinner's record
- * with a split By item between the people who share it, whose one row, 20.00 for
- * everyone, is named `name`; what is left over is split equally between everyone.
+ * An SQL expression, over a row of `sync_records`, for the money of its record with a
+ * split By item between the people who share it, whose one row, 20.00 for everyone, is
+ * named `name`; what is left over is split equally between everyone.
  */
+const moneyByItem = (name: string) =>
+  `json_set(json_extract(record, '$.units.money.value'), '$.split', json_object(
+      'way', 'item',
+      'participants', json((SELECT json_group_array(json_extract(share.value, '$.participant'))
+        FROM json_each(record, '$.units.money.value.shares') AS share)),
+      'rows', json_array(json_object(
+        'amountMinor', 2000, 'participants', json_array(), 'name', json('${jsonLiteral(name)}'))),
+      'rest', json_object('kind', 'equally', 'participants', json_array())))`;
+
+/** SQL that keeps an own money change of Dinner (SYNC-14.2): the money of Dinner's record with {@link moneyByItem}'s split. */
 const ownMoneyOfDinnerByItem = (name: string) =>
   `INSERT OR REPLACE INTO sync_own_money (expenseId, stamp, money, overridden)
-    SELECT id, json_extract(record, '$.units.money.stamp'),
-      json_set(json_extract(record, '$.units.money.value'), '$.split', json_object(
-        'way', 'item',
-        'participants', json((SELECT json_group_array(json_extract(share.value, '$.participant'))
-          FROM json_each(record, '$.units.money.value.shares') AS share)),
-        'rows', json_array(json_object(
-          'amountMinor', 2000, 'participants', json_array(), 'name', json('${jsonLiteral(name)}'))),
-        'rest', json_object('kind', 'equally', 'participants', json_array()))),
-      0
+    SELECT id, json_extract(record, '$.units.money.stamp'), ${moneyByItem(name)}, 0
     FROM sync_records WHERE type = 'expense' AND id = ${DINNER}`;
 
 /** The own money change of Dinner the file keeps: the name of its split's first row, and whether the rest is a split By item of Dinner's own money. */
@@ -783,15 +785,21 @@ const categoryNameOfLunch = (name: string) =>
       '$.units.category.value.name', json('${jsonLiteral(name)}'))
     WHERE type = 'expense' AND ${IS_LUNCH}`;
 
-/** SQL that gives Lunch's record a store named `name`, with no address and no position, at its title's stamp. */
-const storeOfLunch = (name: string) =>
+/** SQL that gives Lunch's record a store named `name` at the address `address`, with no position, at its title's stamp. */
+const storeOfLunch = (name: string, address: string | null = null) =>
   `UPDATE sync_records SET record = json_set(record, '$.units.store', json_object(
-      'value', json_object('name', json('${jsonLiteral(name)}'), 'address', NULL,
+      'value', json_object('name', json('${jsonLiteral(name)}'),
+        'address', ${address === null ? 'NULL' : `json('${jsonLiteral(address)}')`},
         'latitude', NULL, 'longitude', NULL),
       'stamp', json_extract(record, '$.units.title.stamp')))
     WHERE type = 'expense' AND ${IS_LUNCH}`;
 
-/** The category name and the store name that Lunch's record holds. */
+/** SQL that gives the money of Lunch's record {@link moneyByItem}'s split, whose one row is named `name`. */
+const moneyOfLunchByItem = (name: string) =>
+  `UPDATE sync_records SET record = json_set(record, '$.units.money.value', json(${moneyByItem(name)}))
+    WHERE type = 'expense' AND ${IS_LUNCH}`;
+
+/** The category name, the store's name and address, and the names of the split's rows that Lunch's record holds. */
 function textsInsideLunch(file: string) {
   const [lunch] = recordsIn(file, `type = 'expense' AND ${IS_LUNCH}`);
   const category = valueOf(lunch, 'category') as { name: string };
@@ -800,11 +808,15 @@ function textsInsideLunch(file: string) {
     address: string | null;
     latitude: number | null;
   } | null;
+  const money = valueOf(lunch, 'money') as {
+    split?: { rows?: { name: string }[] } | null;
+  };
   return [
     category.name,
     ...(store
       ? [store.name, String(store.address), String(store.latitude)]
       : []),
+    ...(money.split?.rows ?? []).map(({ name }) => name),
   ];
 }
 
@@ -1055,6 +1067,16 @@ describe('BACKUP-55.1', () => {
       storeOfLunch(`Star${TAB}bucks`),
       `Star${TAB}bucks`,
     ],
+    [
+      'its store Starbucks is at No. 7 and Xinyi Road with a line feed between them',
+      storeOfLunch('Starbucks', `No. 7${LINE_FEED}Xinyi Road`),
+      `No. 7${LINE_FEED}Xinyi Road`,
+    ],
+    [
+      'its money is split By item, and the first row is named Wine with NUL',
+      moneyOfLunchByItem(`Wine${NUL}`),
+      `Wine${NUL}`,
+    ],
   ])(
     "[BACKUP-55.1] writes nothing and says the file cannot be used when, in a shared ledger, Lunch's record holds a text inside a unit's value: %s",
     async (_what, sql, text) => {
@@ -1192,6 +1214,16 @@ describe('BACKUP-55.1', () => {
       'a store named Starbucks',
       storeOfLunch('Starbucks'),
       ['Food & Dining', 'Starbucks', 'null', 'null'],
+    ],
+    [
+      'a store Starbucks at No. 7, Xinyi Road',
+      storeOfLunch('Starbucks', 'No. 7, Xinyi Road'),
+      ['Food & Dining', 'Starbucks', 'No. 7, Xinyi Road', 'null'],
+    ],
+    [
+      'money split By item whose first row is named Wine',
+      moneyOfLunchByItem('Wine'),
+      ['Food & Dining', 'Wine'],
     ],
   ])(
     "[BACKUP-55.1] asks to replace for a file whose shared ledger's record of Lunch holds %s",
