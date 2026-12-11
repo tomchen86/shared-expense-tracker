@@ -45,6 +45,7 @@ import {
   YOU,
   allCategories,
   appDatabase,
+  askToRemoveGroupCategory,
   categoriesLines,
   eachTestGetsAPhone,
   expenseTitled,
@@ -498,6 +499,136 @@ describe('Group Categories that was not drawn again yet', () => {
     expect(await unsent()).toEqual(waiting);
     expect(alertsShown().slice(before)).toEqual([NO_CATEGORY_CHANGE]);
     await expectCategoriesOnlyListed();
+  });
+});
+
+describe('the sync that made the group a read-only copy also archived or deleted the category', () => {
+  /** Brisbane's category named `name`, as the phone stores it. */
+  async function brisbaneCategory(name: string) {
+    const brisbane = await groupId('Brisbane');
+    const category = (await allCategories()).find(
+      (each) => each.spaceId === brisbane && each.name === name,
+    );
+    if (category === undefined) throw new Error(`Brisbane has no ${name}`);
+    return category;
+  }
+
+  /**
+   * Under the open screens, as one sync leaves it: Brisbane is a read-only copy for
+   * `reason`, and its category `name` is archived, or deleted with its expenses moved to
+   * Other.
+   */
+  async function sameSyncAlso(
+    reason: Reason,
+    change: 'archived' | 'deleted',
+    name: string,
+  ) {
+    await becomesACopyUnderTheScreens(reason);
+    const { id } = await brisbaneCategory(name);
+    if (change === 'archived') {
+      await appDatabase().run(
+        'UPDATE categories SET isArchived = 1 WHERE id = ?',
+        [id],
+      );
+      return;
+    }
+    const other = await brisbaneCategory('Other');
+    await appDatabase().run(
+      "UPDATE expenses SET categoryId = ?, categoryName = 'Other' WHERE categoryId = ?",
+      [other.id, id],
+    );
+    await appDatabase().run('DELETE FROM categories WHERE id = ?', [id]);
+  }
+
+  /** The ID of Lunch's category. */
+  const lunchCategory = async () => (await expenseTitled('Lunch')).category.id;
+
+  test.each<['archived' | 'deleted', string, Reason]>([
+    ['archived', 'Shopping', 'left'],
+    ['deleted', 'Shopping', 'lapsed'],
+    ['archived', 'Food & Dining', 'not-a-member'],
+    ['deleted', 'Food & Dining', 'left'],
+  ])(
+    '[SYNC-302.1] [SYNC-460.1] moves no expense when that sync %s %s: it says Read-only Copy, not that the move failed, and keeps the Move list open',
+    async (change, name, reason) => {
+      await startSynced(GROUPS);
+      await withLunch();
+      await openGroupCategories(await groupId('Brisbane'));
+      const category = await lunchCategory();
+      await openMoveList('Food & Dining');
+      const before = alertsShown().length;
+      await sameSyncAlso(reason, change, name);
+      const moved = await lunchCategory();
+
+      await pressMoveTarget('Food & Dining', 'Shopping');
+
+      expect(alertsShown().slice(before)).toEqual([NO_CATEGORY_CHANGE]);
+      expect(await unsent()).toEqual([]);
+      expect(await lunchCategory()).toBe(moved);
+      expect(moveListIsOpen('Food & Dining')).toBe(true);
+      // Only a deleted Food & Dining took Lunch to Other.
+      expect(moved === category).toBe(
+        !(change === 'deleted' && name === 'Food & Dining'),
+      );
+    },
+  );
+
+  test('[SYNC-302.1] [SYNC-460.1] renames no category that sync deleted: it says Read-only Copy, not that the category could not be saved, and keeps Edit Category and the name typed', async () => {
+    await startSynced(GROUPS);
+    await withLunch();
+    await openGroupCategories(await groupId('Brisbane'));
+    await fireEvent.press(within(tab('Settings')).getByText('Other'));
+    await fireEvent.changeText(
+      await screen.findByLabelText('Category name'),
+      'Misc',
+    );
+    const category = await lunchCategory();
+    const before = alertsShown().length;
+    await sameSyncAlso('lapsed', 'deleted', 'Other');
+
+    await pressInCategoryForm('Save');
+
+    expect(alertsShown().slice(before)).toEqual([NO_CATEGORY_CHANGE]);
+    expect(await unsent()).toEqual([]);
+    expect(await lunchCategory()).toBe(category);
+    expect(categoryNameField().props.value).toBe('Misc');
+  });
+
+  test.each<['Archive' | 'Delete', string, Reason]>([
+    ['Archive', 'Food & Dining', 'not-a-member'],
+    ['Delete', 'Other', 'left'],
+  ])(
+    '[SYNC-302.1] [SYNC-460.1] does not %s a category that sync deleted while its alert was up: it says Read-only Copy, not that the change could not be saved',
+    async (choice, name, reason) => {
+      await startSynced(GROUPS);
+      await withLunch();
+      await openGroupCategories(await groupId('Brisbane'));
+      await askToRemoveGroupCategory(name);
+      const before = alertsShown().length;
+      await sameSyncAlso(reason, 'deleted', name);
+
+      await pressAlertButton(choice);
+      await settle();
+
+      expect(alertsShown().slice(before)).toEqual([NO_CATEGORY_CHANGE]);
+      expect(await unsent()).toEqual([]);
+    },
+  );
+
+  test('[SYNC-302.1] [SYNC-460.1] restores no archived category that sync deleted: it says Read-only Copy, not that the change could not be saved', async () => {
+    await startSynced(GROUPS);
+    await withLunch();
+    await openGroupCategories(await groupId('Brisbane'));
+    await removeGroupCategory('Food & Dining', 'Archive');
+    await syncs();
+    const waiting = await unsent();
+    const before = alertsShown().length;
+    await sameSyncAlso('left', 'deleted', 'Food & Dining');
+
+    await restoreGroupCategory('Food & Dining');
+
+    expect(alertsShown().slice(before)).toEqual([NO_CATEGORY_CHANGE]);
+    expect(await unsent()).toEqual(waiting);
   });
 });
 

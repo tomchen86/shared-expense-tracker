@@ -397,6 +397,15 @@ test.each([
       ['IKEA 7-11', 'Shopping'],
     ],
   ],
+  [
+    // A check that took each alias's first occurrence, which does not count here, would
+    // answer Food & Dining and Transportation.
+    'the alias whose occurrence that counts comes first when the longest are of one length',
+    [
+      ['2026-7-11 Uber 7-11', 'Transportation'],
+      ['點點滴滴 Zara 滴滴', 'Shopping'],
+    ],
+  ],
 ] as [string, [string, string][]][])(
   '[CATEGORIES-62.3] matches %s',
   (_rule, expected) => {
@@ -498,7 +507,8 @@ test('[CATEGORIES-62.3] matches a 滴滴 or 亞馬遜 of its own in a title that
 });
 
 test('[CATEGORIES-62.3] matches no 滴滴 inside the Simplified 点点滴滴, and nothing in the Simplified 亚马逊, 亚马逊雨林 or 亚马逊河', () => {
-  // 滴滴 matches, so a list that matched nothing would fail here.
+  // 滴滴 matches, so a list that matched nothing would fail here. 点点滴滴纪念册 fails a
+  // check that skips 点点滴滴 only when it is the whole title.
   expect(
     answers([
       '滴滴',
@@ -506,6 +516,7 @@ test('[CATEGORIES-62.3] matches no 滴滴 inside the Simplified 点点滴滴, an
       '亚马逊',
       '亚马逊雨林',
       '亚马逊河',
+      '点点滴滴纪念册',
       '点点滴滴 滴滴',
     ]),
   ).toEqual([
@@ -514,6 +525,7 @@ test('[CATEGORIES-62.3] matches no 滴滴 inside the Simplified 点点滴滴, an
     ['亚马逊', undefined],
     ['亚马逊雨林', undefined],
     ['亚马逊河', undefined],
+    ['点点滴滴纪念册', undefined],
     ['点点滴滴 滴滴', 'Transportation'],
   ]);
 });

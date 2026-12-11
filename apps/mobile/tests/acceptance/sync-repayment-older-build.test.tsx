@@ -4,6 +4,7 @@ import { alertsShown } from './group-details-app';
 import { addGroupExpense } from './ledger-group-expense-app';
 import {
   SAVE_FAILED,
+  deleteRepayment,
   fillRepayment,
   isRepaymentFormOpen,
   pressInRepayment,
@@ -14,7 +15,9 @@ import {
 import {
   expectDeleted,
   groupMenuBadged,
+  noticeShown,
   showDeletedExpenses,
+  undoButton,
 } from './ledger-trash-app';
 import {
   goOffline,
@@ -378,6 +381,35 @@ test('[SYNC-440.1] removes a stored repayment whose record says the group delete
   expect(balanceLines('Brisbane')).toEqual(OWE);
   expect(await unsent()).toEqual([]);
   expect(apiEventIds(brisbane)).toEqual(events);
+});
+
+test('[LEDGER-413.1] [SYNC-440.1] takes the Undo notice of a repayment away at once when the sync that starts removes the repayment by its record’s tombstone', async () => {
+  const brisbane = await storedBesideRecord(null, async () => [
+    await repaid(otherStamp(LATER)),
+  ]);
+  const [row] = await appDatabase().all<Record<string, unknown>>(
+    'SELECT * FROM repayments WHERE id = ?',
+    [PAYBACK],
+  );
+  otherPhoneUploads(brisbane, erased(otherStamp(LATER, 1)));
+  await syncs();
+  await waitFor(async () => expect(await storedValues()).toEqual([]));
+  // The build from before kept the tombstone in the record and left the stored repayment,
+  // which this build shows until a sync starts.
+  const columns = Object.keys(row);
+  await appDatabase().run(
+    `INSERT INTO repayments (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`,
+    columns.map((column) => row[column] as string | number | null),
+  );
+  goOffline();
+  await deleteRepayment('Brisbane', ROW);
+  // Its 5 seconds have not passed.
+  expect(undoButton('repayment')).not.toBeNull();
+
+  await syncs();
+
+  await waitFor(async () => expect(await storedValues()).toEqual([]));
+  expect(noticeShown()).toBe(false);
 });
 
 /** When the phone last wrote the repayment (LEDGER-350.3): what Recently Edited sorts it by. */

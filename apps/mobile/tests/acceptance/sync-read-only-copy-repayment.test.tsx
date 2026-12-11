@@ -20,6 +20,7 @@ import {
   openBalances,
   showGroup,
 } from './group-balances-app';
+import { addExpense } from './ledger-expense-app';
 import {
   addGroupExpense,
   archiveGroup,
@@ -51,6 +52,8 @@ import {
   repaymentRowTitles,
 } from './ledger-repayment-app';
 import {
+  deleteByAction,
+  expectCards,
   expectDeleted,
   noticeShown,
   openDeletedExpenses,
@@ -511,4 +514,56 @@ test("[LEDGER-391.2] says so once when Undo is pressed again after the first pre
   expect(alertsShown().slice(shown)).toEqual([EDIT_READ_ONLY_COPY]);
   expect(noticeShown()).toBe(false);
   expect(repaymentRowTitles('Brisbane')).toEqual([]);
+});
+
+// An Undo notice outlives nothing that Delete Copy deletes (LEDGER-413.1)
+
+/** On Brisbane's open screen, a read-only copy's: Delete Copy, then Delete; waits until the screen has closed. */
+async function deleteTheCopy() {
+  await fireEvent.press(contentButton('Brisbane', 'Delete Copy'));
+  await settle();
+  await pressAlertButton('Delete');
+  await waitFor(() => expect(isOpen('Brisbane')).toBe(false));
+}
+
+test('[LEDGER-413.1] [GROUPS-180.1] takes the Undo notice of a repayment away at once when Delete Copy deletes the repayment with the copy', async () => {
+  await startSynced(GROUPS);
+  await taylorRepaysCaseyIn('Brisbane');
+  await deleteRepayment('Brisbane', ROW);
+  await copyIsOpen();
+  // The notice came up on a shared ledger, and its 5 seconds have not passed.
+  expect(undoButton('repayment')).not.toBeNull();
+
+  await deleteTheCopy();
+
+  expect(noticeShown()).toBe(false);
+});
+
+test('[LEDGER-413.1] [GROUPS-158.1] takes the Undo notice of an expense away at once when Delete Copy deletes the expense with the copy', async () => {
+  await startSynced(GROUPS);
+  await withLunch();
+  await tapTab('Expenses');
+  await deleteByAction('Lunch');
+  await copyIsOpen();
+  expect(undoButton('Lunch')).not.toBeNull();
+
+  await deleteTheCopy();
+
+  expect(noticeShown()).toBe(false);
+});
+
+test('[LEDGER-413.1] keeps the Undo notice of a personal expense when Delete Copy deletes a group, and its Undo still restores the expense', async () => {
+  await startSynced(GROUPS);
+  await copyIsOpen();
+  await tapTab('Expenses');
+  await addExpense();
+  await deleteByAction('Coffee run');
+  await tapTab('Groups');
+
+  await deleteTheCopy();
+
+  expect(undoButton('Coffee run')).not.toBeNull();
+  await pressUndo('Coffee run');
+  await tapTab('Expenses');
+  await expectCards(['Coffee run']);
 });

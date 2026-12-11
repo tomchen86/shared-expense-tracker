@@ -3712,7 +3712,7 @@ WHILE 一筆群組支出的付款或分攤記在既不是它的群組的成員�
 
 ### Requirement: LEDGER-411.1 有不是成員的 ID 時也不能改金額和分攤
 
-WHILE Edit Expense 開著，而打開它時修改的群組支出的付款人或分攤的人裡有既不是它的群組的成員、也不是前成員的成員 ID（LEDGER-410.1），the mobile app SHALL 和有前成員時一樣處理（LEDGER-60.6）：停用 LEDGER-60.6 列的每一個欄位和按鈕，在金額欄位下面顯示同一句話，按 Save 時付款、分攤和存著的分法都不變，共同帳本的支出寫出的事件不帶金額那一組（sync 的 SYNC-23.5）；標題、分類、日期和備註照常可以改。存著的付款裡金額是 0 的那一筆不讓那個 ID 成為付款人（LEDGER-55.5）。「Paid by, 」後面和付款人的金額欄位的名稱裡，他的名稱是那個 ID；「Split between, 」後面的人數算他，不是「Everyone」。他成為這個群組的成員之後打開的 Edit Expense 不再因為他停用這些欄位，也沒有這句話。停不停用和 LEDGER-60.6 一樣在打開表單時決定：表單開著時套用的事件把這樣的 ID 帶進這筆支出的付款或分攤，不停用這些欄位，也不顯示這句話，按 Save 時和沒有這個事件時一樣，使用者改了金額、付款人、分攤的人或分法時才存下表單上的值、事件才帶著表單的金額那一組，沒有改時存著的付款、分攤和分法仍是事件留下的（LEDGER-60.6、sync 的 SYNC-23.5）；打開時停用的表單，他在表單開著時成為成員也仍停用，仍有這句話，按 Save 時付款、分攤和存著的分法仍不變，事件不帶金額那一組。兩種情形在表單重新讀本機資料之後都一樣。
+WHILE Edit Expense 開著，而打開它時修改的群組支出的付款人或分攤的人裡有既不是它的群組的成員、也不是前成員的成員 ID（LEDGER-410.1），the mobile app SHALL 和有前成員時一樣處理（LEDGER-60.6）：停用 LEDGER-60.6 列的每一個欄位和按鈕，在金額欄位下面顯示同一句話，按 Save 時付款、分攤和存著的分法都不變，共同帳本的支出寫出的事件不帶金額那一組（sync 的 SYNC-23.5）；標題、分類、日期和備註照常可以改。存著的付款裡金額是 0 的那一筆不讓那個 ID 成為付款人（LEDGER-55.5）。「Paid by, 」後面和付款人的金額欄位的名稱裡，他的名稱是那個 ID；「Split between, 」後面的人數算他，不是「Everyone」。他成為這個群組的成員之後打開的 Edit Expense 不再因為他停用這些欄位，也沒有這句話。停不停用和 LEDGER-60.6 一樣在打開表單時決定，表單開著時不變，表單重新讀本機資料之後也一樣。表單開著時，套用的事件把這樣的 ID 帶進這筆支出的付款或分攤：表單不停用這些欄位，也不顯示這句話；按 Save 時和沒有這個事件時一樣（LEDGER-60.6、sync 的 SYNC-23.5）：使用者改了金額、付款人、分攤的人或分法，讓表單的金額那一組和打開表單時存著的不同時，存下表單上的付款、分攤和分法，共同帳本的事件帶著表單的金額那一組，根據的版本是打開表單時的版本；沒有改時不寫金額那一組，存著的付款、分攤和分法仍是事件留下的。打開時停用的表單，他在表單開著時成為成員：表單仍停用，仍有這句話；按 Save 時付款、分攤和存著的分法仍不變，事件不帶金額那一組。
 
 #### Scenario: 付款的人不是成員
 
@@ -3787,6 +3787,35 @@ WHILE New Expense 或 Edit Expense 開著並選了群組，the mobile app SHALL 
 
 - **WHEN** New Expense 選了 Brisbane；套用把 Blake 移出群組的事件；在 Select Group 選 Tokyo，再選 Brisbane
 - **THEN** Who Paid? 只有「Taylor (You)」和「Casey」，是「Split between, Everyone」，分攤的人是 Taylor 和 Casey
+
+#### Scenario: 選群組之前移出，選群組時的讀取被表單回到畫面時的讀取趕過
+
+- **WHEN** 在 Android 上，New Expense 打開 Select Group 之後，套用把 Blake 移出 Brisbane 的事件；選 Brisbane：表單選群組時讀一次本機資料，Select Group 關閉、表單回到畫面時又讀一次，第一次讀完時第二次還沒讀完
+- **THEN** 是「Split between, Everyone」；Who Paid? 和 Split Between 都只有「Taylor (You)」和「Casey」，Blake 從頭到尾都不在這個表單上；按 Add 之後存下的分攤依序是 Taylor 的 5000 和 Casey 的 5000
+
+### Requirement: LEDGER-413.1 Undo 提示要還原的那一筆不在了時收起
+
+WHEN Undo 提示（LEDGER-73.3、LEDGER-378.1）還在，而它要還原的支出或還款不再存在這支手機上，或不再在垃圾桶裡，不論是 Undo 以外的什麼讓它這樣，the mobile app SHALL 立刻收起這個提示，不等到 Undo 時間（LEDGER-74.2）過去，和套用的事件把它還原或永久刪除時一樣（sync 的 SYNC-44.1、SYNC-389.3）；提示要還原的是別筆時，提示不受影響。例如在「Delete This Copy?」按「Delete」，刪掉的唯讀副本的支出和還款都從本機資料刪掉（groups 的 GROUPS-158.1、GROUPS-180.1），提示要還原的是其中一筆時；或同步開始時，存著的還款的紀錄是刪除紀錄，存著的這一筆因此從本機資料刪掉（sync 的 SYNC-440.1），提示要還原的是這一筆時。
+
+#### Scenario: 刪掉唯讀副本時它的還款的提示還在
+
+- **WHEN** 這支手機在共同帳本 Brisbane 記下 Taylor 還 Casey 20.00 USD 之後刪除它；提示還在時，這支手機被移出 Brisbane，Brisbane 成為唯讀副本；在 Brisbane 的畫面按「Delete Copy」，再按「Delete」
+- **THEN** 按了「Delete」之後提示立刻收起，不到 5 秒
+
+#### Scenario: 刪掉唯讀副本時它的支出的提示還在
+
+- **WHEN** 別支手機在 Brisbane 新增的 Lunch，這支手機把它移到垃圾桶；提示還在時 Brisbane 成為唯讀副本；在 Brisbane 的畫面按「Delete Copy」，再按「Delete」
+- **THEN** 按了「Delete」之後提示立刻收起，不到 5 秒
+
+#### Scenario: 刪掉的唯讀副本不是提示的那一筆的群組
+
+- **WHEN** Brisbane 是唯讀副本；把個人支出 Coffee run 移到垃圾桶，提示還在時，在 Brisbane 的畫面按「Delete Copy」，再按「Delete」
+- **THEN** 提示仍在，按「Undo」之後 Coffee run 回到支出清單
+
+#### Scenario: 同步開始時存著的還款照刪除紀錄刪掉
+
+- **WHEN** 共同帳本 Brisbane 存著一筆還款，本機資料裡它的紀錄卻是刪除紀錄，像這個 build 之前的 app 留下的（SYNC-440.1）；這支手機刪除這筆還款，提示還在時開始同步 Brisbane
+- **THEN** 存著的這筆還款從本機資料刪掉，提示立刻收起，不到 5 秒
 
 ### Requirement: LEDGER-61.1 修改封存群組的支出時擋下
 
