@@ -175,11 +175,17 @@ type SharedCategory = SharedGroup &
 /**
  * The shared ledger the category is in, with what a deletion keeps of the category. Throws
  * ReadOnlyCopyError when its group is a read-only copy at that moment (SYNC-460.1).
+ *
+ * `spaceId` is the space the screen changes the category in. Its group is checked first, so
+ * that a change refused because the group became a read-only copy says so even when the sync
+ * that made it one also deleted the category, whose row then no longer names the group.
  */
 async function sharedGroupForCategory(
   transaction: SqlExecutor,
   id: string,
+  spaceId: string | undefined,
 ): Promise<SharedCategory | undefined> {
+  if (spaceId !== undefined) await sharedGroupToChange(transaction, spaceId);
   const [group] = await transaction.all<
     SharedCategory & { readOnly: string | null }
   >(
@@ -191,13 +197,18 @@ async function sharedGroupForCategory(
   return group;
 }
 
+/**
+ * Archives or restores a category. `spaceId`, the space the screen shows it in, is checked for a
+ * read-only copy first (SYNC-460.1), as in each change of a category below.
+ */
 export function setCategoryArchived(
   database: Database,
   id: string,
   archived: boolean,
+  spaceId?: string,
 ): Promise<void> {
   return database.transaction(async (transaction) => {
-    const group = await sharedGroupForCategory(transaction, id);
+    const group = await sharedGroupForCategory(transaction, id, spaceId);
     await writeCategoryArchived(transaction, id, archived, group);
   });
 }
@@ -221,9 +232,10 @@ async function writeCategoryArchived(
 export async function deleteCategory(
   database: Database,
   id: string,
+  spaceId?: string,
 ): Promise<void> {
   await database.transaction(async (transaction) => {
-    const group = await sharedGroupForCategory(transaction, id);
+    const group = await sharedGroupForCategory(transaction, id, spaceId);
     // The expense foreign key also prevents deleting a category that became used
     // after the confirmation opened.
     const result = await transaction.run(
@@ -247,8 +259,10 @@ export async function moveAndArchiveCategory(
   database: Database,
   sourceId: string,
   targetId: string,
+  spaceId?: string,
 ): Promise<void> {
   await database.transaction(async (transaction) => {
+    if (spaceId !== undefined) await sharedGroupToChange(transaction, spaceId);
     const [source] = await transaction.all<CategoryRow>(
       'SELECT * FROM categories WHERE id = ?',
       [sourceId],
@@ -274,11 +288,11 @@ export async function moveAndArchiveCategory(
 
 export async function updateCategory(
   database: Database,
-  input: { id: string; name: string; color: string },
+  input: { id: string; name: string; color: string; spaceId?: string },
 ): Promise<void> {
   await database.transaction(async (transaction) => {
-    const { id, name, color } = input;
-    const group = await sharedGroupForCategory(transaction, id);
+    const { id, name, color, spaceId } = input;
+    const group = await sharedGroupForCategory(transaction, id, spaceId);
     const result = await transaction.run(
       'UPDATE categories SET name = ?, color = ? WHERE id = ? AND isUncategorized = 0',
       [name, color, id],

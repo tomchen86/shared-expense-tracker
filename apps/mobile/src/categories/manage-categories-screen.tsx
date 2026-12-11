@@ -171,6 +171,7 @@ export function ManageCategoriesScreen({
         id: editingId,
         name: input.name,
         color: input.color,
+        spaceId: formState.category.spaceId,
       });
       setCategories((current) =>
         current.map((category) =>
@@ -223,7 +224,8 @@ export function ManageCategoriesScreen({
 
   function archive(category: Category, archived: boolean) {
     void update(
-      () => setCategoryArchived(database, category.id, archived),
+      () =>
+        setCategoryArchived(database, category.id, archived, category.spaceId),
       () => showArchived(category.id, archived),
     );
   }
@@ -246,7 +248,7 @@ export function ManageCategoriesScreen({
               style: 'destructive',
               onPress: () =>
                 void update(
-                  () => deleteCategory(database, category.id),
+                  () => deleteCategory(database, category.id, category.spaceId),
                   () =>
                     setCategories((current) =>
                       current.filter((item) => item.id !== category.id),
@@ -278,9 +280,9 @@ export function ManageCategoriesScreen({
 
   function move(target: Category) {
     if (!movingCategory) return;
-    const sourceId = movingCategory.id;
+    const { id: sourceId, spaceId: movedSpaceId } = movingCategory;
     void update(
-      () => moveAndArchiveCategory(database, sourceId, target.id),
+      () => moveAndArchiveCategory(database, sourceId, target.id, movedSpaceId),
       () => {
         showArchived(sourceId, true);
         setExpenseCounts((current) => {
