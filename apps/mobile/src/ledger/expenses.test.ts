@@ -74,7 +74,6 @@ test.each([
   'duplicate member',
   'foreign payer',
   'foreign sharer',
-  'removed sharer',
   'missing group',
   'zero amount',
   'fractional minor units',
@@ -87,8 +86,6 @@ test.each([
     split.payerId = identity.personalParticipantId;
   if (invalid === 'foreign sharer')
     split.participants.push(identity.personalParticipantId);
-  if (invalid === 'removed sharer')
-    await removeGroupMember(database, split.groupId, split.participants[0]);
   if (invalid === 'missing group') split.groupId = 'missing';
   if (invalid === 'zero amount') input.amountMinor = 0;
   if (invalid === 'fractional minor units') input.amountMinor = 1.5;
@@ -183,14 +180,43 @@ test('rejects editing an expense that no longer exists without leaving new alloc
   expect(await database.all('SELECT * FROM expense_shares')).toEqual([]);
 });
 
-test('keeps original allocations and amount when a former member locks financial edits', async () => {
+test('keeps the stored amount and allocations when the form says its money is locked', async () => {
   const before = await save();
   await removeGroupMember(database, split.groupId, split.participants[0]);
   input.amountMinor = 9000;
   input.title = 'Supper';
-  split.participants = [split.payerId];
-  await save(before);
+  await saveExpense(database, identity, input, before, {
+    groupId: split.groupId,
+    locked: true,
+  });
   expect(await stored()).toEqual({ ...before, title: 'Supper' });
+});
+
+test('saves the money of a form that is not locked, with a sharer removed from the group since', async () => {
+  const before = await save();
+  await removeGroupMember(database, split.groupId, split.participants[0]);
+  input.amountMinor = 9000;
+  await save(before);
+  const after = await stored();
+  expect(after.amountMinor).toBe(9000);
+  expect(after.payments).toEqual([
+    { participant: split.payerId, amountMinor: 9000 },
+  ]);
+  expect(after.shares).toEqual(
+    split.participants.map((participant) => ({
+      participant,
+      amountMinor: 3000,
+    })),
+  );
+});
+
+test('stores a new expense that a member removed from the group pays and shares', async () => {
+  await removeGroupMember(database, split.groupId, split.payerId);
+  const { payments, shares } = await save();
+  expect(payments).toEqual([
+    { participant: split.payerId, amountMinor: 10001 },
+  ]);
+  expect(shares.map((share) => share.participant)).toEqual(split.participants);
 });
 
 test('rejects moving an existing group expense to a different group or to personal space', async () => {

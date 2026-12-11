@@ -35,6 +35,8 @@ import {
   archiveGroup,
   choosePayer,
   choosePayers,
+  closeCategorySheet,
+  openCategorySheet,
   pressSharers,
   fillPaid,
   paidFields,
@@ -630,7 +632,7 @@ test('[LEDGER-56.8] [SYNC-23.5] writes the payments without a stored one of 0 on
   expect(await expenseTitled('Supper')).toMatchObject(stored(yours));
 });
 
-test('[LEDGER-60.5] [LEDGER-55.5] [LEDGER-56.8] leaves the amount and the split open, and saves a changed amount, when the only former member in the expense has a stored payment of 0', async () => {
+test('[LEDGER-60.6] [LEDGER-55.5] [LEDGER-56.8] leaves the amount and the split open, and saves a changed amount, when the only former member in the expense has a stored payment of 0', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');
@@ -687,7 +689,7 @@ test('[SYNC-23.5] writes only the title of an expense with a former member, whos
   await removeFromGroup('Brisbane', 'Blake');
   const theirs = await moneyOf(9000);
   await openEditExpense(dinner.id);
-  // Blake shares Dinner and has left the group, so the form locks its amount (LEDGER-60.5).
+  // Blake shares Dinner and has left the group, so the form locks its amount (LEDGER-60.6).
   expect(isRowDisabled('Paid by')).toBe(true);
   await receive(
     brisbane,
@@ -716,6 +718,52 @@ test('[SYNC-23.5] writes only the title of an expense with a former member, whos
     },
   ]);
   expect(await expenseTitled('Supper')).toMatchObject(stored(theirs));
+});
+
+test('[LEDGER-60.6] [SYNC-23.5] saves the amount typed on an Edit Expense that opened unlocked, though another phone brought a former member into the split while the form was open', async () => {
+  await startShared({ Brisbane: ['Casey', 'Blake', 'Dana'] });
+  const brisbane = await groupId('Brisbane');
+  await addDinner();
+  const dinner = await expenseTitled('Dinner');
+  // Dana leaves the group with no part in Dinner.
+  await removeFromGroup('Brisbane', 'Dana');
+  const ids = await members('Brisbane');
+  await openEditExpense(dinner.id);
+  expect(isRowDisabled('Paid by')).toBe(false);
+  await fillForm({ amount: '90' });
+  await receive(
+    brisbane,
+    await theirChange(dinner.id, {
+      money: {
+        ...(await moneyOf(10001)),
+        shares: [
+          { participant: ids.Taylor, amountMinor: 5001 },
+          { participant: ids.Dana, amountMinor: 5000 },
+        ],
+      },
+    }),
+  );
+  // The form reads again: what it reads now does not lock it.
+  await openCategorySheet();
+  await closeCategorySheet();
+  expect(isRowDisabled('Paid by')).toBe(false);
+  expect(within(formScreen()).queryByText(FORMER_MEMBER_LOCK)).toBeNull();
+
+  const events = await eventsOf(async () => {
+    await press('Save');
+    await expectFormClosed();
+  });
+
+  // The form opened with Blake, Taylor and Casey in the split, so it saves them.
+  const yours = await moneyOf(9000);
+  expect(events).toEqual([
+    expect.objectContaining({
+      type: 'expense',
+      id: dinner.id,
+      units: { money: { value: yours, base: stamped(0) } },
+    }),
+  ]);
+  expect(await expenseTitled('Dinner')).toMatchObject(stored(yours));
 });
 
 // This phone's own change of an amount

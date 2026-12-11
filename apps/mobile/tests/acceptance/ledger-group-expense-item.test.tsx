@@ -1591,7 +1591,7 @@ test('[LEDGER-59.5] locks Remove item, the fields and For of an item, Add Item, 
 
 // Former members
 
-test('[LEDGER-60.5] locks the items, Add Item, the Left over row and Between, with what is stored, when someone in the split was removed, and keeps the shares and the way', async () => {
+test('[LEDGER-60.6] locks the items, Add Item, the Left over row and Between, with what is stored, when someone in the split was removed, and keeps the shares and the way', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addItemDinner({
