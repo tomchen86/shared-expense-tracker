@@ -172,6 +172,19 @@ export function listFormerMembers(
   );
 }
 
+/** A member or a former member of a group, as `listEveryMember` reads them. */
+export type ListedMember = GroupMember & { groupId: string; removed: number };
+
+/**
+ * Every group's members and former members: each group's members in the order of Members
+ * (GROUPS-24.5), then its former members in the order they were removed (GROUPS-71.3).
+ */
+export function listEveryMember(database: SqlExecutor) {
+  return database.all<ListedMember>(
+    `SELECT id, userId, name, groupId, removed FROM group_members ORDER BY position`,
+  );
+}
+
 export const memberNameKey = (name: string) => name.trim().toLowerCase();
 
 export class MemberNameExistsError extends Error {}

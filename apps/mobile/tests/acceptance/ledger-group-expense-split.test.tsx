@@ -802,7 +802,7 @@ test("[LEDGER-286.3] writes the shares and what comes of them in the form's curr
   ]);
 });
 
-test('[LEDGER-286.3] [LEDGER-60.5] shows RESULT for an expense with someone removed from the group, by their stored name, with Split disabled', async () => {
+test('[LEDGER-286.3] [LEDGER-60.6] shows RESULT for an expense with someone removed from the group, by their stored name, with Split disabled', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -1160,7 +1160,7 @@ test('[LEDGER-59.5] locks Split and the percentage fields while the expense is s
 
 // Former members
 
-test('[LEDGER-60.5] locks Split and the percentage fields, with their stored percentages, when someone in the split was removed, and keeps the shares and the way', async () => {
+test('[LEDGER-60.6] locks Split and the percentage fields, with their stored percentages, when someone in the split was removed, and keeps the shares and the way', async () => {
   await startWithGroups(BRISBANE);
   const ids = await memberIds(file, 'Brisbane');
   const dinner = await addPercentDinner();

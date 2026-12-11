@@ -2327,7 +2327,7 @@ test('[LEDGER-59.5] locks the switch, the rows under it and the payer fields whi
 
 // Former members
 
-test('[LEDGER-60.5] locks the amount, the payer and the split when someone in the split was removed', async () => {
+test('[LEDGER-60.6] locks the amount, the payer and the split when someone in the split was removed', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinner();
   await removeFromGroup('Brisbane', 'Blake');
@@ -2343,7 +2343,7 @@ test('[LEDGER-60.5] locks the amount, the payer and the split when someone in th
   expect(titleField()).not.toBeDisabled();
 });
 
-test('[LEDGER-60.5] saves the other changes and keeps the payments and shares as they were', async () => {
+test('[LEDGER-60.6] saves the other changes and keeps the payments and shares as they were', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinner();
   await removeFromGroup('Brisbane', 'Blake');
@@ -2360,7 +2360,7 @@ test('[LEDGER-60.5] saves the other changes and keeps the payments and shares as
   expect(saved.shares).toEqual(dinner.shares);
 });
 
-test('[LEDGER-60.5] locks the amount, the payer and the split when the payer was removed, and still saves the other changes', async () => {
+test('[LEDGER-60.6] locks the amount, the payer and the split when the payer was removed, and still saves the other changes', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinner();
   await removeFromGroup('Brisbane', 'Casey');
@@ -2382,7 +2382,7 @@ test('[LEDGER-60.5] locks the amount, the payer and the split when the payer was
   expect(saved.shares).toEqual(dinner.shares);
 });
 
-test('[LEDGER-60.5] unlocks them once the former member is added back', async () => {
+test('[LEDGER-60.6] unlocks them once the former member is added back', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinner();
   await removeFromGroup('Brisbane', 'Blake');
@@ -2397,7 +2397,7 @@ test('[LEDGER-60.5] unlocks them once the former member is added back', async ()
   expect(within(formScreen()).queryByText(FORMER_MEMBER_LOCK)).toBeNull();
 });
 
-test('[LEDGER-60.5] locks the payer fields too, naming a removed payer by their stored name, and keeps the payments', async () => {
+test('[LEDGER-60.6] locks the payer fields too, naming a removed payer by their stored name, and keeps the payments', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addDinnerPaidBy([YOU, '40.01'], ['Casey', '60']);
   await removeFromGroup('Brisbane', 'Casey');

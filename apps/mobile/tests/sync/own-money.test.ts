@@ -170,10 +170,11 @@ test('Keep Current forgets the own change, so the next unseen change is not mark
   expect(await eventUnits()).toHaveLength(1);
 });
 
-test('a form saves its title and leaves the money of an expense that a former member shares, whatever its amount field says', async () => {
-  const opened = (await readExpenseToEdit(database, dinnerId))!;
+test('a form whose money is locked saves its title and leaves the money another phone changed, whatever its amount field says', async () => {
   const [, , blake] = (await listGroups(database))[0].members;
   await removeGroupMember(database, split.groupId, blake.id);
+  // The form opens locked: Blake, who shares Dinner, is a former member.
+  const opened = (await readExpenseToEdit(database, dinnerId))!;
   await receiveMoney(money(9000), opened.units!.money!.stamp);
 
   await saveExpense(
@@ -181,7 +182,7 @@ test('a form saves its title and leaves the money of an expense that a former me
     identity,
     { ...input, title: 'Supper', amountMinor: 7000 },
     opened.expense,
-    split,
+    { groupId: split.groupId, locked: true },
     opened.units,
   );
 
@@ -189,9 +190,9 @@ test('a form saves its title and leaves the money of an expense that a former me
   expect((await eventUnits()).at(-1)).toEqual(['title']);
 });
 
-test('a form that changed the money is refused when its payer has left the group since it opened, and saves once it leaves the money alone', async () => {
+test('a form that opened unlocked leaves the money alone when it changed only the title, and saves the money it changed with a payer who has left the group since', async () => {
   const opened = (await readExpenseToEdit(database, dinnerId))!;
-  const [blake, taylor] = split.participants;
+  const [blake, taylor, casey] = split.participants;
   // While the form is open, another phone takes Casey out of the money, and Casey leaves.
   await receiveMoney(
     {
@@ -212,13 +213,23 @@ test('a form that changed the money is refused when its payer has left the group
       opened.units,
     );
 
-  await expect(save({ amountMinor: 7000 })).rejects.toThrow('Member not found');
-  expect(await stored()).toEqual(current);
-
   await save({ title: 'Supper' });
   expect(await stored()).toEqual({ ...current, title: 'Supper' });
   expect(current.amountMinor).toBe(9000);
   expect((await eventUnits()).at(-1)).toEqual(['title']);
+
+  // The form still holds Casey as the payer and a sharer, and its money is what it saves.
+  await save({ amountMinor: 7000 });
+  expect(await stored()).toMatchObject({
+    amountMinor: 7000,
+    payments: [{ participant: casey, amountMinor: 7000 }],
+    shares: [
+      { participant: blake, amountMinor: 2334 },
+      { participant: taylor, amountMinor: 2333 },
+      { participant: casey, amountMinor: 2333 },
+    ],
+  });
+  expect((await eventUnits()).at(-1)).toEqual(['money']);
 });
 
 test('a form saves a changed amount in the currency it opened with, and leaves a currency another phone set when it changes only the title', async () => {

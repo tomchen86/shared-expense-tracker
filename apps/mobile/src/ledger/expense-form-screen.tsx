@@ -380,7 +380,7 @@ function SplitSection({
               onSelect={(id) => {
                 // A first group adds Paid by, Split between and Split below it.
                 const adds = !form.groupId;
-                chooseGroup(id);
+                void chooseGroup(id);
                 if (adds)
                   reveal.reveal({
                     row: groupRow,
