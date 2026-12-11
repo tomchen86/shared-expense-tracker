@@ -2,1455 +2,1455 @@
 
 ## Purpose
 
-記帳：金額規則（每個幣別的小數位數、金額文字怎麼解析和轉回文字、金額上限、平均分攤、照百分比分攤、照比例分攤和支出日期），以及手機 app 上新增和修改支出的支出表單、和群組分攤、存著的支出、Expenses 分頁的支出清單和支出的明細。金額規則放在 `packages/domain`，每個客戶端都照同一套套用（ADR-0002、ADR-0004）；手機 app 把支出存在本機資料裡（ADR-0006）。支出表單是新增支出的 New Expense 和修改支出的 Edit Expense。個人支出是屬於本機身分的個人空間、付款和分攤都是個人 participant 的支出（SHELL-2.1）。群組支出是屬於一個群組的空間的支出，付款和分攤都記在這個群組的成員的成員 ID 下；成員、你的成員、前成員和成員現在的名稱見 groups。你的 participant 是個人 participant，以及每個群組裡你的成員；一筆支出裡你付的，是它的付款裡你的 participant 的金額總和，你的份額是它的分攤裡你的 participant 的金額總和。和你有關的群組支出，是付款或分攤裡有你的 participant 的群組支出，分攤的金額是 0 也算。表單的空間在「Split with others」開著並選了群組時是那個群組，其他時候是個人空間；分攤的欄位是「Split with others」、群組、付款人、每位付款人付的金額（LEDGER-250.1）、分攤的人、分法、每位分攤的人的百分比（LEDGER-283.2），分法是 By amount 時每位分攤的人的分攤的金額（LEDGER-291.1），分法是 By item 時的品項和每個品項給誰（LEDGER-300.1、LEDGER-301.1），以及這兩種分法下 Left over 的分法（LEDGER-293.2）、誰分 Left over（LEDGER-294.1）和每位分攤的人的 Left over 的百分比（LEDGER-295.1）；分法是分攤的人怎麼分這筆金額，是 Equally、By percentage、By amount 或 By item（LEDGER-282.3）；分攤的金額是 By amount 時一位分攤的人自己先負擔的金額；品項是 By item 時的一列，有名稱、金額和它給的人，由它給的人平分，品項的編號（「Item 1」）是它在清單裡是第幾個，只是顯示，不存；指定的金額是 By amount 時每位的分攤的金額、By item 時每個品項的金額，Left over 是表單的金額減掉指定的金額之後剩下的金額，一筆群組支出存著的分法見 LEDGER-287.4，這份規格說的分法都是這一個；共同帳本的事件在金額那一組裡帶著的分法（sync 的 SYNC-381.1），這裡都寫成「金額那一組帶著的分法」：手機 app 把共同帳本支出的分法寫成它（SYNC-435.1），那筆支出在每支手機上的分法就是它的金額那一組給的（SYNC-391.2、LEDGER-288.3）；表單的清單是分類清單、Select Group、Who Paid?、Split Between、選分法的 Split 清單、選 Left over 的分法的 Left Over 清單、選誰分 Left over 的 Shared Between 和選一個品項給誰的 Who Shares It?：iOS 上是系統選單（LEDGER-100.3、LEDGER-297.1、LEDGER-304.1），Android 上是 sheet（LEDGER-101.3、LEDGER-298.1、LEDGER-305.1）；關閉清單是離開清單回到表單，那一下不選也不拿掉任何一項，iOS 上是按 sheet 裡選單外面的地方，Android 上是按 Cancel 或 Done，或按返回鍵。分攤的順序是分攤的人被選的先後（LEDGER-49.2），剛選了群組時是 Members 的順序（LEDGER-50.5），存下之後是存著的順序（LEDGER-58.1）。手機地區的幣別是手機第一個偏好的語言和地區所用的幣別。表單的幣別在 New Expense 是新支出的幣別（LEDGER-15.1），在 Edit Expense 是打開表單時這筆支出的幣別（LEDGER-16.1）；金額欄位的文字經 LEDGER-19.1 轉換後，依 LEDGER-2.1 到 LEDGER-4.1 能換成表單幣別的最小單位，就是合法的金額。表單有變更，是指金額、標題、分類、日期、備註或分攤的欄位（LEDGER-59.5）有任何一欄和打開表單時不同；比較金額、標題和備註時不管頭尾空白。裝置所在的時區是 JavaScript 執行環境回報的時區，今天是裝置所在時區的今天（LEDGER-8.1）。支出清單是 Expenses 分頁的根畫面，上方是期間列（LEDGER-108.2）和清單上方的總額（LEDGER-35.6），下面是期間裡的支出的卡片；明細是點卡片後推入、顯示一筆支出的畫面。期間是支出清單或群組的畫面現在顯示的那一段日期：某個月、某一年、最近三個月、自訂範圍或全部期間（LEDGER-107.2），兩個畫面各有自己的期間；這個月是今天所在的月份，上個月是它的前一個月，今年是今天所在的年份；期間的名稱是期間列上顯示的名稱（LEDGER-108.2）。一個畫面可列的支出，是不看期間時它會列出的支出：支出清單是不在垃圾桶裡的個人支出和不在垃圾桶裡、和你有關的群組支出，群組的畫面是這個群組不在垃圾桶裡的支出。清單上方的總額是期間列下面的那一行，支出清單的見 LEDGER-35.6，群組的畫面的見 GROUPS-68.9。Filters 是從支出清單或群組的畫面打開、設定那個畫面顯示哪些支出的畫面（LEDGER-109.2）。篩選是支出清單或群組的畫面上，期間和搜尋以外用來縮小卡片的條件：Category、Ledger（支出清單）或 Paid by（群組的畫面）、支出清單的 Paid by Me、Amount 和 Currency（LEDGER-129.1），兩個畫面各有自己的篩選；一個條件有選擇、開關開著或有數字時是開著的，有篩選是指至少一個條件開著，一筆支出通過篩選是指它符合每一個開著的條件；期間和排序都不算篩選。帳本是個人空間或一個群組。膠囊列是有篩選時卡片上方的那一列條件（LEDGER-133.2）。存起來的篩選是使用者取了名稱存下來的一組條件（LEDGER-143.3），支出清單和每個群組的畫面各有自己的。手機的語言不影響 app 顯示的金額和日期：手機地區的貨幣格式，是英文加手機的地區用來顯示一個幣別的金額的格式，手機回報不出地區或平台沒有這個地區的英文格式時只用英文；手機的地區是手機設定的地區，不是語言標籤裡的地區；手機地區的日期格式見 LEDGER-30.2。刪除支出是把它移到垃圾桶：本機資料把它標成在垃圾桶裡，它的其他資料都不變，所以垃圾桶裡的支出仍是存著的支出，仍算使用它的分類（CATEGORIES-34.1、35.1、40.1）；還原是拿掉這個標記，永久刪除是把這筆支出和它的付款、分攤從本機資料刪掉，只有個人支出能永久刪除（LEDGER-80.2、LEDGER-81.3）。Undo 提示是支出移到垃圾桶之後，顯示在畫面底部、可以按 Undo 的提示；Undo 時間是 5 秒，螢幕閱讀器開著時是 15 秒，螢幕閱讀器是 iOS 的 VoiceOver 或 Android 的 TalkBack。Trash 是 Settings 分頁上列出垃圾桶裡的個人支出的畫面；Deleted Expenses 是從一個群組的畫面推入、列出這個群組在垃圾桶裡的支出的畫面（groups 的 GROUPS-174.2）；唯讀明細是在 Trash 或 Deleted Expenses 點卡片後推入、顯示垃圾桶裡一筆支出的畫面。需要確認的支出，和它現在的那一組、你的那一組，都和 sync 的定義一樣（SYNC-129.1 到 SYNC-133.1）；標記是需要確認的支出的卡片上多的那一行（LEDGER-151.1）和明細最上面的區塊（LEDGER-152.4）。
+Bookkeeping: the amount rules (each currency's decimal places, how amount text is parsed and turned back into text, the amount limit, splitting evenly, splitting by percentage, splitting in proportion, and expense dates), and, in the mobile app, the expense form that adds and edits expenses, splitting with a group, stored expenses, the expense list on the Expenses tab, and an expense's details screen. The amount rules live in `packages/domain`, and every client applies the same ones (ADR-0002, ADR-0004); the mobile app stores expenses in the local data (ADR-0006). The expense forms are New Expense, which adds an expense, and Edit Expense, which edits one. A personal expense is an expense that belongs to the local identity's personal space and whose payments and shares are all the personal participant's (SHELL-2.1). A group expense is an expense that belongs to a group's space, with its payments and shares all recorded under the member IDs of this group's members; for members, your member, former members and a member's current name, see groups. Your participants are the personal participant and your member in each group; what you paid in an expense is the sum of the amounts of your participants in its payments, and your share is the sum of the amounts of your participants in its shares. A group expense that involves you is a group expense with one of your participants in its payments or shares, even when that share is 0. The form's space is the group while "Split with others" is on and a group is selected, and the personal space at other times; the split fields are "Split with others", the group, the payers, the amount each payer paid (LEDGER-250.1), the people sharing, the split, each person sharing's percentage (LEDGER-283.2), each person sharing's share amount when the split is By amount (LEDGER-291.1), the items and whom each item is for when the split is By item (LEDGER-300.1, LEDGER-301.1), and, under these two splits, the Left over split (LEDGER-293.2), who shares the Left over (LEDGER-294.1) and each person sharing's Left over percentage (LEDGER-295.1); the split is how the people sharing split this amount, and is Equally, By percentage, By amount or By item (LEDGER-282.3); a share amount is the amount a person sharing bears first under By amount; an item is a row under By item, with a name, an amount and the people it is for, who split it equally, and an item's number ("Item 1") is its place in the list, only shown, not stored; the assigned amounts are each person's share amount under By amount and each item's amount under By item, and the Left over is the amount left after the assigned amounts are subtracted from the form's amount; for the split a group expense stores, see LEDGER-287.4, and every split this spec speaks of is that one; the split a shared ledger's event carries in its money unit (sync's SYNC-381.1) is written here as "the split the money unit carries": the mobile app writes a shared ledger expense's split as it (SYNC-435.1), and that expense's split on every phone is the one its money unit gives (SYNC-391.2, LEDGER-288.3); the form's lists are the category list, Select Group, Who Paid?, Split Between, the Split list that chooses the split, the Left Over list that chooses the Left over split, Shared Between, which chooses who shares the Left over, and Who Shares It?, which chooses whom an item is for: on iOS they are system menus (LEDGER-100.3, LEDGER-297.1, LEDGER-304.1), on Android sheets (LEDGER-101.3, LEDGER-298.1, LEDGER-305.1); closing a list is leaving the list and going back to the form, which neither selects nor removes any option, by tapping outside the menu in the sheet on iOS, and on Android by tapping Cancel or Done, or pressing the back button. The order of the people sharing is the order in which they were selected (LEDGER-49.2), Members' order right after a group is selected (LEDGER-50.5), and the stored order once saved (LEDGER-58.1). The phone region's currency is the currency used by the phone's first preferred language and region. The form's currency is, on New Expense, the new expense's currency (LEDGER-15.1), and on Edit Expense, this expense's currency when the form was opened (LEDGER-16.1); the text in the amount field is a valid amount when, after LEDGER-19.1's conversion, it can be turned into minor units of the form's currency by LEDGER-2.1 to LEDGER-4.1. The form has changes when any of the amount, title, category, date, note or split fields (LEDGER-59.5) differs from when the form was opened; the amount, title and note are compared ignoring leading and trailing spaces. The device's time zone is the time zone the JavaScript runtime reports, and today is today in the device's time zone (LEDGER-8.1). The expense list is the Expenses tab's root screen, with the period row (LEDGER-108.2) and the total above the list (LEDGER-35.6) at the top, and below them the cards of the expenses in the period; the details screen is the screen pushed when a card is tapped, which shows one expense. The period is the dates the expense list or a group's screen shows now: a month, a year, the last three months, a custom range or the whole period (LEDGER-107.2), and each of the two screens has its own period; this month is the month today is in, last month is the month before it, and this year is the year today is in; the period name is the name shown on the period row (LEDGER-108.2). The expenses a screen can list are the expenses it would list regardless of the period: on the expense list, the personal expenses not in the trash and the group expenses not in the trash that involve you; on a group's screen, this group's expenses not in the trash. The total above the list is the line below the period row: for the expense list's, see LEDGER-35.6, and for a group's screen's, GROUPS-68.9. Filters is the screen opened from the expense list or a group's screen that sets which expenses that screen shows (LEDGER-109.2). A filter is the conditions, other than the period and search, that narrow the cards on the expense list or a group's screen: Category, Ledger (the expense list) or Paid by (a group's screen), the expense list's Paid by Me, Amount and Currency (LEDGER-129.1), and each of the two screens has its own filter; a condition is on when it has a selection, its switch is on or it has a number, having a filter means at least one condition is on, and an expense passes the filter when it matches every condition that is on; neither the period nor the sort order counts as a filter. A ledger is the personal space or a group. The capsule row is the row of conditions above the cards when there is a filter (LEDGER-133.2). A saved filter is a set of conditions the user named and saved (LEDGER-143.3), and the expense list and each group's screen have their own. The phone's language does not affect the amounts and dates the app shows: the phone region's currency format is the format English with the phone's region uses to show an amount in a currency, and only English when the phone reports no region or the platform has no English format for this region; the phone's region is the region set on the phone, not the region in the language tag; for the phone region's date format, see LEDGER-30.2. Deleting an expense is moving it to the trash: the local data marks it as in the trash and none of its other data changes, so an expense in the trash is still a stored expense and still counts as using its category (CATEGORIES-34.1, 35.1, 40.1); restoring removes this mark, and deleting permanently removes the expense and its payments and shares from the local data; only personal expenses can be deleted permanently (LEDGER-80.2, LEDGER-81.3). The Undo message is the message shown at the bottom of the screen after an expense is moved to the trash, on which Undo can be tapped; the Undo time is 5 seconds, or 15 seconds while the screen reader is on, and the screen reader is VoiceOver on iOS or TalkBack on Android. Trash is the screen on the Settings tab that lists the personal expenses in the trash; Deleted Expenses is the screen pushed from a group's screen that lists this group's expenses in the trash (groups' GROUPS-174.2); the read-only details screen is the screen pushed when a card is tapped on Trash or Deleted Expenses, which shows an expense in the trash. An expense that needs review, and its current unit and your unit, are as sync defines them (SYNC-129.1 to SYNC-133.1); the mark is the extra line on the card of an expense that needs review (LEDGER-151.1) and the block at the top of its details screen (LEDGER-152.4).
 
-還款是群組裡一位成員把錢還給另一位的紀錄：它屬於一個群組，有還的人和收的人，都是成員 ID，還有金額、幣別和日期，沒有標題、分類和備註（ADR-0058）；存下之後可以修改（LEDGER-374.2）、刪除（LEDGER-377.1）和還原（LEDGER-378.1、LEDGER-381.1）：刪除是把它移到它的群組的垃圾桶，垃圾桶裡的還款留在本機資料裡，列在那個群組的 Deleted Expenses（LEDGER-379.1）；app 不永久刪除還款，只有匯入（backup 的 BACKUP-13.3）、刪掉唯讀副本（groups 的 GROUPS-180.1）和共同帳本同步的結果（sync 的 SYNC-389.3、SYNC-426.1）會讓它從本機資料消失，重新加入共同帳本時見 LEDGER-354.4。這份 spec、groups 和 backup 說的還款，是一個群組存著的還款：在這支手機的 New Repayment 記下的、匯入帶進來的，和共同帳本從別支手機收到的（sync 的 SYNC-389.3），規則都一樣。不是共同帳本的群組的還款不離開這支手機；共同帳本的還款和它的修改、刪除、還原都同步給其他成員（LEDGER-354.4、ADR-0058）。需要確認的還款（sync 的 SYNC-424.1）在它的列和明細上掛著標記（LEDGER-384.1、LEDGER-385.1）；這支手機寫的還款事件沒有被其他手機接受時，列在 Changes Not Applied（LEDGER-387.1）。New Repayment 是記下還款的表單（LEDGER-340.1），從群組的 Balances 打開（groups 的 GROUPS-178.1）；Edit Repayment 是修改一筆還款的表單（LEDGER-372.1），從還款的明細打開；兩個表單的清單都是 From、To 和 Currency（LEDGER-341.2）。New Repayment 或 Edit Repayment 有變更，是指 From、To、表單的幣別、金額或日期有任何一項和打開表單時不同，比較金額時不管頭尾空白。群組的還款算進金額、用到幣別或提到成員的地方，算的都是不在垃圾桶裡的還款；群組有還款，是指本機資料裡有屬於這個群組、不在垃圾桶裡的還款。還款的明細是替一筆不在垃圾桶裡的還款顯示的畫面（LEDGER-370.1、LEDGER-371.1），還款的唯讀明細是替垃圾桶裡的還款顯示的（LEDGER-380.1）。還款的最後修改時間是這支手機最後一次寫入這筆還款的時刻（LEDGER-350.3），套用別支手機的事件時照 sync 的 SYNC-389.3。還款的列是群組的畫面或 Deleted Expenses 上替一筆還款顯示的那一列（LEDGER-350.3、LEDGER-379.1）；它不是卡片：這份 spec 和 groups 說卡片、筆數、可列的支出和清單上方的總額的地方，指的都是支出，不算還款。還款怎麼算進淨額見 groups。
+A repayment is a record of one member of a group paying money back to another: it belongs to a group and has a payer and a receiver, both member IDs, and an amount, a currency and a date, with no title, category or note (ADR-0058); once saved, it can be edited (LEDGER-374.2), deleted (LEDGER-377.1) and restored (LEDGER-378.1, LEDGER-381.1): deleting moves it to its group's trash, and a repayment in the trash stays in the local data, listed on that group's Deleted Expenses (LEDGER-379.1); the app does not delete repayments permanently, and only an import (backup's BACKUP-13.3), deleting a read-only copy (groups' GROUPS-180.1) and the results of a shared ledger's sync (sync's SYNC-389.3, SYNC-426.1) make one disappear from the local data; for rejoining a shared ledger, see LEDGER-354.4. The repayments this spec, groups and backup speak of are the repayments a group stores: those recorded on this phone's New Repayment, those an import brings in, and those a shared ledger received from other phones (sync's SYNC-389.3), all under the same rules. The repayments of a group that is not a shared ledger do not leave this phone; a shared ledger's repayments, and their edits, deletions and restorations, are synced to the other members (LEDGER-354.4, ADR-0058). A repayment that needs review (sync's SYNC-424.1) has a mark on its row and its details screen (LEDGER-384.1, LEDGER-385.1); when a repayment event this phone wrote is not accepted by the other phones, it is listed on Changes Not Applied (LEDGER-387.1). New Repayment is the form that records a repayment (LEDGER-340.1), opened from a group's Balances (groups' GROUPS-178.1); Edit Repayment is the form that edits a repayment (LEDGER-372.1), opened from the repayment's details screen; the lists of the two forms are From, To and Currency (LEDGER-341.2). New Repayment or Edit Repayment has changes when any of From, To, the form's currency, the amount or the date differs from when the form was opened; the amount is compared ignoring leading and trailing spaces. Wherever a group's repayments count in amounts, use currencies or mention members, only repayments not in the trash count; a group has repayments when the local data has repayments that belong to this group and are not in the trash. A repayment's details screen is the screen shown for a repayment not in the trash (LEDGER-370.1, LEDGER-371.1), and a repayment's read-only details screen is the one shown for a repayment in the trash (LEDGER-380.1). A repayment's last modified time is the moment this phone last wrote this repayment (LEDGER-350.3); when another phone's event is applied, it follows sync's SYNC-389.3. A repayment's row is the row shown for a repayment on a group's screen or on Deleted Expenses (LEDGER-350.3, LEDGER-379.1); it is not a card: where this spec and groups speak of cards, counts of expenses, the expenses a screen can list and the total above the list, they mean expenses, not repayments. For how repayments count in the net, see groups.
 
 ## Requirements
 
-### Requirement: LEDGER-1.1 幣別的小數位數來自固定的 ISO 4217 表
+### Requirement: LEDGER-1.1 A currency's decimal places come from a fixed ISO 4217 table
 
-The domain package SHALL 從固定的幣別表查每個幣別的小數位數。這張表收錄 ISO 4217 List One 裡所有規定了小數位數的代碼；表裡沒有的代碼，包括小寫的代碼，都 SHALL 視為不支援。
+The domain package SHALL look up each currency's decimal places in a fixed currency table. The table holds every code in ISO 4217 List One that has its decimal places defined; a code not in the table, lowercase codes included, SHALL be treated as unsupported.
 
-#### Scenario: 常見幣別
+#### Scenario: common currencies
 
-- **WHEN** 查 `USD`、`EUR`、`TWD`、`JPY`、`KWD` 的小數位數
-- **THEN** 分別是 2、2、2、0、3
+- **WHEN** the decimal places of `USD`, `EUR`, `TWD`, `JPY` and `KWD` are looked up
+- **THEN** they are 2, 2, 2, 0 and 3 respectively
 
-#### Scenario: 不支援的代碼
+#### Scenario: unsupported codes
 
-- **WHEN** 查 `XYZ`、`usd`，或 ISO 沒有規定小數位數的 `XAU`
-- **THEN** 結果是不支援
+- **WHEN** `XYZ`, `usd`, or `XAU`, for which ISO defines no decimal places, is looked up
+- **THEN** the result is unsupported
 
-### Requirement: LEDGER-2.1 把金額文字換成最小單位的整數
+### Requirement: LEDGER-2.1 Turns amount text into an integer of minor units
 
-WHEN 解析一段金額文字和一個幣別，the domain package SHALL 先去掉前後空白，再把它換成該幣別最小單位的整數。
+WHEN amount text and a currency are parsed, the domain package SHALL first trim the text, then turn it into an integer of the currency's minor units.
 
-#### Scenario: 依幣別的小數位數換算
+#### Scenario: converted by the currency's decimal places
 
-- **WHEN** 解析 `12.34` USD、`12.3` AUD、`12` JPY、`1.234` KWD
-- **THEN** 結果分別是 1234、1230、12、1234
+- **WHEN** `12.34` USD, `12.3` AUD, `12` JPY and `1.234` KWD are parsed
+- **THEN** the results are 1234, 1230, 12 and 1234 respectively
 
-#### Scenario: 前後有空白
+#### Scenario: leading and trailing spaces
 
-- **WHEN** 解析 ` 8.75 ` USD
-- **THEN** 結果是 875
+- **WHEN** ` 8.75 ` USD is parsed
+- **THEN** the result is 875
 
-### Requirement: LEDGER-3.1 拒絕不合法的金額文字
+### Requirement: LEDGER-3.1 Rejects invalid amount text
 
-IF 金額文字不是正的十進位數字，或小數位數超過幣別允許的位數，或幣別不支援，THEN the domain package SHALL 拒絕它，不回傳金額。正的十進位數字是指：整數部分是 `0`，或不以 `0` 開頭的數字；可以再接一個小數點和至少一位數字；而且數值大於 0。
+IF the amount text is not a positive decimal number, has more decimal places than the currency allows, or the currency is unsupported, THEN the domain package SHALL reject it and return no amount. A positive decimal number is: an integer part that is `0` or digits not starting with `0`; optionally followed by one decimal point and at least one digit; and a value greater than 0.
 
-#### Scenario: 零和負數
+#### Scenario: zero and negative numbers
 
-- **WHEN** 解析 `0`、`0.00`、`-1` USD
-- **THEN** 三個都被拒絕
+- **WHEN** `0`, `0.00` and `-1` USD are parsed
+- **THEN** all three are rejected
 
-#### Scenario: 不是十進位數字
+#### Scenario: not a decimal number
 
-- **WHEN** 解析 `12abc`、`1e3`、`Infinity`、空字串、只有空白、`.5`、`12.`、`05`、`12,5` USD
-- **THEN** 全部被拒絕
+- **WHEN** `12abc`, `1e3`, `Infinity`, the empty string, only spaces, `.5`, `12.`, `05` and `12,5` USD are parsed
+- **THEN** all are rejected
 
-#### Scenario: 小數位數太多
+#### Scenario: too many decimal places
 
-- **WHEN** 解析 `10.999` USD、`1.0` JPY
-- **THEN** 兩個都被拒絕
+- **WHEN** `10.999` USD and `1.0` JPY are parsed
+- **THEN** the two are both rejected
 
-#### Scenario: 不支援的幣別
+#### Scenario: an unsupported currency
 
-- **WHEN** 解析 `10` XYZ
-- **THEN** 被拒絕
+- **WHEN** `10` XYZ is parsed
+- **THEN** it is rejected
 
-### Requirement: LEDGER-4.1 金額上限是 999,999,999,999 個最小單位
+### Requirement: LEDGER-4.1 The amount limit is 999,999,999,999 minor units
 
-IF 金額超過 999,999,999,999 個最小單位，THEN the domain package SHALL 拒絕它。
+IF an amount is more than 999,999,999,999 minor units, THEN the domain package SHALL reject it.
 
-#### Scenario: 剛好在上限
+#### Scenario: exactly at the limit
 
-- **WHEN** 解析 `9999999999.99` USD、`999999999999` JPY
-- **THEN** 結果都是 999999999999
+- **WHEN** `9999999999.99` USD and `999999999999` JPY are parsed
+- **THEN** the results are both 999999999999
 
-#### Scenario: 超過上限
+#### Scenario: over the limit
 
-- **WHEN** 解析 `10000000000.00` USD、`1000000000000` JPY
-- **THEN** 兩個都被拒絕
+- **WHEN** `10000000000.00` USD and `1000000000000` JPY are parsed
+- **THEN** the two are both rejected
 
-### Requirement: LEDGER-5.2 把金額轉回小數文字
+### Requirement: LEDGER-5.2 Turns an amount back into decimal text
 
-WHEN 把 0 到 9,007,199,254,740,991 之間的整數金額轉回文字（例如顯示分攤的份額，或填回輸入框），the domain package SHALL 依幣別的小數位數輸出，不加貨幣符號和千分位；金額在 1 到 999,999,999,999 之間時，輸出的文字依 LEDGER-2.1 解析後是同一個金額。
+WHEN an integer amount from 0 to 9,007,199,254,740,991 is turned back into text (for example to show a share of a split, or to fill an input box back in), the domain package SHALL output it with the currency's decimal places, without a currency symbol or thousands separators; when the amount is from 1 to 999,999,999,999, the text output parses by LEDGER-2.1 to the same amount.
 
-#### Scenario: 依幣別的小數位數輸出
+#### Scenario: output with the currency's decimal places
 
-- **WHEN** 轉換 1500 USD、5 USD、1200 JPY、1234 KWD、999999999999 USD
-- **THEN** 結果分別是 `15.00`、`0.05`、`1200`、`1.234`、`9999999999.99`，而且都能解析回同一個金額
+- **WHEN** 1500 USD, 5 USD, 1200 JPY, 1234 KWD and 999999999999 USD are converted
+- **THEN** the results are `15.00`, `0.05`, `1200`, `1.234` and `9999999999.99` respectively, and each parses back to the same amount
 
-#### Scenario: 零和超過單筆上限的金額
+#### Scenario: zero and amounts over the limit for one expense
 
-- **WHEN** 轉換 0 USD、0 JPY、9007199254740991 USD
-- **THEN** 結果分別是 `0.00`、`0`、`90071992547409.91`
+- **WHEN** 0 USD, 0 JPY and 9007199254740991 USD are converted
+- **THEN** the results are `0.00`, `0` and `90071992547409.91` respectively
 
-### Requirement: LEDGER-6.1 平均分攤
+### Requirement: LEDGER-6.1 Splits evenly
 
-WHEN 把一筆金額平均分給 n 位參與者，the domain package SHALL 讓每位先得到 ⌊金額 ÷ n⌋，剩下的（金額 mod n）個最小單位依參與者的順序，從第一位起每人多給一個。份額依參與者原本的順序回傳，總和等於金額。
+WHEN an amount is split evenly among n participants, the domain package SHALL first give each ⌊amount ÷ n⌋, then give the (amount mod n) minor units left one more each, in the participants' order, starting from the first. The shares are returned in the participants' original order and add up to the amount.
 
-#### Scenario: 除不盡
+#### Scenario: not evenly divisible
 
-- **WHEN** 1000 分給 A、B、C；10001 分給 A、B、C
-- **THEN** 分別是 334、333、333；3334、3334、3333
+- **WHEN** 1000 is split among A, B, C; 10001 among A, B, C
+- **THEN** the shares are 334, 333, 333; and 3334, 3334, 3333
 
-#### Scenario: 多出來的依名單順序給
+#### Scenario: the extra units go by the list's order
 
-- **WHEN** 1000 分給 B、A、C
-- **THEN** B 得 334，A 得 333，C 得 333，依 B、A、C 的順序回傳
+- **WHEN** 1000 is split among B, A, C
+- **THEN** B gets 334, A gets 333 and C gets 333, returned in the order B, A, C
 
-#### Scenario: 金額比人數少
+#### Scenario: an amount smaller than the number of people
 
-- **WHEN** 1 分給 A、B
-- **THEN** A 得 1，B 得 0，B 仍在結果裡
+- **WHEN** 1 is split between A and B
+- **THEN** A gets 1 and B gets 0, and B is still in the result
 
-#### Scenario: 除得盡
+#### Scenario: evenly divisible
 
-- **WHEN** 1000 分給 A、B、C、D
-- **THEN** 每人 250
+- **WHEN** 1000 is split among A, B, C, D
+- **THEN** each gets 250
 
-### Requirement: LEDGER-7.1 拒絕不合法的分攤
+### Requirement: LEDGER-7.1 Rejects an invalid split
 
-IF 參與者名單是空的、有重複的參與者，或金額不是 1 到 999,999,999,999 之間的整數，THEN the domain package SHALL 拒絕分攤，不回傳任何份額。
+IF the participant list is empty or has a duplicate participant, or the amount is not an integer from 1 to 999,999,999,999, THEN the domain package SHALL reject the split and return no shares.
 
-#### Scenario: 參與者不合法
+#### Scenario: invalid participants
 
-- **WHEN** 1000 分給空的名單，或分給 A、A、B
-- **THEN** 兩次都被拒絕
+- **WHEN** 1000 is split among an empty list, or among A, A, B
+- **THEN** the two splits are both rejected
 
-#### Scenario: 金額不合法
+#### Scenario: invalid amounts
 
-- **WHEN** 把 0、12.5、1000000000000 分給 A、B
-- **THEN** 全部被拒絕
+- **WHEN** 0, 12.5 and 1000000000000 are split between A and B
+- **THEN** all are rejected
 
-#### Scenario: 上限的金額
+#### Scenario: the limit amount
 
-- **WHEN** 999999999999 分給 A、B、C
-- **THEN** 每人 333333333333
+- **WHEN** 999999999999 is split among A, B, C
+- **THEN** each gets 333333333333
 
-### Requirement: LEDGER-280.1 照百分比分攤
+### Requirement: LEDGER-280.1 Splits by percentage
 
-WHEN 把一筆金額照每位參與者的百分比分給他們，the domain package SHALL 讓每位先得到 ⌊金額 × 他的百分比 ÷ 100⌋，剩下的最小單位每人至多再給一個，先給「金額 × 他的百分比」除以 100 的餘數最大的參與者，餘數一樣大時依參與者的順序，前面的先給。份額依參與者原本的順序回傳，百分比是 0 的參與者也在結果裡，總和等於金額。
+WHEN an amount is split among the participants by each one's percentage, the domain package SHALL first give each ⌊amount × their percentage ÷ 100⌋, then give the minor units left up to one more each, first to the participant whose "amount × their percentage" has the largest remainder when divided by 100, and when remainders are equal, by the participants' order, earlier first. The shares are returned in the participants' original order, a participant whose percentage is 0 is also in the result, and they add up to the amount.
 
-#### Scenario: 除得盡
+#### Scenario: evenly divisible
 
-- **WHEN** 1000 照 A 70、B 30 分
-- **THEN** A 得 700，B 得 300
+- **WHEN** 1000 is split by A 70, B 30
+- **THEN** A gets 700 and B gets 300
 
-#### Scenario: 多出來的給餘數最大的
+#### Scenario: the extra goes to the largest remainder
 
-- **WHEN** 10001 照 A 33、B 33、C 34 分；11 照 A 55、B 45 分
-- **THEN** 分別是 3300、3300、3401；6、5：多出來的那一個不是給第一位，也不是給百分比最大的
+- **WHEN** 10001 is split by A 33, B 33, C 34; 11 by A 55, B 45
+- **THEN** the shares are 3300, 3300, 3401; and 6, 5: the extra unit goes neither to the first participant nor to the largest percentage
 
-#### Scenario: 餘數一樣大時依順序
+#### Scenario: equal remainders go by order
 
-- **WHEN** 1 照 A 50、B 50 分；1 照 B 50、A 50 分
-- **THEN** 前一次 A 得 1、B 得 0；後一次 B 得 1、A 得 0，依 B、A 的順序回傳
+- **WHEN** 1 is split by A 50, B 50; 1 by B 50, A 50
+- **THEN** in the earlier split A gets 1 and B gets 0; in the later split B gets 1 and A gets 0, returned in the order B, A
 
-#### Scenario: 餘數一樣大時不看百分比的大小
+#### Scenario: equal remainders ignore the size of the percentages
 
-- **WHEN** 2 照 A 25、B 75 分
-- **THEN** A 得 1，B 得 1
+- **WHEN** 2 is split by A 25, B 75
+- **THEN** A gets 1 and B gets 1
 
-#### Scenario: 乘出來剛好是整數加一半
+#### Scenario: the product is exactly an integer and a half
 
-- **WHEN** 25 照 A 58、B 42 分
-- **THEN** A 得 15，B 得 10
+- **WHEN** 25 is split by A 58, B 42
+- **THEN** A gets 15 and B gets 10
 
-#### Scenario: 多出來的不是給第一位，也不是給百分比最大的
+#### Scenario: the extra goes neither to the first participant nor to the largest percentage
 
-- **WHEN** 111 照 A 55、B 45 分
-- **THEN** A 得 61，B 得 50
+- **WHEN** 111 is split by A 55, B 45
+- **THEN** A gets 61 and B gets 50
 
-#### Scenario: 多出來的不只一個
+#### Scenario: more than one extra unit
 
-- **WHEN** 2 照 A 34、B 33、C 33 分；10001 照 A、B、C、D 各 25 分
-- **THEN** 分別是 1、1、0；2501、2500、2500、2500
+- **WHEN** 2 is split by A 34, B 33, C 33; 10001 by A, B, C, D, 25 each
+- **THEN** the shares are 1, 1, 0; and 2501, 2500, 2500, 2500
 
-#### Scenario: 百分比是 0
+#### Scenario: a percentage of 0
 
-- **WHEN** 10001 照 A 100、B 0 分
-- **THEN** A 得 10001，B 得 0，B 仍在結果裡
+- **WHEN** 10001 is split by A 100, B 0
+- **THEN** A gets 10001 and B gets 0, and B is still in the result
 
-#### Scenario: 上限的金額
+#### Scenario: the limit amount
 
-- **WHEN** 999999999999 照 A 1、B 99 分
-- **THEN** A 得 10000000000，B 得 989999999999
+- **WHEN** 999999999999 is split by A 1, B 99
+- **THEN** A gets 10000000000 and B gets 989999999999
 
-### Requirement: LEDGER-281.1 拒絕不合法的百分比分攤
+### Requirement: LEDGER-281.1 Rejects an invalid split by percentage
 
-IF 參與者名單是空的、有重複的參與者、有一位的百分比不是 0 到 100 之間的整數、百分比加起來不是 100，或金額不是 1 到 999,999,999,999 之間的整數，THEN the domain package SHALL 拒絕照百分比分攤，不回傳任何份額。
+IF the participant list is empty, has a duplicate participant, someone's percentage is not an integer from 0 to 100, the percentages do not add up to 100, or the amount is not an integer from 1 to 999,999,999,999, THEN the domain package SHALL reject the split by percentage and return no shares.
 
-#### Scenario: 加起來不是 100
+#### Scenario: not adding up to 100
 
-- **WHEN** 1000 照 A 70、B 20 分，或照 A 70、B 40 分
-- **THEN** 兩次都被拒絕
+- **WHEN** 1000 is split by A 70, B 20, or by A 70, B 40
+- **THEN** the two splits are both rejected
 
-#### Scenario: 百分比不合法
+#### Scenario: invalid percentages
 
-- **WHEN** 1000 照 A 33.5、B 66.5 分，或照 A 120、B -20 分
-- **THEN** 兩次都被拒絕
+- **WHEN** 1000 is split by A 33.5, B 66.5, or by A 120, B -20
+- **THEN** the two splits are both rejected
 
-#### Scenario: 參與者不合法
+#### Scenario: invalid participants
 
-- **WHEN** 1000 分給空的名單，或照 A 50、A 50 分
-- **THEN** 兩次都被拒絕
+- **WHEN** 1000 is split among an empty list, or by A 50, A 50
+- **THEN** the two splits are both rejected
 
-#### Scenario: 金額不合法
+#### Scenario: invalid amounts
 
-- **WHEN** 把 0、12.5、1000000000000 照 A 50、B 50 分
-- **THEN** 全部被拒絕
+- **WHEN** 0, 12.5 and 1000000000000 are split by A 50, B 50
+- **THEN** all are rejected
 
-### Requirement: LEDGER-289.1 照比例分攤
+### Requirement: LEDGER-289.1 Splits in proportion
 
-WHEN 把一筆金額照每位參與者的權重分給他們，the domain package SHALL 讓每位先得到 ⌊金額 × 他的權重 ÷ 權重的總和⌋，剩下的最小單位每人至多再給一個，先給「金額 × 他的權重」除以權重的總和的餘數最大的參與者，餘數一樣大時依參與者的順序，前面的先給。份額依參與者原本的順序回傳，權重是 0 的參與者也在結果裡、得到 0，總和等於金額。每一步都是整數的運算：金額乘權重超過 9,007,199,254,740,991 時，結果也照這條規則，一個最小單位都不差。
+WHEN an amount is split among the participants by each one's weight, the domain package SHALL first give each ⌊amount × their weight ÷ the sum of the weights⌋, then give the minor units left up to one more each, first to the participant whose "amount × their weight" has the largest remainder when divided by the sum of the weights, and when remainders are equal, by the participants' order, earlier first. The shares are returned in the participants' original order, a participant whose weight is 0 is also in the result and gets 0, and they add up to the amount. Every step is integer arithmetic: when the amount times a weight is more than 9,007,199,254,740,991, the result also follows this rule, not one minor unit off.
 
-#### Scenario: 除得盡
+#### Scenario: evenly divisible
 
-- **WHEN** 8001 照 A 2000、B 1000 分；1000 照 A 3000、B 1000 分
-- **THEN** 分別是 5334、2667；750、250
+- **WHEN** 8001 is split by A 2000, B 1000; 1000 by A 3000, B 1000
+- **THEN** the shares are 5334, 2667; and 750, 250
 
-#### Scenario: 多出來的給餘數最大的
+#### Scenario: the extra goes to the largest remainder
 
-- **WHEN** 8501 照 A 1000、B 500 分；1 照 A 1、B 2 分
-- **THEN** 分別是 5667、2834；0、1：多出來的那一個不是給第一位，前一次也不是給權重最大的
+- **WHEN** 8501 is split by A 1000, B 500; 1 by A 1, B 2
+- **THEN** the shares are 5667, 2834; and 0, 1: the extra unit does not go to the first participant, and in the earlier split not to the largest weight either
 
-#### Scenario: 餘數一樣大時依順序
+#### Scenario: equal remainders go by order
 
-- **WHEN** 1 照 A 1、B 1 分；1 照 B 1、A 1 分
-- **THEN** 前一次 A 得 1、B 得 0；後一次 B 得 1、A 得 0，依 B、A 的順序回傳
+- **WHEN** 1 is split by A 1, B 1; 1 by B 1, A 1
+- **THEN** in the earlier split A gets 1 and B gets 0; in the later split B gets 1 and A gets 0, returned in the order B, A
 
-#### Scenario: 餘數一樣大時不看權重的大小
+#### Scenario: equal remainders ignore the size of the weights
 
-- **WHEN** 2 照 A 1、B 3 分
-- **THEN** A 得 1，B 得 1
+- **WHEN** 2 is split by A 1, B 3
+- **THEN** A gets 1 and B gets 1
 
-#### Scenario: 多出來的不只一個
+#### Scenario: more than one extra unit
 
-- **WHEN** 11 照 A、B、C、D 各 1 分；3 照 A、B、C、D 各 5 分
-- **THEN** 分別是 3、3、3、2；1、1、1、0
+- **WHEN** 11 is split by A, B, C, D, 1 each; 3 by A, B, C, D, 5 each
+- **THEN** the shares are 3, 3, 3, 2; and 1, 1, 1, 0
 
-#### Scenario: 權重是 0
+#### Scenario: a weight of 0
 
-- **WHEN** 1000 照 A 3000、B 0、C 1000 分
-- **THEN** A 得 750，B 得 0，C 得 250，B 仍在結果裡
+- **WHEN** 1000 is split by A 3000, B 0, C 1000
+- **THEN** A gets 750, B gets 0 and C gets 250, and B is still in the result
 
-#### Scenario: 只有一位
+#### Scenario: only one participant
 
-- **WHEN** 1 照 A 999999999999 分
-- **THEN** A 得 1
+- **WHEN** 1 is split by A 999999999999
+- **THEN** A gets 1
 
-#### Scenario: 乘出來超過 9,007,199,254,740,991
+#### Scenario: the product is more than 9,007,199,254,740,991
 
-- **WHEN** 999999999997 照 A 999999999998、B 1 分；999999999990 照 A 499999999999、B 500000000000 分
-- **THEN** 分別是 999999999996、1；499999999995、499999999995
+- **WHEN** 999999999997 is split by A 999999999998, B 1; 999999999990 by A 499999999999, B 500000000000
+- **THEN** the shares are 999999999996, 1; and 499999999995, 499999999995
 
-#### Scenario: 浮點數會差一個單位
+#### Scenario: floating point would be one unit off
 
-- **WHEN** 514995135314 照 A 179021469984、B 406569524226 分
-- **THEN** A 得 157439556055，B 得 357555579259：餘數是 292793973426 和 292797020784，多出來的那一個是 B 的
+- **WHEN** 514995135314 is split by A 179021469984, B 406569524226
+- **THEN** A gets 157439556055 and B gets 357555579259: the remainders are 292793973426 and 292797020784, and the extra unit is B's
 
-### Requirement: LEDGER-290.1 拒絕不合法的照比例分攤
+### Requirement: LEDGER-290.1 Rejects an invalid split in proportion
 
-IF 參與者名單是空的、有重複的參與者、有一位的權重不是 0 到 999,999,999,999 之間的整數、權重加起來不是 1 到 999,999,999,999 之間，或金額不是 1 到 999,999,999,999 之間的整數，THEN the domain package SHALL 拒絕照比例分攤，不回傳任何份額。
+IF the participant list is empty, has a duplicate participant, someone's weight is not an integer from 0 to 999,999,999,999, the weights do not add up to a number from 1 to 999,999,999,999, or the amount is not an integer from 1 to 999,999,999,999, THEN the domain package SHALL reject the split in proportion and return no shares.
 
-#### Scenario: 權重都是 0
+#### Scenario: all weights are 0
 
-- **WHEN** 1000 照 A 0、B 0 分
-- **THEN** 被拒絕
+- **WHEN** 1000 is split by A 0, B 0
+- **THEN** it is rejected
 
-#### Scenario: 權重不合法
+#### Scenario: invalid weights
 
-- **WHEN** 1000 照 A 1.5、B 1 分，照 A -1、B 2 分，或照 A 1000000000000 分
-- **THEN** 三次都被拒絕
+- **WHEN** 1000 is split by A 1.5, B 1, by A -1, B 2, or by A 1000000000000
+- **THEN** the three splits are all rejected
 
-#### Scenario: 權重加起來太大
+#### Scenario: weights adding up to too much
 
-- **WHEN** 1000 照 A 999999999999、B 1 分
-- **THEN** 被拒絕；照 A 999999999998、B 1 分時不被拒絕
+- **WHEN** 1000 is split by A 999999999999, B 1
+- **THEN** it is rejected; split by A 999999999998, B 1, it is not rejected
 
-#### Scenario: 參與者不合法
+#### Scenario: invalid participants
 
-- **WHEN** 1000 分給空的名單，或照 A 1、A 1 分
-- **THEN** 兩次都被拒絕
+- **WHEN** 1000 is split among an empty list, or by A 1, A 1
+- **THEN** the two splits are both rejected
 
-#### Scenario: 金額不合法
+#### Scenario: invalid amounts
 
-- **WHEN** 把 0、-1000、12.5、1000000000000 照 A 1、B 1 分
-- **THEN** 全部被拒絕
+- **WHEN** 0, -1000, 12.5 and 1000000000000 are split by A 1, B 1
+- **THEN** all are rejected
 
-### Requirement: LEDGER-306.1 把幾份金額合起來分攤
+### Requirement: LEDGER-306.1 Splits several parts' amounts together
 
-WHEN 把一筆金額照幾份分給參與者，每一份是一個金額和其中幾位參與者各自的權重，the domain package SHALL 先算每位參與者的精確份額：他在每一份分到「這一份的金額 × 他在這一份的權重 ÷ 這一份的權重的總和」，加起來，再乘以「要分的金額 ÷ 每一份的金額的總和」。每一份的金額加起來等於要分的金額時，這一步不改變什麼；比它少時，整筆金額照每位在這幾份分到的比例分出去。每位先得到他的精確份額的整數部分，剩下的最小單位每人至多再給一個，先給精確份額的小數部分最大的參與者，一樣大時依參與者的順序，前面的先給：零頭整筆只算一次，不是每一份各自算。份額依參與者的順序回傳，不在任何一份裡、或權重都是 0 的參與者也在結果裡、得到 0，總和等於金額。只有一份而它的金額等於要分的金額時，結果和 LEDGER-289.1 一樣；每一份都給每位參與者、權重都一樣時，結果和 LEDGER-6.1 一樣。每一步都是精確的運算，不用浮點數：數字超過 9,007,199,254,740,991 時，結果也照這條規則，一個最小單位都不差。
+WHEN an amount is split among participants in several parts, each part being an amount and the weights of some of the participants, the domain package SHALL first work out each participant's exact share: in each part they get "this part's amount × their weight in this part ÷ the sum of this part's weights", these are added up, then multiplied by "the amount to split ÷ the sum of the parts' amounts". When the parts' amounts add up to the amount to split, this step changes nothing; when they add up to less, the whole amount is split in the proportions each participant gets in these parts. Each participant first gets the integer part of their exact share, then the minor units left go up to one more each, first to the participant whose exact share has the largest fractional part, and when those are equal, by the participants' order, earlier first: the odd units are worked out once for the whole amount, not for each part. The shares are returned in the participants' order, a participant in no part, or whose weights are all 0, is also in the result and gets 0, and they add up to the amount. With only one part, whose amount equals the amount to split, the result is the same as LEDGER-289.1's; when every part is for every participant and the weights are all the same, the result is the same as LEDGER-6.1's. Every step is exact arithmetic, without floating point: when a number is more than 9,007,199,254,740,991, the result also follows this rule, not one minor unit off.
 
-#### Scenario: 零頭合起來算
+#### Scenario: the odd units worked out together
 
-- **WHEN** 3 照三份分給 A、B，每份的金額都是 1，A、B 的權重都是 1
-- **THEN** A 得 2，B 得 1：每份各自算時 A 會得 3
+- **WHEN** 3 is split between A and B in three parts, each part's amount being 1, and A's and B's weights all 1
+- **THEN** A gets 2 and B gets 1: worked out for each part, A would get 3
 
-#### Scenario: 每一份都給每一位時和平分一樣
+#### Scenario: every part for every participant is the same as splitting evenly
 
-- **WHEN** 10001 照 101 份分給 A、B、C：100 份的金額是 100，一份是 1，每份裡三位的權重都是 1
-- **THEN** 分別是 3334、3334、3333，和 LEDGER-6.1 平分 10001 一樣
+- **WHEN** 10001 is split among A, B, C in 101 parts: 100 parts with the amount 100 and one with 1, with weight 1 for all three in each part
+- **THEN** the shares are 3334, 3334, 3333, the same as LEDGER-6.1 splitting 10001 evenly
 
-#### Scenario: 每一份給的人不同
+#### Scenario: parts for different people
 
-- **WHEN** 10001 照兩份分給 A、B、C：3001 給 A 1、B 1，7000 給 A 1、B 1、C 1
-- **THEN** 分別是 3834、3834、2333：精確份額是 3833.83…、3833.83…、2333.33…，多出來的兩個給小數部分大的 A 和 B
+- **WHEN** 10001 is split among A, B, C in two parts: 3001 for A 1, B 1, and 7000 for A 1, B 1, C 1
+- **THEN** the shares are 3834, 3834, 2333: the exact shares are 3833.83…, 3833.83… and 2333.33…, and the two extra units go to A and B, whose fractional parts are larger
 
-#### Scenario: 權重不一樣
+#### Scenario: different weights
 
-- **WHEN** 10001 照兩份分給 A、B：9890 給 A 1，111 給 A 55、B 45
-- **THEN** A 得 9951，B 得 50：精確份額是 9951.05 和 49.95
+- **WHEN** 10001 is split between A and B in two parts: 9890 for A 1, and 111 for A 55, B 45
+- **THEN** A gets 9951 and B gets 50: the exact shares are 9951.05 and 49.95
 
-#### Scenario: 每一份的金額加起來比要分的少
+#### Scenario: the parts' amounts add up to less than the amount to split
 
-- **WHEN** 10001 照兩份分給 A、B、C：2000 給 A 1、B 1，1500 給 A 1
-- **THEN** 分別是 7144、2857、0：A 在這兩份分到 2500、B 分到 1000，10001 照 2500 比 1000 分是 7143.57… 和 2857.42…
+- **WHEN** 10001 is split among A, B, C in two parts: 2000 for A 1, B 1, and 1500 for A 1
+- **THEN** the shares are 7144, 2857, 0: A gets 2500 in these two parts and B 1000, and 10001 split 2500 to 1000 is 7143.57… and 2857.42…
 
-#### Scenario: 小數部分一樣大時依順序
+#### Scenario: equal fractional parts go by order
 
-- **WHEN** 1 照一份分給 B、A：1 給 A 1、B 1
-- **THEN** B 得 1，A 得 0，依 B、A 的順序回傳
+- **WHEN** 1 is split between B and A in one part: 1 for A 1, B 1
+- **THEN** B gets 1 and A gets 0, returned in the order B, A
 
-#### Scenario: 金額是 0 的一份
+#### Scenario: a part with the amount 0
 
-- **WHEN** 100 照兩份分給 A、B：0 給 A 1，100 給 B 1
-- **THEN** A 得 0，B 得 100，A 仍在結果裡
+- **WHEN** 100 is split between A and B in two parts: 0 for A 1, and 100 for B 1
+- **THEN** A gets 0 and B gets 100, and A is still in the result
 
-#### Scenario: 浮點數會差一個單位
+#### Scenario: floating point would be one unit off
 
-- **WHEN** 242922121347 照兩份分給 A、B：80057848480 給 A 1、B 1，29523196495 給 A 1
-- **THEN** A 得 154184957051，B 得 88737164296：小數部分是 0.4999994… 和 0.5000005…，多出來的那一個是 B 的
+- **WHEN** 242922121347 is split between A and B in two parts: 80057848480 for A 1, B 1, and 29523196495 for A 1
+- **THEN** A gets 154184957051 and B gets 88737164296: the fractional parts are 0.4999994… and 0.5000005…, and the extra unit is B's
 
-### Requirement: LEDGER-307.1 拒絕不合法的合起來分攤
+### Requirement: LEDGER-307.1 Rejects an invalid split of parts together
 
-IF 參與者名單是空的或有重複的參與者、要分的金額不是 1 到 999,999,999,999 之間的整數、沒有任何一份、有一份的金額不是 0 到 999,999,999,999 之間的整數、每一份的金額加起來是 0 或比要分的金額多、有一份裡有不在名單上的參與者或同一位參與者出現兩次、有一個權重不是 0 到 999,999,999,999 之間的整數，或有一份的權重加起來不是 1 到 999,999,999,999 之間，THEN the domain package SHALL 拒絕照這幾份分攤，不回傳任何份額。
+IF the participant list is empty or has a duplicate participant, the amount to split is not an integer from 1 to 999,999,999,999, there is no part, a part's amount is not an integer from 0 to 999,999,999,999, the parts' amounts add up to 0 or to more than the amount to split, a part has a participant not on the list or the same participant two times, a weight is not an integer from 0 to 999,999,999,999, or a part's weights do not add up to a number from 1 to 999,999,999,999, THEN the domain package SHALL reject the split in these parts and return no shares.
 
-#### Scenario: 份不合法
+#### Scenario: invalid parts
 
-- **WHEN** 1000 分給 A、B，沒有任何一份；或照一份金額是 0 的分；或照兩份 600 和 500 分
-- **THEN** 三次都被拒絕
+- **WHEN** 1000 is split between A and B with no part at all; or in one part whose amount is 0; or in two parts, 600 and 500
+- **THEN** the three splits are all rejected
 
-#### Scenario: 份的金額不合法
+#### Scenario: invalid part amounts
 
-- **WHEN** 1000 照一份分給 A、B，那一份的金額是 -1、12.5 或 1000000000000
-- **THEN** 全部被拒絕
+- **WHEN** 1000 is split between A and B in one part, whose amount is -1, 12.5 or 1000000000000
+- **THEN** all are rejected
 
-#### Scenario: 份裡的人不合法
+#### Scenario: invalid people in a part
 
-- **WHEN** 1000 分給 A、B，那一份給 C 1；或給 A 1、A 1
-- **THEN** 兩次都被拒絕
+- **WHEN** 1000 is split between A and B, with the part for C 1; or for A 1, A 1
+- **THEN** the two splits are both rejected
 
-#### Scenario: 權重不合法
+#### Scenario: invalid weights
 
-- **WHEN** 1000 照一份 1000 分給 A、B，權重是 A 0、B 0，A 1.5、B 1，A -1、B 2，A 1000000000000，或 A 999999999999、B 1
-- **THEN** 全部被拒絕；A 999999999998、B 1 時不被拒絕
+- **WHEN** 1000 is split between A and B in one part of 1000, with the weights A 0, B 0; A 1.5, B 1; A -1, B 2; A 1000000000000; or A 999999999999, B 1
+- **THEN** all are rejected; with A 999999999998, B 1 it is not rejected
 
-#### Scenario: 參與者或金額不合法
+#### Scenario: invalid participants or amounts
 
-- **WHEN** 1000 照一份 1000、給 A 1 分給空的名單，或分給 A、A；或把 0、-1000、12.5、1000000000000 照一份金額是 1、給 A 1 的分給 A
-- **THEN** 全部被拒絕
+- **WHEN** 1000 is split in one part of 1000, for A 1, among an empty list, or among A, A; or 0, -1000, 12.5 and 1000000000000 are split to A in one part whose amount is 1, for A 1
+- **THEN** all are rejected
 
-### Requirement: LEDGER-8.1 支出日期用指定時區的日曆
+### Requirement: LEDGER-8.1 An expense date uses the calendar of the given time zone
 
-WHEN 把一個時間點換成某個時區的支出日期，the domain package SHALL 用那個時區的日曆日期，格式是 `YYYY-MM-DD`，不換成 UTC 的日期。手機 app 傳入的是裝置所在的時區。
+WHEN a moment is turned into an expense date in a time zone, the domain package SHALL use that time zone's calendar date, in the format `YYYY-MM-DD`, not the UTC date. The mobile app passes the device's time zone.
 
-#### Scenario: 當地已經是隔天
+#### Scenario: already the next day locally
 
-- **WHEN** 時區是 `Australia/Sydney`，時間點是 `2025-01-01T13:30:00Z`（當地 1 月 2 日 00:30）
-- **THEN** 支出日期是 `2025-01-02`
+- **WHEN** the time zone is `Australia/Sydney` and the moment is `2025-01-01T13:30:00Z` (00:30 on January 2 locally)
+- **THEN** the expense date is `2025-01-02`
 
-#### Scenario: 當地還是前一天
+#### Scenario: still the day before locally
 
-- **WHEN** 時區是 `America/Los_Angeles`，時間點是 `2025-01-01T05:00:00Z`（當地 12 月 31 日 21:00）
-- **THEN** 支出日期是 `2024-12-31`
+- **WHEN** the time zone is `America/Los_Angeles` and the moment is `2025-01-01T05:00:00Z` (21:00 on December 31 locally)
+- **THEN** the expense date is `2024-12-31`
 
-### Requirement: LEDGER-9.1 判斷日期文字是不是有效的支出日期
+### Requirement: LEDGER-9.1 Decides whether date text is a valid expense date
 
-IF 日期文字不是有效的 `YYYY-MM-DD` 日曆日期，THEN the domain package SHALL 判定它不是有效的支出日期。
+IF date text is not a valid `YYYY-MM-DD` calendar date, THEN the domain package SHALL decide it is not a valid expense date.
 
-#### Scenario: 有效的日期
+#### Scenario: valid dates
 
-- **WHEN** 檢查 `2024-02-29`、`2025-12-31`
-- **THEN** 兩個都有效
+- **WHEN** `2024-02-29` and `2025-12-31` are checked
+- **THEN** the two are both valid
 
-#### Scenario: 無效的日期
+#### Scenario: invalid dates
 
-- **WHEN** 檢查 `2025-02-29`、`2025-02-30`、`2025-13-01`、`2025-1-5`、`2025/01/05`、空字串
-- **THEN** 全部無效
+- **WHEN** `2025-02-29`, `2025-02-30`, `2025-13-01`, `2025-1-5`, `2025/01/05` and the empty string are checked
+- **THEN** all are invalid
 
-### Requirement: LEDGER-10.1 拒絕不能轉回文字的金額
+### Requirement: LEDGER-10.1 Rejects an amount that cannot be turned back into text
 
-IF 要轉回文字的金額不是 0 到 9,007,199,254,740,991 之間的整數，或幣別不支援，THEN the domain package SHALL 拒絕，不回傳文字。
+IF an amount to turn back into text is not an integer from 0 to 9,007,199,254,740,991, or the currency is unsupported, THEN the domain package SHALL reject it and return no text.
 
-#### Scenario: 金額不合法
+#### Scenario: invalid amounts
 
-- **WHEN** 轉換 -1 USD、12.5 USD、9007199254740992 USD
-- **THEN** 全部被拒絕
+- **WHEN** -1 USD, 12.5 USD and 9007199254740992 USD are converted
+- **THEN** all are rejected
 
-#### Scenario: 不支援的幣別
+#### Scenario: unsupported currencies
 
-- **WHEN** 轉換 100 XYZ、100 usd
-- **THEN** 兩個都被拒絕
+- **WHEN** 100 XYZ and 100 usd are converted
+- **THEN** the two are both rejected
 
-### Requirement: LEDGER-11.1 Expenses 分頁的 + 按鈕打開 New Expense
+### Requirement: LEDGER-11.1 The + button on the Expenses tab opens New Expense
 
-The mobile app SHALL 在 Expenses 分頁的根畫面放一個 + 按鈕，畫面沒有另外給它名稱，所以名稱是「Add expense」（SHELL-41.1）；按一下就打開 New Expense，連按兩次也只打開一個。
+The mobile app SHALL put a + button on the Expenses tab's root screen; the screen gives it no accessibility label of its own, so its accessibility label is "Add expense" (SHELL-41.1); a tap opens New Expense, and tapping it two times in a row also opens only one.
 
-#### Scenario: 打開 app
+#### Scenario: opening the app
 
-- **WHEN** 打開 app，本機資料開好
-- **THEN** Expenses 分頁的根畫面有名稱是「Add expense」的按鈕
+- **WHEN** the app is opened and the local data has opened
+- **THEN** the Expenses tab's root screen has a button with the accessibility label "Add expense"
 
-#### Scenario: 按 + 按鈕
+#### Scenario: tapping the + button
 
-- **WHEN** 按「Add expense」
-- **THEN** 打開 New Expense，目前的網址是 `/expenses/new`
+- **WHEN** "Add expense" is tapped
+- **THEN** New Expense opens, and the current URL is `/expenses/new`
 
-#### Scenario: 連按兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連按兩次「Add expense」
-- **THEN** 只打開一個 New Expense；按一次 Cancel 就回到 Expenses 的根畫面
+- **WHEN** "Add expense" is tapped two times in a row
+- **THEN** only one New Expense opens; tapping Cancel once goes back to the Expenses root screen
 
-### Requirement: LEDGER-12.1 支出表單的網址和呈現
+### Requirement: LEDGER-12.1 The expense form's URLs and presentation
 
-The mobile app SHALL 以網址 `/expenses/new` 打開 New Expense，以 `/expenses/<支出的 ID>/edit` 打開這筆支出的 Edit Expense；支出表單的導覽列標題是「New Expense」或「Edit Expense」，從畫面底部升起並蓋住分頁列，在 iOS 上是 sheet，在 Android 上是有自己標題列的全螢幕畫面。
+The mobile app SHALL open New Expense with the URL `/expenses/new`, and an expense's Edit Expense with `/expenses/<expense's ID>/edit`; the expense form's navigation bar title is "New Expense" or "Edit Expense", and the form rises from the bottom of the screen and covers the tab bar, as a sheet on iOS, and on Android as a full screen with its own header.
 
 #### Scenario: New Expense
 
-- **WHEN** iOS 上在 Expenses 分頁開啟 `/expenses/new`
-- **THEN** 顯示導覽列標題是「New Expense」的 sheet
+- **WHEN** `/expenses/new` is opened on the Expenses tab on iOS
+- **THEN** a sheet with the navigation bar title "New Expense" shows
 
 #### Scenario: Edit Expense
 
-- **WHEN** 存下「Coffee run」之後，開啟 `/expenses/<它的 ID>/edit`
-- **THEN** 顯示導覽列標題是「Edit Expense」的 sheet，標題欄位是「Coffee run」
+- **WHEN** after "Coffee run" is saved, `/expenses/<its ID>/edit` is opened
+- **THEN** a sheet with the navigation bar title "Edit Expense" shows, and the title field is "Coffee run"
 
 #### Scenario: Android
 
-- **WHEN** Android 上按「Add expense」
-- **THEN** New Expense 從畫面底部升起，蓋住分頁列，標題列上有「Cancel」和「Add」
+- **WHEN** "Add expense" is tapped on Android
+- **THEN** New Expense rises from the bottom of the screen and covers the tab bar, with "Cancel" and "Add" on its header
 
-### Requirement: LEDGER-13.2 支出表單的內容
+### Requirement: LEDGER-13.2 The expense form's content
 
-The mobile app SHALL 讓支出表單的標題列有取消「Cancel」和確認，確認在 New Expense 是「Add」、在 Edit Expense 是「Save」（SHELL-47.2、SHELL-48.3）；表單上依序是名稱是「Expense title」的標題欄位、表單幣別的代碼和它右邊名稱是「Amount in <表單幣別>」並用數字和小數點鍵盤的金額欄位、名稱是「Category, <分類名稱>」的分類按鈕、名稱是「Date」的日期欄位，以及名稱是「Expense note」的備註欄位；標題輸入後是粗體；打開表單時沒有欄位取得焦點，要打字時才有鍵盤。
+The mobile app SHALL give the expense form's header the cancel action "Cancel" and a confirm action, which is "Add" on New Expense and "Save" on Edit Expense (SHELL-47.2, SHELL-48.3); on the form, in order, are the title field with the accessibility label "Expense title", the form's currency code with the amount field to its right, whose accessibility label is "Amount in <form currency>" and which uses a keyboard of digits and a decimal point, the category button with the accessibility label "Category, <category name>", the date field with the accessibility label "Date", and the note field with the accessibility label "Expense note"; the title is bold once typed; when the form opens no field has focus, and the keyboard shows only when the user goes to type.
 
 #### Scenario: New Expense
 
-- **WHEN** 手機地區的幣別是 USD，第一次啟動後打開 New Expense
-- **THEN** 標題列有「Cancel」和「Add」；表單上依序是「Expense title」、「USD」、「Amount in USD」、「Category, Food & Dining」、「Date」、「Expense note」，金額欄位用數字和小數點鍵盤，沒有欄位取得焦點
+- **WHEN** the phone region's currency is USD and New Expense is opened after the first launch
+- **THEN** the header has "Cancel" and "Add"; the form has, in order, "Expense title", "USD", "Amount in USD", "Category, Food & Dining", "Date" and "Expense note"; the amount field uses a keyboard of digits and a decimal point, and no field has focus
 
 #### Scenario: Edit Expense
 
-- **WHEN** 打開一筆 JPY 支出的 Edit Expense
-- **THEN** 標題列有「Cancel」和「Save」，金額欄位左邊是「JPY」，名稱是「Amount in JPY」
+- **WHEN** the Edit Expense of a JPY expense is opened
+- **THEN** the header has "Cancel" and "Save", and the amount field has "JPY" on its left and the accessibility label "Amount in JPY"
 
-### Requirement: LEDGER-14.3 打開 New Expense 時的內容
+### Requirement: LEDGER-14.3 What New Expense holds when opened
 
-WHEN 打開 New Expense，the mobile app SHALL 讓金額、標題和備註都是空的，分類是表單的空間未封存的分類中依儲存的順序排第一的那一個（CATEGORIES-7.5），日期是今天。
+WHEN New Expense is opened, the mobile app SHALL leave the amount, title and note empty, make the category the first, in the stored order, of the form's space's unarchived categories (CATEGORIES-7.5), and make the date today.
 
-#### Scenario: 第一次啟動
+#### Scenario: first launch
 
-- **WHEN** 第一次啟動後打開 New Expense
-- **THEN** 金額、標題和備註都是空的，分類是「Food & Dining」，日期是今天
+- **WHEN** New Expense is opened after the first launch
+- **THEN** the amount, title and note are empty, the category is "Food & Dining", and the date is today
 
-#### Scenario: 第一個分類改了名
+#### Scenario: the first category renamed
 
-- **WHEN** 在 Manage Categories 把 Food & Dining 改名為「Meals」，再打開 New Expense
-- **THEN** 分類是「Meals」
+- **WHEN** Food & Dining is renamed "Meals" on Manage Categories, then New Expense is opened
+- **THEN** the category is "Meals"
 
-#### Scenario: 第一個分類封存了
+#### Scenario: the first category archived
 
-- **WHEN** 封存有支出使用的 Food & Dining，再打開 New Expense
-- **THEN** 分類是「Transportation」
+- **WHEN** Food & Dining, which an expense uses, is archived, then New Expense is opened
+- **THEN** the category is "Transportation"
 
-#### Scenario: 從群組打開
+#### Scenario: opened from a group
 
-- **WHEN** 在 Brisbane 的 Group Categories 把 Food & Dining 改名為「Meals」，再在 Brisbane 的畫面按「Add expense」（GROUPS-64.1）
-- **THEN** 分類是 Brisbane 的「Meals」；從 Expenses 分頁打開 New Expense 時，分類仍是個人空間的「Food & Dining」
+- **WHEN** Food & Dining is renamed "Meals" on Brisbane's Group Categories, then "Add expense" is tapped on Brisbane's screen (GROUPS-64.1)
+- **THEN** the category is Brisbane's "Meals"; when New Expense is opened from the Expenses tab, the category is still the personal space's "Food & Dining"
 
-#### Scenario: 當地已經是隔天
+#### Scenario: already the next day locally
 
-- **WHEN** 裝置所在的時區是 `Australia/Sydney`，現在是 `2025-01-01T13:30:00Z`（當地 1 月 2 日 00:30）
-- **THEN** 日期是 `2025-01-02`
+- **WHEN** the device's time zone is `Australia/Sydney` and it is now `2025-01-01T13:30:00Z` (00:30 on January 2 locally)
+- **THEN** the date is `2025-01-02`
 
-#### Scenario: 當地還是前一天
+#### Scenario: still the day before locally
 
-- **WHEN** 裝置所在的時區是 `America/Los_Angeles`，現在是 `2025-01-01T05:00:00Z`（當地 12 月 31 日 21:00）
-- **THEN** 日期是 `2024-12-31`
+- **WHEN** the device's time zone is `America/Los_Angeles` and it is now `2025-01-01T05:00:00Z` (21:00 on December 31 locally)
+- **THEN** the date is `2024-12-31`
 
-### Requirement: LEDGER-15.1 新支出用手機地區的幣別
+### Requirement: LEDGER-15.1 A new expense uses the phone region's currency
 
-WHEN 打開 New Expense，the mobile app SHALL 以手機地區的幣別作為表單的幣別；手機回報不出幣別，或回報的幣別依 LEDGER-1.1 不支援時，改用 USD。
+WHEN New Expense is opened, the mobile app SHALL use the phone region's currency as the form's currency, and USD instead when the phone reports no currency, or the currency it reports is unsupported by LEDGER-1.1.
 
-#### Scenario: 有小數的幣別
+#### Scenario: a currency with decimals
 
-- **WHEN** 手機地區的幣別是 TWD，在 New Expense 輸入金額「8.75」存下
-- **THEN** 表單上是「TWD」和「Amount in TWD」，存下的是 875 TWD
+- **WHEN** the phone region's currency is TWD, and the amount "8.75" is typed on New Expense and saved
+- **THEN** the form shows "TWD" and "Amount in TWD", and 875 TWD is saved
 
-#### Scenario: 沒有小數的幣別
+#### Scenario: a currency without decimals
 
-- **WHEN** 手機地區的幣別是 JPY
-- **THEN** 金額是「12.5」時 Add 停用；「1200」存成 1200 JPY
+- **WHEN** the phone region's currency is JPY
+- **THEN** Add is disabled when the amount is "12.5"; "1200" is saved as 1200 JPY
 
-#### Scenario: 回報不出幣別
+#### Scenario: no currency reported
 
-- **WHEN** 手機回報不出幣別
-- **THEN** 表單的幣別是 USD
+- **WHEN** the phone reports no currency
+- **THEN** the form's currency is USD
 
-#### Scenario: 不支援的幣別
+#### Scenario: an unsupported currency
 
-- **WHEN** 手機回報的幣別是 `XAU`
-- **THEN** 表單的幣別是 USD
+- **WHEN** the currency the phone reports is `XAU`
+- **THEN** the form's currency is USD
 
-### Requirement: LEDGER-16.1 打開 Edit Expense 時帶入這筆支出
+### Requirement: LEDGER-16.1 Edit Expense opens filled in with the expense
 
-WHEN 打開某筆支出的 Edit Expense，the mobile app SHALL 以這筆支出的幣別作為表單的幣別，帶入依 LEDGER-5.2 轉回文字的金額，以及它的標題、分類、日期和備註；分類顯示的是分類現在的名稱。
+WHEN an expense's Edit Expense is opened, the mobile app SHALL use this expense's currency as the form's currency, and fill in the amount turned back into text by LEDGER-5.2, and its title, category, date and note; the category shows the category's current name.
 
-#### Scenario: 帶入支出
+#### Scenario: filling in the expense
 
-- **WHEN** 打開這筆支出的 Edit Expense：「Coffee run」、875 USD、`2024-12-25`、Shopping、備註「Morning treat」
-- **THEN** 金額是「8.75」，標題是「Coffee run」，分類是「Category, Shopping」，日期是 `2024-12-25`，備註是「Morning treat」
+- **WHEN** the Edit Expense of this expense is opened: "Coffee run", 875 USD, `2024-12-25`, Shopping, the note "Morning treat"
+- **THEN** the amount is "8.75", the title "Coffee run", the category "Category, Shopping", the date `2024-12-25` and the note "Morning treat"
 
-#### Scenario: 支出和手機地區的幣別不同
+#### Scenario: the expense's currency differs from the phone region's
 
-- **WHEN** 手機地區的幣別改成 USD 之後，打開一筆 1200 JPY 支出的 Edit Expense
-- **THEN** 表單的幣別是 JPY，金額是「1200」
+- **WHEN** after the phone region's currency is changed to USD, the Edit Expense of an expense of 1200 JPY is opened
+- **THEN** the form's currency is JPY, and the amount is "1200"
 
-#### Scenario: 沒有備註
+#### Scenario: no note
 
-- **WHEN** 打開沒有備註的支出的 Edit Expense
-- **THEN** 備註欄位是空的
+- **WHEN** the Edit Expense of an expense with no note is opened
+- **THEN** the note field is empty
 
-#### Scenario: 分類改了名
+#### Scenario: the category renamed
 
-- **WHEN** 存下 Shopping 的支出之後，把 Shopping 改名為「Groceries」，再打開這筆支出的 Edit Expense
-- **THEN** 分類是「Category, Groceries」
+- **WHEN** after an expense of Shopping is saved, Shopping is renamed "Groceries", then this expense's Edit Expense is opened
+- **THEN** the category is "Category, Groceries"
 
-### Requirement: LEDGER-17.5 從清單選分類
+### Requirement: LEDGER-17.5 Choosing a category from a list
 
-WHEN 使用者按分類按鈕，the mobile app SHALL 打開分類清單，依儲存的順序列出表單的空間每個未封存的分類（CATEGORIES-7.5），每個分類前面有分類顏色的色點，最後是「+ Add New Category」按鈕（LEDGER-62.2），表單的群組已封存時沒有這個按鈕，並把表單上選的那一個標示為已選取；分類按鈕上也有表單上的分類的色點，表單上的分類已封存時沒有標示為已選取的分類；按一個分類就選它並回到表單，關閉清單就回到表單、分類不變，所以沒有改選時，存檔後支出仍用那個已封存的分類，在表單開著時才封存的也一樣。
+WHEN the user taps the category button, the mobile app SHALL open the category list, which lists each unarchived category of the form's space in the stored order (CATEGORIES-7.5), each with a dot in the category's color before it, and last the "+ Add New Category" button (LEDGER-62.2), which is not there when the form's group is archived, and mark the one selected on the form as selected; the category button also has the dot of the form's category, and when the form's category is archived, no category is marked as selected; tapping a category selects it and goes back to the form, and closing the list goes back to the form with the category unchanged, so without another choice the expense still uses that archived category after saving, and the same holds for one archived only while the form is open.
 
-#### Scenario: 打開清單
+#### Scenario: opening the list
 
-- **WHEN** 第一次啟動後，在 New Expense 按「Category, Food & Dining」
-- **THEN** 清單依序是九個預設分類和「+ Add New Category」，只有 Food & Dining 標示為已選取；分類按鈕和清單裡 Food & Dining 前面的色點都是 `#D81B60`
+- **WHEN** after the first launch, "Category, Food & Dining" is tapped on New Expense
+- **THEN** the list is, in order, the nine default categories and "+ Add New Category", with only Food & Dining marked as selected; the dots on the category button and before Food & Dining in the list are `#D81B60`
 
-#### Scenario: 新增的分類
+#### Scenario: an added category
 
-- **WHEN** 在 Manage Categories 新增「Gym」之後，在 New Expense 打開清單
-- **THEN** Gym 排在 Uncategorized 後面
+- **WHEN** after "Gym" is added on Manage Categories, the list is opened on New Expense
+- **THEN** Gym comes after Uncategorized
 
-#### Scenario: 群組的分類
+#### Scenario: a group's categories
 
-- **WHEN** 建立「Brisbane」，在它的 Group Categories 新增「Flights」，並把 Shopping 改名為「Groceries」之後，在 New Expense 打開清單
-- **THEN** 清單依序是個人空間的九個預設分類，每個名稱只出現一次；沒有 Flights，也沒有 Groceries
+- **WHEN** after "Brisbane" is created, "Flights" is added on its Group Categories and Shopping is renamed "Groceries" there, the list is opened on New Expense
+- **THEN** the list is, in order, the personal space's nine default categories, each name only once; there is no Flights and no Groceries
 
-#### Scenario: 選了群組
+#### Scenario: a group selected
 
-- **WHEN** 同樣在 Brisbane 新增 Flights 並把 Shopping 改名為「Groceries」之後，在 New Expense 選了 Brisbane（LEDGER-46.2）再打開清單
-- **THEN** 清單依序是 Food & Dining、Transportation、Groceries、Entertainment、Bills & Utilities、Health、Travel、Other、Uncategorized、Flights 和「+ Add New Category」
+- **WHEN** after Flights is added in Brisbane and Shopping renamed "Groceries" the same way, Brisbane is selected on New Expense (LEDGER-46.2), then the list is opened
+- **THEN** the list is, in order, Food & Dining, Transportation, Groceries, Entertainment, Bills & Utilities, Health, Travel, Other, Uncategorized, Flights and "+ Add New Category"
 
-#### Scenario: 選分類
+#### Scenario: choosing a category
 
-- **WHEN** 在清單按「Shopping」
-- **THEN** 回到表單，分類按鈕是「Category, Shopping」；再打開清單時，標示為已選取的是 Shopping
+- **WHEN** "Shopping" is tapped in the list
+- **THEN** the form shows again, and the category button is "Category, Shopping"; when the list is opened again, Shopping is marked as selected
 
-#### Scenario: 關閉清單
+#### Scenario: closing the list
 
-- **WHEN** 打開清單後不選就關閉它
-- **THEN** 回到表單，分類按鈕仍是「Category, Food & Dining」
+- **WHEN** the list is opened and closed without a choice
+- **THEN** the form shows again, and the category button is still "Category, Food & Dining"
 
-#### Scenario: 封存的分類
+#### Scenario: an archived category
 
-- **WHEN** 封存有支出使用的 Gym 之後，在 New Expense 打開清單
-- **THEN** 清單依序是九個預設分類，沒有 Gym
+- **WHEN** after Gym, which an expense uses, is archived, the list is opened on New Expense
+- **THEN** the list is, in order, the nine default categories, with no Gym
 
-#### Scenario: 支出的分類封存了
+#### Scenario: the expense's category archived
 
-- **WHEN** Gym 封存之後，打開一筆 Gym 支出的 Edit Expense，再打開清單
-- **THEN** 分類按鈕是「Category, Gym」；清單沒有 Gym，也沒有標示為已選取的分類；關閉清單後分類按鈕仍是「Category, Gym」
+- **WHEN** after Gym is archived, the Edit Expense of an expense of Gym is opened, then the list
+- **THEN** the category button is "Category, Gym"; the list has no Gym and no category marked as selected; after the list is closed, the category button is still "Category, Gym"
 
-#### Scenario: 封存群組的支出
+#### Scenario: an archived group's expense
 
-- **WHEN** 封存 Brisbane 之後，以 `/expenses/<Dinner 的 ID>/edit` 打開，再打開清單
-- **THEN** 清單列出 Brisbane 未封存的分類，沒有「+ Add New Category」
+- **WHEN** after Brisbane is archived, `/expenses/<Dinner's ID>/edit` is opened, then the list
+- **THEN** the list lists Brisbane's unarchived categories, with no "+ Add New Category"
 
-#### Scenario: 沒有改選就存檔
+#### Scenario: saving without another choice
 
-- **WHEN** 在這筆支出的 Edit Expense 把標題改成「Spin class」，按 Save
-- **THEN** 支出存的分類仍是 Gym 的 ID、名稱和顏色
+- **WHEN** on this expense's Edit Expense, the title is changed to "Spin class" and Save is tapped
+- **THEN** the category the expense stores is still Gym's ID, name and color
 
-#### Scenario: 表單開著時封存
+#### Scenario: archived while the form is open
 
-- **WHEN** 在一筆 Gym 支出的 Edit Expense，從以網址 `/manage-categories` 打開的 Manage Categories 移除 Gym 並選 Archive，關閉它，再把標題改成「Spin class」後按 Save
-- **THEN** 回到表單時分類按鈕仍是「Category, Gym」；支出存的分類仍是 Gym 的 ID
+- **WHEN** on the Edit Expense of an expense of Gym, Gym is removed on Manage Categories, opened by the URL `/manage-categories`, with Archive chosen, Manage Categories is closed, then the title is changed to "Spin class" and Save is tapped
+- **THEN** back on the form, the category button is still "Category, Gym"; the category the expense stores is still Gym's ID
 
-#### Scenario: 搬走支出再封存
+#### Scenario: moving the expenses away, then archiving
 
-- **WHEN** 改成在那裡對 Gym 選 Move Expenses… 並按 Shopping，關閉它，再把標題改成「Spin class」後按 Save
-- **THEN** 回到表單時分類按鈕仍是「Category, Gym」；支出存的分類是 Gym 的 ID
+- **WHEN** instead, Move Expenses… is chosen for Gym there and Shopping is tapped, Manage Categories is closed, then the title is changed to "Spin class" and Save is tapped
+- **THEN** back on the form, the category button is still "Category, Gym"; the category the expense stores is Gym's ID
 
-### Requirement: LEDGER-18.1 日期最晚是今天
+### Requirement: LEDGER-18.1 The latest date is today
 
-The mobile app SHALL 讓日期欄位最晚只能選今天；在日期欄位選了一天，表單的日期就是那一天。
+The mobile app SHALL let the date field choose today at the latest; when a day is chosen in the date field, the form's date is that day.
 
-#### Scenario: 最晚的日期
+#### Scenario: the latest date
 
-- **WHEN** 裝置所在的時區是 `Australia/Sydney`，現在是 `2025-01-01T13:30:00Z`，打開 New Expense 或 Edit Expense
-- **THEN** 日期欄位最晚只能選 `2025-01-02`
+- **WHEN** the device's time zone is `Australia/Sydney`, it is now `2025-01-01T13:30:00Z`, and New Expense or Edit Expense is opened
+- **THEN** the latest date the date field can choose is `2025-01-02`
 
-#### Scenario: 選以前的日期
+#### Scenario: choosing an earlier date
 
-- **WHEN** 在日期欄位選 `2024-12-25`，輸入標題和金額後按 Add
-- **THEN** 日期欄位是 `2024-12-25`，存下的支出日期是 `2024-12-25`
+- **WHEN** `2024-12-25` is chosen in the date field, then a title and amount are typed and Add is tapped
+- **THEN** the date field is `2024-12-25`, and the saved expense's date is `2024-12-25`
 
-### Requirement: LEDGER-19.1 金額欄位的全形數字和逗號
+### Requirement: LEDGER-19.1 Full-width digits and commas in the amount field
 
-The mobile app SHALL 先把金額欄位文字裡的全形數字、「．」和「，」換成半形，再把「,」換成「.」，然後才判斷它是不是合法的金額，並依 LEDGER-2.1 解析。
+The mobile app SHALL first turn full-width digits, "．" and "，" in the amount field's text into half-width ones, then turn "," into ".", and only then decide whether it is a valid amount and parse it by LEDGER-2.1.
 
-#### Scenario: 全形數字
+#### Scenario: full-width digits
 
-- **WHEN** 表單的幣別是 USD，金額是「１２.３」
-- **THEN** 存成 1230
+- **WHEN** the form's currency is USD and the amount is "１２.３"
+- **THEN** it is saved as 1230
 
-#### Scenario: 逗號當小數點
+#### Scenario: a comma as the decimal point
 
-- **WHEN** 金額是「12,5」
-- **THEN** 存成 1250
+- **WHEN** the amount is "12,5"
+- **THEN** it is saved as 1250
 
-#### Scenario: 全形的小數點和逗號
+#### Scenario: a full-width decimal point and comma
 
-- **WHEN** 金額是「１２．３４」或「１２，５」
-- **THEN** 分別存成 1234 和 1250
+- **WHEN** the amount is "１２．３４" or "１２，５"
+- **THEN** they are saved as 1234 and 1250 respectively
 
-#### Scenario: 千分位的逗號
+#### Scenario: a thousands separator comma
 
-- **WHEN** 金額是「1,234.56」
-- **THEN** 不是合法的金額，Add 停用
+- **WHEN** the amount is "1,234.56"
+- **THEN** it is not a valid amount, and Add is disabled
 
-### Requirement: LEDGER-20.1 何時能按 Add 或 Save
+### Requirement: LEDGER-20.1 When Add or Save can be tapped
 
-WHILE 表單沒有變更、標題去掉頭尾空白後是空的，或金額不是合法的金額，the mobile app SHALL 停用 Add 或 Save（SHELL-49.1）。
+WHILE the form has no changes, the title is empty after trimming, or the amount is not a valid amount, the mobile app SHALL disable Add or Save (SHELL-49.1).
 
-#### Scenario: 剛打開 New Expense
+#### Scenario: New Expense just opened
 
-- **WHEN** 打開 New Expense
-- **THEN** Add 停用
+- **WHEN** New Expense is opened
+- **THEN** Add is disabled
 
-#### Scenario: 金額是 0
+#### Scenario: an amount of 0
 
-- **WHEN** 標題是「Invalid」，金額是「0」
-- **THEN** Add 停用
+- **WHEN** the title is "Invalid" and the amount is "0"
+- **THEN** Add is disabled
 
-#### Scenario: 標題只有空白
+#### Scenario: a title of only spaces
 
-- **WHEN** 金額是「8.75」，標題是「   」
-- **THEN** Add 停用；標題改成「Coffee」後 Add 可以按
+- **WHEN** the amount is "8.75" and the title is "   "
+- **THEN** Add is disabled; once the title is changed to "Coffee", Add is enabled
 
-#### Scenario: 不合法的金額
+#### Scenario: invalid amounts
 
-- **WHEN** 標題是「Coffee」，金額是「10.999」、「12abc」、「-1」或「10000000000.00」
-- **THEN** Add 停用；金額是「9999999999.99」時 Add 可以按
+- **WHEN** the title is "Coffee" and the amount is "10.999", "12abc", "-1" or "10000000000.00"
+- **THEN** Add is disabled; when the amount is "9999999999.99", Add is enabled
 
-#### Scenario: 剛打開 Edit Expense
+#### Scenario: Edit Expense just opened
 
-- **WHEN** 打開「Coffee run」的 Edit Expense
-- **THEN** Save 停用
+- **WHEN** the Edit Expense of "Coffee run" is opened
+- **THEN** Save is disabled
 
-#### Scenario: 改了又改回
+#### Scenario: changed and changed back
 
-- **WHEN** 把標題改成「Lunch」
-- **THEN** Save 可以按；再改回「 Coffee run 」後 Save 停用
+- **WHEN** the title is changed to "Lunch"
+- **THEN** Save is enabled; once it is changed back to " Coffee run ", Save is disabled
 
-#### Scenario: 沒有小數的幣別
+#### Scenario: a currency without decimals
 
-- **WHEN** 把一筆 JPY 支出的金額改成「12.5」
-- **THEN** Save 停用
+- **WHEN** the amount of a JPY expense is changed to "12.5"
+- **THEN** Save is disabled
 
-### Requirement: LEDGER-21.2 按 Add 存下新的個人支出
+### Requirement: LEDGER-21.2 Tapping Add saves a new personal expense
 
-WHEN 使用者在「Split with others」關著的 New Expense 按 Add，the mobile app SHALL 存下一筆新的個人支出並關閉表單：標題和備註去掉頭尾空白，備註是空的就不存，金額是解析出來的最小單位整數，幣別、分類和日期是表單上的，付款和分攤都只有個人 participant 的全額；儲存完成前再按 Add 也只存一筆。
+WHEN the user taps Add on New Expense with "Split with others" off, the mobile app SHALL save a new personal expense and close the form: the title and note trimmed, no note stored when it is empty, the amount the parsed integer of minor units, the currency, category and date the form's, and the payments and shares only the personal participant's full amount; tapping Add again before saving finishes still saves only one.
 
-#### Scenario: 新增
+#### Scenario: adding
 
-- **WHEN** 手機地區的幣別是 USD，今天是 `2026-10-30`，輸入金額「 8.75 」、標題「 Coffee run 」、備註「 Morning treat 」後按 Add
-- **THEN** 表單關閉，回到 Expenses；存下一筆個人支出：「Coffee run」、875 USD、`2026-10-30`、Food & Dining、備註「Morning treat」，付款和分攤都是個人 participant 的 875
+- **WHEN** the phone region's currency is USD, today is `2026-10-30`, and after the amount " 8.75 ", the title " Coffee run " and the note " Morning treat " are typed, Add is tapped
+- **THEN** the form closes and Expenses shows again; one personal expense is saved: "Coffee run", 875 USD, `2026-10-30`, Food & Dining, the note "Morning treat", with the personal participant's 875 as its payment and its share
 
-#### Scenario: 空白的備註
+#### Scenario: a blank note
 
-- **WHEN** 備註是「   」
-- **THEN** 存下的支出沒有備註
+- **WHEN** the note is "   "
+- **THEN** the saved expense has no note
 
-#### Scenario: 連按兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連按兩次 Add，第二次在儲存完成之前
-- **THEN** 只多一筆支出
+- **WHEN** Add is tapped two times in a row, the second time before saving finishes
+- **THEN** only one more expense is saved
 
-#### Scenario: 開了又關
+#### Scenario: turned on, then off
 
-- **WHEN** 打開「Split with others」選了 Brisbane，再關掉，然後輸入「8.75」和「Coffee run」按 Add
-- **THEN** 存下的是個人支出，付款和分攤都是個人 participant 的 875
+- **WHEN** "Split with others" is turned on and Brisbane selected, then it is turned off, and "8.75" and "Coffee run" are typed and Add is tapped
+- **THEN** a personal expense is saved, with the personal participant's 875 as its payment and its share
 
-### Requirement: LEDGER-22.2 按 Save 存下個人支出的修改
+### Requirement: LEDGER-22.2 Tapping Save saves the changes to a personal expense
 
-WHEN 使用者在個人支出的 Edit Expense，「Split with others」關著時按 Save，the mobile app SHALL 照 LEDGER-21.2 的規則，用表單上的金額、標題、分類、日期和備註更新這筆支出，保留它的 ID、幣別和所屬的空間，付款和分攤改成個人 participant 的新金額，然後關閉表單。
+WHEN the user taps Save on a personal expense's Edit Expense while "Split with others" is off, the mobile app SHALL, by LEDGER-21.2's rules, update this expense with the form's amount, title, category, date and note, keep its ID, its currency and the space it belongs to, change its payments and shares to the personal participant's new amount, then close the form.
 
-#### Scenario: 改金額
+#### Scenario: changing the amount
 
-- **WHEN** 把 875 USD 的「Coffee run」的金額改成「12.50」後按 Save
-- **THEN** 表單關閉；仍只有這一筆支出，金額是 1250 USD，付款和分攤都是個人 participant 的 1250
+- **WHEN** the amount of "Coffee run" of 875 USD is changed to "12.50" and Save is tapped
+- **THEN** the form closes; there is still only this one expense, its amount is 1250 USD, and its payment and share are the personal participant's 1250
 
-#### Scenario: 沒有小數的幣別
+#### Scenario: a currency without decimals
 
-- **WHEN** 把 1200 JPY 的支出的金額改成「1500」後按 Save
-- **THEN** 金額是 1500 JPY
+- **WHEN** the amount of an expense of 1200 JPY is changed to "1500" and Save is tapped
+- **THEN** the amount is 1500 JPY
 
-#### Scenario: 改分類、日期和備註
+#### Scenario: changing the category, date and note
 
-- **WHEN** 把分類改成 Shopping、日期改成 `2024-12-25`、備註清空後按 Save
-- **THEN** 支出的分類是 Shopping，日期是 `2024-12-25`，沒有備註
+- **WHEN** the category is changed to Shopping, the date to `2024-12-25`, and the note cleared, then Save is tapped
+- **THEN** the expense's category is Shopping, its date is `2024-12-25`, and it has no note
 
-### Requirement: LEDGER-23.1 沒有變更時直接關閉表單
+### Requirement: LEDGER-23.1 Closes the form at once when there are no changes
 
-WHEN 表單沒有變更時，使用者按 Cancel、往下滑關閉表單或按 Android 的返回鍵，the mobile app SHALL 不跳出提示框，直接關閉表單。
+WHEN the form has no changes and the user taps Cancel, swipes the form down to close it, or presses Android's back button, the mobile app SHALL close the form at once, without showing an alert.
 
-#### Scenario: 按 Cancel
+#### Scenario: tapping Cancel
 
-- **WHEN** 打開 New Expense 後按 Cancel
-- **THEN** 表單關閉，沒有提示框，也沒有存下支出
+- **WHEN** New Expense is opened, then Cancel is tapped
+- **THEN** the form closes, with no alert and no expense saved
 
-#### Scenario: 改了又改回
+#### Scenario: changed and changed back
 
-- **WHEN** 在 Edit Expense 把標題改成「Lunch」再改回「Coffee run」，然後按 Cancel
-- **THEN** 表單關閉，沒有提示框
+- **WHEN** on Edit Expense, the title is changed to "Lunch" and back to "Coffee run", then Cancel is tapped
+- **THEN** the form closes, with no alert
 
-#### Scenario: 往下滑
+#### Scenario: swiping down
 
-- **WHEN** iOS 上沒有變更時往下滑表單
-- **THEN** 表單關閉，沒有提示框
+- **WHEN** the form is swiped down on iOS with no changes
+- **THEN** the form closes, with no alert
 
-#### Scenario: Android 的返回鍵
+#### Scenario: Android's back button
 
-- **WHEN** Android 上沒有變更時按返回鍵
-- **THEN** 表單關閉，回到 Expenses
+- **WHEN** the back button is pressed on Android with no changes
+- **THEN** the form closes, and Expenses shows again
 
-### Requirement: LEDGER-24.1 有變更時先確認再放棄
+### Requirement: LEDGER-24.1 Confirms before discarding when there are changes
 
-IF 表單有變更時，使用者按 Cancel、往下滑關閉表單或按 Android 的返回鍵，THEN the mobile app SHALL 先不關閉表單，跳出標題「Discard Changes?」、內容「Your changes will not be saved.」的提示框，選項是「Keep Editing」和破壞性的「Discard」：按 Keep Editing 留在表單並保留輸入，按 Discard 不儲存就關閉表單。
+IF the user taps Cancel, swipes the form down to close it, or presses Android's back button while the form has changes, THEN the mobile app SHALL not close the form yet, and show an alert titled "Discard Changes?" with the message "Your changes will not be saved.", whose options are "Keep Editing" and the destructive "Discard": tapping Keep Editing stays on the form and keeps what was typed, and tapping Discard closes the form without saving.
 
-#### Scenario: 繼續編輯
+#### Scenario: keep editing
 
-- **WHEN** 在 New Expense 輸入標題「Coffee」後按 Cancel，再按 Keep Editing
-- **THEN** 表單仍開著，標題是「Coffee」
+- **WHEN** the title "Coffee" is typed on New Expense, then Cancel is tapped, then Keep Editing
+- **THEN** the form is still open, and the title is "Coffee"
 
-#### Scenario: 放棄
+#### Scenario: discarding
 
-- **WHEN** 輸入標題「Coffee」後按 Cancel，再按 Discard
-- **THEN** 表單關閉，沒有存下支出
+- **WHEN** the title "Coffee" is typed, then Cancel is tapped, then Discard
+- **THEN** the form closes, and no expense is saved
 
-#### Scenario: 只改了分類
+#### Scenario: only the category changed
 
-- **WHEN** 在 New Expense 只把分類改成 Shopping，然後按 Cancel
-- **THEN** 跳出這個提示框
+- **WHEN** on New Expense only the category is changed to Shopping, then Cancel is tapped
+- **THEN** this alert shows
 
-#### Scenario: 放棄修改
+#### Scenario: discarding the changes to an expense
 
-- **WHEN** 在 Edit Expense 把標題改成「Lunch」，按 Cancel 再按 Discard
-- **THEN** 支出的標題仍是「Coffee run」
+- **WHEN** on Edit Expense the title is changed to "Lunch", then Cancel is tapped, then Discard
+- **THEN** the expense's title is still "Coffee run"
 
-#### Scenario: 往下滑
+#### Scenario: swiping down
 
-- **WHEN** iOS 上有變更時往下滑表單
-- **THEN** 表單沒有關閉，跳出這個提示框
+- **WHEN** the form is swiped down on iOS with changes
+- **THEN** the form does not close, and this alert shows
 
-#### Scenario: Android 的返回鍵
+#### Scenario: Android's back button
 
-- **WHEN** Android 上有變更時按返回鍵
-- **THEN** 表單沒有關閉，跳出這個提示框
+- **WHEN** the back button is pressed on Android with changes
+- **THEN** the form does not close, and this alert shows
 
-### Requirement: LEDGER-25.1 儲存中鎖住表單
+### Requirement: LEDGER-25.1 Locks the form while saving is in progress
 
-WHILE 支出正在儲存，the mobile app SHALL 停用 Cancel 和 Add 或 Save，讓金額、標題、備註、分類按鈕和日期欄位都不能操作，往下滑或按 Android 的返回鍵也不關閉表單，直到存好或存不進去為止。
+WHILE an expense is being saved, the mobile app SHALL disable Cancel and Add or Save, make the amount, title, note, category button and date field unusable, and not close the form on a swipe down or Android's back button, until it is saved or cannot be saved.
 
-#### Scenario: 新增中
+#### Scenario: while adding
 
-- **WHEN** 按 Add 後，儲存還沒完成
-- **THEN** Cancel 和 Add 都停用，各欄位都不能操作；存好後表單關閉，多了一筆支出
+- **WHEN** Add is tapped and saving has not finished
+- **THEN** Cancel and Add are disabled, and no field can be used; once it is saved, the form closes and there is one more expense
 
-#### Scenario: 往下滑或按返回鍵
+#### Scenario: swiping down or pressing the back button
 
-- **WHEN** 儲存還沒完成時往下滑表單，或在 Android 上按返回鍵
-- **THEN** 表單不關閉，也沒有提示框
+- **WHEN** the form is swiped down before saving finishes, or the back button is pressed on Android
+- **THEN** the form does not close, and there is no alert
 
-#### Scenario: 存不進去之後
+#### Scenario: after it cannot be saved
 
-- **WHEN** 資料庫無法寫入時按 Add
-- **THEN** 存不進去之後，Cancel 和 Add 恢復可以按，各欄位恢復可以操作
+- **WHEN** Add is tapped while the database cannot be written
+- **THEN** once it cannot be saved, Cancel and Add can be tapped again, and every field can be used again
 
-### Requirement: LEDGER-26.1 存不進去時提示
+### Requirement: LEDGER-26.1 Shows an alert when an expense cannot be saved
 
-IF 支出存不進本機資料，THEN the mobile app SHALL 跳出標題「Unable to Save Expense」、內容「Your expense could not be saved. Please try again.」的提示框，表單保持開啟並保留輸入，存著的支出維持按 Add 或 Save 之前的樣子；恢復後再按 Add 或 Save，只會存成一筆。
+IF an expense cannot be saved to the local data, THEN the mobile app SHALL show an alert titled "Unable to Save Expense" with the message "Your expense could not be saved. Please try again.", keep the form open with what was typed, and leave the stored expenses as they were before Add or Save was tapped; tapping Add or Save again after recovery saves only one.
 
-#### Scenario: 新增失敗
+#### Scenario: adding fails
 
-- **WHEN** 資料庫無法寫入時，輸入「Coffee run」和「8.75」後按 Add
-- **THEN** 跳出這個提示框，表單仍開著，標題是「Coffee run」，Add 可以按；按 Cancel 再按 Discard 後，沒有存下支出
+- **WHEN** while the database cannot be written, "Coffee run" and "8.75" are typed and Add is tapped
+- **THEN** this alert shows, the form is still open, the title is "Coffee run", and Add can be tapped; after Cancel and then Discard are tapped, no expense is saved
 
-#### Scenario: 再試一次
+#### Scenario: trying again
 
-- **WHEN** 新增失敗後資料庫恢復，再按一次 Add
-- **THEN** 表單關閉，只存下一筆支出
+- **WHEN** after adding fails, the database recovers and Add is tapped again
+- **THEN** the form closes, and only one expense is saved
 
-#### Scenario: 修改失敗
+#### Scenario: editing fails
 
-- **WHEN** 資料庫無法寫入時，把「Coffee run」的金額改成「12.50」後按 Save
-- **THEN** 跳出這個提示框；按 Cancel 再按 Discard 後，支出仍是 875 USD
+- **WHEN** while the database cannot be written, the amount of "Coffee run" is changed to "12.50" and Save is tapped
+- **THEN** this alert shows; after Cancel and then Discard are tapped, the expense is still 875 USD
 
-#### Scenario: 寫到一半才失敗
+#### Scenario: failing partway through writing
 
-- **WHEN** 存下一筆支出的寫入裡，前面的成功、後面的失敗，不論是在第幾筆寫入失敗
-- **THEN** 存著的支出和按 Add 或 Save 之前一樣，沒有只存了一半的支出；恢復後再按一次，存下完整的一筆
+- **WHEN** of the writes that save an expense, the earlier ones succeed and a later one fails, whichever write it fails at
+- **THEN** the stored expenses are the same as before Add or Save was tapped, with no half-saved expense; after recovery, tapping again saves one whole expense
 
-#### Scenario: 表單開著時別支手機永久刪除這筆支出
+#### Scenario: another phone deletes this expense permanently while the form is open
 
-- **WHEN** 打開共同帳本 Brisbane 的 Dinner 的 Edit Expense，把標題改成「Supper」；套用別支手機永久刪除 Dinner 的事件；按 Save。Dinner 的分攤裡有前成員 Blake、表單打開時金額和分攤就停用（LEDGER-60.6）的也一樣
-- **THEN** 跳出這個提示框，表單仍開著，標題是「Supper」；沒有存下 Dinner 或 Supper，也沒有寫出事件
+- **WHEN** the Edit Expense of shared ledger Brisbane's Dinner is opened and the title changed to "Supper"; the event of another phone deleting Dinner permanently is applied; Save is tapped. The same holds when Dinner's shares include the former member Blake, with the amount and split disabled from when the form opened (LEDGER-60.6)
+- **THEN** this alert shows, the form is still open, and the title is "Supper"; neither Dinner nor Supper is saved, and no event is written
 
-### Requirement: LEDGER-27.2 本機資料保存的支出
+### Requirement: LEDGER-27.2 The expenses the local data keeps
 
-The mobile app SHALL 在本機資料保存每筆支出的 ID、標題、金額、幣別、日期、分類（分類的 ID，以及最後一次存檔時分類的名稱和顏色；共同帳本的支出存的是合併後的分類，它的名稱和顏色只在支出換分類時才換，分類改了名稱或顏色之後再存檔也不變，見 SYNC-23.5 和 SYNC-29.3）、有的話還有備註、所屬的空間（個人空間或某個群組）、付款和分攤，重新啟動 app 後都還在。
+The mobile app SHALL keep in the local data each expense's ID, title, amount, currency, date, category (the category's ID, and the category's name and color at the last save; a shared ledger expense stores the merged category, whose name and color change only when the expense changes category, and stay the same when it is saved again after the category's name or color changes, see SYNC-23.5 and SYNC-29.3), its note if it has one, the space it belongs to (the personal space or a group), and its payments and shares, all still there after the app relaunches.
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 新增兩筆支出、修改其中一筆，然後重新啟動 app
-- **THEN** 兩筆支出都和重新啟動前一樣
+- **WHEN** two expenses are added, one of them is edited, and the app is relaunched
+- **THEN** the two expenses are both the same as before the relaunch
 
-#### Scenario: 分類改了名
+#### Scenario: the category renamed
 
-- **WHEN** 存下 Shopping 的支出之後，在 Manage Categories 把 Shopping 改名為「Groceries」並改用 `#43A047`
-- **THEN** 支出存的分類仍是 Shopping 的 ID，名稱和顏色仍是「Shopping」和 `#FBC02D`
+- **WHEN** after an expense of Shopping is saved, Shopping is renamed "Groceries" and changed to `#43A047` on Manage Categories
+- **THEN** the category the expense stores is still Shopping's ID, with the name and color still "Shopping" and `#FBC02D`
 
-#### Scenario: 再存一次
+#### Scenario: saving again
 
-- **WHEN** 分類改名之後，再修改這筆支出的標題並按 Save
-- **THEN** 支出存的分類名稱和顏色是「Groceries」和 `#43A047`
+- **WHEN** after the category is renamed, this expense's title is edited and Save is tapped
+- **THEN** the category name and color the expense stores are "Groceries" and `#43A047`
 
-#### Scenario: 共同帳本的支出
+#### Scenario: a shared ledger's expense
 
-- **WHEN** Brisbane 是共同帳本（sync），存下 Food & Dining 的 Dinner 之後，把 Brisbane 的 Food & Dining 改名為「Meals」並改用 `#43A047`，再修改 Dinner 的標題並按 Save
-- **THEN** Dinner 存的分類名稱和顏色仍是「Food & Dining」和 `#D81B60`；把 Dinner 換到 Travel 再換回 Meals 之後，才是「Meals」和 `#43A047`
+- **WHEN** Brisbane is a shared ledger (sync); after Dinner of Food & Dining is saved, Brisbane's Food & Dining is renamed "Meals" and changed to `#43A047`, then Dinner's title is edited and Save is tapped
+- **THEN** the category name and color Dinner stores are still "Food & Dining" and `#D81B60`; only after Dinner is changed to Travel and back to Meals are they "Meals" and `#43A047`
 
-### Requirement: LEDGER-28.1 支出依日期從新到舊排列
+### Requirement: LEDGER-28.1 Expenses are ordered by date, newest first
 
-The mobile app SHALL 讓存著的支出依日期從新到舊排列；同一天的，後新增的排在前面，修改支出不改變它在同一天裡的位置。
+The mobile app SHALL order the stored expenses by date, newest first; among those of the same day, the one added later comes first, and editing an expense does not change its place within its day.
 
-#### Scenario: 不同的日期
+#### Scenario: different dates
 
-- **WHEN** 依序新增日期是 `2025-01-01` 的 A、`2025-01-03` 的 B、`2025-01-02` 的 C
-- **THEN** 順序是 B、C、A
+- **WHEN** A dated `2025-01-01`, B dated `2025-01-03` and C dated `2025-01-02` are added in that order
+- **THEN** the order is B, C, A
 
-#### Scenario: 同一天
+#### Scenario: the same day
 
-- **WHEN** 依序新增日期都是 `2025-01-01` 的 D 和 E
-- **THEN** 順序是 E、D
+- **WHEN** D and E, each dated `2025-01-01`, are added in that order
+- **THEN** the order is E, D
 
-#### Scenario: 修改
+#### Scenario: editing
 
-- **WHEN** 修改 D 的標題
-- **THEN** 順序仍是 E、D
+- **WHEN** D's title is edited
+- **THEN** the order is still E, D
 
-#### Scenario: 改日期
+#### Scenario: changing the date
 
-- **WHEN** 把 D 的日期改成 `2025-01-02`
-- **THEN** 順序是 D、E
+- **WHEN** D's date is changed to `2025-01-02`
+- **THEN** the order is D, E
 
-### Requirement: LEDGER-29.4 (manual) 手機上的今天、地區幣別和日期
+### Requirement: LEDGER-29.4 (manual) Today, the region's currency and dates on a phone
 
-WHERE iPhone 或 Android 手機，the mobile app SHALL 讓 New Expense 的日期是手機時區的今天、幣別是手機地區的幣別，日期欄位用手機地區的日期格式顯示日期（LEDGER-30.2），日期選擇器選不到今天以後的日子，選了哪一天，日期欄位就顯示哪一天。手機地區的日期格式由各個平台自己決定，iPhone 和 Android 可以不一樣。
+WHERE an iPhone or an Android phone, the mobile app SHALL make New Expense's date today in the phone's time zone and its currency the phone region's currency, show the date in the date field in the phone region's date format (LEDGER-30.2), let the date picker choose no day after today, and show in the date field whichever day is chosen. The phone region's date format is decided by each platform itself, and iPhone and Android may differ.
 
-#### Scenario: 當地比 UTC 早一天
+#### Scenario: local time a day ahead of UTC
 
-- **WHEN** 手機的時區設成 `Pacific/Auckland`，在當地上午（UTC 還是前一天）打開 New Expense
-- **THEN** 日期是當地的今天
+- **WHEN** the phone's time zone is set to `Pacific/Auckland`, and New Expense is opened in the local morning (still the day before in UTC)
+- **THEN** the date is today locally
 
-#### Scenario: 當地比 UTC 晚一天
+#### Scenario: local time a day behind UTC
 
-- **WHEN** 手機的時區設成 `America/Los_Angeles`，在當地晚上（UTC 已經是隔天）打開 New Expense
-- **THEN** 日期是當地的今天
+- **WHEN** the phone's time zone is set to `America/Los_Angeles`, and New Expense is opened in the local evening (already the next day in UTC)
+- **THEN** the date is today locally
 
-#### Scenario: 手機地區的幣別
+#### Scenario: the phone region's currency
 
-- **WHEN** 手機的地區設成日本，打開 New Expense
-- **THEN** 表單上是「JPY」，金額欄位的名稱是「Amount in JPY」
+- **WHEN** the phone's region is set to Japan, and New Expense is opened
+- **THEN** the form shows "JPY", and the amount field's accessibility label is "Amount in JPY"
 
-#### Scenario: 兩個平台各用自己的日期格式
+#### Scenario: each of the two platforms uses its own date format
 
-- **WHEN** iPhone 和 Android 手機的語言和地區都設成繁體中文（澳洲），打開 New Expense
-- **THEN** 兩邊的日期欄位都用英文（澳洲），各自用平台的中等長度日期格式顯示今天，例如「30 Oct 2026」
+- **WHEN** the language and region of an iPhone and of an Android phone are each set to Traditional Chinese (Australia), and New Expense is opened
+- **THEN** the date fields on the two phones both use English (Australia), each showing today in its platform's medium date format, for example "30 Oct 2026"
 
-#### Scenario: 選日期
+#### Scenario: choosing a date
 
-- **WHEN** 打開日期選擇器，選前天
-- **THEN** 明天以後的日子都不能選；選了之後，日期欄位顯示前天
+- **WHEN** the date picker is opened and the day before yesterday is chosen
+- **THEN** no day from tomorrow on can be chosen; once it is chosen, the date field shows the day before yesterday
 
-### Requirement: LEDGER-30.2 日期欄位用手機地區的日期格式
+### Requirement: LEDGER-30.2 The date field uses the phone region's date format
 
-The mobile app SHALL 讓日期欄位用手機地區的日期格式顯示日期，螢幕閱讀器讀出名稱「Date」和同一個日期；手機地區的日期格式，是英文加手機的地區所用的中等長度日期格式，手機回報不出地區或平台沒有這個地區的英文格式時只用英文；打開日期欄位後，系統日期選擇器裡的文字由平台決定。
+The mobile app SHALL make the date field show the date in the phone region's date format, with the screen reader reading the accessibility label "Date" and the same date; the phone region's date format is the medium date format that English with the phone's region uses, and only English when the phone reports no region or the platform has no English format for this region; once the date field is opened, the text in the system date picker is up to the platform.
 
-#### Scenario: 美國
+#### Scenario: the United States
 
-- **WHEN** 手機第一個偏好的語言和地區是英文（美國），今天是 `2026-10-30`，打開 New Expense
-- **THEN** 日期欄位顯示「Oct 30, 2026」，螢幕閱讀器讀出「Date」和「Oct 30, 2026」
+- **WHEN** the phone's first preferred language and region are English (United States), today is `2026-10-30`, and New Expense is opened
+- **THEN** the date field shows "Oct 30, 2026", and the screen reader reads "Date" and "Oct 30, 2026"
 
-#### Scenario: 手機的語言不是英文
+#### Scenario: the phone's language is not English
 
-- **WHEN** 手機第一個偏好的語言和地區是繁體中文（澳洲），今天是 `2026-10-30`，打開 New Expense
-- **THEN** 日期欄位和英文（澳洲）的手機一樣，顯示「30 Oct 2026」，不是「2026年10月30日」
+- **WHEN** the phone's first preferred language and region are Traditional Chinese (Australia), today is `2026-10-30`, and New Expense is opened
+- **THEN** the date field is the same as on a phone in English (Australia), showing "30 Oct 2026", not "2026年10月30日"
 
-#### Scenario: 日本
+#### Scenario: Japan
 
-- **WHEN** 手機第一個偏好的語言和地區是日文（日本），今天是 `2026-10-30`
-- **THEN** 日期欄位顯示「Oct 30, 2026」，不是「2026/10/30」
+- **WHEN** the phone's first preferred language and region are Japanese (Japan), and today is `2026-10-30`
+- **THEN** the date field shows "Oct 30, 2026", not "2026/10/30"
 
-#### Scenario: 越南
+#### Scenario: Vietnam
 
-- **WHEN** 手機第一個偏好的語言和地區是越南文（越南），今天是 `2026-10-30`
-- **THEN** 日期欄位和卡片上方的日期一樣，顯示「Oct 30, 2026」
+- **WHEN** the phone's first preferred language and region are Vietnamese (Vietnam), and today is `2026-10-30`
+- **THEN** the date field, like the date above the cards, shows "Oct 30, 2026"
 
-#### Scenario: 手機回報不出地區
+#### Scenario: the phone reports no region
 
-- **WHEN** 手機第一個偏好的語言是日文，沒有地區，今天是 `2026-10-30`
-- **THEN** 日期欄位顯示「Oct 30, 2026」
+- **WHEN** the phone's first preferred language is Japanese, with no region, and today is `2026-10-30`
+- **THEN** the date field shows "Oct 30, 2026"
 
-#### Scenario: 語言裡的地區和手機設定的地區不同
+#### Scenario: the region in the language differs from the region set on the phone
 
-- **WHEN** 手機第一個偏好的語言是英文（美國），手機設定的地區是澳洲，今天是 `2026-10-30`
-- **THEN** 日期欄位顯示「30 Oct 2026」
+- **WHEN** the phone's first preferred language is English (United States), the region set on the phone is Australia, and today is `2026-10-30`
+- **THEN** the date field shows "30 Oct 2026"
 
-#### Scenario: Android 的日期選擇器
+#### Scenario: Android's date picker
 
-- **WHEN** Android 手機的語言是繁體中文，打開日期選擇器，選一天
-- **THEN** 選擇器裡的文字可以是繁體中文；選好之後，日期欄位仍用英文加手機的地區顯示那一天
+- **WHEN** an Android phone's language is Traditional Chinese, the date picker is opened, and a day is chosen
+- **THEN** the text in the picker may be Traditional Chinese; once the day is chosen, the date field still shows that day in English with the phone's region
 
-#### Scenario: 選了別的日子
+#### Scenario: another day chosen
 
-- **WHEN** 在日期欄位選 `2024-12-25`
-- **THEN** 日期欄位顯示「Dec 25, 2024」
+- **WHEN** `2024-12-25` is chosen in the date field
+- **THEN** the date field shows "Dec 25, 2024"
 
-### Requirement: LEDGER-31.5 支出清單依排序列出期間裡通過篩選的個人支出
+### Requirement: LEDGER-31.5 The expense list lists, in its sort order, the personal expenses in the period that pass the filter
 
-The mobile app SHALL 在支出清單上，依支出清單的排序（LEDGER-121.1）由上而下列出每筆不在垃圾桶裡、日期在支出清單的期間裡（LEDGER-107.2）、通過支出清單的篩選（LEDGER-129.1）的個人支出的卡片，還沒選過排序時是 LEDGER-28.1 的順序；搜尋中列出的是符合搜尋、通過篩選的個人支出，不管日期（LEDGER-125.2）；新增、修改、移到垃圾桶或還原支出之後回到支出清單，或重新啟動 app 之後，卡片都和存著的支出一致。修改之後日期不在期間裡的支出，卡片離開支出清單，期間不變；修改之後沒有通過篩選的支出，卡片也離開支出清單，篩選不變，篩選裡選著的一項因此沒有支出用到時也不變（LEDGER-141.2）。
+The mobile app SHALL list on the expense list, from top to bottom in the expense list's sort order (LEDGER-121.1), the card of each personal expense that is not in the trash, whose date is in the expense list's period (LEDGER-107.2), and that passes the expense list's filter (LEDGER-129.1), in LEDGER-28.1's order while no sort order has been chosen yet; while searching, it lists the personal expenses that match the search and pass the filter, whatever their dates (LEDGER-125.2); when the expense list shows again after an expense is added, edited, moved to the trash or restored, or after the app relaunches, the cards match the stored expenses. The card of an expense whose date is not in the period after an edit leaves the expense list, and the period does not change; the card of an expense that does not pass the filter after an edit also leaves the expense list, and the filter does not change, even when an option selected in the filter is then used by no expense (LEDGER-141.2).
 
-#### Scenario: 不同的日期
+#### Scenario: different dates
 
-- **WHEN** 今天是 `2026-10-30`，依序新增日期是 `2026-10-01` 的「A」、`2026-10-03` 的「B」、`2026-10-02` 的「C」
-- **THEN** 卡片由上而下是 B、C、A
+- **WHEN** today is `2026-10-30`, and "A" dated `2026-10-01`, "B" dated `2026-10-03` and "C" dated `2026-10-02` are added in that order
+- **THEN** the cards, from top to bottom, are B, C, A
 
-#### Scenario: 同一天
+#### Scenario: the same day
 
-- **WHEN** 依序新增日期都是 `2026-10-01` 的「E」、「F」和「D」
-- **THEN** 卡片由上而下是 D、F、E
+- **WHEN** "E", "F" and "D", all dated `2026-10-01`, are added in that order
+- **THEN** the cards, from top to bottom, are D, F, E
 
-#### Scenario: 只列出期間裡的
+#### Scenario: only those in the period are listed
 
-- **WHEN** 今天是 `2026-10-30`，有日期是 `2026-10-01` 的「Coffee run」、`2026-09-30` 的「Lunch」和 `2025-10-15` 的「Dinner」
-- **THEN** 期間是 October 2026 時卡片只有 Coffee run；換成 September 2026 時只有 Lunch；換成全部期間時由上而下是 Coffee run、Lunch、Dinner
+- **WHEN** today is `2026-10-30`, and there are "Coffee run" dated `2026-10-01`, "Lunch" dated `2026-09-30` and "Dinner" dated `2025-10-15`
+- **THEN** when the period is October 2026, the only card is Coffee run; changed to September 2026, only Lunch; changed to the whole period, from top to bottom Coffee run, Lunch, Dinner
 
-#### Scenario: 修改之後不在期間裡
+#### Scenario: not in the period after an edit
 
-- **WHEN** 期間是 October 2026，在 Edit Expense 把 `2026-10-01` 的「Coffee run」的日期改成 `2026-09-15` 後按 Save
-- **THEN** 表單關閉後支出清單沒有 Coffee run 的卡片，期間仍是 October 2026；換成 September 2026 時有它的卡片
+- **WHEN** the period is October 2026, and on Edit Expense the date of "Coffee run", dated `2026-10-01`, is changed to `2026-09-15` and Save is tapped
+- **THEN** after the form closes, the expense list has no card for Coffee run, and the period is still October 2026; changed to September 2026, it has its card
 
-#### Scenario: 換了排序
+#### Scenario: another sort order
 
-- **WHEN** 今天是 `2026-10-30`，依序新增日期是 `2026-10-01` 的「A」、`2026-10-03` 的「B」、`2026-10-02` 的「C」，把支出清單的排序換成 Oldest First
-- **THEN** 卡片由上而下是 A、C、B
+- **WHEN** today is `2026-10-30`, "A" dated `2026-10-01`, "B" dated `2026-10-03` and "C" dated `2026-10-02` are added in that order, and the expense list's sort order is changed to Oldest First
+- **THEN** the cards, from top to bottom, are A, C, B
 
-#### Scenario: 搜尋中
+#### Scenario: while searching
 
-- **WHEN** 今天是 `2026-10-30`，有日期是 `2026-10-01` 的「Coffee run」和 `2025-10-15` 的「Coffee beans」，期間是 October 2026 時搜尋「coffee」
-- **THEN** 卡片由上而下是 Coffee run、Coffee beans
+- **WHEN** today is `2026-10-30`, there are "Coffee run" dated `2026-10-01` and "Coffee beans" dated `2025-10-15`, and "coffee" is searched for while the period is October 2026
+- **THEN** the cards, from top to bottom, are Coffee run, Coffee beans
 
-#### Scenario: 有篩選
+#### Scenario: with a filter
 
-- **WHEN** 有今天的 Food & Dining 的「Coffee run」和 Shopping 的「Shoes」，在 Filters 的 Category 選「Shopping」
-- **THEN** 卡片只有 Shoes
+- **WHEN** there are today's "Coffee run" of Food & Dining and "Shoes" of Shopping, and "Shopping" is selected under Category in Filters
+- **THEN** the only card is Shoes
 
-#### Scenario: 修改之後沒有通過篩選
+#### Scenario: not passing the filter after an edit
 
-- **WHEN** 還有 Shopping 的「Hat」，篩選是 Category 的 Shopping 時，在 Edit Expense 把 Shoes 的分類改成 Food & Dining 後按 Save
-- **THEN** 表單關閉後支出清單只有 Hat 的卡片，膠囊列的 Category 仍是「Shopping」；清除篩選之後有 Shoes 的卡片
+- **WHEN** there is also "Hat" of Shopping, and while the filter is Shopping under Category, Shoes' category is changed to Food & Dining on Edit Expense and Save is tapped
+- **THEN** after the form closes, the expense list has only Hat's card, and the capsule row's Category is still "Shopping"; after the filter is cleared, there is a card for Shoes
 
-#### Scenario: 修改之後沒有支出用到選著的分類
+#### Scenario: no expense uses the selected category after an edit
 
-- **WHEN** Shopping 的支出只有「Shoes」，另有 Food & Dining 的「Coffee run」，篩選是 Category 的 Shopping 時，在 Edit Expense 把 Shoes 的分類改成 Food & Dining 後按 Save
-- **THEN** 表單關閉後膠囊列的 Category 仍是「Shopping」，沒有卡片，顯示「No Matching Expenses」；清除篩選之後 Coffee run 和 Shoes 的卡片都在
+- **WHEN** "Shoes" is the only expense of Shopping, there is also "Coffee run" of Food & Dining, and while the filter is Shopping under Category, Shoes' category is changed to Food & Dining on Edit Expense and Save is tapped
+- **THEN** after the form closes, the capsule row's Category is still "Shopping", there are no cards, and "No Matching Expenses" shows; after the filter is cleared, the cards of Coffee run and Shoes are there
 
-#### Scenario: 新增之後
+#### Scenario: after adding
 
-- **WHEN** 有「Coffee run」時，在 New Expense 新增日期是今天的「Lunch」
-- **THEN** 表單關閉後，卡片由上而下是 Lunch、Coffee run
+- **WHEN** with "Coffee run" there, "Lunch" dated today is added on New Expense
+- **THEN** after the form closes, the cards, from top to bottom, are Lunch, Coffee run
 
-#### Scenario: 修改之後
+#### Scenario: after editing
 
-- **WHEN** 在 Edit Expense 把「Coffee run」的標題改成「Lunch」、金額改成「12.50」後按 Save
-- **THEN** 表單關閉後，卡片是「Lunch」和「$12.50」，沒有「Coffee run」
+- **WHEN** on Edit Expense, the title of "Coffee run" is changed to "Lunch" and the amount to "12.50", and Save is tapped
+- **THEN** after the form closes, the card shows "Lunch" and "$12.50", and there is no "Coffee run"
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 新增「Coffee run」和「Lunch」之後重新啟動 app
-- **THEN** 卡片由上而下仍是 Lunch、Coffee run
+- **WHEN** after "Coffee run" and "Lunch" are added, the app is relaunched
+- **THEN** the cards, from top to bottom, are still Lunch, Coffee run
 
-#### Scenario: 垃圾桶裡的支出
+#### Scenario: an expense in the trash
 
-- **WHEN** 有「Coffee run」和「Lunch」時，把 Lunch 移到垃圾桶，再重新啟動 app
-- **THEN** 卡片只有 Coffee run
+- **WHEN** with "Coffee run" and "Lunch" there, Lunch is moved to the trash, then the app is relaunched
+- **THEN** the only card is Coffee run
 
-### Requirement: LEDGER-32.2 沒有支出時顯示提示
+### Requirement: LEDGER-32.2 Shows a message when there are no expenses
 
-WHILE 本機資料裡沒有支出清單可列的支出，the mobile app SHALL 在支出清單上顯示「No expenses to display. Add a personal expense or get involved in a group expense.」，沒有任何卡片；期間是哪一個都一樣。
+WHILE the local data has no expenses the expense list can list, the mobile app SHALL show "No expenses to display. Add a personal expense or get involved in a group expense." on the expense list, with no cards; it is the same whatever the period is.
 
-#### Scenario: 第一次啟動
+#### Scenario: first launch
 
-- **WHEN** 第一次啟動 app
-- **THEN** 支出清單顯示這句話，沒有卡片
+- **WHEN** the app launches for the first time
+- **THEN** the expense list shows this sentence, with no cards
 
-#### Scenario: 新增第一筆支出
+#### Scenario: adding the first expense
 
-- **WHEN** 新增「Coffee run」
-- **THEN** 這句話消失，只有 Coffee run 的卡片
+- **WHEN** "Coffee run" is added
+- **THEN** this sentence goes away, and there is only Coffee run's card
 
-#### Scenario: 只有和你無關的群組支出
+#### Scenario: only group expenses that do not involve you
 
-- **WHEN** 只有一筆 Brisbane 的支出，Casey 付款，只有 Blake 分攤
-- **THEN** 支出清單顯示這句話，沒有卡片
+- **WHEN** there is only one expense of Brisbane, paid by Casey and shared only by Blake
+- **THEN** the expense list shows this sentence, with no cards
 
-#### Scenario: 你有分攤的群組支出
+#### Scenario: a group expense you share
 
-- **WHEN** 只有一筆 Brisbane 的支出，Casey 付款，Casey 和 Taylor 分攤
-- **THEN** 沒有這句話，只有它的卡片
+- **WHEN** there is only one expense of Brisbane, paid by Casey and shared by Casey and Taylor
+- **THEN** there is no such sentence, only its card
 
-#### Scenario: 只有其他期間的支出
+#### Scenario: only expenses of other periods
 
-- **WHEN** 今天是 `2026-10-30`，只有日期是 `2026-09-30` 的支出，期間是 October 2026
-- **THEN** 沒有這句話，顯示的是 LEDGER-116.3 的提示
+- **WHEN** today is `2026-10-30`, there are only expenses dated `2026-09-30`, and the period is October 2026
+- **THEN** there is no such sentence; the message shown is LEDGER-116.3's
 
-### Requirement: LEDGER-33.5 卡片的內容
+### Requirement: LEDGER-33.5 A card's content
 
-The mobile app SHALL 讓每張卡片是一個按鈕，最左邊是分類的 emoji（CATEGORIES-63.3），emoji 的右邊上面一行是支出的標題和右邊的卡片金額，下面一行是分類現在顏色的圓點，後面接分類現在的名稱，分類已封存時是「<分類現在的名稱> (Archived)」，不顯示日期（LEDGER-102.1）、付款人和備註；emoji 沒有底色；iOS 上它的字級是 24 pt 乘上手機文字大小的倍數，最多 48 pt；Android 上它是 24 sp 的字，和卡片上其他的字一樣由系統跟著手機的字型大小放大，最多 48 dp，Android 14 起系統放大大字的比例比小字少，所以不是 24 乘上倍數；圓點是直徑 12 pt 的圓，不跟著文字大小變，填滿分類現在的顏色，分類已封存時和沒封存時一樣，卡片上沒有別的分類顏色；螢幕閱讀器把卡片讀成一個按鈕，依序讀出標題、卡片金額、卡片上分類的名稱和日期，不讀 emoji 和圓點。個人支出的卡片金額是它的全額。
+The mobile app SHALL make each card a button, with the category's emoji at the far left (CATEGORIES-63.3); to the right of the emoji, the upper line is the expense's title with the card amount on its right, and the lower line is a round dot in the category's current color followed by the category's current name, which is "<category's current name> (Archived)" when the category is archived; it does not show the date (LEDGER-102.1), the payer or the note; the emoji has no background color; on iOS its text size is 24 pt times the multiple of the phone's text size, at most 48 pt; on Android it is 24 sp text, which the system enlarges with the phone's font size like the other text on the card, at most 48 dp, and from Android 14 the system enlarges large text by less than small text, so it is not 24 times the multiple; the dot is a circle 12 pt in diameter, not changing with the text size, filled with the category's current color, the same whether the category is archived or not, and the card has no other category color; the screen reader reads the card as one button, reading in order the title, the card amount, the name of the category on the card and the date, not the emoji or the dot. A personal expense's card amount is its full amount.
 
-#### Scenario: 一筆支出
+#### Scenario: one expense
 
-- **WHEN** 存過名字「Tom」之後，新增「Coffee run」：875 USD、Food & Dining、`2026-10-30`、備註「Morning treat」
-- **THEN** 卡片依序顯示「Coffee run」、「$8.75」、「Food & Dining」；卡片上沒有「Oct 30, 2026」、「Morning treat」、「Tom」或付款的字樣
+- **WHEN** after the name "Tom" is saved, "Coffee run" is added: 875 USD, Food & Dining, `2026-10-30`, the note "Morning treat"
+- **THEN** the card shows, in order, "Coffee run", "$8.75" and "Food & Dining"; the card has no "Oct 30, 2026", "Morning treat", "Tom" or wording about payment
 
-#### Scenario: 螢幕閱讀器
+#### Scenario: screen reader
 
-- **WHEN** 螢幕閱讀器讀這張卡片
-- **THEN** 讀出一個按鈕，依序是「Coffee run」、「$8.75」、「Food & Dining」、「Oct 30, 2026」
+- **WHEN** the screen reader reads this card
+- **THEN** it reads one button, with, in order, "Coffee run", "$8.75", "Food & Dining" and "Oct 30, 2026"
 
-#### Scenario: 分類改了名
+#### Scenario: the category renamed
 
-- **WHEN** 新增 Shopping 的支出之後，在 Manage Categories 把 Shopping 改名為「Groceries」
-- **THEN** 卡片上的分類是「Groceries」
+- **WHEN** after an expense of Shopping is added, Shopping is renamed "Groceries" on Manage Categories
+- **THEN** the category on the card is "Groceries"
 
-#### Scenario: emoji 和圓點
+#### Scenario: the emoji and the dot
 
-- **WHEN** 新增 Food & Dining 的「Coffee run」
-- **THEN** 卡片上「Coffee run」的前面是沒有底色的 🍽️，「Food & Dining」的前面是 `#D81B60` 的圓點，卡片上沒有別的 `#D81B60`；螢幕閱讀器只讀出「Coffee run」、「$8.75」、「Food & Dining」和「Oct 30, 2026」，不讀 emoji 和圓點
+- **WHEN** "Coffee run" of Food & Dining is added
+- **THEN** on the card, before "Coffee run" is 🍽️ with no background color, and before "Food & Dining" a `#D81B60` dot, and the card has no other `#D81B60`; the screen reader reads only "Coffee run", "$8.75", "Food & Dining" and "Oct 30, 2026", not the emoji or the dot
 
-#### Scenario: 深色外觀
+#### Scenario: dark appearance
 
-- **WHEN** app 從淺色變成深色
-- **THEN** 圓點仍是 `#D81B60`，emoji 仍沒有底色
+- **WHEN** the app changes from light to dark
+- **THEN** the dot is still `#D81B60`, and the emoji still has no background color
 
-#### Scenario: 文字大小
+#### Scenario: text size
 
-- **WHEN** iOS 上手機文字大小的倍數是 1、1.5、2、3
-- **THEN** emoji 的字級分別是 24、36、48、48 pt，圓點的直徑都是 12 pt
+- **WHEN** on iOS the multiple of the phone's text size is 1, 1.5, 2 and 3
+- **THEN** the emoji's text size is 24, 36, 48 and 48 pt respectively, and the dot's diameter is 12 pt each time
 
-#### Scenario: Android 的字型大小
+#### Scenario: Android's font size
 
-- **WHEN** Android 14 上手機的字型大小是 100%、150%、200%
-- **THEN** emoji 和系統放大的 24 sp 的字一樣大，照 Android 14 的換算分別是 24、28、36 dp，不是 24、36、48 dp；圓點的直徑都是 12 dp
+- **WHEN** on Android 14 the phone's font size is 100%, 150% and 200%
+- **THEN** the emoji is as large as 24 sp text the system enlarges, by Android 14's conversion 24, 28 and 36 dp respectively, not 24, 36 and 48 dp; the dot's diameter is 12 dp each time
 
-#### Scenario: 分類改了顏色
+#### Scenario: the category's color changed
 
-- **WHEN** 新增 Shopping 的支出之後，在 Manage Categories 把 Shopping 改用 `#43A047`
-- **THEN** 卡片上的圓點是 `#43A047`
+- **WHEN** after an expense of Shopping is added, Shopping is changed to `#43A047` on Manage Categories
+- **THEN** the dot on the card is `#43A047`
 
-#### Scenario: 分類封存了
+#### Scenario: the category archived
 
-- **WHEN** 有 Shopping 的「Coffee run」和 Food & Dining 的「Lunch」時，封存 Shopping
-- **THEN** Coffee run 的卡片依序顯示「Coffee run」、「$8.75」、「Shopping (Archived)」，螢幕閱讀器依序讀出這三項和「Oct 30, 2026」，圓點仍是 `#FBC02D`，沒有變淡；Lunch 的卡片上的分類仍是「Food & Dining」
+- **WHEN** with "Coffee run" of Shopping and "Lunch" of Food & Dining there, Shopping is archived
+- **THEN** Coffee run's card shows, in order, "Coffee run", "$8.75" and "Shopping (Archived)", the screen reader reads these three and "Oct 30, 2026" in order, and the dot is still `#FBC02D`, not faded; the category on Lunch's card is still "Food & Dining"
 
-#### Scenario: 改了名和顏色又封存
+#### Scenario: renamed and recolored, then archived
 
-- **WHEN** 把 Shopping 改名為「Groceries」並改用 `#43A047` 之後，封存 Groceries
-- **THEN** 卡片上的分類是「Groceries (Archived)」，圓點是 `#43A047`，emoji 是 🛒
+- **WHEN** after Shopping is renamed "Groceries" and changed to `#43A047`, Groceries is archived
+- **THEN** the category on the card is "Groceries (Archived)", the dot is `#43A047`, and the emoji is 🛒
 
-#### Scenario: 還原
+#### Scenario: restoring
 
-- **WHEN** 封存 Shopping 之後，在 Manage Categories 點「Restore Shopping」
-- **THEN** 卡片上的分類是「Shopping」，沒有「(Archived)」
+- **WHEN** after Shopping is archived, "Restore Shopping" is tapped on Manage Categories
+- **THEN** the category on the card is "Shopping", without "(Archived)"
 
-### Requirement: LEDGER-248.1 (manual) Android 的實機上卡片的 emoji 跟著字型大小放大
+### Requirement: LEDGER-248.1 (manual) On a real Android phone, a card's emoji grows with the font size
 
-WHERE Android，the mobile app SHALL 在實機上讓卡片的 emoji（LEDGER-33.5）和卡片上其他的字一樣由系統跟著手機的字型大小放大：Android 14 以上，字型大小調大時 emoji 跟著變大，但和其他大字一樣，放大得比字型大小的倍數少；emoji 整個看得到，不被裁掉，也不蓋到標題、金額或分類。
+WHERE Android, the mobile app SHALL, on a real phone, have the system enlarge a card's emoji (LEDGER-33.5) with the phone's font size like the other text on the card: on Android 14 or later, the emoji grows when the font size is turned up, but, like other large text, by less than the font size's multiple; the emoji is fully visible, not clipped, and does not cover the title, amount or category.
 
-#### Scenario: 最大的字型大小
+#### Scenario: the largest font size
 
-- **WHEN** 在 Android 14 以上的手機上，有 Food & Dining 的「Coffee run」時，把設定裡的字型大小從預設調到最大（200%）
-- **THEN** 卡片上的 🍽️ 變大，但比預設時的兩倍小；🍽️ 整個看得到，沒有蓋到「Coffee run」、「$8.75」或「Food & Dining」
+- **WHEN** on a phone with Android 14 or later, with "Coffee run" of Food & Dining there, the font size in Settings is turned up from the default to the largest (200%)
+- **THEN** the 🍽️ on the card grows, but stays smaller than two times its size at the default; the 🍽️ is fully visible and does not cover "Coffee run", "$8.75" or "Food & Dining"
 
-#### Scenario: 預設的字型大小
+#### Scenario: the default font size
 
-- **WHEN** 把字型大小調回預設
-- **THEN** 🍽️ 和 iPhone 在預設文字大小時看起來一樣大
+- **WHEN** the font size is turned back to the default
+- **THEN** the 🍽️ looks as large as on an iPhone at the default text size
 
-### Requirement: LEDGER-34.2 卡片上的標題只佔一行
+### Requirement: LEDGER-34.2 A card's title takes only one line
 
-The mobile app SHALL 在卡片上只用一行顯示標題，放不下時尾端漸層消失（SHELL-68.1）；螢幕閱讀器仍讀出完整的標題。
+The mobile app SHALL show the title on a card in only one line, fading out at its end when it does not fit (SHELL-68.1); the screen reader still reads the full title.
 
-#### Scenario: 很長的標題
+#### Scenario: a very long title
 
-- **WHEN** 新增標題是 200 個「a」的支出
-- **THEN** 卡片上的標題只佔一行，放不下的部分不顯示，也沒有「…」；螢幕閱讀器讀出完整的 200 個「a」
+- **WHEN** an expense whose title is 200 "a" letters is added
+- **THEN** the title on the card takes only one line, the part that does not fit is not shown, and there is no "…"; the screen reader reads the full 200 "a" letters
 
-### Requirement: LEDGER-35.6 支出清單上方的總額依幣別加總期間裡的卡片金額，點了打開同一段期間的 Insights
+### Requirement: LEDGER-35.6 The total above the expense list adds up the card amounts in the period by currency, and a tap opens Insights on the same period
 
-The mobile app SHALL 在支出清單的期間列下面、卡片上方顯示清單上方的總額，搜尋中不顯示（LEDGER-126.2）：一行「<支出清單上的卡片用到的每個幣別的卡片金額總和，依幣別代碼排序，以「, 」隔開>」，放不下時尾端漸層消失（SHELL-68.1），沒有卡片時是「—」；有篩選時（LEDGER-129.1）卡片只有通過篩選的那些，總額也只加總它們；期間是全部期間而且沒有篩選時不加總，這一行是卡片的張數「<張數> items」，只有一張時是「1 item」，沒有卡片時是「0 items」，不是「—」；張數用手機地區的數字格式顯示，也就是貨幣格式用的同一個語言和地區（LEDGER-40.2）用來顯示整數的格式：2,000 張在美國是「2,000 items」，在德國是「2.000 items」。這一行是一個按鈕，右邊有「›」，螢幕閱讀器讀出「View expense insights. Spent in <期間的名稱> <依同樣的順序、以「, 」隔開的每個總和>.」，沒有卡片時讀出「View expense insights. Nothing spent in <期間的名稱>.」，這一行是張數時讀出「View expense insights. <這一行的張數>.」，都不讀「›」，再讀出無障礙提示「Opens Insights」；按一下就在 Expenses 分頁推入開在同一段期間的個人的 Insights（INSIGHTS-13.1、INSIGHTS-45.1）：期間是某個月時以 `/insights?period=<那個月的 YYYY-MM>`，是某一年時以 `/insights?period=<那一年的 YYYY>`，是最近三個月或自訂範圍時以 `/insights?from=<期間的第一天>&to=<期間的最後一天>`，是全部期間時和這個月一樣，連按兩次也只推入一個；Insights 不跟著篩選，有篩選時顯示的仍是整段期間。
+The mobile app SHALL show the total above the list on the expense list below the period row and above the cards, but not while searching (LEDGER-126.2): one line 「<the sums of the card amounts in each currency the cards on the expense list use, sorted by currency code, separated by ", ">」, its end fading out when it does not fit (SHELL-68.1), and "—" when there are no cards; when there is a filter (LEDGER-129.1), the cards are only those that pass the filter, and the total adds up only them; when the period is the whole period and there is no filter, nothing is added up, and the line is the count of cards, "<count> items", "1 item" when there is only one, and "0 items" when there are no cards, not "—"; the count is shown in the phone region's number format, that is, the format the same language and region that the currency format uses (LEDGER-40.2) use to show integers: 2,000 cards are "2,000 items" in the United States and "2.000 items" in Germany. This line is a button with a "›" on the right; the screen reader reads 「View expense insights. Spent in <period name> <each sum in the same order, separated by ", ">.」, "View expense insights. Nothing spent in <period name>." when there are no cards, and "View expense insights. <this line's count>." when the line is the count, never reading the "›", then reads the accessibility hint "Opens Insights"; a tap pushes, on the Expenses tab, the personal Insights opened on the same period (INSIGHTS-13.1, INSIGHTS-45.1): with `/insights?period=<that month's YYYY-MM>` when the period is a month, `/insights?period=<that year's YYYY>` when it is a year, `/insights?from=<period's first day>&to=<period's last day>` when it is the last three months or a custom range, and the same as this month when it is the whole period; tapped two times in a row, it still pushes only one; Insights does not follow the filter, and with a filter it still shows the whole period.
 
-#### Scenario: 一個幣別
+#### Scenario: one currency
 
-- **WHEN** 今天是 `2026-10-30`，有日期是今天的 875 USD 和 1250 USD 兩筆支出
-- **THEN** 期間列是「October 2026」，它下面、卡片上方只有「$21.25」；螢幕閱讀器把它讀成按鈕「View expense insights. Spent in October 2026 $21.25.」，提示是「Opens Insights」
+- **WHEN** today is `2026-10-30`, and there are two expenses dated today, of 875 USD and 1250 USD
+- **THEN** the period row is "October 2026", and below it, above the cards, there is only "$21.25"; the screen reader reads it as the button "View expense insights. Spent in October 2026 $21.25.", with the hint "Opens Insights"
 
-#### Scenario: 幾個幣別
+#### Scenario: several currencies
 
-- **WHEN** 依序新增日期都是今天的 30 AUD、875 USD、1200 JPY
-- **THEN** 卡片由上而下是 JPY、USD、AUD 的支出；總額是一行「A$0.30, ¥1,200, $8.75」，螢幕閱讀器讀出「View expense insights. Spent in October 2026 A$0.30, ¥1,200, $8.75.」
+- **WHEN** 30 AUD, 875 USD and 1200 JPY, all dated today, are added in that order
+- **THEN** the cards, from top to bottom, are the JPY, USD and AUD expenses; the total is one line "A$0.30, ¥1,200, $8.75", and the screen reader reads "View expense insights. Spent in October 2026 A$0.30, ¥1,200, $8.75."
 
-#### Scenario: 只算期間裡的
+#### Scenario: only those in the period count
 
-- **WHEN** 今天是 `2026-10-30`，有日期是 `2026-10-01` 的 875 USD、`2026-09-30` 的 1250 USD 和 `2025-10-15` 的 300 USD
-- **THEN** 期間是 October 2026 時總額是「$8.75」，換成 September 2026 時是「$12.50」，換成今年時是「$21.25」
+- **WHEN** today is `2026-10-30`, and there are 875 USD dated `2026-10-01`, 1250 USD dated `2026-09-30` and 300 USD dated `2025-10-15`
+- **THEN** when the period is October 2026, the total is "$8.75"; changed to September 2026, "$12.50"; changed to this year, "$21.25"
 
-#### Scenario: 期間裡沒有支出
+#### Scenario: no expenses in the period
 
-- **WHEN** 今天是 `2026-10-30`，只有日期是 `2026-09-30` 的支出，期間是 October 2026
-- **THEN** 總額是「—」，螢幕閱讀器讀出「View expense insights. Nothing spent in October 2026.」
+- **WHEN** today is `2026-10-30`, there are only expenses dated `2026-09-30`, and the period is October 2026
+- **THEN** the total is "—", and the screen reader reads "View expense insights. Nothing spent in October 2026."
 
-#### Scenario: 月初，UTC 還在上個月
+#### Scenario: the start of the month, still last month in UTC
 
-- **WHEN** 手機的時區是 `Asia/Taipei`，當地是 `2026-11-01` 上午 0:30（UTC 還是 10 月 31 日），有日期是 `2026-10-31` 和 `2026-11-01` 的 875 USD 和 300 USD，開啟 app
-- **THEN** 期間列是「November 2026」，總額是「$3.00」
+- **WHEN** the phone's time zone is `Asia/Taipei`, it is 0:30 in the morning of `2026-11-01` locally (still October 31 in UTC), there are 875 USD and 300 USD dated `2026-10-31` and `2026-11-01`, and the app is opened
+- **THEN** the period row is "November 2026", and the total is "$3.00"
 
-#### Scenario: 全部期間
+#### Scenario: the whole period
 
-- **WHEN** 有三筆支出，把期間換成全部期間
-- **THEN** 這一行是「3 items」，沒有金額，螢幕閱讀器讀出「View expense insights. 3 items.」；只有一筆支出時是「1 item」
+- **WHEN** there are three expenses, and the period is changed to the whole period
+- **THEN** the line is "3 items", with no amount, and the screen reader reads "View expense insights. 3 items."; with only one expense, it is "1 item"
 
-#### Scenario: 全部期間沒有支出
+#### Scenario: the whole period with no expenses
 
-- **WHEN** 第一次啟動 app，把期間換成全部期間
-- **THEN** 這一行是「0 items」，螢幕閱讀器讀出「View expense insights. 0 items.」
+- **WHEN** the app launches for the first time, and the period is changed to the whole period
+- **THEN** the line is "0 items", and the screen reader reads "View expense insights. 0 items."
 
-#### Scenario: 張數的千分位
+#### Scenario: thousands separators in the count
 
-- **WHEN** 有 1,000 筆個人支出，把期間換成全部期間
-- **THEN** 手機第一個偏好的語言和地區是英文（美國）時，這一行是「1,000 items」，螢幕閱讀器讀出「View expense insights. 1,000 items.」；手機設定的地區是德國時是「1.000 items」
+- **WHEN** there are 1,000 personal expenses, and the period is changed to the whole period
+- **THEN** when the phone's first preferred language and region are English (United States), the line is "1,000 items", and the screen reader reads "View expense insights. 1,000 items."; when the region set on the phone is Germany, it is "1.000 items"
 
-#### Scenario: 按一下
+#### Scenario: a tap
 
-- **WHEN** 今天是 `2026-10-30`，有今天的 875 USD 的支出，期間是 October 2026 時按「$8.75」
-- **THEN** 分頁列仍選中 Expenses，Expenses 分頁的堆疊由下而上是「Expenses」根畫面和「Insights」，網址是 `/insights`；Insights 選中的期間是「October 2026」
+- **WHEN** today is `2026-10-30`, there is today's expense of 875 USD, and "$8.75" is tapped while the period is October 2026
+- **THEN** Expenses is still selected on the tab bar, the Expenses tab's stack, from bottom to top, is the "Expenses" root screen and "Insights", and the URL is `/insights`; the period selected on Insights is "October 2026"
 
-#### Scenario: 上個月
+#### Scenario: last month
 
-- **WHEN** 今天是 `2026-10-30`，有 `2026-10-01` 和 `2026-09-30` 的支出，期間換成 September 2026 之後按總額
-- **THEN** Insights 選中的期間是「September 2026」，不是最新的「October 2026」
+- **WHEN** today is `2026-10-30`, there are expenses on `2026-10-01` and `2026-09-30`, and the total is tapped after the period is changed to September 2026
+- **THEN** the period selected on Insights is "September 2026", not the latest, "October 2026"
 
-#### Scenario: 今年
+#### Scenario: this year
 
-- **WHEN** 期間換成今年之後按總額
-- **THEN** Insights 是年份模式，選中的期間是「2026」
+- **WHEN** the total is tapped after the period is changed to this year
+- **THEN** Insights is in year mode, and the selected period is "2026"
 
-#### Scenario: 最近三個月和自訂範圍
+#### Scenario: the last three months and a custom range
 
-- **WHEN** 今天是 `2026-10-30`，期間換成最近三個月之後按總額；或換成自訂範圍，From 是 `2026-09-10`、To 是 `2026-10-05`，再按總額
-- **THEN** Insights 是自訂模式，From 和 To 分別是「Aug 1, 2026」和「Oct 30, 2026」，或「Sep 10, 2026」和「Oct 5, 2026」
+- **WHEN** today is `2026-10-30`, and the total is tapped after the period is changed to the last three months; or the period is changed to a custom range, with From `2026-09-10` and To `2026-10-05`, and the total is tapped
+- **THEN** Insights is in custom mode, with From and To "Aug 1, 2026" and "Oct 30, 2026", or "Sep 10, 2026" and "Oct 5, 2026"
 
-#### Scenario: 全部期間時開在這個月
+#### Scenario: opening on this month for the whole period
 
-- **WHEN** 今天是 `2026-10-30`，有 `2026-10-01` 和 `2026-09-30` 的支出，期間換成全部期間之後按「2 items」
-- **THEN** Insights 選中的期間是「October 2026」
+- **WHEN** today is `2026-10-30`, there are expenses on `2026-10-01` and `2026-09-30`, and "2 items" is tapped after the period is changed to the whole period
+- **THEN** the period selected on Insights is "October 2026"
 
-#### Scenario: 連按兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連按兩次「$8.75」
-- **THEN** 只推入一個 Insights；返回一次就回到支出清單
+- **WHEN** "$8.75" is tapped two times in a row
+- **THEN** only one Insights is pushed; going back once returns to the expense list
 
-#### Scenario: 沒有支出
+#### Scenario: no expenses
 
-- **WHEN** 今天是 `2026-10-30`，第一次啟動 app
-- **THEN** 期間列是「October 2026」，總額是「—」，螢幕閱讀器讀出「View expense insights. Nothing spent in October 2026.」；按了推入 Insights
+- **WHEN** today is `2026-10-30`, and the app launches for the first time
+- **THEN** the period row is "October 2026", the total is "—", and the screen reader reads "View expense insights. Nothing spent in October 2026."; a tap pushes Insights
 
-#### Scenario: 修改之後
+#### Scenario: after an edit
 
-- **WHEN** 把 875 USD 的支出的金額改成「12.50」
-- **THEN** 回到支出清單時總額是「$12.50」
+- **WHEN** the amount of the expense of 875 USD is changed to "12.50"
+- **THEN** when the expense list shows again, the total is "$12.50"
 
-#### Scenario: 總和超過單筆的上限
+#### Scenario: a sum over the limit for one expense
 
-- **WHEN** 有兩筆日期是今天的 999,999,999,999 USD 的支出
-- **THEN** 總額是「$19,999,999,999.98」
+- **WHEN** there are two expenses of 999,999,999,999 USD dated today
+- **THEN** the total is "$19,999,999,999.98"
 
-#### Scenario: 搜尋中
+#### Scenario: while searching
 
-- **WHEN** 今天是 `2026-10-30`，有今天的 875 USD 的「Coffee run」，搜尋「coffee」，再結束搜尋
-- **THEN** 搜尋中卡片上方沒有總額，也沒有打開 Insights 的按鈕；結束之後總額是「$8.75」
+- **WHEN** today is `2026-10-30`, there is today's "Coffee run" of 875 USD, "coffee" is searched for, then the search ends
+- **THEN** while searching, there is no total above the cards and no button that opens Insights; after the search ends, the total is "$8.75"
 
-#### Scenario: 有篩選
+#### Scenario: with a filter
 
-- **WHEN** 今天是 `2026-10-30`，有今天的 Food & Dining 的 875 USD 和 Shopping 的 1250 USD，在 Filters 的 Category 選「Shopping」
-- **THEN** 總額是「$12.50」，螢幕閱讀器讀出「View expense insights. Spent in October 2026 $12.50.」
+- **WHEN** today is `2026-10-30`, there are today's 875 USD of Food & Dining and 1250 USD of Shopping, and "Shopping" is selected under Category in Filters
+- **THEN** the total is "$12.50", and the screen reader reads "View expense insights. Spent in October 2026 $12.50."
 
-#### Scenario: 全部期間有篩選
+#### Scenario: the whole period with a filter
 
-- **WHEN** 接著把期間換成全部期間
-- **THEN** 這一行是「$12.50」，不是張數，螢幕閱讀器讀出「View expense insights. Spent in All Time $12.50.」；清除篩選之後是「2 items」
+- **WHEN** next, the period is changed to the whole period
+- **THEN** the line is "$12.50", not a count, and the screen reader reads "View expense insights. Spent in All Time $12.50."; after the filter is cleared, it is "2 items"
 
-#### Scenario: 篩選之後沒有卡片
+#### Scenario: no cards after filtering
 
-- **WHEN** 期間是全部期間，Amount 的 Min 是「100」
-- **THEN** 這一行是「—」，螢幕閱讀器讀出「View expense insights. Nothing spent in All Time.」
+- **WHEN** the period is the whole period, and the Min of Amount is "100"
+- **THEN** the line is "—", and the screen reader reads "View expense insights. Nothing spent in All Time."
 
-#### Scenario: 有篩選時按一下
+#### Scenario: a tap with a filter
 
-- **WHEN** 今天是 `2026-10-30`，期間是 October 2026、篩選是 Category 的 Shopping 時按「$12.50」
-- **THEN** Insights 選中的期間是「October 2026」，總額是「$21.25」
+- **WHEN** today is `2026-10-30`, and "$12.50" is tapped while the period is October 2026 and the filter is Shopping under Category
+- **THEN** the period selected on Insights is "October 2026", and the total is "$21.25"
 
-### Requirement: LEDGER-36.1 點卡片推入明細
+### Requirement: LEDGER-36.1 Tapping a card pushes the details screen
 
-WHEN 使用者點卡片，the mobile app SHALL 在 Expenses 分頁推入這筆支出的明細，網址是 `/expenses/<支出的 ID>`，標題是「Expense」，分頁列仍選中 Expenses；連點兩次也只推入一個明細，返回或按 Android 的返回鍵就回到支出清單。
+WHEN the user taps a card, the mobile app SHALL push this expense's details screen on the Expenses tab, with the URL `/expenses/<expense's ID>` and the title "Expense", with Expenses still selected on the tab bar; tapped two times in a row, it still pushes only one details screen, and going back or pressing Android's back button returns to the expense list.
 
-#### Scenario: 點卡片
+#### Scenario: tapping a card
 
-- **WHEN** 有「Coffee run」和「Lunch」時，點 Lunch 的卡片
-- **THEN** 分頁列仍選中 Expenses，Expenses 分頁的堆疊由下而上是「Expenses」根畫面和「Expense」，明細是 Lunch 的，網址是 `/expenses/` 加上 Lunch 的 ID
+- **WHEN** with "Coffee run" and "Lunch" there, Lunch's card is tapped
+- **THEN** Expenses is still selected on the tab bar, the Expenses tab's stack, from bottom to top, is the "Expenses" root screen and "Expense", the details screen is Lunch's, and the URL is `/expenses/` followed by Lunch's ID
 
-#### Scenario: 以網址開啟
+#### Scenario: opening by URL
 
-- **WHEN** 以 `/expenses/` 加上 Lunch 的 ID 開啟 app
-- **THEN** 選中 Expenses 分頁，Expenses 分頁的堆疊由下而上是「Expenses」根畫面和「Expense」，明細是 Lunch 的
+- **WHEN** the app is opened with `/expenses/` followed by Lunch's ID
+- **THEN** the Expenses tab is selected, the Expenses tab's stack, from bottom to top, is the "Expenses" root screen and "Expense", and the details screen is Lunch's
 
-#### Scenario: 連點兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連點兩次 Lunch 的卡片
-- **THEN** 只推入一個明細；返回一次就回到支出清單
+- **WHEN** Lunch's card is tapped two times in a row
+- **THEN** only one details screen is pushed; going back once returns to the expense list
 
-#### Scenario: 返回
+#### Scenario: going back
 
-- **WHEN** 在明細返回，或在 Android 上按返回鍵
-- **THEN** 回到支出清單，分頁列仍選中 Expenses
+- **WHEN** the user goes back from the details screen, or presses the back button on Android
+- **THEN** the expense list shows again, with Expenses still selected on the tab bar
 
-### Requirement: LEDGER-37.3 明細的內容
+### Requirement: LEDGER-37.3 The details screen's content
 
-The mobile app SHALL 在明細上由上而下顯示支出的標題、金額和同一列右邊灰色的日期、分類的標籤，有備註時再顯示「NOTE」區塊和備註，沒有「DETAILS」、「Category」和「Date」這幾個字；分類的標籤是圓角的膠囊，底色是分類現在的顏色淡化，裡面是同色的色點和分類現在的名稱，分類已封存時名稱是「<分類現在的名稱> (Archived)」，色點和分類沒封存時一樣，螢幕閱讀器把標籤讀成「Category, <名稱>」，不讀色點；標題和備註都完整顯示，不截斷。
+The mobile app SHALL show on the details screen, from top to bottom, the expense's title, the amount with the date in gray on the right of the same row, and the category's tag, then, when there is a note, the "NOTE" section and the note, without the words "DETAILS", "Category" and "Date"; the category's tag is a rounded capsule whose background is the category's current color, lightened, holding a dot of the same color and the category's current name, which is "<category's current name> (Archived)" when the category is archived, with the dot the same as when the category is not archived; the screen reader reads the tag as "Category, <name>", not reading the dot; the title and note are shown in full, not cut off.
 
-#### Scenario: 有備註
+#### Scenario: with a note
 
-- **WHEN** 打開「Coffee run」的明細：875 USD、Shopping、`2024-12-25`、備註「Morning treat」
-- **THEN** 依序顯示「Coffee run」、「$8.75」、「Dec 25, 2024」、「Shopping」、「NOTE」、「Morning treat」，沒有「DETAILS」、「Category」和「Date」
+- **WHEN** the details screen of "Coffee run" is opened: 875 USD, Shopping, `2024-12-25`, the note "Morning treat"
+- **THEN** it shows, in order, "Coffee run", "$8.75", "Dec 25, 2024", "Shopping", "NOTE" and "Morning treat", with no "DETAILS", "Category" or "Date"
 
-#### Scenario: 沒有備註
+#### Scenario: no note
 
-- **WHEN** 打開沒有備註的支出的明細
-- **THEN** 沒有「NOTE」區塊
+- **WHEN** the details screen of an expense with no note is opened
+- **THEN** there is no "NOTE" section
 
-#### Scenario: 分類改了名
+#### Scenario: the category renamed
 
-- **WHEN** 把 Shopping 改名為「Groceries」之後，打開這筆支出的明細
-- **THEN** 分類是「Groceries」
+- **WHEN** after Shopping is renamed "Groceries", this expense's details screen is opened
+- **THEN** the category is "Groceries"
 
-#### Scenario: 色點
+#### Scenario: the dot
 
-- **WHEN** 打開 Shopping 的支出的明細
-- **THEN** 「Shopping」前面是 `#FBC02D` 的色點；螢幕閱讀器把標籤讀成「Category, Shopping」，不讀這個色點
+- **WHEN** the details screen of an expense of Shopping is opened
+- **THEN** before "Shopping" is a `#FBC02D` dot; the screen reader reads the tag as "Category, Shopping", not reading this dot
 
-#### Scenario: 分類改了顏色
+#### Scenario: the category's color changed
 
-- **WHEN** 把 Shopping 改用 `#43A047` 之後，打開這筆支出的明細
-- **THEN** 色點是 `#43A047`
+- **WHEN** after Shopping is changed to `#43A047`, this expense's details screen is opened
+- **THEN** the dot is `#43A047`
 
-#### Scenario: 分類封存了
+#### Scenario: the category archived
 
-- **WHEN** 封存 Shopping 之後，打開 Shopping 的支出的明細
-- **THEN** 依序顯示「Dec 25, 2024」、「Shopping (Archived)」，色點仍是 `#FBC02D`，沒有變淡
+- **WHEN** after Shopping is archived, the details screen of an expense of Shopping is opened
+- **THEN** it shows, in order, "Dec 25, 2024" and "Shopping (Archived)", and the dot is still `#FBC02D`, not faded
 
-#### Scenario: 改了名和顏色又封存
+#### Scenario: renamed and recolored, then archived
 
-- **WHEN** 把 Shopping 改名為「Groceries」並改用 `#43A047` 之後，封存 Groceries，再打開這筆支出的明細
-- **THEN** 分類是「Groceries (Archived)」，色點是 `#43A047`
+- **WHEN** after Shopping is renamed "Groceries" and changed to `#43A047`, Groceries is archived, then this expense's details screen is opened
+- **THEN** the category is "Groceries (Archived)", and the dot is `#43A047`
 
-#### Scenario: 明細開著時封存和還原
+#### Scenario: archived and restored while the details screen is open
 
-- **WHEN** Shopping 的支出的明細開著時，在 Settings 分頁封存 Shopping，再回到 Expenses 分頁
-- **THEN** 明細仍開著，分類是「Shopping (Archived)」；再到 Manage Categories 點「Restore Shopping」，回到 Expenses 分頁時，分類是「Shopping」，沒有「(Archived)」
+- **WHEN** while the details screen of an expense of Shopping is open, Shopping is archived on the Settings tab, then the Expenses tab is shown again
+- **THEN** the details screen is still open, and the category is "Shopping (Archived)"; when "Restore Shopping" is then tapped on Manage Categories and the Expenses tab is shown again, the category is "Shopping", without "(Archived)"
 
-#### Scenario: 很長的標題和備註
+#### Scenario: a very long title and note
 
-- **WHEN** 打開標題是 200 個「a」、備註是 500 個「b」的支出的明細
-- **THEN** 標題和備註都完整顯示，沒有截斷
+- **WHEN** the details screen of an expense whose title is 200 "a" letters and whose note is 500 "b" letters is opened
+- **THEN** the title and note are shown in full, not cut off
 
-### Requirement: LEDGER-38.1 明細的 Edit 打開 Edit Expense
+### Requirement: LEDGER-38.1 Edit on the details screen opens Edit Expense
 
-The mobile app SHALL 在明細的標題列放名稱是「Edit」的編輯動作（SHELL-52.1），按一下就打開這筆支出的 Edit Expense（LEDGER-12.1），連按兩次也只打開一個；Edit Expense 關閉後，明細顯示的是這筆支出存著的樣子。
+The mobile app SHALL put an edit action named "Edit" on the details screen's header (SHELL-52.1), which, when tapped, opens this expense's Edit Expense (LEDGER-12.1), and tapped two times in a row still opens only one; after Edit Expense closes, the details screen shows this expense as stored.
 
-#### Scenario: 按 Edit
+#### Scenario: tapping Edit
 
-- **WHEN** 在 Coffee run 的明細按「Edit」
-- **THEN** 打開 Coffee run 的 Edit Expense，網址是 `/expenses/<它的 ID>/edit`
+- **WHEN** "Edit" is tapped on Coffee run's details screen
+- **THEN** Coffee run's Edit Expense opens, with the URL `/expenses/<its ID>/edit`
 
-#### Scenario: 存下修改
+#### Scenario: saving the changes
 
-- **WHEN** 在 Edit Expense 把標題改成「Lunch」、金額改成「12.50」後按 Save
-- **THEN** 表單關閉，回到明細，明細顯示「Lunch」和「$12.50」
+- **WHEN** on Edit Expense, the title is changed to "Lunch" and the amount to "12.50", and Save is tapped
+- **THEN** the form closes and the details screen shows again, showing "Lunch" and "$12.50"
 
-#### Scenario: 連按兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連按兩次「Edit」
-- **THEN** 只打開一個 Edit Expense；按一次 Cancel 就回到明細
+- **WHEN** "Edit" is tapped two times in a row
+- **THEN** only one Edit Expense opens; tapping Cancel once returns to the details screen
 
-### Requirement: LEDGER-39.1 找不到支出時顯示「Expense not found.」
+### Requirement: LEDGER-39.1 Shows "Expense not found." when the expense cannot be found
 
-IF 明細網址裡的 ID 不是任何支出的 ID，THEN the mobile app SHALL 讓明細的標題是「Expense」，只顯示「Expense not found.」，標題列沒有「Edit」；打開存在的支出時，SHALL 從推入明細到讀完支出都不顯示「Expense not found.」。
+IF the ID in the details screen's URL is not the ID of any expense, THEN the mobile app SHALL make the details screen's title "Expense", show only "Expense not found.", and have no "Edit" on the header; when an existing expense is opened, it SHALL not show "Expense not found." at any time from when the details screen is pushed until the expense has been read.
 
-#### Scenario: 不存在的支出
+#### Scenario: an expense that does not exist
 
-- **WHEN** 以 `/expenses/00000000-0000-4000-8000-000000000000` 開啟 app
-- **THEN** 選中 Expenses 分頁，明細的標題是「Expense」，只顯示「Expense not found.」，標題列沒有「Edit」
+- **WHEN** the app is opened with `/expenses/00000000-0000-4000-8000-000000000000`
+- **THEN** the Expenses tab is selected, the details screen's title is "Expense", it shows only "Expense not found.", and the header has no "Edit"
 
-#### Scenario: 存在的支出
+#### Scenario: an expense that exists
 
-- **WHEN** 點 Coffee run 的卡片，或以它的網址開啟 app
-- **THEN** 明細剛推入時和讀完 Coffee run 之後，都沒有顯示「Expense not found.」
+- **WHEN** Coffee run's card is tapped, or the app is opened with its URL
+- **THEN** "Expense not found." does not show, either just after the details screen is pushed or after Coffee run has been read
 
-### Requirement: LEDGER-40.2 金額和日期用手機地區的格式
+### Requirement: LEDGER-40.2 Amounts and dates use the phone region's formats
 
-The mobile app SHALL 讓卡片、清單上方的總額和明細，用手機地區的貨幣格式和幣別的小數位數（LEDGER-1.1）顯示金額，讓卡片上方的日期（LEDGER-102.1）和明細用手機地區的日期格式（LEDGER-30.2）顯示支出的日期，日期不因手機的時區提早或延後一天。
+The mobile app SHALL show amounts on the cards, in the total above the list and on the details screen in the phone region's currency format with the currency's decimal places (LEDGER-1.1), and show the expense's date above the cards (LEDGER-102.1) and on the details screen in the phone region's date format (LEDGER-30.2), the date not moved by the phone's time zone to the day before or the day after.
 
-#### Scenario: 英文（美國）
+#### Scenario: English (United States)
 
-- **WHEN** 手機第一個偏好的語言和地區是英文（美國），有日期是 `2026-10-30` 的 875 USD、30 AUD 和 1200 JPY 三筆支出
-- **THEN** 金額分別是「$8.75」、「A$0.30」和「¥1,200」，日期是「Oct 30, 2026」
+- **WHEN** the phone's first preferred language and region are English (United States), and there are three expenses dated `2026-10-30`: 875 USD, 30 AUD and 1200 JPY
+- **THEN** the amounts are "$8.75", "A$0.30" and "¥1,200" respectively, and the date is "Oct 30, 2026"
 
-#### Scenario: 日文（日本）
+#### Scenario: Japanese (Japan)
 
-- **WHEN** 手機第一個偏好的語言和地區是日文（日本），有日期是 `2026-10-30` 的 1200 JPY 的支出
-- **THEN** 金額是「¥1,200」，日期是「Oct 30, 2026」
+- **WHEN** the phone's first preferred language and region are Japanese (Japan), and there is an expense of 1200 JPY dated `2026-10-30`
+- **THEN** the amount is "¥1,200", and the date is "Oct 30, 2026"
 
-#### Scenario: 繁體中文（澳洲）
+#### Scenario: Traditional Chinese (Australia)
 
-- **WHEN** 手機第一個偏好的語言和地區是繁體中文（澳洲），有日期是 `2026-10-30` 的 875 AUD 的支出
-- **THEN** 和英文（澳洲）的手機一樣，金額是「$8.75」，日期是「30 Oct 2026」
+- **WHEN** the phone's first preferred language and region are Traditional Chinese (Australia), and there is an expense of 875 AUD dated `2026-10-30`
+- **THEN** as on a phone in English (Australia), the amount is "$8.75", and the date is "30 Oct 2026"
 
-#### Scenario: 手機回報不出地區
+#### Scenario: the phone reports no region
 
-- **WHEN** 手機第一個偏好的語言是日文，沒有地區，有日期是 `2026-10-30` 的 1200 JPY 的支出
-- **THEN** 金額是「¥1,200」，日期是「Oct 30, 2026」
+- **WHEN** the phone's first preferred language is Japanese, with no region, and there is an expense of 1200 JPY dated `2026-10-30`
+- **THEN** the amount is "¥1,200", and the date is "Oct 30, 2026"
 
-#### Scenario: 語言裡的地區和手機設定的地區不同
+#### Scenario: the region in the language differs from the region set on the phone
 
-- **WHEN** 手機第一個偏好的語言是英文（美國），手機設定的地區是澳洲，有日期是 `2026-10-30` 的 875 AUD 的支出
-- **THEN** 金額是「$8.75」，日期是「30 Oct 2026」
+- **WHEN** the phone's first preferred language is English (United States), the region set on the phone is Australia, and there is an expense of 875 AUD dated `2026-10-30`
+- **THEN** the amount is "$8.75", and the date is "30 Oct 2026"
 
-#### Scenario: 小數位數和地區的習慣不同
+#### Scenario: decimal places differing from the region's custom
 
-- **WHEN** 手機第一個偏好的語言和地區是英文（美國），有 123456 IDR 和 1234 IQD 的支出
-- **THEN** 金額是「IDR 1,234.56」和「IQD 1.234」，小數位數照 LEDGER-1.1，不是「IDR 1,235」或「IQD 1」
+- **WHEN** the phone's first preferred language and region are English (United States), and there are expenses of 123456 IDR and 1234 IQD
+- **THEN** the amounts are "IDR 1,234.56" and "IQD 1.234", with decimal places by LEDGER-1.1, not "IDR 1,235" or "IQD 1"
 
-#### Scenario: 上限的金額
+#### Scenario: the limit amount
 
-- **WHEN** 有一筆 999,999,999,999 USD 的支出
-- **THEN** 卡片和明細的金額都是「$9,999,999,999.99」
+- **WHEN** there is an expense of 999,999,999,999 USD
+- **THEN** the amount on the card and on the details screen is "$9,999,999,999.99"
 
-#### Scenario: UTC 以西的時區
+#### Scenario: a time zone west of UTC
 
-- **WHEN** 手機的時區是 `America/Los_Angeles`，新增日期是 `2026-10-25` 的支出
-- **THEN** 卡片上方和明細的日期都是「Oct 25, 2026」，不是前一天的「Oct 24, 2026」
+- **WHEN** the phone's time zone is `America/Los_Angeles`, and an expense dated `2026-10-25` is added
+- **THEN** the date above the cards and on the details screen is "Oct 25, 2026", not the day before, "Oct 24, 2026"
 
-### Requirement: LEDGER-41.3 (manual) 手機上的金額和日期格式
+### Requirement: LEDGER-41.3 (manual) Amount and date formats on a phone
 
-WHERE iPhone 或 Android 手機，the mobile app SHALL 讓卡片、卡片上方的日期、清單上方的總額和明細，用英文加手機的地區顯示金額和日期（LEDGER-40.2），在 UTC 以東的時區，日期也不提早一天；格式由各個平台決定，iPhone 和 Android 可以不一樣。
+WHERE an iPhone or an Android phone, the mobile app SHALL show amounts and dates on the cards, in the date above the cards, in the total above the list and on the details screen in English with the phone's region (LEDGER-40.2), and in a time zone east of UTC the date is not a day earlier either; the formats are up to each platform, and iPhone and Android may differ.
 
-#### Scenario: 英文（美國）
+#### Scenario: English (United States)
 
-- **WHEN** 手機的語言和地區設成英文（美國），新增 8.75 USD 的支出
-- **THEN** 卡片和明細的金額是「$8.75」，日期是今天，例如「Oct 30, 2026」；清單上方的總額是「$8.75」
+- **WHEN** the phone's language and region are set to English (United States), and an expense of 8.75 USD is added
+- **THEN** the amount on the card and on the details screen is "$8.75", and the date is today, for example "Oct 30, 2026"; the total above the list is "$8.75"
 
-#### Scenario: 繁體中文（台灣）
+#### Scenario: Traditional Chinese (Taiwan)
 
-- **WHEN** 手機的語言和地區設成繁體中文（台灣），新增 8.75 TWD 的支出
-- **THEN** 金額用英文（台灣）在平台上的貨幣格式，例如 iPhone 是「$8.75」，Android 是「NT$8.75」；日期用英文（台灣）在平台上的中等長度日期格式，例如「Oct 30, 2026」
+- **WHEN** the phone's language and region are set to Traditional Chinese (Taiwan), and an expense of 8.75 TWD is added
+- **THEN** the amount uses English (Taiwan)'s currency format on the platform, for example "$8.75" on iPhone and "NT$8.75" on Android; the date uses English (Taiwan)'s medium date format on the platform, for example "Oct 30, 2026"
 
-#### Scenario: 平台沒有這個地區的英文格式
+#### Scenario: the platform has no English format for this region
 
-- **WHEN** 有 8.00 USD 的支出時，把 iPhone 和 Android 手機的語言和地區設成越南文（越南）或阿拉伯文（埃及），再打開 app
-- **THEN** 卡片、卡片上方的日期、明細和日期欄位的金額和日期都是英文和西方數字，例如「$8.00」和「Nov 7, 2026」，不是「8,00 US$」或「٠٧‏/١١‏/٢٠٢٦」
+- **WHEN** with an expense of 8.00 USD, the language and region of an iPhone and an Android phone are set to Vietnamese (Vietnam) or Arabic (Egypt), and the app is opened
+- **THEN** the amounts and dates on the cards, in the date above the cards, on the details screen and in the date field are all in English with Western digits, for example "$8.00" and "Nov 7, 2026", not "8,00 US$" or "٠٧‏/١١‏/٢٠٢٦"
 
-#### Scenario: 地區預設的曆法不是西曆
+#### Scenario: the region's default calendar is not the Gregorian calendar
 
-- **WHEN** 把 iPhone 的地區設成泰國，曆法是地區預設的佛曆，今天是 `2026-11-07`；Android 手機設成同一個地區
-- **THEN** iPhone 的日期欄位和卡片上方的日期都是「7 Nov BE 2569」，和這支手機其他地方一樣；Android 沒有這個地區的英文格式，是「Nov 7, 2026」；存著的日期都是 `2026-11-07`
+- **WHEN** an iPhone's region is set to Thailand, with the region's default calendar, the Buddhist calendar, and today is `2026-11-07`; an Android phone is set to the same region
+- **THEN** on the iPhone, the date field and the date above the cards are "7 Nov BE 2569", the same as elsewhere on this phone; Android has no English format for this region, so it is "Nov 7, 2026"; the stored dates are all `2026-11-07`
 
-#### Scenario: 只換了語言
+#### Scenario: only the language changed
 
-- **WHEN** 有 USD 的支出時，把手機的語言從英文改成繁體中文，地區一樣是澳洲，再打開 app
-- **THEN** 金額和日期都和原來一樣
+- **WHEN** with a USD expense, the phone's language is changed from English to Traditional Chinese, the region still Australia, and the app is opened
+- **THEN** the amounts and dates are the same as before
 
-#### Scenario: 換了地區
+#### Scenario: the region changed
 
-- **WHEN** 有 USD 的支出時，把手機的地區從美國改成澳洲，再打開 app
-- **THEN** USD 的金額改用英文（澳洲）的格式，例如「USD 8.75」，日期改用「30 Oct 2026」這樣的格式
+- **WHEN** with a USD expense, the phone's region is changed from the United States to Australia, and the app is opened
+- **THEN** USD amounts change to English (Australia)'s format, for example "USD 8.75", and dates change to a format like "30 Oct 2026"
 
-#### Scenario: UTC 以東的時區
+#### Scenario: a time zone east of UTC
 
-- **WHEN** 手機的時區設成 `Asia/Tokyo`，新增日期是 `2026-10-25` 的支出
-- **THEN** 卡片上方和明細的日期都是 2026 年 10 月 25 日，不是前一天
+- **WHEN** the phone's time zone is set to `Asia/Tokyo`, and an expense dated `2026-10-25` is added
+- **THEN** the date above the cards and on the details screen is October 25, 2026, not the day before
 
-### Requirement: LEDGER-42.1 (manual) 最後一張卡片不被 + 按鈕擋住
+### Requirement: LEDGER-42.1 (manual) The + button does not cover the last card
 
-WHERE iPhone 或 Android 手機，WHEN 支出清單捲到最底，the mobile app SHALL 讓最後一張卡片整張露在 + 按鈕上方。
+WHERE an iPhone or an Android phone, WHEN the expense list is scrolled to the bottom, the mobile app SHALL show the whole of the last card above the + button.
 
-#### Scenario: 很多支出
+#### Scenario: many expenses
 
-- **WHEN** 有 20 筆支出，把支出清單捲到最底
-- **THEN** 最後一張卡片整張在 + 按鈕上方，沒有被擋住
+- **WHEN** there are 20 expenses, and the expense list is scrolled to the bottom
+- **THEN** the whole last card is above the + button, not covered
 
-### Requirement: LEDGER-43.3 讀完支出之前不顯示沒有支出的樣子
+### Requirement: LEDGER-43.3 Does not look as if there are no expenses before the expenses have been read
 
-WHILE 支出清單還沒讀完存著的支出，the mobile app SHALL 不顯示 LEDGER-32.2 的提示、LEDGER-116.3 的提示和清單上方的總額「—」。
+WHILE the expense list has not finished reading the stored expenses, the mobile app SHALL not show LEDGER-32.2's message, LEDGER-116.3's message or the total above the list "—".
 
-#### Scenario: 開啟 app
+#### Scenario: opening the app
 
-- **WHEN** 有 Coffee run 時開啟 app，支出清單還沒讀完存著的支出
-- **THEN** 支出清單沒有「No expenses to display. Add a personal expense or get involved in a group expense.」、「No Expenses in October 2026」和「—」；讀完之後顯示 Coffee run 的卡片和總額「$8.75」
+- **WHEN** the app is opened with Coffee run there, and the expense list has not finished reading the stored expenses
+- **THEN** the expense list has no "No expenses to display. Add a personal expense or get involved in a group expense.", "No Expenses in October 2026" or "—"; once reading finishes, it shows Coffee run's card and the total "$8.75"
 
-### Requirement: LEDGER-44.2 從明細返回時清單已經是新的
+### Requirement: LEDGER-44.2 The list is already up to date when going back from the details screen
 
-WHEN 從明細打開的 Edit Expense 存好支出，the mobile app SHALL 在從明細返回之前，就讓明細底下的支出清單顯示存著的卡片和清單上方的總額，返回時不先出現修改前的內容。
+WHEN Edit Expense opened from the details screen saves the expense, the mobile app SHALL make the expense list under the details screen show the stored cards and total above the list before the user goes back from the details screen, so that going back does not first show the content from before the edit.
 
-#### Scenario: 改了金額再返回
+#### Scenario: changing the amount, then going back
 
-- **WHEN** 在 875 USD 的 Coffee run 的明細按「Edit」，把金額改成「9.25」後按 Save，再從明細返回
-- **THEN** 支出清單一出現，卡片和清單上方的總額就都是「$9.25」，沒有先出現「$8.75」
+- **WHEN** "Edit" is tapped on the details screen of Coffee run of 875 USD, the amount is changed to "9.25" and Save is tapped, then the user goes back from the details screen
+- **THEN** as soon as the expense list shows, its card and the total above the list are both "$9.25", without "$8.75" showing first
 
 ### Requirement: LEDGER-45.1 「Split with others」開關
 
