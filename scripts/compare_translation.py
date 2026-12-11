@@ -49,7 +49,9 @@ Failures:
                  超過 N / "more than N" (not "no more than", not "not more than")
                  不超過 N / "no more than N"
                  N 以內, N <time unit>內 / "within N"
-                 不到 N, 少於 N / "fewer than N"
+                 不到 N, 少於 N, 不滿 N / "fewer than N"
+                 大於 N / "greater than N"
+                 小於 N / "less than N"
                  至少 / "at least"
                  最多 / "at most"
   structure    the same requirements, each once, in the same order; in each unit the
@@ -91,14 +93,21 @@ Edge cases decided here:
     毫秒, 分鐘, 小時, 天, 日, 週, 星期, 個月, 年, also with 之: 30 天之內), but not
     after 同 (同一分鐘內 is "in the same minute") and never in 內容, 內建, 內部,
     內側 or 內存.
-  - 超過, 不超過, 不到 and 少於 count only when a number follows them (digits or a
-    Chinese numeral, after optional spaces): 超過上限 and 超過 SHELL-6.1 do not.
-    不到 after 找, 看, 讀, 等, 得, 對, 拿, 收, 問, 選, 用 or 輪 is "cannot" (找不到
-    150 公尺以內的地點, 得不到一頁) and never counts. On the English side "more than", "no more than", "fewer than" and
-    "within" count only when a number follows (digits, "$" and digits, or a number
-    word, "one" included); "within" also before "a" or "an" and a unit of time
-    (within an hour). "or more", "or later", "or fewer", 至少, 最多, "at least" and
-    "at most" always count.
+  - A number + 以內 or + <time unit>內 right after a counted 不到, 少於 or 不滿
+    (不到 60,000 毫秒內) counts once, as "fewer than N", not also as "within N".
+  - 超過, 不超過, 不到, 少於, 不滿, 大於 and 小於 count only when a number follows
+    them (digits or a Chinese numeral, after optional spaces): 超過上限, 超過
+    SHELL-6.1, 大於縱向位移, 大於或等於 X and Min 大於 Max do not. 超過, 少於, 大於
+    and 小於 right after 不 do not count as these forms (不少於 is "no fewer than",
+    不大於 "no greater than"). 不到 after 找, 看, 讀, 等, 得, 對, 拿, 收, 問, 選, 用
+    or 輪 is "cannot" (找不到 150 公尺以內的地點, 得不到一頁) and never counts. On the
+    English side "more than", "no more than", "fewer than", "greater than", "less
+    than" and "within" count only when a number follows (digits, "$" and digits, or
+    a number word, "one" included); "within" also before "a" or "an" and a unit of
+    time (within an hour). "more than", "fewer than", "greater than" and "less than"
+    right after "no" or "not" do not count as these forms. "or more", "or later",
+    "or fewer", 至少, 最多, "at least" and "at most" always count, so 或更久 is "or
+    longer", not "or more".
   - Each side counts the Chinese and the English forms, numerals and quotes it
     holds, so Chinese data and English UI text left as they were count the same on
     both sides.
@@ -159,6 +168,7 @@ CANNOT = "找看讀等得對拿收問選用輪"  # V不到 is "cannot V": 找不
 ZH_QUANTITY = (f"[0-9{ZH_NUM}]\\s*"
                r"(?:%|[A-Za-z]+|毫秒|秒鐘|分鐘|小時|星期|個月|公尺|公里|[秒天日週年位個筆項次列塊段份張則])?\s*"
                r"(?:漢字|字元)?\s*(?:（[^（）\n]*）)?\s*")
+ZH_FEWER = f"(?:(?<![{CANNOT}])不到|(?<!不)少於|不滿)"
 ZH_TIME_WITHIN = re.compile(f"(?<!同)[0-9{ZH_NUM}]\\s*(?:毫秒|秒鐘|秒|分鐘|小時|天|日|週|星期|個月|年)之?內(?![容建部側存])")
 EN_NUM_AFTER = rf"\s+(?=\$?[0-9]|(?:{WORD_ALT}|hundred|thousand)\b)"
 EN_TIME_UNIT = r"(?:millisecond|second|minute|hour|day|week|month|year)s?\b"
@@ -173,6 +183,19 @@ class Either:
     def findall(self, text):
         return [m for regex in self.regexes for m in regex.findall(text)]
 
+    def finditer(self, text):
+        return [m for regex in self.regexes for m in regex.finditer(text)]
+
+
+class NotAfter:
+    """A regex-like object whose findall skips the matches that `before` ends right before."""
+
+    def __init__(self, regex, before):
+        self.regex, self.before = regex, before
+
+    def findall(self, text):
+        return [m.group() for m in self.regex.finditer(text) if not self.before.search(text[:m.start()])]
+
 
 BOUNDARY = {
     "N 以上 / N or more, or later": [re.compile(f"{ZH_QUANTITY}以上"), re.compile(r"\bor (?:more|later)\b", re.IGNORECASE)],
@@ -181,10 +204,15 @@ BOUNDARY = {
                            re.compile(rf"(?<!\bno )(?<!\bnot )\bmore than{EN_NUM_AFTER}", re.IGNORECASE)],
     "不超過 N / no more than N": [re.compile(f"不超過{ZH_NUM_AFTER}"),
                                re.compile(rf"\bno more than{EN_NUM_AFTER}", re.IGNORECASE)],
-    "N 以內, N 秒內 / within N": [Either(re.compile(f"{ZH_QUANTITY}以內"), ZH_TIME_WITHIN),
+    "N 以內, N 秒內 / within N": [NotAfter(Either(re.compile(f"{ZH_QUANTITY}以內"), ZH_TIME_WITHIN),
+                                       re.compile(f"{ZH_FEWER}\\s*[0-9{ZH_NUM},.]*$")),
                               re.compile(rf"\bwithin(?:{EN_NUM_AFTER}|\s+an?\s+{EN_TIME_UNIT})", re.IGNORECASE)],
-    "不到 N, 少於 N / fewer than N": [re.compile(f"(?:(?<![{CANNOT}])不到|少於){ZH_NUM_AFTER}"),
-                                  re.compile(rf"\bfewer than{EN_NUM_AFTER}", re.IGNORECASE)],
+    "不到 N, 少於 N, 不滿 N / fewer than N": [re.compile(f"{ZH_FEWER}{ZH_NUM_AFTER}"),
+                                         re.compile(rf"(?<!\bno )(?<!\bnot )\bfewer than{EN_NUM_AFTER}", re.IGNORECASE)],
+    "大於 N / greater than N": [re.compile(f"(?<!不)大於{ZH_NUM_AFTER}"),
+                              re.compile(rf"(?<!\bno )(?<!\bnot )\bgreater than{EN_NUM_AFTER}", re.IGNORECASE)],
+    "小於 N / less than N": [re.compile(f"(?<!不)小於{ZH_NUM_AFTER}"),
+                           re.compile(rf"(?<!\bno )(?<!\bnot )\bless than{EN_NUM_AFTER}", re.IGNORECASE)],
     "至少 / at least": [re.compile("至少"), re.compile(r"\bat least\b", re.IGNORECASE)],
     "最多 / at most": [re.compile("最多"), re.compile(r"\bat most\b", re.IGNORECASE)],
 }
