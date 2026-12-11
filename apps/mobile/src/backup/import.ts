@@ -2,6 +2,8 @@ import {
   compareSyncStamps,
   currencyDecimals,
   isLocalDate,
+  isSyncId,
+  syncUnitIds,
 } from '@shared-expense/domain';
 import { appMigrations } from '../shell';
 import {
@@ -162,20 +164,85 @@ const BROKEN_RULES = `
         SELECT 1 FROM expense_split_items WHERE expenseId = split.expenseId)
   UNION ALL
   -- A repayment is a group's, between two of its members, former ones too; a shared ledger's
-  -- may name anyone, by an ID that is text and not empty (BACKUP-31.1, BACKUP-45.1). Its
-  -- table checks the amount and that the two differ.
+  -- may name anyone, by an ID that OWN_IDS checks (BACKUP-31.1, BACKUP-45.2). Its table
+  -- checks the amount and that the two differ.
   SELECT 1 FROM repayments
     WHERE spaceId NOT IN (SELECT id FROM groups)
       OR spaceId NOT IN (SELECT groupId FROM sync_groups) AND (
         payer NOT IN (SELECT id FROM group_members WHERE groupId = repayments.spaceId)
-        OR receiver NOT IN (SELECT id FROM group_members WHERE groupId = repayments.spaceId))
-      OR spaceId IN (SELECT groupId FROM sync_groups) AND (
-        typeof(payer) <> 'text' OR payer = '' OR typeof(receiver) <> 'text' OR receiver = '')
+        OR receiver NOT IN (SELECT id FROM group_members WHERE groupId = repayments.spaceId))`;
+
+/**
+ * An ID as SQLite's `hex` writes it where it is text, and NULL where it is not: on iOS a
+ * text is read up to its first NUL (ADR-0061), and bytes are no ID however they read.
+ */
+const inHex = (column: string) =>
+  `CASE typeof(${column}) WHEN 'text' THEN hex(${column}) END`;
+
+/**
+ * The file's own IDs that SYNC-451.1 rules, each `inHex`: an expense's and a repayment's
+ * own, in every space and the trash (BACKUP-46.2); a repayment's payer and receiver, which
+ * in a group that is no shared ledger are members of it, checked below (BACKUP-45.2); a
+ * group's that is no shared ledger, and those of its members, former ones too; and every
+ * category's, whatever its space (BACKUP-49.1). A shared ledger's group and members are
+ * its stored records (BACKUP-48.2).
+ */
+const OWN_IDS = `
+  SELECT ${inHex('id')} AS id FROM expenses
   UNION ALL
-  -- An expense's or a repayment's own ID is text of one character or more, in every space
-  -- and in the trash too (BACKUP-46.1). What characters it holds is not looked at.
-  SELECT 1 FROM (SELECT id FROM expenses UNION ALL SELECT id FROM repayments)
-    WHERE typeof(id) <> 'text' OR id = ''`;
+  SELECT ${inHex('id')} FROM repayments
+  UNION ALL
+  SELECT ${inHex('payer')} FROM repayments
+  UNION ALL
+  SELECT ${inHex('receiver')} FROM repayments
+  UNION ALL
+  SELECT ${inHex('id')} FROM groups WHERE id NOT IN (SELECT groupId FROM sync_groups)
+  UNION ALL
+  SELECT ${inHex('id')} FROM group_members
+    WHERE groupId NOT IN (SELECT groupId FROM sync_groups)
+  UNION ALL
+  SELECT ${inHex('id')} FROM categories`;
+
+/**
+ * What the shared ledgers' and read-only copies' records hold, and the received results
+ * kept beside them (SYNC-351.1), each as `{"record": …}`, with its ID column `inHex`.
+ */
+const STORED_RECORDS = `
+  SELECT type, ${inHex('id')} AS id, '{"record":' || record || '}' AS state
+    FROM sync_records
+  UNION ALL
+  SELECT type, ${inHex('id')}, state FROM sync_received WHERE state IS NOT NULL`;
+
+/** One or more visible ASCII characters, U+0021 to U+007E, as SQLite's `hex` writes them. */
+const VISIBLE_ASCII_IN_HEX = /^(?:2[1-9A-F]|[3-6][0-9A-F]|7[0-9A-E])+$/;
+
+/** Whether an ID `inHex` is one SYNC-451.1 lets in. */
+const isSyncIdInHex = (id: string | null) =>
+  id !== null && VISIBLE_ASCII_IN_HEX.test(id);
+
+/**
+ * The IDs in a stored record: its own, and those its units' values hold, read as a record
+ * of the type its row gives and as one of the type its JSON gives, both (BACKUP-48.2). What
+ * is no record of the app's holds none from where it differs, and no rule here is about it:
+ * an ID that is absent is not judged, and a unit that cannot be read leaves the others.
+ */
+function idsIn(type: string, state: string): unknown[] {
+  const ids: unknown[] = [];
+  try {
+    const { record } = JSON.parse(state) as {
+      record: { id?: unknown; type?: unknown; units: Record<string, unknown> };
+    };
+    ids.push(record.id);
+    for (const [name, unit] of Object.entries(record.units))
+      for (const of of [type, record.type])
+        ids.push(
+          ...syncUnitIds(of, name, (unit as { value?: unknown } | null)?.value),
+        );
+  } catch {
+    // Not JSON, or of another shape.
+  }
+  return ids.filter((id) => id !== undefined);
+}
 
 /**
  * Whether the phone holds the group key of its own key epoch for the ledger and lacks the
@@ -319,6 +386,21 @@ export async function readExportFile(
       'SELECT name FROM expense_split_items WHERE name IS NOT NULL',
     );
     check(names.every(({ name }) => name.trim() !== ''));
+    // No ID the app gives, and none a phone stores for a record, is one that no event or
+    // snapshot may hold (BACKUP-45.2, BACKUP-46.2, BACKUP-48.2, BACKUP-49.1).
+    const own = await file.all<{ id: string | null }>(OWN_IDS);
+    check(own.every(({ id }) => isSyncIdInHex(id)));
+    const stored = await file.all<{
+      type: string;
+      id: string | null;
+      state: string;
+    }>(STORED_RECORDS);
+    check(
+      stored.every(
+        ({ type, id, state }) =>
+          isSyncIdInHex(id) && idsIn(type, state).every(isSyncId),
+      ),
+    );
     const used = await file.all<{ currency: string; date: string }>(
       'SELECT currency, date FROM expenses UNION SELECT currency, date FROM repayments',
     );
