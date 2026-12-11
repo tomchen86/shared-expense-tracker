@@ -218,7 +218,7 @@ export function nextSyncStamp(input: {
   device: string;
 }): SyncStamp {
   const { seen, nowMs, device } = input;
-  if (!isClockInteger(nowMs) || !isDevice(device)) {
+  if (!isClockInteger(nowMs) || !isSyncId(device)) {
     throw new Error('Invalid corrected time or device ID');
   }
   if (!seen || nowMs > seen.ms) return { ms: nowMs, counter: 0, device };
@@ -417,7 +417,11 @@ export function isClockInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
 
-function isDevice(value: unknown): value is string {
+/**
+ * Whether a value can be an ID in an event or a snapshot: one or more visible ASCII
+ * characters (SYNC-451.1, ADR-0061), which is also all a device ID may be (SYNC-4.5).
+ */
+export function isSyncId(value: unknown): value is string {
   return isNonemptyString(value) && !/[^\x21-\x7e]/.test(value);
 }
 
@@ -430,7 +434,7 @@ export function isStamp(value: unknown): value is SyncStamp {
     hasFields(value, ['ms', 'counter', 'device']) &&
     isClockInteger(value.ms) &&
     isClockInteger(value.counter) &&
-    isDevice(value.device)
+    isSyncId(value.device)
   );
 }
 
@@ -667,6 +671,54 @@ const unitValidators: {
   },
 };
 
+const fieldOf = (value: unknown, field: string): unknown =>
+  isObject(value) ? value[field] : undefined;
+const listOf = (value: unknown): unknown[] =>
+  Array.isArray(value) ? [...value] : [];
+const participantsOf = (list: unknown): unknown[] =>
+  listOf(list).map((entry) => fieldOf(entry, 'participant'));
+
+/**
+ * Where a unit's value holds IDs (SYNC-451.1). Each reads a value of any shape, and finds
+ * no ID where the shape is another: what an export file stores may be anything.
+ */
+const unitIds: {
+  [T in SyncRecordType]: Record<string, (value: unknown) => unknown[]>;
+} = {
+  expense: {
+    category: (value) => [fieldOf(value, 'id')],
+    money: (value) => {
+      const split = fieldOf(value, 'split');
+      const rest = fieldOf(split, 'rest');
+      return [
+        ...participantsOf(fieldOf(value, 'payments')),
+        ...participantsOf(fieldOf(value, 'shares')),
+        ...listOf(fieldOf(split, 'participants')),
+        ...listOf(fieldOf(split, 'rows')).flatMap((row) =>
+          listOf(fieldOf(row, 'participants')),
+        ),
+        ...listOf(fieldOf(rest, 'participants')),
+        ...participantsOf(fieldOf(rest, 'percentages')),
+      ];
+    },
+  },
+  repayment: {
+    money: (value) => [fieldOf(value, 'payer'), fieldOf(value, 'receiver')],
+  },
+  category: {},
+  group: {},
+  member: {},
+  invite: {},
+  device: {
+    // An entry that represents no one names no one.
+    member: (value) =>
+      value === null
+        ? []
+        : [fieldOf(value, 'memberId'), fieldOf(value, 'userId')],
+  },
+  distinct: { expenses: listOf },
+};
+
 export function isRecordType(type: unknown): type is SyncRecordType {
   return typeof type === 'string' && Object.hasOwn(unitValidators, type);
 }
@@ -687,8 +739,8 @@ export function isSyncRecordId(
   type: SyncRecordType,
   id: unknown,
 ): id is string {
-  if (type === 'invite') return isInviteCode(id);
-  return type === 'device' ? isDevice(id) : isNonemptyString(id);
+  // An invite's code is narrower still; every other ID, a device ID among them, has one rule.
+  return type === 'invite' ? isInviteCode(id) : isSyncId(id);
 }
 
 export function isSyncUnitValue(
@@ -698,7 +750,25 @@ export function isSyncUnitValue(
 ): boolean {
   const validators: Record<string, (value: unknown) => boolean> =
     unitValidators[type];
-  return Object.hasOwn(validators, name) && validators[name](value);
+  return (
+    Object.hasOwn(validators, name) &&
+    validators[name](value) &&
+    syncUnitIds(type, name, value).every(isSyncId)
+  );
+}
+
+/**
+ * The IDs that the value of a record's unit holds, each of which is to be one that
+ * `isSyncId` allows (SYNC-451.1): none for a kind or a unit that holds no ID, nor for a
+ * `type` that is no kind.
+ */
+export function syncUnitIds(
+  type: unknown,
+  name: string,
+  value: unknown,
+): unknown[] {
+  if (!isRecordType(type) || !Object.hasOwn(unitIds[type], name)) return [];
+  return unitIds[type][name](value);
 }
 
 /**

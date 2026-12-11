@@ -177,8 +177,15 @@ module.exports = {
     './apps/api/src/cleanup.ts': { branches: 100 },
     './apps/api/src/migrations.ts': { branches: 100 },
     './apps/api/src/sync/migrations.ts': { branches: 100 },
-    // The traced Cron test calls scheduled. The branches in this entry file are in fetch.
+    // The traced Cron test calls scheduled, and this entry file has no branch: what its
+    // fetch decides is in workers-between.ts.
     './apps/api/src/workers.ts': { branches: 0 },
+    // What workers.ts and the Worker in front of it say to each other (ADR-0064), which
+    // the traced run loads through workers.ts and no acceptance test runs: they reach the
+    // app on Node. tests/workers-front.test.ts runs it, and tests/entries.test.ts and
+    // tests/rooms-check.test.ts run it in workerd. workers-front.ts has no line here: no
+    // acceptance test loads it, and a path the traced run has no data for fails it.
+    './apps/api/src/workers-between.ts': { branches: 0 },
     // Encrypted ledger snapshots (ADR-0028). The non-acceptance tests also exercise
     // damaged local records and an uploader that has lost its signing identity.
     './packages/domain/src/api/wire.ts': { branches: 100 },
@@ -198,10 +205,7 @@ module.exports = {
     // read-only copy with its deletion, the keys of a join that has not finished, and what
     // got its paths on the screens: Members, the group a screen reads, the import's check,
     // and the categories of a copy.
-    // One branch left is a case the spec states and no acceptance test reaches: a
-    // revocation that gets no answer (SHARING-284.1). Without the line that skips it the
-    // phone still keeps the invite, so no test could tell.
-    // The others are guards: an identity, an address, a group or a record that is gone in
+    // The branches left are guards: an identity, an address, a group or a record that is gone in
     // the middle, a malformed answer, an event that fails its own check, a group that is
     // no copy handed to the deletion, a press while another action runs, a screen closed
     // before its read ends, and a button or a row held down.
@@ -209,13 +213,13 @@ module.exports = {
     './packages/domain/src/api/group-takeover.ts': { branches: 100 },
     './apps/api/src/sharing/removal.ts': { branches: 100 },
     './apps/api/src/sharing/removal-routes.ts': { branches: 100 },
-    './apps/mobile/src/sync/key-rotation.ts': { branches: 91.5 },
+    './apps/mobile/src/sync/key-rotation.ts': { branches: 92.81 },
     './apps/mobile/src/sync/read-only-copy.ts': { branches: 92.85 },
     './apps/mobile/src/sharing/removal.ts': { branches: 91.66 },
     './apps/mobile/src/sharing/join-keys.ts': { branches: 100 },
     './apps/mobile/src/groups/copy-banner.tsx': { branches: 90 },
     './apps/mobile/src/groups/members-screen.tsx': { branches: 88.88 },
-    './apps/mobile/src/groups/use-group.ts': { branches: 82.6 },
+    './apps/mobile/src/groups/use-group.ts': { branches: 91.3 },
     './apps/mobile/src/backup/use-backup.ts': { branches: 95.83 },
     './apps/mobile/src/categories/manage-categories-screen.tsx': {
       branches: 91.05,
@@ -241,14 +245,16 @@ module.exports = {
     // a key gone from under a move or a waiting ledger, a request that is not sent, a
     // Cancel between two steps, a press while a move runs, and a provider used outside
     // its tree. The Durable Object of workers-room.ts runs only in workerd, where
-    // tests/rooms-check.test.ts sends it the room's scenarios; Jest measures none of it.
+    // tests/rooms-check.test.ts sends it the room's scenarios; Jest measures none of it,
+    // and since only workers-front.ts imports it (ADR-0064) no acceptance test loads it,
+    // so it has no line here: its line was 0, and a path the traced run has no data for
+    // fails it.
     './packages/domain/src/api/transfers.ts': { branches: 100 },
     './packages/domain/src/crypto/transfer.ts': { branches: 97.67 },
     './apps/api/src/sharing/transfers.ts': { branches: 98.61 },
     './apps/api/src/sharing/transfer-routes.ts': { branches: 100 },
     './apps/api/src/sharing/transfer-room.ts': { branches: 100 },
     './apps/api/src/node-room.ts': { branches: 81.25 },
-    './apps/api/src/workers-room.ts': { branches: 0 },
     './apps/mobile/src/sharing/move.ts': { branches: 94.33 },
     './apps/mobile/src/sharing/signed-socket.ts': { branches: 83.33 },
     './apps/mobile/src/sharing/transfer-finish.ts': { branches: 90 },

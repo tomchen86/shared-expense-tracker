@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { isGroupRefusal } from '@shared-expense/domain/api';
+import type { NodeServer } from '../../src/node';
 import {
   CASEY,
   T,
@@ -21,6 +22,7 @@ import {
   TOKYO,
   addMember,
   call,
+  callOn,
   createGroup,
   download,
   event,
@@ -29,6 +31,7 @@ import {
   expectPage,
   expectUploaded,
   leavingGroupsAsTheyWere,
+  ownServer,
   relayedFrom,
   upload,
   useSyncApi,
@@ -56,6 +59,12 @@ const DAY = 86_400_000;
  */
 const ROUNDS_OF_EIGHT = 500;
 const ROUNDS_OF_THE_FIFTH = 50;
+/**
+ * Rounds in which two phones create the same five IDs together. A request refused because
+ * the other phone created the ID can count wrongly only when the two met in the database,
+ * which happens in some rounds and not others.
+ */
+const ROUNDS_OF_THE_SAME_IDS = 30;
 
 /** Long enough for the rounds above on a busy machine. */
 const ROUNDS_TIMEOUT = 120_000;
@@ -87,6 +96,24 @@ async function createdMany(phone: Phone, count: number): Promise<string[]> {
   const ids: string[] = [];
   for (let made = 0; made < count; made += 1) ids.push(await createdOne(phone));
   return ids;
+}
+
+/**
+ * `phone` creates new groups one after another at the API's time now until the API refuses
+ * one for too many groups; resolves with how many it created. Every record that counts is
+ * of this time, so the refusal waits a whole day.
+ */
+async function createdUntilRefused(phone: Phone): Promise<number> {
+  for (let made = 0; made <= 5; made += 1) {
+    const groupId = randomUUID();
+    const answer = await createGroup(phone, groupId);
+    if (answer.status !== 200) {
+      expectTooManyGroups(answer, DAY);
+      return made;
+    }
+    expectCreated(answer, groupId);
+  }
+  throw new Error('The API let a phone create a sixth group within a day');
 }
 
 describe('SYNC-378.1', () => {
@@ -319,6 +346,59 @@ describe('SYNC-378.1', () => {
       }
 
       expect(fifthAnswers).toEqual([]);
+    },
+    ROUNDS_TIMEOUT,
+  );
+
+  test(
+    '[SYNC-378.1] [SYNC-47.2] counts no record for a phone whose request for a group ID another phone created together with it was refused, round after round',
+    async () => {
+      const taylor = await registered(TAYLOR);
+      const casey = await registered(CASEY);
+      // A server each, so that the two phones' requests for one ID really meet in the
+      // database: through one server they mostly queue for its connections.
+      const [forTaylor, forCasey] = await Promise.all([
+        ownServer(),
+        ownServer(),
+      ]);
+      const created = (server: NodeServer, phone: Phone, groupId: string) =>
+        callOn(server, phone, { method: 'PUT', path: `/groups/${groupId}` });
+      const miscounted: {
+        round: number;
+        taylorWon: number;
+        taylorAfter: number;
+        caseyAfter: number;
+      }[] = [];
+
+      for (let round = 0; round < ROUNDS_OF_THE_SAME_IDS; round += 1) {
+        setTime(T + round * DAY);
+        const ids = Array.from({ length: 5 }, () => randomUUID());
+
+        const answers = await Promise.all(
+          ids.flatMap((groupId) => [
+            created(forTaylor, taylor, groupId),
+            created(forCasey, casey, groupId),
+          ]),
+        );
+
+        let taylorWon = 0;
+        for (const [index, groupId] of ids.entries()) {
+          const byTaylor = answers[index * 2] as Answer;
+          const byCasey = answers[index * 2 + 1] as Answer;
+          const [won, lost] =
+            byTaylor.status === 200 ? [byTaylor, byCasey] : [byCasey, byTaylor];
+          expectCreated(won, groupId);
+          expectGroupRefused(lost, NOT_A_MEMBER);
+          if (won === byTaylor) taylorWon += 1;
+        }
+        const taylorAfter = await createdUntilRefused(taylor);
+        const caseyAfter = await createdUntilRefused(casey);
+        if (taylorAfter !== 5 - taylorWon || caseyAfter !== taylorWon) {
+          miscounted.push({ round, taylorWon, taylorAfter, caseyAfter });
+        }
+      }
+
+      expect(miscounted).toEqual([]);
     },
     ROUNDS_TIMEOUT,
   );

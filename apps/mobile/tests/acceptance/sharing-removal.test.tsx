@@ -50,6 +50,7 @@ import {
   apiAnswersRemoval,
   danaJoined,
   holdRemovals,
+  keyQuestions,
   leaves,
   releaseRemovals,
   removeMessage,
@@ -84,6 +85,7 @@ import {
   lunchCreated,
   mark,
   otherPhoneUploads,
+  otherPhoneUploadsUnderEpoch2,
   otherStamp,
   startEventApi,
   startSynced,
@@ -527,7 +529,7 @@ describe('SHARING-274.1', () => {
     for (let each = 0; each < 3; each += 1) {
       apiAnswersRemoval('rotation', 409, {
         error: 'devices',
-        devices: [device, D],
+        devices: [device, D].sort(),
       });
     }
 
@@ -537,6 +539,33 @@ describe('SHARING-274.1', () => {
       expect(alertsShown().at(-1)).toEqual([UNABLE_TO_REMOVE, WENT_WRONG]),
     );
     expect(rotations(from)).toHaveLength(3);
+    await expectMembers(WITH_DANA);
+  });
+
+  test('[SHARING-274.1] sends no second rotation, and says something went wrong, when the API lists a phone the roster has no entry for after the sync', async () => {
+    const { brisbane, device } = await inMembersWithDana();
+    await askToRemoveDana();
+    const from = mark();
+    apiAnswersRemoval('rotation', 409, {
+      error: 'devices',
+      devices: [device, D, 'c0ffee00-0000-4000-8000-0000000000ff'].sort(),
+    });
+    const before = alertsShown().length;
+
+    await pressAlertButton(REMOVE);
+
+    await waitFor(() =>
+      expect(alertsShown().slice(before)).toEqual([
+        [UNABLE_TO_REMOVE, WENT_WRONG],
+      ]),
+    );
+    expect(rotations(from)).toHaveLength(1);
+    // It synced after the refusal, and its roster still had no entry for that phone.
+    const sent = eventRequests(from).map((line) => line.split('?')[0]);
+    const rotation = sent.indexOf(`POST /groups/${brisbane}/rotation`);
+    expect(sent.indexOf(`GET /groups/${brisbane}/events`, rotation)).toBe(
+      rotation + 1,
+    );
     await expectMembers(WITH_DANA);
   });
 
@@ -924,6 +953,48 @@ describe('SHARING-286.1', () => {
     await waitFor(() =>
       expect(alertsShown().at(-1)).toEqual([UNABLE_TO_LEAVE, OFFLINE]),
     );
+    await releaseRemovals();
+  });
+
+  test('[SHARING-286.1] [SHARING-278.1] gives a question for keys up after 60 seconds without an answer: that sync goes no further, and the next one does not wait for it', async () => {
+    await startSynced();
+    const brisbane = await groupId('Brisbane');
+    // The download stops at an event under key epoch 2, whose key the phone lacks.
+    otherPhoneUploadsUnderEpoch2(brisbane, '01');
+    holdRemovals('keys');
+    const ofBrisbane = (since: number) =>
+      eventRequests(since)
+        .map((line) => line.split('?')[0])
+        .filter((line) => line.startsWith(`GET /groups/${brisbane}/`));
+    const from = mark();
+    const before = alertsShown().length;
+
+    await syncs();
+    await waitFor(() => expect(keyQuestions(from)).toHaveLength(1));
+    await secondsPass(50);
+
+    // At 50 seconds the question is still open: a sync asked for now waits for that one
+    // to end (SYNC-90.1), so nothing more is sent for Brisbane.
+    const again = mark();
+    await syncs();
+    expect(ofBrisbane(again)).toEqual([]);
+    expect(keyEntries(brisbane)).toEqual([`group-key.${brisbane}.1`]);
+
+    await secondsPass(15);
+
+    // The first sync gave up with no key, and went no further than its question; the
+    // sync asked for at 50 seconds then runs, and asks again.
+    await waitFor(() =>
+      expect(keyQuestions(again)).toEqual([`/groups/${brisbane}/keys?after=1`]),
+    );
+    expect(ofBrisbane(from)).toEqual([
+      `GET /groups/${brisbane}/events`,
+      `GET /groups/${brisbane}/keys`,
+      `GET /groups/${brisbane}/events`,
+      `GET /groups/${brisbane}/keys`,
+    ]);
+    expect(keyEntries(brisbane)).toEqual([`group-key.${brisbane}.1`]);
+    expect(alertsShown().slice(before)).toEqual([]);
     await releaseRemovals();
   });
 });

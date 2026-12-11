@@ -2,57 +2,41 @@ import type { ExecutionContext } from 'hono';
 import { app } from './app';
 import { cleanUp } from './cleanup';
 import { connect, type Sql } from './database/connect';
-import type { AppLinks } from './sharing/app-links';
-import {
-  joinGroupRoom,
-  joinRoom,
-  tellGroupRoom,
-  type RoomNamespace,
-} from './workers-room';
+import { ipHashFrom, notedRooms } from './workers-between';
 
-// The Durable Object class of the binding ROOMS (ADR-0050).
-export { Room } from './workers-room';
+// The Worker next to the database (ADR-0064): it runs the app, and so every request that
+// asks the database something, and the daily cleanup. Only the Worker in front of it,
+// workers-front.ts, reaches it, through a service binding; it has no address of its own.
 
-/** The bindings in wrangler.jsonc. */
+/** The bindings in wrangler.database.jsonc. */
 interface WorkersEnv {
   HYPERDRIVE: { connectionString: string };
-  /**
-   * A secret of the Worker: the key of the keyed hash that stands for an IP in the
-   * database (ADR-0022). Each environment has its own.
-   */
-  IP_HASH_KEY?: string;
-  APP_LINKS?: AppLinks;
-  /** The rooms that pass messages between open connections (ADR-0050, ADR-0052). */
-  ROOMS: RoomNamespace;
 }
 
 export default {
-  fetch(request: Request, env: WorkersEnv, context: ExecutionContext) {
-    // Public links need only configuration. Routes that use Hyperdrive share
-    // one client for this request, which Hyperdrive cleans up when it ends.
+  async fetch(request: Request, env: WorkersEnv, context: ExecutionContext) {
+    // Routes that use Hyperdrive share one client for this request, which Hyperdrive
+    // cleans up when it ends.
     let sql: Sql | undefined;
-    return app.fetch(
+    // The rooms are in the Worker in front, which does what this answer says of them.
+    const noted = notedRooms();
+    const response = await app.fetch(
       request,
       {
-        appLinks: env.APP_LINKS ?? {},
+        // The Worker in front answers the routes of an invite link itself.
+        appLinks: {},
         get sql() {
           return (sql ??= connect(env.HYPERDRIVE.connectionString));
         },
         now: Date.now,
-        // Cloudflare puts the address of whoever connected to it here, in place of
-        // anything the request itself claimed (SHARING-41.1).
-        clientIp: request.headers.get('CF-Connecting-IP') ?? undefined,
-        ipHashKey: env.IP_HASH_KEY,
-        rooms: {
-          join: (name, side, upgrade) =>
-            joinRoom(env.ROOMS, name, side, upgrade),
-          joinGroup: (groupId, seat, upgrade) =>
-            joinGroupRoom(env.ROOMS, groupId, seat, upgrade),
-          tell: (groupId, orders) => tellGroupRoom(env.ROOMS, groupId, orders),
-        },
+        // The Worker in front reads the address where Cloudflare tells it, and has the
+        // key (SHARING-41.1).
+        ipHash: () => Promise.resolve(ipHashFrom(request)),
+        rooms: noted.rooms,
       },
       context,
     );
+    return noted.answer(response);
   },
   /**
    * What Cloudflare calls when the Worker's Cron trigger fires: runs the cleanup once on

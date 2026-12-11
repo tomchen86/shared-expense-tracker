@@ -67,6 +67,10 @@ interface PhoneState {
   storeReads: 'work' | 'fail';
   /** Writes of entries whose name holds this fail; none while it is null. */
   failingWrites: string | null;
+  /** Reads of entries whose name holds this fail; none while it is null. */
+  failingReads: string | null;
+  /** Deletions of entries whose name holds this fail; none while it is null. */
+  failingDeletes: string | null;
   clockMs: number;
 }
 
@@ -147,7 +151,10 @@ function storeOf(state: PhoneState) {
   };
   const read = (key: string) => {
     check(key);
-    if (state.storeReads === 'fail') {
+    if (
+      state.storeReads === 'fail' ||
+      (state.failingReads !== null && key.includes(state.failingReads))
+    ) {
       throw new Error(
         'Could not read from SecureStore: user interaction is not allowed',
       );
@@ -182,6 +189,9 @@ function storeOf(state: PhoneState) {
     getItemAsync: async (key: string) => read(key),
     deleteItemAsync: async (key: string) => {
       check(key);
+      if (state.failingDeletes !== null && key.includes(state.failingDeletes)) {
+        throw new Error('Could not delete from SecureStore');
+      }
       state.store.delete(key);
     },
     setItem: (key: string, value: string, options?: object) =>
@@ -453,6 +463,8 @@ function newState(name: string): PhoneState {
     store: new Map(),
     storeReads: 'work',
     failingWrites: null,
+    failingReads: null,
+    failingDeletes: null,
     clockMs: T,
   };
 }
@@ -679,6 +691,16 @@ export function failSecureStoreReads(phone: Phone) {
 /** From now on writing an entry whose name holds `part` reports an error; null lets every write through again. */
 export function failSecureStoreWrites(phone: Phone, part: string | null) {
   phone.state.failingWrites = part;
+}
+
+/** From now on reading an entry whose name holds `part` reports an error, and other entries read as before; null lets every read through again. */
+export function failSecureStoreReadsOf(phone: Phone, part: string | null) {
+  phone.state.failingReads = part;
+}
+
+/** From now on deleting an entry whose name holds `part` reports an error, and the entry stays; null lets every deletion through again. */
+export function failSecureStoreDeletes(phone: Phone, part: string | null) {
+  phone.state.failingDeletes = part;
 }
 
 export function secureStoreWorks(phone: Phone) {

@@ -792,6 +792,52 @@ describe('SHARING-212.2', () => {
     await comesBack();
     await expectCard(['Brisbane', WAITING_CARD]);
   });
+
+  test('[SHARING-212.2] [SHARING-226.4] does not ask about the read-only copy again when the new choice of a request to choose again is sent', async () => {
+    await waiting();
+    memberApproves();
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    // A change the copy never sent: Evan is added while the phone has no network. Then a
+    // member removes the phone, and the ledger is a read-only copy.
+    goOffline();
+    await showMembers('Brisbane');
+    await addMember('Evan');
+    await leaveMembers('Brisbane');
+    goOnline();
+    memberRemovesThePhone();
+    await act(async () => {
+      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+    });
+    await settle();
+    await tapTab('Settings');
+    await openLink(BRISBANE_LINK);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    await pressInJoin('Casey');
+    const asking = alertsShown().length;
+    await pressInJoin(SEND);
+    expect(alertsShown().slice(asking)).toEqual([
+      [REPLACE_THIS_COPY, replaceThisCopy(1)],
+    ]);
+    await pressAlertButton(SEND);
+    await waitFor(() => expect(joinLines()).toContain(WAITING));
+    await closeJoin();
+    cardBecomes(taken(CASEY_ID));
+    await comesBack();
+    await expectCard(['Brisbane', CHOOSE_CARD]);
+    await openRequest('Brisbane');
+    await waitFor(() => expect(joinLines()[0]).toBe(CHOOSE_AGAIN));
+    const sent = sendings().length;
+    const shown = alertsShown().length;
+
+    await pressInJoin('Blake');
+    await send();
+
+    expect(alertsShown()).toHaveLength(shown);
+    expect(sendings()).toHaveLength(sent + 1);
+    expect(lastRequest().memberId).toBe(BLAKE_ID);
+    await expectJoinLines(WAITING_FOR_BRISBANE);
+  });
 });
 
 describe('SHARING-213.1', () => {
@@ -2204,6 +2250,41 @@ describe('SHARING-289.6', () => {
     await tapTab('Groups');
     await showMembers('Brisbane');
     await expectMembers(JOINED);
+  });
+
+  test('[SHARING-289.6] puts the group that replaces an archived read-only copy last on the Groups root, after a group made since the copy', async () => {
+    await waiting();
+    memberApproves();
+    await comesBack();
+    await waitFor(() => expect(hasBrisbane()).toBe(true));
+    memberRemovesThePhone();
+    await act(async () => {
+      await makeReadOnlyCopy(appDatabase(), BRISBANE_ID, 'not-a-member');
+    });
+    await settle();
+    await archiveGroup('Brisbane');
+    await tapTab('Groups');
+    await createGroup('Osaka');
+    await waitFor(() => expect(cardNames()).toEqual(['Open Osaka']));
+    await tapTab('Settings');
+    await openLink(BRISBANE_LINK);
+    await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+    await send();
+    await closeJoin();
+
+    memberApproves();
+    await comesBack();
+
+    await waitFor(() => expect(rowsWith(CODE_A, S)).toEqual([]));
+    await tapTab('Groups');
+    await waitFor(() =>
+      expect(cardNames()).toEqual(['Open Osaka', 'Open Brisbane']),
+    );
+    expect(
+      (everything().groups as string[])
+        .map((row) => JSON.parse(row) as { id: string; archived: number })
+        .find(({ id }) => id === BRISBANE_ID)?.archived,
+    ).toBe(0);
   });
 
   test("[SHARING-289.6] [SHARING-226.4] replaces the phone's own copy of the group with the snapshot once it is approved, and keeps it until then", async () => {

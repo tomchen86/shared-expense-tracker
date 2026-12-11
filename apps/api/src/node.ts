@@ -8,6 +8,7 @@ import { runMigrations } from './database/migrate';
 import { migrations } from './migrations';
 import { NodeRooms, type AcceptUpgrade } from './node-room';
 import type { AppLinks } from './sharing/app-links';
+import { ipHashOf } from './sharing/ip';
 
 // The PostgreSQL in compose.yaml.
 const LOCAL_DATABASE_URL =
@@ -100,11 +101,14 @@ export function startServer(options: NodeServerOptions): Promise<NodeServer> {
   ) => ({
     sql,
     now: options.now ?? Date.now,
-    // Never an address the request itself claims in a header (SHARING-41.1).
-    clientIp: options.clientIp
-      ? options.clientIp(request)
-      : incoming.socket.remoteAddress,
-    ipHashKey: options.ipHashKey,
+    ipHash: () =>
+      ipHashOf(
+        options.ipHashKey,
+        // Never an address the request itself claims in a header (SHARING-41.1).
+        options.clientIp
+          ? options.clientIp(request)
+          : incoming.socket.remoteAddress,
+      ),
     appLinks,
   });
   return new Promise((resolve, reject) => {
