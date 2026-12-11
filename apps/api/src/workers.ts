@@ -2,7 +2,7 @@ import type { ExecutionContext } from 'hono';
 import { app } from './app';
 import { cleanUp } from './cleanup';
 import { connect, type Sql } from './database/connect';
-import { measureAndTell } from './sync/database-usage';
+import { measureAndTell, reasons } from './sync/database-usage';
 import { ipHashFrom, notedRooms } from './workers-between';
 import { ownerNoticesOf, type NoticeBindings } from './workers-notices';
 
@@ -85,11 +85,7 @@ export default {
     if (failures.length > 0) {
       throw new AggregateError(
         failures,
-        `The Cron trigger did not do all it does: ${failures
-          .map((failure) =>
-            failure instanceof Error ? failure.message : failure,
-          )
-          .join('; ')}`,
+        `The Cron trigger did not do all it does: ${reasons(failures)}`,
       );
     }
   },

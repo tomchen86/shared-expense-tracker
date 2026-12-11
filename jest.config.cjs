@@ -135,7 +135,7 @@ module.exports = {
     // ADR-0022).
     './packages/domain/src/api/signed-request.ts': { branches: 100 },
     './packages/domain/src/api/join-requests.ts': { branches: 100 },
-    './apps/api/src/node.ts': { branches: 67.64 },
+    './apps/api/src/node.ts': { branches: 69.44 },
     './apps/api/src/sharing/devices.ts': { branches: 100 },
     './apps/api/src/sharing/invite-routes.ts': { branches: 100 },
     './apps/api/src/sharing/ip.ts': { branches: 93.33 },
@@ -146,11 +146,11 @@ module.exports = {
     './apps/mobile/src/sharing/device-identity.ts': { branches: 100 },
     // Invite links, join requests and the sync records that carry links between phones.
     './apps/mobile/src/sharing/group-key.ts': { branches: 100 },
-    './apps/mobile/src/sharing/invite-api.ts': { branches: 88.88 },
+    './apps/mobile/src/sharing/invite-api.ts': { branches: 89.18 },
     './apps/mobile/src/sharing/invite-card.ts': { branches: 100 },
     './apps/mobile/src/sharing/invite-link-sheet.tsx': { branches: 100 },
     './apps/mobile/src/sharing/invite-sheet.tsx': { branches: 80 },
-    './apps/mobile/src/sharing/invites.ts': { branches: 95.23 },
+    './apps/mobile/src/sharing/invites.ts': { branches: 95.45 },
     './apps/mobile/src/sharing/join-form.tsx': { branches: 94.23 },
     './apps/mobile/src/sharing/join-invite.ts': { branches: 100 },
     './apps/mobile/src/sharing/join-requests.ts': { branches: 94.52 },
@@ -177,9 +177,16 @@ module.exports = {
     './apps/api/src/cleanup.ts': { branches: 100 },
     './apps/api/src/migrations.ts': { branches: 100 },
     './apps/api/src/sync/migrations.ts': { branches: 100 },
-    // The traced Cron test calls scheduled, and this entry file has no branch: what its
-    // fetch decides is in workers-between.ts.
-    './apps/api/src/workers.ts': { branches: 0 },
+    // The database's usage (ADR-0065): what measures it, refuses a new group and tells
+    // the owner, and how the Worker next to the database opens the issue and sends the
+    // email. Left in workers-notices.ts is a Worker without its token, repository or
+    // assignee, which no acceptance test deploys: tests/sync/database-usage.test.ts does.
+    './apps/api/src/sync/database-usage.ts': { branches: 100 },
+    './apps/api/src/workers-notices.ts': { branches: 92.85 },
+    // The traced tests call scheduled and fetch. This entry file's one branch is whether
+    // the Cron trigger ends with an error (SYNC-464.1): what its fetch decides is in
+    // workers-between.ts.
+    './apps/api/src/workers.ts': { branches: 100 },
     // What workers.ts and the Worker in front of it say to each other (ADR-0064), which
     // the traced run loads through workers.ts and no acceptance test runs: they reach the
     // app on Node. tests/workers-front.test.ts runs it, and tests/entries.test.ts and

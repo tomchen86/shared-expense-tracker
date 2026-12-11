@@ -258,10 +258,8 @@ function noticeOf(usage: DatabaseUsage, telling: Telling) {
 }
 
 /** Why each of these failed, on one line for the log. */
-const reasons = (failures: readonly unknown[]) =>
-  failures
-    .map((failure) => (failure instanceof Error ? failure.message : failure))
-    .join('; ');
+export const reasons = (failures: readonly unknown[]) =>
+  failures.map(String).join('; ');
 
 /** Makes one try, and records its outcome. Rejects when the try, or the record, failed. */
 async function tell(
