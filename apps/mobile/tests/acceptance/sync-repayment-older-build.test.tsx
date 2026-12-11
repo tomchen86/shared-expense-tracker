@@ -13,11 +13,11 @@ import {
   repaymentRowTitles,
 } from './ledger-repayment-app';
 import {
+  announcements,
   expectDeleted,
   groupMenuBadged,
   noticeShown,
   showDeletedExpenses,
-  undoButton,
 } from './ledger-trash-app';
 import {
   goOffline,
@@ -402,12 +402,14 @@ test('[LEDGER-413.1] [SYNC-440.1] takes the Undo notice of a repayment away at o
     columns.map((column) => row[column] as string | number | null),
   );
   goOffline();
+
+  // The delete's own sync starts, and SYNC-440.1 removes the stored repayment at its start.
   await deleteRepayment('Brisbane', ROW);
-  // Its 5 seconds have not passed.
-  expect(undoButton('repayment')).not.toBeNull();
 
-  await syncs();
-
+  // The notice came up (LEDGER-378.1).
+  expect(announcements()).toContain(
+    'Repayment deleted from Brisbane. Undo available.',
+  );
   await waitFor(async () => expect(await storedValues()).toEqual([]));
   expect(noticeShown()).toBe(false);
 });

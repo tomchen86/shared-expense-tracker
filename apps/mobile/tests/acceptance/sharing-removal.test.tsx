@@ -587,30 +587,39 @@ describe('SHARING-274.2', () => {
     expect(alertsShown().slice(before)).toEqual([]);
   });
 
-  test('[SHARING-274.2] sends no second rotation once the sync before it made the group a read-only copy: it says the members of a read-only copy cannot change, and keeps Dana', async () => {
-    const { brisbane, device } = await inMembersWithDana();
-    await askToRemoveDana();
-    const from = mark();
-    holdRemovals('rotation');
-    apiAnswersRemoval('rotation', 409, {
-      error: 'devices',
-      devices: [device, D].sort(),
-    });
-    const before = alertsShown().length;
+  test.each([
+    ['its member devices', 'devices'],
+    ['its key epoch', 'epoch'],
+  ])(
+    '[SHARING-274.2] sends no second rotation once the sync before it made the group a read-only copy, after a refusal for %s: it says the members of a read-only copy cannot change, and keeps Dana',
+    async (_, refusal) => {
+      const { brisbane, device } = await inMembersWithDana();
+      await askToRemoveDana();
+      const from = mark();
+      holdRemovals('rotation');
+      apiAnswersRemoval(
+        'rotation',
+        409,
+        refusal === 'devices'
+          ? { error: 'devices', devices: [device, D].sort() }
+          : { error: 'epoch', epoch: 2 },
+      );
+      const before = alertsShown().length;
 
-    await pressAlertButton(REMOVE);
-    await waitFor(() => expect(rotations(from)).toHaveLength(1));
-    apiDropsThisPhone(brisbane);
-    await releaseRemovals();
+      await pressAlertButton(REMOVE);
+      await waitFor(() => expect(rotations(from)).toHaveLength(1));
+      apiDropsThisPhone(brisbane);
+      await releaseRemovals();
 
-    await waitFor(() =>
-      expect(alertsShown().slice(before)).toEqual([NO_MEMBER_CHANGE]),
-    );
-    expect(rotations(from)).toHaveLength(1);
-    expect(
-      (await groupNamed('Brisbane')).members.map(({ name }) => name),
-    ).toEqual(['Taylor', 'Casey', 'Blake', 'Dana']);
-  });
+      await waitFor(() =>
+        expect(alertsShown().slice(before)).toEqual([NO_MEMBER_CHANGE]),
+      );
+      expect(rotations(from)).toHaveLength(1);
+      expect(
+        (await groupNamed('Brisbane')).members.map(({ name }) => name),
+      ).toEqual(['Taylor', 'Casey', 'Blake', 'Dana']);
+    },
+  );
 
   test('[SHARING-274.2] gives up after three rotations the API refuses for its member devices', async () => {
     const { device } = await inMembersWithDana();

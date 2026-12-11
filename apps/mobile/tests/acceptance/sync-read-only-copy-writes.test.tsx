@@ -516,7 +516,7 @@ describe('the sync that made the group a read-only copy also archived or deleted
   /**
    * Under the open screens, as one sync leaves it: Brisbane is a read-only copy for
    * `reason`, and its category `name` is archived, or deleted with its expenses moved to
-   * Other.
+   * Brisbane's Uncategorized, as an applied deletion moves them.
    */
   async function sameSyncAlso(
     reason: Reason,
@@ -532,10 +532,10 @@ describe('the sync that made the group a read-only copy also archived or deleted
       );
       return;
     }
-    const other = await brisbaneCategory('Other');
+    const uncategorized = await brisbaneCategory('Uncategorized');
     await appDatabase().run(
-      "UPDATE expenses SET categoryId = ?, categoryName = 'Other' WHERE categoryId = ?",
-      [other.id, id],
+      'UPDATE expenses SET categoryId = ?, categoryName = ?, categoryColor = ? WHERE categoryId = ?',
+      [uncategorized.id, uncategorized.name, uncategorized.color, id],
     );
     await appDatabase().run('DELETE FROM categories WHERE id = ?', [id]);
   }
@@ -554,7 +554,6 @@ describe('the sync that made the group a read-only copy also archived or deleted
       await startSynced(GROUPS);
       await withLunch();
       await openGroupCategories(await groupId('Brisbane'));
-      const category = await lunchCategory();
       await openMoveList('Food & Dining');
       const before = alertsShown().length;
       await sameSyncAlso(reason, change, name);
@@ -566,9 +565,11 @@ describe('the sync that made the group a read-only copy also archived or deleted
       expect(await unsent()).toEqual([]);
       expect(await lunchCategory()).toBe(moved);
       expect(moveListIsOpen('Food & Dining')).toBe(true);
-      // Only a deleted Food & Dining took Lunch to Other.
-      expect(moved === category).toBe(
-        !(change === 'deleted' && name === 'Food & Dining'),
+      // Where the sync left it: only a deleted Food & Dining took Lunch to Uncategorized.
+      expect((await expenseTitled('Lunch')).category.name).toBe(
+        change === 'deleted' && name === 'Food & Dining'
+          ? 'Uncategorized'
+          : 'Food & Dining',
       );
     },
   );

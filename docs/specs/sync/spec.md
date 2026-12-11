@@ -7649,8 +7649,8 @@ IF 使用者要改一個群組的名稱、成員或分類，而存檔的那一�
 
 #### Scenario: 同一次同步也封存或刪除了那個分類
 
-- **WHEN** Brisbane 的 Group Categories 開著，Lunch 的分類是 Food & Dining，畫面還沒重畫時 Brisbane 成為唯讀副本，同一次同步也：封存了 Shopping，之後把 Food & Dining 的支出搬到 Shopping；或刪除了 Shopping，之後同樣搬；或封存了 Food & Dining，之後同樣搬；或刪除了 Other，之後把 Other 改名為「Misc」、封存 Other 或刪除 Other；或刪除了之前封存的 Travel，之後還原 Travel
-- **THEN** 每一種都跳出「Read-only Copy」和「This group is a read-only copy. Its categories can't be changed.」，沒有「Unable to Save Category」或「Unable to Update Category」；Lunch 的分類仍是 Food & Dining，待上傳的事件沒有多；改名時 Edit Category 仍開著，名稱是「Misc」；搬支出時「Move Food & Dining Expenses」仍開著
+- **WHEN** Brisbane 的 Group Categories 開著，Lunch 的分類是 Food & Dining，畫面還沒重畫時 Brisbane 成為唯讀副本，同一次同步也：封存了 Shopping，之後把 Food & Dining 的支出搬到 Shopping；或刪除了 Shopping，之後同樣搬；或封存了 Food & Dining，之後同樣搬；或刪除了 Food & Dining，之後同樣搬；或刪除了 Other，之後在同步前就開著的 Edit Category 把 Other 改名為「Misc」；或在同步前就開著的提示框封存 Food & Dining 或刪除 Other，而同步刪除了它；或刪除了之前封存的 Food & Dining，之後還原 Food & Dining
+- **THEN** 每一種都跳出「Read-only Copy」和「This group is a read-only copy. Its categories can't be changed.」，沒有「Unable to Save Category」或「Unable to Update Category」；Lunch 的分類是那次同步留下的：同步刪除了 Food & Dining 時是 Brisbane 的 Uncategorized（SYNC-41.1），其他時候仍是 Food & Dining；待上傳的事件沒有多；改名時 Edit Category 仍開著，名稱是「Misc」；搬支出時「Move Food & Dining Expenses」仍開著
 
 #### Scenario: 別的群組和個人空間照常
 

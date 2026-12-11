@@ -567,3 +567,51 @@ test('[LEDGER-413.1] keeps the Undo notice of a personal expense when Delete Cop
   await tapTab('Expenses');
   await expectCards(['Coffee run']);
 });
+
+test.each([
+  [
+    'an expense',
+    'Dinner',
+    async () => {
+      await addGroupExpense({
+        group: 'Tokyo',
+        title: 'Dinner',
+        payer: 'Casey',
+        sharers: ['Taylor (You)', 'Casey'],
+      });
+      await tapTab('Expenses');
+      await deleteByAction('Dinner');
+    },
+    async () => {
+      await tapTab('Expenses');
+      await expectCards(['Dinner']);
+    },
+  ],
+  [
+    'a repayment',
+    'repayment',
+    async () => {
+      await taylorRepaysCaseyIn('Tokyo');
+      await deleteRepayment('Tokyo', ROW);
+      await goBackFrom('Tokyo');
+    },
+    async () => {
+      await showGroup('Tokyo');
+      await waitFor(() => expect(repaymentRowTitles('Tokyo')).toEqual([ROW]));
+    },
+  ],
+])(
+  '[LEDGER-413.1] keeps the Undo notice of %s of another group when Delete Copy deletes Brisbane, and its Undo still restores it',
+  async (_, label, deleteInTokyo, expectRestored) => {
+    await startSynced(GROUPS);
+    await deleteInTokyo();
+    await copyIsOpen();
+    expect(undoButton(label)).not.toBeNull();
+
+    await deleteTheCopy();
+
+    expect(undoButton(label)).not.toBeNull();
+    await pressUndo(label);
+    await expectRestored();
+  },
+);

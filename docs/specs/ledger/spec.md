@@ -3795,7 +3795,7 @@ WHILE New Expense 或 Edit Expense 開著並選了群組，the mobile app SHALL 
 
 ### Requirement: LEDGER-413.1 Undo 提示要還原的那一筆不在了時收起
 
-WHEN Undo 提示（LEDGER-73.3、LEDGER-378.1）還在，而它要還原的支出或還款不再存在這支手機上，或不再在垃圾桶裡，不論是 Undo 以外的什麼讓它這樣，the mobile app SHALL 立刻收起這個提示，不等到 Undo 時間（LEDGER-74.2）過去，和套用的事件把它還原或永久刪除時一樣（sync 的 SYNC-44.1、SYNC-389.3）；提示要還原的是別筆時，提示不受影響。例如在「Delete This Copy?」按「Delete」，刪掉的唯讀副本的支出和還款都從本機資料刪掉（groups 的 GROUPS-158.1、GROUPS-180.1），提示要還原的是其中一筆時；或同步開始時，存著的還款的紀錄是刪除紀錄，存著的這一筆因此從本機資料刪掉（sync 的 SYNC-440.1），提示要還原的是這一筆時。
+WHEN Undo 提示（LEDGER-73.3、LEDGER-378.1）還在，而它要還原的支出或還款不再存在這支手機上，或不再在垃圾桶裡，不論是 Undo 以外的什麼讓它這樣，the mobile app SHALL 立刻收起這個提示，不等到 Undo 時間（LEDGER-74.2）過去，和套用的事件把它還原或永久刪除時一樣（sync 的 SYNC-44.1、SYNC-389.3）；提示要還原的是別筆時，提示不受影響。例如在「Delete This Copy?」按「Delete」，刪掉的唯讀副本的支出和還款都從本機資料刪掉（groups 的 GROUPS-158.1、GROUPS-180.1），提示要還原的是其中一筆時；或同步開始時，存著的還款的紀錄是刪除紀錄，存著的這一筆因此從本機資料刪掉（sync 的 SYNC-440.1），提示要還原的是這一筆時；或有這個共同帳本的手機匯入快照（sync 的 SYNC-127.3、SYNC-164.1），快照裡這一筆的紀錄是刪除紀錄，或合併之後它不在垃圾桶；或被同意再加入時，匯入的快照取代這支手機上的唯讀副本，這一筆不在新的那一份的垃圾桶裡（sharing 的 SHARING-289.6）。
 
 #### Scenario: 刪掉唯讀副本時它的還款的提示還在
 
@@ -3812,10 +3812,25 @@ WHEN Undo 提示（LEDGER-73.3、LEDGER-378.1）還在，而它要還原的支�
 - **WHEN** Brisbane 是唯讀副本；把個人支出 Coffee run 移到垃圾桶，提示還在時，在 Brisbane 的畫面按「Delete Copy」，再按「Delete」
 - **THEN** 提示仍在，按「Undo」之後 Coffee run 回到支出清單
 
+#### Scenario: 刪掉的唯讀副本不是提示的那一筆的群組，那一筆是別的群組的
+
+- **WHEN** 把 Tokyo 的支出 Dinner 移到垃圾桶，或刪除 Tokyo 的還款；提示還在時 Brisbane 成為唯讀副本，在 Brisbane 的畫面按「Delete Copy」，再按「Delete」
+- **THEN** 提示仍在，按「Undo」之後 Dinner 或那筆還款回到 Tokyo
+
 #### Scenario: 同步開始時存著的還款照刪除紀錄刪掉
 
-- **WHEN** 共同帳本 Brisbane 存著一筆還款，本機資料裡它的紀錄卻是刪除紀錄，像這個 build 之前的 app 留下的（SYNC-440.1）；這支手機刪除這筆還款，提示還在時開始同步 Brisbane
-- **THEN** 存著的這筆還款從本機資料刪掉，提示立刻收起，不到 5 秒
+- **WHEN** 共同帳本 Brisbane 存著一筆還款，本機資料裡它的紀錄卻是刪除紀錄，像這個 build 之前的 app 留下的（SYNC-440.1）；沒有網路時這支手機刪除這筆還款，刪除帶出的同步開始
+- **THEN** 提示出現過；那次同步一開始，存著的這筆還款就從本機資料刪掉，提示立刻收起，不到 5 秒
+
+#### Scenario: 刪除帶出的同步匯入的快照把它永久刪除
+
+- **WHEN** 加入 Brisbane 時匯入的快照裡有 Casey 還 Taylor 20.00 USD；之後別支手機把它移到垃圾桶再永久刪除，API 清掉了這支手機還沒拿到的事件，存著涵蓋到序號 5 的新快照；這支手機刪除這筆還款，刪除帶出的同步被告知需要快照（SYNC-136.2），匯入新快照
+- **THEN** 提示出現過；匯入之後這筆還款不在本機資料，提示立刻收起，不到 5 秒
+
+#### Scenario: 再加入時快照取代唯讀副本
+
+- **WHEN** 加入 Brisbane 時匯入的快照裡有 Lunch；沒有網路時這支手機把 Lunch 移到垃圾桶，提示還在時這支手機被移出，Brisbane 成為唯讀副本；這支手機再申請加入，被同意，快照裡 Lunch 不在垃圾桶
+- **THEN** 快照取代副本之後 Lunch 不在垃圾桶，提示立刻收起，不到 5 秒
 
 ### Requirement: LEDGER-61.1 修改封存群組的支出時擋下
 

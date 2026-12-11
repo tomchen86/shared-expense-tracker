@@ -398,12 +398,14 @@ test.each([
     ],
   ],
   [
-    // A check that took each alias's first occurrence, which does not count here, would
-    // answer Food & Dining and Transportation.
-    'the alias whose occurrence that counts comes first when the longest are of one length',
+    // A check that took each alias's first occurrence, which does not count in the first
+    // two, would answer Food & Dining and Transportation; one that took the last occurrence
+    // that counts would answer Shopping for the third.
+    'the alias whose first occurrence that counts comes first when the longest are of one length',
     [
       ['2026-7-11 Uber 7-11', 'Transportation'],
       ['點點滴滴 Zara 滴滴', 'Shopping'],
+      ['Uber Zara Uber', 'Transportation'],
     ],
   ],
 ] as [string, [string, string][]][])(
