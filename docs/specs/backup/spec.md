@@ -2,1451 +2,1451 @@
 
 ## Purpose
 
-手動匯出入：把這支手機的全部資料存成一個檔案，以及用一個檔案的內容取代這支手機的資料。兩者都只讀寫手機上的東西，不連任何伺服器（ADR-0005）。入口是 Settings 根畫面 DATA 區塊的「Export Data」和「Import Data」兩列（SHELL-71.3）。
+Manual export and import: saving all of this phone's data as one file, and replacing this phone's data with the contents of a file. The two read and write only what is on the phone, and connect to no server (ADR-0005). Their entry points are the two rows "Export Data" and "Import Data" in the DATA section of the Settings root screen (SHELL-71.3).
 
-全部資料是本機資料（shell）裡的所有內容：個人和群組的支出連同它們的付款、分攤、存著的分法（ledger 的 LEDGER-287.4）、最後修改時間和店家，垃圾桶裡的也算，以及支出清單和每個群組的畫面的排序、篩選和存起來的篩選（ledger）；每個空間的分類，封存的也算（categories）；群組和成員，封存的群組和前成員也算（groups）；本機身分和它的名字、外觀選項（shell）和 Insights 的圖表類型（insights）；以及這份資料跑過的 migration 紀錄（ADR-0006）。匯出檔是 app 匯出時產生的檔案：一個 SQLite 資料庫檔，內容是全部資料在同一個時間點的複本，另外記著匯出時間，也就是產生它的那一刻（ADR-0020）。匯出檔的版本是它的 migration 紀錄：紀錄是 app 的 migration 清單開頭的一部分，就是比 app 舊；紀錄包含整份清單，後面還有 app 沒有的 migration，就是比 app 新。
+All the data is everything in the local data (shell): personal and group expenses with their payments, shares, saved split (ledger's LEDGER-287.4), last modified time and store, those in the trash included, and the sort order, filter and saved filters of the expense list and of each group's screen (ledger); each space's categories, archived ones included (categories); groups and members, archived groups and former members included (groups); the local identity and its name, the appearance option (shell) and Insights' chart type (insights); and the migration records of the migrations this data has run (ADR-0006). An export file is the file the app makes when it exports: a SQLite database file whose contents are a copy of all the data at one moment, which also records the export time, that is, the moment it was made (ADR-0020). An export file's version is its migration records: when the records are a beginning part of the app's list of migrations, the file is older than the app; when the records hold the whole list and after it migrations the app does not have, the file is newer than the app.
 
-分享畫面是系統用來把檔案存到別處或交給其他 app 的畫面。檔案選擇畫面是系統讓使用者選一個檔案的畫面，它交給 app 的是那個檔案的複本。暫存檔是 app 為了一次匯出或匯入寫在手機上、本機資料以外的檔案，包括交給分享畫面的匯出檔和檔案選擇畫面交來的複本。匯出的暫存檔在分享畫面關閉之後還留著，到 app 下一次啟動或下一次匯出時才刪（BACKUP-25.1）。匯出正在進行，是從點「Export Data」到分享畫面關閉，或到跳出匯出失敗的提示框。匯入正在進行，是從點「Import Data」到下面其中一件事發生：使用者在檔案選擇畫面取消、跳出不能匯入的提示框、使用者在確認框按「Cancel」、匯入完成，或跳出匯入失敗的提示框。裝置所在的時區、手機地區的日期格式和手機的地區，都和 ledger 的定義一樣。
+The share sheet is the system's screen for saving a file elsewhere or handing it to another app. The file picker is the system's screen that lets the user pick a file; what it hands the app is a copy of that file. Temporary files are files outside the local data that the app writes on the phone for one export or import, including the export file handed to the share sheet and the copy the file picker hands over. An export's temporary files remain after the share sheet closes, and are deleted only at the app's next launch or the next export (BACKUP-25.1). An export is in progress from the tap on "Export Data" until the share sheet closes, or until the alert that the export failed shows. An import is in progress from the tap on "Import Data" until one of these happens: the user cancels in the file picker, an alert that the file cannot be imported shows, the user taps "Cancel" in the confirmation, the import finishes, or the alert that the import failed shows. The time zone the device is in, the date format of the phone's region and the phone's region are all as ledger defines them.
 
-Scenario 裡「Taylor 的資料」是指：名字是「Taylor」，外觀選項是 Dark，Insights 的圖表類型是 Bar；群組 Brisbane 有成員 Taylor、Casey 和已經被移出的 Blake，另有封存的群組 Tokyo；個人空間多了分類「Gym」、封存了「Travel」，Brisbane 多了分類「Flights」；個人支出有 Coffee run 8.75 USD 和 Train 3.00 USD，Brisbane 有 Casey 付、三位成員分攤的 Dinner 100.01 USD，垃圾桶裡有個人支出 Lunch 12.00 USD。它有 2 個群組，不在垃圾桶裡的支出有 3 筆。
+In the scenarios, "Taylor's data" means: the name is "Taylor", the appearance option is Dark, and Insights' chart type is Bar; the group Brisbane has the members Taylor, Casey and Blake, who has been removed, and there is also the archived group Tokyo; the personal space has the added category "Gym" and the archived "Travel", and Brisbane has the added category "Flights"; the personal expenses are Coffee run 8.75 USD and Train 3.00 USD, Brisbane has Dinner 100.01 USD, paid by Casey and split between the three members, and the trash holds the personal expense Lunch 12.00 USD. It has 2 groups and 3 expenses not in the trash.
 
-全部資料也包括裝置身分的紀錄（SHARING-46.1）和共同帳本的同步資料（sync）。共同帳本、紀錄、單位、時間戳記、刪除紀錄、手機看過的最新時間戳記、待上傳的事件、套用，以及不套用的事件留下的紀錄，都和 sync 的定義一樣。同步資料是本機資料替同步記著的東西：哪些群組是共同帳本和這支手機在裡面用的裝置 ID、每筆紀錄每個單位的值和時間戳記、刪除紀錄、手機看過的最新時間戳記、待上傳的事件，以及不套用的事件留下的紀錄。匯出檔裡的共同帳本，是匯出檔的同步資料記成共同帳本的群組。匯入之後這支手機的同步資料回到匯出那一刻，只有手機看過的最新時間戳記不倒退（BACKUP-13.3、BACKUP-27.1、ADR-0025）。
+All the data also includes the device identity's record (SHARING-46.1) and the shared ledgers' sync data (sync). Shared ledger, record, unit, stamp, tombstone, the latest stamp the phone has seen, events waiting to upload, applying, and the records events not applied leave are all as sync defines them. Sync data is what the local data records for sync: which groups are shared ledgers and the device ID this phone uses in each, each record's value and stamp for each unit, tombstones, the latest stamp the phone has seen, events waiting to upload, and the records events not applied leave. A shared ledger in an export file is a group the export file's sync data records as a shared ledger. After an import, this phone's sync data goes back to the moment of the export, except that the latest stamp the phone has seen does not go back (BACKUP-13.3, BACKUP-27.1, ADR-0025).
 
-唯讀副本和授權失效都和 sync、sharing 的定義一樣。這支手機在一個共同帳本裡，是指那個共同帳本在這支手機上不是唯讀副本：API 還把這支手機當成它的成員手機。匯入有兩處要看共同帳本（ADR-0042）：這支手機在裡面的共同帳本，匯入之後會不見時，不讓它匯入（BACKUP-28.1）；匯入之後這支手機授權失效時，匯出檔裡的共同帳本成為唯讀副本（BACKUP-29.1）。兩處都只看本機資料、匯出檔和 secure store，不連任何伺服器。
+Read-only copy and lapsed authorization are as sync and sharing define them. This phone is in a shared ledger when that shared ledger is not a read-only copy on this phone: the API still counts this phone as one of its member phones. An import looks at shared ledgers in two places (ADR-0042): when a shared ledger this phone is in would be gone after the import, the import is not allowed (BACKUP-28.1); when this phone's authorization has lapsed after the import, the shared ledgers in the export file become read-only copies (BACKUP-29.1). In the two places it looks only at the local data, the export file and the secure store, and connect to no server.
 
-換機（sharing 的 SHARING-340.2 到 SHARING-387.1）用同一種匯出檔把資料搬到新手機：舊手機照 BACKUP-3.1 和 BACKUP-4.1 寫出匯出檔，放進打包；新手機照 BACKUP-15.1 到 BACKUP-18.1 和 BACKUP-24.1 檢查它，照 BACKUP-11.3 的寫法顯示摘要，取代資料時和匯入不同的地方見 SHARING-352.2。換機、匯出和匯入一次只進行一個（SHARING-358.2）。這裡的 requirement 說的都是「Export Data」和「Import Data」。
+Moving to a new phone (sharing's SHARING-340.2 to SHARING-387.1) moves the data to the new phone with the same kind of export file: the old phone writes an export file as BACKUP-3.1 and BACKUP-4.1 say and puts it in the bundle; the new phone checks it as BACKUP-15.1 to BACKUP-18.1 and BACKUP-24.1 say and shows the summary as BACKUP-11.3 writes it; for how it differs from an import when it replaces the data, see SHARING-352.2. Only one of moving to a new phone, an export and an import is in progress at a time (SHARING-358.2). The requirements here all speak of "Export Data" and "Import Data".
 
-有共同帳本的 Scenario 裡，T 是 `2026-11-18T06:32:00Z` 的毫秒數；Taylor 的手機的裝置 ID 是 `phone-a`，別支手機是 `phone-b`；Brisbane 是 Taylor 建立、依序加入 Casey 和 Blake 的群組，在校正後的時間 T 變成共同帳本，Tokyo 是另一個群組，不是共同帳本；時間戳記的寫法和 sync 一樣，例如 `T+60000/0/phone-a`。Lunch 是 `phone-b` 新增的 Brisbane 的支出，3000 USD，除非另外說明，Casey 付款、Taylor 和 Casey 各分攤 1500，收到時間是它的時間戳記的毫秒。
+In scenarios with shared ledgers, T is `2026-11-18T06:32:00Z` in milliseconds; the device ID of Taylor's phone is `phone-a`, and the other phone's is `phone-b`; Brisbane is the group Taylor created, to which Casey and Blake were added in that order, and which became a shared ledger at the corrected time T; Tokyo is another group, not a shared ledger; stamps are written as in sync, for example `T+60000/0/phone-a`. Lunch is a Brisbane expense `phone-b` added, 3000 USD; unless stated otherwise, Casey paid, Taylor and Casey each have a share of 1500, and its received time is its stamp's milliseconds.
 
-全部資料也包括每個群組的還款（ledger），垃圾桶裡的也算，連同每筆還款在不在垃圾桶裡和它的最後修改時間。還款、還的人、收的人和淨額，都和 ledger、groups 的定義一樣。有還款的 Scenario 裡，「Taylor 的資料加上還款」是指 Taylor 的資料之外，Brisbane 還有一筆 `2026-11-14` Taylor 還 Casey 的 20.00 USD 的還款：Dinner 是 Casey 付、Taylor、Casey 和 Blake 分攤的 100.01 USD，Taylor 的份額是 33.34，所以 Taylor 在 Brisbane 的淨額是欠 13.34 USD。
+All the data also includes each group's repayments (ledger), those in the trash included, with whether each repayment is in the trash and its last modified time. Repayment, payer, recipient and net balance are as ledger and groups define them. In scenarios with repayments, "Taylor's data with a repayment" means that besides Taylor's data, Brisbane has a repayment of 20.00 USD from Taylor to Casey on `2026-11-14`: Dinner is 100.01 USD, paid by Casey and split between Taylor, Casey and Blake, and Taylor's share is 33.34, so Taylor's net balance in Brisbane is owing 13.34 USD.
 
 ## Requirements
 
-### Requirement: BACKUP-1.1 點 Export Data 時產生匯出檔並打開分享畫面
+### Requirement: BACKUP-1.1 Makes an export file and opens the share sheet when Export Data is tapped
 
-WHEN 使用者在 Settings 根畫面點「Export Data」，the mobile app SHALL 把這支手機的全部資料寫成一個匯出檔，再打開分享畫面分享這個檔案；本機資料不變。
+WHEN the user taps "Export Data" on the Settings root screen, the mobile app SHALL write all of this phone's data to one export file, then open the share sheet to share this file; the local data does not change.
 
-#### Scenario: 匯出
+#### Scenario: exporting
 
-- **WHEN** 手機上是 Taylor 的資料，點「Export Data」
-- **THEN** 分享畫面打開，分享的是一個匯出檔；本機資料和點之前一樣
+- **WHEN** the phone has Taylor's data, and "Export Data" is tapped
+- **THEN** the share sheet opens, sharing an export file; the local data is the same as before the tap
 
-#### Scenario: 還沒記過任何東西
+#### Scenario: nothing recorded yet
 
-- **WHEN** 第一次打開 app 就點「Export Data」
-- **THEN** 分享畫面打開，分享的是一個匯出檔
+- **WHEN** "Export Data" is tapped right after the app is opened for the first time
+- **THEN** the share sheet opens, sharing an export file
 
-### Requirement: BACKUP-2.1 匯出檔的檔名
+### Requirement: BACKUP-2.1 The export file's name
 
-The mobile app SHALL 把匯出檔命名為「Expenses Backup」、匯出時間的日期 `YYYY-MM-DD`、24 小時制的時和分 `HHmm`，中間各隔一個空白，副檔名是 `.sqlite`；日期和時間是裝置所在時區的。
+The mobile app SHALL name the export file "Expenses Backup", the export time's date `YYYY-MM-DD`, and the hour and minute on the 24-hour clock `HHmm`, with one space between each, and the extension `.sqlite`; the date and time are those of the time zone the device is in.
 
-#### Scenario: 下午
+#### Scenario: afternoon
 
-- **WHEN** 裝置在台北，現在是 `2026-11-18T06:32:00Z`，點「Export Data」
-- **THEN** 檔名是 `Expenses Backup 2026-11-18 1432.sqlite`
+- **WHEN** the device is in Taipei, it is now `2026-11-18T06:32:00Z`, and "Export Data" is tapped
+- **THEN** the file name is `Expenses Backup 2026-11-18 1432.sqlite`
 
-#### Scenario: 當地還是前一天
+#### Scenario: still the day before locally
 
-- **WHEN** 裝置在洛杉磯，現在是 `2026-11-19T06:05:00Z`，點「Export Data」
-- **THEN** 檔名是 `Expenses Backup 2026-11-18 2205.sqlite`
+- **WHEN** the device is in Los Angeles, it is now `2026-11-19T06:05:00Z`, and "Export Data" is tapped
+- **THEN** the file name is `Expenses Backup 2026-11-18 2205.sqlite`
 
-#### Scenario: 午夜過後
+#### Scenario: after midnight
 
-- **WHEN** 裝置在台北，現在是 `2026-11-18T16:07:00Z`，點「Export Data」
-- **THEN** 檔名是 `Expenses Backup 2026-11-19 0007.sqlite`
+- **WHEN** the device is in Taipei, it is now `2026-11-18T16:07:00Z`, and "Export Data" is tapped
+- **THEN** the file name is `Expenses Backup 2026-11-19 0007.sqlite`
 
-### Requirement: BACKUP-3.1 匯出檔裡有全部資料
+### Requirement: BACKUP-3.1 The export file holds all the data
 
-The mobile app SHALL 讓匯出檔是一個 SQLite 資料庫檔，本機資料的每一張表都在裡面，每一張表的每一列、每一欄都和本機資料一樣，migration 紀錄也在裡面（ADR-0020）。
+The mobile app SHALL make the export file a SQLite database file that holds every table of the local data, with every row and every column of every table the same as in the local data, and the migration records too (ADR-0020).
 
-#### Scenario: Taylor 的資料
+#### Scenario: Taylor's data
 
-- **WHEN** 手機上是 Taylor 的資料，點「Export Data」
-- **THEN** 匯出檔裡有本機資料的每一張表，內容和本機資料完全一樣：四筆支出（垃圾桶裡的 Lunch 也在）和它們的付款、分攤，三個空間的分類（封存的 Travel 也在），Brisbane 和封存的 Tokyo，Brisbane 的三位成員（被移出的 Blake 也在），本機身分的三個 ID、名字「Taylor」、外觀選項 Dark、圖表類型 Bar，以及 migration 紀錄
+- **WHEN** the phone has Taylor's data, and "Export Data" is tapped
+- **THEN** the export file has every table of the local data, with contents exactly the same as the local data: four expenses (Lunch in the trash too) and their payments and shares, the categories of three spaces (the archived Travel too), Brisbane and the archived Tokyo, Brisbane's three members (Blake, who was removed, too), the local identity's three IDs, the name "Taylor", the appearance option Dark, the chart type Bar, and the migration records
 
-#### Scenario: 還沒記過任何東西
+#### Scenario: nothing recorded yet
 
-- **WHEN** 第一次打開 app 就點「Export Data」
-- **THEN** 匯出檔裡有本機身分、個人空間的預設分類和 migration 紀錄，和本機資料完全一樣
+- **WHEN** "Export Data" is tapped right after the app is opened for the first time
+- **THEN** the export file has the local identity, the personal space's default categories and the migration records, exactly the same as the local data
 
-### Requirement: BACKUP-4.1 匯出檔是同一個時間點的資料
+### Requirement: BACKUP-4.1 The export file is the data at one moment
 
-The mobile app SHALL 讓匯出檔的內容是本機資料在同一個時間點的樣子：匯出途中存進本機資料的一次修改，在匯出檔裡不是整個都在，就是整個都不在。
+The mobile app SHALL make the export file's contents the local data as it was at one moment: a change saved to the local data during an export is either all in the export file or not in it at all.
 
-#### Scenario: 匯出途中存下一筆群組支出
+#### Scenario: a group expense saved during an export
 
-- **WHEN** 匯出正在讀本機資料時，Brisbane 存下一筆 Casey 付、Taylor 和 Casey 分攤的 Taxi 30.00 USD
-- **THEN** 匯出檔裡不是有 Taxi 連同它的一筆付款和兩筆分攤，就是完全沒有 Taxi、也沒有它的付款和分攤；不管這次修改落在匯出的哪一步之前都一樣
+- **WHEN** while the export is reading the local data, Brisbane saves Taxi 30.00 USD, paid by Casey and split between Taylor and Casey
+- **THEN** the export file either has Taxi with its one payment and two shares, or has no Taxi at all and none of its payment and shares; the same holds whichever step of the export this change falls before
 
-### Requirement: BACKUP-5.1 沒有網路時照常匯出
+### Requirement: BACKUP-5.1 Exports as usual with no network
 
-WHILE 手機沒有網路，the mobile app SHALL 照常匯出，過程中不發出任何網路請求。
+WHILE the phone has no network, the mobile app SHALL export as usual, sending no network request along the way.
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** 手機沒有網路，手機上是 Taylor 的資料，點「Export Data」
-- **THEN** 分享畫面打開，匯出檔的內容和本機資料完全一樣；app 沒有發出任何網路請求
+- **WHEN** the phone has no network and has Taylor's data, and "Export Data" is tapped
+- **THEN** the share sheet opens, and the export file's contents are exactly the same as the local data; the app sent no network request
 
-### Requirement: BACKUP-6.1 分享畫面關閉後不提示，暫存檔先留著
+### Requirement: BACKUP-6.1 Shows no alert after the share sheet closes, and the temporary files stay for now
 
-WHEN 分享畫面關閉，不論使用者分享了檔案還是取消，the mobile app SHALL 不顯示任何提示，也不刪這次匯出的暫存檔，因為分享畫面關閉時，接手的 app 可能還沒讀完檔案；它留到 BACKUP-25.1 的時候才刪。
+WHEN the share sheet closes, whether the user shared the file or canceled, the mobile app SHALL show no alert and not delete this export's temporary files, because when the share sheet closes, the app taking the file may not have finished reading it; they are deleted only at the times of BACKUP-25.1.
 
-#### Scenario: 分享畫面還開著
+#### Scenario: the share sheet still open
 
-- **WHEN** 點「Export Data」，分享畫面還開著
-- **THEN** 交給分享畫面的檔案還在，別的 app 讀得到它
+- **WHEN** "Export Data" is tapped, and the share sheet is still open
+- **THEN** the file handed to the share sheet is still there, and other apps can read it
 
-#### Scenario: 分享畫面關閉之後
+#### Scenario: after the share sheet closes
 
-- **WHEN** 點「Export Data」，在分享畫面把檔案交給別的 app，或取消，分享畫面關閉
-- **THEN** 沒有提示框；交給分享畫面的檔案還在，內容沒有變
+- **WHEN** "Export Data" is tapped, the file is handed to another app on the share sheet, or the share sheet is canceled, and the share sheet closes
+- **THEN** there is no alert; the file handed to the share sheet is still there, with its contents unchanged
 
-### Requirement: BACKUP-25.1 啟動時和下一次匯出時刪掉之前的暫存檔
+### Requirement: BACKUP-25.1 Deletes earlier temporary files at launch and at the next export
 
-WHEN app 啟動，或使用者點「Export Data」，the mobile app SHALL 先刪掉之前的匯出和匯入留在手機上的暫存檔，所以手機上最多只有一次匯出的暫存檔；刪不掉時照常啟動、照常匯出，不顯示提示。
+WHEN the app launches, or the user taps "Export Data", the mobile app SHALL first delete the temporary files earlier exports and imports left on the phone, so the phone has at most one export's temporary files; when they cannot be deleted, it launches as usual and exports as usual, showing no alert.
 
-#### Scenario: 再匯出一次
+#### Scenario: exporting again
 
-- **WHEN** 匯出一次，分享畫面關閉之後再點「Export Data」
-- **THEN** 手機上只有第二次匯出的暫存檔
+- **WHEN** an export is made, and after the share sheet closes "Export Data" is tapped again
+- **THEN** the phone has only the second export's temporary files
 
-#### Scenario: 重新啟動
+#### Scenario: relaunch
 
-- **WHEN** 匯出之後關掉 app，再打開
-- **THEN** 手機上沒有暫存檔
+- **WHEN** after an export the app is closed and opened again
+- **THEN** the phone has no temporary files
 
-#### Scenario: 分享到一半 app 被結束
+#### Scenario: the app ended in the middle of sharing
 
-- **WHEN** 分享畫面還開著時 app 被系統結束，再打開 app
-- **THEN** 手機上沒有暫存檔
+- **WHEN** the system ends the app while the share sheet is still open, and the app is opened again
+- **THEN** the phone has no temporary files
 
-#### Scenario: 匯入到一半 app 被結束
+#### Scenario: the app ended in the middle of an import
 
-- **WHEN** 檔案選擇畫面交來的複本還在手機上時 app 被系統結束，再打開 app
-- **THEN** 手機上沒有暫存檔
+- **WHEN** the system ends the app while the copy the file picker handed over is still on the phone, and the app is opened again
+- **THEN** the phone has no temporary files
 
-#### Scenario: 刪不掉
+#### Scenario: cannot be deleted
 
-- **WHEN** 之前的暫存檔刪不掉時打開 app，再點「Export Data」
-- **THEN** app 照常顯示畫面，分享畫面照常打開，沒有提示框
+- **WHEN** while the earlier temporary files cannot be deleted, the app is opened, then "Export Data" is tapped
+- **THEN** the app shows its screens as usual, the share sheet opens as usual, and there is no alert
 
-### Requirement: BACKUP-7.1 匯出失敗時提示，不留下暫存檔
+### Requirement: BACKUP-7.1 Shows an alert when an export fails, and leaves no temporary files
 
-IF 匯出檔寫不出來，或分享畫面打不開，THEN the mobile app SHALL 跳出標題「Unable to Export Data」、內容「Your data could not be exported. Please try again.」的提示框，並刪掉這次匯出的暫存檔；本機資料不變。
+IF the export file cannot be written, or the share sheet cannot be opened, THEN the mobile app SHALL show an alert with the title "Unable to Export Data" and the message "Your data could not be exported. Please try again.", and delete this export's temporary files; the local data does not change.
 
-#### Scenario: 手機沒有空間
+#### Scenario: no space on the phone
 
-- **WHEN** 手機沒有空間寫暫存檔時點「Export Data」
-- **THEN** 跳出這個提示框，分享畫面沒有打開，手機上沒有留下暫存檔，本機資料和點之前一樣
+- **WHEN** "Export Data" is tapped while the phone has no space to write temporary files
+- **THEN** this alert shows, the share sheet does not open, no temporary files are left on the phone, and the local data is the same as before the tap
 
-#### Scenario: 分享畫面打不開
+#### Scenario: the share sheet cannot be opened
 
-- **WHEN** 匯出檔寫好了，但分享畫面打不開
-- **THEN** 跳出這個提示框，手機上沒有留下暫存檔
+- **WHEN** the export file is written, but the share sheet cannot be opened
+- **THEN** this alert shows, and no temporary files are left on the phone
 
-#### Scenario: 再試一次
+#### Scenario: trying again
 
-- **WHEN** 匯出失敗之後手機恢復正常，再點一次「Export Data」
-- **THEN** 分享畫面打開，分享的是一個匯出檔
+- **WHEN** after the export fails the phone is back to normal, and "Export Data" is tapped again
+- **THEN** the share sheet opens, sharing an export file
 
-### Requirement: BACKUP-8.1 匯出中鎖住 DATA 區塊
+### Requirement: BACKUP-8.1 Locks the DATA section during an export
 
-WHILE 匯出正在進行，the mobile app SHALL 讓「Export Data」和「Import Data」兩列停用，所以點兩次只匯出一次。
+WHILE an export is in progress, the mobile app SHALL disable the two rows "Export Data" and "Import Data", so tapping two times exports only once.
 
-#### Scenario: 分享畫面還開著
+#### Scenario: the share sheet still open
 
-- **WHEN** 點「Export Data」，分享畫面還開著
-- **THEN** 「Export Data」和「Import Data」都是停用的；分享畫面關閉之後，兩列恢復可以點
+- **WHEN** "Export Data" is tapped, and the share sheet is still open
+- **THEN** "Export Data" and "Import Data" are both disabled; after the share sheet closes, the two rows can be tapped again
 
-#### Scenario: 連點兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連點兩次「Export Data」
-- **THEN** 只打開一次分享畫面，只寫了一個匯出檔
+- **WHEN** "Export Data" is tapped two times in a row
+- **THEN** the share sheet opens only once, and only one export file is written
 
-#### Scenario: 匯出失敗之後
+#### Scenario: after an export fails
 
-- **WHEN** 匯出失敗，跳出「Unable to Export Data」
-- **THEN** 兩列恢復可以點
+- **WHEN** the export fails, and "Unable to Export Data" shows
+- **THEN** the two rows can be tapped again
 
-### Requirement: BACKUP-9.1 (manual) 匯出檔裡沒有私鑰和群組鑰匙
+### Requirement: BACKUP-9.1 (manual) The export file has no private key or group keys
 
-The mobile app SHALL 不把這支手機的私鑰和任何一把群組鑰匙放進匯出檔；它們只存在 `expo-secure-store`（ADR-0015），匯出檔裡只有本機資料的內容和匯出時間。
+The mobile app SHALL not put this phone's private key or any group key in the export file; they are stored only in `expo-secure-store` (ADR-0015), and the export file has only the local data's contents and the export time.
 
-#### Scenario: 已經加入共同帳本的手機
+#### Scenario: a phone that has joined a shared ledger
 
-- **WHEN** 手機有裝置身分，也加入了共同帳本，點「Export Data」
-- **THEN** 在匯出檔的位元組裡找不到這支手機的種子和任何一把群組鑰匙，不論是原始位元組、十六進位還是 Base64
+- **WHEN** the phone has a device identity and has also joined a shared ledger, and "Export Data" is tapped
+- **THEN** neither this phone's seed nor any group key can be found in the export file's bytes, whether as raw bytes, hexadecimal or Base64
 
-### Requirement: BACKUP-10.1 點 Import Data 時打開檔案選擇畫面
+### Requirement: BACKUP-10.1 Opens the file picker when Import Data is tapped
 
-WHEN 使用者在 Settings 根畫面點「Import Data」，the mobile app SHALL 打開檔案選擇畫面，讓使用者選任何一個檔案，使用者取消時什麼都不做。
+WHEN the user taps "Import Data" on the Settings root screen, the mobile app SHALL open the file picker, letting the user pick any file, and do nothing when the user cancels.
 
-#### Scenario: 打開
+#### Scenario: opening
 
-- **WHEN** 點「Import Data」
-- **THEN** 檔案選擇畫面打開，還沒有任何提示框
+- **WHEN** "Import Data" is tapped
+- **THEN** the file picker opens, and there is no alert yet
 
-#### Scenario: 取消
+#### Scenario: canceling
 
-- **WHEN** 點「Import Data」，在檔案選擇畫面取消
-- **THEN** 沒有提示框，本機資料和點之前一樣，停在 Settings 根畫面
+- **WHEN** "Import Data" is tapped, and the file picker is canceled
+- **THEN** there is no alert, the local data is the same as before the tap, and the Settings root screen stays
 
-### Requirement: BACKUP-26.1 檔案選擇畫面打不開或交不出檔案時提示
+### Requirement: BACKUP-26.1 Shows an alert when the file picker cannot open or cannot hand over the file
 
-IF 使用者點「Import Data」之後檔案選擇畫面打不開，或它交不出使用者所選檔案的複本，THEN the mobile app SHALL 不寫入任何資料，本機資料和畫面都不變，並跳出標題「Unable to Import Data」、內容「Your data could not be imported. Your data was not changed.」的提示框。
+IF, after the user taps "Import Data", the file picker cannot open, or it cannot hand over a copy of the file the user picked, THEN the mobile app SHALL write no data, leave the local data and the screen unchanged, and show an alert with the title "Unable to Import Data" and the message "Your data could not be imported. Your data was not changed.".
 
-#### Scenario: 打不開
+#### Scenario: cannot open
 
-- **WHEN** 點「Import Data」，檔案選擇畫面打不開
-- **THEN** 跳出這個提示框；本機資料和點之前一樣，停在 Settings 根畫面，「Export Data」和「Import Data」恢復可以點
+- **WHEN** "Import Data" is tapped, and the file picker cannot open
+- **THEN** this alert shows; the local data is the same as before the tap, the Settings root screen stays, and "Export Data" and "Import Data" can be tapped again
 
-#### Scenario: 交不出複本
+#### Scenario: cannot hand over a copy
 
-- **WHEN** 點「Import Data」並選了 Taylor 的資料的匯出檔，但檔案選擇畫面交不出它的複本，例如手機沒有空間放複本
-- **THEN** 跳出這個提示框，沒有確認框，本機資料不變
+- **WHEN** "Import Data" is tapped and the export file of Taylor's data is picked, but the file picker cannot hand over a copy of it, for example because the phone has no space for the copy
+- **THEN** this alert shows, there is no confirmation, and the local data does not change
 
-#### Scenario: 再試一次
+#### Scenario: trying again
 
-- **WHEN** 檔案選擇畫面恢復正常之後，再點「Import Data」並選同一個匯出檔
-- **THEN** 跳出「Replace All Data?」
+- **WHEN** after the file picker is back to normal, "Import Data" is tapped again and the same export file is picked
+- **THEN** "Replace All Data?" shows
 
-### Requirement: BACKUP-11.3 寫入之前顯示摘要並確認
+### Requirement: BACKUP-11.3 Shows a summary and asks for confirmation before writing
 
-WHEN 使用者選了一個可以匯入的匯出檔，而它沒有被 BACKUP-28.1 擋下，the mobile app SHALL 在寫入任何資料之前跳出確認框：標題「Replace All Data?」，內容「This file was exported on <匯出時間> and has <群組數> and <支出數>. Importing it replaces all the data on this phone. This cannot be undone.」，選項是「Cancel」和破壞性的「Replace」。匯出時間是手機地區的日期格式（LEDGER-30.2）的日期、「at」、和英文加手機的地區所用的短時間格式的時和分，手機回報不出地區或平台沒有這個地區的英文格式時只用英文，都以裝置所在的時區顯示；群組數是匯出檔裡的群組有幾個，封存的也算，寫成「1 group」或「2 groups」；支出數是匯出檔裡個人和群組的支出有幾筆，垃圾桶裡的不算，寫成「1 expense」或「2 expenses」，0 也用複數。IF 匯入會讓這支手機還沒送出的變更不見，THEN the mobile app SHALL 在內容後面空一行，再接一段：不見的是一個時，「1 change in your shared groups hasn't been sent yet and will be lost. To send it first, tap Cancel, connect to the internet, and open the app again.」；其他時候，「<個數> changes in your shared groups haven't been sent yet and will be lost. To send them first, tap Cancel, connect to the internet, and open the app again.」。會不見的有兩種，個數是兩種加起來的。一種是這支手機在裡面的共同帳本的待上傳事件裡，事件 ID 不是匯出檔的待上傳事件的那些：匯出檔裡的那些跟著匯入回來，之後照常上傳（BACKUP-13.3）。另一種是群組還沒有整筆的還款，垃圾桶裡的也算，匯出檔沒有存著同一筆的：一筆算一個。群組還沒有整筆的還款，是共同帳本或唯讀副本存著、本機資料沒有它的刪除紀錄，而且日期、金額那一組和在不在垃圾桶裡這三個單位裡，至少有一個是群組還沒有的還款。群組還沒有的單位有兩種：本機資料沒替這筆還款記著的單位（sync 的 SYNC-427.2 說的紀錄還缺單位，沒有紀錄的還款三個都是）；和記著、卻只有這支手機待上傳的事件寫過的單位，也就是寫過它的事件每一個都還在待上傳的事件裡，它也不來自收到的事件、快照或群組變成共同帳本的時候（SYNC-420.1）。唯讀副本裡，這樣的還款每一筆都算，不管指著它的待上傳事件有幾個：沒送出過的（sharing 的 SHARING-226.4），沒有紀錄也沒有事件的，和只送出一部分單位的，例如只記在這支手機上的還款改了金額，改金額的事件送出了，其他單位還沒寫成事件，或寫成的事件（SYNC-427.2）還沒送出，這支手機就不在群組裡了（事件一批一批上傳，SYNC-76.1）。這支手機再加入那個群組時，這些還款都留著，群組還沒有的單位之後送給其他成員（ledger 的 LEDGER-354.4、sharing 的 SHARING-289.6）；匯入把它們連同副本換掉（BACKUP-13.3），它們就不在了，所以先說。三個單位群組都有的還款不算，這支手機對它還有沒送出的修改、刪除或還原也一樣：再加入時它照群組的（LEDGER-354.4）。唯讀副本的待上傳事件本來就送不出去，再加入時也不留著（SHARING-226.4），都不算：指著群組還沒有整筆的還款的那些，算的是那筆還款。這支手機在裡面的共同帳本裡，這樣的還款只算沒有待上傳事件指著的，例如還款還不同步的 app 留下、還沒有紀錄的：下一次同步下載做完之後才替它寫事件送出（SYNC-427.2），匯入之後它就不在了；有待上傳事件指著的，算的是那些事件，照第一種，不再多算一個。匯出檔存著同一筆，是指匯出檔裡群組 ID 相同的群組有 ID 相同的還款，還的人、收的人、金額、幣別、日期和在不在垃圾桶裡都相同：它跟著匯入回來。IF 會不見的全是唯讀副本的還款，THEN the mobile app SHALL 讓那一段只有第一句：一個時「1 change in your shared groups hasn't been sent yet and will be lost.」，其他時候「<個數> changes in your shared groups haven't been sent yet and will be lost.」，沒有「To send it first」或「To send them first」那一句：唯讀副本不同步（sync 的 SYNC-302.1），連上網路再打開 app 也送不出它們。會不見的有任何一個是共同帳本的事件或還款時，那一段兩句都有，個數是全部加起來的，唯讀副本的還款也在內。匯入不替使用者同步：它不連任何伺服器。
+WHEN the user picks an export file that can be imported, and BACKUP-28.1 does not stop it, the mobile app SHALL, before writing any data, show a confirmation: the title "Replace All Data?", the message "This file was exported on <export time> and has <group count> and <expense count>. Importing it replaces all the data on this phone. This cannot be undone.", and the options "Cancel" and the destructive "Replace". The export time is the date in the date format of the phone's region (LEDGER-30.2), "at", and the hour and minute in the short time format of English with the phone's region, using English alone when the phone reports no region or the platform has no English format for that region, all shown in the time zone the device is in; the group count is the number of groups in the export file, archived ones included, written "1 group" or "2 groups"; the expense count is the number of personal and group expenses in the export file, those in the trash not included, written "1 expense" or "2 expenses", with 0 plural too. IF the import would lose changes this phone has not sent yet, THEN the mobile app SHALL add after the message a blank line and then a paragraph: when one would be lost, "1 change in your shared groups hasn't been sent yet and will be lost. To send it first, tap Cancel, connect to the internet, and open the app again."; otherwise, "<count> changes in your shared groups haven't been sent yet and will be lost. To send them first, tap Cancel, connect to the internet, and open the app again.". What would be lost is of two kinds, and the count is the two kinds added together. One kind is those events waiting to upload of the shared ledgers this phone is in whose event IDs are not those of the export file's events waiting to upload: those in the export file come back with the import and are uploaded as usual afterwards (BACKUP-13.3). The other kind is repayments the group does not have whole, those in the trash included, of which the export file does not store the same one: each repayment counts as one. A repayment the group does not have whole is a repayment that a shared ledger or a read-only copy stores and the local data has no tombstone for, and of whose three units, the date, the money unit and whether it is in the trash, at least one is a unit the group does not have yet. Units the group does not have yet are of two kinds: units the local data records nothing of for this repayment (the record missing units that sync's SYNC-427.2 speaks of; for a repayment with no record, all three are), and units it records that only this phone's events waiting to upload have written, that is, every event that wrote the unit is still among the events waiting to upload, and the unit also does not come from a received event, a snapshot or the moment the group became a shared ledger (SYNC-420.1). In a read-only copy, every such repayment counts, however many events waiting to upload point at it: those never sent (sharing's SHARING-226.4), those with neither a record nor events, and those of which only some units were sent, for example when a repayment recorded only on this phone had its amount changed, the event changing the amount was sent, and the other units had not yet been written as events, or the events written (SYNC-427.2) had not yet been sent, when this phone was no longer in the group (events are uploaded batch by batch, SYNC-76.1). When this phone joins that group again, these repayments all stay, and the units the group does not have yet are sent to the other members later (ledger's LEDGER-354.4, sharing's SHARING-289.6); an import replaces them along with the copy (BACKUP-13.3), and then they are gone, so the confirmation says so first. A repayment whose three units the group all has does not count, nor does it when this phone still has an unsent change, deletion or restore of it: on joining again it follows the group's (LEDGER-354.4). A read-only copy's events waiting to upload cannot be sent anyway, and are not kept on joining again either (SHARING-226.4), so none of them count: for those pointing at a repayment the group does not have whole, what counts is that repayment. In a shared ledger this phone is in, only such repayments that no event waiting to upload points at count, for example one left by an app that did not yet sync repayments, with no record yet: events for it are written and sent only after the next sync download finishes (SYNC-427.2), and after an import it is gone; for one that events waiting to upload point at, those events count, as the first kind, and the repayment is not counted again on top of them. The export file stores the same one when the export file's group with the same group ID has a repayment with the same ID, and the payer, the recipient, the amount, the currency, the date and whether it is in the trash are all the same: it comes back with the import. IF everything that would be lost is repayments of read-only copies, THEN the mobile app SHALL give that paragraph only its first sentence: when there is one, "1 change in your shared groups hasn't been sent yet and will be lost.", otherwise "<count> changes in your shared groups haven't been sent yet and will be lost.", without the sentence "To send it first" or "To send them first": a read-only copy does not sync (sync's SYNC-302.1), and connecting to the internet and opening the app again does not send them either. When any one of what would be lost is a shared ledger's event or repayment, that paragraph has the two sentences, and the count is all of them added together, the repayments of read-only copies included. An import does not sync for the user: it connects to no server.
 
-#### Scenario: Taylor 的資料
+#### Scenario: Taylor's data
 
-- **WHEN** 手機第一個偏好的語言和地區是英文（美國），裝置在台北；選了 `2026-11-18T06:32:00Z` 匯出的 Taylor 的資料
-- **THEN** 跳出「Replace All Data?」，內容是「This file was exported on Nov 18, 2026 at 2:32 PM and has 2 groups and 3 expenses. Importing it replaces all the data on this phone. This cannot be undone.」，選項是 Cancel 和破壞性的 Replace；本機資料還沒有任何改變
+- **WHEN** the phone's first preferred language and region is English (United States), and the device is in Taipei; Taylor's data exported at `2026-11-18T06:32:00Z` is picked
+- **THEN** "Replace All Data?" shows, with the message "This file was exported on Nov 18, 2026 at 2:32 PM and has 2 groups and 3 expenses. Importing it replaces all the data on this phone. This cannot be undone.", and the options Cancel and the destructive Replace; the local data has not changed at all yet
 
-#### Scenario: 手機的語言不是英文
+#### Scenario: the phone's language is not English
 
-- **WHEN** 手機第一個偏好的語言和地區是繁體中文（澳洲），裝置在台北，選了同一個匯出檔
-- **THEN** 內容裡的匯出時間是「18 Nov 2026 at 2:32 pm」
+- **WHEN** the phone's first preferred language and region is Traditional Chinese (Australia), the device is in Taipei, and the same export file is picked
+- **THEN** the export time in the message is "18 Nov 2026 at 2:32 pm"
 
-#### Scenario: 手機回報不出地區
+#### Scenario: the phone reports no region
 
-- **WHEN** 手機第一個偏好的語言是日文，沒有地區，裝置在台北，選了同一個匯出檔
-- **THEN** 內容裡的匯出時間是「Nov 18, 2026 at 2:32 PM」，不是日文的寫法
+- **WHEN** the phone's first preferred language is Japanese, with no region, the device is in Taipei, and the same export file is picked
+- **THEN** the export time in the message is "Nov 18, 2026 at 2:32 PM", not the Japanese form
 
-#### Scenario: 裝置在別的時區
+#### Scenario: the device in another time zone
 
-- **WHEN** 手機是英文（美國），裝置在洛杉磯，選了同一個匯出檔
-- **THEN** 內容裡的匯出時間是「Nov 17, 2026 at 10:32 PM」
+- **WHEN** the phone is English (United States), the device is in Los Angeles, and the same export file is picked
+- **THEN** the export time in the message is "Nov 17, 2026 at 10:32 PM"
 
-#### Scenario: 有還沒送出的變更
+#### Scenario: a change not sent yet
 
-- **WHEN** Taylor 的手機匯出之後把 Brisbane 改名為「Brissie」，這個事件還沒上傳；選自己剛才的匯出檔
-- **THEN** 內容是原本那一段、空一行，和「1 change in your shared groups hasn't been sent yet and will be lost. To send it first, tap Cancel, connect to the internet, and open the app again.」
+- **WHEN** after exporting, Taylor's phone renames Brisbane to "Brissie", and this event has not been uploaded yet; the phone's own export file from just now is picked
+- **THEN** the message is the original paragraph, a blank line, and "1 change in your shared groups hasn't been sent yet and will be lost. To send it first, tap Cancel, connect to the internet, and open the app again."
 
-#### Scenario: 三個還沒送出的變更
+#### Scenario: three changes not sent yet
 
-- **WHEN** 匯出之後改名三次，三個事件都還沒上傳；選自己剛才的匯出檔
-- **THEN** 第二段是「3 changes in your shared groups haven't been sent yet and will be lost. To send them first, tap Cancel, connect to the internet, and open the app again.」
+- **WHEN** after exporting, the group is renamed three times, and the three events have all not been uploaded yet; the phone's own export file from just now is picked
+- **THEN** the second paragraph is "3 changes in your shared groups haven't been sent yet and will be lost. To send them first, tap Cancel, connect to the internet, and open the app again."
 
-#### Scenario: 匯出檔裡也有的不算
+#### Scenario: those also in the export file do not count
 
-- **WHEN** Taylor 的手機把 Brisbane 改名為「Brissie」之後才匯出，這個事件一直沒上傳；選這個匯出檔
-- **THEN** 內容只有原本那一段
+- **WHEN** Taylor's phone exports only after renaming Brisbane to "Brissie", and this event is never uploaded; this export file is picked
+- **THEN** the message has only the original paragraph
 
-#### Scenario: 唯讀副本的不算
+#### Scenario: those of a read-only copy do not count
 
-- **WHEN** Brisbane 是唯讀副本，有一個待上傳的事件，是改群組名稱的；選 Taylor 的資料的匯出檔
-- **THEN** 內容只有原本那一段
+- **WHEN** Brisbane is a read-only copy with one event waiting to upload, which changes the group's name; the export file of Taylor's data is picked
+- **THEN** the message has only the original paragraph
 
-#### Scenario: 唯讀副本裡沒送出過的還款
+#### Scenario: a repayment never sent in a read-only copy
 
-- **WHEN** Taylor 的手機沒有網路時在共同帳本 Brisbane 記下 Taylor 還 Casey 的 20.00 USD，記下它的事件還沒上傳，Brisbane 就成為唯讀副本；選 Taylor 的資料的匯出檔，裡面沒有這筆還款
-- **THEN** 內容是原本那一段、空一行，和「1 change in your shared groups hasn't been sent yet and will be lost.」，後面沒有「To send it first」那一句
+- **WHEN** while it has no network, Taylor's phone records in the shared ledger Brisbane 20.00 USD repaid by Taylor to Casey, and the event recording it has not been uploaded yet when Brisbane becomes a read-only copy; the export file of Taylor's data, which does not have this repayment, is picked
+- **THEN** the message is the original paragraph, a blank line, and "1 change in your shared groups hasn't been sent yet and will be lost.", with no sentence "To send it first" after it
 
-#### Scenario: 改過、刪過的還款也只算一個
+#### Scenario: a repayment changed or deleted still counts as one
 
-- **WHEN** 同上，但那筆還款記下之後又把金額改成 25.00，另外記下一筆 Blake 還 Taylor 的 5.00 USD 再刪除它，四個事件都還沒上傳；選同一個匯出檔
-- **THEN** 第二段是「2 changes in your shared groups haven't been sent yet and will be lost.」
+- **WHEN** as above, but after that repayment is recorded its amount is changed to 25.00, and another repayment of 5.00 USD from Blake to Taylor is recorded and then deleted, and the four events have all not been uploaded yet; the same export file is picked
+- **THEN** the second paragraph is "2 changes in your shared groups haven't been sent yet and will be lost."
 
-#### Scenario: 每個單位都改過的還款
+#### Scenario: a repayment with every unit changed
 
-- **WHEN** 同上那筆 20.00 USD 的還款，記下之後把金額改成 25.00，再把日期改成 11 月 15 日，然後刪除它，四個事件都還沒上傳：三個單位最後都是改它們的事件寫的，那些事件都接著記下它的事件，沒有一個單位還是記下它的事件寫的；Brisbane 就成為唯讀副本，選同一個匯出檔
-- **THEN** 第二段是「1 change in your shared groups hasn't been sent yet and will be lost.」
+- **WHEN** the same 20.00 USD repayment as above, after it is recorded, has its amount changed to 25.00, then its date changed to November 15, and is then deleted, and the four events have all not been uploaded yet: the three units were all last written by the events changing them, which all follow the event recording it, and no unit is still the one the recording event wrote; Brisbane then becomes a read-only copy, and the same export file is picked
+- **THEN** the second paragraph is "1 change in your shared groups hasn't been sent yet and will be lost."
 
-#### Scenario: 沒有紀錄也沒有事件的還款
+#### Scenario: a repayment with neither a record nor events
 
-- **WHEN** 唯讀副本 Brisbane 存著一筆 Taylor 還 Casey 的 20.00 USD，本機資料沒有它的紀錄，也沒有指著它的待上傳事件，像還款還不同步的 app 留下的；選同一個匯出檔
-- **THEN** 第二段是「1 change in your shared groups hasn't been sent yet and will be lost.」
+- **WHEN** the read-only copy Brisbane stores a repayment of 20.00 USD from Taylor to Casey that the local data has no record of and no event waiting to upload points at, like one left by an app that did not yet sync repayments; the same export file is picked
+- **THEN** the second paragraph is "1 change in your shared groups hasn't been sent yet and will be lost."
 
-#### Scenario: 紀錄只有待上傳的事件寫下的單位
+#### Scenario: a record with only a unit an event waiting to upload wrote
 
-- **WHEN** Brisbane 還是共同帳本時存著那筆沒有紀錄的還款，把金額改成 25.00，這個事件還沒上傳，紀錄只有金額那一組，Brisbane 就成為唯讀副本；選同一個匯出檔
-- **THEN** 第二段是「1 change in your shared groups hasn't been sent yet and will be lost.」
+- **WHEN** while Brisbane is still a shared ledger and stores that repayment with no record, its amount is changed to 25.00; this event has not been uploaded yet, and the record has only the money unit, when Brisbane becomes a read-only copy; the same export file is picked
+- **THEN** the second paragraph is "1 change in your shared groups hasn't been sent yet and will be lost."
 
-#### Scenario: 只送出一部分單位，紀錄還缺單位
+#### Scenario: only some units sent, the record still missing units
 
-- **WHEN** 同上，但改金額的事件上傳了，日期和在不在垃圾桶裡還沒寫成事件，Brisbane 就成為唯讀副本，沒有待上傳的事件；選同一個匯出檔
-- **THEN** 第二段是「1 change in your shared groups hasn't been sent yet and will be lost.」
+- **WHEN** as above, but the event changing the amount was uploaded, and the date and whether it is in the trash have not yet been written as events when Brisbane becomes a read-only copy, with no events waiting to upload; the same export file is picked
+- **THEN** the second paragraph is "1 change in your shared groups hasn't been sent yet and will be lost."
 
-#### Scenario: 只送出一部分單位，紀錄三個單位到齊
+#### Scenario: only some units sent, the record with all three units
 
-- **WHEN** 同上，但成為唯讀副本之前又把日期改成 11 月 15 日、再刪除這筆還款，這兩個事件還沒上傳：紀錄三個單位到齊，群組只有金額那一組；選同一個匯出檔
-- **THEN** 第二段是「1 change in your shared groups hasn't been sent yet and will be lost.」
+- **WHEN** as above, but before Brisbane becomes a read-only copy its date is also changed to November 15 and the repayment is then deleted, and these two events have not been uploaded yet: the record has all three units, and the group has only the money unit; the same export file is picked
+- **THEN** the second paragraph is "1 change in your shared groups hasn't been sent yet and will be lost."
 
-#### Scenario: 群組已經有的還款不算
+#### Scenario: a repayment the group already has does not count
 
-- **WHEN** Brisbane 還是共同帳本時，那筆 20.00 USD 的還款記下它的事件上傳了；之後把金額改成 25.00，這個事件還沒上傳，Brisbane 就成為唯讀副本；選同一個匯出檔
-- **THEN** 內容只有原本那一段
+- **WHEN** while Brisbane is still a shared ledger, the event recording that 20.00 USD repayment is uploaded; then its amount is changed to 25.00, and this event has not been uploaded yet when Brisbane becomes a read-only copy; the same export file is picked
+- **THEN** the message has only the original paragraph
 
-#### Scenario: 匯出檔也存著那筆還款
+#### Scenario: the export file also stores that repayment
 
-- **WHEN** Taylor 的手機的唯讀副本 Brisbane 存著那筆沒送出過的 20.00 USD 的還款，這時匯出；選自己剛才的匯出檔
-- **THEN** 內容只有原本那一段
+- **WHEN** the read-only copy Brisbane on Taylor's phone stores that 20.00 USD repayment never sent, and an export is made at this point; the phone's own export file from just now is picked
+- **THEN** the message has only the original paragraph
 
-#### Scenario: 匯出之後改了那筆還款
+#### Scenario: that repayment changed after the export
 
-- **WHEN** Taylor 的手機沒有網路時在 Brisbane 記下那筆 Taylor 還 Casey、11 月 14 日的 20.00 USD 的還款，匯出，再改它：金額改成 25.00；或日期改成 11 月 15 日；或還的人改成 Blake；或收的人改成 Blake；或幣別改成 EUR；或刪除它。事件都還沒上傳，Brisbane 就成為唯讀副本；選自己剛才的匯出檔
-- **THEN** 每一種的第二段都是「1 change in your shared groups hasn't been sent yet and will be lost.」
+- **WHEN** while it has no network, Taylor's phone records in Brisbane that repayment of 20.00 USD from Taylor to Casey on November 14, exports, and then changes it: the amount to 25.00; or the date to November 15; or the payer to Blake; or the recipient to Blake; or the currency to EUR; or deletes it. The events have all not been uploaded yet when Brisbane becomes a read-only copy; the phone's own export file from just now is picked
+- **THEN** for each of them, the second paragraph is "1 change in your shared groups hasn't been sent yet and will be lost."
 
-#### Scenario: 兩筆一樣的還款，匯出檔只存著一筆
+#### Scenario: two identical repayments, of which the export file stores only one
 
-- **WHEN** Taylor 的手機沒有網路時在 Brisbane 記下那筆 Taylor 還 Casey、11 月 14 日的 20.00 USD 的還款，匯出，再記下一筆一樣的：還的人、收的人、金額、幣別和日期都相同，只有 ID 不同（ledger 的 LEDGER-344.1）。事件都還沒上傳，Brisbane 就成為唯讀副本；選自己剛才的匯出檔
-- **THEN** 第二段是「1 change in your shared groups hasn't been sent yet and will be lost.」：匯出檔存著的只有第一筆
+- **WHEN** while it has no network, Taylor's phone records in Brisbane that repayment of 20.00 USD from Taylor to Casey on November 14, exports, and then records an identical one: the payer, the recipient, the amount, the currency and the date are all the same, and only the ID differs (ledger's LEDGER-344.1). The events have all not been uploaded yet when Brisbane becomes a read-only copy; the phone's own export file from just now is picked
+- **THEN** the second paragraph is "1 change in your shared groups hasn't been sent yet and will be lost.": the export file stores only the first one
 
-#### Scenario: 唯讀副本的還款和共同帳本的事件都有
+#### Scenario: repayments of read-only copies and a shared ledger's event together
 
-- **WHEN** Taylor 的手機的唯讀副本 Brisbane 和唯讀副本 Paris 各存著一筆沒送出過的還款；它在裡面的共同帳本 Tokyo 沒有網路時記下一筆還款，記下它的事件還沒上傳；選一個匯出檔，裡面三個群組都是這支手機的共同帳本，沒有這三筆還款，也沒有那個事件
-- **THEN** 第二段是「3 changes in your shared groups haven't been sent yet and will be lost. To send them first, tap Cancel, connect to the internet, and open the app again.」：Tokyo 的那筆算的是它的事件，只算一次
+- **WHEN** on Taylor's phone, the read-only copy Brisbane and the read-only copy Paris each store a repayment never sent; in Tokyo, a shared ledger the phone is in, a repayment is recorded while there is no network, and the event recording it has not been uploaded yet; an export file is picked in which the three groups are all this phone's shared ledgers, and which has neither these three repayments nor that event
+- **THEN** the second paragraph is "3 changes in your shared groups haven't been sent yet and will be lost. To send them first, tap Cancel, connect to the internet, and open the app again.": for Tokyo's, what counts is its event, counted only once
 
-#### Scenario: 共同帳本裡還沒有事件的還款
+#### Scenario: a repayment with no events yet in a shared ledger
 
-- **WHEN** Taylor 的手機在裡面的共同帳本 Brisbane 存著一筆沒有紀錄的還款，沒有指著它的待上傳事件，像還款還不同步的 app 留下、還沒同步過的；或它的紀錄只有金額那一組，改金額的事件上傳了，其他單位還沒寫成事件；選一個較早的自己的匯出檔，裡面沒有這筆還款
-- **THEN** 兩種的第二段都是「1 change in your shared groups hasn't been sent yet and will be lost. To send it first, tap Cancel, connect to the internet, and open the app again.」
+- **WHEN** Brisbane, a shared ledger Taylor's phone is in, stores a repayment with no record that no event waiting to upload points at, like one left by an app that did not yet sync repayments and not synced since; or its record has only the money unit, the event changing the amount was uploaded, and the other units have not yet been written as events; an earlier export file of the phone's own, which does not have this repayment, is picked
+- **THEN** in each of the two cases, the second paragraph is "1 change in your shared groups hasn't been sent yet and will be lost. To send it first, tap Cancel, connect to the internet, and open the app again."
 
-#### Scenario: 共同帳本裡還沒有事件的還款，匯出檔也存著
+#### Scenario: a repayment with no events yet in a shared ledger, also stored in the export file
 
-- **WHEN** 同上那筆沒有紀錄的還款，這時匯出；選自己剛才的匯出檔
-- **THEN** 內容只有原本那一段
+- **WHEN** with the repayment with no record above, an export is made at this point; the phone's own export file from just now is picked
+- **THEN** the message has only the original paragraph
 
-#### Scenario: 看到之後按 Replace
+#### Scenario: tapping Replace after seeing it
 
-- **WHEN** 唯讀副本裡沒送出過的還款那個 Scenario 的確認框跳出之後，按「Replace」
-- **THEN** 本機資料是匯出檔的內容，沒有那筆還款（BACKUP-13.3）
+- **WHEN** after the confirmation in the scenario of a repayment never sent in a read-only copy shows, "Replace" is tapped
+- **THEN** the local data is the export file's contents, without that repayment (BACKUP-13.3)
 
-#### Scenario: 看到之後按 Cancel
+#### Scenario: tapping Cancel after seeing it
 
-- **WHEN** 同一個確認框跳出之後，按「Cancel」
-- **THEN** 那筆還款還在，內容和在不在垃圾桶裡都不變，記下它的事件仍在待上傳的事件裡，Brisbane 仍是唯讀副本（BACKUP-12.1）
+- **WHEN** after the same confirmation shows, "Cancel" is tapped
+- **THEN** that repayment is still there, with its contents and whether it is in the trash unchanged, the event recording it is still among the events waiting to upload, and Brisbane is still a read-only copy (BACKUP-12.1)
 
-#### Scenario: 一個群組和一筆支出
+#### Scenario: one group and one expense
 
-- **WHEN** 匯出檔裡只有一個群組和一筆不在垃圾桶裡的支出
-- **THEN** 內容寫的是「has 1 group and 1 expense」
+- **WHEN** the export file has only one group and one expense not in the trash
+- **THEN** the message says "has 1 group and 1 expense"
 
-#### Scenario: 沒有群組也沒有支出
+#### Scenario: no groups and no expenses
 
-- **WHEN** 匯出檔是第一次打開 app 就匯出的
-- **THEN** 內容寫的是「has 0 groups and 0 expenses」
+- **WHEN** the export file was exported right after the app was opened for the first time
+- **THEN** the message says "has 0 groups and 0 expenses"
 
-### Requirement: BACKUP-12.1 按 Cancel 時不匯入
+### Requirement: BACKUP-12.1 Imports nothing when Cancel is tapped
 
-WHEN 使用者在確認框按「Cancel」，the mobile app SHALL 不寫入任何資料，本機資料和畫面都不變。
+WHEN the user taps "Cancel" in the confirmation, the mobile app SHALL write no data, and leave the local data and the screen unchanged.
 
-#### Scenario: 取消
+#### Scenario: canceling
 
-- **WHEN** 手機上有名字「Sam」和個人支出 Bus，選了 Taylor 的資料的匯出檔，在確認框按「Cancel」
-- **THEN** 本機資料和選檔案之前一樣，仍停在 Settings 根畫面，名字欄位仍是「Sam」，沒有再跳出提示框
+- **WHEN** the phone has the name "Sam" and the personal expense Bus, the export file of Taylor's data is picked, and "Cancel" is tapped in the confirmation
+- **THEN** the local data is the same as before the file was picked, the Settings root screen still stays, the name field is still "Sam", and no other alert shows
 
-### Requirement: BACKUP-13.3 按 Replace 時用匯出檔的內容取代全部資料
+### Requirement: BACKUP-13.3 Replaces all the data with the export file's contents when Replace is tapped
 
-WHEN 使用者在確認框按「Replace」，the mobile app SHALL 在一個 transaction 裡把本機資料的全部內容換成匯出檔的內容：換完之後，除了手機看過的最新時間戳記（BACKUP-27.1），和授權失效的手機上共同帳本成為唯讀副本這件事（BACKUP-29.1），本機資料的每一張表都和匯出時的本機資料一樣，原本在這支手機上、匯出檔裡沒有的資料都不在了，本機身分也是匯出檔裡的那一個。同步資料也在內，所以匯入之後：匯出檔裡的共同帳本是共同帳本，其中的唯讀副本仍是唯讀副本、原因不變，其他群組都不是；每筆紀錄每個單位的值和時間戳記、刪除紀錄、待上傳的事件連同它們的事件 ID 和順序、不套用的事件留下的紀錄，都是匯出檔裡的；匯出之後才寫下的待上傳事件，和匯出之後的其他修改一樣不在了。
+WHEN the user taps "Replace" in the confirmation, the mobile app SHALL, in one transaction, replace all the contents of the local data with the export file's contents: after the replacement, except for the latest stamp the phone has seen (BACKUP-27.1) and the shared ledgers becoming read-only copies on a phone whose authorization has lapsed (BACKUP-29.1), every table of the local data is the same as the local data at the export, data that was on this phone and is not in the export file is all gone, and the local identity is also the one in the export file. The sync data is included, so after the import: the shared ledgers in the export file are shared ledgers, the read-only copies among them are still read-only copies, with the same reasons, and no other group is; each record's value and stamp for each unit, the tombstones, the events waiting to upload with their event IDs and order, and the records events not applied leave are all those in the export file; events waiting to upload written only after the export are gone, like the other changes after the export.
 
-#### Scenario: 新手機
+#### Scenario: a new phone
 
-- **WHEN** 在一支第一次打開 app 的手機上，選了 Taylor 的資料的匯出檔並按「Replace」
-- **THEN** 這支手機的本機資料和 Taylor 的手機匯出時完全一樣，本機身分的三個 ID 也一樣；原本新手機自己的本機身分和預設分類都不在了
+- **WHEN** on a phone opening the app for the first time, the export file of Taylor's data is picked and "Replace" is tapped
+- **THEN** this phone's local data is exactly the same as Taylor's phone at the export, the local identity's three IDs too; the new phone's own local identity and default categories from before are gone
 
-#### Scenario: 手機上原本有資料
+#### Scenario: data already on the phone
 
-- **WHEN** 手機上有名字「Sam」、群組 Osaka、個人支出 Bus 和垃圾桶裡的 Tea，選了 Taylor 的資料的匯出檔並按「Replace」
-- **THEN** 本機資料和 Taylor 的手機匯出時完全一樣，沒有 Sam、Osaka、Bus 和 Tea
+- **WHEN** the phone has the name "Sam", the group Osaka, the personal expense Bus and Tea in the trash, and the export file of Taylor's data is picked and "Replace" is tapped
+- **THEN** the local data is exactly the same as Taylor's phone at the export, with no Sam, Osaka, Bus or Tea
 
-#### Scenario: 匯出之後又改了資料
+#### Scenario: data changed again after the export
 
-- **WHEN** Taylor 的手機匯出之後，又新增支出 Taxi、把 Brisbane 改名為「Sydney」，再選自己匯出的檔案並按「Replace」
-- **THEN** 本機資料回到匯出時的樣子：沒有 Taxi，群組叫 Brisbane
+- **WHEN** after Taylor's phone exports, it adds the expense Taxi and renames Brisbane to "Sydney", then picks the file it exported and taps "Replace"
+- **THEN** the local data goes back to how it was at the export: there is no Taxi, and the group is called Brisbane
 
-#### Scenario: 同一個檔案匯入兩次
+#### Scenario: the same file imported two times
 
-- **WHEN** 匯入 Taylor 的資料的匯出檔之後，再匯入同一個檔案一次
-- **THEN** 本機資料和第一次匯入之後完全一樣
+- **WHEN** after the export file of Taylor's data is imported, the same file is imported once more
+- **THEN** the local data is exactly the same as after the first import
 
-#### Scenario: 匯入之後再匯出
+#### Scenario: exporting after an import
 
-- **WHEN** 新手機匯入 Taylor 的資料的匯出檔之後，點「Export Data」
-- **THEN** 新的匯出檔裡，本機資料的每一張表都和原本的匯出檔一樣
+- **WHEN** after the new phone imports the export file of Taylor's data, "Export Data" is tapped
+- **THEN** in the new export file, every table of the local data is the same as in the original export file
 
-#### Scenario: 匯入自己之前的匯出檔，手機上有共同帳本
+#### Scenario: importing the phone's own earlier export file, with shared ledgers on the phone
 
-- **WHEN** Taylor 的手機把 Brisbane 改名為「Brissie」，套用了 Lunch 的第一個事件和一個標題是空字串、所以不套用的事件，然後匯出；之後再把群組改名為「Sydney」、又套用一個不套用的事件，再匯入自己剛才的匯出檔
-- **THEN** 待上傳的事件只有改名為「Brissie」的那一個，事件 ID 和匯出時一樣；不套用的事件留下的紀錄只有匯出時的那一筆；群組叫 Brissie，Lunch 還在；之後替 Tokyo 改名不寫事件，替 Brissie 改名寫出一個事件，名稱根據的版本是改名為「Brissie」那個事件的時間戳記
+- **WHEN** Taylor's phone renames Brisbane to "Brissie", applies Lunch's first event and an event whose title is an empty string, which is therefore not applied, then exports; afterwards it renames the group to "Sydney", applies another event that is not applied, and then imports its own export file from just now
+- **THEN** the only event waiting to upload is the one renaming to "Brissie", with the same event ID as at the export; the only record events not applied leave is the one from the export; the group is called Brissie, and Lunch is still there; afterwards renaming Tokyo writes no event, and renaming Brissie writes one event, and the version its name is based on is the stamp of the event renaming to "Brissie"
 
-#### Scenario: 重裝之後匯入自己的匯出檔
+#### Scenario: importing the phone's own export file after reinstalling
 
-- **WHEN** Taylor 的手機重裝了 app，本機資料是新的，secure store 裡它的 seed 和 Brisbane 的群組鑰匙都還在；它匯入上面那個匯出檔，再替 Brissie 改名
-- **THEN** 匯入之後這支手機待上傳的事件、不套用的事件留下的紀錄都和匯出時一樣；改名寫出的事件屬於 Brisbane 的群組 ID，時間戳記的裝置 ID 是 `phone-a`，名稱根據的版本是改名為「Brissie」那個事件的時間戳記
+- **WHEN** Taylor's phone has reinstalled the app, the local data is new, and its seed and Brisbane's group key are still in the secure store; it imports the export file above, then renames Brissie
+- **THEN** after the import, this phone's events waiting to upload and the records events not applied leave are all the same as at the export; the event the renaming writes belongs to Brisbane's group ID, its stamp's device ID is `phone-a`, and the version its name is based on is the stamp of the event renaming to "Brissie"
 
-#### Scenario: 匯出檔裡的唯讀副本
+#### Scenario: a read-only copy in the export file
 
-- **WHEN** Taylor 的手機上 Brisbane 成為唯讀副本、原因是不是成員之後匯出；再匯入這個匯出檔
-- **THEN** Brisbane 仍是唯讀副本，原因是不是成員
+- **WHEN** Taylor's phone exports after Brisbane has become a read-only copy on it, with the reason not a member; this export file is then imported
+- **THEN** Brisbane is still a read-only copy, with the reason not a member
 
-#### Scenario: 照百分比分的支出
+#### Scenario: an expense split by percentage
 
-- **WHEN** 名字是「Taylor」的手機上，Brisbane 有一筆 Casey 付款、存成 By percentage、Taylor 70、Casey 30 的 100.01 USD 的 Lunch；在一支第一次打開 app 的手機上選它的匯出檔並按「Replace」
-- **THEN** 新手機的本機資料和匯出時完全一樣，Lunch 的分攤依序是 Taylor 7001、Casey 3000，它的 Edit Expense 是「Split between, 2 people」和「Split, By percentage」，欄位是「70」和「30」
+- **WHEN** on the phone whose name is "Taylor", Brisbane has Lunch 100.01 USD, paid by Casey and saved as By percentage, Taylor 70 and Casey 30; on a phone opening the app for the first time, its export file is picked and "Replace" is tapped
+- **THEN** the new phone's local data is exactly the same as at the export, Lunch's shares are, in order, Taylor 7001 and Casey 3000, its Edit Expense has "Split between, 2 people" and "Split, By percentage", and the fields are "70" and "30"
 
-#### Scenario: By amount 的支出
+#### Scenario: By amount expenses
 
-- **WHEN** 名字是「Taylor」的手機上，Brisbane 有三筆 Casey 付款、分給 Taylor、Casey 和 Blake 的 100.01 USD 的支出，都存成 By amount、Taylor 20、Casey 10：Lunch 的 Left over 是 Shared equally、由 Casey 和 Blake 分，Tea 的是 By percentage、50、30 和 20，Cake 的是 In proportion；在一支第一次打開 app 的手機上選它的匯出檔並按「Replace」
-- **THEN** 新手機的本機資料和匯出時完全一樣；三筆的 Edit Expense 都是「Split, By amount」，欄位依序是「20.00」、「10.00」和空的；Lunch 是「Left over $70.01, Shared equally」和「Between, 2 people」，Tea 是「Left over $70.01, By percentage」，Left over 的百分比欄位是「50」、「30」和「20」，Cake 是「Left over $70.01, In proportion」
+- **WHEN** on the phone whose name is "Taylor", Brisbane has three expenses of 100.01 USD, paid by Casey and split between Taylor, Casey and Blake, all saved as By amount, Taylor 20 and Casey 10: Lunch's Left over is Shared equally, split between Casey and Blake, Tea's is By percentage, 50, 30 and 20, and Cake's is In proportion; on a phone opening the app for the first time, its export file is picked and "Replace" is tapped
+- **THEN** the new phone's local data is exactly the same as at the export; the three expenses' Edit Expense all have "Split, By amount", with the fields, in order, "20.00", "10.00" and empty; Lunch has "Left over $70.01, Shared equally" and "Between, 2 people", Tea has "Left over $70.01, By percentage", with the Left over percentage fields "50", "30" and "20", and Cake has "Left over $70.01, In proportion"
 
-#### Scenario: By item 的支出
+#### Scenario: a By item expense
 
-- **WHEN** 名字是「Taylor」的手機上，Brisbane 有一筆 Casey 付款、分給 Taylor、Casey 和 Blake、存成 By item 的 100.01 USD 的 Lunch：「Wine」30.01 給 Taylor 和 Casey，另一個沒有名稱的 12 給每一位，Left over 是 In proportion；在一支第一次打開 app 的手機上選它的匯出檔並按「Replace」
-- **THEN** 新手機的本機資料和匯出時完全一樣；Lunch 的分攤依序是 Taylor 4525、Casey 4524、Blake 952；它的 Edit Expense 是「Split, By item」，第一個品項是「Wine」、「30.01」和「For, Taylor (You) and Casey」，第二個的名稱欄位是空的，金額是「12.00」，是「For, Everyone」，是「Left over $58.00, In proportion」；它的明細在「By item」下面依序是「Wine」、「Taylor (You), Casey」、「$30.01」、「Item 2」、「Everyone」、「$12.00」、「Left over $58.00」和「In proportion」
+- **WHEN** on the phone whose name is "Taylor", Brisbane has Lunch 100.01 USD, paid by Casey, split between Taylor, Casey and Blake, and saved as By item: "Wine" 30.01 for Taylor and Casey, another with no name, 12, for everyone, and Left over In proportion; on a phone opening the app for the first time, its export file is picked and "Replace" is tapped
+- **THEN** the new phone's local data is exactly the same as at the export; Lunch's shares are, in order, Taylor 4525, Casey 4524 and Blake 952; its Edit Expense has "Split, By item", the first item is "Wine", "30.01" and "For, Taylor (You) and Casey", the second's name field is empty, its amount is "12.00", it is "For, Everyone", and there is "Left over $58.00, In proportion"; its details screen has under "By item", in order, "Wine", "Taylor (You), Casey", "$30.01", "Item 2", "Everyone", "$12.00", "Left over $58.00" and "In proportion"
 
-#### Scenario: iPhone 和 Android 之間
+#### Scenario: between iPhone and Android
 
-- **WHEN** 一支 Android 手機匯入 iPhone 匯出、Coffee run 的店家是 Starbucks Taipei 101（有地址和位置）的帳本；或一支手機匯入 Android 匯出、Snack 的店家是只有店名的 Night market stall 的帳本
-- **THEN** 匯入之後 Coffee run 的店名、地址和位置都和匯出時一樣，Android 的明細顯示它（ledger 的 LEDGER-276.1）；Snack 的店家只有店名 Night market stall
+- **WHEN** an Android phone imports a ledger an iPhone exported, in which Coffee run's store is Starbucks Taipei 101 (with an address and a location); or a phone imports a ledger an Android phone exported, in which Snack's store is Night market stall, with only a name
+- **THEN** after the import, Coffee run's store name, address and location are all the same as at the export, and the details screen on Android shows it (ledger's LEDGER-276.1); Snack's store has only the name Night market stall
 
-### Requirement: BACKUP-27.1 匯入不讓手機看過的最新時間戳記倒退
+### Requirement: BACKUP-27.1 An import does not let the latest stamp the phone has seen go back
 
-WHEN 使用者在確認框按「Replace」，the mobile app SHALL 在寫入匯出檔內容的同一個 transaction 裡，讓手機看過的最新時間戳記（SYNC-15.1）是匯出檔裡的和這支手機匯入之前的兩個裡比較晚的那一個（SYNC-1.1）；只有一邊有就用那一個，兩邊都沒有就沒有。所以匯入之後新修改的時間戳記（SYNC-2.1），比這支手機匯入之前寫過和看過的時間戳記都晚，也比匯出檔記著的看過的最新時間戳記晚。
+WHEN the user taps "Replace" in the confirmation, the mobile app SHALL, in the same transaction that writes the export file's contents, make the latest stamp the phone has seen (SYNC-15.1) the later of the two, the export file's and this phone's before the import (SYNC-1.1); when only one side has one, that one is used, and when neither of the two sides has one, there is none. So the stamp of a new change after the import (SYNC-2.1) is later than every stamp this phone wrote or saw before the import, and also later than the latest stamp seen that the export file records.
 
-#### Scenario: 匯入自己之前的匯出檔
+#### Scenario: importing the phone's own earlier export file
 
-- **WHEN** Taylor 的手機在校正後的時間 T+60000 匯出；之後套用時間戳記是 `T+360000/0/phone-b` 的 Lunch 的第一個事件，再把 Brisbane 改名為「Brissie」，這個事件的時間戳記是 `T+360000/1/phone-a`；然後匯入自己剛才的匯出檔，在校正後的時間 T+120000 把 Brisbane 改名為「Sydney」
-- **THEN** 這個事件的時間戳記是 `T+360000/2/phone-a`，不是 `T+120000/0/phone-a`；名稱根據的版本是匯出檔裡的，毫秒是 T；待上傳的事件只有這一個
+- **WHEN** Taylor's phone exports at the corrected time T+60000; afterwards it applies Lunch's first event, whose stamp is `T+360000/0/phone-b`, then renames Brisbane to "Brissie", an event whose stamp is `T+360000/1/phone-a`; then it imports its own export file from just now, and at the corrected time T+120000 renames Brisbane to "Sydney"
+- **THEN** this event's stamp is `T+360000/2/phone-a`, not `T+120000/0/phone-a`; the version its name is based on is the export file's, whose milliseconds are T; it is the only event waiting to upload
 
-#### Scenario: 匯出檔裡的比較晚
+#### Scenario: the export file's is later
 
-- **WHEN** Taylor 的手機套用時間戳記是 `T+360000/0/phone-b` 的 Lunch 的第一個事件之後才匯出；它重裝了 app，本機資料是新的，secure store 裡它的 seed 和 Brisbane 的群組鑰匙都還在；它匯入這個匯出檔，在校正後的時間 T+120000 把 Brisbane 改名為「Sydney」
-- **THEN** 這個事件的時間戳記是 `T+360000/1/phone-a`
+- **WHEN** Taylor's phone exports only after applying Lunch's first event, whose stamp is `T+360000/0/phone-b`; it reinstalls the app, the local data is new, and its seed and Brisbane's group key are still in the secure store; it imports this export file, and at the corrected time T+120000 renames Brisbane to "Sydney"
+- **THEN** this event's stamp is `T+360000/1/phone-a`
 
-#### Scenario: 匯出檔沒有共同帳本
+#### Scenario: the export file has no shared ledgers
 
-- **WHEN** Taylor 的手機寫過時間戳記 `T+360000/1/phone-a` 的事件之後，Brisbane 成為唯讀副本；它匯入 Taylor 的資料的匯出檔，它沒有共同帳本；在校正後的時間 T+120000，Brisbane 變成共同帳本，裝置 ID 是 `phone-a`，再把它改名為「Sydney」
-- **THEN** 這個事件的時間戳記和名稱根據的版本，毫秒都是 T+360000
+- **WHEN** after Taylor's phone has written an event with the stamp `T+360000/1/phone-a`, Brisbane becomes a read-only copy; the phone imports the export file of Taylor's data, which has no shared ledgers; at the corrected time T+120000, Brisbane becomes a shared ledger, with the device ID `phone-a`, and is then renamed to "Sydney"
+- **THEN** this event's stamp and the version its name is based on both have the milliseconds T+360000
 
-#### Scenario: 兩邊都沒有
+#### Scenario: neither of the two sides has one
 
-- **WHEN** 沒有共同帳本的手機匯入 Taylor 的資料的匯出檔，在校正後的時間 T+120000，Brisbane 變成共同帳本，再把它改名為「Sydney」
-- **THEN** 這個事件的時間戳記和名稱根據的版本，毫秒都是 T+120000
+- **WHEN** a phone with no shared ledgers imports the export file of Taylor's data; at the corrected time T+120000, Brisbane becomes a shared ledger and is then renamed to "Sydney"
+- **THEN** this event's stamp and the version its name is based on both have the milliseconds T+120000
 
-### Requirement: BACKUP-28.1 匯入之後這支手機在裡面的共同帳本會不見時，不能匯入
+### Requirement: BACKUP-28.1 Cannot import when a shared ledger this phone is in would be gone after the import
 
-IF 使用者選了一個可以匯入的匯出檔，而這支手機在裡面的共同帳本有任何一個，在匯出檔裡不是這支手機的共同帳本，THEN the mobile app SHALL 不跳出確認框，不寫入任何資料，本機資料和畫面都不變，並跳出標題「Leave Shared Groups First」的提示框。內容在這樣的共同帳本只有一個時是「This phone is still a member of <名稱>, and this file would remove that group from it. Leave the group first, then import the file again.」；有幾個時是「This phone is still a member of <名稱>, and this file would remove those groups from it. Leave them first, then import the file again.」，名稱依它們在這支手機上建立的先後，兩個時用「 and 」連接，三個以上時前面的用「, 」隔開、最後兩個用「 and 」連接。在匯出檔裡是這支手機的共同帳本，是指匯出檔的同步資料把同一個群組 ID 記成共同帳本，它在匯出檔裡不是唯讀副本，這支手機在裡面用的裝置 ID 也和本機資料裡的一樣。有一種情況另外不算：secure store 裡有這支手機現在替它記著的鑰匙世代的群組鑰匙（sync 的 SYNC-94.1），卻沒有匯出檔替它記著的那個鑰匙世代的那一把。這支手機連現在的那一把都沒有時，或 secure store 讀不了時（sharing 的 SHARING-30.1），不看這一項。不能用的檔案和比 app 新的匯出檔先照 BACKUP-15.1 和 BACKUP-17.1 處理。
+IF the user picks an export file that can be imported, and any one of the shared ledgers this phone is in is not this phone's shared ledger in the export file, THEN the mobile app SHALL show no confirmation, write no data, leave the local data and the screen unchanged, and show an alert with the title "Leave Shared Groups First". Its message, when there is only one such shared ledger, is "This phone is still a member of <name>, and this file would remove that group from it. Leave the group first, then import the file again."; when there are several, it is "This phone is still a member of <name>, and this file would remove those groups from it. Leave them first, then import the file again.", with the names in the order they were created on this phone, joined with " and " when there are two, and when there are three or more, the earlier ones separated with ", " and the last two joined with " and ". A group is this phone's shared ledger in the export file when the export file's sync data records the same group ID as a shared ledger, it is not a read-only copy in the export file, and the device ID this phone uses in it is also the same as in the local data. One more case does not count: the secure store has the group key of the key epoch this phone now records for it (sync's SYNC-94.1), but not the one of the key epoch the export file records for it. When this phone does not have even the current one, or when the secure store cannot be read (sharing's SHARING-30.1), this point is not looked at. A file that cannot be used and an export file newer than the app are first handled as BACKUP-15.1 and BACKUP-17.1 say.
 
-不擋的話，匯入之後本機資料裡沒有那個共同帳本，或它成了唯讀副本，API 卻還把這支手機當成它的成員手機：別的成員看到一支不再同步的手機，要有人把它移除；這支手機之後用邀請連結再加入時，API 說它已經是成員（SHARING-222.1）。匯出檔是這支手機上一次在那個群組裡時留下的——它離開過，又被同意回來——也擋：那時的群組鑰匙在它成為唯讀副本時刪掉了（SYNC-302.1），匯入之後它解不開下載的事件，也沒有鑰匙可以上傳（SYNC-95.1），API 沒有接得上的 box（sharing 的 SHARING-279.1），兩邊都停住，畫面上卻沒有任何說明。使用者先退出那個群組（groups 的 GROUPS-152.2），它成為唯讀副本，就可以匯入。這支手機自己的匯出檔，裡面那些共同帳本都還是它的，照常匯入，之後接著同步（SYNC-92.2）。
+If it were not stopped, after the import the local data would not have that shared ledger, or it would have become a read-only copy, yet the API would still count this phone as one of its member phones: the other members would see a phone that no longer syncs, and someone would have to remove it; when this phone later joined again with an invite link, the API would say it is already a member (SHARING-222.1). An export file this phone left the last time it was in that group—it has left, and been let back in—is stopped too: the group key of that time was deleted when it became a read-only copy (SYNC-302.1), so after the import it could not decrypt the downloaded events, nor would it have a key to upload with (SYNC-95.1), the API would have no box that fits (sharing's SHARING-279.1), and the two sides would stall, with no explanation on the screen. Once the user first leaves that group (groups' GROUPS-152.2) and it becomes a read-only copy, the file can be imported. This phone's own export file, whose shared ledgers are all still its own, is imported as usual, and syncing goes on afterwards (SYNC-92.2).
 
-#### Scenario: 加入之前的匯出檔
+#### Scenario: an export file from before joining
 
-- **WHEN** Taylor 的手機匯出之後，Tokyo 也變成共同帳本；選自己剛才的匯出檔
-- **THEN** 沒有跳出「Replace All Data?」；跳出「Leave Shared Groups First」，內容是「This phone is still a member of Tokyo, and this file would remove that group from it. Leave the group first, then import the file again.」；本機資料和之前完全一樣
+- **WHEN** after Taylor's phone exports, Tokyo also becomes a shared ledger; the phone's own export file from just now is picked
+- **THEN** "Replace All Data?" does not show; "Leave Shared Groups First" shows, with the message "This phone is still a member of Tokyo, and this file would remove that group from it. Leave the group first, then import the file again."; the local data is exactly the same as before
 
-#### Scenario: 別支手機的匯出檔
+#### Scenario: another phone's export file
 
-- **WHEN** 一支手機有自己的共同帳本 Osaka，裝置 ID 是 `phone-s`；選 Taylor 的手機的匯出檔，裡面沒有 Osaka
-- **THEN** 跳出「Leave Shared Groups First」，內容說的是 Osaka
+- **WHEN** a phone has its own shared ledger Osaka, with the device ID `phone-s`; the export file of Taylor's phone, which has no Osaka, is picked
+- **THEN** "Leave Shared Groups First" shows, and its message is about Osaka
 
-#### Scenario: 同一個群組，別支手機
+#### Scenario: the same group, another phone
 
-- **WHEN** Casey 的手機在 Brisbane 裡，裝置 ID 是 `phone-b`；選 Taylor 的手機的匯出檔，裡面 Brisbane 是共同帳本，裝置 ID 是 `phone-a`
-- **THEN** 跳出「Leave Shared Groups First」，內容說的是 Brisbane
+- **WHEN** Casey's phone is in Brisbane, with the device ID `phone-b`; the export file of Taylor's phone, in which Brisbane is a shared ledger with the device ID `phone-a`, is picked
+- **THEN** "Leave Shared Groups First" shows, and its message is about Brisbane
 
-#### Scenario: 匯出檔裡它是唯讀副本
+#### Scenario: it is a read-only copy in the export file
 
-- **WHEN** Taylor 的手機在 Brisbane 成為唯讀副本時匯出，之後它又在 Brisbane 裡；選那個匯出檔
-- **THEN** 跳出「Leave Shared Groups First」，內容說的是 Brisbane
+- **WHEN** Taylor's phone exports when Brisbane has become a read-only copy, and afterwards the phone is in Brisbane again; that export file is picked
+- **THEN** "Leave Shared Groups First" shows, and its message is about Brisbane
 
-#### Scenario: 幾個群組
+#### Scenario: several groups
 
-- **WHEN** 這支手機依序建立了 Osaka、Kyoto 和 Nara，都是它在裡面的共同帳本；選一個裡面都沒有它們的匯出檔；或只有 Osaka 和 Nara 是
-- **THEN** 內容分別是「This phone is still a member of Osaka, Kyoto and Nara, and this file would remove those groups from it. Leave them first, then import the file again.」和「This phone is still a member of Osaka and Nara, and this file would remove those groups from it. Leave them first, then import the file again.」
+- **WHEN** this phone created Osaka, Kyoto and Nara in that order, all shared ledgers it is in; an export file that has none of them is picked; or only Osaka and Nara are
+- **THEN** the messages are, respectively, "This phone is still a member of Osaka, Kyoto and Nara, and this file would remove those groups from it. Leave them first, then import the file again." and "This phone is still a member of Osaka and Nara, and this file would remove those groups from it. Leave them first, then import the file again."
 
-#### Scenario: 自己的匯出檔
+#### Scenario: the phone's own export file
 
-- **WHEN** Taylor 的手機在 Brisbane 裡，匯出之後又改了資料；選自己剛才的匯出檔
-- **THEN** 跳出「Replace All Data?」
+- **WHEN** Taylor's phone is in Brisbane, and after exporting it changes data again; the phone's own export file from just now is picked
+- **THEN** "Replace All Data?" shows
 
-#### Scenario: 上一次在群組裡時的匯出檔
+#### Scenario: an export file from the last time in the group
 
-- **WHEN** Taylor 的手機在 Brisbane 的鑰匙世代是 1 時匯出；之後它離開、又被同意回來，現在替 Brisbane 記著的鑰匙世代是 2，secure store 裡有鑰匙世代 2 的群組鑰匙，沒有鑰匙世代 1 的；選那個匯出檔
-- **THEN** 跳出「Leave Shared Groups First」，內容說的是 Brisbane；本機資料和之前完全一樣
+- **WHEN** Taylor's phone exports while Brisbane's key epoch is 1; afterwards it leaves and is let back in, the key epoch it now records for Brisbane is 2, and the secure store has the group key of key epoch 2 but not that of key epoch 1; that export file is picked
+- **THEN** "Leave Shared Groups First" shows, and its message is about Brisbane; the local data is exactly the same as before
 
-#### Scenario: 換鑰匙之前的匯出檔，鑰匙都還在
+#### Scenario: an export file from before a key change, with the keys all still there
 
-- **WHEN** Taylor 的手機在 Brisbane 的鑰匙世代是 1 時匯出；之後群組換了鑰匙，它一直在裡面，secure store 裡有鑰匙世代 1 和 2 的群組鑰匙；選那個匯出檔
-- **THEN** 跳出「Replace All Data?」
+- **WHEN** Taylor's phone exports while Brisbane's key epoch is 1; afterwards the group changes its key while the phone stays in it, and the secure store has the group keys of key epochs 1 and 2; that export file is picked
+- **THEN** "Replace All Data?" shows
 
-#### Scenario: 唯讀副本不擋
+#### Scenario: a read-only copy does not stop it
 
-- **WHEN** 這支手機的 Osaka 是唯讀副本，它沒有別的共同帳本；選 Taylor 的手機的匯出檔
-- **THEN** 跳出「Replace All Data?」
+- **WHEN** this phone's Osaka is a read-only copy, and it has no other shared ledgers; the export file of Taylor's phone is picked
+- **THEN** "Replace All Data?" shows
 
-### Requirement: BACKUP-29.1 匯入之後授權失效的手機上，匯出檔裡的共同帳本是唯讀副本
+### Requirement: BACKUP-29.1 On a phone whose authorization has lapsed after the import, the export file's shared ledgers are read-only copies
 
-WHEN 使用者在確認框按「Replace」，而匯入之後這支手機授權失效，也就是匯出檔有裝置身分的紀錄，它的裝置 ID 在這支手機的 secure store 裡沒有 seed（SHARING-29.1），the mobile app SHALL 在寫入匯出檔內容的同一個 transaction 裡，把匯出檔裡每個共同帳本記成唯讀副本，原因是授權失效（sync 的 SYNC-301.1、SYNC-302.1）；匯出檔裡已經是唯讀副本的，原因不變。所以匯入一完成，它們就只能看（groups 的 GROUPS-155.5、GROUPS-156.2），不等下一次同步：別支手機的匯出檔在這支手機上同步不了，中間寫下的變更永遠送不出去。它們待上傳的事件照匯出檔留著，不上傳。IF 這時 secure store 讀不了（SHARING-30.1），THEN the mobile app SHALL 照常匯入，不把共同帳本記成唯讀副本；之後的同步照 SYNC-301.1。WHILE 匯入之後這支手機不是授權失效——匯出檔沒有裝置身分的紀錄，或它的 seed 在這支手機的 secure store 裡——匯出檔裡的共同帳本 SHALL 照匯出檔，不因為匯入而成為唯讀副本：這支手機自己的匯出檔是這樣，它接著同步（SYNC-92.2），API 說它不是成員時才成為唯讀副本（SYNC-300.1）。
+WHEN the user taps "Replace" in the confirmation, and after the import this phone's authorization has lapsed, that is, the export file has a device identity's record whose device ID has no seed in this phone's secure store (SHARING-29.1), the mobile app SHALL, in the same transaction that writes the export file's contents, record each shared ledger in the export file as a read-only copy, with the reason authorization lapsed (sync's SYNC-301.1, SYNC-302.1); those that are already read-only copies in the export file keep their reasons. So as soon as the import finishes, they can only be viewed (groups' GROUPS-155.5, GROUPS-156.2), without waiting for the next sync: another phone's export file cannot sync on this phone, and changes written in between could never be sent. Their events waiting to upload stay as in the export file, and are not uploaded. IF the secure store cannot be read at this point (SHARING-30.1), THEN the mobile app SHALL import as usual, without recording the shared ledgers as read-only copies; later syncs follow SYNC-301.1. WHILE this phone's authorization has not lapsed after the import—the export file has no device identity's record, or its seed is in this phone's secure store—the export file's shared ledgers SHALL be as the export file has them, and not become read-only copies because of the import: this phone's own export file is like this, and it goes on syncing (SYNC-92.2), becoming a read-only copy only when the API says it is not a member (SYNC-300.1).
 
-#### Scenario: 別支手機的匯出檔
+#### Scenario: another phone's export file
 
-- **WHEN** Taylor 的手機的匯出檔裡 Brisbane 是共同帳本，有一個待上傳的事件；一支第一次打開 app 的手機匯入它
-- **THEN** 匯入完成時 Brisbane 是唯讀副本，原因是授權失效；它的畫面的橫幅是「This phone can't sync this group anymore. This copy is read-only and won't update.」，下面是「1 change made on this phone was never sent to the group.」；那個待上傳的事件還在；app 沒有發出任何網路請求
+- **WHEN** in the export file of Taylor's phone, Brisbane is a shared ledger with one event waiting to upload; a phone opening the app for the first time imports it
+- **THEN** when the import finishes, Brisbane is a read-only copy, with the reason authorization lapsed; its screen's banner is "This phone can't sync this group anymore. This copy is read-only and won't update.", with "1 change made on this phone was never sent to the group." below it; that event waiting to upload is still there; the app sent no network request
 
-#### Scenario: 自己的匯出檔
+#### Scenario: the phone's own export file
 
-- **WHEN** Taylor 的手機重裝了 app，secure store 裡它的 seed 還在；它匯入自己的匯出檔
-- **THEN** Brisbane 不是唯讀副本，它的畫面有「Add expense」
+- **WHEN** Taylor's phone has reinstalled the app, and its seed is still in the secure store; it imports its own export file
+- **THEN** Brisbane is not a read-only copy, and its screen has "Add expense"
 
-#### Scenario: 匯出檔裡已經是唯讀副本
+#### Scenario: already a read-only copy in the export file
 
-- **WHEN** 匯出檔裡 Brisbane 是唯讀副本，原因是不是成員，Tokyo 是共同帳本；一支第一次打開 app 的手機匯入它
-- **THEN** Brisbane 的原因仍是不是成員；Tokyo 是唯讀副本，原因是授權失效
+- **WHEN** in the export file, Brisbane is a read-only copy with the reason not a member, and Tokyo is a shared ledger; a phone opening the app for the first time imports it
+- **THEN** Brisbane's reason is still not a member; Tokyo is a read-only copy, with the reason authorization lapsed
 
-#### Scenario: secure store 讀不了
+#### Scenario: the secure store cannot be read
 
-- **WHEN** 讀 secure store 時它回報錯誤，一支手機匯入 Taylor 的手機的匯出檔
-- **THEN** 匯入完成，Brisbane 不是唯讀副本
+- **WHEN** while the secure store reports an error when read, a phone imports the export file of Taylor's phone
+- **THEN** the import finishes, and Brisbane is not a read-only copy
 
-### Requirement: BACKUP-14.1 匯入完成後回到 app 載入後的樣子，顯示匯入的資料
+### Requirement: BACKUP-14.1 Goes back to how the app is after loading when an import finishes, showing the imported data
 
-WHEN 匯入完成，the mobile app SHALL 不必重新啟動就回到 app 載入後的樣子（SHELL-6.1）：選中 Expenses 分頁，每個分頁只剩根畫面，沒有蓋在上面的表單；每個畫面顯示的都是匯入的資料，app 用的本機身分、名字、外觀和 Insights 的圖表類型也立即是匯入的；不顯示完成的提示。
+WHEN an import finishes, the mobile app SHALL, without relaunching, go back to how the app is after loading (SHELL-6.1): the Expenses tab is selected, each tab has only its root screen left, and no form covers it; every screen shows the imported data, and the local identity, name, appearance and Insights' chart type the app uses are also the imported ones at once; no alert that it finished shows.
 
-#### Scenario: 匯入 Taylor 的資料
+#### Scenario: importing Taylor's data
 
-- **WHEN** 在名字是「Sam」、有個人支出 Bus 的手機上，從 Settings 匯入 Taylor 的資料的匯出檔
-- **THEN** 選中的是 Expenses 分頁，支出清單有 Coffee run、Train 和 Dinner，沒有 Bus；Groups 分頁列出 Brisbane；Settings 根畫面的名字欄位是「Taylor」，Archived Groups 是「1」，Trash 是「1」；確認框之後沒有再跳出任何提示框
+- **WHEN** on a phone whose name is "Sam" and that has the personal expense Bus, the export file of Taylor's data is imported from Settings
+- **THEN** the Expenses tab is selected, and the expense list has Coffee run, Train and Dinner, and no Bus; the Groups tab lists Brisbane; on the Settings root screen the name field is "Taylor", Archived Groups is "1", and Trash is "1"; after the confirmation no other alert shows
 
-#### Scenario: 本機身分
+#### Scenario: local identity
 
-- **WHEN** 匯入完成
-- **THEN** app 裡讀取本機身分的地方，立即拿到匯出檔裡的三個 ID 和名字「Taylor」，圖表類型是 Bar
+- **WHEN** the import finishes
+- **THEN** the places in the app that read the local identity get the export file's three IDs and the name "Taylor" at once, and the chart type is Bar
 
-#### Scenario: 外觀
+#### Scenario: appearance
 
-- **WHEN** 手機是淺色模式、外觀選項是 System，匯入外觀選項是 Dark 的 Taylor 的資料
-- **THEN** app 立即變成深色，app 用的外觀選項是 Dark
+- **WHEN** the phone is in light mode and the appearance option is System, and Taylor's data, whose appearance option is Dark, is imported
+- **THEN** the app turns dark at once, and the appearance option the app uses is Dark
 
-#### Scenario: 匯入前推入了別的畫面
+#### Scenario: another screen pushed before the import
 
-- **WHEN** 匯入前在 Groups 分頁打開了群組 Osaka 的畫面，再到 Settings 匯入 Taylor 的資料
-- **THEN** Groups 分頁只剩根畫面，列出 Brisbane
+- **WHEN** before the import, the screen of the group Osaka is opened on the Groups tab, and then Taylor's data is imported in Settings
+- **THEN** the Groups tab has only its root screen left, listing Brisbane
 
-### Requirement: BACKUP-15.1 不能用的檔案不寫入
+### Requirement: BACKUP-15.1 A file that cannot be used is not written
 
-IF 使用者選的檔案不能用，THEN the mobile app SHALL 不寫入任何資料，本機資料和畫面都不變，並跳出標題「Unable to Import Data」、內容「This file is damaged or was not exported by this app. Your data was not changed.」的提示框。檔案不能用，是指它符合下面任何一項：不是 SQLite 資料庫檔；不完整或損壞；沒有 migration 紀錄，或它的 migration 紀錄和 app 的 migration 清單開頭對不上；裡面有 BACKUP-24.1 不允許的東西；沒有匯出時間，或匯出時間不是一個有效的時刻；內容違反 BACKUP-16.7 的規則，或還款違反 BACKUP-31.1 的規則。沒有損壞、版本比 app 新的匯出檔不算在這裡，照 BACKUP-17.1 處理。開發版也一樣，不會因為 migration 對不上就刪掉本機資料（SHELL-5.1）。
+IF the file the user picked cannot be used, THEN the mobile app SHALL write no data, leave the local data and the screen unchanged, and show an alert with the title "Unable to Import Data" and the message "This file is damaged or was not exported by this app. Your data was not changed.". A file cannot be used when any one of these holds for it: it is not a SQLite database file; it is incomplete or damaged; it has no migration records, or its migration records do not match the beginning of the app's list of migrations; it has something in it that BACKUP-24.1 does not allow; it has no export time, or the export time is not a valid moment; its contents break the rules of BACKUP-16.7, or its repayments break the rules of BACKUP-31.1. An export file that is not damaged and whose version is newer than the app is not counted here, and is handled as BACKUP-17.1 says. The same holds on a development build, which does not delete the local data because migrations do not match (SHELL-5.1).
 
-#### Scenario: 不是資料庫
+#### Scenario: not a database
 
-- **WHEN** 選了一個空檔案、一個純文字檔，或一張照片
-- **THEN** 跳出這個提示框，本機資料和選檔案之前一樣，沒有確認框
+- **WHEN** an empty file, a plain text file or a photo is picked
+- **THEN** this alert shows, the local data is the same as before the file was picked, and there is no confirmation
 
-#### Scenario: 只有前半
+#### Scenario: only the first half
 
-- **WHEN** 選了一個只剩前半的匯出檔
-- **THEN** 跳出這個提示框，本機資料不變
+- **WHEN** an export file with only its first half left is picked
+- **THEN** this alert shows, and the local data does not change
 
-#### Scenario: 中間壞了
+#### Scenario: damaged in the middle
 
-- **WHEN** 選了一個中間一段位元組被蓋掉的匯出檔
-- **THEN** 跳出這個提示框，本機資料不變
+- **WHEN** an export file with a run of bytes in the middle overwritten is picked
+- **THEN** this alert shows, and the local data does not change
 
-#### Scenario: 別的資料庫
+#### Scenario: another database
 
-- **WHEN** 選了一個別的程式做的 SQLite 資料庫檔，或一個 migration 紀錄的內容和 app 的不同的資料庫檔
-- **THEN** 跳出這個提示框，本機資料不變
+- **WHEN** a SQLite database file another program made is picked, or a database file whose migration records differ from the app's
+- **THEN** this alert shows, and the local data does not change
 
-#### Scenario: 沒有匯出時間
+#### Scenario: no export time
 
-- **WHEN** 選了一個直接從手機複製出來的本機資料庫檔，它的 migration 紀錄和 app 的一樣，但沒有匯出時間；或一個匯出時間被刪掉的匯出檔
-- **THEN** 跳出這個提示框，本機資料不變
+- **WHEN** a local database file copied straight off the phone is picked, whose migration records are the same as the app's but which has no export time; or an export file whose export time was deleted
+- **THEN** this alert shows, and the local data does not change
 
-#### Scenario: 匯出時間不是時刻
+#### Scenario: an export time that is not a moment
 
-- **WHEN** 選了一個匯出檔，它記的匯出時間被改成不是時刻的值，例如文字「not a time」
-- **THEN** 跳出這個提示框，本機資料不變
+- **WHEN** an export file is picked whose recorded export time was changed to a value that is not a moment, for example the text "not a time"
+- **THEN** this alert shows, and the local data does not change
 
-#### Scenario: 開發版
+#### Scenario: development build
 
-- **WHEN** 在開發版選了一個 migration 紀錄對不上的資料庫檔
-- **THEN** 跳出這個提示框，本機資料不變
+- **WHEN** on a development build, a database file whose migration records do not match is picked
+- **THEN** this alert shows, and the local data does not change
 
-### Requirement: BACKUP-24.1 匯出檔裡只能有預期的表和索引
+### Requirement: BACKUP-24.1 The export file may have only the expected tables and indexes
 
-IF 使用者選的資料庫檔裡，除了 app 的 migration 建出來的表和索引、以及匯出檔記匯出時間的那一張表之外還有別的東西，或其中一張表、一個索引的定義和 migration 建出來的不一樣，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。別的東西是指任何 view、任何 trigger、多出來的表和多出來的索引；定義包括欄位、型別、預設值和限制。版本比 app 舊的匯出檔，view 和 trigger 在升級之前就不能有，表和索引是拿升級之後的和 migration 建出來的比（BACKUP-18.1）；版本比 app 新的匯出檔不照這一條檢查（BACKUP-17.1）。
+IF the database file the user picked has anything besides the tables and indexes the app's migrations create and the one table in which the export file records the export time, or the definition of one of its tables or indexes differs from what the migrations create, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. Anything besides means any view, any trigger, extra tables and extra indexes; a definition includes the columns, types, default values and constraints. An export file whose version is older than the app may have no views or triggers even before the upgrade, and its tables and indexes are compared, after the upgrade, with what the migrations create (BACKUP-18.1); an export file whose version is newer than the app is not checked by this requirement (BACKUP-17.1).
 
-#### Scenario: 多了一個 trigger
+#### Scenario: an extra trigger
 
-- **WHEN** 選了一個匯出檔，它的資料和 migration 紀錄都沒有問題，但多了一個會在寫入 expenses 時刪掉所有分類的 trigger
-- **THEN** 跳出「Unable to Import Data」，沒有確認框，本機資料不變
+- **WHEN** an export file is picked whose data and migration records are fine, but which has an extra trigger that deletes all categories when expenses is written to
+- **THEN** "Unable to Import Data" shows, there is no confirmation, and the local data does not change
 
-#### Scenario: 有 view
+#### Scenario: a view
 
-- **WHEN** 選了一個多了一個 view 的匯出檔；或一個有一張表被換成同名 view 的匯出檔
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** an export file with an extra view is picked; or an export file in which a table was replaced by a view of the same name
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 多了一張表或一個索引
+#### Scenario: an extra table or index
 
-- **WHEN** 選了一個多了一張表 `notes` 的匯出檔；或一個在 expenses 上多了一個索引的匯出檔
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** an export file with an extra table `notes` is picked; or an export file with an extra index on expenses
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 表的定義不一樣
+#### Scenario: a table's definition differs
 
-- **WHEN** 選了一個匯出檔，它的 expenses 少了 `note` 欄位，或多了一個欄位；或它的 groups 沒有了 `archived` 只能是 0 或 1 的限制
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** an export file is picked whose expenses lacks the `note` column, or has an extra column; or whose groups no longer has the constraint that `archived` can only be 0 or 1
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 比 app 舊的匯出檔
+#### Scenario: an export file older than the app
 
-- **WHEN** 選了一個版本比 app 舊、多了一個 trigger 的匯出檔
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** an export file whose version is older than the app and that has an extra trigger is picked
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-### Requirement: BACKUP-16.7 內容違反規則的匯出檔不寫入
+### Requirement: BACKUP-16.7 An export file whose contents break the rules is not written
 
-IF 匯出檔的內容違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。還款的規則見 BACKUP-31.1，存著的分法是 By amount 的支出另外有 BACKUP-35.2 的規則，By item 的有 BACKUP-44.2 的，支出和還款自己的 ID 有 BACKUP-46.2 的，每個分類的 ID 有 BACKUP-49.2 的，每個群組和每位成員的 ID 有 BACKUP-50.1 的，本機身分的使用者 ID 有 BACKUP-51.1 的，群組的支出存著的分法裡的人和共同帳本的事件從本機資料拿的其他 ID 有 BACKUP-52.2 的，共同帳本存著的紀錄的 ID 和時間戳記有 BACKUP-48.3 的，每個欄位存著的值的型別有 BACKUP-53.2 的，名稱、標題和備註裡的控制字元有 BACKUP-54.1 的，共同帳本存著的紀錄裡群組和成員的 ID 和文字有 BACKUP-55.1 的；其他內容的規則只有這些：資料庫自己的限制都成立，也就是每張表的 CHECK、NOT NULL、UNIQUE、主鍵和 foreign key；有本機身分；每個分類和每筆支出所屬的空間，是本機身分的個人空間或匯出檔裡的一個群組；個人空間的支出，付款和分攤都記在個人 participant 下；不是共同帳本的群組的支出，付款和分攤都記在那個群組的成員下，前成員也算；每筆支出的付款加總和分攤加總都等於它的金額；存著的分法是 By percentage 的支出（LEDGER-287.4），每位分攤的人各有一個百分比，沒有記在別人下面的百分比，每個百分比都是 0 到 100 的整數，加起來是 100；每筆支出的幣別是支援的幣別（LEDGER-1.1）；每筆支出的日期是有效的支出日期（LEDGER-9.1）；每筆支出的店家（LEDGER-252.2）有的話，店名不是空的，有地址時地址不是空的，緯度和經度兩個都有或都沒有，緯度是 −90 到 90、經度是 −180 到 180 的數字，沒有店名時也沒有地址和位置。匯出檔裡的共同帳本的支出，付款和分攤記在誰下面都不算違反規則，其他規則照舊，記在下面的也都要是 ID（BACKUP-52.2）：套用事件之後，它們可以記在這支手機上不是那個群組成員的 ID 下（ADR-0021），這樣的手機匯出的檔案也要匯得回去（ADR-0025）。
+IF the export file's contents break the rules, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. For the repayments' rules, see BACKUP-31.1; expenses whose saved split is By amount also have the rules of BACKUP-35.2, those that are By item those of BACKUP-44.2, the own IDs of expenses and repayments those of BACKUP-46.2, each category's ID those of BACKUP-49.2, each group's and each member's ID those of BACKUP-50.1, the local identity's user ID those of BACKUP-51.1, the people in group expenses' saved splits and the other IDs that shared ledgers' events take from the local data those of BACKUP-52.2, the IDs and stamps of the records shared ledgers store those of BACKUP-48.3, the type of the value each column stores those of BACKUP-53.2, control characters in names, titles and notes those of BACKUP-54.1, and the group and member IDs and the text in the records shared ledgers store those of BACKUP-55.1; the rules for the other contents are only these: the database's own constraints all hold, that is, each table's CHECK, NOT NULL, UNIQUE, primary key and foreign key; there is a local identity; the space each category and each expense belongs to is the local identity's personal space or a group in the export file; for expenses of the personal space, the payments and shares are all recorded under the personal participant; for expenses of a group that is not a shared ledger, the payments and shares are all recorded under that group's members, former members included; each expense's payments add up to its amount, and so do its shares; for an expense whose saved split is By percentage (LEDGER-287.4), each person sharing has one percentage, no percentage is recorded under anyone else, each percentage is an integer from 0 to 100, and they add up to 100; each expense's currency is a supported currency (LEDGER-1.1); each expense's date is a valid expense date (LEDGER-9.1); when an expense has a store (LEDGER-252.2), its store name is not empty, its address, when it has one, is not empty, the latitude and longitude, the two of them, are either both there or both absent, the latitude is a number from −90 to 90 and the longitude a number from −180 to 180, and with no store name there is no address or location either. For expenses of the shared ledgers in an export file, whoever the payments and shares are recorded under does not break the rules; the other rules hold as before, and what they are recorded under must still be IDs (BACKUP-52.2): after events are applied, they can be recorded under IDs that are not members of that group on this phone (ADR-0021), and a file such a phone exports must import back too (ADR-0025).
 
-#### Scenario: 分攤加起來不等於金額
+#### Scenario: shares not adding up to the amount
 
-- **WHEN** 匯出檔裡 Dinner 的金額是 10001，分攤被改成 3334、3333、3333
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, Dinner's amount is 10001, and its shares were changed to 3334, 3333 and 3333
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 付款加起來不等於金額
+#### Scenario: payments not adding up to the amount
 
-- **WHEN** 匯出檔裡 Dinner 的金額是 10001，Casey 的付款被改成 10002
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, Dinner's amount is 10001, and Casey's payment was changed to 10002
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 沒有分攤
+#### Scenario: no shares
 
-- **WHEN** 匯出檔裡 Coffee run 的分攤都被刪掉
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, Coffee run's shares were all deleted
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 幣別不支援
+#### Scenario: an unsupported currency
 
-- **WHEN** 匯出檔裡 Coffee run 的幣別被改成 `XYZ`
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, Coffee run's currency was changed to `XYZ`
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 日期無效
+#### Scenario: an invalid date
 
-- **WHEN** 匯出檔裡 Coffee run 的日期被改成 `2025-02-30`
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, Coffee run's date was changed to `2025-02-30`
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 店家違反規則
+#### Scenario: a store that breaks the rules
 
-- **WHEN** 匯出檔裡 Coffee run 的店名被改成空的；或它的店家只有地址、沒有店名；或店名是「Starbucks」、地址是空的；或它只有緯度 25.033964、沒有經度；或緯度是 91、經度是 121.564468；或緯度是 25.033964、經度是 −181；或緯度是「north」
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, Coffee run's store name was changed to empty; or its store has only an address and no store name; or the store name is "Starbucks" and the address is empty; or it has only the latitude 25.033964 and no longitude; or the latitude is 91 and the longitude 121.564468; or the latitude is 25.033964 and the longitude −181; or the latitude is "north"
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 合乎規則的店家
+#### Scenario: a store within the rules
 
-- **WHEN** 匯出檔裡 Coffee run 的店家只有店名「Night market stall」；或店名「Starbucks」、地址「No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110」、緯度 25.033964、經度 121.564468
-- **THEN** 不算違反規則，跳出的是「Replace All Data?」
+- **WHEN** in the export file, Coffee run's store has only the store name "Night market stall"; or the store name "Starbucks", the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", the latitude 25.033964 and the longitude 121.564468
+- **THEN** this does not break the rules, and what shows is "Replace All Data?"
 
-#### Scenario: 違反資料庫的限制
+#### Scenario: breaking the database's constraints
 
-- **WHEN** 匯出檔裡 Coffee run 的金額被改成 0；或它的分類被改成一個不存在的分類；或有一位成員屬於一個不存在的群組
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, Coffee run's amount was changed to 0; or its category was changed to a category that does not exist; or a member belongs to a group that does not exist
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 沒有本機身分
+#### Scenario: no local identity
 
-- **WHEN** 匯出檔裡的本機身分被刪掉
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the local identity in the export file was deleted
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 空間不存在
+#### Scenario: a space that does not exist
 
-- **WHEN** 匯出檔裡 Coffee run 所屬的空間被改成一個不是個人空間、也不是任何群組的 ID；或個人空間的分類 Shopping 所屬的空間被改成這樣的 ID
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, the space Coffee run belongs to was changed to an ID that is neither the personal space nor any group; or the space the personal space's category Shopping belongs to was changed to such an ID
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 付款或分攤的人不在那個空間
+#### Scenario: a person paying or sharing who is not in that space
 
-- **WHEN** 匯出檔是 Taylor 的資料，裡面沒有共同帳本，Dinner 的付款被記在一個不是 Brisbane 成員的 ID 下；或個人支出 Coffee run 的分攤被記在 Casey 的成員 ID 下
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the export file is Taylor's data, with no shared ledgers in it, and Dinner's payment is recorded under an ID that is not a Brisbane member; or the share of the personal expense Coffee run is recorded under Casey's member ID
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 前成員
+#### Scenario: a former member
 
-- **WHEN** 匯出檔是 Taylor 的資料，Dinner 的分攤裡有已經被移出的 Blake
-- **THEN** 不算違反規則，跳出的是「Replace All Data?」
+- **WHEN** the export file is Taylor's data, and Dinner's shares include Blake, who has been removed
+- **THEN** this does not break the rules, and what shows is "Replace All Data?"
 
-#### Scenario: 共同帳本的支出記在這支手機沒有的成員下
+#### Scenario: a shared ledger's expense recorded under a member this phone does not have
 
-- **WHEN** Taylor 的手機套用 `phone-b` 的兩個事件：加入成員 Dana 的事件，時間戳記比收到時間晚一小時，所以不套用（SYNC-9.1）；和 Dana 付款、Taylor 和 Dana 各分攤 1500 的 Lunch 的第一個事件，照常套用（SYNC-31.2）。這支手機匯出，再在自己身上、或在一支第一次打開 app 的手機上選這個匯出檔
-- **THEN** 兩支手機都跳出「Replace All Data?」，內容寫的是「has 2 groups and 1 expense」；按「Replace」之後，本機資料和匯出時一樣，Lunch 的付款和 Dana 的那一筆分攤仍記在 Dana 的 ID 下，Brisbane 的成員裡沒有這個 ID
+- **WHEN** Taylor's phone applies two events of `phone-b`: the event adding the member Dana, whose stamp is an hour later than its received time, so it is not applied (SYNC-9.1); and Lunch's first event, paid by Dana, with Taylor and Dana each having a share of 1500, which is applied as usual (SYNC-31.2). This phone exports, and this export file is picked on the phone itself, or on a phone opening the app for the first time
+- **THEN** on the two phones, "Replace All Data?" shows, with the message saying "has 2 groups and 1 expense"; after "Replace" is tapped, the local data is the same as at the export, Lunch's payment and Dana's share are still recorded under Dana's ID, and Brisbane's members do not include this ID
 
-#### Scenario: 手動改過的匯出檔
+#### Scenario: an export file changed by hand
 
-- **WHEN** 匯出檔裡 Brisbane 是共同帳本，它的 Lunch 的付款被改記在一個不是 Brisbane 成員的 ID 下
-- **THEN** 不算違反規則，跳出的是「Replace All Data?」
+- **WHEN** in the export file, Brisbane is a shared ledger, and its Lunch's payment was changed to be recorded under an ID that is not a Brisbane member
+- **THEN** this does not break the rules, and what shows is "Replace All Data?"
 
-#### Scenario: 共同帳本的支出仍要守其他規則
+#### Scenario: a shared ledger's expense must still follow the other rules
 
-- **WHEN** Dana 付款的那個匯出檔裡，Lunch 的分攤被改成 1500 和 1400；或 Lunch 的幣別被改成 `XYZ`
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file where Dana paid, Lunch's shares were changed to 1500 and 1400; or Lunch's currency was changed to `XYZ`
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 同一個匯出檔裡不是共同帳本的群組和個人支出
+#### Scenario: a group that is not a shared ledger, and personal expenses, in the same export file
 
-- **WHEN** 匯出檔裡 Brisbane 是共同帳本，Tokyo 不是；Tokyo 的支出 Sushi 的付款被記在一個不是 Tokyo 成員的 ID 下；或個人支出 Coffee run 的分攤被記在那個 ID 下
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, Brisbane is a shared ledger and Tokyo is not; the payment of Tokyo's expense Sushi is recorded under an ID that is not a Tokyo member; or the share of the personal expense Coffee run is recorded under that ID
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 照百分比分的支出，有前成員，也有 0
+#### Scenario: expenses split by percentage, with a former member, and with 0
 
-- **WHEN** 匯出檔裡 Brisbane 有存成 By percentage、Taylor 70、Blake 30 的 Lunch，是 Blake 被移出之前記的，還有存成 By percentage、Taylor 100、Casey 0 的 Tea
-- **THEN** 不算違反規則，跳出的是「Replace All Data?」；按「Replace」之後本機資料和匯出時一樣，Tea 的 Edit Expense 是「Split, By percentage」，欄位是「100」和「0」
+- **WHEN** in the export file, Brisbane has Lunch, saved as By percentage, Taylor 70 and Blake 30, recorded before Blake was removed, and Tea, saved as By percentage, Taylor 100 and Casey 0
+- **THEN** this does not break the rules, and what shows is "Replace All Data?"; after "Replace" is tapped, the local data is the same as at the export, and Tea's Edit Expense has "Split, By percentage", with the fields "100" and "0"
 
-#### Scenario: 百分比加起來不是 100
+#### Scenario: percentages not adding up to 100
 
-- **WHEN** 匯出檔裡 By percentage 的 Lunch 存著的百分比被改成 70 和 20；或 Casey 的百分比被改記在一個不是它分攤的人的 ID 下
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, the percentages that the By percentage Lunch stores were changed to 70 and 20; or Casey's percentage was changed to be recorded under an ID that is not of a person sharing it
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-### Requirement: BACKUP-35.2 By amount 的分法違反規則的匯出檔不寫入
+### Requirement: BACKUP-35.2 An export file whose By amount split breaks the rules is not written
 
-IF 匯出檔裡有一筆支出存著的分法是 By amount（ledger 的 LEDGER-287.4），而跟著它存的東西違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。規則是：這筆支出沒有同時存著另一種分法（Equally 或 By percentage）；每個存著的分攤的金額記在這筆支出的一位分攤的人下面，每位最多一個，是 1 到 999,999,999,999 的整數，加起來不超過這筆支出的金額；存著的 Left over 的分法是 Shared equally、By percentage 或 In proportion；是 Shared equally 時，存著分 Left over 的人都是這筆支出的分攤的人，而且不是每一位分攤的人都在裡面，因為每一位都分時不存人；是 By percentage 時，每位分攤的人各有一個 Left over 的百分比，空著的算沒有；不分攤的人下面不存百分比，空著的也不行；每個都是 0 到 100 的整數，加起來是 100。存著的 Left over 的分法用不到的東西不算違反這一條，也就是 Shared equally 時跟著分 Left over 的人存的百分比，和 In proportion 時存著的分 Left over 的人和百分比；它們記在下面的也都要是 ID（BACKUP-52.2）。這樣的檔案匯得進去，the mobile app 不看它們，下一次存下這筆支出的分法時把它們拿掉（ledger 的 LEDGER-287.4）。這些規則不拿分攤和分法相比：分攤不是照存著的分法算出來的支出也匯得進去（ADR-0058）。分攤的人是前成員不算違反規則；匯出檔裡的共同帳本的支出，分攤可以記在不是那個群組成員的 ID 下（BACKUP-16.7），分法裡的人也只要是這筆支出的分攤的人。
+IF an expense in the export file has By amount as its saved split (ledger's LEDGER-287.4), and what is saved with it breaks the rules, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. The rules are: the expense does not also have another split saved (Equally or By percentage); each saved share amount is recorded under one person sharing this expense, at most one each, and is an integer from 1 to 999,999,999,999, and they add up to no more than the expense's amount; the saved Left over split is Shared equally, By percentage or In proportion; when it is Shared equally, the saved people sharing the Left over are all people sharing this expense, and not every person sharing it is among them, because when everyone shares it no people are saved; when it is By percentage, each person sharing has one Left over percentage, an empty one counting as none; no percentage is saved under someone not sharing, not even an empty one; each is an integer from 0 to 100, and they add up to 100. What the saved Left over split does not use does not break this requirement, that is, percentages saved along with the people sharing the Left over when it is Shared equally, and the saved people sharing the Left over and percentages when it is In proportion; what they are recorded under must still be IDs (BACKUP-52.2). Such a file can be imported; the mobile app ignores them, and removes them the next time it saves this expense's split (ledger's LEDGER-287.4). These rules do not compare the shares with the split: an expense whose shares were not calculated from its saved split can be imported too (ADR-0058). A person sharing who is a former member does not break the rules; for an expense of a shared ledger in the export file, the shares can be recorded under IDs that are not members of that group (BACKUP-16.7), and the people in the split also need only be people sharing this expense.
 
-#### Scenario: 有前成員
+#### Scenario: with a former member
 
-- **WHEN** 匯出檔裡 Brisbane 有存成 By amount、Taylor 20、Left over 由 Casey 和 Blake 平分的 Lunch，是 Blake 被移出之前記的
-- **THEN** 不算違反規則，跳出的是「Replace All Data?」；按「Replace」之後本機資料和匯出時一樣
+- **WHEN** in the export file, Brisbane has Lunch, saved as By amount, Taylor 20, with the Left over shared equally by Casey and Blake, recorded before Blake was removed
+- **THEN** this does not break the rules, and what shows is "Replace All Data?"; after "Replace" is tapped, the local data is the same as at the export
 
-#### Scenario: 分攤的金額記在不分攤的人下面
+#### Scenario: a share amount recorded under someone not sharing
 
-- **WHEN** 匯出檔裡 Taylor 付的、分給 Taylor 和 Casey、存成 By amount、Taylor 20 的 100.01 USD 的 Lunch，Taylor 的分攤被拿掉，Casey 的分攤被改成 10001
-- **THEN** 檔案裡還有記在 Taylor 下面的 20 時，跳出「Unable to Import Data」，本機資料不變；那個 20 跟著 Taylor 的分攤一起不在檔案裡時，檔案沒有違反規則，匯入之後 Lunch 的明細在「By amount」下面只有「Left over $100.01」和「Shared equally」
+- **WHEN** in the export file, for Lunch 100.01 USD, paid by Taylor, split between Taylor and Casey and saved as By amount, Taylor 20, Taylor's share was removed and Casey's share changed to 10001
+- **THEN** when the file still has the 20 recorded under Taylor, "Unable to Import Data" shows, and the local data does not change; when that 20 is gone from the file along with Taylor's share, the file does not break the rules, and after the import Lunch's details screen has only "Left over $100.01" and "Shared equally" under "By amount"
 
-#### Scenario: 分攤的金額加起來超過支出的金額
+#### Scenario: share amounts adding up to more than the expense's amount
 
-- **WHEN** 匯出檔裡存成 By amount、Taylor 70.01、Casey 30 的 100.01 USD 的 Lunch，金額被改成 5000，付款被改成 5000，分攤被改成 2500 和 2500
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, for Lunch 100.01 USD, saved as By amount, Taylor 70.01 and Casey 30, the amount was changed to 5000, the payment to 5000, and the shares to 2500 and 2500
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 有一位分攤的人沒有 Left over 的百分比
+#### Scenario: a person sharing with no Left over percentage
 
-- **WHEN** 匯出檔裡分給 Taylor 和 Casey、存成 By amount、Taylor 20、Left over 是 By percentage、60 和 40 的 Lunch，分攤多了一筆記在 Blake 下面的 0
-- **THEN** Blake 在檔案裡沒有 Left over 的百分比時，跳出「Unable to Import Data」，本機資料不變；多出來的那筆分攤自己帶著 0 的百分比時，檔案沒有違反規則，匯入之後 Lunch 的明細在「Left over $80.01」和「By percentage」下面是 Taylor (You)「60%」、Casey「40%」和 Blake「0%」
+- **WHEN** in the export file, Lunch, split between Taylor and Casey and saved as By amount, Taylor 20, with the Left over By percentage, 60 and 40, has an extra share of 0 recorded under Blake
+- **THEN** when Blake has no Left over percentage in the file, "Unable to Import Data" shows, and the local data does not change; when the extra share comes with its own percentage of 0, the file does not break the rules, and after the import Lunch's details screen has, under "Left over $80.01" and "By percentage", Taylor (You) "60%", Casey "40%" and Blake "0%"
 
-#### Scenario: Left over 的百分比加起來不是 100
+#### Scenario: Left over percentages not adding up to 100
 
-- **WHEN** 匯出檔裡分給 Taylor 和 Casey、存成 By amount、Taylor 20、Left over 是 By percentage、60 和 40 的 Lunch，Casey 的 Left over 百分比被改成 50
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, for Lunch, split between Taylor and Casey and saved as By amount, Taylor 20, with the Left over By percentage, 60 and 40, Casey's Left over percentage was changed to 50
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 一位分攤的人的 Left over 百分比被拿掉或空著
+#### Scenario: a person sharing whose Left over percentage was removed or is empty
 
-- **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By amount、Taylor 20、Left over 是 By percentage、60、40 和空著的 Lunch，Blake 存著的 0 被拿掉，剩下的仍加起來是 100；或 Blake 存著的 0 被改成空的
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, for Lunch, split between Taylor, Casey and Blake and saved as By amount, Taylor 20, with the Left over By percentage, 60, 40 and empty, the 0 saved for Blake was removed, and the rest still add up to 100; or the 0 saved for Blake was changed to empty
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 同一筆支出還存著另一種分法
+#### Scenario: the same expense also has another split saved
 
-- **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By amount、Taylor 20 的 Lunch，被加上存著的分法 Equally
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, Lunch, split between Taylor, Casey and Blake and saved as By amount, Taylor 20, had the saved split Equally added
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: Left over 的百分比記在不分攤的人下面
+#### Scenario: a Left over percentage recorded under someone not sharing
 
-- **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By amount、Taylor 20、Left over 是 By percentage、60、40 和空著的 100.01 USD 的 Lunch，Blake 那一筆 0 的分攤被拿掉
-- **THEN** 檔案裡還有記在 Blake 下面的百分比時，跳出「Unable to Import Data」，本機資料不變；它跟著 Blake 的分攤一起不在檔案裡時，檔案沒有違反規則，匯入之後 Lunch 的明細在「Left over $80.01」和「By percentage」下面只有 Taylor (You)「60%」和 Casey「40%」
+- **WHEN** in the export file, for Lunch 100.01 USD, split between Taylor, Casey and Blake and saved as By amount, Taylor 20, with the Left over By percentage, 60, 40 and empty, Blake's share of 0 was removed
+- **THEN** when the file still has a percentage recorded under Blake, "Unable to Import Data" shows, and the local data does not change; when it is gone from the file along with Blake's share, the file does not break the rules, and after the import Lunch's details screen has only Taylor (You) "60%" and Casey "40%" under "Left over $80.01" and "By percentage"
 
-#### Scenario: 分 Left over 的人不分攤
+#### Scenario: someone sharing the Left over who does not share the expense
 
-- **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By amount、沒有分攤的金額、Left over 只由 Casey 分的 100.01 USD 的 Lunch，Casey 的分攤被拿掉，Taylor 的分攤被改成 10001
-- **THEN** 檔案裡還存著 Casey 分 Left over 時，跳出「Unable to Import Data」，本機資料不變；這一項跟著 Casey 的分攤一起不在檔案裡時，檔案沒有違反規則，匯入之後 Lunch 的明細在「By amount」下面只有「Left over $100.01」和「Shared equally」，沒有「Between」
+- **WHEN** in the export file, for Lunch 100.01 USD, split between Taylor, Casey and Blake and saved as By amount with no share amounts and the Left over shared by Casey alone, Casey's share was removed and Taylor's share changed to 10001
+- **THEN** when the file still saves Casey as sharing the Left over, "Unable to Import Data" shows, and the local data does not change; when this entry is gone from the file along with Casey's share, the file does not break the rules, and after the import Lunch's details screen has only "Left over $100.01" and "Shared equally" under "By amount", with no "Between"
 
-#### Scenario: 分攤不是照分法算出來的
+#### Scenario: shares not calculated from the split
 
-- **WHEN** 匯出檔裡分給 Taylor 和 Casey、存成 By amount、Taylor 20、分攤是 6001 和 4000 的 100.01 USD 的 Lunch，分攤被改成 7001 和 3000
-- **THEN** 不算違反規則；按「Replace」之後分攤是 7001 和 3000，Lunch 的 Edit Expense 仍是「Split, By amount」，「Taylor (You) amount」是「20.00」，是「Left over $80.01, Shared equally」
+- **WHEN** in the export file, for Lunch 100.01 USD, split between Taylor and Casey and saved as By amount, Taylor 20, with the shares 6001 and 4000, the shares were changed to 7001 and 3000
+- **THEN** this does not break the rules; after "Replace" is tapped the shares are 7001 and 3000, Lunch's Edit Expense still has "Split, By amount", "Taylor (You) amount" is "20.00", and there is "Left over $80.01, Shared equally"
 
-#### Scenario: 存著的分 Left over 的人是每一位分攤的人
+#### Scenario: the saved people sharing the Left over are every person sharing
 
-- **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By amount、沒有分攤的金額、Left over 由 Casey 和 Blake 平分的 Lunch，Taylor 那一筆 0 的分攤被拿掉
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, for Lunch, split between Taylor, Casey and Blake and saved as By amount with no share amounts and the Left over shared equally by Casey and Blake, Taylor's share of 0 was removed
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-### Requirement: BACKUP-44.2 By item 的分法違反規則的匯出檔不寫入
+### Requirement: BACKUP-44.2 An export file whose By item split breaks the rules is not written
 
-IF 匯出檔裡有一筆支出存著的分法是 By item（ledger 的 LEDGER-287.4），而跟著它存的東西違反規則，或一筆支出存著的分法不是 By item 卻存著品項，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。規則是：這筆支出沒有同時存著另一種分法（Equally、By percentage 或 By amount）；存著的品項最多 100 個（ledger 的 LEDGER-303.1）；每個品項的金額是 0 到 999,999,999,999 的整數，加起來不超過這筆支出的金額；品項存著名稱時，名稱去掉頭尾的空白之後不是空的，空白和名稱欄位去掉的一樣（ledger 的 LEDGER-300.1），是 tab、換行（LF、CR、U+2028 和 U+2029）、垂直 tab、換頁、U+FEFF 和 Unicode 的空白分隔字元（Zs，像是空格、不換行空格 U+00A0 和全形空格 U+3000）；品項存著給的人都是這筆支出的分攤的人，同一位在一個品項裡最多一次，而且不是每一位分攤的人都在裡面，因為給每一位時不存人；Left over 的設定守 BACKUP-35.2 對 By amount 的 Left over 的設定的規則，用不到的東西也照 BACKUP-35.2 不算違反這一條，記在下面的也都要是 ID（BACKUP-52.2）：the mobile app 不看它們，下一次存下這筆支出的分法時把它們拿掉（ledger 的 LEDGER-287.4）。這些規則不拿分攤和分法相比：分攤不是照存著的分法算出來的支出也匯得進去（ADR-0058）。分攤的人是前成員不算違反規則；匯出檔裡的共同帳本的支出，分攤可以記在不是那個群組成員的 ID 下（BACKUP-16.7），品項和 Left over 的設定裡的人也只要是這筆支出的分攤的人。
+IF an expense in the export file has By item as its saved split (ledger's LEDGER-287.4), and what is saved with it breaks the rules, or an expense whose saved split is not By item has items saved, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. The rules are: the expense does not also have another split saved (Equally, By percentage or By amount); at most 100 items are saved (ledger's LEDGER-303.1); each item's amount is an integer from 0 to 999,999,999,999, and they add up to no more than the expense's amount; when an item has a name saved, the name is not empty once trimmed, the spaces being the same ones the name field removes (ledger's LEDGER-300.1): tab, newlines (LF, CR, U+2028 and U+2029), vertical tab, form feed, U+FEFF and Unicode's space separators (Zs, such as the space, the no-break space U+00A0 and the full-width space U+3000); the people an item is saved as for are all people sharing this expense, each at most once in an item, and not every person sharing is among them, because no people are saved for an item for everyone; the Left over settings follow BACKUP-35.2's rules for By amount's Left over settings, what they do not use does not break this requirement either, as in BACKUP-35.2, and what that is recorded under must still be IDs (BACKUP-52.2): the mobile app ignores them, and removes them the next time it saves this expense's split (ledger's LEDGER-287.4). These rules do not compare the shares with the split: an expense whose shares were not calculated from its saved split can be imported too (ADR-0058). A person sharing who is a former member does not break the rules; for an expense of a shared ledger in the export file, the shares can be recorded under IDs that are not members of that group (BACKUP-16.7), and the people in the items and the Left over settings also need only be people sharing this expense.
 
-#### Scenario: 有前成員
+#### Scenario: with a former member
 
-- **WHEN** 匯出檔裡 Brisbane 有分給 Taylor、Casey 和 Blake、存成 By item、「Wine」30.01 給 Taylor 和 Blake 的 Lunch，是 Blake 被移出之前記的
-- **THEN** 不算違反規則，跳出的是「Replace All Data?」；按「Replace」之後本機資料和匯出時一樣
+- **WHEN** in the export file, Brisbane has Lunch, split between Taylor, Casey and Blake and saved as By item, "Wine" 30.01 for Taylor and Blake, recorded before Blake was removed
+- **THEN** this does not break the rules, and what shows is "Replace All Data?"; after "Replace" is tapped, the local data is the same as at the export
 
-#### Scenario: 品項的金額加起來超過支出的金額
+#### Scenario: item amounts adding up to more than the expense's amount
 
-- **WHEN** 匯出檔裡分給 Taylor 和 Casey、存成 By item、「Wine」70.01、「Steak」30 的 100.01 USD 的 Lunch，金額被改成 5000，付款被改成 5000，分攤被改成 2500 和 2500
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, for Lunch 100.01 USD, split between Taylor and Casey and saved as By item, "Wine" 70.01 and "Steak" 30, the amount was changed to 5000, the payment to 5000, and the shares to 2500 and 2500
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 品項給不分攤的人
+#### Scenario: an item for someone not sharing
 
-- **WHEN** 匯出檔裡 Taylor 付的、分給 Taylor、Casey 和 Blake、存成 By item、「Wine」30.01 只給 Casey 的 100.01 USD 的 Lunch，Casey 的分攤被拿掉，Taylor 的分攤被改成 7668
-- **THEN** 檔案裡「Wine」還存著給 Casey 時，跳出「Unable to Import Data」，本機資料不變；這一項跟著 Casey 的分攤一起不在檔案裡時，「Wine」沒有存著給誰，就是給每一位，檔案沒有違反規則，匯入之後 Lunch 的明細在「By item」下面是「Wine」、「Everyone」、「$30.01」、「Left over $70.00」和「Shared equally」
+- **WHEN** in the export file, for Lunch 100.01 USD, paid by Taylor, split between Taylor, Casey and Blake and saved as By item, "Wine" 30.01 for Casey only, Casey's share was removed and Taylor's share changed to 7668
+- **THEN** when "Wine" is still saved as for Casey in the file, "Unable to Import Data" shows, and the local data does not change; when this entry is gone from the file along with Casey's share, "Wine" has no one saved for it, which means it is for everyone, the file does not break the rules, and after the import Lunch's details screen has, under "By item", "Wine", "Everyone", "$30.01", "Left over $70.00" and "Shared equally"
 
-#### Scenario: Left over 由不分攤的人分
+#### Scenario: the Left over shared by someone not sharing
 
-- **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By item、沒有品項、Left over 只由 Casey 分的 100.01 USD 的 Lunch，Casey 的分攤被拿掉，Taylor 的分攤被改成 10001
-- **THEN** 檔案裡分 Left over 的人還存著 Casey 時，跳出「Unable to Import Data」，本機資料不變；這一項跟著 Casey 的分攤一起不在檔案裡時，檔案沒有違反規則，匯入之後 Lunch 的明細在「By item」下面是「Left over $100.01」和「Shared equally」
+- **WHEN** in the export file, for Lunch 100.01 USD, split between Taylor, Casey and Blake and saved as By item with no items and the Left over shared by Casey alone, Casey's share was removed and Taylor's share changed to 10001
+- **THEN** when the file still saves Casey among the people sharing the Left over, "Unable to Import Data" shows, and the local data does not change; when this entry is gone from the file along with Casey's share, the file does not break the rules, and after the import Lunch's details screen has "Left over $100.01" and "Shared equally" under "By item"
 
-#### Scenario: 分攤的人沒有 Left over 的百分比
+#### Scenario: a person sharing with no Left over percentage
 
-- **WHEN** 匯出檔裡分給 Taylor 和 Casey、存成 By item、「Wine」20 只給 Taylor、Left over 是 By percentage、Taylor 60、Casey 40 的 100.01 USD 的 Lunch，多了 Blake 的 0 的分攤
-- **THEN** 檔案裡 Blake 沒有 Left over 的百分比時，跳出「Unable to Import Data」，本機資料不變；他的百分比跟著分攤存成 0 時，檔案沒有違反規則，匯入之後 Lunch 的明細在「By item」下面是「Wine」、「Taylor (You)」、「$20.00」、「Left over $80.01」、「By percentage」、「Taylor (You)」、「60%」、「Casey」、「40%」、「Blake」和「0%」
+- **WHEN** in the export file, Lunch 100.01 USD, split between Taylor and Casey and saved as By item, "Wine" 20 for Taylor only, with the Left over By percentage, Taylor 60 and Casey 40, has an extra share of 0 for Blake
+- **THEN** when Blake has no Left over percentage in the file, "Unable to Import Data" shows, and the local data does not change; when Blake's percentage is saved as 0 along with the share, the file does not break the rules, and after the import Lunch's details screen has, under "By item", "Wine", "Taylor (You)", "$20.00", "Left over $80.01", "By percentage", "Taylor (You)", "60%", "Casey", "40%", "Blake" and "0%"
 
-#### Scenario: 品項存著給的人是每一位分攤的人
+#### Scenario: the people an item is saved as for are every person sharing
 
-- **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By item、一個 100.01 的品項給 Casey 和 Blake 的 100.01 USD 的 Lunch，Taylor 那一筆 0 的分攤被拿掉
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, for Lunch 100.01 USD, split between Taylor, Casey and Blake and saved as By item, with one item of 100.01 for Casey and Blake, Taylor's share of 0 was removed
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 100 個品項
+#### Scenario: 100 items
 
-- **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By item、「Wine」30.01 給 Taylor 和 Casey 的 100.01 USD 的 Lunch，多了 99 個名稱是「Bread」、金額是 0、給每一位的品項
-- **THEN** 不算違反規則；按「Replace」之後 Lunch 存著 100 個品項
+- **WHEN** in the export file, Lunch 100.01 USD, split between Taylor, Casey and Blake and saved as By item, "Wine" 30.01 for Taylor and Casey, has 99 extra items named "Bread", with the amount 0, for everyone
+- **THEN** this does not break the rules; after "Replace" is tapped, Lunch has 100 items saved
 
-#### Scenario: 只有空白的名稱
+#### Scenario: a name of only spaces
 
-- **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By item、「Wine」30.01 給 Taylor 和 Casey 的 100.01 USD 的 Lunch，「Wine」被改成三個空格、一個 tab 或一個全形空格
-- **THEN** 三種都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, for Lunch 100.01 USD, split between Taylor, Casey and Blake and saved as By item, "Wine" 30.01 for Taylor and Casey, "Wine" was changed to three spaces, a tab or a full-width space
+- **THEN** in all three cases, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: By amount 的支出存著品項
+#### Scenario: a By amount expense with items saved
 
-- **WHEN** 匯出檔裡分給 Taylor、Casey 和 Blake、存成 By item、「Wine」30.01 給 Taylor 和 Casey 的 100.01 USD 的 Lunch，存著的分法被改成 By amount
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, for Lunch 100.01 USD, split between Taylor, Casey and Blake and saved as By item, "Wine" 30.01 for Taylor and Casey, the saved split was changed to By amount
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 分攤不是照分法算出來的
+#### Scenario: shares not calculated from the split
 
-- **WHEN** 匯出檔裡分給 Taylor 和 Casey、存成 By item、「Wine」20 只給 Taylor、分攤是 6001 和 4000 的 100.01 USD 的 Lunch，分攤被改成 7001 和 3000
-- **THEN** 不算違反規則；按「Replace」之後分攤是 7001 和 3000，Lunch 的 Edit Expense 仍是「Split, By item」，品項是「Wine」、「20.00」和「For, Taylor (You)」，是「Left over $80.01, Shared equally」
+- **WHEN** in the export file, for Lunch 100.01 USD, split between Taylor and Casey and saved as By item, "Wine" 20 for Taylor only, with the shares 6001 and 4000, the shares were changed to 7001 and 3000
+- **THEN** this does not break the rules; after "Replace" is tapped the shares are 7001 and 3000, Lunch's Edit Expense still has "Split, By item", the item is "Wine", "20.00" and "For, Taylor (You)", and there is "Left over $80.01, Shared equally"
 
-### Requirement: BACKUP-48.3 共同帳本存著的紀錄有不合規定的 ID 或時間戳記的匯出檔不寫入
+### Requirement: BACKUP-48.3 An export file in which a record a shared ledger stores has an ID or stamp outside the rules is not written
 
-IF 匯出檔裡一個共同帳本存著的紀錄（sync，ADR-0025），有一筆的 ID，或它的單位的值裡的 ID，不合 sync 的 SYNC-451.1 的規定，一筆邀請紀錄的 ID 不是邀請的代號（SYNC-80.2），或一筆紀錄存著的時間戳記不合 SYNC-4.5 對時間戳記的規定，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。時間戳記的規定是：毫秒和計數器是 0 到 9,007,199,254,740,991 之間的整數，裝置 ID 合 SYNC-451.1；一筆紀錄存著的時間戳記是它每個單位的時間戳記、它的刪除紀錄的時間戳記，和它建立的時間戳記，最後這個記在紀錄旁邊。這支手機改一筆紀錄的單位時，事件帶著那個單位存著的時間戳記，當作它根據的版本（SYNC-4.5）；它做的快照帶著每一個這樣的時間戳記（SYNC-98.7）：不合規定的時間戳記讓那個事件寫不出來，快照也沒有手機能匯入。紀錄旁邊存著的收到的結果（sync 的 SYNC-351.1，這支手機改了那筆紀錄、還沒收到自己的事件時留著的），它的 ID、它的單位的值裡的 ID 和它存著的時間戳記（它建立的時間戳記記在結果裡）也一樣看：這支手機的事件不套用時，紀錄會退回成它。紀錄沒有對應的支出、分類或成員時也一樣看，唯讀副本存著的也一樣看。紀錄和收到的結果的 ID 欄，和它的內容寫的 ID，各自照 SYNC-451.1 看，邀請紀錄的兩個都照 SYNC-80.2 看；存成一段 bytes 的 ID 不合規定，每個 byte 都是 ASCII 可見字元時也一樣：SYNC-451.1 的 ID 在每支手機的本機資料裡都存成同一個 ID，這支手機卻照文字找紀錄，找不到存成 bytes 的那一筆。單位的值裡哪些是 ID，照 ID 欄旁邊存的紀錄種類看，也照內容寫的紀錄種類看，兩個都看。內容不是那種紀錄該有的樣子時——不是 JSON、少了 ID、單位或時間戳記、單位的值的形狀不對——這一條只看找得到的 ID 和時間戳記：找得到的都合規定就不算違反這一條；一個單位讀不出 ID 或時間戳記，不影響其他單位裡的。每支手機都不套用帶著這樣的 ID 或時間戳記的事件和快照（SYNC-4.5、SYNC-451.1、SYNC-98.7），所以帶著這樣的紀錄的匯出檔是被改過的，或是 SYNC-451.1 之前的版本存下了這樣的紀錄：那支手機自己的匯出檔也照這一條不寫入。寫入的話，這支手機存著別的手機都沒有、有的手機也存不對的 ID：它改那筆紀錄時，帶著這樣的 ID 的變更存不下（SYNC-21.1；事件只帶改了的單位，紀錄自己的 ID 每個變更都帶），它做不出這個共同帳本的快照，也就沒有新加入的手機能從它拿到快照（SYNC-98.7）。
+IF, among the records a shared ledger in the export file stores (sync, ADR-0025), the ID of one, or an ID in the values of its units, does not follow sync's SYNC-451.1, the ID of an invite record is not an invite code (SYNC-80.2), or a stamp a record stores does not follow SYNC-4.5's rules for stamps, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. The rules for stamps are: the milliseconds and the counter are integers between 0 and 9,007,199,254,740,991, and the device ID follows SYNC-451.1; the stamps a record stores are the stamp of each of its units, the stamp of its tombstone, and the stamp of its creation, the last of which is recorded beside the record. When this phone changes a unit of a record, the event carries the stamp stored for that unit as the version it is based on (SYNC-4.5); the snapshots it makes carry every such stamp (SYNC-98.7): a stamp outside the rules keeps that event from being written, and no phone can import the snapshot either. The received result stored beside a record (sync's SYNC-351.1, kept when this phone has changed that record and has not yet received its own event) is looked at the same way, for its ID, the IDs in the values of its units and the stamps it stores (its creation stamp is recorded in the result): when this phone's event is not applied, the record goes back to it. A record is looked at the same way when it has no matching expense, category or member, and so are those a read-only copy stores. The ID columns of a record and of a received result, and the IDs their contents write, are each looked at by SYNC-451.1, and for an invite record the two are both looked at by SYNC-80.2; an ID stored as bytes does not follow the rules, even when every byte is a visible ASCII character: an ID of SYNC-451.1 is stored as the same ID in every phone's local data, but this phone looks records up by text, and cannot find the one stored as bytes. Which parts of the units' values are IDs is decided by the record kind stored beside the ID column and also by the record kind the content writes, the two both being looked at. When the content is not what that kind of record should be—not JSON, missing an ID, a unit or a stamp, a unit's value of the wrong shape—this requirement looks only at the IDs and stamps that can be found: when those found all follow the rules, it does not break this requirement; a unit whose IDs or stamps cannot be read does not affect those in other units. No phone applies events or snapshots carrying such IDs or stamps (SYNC-4.5, SYNC-451.1, SYNC-98.7), so an export file carrying such records has been altered, or a version from before SYNC-451.1 stored such records: that phone's own export file is not written either, by this requirement. If it were written, this phone would store IDs that no other phone has and some phones cannot store correctly: when it changed that record, a change carrying such an ID could not be saved (SYNC-21.1; an event carries only the changed units, and every change carries the record's own ID), and it could not make a snapshot of this shared ledger, so no newly joined phone could get a snapshot from it (SYNC-98.7).
 
-#### Scenario: 紀錄的 ID
+#### Scenario: a record's ID
 
-- **WHEN** 匯出檔裡 Brisbane 是共同帳本，有別的手機新增的 Lunch；檔案裡另外多了一筆和 Lunch 的紀錄一樣、只是 ID 是 Lunch 的 ID 接 NUL 再接 `x` 的紀錄；或 ID 是 Lunch 的 ID 接一個空白再接 `x`
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; the file also has an extra record the same as Lunch's, except that its ID is Lunch's ID followed by NUL and then `x`; or its ID is Lunch's ID followed by a space and then `x`
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 單位的值裡的 ID
+#### Scenario: an ID in a unit's value
 
-- **WHEN** 那筆多出來的紀錄的 ID 是 `b0000000-0000-4000-8000-0000000000aa`，它的付款和分攤裡 Casey 的成員 ID 後面接 NUL 再接 `x`
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the extra record's ID is `b0000000-0000-4000-8000-0000000000aa`, and in its payments and shares Casey's member ID is followed by NUL and then `x`
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 收到的結果裡的 ID
+#### Scenario: an ID in a received result
 
-- **WHEN** 匯出檔裡 Lunch 的紀錄合乎規定，它旁邊存著收到的結果；那份結果裡，付款和分攤裡 Casey 的成員 ID 後面接 NUL 再接 `x`
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, Lunch's record follows the rules, and a received result is stored beside it; in that result, Casey's member ID in the payments and shares is followed by NUL and then `x`
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 只有 ID 欄不合規定
+#### Scenario: only the ID column outside the rules
 
-- **WHEN** 那筆多出來的紀錄的內容和 Lunch 的紀錄一樣，只是 ID 寫成 `b0000000-0000-4000-8000-0000000000aa`；它的 ID 欄是這個 ID 接 NUL 再接 `x`，或接一個空白，或接 DEL（U+007F）
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the extra record's content is the same as Lunch's record, except that its ID is written as `b0000000-0000-4000-8000-0000000000aa`; its ID column is this ID followed by NUL and then `x`, or followed by a space, or followed by DEL (U+007F)
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 存成 bytes 的 ID
+#### Scenario: an ID stored as bytes
 
-- **WHEN** 那筆多出來的紀錄的 ID 欄存的是 `b0000000-0000-4000-8000-0000000000aa` 這段文字的 bytes，內容寫的 ID 是同一段文字
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the extra record's ID column stores the bytes of the text `b0000000-0000-4000-8000-0000000000aa`, and the ID the content writes is the same text
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 兩種紀錄種類
+#### Scenario: two record kinds
 
-- **WHEN** 那筆多出來的紀錄的 ID 是 `b0000000-0000-4000-8000-0000000000aa`，ID 欄旁邊存的種類是分類，內容是一筆支出，它的付款和分攤裡 Casey 的成員 ID 後面接 NUL 再接 `x`；或反過來，ID 欄旁邊存的種類是支出，內容寫的種類是分類，其他和那筆支出一樣
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the extra record's ID is `b0000000-0000-4000-8000-0000000000aa`, the kind stored beside the ID column is category, and the content is an expense in whose payments and shares Casey's member ID is followed by NUL and then `x`; or the other way round, the kind stored beside the ID column is expense, the kind the content writes is category, and the rest is the same as that expense
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 唯讀副本
+#### Scenario: a read-only copy
 
-- **WHEN** 匯出檔裡 Brisbane 是唯讀副本，有別的手機新增的 Lunch；檔案裡多了一筆 ID 是 `b0000000-0000-4000-8000-0000000000aa` 的紀錄，它的付款和分攤裡 Casey 的成員 ID 後面接 NUL 再接 `x`
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, Brisbane is a read-only copy with Lunch, added by another phone; the file has an extra record with the ID `b0000000-0000-4000-8000-0000000000aa`, in whose payments and shares Casey's member ID is followed by NUL and then `x`
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 收到的結果寫的紀錄 ID
+#### Scenario: the record ID a received result writes
 
-- **WHEN** Lunch 旁邊存著的收到的結果的 ID 欄是 Lunch 的 ID，它的內容和 Lunch 的紀錄一樣，只是寫的紀錄 ID 是 Lunch 的 ID 接 NUL 再接 `x`
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the ID column of the received result stored beside Lunch is Lunch's ID, and its content is the same as Lunch's record, except that the record ID it writes is Lunch's ID followed by NUL and then `x`
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 單位的時間戳記
+#### Scenario: a unit's stamp
 
-- **WHEN** 匯出檔裡 Brisbane 是共同帳本，有別的手機新增的 Lunch；Lunch 的紀錄裡標題的時間戳記的裝置 ID 被改成 `phone a`；或毫秒被改成文字 `soon`；或計數器被改成 1.5
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; in Lunch's record, the device ID of the title's stamp was changed to `phone a`; or the milliseconds were changed to the text `soon`; or the counter was changed to 1.5
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 建立和刪除的時間戳記
+#### Scenario: creation and deletion stamps
 
-- **WHEN** 那個匯出檔裡，Lunch 的紀錄旁邊記著的建立的時間戳記的裝置 ID 被改成 `phone a`；或檔案裡多了一筆 ID 是 `b0000000-0000-4000-8000-0000000000aa`、被永久刪除的支出紀錄，它的刪除紀錄的時間戳記的裝置 ID 是 `phone a`
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in that export file, the device ID of the creation stamp recorded beside Lunch's record was changed to `phone a`; or the file has an extra permanently deleted expense record with the ID `b0000000-0000-4000-8000-0000000000aa`, whose tombstone's stamp has the device ID `phone a`
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 讀不出的建立的時間戳記
+#### Scenario: a creation stamp that cannot be read
 
-- **WHEN** 那個匯出檔裡，Lunch 的紀錄旁邊記著的建立的時間戳記被改成文字 `soon`；或只留下它的前 10 個字元
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變：建立的時間戳記記在紀錄旁邊，不是紀錄的內容，讀不出來的它就是不合規定的時間戳記
+- **WHEN** in that export file, the creation stamp recorded beside Lunch's record was changed to the text `soon`; or only its first 10 characters were kept
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change: the creation stamp is recorded beside the record, not in the record's content, and one that cannot be read is a stamp outside the rules
 
-#### Scenario: 收到的結果裡的時間戳記
+#### Scenario: a stamp in a received result
 
-- **WHEN** Lunch 旁邊存著的收到的結果和 Lunch 的紀錄一樣，只是標題的時間戳記的裝置 ID 是 `phone a`；或只是它建立的時間戳記的裝置 ID 是 `phone a`
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the received result stored beside Lunch is the same as Lunch's record, except that the device ID of the title's stamp is `phone a`; or except that the device ID of its creation stamp is `phone a`
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 邀請紀錄的 ID
+#### Scenario: an invite record's ID
 
-- **WHEN** 那個匯出檔裡多了一筆邀請紀錄，連結的值合 SYNC-80.2 的規定，它的 ID 欄和內容寫的 ID 都是 `!~`
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** that export file has an extra invite record whose link value follows SYNC-80.2, and its ID column and the ID its content writes are both `!~`
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 合乎規定的時間戳記和邀請
+#### Scenario: a stamp and an invite within the rules
 
-- **WHEN** 那個匯出檔裡，Lunch 的紀錄裡標題的時間戳記的裝置 ID 被改成 `!~`；或多的那筆被永久刪除的支出紀錄的刪除紀錄合乎規定；或多的那筆邀請紀錄的 ID 是 `3q2-7wEjRWeJq83vEjRWeA`
-- **THEN** 都不算違反規則，跳出的是「Replace All Data?」
+- **WHEN** in that export file, the device ID of the title's stamp in Lunch's record was changed to `!~`; or the tombstone of the extra permanently deleted expense record follows the rules; or the ID of the extra invite record is `3q2-7wEjRWeJq83vEjRWeA`
+- **THEN** none of these breaks the rules, and what shows is "Replace All Data?"
 
-#### Scenario: 形狀不對的紀錄
+#### Scenario: a record of the wrong shape
 
-- **WHEN** 那筆多出來的紀錄的 ID 是 `b0000000-0000-4000-8000-0000000000aa`，其他和 Lunch 的紀錄一樣，只是分類那個單位的值是文字 `bad`；或它的內容沒有 ID；或它的內容不是 JSON；或它另外有一個是空值的單位
-- **THEN** 都不算違反這一條，跳出的是「Replace All Data?」
+- **WHEN** the extra record's ID is `b0000000-0000-4000-8000-0000000000aa`, and the rest is the same as Lunch's record, except that the value of the category unit is the text `bad`; or its content has no ID; or its content is not JSON; or it has an extra unit whose value is null
+- **THEN** none of these breaks this requirement, and what shows is "Replace All Data?"
 
-#### Scenario: 讀不出 ID 的單位
+#### Scenario: a unit whose IDs cannot be read
 
-- **WHEN** 那筆多出來的紀錄另外有一個是空值的單位，它的付款和分攤裡 Casey 的成員 ID 後面接 NUL 再接 `x`
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the extra record also has a unit whose value is null, and in its payments and shares Casey's member ID is followed by NUL and then `x`
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 合乎規定的 ID
+#### Scenario: IDs within the rules
 
-- **WHEN** 那筆多出來的紀錄的 ID 是 `b0000000-0000-4000-8000-0000000000aa`，其他和 Lunch 的紀錄一樣；或 Lunch 旁邊存著的收到的結果和 Lunch 的紀錄一樣；或 Brisbane 是唯讀副本，多了那一筆一樣的紀錄
-- **THEN** 不算違反規則，跳出的是「Replace All Data?」
+- **WHEN** the extra record's ID is `b0000000-0000-4000-8000-0000000000aa`, and the rest is the same as Lunch's record; or the received result stored beside Lunch is the same as Lunch's record; or Brisbane is a read-only copy with that same extra record
+- **THEN** this does not break the rules, and what shows is "Replace All Data?"
 
-### Requirement: BACKUP-17.1 比 app 新的匯出檔不寫入，請使用者更新 app
+### Requirement: BACKUP-17.1 An export file newer than the app is not written, and the user is asked to update the app
 
-IF 使用者選的檔案是沒有損壞的 SQLite 資料庫檔，而它的版本比 app 新，THEN the mobile app SHALL 不寫入任何資料，本機資料和畫面都不變，並跳出標題「Unable to Import Data」、內容「This file was exported by a newer version of the app. Update the app, then try again. Your data was not changed.」的提示框，不再照 BACKUP-24.1 和 BACKUP-16.7 檢查它，因為新版的匯出檔本來就可能有 app 不認得的表和欄位；開發版也一樣。沒有損壞，是指 SQLite 自己檢查這個檔案的完整性時找不到問題；這項檢查不看 foreign key。
+IF the file the user picked is a SQLite database file that is not damaged, and its version is newer than the app, THEN the mobile app SHALL write no data, leave the local data and the screen unchanged, and show an alert with the title "Unable to Import Data" and the message "This file was exported by a newer version of the app. Update the app, then try again. Your data was not changed.", without checking it further by BACKUP-24.1 and BACKUP-16.7, because a newer export file may well have tables and columns the app does not know; the same holds on a development build. Not damaged means SQLite's own integrity check of the file finds no problem; this check does not look at foreign keys.
 
-#### Scenario: 違反 foreign key 的新版匯出檔
+#### Scenario: a newer export file that breaks a foreign key
 
-- **WHEN** 選了一個新版匯出檔，裡面有一位成員屬於一個不存在的群組
-- **THEN** 跳出這個提示框，不是「This file is damaged or was not exported by this app.」；本機資料不變
+- **WHEN** a newer export file is picked, in which a member belongs to a group that does not exist
+- **THEN** this alert shows, not "This file is damaged or was not exported by this app."; the local data does not change
 
-#### Scenario: 新版 app 的匯出檔
+#### Scenario: an export file from a newer app
 
-- **WHEN** 選了一個多跑了一個 migration、因此多了一張表的 app 所匯出的匯出檔
-- **THEN** 跳出這個提示框，不是「This file is damaged or was not exported by this app.」；沒有確認框，本機資料和選檔案之前一樣
+- **WHEN** an export file is picked that was exported by an app that ran one more migration and so has one more table
+- **THEN** this alert shows, not "This file is damaged or was not exported by this app."; there is no confirmation, and the local data is the same as before the file was picked
 
-#### Scenario: 損壞的新版匯出檔
+#### Scenario: a damaged newer export file
 
-- **WHEN** 選了一個只剩前半的新版匯出檔
-- **THEN** 跳出的是 BACKUP-15.1 的提示框，本機資料不變
+- **WHEN** a newer export file with only its first half left is picked
+- **THEN** what shows is BACKUP-15.1's alert, and the local data does not change
 
-#### Scenario: 開發版
+#### Scenario: development build
 
-- **WHEN** 在開發版選了同一個匯出檔
-- **THEN** 跳出這個提示框，本機資料不變
+- **WHEN** on a development build, the same export file is picked
+- **THEN** this alert shows, and the local data does not change
 
-### Requirement: BACKUP-18.1 比 app 舊的匯出檔升級之後匯入
+### Requirement: BACKUP-18.1 An export file older than the app is imported after an upgrade
 
-WHEN 使用者選了一個版本比 app 舊的匯出檔，the mobile app SHALL 先在它的複本上跑它還沒跑過的 migration（ADR-0006），再把升級後的內容當成匯出檔，照 BACKUP-11.3 到 BACKUP-16.7 和 BACKUP-24.1 處理；確認框和同一個版本的匯出檔一樣，不另外說明它是舊版的。有一個 migration 跑不完的檔案是不能用的檔案（BACKUP-15.1）。
+WHEN the user picks an export file whose version is older than the app, the mobile app SHALL first run, on a copy of it, the migrations it has not run yet (ADR-0006), then handle the upgraded contents as the export file, as BACKUP-11.3 to BACKUP-16.7 and BACKUP-24.1 say; the confirmation is the same as for an export file of the same version, and does not say in addition that the file is older. A file on which a migration cannot finish is a file that cannot be used (BACKUP-15.1).
 
-#### Scenario: 還沒有圖表類型的 app 所匯出的檔案
+#### Scenario: a file exported by an app with no chart type yet
 
-- **WHEN** 選了一個 app 在加上 Insights 圖表類型的那個 migration 之前所匯出的 Taylor 的資料
-- **THEN** 跳出「Replace All Data?」，內容寫的是「has 2 groups and 3 expenses」；按「Replace」之後，支出、分類、群組、成員、本機身分、名字和外觀選項都和匯出時一樣，圖表類型是 Auto，本機資料的 migration 紀錄和 app 的 migration 清單一樣
+- **WHEN** Taylor's data, exported by the app before the migration that adds Insights' chart type, is picked
+- **THEN** "Replace All Data?" shows, with the message saying "has 2 groups and 3 expenses"; after "Replace" is tapped, the expenses, categories, groups, members, local identity, name and appearance option are all the same as at the export, the chart type is Auto, and the local data's migration records are the same as the app's list of migrations
 
-#### Scenario: 支出還沒有最後修改時間的 app 所匯出的檔案
+#### Scenario: a file exported by an app whose expenses had no last modified time yet
 
-- **WHEN** 選了一個 app 在支出有最後修改時間（LEDGER-120.1）之前所匯出的匯出檔，裡面有依序新增的個人支出 A、B 和 C，按「Replace」
-- **THEN** 照常匯入，支出清單有這三筆；它們沒有最後修改時間，支出清單的排序換成 Recently Edited 時由上而下是 C、B、A
+- **WHEN** an export file the app exported before expenses had a last modified time (LEDGER-120.1) is picked, with the personal expenses A, B and C added in that order, and "Replace" is tapped
+- **THEN** it is imported as usual, and the expense list has these three; they have no last modified time, and when the expense list's sort order is changed to Recently Edited, they are C, B, A from top to bottom
 
-#### Scenario: 還沒有篩選的 app 所匯出的檔案
+#### Scenario: a file exported by an app with no filters yet
 
-- **WHEN** 手機上支出清單的 Paid by Me 開著、有存起來的篩選「Mine」，選了一個 app 在清單有篩選（LEDGER-140.1）之前所匯出的匯出檔，按「Replace」
-- **THEN** 照常匯入；匯入完成時支出清單沒有篩選，Filters 裡沒有 SAVED FILTERS
+- **WHEN** on the phone, the expense list's Paid by Me is on and there is the saved filter "Mine"; an export file the app exported before the list had filters (LEDGER-140.1) is picked, and "Replace" is tapped
+- **THEN** it is imported as usual; when the import finishes the expense list has no filter, and Filters has no SAVED FILTERS
 
-#### Scenario: 支出還沒有店家的 app 所匯出的檔案
+#### Scenario: a file exported by an app whose expenses had no store yet
 
-- **WHEN** 選了一個 app 在支出有店家（ledger 的 LEDGER-252.2）之前所匯出的 Taylor 的資料，按「Replace」
-- **THEN** 照常匯入；Coffee run 的明細沒有店家，它的 Edit Expense 的 Store 列是「Store, None」
+- **WHEN** Taylor's data, exported by the app before expenses had a store (ledger's LEDGER-252.2), is picked, and "Replace" is tapped
+- **THEN** it is imported as usual; Coffee run's details screen has no store, and the Store row of its Edit Expense is "Store, None"
 
-#### Scenario: 升級後違反規則
+#### Scenario: breaking the rules after the upgrade
 
-- **WHEN** 選了一個比 app 舊的匯出檔，裡面 Dinner 的分攤加起來不等於金額
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** an export file older than the app is picked, in which Dinner's shares do not add up to its amount
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: migration 跑不完
+#### Scenario: a migration cannot finish
 
-- **WHEN** 選了一個比 app 舊的匯出檔，它已經有一個叫 `chartType` 的欄位，所以加上圖表類型的那個 migration 跑不完
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** an export file older than the app is picked that already has a column named `chartType`, so the migration that adds the chart type cannot finish
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-### Requirement: BACKUP-30.1 匯出檔帶著還款，匯入之後還款和淨額不變
+### Requirement: BACKUP-30.1 The export file carries the repayments, and after an import the repayments and net balances are unchanged
 
-The mobile app SHALL 讓匯出檔帶著每個群組的每一筆還款（BACKUP-3.1），匯入時和其他資料一起取代（BACKUP-13.3）：匯入之後，每筆還款的群組、還的人、收的人、金額、幣別和日期，以及它在群組的畫面上同一天裡的位置（ledger 的 LEDGER-350.3），都和匯出時一樣，所以每個群組每個人的淨額也和匯出時一樣；原本在這支手機上、匯出檔裡沒有的還款都不在了。確認框的摘要不算還款：支出數只算支出（BACKUP-11.3）。
+The mobile app SHALL make the export file carry every repayment of every group (BACKUP-3.1), replaced along with the other data on an import (BACKUP-13.3): after the import, each repayment's group, payer, recipient, amount, currency and date, and its place within the same day on the group's screen (ledger's LEDGER-350.3), are all the same as at the export, so each person's net balance in each group is also the same as at the export; repayments that were on this phone and are not in the export file are all gone. The confirmation's summary does not count repayments: the expense count counts only expenses (BACKUP-11.3).
 
-#### Scenario: 新手機
+#### Scenario: a new phone
 
-- **WHEN** 手機上是 Taylor 的資料加上還款，點「Export Data」；在一支第一次打開 app 的手機上選這個匯出檔並按「Replace」
-- **THEN** 新手機的本機資料和匯出時完全一樣；Brisbane 的畫面上你的淨額是「You owe: $13.34」，清單有「You paid Casey」那一列；Balances 上 Taylor 是「Owes $13.34」和「Repaid $20.00 · Received $0.00」，Casey 是「Repaid $0.00 · Received $20.00」
+- **WHEN** the phone has Taylor's data with a repayment, and "Export Data" is tapped; on a phone opening the app for the first time, this export file is picked and "Replace" is tapped
+- **THEN** the new phone's local data is exactly the same as at the export; on Brisbane's screen, your net balance is "You owe: $13.34", and the list has the row "You paid Casey"; on Balances, Taylor has "Owes $13.34" and "Repaid $20.00 · Received $0.00", and Casey has "Repaid $0.00 · Received $20.00"
 
-#### Scenario: 摘要
+#### Scenario: the summary
 
-- **WHEN** 選了這個匯出檔
-- **THEN** 確認框的內容寫的是「has 2 groups and 3 expenses」：還款不算在支出數裡
+- **WHEN** this export file is picked
+- **THEN** the confirmation's message says "has 2 groups and 3 expenses": the repayment is not counted in the expense count
 
-#### Scenario: 手機上原本有別的還款
+#### Scenario: another repayment already on the phone
 
-- **WHEN** 匯出之後，Taylor 的手機又記下 Casey 還 Taylor 5.00 USD，再選自己剛才的匯出檔並按「Replace」
-- **THEN** Brisbane 的還款只有匯出時的那一筆，你的淨額回到「You owe: $13.34」
+- **WHEN** after the export, Taylor's phone also records a repayment of 5.00 USD from Casey to Taylor, then picks its own export file from just now and taps "Replace"
+- **THEN** Brisbane's only repayment is the one from the export, and your net balance goes back to "You owe: $13.34"
 
-#### Scenario: 匯出檔裡沒有還款
+#### Scenario: no repayments in the export file
 
-- **WHEN** 手機上是 Taylor 的資料加上還款，選了沒有還款的 Taylor 的資料的匯出檔並按「Replace」
-- **THEN** 本機資料沒有還款，Brisbane 的畫面上你的淨額是「You owe: $33.34」
+- **WHEN** the phone has Taylor's data with a repayment, and the export file of Taylor's data, which has no repayment, is picked and "Replace" is tapped
+- **THEN** the local data has no repayments, and on Brisbane's screen your net balance is "You owe: $33.34"
 
-### Requirement: BACKUP-31.1 還款違反規則的匯出檔不寫入
+### Requirement: BACKUP-31.1 An export file whose repayments break the rules is not written
 
-IF 匯出檔裡有一筆還款違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。還款的規則是：資料庫自己的限制都成立，也就是存還款的表的 CHECK、NOT NULL、UNIQUE、主鍵和 foreign key；還款所屬的空間是匯出檔裡的一個群組，不是個人空間；還的人和收的人是兩個不同的 ID；不是共同帳本的群組的還款，還的人和收的人都是那個群組的成員，前成員也算；金額是整數個最小單位，大於 0，不超過 999,999,999,999（LEDGER-4.1）；幣別是支援的幣別（LEDGER-1.1）；日期是有效的支出日期（LEDGER-9.1）。匯出檔裡的共同帳本的還款，還的人和收的人記在誰下面都不算違反規則，其他規則照舊，兩個 ID 仍要不同（ADR-0025、ADR-0058），也都要是 ID（BACKUP-45.2）。每一筆還款自己的 ID 照 BACKUP-46.2。封存的群組的還款照樣可以匯入。
+IF a repayment in the export file breaks the rules, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. The rules for repayments are: the database's own constraints all hold, that is, the CHECK, NOT NULL, UNIQUE, primary key and foreign key of the table that stores repayments; the space a repayment belongs to is a group in the export file, not the personal space; the payer and the recipient are two different IDs; for repayments of a group that is not a shared ledger, the payer and the recipient are both members of that group, former members included; the amount is a whole number of minor units, greater than 0 and no more than 999,999,999,999 (LEDGER-4.1); the currency is a supported currency (LEDGER-1.1); the date is a valid expense date (LEDGER-9.1). For repayments of the shared ledgers in an export file, whatever IDs the payer and the recipient are recorded under does not break the rules; the other rules hold as before, the two IDs must still differ (ADR-0025, ADR-0058), and they must also both be IDs (BACKUP-45.2). Each repayment's own ID follows BACKUP-46.2. Repayments of archived groups can be imported as usual.
 
-#### Scenario: 金額不是正數或太大
+#### Scenario: an amount that is not positive or too large
 
-- **WHEN** 匯出檔是 Taylor 的資料加上還款，還款的金額被改成 0；或改成 −2000；或改成 1000000000000；或改成不是整數的 12.5
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the export file is Taylor's data with a repayment, and the repayment's amount was changed to 0; or to −2000; or to 1000000000000; or to 12.5, which is not an integer
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 還的人和收的人相同
+#### Scenario: the same payer and recipient
 
-- **WHEN** 匯出檔裡還款的收的人被改成 Taylor 的成員 ID，和還的人一樣
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, the repayment's recipient was changed to Taylor's member ID, the same as the payer
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 不是那個群組的成員
+#### Scenario: not a member of that group
 
-- **WHEN** 匯出檔裡沒有共同帳本，還款的收的人被改成一個不是 Brisbane 成員的 ID；或改成個人 participant 的 ID；或被改的是還的人
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the export file has no shared ledgers, and the repayment's recipient was changed to an ID that is not a Brisbane member; or to the personal participant's ID; or it is the payer that was changed
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 別的群組的成員
+#### Scenario: a member of another group
 
-- **WHEN** 匯出檔裡沒有共同帳本，Brisbane 的還款的收的人被改成 Taylor 在 Tokyo 的成員 ID
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the export file has no shared ledgers, and the recipient of Brisbane's repayment was changed to Taylor's member ID in Tokyo
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 前成員
+#### Scenario: a former member
 
-- **WHEN** 匯出檔裡還款的收的人被改成已經被移出的 Blake 的成員 ID
-- **THEN** 不算違反規則，跳出的是「Replace All Data?」
+- **WHEN** in the export file, the repayment's recipient was changed to the member ID of Blake, who has been removed
+- **THEN** this does not break the rules, and what shows is "Replace All Data?"
 
-#### Scenario: 空間不是群組
+#### Scenario: a space that is not a group
 
-- **WHEN** 匯出檔裡還款所屬的空間被改成個人空間的 ID；或改成一個不是任何群組的 ID
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, the space the repayment belongs to was changed to the personal space's ID; or to an ID that is not any group
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 幣別不支援
+#### Scenario: an unsupported currency
 
-- **WHEN** 匯出檔裡還款的幣別被改成 `XYZ`
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, the repayment's currency was changed to `XYZ`
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 日期無效
+#### Scenario: an invalid date
 
-- **WHEN** 匯出檔裡還款的日期被改成 `2025-02-30`
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, the repayment's date was changed to `2025-02-30`
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** 手機上是 Taylor 的資料加上還款，封存 Brisbane 之後才匯出，再選這個匯出檔
-- **THEN** 不算違反規則，跳出的是「Replace All Data?」；按「Replace」之後這筆還款還在
+- **WHEN** the phone has Taylor's data with a repayment and exports only after archiving Brisbane, and then this export file is picked
+- **THEN** this does not break the rules, and what shows is "Replace All Data?"; after "Replace" is tapped, this repayment is still there
 
-#### Scenario: 共同帳本的還款記在這支手機沒有的成員下
+#### Scenario: a shared ledger's repayment recorded under a member this phone does not have
 
-- **WHEN** 匯出檔裡 Brisbane 是共同帳本，它的還款的收的人被改成一個不是 Brisbane 成員的 ID
-- **THEN** 不算違反規則，跳出的是「Replace All Data?」
+- **WHEN** in the export file, Brisbane is a shared ledger, and its repayment's recipient was changed to an ID that is not a Brisbane member
+- **THEN** this does not break the rules, and what shows is "Replace All Data?"
 
-#### Scenario: 共同帳本的還款仍要守其他規則
+#### Scenario: a shared ledger's repayment must still follow the other rules
 
-- **WHEN** 那個匯出檔裡，還款的收的人被改成和還的人一樣；或金額被改成 0
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in that export file, the repayment's recipient was changed to be the same as the payer; or the amount was changed to 0
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
 
-### Requirement: BACKUP-45.2 共同帳本的還款的還的人或收的人不合 ID 的規定的匯出檔不寫入
+### Requirement: BACKUP-45.2 An export file in which a shared ledger's repayment has a payer or recipient outside the rules for IDs is not written
 
-IF 匯出檔裡一筆共同帳本的還款，還的人或收的人不是 sync 的 SYNC-451.1 規定的 ID，也就是一個以上的 ASCII 可見字元（U+0021 到 U+007E）存成的文字（空的文字、一段 bytes 這種不是文字的值，和帶著空白、NUL 這類控制字元或 ASCII 以外的字元的文字都不是），THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。BACKUP-31.1 讓共同帳本的還款記在任何 ID 下，是因為套用事件之後它們可以記在這支手機上不是成員的 ID 下；但付款的人或收款的人不是這樣的 ID 的還款事件，每支手機都不套用（sync 的 SYNC-380.1、SYNC-451.1、ADR-0058、ADR-0061），所以帶著這樣的還款的匯出檔是被改過的，或是 SYNC-451.1 之前的版本存下了它：寫入之後，同步替它寫的事件每支手機都不套用（SYNC-427.2），它就從這支手機上消失（SYNC-426.1）。ID 很長的還款不擋：別支手機的事件可以帶來很長的 ID，這樣的手機匯出的檔案也要匯得回去（ADR-0025）；本機資料沒有它的紀錄、替它寫的事件又太大時照 sync 的 SYNC-439.1。不是共同帳本的群組的還款照 BACKUP-31.1，還的人和收的人本來就要是那個群組的成員。
+IF the payer or the recipient of a shared ledger's repayment in the export file is not an ID as sync's SYNC-451.1 defines it, that is, text stored as one or more visible ASCII characters (U+0021 to U+007E) (empty text, values that are not text such as a run of bytes, and text with spaces, control characters such as NUL, or characters outside ASCII are not), THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. BACKUP-31.1 lets a shared ledger's repayments be recorded under any ID because, after events are applied, they can be recorded under IDs that are not members on this phone; but no phone applies a repayment event whose payer or recipient is not such an ID (sync's SYNC-380.1, SYNC-451.1, ADR-0058, ADR-0061), so an export file carrying such a repayment has been altered, or a version from before SYNC-451.1 stored it: once it is written, no phone applies the events sync writes for it (SYNC-427.2), and it disappears from this phone (SYNC-426.1). A repayment with a very long ID is not stopped: another phone's events can bring very long IDs, and a file such a phone exports must import back too (ADR-0025); when the local data has no record of it and the event written for it is too large, sync's SYNC-439.1 applies. Repayments of a group that is not a shared ledger follow BACKUP-31.1: their payer and recipient must be members of that group anyway.
 
-#### Scenario: 空的 ID
+#### Scenario: an empty ID
 
-- **WHEN** 匯出檔裡 Brisbane 是共同帳本，它的還款的收的人被改成空的文字；或被改的是還的人
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, Brisbane is a shared ledger, and its repayment's recipient was changed to empty text; or it is the payer that was changed
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 不是文字
+#### Scenario: not text
 
-- **WHEN** 那個匯出檔裡，還款的收的人被改成不是文字的值（一段 bytes）
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in that export file, the repayment's recipient was changed to a value that is not text (a run of bytes)
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: ASCII 可見字元以外的字元
+#### Scenario: characters other than visible ASCII characters
 
-- **WHEN** 那個匯出檔裡，還款的收的人被改成 Casey 的成員 ID 接 NUL 再接 `x`，或接 DEL（U+007F）；或還的人被改成 Taylor 的成員 ID 接一個空白；或收的人被改成 `cäsey`；或收的人被改成 Casey 的成員 ID 這段文字的 bytes，每個 byte 都是 ASCII 可見字元
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in that export file, the repayment's recipient was changed to Casey's member ID followed by NUL and then `x`, or followed by DEL (U+007F); or the payer was changed to Taylor's member ID followed by a space; or the recipient was changed to `cäsey`; or the recipient was changed to the bytes of the text of Casey's member ID, each byte a visible ASCII character
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 很長的 ID
+#### Scenario: a very long ID
 
-- **WHEN** 那個匯出檔裡，還款的收的人被改成 70,000 個「a」；或被改成 `!~`
-- **THEN** 都不算違反規則，跳出的是「Replace All Data?」
+- **WHEN** in that export file, the repayment's recipient was changed to 70,000 "a" characters; or to `!~`
+- **THEN** neither breaks the rules, and what shows is "Replace All Data?"
 
-### Requirement: BACKUP-46.2 支出或還款自己的 ID 不合 ID 的規定的匯出檔不寫入
+### Requirement: BACKUP-46.2 An export file in which an expense's or a repayment's own ID is outside the rules for IDs is not written
 
-IF 匯出檔裡一筆支出或一筆還款自己的 ID 不是 sync 的 SYNC-451.1 規定的 ID，也就是一個以上的 ASCII 可見字元（U+0021 到 U+007E）存成的文字（空的文字、一段 bytes 這種不是文字的值，和帶著空白、NUL 這類控制字元或 ASCII 以外的字元的文字都不是），THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示：個人支出、不是共同帳本的群組的和共同帳本的都一樣，垃圾桶裡的也一樣，檔案其他地方都合規則、它的付款和分攤也都指著這個 ID 時也一樣。這個 app 給支出和還款的 ID 都是它自己產生的 UUID，別支手機的事件帶來的紀錄的 ID 也都是這樣的 ID（sync 的 SYNC-4.5、SYNC-451.1），所以帶著這樣的一筆的匯出檔是被改過的，或是 SYNC-451.1 之前的版本從別的手機的事件存下了它。寫入之後，手機 app 替它寫不出事件，事件裡紀錄的 ID 要是這樣的 ID（SYNC-4.5、SYNC-451.1）：共同帳本存著這樣的還款，或這樣的、有店家的支出時，同步在上傳之前替它寫事件的那一步（SYNC-427.2、SYNC-411.1）存不進去，那次同步到此結束，不上傳，之後每一次同步都一樣，這個共同帳本待上傳的事件就一直留在這支手機上。個人的和不是共同帳本的群組的也會卡住：群組變成共同帳本時它成為紀錄（SYNC-20.1、SYNC-420.1），這支手機的快照帶著它（SYNC-114.3），而紀錄的 ID 不合 SYNC-451.1 的快照不能匯入（SYNC-98.7），之後的修改也寫不出事件；把個人支出改成共同帳本的支出時，事件也要用這個 ID 寫（ledger 的 LEDGER-57.2）。很長的 ID 不擋，理由和 BACKUP-45.2 的一樣；替它寫的事件太大時照 sync 的 SYNC-439.1 和 SYNC-411.1。
+IF the own ID of an expense or a repayment in the export file is not an ID as sync's SYNC-451.1 defines it, that is, text stored as one or more visible ASCII characters (U+0021 to U+007E) (empty text, values that are not text such as a run of bytes, and text with spaces, control characters such as NUL, or characters outside ASCII are not), THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says: the same for personal expenses and for those of groups that are not shared ledgers and of shared ledgers, the same for those in the trash, and the same when the rest of the file follows the rules and its payments and shares all point at this ID. The IDs this app gives expenses and repayments are all UUIDs it generates itself, and the IDs of records that other phones' events bring are all IDs of this kind too (sync's SYNC-4.5, SYNC-451.1), so an export file carrying such an entry has been altered, or a version from before SYNC-451.1 stored it from another phone's events. Once it is written, the mobile app cannot write events for it, since the record ID in an event must be such an ID (SYNC-4.5, SYNC-451.1): when a shared ledger stores such a repayment, or such an expense that has a store, the step in which sync writes events for it before uploading (SYNC-427.2, SYNC-411.1) cannot save them, that sync ends there without uploading, every later sync does the same, and this shared ledger's events waiting to upload stay on this phone for good. Personal ones and those of groups that are not shared ledgers get stuck too: when the group becomes a shared ledger it becomes a record (SYNC-20.1, SYNC-420.1), this phone's snapshots carry it (SYNC-114.3), and a snapshot with a record ID outside SYNC-451.1 cannot be imported (SYNC-98.7), nor can later changes be written as events; when a personal expense is changed into a shared ledger's expense, the event must be written with this ID too (ledger's LEDGER-57.2). Very long IDs are not stopped, for the same reason as in BACKUP-45.2; when the event written for it is too large, sync's SYNC-439.1 and SYNC-411.1 apply.
 
-#### Scenario: 還款的 ID 是空的
+#### Scenario: a repayment's ID empty
 
-- **WHEN** 匯出檔是 Taylor 的資料加上還款，還款自己的 ID 被改成空的文字；或匯出檔裡 Brisbane 是共同帳本，它的還款自己的 ID 被改成空的文字
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the export file is Taylor's data with a repayment, and the repayment's own ID was changed to empty text; or in the export file, Brisbane is a shared ledger, and its repayment's own ID was changed to empty text
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 支出的 ID 是空的
+#### Scenario: an expense's ID empty
 
-- **WHEN** 匯出檔是 Taylor 的資料，個人支出 Coffee run 自己的 ID 被改成空的文字，它的付款和分攤也跟著指著空的 ID；或被改的是 Brisbane 的 Dinner；或匯出檔裡 Brisbane 是共同帳本，被改的是它的 Dinner
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the export file is Taylor's data, and the personal expense Coffee run's own ID was changed to empty text, with its payments and shares pointing at the empty ID along with it; or it is Brisbane's Dinner that was changed; or in the export file Brisbane is a shared ledger, and it is its Dinner that was changed
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 不是文字
+#### Scenario: not text
 
-- **WHEN** 那些匯出檔裡，還款自己的 ID 被改成不是文字的值（一段 bytes）；或被改的是 Coffee run 或共同帳本的 Dinner 自己的 ID，它的付款和分攤也跟著改
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in those export files, the repayment's own ID was changed to a value that is not text (a run of bytes); or it is the own ID of Coffee run or of the shared ledger's Dinner that was changed, with its payments and shares changed along with it
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 垃圾桶裡的
+#### Scenario: those in the trash
 
-- **WHEN** 匯出檔是 Taylor 的資料加上還款，那筆還款在垃圾桶裡，它自己的 ID 被改成空的文字；或被改的是垃圾桶裡的個人支出 Lunch，它的付款和分攤也跟著改
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the export file is Taylor's data with a repayment, the repayment is in the trash, and its own ID was changed to empty text; or it is the personal expense Lunch in the trash that was changed, with its payments and shares changed along with it
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: ASCII 可見字元以外的字元
+#### Scenario: characters other than visible ASCII characters
 
-- **WHEN** 那些匯出檔裡，Coffee run 自己的 ID 被改成 `coffee` 接 NUL 再接 `x`，它的付款和分攤也跟著改；或被改的是不是共同帳本的 Brisbane 的 Dinner，改成 `din ner`；或共同帳本的 Dinner，改成 `dînner`；或不是共同帳本的群組的還款，改成 `payback` 接 DEL（U+007F）；或共同帳本的還款，改成 `payback` 接 NUL 再接 `x`；或垃圾桶裡的還款，改成 `pay back`；或 Coffee run 自己的 ID 被改成 `coffee` 這段文字的 bytes，每個 byte 都是 ASCII 可見字元，它的付款和分攤也跟著改
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in those export files, Coffee run's own ID was changed to `coffee` followed by NUL and then `x`, with its payments and shares changed along with it; or it is the Dinner of Brisbane, not a shared ledger, that was changed, to `din ner`; or the shared ledger's Dinner, to `dînner`; or the repayment of a group that is not a shared ledger, to `payback` followed by DEL (U+007F); or the shared ledger's repayment, to `payback` followed by NUL and then `x`; or the repayment in the trash, to `pay back`; or Coffee run's own ID was changed to the bytes of the text `coffee`, each byte a visible ASCII character, with its payments and shares changed along with it
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 很長的 ID
+#### Scenario: a very long ID
 
-- **WHEN** 匯出檔裡 Brisbane 是共同帳本，它的還款自己的 ID 被改成 70,000 個「a」；或被改的是它的 Dinner 自己的 ID，它的付款和分攤也跟著改；或 Coffee run 自己的 ID 被改成 `!~`，它的付款和分攤也跟著改
-- **THEN** 都不算違反規則，跳出的是「Replace All Data?」
+- **WHEN** in the export file, Brisbane is a shared ledger, and its repayment's own ID was changed to 70,000 "a" characters; or it is its Dinner's own ID that was changed, with its payments and shares changed along with it; or Coffee run's own ID was changed to `!~`, with its payments and shares changed along with it
+- **THEN** none of these breaks the rules, and what shows is "Replace All Data?"
 
-### Requirement: BACKUP-49.2 一個分類的 ID 不合 ID 的規定的匯出檔不寫入
+### Requirement: BACKUP-49.2 An export file in which a category's ID is outside the rules for IDs is not written
 
-IF 匯出檔裡任何一個分類的 ID 不是 sync 的 SYNC-451.1 規定的 ID，也就是一個以上的 ASCII 可見字元（U+0021 到 U+007E）存成的文字（空的文字、一段 bytes 這種不是文字的值——每個 byte 都是 ASCII 可見字元時也一樣——和帶著空白、NUL 這類控制字元或 ASCII 以外的字元的文字都不是），THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示：分類看檔案裡的每一個，個人的、不是共同帳本的群組的、共同帳本的和唯讀副本的都算，Uncategorized 和封存的分類也算；沒有任何支出指著它時也一樣。這個 app 給分類的 ID 都是它自己產生的 UUID，共同帳本的分類來自 SYNC-451.1 看過的紀錄，所以帶著這樣的 ID 的匯出檔是被改過的，或是 SYNC-451.1 之前的版本存下了它。寫入之後，它的群組變成共同帳本時，分類成為紀錄，這個 ID 就是紀錄的 ID，也是支出的分類寫的 ID（sync 的 SYNC-20.1、SYNC-420.1）：這支手機替它寫的事件存不下，它做不出這個共同帳本的快照（SYNC-451.1、SYNC-98.7），也就沒有手機能從它加入這個共同帳本。分類看每一個，不只看群組自己的：沒有規則要一筆支出的分類在它自己的空間裡，一個群組的支出可以指著個人的分類，這個群組變成共同帳本時，那筆支出的紀錄寫的就是那個分類的 ID；這支手機做共同帳本的快照時，它的 Uncategorized 也是從本機存的分類讀的，不是從紀錄讀的。分類的 ID 不必是 UUID，和群組、成員的不同（BACKUP-50.1）：共同帳本的分類可以來自別的手機的事件，那些事件的紀錄 ID 只要合 SYNC-451.1，這樣的手機匯出的檔案也要匯得回去（ADR-0025）。
+IF the ID of any category in the export file is not an ID as sync's SYNC-451.1 defines it, that is, text stored as one or more visible ASCII characters (U+0021 to U+007E) (empty text, values that are not text such as a run of bytes—even when every byte is a visible ASCII character—and text with spaces, control characters such as NUL, or characters outside ASCII are not), THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says: every category in the file is looked at, personal ones and those of groups that are not shared ledgers, of shared ledgers and of read-only copies all counting, Uncategorized and archived categories too; the same when no expense points at it. The IDs this app gives categories are all UUIDs it generates itself, and a shared ledger's categories come from records SYNC-451.1 has checked, so an export file carrying such an ID has been altered, or a version from before SYNC-451.1 stored it. Once it is written, when its group becomes a shared ledger, the category becomes a record, and this ID is the record's ID and also the ID an expense's category writes (sync's SYNC-20.1, SYNC-420.1): the events this phone writes for it cannot be saved, and it cannot make a snapshot of this shared ledger (SYNC-451.1, SYNC-98.7), so no phone can join this shared ledger from it. Every category is looked at, not only the group's own: no rule requires an expense's category to be in its own space, so a group's expense can point at a personal category, and when this group becomes a shared ledger, that expense's record writes that category's ID; when this phone makes a shared ledger's snapshot, its Uncategorized is also read from the categories stored locally, not from records. A category's ID need not be a UUID, unlike those of groups and members (BACKUP-50.1): a shared ledger's categories can come from other phones' events, whose record IDs need only follow SYNC-451.1, and a file such a phone exports must import back too (ADR-0025).
 
-#### Scenario: 分類的 ID
+#### Scenario: a category's ID
 
-- **WHEN** 匯出檔是 Taylor 的資料，Brisbane 多了一個分類 Fuel，它的 ID 是 `cat-fuel` 接 NUL 再接 `x`；或多的是封存的分類 Fuel；或封存的 Tokyo 的 Uncategorized 的 ID 被改成 `cat-nöne`
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the export file is Taylor's data, and Brisbane has an extra category Fuel whose ID is `cat-fuel` followed by NUL and then `x`; or the extra one is the archived category Fuel; or the ID of the archived Tokyo's Uncategorized was changed to `cat-nöne`
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 存成 bytes 的分類 ID
+#### Scenario: a category ID stored as bytes
 
-- **WHEN** 那個匯出檔裡，Brisbane 多了一個分類 Fuel，它的 ID 是 `cat-fuel` 這段文字的 bytes，每個 byte 都是 ASCII 可見字元
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in that export file, Brisbane has an extra category Fuel whose ID is the bytes of the text `cat-fuel`, each byte a visible ASCII character
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 別的空間的分類
+#### Scenario: a category of another space
 
-- **WHEN** 那個匯出檔裡多了一個個人的分類 Fuel，它的 ID 是 `cat-fuel` 接 NUL 再接 `x`，Brisbane 的 Dinner 的分類是它；或 Brisbane 是共同帳本，它多了一個分類 Fuel，ID 是 `cat-fuel` 接 NUL 再接 `x`；或 Brisbane 是唯讀副本，多了同樣的分類
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** that export file has an extra personal category Fuel whose ID is `cat-fuel` followed by NUL and then `x`, and Brisbane's Dinner has it as its category; or Brisbane is a shared ledger with an extra category Fuel, whose ID is `cat-fuel` followed by NUL and then `x`; or Brisbane is a read-only copy with the same extra category
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 合乎規定的 ID
+#### Scenario: IDs within the rules
 
-- **WHEN** 同樣的修改，只是 ID 是 `!~` 或一個 UUID；或 Brisbane 是共同帳本或唯讀副本，它多的分類 Fuel 的 ID 是 `!~`
-- **THEN** 都不算違反規則，跳出的是「Replace All Data?」
+- **WHEN** the same changes, except that the ID is `!~` or a UUID; or Brisbane is a shared ledger or a read-only copy, and the ID of its extra category Fuel is `!~`
+- **THEN** none of these breaks the rules, and what shows is "Replace All Data?"
 
-### Requirement: BACKUP-50.1 群組或成員的 ID 不是 UUID 的匯出檔不寫入
+### Requirement: BACKUP-50.1 An export file in which a group's or a member's ID is not a UUID is not written
 
-IF 匯出檔裡一個群組自己的 ID，或一位成員的 ID，不是一個小寫的第 4 版 UUID 存成的文字，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。每一個群組都算：不是共同帳本的、共同帳本的和唯讀副本的都一樣，封存的也一樣；成員是每個群組的每一位，你和前成員都算；沒有任何支出或還款指著他時也一樣。小寫的第 4 版 UUID 是像 `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` 這樣的 36 個字元：以連字號隔成 8、4、4、4 和 12 個小寫的十六進位字元，第三段的第一個字元是 `4`，第四段的第一個字元是 `8`、`9`、`a` 或 `b`。大寫的、別的版本或變體的、沒有連字號的、前後多了字元的都不是，sync 的 SYNC-451.1 允許的其他 ID（像 `!~`）也不是；一段 bytes 不是文字，那些 bytes 是一個這樣的 UUID 的文字時也一樣。這個 app 給群組和成員的 ID 都是它自己產生的這種 UUID（groups 的 GROUPS-9.1、GROUPS-32.1，sharing 的 SHARING-196.2），別支手機的事件和快照帶來的成員，也是別支手機上的這個 app 產生的；API 只收這樣的群組 ID（sync 的 SYNC-48.1），申請加入的手機只收每位成員的 ID 都是這樣的名片（sharing 的 SHARING-95.2），核准的手機不理成員 ID 不是這樣的申請（SHARING-191.3），每支手機都不套用群組或成員的 ID 不是這樣的事件和快照（sync 的 SYNC-467.1）。所以帶著這樣的 ID 的匯出檔是被改過的，或是 SYNC-467.1 之前的版本的共同帳本套用了不是這個 app 寫的事件或快照：那些事件和快照只要合 SYNC-451.1 就能帶任何成員 ID，這樣的手機自己的匯出檔也照這一條不寫入。寫入的話，這樣的群組變成共同帳本時 API 不收它的群組 ID；有這樣的成員的共同帳本，這支手機建立的邀請沒有手機能用。共同帳本存著的紀錄裡的 ID 照 BACKUP-48.3 和 BACKUP-55.1 看，不照這一條。
+IF a group's own ID or a member's ID in the export file is not text stored as a lowercase version 4 UUID, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. Every group counts: the same for those that are not shared ledgers, shared ledgers and read-only copies, archived ones too; the members are every member of every group, you and former members included; the same when no expense or repayment points at them. A lowercase version 4 UUID is 36 characters like `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`: 8, 4, 4, 4 and 12 lowercase hexadecimal characters separated by hyphens, with `4` as the first character of the third part, and `8`, `9`, `a` or `b` as the first character of the fourth part. Uppercase ones, those of another version or variant, those with no hyphens and those with extra characters before or after are not, nor are the other IDs sync's SYNC-451.1 allows (such as `!~`); a run of bytes is not text, even when those bytes are the text of such a UUID. The IDs this app gives groups and members are all such UUIDs it generates itself (groups' GROUPS-9.1, GROUPS-32.1, sharing's SHARING-196.2), and the members that other phones' events and snapshots bring were also generated by this app on other phones; the API accepts only such group IDs (sync's SYNC-48.1), a phone asking to join accepts only a card in which every member's ID is such a UUID (sharing's SHARING-95.2), an approving phone ignores a request whose member ID is not one (SHARING-191.3), and no phone applies events or snapshots whose group or member IDs are not (sync's SYNC-467.1). So an export file carrying such an ID has been altered, or a shared ledger of a version from before SYNC-467.1 applied events or snapshots this app did not write: those events and snapshots could carry any member ID that followed SYNC-451.1, and such a phone's own export file is not written either, by this requirement. If it were written, the API would not accept such a group's ID when the group became a shared ledger; in a shared ledger with such a member, no phone could use the invites this phone creates. IDs in the records shared ledgers store are looked at by BACKUP-48.3 and BACKUP-55.1, not by this requirement.
 
-#### Scenario: 成員的 ID
+#### Scenario: a member's ID
 
-- **WHEN** 匯出檔是 Taylor 的資料，Brisbane 多了一位成員 Dana，她的 ID 是 `dana` 接 NUL 再接 `x`；或是空的文字；或是 `dana`；或是 `!~`；或是大寫的 `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8`；或是第 1 版的 `9b2f6c1e-8d47-1f3a-b1c5-2e7d90a4f6b8`；或是變體不對的 `9b2f6c1e-8d47-4f3a-c1c5-2e7d90a4f6b8`；或是沒有連字號的 `9b2f6c1e8d474f3ab1c52e7d90a4f6b8`；或是 `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` 後面接一個換行；或是前面多一個 `x` 的 `x9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`；或多的是前成員 Dana，ID 是 `da na`，或是 `!~`
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the export file is Taylor's data, and Brisbane has an extra member Dana, whose ID is `dana` followed by NUL and then `x`; or empty text; or `dana`; or `!~`; or the uppercase `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8`; or the version 1 `9b2f6c1e-8d47-1f3a-b1c5-2e7d90a4f6b8`; or `9b2f6c1e-8d47-4f3a-c1c5-2e7d90a4f6b8`, with the wrong variant; or `9b2f6c1e8d474f3ab1c52e7d90a4f6b8`, with no hyphens; or `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` followed by a newline; or `x9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`, with an extra `x` in front; or the extra one is the former member Dana, with the ID `da na`, or `!~`
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 存成 bytes 的 UUID
+#### Scenario: a UUID stored as bytes
 
-- **WHEN** 那個匯出檔裡，Dana 的 ID 是 `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` 這段文字的 bytes；或封存的 Tokyo 的 ID 是這段文字的 bytes，它的成員和分類也跟著改
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in that export file, Dana's ID is the bytes of the text `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`; or the archived Tokyo's ID is the bytes of this text, with its members and categories changed along with it
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 群組的 ID
+#### Scenario: a group's ID
 
-- **WHEN** 那個匯出檔裡，封存的 Tokyo 的 ID 被改成 `tokyo` 接 DEL（U+007F），或 `!~`，它的成員和分類也跟著改
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in that export file, the archived Tokyo's ID was changed to `tokyo` followed by DEL (U+007F), or to `!~`, with its members and categories changed along with it
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 共同帳本和唯讀副本
+#### Scenario: shared ledgers and read-only copies
 
-- **WHEN** 匯出檔裡 Brisbane 是共同帳本，它多了一位成員 Dana，ID 是 `!~`，Dana 沒有成員紀錄；或 Brisbane 是唯讀副本，多了同樣的 Dana；或共同帳本 Brisbane 的 ID 被改成 `!~`，每一個指著它的群組 ID 都跟著改
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, Brisbane is a shared ledger with an extra member Dana, whose ID is `!~`, and Dana has no member record; or Brisbane is a read-only copy with the same extra Dana; or the shared ledger Brisbane's ID was changed to `!~`, with every group ID pointing at it changed along with it
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 合乎規定的 ID
+#### Scenario: IDs within the rules
 
-- **WHEN** 匯出檔是 Taylor 的資料，Dana 或前成員 Dana 的 ID 是 `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`；或封存的 Tokyo 的 ID 被改成這個 UUID，它的成員和分類也跟著改；或 Brisbane 是共同帳本，多了 ID 是這個 UUID 的 Dana
-- **THEN** 都不算違反規則，跳出的是「Replace All Data?」
+- **WHEN** the export file is Taylor's data, and the ID of Dana or of the former member Dana is `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`; or the archived Tokyo's ID was changed to this UUID, with its members and categories changed along with it; or Brisbane is a shared ledger with an extra Dana whose ID is this UUID
+- **THEN** none of these breaks the rules, and what shows is "Replace All Data?"
 
-### Requirement: BACKUP-51.1 本機身分的使用者 ID 不是 UUID 的匯出檔不寫入
+### Requirement: BACKUP-51.1 An export file in which the local identity's user ID is not a UUID is not written
 
-IF 匯出檔裡本機身分的使用者 ID 不是一個小寫的第 4 版 UUID 存成的文字（BACKUP-50.1 說的那種），THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。這個 app 建立本機身分時給的使用者 ID 就是這樣的 UUID（shell 的 SHELL-2.1），換機和匯入只把它原樣帶過去，所以帶著別的使用者 ID 的匯出檔是被改過的。寫入之後，這個 ID 會進到這支手機送出的東西裡：它同意第一個申請時，和完成換機時，寫進它在名冊裡的紀錄（sharing 的 SHARING-196.2、SHARING-353.1），名冊紀錄代表的使用者 ID 不是這樣的 UUID 時，每支手機都不套用那個事件（sync 的 SYNC-467.1），同意和換機就做不成；它申請加入共同帳本時，申請帶著這個 ID（SHARING-135.2），核准的手機不理使用者 ID 不是這樣的 UUID 的申請（SHARING-191.3）。個人空間和個人 participant 的 ID 不照這一條看：它們不會進到事件和申請裡。
+IF the local identity's user ID in the export file is not text stored as a lowercase version 4 UUID (of the kind BACKUP-50.1 describes), THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. The user ID this app gives when it creates the local identity is such a UUID (shell's SHELL-2.1), and moving to a new phone and importing only carry it over as it is, so an export file carrying any other user ID has been altered. Once it is written, this ID goes into what this phone sends: when the phone approves the first request, and when it finishes moving to a new phone, the ID is written into its record in the roster (sharing's SHARING-196.2, SHARING-353.1), and when the user ID a roster record represents is not such a UUID, no phone applies that event (sync's SYNC-467.1), so the approval and the move cannot be done; when it asks to join a shared ledger, the request carries this ID (SHARING-135.2), and an approving phone ignores a request whose user ID is not such a UUID (SHARING-191.3). The IDs of the personal space and the personal participant are not looked at by this requirement: they never go into events or requests.
 
-#### Scenario: 使用者 ID
+#### Scenario: user ID
 
-- **WHEN** 匯出檔是 Taylor 的資料，本機身分的使用者 ID 被改成 `!~`；或 `user-taylor`；或空的文字；或大寫的 `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8`；或前面多一個 `x` 的 `x9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`；或 Taylor 原本的使用者 ID 這段文字的 bytes。每一個記著原本的使用者 ID 的地方都跟著改：每個群組裡代表 Taylor 的成員，和 Taylor 建立的分類
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the export file is Taylor's data, and the local identity's user ID was changed to `!~`; or `user-taylor`; or empty text; or the uppercase `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8`; or `x9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`, with an extra `x` in front; or the bytes of the text of Taylor's original user ID. Every place that records the original user ID is changed along with it: the member representing Taylor in each group, and the categories Taylor created
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 合乎規定的使用者 ID
+#### Scenario: a user ID within the rules
 
-- **WHEN** 同樣的修改，只是使用者 ID 是 `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`
-- **THEN** 不算違反規則，跳出的是「Replace All Data?」
+- **WHEN** the same changes, except that the user ID is `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`
+- **THEN** this does not break the rules, and what shows is "Replace All Data?"
 
-### Requirement: BACKUP-52.2 群組的支出和共同帳本的事件從本機資料拿的 ID 不合 ID 的規定的匯出檔不寫入
+### Requirement: BACKUP-52.2 An export file in which an ID that group expenses and shared ledgers' events take from the local data is outside the rules for IDs is not written
 
-IF 匯出檔裡下面這些 ID 有一個不是 sync 的 SYNC-451.1 規定的 ID，也就是一個以上的 ASCII 可見字元（U+0021 到 U+007E）存成的文字（空的文字、一段 bytes 這種不是文字的值——每個 byte 都是 ASCII 可見字元時也一樣——和帶著空白、NUL 這類控制字元或 ASCII 以外的字元的文字都不是），THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。這些 ID 是：每個群組的每一筆支出存著的分法（ledger 的 LEDGER-287.4）記在下面的每一個 ID，也就是存分法的每一行裡的人：By percentage 的百分比、By amount 的金額、分 Left over 的人和他們的百分比，和 By item 的品項給的人；不是共同帳本的、共同帳本的和唯讀副本的群組都算，封存的群組的和垃圾桶裡的支出也算，用不到的行也算：Left over 的分法用不到的（BACKUP-35.2），和存著的分法用不到、之前的分法留下的；共同帳本和唯讀副本的每一筆支出，垃圾桶裡的也算，它的付款和分攤記在下面的 ID；這支手機記著的自己的金額修改（sync 的 SYNC-129.1、SYNC-424.1），也就是它對一筆支出或一筆還款最後寫的那一組金額裡的 ID：付款和分攤的 participant、分法裡的人（分攤的人、每一行的人和分剩下的那一部分的人），還款的付款的人和收款的人；以及這支手機在每個共同帳本和唯讀副本裡用的裝置 ID（sync 的 SYNC-4.5 對裝置 ID 的規定和 SYNC-451.1 的一樣）。自己的金額修改讀不出的地方——不是 JSON，或少了一部分——不影響其他地方，和 BACKUP-48.3 一樣只看找得到的 ID。這些 ID 不必是 UUID：共同帳本的支出可以記在別支手機的事件帶來的任何合 SYNC-451.1 的 ID 下（BACKUP-16.7、ADR-0021），這樣的手機匯出的檔案也要匯得回去（ADR-0025）。它們都會進到這支手機寫的事件裡：每個事件的時間戳記帶著它在那個共同帳本裡用的裝置 ID（SYNC-4.5）；還沒送出的分法寫成事件時，帶著存著的分法裡的人和分攤的人（SYNC-437.1）；Use Mine 寫的事件帶著的就是自己的金額修改（SYNC-132.1、SYNC-425.1）。帶著這樣的 ID 的事件，手機 app 寫不出來（SYNC-451.1）：寫在同步裡的，那次同步到此結束，不上傳，之後每一次同步都一樣，和 BACKUP-46.2 說的一樣；使用者的變更存不下。不是共同帳本的群組的分法也照這一條看：它變成共同帳本時存著的分法照樣留著，之後就是共同帳本的分法，這支手機的匯出檔也就照這一條匯不回去。所以帶著這樣的 ID 的匯出檔是被改過的，或是 SYNC-451.1 之前的版本存下了它。不是共同帳本的群組的支出和個人支出照 BACKUP-16.7，付款和分攤本來就要記在那個群組的成員（BACKUP-50.1）或個人 participant 下；個人支出的分法不照這一條看：個人支出不同步；共同帳本的還款的還的人和收的人照 BACKUP-45.2。
+IF any one of the IDs below in the export file is not an ID as sync's SYNC-451.1 defines it, that is, text stored as one or more visible ASCII characters (U+0021 to U+007E) (empty text, values that are not text such as a run of bytes—even when every byte is a visible ASCII character—and text with spaces, control characters such as NUL, or characters outside ASCII are not), THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. These IDs are: every ID that the saved split of every expense of every group (ledger's LEDGER-287.4) is recorded under, that is, the people in every row storing the split: By percentage's percentages, By amount's amounts, the people sharing the Left over and their percentages, and the people By item's items are for; groups that are not shared ledgers, shared ledgers and read-only copies all count, the expenses of archived groups and those in the trash too, and rows not used too: those the Left over split does not use (BACKUP-35.2), and those the saved split does not use, left by an earlier split; the IDs that the payments and shares of every expense of shared ledgers and read-only copies, those in the trash included, are recorded under; the own money changes this phone records (sync's SYNC-129.1, SYNC-424.1), that is, the IDs in the money unit it last wrote for an expense or a repayment: the participants of the payments and shares, the people in the split (the people sharing, the people of each row and the people sharing what is left), and the payer and recipient of a repayment; and the device ID this phone uses in each shared ledger and read-only copy (sync's SYNC-4.5 has the same rules for device IDs as SYNC-451.1). A part of an own money change that cannot be read—not JSON, or missing a part—does not affect the other parts, and, as in BACKUP-48.3, only the IDs that can be found are looked at. These IDs need not be UUIDs: a shared ledger's expenses can be recorded under any ID that follows SYNC-451.1 and that other phones' events bring (BACKUP-16.7, ADR-0021), and a file such a phone exports must import back too (ADR-0025). They all go into the events this phone writes: each event's stamp carries the device ID the phone uses in that shared ledger (SYNC-4.5); when a split not yet sent is written as an event, the event carries the people in the saved split and the people sharing (SYNC-437.1); what the event Use Mine writes carries is the own money change (SYNC-132.1, SYNC-425.1). The mobile app cannot write an event carrying such an ID (SYNC-451.1): for one written during a sync, that sync ends there without uploading, and every later sync does the same, as BACKUP-46.2 says; the user's changes cannot be saved. The splits of groups that are not shared ledgers are looked at by this requirement too: when such a group becomes a shared ledger, its saved splits stay as they are and from then on are a shared ledger's splits, so this phone's export file could then not be imported back, by this requirement. So an export file carrying such an ID has been altered, or a version from before SYNC-451.1 stored it. Expenses of groups that are not shared ledgers and personal expenses follow BACKUP-16.7: their payments and shares must be recorded under that group's members (BACKUP-50.1) or the personal participant anyway; personal expenses' splits are not looked at by this requirement: personal expenses do not sync; the payer and recipient of a shared ledger's repayment follow BACKUP-45.2.
 
-#### Scenario: 付款和分攤
+#### Scenario: payments and shares
 
-- **WHEN** 匯出檔是 Taylor 的手機的資料，Brisbane 是共同帳本，有變成共同帳本之前記的 Dinner：Casey 付款、Taylor、Casey 和 Blake 分攤；Dinner 的付款和分攤裡 Casey 的 ID 都被改成 Casey 的成員 ID 接 NUL 再接 `x`；或只有付款的人被改成空的文字；或只有 Casey 的分攤被改成 `cäsey`
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the export file is the data of Taylor's phone, Brisbane is a shared ledger, and it has Dinner, recorded before it became a shared ledger: paid by Casey, split between Taylor, Casey and Blake; Casey's ID in Dinner's payments and shares was all changed to Casey's member ID followed by NUL and then `x`; or only the payer was changed to empty text; or only Casey's share was changed to `cäsey`
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 垃圾桶裡的和唯讀副本的
+#### Scenario: in the trash, and in a read-only copy
 
-- **WHEN** 同樣的修改，只是 Dinner 在垃圾桶裡；或 Brisbane 是唯讀副本
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the same changes, except that Dinner is in the trash; or Brisbane is a read-only copy
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 存著的分法裡的人
+#### Scenario: the people in a saved split
 
-- **WHEN** 那個匯出檔裡，Dinner 存著的分法被改成 By percentage，Taylor 34、Casey 33、Blake 33，付款、分攤和百分比裡 Casey 的 ID 都被改成 `casey` 接一個空白；或 Dinner 存著的分法被改成 By amount，Left over 是 In proportion，另外存著一個分 Left over 的人，ID 是 `da na`，不是 Dinner 的分攤的人
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in that export file, Dinner's saved split was changed to By percentage, Taylor 34, Casey 33 and Blake 33, and Casey's ID in the payments, shares and percentages was all changed to `casey` followed by a space; or Dinner's saved split was changed to By amount, with the Left over In proportion, and with one more person sharing the Left over saved, whose ID is `da na`, not a person sharing Dinner
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 自己的金額修改
+#### Scenario: own money changes
 
-- **WHEN** 那個匯出檔裡還有 Taylor 在 New Repayment 記下、還給 Casey 20.00 USD 的還款；這支手機記著的自己對這筆還款的金額修改裡，收款的人被改成 Casey 的成員 ID 接 NUL 再接 `x`；或另外記著一個自己對 Dinner 的金額修改，內容是 Dinner 的紀錄的金額那一組，只是 Casey 的 ID 接 NUL 再接 `x`；或內容是 Dinner 的紀錄的金額那一組，付款和分攤都合乎規定，另外帶著一個 Equally 的分法，分攤的人是 `da na`
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** that export file also has a repayment of 20.00 USD from Taylor to Casey, recorded on New Repayment; in the own money change this phone records for this repayment, the recipient was changed to Casey's member ID followed by NUL and then `x`; or an own money change for Dinner is also recorded, whose content is the money unit of Dinner's record, except that Casey's ID is followed by NUL and then `x`; or whose content is the money unit of Dinner's record, with the payments and shares within the rules, also carrying an Equally split whose person sharing is `da na`
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 裝置 ID
+#### Scenario: device ID
 
-- **WHEN** 那個匯出檔裡，這支手機在 Brisbane 裡用的裝置 ID 被改成 `phone a`；或空的文字
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in that export file, the device ID this phone uses in Brisbane was changed to `phone a`; or to empty text
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 不是共同帳本的群組的分法
+#### Scenario: the split of a group that is not a shared ledger
 
-- **WHEN** 匯出檔是 Taylor 的資料，Brisbane 不是共同帳本；Dinner 存著的分法被改成 By amount，Left over 是 In proportion，另外存著一個分 Left over 的人，ID 是 `da na`，不是 Dinner 的分攤的人；或 Dinner 存著的分法是 Equally，另外存著一個之前的 By percentage 留下的、記在 `da na` 下的百分比
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變；同樣的修改，只是 ID 是 `!~` 時，跳出的是「Replace All Data?」
+- **WHEN** the export file is Taylor's data, and Brisbane is not a shared ledger; Dinner's saved split was changed to By amount, with the Left over In proportion, and with one more person sharing the Left over saved, whose ID is `da na`, not a person sharing Dinner; or Dinner's saved split is Equally, and a percentage left by an earlier By percentage, recorded under `da na`, is also saved
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change; with the same changes, except that the ID is `!~`, what shows is "Replace All Data?"
 
-#### Scenario: 合乎規定的 ID
+#### Scenario: IDs within the rules
 
-- **WHEN** 那個匯出檔裡，Dinner 的付款和分攤裡 Casey 的 ID 都被改成 `!~`，Brisbane 沒有這個 ID 的成員；或自己對 Dinner 的金額修改的內容不是 JSON；或這支手機在 Brisbane 裡用的裝置 ID 是 `phone-a`
-- **THEN** 都不算違反規則，跳出的是「Replace All Data?」
+- **WHEN** in that export file, Casey's ID in Dinner's payments and shares was all changed to `!~`, and Brisbane has no member with this ID; or the content of the own money change for Dinner is not JSON; or the device ID this phone uses in Brisbane is `phone-a`
+- **THEN** none of these breaks the rules, and what shows is "Replace All Data?"
 
-### Requirement: BACKUP-53.2 欄位存著不是它宣告的型別的值的匯出檔不寫入
+### Requirement: BACKUP-53.2 An export file in which a column stores a value not of its declared type is not written
 
-IF 匯出檔裡任何一張表的一個欄位存著不是它宣告的型別的值，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示：宣告成文字（TEXT）的欄位存著文字，宣告成整數（INTEGER）的存著整數，宣告成實數（REAL）的存著實數；可以空著的欄位空著（NULL）不算。每張表的每個這樣的欄位都看，像支出的標題、金額和在垃圾桶裡的順序，群組、成員和分類的名稱和顏色，和同步資料存的紀錄、時鐘、cursor 和鑰匙世代。值照 SQLite 存下時照欄位的型別轉換之後的樣子看：存進文字欄位的數字成了文字，存進整數欄位的文字「12」和實數 12.0 成了整數，存進實數欄位的整數成了實數，這些都合規定；bytes、轉不成數字的文字和有小數的實數照原樣存著，不合規定。資料庫自己的限制不一定擋這樣的值（BACKUP-16.7）：例如 `CHECK (trashOrder > 0)` 讓文字和 bytes 通過，因為 SQLite 把它們排在每個數字後面。這個 app 存進每個欄位的都是它宣告的型別，所以這樣的匯出檔是被改過的。寫入的話，畫面、表單和同步讀到的不是它們要的型別：例如標題是一段 bytes 的支出，卡片上顯示的不是那段文字，它的 Edit Expense 也不能照常存下；同步的時鐘的毫秒是文字時，這支手機之後的時間戳記一直留著那段文字（sync 的 SYNC-4.5），每個共同帳本的變更都存不下；共同帳本的 cursor 和鑰匙世代是文字時，同步的請求和找鑰匙都帶著它。
+IF a column of any table in the export file stores a value not of its declared type, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says: a column declared as text (TEXT) stores text, one declared as integer (INTEGER) stores integers, and one declared as real (REAL) stores reals; a column that may be empty being empty (NULL) does not count. Every such column of every table is looked at, such as an expense's title, amount and order in the trash, the names and colors of groups, members and categories, and the records, clock, cursor and key epochs the sync data stores. A value is looked at as SQLite stores it after converting it to the column's type: a number stored in a text column becomes text, the text "12" and the real 12.0 stored in an integer column become integers, and an integer stored in a real column becomes a real, all of which follow the rules; bytes, text that cannot be converted to a number and reals with a fractional part are stored as they are, and do not follow the rules. The database's own constraints do not always stop such values (BACKUP-16.7): for example, `CHECK (trashOrder > 0)` lets text and bytes through, because SQLite sorts them after every number. What this app stores in each column is always of its declared type, so such an export file has been altered. If it were written, screens, forms and sync would read values not of the types they expect: for example, for an expense whose title is a run of bytes, its card would not show that text, and its Edit Expense could not save as usual; when the milliseconds of sync's clock are text, this phone's later stamps would keep that text (sync's SYNC-4.5), and no change to any shared ledger could be saved; when a shared ledger's cursor and key epoch are text, sync's requests and key lookups would carry them.
 
-#### Scenario: 支出的標題
+#### Scenario: an expense's title
 
-- **WHEN** 匯出檔是 Taylor 的資料，Coffee run 的標題被改成「Coffee run」這段文字的 bytes
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the export file is Taylor's data, and Coffee run's title was changed to the bytes of the text "Coffee run"
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 其他文字欄位
+#### Scenario: other text columns
 
-- **WHEN** 那個匯出檔裡，Coffee run 的備註被改成「Oat milk」這段文字的 bytes；或 Brisbane 的名稱、Casey 的名稱，或分類 Gym 的名稱，被改成同一段文字的 bytes；或匯出檔是 Taylor 的手機的資料，Brisbane 是共同帳本，Dinner 的紀錄被改成同一段 JSON 的 bytes；或任何一張有資料的表的任何一個文字欄位，每一列都被改成它的值的 bytes
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in that export file, Coffee run's note was changed to the bytes of the text "Oat milk"; or Brisbane's name, Casey's name or the category Gym's name was changed to the bytes of the same text; or the export file is the data of Taylor's phone, Brisbane is a shared ledger, and Dinner's record was changed to the bytes of the same JSON; or in any text column of any table that has data, every row was changed to the bytes of its value
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 數字欄位
+#### Scenario: number columns
 
-- **WHEN** 那個匯出檔裡，同步的時鐘的毫秒被改成文字 `soon`；或 Brisbane 的鑰匙世代被改成 1.5；或垃圾桶裡的 Lunch 的順序被改成一段 bytes；或任何一張有資料的表的任何一個整數或實數欄位，每一列都被改成它的值接一個空白再接 `soon` 的文字
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in that export file, the milliseconds of sync's clock were changed to the text `soon`; or Brisbane's key epoch was changed to 1.5; or the order of Lunch in the trash was changed to a run of bytes; or in any integer or real column of any table that has data, every row was changed to the text of its value followed by a space and then `soon`
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: SQLite 轉換之後合規定的值
+#### Scenario: values that follow the rules after SQLite converts them
 
-- **WHEN** 那個匯出檔裡，Coffee run 的標題被改成數字 123，SQLite 把它存成文字「123」；或 Coffee run 的備註是文字「Oat milk」；或同步的時鐘的計數器被改成它的值的文字，SQLite 把它存成整數
-- **THEN** 都不算違反規則，跳出的是「Replace All Data?」
+- **WHEN** in that export file, Coffee run's title was changed to the number 123, which SQLite stores as the text "123"; or Coffee run's note is the text "Oat milk"; or the counter of sync's clock was changed to the text of its value, which SQLite stores as an integer
+- **THEN** none of these breaks the rules, and what shows is "Replace All Data?"
 
-### Requirement: BACKUP-54.1 名稱、標題或備註帶著控制字元的匯出檔不寫入
+### Requirement: BACKUP-54.1 An export file whose names, titles or notes carry control characters is not written
 
-IF 匯出檔裡這些文字有一段帶著控制字元（U+0000 到 U+001F、U+007F 到 U+009F），THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示，只有支出的備註可以帶換行（U+000A）和 tab（U+0009）：每筆支出的標題、備註、存檔時的分類名稱、店名和地址，By item 每個品項的名稱（ledger 的 LEDGER-287.4）；每個分類、每個群組和每位成員的名稱；本機身分的名字；這支手機的加入申請存著的名字（sharing）：還沒送到的申請之後照它再送，要再選一次時加入表單帶著它（sharing 的 SHARING-225.1），都不經過 shell 的 SHELL-76.1，而名字帶著這些字元的申請，每支手機都讀不懂（SHARING-191.3）。每個空間的都看：個人的、不是共同帳本的群組的、共同帳本的和唯讀副本的都一樣，垃圾桶裡的支出、封存的群組和分類、前成員也算。它們是 sync 的 SYNC-468.1 不收的字元。那一條也不收的不成對的 surrogate，在這些欄位裡只能存成不合法的 UTF-8，這一條不看：它不看欄位裡的 bytes 是不是合法的 UTF-8。別的字元都可以，像行分隔字元（U+2028）和 emoji。這個 app 在輸入時就把這些字元去掉（shell 的 SHELL-76.1），每支手機也不套用帶著它們的事件和快照（SYNC-468.1），所以帶著這樣的文字的匯出檔是被改過的。寫入的話，這支手機替這段文字寫的事件它自己就不套用，那次變更存不下（sync 的 SYNC-21.1）：群組變成共同帳本時（SYNC-20.1），或個人支出改成共同帳本的支出時（ledger 的 LEDGER-57.2）；iOS 上帶著 NUL 的文字只存到 NUL 為止（ADR-0061）。這一條只看這些欄位：別的文字欄位，像收到的邀請的名片上的群組名稱和不套用的事件的內容，存的是別支手機給的文字，不照這一條。
+IF any piece of the following text in the export file carries control characters (U+0000 to U+001F, U+007F to U+009F), THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says, except that an expense's note may carry newlines (U+000A) and tabs (U+0009): each expense's title, note, category name at saving, store name and address, and the name of each By item item (ledger's LEDGER-287.4); the name of each category, each group and each member; the local identity's name; the name this phone's join requests store (sharing): a request not yet delivered is sent again with it later, and the join form carries it when a choice has to be made again (sharing's SHARING-225.1), neither of which passes through shell's SHELL-76.1, and no phone can understand a request whose name carries these characters (SHARING-191.3). Those of every space are looked at: the same for personal ones and those of groups that are not shared ledgers, of shared ledgers and of read-only copies, and expenses in the trash, archived groups and categories, and former members count too. They are the characters sync's SYNC-468.1 does not accept. Unpaired surrogates, which that requirement does not accept either, can be stored in these columns only as invalid UTF-8, and this requirement does not look at them: it does not look at whether the bytes in a column are valid UTF-8. Any other character is allowed, such as the line separator (U+2028) and emoji. This app removes these characters as text is entered (shell's SHELL-76.1), and no phone applies events or snapshots carrying them (SYNC-468.1), so an export file carrying such text has been altered. If it were written, this phone itself would not apply the events it writes for this text, and that change could not be saved (sync's SYNC-21.1): when the group becomes a shared ledger (SYNC-20.1), or when a personal expense is changed into a shared ledger's expense (ledger's LEDGER-57.2); on iOS, text carrying NUL is stored only up to the NUL (ADR-0061). This requirement looks only at these columns: other text columns, such as the group name on the card of a received invite and the contents of events not applied, store text that other phones gave, and do not follow this requirement.
 
-#### Scenario: 支出的標題
+#### Scenario: an expense's title
 
-- **WHEN** 匯出檔是 Taylor 的資料，個人支出 Coffee run 的標題被改成 `Coffee` 接 NUL（U+0000）再接 ` run`；或 `Coffee run` 接換行；或接 tab；或接歸位字元（U+000D）；或接 DEL（U+007F）；或接 U+0085
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the export file is Taylor's data, and the personal expense Coffee run's title was changed to `Coffee` followed by NUL (U+0000) and then ` run`; or `Coffee run` followed by a newline; or by a tab; or by a carriage return (U+000D); or by DEL (U+007F); or by U+0085
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 備註
+#### Scenario: a note
 
-- **WHEN** 那個匯出檔裡，Coffee run 的備註被改成 `Oat milk` 接歸位字元和換行再接 `No sugar`；或帶著 NUL；或帶著 U+001B
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in that export file, Coffee run's note was changed to `Oat milk` followed by a carriage return and a newline and then `No sugar`; or to one carrying NUL; or to one carrying U+001B
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 支出的其他文字
+#### Scenario: an expense's other text
 
-- **WHEN** 那個匯出檔裡，Coffee run 存檔時的分類名稱被改成 `Food` 接 NUL；或它的店名被改成 `Star` 接 tab 再接 `bucks`；或它的店名是「Starbucks」、地址被改成兩行，中間是換行；或 By item 的 Dinner 的第一個品項的名稱被改成 `Wine` 接 NUL
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in that export file, Coffee run's category name at saving was changed to `Food` followed by NUL; or its store name was changed to `Star` followed by a tab and then `bucks`; or its store name is "Starbucks" and the address was changed to two lines with a newline between them; or the name of the first item of the By item Dinner was changed to `Wine` followed by NUL
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 分類、群組、成員和你的名字
+#### Scenario: categories, groups, members and your name
 
-- **WHEN** 那個匯出檔裡，分類 Gym 的名稱被改成 `Gy` 接換行再接 `m`；或 Brisbane 的名稱被改成 `Bris` 接 NUL 再接 `bane`；或封存的 Tokyo 的名稱帶著 tab；或 Casey 的名稱被改成 `Casey` 接 DEL；或前成員 Blake 的名稱帶著 NUL；或本機身分的名字被改成 `Taylor` 接 U+0085
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in that export file, the category Gym's name was changed to `Gy` followed by a newline and then `m`; or Brisbane's name was changed to `Bris` followed by NUL and then `bane`; or the archived Tokyo's name carries a tab; or Casey's name was changed to `Casey` followed by DEL; or the former member Blake's name carries NUL; or the local identity's name was changed to `Taylor` followed by U+0085
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 加入申請的名字
+#### Scenario: a join request's name
 
-- **WHEN** 那個匯出檔裡多了一個要再選一次的加入申請，存著的名字是 `Taylor` 接 NUL；或是 `Taylor` 接換行
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變；名字是「Taylor」時跳出的是「Replace All Data?」
+- **WHEN** that export file has an extra join request for which a choice has to be made again, with the stored name `Taylor` followed by NUL; or `Taylor` followed by a newline
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change; when the name is "Taylor", what shows is "Replace All Data?"
 
-#### Scenario: 垃圾桶、共同帳本和唯讀副本
+#### Scenario: the trash, shared ledgers and read-only copies
 
-- **WHEN** 那個匯出檔裡，垃圾桶裡的支出的標題帶著 NUL；或匯出檔裡 Brisbane 是共同帳本，Dinner 存著的標題帶著 NUL，它的紀錄沒有改；或 Brisbane 是唯讀副本，Casey 存著的名稱帶著換行，他的紀錄沒有改
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in that export file, the title of the expense in the trash carries NUL; or in the export file Brisbane is a shared ledger, and Dinner's stored title carries NUL, with its record unchanged; or Brisbane is a read-only copy, and Casey's stored name carries a newline, with Casey's record unchanged
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 備註的換行和 tab
+#### Scenario: newlines and tabs in a note
 
-- **WHEN** 那個匯出檔裡，Coffee run 的備註是 `Oat milk` 接換行再接 `No sugar` 接 tab 再接 `please`
-- **THEN** 不算違反規則，跳出的是「Replace All Data?」
+- **WHEN** in that export file, Coffee run's note is `Oat milk` followed by a newline and then `No sugar`, followed by a tab and then `please`
+- **THEN** this does not break the rules, and what shows is "Replace All Data?"
 
-#### Scenario: 別的字元
+#### Scenario: other characters
 
-- **WHEN** 那個匯出檔裡，Coffee run 的標題是「晚餐 🍜」；或 `Coffee` 接行分隔字元（U+2028）再接 `run`；或 Casey 的名稱是「Zoë」接不換行空白（U+00A0）再接「K.」
-- **THEN** 都不算違反規則，跳出的是「Replace All Data?」
+- **WHEN** in that export file, Coffee run's title is "晚餐 🍜"; or `Coffee` followed by a line separator (U+2028) and then `run`; or Casey's name is "Zoë" followed by a no-break space (U+00A0) and then "K."
+- **THEN** none of these breaks the rules, and what shows is "Replace All Data?"
 
-### Requirement: BACKUP-55.1 共同帳本存著的紀錄裡，群組或成員的 ID、名冊代表的成員 ID 或使用者 ID 不是 UUID，或文字帶著控制字元的匯出檔不寫入
+### Requirement: BACKUP-55.1 An export file in which, in the records a shared ledger stores, a group's or member's ID, or the member ID or user ID a roster represents, is not a UUID, or text carries control characters is not written
 
-IF 匯出檔裡一個共同帳本存著的紀錄（sync，ADR-0025），有一筆群組或成員的紀錄的 ID，或一筆名冊紀錄代表的成員 ID 或使用者 ID，不合 sync 的 SYNC-467.1 的規定，或有一筆的單位的值裡的文字不合 SYNC-468.1 的規定，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。看的紀錄和看的方式都和 BACKUP-48.3 一樣：紀錄旁邊存著的收到的結果、唯讀副本存著的紀錄、沒有對應的支出、分類或成員的紀錄都看；群組和成員的紀錄的 ID 欄，和它的內容寫的 ID，各自看；紀錄的種類照 ID 欄旁邊存的看，也照內容寫的看，兩個都看；內容不是那種紀錄該有的樣子時，只看找得到的 ID 和文字，不是文字的值不照這一條看。單位的值裡的文字照 SYNC-468.1 全都看：值本身是文字的，和值裡面的文字，像支出存檔時的分類名稱、店名和地址、分法每一行的名稱，都算；紀錄的 JSON 寫得出不成對的 surrogate，所以它也不收。這支手機記著的自己對一筆支出的金額修改（sync 的 SYNC-14.2），裡面分法每一行的名稱也照 SYNC-468.1 看：使用者選 Use Mine 時它成為事件（SYNC-132.1）。每支手機都不套用這樣的事件和快照（SYNC-467.1、SYNC-468.1），所以帶著這樣的紀錄的匯出檔是被改過的。寫入的話，這支手機做不出這個共同帳本的快照，沒有新加入的手機能從它拿到快照（SYNC-98.7）；它改那筆紀錄時，帶著這樣的 ID 或文字的變更也存不下（SYNC-21.1）。
+IF, among the records a shared ledger in the export file stores (sync, ADR-0025), the ID of a group or member record, or the member ID or user ID a roster record represents, does not follow sync's SYNC-467.1, or the text in the values of a record's units does not follow SYNC-468.1, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. The records looked at and the way they are looked at are the same as in BACKUP-48.3: received results stored beside records, records that read-only copies store, and records with no matching expense, category or member are all looked at; the ID column of a group or member record and the ID its content writes are each looked at; a record's kind is taken from what is stored beside the ID column and also from what the content writes, the two both being looked at; when the content is not what that kind of record should be, only the IDs and text that can be found are looked at, and values that are not text are not looked at by this requirement. The text in units' values is all looked at by SYNC-468.1: values that are text themselves and text inside values, such as an expense's category name at saving, store name and address, and the name of each row of a split, all count; a record's JSON can write unpaired surrogates, so they are not accepted either. In the own money change for an expense that this phone records (sync's SYNC-14.2), the name of each row of the split is also looked at by SYNC-468.1: it becomes an event when the user chooses Use Mine (SYNC-132.1). No phone applies such events and snapshots (SYNC-467.1, SYNC-468.1), so an export file carrying such records has been altered. If it were written, this phone could not make a snapshot of this shared ledger, and no newly joined phone could get a snapshot from it (SYNC-98.7); when it changed that record, a change carrying such an ID or text could not be saved either (SYNC-21.1).
 
-#### Scenario: 成員的紀錄的 ID
+#### Scenario: a member record's ID
 
-- **WHEN** 匯出檔裡 Brisbane 是共同帳本；檔案裡另外多了一筆成員的紀錄，內容和 Casey 的紀錄一樣，只是 ID 欄和內容寫的 ID 都是 `dana`；或都是 `!~`；或都是大寫的 `D4A1B2C3-0E5F-4A6B-9C7D-8E9F0A1B2C3D`；或都是第 1 版的 `d4a1b2c3-0e5f-1a6b-9c7d-8e9f0a1b2c3d`
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, Brisbane is a shared ledger; the file also has an extra member record whose content is the same as Casey's record, except that the ID column and the ID the content writes are both `dana`; or both `!~`; or both the uppercase `D4A1B2C3-0E5F-4A6B-9C7D-8E9F0A1B2C3D`; or both the version 1 `d4a1b2c3-0e5f-1a6b-9c7d-8e9f0a1b2c3d`
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 只有 ID 欄，或只有內容寫的 ID
+#### Scenario: only the ID column, or only the ID the content writes
 
-- **WHEN** 那筆多出來的成員的紀錄，ID 欄是 `dana`，內容寫的 ID 是 `d4a1b2c3-0e5f-4a6b-9c7d-8e9f0a1b2c3d`；或反過來
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the extra member record's ID column is `dana`, and the ID its content writes is `d4a1b2c3-0e5f-4a6b-9c7d-8e9f0a1b2c3d`; or the other way round
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 群組的紀錄的 ID
+#### Scenario: a group record's ID
 
-- **WHEN** 檔案裡多了一筆種類是群組的紀錄，名稱「Tokyo」，ID 是 `tokyo`
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the file has an extra record of the kind group, named "Tokyo", with the ID `tokyo`
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 兩種紀錄種類
+#### Scenario: two record kinds
 
-- **WHEN** 那筆多出來的紀錄的 ID 是 `dana`，ID 欄旁邊存的種類是分類，內容寫的種類是成員；或反過來，旁邊存的種類是成員，內容是一筆 ID 寫成 `dana` 的分類
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** the extra record's ID is `dana`, the kind stored beside the ID column is category, and the kind the content writes is member; or the other way round, the kind stored beside it is member, and the content is a category whose ID is written as `dana`
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 紀錄裡的文字
+#### Scenario: text in records
 
-- **WHEN** 匯出檔裡 Brisbane 是共同帳本，有別的手機新增的 Lunch；Lunch 的紀錄裡，標題被改成 `Lun` 接 NUL 再接 `ch`，存著的支出沒有改；或標題被改成 `Lunch` 接一個不成對的 U+D800；或它的備註被改成帶著歸位字元；或它存檔時的分類名稱被改成 `Food` 接 NUL；或它的店家被改成只有店名 `Star` 接 tab 再接 `bucks`；或店名是「Starbucks」、地址被改成 `No. 7` 接換行再接 `Xinyi Road`；或它的金額那一組被改成帶著 By item 的分法，第一行的名稱是 `Wine` 接 NUL；或 Casey 的紀錄裡的名稱被改成 `Casey` 接換行；或群組的紀錄裡的名稱帶著 U+0085；或分類 Fuel 的紀錄裡的名稱帶著 tab
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, Brisbane is a shared ledger with Lunch, added by another phone; in Lunch's record, the title was changed to `Lun` followed by NUL and then `ch`, with the stored expense unchanged; or the title was changed to `Lunch` followed by an unpaired U+D800; or its note was changed to one carrying a carriage return; or its category name at saving was changed to `Food` followed by NUL; or its store was changed to have only the store name `Star` followed by a tab and then `bucks`; or the store name is "Starbucks" and the address was changed to `No. 7` followed by a newline and then `Xinyi Road`; or its money unit was changed to carry a By item split whose first row's name is `Wine` followed by NUL; or the name in Casey's record was changed to `Casey` followed by a newline; or the name in the group's record carries U+0085; or the name in the category Fuel's record carries a tab
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 名冊紀錄
+#### Scenario: roster records
 
-- **WHEN** 檔案裡 Brisbane 多了一筆名冊紀錄 `phone-b`，代表 Casey 的成員 ID 和使用者 ID `user-b`；或代表成員 ID `casey` 和一個 UUID 的使用者 ID；或名冊紀錄合乎規定，它旁邊存著的收到的結果裡，使用者 ID 是 `user-b`
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變；代表 Casey 的成員 ID 和一個 UUID 的使用者 ID 時，跳出的是「Replace All Data?」
+- **WHEN** in the file, Brisbane has an extra roster record `phone-b`, representing Casey's member ID and the user ID `user-b`; or representing the member ID `casey` and a user ID that is a UUID; or the roster record follows the rules, and in the received result stored beside it, the user ID is `user-b`
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change; when it represents Casey's member ID and a user ID that is a UUID, what shows is "Replace All Data?"
 
-#### Scenario: 收到的結果和唯讀副本
+#### Scenario: received results and read-only copies
 
-- **WHEN** Lunch 的紀錄合乎規定，它旁邊存著的收到的結果裡，標題帶著 NUL；或 Brisbane 是唯讀副本，Lunch 的紀錄裡的標題帶著 NUL；或 Brisbane 是唯讀副本，多了那筆 ID 是 `dana` 的成員的紀錄
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** Lunch's record follows the rules, and in the received result stored beside it, the title carries NUL; or Brisbane is a read-only copy, and the title in Lunch's record carries NUL; or Brisbane is a read-only copy with that extra member record whose ID is `dana`
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 自己的金額修改
+#### Scenario: own money changes
 
-- **WHEN** 匯出檔裡 Brisbane 是共同帳本，這支手機記著自己對 Dinner 的金額修改，分法是 By item；那次修改的分法第一行的名稱被改成 `Wine` 接 NUL
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, Brisbane is a shared ledger, and this phone records an own money change for Dinner, whose split is By item; the name of the first row of that change's split was changed to `Wine` followed by NUL
+- **THEN** "Unable to Import Data" shows, and the local data does not change
 
-#### Scenario: 合乎規定的紀錄
+#### Scenario: records within the rules
 
-- **WHEN** 那筆多出來的成員的紀錄，ID 欄和內容寫的 ID 都是 `d4a1b2c3-0e5f-4a6b-9c7d-8e9f0a1b2c3d`；或 Lunch 的紀錄裡的備註是兩行，中間是換行；或它的標題是「晚餐 🍜」；或多了一筆 ID 是 `!~` 的支出的紀錄，其他和 Lunch 的紀錄一樣
-- **THEN** 都不算違反規則，跳出的是「Replace All Data?」
+- **WHEN** the extra member record's ID column and the ID its content writes are both `d4a1b2c3-0e5f-4a6b-9c7d-8e9f0a1b2c3d`; or the note in Lunch's record is two lines with a newline between them; or its title is "晚餐 🍜"; or there is an extra expense record whose ID is `!~`, with the rest the same as Lunch's record
+- **THEN** none of these breaks the rules, and what shows is "Replace All Data?"
 
-#### Scenario: 形狀不對的紀錄
+#### Scenario: a record of the wrong shape
 
-- **WHEN** 多了一筆 ID 是 `b0000000-0000-4000-8000-0000000000aa` 的支出的紀錄，其他和 Lunch 的紀錄一樣，只是標題那個單位的值是數字 7
-- **THEN** 不算違反這一條，跳出的是「Replace All Data?」
+- **WHEN** there is an extra expense record whose ID is `b0000000-0000-4000-8000-0000000000aa`, the rest the same as Lunch's record, except that the value of the title unit is the number 7
+- **THEN** this does not break this requirement, and what shows is "Replace All Data?"
 
-### Requirement: BACKUP-32.1 匯出檔帶著還款在不在垃圾桶裡和它的最後修改時間
+### Requirement: BACKUP-32.1 The export file carries whether each repayment is in the trash and its last modified time
 
-The mobile app SHALL 讓匯出檔帶著每筆還款在不在垃圾桶裡、它的最後修改時間（ledger 的 LEDGER-350.3），以及垃圾桶裡的還款在 Deleted Expenses 的位置（ledger 的 LEDGER-379.1），匯入之後都和匯出時一樣（BACKUP-13.3、BACKUP-30.1）：垃圾桶裡的還款仍在它的群組的 Deleted Expenses，不算進淨額，可以還原；改過的還款是改過之後的樣子。垃圾桶裡的還款也是還款：它違反 BACKUP-31.1 的規則時，匯出檔一樣不寫入。
+The mobile app SHALL make the export file carry whether each repayment is in the trash, its last modified time (ledger's LEDGER-350.3), and the place of repayments in the trash on Deleted Expenses (ledger's LEDGER-379.1), all the same after the import as at the export (BACKUP-13.3, BACKUP-30.1): a repayment in the trash is still on its group's Deleted Expenses, is not counted in net balances, and can be restored; a changed repayment is as it is after the change. A repayment in the trash is a repayment too: when it breaks the rules of BACKUP-31.1, the export file is not written either.
 
-#### Scenario: 刪掉的還款
+#### Scenario: a deleted repayment
 
-- **WHEN** 手機上是 Taylor 的資料加上還款，刪除這筆還款（ledger 的 LEDGER-377.1）之後點「Export Data」；在一支第一次打開 app 的手機上選這個匯出檔並按「Replace」
-- **THEN** 新手機的本機資料和匯出時完全一樣；Brisbane 的畫面沒有「You paid Casey」那一列，你的淨額是「You owe: $33.34」；Brisbane 的 Deleted Expenses 有「You paid Casey」那一列
+- **WHEN** the phone has Taylor's data with a repayment, and after this repayment is deleted (ledger's LEDGER-377.1), "Export Data" is tapped; on a phone opening the app for the first time, this export file is picked and "Replace" is tapped
+- **THEN** the new phone's local data is exactly the same as at the export; Brisbane's screen has no row "You paid Casey", and your net balance is "You owe: $33.34"; Brisbane's Deleted Expenses has the row "You paid Casey"
 
-#### Scenario: 匯入之後還原
+#### Scenario: restoring after the import
 
-- **WHEN** 接著在新手機上 Brisbane 的 Deleted Expenses 打開那一列，按「Restore」
-- **THEN** Brisbane 的畫面有「You paid Casey」那一列，你的淨額是「You owe: $13.34」
+- **WHEN** next, on the new phone, that row is opened on Brisbane's Deleted Expenses, and "Restore" is tapped
+- **THEN** Brisbane's screen has the row "You paid Casey", and your net balance is "You owe: $13.34"
 
-#### Scenario: Deleted Expenses 的位置
+#### Scenario: the place on Deleted Expenses
 
-- **WHEN** 手機上是 Taylor 的資料加上還款，依序刪除這筆還款、把 Brisbane 的 Dinner 移到垃圾桶之後匯出；在新手機上匯入
-- **THEN** 新手機上 Brisbane 的 Deleted Expenses 由上而下是 Dinner 的卡片和「You paid Casey」那一列
+- **WHEN** the phone has Taylor's data with a repayment, and exports after deleting this repayment and then moving Brisbane's Dinner to the trash, in that order; the file is imported on a new phone
+- **THEN** on the new phone, Brisbane's Deleted Expenses has, from top to bottom, Dinner's card and the row "You paid Casey"
 
-#### Scenario: 改過的還款
+#### Scenario: a changed repayment
 
-- **WHEN** 手機上是 Taylor 的資料加上還款，把這筆還款的金額改成 10.00（ledger 的 LEDGER-374.2）之後匯出；在新手機上匯入
-- **THEN** Brisbane 的畫面上那一列是「You paid Casey」「$10.00」，你的淨額是「You owe: $23.34」
+- **WHEN** the phone has Taylor's data with a repayment, and exports after changing this repayment's amount to 10.00 (ledger's LEDGER-374.2); the file is imported on a new phone
+- **THEN** on Brisbane's screen, that row is "You paid Casey" "$10.00", and your net balance is "You owe: $23.34"
 
-#### Scenario: 垃圾桶裡的還款違反規則
+#### Scenario: a repayment in the trash that breaks the rules
 
-- **WHEN** 匯出檔裡那筆還款在垃圾桶裡，Brisbane 不是共同帳本；它的金額被改成 0，或它的還的人被改成不是 Brisbane 的成員的 ID，或它的幣別被改成「XYZ」
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+- **WHEN** in the export file, that repayment is in the trash, and Brisbane is not a shared ledger; its amount was changed to 0, or its payer was changed to an ID that is not a Brisbane member, or its currency was changed to "XYZ"
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
-### Requirement: BACKUP-19.1 沒有網路時照常匯入
+### Requirement: BACKUP-19.1 Imports as usual with no network
 
-WHILE 手機沒有網路，the mobile app SHALL 照常匯入，過程中不發出任何網路請求。
+WHILE the phone has no network, the mobile app SHALL import as usual, sending no network request along the way.
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** 手機沒有網路，在新手機上選了 Taylor 的資料的匯出檔並按「Replace」
-- **THEN** 本機資料和 Taylor 的手機匯出時完全一樣；app 沒有發出任何網路請求
+- **WHEN** the phone has no network, and on a new phone the export file of Taylor's data is picked and "Replace" is tapped
+- **THEN** the local data is exactly the same as Taylor's phone at the export; the app sent no network request
 
-### Requirement: BACKUP-20.1 寫入失敗時本機資料不變
+### Requirement: BACKUP-20.1 The local data does not change when writing fails
 
-IF 按「Replace」之後寫入失敗，THEN the mobile app SHALL 讓本機資料維持匯入前的樣子，一點都不留下匯出檔的內容，畫面也不變，並跳出標題「Unable to Import Data」、內容「Your data could not be imported. Your data was not changed.」的提示框。
+IF writing fails after "Replace" is tapped, THEN the mobile app SHALL keep the local data as it was before the import, leaving none of the export file's contents behind, leave the screen unchanged, and show an alert with the title "Unable to Import Data" and the message "Your data could not be imported. Your data was not changed.".
 
-#### Scenario: 寫到一半失敗
+#### Scenario: failing partway through writing
 
-- **WHEN** 手機上有名字「Sam」和個人支出 Bus，選了 Taylor 的資料的匯出檔並按「Replace」，寫入在開頭、中途或最後一步失敗
-- **THEN** 跳出這個提示框；本機資料和匯入之前完全一樣，仍停在 Settings 根畫面，名字欄位仍是「Sam」
+- **WHEN** the phone has the name "Sam" and the personal expense Bus, the export file of Taylor's data is picked and "Replace" is tapped, and writing fails at the start, partway through or at the last step
+- **THEN** this alert shows; the local data is exactly the same as before the import, the Settings root screen still stays, and the name field is still "Sam"
 
-#### Scenario: 再試一次
+#### Scenario: trying again
 
-- **WHEN** 寫入失敗之後手機恢復正常，再選同一個匯出檔並按「Replace」
-- **THEN** 本機資料和 Taylor 的手機匯出時完全一樣
+- **WHEN** after writing fails the phone is back to normal, and the same export file is picked again and "Replace" is tapped
+- **THEN** the local data is exactly the same as Taylor's phone at the export
 
-### Requirement: BACKUP-21.1 匯入結束後刪掉暫存檔
+### Requirement: BACKUP-21.1 Deletes the temporary files after an import ends
 
-WHEN 匯入不再進行，不論是使用者取消、檔案不能匯入、匯入完成還是寫入失敗，the mobile app SHALL 刪掉這次匯入的暫存檔。
+WHEN an import is no longer in progress, whether because the user canceled, the file cannot be imported, the import finished or writing failed, the mobile app SHALL delete this import's temporary files.
 
-#### Scenario: 匯入完成
+#### Scenario: the import finishes
 
-- **WHEN** 選了 Taylor 的資料的匯出檔並按「Replace」，匯入完成
-- **THEN** 手機上沒有留下暫存檔
+- **WHEN** the export file of Taylor's data is picked and "Replace" is tapped, and the import finishes
+- **THEN** no temporary files are left on the phone
 
-#### Scenario: 沒有匯入
+#### Scenario: no import
 
-- **WHEN** 在確認框按「Cancel」；或選了不能用的檔案；或選了比 app 新的匯出檔；或寫入失敗
-- **THEN** 手機上沒有留下暫存檔
+- **WHEN** "Cancel" is tapped in the confirmation; or a file that cannot be used is picked; or an export file newer than the app is picked; or writing fails
+- **THEN** no temporary files are left on the phone
 
-### Requirement: BACKUP-22.1 匯入中鎖住 DATA 區塊
+### Requirement: BACKUP-22.1 Locks the DATA section during an import
 
-WHILE 匯入正在進行，the mobile app SHALL 讓「Export Data」和「Import Data」兩列停用，所以點兩次只打開一次檔案選擇畫面。
+WHILE an import is in progress, the mobile app SHALL disable the two rows "Export Data" and "Import Data", so tapping two times opens the file picker only once.
 
-#### Scenario: 檔案選擇畫面還開著
+#### Scenario: the file picker still open
 
-- **WHEN** 點「Import Data」，檔案選擇畫面還開著
-- **THEN** 「Export Data」和「Import Data」都是停用的
+- **WHEN** "Import Data" is tapped, and the file picker is still open
+- **THEN** "Export Data" and "Import Data" are both disabled
 
-#### Scenario: 連點兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連點兩次「Import Data」
-- **THEN** 只打開一次檔案選擇畫面
+- **WHEN** "Import Data" is tapped two times in a row
+- **THEN** the file picker opens only once
 
-#### Scenario: 確認框還開著
+#### Scenario: the confirmation still showing
 
-- **WHEN** 選了可以匯入的匯出檔，確認框還開著
-- **THEN** 兩列都是停用的；按「Cancel」之後，兩列恢復可以點
+- **WHEN** an export file that can be imported is picked, and the confirmation is still showing
+- **THEN** the two rows are both disabled; after "Cancel" is tapped, the two rows can be tapped again
 
-#### Scenario: 不能匯入之後
+#### Scenario: after no import
 
-- **WHEN** 在檔案選擇畫面取消，或跳出「Unable to Import Data」
-- **THEN** 兩列恢復可以點
+- **WHEN** the file picker is canceled, or "Unable to Import Data" shows
+- **THEN** the two rows can be tapped again
 
-### Requirement: BACKUP-23.1 (manual) 在手機上匯出，再匯入另一支手機
+### Requirement: BACKUP-23.1 (manual) Exports on a phone, then imports on another phone
 
-WHERE iPhone 或 Android 手機，the mobile app SHALL 讓使用者從分享畫面把匯出檔存到手機上的檔案、雲端硬碟，或交給別的 app，並在另一支手機上、或清除 app 的資料之後，從檔案選擇畫面選這個檔案匯入；匯入之後每個畫面都和匯出時一樣。
+WHERE an iPhone or an Android phone, the mobile app SHALL let the user save the export file from the share sheet to the phone's files or a cloud drive, or hand it to another app, and, on another phone or after clearing the app's data, pick this file in the file picker to import it; after the import every screen is the same as at the export.
 
 #### Scenario: iPhone
 
-- **WHEN** 在 iPhone 上記了個人和群組的支出、封存了一個群組、把一筆支出移到垃圾桶、改了名字和外觀，點「Export Data」，在分享畫面選「Save to Files」；刪掉 app 再重新安裝，點「Import Data」，選剛才的檔案並按「Replace」
-- **THEN** 支出清單、群組、Archived Groups、Trash、分類、名字和外觀都和匯出時一樣
+- **WHEN** on an iPhone, personal and group expenses are recorded, a group is archived, an expense is moved to the trash, and the name and appearance are changed, "Export Data" is tapped, and "Save to Files" is chosen on the share sheet; the app is deleted and installed again, "Import Data" is tapped, and the file from just now is picked and "Replace" is tapped
+- **THEN** the expense list, groups, Archived Groups, Trash, categories, name and appearance are all the same as at the export
 
 #### Scenario: Android
 
-- **WHEN** 在 Android 手機上做同樣的事，從分享畫面把匯出檔存到雲端硬碟或手機上的檔案；清除 app 的資料，點「Import Data」，選剛才的檔案並按「Replace」
-- **THEN** 每個畫面都和匯出時一樣
+- **WHEN** the same is done on an Android phone, saving the export file from the share sheet to a cloud drive or the phone's files; the app's data is cleared, "Import Data" is tapped, and the file from just now is picked and "Replace" is tapped
+- **THEN** every screen is the same as at the export
 
-#### Scenario: 換平台
+#### Scenario: switching platforms
 
-- **WHEN** 把 iPhone 匯出的檔案拿到 Android 手機上匯入；再把 Android 手機匯出的檔案拿到 iPhone 上匯入
-- **THEN** 兩次都跳出「Replace All Data?」，按「Replace」之後每個畫面都和匯出時一樣
+- **WHEN** a file an iPhone exported is imported on an Android phone; then a file an Android phone exported is imported on an iPhone
+- **THEN** each of the two times, "Replace All Data?" shows, and after "Replace" is tapped every screen is the same as at the export
 
-#### Scenario: 交給別的 app
+#### Scenario: handing it to another app
 
-- **WHEN** 從分享畫面用 AirDrop、郵件或訊息把匯出檔傳到另一支手機，在那支手機上把它存成檔案，再點「Import Data」選它
-- **THEN** 跳出「Replace All Data?」，按「Replace」之後每個畫面都和匯出時一樣
+- **WHEN** the export file is sent from the share sheet to another phone by AirDrop, mail or message, saved as a file on that phone, and then picked after tapping "Import Data"
+- **THEN** "Replace All Data?" shows, and after "Replace" is tapped every screen is the same as at the export
 
-#### Scenario: 飛航模式
+#### Scenario: airplane mode
 
-- **WHEN** 手機開著飛航模式，匯出到手機上的檔案，再匯入
-- **THEN** 兩者都照常完成
+- **WHEN** with airplane mode on, the phone exports to its files, then imports
+- **THEN** the two both finish as usual
