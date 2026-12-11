@@ -205,7 +205,7 @@ test.each([
   },
 );
 
-test('[CATEGORIES-63.3] draws the same emoji of each default category on its card on Android as on iOS', async () => {
+test('[CATEGORIES-63.4] draws the same emoji of each default category on its card on Android as on iOS', async () => {
   await startExpenses();
 
   for (const [name] of DEFAULT_CATEGORY_EMOJI)

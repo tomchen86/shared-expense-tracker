@@ -113,9 +113,9 @@ test.each<[string, unknown]>([
   expect(judge(dinnerWithStore(value))).toEqual(structure);
 });
 
-// SYNC-16.2: an expense shows with or without the unit
+// SYNC-16.3: an expense shows with or without the unit
 
-test('[SYNC-16.2] an expense shows with its six other units, and its values hold the store only once it has the unit', () => {
+test('[SYNC-16.3] an expense shows with its six other units, and its values hold the store only once it has the unit', () => {
   const without = dinner();
   const withStore = merged([storeChange(at(2000), STARBUCKS)], without);
   const removed = merged([storeChange(at(3000), null)], withStore);
@@ -126,7 +126,7 @@ test('[SYNC-16.2] an expense shows with its six other units, and its values hold
   expect(syncRecordValues(removed)).toEqual({ ...DINNER, store: null });
 });
 
-test('[SYNC-16.2] an expense with only its store unit has nothing to show until its first event arrives', () => {
+test('[SYNC-16.3] an expense with only its store unit has nothing to show until its first event arrives', () => {
   const early = merged([storeChange(at(2000, 0, 'phone-b'), STARBUCKS)]);
 
   expect(early.units).toEqual({

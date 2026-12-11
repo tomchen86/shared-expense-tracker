@@ -1230,7 +1230,7 @@ async function chooseInAlert(text: string) {
  * bar when it is a screen of its own, else the nearest button so named around its
  * name field, which is the form's and never the expense form's Add underneath.
  */
-async function pressInCategoryForm(name: 'Add' | 'Save') {
+export async function pressInCategoryForm(name: 'Add' | 'Save') {
   const title = name === 'Add' ? 'New Category' : 'Edit Category';
   if (barTitled(title) !== undefined) await pressOnBar(title, name);
   else {
