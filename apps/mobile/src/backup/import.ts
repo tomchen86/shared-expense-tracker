@@ -193,9 +193,9 @@ const OTHER_TYPES = `
  * An ID as SQLite's `hex` writes it: on iOS a text is read up to its first NUL (ADR-0061).
  * Each ID read so is a text by then: bytes in its column, which are no ID however they
  * read, are a value of another type than the column declares (BACKUP-53.2). NULL, which
- * a key not declared NOT NULL can hold, reads as NUL, which no ID holds.
+ * a key not declared NOT NULL can hold, reads as an empty text, which is no ID.
  */
-const inHex = (column: string) => `ifnull(hex(${column}), '00')`;
+const inHex = (column: string) => `hex(${column})`;
 
 /**
  * An ID `inHex` as the text it is, a character for each of its bytes, which reads as the
@@ -279,12 +279,15 @@ const STORED_RECORDS = `SELECT type, ${inHex('id')} AS id, record, created FROM 
 const RECEIVED_RESULTS = `
   SELECT type, ${inHex('id')} AS id, state FROM sync_received WHERE state IS NOT NULL`;
 
-/** What a text holds as JSON, or undefined where it holds none. */
-function jsonIn(text: string): unknown {
+/**
+ * What a text holds as JSON, or `otherwise` where it holds none: undefined, which is not
+ * judged, unless the caller gives a value that is.
+ */
+function jsonIn(text: string, otherwise?: unknown): unknown {
   try {
     return JSON.parse(text);
   } catch {
-    return undefined;
+    return otherwise;
   }
 }
 
@@ -325,7 +328,9 @@ function syncs(
     stamps.push(own.deleted);
     for (const [name, unit] of Object.entries(units)) {
       stamps.push(unit?.stamp);
-      for (const of of types) ids.push(...syncUnitIds(of, name, unit?.value));
+      // One at a time: a unit's list can be longer than a call takes arguments.
+      for (const of of types)
+        for (const held of syncUnitIds(of, name, unit?.value)) ids.push(held);
     }
   } catch {
     // Not JSON, or of another shape.
@@ -514,7 +519,9 @@ export async function readExportFile(
     }>(STORED_RECORDS);
     check(
       records.every(({ type, id, record, created }) =>
-        syncs(type, id, jsonIn(record), jsonIn(created)),
+        // The creation stamp is kept beside the content, so one that is no JSON is a
+        // stamp no event takes, not content of another shape.
+        syncs(type, id, jsonIn(record), jsonIn(created, null)),
       ),
     );
     const received = await file.all<{
