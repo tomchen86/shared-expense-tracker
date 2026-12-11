@@ -127,7 +127,7 @@ module.exports = {
     // the app closed.
     './apps/mobile/src/ledger/trash-provider.tsx': { branches: 93.54 },
     './apps/mobile/src/categories/merged-category.ts': { branches: 100 },
-    './apps/mobile/src/categories/repository.ts': { branches: 88.88 },
+    './apps/mobile/src/categories/repository.ts': { branches: 89.74 },
     './apps/mobile/src/groups/index.ts': { branches: 82.69 },
     // Device identity and signed requests: what lets a phone reach the API that a shared
     // ledger syncs through, and what the API checks before it takes anything (ADR-0015,
