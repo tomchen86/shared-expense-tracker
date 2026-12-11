@@ -386,8 +386,8 @@ const namesOf = (people: { name: string }[]) => people.map(({ name }) => name);
 const userOf = async (phone: Phone, name: string) =>
   (await membersOn(phone)).find((member) => member.name === name)?.userId;
 
-describe('SHARING-191.2', () => {
-  test('[SHARING-191.2] reads from a request that it asks to take a member over', async () => {
+describe('SHARING-191.3', () => {
+  test('[SHARING-191.3] reads from a request that it asks to take a member over', async () => {
     const { request, ids, N } = await newPhoneAsks();
 
     expect(request).toMatchObject({
@@ -398,7 +398,7 @@ describe('SHARING-191.2', () => {
     });
   });
 
-  test('[SHARING-191.2] reads a request without the field as one that takes nobody over', async () => {
+  test('[SHARING-191.3] reads a request without the field as one that takes nobody over', async () => {
     const world = await danaIn();
     const evan = await phoneOf('Evan', world.invite);
     const E = await asks(evan, world.invite, { memberId: world.ids.Casey });
@@ -418,7 +418,7 @@ describe('SHARING-191.2', () => {
     ['null', { takeover: null }],
     ['true for a new member', { takeover: true, memberId: null }],
   ])(
-    '[SHARING-191.2] does not list a request whose takeover is %s, and rejects it',
+    '[SHARING-191.3] does not list a request whose takeover is %s, and rejects it',
     async (_, written) => {
       const world = await danaIn();
       const { invite, ids } = world;

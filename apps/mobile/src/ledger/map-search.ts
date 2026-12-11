@@ -1,6 +1,9 @@
 import { requireOptionalNativeModule } from 'expo';
 
-/** A place that a search of Apple Maps found (LEDGER-255.1). */
+/**
+ * A place that a search of Apple Maps found, as the map names it: the Store sheet lists it
+ * without the characters no event's text may hold (LEDGER-255.2).
+ */
 export interface MapPlace {
   name: string;
   address: string | null;

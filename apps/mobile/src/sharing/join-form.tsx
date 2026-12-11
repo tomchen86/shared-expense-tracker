@@ -8,7 +8,10 @@ import {
   View,
 } from 'react-native';
 import { SymbolView } from 'expo-symbols';
-import { MAX_SHARED_GROUP_MEMBERS } from '@shared-expense/domain';
+import {
+  MAX_SHARED_GROUP_MEMBERS,
+  cleanSyncText,
+} from '@shared-expense/domain';
 import { memberNameKey } from '../groups';
 import { GroupedSection } from '../ui/grouped-section';
 import { InviteAction } from '../ui/invite-action';
@@ -128,7 +131,9 @@ export function JoinForm({
           value={name}
           onChangeText={(value) => {
             setDuplicate(false);
-            setName(value);
+            // Without what no event's text may hold (SHELL-76.1): a request whose name
+            // holds one is one no phone can read (SHARING-191.3).
+            setName(cleanSyncText(value));
           }}
           style={[styles.input, text]}
         />

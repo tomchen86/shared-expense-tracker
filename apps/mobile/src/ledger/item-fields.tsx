@@ -7,7 +7,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { SymbolView } from 'expo-symbols';
-import { formatAmount } from '@shared-expense/domain';
+import { cleanSyncText, formatAmount } from '@shared-expense/domain';
 import { MenuField, type MenuFieldOption } from '../ui/menu-field';
 import { fontSizes } from '../ui/sizes';
 import { useThemeColors } from '../ui/theme';
@@ -69,7 +69,10 @@ export function ItemFields({
                 placeholderTextColor={colors.placeholder}
                 style={[...textStyle, styles.name]}
                 value={item.name}
-                onChangeText={(text) => changeItem(item.key, 'name', text)}
+                // Without what no event's text may hold (SHELL-76.1).
+                onChangeText={(text) =>
+                  changeItem(item.key, 'name', cleanSyncText(text))
+                }
               />
             </View>
             <TextInput

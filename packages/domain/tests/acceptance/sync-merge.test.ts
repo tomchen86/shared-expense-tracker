@@ -13,6 +13,9 @@ import {
   at,
   bothOrders,
   change,
+  BLAKE_ID,
+  BRISBANE,
+  CASEY_ID,
   CREATED,
   deletion,
   dinner,
@@ -21,6 +24,7 @@ import {
   dinnerChange,
   dinnerCreated,
   FUEL_CATEGORY,
+  TAYLOR_ID,
   judge,
   merge,
   merged,
@@ -547,10 +551,10 @@ test('[SYNC-16.2] a category shows nothing until it has its name, color and arch
 
 test('[SYNC-16.2] a member shows nothing until it has its name and removed mark', () => {
   const partial = merged([
-    change('member', 'blake', CREATED, { name: 'Blake' }),
+    change('member', BLAKE_ID, CREATED, { name: 'Blake' }),
   ]);
   const whole = merged(
-    [change('member', 'blake', at(2000), { removed: true })],
+    [change('member', BLAKE_ID, at(2000), { removed: true })],
     partial,
   );
 
@@ -560,7 +564,7 @@ test('[SYNC-16.2] a member shows nothing until it has its name and removed mark'
 
 test('[SYNC-16.2] a group shows its name', () => {
   const group = merged([
-    change('group', 'brisbane', CREATED, { name: 'Brisbane' }),
+    change('group', BRISBANE, CREATED, { name: 'Brisbane' }),
   ]);
 
   expect(syncRecordValues(group)).toEqual({ name: 'Brisbane' });
@@ -653,12 +657,12 @@ const PETROL_MADE = t(13, 0, BLAKE);
 
 /** A week in a shared group, each event once, in the order of their stamps. */
 const WEEK: Delivery[] = [
-  change('group', 'brisbane', GROUP_MADE, { name: 'Brisbane' }),
-  change('member', 'taylor', TAYLOR_MADE, { name: 'Taylor', removed: false }),
-  change('member', 'casey', CASEY_MADE, { name: 'Casey', removed: false }),
+  change('group', BRISBANE, GROUP_MADE, { name: 'Brisbane' }),
+  change('member', TAYLOR_ID, TAYLOR_MADE, { name: 'Taylor', removed: false }),
+  change('member', CASEY_ID, CASEY_MADE, { name: 'Casey', removed: false }),
   change('category', 'cat-food', FOOD_MADE, FOOD_CATEGORY),
   change('expense', 'dinner', DINNER_MADE, DINNER),
-  change('member', 'blake', BLAKE_MADE, { name: 'Blake', removed: false }),
+  change('member', BLAKE_ID, BLAKE_MADE, { name: 'Blake', removed: false }),
   // Two phones change different units of Dinner.
   change('expense', 'dinner', t(4, 0, CASEY), { title: 'Supper' }, DINNER_MADE),
   change(
@@ -686,12 +690,12 @@ const WEEK: Delivery[] = [
   // Two phones rename the group in the same millisecond.
   change(
     'group',
-    'brisbane',
+    BRISBANE,
     t(6, 0, BLAKE),
     { name: 'Brisbane Trip' },
     GROUP_MADE,
   ),
-  change('group', 'brisbane', t(6, 0, CASEY), { name: 'Brissie' }, GROUP_MADE),
+  change('group', BRISBANE, t(6, 0, CASEY), { name: 'Brissie' }, GROUP_MADE),
   // Fuel goes to the trash and comes back.
   change('expense', 'fuel', FUEL_MADE, FUEL),
   change('expense', 'fuel', FUEL_TRASHED, { trashed: true }, FUEL_MADE),
@@ -722,36 +726,36 @@ const WEEK: Delivery[] = [
     { name: 'Petrol' },
     PETROL_MADE,
   ),
-  change('member', 'blake', t(15, 0, BLAKE), { removed: true }, BLAKE_MADE),
-  change('member', 'blake', t(16, 0, CASEY), { name: 'Blake K.' }, BLAKE_MADE),
+  change('member', BLAKE_ID, t(15, 0, BLAKE), { removed: true }, BLAKE_MADE),
+  change('member', BLAKE_ID, t(16, 0, CASEY), { name: 'Blake K.' }, BLAKE_MADE),
 ].map(delivered);
 
 const EXPECTED: Phone = {
   records: {
-    'group/brisbane': {
+    [`group/${BRISBANE}`]: {
       type: 'group',
-      id: 'brisbane',
+      id: BRISBANE,
       units: { name: { value: 'Brissie', stamp: t(6, 0, CASEY) } },
     },
-    'member/taylor': {
+    [`member/${TAYLOR_ID}`]: {
       type: 'member',
-      id: 'taylor',
+      id: TAYLOR_ID,
       units: {
         name: { value: 'Taylor', stamp: TAYLOR_MADE },
         removed: { value: false, stamp: TAYLOR_MADE },
       },
     },
-    'member/casey': {
+    [`member/${CASEY_ID}`]: {
       type: 'member',
-      id: 'casey',
+      id: CASEY_ID,
       units: {
         name: { value: 'Casey', stamp: CASEY_MADE },
         removed: { value: false, stamp: CASEY_MADE },
       },
     },
-    'member/blake': {
+    [`member/${BLAKE_ID}`]: {
       type: 'member',
-      id: 'blake',
+      id: BLAKE_ID,
       units: {
         name: { value: 'Blake K.', stamp: t(16, 0, CASEY) },
         removed: { value: true, stamp: t(15, 0, BLAKE) },
@@ -837,14 +841,14 @@ const REFUSED: Delivery[] = [
   ),
   // The deletion of a member.
   delivered({
-    ...deletion('expense', 'casey', t(23, 0, BLAKE)),
+    ...deletion('expense', CASEY_ID, t(23, 0, BLAKE)),
     type: 'member',
   }),
   // Stamped an hour after it was received.
   {
     content: change(
       'group',
-      'brisbane',
+      BRISBANE,
       at(T0 + 30_000 + 3_600_000, 0, BLAKE),
       { name: 'From the future' },
       GROUP_MADE,
@@ -925,9 +929,9 @@ const RANDOM_RECORDS: readonly (readonly [string, string])[] = [
   ['expense', 'dinner'],
   ['expense', 'fuel'],
   ['category', 'cat-fuel'],
-  ['group', 'brisbane'],
-  ['member', 'blake'],
-  ['member', 'casey'],
+  ['group', BRISBANE],
+  ['member', BLAKE_ID],
+  ['member', CASEY_ID],
 ];
 
 /** A valid event on one of six records; now and then the deletion of Fuel. */
@@ -1037,10 +1041,10 @@ const tied = (type: string, id: string, name: string, value: unknown) => ({
 const FIRST_EVENTS: Record<string, unknown> = {
   'expense/dinner': dinnerCreated(),
   'category/cat-fuel': change('category', 'cat-fuel', CREATED, FUEL_CATEGORY),
-  'group/brisbane': change('group', 'brisbane', CREATED, {
+  [`group/${BRISBANE}`]: change('group', BRISBANE, CREATED, {
     name: 'Brisbane Trip',
   }),
-  'member/blake': change('member', 'blake', CREATED, {
+  [`member/${BLAKE_ID}`]: change('member', BLAKE_ID, CREATED, {
     name: 'Blake',
     removed: false,
   }),
@@ -1152,8 +1156,8 @@ test.each<[string, string, string, unknown, unknown]>([
     DINNER_MONEY,
     money({ payments: [share('casey', 10001), share('taylor', 0)] }),
   ],
-  ['the larger group name', 'group/brisbane', 'name', 'Brisbane', 'Brissie'],
-  ['a removed member', 'member/blake', 'removed', false, true],
+  ['the larger group name', `group/${BRISBANE}`, 'name', 'Brisbane', 'Brissie'],
+  ['a removed member', `member/${BLAKE_ID}`, 'removed', false, true],
   ['an archived category', 'category/cat-fuel', 'archived', false, true],
   [
     'the larger category color',
