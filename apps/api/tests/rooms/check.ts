@@ -7,11 +7,10 @@
 // and to a device with a request, a second connection of one device, a message that
 // closes a connection, and the connections a request closes. What becomes of each
 // message and notice is decided by code both rooms share, which the acceptance tests
-// cover.
+// cover. On the way it times a sync download, and holds a deployed API to a limit
+// (ADR-0064).
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
-import { request as httpRequest } from 'node:http';
-import { request as httpsRequest } from 'node:https';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
@@ -31,7 +30,16 @@ import {
   type Phone,
   type RequestInput,
 } from '../acceptance/sharing-api';
-import { startServerCommand } from '../support/command';
+import { WRANGLER_DEV_API, startServerCommand } from '../support/command';
+import {
+  SYNC_TIMING_LIMIT_MS,
+  SYNC_TIMING_REQUESTS,
+  runSteps,
+  timedDownloads,
+  upgradeAnswer as upgradeAnswerAt,
+  upgradeWhereItArrived,
+  type Step,
+} from './parts';
 
 const LOCAL_DATABASE_URL =
   'postgres://postgres:postgres@127.0.0.1:55432/postgres';
@@ -48,8 +56,9 @@ const USAGE = `Usage: pnpm --filter api check:rooms <local|staging|production>
   local                Runs this checkout's Worker in Wrangler's local runtime, against
                        DATABASE_URL's PostgreSQL or the one in compose.yaml, which has
                        run the API's migrations. It needs no Cloudflare account.
-  staging, production  Sends the same scenarios to that environment's deployed API. It
-                       needs no Cloudflare credentials.`;
+  staging, production  Sends the same scenarios to that environment's deployed API, and
+                       fails when a sync download takes over ${SYNC_TIMING_LIMIT_MS} ms. It needs no
+                       Cloudflare credentials.`;
 
 type Message = string | Uint8Array<ArrayBuffer>;
 
@@ -167,6 +176,7 @@ async function check(base: string): Promise<boolean> {
         `${signed.method} ${signed.path}: HTTP ${response.status}: ${text.slice(0, 300)}`,
       );
     }
+    return response.headers;
   };
   const connect = async (phone: Phone, path = socketPath) => {
     const signed = sign(phone, { path });
@@ -178,49 +188,28 @@ async function check(base: string): Promise<boolean> {
     await connection.opened;
     return connection;
   };
-  /** The status and body of an upgrade the API refuses: a WebSocket client shows neither. */
-  const refusal = (
+  /** How the API answers a phone's upgrade, and the `cf-placement` of that answer. */
+  const upgradeAnswer = (
     phone: Phone,
     path = socketPath,
     extra: Record<string, string> = {},
   ) =>
-    new Promise<string>((resolve, reject) => {
-      const url = new URL(path, base);
-      const outgoing = (url.protocol === 'https:' ? httpsRequest : httpRequest)(
-        url,
-        {
-          headers: {
-            Connection: 'Upgrade',
-            Upgrade: 'websocket',
-            'Sec-WebSocket-Version': '13',
-            'Sec-WebSocket-Key': randomBytes(16).toString('base64'),
-            ...extra,
-            ...sign(phone, { path }).headers,
-          },
-          agent: false,
-          timeout: WAIT_MS,
-        },
-      );
-      outgoing.on('upgrade', (_, socket) => {
-        socket.destroy();
-        resolve('101');
-      });
-      outgoing.on('response', (response) => {
-        let text = '';
-        response.on('data', (chunk: Buffer) => (text += chunk.toString()));
-        response.on('end', () => resolve(`${response.statusCode} ${text}`));
-      });
-      outgoing.on('timeout', () => outgoing.destroy(new Error('No answer')));
-      outgoing.on('error', reject);
-      outgoing.end();
-    });
+    upgradeAnswerAt(
+      new URL(path, base),
+      {
+        'Sec-WebSocket-Key': randomBytes(16).toString('base64'),
+        ...extra,
+        ...sign(phone, { path }).headers,
+      },
+      WAIT_MS,
+    );
   const expectRefusal = async (
     phone: Phone,
     expected: string,
     path = socketPath,
     extra: Record<string, string> = {},
   ) => {
-    const got = await refusal(phone, path, extra);
+    const got = (await upgradeAnswer(phone, path, extra)).answer;
     if (got !== expected) throw new Error(`Got ${got}, not ${expected}`);
   };
   const expectNext = async (
@@ -233,7 +222,6 @@ async function check(base: string): Promise<boolean> {
     }
   };
 
-  let ok = true;
   let to: Socket | undefined;
   let from: Socket | undefined;
   const both = async () => {
@@ -243,7 +231,7 @@ async function check(base: string): Promise<boolean> {
   const bothClose = async () => {
     await Promise.all([to!.closed(), from!.closed()]);
   };
-  const steps: [string, () => Promise<string | void>][] = [
+  const steps: Step[] = [
     [
       'two phones register, and one opens a transfer',
       async () => {
@@ -419,6 +407,35 @@ async function check(base: string): Promise<boolean> {
       },
     ],
     [
+      'a sync download is answered in time',
+      async () => {
+        // Not a room's scenario: the one check a deploy runs as a phone also times the
+        // request a sync makes most (ADR-0064), so that a deploy which made sync slow
+        // fails here and not on phones. A download makes every query a sync request
+        // makes, one after another, so it is slow when the Worker that asks is far from
+        // its database.
+        const times: number[] = [];
+        let placement: string | null = null;
+        for (let each = 0; each < SYNC_TIMING_REQUESTS; each += 1) {
+          const started = performance.now();
+          const headers = await send(member, {
+            path: `/groups/${groupId}/events?after=0`,
+          });
+          times.push(Math.round(performance.now() - started));
+          placement = headers.get('cf-placement');
+        }
+        return timedDownloads(times, placement, local);
+      },
+      // Neither this step nor the next makes anything a later step uses, and the room's
+      // scenarios after them are the only place Cloudflare shows a group's room working.
+      'alone',
+    ],
+    [
+      'an upgrade the API takes is answered where it arrived, by no placed Worker',
+      async () => upgradeWhereItArrived(await upgradeAnswer(member, groupPath)),
+      'alone',
+    ],
+    [
       "a member device connects to the group's room, with no compression, and its pings are answered",
       async () => {
         first = await connect(member, groupPath);
@@ -484,18 +501,7 @@ async function check(base: string): Promise<boolean> {
       },
     ],
   );
-  for (const [name, action] of steps) {
-    try {
-      console.log(`ok    ${(await action()) ?? name}`);
-    } catch (error) {
-      ok = false;
-      console.log(
-        `FAIL  ${name}: ${error instanceof Error ? error.message : String(error)}`,
-      );
-      // The steps after a failure build on it.
-      break;
-    }
-  }
+  const ok = await runSteps(steps, (line) => console.log(line));
   for (const socket of [to, from, first, second, asking]) socket?.close();
   await remove(base, [receiver, sender], groupId, code);
   return ok;
@@ -567,7 +573,7 @@ async function main(): Promise<void> {
     const worker = await startServerCommand(
       'wrangler',
       [
-        'dev',
+        ...WRANGLER_DEV_API,
         ...['--ip', '127.0.0.1', '--port', '0', '--inspector-port', '0'],
         ...['--persist-to', state],
       ],

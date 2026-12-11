@@ -10,6 +10,12 @@ import {
 // here what becomes of a new connection, of a message and of what the API tells it. The
 // room asks the database nothing: whoever tells it what to do read the database first.
 
+// On Workers, GroupSeat and RoomOrder cross between the two Workers of an environment,
+// and for the seconds between a deploy's two uploads the Worker next to the database
+// writes them for the room of the Worker deployed before (ADR-0064,
+// workers-between.ts): a change to either keeps that room working, as a migration keeps
+// the Workers deployed before it working (ADR-0019).
+
 /** Who a connection to a group's room is: a member device, or a device with a request. */
 export type GroupSeat =
   | { kind: 'member'; deviceId: string }

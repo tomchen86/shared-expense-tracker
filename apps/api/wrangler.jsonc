@@ -1,8 +1,14 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
+  // The Worker the phones reach (ADR-0064): it runs where a request arrives, has the
+  // rooms, and hands every request that asks the database something to the Worker in
+  // wrangler.database.jsonc. Nothing here has `placement`: every message of a room passes
+  // through this Worker (ADR-0063).
   // Renaming the Worker, environment or workers.dev subdomain breaks sent invite links and needs a new app build.
   "name": "shared-expense-tracker-api",
-  "main": "src/workers.ts",
+  "main": "src/workers-front.ts",
+  // Both Workers run the same code under the same settings: wrangler.database.jsonc has
+  // this date and these flags too.
   "compatibility_date": "2026-11-04",
   // postgres.js runs on Workers through Cloudflare's Node.js compatibility (ADR-0007).
   // A room carries ciphertext, so no connection negotiates compression (ADR-0050).
@@ -12,15 +18,12 @@
   // its own.
   "preview_urls": false,
   "vars": { "APP_LINKS": {} },
-  // The top level is local development, and its id stands for no Hyperdrive
-  // configuration, so a command that names no environment reaches no real database.
-  // `wrangler dev` ignores the id and connects to localConnectionString, or to the URL in
-  // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE when that is set.
-  "hyperdrive": [
+  // The Worker next to the database, which runs the app. The top level is local
+  // development, where `wrangler dev` runs both Workers from their two files.
+  "services": [
     {
-      "binding": "HYPERDRIVE",
-      "id": "00000000000000000000000000000000",
-      "localConnectionString": "postgres://postgres:postgres@127.0.0.1:55432/postgres",
+      "binding": "DATABASE_API",
+      "service": "shared-expense-tracker-api-database",
     },
   ],
   // The rooms that pass messages between open connections (ADR-0050): one Durable Object
@@ -36,14 +39,16 @@
   // variable of this name, or from .dev.vars, and warns when neither has it.
   "secrets": { "required": ["IP_HASH_KEY"] },
   // What the deploy workflow deploys (ADR-0019). Each environment is a Worker of its own,
-  // named <name>-<environment>, with its own Hyperdrive configuration and database. An id
-  // is not a secret: the connection string it stands for stays in Cloudflare.
+  // named <name>-<environment>, bound to the database Worker of the same environment.
   // Each also has its own IP_HASH_KEY, which the owner sets on the Worker with
   // `wrangler secret put IP_HASH_KEY --env <environment>`: a deploy fails, and says so,
   // while its Worker has none.
+  // This Worker ran the daily cleanup until the database Worker took it over (ADR-0064).
+  // An empty list is what removes the triggers Cloudflare still has for it: leaving
+  // `triggers` out would keep them.
   "env": {
     "staging": {
-      "triggers": { "crons": ["10 17 * * *"] },
+      "triggers": { "crons": [] },
       "vars": {
         "APP_LINKS": {
           "iosAppIds": ["493B2XZLZD.com.tomchen.sharedexpensetracker"],
@@ -57,8 +62,11 @@
           ],
         },
       },
-      "hyperdrive": [
-        { "binding": "HYPERDRIVE", "id": "0ec424b6cf0245308fadb9383ec84fb9" },
+      "services": [
+        {
+          "binding": "DATABASE_API",
+          "service": "shared-expense-tracker-api-database-staging",
+        },
       ],
       "durable_objects": {
         "bindings": [{ "name": "ROOMS", "class_name": "Room" }],
@@ -66,15 +74,18 @@
       "secrets": { "required": ["IP_HASH_KEY"] },
     },
     "production": {
-      "triggers": { "crons": ["40 17 * * *"] },
+      "triggers": { "crons": [] },
       "vars": {
         "APP_LINKS": {
           "iosAppIds": ["493B2XZLZD.com.tomchen.sharedexpensetracker"],
           "androidApps": [],
         },
       },
-      "hyperdrive": [
-        { "binding": "HYPERDRIVE", "id": "10328b8378164f55ad154498415451b1" },
+      "services": [
+        {
+          "binding": "DATABASE_API",
+          "service": "shared-expense-tracker-api-database-production",
+        },
       ],
       "durable_objects": {
         "bindings": [{ "name": "ROOMS", "class_name": "Room" }],
