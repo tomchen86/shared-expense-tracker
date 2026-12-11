@@ -1296,6 +1296,8 @@ test.each([
       ['家', '🏠'],
       ['家用', '🏠'],
       ['My 家', '🏠'],
+      // 「 is punctuation that Han only shares a script extension with.
+      ['「家」用品', '🏠'],
     ],
   ],
   [
@@ -1306,6 +1308,8 @@ test.each([
       ['去𪜶家', '🏷️'],
       ['😀家', '🏠'],
       ['𠮷 家', '🏠'],
+      // Only the character right before 家 counts, not a Han character further back.
+      ['大😀家', '🏠'],
     ],
   ],
   [

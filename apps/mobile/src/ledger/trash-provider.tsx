@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -8,6 +9,7 @@ import {
 } from 'react';
 import { AccessibilityInfo, Alert } from 'react-native';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
+import type { SqlExecutor } from '../storage';
 import { BottomNotice } from '../ui/bottom-notice';
 import { subscribeToExpenses, type Expense } from './expenses';
 import { readRepayment, setRepaymentTrashed } from './repayments';
@@ -29,6 +31,30 @@ interface TrashActions {
 
 const TrashContext = createContext<TrashActions | null>(null);
 
+interface Notice {
+  /** The expense or the repayment that Undo restores. */
+  id: string;
+  /** Whether `id` is an expense's or a repayment's. */
+  table: 'expenses' | 'repayments';
+  /** Whether it is a personal expense, which emptying the trash deletes. */
+  personal: boolean;
+  /** What Undo's name says was deleted: the expense's title, or "repayment" (LEDGER-378.1). */
+  name: string;
+  undo: () => void;
+  shownAt: number;
+  /** The notice's line: Moved to Trash, or Deleted from the group (LEDGER-73.3). */
+  line: string;
+}
+
+/** Whether the notice's expense or repayment is still stored, in a trash. */
+async function stillInTrash(database: SqlExecutor, notice: Notice) {
+  const [row] = await database.all(
+    `SELECT 1 FROM ${notice.table} WHERE id = ? AND trashOrder IS NOT NULL`,
+    [notice.id],
+  );
+  return row !== undefined;
+}
+
 export function useTrashActions() {
   const actions = useContext(TrashContext);
   if (!actions) throw new Error('TrashProvider is missing');
@@ -38,21 +64,33 @@ export function useTrashActions() {
 export function TrashProvider({ children }: { children: ReactNode }) {
   const database = useLocalDatabase();
   const { personalSpaceId } = useLocalIdentity();
-  const [notice, setNotice] = useState<{
-    /** The expense or the repayment that Undo restores. */
-    id: string;
-    /** Whether it is a personal expense, which emptying the trash deletes. */
-    personal: boolean;
-    /** What Undo's name says was deleted: the expense's title, or "repayment" (LEDGER-378.1). */
-    name: string;
-    undo: () => void;
-    shownAt: number;
-    /** The notice's line: Moved to Trash, or Deleted from the group (LEDGER-73.3). */
-    line: string;
-  }>();
+  const [notice, setNotice] = useState<Notice>();
   const [screenReader, setScreenReader] = useState(false);
   const pending = useRef(new Set<string>());
   const mounted = useRef(false);
+  const shownNotice = useRef<Notice>(undefined);
+
+  /**
+   * The notice goes at once when what it would restore is no longer stored on this phone,
+   * or no longer in its trash, whatever did that but its own Undo: an applied event, Delete
+   * Copy, a sync's start or a snapshot (LEDGER-413.1, SYNC-44.1, SYNC-389.3). So it is read
+   * again on each change of the expenses and repayments, and once as the notice comes up, in
+   * case that change came before this provider knew of the notice.
+   */
+  const closeIfGone = useCallback(
+    (shown: Notice) => {
+      // The same notice keeps its Undo when a screen reader's change shows it again.
+      const close = () =>
+        setNotice((current) =>
+          current?.undo === shown.undo ? undefined : current,
+        );
+      void stillInTrash(database, shown).then(
+        (kept) => kept || close(),
+        () => undefined,
+      );
+    },
+    [database],
+  );
 
   useEffect(
     () =>
@@ -61,9 +99,15 @@ export function TrashProvider({ children }: { children: ReactNode }) {
           setNotice((current) =>
             current && leftTrash.has(current.id) ? undefined : current,
           );
+        if (shownNotice.current) closeIfGone(shownNotice.current);
       }),
-    [database],
+    [database, closeIfGone],
   );
+
+  useEffect(() => {
+    shownNotice.current = notice;
+    if (notice) closeIfGone(notice);
+  }, [notice, closeIfGone]);
 
   useEffect(() => {
     mounted.current = true;
@@ -212,6 +256,7 @@ export function TrashProvider({ children }: { children: ReactNode }) {
               : [`Deleted from ${group}`, `deleted from ${group}`];
           setNotice({
             id: expense.id,
+            table: 'expenses',
             personal: expense.spaceId === personalSpaceId,
             name: expense.title,
             undo: undoOnce(() => undoExpense(expense.id)),
@@ -247,6 +292,7 @@ export function TrashProvider({ children }: { children: ReactNode }) {
         () => {
           setNotice({
             id,
+            table: 'repayments',
             personal: false,
             name: 'repayment',
             undo: undoOnce(() => undoRepayment(id)),
