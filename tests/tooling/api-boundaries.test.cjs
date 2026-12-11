@@ -69,6 +69,12 @@ const rejected = [
   [portable, "import worker from '../workers';", onlyInEntryFiles],
   [portable, "import { NodeRooms } from '../node-room';", onlyInEntryFiles],
   [portable, "import { Room } from '../workers-room';", onlyInEntryFiles],
+  [portable, "import worker from '../workers-front';", onlyInEntryFiles],
+  [
+    portable,
+    "import { notedRooms } from '../workers-between';",
+    onlyInEntryFiles,
+  ],
   [portable, "import { useApi } from '../../tests/support/api';", onlySrc],
   [portable, "import * as m from '../../../mobile/src/any';", onlySrc],
   [portable, 'process.env.DATABASE_URL;', onlyInEntryFiles],
@@ -188,6 +194,11 @@ const rejected = [
     "import { runMigrations } from './database/migrate';",
     noRequestMigrates,
   ],
+  [
+    'apps/api/src/workers-front.ts',
+    "import { runMigrations } from './database/migrate';",
+    noRequestMigrates,
+  ],
   // The module, not one name in it.
   [
     'apps/api/src/app.ts',
@@ -290,6 +301,11 @@ const allowed = [
     "import { WebSocketServer } from 'ws'; Buffer.from('text');",
   ],
   ['apps/api/src/workers-room.ts', 'new WebSocketPair();'],
+  // The entry file of the Worker in front of workers.ts (ADR-0064).
+  [
+    'apps/api/src/workers-front.ts',
+    "import { Room } from './workers-room'; caches.default;",
+  ],
   ['apps/api/tests/any.test.ts', "import fs from 'node:fs'; process.env.CI;"],
   [
     'apps/api/tests/any.test.ts',

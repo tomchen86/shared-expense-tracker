@@ -4,6 +4,16 @@ import path from 'node:path';
 const API_ROOT = path.resolve(__dirname, '../..');
 const STARTUP_TIMEOUT_MS = 90_000;
 
+/**
+ * `wrangler dev` for the API as it is deployed (ADR-0064): the Worker the phones reach,
+ * whose address Wrangler prints, and the Worker next to the database behind it.
+ */
+export const WRANGLER_DEV_API = [
+  'dev',
+  ...['--config', 'wrangler.jsonc'],
+  ...['--config', 'wrangler.database.jsonc'],
+];
+
 export interface RunningCommand {
   url: string;
   stop(): Promise<void>;

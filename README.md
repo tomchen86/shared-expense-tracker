@@ -38,13 +38,13 @@ PostgreSQL cannot be reached, the tests fail and say how to start it.
 
 The `deploy` workflow deploys the API to staging after each merge to `main` that changes
 it, and to production when the owner starts it. Each deploy runs the migrations before it
-uploads the Worker (ADR-0019).
+uploads the API's two Workers, the one next to the database first (ADR-0019, ADR-0064).
 
 The API registers a phone only when it has the key of the keyed hash that stands for an IP
 (ADR-0022). Locally, start `pnpm --filter api dev` or `dev:workers` with
-`IP_HASH_KEY=<any text>`. Each deployed Worker has it as a secret, which the owner sets
-once with `wrangler secret put IP_HASH_KEY --env <environment>`; a deploy fails while its
-Worker has none.
+`IP_HASH_KEY=<any text>`. In each environment the Worker the phones reach has it as a
+secret, which the owner sets once with `wrangler secret put IP_HASH_KEY --env <environment>`;
+a deploy fails while that Worker has none.
 
 Domain source is typechecked using only ES2022 types. Its tests are checked separately
 with Jest and Node types, so test tooling cannot enable Node APIs in domain code.
@@ -55,8 +55,9 @@ Lint also checks the platform boundary in ADR-0002: `.ios`, `.android`, `.native
 through the `@/` alias. Outside UI, use named React Native imports so namespace,
 default, and dynamic imports cannot hide access to `Platform`.
 
-Lint also checks the runtime boundary in ADR-0007: outside `apps/api/src/node.ts` and
-`apps/api/src/workers.ts`, API code uses only the globals and libraries listed in
+Lint also checks the runtime boundary in ADR-0007: outside `apps/api/src/node.ts`,
+`apps/api/src/workers.ts` and `apps/api/src/workers-front.ts`, and the room each imports,
+API code uses only the globals and libraries listed in
 `eslint.config.mjs`, and is typechecked without Node's types. All of `apps/api` imports
 from the domain module only `@shared-expense/domain/api`, never bookkeeping rules.
 

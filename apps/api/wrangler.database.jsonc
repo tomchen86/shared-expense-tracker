@@ -1,0 +1,50 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // The Worker next to the database (ADR-0064): it runs the app and the daily cleanup.
+  // Only the Worker in wrangler.jsonc reaches it, through a service binding, so it has no
+  // address of its own: it trusts what that Worker says of the address a request came
+  // from. Renaming it, or an environment, breaks that binding.
+  "name": "shared-expense-tracker-api-database",
+  "main": "src/workers.ts",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Both Workers run the same code under the same settings: wrangler.jsonc has this date
+  // and these flags too.
+  "compatibility_date": "2026-11-04",
+  "compatibility_flags": ["nodejs_compat", "no_web_socket_compression"],
+  "send_metrics": false,
+  // The top level is local development, and its id stands for no Hyperdrive
+  // configuration, so a command that names no environment reaches no real database.
+  // `wrangler dev` ignores the id and connects to localConnectionString, or to the URL in
+  // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE when that is set.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "00000000000000000000000000000000",
+      "localConnectionString": "postgres://postgres:postgres@127.0.0.1:55432/postgres",
+    },
+  ],
+  // What the deploy workflow deploys (ADR-0019), before the Worker in wrangler.jsonc that
+  // is bound to it. Each environment is a Worker of its own, named <name>-<environment>,
+  // with its own Hyperdrive configuration and database. An id is not a secret: the
+  // connection string it stands for stays in Cloudflare.
+  // Each runs next to its database: `placement` names the cloud region of that
+  // environment's Neon project, and a database moved to another region changes it in the
+  // same change (ADR-0064). The top level, which is local development, has none.
+  "env": {
+    "staging": {
+      "placement": { "region": "aws:ap-southeast-1" },
+      "triggers": { "crons": ["10 17 * * *"] },
+      "hyperdrive": [
+        { "binding": "HYPERDRIVE", "id": "0ec424b6cf0245308fadb9383ec84fb9" },
+      ],
+    },
+    "production": {
+      "placement": { "region": "aws:ap-southeast-1" },
+      "triggers": { "crons": ["40 17 * * *"] },
+      "hyperdrive": [
+        { "binding": "HYPERDRIVE", "id": "10328b8378164f55ad154498415451b1" },
+      ],
+    },
+  },
+}

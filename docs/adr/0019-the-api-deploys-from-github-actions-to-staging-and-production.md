@@ -1,7 +1,7 @@
 # ADR-0019: The API deploys from GitHub Actions to staging and production
 
 - Date: 2026-11-11
-- Status: Accepted
+- Status: Accepted; parts are superseded by ADR-0064
 
 ## Context
 
