@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The app shell: opening the local data, the loading screen while it opens, the error screen when it cannot be opened, this phone's local identity, the tab bar after loading, each tab's own stack and back button, the name, the appearance option, the entry rows and the DATA section on the Settings root screen, the app's light and dark appearance, the look of iOS cards and sections and translucent surfaces, the + button and header actions the screens share, and the characters text fields remove as text is entered (SHELL-76.1). The local data is a SQLite database on the phone; opening it runs the migrations in order, then creates a local identity when there is none yet (ADR-0006). A development build is a build in which `__DEV__` is true. A tab's root screen is the bottom screen of the tab's stack, which is the screen seen first when the tab is selected. The name is the name stored in the local identity. The DATA section is the section on the Settings root screen that holds "Export Data" and "Import Data"; for what tapping these two rows does, see backup. The appearance option is System, Light or Dark, stored in the local data; the app's appearance is whether the app now uses light or dark: it is the appearance option when that is Light or Dark, and follows the phone when it is System. A color that follows the appearance is a color that differs between light and dark, or a color the system decides by the appearance. "Reduce Transparency" is the iOS Accessibility setting of the same name. Blur is a translucent surface through which the blurred content behind it can be seen; glass is Liquid Glass, from iOS 26 on. The blur or glass the app adds itself does not include what system components, such as the tab bar, the header and segmented controls, draw themselves. The + button is the round button floating at the bottom of a screen; header actions are the cancel, confirm and edit actions a screen puts in its own header, and its other actions, put in a menu; a menu holds at most two actions, and a screen can mark actions in a menu as destructive. Their names, the actions they run and whether they are disabled are all decided by the screen. An options menu is a menu a screen puts in the header to let the user choose one of two to three options; its name, title, icon, options, the action each option runs and the current option are all decided by the screen. A screen in a tab is a screen on a tab's stack, where the tab bar can be seen; a screen outside the tabs is a screen not on a tab's stack, where the tab bar cannot be seen. The bottom safe area is the height at the bottom of a screen that the system covers; in a tab on iOS it also includes the tab bar.
+The app shell: opening the local data, the loading screen while it opens, the error screen when it cannot be opened, this phone's local identity, the tab bar after loading, each tab's own stack and back button, the name, the appearance option, the entry rows and the DATA section on the Settings root screen, the app's light and dark appearance, the look of iOS cards and sections and translucent surfaces, the + button and header actions the screens share, and the characters text fields remove as text is entered (SHELL-76.1). The local data is a SQLite database on the phone; opening it runs the migrations in order, then creates a local identity when there is none yet (ADR-0006). A development build is a build in which `__DEV__` is true. A tab's root screen is the bottom screen of the tab's stack, which is the screen seen first when the tab is selected. The name is the name stored in the local identity. The DATA section is the section on the Settings root screen that holds "Export Data" and "Import Data"; for what tapping these two rows does, see backup. The appearance option is System, Light or Dark, stored in the local data; the app's appearance is whether the app now uses light or dark: it is the appearance option when that is Light or Dark, and follows the phone when it is System. A color that follows the appearance is a color that differs between light and dark, or a color the system decides by the appearance. "Reduce Transparency" is the iOS Accessibility setting of the same name. Blur is a translucent surface through which the blurred content behind it can be seen; glass is Liquid Glass, from iOS 26 on. The blur or glass the app adds itself does not include what system components, such as the tab bar, the header and segmented controls, draw themselves. The + button is the round button floating at the bottom of a screen; header actions are the cancel, confirm and edit actions a screen puts in its own header, and its other actions, put in a menu; a menu holds at most two actions, and a screen can mark actions in a menu as destructive. Their names, the actions they run and whether they are disabled are all decided by the screen. An options menu is a menu a screen puts in the header to let the user choose one of two to three options; its name, title, icon, options, the action each option runs and the current option are all decided by the screen. A screen in a tab is a screen on a tab's stack that shows the tab bar; a screen outside the tabs is a screen that is not on a tab's stack and does not show the tab bar. The bottom safe area is the height at the bottom of a screen that the system covers; in a tab on iOS it also includes the tab bar.
 
 Once the local data is open, the app shell also sets the error when a screen cannot read the local data, and the actions tapped while a screen is rereading. A screen reading the local data is the screen reading the local data it is to show or to use to decide its actions, such as the Groups root screen reading groups: when it has read them, it has finished reading, and an error while reading is not being able to read the local data; an error while writing to the local data is not failing to read, and is handled by each screen's own alerts, such as SHELL-22.1. A screen comes back to the foreground when it becomes the visible screen again, such as when the tab it is in is switched back to, the user goes back from a screen pushed on top of it, or a sheet covering it closes; a screen that reads the local data again when it comes back to the foreground has not finished rereading from when it comes back to the foreground until it has read again. A bottom sheet is a screen that rises from the bottom of the screen and covers other screens, such as Members, Balances and the expense form.
 
@@ -34,7 +34,7 @@ WHILE the local data is still opening, or on iOS it is not yet known whether "Re
 
 ### Requirement: SHELL-2.1 Creates a local identity when there is none yet
 
-WHEN the app starts and the local data has no local identity yet, the mobile app SHALL create one: one lowercase version 4 UUID each for the user, the personal space and the personal participant, the three all different from one another, and the name an empty string.
+WHEN the app launches and the local data has no local identity yet, the mobile app SHALL create one: one lowercase version 4 UUID each for the user, the personal space and the personal participant, the three all different from one another, and the name an empty string.
 
 #### Scenario: first launch
 
@@ -43,7 +43,7 @@ WHEN the app starts and the local data has no local identity yet, the mobile app
 
 #### Scenario: after clearing the app's data
 
-- **WHEN** the app's data is cleared, and the app is started again
+- **WHEN** the app's data is cleared, and the app is launched again
 - **THEN** the three IDs are all different from before the clearing
 
 ### Requirement: SHELL-3.1 Keeps the same local identity after relaunching
@@ -90,12 +90,12 @@ IF the app is a development build, and the migrations the database records do no
 
 #### Scenario: an older version installed over a newer one
 
-- **WHEN** a development build starts, and the database records all of the app's migrations, plus one migration this version does not have
+- **WHEN** a development build launches, and the database records all of the app's migrations, plus one migration this version does not have
 - **THEN** the app shows its screens as usual, the three IDs are all different from before, and the data the newer version added is gone
 
 #### Scenario: a migration's contents differ
 
-- **WHEN** a development build starts, and a migration the database records differs in contents from the app's migration at the same position
+- **WHEN** a development build launches, and a migration the database records differs in contents from the app's migration at the same position
 - **THEN** the app shows its screens as usual, with a new local identity, and the data that was in the database is all gone
 
 ### Requirement: SHELL-6.1 Shows three tabs after loading, with Expenses selected
@@ -289,7 +289,7 @@ IF the field's text, trimmed, is the same as the stored name, THEN the mobile ap
 - **WHEN** no name has been saved yet, and the field loses focus holding only spaces
 - **THEN** nothing is saved, and "Please enter your name" does not show either
 
-### Requirement: SHELL-20.1 Points out under the field when the name is cleared
+### Requirement: SHELL-20.1 A cleared name is pointed out under the field
 
 IF a name has been saved before, and the field's text, trimmed, is empty, THEN the mobile app SHALL not save and show no alert, but show "Please enter your name" under the name field and have the screen reader read it out, until the field has text that is not blank the next time it loses focus or Return is pressed; the field keeps what the user typed.
 
@@ -315,7 +315,7 @@ IF a name has been saved before, and the field's text, trimmed, is empty, THEN t
 
 #### Scenario: the new name cannot be saved
 
-- **WHEN** after "Please enter your name" appears, "Sam" is typed while the database cannot be written, and the field loses focus
+- **WHEN** after "Please enter your name" appears, while the database cannot be written, "Sam" is typed and the field loses focus
 - **THEN** "Unable to Save Settings" shows, "Please enter your name" disappears, and the name is still "Taylor"
 
 ### Requirement: SHELL-21.1 Locks the name field while saving
@@ -329,7 +329,7 @@ WHILE the name is being saved, the mobile app SHALL make the name field not edit
 
 #### Scenario: Return pressed, then focus lost
 
-- **WHEN** "Taylor" is typed and Return is pressed, the field loses focus again before saving finishes, and this save fails
+- **WHEN** "Taylor" is typed and Return is pressed, the field also loses focus before saving finishes, and this save fails
 - **THEN** "Unable to Save Settings" shows only once
 
 ### Requirement: SHELL-22.1 Shows an alert when saving fails
@@ -404,7 +404,7 @@ The mobile app SHALL show the APPEARANCE section between the PROFILE and APP sec
 
 ### Requirement: SHELL-27.2 (manual) The iOS appearance picker
 
-WHERE iOS, the mobile app SHALL show the Appearance radio group as a system segmented control of the large size, which, when the thumb is dragged and released, snaps to the nearest option and selects it; when "Reduce Transparency" is off, dragging shows the system's Liquid Glass effect.
+WHERE iOS, the mobile app SHALL show the Appearance radio group as a system segmented control of the large size, whose thumb, when dragged and released, snaps to the nearest option and selects it; when "Reduce Transparency" is off, dragging shows the system's Liquid Glass effect.
 
 #### Scenario: dragging
 
@@ -538,18 +538,18 @@ WHERE iOS, WHILE "Reduce Transparency" is on, the mobile app SHALL have no blur 
 - **WHEN** the app launches and opens Expenses, and then "Reduce Transparency" is switched two times in the system
 - **THEN** the app has asked the system only once whether "Reduce Transparency" is on
 
-### Requirement: SHELL-37.1 Treats "Reduce Transparency" as on when iOS cannot be asked
+### Requirement: SHELL-37.1 Treats "Reduce Transparency" as on when iOS gives no answer
 
 WHERE iOS, IF the system cannot answer whether "Reduce Transparency" is on, THEN the mobile app SHALL treat it as on, until the system notifies its value.
 
-#### Scenario: cannot be asked
+#### Scenario: no answer
 
 - **WHEN** on iOS an error occurs when asking about "Reduce Transparency"
 - **THEN** the app shows its screens as usual, the + button and the sections of Settings are opaque, and the screen has no blur or glass the app adds itself
 
 #### Scenario: a notification later
 
-- **WHEN** on an iOS that supports Liquid Glass, after it cannot be asked, the system notifies that "Reduce Transparency" is off
+- **WHEN** on an iOS that supports Liquid Glass, after asking fails, the system notifies that "Reduce Transparency" is off
 - **THEN** the + button turns to glass
 
 ### Requirement: SHELL-38.1 Android uses opaque surfaces
@@ -939,7 +939,7 @@ WHEN the user taps "Try Again" on a screen that cannot read the local data, the 
 
 ### Requirement: SHELL-62.1 The Settings root screen shows no count when it cannot read
 
-IF the Settings root screen cannot read the local data the count of the "Archived Groups" or "Trash" row needs, THEN the mobile app SHALL show the Settings root screen as usual, with only that row showing no count, and with the accessibility label "Archived groups" or "Trash" (GROUPS-51.1, LEDGER-76.2), and not show the error of SHELL-60.1; the name field, the appearance option and the three entry rows all work as usual. The Settings root screen reads again when it comes back to the foreground, and shows the counts once it has read.
+IF the Settings root screen cannot read the local data the count of the "Archived Groups" or "Trash" row needs, THEN the mobile app SHALL show the Settings root screen as usual, with only that row showing no count and having the accessibility label "Archived groups" or "Trash" (GROUPS-51.1, LEDGER-76.2), and not show the error of SHELL-60.1; the name field, the appearance option and the three entry rows all work as usual. The Settings root screen reads again when it comes back to the foreground, and shows the counts once it has read.
 
 #### Scenario: nothing can be read
 
@@ -972,7 +972,7 @@ WHILE a screen shows that the local data cannot be read, the mobile app SHALL le
 
 #### Scenario: going back
 
-- **WHEN** the back button is tapped while a group's screen cannot read the group, or the back button is pressed on Android
+- **WHEN** while a group's screen cannot read the group, the back button is tapped, or the back button is pressed on Android
 - **THEN** the app returns to the Groups root screen
 
 #### Scenario: closing a sheet
@@ -1040,7 +1040,7 @@ WHERE iOS, the mobile app SHALL make the sheets of New Category and Edit Categor
 
 ### Requirement: SHELL-66.2 (manual) A sheet's initial height is decided by its content
 
-WHERE iPhone in portrait, WHEN a bottom sheet opens, the mobile app SHALL decide the initial height by the content: New Group, Rename Group, Rename Member, New Category and Edit Category fit their content when it fits, and the blank space between the last content and the bottom safe area is no more than one row of content in height; when the content is taller than the available height, the sheet opens directly to the full available height and can scroll, without first being shorter; when the keyboard and large text sizes need more room, it can grow taller or scroll, and must not cover the current input field or the action buttons. When the expense form fits its content, the bottom of the form must not be cut off: the bottom rows can all be seen and tapped.
+WHERE iPhone in portrait, WHEN a bottom sheet opens, the mobile app SHALL decide the initial height by the content: New Group, Rename Group, Rename Member, New Category and Edit Category fit their content when it fits, and the blank space between the last content and the bottom safe area is no more than one row of content in height; when the content is taller than the available height, the sheet opens directly to the full available height and can scroll, without first being shorter; when the keyboard and large text sizes need more room, it can grow taller or scroll, and the current input field and the action buttons must not be covered. When the expense form fits its content, the bottom of the form must not be cut off: the bottom rows can all be seen and tapped.
 
 #### Scenario: short forms
 
@@ -1156,7 +1156,7 @@ WHEN the user swipes a card that reveals an action (LEDGER-70.2, GROUPS-47.1) or
 
 ### Requirement: SHELL-70.1 (manual) The action a left swipe reveals is a red circle
 
-The mobile app SHALL make the action a left swipe reveals a red circle with a white icon in it (an SF Symbol on iOS, Material Symbols on Android); a card's action has a description below the circle, and a category row's has no description, only the icon. When swiped all the way left, the circle stretches with the finger into a red capsule; when it passes the point of SHELL-69.1, there is one haptic feedback, and when swiped back, it returns to a circle; when it is swiped back to within 60% and released, the action is only revealed, not triggered.
+The mobile app SHALL make the action a left swipe reveals a red circle with a white icon in it (an SF Symbol on iOS, Material Symbols on Android); a card's action has a caption below the circle, and a category row's has no caption, only the icon. When swiped all the way left, the circle stretches with the finger into a red capsule; when it passes the point of SHELL-69.1, there is one haptic feedback, and when swiped back, it returns to a circle; when it is swiped back to within 60% and released, the action is only revealed, not triggered.
 
 #### Scenario: an expense card
 
@@ -1166,7 +1166,7 @@ The mobile app SHALL make the action a left swipe reveals a red circle with a wh
 #### Scenario: a category row
 
 - **WHEN** the Other row is swiped a little to the left
-- **THEN** a red circle with a white icon is revealed, with no description
+- **THEN** a red circle with a white icon is revealed, with no caption
 
 #### Scenario: swiping all the way left
 
@@ -1331,7 +1331,7 @@ WHERE iOS, the mobile app SHALL draw a 1 pt wide edge on the outline of the card
 
 ### Requirement: SHELL-76.1 Typed and pasted text has its control characters removed
 
-WHEN the user types or pastes text in a text field that is saved as a name, title or note, the mobile app SHALL at once remove the characters that sync's SYNC-468.1 does not accept, control characters (U+0000 to U+001F, U+007F to U+009F) and unpaired surrogates, from the field's text, leaving the other characters and their order unchanged; the expense form's note keeps newlines (U+000A) and tabs (U+0009), and other fields remove these two as well. What the field shows, what the form uses to decide and what is saved later are all the text after the removal: after the removal, each field's own rules apply, such as Add not being tappable when the title holds only spaces (ledger's LEDGER-20.1). These fields are: the expense form's title "Expense title", its note "Expense note" and the name of each item under By item (ledger's LEDGER-300.1), and Store's "Search stores" (LEDGER-254.1); "Group name" of New Group and Rename Group, the name field of Members, and "Member name" of Rename Member (groups); "Category name" of the category form (categories); and "Your name" in Settings (SHELL-17.1) and "Your name" of the join form (sharing). The names and addresses of the map search results Store lists and that are chosen in it have these characters removed in the same way, newlines and tabs included (ledger's LEDGER-255.2). Search fields, amount and percentage fields, the filter names Filters saves, and the text of "Code from New Phone" are not under this requirement: they never become text in the events of a shared ledger. This way the events this app writes have no text that SYNC-468.1 does not accept, and the user does not save text that another phone would save wrongly (ADR-0066).
+WHEN the user types or pastes text in a text field that is saved as a name, title or note, the mobile app SHALL at once remove the characters that sync's SYNC-468.1 does not accept, control characters (U+0000 to U+001F, U+007F to U+009F) and unpaired surrogates, from the field's text, leaving the other characters and their order unchanged; the expense form's note keeps newlines (U+000A) and tabs (U+0009), and other fields remove these two as well. What the field shows, what the form uses to decide and what is saved later are all the text after the removal: after the removal, each field's own rules apply, such as Add not being tappable when the title is blank (ledger's LEDGER-20.1). These fields are: the expense form's title "Expense title", its note "Expense note" and the name of each item under By item (ledger's LEDGER-300.1), and Store's "Search stores" (LEDGER-254.1); "Group name" of New Group and Rename Group, the name field of Members, and "Member name" of Rename Member (groups); "Category name" of the category form (categories); and "Your name" in Settings (SHELL-17.1) and "Your name" of the join form (sharing). The names and addresses of the map search results Store lists and that are chosen in it have these characters removed in the same way, newlines and tabs included (ledger's LEDGER-255.2). Search fields, amount and percentage fields, the filter names Filters saves, and the text of "Code from New Phone" are not under this requirement: they never become text in the events of a shared ledger. This way the events this app writes have no text that SYNC-468.1 does not accept, and the user does not save text that another phone would save wrongly (ADR-0066).
 
 #### Scenario: an expense's title
 
