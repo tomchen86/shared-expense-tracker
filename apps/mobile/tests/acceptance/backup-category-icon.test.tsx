@@ -6,6 +6,7 @@ import { screen } from '@testing-library/react-native';
 import { listGroups } from '../../src/groups';
 import type { Database } from '../../src/storage';
 import { makeReadOnlyCopy, shareGroup } from '../../src/sync';
+import { snapshotRecords } from '../../src/sync/records';
 import {
   CANNOT_USE_FILE,
   REPLACE,
@@ -519,4 +520,34 @@ test('[CATEGORIES-65.1] [BACKUP-57.1] keeps an imported icon the app does not of
   await tapTab('Settings');
   const { copy } = await exportData();
   expect(iconIn(copy, GYM)).toEqual([{ icon: hexOf(TREX) }]);
+});
+
+// SYNC-473.1: an icon the app does not offer, when its group becomes a shared ledger
+
+test('[SYNC-473.1] gives the icon unit to a category whose chosen icon the app does not offer, when its group becomes a shared ledger', async () => {
+  const file = withIcon(await taylorsFile(), FLIGHTS, TREX);
+  const app = await startOn(phone);
+  await importFile(file);
+  await close(app);
+
+  let flights: Record<string, { value: unknown; stamp: unknown }> = {};
+  jest.setSystemTime(T);
+  await writeData(phone, {}, async (database) => {
+    const brisbane = await brisbaneIn(database);
+    await shareGroup(database, { groupId: brisbane, device: PHONE });
+    const records = await snapshotRecords(database, brisbane);
+    const found = records.find(
+      (record) =>
+        record.type === 'category' && record.units.name?.value === 'Flights',
+    );
+    flights = { ...found?.units } as typeof flights;
+  });
+
+  expect(Object.keys(flights).sort()).toEqual([
+    'archived',
+    'color',
+    'icon',
+    'name',
+  ]);
+  expect(flights.icon).toEqual({ value: TREX, stamp: flights.name.stamp });
 });

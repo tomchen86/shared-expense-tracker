@@ -430,7 +430,7 @@ test('[SYNC-473.1] gives the icon unit to an archived category too', async () =>
   expect(baseOf(events[1], 'icon')).toEqual(baseOf(events[0], 'archived'));
 });
 
-test('[SYNC-473.1] puts the chosen icons in the snapshot the phone makes, also one the app does not offer', async () => {
+test('[SYNC-473.1] puts the chosen icons in the snapshot the phone makes, and no icon unit for a category without one', async () => {
   await startWithGroups(BRISBANE);
   const brisbane = await groupId('Brisbane');
   await chooseIcon('Shopping', select(GIFT), brisbane);

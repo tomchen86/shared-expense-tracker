@@ -456,7 +456,7 @@ test('[CATEGORIES-69.1] selects an icon again once the category could not be sav
 
 // CATEGORIES-64.1: a chosen icon on a card
 
-test('[CATEGORIES-64.1] draws a category’s chosen icon on its card instead of the emoji of its name', async () => {
+test('[CATEGORIES-64.1] [CATEGORIES-63.4] draws a category’s chosen icon on its card instead of the emoji of its name', async () => {
   await startWithGroups();
   await addCategoryWithIcon('Gym', select(GAME));
 

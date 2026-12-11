@@ -971,8 +971,8 @@ WHILE the keyboard is open on the category form, the mobile app SHALL let every 
 
 #### Scenario: dismissing the keyboard
 
-- **WHEN** the keyboard is dismissed on a 360×640 dp Android phone
-- **THEN** "Category name" and "Select color #F2858D" are visible without scrolling
+- **WHEN** the keyboard is dismissed on a 360×640 dp Android phone, and the form is scrolled back to its top
+- **THEN** "Category name" and "Select color #F2858D" are both visible, without scrolling further
 
 ### Requirement: CATEGORIES-50.1 (e2e) Scrolling the list or tapping a category row closes revealed actions
 
@@ -1225,7 +1225,7 @@ WHILE a category other than Uncategorized has a chosen icon that is one of the i
 
 #### Scenario: Uncategorized
 
-- **WHEN** the local data holds the chosen icon 🎁 for the personal space's Uncategorized, which only an export file can give it (backup's BACKUP-57.1), and one Uncategorized expense is added
+- **WHEN** the local data holds the chosen icon 🎁 for the personal space's Uncategorized, which an imported export file can give it (backup's BACKUP-57.1), and one Uncategorized expense is added
 - **THEN** the emoji on the card is 🏷️
 
 ### Requirement: CATEGORIES-65.1 An icon the app does not offer shows the emoji the name gives

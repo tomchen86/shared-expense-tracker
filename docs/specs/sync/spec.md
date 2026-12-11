@@ -1434,8 +1434,8 @@ The domain package SHALL 把分類的圖示當成一個單位合併（SYNC-11.1�
 
 #### Scenario: 快照
 
-- **WHEN** 手機的 Fuel 圖示是 `2000/0/phone-a` 的 ⛽️，快照的 Fuel 圖示是 `3000/0/phone-b` 的 🚗；或快照的 Fuel 沒有圖示這個單位；或手機的 Fuel 沒有圖示這個單位、快照的有 🚗；把快照的那一筆併進手機的
-- **THEN** 圖示分別是 🚗、⛽️、🚗；兩邊對調，結果也一樣
+- **WHEN** 手機的 Fuel 圖示是 `2000/0/phone-a` 的 ⛽️，快照的 Fuel 圖示是 `3000/0/phone-b` 的 🚗；或手機的 Fuel 圖示是 `2000/0/phone-a` 的 ⛽️，快照的 Fuel 沒有圖示這個單位；把快照的那一筆併進手機的
+- **THEN** 圖示分別是 `3000/0/phone-b` 的 🚗 和 `2000/0/phone-a` 的 ⛽️；手機和快照對調，結果也一樣
 
 ### Requirement: SYNC-471.1 時間戳記相同時留下比較大的圖示
 
@@ -2397,7 +2397,7 @@ WHEN 群組變成共同帳本（SYNC-20.1），the mobile app SHALL 在同一個
 
 ### Requirement: SYNC-474.1 收到的圖示存進分類，照常顯示
 
-WHEN 套用共同帳本的分類的事件，或匯入快照（SYNC-124.2），the mobile app SHALL 讓存著的這個分類選的圖示是合併後圖示這個單位的值：是文字時就是那段文字，這個 app 沒有提供的也照樣存下（CATEGORIES-65.1）；是空值，或合併後沒有這個單位時，分類沒有選的圖示。只改名稱、顏色或是否封存的事件不動存著的圖示。開著的畫面不必重新啟動就照新的資料顯示（SYNC-39.1）：卡片上的 emoji（CATEGORIES-64.1）和 Edit Category 選著的圖示（CATEGORIES-67.1）。這支手機自己改圖示的事件不套用而退回時（SYNC-351.1），存著的圖示是退回之後的結果。群組的 Uncategorized 不受事件影響（SYNC-39.1），它沒有選的圖示。
+WHEN 套用共同帳本的分類的事件，或匯入快照（SYNC-124.2），the mobile app SHALL 讓存著的這個分類選的圖示是合併後圖示這個單位的值：是文字時就是那段文字，這個 app 沒有提供的也照樣存下（CATEGORIES-65.1）；是空值，或合併後沒有這個單位時，分類沒有選的圖示。只改名稱、顏色或是否封存的事件不動存著的圖示。開著的畫面不必重新啟動就照新的資料顯示（SYNC-39.1）：卡片上的 emoji（CATEGORIES-64.1）和 Edit Category 選著的圖示（CATEGORIES-67.1）。這支手機自己改圖示的事件不套用而退回時（SYNC-351.1），存著的圖示是退回之後的結果。群組的 Uncategorized 不受事件影響（SYNC-39.1）；不管本機資料替它存著什麼圖示，它的 emoji 都照名稱（CATEGORIES-64.1）。
 
 #### Scenario: 別支手機選了圖示
 

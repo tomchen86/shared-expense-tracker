@@ -64,12 +64,16 @@ tags:
 - assertVisible:
     text: 'Select color #43A047'
     selected: true
-# Closing the keyboard leaves no gap in its place: the whole form fits again.
+# Closing the keyboard leaves no gap in its place: from the form's top, the name and the whole
+# palette fit again. The icons below them do not, so the form is scrolled back to its top first.
 - runFlow:
     when:
       platform: Android
     commands:
       - back
       - waitForAnimationToEnd
+      - scrollUntilVisible:
+          element: Category name
+          direction: UP
       - assertVisible: Category name
       - assertVisible: 'Select color #F2858D'
