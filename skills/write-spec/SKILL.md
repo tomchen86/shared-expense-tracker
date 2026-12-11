@@ -11,8 +11,8 @@ Format, IDs, EARS sentences, and how tests cite requirements: `docs/specs/README
 
 1. If `gh issue view <N> --json blockedBy` lists an open issue, stop and tell the owner. Otherwise: `gh issue develop <N> --checkout`. Then confirm that no `spec/<branch>` is left over from an earlier PR with the same branch name: `git ls-remote --exit-code origin refs/heads/spec/<branch>` must exit with 2 (no such branch). If it finds one, stop and tell the owner: the implementer would take it as this PR's approved spec.
 2. Once you have read the issue and the baseline, ask the owner, in one message with your recommendations, every choice a user would notice that the issue leaves open. Then edit every capability the issue touches (`docs/specs/<capability>/spec.md`):
-   - New behavior: a new requirement with the next unused number.
-   - Changed meaning: bump the version (`LEDGER-2.1` → `LEDGER-2.2`) and update every test that cites it.
+   - New behavior: a new requirement with the next unused number, even on a screen or in a flow that an existing requirement covers. Do not add it to that requirement as another sentence: the trace check counts a requirement as tested once one passing test cites it, so it cannot tell whether an added sentence has a test.
+   - Changed meaning: bump the version (`LEDGER-2.1` → `LEDGER-2.2`) and update every test that cites it. When new behavior makes an existing requirement stop holding in some case, its meaning changed: change in it only what no longer holds, and cite the new requirement's ID for the rest. An existing requirement that still holds stays as it is.
    - Removed behavior: delete the requirement and every test that cites it.
    - Bug (the code breaks a requirement that already exists): leave the spec as is, and add a failing test that cites the existing ID and reproduces the bug. If the bug shows the spec itself is wrong, it is changed meaning instead.
    - Name the component ("the API", "the mobile app"), not "the system".

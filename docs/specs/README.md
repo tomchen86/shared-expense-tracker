@@ -59,7 +59,7 @@ WHILE a member scrolls a list of 500 expenses on a physical phone, the mobile ap
 
 ## Sentences (EARS)
 
-Every requirement is one sentence in one of these shapes, so it states its trigger and the expected response:
+Every requirement is one rule. Its first sentence has one of these shapes, so it states its trigger and the expected response:
 
 | Shape | Pattern |
 |---|---|
@@ -69,9 +69,11 @@ Every requirement is one sentence in one of these shapes, so it states its trigg
 | Unwanted | IF <condition>, THEN the <component> SHALL … |
 | Optional | WHERE <feature is present>, the <component> SHALL … |
 
+The sentences after the first only spell out that response: its wording, its values, its limits. Behavior the first sentence does not require is another requirement (`skills/write-spec/SKILL.md`, step 2).
+
 Name the component ("the API", "the mobile app") instead of "the system" whenever there is more than one. A rule enforced only in the client still lets bad data into the server.
 
-Give every requirement at least one scenario with concrete values. Scenarios are the first draft of the tests.
+Give every requirement at least one scenario with concrete values: every value the result depends on is given, and the THEN states the result itself (`$85.00`), never a description of it ("the sum of the two expenses"). Scenarios are the first draft of the tests.
 
 ## Citing requirements in tests
 
