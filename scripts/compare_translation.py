@@ -27,6 +27,10 @@ Failures:
                A month written as digits and 月 (1 月 to 12 月) is its English name
                (January to December), on both sides: 2025 年 1 月 10 日 is January
                10, 2025.
+               An hour written as digits and 點 (0 點 to 23 點) is that hour on
+               the clock, and so is the same hour written H:00 or HH:00; 午夜 and
+               "midnight" are hour 0. So 今天的 0 點 may be "0:00", "00:00" or
+               "midnight", and "0 o'clock" fails.
   words        Chinese numerals of two or more (兩個, 三支, 二十七) and ordinals (第二)
                against English number words (two, twenty-seven), ordinals (second,
                3rd), and digits the translation added. So 兩 written as "both",
@@ -49,7 +53,7 @@ Failures:
                both sides:
                  N 以上 / "or more", "or later" (versions)
                  N 以下 / "or fewer"
-                 超過 N / "more than N" (not "no more than", not "not more than")
+                 超過 N, 不只 N / "more than N" (not "no more than", not "not more than")
                  不超過 N / "no more than N"
                  N 以內, N <time unit>內 / "within N"
                  不到 N, 少於 N, 不滿 N / "fewer than N"
@@ -115,6 +119,14 @@ Edge cases decided here:
     right after "no" or "not" do not count as these forms. "or more", "or later",
     "or fewer", 至少, 最多, "at least" and "at most" always count, so 或更久 is "or
     longer", not "or more".
+  - 不只 counts with 超過, as "more than N", only when a number follows it (不只一位
+    is "more than one"): 不只看群組自己的 does not count.
+  - Hours: 點 right after 0 to 23 in digits (0 點, 13 點), with no digit, letter,
+    period, comma or colon right before the digits, is an hour; so BACKUP-1.1 點
+    (a tap) and 160 點 (a size) are not. On both sides H:00 or HH:00 with no digit,
+    letter or : right before it and no digit or : right after it is the same hour,
+    so the times inside `2026-10-27T04:00:00Z` stay digits. 午夜 and "midnight"
+    (any case) are hour 0. "noon", 中午 and o'clock are not counted as hours.
   - Months: 1 月 to 12 月 (digits, optional spaces, 月, so N 個月 is not one)
     and the full English month names, capitalized (January to December), count
     as the same month on both sides; abbreviations (Jan, Oct) are not counted, so
@@ -178,6 +190,9 @@ EN_FRACTION = re.compile(
 
 MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
                "October", "November", "December"]
+ZH_HOUR = re.compile(r"(?<![0-9A-Za-z.,:])(1[0-9]|2[0-3]|0?[0-9])\s*點")
+EN_HOUR = re.compile(r"(?<![0-9A-Za-z:])(1[0-9]|2[0-3]|0?[0-9]):00(?![0-9:])")
+MIDNIGHT = re.compile(r"午夜|\bmidnight\b", re.IGNORECASE)
 ZH_MONTH = re.compile(r"(?<![0-9.,])(1[0-2]|0?[1-9])\s*月")
 EN_MONTH = re.compile(rf"\b(?:{'|'.join(MONTH_NAMES)})\b")
 
@@ -219,8 +234,9 @@ class NotAfter:
 BOUNDARY = {
     "N 以上 / N or more, or later": [re.compile(f"{ZH_QUANTITY}以上"), re.compile(r"\bor (?:more|later)\b", re.IGNORECASE)],
     "N 以下 / N or fewer": [re.compile(f"{ZH_QUANTITY}以下"), re.compile(r"\bor fewer\b", re.IGNORECASE)],
-    "超過 N / more than N": [re.compile(f"(?<!不)超過{ZH_OF}{ZH_NUM_AFTER}"),
-                           re.compile(rf"(?<!\bno )(?<!\bnot )\bmore than{EN_NUM_AFTER}", re.IGNORECASE)],
+    "超過 N, 不只 N / more than N": [Either(re.compile(f"(?<!不)超過{ZH_OF}{ZH_NUM_AFTER}"),
+                                         re.compile(f"不只{ZH_NUM_AFTER}")),
+                                  re.compile(rf"(?<!\bno )(?<!\bnot )\bmore than{EN_NUM_AFTER}", re.IGNORECASE)],
     "不超過 N / no more than N": [re.compile(f"不超過{ZH_OF}{ZH_NUM_AFTER}"),
                                re.compile(rf"\bno more than{EN_NUM_AFTER}", re.IGNORECASE)],
     "N 以內, N 秒內 / within N": [NotAfter(Either(re.compile(f"{ZH_QUANTITY}以內"), ZH_TIME_WITHIN),
@@ -287,6 +303,12 @@ def numbers(text):
     text = ZH_FRACTION.sub(" ", text)
     text = EN_FRACTION.sub(" ", text)
     text = EN_TIME_SECOND.sub(r"\1 ", text)
+    hours = Counter()
+
+    def hour(match):
+        hours[f"{int(match.group(1))}:00" if match.lastindex else "0:00"] += 1
+        return " "
+    text = MIDNIGHT.sub(hour, EN_HOUR.sub(hour, ZH_HOUR.sub(hour, text)))
     months = Counter(MONTH_NAMES[int(m.group(1)) - 1] for m in ZH_MONTH.finditer(text))
     months.update(EN_MONTH.findall(text))
     text = EN_MONTH.sub(" ", ZH_MONTH.sub(" ", text))
@@ -321,7 +343,7 @@ def numbers(text):
         value = en_value(match)
         if value >= 2:
             cardinals[value] += 1
-    return Counter(DIGITS.findall(text)) + months, cardinals, ordinals
+    return Counter(DIGITS.findall(text)) + months + hours, cardinals, ordinals
 
 
 def digit_value(run):
