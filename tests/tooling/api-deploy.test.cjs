@@ -232,15 +232,17 @@ test('a deploy checks the rooms of the Workers it uploaded, and times a sync req
   );
 
   expect(check).toBeGreaterThan(upload);
-  // The one check a deploy runs as a phone holds a deployed API to the limit (ADR-0064).
+  // The one check a deploy runs as a phone holds a deployed API to the limit, and fails
+  // when a placed Worker answered an upgrade (ADR-0064, ADR-0063): what decides each is
+  // run by apps/api/tests/rooms-check-parts.test.ts. Neither stops the room's scenarios.
   const rooms = read('apps/api/tests/rooms/check.ts');
   expect(rooms).toMatch(
-    /if \(!local && median > SYNC_TIMING_LIMIT_MS\) \{\n\s+throw new Error/,
+    /return timedDownloads\(times, placement, local\);\n\s+\},\n(\s+\/\/.*\n)*\s+'alone',/,
   );
-  // And fails when a placed Worker answered an upgrade (ADR-0063).
   expect(rooms).toMatch(
-    /if \(placement\?\.startsWith\('remote-'\)\) \{\n\s+throw new Error/,
+    /upgradeWhereItArrived\(await upgradeAnswer\(member, groupPath\)\),\n\s+'alone',/,
   );
+  expect(rooms).toContain('const ok = await runSteps(steps,');
 });
 
 test('only a job that names its environment reads secrets', () => {

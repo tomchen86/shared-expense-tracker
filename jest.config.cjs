@@ -177,7 +177,8 @@ module.exports = {
     './apps/api/src/cleanup.ts': { branches: 100 },
     './apps/api/src/migrations.ts': { branches: 100 },
     './apps/api/src/sync/migrations.ts': { branches: 100 },
-    // The traced Cron test calls scheduled. The branches in this entry file are in fetch.
+    // The traced Cron test calls scheduled, and this entry file has no branch: what its
+    // fetch decides is in workers-between.ts.
     './apps/api/src/workers.ts': { branches: 0 },
     // What workers.ts and the Worker in front of it say to each other (ADR-0064), which
     // the traced run loads through workers.ts and no acceptance test runs: they reach the

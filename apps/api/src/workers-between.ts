@@ -67,7 +67,7 @@ export function ipHashFrom(request: Request): IpHash {
  */
 const asciiJson = (value: unknown) =>
   JSON.stringify(value).replace(
-    /[\u007f-￿]/g,
+    /[\u007f-\uffff]/g,
     (character) =>
       `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`,
   );
@@ -110,16 +110,16 @@ export function notedRooms(): {
 
 /**
  * What an answer of the Worker behind asks of the rooms, and the answer for the phone,
- * which does not say it. An answer that asks nothing is passed on as it is.
+ * which carries no header that only the two Workers set, this one or any a later Worker
+ * behind may add.
  */
 export function roomWorkOf(response: Response): {
   work: RoomWork | undefined;
   answer: Response;
 } {
   const said = response.headers.get(ROOMS_HEADER);
-  if (said === null) return { work: undefined, answer: response };
   return {
-    work: JSON.parse(said) as RoomWork,
+    work: said === null ? undefined : (JSON.parse(said) as RoomWork),
     answer: new Response(response.body, {
       status: response.status,
       statusText: response.statusText,

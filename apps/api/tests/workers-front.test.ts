@@ -28,6 +28,13 @@ import { useTestDatabase } from './support/database';
 
 const KEY = 'a key for this test';
 const ADDRESS = '203.0.113.7';
+/** Headers in which a request can claim an address, none of which Cloudflare sets over it. */
+const CLAIMED_ADDRESS = {
+  'X-Forwarded-For': '198.51.100.9',
+  'X-Real-IP': '198.51.100.9',
+  'True-Client-IP': '198.51.100.9',
+  Forwarded: 'for=198.51.100.9',
+};
 const context = {
   waitUntil: () => {},
   passThroughOnException: () => {},
@@ -49,7 +56,13 @@ function world({ key = KEY as string | null } = {}) {
   const handedOn: Request[] = [];
   const reached: Reached[] = [];
   const env = {
-    APP_LINKS: { iosAppIds: ['TEAM.com.example.app'] },
+    APP_LINKS: {
+      iosAppIds: ['TEAM.com.example.app'],
+      androidApps: [
+        { packageName: 'com.example.app', certFingerprints: ['AB'] },
+      ],
+      iosDownloadUrl: 'https://example.com/the-iphone-app',
+    },
     ...(key === null ? {} : { IP_HASH_KEY: key }),
     DATABASE_API: {
       fetch: (request: Request) => {
@@ -102,19 +115,29 @@ async function registered(send: ReturnType<typeof world>['send']) {
   return phone;
 }
 
-test('the Worker in front answers the routes of an invite link itself, with its own app-link binding', async () => {
+test('the Worker in front answers the three routes of an invite link itself, with its own app-link binding', async () => {
   const { env, handedOn, reached } = world();
+  const get = (path: string) =>
+    front.fetch(new Request(`https://api.test${path}`), env, context);
 
-  const response = await front.fetch(
-    new Request('https://api.test/.well-known/apple-app-site-association'),
-    env,
-    context,
-  );
+  const apple = await get('/.well-known/apple-app-site-association');
+  const android = await get('/.well-known/assetlinks.json');
+  const page = await get('/i/a-code');
 
-  expect(response.status).toBe(200);
-  expect(await response.json()).toMatchObject({
+  expect([apple.status, android.status, page.status]).toEqual([200, 200, 200]);
+  expect(await apple.json()).toMatchObject({
     applinks: { details: [{ appIDs: ['TEAM.com.example.app'] }] },
   });
+  expect(await android.json()).toMatchObject([
+    {
+      target: {
+        package_name: 'com.example.app',
+        sha256_cert_fingerprints: ['AB'],
+      },
+    },
+  ]);
+  expect(await page.text()).toContain('https://example.com/the-iphone-app');
+  // None was handed on: the Worker behind has no app-link binding to answer them with.
   expect(handedOn).toEqual([]);
   expect(reached).toEqual([]);
 });
@@ -137,6 +160,65 @@ test('a request the Worker in front does not answer goes on as the phone sent it
   expect(handedOn[0].headers.get('x-other')).toBe('kept');
 });
 
+test('no header that only the two Workers set reaches a phone, on an answer with work for the rooms or without', async () => {
+  const { env, reached } = world();
+  const rooms = JSON.stringify({ tell: [['a group', []]] });
+  const answers: Record<string, string>[] = [
+    { 'X-Api-Later': 'of a Worker behind deployed later', 'X-Kept': 'kept' },
+    { 'X-Api-Later': 'the same', 'X-Api-Rooms': rooms, 'X-Kept': 'kept' },
+  ];
+
+  for (const headers of answers) {
+    env.DATABASE_API.fetch = () =>
+      Promise.resolve(new Response('the answer', { status: 404, headers }));
+    const response = await front.fetch(
+      new Request('https://api.test/health'),
+      env,
+      context,
+    );
+
+    expect([response.status, await response.text()]).toEqual([
+      404,
+      'the answer',
+    ]);
+    expect(
+      [...response.headers.keys()].filter((name) => name.startsWith('x-')),
+    ).toEqual(['x-kept']);
+  }
+  expect(reached.map(({ room }) => room)).toEqual(['group:a group']);
+});
+
+test('every group an answer names is told, each with its own orders', async () => {
+  const { env, reached } = world();
+  const groups = ['one', 'two', 'three'].map(
+    (name) =>
+      [name, [{ notify: 'ledger', device: `a device of ${name}` }]] as const,
+  );
+  env.DATABASE_API.fetch = () =>
+    Promise.resolve(
+      new Response('the answer', {
+        headers: { 'X-Api-Rooms': JSON.stringify({ tell: groups }) },
+      }),
+    );
+
+  const response = await front.fetch(
+    new Request('https://api.test/transfers/a/finish', { method: 'POST' }),
+    env,
+    context,
+  );
+
+  expect(await response.text()).toBe('the answer');
+  expect(
+    reached
+      .map(({ room, body }) => [room, body])
+      .sort(([a], [b]) => String(a).localeCompare(String(b))),
+  ).toEqual(
+    groups
+      .map(([name, orders]) => [`group:${name}`, orders])
+      .sort(([a], [b]) => String(a).localeCompare(String(b))),
+  );
+});
+
 test('a registration is counted under the keyed hash of the address Cloudflare gives, never one the request claims', async () => {
   await runMigrations(testDatabase.sql, migrations);
   const { handedOn, send } = world();
@@ -147,6 +229,7 @@ test('a registration is counted under the keyed hash of the address Cloudflare g
     registrationBy(phone, { timestampMs: Date.now() }),
     {
       'CF-Connecting-IP': ADDRESS,
+      ...CLAIMED_ADDRESS,
       'X-Api-Ip-Hash': claimed,
       'X-Api-Rooms': JSON.stringify({ tell: [['a group', []]] }),
     },
@@ -164,6 +247,7 @@ test('a registration is counted under the keyed hash of the address Cloudflare g
 test.each([
   ['no key', null, { 'CF-Connecting-IP': ADDRESS }, 'IP_HASH_KEY'],
   ['no address', KEY, {}, 'no IP address'],
+  ['only an address the request claims', KEY, CLAIMED_ADDRESS, 'no IP address'],
   [
     'an address that is no IP',
     KEY,

@@ -9,7 +9,11 @@ import {
 // either runtime: the entry file's room holds the connections and asks here who may
 // join and what becomes of each message. Nothing here reads a message.
 
-/** The device that opened the transfer receives; any other device sends. */
+/**
+ * The device that opened the transfer receives; any other device sends. On Workers this
+ * crosses between an environment's two Workers, so a change to it keeps the room of the
+ * Worker deployed before working (ADR-0064, workers-between.ts).
+ */
 export type RoomSide = 'receiver' | 'sender';
 
 /** The most bytes of a text message. */
