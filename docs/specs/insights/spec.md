@@ -139,7 +139,7 @@ The domain package SHALL, within each currency, merge expenses whose matched cat
 
 ### Requirement: INSIGHTS-7.1 Category names and colors
 
-The domain package SHALL use the current name and color of the matched category; an expense whose `categoryId` is not in the category list is no longer matched by name. A row that matches no category uses the category snapshot of the latest-dated expense with a snapshot among the merged expenses; when none has a snapshot, it uses the stored category name of the latest-dated expense and gray `#808080`. When several on the same day could be chosen, the first by name, then by color, in Unicode code point order, is taken.
+The domain package SHALL use the current name and color of the matched category; an expense whose `categoryId` is not in the category list is not matched by name instead. A row that matches no category uses the category snapshot of the latest-dated expense with a snapshot among the merged expenses; when none has a snapshot, it uses the stored category name of the latest-dated expense and gray `#808080`. When several on the same day could be chosen, the first by name, then by color, in Unicode code point order, is taken.
 
 #### Scenario: a renamed category
 
@@ -622,7 +622,7 @@ WHILE Insights has a selected period, the mobile app SHALL put in the header an 
 - **WHEN** "Donut" is chosen on personal Insights, and Brisbane's Insights is opened next
 - **THEN** Brisbane's Insights also has a checkmark on Donut
 
-### Requirement: INSIGHTS-27.1 Shows a message when the chart type cannot be saved
+### Requirement: INSIGHTS-27.1 Shows an alert when the chart type cannot be saved
 
 IF the chart type cannot be saved in the local data, THEN the mobile app SHALL show an alert titled "Unable to Save Settings" with the message "Your settings could not be saved. Please try again.", and the chart and the marked option both go back to the previous chart type.
 
@@ -652,7 +652,7 @@ WHILE Insights has a selected period, or is in custom mode while Insights has co
 
 ### Requirement: INSIGHTS-29.1 Switches between month and year
 
-WHEN the user chooses "Year" in month mode, the mobile app SHALL switch to year mode and select the year of the month that was selected; WHEN the user chooses "Month" in year mode, the mobile app SHALL switch to month mode and select this year's latest month period.
+WHEN the user chooses "Year" in month mode, the mobile app SHALL switch to year mode and select the year of the month that was selected; WHEN the user chooses "Month" in year mode, the mobile app SHALL switch to month mode and select the latest month period of that year.
 
 #### Scenario: switching to year
 
@@ -760,7 +760,7 @@ WHEN the user taps the period name, the mobile app SHALL open the period picker,
 
 ### Requirement: INSIGHTS-36.2 (e2e) The month picker on iOS
 
-WHERE iOS, WHEN the user taps the period name in month mode, the mobile app SHALL raise a sheet titled "Period" from the bottom, with a button named "Cancel" on the left, a button named "Done" on the right, and in the middle the two rows "Year" and "Month", each with a system menu: Year lists the years with counted expenses from newest to oldest, and Month lists the month periods of the year chosen in Year, in month order, starting at the selected period; when another year is chosen in Year, Month changes to the same month of that year, or to that year's latest month when that year does not have this month. Tapping "Done" selects the month on the sheet and closes the sheet; tapping "Cancel" or swiping down closes the sheet, and the selected period does not change.
+WHERE iOS, WHEN the user taps the period name in month mode, the mobile app SHALL raise a sheet titled "Period" from the bottom, with a button named "Cancel" on the left, a button named "Done" on the right, and in the middle the two rows "Year" and "Month", each with a system menu: Year lists the years with counted expenses from newest to oldest, and Month lists the month periods of the year chosen in Year, in month order, showing the selected period at first; when another year is chosen in Year, Month changes to the same month of that year, or to that year's latest month when that year does not have that month. Tapping "Done" selects the month on the sheet and closes the sheet; tapping "Cancel" or swiping down closes the sheet, and the selected period does not change.
 
 #### Scenario: choosing a month
 
@@ -788,12 +788,12 @@ WHERE iOS, WHILE year mode has 2 to 8 periods, the mobile app SHALL make the per
 
 ### Requirement: INSIGHTS-38.2 (manual) The picker on iOS when there are many years
 
-WHERE iOS, WHILE year mode has 9 or more periods, WHEN the user taps the period name, the mobile app SHALL raise a sheet titled "Period" from the bottom: with 9 to 24 periods, the sheet holds a wheel of years from oldest to newest, starting at the selected year, with ✕ named "Cancel" on the left and ✓ named "Done" on the right; tapping "Done" selects the year on the wheel, and tapping "Cancel" or swiping down leaves the selected period unchanged; with 25 or more, the sheet holds "AVAILABLE PERIODS" and a list of years from newest to oldest, with a checkmark on the selected year and ✕ named "Close" on the left; tapping a year selects it and closes the sheet, and tapping "Close" or swiping down leaves the selected period unchanged.
+WHERE iOS, WHILE year mode has 9 or more periods, WHEN the user taps the period name, the mobile app SHALL raise a sheet titled "Period" from the bottom: with 9 to 24 periods, the sheet holds a wheel of years from oldest to newest, showing the selected year at first, with ✕ named "Cancel" on the left and ✓ named "Done" on the right; tapping "Done" selects the year on the wheel, and tapping "Cancel" or swiping down leaves the selected period unchanged; with 25 or more, the sheet holds "AVAILABLE PERIODS" and a list of years from newest to oldest, with a checkmark on the selected year and ✕ named "Close" on the left; tapping a year selects it and closes the sheet, and tapping "Close" or swiping down leaves the selected period unchanged.
 
 #### Scenario: wheel
 
 - **WHEN** on an iPhone with one expense each year from 2001 to 2012, while year mode has 2012 selected, "Choose period. 2012" is tapped, the wheel is turned to 2005, and "Done" is tapped
-- **THEN** the sheet starts at 2012; after Done is tapped, the selected period is "2005"
+- **THEN** the sheet shows 2012 at first; after Done is tapped, the selected period is "2005"
 
 #### Scenario: list
 
@@ -802,7 +802,7 @@ WHERE iOS, WHILE year mode has 9 or more periods, WHEN the user taps the period 
 
 ### Requirement: INSIGHTS-39.1 The period picker on Android
 
-WHERE Android, WHEN the user taps the period name, the mobile app SHALL pop up a dialog: in month mode its title is "Select Month", and when there are two or more years, at the top are "YEAR" and year buttons from newest to oldest, named "Year <year>", with the year being viewed marked as selected, and below are "MONTH", the year being viewed, and this year's month periods from newest to oldest, each month a button that shows the month and is named with the period name; the year being viewed starts as the year of the selected period, and tapping a year button changes only the months listed below. In year mode the title is "Select Year", and below it are "YEAR" and the years from newest to oldest, each year a button named with that year. The selected period has a checkmark and is marked as selected; tapping a month or a year selects it and closes the dialog; tapping the button named "Close <title>", pressing the back button or tapping outside the dialog closes the dialog, and the selected period does not change.
+WHERE Android, WHEN the user taps the period name, the mobile app SHALL pop up a dialog: in month mode its title is "Select Month", and when there are two or more years, at the top are "YEAR" and year buttons from newest to oldest, named "Year <year>", with the year being viewed marked as selected, and below are "MONTH", the year being viewed, and that year's month periods from newest to oldest, each month a button that shows the month and is named with the period name; the year being viewed is at first the year of the selected period, and tapping a year button changes only the months listed below. In year mode the title is "Select Year", and below it are "YEAR" and the years from newest to oldest, each year a button named with that year. The selected period has a checkmark and is marked as selected; tapping a month or a year selects it and closes the dialog; tapping the button named "Close <title>", pressing the back button or tapping outside the dialog closes the dialog, and the selected period does not change.
 
 #### Scenario: Select Month
 
@@ -1264,7 +1264,7 @@ The mobile app SHALL make the category expenses screen view-only: the cards have
 
 ### Requirement: INSIGHTS-52.1 The category expenses screen follows the stored expenses
 
-The mobile app SHALL keep the category expenses screen's amount, count and cards consistent with the stored expenses, while its period, currency, category and screen title stay those it was opened with: the same after an expense is added, edited, moved to the trash or restored and the category expenses screen is shown again, whether that was done on the details screen opened from it, in another tab or in Trash; when a received event is applied while the category expenses screen is open (SYNC-29.3), it also shows the new data without a relaunch. An expense that only now counts in that row appears in its place by LEDGER-28.1, an expense that no longer counts in that row leaves this screen, and an expense whose amount or title changed shows the new one; an expense dated outside the period does not appear, and the period does not change to its month as in LEDGER-117.2. When there are none, the amount is 0 in this currency, the count is "0 expenses", and below there are no cards and no other message. When "Delete" is chosen in the details screen's Expense actions, it SHALL save, return to the category expenses screen by LEDGER-72.2, and show the Undo message by LEDGER-73.3; after "Undo" is tapped, this expense's card returns to the category expenses screen.
+The mobile app SHALL keep the category expenses screen's amount, count and cards consistent with the stored expenses, while its period, currency, category and screen title stay those it was opened with: the same after an expense is added, edited, moved to the trash or restored and the category expenses screen is shown again, whether that was done on the details screen opened from it, in another tab or in Trash; when a received event is applied while the category expenses screen is open (SYNC-29.3), it also shows the new data without a relaunch. An expense that only now counts in that row appears in its place by LEDGER-28.1, an expense that no longer counts in that row leaves this screen, and an expense whose amount or title changed shows the new one; an expense dated outside the period does not appear, and, unlike in LEDGER-117.2, the period does not change to its month. When there are none, the amount is 0 in this currency, the count is "0 expenses", and below there are no cards and no other message. When "Delete" is chosen in the details screen's Expense actions, it SHALL save, return to the category expenses screen by LEDGER-72.2, and show the Undo message by LEDGER-73.3; after "Undo" is tapped, this expense's card returns to the category expenses screen.
 
 #### Scenario: a changed amount
 
@@ -1336,7 +1336,7 @@ WHEN the user swipes a card on the category expenses screen to the left, the mob
 
 ### Requirement: INSIGHTS-55.1 Which expenses each row counts
 
-WHEN given a month, a year (INSIGHTS-4.1) or start and end dates (INSIGHTS-44.1), the domain package SHALL list for each currency of this period, ordered by currency code (INSIGHTS-5.1) and then by the order of its categories (INSIGHTS-8.1), the expenses each category counts: the very objects among the given expenses that count in this category, in the order given. Each counted expense (INSIGHTS-1.1 to INSIGHTS-3.1) is only in the one category of its currency it was merged into (INSIGHTS-6.2), an expense that is not counted is in no category, and this category's amount is the sum of these expenses' counted amounts. Each category also has a key that depends only on the basis of INSIGHTS-6.2's merging: the name the matched category was merged into, or, with no match, the `categoryId` or the stored category name; the same basis gives the same key, whatever the amounts and the other expenses, and a different basis gives a different key, so the same category is found even after expenses change and the order of the categories changes. When the period has no counted expenses, there are no currencies. IF a currency's total in this period is more than 9,007,199,254,740,991, THEN the domain package SHALL refuse to calculate this period.
+WHEN given a month, a year (INSIGHTS-4.1) or start and end dates (INSIGHTS-44.1), the domain package SHALL list for each currency of this period, ordered by currency code (INSIGHTS-5.1) and then by the order of its categories (INSIGHTS-8.1), the expenses each category counts: the very objects among the given expenses that count in this category, in the order given. Each counted expense (INSIGHTS-1.1 to INSIGHTS-3.1) is only in the one category of its currency it was merged into (INSIGHTS-6.2), an expense that is not counted is in no category, and this category's amount is the sum of these expenses' counted amounts. Each category also has a key that depends only on the basis of INSIGHTS-6.2's merging: the name the matched category was merged into, or, with no match, the `categoryId` or the stored category name; the same basis gives the same key, whatever the amounts and the other expenses, and a different basis gives a different key, so the same category is found even after expenses change or the order of the categories changes. When the period has no counted expenses, there are no currencies. IF a currency's total in this period is more than 9,007,199,254,740,991, THEN the domain package SHALL refuse to calculate this period.
 
 #### Scenario: currency and category order
 
