@@ -100,7 +100,11 @@ export function TrashProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timeout);
   }, [notice, screenReader]);
 
-  async function update(
+  /**
+   * Runs one write of the trash at a time for `key`: whether it changed anything, or
+   * `'failed'` when it could not be saved.
+   */
+  async function attempt(
     key: string,
     write: () => Promise<boolean>,
     committed: () => void,
@@ -113,15 +117,29 @@ export function TrashProvider({ children }: { children: ReactNode }) {
       if (changed && mounted.current) committed();
       return changed && mounted.current;
     } catch {
-      if (mounted.current)
-        Alert.alert(
-          'Unable to Update Trash',
-          'Your change could not be saved. Please try again.',
-        );
-      return false;
+      return 'failed';
     } finally {
       pending.current.delete(key);
     }
+  }
+
+  /** Says that a change of the trash could not be saved (LEDGER-82.2, LEDGER-382.2). */
+  function sayNotSaved() {
+    if (mounted.current)
+      Alert.alert(
+        'Unable to Update Trash',
+        'Your change could not be saved. Please try again.',
+      );
+  }
+
+  async function update(
+    key: string,
+    write: () => Promise<boolean>,
+    committed: () => void,
+  ) {
+    const changed = await attempt(key, write, committed);
+    if (changed === 'failed') sayNotSaved();
+    return changed === true;
   }
 
   function clearNotice(id?: string) {
@@ -133,11 +151,11 @@ export function TrashProvider({ children }: { children: ReactNode }) {
 
   /**
    * The Undo of one notice. It ignores a press while an earlier press of it runs, the read
-   * of whether the group became a read-only copy too, since `update` frees its key before
+   * of whether the group became a read-only copy too, since `attempt` frees its key before
    * that read; and once a press has cleared the notice, it ignores the presses that land
    * before React takes the notice off the screen. Either would show the alert again
-   * (LEDGER-391.2, LEDGER-392.2). A press that left the notice up, as a failed write does
-   * (LEDGER-82.1, LEDGER-382.1), lets the next press run as a new Undo.
+   * (LEDGER-391.3, LEDGER-392.3). A press that left the notice up, as a failed write does
+   * (LEDGER-82.2, LEDGER-382.2), lets the next press run as a new Undo.
    */
   function undoOnce(press: () => Promise<boolean>) {
     let running = false;
@@ -155,40 +173,54 @@ export function TrashProvider({ children }: { children: ReactNode }) {
   }
 
   /**
-   * Undo on a repayment's notice; whether it cleared the notice. When nothing was restored
-   * because its group became a read-only copy after the notice came up, the notice goes
-   * and an alert says why (LEDGER-391.2).
+   * Undo on a notice, which restores with `restore`; whether it cleared the notice. When
+   * nothing was restored and `isCopy` reads that the group became a read-only copy after
+   * the notice came up, the notice goes and one alert says that, with `cannotChange`, also
+   * when the write failed: the copy is the reason, and trying again would not help
+   * (LEDGER-391.3, LEDGER-392.3). A write that failed in any other group says so and
+   * leaves the notice up (LEDGER-82.2, LEDGER-382.2).
    */
-  async function undoRepayment(id: string) {
-    if (await actions.restoreRepayment(id)) return true;
-    const now = await readRepayment(database, id).catch(() => undefined);
-    if (!now?.readOnly || !mounted.current) return false;
+  async function undo(
+    id: string,
+    restore: () => Promise<boolean>,
+    isCopy: () => Promise<unknown>,
+    cannotChange: string,
+  ) {
+    const restored = await attempt(id, restore, () => clearNotice(id));
+    if (restored === true) return true;
+    const copy = await isCopy().catch(() => undefined);
+    if (!copy || !mounted.current) {
+      if (restored === 'failed') sayNotSaved();
+      return false;
+    }
     clearNotice(id);
-    Alert.alert(
-      'Read-only Copy',
-      "This group is a read-only copy. Repayments can't be changed.",
-    );
+    Alert.alert('Read-only Copy', cannotChange);
     return true;
   }
 
-  /** Undo on an expense's notice: on a read-only copy as undoRepayment does (LEDGER-392.2). */
-  async function undoExpense(id: string) {
-    if (await actions.restore(id)) return true;
-    const [copy] = await database
-      .all(
-        `SELECT 1 FROM expenses e JOIN sync_groups s ON s.groupId = e.spaceId
-         WHERE e.id = ? AND s.readOnly IS NOT NULL`,
-        [id],
-      )
-      .catch(() => []);
-    if (!copy || !mounted.current) return false;
-    clearNotice(id);
-    Alert.alert(
-      'Read-only Copy',
+  const undoRepayment = (id: string) =>
+    undo(
+      id,
+      async () =>
+        (await setRepaymentTrashed(database, id, false)) !== undefined,
+      async () => (await readRepayment(database, id))?.readOnly,
+      "This group is a read-only copy. Repayments can't be changed.",
+    );
+
+  const undoExpense = (id: string) =>
+    undo(
+      id,
+      () => restoreExpense(database, personalSpaceId, id),
+      async () =>
+        (
+          await database.all(
+            `SELECT 1 FROM expenses e JOIN sync_groups s ON s.groupId = e.spaceId
+             WHERE e.id = ? AND s.readOnly IS NOT NULL`,
+            [id],
+          )
+        ).length > 0,
       "This group is a read-only copy. Its expenses can't be changed.",
     );
-    return true;
-  }
 
   const actions: TrashActions = {
     move: (expense) => {

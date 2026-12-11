@@ -122,8 +122,8 @@ module.exports = {
     './apps/mobile/src/sync/utf8.ts': { branches: 95.83 },
     './apps/mobile/src/ledger/merged-expense.ts': { branches: 100 },
     './apps/mobile/src/ledger/trash.ts': { branches: 95 },
-    // The trash's Undo notice, and Undo on a group that became a read-only copy (LEDGER-391.2,
-    // LEDGER-392.2). Left are guards no acceptance test reaches: the provider missing, a screen
+    // The trash's Undo notice, and Undo on a group that became a read-only copy (LEDGER-391.3,
+    // LEDGER-392.3). Left are guards no acceptance test reaches: the provider missing, a screen
     // reader turned on with no notice or before the first read of it, and a failed write after
     // the app closed.
     './apps/mobile/src/ledger/trash-provider.tsx': { branches: 92.59 },
