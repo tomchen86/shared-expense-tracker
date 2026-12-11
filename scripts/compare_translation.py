@@ -53,7 +53,8 @@ Failures:
                both sides:
                  N 以上 / "or more", "or later" (versions)
                  N 以下 / "or fewer"
-                 超過 N, 不只 N / "more than N" (not "no more than", not "not more than")
+                 超過 N, 不只 N / "more than N", "more than once" (not "no more than",
+                 not "not more than")
                  不超過 N / "no more than N"
                  N 以內, N <time unit>內 / "within N"
                  不到 N, 少於 N, 不滿 N / "fewer than N"
@@ -120,7 +121,11 @@ Edge cases decided here:
     "or fewer", 至少, 最多, "at least" and "at most" always count, so 或更久 is "or
     longer", not "or more".
   - 不只 counts with 超過, as "more than N", only when a number follows it (不只一位
-    is "more than one"): 不只看群組自己的 does not count.
+    is "more than one"): 不只看群組自己的 does not count. On the English side
+    "more than once" also counts as "more than N", so 不只一次 (and 超過一次) may
+    be "more than once" or "more than one time"; "once" alone or "at least once"
+    fails. "twice" is not counted (see words), so 不只兩次 is "more than two
+    times".
   - Hours: 點 right after 0 to 23 in digits (0 點, 13 點), with no digit, letter,
     period, comma or colon right before the digits, is an hour; so BACKUP-1.1 點
     (a tap) and 160 點 (a size) are not. On both sides H:00 or HH:00 with no digit,
@@ -236,7 +241,7 @@ BOUNDARY = {
     "N 以下 / N or fewer": [re.compile(f"{ZH_QUANTITY}以下"), re.compile(r"\bor fewer\b", re.IGNORECASE)],
     "超過 N, 不只 N / more than N": [Either(re.compile(f"(?<!不)超過{ZH_OF}{ZH_NUM_AFTER}"),
                                          re.compile(f"不只{ZH_NUM_AFTER}")),
-                                  re.compile(rf"(?<!\bno )(?<!\bnot )\bmore than{EN_NUM_AFTER}", re.IGNORECASE)],
+                                  re.compile(rf"(?<!\bno )(?<!\bnot )\bmore than(?:{EN_NUM_AFTER}|\s+once\b)", re.IGNORECASE)],
     "不超過 N / no more than N": [re.compile(f"不超過{ZH_OF}{ZH_NUM_AFTER}"),
                                re.compile(rf"\bno more than{EN_NUM_AFTER}", re.IGNORECASE)],
     "N 以內, N 秒內 / within N": [NotAfter(Either(re.compile(f"{ZH_QUANTITY}以內"), ZH_TIME_WITHIN),
