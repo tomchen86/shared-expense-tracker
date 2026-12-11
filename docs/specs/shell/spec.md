@@ -316,7 +316,7 @@ IF a name has been saved before, and the field's text, trimmed, is empty, THEN t
 #### Scenario: the new name cannot be saved
 
 - **WHEN** after "Please enter your name" appears, "Sam" is typed while the database cannot be written, and the field loses focus
-- **THEN** "Unable to Save Settings" pops up, "Please enter your name" disappears, and the name is still "Taylor"
+- **THEN** "Unable to Save Settings" shows, "Please enter your name" disappears, and the name is still "Taylor"
 
 ### Requirement: SHELL-21.1 Locks the name field while saving
 
@@ -330,16 +330,16 @@ WHILE the name is being saved, the mobile app SHALL make the name field not edit
 #### Scenario: Return pressed, then focus lost
 
 - **WHEN** "Taylor" is typed and Return is pressed, the field loses focus again before saving finishes, and this save fails
-- **THEN** "Unable to Save Settings" pops up only once
+- **THEN** "Unable to Save Settings" shows only once
 
 ### Requirement: SHELL-22.1 Shows an alert when saving fails
 
-IF the name cannot be saved, THEN the mobile app SHALL pop up an alert with the title "Unable to Save Settings" and the message "Your settings could not be saved. Please try again.", keep the name at its original value, and have the field keep the typed text and become editable again.
+IF the name cannot be saved, THEN the mobile app SHALL show an alert with the title "Unable to Save Settings" and the message "Your settings could not be saved. Please try again.", keep the name at its original value, and have the field keep the typed text and become editable again.
 
 #### Scenario: the write fails
 
 - **WHEN** while the database cannot be written, "Taylor" is typed, and the field loses focus
-- **THEN** this alert pops up, the name is still its original value, and the field shows "Taylor" and can be edited
+- **THEN** this alert shows, the name is still its original value, and the field shows "Taylor" and can be edited
 
 #### Scenario: trying again
 
@@ -483,12 +483,12 @@ WHILE the appearance option is being saved, the mobile app SHALL make the Appear
 
 ### Requirement: SHELL-33.1 Shows an alert when the appearance option cannot be saved
 
-IF the appearance option cannot be saved, THEN the mobile app SHALL pop up an alert with the title "Unable to Save Settings" and the message "Your settings could not be saved. Please try again.", keep the app's appearance and the marked option at their original values, and make the picker operable again.
+IF the appearance option cannot be saved, THEN the mobile app SHALL show an alert with the title "Unable to Save Settings" and the message "Your settings could not be saved. Please try again.", keep the app's appearance and the marked option at their original values, and make the picker operable again.
 
 #### Scenario: the write fails
 
 - **WHEN** the phone is light and the appearance option is System, and "Dark" is chosen while the database cannot be written
-- **THEN** this alert pops up once, the app is still light, System is marked, and the options can be chosen
+- **THEN** this alert shows once, the app is still light, System is marked, and the options can be chosen
 
 #### Scenario: trying again
 
@@ -978,7 +978,7 @@ WHILE a screen shows that the local data cannot be read, the mobile app SHALL le
 #### Scenario: closing a sheet
 
 - **WHEN** while New Expense cannot read the local data, "Cancel" is tapped, the sheet is swiped down, or the back button is pressed on Android
-- **THEN** New Expense closes, without "Discard Changes?" popping up
+- **THEN** New Expense closes, without "Discard Changes?" showing
 
 #### Scenario: closing Members
 
@@ -997,7 +997,7 @@ WHILE a screen has not finished rereading, the mobile app SHALL keep showing the
 #### Scenario: Group Categories' group archived
 
 - **WHEN** while Brisbane's Group Categories is open on the Settings tab, Brisbane is archived on the Groups tab, the Settings tab is switched back to, and before rereading finishes, Shopping is tapped, "Add category" is tapped, or the screen reader's "Remove" action is done on Shopping
-- **THEN** after rereading finishes, no category form has opened, no alert has popped up, and Brisbane's categories are all unchanged; the screen is read-only as CATEGORIES-43.1 says
+- **THEN** after rereading finishes, no category form has opened, no alert has shown, and Brisbane's categories are all unchanged; the screen is read-only as CATEGORIES-43.1 says
 
 #### Scenario: a category renamed elsewhere
 
@@ -1152,7 +1152,7 @@ WHEN the user swipes a card that reveals an action (LEDGER-70.2, GROUPS-47.1) or
 #### Scenario: a category row
 
 - **WHEN** the Other row is swiped all the way left on Manage Categories, and released
-- **THEN** "Delete Category?" pops up, and the row closes
+- **THEN** "Delete Category?" shows, and the row closes
 
 ### Requirement: SHELL-70.1 (manual) The action a left swipe reveals is a red circle
 
