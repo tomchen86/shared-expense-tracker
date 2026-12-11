@@ -1,10 +1,14 @@
 import {
   compareSyncStamps,
   currencyDecimals,
+  hasSyncTexts,
+  hasUuidForId,
   isLocalDate,
   isStamp,
   isSyncId,
+  isSyncUuid,
   syncUnitIds,
+  syncUnitUuids,
 } from '@shared-expense/domain';
 import { isGroupId, isInviteCode } from '@shared-expense/domain/api';
 import { appMigrations } from '../shell';
@@ -264,6 +268,48 @@ const OWN_UUIDS = `
   SELECT ${inHex('userId')} FROM local_identity`;
 
 /**
+ * The texts a person typed that the file's tables hold, whatever their space, an expense's
+ * note apart (BACKUP-54.1): what a shared ledger's events take from them (SYNC-468.1), the
+ * local identity's name, which names a member, and a join request's name, which the phone
+ * sends again. Each as SQLite's `hex` writes it, and NULL as an empty text: read as a text,
+ * one ends at its first NUL on iOS (ADR-0061). A column another phone fills is not here.
+ */
+const TYPED_TEXTS = `
+  SELECT hex(title) AS text FROM expenses
+  UNION ALL
+  SELECT hex(categoryName) FROM expenses
+  UNION ALL
+  SELECT hex(storeName) FROM expenses
+  UNION ALL
+  SELECT hex(storeAddress) FROM expenses
+  UNION ALL
+  SELECT hex(name) FROM expense_split_items
+  UNION ALL
+  SELECT hex(name) FROM categories
+  UNION ALL
+  SELECT hex(name) FROM groups
+  UNION ALL
+  SELECT hex(name) FROM group_members
+  UNION ALL
+  SELECT hex(name) FROM local_identity
+  UNION ALL
+  SELECT hex(name) FROM join_requests`;
+
+/** Every expense's note, as `TYPED_TEXTS` gives a text. */
+const TYPED_NOTES = 'SELECT hex(note) AS text FROM expenses';
+
+/**
+ * A control character, U+0000 to U+001F or U+007F to U+009F, in a text as SQLite's `hex`
+ * writes its UTF-8 bytes (SYNC-468.1): a byte below 20, the byte 7F, or C2 before a byte
+ * from 80 to 9F. A byte below 80 is a character by itself, and C2 only ever starts one, so
+ * nothing else reads so. Whether the bytes are UTF-8 at all is not judged (BACKUP-54.1).
+ */
+const CONTROL_IN_HEX = /^(?:..)*?(?:[01].|7F|C2[89].)/;
+
+/** The same in a note, which may hold a tab, 09, and a line feed, 0A. */
+const CONTROL_IN_NOTE_IN_HEX = /^(?:..)*?(?:0[0-8B-F]|1.|7F|C2[89].)/;
+
+/**
  * This phone's own money changes, of expenses and of repayments, each with the kind of
  * record its money is a unit of (BACKUP-52.2).
  */
@@ -297,14 +343,18 @@ const found = (values: unknown[]) =>
 
 /**
  * Whether a stored record, or a received result, holds only what an event and a snapshot
- * may hold (BACKUP-48.3). Its IDs: the one in its ID column, `inHex`, and the one its JSON
- * writes, each an invite code for an invite record (SYNC-80.2) and an ID of SYNC-451.1 for
- * any other; and those its units' values hold, read as a record of the type its row gives
- * and as one of the type its JSON gives, both. Its stamps, each one SYNC-4.5 takes: every
- * unit's, its deletion's, and `created`, its creation's, which is kept beside a record and
- * inside a received result. What is no record of the app's holds none from where it
- * differs, and no rule here is about it: an ID or a stamp that is absent is not judged,
- * and a unit that cannot be read leaves the others.
+ * may hold (BACKUP-48.3, BACKUP-55.1). Its IDs: the one in its ID column, `inHex`, and the
+ * one its JSON writes, each an invite code for an invite record (SYNC-80.2) and an ID of
+ * SYNC-451.1 for any other, and a UUID besides for a group's or a member's record
+ * (SYNC-467.1); and those its units' values hold, read as a record of the type its row
+ * gives and as one of the type its JSON gives, both, of which the member ID and the user ID
+ * a roster entry represents are UUIDs too. Its texts, those a person typed that its units'
+ * values hold, read both ways alike: none holds a character SYNC-468.1 refuses. Its stamps,
+ * each one SYNC-4.5 takes: every unit's, its deletion's, and `created`, its creation's,
+ * which is kept beside a record and inside a received result. What is no record of the
+ * app's holds none from where it differs, and no rule here is about it: an ID or a stamp
+ * that is absent and a value that is no text are not judged, and a unit that cannot be read
+ * leaves the others.
  */
 function syncs(
   type: string,
@@ -315,6 +365,8 @@ function syncs(
   const types: unknown[] = [type];
   const written: unknown[] = [];
   const ids: unknown[] = [];
+  const uuids: unknown[] = [];
+  let texts = true;
   const stamps = [created];
   try {
     const { units, ...own } = record as {
@@ -329,17 +381,25 @@ function syncs(
     for (const [name, unit] of Object.entries(units)) {
       stamps.push(unit?.stamp);
       // One at a time: a unit's list can be longer than a call takes arguments.
-      for (const of of types)
+      for (const of of types) {
         for (const held of syncUnitIds(of, name, unit?.value)) ids.push(held);
+        uuids.push(...syncUnitUuids(of, name, unit?.value));
+        texts &&= hasSyncTexts(of, name, unit?.value);
+      }
     }
   } catch {
     // Not JSON, or of another shape.
   }
-  const isOwnId = types.includes('invite') ? isInviteCode : isSyncId;
+  const isCodeOrId = types.includes('invite') ? isInviteCode : isSyncId;
+  const ofUuid = types.some(hasUuidForId);
+  const isOwnId = (own: unknown) =>
+    isCodeOrId(own) && (!ofUuid || isSyncUuid(own));
   return (
     isOwnId(idOf(id)) &&
     found(written).every((own) => isOwnId(own)) &&
     found(ids).every((held) => isSyncId(held)) &&
+    found(uuids).every((held) => isSyncUuid(held)) &&
+    texts &&
     found(stamps).every((stamp) => isStamp(stamp))
   );
 }
@@ -500,17 +560,26 @@ export async function readExportFile(
     check(own.every(({ id }) => isSyncId(idOf(id))));
     const uuids = await file.all<{ id: string }>(OWN_UUIDS);
     check(uuids.every(({ id }) => isGroupId(idOf(id))));
-    // An own money change that is no JSON, or lacks a part, holds no ID there.
+    // An own money change that is no JSON, or lacks a part, holds no ID there, and no
+    // name of a split's row, which no event takes with a character SYNC-468.1 refuses
+    // (BACKUP-55.1).
     const changes = await file.all<{ type: string; money: string }>(OWN_MONEY);
     check(
-      changes.every(({ type, money }) =>
-        found(syncUnitIds(type, 'money', jsonIn(money))).every((id) =>
-          isSyncId(id),
-        ),
+      changes.every(
+        ({ type, money }) =>
+          found(syncUnitIds(type, 'money', jsonIn(money))).every((id) =>
+            isSyncId(id),
+          ) && hasSyncTexts(type, 'money', jsonIn(money)),
       ),
     );
-    // Nor does a phone store, for a record, an ID or a stamp that none may hold
-    // (BACKUP-48.3).
+    // No text a person typed holds a control character; a note may hold a line feed and a
+    // tab (BACKUP-54.1).
+    const typed = await file.all<{ text: string }>(TYPED_TEXTS);
+    check(!typed.some(({ text }) => CONTROL_IN_HEX.test(text)));
+    const notes = await file.all<{ text: string }>(TYPED_NOTES);
+    check(!notes.some(({ text }) => CONTROL_IN_NOTE_IN_HEX.test(text)));
+    // Nor does a phone store, for a record, an ID, a text or a stamp that none may hold
+    // (BACKUP-48.3, BACKUP-55.1).
     const records = await file.all<{
       type: string;
       id: string;
