@@ -186,14 +186,17 @@ const GROUP_CREATION_LOCKS = 4;
  * device created a group (SYNC-45.3), or finds that the device is a member device of it
  * already and changes nothing (SYNC-46.1). Resolves with nothing when the device is a
  * member device of the group now, and otherwise with why it is not: the group is another
- * device's (SYNC-47.3), or the device has created too many groups (SYNC-378.1). `now` is
- * the API's time.
+ * device's (SYNC-47.3), the device has created too many groups (SYNC-378.1), or the API
+ * creates no new group now (SYNC-461.1). `now` is the API's time. `refusesNewGroups` is
+ * asked only when the group would be new and nothing before it in SYNC-60.4 refuses, on
+ * this creation's transaction; it measures the database's usage.
  */
 export function createGroup(
   sql: Sql,
   groupId: string,
   deviceId: string,
   now: number,
+  refusesNewGroups: (transaction: TransactionSql) => Promise<boolean>,
 ): Promise<GroupRefusal | undefined> {
   return sql.begin<GroupRefusal | undefined>(
     'isolation level read committed',
@@ -229,6 +232,8 @@ export function createGroup(
             ),
           };
         }
+        if (await refusesNewGroups(transaction))
+          return { error: 'no-new-groups' };
         // One statement, so a group is never there without its member device and its
         // record. Two devices that create one group together take turns on it: the
         // second waits until the first has committed, and then adds nothing.

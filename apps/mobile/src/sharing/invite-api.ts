@@ -21,6 +21,7 @@ import {
 export type InviteFailure =
   | InviteRefusal['error']
   | 'too-many-groups'
+  | 'no-new-groups'
   | 'no-answer'
   | 'authorization-lost'
   | 'identity-changed'
@@ -41,7 +42,10 @@ async function request(
   path: string,
   body?: string,
   deviceId?: string | null,
-  /** Only the request that creates a group can be refused for too many groups (SYNC-378.1). */
+  /**
+   * Only the request that creates a group can be refused for too many groups (SYNC-378.1),
+   * or because the API creates no new group now (SYNC-461.1).
+   */
   creatingGroup = false,
 ) {
   const url = apiUrl();
@@ -68,7 +72,7 @@ async function request(
   if (
     creatingGroup &&
     isGroupRefusal(said) &&
-    said.error === 'too-many-groups' &&
+    (said.error === 'too-many-groups' || said.error === 'no-new-groups') &&
     GROUP_REFUSAL_STATUS[said.error] === result.status
   )
     throw new InviteRequestError(said.error);

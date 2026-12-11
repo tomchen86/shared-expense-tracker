@@ -113,6 +113,11 @@ export type GroupRefusal =
    */
   | { error: 'too-many-groups'; retryAfterMs: number }
   /**
+   * The API creates no new group now: its database's usage has reached the refusal
+   * threshold, or the API has no usable usage configuration (SYNC-461.1).
+   */
+  | { error: 'no-new-groups' }
+  /**
    * The group needs a new key before the API takes this request (SHARING-256.1). `devices`
    * are its member devices: 1 to 20 device IDs, each once, the smallest first.
    */
@@ -127,6 +132,7 @@ export const GROUP_REFUSAL_STATUS: Record<GroupRefusalReason, number> = {
   'group-full': 413,
   'rotation-needed': 409,
   'too-many-groups': 429,
+  'no-new-groups': 507,
 };
 
 /** The most member devices a group has, so the most such a refusal lists. */
@@ -284,7 +290,9 @@ export function isGroupRefusal(value: unknown): value is GroupRefusal {
   }
   return (
     hasExactly(value, ['error']) &&
-    (value.error === 'not-a-member' || value.error === 'group-full')
+    (value.error === 'not-a-member' ||
+      value.error === 'group-full' ||
+      value.error === 'no-new-groups')
   );
 }
 

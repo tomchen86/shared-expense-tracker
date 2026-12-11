@@ -24,6 +24,19 @@
       "localConnectionString": "postgres://postgres:postgres@127.0.0.1:55432/postgres",
     },
   ],
+  // What the API measures its database's usage by (ADR-0065): at refuseAtPercent of
+  // planBytes it creates no new group, and from tellAtPercent it tells the owner. Without
+  // a usable DATABASE_USAGE it creates no new group at all. The top level's is what
+  // `wrangler dev` and `check:rooms local` run under; it tells nobody, having neither
+  // OWNER_NOTICES nor a token.
+  "vars": {
+    "DATABASE_USAGE": {
+      "environment": "local",
+      "planBytes": 1000000000,
+      "tellAtPercent": 70,
+      "refuseAtPercent": 90,
+    },
+  },
   // What the deploy workflow deploys (ADR-0019), before the Worker in wrangler.jsonc that
   // is bound to it. Each environment is a Worker of its own, named <name>-<environment>,
   // with its own Hyperdrive configuration and database. An id is not a secret: the
@@ -31,6 +44,16 @@
   // Each runs next to its database: `placement` names the cloud region of that
   // environment's Neon project, and a database moved to another region changes it in the
   // same change (ADR-0064). The top level, which is local development, has none.
+  // Each has its own DATABASE_USAGE, and OWNER_NOTICES: the repository the issue about a
+  // passed threshold is opened in and whom it is assigned to (ADR-0065). Vars are not
+  // inherited. planBytes is the plan's limit for the environment's database, 1 GB read
+  // as 10^9 bytes; a change of plan changes it here. The issue is opened with
+  // GITHUB_ISSUES_TOKEN, a fine-grained token of the bot account that can write this
+  // repository's issues, which the owner sets on each Worker with
+  // `wrangler secret put GITHUB_ISSUES_TOKEN --env <environment> -c wrangler.database.jsonc`:
+  // a deploy fails, and says so, while its Worker has none. An email is sent as well once
+  // an environment has the send_email binding OWNER_EMAIL, `emailFrom` in OWNER_NOTICES
+  // and the secret OWNER_EMAIL_ADDRESS; none has them yet.
   "env": {
     "staging": {
       "placement": { "region": "aws:ap-southeast-1" },
@@ -38,6 +61,19 @@
       "hyperdrive": [
         { "binding": "HYPERDRIVE", "id": "0ec424b6cf0245308fadb9383ec84fb9" },
       ],
+      "vars": {
+        "DATABASE_USAGE": {
+          "environment": "staging",
+          "planBytes": 1000000000,
+          "tellAtPercent": 70,
+          "refuseAtPercent": 90,
+        },
+        "OWNER_NOTICES": {
+          "repository": "tomchen86/shared-expense-tracker",
+          "assignee": "tomchen86",
+        },
+      },
+      "secrets": { "required": ["GITHUB_ISSUES_TOKEN"] },
     },
     "production": {
       "placement": { "region": "aws:ap-southeast-1" },
@@ -45,6 +81,19 @@
       "hyperdrive": [
         { "binding": "HYPERDRIVE", "id": "10328b8378164f55ad154498415451b1" },
       ],
+      "vars": {
+        "DATABASE_USAGE": {
+          "environment": "production",
+          "planBytes": 1000000000,
+          "tellAtPercent": 70,
+          "refuseAtPercent": 90,
+        },
+        "OWNER_NOTICES": {
+          "repository": "tomchen86/shared-expense-tracker",
+          "assignee": "tomchen86",
+        },
+      },
+      "secrets": { "required": ["GITHUB_ISSUES_TOKEN"] },
     },
   },
 }
