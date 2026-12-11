@@ -1452,1327 +1452,1327 @@ WHEN Edit Expense opened from the details screen saves the expense, the mobile a
 - **WHEN** "Edit" is tapped on the details screen of Coffee run of 875 USD, the amount is changed to "9.25" and Save is tapped, then the user goes back from the details screen
 - **THEN** as soon as the expense list shows, its card and the total above the list are both "$9.25", without "$8.75" showing first
 
-### Requirement: LEDGER-45.1 「Split with others」開關
+### Requirement: LEDGER-45.1 The "Split with others" switch
 
-The mobile app SHALL 在支出表單的備註欄位下面放一個名稱是「Split with others」的開關；打開 New Expense 時它是關著的，以群組的網址打開時除外（LEDGER-52.3），打開個人支出的 Edit Expense 時也是關著的。
+The mobile app SHALL put a switch with the accessibility label "Split with others" below the expense form's note field; it is off when New Expense is opened, except when it is opened with a group's URL (LEDGER-52.3), and it is also off when a personal expense's Edit Expense is opened.
 
 #### Scenario: New Expense
 
-- **WHEN** 第一次啟動後打開 New Expense
-- **THEN** 備註欄位下面是名稱「Split with others」、關著的開關；表單上沒有「Group」、「Paid by」和「Split between」
+- **WHEN** New Expense is opened after the first launch
+- **THEN** below the note field is a switch with the accessibility label "Split with others", which is off; the form has no "Group", "Paid by" or "Split between"
 
-#### Scenario: 個人支出的 Edit Expense
+#### Scenario: a personal expense's Edit Expense
 
-- **WHEN** 打開「Coffee run」的 Edit Expense
-- **THEN** 「Split with others」關著
+- **WHEN** the Edit Expense of "Coffee run" is opened
+- **THEN** "Split with others" is off
 
-### Requirement: LEDGER-46.2 選群組
+### Requirement: LEDGER-46.2 Choosing a group
 
-WHEN 使用者按「Group」，the mobile app SHALL 打開 Select Group 清單，依建立的先後列出每個未封存的群組（GROUPS-2.2），表單上選的群組標示為已選取；按一個群組就選它並回到表單，關閉清單就回到表單，選的群組不變，開關仍開著。WHERE iOS，打開「Split with others」只顯示「Group, not selected」（LEDGER-47.5），不打開清單；沒有群組時清單裡只有停用的「No Groups」。WHERE Android，打開「Split with others」時也打開這個清單；沒有群組時清單是空的，只有「Cancel」。
+WHEN the user taps "Group", the mobile app SHALL open the Select Group list, listing each unarchived group in the order they were created (GROUPS-2.2), with the group selected on the form marked as selected; tapping a group selects it and goes back to the form, and closing the list goes back to the form, with the selected group unchanged and the switch still on. WHERE iOS, turning on "Split with others" only shows "Group, not selected" (LEDGER-47.5) and does not open the list; when there are no groups, the list has only a disabled "No Groups". WHERE Android, turning on "Split with others" also opens this list; when there are no groups, the list is empty, with only "Cancel".
 
-#### Scenario: 列出群組
+#### Scenario: listing the groups
 
-- **WHEN** 依序建立 Brisbane、Tokyo、Paris 並封存 Tokyo 之後，在 New Expense 打開「Split with others」，再打開 Select Group
-- **THEN** 依序是 Brisbane 和 Paris，沒有標示為已選取的群組
+- **WHEN** after Brisbane, Tokyo and Paris are created in that order and Tokyo is archived, on New Expense, "Split with others" is turned on, and then Select Group is opened
+- **THEN** there are, in order, Brisbane and Paris, and no group is marked as selected
 
-#### Scenario: iOS 上打開開關
+#### Scenario: turning on the switch on iOS
 
-- **WHEN** iOS 上在 New Expense 打開「Split with others」
-- **THEN** 開關開著，有「Group, not selected」，沒有打開清單
+- **WHEN** on New Expense on iOS, "Split with others" is turned on
+- **THEN** the switch is on, there is "Group, not selected", and no list is opened
 
-#### Scenario: Android 上打開開關
+#### Scenario: turning on the switch on Android
 
-- **WHEN** Android 上在 New Expense 打開「Split with others」
-- **THEN** 打開「Select Group」
+- **WHEN** on New Expense on Android, "Split with others" is turned on
+- **THEN** "Select Group" opens
 
-#### Scenario: 選群組
+#### Scenario: choosing a group
 
-- **WHEN** 按「Brisbane」
-- **THEN** 回到表單，開關開著，有「Group, Brisbane」；按「Group, Brisbane」時，Select Group 裡 Brisbane 標示為已選取
+- **WHEN** "Brisbane" is tapped
+- **THEN** it goes back to the form, the switch is on, and there is "Group, Brisbane"; when "Group, Brisbane" is tapped, Brisbane is marked as selected in Select Group
 
-#### Scenario: 選了群組之後關閉清單
+#### Scenario: closing the list after a group is selected
 
-- **WHEN** 選了 Brisbane 和付款人 Taylor 之後，按「Group, Brisbane」，不選就關閉清單
-- **THEN** 仍是「Group, Brisbane」和「Paid by, Taylor (You)」
+- **WHEN** after Brisbane and the payer Taylor are selected, "Group, Brisbane" is tapped, and the list is closed without selecting
+- **THEN** it is still "Group, Brisbane" and "Paid by, Taylor (You)"
 
-#### Scenario: 還沒有群組
+#### Scenario: no groups yet
 
-- **WHEN** 還沒有任何群組時打開 Select Group
-- **THEN** 沒有任何群組可選；iOS 上清單裡只有停用的「No Groups」，Android 上只有「Cancel」
+- **WHEN** Select Group is opened while there are no groups yet
+- **THEN** there is no group to select; on iOS the list has only a disabled "No Groups", and on Android only "Cancel"
 
-### Requirement: LEDGER-47.5 開關下面的 Group、Paid by、Split between 和 Split
+### Requirement: LEDGER-47.5 Group, Paid by, Split between and Split below the switch
 
-WHILE「Split with others」開著，the mobile app SHALL 在開關下面放名稱是「Group, <群組名稱>」的按鈕，還沒選群組時是「Group, not selected」；選了群組之後，再依序放名稱是「Paid by, <付款人>」的按鈕、名稱是「Split between, <分攤的人>」的按鈕，以及名稱是「Split, <分法>」的按鈕（LEDGER-282.3）。「Paid by, 」後面，沒有付款人時是「not selected」，一位時是他的名稱，兩位時是兩位的名稱，依付款人的順序（LEDGER-48.3）以「 and 」連接，三位以上時是「<人數> people」。「Split between, 」後面，分攤的人剛好是選的群組現在的每一位成員時是「Everyone」，其他時候沒有分攤的人是「Choose people」，一位是「1 person」，兩位以上是「<人數> people」。「Split, 」後面是分法的名稱，「Equally」、「By percentage」、「By amount」或「By item」，表單沒有分法時（LEDGER-55.5）是「not selected」。名稱是成員現在的名稱，你的成員後面加上「 (You)」，前成員是他存著的名稱；付款人和分攤的人數都算前成員，分攤的人裡有前成員時不是「Everyone」；表單開著時才被移出群組的成員照 LEDGER-412.1，在這個表單上仍算成員。開關關著時，這四個按鈕都不顯示。
+WHILE "Split with others" is on, the mobile app SHALL put below the switch a button with the accessibility label "Group, <group name>", which is "Group, not selected" before a group is selected, and once a group is selected, then, in order, a button with the accessibility label "Paid by, <payers>", a button with the accessibility label "Split between, <people sharing>", and a button with the accessibility label "Split, <split>" (LEDGER-282.3). After "Paid by, " comes "not selected" when there is no payer, their name when there is one payer, the names of the two joined by " and ", in the order of the payers (LEDGER-48.3), when there are two, and "<count> people" when there are three or more. After "Split between, " comes "Everyone" when the people sharing are exactly each current member of the selected group, and otherwise "Choose people" when there are no people sharing, "1 person" for one, and "<count> people" for two or more. After "Split, " comes the split's name, "Equally", "By percentage", "By amount" or "By item", or "not selected" when the form has no split (LEDGER-55.5). The names are the members' current names, with " (You)" after your member, and a former member is the name stored for them; the counts of payers and of people sharing include former members, and when the people sharing include a former member it is not "Everyone"; a member removed from the group only while the form is open still counts as a member on this form, as LEDGER-412.1 says. While the switch is off, none of these four buttons is shown.
 
-#### Scenario: 還沒選群組
+#### Scenario: no group selected yet
 
-- **WHEN** 在 New Expense 打開開關，不選群組
-- **THEN** 開關下面只有「Group, not selected」
+- **WHEN** on New Expense, the switch is turned on, and no group is selected
+- **THEN** below the switch there is only "Group, not selected"
 
-#### Scenario: 選了群組
+#### Scenario: a group selected
 
-- **WHEN** 名字是「Taylor」，Brisbane 依序加入 Casey 和 Blake，選了 Brisbane
-- **THEN** 開關下面依序是「Group, Brisbane」、「Paid by, Taylor (You)」、「Split between, Everyone」和「Split, Equally」
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and Brisbane is selected
+- **THEN** below the switch are, in order, "Group, Brisbane", "Paid by, Taylor (You)", "Split between, Everyone" and "Split, Equally"
 
-#### Scenario: 拿掉分攤的人
+#### Scenario: removing people sharing
 
-- **WHEN** 在 Split Between 拿掉 Blake；再拿掉 Casey；再拿掉 Taylor
-- **THEN** 依序是「Split between, 2 people」、「Split between, 1 person」和「Split between, Choose people」
+- **WHEN** Blake is removed in Split Between; then Casey is removed; then Taylor is removed
+- **THEN** it is, in order, "Split between, 2 people", "Split between, 1 person" and "Split between, Choose people"
 
-#### Scenario: 每一位都選回來
+#### Scenario: every member selected again
 
-- **WHEN** 拿掉 Taylor 和 Casey 之後，再依序選 Casey 和 Taylor
-- **THEN** 是「Split between, Everyone」，順序不同也一樣
+- **WHEN** after Taylor and Casey are removed, Casey and Taylor are selected again, in that order
+- **THEN** it is "Split between, Everyone", even though the order is different
 
-#### Scenario: 只有你一位成員的群組
+#### Scenario: a group whose only member is you
 
-- **WHEN** Tokyo 只有 Taylor，選了 Tokyo
-- **THEN** 是「Split between, Everyone」
+- **WHEN** Tokyo has only Taylor, and Tokyo is selected
+- **THEN** it is "Split between, Everyone"
 
-#### Scenario: 兩位付款人
+#### Scenario: two payers
 
-- **WHEN** 付款人是 Taylor 時，在 Who Paid? 再選 Casey
-- **THEN** 是「Paid by, Taylor (You) and Casey」；付款人依序是 Casey 和 Taylor 時是「Paid by, Casey and Taylor (You)」
+- **WHEN** while the payer is Taylor, Casey is also selected in Who Paid?
+- **THEN** it is "Paid by, Taylor (You) and Casey"; when the payers are Casey and Taylor, in that order, it is "Paid by, Casey and Taylor (You)"
 
-#### Scenario: 三位付款人
+#### Scenario: three payers
 
-- **WHEN** 付款人是 Taylor、Casey 和 Blake
-- **THEN** 是「Paid by, 3 people」
+- **WHEN** the payers are Taylor, Casey and Blake
+- **THEN** it is "Paid by, 3 people"
 
-#### Scenario: 沒有付款人
+#### Scenario: no payer
 
-- **WHEN** 在 Who Paid? 把唯一的付款人 Taylor 拿掉
-- **THEN** 是「Paid by, not selected」
+- **WHEN** the only payer, Taylor, is removed in Who Paid?
+- **THEN** it is "Paid by, not selected"
 
-#### Scenario: 有前成員
+#### Scenario: with former members
 
-- **WHEN** Casey 付款、依序分給 Blake、Taylor 和 Casey 的 Dinner，把 Casey 和 Blake 移出 Brisbane 之後，打開它的 Edit Expense
-- **THEN** 是「Paid by, Casey」和「Split between, 3 people」
+- **WHEN** after Casey and Blake are removed from Brisbane, the Edit Expense of Dinner, paid by Casey and split between Blake, Taylor and Casey in that order, is opened
+- **THEN** it is "Paid by, Casey" and "Split between, 3 people"
 
-#### Scenario: Edit Expense 的支出分給每一位成員
+#### Scenario: an expense split between every member on Edit Expense
 
-- **WHEN** 打開依序分給 Blake、Taylor 和 Casey 的 Dinner 的 Edit Expense；之後 Brisbane 加入 Dana，再打開一次
-- **THEN** 前一次是「Split between, Everyone」，後一次是「Split between, 3 people」
+- **WHEN** the Edit Expense of Dinner, split between Blake, Taylor and Casey in that order, is opened; then Dana is added to Brisbane, and it is opened again
+- **THEN** the earlier time it is "Split between, Everyone", and the later time "Split between, 3 people"
 
-#### Scenario: 分法
+#### Scenario: the split
 
-- **WHEN** 在 Split 清單選 By percentage；再選 By amount；再選 By item
-- **THEN** 依序是「Split, By percentage」、「Split, By amount」和「Split, By item」
+- **WHEN** By percentage is selected in the Split list; then By amount is selected; then By item is selected
+- **THEN** it is, in order, "Split, By percentage", "Split, By amount" and "Split, By item"
 
-#### Scenario: 關掉開關
+#### Scenario: turning off the switch
 
-- **WHEN** 關掉「Split with others」
-- **THEN** 沒有「Group」、「Paid by」、「Split between」和「Split」
+- **WHEN** "Split with others" is turned off
+- **THEN** there is no "Group", "Paid by", "Split between" or "Split"
 
-### Requirement: LEDGER-48.3 選付款人
+### Requirement: LEDGER-48.3 Choosing the payers
 
-WHEN 使用者按「Paid by」，the mobile app SHALL 打開 Who Paid? 清單，依 GROUPS-24.5 的順序列出選的群組的每位成員，你那一項是你的成員名稱加上「 (You)」，別人那一項是他現在的名稱，付款人標示為已選取；按一位還不是付款人的成員，就把他加在付款人的順序的最後，按一位付款人就把他拿掉，最後一位也可以拿掉，兩種情況清單都不關閉；關閉清單就回到表單。
+WHEN the user taps "Paid by", the mobile app SHALL open the Who Paid? list, listing each member of the selected group in the order of GROUPS-24.5, your option being your member's name followed by " (You)" and someone else's being their current name, with the payers marked as selected; tapping a member who is not yet a payer adds them at the end of the order of the payers, and tapping a payer removes them, and the last one can be removed too, and in neither of the two cases does the list close; closing the list goes back to the form.
 
-#### Scenario: 列出成員
+#### Scenario: listing the members
 
-- **WHEN** 名字是「Taylor」，Brisbane 依序加入 Casey 和 Blake，在 New Expense 選 Brisbane 後按「Paid by, Taylor (You)」
-- **THEN** 打開 Who Paid?，依序是「Taylor (You)」、「Casey」和「Blake」，只有 Taylor (You) 標示為已選取
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and on New Expense, after Brisbane is selected, "Paid by, Taylor (You)" is tapped
+- **THEN** Who Paid? opens with, in order, "Taylor (You)", "Casey" and "Blake", and only Taylor (You) is marked as selected
 
-#### Scenario: 再選一位
+#### Scenario: selecting one more
 
-- **WHEN** 按「Casey」，再關閉清單
-- **THEN** 按完時清單仍開著，Taylor (You) 和 Casey 標示為已選取，Blake 沒有；回到表單是「Paid by, Taylor (You) and Casey」
+- **WHEN** "Casey" is tapped, and then the list is closed
+- **THEN** after the tap the list is still open, Taylor (You) and Casey are marked as selected and Blake is not; back on the form it is "Paid by, Taylor (You) and Casey"
 
-#### Scenario: 再按一次就拿掉
+#### Scenario: tapping again removes
 
-- **WHEN** 再打開 Who Paid?，按「Taylor (You)」，再關閉清單
-- **THEN** Taylor (You) 不再標示為已選取；是「Paid by, Casey」
+- **WHEN** Who Paid? is opened again, "Taylor (You)" is tapped, and then the list is closed
+- **THEN** Taylor (You) is no longer marked as selected; it is "Paid by, Casey"
 
-#### Scenario: 拿掉最後一位
+#### Scenario: removing the last one
 
-- **WHEN** 付款人只有 Casey 時，在 Who Paid? 按「Casey」，再關閉清單
-- **THEN** 沒有標示為已選取的成員；是「Paid by, not selected」
+- **WHEN** while Casey is the only payer, "Casey" is tapped in Who Paid?, and then the list is closed
+- **THEN** no member is marked as selected; it is "Paid by, not selected"
 
-#### Scenario: 拿掉再選
+#### Scenario: removing and selecting again
 
-- **WHEN** 付款人依序是 Taylor 和 Casey，拿掉 Taylor，再選 Taylor
-- **THEN** 付款人的順序是 Casey、Taylor，是「Paid by, Casey and Taylor (You)」
+- **WHEN** the payers are Taylor and Casey, in that order, Taylor is removed, and then Taylor is selected again
+- **THEN** the order of the payers is Casey, Taylor, and it is "Paid by, Casey and Taylor (You)"
 
-#### Scenario: 不列出前成員
+#### Scenario: former members are not listed
 
-- **WHEN** 把 Casey 移出 Brisbane 之後，在 New Expense 選 Brisbane 並按「Paid by, Taylor (You)」
-- **THEN** 依序是「Taylor (You)」和「Blake」
+- **WHEN** after Casey is removed from Brisbane, Brisbane is selected on New Expense and "Paid by, Taylor (You)" is tapped
+- **THEN** there are, in order, "Taylor (You)" and "Blake"
 
-### Requirement: LEDGER-49.2 選分攤的人
+### Requirement: LEDGER-49.2 Choosing the people sharing
 
-WHEN 使用者按「Split between」，the mobile app SHALL 打開 Split Between 清單，依 GROUPS-24.5 的順序列出選的群組的每位成員，名稱同 LEDGER-48.3，分攤的人標示為已選取；按一位還不是分攤的人的成員，就把他加在分攤的順序的最後，按一位分攤的人就把他拿掉，兩種情況清單都不關閉；關閉清單就回到表單。
+WHEN the user taps "Split between", the mobile app SHALL open the Split Between list, listing each member of the selected group in the order of GROUPS-24.5, with the names as in LEDGER-48.3 and the people sharing marked as selected; tapping a member who is not yet a person sharing adds them at the end of the order of the people sharing, and tapping a person sharing removes them, and in neither of the two cases does the list close; closing the list goes back to the form.
 
-#### Scenario: 拿掉一位
+#### Scenario: removing one
 
-- **WHEN** 名字是「Taylor」，Brisbane 依序加入 Casey 和 Blake，在 New Expense 選 Brisbane 後打開 Split Between，按「Blake」，再關閉清單
-- **THEN** 打開時三位都標示為已選取；按完時清單仍開著，Taylor (You) 和 Casey 標示為已選取，Blake 沒有；回到表單是「Split between, 2 people」，分攤的順序是 Taylor、Casey
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and on New Expense, after Brisbane is selected, Split Between is opened, "Blake" is tapped, and then the list is closed
+- **THEN** when it opens, all three are marked as selected; after the tap the list is still open, Taylor (You) and Casey are marked as selected and Blake is not; back on the form it is "Split between, 2 people", and the order of the people sharing is Taylor, Casey
 
-#### Scenario: 都拿掉再選兩位
+#### Scenario: removing all and selecting two
 
-- **WHEN** 在 Split Between 把三位都拿掉，再依序按「Casey」和「Taylor (You)」，再關閉清單
-- **THEN** Casey 和 Taylor (You) 標示為已選取，Blake 沒有；是「Split between, 2 people」，分攤的順序是 Casey、Taylor
+- **WHEN** in Split Between, all three are removed, then "Casey" and "Taylor (You)" are tapped in that order, and then the list is closed
+- **THEN** Casey and Taylor (You) are marked as selected and Blake is not; it is "Split between, 2 people", and the order of the people sharing is Casey, Taylor
 
-#### Scenario: 拿掉再選
+#### Scenario: removing and selecting again
 
-- **WHEN** 分攤的順序是 Taylor、Casey、Blake，拿掉 Casey，再選 Casey
-- **THEN** 分攤的順序是 Taylor、Blake、Casey，是「Split between, Everyone」
+- **WHEN** the order of the people sharing is Taylor, Casey, Blake, Casey is removed, and then Casey is selected again
+- **THEN** the order of the people sharing is Taylor, Blake, Casey, and it is "Split between, Everyone"
 
-#### Scenario: 不列出前成員
+#### Scenario: former members are not listed
 
-- **WHEN** 把 Casey 移出 Brisbane 之後，在 New Expense 選 Brisbane 並按「Split between, Everyone」
-- **THEN** 依序是「Taylor (You)」和「Blake」，都標示為已選取
+- **WHEN** after Casey is removed from Brisbane, Brisbane is selected on New Expense and "Split between, Everyone" is tapped
+- **THEN** there are, in order, "Taylor (You)" and "Blake", each marked as selected
 
-### Requirement: LEDGER-249.1 兩位以上付款人時每位一個金額欄位
+### Requirement: LEDGER-249.1 One amount field for each payer when there are two or more payers
 
-WHILE 表單上有兩位以上的付款人，the mobile app SHALL 在「Paid by」和「Split between」之間，依付款人的順序替每一位放一個用數字和小數點鍵盤的文字欄位，名稱是「<名稱> paid」，名稱照 LEDGER-48.3 的寫法，前成員是他存著的名稱；一位成員剛成為付款人時他的欄位是空的；欄位的文字照 LEDGER-19.1 換過之後，是表單幣別的合法的金額，上限也照 LEDGER-4.1，或是寫法合乎 LEDGER-3.1 的每一條、只有數值是 0，例如 USD 的「0」、「0.0」和「0.00」，才算填了一個金額；「00」、「-0」、「.0」、USD 的「0.000」和 JPY 的「0.00」都不算；欄位空著、表單的金額是合法的金額、也沒有哪一位付款人的欄位有文字卻不是填了一個金額時，它的提示文字是這位付款人這時付的金額（LEDGER-250.1）依 LEDGER-5.2 轉成的文字，其他時候沒有提示文字。付款人不到兩位時沒有這些欄位：拿掉一位付款人，他的欄位和裡面的文字一起消失；付款人剩下一位時，他欄位裡的文字也丟掉，之後再多一位付款人，兩個欄位都是空的。
+WHILE the form has two or more payers, the mobile app SHALL put between "Paid by" and "Split between", in the order of the payers, one text field for each of them that uses a keyboard of digits and a decimal point, with the accessibility label "<name> paid", the name written as in LEDGER-48.3 and a former member's being the name stored for them; when a member has just become a payer, their field is empty; the field has an amount filled in only when its text, after LEDGER-19.1's conversion, is a valid amount in the form's currency, within the limit of LEDGER-4.1 as well, or is written in a way that meets each rule of LEDGER-3.1 with only its value being 0, such as "0", "0.0" and "0.00" in USD; "00", "-0", ".0", "0.000" in USD and "0.00" in JPY do not count; when the field is empty, the form's amount is a valid amount, and no payer's field has text that is not an amount filled in, its placeholder is the amount this payer pays at that moment (LEDGER-250.1), turned into text by LEDGER-5.2, and at other times it has no placeholder. With fewer than two payers there are none of these fields: when a payer is removed, their field and its text go away together; when one payer is left, the text in their field is also discarded, and when there is another payer after that, the two fields are empty.
 
-#### Scenario: 一位付款人
+#### Scenario: one payer
 
-- **WHEN** 名字是「Taylor」，在 New Expense 選了 Brisbane，付款人只有 Taylor
-- **THEN** 表單上沒有名稱以「 paid」結尾的欄位
+- **WHEN** the name is "Taylor", Brisbane is selected on New Expense, and the only payer is Taylor
+- **THEN** the form has no field whose accessibility label ends with " paid"
 
-#### Scenario: 兩位付款人
+#### Scenario: two payers
 
-- **WHEN** 金額是「100.01」，在 Who Paid? 再選 Casey
-- **THEN** 「Paid by, Taylor (You) and Casey」和「Split between」之間依序是「Taylor (You) paid」和「Casey paid」，都是空的，提示文字是「50.01」和「50.00」
+- **WHEN** the amount is "100.01", and Casey is also selected in Who Paid?
+- **THEN** between "Paid by, Taylor (You) and Casey" and "Split between" are, in order, "Taylor (You) paid" and "Casey paid", which are empty, with the placeholders "50.01" and "50.00"
 
-#### Scenario: 付款人的順序
+#### Scenario: the order of the payers
 
-- **WHEN** 付款人依序是 Casey、Blake 和 Taylor
-- **THEN** 欄位依序是「Casey paid」、「Blake paid」和「Taylor (You) paid」
+- **WHEN** the payers are Casey, Blake and Taylor, in that order
+- **THEN** the fields are, in order, "Casey paid", "Blake paid" and "Taylor (You) paid"
 
-#### Scenario: 金額還沒填
+#### Scenario: no amount filled in yet
 
-- **WHEN** 金額是空的，付款人是 Taylor 和 Casey
-- **THEN** 兩個欄位都沒有提示文字
+- **WHEN** the amount is empty, and the payers are Taylor and Casey
+- **THEN** neither of the two fields has a placeholder
 
-#### Scenario: 拿掉再選
+#### Scenario: removing and selecting again
 
-- **WHEN** 付款人是 Taylor、Casey 和 Blake，在「Casey paid」填「60」，在 Who Paid? 拿掉 Casey 再選 Casey
-- **THEN** 欄位依序是「Taylor (You) paid」、「Blake paid」和「Casey paid」，「Casey paid」是空的
+- **WHEN** the payers are Taylor, Casey and Blake, "60" is filled in "Casey paid", and in Who Paid? Casey is removed and then selected again
+- **THEN** the fields are, in order, "Taylor (You) paid", "Blake paid" and "Casey paid", and "Casey paid" is empty
 
-#### Scenario: 剩下一位
+#### Scenario: one left
 
-- **WHEN** 付款人是 Taylor 和 Casey，在「Taylor (You) paid」填「60」，在 Who Paid? 拿掉 Casey，再選 Casey
-- **THEN** 拿掉 Casey 時表單上沒有名稱以「 paid」結尾的欄位；再選之後「Taylor (You) paid」和「Casey paid」都是空的
+- **WHEN** the payers are Taylor and Casey, "60" is filled in "Taylor (You) paid", Casey is removed in Who Paid?, and then Casey is selected again
+- **THEN** when Casey is removed, the form has no field whose accessibility label ends with " paid"; after Casey is selected again, "Taylor (You) paid" and "Casey paid" are empty
 
-#### Scenario: 全形數字和逗號
+#### Scenario: full-width digits and a comma
 
-- **WHEN** 金額是「100.01」，付款人是 Taylor 和 Casey，在「Casey paid」填「６０,５」
-- **THEN** 「Taylor (You) paid」的提示文字是「39.51」
+- **WHEN** the amount is "100.01", the payers are Taylor and Casey, and "６０,５" is filled in "Casey paid"
+- **THEN** the placeholder of "Taylor (You) paid" is "39.51"
 
-#### Scenario: 0 的寫法
+#### Scenario: ways of writing 0
 
-- **WHEN** 金額是「100.01」，付款人是 Taylor 和 Casey，在「Casey paid」填「0」、「0.0」、「0.00」或「０」
-- **THEN** 每一種「Taylor (You) paid」的提示文字都是「100.01」
+- **WHEN** the amount is "100.01", the payers are Taylor and Casey, and "0", "0.0", "0.00" or "０" is filled in "Casey paid"
+- **THEN** for each of them, the placeholder of "Taylor (You) paid" is "100.01"
 
-#### Scenario: 別的欄位裡不是金額
+#### Scenario: not an amount in another field
 
-- **WHEN** 金額是「100.01」，付款人是 Taylor 和 Casey，在「Casey paid」填「12abc」
-- **THEN** 「Taylor (You) paid」沒有提示文字；把「Casey paid」清空後提示文字又是「50.01」
+- **WHEN** the amount is "100.01", the payers are Taylor and Casey, and "12abc" is filled in "Casey paid"
+- **THEN** "Taylor (You) paid" has no placeholder; after "Casey paid" is cleared, the placeholder is "50.01" again
 
-### Requirement: LEDGER-250.1 每位付款人付多少
+### Requirement: LEDGER-250.1 How much each payer pays
 
-The mobile app SHALL 這樣算表單上每位付款人付的金額：只有一位付款人時是表單的金額；兩位以上時，欄位填了一個金額（LEDGER-249.1）的付款人付那個金額，欄位空著的付款人照 LEDGER-6.1 依付款人的順序平分表單的金額減掉填了的金額的總和，填了的總和不比表單的金額少時他們都付 0；表單的金額改了，填了的金額不變，空著的照新的金額重算。有一位付款人的欄位有文字卻不是填了一個金額時，每一位付的金額都算不出來。
+The mobile app SHALL calculate the amount each payer on the form pays like this: with only one payer, it is the form's amount; with two or more, a payer whose field has an amount filled in (LEDGER-249.1) pays that amount, and the payers whose fields are empty split the form's amount minus the sum of the amounts filled in evenly by LEDGER-6.1, in the order of the payers, and when the sum filled in is not less than the form's amount, they each pay 0; when the form's amount changes, the amounts filled in do not change, and the empty ones are recalculated from the new amount. When one payer's field has text that is not an amount filled in, no payer's amount can be calculated.
 
-#### Scenario: 都空著
+#### Scenario: all empty
 
-- **WHEN** 金額是「100.01」，付款人依序是 Taylor、Casey 和 Blake，欄位都空著
-- **THEN** 提示文字依序是「33.34」、「33.34」和「33.33」
+- **WHEN** the amount is "100.01", the payers are Taylor, Casey and Blake, in that order, and the fields are all empty
+- **THEN** the placeholders are, in order, "33.34", "33.34" and "33.33"
 
-#### Scenario: 填了一位
+#### Scenario: one filled in
 
-- **WHEN** 在「Casey paid」填「60」
-- **THEN** 「Taylor (You) paid」和「Blake paid」的提示文字是「20.01」和「20.00」
+- **WHEN** "60" is filled in "Casey paid"
+- **THEN** the placeholders of "Taylor (You) paid" and "Blake paid" are "20.01" and "20.00"
 
-#### Scenario: 改了表單的金額
+#### Scenario: the form's amount changed
 
-- **WHEN** 再把金額改成「90」
-- **THEN** 「Casey paid」仍是「60」，「Taylor (You) paid」和「Blake paid」的提示文字都是「15.00」
+- **WHEN** the amount is then changed to "90"
+- **THEN** "Casey paid" is still "60", and the placeholders of "Taylor (You) paid" and "Blake paid" are each "15.00"
 
-#### Scenario: 填滿了
+#### Scenario: filled up
 
-- **WHEN** 金額是「100.01」，在「Casey paid」填「100.01」
-- **THEN** 「Taylor (You) paid」和「Blake paid」的提示文字都是「0.00」
+- **WHEN** the amount is "100.01", and "100.01" is filled in "Casey paid"
+- **THEN** the placeholders of "Taylor (You) paid" and "Blake paid" are each "0.00"
 
-#### Scenario: 填的比金額多
+#### Scenario: more filled in than the amount
 
-- **WHEN** 金額是「100.01」，在「Casey paid」填「120」
-- **THEN** 「Taylor (You) paid」和「Blake paid」的提示文字都是「0.00」
+- **WHEN** the amount is "100.01", and "120" is filled in "Casey paid"
+- **THEN** the placeholders of "Taylor (You) paid" and "Blake paid" are each "0.00"
 
-#### Scenario: 不能除盡的幣別
+#### Scenario: a currency that does not divide evenly
 
-- **WHEN** 表單的幣別是 JPY，金額是「1000」，付款人依序是 Casey、Taylor 和 Blake，欄位都空著
-- **THEN** 提示文字依序是「334」、「333」和「333」
+- **WHEN** the form's currency is JPY, the amount is "1000", the payers are Casey, Taylor and Blake, in that order, and the fields are all empty
+- **THEN** the placeholders are, in order, "334", "333" and "333"
 
-### Requirement: LEDGER-251.2 付款人付的金額加起來和表單的金額不一樣時不能存
+### Requirement: LEDGER-251.2 Cannot be saved when the amounts the payers paid do not add up to the form's amount
 
-IF 表單上有兩位以上的付款人、表單的金額是合法的金額、每位付款人的欄位都空著或填了一個金額（LEDGER-249.1），而他們付的金額（LEDGER-250.1）加起來不等於表單的金額，THEN the mobile app SHALL 在最後一個付款人的金額欄位下面、「Split between」上面顯示一句話，加起來比較少時是次要文字的顏色的「The amounts paid are <差額> short.」，比較多時是錯誤的紅色的「The amounts paid are <差額> over.」，差額用表單的幣別和手機地區的貨幣格式（LEDGER-40.2），並停用 Add 或 Save（SHELL-49.1）；加起來相等時沒有這句話。使用者還沒開始填時本來就沒有這句話，和 LEDGER-285.3 一樣：每位付款人的欄位都空著時，空著的人平分表單的金額（LEDGER-250.1），加起來就是表單的金額。IF 有一位付款人的欄位有文字卻不是填了一個金額，THEN the mobile app SHALL 停用 Add 或 Save，不顯示這句話。
+IF the form has two or more payers, the form's amount is a valid amount, each payer's field is empty or has an amount filled in (LEDGER-249.1), and the amounts they pay (LEDGER-250.1) do not add up to the form's amount, THEN the mobile app SHALL show a sentence below the last payer's amount field and above "Split between", which is "The amounts paid are <difference> short." in the secondary text color when they add up to less, and "The amounts paid are <difference> over." in the error red when they add up to more, with the difference in the form's currency and the phone region's currency format (LEDGER-40.2), and disable Add or Save (SHELL-49.1); when they add up to the same, there is no such sentence. Before the user starts filling in, there is no such sentence to begin with, as in LEDGER-285.3: when each payer's field is empty, the people whose fields are empty split the form's amount evenly (LEDGER-250.1), which adds up to the form's amount. IF one payer's field has text that is not an amount filled in, THEN the mobile app SHALL disable Add or Save and not show this sentence.
 
-#### Scenario: 加起來比較少
+#### Scenario: adding up to less
 
-- **WHEN** 金額是「100.01」、標題是「Dinner」，選了 Brisbane 和 Blake 分攤，付款人是 Taylor 和 Casey，「Taylor (You) paid」填「40」，「Casey paid」填「55」
-- **THEN** 「Casey paid」下面是次要文字顏色的「The amounts paid are $5.01 short.」，Add 停用
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected with Blake sharing, the payers are Taylor and Casey, "40" is filled in "Taylor (You) paid", and "55" in "Casey paid"
+- **THEN** below "Casey paid" is "The amounts paid are $5.01 short." in the secondary text color, and Add is disabled
 
-#### Scenario: 補上之後
+#### Scenario: after making up the difference
 
-- **WHEN** 把「Casey paid」改成「60.01」
-- **THEN** 沒有這句話，Add 可以按
+- **WHEN** "Casey paid" is changed to "60.01"
+- **THEN** there is no such sentence, and Add can be tapped
 
-#### Scenario: 加起來比較多
+#### Scenario: adding up to more
 
-- **WHEN** 「Taylor (You) paid」填「120」，「Casey paid」空著
-- **THEN** 是錯誤的紅色的「The amounts paid are $19.99 over.」，Add 停用
+- **WHEN** "120" is filled in "Taylor (You) paid", and "Casey paid" is empty
+- **THEN** it is "The amounts paid are $19.99 over." in the error red, and Add is disabled
 
-#### Scenario: 還有人空著
+#### Scenario: someone's field still empty
 
-- **WHEN** 「Taylor (You) paid」填「40」，「Casey paid」空著
-- **THEN** 沒有這句話，Add 可以按，「Casey paid」的提示文字是「60.01」
+- **WHEN** "40" is filled in "Taylor (You) paid", and "Casey paid" is empty
+- **THEN** there is no such sentence, Add can be tapped, and the placeholder of "Casey paid" is "60.01"
 
-#### Scenario: 都填 0
+#### Scenario: 0 filled in everywhere
 
-- **WHEN** 兩個欄位都填「0」
-- **THEN** 是次要文字顏色的「The amounts paid are $100.01 short.」，Add 停用
+- **WHEN** "0" is filled in the two fields
+- **THEN** it is "The amounts paid are $100.01 short." in the secondary text color, and Add is disabled
 
-#### Scenario: 改了表單的金額之後對不上
+#### Scenario: not adding up after the form's amount changes
 
-- **WHEN** 「Taylor (You) paid」填「40.01」，「Casey paid」填「60」，再把金額改成「110」
-- **THEN** 兩個欄位仍是「40.01」和「60」，是次要文字顏色的「The amounts paid are $9.99 short.」，Add 停用
+- **WHEN** "40.01" is filled in "Taylor (You) paid" and "60" in "Casey paid", and then the amount is changed to "110"
+- **THEN** the two fields are still "40.01" and "60", it is "The amounts paid are $9.99 short." in the secondary text color, and Add is disabled
 
-#### Scenario: 欄位裡不是金額
+#### Scenario: not an amount in a field
 
-- **WHEN** 「Taylor (You) paid」填「40」，「Casey paid」填「12abc」、「10.999」、「-1」、「00」、「-0」、「.0」、「0.000」或比上限多一分的「10000000000.00」
-- **THEN** 每一種都沒有這句話，Add 停用
+- **WHEN** "40" is filled in "Taylor (You) paid", and "12abc", "10.999", "-1", "00", "-0", ".0", "0.000", or "10000000000.00", one cent over the limit, is filled in "Casey paid"
+- **THEN** for each of them there is no such sentence, and Add is disabled
 
-#### Scenario: 表單的金額還沒填
+#### Scenario: the form's amount not filled in yet
 
-- **WHEN** 「Taylor (You) paid」填「40」，「Casey paid」填「55」，再把金額清空，或改成「0」或「12abc」
-- **THEN** 每一種都沒有這句話，Add 停用
+- **WHEN** "40" is filled in "Taylor (You) paid" and "55" in "Casey paid", and then the amount is cleared, or changed to "0" or "12abc"
+- **THEN** for each of them there is no such sentence, and Add is disabled
 
 #### Scenario: Edit Expense
 
-- **WHEN** 在付款依序是 Taylor 的 4001 和 Casey 的 6000 的 10001 USD 的 Dinner 的 Edit Expense，把「Casey paid」改成「50」
-- **THEN** 是「The amounts paid are $10.00 short.」，Save 停用
+- **WHEN** on the Edit Expense of Dinner, 10001 USD, whose payments are Taylor's 4001 and Casey's 6000, in that order, "Casey paid" is changed to "50"
+- **THEN** it is "The amounts paid are $10.00 short.", and Save is disabled
 
-#### Scenario: 日圓
+#### Scenario: yen
 
-- **WHEN** 表單的幣別是 JPY，金額是「1000」，「Taylor (You) paid」填「400」，「Casey paid」填「500」
-- **THEN** 是「The amounts paid are ¥100 short.」
+- **WHEN** the form's currency is JPY, the amount is "1000", "400" is filled in "Taylor (You) paid", and "500" in "Casey paid"
+- **THEN** it is "The amounts paid are ¥100 short."
 
-#### Scenario: 日圓不收小數的 0
+#### Scenario: yen takes no decimal 0
 
-- **WHEN** 表單的幣別是 JPY，金額是「1000」，「Taylor (You) paid」填「400」，「Casey paid」填「0.00」
-- **THEN** 沒有這句話，Add 停用
+- **WHEN** the form's currency is JPY, the amount is "1000", "400" is filled in "Taylor (You) paid", and "0.00" in "Casey paid"
+- **THEN** there is no such sentence, and Add is disabled
 
-#### Scenario: 支出的幣別和手機地區的不同
+#### Scenario: the expense's currency differs from the phone region's
 
-- **WHEN** 手機地區的幣別是 USD，在付款依序是 Taylor 的 400 和 Casey 的 600 的 1000 JPY 的 Dinner 的 Edit Expense，把「Casey paid」改成「500」
-- **THEN** 是「The amounts paid are ¥100 short.」
+- **WHEN** the phone region's currency is USD, and on the Edit Expense of Dinner, 1000 JPY, whose payments are Taylor's 400 and Casey's 600, in that order, "Casey paid" is changed to "500"
+- **THEN** it is "The amounts paid are ¥100 short."
 
-### Requirement: LEDGER-282.3 選分法
+### Requirement: LEDGER-282.3 Choosing the split
 
-WHEN 使用者按「Split」，the mobile app SHALL 打開 Split 清單，依序列出「Equally」、「By percentage」、「By amount」和「By item」，表單的分法標示為已選取，表單沒有分法時（LEDGER-55.5）每一項都不標示；按一項就選它並回到表單，關閉清單就回到表單，分法不變。換分法不動付款人、他們的金額欄位（LEDGER-249.1）和分攤的人，也不動每個百分比欄位裡的文字（LEDGER-283.2）、每個分攤的金額欄位裡的文字（LEDGER-291.1）、品項和每個品項給誰（LEDGER-300.1、LEDGER-301.1）、Left over 的分法（LEDGER-293.2）、誰分 Left over（LEDGER-294.1）和每個 Left over 的百分比欄位裡的文字（LEDGER-295.1）：每一種分法各自留著它自己的欄位裡打過的數字。Left over 的設定不屬於哪一種分法：這三樣是 By amount 和 By item 共用的一組，在一種分法下改了，換到另一種時也是改過的（LEDGER-293.2）。
+WHEN the user taps "Split", the mobile app SHALL open the Split list, listing "Equally", "By percentage", "By amount" and "By item", in that order, with the form's split marked as selected, and none of them marked when the form has no split (LEDGER-55.5); tapping an option selects it and goes back to the form, and closing the list goes back to the form, with the split unchanged. Changing the split does not touch the payers, their amount fields (LEDGER-249.1) or the people sharing, nor the text in each percentage field (LEDGER-283.2), the text in each share amount field (LEDGER-291.1), the items and whom each item is for (LEDGER-300.1, LEDGER-301.1), the Left over split (LEDGER-293.2), who shares the Left over (LEDGER-294.1), or the text in each Left over percentage field (LEDGER-295.1): each split keeps the numbers typed in its own fields. The Left over settings belong to no particular split: these three are one set that By amount and By item share, and when they are changed under one split, they are changed when switching to the other as well (LEDGER-293.2).
 
-#### Scenario: 列出分法
+#### Scenario: listing the splits
 
-- **WHEN** 在 New Expense 選了 Brisbane 之後按「Split, Equally」
-- **THEN** 依序是「Equally」、「By percentage」、「By amount」和「By item」，只有 Equally 標示為已選取
+- **WHEN** on New Expense, after Brisbane is selected, "Split, Equally" is tapped
+- **THEN** there are, in order, "Equally", "By percentage", "By amount" and "By item", and only Equally is marked as selected
 
-#### Scenario: 選 By percentage
+#### Scenario: selecting By percentage
 
-- **WHEN** 按「By percentage」，再按「Split, By percentage」
-- **THEN** 選了之後回到表單，是「Split, By percentage」；再打開時只有 By percentage 標示為已選取
+- **WHEN** "By percentage" is tapped, and then "Split, By percentage" is tapped
+- **THEN** after it is selected, it goes back to the form, and it is "Split, By percentage"; when the list is opened again, only By percentage is marked as selected
 
-#### Scenario: 關閉清單
+#### Scenario: closing the list
 
-- **WHEN** 分法是 By percentage 時打開 Split 清單，不選就關閉清單
-- **THEN** 仍是「Split, By percentage」
+- **WHEN** while the split is By percentage, the Split list is opened and closed without selecting
+- **THEN** it is still "Split, By percentage"
 
-#### Scenario: 換回來時打過的數字還在
+#### Scenario: numbers typed are still there when switching back
 
-- **WHEN** 分攤的人是 Taylor 和 Casey，分法是 By percentage，在「Taylor (You) percentage」填「70」、「Casey percentage」填「30」，選 Equally，再選 By percentage
-- **THEN** 選 Equally 時沒有這兩個欄位；再選 By percentage 時兩個欄位仍是「70」和「30」，付款人和分攤的人都沒變
+- **WHEN** the people sharing are Taylor and Casey, the split is By percentage, "70" is filled in "Taylor (You) percentage" and "30" in "Casey percentage", Equally is selected, and then By percentage is selected again
+- **THEN** when Equally is selected, these two fields are not there; when By percentage is selected again, the two fields are still "70" and "30", and the payers and the people sharing are unchanged
 
-#### Scenario: By amount 打過的數字也還在
+#### Scenario: numbers typed under By amount are still there too
 
-- **WHEN** 金額是「100.01」，分攤的人是 Taylor、Casey 和 Blake，分法是 By amount，在「Taylor (You) amount」填「20」，把 Left over 的分法選成 By percentage，在三個 Left over 的百分比欄位填「50」、「30」和「20」，選 By percentage，在「Taylor (You) percentage」填「100」，再選 By amount
-- **THEN** 選 By percentage 時沒有名稱以「 amount」結尾的欄位，也沒有 Left over 那一列，三個百分比欄位在填之前都是空的；再選 By amount 時「Taylor (You) amount」仍是「20」，是「Left over $80.01, By percentage」，三個 Left over 的百分比欄位仍是「50」、「30」和「20」；再選 By percentage 時「Taylor (You) percentage」仍是「100」
+- **WHEN** the amount is "100.01", the people sharing are Taylor, Casey and Blake, the split is By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage, "50", "30" and "20" are filled in the three Left over percentage fields, By percentage is selected, "100" is filled in "Taylor (You) percentage", and then By amount is selected again
+- **THEN** when By percentage is selected, there is no field whose accessibility label ends with " amount" and no Left over row, and the three percentage fields are empty before they are filled in; when By amount is selected again, "Taylor (You) amount" is still "20", it is "Left over $80.01, By percentage", and the three Left over percentage fields are still "50", "30" and "20"; when By percentage is selected again, "Taylor (You) percentage" is still "100"
 
-#### Scenario: By item 的品項也還在
+#### Scenario: By item's items are still there too
 
-- **WHEN** 金額是「100.01」，分攤的人是 Taylor、Casey 和 Blake，分法是 By item，加一個品項，名稱填「Wine」、金額填「30」，在它的 Who Shares It? 拿掉 Blake，選 By amount，再選 By item
-- **THEN** 選 By amount 時沒有品項的欄位，也沒有「Add Item」，三個分攤的金額欄位都是空的；再選 By item 時「Item 1 name」仍是「Wine」，「Item 1 amount」仍是「30」，仍是「For, Taylor (You) and Casey」
+- **WHEN** the amount is "100.01", the people sharing are Taylor, Casey and Blake, the split is By item, an item is added with the name "Wine" and the amount "30" filled in, Blake is removed in its Who Shares It?, By amount is selected, and then By item is selected again
+- **THEN** when By amount is selected, there are no item fields and no "Add Item", and the three share amount fields are empty; when By item is selected again, "Item 1 name" is still "Wine", "Item 1 amount" is still "30", and it is still "For, Taylor (You) and Casey"
 
-#### Scenario: By amount 和 By item 共用 Left over 的設定
+#### Scenario: By amount and By item share the Left over settings
 
-- **WHEN** 同樣的表單，分法是 By item 時把 Left over 的分法選成 In proportion，再選 By amount
-- **THEN** By item 時是「Left over $70.01, In proportion」，By amount 時是「Left over $100.01, In proportion」
+- **WHEN** on the same form, while the split is By item, the Left over split is set to In proportion, and then By amount is selected
+- **THEN** under By item it is "Left over $70.01, In proportion", and under By amount "Left over $100.01, In proportion"
 
-#### Scenario: 分 Left over 的人和百分比也共用
+#### Scenario: the people sharing the Left over and the percentages are shared too
 
-- **WHEN** 金額是「100.01」，分攤的人是 Taylor、Casey 和 Blake，分法是 By item，加一個金額是「30」的品項，在 Shared Between 拿掉 Taylor，選 By amount；再把 Left over 的分法選成 By percentage，在三個 Left over 的百分比欄位填「50」、「30」和「20」，選 By item
-- **THEN** 選 By amount 時是「Left over $100.01, Shared equally」和「Between, 2 people」，Shared Between 裡 Casey 和 Blake 標示為已選取；選 By item 時是「Left over $70.01, By percentage」，三個 Left over 的百分比欄位是「50」、「30」和「20」
+- **WHEN** the amount is "100.01", the people sharing are Taylor, Casey and Blake, the split is By item, an item with the amount "30" is added, Taylor is removed in Shared Between, and By amount is selected; then the Left over split is set to By percentage, "50", "30" and "20" are filled in the three Left over percentage fields, and By item is selected
+- **THEN** when By amount is selected, it is "Left over $100.01, Shared equally" and "Between, 2 people", and Casey and Blake are marked as selected in Shared Between; when By item is selected, it is "Left over $70.01, By percentage", and the three Left over percentage fields are "50", "30" and "20"
 
-#### Scenario: 表單沒有分法
+#### Scenario: a form with no split
 
-- **WHEN** 在沒有存著分法、分攤依序是 Taylor 7001 和 Casey 3000 的 10001 USD 的 Dinner 的 Edit Expense 按「Split, not selected」，不選就關閉清單，再打開選「Equally」
-- **THEN** 清單裡四項都沒有標示為已選取；關閉後仍是「Split, not selected」；選了之後是「Split, Equally」，份額依序是「$50.01」和「$50.00」，Save 可以按
+- **WHEN** on the Edit Expense of Dinner, 10001 USD, with no split stored and shares of Taylor 7001 and Casey 3000, in that order, "Split, not selected" is tapped, the list is closed without selecting, and then it is opened again and "Equally" is selected
+- **THEN** none of the four options in the list is marked as selected; after it is closed, it is still "Split, not selected"; after the selection, it is "Split, Equally", the shares are, in order, "$50.01" and "$50.00", and Save can be tapped
 
-### Requirement: LEDGER-283.2 By percentage 時每位分攤的人一個百分比欄位
+### Requirement: LEDGER-283.2 One percentage field for each person sharing under By percentage
 
-WHILE 表單的分法是 By percentage，the mobile app SHALL 在「Split」下面，依分攤的順序替每位分攤的人放一個用數字鍵盤的文字欄位，名稱是「<名稱> percentage」，名稱照 LEDGER-48.3 的寫法，前成員是他存著的名稱，欄位旁邊顯示「%」，空著時提示文字是「0」；欄位的文字把全形數字換成半形之後，是「0」，或不以「0」開頭、最多三位的數字，才算填了一個百分比，百分比就是這個數字；空著的欄位，百分比是 0。一位成員剛成為分攤的人時他的欄位是空的：拿掉一位分攤的人，他欄位裡的文字就丟掉，再選他時欄位排在最後、是空的，分法不是 By percentage 時拿掉再選也一樣。分法不是 By percentage 時表單上沒有這些欄位，仍是分攤的人的，欄位裡的文字留著（LEDGER-282.3）。
+WHILE the form's split is By percentage, the mobile app SHALL put below "Split", in the order of the people sharing, one text field for each person sharing that uses a keyboard of digits, with the accessibility label "<name> percentage", the name written as in LEDGER-48.3 and a former member's being the name stored for them, with "%" shown beside the field and the placeholder "0" when it is empty; the field has a percentage filled in only when its text, after full-width digits are turned into half-width ones, is "0" or a number of at most three digits that does not start with "0", and the percentage is this number; an empty field's percentage is 0. When a member has just become a person sharing, their field is empty: when a person sharing is removed, the text in their field is discarded, and when they are selected again their field comes last and is empty, and the same holds for removing and selecting again while the split is not By percentage. While the split is not By percentage, the form has none of these fields, and the text in the fields of those still sharing is kept (LEDGER-282.3).
 
-#### Scenario: Equally 和 By amount
+#### Scenario: Equally and By amount
 
-- **WHEN** 在 New Expense 選了 Brisbane，分法是 Equally；再把分法選成 By amount
-- **THEN** 兩種表單上都沒有名稱以「 percentage」結尾的欄位
+- **WHEN** on New Expense, Brisbane is selected and the split is Equally; then the split is set to By amount
+- **THEN** neither of the two forms has a field whose accessibility label ends with " percentage"
 
-#### Scenario: 選了 By percentage
+#### Scenario: By percentage selected
 
-- **WHEN** 名字是「Taylor」，Brisbane 依序加入 Casey 和 Blake，選了 Brisbane 之後把分法選成 By percentage
-- **THEN** 「Split, By percentage」下面依序是「Taylor (You) percentage」、「Casey percentage」和「Blake percentage」，都是空的，提示文字都是「0」，每個欄位旁邊有「%」
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Brisbane is selected, the split is set to By percentage
+- **THEN** below "Split, By percentage" are, in order, "Taylor (You) percentage", "Casey percentage" and "Blake percentage", which are empty, each with the placeholder "0", and each field has "%" beside it
 
-#### Scenario: 只列出分攤的人
+#### Scenario: only the people sharing are listed
 
-- **WHEN** 付款人是 Taylor，在 Split Between 拿掉 Taylor
-- **THEN** 欄位只有「Casey percentage」和「Blake percentage」
+- **WHEN** the payer is Taylor, and Taylor is removed in Split Between
+- **THEN** the fields are only "Casey percentage" and "Blake percentage"
 
-#### Scenario: 拿掉再選
+#### Scenario: removing and selecting again
 
-- **WHEN** 三個欄位依序填了「50」、「30」和「20」，在 Split Between 拿掉 Taylor 再選 Taylor
-- **THEN** 欄位依序是「Casey percentage」、「Blake percentage」和「Taylor (You) percentage」，是「30」、「20」和空的
+- **WHEN** "50", "30" and "20" are filled in the three fields, in that order, and in Split Between Taylor is removed and then selected again
+- **THEN** the fields are, in order, "Casey percentage", "Blake percentage" and "Taylor (You) percentage", which are "30", "20" and empty
 
-#### Scenario: Equally 時拿掉再選
+#### Scenario: removing and selecting again under Equally
 
-- **WHEN** 三個欄位依序填了「50」、「30」和「20」，把分法選成 Equally，在 Split Between 拿掉 Casey 再選 Casey，再把分法選成 By percentage
-- **THEN** 欄位依序是「Taylor (You) percentage」、「Blake percentage」和「Casey percentage」，是「50」、「20」和空的
+- **WHEN** "50", "30" and "20" are filled in the three fields, in that order, the split is set to Equally, in Split Between Casey is removed and then selected again, and then the split is set to By percentage
+- **THEN** the fields are, in order, "Taylor (You) percentage", "Blake percentage" and "Casey percentage", which are "50", "20" and empty
 
-#### Scenario: 全形數字
+#### Scenario: full-width digits
 
-- **WHEN** 分攤的人是 Taylor 和 Casey，在「Taylor (You) percentage」填「７０」、「Casey percentage」填「30」
-- **THEN** 百分比是 70 和 30，沒有 LEDGER-285.3 的那句話
+- **WHEN** the people sharing are Taylor and Casey, "７０" is filled in "Taylor (You) percentage" and "30" in "Casey percentage"
+- **THEN** the percentages are 70 and 30, and there is no sentence of LEDGER-285.3
 
-#### Scenario: 0 的寫法
+#### Scenario: ways of writing 0
 
-- **WHEN** 分攤的人是 Taylor 和 Casey，「Taylor (You) percentage」填「100」，「Casey percentage」填「0」或空著
-- **THEN** 兩種都是 100 和 0，沒有 LEDGER-285.3 的那句話
+- **WHEN** the people sharing are Taylor and Casey, "100" is filled in "Taylor (You) percentage", and "0" is filled in "Casey percentage" or it is left empty
+- **THEN** in the two cases the percentages are 100 and 0, and there is no sentence of LEDGER-285.3
 
-### Requirement: LEDGER-284.5 每位分攤的人的份額
+### Requirement: LEDGER-284.5 Each person sharing's share
 
-The mobile app SHALL 這樣算表單上每位分攤的人的份額：分法是 Equally 時，照 LEDGER-6.1 依分攤的順序平分表單的金額；分法是 By percentage 時，照 LEDGER-280.1 依分攤的順序，把表單的金額照每位的百分比（LEDGER-283.2）分；分法是 By amount 時，是他的分攤的金額（LEDGER-291.1）加上他分到的 Left over。Left over 是表單的金額減掉指定的金額的總和，指定的金額在 By amount 時是每位的分攤的金額，By item 時是每個品項的金額（LEDGER-300.1）。By amount 的 Left over 大於 0 時照 Left over 的分法（LEDGER-293.2）分：Shared equally 是照 LEDGER-6.1 依分攤的順序平分給分 Left over 的人（LEDGER-294.1），不分的人分到 0；By percentage 是照 LEDGER-280.1 依分攤的順序，照每位的 Left over 的百分比（LEDGER-295.1）分；In proportion 是照 LEDGER-289.1 依分攤的順序，以每位的分攤的金額為權重分，每位的權重都是 0 時，照 LEDGER-6.1 依分攤的順序平分給每位分攤的人；它是 0 時每位分到的 Left over 都是 0。分法是 By item 時，品項和 Left over 一起只算一次零頭：照 LEDGER-306.1 依分攤的順序，把表單的金額照這幾份分給分攤的人。每個品項是一份，金額是品項的金額，它給的每一位（LEDGER-301.1）權重都是 1，它不給的人從它分到 0，金額是 0 的品項，每位從它分到 0。Left over 大於 0 時，Left over 的分法是 Shared equally 就再一份，金額是 Left over，分 Left over 的人權重都是 1；是 By percentage 就再一份，金額是 Left over，權重是每位的 Left over 的百分比；是 In proportion 就沒有這一份，整筆金額照每位從品項分到的精確份額的比例分出去（LEDGER-306.1 裡每一份的金額加起來比要分的金額少的情況），Left over 也就照這個比例分；品項的金額都是 0 而 Left over 的分法是 In proportion 時，照 LEDGER-6.1 依分攤的順序平分給每位分攤的人。每個品項都給每一位、Left over 也由每一位平分時，By item 的份額和 Equally 一樣。每位的份額加起來等於表單的金額。表單的金額改了，百分比欄位、分攤的金額欄位、品項和 Left over 的百分比欄位裡的文字都不變，份額照新的金額重算。表單沒有分法時（LEDGER-55.5），每位的份額是打開表單時這筆支出存著的分攤。Edit Expense 帶入的分法和數字（LEDGER-55.5）照上面算出的份額和這筆支出存著的分攤不同時，也就是共同帳本收到的分法給不出和它一起收到的分攤時（sync 的 SYNC-391.2），在表單的金額的值、分攤的人和他們的順序、分法，以及存檔會跟著分法存下的數字（LEDGER-287.4）都和打開表單時帶入的一樣的期間，每位的份額是打開表單時這筆支出存著的分攤，RESULT（LEDGER-286.3）顯示的和存檔存下的（LEDGER-56.8）都是它；其中有一樣不同時，照上面由表單算，都改回帶入的值時又是存著的分攤。跟著分法存下的數字和 LEDGER-59.5 比的一樣，只是不看品項的名稱：分法是 By percentage 時是每位的百分比；分法是 By amount 時是每位的分攤的金額，By item 時是存檔會存下的品項的個數和每個的金額和給誰；這兩種分法下再加上存檔會存下的 Left over 的設定，也就是 Left over 的分法，它是 Shared equally 時誰分 Left over，是 By percentage 時每位的 Left over 的百分比。存檔不存的都不算：沒選中的分法的欄位裡留著的文字和品項，加了而沒有名稱、金額是 0 的品項，Left over 那一列不顯示時留著的 Left over 的設定，和 Left over 沒選中的分法留著的人和百分比。所以打開這樣的支出只改標題、付款人或品項的名稱再存檔，它的分攤不變：收到的分攤只在使用者改了金額、分攤的人或分法的數字時才重算（ADR-0058）。只有一種改名稱的例外：清掉一個金額是 0 的品項的名稱，或替一個沒有名稱、金額是 0 的品項取名，會讓存檔少存或多存一個品項，存下的品項的個數就和帶入的不同，份額照上面由表單算。表單的金額不是合法的金額、沒有分攤的人，或分法是 By percentage 而百分比加起來不是 100、或有一個百分比欄位有文字卻不是填了一個百分比時，份額算不出來；分法是 By amount 而有一個分攤的金額欄位有文字卻不是填了一個金額、分攤的金額加起來比表單的金額多（LEDGER-292.1），分法是 By item 而有一個品項的金額欄位有文字卻不是填了一個金額、品項的金額加起來比表單的金額多（LEDGER-302.1），或這兩種分法下 Left over 大於 0、它的分法是 By percentage 而 Left over 的百分比加起來不是 100 或有一個 Left over 的百分比欄位有文字卻不是填了一個百分比（LEDGER-296.2）時，也算不出來。
+The mobile app SHALL calculate each person sharing's share on the form like this: when the split is Equally, the form's amount is split evenly by LEDGER-6.1, in the order of the people sharing; when the split is By percentage, the form's amount is split by each one's percentage (LEDGER-283.2) by LEDGER-280.1, in the order of the people sharing; when the split is By amount, it is their share amount (LEDGER-291.1) plus what they get of the Left over. The Left over is the form's amount minus the sum of the assigned amounts, the assigned amounts being each person's share amount under By amount and each item's amount under By item (LEDGER-300.1). When By amount's Left over is greater than 0, it is split by the Left over split (LEDGER-293.2): Shared equally splits it evenly by LEDGER-6.1, in the order of the people sharing, among the people sharing the Left over (LEDGER-294.1), and those not sharing it get 0; By percentage splits it by each one's Left over percentage (LEDGER-295.1) by LEDGER-280.1, in the order of the people sharing; In proportion splits it by LEDGER-289.1, in the order of the people sharing, with each one's share amount as their weight, and when everyone's weight is 0, it splits it evenly by LEDGER-6.1, in the order of the people sharing, among every person sharing; when it is 0, what each one gets of the Left over is 0. When the split is By item, the odd units are worked out only once for the items and the Left over together: the form's amount is split among the people sharing in these parts by LEDGER-306.1, in the order of the people sharing. Each item is one part, whose amount is the item's amount, with a weight of 1 for each person it is for (LEDGER-301.1); those it is not for get 0 from it, and from an item whose amount is 0, everyone gets 0. When the Left over is greater than 0, if the Left over split is Shared equally, there is one more part, whose amount is the Left over, with a weight of 1 for each person sharing the Left over; if it is By percentage, there is one more part, whose amount is the Left over, with each one's Left over percentage as the weight; if it is In proportion, there is no such part, and the whole amount is split in the proportions of the exact shares each one gets from the items (the case in LEDGER-306.1 where the parts' amounts add up to less than the amount to split), so the Left over is split in these proportions too; when the items' amounts are all 0 and the Left over split is In proportion, the amount is split evenly by LEDGER-6.1, in the order of the people sharing, among every person sharing. When every item is for everyone and the Left over is also split evenly among everyone, By item's shares are the same as Equally's. The shares add up to the form's amount. When the form's amount changes, the text in the percentage fields, the share amount fields, the items and the Left over percentage fields does not change, and the shares are recalculated from the new amount. When the form has no split (LEDGER-55.5), each one's share is this expense's stored share when the form was opened. When the shares worked out as above from the split and numbers Edit Expense brings in (LEDGER-55.5) differ from the shares this expense stores, that is, when the split a shared ledger received cannot give the shares received with it (sync's SYNC-391.2), then for as long as the value of the form's amount, the people sharing and their order, the split, and the numbers saving would store along with the split (LEDGER-287.4) are all the same as those brought in when the form was opened, each one's share is this expense's stored share when the form was opened, and it is what RESULT (LEDGER-286.3) shows and what saving stores (LEDGER-56.8); when one of them differs, the shares are calculated from the form as above, and when they are all changed back to the values brought in, they are the stored shares again. The numbers stored along with the split are the ones LEDGER-59.5 compares, except that the items' names are not looked at: when the split is By percentage, each one's percentage; when the split is By amount, each one's share amount, and under By item, the number of items saving would store and each one's amount and whom it is for; under these two splits, also the Left over settings saving would store, that is, the Left over split, and who shares the Left over when it is Shared equally, or each one's Left over percentage when it is By percentage. Nothing that saving does not store counts: the text and items kept in the fields of the splits not selected, items added with no name and an amount of 0, the Left over settings kept while the Left over row is not shown, and the people and percentages kept for the Left over splits not selected. So when such an expense is opened and only the title, the payers or the items' names are changed before saving, its shares do not change: the shares received are recalculated only when the user changes the amount, the people sharing or the split's numbers (ADR-0058). There is only one exception for changing a name: clearing the name of an item whose amount is 0, or naming an item that has no name and an amount of 0, makes saving store one fewer item, or one extra item, so the number of items stored differs from the number brought in, and the shares are calculated from the form as above. The shares cannot be calculated when the form's amount is not a valid amount, when there are no people sharing, or when the split is By percentage and the percentages do not add up to 100 or a percentage field has text that is not a percentage filled in; nor can they when the split is By amount and a share amount field has text that is not an amount filled in or the share amounts add up to more than the form's amount (LEDGER-292.1), when the split is By item and an item's amount field has text that is not an amount filled in or the items' amounts add up to more than the form's amount (LEDGER-302.1), or when, under these two splits, the Left over is greater than 0, its split is By percentage, and the Left over percentages do not add up to 100 or a Left over percentage field has text that is not a percentage filled in (LEDGER-296.2).
 
-#### Scenario: 收到的分法給不出收到的分攤
+#### Scenario: the split received cannot give the shares received
 
-- **WHEN** Brisbane 是共同帳本，Lunch 是 30.00 USD、Casey 付款，存著的分攤依序是 Taylor 1000、Casey 2000，它的金額那一組帶著 By percentage、Taylor 50、Casey 50 的分法；打開 Lunch 的 Edit Expense
-- **THEN** 是「Split, By percentage」，欄位是「50」和「50」，RESULT 裡的份額依序是「$10.00」和「$20.00」；只把標題改成「Brunch」按 Save，存著的分攤仍依序是 1000 和 2000，寫出的事件只帶標題
+- **WHEN** Brisbane is a shared ledger, Lunch is 30.00 USD, paid by Casey, with the stored shares Taylor 1000 and Casey 2000, in that order, and its money unit carries the split By percentage, Taylor 50, Casey 50; Lunch's Edit Expense is opened
+- **THEN** it is "Split, By percentage", the fields are "50" and "50", and the shares in RESULT are, in order, "$10.00" and "$20.00"; when only the title is changed to "Brunch" and Save is tapped, the stored shares are still 1000 and 2000, in order, and the event written carries only the title
 
-#### Scenario: Left over 那一列不顯示時留著的設定
+#### Scenario: settings kept while the Left over row is not shown
 
-- **WHEN** 同樣的 Lunch，金額那一組帶著的是 By amount、Taylor 20.00、Casey 10.00、Left over Shared equally，存著的分攤依序是 Taylor 1000、Casey 2000；在它的 Edit Expense 把金額改成「40」，把 Left over 的分法選成 In proportion，再把金額改回「30.00」
-- **THEN** 沒有 Left over 那一列，RESULT 裡的份額依序是「$10.00」和「$20.00」；只把標題改成「Brunch」按 Save，存著的分攤仍依序是 1000 和 2000
+- **WHEN** for the same Lunch, its money unit carries By amount, Taylor 20.00, Casey 10.00, Left over Shared equally, and the stored shares are Taylor 1000 and Casey 2000, in that order; on its Edit Expense, the amount is changed to "40", the Left over split is set to In proportion, and then the amount is changed back to "30.00"
+- **THEN** there is no Left over row, and the shares in RESULT are, in order, "$10.00" and "$20.00"; when only the title is changed to "Brunch" and Save is tapped, the stored shares are still 1000 and 2000, in order
 
-#### Scenario: 改了百分比才重算
+#### Scenario: recalculated only when the percentages change
 
-- **WHEN** 在同一筆 Lunch 的 Edit Expense 把百分比改成「60」和「40」；再改回「50」和「50」
-- **THEN** 份額先依序是「$18.00」和「$12.00」；改回之後又是「$10.00」和「$20.00」
+- **WHEN** on the same Lunch's Edit Expense, the percentages are changed to "60" and "40"; then changed back to "50" and "50"
+- **THEN** the shares are first, in order, "$18.00" and "$12.00"; after the change back, they are "$10.00" and "$20.00" again
 
-#### Scenario: 改了金額就照表單算
+#### Scenario: changing the amount calculates from the form
 
-- **WHEN** 在同一筆 Lunch 的 Edit Expense 只把金額改成「40」按 Save
-- **THEN** RESULT 裡的份額依序是「$20.00」和「$20.00」，存下的分攤依序是 2000 和 2000
+- **WHEN** on the same Lunch's Edit Expense, only the amount is changed to "40", and Save is tapped
+- **THEN** the shares in RESULT are, in order, "$20.00" and "$20.00", and the shares stored are 2000 and 2000, in order
 
-#### Scenario: 存檔不存的改變不重算
+#### Scenario: changes saving does not store do not recalculate
 
-- **WHEN** 在同一筆 Lunch 的 Edit Expense 把分法選成 By amount，在 Taylor 的欄位填「10」，再選回 By percentage；之後把分法選成 By item，按「Add Item」，再選回 By percentage
-- **THEN** 份額每一步之後都依序是「$10.00」和「$20.00」；只把標題改成「Brunch」按 Save，存著的分攤仍依序是 1000 和 2000
+- **WHEN** on the same Lunch's Edit Expense, the split is set to By amount, "10" is filled in Taylor's field, and By percentage is selected again; then the split is set to By item, "Add Item" is tapped, and By percentage is selected again
+- **THEN** after each step the shares are, in order, "$10.00" and "$20.00"; when only the title is changed to "Brunch" and Save is tapped, the stored shares are still 1000 and 2000, in order
 
-#### Scenario: 加了空的品項
+#### Scenario: an empty item added
 
-- **WHEN** Lunch 的金額那一組帶著 By item、只有一個給每一位的 30.00 的「Pizza」，存著的分攤依序是 Taylor 1000、Casey 2000；打開 Lunch 的 Edit Expense，按「Add Item」，新的品項空著
-- **THEN** RESULT 裡的份額依序是「$10.00」和「$20.00」，Save 停用；在新的品項的名稱欄位填「Wine」之後，存檔會存下這個品項，份額依序是「$15.00」和「$15.00」
+- **WHEN** Lunch's money unit carries By item, with only one item, "Pizza", 30.00, for everyone, and the stored shares are Taylor 1000 and Casey 2000, in that order; Lunch's Edit Expense is opened, "Add Item" is tapped, and the new item is left empty
+- **THEN** the shares in RESULT are, in order, "$10.00" and "$20.00", and Save is disabled; after "Wine" is filled in the new item's name field, saving would store this item, and the shares are, in order, "$15.00" and "$15.00"
 
-#### Scenario: 換過又換回的 Left over 的分法
+#### Scenario: a Left over split changed and changed back
 
-- **WHEN** Lunch 的金額那一組帶著 By amount、給 Taylor 的 10.00、剩下的由每一位平分，存著的分攤依序是 Taylor 1000、Casey 2000；打開 Lunch 的 Edit Expense，把 Left over 的分法選成 By percentage、填「50」和「50」，再選回 Shared equally
-- **THEN** 選了 By percentage、填好之後份額依序是「$20.00」和「$10.00」；選回 Shared equally 之後又是「$10.00」和「$20.00」
+- **WHEN** Lunch's money unit carries By amount, 10.00 for Taylor, the rest split evenly among everyone, and the stored shares are Taylor 1000 and Casey 2000, in that order; Lunch's Edit Expense is opened, the Left over split is set to By percentage with "50" and "50" filled in, and then Shared equally is selected again
+- **THEN** once By percentage is selected and filled in, the shares are, in order, "$20.00" and "$10.00"; after Shared equally is selected again, they are "$10.00" and "$20.00" again
 
 #### Scenario: Equally
 
-- **WHEN** 名字是「Taylor」，金額是「100.01」，選了 Brisbane，分攤的順序是 Taylor、Casey、Blake，分法是 Equally
-- **THEN** RESULT（LEDGER-286.3）裡三位的份額依序是「$33.34」、「$33.34」和「$33.33」
+- **WHEN** the name is "Taylor", the amount is "100.01", Brisbane is selected, the order of the people sharing is Taylor, Casey, Blake, and the split is Equally
+- **THEN** the shares of the three in RESULT (LEDGER-286.3) are, in order, "$33.34", "$33.34" and "$33.33"
 
 #### Scenario: By percentage
 
-- **WHEN** 金額是「100.01」，分攤的人依序是 Taylor 和 Casey，分法是 By percentage，填「70」和「30」
-- **THEN** 份額依序是「$70.01」和「$30.00」
+- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By percentage, and "70" and "30" are filled in
+- **THEN** the shares are, in order, "$70.01" and "$30.00"
 
-#### Scenario: 多出來的給餘數最大的
+#### Scenario: the extra goes to the largest remainder
 
-- **WHEN** 金額是「1.11」，分攤的人依序是 Taylor 和 Casey，填「55」和「45」
-- **THEN** 份額依序是「$0.61」和「$0.50」：多的一分給 Casey，他不是第一位，百分比也不是最大的
+- **WHEN** the amount is "1.11", the people sharing are Taylor and Casey, in that order, and "55" and "45" are filled in
+- **THEN** the shares are, in order, "$0.61" and "$0.50": the one extra cent goes to Casey, who is neither the first nor the one with the largest percentage
 
-#### Scenario: 改了表單的金額
+#### Scenario: the form's amount changed
 
-- **WHEN** 填了「70」和「30」之後，把金額改成「90」
-- **THEN** 兩個欄位仍是「70」和「30」，份額依序是「$63.00」和「$27.00」
+- **WHEN** after "70" and "30" are filled in, the amount is changed to "90"
+- **THEN** the two fields are still "70" and "30", and the shares are, in order, "$63.00" and "$27.00"
 
-#### Scenario: 空著的欄位是 0
+#### Scenario: an empty field is 0
 
-- **WHEN** 金額是「100.01」，「Taylor (You) percentage」填「100」，「Casey percentage」空著
-- **THEN** 份額依序是「$100.01」和「$0.00」
+- **WHEN** the amount is "100.01", "100" is filled in "Taylor (You) percentage", and "Casey percentage" is empty
+- **THEN** the shares are, in order, "$100.01" and "$0.00"
 
-#### Scenario: 日圓
+#### Scenario: yen
 
-- **WHEN** 表單的幣別是 JPY，金額是「1000」，分攤的順序是 Taylor、Casey、Blake，填「33」、「33」和「34」
-- **THEN** 份額依序是「¥330」、「¥330」和「¥340」
+- **WHEN** the form's currency is JPY, the amount is "1000", the order of the people sharing is Taylor, Casey, Blake, and "33", "33" and "34" are filled in
+- **THEN** the shares are, in order, "¥330", "¥330" and "¥340"
 
-#### Scenario: By amount，Left over 平分
+#### Scenario: By amount, the Left over split evenly
 
-- **WHEN** 金額是「100.01」，分攤的順序是 Taylor、Casey、Blake，分法是 By amount，在「Taylor (You) amount」填「20.01」
-- **THEN** 是「Left over $80.00, Shared equally」，份額依序是「$46.68」、「$26.67」和「$26.66」：80.00 平分是 26.67、26.67 和 26.66
+- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, and "20.01" is filled in "Taylor (You) amount"
+- **THEN** it is "Left over $80.00, Shared equally", and the shares are, in order, "$46.68", "$26.67" and "$26.66": 80.00 split evenly is 26.67, 26.67 and 26.66
 
-#### Scenario: By amount，零頭依分攤的順序
+#### Scenario: By amount, the odd units by the order of the people sharing
 
-- **WHEN** 金額是「100.01」，Split Between 依序選了 Blake、Taylor 和 Casey，分法是 By amount，「Taylor (You) amount」填「20.01」
-- **THEN** 是「Left over $80.00, Shared equally」，份額依序是 Blake「$26.67」、Taylor「$46.68」、Casey「$26.66」：零頭給分攤的順序裡前面的人，不是 Members 的順序
+- **WHEN** the amount is "100.01", Blake, Taylor and Casey are selected in Split Between, in that order, the split is By amount, and "20.01" is filled in "Taylor (You) amount"
+- **THEN** it is "Left over $80.00, Shared equally", and the shares are, in order, Blake "$26.67", Taylor "$46.68", Casey "$26.66": the odd units go to the people earlier in the order of the people sharing, not in Members' order
 
-#### Scenario: By amount，照比例而餘數一樣大
+#### Scenario: By amount, in proportion with equal remainders
 
-- **WHEN** 手機地區的幣別是 JPY，金額是「201」，Split Between 依序選了 Casey 和 Taylor，分法是 By amount，兩個分攤的金額欄位都填「100」，Left over 的分法選成 In proportion
-- **THEN** 是「Left over ¥1, In proportion」，份額依序是 Casey「¥101」、Taylor「¥100」
+- **WHEN** the phone region's currency is JPY, the amount is "201", Casey and Taylor are selected in Split Between, in that order, the split is By amount, "100" is filled in the two share amount fields, and the Left over split is set to In proportion
+- **THEN** it is "Left over ¥1, In proportion", and the shares are, in order, Casey "¥101", Taylor "¥100"
 
-#### Scenario: By amount，都沒填
+#### Scenario: By amount, nothing filled in
 
-- **WHEN** 同樣的表單，三個分攤的金額欄位都空著
-- **THEN** 份額依序是「$33.34」、「$33.34」和「$33.33」，和 Equally 一樣
+- **WHEN** on the same form, the three share amount fields are all empty
+- **THEN** the shares are, in order, "$33.34", "$33.34" and "$33.33", the same as Equally
 
-#### Scenario: By amount，Left over 只由幾位分
+#### Scenario: By amount, the Left over shared by only some
 
-- **WHEN** 同樣的表單，在「Taylor (You) amount」填「20」，在 Shared Between 拿掉 Taylor
-- **THEN** 份額依序是「$20.00」、「$40.01」和「$40.00」
+- **WHEN** on the same form, "20" is filled in "Taylor (You) amount", and Taylor is removed in Shared Between
+- **THEN** the shares are, in order, "$20.00", "$40.01" and "$40.00"
 
-#### Scenario: By amount，Left over 照百分比
+#### Scenario: By amount, the Left over by percentage
 
-- **WHEN** 金額是「100.01」，分攤的人依序是 Taylor 和 Casey，分法是 By amount，在「Taylor (You) amount」填「98.90」，把 Left over 的分法選成 By percentage，填「55」和「45」
-- **THEN** 份額依序是「$99.51」和「$0.50」：剩下的 1.11 分成 0.61 和 0.50（LEDGER-280.1）
+- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By amount, "98.90" is filled in "Taylor (You) amount", the Left over split is set to By percentage, and "55" and "45" are filled in
+- **THEN** the shares are, in order, "$99.51" and "$0.50": the remaining 1.11 is split into 0.61 and 0.50 (LEDGER-280.1)
 
-#### Scenario: By amount，Left over 照比例
+#### Scenario: By amount, the Left over in proportion
 
-- **WHEN** 金額是「100.01」，分攤的順序是 Taylor、Casey、Blake，分法是 By amount，在「Taylor (You) amount」填「20」、「Casey amount」填「10」，把 Left over 的分法選成 In proportion
-- **THEN** 份額依序是「$66.67」、「$33.34」和「$0.00」：剩下的 70.01 照 2000 比 1000 比 0 分成 46.67、23.34 和 0，多的一分給餘數比較大的 Casey
+- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, "20" is filled in "Taylor (You) amount" and "10" in "Casey amount", and the Left over split is set to In proportion
+- **THEN** the shares are, in order, "$66.67", "$33.34" and "$0.00": the remaining 70.01 split 2000 to 1000 to 0 is 46.67, 23.34 and 0, and the one extra cent goes to Casey, whose remainder is larger
 
-#### Scenario: By amount，照比例而都沒填
+#### Scenario: By amount, in proportion with nothing filled in
 
-- **WHEN** 同樣的表單，把兩個欄位清空
-- **THEN** 是「Left over $100.01, In proportion」，份額依序是「$33.34」、「$33.34」和「$33.33」：還沒有任何金額，先當平分
+- **WHEN** on the same form, the two fields are cleared
+- **THEN** it is "Left over $100.01, In proportion", and the shares are, in order, "$33.34", "$33.34" and "$33.33": there are no amounts yet, so it is split evenly for now
 
-#### Scenario: By amount，填 0 和空著一樣
+#### Scenario: By amount, 0 filled in is the same as empty
 
-- **WHEN** 同樣的表單，在「Taylor (You) amount」填「20」、「Casey amount」填「10」、「Blake amount」填「0」
-- **THEN** 份額依序仍是「$66.67」、「$33.34」和「$0.00」
+- **WHEN** on the same form, "20" is filled in "Taylor (You) amount", "10" in "Casey amount" and "0" in "Blake amount"
+- **THEN** the shares are still, in order, "$66.67", "$33.34" and "$0.00"
 
-#### Scenario: By amount，填滿
+#### Scenario: By amount, filled up
 
-- **WHEN** 金額是「100.01」，分攤的人依序是 Taylor 和 Casey，分法是 By amount，填「70.01」和「30」
-- **THEN** 沒有 Left over 那一列，份額依序是「$70.01」和「$30.00」
+- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By amount, and "70.01" and "30" are filled in
+- **THEN** there is no Left over row, and the shares are, in order, "$70.01" and "$30.00"
 
-#### Scenario: By amount，改了表單的金額
+#### Scenario: By amount, the form's amount changed
 
-- **WHEN** 金額是「100.01」，分攤的順序是 Taylor、Casey、Blake，分法是 By amount，填「20」和「10」、Left over 的分法是 In proportion 之後，把金額改成「90」
-- **THEN** 兩個欄位仍是「20」和「10」，是「Left over $60.00, In proportion」，份額依序是「$60.00」、「$30.00」和「$0.00」
+- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, and after "20" and "10" are filled in and the Left over split is In proportion, the amount is changed to "90"
+- **THEN** the two fields are still "20" and "10", it is "Left over $60.00, In proportion", and the shares are, in order, "$60.00", "$30.00" and "$0.00"
 
-#### Scenario: By amount，日圓
+#### Scenario: By amount, yen
 
-- **WHEN** 表單的幣別是 JPY，金額是「1000」，分攤的順序是 Taylor、Casey、Blake，分法是 By amount，在「Taylor (You) amount」填「200」、「Casey amount」填「100」，把 Left over 的分法選成 In proportion
-- **THEN** 是「Left over ¥700, In proportion」，份額依序是「¥667」、「¥333」和「¥0」
+- **WHEN** the form's currency is JPY, the amount is "1000", the order of the people sharing is Taylor, Casey, Blake, the split is By amount, "200" is filled in "Taylor (You) amount" and "100" in "Casey amount", and the Left over split is set to In proportion
+- **THEN** it is "Left over ¥700, In proportion", and the shares are, in order, "¥667", "¥333" and "¥0"
 
-#### Scenario: By item，品項由它給的人平分
+#### Scenario: By item, an item split evenly among the people it is for
 
-- **WHEN** 金額是「100.01」，分攤的順序是 Taylor、Casey、Blake，分法是 By item，一個品項的金額是「30.01」，在它的 Who Shares It? 拿掉 Blake
-- **THEN** 是「Left over $70.00, Shared equally」，份額依序是「$38.34」、「$38.34」和「$23.33」：Taylor 和 Casey 各從品項分到 15.005、從 Left over 分到 23.333…，Blake 只從 Left over 分到 23.333…；零頭一起算，多出來的兩分給小數部分大的 Taylor 和 Casey
+- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, an item's amount is "30.01", and Blake is removed in its Who Shares It?
+- **THEN** it is "Left over $70.00, Shared equally", and the shares are, in order, "$38.34", "$38.34" and "$23.33": Taylor and Casey each get 15.005 from the item and 23.333… from the Left over, and Blake gets only 23.333… from the Left over; the odd units are worked out together, and the two extra cents go to Taylor and Casey, whose fractional parts are larger
 
-#### Scenario: By item，品項的零頭依分攤的順序
+#### Scenario: By item, an item's odd units by the order of the people sharing
 
-- **WHEN** 金額是「100.01」，Split Between 依序選了 Blake、Taylor 和 Casey，分法是 By item，一個品項的金額是「100.01」，在它的 Who Shares It? 拿掉 Casey
-- **THEN** 沒有 Left over 那一列，份額依序是 Blake「$50.01」、Taylor「$50.00」、Casey「$0.00」：零頭給分攤的順序裡前面的 Blake，不是 Members 的順序裡前面的 Taylor
+- **WHEN** the amount is "100.01", Blake, Taylor and Casey are selected in Split Between, in that order, the split is By item, an item's amount is "100.01", and Casey is removed in its Who Shares It?
+- **THEN** there is no Left over row, and the shares are, in order, Blake "$50.01", Taylor "$50.00", Casey "$0.00": the odd units go to Blake, earlier in the order of the people sharing, not to Taylor, earlier in Members' order
 
-#### Scenario: By item，零頭不看在清單上按的先後
+#### Scenario: By item, the odd units ignore the order of taps in the list
 
-- **WHEN** 同樣的表單，在它的 Who Shares It? 再拿掉 Blake，然後再選 Blake
-- **THEN** 是「For, Blake and Taylor (You)」，份額仍是 Blake「$50.01」、Taylor「$50.00」、Casey「$0.00」
+- **WHEN** on the same form, Blake is also removed in its Who Shares It?, and then Blake is selected again
+- **THEN** it is "For, Blake and Taylor (You)", and the shares are still Blake "$50.01", Taylor "$50.00", Casey "$0.00"
 
-#### Scenario: By item，零頭不是每個品項各自算
+#### Scenario: By item, the odd units are not worked out for each item
 
-- **WHEN** 金額是「0.03」，分攤的人依序是 Taylor 和 Casey，分法是 By item，三個品項的金額都是「0.01」，都給每一位
-- **THEN** 份額依序是「$0.02」和「$0.01」，和 Equally 一樣：兩位各從三個品項分到 0.015，多出來的一分給分攤的順序裡前面的 Taylor
+- **WHEN** the amount is "0.03", the people sharing are Taylor and Casey, in that order, the split is By item, and three items have the amount "0.01" each, each for everyone
+- **THEN** the shares are, in order, "$0.02" and "$0.01", the same as Equally: the two each get 0.015 from the three items, and the one extra cent goes to Taylor, earlier in the order of the people sharing
 
-#### Scenario: By item，Left over 照比例
+#### Scenario: By item, the Left over in proportion
 
-- **WHEN** 金額是「100.01」，分攤的順序是 Taylor、Casey、Blake，分法是 By item，兩個品項：「Wine」的金額是「20」、給 Taylor 和 Casey，「Steak」的金額是「15」、只給 Taylor，把 Left over 的分法選成 In proportion
-- **THEN** 是「Left over $65.01, In proportion」，份額依序是「$71.44」、「$28.57」和「$0.00」：Taylor 從品項分到 25.00，Casey 分到 10.00，100.01 照 25 比 10 比 0 分是 71.435…、28.574… 和 0，權重是品項的金額，不是品項的個數
+- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, with two items: "Wine", whose amount is "20", for Taylor and Casey, and "Steak", whose amount is "15", only for Taylor, and the Left over split is set to In proportion
+- **THEN** it is "Left over $65.01, In proportion", and the shares are, in order, "$71.44", "$28.57" and "$0.00": Taylor gets 25.00 from the items and Casey 10.00, and 100.01 split 25 to 10 to 0 is 71.435…, 28.574… and 0; the weights are the items' amounts, not the number of items
 
-#### Scenario: By item，照比例而餘數一樣大
+#### Scenario: By item, in proportion with equal remainders
 
-- **WHEN** 手機地區的幣別是 JPY，金額是「201」，Split Between 依序選了 Casey 和 Taylor，分法是 By item，第一個品項的金額是「100」、只給 Taylor，第二個的金額是「100」、只給 Casey，Left over 的分法選成 In proportion
-- **THEN** 是「Left over ¥1, In proportion」，份額依序是 Casey「¥101」、Taylor「¥100」：依分攤的順序，不是品項的順序
+- **WHEN** the phone region's currency is JPY, the amount is "201", Casey and Taylor are selected in Split Between, in that order, the split is By item, the first item's amount is "100", only for Taylor, the second's is "100", only for Casey, and the Left over split is set to In proportion
+- **THEN** it is "Left over ¥1, In proportion", and the shares are, in order, Casey "¥101", Taylor "¥100": by the order of the people sharing, not the items' order
 
-#### Scenario: By item，照比例而沒有品項或金額都是 0
+#### Scenario: By item, in proportion with no items or every amount 0
 
-- **WHEN** 金額是「100.01」，分攤的順序是 Taylor、Casey、Blake，分法是 By item，沒有品項，Left over 的分法是 In proportion；再加一個名稱是「Bread」、金額空著、只給 Casey 的品項
-- **THEN** 兩種都是「Left over $100.01, In proportion」，份額依序是「$33.34」、「$33.34」和「$33.33」：還沒有任何金額，先當平分
+- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, there are no items, and the Left over split is In proportion; then an item is added with the name "Bread", an empty amount, and only for Casey
+- **THEN** in the two cases it is "Left over $100.01, In proportion", and the shares are, in order, "$33.34", "$33.34" and "$33.33": there are no amounts yet, so it is split evenly for now
 
-#### Scenario: By item，照比例而沒有品項時不看分 Left over 的人
+#### Scenario: By item, in proportion with no items ignores the people sharing the Left over
 
-- **WHEN** 金額是「100.01」，分攤的順序是 Taylor、Casey、Blake，分法是 By item，沒有品項，在 Shared Between 拿掉 Taylor，再把 Left over 的分法選成 In proportion
-- **THEN** 份額依序是「$33.34」、「$33.34」和「$33.33」：平分給每位分攤的人，不是 Shared Between 留著的 Casey 和 Blake
+- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, there are no items, Taylor is removed in Shared Between, and then the Left over split is set to In proportion
+- **THEN** the shares are, in order, "$33.34", "$33.34" and "$33.33": split evenly among every person sharing, not among Casey and Blake, who are kept in Shared Between
 
-#### Scenario: By item，Left over 只由幾位分
+#### Scenario: By item, the Left over shared by only some
 
-- **WHEN** 金額是「100.01」，分攤的順序是 Taylor、Casey、Blake，分法是 By item，一個品項的金額是「20」、只給 Taylor，在 Shared Between 拿掉 Taylor
-- **THEN** 份額依序是「$20.00」、「$40.01」和「$40.00」
+- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, an item's amount is "20", only for Taylor, and Taylor is removed in Shared Between
+- **THEN** the shares are, in order, "$20.00", "$40.01" and "$40.00"
 
-#### Scenario: By item，Left over 照百分比
+#### Scenario: By item, the Left over by percentage
 
-- **WHEN** 金額是「100.01」，分攤的人依序是 Taylor 和 Casey，分法是 By item，一個品項的金額是「98.90」、只給 Taylor，把 Left over 的分法選成 By percentage，填「55」和「45」
-- **THEN** 份額依序是「$99.51」和「$0.50」：剩下的 1.11 分成 0.61 和 0.50（LEDGER-280.1）
+- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By item, an item's amount is "98.90", only for Taylor, the Left over split is set to By percentage, and "55" and "45" are filled in
+- **THEN** the shares are, in order, "$99.51" and "$0.50": the remaining 1.11 is split into 0.61 and 0.50 (LEDGER-280.1)
 
-#### Scenario: By item，品項剛好分完
+#### Scenario: By item, the items take exactly the whole amount
 
-- **WHEN** 金額是「100.01」，分攤的順序是 Taylor、Casey、Blake，分法是 By item，兩個品項：金額「70.01」、給每一位，和金額「30」、只給 Casey
-- **THEN** 沒有 Left over 那一列，份額依序是「$23.34」、「$53.34」和「$23.33」
+- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, with two items: the amount "70.01", for everyone, and the amount "30", only for Casey
+- **THEN** there is no Left over row, and the shares are, in order, "$23.34", "$53.34" and "$23.33"
 
-#### Scenario: By item，改了表單的金額
+#### Scenario: By item, the form's amount changed
 
-- **WHEN** 「Wine」20 給 Taylor 和 Casey、「Steak」15 只給 Taylor、Left over 的分法是 In proportion 之後，把金額改成「90」
-- **THEN** 兩個品項不變，是「Left over $55.00, In proportion」，份額依序是「$64.29」、「$25.71」和「$0.00」
+- **WHEN** after "Wine" 20 is for Taylor and Casey, "Steak" 15 only for Taylor, and the Left over split is In proportion, the amount is changed to "90"
+- **THEN** the two items are unchanged, it is "Left over $55.00, In proportion", and the shares are, in order, "$64.29", "$25.71" and "$0.00"
 
-#### Scenario: By item，日圓
+#### Scenario: By item, yen
 
-- **WHEN** 表單的幣別是 JPY，金額是「1000」，分攤的順序是 Taylor、Casey、Blake，分法是 By item，一個品項的金額是「301」、給 Taylor 和 Casey
-- **THEN** 是「Left over ¥699, Shared equally」，份額依序是「¥384」、「¥383」和「¥233」
+- **WHEN** the form's currency is JPY, the amount is "1000", the order of the people sharing is Taylor, Casey, Blake, the split is By item, and an item's amount is "301", for Taylor and Casey
+- **THEN** it is "Left over ¥699, Shared equally", and the shares are, in order, "¥384", "¥383" and "¥233"
 
-#### Scenario: 沒有分法的支出
+#### Scenario: an expense with no split
 
-- **WHEN** 共同帳本的 10001 USD 的 Dinner 套用了別支手機把分攤改成依序是 Taylor 的 7001 和 Casey 的 3000 的事件，這支手機沒有存著它的分法，打開它的 Edit Expense
-- **THEN** 是「Split, not selected」，份額依序是「$70.01」和「$30.00」；把金額改成「90」時是「Split, Equally」、「$45.00」和「$45.00」，再改回「100.01」時又是「Split, not selected」、「$70.01」和「$30.00」
+- **WHEN** the shared ledger's Dinner, 10001 USD, has had another phone's event applied that changed its shares to Taylor's 7001 and Casey's 3000, in that order, this phone has no split stored for it, and its Edit Expense is opened
+- **THEN** it is "Split, not selected", and the shares are, in order, "$70.01" and "$30.00"; when the amount is changed to "90", it is "Split, Equally", "$45.00" and "$45.00", and when it is changed back to "100.01", it is "Split, not selected", "$70.01" and "$30.00" again
 
-#### Scenario: 沒有分法時拿掉再選
+#### Scenario: removing and selecting again with no split
 
-- **WHEN** 在同一筆 Dinner 的 Edit Expense，在 Split Between 拿掉 Taylor 再選 Taylor
-- **THEN** 仍是「Split, not selected」，RESULT 裡依序是 Casey 的「$30.00」和 Taylor 的「$70.01」，Save 停用
+- **WHEN** on the same Dinner's Edit Expense, Taylor is removed in Split Between and then selected again
+- **THEN** it is still "Split, not selected", RESULT has, in order, Casey's "$30.00" and Taylor's "$70.01", and Save is disabled
 
-#### Scenario: 沒有分法時選了 By percentage 又選 Equally
+#### Scenario: with no split, By percentage selected and then Equally
 
-- **WHEN** 在同一筆 Dinner 的 Edit Expense，把分法選成 By percentage，填「60」和「40」，再把分法選成 Equally
-- **THEN** 是「Split, Equally」，份額依序是「$50.01」和「$50.00」，Save 可以按
+- **WHEN** on the same Dinner's Edit Expense, the split is set to By percentage, "60" and "40" are filled in, and then the split is set to Equally
+- **THEN** it is "Split, Equally", the shares are, in order, "$50.01" and "$50.00", and Save can be tapped
 
-#### Scenario: 沒有分法時選了 By amount
+#### Scenario: with no split, By amount selected
 
-- **WHEN** 在同一筆 Dinner 的 Edit Expense，把分法選成 By amount
-- **THEN** 兩個分攤的金額欄位都是空的，是「Left over $100.01, Shared equally」，份額依序是「$50.01」和「$50.00」，Save 可以按
+- **WHEN** on the same Dinner's Edit Expense, the split is set to By amount
+- **THEN** the two share amount fields are empty, it is "Left over $100.01, Shared equally", the shares are, in order, "$50.01" and "$50.00", and Save can be tapped
 
-#### Scenario: 沒有分法時選了 By item
+#### Scenario: with no split, By item selected
 
-- **WHEN** 在同一筆 Dinner 的 Edit Expense，把分法選成 By item
-- **THEN** 沒有品項，是「Left over $100.01, Shared equally」，份額依序是「$50.01」和「$50.00」，Save 可以按
+- **WHEN** on the same Dinner's Edit Expense, the split is set to By item
+- **THEN** there are no items, it is "Left over $100.01, Shared equally", the shares are, in order, "$50.01" and "$50.00", and Save can be tapped
 
-### Requirement: LEDGER-285.3 百分比加起來不是 100 時不能存
+### Requirement: LEDGER-285.3 Cannot be saved when the percentages do not add up to 100
 
-IF 表單的分法是 By percentage、有分攤的人、每個百分比欄位都空著或填了一個百分比（LEDGER-283.2），而百分比加起來不是 100，THEN the mobile app SHALL 停用 Add 或 Save（SHELL-49.1），並在最後一個百分比欄位下面顯示「The percentages add up to <總和>%, not 100%.」：加起來比 100 少時這句話是次要文字的顏色，比 100 多時是錯誤的紅色。使用者還沒開始填時沒有這句話，Add 或 Save 照樣停用：每個百分比欄位都空著，而且從打開表單，或從 LEDGER-50.5 最後一次丟掉百分比欄位的文字（換了群組，或關掉「Split with others」）之後，使用者還沒改過任何一個百分比欄位的文字時，就是還沒開始填；Edit Expense 帶入的百分比讓欄位不是都空著，所以是開始填了。開始填了之後，就算又清空每一個欄位、改過文字的欄位跟著它的分攤的人被拿掉（LEDGER-283.2），或 Edit Expense 帶入百分比的欄位全都跟著它們的分攤的人被拿掉、只剩後來選的分攤的人的空欄位，仍是開始填了，照上面顯示「The percentages add up to 0%, not 100%.」這樣的句子。加起來是 100 時沒有這句話，表單的金額有沒有填都一樣。IF 表單的分法是 By percentage，而有一個百分比欄位有文字卻不是填了一個百分比，THEN the mobile app SHALL 停用 Add 或 Save，不顯示這句話。分法不是 By percentage 時，百分比欄位裡留著的文字不管是什麼，都不因此顯示這句話，也不因此停用 Add 或 Save；分法是 By amount 時 Left over 的百分比欄位自己的這句話見 LEDGER-296.2。
+IF the form's split is By percentage, there are people sharing, each percentage field is empty or has a percentage filled in (LEDGER-283.2), and the percentages do not add up to 100, THEN the mobile app SHALL disable Add or Save (SHELL-49.1) and show "The percentages add up to <sum>%, not 100%." below the last percentage field: this sentence is in the secondary text color when they add up to below 100, and in the error red when they add up to above 100. Before the user starts filling in, there is no such sentence, and Add or Save is disabled all the same: the user has not started filling in while each percentage field is empty and the user has not changed the text of any percentage field since the form was opened, or since LEDGER-50.5 last discarded the text of the percentage fields (when the group was changed, or "Split with others" was turned off); the percentages Edit Expense brings in leave the fields not all empty, so filling in has started. Once filling in has started, it has still started even when each field is cleared again, the fields whose text was changed are removed along with their people sharing (LEDGER-283.2), or the fields Edit Expense brought percentages into are all removed along with their people sharing, leaving only the empty fields of people sharing selected later, and a sentence such as "The percentages add up to 0%, not 100%." is shown as above. When they add up to 100, there is no such sentence, whether or not the form's amount is filled in. IF the form's split is By percentage, and a percentage field has text that is not a percentage filled in, THEN the mobile app SHALL disable Add or Save and not show this sentence. While the split is not By percentage, whatever text is kept in the percentage fields, it does not by itself show this sentence or disable Add or Save; for the Left over percentage fields' own sentence under By amount, see LEDGER-296.2.
 
-#### Scenario: 剛選 By percentage
+#### Scenario: By percentage just selected
 
-- **WHEN** 金額是「100.01」、標題是「Dinner」，選了 Brisbane，分攤的人是 Taylor 和 Casey，把分法選成 By percentage
-- **THEN** 沒有這句話，Add 停用
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, and the split is set to By percentage
+- **THEN** there is no such sentence, and Add is disabled
 
-#### Scenario: 開始填了
+#### Scenario: filling in started
 
-- **WHEN** 「Taylor (You) percentage」填「70」
-- **THEN** 「Casey percentage」下面是次要文字顏色的「The percentages add up to 70%, not 100%.」，Add 停用
+- **WHEN** "70" is filled in "Taylor (You) percentage"
+- **THEN** below "Casey percentage" is "The percentages add up to 70%, not 100%." in the secondary text color, and Add is disabled
 
-#### Scenario: 填了又清空
+#### Scenario: filled in and then cleared
 
-- **WHEN** 「Taylor (You) percentage」填「70」，再把它清空
-- **THEN** 是次要文字顏色的「The percentages add up to 0%, not 100%.」，Add 停用
+- **WHEN** "70" is filled in "Taylor (You) percentage", and then it is cleared
+- **THEN** it is "The percentages add up to 0%, not 100%." in the secondary text color, and Add is disabled
 
-#### Scenario: 加起來比較少
+#### Scenario: adding up to less
 
-- **WHEN** 「Taylor (You) percentage」填「70」，「Casey percentage」填「20」
-- **THEN** 是次要文字顏色的「The percentages add up to 90%, not 100%.」，Add 停用
+- **WHEN** "70" is filled in "Taylor (You) percentage", and "20" in "Casey percentage"
+- **THEN** it is "The percentages add up to 90%, not 100%." in the secondary text color, and Add is disabled
 
-#### Scenario: 補上之後
+#### Scenario: after making up the difference
 
-- **WHEN** 把「Casey percentage」改成「30」
-- **THEN** 沒有這句話，Add 可以按
+- **WHEN** "Casey percentage" is changed to "30"
+- **THEN** there is no such sentence, and Add can be tapped
 
-#### Scenario: 加起來比較多
+#### Scenario: adding up to more
 
-- **WHEN** 把「Casey percentage」改成「40」；或把它清空、「Taylor (You) percentage」改成「150」
-- **THEN** 分別是「The percentages add up to 110%, not 100%.」和「The percentages add up to 150%, not 100%.」，都是錯誤的紅色，Add 停用
+- **WHEN** "Casey percentage" is changed to "40"; or it is cleared and "Taylor (You) percentage" is changed to "150"
+- **THEN** it is "The percentages add up to 110%, not 100%." and "The percentages add up to 150%, not 100%." respectively, each in the error red, and Add is disabled
 
-#### Scenario: 欄位裡不是百分比
+#### Scenario: not a percentage in a field
 
-- **WHEN** 「Taylor (You) percentage」填「70」，「Casey percentage」填「7.5」、「05」、「00」、「-1」、「abc」、「30%」或「1000」
-- **THEN** 每一種都沒有這句話，Add 停用
+- **WHEN** "70" is filled in "Taylor (You) percentage", and "7.5", "05", "00", "-1", "abc", "30%" or "1000" in "Casey percentage"
+- **THEN** for each of them there is no such sentence, and Add is disabled
 
-#### Scenario: 表單的金額還沒填
+#### Scenario: the form's amount not filled in yet
 
-- **WHEN** 金額是空的，「Taylor (You) percentage」填「70」，「Casey percentage」填「20」
-- **THEN** 仍是「The percentages add up to 90%, not 100%.」
+- **WHEN** the amount is empty, "70" is filled in "Taylor (You) percentage", and "20" in "Casey percentage"
+- **THEN** it is still "The percentages add up to 90%, not 100%."
 
-#### Scenario: 拿掉一位分攤的人
+#### Scenario: removing a person sharing
 
-- **WHEN** 填了「70」和「30」之後，在 Split Between 拿掉 Casey
-- **THEN** 「Taylor (You) percentage」下面是次要文字顏色的「The percentages add up to 70%, not 100%.」，Add 停用
+- **WHEN** after "70" and "30" are filled in, Casey is removed in Split Between
+- **THEN** below "Taylor (You) percentage" is "The percentages add up to 70%, not 100%." in the secondary text color, and Add is disabled
 
-#### Scenario: 開始填之前多一位分攤的人
+#### Scenario: one more person sharing before filling in starts
 
-- **WHEN** 剛把分法選成 By percentage、還沒填，在 Split Between 選 Blake
-- **THEN** 仍沒有這句話，Add 停用
+- **WHEN** the split has just been set to By percentage and nothing is filled in, and Blake is selected in Split Between
+- **THEN** there is still no such sentence, and Add is disabled
 
-#### Scenario: 填了的人被拿掉
+#### Scenario: the person whose field was filled in is removed
 
-- **WHEN** 只在「Casey percentage」填「30」，在 Split Between 拿掉 Casey
-- **THEN** 「Taylor (You) percentage」是空的，下面是次要文字顏色的「The percentages add up to 0%, not 100%.」，Add 停用
+- **WHEN** "30" is filled in only "Casey percentage", and Casey is removed in Split Between
+- **THEN** "Taylor (You) percentage" is empty, below it is "The percentages add up to 0%, not 100%." in the secondary text color, and Add is disabled
 
-#### Scenario: 換了群組之後
+#### Scenario: after changing the group
 
-- **WHEN** Tokyo 有 Taylor 和 Casey；在 Brisbane 把分法選成 By percentage、在「Taylor (You) percentage」填「100」之後，改選 Tokyo，再把分法選成 By percentage
-- **THEN** 兩個百分比欄位都是空的，沒有這句話，Add 停用
+- **WHEN** Tokyo has Taylor and Casey; after the split is set to By percentage on Brisbane and "100" is filled in "Taylor (You) percentage", Tokyo is selected instead, and then the split is set to By percentage
+- **THEN** the two percentage fields are empty, there is no such sentence, and Add is disabled
 
-#### Scenario: 關掉開關再打開之後
+#### Scenario: after turning the switch off and on again
 
-- **WHEN** 在 Brisbane 把分法選成 By percentage、在「Taylor (You) percentage」填「100」之後，關掉開關再打開，選 Brisbane，再把分法選成 By percentage
-- **THEN** 百分比欄位都是空的，沒有這句話，Add 停用
+- **WHEN** after the split is set to By percentage on Brisbane and "100" is filled in "Taylor (You) percentage", the switch is turned off and on again, Brisbane is selected, and then the split is set to By percentage
+- **THEN** the percentage fields are empty, there is no such sentence, and Add is disabled
 
-#### Scenario: 沒有分攤的人
+#### Scenario: no people sharing
 
-- **WHEN** 分法是 By percentage，在 Split Between 把每一位都拿掉
-- **THEN** 沒有百分比欄位，也沒有這句話，Add 停用（LEDGER-53.1）
+- **WHEN** the split is By percentage, and every person is removed in Split Between
+- **THEN** there are no percentage fields and no such sentence, and Add is disabled (LEDGER-53.1)
 
-#### Scenario: 換成 Equally 或 By amount
+#### Scenario: switching to Equally or By amount
 
-- **WHEN** 「Taylor (You) percentage」填「70」、「Casey percentage」填「abc」之後，把分法選成 Equally；或選成 By amount
-- **THEN** 兩種都沒有這句話，Add 可以按
+- **WHEN** after "70" is filled in "Taylor (You) percentage" and "abc" in "Casey percentage", the split is set to Equally; or to By amount
+- **THEN** in the two cases there is no such sentence, and Add can be tapped
 
 #### Scenario: Edit Expense
 
-- **WHEN** 在存成 By percentage、Taylor 70、Casey 30 的 Dinner 的 Edit Expense，把「Casey percentage」改成「20」
-- **THEN** 是次要文字顏色的「The percentages add up to 90%, not 100%.」，Save 停用
+- **WHEN** on the Edit Expense of Dinner, saved as By percentage, Taylor 70, Casey 30, "Casey percentage" is changed to "20"
+- **THEN** it is "The percentages add up to 90%, not 100%." in the secondary text color, and Save is disabled
 
-#### Scenario: Edit Expense 裡帶入的百分比
+#### Scenario: percentages brought in on Edit Expense
 
-- **WHEN** 在同一筆 Dinner 的 Edit Expense，沒有改任何百分比欄位，在 Split Between 拿掉 Casey
-- **THEN** 欄位裡有帶入的「70」，不是還沒開始填：是次要文字顏色的「The percentages add up to 70%, not 100%.」，Save 停用
+- **WHEN** on the same Dinner's Edit Expense, with no percentage field changed, Casey is removed in Split Between
+- **THEN** the field has the "70" brought in, so filling in has started: it is "The percentages add up to 70%, not 100%." in the secondary text color, and Save is disabled
 
-#### Scenario: Edit Expense 帶入的百分比都被拿掉
+#### Scenario: the percentages Edit Expense brought in all removed
 
-- **WHEN** 在同一筆 Dinner 的 Edit Expense，沒有改任何百分比欄位，在 Split Between 選 Blake，再拿掉 Taylor 和 Casey
-- **THEN** 只有空的「Blake percentage」，下面是次要文字顏色的「The percentages add up to 0%, not 100%.」，Save 停用
+- **WHEN** on the same Dinner's Edit Expense, with no percentage field changed, Blake is selected in Split Between, and then Taylor and Casey are removed
+- **THEN** there is only an empty "Blake percentage", below it is "The percentages add up to 0%, not 100%." in the secondary text color, and Save is disabled
 
-#### Scenario: Edit Expense 裡第一次選 By percentage
+#### Scenario: By percentage selected for the first time on Edit Expense
 
-- **WHEN** 在存成 Equally 的 Dinner 的 Edit Expense，把分法選成 By percentage
-- **THEN** 沒有這句話，Save 停用
+- **WHEN** on the Edit Expense of Dinner, saved as Equally, the split is set to By percentage
+- **THEN** there is no such sentence, and Save is disabled
 
-### Requirement: LEDGER-291.1 By amount 時每位分攤的人一個分攤的金額欄位
+### Requirement: LEDGER-291.1 One share amount field for each person sharing under By amount
 
-WHILE 表單的分法是 By amount，the mobile app SHALL 在「Split」下面，依分攤的順序替每位分攤的人放一個用數字和小數點鍵盤的文字欄位，名稱是「<名稱> amount」，名稱照 LEDGER-48.3 的寫法，前成員是他存著的名稱，空著時提示文字是 0 依 LEDGER-5.2 轉成的表單幣別的文字，USD 是「0.00」，JPY 是「0」；欄位的文字算不算填了一個金額，照付款人的金額欄位的規則（LEDGER-249.1），填了的話他的分攤的金額就是那個金額，空著的欄位，分攤的金額是 0。一位成員剛成為分攤的人時他的欄位是空的：拿掉一位分攤的人，他欄位裡的文字就丟掉，再選他時欄位排在最後、是空的，分法不是 By amount 時拿掉再選也一樣。分法不是 By amount 時表單上沒有這些欄位，仍是分攤的人的，欄位裡的文字留著（LEDGER-282.3）。表單的金額改了，欄位裡的文字不變。
+WHILE the form's split is By amount, the mobile app SHALL put below "Split", in the order of the people sharing, one text field for each person sharing that uses a keyboard of digits and a decimal point, with the accessibility label "<name> amount", the name written as in LEDGER-48.3 and a former member's being the name stored for them, whose placeholder when it is empty is 0 turned into text in the form's currency by LEDGER-5.2, "0.00" in USD and "0" in JPY; whether the field's text is an amount filled in follows the rules of the payers' amount fields (LEDGER-249.1), and when it is, their share amount is that amount; an empty field's share amount is 0. When a member has just become a person sharing, their field is empty: when a person sharing is removed, the text in their field is discarded, and when they are selected again their field comes last and is empty, and the same holds for removing and selecting again while the split is not By amount. While the split is not By amount, the form has none of these fields, and the text in the fields of those still sharing is kept (LEDGER-282.3). When the form's amount changes, the text in the fields does not change.
 
-#### Scenario: Equally 和 By percentage
+#### Scenario: Equally and By percentage
 
-- **WHEN** 在 New Expense 選了 Brisbane，分法是 Equally；再把分法選成 By percentage
-- **THEN** 兩種表單上都沒有名稱以「 amount」結尾的欄位
+- **WHEN** on New Expense, Brisbane is selected and the split is Equally; then the split is set to By percentage
+- **THEN** neither of the two forms has a field whose accessibility label ends with " amount"
 
-#### Scenario: 選了 By amount
+#### Scenario: By amount selected
 
-- **WHEN** 名字是「Taylor」，Brisbane 依序加入 Casey 和 Blake，選了 Brisbane 之後把分法選成 By amount
-- **THEN** 「Split, By amount」下面依序是「Taylor (You) amount」、「Casey amount」和「Blake amount」，都是空的，提示文字都是「0.00」
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Brisbane is selected, the split is set to By amount
+- **THEN** below "Split, By amount" are, in order, "Taylor (You) amount", "Casey amount" and "Blake amount", which are empty, each with the placeholder "0.00"
 
-#### Scenario: 只列出分攤的人
+#### Scenario: only the people sharing are listed
 
-- **WHEN** 付款人是 Taylor，在 Split Between 拿掉 Taylor
-- **THEN** 欄位只有「Casey amount」和「Blake amount」
+- **WHEN** the payer is Taylor, and Taylor is removed in Split Between
+- **THEN** the fields are only "Casey amount" and "Blake amount"
 
-#### Scenario: 拿掉再選
+#### Scenario: removing and selecting again
 
-- **WHEN** 三個欄位依序填了「50」、「30」和「20」，在 Split Between 拿掉 Taylor 再選 Taylor
-- **THEN** 欄位依序是「Casey amount」、「Blake amount」和「Taylor (You) amount」，是「30」、「20」和空的
+- **WHEN** "50", "30" and "20" are filled in the three fields, in that order, and in Split Between Taylor is removed and then selected again
+- **THEN** the fields are, in order, "Casey amount", "Blake amount" and "Taylor (You) amount", which are "30", "20" and empty
 
-#### Scenario: 別的分法時拿掉再選
+#### Scenario: removing and selecting again under another split
 
-- **WHEN** 三個欄位依序填了「50」、「30」和「20」，把分法選成 Equally，在 Split Between 拿掉 Casey 再選 Casey，再把分法選成 By amount
-- **THEN** 欄位依序是「Taylor (You) amount」、「Blake amount」和「Casey amount」，是「50」、「20」和空的
+- **WHEN** "50", "30" and "20" are filled in the three fields, in that order, the split is set to Equally, in Split Between Casey is removed and then selected again, and then the split is set to By amount
+- **THEN** the fields are, in order, "Taylor (You) amount", "Blake amount" and "Casey amount", which are "50", "20" and empty
 
-#### Scenario: 全形數字和逗號
+#### Scenario: full-width digits and a comma
 
-- **WHEN** 金額是「100.01」，分攤的人是 Taylor 和 Casey，在「Taylor (You) amount」填「２０,５」
-- **THEN** 是「Left over $79.51, Shared equally」
+- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, and "２０,５" is filled in "Taylor (You) amount"
+- **THEN** it is "Left over $79.51, Shared equally"
 
-#### Scenario: 0 的寫法
+#### Scenario: ways of writing 0
 
-- **WHEN** 金額是「100.01」，分攤的人是 Taylor 和 Casey，在「Taylor (You) amount」填「0」、「0.0」、「0.00」或「０」
-- **THEN** 每一種都是「Left over $100.01, Shared equally」
+- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, and "0", "0.0", "0.00" or "０" is filled in "Taylor (You) amount"
+- **THEN** for each of them it is "Left over $100.01, Shared equally"
 
-#### Scenario: 改了表單的金額
+#### Scenario: the form's amount changed
 
-- **WHEN** 金額是「100.01」，在「Taylor (You) amount」填「20」，再把金額改成「90」
-- **THEN** 「Taylor (You) amount」仍是「20」
+- **WHEN** the amount is "100.01", "20" is filled in "Taylor (You) amount", and then the amount is changed to "90"
+- **THEN** "Taylor (You) amount" is still "20"
 
-#### Scenario: 日圓
+#### Scenario: yen
 
-- **WHEN** 表單的幣別是 JPY，把分法選成 By amount
-- **THEN** 每個分攤的金額欄位的提示文字都是「0」
+- **WHEN** the form's currency is JPY, and the split is set to By amount
+- **THEN** the placeholder of each share amount field is "0"
 
-### Requirement: LEDGER-292.1 分攤的金額加起來超過表單的金額時不能存
+### Requirement: LEDGER-292.1 Cannot be saved when the share amounts add up to more than the form's amount
 
-IF 表單的分法是 By amount、表單的金額是合法的金額、每個分攤的金額欄位都空著或填了一個金額（LEDGER-291.1），而分攤的金額加起來比表單的金額多，THEN the mobile app SHALL 在最後一個分攤的金額欄位下面顯示「The split amounts are <差額> over.」，差額是加起來的金額減表單的金額，用表單的幣別和手機地區的貨幣格式（LEDGER-40.2），並停用 Add 或 Save（SHELL-49.1）；加起來不比表單的金額多時沒有這句話。IF 表單的分法是 By amount，而有一個分攤的金額欄位有文字卻不是填了一個金額，THEN the mobile app SHALL 停用 Add 或 Save，不顯示這句話。分法不是 By amount 時，分攤的金額欄位裡留著的文字不管是什麼，都沒有這句話，也不因此停用 Add 或 Save。
+IF the form's split is By amount, the form's amount is a valid amount, each share amount field is empty or has an amount filled in (LEDGER-291.1), and the share amounts add up to more than the form's amount, THEN the mobile app SHALL show "The split amounts are <difference> over." below the last share amount field, the difference being the sum minus the form's amount, in the form's currency and the phone region's currency format (LEDGER-40.2), and disable Add or Save (SHELL-49.1); when they do not add up to more than the form's amount, there is no such sentence. IF the form's split is By amount, and a share amount field has text that is not an amount filled in, THEN the mobile app SHALL disable Add or Save and not show this sentence. While the split is not By amount, whatever text is kept in the share amount fields, there is no such sentence, and it does not by itself disable Add or Save.
 
-#### Scenario: 超過
+#### Scenario: over
 
-- **WHEN** 金額是「100.01」、標題是「Dinner」，選了 Brisbane，分攤的人是 Taylor 和 Casey，把分法選成 By amount，在「Taylor (You) amount」填「80」、「Casey amount」填「30」
-- **THEN** 「Casey amount」下面是「The split amounts are $9.99 over.」，沒有 Left over 那一列，Add 停用
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "80" is filled in "Taylor (You) amount" and "30" in "Casey amount"
+- **THEN** below "Casey amount" is "The split amounts are $9.99 over.", there is no Left over row, and Add is disabled
 
-#### Scenario: 改到剛好
+#### Scenario: changed to exactly the amount
 
-- **WHEN** 把「Taylor (You) amount」改成「70.01」
-- **THEN** 沒有這句話，也沒有 Left over 那一列，Add 可以按
+- **WHEN** "Taylor (You) amount" is changed to "70.01"
+- **THEN** there is no such sentence and no Left over row, and Add can be tapped
 
-#### Scenario: 一位就超過
+#### Scenario: one alone is over
 
-- **WHEN** 把「Casey amount」清空，「Taylor (You) amount」改成「100.02」
-- **THEN** 是「The split amounts are $0.01 over.」，Add 停用
+- **WHEN** "Casey amount" is cleared, and "Taylor (You) amount" is changed to "100.02"
+- **THEN** it is "The split amounts are $0.01 over.", and Add is disabled
 
-#### Scenario: 改了表單的金額之後超過
+#### Scenario: over after the form's amount changes
 
-- **WHEN** 填了「70.01」和「30」之後，把金額改成「90」
-- **THEN** 兩個欄位仍是「70.01」和「30」，是「The split amounts are $10.01 over.」，Add 停用
+- **WHEN** after "70.01" and "30" are filled in, the amount is changed to "90"
+- **THEN** the two fields are still "70.01" and "30", it is "The split amounts are $10.01 over.", and Add is disabled
 
-#### Scenario: 欄位裡不是金額
+#### Scenario: not an amount in a field
 
-- **WHEN** 「Taylor (You) amount」填「40」，「Casey amount」填「12abc」、「10.999」、「-1」、「00」、「-0」、「.0」、「0.000」或比上限多一分的「10000000000.00」
-- **THEN** 每一種都沒有這句話，也沒有 Left over 那一列，Add 停用
+- **WHEN** "40" is filled in "Taylor (You) amount", and "12abc", "10.999", "-1", "00", "-0", ".0", "0.000", or "10000000000.00", one cent over the limit, is filled in "Casey amount"
+- **THEN** for each of them there is no such sentence and no Left over row, and Add is disabled
 
-#### Scenario: 表單的金額還沒填
+#### Scenario: the form's amount not filled in yet
 
-- **WHEN** 「Taylor (You) amount」填「80」，「Casey amount」填「30」，再把金額清空，或改成「0」或「12abc」
-- **THEN** 每一種都沒有這句話，也沒有 Left over 那一列，Add 停用
+- **WHEN** "80" is filled in "Taylor (You) amount" and "30" in "Casey amount", and then the amount is cleared, or changed to "0" or "12abc"
+- **THEN** for each of them there is no such sentence and no Left over row, and Add is disabled
 
-#### Scenario: 換成 Equally
+#### Scenario: switching to Equally
 
-- **WHEN** 金額是「100.01」，「Taylor (You) amount」填「80」、「Casey amount」填「12abc」之後，把分法選成 Equally
-- **THEN** 沒有這句話，Add 可以按
+- **WHEN** the amount is "100.01", and after "80" is filled in "Taylor (You) amount" and "12abc" in "Casey amount", the split is set to Equally
+- **THEN** there is no such sentence, and Add can be tapped
 
 #### Scenario: Edit Expense
 
-- **WHEN** 在存成 By amount、Taylor 70.01、Casey 30 的 10001 USD 的 Dinner 的 Edit Expense，把「Casey amount」改成「40」
-- **THEN** 是「The split amounts are $10.00 over.」，Save 停用
+- **WHEN** on the Edit Expense of Dinner, 10001 USD, saved as By amount, Taylor 70.01, Casey 30, "Casey amount" is changed to "40"
+- **THEN** it is "The split amounts are $10.00 over.", and Save is disabled
 
-#### Scenario: 日圓
+#### Scenario: yen
 
-- **WHEN** 表單的幣別是 JPY，金額是「1000」，「Taylor (You) amount」填「800」，「Casey amount」填「300」
-- **THEN** 是「The split amounts are ¥100 over.」
+- **WHEN** the form's currency is JPY, the amount is "1000", "800" is filled in "Taylor (You) amount", and "300" in "Casey amount"
+- **THEN** it is "The split amounts are ¥100 over."
 
-### Requirement: LEDGER-300.1 By item 時一列一個品項
+### Requirement: LEDGER-300.1 One item per row under By item
 
-WHILE 表單的分法是 By item，the mobile app SHALL 在「Split」下面依品項的順序替每個品項放：一個名稱是「Remove item <編號>」的按鈕；一個名稱是「Item <編號> name」的文字欄位，空著時提示文字是「Item <編號>」；一個用數字和小數點鍵盤、名稱是「Item <編號> amount」的文字欄位，空著時提示文字是 0 依 LEDGER-5.2 轉成的表單幣別的文字，USD 是「0.00」，JPY 是「0」；和「For」那一列（LEDGER-301.1）。編號是這個品項在表單上是第幾個，從 1 起算，只是顯示，不存。最後一個品項的下面是名稱是「Add Item」的按鈕，沒有品項時它就在「Split」下面。WHEN 使用者按「Add Item」，the mobile app SHALL 在最後加一個品項，它的兩個欄位都是空的，給每一位分攤的人，並讓它的名稱欄位取得焦點、打開鍵盤，可以直接輸入名稱；其他品項的欄位不因此取得焦點。只有按「Add Item」讓品項的欄位取得焦點：品項的欄位因為別的原因出現時，像是把分法選回 By item 或打開 Edit Expense，沒有欄位取得焦點，鍵盤不因此打開；關閉一個品項的 Who Shares It? 和按「Remove item <編號>」也不讓任何欄位取得焦點。WHEN 使用者按「Remove item <編號>」，the mobile app SHALL 拿掉那個品項：後面的品項往前遞補，編號跟著改，欄位裡的文字和給誰都跟著各自的品項。品項的名稱是名稱欄位的文字去掉頭尾空白，是空的就沒有名稱，名稱的長度沒有上限；金額欄位的文字算不算填了一個金額，照付款人的金額欄位的規則（LEDGER-249.1），填了的話品項的金額就是那個金額，空著的欄位，品項的金額是 0。剛選了群組時表單沒有品項（LEDGER-50.5）。分法不是 By item 時表單上沒有品項的欄位和按鈕，也沒有「Add Item」，品項留著（LEDGER-282.3）。表單的金額改了，品項不變：支出的金額是實際付的錢，不因為品項而改變。
+WHILE the form's split is By item, the mobile app SHALL put below "Split", in the order of the items, for each item: a button with the accessibility label "Remove item <number>"; a text field with the accessibility label "Item <number> name", whose placeholder when it is empty is "Item <number>"; a text field that uses a keyboard of digits and a decimal point, with the accessibility label "Item <number> amount", whose placeholder when it is empty is 0 turned into text in the form's currency by LEDGER-5.2, "0.00" in USD and "0" in JPY; and the "For" row (LEDGER-301.1). The number is the item's place on the form, counting from 1, only shown, not stored. Below the last item is a button with the accessibility label "Add Item", which is right below "Split" when there are no items. WHEN the user taps "Add Item", the mobile app SHALL add an item at the end, with its two fields empty, for every person sharing, and give its name field focus and open the keyboard, so that the name can be typed right away; the other items' fields do not get focus because of this. Only tapping "Add Item" gives an item's field focus: when the items' fields appear for another reason, such as selecting By item again or opening Edit Expense, no field gets focus, and the keyboard does not open because of it; closing an item's Who Shares It? and tapping "Remove item <number>" do not give any field focus either. WHEN the user taps "Remove item <number>", the mobile app SHALL remove that item: the items after it move up, their numbers change with them, and the text in the fields and whom each item is for stay with their own items. An item's name is the name field's text, trimmed, and when it is empty the item has no name; there is no limit on the name's length; whether the amount field's text is an amount filled in follows the rules of the payers' amount fields (LEDGER-249.1), and when it is, the item's amount is that amount; an empty field's item amount is 0. Right after a group is selected, the form has no items (LEDGER-50.5). While the split is not By item, the form has no item fields or buttons, and no "Add Item", and the items are kept (LEDGER-282.3). When the form's amount changes, the items do not change: an expense's amount is the money actually paid, and the items do not change it.
 
-#### Scenario: 剛選 By item
+#### Scenario: By item just selected
 
-- **WHEN** 名字是「Taylor」，Brisbane 依序加入 Casey 和 Blake，選了 Brisbane 之後把分法選成 By item
-- **THEN** 「Split, By item」下面沒有品項，只有「Add Item」
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and after Brisbane is selected, the split is set to By item
+- **THEN** below "Split, By item" there are no items, only "Add Item"
 
-#### Scenario: 加一個品項
+#### Scenario: adding an item
 
-- **WHEN** 按「Add Item」
-- **THEN** 「Split, By item」下面依序是「Remove item 1」、「Item 1 name」、「Item 1 amount」、「For, Everyone」和「Add Item」；兩個欄位都是空的，提示文字是「Item 1」和「0.00」；「Item 1 name」取得焦點，鍵盤打開
+- **WHEN** "Add Item" is tapped
+- **THEN** below "Split, By item" are, in order, "Remove item 1", "Item 1 name", "Item 1 amount", "For, Everyone" and "Add Item"; the two fields are empty, with the placeholders "Item 1" and "0.00"; "Item 1 name" has focus, and the keyboard is open
 
-#### Scenario: 再加一個
+#### Scenario: adding another
 
-- **WHEN** 在「Item 1 name」填「Wine」、「Item 1 amount」填「30」，再按「Add Item」
-- **THEN** 第一個品項仍是「Wine」和「30」；它下面是第二個品項，「Item 2 name」和「Item 2 amount」都是空的，提示文字是「Item 2」和「0.00」，是「For, Everyone」；「Item 2 name」取得焦點
+- **WHEN** "Wine" is filled in "Item 1 name" and "30" in "Item 1 amount", and then "Add Item" is tapped
+- **THEN** the first item is still "Wine" and "30"; below it is the second item, whose "Item 2 name" and "Item 2 amount" are empty, with the placeholders "Item 2" and "0.00", and which is "For, Everyone"; "Item 2 name" has focus
 
-#### Scenario: 選回 By item
+#### Scenario: selecting By item again
 
-- **WHEN** 按「Add Item」之後，把分法選成 Equally，再選回 By item
-- **THEN** 「Item 1 name」和「Item 1 amount」都在，都沒有取得焦點，鍵盤沒有打開
+- **WHEN** after "Add Item" is tapped, the split is set to Equally, and then By item is selected again
+- **THEN** "Item 1 name" and "Item 1 amount" are there, neither has focus, and the keyboard is not open
 
-#### Scenario: 拿掉中間的品項
+#### Scenario: removing an item in the middle
 
-- **WHEN** 三個品項的名稱依序是「Wine」、空的和「Cake」，金額是「30」、「5」和「12」，第三個只給 Casey，按「Remove item 2」
-- **THEN** 剩兩個品項：第一個仍是「Wine」和「30」；第二個的「Item 2 name」是「Cake」、「Item 2 amount」是「12」，是「For, Casey」；沒有「Remove item 3」
+- **WHEN** the names of three items are, in order, "Wine", empty and "Cake", their amounts are "30", "5" and "12", the third is only for Casey, and "Remove item 2" is tapped
+- **THEN** two items are left: the first is still "Wine" and "30"; the second's "Item 2 name" is "Cake" and its "Item 2 amount" is "12", and it is "For, Casey"; there is no "Remove item 3"
 
-#### Scenario: 拿掉唯一的品項
+#### Scenario: removing the only item
 
-- **WHEN** 只有一個品項時按「Remove item 1」
-- **THEN** 沒有品項，「Split, By item」下面只有「Add Item」
+- **WHEN** with only one item, "Remove item 1" is tapped
+- **THEN** there are no items, and below "Split, By item" there is only "Add Item"
 
-#### Scenario: 別的分法
+#### Scenario: other splits
 
-- **WHEN** 加了一個品項之後，把分法選成 Equally、By percentage 或 By amount
-- **THEN** 三種表單上都沒有名稱以「Item 」開頭的欄位，沒有「Remove item 1」、「For」和「Add Item」
+- **WHEN** after an item is added, the split is set to Equally, By percentage or By amount
+- **THEN** none of the three forms has a field whose accessibility label starts with "Item ", nor "Remove item 1", "For" or "Add Item"
 
-#### Scenario: 名稱的頭尾空白
+#### Scenario: leading and trailing spaces in the name
 
-- **WHEN** 金額是「100.01」，一個品項的名稱填「  Wine  」、金額填「30」，另一個的名稱填三個空白、金額填「5」，按 Add
-- **THEN** 這筆支出的明細裡，品項依序是「Wine」和「Item 2」
+- **WHEN** the amount is "100.01", "  Wine  " is filled in an item's name and "30" in its amount, three spaces are filled in another's name and "5" in its amount, and Add is tapped
+- **THEN** on this expense's details screen, the items are, in order, "Wine" and "Item 2"
 
-#### Scenario: 全形數字和逗號
+#### Scenario: full-width digits and a comma
 
-- **WHEN** 金額是「100.01」，在「Item 1 amount」填「２０,５」
-- **THEN** 是「Left over $79.51, Shared equally」
+- **WHEN** the amount is "100.01", and "２０,５" is filled in "Item 1 amount"
+- **THEN** it is "Left over $79.51, Shared equally"
 
-#### Scenario: 0 的寫法
+#### Scenario: ways of writing 0
 
-- **WHEN** 金額是「100.01」，在「Item 1 amount」填「0」、「0.0」、「0.00」或「０」
-- **THEN** 每一種都是「Left over $100.01, Shared equally」
+- **WHEN** the amount is "100.01", and "0", "0.0", "0.00" or "０" is filled in "Item 1 amount"
+- **THEN** for each of them it is "Left over $100.01, Shared equally"
 
-#### Scenario: 改了表單的金額
+#### Scenario: the form's amount changed
 
-- **WHEN** 金額是「100.01」，「Item 1 name」是「Wine」、「Item 1 amount」是「30」，把金額改成「90」
-- **THEN** 兩個欄位仍是「Wine」和「30」，金額欄位是「90」
+- **WHEN** the amount is "100.01", "Item 1 name" is "Wine" and "Item 1 amount" is "30", and the amount is changed to "90"
+- **THEN** the two fields are still "Wine" and "30", and the amount field is "90"
 
-#### Scenario: 日圓
+#### Scenario: yen
 
-- **WHEN** 表單的幣別是 JPY，把分法選成 By item，加一個品項
-- **THEN** 「Item 1 amount」的提示文字是「0」
+- **WHEN** the form's currency is JPY, the split is set to By item, and an item is added
+- **THEN** the placeholder of "Item 1 amount" is "0"
 
-### Requirement: LEDGER-301.1 選一個品項給誰
+### Requirement: LEDGER-301.1 Choosing whom an item is for
 
-WHILE 表單的分法是 By item，the mobile app SHALL 在每個品項的欄位下面放一個名稱是「For, <這個品項給的人>」的按鈕：它給每一位分攤的人時是「Everyone」，其他時候給一位是他的名稱，給兩位是兩位的名稱，依分攤的順序以「 and 」連接，給三位以上是「<人數> people」；名稱照 LEDGER-48.3 的寫法，前成員是他存著的名稱。WHEN 使用者按它，the mobile app SHALL 打開這個品項的 Who Shares It? 清單，依分攤的順序列出每位分攤的人，名稱同 LEDGER-48.3，這個品項給的人標示為已選取；按一位它給的人就把他拿掉，按一位它沒給的人就也給他，兩種情況清單都不關閉；拿掉的是它唯一給的那一位時，變回給每一位分攤的人：一個人都沒選，等於每一位。關閉清單就回到表單。一個品項由它給的人平分（LEDGER-284.5），品項裡不分百分比。一位成員成為分攤的人時，這時給每一位分攤的人的品項也給他，其他的品項不給他；拿掉一位分攤的人，每個品項就都不再給他，之後再選他，他和新成為分攤的人一樣；拿掉之後，一個品項沒有給剩下的任何一位分攤的人時，變回給每一位。分法不是 By item 時品項給誰也照這些規則跟著分攤的人變（LEDGER-282.3）。
+WHILE the form's split is By item, the mobile app SHALL put below each item's fields a button with the accessibility label "For, <people this item is for>": it is "Everyone" when the item is for every person sharing, and otherwise, for one person, their name, for two, the names of the two joined by " and ", in the order of the people sharing, and for three or more, "<count> people"; the names are written as in LEDGER-48.3, and a former member's is the name stored for them. WHEN the user taps it, the mobile app SHALL open this item's Who Shares It? list, listing each person sharing in the order of the people sharing, with the names as in LEDGER-48.3 and the people this item is for marked as selected; tapping a person it is for removes them, and tapping a person it is not for makes it for them too, and in neither of the two cases does the list close; when the one removed is the only person it is for, it goes back to being for every person sharing: selecting no one is the same as everyone. Closing the list goes back to the form. An item is split evenly among the people it is for (LEDGER-284.5), with no percentages within an item. When a member becomes a person sharing, the items that are for every person sharing at that moment are also for them, and the other items are not; when a person sharing is removed, no item is for them any longer, and when they are selected again later, they are the same as a new person sharing; after a removal, an item that is for none of the remaining people sharing goes back to being for everyone. While the split is not By item, whom the items are for also follows the people sharing by these rules (LEDGER-282.3).
 
-#### Scenario: 預設是每一位
+#### Scenario: everyone by default
 
-- **WHEN** 金額是「100.01」，選了 Brisbane，把分法選成 By item，加一個品項，按「For, Everyone」
-- **THEN** 打開 Who Shares It?，依序是「Taylor (You)」、「Casey」和「Blake」，三位都標示為已選取
+- **WHEN** the amount is "100.01", Brisbane is selected, the split is set to By item, an item is added, and "For, Everyone" is tapped
+- **THEN** Who Shares It? opens with, in order, "Taylor (You)", "Casey" and "Blake", and all three are marked as selected
 
-#### Scenario: 拿掉一位
+#### Scenario: removing one
 
-- **WHEN** 按「Blake」，再關閉清單
-- **THEN** 按完時清單仍開著，Taylor (You) 和 Casey 標示為已選取，Blake 沒有；回到表單是「For, Taylor (You) and Casey」
+- **WHEN** "Blake" is tapped, and then the list is closed
+- **THEN** after the tap the list is still open, Taylor (You) and Casey are marked as selected and Blake is not; back on the form it is "For, Taylor (You) and Casey"
 
-#### Scenario: 只給一位
+#### Scenario: for only one
 
-- **WHEN** 再打開 Who Shares It?，按「Taylor (You)」，再關閉清單
-- **THEN** 是「For, Casey」
+- **WHEN** Who Shares It? is opened again, "Taylor (You)" is tapped, and then the list is closed
+- **THEN** it is "For, Casey"
 
-#### Scenario: 拿掉唯一的一位
+#### Scenario: removing the only one
 
-- **WHEN** 品項只給 Casey 時，在 Who Shares It? 按「Casey」，再關閉清單
-- **THEN** 按完時三位都標示為已選取；是「For, Everyone」
+- **WHEN** while the item is only for Casey, "Casey" is tapped in Who Shares It?, and then the list is closed
+- **THEN** after the tap all three are marked as selected; it is "For, Everyone"
 
-#### Scenario: 選回來
+#### Scenario: selecting back
 
-- **WHEN** 品項給 Taylor 和 Casey 時，在 Who Shares It? 按「Blake」
-- **THEN** 三位都標示為已選取，是「For, Everyone」
+- **WHEN** while the item is for Taylor and Casey, "Blake" is tapped in Who Shares It?
+- **THEN** all three are marked as selected, and it is "For, Everyone"
 
-#### Scenario: 給三位以上
+#### Scenario: for three or more
 
-- **WHEN** Brisbane 依序有 Taylor、Casey、Blake 和 Dana，品項給每一位時在 Who Shares It? 拿掉 Dana
-- **THEN** 是「For, 3 people」
+- **WHEN** Brisbane has Taylor, Casey, Blake and Dana, in that order, and while the item is for everyone, Dana is removed in Who Shares It?
+- **THEN** it is "For, 3 people"
 
-#### Scenario: 依分攤的順序
+#### Scenario: in the order of the people sharing
 
-- **WHEN** 分攤的順序是 Blake、Taylor、Casey，打開品項的 Who Shares It?，拿掉 Casey
-- **THEN** 清單依序是「Blake」、「Taylor (You)」和「Casey」；是「For, Blake and Taylor (You)」
+- **WHEN** the order of the people sharing is Blake, Taylor, Casey, the item's Who Shares It? is opened, and Casey is removed
+- **THEN** the list has, in order, "Blake", "Taylor (You)" and "Casey"; it is "For, Blake and Taylor (You)"
 
-#### Scenario: 每個品項各選各的
+#### Scenario: each item chosen on its own
 
-- **WHEN** 有兩個品項，在第一個的 Who Shares It? 拿掉 Blake
-- **THEN** 第一個是「For, Taylor (You) and Casey」，第二個仍是「For, Everyone」
+- **WHEN** there are two items, and Blake is removed in the first one's Who Shares It?
+- **THEN** the first is "For, Taylor (You) and Casey", and the second is still "For, Everyone"
 
-#### Scenario: 新的分攤的人
+#### Scenario: a new person sharing
 
-- **WHEN** 金額是「100.01」，分攤的人是 Taylor 和 Casey，第一個品項的金額是「30」、給每一位，第二個的金額是「30.01」、只給 Casey，在 Split Between 再選 Blake
-- **THEN** 第一個是「For, Everyone」，它的 Who Shares It? 裡三位都標示為已選取；第二個仍是「For, Casey」；份額依序是「$23.34」、「$53.34」和「$23.33」
+- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, the first item's amount is "30", for everyone, the second's is "30.01", only for Casey, and Blake is also selected in Split Between
+- **THEN** the first is "For, Everyone", with all three marked as selected in its Who Shares It?; the second is still "For, Casey"; the shares are, in order, "$23.34", "$53.34" and "$23.33"
 
-#### Scenario: 拿掉一位分攤的人
+#### Scenario: removing a person sharing
 
-- **WHEN** 金額是「100.01」，分攤的人是 Taylor、Casey 和 Blake，第一個品項的金額是「20」、給 Taylor 和 Casey，第二個的金額是「30.01」、只給 Casey，第三個的金額是「10」、給每一位，在 Split Between 拿掉 Casey；之後再選 Casey
-- **THEN** 拿掉之後依序是「For, Taylor (You)」、「For, Everyone」和「For, Everyone」，份額依序是 Taylor「$60.01」和 Blake「$40.00」；再選之後仍是「For, Taylor (You)」、「For, Everyone」和「For, Everyone」，後兩個的 Who Shares It? 裡 Taylor (You)、Blake 和 Casey 都標示為已選取，份額依序是 Taylor「$46.67」、Blake「$26.67」和 Casey「$26.67」
+- **WHEN** the amount is "100.01", the people sharing are Taylor, Casey and Blake, the first item's amount is "20", for Taylor and Casey, the second's is "30.01", only for Casey, the third's is "10", for everyone, and Casey is removed in Split Between; then Casey is selected again
+- **THEN** after the removal they are, in order, "For, Taylor (You)", "For, Everyone" and "For, Everyone", and the shares are, in order, Taylor "$60.01" and Blake "$40.00"; after Casey is selected again they are still "For, Taylor (You)", "For, Everyone" and "For, Everyone", Taylor (You), Blake and Casey are marked as selected in the Who Shares It? of the last two, and the shares are, in order, Taylor "$46.67", Blake "$26.67" and Casey "$26.67"
 
-#### Scenario: 拿掉之後剛好給剩下的每一位
+#### Scenario: after a removal, for exactly everyone left
 
-- **WHEN** 金額是「100.01」，分攤的人是 Taylor、Casey 和 Blake，品項的金額是「30.01」、給 Taylor 和 Casey，在 Split Between 拿掉 Blake；之後再選 Blake
-- **THEN** 拿掉之後是「For, Everyone」，份額依序是「$50.01」和「$50.00」；再選之後仍是「For, Everyone」，Who Shares It? 裡三位都標示為已選取，份額依序是「$33.34」、「$33.34」和「$33.33」
+- **WHEN** the amount is "100.01", the people sharing are Taylor, Casey and Blake, the item's amount is "30.01", for Taylor and Casey, and Blake is removed in Split Between; then Blake is selected again
+- **THEN** after the removal it is "For, Everyone", and the shares are, in order, "$50.01" and "$50.00"; after Blake is selected again it is still "For, Everyone", all three are marked as selected in Who Shares It?, and the shares are, in order, "$33.34", "$33.34" and "$33.33"
 
-#### Scenario: 別的分法時拿掉分攤的人
+#### Scenario: removing a person sharing under another split
 
-- **WHEN** 金額是「100.01」，品項的金額是「30.01」、給 Taylor 和 Casey，把分法選成 Equally，在 Split Between 拿掉 Casey，再把分法選成 By item
-- **THEN** 是「For, Taylor (You)」，份額依序是 Taylor「$65.01」和 Blake「$35.00」
+- **WHEN** the amount is "100.01", the item's amount is "30.01", for Taylor and Casey, the split is set to Equally, Casey is removed in Split Between, and then the split is set to By item
+- **THEN** it is "For, Taylor (You)", and the shares are, in order, Taylor "$65.01" and Blake "$35.00"
 
-### Requirement: LEDGER-302.1 品項的金額加起來超過表單的金額時不能存
+### Requirement: LEDGER-302.1 Cannot be saved when the items' amounts add up to more than the form's amount
 
-IF 表單的分法是 By item、表單的金額是合法的金額、每個品項的金額欄位都空著或填了一個金額（LEDGER-300.1），而品項的金額加起來比表單的金額多，THEN the mobile app SHALL 在「Add Item」下面，品項滿 100 個時在 LEDGER-303.1 的那句話下面，顯示「The items are <差額> over.」，差額是加起來的金額減表單的金額，用表單的幣別和手機地區的貨幣格式（LEDGER-40.2），並停用 Add 或 Save（SHELL-49.1）；加起來不比表單的金額多時沒有這句話。IF 表單的分法是 By item，而有一個品項的金額欄位有文字卻不是填了一個金額，THEN the mobile app SHALL 停用 Add 或 Save，不顯示這句話。分法不是 By item 時，品項的金額欄位裡留著的文字不管是什麼，都沒有這句話，也不因此停用 Add 或 Save。
+IF the form's split is By item, the form's amount is a valid amount, each item's amount field is empty or has an amount filled in (LEDGER-300.1), and the items' amounts add up to more than the form's amount, THEN the mobile app SHALL show "The items are <difference> over." below "Add Item", or below LEDGER-303.1's sentence when there are 100 items, the difference being the sum minus the form's amount, in the form's currency and the phone region's currency format (LEDGER-40.2), and disable Add or Save (SHELL-49.1); when they do not add up to more than the form's amount, there is no such sentence. IF the form's split is By item, and an item's amount field has text that is not an amount filled in, THEN the mobile app SHALL disable Add or Save and not show this sentence. While the split is not By item, whatever text is kept in the items' amount fields, there is no such sentence, and it does not by itself disable Add or Save.
 
-#### Scenario: 超過
+#### Scenario: over
 
-- **WHEN** 金額是「100.01」、標題是「Dinner」，選了 Brisbane，把分法選成 By item，兩個品項的金額是「80」和「30」
-- **THEN** 「Add Item」下面是「The items are $9.99 over.」，沒有 Left over 那一列，Add 停用
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the split is set to By item, and the amounts of two items are "80" and "30"
+- **THEN** below "Add Item" is "The items are $9.99 over.", there is no Left over row, and Add is disabled
 
-#### Scenario: 改到剛好
+#### Scenario: changed to exactly the amount
 
-- **WHEN** 把「Item 1 amount」改成「70.01」
-- **THEN** 沒有這句話，也沒有 Left over 那一列，Add 可以按
+- **WHEN** "Item 1 amount" is changed to "70.01"
+- **THEN** there is no such sentence and no Left over row, and Add can be tapped
 
-#### Scenario: 拿掉一個品項
+#### Scenario: removing an item
 
-- **WHEN** 兩個品項的金額是「80」和「30」時，按「Remove item 2」
-- **THEN** 沒有這句話，是「Left over $20.01, Shared equally」，Add 可以按
+- **WHEN** while the amounts of the two items are "80" and "30", "Remove item 2" is tapped
+- **THEN** there is no such sentence, it is "Left over $20.01, Shared equally", and Add can be tapped
 
-#### Scenario: 改了表單的金額之後超過
+#### Scenario: over after the form's amount changes
 
-- **WHEN** 兩個品項的金額是「70.01」和「30」之後，把金額改成「90」
-- **THEN** 兩個欄位仍是「70.01」和「30」，金額欄位仍是「90」，是「The items are $10.01 over.」，Add 停用
+- **WHEN** after the amounts of the two items are "70.01" and "30", the amount is changed to "90"
+- **THEN** the two fields are still "70.01" and "30", the amount field is still "90", it is "The items are $10.01 over.", and Add is disabled
 
-#### Scenario: 欄位裡不是金額
+#### Scenario: not an amount in a field
 
-- **WHEN** 「Item 1 amount」填「40」，「Item 2 amount」填「12abc」、「10.999」、「-1」、「00」、「-0」、「.0」、「0.000」或比上限多一分的「10000000000.00」
-- **THEN** 每一種都沒有這句話，也沒有 Left over 那一列，Add 停用
+- **WHEN** "40" is filled in "Item 1 amount", and "12abc", "10.999", "-1", "00", "-0", ".0", "0.000", or "10000000000.00", one cent over the limit, is filled in "Item 2 amount"
+- **THEN** for each of them there is no such sentence and no Left over row, and Add is disabled
 
-#### Scenario: 表單的金額還沒填
+#### Scenario: the form's amount not filled in yet
 
-- **WHEN** 兩個品項的金額是「80」和「30」，再把金額清空，或改成「0」或「12abc」
-- **THEN** 每一種都沒有這句話，也沒有 Left over 那一列，Add 停用
+- **WHEN** the amounts of the two items are "80" and "30", and then the amount is cleared, or changed to "0" or "12abc"
+- **THEN** for each of them there is no such sentence and no Left over row, and Add is disabled
 
-#### Scenario: 換成 Equally
+#### Scenario: switching to Equally
 
-- **WHEN** 金額是「100.01」，兩個品項的金額是「80」和「12abc」之後，把分法選成 Equally
-- **THEN** 沒有這句話，Add 可以按
+- **WHEN** the amount is "100.01", and after the amounts of the two items are "80" and "12abc", the split is set to Equally
+- **THEN** there is no such sentence, and Add can be tapped
 
 #### Scenario: Edit Expense
 
-- **WHEN** 在存成 By item、「Wine」70.01、「Steak」30 的 10001 USD 的 Dinner 的 Edit Expense，把「Item 2 amount」改成「40」
-- **THEN** 是「The items are $10.00 over.」，Save 停用
+- **WHEN** on the Edit Expense of Dinner, 10001 USD, saved as By item, "Wine" 70.01, "Steak" 30, "Item 2 amount" is changed to "40"
+- **THEN** it is "The items are $10.00 over.", and Save is disabled
 
-#### Scenario: 日圓
+#### Scenario: yen
 
-- **WHEN** 表單的幣別是 JPY，金額是「1000」，兩個品項的金額是「800」和「300」
-- **THEN** 是「The items are ¥100 over.」
+- **WHEN** the form's currency is JPY, the amount is "1000", and the amounts of two items are "800" and "300"
+- **THEN** it is "The items are ¥100 over."
 
-### Requirement: LEDGER-303.1 一筆支出最多 100 個品項
+### Requirement: LEDGER-303.1 At most 100 items in an expense
 
-WHILE 表單的分法是 By item 而表單上有 100 個品項，the mobile app SHALL 不顯示「Add Item」，在最後一個品項的下面顯示「An expense can have up to 100 items.」；品項少於 100 個時照常顯示「Add Item」，不顯示這句話。算的是表單上的品項，沒有填的也算。共同帳本的支出的品項同步給其他成員（LEDGER-287.4、sync 的 SYNC-435.1）。
+WHILE the form's split is By item and the form has 100 items, the mobile app SHALL not show "Add Item", and show "An expense can have up to 100 items." below the last item; with fewer than 100 items, "Add Item" shows as usual, and this sentence is not shown. What is counted is the items on the form, those not filled in included. A shared ledger expense's items are synced to the other members (LEDGER-287.4, sync's SYNC-435.1).
 
-#### Scenario: 第 100 個
+#### Scenario: the 100th
 
-- **WHEN** 分法是 By item，表單上有 99 個品項；再按「Add Item」
-- **THEN** 99 個時有「Add Item」，沒有這句話；100 個時沒有「Add Item」，「For」那一列的最後一個下面是「An expense can have up to 100 items.」
+- **WHEN** the split is By item, and the form has 99 items; then "Add Item" is tapped
+- **THEN** with 99 there is "Add Item" and no such sentence; with 100 there is no "Add Item", and below the last of the "For" rows is "An expense can have up to 100 items."
 
-#### Scenario: 拿掉一個
+#### Scenario: removing one
 
-- **WHEN** 有 100 個品項時按「Remove item 100」
-- **THEN** 又有「Add Item」，沒有這句話
+- **WHEN** with 100 items, "Remove item 100" is tapped
+- **THEN** there is "Add Item" again, and no such sentence
 
-#### Scenario: 存下 100 個
+#### Scenario: saving 100
 
-- **WHEN** 金額是「100.01」，Taylor 付款，分攤的順序是 Taylor、Casey、Blake，100 個品項的金額都是「1」，都沒有名稱，都給每一位，按 Add；再打開這筆支出的明細和 Edit Expense
-- **THEN** 分攤依序是 Taylor 3334、Casey 3334、Blake 3333，和 Equally 平分 100.01 一樣：零頭不是每個品項各自算（LEDGER-284.5）；明細列出「Item 1」到「Item 100」和「Left over $0.01」；Edit Expense 有 100 個品項，沒有「Add Item」
+- **WHEN** the amount is "100.01", Taylor pays, the order of the people sharing is Taylor, Casey, Blake, 100 items have the amount "1" each, no names, and are each for everyone, and Add is tapped; then this expense's details screen and Edit Expense are opened
+- **THEN** the shares are, in order, Taylor 3334, Casey 3334, Blake 3333, the same as Equally splitting 100.01 evenly: the odd units are not worked out for each item (LEDGER-284.5); the details screen lists "Item 1" to "Item 100" and "Left over $0.01"; Edit Expense has 100 items and no "Add Item"
 
-### Requirement: LEDGER-293.2 Left over 那一列和它的分法
+### Requirement: LEDGER-293.2 The Left over row and its split
 
-WHILE 表單的分法是 By amount 或 By item、有分攤的人、表單的金額是合法的金額、每個指定的金額的欄位都空著或填了一個金額，而指定的金額加起來比表單的金額少，the mobile app SHALL 放一個名稱是「Left over <Left over 的金額>, <Left over 的分法>」的按鈕：指定的金額的欄位在 By amount 時是每個分攤的金額欄位（LEDGER-291.1），By item 時是每個品項的金額欄位（LEDGER-300.1）；這個按鈕在 By amount 時在最後一個分攤的金額欄位下面，By item 時在「Add Item」下面，品項滿 100 個時在 LEDGER-303.1 的那句話下面；Left over 的金額是表單的金額減掉指定的金額的總和，用表單的幣別和手機地區的貨幣格式（LEDGER-40.2），表單的金額或指定的金額的欄位改了、加了或拿掉品項，就跟著重算；Left over 的分法是「Shared equally」、「By percentage」或「In proportion」。WHEN 使用者按這個按鈕，the mobile app SHALL 打開 Left Over 清單，依序列出「Shared equally」、「By percentage」和「In proportion」，Left over 的分法標示為已選取；按一項就選它並回到表單，關閉清單就回到表單，Left over 的分法不變。Left over 的分法在選了群組時是 Shared equally（LEDGER-50.5），之後只有使用者在這個清單選、或打開 Edit Expense 帶入存著的（LEDGER-55.5）才會變：這一列不顯示時它也留著，換分法（LEDGER-282.3）也不動它。By amount 和 By item 用的是同一個 Left over 的分法、同一組分 Left over 的人（LEDGER-294.1）和同一組 Left over 的百分比（LEDGER-295.1）：在一種分法下改了，換到另一種時也是改過的。其他時候表單上沒有這一列，指定的金額加起來剛好等於表單的金額時也沒有：那就是每位各出指定的金額，或品項剛好分完。這一列是按鈕，Left over 的金額不能直接填。
+WHILE the form's split is By amount or By item, there are people sharing, the form's amount is a valid amount, each field of an assigned amount is empty or has an amount filled in, and the assigned amounts add up to less than the form's amount, the mobile app SHALL put a button with the accessibility label "Left over <Left over amount>, <Left over split>": the fields of the assigned amounts are each share amount field (LEDGER-291.1) under By amount, and each item's amount field (LEDGER-300.1) under By item; this button is below the last share amount field under By amount, and below "Add Item" under By item, or below LEDGER-303.1's sentence when there are 100 items; the Left over amount is the form's amount minus the sum of the assigned amounts, in the form's currency and the phone region's currency format (LEDGER-40.2), and is recalculated when the form's amount or a field of an assigned amount changes, or an item is added or removed; the Left over split is "Shared equally", "By percentage" or "In proportion". WHEN the user taps this button, the mobile app SHALL open the Left Over list, listing "Shared equally", "By percentage" and "In proportion", in that order, with the Left over split marked as selected; tapping an option selects it and goes back to the form, and closing the list goes back to the form, with the Left over split unchanged. The Left over split is Shared equally when a group is selected (LEDGER-50.5), and after that it changes only when the user selects one in this list, or when Edit Expense is opened and brings in the stored one (LEDGER-55.5): it is kept while this row is not shown, and changing the split (LEDGER-282.3) does not touch it either. By amount and By item use the same Left over split, the same set of people sharing the Left over (LEDGER-294.1) and the same set of Left over percentages (LEDGER-295.1): when they are changed under one split, they are changed when switching to the other as well. At other times the form has no such row, nor does it when the assigned amounts add up to exactly the form's amount: that is when each person pays their assigned amount, or the items take exactly the whole amount. This row is a button, and the Left over amount cannot be filled in directly.
 
-#### Scenario: 剛選 By amount
+#### Scenario: By amount just selected
 
-- **WHEN** 金額是「100.01」，選了 Brisbane，把分法選成 By amount
-- **THEN** 最後一個分攤的金額欄位「Blake amount」下面是「Left over $100.01, Shared equally」
+- **WHEN** the amount is "100.01", Brisbane is selected, and the split is set to By amount
+- **THEN** below the last share amount field, "Blake amount", is "Left over $100.01, Shared equally"
 
-#### Scenario: 填了金額
+#### Scenario: amounts filled in
 
-- **WHEN** 在「Taylor (You) amount」填「20」，再在「Casey amount」填「10」
-- **THEN** 依序是「Left over $80.01, Shared equally」和「Left over $70.01, Shared equally」
+- **WHEN** "20" is filled in "Taylor (You) amount", and then "10" in "Casey amount"
+- **THEN** it is, in order, "Left over $80.01, Shared equally" and "Left over $70.01, Shared equally"
 
-#### Scenario: 列出 Left over 的分法
+#### Scenario: listing the Left over splits
 
-- **WHEN** 按「Left over $70.01, Shared equally」
-- **THEN** 打開 Left Over 清單，依序是「Shared equally」、「By percentage」和「In proportion」，只有 Shared equally 標示為已選取
+- **WHEN** "Left over $70.01, Shared equally" is tapped
+- **THEN** the Left Over list opens with, in order, "Shared equally", "By percentage" and "In proportion", and only Shared equally is marked as selected
 
-#### Scenario: 選 In proportion
+#### Scenario: selecting In proportion
 
-- **WHEN** 按「In proportion」，再按「Left over $70.01, In proportion」
-- **THEN** 選了之後回到表單，是「Left over $70.01, In proportion」；再打開時只有 In proportion 標示為已選取
+- **WHEN** "In proportion" is tapped, and then "Left over $70.01, In proportion" is tapped
+- **THEN** after it is selected, it goes back to the form, and it is "Left over $70.01, In proportion"; when the list is opened again, only In proportion is marked as selected
 
-#### Scenario: 關閉清單
+#### Scenario: closing the list
 
-- **WHEN** Left over 的分法是 In proportion 時打開 Left Over 清單，不選就關閉清單
-- **THEN** 仍是「Left over $70.01, In proportion」
+- **WHEN** while the Left over split is In proportion, the Left Over list is opened and closed without selecting
+- **THEN** it is still "Left over $70.01, In proportion"
 
-#### Scenario: 填滿又改少
+#### Scenario: filled up, then less again
 
-- **WHEN** Left over 的分法是 In proportion，把「Blake amount」填成「70.01」，再把它清空
-- **THEN** 填滿時沒有 Left over 那一列；清空之後又是「Left over $70.01, In proportion」
+- **WHEN** the Left over split is In proportion, "Blake amount" is filled in with "70.01", and then it is cleared
+- **THEN** when it is filled up, there is no Left over row; after it is cleared, it is "Left over $70.01, In proportion" again
 
-#### Scenario: 改了表單的金額
+#### Scenario: the form's amount changed
 
-- **WHEN** 「Taylor (You) amount」是「20」、「Casey amount」是「10」，把金額改成「90」
-- **THEN** 是「Left over $60.00, In proportion」，兩個欄位不變
+- **WHEN** "Taylor (You) amount" is "20" and "Casey amount" is "10", and the amount is changed to "90"
+- **THEN** it is "Left over $60.00, In proportion", and the two fields are unchanged
 
-#### Scenario: 表單的金額還沒填
+#### Scenario: the form's amount not filled in yet
 
-- **WHEN** 金額是空的，分法是 By amount
-- **THEN** 沒有 Left over 那一列
+- **WHEN** the amount is empty, and the split is By amount
+- **THEN** there is no Left over row
 
-#### Scenario: 沒有分攤的人
+#### Scenario: no people sharing
 
-- **WHEN** 金額是「100.01」，分法是 By amount，在 Split Between 把每一位都拿掉
-- **THEN** 沒有分攤的金額欄位，也沒有 Left over 那一列，Add 停用（LEDGER-53.1）
+- **WHEN** the amount is "100.01", the split is By amount, and every person is removed in Split Between
+- **THEN** there are no share amount fields and no Left over row, and Add is disabled (LEDGER-53.1)
 
-#### Scenario: 日圓
+#### Scenario: yen
 
-- **WHEN** 表單的幣別是 JPY，金額是「1000」，在「Taylor (You) amount」填「400」
-- **THEN** 是「Left over ¥600, Shared equally」
+- **WHEN** the form's currency is JPY, the amount is "1000", and "400" is filled in "Taylor (You) amount"
+- **THEN** it is "Left over ¥600, Shared equally"
 
-#### Scenario: 支出的幣別和手機地區的不同
+#### Scenario: the expense's currency differs from the phone region's
 
-- **WHEN** 手機地區的幣別是 USD，在存成 By amount、Taylor 400、Left over 是 Shared equally 的 1000 JPY 的 Dinner 的 Edit Expense
-- **THEN** 是「Left over ¥600, Shared equally」
+- **WHEN** the phone region's currency is USD, on the Edit Expense of Dinner, 1000 JPY, saved as By amount, Taylor 400, with the Left over Shared equally
+- **THEN** it is "Left over ¥600, Shared equally"
 
-#### Scenario: By item，沒有品項
+#### Scenario: By item, no items
 
-- **WHEN** 金額是「100.01」，選了 Brisbane，把分法選成 By item
-- **THEN** 「Add Item」下面是「Left over $100.01, Shared equally」，再下面是「Between, Everyone」
+- **WHEN** the amount is "100.01", Brisbane is selected, and the split is set to By item
+- **THEN** below "Add Item" is "Left over $100.01, Shared equally", and below that "Between, Everyone"
 
-#### Scenario: By item，加了品項又拿掉
+#### Scenario: By item, items added and removed
 
-- **WHEN** 按「Add Item」，在「Item 1 amount」填「30」；再按「Add Item」，在「Item 2 amount」填「70.01」；再按「Remove item 2」
-- **THEN** 依序是「Left over $70.01, Shared equally」、沒有 Left over 那一列、又是「Left over $70.01, Shared equally」
+- **WHEN** "Add Item" is tapped and "30" is filled in "Item 1 amount"; then "Add Item" is tapped again and "70.01" is filled in "Item 2 amount"; then "Remove item 2" is tapped
+- **THEN** it is, in order, "Left over $70.01, Shared equally", no Left over row, and "Left over $70.01, Shared equally" again
 
-#### Scenario: By item，選 Left over 的分法
+#### Scenario: By item, selecting the Left over split
 
-- **WHEN** 有一個金額是「30」的品項時，按「Left over $70.01, Shared equally」，再按「By percentage」
-- **THEN** 清單依序是「Shared equally」、「By percentage」和「In proportion」；選了之後是「Left over $70.01, By percentage」，它下面是三位分攤的人的 Left over 的百分比欄位（LEDGER-295.1），沒有「Between」
+- **WHEN** with one item whose amount is "30", "Left over $70.01, Shared equally" is tapped, and then "By percentage"
+- **THEN** the list has, in order, "Shared equally", "By percentage" and "In proportion"; after the selection it is "Left over $70.01, By percentage", below it are the Left over percentage fields of the three people sharing (LEDGER-295.1), and there is no "Between"
 
-#### Scenario: By item，沒有分攤的人
+#### Scenario: By item, no people sharing
 
-- **WHEN** 金額是「100.01」，分法是 By item，有一個金額是「30」的品項，在 Split Between 把每一位都拿掉
-- **THEN** 品項還在，是「For, Everyone」，沒有 Left over 那一列，Add 停用（LEDGER-53.1）
+- **WHEN** the amount is "100.01", the split is By item, there is one item whose amount is "30", and every person is removed in Split Between
+- **THEN** the item is still there, it is "For, Everyone", there is no Left over row, and Add is disabled (LEDGER-53.1)
 
-### Requirement: LEDGER-294.1 Left over 是 Shared equally 時選由誰分
+### Requirement: LEDGER-294.1 Choosing who shares the Left over when it is Shared equally
 
-WHILE Left over 那一列顯示著（LEDGER-293.2），而 Left over 的分法是 Shared equally，the mobile app SHALL 在它下面放一個名稱是「Between, <分 Left over 的人>」的按鈕：每位分攤的人都分 Left over 時是「Everyone」，其他時候分的人有一位是「1 person」，兩位以上是「<人數> people」。WHEN 使用者按它，the mobile app SHALL 打開 Shared Between 清單，依分攤的順序列出每位分攤的人，名稱同 LEDGER-48.3，分 Left over 的人標示為已選取；按一位分 Left over 的人就把他拿掉，按一位不分的人就讓他分，兩種情況清單都不關閉；拿掉的是唯一一位分 Left over 的人時，變回每位分攤的人都分：沒有人選到就是每一位。關閉清單就回到表單。一位成員剛成為分攤的人時他分 Left over，拿掉一位分攤的人之後再選他也一樣；拿掉一位分攤的人之後，剩下的分攤的人沒有一位分 Left over 時，變回每一位都分。誰分 Left over 在這個按鈕不顯示時也留著，換分法（LEDGER-282.3）和換 Left over 的分法（LEDGER-293.2）都不動它。Left over 的分法不是 Shared equally 時表單上沒有這個按鈕。
+WHILE the Left over row is shown (LEDGER-293.2) and the Left over split is Shared equally, the mobile app SHALL put below it a button with the accessibility label "Between, <people sharing the Left over>": it is "Everyone" when every person sharing shares the Left over, and otherwise "1 person" when one person shares it, and "<count> people" when two or more do. WHEN the user taps it, the mobile app SHALL open the Shared Between list, listing each person sharing in the order of the people sharing, with the names as in LEDGER-48.3 and the people sharing the Left over marked as selected; tapping a person sharing the Left over removes them, and tapping a person not sharing it makes them share it, and in neither of the two cases does the list close; when the one removed is the only person sharing the Left over, it goes back to being shared by every person sharing: no one selected means everyone. Closing the list goes back to the form. A member who has just become a person sharing shares the Left over, and so does a person sharing who is removed and then selected again; when, after a person sharing is removed, not one of the remaining people sharing shares the Left over, it goes back to everyone sharing it. Who shares the Left over is kept while this button is not shown, and neither changing the split (LEDGER-282.3) nor changing the Left over split (LEDGER-293.2) touches it. While the Left over split is not Shared equally, the form has no such button.
 
-#### Scenario: 預設是每一位
+#### Scenario: everyone by default
 
-- **WHEN** 金額是「100.01」，選了 Brisbane，把分法選成 By amount，按「Between, Everyone」
-- **THEN** 「Left over $100.01, Shared equally」下面是「Between, Everyone」；打開 Shared Between，依序是「Taylor (You)」、「Casey」和「Blake」，三位都標示為已選取
+- **WHEN** the amount is "100.01", Brisbane is selected, the split is set to By amount, and "Between, Everyone" is tapped
+- **THEN** below "Left over $100.01, Shared equally" is "Between, Everyone"; Shared Between opens with, in order, "Taylor (You)", "Casey" and "Blake", and all three are marked as selected
 
-#### Scenario: 拿掉一位
+#### Scenario: removing one
 
-- **WHEN** 按「Taylor (You)」，再關閉清單
-- **THEN** 按完時清單仍開著，Casey 和 Blake 標示為已選取，Taylor (You) 沒有；回到表單是「Between, 2 people」
+- **WHEN** "Taylor (You)" is tapped, and then the list is closed
+- **THEN** after the tap the list is still open, Casey and Blake are marked as selected and Taylor (You) is not; back on the form it is "Between, 2 people"
 
-#### Scenario: 只剩一位
+#### Scenario: only one left
 
-- **WHEN** 再打開 Shared Between，按「Blake」，再關閉清單
-- **THEN** 是「Between, 1 person」
+- **WHEN** Shared Between is opened again, "Blake" is tapped, and then the list is closed
+- **THEN** it is "Between, 1 person"
 
-#### Scenario: 拿掉唯一的一位
+#### Scenario: removing the only one
 
-- **WHEN** 只有 Casey 分 Left over 時，在 Shared Between 按「Casey」，再關閉清單
-- **THEN** 按完時三位都標示為已選取；是「Between, Everyone」
+- **WHEN** while only Casey shares the Left over, "Casey" is tapped in Shared Between, and then the list is closed
+- **THEN** after the tap all three are marked as selected; it is "Between, Everyone"
 
-#### Scenario: 選回來
+#### Scenario: selecting back
 
-- **WHEN** 只有 Casey 和 Blake 分 Left over 時，在 Shared Between 按「Taylor (You)」
-- **THEN** 三位都標示為已選取，是「Between, Everyone」
+- **WHEN** while only Casey and Blake share the Left over, "Taylor (You)" is tapped in Shared Between
+- **THEN** all three are marked as selected, and it is "Between, Everyone"
 
-#### Scenario: 被拿掉過的人，重新成為分攤的人之後也分
+#### Scenario: someone removed before shares it once they are a person sharing again
 
-- **WHEN** 在 Shared Between 拿掉 Taylor 之後，在 Split Between 拿掉 Taylor，再選他
-- **THEN** 是「Between, Everyone」，Shared Between 依序列出 Casey、Blake 和 Taylor (You)，三位都標示為已選取
+- **WHEN** after Taylor is removed in Shared Between, Taylor is removed in Split Between and then selected again
+- **THEN** it is "Between, Everyone", and Shared Between lists Casey, Blake and Taylor (You), in that order, with all three marked as selected
 
-#### Scenario: 依分攤的順序
+#### Scenario: in the order of the people sharing
 
-- **WHEN** 分攤的順序是 Blake、Taylor、Casey，打開 Shared Between
-- **THEN** 依序是「Blake」、「Taylor (You)」和「Casey」
+- **WHEN** the order of the people sharing is Blake, Taylor, Casey, and Shared Between is opened
+- **THEN** there are, in order, "Blake", "Taylor (You)" and "Casey"
 
-#### Scenario: 新的分攤的人也分
+#### Scenario: a new person sharing shares it too
 
-- **WHEN** 分攤的人是 Taylor 和 Casey，只有 Casey 分 Left over，在 Split Between 再選 Blake
-- **THEN** 是「Between, 2 people」，Shared Between 裡 Casey 和 Blake 標示為已選取
+- **WHEN** the people sharing are Taylor and Casey, only Casey shares the Left over, and Blake is also selected in Split Between
+- **THEN** it is "Between, 2 people", and Casey and Blake are marked as selected in Shared Between
 
-#### Scenario: 拿掉的分攤的人是唯一分 Left over 的
+#### Scenario: the person sharing removed was the only one sharing the Left over
 
-- **WHEN** 分攤的人是 Taylor、Casey 和 Blake，只有 Casey 分 Left over，在 Split Between 拿掉 Casey
-- **THEN** 是「Between, Everyone」，Shared Between 裡 Taylor (You) 和 Blake 都標示為已選取
+- **WHEN** the people sharing are Taylor, Casey and Blake, only Casey shares the Left over, and Casey is removed in Split Between
+- **THEN** it is "Between, Everyone", and Taylor (You) and Blake are marked as selected in Shared Between
 
-#### Scenario: 換 Left over 的分法再換回來
+#### Scenario: changing the Left over split and changing it back
 
-- **WHEN** 只有 Casey 和 Blake 分 Left over 時，把 Left over 的分法選成 In proportion，再選回 Shared equally
-- **THEN** 選成 In proportion 時沒有「Between」；選回來之後是「Between, 2 people」
+- **WHEN** while only Casey and Blake share the Left over, the Left over split is set to In proportion, and then Shared equally is selected again
+- **THEN** under In proportion there is no "Between"; after the change back it is "Between, 2 people"
 
-### Requirement: LEDGER-295.1 Left over 是 By percentage 時每位分攤的人一個百分比欄位
+### Requirement: LEDGER-295.1 One percentage field for each person sharing when the Left over is By percentage
 
-WHILE Left over 那一列顯示著（LEDGER-293.2），而 Left over 的分法是 By percentage，the mobile app SHALL 在它下面，依分攤的順序替每位分攤的人放一個用數字鍵盤的文字欄位，名稱是「<名稱> percentage of left over」，名稱照 LEDGER-48.3 的寫法，前成員是他存著的名稱，欄位旁邊顯示「%」，空著時提示文字是「0」；欄位的文字算不算填了一個百分比、百分比是多少，照 LEDGER-283.2 的規則，空著的欄位，百分比是 0。這些欄位和分法是 By percentage 時的百分比欄位（LEDGER-283.2）是兩組，各有各的文字。一位成員剛成為分攤的人時他的欄位是空的：拿掉一位分攤的人，他欄位裡的文字就丟掉，再選他時欄位排在最後、是空的，欄位不顯示時拿掉再選也一樣。這些欄位不顯示時，仍是分攤的人的，欄位裡的文字留著。
+WHILE the Left over row is shown (LEDGER-293.2) and the Left over split is By percentage, the mobile app SHALL put below it, in the order of the people sharing, one text field for each person sharing that uses a keyboard of digits, with the accessibility label "<name> percentage of left over", the name written as in LEDGER-48.3 and a former member's being the name stored for them, with "%" shown beside the field and the placeholder "0" when it is empty; whether the field's text is a percentage filled in, and what the percentage is, follow LEDGER-283.2's rules, and an empty field's percentage is 0. These fields and the percentage fields of the split By percentage (LEDGER-283.2) are two sets, each with its own text. When a member has just become a person sharing, their field is empty: when a person sharing is removed, the text in their field is discarded, and when they are selected again their field comes last and is empty, and the same holds for removing and selecting again while the fields are not shown. While these fields are not shown, the text in the fields of those still sharing is kept.
 
-#### Scenario: 選了 By percentage
+#### Scenario: By percentage selected
 
-- **WHEN** 金額是「100.01」，選了 Brisbane，把分法選成 By amount，再把 Left over 的分法選成 By percentage
-- **THEN** 「Left over $100.01, By percentage」下面依序是「Taylor (You) percentage of left over」、「Casey percentage of left over」和「Blake percentage of left over」，都是空的，提示文字都是「0」，每個欄位旁邊有「%」；沒有「Between」
+- **WHEN** the amount is "100.01", Brisbane is selected, the split is set to By amount, and then the Left over split is set to By percentage
+- **THEN** below "Left over $100.01, By percentage" are, in order, "Taylor (You) percentage of left over", "Casey percentage of left over" and "Blake percentage of left over", which are empty, each with the placeholder "0", and each field has "%" beside it; there is no "Between"
 
-#### Scenario: 和分法的百分比欄位是兩組
+#### Scenario: two sets apart from the split's percentage fields
 
-- **WHEN** 在三個欄位依序填「50」、「30」和「20」，再把分法選成 By percentage
-- **THEN** 「Taylor (You) percentage」、「Casey percentage」和「Blake percentage」都是空的
+- **WHEN** "50", "30" and "20" are filled in the three fields, in that order, and then the split is set to By percentage
+- **THEN** "Taylor (You) percentage", "Casey percentage" and "Blake percentage" are empty
 
-#### Scenario: 拿掉再選
+#### Scenario: removing and selecting again
 
-- **WHEN** 三個 Left over 的百分比欄位依序填了「50」、「30」和「20」，在 Split Between 拿掉 Taylor 再選 Taylor
-- **THEN** 欄位依序是 Casey、Blake 和 Taylor 的，是「30」、「20」和空的
+- **WHEN** "50", "30" and "20" are filled in the three Left over percentage fields, in that order, and in Split Between Taylor is removed and then selected again
+- **THEN** the fields are, in order, Casey's, Blake's and Taylor's, which are "30", "20" and empty
 
-#### Scenario: 不顯示時留著
+#### Scenario: kept while not shown
 
-- **WHEN** 三個欄位依序填了「50」、「30」和「20」，把 Left over 的分法選成 Shared equally，再選回 By percentage
-- **THEN** 三個欄位仍是「50」、「30」和「20」
+- **WHEN** "50", "30" and "20" are filled in the three fields, in that order, the Left over split is set to Shared equally, and then By percentage is selected again
+- **THEN** the three fields are still "50", "30" and "20"
 
-### Requirement: LEDGER-296.2 Left over 的百分比加起來不是 100 時不能存
+### Requirement: LEDGER-296.2 Cannot be saved when the Left over percentages do not add up to 100
 
-IF Left over 那一列顯示著（LEDGER-293.2）、Left over 的分法是 By percentage、每個 Left over 的百分比欄位都空著或填了一個百分比（LEDGER-295.1），而這些百分比加起來不是 100，THEN the mobile app SHALL 停用 Add 或 Save（SHELL-49.1），並在最後一個 Left over 的百分比欄位下面顯示「The percentages add up to <總和>%, not 100%.」：加起來比 100 少時這句話是次要文字的顏色，比 100 多時是錯誤的紅色。使用者還沒開始填時沒有這句話，Add 或 Save 照樣停用：每個 Left over 的百分比欄位都空著，而且從打開表單，或從 LEDGER-50.5 最後一次丟掉 Left over 的百分比欄位的文字之後，使用者還沒改過任何一個 Left over 的百分比欄位的文字時，就是還沒開始填；Edit Expense 帶入的 Left over 的百分比讓欄位不是都空著，所以是開始填了；開始填了之後又清空、改過文字的欄位跟著它的分攤的人被拿掉，或 Edit Expense 帶入 Left over 的百分比的欄位全都跟著它們的分攤的人被拿掉，仍是開始填了，都和 LEDGER-285.3 一樣。Left over 的百分比欄位和 By percentage 的百分比欄位（LEDGER-283.2）各自算有沒有開始填：只在其中一種改過文字，另一種仍是還沒開始填。Left over 的設定是 By amount 和 By item 共用的（LEDGER-282.3），在一種分法下開始填了，換到另一種也是開始填了。加起來是 100 時沒有這句話。IF Left over 那一列顯示著、Left over 的分法是 By percentage，而有一個 Left over 的百分比欄位有文字卻不是填了一個百分比，THEN the mobile app SHALL 停用 Add 或 Save，不顯示這句話。其他時候，Left over 的百分比欄位裡留著的文字不管是什麼，都沒有這句話，也不因此停用 Add 或 Save：Left over 那一列不顯示時，和 Left over 的分法不是 By percentage 時。
+IF the Left over row is shown (LEDGER-293.2), the Left over split is By percentage, each Left over percentage field is empty or has a percentage filled in (LEDGER-295.1), and these percentages do not add up to 100, THEN the mobile app SHALL disable Add or Save (SHELL-49.1) and show "The percentages add up to <sum>%, not 100%." below the last Left over percentage field: this sentence is in the secondary text color when they add up to below 100, and in the error red when they add up to above 100. Before the user starts filling in, there is no such sentence, and Add or Save is disabled all the same: the user has not started filling in while each Left over percentage field is empty and the user has not changed the text of any Left over percentage field since the form was opened, or since LEDGER-50.5 last discarded the text of the Left over percentage fields; the Left over percentages Edit Expense brings in leave the fields not all empty, so filling in has started; once filling in has started, it has still started when the fields are cleared again, when the fields whose text was changed are removed along with their people sharing, or when the fields Edit Expense brought Left over percentages into are all removed along with their people sharing, all as in LEDGER-285.3. Whether filling in has started is counted separately for the Left over percentage fields and for By percentage's percentage fields (LEDGER-283.2): when text was changed in only one of them, the other has still not started. The Left over settings are shared by By amount and By item (LEDGER-282.3), so when filling in has started under one split, it has also started when switching to the other. When they add up to 100, there is no such sentence. IF the Left over row is shown, the Left over split is By percentage, and a Left over percentage field has text that is not a percentage filled in, THEN the mobile app SHALL disable Add or Save and not show this sentence. At other times, whatever text is kept in the Left over percentage fields, there is no such sentence, and it does not by itself disable Add or Save: when the Left over row is not shown, and when the Left over split is not By percentage.
 
-#### Scenario: 剛選 By percentage
+#### Scenario: By percentage just selected
 
-- **WHEN** 金額是「100.01」、標題是「Dinner」，選了 Brisbane，分攤的人是 Taylor 和 Casey，把分法選成 By amount，在「Taylor (You) amount」填「20」，把 Left over 的分法選成 By percentage
-- **THEN** 沒有這句話，Add 停用
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By amount, "20" is filled in "Taylor (You) amount", and the Left over split is set to By percentage
+- **THEN** there is no such sentence, and Add is disabled
 
-#### Scenario: 開始填了
+#### Scenario: filling in started
 
-- **WHEN** 在 Taylor 的 Left over 的百分比欄位填「70」
-- **THEN** 「Casey percentage of left over」下面是次要文字顏色的「The percentages add up to 70%, not 100%.」，Add 停用
+- **WHEN** "70" is filled in Taylor's Left over percentage field
+- **THEN** below "Casey percentage of left over" is "The percentages add up to 70%, not 100%." in the secondary text color, and Add is disabled
 
-#### Scenario: 加起來比較少
+#### Scenario: adding up to less
 
-- **WHEN** 在 Taylor 的 Left over 的百分比欄位填「70」，Casey 的填「20」
-- **THEN** 是次要文字顏色的「The percentages add up to 90%, not 100%.」，Add 停用
+- **WHEN** "70" is filled in Taylor's Left over percentage field, and "20" in Casey's
+- **THEN** it is "The percentages add up to 90%, not 100%." in the secondary text color, and Add is disabled
 
-#### Scenario: 加起來比較多
+#### Scenario: adding up to more
 
-- **WHEN** 在 Taylor 的 Left over 的百分比欄位填「70」，Casey 的填「40」
-- **THEN** 是錯誤的紅色的「The percentages add up to 110%, not 100%.」，Add 停用
+- **WHEN** "70" is filled in Taylor's Left over percentage field, and "40" in Casey's
+- **THEN** it is "The percentages add up to 110%, not 100%." in the error red, and Add is disabled
 
-#### Scenario: 補上之後
+#### Scenario: after making up the difference
 
-- **WHEN** 把 Casey 的改成「30」
-- **THEN** 沒有這句話，Add 可以按
+- **WHEN** Casey's is changed to "30"
+- **THEN** there is no such sentence, and Add can be tapped
 
-#### Scenario: 填了的人被拿掉
+#### Scenario: the person whose field was filled in is removed
 
-- **WHEN** 只在 Casey 的 Left over 的百分比欄位填「30」，在 Split Between 拿掉 Casey
-- **THEN** Taylor 的 Left over 的百分比欄位是空的，下面是次要文字顏色的「The percentages add up to 0%, not 100%.」，Add 停用
+- **WHEN** "30" is filled in only Casey's Left over percentage field, and Casey is removed in Split Between
+- **THEN** Taylor's Left over percentage field is empty, below it is "The percentages add up to 0%, not 100%." in the secondary text color, and Add is disabled
 
-#### Scenario: 欄位裡不是百分比
+#### Scenario: not a percentage in a field
 
-- **WHEN** Taylor 的填「70」，Casey 的填「7.5」、「05」、「-1」、「abc」或「1000」
-- **THEN** 每一種都沒有這句話，Add 停用
+- **WHEN** "70" is filled in Taylor's, and "7.5", "05", "-1", "abc" or "1000" in Casey's
+- **THEN** for each of them there is no such sentence, and Add is disabled
 
-#### Scenario: 填滿之後不擋
+#### Scenario: no block once filled up
 
-- **WHEN** Taylor 的填「70」、Casey 的填「abc」之後，把「Casey amount」填成「80.01」
-- **THEN** 沒有 Left over 那一列和它的百分比欄位，沒有這句話，Add 可以按
+- **WHEN** after "70" is filled in Taylor's and "abc" in Casey's, "Casey amount" is filled in with "80.01"
+- **THEN** there is no Left over row and none of its percentage fields, there is no such sentence, and Add can be tapped
 
-#### Scenario: 換了 Left over 的分法之後不擋
+#### Scenario: no block after changing the Left over split
 
-- **WHEN** Taylor 的填「70」、Casey 的填「20」之後，把 Left over 的分法選成 Shared equally
-- **THEN** 沒有這句話，Add 可以按
+- **WHEN** after "70" is filled in Taylor's and "20" in Casey's, the Left over split is set to Shared equally
+- **THEN** there is no such sentence, and Add can be tapped
 
 #### Scenario: By item
 
-- **WHEN** 金額是「100.01」、標題是「Dinner」，選了 Brisbane，分攤的人是 Taylor 和 Casey，把分法選成 By item，加一個金額是「20」的品項，把 Left over 的分法選成 By percentage，Taylor 的 Left over 的百分比填「70」、Casey 的填「20」；再加一個金額是「80.01」的品項
-- **THEN** 先是次要文字顏色的「The percentages add up to 90%, not 100%.」，Add 停用；加了第二個品項之後沒有 Left over 那一列、它的百分比欄位和這句話，Add 可以按
+- **WHEN** the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, the split is set to By item, an item with the amount "20" is added, the Left over split is set to By percentage, and "70" is filled in as Taylor's Left over percentage and "20" as Casey's; then another item with the amount "80.01" is added
+- **THEN** first it is "The percentages add up to 90%, not 100%." in the secondary text color, and Add is disabled; after the second item is added, there is no Left over row, none of its percentage fields and no such sentence, and Add can be tapped
 
-#### Scenario: 在 By amount 開始填了，再換成 By item
+#### Scenario: filling in started under By amount, then switched to By item
 
-- **WHEN** 分法是 By amount、「Taylor (You) amount」是「20」、Left over 的分法是 By percentage，在 Taylor 的 Left over 的百分比欄位填「70」再清空，把分法選成 By item，加一個金額是「20」的品項
-- **THEN** 是次要文字顏色的「The percentages add up to 0%, not 100%.」，Add 停用
+- **WHEN** the split is By amount, "Taylor (You) amount" is "20", the Left over split is By percentage, "70" is filled in Taylor's Left over percentage field and then cleared, the split is set to By item, and an item with the amount "20" is added
+- **THEN** it is "The percentages add up to 0%, not 100%." in the secondary text color, and Add is disabled
 
-#### Scenario: 只在 By percentage 填過
+#### Scenario: filled in only under By percentage
 
-- **WHEN** 把分法選成 By percentage、在「Taylor (You) percentage」填「70」，再把分法選成 By amount、在「Taylor (You) amount」填「20」，把 Left over 的分法選成 By percentage
-- **THEN** 沒有這句話，Add 停用
+- **WHEN** the split is set to By percentage and "70" is filled in "Taylor (You) percentage", then the split is set to By amount and "20" is filled in "Taylor (You) amount", and the Left over split is set to By percentage
+- **THEN** there is no such sentence, and Add is disabled
 
-#### Scenario: 換了群組之後
+#### Scenario: after changing the group
 
-- **WHEN** Tokyo 有 Taylor 和 Casey；在 Brisbane 把分法選成 By amount、在「Taylor (You) amount」填「20」、把 Left over 的分法選成 By percentage 並在 Taylor 的 Left over 的百分比欄位填「70」之後，改選 Tokyo，再把分法選成 By amount、在「Taylor (You) amount」填「20」，把 Left over 的分法選成 By percentage
-- **THEN** 兩個 Left over 的百分比欄位都是空的，沒有這句話，Add 停用
+- **WHEN** Tokyo has Taylor and Casey; after, on Brisbane, the split is set to By amount, "20" is filled in "Taylor (You) amount", the Left over split is set to By percentage and "70" is filled in Taylor's Left over percentage field, Tokyo is selected instead, then the split is set to By amount, "20" is filled in "Taylor (You) amount", and the Left over split is set to By percentage
+- **THEN** the two Left over percentage fields are empty, there is no such sentence, and Add is disabled
 
-#### Scenario: Edit Expense 裡帶入的 Left over 的百分比
+#### Scenario: Left over percentages brought in on Edit Expense
 
-- **WHEN** 存成 By amount、Taylor 20、Casey 空著、Left over 的分法是 By percentage、Taylor 70、Casey 30 的 Dinner，在它的 Edit Expense 沒有改任何 Left over 的百分比欄位，在 Split Between 拿掉 Casey
-- **THEN** 是次要文字顏色的「The percentages add up to 70%, not 100%.」，Save 停用
+- **WHEN** for Dinner, saved as By amount, Taylor 20, Casey empty, with the Left over split By percentage, Taylor 70, Casey 30, on its Edit Expense, with no Left over percentage field changed, Casey is removed in Split Between
+- **THEN** it is "The percentages add up to 70%, not 100%." in the secondary text color, and Save is disabled
 
-#### Scenario: Edit Expense 帶入的 Left over 的百分比都被拿掉
+#### Scenario: the Left over percentages Edit Expense brought in all removed
 
-- **WHEN** 在同一筆 Dinner 的 Edit Expense，沒有改任何 Left over 的百分比欄位，在 Split Between 選 Blake，再拿掉 Taylor 和 Casey
-- **THEN** 只有 Blake 的空的 Left over 的百分比欄位，下面是次要文字顏色的「The percentages add up to 0%, not 100%.」，Save 停用
+- **WHEN** on the same Dinner's Edit Expense, with no Left over percentage field changed, Blake is selected in Split Between, and then Taylor and Casey are removed
+- **THEN** there is only Blake's empty Left over percentage field, below it is "The percentages add up to 0%, not 100%." in the secondary text color, and Save is disabled
 
-### Requirement: LEDGER-286.3 表單最下面的 RESULT 區塊
+### Requirement: LEDGER-286.3 The RESULT section at the bottom of the form
 
-WHILE「Split with others」開著並選了群組，每位付款人付的金額（LEDGER-250.1）都算得出來、加起來等於表單的金額，每位分攤的人的份額（LEDGER-284.5）也算得出來，the mobile app SHALL 在表單的最下面顯示標題是「RESULT」的區塊，它在「Split」和「Split」下面每一種分法的欄位和按鈕的下面：百分比欄位（LEDGER-283.2），或分攤的金額欄位（LEDGER-291.1）、品項和「Add Item」（LEDGER-300.1 到 LEDGER-303.1），以及 Left over 那一列和它下面的「Between」或 Left over 的百分比欄位（LEDGER-293.2 到 LEDGER-296.2）：依分攤的順序每位分攤的人一列，再依付款人的順序，每位不分攤而付的金額不是 0 的付款人一列；每一列依序是他的名稱（LEDGER-48.3 的寫法，前成員是他存著的名稱）、他的份額（不分攤的人是 0），用表單的幣別和手機地區的貨幣格式（LEDGER-40.2），以及他付的金額減他的份額的結果：大於 0 時是「Is Owed <差額>」，小於 0 時是「Owes <差額的絕對值>」，等於 0 時是「Settled up」，和 Balances 的寫法一樣（GROUPS-71.3），差額的格式和份額一樣；不是付款人的人，付的金額是 0。其他時候表單上沒有這個區塊。
+WHILE "Split with others" is on and a group is selected, the amount each payer pays (LEDGER-250.1) can be calculated and the amounts add up to the form's amount, and each person sharing's share (LEDGER-284.5) can be calculated too, the mobile app SHALL show a section titled "RESULT" at the bottom of the form, below "Split" and below the fields and buttons each split has below "Split": the percentage fields (LEDGER-283.2), or the share amount fields (LEDGER-291.1), the items and "Add Item" (LEDGER-300.1 to LEDGER-303.1), and the Left over row with the "Between" or the Left over percentage fields below it (LEDGER-293.2 to LEDGER-296.2): one row for each person sharing, in the order of the people sharing, then, in the order of the payers, one row for each payer who is not sharing and paid an amount other than 0; each row has, in order, their name (written as in LEDGER-48.3, and for a former member the name stored for them), their share (0 for someone not sharing), in the form's currency and the phone region's currency format (LEDGER-40.2), and the result of the amount they paid minus their share: "Is Owed <difference>" when it is greater than 0, "Owes <absolute value of the difference>" when it is less than 0, and "Settled up" when it equals 0, written as on Balances (GROUPS-71.3), with the difference in the same format as the share; for someone who is not a payer, the amount paid is 0. At other times the form has no such section.
 
-#### Scenario: 一位付款人，平分
+#### Scenario: one payer, split evenly
 
-- **WHEN** 名字是「Taylor」，金額是「100.01」，選了 Brisbane，Taylor 付款，分攤的順序是 Taylor、Casey、Blake，分法是 Equally
-- **THEN** 表單最下面依序是「RESULT」、「Taylor (You)」、「$33.34」、「Is Owed $66.67」、「Casey」、「$33.34」、「Owes $33.34」、「Blake」、「$33.33」、「Owes $33.33」
+- **WHEN** the name is "Taylor", the amount is "100.01", Brisbane is selected, Taylor pays, the order of the people sharing is Taylor, Casey, Blake, and the split is Equally
+- **THEN** at the bottom of the form are, in order, "RESULT", "Taylor (You)", "$33.34", "Is Owed $66.67", "Casey", "$33.34", "Owes $33.34", "Blake", "$33.33", "Owes $33.33"
 
-#### Scenario: 付款人不分攤
+#### Scenario: the payer not sharing
 
-- **WHEN** Casey 付款，分攤的人依序是 Taylor 和 Blake
-- **THEN** 依序是「Taylor (You)」、「$50.01」、「Owes $50.01」、「Blake」、「$50.00」、「Owes $50.00」、「Casey」、「$0.00」、「Is Owed $100.01」
+- **WHEN** Casey pays, and the people sharing are Taylor and Blake, in that order
+- **THEN** there are, in order, "Taylor (You)", "$50.01", "Owes $50.01", "Blake", "$50.00", "Owes $50.00", "Casey", "$0.00", "Is Owed $100.01"
 
-#### Scenario: 剛好打平
+#### Scenario: exactly settled
 
-- **WHEN** Taylor 付款，只有 Taylor 分攤
-- **THEN** 是「Taylor (You)」、「$100.01」、「Settled up」
+- **WHEN** Taylor pays, and only Taylor shares
+- **THEN** it is "Taylor (You)", "$100.01", "Settled up"
 
-#### Scenario: 兩位付款人，照百分比
+#### Scenario: two payers, by percentage
 
-- **WHEN** 付款人依序是 Taylor 和 Casey，「Taylor (You) paid」填「40.01」，分攤的人依序是 Taylor 和 Casey，分法是 By percentage，填「70」和「30」
-- **THEN** 是「Taylor (You)」、「$70.01」、「Owes $30.00」、「Casey」、「$30.00」、「Is Owed $30.00」
+- **WHEN** the payers are Taylor and Casey, in that order, "40.01" is filled in "Taylor (You) paid", the people sharing are Taylor and Casey, in that order, the split is By percentage, and "70" and "30" are filled in
+- **THEN** it is "Taylor (You)", "$70.01", "Owes $30.00", "Casey", "$30.00", "Is Owed $30.00"
 
 #### Scenario: By amount
 
-- **WHEN** Casey 付款，分攤的順序是 Taylor、Casey、Blake，分法是 By amount，在「Taylor (You) amount」填「20」、「Casey amount」填「10」，Left over 的分法是 In proportion
-- **THEN** 表單最下面，Left over 那一列的下面，依序是「RESULT」、「Taylor (You)」、「$66.67」、「Owes $66.67」、「Casey」、「$33.34」、「Is Owed $66.67」、「Blake」、「$0.00」、「Settled up」
+- **WHEN** Casey pays, the order of the people sharing is Taylor, Casey, Blake, the split is By amount, "20" is filled in "Taylor (You) amount" and "10" in "Casey amount", and the Left over split is In proportion
+- **THEN** at the bottom of the form, below the Left over row, are, in order, "RESULT", "Taylor (You)", "$66.67", "Owes $66.67", "Casey", "$33.34", "Is Owed $66.67", "Blake", "$0.00", "Settled up"
 
-#### Scenario: By amount 算不出來時
+#### Scenario: when By amount cannot be calculated
 
-- **WHEN** 分法是 By amount，分攤的金額加起來比表單的金額多；或有一個分攤的金額欄位是「12abc」；或 Left over 的分法是 By percentage 而 Left over 的百分比加起來是 90
-- **THEN** 每一種表單上都沒有「RESULT」
+- **WHEN** the split is By amount, and the share amounts add up to more than the form's amount; or a share amount field is "12abc"; or the Left over split is By percentage and the Left over percentages add up to 90
+- **THEN** in each case the form has no "RESULT"
 
 #### Scenario: By item
 
-- **WHEN** Casey 付款，分攤的順序是 Taylor、Casey、Blake，分法是 By item，「Wine」的金額是「20」、給 Taylor 和 Casey，「Steak」的金額是「15」、只給 Taylor，Left over 的分法是 In proportion
-- **THEN** 表單最下面，品項、「Add Item」和 Left over 那一列的下面，依序是「RESULT」、「Taylor (You)」、「$71.44」、「Owes $71.44」、「Casey」、「$28.57」、「Is Owed $71.44」、「Blake」、「$0.00」、「Settled up」
+- **WHEN** Casey pays, the order of the people sharing is Taylor, Casey, Blake, the split is By item, "Wine"'s amount is "20", for Taylor and Casey, "Steak"'s amount is "15", only for Taylor, and the Left over split is In proportion
+- **THEN** at the bottom of the form, below the items, "Add Item" and the Left over row, are, in order, "RESULT", "Taylor (You)", "$71.44", "Owes $71.44", "Casey", "$28.57", "Is Owed $71.44", "Blake", "$0.00", "Settled up"
 
-#### Scenario: By item 算不出來時
+#### Scenario: when By item cannot be calculated
 
-- **WHEN** 分法是 By item，品項的金額加起來比表單的金額多；或有一個品項的金額欄位是「12abc」
-- **THEN** 兩種表單上都沒有「RESULT」
+- **WHEN** the split is By item, and the items' amounts add up to more than the form's amount; or an item's amount field is "12abc"
+- **THEN** in the two cases the form has no "RESULT"
 
-#### Scenario: 付 0 的付款人
+#### Scenario: a payer who pays 0
 
-- **WHEN** 付款人依序是 Taylor 和 Casey，「Casey paid」填「0」，只有 Blake 分攤
-- **THEN** 是「Blake」、「$100.01」、「Owes $100.01」、「Taylor (You)」、「$0.00」、「Is Owed $100.01」，沒有 Casey 的那一列
+- **WHEN** the payers are Taylor and Casey, in that order, "0" is filled in "Casey paid", and only Blake shares
+- **THEN** it is "Blake", "$100.01", "Owes $100.01", "Taylor (You)", "$0.00", "Is Owed $100.01", and there is no row for Casey
 
-#### Scenario: 算不出來時
+#### Scenario: when it cannot be calculated
 
-- **WHEN** 金額是空的；或沒有付款人；或沒有分攤的人；或付款人付的金額加起來和表單的金額不一樣（LEDGER-251.2）；或分法是 By percentage 而百分比加起來是 90
-- **THEN** 每一種表單上都沒有「RESULT」
+- **WHEN** the amount is empty; or there is no payer; or there are no people sharing; or the amounts the payers pay do not add up to the form's amount (LEDGER-251.2); or the split is By percentage and the percentages add up to 90
+- **THEN** in each case the form has no "RESULT"
 
-#### Scenario: 個人支出
+#### Scenario: a personal expense
 
-- **WHEN** 「Split with others」關著，金額是「8.75」
-- **THEN** 表單上沒有「RESULT」
+- **WHEN** "Split with others" is off, and the amount is "8.75"
+- **THEN** the form has no "RESULT"
 
-#### Scenario: 日圓
+#### Scenario: yen
 
-- **WHEN** 表單的幣別是 JPY，金額是「1000」，Taylor 付款，分攤的順序是 Taylor、Casey、Blake
-- **THEN** 是「Taylor (You)」、「¥334」、「Is Owed ¥666」、「Casey」、「¥333」、「Owes ¥333」、「Blake」、「¥333」、「Owes ¥333」
+- **WHEN** the form's currency is JPY, the amount is "1000", Taylor pays, and the order of the people sharing is Taylor, Casey, Blake
+- **THEN** it is "Taylor (You)", "¥334", "Is Owed ¥666", "Casey", "¥333", "Owes ¥333", "Blake", "¥333", "Owes ¥333"
 
-#### Scenario: Edit Expense 有前成員
+#### Scenario: Edit Expense with a former member
 
-- **WHEN** Casey 付款、依序分給 Blake、Taylor 和 Casey 的 10001 USD 的 Dinner，把 Blake 移出 Brisbane 之後，打開它的 Edit Expense
-- **THEN** 是「Blake」、「$33.34」、「Owes $33.34」、「Taylor (You)」、「$33.34」、「Owes $33.34」、「Casey」、「$33.33」、「Is Owed $66.68」
+- **WHEN** after Blake is removed from Brisbane, the Edit Expense of Dinner, 10001 USD, paid by Casey and split between Blake, Taylor and Casey in that order, is opened
+- **THEN** it is "Blake", "$33.34", "Owes $33.34", "Taylor (You)", "$33.34", "Owes $33.34", "Casey", "$33.33", "Is Owed $66.68"
 
 ### Requirement: LEDGER-50.5 換群組時付款人回到你、分攤的人回到每一位，關掉開關時清空
 
