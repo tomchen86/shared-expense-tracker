@@ -1632,6 +1632,11 @@ IF 一次變更要寫的事件裡，有一個的大小超過 65,536 bytes，THEN
 - **WHEN** 在 Brisbane 的 New Expense 填好 Dinner，把分法選成 By item，加一個金額是「30」、名稱是 70,000 個「a」的品項，按 Add
 - **THEN** 跳出「Unable to Save Expense」和「This expense is too large to sync. Shorten the item names, title or note, or remove some items, and try again.」，表單仍開著，品項還在；沒有存下支出，也沒有事件。把品項的名稱改成「Wine」再按 Add，表單關閉，寫出一個事件
 
+#### Scenario: 沒存下之後再存一次
+
+- **WHEN** Brisbane 的 Dinner 的分法是 By item，品項是「Pizza」40.01 和「Drinks」60.00，是別支手機的事件帶來的，或是這支手機自己存的；在它的 Edit Expense 把金額改成「110.01」、第一個品項的名稱改成「Pasta」、備註改成 70,000 個「a」，按 Save；跳出提示框之後把金額改回「100.01」、清掉備註，再按 Save
+- **THEN** 第一次沒有存下，沒有事件，紀錄裡 Dinner 的品項仍是「Pizza」和「Drinks」；第二次存下，寫出一個事件，它的金額那一組帶著「Pasta」和「Drinks」，Dinner 的 Edit Expense 和明細都是「Pasta」。這支手機沒有替它留著還沒送出的分法（SYNC-437.1）：之後的同步不替它寫事件，別支手機同步之後也是「Pasta」
+
 #### Scenario: 有品項的支出，備註很長
 
 - **WHEN** 分法是 By item、有一個「Wine」30 的品項的 Dinner，備註是 70,000 個「a」，按 Add
@@ -3243,6 +3248,11 @@ IF 要寫的事件的大小超過 65,536 bytes（SYNC-27.2），THEN the mobile 
 - **WHEN** 有只存在這支手機上的每人金額，而紀錄裡 Dinner 的金額那一組帶著 `phone-b` 寫的 Dinner 的品項，時間戳記 `T+120000/0/phone-b`；手機 app 同步
 - **THEN** 寫出的事件的金額那一組帶著那個 By amount 的分法，根據的版本是 `T+120000/0/phone-b`
 
+#### Scenario: 存著的分法和金額那一組帶著的是同一種，數字不同
+
+- **WHEN** 紀錄裡 Lunch 的金額那一組是 `phone-b` 寫的 3000 USD、分攤依序是 Taylor 1500、Casey 1500，帶著 By percentage、Taylor 50、Casey 50 的分法，而這支手機替 Lunch 存著 By percentage、Taylor 70、Casey 30（被改過的匯出檔可以留下這樣的狀態）；同步之前打開 Lunch 的 Edit Expense 和明細，再同步
+- **THEN** 兩種寫出來不同，是還沒送出的分法：Edit Expense 是「Split, By percentage」，欄位是「70」和「30」，明細的 HOW IT WAS SPLIT 是「By percentage」、「70%」和「30%」；同步寫出一個事件，金額那一組的分攤仍是 1500 和 1500，帶著百分比 70 和 30 的分法，根據的版本是紀錄裡這一組原本的時間戳記，之後的同步不再寫，別支手機收到之後也是「70」和「30」。存著的和帶著的都是 By amount 而每人的金額不同，都是 By amount 而只有 Left over 的分法不同（每人的金額沒有用完金額，存著 In proportion，帶著 Shared equally），或都是 By item 而只有一個品項的名稱不同（存著「Pasta」，帶著「Pizza」）或只有一個品項給的人不同（存著給 Blake，帶著給每一位）時也一樣
+
 #### Scenario: 存著 Equally，金額那一組卻帶著分法
 
 - **WHEN** 這支手機替平分的 Dinner 存著 Equally，而紀錄裡它的金額那一組帶著 Dinner 的品項；同步之前打開 Dinner 的 Edit Expense，再同步
@@ -3257,6 +3267,11 @@ IF 要寫的事件的大小超過 65,536 bytes（SYNC-27.2），THEN the mobile 
 
 - **WHEN** 有只存在這支手機上的每人金額；這次同步的下載帶來 `phone-b` 只把 Dinner 的標題改成「Supper」的事件
 - **THEN** 仍替 Dinner 寫事件，帶著那個 By amount 的分法
+
+#### Scenario: 快照帶來的金額改過又改回原來的值
+
+- **WHEN** 有只存在這支手機上的每人金額；`phone-b` 把 Dinner 的金額改成 90.00，再改回 100.01，這支手機沒有下載這兩個事件，而是匯入 `phone-b` 之後上傳的快照（SYNC-127.3），再同步
+- **THEN** 金額那一組的時間戳記是 `phone-b` 第二次改的，值和原本一樣，所以存著的分法留著（LEDGER-288.3）：Dinner 的 Edit Expense 仍是「Split, By amount」，欄位是原本的每人金額；同步替 Dinner 寫一個事件，帶著那個 By amount 的分法，根據的版本是 `phone-b` 第二次改的時間戳記；`phone-b` 收到之後 Dinner 也是 By amount，沒有要檢視的支出
 
 #### Scenario: 太大的事件
 
