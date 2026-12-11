@@ -69,11 +69,10 @@ module.exports = {
     // Repayments (ADR-0058): storing one, changing it, its trash and its place among a group's
     // cards; New Repayment and Edit Repayment; and a repayment's details. Left are guards no
     // acceptance test reaches: a group or a repayment gone under a save, a move to the trash or
-    // back that changes nothing, a press while a save runs, and Edit pressed on details whose
-    // repayment can no longer be changed.
+    // back that changes nothing, and a press while a save runs.
     './apps/mobile/src/ledger/repayments.ts': { branches: 97.5 },
     './apps/mobile/src/ledger/repayment-form-screen.tsx': { branches: 96.1 },
-    './apps/mobile/src/ledger/repayment-screen.tsx': { branches: 97.56 },
+    './apps/mobile/src/ledger/repayment-screen.tsx': { branches: 100 },
     // Repayments in a shared ledger (#319): the merged record stored as the group's repayment,
     // the phone's own money change and its mark, the records of repayments an older build kept,
     // the review block, and what the two-phone tests call. No acceptance test takes back an event
@@ -102,7 +101,7 @@ module.exports = {
     // Possible duplicates (ADR-0035): the pairing rule, the ledger read and save, and the card.
     './packages/domain/src/sync/duplicates.ts': { branches: 91.66 },
     './apps/mobile/src/sync/duplicates.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expense-card.tsx': { branches: 92.3 },
+    './apps/mobile/src/ledger/expense-card.tsx': { branches: 96.15 },
     // The phone's sync with the API (ADR-0027): the loop, what its requests share, its
     // tables, the check of unsent stamps, and what starts a sync and shows its notices.
     // Measured with the tests against the API (`*-api.test.*`), which need Docker.
@@ -138,7 +137,7 @@ module.exports = {
     './apps/api/src/node.ts': { branches: 67.64 },
     './apps/api/src/sharing/devices.ts': { branches: 100 },
     './apps/api/src/sharing/invite-routes.ts': { branches: 100 },
-    './apps/api/src/sharing/ip.ts': { branches: 93.33 },
+    './apps/api/src/sharing/ip.ts': { branches: 93.87 },
     './apps/api/src/sharing/join-requests.ts': { branches: 100 },
     './apps/api/src/sharing/request-body.ts': { branches: 100 },
     './apps/api/src/sharing/signed-requests.ts': { branches: 100 },

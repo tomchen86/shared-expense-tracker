@@ -6227,7 +6227,7 @@ WHEN 使用者在 New Expense 或 Edit Expense 已捲到 Paid by 與 Split betwe
 
 ### Requirement: LEDGER-87.7 (manual) 清單和 New Category 關閉後保留支出表單的位置與高度
 
-WHERE iOS，WHEN 從 New Expense 或 Edit Expense 打開的分類清單、Select Group、Who Paid?、Split Between、Split 清單、Left Over 清單、Shared Between、Who Shares It? 或 New Category 關閉，或使用者按了「Add Item」或「Remove item」，the mobile app SHALL 保留原支出表單的展開高度與捲動位置，除了內容變長、變短（付款人的金額欄位、百分比欄位、分攤的金額欄位、品項和「Add Item」、Left over 那一列和它下面的「Between」或 Left over 的百分比欄位，或 RESULT 區塊出現或消失也算，LEDGER-249.1、283.2、291.1 到 295.1、300.1 到 303.1、286.3）或鍵盤改變可用空間時只作維持有效位置所需的調整，且不能讓原本可見的 Paid by 因返回而移出可操作範圍；原本可見的 Split between 也一樣，只有付款人的金額欄位出現或消失時例外：它在這些欄位下面，跟著欄位的高度往下或往上移，往下時可以移出可見的範圍。LEDGER-400.1 讓表單往下移的選擇例外，照那一條。
+WHERE iOS，WHEN 從 New Expense 或 Edit Expense 打開的分類清單、Select Group、Who Paid?、Split Between、Split 清單、Left Over 清單、Shared Between、Who Shares It? 或 New Category 關閉，或使用者按了「Add Item」或「Remove item」，the mobile app SHALL 保留原支出表單的展開高度與捲動位置，除了內容變長、變短（付款人的金額欄位、百分比欄位、分攤的金額欄位、品項和「Add Item」、Left over 那一列和它下面的「Between」或 Left over 的百分比欄位，或 RESULT 區塊出現或消失也算，LEDGER-249.1、283.2、291.1 到 295.1、300.1 到 303.1、286.3）或鍵盤改變可用空間時只作維持有效位置所需的調整，且不能讓原本可見的 Paid by 因返回而移出可操作範圍；原本可見的 Split between 也一樣，只有付款人的金額欄位出現或消失時例外：它在這些欄位下面，跟著欄位的高度往下或往上移，往下時可以移出可見的範圍。LEDGER-400.2 讓表單往下移的選擇例外，照那一條。
 
 #### Scenario: 展開與捲動後改選付款人
 
@@ -6247,7 +6247,7 @@ WHERE iOS，WHEN 從 New Expense 或 Edit Expense 打開的分類清單、Select
 #### Scenario: 多一位付款人
 
 - **WHEN** 鍵盤收起，把 New Expense 展開並捲到 Paid by 和 Split between，Paid by 在看得見的範圍的上半部，下面放得下兩個付款人的金額欄位，記下 sheet 頂緣與 Paid by 的位置，打開 Who Paid? 選 Casey，再關閉清單
-- **THEN** sheet 頂緣和 Paid by 的位置維持原樣，Paid by 下面多了兩個付款人的金額欄位，都看得見，Split between 往下移；表單沒有跳到頂端（多出來的一段已經整個看得見，LEDGER-400.1）
+- **THEN** sheet 頂緣和 Paid by 的位置維持原樣，Paid by 下面多了兩個付款人的金額欄位，都看得見，Split between 往下移；表單沒有跳到頂端（多出來的一段已經整個看得見，LEDGER-400.2）
 
 #### Scenario: 正在輸入的付款人欄位被拿掉
 
@@ -6279,9 +6279,9 @@ WHERE iOS，WHEN 從 New Expense 或 Edit Expense 打開的分類清單、Select
 - **WHEN** 「Item 2 name」正在輸入且鍵盤開著，按「Remove item 2」
 - **THEN** 鍵盤收起，沒有欄位在輸入，表單不跳到頂端
 
-### Requirement: LEDGER-400.1 (manual) 選了群組、多了付款人或換了分法之後，表單往下移，露出下面多出來的列和欄位
+### Requirement: LEDGER-400.2 (manual) 選了群組、多了付款人或換了分法之後，表單往下移，露出下面多出來的列和欄位
 
-WHEN 使用者在 New Expense 或 Edit Expense 的清單做了一個讓表單在那個清單的那一列下面多出列或欄位的選擇，the mobile app SHALL 在清單關閉之後讓表單往下移，把多出來的一段移進看得見的範圍。這些選擇、各自的那一列和多出來的一段是：表單還沒有群組時在 Select Group 選了群組，那一列是「Group」，多出來的是它下面的「Paid by」、「Split between」和「Split」三列（LEDGER-47.5）；關閉 Who Paid? 時付款人的金額欄位（LEDGER-249.1）比打開時多，也就是付款人從一位以下變成兩位以上，或本來就有兩位以上、關閉時比打開時多，那一列是「Paid by」，多出來的是它下面、「Split between」上面的所有欄位和句子；在 Split 清單把分法換成 By percentage、By amount 或 By item，那一列是「Split」，多出來的是它下面、RESULT 區塊（LEDGER-286.3）上面的所有欄位、按鈕和句子，也就是百分比欄位（LEDGER-283.2），或分攤的金額欄位（LEDGER-291.1），或品項和「Add Item」（LEDGER-300.1），以及 By amount 和 By item 的 Left over 那一列和它下面的「Between」或 Left over 的百分比欄位（LEDGER-293.2 到 LEDGER-296.2）；在 Left Over 清單換成 In proportion 以外的分法，那一列是 Left over 那一列，多出來的是它下面的「Between」或 Left over 的百分比欄位。iOS 上 sheet 還沒到整個可用高度時，先照 SHELL-66.2 跟著內容長高；長到整個可用高度還放不下，或在 Android 上，表單往上捲。表單往上捲時，捲到多出來的一段的最下面剛好在看得見的範圍的最下面，不多捲；但那一列一定留在看得見的範圍裡，最多捲到它在標題列下面、看得見的範圍的最上面，多出來的一段比這樣還高時，下面放不下的部分由使用者自己捲。多出來的一段已經整個看得見時，表單不動。看得見的範圍不含鍵盤：鍵盤開著時是鍵盤上方的部分。iOS 上清單關閉後正在輸入的欄位還在表單上時，游標和鍵盤留著（LEDGER-100.3），表單照樣往下移，那個欄位因此捲出看得見的範圍也一樣；正在輸入的欄位在清單關閉時已經不在表單上（在 Who Paid? 拿掉了那位付款人，或換了分法）時，鍵盤收起（LEDGER-100.3、LEDGER-297.1），照鍵盤收起之後的範圍移；Android 上清單關閉後鍵盤收著時，照鍵盤收著的範圍移。在 Select Group 選了已經選著的群組或換到另一個群組（三列已經在表單上，換群組只會讓它們下面的欄位變少，LEDGER-50.5）、關閉 Who Paid? 時付款人的金額欄位沒有比打開時多（拿掉付款人、選了又拿掉，或付款人從沒有變成一位）、在 Split 清單換成 Equally、在 Left Over 清單換成 In proportion（Left over 那一列下面沒有多出來的欄位）、在 Split 清單或 Left Over 清單選了已經選著的分法、關閉清單沒有選，以及 Split Between、Shared Between、Who Shares It?、「Add Item」和「Remove item」，都照 LEDGER-87.7，不照這一條；打開「Split with others」只多出「Group」那一列，也不照這一條；Android 上在跟著打開的 Select Group（LEDGER-46.2）選了群組，是上面的第一種選擇，照這一條。這一條是看得見的範圍在實際的螢幕上的位置，所以手動檢查。
+WHEN 使用者在 New Expense 或 Edit Expense 的清單做了一個讓表單在那個清單的那一列下面多出列或欄位的選擇，the mobile app SHALL 在清單關閉之後讓表單往下移，把多出來的一段移進看得見的範圍。這些選擇、各自的那一列和多出來的一段是：表單還沒有群組時在 Select Group 選了群組，那一列是「Group」，多出來的是它下面的「Paid by」、「Split between」和「Split」三列（LEDGER-47.5）；關閉 Who Paid? 時付款人的金額欄位（LEDGER-249.1）比打開時多，也就是付款人從一位以下變成兩位以上，或本來就有兩位以上、關閉時比打開時多，那一列是「Paid by」，多出來的是它下面、「Split between」上面的所有欄位和句子；在 Split 清單把分法換成 By percentage、By amount 或 By item，那一列是「Split」，多出來的是它下面、RESULT 區塊（LEDGER-286.3）上面的所有欄位、按鈕和句子，也就是百分比欄位（LEDGER-283.2），或分攤的金額欄位（LEDGER-291.1），或品項和「Add Item」（LEDGER-300.1），以及 By amount 和 By item 的 Left over 那一列和它下面的「Between」或 Left over 的百分比欄位（LEDGER-293.2 到 LEDGER-296.2）；在 Left Over 清單換成 In proportion 以外的分法，那一列是 Left over 那一列，多出來的是它下面的「Between」或 Left over 的百分比欄位。iOS 上 sheet 還沒到整個可用高度時，先照 SHELL-66.2 跟著內容長高；長到整個可用高度還放不下，或在 Android 上，表單往上捲。表單往上捲時，捲到多出來的一段的最下面剛好在看得見的範圍的最下面，不多捲；但那一列一定留在看得見的範圍裡，最多捲到它在標題列下面、看得見的範圍的最上面，多出來的一段比這樣還高時，下面放不下的部分由使用者自己捲。多出來的一段已經整個看得見時，表單不動。清單關閉之後、表單還沒開始移之前，使用者自己拖動了表單時，表單這一次不自己移：它跟著手指，停在使用者拖到的地方，多出來的一段還看不見的部分由使用者自己捲。看得見的範圍不含鍵盤：鍵盤開著時是鍵盤上方的部分。iOS 上清單關閉後正在輸入的欄位還在表單上時，游標和鍵盤留著（LEDGER-100.3），表單照樣往下移，那個欄位因此捲出看得見的範圍也一樣；正在輸入的欄位在清單關閉時已經不在表單上（在 Who Paid? 拿掉了那位付款人，或換了分法）時，鍵盤收起（LEDGER-100.3、LEDGER-297.1），照鍵盤收起之後的範圍移；Android 上清單關閉後鍵盤收著時，照鍵盤收著的範圍移。在 Select Group 選了已經選著的群組或換到另一個群組（三列已經在表單上，換群組只會讓它們下面的欄位變少，LEDGER-50.5）、關閉 Who Paid? 時付款人的金額欄位沒有比打開時多（拿掉付款人、選了又拿掉，或付款人從沒有變成一位）、在 Split 清單換成 Equally、在 Left Over 清單換成 In proportion（Left over 那一列下面沒有多出來的欄位）、在 Split 清單或 Left Over 清單選了已經選著的分法、關閉清單沒有選，以及 Split Between、Shared Between、Who Shares It?、「Add Item」和「Remove item」，都照 LEDGER-87.7，不照這一條；打開「Split with others」只多出「Group」那一列，也不照這一條；Android 上在跟著打開的 Select Group（LEDGER-46.2）選了群組，是上面的第一種選擇，照這一條。這一條是看得見的範圍在實際的螢幕上的位置，所以手動檢查。
 
 #### Scenario: 選了 By percentage
 
@@ -6292,6 +6292,11 @@ WHEN 使用者在 New Expense 或 Edit Expense 的清單做了一個讓表單在
 
 - **WHEN** 同樣的表單，「Split」那一列在看得見的範圍的上半部，下面放得下三個百分比欄位，在 Split 清單選 By percentage
 - **THEN** 表單不動，三個百分比欄位都看得見
+
+#### Scenario: 表單還沒移，使用者先拖動了
+
+- **WHEN** 同「選了 By percentage」的表單，在 Split 清單選 By percentage，清單一關閉、表單還沒往上捲，就用手指把表單往下拖一小段再放開
+- **THEN** 表單只跟著手指動，放開之後停在那裡，不自己往上捲；「Blake percentage」還看不見時，往上捲就看得到
 
 #### Scenario: sheet 還能長高
 
