@@ -326,7 +326,7 @@ function SplitSection({
   const colors = useThemeColors();
   const cursor = usePayerCursor();
   // The rows a choice adds rows or fields below, and where those end, which the form moves down
-  // to bring into view (LEDGER-400.1).
+  // to bring into view (LEDGER-400.2).
   const groupRow = useRef<ComponentRef<typeof View>>(null);
   const paidByRow = useRef<ComponentRef<typeof View>>(null);
   const splitBetweenRow = useRef<ComponentRef<typeof View>>(null);
@@ -334,7 +334,7 @@ function SplitSection({
   const leftOverRow = useRef<ComponentRef<typeof View>>(null);
   const sectionEnd = useRef<ComponentRef<typeof View>>(null);
   // How many payer amount fields the form had when Who Paid? opened, and has now: the form moves
-  // when the list closes with more (LEDGER-400.1). Only the list changes the payers while it is
+  // when the list closes with more (LEDGER-400.2). Only the list changes the payers while it is
   // open, so the count before its first press is the count it opened with.
   const payerFieldsAtOpen = useRef<number>(undefined);
   const payerFields = useRef(0);
