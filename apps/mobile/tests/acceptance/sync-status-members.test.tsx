@@ -59,6 +59,11 @@ import {
   startHolding,
 } from './sync-status-app';
 
+/** User IDs another phone's roster entry represents: lowercase version-4 UUIDs (SYNC-467.1). */
+const USER_B = 'a5e70000-0000-4000-8000-00000000000b';
+const USER_C = 'a5e70000-0000-4000-8000-00000000000c';
+const USER_D = 'a5e70000-0000-4000-8000-00000000000d';
+
 // Runs on iOS. Each test starts the whole app as the sync screen tests do (sync-screens-app),
 // in Taipei on 2026-10-30, with Brisbane a shared ledger of Taylor, Casey and Blake. It hands
 // the app the roster entry of another phone, as its sync will, has the API say when each
@@ -139,7 +144,7 @@ async function caseyHasAPhone() {
   const app = await startSynced();
   const brisbane = await groupId('Brisbane');
   const { Casey, Blake } = await members('Brisbane');
-  await phoneRepresents(brisbane, OTHER_DEVICE, Casey, 'user-b', LATER + 1_000);
+  await phoneRepresents(brisbane, OTHER_DEVICE, Casey, USER_B, LATER + 1_000);
   return { app, brisbane, Casey, Blake };
 }
 
@@ -185,13 +190,7 @@ describe('SYNC-320.1', () => {
 
   test('[SYNC-320.1] shows the latest time of the phones that represent one member', async () => {
     const { brisbane, Casey } = await caseyHasAPhone();
-    await phoneRepresents(
-      brisbane,
-      THIRD_DEVICE,
-      Casey,
-      'user-c',
-      LATER + 2_000,
-    );
+    await phoneRepresents(brisbane, THIRD_DEVICE, Casey, USER_C, LATER + 2_000);
     apiSaysDevicesSynced(brisbane, [
       [await deviceId(), LATER],
       [OTHER_DEVICE, OCT_27],
@@ -232,19 +231,13 @@ describe('SYNC-320.1', () => {
 
   test('[SYNC-320.1] knows no time for a phone with no progress or one the answer leaves out, and uses neither its own entry, nor one of a phone whose roster entry represents nobody any more, nor one of a device the roster lacks', async () => {
     const { brisbane, Blake } = await caseyHasAPhone();
-    await phoneRepresents(
-      brisbane,
-      THIRD_DEVICE,
-      Blake,
-      'user-c',
-      LATER + 2_000,
-    );
+    await phoneRepresents(brisbane, THIRD_DEVICE, Blake, USER_C, LATER + 2_000);
     // A fourth phone represented Blake too, and has left: its entry represents nobody.
     await phoneRepresents(
       brisbane,
       FOURTH_DEVICE,
       Blake,
-      'user-d',
+      USER_D,
       LATER + 3_000,
     );
     await receive(

@@ -22,12 +22,13 @@ Text (#372):
 
 The API cannot check either: it holds only encrypted content and never a key that opens it (ADR-0015). The IDs it does read (group, event and device IDs, invite codes) already have their form.
 
-The owner decided on 2026-12-11, before the first release: sync also takes only UUIDs for group and member IDs (#390); sync and import refuse control characters in free text, and the app removes them as they are typed or pasted, keeping a newline and a tab in a note (#372). ADR-0058 lets format version 1 change by a new ADR until a release tag contains it. No release tag exists.
+The owner decided on 2026-12-11, before the first release: sync also takes only UUIDs for group and member IDs (#390), and, asked the same day, for the member ID and the user ID a roster entry represents; sync and import refuse control characters in free text, and the app removes them as they are typed or pasted, keeping a newline and a tab in a note (#372). ADR-0058 lets format version 1 change by a new ADR until a release tag contains it. No release tag exists.
 
 ## Decision
 
-- In an event, the ID of a group record or a member record is a lowercase version-4 UUID, the form the API asks of a group ID. In a snapshot, so are its group ID, its group record's ID and each member record's ID (SYNC-467.1).
-  - Every other ID stays under ADR-0061: other kinds of record, and every ID a unit's value holds, a roster entry's member ID and user ID among them. An event is judged by itself, and may name a person the phone has no member for (ADR-0016, ADR-0021).
+- In an event, the ID of a group record or a member record is a lowercase version-4 UUID, the form the API asks of a group ID, and so are the member ID and the user ID a roster entry represents. In a snapshot, so are its group ID, its group record's ID, each member record's ID and each roster entry's member ID and user ID (SYNC-467.1).
+  - A roster entry's member ID need not name a member the phone has: an event is judged by itself (ADR-0016, ADR-0021). The app writes only such UUIDs there: member IDs and its user ID come from its own UUIDs, and an approving phone takes a joining phone's user ID only in that form (SHARING-191.3).
+  - Every other ID stays under ADR-0061: other kinds of record, a roster entry's own ID (a device ID), and every other ID a unit's value holds, such as a payer, a sharer or a repayment's two people. An event is judged by itself, and may name a person the phone has no member for.
 - In an event or a snapshot, a text a person typed holds no control character (U+0000 to U+001F, U+007F to U+009F) and no unpaired surrogate. An expense's note may hold a line feed and a tab (SYNC-468.1).
   - The texts: an expense's title and note, the category name saved with it, the name of each row of its split, its store's name and address; a category's, a group's and a member's name.
   - Every other character is allowed, format characters too: an emoji joined with U+200D, a direction mark, a line or paragraph separator.
@@ -38,7 +39,8 @@ The owner decided on 2026-12-11, before the first release: sync also takes only 
 
 Also considered:
 
-- UUIDs for every ID, or also for a roster entry's member ID and user ID: no stored group or member comes from them, and the format's scenarios name payers and sharers by any ID. A later change takes a new format version.
+- UUIDs for every ID: no stored group or member comes from a payer's, a sharer's or a repayment's ID, and the format's scenarios name payers and sharers by any ID. A later change takes a new format version.
+- Leaving a roster entry's member ID and user ID under ADR-0061, as the first draft of this ADR did: the phone stores the user ID with the member it represents (SYNC-251.2), so a user ID that is no UUID would reach the phone's own tables. The owner chose UUIDs for both on 2026-12-11, before the first release.
 - Refusing only NUL: it leaves the other control characters, which no field needs and whose handling on each platform has not been measured, and unpaired surrogates.
 - Refusing format characters or line and paragraph separators as well: emoji sequences and text in right-to-left scripts need format characters, and the separators are stored alike everywhere.
 - Removing the characters from a received text instead of refusing the event: phones would hold a text that differs from its event, and every phone would have to remove alike; a refusal is a rule every phone already applies alike.
@@ -47,7 +49,7 @@ Also considered:
 ## Consequences
 
 - A member's phone that writes such an event is refused by every phone, itself included once it runs this rule. Nobody is told about another phone's refused event (SYNC-31.2).
-- No stored group or member has an ID that is no UUID, so a phone's export imports again and a move to a new phone is not refused for one (BACKUP-50.1).
+- No stored group or member has an ID or a user ID that is no UUID, so a phone's export imports again and a move to a new phone is not refused for one (BACKUP-50.1).
 - Nothing was released under the earlier rule, and nobody holds data from it: no rule repairs a record stored before this. A build from main before this that stored one cannot change that unit, cannot make a snapshot of the ledger, and has its own export refused, as ADR-0061 describes for an ID.
 - A pasted carriage return is removed, so text from a system that ends lines with a carriage return and a line feed keeps its line feeds in a note; in every other field the lines join.
 - A text column that the phone fills from another phone (an invite card's group name, a refused event's content) may still hold any character, and an import does not judge it.

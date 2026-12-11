@@ -8,15 +8,20 @@ import {
 } from '../../src';
 import {
   at,
-  bothOrders,
   BLAKE_ID,
+  bothOrders,
   BRISBANE,
+  CASEY_ID,
   CREATED,
   judge,
   merged,
   refused,
   unit,
   unitsAt,
+  USER_A,
+  USER_B,
+  USER_C,
+  USER_Z,
 } from './sync-fixtures';
 
 // A roster entry as a record of a shared ledger (ADR-0015, ADR-0039): its type is
@@ -27,7 +32,7 @@ import {
 const BOX_KEY =
   'bc908a559c76aef30842db38b5e1844f63847c087cf94b793fe477da10d44e75';
 
-const REPRESENTS = { memberId: 'blake', userId: 'user-b', boxKey: BOX_KEY };
+const REPRESENTS = { memberId: BLAKE_ID, userId: USER_B, boxKey: BOX_KEY };
 
 /** A roster entry's first event, or a later change to it when `base` is given. */
 const entry = (
@@ -52,7 +57,7 @@ test.each<[string, unknown]>([
   [
     'a later change to the member it represents',
     entry(
-      { ...REPRESENTS, memberId: 'casey' },
+      { ...REPRESENTS, memberId: CASEY_ID },
       { stamp: at(2000), base: CREATED },
     ),
   ],
@@ -107,7 +112,7 @@ test.each<[string, unknown]>([
   ['an empty member ID', { ...REPRESENTS, memberId: '' }],
   ['a member ID that is a number', { ...REPRESENTS, memberId: 7 }],
   ['an empty user ID', { ...REPRESENTS, userId: '' }],
-  ['no user ID', { memberId: 'blake', boxKey: BOX_KEY }],
+  ['no user ID', { memberId: BLAKE_ID, boxKey: BOX_KEY }],
   ['a box key of 63 characters', { ...REPRESENTS, boxKey: BOX_KEY.slice(1) }],
   ['a box key of 66 characters', { ...REPRESENTS, boxKey: `${BOX_KEY}00` }],
   ['a box key in capitals', { ...REPRESENTS, boxKey: BOX_KEY.toUpperCase() }],
@@ -117,7 +122,7 @@ test.each<[string, unknown]>([
   ],
   ['a box key that is a number', { ...REPRESENTS, boxKey: 7 }],
   ['an extra field', { ...REPRESENTS, name: 'Blake' }],
-  ['a value that is only the member ID', 'blake'],
+  ['a value that is only the member ID', BLAKE_ID],
   ['a value that is false', false],
   ['a value that is 0', 0],
   ['a value that is an empty string', ''],
@@ -138,13 +143,13 @@ test('[SYNC-250.2] has something to show once its one unit has arrived, and foll
   expect(syncRecordValues(first)).toEqual({ member: REPRESENTS });
 
   const later = entry(
-    { ...REPRESENTS, memberId: 'casey' },
+    { ...REPRESENTS, memberId: CASEY_ID },
     { stamp: at(2000), base: CREATED },
   );
   const changed = merged([later], first);
 
   expect(syncRecordValues(changed)).toEqual({
-    member: { ...REPRESENTS, memberId: 'casey' },
+    member: { ...REPRESENTS, memberId: CASEY_ID },
   });
   expect(unit(changed, 'member')?.stamp).toEqual(at(2000));
 });
@@ -153,14 +158,14 @@ test.each<[string, object, object, object]>([
   [
     'the larger member ID',
     REPRESENTS,
-    { ...REPRESENTS, memberId: 'casey' },
-    { ...REPRESENTS, memberId: 'casey' },
+    { ...REPRESENTS, memberId: CASEY_ID },
+    { ...REPRESENTS, memberId: CASEY_ID },
   ],
   [
     'the larger user ID when the member IDs are equal',
     REPRESENTS,
-    { ...REPRESENTS, userId: 'user-c' },
-    { ...REPRESENTS, userId: 'user-c' },
+    { ...REPRESENTS, userId: USER_C },
+    { ...REPRESENTS, userId: USER_C },
   ],
   [
     'the larger box key when the rest is equal',
@@ -170,9 +175,9 @@ test.each<[string, object, object, object]>([
   ],
   [
     'the member ID before the user ID',
-    { ...REPRESENTS, memberId: 'casey', userId: 'user-a' },
-    { ...REPRESENTS, memberId: 'blake', userId: 'user-z' },
-    { ...REPRESENTS, memberId: 'casey', userId: 'user-a' },
+    { ...REPRESENTS, memberId: CASEY_ID, userId: USER_A },
+    { ...REPRESENTS, memberId: BLAKE_ID, userId: USER_Z },
+    { ...REPRESENTS, memberId: CASEY_ID, userId: USER_A },
   ],
 ])(
   '[SYNC-250.2] keeps %s of two events with one stamp, in either order',
@@ -200,7 +205,7 @@ test.each<[string, unknown]>([
 test('[SYNC-250.2] represents nobody once a later event says so, and a member again once a still later one names one, in any order', () => {
   const left = entry(null, { stamp: at(2000), base: CREATED });
   const back = entry(
-    { ...REPRESENTS, memberId: 'casey' },
+    { ...REPRESENTS, memberId: CASEY_ID },
     { stamp: at(3000), base: at(2000) },
   );
 
@@ -218,7 +223,7 @@ test('[SYNC-250.2] represents nobody once a later event says so, and a member ag
     [back, left, first],
   ]) {
     expect(unit(merged(order), 'member')).toEqual({
-      value: { ...REPRESENTS, memberId: 'casey' },
+      value: { ...REPRESENTS, memberId: CASEY_ID },
       stamp: at(3000),
     });
   }
@@ -287,7 +292,7 @@ test.each<[string, unknown[]]>([
     'the roster entries of two devices',
     [
       rosterRecord(),
-      rosterRecord({ ...REPRESENTS, userId: 'user-c' }, 'phone-c'),
+      rosterRecord({ ...REPRESENTS, userId: USER_C }, 'phone-c'),
     ],
   ],
   ['a roster entry that represents nobody', [rosterRecord(null)]],
@@ -343,11 +348,11 @@ test.each<[string, unknown]>([
 
 test('[SYNC-250.2] merges a roster entry from a snapshot as its events would merge', () => {
   const mine = merged([entry()]) as SyncRecord;
-  const theirs = rosterRecord({ ...REPRESENTS, memberId: 'casey' });
+  const theirs = rosterRecord({ ...REPRESENTS, memberId: CASEY_ID });
 
   for (const [phone, incoming] of [
     [mine, theirs],
-    [merged([entry({ ...REPRESENTS, memberId: 'casey' })]), rosterRecord()],
+    [merged([entry({ ...REPRESENTS, memberId: CASEY_ID })]), rosterRecord()],
   ] as const) {
     const { record } = mergeSyncSnapshotRecord({
       held: held(phone),
@@ -356,7 +361,7 @@ test('[SYNC-250.2] merges a roster entry from a snapshot as its events would mer
 
     // The stamps are equal, so the larger member ID stays whichever side held it.
     expect(unit(record, 'member')).toEqual({
-      value: { ...REPRESENTS, memberId: 'casey' },
+      value: { ...REPRESENTS, memberId: CASEY_ID },
       stamp: CREATED,
     });
   }

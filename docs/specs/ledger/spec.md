@@ -9648,9 +9648,9 @@ WHEN 使用者在 Store 的選單選「Search Stores…」，the mobile app SHAL
 - **WHEN** 表單上的店家是 Starbucks，打開 Store 輸入「Din」後按 Cancel；或打開 Store 後往下滑
 - **THEN** 回到表單，店家仍是 Starbucks
 
-### Requirement: LEDGER-255.1 輸入文字時列出對到的最近用過的店家、地圖的搜尋結果和輸入的文字
+### Requirement: LEDGER-255.2 輸入文字時列出對到的最近用過的店家、地圖的搜尋結果和輸入的文字
 
-WHILE Store 的欄位的文字去掉頭尾空白後不是空的，the mobile app SHALL 在欄位下面由上而下列出這些按鈕：店名包含這段文字（不分大小寫）的最近用過的店家，在所有最近用過的店家裡照 LEDGER-253.3 的順序取前 3 個，不只看前 12 個；地圖的搜尋結果（LEDGER-256.2），照地圖給的順序，最多 6 個，每個一列，顯示它的名稱，有地址時下面是灰色的地址，名稱是「<名稱>」或「<名稱>, <地址>」；最後是名稱是「Use “<文字>”」的一列，文字是去掉頭尾空白之後的，但這段文字和上面列出的某個店名或地圖結果的名稱相同（不分大小寫）時沒有這一列。按地圖的一個結果，就把店名、地址和位置都是那個結果的店家選為表單上的店家，結果沒有地址時店家只有店名和位置；按「Use “<文字>”」和按 Done 一樣（LEDGER-254.1）；按對到的最近用過的店家照 LEDGER-254.1。選了之後都關閉 Store，回到表單。
+WHILE Store 的欄位的文字去掉頭尾空白後不是空的，the mobile app SHALL 在欄位下面由上而下列出這些按鈕：店名包含這段文字（不分大小寫）的最近用過的店家，在所有最近用過的店家裡照 LEDGER-253.3 的順序取前 3 個，不只看前 12 個；地圖的搜尋結果（LEDGER-256.2），照地圖給的順序，最多 6 個，每個一列，顯示它的名稱，有地址時下面是灰色的地址，名稱是「<名稱>」或「<名稱>, <地址>」；最後是名稱是「Use “<文字>”」的一列，文字是去掉頭尾空白之後的，但這段文字和上面列出的某個店名或地圖結果的名稱相同（不分大小寫）時沒有這一列。地圖的結果的名稱和地址，列出的和選的都是拿掉 sync 的 SYNC-468.1 不收的字元之後的文字，換行和 tab 也拿掉，其他字元和它們的順序不變，和使用者貼上的文字一樣（shell 的 SHELL-76.1）：拿掉之後地址是空的，就當那個結果沒有地址；拿掉之後名稱去掉頭尾空白是空的，就和地圖給的地點沒有名稱時一樣，名稱是拿去搜尋的文字。按地圖的一個結果，就把店名、地址和位置都是那個結果的店家選為表單上的店家，結果沒有地址時店家只有店名和位置；按「Use “<文字>”」和按 Done 一樣（LEDGER-254.1）；按對到的最近用過的店家照 LEDGER-254.1。選了之後都關閉 Store，回到表單。
 
 #### Scenario: 輸入文字
 
@@ -9676,6 +9676,16 @@ WHILE Store 的欄位的文字去掉頭尾空白後不是空的，the mobile app
 
 - **WHEN** 按地圖的結果 Elephant Mountain，沒有地址，位置是緯度 25.027222、經度 121.576944
 - **THEN** 那一列只顯示名稱；Store 列下面沒有地址；存檔後支出的店家有這個店名和位置，沒有地址
+
+#### Scenario: 地圖的結果帶著控制字元
+
+- **WHEN** 在 Store 輸入「star」，地圖找到的結果名稱是 `Star` 接 NUL 再接 `bucks`、地址是 `No. 7` 接換行再接 `Xinyi Road`；按那個結果，存下支出
+- **THEN** 那一列是「Starbucks」，下面是「No. 7Xinyi Road」；存下的支出的店名是「Starbucks」，地址是「No. 7Xinyi Road」
+
+#### Scenario: 拿掉之後是空的
+
+- **WHEN** 在 Store 輸入「star」，地圖找到的結果名稱是 `Starbucks` 接 tab、地址只有一個換行；或名稱只有一個 NUL 和一個 tab，地址是「Xinyi Road」；按那個結果，存下支出
+- **THEN** 前一種，存下的店名是「Starbucks」，沒有地址；後一種，那一列是「star」，沒有「Use “star”」，存下的店名是「star」，地址是「Xinyi Road」
 
 #### Scenario: 對到很多最近用過的店家
 
@@ -10195,7 +10205,7 @@ WHERE Android，WHEN 使用者按 Store 列，the mobile app SHALL 打開從底�
 
 ### Requirement: LEDGER-275.1 Android 上不搜尋地圖
 
-WHERE Android，the mobile app SHALL NOT 搜尋地圖：Store 的 sheet（LEDGER-254.1）裡沒有地圖的搜尋結果，欄位的文字去掉頭尾空白後不是空的時，只列出對到的最近用過的店家和「Use “<文字>”」，照 LEDGER-255.1 的規則和順序，選了也照 LEDGER-254.1 和 LEDGER-255.1；所以在 Android 上選的店家只有店名，沒有地址和位置，除非選的是最近用過、有地址或位置的店家。輸入的文字不離開這支手機：the mobile app SHALL NOT 為了它送出任何網路請求。
+WHERE Android，the mobile app SHALL NOT 搜尋地圖：Store 的 sheet（LEDGER-254.1）裡沒有地圖的搜尋結果，欄位的文字去掉頭尾空白後不是空的時，只列出對到的最近用過的店家和「Use “<文字>”」，照 LEDGER-255.2 的規則和順序，選了也照 LEDGER-254.1 和 LEDGER-255.2；所以在 Android 上選的店家只有店名，沒有地址和位置，除非選的是最近用過、有地址或位置的店家。輸入的文字不離開這支手機：the mobile app SHALL NOT 為了它送出任何網路請求。
 
 #### Scenario: 輸入文字
 

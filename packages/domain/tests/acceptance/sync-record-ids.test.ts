@@ -1,23 +1,25 @@
 import { checkSyncSnapshot, type SyncStamp } from '../../src';
 import {
+  at,
+  BLAKE_ID,
   BRISBANE,
+  change,
   CREATED,
+  deletion,
   DINNER,
   DINNER_MONEY,
+  dinnerCreated,
   FUEL_CATEGORY,
   ITEMS,
-  REPAID,
-  REPAYMENT,
-  at,
-  change,
-  deletion,
-  dinnerCreated,
   judge,
   refused,
   repaid,
+  REPAID,
+  REPAYMENT,
   split,
   unitsAt,
   unitsEvent,
+  USER_B,
 } from './sync-fixtures';
 
 // Which characters an ID may hold in an event or a snapshot (issue #343): one or more
@@ -51,7 +53,7 @@ const blakeSharesAs = (participant: string) =>
 /** A box public key, as SHARING-136.1's scenario has it. */
 const BOX_KEY =
   'bc908a559c76aef30842db38b5e1844f63847c087cf94b793fe477da10d44e75';
-const REPRESENTS = { memberId: 'blake', userId: 'user-b', boxKey: BOX_KEY };
+const REPRESENTS = { memberId: BLAKE_ID, userId: USER_B, boxKey: BOX_KEY };
 
 /** A roster entry's first event. */
 const rosterEntry = (id = 'phone-b', member: object = REPRESENTS) =>
@@ -153,11 +155,11 @@ describe('SYNC-451.1', () => {
     ],
     [
       'the member ID a roster entry represents',
-      rosterEntry('phone-b', { ...REPRESENTS, memberId: `blake${NUL}` }),
+      rosterEntry('phone-b', { ...REPRESENTS, memberId: `${BLAKE_ID}${NUL}` }),
     ],
     [
       'the user ID a roster entry represents',
-      rosterEntry('phone-b', { ...REPRESENTS, userId: `user-b${NUL}` }),
+      rosterEntry('phone-b', { ...REPRESENTS, userId: `${USER_B}${NUL}` }),
     ],
     [
       'the first expense of a "not a duplicate" record',

@@ -3892,7 +3892,7 @@ WHEN 列出申請，the mobile app SHALL 用這支手機替這個共同帳本存
 
 #### Scenario: 名字帶著控制字元
 
-- **WHEN** 申請解得開，明文的 `name` 是 `Da` 接 NUL（U+0000）再接 `na`；或 `Dana` 接換行；或前面是一個 tab 的 `Dana`；或 `Dana` 接歸位字元（U+000D）、DEL（U+007F）或 U+0085；或 `Dana` 接一個不成對的 surrogate（U+D800）
+- **WHEN** 申請解得開，明文的 `name` 是 `Da` 接 NUL（U+0000）再接 `na`；或 `Dana` 接換行；或前面是一個 tab 的 `Dana`；或 `Dana` 接歸位字元（U+000D）、DEL（U+007F）或 U+0085；或 `Dana` 接一個不成對的 surrogate（U+D800）；或前面是一個不成對的 U+DC00 的 `Dana`
 - **THEN** 每一種都不是收到的申請，手機各替它送一個拒絕的請求（SHARING-192.1）：同意的話，新成員的事件帶著這個名字，每支手機都不套用它（SYNC-468.1）
 
 #### Scenario: 名字是別的文字

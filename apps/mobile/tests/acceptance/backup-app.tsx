@@ -124,6 +124,39 @@ function gated(database: Database, isAppConnection: boolean): Database {
   };
 }
 
+/** `text` as iOS reads it from a TEXT column: up to its first NUL (`String(cString:)`). */
+const asIOSReads = (value: unknown) =>
+  typeof value === 'string' && value.includes('\u0000')
+    ? value.slice(0, value.indexOf('\u0000'))
+    : value;
+
+/**
+ * `database` with every text it reads cut at its first NUL, as expo-sqlite reads a TEXT
+ * column on iOS (SQLiteColumnValue.swift): `SELECT title` gives `Din` for `Din` + NUL +
+ * `ner`, while `hex(title)` and `instr(title, char(0))` see the whole text. Android reads
+ * it whole; a file an import opens is read the iOS way, the stricter of the two.
+ */
+function readAsOnIOS(database: Database): Database {
+  const cut = <T extends SqlExecutor>(executor: T): T => ({
+    ...executor,
+    all: async <R,>(sql: string, parameters?: readonly SqlValue[]) =>
+      (await executor.all<Record<string, unknown>>(sql, parameters)).map(
+        (row) =>
+          Object.fromEntries(
+            Object.entries(row).map(([column, value]) => [
+              column,
+              asIOSReads(value),
+            ]),
+          ) as R,
+      ),
+  });
+  return {
+    ...cut(database),
+    transaction: <R,>(work: (transaction: SqlExecutor) => Promise<R>) =>
+      database.transaction((transaction) => work(cut(transaction))),
+  };
+}
+
 function runningPhone(): Phone {
   if (running.phone === undefined) throw new Error('No phone is running');
   return running.phone;
@@ -220,7 +253,7 @@ export const phoneFiles = {
   async openDatabaseFile(file: string) {
     const database = openNodeDatabase(file);
     running.filesOpened.push(database);
-    return gated(database, false);
+    return readAsOnIOS(gated(database, false));
   },
   async shareFile(file: string) {
     if (system.shareSheet === 'cannot open')

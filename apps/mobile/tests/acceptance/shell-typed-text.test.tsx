@@ -160,6 +160,8 @@ const NEXT_LINE = '\u0085';
 const LINE_SEPARATOR = '\u2028';
 /** The first half of an emoji with no second half after it. */
 const UNPAIRED = '\ud83d';
+/** The second half of a pair with no first half before it. */
+const UNPAIRED_LOW = '\udc00';
 const NOODLES = '\u{1F35C}';
 /** Three people joined with U+200D into one emoji. */
 const FAMILY = '\u{1F468}\u200d\u{1F469}\u200d\u{1F467}';
@@ -273,6 +275,15 @@ test('[SHELL-76.1] takes only the unpaired surrogate out of a title of letters o
   );
 });
 
+test('[SHELL-76.1] takes an unpaired second half of a surrogate pair out of the start of a pasted title', async () => {
+  await startExpenses();
+  await openNewExpense();
+
+  await fireEvent.changeText(titleField(), `${UNPAIRED_LOW}Dinner`);
+
+  expect(shownIn(titleField())).toBe('Dinner');
+});
+
 test('[SHELL-76.1] takes NUL out of a title as each character is typed', async () => {
   await startExpenses();
   await openNewExpense();
@@ -352,7 +363,14 @@ test('[SHELL-76.1] chooses the store name without the tab and NUL that the Retur
   expect(storeRowValue()).toBe('Night market');
 });
 
-test.each<[string, MapPlace, object]>([
+test.each<
+  [
+    string,
+    MapPlace,
+    string[],
+    { storeName: string; storeAddress: string | null },
+  ]
+>([
   [
     'NUL from its name and the line feed from its address',
     {
@@ -361,6 +379,7 @@ test.each<[string, MapPlace, object]>([
       latitude: 25.033964,
       longitude: 121.564468,
     },
+    ['Starbucks, No. 7Xinyi Road', 'Use “star”'],
     { storeName: 'Starbucks', storeAddress: 'No. 7Xinyi Road' },
   ],
   [
@@ -371,22 +390,34 @@ test.each<[string, MapPlace, object]>([
       latitude: 25.033964,
       longitude: 121.564468,
     },
+    ['Starbucks', 'Use “star”'],
     { storeName: 'Starbucks', storeAddress: null },
   ],
+  [
+    'its name when that is only NUL and a tab, so that it is named the text searched for',
+    {
+      name: `${NUL}${TAB}`,
+      address: 'Xinyi Road',
+      latitude: 25.033964,
+      longitude: 121.564468,
+    },
+    ['star, Xinyi Road'],
+    { storeName: 'star', storeAddress: 'Xinyi Road' },
+  ],
 ])(
-  '[SHELL-76.1] chooses a place the map found without %s',
-  async (_case, place, stored) => {
+  '[LEDGER-255.2] [SHELL-76.1] lists and chooses a place the map found without %s',
+  async (_case, place, listed, stored) => {
     await startExpenses();
     await openNewExpense();
     await fillForm({ title: 'Coffee', amount: '5.00' });
     mapFinds('star', [place]);
     await openStoreSheet();
     await typeInSearch('star');
+    expect(storeChoices()).toEqual(listed);
 
-    // The place is the first row, whatever the row is named.
-    await pressStoreChoice(storeChoices()[0]);
+    await pressStoreChoice(listed[0]);
 
-    expect(storeRowValue()).toBe('Starbucks');
+    expect(storeRowValue()).toBe(stored.storeName);
     await press('Add');
     await expectFormClosed();
     expect(rowsOf(STORE_COLUMNS)).toEqual([

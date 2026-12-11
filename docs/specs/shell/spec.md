@@ -1331,7 +1331,7 @@ WHERE iOS，the mobile app SHALL 在 SHELL-74.1 的卡片和區塊的外框畫�
 
 ### Requirement: SHELL-76.1 輸入和貼上的文字去掉控制字元
 
-WHEN 使用者在會存成名稱、標題或備註的文字欄位輸入或貼上文字，the mobile app SHALL 立刻把 sync 的 SYNC-468.1 不收的字元——控制字元（U+0000 到 U+001F、U+007F 到 U+009F）和不成對的 surrogate——從欄位的文字裡拿掉，其他字元和它們的順序不變；支出表單的備註留著換行（U+000A）和 tab（U+0009），別的欄位連這兩個也拿掉。欄位顯示的、表單拿來判斷的和之後存下的，都是拿掉之後的文字：拿掉之後照每個欄位自己的規則看，例如標題只剩空白時不能按 Add（ledger 的 LEDGER-20.1）。這些欄位是：支出表單的標題「Expense title」、備註「Expense note」和 By item 每個品項的名稱（ledger 的 LEDGER-300.1），Store 的「Search stores」（LEDGER-254.1）；New Group 和 Rename Group 的「Group name」、Members 的名稱欄位、Rename Member 的「Member name」（groups）；分類表單的「Category name」（categories）；Settings 的「Your name」（SHELL-17.1）和加入表單的「Your name」（sharing）。WHEN 使用者在 Store 選地圖的一個搜尋結果（LEDGER-255.1），the mobile app SHALL 把結果的名稱和地址裡的這些字元，換行和 tab 也算，同樣拿掉之後才選為表單上的店家；拿掉之後地址是空的，店家就沒有地址。搜尋欄位、金額和百分比的欄位、Filters 存的篩選名稱和「Code from New Phone」的文字不照這一條：它們不會成為共同帳本的事件裡的文字。這樣這個 app 寫的事件裡沒有 SYNC-468.1 不收的文字，使用者也不會存下一段別支手機存不對的文字（ADR-0066）。
+WHEN 使用者在會存成名稱、標題或備註的文字欄位輸入或貼上文字，the mobile app SHALL 立刻把 sync 的 SYNC-468.1 不收的字元——控制字元（U+0000 到 U+001F、U+007F 到 U+009F）和不成對的 surrogate——從欄位的文字裡拿掉，其他字元和它們的順序不變；支出表單的備註留著換行（U+000A）和 tab（U+0009），別的欄位連這兩個也拿掉。欄位顯示的、表單拿來判斷的和之後存下的，都是拿掉之後的文字：拿掉之後照每個欄位自己的規則看，例如標題只剩空白時不能按 Add（ledger 的 LEDGER-20.1）。這些欄位是：支出表單的標題「Expense title」、備註「Expense note」和 By item 每個品項的名稱（ledger 的 LEDGER-300.1），Store 的「Search stores」（LEDGER-254.1）；New Group 和 Rename Group 的「Group name」、Members 的名稱欄位、Rename Member 的「Member name」（groups）；分類表單的「Category name」（categories）；Settings 的「Your name」（SHELL-17.1）和加入表單的「Your name」（sharing）。Store 列出和選的地圖的搜尋結果，名稱和地址裡的這些字元也同樣拿掉，換行和 tab 也算（ledger 的 LEDGER-255.2）。搜尋欄位、金額和百分比的欄位、Filters 存的篩選名稱和「Code from New Phone」的文字不照這一條：它們不會成為共同帳本的事件裡的文字。這樣這個 app 寫的事件裡沒有 SYNC-468.1 不收的文字，使用者也不會存下一段別支手機存不對的文字（ADR-0066）。
 
 #### Scenario: 支出的標題
 
@@ -1351,7 +1351,7 @@ WHEN 使用者在會存成名稱、標題或備註的文字欄位輸入或貼上
 #### Scenario: 不成對的 surrogate 和其他字元
 
 - **WHEN** 在「Expense title」貼上「晚餐 🍜」接一個不成對的 U+D83D，再接「👨‍👩‍👧」、行分隔字元（U+2028）和 `x`
-- **THEN** 欄位是「晚餐 🍜👨‍👩‍👧」接 U+2028 再接 `x`：只少了那個不成對的 surrogate
+- **THEN** 欄位是「晚餐 🍜👨‍👩‍👧」接 U+2028 再接 `x`：只少了那個不成對的 surrogate；貼上一個不成對的 U+DC00 接 `Dinner` 時，欄位是「Dinner」
 
 #### Scenario: 品項的名稱
 
@@ -1367,11 +1367,6 @@ WHEN 使用者在會存成名稱、標題或備註的文字欄位輸入或貼上
 
 - **WHEN** iOS 上在 Store 的「Search stores」按 Return，Return 帶來的文字是 `Night` 接 tab 再接 ` market` 接 NUL；或在 Members 的名稱欄位按 Return，Return 帶來的文字是 `Ca` 接換行再接 `sey`
 - **THEN** 表單上的店家是「Night market」；存下的成員叫「Casey」：欄位交來的文字不管從哪裡來，都先拿掉這些字元
-
-#### Scenario: 地圖的搜尋結果
-
-- **WHEN** iOS 上在 Store 輸入「star」，地圖找到的結果名稱是 `Star` 接 NUL 再接 `bucks`、地址是 `No. 7` 接換行再接 `Xinyi Road`；按那個結果，存下支出
-- **THEN** 存下的支出的店名是「Starbucks」，地址是「No. 7Xinyi Road」；結果的名稱是 `Starbucks` 接 tab、地址只有一個換行時，存下的店名是「Starbucks」，沒有地址
 
 #### Scenario: 群組和成員的名稱
 

@@ -32,6 +32,11 @@ export const TOKYO = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
 export const BLAKE_ID = '3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f';
 export const TAYLOR_ID = '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed';
 export const CASEY_ID = '6ec0bd7f-11c0-43da-975e-2a8ad9ebae0b';
+/** User IDs a roster entry may represent (SYNC-467.1), in the order of their letters. */
+export const USER_A = 'a5e70000-0000-4000-8000-00000000000a';
+export const USER_B = 'a5e70000-0000-4000-8000-00000000000b';
+export const USER_C = 'a5e70000-0000-4000-8000-00000000000c';
+export const USER_Z = 'a5e70000-0000-4000-8000-0000000000ff';
 
 /** The stamp of Dinner's first event. */
 export const CREATED = at(1000, 0, 'phone-a');

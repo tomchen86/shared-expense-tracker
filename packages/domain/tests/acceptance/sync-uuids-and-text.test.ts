@@ -2,6 +2,7 @@ import { checkSyncSnapshot, type SyncStamp } from '../../src';
 import {
   BLAKE_ID,
   BRISBANE,
+  CASEY_ID,
   CREATED,
   DINNER,
   DINNER_MONEY,
@@ -19,12 +20,13 @@ import {
   storeChange,
   unitsAt,
   unitsEvent,
+  USER_B,
 } from './sync-fixtures';
 
 // Two rules of the event format that every phone judges alike (issues #390 and #372,
-// ADR-0066). A group's and a member's record ID is a lowercase version-4 UUID, so no phone
-// stores a group or a member under another ID, and its own export imports again
-// (BACKUP-50.1). A text a person typed holds no control character and no unpaired
+// ADR-0066). A group's and a member's record ID is a lowercase version-4 UUID, and so are
+// the member ID and the user ID a roster entry represents, so no phone stores a group, a
+// member or a user ID in another form, and its own export imports again (BACKUP-50.1). A text a person typed holds no control character and no unpaired
 // surrogate, except a line feed and a tab in a note: on iOS, text is stored up to its
 // first NUL, so `Din` + NUL + `ner` was stored as `Din` there and whole on Android.
 
@@ -67,6 +69,10 @@ test.each<[string, string]>([
   ['a UUID in capitals', '3F2C1D4E-5A6B-4C7D-8E9F-0A1B2C3D4E5F'],
   ['a version-1 UUID', '3f2c1d4e-5a6b-1c7d-8e9f-0a1b2c3d4e5f'],
   ['a UUID of another variant', '3f2c1d4e-5a6b-4c7d-ce9f-0a1b2c3d4e5f'],
+  [
+    'a UUID whose fourth part starts with 7',
+    '3f2c1d4e-5a6b-4c7d-7e9f-0a1b2c3d4e5f',
+  ],
   ['a UUID without hyphens', '3f2c1d4e5a6b4c7d8e9f0a1b2c3d4e5f'],
   ['a UUID and then a line feed', `${BLAKE_ID}\n`],
   ['an x and then a UUID', `x${BLAKE_ID}`],
@@ -152,16 +158,64 @@ test.each<[string, unknown]>([
     'a repayment paid by blake to casey',
     unitsEvent('repayment', 'payback', REPAID, REPAYMENT),
   ],
-  [
-    'a roster entry that represents the member ID blake and the user ID user-b',
-    unitsEvent('device', 'phone-b', CREATED, {
-      member: { memberId: 'blake', userId: 'user-b', boxKey: BOX_KEY },
-    }),
-  ],
 ])(
-  '[SYNC-467.1] [SYNC-451.1] still accepts %s: only a group and a member record need a UUID',
+  '[SYNC-467.1] [SYNC-451.1] still accepts %s: only a group and a member record, and what a roster entry represents, need a UUID',
   (_case, content) => {
     expect(judge(content)).toEqual(VALID(content));
+  },
+);
+
+// SYNC-467.1: the member ID and the user ID a roster entry represents
+
+/** What a roster entry represents: Blake, used by the user USER_B, unless `changes` says otherwise. */
+const represents = (changes: object = {}) => ({
+  memberId: BLAKE_ID,
+  userId: USER_B,
+  boxKey: BOX_KEY,
+  ...changes,
+});
+
+/** The roster entry phone-b's first event, and a later change to it, representing `member`. */
+const rosterEvents = (member: unknown) => [
+  unitsEvent('device', 'phone-b', CREATED, { member }),
+  unitsEvent('device', 'phone-b', at(2000), { member }, CREATED),
+];
+
+test.each<[string, object]>([
+  ['the member ID blake', { memberId: 'blake' }],
+  ['the user ID user-b', { userId: 'user-b' }],
+  ['a member ID in capitals', { memberId: BLAKE_ID.toUpperCase() }],
+  ['a version-1 user ID', { userId: 'a5e70000-0000-1000-8000-00000000000b' }],
+  [
+    'a user ID whose fourth part starts with 7',
+    { userId: 'a5e70000-0000-4000-7000-00000000000b' },
+  ],
+  ['the first and the last visible character as its user ID', { userId: '!~' }],
+])(
+  "[SYNC-467.1] refuses for its structure a roster entry's first event, and a change to it, that represents %s",
+  (_case, changes) => {
+    for (const content of rosterEvents(represents(changes))) {
+      expect(judge(content)).toEqual(refused('structure'));
+    }
+  },
+);
+
+test.each<[string, unknown]>([
+  [
+    "Blake's member ID and a user ID, both lowercase version-4 UUIDs",
+    represents(),
+  ],
+  [
+    "Casey's member ID, which this test's phone need not have",
+    represents({ memberId: CASEY_ID }),
+  ],
+  ['nobody', null],
+])(
+  "[SYNC-467.1] [SYNC-250.2] accepts a roster entry's first event, and a change to it, that represents %s",
+  (_case, member) => {
+    for (const content of rosterEvents(member)) {
+      expect(judge(content)).toEqual(VALID(content));
+    }
   },
 );
 
@@ -387,6 +441,8 @@ function snapshot(
     fuelName?: string;
     dinner?: object;
     taxiTitle?: string;
+    /** What a roster entry phone-b represents, when the snapshot has one. */
+    roster?: object;
   } = {},
 ): Record<string, unknown> {
   const {
@@ -397,6 +453,7 @@ function snapshot(
     fuelName = 'Fuel',
     dinner = DINNER,
     taxiTitle = 'Taxi',
+    roster,
   } = given;
   return {
     version: 1,
@@ -417,6 +474,7 @@ function snapshot(
         created: at(2000),
         seeded: false,
       },
+      ...(roster ? [whole('device', 'phone-b', { member: roster })] : []),
     ],
   };
 }
@@ -435,6 +493,14 @@ test.each<[string, Record<string, unknown>]>([
     'a group ID and a group record that are a UUID in capitals',
     snapshot({ groupId: BRISBANE.toUpperCase() }),
   ],
+  [
+    'a roster entry that represents the member ID blake',
+    snapshot({ roster: represents({ memberId: 'blake' }) }),
+  ],
+  [
+    'a roster entry that represents the user ID user-b',
+    snapshot({ roster: represents({ userId: 'user-b' }) }),
+  ],
 ])(
   '[SYNC-467.1] [SYNC-98.7] cannot import a snapshot with %s',
   (_case, content) => {
@@ -442,8 +508,9 @@ test.each<[string, Record<string, unknown>]>([
   },
 );
 
-test('[SYNC-467.1] [SYNC-98.7] can import a snapshot whose group and member records are under UUIDs, also when a share names ~blake!', () => {
+test('[SYNC-467.1] [SYNC-98.7] can import a snapshot whose group and member records are under UUIDs, and whose roster entry represents UUIDs, also when a share names ~blake!', () => {
   const content = snapshot({
+    roster: represents(),
     dinner: {
       ...DINNER,
       money: {

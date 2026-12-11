@@ -385,6 +385,19 @@ const YOUR_NAME: TextEdit = {
     `SELECT count(*) = 1 AND hex(max(name)) = '${hex}' AS edited FROM local_identity`,
 };
 
+/**
+ * Adds a join request this phone sent, which the phone that got it asks to choose again
+ * for (SHARING-225.1), under the name `text`: the join form opens with that name.
+ */
+const JOIN_REQUEST_NAME: TextEdit = {
+  sql: (text) =>
+    `INSERT INTO join_requests (code, secret, groupName, name, sent, outcome)
+      VALUES ('3q2-7wEjRWeJq83vEjRWeA', 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8',
+        'Brisbane', ${sqlText(text)}, 1, 'choose-again')`,
+  holds: (hex) =>
+    `SELECT count(*) = 1 AND hex(max(name)) = '${hex}' AS edited FROM join_requests`,
+};
+
 /** `file` with `text` stored by `edit`, once the file is seen to hold exactly that text there. */
 function withText(file: string, edit: TextEdit, text: string) {
   const copy = edited(file, edit.sql(text));
@@ -469,6 +482,16 @@ describe('BACKUP-54.1', () => {
       `Bla${NUL}ke`,
     ],
     ['your name ends with U+0085', YOUR_NAME, `Taylor${NEXT_LINE}`],
+    [
+      'the name of a join request this phone sent ends with NUL',
+      JOIN_REQUEST_NAME,
+      `Taylor${NUL}`,
+    ],
+    [
+      'the name of a join request this phone sent ends with a line feed',
+      JOIN_REQUEST_NAME,
+      `Taylor${LINE_FEED}`,
+    ],
   ])(
     '[BACKUP-54.1] writes nothing and says the file cannot be used when %s',
     async (_what, edit, text) => {
@@ -575,6 +598,11 @@ describe('BACKUP-54.1', () => {
       'the category name saved with an expense is Food',
       CATEGORY_NAME_OF_COFFEE_RUN,
       'Food',
+    ],
+    [
+      'a join request this phone sent is named Taylor',
+      JOIN_REQUEST_NAME,
+      'Taylor',
     ],
   ])('[BACKUP-54.1] asks to replace when %s', async (_what, edit, text) => {
     await expectReplace(withText(await taylorsFile(), edit, text));
@@ -749,11 +777,97 @@ function ownMoneyIn(file: string) {
   });
 }
 
+/** SQL that gives Lunch's record `name` as the name of the category saved with it. */
+const categoryNameOfLunch = (name: string) =>
+  `UPDATE sync_records SET record = json_set(record,
+      '$.units.category.value.name', json('${jsonLiteral(name)}'))
+    WHERE type = 'expense' AND ${IS_LUNCH}`;
+
+/** SQL that gives Lunch's record a store named `name`, with no address and no position, at its title's stamp. */
+const storeOfLunch = (name: string) =>
+  `UPDATE sync_records SET record = json_set(record, '$.units.store', json_object(
+      'value', json_object('name', json('${jsonLiteral(name)}'), 'address', NULL,
+        'latitude', NULL, 'longitude', NULL),
+      'stamp', json_extract(record, '$.units.title.stamp')))
+    WHERE type = 'expense' AND ${IS_LUNCH}`;
+
+/** The category name and the store name that Lunch's record holds. */
+function textsInsideLunch(file: string) {
+  const [lunch] = recordsIn(file, `type = 'expense' AND ${IS_LUNCH}`);
+  const category = valueOf(lunch, 'category') as { name: string };
+  const store = valueOf(lunch, 'store') as {
+    name: string;
+    address: string | null;
+    latitude: number | null;
+  } | null;
+  return [
+    category.name,
+    ...(store
+      ? [store.name, String(store.address), String(store.latitude)]
+      : []),
+  ];
+}
+
+/** A user ID the app could have written, for a roster entry a test adds. */
+const USER_ID = 'a5e70000-0000-4000-8000-00000000000b';
+const BOX_KEY =
+  'bc908a559c76aef30842db38b5e1844f63847c087cf94b793fe477da10d44e75';
+
+/**
+ * SQL that adds to the shared ledger the roster entry of a phone `phone-b`: it represents
+ * the member `memberId`, an SQL expression, for the user `userId`, at Lunch's stamp.
+ */
+const rosterEntry = (memberId: string, userId: string) =>
+  `INSERT INTO sync_records (groupId, type, id, created, record, seeded)
+    SELECT groupId, 'device', 'phone-b', created, json_object(
+      'type', 'device', 'id', 'phone-b', 'units', json_object('member', json_object(
+        'value', json_object('memberId', ${memberId}, 'userId', '${userId}', 'boxKey', '${BOX_KEY}'),
+        'stamp', json(created)))), 0
+    FROM sync_records WHERE type = 'expense' AND ${IS_LUNCH}`;
+
+/** SQL that keeps a received result beside phone-b's roster entry, in which it represents the user `userId`. */
+const receivedBesideRosterEntry = (userId: string) =>
+  `INSERT INTO sync_received (groupId, type, id, state)
+    SELECT groupId, type, id, json_object(
+      'record', json_set(json(record), '$.units.member.value.userId', '${userId}'),
+      'created', json(created),
+      'seeded', json('false'))
+    FROM sync_records WHERE type = 'device' AND id = 'phone-b'`;
+
+/** Whom phone-b's roster entry represents, in its record and in the received result beside it. */
+function rosterIn(file: string) {
+  const [entry] = recordsIn(file, "type = 'device' AND id = 'phone-b'");
+  const [received] = rowsIn(
+    file,
+    "SELECT state FROM sync_received WHERE type = 'device' AND id = 'phone-b'",
+  ) as { state: string }[];
+  const caseyId = (rowsIn(file, `SELECT ${CASEY} AS id`) as { id: string }[])[0]
+    .id;
+  const whom = (member: unknown) => {
+    const { memberId, userId } = member as {
+      memberId: string;
+      userId: string;
+    };
+    return { memberId: memberId === caseyId ? 'Casey' : memberId, userId };
+  };
+  return {
+    recorded: whom(valueOf(entry, 'member')),
+    received:
+      received === undefined
+        ? undefined
+        : whom(
+            (JSON.parse(received.state) as { record: Stored['record'] }).record
+              .units.member?.value,
+          ),
+  };
+}
+
 describe('BACKUP-55.1', () => {
   test.each<[string, string]>([
     ['dana', 'dana'],
     ['the first and the last visible character', '!~'],
     ['a UUID in capitals', DANA.toUpperCase()],
+    ['a version-1 UUID', 'd4a1b2c3-0e5f-1a6b-9c7d-8e9f0a1b2c3d'],
   ])(
     "[BACKUP-55.1] writes nothing and says the file cannot be used when a shared ledger has a member record like Casey's whose ID, in its column and in its JSON, is %s",
     async (_what, id) => {
@@ -887,6 +1001,13 @@ describe('BACKUP-55.1', () => {
       'name',
       `Fu${TAB}el`,
     ],
+    [
+      "Lunch's record holds a title that ends with an unpaired U+D800",
+      'expense',
+      IS_LUNCH,
+      'title',
+      'Lunch\ud800',
+    ],
   ])(
     '[BACKUP-55.1] writes nothing and says the file cannot be used when, in a shared ledger, %s',
     async (_what, type, which, unit, text) => {
@@ -918,6 +1039,27 @@ describe('BACKUP-55.1', () => {
             (SELECT group_concat(hex(name)) FROM categories) AS categories`,
         ),
       );
+
+      await expectCannotUse(copy);
+    },
+  );
+
+  test.each<[string, string, string]>([
+    [
+      'the category name saved with it is Food with NUL',
+      categoryNameOfLunch(`Food${NUL}`),
+      `Food${NUL}`,
+    ],
+    [
+      'its store has only a name, Star and bucks with a tab between them',
+      storeOfLunch(`Star${TAB}bucks`),
+      `Star${TAB}bucks`,
+    ],
+  ])(
+    "[BACKUP-55.1] writes nothing and says the file cannot be used when, in a shared ledger, Lunch's record holds a text inside a unit's value: %s",
+    async (_what, sql, text) => {
+      const copy = edited(await ledgerFile(), sql);
+      expect(textsInsideLunch(copy)).toContain(text);
 
       await expectCannotUse(copy);
     },
@@ -991,6 +1133,75 @@ describe('BACKUP-55.1', () => {
 
     await expectCannotUse(copy);
   });
+
+  test.each<[string, string, string, object]>([
+    [
+      "Casey's member ID and the user ID user-b",
+      CASEY,
+      'user-b',
+      { memberId: 'Casey', userId: 'user-b' },
+    ],
+    [
+      'the member ID casey and a user ID that is a UUID',
+      "'casey'",
+      USER_ID,
+      { memberId: 'casey', userId: USER_ID },
+    ],
+  ])(
+    '[BACKUP-55.1] writes nothing and says the file cannot be used when a shared ledger has a roster entry that represents %s',
+    async (_what, memberId, userId, whom) => {
+      const copy = edited(await ledgerFile(), rosterEntry(memberId, userId));
+      expect(rosterIn(copy)).toEqual({ recorded: whom, received: undefined });
+
+      await expectCannotUse(copy);
+    },
+  );
+
+  test("[BACKUP-55.1] writes nothing and says the file cannot be used when the received result beside a shared ledger's roster entry represents the user ID user-b and the entry does not", async () => {
+    const copy = edited(
+      await ledgerFile(),
+      `${rosterEntry(CASEY, USER_ID)};
+      ${receivedBesideRosterEntry('user-b')}`,
+    );
+    expect(rosterIn(copy)).toEqual({
+      recorded: { memberId: 'Casey', userId: USER_ID },
+      received: { memberId: 'Casey', userId: 'user-b' },
+    });
+
+    await expectCannotUse(copy);
+  });
+
+  test("[BACKUP-55.1] asks to replace for a file whose shared ledger has a roster entry that represents Casey's member ID and a user ID that is a UUID, with a received result beside it", async () => {
+    // What the refusals above start from.
+    const copy = edited(
+      await ledgerFile(),
+      `${rosterEntry(CASEY, USER_ID)};
+      ${receivedBesideRosterEntry(USER_ID)}`,
+    );
+    expect(rosterIn(copy)).toEqual({
+      recorded: { memberId: 'Casey', userId: USER_ID },
+      received: { memberId: 'Casey', userId: USER_ID },
+    });
+
+    await expectReplace(copy);
+  });
+
+  test.each<[string, string, string[]]>([
+    ['the category name Food', categoryNameOfLunch('Food'), ['Food']],
+    [
+      'a store named Starbucks',
+      storeOfLunch('Starbucks'),
+      ['Food & Dining', 'Starbucks', 'null', 'null'],
+    ],
+  ])(
+    "[BACKUP-55.1] asks to replace for a file whose shared ledger's record of Lunch holds %s",
+    async (_what, sql, texts) => {
+      const copy = edited(await ledgerFile(), sql);
+      expect(textsInsideLunch(copy)).toEqual(texts);
+
+      await expectReplace(copy);
+    },
+  );
 
   test("[BACKUP-55.1] asks to replace for a file whose shared ledger has a member record like Casey's whose ID, in its column and in its JSON, is a UUID", async () => {
     const copy = edited(

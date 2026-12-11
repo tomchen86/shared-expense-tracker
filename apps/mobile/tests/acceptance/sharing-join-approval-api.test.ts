@@ -359,7 +359,8 @@ describe('SHARING-191.3', () => {
     ['a carriage return at its end', 'Dana\r'],
     ['DEL at its end', 'Dana\u007f'],
     ['U+0085 at its end', 'Dana\u0085'],
-    ['an unpaired surrogate at its end', 'Dana\ud800'],
+    ['an unpaired high surrogate at its end', 'Dana\ud800'],
+    ['an unpaired low surrogate at its start', '\udc00Dana'],
   ])(
     '[SHARING-191.3] [SHARING-192.1] does not list a request whose name has %s, and rejects it',
     async (_case, name) => {
