@@ -9,6 +9,8 @@ import {
 import {
   at,
   bothOrders,
+  BLAKE_ID,
+  BRISBANE,
   CREATED,
   judge,
   merged,
@@ -258,11 +260,11 @@ const rosterRecord = (member: unknown = REPRESENTS, id = 'phone-b') =>
 const snapshot = (records: unknown[]) => ({
   version: 1,
   eventVersion: 1,
-  groupId: 'brisbane',
+  groupId: BRISBANE,
   sequence: 0,
   uncategorized: 'cat-none',
   records: [
-    whole('group', 'brisbane', { name: 'Brisbane' }),
+    whole('group', BRISBANE, { name: 'Brisbane' }),
     whole('category', 'cat-none', {
       name: 'Uncategorized',
       color: '#757575',
@@ -276,8 +278,8 @@ test.each<[string, unknown[]]>([
   [
     'a roster entry and the member it represents',
     [
-      whole('member', 'blake', { name: 'Blake', removed: false }),
-      rosterRecord(),
+      whole('member', BLAKE_ID, { name: 'Blake', removed: false }),
+      rosterRecord({ ...REPRESENTS, memberId: BLAKE_ID }),
     ],
   ],
   ['a roster entry for a member it does not hold', [rosterRecord()]],
@@ -289,7 +291,7 @@ test.each<[string, unknown[]]>([
     ],
   ],
   ['a roster entry that represents nobody', [rosterRecord(null)]],
-])('[SYNC-98.6] a snapshot with %s can be imported', (_case, records) => {
+])('[SYNC-98.7] a snapshot with %s can be imported', (_case, records) => {
   const content = snapshot(records);
 
   expect(checkSyncSnapshot(content)).toEqual({
@@ -330,7 +332,7 @@ test.each<[string, unknown]>([
   ],
   ['the same device twice', [rosterRecord(), rosterRecord()]],
 ])(
-  '[SYNC-98.6] refuses a snapshot whose roster entry has %s',
+  '[SYNC-98.7] refuses a snapshot whose roster entry has %s',
   (_case, wrong) => {
     // Otherwise every snapshot with a roster entry is refused.
     expect(checkSyncSnapshot(snapshot([rosterRecord()])).status).toBe('valid');

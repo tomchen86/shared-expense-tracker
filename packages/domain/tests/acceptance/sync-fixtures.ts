@@ -22,6 +22,17 @@ export const at = (ms: number, counter = 0, device = 'phone-a'): SyncStamp => ({
   device,
 });
 
+/**
+ * The IDs of the group's record and of its members' records: lowercase version-4 UUIDs
+ * (SYNC-467.1). A payment, a share and a roster entry name people by any ID (SYNC-451.1),
+ * so the fixtures keep `blake`, `casey` and `taylor` there.
+ */
+export const BRISBANE = '9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8';
+export const TOKYO = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
+export const BLAKE_ID = '3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f';
+export const TAYLOR_ID = '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed';
+export const CASEY_ID = '6ec0bd7f-11c0-43da-975e-2a8ad9ebae0b';
+
 /** The stamp of Dinner's first event. */
 export const CREATED = at(1000, 0, 'phone-a');
 

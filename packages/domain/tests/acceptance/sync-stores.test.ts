@@ -8,6 +8,8 @@ import {
   type SyncStamp,
 } from '../../src';
 import {
+  BLAKE_ID,
+  BRISBANE,
   CREATED,
   DINNER,
   DINNER_MONEY,
@@ -312,7 +314,7 @@ test.each<[string, unknown, unknown]>([
   },
 );
 
-// SYNC-98.6: a snapshot that holds stores
+// SYNC-98.7: a snapshot that holds stores
 
 const always = (type: string, id: string, values: object) => ({
   type,
@@ -326,11 +328,11 @@ const always = (type: string, id: string, values: object) => ({
 const snapshotWith = (...records: unknown[]) => ({
   version: 1,
   eventVersion: 1,
-  groupId: 'brisbane',
+  groupId: BRISBANE,
   sequence: 0,
   uncategorized: 'cat-none',
   records: [
-    always('group', 'brisbane', { name: 'Brisbane' }),
+    always('group', BRISBANE, { name: 'Brisbane' }),
     always('category', 'cat-none', {
       name: 'Uncategorized',
       color: '#757575',
@@ -340,7 +342,7 @@ const snapshotWith = (...records: unknown[]) => ({
   ],
 });
 
-test('[SYNC-98.6] a snapshot may hold an expense with a store, with no store, or with its store unit alone', () => {
+test('[SYNC-98.7] a snapshot may hold an expense with a store, with no store, or with its store unit alone', () => {
   const contents = [
     snapshotWith(always('expense', 'dinner', { ...DINNER, store: STARBUCKS })),
     snapshotWith(always('expense', 'dinner', { ...DINNER, store: null })),
@@ -376,9 +378,9 @@ test.each<[string, unknown]>([
   ],
   [
     'a store on a member',
-    always('member', 'blake', { name: 'Blake', removed: false, store: STALL }),
+    always('member', BLAKE_ID, { name: 'Blake', removed: false, store: STALL }),
   ],
-])('[SYNC-98.6] refuses a snapshot with %s', (_name, record) => {
+])('[SYNC-98.7] refuses a snapshot with %s', (_name, record) => {
   expect(
     checkSyncSnapshot(
       snapshotWith(always('expense', 'dinner', { ...DINNER, store: STALL })),

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-App 外殼：開啟本機資料、開啟期間的載入畫面、打不開時的錯誤畫面、這支手機的本機身分，載入後的分頁列、各分頁自己的堆疊和返回按鈕，Settings 根畫面上的名字、外觀選項、入口列和 DATA 區塊，app 的深淺色、iOS 卡片和區塊的樣子和半透明表面，以及各畫面共用的 + 按鈕和標題列動作。本機資料是手機上的 SQLite 資料庫；開啟時依序跑 migration，還沒有本機身分時再建立一個（ADR-0006）。開發版是指 `__DEV__` 為真的 build。分頁的根畫面是分頁堆疊最底下的畫面，也就是選中分頁時最先看到的畫面。名字是本機身分裡存著的名字。DATA 區塊是 Settings 根畫面上放「Export Data」和「Import Data」的區塊，點這兩列時做的事見 backup。外觀選項是存在本機資料裡的 System、Light 或 Dark；app 的外觀是 app 現在用淺色還是深色：外觀選項是 Light 或 Dark 時就是它，是 System 時跟著手機。跟著外觀的顏色是指淺色和深色時不同的顏色，或是由系統依外觀決定的顏色。「降低透明度」是 iOS 輔助使用裡的同名設定。毛玻璃是看得到後面模糊內容的半透明表面；玻璃是 iOS 26 起的 Liquid Glass。app 自己加的毛玻璃或玻璃，不包括分頁列、標題列、分段控制這些系統元件本身畫的。+ 按鈕是畫面浮在底部的圓形按鈕；標題列動作是畫面放在自己標題列上的取消、確認、編輯，以及收進選單的其他動作；一個選單最多放兩個動作，畫面可以把選單裡的動作標成破壞性的。它們的名稱、要執行的動作和是否停用，都由畫面決定。選項選單是畫面放在標題列上、讓使用者從二到三個選項裡選一個的選單，它的名稱、標題、圖示、選項、每個選項要執行的動作和現在的選項，都由畫面決定。分頁裡的畫面是分頁堆疊上、看得到分頁列的畫面；分頁外的畫面是不在分頁堆疊上、看不到分頁列的畫面。下方安全區是畫面底部被系統擋住的高度，在 iOS 的分頁裡也包括分頁列。
+App 外殼：開啟本機資料、開啟期間的載入畫面、打不開時的錯誤畫面、這支手機的本機身分，載入後的分頁列、各分頁自己的堆疊和返回按鈕，Settings 根畫面上的名字、外觀選項、入口列和 DATA 區塊，app 的深淺色、iOS 卡片和區塊的樣子和半透明表面，各畫面共用的 + 按鈕和標題列動作，以及文字欄位在輸入時去掉的字元（SHELL-76.1）。本機資料是手機上的 SQLite 資料庫；開啟時依序跑 migration，還沒有本機身分時再建立一個（ADR-0006）。開發版是指 `__DEV__` 為真的 build。分頁的根畫面是分頁堆疊最底下的畫面，也就是選中分頁時最先看到的畫面。名字是本機身分裡存著的名字。DATA 區塊是 Settings 根畫面上放「Export Data」和「Import Data」的區塊，點這兩列時做的事見 backup。外觀選項是存在本機資料裡的 System、Light 或 Dark；app 的外觀是 app 現在用淺色還是深色：外觀選項是 Light 或 Dark 時就是它，是 System 時跟著手機。跟著外觀的顏色是指淺色和深色時不同的顏色，或是由系統依外觀決定的顏色。「降低透明度」是 iOS 輔助使用裡的同名設定。毛玻璃是看得到後面模糊內容的半透明表面；玻璃是 iOS 26 起的 Liquid Glass。app 自己加的毛玻璃或玻璃，不包括分頁列、標題列、分段控制這些系統元件本身畫的。+ 按鈕是畫面浮在底部的圓形按鈕；標題列動作是畫面放在自己標題列上的取消、確認、編輯，以及收進選單的其他動作；一個選單最多放兩個動作，畫面可以把選單裡的動作標成破壞性的。它們的名稱、要執行的動作和是否停用，都由畫面決定。選項選單是畫面放在標題列上、讓使用者從二到三個選項裡選一個的選單，它的名稱、標題、圖示、選項、每個選項要執行的動作和現在的選項，都由畫面決定。分頁裡的畫面是分頁堆疊上、看得到分頁列的畫面；分頁外的畫面是不在分頁堆疊上、看不到分頁列的畫面。下方安全區是畫面底部被系統擋住的高度，在 iOS 的分頁裡也包括分頁列。
 
 本機資料開好之後，App 外殼也規定畫面讀不出本機資料時的錯誤，以及畫面重新讀取時按下的動作。畫面讀本機資料，是畫面讀它要顯示或要用來決定動作的本機資料，例如 Groups 根畫面讀群組：讀出來就是讀完，讀的時候出錯就是讀不出本機資料；寫入本機資料時出錯不算讀不出，照各畫面自己的提示處理，例如 SHELL-22.1。畫面回到前景，是它又成為看得到的畫面，例如切回它所在的分頁、從推在它上面的畫面返回，或蓋在它上面的表單關閉；回到前景時再讀一次本機資料的畫面，從回到前景到再讀完之前是還沒重新讀完。從底部升起的表單是從畫面底部升起、蓋在其他畫面上的畫面，例如 Members、Balances 和支出表單。
 
@@ -1328,3 +1328,77 @@ WHERE iOS，the mobile app SHALL 在 SHELL-74.1 的卡片和區塊的外框畫�
 
 - **WHEN** 把 Coffee run 的卡片往左滑一小段，再不放手一路往左滑過 60%；在 Groups 根畫面對 Brisbane 的卡片做一樣的事
 - **THEN** 紅色圓形和拉長的膠囊只出現在卡片右邊空出來的地方，卡片的圓角外面和卡片後面都看不到紅色；卡片的邊跟著卡片移動
+
+### Requirement: SHELL-76.1 輸入和貼上的文字去掉控制字元
+
+WHEN 使用者在會存成名稱、標題或備註的文字欄位輸入或貼上文字，the mobile app SHALL 立刻把 sync 的 SYNC-468.1 不收的字元——控制字元（U+0000 到 U+001F、U+007F 到 U+009F）和不成對的 surrogate——從欄位的文字裡拿掉，其他字元和它們的順序不變；支出表單的備註留著換行（U+000A）和 tab（U+0009），別的欄位連這兩個也拿掉。欄位顯示的、表單拿來判斷的和之後存下的，都是拿掉之後的文字：拿掉之後照每個欄位自己的規則看，例如標題只剩空白時不能按 Add（ledger 的 LEDGER-20.1）。這些欄位是：支出表單的標題「Expense title」、備註「Expense note」和 By item 每個品項的名稱（ledger 的 LEDGER-300.1），Store 的「Search stores」（LEDGER-254.1）；New Group 和 Rename Group 的「Group name」、Members 的名稱欄位、Rename Member 的「Member name」（groups）；分類表單的「Category name」（categories）；Settings 的「Your name」（SHELL-17.1）和加入表單的「Your name」（sharing）。WHEN 使用者在 Store 選地圖的一個搜尋結果（LEDGER-255.1），the mobile app SHALL 把結果的名稱和地址裡的這些字元，換行和 tab 也算，同樣拿掉之後才選為表單上的店家；拿掉之後地址是空的，店家就沒有地址。搜尋欄位、金額和百分比的欄位、Filters 存的篩選名稱和「Code from New Phone」的文字不照這一條：它們不會成為共同帳本的事件裡的文字。這樣這個 app 寫的事件裡沒有 SYNC-468.1 不收的文字，使用者也不會存下一段別支手機存不對的文字（ADR-0066）。
+
+#### Scenario: 支出的標題
+
+- **WHEN** 在 New Expense 的「Expense title」貼上 `Din` 接 NUL（U+0000）再接 `ner`，後面再接換行、tab、歸位字元（U+000D）、DEL（U+007F）和 U+0085
+- **THEN** 欄位是「Dinner」；輸入金額按 Add 之後，存下的支出標題是「Dinner」
+
+#### Scenario: 只有控制字元的標題
+
+- **WHEN** 在 New Expense 輸入金額，在「Expense title」貼上一個 NUL 和一個 tab
+- **THEN** 欄位是空的，Add 停用
+
+#### Scenario: 備註留著換行和 tab
+
+- **WHEN** 在「Expense note」貼上 `Window seat`、歸位字元、換行、`Row 12`、tab、`A`、NUL 和 U+001B
+- **THEN** 欄位是 `Window seat` 接換行再接 `Row 12` 接 tab 再接 `A`；存下的支出備註也是
+
+#### Scenario: 不成對的 surrogate 和其他字元
+
+- **WHEN** 在「Expense title」貼上「晚餐 🍜」接一個不成對的 U+D83D，再接「👨‍👩‍👧」、行分隔字元（U+2028）和 `x`
+- **THEN** 欄位是「晚餐 🍜👨‍👩‍👧」接 U+2028 再接 `x`：只少了那個不成對的 surrogate
+
+#### Scenario: 品項的名稱
+
+- **WHEN** 分法是 By item，在「Item 1 name」貼上 `Wi` 接換行再接 `ne` 接 NUL
+- **THEN** 欄位是「Wine」；存下的支出的品項名稱是「Wine」
+
+#### Scenario: 輸入的店名
+
+- **WHEN** iOS 上在 Store 的「Search stores」貼上 `Night` 接 tab 再接 ` market` 接 NUL，按 Done
+- **THEN** 欄位是「Night market」，最後一列是「Use “Night market”」；表單上的店家是「Night market」
+
+#### Scenario: 跟著 Return 來的文字
+
+- **WHEN** iOS 上在 Store 的「Search stores」按 Return，Return 帶來的文字是 `Night` 接 tab 再接 ` market` 接 NUL；或在 Members 的名稱欄位按 Return，Return 帶來的文字是 `Ca` 接換行再接 `sey`
+- **THEN** 表單上的店家是「Night market」；存下的成員叫「Casey」：欄位交來的文字不管從哪裡來，都先拿掉這些字元
+
+#### Scenario: 地圖的搜尋結果
+
+- **WHEN** iOS 上在 Store 輸入「star」，地圖找到的結果名稱是 `Star` 接 NUL 再接 `bucks`、地址是 `No. 7` 接換行再接 `Xinyi Road`；按那個結果，存下支出
+- **THEN** 存下的支出的店名是「Starbucks」，地址是「No. 7Xinyi Road」；結果的名稱是 `Starbucks` 接 tab、地址只有一個換行時，存下的店名是「Starbucks」，沒有地址
+
+#### Scenario: 群組和成員的名稱
+
+- **WHEN** 在 New Group 的「Group name」貼上 `Bris` 接 NUL 再接 `bane`，按 Create；在它的 Members 的名稱欄位貼上 `Ca` 接換行再接 `sey`，按 Return；在 Rename Member 把 Casey 的「Member name」改成貼上的 `Casey` 接 tab 再接 ` K.`，按 Save；在 Rename Group 把「Group name」改成貼上的 `Brissie` 接 DEL，按 Save
+- **THEN** 欄位依序是「Brisbane」、「Casey」、「Casey K.」和「Brissie」；存下的群組叫「Brissie」，成員是你和「Casey K.」
+
+#### Scenario: 只多了控制字元的名稱
+
+- **WHEN** 在 Rename Group 的「Group name」的「Brisbane」後面貼上一個 NUL
+- **THEN** 欄位仍是「Brisbane」，Save 停用（groups 的 GROUPS-37.1）
+
+#### Scenario: 分類的名稱
+
+- **WHEN** 在分類表單的「Category name」貼上 `Fu` 接 NUL 再接 `el` 接換行，選一個顏色，按 Add
+- **THEN** 欄位是「Fuel」；存下的分類叫「Fuel」
+
+#### Scenario: 你的名字
+
+- **WHEN** 在 Settings 的「Your name」貼上 `Tay` 接 NUL 再接 `lor` 接換行，按 Return
+- **THEN** 欄位是「Taylor」，存著的名字是「Taylor」
+
+#### Scenario: 加入表單的名字
+
+- **WHEN** 打開 Brisbane 的邀請連結，在加入表單的「Your name」貼上 `Da` 接 NUL 再接 `na` 接 tab，選「New Member」，按「Send Request」
+- **THEN** 欄位是「Dana」；申請的明文裡 `name` 是「Dana」（sharing 的 SHARING-135.2）
+
+#### Scenario: 一個一個輸入
+
+- **WHEN** 在「Expense title」依序輸入 `D`、NUL、`i`，每輸入一個字元欄位就拿到到那時為止的全部文字
+- **THEN** 欄位依序是「D」、「D」和「Di」

@@ -1,5 +1,6 @@
 import { checkSyncSnapshot, type SyncStamp } from '../../src';
 import {
+  BRISBANE,
   CREATED,
   DINNER,
   DINNER_MONEY,
@@ -228,7 +229,7 @@ const UNCATEGORIZED = {
 
 /** A snapshot that can be imported: the group, its Uncategorized and Dinner, under the IDs given. */
 function snapshot({
-  groupId = 'brisbane',
+  groupId = BRISBANE,
   uncategorized = 'cat-none',
   dinner = 'dinner',
   money = DINNER_MONEY as object,
@@ -269,13 +270,13 @@ describe('SYNC-451.1', () => {
       snapshot({ uncategorized: 'cat-none\n' }),
     ],
   ])(
-    '[SYNC-451.1] [SYNC-98.6] cannot import a snapshot with %s',
+    '[SYNC-451.1] [SYNC-98.7] cannot import a snapshot with %s',
     (_case, content) => {
       expect(checkSyncSnapshot(content)).toEqual({ status: 'refused' });
     },
   );
 
-  test('[SYNC-451.1] [SYNC-98.6] can import a snapshot whose group ID is a UUID', () => {
+  test('[SYNC-451.1] [SYNC-98.7] can import a snapshot whose group ID is a UUID', () => {
     const content = snapshot({
       groupId: '9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8',
     });
