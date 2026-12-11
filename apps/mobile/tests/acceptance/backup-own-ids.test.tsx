@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { Alert } from 'react-native';
 import { screen } from '@testing-library/react-native';
 import { listGroups } from '../../src/groups';
+import { appMigrations } from '../../src/shell/migrations';
 import { shareGroup } from '../../src/sync';
 import {
   CANNOT_USE_FILE,
@@ -597,6 +598,7 @@ const NO_UUIDS: [string, string][] = [
   ['a UUID of another variant', "'9b2f6c1e-8d47-4f3a-c1c5-2e7d90a4f6b8'"],
   ['a UUID without hyphens', `'${UUID.replaceAll('-', '')}'`],
   ['a UUID and then a line feed', `'${UUID}' || char(10)`],
+  ['an x and then a UUID', `'x${UUID}'`],
 ];
 
 test.each(NO_UUIDS)(
@@ -708,6 +710,7 @@ test.each([
   ['a name in visible ASCII', "'user-taylor'"],
   ['no character', EMPTY],
   ['an uppercase UUID', `'${UUID.toUpperCase()}'`],
+  ['an x and then a UUID', `'x${UUID}'`],
   ['its own UUID stored as bytes', `CAST(${USER_ID} AS BLOB)`],
 ])(
   '[BACKUP-51.1] writes nothing and says the file cannot be used when the user ID is %s',
@@ -731,7 +734,7 @@ test('[BACKUP-51.1] asks to replace when the user ID is another lowercase versio
   await expectAccepted(await taylorsExport(), userId(`'${UUID}'`));
 });
 
-// The IDs a shared ledger's events take from the local data (BACKUP-52.1)
+// The IDs a shared ledger's events take from the local data (BACKUP-52.2)
 
 const DINNER = "(SELECT id FROM expenses WHERE title = 'Dinner')";
 const CASEY = "(SELECT id FROM group_members WHERE name = 'Casey')";
@@ -767,19 +770,30 @@ const dinnerInProportionWith = (value: string) => `
 
 /**
  * Keeps an own money change of Dinner (SYNC-129.1): the money of Dinner's record, where
- * `casey`, as JSON writes it, follows Casey's member ID; or the text `money` in its place.
+ * `casey`, as JSON writes it, follows Casey's member ID, and which, with `splitBetween`,
+ * holds a split Equally between that one ID; or the text `money` in its place.
  */
 const ownMoneyOfDinner = ({
   casey = '',
   money,
+  splitBetween,
 }: {
   casey?: string;
   money?: string;
-}) => `
+  splitBetween?: string;
+}) => {
+  const recorded = `replace(json_extract(record, '$.units.money.value'), ${CASEY}, ${CASEY} || '${casey}')`;
+  const kept =
+    splitBetween === undefined
+      ? recorded
+      : `json_set(${recorded}, '$.split', json_object('way', 'equally',
+          'participants', json_array('${splitBetween}'), 'rows', json_array(),
+          'rest', json_object('kind', 'equally', 'participants', json_array())))`;
+  return `
   INSERT OR REPLACE INTO sync_own_money (expenseId, stamp, money, overridden)
-    SELECT id, (SELECT ownMoneyStamp FROM repayments),
-      ${money ?? `replace(json_extract(record, '$.units.money.value'), ${CASEY}, ${CASEY} || '${casey}')`}, 0
+    SELECT id, (SELECT ownMoneyStamp FROM repayments), ${money ?? kept}, 0
     FROM sync_records WHERE type = 'expense' AND id = ${DINNER}`;
+};
 
 /** Each edit of the shared ledger's file, with SQL that reads 1 as `edited` once it is done. */
 const IDS_OF_EVENTS: [string, string, string][] = [
@@ -837,6 +851,14 @@ const IDS_OF_EVENTS: [string, string, string][] = [
       FROM sync_own_money WHERE expenseId = ${DINNER}`,
   ],
   [
+    "the phone keeps an own money change of Dinner whose payments and shares are Dinner's and whose split is between da na",
+    ownMoneyOfDinner({ splitBetween: 'da na' }),
+    `SELECT json_extract(money, '$.split.participants[0]') = 'da na'
+        AND json_extract(money, '$.payments') = json_extract(r.record, '$.units.money.value.payments')
+        AND json_extract(money, '$.shares') = json_extract(r.record, '$.units.money.value.shares') AS edited
+      FROM sync_own_money m JOIN sync_records r ON r.type = 'expense' AND r.id = m.expenseId`,
+  ],
+  [
     'the device ID the phone syncs Brisbane as is phone a',
     "UPDATE sync_groups SET device = 'phone a'",
     `SELECT device = 'phone a' AS edited FROM sync_groups`,
@@ -849,7 +871,7 @@ const IDS_OF_EVENTS: [string, string, string][] = [
 ];
 
 test.each(IDS_OF_EVENTS)(
-  '[BACKUP-52.1] writes nothing and says the file cannot be used when, in a shared ledger, %s',
+  '[BACKUP-52.2] writes nothing and says the file cannot be used when, in a shared ledger, %s',
   async (_what, sql, check) => {
     const file = await sharedExport();
     // The edit did what it says.
@@ -873,13 +895,71 @@ test.each([
     ownMoneyOfDinner({ money: "'not json'" }),
   ],
 ])(
-  '[BACKUP-52.1] asks to replace when, in a shared ledger, %s',
+  '[BACKUP-52.2] asks to replace when, in a shared ledger, %s',
   async (_what, sql) => {
     await expectAccepted(await sharedExport(), sql);
   },
 );
 
-// Columns declared as text (BACKUP-53.1)
+// The people of a split stored in a group that is no shared ledger (BACKUP-52.2)
+
+/** Keeps Dinner's way Equally, with a percentage under the ID `value` left over from an earlier By percentage. */
+const dinnerEquallyWithAPercentageOf = (value: string) => `
+  INSERT OR REPLACE INTO expense_splits (expenseId, way) VALUES (${DINNER}, 'equally');
+  INSERT INTO expense_split_percentages (expenseId, participant, percentage) VALUES (${DINNER}, ${value}, 100)`;
+
+const IN_A_GROUP: [
+  string,
+  (value: string) => string,
+  (value: string) => string,
+][] = [
+  [
+    'Dinner is stored By amount, In proportion, with one more person of what is left over, who does not share it',
+    dinnerInProportionWith,
+    (value) => `SELECT s.leftOver = 'proportion' AND p.participant = ${value}
+        AND p.participant NOT IN (SELECT participant FROM expense_shares WHERE expenseId = ${DINNER}) AS edited
+      FROM expense_splits_by_amount s JOIN expense_left_over_people p USING (expenseId)
+      WHERE s.expenseId = ${DINNER}`,
+  ],
+  [
+    'Dinner is stored Equally and keeps a percentage left over from By percentage',
+    dinnerEquallyWithAPercentageOf,
+    (value) => `SELECT s.way = 'equally' AND p.participant = ${value} AS edited
+      FROM expense_splits s JOIN expense_split_percentages p USING (expenseId)
+      WHERE s.expenseId = ${DINNER}`,
+  ],
+];
+
+/** That Dinner is Brisbane's, and that the file holds no shared ledger. */
+const IN_BRISBANE_UNSHARED = `SELECT e.spaceId = (SELECT id FROM groups WHERE name = 'Brisbane')
+    AND NOT EXISTS (SELECT 1 FROM sync_groups) AS edited
+  FROM expenses e WHERE e.title = 'Dinner'`;
+
+test.each(IN_A_GROUP)(
+  '[BACKUP-52.2] writes nothing and says the file cannot be used when, in a group that is no shared ledger, %s, under da na',
+  async (_what, sql, check) => {
+    const file = await taylorsExport();
+    const copy = edited(file, sql("'da na'"));
+    expect(rowsIn(copy, check("'da na'"))).toEqual([{ edited: 1 }]);
+    expect(rowsIn(copy, IN_BRISBANE_UNSHARED)).toEqual([{ edited: 1 }]);
+
+    await expectRefused(file, sql("'da na'"));
+  },
+);
+
+test.each(IN_A_GROUP)(
+  '[BACKUP-52.2] asks to replace when, in a group that is no shared ledger, %s, under !~',
+  async (_what, sql, check) => {
+    const file = await taylorsExport();
+    expect(rowsIn(edited(file, sql("'!~'")), check("'!~'"))).toEqual([
+      { edited: 1 },
+    ]);
+
+    await expectAccepted(file, sql("'!~'"));
+  },
+);
+
+// Columns and the types they are declared as (BACKUP-53.2)
 
 const COFFEE_RUN = "WHERE title = 'Coffee run'";
 
@@ -910,7 +990,7 @@ test.each([
     "SELECT typeof(name) = 'blob' AS edited FROM categories WHERE CAST(name AS TEXT) = 'Gym'",
   ],
 ])(
-  '[BACKUP-53.1] writes nothing and says the file cannot be used when %s is stored as bytes',
+  '[BACKUP-53.2] writes nothing and says the file cannot be used when %s is stored as bytes',
   async (_what, sql, check) => {
     const file = await taylorsExport();
     expect(rowsIn(edited(file, sql), check)).toEqual([{ edited: 1 }]);
@@ -919,7 +999,7 @@ test.each([
   },
 );
 
-test("[BACKUP-53.1] writes nothing and says the file cannot be used when a shared ledger's record of Dinner is stored as bytes", async () => {
+test("[BACKUP-53.2] writes nothing and says the file cannot be used when a shared ledger's record of Dinner is stored as bytes", async () => {
   const file = await sharedExport();
   const sql = `UPDATE sync_records SET record = CAST(record AS BLOB) WHERE type = 'expense' AND id = ${DINNER}`;
   expect(
@@ -943,9 +1023,195 @@ test.each([
     `UPDATE expenses SET note = 'Oat milk' ${COFFEE_RUN}`,
     `SELECT typeof(note) = 'text' AS edited FROM expenses ${COFFEE_RUN}`,
   ],
-])('[BACKUP-53.1] asks to replace when %s', async (_what, sql, check) => {
+])('[BACKUP-53.2] asks to replace when %s', async (_what, sql, check) => {
   const file = await taylorsExport();
   expect(rowsIn(edited(file, sql), check)).toEqual([{ edited: 1 }]);
 
   await expectAccepted(file, sql);
 });
+
+test.each([
+  [
+    "the sync clock's milliseconds are the text soon",
+    "UPDATE sync_clock SET ms = 'soon'",
+    "SELECT typeof(ms) = 'text' AS edited FROM sync_clock",
+  ],
+  [
+    "Brisbane's key epoch is 1.5",
+    'UPDATE sync_groups SET epoch = 1.5',
+    "SELECT typeof(epoch) = 'real' AS edited FROM sync_groups",
+  ],
+])(
+  '[BACKUP-53.2] writes nothing and says the file cannot be used when, in a shared ledger, %s',
+  async (_what, sql, check) => {
+    const file = await sharedExport();
+    expect(rowsIn(edited(file, sql), check)).toEqual([{ edited: 1 }]);
+
+    await expectRefused(file, sql);
+  },
+);
+
+test("[BACKUP-53.2] writes nothing and says the file cannot be used when Lunch's place in the Trash is bytes", async () => {
+  const file = await taylorsExport();
+  const sql = "UPDATE expenses SET trashOrder = x'01' WHERE title = 'Lunch'";
+  expect(
+    rowsIn(
+      edited(file, sql),
+      "SELECT typeof(trashOrder) = 'blob' AS edited FROM expenses WHERE title = 'Lunch'",
+    ),
+  ).toEqual([{ edited: 1 }]);
+
+  await expectRefused(file, sql);
+});
+
+test("[BACKUP-53.2] asks to replace when, in a shared ledger, the sync clock's counter is written as the text of its number, which SQLite stores as an integer", async () => {
+  const file = await sharedExport();
+  const sql = 'UPDATE sync_clock SET counter = CAST(counter AS TEXT)';
+  expect(
+    rowsIn(
+      edited(file, sql),
+      "SELECT typeof(counter) = 'integer' AS edited FROM sync_clock",
+    ),
+  ).toEqual([{ edited: 1 }]);
+
+  await expectAccepted(file, sql);
+});
+
+type Declared = 'TEXT' | 'INTEGER' | 'REAL';
+
+/**
+ * Every column of the app's tables declared TEXT, INTEGER or REAL, as its migrations make
+ * them. A rowid's alias is left out: SQLite stores nothing but integers there.
+ */
+function declaredColumns() {
+  const database = new DatabaseSync(':memory:');
+  try {
+    for (const migration of appMigrations) database.exec(migration);
+    const tables = database
+      .prepare(
+        "SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite%' ORDER BY name",
+      )
+      .all() as { name: string; sql: string }[];
+    return tables.flatMap(({ name: table, sql }) => {
+      const columns = database
+        .prepare(`PRAGMA table_info("${table}")`)
+        .all() as { name: string; type: string; pk: number }[];
+      const keys = columns.filter(({ pk }) => pk > 0);
+      const rowid =
+        !/WITHOUT ROWID/i.test(sql) &&
+        keys.length === 1 &&
+        keys[0]!.type === 'INTEGER'
+          ? keys[0]!.name
+          : undefined;
+      return columns
+        .filter(
+          ({ name, type }) =>
+            ['TEXT', 'INTEGER', 'REAL'].includes(type) && name !== rowid,
+        )
+        .map(({ name, type }) => ({
+          table,
+          column: name,
+          type: type as Declared,
+        }));
+    });
+  } finally {
+    database.close();
+  }
+}
+
+/**
+ * The file each table has rows in, and the SQL that gives it rows first, if any. The app's
+ * other tables have no rows in these files: device_identity, expense_list_orders,
+ * expense_split_amounts, expense_split_items, expense_split_item_people, group_invites,
+ * join_requests, pending_invites, seen_deletions, sync_refusals, sync_unapplied and
+ * sync_uploaded_events.
+ */
+const WITH_ROWS: Record<string, [string, () => Promise<string>, string]> = {
+  ...Object.fromEntries(
+    [
+      'categories',
+      'expense_changes',
+      'expense_payments',
+      'expense_shares',
+      'expense_splits',
+      'expenses',
+      'group_members',
+      'groups',
+      'local_identity',
+      'repayments',
+    ].map((table) => [table, ["Taylor's file", taylorsExport, '']]),
+  ),
+  ...Object.fromEntries(
+    [
+      'sync_clock',
+      'sync_groups',
+      'sync_outbox',
+      'sync_received',
+      'sync_records',
+    ].map((table) => [table, ['the shared file', sharedExport, '']]),
+  ),
+  expense_split_percentages: [
+    'the shared file, Dinner By percentage',
+    sharedExport,
+    DINNER_BY_PERCENTAGE,
+  ],
+  expense_splits_by_amount: [
+    'the shared file, Dinner By amount, In proportion',
+    sharedExport,
+    dinnerInProportionWith(TAYLOR),
+  ],
+  expense_left_over_people: [
+    'the shared file, Dinner By amount, In proportion',
+    sharedExport,
+    dinnerInProportionWith(TAYLOR),
+  ],
+  sync_own_money: [
+    'the shared file, with an own money change of Dinner',
+    sharedExport,
+    ownMoneyOfDinner({}),
+  ],
+};
+
+/** A value of another type for a column declared `type`, from its own value, and the type SQLite stores it as. */
+const OTHER_TYPE: Record<Declared, [(column: string) => string, string]> = {
+  TEXT: [(column) => `CAST(coalesce("${column}", 'x') AS BLOB)`, 'blob'],
+  INTEGER: [(column) => `coalesce("${column}", 0) || ' soon'`, 'text'],
+  REAL: [(column) => `coalesce("${column}", 0) || ' soon'`, 'text'],
+};
+
+test.each(
+  declaredColumns()
+    .filter(({ table }) => Object.hasOwn(WITH_ROWS, table))
+    .map(({ table, column, type }) => [table, column, type] as const),
+)(
+  '[BACKUP-53.2] writes nothing and says the file cannot be used when every row of %s holds in %s, declared %s, a value of another type',
+  async (table, column, type) => {
+    const [, file, setUp] = WITH_ROWS[table]!;
+    const [value, stored] = OTHER_TYPE[type];
+    const exported = await file();
+    const sql = `${setUp};\nUPDATE "${table}" SET "${column}" = ${value(column)}`;
+    // Every row of the table holds the other type.
+    expect(
+      rowsIn(
+        edited(exported, sql),
+        `SELECT count(*) > 0 AND count(*) = sum(typeof("${column}") = '${stored}') AS edited FROM "${table}"`,
+      ),
+    ).toEqual([{ edited: 1 }]);
+
+    await expectRefused(exported, sql);
+  },
+);
+
+/** The files the column tests edit, each once. */
+const SET_UPS = [
+  ...new Map(
+    Object.values(WITH_ROWS).map((setUp) => [setUp[0], setUp]),
+  ).values(),
+];
+
+test.each(SET_UPS)(
+  '[BACKUP-53.2] asks to replace for %s, as the column tests edit it before they change a column',
+  async (_name, file, setUp) => {
+    await expectAccepted(await file(), setUp);
+  },
+);

@@ -1246,9 +1246,9 @@ function sharersReceivedIn(file: string) {
   }
 }
 
-describe('BACKUP-48.2', () => {
+describe('BACKUP-48.3', () => {
   test.each(IDS_NO_PHONE_STORES)(
-    '[BACKUP-48.2] writes nothing and says the file cannot be used when a shared ledger has %s',
+    '[BACKUP-48.3] writes nothing and says the file cannot be used when a shared ledger has %s',
     async (_what, sql, id, json, caseyChanged, nullUnit) => {
       const { file } = await exportWithLunch();
       const copy = edited(file, sql);
@@ -1277,7 +1277,7 @@ describe('BACKUP-48.2', () => {
     },
   );
 
-  test("[BACKUP-48.2] writes nothing and says the file cannot be used when the received result beside a shared ledger's record names Casey's member ID with NUL and then x", async () => {
+  test("[BACKUP-48.3] writes nothing and says the file cannot be used when the received result beside a shared ledger's record names Casey's member ID with NUL and then x", async () => {
     const { file } = await exportWithLunch();
     const copy = edited(file, receivedBesideLunch('\\u0000x'));
     // The edit did what it says: Lunch's record is as it was, and its received result
@@ -1302,7 +1302,7 @@ describe('BACKUP-48.2', () => {
     expect(dataIn(phone.database)).toEqual(before);
   });
 
-  test('[BACKUP-48.2] asks to replace for a file whose shared ledger has a second record like Lunch under an ID the app could have written', async () => {
+  test('[BACKUP-48.3] asks to replace for a file whose shared ledger has a second record like Lunch under an ID the app could have written', async () => {
     const { file } = await exportWithLunch();
     await startOn(phone);
 
@@ -1313,7 +1313,7 @@ describe('BACKUP-48.2', () => {
     expect((await nextAlert(1))[0]).toBe(REPLACE);
   });
 
-  test("[BACKUP-48.2] asks to replace for a file whose shared ledger keeps a received result like Lunch's record beside it", async () => {
+  test("[BACKUP-48.3] asks to replace for a file whose shared ledger keeps a received result like Lunch's record beside it", async () => {
     const { file } = await exportWithLunch();
     const copy = edited(file, receivedBesideLunch(''));
     expect(sharersReceivedIn(copy).map(({ id }) => id)).toEqual([LUNCH]);
@@ -1347,7 +1347,7 @@ describe('BACKUP-48.2', () => {
     expect((await nextAlert(1))[0]).toBe(REPLACE);
   }
 
-  test('[BACKUP-48.2] writes nothing and says the file cannot be used when a shared ledger has a record whose ID column holds the bytes of an ID the app could have written', async () => {
+  test('[BACKUP-48.3] writes nothing and says the file cannot be used when a shared ledger has a record whose ID column holds the bytes of an ID the app could have written', async () => {
     const { file } = await exportWithLunch();
     const copy = edited(
       file,
@@ -1368,7 +1368,7 @@ describe('BACKUP-48.2', () => {
     await expectCannotUse(copy);
   });
 
-  test("[BACKUP-48.2] writes nothing and says the file cannot be used when the received result beside a shared ledger's record writes Lunch's ID with NUL and then x as its record's ID", async () => {
+  test("[BACKUP-48.3] writes nothing and says the file cannot be used when the received result beside a shared ledger's record writes Lunch's ID with NUL and then x as its record's ID", async () => {
     const { file } = await exportWithLunch();
     const copy = edited(
       file,
@@ -1386,7 +1386,7 @@ describe('BACKUP-48.2', () => {
     await expectCannotUse(copy);
   });
 
-  test("[BACKUP-48.2] writes nothing and says the file cannot be used when a shared ledger has a record whose row says category and whose JSON is an expense naming Casey's member ID with NUL and then x", async () => {
+  test("[BACKUP-48.3] writes nothing and says the file cannot be used when a shared ledger has a record whose row says category and whose JSON is an expense naming Casey's member ID with NUL and then x", async () => {
     const { file } = await exportWithLunch();
     const copy = edited(
       file,
@@ -1406,7 +1406,7 @@ describe('BACKUP-48.2', () => {
     await expectCannotUse(copy);
   });
 
-  test("[BACKUP-48.2] writes nothing and says the file cannot be used when a shared ledger has a record whose row says expense and whose JSON says category, naming Casey's member ID with NUL and then x", async () => {
+  test("[BACKUP-48.3] writes nothing and says the file cannot be used when a shared ledger has a record whose row says expense and whose JSON says category, naming Casey's member ID with NUL and then x", async () => {
     const { file } = await exportWithLunch();
     const copy = edited(
       file,
@@ -1426,7 +1426,7 @@ describe('BACKUP-48.2', () => {
     await expectCannotUse(copy);
   });
 
-  test("[BACKUP-48.2] writes nothing and says the file cannot be used when a read-only copy has a record whose payment and share name Casey's member ID with NUL and then x", async () => {
+  test("[BACKUP-48.3] writes nothing and says the file cannot be used when a read-only copy has a record whose payment and share name Casey's member ID with NUL and then x", async () => {
     const { file } = await exportWithLunch({ copy: true });
     const copy = edited(
       file,
@@ -1444,7 +1444,7 @@ describe('BACKUP-48.2', () => {
     await expectCannotUse(copy);
   });
 
-  test('[BACKUP-48.2] asks to replace for a file whose read-only copy has a second record like Lunch under an ID the app could have written', async () => {
+  test('[BACKUP-48.3] asks to replace for a file whose read-only copy has a second record like Lunch under an ID the app could have written', async () => {
     const { file } = await exportWithLunch({ copy: true });
     const copy = edited(
       file,
@@ -1480,7 +1480,7 @@ describe('BACKUP-48.2', () => {
       `json_type(record, '$.units."0"') = 'null'`,
     ],
   ])(
-    '[BACKUP-48.2] asks to replace for a file whose shared ledger has a second record like Lunch, under an ID the app could have written, %s',
+    '[BACKUP-48.3] asks to replace for a file whose shared ledger has a second record like Lunch, under an ID the app could have written, %s',
     async (_what, edit, check) => {
       const { file } = await exportWithLunch();
       const copy = edited(
@@ -1495,6 +1495,120 @@ describe('BACKUP-48.2', () => {
           `SELECT ${check} AS edited FROM sync_records WHERE id = '${LUNCH_AGAIN}'`,
         ),
       ).toEqual([{ edited: 1 }]);
+
+      await expectReplace(copy);
+    },
+  );
+
+  /** Lunch's record in the file, for `json_set` and the checks. */
+  const OF_LUNCH = `WHERE type = 'expense' AND id = '${LUNCH}'`;
+
+  /** SQL that sets `path` in Lunch's record to `value`, an SQL value. */
+  const inLunch = (path: string, value: string) =>
+    `UPDATE sync_records SET record = json_set(record, '${path}', ${value}) ${OF_LUNCH}`;
+
+  /** SQL that adds an expense record under LUNCH_AGAIN, deleted at Lunch's creation stamp under the device `device`. */
+  const deletedRecord = (device: string) =>
+    `INSERT INTO sync_records (groupId, type, id, created, record, seeded)
+      SELECT groupId, 'expense', '${LUNCH_AGAIN}', created, json_object('type', 'expense',
+        'id', '${LUNCH_AGAIN}', 'deleted', json_set(created, '$.device', '${device}'),
+        'units', json_object()), 0
+      FROM sync_records ${OF_LUNCH}`;
+
+  /** SQL that adds an invite record under the ID `id`, whose link is one SYNC-80.2 takes, stamped as Lunch was created. */
+  const inviteRecord = (id: string) =>
+    `INSERT INTO sync_records (groupId, type, id, created, record, seeded)
+      SELECT groupId, 'invite', '${id}', created, json_object('type', 'invite', 'id', '${id}',
+        'units', json_object('link', json_object(
+          'value', json_object('secret', 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8',
+            'expiresAtMs', 1795588320000),
+          'stamp', json(created)))), 0
+      FROM sync_records ${OF_LUNCH}`;
+
+  /** Each edit with SQL that reads 1 as `edited` once it is done. */
+  const STAMPS_NO_PHONE_TAKES: [string, string, string][] = [
+    [
+      "Lunch's title's stamp names the device phone a",
+      inLunch('$.units.title.stamp.device', "'phone a'"),
+      `SELECT json_extract(record, '$.units.title.stamp.device') = 'phone a' AS edited FROM sync_records ${OF_LUNCH}`,
+    ],
+    [
+      "Lunch's title's stamp has the text soon for its milliseconds",
+      inLunch('$.units.title.stamp.ms', "'soon'"),
+      `SELECT json_extract(record, '$.units.title.stamp.ms') = 'soon' AS edited FROM sync_records ${OF_LUNCH}`,
+    ],
+    [
+      "Lunch's title's stamp has the counter 1.5",
+      inLunch('$.units.title.stamp.counter', '1.5'),
+      `SELECT json_extract(record, '$.units.title.stamp.counter') = 1.5 AS edited FROM sync_records ${OF_LUNCH}`,
+    ],
+    [
+      "Lunch's creation stamp, beside its record, names the device phone a",
+      `UPDATE sync_records SET created = json_set(created, '$.device', 'phone a') ${OF_LUNCH}`,
+      `SELECT json_extract(created, '$.device') = 'phone a' AS edited FROM sync_records ${OF_LUNCH}`,
+    ],
+    [
+      'a deleted expense record has a deletion stamp that names the device phone a',
+      deletedRecord('phone a'),
+      `SELECT json_extract(record, '$.deleted.device') = 'phone a' AS edited FROM sync_records WHERE id = '${LUNCH_AGAIN}'`,
+    ],
+    [
+      "the received result beside Lunch's record has a title stamp that names the device phone a",
+      receivedBesideLunch(
+        '',
+        (record) =>
+          `json_set(${record}, '$.units.title.stamp.device', 'phone a')`,
+      ),
+      `SELECT json_extract(state, '$.record.units.title.stamp.device') = 'phone a'
+          AND json_extract(state, '$.record.id') = '${LUNCH}' AS edited
+        FROM sync_received ${OF_LUNCH}`,
+    ],
+    [
+      "the received result beside Lunch's record has a creation stamp that names the device phone a",
+      `${receivedBesideLunch('')};
+      UPDATE sync_received SET state = json_set(state, '$.created.device', 'phone a') ${OF_LUNCH}`,
+      `SELECT json_extract(state, '$.created.device') = 'phone a' AS edited FROM sync_received ${OF_LUNCH}`,
+    ],
+    [
+      'an invite record has the ID !~',
+      inviteRecord('!~'),
+      `SELECT json_extract(record, '$.id') = '!~' AS edited FROM sync_records WHERE type = 'invite' AND id = '!~'`,
+    ],
+  ];
+
+  test.each(STAMPS_NO_PHONE_TAKES)(
+    '[BACKUP-48.3] writes nothing and says the file cannot be used when, in a shared ledger, %s',
+    async (_what, sql, check) => {
+      const { file } = await exportWithLunch();
+      const copy = edited(file, sql);
+      expect(rowsIn(copy, check)).toEqual([{ edited: 1 }]);
+
+      await expectCannotUse(copy);
+    },
+  );
+
+  test.each([
+    [
+      "Lunch's title's stamp names the device !~",
+      inLunch('$.units.title.stamp.device', "'!~'"),
+      `SELECT json_extract(record, '$.units.title.stamp.device') = '!~' AS edited FROM sync_records ${OF_LUNCH}`,
+    ],
+    [
+      'a deleted expense record has a deletion stamp that names the device phone-b',
+      deletedRecord('phone-b'),
+      `SELECT json_extract(record, '$.deleted.device') = 'phone-b' AS edited FROM sync_records WHERE id = '${LUNCH_AGAIN}'`,
+    ],
+    [
+      'an invite record has the ID 3q2-7wEjRWeJq83vEjRWeA',
+      inviteRecord('3q2-7wEjRWeJq83vEjRWeA'),
+      `SELECT count(*) = 1 AS edited FROM sync_records WHERE type = 'invite' AND id = '3q2-7wEjRWeJq83vEjRWeA'`,
+    ],
+  ])(
+    '[BACKUP-48.3] asks to replace when, in a shared ledger, %s',
+    async (_what, sql, check) => {
+      const { file } = await exportWithLunch();
+      const copy = edited(file, sql);
+      expect(rowsIn(copy, check)).toEqual([{ edited: 1 }]);
 
       await expectReplace(copy);
     },
