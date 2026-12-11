@@ -610,7 +610,7 @@ IF 使用者選的資料庫檔裡，除了 app 的 migration 建出來的表和�
 
 ### Requirement: BACKUP-16.7 內容違反規則的匯出檔不寫入
 
-IF 匯出檔的內容違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。還款的規則見 BACKUP-31.1，存著的分法是 By amount 的支出另外有 BACKUP-35.2 的規則，By item 的有 BACKUP-44.2 的，支出和還款自己的 ID 有 BACKUP-46.2 的，不是共同帳本的群組和它的成員的 ID、每個分類的 ID 有 BACKUP-49.1 的，共同帳本存著的紀錄的 ID 有 BACKUP-48.2 的；其他內容的規則只有這些：資料庫自己的限制都成立，也就是每張表的 CHECK、NOT NULL、UNIQUE、主鍵和 foreign key；有本機身分；每個分類和每筆支出所屬的空間，是本機身分的個人空間或匯出檔裡的一個群組；個人空間的支出，付款和分攤都記在個人 participant 下；不是共同帳本的群組的支出，付款和分攤都記在那個群組的成員下，前成員也算；每筆支出的付款加總和分攤加總都等於它的金額；存著的分法是 By percentage 的支出（LEDGER-287.4），每位分攤的人各有一個百分比，沒有記在別人下面的百分比，每個百分比都是 0 到 100 的整數，加起來是 100；每筆支出的幣別是支援的幣別（LEDGER-1.1）；每筆支出的日期是有效的支出日期（LEDGER-9.1）；每筆支出的店家（LEDGER-252.2）有的話，店名不是空的，有地址時地址不是空的，緯度和經度兩個都有或都沒有，緯度是 −90 到 90、經度是 −180 到 180 的數字，沒有店名時也沒有地址和位置。匯出檔裡的共同帳本的支出，付款和分攤記在誰下面都不算違反規則，其他規則照舊：套用事件之後，它們可以記在這支手機上不是那個群組成員的 ID 下（ADR-0021），這樣的手機匯出的檔案也要匯得回去（ADR-0025）。
+IF 匯出檔的內容違反規則，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。還款的規則見 BACKUP-31.1，存著的分法是 By amount 的支出另外有 BACKUP-35.2 的規則，By item 的有 BACKUP-44.2 的，支出和還款自己的 ID 有 BACKUP-46.2 的，每個分類的 ID 有 BACKUP-49.2 的，每個群組和每位成員的 ID 有 BACKUP-50.1 的，本機身分的使用者 ID 有 BACKUP-51.1 的，共同帳本的事件從本機資料拿的其他 ID 有 BACKUP-52.1 的，共同帳本存著的紀錄的 ID 有 BACKUP-48.2 的，宣告成文字的欄位存著的值有 BACKUP-53.1 的；其他內容的規則只有這些：資料庫自己的限制都成立，也就是每張表的 CHECK、NOT NULL、UNIQUE、主鍵和 foreign key；有本機身分；每個分類和每筆支出所屬的空間，是本機身分的個人空間或匯出檔裡的一個群組；個人空間的支出，付款和分攤都記在個人 participant 下；不是共同帳本的群組的支出，付款和分攤都記在那個群組的成員下，前成員也算；每筆支出的付款加總和分攤加總都等於它的金額；存著的分法是 By percentage 的支出（LEDGER-287.4），每位分攤的人各有一個百分比，沒有記在別人下面的百分比，每個百分比都是 0 到 100 的整數，加起來是 100；每筆支出的幣別是支援的幣別（LEDGER-1.1）；每筆支出的日期是有效的支出日期（LEDGER-9.1）；每筆支出的店家（LEDGER-252.2）有的話，店名不是空的，有地址時地址不是空的，緯度和經度兩個都有或都沒有，緯度是 −90 到 90、經度是 −180 到 180 的數字，沒有店名時也沒有地址和位置。匯出檔裡的共同帳本的支出，付款和分攤記在誰下面都不算違反規則，其他規則照舊，記在下面的也都要是 ID（BACKUP-52.1）：套用事件之後，它們可以記在這支手機上不是那個群組成員的 ID 下（ADR-0021），這樣的手機匯出的檔案也要匯得回去（ADR-0025）。
 
 #### Scenario: 分攤加起來不等於金額
 
@@ -1074,33 +1074,124 @@ IF 匯出檔裡一筆支出或一筆還款自己的 ID 不是 sync 的 SYNC-451.
 - **WHEN** 匯出檔裡 Brisbane 是共同帳本，它的還款自己的 ID 被改成 70,000 個「a」；或被改的是它的 Dinner 自己的 ID，它的付款和分攤也跟著改；或 Coffee run 自己的 ID 被改成 `!~`，它的付款和分攤也跟著改
 - **THEN** 都不算違反規則，跳出的是「Replace All Data?」
 
-### Requirement: BACKUP-49.1 不是共同帳本的群組或它的成員的 ID、或一個分類的 ID 不合 ID 的規定的匯出檔不寫入
+### Requirement: BACKUP-49.2 一個分類的 ID 不合 ID 的規定的匯出檔不寫入
 
-IF 匯出檔裡一個不是共同帳本的群組，它自己的 ID 或它的一位成員的 ID，或檔案裡任何一個分類的 ID，不是 sync 的 SYNC-451.1 規定的 ID，也就是一個以上的 ASCII 可見字元（U+0021 到 U+007E）存成的文字（空的文字、一段 bytes 這種不是文字的值，和帶著空白、NUL 這類控制字元或 ASCII 以外的字元的文字都不是），THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示：前成員都算，封存的群組也一樣；分類看檔案裡的每一個，個人的、群組的、共同帳本的和唯讀副本的都算，Uncategorized 和封存的分類也算；沒有任何支出或還款指著它時也一樣。這個 app 給群組、成員和分類的 ID 都是它自己產生的 UUID，共同帳本的分類來自 SYNC-451.1 看過的紀錄，所以帶著這樣的 ID 的匯出檔是被改過的，或是 SYNC-451.1 之前的版本存下了它。寫入之後，這個群組變成共同帳本時，群組、成員和分類都成為紀錄，這些 ID 就是紀錄的 ID，也是支出的分類、付款和分攤，和還款的付款的人和收款的人寫的 ID（sync 的 SYNC-20.1、SYNC-420.1）：這支手機替它們寫的事件存不下，它做不出這個共同帳本的快照（SYNC-451.1、SYNC-98.6），也就沒有手機能從它加入這個共同帳本。分類看每一個，不只看群組自己的：沒有規則要一筆支出的分類在它自己的空間裡，一個群組的支出可以指著個人的分類，這個群組變成共同帳本時，那筆支出的紀錄寫的就是那個分類的 ID；這支手機做共同帳本的快照時，它的 Uncategorized 也是從本機存的分類讀的，不是從紀錄讀的。共同帳本的群組和成員，看的是它存著的紀錄（BACKUP-48.2）。
-
-#### Scenario: 成員的 ID
-
-- **WHEN** 匯出檔是 Taylor 的資料，Brisbane 多了一位成員 Dana，她的 ID 是 `dana` 接 NUL 再接 `x`；或是 `dana` 這段文字的 bytes，每個 byte 都是 ASCII 可見字元；或是空的文字；或多的是前成員 Dana，ID 是 `da na`
-- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+IF 匯出檔裡任何一個分類的 ID 不是 sync 的 SYNC-451.1 規定的 ID，也就是一個以上的 ASCII 可見字元（U+0021 到 U+007E）存成的文字（空的文字、一段 bytes 這種不是文字的值——每個 byte 都是 ASCII 可見字元時也一樣——和帶著空白、NUL 這類控制字元或 ASCII 以外的字元的文字都不是），THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示：分類看檔案裡的每一個，個人的、不是共同帳本的群組的、共同帳本的和唯讀副本的都算，Uncategorized 和封存的分類也算；沒有任何支出指著它時也一樣。這個 app 給分類的 ID 都是它自己產生的 UUID，共同帳本的分類來自 SYNC-451.1 看過的紀錄，所以帶著這樣的 ID 的匯出檔是被改過的，或是 SYNC-451.1 之前的版本存下了它。寫入之後，它的群組變成共同帳本時，分類成為紀錄，這個 ID 就是紀錄的 ID，也是支出的分類寫的 ID（sync 的 SYNC-20.1、SYNC-420.1）：這支手機替它寫的事件存不下，它做不出這個共同帳本的快照（SYNC-451.1、SYNC-98.6），也就沒有手機能從它加入這個共同帳本。分類看每一個，不只看群組自己的：沒有規則要一筆支出的分類在它自己的空間裡，一個群組的支出可以指著個人的分類，這個群組變成共同帳本時，那筆支出的紀錄寫的就是那個分類的 ID；這支手機做共同帳本的快照時，它的 Uncategorized 也是從本機存的分類讀的，不是從紀錄讀的。分類的 ID 不必是 UUID，和群組、成員的不同（BACKUP-50.1）：共同帳本的分類可以來自別的手機的事件，那些事件的紀錄 ID 只要合 SYNC-451.1，這樣的手機匯出的檔案也要匯得回去（ADR-0025）。
 
 #### Scenario: 分類的 ID
 
-- **WHEN** 那個匯出檔裡，Brisbane 多了一個分類 Fuel，它的 ID 是 `cat-fuel` 接 NUL 再接 `x`；或多的是封存的分類 Fuel；或封存的 Tokyo 的 Uncategorized 的 ID 被改成 `cat-nöne`
+- **WHEN** 匯出檔是 Taylor 的資料，Brisbane 多了一個分類 Fuel，它的 ID 是 `cat-fuel` 接 NUL 再接 `x`；或多的是封存的分類 Fuel；或封存的 Tokyo 的 Uncategorized 的 ID 被改成 `cat-nöne`
 - **THEN** 都跳出「Unable to Import Data」，本機資料不變
+
+#### Scenario: 存成 bytes 的分類 ID
+
+- **WHEN** 那個匯出檔裡，Brisbane 多了一個分類 Fuel，它的 ID 是 `cat-fuel` 這段文字的 bytes，每個 byte 都是 ASCII 可見字元
+- **THEN** 跳出「Unable to Import Data」，本機資料不變
 
 #### Scenario: 別的空間的分類
 
 - **WHEN** 那個匯出檔裡多了一個個人的分類 Fuel，它的 ID 是 `cat-fuel` 接 NUL 再接 `x`，Brisbane 的 Dinner 的分類是它；或 Brisbane 是共同帳本，它多了一個分類 Fuel，ID 是 `cat-fuel` 接 NUL 再接 `x`；或 Brisbane 是唯讀副本，多了同樣的分類
 - **THEN** 跳出「Unable to Import Data」，本機資料不變
 
+#### Scenario: 合乎規定的 ID
+
+- **WHEN** 同樣的修改，只是 ID 是 `!~` 或一個 UUID；或 Brisbane 是共同帳本或唯讀副本，它多的分類 Fuel 的 ID 是 `!~`
+- **THEN** 都不算違反規則，跳出的是「Replace All Data?」
+
+### Requirement: BACKUP-50.1 群組或成員的 ID 不是 UUID 的匯出檔不寫入
+
+IF 匯出檔裡一個群組自己的 ID，或一位成員的 ID，不是一個小寫的第 4 版 UUID 存成的文字，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。每一個群組都算：不是共同帳本的、共同帳本的和唯讀副本的都一樣，封存的也一樣；成員是每個群組的每一位，你和前成員都算；沒有任何支出或還款指著他時也一樣。小寫的第 4 版 UUID 是像 `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` 這樣的 36 個字元：以連字號隔成 8、4、4、4 和 12 個小寫的十六進位字元，第三段的第一個字元是 `4`，第四段的第一個字元是 `8`、`9`、`a` 或 `b`。大寫的、別的版本或變體的、沒有連字號的、前後多了字元的都不是，sync 的 SYNC-451.1 允許的其他 ID（像 `!~`）也不是；一段 bytes 不是文字，那些 bytes 是一個這樣的 UUID 的文字時也一樣。這個 app 給群組和成員的 ID 都是它自己產生的這種 UUID（groups 的 GROUPS-9.1、GROUPS-32.1，sharing 的 SHARING-196.2），別支手機的事件和快照帶來的成員，也是別支手機上的這個 app 產生的；API 只收這樣的群組 ID（sync 的 SYNC-48.1），申請加入的手機只收每位成員的 ID 都是這樣的名片（sharing 的 SHARING-95.2），核准的手機不理成員 ID 不是這樣的申請（SHARING-191.2）。所以帶著這樣的 ID 的匯出檔是被改過的，或是它的共同帳本套用了不是這個 app 寫的事件或快照：SYNC-451.1 讓事件和快照帶任何合它的規定的成員 ID，這樣的手機自己的匯出檔也照這一條不寫入。寫入的話，這樣的群組變成共同帳本時 API 不收它的群組 ID；有這樣的成員的共同帳本，這支手機建立的邀請沒有手機能用。共同帳本存著的紀錄裡的 ID 照 BACKUP-48.2 看，不照這一條。
+
+#### Scenario: 成員的 ID
+
+- **WHEN** 匯出檔是 Taylor 的資料，Brisbane 多了一位成員 Dana，她的 ID 是 `dana` 接 NUL 再接 `x`；或是空的文字；或是 `dana`；或是 `!~`；或是大寫的 `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8`；或是第 1 版的 `9b2f6c1e-8d47-1f3a-b1c5-2e7d90a4f6b8`；或是變體不對的 `9b2f6c1e-8d47-4f3a-c1c5-2e7d90a4f6b8`；或是沒有連字號的 `9b2f6c1e8d474f3ab1c52e7d90a4f6b8`；或是 `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` 後面接一個換行；或多的是前成員 Dana，ID 是 `da na`，或是 `!~`
+- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+
+#### Scenario: 存成 bytes 的 UUID
+
+- **WHEN** 那個匯出檔裡，Dana 的 ID 是 `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` 這段文字的 bytes；或封存的 Tokyo 的 ID 是這段文字的 bytes，它的成員和分類也跟著改
+- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+
 #### Scenario: 群組的 ID
 
-- **WHEN** 那個匯出檔裡，封存的 Tokyo 的 ID 被改成 `tokyo` 接 DEL（U+007F），它的成員和分類也跟著改
-- **THEN** 跳出「Unable to Import Data」，本機資料不變
+- **WHEN** 那個匯出檔裡，封存的 Tokyo 的 ID 被改成 `tokyo` 接 DEL（U+007F），或 `!~`，它的成員和分類也跟著改
+- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+
+#### Scenario: 共同帳本和唯讀副本
+
+- **WHEN** 匯出檔裡 Brisbane 是共同帳本，它多了一位成員 Dana，ID 是 `!~`，Dana 沒有成員紀錄；或 Brisbane 是唯讀副本，多了同樣的 Dana；或共同帳本 Brisbane 的 ID 被改成 `!~`，每一個指著它的群組 ID 都跟著改
+- **THEN** 都跳出「Unable to Import Data」，本機資料不變
 
 #### Scenario: 合乎規定的 ID
 
-- **WHEN** 同樣的修改，只是 ID 是 `!~` 或一個 UUID
+- **WHEN** 匯出檔是 Taylor 的資料，Dana 或前成員 Dana 的 ID 是 `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`；或封存的 Tokyo 的 ID 被改成這個 UUID，它的成員和分類也跟著改；或 Brisbane 是共同帳本，多了 ID 是這個 UUID 的 Dana
+- **THEN** 都不算違反規則，跳出的是「Replace All Data?」
+
+### Requirement: BACKUP-51.1 本機身分的使用者 ID 不是 UUID 的匯出檔不寫入
+
+IF 匯出檔裡本機身分的使用者 ID 不是一個小寫的第 4 版 UUID 存成的文字（BACKUP-50.1 說的那種），THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。這個 app 建立本機身分時給的使用者 ID 就是這樣的 UUID（shell 的 SHELL-2.1），換機和匯入只把它原樣帶過去，所以帶著別的使用者 ID 的匯出檔是被改過的。寫入之後，這個 ID 會進到這支手機送出的東西裡：它同意第一個申請時，和完成換機時，寫進它在名冊裡的紀錄（sharing 的 SHARING-196.2、SHARING-353.1），名冊紀錄的使用者 ID 不合 sync 的 SYNC-451.1 時，每支手機都不套用那個事件，同意和換機就做不成；它申請加入共同帳本時，申請帶著這個 ID（SHARING-135.2），核准的手機不理使用者 ID 不是這樣的 UUID 的申請（SHARING-191.2）。個人空間和個人 participant 的 ID 不照這一條看：它們不會進到事件和申請裡。
+
+#### Scenario: 使用者 ID
+
+- **WHEN** 匯出檔是 Taylor 的資料，本機身分的使用者 ID 被改成 `!~`；或 `user-taylor`；或空的文字；或大寫的 `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8`；或 Taylor 原本的使用者 ID 這段文字的 bytes。每一個記著原本的使用者 ID 的地方都跟著改：每個群組裡代表 Taylor 的成員，和 Taylor 建立的分類
+- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+
+#### Scenario: 合乎規定的使用者 ID
+
+- **WHEN** 同樣的修改，只是使用者 ID 是 `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`
+- **THEN** 不算違反規則，跳出的是「Replace All Data?」
+
+### Requirement: BACKUP-52.1 共同帳本的事件從本機資料拿的 ID 不合 ID 的規定的匯出檔不寫入
+
+IF 匯出檔裡下面這些 ID 有一個不是 sync 的 SYNC-451.1 規定的 ID，也就是一個以上的 ASCII 可見字元（U+0021 到 U+007E）存成的文字（空的文字、一段 bytes 這種不是文字的值——每個 byte 都是 ASCII 可見字元時也一樣——和帶著空白、NUL 這類控制字元或 ASCII 以外的字元的文字都不是），THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示。這些 ID 是：共同帳本和唯讀副本的每一筆支出，垃圾桶裡的也算，它的付款和分攤記在下面的 ID，和它存著的分法（ledger 的 LEDGER-287.4）裡的每一個人，也就是 By percentage 的百分比、By amount 的金額、分 Left over 的人和他們的百分比，以及 By item 的品項給的人，記在下面的 ID，Left over 的分法用不到的也算（BACKUP-35.2）；這支手機記著的自己的金額修改（sync 的 SYNC-129.1、SYNC-424.1），也就是它對一筆支出或一筆還款最後寫的那一組金額裡的 ID：付款和分攤的 participant、分法裡的人，還款的付款的人和收款的人；以及這支手機在每個共同帳本和唯讀副本裡用的裝置 ID（sync 的 SYNC-4.5 對裝置 ID 的規定和 SYNC-451.1 的一樣）。自己的金額修改讀不出的地方——不是 JSON，或少了一部分——不影響其他地方，和 BACKUP-48.2 一樣只看找得到的 ID。這些 ID 不必是 UUID：共同帳本的支出可以記在別支手機的事件帶來的任何合 SYNC-451.1 的 ID 下（BACKUP-16.7、ADR-0021），這樣的手機匯出的檔案也要匯得回去（ADR-0025）。它們都會進到這支手機寫的事件裡：每個事件的時間戳記帶著它在那個共同帳本裡用的裝置 ID（SYNC-4.5）；還沒送出的分法寫成事件時，帶著存著的分法裡的人和分攤的人（SYNC-437.1）；Use Mine 寫的事件帶著的就是自己的金額修改（SYNC-132.1、SYNC-425.1）。帶著這樣的 ID 的事件，手機 app 寫不出來（SYNC-451.1）：寫在同步裡的，那次同步到此結束，不上傳，之後每一次同步都一樣，和 BACKUP-46.2 說的一樣；使用者的變更存不下。所以帶著這樣的 ID 的匯出檔是被改過的，或是 SYNC-451.1 之前的版本存下了它。不是共同帳本的群組的支出和個人支出照 BACKUP-16.7，付款和分攤本來就要記在那個群組的成員（BACKUP-50.1）或個人 participant 下，存著的分法裡的人也要是這筆支出的分攤的人（BACKUP-16.7、BACKUP-35.2、BACKUP-44.2）；共同帳本的還款的還的人和收的人照 BACKUP-45.2。
+
+#### Scenario: 付款和分攤
+
+- **WHEN** 匯出檔是 Taylor 的手機的資料，Brisbane 是共同帳本，有變成共同帳本之前記的 Dinner：Casey 付款、Taylor、Casey 和 Blake 分攤；Dinner 的付款和分攤裡 Casey 的 ID 都被改成 Casey 的成員 ID 接 NUL 再接 `x`；或只有付款的人被改成空的文字；或只有 Casey 的分攤被改成 `cäsey`
+- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+
+#### Scenario: 垃圾桶裡的和唯讀副本的
+
+- **WHEN** 同樣的修改，只是 Dinner 在垃圾桶裡；或 Brisbane 是唯讀副本
+- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+
+#### Scenario: 存著的分法裡的人
+
+- **WHEN** 那個匯出檔裡，Dinner 存著的分法被改成 By percentage，Taylor 34、Casey 33、Blake 33，付款、分攤和百分比裡 Casey 的 ID 都被改成 `casey` 接一個空白；或 Dinner 存著的分法被改成 By amount，Left over 是 In proportion，另外存著一個分 Left over 的人，ID 是 `da na`，不是 Dinner 的分攤的人
+- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+
+#### Scenario: 自己的金額修改
+
+- **WHEN** 那個匯出檔裡還有 Taylor 在 New Repayment 記下、還給 Casey 20.00 USD 的還款；這支手機記著的自己對這筆還款的金額修改裡，收款的人被改成 Casey 的成員 ID 接 NUL 再接 `x`；或另外記著一個自己對 Dinner 的金額修改，內容是 Dinner 的紀錄的金額那一組，只是 Casey 的 ID 接 NUL 再接 `x`
+- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+
+#### Scenario: 裝置 ID
+
+- **WHEN** 那個匯出檔裡，這支手機在 Brisbane 裡用的裝置 ID 被改成 `phone a`；或空的文字
+- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+
+#### Scenario: 合乎規定的 ID
+
+- **WHEN** 那個匯出檔裡，Dinner 的付款和分攤裡 Casey 的 ID 都被改成 `!~`，Brisbane 沒有這個 ID 的成員；或自己對 Dinner 的金額修改的內容不是 JSON；或這支手機在 Brisbane 裡用的裝置 ID 是 `phone-a`
+- **THEN** 都不算違反規則，跳出的是「Replace All Data?」
+
+### Requirement: BACKUP-53.1 宣告成文字的欄位存著不是文字的值的匯出檔不寫入
+
+IF 匯出檔裡任何一張表的一個宣告成文字（TEXT）的欄位存著不是文字的值，也就是一段 bytes，THEN the mobile app SHALL 照 BACKUP-15.1 不寫入並提示：每張表的每個這樣的欄位都看，像支出的標題和備註、群組、成員和分類的名稱，和同步資料存的紀錄；可以空著的欄位空著（NULL）不算。SQLite 把存進這樣的欄位的數字改存成文字，bytes 卻照樣存成 bytes，資料庫自己的限制也不一定擋（BACKUP-16.7）；這個 app 存進這些欄位的都是文字，所以這樣的匯出檔是被改過的。寫入的話，畫面和表單讀到的不是文字：例如標題是一段 bytes 的支出，卡片上顯示的不是那段文字，它的 Edit Expense 也不能照常存下。宣告成整數或數字的欄位不照這一條看。
+
+#### Scenario: 支出的標題
+
+- **WHEN** 匯出檔是 Taylor 的資料，Coffee run 的標題被改成「Coffee run」這段文字的 bytes
+- **THEN** 跳出「Unable to Import Data」，本機資料不變
+
+#### Scenario: 其他欄位
+
+- **WHEN** 那個匯出檔裡，Coffee run 的備註被改成「Oat milk」這段文字的 bytes；或 Brisbane 的名稱、Casey 的名稱，或分類 Gym 的名稱，被改成同一段文字的 bytes；或匯出檔是 Taylor 的手機的資料，Brisbane 是共同帳本，Dinner 的紀錄被改成同一段 JSON 的 bytes
+- **THEN** 都跳出「Unable to Import Data」，本機資料不變
+
+#### Scenario: 數字和空值
+
+- **WHEN** 那個匯出檔裡，Coffee run 的標題被改成數字 123，SQLite 把它存成文字「123」；或 Coffee run 的備註是文字「Oat milk」
 - **THEN** 都不算違反規則，跳出的是「Replace All Data?」
 
 ### Requirement: BACKUP-32.1 匯出檔帶著還款在不在垃圾桶裡和它的最後修改時間

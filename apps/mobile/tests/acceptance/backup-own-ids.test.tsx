@@ -366,9 +366,12 @@ test('[BACKUP-46.2] asks to replace for the files these tests edit, as the app e
   expect((await nextAlert(1))[0]).toBe(REPLACE);
 });
 
-// The IDs of a group that is no shared ledger, and of its members and categories (BACKUP-49.1)
+// The IDs of categories (BACKUP-49.2), and of groups and their members (BACKUP-50.1)
 
 const TOKYO = "(SELECT id FROM groups WHERE name = 'Tokyo')";
+
+/** A lowercase version-4 UUID, as the app gives groups and members. */
+const UUID = '9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8';
 
 /** Adds to Brisbane a member Dana under the ID `value`, an SQL value; `removed` makes her a former member. */
 const memberDana = (value: string, removed = false) =>
@@ -398,10 +401,11 @@ const tokyosUncategorized = (value: string) =>
   `UPDATE categories SET id = ${value} WHERE isUncategorized = 1 AND spaceId = ${TOKYO}`;
 
 /**
- * Gives archived Tokyo the ID `value`, an SQL value, and points at it every row of `file`
- * that pointed at Tokyo: each column named `groupId` or `spaceId`.
+ * Gives the group `group`, an SQL expression for its ID, the ID `value`, an SQL value, and
+ * points at it every row of `file` that pointed at the group: each column named `groupId`
+ * or `spaceId`.
  */
-function tokyoId(file: string, value: string) {
+function groupId(file: string, group: string, value: string) {
   const database = new DatabaseSync(file, { readOnly: true });
   try {
     const tables = database
@@ -416,24 +420,34 @@ function tokyoId(file: string, value: string) {
         .filter(({ name }) => name === 'groupId' || name === 'spaceId')
         .map(
           ({ name: column }) =>
-            `UPDATE "${table}" SET ${column} = ${value} WHERE ${column} = ${TOKYO}`,
+            `UPDATE "${table}" SET ${column} = ${value} WHERE ${column} = ${group}`,
         ),
     );
     return [
       ...updates,
-      `UPDATE groups SET id = ${value} WHERE name = 'Tokyo'`,
+      `UPDATE groups SET id = ${value} WHERE id = ${group}`,
     ].join(';\n');
   } finally {
     database.close();
   }
 }
 
+/** Gives archived Tokyo the ID `value`, an SQL value, with every row that points at it. */
+const tokyoId = (file: string, value: string) => {
+  // Read once, before any row of Tokyo's changes.
+  const [{ id }] = rowsIn(
+    file,
+    `SELECT id FROM groups WHERE name = 'Tokyo'`,
+  ) as {
+    id: string;
+  }[];
+  return groupId(file, `'${id}'`, value);
+};
+
 type Edit = (file: string, value: string) => string;
 
-/** The edits of BACKUP-49.1: what each gives the ID `value`, an SQL value, in a copy of Taylor's file. */
-const EDITS_OF_GROUPS: [string, Edit][] = [
-  ['Brisbane a member Dana', (_file, value) => memberDana(value)],
-  ['Brisbane a former member Dana', (_file, value) => memberDana(value, true)],
+/** The edits of BACKUP-49.2: what each gives the ID `value`, an SQL value, in a copy of Taylor's file. */
+const EDITS_OF_CATEGORIES: [string, Edit][] = [
   ['Brisbane a category Fuel', (_file, value) => categoryFuel(value)],
   [
     'Brisbane an archived category Fuel',
@@ -447,30 +461,19 @@ const EDITS_OF_GROUPS: [string, Edit][] = [
     "archived Tokyo's Uncategorized",
     (_file, value) => tokyosUncategorized(value),
   ],
+];
+
+/** The edits of BACKUP-50.1, as EDITS_OF_CATEGORIES. */
+const EDITS_OF_GROUPS: [string, Edit][] = [
+  ['Brisbane a member Dana', (_file, value) => memberDana(value)],
+  ['Brisbane a former member Dana', (_file, value) => memberDana(value, true)],
   ['archived Tokyo', tokyoId],
 ];
 
 const edit = (what: string) =>
-  EDITS_OF_GROUPS.find(([name]) => name === what)![1];
-
-test.each<[string, string, string]>([
-  ['Brisbane a member Dana', 'NUL and then x', NUL_X('dana')],
-  ['Brisbane a former member Dana', 'a space', "'da na'"],
-  ['Brisbane a category Fuel', 'NUL and then x', NUL_X('cat-fuel')],
-  [
-    "archived Tokyo's Uncategorized",
-    'a letter outside ASCII',
-    "'cat-n' || char(246) || 'ne'",
-  ],
-  ['archived Tokyo', 'DEL', DEL('tokyo')],
-])(
-  '[BACKUP-49.1] writes nothing and says the file cannot be used when it gives %s an ID with %s',
-  async (what, _holding, value) => {
-    const file = await taylorsExport();
-
-    await expectRefused(file, edit(what)(file, value));
-  },
-);
+  [...EDITS_OF_CATEGORIES, ...EDITS_OF_GROUPS].find(
+    ([name]) => name === what,
+  )![1];
 
 /** What `sql` reads from the SQLite database `file`. */
 function rowsIn(file: string, sql: string) {
@@ -482,20 +485,77 @@ function rowsIn(file: string, sql: string) {
   }
 }
 
-test.each<[string, string, string, string]>([
+test.each<[string, string, string]>([
+  ['Brisbane a category Fuel', 'NUL and then x', NUL_X('cat-fuel')],
   [
+    "archived Tokyo's Uncategorized",
+    'a letter outside ASCII',
+    "'cat-n' || char(246) || 'ne'",
+  ],
+])(
+  '[BACKUP-49.2] writes nothing and says the file cannot be used when it gives %s an ID with %s',
+  async (what, _holding, value) => {
+    const file = await taylorsExport();
+
+    await expectRefused(file, edit(what)(file, value));
+  },
+);
+
+test.each<[string, string, string]>([
+  ['Brisbane a member Dana', 'NUL and then x', NUL_X('dana')],
+  ['Brisbane a former member Dana', 'a space', "'da na'"],
+  ['archived Tokyo', 'DEL', DEL('tokyo')],
+])(
+  '[BACKUP-50.1] writes nothing and says the file cannot be used when it gives %s an ID with %s',
+  async (what, _holding, value) => {
+    const file = await taylorsExport();
+
+    await expectRefused(file, edit(what)(file, value));
+  },
+);
+
+/** Each edit first checks that it did what it says, with SQL that reads 1 as `edited`. */
+const CHECKED_EDITS: [string, string, string, string, string][] = [
+  [
+    'BACKUP-50.1',
     'Brisbane a member Dana',
     'visible ASCII stored as bytes',
     "CAST('dana' AS BLOB)",
     "SELECT typeof(id) = 'blob' AND CAST(id AS TEXT) = 'dana' AS edited FROM group_members WHERE name = 'Dana'",
   ],
   [
+    'BACKUP-50.1',
+    'Brisbane a member Dana',
+    'a UUID stored as bytes',
+    `CAST('${UUID}' AS BLOB)`,
+    `SELECT typeof(id) = 'blob' AND CAST(id AS TEXT) = '${UUID}' AS edited FROM group_members WHERE name = 'Dana'`,
+  ],
+  [
+    'BACKUP-50.1',
+    'archived Tokyo',
+    'a UUID stored as bytes',
+    `CAST('${UUID}' AS BLOB)`,
+    `SELECT typeof(g.id) = 'blob' AND CAST(g.id AS TEXT) = '${UUID}' AND g.archived = 1
+        AND (SELECT count(*) FROM group_members WHERE groupId = g.id) = 1
+        AND (SELECT count(*) FROM categories WHERE spaceId = g.id) > 0 AS edited
+      FROM groups g WHERE g.name = 'Tokyo'`,
+  ],
+  [
+    'BACKUP-50.1',
     'Brisbane a member Dana',
     'no character',
     EMPTY,
     "SELECT typeof(id) = 'text' AND id = '' AS edited FROM group_members WHERE name = 'Dana'",
   ],
   [
+    'BACKUP-49.2',
+    'Brisbane a category Fuel',
+    'visible ASCII stored as bytes',
+    "CAST('cat-fuel' AS BLOB)",
+    "SELECT typeof(id) = 'blob' AND CAST(id AS TEXT) = 'cat-fuel' AS edited FROM categories WHERE name = 'Fuel'",
+  ],
+  [
+    'BACKUP-49.2',
     'Brisbane an archived category Fuel',
     'cat-fuel with NUL and then x',
     NUL_X('cat-fuel'),
@@ -504,6 +564,7 @@ test.each<[string, string, string, string]>([
       FROM categories WHERE name = 'Fuel'`,
   ],
   [
+    'BACKUP-49.2',
     "a personal category Fuel that Brisbane's Dinner names",
     'cat-fuel with NUL and then x',
     NUL_X('cat-fuel'),
@@ -513,9 +574,11 @@ test.each<[string, string, string, string]>([
         AND hex(c.id) = '6361742D6675656C0078' AS edited
       FROM expenses e JOIN categories c ON c.id = e.categoryId WHERE e.title = 'Dinner'`,
   ],
-])(
-  '[BACKUP-49.1] writes nothing and says the file cannot be used when it gives %s an ID of %s',
-  async (what, _holding, value, check) => {
+];
+
+test.each(CHECKED_EDITS)(
+  '[%s] writes nothing and says the file cannot be used when it gives %s an ID of %s',
+  async (_id, what, _holding, value, check) => {
     const file = await taylorsExport();
     const sql = edit(what)(file, value);
     // The edit did what it says.
@@ -525,16 +588,364 @@ test.each<[string, string, string, string]>([
   },
 );
 
+/** IDs a group or a member cannot have, though SYNC-451.1 lets most of them into events. */
+const NO_UUIDS: [string, string][] = [
+  ['a name in visible ASCII', "'dana'"],
+  ['the first and the last visible character', "'!~'"],
+  ['an uppercase UUID', `'${UUID.toUpperCase()}'`],
+  ['a version-1 UUID', "'9b2f6c1e-8d47-1f3a-b1c5-2e7d90a4f6b8'"],
+  ['a UUID of another variant', "'9b2f6c1e-8d47-4f3a-c1c5-2e7d90a4f6b8'"],
+  ['a UUID without hyphens', `'${UUID.replaceAll('-', '')}'`],
+  ['a UUID and then a line feed', `'${UUID}' || char(10)`],
+];
+
+test.each(NO_UUIDS)(
+  '[BACKUP-50.1] writes nothing and says the file cannot be used when it gives Brisbane a member Dana an ID that is %s',
+  async (_which, value) => {
+    const file = await taylorsExport();
+
+    await expectRefused(file, memberDana(value));
+  },
+);
+
+test.each([
+  ['Brisbane a former member Dana', "'!~'"],
+  ['archived Tokyo', "'!~'"],
+])(
+  '[BACKUP-50.1] writes nothing and says the file cannot be used when it gives %s the ID !~',
+  async (what, value) => {
+    const file = await taylorsExport();
+
+    await expectRefused(file, edit(what)(file, value));
+  },
+);
+
 test.each(
-  EDITS_OF_GROUPS.flatMap(([what]) => [
+  EDITS_OF_CATEGORIES.flatMap(([what]) => [
     [what, 'the first and the last visible character', "'!~'"],
-    [what, 'a UUID', "'9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8'"],
+    [what, 'a UUID', `'${UUID}'`],
   ]),
 )(
-  '[BACKUP-49.1] asks to replace when the file gives %s an ID of %s',
+  '[BACKUP-49.2] asks to replace when the file gives %s an ID of %s',
   async (what, _which, value) => {
     const file = await taylorsExport();
 
     await expectAccepted(file, edit(what!)(file, value!));
   },
 );
+
+test.each(EDITS_OF_GROUPS.map(([what]) => [what]))(
+  '[BACKUP-50.1] asks to replace when the file gives %s a lowercase version-4 UUID',
+  async (what) => {
+    const file = await taylorsExport();
+
+    await expectAccepted(file, edit(what)(file, `'${UUID}'`));
+  },
+);
+
+// A shared ledger's and a read-only copy's groups and members (BACKUP-50.1)
+
+/** Makes the shared ledger of the file a read-only copy, as after the phone left it. */
+const AS_A_COPY = "UPDATE sync_groups SET readOnly = 'left'";
+
+test.each([
+  [
+    'a shared ledger has a member Dana under the ID !~',
+    () => memberDana("'!~'"),
+  ],
+  [
+    'a read-only copy has a member Dana under the ID !~',
+    () => `${AS_A_COPY};\n${memberDana("'!~'")}`,
+  ],
+  [
+    'a shared ledger has the ID !~',
+    (file: string) => {
+      const [{ id }] = rowsIn(
+        file,
+        `SELECT id FROM groups WHERE name = 'Brisbane'`,
+      ) as {
+        id: string;
+      }[];
+      return groupId(file, `'${id}'`, "'!~'");
+    },
+  ],
+])(
+  '[BACKUP-50.1] writes nothing and says the file cannot be used when %s',
+  async (_what, sql) => {
+    const file = await sharedExport();
+    const edit = sql(file);
+    // The group is still a shared ledger or a copy, and Dana has no member record.
+    expect(
+      rowsIn(
+        edited(file, edit),
+        `SELECT (SELECT count(*) FROM sync_groups WHERE groupId IN (SELECT id FROM groups)) AS ledgers,
+          (SELECT count(*) FROM sync_records WHERE type = 'member' AND id = '!~') AS records`,
+      ),
+    ).toEqual([{ ledgers: 1, records: 0 }]);
+
+    await expectRefused(file, edit);
+  },
+);
+
+test("[BACKUP-50.1] asks to replace when a shared ledger's file gives it a member Dana under a lowercase version-4 UUID", async () => {
+  await expectAccepted(await sharedExport(), memberDana(`'${UUID}'`));
+});
+
+// The local identity's user ID (BACKUP-51.1)
+
+const USER_ID = '(SELECT userId FROM local_identity)';
+
+/** Gives the local identity the user ID `value`, an SQL value, and every row that held the old one: Taylor's members and the categories Taylor created. */
+const userId = (value: string) =>
+  [
+    `UPDATE group_members SET userId = ${value} WHERE userId = ${USER_ID}`,
+    `UPDATE categories SET createdByUserId = ${value} WHERE createdByUserId = ${USER_ID}`,
+    `UPDATE local_identity SET userId = ${value}`,
+  ].join(';\n');
+
+test.each([
+  ['the first and the last visible character', "'!~'"],
+  ['a name in visible ASCII', "'user-taylor'"],
+  ['no character', EMPTY],
+  ['an uppercase UUID', `'${UUID.toUpperCase()}'`],
+  ['its own UUID stored as bytes', `CAST(${USER_ID} AS BLOB)`],
+])(
+  '[BACKUP-51.1] writes nothing and says the file cannot be used when the user ID is %s',
+  async (_which, value) => {
+    const file = await taylorsExport();
+    const sql = userId(value);
+    // Taylor's members and created categories follow the new user ID.
+    expect(
+      rowsIn(
+        edited(file, sql),
+        `SELECT (SELECT count(*) FROM group_members WHERE userId IS (SELECT userId FROM local_identity)) AS members,
+          (SELECT count(*) FROM group_members WHERE userId IS NOT NULL) AS named`,
+      ),
+    ).toEqual([{ members: 2, named: 2 }]);
+
+    await expectRefused(file, sql);
+  },
+);
+
+test('[BACKUP-51.1] asks to replace when the user ID is another lowercase version-4 UUID', async () => {
+  await expectAccepted(await taylorsExport(), userId(`'${UUID}'`));
+});
+
+// The IDs a shared ledger's events take from the local data (BACKUP-52.1)
+
+const DINNER = "(SELECT id FROM expenses WHERE title = 'Dinner')";
+const CASEY = "(SELECT id FROM group_members WHERE name = 'Casey')";
+const TAYLOR = "(SELECT id FROM group_members WHERE name = 'Taylor')";
+
+/** Names `value`, an SQL value, in Casey's place in Dinner's rows of `tables`. */
+const caseyInDinner = (
+  value: string,
+  tables = ['expense_payments', 'expense_shares'],
+) =>
+  tables
+    .map(
+      (table) =>
+        `UPDATE ${table} SET participant = ${value} WHERE expenseId = ${DINNER} AND participant = ${CASEY}`,
+    )
+    .join(';\n');
+
+const CASEY_NUL_X = `${CASEY} || char(0) || 'x'`;
+
+/** Stores Dinner's way as By percentage: Taylor 34, Casey 33, Blake 33. */
+const DINNER_BY_PERCENTAGE = `
+  INSERT OR REPLACE INTO expense_splits (expenseId, way) VALUES (${DINNER}, 'percentage');
+  DELETE FROM expense_split_percentages WHERE expenseId = ${DINNER};
+  INSERT INTO expense_split_percentages (expenseId, participant, percentage)
+    SELECT expenseId, participant, CASE participant WHEN ${TAYLOR} THEN 34 ELSE 33 END
+    FROM expense_shares WHERE expenseId = ${DINNER}`;
+
+/** Stores Dinner's way as By amount with no amounts, what is left over In proportion, and one more person of what is left over under the ID `value`. */
+const dinnerInProportionWith = (value: string) => `
+  DELETE FROM expense_splits WHERE expenseId = ${DINNER};
+  INSERT INTO expense_splits_by_amount (expenseId, leftOver) VALUES (${DINNER}, 'proportion');
+  INSERT INTO expense_left_over_people (expenseId, participant, percentage) VALUES (${DINNER}, ${value}, NULL)`;
+
+/**
+ * Keeps an own money change of Dinner (SYNC-129.1): the money of Dinner's record, where
+ * `casey`, as JSON writes it, follows Casey's member ID; or the text `money` in its place.
+ */
+const ownMoneyOfDinner = ({
+  casey = '',
+  money,
+}: {
+  casey?: string;
+  money?: string;
+}) => `
+  INSERT OR REPLACE INTO sync_own_money (expenseId, stamp, money, overridden)
+    SELECT id, (SELECT ownMoneyStamp FROM repayments),
+      ${money ?? `replace(json_extract(record, '$.units.money.value'), ${CASEY}, ${CASEY} || '${casey}')`}, 0
+    FROM sync_records WHERE type = 'expense' AND id = ${DINNER}`;
+
+/** Each edit of the shared ledger's file, with SQL that reads 1 as `edited` once it is done. */
+const IDS_OF_EVENTS: [string, string, string][] = [
+  [
+    "Casey in Dinner's payment and share has NUL and then x after Casey's member ID",
+    caseyInDinner(CASEY_NUL_X),
+    `SELECT count(*) = 2 AS edited FROM (
+      SELECT participant FROM expense_payments WHERE expenseId = ${DINNER}
+      UNION ALL SELECT participant FROM expense_shares WHERE expenseId = ${DINNER})
+      WHERE participant = ${CASEY_NUL_X}`,
+  ],
+  [
+    "Dinner's payer alone is empty",
+    `UPDATE expense_payments SET participant = '' WHERE expenseId = ${DINNER}`,
+    `SELECT participant = '' AS edited FROM expense_payments WHERE expenseId = ${DINNER}`,
+  ],
+  [
+    "Casey's share of Dinner alone holds a letter outside ASCII",
+    caseyInDinner("'c' || char(228) || 'sey'", ['expense_shares']),
+    `SELECT count(*) = 1 AS edited FROM expense_shares WHERE expenseId = ${DINNER} AND participant = 'c' || char(228) || 'sey'`,
+  ],
+  [
+    'Dinner is in the trash, with Casey as in the first edit',
+    `UPDATE expenses SET trashOrder = 1 WHERE title = 'Dinner';\n${caseyInDinner(CASEY_NUL_X)}`,
+    `SELECT trashOrder = 1 AS edited FROM expenses WHERE title = 'Dinner'`,
+  ],
+  [
+    'Brisbane is a read-only copy, with Casey as in the first edit',
+    `${AS_A_COPY};\n${caseyInDinner(CASEY_NUL_X)}`,
+    `SELECT readOnly = 'left' AS edited FROM sync_groups`,
+  ],
+  [
+    'Dinner is stored By percentage and Casey is casey and then a space in its payment, shares and percentages',
+    `${DINNER_BY_PERCENTAGE};\n${caseyInDinner("'casey '", ['expense_payments', 'expense_shares', 'expense_split_percentages'])}`,
+    `SELECT count(*) = 3 AND sum(percentage) = 100 AS edited FROM expense_split_percentages
+      WHERE expenseId = ${DINNER} AND participant IN ('casey ', ${TAYLOR}, (SELECT id FROM group_members WHERE name = 'Blake'))`,
+  ],
+  [
+    'Dinner is stored By amount, In proportion, with one more person of what is left over, da na, who does not share it',
+    dinnerInProportionWith("'da na'"),
+    `SELECT s.leftOver = 'proportion' AND p.participant = 'da na' AS edited
+      FROM expense_splits_by_amount s JOIN expense_left_over_people p USING (expenseId)
+      WHERE s.expenseId = ${DINNER}`,
+  ],
+  [
+    "the phone's own money change of the repayment names Casey with NUL and then x",
+    `UPDATE repayments SET ownMoney = replace(ownMoney, ${CASEY}, ${CASEY} || '\\u0000x')`,
+    `SELECT json_extract(ownMoney, '$.receiver') = ${CASEY_NUL_X} AS edited FROM repayments`,
+  ],
+  [
+    'the phone keeps an own money change of Dinner that names Casey with NUL and then x',
+    ownMoneyOfDinner({ casey: '\\u0000x' }),
+    `SELECT json_extract(money, '$.shares[1].participant') = ${CASEY_NUL_X}
+        OR json_extract(money, '$.payments[0].participant') = ${CASEY_NUL_X} AS edited
+      FROM sync_own_money WHERE expenseId = ${DINNER}`,
+  ],
+  [
+    'the device ID the phone syncs Brisbane as is phone a',
+    "UPDATE sync_groups SET device = 'phone a'",
+    `SELECT device = 'phone a' AS edited FROM sync_groups`,
+  ],
+  [
+    'the device ID the phone syncs Brisbane as is empty',
+    "UPDATE sync_groups SET device = ''",
+    `SELECT device = '' AS edited FROM sync_groups`,
+  ],
+];
+
+test.each(IDS_OF_EVENTS)(
+  '[BACKUP-52.1] writes nothing and says the file cannot be used when, in a shared ledger, %s',
+  async (_what, sql, check) => {
+    const file = await sharedExport();
+    // The edit did what it says.
+    expect(rowsIn(edited(file, sql), check)).toEqual([{ edited: 1 }]);
+
+    await expectRefused(file, sql);
+  },
+);
+
+test.each([
+  [
+    "Casey in Dinner's payment and share is !~, which is no member",
+    caseyInDinner("'!~'"),
+  ],
+  [
+    'the phone syncs Brisbane as the device phone-a, as the app exported it',
+    "UPDATE sync_groups SET device = 'phone-a'",
+  ],
+  [
+    'the phone keeps an own money change of Dinner that is no JSON',
+    ownMoneyOfDinner({ money: "'not json'" }),
+  ],
+])(
+  '[BACKUP-52.1] asks to replace when, in a shared ledger, %s',
+  async (_what, sql) => {
+    await expectAccepted(await sharedExport(), sql);
+  },
+);
+
+// Columns declared as text (BACKUP-53.1)
+
+const COFFEE_RUN = "WHERE title = 'Coffee run'";
+
+test.each([
+  [
+    "Coffee run's title",
+    `UPDATE expenses SET title = CAST('Coffee run' AS BLOB) ${COFFEE_RUN}`,
+    "SELECT typeof(title) = 'blob' AS edited FROM expenses WHERE CAST(title AS TEXT) = 'Coffee run'",
+  ],
+  [
+    "Coffee run's note",
+    `UPDATE expenses SET note = CAST('Oat milk' AS BLOB) ${COFFEE_RUN}`,
+    `SELECT typeof(note) = 'blob' AS edited FROM expenses ${COFFEE_RUN}`,
+  ],
+  [
+    "Brisbane's name",
+    "UPDATE groups SET name = CAST(name AS BLOB) WHERE name = 'Brisbane'",
+    "SELECT typeof(name) = 'blob' AS edited FROM groups WHERE CAST(name AS TEXT) = 'Brisbane'",
+  ],
+  [
+    "Casey's name",
+    "UPDATE group_members SET name = CAST(name AS BLOB) WHERE name = 'Casey'",
+    "SELECT typeof(name) = 'blob' AS edited FROM group_members WHERE CAST(name AS TEXT) = 'Casey'",
+  ],
+  [
+    "the category Gym's name",
+    "UPDATE categories SET name = CAST(name AS BLOB) WHERE name = 'Gym'",
+    "SELECT typeof(name) = 'blob' AS edited FROM categories WHERE CAST(name AS TEXT) = 'Gym'",
+  ],
+])(
+  '[BACKUP-53.1] writes nothing and says the file cannot be used when %s is stored as bytes',
+  async (_what, sql, check) => {
+    const file = await taylorsExport();
+    expect(rowsIn(edited(file, sql), check)).toEqual([{ edited: 1 }]);
+
+    await expectRefused(file, sql);
+  },
+);
+
+test("[BACKUP-53.1] writes nothing and says the file cannot be used when a shared ledger's record of Dinner is stored as bytes", async () => {
+  const file = await sharedExport();
+  const sql = `UPDATE sync_records SET record = CAST(record AS BLOB) WHERE type = 'expense' AND id = ${DINNER}`;
+  expect(
+    rowsIn(
+      edited(file, sql),
+      `SELECT typeof(record) = 'blob' AS edited FROM sync_records WHERE type = 'expense' AND id = ${DINNER}`,
+    ),
+  ).toEqual([{ edited: 1 }]);
+
+  await expectRefused(file, sql);
+});
+
+test.each([
+  [
+    "Coffee run's title is the number 123, which SQLite stores as text",
+    `UPDATE expenses SET title = 123 ${COFFEE_RUN}`,
+    "SELECT typeof(title) = 'text' AS edited FROM expenses WHERE title = '123'",
+  ],
+  [
+    "Coffee run's note is the text Oat milk",
+    `UPDATE expenses SET note = 'Oat milk' ${COFFEE_RUN}`,
+    `SELECT typeof(note) = 'text' AS edited FROM expenses ${COFFEE_RUN}`,
+  ],
+])('[BACKUP-53.1] asks to replace when %s', async (_what, sql, check) => {
+  const file = await taylorsExport();
+  expect(rowsIn(edited(file, sql), check)).toEqual([{ edited: 1 }]);
+
+  await expectAccepted(file, sql);
+});

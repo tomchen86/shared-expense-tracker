@@ -66,7 +66,7 @@ import {
   thisPhoneIsRemoved,
 } from './sharing-removal-app';
 import { holdReads } from './ledger-expense-list-app';
-import { holdWrites, settle } from './shell-appearance-app';
+import { failWrites, holdWrites, settle } from './shell-appearance-app';
 import { tapTab } from './shell-tabs-app';
 import { appDatabase, eachTestGetsAPhone, groupId, unsent } from './sync-app';
 import {
@@ -423,7 +423,7 @@ test("[LEDGER-381.1] [LEDGER-379.1] lists a deleted repayment on a read-only cop
   await expectDeleted([ROW]);
 });
 
-test('[LEDGER-391.2] does not restore a repayment when Undo is pressed after the ledger became a read-only copy: it says why, the notice goes, and no event is written', async () => {
+test('[LEDGER-391.3] does not restore a repayment when Undo is pressed after the ledger became a read-only copy: it says why, the notice goes, and no event is written', async () => {
   await startSynced(GROUPS);
   await taylorRepaysCaseyIn('Brisbane');
   await deleteRepayment('Brisbane', ROW);
@@ -443,7 +443,24 @@ test('[LEDGER-391.2] does not restore a repayment when Undo is pressed after the
   await expectDeleted([ROW]);
 });
 
-test('[LEDGER-391.2] says so once when Undo is pressed twice before the first press is done', async () => {
+test('[LEDGER-391.3] [LEDGER-382.2] says only Read-only Copy, not Unable to Update Trash, when the local data cannot be written either', async () => {
+  await startSynced(GROUPS);
+  await taylorRepaysCaseyIn('Brisbane');
+  await deleteRepayment('Brisbane', ROW);
+  await thisPhoneIsRemoved('Brisbane');
+  expect(noticeShown()).toBe(true);
+  const shown = alertsShown().length;
+  failWrites();
+
+  await pressUndo('repayment');
+
+  // The copy is the reason; trying again would not help.
+  expect(alertsShown().slice(shown)).toEqual([EDIT_READ_ONLY_COPY]);
+  expect(noticeShown()).toBe(false);
+  expect(repaymentRowTitles('Brisbane')).toEqual([]);
+});
+
+test('[LEDGER-391.3] says so once when Undo is pressed twice before the first press is done', async () => {
   await startSynced(GROUPS);
   await taylorRepaysCaseyIn('Brisbane');
   await deleteRepayment('Brisbane', ROW);
@@ -464,7 +481,7 @@ test('[LEDGER-391.2] says so once when Undo is pressed twice before the first pr
   expect(repaymentRowTitles('Brisbane')).toEqual([]);
 });
 
-test("[LEDGER-391.2] says so once when Undo is pressed again after the first press's write, while the first press still reads the group", async () => {
+test("[LEDGER-391.3] says so once when Undo is pressed again after the first press's write, while the first press still reads the group", async () => {
   await startSynced(GROUPS);
   await taylorRepaysCaseyIn('Brisbane');
   await deleteRepayment('Brisbane', ROW);
@@ -490,7 +507,7 @@ test("[LEDGER-391.2] says so once when Undo is pressed again after the first pre
   expect(repaymentRowTitles('Brisbane')).toEqual([]);
 });
 
-test("[LEDGER-391.2] says so once when Undo is pressed again after the first press's alert, while the notice is still on the screen", async () => {
+test("[LEDGER-391.3] says so once when Undo is pressed again after the first press's alert, while the notice is still on the screen", async () => {
   await startSynced(GROUPS);
   await taylorRepaysCaseyIn('Brisbane');
   await deleteRepayment('Brisbane', ROW);

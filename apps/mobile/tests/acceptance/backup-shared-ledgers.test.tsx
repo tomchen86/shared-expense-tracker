@@ -936,6 +936,48 @@ test('[BACKUP-28.1] lets a phone import over a read-only copy', async () => {
   expect(alert[0]).toBe(REPLACE);
 });
 
+/** Adds to Brisbane a member Dana under the ID `value`, an SQL value. */
+const memberDana = (value: string) =>
+  `INSERT INTO group_members (id, groupId, userId, name, position, removed)
+    SELECT ${value}, groupId, NULL, 'Dana', (SELECT max(position) + 1 FROM group_members), 0
+    FROM group_members WHERE name = 'Casey'`;
+
+test.each([
+  [
+    'BACKUP-49.2',
+    'a personal category Fuel whose ID is cat-fuel with NUL and then x',
+    `INSERT INTO categories (id, name, color, isDefault, position, createdByUserId, spaceId, isUncategorized, isArchived)
+      SELECT 'cat-fuel' || char(0) || 'x', 'Fuel', color, 0, (SELECT max(position) + 1 FROM categories), createdByUserId, spaceId, 0, 0
+      FROM categories WHERE name = 'Gym'`,
+  ],
+  [
+    'BACKUP-50.1',
+    'a member Dana whose ID is a UUID stored as bytes',
+    memberDana("CAST('9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8' AS BLOB)"),
+  ],
+  ['BACKUP-50.1', 'a member Dana whose ID is !~', memberDana("'!~'")],
+])(
+  '[BACKUP-28.1] [%s] says the file cannot be used, not Leave Shared Groups First, when a file that would take the shared ledger the phone is in also has %s',
+  async (_id, _what, sql) => {
+    const { file } = await taylorsExport();
+    await writeSamsGroups(phone, ['Osaka']);
+    // Unedited, the file would take Osaka from the phone.
+    expect((await chooseOn(phone, file)).alert).toEqual([
+      LEAVE_FIRST,
+      leaveFirst('Osaka'),
+    ]);
+    const before = dataIn(phone.database);
+    const shown = alertsShown().length;
+
+    // The ID checks come before the file is weighed against the phone's shared ledgers.
+    const { alert } = await chooseOn(phone, edited(file, sql));
+
+    expect(alert).toEqual(CANNOT_USE_FILE);
+    expect(alertsShown().slice(shown)).toEqual([CANNOT_USE_FILE]);
+    expect(dataIn(phone.database)).toEqual(before);
+  },
+);
+
 // What the confirmation says about changes that were never sent
 
 const EXPORTED_AT_1433 = replaceMessage(
@@ -1468,7 +1510,7 @@ const fuelInTheLedgersSpace = (id: string) =>
     SELECT ${id}, 'Fuel', color, 0, (SELECT max(position) + 1 FROM categories), createdByUserId, spaceId, 0, 0
     FROM categories WHERE isUncategorized = 1 AND spaceId IN (SELECT groupId FROM sync_groups)`;
 
-describe('BACKUP-49.1', () => {
+describe('BACKUP-49.2', () => {
   const asShared = { copy: false, readOnly: null };
   const asCopy = { copy: true, readOnly: 'left' };
 
@@ -1476,7 +1518,7 @@ describe('BACKUP-49.1', () => {
     ['shared ledger', asShared],
     ['read-only copy', asCopy],
   ])(
-    '[BACKUP-49.1] writes nothing and says the file cannot be used when a %s has a category Fuel whose ID is cat-fuel with NUL and then x',
+    '[BACKUP-49.2] writes nothing and says the file cannot be used when a %s has a category Fuel whose ID is cat-fuel with NUL and then x',
     async (_what, { copy, readOnly }) => {
       const { file } = await exportWithLunch({ copy });
       const edit = edited(
@@ -1508,7 +1550,7 @@ describe('BACKUP-49.1', () => {
     ['shared ledger', asShared],
     ['read-only copy', asCopy],
   ])(
-    '[BACKUP-49.1] asks to replace for a file whose %s has a category Fuel under the ID !~',
+    '[BACKUP-49.2] asks to replace for a file whose %s has a category Fuel under the ID !~',
     async (_what, { copy, readOnly }) => {
       const { file } = await exportWithLunch({ copy });
       const edit = edited(file, fuelInTheLedgersSpace(`'!~'`));
