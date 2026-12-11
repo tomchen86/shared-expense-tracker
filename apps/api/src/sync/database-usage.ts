@@ -261,6 +261,14 @@ function noticeOf(usage: DatabaseUsage, telling: Telling) {
 export const reasons = (failures: readonly unknown[]) =>
   failures.map(String).join('; ');
 
+/**
+ * What a way of telling rejects with when its try ended and nobody knows whether the
+ * owner was told: the request was sent and no answer came. The try's record stays, so
+ * the way is tried again 600,000 ms after this try began, not at the next measurement
+ * (SYNC-462.1).
+ */
+export class NoOutcome extends Error {}
+
 /** Makes one try, and records its outcome. Rejects when the try, or the record, failed. */
 async function tell(
   sql: Sql,
@@ -275,15 +283,16 @@ async function tell(
       ? notices.openIssue({ title, body })
       : notices.sendEmail!({ subject: title, text }));
   } catch (error) {
-    // The next measurement tries this way again. Only this try's own record goes: a
-    // later one may have begun since. When this cannot be written, the try counts as
-    // one with no outcome.
+    // After a try that failed, the next measurement tries this way again. Only this
+    // try's own record goes: a later one may have begun since. When this cannot be
+    // written, the try counts as one with no outcome. After a try with no outcome the
+    // record stays: the statement decides, so that both run the same code.
+    const failed = !(error instanceof NoOutcome);
     await sql`
       DELETE FROM usage_tellings
       WHERE threshold = ${threshold} AND way = ${way}
-        AND tried_at_ms = ${triedAtMs}::bigint AND NOT told`.catch(
-      () => undefined,
-    );
+        AND tried_at_ms = ${triedAtMs}::bigint AND NOT told
+        AND ${failed}::boolean`.catch(() => undefined);
     throw error;
   }
   await sql`

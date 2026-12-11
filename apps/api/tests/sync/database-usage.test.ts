@@ -7,12 +7,13 @@ import {
   type DatabaseUsage,
   type OwnerNotices,
 } from '../../src/sync/database-usage';
-import { ownerNoticesOf } from '../../src/workers-notices';
+import { ownerNoticesOf, ownerNoticesWithin } from '../../src/workers-notices';
 import { useTestDatabase } from '../support/database';
 
 // What the acceptance tests of the database's usage leave: the shapes of a usage
 // configuration no deploy has had, what the 600,000 ms of a try with no outcome count
-// from, a try that ends after a later one began, and a Worker without its token.
+// from, a try that ends after a later one began, a Worker without its token, and a
+// GitHub that does not answer in time.
 
 const USAGE: DatabaseUsage = {
   environment: 'test',
@@ -158,6 +159,80 @@ describe('telling the owner', () => {
     });
 
     expect(await records()).toEqual(before);
+  });
+});
+
+describe('a GitHub that does not answer in time', () => {
+  const database = useTestDatabase();
+  const T = 1_794_983_520_000;
+  const passOn = globalThis.fetch;
+  const ENV = {
+    OWNER_NOTICES: { repository: 'a/b', assignee: 'c' },
+    GITHUB_ISSUES_TOKEN: 'a token',
+  };
+
+  beforeEach(async () => {
+    await runMigrations(database.sql, migrations);
+  });
+  afterEach(() => {
+    globalThis.fetch = passOn;
+  });
+
+  /** A usage configuration under which the database is at 80% of its limit now. */
+  async function at80Percent(): Promise<DatabaseUsage> {
+    const [{ bytes }] = await database.sql<{ bytes: string }[]>`
+      SELECT pg_database_size(current_database())::text AS bytes`;
+    return { ...USAGE, planBytes: Math.floor((Number(bytes) * 100) / 80) };
+  }
+
+  const measure = (usage: DatabaseUsage, now: number) =>
+    measureUsage(database.sql, usage, ['issue'], now);
+
+  test('leaves the try with no outcome: it is made again 600,000 ms after it began, not at the next measurement', async () => {
+    const usage = await at80Percent();
+    // GitHub takes the request, and may open the issue, but never answers: the request
+    // ends only when its time limit does, as a real one would.
+    const asked = jest.fn(
+      (_url: unknown, init?: RequestInit) =>
+        new Promise<Response>((_, reject) => {
+          init!.signal!.addEventListener('abort', () =>
+            reject(init!.signal!.reason),
+          );
+        }),
+    );
+    globalThis.fetch = asked as unknown as typeof fetch;
+    const ways = ownerNoticesWithin(ENV, 20);
+
+    const first = await measure(usage, T);
+    expect(first.tellings).toHaveLength(1);
+    // The try still ends as one that did not tell, so the Cron trigger ends with an error.
+    await expect(
+      tellOwner(database.sql, usage, ways, first.tellings),
+    ).rejects.toThrow('GitHub did not answer in 20 ms');
+    expect(asked).toHaveBeenCalledTimes(1);
+
+    expect((await measure(usage, T + 1_000)).tellings).toEqual([]);
+    expect((await measure(usage, T + 599_999)).tellings).toEqual([]);
+    expect((await measure(usage, T + 600_000)).tellings).toEqual([
+      expect.objectContaining({ crossedAtMs: T, triedAtMs: T + 600_000 }),
+    ]);
+  });
+
+  test('is told apart from a GitHub that cannot be reached, which is a failed try', async () => {
+    const usage = await at80Percent();
+    globalThis.fetch = (async () => {
+      throw new TypeError('fetch failed');
+    }) as typeof fetch;
+    const ways = ownerNoticesWithin(ENV, 20);
+
+    const first = await measure(usage, T);
+    await expect(
+      tellOwner(database.sql, usage, ways, first.tellings),
+    ).rejects.toThrow('fetch failed');
+    // Past the time limit of the request that failed: it changes nothing.
+    await new Promise((passed) => setTimeout(passed, 40));
+
+    expect((await measure(usage, T + 1_000)).tellings).toHaveLength(1);
   });
 });
 

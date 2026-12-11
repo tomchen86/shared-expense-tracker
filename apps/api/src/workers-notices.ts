@@ -1,4 +1,4 @@
-import type { OwnerNotices } from './sync/database-usage';
+import { NoOutcome, type OwnerNotices } from './sync/database-usage';
 
 // How the Worker next to the database tells the owner that the database's usage passed a
 // threshold (SYNC-466.1, ADR-0065): an issue in the repository through GitHub's REST API,
@@ -37,16 +37,25 @@ export interface NoticeBindings {
 /** GitHub refuses a request without one. It names the API, not a person. */
 const USER_AGENT = 'shared-expense-tracker-api';
 
-/** How long GitHub has to answer before the try counts as failed. */
+/** How long GitHub has to answer before the try ends with no outcome. */
 const GITHUB_TIMEOUT_MS = 30_000;
 
+/** The ways the deployed Worker tells the owner. */
+export const ownerNoticesOf = (env: NoticeBindings): OwnerNotices =>
+  ownerNoticesWithin(env, GITHUB_TIMEOUT_MS);
+
 /**
- * The ways this Worker tells the owner. Opening the issue fails without the token or the
- * repository, and on any answer of GitHub's but 201. The email is a way only where the
- * Worker has the binding, the sender and the address: without one of them none is sent,
- * and that is no failure.
+ * The ways a Worker tells the owner, where GitHub has `githubTimeoutMs` to answer.
+ * Opening the issue fails without the token or the repository, when GitHub cannot be
+ * reached, and on any answer of GitHub's but 201. When GitHub has not answered in time,
+ * it may have opened the issue or not: the try ends with no outcome (SYNC-462.1). The
+ * email is a way only where the Worker has the binding, the sender and the address:
+ * without one of them none is sent, and that is no failure.
  */
-export function ownerNoticesOf(env: NoticeBindings): OwnerNotices {
+export function ownerNoticesWithin(
+  env: NoticeBindings,
+  githubTimeoutMs: number,
+): OwnerNotices {
   const { repository, assignee, emailFrom } = env.OWNER_NOTICES ?? {};
   const token = env.GITHUB_ISSUES_TOKEN;
   const mailer = env.OWNER_EMAIL;
@@ -58,7 +67,20 @@ export function ownerNoticesOf(env: NoticeBindings): OwnerNotices {
           'No issue was opened: the Worker lacks GITHUB_ISSUES_TOKEN, or the repository or assignee of OWNER_NOTICES',
         );
       }
-      const response = await fetch(
+      // The request ends at the time limit, and the try with it. This listener is added
+      // before the request's own, so the try ends with no outcome, not as a request
+      // that failed. Every other way the request fails is a failed try.
+      const signal = AbortSignal.timeout(githubTimeoutMs);
+      const unanswered = new Promise<never>((_, reject) => {
+        signal.addEventListener('abort', () =>
+          reject(
+            new NoOutcome(
+              `Whether an issue was opened is not known: GitHub did not answer in ${githubTimeoutMs} ms`,
+            ),
+          ),
+        );
+      });
+      const request = fetch(
         `https://api.github.com/repos/${repository}/issues`,
         {
           method: 'POST',
@@ -70,9 +92,10 @@ export function ownerNoticesOf(env: NoticeBindings): OwnerNotices {
             'X-GitHub-Api-Version': '2022-11-28',
           },
           body: JSON.stringify({ title, body, assignees: [assignee] }),
-          signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
+          signal,
         },
       );
+      const response = await Promise.race([request, unanswered]);
       // The answer's body is not read: it may quote the request.
       await response.body?.cancel();
       if (response.status !== 201) {
