@@ -233,8 +233,13 @@ test('a deploy checks the rooms of the Workers it uploaded, and times a sync req
 
   expect(check).toBeGreaterThan(upload);
   // The one check a deploy runs as a phone holds a deployed API to the limit (ADR-0064).
-  expect(read('apps/api/tests/rooms/check.ts')).toMatch(
+  const rooms = read('apps/api/tests/rooms/check.ts');
+  expect(rooms).toMatch(
     /if \(!local && median > SYNC_TIMING_LIMIT_MS\) \{\n\s+throw new Error/,
+  );
+  // And fails when a placed Worker answered an upgrade (ADR-0063).
+  expect(rooms).toMatch(
+    /if \(placement\?\.startsWith\('remote-'\)\) \{\n\s+throw new Error/,
   );
 });
 

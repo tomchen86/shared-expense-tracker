@@ -33,7 +33,10 @@ test(
     expect(output).toContain('ok    the largest transfer: 256 chunks');
     // Timed, and held to no limit on this machine (ADR-0064).
     expect(output).toMatch(
-      /ok {4}a sync download is answered in \d+ ms \(the median of \d+(, \d+){4}\); no limit holds on this machine\n/,
+      /ok {4}a sync download is answered in \d+ ms \(the median of \d+(, \d+){4}\); no limit holds on this machine; cf-placement: none\n/,
+    );
+    expect(output).toContain(
+      'ok    an upgrade the API takes is answered where it arrived, by no placed Worker (cf-placement: none)\n',
     );
     expect(output).toContain(
       "ok    a member device connects to the group's room",
