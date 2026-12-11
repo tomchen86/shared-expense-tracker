@@ -179,11 +179,11 @@ module.exports = {
     './apps/api/src/sync/migrations.ts': { branches: 100 },
     // The traced Cron test calls scheduled. The branches in this entry file are in fetch.
     './apps/api/src/workers.ts': { branches: 0 },
-    // The Worker in front of it and what the two say to each other (ADR-0064), which no
-    // acceptance test reaches: they run on Node, through the app. tests/workers-front.test.ts
-    // runs both files, and tests/entries.test.ts and tests/rooms-check.test.ts run them
-    // in workerd.
-    './apps/api/src/workers-front.ts': { branches: 0 },
+    // What workers.ts and the Worker in front of it say to each other (ADR-0064), which
+    // the traced run loads through workers.ts and no acceptance test runs: they reach the
+    // app on Node. tests/workers-front.test.ts runs it, and tests/entries.test.ts and
+    // tests/rooms-check.test.ts run it in workerd. workers-front.ts has no line here: no
+    // acceptance test loads it, and a path the traced run has no data for fails it.
     './apps/api/src/workers-between.ts': { branches: 0 },
     // Encrypted ledger snapshots (ADR-0028). The non-acceptance tests also exercise
     // damaged local records and an uploader that has lost its signing identity.
@@ -247,14 +247,16 @@ module.exports = {
     // a key gone from under a move or a waiting ledger, a request that is not sent, a
     // Cancel between two steps, a press while a move runs, and a provider used outside
     // its tree. The Durable Object of workers-room.ts runs only in workerd, where
-    // tests/rooms-check.test.ts sends it the room's scenarios; Jest measures none of it.
+    // tests/rooms-check.test.ts sends it the room's scenarios; Jest measures none of it,
+    // and since only workers-front.ts imports it (ADR-0064) no acceptance test loads it,
+    // so it has no line here: its line was 0, and a path the traced run has no data for
+    // fails it.
     './packages/domain/src/api/transfers.ts': { branches: 100 },
     './packages/domain/src/crypto/transfer.ts': { branches: 97.67 },
     './apps/api/src/sharing/transfers.ts': { branches: 98.61 },
     './apps/api/src/sharing/transfer-routes.ts': { branches: 100 },
     './apps/api/src/sharing/transfer-room.ts': { branches: 100 },
     './apps/api/src/node-room.ts': { branches: 81.25 },
-    './apps/api/src/workers-room.ts': { branches: 0 },
     './apps/mobile/src/sharing/move.ts': { branches: 94.33 },
     './apps/mobile/src/sharing/signed-socket.ts': { branches: 83.33 },
     './apps/mobile/src/sharing/transfer-finish.ts': { branches: 90 },
