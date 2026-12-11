@@ -36,7 +36,7 @@ The domain package SHALL provide nine default categories, in this order: Food & 
 
 ### Requirement: CATEGORIES-3.1 A name has 1 to 50 characters
 
-IF a category name is empty once trimmed, or has more than 50 characters, THEN the domain package SHALL rule the name out, with the reason that the name is empty or that the name is too long respectively.
+IF a category name, once trimmed, is empty or has more than 50 characters, THEN the domain package SHALL rule the name out, with the reason that the name is empty or that the name is too long respectively.
 
 #### Scenario: an empty name
 
@@ -58,7 +58,7 @@ IF a category name is empty once trimmed, or has more than 50 characters, THEN t
 - **WHEN** the name is 25 😀, or 26 😀
 - **THEN** 25 can be used; 26 are 52 characters, and cannot be used because the name is too long
 
-### Requirement: CATEGORIES-4.1 A name cannot repeat another category's
+### Requirement: CATEGORIES-4.1 A name cannot be a duplicate of another category's
 
 IF a category name and another category's name are the same once the two are trimmed and lowercased, THEN the domain package SHALL rule the name a duplicate that cannot be used. Lowercasing does not depend on the device's language setting (JavaScript's `toLowerCase()`), and lowercases letters other than English ones too, for example `É` to `é`.
 
@@ -127,7 +127,7 @@ WHEN the app opens its local data and the personal scope has no categories yet, 
 
 ### Requirement: CATEGORIES-7.5 The scope's categories are listed in stored order
 
-The mobile app SHALL list the scope's categories that are not archived under "CATEGORIES" on Manage Categories and Group Categories in stored order (CATEGORIES-22.2, 23.4), each row with a dot in the category's color and the category's name, and put a "+" button with the accessibility label "Add category" in the navigation bar, which on iOS has the plain style and no color of its own, like the toolbar icons of system apps; an archived group's Group Categories has no such button (CATEGORIES-43.1). The stored order is the order of creation: the scope's default categories come first, and the categories added in the scope later follow in the order they were created; renaming, recoloring, archiving or restoring does not change a category's position.
+The mobile app SHALL list the scope's unarchived categories under "CATEGORIES" on Manage Categories and Group Categories in stored order (CATEGORIES-22.2, 23.4), each row with a dot in the category's color and the category's name, and put a "+" button with the accessibility label "Add category" in the navigation bar, which on iOS has the plain style and no color of its own, like the toolbar icons of system apps; an archived group's Group Categories has no such button (CATEGORIES-43.1). The stored order is the order of creation: the scope's default categories come first, and the categories added in the scope later follow in the order they were created; renaming, recoloring, archiving or restoring does not change a category's position.
 
 #### Scenario: opening Manage Categories
 
@@ -156,7 +156,7 @@ The mobile app SHALL list the scope's categories that are not archived under "CA
 
 ### Requirement: CATEGORIES-8.3 Opening the category form
 
-WHEN the user taps "Add category" or a category other than Uncategorized, the mobile app SHALL open the category form, except on an archived group's Group Categories (CATEGORIES-43.1): for "Add category" the title is "New Category", the name is empty, and the first available color after comparing with the scope's other categories (CATEGORIES-5.2) is selected; for a category the title is "Edit Category", filled in with the category's name and color.
+WHEN the user taps "Add category" or a category other than Uncategorized, the mobile app SHALL open the category form, except on an archived group's Group Categories (CATEGORIES-43.1): for "Add category" the title is "New Category", the name is empty, and the first available color after comparing with the scope's other categories (CATEGORIES-5.2) is selected; for a category the title is "Edit Category", and the form is filled in with the category's name and color.
 
 #### Scenario: add
 
@@ -243,7 +243,7 @@ The mobile app SHALL let the name field accept at most 50 characters, and disabl
 
 ### Requirement: CATEGORIES-11.2 Add or Save saves the category
 
-WHEN the user taps Add or Save and the name does not repeat the name of one of the scope's other categories, the mobile app SHALL save the trimmed name and the selected color in the local data, close the form, and show the saved category in the list; tapping Add or Save again before saving finishes does not save again.
+WHEN the user taps Add or Save and the name is not a duplicate of the name of one of the scope's other categories, the mobile app SHALL save the trimmed name and the selected color in the local data, close the form, and show the saved category in the list; tapping Add or Save again before saving finishes does not save again.
 
 #### Scenario: add
 
@@ -277,7 +277,7 @@ WHEN the user taps Add or Save and the name does not repeat the name of one of t
 
 ### Requirement: CATEGORIES-12.2 A duplicate name is pointed out under the name field
 
-IF the name repeats the name of one of the scope's other categories (CATEGORIES-4.1) when Add or Save is tapped, THEN the mobile app SHALL not save, not close the form and show no alert, but show "A category with this name already exists." under the name field and have the screen reader read it out, until the name is changed.
+IF the name is a duplicate of the name of one of the scope's other categories (CATEGORIES-4.1) when Add or Save is tapped, THEN the mobile app SHALL not save, not close the form and show no alert, but show "A category with this name already exists." under the name field and have the screen reader read it out, until the name is changed.
 
 #### Scenario: adding a category of the same name
 
@@ -427,7 +427,7 @@ IF creating the default categories (CATEGORIES-6.2) fails, THEN the mobile app S
 - **WHEN** after writing recovers, the app is launched again
 - **THEN** the nine default categories are all there, in order
 
-### Requirement: CATEGORIES-20.1 (manual) The form cannot be swiped down or closed with the back button while saving
+### Requirement: CATEGORIES-20.1 (manual) Swiping down or pressing the back button does not close the form while saving
 
 WHILE a category is being saved, the mobile app SHALL not let the category form close because it is swiped down or Android's back button is pressed.
 
@@ -507,7 +507,7 @@ IF the URL has `scopeKind=group` but no `spaceId`, or an empty `spaceId`, THEN t
 - **WHEN** after it was opened with `/settings/manage-categories?scopeKind=group` or `/settings/manage-categories?scopeKind=group&spaceId=`, "Pets" is added
 - **THEN** Pets is a personal category: Manage Categories opened from Settings lists Pets
 
-### Requirement: CATEGORIES-25.1 Group not found. when the group cannot be found
+### Requirement: CATEGORIES-25.1 Shows Group not found. when the group cannot be found
 
 IF the URL has `scopeKind=group`, but `spaceId` is not the ID of any group in the local data, THEN the mobile app SHALL open no scope: titled "Group Categories", it shows only "Group not found.", with no "CATEGORIES" and no categories, and no "Add category" button in the navigation bar either.
 
@@ -732,7 +732,7 @@ WHEN the user taps a category under "ARCHIVED", the mobile app SHALL restore it 
 
 ### Requirement: CATEGORIES-39.1 Move Expenses… lists the categories the expenses can move to
 
-WHEN the user chooses Move Expenses… on "Archive “<name>”?", the mobile app SHALL open a list titled "Move <name> Expenses", listing the scope's other categories that are not archived in stored order, Uncategorized included, with no category marked as selected, and with a "Cancel" button; Cancel closes the list and changes nothing.
+WHEN the user chooses Move Expenses… on "Archive “<name>”?", the mobile app SHALL open a list titled "Move <name> Expenses", listing the scope's other unarchived categories in stored order, Uncategorized included, with no category marked as selected, and with a "Cancel" button; Cancel closes the list and changes nothing.
 
 #### Scenario: opening the list
 
@@ -857,7 +857,7 @@ WHILE a group is archived, the mobile app SHALL list the group's categories on i
 
 #### Scenario: other screens
 
-- **WHEN** while Brisbane is archived, Manage Categories, or the Group Categories of Tokyo, which is not archived, is opened
+- **WHEN** while Brisbane is archived, Manage Categories, or the unarchived Tokyo's Group Categories, is opened
 - **THEN** there is no such sentence, and the navigation bar has "Add category"
 
 ### Requirement: CATEGORIES-44.1 (manual) An archived group's categories reveal no button when swiped left
@@ -919,7 +919,7 @@ WHEN the user starts a vertical drag on a category row of Manage Categories or G
 #### Scenario: closing Remove
 
 - **WHEN** Shopping is swiped left to reveal Remove, and then swiped right
-- **THEN** it stays on the same category screen, Remove disappears, Shopping is still there, there is no Edit Category or Delete Category?, and only a later tap on Shopping opens Edit Category
+- **THEN** it stays on the same screen that manages categories, Remove disappears, Shopping is still there, there is no Edit Category or Delete Category?, and only a later tap on Shopping opens Edit Category
 
 #### Scenario: an archived category
 
@@ -1127,7 +1127,7 @@ WHEN an expense's title is looked up for a merchant, the domain package SHALL fi
 
 ### Requirement: CATEGORIES-63.3 A category's emoji
 
-The mobile app SHALL decide a category's emoji from the category's current name, neither storing nor syncing it, the same on iOS and Android: ignoring case, it takes the first row below, from top to bottom, with a keyword that matches, except that a Chinese keyword of only one Han character counts only when no English keyword and no Chinese keyword of two or more Han characters matches, and then too the first matching row from top to bottom is taken; when none matches, it is 🏷️; an English keyword must occur at the start of a word in the name, that is, the character right before it is not an English letter, and for an English keyword marked "whole word", the character right after it cannot be an English letter either; a Chinese keyword counts anywhere in the name, except that for "家" the character right before it cannot be a Han character (Unicode's Han script); an emoji is shown as the characters written below, including the U+FE0F written in it, and they are, in order: ☕️: coffee, cafe, café, 咖啡; 🛒: grocer, supermarket, 買菜, 超市, 菜市; 🍽️: food, dining, restaurant, meal, lunch, dinner, breakfast, 餐, 食, 飯; ⛽️: fuel, petrol, parking, 加油, 停車; 🚗: transport, taxi, uber, commute, car and cars as whole words, 交通, 捷運, 計程車, 公車, 高鐵; ✈️: travel, trip, flight, hotel, vacation, holiday, 旅, 機票, 住宿, 飯店; 🏠: rent, home and homes as whole words, house, 房, 家; ⚡️: bill and bills as whole words, utilit, electric, internet, 帳單, 水電, 電費, 網路; 🛍️: shop, cloth, 購物, 衣; 🎟️: entertain, movie, cinema, game, music, 娛樂, 電影, 遊戲; 💊: health, medic, doctor, pharmac, 醫, 藥, 健康; 🏃: sport, gym, fitness, 運動, 健身; 🎁: gift, present, 禮; 🐾: pet, pets, dog, dogs, cat and cats as whole words, and 寵物; 📚: educat, school, book, course, tuition, 學, 書.
+The mobile app SHALL decide a category's emoji from the category's current name, neither storing nor syncing it, the same on iOS and Android: ignoring case, it takes the first row below, from top to bottom, with a keyword that matches, except that a Chinese keyword of only one Han character counts only when no English keyword and no Chinese keyword of two or more Han characters matches, and then too the first matching row from top to bottom is taken; when none matches, it is 🏷️; an English keyword must occur at the start of a word in the name, that is, the character right before it is not an English letter, and for an English keyword marked "as whole words", the character right after it cannot be an English letter either; a Chinese keyword counts anywhere in the name, except that for "家" the character right before it cannot be a Han character (Unicode's Han script); an emoji is shown as the characters written below, including the U+FE0F written in it, and they are, in order: ☕️: coffee, cafe, café, 咖啡; 🛒: grocer, supermarket, 買菜, 超市, 菜市; 🍽️: food, dining, restaurant, meal, lunch, dinner, breakfast, 餐, 食, 飯; ⛽️: fuel, petrol, parking, 加油, 停車; 🚗: transport, taxi, uber, commute, car and cars as whole words, 交通, 捷運, 計程車, 公車, 高鐵; ✈️: travel, trip, flight, hotel, vacation, holiday, 旅, 機票, 住宿, 飯店; 🏠: rent, home and homes as whole words, house, 房, 家; ⚡️: bill and bills as whole words, utilit, electric, internet, 帳單, 水電, 電費, 網路; 🛍️: shop, cloth, 購物, 衣; 🎟️: entertain, movie, cinema, game, music, 娛樂, 電影, 遊戲; 💊: health, medic, doctor, pharmac, 醫, 藥, 健康; 🏃: sport, gym, fitness, 運動, 健身; 🎁: gift, present, 禮; 🐾: pet, pets, dog, dogs, cat and cats, all as whole words, and 寵物; 📚: educat, school, book, course, tuition, 學, 書.
 
 #### Scenario: the default categories
 
