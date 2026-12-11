@@ -71,6 +71,11 @@ Every requirement is one rule. Its first sentence has one of these shapes, so it
 
 The sentences after the first only spell out that response: its wording, its values, its limits. Behavior the first sentence does not require is another requirement (`skills/write-spec/SKILL.md`, step 2). What another requirement already requires is cited by its ID, not repeated.
 
+For LEDGER-2.1 above:
+
+- "The remainder is what is left after each share is rounded down to the currency's smallest unit." spells out the response, so it may follow the first sentence.
+- "IF the payer does not share the expense, THEN the API SHALL give the remainder to the first member." has a condition and a response of its own, so it is another requirement.
+
 Name the component ("the API", "the mobile app") instead of "the system" whenever there is more than one. A rule enforced only in the client still lets bad data into the server.
 
 Give every requirement at least one scenario with concrete values: every value the result depends on is given, and the THEN states the result itself (`$85.00`), never a description of it ("the sum of the two expenses"). Scenarios are the first draft of the tests.
