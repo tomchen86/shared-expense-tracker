@@ -4727,7 +4727,7 @@ The mobile app SHALL list, on a group's Deleted Expenses, that is, the screen ti
 
 #### Scenario: after the last one is restored
 
-- **WHEN** while only Brisbane's Dinner is in the trash and Deleted Expenses is open, "Undo" is tapped in the Undo message
+- **WHEN** while only Dinner is in Brisbane's trash and Deleted Expenses is open, "Undo" is tapped in the Undo message
 - **THEN** without being reopened, Deleted Expenses shows only "No deleted expenses.", with no cards
 
 #### Scenario: while it is open
