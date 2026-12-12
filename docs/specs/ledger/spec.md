@@ -4932,13 +4932,13 @@ The mobile app SHALL put on New Repayment, from top to bottom: a row with the ac
 
 #### Scenario: a former member with no expenses and no repayments
 
-- **WHEN** Riley is removed from Brisbane right after being added, and no expense or repayment has him
+- **WHEN** Riley is removed from Brisbane right after being added, and no expense or repayment has Riley
 - **THEN** neither of the two lists has "Riley"
 
 #### Scenario: a former member who appears only in a repayment in the trash
 
 - **WHEN** no expense has Blake, Blake repaying Casey 5.00 USD is recorded, Blake is removed from Brisbane, and then this repayment is deleted (LEDGER-377.1)
-- **THEN** neither of the two lists has "Blake"; after this repayment is restored, they have him again
+- **THEN** neither of the two lists has "Blake"; after this repayment is restored, they have Blake again
 
 #### Scenario: the date
 
