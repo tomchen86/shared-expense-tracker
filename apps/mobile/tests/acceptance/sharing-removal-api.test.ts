@@ -1934,8 +1934,8 @@ async function danaIsApprovedAgain() {
   return { ...world, invite, from };
 }
 
-describe('SHARING-196.2', () => {
-  test('[SHARING-196.2] [SHARING-288.1] an approval that adds a former member back carries the change to his record and the roster entry that names him, and no new member', async () => {
+describe('SHARING-196.3', () => {
+  test('[SHARING-196.3] [SHARING-288.1] an approval that adds a former member back carries the change to his record and the roster entry that names him, and no new member', async () => {
     const { taylor, A, D, brisbane, ids, from } = await danaIsApprovedAgain();
 
     const [approval] = await approvalsBy(taylor, from);

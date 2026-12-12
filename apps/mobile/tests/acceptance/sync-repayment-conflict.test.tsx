@@ -35,6 +35,7 @@ import { holdWrites, settle } from './shell-appearance-app';
 import {
   BRISBANE,
   LATER,
+  OTHER,
   appDatabase,
   at,
   changed,
@@ -57,12 +58,16 @@ import {
   REVIEW_HINT,
   USE_MINE,
   addDinner,
+  changedByIn,
   moneyOf,
   needsReview,
+  represents,
+  representsNobody,
   reviewButton,
 } from './sync-conflict-app';
 import {
   BLOCK_90_60,
+  REPAYMENT_MARK_TEXT,
   ROW,
   T120,
   T150,
@@ -315,7 +320,7 @@ test('[SYNC-424.1] does not mark a repayment recorded before the group became a 
 
 // The mark's block on the details
 
-test('[LEDGER-385.1] shows the block above the details: the mark, its sentence, the current and your amount, each with who paid whom, and the two buttons', async () => {
+test('[LEDGER-385.2] shows the block above the details: the mark, its sentence, the current and your amount, each with who paid whom, and the two buttons', async () => {
   await overriddenRepayment();
 
   await openMarked();
@@ -328,7 +333,7 @@ test('[LEDGER-385.1] shows the block above the details: the mark, its sentence, 
     expect(isDisabled(repaymentBlockButton(name)!)).toBe(false);
 });
 
-test('[LEDGER-385.1] names who paid whom on each side when the other phone replaced who paid', async () => {
+test('[LEDGER-385.2] names who paid whom on each side when the other phone replaced who paid', async () => {
   const brisbane = await startWithDinner();
   const { id } = await recordTaylors();
   const ids = await members('Brisbane');
@@ -352,7 +357,7 @@ test('[LEDGER-385.1] names who paid whom on each side when the other phone repla
   });
 });
 
-test('[LEDGER-385.1] [LEDGER-390.1] shows the block on details that are open when the other change arrives', async () => {
+test('[LEDGER-385.2] [LEDGER-390.1] shows the block on details that are open when the other change arrives', async () => {
   const brisbane = await startWithDinner();
   const { id } = await recordTaylors();
   await changeTo60();
@@ -363,7 +368,95 @@ test('[LEDGER-385.1] [LEDGER-390.1] shows the block on details that are open whe
   await waitFor(() => expect(repaymentBlock()).toEqual(BLOCK_90_60));
 });
 
-test('[LEDGER-385.1] [LEDGER-384.1] shows no mark for it in Deleted Expenses: not on its row and not on its read-only details', async () => {
+// Who changed the current money (LEDGER-415.1)
+
+/** The lines of the block on the repayment's open details that say who changed its money. */
+const changedBy = () => changedByIn(repaymentBlock());
+
+test('[LEDGER-415.1] names the member whose phone wrote the current money, in a line under it and above YOURS, and names nobody on the row', async () => {
+  const { brisbane } = await overriddenRepayment();
+  const { Casey } = await members('Brisbane');
+  await receive(brisbane, represents(OTHER, Casey));
+  expect(changedByIn(linesIn(repaymentRowOn('Brisbane', ROW)))).toEqual([]);
+
+  await openMarked();
+
+  await waitFor(() =>
+    expect(repaymentBlock()).toEqual([
+      MARK,
+      REPAYMENT_MARK_TEXT,
+      'CURRENT',
+      '$90.00',
+      ROW,
+      'Changed by Casey',
+      'YOURS',
+      '$60.00',
+      ROW,
+      KEEP_CURRENT,
+      USE_MINE,
+    ]),
+  );
+});
+
+test.each<[string, (casey: string) => unknown[]]>([
+  ['the roster has no record of the phone that wrote it', () => []],
+  [
+    'the record of that phone represents nobody',
+    (casey) => [represents(OTHER, casey), representsNobody(OTHER)],
+  ],
+])(
+  '[LEDGER-415.1] shows the block without that line while %s, and names the member once the record represents them',
+  async (_, records) => {
+    const { brisbane } = await overriddenRepayment();
+    const { Casey } = await members('Brisbane');
+    await receive(brisbane, ...records(Casey));
+
+    await openMarked();
+
+    expect(repaymentBlock()).toEqual(BLOCK_90_60);
+
+    await receive(brisbane, represents(OTHER, Casey, at(LATER + 5_000)));
+
+    await waitFor(() => expect(changedBy()).toEqual(['Changed by Casey']));
+  },
+);
+
+test('[LEDGER-415.1] writes "Changed by you" when the phone that wrote the current money represents your member', async () => {
+  const { brisbane } = await overriddenRepayment();
+  const { Taylor } = await members('Brisbane');
+  await receive(brisbane, represents(OTHER, Taylor));
+
+  await openMarked();
+
+  await waitFor(() => expect(changedBy()).toEqual(['Changed by you']));
+});
+
+test("[LEDGER-415.1] follows the roster and the member's name on details that are open: the record applied, the member renamed, the record representing nobody", async () => {
+  const { brisbane } = await overriddenRepayment();
+  const { Blake } = await members('Brisbane');
+  await openMarked();
+  expect(repaymentBlock()).toEqual(BLOCK_90_60);
+
+  await receive(brisbane, represents(OTHER, Blake));
+
+  await waitFor(() => expect(changedBy()).toEqual(['Changed by Blake']));
+  expect(repaymentBlock()[repaymentBlock().indexOf('YOURS') - 1]).toBe(
+    'Changed by Blake',
+  );
+
+  await receive(
+    brisbane,
+    changed('member', Blake, at(LATER + 2_000), { name: 'Blakey' }),
+  );
+
+  await waitFor(() => expect(changedBy()).toEqual(['Changed by Blakey']));
+
+  await receive(brisbane, representsNobody(OTHER));
+
+  await waitFor(() => expect(repaymentBlock()).toEqual(BLOCK_90_60));
+});
+
+test('[LEDGER-385.2] [LEDGER-384.1] shows no mark for it in Deleted Expenses: not on its row and not on its read-only details', async () => {
   await overriddenRepayment();
   await deleteRepayment('Brisbane', ROW);
 

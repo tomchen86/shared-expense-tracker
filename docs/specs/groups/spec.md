@@ -2093,7 +2093,7 @@ WHILE a shared ledger has expenses with a mark, that is, expenses that need revi
 #### Scenario: tapping it
 
 - **WHEN** Dinner (`2026-10-30`) and Taxi (`2026-10-29`) both need review, the sort order of Brisbane's screen is Oldest First, and "2 expenses need review" is tapped
-- **THEN** the Groups tab is still selected, the Groups tab's stack, from bottom to top, is "Groups", "Brisbane" and "Expense", the URL is `/groups/expenses/` followed by Dinner's ID, and at the very top of the details screen is the mark's block (LEDGER-152.4)
+- **THEN** the Groups tab is still selected, the Groups tab's stack, from bottom to top, is "Groups", "Brisbane" and "Expense", the URL is `/groups/expenses/` followed by Dinner's ID, and at the very top of the details screen is the mark's block (LEDGER-152.5)
 
 #### Scenario: tapping two times in a row
 
@@ -2143,7 +2143,7 @@ WHILE a shared ledger has expenses with a mark, that is, expenses that need revi
 #### Scenario: the one that needs review has the later date
 
 - **WHEN** Supper on `2026-10-29` is a possible duplicate, Taxi on `2026-10-30` needs review, and "2 expenses need review" is tapped
-- **THEN** the tap pushes Taxi's details screen, at the very top of which is LEDGER-152.4's block: which comes first depends only on the order of LEDGER-28.1, not on the kind of mark
+- **THEN** the tap pushes Taxi's details screen, at the very top of which is LEDGER-152.5's block: which comes first depends only on the order of LEDGER-28.1, not on the kind of mark
 
 #### Scenario: one expense with the two kinds of mark
 
@@ -2810,7 +2810,7 @@ WHEN the user taps the "<count> change(s) wasn't/weren't applied" button on a gr
 
 ### Requirement: GROUPS-172.4 The blocks of changes that are neither expenses nor repayments, and of changes whose content cannot be read
 
-The mobile app SHALL show on Changes Not Applied (GROUPS-171.1) a change not applied whose event refers to neither an expense nor a repayment, and whose reason is not the structure, like this (for repayments, see ledger's LEDGER-387.1): the block's title is "Group change not applied"; the content is only one line, depending on the kind of record the event refers to: for a group, "Group name: <name the event carries>"; for a member, "Member: <name>"; for a category, "Category: <name>"; for an invite, "Invite link"; for a "not a duplicate" record, "Not a Duplicate"; for a roster record, it depends on the representation the event carries: one representing a member is "Join approval", which is written when a join request is approved (sharing's SHARING-196.2); one representing no one is "Member removal", which is written for a phone that left when the group's key is rotated (sharing's SHARING-271.1). The name of a member or a category is the value of the name unit when the event carries that unit; when it does not, it is the current name of that member or that category this phone stores after the rollback (SYNC-351.1), former members and archived categories included; when this phone does not have that member or category, the line is only "Member" or "Category". For a change not applied whose reason is the structure, whatever the event refers to, the block's title is "Change not applied", and there is no content line.
+The mobile app SHALL show on Changes Not Applied (GROUPS-171.1) a change not applied whose event refers to neither an expense nor a repayment, and whose reason is not the structure, like this (for repayments, see ledger's LEDGER-387.1): the block's title is "Group change not applied"; the content is only one line, depending on the kind of record the event refers to: for a group, "Group name: <name the event carries>"; for a member, "Member: <name>"; for a category, "Category: <name>"; for an invite, "Invite link"; for a "not a duplicate" record, "Not a Duplicate"; for a roster record, it depends on the representation the event carries: one representing a member is "Join approval", which is written when a join request is approved (sharing's SHARING-196.3); one representing no one is "Member removal", which is written for a phone that left when the group's key is rotated (sharing's SHARING-271.1). The name of a member or a category is the value of the name unit when the event carries that unit; when it does not, it is the current name of that member or that category this phone stores after the rollback (SYNC-351.1), former members and archived categories included; when this phone does not have that member or category, the line is only "Member" or "Category". For a change not applied whose reason is the structure, whatever the event refers to, the block's title is "Change not applied", and there is no content line.
 
 #### Scenario: the group's name
 
@@ -3117,7 +3117,7 @@ WHILE the payments or shares of a group's expenses in one currency that are not 
 
 ### Requirement: GROUPS-197.1 The messages on a group's screen show how many repayments need review
 
-WHILE a shared ledger has repayments that need review (sync's SYNC-424.1), the mobile app SHALL show a button in the messages on its screen (GROUPS-177.1): LEDGER-151.1's icon, followed by "1 repayment needs review", or "<count> repayments need review" when there is more than one, with a "›" on the right; the count is all of this group's repayments that need review, following neither the period, the filter nor the search, and they are not counted in the count of GROUPS-107.3. It is below the button of GROUPS-107.3 and above the button of GROUPS-170.3; when there is no button of GROUPS-107.3, it is in that button's place. The screen reader reads it as one button, reading this sentence, but not the icon and the "›", and then the accessibility hint "Opens the first one"; tapping it pushes the details screen of the first one (ledger's LEDGER-370.1, LEDGER-385.1), that is, the first of these repayments in the Newest First order of the group's screen (LEDGER-350.3), whatever the screen's sort order, and tapped two times in a row, it still pushes only one. When repayments that need review are added or removed while the group's screen is open, the button appears, changes its count or goes away without the screen being reopened. When the group has no repayments that need review, it SHALL not show this button; another group's screen counts only its own; an archived shared ledger shows it just the same, above the read-only message (GROUPS-55.3). A read-only copy's repayments do not count as needing review (SYNC-424.1), so a read-only copy's screen does not show this button, just as it does not show the button of GROUPS-107.3 (GROUPS-155.5).
+WHILE a shared ledger has repayments that need review (sync's SYNC-424.1), the mobile app SHALL show a button in the messages on its screen (GROUPS-177.1): LEDGER-151.1's icon, followed by "1 repayment needs review", or "<count> repayments need review" when there is more than one, with a "›" on the right; the count is all of this group's repayments that need review, following neither the period, the filter nor the search, and they are not counted in the count of GROUPS-107.3. It is below the button of GROUPS-107.3 and above the button of GROUPS-170.3; when there is no button of GROUPS-107.3, it is in that button's place. The screen reader reads it as one button, reading this sentence, but not the icon and the "›", and then the accessibility hint "Opens the first one"; tapping it pushes the details screen of the first one (ledger's LEDGER-370.1, LEDGER-385.2), that is, the first of these repayments in the Newest First order of the group's screen (LEDGER-350.3), whatever the screen's sort order, and tapped two times in a row, it still pushes only one. When repayments that need review are added or removed while the group's screen is open, the button appears, changes its count or goes away without the screen being reopened. When the group has no repayments that need review, it SHALL not show this button; another group's screen counts only its own; an archived shared ledger shows it just the same, above the read-only message (GROUPS-55.3). A read-only copy's repayments do not count as needing review (SYNC-424.1), so a read-only copy's screen does not show this button, just as it does not show the button of GROUPS-107.3 (GROUPS-155.5).
 
 #### Scenario: one
 
@@ -3127,7 +3127,7 @@ WHILE a shared ledger has repayments that need review (sync's SYNC-424.1), the m
 #### Scenario: tapping it
 
 - **WHEN** this button is tapped, two times in a row
-- **THEN** only the details screen of that repayment is pushed, at the very top of which is the mark's block (LEDGER-385.1)
+- **THEN** only the details screen of that repayment is pushed, at the very top of which is the mark's block (LEDGER-385.2)
 
 #### Scenario: two, and an expense that needs review
 

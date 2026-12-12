@@ -12,7 +12,7 @@ import {
 import { showGroup } from './group-balances-app';
 import { goBackFrom, screenOf } from './group-details-app';
 import { settle } from './shell-appearance-app';
-import { YOU, members } from './sync-app';
+import { LATER, YOU, at, changed, created, members } from './sync-app';
 
 // What the app shows of an expense that needs review (sync spec): an expense whose amount
 // group this phone changed, and that an event from another phone, written without having
@@ -24,7 +24,7 @@ type HostView = ReturnType<typeof screenOf>;
 
 /** The line a card of an expense that needs review shows under its category (LEDGER-151.1). */
 export const MARK = 'Your change was replaced';
-/** What the mark's block on the details says under that line (LEDGER-152.4). */
+/** What the mark's block on the details says under that line (LEDGER-152.5). */
 export const MARK_TEXT =
   'This expense was changed on another phone before your change reached it. Choose which version to keep.';
 export const KEEP_CURRENT = 'Keep Current';
@@ -178,3 +178,36 @@ export async function sidesOf(group: string, title: string) {
   await goBackFrom('Expense');
   return sides;
 }
+
+// Who changed the current amount group (LEDGER-414.1, LEDGER-415.1)
+
+/** The box public key every roster record of these tests carries. */
+const BOX_KEY =
+  'bc908a559c76aef30842db38b5e1844f63847c087cf94b793fe477da10d44e75';
+/** The user ID a roster record of these tests carries: one for each other phone. */
+const userOf = (device: string) =>
+  `a5e70000-0000-4000-8000-00000000000${device === 'phone-c' ? 'c' : 'b'}`;
+
+/**
+ * The first event of the roster record of `device`: the phone represents the member
+ * `memberId` (SYNC-250.2). Stamped a second after LATER, before the other phones' changes
+ * that these tests hand the app.
+ */
+export const represents = (
+  device: string,
+  memberId: string,
+  stamp = at(LATER + 1_000, 0, device),
+) =>
+  created('device', device, stamp, {
+    member: { memberId, userId: userOf(device), boxKey: BOX_KEY },
+  });
+
+/** The event by which the roster record of `device` comes to represent nobody: that phone left (SHARING-271.1). */
+export const representsNobody = (
+  device: string,
+  stamp = at(LATER + 3_000, 0, device),
+) => changed('device', device, stamp, { member: null });
+
+/** The lines among `lines` that say who changed an amount group. */
+export const changedByIn = (lines: string[]) =>
+  lines.filter((line) => line.startsWith('Changed by'));
