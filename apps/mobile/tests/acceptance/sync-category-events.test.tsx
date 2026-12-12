@@ -92,7 +92,7 @@ const spendOn = (category: string, title: string) =>
 
 // Adding
 
-test('[SYNC-38.1] writes a first event with the name, the color, not archived and no base, when a category is added to a shared ledger', async () => {
+test('[SYNC-38.2] writes a first event with the name, the color, not archived and no base, when a category is added to a shared ledger', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
 
@@ -109,7 +109,7 @@ test('[SYNC-38.1] writes a first event with the name, the color, not archived an
   ]);
 });
 
-test('[SYNC-38.1] writes it before the expense when the category is added from the expense form', async () => {
+test('[SYNC-38.2] writes it before the expense when the category is added from the expense form', async () => {
   await startShared();
   const ids = await members('Brisbane');
 
@@ -157,7 +157,7 @@ test('[SYNC-38.1] writes it before the expense when the category is added from t
 
 // Changing
 
-test('[SYNC-38.1] writes only the name or the color that changed, each with the stamp it replaces as its base', async () => {
+test('[SYNC-38.2] writes only the name or the color that changed, each with the stamp it replaces as its base', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -182,7 +182,7 @@ test('[SYNC-38.1] writes only the name or the color that changed, each with the 
   ]);
 });
 
-test('[SYNC-38.1] writes no event, and takes no stamp, when Edit Category is saved with nothing changed', async () => {
+test('[SYNC-38.2] writes no event, and takes no stamp, when Edit Category is saved with nothing changed', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -202,7 +202,7 @@ test('[SYNC-38.1] writes no event, and takes no stamp, when Edit Category is sav
   ]);
 });
 
-test('[SYNC-38.1] writes that a category is archived when it is archived, and that it is not when it is restored', async () => {
+test('[SYNC-38.2] writes that a category is archived when it is archived, and that it is not when it is restored', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const health = await categoryOf('Brisbane', 'Health');
@@ -227,7 +227,7 @@ test('[SYNC-38.1] writes that a category is archived when it is archived, and th
 
 // Deleting
 
-test('[SYNC-38.1] writes an event that permanently deletes a category no expense uses', async () => {
+test('[SYNC-38.2] writes an event that permanently deletes a category no expense uses', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const other = await categoryOf('Brisbane', 'Other');
@@ -251,7 +251,7 @@ test('[SYNC-38.1] writes an event that permanently deletes a category no expense
 
 // Moving its expenses
 
-test("[SYNC-38.1] writes that the category is archived, beside its expenses' events, when its expenses are moved to another", async () => {
+test("[SYNC-38.2] writes that the category is archived, beside its expenses' events, when its expenses are moved to another", async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addCategory('Gym', brisbane);

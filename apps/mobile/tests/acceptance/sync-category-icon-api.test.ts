@@ -20,7 +20,7 @@ import {
 
 // Runs in Node against the real API (sync-loop-app): Taylor's and Casey's phones are member
 // devices of Brisbane and sync with the app's own sync. A choice of icon reaches the API as
-// the event a phone writes for it (SYNC-472.1), uploaded here as that phone's own; the
+// the event a phone writes for it (SYNC-472.2), uploaded here as that phone's own; the
 // rename is made on the other phone as its screens make it. What a phone holds is read from
 // its own data: a category's name, and its chosen icon, the column `icon` of its row.
 
@@ -151,7 +151,7 @@ test('[SYNC-475.1] a later choice, and going back to none, reach both phones', a
   expect(await held(b, shopping)).toEqual([{ name: 'Shopping', icon: null }]);
 });
 
-test('[SYNC-475.1] [SYNC-474.1] a phone that joins later takes the chosen icons in with the snapshot', async () => {
+test('[SYNC-475.1] [SYNC-474.2] a phone that joins later takes the chosen icons in with the snapshot', async () => {
   const setup = await twoPhones();
   const { a, b, key } = setup;
   await syncBoth(a, b);
@@ -166,6 +166,37 @@ test('[SYNC-475.1] [SYNC-474.1] a phone that joins later takes the chosen icons 
 
   expect(await held(c, shopping, health)).toEqual([
     { name: 'Shopping', icon: GIFT },
+    { name: 'Health', icon: null },
+  ]);
+});
+
+test('[SYNC-474.2] a phone that already holds the categories takes a later icon, and a later none, from a snapshot', async () => {
+  const { a, b, key } = await twoPhones();
+  await syncBoth(a, b);
+  const shopping = await categoryId(a, 'Shopping');
+  const health = await categoryId(a, 'Health');
+  await uploadAs(a, key, [
+    await iconChosen(a, shopping, GIFT, NOW),
+    await iconChosen(a, health, GIFT, NOW + 1000),
+  ]);
+  await syncBoth(a, b);
+  expect(await held(b, shopping, health)).toEqual([
+    { name: 'Shopping', icon: GIFT },
+    { name: 'Health', icon: GIFT },
+  ]);
+  // Taylor's phone changes both, and Casey's phone does not sync again.
+  await uploadAs(a, key, [
+    await iconChosen(a, shopping, GAME, NOW + 2000),
+    await iconChosen(a, health, null, NOW + 3000),
+  ]);
+  await sync(a);
+  await sync(a);
+  await sentSnapshot(a, b);
+
+  expect(await takeSnapshot(b)).toEqual(IMPORTED);
+
+  expect(await held(b, shopping, health)).toEqual([
+    { name: 'Shopping', icon: GAME },
     { name: 'Health', icon: null },
   ]);
 });

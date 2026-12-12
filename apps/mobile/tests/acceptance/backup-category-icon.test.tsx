@@ -312,6 +312,39 @@ const RECEIVED_BESIDE_FLIGHTS = `INSERT OR REPLACE INTO sync_received (groupId, 
 
 type Units = { icon?: { value: unknown; stamp: unknown }; name?: object };
 
+/** The ID of a category record that no category has. */
+const EXTRA = 'c0000000-0000-4000-8000-0000000000aa';
+const FLIGHTS_ID = "(SELECT id FROM categories WHERE name = 'Flights')";
+
+/**
+ * SQL that adds to the file a copy of Flights's record under the ID EXTRA, with the icon
+ * unit `icon`. `type`, an SQL expression, is the record type the row gives beside the ID.
+ */
+const extraCategoryRecord = (icon: string, type = "'category'") =>
+  `INSERT INTO sync_records (groupId, type, id, created, record, seeded)
+    SELECT groupId, ${type}, '${EXTRA}', created,
+      json_set(replace(record, ${FLIGHTS_ID}, '${EXTRA}'), '$.units.icon', json_object(
+        'value', json('${asJson(icon)}'),
+        'stamp', json(json_extract(record, '$.units.name.stamp')))),
+      seeded
+    FROM sync_records WHERE type = 'category' AND ${IS_FLIGHTS}`;
+
+/** The file's records under the ID EXTRA: the row's type, the type and ID the JSON writes, and the icon. */
+const extraRecordsIn = (file: string) =>
+  (
+    rowsIn(
+      file,
+      `SELECT type, record FROM sync_records WHERE id = '${EXTRA}'`,
+    ) as { type: string; record: string }[]
+  ).map(({ type, record }) => {
+    const json = JSON.parse(record) as {
+      type?: string;
+      id?: string;
+      units: Units;
+    };
+    return [type, json.type, json.id, json.units.icon?.value];
+  });
+
 /** The icon unit of Flights's stored record, and of the received result beside it. */
 function recordedIconsIn(file: string) {
   const [stored] = rowsIn(
@@ -366,6 +399,23 @@ test.each([
   },
 );
 
+test.each([
+  ['a shared ledger', false],
+  ['a read-only copy', true],
+])(
+  '[BACKUP-56.1] writes nothing and says the file cannot be used for such an icon on a category of %s, whose record holds no icon',
+  async (_whose, copy) => {
+    const file = withIcon(
+      await ledgerFile({ copy }),
+      FLIGHTS,
+      `${PLANE}${NUL}`,
+    );
+    expect(recordedIconsIn(file).recorded).toBeUndefined();
+
+    await expectCannotUse(file);
+  },
+);
+
 test.each<[string, string | null]>([
   ['no chosen icon', null],
   ['an icon the app offers', GAME],
@@ -414,6 +464,57 @@ test('[BACKUP-56.1] writes nothing and says the file cannot be used for such an 
   expect(recordedIconsIn(file).recorded).toBe(`${PLANE}${NUL}`);
 
   await expectCannotUse(file);
+});
+
+test('[BACKUP-56.1] writes nothing and says the file cannot be used for such an icon in a category record that no category matches', async () => {
+  const file = edited(
+    await ledgerFile(),
+    extraCategoryRecord(`${PLANE}${NUL}`),
+  );
+  expect(extraRecordsIn(file)).toEqual([
+    ['category', 'category', EXTRA, `${PLANE}${NUL}`],
+  ]);
+
+  await expectCannotUse(file);
+});
+
+test("[BACKUP-56.1] writes nothing and says the file cannot be used for such an icon in a record whose row says member and whose JSON is a category's", async () => {
+  const file = edited(
+    await ledgerFile(),
+    extraCategoryRecord(`${PLANE}${NUL}`, "'member'"),
+  );
+  expect(extraRecordsIn(file)).toEqual([
+    ['member', 'category', EXTRA, `${PLANE}${NUL}`],
+  ]);
+
+  await expectCannotUse(file);
+});
+
+test('[BACKUP-56.1] writes nothing and says the file cannot be used for such an icon in a record whose row says category and whose JSON says member', async () => {
+  const file = edited(
+    await ledgerFile(),
+    `${recordedIcon(`${PLANE}${NUL}`)};
+     UPDATE sync_records SET record = json_set(record, '$.type', 'member')
+       WHERE type = 'category' AND ${IS_FLIGHTS}`,
+  );
+  expect(recordedIconsIn(file).recorded).toBe(`${PLANE}${NUL}`);
+  expect(
+    rowsIn(
+      file,
+      `SELECT type, json_extract(record, '$.type') AS json FROM sync_records WHERE ${IS_FLIGHTS}`,
+    ),
+  ).toEqual([{ type: 'category', json: 'member' }]);
+
+  await expectCannotUse(file);
+});
+
+test('[BACKUP-56.1] asks to replace for a file with a category record that no category matches, whose icon is one the app offers', async () => {
+  const file = edited(await ledgerFile(), extraCategoryRecord(PLANE));
+  expect(extraRecordsIn(file)).toEqual([
+    ['category', 'category', EXTRA, PLANE],
+  ]);
+
+  await expectReplace(file);
 });
 
 test.each<[string, string | number | null]>([
@@ -475,7 +576,7 @@ test('[BACKUP-57.1] replaces the phone’s own chosen icons with the file’s, w
 
 // BACKUP-18.1: a file from before categories had a chosen icon
 
-test('[BACKUP-18.1] [CATEGORIES-68.1] imports a file exported before categories had a chosen icon, with no chosen icon on its categories', async () => {
+test('[BACKUP-18.1] [CATEGORIES-68.2] imports a file exported before categories had a chosen icon, with no chosen icon on its categories', async () => {
   const file = await taylorsFile();
   await startOn(phone);
 

@@ -19,7 +19,11 @@ import {
   startWithGroups,
 } from './ledger-group-expense-app';
 import { alertsShown } from './group-details-app';
-import { allowWrites, failWrites } from './shell-appearance-app';
+import {
+  allowWrites,
+  failWrites,
+  failWritesAfter,
+} from './shell-appearance-app';
 import {
   AUTOMATIC,
   BAGS,
@@ -36,12 +40,14 @@ import {
   closeCategories,
   closeForm,
   emojiOn,
+  formIsOpen,
   openCategories,
   openEditCategory,
   pressIcon,
   pressInForm,
   select,
   selectedFor,
+  selectedIcons,
   typeName,
 } from './categories-icon-app';
 import {
@@ -62,6 +68,7 @@ import {
   created,
   eachTestGetsAPhone,
   eventsOf,
+  everything,
   expectUnsentAreValid,
   expenseTitled,
   groupId,
@@ -151,9 +158,9 @@ async function keptUnits(id: string) {
   return (record?.units ?? {}) as Record<string, Kept>;
 }
 
-// SYNC-472.1: the events a choice writes
+// SYNC-472.2: the events a choice writes
 
-test('[SYNC-472.1] writes the icon of a new category in an event of its own, after the first event, with no base', async () => {
+test('[SYNC-472.2] [SYNC-38.2] writes the icon of a new category in an event of its own, after a first event that holds no icon, with no base', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
 
@@ -173,7 +180,7 @@ test('[SYNC-472.1] writes the icon of a new category in an event of its own, aft
   await expectUnsentAreValid();
 });
 
-test('[SYNC-472.1] writes no icon for a category added with Automatic selected', async () => {
+test('[SYNC-472.2] writes no icon for a category added with Automatic selected', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   // The form has the icons, and Automatic is the one selected.
@@ -194,7 +201,7 @@ test('[SYNC-472.1] writes no icon for a category added with Automatic selected',
   expect(await keptUnits(gym.id)).not.toHaveProperty('icon');
 });
 
-test('[SYNC-472.1] writes each change of an icon alone, based on the stamp the icon had, and null for Automatic', async () => {
+test('[SYNC-472.2] [SYNC-38.2] writes each change of an icon alone, based on the stamp the icon had, and null for Automatic', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -217,7 +224,7 @@ test('[SYNC-472.1] writes each change of an icon alone, based on the stamp the i
   await expectUnsentAreValid();
 });
 
-test('[SYNC-472.1] writes a rename and a new icon saved together as two events, the name first', async () => {
+test('[SYNC-472.2] writes a rename and a new icon saved together as two events, the name first', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -238,7 +245,7 @@ test('[SYNC-472.1] writes a rename and a new icon saved together as two events, 
   ]);
 });
 
-test('[SYNC-472.1] writes only the name when a category with a chosen icon is renamed', async () => {
+test('[SYNC-472.2] writes only the name when a category with a chosen icon is renamed', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -256,7 +263,7 @@ test('[SYNC-472.1] writes only the name when a category with a chosen icon is re
   expect(await selectedFor('Groceries', brisbane)).toEqual([select(GIFT)]);
 });
 
-test('[SYNC-472.1] writes no event, and takes no stamp, when the icon saved is the one the category has', async () => {
+test('[SYNC-472.2] writes no event, and takes no stamp, when the icon saved is the one the category has', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const other = await categoryOf('Brisbane', 'Other');
@@ -283,7 +290,7 @@ test('[SYNC-472.1] writes no event, and takes no stamp, when the icon saved is t
   ]);
 });
 
-test('[SYNC-472.1] [CATEGORIES-68.1] leaves an icon the app does not offer when the form is saved without choosing, and writes null once Automatic is chosen', async () => {
+test('[SYNC-472.2] [CATEGORIES-68.2] leaves an icon the app does not offer when the form is saved without choosing, and writes null once Automatic is chosen', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -324,7 +331,88 @@ test('[SYNC-472.1] [CATEGORIES-68.1] leaves an icon the app does not offer when 
   expect(await selectedFor('Groceries', brisbane)).toEqual([AUTOMATIC]);
 });
 
-test('[SYNC-472.1] writes the category, then its icon, then the expense, when the category is added from the expense form', async () => {
+test('[SYNC-472.2] [CATEGORIES-68.2] writes only the name, and keeps the icon another phone chose while Edit Category was open, when the form is saved without choosing', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  const shopping = await categoryOf('Brisbane', 'Shopping');
+  await spendInBrisbane('Shopping', 'Lunch');
+  await openCategories(brisbane);
+  await openEditCategory('Shopping');
+  expect(selectedIcons()).toEqual([AUTOMATIC]);
+
+  await receive(
+    brisbane,
+    changed('category', shopping.id, at(START + MINUTE / 2), { icon: GIFT }),
+  );
+  const whileOpen = selectedIcons();
+  const events = await eventsOf(async () => {
+    await typeName('Groceries');
+    await closeForm('Save');
+    await closeCategories();
+  });
+
+  // The open form keeps the selection it opened with.
+  expect(whileOpen).toEqual([AUTOMATIC]);
+  // Lunch's event took the phone's first stamp.
+  expect(events).toEqual([
+    categoryChanged(shopping.id, stamped(1), {
+      name: { value: 'Groceries', base: SHARED_STAMP },
+    }),
+  ]);
+  expect((await keptUnits(shopping.id)).icon).toEqual({
+    value: GIFT,
+    stamp: at(START + MINUTE / 2),
+  });
+  await waitFor(() => expect(emojiOn('Lunch')).toEqual([GIFT]));
+  expect(await selectedFor('Groceries', brisbane)).toEqual([select(GIFT)]);
+});
+
+test('[SYNC-472.2] bases a choice on the stamp the icon had when the form opened, and on none when it had no icon then, though another phone changed the icon meanwhile', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  const shopping = await categoryOf('Brisbane', 'Shopping');
+  const health = await categoryOf('Brisbane', 'Health');
+  await chooseIcon('Shopping', select(GIFT), brisbane);
+  const opensWith: string[][] = [];
+
+  /** Opens the form of `name`, takes in another phone's later cart for it, then chooses the game and saves. */
+  const chooseOver = (name: string, id: string, counter: number) =>
+    eventsOf(async () => {
+      await openCategories(brisbane);
+      await openEditCategory(name);
+      opensWith.push(selectedIcons());
+      await receive(
+        brisbane,
+        changed('category', id, at(LATER + MINUTE, counter), { icon: CART }),
+      );
+      await pressIcon(select(GAME));
+      await closeForm('Save');
+      await closeCategories();
+    });
+  const overChosen = await chooseOver('Shopping', shopping.id, 0);
+  const overNone = await chooseOver('Health', health.id, 1);
+
+  expect(opensWith).toEqual([[select(GIFT)], [AUTOMATIC]]);
+  expect(overChosen).toHaveLength(1);
+  expect(overChosen[0]).toMatchObject({
+    type: 'category',
+    id: shopping.id,
+    units: { icon: { value: GAME, base: stamped(0) } },
+  });
+  expect(unitNames(overChosen[0])).toEqual(['icon']);
+  expect(overNone).toHaveLength(1);
+  expect(overNone[0]).toMatchObject({
+    type: 'category',
+    id: health.id,
+    units: { icon: { value: GAME } },
+  });
+  expect(unitNames(overNone[0])).toEqual(['icon']);
+  expect(baseOf(overNone[0], 'icon')).toBeUndefined();
+  expect(await selectedFor('Shopping', brisbane)).toEqual([select(GAME)]);
+  expect(await selectedFor('Health', brisbane)).toEqual([select(GAME)]);
+});
+
+test('[SYNC-472.2] writes the category, then its icon, then the expense, when the category is added from the expense form', async () => {
   await startShared();
 
   const events = await eventsOf(async () => {
@@ -352,7 +440,7 @@ test('[SYNC-472.1] writes the category, then its icon, then the expense, when th
   );
 });
 
-test('[SYNC-472.1] writes no event for an icon chosen in the personal space or in a group that is not a shared ledger', async () => {
+test('[SYNC-472.2] writes no event for an icon chosen in the personal space or in a group that is not a shared ledger', async () => {
   await startShared(TWO_GROUPS);
   const tokyo = await groupId('Tokyo');
 
@@ -366,7 +454,7 @@ test('[SYNC-472.1] writes no event for an icon chosen in the personal space or i
   expect(await selectedFor('Shopping', tokyo)).toEqual([select(GIFT)]);
 });
 
-test('[SYNC-472.1] keeps neither the icon nor an event when the category cannot be saved', async () => {
+test('[SYNC-472.2] keeps neither the icon nor an event when the category cannot be saved', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await openCategories(brisbane);
@@ -382,6 +470,42 @@ test('[SYNC-472.1] keeps neither the icon nor an event when the category cannot 
   await closeForm('Cancel');
   await closeCategories();
   expect(await selectedFor('Shopping', brisbane)).toEqual([AUTOMATIC]);
+});
+
+test('[SYNC-472.2] keeps neither the rename, the icon nor an event when a write of the save fails, whichever it is', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  const shopping = await categoryOf('Brisbane', 'Shopping');
+  await openCategories(brisbane);
+  await openEditCategory('Shopping');
+  await typeName('Groceries');
+  await pressIcon(select(GIFT));
+  const before = everything();
+
+  let writesThrough = 0;
+  for (; ; writesThrough += 1) {
+    if (writesThrough > 60) throw new Error('The save never went through');
+    const shown = alertsShown().length;
+    failWritesAfter(writesThrough);
+    await pressInForm('Save');
+    await waitFor(() =>
+      expect(!formIsOpen() || alertsShown().length > shown).toBe(true),
+    );
+    if (!formIsOpen()) break;
+    expect(alertsShown().at(-1)).toEqual(SAVE_FAILED);
+    expect(everything()).toEqual(before);
+  }
+  allowWrites();
+  await closeCategories();
+
+  expect(writesThrough).toBeGreaterThan(1);
+  expect((await unsent()).map((event) => event.content)).toEqual([
+    categoryChanged(shopping.id, stamped(0), {
+      name: { value: 'Groceries', base: SHARED_STAMP },
+    }),
+    categoryChanged(shopping.id, stamped(1), { icon: { value: GIFT } }),
+  ]);
+  expect(await selectedFor('Groceries', brisbane)).toEqual([select(GIFT)]);
 });
 
 // SYNC-473.1: a group that becomes a shared ledger
@@ -456,9 +580,9 @@ test('[SYNC-473.1] puts the chosen icons in the snapshot the phone makes, and no
   ]);
 });
 
-// SYNC-474.1: applying a received icon
+// SYNC-474.2: applying a received icon
 
-test('[SYNC-474.1] draws an icon another phone chose on the open list, and selects it in Edit Category', async () => {
+test('[SYNC-474.2] draws an icon another phone chose on the open list, and selects it in Edit Category', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -473,6 +597,26 @@ test('[SYNC-474.1] draws an icon another phone chose on the open list, and selec
   await waitFor(() => expect(emojiOn('Lunch')).toEqual([GIFT]));
   expect(await selectedFor('Shopping', brisbane)).toEqual([select(GIFT)]);
   expect(await refused()).toEqual([]);
+});
+
+test('[SYNC-474.2] leaves the selection of an open Edit Category as it is when an icon arrives, and selects that icon the next time it opens', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  const shopping = await categoryOf('Brisbane', 'Shopping');
+  await openCategories(brisbane);
+  await openEditCategory('Shopping');
+  expect(selectedIcons()).toEqual([AUTOMATIC]);
+
+  await receive(
+    brisbane,
+    changed('category', shopping.id, at(LATER), { icon: GIFT }),
+  );
+
+  expect(selectedIcons()).toEqual([AUTOMATIC]);
+  await closeForm('Cancel');
+  await closeCategories();
+  expect(await selectedFor('Shopping', brisbane)).toEqual([select(GIFT)]);
+  expect(await unsent()).toEqual([]);
 });
 
 test.each([
@@ -495,7 +639,7 @@ test.each([
     ],
   ],
 ])(
-  '[SYNC-474.1] stores the icon of a category another phone added, sent %s',
+  '[SYNC-474.2] stores the icon of a category another phone added, sent %s',
   async (_how, events) => {
     await startShared();
     const brisbane = await groupId('Brisbane');
@@ -510,7 +654,7 @@ test.each([
   },
 );
 
-test('[SYNC-474.1] lists no category that has only its icon', async () => {
+test('[SYNC-474.2] lists no category that has only its icon', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const before = await namesOfBrisbane(brisbane);
@@ -533,7 +677,7 @@ async function namesOfBrisbane(brisbane: string) {
   return names;
 }
 
-test('[SYNC-474.1] goes back to the emoji of the name when another phone sets the icon to none', async () => {
+test('[SYNC-474.2] goes back to the emoji of the name when another phone sets the icon to none', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -550,7 +694,7 @@ test('[SYNC-474.1] goes back to the emoji of the name when another phone sets th
   expect(await selectedFor('Shopping', brisbane)).toEqual([AUTOMATIC]);
 });
 
-test('[SYNC-474.1] keeps the stored icon when another phone only renames, recolors or archives the category', async () => {
+test('[SYNC-474.2] keeps the stored icon when another phone only renames, recolors or archives the category', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -574,13 +718,14 @@ test('[SYNC-474.1] keeps the stored icon when another phone only renames, recolo
     expect(linesIn(card('Lunch'))).toContain('Groceries (Archived)'),
   );
   expect(emojiOn('Lunch')).toEqual([GIFT]);
+  // Lunch's event took the phone's first stamp, and the icon's the second.
   expect((await keptUnits(shopping.id)).icon).toEqual({
     value: GIFT,
-    stamp: stamped(0),
+    stamp: stamped(1),
   });
 });
 
-test('[SYNC-474.1] keeps its own later icon when an earlier one arrives, and takes a later one', async () => {
+test('[SYNC-474.2] keeps its own later icon when an earlier one arrives, and takes a later one', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -600,7 +745,7 @@ test('[SYNC-474.1] keeps its own later icon when an earlier one arrives, and tak
   expect(await selectedFor('Shopping', brisbane)).toEqual([select(CART)]);
 });
 
-test('[SYNC-474.1] gives the group’s Uncategorized no icon, whatever an event says', async () => {
+test('[SYNC-474.2] gives the group’s Uncategorized no icon, whatever an event says', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const uncategorized = await categoryOf('Brisbane', 'Uncategorized');
@@ -617,9 +762,10 @@ test('[SYNC-474.1] gives the group’s Uncategorized no icon, whatever an event 
   // The same event gives Shopping its icon.
   await waitFor(() => expect(emojiOn('Lunch')).toEqual([GIFT]));
   expect(emojiOn('Snack')).toEqual([TAG]);
+  expect((await keptUnits(uncategorized.id)).icon).toBeUndefined();
 });
 
-test('[SYNC-474.1] draws a received icon after a relaunch', async () => {
+test('[SYNC-474.2] draws a received icon after a relaunch', async () => {
   const app = await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -634,7 +780,7 @@ test('[SYNC-474.1] draws a received icon after a relaunch', async () => {
   await waitFor(() => expect(emojiOn('Lunch')).toEqual([GIFT]));
 });
 
-test('[SYNC-474.1] takes back its own icon when every phone refuses the event, and lists the change', async () => {
+test('[SYNC-474.2] takes back its own icon when every phone refuses the event, and lists the change', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -660,7 +806,7 @@ test('[SYNC-474.1] takes back its own icon when every phone refuses the event, a
   ]);
 });
 
-test('[SYNC-474.1] goes back to the icon it had received when its own change of it is refused', async () => {
+test('[SYNC-474.2] goes back to the icon it had received when its own change of it is refused', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');

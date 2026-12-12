@@ -920,7 +920,7 @@ export function fromBeforeStores(file: string): Promise<string> {
 }
 
 /**
- * `file` as the version of the app before categories had a chosen icon (CATEGORIES-68.1)
+ * `file` as the version of the app before categories had a chosen icon (CATEGORIES-68.2)
  * would have exported it: the migrations before the first one that names an `icon`, whatever
  * comes after it. Until the app has that migration, the file is the current one.
  */

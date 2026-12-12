@@ -260,9 +260,9 @@ test('[CATEGORIES-67.1] opens Edit Category with nothing selected when the chose
   expect(await selectedFor('Shopping', brisbane)).toEqual([]);
 });
 
-// CATEGORIES-68.1: saving the icon
+// CATEGORIES-68.2: saving the icon
 
-test('[CATEGORIES-68.1] saves the icon selected when a category is added', async () => {
+test('[CATEGORIES-68.2] saves the icon selected when a category is added', async () => {
   await startWithGroups();
 
   await addCategoryWithIcon('Gym', select(GAME));
@@ -272,7 +272,7 @@ test('[CATEGORIES-68.1] saves the icon selected when a category is added', async
   expect(emojiOn('Squat rack')).toEqual([GAME]);
 });
 
-test('[CATEGORIES-68.1] saves no chosen icon when a category is added with Automatic selected', async () => {
+test('[CATEGORIES-68.2] saves no chosen icon when a category is added with Automatic selected', async () => {
   await startWithGroups();
 
   await addCategoryWithIcon('Gym');
@@ -282,7 +282,7 @@ test('[CATEGORIES-68.1] saves no chosen icon when a category is added with Autom
   expect(emojiOn('Squat rack')).toEqual([RUNNER]);
 });
 
-test('[CATEGORIES-68.1] saves an icon chosen for a default category, and leaves its name and color', async () => {
+test('[CATEGORIES-68.2] saves an icon chosen for a default category, and leaves its name and color', async () => {
   await startWithGroups();
   const before = await categoryNamed('Shopping');
 
@@ -293,7 +293,7 @@ test('[CATEGORIES-68.1] saves an icon chosen for a default category, and leaves 
   expect(await selectedFor('Shopping')).toEqual([select(GIFT)]);
 });
 
-test('[CATEGORIES-68.1] goes back to the emoji of the name when Automatic is saved', async () => {
+test('[CATEGORIES-68.2] goes back to the emoji of the name when Automatic is saved', async () => {
   await startWithGroups();
   await chooseIcon('Shopping', select(GIFT));
   await addExpense({ category: 'Shopping' });
@@ -307,7 +307,7 @@ test('[CATEGORIES-68.1] goes back to the emoji of the name when Automatic is sav
   await waitFor(() => expect(emojiOn('Coffee run')).toEqual([CART]));
 });
 
-test('[CATEGORIES-68.1] keeps the chosen icon when only the name and the color are changed', async () => {
+test('[CATEGORIES-68.2] keeps the chosen icon when only the name and the color are changed', async () => {
   await startWithGroups();
   await chooseIcon('Shopping', select(GIFT));
 
@@ -320,7 +320,7 @@ test('[CATEGORIES-68.1] keeps the chosen icon when only the name and the color a
   expect(await selectedFor('Groceries')).toEqual([select(GIFT)]);
 });
 
-test('[CATEGORIES-68.1] changes only the category of the scope it is saved in', async () => {
+test('[CATEGORIES-68.2] changes only the category of the scope it is saved in', async () => {
   await startWithGroups(TWO_GROUPS);
   const brisbane = await groupId('Brisbane');
   const tokyo = await groupId('Tokyo');
@@ -332,7 +332,7 @@ test('[CATEGORIES-68.1] changes only the category of the scope it is saved in', 
   expect(await selectedFor('Shopping', tokyo)).toEqual([AUTOMATIC]);
 });
 
-test('[CATEGORIES-68.1] saves the same icon for two categories of one scope', async () => {
+test('[CATEGORIES-68.2] saves the same icon for two categories of one scope', async () => {
   await startWithGroups();
 
   await addCategoryWithIcon('Gym', select(GAME));
@@ -342,7 +342,7 @@ test('[CATEGORIES-68.1] saves the same icon for two categories of one scope', as
   expect(await selectedFor('Games')).toEqual([select(GAME)]);
 });
 
-test('[CATEGORIES-68.1] saves the icon chosen in New Category opened from the expense form', async () => {
+test('[CATEGORIES-68.2] saves the icon chosen in New Category opened from the expense form', async () => {
   await startWithGroups();
   await openNewExpense();
   await fillForm({ amount: '42.00', title: 'Squat rack' });
@@ -358,7 +358,7 @@ test('[CATEGORIES-68.1] saves the icon chosen in New Category opened from the ex
   expect(await selectedFor('Gym')).toEqual([select(GAME)]);
 });
 
-test('[CATEGORIES-68.1] keeps chosen icons after a relaunch', async () => {
+test('[CATEGORIES-68.2] keeps chosen icons after a relaunch', async () => {
   const app = await startWithGroups();
   await addCategoryWithIcon('Gym', select(GAME));
   await chooseIcon('Shopping', select(GIFT));
@@ -369,7 +369,7 @@ test('[CATEGORIES-68.1] keeps chosen icons after a relaunch', async () => {
   expect(await selectedFor('Shopping')).toEqual([select(GIFT)]);
 });
 
-test('[CATEGORIES-68.1] saves no icon when the form is cancelled', async () => {
+test('[CATEGORIES-68.2] saves no icon when the form is cancelled', async () => {
   await startWithGroups();
   await openCategories();
   await openEditCategory('Shopping');
@@ -382,7 +382,7 @@ test('[CATEGORIES-68.1] saves no icon when the form is cancelled', async () => {
   expect(selectedIcons()).toEqual([AUTOMATIC]);
 });
 
-test('[CATEGORIES-68.1] saves no icon when the category cannot be saved, and keeps the form as it was', async () => {
+test('[CATEGORIES-68.2] saves no icon when the category cannot be saved, and keeps the form as it was', async () => {
   await startWithGroups();
   await openCategories();
   await openEditCategory('Shopping');

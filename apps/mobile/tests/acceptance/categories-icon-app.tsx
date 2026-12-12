@@ -15,7 +15,7 @@ import { navigationBars, push, tab, tapTab } from './shell-tabs-app';
 // What the tests of a category's chosen icon share (CATEGORIES-64.1 to CATEGORIES-69.1):
 // the 40 icons, the ICON section of the category form, and the emoji on an expense's card.
 // The form is found as the other category tests find it: by its name field, its buttons by
-// their accessibility labels, in a navigation bar or as views.
+// their role and accessibility labels, in a navigation bar or as views.
 
 /** The 40 icons the app offers, in order, each as CATEGORIES-64.1 writes it. */
 export const ICONS = [
@@ -153,11 +153,13 @@ export async function closeForm(name: 'Add' | 'Save' | 'Cancel') {
 
 // The ICON section (CATEGORIES-66.1)
 
-type HostView = ReturnType<typeof screen.getByLabelText>;
+type HostView = ReturnType<typeof screen.getByRole>;
 
 /** The buttons under ICON, in screen order: "Automatic icon" and each "Select icon <icon>". */
 export const iconButtons = (): HostView[] =>
-  screen.queryAllByLabelText(/^(Automatic icon|Select icon .+)$/);
+  screen.queryAllByRole('button', {
+    name: /^(Automatic icon|Select icon .+)$/,
+  });
 
 /** Their accessibility labels, in screen order. */
 export const iconLabels = () => iconButtons().map(nameOf);
@@ -170,12 +172,13 @@ export const disabledIcons = () => iconButtons().filter(isDisabled).map(nameOf);
 
 /** Presses "Automatic icon", or an icon's button. */
 export async function pressIcon(label: string) {
-  await fireEvent.press(screen.getByLabelText(label));
+  await fireEvent.press(screen.getByRole('button', { name: label }));
   await settle();
 }
 
 /** Everything "Automatic icon" shows, as one text: the word and the emoji the name gives. */
-export const automaticShows = () => shownText(screen.getByLabelText(AUTOMATIC));
+export const automaticShows = () =>
+  shownText(screen.getByRole('button', { name: AUTOMATIC }));
 
 // Whole changes, as a person makes them
 

@@ -34,8 +34,8 @@ Also considered:
 What a user chooses:
 
 - The app offers 40 emoji (CATEGORIES-64.1): the 16 that names already give (CATEGORIES-63) and 24 more for common kinds of spending. Each is in Unicode 9.0 or earlier; the app already shows one of that version (U+1F6D2).
-- A category has a chosen icon or none. With none, its emoji is the one its name gives, as before. The form's "Automatic icon" stands for none, so a choice can be undone (CATEGORIES-66.1, CATEGORIES-68.1). Every category that exists when this arrives has none.
-- Uncategorized cannot be edited (CATEGORIES-14.2), so it never gets an icon, and it shows the emoji of its name whatever the local data holds for it (CATEGORIES-64.1).
+- A category has a chosen icon or none. With none, its emoji is the one its name gives, as before. The form's "Automatic icon" stands for none, so a choice can be undone (CATEGORIES-66.1, CATEGORIES-68.2). Every category that exists when this arrives has none.
+- Uncategorized cannot be edited (CATEGORIES-14.2), so no form gives it an icon. An imported export file can hold one for it (BACKUP-57.1); it shows the emoji of its name whatever the local data holds for it (CATEGORIES-64.1).
 - The icon follows the category as it is now, like the name and color on a card. An expense does not keep the icon its category had when the expense was saved.
 
 Format version 1:
@@ -52,13 +52,13 @@ Format version 1:
 
 What a phone writes:
 
-- The icon is written in an event of its own, which holds that unit and nothing else, after the event that the same save writes for the name, color or archived unit, if any (SYNC-472.1). A new category's first event holds its three units as before, and the icon follows in a second event. The format allows a first event that holds the icon, and a phone applies one; this app writes none.
-- A save writes the icon only when the form's icon differs from the record's. A rename or a recolor never writes it, and a category whose icon was never chosen has no icon unit, not a null one.
+- The icon is written in an event of its own, which holds that unit and nothing else, after the event that the same save writes for the name, color or archived unit, if any (SYNC-472.2). A new category's first event holds its three units as before, and the icon follows in a second event. The format allows a first event that holds the icon, and a phone applies one; this app writes none.
+- A save writes the icon only when the icon selected in the form differs from the one the category had when the form opened, and bases it on the stamp the icon unit had then, as Edit Expense does for each unit (SYNC-23.5). So a rename or a recolor that leaves the icon buttons alone never writes it, also when another phone's icon arrived while the form was open, and that icon stays. A category whose icon was never chosen has no icon unit, not a null one.
 - A group's first Invite gives the icon unit to each category that has a chosen icon, with the stamp the category gets there, so the first snapshot carries it (SYNC-473.1).
 
 What a phone does with what it receives:
 
-- It stores the merged icon with the category, a text it does not offer included, and its snapshots and export files carry it (SYNC-474.1, BACKUP-57.1).
+- It stores the merged icon with the category, a text it does not offer included, and its snapshots and export files carry it (SYNC-474.2, BACKUP-57.1).
 - It shows a chosen icon only when it is one of the 40 it offers; otherwise it shows the emoji the name gives, and its form marks no icon as selected (CATEGORIES-65.1, CATEGORIES-67.1). A phone that later offers that emoji shows it without receiving anything again.
 - It never applies an event to a group's Uncategorized (SYNC-39.1), which covers the icon.
 
@@ -75,10 +75,11 @@ What a build from main from before this does:
 
 - An event that holds the icon unit: it refuses the event for its structure, moves its cursor past it, and does not get it back. Because that event holds nothing else, the phone loses only the icon: the category, and every rename, recolor and archive of it, arrive in events it knows. After the phone is updated, it has no icon for that category until someone chooses one again, and it shows the emoji the name gives meanwhile. A first event that holds the icon, which only another client writes, it refuses whole.
 - A rename, recolor or archive made on it: its event holds only the units it changed, so on every phone the icon keeps its value and its stamp (SYNC-470.1). It has no icon to wipe.
-- A snapshot that holds an icon unit: it cannot import it, so it cannot join such a ledger, or catch up from such a snapshot once it has fallen behind the events the API still holds, until it is updated. A ledger in which nobody has chosen an icon has no such unit, and its snapshots are as before.
+- A snapshot that holds an icon unit: it refuses the unit as one a category does not have (SYNC-98.7, by the three units SYNC-6.1 gave a category) and reports the snapshot as one it cannot use (SYNC-123.1). It does not show the line that asks for an update, which it shows only for a format version it does not know (SYNC-169.1). So a phone on that build that joins such a ledger, or has fallen behind the events the API still holds, gets nothing more of that ledger until it is updated, and nothing tells its user to update.
+- Which snapshots hold the unit: every snapshot of a ledger from the first choice of an icon on. Undoing a choice does not take the unit out: it writes null with a stamp (SYNC-470.1), and the unit stays in every later snapshot. Only a ledger in which nobody has ever chosen an icon has no such unit, and its snapshots are as before.
 - A snapshot it makes: it holds no icon, since the phone refused those events. A phone that starts from that snapshot has no icon for those categories until someone chooses again.
 - An export file from a phone with this change: it has one more migration than the build knows, so the build refuses it as exported by a newer version (BACKUP-17.1), whether or not any icon was chosen. An export file from before this imports on a phone with this change after the upgrade, and every category in it has no chosen icon (BACKUP-18.1). A move to a new phone carries the same file (ADR-0048), so it goes from a build from before this to one with it, and not the other way.
-- So every phone of a ledger takes a build with this change before anyone in it chooses an icon. Where that is not done, what goes missing is icons, never a category, an expense or a name.
+- So every phone of a ledger takes a build with this change before anyone in it chooses an icon. Where that is not done, a phone that keeps receiving events misses icons, never a category, an expense or a name; a phone that needs a snapshot after the first choice misses the whole ledger from then on, until it is updated.
 
 A later version that offers more icons, or any emoji:
 
@@ -97,6 +98,7 @@ What this narrows or extends in earlier decisions, none of which is replaced as 
 - An icon is one more unit with one more stamp on each category that has one. A snapshot and an export file grow by that much.
 - Two phones on different builds can show different emoji for one category, with nobody told: a phone that does not offer an icon shows the emoji of the name. That ends when both offer it.
 - An icon chosen while one phone of the ledger still ran a build from before this is missing on that phone for good, and on every phone that later starts from a snapshot it made, until someone chooses it again.
+- Once anyone has chosen an icon in a ledger, a phone on a build from before this that joins it, or that has fallen behind the events the API still holds, cannot use its snapshots, and so gets nothing more of that ledger until it is updated. Going back to Automatic does not undo this, because null stays in the snapshots as a unit. That phone shows that the snapshot cannot be used, not that the app needs an update.
 - Adding a category with an icon writes two events and takes two stamps. Between them a phone can show the category with the emoji of its name, when the two events arrive in different pages.
 - When two members choose different icons for one category at the same time, the later one stays and nobody is told, as with two names.
 - Another client can write any text as an icon. Every phone stores and relays it and shows the emoji of the name.

@@ -954,7 +954,7 @@ WHEN the user picks an export file whose version is older than the app, the mobi
 
 #### Scenario: a file exported by an app whose categories had no chosen icon yet
 
-- **WHEN** Taylor's data, exported by the app before categories had a chosen icon (categories' CATEGORIES-68.1), is picked, and "Replace" is tapped
+- **WHEN** Taylor's data, exported by the app before categories had a chosen icon (categories' CATEGORIES-68.2), is picked, and "Replace" is tapped
 - **THEN** it is imported as usual; no category has a chosen icon: the "Edit Category" of Gym and that of Brisbane's Flights each have "Automatic icon" marked as selected
 
 #### Scenario: breaking the rules after the upgrade
@@ -1339,7 +1339,7 @@ IF, among the records a shared ledger in the export file stores (sync, ADR-0025)
 
 ### Requirement: BACKUP-56.1 An export file in which a category's chosen icon breaks the rules is not written to the local data
 
-IF a category's chosen icon in the export file (categories' CATEGORIES-68.1) is empty text or carries control characters (U+0000 to U+001F, U+007F to U+009F), or, among the records a shared ledger in the export file stores (sync, ADR-0025), the icon in the units of a category record is text that sync's SYNC-469.1 does not accept, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. A category with no chosen icon follows the rules, and so does a chosen icon the app does not offer (CATEGORIES-65.1): the icon is not compared with the 40 icons, because another version of the app may have saved it. The categories of every space are looked at, as BACKUP-54.1 looks at their names: personal ones and those of groups that are not shared ledgers, of shared ledgers and of read-only copies, and archived categories and the categories of archived groups count too. Unpaired surrogates can be stored in a category's chosen icon only as invalid UTF-8, and this requirement does not look at them there, as BACKUP-54.1 does not. The records looked at and the way they are looked at are the same as in BACKUP-55.1: received results stored beside records, records that read-only copies store, and records with no matching category are all looked at; a record's JSON can write unpaired surrogates, so they are not accepted there; an icon in a record that is not text, such as a number, is not looked at by this requirement. This app saves only the icons it offers (CATEGORIES-66.1), and no phone applies an event or a snapshot whose icon SYNC-469.1 does not accept, so an export file carrying such an icon has been altered. If it were written to the local data, the category's group could not become a shared ledger, because this phone itself would not apply the icon it records for the category (sync's SYNC-473.1, SYNC-21.1); a phone in a shared ledger could not make a snapshot of it (SYNC-98.7); and on iOS, text carrying NUL is stored only up to the NUL (ADR-0061), so the phone would hold another icon than the file does.
+IF a category's chosen icon in the export file (categories' CATEGORIES-68.2) is empty text or carries control characters (U+0000 to U+001F, U+007F to U+009F), or, among the records a shared ledger in the export file stores (sync, ADR-0025), the icon in the units of a category record is text that sync's SYNC-469.1 does not accept, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. A category with no chosen icon follows the rules, and so does a chosen icon the app does not offer (CATEGORIES-65.1): the icon is not compared with the 40 icons, because another version of the app may have saved it. The categories of every space are looked at, as BACKUP-54.1 looks at their names: personal ones and those of groups that are not shared ledgers, of shared ledgers and of read-only copies, and archived categories and the categories of archived groups count too. Unpaired surrogates can be stored in a category's chosen icon only as invalid UTF-8, and this requirement does not look at them there, as BACKUP-54.1 does not. The records looked at and the way they are looked at are the same as in BACKUP-55.1: received results stored beside records, records that read-only copies store, and records with no matching category are all looked at; a record's JSON can write unpaired surrogates, so they are not accepted there; an icon in a record that is not text, such as a number, is not looked at by this requirement. This app saves only the icons it offers (CATEGORIES-66.1), and no phone applies an event or a snapshot whose icon SYNC-469.1 does not accept, so an export file carrying such an icon has been altered. If it were written to the local data, the category's group could not become a shared ledger, because this phone itself would not apply the icon it records for the category (sync's SYNC-473.1, SYNC-21.1); a phone in a shared ledger could not make a snapshot of it (SYNC-98.7); and on iOS, text carrying NUL is stored only up to the NUL (ADR-0061), so the phone would hold another icon than the file does.
 
 #### Scenario: control characters
 
@@ -1354,6 +1354,11 @@ IF a category's chosen icon in the export file (categories' CATEGORIES-68.1) is 
 #### Scenario: every space
 
 - **WHEN** in that export file, the chosen icon of Brisbane's category Flights was changed to ✈️ followed by NUL; or that of the archived personal category Travel; or that of the Shopping of the archived group Tokyo
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+
+#### Scenario: a shared ledger's category and a read-only copy's
+
+- **WHEN** in the export file, Brisbane is a shared ledger, or a read-only copy, and the chosen icon of its category Flights was changed to ✈️ followed by NUL, with Flights's record unchanged
 - **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
 #### Scenario: icons within the rules
@@ -1371,6 +1376,11 @@ IF a category's chosen icon in the export file (categories' CATEGORIES-68.1) is 
 - **WHEN** Flights's record follows the rules, and in the received result stored beside it, the icon is ✈️ followed by NUL; or Brisbane is a read-only copy, and the icon in Flights's record is ✈️ followed by NUL
 - **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
 
+#### Scenario: a record with no matching category, and two record kinds
+
+- **WHEN** the file has an extra category record like Flights's under the ID `c0000000-0000-4000-8000-0000000000aa`, which no category has, and its icon is ✈️ followed by NUL; or the kind stored beside that record's ID column is member, and its content is that category's; or, in Flights's own record, the kind the content writes was changed to member, and the icon in its units is ✈️ followed by NUL
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change; when the extra category record's icon is ✈️, what shows is "Replace All Data?"
+
 #### Scenario: records within the rules
 
 - **WHEN** the icon in Flights's record is ✈️; or 🦖; or empty (no chosen icon); or the number 7, which is not text
@@ -1378,7 +1388,7 @@ IF a category's chosen icon in the export file (categories' CATEGORIES-68.1) is 
 
 ### Requirement: BACKUP-57.1 The export file carries each category's chosen icon, and after an import the chosen icons are the export file's
 
-The mobile app SHALL carry each category's chosen icon (categories' CATEGORIES-68.1) in the export file with its category (BACKUP-3.1), for the categories of every space, an icon the app does not offer included (CATEGORIES-65.1), and after an import (BACKUP-13.3) each category's chosen icon is the one the export file holds: a category with no chosen icon in the export file has none after the import.
+The mobile app SHALL carry each category's chosen icon (categories' CATEGORIES-68.2) in the export file with its category (BACKUP-3.1), for the categories of every space, an icon the app does not offer included (CATEGORIES-65.1), and after an import (BACKUP-13.3) each category's chosen icon is the one the export file holds: a category with no chosen icon in the export file has none after the import.
 
 #### Scenario: Taylor's data with chosen icons
 

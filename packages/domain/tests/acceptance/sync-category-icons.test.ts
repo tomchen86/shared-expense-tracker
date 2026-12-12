@@ -33,6 +33,8 @@ const GAME = '\u{1F3AE}';
 const HOTEL = '\u{1F3E8}';
 /** An emoji the app does not offer. */
 const TREX = '\u{1F996}';
+/** A fullwidth tilde: one UTF-16 code unit, above every surrogate, with a code point below every emoji's here. */
+const TILDE = '\uFF5E';
 /** Three emoji joined by zero-width joiners. */
 const FAMILY = '\u{1F468}‍\u{1F469}‍\u{1F467}';
 
@@ -433,6 +435,11 @@ test.each<[string, unknown, unknown]>([
     CAR,
   ],
   ['the longer of two that start alike', FUEL_BARE, FUEL],
+  [
+    'the text whose first UTF-16 code unit is larger, though its code point is smaller',
+    CAR,
+    TILDE,
+  ],
 ])(
   '[SYNC-471.1] at one stamp the icon unit keeps %s',
   (_name, smaller, larger) => {
