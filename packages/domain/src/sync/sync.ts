@@ -85,7 +85,7 @@ export type SyncStore = {
   longitude: number | null;
 } | null;
 
-/** Each kind of record's units, and the value each unit holds (SYNC-5.2, SYNC-6.1, SYNC-250.2). */
+/** Each kind of record's units, and the value each unit holds (SYNC-5.2, SYNC-6.2, SYNC-250.2). */
 export interface SyncUnits {
   expense: {
     title: string;
@@ -98,11 +98,20 @@ export interface SyncUnits {
     money: SyncMoney;
     /** Whether the expense is in the trash. */
     trashed: boolean;
-    /** Left out while the expense has never had the unit: it then has no store (SYNC-16.2). */
+    /** Left out while the expense has never had the unit: it then has no store (SYNC-16.3). */
     store?: SyncStore;
   };
   repayment: SyncRepaymentUnits;
-  category: { name: string; color: string; archived: boolean };
+  category: {
+    name: string;
+    color: string;
+    archived: boolean;
+    /**
+     * The chosen icon, or null for none (SYNC-469.1). Left out while the category has never
+     * had the unit: it then has no chosen icon either (SYNC-16.3).
+     */
+    icon?: string | null;
+  };
   group: { name: string };
   member: { name: string; removed: boolean };
   invite: { link: { secret: string; expiresAtMs: number } };
@@ -382,8 +391,9 @@ export function syncRecordValues<R extends SyncRecord>(
   const values: Record<string, unknown> = {};
   for (const name of Object.keys(unitValidators[record.type])) {
     const unit = units[name];
-    // An expense needs its other six units, never its store (SYNC-16.2).
-    if (!unit && name === 'store') continue;
+    // An expense needs its other six units, never its store, and a category its other
+    // three, never its icon (SYNC-16.3).
+    if (!unit && (name === 'store' || name === 'icon')) continue;
     if (!unit) return undefined;
     values[name] = unit.value;
   }
@@ -654,6 +664,8 @@ const unitValidators: {
     name: isNonemptyString,
     color: isColor,
     archived: (value) => typeof value === 'boolean',
+    // No chosen icon, or a text, which `hasSyncTexts` judges (SYNC-469.1).
+    icon: (value) => value === null || typeof value === 'string',
   },
   group: { name: isNonemptyString },
   member: {
@@ -737,9 +749,10 @@ const unitIds: {
 const itself = (value: unknown): unknown[] => [value];
 
 /**
- * Where a unit's value holds a text a person typed (SYNC-468.1). Each reads a value of any
- * shape, as `unitIds` does, and may find what is no text: a note that is null, a row with
- * no name, a store with no address.
+ * Where a unit's value holds a text a person typed (SYNC-468.1), or the icon a person chose
+ * for a category (SYNC-469.1). Each reads a value of any shape, as `unitIds` does, and may
+ * find what is no text: a note that is null, a row with no name, a store with no address,
+ * an icon that is none.
  */
 const unitTexts: {
   [T in SyncRecordType]: Record<string, (value: unknown) => unknown[]>;
@@ -755,7 +768,7 @@ const unitTexts: {
     store: (value) => [fieldOf(value, 'name'), fieldOf(value, 'address')],
   },
   repayment: {},
-  category: { name: itself },
+  category: { name: itself, icon: itself },
   group: { name: itself },
   member: { name: itself },
   invite: {},
@@ -838,9 +851,11 @@ export function syncUnitUuids(
 
 /**
  * Whether every text a person typed that the value of a record's unit holds is one
- * SYNC-468.1 allows; only an expense's note may hold a line feed and a tab. Like
- * `syncUnitIds`, it reads a value of any shape: what is no text there is not judged, and
- * nothing is for a kind or a unit that holds no such text, nor for a `type` that is no kind.
+ * SYNC-468.1 allows; only an expense's note may hold a line feed and a tab. A category's
+ * icon is held to the same characters, and is the one text here that may not be empty
+ * either (SYNC-469.1). Like `syncUnitIds`, it reads a value of any shape: what is no text
+ * there is not judged, and nothing is for a kind or a unit that holds no such text, nor for
+ * a `type` that is no kind.
  */
 export function hasSyncTexts(
   type: unknown,
@@ -849,7 +864,9 @@ export function hasSyncTexts(
 ): boolean {
   if (!isRecordType(type) || !Object.hasOwn(unitTexts[type], name)) return true;
   return unitTexts[type][name](value).every(
-    (text) => typeof text !== 'string' || isSyncText(text, name === 'note'),
+    (text) =>
+      typeof text !== 'string' ||
+      (isSyncText(text, name === 'note') && (name !== 'icon' || text !== '')),
   );
 }
 
@@ -1073,6 +1090,8 @@ function compareUnitValues(name: string, a: unknown, b: unknown): number {
       compare(first.name, second.name)
     );
   }
+  // A text, a boolean, or null: a note that is none, and an icon that is none, are smaller
+  // than any text (SYNC-19.2, SYNC-471.1).
   if (a === b) return 0;
   if (a === null) return -1;
   if (b === null) return 1;
