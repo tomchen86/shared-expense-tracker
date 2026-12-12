@@ -24,12 +24,24 @@ tags:
 - inputText: Cafe
 - waitForAnimationToEnd
 # iOS keeps a control hidden by the keyboard in its tree, so scrolling until visible alone would
-# stop at once there. A drag that moves nothing closes the keyboard, so scroll no further than this.
+# stop at once there and the tap would land on the keyboard. On Android a drag that moves nothing
+# closes the keyboard, so scroll no further than this there.
 - swipe:
     start: 50%, 45%
     end: 50%, 15%
     duration: 400
 - waitForAnimationToEnd
+# On an iPhone 17 the last icons are still under the keyboard here, and one more drag brings them
+# above it. On iOS a drag at the form's end bounces, and the keyboard stays open.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: 50%, 45%
+          end: 50%, 25%
+          duration: 400
+      - waitForAnimationToEnd
 - scrollUntilVisible:
     element: 'Select icon 🏷️'
     direction: DOWN
