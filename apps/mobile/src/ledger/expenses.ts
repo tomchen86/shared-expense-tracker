@@ -15,9 +15,11 @@ import {
   type SqlExecutor,
   type SqlValue,
 } from '../storage';
+import type { GroupMember } from '../groups';
 import type { LocalIdentity } from '../shell';
 import { apiUrl } from '../sharing/api-address';
 import { moneyToReview } from '../sync/own-money';
+import { moneyWriterSql } from '../sync/roster';
 import {
   ReadOnlyCopyError,
   UNSENT_EVENTS,
@@ -157,6 +159,8 @@ interface ExpenseRow extends Omit<
   overriddenMoney: string | null;
   /** The split the money unit of such an expense carries. */
   heldSplit: string | null;
+  /** The member whose phone wrote the money unit of such an expense, as moneyWriterSql gives it. */
+  moneyWriter: string | null;
 }
 
 /** The units an expense's sync record holds, each with its stamp. */
@@ -406,6 +410,9 @@ export async function listExpensesForCards(
       changedAt: row.changedAt,
       unsent: row.unsent === 1,
       ...moneyToReview(expense, row.overriddenMoney, row.heldSplit),
+      ...(row.moneyWriter !== null && {
+        changedBy: JSON.parse(row.moneyWriter) as GroupMember,
+      }),
     };
   });
 }
@@ -423,7 +430,9 @@ function readExpenseRows<More = unknown>(
     SELECT e.*, e.rowid AS addedOrder, c.changedAt, m.money AS overriddenMoney,
       CASE WHEN m.money IS NOT NULL THEN (
         SELECT json_extract(record, '$.units.money.value.split') FROM sync_records
-        WHERE groupId = e.spaceId AND type = 'expense' AND id = e.id) END AS heldSplit, ${more}
+        WHERE groupId = e.spaceId AND type = 'expense' AND id = e.id) END AS heldSplit,
+      CASE WHEN m.money IS NOT NULL
+        THEN ${moneyWriterSql('expense', 'e.spaceId', 'e.id')} END AS moneyWriter, ${more}
       (SELECT json_group_array(json_object('participant', participant, 'amountMinor', amountMinor))
         FROM (SELECT participant, amountMinor FROM expense_payments
           WHERE expenseId = e.id ORDER BY position, rowid)) AS payments,

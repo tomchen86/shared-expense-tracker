@@ -65,11 +65,24 @@ async function markOwnRepaymentMoney(
   return true;
 }
 
-/** Whether an applied repayment event newly marked this phone's money as overridden (SYNC-424.1). */
-export function markRepaymentIfOverridden(tx: SqlExecutor, event: SyncEvent) {
-  return markOwnRepaymentMoney(tx, event.id, (own) =>
+/**
+ * Marks this phone's money as overridden when an applied repayment event overrides it
+ * (SYNC-424.1). Resolves with whether the repayment is marked now, newly or already: the
+ * screens then read its review again, which an event can change without changing the
+ * stored repayment (LEDGER-415.1).
+ */
+export async function markRepaymentIfOverridden(
+  tx: SqlExecutor,
+  event: SyncEvent,
+) {
+  await markOwnRepaymentMoney(tx, event.id, (own) =>
     overridesSyncRepaymentMoney(event, { id: event.id, ...own }),
   );
+  const marked = await tx.all(
+    'SELECT 1 FROM repayments WHERE id = ? AND overridden = 1',
+    [event.id],
+  );
+  return marked.length > 0;
 }
 
 /** As markSnapshotMoney, for the money a snapshot holds of a repayment (SYNC-424.1). */

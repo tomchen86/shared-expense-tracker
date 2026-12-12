@@ -25,7 +25,7 @@ export const isLockedRepayment = (repayment: RepaymentDetails) =>
  * LEDGER-371.1), or with `trashed` the read-only details of one in the trash, pushed from its
  * group's Deleted Expenses (LEDGER-380.1). They follow the stored repayment while they are
  * open, also when another phone's event changes it, deletes it or restores it
- * (LEDGER-390.1), and show the mark's block while it needs review (LEDGER-385.1).
+ * (LEDGER-390.1), and show the mark's block while it needs review (LEDGER-385.2).
  */
 export function RepaymentScreen({ trashed = false }: { trashed?: boolean }) {
   const { id } = useLocalSearchParams<{ id: string }>();

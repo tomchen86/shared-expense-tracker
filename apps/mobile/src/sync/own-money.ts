@@ -78,7 +78,7 @@ export function markIfOverridden(tx: SqlExecutor, event: SyncEvent) {
 /**
  * Whether the expense is marked as overridden. Its review compares the money unit whole, so
  * an event that changes only the split the unit carries can end the review or change what
- * it shows while the stored expense stays as it is (LEDGER-152.4).
+ * it shows while the stored expense stays as it is (LEDGER-152.5).
  */
 export async function isMarked(tx: SqlExecutor, expenseId: string) {
   const marked = await tx.all(
@@ -153,7 +153,7 @@ export async function forgetOverriddenMoney(
  * `yours`, the money the user entered, when the expense needs review (sync spec): it is
  * marked as overridden, it is out of the trash, and the money it holds now is not the
  * user's; with `held`, the split the money it holds now carries, if any, which the review
- * names (LEDGER-152.4). `overridden` is the own money change of a marked expense as stored,
+ * names (LEDGER-152.5). `overridden` is the own money change of a marked expense as stored,
  * or null.
  */
 export function moneyToReview(
