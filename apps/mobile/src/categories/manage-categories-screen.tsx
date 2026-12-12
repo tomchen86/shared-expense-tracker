@@ -152,7 +152,7 @@ export function ManageCategoriesScreen({
   /**
    * Opens Edit Category on `listed`, with the icon as it is stored at that moment. What the
    * list read can be older: an applied event that changes a category's record and not its
-   * row, as one that gives the icon it has a later stamp does, tells no screen (SYNC-472.2).
+   * row, as one that gives the icon it has a later stamp does, tells no screen (SYNC-472.3).
    */
   function openEdit(listed: Category) {
     void readOpenedIcon(database, listed.id).then(

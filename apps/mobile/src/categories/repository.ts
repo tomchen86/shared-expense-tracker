@@ -32,7 +32,7 @@ export interface Category {
 /**
  * What a category form opened with of the icon, or nothing for New Category: the chosen icon
  * then, and in a shared ledger the stamp the icon unit of the category's record had then,
- * once it has the unit, which the form's choice is based on (SYNC-472.2).
+ * once it has the unit, which the form's choice is based on (SYNC-472.3).
  */
 export interface OpenedIcon {
   icon?: string;
@@ -167,7 +167,7 @@ function iconStampIn(record: string | null): SyncStamp | undefined {
 /**
  * What an Edit Category that opens now opens with of the icon: the chosen icon of the
  * category `id`, and the stamp of the icon unit of its record where its space is a shared
- * ledger, both as they are stored at this moment (SYNC-472.2). A list of categories is no
+ * ledger, both as they are stored at this moment (SYNC-472.3). A list of categories is no
  * source for the stamp: an applied event can change a category's record and leave its row
  * as it is, and then no screen reads again. A category that is not stored has neither.
  */
@@ -193,7 +193,7 @@ export async function readOpenedIcon(
  * offer and one another phone gave meanwhile included (CATEGORIES-68.2). In a shared ledger
  * the choice is written as an event that holds the icon alone, after any other event of the
  * same save, on top of the stamp the icon unit had when the form opened, or on none
- * (SYNC-472.2).
+ * (SYNC-472.3).
  */
 async function saveChosenIcon(
   transaction: SqlExecutor,
