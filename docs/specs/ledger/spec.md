@@ -2,9 +2,9 @@
 
 ## Purpose
 
-Bookkeeping: the amount rules (each currency's decimal places, how amount text is parsed and turned back into text, the amount limit, splitting evenly, splitting by percentage, splitting in proportion, and expense dates), and, in the mobile app, the expense form that adds and edits expenses, splitting with a group, stored expenses, the expense list on the Expenses tab, and an expense's details screen. The amount rules live in `packages/domain`, and every client applies the same ones (ADR-0002, ADR-0004); the mobile app stores expenses in the local data (ADR-0006). The expense forms are New Expense, which adds an expense, and Edit Expense, which edits one. A personal expense is an expense that belongs to the local identity's personal space and whose payments and shares are all the personal participant's (SHELL-2.1). A group expense is an expense that belongs to a group's space, with its payments and shares all recorded under the member IDs of this group's members; for members, your member, former members and a member's current name, see groups. Your participants are the personal participant and your member in each group; what you paid in an expense is the sum of the amounts of your participants in its payments, and your share is the sum of the amounts of your participants in its shares. A group expense that involves you is a group expense with one of your participants in its payments or shares, even when that share is 0. The form's space is the group while "Split with others" is on and a group is selected, and the personal space at other times; the split fields are "Split with others", the group, the payers, the amount each payer paid (LEDGER-250.1), the people sharing, the split, each person sharing's percentage (LEDGER-283.2), each person sharing's share amount when the split is By amount (LEDGER-291.1), the items and whom each item is for when the split is By item (LEDGER-300.1, LEDGER-301.1), and, under these two splits, the Left over split (LEDGER-293.2), who shares the Left over (LEDGER-294.1) and each person sharing's Left over percentage (LEDGER-295.1); the split is how the people sharing split this amount, and is Equally, By percentage, By amount or By item (LEDGER-282.3); a share amount is the amount a person sharing bears first under By amount; an item is a row under By item, with a name, an amount and the people it is for, who split it equally, and an item's number ("Item 1") is its place in the list, only shown, not stored; the assigned amounts are each person's share amount under By amount and each item's amount under By item, and the Left over is the amount left after the assigned amounts are subtracted from the form's amount; for the split a group expense stores, see LEDGER-287.4, and every split this spec speaks of is that one; the split a shared ledger's event carries in its money unit (sync's SYNC-381.1) is written here as "the split the money unit carries": the mobile app writes a shared ledger expense's split as it (SYNC-435.1), and that expense's split on every phone is the one its money unit gives (SYNC-391.2, LEDGER-288.3); the form's lists are the category list, Select Group, Who Paid?, Split Between, the Split list that chooses the split, the Left Over list that chooses the Left over split, Shared Between, which chooses who shares the Left over, and Who Shares It?, which chooses whom an item is for: on iOS they are system menus (LEDGER-100.3, LEDGER-297.1, LEDGER-304.1), on Android sheets (LEDGER-101.3, LEDGER-298.1, LEDGER-305.1); closing a list is leaving the list and going back to the form, which neither selects nor removes any option, by tapping outside the menu in the sheet on iOS, and on Android by tapping Cancel or Done, or pressing the back button. The order of the people sharing is the order in which they were selected (LEDGER-49.2), Members' order right after a group is selected (LEDGER-50.5), and the stored order once saved (LEDGER-58.1). The phone region's currency is the currency used by the phone's first preferred language and region. The form's currency is, on New Expense, the new expense's currency (LEDGER-15.1), and on Edit Expense, this expense's currency when the form was opened (LEDGER-16.1); the text in the amount field is a valid amount when, after LEDGER-19.1's conversion, it can be turned into minor units of the form's currency by LEDGER-2.1 to LEDGER-4.1. The form has changes when any of the amount, title, category, date, note or split fields (LEDGER-59.5) differs from when the form was opened; the amount, title and note are compared ignoring leading and trailing spaces. The device's time zone is the time zone the JavaScript runtime reports, and today is today in the device's time zone (LEDGER-8.1). The expense list is the Expenses tab's root screen, with the period row (LEDGER-108.2) and the total above the list (LEDGER-35.6) at the top, and below them the cards of the expenses in the period; the details screen is the screen pushed when a card is tapped, which shows one expense. The period is the dates the expense list or a group's screen shows now: a month, a year, the last three months, a custom range or the whole period (LEDGER-107.2), and each of the two screens has its own period; this month is the month today is in, last month is the month before it, and this year is the year today is in; the period name is the name shown on the period row (LEDGER-108.2). The expenses a screen can list are the expenses it would list regardless of the period: on the expense list, the personal expenses not in the trash and the group expenses not in the trash that involve you; on a group's screen, this group's expenses not in the trash. The total above the list is the line below the period row: for the expense list's, see LEDGER-35.6, and for a group's screen's, GROUPS-68.9. Filters is the screen opened from the expense list or a group's screen that sets which expenses that screen shows (LEDGER-109.2). A filter is the conditions, other than the period and search, that narrow the cards on the expense list or a group's screen: Category, Ledger (the expense list) or Paid by (a group's screen), the expense list's Paid by Me, Amount and Currency (LEDGER-129.1), and each of the two screens has its own filter; a condition is on when it has a selection, its switch is on or it has a number, having a filter means at least one condition is on, and an expense passes the filter when it matches every condition that is on; neither the period nor the sort order counts as a filter. A ledger is the personal space or a group. The capsule row is the row of conditions above the cards when there is a filter (LEDGER-133.2). A saved filter is a set of conditions the user named and saved (LEDGER-143.3), and the expense list and each group's screen have their own. The phone's language does not affect the amounts and dates the app shows: the phone region's currency format is the format English with the phone's region uses to show an amount in a currency, and only English when the phone reports no region or the platform has no English format for this region; the phone's region is the region set on the phone, not the region in the language tag; for the phone region's date format, see LEDGER-30.2. Deleting an expense is moving it to the trash: the local data marks it as in the trash and none of its other data changes, so an expense in the trash is still a stored expense and still counts as using its category (CATEGORIES-34.1, 35.1, 40.1); restoring removes this mark, and deleting permanently removes the expense and its payments and shares from the local data; only personal expenses can be deleted permanently (LEDGER-80.2, LEDGER-81.3). The Undo message is the message shown at the bottom of the screen after an expense is moved to the trash, on which Undo can be tapped; the Undo time is 5 seconds, or 15 seconds while the screen reader is on, and the screen reader is VoiceOver on iOS or TalkBack on Android. Trash is the screen on the Settings tab that lists the personal expenses in the trash; Deleted Expenses is the screen pushed from a group's screen that lists this group's expenses in the trash (groups' GROUPS-174.2); the read-only details screen is the screen pushed when a card is tapped on Trash or Deleted Expenses, which shows an expense in the trash. An expense that needs review, and its current unit and your unit, are as sync defines them (SYNC-129.1 to SYNC-133.1); the mark is the extra line on the card of an expense that needs review (LEDGER-151.1) and the block at the top of its details screen (LEDGER-152.4).
+Bookkeeping: the amount rules (each currency's decimal places, how amount text is parsed and turned back into text, the amount limit, splitting evenly, splitting by percentage, splitting in proportion, and expense dates), and, in the mobile app, the expense form that adds and edits expenses, splitting with a group, stored expenses, the expense list on the Expenses tab, and an expense's details screen. The amount rules live in `packages/domain`, and every client applies the same ones (ADR-0002, ADR-0004); the mobile app stores expenses in the local data (ADR-0006). The expense forms are New Expense, which adds an expense, and Edit Expense, which edits one. A personal expense is an expense that belongs to the local identity's personal space and whose payments and shares are all the personal participant's (SHELL-2.1). A group expense is an expense that belongs to a group's space, with its payments and shares all recorded under the member IDs of this group's members; for members, your member, former members and a member's current name, see groups. Your participants are the personal participant and your member in each group; what you paid in an expense is the sum of the amounts of your participants in its payments, and your share is the sum of the amounts of your participants in its shares. A group expense that involves you is a group expense with one of your participants in its payments or shares, even when that share is 0. The form's space is the group while "Split with others" is on and a group is selected, and the personal space at other times; the split fields are "Split with others", the group, the payers, the amount each payer paid (LEDGER-250.1), the people sharing, the split, each person sharing's percentage (LEDGER-283.2), each person sharing's share amount when the split is By amount (LEDGER-291.1), the items and whom each item is for when the split is By item (LEDGER-300.1, LEDGER-301.1), and, under these two splits, the Left over split (LEDGER-293.2), who shares the Left over (LEDGER-294.1) and each person sharing's Left over percentage (LEDGER-295.1); the split is how the people sharing split this amount, and is Equally, By percentage, By amount or By item (LEDGER-282.3); a share amount is the amount a person sharing bears first under By amount; an item is a row under By item, with a name, an amount and the people it is for, who split it equally, and an item's number ("Item 1") is its place in the list, only shown, not stored; the assigned amounts are each person's share amount under By amount and each item's amount under By item, and the Left over is the amount left after the assigned amounts are subtracted from the form's amount; for the split a group expense stores, see LEDGER-287.4, and every split this spec speaks of is that one; the split a shared ledger's event carries in its money unit (sync's SYNC-381.1) is written here as "the split the money unit carries": the mobile app writes a shared ledger expense's split as it (SYNC-435.1), and that expense's split on every phone is the one its money unit gives (SYNC-391.2, LEDGER-288.3); the form's lists are the category list, Select Group, Who Paid?, Split Between, the Split list that chooses the split, the Left Over list that chooses the Left over split, Shared Between, which chooses who shares the Left over, and Who Shares It?, which chooses whom an item is for: on iOS they are system menus (LEDGER-100.3, LEDGER-297.1, LEDGER-304.1), on Android sheets (LEDGER-101.3, LEDGER-298.1, LEDGER-305.1); closing a list is leaving the list and going back to the form, which neither selects nor removes any option, by tapping outside the menu in the sheet on iOS, and on Android by tapping Cancel or Done, or pressing the back button. The order of the people sharing is the order in which they were selected (LEDGER-49.2), Members' order right after a group is selected (LEDGER-50.5), and the stored order once saved (LEDGER-58.1). The phone region's currency is the currency used by the phone's first preferred language and region. The form's currency is, on New Expense, the new expense's currency (LEDGER-15.1), and on Edit Expense, this expense's currency when the form was opened (LEDGER-16.1); the text in the amount field is a valid amount when, after LEDGER-19.1's conversion, it can be turned into minor units of the form's currency by LEDGER-2.1 to LEDGER-4.1. The form has changes when any of the amount, title, category, date, note or split fields (LEDGER-59.5) differs from when the form was opened; the amount, title and note are compared ignoring leading and trailing spaces. The device's time zone is the time zone the JavaScript runtime reports, and today is today in the device's time zone (LEDGER-8.1). The expense list is the Expenses tab's root screen, with the period row (LEDGER-108.2) and the total above the list (LEDGER-35.6) at the top, and below them the cards of the expenses in the period; the details screen is the screen pushed when a card is tapped, which shows one expense. The period is the dates the expense list or a group's screen shows now: a month, a year, the last three months, a custom range or the whole period (LEDGER-107.2), and each of the two screens has its own period; this month is the month today is in, last month is the month before it, and this year is the year today is in; the period name is the name shown on the period row (LEDGER-108.2). The expenses a screen can list are the expenses it would list regardless of the period: on the expense list, the personal expenses not in the trash and the group expenses not in the trash that involve you; on a group's screen, this group's expenses not in the trash. The total above the list is the line below the period row: for the expense list's, see LEDGER-35.6, and for a group's screen's, GROUPS-68.9. Filters is the screen opened from the expense list or a group's screen that sets which expenses that screen shows (LEDGER-109.2). A filter is the conditions, other than the period and search, that narrow the cards on the expense list or a group's screen: Category, Ledger (the expense list) or Paid by (a group's screen), the expense list's Paid by Me, Amount and Currency (LEDGER-129.1), and each of the two screens has its own filter; a condition is on when it has a selection, its switch is on or it has a number, having a filter means at least one condition is on, and an expense passes the filter when it matches every condition that is on; neither the period nor the sort order counts as a filter. A ledger is the personal space or a group. The capsule row is the row of conditions above the cards when there is a filter (LEDGER-133.2). A saved filter is a set of conditions the user named and saved (LEDGER-143.3), and the expense list and each group's screen have their own. The phone's language does not affect the amounts and dates the app shows: the phone region's currency format is the format English with the phone's region uses to show an amount in a currency, and only English when the phone reports no region or the platform has no English format for this region; the phone's region is the region set on the phone, not the region in the language tag; for the phone region's date format, see LEDGER-30.2. Deleting an expense is moving it to the trash: the local data marks it as in the trash and none of its other data changes, so an expense in the trash is still a stored expense and still counts as using its category (CATEGORIES-34.1, 35.1, 40.1); restoring removes this mark, and permanently deleting removes the expense and its payments and shares from the local data; only personal expenses can be permanently deleted (LEDGER-80.2, LEDGER-81.3). The Undo message is the message shown at the bottom of the screen after an expense is moved to the trash, on which Undo can be tapped; the Undo time is 5 seconds, or 15 seconds while the screen reader is on, and the screen reader is VoiceOver on iOS or TalkBack on Android. Trash is the screen on the Settings tab that lists the personal expenses in the trash; Deleted Expenses is the screen pushed from a group's screen that lists this group's expenses in the trash (groups' GROUPS-174.2); the read-only details screen is the screen pushed when a card is tapped on Trash or Deleted Expenses, which shows an expense in the trash. An expense that needs review, and its current unit and your unit, are as sync defines them (SYNC-129.1 to SYNC-133.1); the mark is the extra line on the card of an expense that needs review (LEDGER-151.1) and the block at the top of its details screen (LEDGER-152.4).
 
-A repayment is a record of one member of a group paying money back to another: it belongs to a group and has a payer and a receiver, both member IDs, and an amount, a currency and a date, with no title, category or note (ADR-0058); once saved, it can be edited (LEDGER-374.2), deleted (LEDGER-377.1) and restored (LEDGER-378.1, LEDGER-381.1): deleting moves it to its group's trash, and a repayment in the trash stays in the local data, listed on that group's Deleted Expenses (LEDGER-379.1); the app does not delete repayments permanently, and only an import (backup's BACKUP-13.3), deleting a read-only copy (groups' GROUPS-180.1) and the results of a shared ledger's sync (sync's SYNC-389.3, SYNC-426.1) make one disappear from the local data; for rejoining a shared ledger, see LEDGER-354.4. The repayments this spec, groups and backup speak of are the repayments a group stores: those recorded on this phone's New Repayment, those an import brings in, and those a shared ledger received from other phones (sync's SYNC-389.3), all under the same rules. The repayments of a group that is not a shared ledger do not leave this phone; a shared ledger's repayments, and their edits, deletions and restorations, are synced to the other members (LEDGER-354.4, ADR-0058). A repayment that needs review (sync's SYNC-424.1) has a mark on its row and its details screen (LEDGER-384.1, LEDGER-385.1); when a repayment event this phone wrote is not accepted by the other phones, it is listed on Changes Not Applied (LEDGER-387.1). New Repayment is the form that records a repayment (LEDGER-340.1), opened from a group's Balances (groups' GROUPS-178.1); Edit Repayment is the form that edits a repayment (LEDGER-372.1), opened from the repayment's details screen; the lists of the two forms are From, To and Currency (LEDGER-341.2). New Repayment or Edit Repayment has changes when any of From, To, the form's currency, the amount or the date differs from when the form was opened; the amount is compared ignoring leading and trailing spaces. Wherever a group's repayments count in amounts, use currencies or mention members, only repayments not in the trash count; a group has repayments when the local data has repayments that belong to this group and are not in the trash. A repayment's details screen is the screen shown for a repayment not in the trash (LEDGER-370.1, LEDGER-371.1), and a repayment's read-only details screen is the one shown for a repayment in the trash (LEDGER-380.1). A repayment's last modified time is the moment this phone last wrote this repayment (LEDGER-350.3); when another phone's event is applied, it follows sync's SYNC-389.3. A repayment's row is the row shown for a repayment on a group's screen or on Deleted Expenses (LEDGER-350.3, LEDGER-379.1); it is not a card: where this spec and groups speak of cards, counts of expenses, the expenses a screen can list and the total above the list, they mean expenses, not repayments. For how repayments count in the net, see groups.
+A repayment is a record of one member of a group paying money back to another: it belongs to a group and has a payer and a receiver, both member IDs, and an amount, a currency and a date, with no title, category or note (ADR-0058); once saved, it can be edited (LEDGER-374.2), deleted (LEDGER-377.1) and restored (LEDGER-378.1, LEDGER-381.1): deleting moves it to its group's trash, and a repayment in the trash stays in the local data, listed on that group's Deleted Expenses (LEDGER-379.1); the app does not permanently delete repayments, and only an import (backup's BACKUP-13.3), deleting a read-only copy (groups' GROUPS-180.1) and the results of a shared ledger's sync (sync's SYNC-389.3, SYNC-426.1) make one disappear from the local data; for rejoining a shared ledger, see LEDGER-354.4. The repayments this spec, groups and backup speak of are the repayments a group stores: those recorded on this phone's New Repayment, those an import brings in, and those a shared ledger received from other phones (sync's SYNC-389.3), all under the same rules. The repayments of a group that is not a shared ledger do not leave this phone; a shared ledger's repayments, and their edits, deletions and restorations, are synced to the other members (LEDGER-354.4, ADR-0058). A repayment that needs review (sync's SYNC-424.1) has a mark on its row and its details screen (LEDGER-384.1, LEDGER-385.1); when a repayment event this phone wrote is not accepted by the other phones, it is listed on Changes Not Applied (LEDGER-387.1). New Repayment is the form that records a repayment (LEDGER-340.1), opened from a group's Balances (groups' GROUPS-178.1); Edit Repayment is the form that edits a repayment (LEDGER-372.1), opened from the repayment's details screen; the lists of the two forms are From, To and Currency (LEDGER-341.2). New Repayment or Edit Repayment has changes when any of From, To, the form's currency, the amount or the date differs from when the form was opened; the amount is compared ignoring leading and trailing spaces. Wherever a group's repayments count in amounts, use currencies or mention members, only repayments not in the trash count; a group has repayments when the local data has repayments that belong to this group and are not in the trash. A repayment's details screen is the screen shown for a repayment not in the trash (LEDGER-370.1, LEDGER-371.1), and a repayment's read-only details screen is the one shown for a repayment in the trash (LEDGER-380.1). A repayment's last modified time is the moment this phone last wrote this repayment (LEDGER-350.3); when another phone's event is applied, it follows sync's SYNC-389.3. A repayment's row is the row shown for a repayment on a group's screen or on Deleted Expenses (LEDGER-350.3, LEDGER-379.1); it is not a card: where this spec and groups speak of cards, counts of expenses, the expenses a screen can list and the total above the list, they mean expenses, not repayments. For how repayments count in the net, see groups.
 
 ## Requirements
 
@@ -816,9 +816,9 @@ IF an expense cannot be saved to the local data, THEN the mobile app SHALL show 
 - **WHEN** of the writes that save an expense, the earlier ones succeed and a later one fails, whichever write it fails at
 - **THEN** the stored expenses are the same as before Add or Save was tapped, with no half-saved expense; after recovery, tapping again saves one whole expense
 
-#### Scenario: another phone deletes this expense permanently while the form is open
+#### Scenario: another phone permanently deletes this expense while the form is open
 
-- **WHEN** the Edit Expense of shared ledger Brisbane's Dinner is opened and the title changed to "Supper"; the event of another phone deleting Dinner permanently is applied; Save is tapped. The same holds when Dinner's shares include the former member Blake, with the amount and split disabled from when the form opened (LEDGER-60.6)
+- **WHEN** the Edit Expense of shared ledger Brisbane's Dinner is opened and the title changed to "Supper"; the event of another phone permanently deleting Dinner is applied; Save is tapped. The same holds when Dinner's shares include the former member Blake, with the amount and split disabled from when the form opened (LEDGER-60.6)
 - **THEN** this alert shows, the form is still open, and the title is "Supper"; neither Dinner nor Supper is saved, and no event is written
 
 ### Requirement: LEDGER-27.2 The expenses the local data keeps
@@ -3055,57 +3055,57 @@ WHEN a group expense's Edit Expense is opened, the mobile app SHALL bring in thi
 
 #### Scenario: an expense split by percentage
 
-- **WHEN** the Edit Expense of Dinner, 10001 USD, stored as By percentage, Taylor 70, Casey 30, is opened
+- **WHEN** the Edit Expense of Dinner, 10001 USD, saved as By percentage, Taylor 70, Casey 30, is opened
 - **THEN** it is "Split between, 2 people" and "Split, By percentage", "Taylor (You) percentage" is "70", "Casey percentage" is "30", there is no sentence of LEDGER-285.3, and Save is disabled
 
 #### Scenario: a percentage of 0
 
-- **WHEN** the Edit Expense of Dinner, stored as By percentage, Taylor 100, with Casey's field empty, is opened
+- **WHEN** the Edit Expense of Dinner, saved as By percentage, Taylor 100, with Casey's field empty, is opened
 - **THEN** "Taylor (You) percentage" is "100", "Casey percentage" is "0", and Save is disabled
 
 #### Scenario: an expense split By amount
 
-- **WHEN** the Edit Expense of Dinner, 10001 USD, stored as By amount, Taylor 20, Casey 10, Blake with no amount, the Left over In proportion, is opened
+- **WHEN** the Edit Expense of Dinner, 10001 USD, saved as By amount, Taylor 20, Casey 10, Blake with no amount, the Left over In proportion, is opened
 - **THEN** it is "Split between, Everyone" and "Split, By amount", "Taylor (You) amount" is "20.00", "Casey amount" is "10.00", "Blake amount" is empty, it is "Left over $70.01, In proportion", there is no "Between", and Save is disabled; when the split is set to By percentage, the three percentage fields are empty
 
 #### Scenario: an expense split By amount, the Left over shared by only some
 
-- **WHEN** the Edit Expense of Dinner, stored as By amount, Taylor 20, the Left over Shared equally between Casey and Blake, is opened
+- **WHEN** the Edit Expense of Dinner, saved as By amount, Taylor 20, the Left over Shared equally between Casey and Blake, is opened
 - **THEN** it is "Left over $80.01, Shared equally" and "Between, 2 people", Casey and Blake are marked as selected in Shared Between and Taylor (You) is not; Save is disabled
 
 #### Scenario: an expense split By amount, the Left over by percentage
 
-- **WHEN** the Edit Expense of Dinner, stored as By amount, Taylor 20, the Left over By percentage, Taylor 100, Casey 0, Blake 0, is opened
+- **WHEN** the Edit Expense of Dinner, saved as By amount, Taylor 20, the Left over By percentage, Taylor 100, Casey 0, Blake 0, is opened
 - **THEN** it is "Left over $80.01, By percentage", the three Left over percentage fields are, in order, "100", "0" and "0", there is no sentence of LEDGER-296.2, and Save is disabled
 
 #### Scenario: an expense split By amount, filled up
 
-- **WHEN** the Edit Expense of Dinner, 10001 USD, stored as By amount, Taylor 70.01, Casey 30, is opened; then the amount is changed to "110"
+- **WHEN** the Edit Expense of Dinner, 10001 USD, saved as By amount, Taylor 70.01, Casey 30, is opened; then the amount is changed to "110"
 - **THEN** when it opens, the two fields are "70.01" and "30.00", there is no Left over row, and Save is disabled; after the amount is changed, it is "Left over $9.99, Shared equally" and "Between, Everyone"
 
 #### Scenario: an expense split By item
 
-- **WHEN** the Edit Expense of Dinner, 10001 USD, stored as By item, "Wine" 30.01 for Taylor and Casey, another item with no name, 12, for everyone, the Left over In proportion, is opened
+- **WHEN** the Edit Expense of Dinner, 10001 USD, saved as By item, "Wine" 30.01 for Taylor and Casey, another item with no name, 12, for everyone, the Left over In proportion, is opened
 - **THEN** it is "Split between, Everyone" and "Split, By item"; "Item 1 name" is "Wine", "Item 1 amount" is "30.01", and it is "For, Taylor (You) and Casey"; "Item 2 name" is empty, with the placeholder "Item 2", "Item 2 amount" is "12.00", and it is "For, Everyone"; it is "Left over $58.00, In proportion", there is no "Between", and Save is disabled; when the split is set to By amount, the three share amount fields are empty, and it is still "Left over $100.01, In proportion"
 
 #### Scenario: an expense split By item, the Left over shared by only some
 
-- **WHEN** the Edit Expense of Dinner, stored as By item, "Wine" 20 for Taylor only, the Left over Shared equally between Casey and Blake, is opened
+- **WHEN** the Edit Expense of Dinner, saved as By item, "Wine" 20 for Taylor only, the Left over Shared equally between Casey and Blake, is opened
 - **THEN** it is "For, Taylor (You)", "Left over $80.01, Shared equally" and "Between, 2 people", Casey and Blake are marked as selected in Shared Between and Taylor (You) is not; Save is disabled
 
 #### Scenario: an expense split By item, a named item whose amount is 0
 
-- **WHEN** the Edit Expense of Dinner, stored as By item, "Bread" with no amount, "Wine" 20, is opened
+- **WHEN** the Edit Expense of Dinner, saved as By item, "Bread" with no amount, "Wine" 20, is opened
 - **THEN** "Item 1 name" is "Bread", and "Item 1 amount" is empty; "Item 2 amount" is "20.00"; Save is disabled
 
 #### Scenario: an expense split By item, the items adding up to exactly the amount
 
-- **WHEN** the Edit Expense of Dinner, 10001 USD, stored as By item, "Wine" 70.01, "Steak" 30, is opened; then the amount is changed to "110"
+- **WHEN** the Edit Expense of Dinner, 10001 USD, saved as By item, "Wine" 70.01, "Steak" 30, is opened; then the amount is changed to "110"
 - **THEN** when it opens, the amounts of the two items are "70.01" and "30.00", there is no Left over row, and Save is disabled; after the amount is changed, it is "Left over $9.99, Shared equally" and "Between, Everyone"
 
 #### Scenario: an expense with no split
 
-- **WHEN** the shared ledger's Dinner, 10001 USD, has had another phone's event applied that changed its shares to Taylor's 7001 and Casey's 3000, in that order, this phone has no stored split for it, and its Edit Expense is opened
+- **WHEN** the shared ledger's Dinner, 10001 USD, has had another phone's event applied that changed its shares to Taylor's 7001 and Casey's 3000, in that order, this phone has no split stored for it, and its Edit Expense is opened
 - **THEN** it is "Split, not selected", there are no percentage fields and no share amount fields, and Save is disabled
 
 ### Requirement: LEDGER-56.8 Tapping Save saves the changes to a group expense
@@ -3229,7 +3229,7 @@ WHEN the user taps Save on a group expense's Edit Expense, the mobile app SHALL 
 
 #### Scenario: stored shares not even, only the title changed
 
-- **WHEN** a shared ledger's Dinner, 10001 USD, has had another phone's event applied that changes the shares to Taylor's 7001 and Casey's 3000, in that order, and this phone has not stored its split; on its Edit Expense, only the title is changed to "Supper", and then Save is tapped
+- **WHEN** a shared ledger's Dinner, 10001 USD, has had another phone's event applied that changes the shares to Taylor's 7001 and Casey's 3000, in that order, and this phone has no split stored for it; on its Edit Expense, only the title is changed to "Supper", and then Save is tapped
 - **THEN** the event written carries only the title, and the stored shares are still, in order, Taylor's 7001 and Casey's 3000; when it is opened again, it is still "Split, not selected"
 
 #### Scenario: stored shares not even, only the payer changed
@@ -3254,7 +3254,7 @@ WHEN the user taps Save on a group expense's Edit Expense, the mobile app SHALL 
 
 #### Scenario: another phone changed the amount while the form is open, the form has no split, only the title changed
 
-- **WHEN** a shared ledger's Dinner, 10001 USD, has the stored shares Taylor's 7001 and Casey's 3000, in that order, and this phone has not stored its split; while its Edit Expense is open, another phone's event is applied that changes the amount to 9000 and the shares to Taylor 4500 and Casey 4500, and then Manage Categories is opened and closed, and the form rereads this expense
+- **WHEN** a shared ledger's Dinner, 10001 USD, has the stored shares Taylor's 7001 and Casey's 3000, in that order, and this phone has no split stored for it; while its Edit Expense is open, another phone's event is applied that changes the amount to 9000 and the shares to Taylor 4500 and Casey 4500, and then Manage Categories is opened and closed, and the form rereads this expense
 - **THEN** the form is still "Split, not selected", the shares in RESULT are still $70.01 and $30.00, and Save cannot be tapped; after the title is changed to "Supper" and Save is tapped, the event written carries only the title, the stored amount is still 9000, and the shares are still, in order, Taylor 4500, Casey 4500
 
 #### Scenario: another phone changed only the payer while the form is open, only the title changed
@@ -3710,9 +3710,9 @@ WHILE a group expense's payments or shares are recorded under a member ID that i
 - **WHEN** while Lunch's details screen is open, an event that makes that ID Brisbane's member "Dana" is applied
 - **THEN** without reopening, below "PAID BY" on the details screen is "Dana", and back on Brisbane's screen, the card shows "Paid by Dana"
 
-### Requirement: LEDGER-411.1 The amount and split cannot be changed when there is an ID that is not a member's either
+### Requirement: LEDGER-411.1 The amount and split cannot be changed either when there is an ID that is not a member's
 
-WHILE Edit Expense is open, and, when it was opened, the payers or people sharing of the group expense it edits included a member ID that is neither a member of its group nor a former member (LEDGER-410.1), the mobile app SHALL treat it as when there is a former member (LEDGER-60.6): disable each field and button LEDGER-60.6 lists, show the same sentence below the amount field, leave the payments, the shares and the stored split all unchanged when Save is tapped, and, for a shared ledger expense, write an event that does not carry the money unit (sync's SYNC-23.5); the title, category, date and note can be changed as usual. The payment of 0 among the stored payments does not make that ID a payer (LEDGER-55.5). After "Paid by, " and in the accessibility labels of the payers' amount fields, their name is that ID; the count after "Split between, " counts them, and it is not "Everyone". An Edit Expense opened after they become a member of this group no longer disables these fields because of them, and has no such sentence. As in LEDGER-60.6, whether they are disabled is decided when the form is opened and does not change while the form is open, also after the form rereads the local data. When an event applied while the form is open brings such an ID into this expense's payments or shares, the form does not disable these fields and does not show this sentence; tapping Save does what it does without this event (LEDGER-60.6, sync's SYNC-23.5): when the user has changed the amount, payers, people sharing or split, so that the form's money unit differs from the one stored when the form was opened, the payments, shares and split on the form are saved, and a shared ledger's event carries the form's money unit, based on the version from when the form was opened; when the user has not, the money unit is not written, and the stored payments, shares and split remain those the event left. When, on a form disabled when it was opened, they become a member while the form is open, the form is still disabled and still has this sentence; tapping Save still leaves the payments, the shares and the stored split unchanged, and the event does not carry the money unit.
+WHILE Edit Expense is open, and, when it was opened, the payers or people sharing of the group expense it edits included a member ID that is neither a member of its group nor a former member (LEDGER-410.1), the mobile app SHALL treat it as when there is a former member (LEDGER-60.6): disable each field and button LEDGER-60.6 lists, show the same sentence below the amount field, leave the payments, the shares and the stored split all unchanged when Save is tapped, the event a shared ledger expense then writes not carrying the money unit (sync's SYNC-23.5); the title, category, date and note can be changed as usual. The payment of 0 among the stored payments does not make that ID a payer (LEDGER-55.5). After "Paid by, " and in the accessibility labels of the payers' amount fields, their name is that ID; the count after "Split between, " counts them, and it is not "Everyone". An Edit Expense opened after they become a member of this group no longer disables these fields because of them, and has no such sentence. As in LEDGER-60.6, whether they are disabled is decided when the form is opened and does not change while the form is open, also after the form rereads the local data. When an event applied while the form is open brings such an ID into this expense's payments or shares, the form does not disable these fields and does not show this sentence; tapping Save does what it does without this event (LEDGER-60.6, sync's SYNC-23.5): when the user has changed the amount, payers, people sharing or split, so that the form's money unit differs from the one stored when the form was opened, the payments, shares and split on the form are saved, and a shared ledger's event carries the form's money unit, based on the version from when the form was opened; when the user has not, the money unit is not written, and the stored payments, shares and split remain those the event left. When, on a form disabled when it was opened, they become a member while the form is open, the form is still disabled and still has this sentence; tapping Save still leaves the payments, the shares and the stored split unchanged, and the event does not carry the money unit.
 
 #### Scenario: the payer not a member
 
@@ -3793,19 +3793,19 @@ WHILE New Expense or Edit Expense is open with a group selected, the mobile app 
 - **WHEN** after New Expense is opened, the event removing Blake from Brisbane is applied; Brisbane is selected, and the form reads the local data for this selection; before that read finishes, the category list is opened from the form and closed, and the form reads two more times; the read for the selection finishes first
 - **THEN** it is "Split between, Everyone"; Who Paid? and Split Between have only "Taylor (You)" and "Casey", and Blake is never on this form; after Add is tapped, the shares saved are, in order, Taylor's 5000 and Casey's 5000
 
-### Requirement: LEDGER-413.1 The Undo message goes away when what it would restore is gone
+### Requirement: LEDGER-413.1 The Undo message is hidden when what it would restore is gone
 
-WHEN the Undo message (LEDGER-73.3, LEDGER-378.1) is still showing and the expense or repayment it would restore no longer exists on this phone, or is no longer in the trash, whatever other than Undo made it so, the mobile app SHALL make the message go away at once, without waiting for the Undo time (LEDGER-74.2) to pass, as when an applied event restores it or permanently deletes it (sync's SYNC-44.1, SYNC-389.3); a message that would restore another expense or repayment is not affected. For example, when "Delete" is tapped in "Delete This Copy?", the expenses and repayments of the read-only copy deleted are all deleted from the local data (groups' GROUPS-158.1, GROUPS-180.1), and the message would restore one of them; or when, as sync starts, a stored repayment's record is a tombstone, so that the stored one is deleted from the local data (sync's SYNC-440.1), and the message would restore this one; or when a phone that has this shared ledger imports a snapshot (sync's SYNC-127.3, SYNC-164.1) in which this one's record is a tombstone, or after whose merge it is not in the trash; or when, on being approved to join again, the imported snapshot replaces the read-only copy on this phone, and this one is not in the trash of the new copy (sharing's SHARING-289.6).
+WHEN the Undo message (LEDGER-73.3, LEDGER-378.1) is still showing and the expense or repayment it would restore no longer exists on this phone, or is no longer in the trash, whatever other than Undo made it so, the mobile app SHALL hide the message at once, without waiting for the Undo time (LEDGER-74.2) to pass, as when an applied event restores it or permanently deletes it (sync's SYNC-44.1, SYNC-389.3); a message that would restore another expense or repayment is not affected. For example, when "Delete" is tapped in "Delete This Copy?", the expenses and repayments of the read-only copy deleted are all deleted from the local data (groups' GROUPS-158.1, GROUPS-180.1), and the message would restore one of them; or when, as sync starts, a stored repayment's record is a tombstone, so that the stored one is deleted from the local data (sync's SYNC-440.1), and the message would restore this one; or when a phone that has this shared ledger imports a snapshot (sync's SYNC-127.3, SYNC-164.1) in which this one's record is a tombstone, or after whose merge it is not in the trash; or when, on being approved to join again, the imported snapshot replaces the read-only copy on this phone, and this one is not in the trash of the new copy (sharing's SHARING-289.6).
 
 #### Scenario: deleting a read-only copy while the message for its repayment is still showing
 
 - **WHEN** this phone records Taylor repaying Casey 20.00 USD in the shared ledger Brisbane and then deletes it; while the message is still showing, this phone is removed from Brisbane, and Brisbane becomes a read-only copy; "Delete Copy" is tapped on Brisbane's screen, and then "Delete"
-- **THEN** after "Delete" is tapped, the message goes away at once, in fewer than 5 seconds
+- **THEN** after "Delete" is tapped, the message is hidden at once, in fewer than 5 seconds
 
 #### Scenario: deleting a read-only copy while the message for its expense is still showing
 
 - **WHEN** this phone moves Lunch, which another phone added in Brisbane, to the trash; while the message is still showing, Brisbane becomes a read-only copy; "Delete Copy" is tapped on Brisbane's screen, and then "Delete"
-- **THEN** after "Delete" is tapped, the message goes away at once, in fewer than 5 seconds
+- **THEN** after "Delete" is tapped, the message is hidden at once, in fewer than 5 seconds
 
 #### Scenario: the read-only copy deleted is not the group of the message's expense
 
@@ -3820,17 +3820,17 @@ WHEN the Undo message (LEDGER-73.3, LEDGER-378.1) is still showing and the expen
 #### Scenario: a stored repayment deleted by its tombstone as sync starts
 
 - **WHEN** the shared ledger Brisbane stores a repayment whose record in the local data is nonetheless a tombstone, as the app before this build leaves (SYNC-440.1); with no network, this phone deletes this repayment, and the sync the deletion brings starts
-- **THEN** the message has shown; as soon as that sync starts, the stored repayment is deleted from the local data, and the message goes away at once, in fewer than 5 seconds
+- **THEN** the message has shown; as soon as that sync starts, the stored repayment is deleted from the local data, and the message is hidden at once, in fewer than 5 seconds
 
 #### Scenario: a snapshot imported by the sync the deletion brings permanently deletes it
 
 - **WHEN** the snapshot imported when joining Brisbane has Casey repaying Taylor 20.00 USD; afterwards another phone moves it to the trash and permanently deletes it, and the API clears the events this phone has not fetched yet, storing a new snapshot covering up to sequence number 5; this phone deletes this repayment, and the sync the deletion brings is told a snapshot is needed (SYNC-136.2) and imports the new snapshot
-- **THEN** the message has shown; after the import, this repayment is not in the local data, and the message goes away at once, in fewer than 5 seconds
+- **THEN** the message has shown; after the import, this repayment is not in the local data, and the message is hidden at once, in fewer than 5 seconds
 
 #### Scenario: a snapshot replacing the read-only copy on joining again
 
 - **WHEN** the snapshot imported when joining Brisbane has Lunch; with no network, this phone moves Lunch to the trash, and while the message is still showing, this phone is removed, and Brisbane becomes a read-only copy; this phone requests to join again and is approved, and in the snapshot Lunch is not in the trash
-- **THEN** after the snapshot replaces the copy, Lunch is not in the trash, and the message goes away at once, in fewer than 5 seconds
+- **THEN** after the snapshot replaces the copy, Lunch is not in the trash, and the message is hidden at once, in fewer than 5 seconds
 
 ### Requirement: LEDGER-61.1 Blocks saving an archived group's expense
 
@@ -3891,7 +3891,7 @@ IF, while the form is open, the category on the form is deleted (CATEGORIES-34.1
 
 ### Requirement: LEDGER-64.5 The expense list also lists the group expenses in the period that pass the filter and involve you
 
-The mobile app SHALL list on the expense list, together with the personal expenses and in the expense list's sort (LEDGER-121.1), the card of each group expense that is not in the trash, whose date is in the expense list's period (LEDGER-107.2), that passes the expense list's filter (LEDGER-129.1) and that involves you, those of archived groups included; while searching, what it lists is the group expenses that match the search, pass the filter and involve you, whatever their date (LEDGER-125.2); group expenses that do not involve you are not listed, while searching either. When a group expense no longer passes the filter after an edit, its card leaves the expense list and the filter does not change, even when an option selected in the filter is then used by no expense (LEDGER-141.2).
+The mobile app SHALL list on the expense list, together with the personal expenses and in the expense list's sort order (LEDGER-121.1), the card of each group expense that is not in the trash, whose date is in the expense list's period (LEDGER-107.2), that passes the expense list's filter (LEDGER-129.1) and that involves you, those of archived groups included; while searching, what it lists is the group expenses that match the search, pass the filter and involve you, whatever their date (LEDGER-125.2); group expenses that do not involve you are not listed, while searching either. When a group expense no longer passes the filter after an edit, its card leaves the expense list and the filter does not change, even when an option selected in the filter is then used by no expense (LEDGER-141.2).
 
 #### Scenario: one you share
 
@@ -4018,7 +4018,7 @@ WHEN a group expense's details screen is opened, the mobile app SHALL show, in o
 
 #### Scenario: an expense split by percentage
 
-- **WHEN** the details screen of a Dinner of 10001 USD is opened, paid by Casey and stored as By percentage, Taylor 70, Casey 30
+- **WHEN** the details screen of a Dinner of 10001 USD is opened, paid by Casey and saved as By percentage, Taylor 70, Casey 30
 - **THEN** after "PAID BY" come, in order, "Casey", "$100.01", "SPLIT", "Taylor (You)", "$70.01", "Casey", "$30.00", "HOW IT WAS SPLIT", "Split", "By percentage", "Taylor (You)", "70%", "Casey", "30%", "Group" and "Brisbane"
 
 #### Scenario: an expense split by percentage, members renamed or removed
@@ -4028,7 +4028,7 @@ WHEN a group expense's details screen is opened, the mobile app SHALL show, in o
 
 #### Scenario: an expense split By amount
 
-- **WHEN** the details screen of a Dinner of 10001 USD is opened, paid by Casey and stored as By amount, Taylor 20, Casey 10, Blake with no amount, the Left over Shared equally
+- **WHEN** the details screen of a Dinner of 10001 USD is opened, paid by Casey and saved as By amount, Taylor 20, Casey 10, Blake with no amount, the Left over Shared equally
 - **THEN** after "SPLIT" come, in order, "Taylor (You)", "$43.34", "Casey", "$33.34", "Blake", "$23.33", "HOW IT WAS SPLIT", "Split", "By amount", "Taylor (You)", "$20.00", "Casey", "$10.00", "Left over $70.01", "Shared equally", "Group" and "Brisbane"
 
 #### Scenario: an expense split By amount, the Left over shared by only some
@@ -4048,17 +4048,17 @@ WHEN a group expense's details screen is opened, the mobile app SHALL show, in o
 
 #### Scenario: an expense split By amount, filled up
 
-- **WHEN** the details screen of a Dinner of 10001 USD is opened, stored as By amount, Taylor 70.01, Casey 30
+- **WHEN** the details screen of a Dinner of 10001 USD is opened, saved as By amount, Taylor 70.01, Casey 30
 - **THEN** after "HOW IT WAS SPLIT" come, in order, "Split", "By amount", "Taylor (You)", "$70.01", "Casey", "$30.00", and then "Group", with no "Left over"
 
 #### Scenario: an expense split By amount, yen
 
-- **WHEN** the phone region's currency is USD, and the details screen of a Dinner of 1000 JPY is opened, stored as By amount, Taylor 200, Casey 100, the Left over In proportion
+- **WHEN** the phone region's currency is USD, and the details screen of a Dinner of 1000 JPY is opened, saved as By amount, Taylor 200, Casey 100, the Left over In proportion
 - **THEN** after "HOW IT WAS SPLIT" come, in order, "Split", "By amount", "Taylor (You)", "¥200", "Casey", "¥100", "Left over ¥700" and "In proportion"
 
 #### Scenario: an expense split By item
 
-- **WHEN** the details screen of a Dinner of 10001 USD is opened, paid by Casey, split between Taylor, Casey and Blake, and stored as By item: "Wine", 30.01, for Taylor and Casey, and another, with no name, 12, for everyone; the Left over Shared equally
+- **WHEN** the details screen of a Dinner of 10001 USD is opened, paid by Casey, split between Taylor, Casey and Blake, and saved as By item: "Wine", 30.01, for Taylor and Casey, and another, with no name, 12, for everyone; the Left over Shared equally
 - **THEN** after "SPLIT" come, in order, "Taylor (You)", "$38.34", "Casey", "$38.34", "Blake", "$23.33", "HOW IT WAS SPLIT", "Split", "By item", "Wine", "Taylor (You), Casey", "$30.01", "Item 2", "Everyone", "$12.00", "Left over $58.00", "Shared equally", "Group" and "Brisbane"
 
 #### Scenario: an expense split By item, members renamed or removed
@@ -4068,27 +4068,27 @@ WHEN a group expense's details screen is opened, the mobile app SHALL show, in o
 
 #### Scenario: an expense split By item, the people an item is for in the order of the people sharing
 
-- **WHEN** the details screen of a Dinner is opened whose order of the people sharing is Blake, Taylor, Casey, stored as By item, "Wine", 30.01, for Taylor and Blake
+- **WHEN** the details screen of a Dinner is opened whose order of the people sharing is Blake, Taylor, Casey, saved as By item, "Wine", 30.01, for Taylor and Blake
 - **THEN** below "Wine" is "Blake, Taylor (You)"
 
 #### Scenario: an expense split By item, the Left over split
 
-- **WHEN** a Dinner also stored as By item, "Wine", 30.01, for Taylor and Casey, with the Left over shared by Casey and Blake; or with the Left over By percentage, Taylor 50, Casey 30, Blake 20; or with the Left over In proportion
+- **WHEN** a Dinner also saved as By item, "Wine", 30.01, for Taylor and Casey, with the Left over shared by Casey and Blake; or with the Left over By percentage, Taylor 50, Casey 30, Blake 20; or with the Left over In proportion
 - **THEN** after "Wine", "Taylor (You), Casey" and "$30.01" come, respectively, "Left over $70.00", "Shared equally", "Between", "Casey, Blake"; "Left over $70.00", "By percentage", "Taylor (You)", "50%", "Casey", "30%", "Blake", "20%"; "Left over $70.00", "In proportion"; and then, in each case, "Group"
 
 #### Scenario: an expense split By item, the items adding up to exactly the amount
 
-- **WHEN** the details screen of a Dinner of 10001 USD is opened, stored as By item, "Wine", 70.01, "Steak", 30, each for everyone
+- **WHEN** the details screen of a Dinner of 10001 USD is opened, saved as By item, "Wine", 70.01, "Steak", 30, each for everyone
 - **THEN** after "HOW IT WAS SPLIT" come, in order, "Split", "By item", "Wine", "Everyone", "$70.01", "Steak", "Everyone", "$30.00", and then "Group", with no "Left over"
 
 #### Scenario: an expense split By item, no items
 
-- **WHEN** the details screen of a Dinner of 10001 USD is opened, stored as By item with no items, the Left over Shared equally
+- **WHEN** the details screen of a Dinner of 10001 USD is opened, saved as By item with no items, the Left over Shared equally
 - **THEN** after "HOW IT WAS SPLIT" come, in order, "Split", "By item", "Left over $100.01" and "Shared equally", and then "Group"
 
 #### Scenario: an expense split By item, yen
 
-- **WHEN** the phone region's currency is USD, and the details screen of a Dinner of 1000 JPY is opened, stored as By item, "Sake", 301, for Taylor and Casey, the Left over Shared equally
+- **WHEN** the phone region's currency is USD, and the details screen of a Dinner of 1000 JPY is opened, saved as By item, "Sake", 301, for Taylor and Casey, the Left over Shared equally
 - **THEN** after "HOW IT WAS SPLIT" come, in order, "Split", "By item", "Sake", "Taylor (You), Casey", "¥301", "Left over ¥699" and "Shared equally"
 
 #### Scenario: an expense split equally
@@ -4190,7 +4190,7 @@ WHEN the user taps the "Delete" that a personal expense's or an unarchived group
 #### Scenario: using it again before saving finishes
 
 - **WHEN** "Delete expense" is used on Lunch's card, and used again before saving finishes
-- **THEN** Lunch is moved to the trash only once, and the screen reader reads "Lunch moved to Trash. Undo available." only once
+- **THEN** Lunch is moved to the trash only once, and the screen reader reads out "Lunch moved to Trash. Undo available." only once
 
 #### Scenario: relaunching
 
@@ -4229,7 +4229,7 @@ WHEN the user taps the "Delete" that a personal expense's or an unarchived group
 
 ### Requirement: LEDGER-72.2 The details screen's Expense actions menu
 
-The mobile app SHALL put on the header of a personal expense's and a group expense's details screen, on the right of "Edit", a menu named "Expense actions" (SHELL-47.2, SHELL-48.3), holding only a destructive "Delete" (SHELL-53.1); when "Delete" is chosen, it SHALL move this expense to the trash (LEDGER-71.3) and, once it is saved, go back to the expense list or the group's screen that pushed the details screen; choosing it again before saving finishes still goes back only once.
+The mobile app SHALL put on the header of a personal expense's and a group expense's details screen, on the right of "Edit", a menu with the accessibility label "Expense actions" (SHELL-47.2, SHELL-48.3), holding only a destructive "Delete" (SHELL-53.1); when "Delete" is chosen, it SHALL move this expense to the trash (LEDGER-71.3) and, once it is saved, go back to the expense list or the group's screen that pushed the details screen; choosing it again before saving finishes still goes back only once.
 
 #### Scenario: iOS
 
@@ -4254,7 +4254,7 @@ The mobile app SHALL put on the header of a personal expense's and a group expen
 #### Scenario: choosing it again before saving finishes
 
 - **WHEN** "Delete" is chosen on Lunch's details screen, and chosen again before saving finishes
-- **THEN** once it is saved, it goes back only once: the tab bar still has Expenses selected, and the Expenses tab's stack has only the "Expenses" root screen; the screen reader reads "Lunch moved to Trash. Undo available." only once
+- **THEN** once it is saved, it goes back only once: the tab bar still has Expenses selected, and the Expenses tab's stack has only the "Expenses" root screen; the screen reader reads out "Lunch moved to Trash. Undo available." only once
 
 #### Scenario: an expense not found
 
@@ -4268,17 +4268,17 @@ The mobile app SHALL put on the header of a personal expense's and a group expen
 
 ### Requirement: LEDGER-73.3 Shows the Undo message after an expense is moved to the trash
 
-WHEN the user moves an expense to the trash and the move is saved, the mobile app SHALL show the Undo message at the bottom of the screen (SHELL-67.5), holding, in order, a line of text and a button showing "Undo" whose accessibility label is "Undo deletion of <title>", and have the screen reader announce a sentence: for a personal expense the line is "Moved to Trash" and the sentence announced is "<title> moved to Trash. Undo available."; for a group expense the line is "Deleted from <group name>" and the sentence announced is "<title> deleted from <group name>. Undo available.", whether the expense was deleted on the expense list, on the group's screen or on the details screen, the group's name being the one it had when the move was saved. The line takes only one line, and when it does not fit, its end fades out with a gradient (SHELL-68.1), so what cannot be seen is the end of the group's name, and "Undo" always shows in full; the sentence the screen reader announces is complete. The message covers the app's screens, and it stays when another tab is selected. When another expense is moved to the trash before the message goes away, the message becomes that expense's, the Undo time starts again from when that move is saved, and the earlier expense no longer has Undo.
+WHEN the user moves an expense to the trash and the move is saved, the mobile app SHALL show the Undo message at the bottom of the screen (SHELL-67.5), holding, in order, a line of text and a button showing "Undo" whose accessibility label is "Undo deletion of <title>", and have the screen reader read out a sentence: for a personal expense the line is "Moved to Trash" and the sentence read out is "<title> moved to Trash. Undo available."; for a group expense the line is "Deleted from <group name>" and the sentence read out is "<title> deleted from <group name>. Undo available.", whether the expense was deleted on the expense list, on the group's screen or on the details screen, the group's name being the one it had when the move was saved. The line takes only one line, and when it does not fit, its end fades out with a gradient (SHELL-68.1), so what cannot be seen is the end of the group's name, and "Undo" always shows in full; the sentence the screen reader reads out is complete. The message covers the app's screens, and it stays when another tab is selected. When another expense is moved to the trash before the message is hidden, the message becomes that expense's, the Undo time starts again from when that move is saved, and the earlier expense no longer has Undo.
 
 #### Scenario: moving to the trash
 
 - **WHEN** Coffee run is moved to the trash
-- **THEN** once the move is saved, "Moved to Trash" and "Undo" show, and "Undo" is a button with the accessibility label "Undo deletion of Coffee run"; the screen reader announces "Coffee run moved to Trash. Undo available."
+- **THEN** once the move is saved, "Moved to Trash" and "Undo" show, and "Undo" is a button with the accessibility label "Undo deletion of Coffee run"; the screen reader reads out "Coffee run moved to Trash. Undo available."
 
 #### Scenario: a group expense
 
 - **WHEN** Dinner is moved to the trash on Brisbane's screen; after Undo is tapped, it is moved to the trash again on the expense list
-- **THEN** each of the two times, once the move is saved, "Deleted from Brisbane" and "Undo" show, with no "Moved to Trash", and "Undo" is a button with the accessibility label "Undo deletion of Dinner"; each of the two times, the screen reader announces "Dinner deleted from Brisbane. Undo available."
+- **THEN** each of the two times, once the move is saved, "Deleted from Brisbane" and "Undo" show, with no "Moved to Trash", and "Undo" is a button with the accessibility label "Undo deletion of Dinner"; each of the two times, the screen reader reads out "Dinner deleted from Brisbane. Undo available."
 
 #### Scenario: the group renamed while the message is still there
 
@@ -4288,12 +4288,12 @@ WHEN the user moves an expense to the trash and the move is saved, the mobile ap
 #### Scenario: a long group name
 
 - **WHEN** a group's name is 200 "a" letters, and its Dinner is moved to the trash
-- **THEN** the line is "Deleted from " followed by these 200 "a" letters, and it takes only one line; the sentence the screen reader announces has all 200 "a" letters
+- **THEN** the line is "Deleted from " followed by these 200 "a" letters, and it takes only one line; the sentence the screen reader reads out has all 200 "a" letters
 
 #### Scenario: not saved yet
 
 - **WHEN** Coffee run is moved to the trash, and the move has not been saved yet
-- **THEN** no message shows, and the screen reader announces nothing
+- **THEN** no message shows, and the screen reader reads nothing out
 
 #### Scenario: switching tabs
 
@@ -4303,51 +4303,51 @@ WHEN the user moves an expense to the trash and the move is saved, the mobile ap
 #### Scenario: deleting another one next
 
 - **WHEN** 3 seconds after Coffee run is moved to the trash, Lunch is moved to the trash
-- **THEN** once Lunch's move is saved, the screen reader announces "Lunch moved to Trash. Undo available.", and the message's button becomes "Undo deletion of Lunch", with no "Undo deletion of Coffee run"; the message goes away only 5 seconds after Lunch's move is saved, and Coffee run stays in the trash all along
+- **THEN** once Lunch's move is saved, the screen reader reads out "Lunch moved to Trash. Undo available.", and the message's button becomes "Undo deletion of Lunch", with no "Undo deletion of Coffee run"; the message is hidden only 5 seconds after Lunch's move is saved, and Coffee run stays in the trash all along
 
 #### Scenario: a group expense deleted after a personal expense
 
 - **WHEN** Coffee run is moved to the trash, and while the message is still there, Brisbane's Dinner is moved to the trash
 - **THEN** the message's line changes from "Moved to Trash" to "Deleted from Brisbane", and the button becomes "Undo deletion of Dinner"
 
-### Requirement: LEDGER-74.2 When the Undo message goes away
+### Requirement: LEDGER-74.2 When the Undo message is hidden
 
-The mobile app SHALL make the Undo message go away once the Undo time has passed from when the expense's move was saved, the expense staying in the trash; when the screen reader is turned on or off while the message shows, the full Undo time of this expense starts again from that moment, by the screen reader's current state. When, before the message goes away, the expense is restored on Trash or on its group's Deleted Expenses (LEDGER-79.6, LEDGER-243.1), or is permanently deleted on Trash, or the trash is emptied there, the mobile app SHALL make the message go away at once (for an applied event that takes it out of the trash, see SYNC-44.1).
+The mobile app SHALL hide the Undo message once the Undo time has passed from when the expense's move was saved, the expense staying in the trash; when the screen reader is turned on or off while the message shows, the full Undo time of this expense starts again from that moment, by the screen reader's current state. When, before the message is hidden, the expense is restored on Trash or on its group's Deleted Expenses (LEDGER-79.6, LEDGER-243.1), or is permanently deleted on Trash, or the trash is emptied there, the mobile app SHALL hide the message at once (for an applied event that takes it out of the trash, see SYNC-44.1).
 
 #### Scenario: 5 seconds
 
 - **WHEN** Coffee run is moved to the trash while the screen reader is off
-- **THEN** 4.9 seconds after the move is saved, the message still shows, and at 5 seconds it goes away; Trash has Coffee run
+- **THEN** 4.9 seconds after the move is saved, the message still shows, and at 5 seconds it is hidden; Trash has Coffee run
 
 #### Scenario: 15 seconds
 
 - **WHEN** Coffee run is moved to the trash while the screen reader is on
-- **THEN** 14.9 seconds after the move is saved, the message still shows, and at 15 seconds it goes away
+- **THEN** 14.9 seconds after the move is saved, the message still shows, and at 15 seconds it is hidden
 
 #### Scenario: turning the screen reader on
 
 - **WHEN** the screen reader is off, and 2 seconds after the message shows, the screen reader is turned on
-- **THEN** 14.9 seconds from then, the message still shows, and at 15 seconds it goes away
+- **THEN** 14.9 seconds from then, the message still shows, and at 15 seconds it is hidden
 
 #### Scenario: turning the screen reader off
 
 - **WHEN** the screen reader is on, and 5 seconds after the message shows, the screen reader is turned off
-- **THEN** 4.9 seconds from then, the message still shows, and at 5 seconds it goes away
+- **THEN** 4.9 seconds from then, the message still shows, and at 5 seconds it is hidden
 
 #### Scenario: restoring or permanently deleting on Trash
 
 - **WHEN** Coffee run is moved to the trash, and while the message is still there, it is opened on Trash and "Restore" is tapped, or "Delete Permanently" is chosen and then "Delete" is tapped
-- **THEN** once that is saved, the message goes away
+- **THEN** once that is saved, the message is hidden
 
 #### Scenario: restoring on Deleted Expenses
 
 - **WHEN** Brisbane's Dinner is moved to the trash, and while the message is still there, it is opened on Brisbane's Deleted Expenses and "Restore" is tapped
-- **THEN** once that is saved, the message goes away
+- **THEN** once that is saved, the message is hidden
 
 #### Scenario: emptying the trash
 
 - **WHEN** Coffee run is moved to the trash, and while the message is still there, the trash is emptied on Trash
-- **THEN** once that is saved, the message goes away
+- **THEN** once that is saved, the message is hidden
 
 #### Scenario: restoring another one
 
@@ -4356,12 +4356,12 @@ The mobile app SHALL make the Undo message go away once the Undo time has passed
 
 ### Requirement: LEDGER-75.5 Restores the expense when Undo is tapped
 
-WHEN the user taps "Undo" on the Undo message, the mobile app SHALL, without asking for another confirmation, restore this expense from the trash, make the message go away once that is saved, put the expense's card back on the expense list and on the group's screen, by LEDGER-31.5, LEDGER-64.5 and GROUPS-61.7, where it belongs in that screen's sort order (LEDGER-121.1), count it again, by LEDGER-35.6, in the total above the list and in the group's amounts (GROUPS-75.3), and no longer show it on Trash or on its group's Deleted Expenses (LEDGER-77.4, LEDGER-241.2). Restoring also counts as writing this expense (LEDGER-120.1), so when the sort order is Recently Edited, it goes to the top. When its date is not in a screen's period, that screen's period changes to its month by LEDGER-117.2, so after restoring, every screen that can list it has its card; on a screen that is searching, the card is there only when the expense matches the search text (LEDGER-125.2). When this expense's group becomes a read-only copy after the message shows, LEDGER-392.3 applies.
+WHEN the user taps "Undo" on the Undo message, the mobile app SHALL, without asking for another confirmation, restore this expense from the trash and, once that is saved, hide the message, put the expense's card back on the expense list and on the group's screen, by LEDGER-31.5, LEDGER-64.5 and GROUPS-61.7, where it belongs in that screen's sort order (LEDGER-121.1), count it again, by LEDGER-35.6, in the total above the list and in the group's amounts (GROUPS-75.3), and no longer show it on Trash or on its group's Deleted Expenses (LEDGER-77.4, LEDGER-241.2). Restoring also counts as writing this expense (LEDGER-120.1), so when the sort order is Recently Edited, it goes to the top. When its date is not in a screen's period, that screen's period changes to its month by LEDGER-117.2, so after restoring, every screen that can list it has its card; on a screen that is searching, the card is there only when the expense matches the search text (LEDGER-125.2). When this expense's group becomes a read-only copy after the message shows, LEDGER-392.3 applies.
 
 #### Scenario: tapping Undo
 
 - **WHEN** there are Coffee run, 875 USD, and Lunch, 1250 USD; Lunch is moved to the trash, and then "Undo" is tapped
-- **THEN** no alert shows, and the message goes away; the cards, from top to bottom, are Lunch, Coffee run again, and the total above the list is "$21.25"; Trash shows only "No deleted expenses."
+- **THEN** no alert shows, and the message is hidden; the cards, from top to bottom, are Lunch, Coffee run again, and the total above the list is "$21.25"; Trash shows only "No deleted expenses."
 
 #### Scenario: the earlier position
 
@@ -4537,7 +4537,7 @@ WHEN the user taps a card on Trash, the mobile app SHALL push this expense's rea
 
 ### Requirement: LEDGER-79.6 Restores from the trash when Restore is tapped on Trash's read-only details screen
 
-WHEN the user taps "Restore" on Trash's read-only details screen, the mobile app SHALL, without asking for another confirmation, restore this expense from the trash, go back to Trash once that is saved, no longer show the expense on Trash, put it back on the expense list, by LEDGER-31.5, where it belongs in the sort order (LEDGER-121.1), and count it again, by LEDGER-35.6, in the total above the list; tapped again before saving finishes, Restore still restores the expense only once and goes back only once. Restoring also counts as writing this expense (LEDGER-120.1), so when the sort order is Recently Edited, it goes to the top. When its date is not in the expense list's period, the period changes to its month by LEDGER-117.2, so after restoring, the expense list has its card; while searching, the card is there only when the expense matches the search text (LEDGER-125.2). A group expense is restored on its group's Deleted Expenses (LEDGER-243.1).
+WHEN the user taps "Restore" on Trash's read-only details screen, the mobile app SHALL, without asking for another confirmation, restore this expense from the trash and, once that is saved, go back to Trash, no longer show the expense on Trash, put it back on the expense list, by LEDGER-31.5, where it belongs in the sort order (LEDGER-121.1), and count it again, by LEDGER-35.6, in the total above the list; tapped again before saving finishes, Restore still restores the expense only once and goes back only once. Restoring also counts as writing this expense (LEDGER-120.1), so when the sort order is Recently Edited, it goes to the top. When its date is not in the expense list's period, the period changes to its month by LEDGER-117.2, so after restoring, the expense list has its card; while searching, the card is there only when the expense matches the search text (LEDGER-125.2). A group expense is restored on its group's Deleted Expenses (LEDGER-243.1).
 
 #### Scenario: restoring
 
@@ -4644,7 +4644,7 @@ WHILE there are personal expenses in the trash, the mobile app SHALL show a butt
 
 ### Requirement: LEDGER-82.2 Shows an alert when a change to the trash cannot be saved
 
-IF moving to the trash, Undo, Restore, Delete Permanently or Empty Trash cannot be saved to the local data, THEN the mobile app SHALL show an alert titled "Unable to Update Trash" with the message "Your change could not be saved. Please try again.", leave the screen as it was, and leave the local data as it was before the action. Only one kind of Undo does not show this alert: when the expense's group has become a read-only copy after the Undo message was shown, only LEDGER-392.3's "Read-only Copy" shows, and the message goes away as that requirement says; the copy is the cause, and trying again would not succeed either.
+IF moving to the trash, Undo, Restore, Delete Permanently or Empty Trash cannot be saved to the local data, THEN the mobile app SHALL show an alert titled "Unable to Update Trash" with the message "Your change could not be saved. Please try again.", leave the screen as it was, and leave the local data as it was before the action. Only one kind of Undo does not show this alert: when the expense's group has become a read-only copy after the Undo message was shown, only LEDGER-392.3's "Read-only Copy" shows, and the message is hidden as that requirement says; the copy is the cause, and trying again would not succeed either.
 
 #### Scenario: moving to the trash
 
@@ -4664,7 +4664,7 @@ IF moving to the trash, Undo, Restore, Delete Permanently or Empty Trash cannot 
 #### Scenario: Undo after the group has become a read-only copy
 
 - **WHEN** Lunch is moved to the trash on the screen of the shared ledger Brisbane; while the Undo message is still there, Brisbane becomes a read-only copy, and then the database cannot be written; "Undo" is tapped
-- **THEN** only the "Read-only Copy" alert shows (LEDGER-392.3), not this alert; the message goes away, and Lunch is still in the trash
+- **THEN** only the "Read-only Copy" alert shows (LEDGER-392.3), not this alert; the message is hidden, and Lunch is still in the trash
 
 #### Scenario: Restore and Delete Permanently
 
@@ -4694,7 +4694,7 @@ IF moving to the trash, Undo, Restore, Delete Permanently or Empty Trash cannot 
 #### Scenario: tapping Undo again after it could not be saved
 
 - **WHEN** after Coffee run is moved to the trash, the database cannot be written; "Undo" is tapped, and this alert shows; after the database recovers, "Undo" is tapped again
-- **THEN** this is a new Undo (LEDGER-75.5): Coffee run comes back to the expense list, the message goes away, and no alert shows
+- **THEN** this is a new Undo (LEDGER-75.5): Coffee run comes back to the expense list, the message is hidden, and no alert shows
 
 ### Requirement: LEDGER-241.2 A group's Deleted Expenses lists this group's expenses in the trash
 
@@ -4786,12 +4786,12 @@ WHEN the user taps a card on Deleted Expenses, the mobile app SHALL push the exp
 
 #### Scenario: an expense split by percentage
 
-- **WHEN** Dinner, stored as By percentage, Taylor 70, Casey 30, is moved to the trash, and its card is tapped on Brisbane's Deleted Expenses
+- **WHEN** Dinner, saved as By percentage, Taylor 70, Casey 30, is moved to the trash, and its card is tapped on Brisbane's Deleted Expenses
 - **THEN** on the read-only details screen, after the "SPLIT" section come "HOW IT WAS SPLIT", "Split", "By percentage", "Taylor (You)", "70%", "Casey", "30%"
 
 ### Requirement: LEDGER-243.1 Tapping Restore on Deleted Expenses' read-only details screen restores the group expense
 
-WHEN the user taps "Restore" on a read-only details screen of Deleted Expenses, the mobile app SHALL restore the expense from the trash without asking for another confirmation and, once that is saved, go back to Deleted Expenses, where it no longer appears, put it back on the expense list and the group's screen as LEDGER-64.5 and GROUPS-61.7 say, in the place each screen's sort puts it (LEDGER-121.1), and count it, as LEDGER-35.6 says, in the total above the list and in the group's amounts (GROUPS-75.3). Any member's phone can restore it, not only the one that deleted it: in a shared ledger, the event a restore writes follows sync's SYNC-24.1, and the same holds for an expense another phone deleted. When the group is archived, it is restored all the same, and goes back onto the archived group's screen, view-only as LEDGER-67.2 says; a read-only copy's expense cannot be restored (LEDGER-222.2). Tapping again before saving finishes still restores only once and goes back only once. Restoring also counts as writing the expense (LEDGER-120.1), so under the sort Recently Edited it goes to the top. When its date is not in a screen's period, that screen's period changes to its month as LEDGER-117.2 says, so after restoring, every screen that can list it has its card; on a screen that is searching, it has it only when the expense matches the search text (LEDGER-125.2); when a screen's filters keep it out, LEDGER-142.1 applies.
+WHEN the user taps "Restore" on a read-only details screen of Deleted Expenses, the mobile app SHALL restore the expense from the trash without asking for another confirmation and, once that is saved, go back to Deleted Expenses, where it no longer appears, put it back on the expense list and the group's screen as LEDGER-64.5 and GROUPS-61.7 say, where it belongs in that screen's sort order (LEDGER-121.1), and count it, as LEDGER-35.6 says, in the total above the list and in the group's amounts (GROUPS-75.3). Any member's phone can restore it, not only the one that deleted it: in a shared ledger, the event a restore writes follows sync's SYNC-24.1, and the same holds for an expense another phone deleted. When the group is archived, it is restored all the same, and goes back onto the archived group's screen, view-only as LEDGER-67.2 says; a read-only copy's expense cannot be restored (LEDGER-222.2). Tapping again before saving finishes still restores only once and goes back only once. Restoring also counts as writing the expense (LEDGER-120.1), so when the sort order is Recently Edited, it goes to the top. When its date is not in a screen's period, that screen's period changes to its month as LEDGER-117.2 says, so after restoring, every screen that can list it has its card; on a screen that is searching, it has it only when the expense matches the search text (LEDGER-125.2); when a screen's filters keep it out, LEDGER-142.1 applies.
 
 #### Scenario: restoring
 
@@ -4806,7 +4806,7 @@ WHEN the user taps "Restore" on a read-only details screen of Deleted Expenses, 
 #### Scenario: deleted by another phone
 
 - **WHEN** Brisbane is a shared ledger, and the event of another phone moving Dinner to the trash is applied; Dinner is opened on Brisbane's Deleted Expenses, and "Restore" is tapped
-- **THEN** Brisbane's screen has Dinner's card again; the events waiting to upload have one more, an event changing Dinner's "whether it is in the trash" to no
+- **THEN** Brisbane's screen has Dinner's card again; the events waiting to upload have one more, an event changing Dinner's "in the trash" unit to no
 
 #### Scenario: tapping again before saving finishes
 
@@ -5413,7 +5413,7 @@ WHEN the user taps a repayment's row on a group's screen (LEDGER-350.3), the mob
 
 ### Requirement: LEDGER-371.1 A repayment's details screen's content
 
-The mobile app SHALL show on a repayment's details screen, from top to bottom: "<payer> paid <receiver>", written the same way as the top line of the repayment's row (LEDGER-350.3), that is, "You paid <receiver>" for a repayment you made and "<payer> paid you" for one made to you, where each name is the member's current name, and for a former member the name stored for them, shown in full, not truncated; the repayment's full amount with the date in gray on the right of the same row, in the phone region's formats (LEDGER-40.2); then a section with no title, holding "Group" and the group's name. The details screen has no category, no note, and no "YOUR POSITION", "PAID BY" or "SPLIT". The header is laid out as on an expense's details screen (LEDGER-72.2), with an edit action named "Edit" (SHELL-52.1, LEDGER-372.1) and, on its right, a menu named "Repayment actions" (SHELL-47.2, SHELL-48.3), which holds only a destructive "Delete" (SHELL-53.1, LEDGER-377.1).
+The mobile app SHALL show on a repayment's details screen, from top to bottom: "<payer> paid <receiver>", written the same way as the top line of the repayment's row (LEDGER-350.3), that is, "You paid <receiver>" for a repayment you made and "<payer> paid you" for one made to you, where each name is the member's current name, and for a former member the name stored for them, shown in full, not truncated; the repayment's full amount with the date in gray on the right of the same row, in the phone region's formats (LEDGER-40.2); then a section with no title, holding "Group" and the group's name. The details screen has no category, no note, and no "YOUR POSITION", "PAID BY" or "SPLIT". The header is laid out as on an expense's details screen (LEDGER-72.2), with an edit action named "Edit" (SHELL-52.1, LEDGER-372.1) and, on its right, a menu with the accessibility label "Repayment actions" (SHELL-47.2, SHELL-48.3), which holds only a destructive "Delete" (SHELL-53.1, LEDGER-377.1).
 
 #### Scenario: someone else repays you
 
@@ -5647,7 +5647,7 @@ WHEN the user chooses "Delete" in Repayment actions on a repayment's details scr
 #### Scenario: choosing it again before saving finishes
 
 - **WHEN** "Delete" is chosen on the details screen, and chosen again before saving finishes
-- **THEN** once it is saved, it goes back only once, and the Groups tab's stack, from bottom to top, is the "Groups" root screen and "Brisbane"; the screen reader announces "Repayment deleted from Brisbane. Undo available." only once
+- **THEN** once it is saved, it goes back only once, and the Groups tab's stack, from bottom to top, is the "Groups" root screen and "Brisbane"; the screen reader reads out "Repayment deleted from Brisbane. Undo available." only once
 
 #### Scenario: relaunching
 
@@ -5666,22 +5666,22 @@ WHEN the user chooses "Delete" in Repayment actions on a repayment's details scr
 
 ### Requirement: LEDGER-378.1 Shows the Undo message after a repayment is deleted, and restores it when Undo is tapped
 
-WHEN the user moves a repayment to the trash and the move is saved, the mobile app SHALL show LEDGER-73.3's Undo message: its line is "Deleted from <group name>", the button shows "Undo", the button's accessibility label is "Undo deletion of repayment", and the sentence the screen reader announces is "Repayment deleted from <group name>. Undo available.", the group's name being the one it had when the move was saved. It is the same message as the expenses': when another expense or repayment is moved to the trash before the message goes away, the message becomes that one's, and the earlier one no longer has Undo; how long the message shows follows LEDGER-74.2, and when that repayment is restored on Deleted Expenses (LEDGER-381.1), the message goes away at once. WHEN the user taps "Undo" on this message, the mobile app SHALL, without asking for another confirmation, restore this repayment from the trash and make the message go away once that is saved, and from then on it is the same as restoring on Deleted Expenses (LEDGER-381.1): its row comes back on the group's screen, the group's amounts count it again, and it is no longer listed on Deleted Expenses.
+WHEN the user moves a repayment to the trash and the move is saved, the mobile app SHALL show LEDGER-73.3's Undo message: its line is "Deleted from <group name>", the button shows "Undo", the button's accessibility label is "Undo deletion of repayment", and the sentence the screen reader reads out is "Repayment deleted from <group name>. Undo available.", the group's name being the one it had when the move was saved. It is the same message as the expenses': when another expense or repayment is moved to the trash before the message is hidden, the message becomes that one's, and the earlier one no longer has Undo; how long the message shows follows LEDGER-74.2, and when that repayment is restored on Deleted Expenses (LEDGER-381.1), the message is hidden at once. WHEN the user taps "Undo" on this message, the mobile app SHALL, without asking for another confirmation, restore this repayment from the trash and hide the message once that is saved, and from then on it is the same as restoring on Deleted Expenses (LEDGER-381.1): its row comes back on the group's screen, the group's amounts count it again, and it is no longer listed on Deleted Expenses.
 
 #### Scenario: after deleting
 
 - **WHEN** "Delete" is chosen on the details screen of Brisbane's "Casey paid you"
-- **THEN** once the move is saved, "Deleted from Brisbane" and "Undo" show at the bottom of the screen, and "Undo" is a button with the accessibility label "Undo deletion of repayment"; the screen reader announces "Repayment deleted from Brisbane. Undo available."
+- **THEN** once the move is saved, "Deleted from Brisbane" and "Undo" show at the bottom of the screen, and "Undo" is a button with the accessibility label "Undo deletion of repayment"; the screen reader reads out "Repayment deleted from Brisbane. Undo available."
 
 #### Scenario: 5 seconds
 
 - **WHEN** a repayment is deleted while the screen reader is off
-- **THEN** 4.9 seconds after the move is saved, the message still shows, and at 5 seconds it goes away; this repayment is still on Brisbane's Deleted Expenses
+- **THEN** 4.9 seconds after the move is saved, the message still shows, and at 5 seconds it is hidden; this repayment is still on Brisbane's Deleted Expenses
 
 #### Scenario: tapping Undo
 
 - **WHEN** Brisbane has only Dinner 60.00 USD, paid by Taylor and split equally between the three, and Casey repaying Taylor 20.00 USD; this repayment is deleted, and then "Undo" is tapped
-- **THEN** no alert shows, and the message goes away; Brisbane's screen has the "Casey paid you" row again, and your net is "You're owed: $20.00" again; Brisbane's Deleted Expenses shows only "No deleted expenses."
+- **THEN** no alert shows, and the message is hidden; Brisbane's screen has the "Casey paid you" row again, and your net is "You're owed: $20.00" again; Brisbane's Deleted Expenses shows only "No deleted expenses."
 
 #### Scenario: deleting an expense next
 
@@ -5696,7 +5696,7 @@ WHEN the user moves a repayment to the trash and the move is saved, the mobile a
 #### Scenario: restoring on Deleted Expenses
 
 - **WHEN** a repayment is deleted, and while the message is still there, it is opened on Brisbane's Deleted Expenses and "Restore" is tapped
-- **THEN** once that is saved, the message goes away
+- **THEN** once that is saved, the message is hidden
 
 ### Requirement: LEDGER-379.1 Deleted Expenses lists the repayments in the trash
 
@@ -5812,7 +5812,7 @@ WHEN the user taps "Restore" on a repayment's read-only details screen, the mobi
 
 ### Requirement: LEDGER-382.2 Shows an alert when a repayment's change to the trash cannot be saved
 
-IF moving a repayment to the trash, Undo or Restore cannot be saved to the local data, THEN the mobile app SHALL show LEDGER-82.2's alert, titled "Unable to Update Trash" with the message "Your change could not be saved. Please try again.", leave the screen as it was, and leave the local data and the group's amounts as they were before the action. Only one kind of Undo does not show this alert: when the repayment's group has become a read-only copy after the Undo message was shown, only LEDGER-391.3's "Read-only Copy" shows, and the message goes away as that requirement says.
+IF moving a repayment to the trash, Undo or Restore cannot be saved to the local data, THEN the mobile app SHALL show LEDGER-82.2's alert, titled "Unable to Update Trash" with the message "Your change could not be saved. Please try again.", leave the screen as it was, and leave the local data and the group's amounts as they were before the action. Only one kind of Undo does not show this alert: when the repayment's group has become a read-only copy after the Undo message was shown, only LEDGER-391.3's "Read-only Copy" shows, and the message is hidden as that requirement says.
 
 #### Scenario: deleting
 
@@ -5827,12 +5827,12 @@ IF moving a repayment to the trash, Undo or Restore cannot be saved to the local
 #### Scenario: Undo after the group has become a read-only copy
 
 - **WHEN** a repayment is deleted in the shared ledger Brisbane; while the Undo message is still there, Brisbane becomes a read-only copy, and then the database cannot be written; "Undo" is tapped
-- **THEN** only the "Read-only Copy" alert shows (LEDGER-391.3), not this alert; the message goes away, and that repayment is still in the trash
+- **THEN** only the "Read-only Copy" alert shows (LEDGER-391.3), not this alert; the message is hidden, and that repayment is still in the trash
 
 #### Scenario: tapping Undo again after it could not be saved
 
 - **WHEN** as above, after this alert shows, the database recovers, and "Undo" is tapped again
-- **THEN** this is a new Undo (LEDGER-378.1): this repayment comes back to Brisbane's screen, the message goes away, and no alert shows
+- **THEN** this is a new Undo (LEDGER-378.1): this repayment comes back to Brisbane's screen, the message is hidden, and no alert shows
 
 #### Scenario: Restore
 
@@ -6020,7 +6020,7 @@ WHILE a repayment's payer or receiver is neither a member nor a former member of
 
 ### Requirement: LEDGER-390.1 Applies other phones' events while a repayment's screens are open
 
-WHILE a repayment's details screen is open, the mobile app SHALL keep it following the stored repayment: when an applied event (sync's SYNC-389.3) changes this repayment, it shows the new content without being reopened; when this repayment is moved to the trash or permanently deleted, it shows only "Repayment not found.", with no "Edit" or "Repayment actions" in the header (LEDGER-370.1), and when it is later restored, it shows as usual again. When a repayment's read-only details screen is open and an applied event restores or permanently deletes this repayment, the mobile app SHALL show only "Repayment not found.", with no "Restore", as when it is restored by Undo (LEDGER-380.1). WHILE New Repayment or Edit Repayment is open, the mobile app SHALL not change the form because of applied events: what is filled in, the From and To lists and the people selected, and the currency options are all the same as before the events were applied. When Save is tapped, what is stored is the values on the form: a member another phone removed from the group while the form was open is still stored as the payer or the receiver, and is a former member (groups' GROUPS-179.1); when another phone moves this repayment to the trash while Edit Repayment is open, Save stores the units the user changed as usual (SYNC-422.1), it is still in the trash, and after the form closes, the details screen shows only "Repayment not found."; when this repayment is permanently deleted while Edit Repayment is open, Save does not save, writes no event and shows LEDGER-348.1's alert, and the form stays open and keeps the input.
+WHILE a repayment's details screen is open, the mobile app SHALL keep it following the stored repayment: when an applied event (sync's SYNC-389.3) changes this repayment, it shows the new content without being reopened; when this repayment is moved to the trash or permanently deleted, it shows only "Repayment not found.", with no "Edit" or "Repayment actions" in the header (LEDGER-370.1), and when it is later restored, it shows as usual again. When a repayment's read-only details screen is open and an applied event restores or permanently deletes this repayment, the mobile app SHALL show only "Repayment not found.", with no "Restore", as when it is restored by Undo (LEDGER-380.1). WHILE New Repayment or Edit Repayment is open, the mobile app SHALL not change the form because of applied events: what is filled in, the From and To lists and the people selected, and the currency options are all the same as before the events were applied. When Save is tapped, what is stored is the values on the form: a member another phone removed from the group while the form was open is still saved as the payer or the receiver, and is a former member (groups' GROUPS-179.1); when another phone moves this repayment to the trash while Edit Repayment is open, Save stores the units the user changed as usual (SYNC-422.1), it is still in the trash, and after the form closes, the details screen shows only "Repayment not found."; when this repayment is permanently deleted while Edit Repayment is open, Save does not save, writes no event and shows LEDGER-348.1's alert, and the form stays open and keeps the input.
 
 #### Scenario: another phone changes the amount while the details screen is open
 
@@ -6059,71 +6059,71 @@ WHILE a repayment's details screen is open, the mobile app SHALL keep it followi
 
 ### Requirement: LEDGER-391.3 After the group becomes a read-only copy, the Undo message's Undo does not restore a repayment
 
-IF the user taps "Undo" on a repayment's Undo message (LEDGER-378.1), and its group has become a read-only copy (sync's SYNC-302.1) after the message showed, THEN the mobile app SHALL not restore this repayment, write no event, make the message go away, and show LEDGER-376.1's alert: the title "Read-only Copy" and the message "This group is a read-only copy. Repayments can't be changed."; this repayment is still in the trash, listed on this copy's Deleted Expenses, and "Restore" on its read-only details screen is disabled (LEDGER-381.1). The same holds when the local data cannot be written at this point: only this alert shows, not LEDGER-382.2's "Unable to Update Trash", and the message goes away as well. The alert shows only once: when "Undo" is tapped two times before the message goes away, for example tapped two times in a row, there is still only one alert.
+IF the user taps "Undo" on a repayment's Undo message (LEDGER-378.1), and its group has become a read-only copy (sync's SYNC-302.1) after the message showed, THEN the mobile app SHALL not restore this repayment, write no event, hide the message, and show LEDGER-376.1's alert: the title "Read-only Copy" and the message "This group is a read-only copy. Repayments can't be changed."; this repayment is still in the trash, listed on this copy's Deleted Expenses, and "Restore" on its read-only details screen is disabled (LEDGER-381.1). The same holds when the local data cannot be written at this point: only this alert shows, not LEDGER-382.2's "Unable to Update Trash", and the message is hidden as well. The alert shows only once: when "Undo" is tapped two times before the message is hidden, for example tapped two times in a row, there is still only one alert.
 
 #### Scenario: the group becomes a read-only copy after the deletion
 
 - **WHEN** the name is "Taylor", a repayment is deleted in the shared ledger Brisbane, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped
-- **THEN** "Read-only Copy" and "This group is a read-only copy. Repayments can't be changed." show, and the message goes away; that repayment is still in the trash, and the events waiting to upload are the same as before the tap
+- **THEN** "Read-only Copy" and "This group is a read-only copy. Repayments can't be changed." show, and the message is hidden; that repayment is still in the trash, and the events waiting to upload are the same as before the tap
 
 #### Scenario: the local data cannot be written
 
 - **WHEN** as above, and after Brisbane becomes a read-only copy, the database cannot be written; "Undo" is tapped
-- **THEN** only the "Read-only Copy" alert shows, with no "Unable to Update Trash"; the message goes away, and that repayment is still in the trash
+- **THEN** only the "Read-only Copy" alert shows, with no "Unable to Update Trash"; the message is hidden, and that repayment is still in the trash
 
 #### Scenario: tapping Undo two times in a row
 
 - **WHEN** while that message is still there and Brisbane is already a read-only copy, "Undo" is tapped again before the first tap has finished
-- **THEN** only one "Read-only Copy" alert shows, and the message goes away; that repayment is still in the trash
+- **THEN** only one "Read-only Copy" alert shows, and the message is hidden; that repayment is still in the trash
 
 #### Scenario: tapping again while the first tap is still checking the group
 
 - **WHEN** as above, the first tap's write has finished, and it is still reading whether this group is a read-only copy, with the message still there; at this point "Undo" is tapped again
-- **THEN** only one "Read-only Copy" alert shows, and the message goes away; that repayment is still in the trash
+- **THEN** only one "Read-only Copy" alert shows, and the message is hidden; that repayment is still in the trash
 
-#### Scenario: tapping again after the first tap's alert shows and before the message goes away
+#### Scenario: tapping again after the first tap's alert shows and before the message is hidden
 
 - **WHEN** as above, the first tap has finished, the "Read-only Copy" alert has shown, and the message is still on the screen; at this point "Undo" is tapped again
-- **THEN** there is only that one "Read-only Copy" alert, and the message goes away; that repayment is still in the trash
+- **THEN** there is only that one "Read-only Copy" alert, and the message is hidden; that repayment is still in the trash
 
 ### Requirement: LEDGER-392.3 After the group becomes a read-only copy, the Undo message's Undo does not restore an expense
 
-IF the user taps "Undo" on an expense's Undo message (LEDGER-75.5), and this expense's group has become a read-only copy (sync's SYNC-302.1) after the message showed, THEN the mobile app SHALL not restore this expense, write no event, make the message go away, and show LEDGER-221.1's alert: the title "Read-only Copy" and the message "This group is a read-only copy. Its expenses can't be changed."; this expense is still in the trash, listed on this copy's Deleted Expenses, and "Restore" on its read-only details screen is disabled (LEDGER-222.2), as with repayments (LEDGER-391.3). The same holds whether it was moved to the trash on the expense list or on the group's screen. The same holds when the local data cannot be written at this point: only this alert shows, not LEDGER-82.2's "Unable to Update Trash", and the message goes away as well. The alert shows only once: when "Undo" is tapped two times before the message goes away, for example tapped two times in a row, there is still only one alert. Undo for personal expenses and for other groups' expenses is not affected.
+IF the user taps "Undo" on an expense's Undo message (LEDGER-75.5), and this expense's group has become a read-only copy (sync's SYNC-302.1) after the message showed, THEN the mobile app SHALL not restore this expense, write no event, hide the message, and show LEDGER-221.1's alert: the title "Read-only Copy" and the message "This group is a read-only copy. Its expenses can't be changed."; this expense is still in the trash, listed on this copy's Deleted Expenses, and "Restore" on its read-only details screen is disabled (LEDGER-222.2), as with repayments (LEDGER-391.3). The same holds whether it was moved to the trash on the expense list or on the group's screen. The same holds when the local data cannot be written at this point: only this alert shows, not LEDGER-82.2's "Unable to Update Trash", and the message is hidden as well. The alert shows only once: when "Undo" is tapped two times before the message is hidden, for example tapped two times in a row, there is still only one alert. Undo for personal expenses and for other groups' expenses is not affected.
 
 #### Scenario: the group becomes a read-only copy after the deletion
 
 - **WHEN** the name is "Taylor", Lunch is moved to the trash on the screen of the shared ledger Brisbane, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped
-- **THEN** "Read-only Copy" and "This group is a read-only copy. Its expenses can't be changed." show, and the message goes away; Lunch is still in the trash, listed on Brisbane's Deleted Expenses, and the events waiting to upload are the same as before the tap
+- **THEN** "Read-only Copy" and "This group is a read-only copy. Its expenses can't be changed." show, and the message is hidden; Lunch is still in the trash, listed on Brisbane's Deleted Expenses, and the events waiting to upload are the same as before the tap
 
 #### Scenario: the local data cannot be written
 
 - **WHEN** as above, and after Brisbane becomes a read-only copy, the database cannot be written; "Undo" is tapped
-- **THEN** only the "Read-only Copy" alert shows, with no "Unable to Update Trash"; the message goes away, and Lunch is still in the trash
+- **THEN** only the "Read-only Copy" alert shows, with no "Unable to Update Trash"; the message is hidden, and Lunch is still in the trash
 
 #### Scenario: deleted on the expense list
 
 - **WHEN** Brisbane's Lunch is moved to the trash on the expense list, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped
-- **THEN** the same alert shows, and the message goes away; Lunch is still in the trash, and the events waiting to upload are the same as before the tap
+- **THEN** the same alert shows, and the message is hidden; Lunch is still in the trash, and the events waiting to upload are the same as before the tap
 
 #### Scenario: tapping Undo two times in a row
 
 - **WHEN** Lunch is moved to the trash on Brisbane's screen, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped again before the first tap has finished
-- **THEN** only one "Read-only Copy" alert shows, and the message goes away; Lunch is still in the trash
+- **THEN** only one "Read-only Copy" alert shows, and the message is hidden; Lunch is still in the trash
 
 #### Scenario: tapping again while the first tap is still checking the group
 
 - **WHEN** as above, the first tap's write has finished, and it is still reading whether this group is a read-only copy, with the message still there; at this point "Undo" is tapped again
-- **THEN** only one "Read-only Copy" alert shows, and the message goes away; Lunch is still in the trash
+- **THEN** only one "Read-only Copy" alert shows, and the message is hidden; Lunch is still in the trash
 
-#### Scenario: tapping again after the first tap's alert shows and before the message goes away
+#### Scenario: tapping again after the first tap's alert shows and before the message is hidden
 
 - **WHEN** as above, the first tap has finished, the "Read-only Copy" alert has shown, and the message is still on the screen; at this point "Undo" is tapped again
-- **THEN** there is only that one "Read-only Copy" alert, and the message goes away; Lunch is still in the trash
+- **THEN** there is only that one "Read-only Copy" alert, and the message is hidden; Lunch is still in the trash
 
 #### Scenario: a personal expense is restored as usual
 
 - **WHEN** after Brisbane becomes a read-only copy, the personal expense Coffee run is moved to the trash, and "Undo" is tapped
-- **THEN** no alert shows, the message goes away, and Coffee run is back on the expense list
+- **THEN** no alert shows, the message is hidden, and Coffee run is back on the expense list
 
 ### Requirement: LEDGER-393.1 Where a repayment kept on joining again goes within its day
 
@@ -6161,7 +6161,7 @@ WHEN an imported snapshot replaces the read-only copy on this phone (sharing's S
 
 ### Requirement: LEDGER-83.1 (manual) The Undo message on phones
 
-WHERE an iPhone or an Android phone, WHILE the Undo message shows, the mobile app SHALL keep it entirely above the + button and the tab bar, not covering them, and have VoiceOver and TalkBack announce it (LEDGER-73.3).
+WHERE an iPhone or an Android phone, WHILE the Undo message shows, the mobile app SHALL keep it entirely above the + button and the tab bar, not covering them, and have VoiceOver and TalkBack read it out (LEDGER-73.3).
 
 #### Scenario: the expense list
 
@@ -6186,7 +6186,7 @@ WHERE an iPhone or an Android phone, WHILE the Undo message shows, the mobile ap
 #### Scenario: screen reader
 
 - **WHEN** with VoiceOver or TalkBack on, Coffee run is moved to the trash
-- **THEN** "Coffee run moved to Trash. Undo available." is announced, and the message shows for 15 seconds
+- **THEN** "Coffee run moved to Trash. Undo available." is read out, and the message shows for 15 seconds
 
 ### Requirement: LEDGER-84.2 (e2e) Swiping left on a card without Delete does not open the details screen
 
