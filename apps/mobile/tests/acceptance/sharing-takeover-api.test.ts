@@ -1513,8 +1513,8 @@ describe('SHARING-326.1', () => {
   });
 });
 
-describe('SHARING-395.2', () => {
-  test('[SHARING-395.2] does a takeover over when a chunk of its snapshot is refused for the clock: the new phone takes the member over, and every phone applies its events', async () => {
+describe('SHARING-395.1', () => {
+  test('[SHARING-395.1] does a takeover over when a chunk of its snapshot is refused for the clock: the new phone takes the member over, and every phone applies its events', async () => {
     const world = await newPhoneAsks();
     const { invite, taylor, brisbane, A, D, N, newer, request } = world;
     const from = mark();
@@ -1591,7 +1591,7 @@ describe('SHARING-395.2', () => {
     b: { ms: number; counter: number },
   ) => a.ms > b.ms || (a.ms === b.ms && a.counter > b.counter);
 
-  test('[SHARING-395.2] prepares the takeover anew when the takeover itself is refused for the clock: another snapshot, another new key, and boxes and events made with that key', async () => {
+  test('[SHARING-395.1] prepares the takeover anew when the takeover itself is refused for the clock: another snapshot, another new key, and boxes and events made with that key', async () => {
     const world = await newPhoneAsks();
     const { invite, taylor, brisbane, A, D, N, newer, request } = world;
     const from = mark();
@@ -1663,7 +1663,7 @@ describe('SHARING-395.2', () => {
     expect(await userOf(newer, 'Dana')).toBe(newer.identity.userId);
   });
 
-  test('[SHARING-395.2] finds the phones that stay again when it prepares the takeover anew: a phone that came in since gets a box with the new key', async () => {
+  test('[SHARING-395.1] finds the phones that stay again when it prepares the takeover anew: a phone that came in since gets a box with the new key', async () => {
     const world = await danaIn();
     const { invite, taylor, dana, brisbane, key, A, D, ids } = world;
     const evan = await phoneOf('Evan', invite);
@@ -1756,7 +1756,7 @@ describe('SHARING-395.2', () => {
     expect(await userOf(newer, 'Dana')).toBe(newer.identity.userId);
   }
 
-  test('[SHARING-395.2] does a takeover over before it uploads the snapshot when another request has corrected the time difference since the stamps were taken, though no request of the takeover is refused', async () => {
+  test('[SHARING-395.1] does a takeover over before it uploads the snapshot when another request has corrected the time difference since the stamps were taken, though no request of the takeover is refused', async () => {
     const world = await newPhoneAsks();
     const { taylor, brisbane, A, request } = world;
     const from = mark();
@@ -1805,7 +1805,7 @@ describe('SHARING-395.2', () => {
     await expectTakenOver(world);
   });
 
-  test('[SHARING-395.2] does a takeover over before it sends the takeover when another request has corrected the time difference since the stamps were taken: the first key and the first events are never sent', async () => {
+  test('[SHARING-395.1] does a takeover over before it sends the takeover when another request has corrected the time difference since the stamps were taken: the first key and the first events are never sent', async () => {
     const world = await newPhoneAsks();
     const { taylor, brisbane, A, D, request, invite } = world;
     const from = mark();

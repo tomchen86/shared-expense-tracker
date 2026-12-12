@@ -207,19 +207,32 @@ function splitWritten(events: unknown[], base: SyncStamp = stamped(0)) {
   return units.money.value.split;
 }
 
+/** The lines among `lines` under CURRENT and under YOURS, each up to the next heading or button. */
+const wholeSidesIn = (lines: string[]) => ({
+  current: lines.slice(lines.indexOf('CURRENT') + 1, lines.indexOf('YOURS')),
+  yours: lines.slice(lines.indexOf('YOURS') + 1, lines.indexOf('Keep Current')),
+});
+
 /** The lines the mark's block shows under CURRENT and under YOURS, each up to the next heading or button. */
 async function wholeSidesOf(group: string, title: string) {
   await openFromGroup(group, title);
   await waitFor(() => expect(detailLinesOn('Groups')).toContain(USE_MINE));
   const lines = detailLinesOn('Groups');
   await goBackFrom('Expense');
-  return {
-    current: lines.slice(lines.indexOf('CURRENT') + 1, lines.indexOf('YOURS')),
-    yours: lines.slice(
-      lines.indexOf('YOURS') + 1,
-      lines.indexOf('Keep Current'),
-    ),
-  };
+  return wholeSidesIn(lines);
+}
+
+/** Opens the details and waits until the mark's block shows these two sides; goes back afterwards. */
+async function expectWholeSides(
+  group: string,
+  title: string,
+  sides: ReturnType<typeof wholeSidesIn>,
+) {
+  await openFromGroup(group, title);
+  await waitFor(() =>
+    expect(wholeSidesIn(detailLinesOn('Groups'))).toEqual(sides),
+  );
+  await goBackFrom('Expense');
 }
 
 /** The shares the form's RESULT block shows, top to bottom. */
@@ -1687,7 +1700,7 @@ test('[LEDGER-414.1] names who changed the current amount group under the line f
   );
 
   const side = sideOf('$100.00', 'Casey', [YOU, 'Casey']);
-  expect(await wholeSidesOf('Brisbane', 'Lunch')).toEqual({
+  await expectWholeSides('Brisbane', 'Lunch', {
     current: [...side, 'Split by amount', 'Changed by Casey'],
     yours: [...side, 'Split by percentage'],
   });
@@ -1701,7 +1714,7 @@ test('[LEDGER-414.1] still says that only the details of the split differ: the l
     ...sideOf('$100.01', 'Casey', [`${YOU} $70.01`, 'Casey $30.00']),
     'Split by item',
   ];
-  expect(await wholeSidesOf('Brisbane', 'Dinner')).toEqual({
+  await expectWholeSides('Brisbane', 'Dinner', {
     current: [...side, 'Changed by Casey'],
     yours: [...side, 'Only the details of the split differ.'],
   });

@@ -5874,7 +5874,7 @@ WHILE a repayment needs review (sync's SYNC-424.1), the mobile app SHALL show th
 
 #### Scenario: the amount overwritten
 
-- **WHEN** there is LEDGER-384.1's repayment that needs review, and its row is tapped
+- **WHEN** there is LEDGER-384.1's repayment that needs review, Brisbane's roster has no record of the phone that changed it to 90.00, and its row is tapped
 - **THEN** at the very top of the details screen are, in order, the warning icon and "Your change was replaced", "This repayment was changed on another phone before your change reached it. Choose which version to keep.", "CURRENT" "$90.00" "You paid Casey", "YOURS" "$60.00" "You paid Casey", and the two buttons "Keep Current" and "Use Mine"; below is the details screen's own content: "You paid Casey" and "$90.00"
 
 #### Scenario: the payer replaced
@@ -5903,7 +5903,7 @@ WHILE a repayment needs review (sync's SYNC-424.1), and the roster of its shared
 
 #### Scenario: no record of that device, or one that represents nobody
 
-- **WHEN** Brisbane's roster has no record of `phone-b`; or its record represented Casey and a later event changed it to represent nobody; that repayment's details screen is opened
+- **WHEN** Brisbane's roster has no record of `phone-b`; or only a record of `phone-c` that represents Casey; or the record of `phone-b` represented Casey and a later event changed it to represent nobody; that repayment's details screen is opened
 - **THEN** the block has no line that starts with "Changed by": below "You paid Casey" of the current unit is "YOURS"
 
 #### Scenario: another phone of yours
@@ -5915,6 +5915,26 @@ WHILE a repayment needs review (sync's SYNC-424.1), and the roster of its shared
 
 - **WHEN** Brisbane's roster has no record of `phone-b`, and that repayment's details screen is open; the first event of the record of `phone-b`, which represents Blake, is applied; then an event that renames Blake "Blakey"; then an event that changes the record to represent nobody
 - **THEN** without the screen being reopened, below the current unit is first "Changed by Blake", then "Changed by Blakey", and after the last event no such line
+
+#### Scenario: the current unit is a third phone's
+
+- **WHEN** the record of `phone-b` represents Casey and the record of `phone-c` represents Blake; that repayment's details screen is open, and `phone-c`'s change of the money unit to 8000 USD, Taylor repaying Casey, at `T+180000/0/phone-c`, which has seen your 60.00, is applied
+- **THEN** before that event the line is "Changed by Casey"; after it, without the screen being reopened, the current unit is "$80.00" "You paid Casey" and the line is "Changed by Blake"
+
+#### Scenario: an older change arrives afterwards
+
+- **WHEN** the record of `phone-b` represents Casey and the record of `phone-c` represents Blake; after the repayment is changed to 60.00, `phone-c`'s 80.00 at `T+180000/0/phone-c`, which has not seen that, is applied, its details screen is opened, and then `phone-b`'s 90.00 at `T+120000/0/phone-b` is applied
+- **THEN** the line is "Changed by Blake" before `phone-b`'s event, and still when the details screen is opened again after it, and the current unit is still "$80.00"
+
+#### Scenario: another unit is changed afterwards
+
+- **WHEN** the record of `phone-b` represents Casey and the record of `phone-c` represents Blake; after `phone-b`'s 90.00, `phone-c`'s event at `T+180000/0/phone-c` that changes only the date to 2026-10-29 is applied, and that repayment's details screen is opened
+- **THEN** below the current unit is "Changed by Casey"
+
+#### Scenario: a snapshot brought the current unit
+
+- **WHEN** the record of `phone-b` represents Casey and the record of `phone-c` represents Blake; after the repayment is changed to 60.00, this phone takes in a snapshot in which the repayment's money unit is 9000 USD, Taylor repaying Casey, with the stamp `T+120000/0/phone-b`, and its details screen is opened
+- **THEN** the repayment needs review (sync's SYNC-424.1), and the block is, in order, "Your change was replaced", "This repayment was changed on another phone before your change reached it. Choose which version to keep.", "CURRENT", "$90.00", "You paid Casey", "Changed by Casey", "YOURS", "$60.00", "You paid Casey", "Keep Current" and "Use Mine"
 
 ### Requirement: LEDGER-386.1 Tapping Keep Current or Use Mine resolves a repayment that needs review
 
@@ -8933,7 +8953,7 @@ WHILE an expense needs review (sync), the mobile app SHALL show the mark's block
 
 #### Scenario: different amounts
 
-- **WHEN** the name is "Taylor"; you change Dinner's amount to 120.00, then another phone's 90.00 is applied, and Dinner's details screen is opened
+- **WHEN** the name is "Taylor", and Brisbane's roster has no record of the other phone; you change Dinner's amount to 120.00, then that phone's 90.00 is applied, and Dinner's details screen is opened
 - **THEN** from top to bottom are, in order, "Your change was replaced", "This expense was changed on another phone before your change reached it. Choose which version to keep.", "CURRENT", "$90.00", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "YOURS", "$120.00", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "Keep Current", "Use Mine", and then "Dinner", "$90.00" and the rest of the details screen's content
 
 #### Scenario: the same amount, different payers and shares
@@ -9003,7 +9023,7 @@ WHILE an expense needs review (sync), the mobile app SHALL show the mark's block
 
 ### Requirement: LEDGER-414.1 The block of an expense that needs review names the member who changed the current unit
 
-WHILE an expense needs review (sync), and the roster of its shared ledger has a record of the device that wrote the current unit that represents a member of this group, the mobile app SHALL show one more line in the mark's block on its details screen (LEDGER-152.5), below the last line of the current unit and above "YOURS": "Changed by <name>", the name written as the people on the block's other lines are, by their current name, your member with " (You)" added. The device that wrote the current unit is the device ID in the stamp the local data holds for this expense's money unit (sync's SYNC-1.1), and its record is the roster record whose ID is that device ID (sync's SYNC-250.2); a member a record represents is a member of the group on this phone whatever their "removed" unit says (sync's SYNC-36.4), so the line never names a former member. The block has no such line, and is otherwise as LEDGER-152.5 says, when the roster has no record of that device (sharing's SHARING-396.1 and SHARING-196.3 say when a phone gets one); when the record represents nobody, because that phone left the shared ledger (sharing's SHARING-271.1); and when the member ID it represents is not a member of this group on this phone. The line names whoever the record represents, also when that is your member: another phone of yours, or this phone. It follows the local data without the screen being reopened: it appears when the record is applied or when the member it represents becomes a member of the group, shows the new name when that member is renamed, names the other member when the current unit is replaced by one another device wrote, and disappears when the record comes to represent nobody. The line on the card (LEDGER-151.1) names nobody.
+WHILE an expense needs review (sync), and the roster of its shared ledger has a record of the device that wrote the current unit that represents a member of this group, the mobile app SHALL show one more line in the mark's block on its details screen (LEDGER-152.5), below the last line of the current unit and above "YOURS": "Changed by <name>", the name written as the people on the block's other lines are, by their current name, your member with " (You)" added. The device that wrote the current unit is the device ID in the stamp the local data holds for this expense's money unit (sync's SYNC-1.1), and its record is the roster record whose ID is that device ID (sync's SYNC-250.2); a member a record represents is a member of the group on this phone whatever their "removed" unit says (sync's SYNC-36.4), so the line never names a former member. The block has no such line, and is otherwise as LEDGER-152.5 says, when the roster has no record of that device (an approval writes them, sharing's SHARING-196.2); when the record represents nobody, because that phone left the shared ledger (sharing's SHARING-271.1); and when the member ID it represents is not a member of this group on this phone. The line names whoever the record represents now, also when that is your member (another phone of yours, or this phone), and also when the device wrote the unit while its record represented another member or nobody. Only the stamp of the money unit says which device wrote it, whichever way the unit reached this phone: in an event, whichever events of the expense were applied after it, or in a snapshot (sync's SYNC-168.1), whichever phone sent it. It follows the local data without the screen being reopened: it appears when the record is applied or when the member it represents becomes a member of the group, shows the new name when that member is renamed, names the other member when the current unit is replaced by one another device wrote, and disappears when the record comes to represent nobody. The line on the card (LEDGER-151.1) names nobody.
 
 #### Scenario: the other phone's member
 
@@ -9044,6 +9064,26 @@ WHILE an expense needs review (sync), and the roster of its shared ledger has a 
 
 - **WHEN** the record of `phone-b` represents Casey and the record of `phone-c` represents Blake; you change Dinner's amount to 120.00; `phone-c`, which has seen it, changes the money unit to 8000 USD, Casey paying 8000, with shares of Blake 2667, Taylor 2667 and Casey 2666, in that order, at `T+180000/0/phone-c`; `phone-b`'s 90.00, which has not seen yours, is applied, and then `phone-c`'s event, while Dinner's details screen is open
 - **THEN** after `phone-b`'s event the line is "Changed by Casey"; after `phone-c`'s, without the screen being reopened, the current unit is the "$80.00" one and the line is "Changed by Blake": Dinner still needs review (sync's SYNC-130.1), and the line names who wrote the unit it has now
+
+#### Scenario: an older change arrives afterwards
+
+- **WHEN** the record of `phone-b` represents Casey and the record of `phone-c` represents Blake; you change Dinner's amount to 120.00, and Dinner's details screen is open; `phone-c`'s change of the money unit to 8000 USD at `T+180000/0/phone-c`, which has not seen yours, is applied, and then `phone-b`'s 90.00 at `T+120000/0/phone-b`
+- **THEN** the line is "Changed by Blake" after the first event and still after the second, and the current unit is still the "$80.00" one
+
+#### Scenario: another unit is changed afterwards
+
+- **WHEN** the record of `phone-b` represents Casey and the record of `phone-c` represents Blake; the block shows "Changed by Casey" after `phone-b`'s 90.00, and `phone-c`'s event at `T+180000/0/phone-c` that changes only the title to "Supper" is applied while the details screen is open
+- **THEN** the title is "Supper", and the line is still "Changed by Casey"
+
+#### Scenario: a snapshot brought the current unit
+
+- **WHEN** the record of `phone-b` represents Casey and the record of `phone-c` represents Blake; you change Dinner's amount to 120.00; this phone takes in a snapshot in which Dinner's money unit is 9000 USD with the stamp `T+120000/0/phone-b`, and Dinner's details screen is opened
+- **THEN** Dinner needs review (sync's SYNC-168.1), and below the current unit, "$90.00", is "Changed by Casey"
+
+#### Scenario: the device's record comes to represent another member
+
+- **WHEN** the record of `phone-b` represented Casey when `phone-b`'s 90.00, at `T+120000/0/phone-b`, overrode your 120.00, and Dinner's details screen is open; an event at `T+150000` changes the record to represent nobody, because that phone left, and an event at `T+180000` changes it to represent Blake, because that phone was approved again as Blake
+- **THEN** the line is first "Changed by Casey", and after the two events, without the screen being reopened, "Changed by Blake": the line names whom the record represents now, not whom it represented when the unit was written
 
 #### Scenario: a unit with a line for its split
 

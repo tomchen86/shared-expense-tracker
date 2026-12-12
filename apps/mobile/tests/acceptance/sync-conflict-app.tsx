@@ -1,4 +1,8 @@
-import { fireEvent, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
+import type { SyncStamp } from '@shared-expense/domain';
+import { groupUncategorized } from '../../src/categories/repository';
+import { snapshotRecords } from '../../src/sync/records';
+import { importSnapshot } from '../../src/sync/snapshot-ledger';
 import { nameOf } from './ledger-expense-app';
 import { asRead, linesIn, shownInOrder } from './ledger-expense-list-app';
 import {
@@ -12,7 +16,16 @@ import {
 import { showGroup } from './group-balances-app';
 import { goBackFrom, screenOf } from './group-details-app';
 import { settle } from './shell-appearance-app';
-import { LATER, YOU, at, changed, created, members } from './sync-app';
+import {
+  LATER,
+  OTHER,
+  YOU,
+  appDatabase,
+  at,
+  changed,
+  created,
+  members,
+} from './sync-app';
 
 // What the app shows of an expense that needs review (sync spec): an expense whose amount
 // group this phone changed, and that an event from another phone, written without having
@@ -189,24 +202,84 @@ const userOf = (device: string) =>
   `a5e70000-0000-4000-8000-00000000000${device === 'phone-c' ? 'c' : 'b'}`;
 
 /**
+ * The phone that stamps the roster record of `device` in these tests: the other one of
+ * phone-b and phone-c. A roster record is written by the phone that approved the request
+ * or rotated the key, not by the phone it is about (SHARING-196.2, SHARING-271.1), so its
+ * unit's stamp names another device than its ID does.
+ */
+const writerOf = (device: string) => (device === OTHER ? 'phone-c' : OTHER);
+
+/**
  * The first event of the roster record of `device`: the phone represents the member
- * `memberId` (SYNC-250.2). Stamped a second after LATER, before the other phones' changes
- * that these tests hand the app.
+ * `memberId` (SYNC-250.2). Stamped by writerOf, a second after LATER unless `ms` says
+ * otherwise, before the other phones' changes that these tests hand the app.
  */
 export const represents = (
   device: string,
   memberId: string,
-  stamp = at(LATER + 1_000, 0, device),
+  ms = LATER + 1_000,
 ) =>
-  created('device', device, stamp, {
+  created('device', device, at(ms, 0, writerOf(device)), {
     member: { memberId, userId: userOf(device), boxKey: BOX_KEY },
   });
 
 /** The event by which the roster record of `device` comes to represent nobody: that phone left (SHARING-271.1). */
-export const representsNobody = (
-  device: string,
-  stamp = at(LATER + 3_000, 0, device),
-) => changed('device', device, stamp, { member: null });
+export const representsNobody = (device: string, ms = LATER + 3_000) =>
+  changed('device', device, at(ms, 0, writerOf(device)), { member: null });
+
+/**
+ * Lets a second pass and the app answer twice: time for the open details to read the
+ * local data again and draw a line they would add after the block itself. A check that
+ * a line is absent comes after it.
+ */
+export async function letDetailsRead() {
+  await act(async () => {
+    jest.advanceTimersByTime(1_000);
+  });
+  await settle();
+  await settle();
+}
+
+/**
+ * Has the app take in a snapshot of the shared ledger `groupId`: what this phone holds of
+ * it, with the money unit of the record `id` replaced by `money`, as a phone that had
+ * applied another phone's change of it sends it (SYNC-168.1, SYNC-424.1). Only the unit's
+ * stamp says which phone wrote the money: a snapshot's records name no uploader.
+ */
+export async function takeSnapshotWith(
+  groupId: string,
+  id: string,
+  money: { value: unknown; stamp: SyncStamp },
+) {
+  const database = appDatabase();
+  const records = await snapshotRecords(database, groupId);
+  let taken: boolean | undefined;
+  await act(async () => {
+    taken = await database.transaction(async (tx) =>
+      importSnapshot(
+        tx,
+        {
+          version: 1,
+          eventVersion: 1,
+          groupId,
+          sequence: 0,
+          uncategorized: (await groupUncategorized(tx, groupId)).id,
+          records: records.map((record) =>
+            record.id === id
+              ? ({
+                  ...record,
+                  units: { ...record.units, money },
+                } as typeof record)
+              : record,
+          ),
+        },
+        1,
+      ),
+    );
+  });
+  await settle();
+  expect(taken).toBe(true);
+}
 
 /** The lines among `lines` that say who changed an amount group. */
 export const changedByIn = (lines: string[]) =>

@@ -1195,7 +1195,7 @@ test('[GROUPS-172.4] names an invite, a "not a duplicate" record and a roster en
       }),
       LATER,
     ),
-    // The entry an approval writes for the phone that asked (SHARING-196.3).
+    // The entry an approval writes for the phone that asked (SHARING-196.2).
     uploadedHere(
       created('device', 'phone-c', ahead(2), {
         member: { memberId: Casey, userId: USER_C, boxKey: 'bc'.repeat(32) },

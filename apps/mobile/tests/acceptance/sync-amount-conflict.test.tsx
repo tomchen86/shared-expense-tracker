@@ -143,6 +143,7 @@ import {
   changedByIn,
   expectBlockOn,
   expectToReview,
+  letDetailsRead,
   moneyOf,
   needsReview,
   openFromGroup,
@@ -153,6 +154,7 @@ import {
   reviewCount,
   sideOf,
   sidesIn,
+  takeSnapshotWith,
   sidesOf,
 } from './sync-conflict-app';
 
@@ -1705,13 +1707,16 @@ test('[LEDGER-414.1] names the member whose phone wrote the current amount group
     ]),
   );
   await goBackFrom('Expense');
+  await letDetailsRead();
   expect(changedByIn(linesIn(card('Dinner')))).toEqual([]);
   expect(linesIn(card('Dinner'))).toContain(MARK);
 });
 
 test.each<[string, (casey: string) => unknown[]]>([
   [
-    'the roster has no record of the phone that wrote it, only one of a third phone',
+    // The record of phone-c carries phone-b's stamp, as when phone-b approved phone-c: a
+    // version that finds the record by the device in the record's own stamp names Casey.
+    'the roster has no record of the phone that wrote it, only one of a third phone that the writing phone stamped',
     (casey) => [represents(THIRD, casey)],
   ],
   [
@@ -1727,9 +1732,10 @@ test.each<[string, (casey: string) => unknown[]]>([
 
     await openMarkedDinner();
 
+    await letDetailsRead();
     expect(blockOf(detailLines(), 'Dinner')).toEqual(BLOCK_90_120);
 
-    await receive(brisbane, represents(OTHER, Casey, at(LATER + 5_000)));
+    await receive(brisbane, represents(OTHER, Casey, LATER + 5_000));
 
     await waitFor(() => expect(changedBy()).toEqual(['Changed by Casey']));
   },
@@ -1739,6 +1745,7 @@ test('[LEDGER-414.1] shows the line on details that are open when the record is 
   const { brisbane } = await overridden();
   const { Casey } = await members('Brisbane');
   await openMarkedDinner();
+  await letDetailsRead();
   expect(blockOf(detailLines(), 'Dinner')).toEqual(BLOCK_90_120);
 
   await receive(brisbane, represents(OTHER, Casey));
@@ -1787,6 +1794,7 @@ test('[LEDGER-414.1] names nobody, and shows no ID, while the record represents 
   const { brisbane } = await overridden();
   await receive(brisbane, represents(OTHER, DANA));
   await openMarkedDinner();
+  await letDetailsRead();
   expect(blockOf(detailLines(), 'Dinner')).toEqual(BLOCK_90_120);
 
   await receive(
@@ -1825,6 +1833,98 @@ test('[LEDGER-414.1] names who wrote the amount group the expense has now, when 
     current: sideOf('$80.00', 'Casey', SHARERS),
     yours: YOURS_120,
   });
+});
+
+test('[LEDGER-414.1] names the member whose phone stamped the amount group that a snapshot brought and that raised the mark', async () => {
+  // Rules out a device kept from the event that raised the mark or brought the amount
+  // group: a snapshot's records name no uploader, and its units keep their writers' stamps.
+  const { brisbane, dinner } = await withYourChange();
+  const { Casey, Blake } = await members('Brisbane');
+  await receive(brisbane, represents(OTHER, Casey), represents(THIRD, Blake));
+  await tapTab('Expenses');
+  expect(linesIn(card('Dinner'))).not.toContain(MARK);
+
+  await takeSnapshotWith(brisbane, dinner.id, {
+    value: await moneyOf(9000),
+    stamp: at(T120),
+  });
+
+  await openFromGroup('Brisbane', 'Dinner');
+  await waitFor(() =>
+    expect(blockOf(detailLinesOn('Groups'), 'Dinner')).toEqual([
+      MARK,
+      MARK_TEXT,
+      'CURRENT',
+      ...CURRENT_90,
+      'Changed by Casey',
+      'YOURS',
+      ...YOURS_120,
+      KEEP_CURRENT,
+      USE_MINE,
+    ]),
+  );
+});
+
+test('[LEDGER-414.1] still names who wrote the current amount group when an older change of it by another phone arrives afterwards', async () => {
+  // Rules out the device of the last event applied that carries an amount group.
+  const { brisbane, dinner } = await withYourChange();
+  const { Casey, Blake } = await members('Brisbane');
+  await receive(brisbane, represents(OTHER, Casey), represents(THIRD, Blake));
+  await openDetails('Dinner');
+  await receive(
+    brisbane,
+    await theirChange(dinner.id, {
+      stamp: at(T180, 0, THIRD),
+      money: await moneyOf(8000),
+    }),
+  );
+  await expectBlockOn('Expenses');
+  await waitFor(() => expect(changedBy()).toEqual(['Changed by Blake']));
+
+  await receive(brisbane, await theirChange(dinner.id));
+
+  await letDetailsRead();
+  expect(changedBy()).toEqual(['Changed by Blake']);
+  expect(sidesIn(detailLines())).toEqual({
+    current: sideOf('$80.00', 'Casey', SHARERS),
+    yours: YOURS_120,
+  });
+});
+
+test('[LEDGER-414.1] still names who wrote the current amount group when another phone changes the title afterwards', async () => {
+  // Rules out the device of the last event applied to the expense.
+  const { brisbane, dinner } = await overridden();
+  const { Casey, Blake } = await members('Brisbane');
+  await receive(brisbane, represents(OTHER, Casey), represents(THIRD, Blake));
+  await openMarkedDinner();
+  await waitFor(() => expect(changedBy()).toEqual(['Changed by Casey']));
+
+  await receive(
+    brisbane,
+    changed('expense', dinner.id, at(T180, 0, THIRD), { title: 'Supper' }),
+  );
+
+  await waitFor(() => expect(detailLines()).toContain('Supper'));
+  await letDetailsRead();
+  expect(changedByIn(blockOf(detailLines(), 'Supper'))).toEqual([
+    'Changed by Casey',
+  ]);
+});
+
+test('[LEDGER-414.1] names whom the record represents now, when the phone that wrote the current amount group left and was approved again as another member', async () => {
+  const { brisbane } = await overridden();
+  const { Casey, Blake } = await members('Brisbane');
+  await receive(brisbane, represents(OTHER, Casey));
+  await openMarkedDinner();
+  await waitFor(() => expect(changedBy()).toEqual(['Changed by Casey']));
+
+  await receive(
+    brisbane,
+    representsNobody(OTHER, T150),
+    represents(OTHER, Blake, T180),
+  );
+
+  await waitFor(() => expect(changedBy()).toEqual(['Changed by Blake']));
 });
 
 // The two buttons

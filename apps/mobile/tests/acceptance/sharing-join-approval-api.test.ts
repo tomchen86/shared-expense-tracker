@@ -138,39 +138,11 @@ const reject = ({ taylor, brisbane }: Inviting, request: Listed) =>
 const ask = (phone: Phone, { code }: Inviting) =>
   on(phone, () => phone.sharing.askJoinResult(phone.database, code));
 
-/** The device IDs of the roster entries the phone holds, other than the one of `own`. */
-const otherEntries = async (phone: Phone, own: string) =>
-  (
-    await on(phone, () =>
-      phone.database.all<{ id: string }>(
-        "SELECT id FROM sync_records WHERE type = 'device' AND id <> ?",
-        [own],
-      ),
-    )
-  ).map(({ id }) => id);
-
 const APPROVED = { outcome: 'approved' };
 
-/**
- * Leaves the phone's ledger as a build from before phones recorded themselves left it
- * (SHARING-396.1): its roster has no entry of the phone's own.
- */
-const withoutOwnEntry = (phone: Phone) =>
-  on(phone, () =>
-    phone.database.run("DELETE FROM sync_records WHERE type = 'device'"),
-  );
-
-/** Whom the request is for, and whether Taylor's ledger was shared before phones recorded themselves. */
-interface Choice {
-  name?: string;
-  memberId?: string;
-  sharedBefore?: boolean;
-}
-
 /** Taylor's phone with Brisbane and its invite, and Dana's phone with its request for it. */
-async function danaAsked(choice: Choice = {}) {
+async function danaAsked(choice: { name?: string; memberId?: string } = {}) {
   const invite = await taylorInvites();
-  if (choice.sharedBefore) await withoutOwnEntry(invite.taylor);
   const dana = await phoneOf('Dana', invite);
   const ids = await memberIds(invite.taylor);
   const D = await asks(dana, invite, {
@@ -186,13 +158,13 @@ async function danaAsked(choice: Choice = {}) {
 }
 
 /** The same, once Taylor's phone has listed Dana's request: `request` is what it listed. */
-async function danaListed(choice: Choice = {}) {
+async function danaListed(choice: { name?: string; memberId?: string } = {}) {
   const world = await danaAsked(choice);
   return { ...world, request: await listed(world.invite, world.D) };
 }
 
 /** The same, once Taylor's phone has approved Dana's request. */
-async function danaApproved(choice: Choice = {}) {
+async function danaApproved(choice: { name?: string; memberId?: string } = {}) {
   const world = await danaListed(choice);
   const from = mark();
   expect(await approve(world.invite, world.request)).toEqual(APPROVED);
@@ -473,7 +445,7 @@ describe('SHARING-194.2', () => {
     expect(await requestOnApi(invite.code, E)).toBeDefined();
   });
 
-  test('[SHARING-194.2] does not approve a request for its own member, whom no other phone represents', async () => {
+  test('[SHARING-194.2] does not approve a request for its own member, which no roster entry names yet', async () => {
     const invite = await taylorInvites();
     const { taylor, brisbane } = invite;
     const { Taylor } = await memberIds(taylor);
@@ -492,7 +464,9 @@ describe('SHARING-194.2', () => {
 
     expect(await approvalsBy(taylor, from)).toEqual([]);
     expect(await isMemberDevice(brisbane, E)).toBe(false);
-    expect(await otherEntries(taylor, invite.A)).toEqual([]);
+    expect(everythingIn(taylor).sync_records.join('\n')).not.toContain(
+      '"device"',
+    );
   });
 
   test.each<[string, string | undefined, string]>([
@@ -610,14 +584,15 @@ describe('SHARING-195.3', () => {
   test('[SHARING-195.3] changes nothing on the phone until the API has approved', async () => {
     const { invite, taylor, request } = await danaListed();
     const before = await ledgerOf(taylor);
-    const records = everythingIn(taylor).sync_records;
     noAnswerTo('POST');
 
     expect(await approve(invite, request)).toEqual({ outcome: 'no-answer' });
 
     expect(await ledgerOf(taylor)).toEqual(before);
     expect(await unsent(taylor)).toEqual([]);
-    expect(everythingIn(taylor).sync_records).toEqual(records);
+    expect(everythingIn(taylor).sync_records.join('\n')).not.toContain(
+      '"device"',
+    );
   });
 
   test('[SHARING-195.3] sends the cursor it checked at though a sync has moved on since, and does not approve what it could not have checked', async () => {
@@ -692,122 +667,9 @@ describe('SHARING-195.3', () => {
   });
 });
 
-describe('SHARING-396.1', () => {
-  test('[SHARING-396.1] records its own roster entry when its first invite makes the group a shared ledger, and writes no event for it: the snapshot it gives the first phone it approves holds the entry as a record the group had then, stamped after every other', async () => {
-    const invite = await taylorInvites();
-    const { taylor, brisbane, key, A } = invite;
-    // Only the invite's event waits to be uploaded.
-    expect((await unsent(taylor)).map(({ content }) => content.type)).toEqual([
-      'invite',
-    ]);
-    const { Taylor } = await memberIds(taylor);
-    const dana = await phoneOf('Dana', invite);
-    const D = await asks(dana, invite);
-    await sync(taylor);
-    await sync(taylor);
-    aMinuteOn(taylor, dana);
-
-    expect(await approve(invite, await listed(invite, D))).toEqual(APPROVED);
-
-    const { records } = await contentFor(dana, key, brisbane);
-    const own = records.find(({ type, id }) => type === 'device' && id === A);
-    const stamp = { ms: NOW, counter: expect.any(Number) as number, device: A };
-    expect(own).toEqual({
-      type: 'device',
-      id: A,
-      units: {
-        member: {
-          value: {
-            memberId: Taylor,
-            userId: taylor.identity.userId,
-            boxKey: await boxKeyOf(taylor),
-          },
-          stamp,
-        },
-      },
-      created: stamp,
-      seeded: true,
-    });
-    expect(own).toMatchObject({ units: { member: { stamp: own!.created } } });
-    // Every other record the group had when it became a shared ledger was stamped before it.
-    const others = records.filter((record) => record.seeded && record !== own);
-    expect(others.length).toBeGreaterThan(0);
-    for (const { created } of others) {
-      expect(created).toMatchObject({ ms: NOW, device: A });
-      expect(created.counter).toBeLessThan(own!.created.counter);
-    }
-  });
-
-  test('[SHARING-396.1] the phone that joins has the roster entry of the phone that created the ledger, as that phone stamped it, and its own', async () => {
-    const { invite, taylor, dana, A, D } = await danaApproved();
-    expect((await ask(dana, invite)).outcome).toBe('joined');
-    await sync(taylor);
-    await sync(dana);
-
-    /** The roster entries the phone holds: whose, whether the group had them when it became shared, and their first stamp. */
-    const entries = async (phone: Phone) =>
-      (
-        await on(phone, () =>
-          phone.database.all<{ id: string; created: string; seeded: number }>(
-            "SELECT id, created, seeded FROM sync_records WHERE type = 'device' ORDER BY seeded DESC",
-          ),
-        )
-      ).map(({ id, created, seeded }) => ({
-        id,
-        seeded,
-        created: JSON.parse(created) as unknown,
-      }));
-    const onDana = await entries(dana);
-    expect(onDana).toEqual([
-      {
-        id: A,
-        seeded: 1,
-        created: { ms: NOW, counter: expect.any(Number) as number, device: A },
-      },
-      { id: D, seeded: 0, created: { ms: LATER, counter: 1, device: A } },
-    ]);
-    expect(await entries(taylor)).toEqual(onDana);
-  });
-});
-
-describe('SHARING-196.3', () => {
-  test('[SHARING-196.3] a first approval of a new member carries the member and the new roster entry, stamped in turn, and no entry of its own: the phone recorded that with its first invite', async () => {
-    const { invite, dana, A, D, approval } = await danaApproved();
-
-    const [member, entry] = eventsOf(approval, invite);
-
-    expect(approval.events).toHaveLength(2);
-    expect(member).toEqual({
-      version: 1,
-      stamp: { ms: LATER, counter: 0, device: A },
-      type: 'member',
-      id: expect.stringMatching(
-        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
-      ) as string,
-      units: { name: { value: 'Dana' }, removed: { value: false } },
-    });
-    expect(entry).toEqual({
-      version: 1,
-      stamp: { ms: LATER, counter: 1, device: A },
-      type: 'device',
-      id: D,
-      units: {
-        member: {
-          value: {
-            memberId: member.id,
-            userId: dana.identity.userId,
-            boxKey: await boxKeyOf(dana),
-          },
-        },
-      },
-    });
-    expect(new Set(approval.events.map(({ id }) => id)).size).toBe(2);
-  });
-
-  test('[SHARING-196.3] the first approval of a ledger shared before phones recorded themselves carries its own roster entry first, then the member and the new roster entry', async () => {
-    const { invite, taylor, dana, A, D, approval } = await danaApproved({
-      sharedBefore: true,
-    });
+describe('SHARING-196.2', () => {
+  test('[SHARING-196.2] a first approval of a new member carries its own roster entry, the member and the new roster entry, stamped in turn', async () => {
+    const { invite, taylor, dana, A, D, approval } = await danaApproved();
     const { Taylor } = await memberIds(taylor);
 
     const [own, member, entry] = eventsOf(approval, invite);
@@ -855,21 +717,9 @@ describe('SHARING-196.3', () => {
     expect(new Set(approval.events.map(({ id }) => id)).size).toBe(3);
   });
 
-  test('[SHARING-196.3] an approval for a member the group has carries only the new roster entry', async () => {
-    const { invite, D, ids, approval } = await danaApproved({
-      memberId: 'Casey',
-    });
-
-    const sent = eventsOf(approval, invite);
-
-    expect(sent.map(({ type, id }) => [type, id])).toEqual([['device', D]]);
-    expect(sent[0].units.member.value).toMatchObject({ memberId: ids.Casey });
-  });
-
-  test('[SHARING-196.3] in a ledger shared before phones recorded themselves, a first approval for a member the group has carries its own roster entry and the new one', async () => {
+  test('[SHARING-196.2] an approval for a member the group has carries no member event', async () => {
     const { invite, A, D, ids, approval } = await danaApproved({
       memberId: 'Casey',
-      sharedBefore: true,
     });
 
     const sent = eventsOf(approval, invite);
@@ -881,7 +731,7 @@ describe('SHARING-196.3', () => {
     expect(sent[1].units.member.value).toMatchObject({ memberId: ids.Casey });
   });
 
-  test('[SHARING-196.3] a later approval for a member the group has carries only the new roster entry too', async () => {
+  test('[SHARING-196.2] a later approval carries only the new roster entry', async () => {
     const { invite, taylor, ids } = await danaApproved();
     const evan = await phoneOf('Evan', invite);
     setClock(evan, LATER);
@@ -897,7 +747,7 @@ describe('SHARING-196.3', () => {
     ).toEqual([['device', E]]);
   });
 
-  test('[SHARING-196.3] does not give the stamps of an approval that failed to a later change', async () => {
+  test('[SHARING-196.2] does not give the stamps of an approval that failed to a later change', async () => {
     const { invite, taylor, request } = await danaListed();
     const from = mark();
     noAnswerTo('POST');
@@ -913,7 +763,7 @@ describe('SHARING-196.3', () => {
     expect(renamed.content.stamp.counter).toBeGreaterThan(Math.max(...taken));
   });
 
-  test('[SHARING-196.3] checks the stamps before they go into the snapshot and the approval: a latest stamp nine minutes ahead that no record holds is not carried on', async () => {
+  test('[SHARING-196.2] checks the stamps before they go into the snapshot and the approval: a latest stamp nine minutes ahead that no record holds is not carried on', async () => {
     const { invite, taylor, dana, brisbane, key, A, D, ids } =
       await danaApproved();
     expect((await ask(dana, invite)).outcome).toBe('joined');
@@ -958,7 +808,7 @@ describe('SHARING-196.3', () => {
     });
   });
 
-  test('[SHARING-196.3] does not send events an hour ahead when the phone stored a latest stamp that nothing holds any more: every phone applies them', async () => {
+  test('[SHARING-196.2] does not send events an hour ahead when the phone stored a latest stamp that nothing holds any more: every phone applies them', async () => {
     const invite = await taylorInvites();
     const FAST = NOW + HOUR;
     setClock(invite.taylor, FAST);
@@ -985,7 +835,7 @@ describe('SHARING-196.3', () => {
 
     const [approval] = await approvalsBy(taylor, from);
     const stamps = eventsOf(approval, restored).map(({ stamp }) => stamp.ms);
-    expect(stamps).toHaveLength(2);
+    expect(stamps).toHaveLength(3);
     for (const ms of stamps) expect(ms - THEN).toBeLessThanOrEqual(5 * MINUTE);
     expect((await ask(dana, restored)).outcome).toBe('joined');
     await sync(taylor);
@@ -1329,7 +1179,7 @@ describe('SHARING-200.2', () => {
   });
 });
 
-describe('SHARING-395.2', () => {
+describe('SHARING-395.1', () => {
   /** How far the phone's clock jumps ahead: more than the 10 minutes an event's stamp may be late by (SYNC-9.1). */
   const JUMP = 12 * MINUTE;
 
@@ -1373,7 +1223,7 @@ describe('SHARING-395.2', () => {
     expect(await ledgerOf(dana)).toEqual(await ledgerOf(taylor));
   }
 
-  test('[SHARING-395.2] takes new stamps and uploads a new snapshot when a chunk of the approval’s snapshot is refused for the clock, so every phone applies the approval’s events', async () => {
+  test('[SHARING-395.1] takes new stamps and uploads a new snapshot when a chunk of the approval’s snapshot is refused for the clock, so every phone applies the approval’s events', async () => {
     const world = await danaListed();
     const { invite, taylor, dana, brisbane, key, A, D, request } = world;
     const from = mark();
@@ -1401,6 +1251,7 @@ describe('SHARING-395.2', () => {
     expect(stampsOf(events)).toEqual([
       { ms: LATER, counter: 0, device: A },
       { ms: LATER + 1, counter: 0, device: A },
+      { ms: LATER + 2, counter: 0, device: A },
     ]);
     expect(await isMemberDevice(brisbane, D)).toBe(true);
     const snapshot = (await fetched(dana, brisbane))!;
@@ -1419,7 +1270,7 @@ describe('SHARING-395.2', () => {
     await expectDanaIn(world);
   });
 
-  test('[SHARING-395.2] does the approval over when the approval itself is refused for the clock: the one it sends again carries new events and names a new snapshot', async () => {
+  test('[SHARING-395.1] does the approval over when the approval itself is refused for the clock: the one it sends again carries new events and names a new snapshot', async () => {
     const world = await danaListed();
     const { invite, taylor, dana, brisbane, key, A, D, request } = world;
     const from = mark();
@@ -1451,18 +1302,21 @@ describe('SHARING-395.2', () => {
     expect(stampsOf(eventsOf(first, invite))).toEqual([
       { ms: LATER, counter: 0, device: A },
       { ms: LATER, counter: 1, device: A },
+      { ms: LATER, counter: 2, device: A },
     ]);
     const events = eventsOf(second, invite);
     expect(stampsOf(events)).toEqual([
-      { ms: LATER, counter: 2, device: A },
       { ms: LATER, counter: 3, device: A },
+      { ms: LATER, counter: 4, device: A },
+      { ms: LATER, counter: 5, device: A },
     ]);
     expect(events.map(({ type, id }) => [type, id])).toEqual([
-      ['member', events[0].id],
+      ['device', A],
+      ['member', events[1].id],
       ['device', D],
     ]);
-    expect(events[1].units.member.value).toMatchObject({
-      memberId: events[0].id,
+    expect(events[2].units.member.value).toMatchObject({
+      memberId: events[1].id,
     });
     // The second snapshot goes up between the two approvals.
     const lines = await linesBy(taylor, from);
@@ -1487,7 +1341,7 @@ describe('SHARING-395.2', () => {
     await expectDanaIn(world);
   });
 
-  test('[SHARING-395.2] gives up, having taken the API’s time again, when a chunk is refused for the clock after it did the approval over', async () => {
+  test('[SHARING-395.1] gives up, having taken the API’s time again, when a chunk is refused for the clock after it did the approval over', async () => {
     const { invite, taylor, brisbane, code, D, request } = await danaListed();
     const before = await membersOn(taylor);
     const from = mark();
@@ -1520,7 +1374,7 @@ describe('SHARING-395.2', () => {
     ]);
   });
 
-  test('[SHARING-395.2] looks at the request again when it does the approval over, and sends nothing more once it cannot be approved', async () => {
+  test('[SHARING-395.1] looks at the request again when it does the approval over, and sends nothing more once it cannot be approved', async () => {
     const { invite, taylor, dana, brisbane, code, key, D, ids } =
       await danaApproved();
     expect((await ask(dana, invite)).outcome).toBe('joined');
@@ -1571,7 +1425,7 @@ describe('SHARING-395.2', () => {
     expect(await requestOnApi(code, E)).toBeDefined();
   });
 
-  test('[SHARING-395.2] sends nothing more when the invite has expired by the corrected time it does the approval over at', async () => {
+  test('[SHARING-395.1] sends nothing more when the invite has expired by the corrected time it does the approval over at', async () => {
     const { invite, taylor, brisbane, D, request } = await danaListed();
     const [held] = everythingIn(taylor).group_invites.map(
       (row) => JSON.parse(row) as { expiresAtMs: number },
@@ -1637,7 +1491,7 @@ describe('SHARING-395.2', () => {
     }
   }
 
-  test('[SHARING-395.2] [SYNC-377.1] does the approval over, and does not send the chunk a third time, when the chunk it sent again after status 503 is refused for the clock', async () => {
+  test('[SHARING-395.1] [SYNC-377.1] does the approval over, and does not send the chunk a third time, when the chunk it sent again after status 503 is refused for the clock', async () => {
     const world = await danaListed();
     const { invite, taylor, A, request } = world;
     const from = mark();
@@ -1678,12 +1532,13 @@ describe('SHARING-395.2', () => {
     expect(stampsOf(eventsOf(approvals[0], invite))).toEqual([
       { ms: LATER, counter: 0, device: A },
       { ms: LATER + 1, counter: 0, device: A },
+      { ms: LATER + 2, counter: 0, device: A },
     ]);
     await expectSnapshotOf(approvals[0], world);
     await expectDanaIn(world);
   });
 
-  test('[SHARING-395.2] does the approval over before it uploads the snapshot when another request has corrected the time difference since the stamps were taken, though no request of the approval is refused', async () => {
+  test('[SHARING-395.1] does the approval over before it uploads the snapshot when another request has corrected the time difference since the stamps were taken, though no request of the approval is refused', async () => {
     const world = await danaListed();
     const { invite, taylor, brisbane, A, request } = world;
     const from = mark();
@@ -1714,6 +1569,7 @@ describe('SHARING-395.2', () => {
     expect(stampsOf(eventsOf(approvals[0], invite))).toEqual([
       { ms: LATER, counter: 0, device: A },
       { ms: LATER + 1, counter: 0, device: A },
+      { ms: LATER + 2, counter: 0, device: A },
     ]);
     // Nothing of the approval was refused, and only the snapshot it did over went up.
     expect(
@@ -1730,7 +1586,7 @@ describe('SHARING-395.2', () => {
     await expectDanaIn(world);
   });
 
-  test('[SHARING-395.2] does the approval over before it sends the approval when another request has corrected the time difference since the stamps were taken: the first events are never sent', async () => {
+  test('[SHARING-395.1] does the approval over before it sends the approval when another request has corrected the time difference since the stamps were taken: the first events are never sent', async () => {
     const world = await danaListed();
     const { invite, taylor, A, request } = world;
     const from = mark();
@@ -1754,16 +1610,17 @@ describe('SHARING-395.2', () => {
     ]);
     const [approval] = await approvalsBy(taylor, from);
     expect(approval.snapshotId).toBe(chunks[1].snapshotId);
-    // The first transaction took counters 0 and 1 at this millisecond.
+    // The first transaction took counters 0 to 2 at this millisecond.
     expect(stampsOf(eventsOf(approval, invite))).toEqual([
-      { ms: LATER, counter: 2, device: A },
       { ms: LATER, counter: 3, device: A },
+      { ms: LATER, counter: 4, device: A },
+      { ms: LATER, counter: 5, device: A },
     ]);
     await expectSnapshotOf(approval, world);
     await expectDanaIn(world);
   });
 
-  test('[SHARING-395.2] gives up without sending the approval when the time difference has changed again after it did the approval over', async () => {
+  test('[SHARING-395.1] gives up without sending the approval when the time difference has changed again after it did the approval over', async () => {
     const { invite, taylor, brisbane, code, D, request } = await danaListed();
     const before = await membersOn(taylor);
     const from = mark();
@@ -1793,7 +1650,7 @@ describe('SHARING-395.2', () => {
     expect(await unsent(taylor)).toEqual([]);
   });
 
-  test('[SHARING-395.2] gives up when the approval it did over because the time difference had changed is refused for the clock: the two reasons share the one doing over', async () => {
+  test('[SHARING-395.1] gives up when the approval it did over because the time difference had changed is refused for the clock: the two reasons share the one doing over', async () => {
     const { invite, taylor, brisbane, code, D, request } = await danaListed();
     const before = await membersOn(taylor);
     const from = mark();
@@ -1824,7 +1681,7 @@ describe('SHARING-395.2', () => {
     expect(await unsent(taylor)).toEqual([]);
   });
 
-  test('[SHARING-395.2] gives up without sending the approval again when the time difference has changed after it did the approval over because the approval was refused for the clock', async () => {
+  test('[SHARING-395.1] gives up without sending the approval again when the time difference has changed after it did the approval over because the approval was refused for the clock', async () => {
     const { invite, taylor, brisbane, code, D, request } = await danaListed();
     const before = await membersOn(taylor);
     const from = mark();
@@ -1855,7 +1712,7 @@ describe('SHARING-395.2', () => {
     expect(await unsent(taylor)).toEqual([]);
   });
 
-  test('[SHARING-395.2] gives up at the third approval the API calls behind, though it did the approval over after the first: the count does not start again', async () => {
+  test('[SHARING-395.1] gives up at the third approval the API calls behind, though it did the approval over after the first: the count does not start again', async () => {
     const { invite, taylor, code, D, request } = await danaListed();
     const from = mark();
     // The snapshot is stored; then the clock is 12 minutes ahead. The API calls the
@@ -1889,7 +1746,7 @@ describe('SHARING-395.2', () => {
     expect(await requestOnApi(code, D)).toBeDefined();
   });
 
-  test('[SHARING-395.2] does the approval over, with no alert, when the sync after the API called it behind is refused for the clock and corrects the time difference', async () => {
+  test('[SHARING-395.1] does the approval over, with no alert, when the sync after the API called it behind is refused for the clock and corrects the time difference', async () => {
     const world = await danaListed();
     const { invite, taylor, brisbane, A, request } = world;
     const from = mark();
@@ -1928,16 +1785,18 @@ describe('SHARING-395.2', () => {
     expect(stampsOf(eventsOf(first, invite))).toEqual([
       { ms: LATER, counter: 0, device: A },
       { ms: LATER, counter: 1, device: A },
+      { ms: LATER, counter: 2, device: A },
     ]);
     expect(stampsOf(eventsOf(second, invite))).toEqual([
-      { ms: LATER, counter: 2, device: A },
       { ms: LATER, counter: 3, device: A },
+      { ms: LATER, counter: 4, device: A },
+      { ms: LATER, counter: 5, device: A },
     ]);
     await expectSnapshotOf(second, world);
     await expectDanaIn(world);
   });
 
-  test('[SHARING-395.2] does nothing over when the sync before the approval is refused for the clock: the stamps are taken after it', async () => {
+  test('[SHARING-395.1] does nothing over when the sync before the approval is refused for the clock: the stamps are taken after it', async () => {
     const world = await danaListed();
     const { invite, taylor, brisbane, A, request } = world;
     setClock(taylor, LATER + JUMP);
@@ -2032,9 +1891,7 @@ describe('SHARING-203.1', () => {
     const { invite, taylor, dana, key, secret, approval } = await danaApproved({
       name: 'Dana K.',
     });
-    const member = eventsOf(approval, invite).find(
-      ({ type }) => type === 'member',
-    )!;
+    const [, member] = eventsOf(approval, invite);
     const secrets = [
       'Dana K.',
       dana.identity.userId,
@@ -2275,7 +2132,7 @@ describe('SHARING-216.1', () => {
   );
 
   test('[SHARING-218.1] does not take in a snapshot whose roster names neither the approving phone nor itself', async () => {
-    const world = await danaAsked({ sharedBefore: true });
+    const world = await danaAsked();
     const { invite, taylor, dana } = world;
     // The box is right; the snapshot is one that holds no roster entry.
     await approvedByHand(world, (key) =>
