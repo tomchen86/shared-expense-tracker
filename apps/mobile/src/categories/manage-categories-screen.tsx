@@ -29,13 +29,17 @@ import {
   isUncategorizedCategory,
   listCategories,
   moveAndArchiveCategory,
+  readOpenedIcon,
   setCategoryArchived,
   updateCategory,
   type Category,
+  type OpenedIcon,
 } from './repository';
 import { fontSizes } from '../ui/sizes';
 
-type FormState = { kind: 'add' } | { kind: 'edit'; category: Category };
+/** The open category form. Edit Category keeps what it opened with of the icon. */
+type FormState =
+  { kind: 'add' } | { kind: 'edit'; category: Category; opened: OpenedIcon };
 
 /** What the category form saves. */
 type SavedCategory = Parameters<CategoryFormProps['onSave']>[0];
@@ -146,6 +150,23 @@ export function ManageCategoriesScreen({
   }
 
   /**
+   * Opens Edit Category on `listed`, with the icon as it is stored at that moment. What the
+   * list read can be older: an applied event that changes a category's record and not its
+   * row, as one that gives the icon it has a later stamp does, tells no screen (SYNC-472.2).
+   */
+  function openEdit(listed: Category) {
+    void readOpenedIcon(database, listed.id).then(
+      (opened) =>
+        setFormState({
+          kind: 'edit',
+          category: { ...listed, icon: opened.icon },
+          opened,
+        }),
+      setError,
+    );
+  }
+
+  /**
    * Whether `error` says that a change stored nothing because the group is a read-only copy
    * by now, though the screen had not drawn it as one yet. The screen then reads the group
    * again and shows the copy's categories, which can only be looked at (SYNC-460.1,
@@ -170,16 +191,15 @@ export function ManageCategoriesScreen({
   async function save(input: SavedCategory) {
     if (formState?.kind === 'edit') {
       const editingId = formState.category.id;
-      // The icon is saved against the category the form opened with (CATEGORIES-68.2).
+      // The icon is saved against what the form opened with (CATEGORIES-68.2).
       const saved = await updateCategory(database, {
         id: editingId,
         name: input.name,
         color: input.color,
         spaceId: formState.category.spaceId,
-        icon: { selected: input.icon, opened: formState.category },
+        icon: { selected: input.icon, opened: formState.opened },
       });
-      // As stored: with the icon another phone gave while the form was open, and the stamp
-      // the next choice of an icon is based on (SYNC-472.2).
+      // As stored: with the icon another phone gave while the form was open.
       setCategories((current) =>
         current.map((category) =>
           category.id === editingId ? saved : category,
@@ -342,7 +362,7 @@ export function ManageCategoriesScreen({
                     );
                     if (current?.isArchived !== category.isArchived) return;
                     if (current.isArchived) archive(current, false);
-                    else setFormState({ kind: 'edit', category: current });
+                    else openEdit(current);
                   })
           }
           onRemove={() =>

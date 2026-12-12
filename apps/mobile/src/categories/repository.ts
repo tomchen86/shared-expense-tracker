@@ -27,15 +27,17 @@ export interface Category {
    * (CATEGORIES-65.1). Left out when the category has none.
    */
   icon?: string;
-  /**
-   * In a shared ledger, the stamp of the icon unit of the category's record, once it has the
-   * unit: what a later choice of the icon is based on (SYNC-472.2).
-   */
-  iconStamp?: SyncStamp;
 }
 
-/** What a category form opened with of the icon: its `Category`, or nothing for New Category. */
-export type OpenedIcon = Pick<Category, 'icon' | 'iconStamp'>;
+/**
+ * What a category form opened with of the icon, or nothing for New Category: the chosen icon
+ * then, and in a shared ledger the stamp the icon unit of the category's record had then,
+ * once it has the unit, which the form's choice is based on (SYNC-472.2).
+ */
+export interface OpenedIcon {
+  icon?: string;
+  iconStamp?: SyncStamp;
+}
 
 interface CategoryRow {
   id: string;
@@ -49,19 +51,7 @@ interface CategoryRow {
   icon: string | null;
 }
 
-/**
- * Every category's row, with the stamp of the icon unit of its record, as JSON, where its
- * space is a shared ledger or a read-only copy. A record that is no JSON, which only an
- * import can bring, has no stamp to read.
- */
-const CATEGORY_ROWS = `SELECT c.*,
-    CASE WHEN json_valid(r.record) THEN json_extract(r.record, '$.units.icon.stamp') END AS iconStamp
-  FROM categories c
-  LEFT JOIN sync_records r ON r.groupId = c.spaceId AND r.type = 'category' AND r.id = c.id`;
-
-const toCategory = (
-  row: CategoryRow & { iconStamp: string | null },
-): Category => ({
+const toCategory = (row: CategoryRow): Category => ({
   id: row.id,
   name: row.name,
   color: row.color,
@@ -71,10 +61,6 @@ const toCategory = (
   createdByUserId: row.createdByUserId ?? undefined,
   spaceId: row.spaceId,
   icon: row.icon ?? undefined,
-  iconStamp:
-    row.iconStamp === null
-      ? undefined
-      : (JSON.parse(row.iconStamp) as SyncStamp),
 });
 
 export function isUncategorizedCategory(
@@ -144,8 +130,8 @@ export async function listCategories(
   database: SqlExecutor,
   spaceId?: string,
 ): Promise<Category[]> {
-  const rows = await database.all<Parameters<typeof toCategory>[0]>(
-    `${CATEGORY_ROWS}${spaceId === undefined ? '' : ' WHERE c.spaceId = ?'} ORDER BY c.position ASC`,
+  const rows = await database.all<CategoryRow>(
+    `SELECT * FROM categories${spaceId === undefined ? '' : ' WHERE spaceId = ?'} ORDER BY position ASC`,
     spaceId === undefined ? [] : [spaceId],
   );
   return rows.map(toCategory);
@@ -153,11 +139,52 @@ export async function listCategories(
 
 /** The category `id` as it is stored now. */
 async function storedCategory(transaction: SqlExecutor, id: string) {
-  const [row] = await transaction.all<Parameters<typeof toCategory>[0]>(
-    `${CATEGORY_ROWS} WHERE c.id = ?`,
+  const [row] = await transaction.all<CategoryRow>(
+    'SELECT * FROM categories WHERE id = ?',
     [id],
   );
   return toCategory(row);
+}
+
+/**
+ * The stamp of the icon unit in a category's stored record. The record is read as the import
+ * judges it and as the rest of the phone reads one, with `JSON.parse`: where a key is written
+ * twice, that takes the last one and SQLite's JSON functions the first. A record that is no
+ * JSON, or no record of the app's, which only an import can bring, has no stamp to read.
+ */
+function iconStampIn(record: string | null): SyncStamp | undefined {
+  if (record === null) return undefined;
+  try {
+    const { units } = JSON.parse(record) as {
+      units: { icon?: { stamp?: SyncStamp } | null };
+    };
+    return units.icon?.stamp;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * What an Edit Category that opens now opens with of the icon: the chosen icon of the
+ * category `id`, and the stamp of the icon unit of its record where its space is a shared
+ * ledger, both as they are stored at this moment (SYNC-472.2). A list of categories is no
+ * source for the stamp: an applied event can change a category's record and leave its row
+ * as it is, and then no screen reads again. A category that is not stored has neither.
+ */
+export async function readOpenedIcon(
+  database: SqlExecutor,
+  id: string,
+): Promise<OpenedIcon> {
+  const [row] = await database.all<{
+    icon: string | null;
+    record: string | null;
+  }>(
+    `SELECT c.icon, r.record FROM (SELECT ? AS id) opened
+     LEFT JOIN categories c ON c.id = opened.id
+     LEFT JOIN sync_records r ON r.groupId = c.spaceId AND r.type = 'category' AND r.id = c.id`,
+    [id],
+  );
+  return { icon: row.icon ?? undefined, iconStamp: iconStampIn(row.record) };
 }
 
 /**

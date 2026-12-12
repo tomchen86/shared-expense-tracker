@@ -2,6 +2,7 @@ import {
   createCategory,
   ensureDefaultCategories,
   listCategories,
+  readOpenedIcon,
   updateCategory,
 } from '../../src/categories/repository';
 import { createGroup, listGroups } from '../../src/groups';
@@ -20,7 +21,8 @@ import {
 } from '../../src/ui/category-emoji';
 
 // A category's chosen icon as the categories capability stores it, with no screen before
-// it: what a save leaves alone, what it writes for a shared ledger, and what a card draws.
+// it: what a save leaves alone, what it writes for a shared ledger, what a form that opens
+// reads of it, and what a card draws.
 
 const GAME = '\u{1F3AE}';
 const NOTE = '\u{1F3B5}';
@@ -88,7 +90,8 @@ test('a category is added with the icon it is given, or with none', async () => 
   expect(none.icon).toBeUndefined();
   expect(withIcon).toEqual({ ...(await listed(withIcon.id)), icon: GAME });
   // No record, so no stamp: the personal space is no shared ledger.
-  expect(withIcon.iconStamp).toBeUndefined();
+  expect(await readOpenedIcon(database, withIcon.id)).toEqual({ icon: GAME });
+  expect(await readOpenedIcon(database, without.id)).toEqual({});
 });
 
 test('a save that gives no icon, or the one its form opened with, leaves the chosen icon as it is stored', async () => {
@@ -114,13 +117,13 @@ test('a save that gives no icon, or the one its form opened with, leaves the cho
   expect(chosen.icon).toBe(NOTE);
   const undone = await updateCategory(database, {
     ...renamed,
-    icon: { selected: null, opened: chosen },
+    icon: { selected: null, opened: { icon: NOTE } },
   });
   expect(undone.icon).toBeUndefined();
   expect((await listed(id)).icon).toBeUndefined();
 });
 
-test('in a shared ledger the icon goes in an event of its own, and the category carries the stamp the next choice is based on', async () => {
+test('in a shared ledger the icon goes in an event of its own, and a form that opens reads the stamp its choice is based on', async () => {
   const brisbane = await sharedBrisbane();
 
   const created = await gym(brisbane, GAME);
@@ -144,15 +147,16 @@ test('in a shared ledger the icon goes in an event of its own, and the category 
   });
   expect(Object.keys((second as { units: object }).units)).toEqual(['icon']);
   expect(second).not.toHaveProperty('units.icon.base');
-  expect(created.iconStamp).toEqual(second.stamp);
-  expect((await listed(created.id)).iconStamp).toEqual(second.stamp);
+  expect(created).toEqual(await listed(created.id));
+  const opened = await readOpenedIcon(database, created.id);
+  expect(opened).toEqual({ icon: GAME, iconStamp: second.stamp });
 
   // The same selection writes nothing; another one is based on the stamp at opening.
   const same = await updateCategory(database, {
     id: created.id,
     name: 'Gym',
     color: '#43A047',
-    icon: { selected: GAME, opened: created },
+    icon: { selected: GAME, opened },
   });
   expect(same).toEqual(created);
   expect(await unsent()).toHaveLength(2);
@@ -161,7 +165,7 @@ test('in a shared ledger the icon goes in an event of its own, and the category 
     id: created.id,
     name: 'Gym',
     color: '#43A047',
-    icon: { selected: null, opened: created },
+    icon: { selected: null, opened },
   });
   const third = (await unsent())[2];
   expect(third).toMatchObject({
@@ -169,7 +173,9 @@ test('in a shared ledger the icon goes in an event of its own, and the category 
   });
   expect(changed.icon).toBeUndefined();
   // A null unit still has a stamp, which the next choice is based on.
-  expect(changed.iconStamp).toEqual(third.stamp);
+  expect(await readOpenedIcon(database, created.id)).toEqual({
+    iconStamp: third.stamp,
+  });
 });
 
 test('a category whose icon was never chosen has no icon unit after its group is shared, and one with an icon has it', async () => {
@@ -180,15 +186,18 @@ test('a category whose icon was never chosen has no icon unit after its group is
   await shareGroup(database, { groupId: brisbane, device: 'phone-a' });
 
   const categories = await listCategories(database, brisbane);
+  const opened = await Promise.all(
+    categories.map(({ id }) => readOpenedIcon(database, id)),
+  );
   const stamped = categories.filter(
-    (category) => category.iconStamp !== undefined,
+    (_, index) => opened[index].iconStamp !== undefined,
   );
   expect(stamped.map((category) => category.id)).toEqual([withIcon.id]);
   expect(stamped[0].icon).toBe(GAME);
   expect(await unsent()).toEqual([]);
 });
 
-test('a stored record that is no JSON leaves the categories readable, with no stamp', async () => {
+test('a stored record that is no JSON leaves the categories readable, and gives a form that opens no stamp', async () => {
   const brisbane = await sharedBrisbane();
   const created = await gym(brisbane, GAME);
   await database.run(
@@ -196,10 +205,18 @@ test('a stored record that is no JSON leaves the categories readable, with no st
     [created.id],
   );
 
-  const read = await listed(created.id);
+  expect((await listed(created.id)).icon).toBe(GAME);
+  expect(await readOpenedIcon(database, created.id)).toEqual({ icon: GAME });
+});
 
-  expect(read.icon).toBe(GAME);
-  expect(read.iconStamp).toBeUndefined();
+test('a form that opens on a category that is not stored reads no icon and no stamp', async () => {
+  const brisbane = await sharedBrisbane();
+  const created = await gym(brisbane, GAME);
+  // As a sync does that deletes the category under an open list: its record stays.
+  await database.run('DELETE FROM categories WHERE id = ?', [created.id]);
+
+  expect(await readOpenedIcon(database, created.id)).toEqual({});
+  expect(await readOpenedIcon(database, 'no-such-category')).toEqual({});
 });
 
 test('a card draws a chosen icon only when the app offers it, and never for Uncategorized', () => {
