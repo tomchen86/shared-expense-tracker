@@ -20,7 +20,7 @@ import {
 
 // Runs in Node against the real API (sync-loop-app): Taylor's and Casey's phones are member
 // devices of Brisbane and sync with the app's own sync. A choice of icon reaches the API as
-// the event a phone writes for it (SYNC-472.2), uploaded here as that phone's own; the
+// the event a phone writes for it (SYNC-472.3), uploaded here as that phone's own; the
 // rename is made on the other phone as its screens make it. What a phone holds is read from
 // its own data: a category's name, and its chosen icon, the column `icon` of its row.
 

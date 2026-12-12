@@ -43,6 +43,7 @@ import {
   formIsOpen,
   openCategories,
   openEditCategory,
+  openNewCategory,
   pressIcon,
   pressInForm,
   select,
@@ -158,9 +159,9 @@ async function keptUnits(id: string) {
   return (record?.units ?? {}) as Record<string, Kept>;
 }
 
-// SYNC-472.2: the events a choice writes
+// SYNC-472.3: the events a choice writes
 
-test('[SYNC-472.2] [SYNC-38.2] writes the icon of a new category in an event of its own, after a first event that holds no icon, with no base', async () => {
+test('[SYNC-472.3] [SYNC-38.2] writes the icon of a new category in an event of its own, after a first event that holds no icon, with no base', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
 
@@ -180,7 +181,7 @@ test('[SYNC-472.2] [SYNC-38.2] writes the icon of a new category in an event of 
   await expectUnsentAreValid();
 });
 
-test('[SYNC-472.2] writes no icon for a category added with Automatic selected', async () => {
+test('[SYNC-472.3] writes no icon for a category added with Automatic selected', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   // The form has the icons, and Automatic is the one selected.
@@ -201,7 +202,7 @@ test('[SYNC-472.2] writes no icon for a category added with Automatic selected',
   expect(await keptUnits(gym.id)).not.toHaveProperty('icon');
 });
 
-test('[SYNC-472.2] [SYNC-38.2] writes each change of an icon alone, based on the stamp the icon had, and null for Automatic', async () => {
+test('[SYNC-472.3] [SYNC-38.2] writes each change of an icon alone, based on the stamp the icon had, and null for Automatic', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -224,7 +225,7 @@ test('[SYNC-472.2] [SYNC-38.2] writes each change of an icon alone, based on the
   await expectUnsentAreValid();
 });
 
-test('[SYNC-472.2] writes a rename and a new icon saved together as two events, the name first', async () => {
+test('[SYNC-472.3] writes a rename and a new icon saved together as two events, the name first', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -245,7 +246,7 @@ test('[SYNC-472.2] writes a rename and a new icon saved together as two events, 
   ]);
 });
 
-test('[SYNC-472.2] writes only the name when a category with a chosen icon is renamed', async () => {
+test('[SYNC-472.3] writes only the name when a category with a chosen icon is renamed', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -263,7 +264,7 @@ test('[SYNC-472.2] writes only the name when a category with a chosen icon is re
   expect(await selectedFor('Groceries', brisbane)).toEqual([select(GIFT)]);
 });
 
-test('[SYNC-472.2] writes no event, and takes no stamp, when the icon saved is the one the category has', async () => {
+test('[SYNC-472.3] writes no event, and takes no stamp, when the icon saved is the one the category has', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const other = await categoryOf('Brisbane', 'Other');
@@ -290,7 +291,7 @@ test('[SYNC-472.2] writes no event, and takes no stamp, when the icon saved is t
   ]);
 });
 
-test('[SYNC-472.2] [CATEGORIES-68.2] leaves an icon the app does not offer when the form is saved without choosing, and writes null once Automatic is chosen', async () => {
+test('[SYNC-472.3] [CATEGORIES-68.2] leaves an icon the app does not offer when the form is saved without choosing, and writes null once Automatic is chosen', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -331,7 +332,7 @@ test('[SYNC-472.2] [CATEGORIES-68.2] leaves an icon the app does not offer when 
   expect(await selectedFor('Groceries', brisbane)).toEqual([AUTOMATIC]);
 });
 
-test('[SYNC-472.2] [CATEGORIES-68.2] writes only the name, and keeps the icon another phone chose while Edit Category was open, when the form is saved without choosing', async () => {
+test('[SYNC-472.3] [CATEGORIES-68.2] writes only the name, and keeps the icon another phone chose while Edit Category was open, when the form is saved without choosing', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -367,7 +368,7 @@ test('[SYNC-472.2] [CATEGORIES-68.2] writes only the name, and keeps the icon an
   expect(await selectedFor('Groceries', brisbane)).toEqual([select(GIFT)]);
 });
 
-test('[SYNC-472.2] bases a choice on the stamp the icon had when the form opened, and on none when it had no icon then, though another phone changed the icon meanwhile', async () => {
+test('[SYNC-472.3] bases a choice on the stamp the icon had when the form opened, and on none when it had no icon then, though another phone changed the icon meanwhile', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -412,7 +413,73 @@ test('[SYNC-472.2] bases a choice on the stamp the icon had when the form opened
   expect(await selectedFor('Health', brisbane)).toEqual([select(GAME)]);
 });
 
-test('[SYNC-472.2] writes the category, then its icon, then the expense, when the category is added from the expense form', async () => {
+test('[SYNC-472.3] bases a choice on the stamp another phone gave the same icon while the list of categories was open, before the form opened', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  const shopping = await categoryOf('Brisbane', 'Shopping');
+  await chooseIcon('Shopping', select(GIFT), brisbane);
+  await openCategories(brisbane);
+
+  // The same icon, later: only the stamp of the record's icon changes.
+  await receive(
+    brisbane,
+    changed('category', shopping.id, at(LATER + MINUTE), { icon: GIFT }),
+  );
+  const kept = (await keptUnits(shopping.id)).icon;
+  let opensWith: string[] = [];
+  const events = await eventsOf(async () => {
+    await openEditCategory('Shopping');
+    opensWith = selectedIcons();
+    await pressIcon(select(GAME));
+    await closeForm('Save');
+    await closeCategories();
+  });
+
+  expect(kept).toEqual({ value: GIFT, stamp: at(LATER + MINUTE) });
+  expect(opensWith).toEqual([select(GIFT)]);
+  expect(events).toHaveLength(1);
+  expect(events[0]).toMatchObject({
+    type: 'category',
+    id: shopping.id,
+    units: { icon: { value: GAME } },
+  });
+  expect(unitNames(events[0])).toEqual(['icon']);
+  expect(baseOf(events[0], 'icon')).toEqual(at(LATER + MINUTE));
+  expect(await selectedFor('Shopping', brisbane)).toEqual([select(GAME)]);
+});
+
+test('[SYNC-472.3] bases a choice on the stamp of a null icon that arrived for a category without one while the list of categories was open', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  const health = await categoryOf('Brisbane', 'Health');
+  await openCategories(brisbane);
+
+  // The category goes on having no chosen icon; its record now holds a null one.
+  await receive(
+    brisbane,
+    changed('category', health.id, at(START + MINUTE / 2), { icon: null }),
+  );
+  const kept = (await keptUnits(health.id)).icon;
+  let opensWith: string[] = [];
+  const events = await eventsOf(async () => {
+    await openEditCategory('Health');
+    opensWith = selectedIcons();
+    await pressIcon(select(GAME));
+    await closeForm('Save');
+    await closeCategories();
+  });
+
+  expect(kept).toEqual({ value: null, stamp: at(START + MINUTE / 2) });
+  expect(opensWith).toEqual([AUTOMATIC]);
+  expect(events).toEqual([
+    categoryChanged(health.id, stamped(0), {
+      icon: { value: GAME, base: at(START + MINUTE / 2) },
+    }),
+  ]);
+  expect(await selectedFor('Health', brisbane)).toEqual([select(GAME)]);
+});
+
+test('[SYNC-472.3] writes the category, then its icon, then the expense, when the category is added from the expense form', async () => {
   await startShared();
 
   const events = await eventsOf(async () => {
@@ -440,7 +507,7 @@ test('[SYNC-472.2] writes the category, then its icon, then the expense, when th
   );
 });
 
-test('[SYNC-472.2] writes no event for an icon chosen in the personal space or in a group that is not a shared ledger', async () => {
+test('[SYNC-472.3] writes no event for an icon chosen in the personal space or in a group that is not a shared ledger', async () => {
   await startShared(TWO_GROUPS);
   const tokyo = await groupId('Tokyo');
 
@@ -454,7 +521,7 @@ test('[SYNC-472.2] writes no event for an icon chosen in the personal space or i
   expect(await selectedFor('Shopping', tokyo)).toEqual([select(GIFT)]);
 });
 
-test('[SYNC-472.2] keeps neither the icon nor an event when the category cannot be saved', async () => {
+test('[SYNC-472.3] keeps neither the icon nor an event when the category cannot be saved', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await openCategories(brisbane);
@@ -472,7 +539,7 @@ test('[SYNC-472.2] keeps neither the icon nor an event when the category cannot 
   expect(await selectedFor('Shopping', brisbane)).toEqual([AUTOMATIC]);
 });
 
-test('[SYNC-472.2] keeps neither the rename, the icon nor an event when a write of the save fails, whichever it is', async () => {
+test('[SYNC-472.3] keeps neither the rename, the icon nor an event when a write of the save fails, whichever it is', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -506,6 +573,45 @@ test('[SYNC-472.2] keeps neither the rename, the icon nor an event when a write 
     categoryChanged(shopping.id, stamped(1), { icon: { value: GIFT } }),
   ]);
   expect(await selectedFor('Groceries', brisbane)).toEqual([select(GIFT)]);
+});
+
+test('[SYNC-472.3] keeps neither the new category, its icon nor an event when a write of adding it fails, whichever it is', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  await openCategories(brisbane);
+  await openNewCategory();
+  await typeName('Gym');
+  await pressIcon(select(GAME));
+  const before = everything();
+
+  let writesThrough = 0;
+  for (; ; writesThrough += 1) {
+    if (writesThrough > 60) throw new Error('The save never went through');
+    const shown = alertsShown().length;
+    failWritesAfter(writesThrough);
+    await pressInForm('Add');
+    await waitFor(() =>
+      expect(!formIsOpen() || alertsShown().length > shown).toBe(true),
+    );
+    if (!formIsOpen()) break;
+    expect(alertsShown().at(-1)).toEqual(SAVE_FAILED);
+    // Neither the category nor its first event stays when the icon's write fails.
+    expect(everything()).toEqual(before);
+  }
+  allowWrites();
+  await closeCategories();
+
+  expect(writesThrough).toBeGreaterThan(1);
+  const gym = await categoryOf('Brisbane', 'Gym');
+  expect((await unsent()).map((event) => event.content)).toEqual([
+    categoryChanged(gym.id, stamped(0), {
+      name: { value: 'Gym' },
+      color: { value: '#43A047' },
+      archived: { value: false },
+    }),
+    categoryChanged(gym.id, stamped(1), { icon: { value: GAME } }),
+  ]);
+  expect(await selectedFor('Gym', brisbane)).toEqual([select(GAME)]);
 });
 
 // SYNC-473.1: a group that becomes a shared ledger

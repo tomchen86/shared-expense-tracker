@@ -1337,7 +1337,7 @@ WHEN the user taps Add or Save and the category is saved (CATEGORIES-11.2), the 
 #### Scenario: an icon the app does not offer is left as it is
 
 - **WHEN** Brisbane's Shopping has the icon 🦖 from another phone, and Shopping is renamed "Groceries" on Brisbane's Group Categories without tapping anything under "ICON"
-- **THEN** Groceries' "Edit Category" again has none of the 41 buttons marked as selected, and the phone wrote no event that changes the icon (sync's SYNC-472.2); when "Automatic icon" is tapped before Save instead, Groceries' "Edit Category" has "Automatic icon" marked as selected
+- **THEN** Groceries' "Edit Category" again has none of the 41 buttons marked as selected, and the phone wrote no event that changes the icon (sync's SYNC-472.3); when "Automatic icon" is tapped before Save instead, Groceries' "Edit Category" has "Automatic icon" marked as selected
 
 #### Scenario: another phone's icon arrives while the form is open
 
