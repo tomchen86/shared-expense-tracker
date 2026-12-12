@@ -2774,2108 +2774,2108 @@ WHILE "Split with others" is on and a group is selected, the amount each payer p
 - **WHEN** after Blake is removed from Brisbane, the Edit Expense of Dinner, 10001 USD, paid by Casey and split between Blake, Taylor and Casey in that order, is opened
 - **THEN** it is "Blake", "$33.34", "Owes $33.34", "Taylor (You)", "$33.34", "Owes $33.34", "Casey", "$33.33", "Is Owed $66.68"
 
-### Requirement: LEDGER-50.5 換群組時付款人回到你、分攤的人回到每一位，關掉開關時清空
+### Requirement: LEDGER-50.5 Changing the group puts the payer back to you and the people sharing back to everyone, and turning the switch off clears them
 
-WHEN 使用者在 Select Group 選了和表單上不同的群組，原本還沒選群組也算，the mobile app SHALL 讓付款人只有你在這個群組的成員，讓分攤的人是這個群組現在的每一位成員、分攤的順序是 Members 的順序（GROUPS-24.5），讓分法回到 Equally，丟掉每個百分比欄位裡的文字（LEDGER-283.2）、每個分攤的金額欄位裡的文字（LEDGER-291.1）和每個品項（LEDGER-300.1），讓 Left over 的分法回到 Shared equally（LEDGER-293.2）、每位分攤的人都分 Left over（LEDGER-294.1），並丟掉每個 Left over 的百分比欄位裡的文字（LEDGER-295.1）；WHEN 使用者關掉「Split with others」，the mobile app SHALL 清空選的群組、付款人和分攤的人，分法、這些欄位裡的文字、品項和 Left over 的設定也一樣丟掉；在 Select Group 選表單上同一個群組時，付款人、他們的金額欄位（LEDGER-249.1）、分攤的人和他們的順序、分法、百分比欄位、分攤的金額欄位、品項和 Left over 的設定都不變。
+WHEN the user selects in Select Group a group other than the one on the form, including when no group was selected before, the mobile app SHALL make the payers only your member in this group, make the people sharing each current member of this group, with the order of the people sharing being Members' order (GROUPS-24.5), put the split back to Equally, discard the text in each percentage field (LEDGER-283.2), the text in each share amount field (LEDGER-291.1) and each item (LEDGER-300.1), put the Left over split back to Shared equally (LEDGER-293.2), with every person sharing sharing the Left over (LEDGER-294.1), and discard the text in each Left over percentage field (LEDGER-295.1); WHEN the user turns off "Split with others", the mobile app SHALL clear the selected group, the payers and the people sharing, and discard the split, the text in these fields, the items and the Left over settings as well; when the same group as on the form is selected in Select Group, the payers, their amount fields (LEDGER-249.1), the people sharing and their order, the split, the percentage fields, the share amount fields, the items and the Left over settings are all unchanged.
 
-#### Scenario: 第一次選群組
+#### Scenario: selecting a group for the first time
 
-- **WHEN** 名字是「Taylor」，Brisbane 依序加入 Casey 和 Blake，在 New Expense 打開開關，選 Brisbane
-- **THEN** 是「Paid by, Taylor (You)」、「Split between, Everyone」和「Split, Equally」；Who Paid? 裡只有 Taylor (You) 標示為已選取，Split Between 裡三位都標示為已選取
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and on New Expense the switch is turned on and Brisbane is selected
+- **THEN** it is "Paid by, Taylor (You)", "Split between, Everyone" and "Split, Equally"; in Who Paid? only Taylor (You) is marked as selected, and in Split Between all three are marked as selected
 
-#### Scenario: 選了群組就按 Add
+#### Scenario: tapping Add right after selecting a group
 
-- **WHEN** 輸入金額「100.01」和標題「Dinner」，選 Brisbane 後不動其他欄位就按 Add
-- **THEN** 付款是 Taylor 的 10001，分攤依序是 Taylor 3334、Casey 3334、Blake 3333
+- **WHEN** the amount "100.01" and the title "Dinner" are entered, Brisbane is selected, and Add is tapped without touching the other fields
+- **THEN** the payment is Taylor's 10001, and the shares are, in order, Taylor 3334, Casey 3334, Blake 3333
 
-#### Scenario: 換群組
+#### Scenario: changing the group
 
-- **WHEN** Tokyo 有 Taylor 和 Casey；在 Brisbane 把付款人換成 Casey、分攤的人只留 Casey、分法選成 By percentage 並在「Casey percentage」填「100」之後，按「Group, Brisbane」改選 Tokyo
-- **THEN** 是「Group, Tokyo」、「Paid by, Taylor (You)」、「Split between, Everyone」和「Split, Equally」；再把分法選成 By percentage 時，「Taylor (You) percentage」和「Casey percentage」都是空的
+- **WHEN** Tokyo has Taylor and Casey; after, in Brisbane, the payer is changed to Casey, only Casey is left among the people sharing, the split is set to By percentage, and "100" is filled in "Casey percentage", "Group, Brisbane" is tapped and Tokyo is selected instead
+- **THEN** it is "Group, Tokyo", "Paid by, Taylor (You)", "Split between, Everyone" and "Split, Equally"; when the split is then set to By percentage, "Taylor (You) percentage" and "Casey percentage" are empty
 
-#### Scenario: By amount 時換群組
+#### Scenario: changing the group under By amount
 
-- **WHEN** Tokyo 有 Taylor 和 Casey；金額是「100.01」，在 Brisbane 把分法選成 By amount、在「Casey amount」填「10」、把 Left over 的分法選成 By percentage 並在「Casey percentage of left over」填「100」之後，按「Group, Brisbane」改選 Tokyo，再把分法選成 By amount
-- **THEN** 選了 Tokyo 是「Split, Equally」；選成 By amount 時「Taylor (You) amount」和「Casey amount」都是空的，是「Left over $100.01, Shared equally」和「Between, Everyone」；再把 Left over 的分法選成 By percentage 時，兩個 Left over 的百分比欄位都是空的
+- **WHEN** Tokyo has Taylor and Casey; the amount is "100.01"; after, in Brisbane, the split is set to By amount, "10" is filled in "Casey amount", the Left over split is set to By percentage, and "100" is filled in "Casey percentage of left over", "Group, Brisbane" is tapped and Tokyo is selected instead, and then the split is set to By amount
+- **THEN** after Tokyo is selected, it is "Split, Equally"; when By amount is set, "Taylor (You) amount" and "Casey amount" are empty, and it is "Left over $100.01, Shared equally" and "Between, Everyone"; when the Left over split is then set to By percentage, the two Left over percentage fields are empty
 
-#### Scenario: By amount 時選同一個群組
+#### Scenario: selecting the same group under By amount
 
-- **WHEN** 金額是「100.01」，在 Brisbane 把分法選成 By amount、在「Casey amount」填「10」、在 Shared Between 拿掉 Blake 之後，按「Group, Brisbane」再選 Brisbane
-- **THEN** 仍是「Split, By amount」，「Casey amount」仍是「10」，仍是「Left over $90.01, Shared equally」和「Between, 2 people」
+- **WHEN** the amount is "100.01"; after, in Brisbane, the split is set to By amount, "10" is filled in "Casey amount", and Blake is removed in Shared Between, "Group, Brisbane" is tapped and Brisbane is selected again
+- **THEN** it is still "Split, By amount", "Casey amount" is still "10", and it is still "Left over $90.01, Shared equally" and "Between, 2 people"
 
-#### Scenario: By item 時換群組
+#### Scenario: changing the group under By item
 
-- **WHEN** Tokyo 有 Taylor 和 Casey；金額是「100.01」，在 Brisbane 把分法選成 By item、加一個名稱是「Wine」、金額是「30」、只給 Casey 的品項之後，按「Group, Brisbane」改選 Tokyo，再把分法選成 By item
-- **THEN** 選了 Tokyo 是「Split, Equally」；選成 By item 時沒有品項，是「Left over $100.01, Shared equally」
+- **WHEN** Tokyo has Taylor and Casey; the amount is "100.01"; after, in Brisbane, the split is set to By item and an item named "Wine", with the amount "30", for Casey only, is added, "Group, Brisbane" is tapped and Tokyo is selected instead, and then the split is set to By item
+- **THEN** after Tokyo is selected, it is "Split, Equally"; when By item is set, there are no items, and it is "Left over $100.01, Shared equally"
 
-#### Scenario: By item 時選同一個群組
+#### Scenario: selecting the same group under By item
 
-- **WHEN** 同樣在 Brisbane 加了那個品項之後，按「Group, Brisbane」再選 Brisbane
-- **THEN** 仍是「Split, By item」，「Item 1 name」仍是「Wine」，「Item 1 amount」仍是「30」，仍是「For, Casey」
+- **WHEN** after that item is added in Brisbane in the same way, "Group, Brisbane" is tapped and Brisbane is selected again
+- **THEN** it is still "Split, By item", "Item 1 name" is still "Wine", "Item 1 amount" is still "30", and it is still "For, Casey"
 
-#### Scenario: By item 時關掉再打開
+#### Scenario: turning off the switch and on again under By item
 
-- **WHEN** 同樣在 Brisbane 加了那個品項之後關掉開關，再打開，選 Brisbane，把分法選成 By item
-- **THEN** 沒有品項
+- **WHEN** after that item is added in Brisbane in the same way, the switch is turned off and on again, Brisbane is selected, and the split is set to By item
+- **THEN** there are no items
 
-#### Scenario: 選同一個群組
+#### Scenario: selecting the same group
 
-- **WHEN** 在 Brisbane 付款人依序是 Taylor 和 Casey、「Casey paid」填了「60」、分攤的人依序是 Casey 和 Taylor、分法是 By percentage、填了「30」和「70」之後，按「Group, Brisbane」再選 Brisbane
-- **THEN** 仍是「Paid by, Taylor (You) and Casey」、「Split between, 2 people」和「Split, By percentage」，「Casey paid」仍是「60」，百分比欄位依序仍是 Casey 的「30」和 Taylor 的「70」
+- **WHEN** after, in Brisbane, the payers are Taylor and Casey, in that order, "60" is filled in "Casey paid", the people sharing are Casey and Taylor, in that order, the split is By percentage, and "30" and "70" are filled in, "Group, Brisbane" is tapped and Brisbane is selected again
+- **THEN** it is still "Paid by, Taylor (You) and Casey", "Split between, 2 people" and "Split, By percentage", "Casey paid" is still "60", and the percentage fields are still, in order, Casey's "30" and Taylor's "70"
 
-#### Scenario: 關掉再打開
+#### Scenario: turning off the switch and on again
 
-- **WHEN** 選好 Brisbane、付款人 Casey、只有 Casey 分攤、分法 By percentage 之後關掉開關，再打開
-- **THEN** Select Group 沒有標示為已選取的群組；選 Brisbane 後是「Paid by, Taylor (You)」、「Split between, Everyone」和「Split, Equally」
+- **WHEN** after Brisbane, the payer Casey, Casey as the only person sharing and the split By percentage are selected, the switch is turned off and on again
+- **THEN** no group is marked as selected in Select Group; after Brisbane is selected, it is "Paid by, Taylor (You)", "Split between, Everyone" and "Split, Equally"
 
-#### Scenario: 你不是群組的第一位成員
+#### Scenario: you are not the group's first member
 
-- **WHEN** 這支手機以 Casey 加入了 Taylor 建立的共同帳本 Brisbane，Members 依序是 Taylor、Casey (You) 和 Blake，在 New Expense 選 Brisbane
-- **THEN** 是「Paid by, Casey (You)」；Who Paid? 裡只有 Casey (You) 標示為已選取；分攤的順序是 Taylor、Casey、Blake
+- **WHEN** this phone has joined, as Casey, the shared ledger Brisbane that Taylor created, Members lists Taylor, Casey (You) and Blake, in that order, and Brisbane is selected on New Expense
+- **THEN** it is "Paid by, Casey (You)"; in Who Paid? only Casey (You) is marked as selected; the order of the people sharing is Taylor, Casey, Blake
 
-### Requirement: LEDGER-51.2 表單的空間改變時換分類
+### Requirement: LEDGER-51.2 Changing the category when the form's space changes
 
-WHEN 表單的空間改變，the mobile app SHALL 把表單上的分類換成新的空間裡和它同名（CATEGORIES-4.1）的未封存分類，新的空間沒有這樣的分類時，換成新的空間的 Uncategorized；分類還跟著標題時（LEDGER-245.1），這樣換的是標題沒有對到商家時的分類，表單上的分類再照 LEDGER-245.1 在新的空間決定。
+WHEN the form's space changes, the mobile app SHALL change the category on the form to the unarchived category in the new space with the same name as it (CATEGORIES-4.1), or to the new space's Uncategorized when the new space has no such category; while the category still follows the title (LEDGER-245.1), what is changed this way is the category for when the title matches no merchant, and the category on the form is then decided again in the new space by LEDGER-245.1.
 
-#### Scenario: 分類是照標題帶的，新的空間沒有它
+#### Scenario: the category came from the title, and the new space does not have it
 
-- **WHEN** Brisbane 的 Entertainment 改名為「Fun」；在 New Expense 輸入標題「Netflix」，分類按鈕是「Category, Entertainment」，再打開開關選 Brisbane
-- **THEN** 分類按鈕是「Category, Food & Dining」，是 Brisbane 的 Food & Dining，不是 Uncategorized
+- **WHEN** Brisbane's Entertainment is renamed "Fun"; on New Expense the title "Netflix" is entered, the category button is "Category, Entertainment", and then the switch is turned on and Brisbane is selected
+- **THEN** the category button is "Category, Food & Dining", Brisbane's Food & Dining, not Uncategorized
 
-#### Scenario: 有同名的分類
+#### Scenario: a category with the same name
 
-- **WHEN** 在 New Expense 選 Shopping，再打開開關選 Brisbane
-- **THEN** 分類按鈕是「Category, Shopping」；選好付款人和分攤的人後按 Add，支出存的是 Brisbane 的 Shopping 的 ID
+- **WHEN** Shopping is selected on New Expense, and then the switch is turned on and Brisbane is selected
+- **THEN** the category button is "Category, Shopping"; after the payers and the people sharing are selected and Add is tapped, the expense stores the ID of Brisbane's Shopping
 
-#### Scenario: 名稱的大小寫不同
+#### Scenario: names differing in case
 
-- **WHEN** 個人空間有「Gym」，Brisbane 有「GYM」，選 Gym 後選 Brisbane
-- **THEN** 分類按鈕是「Category, GYM」
+- **WHEN** the personal space has "Gym", Brisbane has "GYM", and Gym is selected, then Brisbane
+- **THEN** the category button is "Category, GYM"
 
-#### Scenario: 沒有同名的分類
+#### Scenario: no category with the same name
 
-- **WHEN** 選了個人空間的 Gym 之後選 Brisbane，而 Brisbane 沒有 Gym
-- **THEN** 分類按鈕是「Category, Uncategorized」，存的是 Brisbane 的 Uncategorized 的 ID
+- **WHEN** after the personal space's Gym is selected, Brisbane is selected, and Brisbane has no Gym
+- **THEN** the category button is "Category, Uncategorized", and the ID stored is that of Brisbane's Uncategorized
 
-#### Scenario: 同名的分類封存了
+#### Scenario: the category with the same name archived
 
-- **WHEN** Brisbane 的 Shopping 封存之後，在 New Expense 選 Shopping 再選 Brisbane
-- **THEN** 分類按鈕是「Category, Uncategorized」
+- **WHEN** after Brisbane's Shopping is archived, Shopping is selected on New Expense, and then Brisbane
+- **THEN** the category button is "Category, Uncategorized"
 
-#### Scenario: 換群組
+#### Scenario: changing the group
 
-- **WHEN** Brisbane 和 Tokyo 都新增了「Flights」，在 Brisbane 選了 Flights 之後改選 Tokyo
-- **THEN** 分類按鈕是「Category, Flights」，存的是 Tokyo 的 Flights 的 ID
+- **WHEN** "Flights" is added to Brisbane and to Tokyo, and after Flights is selected in Brisbane, Tokyo is selected instead
+- **THEN** the category button is "Category, Flights", and the ID stored is that of Tokyo's Flights
 
-#### Scenario: 關掉開關
+#### Scenario: turning off the switch
 
-- **WHEN** 在 Brisbane 選了 Flights 之後關掉開關，而個人空間沒有 Flights
-- **THEN** 分類按鈕是「Category, Uncategorized」，存的是個人空間的 Uncategorized 的 ID
+- **WHEN** after Flights is selected in Brisbane, the switch is turned off, and the personal space has no Flights
+- **THEN** the category button is "Category, Uncategorized", and the ID stored is that of the personal space's Uncategorized
 
-### Requirement: LEDGER-52.3 以群組的網址打開 New Expense
+### Requirement: LEDGER-52.3 Opening New Expense with a group's URL
 
-WHEN 以 `/expenses/new?groupId=<群組 ID>` 打開 New Expense，而這是未封存群組的群組 ID，the mobile app SHALL 讓「Split with others」開著並選了這個群組，付款人是你在這個群組的成員，分攤的人是這個群組現在的每一位成員，分法是 Equally（LEDGER-50.5）；這不是任何群組的群組 ID，或群組已封存時，照 LEDGER-14.3 和 LEDGER-45.1 打開，開關關著。
+WHEN New Expense is opened with `/expenses/new?groupId=<group ID>`, and this is the group ID of an unarchived group, the mobile app SHALL open it with "Split with others" on and this group selected, the payer your member in this group, the people sharing each current member of this group, and the split Equally (LEDGER-50.5); when this is no group's group ID, or the group is archived, it opens by LEDGER-14.3 and LEDGER-45.1, with the switch off.
 
-#### Scenario: 未封存的群組
+#### Scenario: an unarchived group
 
-- **WHEN** 在 Brisbane 的 Group Categories 把 Food & Dining 改名為「Meals」之後，以 `/expenses/new?groupId=` 加上 Brisbane 的群組 ID 打開
-- **THEN** 開關開著，是「Group, Brisbane」、「Paid by, Taylor (You)」、「Split between, Everyone」和「Split, Equally」，分類是「Meals」
+- **WHEN** after Food & Dining is renamed "Meals" on Brisbane's Group Categories, it is opened with `/expenses/new?groupId=` followed by Brisbane's group ID
+- **THEN** the switch is on, it is "Group, Brisbane", "Paid by, Taylor (You)", "Split between, Everyone" and "Split, Equally", and the category is "Meals"
 
-#### Scenario: 找不到的群組
+#### Scenario: a group not found
 
-- **WHEN** 以 `/expenses/new?groupId=00000000-0000-4000-8000-000000000000` 打開
-- **THEN** 開關關著，分類是個人空間的「Food & Dining」
+- **WHEN** it is opened with `/expenses/new?groupId=00000000-0000-4000-8000-000000000000`
+- **THEN** the switch is off, and the category is the personal space's "Food & Dining"
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** 封存 Brisbane 之後，以 `/expenses/new?groupId=` 加上它的群組 ID 打開
-- **THEN** 開關關著；打開開關和 Select Group 時，沒有 Brisbane
+- **WHEN** after Brisbane is archived, it is opened with `/expenses/new?groupId=` followed by its group ID
+- **THEN** the switch is off; after the switch is turned on and Select Group is opened, there is no Brisbane
 
-#### Scenario: 你不是群組的第一位成員
+#### Scenario: you are not the group's first member
 
-- **WHEN** 這支手機以 Casey 加入了 Taylor 建立的共同帳本 Brisbane，Members 依序是 Taylor、Casey (You) 和 Blake，以 `/expenses/new?groupId=` 加上 Brisbane 的群組 ID 打開
-- **THEN** 是「Group, Brisbane」和「Paid by, Casey (You)」
+- **WHEN** this phone has joined, as Casey, the shared ledger Brisbane that Taylor created, Members lists Taylor, Casey (You) and Blake, in that order, and it is opened with `/expenses/new?groupId=` followed by Brisbane's group ID
+- **THEN** it is "Group, Brisbane" and "Paid by, Casey (You)"
 
-### Requirement: LEDGER-53.1 分攤還沒選好時停用 Add 或 Save
+### Requirement: LEDGER-53.1 Disables Add or Save while the sharing is not chosen yet
 
-WHILE「Split with others」開著，卻還沒選群組、沒有任何一位付款人，或沒有任何一位分攤的人，the mobile app SHALL 停用 Add 或 Save（SHELL-49.1）。
+WHILE "Split with others" is on but no group is selected yet, there is no payer, or there is no person sharing, the mobile app SHALL disable Add or Save (SHELL-49.1).
 
-#### Scenario: 還沒選群組
+#### Scenario: no group selected yet
 
-- **WHEN** 金額是「8.75」、標題是「Coffee」時打開開關，不選群組
-- **THEN** Add 停用
+- **WHEN** with the amount "8.75" and the title "Coffee", the switch is turned on, and no group is selected
+- **THEN** Add is disabled
 
-#### Scenario: 沒有付款人
+#### Scenario: no payer
 
-- **WHEN** 選了 Brisbane，在 Who Paid? 把 Taylor 拿掉
-- **THEN** Add 停用；再選 Taylor 為付款人後 Add 可以按
+- **WHEN** Brisbane is selected, and Taylor is removed in Who Paid?
+- **THEN** Add is disabled; after Taylor is then selected as a payer, Add can be tapped
 
-#### Scenario: 沒有分攤的人
+#### Scenario: no people sharing
 
-- **WHEN** 選了 Brisbane，在 Split Between 把每一位都拿掉
-- **THEN** Add 停用；再選 Casey 後 Add 可以按
+- **WHEN** Brisbane is selected, and everyone is removed in Split Between
+- **THEN** Add is disabled; after Casey is then selected, Add can be tapped
 
 #### Scenario: Edit Expense
 
-- **WHEN** 在群組支出的 Edit Expense 改了標題，再把分攤的人都拿掉
-- **THEN** Save 停用
+- **WHEN** on a group expense's Edit Expense, the title is changed, and then all the people sharing are removed
+- **THEN** Save is disabled
 
-#### Scenario: Edit Expense 沒有付款人
+#### Scenario: no payer on Edit Expense
 
-- **WHEN** 在 Casey 付款的 Dinner 的 Edit Expense 把標題改成「Supper」，再在 Who Paid? 把 Casey 拿掉
-- **THEN** Save 停用；再選 Casey 後 Save 可以按
+- **WHEN** on the Edit Expense of Dinner, which Casey paid, the title is changed to "Supper", and then Casey is removed in Who Paid?
+- **THEN** Save is disabled; after Casey is then selected, Save can be tapped
 
-### Requirement: LEDGER-54.3 按 Add 存下群組支出
+### Requirement: LEDGER-54.3 Tapping Add saves a group expense
 
-WHEN 使用者在「Split with others」開著的 New Expense 按 Add，the mobile app SHALL 存下一筆屬於選的群組的新支出並關閉表單：標題、備註、金額、幣別、分類和日期照 LEDGER-21.2 的規則，付款是每位付款人付的金額（LEDGER-250.1），依付款人的順序，付 0 的付款人不記在付款裡，分攤是每位分攤的人的份額（LEDGER-284.5），依分攤的順序，份額是 0 的人也記，都記在他們的成員 ID 下，並存下表單的分法（LEDGER-287.4）；儲存完成前再按 Add 也只存一筆。
+WHEN the user taps Add on New Expense with "Split with others" on, the mobile app SHALL save a new expense belonging to the selected group and close the form: the title, note, amount, currency, category and date by LEDGER-21.2's rules; the payments the amount each payer pays (LEDGER-250.1), in the order of the payers, with a payer who pays 0 not recorded in the payments; the shares each person sharing's share (LEDGER-284.5), in the order of the people sharing, with a person whose share is 0 recorded too; all recorded under their member IDs; and the form's split stored (LEDGER-287.4); tapping Add again before saving finishes still saves only one.
 
-#### Scenario: 除不盡
+#### Scenario: not evenly divisible
 
-- **WHEN** Brisbane 有 Taylor、Casey 和 Blake，輸入金額「100.01」、標題「Dinner」，Casey 付款，依序選 Blake、Taylor 和 Casey 分攤，按 Add
-- **THEN** 表單關閉；存下一筆空間是 Brisbane 的「Dinner」，10001 USD，付款是 Casey 的 10001，分攤依序是 Blake 3334、Taylor 3334、Casey 3333
+- **WHEN** Brisbane has Taylor, Casey and Blake; the amount "100.01" and the title "Dinner" are entered, Casey pays, Blake, Taylor and Casey are selected to share, in that order, and Add is tapped
+- **THEN** the form closes; a "Dinner" whose space is Brisbane is saved, 10001 USD, the payment is Casey's 10001, and the shares are, in order, Blake 3334, Taylor 3334, Casey 3333
 
-#### Scenario: 付款人不分攤
+#### Scenario: the payer not sharing
 
-- **WHEN** Taylor 付款，依序選 Casey 和 Blake 分攤
-- **THEN** 付款是 Taylor 的 10001，分攤依序是 Casey 5001、Blake 5000
+- **WHEN** Taylor pays, and Casey and Blake are selected to share, in that order
+- **THEN** the payment is Taylor's 10001, and the shares are, in order, Casey 5001, Blake 5000
 
-#### Scenario: 你沒有付款也沒有分攤
+#### Scenario: you neither pay nor share
 
-- **WHEN** Casey 付款，只選 Blake 分攤
-- **THEN** 存下這筆支出，付款和分攤裡都沒有 Taylor
+- **WHEN** Casey pays, and only Blake is selected to share
+- **THEN** the expense is saved, and neither the payments nor the shares have Taylor
 
-#### Scenario: 兩位付款人，都沒填
+#### Scenario: two payers, neither filled in
 
-- **WHEN** 金額是「100.01」，付款人依序是 Taylor 和 Casey，兩個金額欄位都空著，選 Blake 分攤，按 Add
-- **THEN** 付款依序是 Taylor 的 5001、Casey 的 5000
+- **WHEN** the amount is "100.01", the payers are Taylor and Casey, in that order, the two amount fields are empty, Blake is selected to share, and Add is tapped
+- **THEN** the payments are, in order, Taylor's 5001 and Casey's 5000
 
-#### Scenario: 兩位付款人，填了一位
+#### Scenario: two payers, one filled in
 
-- **WHEN** 同樣的表單，「Casey paid」填了「60」
-- **THEN** 付款依序是 Taylor 的 4001、Casey 的 6000
+- **WHEN** on the same form, "60" is filled in "Casey paid"
+- **THEN** the payments are, in order, Taylor's 4001 and Casey's 6000
 
-#### Scenario: 付 0 的付款人不記
+#### Scenario: a payer who pays 0 not recorded
 
-- **WHEN** 同樣的表單，「Taylor (You) paid」填了「0」，「Casey paid」空著
-- **THEN** 付款只有 Casey 的 10001
+- **WHEN** on the same form, "0" is filled in "Taylor (You) paid", and "Casey paid" is empty
+- **THEN** the payments are only Casey's 10001
 
-#### Scenario: 別人把金額填滿
+#### Scenario: another payer filling up the amount
 
-- **WHEN** 同樣的表單，「Taylor (You) paid」填了「100.01」，「Casey paid」空著
-- **THEN** 付款只有 Taylor 的 10001
+- **WHEN** on the same form, "100.01" is filled in "Taylor (You) paid", and "Casey paid" is empty
+- **THEN** the payments are only Taylor's 10001
 
-#### Scenario: 照百分比
+#### Scenario: by percentage
 
-- **WHEN** 金額是「100.01」，Casey 付款，分攤的人依序是 Taylor 和 Casey，分法是 By percentage，填「70」和「30」，按 Add
-- **THEN** 付款是 Casey 的 10001，分攤依序是 Taylor 7001、Casey 3000
+- **WHEN** the amount is "100.01", Casey pays, the people sharing are Taylor and Casey, in that order, the split is By percentage, "70" and "30" are filled in, and Add is tapped
+- **THEN** the payment is Casey's 10001, and the shares are, in order, Taylor 7001, Casey 3000
 
-#### Scenario: 照百分比，多出來的給餘數最大的
+#### Scenario: by percentage, the extra goes to the largest remainder
 
-- **WHEN** 金額是「1.11」，分攤的人依序是 Taylor 和 Casey，填「55」和「45」
-- **THEN** 分攤依序是 Taylor 61、Casey 50
+- **WHEN** the amount is "1.11", the people sharing are Taylor and Casey, in that order, and "55" and "45" are filled in
+- **THEN** the shares are, in order, Taylor 61, Casey 50
 
-#### Scenario: 百分比是 0 的人也記
+#### Scenario: a person at 0 percent recorded too
 
-- **WHEN** 金額是「100.01」，分攤的人依序是 Taylor 和 Casey，「Taylor (You) percentage」填「100」，「Casey percentage」空著
-- **THEN** 分攤依序是 Taylor 10001、Casey 0
+- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, in that order, "100" is filled in "Taylor (You) percentage", and "Casey percentage" is empty
+- **THEN** the shares are, in order, Taylor 10001, Casey 0
 
-#### Scenario: By amount，Left over 平分
+#### Scenario: By amount, the Left over split evenly
 
-- **WHEN** 金額是「100.01」，Casey 付款，分攤的順序是 Taylor、Casey、Blake，分法是 By amount，在「Taylor (You) amount」填「20.01」，按 Add
-- **THEN** 付款是 Casey 的 10001，分攤依序是 Taylor 4668、Casey 2667、Blake 2666
+- **WHEN** the amount is "100.01", Casey pays, the order of the people sharing is Taylor, Casey, Blake, the split is By amount, "20.01" is filled in "Taylor (You) amount", and Add is tapped
+- **THEN** the payment is Casey's 10001, and the shares are, in order, Taylor 4668, Casey 2667, Blake 2666
 
-#### Scenario: By amount，Left over 照比例，沒有金額的人也記
+#### Scenario: By amount, the Left over in proportion, a person with no amount recorded too
 
-- **WHEN** 同樣的表單，在「Taylor (You) amount」填「20」、「Casey amount」填「10」，把 Left over 的分法選成 In proportion，按 Add
-- **THEN** 分攤依序是 Taylor 6667、Casey 3334、Blake 0
+- **WHEN** on the same form, "20" is filled in "Taylor (You) amount" and "10" in "Casey amount", the Left over split is set to In proportion, and Add is tapped
+- **THEN** the shares are, in order, Taylor 6667, Casey 3334, Blake 0
 
-#### Scenario: By amount，填滿
+#### Scenario: By amount, filled up
 
-- **WHEN** 金額是「100.01」，分攤的人依序是 Taylor 和 Casey，分法是 By amount，填「70.01」和「30」，按 Add
-- **THEN** 分攤依序是 Taylor 7001、Casey 3000
+- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, in that order, the split is By amount, "70.01" and "30" are filled in, and Add is tapped
+- **THEN** the shares are, in order, Taylor 7001, Casey 3000
 
 #### Scenario: By item
 
-- **WHEN** 金額是「100.01」，Casey 付款，分攤的順序是 Taylor、Casey、Blake，分法是 By item，「Wine」的金額是「30.01」、給 Taylor 和 Casey，另一個沒有名稱的品項金額是「12」、給每一位，按 Add
-- **THEN** 付款是 Casey 的 10001，分攤依序是 Taylor 3834、Casey 3834、Blake 2333
+- **WHEN** the amount is "100.01", Casey pays, the order of the people sharing is Taylor, Casey, Blake, the split is By item, "Wine" has the amount "30.01" and is for Taylor and Casey, another item with no name has the amount "12" and is for everyone, and Add is tapped
+- **THEN** the payment is Casey's 10001, and the shares are, in order, Taylor 3834, Casey 3834, Blake 2333
 
-#### Scenario: By item，不分到任何東西的人也記
+#### Scenario: By item, a person given nothing recorded too
 
-- **WHEN** 金額是「100.01」，分攤的順序是 Taylor、Casey、Blake，分法是 By item，一個品項的金額是「100.01」、給 Taylor 和 Casey，按 Add
-- **THEN** 分攤依序是 Taylor 5001、Casey 5000、Blake 0
+- **WHEN** the amount is "100.01", the order of the people sharing is Taylor, Casey, Blake, the split is By item, one item has the amount "100.01" and is for Taylor and Casey, and Add is tapped
+- **THEN** the shares are, in order, Taylor 5001, Casey 5000, Blake 0
 
-#### Scenario: 金額比人數少
+#### Scenario: an amount smaller than the number of people
 
-- **WHEN** 金額是「0.01」，依序選 Casey 和 Blake 分攤
-- **THEN** 分攤依序是 Casey 1、Blake 0
+- **WHEN** the amount is "0.01", and Casey and Blake are selected to share, in that order
+- **THEN** the shares are, in order, Casey 1, Blake 0
 
-#### Scenario: 連按兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連按兩次 Add，第二次在儲存完成之前
-- **THEN** 只多一筆支出
+- **WHEN** Add is tapped two times in a row, the second time before saving finishes
+- **THEN** only one more expense is added
 
-### Requirement: LEDGER-55.5 打開群組支出的 Edit Expense
+### Requirement: LEDGER-55.5 Opening a group expense's Edit Expense
 
-WHEN 打開群組支出的 Edit Expense，the mobile app SHALL 照 LEDGER-16.1 帶入這筆支出，讓「Split with others」開著並選了它的群組，付款人依存下的順序是它的付款裡金額不是 0 的人，分攤的人依存下的順序是它的分攤的人，分法是它的分法（LEDGER-287.4），分法是 By percentage 時每個百分比欄位帶入他存著的百分比的數字，0 也帶入「0」，分法是 By amount 時每位存著金額的分攤的人的分攤的金額欄位帶入他存著的金額依 LEDGER-5.2 轉成的文字，其他分攤的人的欄位是空的，分法是 By item 時依存下的順序帶入每個品項（LEDGER-287.4）：名稱欄位是它存著的名稱，沒有名稱的是空的，金額欄位是它存著的金額依 LEDGER-5.2 轉成的文字，金額是 0 的是空的，它給的人是存著的，沒有存人的給每一位分攤的人，這兩種分法的 Left over 的分法、誰分 Left over 和每位的 Left over 的百分比都是存著的（LEDGER-287.4），Left over 的百分比欄位帶入存著的數字，0 也帶入「0」，存著的分法沒有帶著的都和剛選了群組時一樣（LEDGER-50.5）：別種分法的欄位是空的，分法不是 By item 時沒有品項，沒有存著誰分時每位分攤的人都分 Left over，沒有存著 Left over 的百分比時那些欄位是空的，分法不是 By amount 也不是 By item 時 Left over 的分法是 Shared equally；並停用開關和「Group」，所以不能換群組，也不能改成個人支出。這筆支出沒有分法時（LEDGER-287.4），在使用者從 Split 清單選一項（LEDGER-282.3）之前：表單的金額和分攤的人（不管順序）都和打開表單時它存著的一樣時，表單沒有分法；有一樣不同時，表單的分法是 Equally。付款人有兩位以上時，存著的付款不看金額是 0 的那幾筆，和每個金額欄位都空著時算出來的（LEDGER-250.1）一樣，欄位就都是空的；不一樣時，每個欄位帶入他存著的金額依 LEDGER-5.2 轉成的文字。
+WHEN a group expense's Edit Expense is opened, the mobile app SHALL bring in this expense by LEDGER-16.1, with "Split with others" on and its group selected: the payers are, in the stored order, the people in its payments whose amount is not 0; the people sharing are, in the stored order, the people in its shares; the split is its split (LEDGER-287.4); when the split is By percentage, each percentage field brings in the number of that person's stored percentage, "0" brought in for 0 too; when the split is By amount, the share amount field of each person sharing with a stored amount brings in their stored amount turned into text by LEDGER-5.2, and the other people sharing's fields are empty; when the split is By item, each item is brought in in the stored order (LEDGER-287.4): its name field is its stored name, empty when it has none, its amount field is its stored amount turned into text by LEDGER-5.2, empty when the amount is 0, and the people it is for are those stored, or every person sharing when none are stored; under these two splits, the Left over split, who shares the Left over and each person's Left over percentage are those stored (LEDGER-287.4), and the Left over percentage fields bring in the stored numbers, "0" brought in for 0 too; what the stored split does not carry is the same as just after a group is selected (LEDGER-50.5): the other splits' fields are empty, there are no items when the split is not By item, every person sharing shares the Left over when who shares it is not stored, those fields are empty when no Left over percentages are stored, and the Left over split is Shared equally when the split is neither By amount nor By item; and disable the switch and "Group", so the group cannot be changed, and the expense cannot be made a personal expense. When this expense has no split (LEDGER-287.4), until the user selects an option in the Split list (LEDGER-282.3): while the form's amount and people sharing (in any order) are the same as what it stored when the form was opened, the form has no split; when either one differs, the form's split is Equally. When there are two or more payers, and the stored payments, leaving out those whose amount is 0, are the same as those calculated with every amount field empty (LEDGER-250.1), the fields are all empty; when they differ, each field brings in that payer's stored amount turned into text by LEDGER-5.2.
 
-#### Scenario: 帶入
+#### Scenario: bringing in
 
-- **WHEN** 打開 Brisbane 的「Dinner」的 Edit Expense：Casey 付款，依序是 Blake、Taylor 和 Casey 分攤
-- **THEN** 開關開著且停用，「Group, Brisbane」停用，是「Paid by, Casey」、「Split between, Everyone」和「Split, Equally」；Split Between 裡三位都標示為已選取
+- **WHEN** the Edit Expense of Brisbane's "Dinner" is opened: Casey paid, and Blake, Taylor and Casey share it, in that order
+- **THEN** the switch is on and disabled, "Group, Brisbane" is disabled, and it is "Paid by, Casey", "Split between, Everyone" and "Split, Equally"; in Split Between all three are marked as selected
 
-#### Scenario: 成員改了名
+#### Scenario: a member renamed
 
-- **WHEN** 把 Casey 改名為「Cass」之後，打開 Dinner 的 Edit Expense
-- **THEN** 是「Paid by, Cass」
+- **WHEN** after Casey is renamed "Cass", Dinner's Edit Expense is opened
+- **THEN** it is "Paid by, Cass"
 
-#### Scenario: 兩位付款人平分的
+#### Scenario: two payers, split evenly
 
-- **WHEN** 打開 10001 USD、付款依序是 Casey 的 5001 和 Taylor 的 5000 的支出的 Edit Expense
-- **THEN** 是「Paid by, Casey and Taylor (You)」；「Casey paid」和「Taylor (You) paid」都是空的，提示文字是「50.01」和「50.00」
+- **WHEN** the Edit Expense of an expense of 10001 USD whose payments are Casey's 5001 and Taylor's 5000, in that order, is opened
+- **THEN** it is "Paid by, Casey and Taylor (You)"; "Casey paid" and "Taylor (You) paid" are empty, with the placeholders "50.01" and "50.00"
 
-#### Scenario: 兩位付款人指定金額的
+#### Scenario: two payers with assigned amounts
 
-- **WHEN** 打開 10001 USD、付款依序是 Taylor 的 4001 和 Casey 的 6000 的支出的 Edit Expense
-- **THEN** 是「Paid by, Taylor (You) and Casey」；「Taylor (You) paid」是「40.01」，「Casey paid」是「60.00」
+- **WHEN** the Edit Expense of an expense of 10001 USD whose payments are Taylor's 4001 and Casey's 6000, in that order, is opened
+- **THEN** it is "Paid by, Taylor (You) and Casey"; "Taylor (You) paid" is "40.01", and "Casey paid" is "60.00"
 
-#### Scenario: 分類清單
+#### Scenario: the category list
 
-- **WHEN** 在 Dinner 的 Edit Expense 打開分類清單
-- **THEN** 列出 Brisbane 的分類
+- **WHEN** the category list is opened on Dinner's Edit Expense
+- **THEN** it lists Brisbane's categories
 
-#### Scenario: 存著一筆 0 的付款
+#### Scenario: a stored payment of 0
 
-- **WHEN** 共同帳本的 Dinner 套用了別支手機把付款改成依序是 Casey 的 10001 和 Taylor 的 0 的事件，打開它的 Edit Expense
-- **THEN** 是「Paid by, Casey」，沒有付款人的金額欄位，Save 停用
+- **WHEN** the shared ledger's Dinner has had another phone's event applied that changed its payments to Casey's 10001 and Taylor's 0, in that order, and its Edit Expense is opened
+- **THEN** it is "Paid by, Casey", there are no payer amount fields, and Save is disabled
 
-#### Scenario: 兩位付款人之間存著一筆 0 的付款
+#### Scenario: a stored payment of 0 between two payers
 
-- **WHEN** 共同帳本的 10001 USD 的 Dinner 套用了別支手機把付款改成依序是 Casey 的 5001、Blake 的 0 和 Taylor 的 5000 的事件，打開它的 Edit Expense
-- **THEN** 是「Paid by, Casey and Taylor (You)」，兩個欄位都是空的，提示文字是 Casey 的「50.01」和 Taylor 的「50.00」，Save 停用
+- **WHEN** the shared ledger's Dinner, 10001 USD, has had another phone's event applied that changed its payments to Casey's 5001, Blake's 0 and Taylor's 5000, in that order, and its Edit Expense is opened
+- **THEN** it is "Paid by, Casey and Taylor (You)", the two fields are empty, with the placeholders Casey's "50.01" and Taylor's "50.00", and Save is disabled
 
-#### Scenario: 照百分比分的支出
+#### Scenario: an expense split by percentage
 
-- **WHEN** 打開存成 By percentage、Taylor 70、Casey 30 的 10001 USD 的 Dinner 的 Edit Expense
-- **THEN** 是「Split between, 2 people」和「Split, By percentage」，「Taylor (You) percentage」是「70」，「Casey percentage」是「30」，沒有 LEDGER-285.3 的那句話，Save 停用
+- **WHEN** the Edit Expense of Dinner, 10001 USD, stored as By percentage, Taylor 70, Casey 30, is opened
+- **THEN** it is "Split between, 2 people" and "Split, By percentage", "Taylor (You) percentage" is "70", "Casey percentage" is "30", there is no sentence of LEDGER-285.3, and Save is disabled
 
-#### Scenario: 百分比是 0
+#### Scenario: a percentage of 0
 
-- **WHEN** 打開存成 By percentage、Taylor 100、Casey 的欄位空著的 Dinner 的 Edit Expense
-- **THEN** 「Taylor (You) percentage」是「100」，「Casey percentage」是「0」，Save 停用
+- **WHEN** the Edit Expense of Dinner, stored as By percentage, Taylor 100, with Casey's field empty, is opened
+- **THEN** "Taylor (You) percentage" is "100", "Casey percentage" is "0", and Save is disabled
 
-#### Scenario: By amount 的支出
+#### Scenario: an expense split By amount
 
-- **WHEN** 打開存成 By amount、Taylor 20、Casey 10、Blake 沒有金額、Left over 是 In proportion 的 10001 USD 的 Dinner 的 Edit Expense
-- **THEN** 是「Split between, Everyone」和「Split, By amount」，「Taylor (You) amount」是「20.00」，「Casey amount」是「10.00」，「Blake amount」是空的，是「Left over $70.01, In proportion」，沒有「Between」，Save 停用；把分法選成 By percentage 時三個百分比欄位都是空的
+- **WHEN** the Edit Expense of Dinner, 10001 USD, stored as By amount, Taylor 20, Casey 10, Blake with no amount, the Left over In proportion, is opened
+- **THEN** it is "Split between, Everyone" and "Split, By amount", "Taylor (You) amount" is "20.00", "Casey amount" is "10.00", "Blake amount" is empty, it is "Left over $70.01, In proportion", there is no "Between", and Save is disabled; when the split is set to By percentage, the three percentage fields are empty
 
-#### Scenario: By amount 的支出，Left over 只由幾位分
+#### Scenario: an expense split By amount, the Left over shared by only some
 
-- **WHEN** 打開存成 By amount、Taylor 20、Left over 是 Shared equally、由 Casey 和 Blake 分的 Dinner 的 Edit Expense
-- **THEN** 是「Left over $80.01, Shared equally」和「Between, 2 people」，Shared Between 裡 Casey 和 Blake 標示為已選取，Taylor (You) 沒有；Save 停用
+- **WHEN** the Edit Expense of Dinner, stored as By amount, Taylor 20, the Left over Shared equally between Casey and Blake, is opened
+- **THEN** it is "Left over $80.01, Shared equally" and "Between, 2 people", Casey and Blake are marked as selected in Shared Between and Taylor (You) is not; Save is disabled
 
-#### Scenario: By amount 的支出，Left over 照百分比
+#### Scenario: an expense split By amount, the Left over by percentage
 
-- **WHEN** 打開存成 By amount、Taylor 20、Left over 是 By percentage、Taylor 100、Casey 0、Blake 0 的 Dinner 的 Edit Expense
-- **THEN** 是「Left over $80.01, By percentage」，三個 Left over 的百分比欄位依序是「100」、「0」和「0」，沒有 LEDGER-296.2 的那句話，Save 停用
+- **WHEN** the Edit Expense of Dinner, stored as By amount, Taylor 20, the Left over By percentage, Taylor 100, Casey 0, Blake 0, is opened
+- **THEN** it is "Left over $80.01, By percentage", the three Left over percentage fields are, in order, "100", "0" and "0", there is no sentence of LEDGER-296.2, and Save is disabled
 
-#### Scenario: By amount 的支出，填滿的
+#### Scenario: an expense split By amount, filled up
 
-- **WHEN** 打開存成 By amount、Taylor 70.01、Casey 30 的 10001 USD 的 Dinner 的 Edit Expense；再把金額改成「110」
-- **THEN** 打開時兩個欄位是「70.01」和「30.00」，沒有 Left over 那一列，Save 停用；改了金額之後是「Left over $9.99, Shared equally」和「Between, Everyone」
+- **WHEN** the Edit Expense of Dinner, 10001 USD, stored as By amount, Taylor 70.01, Casey 30, is opened; then the amount is changed to "110"
+- **THEN** when it opens, the two fields are "70.01" and "30.00", there is no Left over row, and Save is disabled; after the amount is changed, it is "Left over $9.99, Shared equally" and "Between, Everyone"
 
-#### Scenario: By item 的支出
+#### Scenario: an expense split By item
 
-- **WHEN** 打開存成 By item、「Wine」30.01 給 Taylor 和 Casey、另一個沒有名稱的 12 給每一位、Left over 是 In proportion 的 10001 USD 的 Dinner 的 Edit Expense
-- **THEN** 是「Split between, Everyone」和「Split, By item」；「Item 1 name」是「Wine」，「Item 1 amount」是「30.01」，是「For, Taylor (You) and Casey」；「Item 2 name」是空的，提示文字是「Item 2」，「Item 2 amount」是「12.00」，是「For, Everyone」；是「Left over $58.00, In proportion」，沒有「Between」，Save 停用；把分法選成 By amount 時三個分攤的金額欄位都是空的，仍是「Left over $100.01, In proportion」
+- **WHEN** the Edit Expense of Dinner, 10001 USD, stored as By item, "Wine" 30.01 for Taylor and Casey, another item with no name, 12, for everyone, the Left over In proportion, is opened
+- **THEN** it is "Split between, Everyone" and "Split, By item"; "Item 1 name" is "Wine", "Item 1 amount" is "30.01", and it is "For, Taylor (You) and Casey"; "Item 2 name" is empty, with the placeholder "Item 2", "Item 2 amount" is "12.00", and it is "For, Everyone"; it is "Left over $58.00, In proportion", there is no "Between", and Save is disabled; when the split is set to By amount, the three share amount fields are empty, and it is still "Left over $100.01, In proportion"
 
-#### Scenario: By item 的支出，Left over 只由幾位分
+#### Scenario: an expense split By item, the Left over shared by only some
 
-- **WHEN** 打開存成 By item、「Wine」20 只給 Taylor、Left over 是 Shared equally、由 Casey 和 Blake 分的 Dinner 的 Edit Expense
-- **THEN** 是「For, Taylor (You)」、「Left over $80.01, Shared equally」和「Between, 2 people」，Shared Between 裡 Casey 和 Blake 標示為已選取，Taylor (You) 沒有；Save 停用
+- **WHEN** the Edit Expense of Dinner, stored as By item, "Wine" 20 for Taylor only, the Left over Shared equally between Casey and Blake, is opened
+- **THEN** it is "For, Taylor (You)", "Left over $80.01, Shared equally" and "Between, 2 people", Casey and Blake are marked as selected in Shared Between and Taylor (You) is not; Save is disabled
 
-#### Scenario: By item 的支出，有名稱的品項金額是 0
+#### Scenario: an expense split By item, a named item whose amount is 0
 
-- **WHEN** 打開存成 By item、「Bread」沒有金額、「Wine」20 的 Dinner 的 Edit Expense
-- **THEN** 「Item 1 name」是「Bread」，「Item 1 amount」是空的；「Item 2 amount」是「20.00」；Save 停用
+- **WHEN** the Edit Expense of Dinner, stored as By item, "Bread" with no amount, "Wine" 20, is opened
+- **THEN** "Item 1 name" is "Bread", and "Item 1 amount" is empty; "Item 2 amount" is "20.00"; Save is disabled
 
-#### Scenario: By item 的支出，品項剛好分完的
+#### Scenario: an expense split By item, the items adding up to exactly the amount
 
-- **WHEN** 打開存成 By item、「Wine」70.01、「Steak」30 的 10001 USD 的 Dinner 的 Edit Expense；再把金額改成「110」
-- **THEN** 打開時兩個品項的金額是「70.01」和「30.00」，沒有 Left over 那一列，Save 停用；改了金額之後是「Left over $9.99, Shared equally」和「Between, Everyone」
+- **WHEN** the Edit Expense of Dinner, 10001 USD, stored as By item, "Wine" 70.01, "Steak" 30, is opened; then the amount is changed to "110"
+- **THEN** when it opens, the amounts of the two items are "70.01" and "30.00", there is no Left over row, and Save is disabled; after the amount is changed, it is "Left over $9.99, Shared equally" and "Between, Everyone"
 
-#### Scenario: 沒有分法的支出
+#### Scenario: an expense with no split
 
-- **WHEN** 共同帳本的 10001 USD 的 Dinner 套用了別支手機把分攤改成依序是 Taylor 的 7001 和 Casey 的 3000 的事件，這支手機沒有存著它的分法，打開它的 Edit Expense
-- **THEN** 是「Split, not selected」，沒有百分比欄位，也沒有分攤的金額欄位，Save 停用
+- **WHEN** the shared ledger's Dinner, 10001 USD, has had another phone's event applied that changed its shares to Taylor's 7001 and Casey's 3000, in that order, this phone has no stored split for it, and its Edit Expense is opened
+- **THEN** it is "Split, not selected", there are no percentage fields and no share amount fields, and Save is disabled
 
-### Requirement: LEDGER-56.8 按 Save 存下群組支出的修改
+### Requirement: LEDGER-56.8 Tapping Save saves the changes to a group expense
 
-WHEN 使用者在群組支出的 Edit Expense 按 Save，the mobile app SHALL 照 LEDGER-21.2 的規則更新標題、備註、金額、分類和日期，保留它的 ID、幣別和群組，付款改成每位付款人付的金額，分攤改成每位分攤的人的份額（LEDGER-284.5），寫法都和 LEDGER-54.3 一樣，然後關閉表單。不是共同帳本的群組的支出，表單有分法時把存著的分法換成表單的分法（LEDGER-287.4），表單沒有分法時（LEDGER-55.5）存著的分法不變。打開表單時已經是共同帳本的支出的（sync），只更新表單要存下的值和打開表單時存著的值不同的那幾項，其他的維持存著的值（SYNC-23.5）：金額、付款、分攤和分法算一項，也就是金額那一組，比較付款時不看存著的付款裡金額是 0 的那幾筆，分法比的是 LEDGER-59.5 說的那幾樣（分法，和存檔會跟著它存下的百分比、分攤的金額、品項和 Left over 的設定），所以只改了分法或跟著它存的數字、每位的份額都沒變時，這一項也算不同，整項一起更新，寫進事件（SYNC-23.5）。這一項更新時，這筆支出的分法是表單的分法，表單沒有分法時它沒有分法。這一項沒有不同時，金額、付款、分攤和這筆支出的分法都維持存著的，表單上的不存：表單開著時別支手機把金額那一組換成了別的值時，留下的是換來的那一組和它給的分法（LEDGER-288.3）；沒有分法的支出（LEDGER-287.4）也一樣，使用者沒有改這一項時，存檔不替它補上分法，也不重算它的分攤。更新金額那一項時，幣別是表單的幣別（LEDGER-16.1），表單開著時別支手機換了這筆支出的幣別也一樣。
+WHEN the user taps Save on a group expense's Edit Expense, the mobile app SHALL update the title, note, amount, category and date by LEDGER-21.2's rules, keep its ID, currency and group, change the payments to the amount each payer paid and the shares to each person sharing's share (LEDGER-284.5), each written as in LEDGER-54.3, and then close the form. For an expense of a group that is not a shared ledger, when the form has a split, the stored split is replaced with the form's split (LEDGER-287.4), and when the form has no split (LEDGER-55.5), the stored split is unchanged. For an expense that was already a shared ledger's when the form was opened (sync), only the values the form is to save that differ from the values stored when the form was opened are updated, and the others keep their stored values (SYNC-23.5): the amount, payments, shares and split count as one, the money unit; payments are compared without the stored payments whose amount is 0, and splits are compared on what LEDGER-59.5 names (the split, and the percentages, share amounts, items and Left over settings saving stores with it), so when only the split or the numbers stored with it changed and every share is unchanged, the money unit also counts as different, and the whole unit is updated together and written into the event (SYNC-23.5). When the money unit is updated, the expense's split is the form's split, and when the form has no split, the expense has no split. When the money unit is not different, the amount, payments, shares and the expense's split all keep the stored ones, and the form's are not saved: when another phone changed the money unit to another value while the form was open, what stays is the unit it changed to and the split that unit gives (LEDGER-288.3); the same holds for an expense with no split (LEDGER-287.4): when the user did not change the money unit, saving does not add a split to it, nor recalculate its shares. When the money unit is updated, the currency is the form's currency (LEDGER-16.1), even when another phone changed the expense's currency while the form was open.
 
-#### Scenario: 只改金額
+#### Scenario: only the amount changed
 
-- **WHEN** Casey 付款、分攤依序是 Blake、Taylor、Casey 的 10001 USD 的 Dinner，金額改成「100.00」後按 Save
-- **THEN** 付款是 Casey 的 10000，分攤依序是 Blake 3334、Taylor 3333、Casey 3333
+- **WHEN** on Dinner, 10001 USD, paid by Casey, with the shares Blake, Taylor, Casey, in that order, the amount is changed to "100.00", and then Save is tapped
+- **THEN** the payment is Casey's 10000, and the shares are, in order, Blake 3334, Taylor 3333, Casey 3333
 
-#### Scenario: 改付款人
+#### Scenario: changing the payer
 
-- **WHEN** 把付款人改成 Taylor 後按 Save
-- **THEN** 付款是 Taylor 的 10001，分攤不變
+- **WHEN** the payer is changed to Taylor, and then Save is tapped
+- **THEN** the payment is Taylor's 10001, and the shares are unchanged
 
-#### Scenario: 多一位付款人
+#### Scenario: one more payer
 
-- **WHEN** Casey 付款的 10001 USD 的 Dinner，在 Who Paid? 再選 Taylor 後按 Save
-- **THEN** 付款依序是 Casey 的 5001、Taylor 的 5000，分攤不變
+- **WHEN** on Dinner, 10001 USD, paid by Casey, Taylor is also selected in Who Paid?, and then Save is tapped
+- **THEN** the payments are, in order, Casey's 5001 and Taylor's 5000, and the shares are unchanged
 
-#### Scenario: 兩位平分的支出只改金額
+#### Scenario: only the amount changed on an expense two payers paid evenly
 
-- **WHEN** 付款依序是 Casey 的 5001 和 Taylor 的 5000 的 Dinner，金額改成「90」後按 Save
-- **THEN** 付款依序是 Casey 的 4500、Taylor 的 4500
+- **WHEN** on Dinner, whose payments are, in order, Casey's 5001 and Taylor's 5000, the amount is changed to "90", and then Save is tapped
+- **THEN** the payments are, in order, Casey's 4500 and Taylor's 4500
 
-#### Scenario: 指定金額的支出改一位的金額
+#### Scenario: one person's amount changed on an expense with assigned amounts
 
-- **WHEN** 付款依序是 Taylor 的 4001 和 Casey 的 6000 的 Dinner，把「Taylor (You) paid」改成「45.01」、「Casey paid」改成「55」後按 Save
-- **THEN** 付款依序是 Taylor 的 4501、Casey 的 5500
+- **WHEN** on Dinner, whose payments are, in order, Taylor's 4001 and Casey's 6000, "Taylor (You) paid" is changed to "45.01" and "Casey paid" to "55", and then Save is tapped
+- **THEN** the payments are, in order, Taylor's 4501 and Casey's 5500
 
-#### Scenario: 新選的人排在最後
+#### Scenario: a newly selected person goes last
 
-- **WHEN** 分攤依序是 Blake 和 Taylor 的 10001 USD 的支出，再選 Casey 後按 Save
-- **THEN** 分攤依序是 Blake 3334、Taylor 3334、Casey 3333
+- **WHEN** on an expense of 10001 USD with the shares Blake and Taylor, in that order, Casey is also selected, and then Save is tapped
+- **THEN** the shares are, in order, Blake 3334, Taylor 3334, Casey 3333
 
-#### Scenario: 拿掉再選
+#### Scenario: removing and selecting again
 
-- **WHEN** 分攤依序是 Blake、Taylor、Casey，拿掉 Blake 再選 Blake，並把標題改成「Supper」後按 Save
-- **THEN** 分攤依序是 Taylor 3334、Casey 3334、Blake 3333
+- **WHEN** with the shares Blake, Taylor, Casey, in that order, Blake is removed and selected again, the title is changed to "Supper", and then Save is tapped
+- **THEN** the shares are, in order, Taylor 3334, Casey 3334, Blake 3333
 
-#### Scenario: 共同帳本的支出在表單開著時被別支手機改了
+#### Scenario: a shared ledger expense changed by another phone while the form is open
 
-- **WHEN** Brisbane 是共同帳本，Dinner 的 Edit Expense 開著時，套用了別支手機把備註改成「Window seat」、金額改成 90.00 的事件；把表單上的標題改成「Supper」後按 Save
-- **THEN** 表單關閉；Dinner 的標題是「Supper」，備註是「Window seat」，金額是 9000，付款是 Casey 的 9000：表單上沒改的金額和備註沒有被存回去
+- **WHEN** Brisbane is a shared ledger, and while Dinner's Edit Expense is open, another phone's event is applied that changes the note to "Window seat" and the amount to 90.00; the title on the form is changed to "Supper", and then Save is tapped
+- **THEN** the form closes; Dinner's title is "Supper", its note "Window seat", its amount 9000, and its payment Casey's 9000: the amount and the note the form did not change were not saved back
 
-#### Scenario: 表單開著時別支手機換了幣別
+#### Scenario: another phone changed the currency while the form is open
 
-- **WHEN** Brisbane 是共同帳本，100.01 USD 的 Dinner 的 Edit Expense 開著時，套用了別支手機把金額改成 9000 JPY 的事件；把表單上的金額改成「120.00」後按 Save
-- **THEN** 表單關閉；Dinner 的金額是 12000 USD，付款是 Casey 的 12000：存下的是表單上看到的幣別
+- **WHEN** Brisbane is a shared ledger, and while the Edit Expense of Dinner, 100.01 USD, is open, another phone's event is applied that changes the amount to 9000 JPY; the amount on the form is changed to "120.00", and then Save is tapped
+- **THEN** the form closes; Dinner's amount is 12000 USD, and its payment Casey's 12000: what is saved is the currency the form showed
 
-#### Scenario: 存著一筆 0 的付款，只改標題
+#### Scenario: a stored payment of 0, only the title changed
 
-- **WHEN** 共同帳本的 Dinner 套用了別支手機把付款改成依序是 Casey 的 10001 和 Taylor 的 0 的事件，在它的 Edit Expense 只把標題改成「Supper」後按 Save
-- **THEN** 寫下的事件只帶標題，存著的付款仍依序是 Casey 的 10001 和 Taylor 的 0
+- **WHEN** a shared ledger's Dinner has had another phone's event applied that changes the payments to Casey's 10001 and Taylor's 0, in that order; on its Edit Expense, only the title is changed to "Supper", and then Save is tapped
+- **THEN** the event written carries only the title, and the stored payments are still, in order, Casey's 10001 and Taylor's 0
 
-#### Scenario: 存著一筆 0 的付款，只改分攤的人
+#### Scenario: a stored payment of 0, only the people sharing changed
 
-- **WHEN** 同樣的 Dinner，分攤依序是 Blake、Taylor 和 Casey，在它的 Edit Expense 把 Blake 從 Split Between 拿掉後按 Save；之後再打開它的 Edit Expense，只把標題改成「Supper」後按 Save
-- **THEN** 第一次寫下的事件帶金額那一項，付款只有 Casey 的 10001，分攤依序是 Taylor 5001、Casey 5000，存著的付款也只有 Casey 的 10001；第二次寫下的事件只帶標題
+- **WHEN** on the same Dinner, with the shares Blake, Taylor and Casey, in that order, Blake is removed in Split Between on its Edit Expense, and Save is tapped; afterwards its Edit Expense is opened again, only the title is changed to "Supper", and Save is tapped
+- **THEN** the first event written carries the money unit, with only Casey's payment of 10001 and the shares Taylor 5001, Casey 5000, in that order, and the stored payments are also only Casey's 10001; the second event written carries only the title
 
-#### Scenario: 改成照百分比
+#### Scenario: changed to by percentage
 
-- **WHEN** 分攤依序是 Taylor 5001、Casey 5000 的 10001 USD 的 Dinner，把分法選成 By percentage，填「70」和「30」後按 Save
-- **THEN** 分攤依序是 Taylor 7001、Casey 3000；再打開它的 Edit Expense 是「Split, By percentage」，欄位是「70」和「30」
+- **WHEN** on Dinner, 10001 USD, with the shares Taylor 5001 and Casey 5000, in that order, the split is set to By percentage, "70" and "30" are filled in, and then Save is tapped
+- **THEN** the shares are, in order, Taylor 7001, Casey 3000; when its Edit Expense is opened again, it is "Split, By percentage", and the fields are "70" and "30"
 
-#### Scenario: 照百分比分的支出只改金額
+#### Scenario: only the amount changed on an expense split by percentage
 
-- **WHEN** 存成 By percentage、Taylor 70、Casey 30 的 10001 USD 的 Dinner，金額改成「90」後按 Save
-- **THEN** 分攤依序是 Taylor 6300、Casey 2700；再打開時欄位仍是「70」和「30」
+- **WHEN** on Dinner, 10001 USD, saved as By percentage, Taylor 70, Casey 30, the amount is changed to "90", and then Save is tapped
+- **THEN** the shares are, in order, Taylor 6300, Casey 2700; when it is opened again, the fields are still "70" and "30"
 
-#### Scenario: 改回 Equally
+#### Scenario: back to Equally
 
-- **WHEN** 存成 By percentage、Taylor 70、Casey 30 的 10001 USD 的 Dinner，把分法選成 Equally 後按 Save
-- **THEN** 分攤依序是 Taylor 5001、Casey 5000；再打開是「Split, Equally」，把分法選成 By percentage 時兩個欄位都是空的
+- **WHEN** on Dinner, 10001 USD, saved as By percentage, Taylor 70, Casey 30, the split is set to Equally, and then Save is tapped
+- **THEN** the shares are, in order, Taylor 5001, Casey 5000; when it is opened again, it is "Split, Equally", and when the split is set to By percentage, the two fields are both empty
 
-#### Scenario: 只改分法，份額沒變
+#### Scenario: only the split changed, the shares unchanged
 
-- **WHEN** Brisbane 是共同帳本，分攤依序是 Taylor 5000、Casey 5000 的 10000 USD 的 Dinner，把分法選成 By percentage，填「50」和「50」後按 Save
-- **THEN** 表單關閉，寫下的事件只帶金額那一組，分攤不變，帶著 By percentage、50 和 50 的分法（SYNC-23.5）；再打開是「Split, By percentage」，欄位是「50」和「50」
+- **WHEN** Brisbane is a shared ledger; on Dinner, 10000 USD, with the shares Taylor 5000 and Casey 5000, in that order, the split is set to By percentage, "50" and "50" are filled in, and then Save is tapped
+- **THEN** the form closes, and the event written carries only the money unit, with the shares unchanged and the split By percentage, 50 and 50 (SYNC-23.5); when it is opened again, it is "Split, By percentage", and the fields are "50" and "50"
 
-#### Scenario: 改成 By amount
+#### Scenario: changed to By amount
 
-- **WHEN** 分攤依序是 Taylor 5001、Casey 5000 的 10001 USD 的 Dinner，把分法選成 By amount，在「Taylor (You) amount」填「20.01」後按 Save
-- **THEN** 分攤依序是 Taylor 6001、Casey 4000；再打開它的 Edit Expense 是「Split, By amount」，「Taylor (You) amount」是「20.01」，「Casey amount」是空的，是「Left over $80.00, Shared equally」
+- **WHEN** on Dinner, 10001 USD, with the shares Taylor 5001 and Casey 5000, in that order, the split is set to By amount, "20.01" is filled in "Taylor (You) amount", and then Save is tapped
+- **THEN** the shares are, in order, Taylor 6001, Casey 4000; when its Edit Expense is opened again, it is "Split, By amount", "Taylor (You) amount" is "20.01", "Casey amount" is empty, and it is "Left over $80.00, Shared equally"
 
-#### Scenario: By amount 的支出只改金額
+#### Scenario: only the amount changed on an expense split By amount
 
-- **WHEN** 存成 By amount、Taylor 20、Casey 10、Blake 沒有金額、Left over 是 In proportion 的 10001 USD 的 Dinner，金額改成「90」後按 Save
-- **THEN** 分攤依序是 Taylor 6000、Casey 3000、Blake 0；再打開時兩個欄位仍是「20.00」和「10.00」，是「Left over $60.00, In proportion」
+- **WHEN** on Dinner, 10001 USD, saved as By amount, Taylor 20, Casey 10, Blake with no amount and the Left over In proportion, the amount is changed to "90", and then Save is tapped
+- **THEN** the shares are, in order, Taylor 6000, Casey 3000, Blake 0; when it is opened again, the two fields are still "20.00" and "10.00", and it is "Left over $60.00, In proportion"
 
-#### Scenario: 只改成 By amount，份額沒變
+#### Scenario: only changed to By amount, the shares unchanged
 
-- **WHEN** Brisbane 是共同帳本，分攤依序是 Taylor 5000、Casey 5000 的 10000 USD 的 Dinner，把分法選成 By amount，填「50」和「50」後按 Save
-- **THEN** 表單關閉，寫下的事件只帶金額那一組，分攤不變，帶著 By amount 的分法，兩行是 5000 和 5000；再打開是「Split, By amount」，欄位是「50.00」和「50.00」
+- **WHEN** Brisbane is a shared ledger; on Dinner, 10000 USD, with the shares Taylor 5000 and Casey 5000, in that order, the split is set to By amount, "50" and "50" are filled in, and then Save is tapped
+- **THEN** the form closes, and the event written carries only the money unit, with the shares unchanged and the split By amount, its two rows 5000 and 5000; when it is opened again, it is "Split, By amount", and the fields are "50.00" and "50.00"
 
-#### Scenario: 只改 Left over 的分法，份額沒變
+#### Scenario: only the Left over split changed, the shares unchanged
 
-- **WHEN** Brisbane 是共同帳本，存成 By amount、Taylor 20、Casey 20、Left over 是 Shared equally 的 10000 USD 的 Dinner，分攤依序是 Taylor 5000、Casey 5000；把 Left over 的分法選成 In proportion 後按 Save
-- **THEN** Save 可以按；表單關閉，寫下的事件只帶金額那一組，分攤不變，分法的剩下的是照比例；再打開是「Left over $60.00, In proportion」
+- **WHEN** Brisbane is a shared ledger; Dinner, 10000 USD, is saved as By amount, Taylor 20, Casey 20, the Left over Shared equally, with the shares Taylor 5000 and Casey 5000, in that order; the Left over split is set to In proportion, and then Save is tapped
+- **THEN** Save can be tapped; the form closes, the event written carries only the money unit, the shares are unchanged, and the split's rest is in proportion; when it is opened again, it is "Left over $60.00, In proportion"
 
-#### Scenario: 改成 By item
+#### Scenario: changed to By item
 
-- **WHEN** 分攤依序是 Taylor 5001、Casey 5000 的 10001 USD 的 Dinner，把分法選成 By item，加一個名稱是「Wine」、金額是「20.01」、只給 Taylor 的品項後按 Save
-- **THEN** 分攤依序是 Taylor 6001、Casey 4000；再打開它的 Edit Expense 是「Split, By item」，「Item 1 name」是「Wine」，「Item 1 amount」是「20.01」，是「For, Taylor (You)」和「Left over $80.00, Shared equally」
+- **WHEN** on Dinner, 10001 USD, with the shares Taylor 5001 and Casey 5000, in that order, the split is set to By item, an item with the name "Wine" and the amount "20.01", for Taylor only, is added, and then Save is tapped
+- **THEN** the shares are, in order, Taylor 6001, Casey 4000; when its Edit Expense is opened again, it is "Split, By item", "Item 1 name" is "Wine", "Item 1 amount" is "20.01", and it is "For, Taylor (You)" and "Left over $80.00, Shared equally"
 
-#### Scenario: By item 的支出只改金額
+#### Scenario: only the amount changed on an expense split By item
 
-- **WHEN** 存成 By item、「Wine」20 給 Taylor 和 Casey、「Steak」15 只給 Taylor、Left over 是 In proportion、分給 Taylor、Casey 和 Blake 的 10001 USD 的 Dinner，金額改成「90」後按 Save
-- **THEN** 分攤依序是 Taylor 6429、Casey 2571、Blake 0；再打開時兩個品項仍是「Wine」「20.00」和「Steak」「15.00」，是「Left over $55.00, In proportion」
+- **WHEN** on Dinner, 10001 USD, saved as By item, with "Wine" 20 for Taylor and Casey, "Steak" 15 for Taylor only, and the Left over In proportion, shared by Taylor, Casey and Blake, the amount is changed to "90", and then Save is tapped
+- **THEN** the shares are, in order, Taylor 6429, Casey 2571, Blake 0; when it is opened again, the two items are still "Wine" with "20.00" and "Steak" with "15.00", and it is "Left over $55.00, In proportion"
 
-#### Scenario: 只改品項的名稱，份額沒變
+#### Scenario: only an item's name changed, the shares unchanged
 
-- **WHEN** Brisbane 是共同帳本，存成 By item、「Wine」20 只給 Taylor 的 10001 USD 的 Dinner；把「Item 1 name」改成「Red wine」後按 Save
-- **THEN** Save 可以按；表單關閉，寫下的事件只帶金額那一組，分攤不變，分法的行的名稱是「Red wine」；再打開時「Item 1 name」是「Red wine」，明細的品項也是「Red wine」
+- **WHEN** Brisbane is a shared ledger; Dinner, 10001 USD, is saved as By item, with "Wine" 20 for Taylor only; "Item 1 name" is changed to "Red wine", and then Save is tapped
+- **THEN** Save can be tapped; the form closes, the event written carries only the money unit, the shares are unchanged, and the name of the split's row is "Red wine"; when it is opened again, "Item 1 name" is "Red wine", and the item on the details screen is also "Red wine"
 
-#### Scenario: 只把一個品項拆成兩個，份額沒變
+#### Scenario: only one item split into two, the shares unchanged
 
-- **WHEN** Brisbane 是共同帳本，存成 By item、一個金額是 40 的品項、分給 Taylor 和 Casey、分攤依序是 Taylor 5000、Casey 5000 的 10000 USD 的 Dinner；把它的金額改成「20」，再加一個金額是「20」、給每一位的品項後按 Save
-- **THEN** 表單關閉，寫下的事件只帶金額那一組，分攤不變，分法有兩行，都是 2000；再打開有兩個品項，金額都是「20.00」
+- **WHEN** Brisbane is a shared ledger; Dinner, 10000 USD, is saved as By item, with one item whose amount is 40, shared between Taylor and Casey, and the shares Taylor 5000, Casey 5000, in that order; that item's amount is changed to "20", another item whose amount is "20", for everyone, is added, and then Save is tapped
+- **THEN** the form closes, the event written carries only the money unit, the shares are unchanged, and the split has two rows, each 2000; when it is opened again, there are two items, each with the amount "20.00"
 
-#### Scenario: 存著的分攤不是平分，只改標題
+#### Scenario: stored shares not even, only the title changed
 
-- **WHEN** 共同帳本的 10001 USD 的 Dinner 套用了別支手機把分攤改成依序是 Taylor 的 7001 和 Casey 的 3000 的事件，這支手機沒有存著它的分法；在它的 Edit Expense 只把標題改成「Supper」後按 Save
-- **THEN** 寫下的事件只帶標題，存著的分攤仍依序是 Taylor 的 7001 和 Casey 的 3000；再打開仍是「Split, not selected」
+- **WHEN** a shared ledger's Dinner, 10001 USD, has had another phone's event applied that changes the shares to Taylor's 7001 and Casey's 3000, in that order, and this phone has not stored its split; on its Edit Expense, only the title is changed to "Supper", and then Save is tapped
+- **THEN** the event written carries only the title, and the stored shares are still, in order, Taylor's 7001 and Casey's 3000; when it is opened again, it is still "Split, not selected"
 
-#### Scenario: 存著的分攤不是平分，只改付款人
+#### Scenario: stored shares not even, only the payer changed
 
-- **WHEN** 同一筆 Dinner，在 Edit Expense 只把付款人改成 Taylor 後按 Save
-- **THEN** 寫下的事件帶金額那一組，付款是 Taylor 的 10001，分攤仍依序是 Taylor 的 7001 和 Casey 的 3000
+- **WHEN** on the same Dinner, only the payer is changed to Taylor on Edit Expense, and then Save is tapped
+- **THEN** the event written carries the money unit, the payment is Taylor's 10001, and the shares are still, in order, Taylor's 7001 and Casey's 3000
 
-#### Scenario: 存著的分攤不是平分，改了金額
+#### Scenario: stored shares not even, the amount changed
 
-- **WHEN** 同一筆 Dinner，在 Edit Expense 把金額改成「90」後按 Save
-- **THEN** 分攤依序是 Taylor 4500、Casey 4500；再打開是「Split, Equally」
+- **WHEN** on the same Dinner, the amount is changed to "90" on Edit Expense, and then Save is tapped
+- **THEN** the shares are, in order, Taylor 4500, Casey 4500; when it is opened again, it is "Split, Equally"
 
-#### Scenario: 只改百分比，份額沒變
+#### Scenario: only the percentages changed, the shares unchanged
 
-- **WHEN** Brisbane 是共同帳本，存成 By percentage、Taylor 70、Casey 30、分攤依序是 Taylor 1、Casey 0 的 1 USD 的 Dinner，把兩個欄位改成「80」和「20」後按 Save
-- **THEN** Save 可以按；表單關閉，寫下的事件只帶金額那一組，分攤不變，分法的百分比是 80 和 20；再打開時欄位是「80」和「20」
+- **WHEN** Brisbane is a shared ledger; on Dinner, 1 USD, saved as By percentage, Taylor 70, Casey 30, with the shares Taylor 1 and Casey 0, in that order, the two fields are changed to "80" and "20", and then Save is tapped
+- **THEN** Save can be tapped; the form closes, the event written carries only the money unit, the shares are unchanged, and the split's percentages are 80 and 20; when it is opened again, the fields are "80" and "20"
 
-#### Scenario: 表單開著時別支手機換了分攤，只改標題
+#### Scenario: another phone changed the shares while the form is open, only the title changed
 
-- **WHEN** Brisbane 是共同帳本，存成 By percentage、Taylor 70、Casey 30 的 10001 USD 的 Dinner 的 Edit Expense 開著時，套用了別支手機把分攤改成依序是 Taylor 的 5001 和 Casey 的 5000 的事件；把表單上的標題改成「Supper」後按 Save
-- **THEN** 寫下的事件只帶標題，分攤仍依序是 Taylor 5001、Casey 5000；再打開是「Split, Equally」，把分法選成 By percentage 時兩個欄位都是空的
+- **WHEN** Brisbane is a shared ledger, and while the Edit Expense of Dinner, 10001 USD, saved as By percentage, Taylor 70, Casey 30, is open, another phone's event is applied that changes the shares to Taylor's 5001 and Casey's 5000, in that order; the title on the form is changed to "Supper", and then Save is tapped
+- **THEN** the event written carries only the title, and the shares are still, in order, Taylor 5001, Casey 5000; when it is opened again, it is "Split, Equally", and when the split is set to By percentage, the two fields are both empty
 
-#### Scenario: 表單開著時別支手機換了金額，表單沒有分法，只改標題
+#### Scenario: another phone changed the amount while the form is open, the form has no split, only the title changed
 
-- **WHEN** 共同帳本的 10001 USD 的 Dinner 存著的分攤依序是 Taylor 的 7001 和 Casey 的 3000，這支手機沒有存著它的分法；它的 Edit Expense 開著時，套用了別支手機把金額改成 9000、分攤改成 Taylor 4500 和 Casey 4500 的事件，然後打開再關掉 Manage Categories，表單重新讀了這筆支出
-- **THEN** 表單仍是「Split, not selected」，RESULT 的份額仍是 $70.01 和 $30.00，Save 不能按；把標題改成「Supper」後按 Save，寫下的事件只帶標題，存著的金額仍是 9000，分攤仍依序是 Taylor 4500、Casey 4500
+- **WHEN** a shared ledger's Dinner, 10001 USD, has the stored shares Taylor's 7001 and Casey's 3000, in that order, and this phone has not stored its split; while its Edit Expense is open, another phone's event is applied that changes the amount to 9000 and the shares to Taylor 4500 and Casey 4500, and then Manage Categories is opened and closed, and the form rereads this expense
+- **THEN** the form is still "Split, not selected", the shares in RESULT are still $70.01 and $30.00, and Save cannot be tapped; after the title is changed to "Supper" and Save is tapped, the event written carries only the title, the stored amount is still 9000, and the shares are still, in order, Taylor 4500, Casey 4500
 
-#### Scenario: 表單開著時別支手機只換了付款人，只改標題
+#### Scenario: another phone changed only the payer while the form is open, only the title changed
 
-- **WHEN** Brisbane 是共同帳本，存成 By percentage、Taylor 70、Casey 30、Casey 付款的 10001 USD 的 Dinner 的 Edit Expense 開著時，套用了別支手機把金額那一組改成 10001 USD、Taylor 付 10001、分攤仍依序是 Taylor 7001、Casey 3000 的事件；把標題改成「Supper」後按 Save
-- **THEN** 寫下的事件只帶標題，存著的付款人是 Taylor，分攤仍依序是 Taylor 7001、Casey 3000；再打開是「Split, not selected」
+- **WHEN** Brisbane is a shared ledger, and while the Edit Expense of Dinner, 10001 USD, saved as By percentage, Taylor 70, Casey 30, paid by Casey, is open, another phone's event is applied that changes the money unit to 10001 USD, Taylor paying 10001, and the shares still Taylor 7001, Casey 3000, in that order; the title is changed to "Supper", and then Save is tapped
+- **THEN** the event written carries only the title, the stored payer is Taylor, and the shares are still, in order, Taylor 7001, Casey 3000; when it is opened again, it is "Split, not selected"
 
-#### Scenario: 表單開著時別支手機拿掉了分法，只改標題
+#### Scenario: another phone removed the split while the form is open, only the title changed
 
-- **WHEN** 同一筆 Dinner 的 Edit Expense 開著時，套用了別支手機把金額那一組改成金額、幣別、付款和分攤都和存著的一樣、不帶分法的事件；把標題改成「Supper」後按 Save
-- **THEN** 寫下的事件只帶標題，分攤仍依序是 Taylor 7001、Casey 3000；再打開是「Split, not selected」
+- **WHEN** while the same Dinner's Edit Expense is open, another phone's event is applied that changes the money unit to one whose amount, currency, payments and shares are all the same as the stored ones, carrying no split; the title is changed to "Supper", and then Save is tapped
+- **THEN** the event written carries only the title, and the shares are still, in order, Taylor 7001, Casey 3000; when it is opened again, it is "Split, not selected"
 
-#### Scenario: 表單開著時別支手機換了分法，只改標題
+#### Scenario: another phone changed the split while the form is open, only the title changed
 
-- **WHEN** 同一筆 Dinner 的 Edit Expense 開著時，套用了別支手機把金額那一組改成金額、幣別、付款和分攤都和存著的一樣、帶著 By amount、Taylor 70.01、Casey 30 的分法的事件；把標題改成「Supper」後按 Save
-- **THEN** 寫下的事件只帶標題，分攤仍依序是 Taylor 7001、Casey 3000；再打開是「Split, By amount」，欄位是「70.01」和「30.00」
+- **WHEN** while the same Dinner's Edit Expense is open, another phone's event is applied that changes the money unit to one whose amount, currency, payments and shares are all the same as the stored ones, carrying the split By amount, Taylor 70.01, Casey 30; the title is changed to "Supper", and then Save is tapped
+- **THEN** the event written carries only the title, and the shares are still, in order, Taylor 7001, Casey 3000; when it is opened again, it is "Split, By amount", and the fields are "70.01" and "30.00"
 
-#### Scenario: 表單開著時別支手機換了金額那一組，這次存檔改了金額
+#### Scenario: another phone changed the money unit while the form is open, and this save changes the amount
 
-- **WHEN** 同一筆 Dinner 的 Edit Expense 開著時，套用了別支手機把金額那一組改成 9000 USD、Casey 付 9000、分攤依序是 Taylor 4500、Casey 4500 的事件；把表單上的金額改成「120.00」後按 Save
-- **THEN** 寫下的事件帶金額那一組，金額是 12000，付款是 Casey 的 12000，分攤依序是 Taylor 8400、Casey 3600；再打開是「Split, By percentage」，欄位是「70」和「30」
+- **WHEN** while the same Dinner's Edit Expense is open, another phone's event is applied that changes the money unit to 9000 USD, Casey paying 9000, and the shares Taylor 4500, Casey 4500, in that order; the amount on the form is changed to "120.00", and then Save is tapped
+- **THEN** the event written carries the money unit: the amount is 12000, the payment is Casey's 12000, and the shares are, in order, Taylor 8400, Casey 3600; when it is opened again, it is "Split, By percentage", and the fields are "70" and "30"
 
-#### Scenario: 不是共同帳本的群組，只改分法
+#### Scenario: a group that is not a shared ledger, only the split changed
 
-- **WHEN** Tokyo 不是共同帳本，它的分攤依序是 Taylor 5000、Dana 5000 的 10000 USD 的 Dinner，把分法選成 By percentage，填「50」和「50」後按 Save
-- **THEN** 表單關閉，沒有寫事件，分攤不變；再打開是「Split, By percentage」，欄位是「50」和「50」
+- **WHEN** Tokyo is not a shared ledger; on its Dinner, 10000 USD, with the shares Taylor 5000 and Dana 5000, in that order, the split is set to By percentage, "50" and "50" are filled in, and then Save is tapped
+- **THEN** the form closes, no event is written, and the shares are unchanged; when it is opened again, it is "Split, By percentage", and the fields are "50" and "50"
 
-### Requirement: LEDGER-57.2 把個人支出改成群組支出
+### Requirement: LEDGER-57.2 Changing a personal expense into a group expense
 
-WHEN 使用者在個人支出的 Edit Expense 打開「Split with others」，選好群組、付款人、分攤的人和分法後按 Save，the mobile app SHALL 照 LEDGER-56.8 的規則把這筆支出存成屬於選的群組的支出，分攤是表單算出來的每位分攤的人的份額（LEDGER-284.5），保留它的 ID 和幣別，然後關閉表單。
+WHEN the user turns on "Split with others" on a personal expense's Edit Expense, selects the group, payers, people sharing and split, and taps Save, the mobile app SHALL save this expense, by LEDGER-56.8's rules, as an expense belonging to the selected group, with each person sharing's share the form calculates as the shares (LEDGER-284.5), keep its ID and currency, and then close the form.
 
-#### Scenario: 改成群組支出
+#### Scenario: changed into a group expense
 
-- **WHEN** 把 875 USD 的「Coffee run」改成 Brisbane 的支出，Taylor 付款，分攤的人依序是 Taylor 和 Casey，按 Save
-- **THEN** 仍只有這一筆支出，ID 不變，空間是 Brisbane，付款是 Taylor 的 875，分攤依序是 Taylor 438、Casey 437，分類是 Brisbane 的 Food & Dining
+- **WHEN** "Coffee run", 875 USD, is changed into a Brisbane expense paid by Taylor, with the people sharing Taylor and Casey, in that order, and Save is tapped
+- **THEN** there is still only this one expense, its ID is unchanged, its space is Brisbane, the payment is Taylor's 875, the shares are, in order, Taylor 438, Casey 437, and the category is Brisbane's Food & Dining
 
-#### Scenario: 照百分比
+#### Scenario: by percentage
 
-- **WHEN** 同樣的表單，把分法選成 By percentage，填「70」和「30」，按 Save
-- **THEN** 分攤依序是 Taylor 613、Casey 262；再打開是「Split, By percentage」
+- **WHEN** on the same form, the split is set to By percentage, "70" and "30" are filled in, and Save is tapped
+- **THEN** the shares are, in order, Taylor 613, Casey 262; when it is opened again, it is "Split, By percentage"
 
-#### Scenario: 再打開
+#### Scenario: opened again
 
-- **WHEN** 之後再打開它的 Edit Expense
-- **THEN** 「Split with others」開著且停用
+- **WHEN** afterwards its Edit Expense is opened again
+- **THEN** "Split with others" is on and disabled
 
-### Requirement: LEDGER-58.1 存下分攤的順序
+### Requirement: LEDGER-58.1 Stores the order of the people sharing
 
-The mobile app SHALL 在本機資料保存群組支出的分攤的順序，重新啟動 app 之後，Edit Expense 和明細都還是照這個順序（LEDGER-55.5、56.8、66.6）。
+The mobile app SHALL keep in the local data the order of the people sharing a group expense, and after the app is relaunched, Edit Expense and the details screen still follow this order (LEDGER-55.5, 56.8, 66.6).
 
-#### Scenario: 讀回存著的支出
+#### Scenario: reading back a stored expense
 
-- **WHEN** 存下分攤依序是 Blake、Taylor、Casey 的 10001 USD 的 Dinner，重新啟動 app
-- **THEN** 存著的 Dinner 的分攤依序是 Blake、Taylor、Casey
+- **WHEN** Dinner, 10001 USD, is saved with the shares Blake, Taylor, Casey, in that order, and the app is relaunched
+- **THEN** the stored Dinner's shares are, in order, Blake, Taylor, Casey
 
-#### Scenario: 重新啟動之後改金額
+#### Scenario: changing the amount after relaunching
 
-- **WHEN** 重新啟動之後，把 Dinner 的金額改成「100.00」後按 Save
-- **THEN** 分攤依序是 Blake 3334、Taylor 3333、Casey 3333
+- **WHEN** after relaunching, Dinner's amount is changed to "100.00", and Save is tapped
+- **THEN** the shares are, in order, Blake 3334, Taylor 3333, Casey 3333
 
-### Requirement: LEDGER-287.4 存下分法
+### Requirement: LEDGER-287.4 Stores the split
 
-The mobile app SHALL 在本機資料保存群組支出的分法，只存表單上選中的那一種和跟著它的數字：分法是 By percentage 時連同每位分攤的人的百分比；分法是 By amount 時連同每位分攤的金額大於 0 的分攤的人的金額（LEDGER-291.1）和 Left over 的設定；分法是 By item 時連同品項（LEDGER-300.1）和 Left over 的設定，品項依表單上的順序，每個是它的名稱、金額和它給的人（LEDGER-301.1），沒有名稱的不存名稱，給每一位分攤的人的不另外存人，沒有名稱而金額是 0 的品項不存。Left over 的設定是 Left over 的分法（LEDGER-293.2），它是 Shared equally 時再連同分 Left over 的人（LEDGER-294.1），每位分攤的人都分時不另外存人，是 By percentage 時再連同每位分攤的人的 Left over 的百分比（LEDGER-295.1）；存檔時指定的金額加起來等於支出的金額、沒有剩下的時，存的 Left over 的分法是 Shared equally、每位都分，不管表單上留著的是什麼。沒選中的不存：存成 Equally 的支出不留著百分比欄位和分攤的金額欄位裡打過的數字，也不留品項，存成 By percentage 的不留著分攤的金額、品項和 Left over 的設定，存成 By amount 的不留著 By percentage 的百分比和品項，存成 By item 的不留著 By percentage 的百分比和分攤的金額，Left over 沒選中的分法的人和百分比也不留；分攤的金額是 0 的人，填「0」和空著一樣，都不存金額。重新啟動 app 之後，Edit Expense（LEDGER-55.5）和明細（LEDGER-66.6）都照存著的分法。沒有存著分法的群組支出，存著的分攤是照 LEDGER-6.1 依分攤的順序平分它的金額的結果時，分法是 Equally；不是時它沒有分法：明細不寫它是怎麼分的（LEDGER-66.6），Edit Expense 照 LEDGER-55.5。不是共同帳本的群組，分法只存在這支手機上。共同帳本的支出的分法同步給其他成員（sync）：這支手機存檔時把分法連同它的百分比、分攤的金額、品項和 Left over 的設定寫進事件的金額那一組（SYNC-22.3、SYNC-23.5、SYNC-435.1），群組變成共同帳本時也記進去（SYNC-436.1），Equally 不寫；每支手機上這筆支出的分法是它的金額那一組給的（SYNC-391.2），所以其他成員的手機的 Edit Expense 和明細是同一種分法和同樣的數字，他們也能接著改；收到的金額那一組不帶分法時，照上面看它的分攤是不是平分的結果。
+The mobile app SHALL keep in the local data a group expense's split, storing only the kind selected on the form and the numbers that go with it: when the split is By percentage, with each person sharing's percentage; when the split is By amount, with the amounts of the people sharing whose share amount is greater than 0 (LEDGER-291.1) and the Left over settings; when the split is By item, with the items (LEDGER-300.1) and the Left over settings, the items in the form's order, each with its name, its amount and the people it is for (LEDGER-301.1), where an item with no name stores no name, an item for every person sharing stores no people of its own, and an item with no name whose amount is 0 is not stored. The Left over settings are the Left over split (LEDGER-293.2), with, when it is Shared equally, the people sharing the Left over (LEDGER-294.1), no people stored when every person sharing shares it, and, when it is By percentage, each person sharing's Left over percentage (LEDGER-295.1); when, at saving, the assigned amounts add up to the expense's amount and nothing is left over, the Left over split stored is Shared equally, shared by everyone, whatever the form still holds. What is not selected is not stored: an expense saved as Equally keeps no numbers typed in the percentage fields and share amount fields, and no items; one saved as By percentage keeps no share amounts, items or Left over settings; one saved as By amount keeps no By percentage percentages and no items; one saved as By item keeps no By percentage percentages and no share amounts; nor are the people and percentages of the Left over splits not selected kept; for a person sharing whose share amount is 0, "0" filled in is the same as left empty, and neither stores an amount. After the app is relaunched, Edit Expense (LEDGER-55.5) and the details screen (LEDGER-66.6) follow the stored split. A group expense with no stored split has the split Equally when its stored shares are the result of splitting its amount evenly by LEDGER-6.1 in the order of the people sharing; when they are not, it has no split: the details screen does not say how it was split (LEDGER-66.6), and Edit Expense follows LEDGER-55.5. For a group that is not a shared ledger, the split is stored only on this phone. A shared ledger expense's split is synced to the other members (sync): when this phone saves, it writes the split, with its percentages, share amounts, items and Left over settings, into the event's money unit (SYNC-22.3, SYNC-23.5, SYNC-435.1), and it also records it when the group becomes a shared ledger (SYNC-436.1), with Equally not written; on every phone, the expense's split is the one its money unit gives (SYNC-391.2), so the other members' phones show the same split and the same numbers on Edit Expense and the details screen, and the other members can go on changing it; when the money unit received carries no split, whether its shares are the result of an even split decides it, as above.
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 存下 By percentage、Taylor 70、Casey 30 的 Dinner，重新啟動 app，打開它的 Edit Expense
-- **THEN** 是「Split, By percentage」，欄位是「70」和「30」
+- **WHEN** Dinner is saved as By percentage, Taylor 70, Casey 30, the app is relaunched, and its Edit Expense is opened
+- **THEN** it is "Split, By percentage", and the fields are "70" and "30"
 
-#### Scenario: 只存選中的那一種
+#### Scenario: only the kind selected is stored
 
-- **WHEN** 在 New Expense 把分法選成 By percentage，填「70」和「30」，再選回 Equally 後按 Add，然後打開這筆支出的 Edit Expense
-- **THEN** 分攤依序是 Taylor 5001、Casey 5000；是「Split, Equally」，把分法選成 By percentage 時兩個欄位都是空的
+- **WHEN** on New Expense, the split is set to By percentage, "70" and "30" are filled in, Equally is selected again, and Add is tapped; then this expense's Edit Expense is opened
+- **THEN** the shares are, in order, Taylor 5001, Casey 5000; it is "Split, Equally", and when the split is set to By percentage, the two fields are both empty
 
-#### Scenario: 共同帳本
+#### Scenario: shared ledger
 
-- **WHEN** Brisbane 是共同帳本，新增 By percentage、Taylor 70、Casey 30 的 10001 USD 的 Dinner，Casey 付款
-- **THEN** 寫出的事件裡分攤依序是 Taylor 7001、Casey 3000，金額那一組帶著分法：方式 By percentage，分攤的人依序是 Taylor 和 Casey，百分比是 70 和 30（SYNC-435.1）
+- **WHEN** Brisbane is a shared ledger, and Dinner, 10001 USD, By percentage, Taylor 70, Casey 30, paid by Casey, is added
+- **THEN** in the event written, the shares are, in order, Taylor 7001, Casey 3000, and the money unit carries the split: the way By percentage, the people sharing Taylor and Casey, in that order, and the percentages 70 and 30 (SYNC-435.1)
 
-#### Scenario: By amount，重新啟動
+#### Scenario: By amount, relaunching
 
-- **WHEN** 存下 By amount、Taylor 20、Casey 10、Blake 沒填、Left over 是 Shared equally、由 Casey 和 Blake 分的 10001 USD 的 Dinner，重新啟動 app，打開它的 Edit Expense
-- **THEN** 是「Split, By amount」，三個欄位依序是「20.00」、「10.00」和空的，是「Left over $70.01, Shared equally」和「Between, 2 people」
+- **WHEN** Dinner, 10001 USD, is saved as By amount, Taylor 20, Casey 10, Blake not filled in, and the Left over Shared equally, shared by Casey and Blake; the app is relaunched, and its Edit Expense is opened
+- **THEN** it is "Split, By amount", the three fields are, in order, "20.00", "10.00" and empty, and it is "Left over $70.01, Shared equally" and "Between, 2 people"
 
-#### Scenario: By amount，只存選中的 Left over 的分法
+#### Scenario: By amount, only the Left over split selected is stored
 
-- **WHEN** 在 New Expense 把分法選成 By amount，在「Taylor (You) amount」填「20」，在 Shared Between 拿掉 Blake，把 Left over 的分法選成 By percentage，填「50」、「30」和「20」，再選成 In proportion 後按 Add，然後打開這筆支出的 Edit Expense
-- **THEN** 是「Left over $80.01, In proportion」；把 Left over 的分法選成 Shared equally 時是「Between, Everyone」，選成 By percentage 時三個 Left over 的百分比欄位都是空的
+- **WHEN** on New Expense, the split is set to By amount, "20" is filled in "Taylor (You) amount", Blake is removed in Shared Between, the Left over split is set to By percentage with "50", "30" and "20" filled in, and then set to In proportion, and Add is tapped; then this expense's Edit Expense is opened
+- **THEN** it is "Left over $80.01, In proportion"; when the Left over split is set to Shared equally, it is "Between, Everyone", and when it is set to By percentage, the three Left over percentage fields are all empty
 
-#### Scenario: By amount，填滿時不留 Left over 的設定
+#### Scenario: By amount, no Left over settings kept when filled up
 
-- **WHEN** 金額是「100.01」，分攤的人依序是 Taylor 和 Casey，分法是 By amount，在「Taylor (You) amount」填「70.01」，把 Left over 的分法選成 In proportion，再在「Casey amount」填「30」後按 Add，然後打開這筆支出的 Edit Expense，把金額改成「110」
-- **THEN** 是「Left over $9.99, Shared equally」和「Between, Everyone」
+- **WHEN** the amount is "100.01", the people sharing are Taylor and Casey, in that order, and the split is By amount; "70.01" is filled in "Taylor (You) amount", the Left over split is set to In proportion, then "30" is filled in "Casey amount", and Add is tapped; then this expense's Edit Expense is opened, and the amount is changed to "110"
+- **THEN** it is "Left over $9.99, Shared equally" and "Between, Everyone"
 
-#### Scenario: By amount，填 0 和空著一樣
+#### Scenario: By amount, 0 filled in is the same as empty
 
-- **WHEN** 在 New Expense 把分法選成 By amount，在「Taylor (You) amount」填「20」、「Casey amount」填「0」後按 Add，然後打開這筆支出的 Edit Expense
-- **THEN** 「Taylor (You) amount」是「20.00」，「Casey amount」是空的
+- **WHEN** on New Expense, the split is set to By amount, "20" is filled in "Taylor (You) amount" and "0" in "Casey amount", and Add is tapped; then this expense's Edit Expense is opened
+- **THEN** "Taylor (You) amount" is "20.00", and "Casey amount" is empty
 
-#### Scenario: By amount，共同帳本
+#### Scenario: By amount, shared ledger
 
-- **WHEN** Brisbane 是共同帳本，新增 By amount、Taylor 70.01、Casey 30 的 10001 USD 的 Dinner，Casey 付款
-- **THEN** 寫出的事件裡分攤依序是 Taylor 7001、Casey 3000，金額那一組帶著分法：方式 By amount，行依序是給 Taylor 的 7001 和給 Casey 的 3000，剩下的平均分、不列人
+- **WHEN** Brisbane is a shared ledger, and Dinner, 10001 USD, By amount, Taylor 70.01, Casey 30, paid by Casey, is added
+- **THEN** in the event written, the shares are, in order, Taylor 7001, Casey 3000, and the money unit carries the split: the way By amount, the rows, in order, 7001 for Taylor and 3000 for Casey, and the rest split evenly, with no one listed
 
-#### Scenario: By item，重新啟動
+#### Scenario: By item, relaunching
 
-- **WHEN** 存下 By item、「Wine」30.01 給 Taylor 和 Casey、另一個沒有名稱的 12 給每一位、Left over 是 In proportion 的 10001 USD 的 Dinner，重新啟動 app，打開它的 Edit Expense
-- **THEN** 是「Split, By item」；第一個品項是「Wine」、「30.01」和「For, Taylor (You) and Casey」，第二個的名稱欄位是空的，金額是「12.00」，是「For, Everyone」；是「Left over $58.00, In proportion」
+- **WHEN** Dinner, 10001 USD, is saved as By item, with "Wine" 30.01 for Taylor and Casey, another item with no name, 12, for everyone, and the Left over In proportion; the app is relaunched, and its Edit Expense is opened
+- **THEN** it is "Split, By item"; the first item is "Wine", "30.01" and "For, Taylor (You) and Casey", and the second's name field is empty, its amount is "12.00", and it is "For, Everyone"; it is "Left over $58.00, In proportion"
 
-#### Scenario: By item，沒填的品項不存
+#### Scenario: By item, items not filled in are not stored
 
-- **WHEN** 在 New Expense 把分法選成 By item，加三個品項，只在第二個的金額欄位填「20」，按 Add，然後打開這筆支出的 Edit Expense
-- **THEN** 只有一個品項，「Item 1 name」是空的，「Item 1 amount」是「20.00」
+- **WHEN** on New Expense, the split is set to By item, three items are added, "20" is filled in only the second's amount field, and Add is tapped; then this expense's Edit Expense is opened
+- **THEN** there is only one item; "Item 1 name" is empty, and "Item 1 amount" is "20.00"
 
-#### Scenario: By item，有名稱而沒有金額的品項也存
+#### Scenario: By item, an item with a name and no amount is stored too
 
-- **WHEN** 在 New Expense 把分法選成 By item，加一個名稱是「Bread」、金額空著的品項，再加一個金額是「0」、沒有名稱的品項，按 Add，然後打開這筆支出的 Edit Expense
-- **THEN** 只有一個品項，「Item 1 name」是「Bread」，「Item 1 amount」是空的
+- **WHEN** on New Expense, the split is set to By item, an item with the name "Bread" and the amount left empty is added, then an item with the amount "0" and no name, and Add is tapped; then this expense's Edit Expense is opened
+- **THEN** there is only one item; "Item 1 name" is "Bread", and "Item 1 amount" is empty
 
-#### Scenario: By item，只存選中的那一種
+#### Scenario: By item, only the kind selected is stored
 
-- **WHEN** 在 New Expense 把分法選成 By item，加一個金額是「30」的品項，再選回 Equally 後按 Add，然後打開這筆支出的 Edit Expense
-- **THEN** 是「Split, Equally」，把分法選成 By item 時沒有品項
+- **WHEN** on New Expense, the split is set to By item, an item whose amount is "30" is added, Equally is selected again, and Add is tapped; then this expense's Edit Expense is opened
+- **THEN** it is "Split, Equally", and when the split is set to By item, there are no items
 
-#### Scenario: By item，品項剛好分完時不留 Left over 的設定
+#### Scenario: By item, no Left over settings kept when the items use up the amount
 
-- **WHEN** 金額是「100.01」，分法是 By item，加一個金額是「70.01」的品項，把 Left over 的分法選成 In proportion，再加一個金額是「30」的品項後按 Add，然後打開這筆支出的 Edit Expense，把金額改成「110」
-- **THEN** 是「Left over $9.99, Shared equally」和「Between, Everyone」
+- **WHEN** the amount is "100.01", and the split is By item; an item whose amount is "70.01" is added, the Left over split is set to In proportion, then an item whose amount is "30" is added, and Add is tapped; then this expense's Edit Expense is opened, and the amount is changed to "110"
+- **THEN** it is "Left over $9.99, Shared equally" and "Between, Everyone"
 
-#### Scenario: By item，共同帳本
+#### Scenario: By item, shared ledger
 
-- **WHEN** Brisbane 是共同帳本，新增 By item、「Wine」70.01 只給 Taylor、「Steak」30 只給 Casey 的 10001 USD 的 Dinner，Casey 付款
-- **THEN** 寫出的事件裡分攤依序是 Taylor 7001、Casey 3000，金額那一組帶著分法：方式 By item，行依序是 7001、給 Taylor、「Wine」和 3000、給 Casey、「Steak」，剩下的平均分、不列人
+- **WHEN** Brisbane is a shared ledger, and Dinner, 10001 USD, By item, "Wine" 70.01 for Taylor only and "Steak" 30 for Casey only, paid by Casey, is added
+- **THEN** in the event written, the shares are, in order, Taylor 7001, Casey 3000, and the money unit carries the split: the way By item, the rows, in order, 7001, for Taylor, "Wine", and 3000, for Casey, "Steak", and the rest split evenly, with no one listed
 
-#### Scenario: Equally，共同帳本
+#### Scenario: Equally, shared ledger
 
-- **WHEN** Brisbane 是共同帳本，新增平分給 Taylor 和 Casey 的 10001 USD 的 Dinner，Casey 付款
-- **THEN** 寫出的事件裡分攤依序是 Taylor 5001、Casey 5000，金額那一組不帶分法；別支手機套用它之後，Dinner 的 Edit Expense 是「Split, Equally」
+- **WHEN** Brisbane is a shared ledger, and Dinner, 10001 USD, split evenly between Taylor and Casey, paid by Casey, is added
+- **THEN** in the event written, the shares are, in order, Taylor 5001, Casey 5000, and the money unit carries no split; after another phone applies it, Dinner's Edit Expense is "Split, Equally"
 
-### Requirement: LEDGER-288.3 金額那一組換成別的值時，分法跟著它
+### Requirement: LEDGER-288.3 When the money unit changes to another value, the split goes with it
 
-WHEN 共同帳本的一筆支出的金額那一組（sync）換成別的值：金額、幣別、付款或分攤有任何不同，或這四項都相同、只有金額那一組帶著的分法不同（多了、少了或換了，SYNC-14.2），而不是使用者在這支手機的表單存檔（LEDGER-54.3、56.8）改的——套用別支手機的事件或快照（SYNC-127.3），收回這支手機自己被拒絕的變更（SYNC-351.1），或使用者按 Use Mine 把你的那一組存回去（LEDGER-154.1）——the mobile app SHALL 讓這筆支出的分法是換來的那一組給的（sync 的 SYNC-391.2）：那一組帶著這個 app 寫的分法（SYNC-435.1）時，Edit Expense（LEDGER-55.5）和明細（LEDGER-66.6）是那個分法和它的數字；不帶，或帶著的不是時，分攤是平分的結果的是 Equally，不是的沒有分法（LEDGER-287.4）。這支手機原本替它存著的分法不留，還沒送出的也一樣（SYNC-437.1）：分法屬於存下它時的那一組金額（ADR-0058），金額那一組是整組一起換的，不會留下一支手機的分攤和另一支的分法。Use Mine 存回去的是你的那一組，連同你那次存檔寫下的分法，所以那個分法回來了；收回被拒絕的變更時，回來的是收到的那一組和它的分法。金額那一組的值沒有變時這筆支出的分法不變：套用的事件只改別的項目，套用的是這支手機自己寫的事件，或別支手機的金額那一組在合併時沒有換掉這支手機的。
+WHEN a shared ledger expense's money unit (sync) changes to another value (any difference in the amount, currency, payments or shares, or these four the same and only the split the money unit carries different: added, removed or changed, SYNC-14.2), and not by the user saving the form on this phone (LEDGER-54.3, 56.8), but by applying another phone's event or a snapshot (SYNC-127.3), by rolling back this phone's own rejected change (SYNC-351.1), or by the user tapping Use Mine to save your unit back (LEDGER-154.1), the mobile app SHALL make the expense's split the one the unit it changed to gives (sync's SYNC-391.2): when that unit carries a split this app wrote (SYNC-435.1), Edit Expense (LEDGER-55.5) and the details screen (LEDGER-66.6) show that split and its numbers; when it carries none, or carries one this app did not write, the split is Equally when the shares are the result of an even split, and there is no split when they are not (LEDGER-287.4). The split this phone had stored for it is not kept, nor is one not sent yet (SYNC-437.1): a split belongs to the money unit it was saved with (ADR-0058), and the money unit changes as a whole, never leaving one phone's shares with another phone's split. Use Mine saves back your unit, with the split you wrote at that save, so that split comes back; when a rejected change is rolled back, what comes back is the unit received and its split. When the money unit's value does not change, the expense's split does not change: when the event applied changes something else only, when the event applied is one this phone wrote itself, or when another phone's money unit did not replace this phone's in the merge.
 
-#### Scenario: 別支手機改了金額
+#### Scenario: another phone changed the amount
 
-- **WHEN** Brisbane 是共同帳本，這支手機存下 By percentage、Taylor 70、Casey 30 的 10001 USD 的 Dinner 之後，套用別支手機把金額那一組改成 9000 USD、Casey 付 9000、分攤依序是 Taylor 4500、Casey 4500、不帶分法的事件
-- **THEN** Dinner 的明細的 HOW IT WAS SPLIT 是「Split」和「Equally」，沒有百分比；它的 Edit Expense 是「Split, Equally」，把分法選成 By percentage 時兩個欄位都是空的
+- **WHEN** Brisbane is a shared ledger; after this phone saves Dinner, 10001 USD, as By percentage, Taylor 70, Casey 30, another phone's event is applied that changes the money unit to 9000 USD, Casey paying 9000, and the shares Taylor 4500, Casey 4500, in that order, carrying no split
+- **THEN** HOW IT WAS SPLIT on Dinner's details screen is "Split" and "Equally", with no percentages; its Edit Expense is "Split, Equally", and when the split is set to By percentage, the two fields are both empty
 
-#### Scenario: 別支手機改了金額和分法
+#### Scenario: another phone changed the amount and the split
 
-- **WHEN** 同一筆 Dinner，套用的是別支手機把金額那一組改成 9000 USD、Casey 付 9000、分攤依序是 Taylor 5400、Casey 3600 的事件，它帶著 By percentage、Taylor 60、Casey 40 的分法
-- **THEN** 明細的 HOW IT WAS SPLIT 是「By percentage」、「60%」和「40%」；Edit Expense 是「Split, By percentage」，欄位是「60」和「40」
+- **WHEN** for the same Dinner, the event applied is another phone's that changes the money unit to 9000 USD, Casey paying 9000, and the shares Taylor 5400, Casey 3600, in that order, and it carries the split By percentage, Taylor 60, Casey 40
+- **THEN** HOW IT WAS SPLIT on the details screen is "By percentage", "60%" and "40%"; Edit Expense is "Split, By percentage", and the fields are "60" and "40"
 
-#### Scenario: 別支手機只改了付款人，沒有帶著分法
+#### Scenario: another phone changed only the payer, carrying no split
 
-- **WHEN** 同一筆 Dinner，套用的是別支手機把金額那一組改成 10001 USD、Taylor 付 10001、分攤仍依序是 Taylor 7001、Casey 3000、不帶分法的事件
-- **THEN** 明細沒有「HOW IT WAS SPLIT」，SPLIT 仍是「$70.01」和「$30.00」；Edit Expense 是「Split, not selected」，RESULT 裡的份額仍是「$70.01」和「$30.00」（LEDGER-284.5）
+- **WHEN** for the same Dinner, the event applied is another phone's that changes the money unit to 10001 USD, Taylor paying 10001, and the shares still Taylor 7001, Casey 3000, in that order, carrying no split
+- **THEN** the details screen has no "HOW IT WAS SPLIT", and SPLIT is still "$70.01" and "$30.00"; Edit Expense is "Split, not selected", and the shares in RESULT are still "$70.01" and "$30.00" (LEDGER-284.5)
 
-#### Scenario: 別支手機只改了付款人，帶著同樣的分法
+#### Scenario: another phone changed only the payer, carrying the same split
 
-- **WHEN** 同一筆 Dinner，套用的是別支手機把付款人改成 Taylor、分攤和分法都和這支手機寫的一樣的事件
-- **THEN** 明細的 HOW IT WAS SPLIT 仍是「By percentage」、「70%」和「30%」；Edit Expense 仍是「Split, By percentage」，欄位是「70」和「30」
+- **WHEN** for the same Dinner, the event applied is another phone's that changes the payer to Taylor, with the shares and the split the same as this phone wrote
+- **THEN** HOW IT WAS SPLIT on the details screen is still "By percentage", "70%" and "30%"; Edit Expense is still "Split, By percentage", and the fields are "70" and "30"
 
-#### Scenario: By amount 的支出，別支手機只改了付款人，沒有帶著分法
+#### Scenario: an expense split By amount, another phone changed only the payer, carrying no split
 
-- **WHEN** Brisbane 是共同帳本，這支手機存下 By amount、Taylor 70.01、Casey 30、Casey 付款的 10001 USD 的 Dinner 之後，套用別支手機把金額那一組改成 10001 USD、Taylor 付 10001、分攤仍依序是 Taylor 7001、Casey 3000、不帶分法的事件
-- **THEN** 明細沒有「HOW IT WAS SPLIT」；Edit Expense 是「Split, not selected」，沒有分攤的金額欄位；把分法選成 By amount 時兩個欄位都是空的
+- **WHEN** Brisbane is a shared ledger; after this phone saves Dinner, 10001 USD, as By amount, Taylor 70.01, Casey 30, paid by Casey, another phone's event is applied that changes the money unit to 10001 USD, Taylor paying 10001, and the shares still Taylor 7001, Casey 3000, in that order, carrying no split
+- **THEN** the details screen has no "HOW IT WAS SPLIT"; Edit Expense is "Split, not selected", with no share amount fields; when the split is set to By amount, the two fields are both empty
 
-#### Scenario: By item 的支出，別支手機改了金額
+#### Scenario: an expense split By item, another phone changed the amount
 
-- **WHEN** Brisbane 是共同帳本，這支手機存下 By item、「Wine」70.01 只給 Taylor、「Steak」30 只給 Casey 的 10001 USD 的 Dinner 之後，套用別支手機把金額那一組改成 9000 USD、Casey 付 9000、分攤依序是 Taylor 4500、Casey 4500、不帶分法的事件
-- **THEN** 明細的 HOW IT WAS SPLIT 是「Split」和「Equally」，沒有「Wine」和「Steak」；它的 Edit Expense 是「Split, Equally」，把分法選成 By item 時沒有品項
+- **WHEN** Brisbane is a shared ledger; after this phone saves Dinner, 10001 USD, as By item, "Wine" 70.01 for Taylor only and "Steak" 30 for Casey only, another phone's event is applied that changes the money unit to 9000 USD, Casey paying 9000, and the shares Taylor 4500, Casey 4500, in that order, carrying no split
+- **THEN** HOW IT WAS SPLIT on the details screen is "Split" and "Equally", with no "Wine" or "Steak"; its Edit Expense is "Split, Equally", and when the split is set to By item, there are no items
 
-#### Scenario: 別支手機只換了分法
+#### Scenario: another phone changed only the split
 
-- **WHEN** 存下 By percentage、Taylor 70、Casey 30 的那一筆 Dinner，套用的是別支手機把金額那一組改成金額、幣別、付款和分攤都和存著的一樣（10001 USD、Casey 付 10001、分攤依序是 Taylor 7001、Casey 3000）的事件，它帶著的分法是方式 By amount，行是給 Taylor 的 7001 和給 Casey 的 3000，剩下的平均分、不列人
-- **THEN** 明細的 SPLIT 仍是「$70.01」和「$30.00」，HOW IT WAS SPLIT 是「Split」、「By amount」、「Taylor (You)」、「$70.01」、「Casey」、「$30.00」，沒有百分比；Edit Expense 是「Split, By amount」，欄位是「70.01」和「30.00」，把分法選成 By percentage 時兩個欄位都是空的
+- **WHEN** for that Dinner saved as By percentage, Taylor 70, Casey 30, the event applied is another phone's that changes the money unit to one whose amount, currency, payments and shares are all the same as the stored ones (10001 USD, Casey paying 10001, the shares Taylor 7001, Casey 3000, in that order), and the split it carries is the way By amount, the rows 7001 for Taylor and 3000 for Casey, and the rest split evenly, with no one listed
+- **THEN** SPLIT on the details screen is still "$70.01" and "$30.00", and HOW IT WAS SPLIT is "Split", "By amount", "Taylor (You)", "$70.01", "Casey", "$30.00", with no percentages; Edit Expense is "Split, By amount", the fields are "70.01" and "30.00", and when the split is set to By percentage, the two fields are both empty
 
-#### Scenario: 別支手機只拿掉了分法
+#### Scenario: another phone only removed the split
 
-- **WHEN** 同一筆 Dinner，套用的是別支手機把金額那一組改成金額、幣別、付款和分攤都和存著的一樣、不帶分法的事件
-- **THEN** 明細沒有「HOW IT WAS SPLIT」，SPLIT 仍是「$70.01」和「$30.00」；Edit Expense 是「Split, not selected」
+- **WHEN** for the same Dinner, the event applied is another phone's that changes the money unit to one whose amount, currency, payments and shares are all the same as the stored ones, carrying no split
+- **THEN** the details screen has no "HOW IT WAS SPLIT", and SPLIT is still "$70.01" and "$30.00"; Edit Expense is "Split, not selected"
 
-#### Scenario: 別支手機只改了標題
+#### Scenario: another phone changed only the title
 
-- **WHEN** 同一筆 Dinner，套用的是別支手機把標題改成「Supper」的事件
-- **THEN** 明細的 HOW IT WAS SPLIT 仍是 By percentage，Edit Expense 仍是「Split, By percentage」，欄位是「70」和「30」
+- **WHEN** for the same Dinner, the event applied is another phone's that changes the title to "Supper"
+- **THEN** HOW IT WAS SPLIT on the details screen is still By percentage, and Edit Expense is still "Split, By percentage", with the fields "70" and "30"
 
-#### Scenario: 這支手機自己的事件
+#### Scenario: this phone's own event
 
-- **WHEN** 同一筆 Dinner，這支手機寫下它的事件上傳之後又收到同一個事件
-- **THEN** Edit Expense 仍是「Split, By percentage」，欄位是「70」和「30」
+- **WHEN** for the same Dinner, after this phone writes its event and uploads it, it receives the same event back
+- **THEN** Edit Expense is still "Split, By percentage", and the fields are "70" and "30"
 
-#### Scenario: 別支手機的金額那一組比較舊
+#### Scenario: another phone's money unit is older
 
-- **WHEN** 同一筆 Dinner，套用別支手機在這支手機存檔之前寫下、把金額改成 90.00 的事件，合併後金額那一組仍是這支手機的
-- **THEN** 分攤仍依序是 Taylor 7001、Casey 3000，Edit Expense 仍是「Split, By percentage」，欄位是「70」和「30」
+- **WHEN** for the same Dinner, an event another phone wrote before this phone saved, changing the amount to 90.00, is applied, and after the merge the money unit is still this phone's
+- **THEN** the shares are still, in order, Taylor 7001, Casey 3000, and Edit Expense is still "Split, By percentage", with the fields "70" and "30"
 
-#### Scenario: 快照
+#### Scenario: a snapshot
 
-- **WHEN** 同一筆 Dinner，這支手機套用一份快照，裡面它的金額那一項是別支手機寫的 9000 USD、分攤依序是 Taylor 6000、Casey 3000；或同樣的那一項另外帶著 By amount、Taylor 60、Casey 30 的分法
-- **THEN** 前一種，明細沒有「HOW IT WAS SPLIT」，Edit Expense 是「Split, not selected」；後一種，Edit Expense 是「Split, By amount」，欄位是「60.00」和「30.00」
+- **WHEN** for the same Dinner, this phone applies a snapshot in which its money unit is 9000 USD, written by another phone, with the shares Taylor 6000, Casey 3000, in that order; or the same unit also carries the split By amount, Taylor 60, Casey 30
+- **THEN** in the former, the details screen has no "HOW IT WAS SPLIT", and Edit Expense is "Split, not selected"; in the latter, Edit Expense is "Split, By amount", and the fields are "60.00" and "30.00"
 
-#### Scenario: 收回被拒絕的變更
+#### Scenario: rolling back a rejected change
 
-- **WHEN** 這支手機存下 By percentage、Taylor 70、Casey 30 的 10001 USD 的 Dinner，事件已上傳；再把百分比改成「60」和「40」存檔，這個變更被拒絕而收回（SYNC-351.1）
-- **THEN** 分攤又依序是 Taylor 7001、Casey 3000；明細的 HOW IT WAS SPLIT 又是「By percentage」、「70%」和「30%」，Edit Expense 是「Split, By percentage」，欄位是「70」和「30」
+- **WHEN** this phone saves Dinner, 10001 USD, as By percentage, Taylor 70, Casey 30, and the event has been uploaded; then the percentages are changed to "60" and "40" and saved, and this change is rejected and rolled back (SYNC-351.1)
+- **THEN** the shares are again, in order, Taylor 7001, Casey 3000; HOW IT WAS SPLIT on the details screen is again "By percentage", "70%" and "30%", and Edit Expense is "Split, By percentage", with the fields "70" and "30"
 
 #### Scenario: Use Mine
 
-- **WHEN** 你把 Dinner 存成 By percentage、Taylor 70、Casey 30，之後套用別支手機沒看過它、把金額改成 90.00 的事件，在明細按「Use Mine」
-- **THEN** 按之前明細的 HOW IT WAS SPLIT 是「Split」和「Equally」；按之後分攤又依序是 Taylor 7001、Casey 3000，HOW IT WAS SPLIT 是「By percentage」、「70%」和「30%」，Edit Expense 是「Split, By percentage」，欄位是「70」和「30」
+- **WHEN** you saved Dinner as By percentage, Taylor 70, Casey 30; afterwards an event from another phone that had not seen it, changing the amount to 90.00, is applied, and "Use Mine" is tapped on the details screen
+- **THEN** before the tap, HOW IT WAS SPLIT on the details screen is "Split" and "Equally"; after the tap, the shares are again, in order, Taylor 7001, Casey 3000, HOW IT WAS SPLIT is "By percentage", "70%" and "30%", and Edit Expense is "Split, By percentage", with the fields "70" and "30"
 
-#### Scenario: 需要確認時存過一次檔，再按 Use Mine
+#### Scenario: saved once while it needs review, then Use Mine
 
-- **WHEN** 你把平分給 Blake、Taylor、Casey 的 10001 USD 的 Dinner 存成 By percentage、Blake 50、Taylor 25、Casey 25，之後套用別支手機沒看過它、把金額改成 90.00、每位 3000 的事件；在 Edit Expense（「Split, Equally」）只把標題改成「Supper」後按 Save，再在明細按「Use Mine」
-- **THEN** 分攤又依序是 Blake 5001、Taylor 2500、Casey 2500，Edit Expense 是「Split, By percentage」，欄位是「50」、「25」和「25」，RESULT 裡的份額是「$50.01」、「$25.00」和「$25.00」
+- **WHEN** you saved Dinner, 10001 USD, split evenly between Blake, Taylor and Casey, as By percentage, Blake 50, Taylor 25, Casey 25; afterwards an event from another phone that had not seen it, changing the amount to 90.00, 3000 each, is applied; on Edit Expense ("Split, Equally"), only the title is changed to "Supper" and Save is tapped, and then "Use Mine" is tapped on the details screen
+- **THEN** the shares are again, in order, Blake 5001, Taylor 2500, Casey 2500, Edit Expense is "Split, By percentage", the fields are "50", "25" and "25", and the shares in RESULT are "$50.01", "$25.00" and "$25.00"
 
-#### Scenario: 不是這個 app 寫的分法
+#### Scenario: a split this app did not write
 
-- **WHEN** 存下 By percentage、Taylor 70、Casey 30 的那一筆 Dinner，套用的是別支手機把金額那一組改成金額、幣別、付款和分攤都和存著的一樣、帶著方式 Equally 的分法的事件
-- **THEN** 明細沒有「HOW IT WAS SPLIT」，Edit Expense 是「Split, not selected」，RESULT 裡的份額仍是「$70.01」和「$30.00」
+- **WHEN** for that Dinner saved as By percentage, Taylor 70, Casey 30, the event applied is another phone's that changes the money unit to one whose amount, currency, payments and shares are all the same as the stored ones, carrying a split with the way Equally
+- **THEN** the details screen has no "HOW IT WAS SPLIT", Edit Expense is "Split, not selected", and the shares in RESULT are still "$70.01" and "$30.00"
 
-### Requirement: LEDGER-59.5 分攤的欄位也是表單的欄位
+### Requirement: LEDGER-59.5 The split fields are form fields too
 
-The mobile app SHALL 讓「Split with others」、群組、付款人（不管順序）、任何一位付款人付的金額（LEDGER-250.1）、分攤的人（不管順序）、任何一位分攤的人的份額（LEDGER-284.5）、分法（沒有分法和 Equally 也算不同），分法是 By percentage 時任何一位分攤的人的百分比（LEDGER-283.2），以及分法是 By amount 或 By item 時存檔會跟著它存下的任何一項（LEDGER-287.4：By amount 時任何一位的分攤的金額，By item 時存下的品項有幾個和任何一個的名稱、金額或給的人，Left over 的分法，它是 Shared equally 時誰分 Left over，是 By percentage 時任何一位的 Left over 的百分比）任何一個和打開表單時不同，都算表單有變更（LEDGER-20.1、23.1、24.1），付款人的欄位有文字卻不是填了一個金額（LEDGER-249.1）也算，分法是 By percentage 而百分比欄位有文字卻不是填了一個百分比也算，分法是 By amount 而分攤的金額欄位有文字卻不是填了一個金額（LEDGER-291.1）、分法是 By item 而品項的金額欄位有文字卻不是填了一個金額（LEDGER-300.1）、或顯示著的 Left over 的百分比欄位有文字卻不是填了一個百分比（LEDGER-295.1）也算，並在支出儲存中讓開關、「Group」、「Paid by」、付款人的金額欄位（LEDGER-249.1）、「Split between」、「Split」、百分比欄位、分攤的金額欄位、每個品項的「Remove item」、名稱欄位、金額欄位和「For」、「Add Item」、Left over 那一列、「Between」和 Left over 的百分比欄位和其他欄位一樣不能操作（LEDGER-25.1）。分法不是 By percentage 時，百分比欄位裡留著的文字不算變更；分法不是 By amount 時，分攤的金額欄位裡留著的文字不算，分法不是 By item 時留著的品項不算，兩種都不是時留著的 Left over 的設定也不算；分法是 By item 時，沒有名稱而金額是 0 的品項存檔不存（LEDGER-287.4），加了或拿掉這樣的品項不算，品項的名稱只差在頭尾的空白也不算；Left over 那一列不顯示時留著的 Left over 的設定，和 Left over 沒選中的分法留著的人和百分比，存檔不存（LEDGER-287.4），也不算。
+The mobile app SHALL count the form as having changes (LEDGER-20.1, 23.1, 24.1) when any one of these differs from when the form was opened: "Split with others", the group, the payers (in any order), the amount any payer pays (LEDGER-250.1), the people sharing (in any order), the share of any person sharing (LEDGER-284.5), the split (no split and Equally count as different too), any person sharing's percentage when the split is By percentage (LEDGER-283.2), and, when the split is By amount or By item, anything saving stores with it (LEDGER-287.4: under By amount, anyone's share amount; under By item, how many items are stored and any item's name, amount or the people it is for; the Left over split; who shares the Left over when it is Shared equally; anyone's Left over percentage when it is By percentage); it also counts when a payer's field has text that is not an amount filled in (LEDGER-249.1), when the split is By percentage and a percentage field has text that is not a percentage filled in, and when the split is By amount and a share amount field has text that is not an amount filled in (LEDGER-291.1), the split is By item and an item's amount field has text that is not an amount filled in (LEDGER-300.1), or a Left over percentage field shown has text that is not a percentage filled in (LEDGER-295.1); and, while the expense is being saved, make the switch, "Group", "Paid by", the payers' amount fields (LEDGER-249.1), "Split between", "Split", the percentage fields, the share amount fields, each item's "Remove item", name field, amount field and "For", "Add Item", the Left over row, "Between" and the Left over percentage fields unusable, as the other fields are (LEDGER-25.1). When the split is not By percentage, text left in the percentage fields is not counted as a change; when the split is not By amount, text left in the share amount fields is not counted, when the split is not By item, items left are not counted, and when it is neither of the two, the Left over settings left are not counted either; when the split is By item, an item with no name whose amount is 0 is not stored by saving (LEDGER-287.4), and adding or removing such an item is not counted, nor is an item's name that differs only in leading and trailing spaces; the Left over settings left while the Left over row is not shown, and the people and percentages left for a Left over split not selected, are not stored by saving (LEDGER-287.4), and are not counted either.
 
-#### Scenario: 只打開開關
+#### Scenario: only the switch turned on
 
-- **WHEN** 在 New Expense 只打開「Split with others」，不選群組，再按表單的 Cancel
-- **THEN** 跳出「Discard Changes?」
+- **WHEN** on New Expense, only "Split with others" is turned on, with no group selected, and then the form's Cancel is tapped
+- **THEN** "Discard Changes?" shows
 
-#### Scenario: 打開又關掉
+#### Scenario: turned on and off again
 
-- **WHEN** 打開開關、選了 Brisbane 之後關掉開關，再按 Cancel
-- **THEN** 表單直接關閉，沒有提示框
+- **WHEN** the switch is turned on, Brisbane is selected, the switch is turned off, and then Cancel is tapped
+- **THEN** the form closes right away, with no alert
 
-#### Scenario: 只改付款人
+#### Scenario: only the payer changed
 
-- **WHEN** 在 Casey 付款的 Dinner 的 Edit Expense 只把付款人改成 Taylor
-- **THEN** Save 可以按；改回 Casey 後 Save 停用
+- **WHEN** on the Edit Expense of Dinner, which Casey paid, only the payer is changed to Taylor
+- **THEN** Save can be tapped; after the payer is changed back to Casey, Save is disabled
 
-#### Scenario: 分攤的順序換了，每位的份額沒變
+#### Scenario: the order of the people sharing changed, each share unchanged
 
-- **WHEN** 在分攤依序是 Blake 2000、Taylor 2000、Casey 2000 的 6000 USD 的 Dinner 的 Edit Expense，只在 Split Between 拿掉 Blake 再選 Blake
-- **THEN** Save 停用
+- **WHEN** on the Edit Expense of Dinner, 6000 USD, whose shares are, in order, Blake 2000, Taylor 2000, Casey 2000, the only change is that Blake is removed in Split Between and Blake is selected again
+- **THEN** Save is disabled
 
-#### Scenario: 分攤的順序換了，多的一分換人
+#### Scenario: the order of the people sharing changed, the extra unit goes to someone else
 
-- **WHEN** 在分攤依序是 Blake 3334、Taylor 3334、Casey 3333 的 10001 USD 的 Dinner 的 Edit Expense，只在 Split Between 拿掉 Blake 再選 Blake
-- **THEN** RESULT 裡依序是 Taylor 的「$33.34」、Casey 的「$33.34」和 Blake 的「$33.33」，Save 可以按
+- **WHEN** on the Edit Expense of Dinner, 10001 USD, whose shares are, in order, Blake 3334, Taylor 3334, Casey 3333, the only change is that Blake is removed in Split Between and Blake is selected again
+- **THEN** RESULT shows, in order, Taylor's "$33.34", Casey's "$33.34" and Blake's "$33.33", and Save can be tapped
 
-#### Scenario: 只多一位付款人
+#### Scenario: only one more payer
 
-- **WHEN** 在 Casey 付款的 Dinner 的 Edit Expense 只在 Who Paid? 再選 Taylor
-- **THEN** Save 可以按；再把 Taylor 拿掉後 Save 停用
+- **WHEN** on the Edit Expense of Dinner, which Casey paid, the only change is that Taylor is also selected in Who Paid?
+- **THEN** Save can be tapped; after Taylor is removed again, Save is disabled
 
-#### Scenario: 只改一位付的金額
+#### Scenario: only the amount a payer pays changed
 
-- **WHEN** 在付款依序是 Taylor 的 4001 和 Casey 的 6000 的 10001 USD 的 Dinner 的 Edit Expense，把「Casey paid」改成「50」、「Taylor (You) paid」改成「50.01」
-- **THEN** Save 可以按；兩個欄位改回「60」和「40.01」後 Save 停用
+- **WHEN** on the Edit Expense of Dinner, 10001 USD, whose payments are Taylor's 4001 and Casey's 6000, in that order, "Casey paid" is changed to "50" and "Taylor (You) paid" to "50.01"
+- **THEN** Save can be tapped; after the two fields are changed back to "60" and "40.01", Save is disabled
 
-#### Scenario: 填的金額和沒填時一樣
+#### Scenario: the amount filled in is the same as when empty
 
-- **WHEN** 在付款依序是 Casey 的 5001 和 Taylor 的 5000 的 10001 USD 的 Dinner 的 Edit Expense，只在「Casey paid」填「50.01」
-- **THEN** Save 停用
+- **WHEN** on the Edit Expense of Dinner, 10001 USD, whose payments are Casey's 5001 and Taylor's 5000, in that order, the only change is "50.01" filled in "Casey paid"
+- **THEN** Save is disabled
 
-#### Scenario: 儲存中
+#### Scenario: while saving
 
-- **WHEN** 選好群組、兩位付款人和分攤的人後按 Add，儲存還沒完成
-- **THEN** 開關、「Group」、「Paid by」、兩個付款人的金額欄位、「Split between」和「Split」都不能操作；分法是 By percentage 時百分比欄位也不能操作
+- **WHEN** after a group, two payers and the people sharing are selected, Add is tapped, and saving has not finished
+- **THEN** the switch, "Group", "Paid by", the two payers' amount fields, "Split between" and "Split" cannot be used; when the split is By percentage, the percentage fields cannot be used either
 
-#### Scenario: 付款人的順序換了，每位付的沒變
+#### Scenario: the order of the payers changed, what each pays unchanged
 
-- **WHEN** 在付款依序是 Casey 的 5000 和 Taylor 的 5000 的 10000 USD 的 Dinner 的 Edit Expense，在 Who Paid? 拿掉 Casey 再選 Casey
-- **THEN** 是「Paid by, Taylor (You) and Casey」，Save 停用
+- **WHEN** on the Edit Expense of Dinner, 10000 USD, whose payments are Casey's 5000 and Taylor's 5000, in that order, Casey is removed in Who Paid? and Casey is selected again
+- **THEN** it is "Paid by, Taylor (You) and Casey", and Save is disabled
 
-#### Scenario: 付款人的順序換了，多的一分換人
+#### Scenario: the order of the payers changed, the extra unit goes to someone else
 
-- **WHEN** 在付款依序是 Casey 的 5001 和 Taylor 的 5000 的 10001 USD 的 Dinner 的 Edit Expense，在 Who Paid? 拿掉 Casey 再選 Casey
-- **THEN** 提示文字是 Taylor 的「50.01」和 Casey 的「50.00」，Save 可以按
+- **WHEN** on the Edit Expense of Dinner, 10001 USD, whose payments are Casey's 5001 and Taylor's 5000, in that order, Casey is removed in Who Paid? and Casey is selected again
+- **THEN** the placeholders are Taylor's "50.01" and Casey's "50.00", and Save can be tapped
 
-#### Scenario: 欄位裡不是金額
+#### Scenario: not an amount in a field
 
-- **WHEN** 在付款依序是 Casey 的 5001 和 Taylor 的 5000 的 Dinner 的 Edit Expense，只在「Casey paid」填「12abc」，按 Cancel
-- **THEN** Save 停用，跳出「Discard Changes?」
+- **WHEN** on the Edit Expense of Dinner, whose payments are Casey's 5001 and Taylor's 5000, in that order, the only change is "12abc" filled in "Casey paid", and Cancel is tapped
+- **THEN** Save is disabled, and "Discard Changes?" shows
 
-#### Scenario: 只改分法
+#### Scenario: only the split changed
 
-- **WHEN** 在分攤依序是 Taylor 5001、Casey 5000 的 Dinner 的 Edit Expense，把分法選成 By percentage，填「50」和「50」
-- **THEN** Save 可以按，按 Cancel 會跳出「Discard Changes?」；把分法選回 Equally 後 Save 停用，按 Cancel 表單直接關閉
+- **WHEN** on the Edit Expense of Dinner, whose shares are, in order, Taylor 5001, Casey 5000, the split is set to By percentage, and "50" and "50" are filled in
+- **THEN** Save can be tapped, and tapping Cancel shows "Discard Changes?"; after the split is set back to Equally, Save is disabled, and tapping Cancel closes the form right away
 
-#### Scenario: 只改百分比
+#### Scenario: only the percentages changed
 
-- **WHEN** 在存成 By percentage、Taylor 70、Casey 30 的 Dinner 的 Edit Expense，把兩個欄位改成「60」和「40」
-- **THEN** Save 可以按；改回「70」和「30」後 Save 停用
+- **WHEN** on the Edit Expense of Dinner, saved as By percentage, Taylor 70, Casey 30, the two fields are changed to "60" and "40"
+- **THEN** Save can be tapped; after they are changed back to "70" and "30", Save is disabled
 
-#### Scenario: 百分比的寫法不同，數字一樣
+#### Scenario: a percentage written differently, the same number
 
-- **WHEN** 在存成 By percentage、Taylor 100、Casey 0 的 Dinner 的 Edit Expense，把「Casey percentage」清空
-- **THEN** Save 停用
+- **WHEN** on the Edit Expense of Dinner, saved as By percentage, Taylor 100, Casey 0, "Casey percentage" is cleared
+- **THEN** Save is disabled
 
-#### Scenario: 百分比欄位裡不是百分比
+#### Scenario: not a percentage in a percentage field
 
-- **WHEN** 在存成 By percentage、Taylor 70、Casey 30 的 Dinner 的 Edit Expense，只在「Casey percentage」填「abc」，按 Cancel
-- **THEN** Save 停用，跳出「Discard Changes?」
+- **WHEN** on the Edit Expense of Dinner, saved as By percentage, Taylor 70, Casey 30, the only change is "abc" filled in "Casey percentage", and Cancel is tapped
+- **THEN** Save is disabled, and "Discard Changes?" shows
 
-#### Scenario: 只改分攤的金額
+#### Scenario: only a share amount changed
 
-- **WHEN** 在存成 By amount、Taylor 20、Casey 10、Left over 是 Shared equally 的 10001 USD 的 Dinner 的 Edit Expense，把「Casey amount」改成「15」
-- **THEN** Save 可以按；改回「10」後 Save 停用
+- **WHEN** on the Edit Expense of Dinner, 10001 USD, saved as By amount, Taylor 20, Casey 10, with the Left over Shared equally, "Casey amount" is changed to "15"
+- **THEN** Save can be tapped; after it is changed back to "10", Save is disabled
 
-#### Scenario: 分攤的金額寫法不同，金額一樣
+#### Scenario: a share amount written differently, the same amount
 
-- **WHEN** 在同一筆 Dinner 的 Edit Expense，把「Taylor (You) amount」改成「20」，在「Blake amount」填「0」
-- **THEN** Save 停用，按 Cancel 表單直接關閉
+- **WHEN** on the Edit Expense of the same Dinner, "Taylor (You) amount" is changed to "20", and "0" is filled in "Blake amount"
+- **THEN** Save is disabled, and tapping Cancel closes the form right away
 
-#### Scenario: 只改 Left over 的分法或誰分
+#### Scenario: only the Left over split or who shares it changed
 
-- **WHEN** 在同一筆 Dinner 的 Edit Expense，把 Left over 的分法選成 In proportion；或不改它，在 Shared Between 拿掉 Blake
-- **THEN** 兩種 Save 都可以按；選回 Shared equally，或再選 Blake 之後 Save 停用
+- **WHEN** on the Edit Expense of the same Dinner, the Left over split is set to In proportion; or, with it left as it is, Blake is removed in Shared Between
+- **THEN** in each of the two cases Save can be tapped; after Shared equally is selected again, or Blake is selected again, Save is disabled
 
-#### Scenario: 沒選中的 Left over 的分法留著的不算
+#### Scenario: what a Left over split not selected leaves is not counted
 
-- **WHEN** 在同一筆 Dinner 的 Edit Expense，把 Left over 的分法選成 By percentage，在「Taylor (You) percentage of left over」填「100」，再選回 Shared equally
-- **THEN** 選成 By percentage 並填好時 Save 可以按；選回 Shared equally 後 Save 停用
+- **WHEN** on the Edit Expense of the same Dinner, the Left over split is set to By percentage, "100" is filled in "Taylor (You) percentage of left over", and then Shared equally is selected again
+- **THEN** once By percentage is selected and filled in, Save can be tapped; after Shared equally is selected again, Save is disabled
 
-#### Scenario: 分攤的金額欄位裡不是金額
+#### Scenario: not an amount in a share amount field
 
-- **WHEN** 在同一筆 Dinner 的 Edit Expense，只在「Blake amount」填「12abc」，按 Cancel
-- **THEN** Save 停用，跳出「Discard Changes?」
+- **WHEN** on the Edit Expense of the same Dinner, the only change is "12abc" filled in "Blake amount", and Cancel is tapped
+- **THEN** Save is disabled, and "Discard Changes?" shows
 
-#### Scenario: 只改品項的名稱
+#### Scenario: only an item's name changed
 
-- **WHEN** 在存成 By item、「Wine」30.01 給 Taylor 和 Casey、Left over 是 Shared equally 的 10001 USD 的 Dinner 的 Edit Expense，把「Item 1 name」改成「Red wine」
-- **THEN** Save 可以按；改回「Wine」，或改成「 Wine 」之後 Save 停用
+- **WHEN** on the Edit Expense of Dinner, 10001 USD, saved as By item, "Wine" 30.01 for Taylor and Casey, with the Left over Shared equally, "Item 1 name" is changed to "Red wine"
+- **THEN** Save can be tapped; after it is changed back to "Wine", or changed to " Wine ", Save is disabled
 
-#### Scenario: 只改品項的金額或給誰
+#### Scenario: only an item's amount or whom it is for changed
 
-- **WHEN** 在同一筆 Dinner 的 Edit Expense，把「Item 1 amount」改成「30」；或不改它，在 Who Shares It? 拿掉 Casey
-- **THEN** 兩種 Save 都可以按；改回「30.01」，或再選 Casey 之後 Save 停用
+- **WHEN** on the Edit Expense of the same Dinner, "Item 1 amount" is changed to "30"; or, with it left as it is, Casey is removed in Who Shares It?
+- **THEN** in each of the two cases Save can be tapped; after it is changed back to "30.01", or Casey is selected again, Save is disabled
 
-#### Scenario: 品項的金額寫法不同，金額一樣
+#### Scenario: an item's amount written differently, the same amount
 
-- **WHEN** 在同一筆 Dinner 的 Edit Expense，把「Item 1 amount」改成「３０.０１」
-- **THEN** Save 停用，按 Cancel 表單直接關閉
+- **WHEN** on the Edit Expense of the same Dinner, "Item 1 amount" is changed to "３０.０１"
+- **THEN** Save is disabled, and tapping Cancel closes the form right away
 
-#### Scenario: 只加一個沒填的品項
+#### Scenario: only an item not filled in added
 
-- **WHEN** 在同一筆 Dinner 的 Edit Expense，按「Add Item」，不填它
-- **THEN** Save 停用，按 Cancel 表單直接關閉；在新的品項的名稱欄位填「Bread」之後 Save 可以按
+- **WHEN** on the Edit Expense of the same Dinner, "Add Item" is tapped, and the new item is not filled in
+- **THEN** Save is disabled, and tapping Cancel closes the form right away; after "Bread" is filled in the new item's name field, Save can be tapped
 
-#### Scenario: 只拿掉一個品項
+#### Scenario: only an item removed
 
-- **WHEN** 在同一筆 Dinner 的 Edit Expense，按「Remove item 1」
-- **THEN** Save 可以按，按 Cancel 會跳出「Discard Changes?」
+- **WHEN** on the Edit Expense of the same Dinner, "Remove item 1" is tapped
+- **THEN** Save can be tapped, and tapping Cancel shows "Discard Changes?"
 
-#### Scenario: 品項的金額欄位裡不是金額
+#### Scenario: not an amount in an item's amount field
 
-- **WHEN** 在同一筆 Dinner 的 Edit Expense，只在「Item 1 amount」填「12abc」，按 Cancel
-- **THEN** Save 停用，跳出「Discard Changes?」
+- **WHEN** on the Edit Expense of the same Dinner, the only change is "12abc" filled in "Item 1 amount", and Cancel is tapped
+- **THEN** Save is disabled, and "Discard Changes?" shows
 
-#### Scenario: By item 儲存中
+#### Scenario: while saving under By item
 
-- **WHEN** 分法是 By item、有一個品項時按 Add，儲存還沒完成
-- **THEN** 「Remove item 1」、「Item 1 name」、「Item 1 amount」、「For」、「Add Item」、Left over 那一列和「Between」都不能操作
+- **WHEN** with the split By item and one item, Add is tapped, and saving has not finished
+- **THEN** "Remove item 1", "Item 1 name", "Item 1 amount", "For", "Add Item", the Left over row and "Between" cannot be used
 
-#### Scenario: By amount 儲存中
+#### Scenario: while saving under By amount
 
-- **WHEN** 分法是 By amount、Left over 的分法是 Shared equally 時按 Add，儲存還沒完成；或 Left over 的分法是 By percentage 時
-- **THEN** 分攤的金額欄位、Left over 那一列和「Between」都不能操作；Left over 的分法是 By percentage 時 Left over 的百分比欄位也不能操作
+- **WHEN** with the split By amount and the Left over split Shared equally, or By percentage, Add is tapped, and saving has not finished
+- **THEN** the share amount fields, the Left over row and "Between" cannot be used; when the Left over split is By percentage, the Left over percentage fields cannot be used either
 
-### Requirement: LEDGER-60.6 有前成員時不能改金額和分攤
+### Requirement: LEDGER-60.6 The amount and split cannot be changed when there is a former member
 
-WHILE Edit Expense 開著，而打開它時修改的群組支出的付款人或分攤的人裡有前成員，the mobile app SHALL 停用金額欄位、「Paid by」、付款人的金額欄位（LEDGER-249.1）、「Split between」、「Split」、百分比欄位（LEDGER-283.2）、分攤的金額欄位（LEDGER-291.1）、每個品項的「Remove item」、名稱欄位、金額欄位和「For」（LEDGER-300.1、LEDGER-301.1）、「Add Item」、Left over 那一列（LEDGER-293.2）、「Between」（LEDGER-294.1）和 Left over 的百分比欄位（LEDGER-295.1），在金額欄位下面顯示「Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved.」，按 Save 時付款、分攤和存著的分法都不變；標題、分類、日期和備註照常可以改。停不停用在打開表單時決定，表單開著時不變：表單開著時套用的事件（sync 的 SYNC-36.4）把前成員帶進這筆支出的付款或分攤，或把表單上的一位成員移出群組（LEDGER-412.1），都不停用這些欄位，也不顯示這句話，表單重新讀本機資料之後也一樣，例如從表單打開的分類清單關閉之後；按 Save 時和沒有這個事件時一樣（LEDGER-56.8、sync 的 SYNC-23.5）：使用者在表單上改了金額、付款人、分攤的人或分法，讓表單的金額那一組和打開表單時存著的不同時，存下表單上的付款、分攤和分法，共同帳本的事件帶著表單的金額那一組，根據的版本是打開表單時的版本；沒有改時不寫金額那一組，存著的付款、分攤和分法仍是事件留下的。打開時停用的表單，事件之後仍停用，表單重新讀本機資料之後也一樣，按 Save 時付款、分攤和存著的分法仍不變。付款人或分攤的人裡有不是成員的 ID 時照 LEDGER-411.1。
+WHILE Edit Expense is open, and, when it was opened, the payers or people sharing of the group expense it edits included a former member, the mobile app SHALL disable the amount field, "Paid by", the payers' amount fields (LEDGER-249.1), "Split between", "Split", the percentage fields (LEDGER-283.2), the share amount fields (LEDGER-291.1), each item's "Remove item", name field, amount field and "For" (LEDGER-300.1, LEDGER-301.1), "Add Item", the Left over row (LEDGER-293.2), "Between" (LEDGER-294.1) and the Left over percentage fields (LEDGER-295.1), show "Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved." below the amount field, and, when Save is tapped, leave the payments, the shares and the stored split all unchanged; the title, category, date and note can be changed as usual. Whether they are disabled is decided when the form is opened, and does not change while the form is open: an event applied while the form is open (sync's SYNC-36.4) that brings a former member into this expense's payments or shares, or removes a member on the form from the group (LEDGER-412.1), disables none of these fields and does not show this sentence, also after the form rereads the local data, for example after the category list opened from the form is closed; tapping Save does what it does without this event (LEDGER-56.8, sync's SYNC-23.5): when the user has changed the amount, payers, people sharing or split on the form, so that the form's money unit differs from the one stored when the form was opened, the payments, shares and split on the form are saved, and a shared ledger's event carries the form's money unit, based on the version from when the form was opened; when the user has not, the money unit is not written, and the stored payments, shares and split remain those the event left. A form disabled when it was opened is still disabled after the event, also after the form rereads the local data, and tapping Save still leaves the payments, the shares and the stored split unchanged. When the payers or people sharing include an ID that is not a member's, LEDGER-411.1 applies.
 
-#### Scenario: 分攤的人被移出
+#### Scenario: a person sharing removed
 
-- **WHEN** 分攤依序是 Blake、Taylor、Casey 的 Dinner，把 Blake 移出 Brisbane 之後，打開它的 Edit Expense
-- **THEN** 金額欄位、「Paid by」、「Split between」和「Split」都停用，金額欄位下面是這句話
+- **WHEN** after Blake is removed from Brisbane, the Edit Expense of Dinner, shared by Blake, Taylor and Casey, in that order, is opened
+- **THEN** the amount field, "Paid by", "Split between" and "Split" are disabled, and below the amount field is this sentence
 
-#### Scenario: 改其他欄位
+#### Scenario: changing other fields
 
-- **WHEN** 把標題改成「Supper」後按 Save
-- **THEN** 標題是「Supper」，付款和分攤都和之前一樣，Blake 的分攤也還在
+- **WHEN** the title is changed to "Supper", and Save is tapped
+- **THEN** the title is "Supper", the payments and shares are the same as before, and Blake's share is still there
 
-#### Scenario: 表單開著時才有前成員
+#### Scenario: a former member only once the form is open
 
-- **WHEN** 共同帳本 Brisbane 有 Taylor、Casey、Blake 和 Dana，Dana 被移出之後，有 Casey 付、依序分給 Blake、Taylor 和 Casey 的 100.01 USD 的 Dinner；打開它的 Edit Expense，把金額改成「90」；套用別支手機把 Dinner 的分攤改成 Taylor 的 5001 和 Dana 的 5000 的事件；打開分類清單再關閉；按 Save
-- **THEN** 分類清單關閉之後「Paid by」仍可以操作，沒有這句話；按 Save 之後表單關閉；Dinner 的金額是 9000，付款是 Casey 的 9000，分攤依序是 Blake 的 3000、Taylor 的 3000 和 Casey 的 3000；寫出的事件帶著這一組金額，根據的版本是打開表單時的版本
+- **WHEN** the shared ledger Brisbane has Taylor, Casey, Blake and Dana; after Dana is removed, there is Dinner, 100.01 USD, paid by Casey and shared by Blake, Taylor and Casey, in that order; its Edit Expense is opened, and the amount is changed to "90"; another phone's event changing Dinner's shares to Taylor's 5001 and Dana's 5000 is applied; the category list is opened and closed; Save is tapped
+- **THEN** after the category list is closed, "Paid by" can still be used, and there is no such sentence; after Save is tapped, the form closes; Dinner's amount is 9000, the payment is Casey's 9000, and the shares are, in order, Blake's 3000, Taylor's 3000 and Casey's 3000; the event written carries this money unit, based on the version from when the form was opened
 
-#### Scenario: 付款人被移出
+#### Scenario: a payer removed
 
-- **WHEN** 把付款人 Casey 移出 Brisbane 之後，打開 Dinner 的 Edit Expense，把標題改成「Supper」後按 Save
-- **THEN** 打開時金額欄位、「Paid by」和「Split between」都停用，有這句話；存好之後標題是「Supper」，付款和分攤都和之前一樣
+- **WHEN** after the payer Casey is removed from Brisbane, Dinner's Edit Expense is opened, the title is changed to "Supper", and Save is tapped
+- **THEN** when it opens, the amount field, "Paid by" and "Split between" are disabled, and this sentence is there; once it is saved, the title is "Supper", and the payments and shares are the same as before
 
-#### Scenario: 加回來
+#### Scenario: added back
 
-- **WHEN** 把 Blake 加回 Brisbane（GROUPS-34.4）之後，打開 Dinner 的 Edit Expense
-- **THEN** 都可以操作，沒有這句話
+- **WHEN** after Blake is added back to Brisbane (GROUPS-34.4), Dinner's Edit Expense is opened
+- **THEN** they can all be used, and there is no such sentence
 
-#### Scenario: 兩位付款人裡有一位被移出
+#### Scenario: one of two payers removed
 
-- **WHEN** 付款依序是 Taylor 的 4001 和 Casey 的 6000 的 Dinner，把 Casey 移出 Brisbane 之後，打開它的 Edit Expense，把標題改成「Supper」後按 Save
-- **THEN** 打開時是「Paid by, Taylor (You) and Casey」，「Taylor (You) paid」是「40.01」、「Casey paid」是「60.00」，兩個欄位都停用；存好之後付款和之前一樣
+- **WHEN** for Dinner, whose payments are Taylor's 4001 and Casey's 6000, in that order, after Casey is removed from Brisbane, its Edit Expense is opened, the title is changed to "Supper", and Save is tapped
+- **THEN** when it opens, it is "Paid by, Taylor (You) and Casey", "Taylor (You) paid" is "40.01" and "Casey paid" is "60.00", and the two fields are disabled; once it is saved, the payments are the same as before
 
-#### Scenario: 照百分比分的支出裡有人被移出
+#### Scenario: someone removed from an expense split by percentage
 
-- **WHEN** 存成 By percentage、Taylor 70、Casey 30 的 Dinner，把 Casey 移出 Brisbane 之後，打開它的 Edit Expense，把標題改成「Supper」後按 Save
-- **THEN** 打開時是「Split, By percentage」且停用，「Taylor (You) percentage」是「70」、「Casey percentage」是「30」，兩個欄位都停用；存好之後分攤仍依序是 Taylor 7001、Casey 3000，再打開仍是「Split, By percentage」
+- **WHEN** for Dinner, saved as By percentage, Taylor 70, Casey 30, after Casey is removed from Brisbane, its Edit Expense is opened, the title is changed to "Supper", and Save is tapped
+- **THEN** when it opens, it is "Split, By percentage", disabled, "Taylor (You) percentage" is "70" and "Casey percentage" is "30", and the two fields are disabled; once it is saved, the shares are still, in order, Taylor 7001, Casey 3000, and when it is opened again it is still "Split, By percentage"
 
-#### Scenario: By amount 的支出裡有人被移出
+#### Scenario: someone removed from an expense split By amount
 
-- **WHEN** 存成 By amount、Taylor 20、Blake 5、Left over 是 Shared equally、由 Casey 和 Blake 分的 10001 USD 的 Dinner，把 Blake 移出 Brisbane 之後，打開它的 Edit Expense，把標題改成「Supper」後按 Save
-- **THEN** 打開時是「Split, By amount」且停用，「Taylor (You) amount」是「20.00」，「Blake amount」是「5.00」，三個分攤的金額欄位、「Left over $75.01, Shared equally」和「Between, 2 people」都停用；存好之後分攤仍依序是 Taylor 2000、Casey 3751、Blake 4250，再打開仍是「Split, By amount」，分攤的金額欄位仍是「20.00」、空的和「5.00」，仍是「Left over $75.01, Shared equally」和「Between, 2 people」
+- **WHEN** for Dinner, 10001 USD, saved as By amount, Taylor 20, Blake 5, with the Left over Shared equally between Casey and Blake, after Blake is removed from Brisbane, its Edit Expense is opened, the title is changed to "Supper", and Save is tapped
+- **THEN** when it opens, it is "Split, By amount", disabled, "Taylor (You) amount" is "20.00" and "Blake amount" is "5.00", and the three share amount fields, "Left over $75.01, Shared equally" and "Between, 2 people" are disabled; once it is saved, the shares are still, in order, Taylor 2000, Casey 3751, Blake 4250, and when it is opened again it is still "Split, By amount", the share amount fields are still "20.00", empty and "5.00", and it is still "Left over $75.01, Shared equally" and "Between, 2 people"
 
-#### Scenario: By amount 的支出裡有人被移出，Left over 照百分比
+#### Scenario: someone removed from an expense split By amount, the Left over by percentage
 
-- **WHEN** 存成 By amount、Taylor 20、Left over 是 By percentage、Taylor 50、Casey 30、Blake 20 的 Dinner，把 Blake 移出 Brisbane 之後，打開它的 Edit Expense
-- **THEN** 「Left over $80.01, By percentage」和三個 Left over 的百分比欄位都停用，欄位是「50」、「30」和「20」
+- **WHEN** for Dinner, saved as By amount, Taylor 20, with the Left over split By percentage, Taylor 50, Casey 30, Blake 20, after Blake is removed from Brisbane, its Edit Expense is opened
+- **THEN** "Left over $80.01, By percentage" and the three Left over percentage fields are disabled, and the fields are "50", "30" and "20"
 
-#### Scenario: By item 的支出裡有人被移出
+#### Scenario: someone removed from an expense split By item
 
-- **WHEN** 存成 By item、「Wine」30.01 給 Taylor 和 Blake、Left over 是 Shared equally、分給 Taylor、Casey 和 Blake 的 10001 USD 的 Dinner，把 Blake 移出 Brisbane 之後，打開它的 Edit Expense，把標題改成「Supper」後按 Save
-- **THEN** 打開時是「Split, By item」且停用，「Item 1 name」是「Wine」，「Item 1 amount」是「30.01」，是「For, Taylor (You) and Blake」，這兩個欄位、「Remove item 1」、「For」、「Add Item」、「Left over $70.00, Shared equally」和「Between, Everyone」都停用；存好之後分攤仍依序是 Taylor 3834、Casey 2333、Blake 3834，再打開仍是「Split, By item」，品項仍是「Wine」、「30.01」和「For, Taylor (You) and Blake」
+- **WHEN** for Dinner, 10001 USD, saved as By item, "Wine" 30.01 for Taylor and Blake, with the Left over Shared equally between Taylor, Casey and Blake, after Blake is removed from Brisbane, its Edit Expense is opened, the title is changed to "Supper", and Save is tapped
+- **THEN** when it opens, it is "Split, By item", disabled, "Item 1 name" is "Wine", "Item 1 amount" is "30.01", it is "For, Taylor (You) and Blake", and these two fields, "Remove item 1", "For", "Add Item", "Left over $70.00, Shared equally" and "Between, Everyone" are disabled; once it is saved, the shares are still, in order, Taylor 3834, Casey 2333, Blake 3834, and when it is opened again it is still "Split, By item", and the item is still "Wine", "30.01" and "For, Taylor (You) and Blake"
 
-#### Scenario: 被移出的人只存著一筆 0 的付款
+#### Scenario: the person removed has only a payment of 0 stored
 
-- **WHEN** 共同帳本的 Dinner 套用了別支手機把付款改成依序是 Casey 的 10001 和 Blake 的 0、分攤改成依序是 Taylor 和 Casey 的事件，把 Blake 移出 Brisbane 之後，打開它的 Edit Expense，金額改成「90」後按 Save
-- **THEN** 打開時是「Paid by, Casey」和「Split between, Everyone」；金額欄位、「Paid by」、「Split between」和「Split」都可以操作，沒有這句話：Blake 不是付款人（LEDGER-55.5），也不分攤；存好之後金額是 9000，付款只有 Casey 的 9000，分攤依序是 Taylor 4500、Casey 4500（LEDGER-56.8）
+- **WHEN** a shared ledger's Dinner has had another phone's event applied that changed its payments to Casey's 10001 and Blake's 0, in that order, and its shares to Taylor and Casey, in that order; after Blake is removed from Brisbane, its Edit Expense is opened, the amount is changed to "90", and Save is tapped
+- **THEN** when it opens, it is "Paid by, Casey" and "Split between, Everyone"; the amount field, "Paid by", "Split between" and "Split" can be used, and there is no such sentence: Blake is not a payer (LEDGER-55.5), and does not share; once it is saved, the amount is 9000, the only payment is Casey's 9000, and the shares are, in order, Taylor 4500, Casey 4500 (LEDGER-56.8)
 
-### Requirement: LEDGER-410.1 付款人或分攤的人不是成員時顯示他的 ID
+### Requirement: LEDGER-410.1 Shows the ID when a payer or a person sharing is not a member
 
-WHILE 一筆群組支出的付款或分攤記在既不是它的群組的成員、也不是前成員的成員 ID 下——共同帳本收到的支出可以這樣（ADR-0021），例如他的紀錄的單位還沒到齊（sync 的 SYNC-36.4）——the mobile app SHALL 在每個顯示他的名稱的地方顯示那個成員 ID，和還款的一樣（LEDGER-389.1）：群組的畫面上卡片的「Paid by <ID>」和卡片的無障礙名稱（groups 的 GROUPS-61.7）、明細和唯讀明細的「PAID BY」、「SPLIT」和「HOW IT WAS SPLIT」區塊（LEDGER-66.6、LEDGER-242.2）、標記的區塊（LEDGER-152.4、LEDGER-157.1）、Changes Not Applied 的區塊（LEDGER-230.5）、Filters 的 Paid by 的選項（LEDGER-130.1），以及這筆支出的 Edit Expense（LEDGER-411.1）；他不是你，所以不寫成「You」，也不加「 (You)」。付款人和分攤的人數照樣算他。這筆支出照樣算進卡片金額、清單上方的總額、你的淨額和 Balances，Balances 替這個 ID 列一列（groups 的 GROUPS-204.1）。New Expense 的 Who Paid? 和 Split Between 只列成員（LEDGER-48.3、LEDGER-49.2），New Repayment 的 From 和 To 也不因為支出列出這樣的 ID（LEDGER-341.2）。他之後成為這個群組的成員或前成員時——他的事件比這筆支出的晚到——不必重新打開畫面，就顯示他的名稱。
+WHILE a group expense's payments or shares are recorded under a member ID that is neither a member of its group nor a former member—which an expense a shared ledger receives can have (ADR-0021), for example while the units of their record have not all arrived (sync's SYNC-36.4)—the mobile app SHALL show that member ID everywhere their name is shown, as for repayments (LEDGER-389.1): the card's "Paid by <ID>" on the group's screen and the card's accessibility label (groups' GROUPS-61.7), the "PAID BY", "SPLIT" and "HOW IT WAS SPLIT" sections of the details screen and the read-only details screen (LEDGER-66.6, LEDGER-242.2), the mark's block (LEDGER-152.4, LEDGER-157.1), the block on Changes Not Applied (LEDGER-230.5), the Paid by options on Filters (LEDGER-130.1), and this expense's Edit Expense (LEDGER-411.1); they are not you, so it is not written "You", and " (You)" is not added. They still count in the number of payers and of people sharing. This expense still counts in the card amount, the total above the list, your net and Balances, and Balances lists a row for this ID (groups' GROUPS-204.1). New Expense's Who Paid? and Split Between list only members (LEDGER-48.3, LEDGER-49.2), and New Repayment's From and To do not list such an ID because of expenses either (LEDGER-341.2). When they later become a member or a former member of this group—their event arriving later than this expense's—their name is shown without the screen being reopened.
 
-#### Scenario: 卡片和明細
+#### Scenario: the card and the details screen
 
-- **WHEN** 名字是「Taylor」，今天是 `2026-10-30`，共同帳本 Brisbane 套用一筆今天的支出 Lunch：3000 USD，分類是 Food & Dining，付款的人是 `c0000000-0000-4000-8000-0000000000c9`，分攤的人依序是 Taylor 的 1500 和那個 ID 的 1500，Brisbane 沒有這個 ID 的成員或前成員
-- **THEN** Brisbane 的畫面上 Lunch 的卡片依序是「Lunch」、「$30.00」、「Food & Dining」和「Paid by c0000000-0000-4000-8000-0000000000c9」，無障礙名稱是「Lunch, $30.00, Food & Dining, Paid by c0000000-0000-4000-8000-0000000000c9, Oct 30, 2026」；它的明細上「PAID BY」下面是那個 ID 和「$30.00」，「SPLIT」下面依序是「Taylor (You)」「$15.00」和那個 ID「$15.00」，「Your share」是「$15.00」
+- **WHEN** the name is "Taylor", today is `2026-10-30`, and the shared ledger Brisbane applies an expense of today, Lunch: 3000 USD, in Food & Dining, paid by `c0000000-0000-4000-8000-0000000000c9`, with the shares, in order, Taylor's 1500 and that ID's 1500; Brisbane has no member or former member with this ID
+- **THEN** on Brisbane's screen, Lunch's card shows, in order, "Lunch", "$30.00", "Food & Dining" and "Paid by c0000000-0000-4000-8000-0000000000c9", and its accessibility label is "Lunch, $30.00, Food & Dining, Paid by c0000000-0000-4000-8000-0000000000c9, Oct 30, 2026"; on its details screen, below "PAID BY" are that ID and "$30.00", below "SPLIT" are, in order, "Taylor (You)" "$15.00" and that ID "$15.00", and "Your share" is "$15.00"
 
 #### Scenario: Filters
 
-- **WHEN** 打開 Brisbane 的畫面的 Filters
-- **THEN** Paid by 的選項裡有那個 ID
+- **WHEN** Filters is opened on Brisbane's screen
+- **THEN** the Paid by options include that ID
 
-#### Scenario: New Expense 和 New Repayment
+#### Scenario: New Expense and New Repayment
 
-- **WHEN** 打開 New Expense 選 Brisbane，或打開 Brisbane 的 New Repayment
-- **THEN** Who Paid? 和 Split Between，From 和 To，都只有 Taylor、Casey 和 Blake，沒有那個 ID
+- **WHEN** New Expense is opened and Brisbane is selected, or Brisbane's New Repayment is opened
+- **THEN** Who Paid? and Split Between, and From and To, have only Taylor, Casey and Blake, without that ID
 
-#### Scenario: 他的事件比較晚到
+#### Scenario: their event arriving later
 
-- **WHEN** Lunch 的明細開著，套用讓那個 ID 成為 Brisbane 的成員「Dana」的事件
-- **THEN** 不必重新打開，明細的「PAID BY」下面是「Dana」，回到 Brisbane 的畫面，卡片是「Paid by Dana」
+- **WHEN** while Lunch's details screen is open, an event that makes that ID Brisbane's member "Dana" is applied
+- **THEN** without reopening, below "PAID BY" on the details screen is "Dana", and back on Brisbane's screen, the card shows "Paid by Dana"
 
-### Requirement: LEDGER-411.1 有不是成員的 ID 時也不能改金額和分攤
+### Requirement: LEDGER-411.1 The amount and split cannot be changed when there is an ID that is not a member's either
 
-WHILE Edit Expense 開著，而打開它時修改的群組支出的付款人或分攤的人裡有既不是它的群組的成員、也不是前成員的成員 ID（LEDGER-410.1），the mobile app SHALL 和有前成員時一樣處理（LEDGER-60.6）：停用 LEDGER-60.6 列的每一個欄位和按鈕，在金額欄位下面顯示同一句話，按 Save 時付款、分攤和存著的分法都不變，共同帳本的支出寫出的事件不帶金額那一組（sync 的 SYNC-23.5）；標題、分類、日期和備註照常可以改。存著的付款裡金額是 0 的那一筆不讓那個 ID 成為付款人（LEDGER-55.5）。「Paid by, 」後面和付款人的金額欄位的名稱裡，他的名稱是那個 ID；「Split between, 」後面的人數算他，不是「Everyone」。他成為這個群組的成員之後打開的 Edit Expense 不再因為他停用這些欄位，也沒有這句話。停不停用和 LEDGER-60.6 一樣在打開表單時決定，表單開著時不變，表單重新讀本機資料之後也一樣。表單開著時，套用的事件把這樣的 ID 帶進這筆支出的付款或分攤：表單不停用這些欄位，也不顯示這句話；按 Save 時和沒有這個事件時一樣（LEDGER-60.6、sync 的 SYNC-23.5）：使用者改了金額、付款人、分攤的人或分法，讓表單的金額那一組和打開表單時存著的不同時，存下表單上的付款、分攤和分法，共同帳本的事件帶著表單的金額那一組，根據的版本是打開表單時的版本；沒有改時不寫金額那一組，存著的付款、分攤和分法仍是事件留下的。打開時停用的表單，他在表單開著時成為成員：表單仍停用，仍有這句話；按 Save 時付款、分攤和存著的分法仍不變，事件不帶金額那一組。
+WHILE Edit Expense is open, and, when it was opened, the payers or people sharing of the group expense it edits included a member ID that is neither a member of its group nor a former member (LEDGER-410.1), the mobile app SHALL treat it as when there is a former member (LEDGER-60.6): disable each field and button LEDGER-60.6 lists, show the same sentence below the amount field, leave the payments, the shares and the stored split all unchanged when Save is tapped, and, for a shared ledger expense, write an event that does not carry the money unit (sync's SYNC-23.5); the title, category, date and note can be changed as usual. The payment of 0 among the stored payments does not make that ID a payer (LEDGER-55.5). After "Paid by, " and in the accessibility labels of the payers' amount fields, their name is that ID; the count after "Split between, " counts them, and it is not "Everyone". An Edit Expense opened after they become a member of this group no longer disables these fields because of them, and has no such sentence. As in LEDGER-60.6, whether they are disabled is decided when the form is opened and does not change while the form is open, also after the form rereads the local data. When an event applied while the form is open brings such an ID into this expense's payments or shares, the form does not disable these fields and does not show this sentence; tapping Save does what it does without this event (LEDGER-60.6, sync's SYNC-23.5): when the user has changed the amount, payers, people sharing or split, so that the form's money unit differs from the one stored when the form was opened, the payments, shares and split on the form are saved, and a shared ledger's event carries the form's money unit, based on the version from when the form was opened; when the user has not, the money unit is not written, and the stored payments, shares and split remain those the event left. When, on a form disabled when it was opened, they become a member while the form is open, the form is still disabled and still has this sentence; tapping Save still leaves the payments, the shares and the stored split unchanged, and the event does not carry the money unit.
 
-#### Scenario: 付款的人不是成員
+#### Scenario: the payer not a member
 
-- **WHEN** 打開 LEDGER-410.1 的 Lunch 的 Edit Expense
-- **THEN** 依序是「Group, Brisbane」、「Paid by, c0000000-0000-4000-8000-0000000000c9」、「Split between, 2 people」和「Split, Equally」；金額欄位、「Paid by」、「Split between」和「Split」都停用，金額欄位下面是「Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved.」
+- **WHEN** the Edit Expense of LEDGER-410.1's Lunch is opened
+- **THEN** it is, in order, "Group, Brisbane", "Paid by, c0000000-0000-4000-8000-0000000000c9", "Split between, 2 people" and "Split, Equally"; the amount field, "Paid by", "Split between" and "Split" are disabled, and below the amount field is "Someone in this expense was removed from this group, so its amount and split can't be changed here. Other details can still be saved."
 
-#### Scenario: 改其他欄位
+#### Scenario: changing other fields
 
-- **WHEN** 把標題改成「Brunch」後按 Save
-- **THEN** 表單關閉，標題是「Brunch」；存著的付款仍是那個 ID 的 3000，分攤仍依序是 Taylor 的 1500 和那個 ID 的 1500；寫出的事件只帶標題
+- **WHEN** the title is changed to "Brunch", and Save is tapped
+- **THEN** the form closes, and the title is "Brunch"; the stored payment is still that ID's 3000, and the shares are still, in order, Taylor's 1500 and that ID's 1500; the event written carries only the title
 
-#### Scenario: 他成為成員之後
+#### Scenario: after they become a member
 
-- **WHEN** 套用讓那個 ID 成為 Brisbane 的成員「Dana」的事件之後，打開 Lunch 的 Edit Expense
-- **THEN** 是「Paid by, Dana」和「Split between, 2 people」，金額欄位、「Paid by」、「Split between」和「Split」都可以操作，沒有這句話
+- **WHEN** after an event that makes that ID Brisbane's member "Dana" is applied, Lunch's Edit Expense is opened
+- **THEN** it is "Paid by, Dana" and "Split between, 2 people", the amount field, "Paid by", "Split between" and "Split" can be used, and there is no such sentence
 
-#### Scenario: 表單開著時才有這樣的 ID
+#### Scenario: such an ID only once the form is open
 
-- **WHEN** Brisbane 有 Casey 付、依序分給 Blake、Taylor 和 Casey 的 100.01 USD 的 Dinner；打開它的 Edit Expense，把金額改成「90」；套用別支手機把 Dinner 的分攤改成 Taylor 的 5001 和那個 ID 的 5000 的事件；打開分類清單再關閉；按 Save
-- **THEN** 分類清單關閉之後「Paid by」仍可以操作，沒有這句話；按 Save 之後表單關閉；Dinner 的金額是 9000，付款是 Casey 的 9000，分攤依序是 Blake 的 3000、Taylor 的 3000 和 Casey 的 3000；寫出的事件帶著這一組金額，根據的版本是打開表單時的版本
+- **WHEN** Brisbane has Dinner, 100.01 USD, paid by Casey and shared by Blake, Taylor and Casey, in that order; its Edit Expense is opened, and the amount is changed to "90"; another phone's event changing Dinner's shares to Taylor's 5001 and that ID's 5000 is applied; the category list is opened and closed; Save is tapped
+- **THEN** after the category list is closed, "Paid by" can still be used, and there is no such sentence; after Save is tapped, the form closes; Dinner's amount is 9000, the payment is Casey's 9000, and the shares are, in order, Blake's 3000, Taylor's 3000 and Casey's 3000; the event written carries this money unit, based on the version from when the form was opened
 
-#### Scenario: 表單開著時才有這樣的 ID，只改標題
+#### Scenario: such an ID only once the form is open, only the title changed
 
-- **WHEN** 打開同一筆 Dinner 的 Edit Expense，把標題改成「Supper」；套用同一個把分攤改成 Taylor 的 5001 和那個 ID 的 5000 的事件；打開分類清單再關閉；按 Save
-- **THEN** 表單關閉，沒有提示框；Supper 的金額是 10001，付款是 Casey 的 10001，分攤依序是 Taylor 的 5001 和那個 ID 的 5000；寫出的事件只帶標題
+- **WHEN** the Edit Expense of the same Dinner is opened, and the title is changed to "Supper"; the same event changing the shares to Taylor's 5001 and that ID's 5000 is applied; the category list is opened and closed; Save is tapped
+- **THEN** the form closes, with no alert; Supper's amount is 10001, the payment is Casey's 10001, and the shares are, in order, Taylor's 5001 and that ID's 5000; the event written carries only the title
 
-#### Scenario: 表單開著時他成為成員
+#### Scenario: they become a member while the form is open
 
-- **WHEN** 打開 LEDGER-410.1 的 Lunch 的 Edit Expense；套用讓那個 ID 成為 Brisbane 的成員「Dana」的事件；打開分類清單再關閉；把標題改成「Brunch」後按 Save
-- **THEN** 分類清單關閉之後「Paid by」仍停用，仍有這句話；按 Save 之後表單關閉，標題是「Brunch」，存著的付款仍是那個 ID 的 3000，分攤仍依序是 Taylor 的 1500 和那個 ID 的 1500；寫出的事件只帶標題
+- **WHEN** the Edit Expense of LEDGER-410.1's Lunch is opened; an event that makes that ID Brisbane's member "Dana" is applied; the category list is opened and closed; the title is changed to "Brunch", and Save is tapped
+- **THEN** after the category list is closed, "Paid by" is still disabled, and this sentence is still there; after Save is tapped, the form closes, the title is "Brunch", the stored payment is still that ID's 3000, and the shares are still, in order, Taylor's 1500 and that ID's 1500; the event written carries only the title
 
-### Requirement: LEDGER-412.1 支出表單開著時成員被別支手機移出群組
+### Requirement: LEDGER-412.1 A member removed from the group by another phone while an expense form is open
 
-WHILE New Expense 或 Edit Expense 開著並選了群組，the mobile app SHALL 不因為套用的事件（sync 的 SYNC-36.4）把表單上選的群組的一位成員移出群組而改變表單，和還款的表單一樣（LEDGER-390.1）：到表單關閉、或使用者在 Select Group 選了別的群組（LEDGER-50.5）為止，他在這個表單上仍算這個群組的成員。他是付款人或分攤的人時仍然是，他的付款人的金額欄位（LEDGER-249.1）、百分比欄位（LEDGER-283.2）和分攤的金額欄位（LEDGER-291.1）裡的文字、給他的品項（LEDGER-301.1）、他分不分 Left over 和他的 Left over 的百分比（LEDGER-294.1、LEDGER-295.1）都不變，表單上其他的內容也不因此改變：「Paid by, 」後面仍有他的名稱，分攤的人原本是「Everyone」的仍是「Everyone」，每位算出來的金額不變；Who Paid?、Split Between、Who Shares It? 和 Shared Between 照樣在原來的位置列出他，選著的仍選著，所以使用者可以把他拿掉，拿掉之後清單仍列出他，還能再選。表單重新讀本機資料之後也一樣，例如從表單打開的分類清單關閉之後。Edit Expense 不因為他停用金額和分攤的欄位（LEDGER-60.6）。WHEN 使用者接著按 Add 或 Save，the mobile app SHALL 存下表單上的值並關閉表單，不跳出提示框，和他沒有被移出時一樣（LEDGER-54.3、LEDGER-56.8）：他仍是付款人或分攤的人時，他的付款和分攤照樣記在他的成員 ID 下，存下的分法照樣帶著他，共同帳本的事件也照樣帶著他的成員 ID，別支手機套用之後存著同樣的付款和分攤。存好之後他是這筆支出裡的前成員：卡片和明細用他存著的名稱（groups 的 GROUPS-61.7、LEDGER-66.6），Balances 把他列在前成員裡（GROUPS-71.3），之後打開這筆支出的 Edit Expense 照 LEDGER-60.6。使用者在 Select Group 選了別的群組之後再選回這個群組時，付款人、分攤的人和清單都照那時候這個群組的成員（LEDGER-50.5），不再有他。
+WHILE New Expense or Edit Expense is open with a group selected, the mobile app SHALL not change the form because an applied event (sync's SYNC-36.4) removes a member of the group selected on the form from the group, as the repayment forms do (LEDGER-390.1): until the form closes, or the user selects another group in Select Group (LEDGER-50.5), they still count as a member of this group on this form. When they are a payer or a person sharing, they still are, the text in their payer amount field (LEDGER-249.1), percentage field (LEDGER-283.2) and share amount field (LEDGER-291.1), the items for them (LEDGER-301.1), whether they share the Left over and their Left over percentage (LEDGER-294.1, LEDGER-295.1) are all unchanged, and nothing else on the form changes because of it: "Paid by, " is still followed by their name, people sharing that were "Everyone" are still "Everyone", and the amount calculated for each person is unchanged; Who Paid?, Split Between, Who Shares It? and Shared Between still list them in the same place, still selected where they were selected, so the user can remove them, and after they are removed the list still lists them, and they can be selected again. The same holds after the form rereads the local data, for example after the category list opened from the form is closed. Edit Expense does not disable the amount and split fields because of them (LEDGER-60.6). WHEN the user then taps Add or Save, the mobile app SHALL save the values on the form and close the form, with no alert, as if they had not been removed (LEDGER-54.3, LEDGER-56.8): when they are still a payer or a person sharing, their payments and shares are recorded under their member ID as usual, the split saved still includes them, and a shared ledger's event also carries their member ID as usual, so that other phones, once they apply it, store the same payments and shares. Once it is saved, they are a former member in this expense: the card and the details screen use the name stored for them (groups' GROUPS-61.7, LEDGER-66.6), Balances lists them among the former members (GROUPS-71.3), and an Edit Expense of this expense opened later follows LEDGER-60.6. When the user selects another group in Select Group and then this group again, the payers, the people sharing and the lists follow this group's members at that time (LEDGER-50.5), without them.
 
-#### Scenario: New Expense 開著時付款人被移出
+#### Scenario: a payer removed while New Expense is open
 
-- **WHEN** 名字是「Taylor」，共同帳本 Brisbane 有 Taylor、Casey 和 Blake；打開 New Expense，標題「Lunch」，金額「100.00」，選 Brisbane，付款人依序選 Taylor 和 Blake，「Blake paid」輸入「60」；套用別支手機把 Blake 移出群組的事件
-- **THEN** 表單仍是「Paid by, Taylor (You) and Blake」和「Split between, Everyone」，「Blake paid」仍是「60」；Who Paid? 由上而下仍是「Taylor (You)」、「Casey」和「Blake」，Taylor 和 Blake 標示為已選取
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane has Taylor, Casey and Blake; New Expense is opened, with the title "Lunch" and the amount "100.00", Brisbane is selected, Taylor and Blake are selected as payers, in that order, and "60" is entered in "Blake paid"; another phone's event removing Blake from the group is applied
+- **THEN** the form is still "Paid by, Taylor (You) and Blake" and "Split between, Everyone", and "Blake paid" is still "60"; Who Paid? still has, from top to bottom, "Taylor (You)", "Casey" and "Blake", and Taylor and Blake are marked as selected
 
-#### Scenario: 按 Add
+#### Scenario: tapping Add
 
-- **WHEN** 接著按 Add
-- **THEN** 表單關閉，沒有提示框；存下的 Lunch 的付款依序是 Taylor 的 4000 和 Blake 的 6000，分攤依序是 Taylor 的 3334、Casey 的 3333 和 Blake 的 3333，都記在他們的成員 ID 下，寫出的事件的金額那一組也是；Brisbane 的畫面上它的卡片是「Paid by You and Blake」
+- **WHEN** Add is tapped next
+- **THEN** the form closes, with no alert; the saved Lunch's payments are, in order, Taylor's 4000 and Blake's 6000, and its shares are, in order, Taylor's 3334, Casey's 3333 and Blake's 3333, all recorded under their member IDs, and so is the money unit of the event written; on Brisbane's screen its card shows "Paid by You and Blake"
 
-#### Scenario: 表單重新讀過，照百分比分
+#### Scenario: the form reread, split by percentage
 
-- **WHEN** New Expense 選了 Brisbane，金額「100.00」，分法是 By percentage，Taylor「20」、Casey「30」、Blake「50」；套用把 Blake 移出群組的事件；從表單打開分類清單再關閉；按 Add
-- **THEN** 關閉分類清單之後，「Blake percentage」仍是「50」，仍是「Split between, Everyone」，Split Between 仍列出 Blake，標示為已選取；存下的分攤依序是 Taylor 的 2000、Casey 的 3000 和 Blake 的 5000，分法是 By percentage
+- **WHEN** New Expense has Brisbane selected, the amount "100.00", and the split By percentage, Taylor "20", Casey "30", Blake "50"; the event removing Blake from the group is applied; the category list is opened from the form and closed; Add is tapped
+- **THEN** after the category list is closed, "Blake percentage" is still "50", it is still "Split between, Everyone", and Split Between still lists Blake, marked as selected; the shares saved are, in order, Taylor's 2000, Casey's 3000 and Blake's 5000, and the split is By percentage
 
-#### Scenario: 把他拿掉
+#### Scenario: removing them
 
-- **WHEN** New Expense 選了 Brisbane，金額「100.00」，付款人是 Taylor 和 Blake；套用把 Blake 移出群組的事件；在 Who Paid? 按 Blake，在 Split Between 按 Blake，按 Add
-- **THEN** 按了之後 Who Paid? 仍列出 Blake，沒有標示為已選取，表單是「Paid by, Taylor (You)」和「Split between, 2 people」；存下的付款只有 Taylor 的 10000，分攤依序是 Taylor 的 5000 和 Casey 的 5000
+- **WHEN** New Expense has Brisbane selected, the amount "100.00", and the payers Taylor and Blake; the event removing Blake from the group is applied; Blake is tapped in Who Paid?, Blake is tapped in Split Between, and Add is tapped
+- **THEN** after the taps, Who Paid? still lists Blake, not marked as selected, and the form is "Paid by, Taylor (You)" and "Split between, 2 people"; the only payment saved is Taylor's 10000, and the shares are, in order, Taylor's 5000 and Casey's 5000
 
-#### Scenario: 移出的不是最後一位
+#### Scenario: the one removed is not the last
 
-- **WHEN** New Expense 選了 Brisbane，付款人依序選 Taylor 和 Casey；套用把 Casey 移出群組的事件；從表單打開分類清單再關閉
-- **THEN** 仍是「Paid by, Taylor (You) and Casey」和「Split between, Everyone」；Who Paid? 和 Split Between 由上而下仍是「Taylor (You)」、「Casey」和「Blake」
+- **WHEN** New Expense has Brisbane selected, and Taylor and Casey are selected as payers, in that order; the event removing Casey from the group is applied; the category list is opened from the form and closed
+- **THEN** it is still "Paid by, Taylor (You) and Casey" and "Split between, Everyone"; Who Paid? and Split Between still have, from top to bottom, "Taylor (You)", "Casey" and "Blake"
 
-#### Scenario: 表單開著時加入，又被移出
+#### Scenario: joining while the form is open, then removed
 
-- **WHEN** New Expense 選了 Brisbane，是「Split between, Everyone」；套用讓 Dana 加入 Brisbane 的事件，打開分類清單再關閉，是「Split between, 3 people」；在 Split Between 選 Dana，是「Split between, Everyone」；再套用把 Dana 移出群組的事件，打開分類清單再關閉
-- **THEN** 仍是「Split between, Everyone」，Split Between 由上而下是「Taylor (You)」、「Casey」、「Blake」和「Dana」，都標示為已選取；在 Split Between 按 Dana 之後，仍列出 Dana，沒有標示為已選取，是「Split between, 3 people」；按 Add 之後存下的分攤依序是 Taylor 的 3334、Casey 的 3333 和 Blake 的 3333
+- **WHEN** New Expense has Brisbane selected, and it is "Split between, Everyone"; an event in which Dana joins Brisbane is applied, the category list is opened and closed, and it is "Split between, 3 people"; Dana is selected in Split Between, and it is "Split between, Everyone"; then the event removing Dana from the group is applied, and the category list is opened and closed
+- **THEN** it is still "Split between, Everyone", and Split Between has, from top to bottom, "Taylor (You)", "Casey", "Blake" and "Dana", all marked as selected; after Dana is tapped in Split Between, Dana is still listed, not marked as selected, and it is "Split between, 3 people"; after Add is tapped, the shares saved are, in order, Taylor's 3334, Casey's 3333 and Blake's 3333
 
-#### Scenario: Edit Expense 開著時分攤的人被移出
+#### Scenario: a person sharing removed while Edit Expense is open
 
-- **WHEN** Brisbane 有 Casey 付、依序分給 Blake、Taylor 和 Casey 的 100.01 USD 的 Dinner，它的 Edit Expense 開著；套用把 Blake 移出群組的事件；從表單打開分類清單再關閉；把金額改成「90」，按 Save
-- **THEN** 金額欄位、「Paid by」、「Split between」和「Split」都可以操作，沒有 LEDGER-60.6 的那句話；存好之後金額是 9000，分攤依序是 Blake 的 3000、Taylor 的 3000 和 Casey 的 3000，寫出的事件的金額那一組帶著 Blake 的成員 ID；再打開它的 Edit Expense 時，這些欄位停用，有那句話
+- **WHEN** Brisbane has Dinner, 100.01 USD, paid by Casey and shared by Blake, Taylor and Casey, in that order, and its Edit Expense is open; the event removing Blake from the group is applied; the category list is opened from the form and closed; the amount is changed to "90", and Save is tapped
+- **THEN** the amount field, "Paid by", "Split between" and "Split" can be used, and there is no sentence of LEDGER-60.6; once it is saved, the amount is 9000, the shares are, in order, Blake's 3000, Taylor's 3000 and Casey's 3000, and the money unit of the event written carries Blake's member ID; when its Edit Expense is opened again, these fields are disabled, and the sentence is there
 
-#### Scenario: 換了群組再換回來
+#### Scenario: changing the group and changing back
 
-- **WHEN** New Expense 選了 Brisbane；套用把 Blake 移出群組的事件；在 Select Group 選 Tokyo，再選 Brisbane
-- **THEN** Who Paid? 只有「Taylor (You)」和「Casey」，是「Split between, Everyone」，分攤的人是 Taylor 和 Casey
+- **WHEN** New Expense has Brisbane selected; the event removing Blake from the group is applied; Tokyo is selected in Select Group, and then Brisbane
+- **THEN** Who Paid? has only "Taylor (You)" and "Casey", it is "Split between, Everyone", and the people sharing are Taylor and Casey
 
-#### Scenario: 選群組之前移出，選群組時的讀取被後來的讀取趕過
+#### Scenario: removed before the group is selected, the read for selecting it superseded by later reads
 
-- **WHEN** New Expense 打開之後，套用把 Blake 移出 Brisbane 的事件；選 Brisbane，表單為這個選擇讀本機資料，還沒讀完時從表單打開分類清單再關閉，表單又讀了兩次；為選擇讀的那一次最先讀完
-- **THEN** 是「Split between, Everyone」；Who Paid? 和 Split Between 都只有「Taylor (You)」和「Casey」，Blake 從頭到尾都不在這個表單上；按 Add 之後存下的分攤依序是 Taylor 的 5000 和 Casey 的 5000
+- **WHEN** after New Expense is opened, the event removing Blake from Brisbane is applied; Brisbane is selected, and the form reads the local data for this selection; before that read finishes, the category list is opened from the form and closed, and the form reads two more times; the read for the selection finishes first
+- **THEN** it is "Split between, Everyone"; Who Paid? and Split Between have only "Taylor (You)" and "Casey", and Blake is never on this form; after Add is tapped, the shares saved are, in order, Taylor's 5000 and Casey's 5000
 
-### Requirement: LEDGER-413.1 Undo 提示要還原的那一筆不在了時收起
+### Requirement: LEDGER-413.1 The Undo message goes away when what it would restore is gone
 
-WHEN Undo 提示（LEDGER-73.3、LEDGER-378.1）還在，而它要還原的支出或還款不再存在這支手機上，或不再在垃圾桶裡，不論是 Undo 以外的什麼讓它這樣，the mobile app SHALL 立刻收起這個提示，不等到 Undo 時間（LEDGER-74.2）過去，和套用的事件把它還原或永久刪除時一樣（sync 的 SYNC-44.1、SYNC-389.3）；提示要還原的是別筆時，提示不受影響。例如在「Delete This Copy?」按「Delete」，刪掉的唯讀副本的支出和還款都從本機資料刪掉（groups 的 GROUPS-158.1、GROUPS-180.1），提示要還原的是其中一筆時；或同步開始時，存著的還款的紀錄是刪除紀錄，存著的這一筆因此從本機資料刪掉（sync 的 SYNC-440.1），提示要還原的是這一筆時；或有這個共同帳本的手機匯入快照（sync 的 SYNC-127.3、SYNC-164.1），快照裡這一筆的紀錄是刪除紀錄，或合併之後它不在垃圾桶；或被同意再加入時，匯入的快照取代這支手機上的唯讀副本，這一筆不在新的那一份的垃圾桶裡（sharing 的 SHARING-289.6）。
+WHEN the Undo message (LEDGER-73.3, LEDGER-378.1) is still showing and the expense or repayment it would restore no longer exists on this phone, or is no longer in the trash, whatever other than Undo made it so, the mobile app SHALL make the message go away at once, without waiting for the Undo time (LEDGER-74.2) to pass, as when an applied event restores it or permanently deletes it (sync's SYNC-44.1, SYNC-389.3); a message that would restore another expense or repayment is not affected. For example, when "Delete" is tapped in "Delete This Copy?", the expenses and repayments of the read-only copy deleted are all deleted from the local data (groups' GROUPS-158.1, GROUPS-180.1), and the message would restore one of them; or when, as sync starts, a stored repayment's record is a tombstone, so that the stored one is deleted from the local data (sync's SYNC-440.1), and the message would restore this one; or when a phone that has this shared ledger imports a snapshot (sync's SYNC-127.3, SYNC-164.1) in which this one's record is a tombstone, or after whose merge it is not in the trash; or when, on being approved to join again, the imported snapshot replaces the read-only copy on this phone, and this one is not in the trash of the new copy (sharing's SHARING-289.6).
 
-#### Scenario: 刪掉唯讀副本時它的還款的提示還在
+#### Scenario: deleting a read-only copy while the message for its repayment is still showing
 
-- **WHEN** 這支手機在共同帳本 Brisbane 記下 Taylor 還 Casey 20.00 USD 之後刪除它；提示還在時，這支手機被移出 Brisbane，Brisbane 成為唯讀副本；在 Brisbane 的畫面按「Delete Copy」，再按「Delete」
-- **THEN** 按了「Delete」之後提示立刻收起，不到 5 秒
+- **WHEN** this phone records Taylor repaying Casey 20.00 USD in the shared ledger Brisbane and then deletes it; while the message is still showing, this phone is removed from Brisbane, and Brisbane becomes a read-only copy; "Delete Copy" is tapped on Brisbane's screen, and then "Delete"
+- **THEN** after "Delete" is tapped, the message goes away at once, in fewer than 5 seconds
 
-#### Scenario: 刪掉唯讀副本時它的支出的提示還在
+#### Scenario: deleting a read-only copy while the message for its expense is still showing
 
-- **WHEN** 別支手機在 Brisbane 新增的 Lunch，這支手機把它移到垃圾桶；提示還在時 Brisbane 成為唯讀副本；在 Brisbane 的畫面按「Delete Copy」，再按「Delete」
-- **THEN** 按了「Delete」之後提示立刻收起，不到 5 秒
+- **WHEN** this phone moves Lunch, which another phone added in Brisbane, to the trash; while the message is still showing, Brisbane becomes a read-only copy; "Delete Copy" is tapped on Brisbane's screen, and then "Delete"
+- **THEN** after "Delete" is tapped, the message goes away at once, in fewer than 5 seconds
 
-#### Scenario: 刪掉的唯讀副本不是提示的那一筆的群組
+#### Scenario: the read-only copy deleted is not the group of the message's expense
 
-- **WHEN** Brisbane 是唯讀副本；把個人支出 Coffee run 移到垃圾桶，提示還在時，在 Brisbane 的畫面按「Delete Copy」，再按「Delete」
-- **THEN** 提示仍在，按「Undo」之後 Coffee run 回到支出清單
+- **WHEN** Brisbane is a read-only copy; the personal expense Coffee run is moved to the trash, and while the message is still showing, "Delete Copy" is tapped on Brisbane's screen, and then "Delete"
+- **THEN** the message is still there, and after "Undo" is tapped, Coffee run is back on the expense list
 
-#### Scenario: 刪掉的唯讀副本不是提示的那一筆的群組，那一筆是別的群組的
+#### Scenario: the read-only copy deleted is not the group of the message's expense, which belongs to another group
 
-- **WHEN** 把 Tokyo 的支出 Dinner 移到垃圾桶，或刪除 Tokyo 的還款；提示還在時 Brisbane 成為唯讀副本，在 Brisbane 的畫面按「Delete Copy」，再按「Delete」
-- **THEN** 提示仍在，按「Undo」之後 Dinner 或那筆還款回到 Tokyo
+- **WHEN** Tokyo's expense Dinner is moved to the trash, or a Tokyo repayment is deleted; while the message is still showing, Brisbane becomes a read-only copy, "Delete Copy" is tapped on Brisbane's screen, and then "Delete"
+- **THEN** the message is still there, and after "Undo" is tapped, Dinner or that repayment is back in Tokyo
 
-#### Scenario: 同步開始時存著的還款照刪除紀錄刪掉
+#### Scenario: a stored repayment deleted by its tombstone as sync starts
 
-- **WHEN** 共同帳本 Brisbane 存著一筆還款，本機資料裡它的紀錄卻是刪除紀錄，像這個 build 之前的 app 留下的（SYNC-440.1）；沒有網路時這支手機刪除這筆還款，刪除帶出的同步開始
-- **THEN** 提示出現過；那次同步一開始，存著的這筆還款就從本機資料刪掉，提示立刻收起，不到 5 秒
+- **WHEN** the shared ledger Brisbane stores a repayment whose record in the local data is nonetheless a tombstone, as the app before this build leaves (SYNC-440.1); with no network, this phone deletes this repayment, and the sync the deletion brings starts
+- **THEN** the message has shown; as soon as that sync starts, the stored repayment is deleted from the local data, and the message goes away at once, in fewer than 5 seconds
 
-#### Scenario: 刪除帶出的同步匯入的快照把它永久刪除
+#### Scenario: a snapshot imported by the sync the deletion brings permanently deletes it
 
-- **WHEN** 加入 Brisbane 時匯入的快照裡有 Casey 還 Taylor 20.00 USD；之後別支手機把它移到垃圾桶再永久刪除，API 清掉了這支手機還沒拿到的事件，存著涵蓋到序號 5 的新快照；這支手機刪除這筆還款，刪除帶出的同步被告知需要快照（SYNC-136.2），匯入新快照
-- **THEN** 提示出現過；匯入之後這筆還款不在本機資料，提示立刻收起，不到 5 秒
+- **WHEN** the snapshot imported when joining Brisbane has Casey repaying Taylor 20.00 USD; afterwards another phone moves it to the trash and permanently deletes it, and the API clears the events this phone has not fetched yet, storing a new snapshot covering up to sequence number 5; this phone deletes this repayment, and the sync the deletion brings is told a snapshot is needed (SYNC-136.2) and imports the new snapshot
+- **THEN** the message has shown; after the import, this repayment is not in the local data, and the message goes away at once, in fewer than 5 seconds
 
-#### Scenario: 再加入時快照取代唯讀副本
+#### Scenario: a snapshot replacing the read-only copy on joining again
 
-- **WHEN** 加入 Brisbane 時匯入的快照裡有 Lunch；沒有網路時這支手機把 Lunch 移到垃圾桶，提示還在時這支手機被移出，Brisbane 成為唯讀副本；這支手機再申請加入，被同意，快照裡 Lunch 不在垃圾桶
-- **THEN** 快照取代副本之後 Lunch 不在垃圾桶，提示立刻收起，不到 5 秒
+- **WHEN** the snapshot imported when joining Brisbane has Lunch; with no network, this phone moves Lunch to the trash, and while the message is still showing, this phone is removed, and Brisbane becomes a read-only copy; this phone requests to join again and is approved, and in the snapshot Lunch is not in the trash
+- **THEN** after the snapshot replaces the copy, Lunch is not in the trash, and the message goes away at once, in fewer than 5 seconds
 
-### Requirement: LEDGER-61.1 修改封存群組的支出時擋下
+### Requirement: LEDGER-61.1 Blocks saving an archived group's expense
 
-IF 使用者在封存群組的支出的 Edit Expense 按 Save，THEN the mobile app SHALL 不儲存，跳出標題「Historical Shared Expense」、內容「Restore its group before editing this expense.」的提示框，表單保持開啟並保留輸入。
+IF the user taps Save on the Edit Expense of an archived group's expense, THEN the mobile app SHALL not save, show an alert titled "Historical Shared Expense" with the message "Restore its group before editing this expense.", and keep the form open with what was entered.
 
-#### Scenario: 封存之後
+#### Scenario: after archiving
 
-- **WHEN** 封存 Brisbane 之後，以 `/expenses/<Dinner 的 ID>/edit` 打開，把標題改成「Supper」後按 Save
-- **THEN** 跳出這個提示框，表單仍開著，標題是「Supper」；存著的 Dinner 沒有改變
+- **WHEN** after Brisbane is archived, the app is opened with `/expenses/<Dinner's ID>/edit`, the title is changed to "Supper", and Save is tapped
+- **THEN** this alert shows, the form is still open, and the title is "Supper"; the stored Dinner is unchanged
 
-#### Scenario: 還原之後
+#### Scenario: after restoring
 
-- **WHEN** 還原 Brisbane 之後，再把 Dinner 的標題改成「Supper」並按 Save
-- **THEN** 表單關閉，Dinner 的標題是「Supper」
+- **WHEN** after Brisbane is restored, Dinner's title is changed to "Supper" again, and Save is tapped
+- **THEN** the form closes, and Dinner's title is "Supper"
 
-### Requirement: LEDGER-62.2 從分類清單新增分類
+### Requirement: LEDGER-62.2 Adds a category from the category list
 
-WHEN 使用者在分類清單按「+ Add New Category」，the mobile app SHALL 關閉分類清單，在表單上打開 New Category（CATEGORIES-8.3、CATEGORIES-9.3），新的分類屬於表單的空間；按 Add 存好後關閉 New Category，回到表單，分類按鈕是新的分類；按 Cancel，或 iOS 上往下滑、Android 上按返回鍵時關閉 New Category，回到表單，分類不變；兩種情況表單上的其他輸入都不變。
+WHEN the user taps "+ Add New Category" in the category list, the mobile app SHALL close the category list and open New Category over the form (CATEGORIES-8.3, CATEGORIES-9.3), the new category belonging to the form's space; once Add has saved it, close New Category and go back to the form, with the category button showing the new category; when Cancel is tapped, the sheet is swiped down on iOS, or the back button is pressed on Android, close New Category and go back to the form, with the category unchanged; in each of the two cases the form's other input stays unchanged.
 
-#### Scenario: 個人空間
+#### Scenario: the personal space
 
-- **WHEN** 在 New Expense 輸入「8.75」和「Coffee」，打開分類清單並按「+ Add New Category」
-- **THEN** 標題是「New Category」的 sheet 蓋在 New Expense 上，標題列有「Cancel」和「Add」，網址仍是 `/expenses/new`
+- **WHEN** on New Expense, "8.75" and "Coffee" are entered, the category list is opened, and "+ Add New Category" is tapped
+- **THEN** a sheet titled "New Category" covers New Expense, its header has "Cancel" and "Add", and the URL is still `/expenses/new`
 
-#### Scenario: 新增之後
+#### Scenario: after adding
 
-- **WHEN** 在這裡輸入「Gym」後按 Add
-- **THEN** 回到 New Expense，金額是「8.75」，標題是「Coffee」，分類按鈕是「Category, Gym」；打開分類清單時 Gym 排在 Uncategorized 後面並標示為已選取
+- **WHEN** "Gym" is entered here, and Add is tapped
+- **THEN** it goes back to New Expense, the amount is "8.75", the title is "Coffee", and the category button is "Category, Gym"; when the category list is opened, Gym comes after Uncategorized and is marked as selected
 
-#### Scenario: 群組
+#### Scenario: a group
 
-- **WHEN** 選了 Brisbane 之後，從「+ Add New Category」新增「Flights」
-- **THEN** 分類按鈕是「Category, Flights」，它是 Brisbane 的分類：Manage Categories 沒有 Flights，Brisbane 的 Group Categories 有
+- **WHEN** after Brisbane is selected, "Flights" is added from "+ Add New Category"
+- **THEN** the category button is "Category, Flights", and it is a category of Brisbane: Manage Categories has no Flights, and Brisbane's Group Categories has it
 
-#### Scenario: 同名
+#### Scenario: the same name
 
-- **WHEN** 從「+ Add New Category」輸入「shopping」後按 Add
-- **THEN** New Category 仍開著，名稱欄位下方是「A category with this name already exists.」（CATEGORIES-12.2）
+- **WHEN** "shopping" is entered from "+ Add New Category", and Add is tapped
+- **THEN** New Category is still open, and below the name field is "A category with this name already exists." (CATEGORIES-12.2)
 
-#### Scenario: 取消
+#### Scenario: canceling
 
-- **WHEN** 從「+ Add New Category」輸入「Gym」後按 Cancel，或 iOS 上往下滑、Android 上按返回鍵
-- **THEN** 回到表單，分類按鈕仍是「Category, Food & Dining」，沒有新增 Gym，輸入都不變
+- **WHEN** "Gym" is entered from "+ Add New Category", and then Cancel is tapped, the sheet is swiped down on iOS, or the back button is pressed on Android
+- **THEN** it goes back to the form, the category button is still "Category, Food & Dining", no Gym is added, and the input is all unchanged
 
-### Requirement: LEDGER-63.1 表單開著時分類被刪除
+### Requirement: LEDGER-63.1 The category is deleted while the form is open
 
-IF 表單開著時，表單上的分類被刪除（CATEGORIES-34.1），THEN the mobile app SHALL 把表單上的分類換成表單的空間的 Uncategorized。
+IF, while the form is open, the category on the form is deleted (CATEGORIES-34.1), THEN the mobile app SHALL replace the category on the form with the Uncategorized of the form's space.
 
-#### Scenario: 刪除新增的分類
+#### Scenario: deleting the added category
 
-- **WHEN** 在 New Expense 從「+ Add New Category」新增「Gym」，再從以網址 `/manage-categories` 打開的 Manage Categories 移除 Gym 並按 Delete，然後關閉它
-- **THEN** 分類按鈕是「Category, Uncategorized」，打開清單時只有 Uncategorized 標示為已選取；輸入金額和標題後按 Add，支出存的是個人空間的 Uncategorized 的 ID
+- **WHEN** on New Expense, "Gym" is added from "+ Add New Category"; then, on Manage Categories opened with `/manage-categories`, Gym is removed and Delete is tapped, and then Manage Categories is closed
+- **THEN** the category button is "Category, Uncategorized", and when the list is opened only Uncategorized is marked as selected; after an amount and a title are entered and Add is tapped, the expense stores the ID of the personal space's Uncategorized
 
-#### Scenario: 群組的分類
+#### Scenario: a group's category
 
-- **WHEN** 在選了 Brisbane 的 New Expense，從「+ Add New Category」新增「Flights」，再從以網址打開的 Brisbane 的 Group Categories 刪除 Flights
-- **THEN** 分類按鈕是「Category, Uncategorized」，是 Brisbane 的 Uncategorized；打開清單時只有 Uncategorized 標示為已選取
+- **WHEN** on New Expense with Brisbane selected, "Flights" is added from "+ Add New Category", and then Flights is deleted on Brisbane's Group Categories, opened by URL
+- **THEN** the category button is "Category, Uncategorized", and it is Brisbane's Uncategorized; when the list is opened, only Uncategorized is marked as selected
 
-### Requirement: LEDGER-64.5 支出清單也列出期間裡通過篩選、和你有關的群組支出
+### Requirement: LEDGER-64.5 The expense list also lists the group expenses in the period that pass the filter and involve you
 
-The mobile app SHALL 在支出清單上，和個人支出一起依支出清單的排序（LEDGER-121.1）列出每筆不在垃圾桶裡、日期在支出清單的期間裡（LEDGER-107.2）、通過支出清單的篩選（LEDGER-129.1）、和你有關的群組支出的卡片，封存的群組的也列出；搜尋中列出的是符合搜尋、通過篩選、和你有關的群組支出，不管日期（LEDGER-125.2）；和你無關的群組支出不列出，搜尋中也一樣。修改之後沒有通過篩選的群組支出，卡片離開支出清單，篩選不變，篩選裡選著的一項因此沒有支出用到時也不變（LEDGER-141.2）。
+The mobile app SHALL list on the expense list, together with the personal expenses and in the expense list's sort (LEDGER-121.1), the card of each group expense that is not in the trash, whose date is in the expense list's period (LEDGER-107.2), that passes the expense list's filter (LEDGER-129.1) and that involves you, those of archived groups included; while searching, what it lists is the group expenses that match the search, pass the filter and involve you, whatever their date (LEDGER-125.2); group expenses that do not involve you are not listed, while searching either. When a group expense no longer passes the filter after an edit, its card leaves the expense list and the filter does not change, even when an option selected in the filter is then used by no expense (LEDGER-141.2).
 
-#### Scenario: 你分攤的
+#### Scenario: one you share
 
-- **WHEN** Brisbane 有一筆 Casey 付款、Taylor 和 Casey 分攤的「Dinner」
-- **THEN** 支出清單有 Dinner 的卡片
+- **WHEN** Brisbane has a "Dinner" paid by Casey and shared by Taylor and Casey
+- **THEN** the expense list has Dinner's card
 
-#### Scenario: 只有你付款
+#### Scenario: only you paid
 
-- **WHEN** Taylor 付款，只有 Casey 和 Blake 分攤
-- **THEN** 支出清單有這筆的卡片
+- **WHEN** Taylor pays, and only Casey and Blake share
+- **THEN** the expense list has this expense's card
 
-#### Scenario: 你分攤到 0
+#### Scenario: your share is 0
 
-- **WHEN** Casey 付款，0.01 USD 依序分給 Casey 和 Taylor
-- **THEN** 支出清單有這筆的卡片
+- **WHEN** Casey pays, and 0.01 USD is split between Casey and Taylor, in that order
+- **THEN** the expense list has this expense's card
 
-#### Scenario: 和你無關的
+#### Scenario: one that does not involve you
 
-- **WHEN** Casey 付款，只有 Blake 分攤
-- **THEN** 支出清單沒有這筆的卡片
+- **WHEN** Casey pays, and only Blake shares
+- **THEN** the expense list has no card for this expense
 
-#### Scenario: 和個人支出排在一起
+#### Scenario: sorted with the personal expenses
 
-- **WHEN** 今天是 `2026-10-30`，依序新增日期是 `2026-10-02` 的個人支出「Coffee run」、`2026-10-03` 的 Brisbane 的「Dinner」、`2026-10-01` 的 Brisbane 的「Taxi」，Taylor 都有分攤
-- **THEN** 卡片由上而下是 Dinner、Coffee run、Taxi
+- **WHEN** today is `2026-10-30`, and the personal expense "Coffee run" dated `2026-10-02`, Brisbane's "Dinner" dated `2026-10-03` and Brisbane's "Taxi" dated `2026-10-01` are added, in that order, with Taylor sharing each of them
+- **THEN** the cards, from top to bottom, are Dinner, Coffee run, Taxi
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** 封存 Brisbane
-- **THEN** Dinner 的卡片仍在
+- **WHEN** Brisbane is archived
+- **THEN** Dinner's card is still there
 
-#### Scenario: 垃圾桶裡的
+#### Scenario: one in the trash
 
-- **WHEN** 把 Dinner 移到垃圾桶
-- **THEN** 支出清單沒有 Dinner 的卡片
+- **WHEN** Dinner is moved to the trash
+- **THEN** the expense list has no card for Dinner
 
-#### Scenario: 不在期間裡的
+#### Scenario: one not in the period
 
-- **WHEN** 今天是 `2026-10-30`，Brisbane 有 `2026-09-30` 的「Dinner」，Taylor 有分攤，支出清單的期間是 October 2026
-- **THEN** 支出清單沒有 Dinner 的卡片；換成 September 2026 時有
+- **WHEN** today is `2026-10-30`, Brisbane has a "Dinner" dated `2026-09-30` that Taylor shares, and the expense list's period is October 2026
+- **THEN** the expense list has no card for Dinner; it has one when the period is changed to September 2026
 
-#### Scenario: 搜尋中
+#### Scenario: while searching
 
-- **WHEN** 今天是 `2026-10-30`，Brisbane 有 `2026-09-30` 的「Dinner」，Taylor 有分攤，以及 Casey 付款、只有 Blake 分攤的「Dinner for two」，支出清單的期間是 October 2026 時搜尋「dinner」
-- **THEN** 支出清單只有 Dinner 的卡片
+- **WHEN** today is `2026-10-30`, Brisbane has a "Dinner" dated `2026-09-30` that Taylor shares and a "Dinner for two" paid by Casey and shared only by Blake, and, while the expense list's period is October 2026, "dinner" is searched for
+- **THEN** the expense list has only Dinner's card
 
-#### Scenario: 有篩選
+#### Scenario: with a filter
 
-- **WHEN** 名字是「Taylor」，有個人支出「Coffee run」，以及 Brisbane 的「Dinner」，Taylor 有分攤，在 Filters 的 Ledger 選「Brisbane」
-- **THEN** 支出清單只有 Dinner 的卡片
+- **WHEN** the name is "Taylor", there are a personal expense "Coffee run" and Brisbane's "Dinner", which Taylor shares, and "Brisbane" is selected under Ledger in Filters
+- **THEN** the expense list has only Dinner's card
 
-#### Scenario: 修改之後沒有通過篩選
+#### Scenario: not passing the filter after an edit
 
-- **WHEN** Paid by Me 開著，Brisbane 有 Taylor 付款、Taylor 和 Casey 分攤的「Dinner」，在 Edit Expense 把付款人改成 Casey 後按 Save
-- **THEN** 支出清單沒有 Dinner 的卡片，Paid by Me 仍開著
+- **WHEN** Paid by Me is on, Brisbane has a "Dinner" paid by Taylor and shared by Taylor and Casey, and on Edit Expense the payer is changed to Casey and Save is tapped
+- **THEN** the expense list has no card for Dinner, and Paid by Me is still on
 
-#### Scenario: 修改之後沒有支出用到選著的帳本
+#### Scenario: no expense using the selected ledger after an edit
 
-- **WHEN** 名字是「Taylor」，有個人支出「Coffee run」，Brisbane 只有 Taylor 付款、Taylor 和 Casey 分攤的「Dinner」，Ledger 選了 Brisbane，在 Edit Expense 把 Dinner 改成 Casey 付款、只有 Casey 分攤後按 Save
-- **THEN** 膠囊列的 Ledger 仍是「Brisbane」，支出清單沒有卡片，顯示「No Matching Expenses」
+- **WHEN** the name is "Taylor", there is a personal expense "Coffee run", Brisbane has only a "Dinner" paid by Taylor and shared by Taylor and Casey, Brisbane is selected under Ledger, and on Edit Expense Dinner is changed to be paid by Casey and shared only by Casey, and Save is tapped
+- **THEN** Ledger on the capsule row is still "Brisbane", and the expense list has no cards and shows "No Matching Expenses"
 
-### Requirement: LEDGER-65.4 群組支出的卡片
+### Requirement: LEDGER-65.4 A group expense's card
 
-The mobile app SHALL 讓群組支出的卡片在分類那一行的右邊顯示群組的名稱，群組已封存時是「<群組名稱> · Archived」，放不下時尾端漸層消失（SHELL-68.1），螢幕閱讀器在分類和日期之間讀出它；群組的畫面上的卡片照 GROUPS-61.7；群組支出的卡片金額是你的份額，只有付款沒有分攤時是 0，所以清單上方的總額也只算你的份額（LEDGER-35.6）。
+The mobile app SHALL show on a group expense's card the group's name on the right of the category line, "<group name> · Archived" when the group is archived, its end fading out with a gradient when it does not fit (SHELL-68.1), and read by the screen reader between the category and the date; the cards on a group's screen follow GROUPS-61.7; a group expense's card amount is your share, and 0 when you only paid and do not share, so the total above the list also counts only your share (LEDGER-35.6).
 
-#### Scenario: 卡片
+#### Scenario: the card
 
-- **WHEN** Brisbane 有 `2026-10-30` 的「Dinner」，10001 USD、Food & Dining，依序分給 Blake、Taylor 和 Casey
-- **THEN** 卡片依序顯示「Dinner」、「$33.34」、「Food & Dining」、「Brisbane」，「Brisbane」在「Food & Dining」的右邊；螢幕閱讀器讀出一個按鈕，依序是這四項和「Oct 30, 2026」
+- **WHEN** Brisbane has a "Dinner" dated `2026-10-30`, 10001 USD, Food & Dining, split between Blake, Taylor and Casey, in that order
+- **THEN** the card shows, in order, "Dinner", "$33.34", "Food & Dining" and "Brisbane", with "Brisbane" on the right of "Food & Dining"; the screen reader reads one button: these four, in order, and "Oct 30, 2026"
 
-#### Scenario: 只有你付款
+#### Scenario: only you paid
 
-- **WHEN** Taylor 付款，只有 Casey 和 Blake 分攤
-- **THEN** 卡片金額是「$0.00」
+- **WHEN** Taylor pays, and only Casey and Blake share
+- **THEN** the card amount is "$0.00"
 
-#### Scenario: 清單上方的總額
+#### Scenario: the total above the list
 
-- **WHEN** 除了 Dinner，還有一筆 `2026-10-30` 的 875 USD 的個人支出
-- **THEN** 清單上方的總額是「$42.09」
+- **WHEN** besides Dinner, there is a personal expense of 875 USD dated `2026-10-30`
+- **THEN** the total above the list is "$42.09"
 
-#### Scenario: 封存和還原
+#### Scenario: archiving and restoring
 
-- **WHEN** 封存 Brisbane
-- **THEN** 卡片上是「Brisbane · Archived」；還原後是「Brisbane」
+- **WHEN** Brisbane is archived
+- **THEN** the card shows "Brisbane · Archived"; after Brisbane is restored, "Brisbane"
 
-#### Scenario: 群組改了名
+#### Scenario: the group renamed
 
-- **WHEN** 把 Brisbane 改名為「Sydney」
-- **THEN** 卡片上是「Sydney」
+- **WHEN** Brisbane is renamed "Sydney"
+- **THEN** the card shows "Sydney"
 
-### Requirement: LEDGER-66.6 群組支出的明細
+### Requirement: LEDGER-66.6 A group expense's details screen
 
-WHEN 打開群組支出的明細，the mobile app SHALL 依序顯示標題、全額和同一列右邊的日期、分類的標籤（LEDGER-37.3），「YOUR POSITION」區塊裡的「You paid」和你付的、「Your share」和你的份額，以及你付的減你的份額大於 0 時的「You are owed」、小於 0 時的「You owe」、等於 0 時的「Settled up」和兩者差額的絕對值，然後是「PAID BY」和「SPLIT」區塊，依存下的順序每位付款人或分攤的人一列，是他現在的名稱（你的成員加上「 (You)」，前成員是他存著的名稱）和他的金額，它有分法時（LEDGER-287.4）再來是「HOW IT WAS SPLIT」區塊，第一列是「Split」和分法的名稱，「Equally」、「By percentage」、「By amount」或「By item」，分法是 By percentage 時再依存下的順序每位分攤的人一列，是他的名稱（寫法同前）和他的百分比加上「%」，分法是 By amount 時再依存下的順序每位存著分攤的金額的分攤的人一列（LEDGER-287.4），是他的名稱和這個金額，分法是 By item 時再依存下的順序每個品項一列（LEDGER-287.4），依序是它的名稱、它給的人和它的金額，沒有名稱的品項的名稱是「Item <編號>」，編號是它在存著的品項裡是第幾個，它給的人在每位分攤的人都分它時是「Everyone」，其他時候是這些人的名稱（寫法同前），依分攤的順序以「, 」隔開，這兩種分法然後，這筆支出的金額減掉這些金額的總和大於 0 時，一列「Left over <這個差額>」和 Left over 的分法的名稱，「Shared equally」、「By percentage」或「In proportion」，Left over 的分法是 Shared equally 而存著分 Left over 的人時再一列「Between」和這些人的名稱（寫法同前），依分攤的順序以「, 」隔開，是 By percentage 時再依存下的順序每位分攤的人一列，是他的名稱和他的 Left over 的百分比加上「%」，這個區塊的金額都用這筆支出的幣別和手機地區的貨幣格式（LEDGER-40.2），它沒有分法時沒有這個區塊，再來是沒有標題的區塊，裡面是「Group」和群組名稱，有備註時再照 LEDGER-37.3 顯示「NOTE」區塊；標題列和個人支出的明細一樣，有「Edit」（LEDGER-38.1）和它右邊的「Expense actions」（LEDGER-72.2）。
+WHEN a group expense's details screen is opened, the mobile app SHALL show, in order, the title, the full amount with the date on the right of the same row, and the category's tag (LEDGER-37.3); in the "YOUR POSITION" section, "You paid" and what you paid, "Your share" and your share, and, when what you paid minus your share is greater than 0, "You are owed", when it is less than 0, "You owe", and when it is equal to 0, "Settled up", with the absolute value of the difference between the two; then the "PAID BY" and "SPLIT" sections, with one row for each payer or person sharing, in stored order, showing their current name (your member's followed by " (You)", and for a former member the name stored for them) and their amount; when it has a split (LEDGER-287.4), next the "HOW IT WAS SPLIT" section, whose first row is "Split" and the split's name, "Equally", "By percentage", "By amount" or "By item"; when the split is By percentage, next one row for each person sharing, in stored order, with their name (written as above) and their percentage followed by "%"; when the split is By amount, next one row for each person sharing who has a stored share amount, in stored order (LEDGER-287.4), with their name and this amount; when the split is By item, next one row for each item, in stored order (LEDGER-287.4), with, in order, its name, the people it is for and its amount, where an item with no name is named "Item <number>", the number being its place among the stored items, and the people it is for are "Everyone" when every person sharing shares it, and otherwise these people's names (written as above), in the order of the people sharing, separated by ", "; for these two splits, next, when this expense's amount minus the sum of these amounts is greater than 0, a row "Left over <this difference>" and the Left over split's name, "Shared equally", "By percentage" or "In proportion"; when the Left over split is Shared equally and the people sharing the Left over are stored, one more row, "Between" and these people's names (written as above), in the order of the people sharing, separated by ", "; when it is By percentage, next one row for each person sharing, in stored order, with their name and their Left over percentage followed by "%"; the amounts in this section all use this expense's currency and the phone region's currency format (LEDGER-40.2), and when the expense has no split there is no such section; next a section with no title, holding "Group" and the group's name, and, when there is a note, the "NOTE" section as LEDGER-37.3 shows it; the header is the same as on a personal expense's details screen, with "Edit" (LEDGER-38.1) and "Expense actions" on its right (LEDGER-72.2).
 
-#### Scenario: 你付的比份額多
+#### Scenario: you paid more than your share
 
-- **WHEN** 打開 Brisbane 的「Dinner」的明細：`2026-10-30`、Food & Dining、6000 USD，Taylor 付款，依序分給 Taylor、Casey 和 Blake
-- **THEN** 依序是「Dinner」、「$60.00」、「Oct 30, 2026」、「Food & Dining」、「YOUR POSITION」、「You paid」、「$60.00」、「Your share」、「$20.00」、「You are owed」、「$40.00」、「PAID BY」、「Taylor (You)」、「$60.00」、「SPLIT」、「Taylor (You)」、「$20.00」、「Casey」、「$20.00」、「Blake」、「$20.00」、「HOW IT WAS SPLIT」、「Split」、「Equally」、「Group」、「Brisbane」
+- **WHEN** the details screen of Brisbane's "Dinner" is opened: `2026-10-30`, Food & Dining, 6000 USD, paid by Taylor, split between Taylor, Casey and Blake, in that order
+- **THEN** it is, in order, "Dinner", "$60.00", "Oct 30, 2026", "Food & Dining", "YOUR POSITION", "You paid", "$60.00", "Your share", "$20.00", "You are owed", "$40.00", "PAID BY", "Taylor (You)", "$60.00", "SPLIT", "Taylor (You)", "$20.00", "Casey", "$20.00", "Blake", "$20.00", "HOW IT WAS SPLIT", "Split", "Equally", "Group" and "Brisbane"
 
-#### Scenario: 你付的比份額少
+#### Scenario: you paid less than your share
 
-- **WHEN** 改成 Casey 付款
-- **THEN** 是「You paid」「$0.00」、「Your share」「$20.00」、「You owe」「$20.00」，PAID BY 是「Casey」「$60.00」
+- **WHEN** it is changed to be paid by Casey
+- **THEN** it is "You paid" "$0.00", "Your share" "$20.00", "You owe" "$20.00", and PAID BY is "Casey" "$60.00"
 
-#### Scenario: 剛好打平
+#### Scenario: exactly settled
 
-- **WHEN** 2000 USD，Taylor 付款，只有 Taylor 分攤
-- **THEN** 是「Settled up」「$0.00」
+- **WHEN** an expense of 2000 USD is paid by Taylor and shared only by Taylor
+- **THEN** it is "Settled up" "$0.00"
 
-#### Scenario: 和你無關
+#### Scenario: not involving you
 
-- **WHEN** 從群組的畫面打開 Casey 付款、只有 Blake 分攤的支出的明細
-- **THEN** 是「You paid」「$0.00」、「Your share」「$0.00」、「Settled up」「$0.00」
+- **WHEN** from the group's screen, the details screen of an expense paid by Casey and shared only by Blake is opened
+- **THEN** it is "You paid" "$0.00", "Your share" "$0.00", "Settled up" "$0.00"
 
-#### Scenario: 分攤的順序和名稱
+#### Scenario: the order of the people sharing and their names
 
-- **WHEN** 依序分給 Blake、Taylor 和 Casey，之後把 Casey 改名為「Cass」，把 Blake 移出 Brisbane
-- **THEN** SPLIT 依序是「Blake」、「Taylor (You)」、「Cass」
+- **WHEN** it is split between Blake, Taylor and Casey, in that order; afterwards Casey is renamed "Cass", and Blake is removed from Brisbane
+- **THEN** SPLIT is, in order, "Blake", "Taylor (You)", "Cass"
 
-#### Scenario: 兩位付款人
+#### Scenario: two payers
 
-- **WHEN** 打開 10001 USD、付款依序是 Casey 的 6000 和 Taylor 的 4001、只有 Taylor 和 Blake 分攤的 Dinner 的明細
-- **THEN** 是「You paid」「$40.01」、「Your share」「$50.01」、「You owe」「$10.00」；PAID BY 依序是「Casey」「$60.00」和「Taylor (You)」「$40.01」
+- **WHEN** the details screen of a Dinner of 10001 USD is opened, whose payments are, in order, Casey's 6000 and Taylor's 4001, and which only Taylor and Blake share
+- **THEN** it is "You paid" "$40.01", "Your share" "$50.01", "You owe" "$10.00"; PAID BY is, in order, "Casey" "$60.00" and "Taylor (You)" "$40.01"
 
-#### Scenario: 照百分比分的支出
+#### Scenario: an expense split by percentage
 
-- **WHEN** 打開 10001 USD、Casey 付款、存成 By percentage、Taylor 70、Casey 30 的 Dinner 的明細
-- **THEN** 「PAID BY」之後依序是「Casey」、「$100.01」、「SPLIT」、「Taylor (You)」、「$70.01」、「Casey」、「$30.00」、「HOW IT WAS SPLIT」、「Split」、「By percentage」、「Taylor (You)」、「70%」、「Casey」、「30%」、「Group」、「Brisbane」
+- **WHEN** the details screen of a Dinner of 10001 USD is opened, paid by Casey and stored as By percentage, Taylor 70, Casey 30
+- **THEN** after "PAID BY" come, in order, "Casey", "$100.01", "SPLIT", "Taylor (You)", "$70.01", "Casey", "$30.00", "HOW IT WAS SPLIT", "Split", "By percentage", "Taylor (You)", "70%", "Casey", "30%", "Group" and "Brisbane"
 
-#### Scenario: 照百分比分的支出，成員改了名或被移出
+#### Scenario: an expense split by percentage, members renamed or removed
 
-- **WHEN** 之後把 Casey 改名為「Cass」，再把他移出 Brisbane
-- **THEN** HOW IT WAS SPLIT 裡依序是「Taylor (You)」、「70%」、「Cass」、「30%」
+- **WHEN** afterwards Casey is renamed "Cass" and then removed from Brisbane
+- **THEN** HOW IT WAS SPLIT has, in order, "Taylor (You)", "70%", "Cass", "30%"
 
-#### Scenario: By amount 的支出
+#### Scenario: an expense split By amount
 
-- **WHEN** 打開 10001 USD、Casey 付款、存成 By amount、Taylor 20、Casey 10、Blake 沒有金額、Left over 是 Shared equally 的 Dinner 的明細
-- **THEN** 「SPLIT」之後依序是「Taylor (You)」、「$43.34」、「Casey」、「$33.34」、「Blake」、「$23.33」、「HOW IT WAS SPLIT」、「Split」、「By amount」、「Taylor (You)」、「$20.00」、「Casey」、「$10.00」、「Left over $70.01」、「Shared equally」、「Group」、「Brisbane」
+- **WHEN** the details screen of a Dinner of 10001 USD is opened, paid by Casey and stored as By amount, Taylor 20, Casey 10, Blake with no amount, the Left over Shared equally
+- **THEN** after "SPLIT" come, in order, "Taylor (You)", "$43.34", "Casey", "$33.34", "Blake", "$23.33", "HOW IT WAS SPLIT", "Split", "By amount", "Taylor (You)", "$20.00", "Casey", "$10.00", "Left over $70.01", "Shared equally", "Group" and "Brisbane"
 
-#### Scenario: By amount 的支出，Left over 只由幾位分
+#### Scenario: an expense split By amount, the Left over shared by only some
 
-- **WHEN** 同樣的 Dinner，Left over 由 Casey 和 Blake 分；之後把 Casey 改名為「Cass」，把 Blake 移出 Brisbane
-- **THEN** 「Left over $70.01」、「Shared equally」之後是「Between」和「Casey, Blake」，再來是「Group」；改名和移出之後是「Cass, Blake」
+- **WHEN** the same Dinner, with the Left over shared by Casey and Blake; afterwards Casey is renamed "Cass", and Blake is removed from Brisbane
+- **THEN** after "Left over $70.01" and "Shared equally" come "Between" and "Casey, Blake", and then "Group"; after the rename and the removal it is "Cass, Blake"
 
-#### Scenario: By amount 的支出，Left over 照百分比
+#### Scenario: an expense split By amount, the Left over by percentage
 
-- **WHEN** 同樣的 Dinner，Left over 是 By percentage、Taylor 50、Casey 30、Blake 20
-- **THEN** 「Left over $70.01」、「By percentage」之後依序是「Taylor (You)」、「50%」、「Casey」、「30%」、「Blake」、「20%」，再來是「Group」
+- **WHEN** the same Dinner, with the Left over By percentage, Taylor 50, Casey 30, Blake 20
+- **THEN** after "Left over $70.01" and "By percentage" come, in order, "Taylor (You)", "50%", "Casey", "30%", "Blake", "20%", and then "Group"
 
-#### Scenario: By amount 的支出，Left over 照比例
+#### Scenario: an expense split By amount, the Left over in proportion
 
-- **WHEN** 同樣的 Dinner，Left over 是 In proportion
-- **THEN** 「Casey」、「$10.00」之後是「Left over $70.01」、「In proportion」，再來是「Group」
+- **WHEN** the same Dinner, with the Left over In proportion
+- **THEN** after "Casey" and "$10.00" come "Left over $70.01" and "In proportion", and then "Group"
 
-#### Scenario: By amount 的支出，填滿的
+#### Scenario: an expense split By amount, filled up
 
-- **WHEN** 打開 10001 USD、存成 By amount、Taylor 70.01、Casey 30 的 Dinner 的明細
-- **THEN** 「HOW IT WAS SPLIT」之後依序是「Split」、「By amount」、「Taylor (You)」、「$70.01」、「Casey」、「$30.00」，再來是「Group」，沒有「Left over」
+- **WHEN** the details screen of a Dinner of 10001 USD is opened, stored as By amount, Taylor 70.01, Casey 30
+- **THEN** after "HOW IT WAS SPLIT" come, in order, "Split", "By amount", "Taylor (You)", "$70.01", "Casey", "$30.00", and then "Group", with no "Left over"
 
-#### Scenario: By amount 的支出，日圓
+#### Scenario: an expense split By amount, yen
 
-- **WHEN** 手機地區的幣別是 USD，打開 1000 JPY、存成 By amount、Taylor 200、Casey 100、Left over 是 In proportion 的 Dinner 的明細
-- **THEN** 「HOW IT WAS SPLIT」之後依序是「Split」、「By amount」、「Taylor (You)」、「¥200」、「Casey」、「¥100」、「Left over ¥700」、「In proportion」
+- **WHEN** the phone region's currency is USD, and the details screen of a Dinner of 1000 JPY is opened, stored as By amount, Taylor 200, Casey 100, the Left over In proportion
+- **THEN** after "HOW IT WAS SPLIT" come, in order, "Split", "By amount", "Taylor (You)", "¥200", "Casey", "¥100", "Left over ¥700" and "In proportion"
 
-#### Scenario: By item 的支出
+#### Scenario: an expense split By item
 
-- **WHEN** 打開 10001 USD、Casey 付款、分給 Taylor、Casey 和 Blake、存成 By item、「Wine」30.01 給 Taylor 和 Casey、另一個沒有名稱的 12 給每一位、Left over 是 Shared equally 的 Dinner 的明細
-- **THEN** 「SPLIT」之後依序是「Taylor (You)」、「$38.34」、「Casey」、「$38.34」、「Blake」、「$23.33」、「HOW IT WAS SPLIT」、「Split」、「By item」、「Wine」、「Taylor (You), Casey」、「$30.01」、「Item 2」、「Everyone」、「$12.00」、「Left over $58.00」、「Shared equally」、「Group」、「Brisbane」
+- **WHEN** the details screen of a Dinner of 10001 USD is opened, paid by Casey, split between Taylor, Casey and Blake, and stored as By item: "Wine", 30.01, for Taylor and Casey, and another, with no name, 12, for everyone; the Left over Shared equally
+- **THEN** after "SPLIT" come, in order, "Taylor (You)", "$38.34", "Casey", "$38.34", "Blake", "$23.33", "HOW IT WAS SPLIT", "Split", "By item", "Wine", "Taylor (You), Casey", "$30.01", "Item 2", "Everyone", "$12.00", "Left over $58.00", "Shared equally", "Group" and "Brisbane"
 
-#### Scenario: By item 的支出，成員改了名或被移出
+#### Scenario: an expense split By item, members renamed or removed
 
-- **WHEN** 之後把 Casey 改名為「Cass」，再把他移出 Brisbane
-- **THEN** 「Wine」下面是「Taylor (You), Cass」，「Item 2」下面仍是「Everyone」
+- **WHEN** afterwards Casey is renamed "Cass" and then removed from Brisbane
+- **THEN** below "Wine" is "Taylor (You), Cass", and below "Item 2" is still "Everyone"
 
-#### Scenario: By item 的支出，品項給的人依分攤的順序
+#### Scenario: an expense split By item, the people an item is for in the order of the people sharing
 
-- **WHEN** 打開分攤的順序是 Blake、Taylor、Casey、存成 By item、「Wine」30.01 給 Taylor 和 Blake 的 Dinner 的明細
-- **THEN** 「Wine」下面是「Blake, Taylor (You)」
+- **WHEN** the details screen of a Dinner is opened whose order of the people sharing is Blake, Taylor, Casey, stored as By item, "Wine", 30.01, for Taylor and Blake
+- **THEN** below "Wine" is "Blake, Taylor (You)"
 
-#### Scenario: By item 的支出，Left over 的分法
+#### Scenario: an expense split By item, the Left over split
 
-- **WHEN** 同樣存成 By item、「Wine」30.01 給 Taylor 和 Casey 的 Dinner，Left over 由 Casey 和 Blake 分；或 Left over 是 By percentage、Taylor 50、Casey 30、Blake 20；或 Left over 是 In proportion
-- **THEN** 「Wine」、「Taylor (You), Casey」、「$30.01」之後，分別是「Left over $70.00」、「Shared equally」、「Between」、「Casey, Blake」；「Left over $70.00」、「By percentage」、「Taylor (You)」、「50%」、「Casey」、「30%」、「Blake」、「20%」；「Left over $70.00」、「In proportion」；再來都是「Group」
+- **WHEN** a Dinner also stored as By item, "Wine", 30.01, for Taylor and Casey, with the Left over shared by Casey and Blake; or with the Left over By percentage, Taylor 50, Casey 30, Blake 20; or with the Left over In proportion
+- **THEN** after "Wine", "Taylor (You), Casey" and "$30.01" come, respectively, "Left over $70.00", "Shared equally", "Between", "Casey, Blake"; "Left over $70.00", "By percentage", "Taylor (You)", "50%", "Casey", "30%", "Blake", "20%"; "Left over $70.00", "In proportion"; and then, in each case, "Group"
 
-#### Scenario: By item 的支出，品項剛好分完的
+#### Scenario: an expense split By item, the items adding up to exactly the amount
 
-- **WHEN** 打開 10001 USD、存成 By item、「Wine」70.01、「Steak」30、都給每一位的 Dinner 的明細
-- **THEN** 「HOW IT WAS SPLIT」之後依序是「Split」、「By item」、「Wine」、「Everyone」、「$70.01」、「Steak」、「Everyone」、「$30.00」，再來是「Group」，沒有「Left over」
+- **WHEN** the details screen of a Dinner of 10001 USD is opened, stored as By item, "Wine", 70.01, "Steak", 30, each for everyone
+- **THEN** after "HOW IT WAS SPLIT" come, in order, "Split", "By item", "Wine", "Everyone", "$70.01", "Steak", "Everyone", "$30.00", and then "Group", with no "Left over"
 
-#### Scenario: By item 的支出，沒有品項
+#### Scenario: an expense split By item, no items
 
-- **WHEN** 打開 10001 USD、存成 By item、沒有品項、Left over 是 Shared equally 的 Dinner 的明細
-- **THEN** 「HOW IT WAS SPLIT」之後依序是「Split」、「By item」、「Left over $100.01」、「Shared equally」，再來是「Group」
+- **WHEN** the details screen of a Dinner of 10001 USD is opened, stored as By item with no items, the Left over Shared equally
+- **THEN** after "HOW IT WAS SPLIT" come, in order, "Split", "By item", "Left over $100.01" and "Shared equally", and then "Group"
 
-#### Scenario: By item 的支出，日圓
+#### Scenario: an expense split By item, yen
 
-- **WHEN** 手機地區的幣別是 USD，打開 1000 JPY、存成 By item、「Sake」301 給 Taylor 和 Casey、Left over 是 Shared equally 的 Dinner 的明細
-- **THEN** 「HOW IT WAS SPLIT」之後依序是「Split」、「By item」、「Sake」、「Taylor (You), Casey」、「¥301」、「Left over ¥699」、「Shared equally」
+- **WHEN** the phone region's currency is USD, and the details screen of a Dinner of 1000 JPY is opened, stored as By item, "Sake", 301, for Taylor and Casey, the Left over Shared equally
+- **THEN** after "HOW IT WAS SPLIT" come, in order, "Split", "By item", "Sake", "Taylor (You), Casey", "¥301", "Left over ¥699" and "Shared equally"
 
-#### Scenario: 平分的支出
+#### Scenario: an expense split equally
 
-- **WHEN** 打開分法是 Equally 的 Dinner 的明細
-- **THEN** 「SPLIT」區塊後面依序是「HOW IT WAS SPLIT」、「Split」、「Equally」，再來就是「Group」，沒有百分比
+- **WHEN** the details screen of a Dinner whose split is Equally is opened
+- **THEN** after the "SPLIT" section come, in order, "HOW IT WAS SPLIT", "Split" and "Equally", and then directly "Group", with no percentages
 
-#### Scenario: 備註
+#### Scenario: a note
 
-- **WHEN** 備註是「Birthday」
-- **THEN** 「Group」「Brisbane」後面是「NOTE」和「Birthday」
+- **WHEN** the note is "Birthday"
+- **THEN** after "Group" "Brisbane" come "NOTE" and "Birthday"
 
-#### Scenario: 以網址打開
+#### Scenario: opening by URL
 
-- **WHEN** 以 `/expenses/` 加上 Dinner 的 ID 開啟 app
-- **THEN** 顯示 Dinner 的明細，沒有「Expense not found.」
+- **WHEN** the app is opened with `/expenses/` followed by Dinner's ID
+- **THEN** Dinner's details screen is shown, without "Expense not found."
 
-#### Scenario: 標題列
+#### Scenario: the header
 
-- **WHEN** 打開 Dinner 的明細
-- **THEN** 標題列和個人支出的明細一樣，有「Edit」和它右邊的「Expense actions」
+- **WHEN** Dinner's details screen is opened
+- **THEN** the header is the same as on a personal expense's details screen, with "Edit" and "Expense actions" on its right
 
-#### Scenario: 沒有分法的支出
+#### Scenario: an expense with no split
 
-- **WHEN** 打開沒有存著分法、分攤依序是 Taylor 7001 和 Casey 3000 的 10001 USD 的 Dinner 的明細
-- **THEN** 沒有「HOW IT WAS SPLIT」，「SPLIT」區塊後面就是「Group」
+- **WHEN** the details screen of a Dinner of 10001 USD is opened that has no stored split and whose shares are, in order, Taylor 7001 and Casey 3000
+- **THEN** there is no "HOW IT WAS SPLIT", and right after the "SPLIT" section comes "Group"
 
-### Requirement: LEDGER-67.2 封存群組的支出只能看
+### Requirement: LEDGER-67.2 An archived group's expenses are view-only
 
-WHILE 支出的群組已封存，the mobile app SHALL 在它的明細的金額下面顯示「Shared history」和「Payments and shares are preserved as read-only history. Restore this group before editing.」，在「Group」後面多一列「Status」和「Archived · Read-only」，並停用「Edit」和「Expense actions」裡的「Delete」（SHELL-49.1）；它的卡片沒有 Delete：往左滑不露出「Delete」，也沒有「Delete expense」的輔助功能動作；群組還原後不再顯示這些，Edit 和 Delete 恢復可以用，卡片也有 Delete。
+WHILE an expense's group is archived, the mobile app SHALL show "Shared history" and "Payments and shares are preserved as read-only history. Restore this group before editing." below the amount on its details screen, add a row, "Status" and "Archived · Read-only", after "Group", and disable "Edit" and "Delete" in "Expense actions" (SHELL-49.1); its card has no Delete: swiping it left reveals no "Delete", and it has no "Delete expense" accessibility action; after the group is restored, these are no longer shown, Edit and Delete can be used again, and the card has Delete again.
 
-#### Scenario: 封存之後
+#### Scenario: after archiving
 
-- **WHEN** 封存 Brisbane 之後，打開 Dinner 的明細
-- **THEN** 金額下面是「Shared history」和這句話，「Group」「Brisbane」後面是「Status」「Archived · Read-only」，Edit 停用；iOS 上 Expense actions 的選單照樣能打開，「Delete」是停用的；Android 上 Expense actions 的 `more_vert` 停用
+- **WHEN** after Brisbane is archived, Dinner's details screen is opened
+- **THEN** below the amount are "Shared history" and this sentence, after "Group" "Brisbane" come "Status" "Archived · Read-only", and Edit is disabled; on iOS the Expense actions menu still opens, and "Delete" in it is disabled; on Android, Expense actions' `more_vert` is disabled
 
-#### Scenario: 卡片
+#### Scenario: the card
 
-- **WHEN** 封存 Brisbane
-- **THEN** 支出清單和 Brisbane 的畫面上，Dinner 的卡片都沒有「Delete expense」的輔助功能動作，往左滑也不露出「Delete」
+- **WHEN** Brisbane is archived
+- **THEN** on the expense list and on Brisbane's screen alike, Dinner's card has no "Delete expense" accessibility action, and swiping it left reveals no "Delete"
 
-#### Scenario: 還原之後
+#### Scenario: after restoring
 
-- **WHEN** 還原 Brisbane 之後，打開 Dinner 的明細
-- **THEN** 沒有「Shared history」和「Status」，Edit 可以按，Expense actions 的「Delete」可以選；Dinner 的卡片有「Delete expense」的輔助功能動作
+- **WHEN** after Brisbane is restored, Dinner's details screen is opened
+- **THEN** there is no "Shared history" and no "Status", Edit can be tapped, and "Delete" in Expense actions can be chosen; Dinner's card has the "Delete expense" accessibility action
 
-### Requirement: LEDGER-68.2 (e2e) iOS 上從表單打開的清單和 New Category 蓋在表單上
+### Requirement: LEDGER-68.2 (e2e) On iOS, the lists and New Category opened from the form cover the form
 
-WHERE iOS，WHEN 從支出表單打開 Select Group、Who Paid?、Split Between、分類清單，或從「+ Add New Category」打開 New Category，the mobile app SHALL 讓它蓋在表單上，關閉後回到表單，表單上的輸入都不變。
+WHERE iOS, WHEN Select Group, Who Paid?, Split Between or the category list is opened from the expense form, or New Category is opened from "+ Add New Category", the mobile app SHALL make it cover the form, and, after it is closed, go back to the form with the form's input all unchanged.
 
-#### Scenario: 從群組新增
+#### Scenario: adding from a group
 
-- **WHEN** iOS 上在 Brisbane 的畫面按「Add expense」，輸入金額和標題，從「+ Add New Category」新增「Flights」，按「Group, Brisbane」後在 Select Group 再按 Brisbane，從 Who Paid? 選付款人、從 Split Between 選分攤的人，再按 Add
-- **THEN** 每個清單和 New Category 都蓋在表單上，關閉後表單上的輸入都在，分類是「Category, Flights」；表單關閉後回到 Brisbane 的畫面，有這筆支出的卡片
+- **WHEN** on iOS, "Add expense" is tapped on Brisbane's screen, an amount and a title are entered, "Flights" is added from "+ Add New Category", "Group, Brisbane" is tapped and then Brisbane is tapped again in Select Group, payers are selected in Who Paid? and people sharing in Split Between, and then Add is tapped
+- **THEN** each list and New Category covers the form, after each closes the form's input is all still there, and the category is "Category, Flights"; after the form closes, it goes back to Brisbane's screen, which has this expense's card
 
-### Requirement: LEDGER-70.2 (e2e) 左滑卡片露出 Delete
+### Requirement: LEDGER-70.2 (e2e) Swiping a card left reveals Delete
 
-WHEN 使用者在支出清單或群組的畫面，把個人支出或未封存群組的支出的卡片往左滑，the mobile app SHALL 在卡片右邊露出顯示「Delete」的按鈕，它的無障礙名稱是「Delete <標題> expense」；按下它就把這筆支出移到垃圾桶（LEDGER-71.3）。
+WHEN the user swipes left the card of a personal expense or of an unarchived group's expense on the expense list or a group's screen, the mobile app SHALL reveal on the right of the card a button showing "Delete", whose accessibility label is "Delete <title> expense"; tapping it moves this expense to the trash (LEDGER-71.3).
 
-#### Scenario: 左滑
+#### Scenario: swiping left
 
-- **WHEN** 在支出清單把 Coffee run 的卡片往左滑
-- **THEN** 卡片右邊露出「Delete」，它的無障礙名稱是「Delete Coffee run expense」
+- **WHEN** Coffee run's card is swiped left on the expense list
+- **THEN** "Delete" is revealed on the right of the card, with the accessibility label "Delete Coffee run expense"
 
-#### Scenario: 按 Delete
+#### Scenario: tapping Delete
 
-- **WHEN** 按露出的「Delete」
-- **THEN** Coffee run 的卡片移出支出清單，畫面底部顯示「Moved to Trash」
+- **WHEN** the revealed "Delete" is tapped
+- **THEN** Coffee run's card leaves the expense list, and "Moved to Trash" shows at the bottom of the screen
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** 在 Brisbane 的畫面把 Dinner 的卡片往左滑，按露出的「Delete」
-- **THEN** 露出的按鈕的無障礙名稱是「Delete Dinner expense」；按下後 Dinner 的卡片移出 Brisbane 的畫面，畫面底部顯示「Deleted from Brisbane」（LEDGER-73.3）
+- **WHEN** Dinner's card is swiped left on Brisbane's screen, and the revealed "Delete" is tapped
+- **THEN** the revealed button's accessibility label is "Delete Dinner expense"; after the tap, Dinner's card leaves Brisbane's screen, and "Deleted from Brisbane" shows at the bottom of the screen (LEDGER-73.3)
 
-### Requirement: LEDGER-71.3 刪除支出時移到垃圾桶
+### Requirement: LEDGER-71.3 Deleting an expense moves it to the trash
 
-WHEN 使用者按個人支出或未封存群組的支出的卡片左滑露出的「Delete」、使用這些卡片上名稱是「Delete expense」的輔助功能動作，或在它們的明細的 Expense actions 選「Delete」（LEDGER-72.2），the mobile app SHALL 不另外確認，就把這筆支出移到垃圾桶，存好後才把它的卡片移出支出清單和群組的畫面、不再把它算進清單上方的總額和群組的金額（GROUPS-75.3），支出清單沒有其他可列的支出時顯示 LEDGER-32.2 的提示，群組沒有其他不在垃圾桶裡的支出時顯示 GROUPS-20.2 的提示，重新啟動 app 之後也一樣；存好之前再按一次或再用一次，也只移一次；重新啟動 app 之後它仍在垃圾桶裡，以網址打開它的明細，或明細開著時它在另一個畫面被移到垃圾桶，明細都和 LEDGER-39.1 一樣只顯示「Expense not found.」，標題列沒有「Edit」和「Expense actions」。
+WHEN the user taps the "Delete" that a personal expense's or an unarchived group's expense's card reveals when swiped left, uses the accessibility action named "Delete expense" on these cards, or chooses "Delete" in Expense actions on their details screen (LEDGER-72.2), the mobile app SHALL move this expense to the trash without asking for another confirmation, and only once it is saved take its card off the expense list and the group's screen and stop counting it in the total above the list and in the group's amounts (GROUPS-75.3), showing LEDGER-32.2's message when the expense list has no other expenses it can list and GROUPS-20.2's message when the group has no other expenses that are not in the trash, the same after the app is relaunched; tapping again or using it again before saving finishes still moves it only once; after the app is relaunched it is still in the trash, and when its details screen is opened by URL, or it is moved to the trash on another screen while its details screen is open, the details screen shows only "Expense not found.", as in LEDGER-39.1, with no "Edit" and no "Expense actions" on the header.
 
-#### Scenario: 卡片的輔助功能動作
+#### Scenario: the card's accessibility action
 
-- **WHEN** 有 Coffee run、Lunch 和 Brisbane 的 Dinner
-- **THEN** 支出清單上三張卡片，以及 Brisbane 的畫面上 Dinner 的卡片，都有名稱是「Delete expense」的輔助功能動作
+- **WHEN** there are Coffee run, Lunch and Brisbane's Dinner
+- **THEN** the three cards on the expense list, and Dinner's card on Brisbane's screen, each have an accessibility action named "Delete expense"
 
-#### Scenario: 移到垃圾桶
+#### Scenario: moving to the trash
 
-- **WHEN** 有 875 USD 的 Coffee run 和 1250 USD 的 Lunch，對 Lunch 的卡片使用「Delete expense」
-- **THEN** 沒有跳出提示框；卡片只剩 Coffee run，清單上方的總額是「$8.75」
+- **WHEN** there are Coffee run, 875 USD, and Lunch, 1250 USD, and "Delete expense" is used on Lunch's card
+- **THEN** no alert shows; only Coffee run's card is left, and the total above the list is "$8.75"
 
-#### Scenario: 最後一筆
+#### Scenario: the last one
 
-- **WHEN** 只有 Coffee run 時把它移到垃圾桶，再重新啟動 app
-- **THEN** 移到垃圾桶之後和重新啟動之後，支出清單都顯示「No expenses to display. Add a personal expense or get involved in a group expense.」和總額「—」，沒有卡片
+- **WHEN** with Coffee run the only expense, it is moved to the trash, and then the app is relaunched
+- **THEN** after it is moved to the trash, and again after the relaunch, the expense list shows "No expenses to display. Add a personal expense or get involved in a group expense." and the total "—", with no cards
 
-#### Scenario: 存好之前
+#### Scenario: before saving finishes
 
-- **WHEN** 把 Lunch 移到垃圾桶，還沒存好
-- **THEN** Lunch 的卡片仍在支出清單上；存好後才移出
+- **WHEN** Lunch is moved to the trash, and it has not been saved yet
+- **THEN** Lunch's card is still on the expense list; it leaves only once it is saved
 
-#### Scenario: 存好之前再用一次
+#### Scenario: using it again before saving finishes
 
-- **WHEN** 對 Lunch 的卡片使用「Delete expense」，還沒存好時再用一次
-- **THEN** Lunch 只移到垃圾桶一次，螢幕閱讀器只念一次「Lunch moved to Trash. Undo available.」
+- **WHEN** "Delete expense" is used on Lunch's card, and used again before saving finishes
+- **THEN** Lunch is moved to the trash only once, and the screen reader reads "Lunch moved to Trash. Undo available." only once
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 把 Lunch 移到垃圾桶之後重新啟動 app
-- **THEN** 支出清單只有 Coffee run，Trash 有 Lunch
+- **WHEN** after Lunch is moved to the trash, the app is relaunched
+- **THEN** the expense list has only Coffee run, and Trash has Lunch
 
-#### Scenario: 以網址打開明細
+#### Scenario: opening the details screen by URL
 
-- **WHEN** Lunch 在垃圾桶裡時，以 `/expenses/` 加上 Lunch 的 ID 開啟 app
-- **THEN** 明細只顯示「Expense not found.」，標題列沒有「Edit」和「Expense actions」
+- **WHEN** while Lunch is in the trash, the app is opened with `/expenses/` followed by Lunch's ID
+- **THEN** the details screen shows only "Expense not found.", with no "Edit" and no "Expense actions" on the header
 
-#### Scenario: 群組支出
+#### Scenario: a group expense
 
-- **WHEN** Brisbane 有 Taylor 分攤的 Dinner，以及 Casey 付款、只有 Blake 分攤的 Taxi，在 Brisbane 的畫面對 Taxi 的卡片使用「Delete expense」，在支出清單對 Dinner 的卡片使用「Delete expense」
-- **THEN** 沒有跳出提示框；Brisbane 的畫面沒有卡片，顯示「No expenses in this group yet.」；支出清單沒有 Dinner 的卡片；重新啟動 app 之後也一樣
+- **WHEN** Brisbane has a Dinner that Taylor shares and a Taxi paid by Casey and shared only by Blake; "Delete expense" is used on Taxi's card on Brisbane's screen, and "Delete expense" on Dinner's card on the expense list
+- **THEN** no alert shows; Brisbane's screen has no cards and shows "No expenses in this group yet."; the expense list has no card for Dinner; the same after the app is relaunched
 
-#### Scenario: 以網址打開群組支出的明細
+#### Scenario: opening a group expense's details screen by URL
 
-- **WHEN** Dinner 在垃圾桶裡時，以 `/groups/expenses/` 加上 Dinner 的 ID 開啟 app
-- **THEN** 明細只顯示「Expense not found.」，標題列沒有「Edit」和「Expense actions」
+- **WHEN** while Dinner is in the trash, the app is opened with `/groups/expenses/` followed by Dinner's ID
+- **THEN** the details screen shows only "Expense not found.", with no "Edit" and no "Expense actions" on the header
 
-#### Scenario: 明細開著時在另一個分頁刪除
+#### Scenario: deleted on another tab while the details screen is open
 
-- **WHEN** 在 Brisbane 的畫面打開 Dinner 的明細，切到 Expenses 分頁，對 Dinner 的卡片使用「Delete expense」，再切回 Groups 分頁
-- **THEN** Groups 分頁上的明細只顯示「Expense not found.」，標題列沒有「Edit」和「Expense actions」
+- **WHEN** Dinner's details screen is opened from Brisbane's screen, the Expenses tab is selected, "Delete expense" is used on Dinner's card, and then the Groups tab is selected again
+- **THEN** the details screen on the Groups tab shows only "Expense not found.", with no "Edit" and no "Expense actions" on the header
 
-#### Scenario: 分類仍算使用中
+#### Scenario: the category still counts as used
 
-- **WHEN** Gym 唯一一筆支出在垃圾桶裡時，在 Manage Categories 移除 Gym
-- **THEN** 跳出「Archive “Gym”?」，內容是「This category is used by 1 expense. Existing expenses will keep their category, but it will no longer appear for new expenses.」
+- **WHEN** while Gym's only expense is in the trash, Gym is removed on Manage Categories
+- **THEN** "Archive “Gym”?" shows, and the message is "This category is used by 1 expense. Existing expenses will keep their category, but it will no longer appear for new expenses."
 
-#### Scenario: 用 Move Expenses… 搬走
+#### Scenario: moved away with Move Expenses…
 
-- **WHEN** Gym 唯一一筆支出 Squat rack 在垃圾桶裡時，在 Manage Categories 移除 Gym，選「Move Expenses…」，再選 Shopping
-- **THEN** 「ARCHIVED」下的「Restore Gym」有「Delete」動作；在 Trash 還原 Squat rack 之後，它的卡片上的分類是「Shopping」
+- **WHEN** while Gym's only expense, Squat rack, is in the trash, Gym is removed on Manage Categories, "Move Expenses…" is chosen, and then Shopping
+- **THEN** "Restore Gym" under "ARCHIVED" has a "Delete" action; after Squat rack is restored on Trash, its card's category is "Shopping"
 
-### Requirement: LEDGER-72.2 明細的 Expense actions 選單
+### Requirement: LEDGER-72.2 The details screen's Expense actions menu
 
-The mobile app SHALL 在個人支出和群組支出的明細的標題列、「Edit」的右邊放一個名稱是「Expense actions」的選單（SHELL-47.2、SHELL-48.3），裡面只有破壞性的「Delete」（SHELL-53.1）；選「Delete」時，SHALL 把這筆支出移到垃圾桶（LEDGER-71.3），存好後返回推入明細的支出清單或群組的畫面，存好之前再選一次也只返回一次。
+The mobile app SHALL put on the header of a personal expense's and a group expense's details screen, on the right of "Edit", a menu named "Expense actions" (SHELL-47.2, SHELL-48.3), holding only a destructive "Delete" (SHELL-53.1); when "Delete" is chosen, it SHALL move this expense to the trash (LEDGER-71.3) and, once it is saved, go back to the expense list or the group's screen that pushed the details screen; choosing it again before saving finishes still goes back only once.
 
 #### Scenario: iOS
 
-- **WHEN** iOS 上打開 Coffee run 的明細
-- **THEN** 標題列右邊由右而左是圖示 `ellipsis.circle`、名稱「Expense actions」的選單和 plain 的「Edit」；選單裡只有「Delete」，是破壞性的樣式
+- **WHEN** Coffee run's details screen is opened on iOS
+- **THEN** on the right of the header are, from right to left, the menu with the icon `ellipsis.circle` and the accessibility label "Expense actions", and a plain "Edit"; the menu holds only "Delete", in the destructive style
 
 #### Scenario: Android
 
-- **WHEN** Android 上打開 Coffee run 的明細，按名稱「Expense actions」的 `more_vert`
-- **THEN** 標題列右邊由左而右是 `edit` 和 `more_vert`；跳出標題「Expense actions」的對話框，依序列出「Delete」和「Cancel」
+- **WHEN** Coffee run's details screen is opened on Android, and the `more_vert` with the accessibility label "Expense actions" is tapped
+- **THEN** on the right of the header are, from left to right, `edit` and `more_vert`; a dialog titled "Expense actions" pops up, listing "Delete" and "Cancel", in order
 
-#### Scenario: 選 Delete
+#### Scenario: choosing Delete
 
-- **WHEN** 有 Coffee run 和 Lunch 時，在 Lunch 的明細選「Delete」
-- **THEN** 沒有跳出確認；返回支出清單，Expenses 分頁的堆疊只剩「Expenses」根畫面，卡片只剩 Coffee run，畫面底部顯示「Moved to Trash」
+- **WHEN** with Coffee run and Lunch, "Delete" is chosen on Lunch's details screen
+- **THEN** no confirmation shows; it goes back to the expense list, the Expenses tab's stack has only the "Expenses" root screen, only Coffee run's card is left, and "Moved to Trash" shows at the bottom of the screen
 
-#### Scenario: 存好之前
+#### Scenario: before saving finishes
 
-- **WHEN** 在 Lunch 的明細選「Delete」，還沒存好
-- **THEN** 明細仍開著，顯示 Lunch；存好後才返回支出清單
+- **WHEN** "Delete" is chosen on Lunch's details screen, and it has not been saved yet
+- **THEN** the details screen is still open, showing Lunch; it goes back to the expense list only once it is saved
 
-#### Scenario: 存好之前再選一次
+#### Scenario: choosing it again before saving finishes
 
-- **WHEN** 在 Lunch 的明細選「Delete」，還沒存好時再選一次
-- **THEN** 存好後只返回一次：分頁列仍選中 Expenses，Expenses 分頁的堆疊只剩「Expenses」根畫面；螢幕閱讀器只念一次「Lunch moved to Trash. Undo available.」
+- **WHEN** "Delete" is chosen on Lunch's details screen, and chosen again before saving finishes
+- **THEN** once it is saved, it goes back only once: the tab bar still has Expenses selected, and the Expenses tab's stack has only the "Expenses" root screen; the screen reader reads "Lunch moved to Trash. Undo available." only once
 
-#### Scenario: 找不到支出
+#### Scenario: an expense not found
 
-- **WHEN** 以 `/expenses/00000000-0000-4000-8000-000000000000` 開啟 app
-- **THEN** 標題列沒有「Expense actions」
+- **WHEN** the app is opened with `/expenses/00000000-0000-4000-8000-000000000000`
+- **THEN** the header has no "Expense actions"
 
-#### Scenario: 群組的畫面推入的明細
+#### Scenario: a details screen pushed from a group's screen
 
-- **WHEN** 在 Brisbane 的畫面點 Dinner 的卡片，在它的明細選「Delete」
-- **THEN** 沒有跳出確認；返回 Brisbane 的畫面，Groups 分頁的堆疊由下而上是「Groups」根畫面和「Brisbane」，Brisbane 的畫面沒有 Dinner 的卡片，畫面底部顯示「Deleted from Brisbane」（LEDGER-73.3）
+- **WHEN** Dinner's card is tapped on Brisbane's screen, and "Delete" is chosen on its details screen
+- **THEN** no confirmation shows; it goes back to Brisbane's screen, the Groups tab's stack, from bottom to top, is the "Groups" root screen and "Brisbane", Brisbane's screen has no card for Dinner, and "Deleted from Brisbane" shows at the bottom of the screen (LEDGER-73.3)
 
-### Requirement: LEDGER-73.3 移到垃圾桶後顯示 Undo 提示
+### Requirement: LEDGER-73.3 Shows the Undo message after an expense is moved to the trash
 
-WHEN 使用者把支出移到垃圾桶並存好，the mobile app SHALL 在畫面底部顯示 Undo 提示（SHELL-67.5），依序是一行文字和一個顯示「Undo」、無障礙名稱是「Undo deletion of <標題>」的按鈕，並讓螢幕閱讀器念出一句話：個人支出的那一行是「Moved to Trash」，念的是「<標題> moved to Trash. Undo available.」；群組支出的那一行是「Deleted from <群組名稱>」，念的是「<標題> deleted from <群組名稱>. Undo available.」，不管是在支出清單、群組的畫面還是明細刪的，群組名稱是存好時的。那一行只佔一行，放不下時尾端漸層消失（SHELL-68.1），所以看不到的是群組名稱的後面，「Undo」都完整顯示；螢幕閱讀器念的那一句是完整的。提示蓋在 app 的畫面上，切換到別的分頁也還在。提示收起之前又有支出移到垃圾桶，提示就換成那一筆的，從它存好時重新算 Undo 時間，較早的那一筆不再有 Undo。
+WHEN the user moves an expense to the trash and the move is saved, the mobile app SHALL show the Undo message at the bottom of the screen (SHELL-67.5), holding, in order, a line of text and a button showing "Undo" whose accessibility label is "Undo deletion of <title>", and have the screen reader announce a sentence: for a personal expense the line is "Moved to Trash" and the sentence announced is "<title> moved to Trash. Undo available."; for a group expense the line is "Deleted from <group name>" and the sentence announced is "<title> deleted from <group name>. Undo available.", whether the expense was deleted on the expense list, on the group's screen or on the details screen, the group's name being the one it had when the move was saved. The line takes only one line, and when it does not fit, its end fades out with a gradient (SHELL-68.1), so what cannot be seen is the end of the group's name, and "Undo" always shows in full; the sentence the screen reader announces is complete. The message covers the app's screens, and it stays when another tab is selected. When another expense is moved to the trash before the message goes away, the message becomes that expense's, the Undo time starts again from when that move is saved, and the earlier expense no longer has Undo.
 
-#### Scenario: 移到垃圾桶
+#### Scenario: moving to the trash
 
-- **WHEN** 把 Coffee run 移到垃圾桶
-- **THEN** 存好時顯示「Moved to Trash」和「Undo」，「Undo」是名稱為「Undo deletion of Coffee run」的按鈕；螢幕閱讀器念出「Coffee run moved to Trash. Undo available.」
+- **WHEN** Coffee run is moved to the trash
+- **THEN** once the move is saved, "Moved to Trash" and "Undo" show, and "Undo" is a button with the accessibility label "Undo deletion of Coffee run"; the screen reader announces "Coffee run moved to Trash. Undo available."
 
-#### Scenario: 群組支出
+#### Scenario: a group expense
 
-- **WHEN** 在 Brisbane 的畫面把 Dinner 移到垃圾桶；按 Undo 之後，在支出清單再把它移到垃圾桶
-- **THEN** 兩次存好時都顯示「Deleted from Brisbane」和「Undo」，沒有「Moved to Trash」，「Undo」是名稱為「Undo deletion of Dinner」的按鈕；螢幕閱讀器兩次都念出「Dinner deleted from Brisbane. Undo available.」
+- **WHEN** Dinner is moved to the trash on Brisbane's screen; after Undo is tapped, it is moved to the trash again on the expense list
+- **THEN** each of the two times, once the move is saved, "Deleted from Brisbane" and "Undo" show, with no "Moved to Trash", and "Undo" is a button with the accessibility label "Undo deletion of Dinner"; each of the two times, the screen reader announces "Dinner deleted from Brisbane. Undo available."
 
-#### Scenario: 提示還在時改了群組名稱
+#### Scenario: the group renamed while the message is still there
 
-- **WHEN** 把 Brisbane 的 Dinner 移到垃圾桶，提示還在時把 Brisbane 改名為「Sydney」
-- **THEN** 提示仍是「Deleted from Brisbane」
+- **WHEN** Brisbane's Dinner is moved to the trash, and while the message is still there, Brisbane is renamed "Sydney"
+- **THEN** the message is still "Deleted from Brisbane"
 
-#### Scenario: 長的群組名稱
+#### Scenario: a long group name
 
-- **WHEN** 群組的名稱是 200 個「a」，把它的 Dinner 移到垃圾桶
-- **THEN** 那一行是「Deleted from 」加上這 200 個「a」，只佔一行；螢幕閱讀器念出的那一句有完整的 200 個「a」
+- **WHEN** a group's name is 200 "a" letters, and its Dinner is moved to the trash
+- **THEN** the line is "Deleted from " followed by these 200 "a" letters, and it takes only one line; the sentence the screen reader announces has all 200 "a" letters
 
-#### Scenario: 還沒存好
+#### Scenario: not saved yet
 
-- **WHEN** 把 Coffee run 移到垃圾桶，還沒存好
-- **THEN** 不顯示提示，螢幕閱讀器也不念
+- **WHEN** Coffee run is moved to the trash, and the move has not been saved yet
+- **THEN** no message shows, and the screen reader announces nothing
 
-#### Scenario: 切換分頁
+#### Scenario: switching tabs
 
-- **WHEN** 提示顯示時選中 Groups 分頁
-- **THEN** 提示仍在；按「Undo」照樣放回 Coffee run
+- **WHEN** the Groups tab is selected while the message shows
+- **THEN** the message is still there; tapping "Undo" still puts Coffee run back
 
-#### Scenario: 接著刪除另一筆
+#### Scenario: deleting another one next
 
-- **WHEN** 把 Coffee run 移到垃圾桶 3 秒後，再把 Lunch 移到垃圾桶
-- **THEN** Lunch 存好時螢幕閱讀器念出「Lunch moved to Trash. Undo available.」，提示的按鈕換成「Undo deletion of Lunch」，沒有「Undo deletion of Coffee run」；提示到 Lunch 存好之後 5 秒才收起，Coffee run 一直在垃圾桶裡
+- **WHEN** 3 seconds after Coffee run is moved to the trash, Lunch is moved to the trash
+- **THEN** once Lunch's move is saved, the screen reader announces "Lunch moved to Trash. Undo available.", and the message's button becomes "Undo deletion of Lunch", with no "Undo deletion of Coffee run"; the message goes away only 5 seconds after Lunch's move is saved, and Coffee run stays in the trash all along
 
-#### Scenario: 個人支出之後刪除群組支出
+#### Scenario: a group expense deleted after a personal expense
 
-- **WHEN** 把 Coffee run 移到垃圾桶，提示還在時把 Brisbane 的 Dinner 移到垃圾桶
-- **THEN** 提示的那一行從「Moved to Trash」換成「Deleted from Brisbane」，按鈕換成「Undo deletion of Dinner」
+- **WHEN** Coffee run is moved to the trash, and while the message is still there, Brisbane's Dinner is moved to the trash
+- **THEN** the message's line changes from "Moved to Trash" to "Deleted from Brisbane", and the button becomes "Undo deletion of Dinner"
 
-### Requirement: LEDGER-74.2 Undo 提示收起的時候
+### Requirement: LEDGER-74.2 When the Undo message goes away
 
-The mobile app SHALL 讓 Undo 提示從那一筆存好時起顯示 Undo 時間後收起，那一筆支出留在垃圾桶裡；提示顯示時打開或關掉螢幕閱讀器，就從那時起依螢幕閱讀器現在的狀態，重新算這一筆完整的 Undo 時間。提示收起之前，那一筆在 Trash 或它的群組的 Deleted Expenses 被還原（LEDGER-79.6、LEDGER-243.1），或在 Trash 被永久刪除或清空，SHALL 立刻收起提示（套用的事件讓它離開垃圾桶時見 SYNC-44.1）。
+The mobile app SHALL make the Undo message go away once the Undo time has passed from when the expense's move was saved, the expense staying in the trash; when the screen reader is turned on or off while the message shows, the full Undo time of this expense starts again from that moment, by the screen reader's current state. When, before the message goes away, the expense is restored on Trash or on its group's Deleted Expenses (LEDGER-79.6, LEDGER-243.1), or is permanently deleted on Trash, or the trash is emptied there, the mobile app SHALL make the message go away at once (for an applied event that takes it out of the trash, see SYNC-44.1).
 
-#### Scenario: 5 秒
+#### Scenario: 5 seconds
 
-- **WHEN** 螢幕閱讀器沒開時把 Coffee run 移到垃圾桶
-- **THEN** 存好之後過了 4.9 秒仍顯示提示，到 5 秒時收起；Trash 有 Coffee run
+- **WHEN** Coffee run is moved to the trash while the screen reader is off
+- **THEN** 4.9 seconds after the move is saved, the message still shows, and at 5 seconds it goes away; Trash has Coffee run
 
-#### Scenario: 15 秒
+#### Scenario: 15 seconds
 
-- **WHEN** 螢幕閱讀器開著時把 Coffee run 移到垃圾桶
-- **THEN** 存好之後過了 14.9 秒仍顯示提示，到 15 秒時收起
+- **WHEN** Coffee run is moved to the trash while the screen reader is on
+- **THEN** 14.9 seconds after the move is saved, the message still shows, and at 15 seconds it goes away
 
-#### Scenario: 打開螢幕閱讀器
+#### Scenario: turning the screen reader on
 
-- **WHEN** 螢幕閱讀器沒開，提示顯示 2 秒後打開螢幕閱讀器
-- **THEN** 從那時起過了 14.9 秒仍顯示提示，到 15 秒時收起
+- **WHEN** the screen reader is off, and 2 seconds after the message shows, the screen reader is turned on
+- **THEN** 14.9 seconds from then, the message still shows, and at 15 seconds it goes away
 
-#### Scenario: 關掉螢幕閱讀器
+#### Scenario: turning the screen reader off
 
-- **WHEN** 螢幕閱讀器開著，提示顯示 5 秒後關掉螢幕閱讀器
-- **THEN** 從那時起過了 4.9 秒仍顯示提示，到 5 秒時收起
+- **WHEN** the screen reader is on, and 5 seconds after the message shows, the screen reader is turned off
+- **THEN** 4.9 seconds from then, the message still shows, and at 5 seconds it goes away
 
-#### Scenario: 在 Trash 還原或永久刪除
+#### Scenario: restoring or permanently deleting on Trash
 
-- **WHEN** 把 Coffee run 移到垃圾桶，提示還在時，在 Trash 打開它按「Restore」，或選「Delete Permanently」再按「Delete」
-- **THEN** 存好時提示就收起
+- **WHEN** Coffee run is moved to the trash, and while the message is still there, it is opened on Trash and "Restore" is tapped, or "Delete Permanently" is chosen and then "Delete" is tapped
+- **THEN** once that is saved, the message goes away
 
-#### Scenario: 在 Deleted Expenses 還原
+#### Scenario: restoring on Deleted Expenses
 
-- **WHEN** 把 Brisbane 的 Dinner 移到垃圾桶，提示還在時，在 Brisbane 的 Deleted Expenses 打開它按「Restore」
-- **THEN** 存好時提示就收起
+- **WHEN** Brisbane's Dinner is moved to the trash, and while the message is still there, it is opened on Brisbane's Deleted Expenses and "Restore" is tapped
+- **THEN** once that is saved, the message goes away
 
-#### Scenario: 清空垃圾桶
+#### Scenario: emptying the trash
 
-- **WHEN** 把 Coffee run 移到垃圾桶，提示還在時，在 Trash 清空垃圾桶
-- **THEN** 存好時提示就收起
+- **WHEN** Coffee run is moved to the trash, and while the message is still there, the trash is emptied on Trash
+- **THEN** once that is saved, the message goes away
 
-#### Scenario: 還原別筆
+#### Scenario: restoring another one
 
-- **WHEN** Lunch 已經在垃圾桶裡，把 Coffee run 移到垃圾桶，提示還在時，在 Trash 還原 Lunch
-- **THEN** Coffee run 的提示仍在
+- **WHEN** Lunch is already in the trash, Coffee run is moved to the trash, and while the message is still there, Lunch is restored on Trash
+- **THEN** Coffee run's message is still there
 
-### Requirement: LEDGER-75.5 按 Undo 時還原支出
+### Requirement: LEDGER-75.5 Restores the expense when Undo is tapped
 
-WHEN 使用者按 Undo 提示的「Undo」，the mobile app SHALL 不另外確認，就把這筆支出從垃圾桶還原，存好後收起提示，讓它的卡片照 LEDGER-31.5、LEDGER-64.5 和 GROUPS-61.7 回到支出清單和群組的畫面上依那個畫面的排序（LEDGER-121.1）該在的位置，再照 LEDGER-35.6 算進清單上方的總額和群組的金額（GROUPS-75.3），也不再出現在 Trash 或它的群組的 Deleted Expenses（LEDGER-77.4、LEDGER-241.2）。還原也算寫入這筆支出（LEDGER-120.1），所以排序是 Recently Edited 時它排到最上面。它的日期不在某個畫面的期間裡時，那個畫面的期間照 LEDGER-117.2 換成它的月份，所以還原之後列得出它的畫面上都有它的卡片；在搜尋中的畫面上，它符合搜尋的文字時才有（LEDGER-125.2）。提示顯示之後這筆支出的群組成了唯讀副本時，照 LEDGER-392.3。
+WHEN the user taps "Undo" on the Undo message, the mobile app SHALL, without asking for another confirmation, restore this expense from the trash, make the message go away once that is saved, put the expense's card back on the expense list and on the group's screen, by LEDGER-31.5, LEDGER-64.5 and GROUPS-61.7, where it belongs in that screen's sort order (LEDGER-121.1), count it again, by LEDGER-35.6, in the total above the list and in the group's amounts (GROUPS-75.3), and no longer show it on Trash or on its group's Deleted Expenses (LEDGER-77.4, LEDGER-241.2). Restoring also counts as writing this expense (LEDGER-120.1), so when the sort order is Recently Edited, it goes to the top. When its date is not in a screen's period, that screen's period changes to its month by LEDGER-117.2, so after restoring, every screen that can list it has its card; on a screen that is searching, the card is there only when the expense matches the search text (LEDGER-125.2). When this expense's group becomes a read-only copy after the message shows, LEDGER-392.3 applies.
 
-#### Scenario: 按 Undo
+#### Scenario: tapping Undo
 
-- **WHEN** 有 875 USD 的 Coffee run 和 1250 USD 的 Lunch，把 Lunch 移到垃圾桶後按「Undo」
-- **THEN** 沒有跳出提示框，提示收起；卡片由上而下又是 Lunch、Coffee run，清單上方的總額是「$21.25」；Trash 只顯示「No deleted expenses.」
+- **WHEN** there are Coffee run, 875 USD, and Lunch, 1250 USD; Lunch is moved to the trash, and then "Undo" is tapped
+- **THEN** no alert shows, and the message goes away; the cards, from top to bottom, are Lunch, Coffee run again, and the total above the list is "$21.25"; Trash shows only "No deleted expenses."
 
-#### Scenario: 原來的位置
+#### Scenario: the earlier position
 
-- **WHEN** 今天是 `2026-10-30`，依序新增日期都是 `2026-10-01` 的「E」、「F」和「D」，把 F 移到垃圾桶後按「Undo」
-- **THEN** 卡片由上而下仍是 D、F、E
+- **WHEN** today is `2026-10-30`; "E", "F" and "D", all dated `2026-10-01`, are added in that order; F is moved to the trash, and then "Undo" is tapped
+- **THEN** the cards, from top to bottom, are still D, F, E
 
-#### Scenario: 換了排序
+#### Scenario: another sort order
 
-- **WHEN** 今天是 `2026-10-30`，依序新增日期都是 `2026-10-01` 的「E」、「F」和「D」，把支出清單的排序換成 Oldest First，把 F 移到垃圾桶後按「Undo」
-- **THEN** 卡片由上而下是 E、F、D
+- **WHEN** today is `2026-10-30`; "E", "F" and "D", all dated `2026-10-01`, are added in that order; the expense list's sort order is changed to Oldest First; F is moved to the trash, and then "Undo" is tapped
+- **THEN** the cards, from top to bottom, are E, F, D
 
-#### Scenario: 日期不在期間裡
+#### Scenario: the date not in the period
 
-- **WHEN** 今天是 `2026-10-30`，期間是 September 2026 時把 `2026-09-12` 的 Lunch 移到垃圾桶，按「Next period」之後按「Undo」
-- **THEN** 期間列又是「September 2026」，有 Lunch 的卡片，清單上方的總額又算進它
+- **WHEN** today is `2026-10-30`; while the period is September 2026, Lunch, dated `2026-09-12`, is moved to the trash; "Next period" is tapped, and then "Undo"
+- **THEN** the period row is "September 2026" again, there is Lunch's card, and the total above the list counts it again
 
-#### Scenario: 從明細刪除之後
+#### Scenario: after deleting from the details screen
 
-- **WHEN** 在 Lunch 的明細選「Delete」，返回支出清單後按「Undo」
-- **THEN** Lunch 的卡片回到支出清單，Expenses 分頁的堆疊仍只有「Expenses」根畫面
+- **WHEN** "Delete" is chosen on Lunch's details screen, and once back on the expense list, "Undo" is tapped
+- **THEN** Lunch's card is back on the expense list, and the Expenses tab's stack still has only the "Expenses" root screen
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 按「Undo」之後重新啟動 app
-- **THEN** 卡片由上而下仍是 Lunch、Coffee run
+- **WHEN** the app is relaunched after "Undo" is tapped
+- **THEN** the cards, from top to bottom, are still Lunch, Coffee run
 
-#### Scenario: 群組支出
+#### Scenario: a group expense
 
-- **WHEN** Brisbane 有 Taylor 分攤的 Dinner，以及 Casey 付款、只有 Blake 分攤的 Taxi，在 Brisbane 的畫面把 Taxi 移到垃圾桶後按「Undo」，再把 Dinner 移到垃圾桶後按「Undo」
-- **THEN** Brisbane 的畫面又有 Taxi 和 Dinner 的卡片；支出清單又有 Dinner 的卡片，沒有 Taxi 的
+- **WHEN** Brisbane has Dinner, shared by Taylor, and Taxi, paid by Casey and shared only by Blake; on Brisbane's screen, Taxi is moved to the trash and then "Undo" is tapped, and then Dinner is moved to the trash and then "Undo" is tapped
+- **THEN** Brisbane's screen has Taxi's and Dinner's cards again; the expense list has Dinner's card again, and not Taxi's
 
-### Requirement: LEDGER-76.2 Settings 的 Trash 列顯示個人支出的筆數
+### Requirement: LEDGER-76.2 The Trash row in Settings shows the count of personal expenses
 
-The mobile app SHALL 在 Settings 根畫面「Trash」那一列的文字右邊，顯示垃圾桶裡的個人支出的筆數，沒有時是「0」，這一列的無障礙名稱是「Trash, <筆數>」；垃圾桶裡的群組支出不算，它們在群組的 Deleted Expenses（LEDGER-241.2）。Settings 根畫面讀完存著的支出之前，SHALL 不顯示筆數，這一列的無障礙名稱是「Trash」。
+The mobile app SHALL show, to the right of the text of the "Trash" row on the Settings root screen, the count of personal expenses in the trash, "0" when there are none, the row's accessibility label being "Trash, <count>"; group expenses in the trash are not counted, as they are in their group's Deleted Expenses (LEDGER-241.2). Before the Settings root screen has finished reading the stored expenses, the mobile app SHALL show no count, and the row's accessibility label is "Trash".
 
-#### Scenario: 還沒有刪除
+#### Scenario: nothing deleted yet
 
-- **WHEN** 第一次啟動 app，選中 Settings 分頁
-- **THEN** 「Trash」右邊是「0」，這一列的無障礙名稱是「Trash, 0」
+- **WHEN** the app launches for the first time, and the Settings tab is selected
+- **THEN** to the right of "Trash" is "0", and the row's accessibility label is "Trash, 0"
 
-#### Scenario: 刪除兩筆
+#### Scenario: deleting two
 
-- **WHEN** 把 Coffee run 和 Lunch 移到垃圾桶之後選中 Settings 分頁
-- **THEN** 「Trash」右邊是「2」，這一列的無障礙名稱是「Trash, 2」
+- **WHEN** after Coffee run and Lunch are moved to the trash, the Settings tab is selected
+- **THEN** to the right of "Trash" is "2", and the row's accessibility label is "Trash, 2"
 
-#### Scenario: 還原一筆
+#### Scenario: restoring one
 
-- **WHEN** 在 Trash 還原 Lunch，再返回 Settings 的根畫面
-- **THEN** 「Trash」右邊是「1」，這一列的無障礙名稱是「Trash, 1」
+- **WHEN** Lunch is restored on Trash, and then the user goes back to the Settings root screen
+- **THEN** to the right of "Trash" is "1", and the row's accessibility label is "Trash, 1"
 
-#### Scenario: 讀完之前
+#### Scenario: before reading finishes
 
-- **WHEN** 有垃圾桶裡的 Lunch 時開啟 app 並選中 Settings 分頁，Settings 根畫面還沒讀完存著的支出
-- **THEN** 「Trash」右邊沒有數量，這一列的無障礙名稱是「Trash」；讀完之後右邊是「1」，無障礙名稱是「Trash, 1」
+- **WHEN** with Lunch in the trash, the app is opened and the Settings tab is selected, and the Settings root screen has not finished reading the stored expenses
+- **THEN** there is no count to the right of "Trash", and the row's accessibility label is "Trash"; once reading finishes, the count to the right is "1", and the accessibility label is "Trash, 1"
 
-#### Scenario: 群組支出不算
+#### Scenario: group expenses are not counted
 
-- **WHEN** 把 Coffee run 和 Brisbane 的 Dinner 移到垃圾桶之後選中 Settings 分頁
-- **THEN** 「Trash」右邊是「1」，這一列的無障礙名稱是「Trash, 1」
+- **WHEN** after Coffee run and Brisbane's Dinner are moved to the trash, the Settings tab is selected
+- **THEN** to the right of "Trash" is "1", and the row's accessibility label is "Trash, 1"
 
-#### Scenario: 只有群組支出
+#### Scenario: only group expenses
 
-- **WHEN** 垃圾桶裡只有 Brisbane 的 Dinner 時選中 Settings 分頁
-- **THEN** 「Trash」右邊是「0」，這一列的無障礙名稱是「Trash, 0」
+- **WHEN** the Settings tab is selected while only Brisbane's Dinner is in the trash
+- **THEN** to the right of "Trash" is "0", and the row's accessibility label is "Trash, 0"
 
-### Requirement: LEDGER-77.4 Trash 列出垃圾桶裡的個人支出
+### Requirement: LEDGER-77.4 Trash lists the personal expenses in the trash
 
-The mobile app SHALL 在 Trash 依移到垃圾桶的先後，最後移入的在最上面，由上而下列出垃圾桶裡每筆個人支出的卡片；群組支出不列在這裡，不管是在支出清單、群組的畫面還是明細刪的，它們在那個群組的 Deleted Expenses（LEDGER-241.2）。卡片顯示的內容和螢幕閱讀器讀出的，都和支出清單上的卡片一樣（LEDGER-33.5、LEDGER-34.2、LEDGER-40.2）；卡片都不能左滑，也沒有「Delete expense」動作。垃圾桶裡沒有個人支出時，SHALL 只顯示「No deleted expenses.」，但讀完存著的支出之前不顯示這句話。
+The mobile app SHALL list on Trash, from top to bottom, the card of each personal expense in the trash, in the order they were moved to the trash, the last moved in at the top; group expenses are not listed here, whether they were deleted on the expense list, on the group's screen or on the details screen: they are in that group's Deleted Expenses (LEDGER-241.2). What a card shows and what the screen reader reads are the same as for a card on the expense list (LEDGER-33.5, LEDGER-34.2, LEDGER-40.2); no card can be swiped left, and no card has the "Delete expense" action. When there are no personal expenses in the trash, the mobile app SHALL show only "No deleted expenses.", but it does not show this sentence before it has finished reading the stored expenses.
 
-#### Scenario: 依移入的先後
+#### Scenario: in the order they were moved in
 
-- **WHEN** 依序新增日期是 `2025-01-03` 的「A」、`2025-01-01` 的「B」和 `2025-01-02` 的「C」，再依序把 A、C、B 移到垃圾桶，打開 Trash
-- **THEN** 卡片由上而下是 B、C、A
+- **WHEN** "A" dated `2025-01-03`, "B" dated `2025-01-01` and "C" dated `2025-01-02` are added in that order; A, C and B are then moved to the trash in that order, and Trash is opened
+- **THEN** the cards, from top to bottom, are B, C, A
 
-#### Scenario: 再移入一次
+#### Scenario: moved in again
 
-- **WHEN** 接著在 Trash 還原 A，再把 A 移到垃圾桶
-- **THEN** 卡片由上而下是 A、B、C
+- **WHEN** next, A is restored on Trash, and then A is moved to the trash again
+- **THEN** the cards, from top to bottom, are A, B, C
 
-#### Scenario: 卡片的內容
+#### Scenario: the card's content
 
-- **WHEN** 把 875 USD、Food & Dining、`2026-10-30`、備註「Morning treat」的 Coffee run 移到垃圾桶，打開 Trash
-- **THEN** 卡片依序顯示「Coffee run」、「$8.75」、「Food & Dining」，沒有「Morning treat」；螢幕閱讀器把它讀成一個按鈕，依序讀出這三項和「Oct 30, 2026」；卡片沒有「Delete expense」動作
+- **WHEN** Coffee run, 875 USD, Food & Dining, `2026-10-30`, with the note "Morning treat", is moved to the trash, and Trash is opened
+- **THEN** the card shows, in order, "Coffee run", "$8.75" and "Food & Dining", without "Morning treat"; the screen reader reads it as one button, reading, in order, these three and "Oct 30, 2026"; the card has no "Delete expense" action
 
-#### Scenario: 只列垃圾桶裡的
+#### Scenario: only those in the trash
 
-- **WHEN** 有 Coffee run 和 Lunch，只把 Lunch 移到垃圾桶
-- **THEN** Trash 只有 Lunch 的卡片
+- **WHEN** there are Coffee run and Lunch, and only Lunch is moved to the trash
+- **THEN** Trash has only Lunch's card
 
-#### Scenario: 分類封存了
+#### Scenario: the category archived
 
-- **WHEN** Gym 唯一一筆支出 Squat rack 在垃圾桶裡時，封存 Gym
-- **THEN** Trash 上 Squat rack 的卡片的分類是「Gym (Archived)」，螢幕閱讀器也讀出「Gym (Archived)」
+- **WHEN** while Squat rack, Gym's only expense, is in the trash, Gym is archived
+- **THEN** on Trash, the category on Squat rack's card is "Gym (Archived)", and the screen reader reads "Gym (Archived)" too
 
-#### Scenario: 群組支出不在這裡
+#### Scenario: group expenses are not here
 
-- **WHEN** 把 Coffee run 移到垃圾桶，在支出清單把 Brisbane 的 Dinner 移到垃圾桶，在 Brisbane 的畫面把 Casey 付款、只有 Blake 分攤的 Taxi 移到垃圾桶，打開 Trash
-- **THEN** Trash 只有 Coffee run 的卡片
+- **WHEN** Coffee run is moved to the trash, Brisbane's Dinner is moved to the trash on the expense list, Taxi, paid by Casey and shared only by Blake, is moved to the trash on Brisbane's screen, and Trash is opened
+- **THEN** Trash has only Coffee run's card
 
-#### Scenario: 只有群組支出
+#### Scenario: only group expenses
 
-- **WHEN** 垃圾桶裡只有 Brisbane 的 Dinner 時打開 Trash
-- **THEN** 只顯示「No deleted expenses.」，沒有卡片
+- **WHEN** Trash is opened while only Brisbane's Dinner is in the trash
+- **THEN** it shows only "No deleted expenses.", with no cards
 
-#### Scenario: Trash 開著時
+#### Scenario: while Trash is open
 
-- **WHEN** Trash 開著時，從 Expenses 分頁把 Lunch 移到垃圾桶，再選中 Settings 分頁
-- **THEN** Trash 有 Lunch 的卡片
+- **WHEN** while Trash is open, Lunch is moved to the trash from the Expenses tab, and then the Settings tab is selected
+- **THEN** Trash has Lunch's card
 
-#### Scenario: 空的
+#### Scenario: empty
 
-- **WHEN** 第一次啟動後打開 Trash
-- **THEN** 只顯示「No deleted expenses.」，沒有卡片
+- **WHEN** Trash is opened after the first launch
+- **THEN** it shows only "No deleted expenses.", with no cards
 
-#### Scenario: 讀完之前
+#### Scenario: before reading finishes
 
-- **WHEN** 有垃圾桶裡的 Lunch 時開啟 app 並打開 Trash，Trash 還沒讀完存著的支出
-- **THEN** 沒有「No deleted expenses.」；讀完之後顯示 Lunch 的卡片
+- **WHEN** with Lunch in the trash, the app is opened and Trash is opened, and Trash has not finished reading the stored expenses
+- **THEN** there is no "No deleted expenses."; once reading finishes, Lunch's card shows
 
-### Requirement: LEDGER-78.5 點 Trash 的卡片推入唯讀明細
+### Requirement: LEDGER-78.5 Tapping a card on Trash pushes the read-only details screen
 
-WHEN 使用者點 Trash 的卡片，the mobile app SHALL 在 Settings 分頁推入這筆支出的唯讀明細，網址是 `/settings/trash/<支出的 ID>`，標題是「Expense」，最上面是「This expense is in the Trash.」，下面是名稱為「Restore」的按鈕，再下面是和明細一樣的支出的內容（LEDGER-37.3）；標題列沒有「Edit」，只有名稱是「Expense actions」的選單（SHELL-47.2、SHELL-48.3），裡面只有破壞性的「Delete Permanently」（SHELL-53.1）。連點兩次也只推入一個唯讀明細，返回時回到 Trash；從推入到讀完支出，都不顯示「Expense not found.」。唯讀明細跟著存著的支出：網址裡的 ID 不是垃圾桶裡的個人支出——不是支出、不在垃圾桶裡，或是群組支出（它的唯讀明細照 LEDGER-242.2）——或打開之後那一筆因為別處的操作（例如 Undo 提示的 Undo）離開了垃圾桶時，SHALL 只顯示「Expense not found.」，標題列沒有選單。
+WHEN the user taps a card on Trash, the mobile app SHALL push this expense's read-only details screen on the Settings tab, with the URL `/settings/trash/<expense's ID>` and the title "Expense", showing at the top "This expense is in the Trash.", below it a button with the accessibility label "Restore", and below that the same content of the expense as the details screen (LEDGER-37.3); the header has no "Edit", only the menu with the accessibility label "Expense actions" (SHELL-47.2, SHELL-48.3), which holds only a destructive "Delete Permanently" (SHELL-53.1). Tapped two times in a row, it still pushes only one read-only details screen, and going back returns to Trash; from the push until the expense has been read, it does not show "Expense not found." at any time. The read-only details screen follows the stored expense: when the ID in the URL is not a personal expense in the trash (it is not an expense, it is not in the trash, or it is a group expense, whose read-only details screen follows LEDGER-242.2), or when, after it is opened, that expense leaves the trash through an action elsewhere (for example, Undo on the Undo message), the mobile app SHALL show only "Expense not found.", with no menu on the header.
 
-#### Scenario: 點卡片
+#### Scenario: tapping a card
 
-- **WHEN** 把 875 USD、Shopping、`2024-12-25`、備註「Morning treat」的 Coffee run 移到垃圾桶，在 Trash 點它的卡片
-- **THEN** 分頁列仍選中 Settings，Settings 分頁的堆疊由下而上是「Settings」根畫面、「Trash」和「Expense」，網址是 `/settings/trash/` 加上 Coffee run 的 ID；由上而下依序顯示「This expense is in the Trash.」、「Restore」、「Coffee run」、「$8.75」、「Dec 25, 2024」、「Shopping」、「NOTE」、「Morning treat」
+- **WHEN** Coffee run, 875 USD, Shopping, `2024-12-25`, with the note "Morning treat", is moved to the trash, and its card is tapped on Trash
+- **THEN** Settings is still selected on the tab bar, the Settings tab's stack, from bottom to top, is the "Settings" root screen, "Trash" and "Expense", and the URL is `/settings/trash/` followed by Coffee run's ID; from top to bottom, it shows, in order, "This expense is in the Trash.", "Restore", "Coffee run", "$8.75", "Dec 25, 2024", "Shopping", "NOTE" and "Morning treat"
 
-#### Scenario: iOS 的標題列
+#### Scenario: iOS's header
 
-- **WHEN** iOS 上打開 Coffee run 的唯讀明細
-- **THEN** 標題列右邊只有圖示 `ellipsis.circle`、名稱「Expense actions」的選單，裡面只有破壞性的「Delete Permanently」；沒有「Edit」
+- **WHEN** Coffee run's read-only details screen is opened on iOS
+- **THEN** on the right of the header there is only the menu with the icon `ellipsis.circle` and the accessibility label "Expense actions", which holds only a destructive "Delete Permanently"; there is no "Edit"
 
-#### Scenario: Android 的標題列
+#### Scenario: Android's header
 
-- **WHEN** Android 上打開 Coffee run 的唯讀明細，按名稱「Expense actions」的 `more_vert`
-- **THEN** 標題列右邊只有 `more_vert`；跳出標題「Expense actions」的對話框，依序列出「Delete Permanently」和「Cancel」
+- **WHEN** on Android, Coffee run's read-only details screen is opened, and the `more_vert` with the accessibility label "Expense actions" is tapped
+- **THEN** on the right of the header there is only `more_vert`; a dialog titled "Expense actions" pops up, listing, in order, "Delete Permanently" and "Cancel"
 
-#### Scenario: 連點兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連點兩次 Coffee run 在 Trash 的卡片
-- **THEN** 只推入一個唯讀明細；返回一次就回到 Trash
+- **WHEN** Coffee run's card on Trash is tapped two times in a row
+- **THEN** only one read-only details screen is pushed; going back once returns to Trash
 
-#### Scenario: 返回
+#### Scenario: going back
 
-- **WHEN** 在唯讀明細返回，或在 Android 上按返回鍵
-- **THEN** 回到 Trash，分頁列仍選中 Settings
+- **WHEN** the user goes back from the read-only details screen, or presses the back button on Android
+- **THEN** it returns to Trash, and Settings is still selected on the tab bar
 
-#### Scenario: 讀完之前
+#### Scenario: before reading finishes
 
-- **WHEN** 點 Coffee run 在 Trash 的卡片，唯讀明細還沒讀完支出
-- **THEN** 沒有顯示「Expense not found.」
+- **WHEN** Coffee run's card on Trash is tapped, and the read-only details screen has not finished reading the expense
+- **THEN** "Expense not found." is not shown
 
-#### Scenario: 不在垃圾桶裡的支出
+#### Scenario: an expense not in the trash
 
-- **WHEN** Lunch 不在垃圾桶裡，以 `/settings/trash/` 加上 Lunch 的 ID 開啟 app
-- **THEN** 標題是「Expense」，只顯示「Expense not found.」，標題列沒有「Expense actions」
+- **WHEN** while Lunch is not in the trash, the app is opened with `/settings/trash/` followed by Lunch's ID
+- **THEN** the title is "Expense", it shows only "Expense not found.", and the header has no "Expense actions"
 
-#### Scenario: 垃圾桶裡的群組支出
+#### Scenario: a group expense in the trash
 
-- **WHEN** Brisbane 的 Dinner 在垃圾桶裡，以 `/settings/trash/` 加上 Dinner 的 ID 開啟 app
-- **THEN** 標題是「Expense」，只顯示「Expense not found.」，沒有「Restore」，標題列沒有「Expense actions」
+- **WHEN** while Brisbane's Dinner is in the trash, the app is opened with `/settings/trash/` followed by Dinner's ID
+- **THEN** the title is "Expense", it shows only "Expense not found.", with no "Restore", and the header has no "Expense actions"
 
-#### Scenario: 分類封存了
+#### Scenario: the category archived
 
-- **WHEN** Gym 唯一一筆支出 Squat rack 在垃圾桶裡時，封存 Gym，再打開 Squat rack 的唯讀明細
-- **THEN** 分類是「Gym (Archived)」
+- **WHEN** while Squat rack, Gym's only expense, is in the trash, Gym is archived, and then Squat rack's read-only details screen is opened
+- **THEN** the category is "Gym (Archived)"
 
-#### Scenario: 打開之後被 Undo 還原
+#### Scenario: restored by Undo after it is opened
 
-- **WHEN** 把 Coffee run 移到垃圾桶，提示還在時打開它的唯讀明細，再按提示的「Undo」
-- **THEN** 唯讀明細只顯示「Expense not found.」，標題列沒有「Expense actions」
+- **WHEN** Coffee run is moved to the trash; while the message is still there, its read-only details screen is opened, and then "Undo" on the message is tapped
+- **THEN** the read-only details screen shows only "Expense not found.", and the header has no "Expense actions"
 
-### Requirement: LEDGER-79.6 在 Trash 的唯讀明細按 Restore 時從垃圾桶還原
+### Requirement: LEDGER-79.6 Restores from the trash when Restore is tapped on Trash's read-only details screen
 
-WHEN 使用者在 Trash 的唯讀明細按「Restore」，the mobile app SHALL 不另外確認，就把這筆支出從垃圾桶還原，存好後返回 Trash，讓它不再出現在 Trash，照 LEDGER-31.5 回到支出清單上依排序（LEDGER-121.1）該在的位置，再照 LEDGER-35.6 算進清單上方的總額；存好之前再按一次，也只還原一次、只返回一次。還原也算寫入這筆支出（LEDGER-120.1），所以排序是 Recently Edited 時它排到最上面。它的日期不在支出清單的期間裡時，期間照 LEDGER-117.2 換成它的月份，所以還原之後支出清單上有它的卡片；搜尋中，它符合搜尋的文字時才有（LEDGER-125.2）。群組支出在它的群組的 Deleted Expenses 還原（LEDGER-243.1）。
+WHEN the user taps "Restore" on Trash's read-only details screen, the mobile app SHALL, without asking for another confirmation, restore this expense from the trash, go back to Trash once that is saved, no longer show the expense on Trash, put it back on the expense list, by LEDGER-31.5, where it belongs in the sort order (LEDGER-121.1), and count it again, by LEDGER-35.6, in the total above the list; tapped again before saving finishes, Restore still restores the expense only once and goes back only once. Restoring also counts as writing this expense (LEDGER-120.1), so when the sort order is Recently Edited, it goes to the top. When its date is not in the expense list's period, the period changes to its month by LEDGER-117.2, so after restoring, the expense list has its card; while searching, the card is there only when the expense matches the search text (LEDGER-125.2). A group expense is restored on its group's Deleted Expenses (LEDGER-243.1).
 
-#### Scenario: 還原
+#### Scenario: restoring
 
-- **WHEN** 今天是 `2026-10-30`，依序新增日期都是 `2026-10-01` 的「E」、「F」和「D」，把 F 移到垃圾桶，在 Trash 打開 F，按「Restore」
-- **THEN** 沒有跳出提示框；回到 Trash，只顯示「No deleted expenses.」；支出清單由上而下是 D、F、E
+- **WHEN** today is `2026-10-30`; "E", "F" and "D", all dated `2026-10-01`, are added in that order; F is moved to the trash, F is opened on Trash, and "Restore" is tapped
+- **THEN** no alert shows; it is back on Trash, which shows only "No deleted expenses."; the expense list, from top to bottom, is D, F, E
 
-#### Scenario: 換了排序
+#### Scenario: another sort order
 
-- **WHEN** 依序新增「A」和「B」，把支出清單的排序換成 Recently Edited，把 A 移到垃圾桶之後新增「C」，再在 Trash 打開 A，按「Restore」
-- **THEN** 支出清單由上而下是 A、C、B
+- **WHEN** "A" and "B" are added in that order; the expense list's sort order is changed to Recently Edited; A is moved to the trash, and then "C" is added; then A is opened on Trash, and "Restore" is tapped
+- **THEN** the expense list, from top to bottom, is A, C, B
 
-#### Scenario: 日期不在期間裡
+#### Scenario: the date not in the period
 
-- **WHEN** 今天是 `2026-10-30`，期間是 September 2026 時把 `2026-09-12` 的 Lunch 移到垃圾桶，按「Next period」，再從 Trash 還原 Lunch
-- **THEN** 回到 Expenses 分頁時，支出清單的期間列是「September 2026」，有 Lunch 的卡片
+- **WHEN** today is `2026-10-30`; while the period is September 2026, Lunch, dated `2026-09-12`, is moved to the trash; "Next period" is tapped, and then Lunch is restored from Trash
+- **THEN** back on the Expenses tab, the expense list's period row is "September 2026", and there is Lunch's card
 
-#### Scenario: 和移到垃圾桶之前一樣
+#### Scenario: the same as before it was moved to the trash
 
-- **WHEN** 新增 875 USD、Shopping、`2024-12-25`、備註「Morning treat」的 Coffee run，支出清單的期間換成 December 2024（LEDGER-117.2）；把它移到垃圾桶後還原，再打開它的明細
-- **THEN** 支出清單上有它的卡片，清單上方的總額又是「$8.75」；明細依序顯示「Coffee run」、「$8.75」、「Dec 25, 2024」、「Shopping」、「NOTE」、「Morning treat」
+- **WHEN** Coffee run, 875 USD, Shopping, `2024-12-25`, with the note "Morning treat", is added, and the expense list's period changes to December 2024 (LEDGER-117.2); it is moved to the trash and then restored, and then its details screen is opened
+- **THEN** the expense list has its card, and the total above the list is "$8.75" again; the details screen shows, in order, "Coffee run", "$8.75", "Dec 25, 2024", "Shopping", "NOTE" and "Morning treat"
 
-#### Scenario: 存好之前
+#### Scenario: before saving finishes
 
-- **WHEN** 按「Restore」，還沒存好
-- **THEN** 唯讀明細仍開著；存好後才返回 Trash
+- **WHEN** "Restore" is tapped, and the restore has not been saved yet
+- **THEN** the read-only details screen is still open; only once it is saved does it go back to Trash
 
-#### Scenario: 存好之前再按一次
+#### Scenario: tapping again before saving finishes
 
-- **WHEN** 按「Restore」，還沒存好時再按一次
-- **THEN** 存好後只返回一次：Settings 分頁的堆疊由下而上是「Settings」根畫面和「Trash」
+- **WHEN** "Restore" is tapped, and tapped again before saving finishes
+- **THEN** once it is saved, it goes back only once: the Settings tab's stack, from bottom to top, is the "Settings" root screen and "Trash"
 
-### Requirement: LEDGER-80.2 選 Delete Permanently 時先確認再永久刪除個人支出
+### Requirement: LEDGER-80.2 Confirms before permanently deleting a personal expense when Delete Permanently is chosen
 
-WHEN 使用者在個人支出的唯讀明細的 Expense actions 選「Delete Permanently」，the mobile app SHALL 跳出標題「Delete Expense?」、內容「This permanently deletes the expense.」的提示框，選項是「Cancel」和破壞性的「Delete」：按 Delete 就永久刪除這筆支出，存好後返回 Trash，它不再出現在任何畫面上，也不再算使用它的分類；按 Cancel 什麼都不變。群組支出不能永久刪除，不管它的群組是不是共同帳本（sync）：它只能留在垃圾桶裡或還原（LEDGER-242.2、LEDGER-243.1）。
+WHEN the user chooses "Delete Permanently" in Expense actions on a personal expense's read-only details screen, the mobile app SHALL show an alert titled "Delete Expense?" with the message "This permanently deletes the expense.", whose options are "Cancel" and the destructive "Delete": tapping Delete permanently deletes the expense and, once that is saved, goes back to Trash, and the expense no longer appears on any screen and no longer counts as using its category; tapping Cancel changes nothing. A group expense cannot be permanently deleted, whether or not its group is a shared ledger (sync): it can only stay in the trash or be restored (LEDGER-242.2, LEDGER-243.1).
 
-#### Scenario: 永久刪除
+#### Scenario: permanently deleting
 
-- **WHEN** Coffee run 和 Lunch 都在垃圾桶裡，在 Lunch 的唯讀明細選「Delete Permanently」，再按「Delete」
-- **THEN** 回到 Trash，只剩 Coffee run 的卡片；重新啟動 app 之後，Trash 仍只有 Coffee run，支出清單上也沒有 Lunch
+- **WHEN** with Coffee run and Lunch in the trash, "Delete Permanently" is chosen on Lunch's read-only details screen, and then "Delete" is tapped
+- **THEN** it goes back to Trash, with only Coffee run's card left; after the app is relaunched, Trash still has only Coffee run, and the expense list has no Lunch either
 
-#### Scenario: 提示框
+#### Scenario: the alert
 
-- **WHEN** 在唯讀明細選「Delete Permanently」
-- **THEN** 跳出「Delete Expense?」，內容是「This permanently deletes the expense.」，選項是 Cancel 和破壞性的 Delete
+- **WHEN** "Delete Permanently" is chosen on the read-only details screen
+- **THEN** "Delete Expense?" shows, with the message "This permanently deletes the expense.", and the options Cancel and the destructive Delete
 
-#### Scenario: 取消
+#### Scenario: canceling
 
-- **WHEN** 選「Delete Permanently」之後按「Cancel」
-- **THEN** 唯讀明細仍開著，Lunch 仍在 Trash 裡
+- **WHEN** "Cancel" is tapped after "Delete Permanently" is chosen
+- **THEN** the read-only details screen is still open, and Lunch is still in Trash
 
-#### Scenario: 分類不再使用中
+#### Scenario: the category no longer in use
 
-- **WHEN** Gym 唯一一筆支出在垃圾桶裡，把它永久刪除之後，在 Manage Categories 移除 Gym
-- **THEN** 跳出「Delete Category?」
+- **WHEN** Gym's only expense is in the trash; after it is permanently deleted, Gym is removed on Manage Categories
+- **THEN** "Delete Category?" shows
 
-#### Scenario: 群組支出
+#### Scenario: a group expense
 
-- **WHEN** Brisbane 的 Dinner 在垃圾桶裡，在 Brisbane 的 Deleted Expenses 打開它的唯讀明細
-- **THEN** 標題列沒有「Expense actions」，也就沒有「Delete Permanently」；Dinner 只能按「Restore」還原
+- **WHEN** Brisbane's Dinner is in the trash, and its read-only details screen is opened on Brisbane's Deleted Expenses
+- **THEN** the header has no "Expense actions", and so no "Delete Permanently"; Dinner can only be restored, by tapping "Restore"
 
-### Requirement: LEDGER-81.3 Empty Trash 先確認再清空 Trash
+### Requirement: LEDGER-81.3 Empty Trash confirms before emptying Trash
 
-WHILE 垃圾桶裡有個人支出，the mobile app SHALL 在 Trash 的卡片上方顯示名稱為「Empty Trash」的按鈕；按下時跳出標題「Empty Trash?」、內容「This permanently deletes the expenses in the Trash.」的提示框，選項是「Cancel」和破壞性的「Empty Trash」：按 Empty Trash 就永久刪除垃圾桶裡所有的個人支出，也就是 Trash 列出的每一筆（LEDGER-77.4），存好後 Trash 只顯示「No deleted expenses.」；垃圾桶裡的群組支出都不動，仍在它們的群組的 Deleted Expenses（LEDGER-80.2、LEDGER-241.2）；按 Cancel 什麼都不變。垃圾桶裡沒有個人支出時，SHALL 不顯示這個按鈕。
+WHILE there are personal expenses in the trash, the mobile app SHALL show a button with the accessibility label "Empty Trash" above the cards on Trash; when it is tapped, show an alert titled "Empty Trash?" with the message "This permanently deletes the expenses in the Trash.", whose options are "Cancel" and the destructive "Empty Trash": tapping Empty Trash permanently deletes every personal expense in the trash, that is, each one Trash lists (LEDGER-77.4), and once that is saved Trash shows only "No deleted expenses."; the group expenses in the trash are all left as they are, still on their groups' Deleted Expenses (LEDGER-80.2, LEDGER-241.2); tapping Cancel changes nothing. When there are no personal expenses in the trash, it SHALL not show this button.
 
-#### Scenario: 清空
+#### Scenario: emptying
 
-- **WHEN** 有 Tea，把 Coffee run 和 Lunch 移到垃圾桶，在 Trash 按「Empty Trash」，再按提示框的「Empty Trash」
-- **THEN** Trash 只顯示「No deleted expenses.」，沒有「Empty Trash」按鈕；Settings 根畫面的 Trash 是「0」；支出清單只有 Tea；重新啟動 app 之後也一樣
+- **WHEN** there is Tea; Coffee run and Lunch are moved to the trash, "Empty Trash" is tapped on Trash, and then "Empty Trash" in the alert
+- **THEN** Trash shows only "No deleted expenses.", with no "Empty Trash" button; Trash on the Settings root screen is "0"; the expense list has only Tea; and the same after the app is relaunched
 
-#### Scenario: 按鈕的位置
+#### Scenario: where the button is
 
-- **WHEN** 有垃圾桶裡的 Coffee run 時打開 Trash
-- **THEN** 「Empty Trash」在 Coffee run 的卡片上方
+- **WHEN** Trash is opened while Coffee run is in the trash
+- **THEN** "Empty Trash" is above Coffee run's card
 
-#### Scenario: 提示框
+#### Scenario: the alert
 
-- **WHEN** 按「Empty Trash」
-- **THEN** 跳出「Empty Trash?」，內容是「This permanently deletes the expenses in the Trash.」，選項是 Cancel 和破壞性的 Empty Trash
+- **WHEN** "Empty Trash" is tapped
+- **THEN** "Empty Trash?" shows, with the message "This permanently deletes the expenses in the Trash.", and the options Cancel and the destructive Empty Trash
 
-#### Scenario: 取消
+#### Scenario: canceling
 
-- **WHEN** 按「Empty Trash」之後按「Cancel」
-- **THEN** Trash 仍有 Coffee run 和 Lunch 的卡片
+- **WHEN** "Cancel" is tapped after "Empty Trash"
+- **THEN** Trash still has Coffee run's and Lunch's cards
 
-#### Scenario: 空的
+#### Scenario: empty
 
-- **WHEN** 第一次啟動後打開 Trash
-- **THEN** 沒有「Empty Trash」按鈕
+- **WHEN** Trash is opened after the first launch
+- **THEN** there is no "Empty Trash" button
 
-#### Scenario: 分類不再使用中
+#### Scenario: the category no longer in use
 
-- **WHEN** Gym 唯一一筆支出在垃圾桶裡，清空垃圾桶之後，在 Manage Categories 移除 Gym
-- **THEN** 跳出「Delete Category?」
+- **WHEN** Gym's only expense is in the trash; after the trash is emptied, Gym is removed on Manage Categories
+- **THEN** "Delete Category?" shows
 
-#### Scenario: 群組支出不動
+#### Scenario: group expenses left as they are
 
-- **WHEN** 垃圾桶裡有 Coffee run 和 Brisbane 的 Dinner，在 Trash 按「Empty Trash」，再按提示框的「Empty Trash」
-- **THEN** Trash 只顯示「No deleted expenses.」，沒有「Empty Trash」按鈕；Brisbane 的 Deleted Expenses 仍有 Dinner 的卡片；本機資料沒有 Coffee run，Dinner 和它的付款、分攤都還在
+- **WHEN** with Coffee run and Brisbane's Dinner in the trash, "Empty Trash" is tapped on Trash, and then "Empty Trash" in the alert
+- **THEN** Trash shows only "No deleted expenses.", with no "Empty Trash" button; Brisbane's Deleted Expenses still has Dinner's card; the local data has no Coffee run, and Dinner and its payments and shares are all still there
 
-#### Scenario: 只有群組支出
+#### Scenario: only group expenses
 
-- **WHEN** 垃圾桶裡只有 Brisbane 的 Dinner 時打開 Trash
-- **THEN** 只顯示「No deleted expenses.」，沒有「Empty Trash」按鈕
+- **WHEN** Trash is opened while the only expense in the trash is Brisbane's Dinner
+- **THEN** it shows only "No deleted expenses.", with no "Empty Trash" button
 
-### Requirement: LEDGER-82.2 垃圾桶的變更存不進去時提示
+### Requirement: LEDGER-82.2 Shows an alert when a change to the trash cannot be saved
 
-IF 移到垃圾桶、Undo、Restore、Delete Permanently 或 Empty Trash 存不進本機資料，THEN the mobile app SHALL 跳出標題「Unable to Update Trash」、內容「Your change could not be saved. Please try again.」的提示框，畫面維持原樣，本機資料維持這個動作之前的樣子。只有一種 Undo 不跳出這個提示框：支出的群組在 Undo 提示顯示之後成了唯讀副本時，只跳出 LEDGER-392.3 的「Read-only Copy」，提示照它收起；副本是原因，再試一次也不會成功。
+IF moving to the trash, Undo, Restore, Delete Permanently or Empty Trash cannot be saved to the local data, THEN the mobile app SHALL show an alert titled "Unable to Update Trash" with the message "Your change could not be saved. Please try again.", leave the screen as it was, and leave the local data as it was before the action. Only one kind of Undo does not show this alert: when the expense's group has become a read-only copy after the Undo message was shown, only LEDGER-392.3's "Read-only Copy" shows, and the message goes away as that requirement says; the copy is the cause, and trying again would not succeed either.
 
-#### Scenario: 移到垃圾桶
+#### Scenario: moving to the trash
 
-- **WHEN** 資料庫無法寫入時，對 Coffee run 的卡片使用「Delete expense」
-- **THEN** 跳出這個提示框，沒有 Undo 提示；Coffee run 的卡片仍在支出清單上，本機資料和之前一樣
+- **WHEN** while the database cannot be written, "Delete expense" is used on Coffee run's card
+- **THEN** this alert shows, with no Undo message; Coffee run's card is still on the expense list, and the local data is the same as before
 
-#### Scenario: 從明細刪除
+#### Scenario: deleting from the details screen
 
-- **WHEN** 資料庫無法寫入時，在 Coffee run 的明細選「Delete」
-- **THEN** 跳出這個提示框，明細仍開著
+- **WHEN** while the database cannot be written, "Delete" is chosen on Coffee run's details screen
+- **THEN** this alert shows, and the details screen is still open
 
 #### Scenario: Undo
 
-- **WHEN** 把 Coffee run 移到垃圾桶之後資料庫無法寫入，按「Undo」
-- **THEN** 跳出這個提示框，Undo 提示仍在，Coffee run 的卡片仍不在支出清單上
+- **WHEN** after Coffee run is moved to the trash, the database cannot be written; "Undo" is tapped
+- **THEN** this alert shows, the Undo message is still there, and Coffee run's card is still not on the expense list
 
-#### Scenario: 群組成了唯讀副本之後的 Undo
+#### Scenario: Undo after the group has become a read-only copy
 
-- **WHEN** 在共同帳本 Brisbane 的畫面把 Lunch 移到垃圾桶，Undo 提示還在時 Brisbane 成為唯讀副本，接著資料庫無法寫入；按「Undo」
-- **THEN** 只跳出「Read-only Copy」的提示框（LEDGER-392.3），沒有這個提示框；提示收起，Lunch 仍在垃圾桶裡
+- **WHEN** Lunch is moved to the trash on the screen of the shared ledger Brisbane; while the Undo message is still there, Brisbane becomes a read-only copy, and then the database cannot be written; "Undo" is tapped
+- **THEN** only the "Read-only Copy" alert shows (LEDGER-392.3), not this alert; the message goes away, and Lunch is still in the trash
 
-#### Scenario: Restore 和 Delete Permanently
+#### Scenario: Restore and Delete Permanently
 
-- **WHEN** 資料庫無法寫入時，在 Coffee run 的唯讀明細按「Restore」，或選「Delete Permanently」再按「Delete」
-- **THEN** 跳出這個提示框，唯讀明細仍開著，Coffee run 仍在 Trash 裡
+- **WHEN** while the database cannot be written, "Restore" is tapped on Coffee run's read-only details screen, or "Delete Permanently" is chosen and then "Delete" tapped
+- **THEN** this alert shows, the read-only details screen is still open, and Coffee run is still in Trash
 
-#### Scenario: 在 Deleted Expenses 還原
+#### Scenario: restoring on Deleted Expenses
 
-- **WHEN** 資料庫無法寫入時，在 Brisbane 的 Deleted Expenses 打開 Dinner 的唯讀明細，按「Restore」
-- **THEN** 跳出這個提示框，唯讀明細仍開著，Dinner 仍在 Brisbane 的 Deleted Expenses 裡
+- **WHEN** while the database cannot be written, Dinner's read-only details screen is opened on Brisbane's Deleted Expenses, and "Restore" is tapped
+- **THEN** this alert shows, the read-only details screen is still open, and Dinner is still on Brisbane's Deleted Expenses
 
 #### Scenario: Empty Trash
 
-- **WHEN** 資料庫無法寫入時，清空有 Coffee run 和 Lunch 的垃圾桶
-- **THEN** 跳出這個提示框，Trash 仍有這兩張卡片
+- **WHEN** while the database cannot be written, the trash holding Coffee run and Lunch is emptied
+- **THEN** this alert shows, and Trash still has these two cards
 
-#### Scenario: 寫到一半失敗
+#### Scenario: a write failing partway
 
-- **WHEN** 移到垃圾桶或清空垃圾桶時，某一筆寫入失敗，在它之前的寫入都成功了，不論是哪一筆
-- **THEN** 跳出這個提示框，本機資料和這個動作之前一樣
+- **WHEN** while an expense is moved to the trash or the trash is emptied, one write fails after every write before it succeeded, whichever write it is
+- **THEN** this alert shows, and the local data is the same as before the action
 
-#### Scenario: 再試一次
+#### Scenario: trying again
 
-- **WHEN** 失敗後資料庫恢復，再把 Coffee run 移到垃圾桶
-- **THEN** Coffee run 的卡片移出支出清單，顯示 Undo 提示
+- **WHEN** after the failure, the database recovers, and Coffee run is moved to the trash again
+- **THEN** Coffee run's card leaves the expense list, and the Undo message shows
 
-#### Scenario: Undo 存不進去之後再按
+#### Scenario: tapping Undo again after it could not be saved
 
-- **WHEN** 把 Coffee run 移到垃圾桶之後資料庫無法寫入，按「Undo」，跳出這個提示框；資料庫恢復之後再按一次「Undo」
-- **THEN** 這是新的一次 Undo（LEDGER-75.5）：Coffee run 回到支出清單，提示收起，不再跳出提示框
+- **WHEN** after Coffee run is moved to the trash, the database cannot be written; "Undo" is tapped, and this alert shows; after the database recovers, "Undo" is tapped again
+- **THEN** this is a new Undo (LEDGER-75.5): Coffee run comes back to the expense list, the message goes away, and no alert shows
 
-### Requirement: LEDGER-241.2 群組的 Deleted Expenses 列出這個群組在垃圾桶裡的支出
+### Requirement: LEDGER-241.2 A group's Deleted Expenses lists this group's expenses in the trash
 
-The mobile app SHALL 在一個群組的 Deleted Expenses，也就是從它的畫面的 Group actions 推入、標題是「Deleted Expenses」的畫面（groups 的 GROUPS-174.2），依移到垃圾桶的先後，最後移入的在最上面，由上而下列出這個群組在垃圾桶裡每筆支出的卡片：和你無關的也列出，別的群組的支出和個人支出不列；不管是在支出清單、群組的畫面還是明細刪的，也不管是這支手機刪的，還是套用別支手機的事件而進到垃圾桶的（sync 的 SYNC-29.3），所以共同帳本的每位成員在自己的手機上都看得到被刪的支出；不管群組是不是共同帳本，封存的群組和唯讀副本的也照樣列出。卡片顯示的內容和螢幕閱讀器讀出的，都和群組的畫面上的卡片一樣（GROUPS-61.7）：金額是支出的全額，分類那一行的右邊是付款的人；卡片都不能左滑，也沒有「Delete expense」動作；每一段連續同一天的卡片上方照 LEDGER-102.1 顯示這一天的日期，和 Trash 一樣。這個畫面沒有期間列、總額、搜尋、篩選、排序和「Add expense」按鈕，也沒有永久刪除或清空的按鈕（LEDGER-80.2）：清單不分期間，列出每一筆。這個群組在垃圾桶裡的還款也列在這裡，是還款的列，和卡片排在一起（LEDGER-379.1）。這個群組的垃圾桶裡沒有支出也沒有還款時，SHALL 只顯示「No deleted expenses.」，但讀完存著的支出和還款之前不顯示這句話。清單跟著存著的支出：它開著時有支出進到或離開這個群組的垃圾桶，不必重新打開就照新的資料顯示。
+The mobile app SHALL list, on a group's Deleted Expenses, that is, the screen titled "Deleted Expenses" pushed from Group actions on the group's screen (groups' GROUPS-174.2), a card for each of this group's expenses in the trash, from top to bottom in the order they were moved to the trash, the last moved in at the top: those that do not involve you are listed too, and other groups' expenses and personal expenses are not; an expense is listed whether it was deleted on the expense list, the group's screen or a details screen, and whether this phone deleted it or it came into the trash when another phone's event was applied (sync's SYNC-29.3), so every member of a shared ledger sees deleted expenses on their own phone; whether or not the group is a shared ledger, the expenses of archived groups and of read-only copies are listed as well. What a card shows and what the screen reader reads are the same as for the cards on the group's screen (GROUPS-61.7): the amount is the expense's full amount, and on the right of the category line is the payer; no card can be swiped left, and none has the "Delete expense" action; above each run of cards on the same day, the day's date is shown as LEDGER-102.1 says, as on Trash. This screen has no period row, total, search, filters, sorting or "Add expense" button, and no button to permanently delete or to empty (LEDGER-80.2): the list is not split by period, and lists every expense. This group's repayments in the trash are listed here too, as repayment rows among the cards (LEDGER-379.1). When this group has no expenses and no repayments in the trash, it SHALL show only "No deleted expenses.", but not show this sentence before the stored expenses and repayments have been read. The list follows the stored expenses: when, while it is open, an expense comes into or leaves this group's trash, it shows the new data without being reopened.
 
-#### Scenario: 依移入的先後
+#### Scenario: in the order they were moved in
 
-- **WHEN** Brisbane 有 Dinner、Taxi 和 Lunch，依序把 Dinner、Lunch、Taxi 移到垃圾桶，其中 Lunch 是在支出清單刪的；打開 Brisbane 的 Deleted Expenses
-- **THEN** 標題是「Deleted Expenses」，卡片由上而下是 Taxi、Lunch、Dinner；沒有期間列、總額和「Add expense」按鈕
+- **WHEN** Brisbane has Dinner, Taxi and Lunch; Dinner, Lunch and Taxi are moved to the trash in that order, Lunch being deleted on the expense list; Brisbane's Deleted Expenses is opened
+- **THEN** the title is "Deleted Expenses", and the cards from top to bottom are Taxi, Lunch, Dinner; there is no period row, total or "Add expense" button
 
-#### Scenario: 卡片的內容
+#### Scenario: the card's content
 
-- **WHEN** 把 Brisbane 的 Dinner（10001 USD、Food & Dining、`2026-10-30`，Casey 付款，依序分給 Blake、Taylor 和 Casey）移到垃圾桶，打開 Brisbane 的 Deleted Expenses
-- **THEN** Dinner 的卡片依序顯示「Dinner」、「$100.01」、「Food & Dining」、「Paid by Casey」，螢幕閱讀器把它讀成一個按鈕，依序讀出這四項和「Oct 30, 2026」；卡片沒有「Delete expense」動作
+- **WHEN** Brisbane's Dinner (10001 USD, Food & Dining, `2026-10-30`, paid by Casey, split between Blake, Taylor and Casey in that order) is moved to the trash, and Brisbane's Deleted Expenses is opened
+- **THEN** Dinner's card shows, in order, "Dinner", "$100.01", "Food & Dining", "Paid by Casey", and the screen reader reads it as one button, reading these four in order and "Oct 30, 2026"; the card has no "Delete expense" action
 
-#### Scenario: 日期
+#### Scenario: dates
 
-- **WHEN** 依序把 Brisbane 的 `2026-10-29` 的 Taxi 和 `2026-10-30` 的 Dinner 移到垃圾桶，打開 Brisbane 的 Deleted Expenses
-- **THEN** 由上而下是「Oct 30, 2026」、Dinner 的卡片、「Oct 29, 2026」和 Taxi 的卡片
+- **WHEN** Brisbane's Taxi of `2026-10-29` and Dinner of `2026-10-30` are moved to the trash in that order, and Brisbane's Deleted Expenses is opened
+- **THEN** from top to bottom there are "Oct 30, 2026", Dinner's card, "Oct 29, 2026" and Taxi's card
 
-#### Scenario: 和你無關的群組支出
+#### Scenario: a group expense that does not involve you
 
-- **WHEN** 在 Brisbane 的畫面把 Casey 付款、只有 Blake 分攤的 2500 USD 的 Taxi 移到垃圾桶
-- **THEN** Brisbane 的 Deleted Expenses 有 Taxi 的卡片，金額是「$25.00」
+- **WHEN** on Brisbane's screen, Taxi of 2500 USD, paid by Casey and shared only by Blake, is moved to the trash
+- **THEN** Brisbane's Deleted Expenses has Taxi's card, with the amount "$25.00"
 
-#### Scenario: 只列這個群組的
+#### Scenario: only this group's
 
-- **WHEN** 垃圾桶裡有個人支出 Coffee run、Brisbane 的 Dinner 和 Tokyo 的 Ramen
-- **THEN** Brisbane 的 Deleted Expenses 只有 Dinner 的卡片，Tokyo 的只有 Ramen 的
+- **WHEN** the trash holds the personal expense Coffee run, Brisbane's Dinner and Tokyo's Ramen
+- **THEN** Brisbane's Deleted Expenses has only Dinner's card, and Tokyo's only Ramen's
 
-#### Scenario: 還原最後一筆之後
+#### Scenario: after the last one is restored
 
-- **WHEN** Brisbane 的垃圾桶裡只有 Dinner，Deleted Expenses 開著時按 Undo 提示的「Undo」
-- **THEN** 不必重新打開，Deleted Expenses 只顯示「No deleted expenses.」，沒有卡片
+- **WHEN** while Dinner is the only expense in Brisbane's trash and Deleted Expenses is open, "Undo" is tapped in the Undo message
+- **THEN** without being reopened, Deleted Expenses shows only "No deleted expenses.", with no cards
 
-#### Scenario: 開著時
+#### Scenario: while it is open
 
-- **WHEN** Brisbane 的 Deleted Expenses 開著、列出 Dinner 時，切到 Expenses 分頁把 Brisbane 的 Lunch 移到垃圾桶，再切回來
-- **THEN** 卡片由上而下是 Lunch、Dinner
+- **WHEN** while Brisbane's Deleted Expenses is open and lists Dinner, the user switches to the Expenses tab, moves Brisbane's Lunch to the trash, and switches back
+- **THEN** the cards from top to bottom are Lunch, Dinner
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** Dinner 在垃圾桶裡時封存 Brisbane，從 Archived Groups 打開 Brisbane 的畫面，再打開它的 Deleted Expenses
-- **THEN** 分頁列仍選中 Settings，有 Dinner 的卡片
+- **WHEN** while Dinner is in the trash, Brisbane is archived; Brisbane's screen is opened from Archived Groups, and then its Deleted Expenses
+- **THEN** Settings is still selected on the tab bar, and there is Dinner's card
 
-#### Scenario: 讀完之前
+#### Scenario: before reading finishes
 
-- **WHEN** Brisbane 的垃圾桶裡有 Dinner，打開它的 Deleted Expenses，還沒讀完存著的支出
-- **THEN** 沒有「No deleted expenses.」；讀完之後顯示 Dinner 的卡片
+- **WHEN** with Dinner in Brisbane's trash, its Deleted Expenses is opened, and the stored expenses have not been read yet
+- **THEN** there is no "No deleted expenses."; once reading finishes, Dinner's card shows
 
-#### Scenario: 垃圾桶裡只有還款
+#### Scenario: only a repayment in the trash
 
-- **WHEN** Brisbane 的垃圾桶裡沒有支出，只有一筆刪除的還款，打開它的 Deleted Expenses
-- **THEN** 有那筆還款的列，沒有「No deleted expenses.」
+- **WHEN** Brisbane's trash has no expenses, only one deleted repayment, and its Deleted Expenses is opened
+- **THEN** there is that repayment's row, and no "No deleted expenses."
 
-### Requirement: LEDGER-242.2 點 Deleted Expenses 的卡片推入唯讀明細
+### Requirement: LEDGER-242.2 Tapping a card on Deleted Expenses pushes the read-only details screen
 
-WHEN 使用者點 Deleted Expenses 的卡片，the mobile app SHALL 在同一個分頁推入這筆支出的唯讀明細，標題是「Expense」，最上面是「This expense is in Deleted Expenses.」，下面是名稱為「Restore」的按鈕，再下面是和明細一樣的支出的內容（LEDGER-66.6），它有分法時也有「HOW IT WAS SPLIT」區塊，群組已封存時「Group」後面還有 LEDGER-67.2 的「Status」，但沒有它的「Shared history」那段說明；標題列沒有「Edit」，也沒有「Expense actions」：群組支出不能永久刪除（LEDGER-80.2）。連點兩次也只推入一個唯讀明細，返回時回到 Deleted Expenses；從推入到讀完支出，都不顯示「Expense not found.」。唯讀明細跟著存著的支出：打開之後那一筆離開了垃圾桶——Undo 提示的 Undo，或套用別支手機還原它的事件（sync 的 SYNC-29.3）——時，SHALL 只顯示「Expense not found.」，沒有「Restore」。
+WHEN the user taps a card on Deleted Expenses, the mobile app SHALL push the expense's read-only details screen on the same tab, titled "Expense", with "This expense is in Deleted Expenses." at the top, a button with the accessibility label "Restore" below it, and below that the same expense content as on the details screen (LEDGER-66.6), with the "HOW IT WAS SPLIT" section too when the expense has a split, and with LEDGER-67.2's "Status" after "Group" when the group is archived, but without that requirement's "Shared history" and the description that goes with it; the header has no "Edit" and no "Expense actions": a group expense cannot be permanently deleted (LEDGER-80.2). Tapping two times in a row still pushes only one read-only details screen, and going back returns to Deleted Expenses; from the push until the expense has been read, "Expense not found." is not shown at any time. The read-only details screen follows the stored expense: when, after it is opened, the expense leaves the trash, by Undo in the Undo message or when another phone's event restoring it is applied (sync's SYNC-29.3), it SHALL show only "Expense not found.", with no "Restore".
 
-#### Scenario: 點卡片
+#### Scenario: tapping a card
 
-- **WHEN** 把 Brisbane 的 Dinner（6000 USD、Food & Dining、`2026-10-30`，Taylor 付款，依序分給 Taylor、Casey 和 Blake）移到垃圾桶，在 Brisbane 的 Deleted Expenses 點它的卡片
-- **THEN** 分頁列仍選中 Groups，Groups 分頁的堆疊由下而上是「Groups」根畫面、「Brisbane」、「Deleted Expenses」和「Expense」；由上而下依序顯示「This expense is in Deleted Expenses.」、「Restore」、「Dinner」、「$60.00」、「Oct 30, 2026」、「Food & Dining」、「YOUR POSITION」、「You paid」、「$60.00」、「Your share」、「$20.00」、「You are owed」、「$40.00」、「PAID BY」、「Taylor (You)」、「$60.00」、「SPLIT」、「Taylor (You)」、「$20.00」、「Casey」、「$20.00」、「Blake」、「$20.00」、「Group」、「Brisbane」；標題列沒有「Edit」，也沒有「Expense actions」
+- **WHEN** Brisbane's Dinner (6000 USD, Food & Dining, `2026-10-30`, paid by Taylor, split between Taylor, Casey and Blake in that order) is moved to the trash, and its card is tapped on Brisbane's Deleted Expenses
+- **THEN** Groups is still selected on the tab bar, and the Groups tab's stack, from bottom to top, is the "Groups" root screen, "Brisbane", "Deleted Expenses" and "Expense"; from top to bottom it shows, in order, "This expense is in Deleted Expenses.", "Restore", "Dinner", "$60.00", "Oct 30, 2026", "Food & Dining", "YOUR POSITION", "You paid", "$60.00", "Your share", "$20.00", "You are owed", "$40.00", "PAID BY", "Taylor (You)", "$60.00", "SPLIT", "Taylor (You)", "$20.00", "Casey", "$20.00", "Blake", "$20.00", "Group", "Brisbane"; the header has no "Edit" and no "Expense actions"
 
-#### Scenario: 連點兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連點兩次 Dinner 在 Deleted Expenses 的卡片
-- **THEN** 只推入一個唯讀明細；返回一次就回到 Deleted Expenses
+- **WHEN** Dinner's card on Deleted Expenses is tapped two times in a row
+- **THEN** only one read-only details screen is pushed; going back once returns to Deleted Expenses
 
-#### Scenario: 讀完之前
+#### Scenario: before reading finishes
 
-- **WHEN** 點 Dinner 在 Deleted Expenses 的卡片，唯讀明細還沒讀完支出
-- **THEN** 沒有顯示「Expense not found.」
+- **WHEN** Dinner's card on Deleted Expenses is tapped, and the read-only details screen has not finished reading the expense
+- **THEN** "Expense not found." is not shown
 
-#### Scenario: 群組封存了
+#### Scenario: the group archived
 
-- **WHEN** Dinner 在垃圾桶裡時封存 Brisbane，從 Archived Groups 打開 Brisbane 的 Deleted Expenses，點 Dinner 的卡片
-- **THEN** 唯讀明細推入在 Settings 分頁；「Group」「Brisbane」後面是「Status」「Archived · Read-only」；沒有「Shared history」和那段說明
+- **WHEN** while Dinner is in the trash, Brisbane is archived; Brisbane's Deleted Expenses is opened from Archived Groups, and Dinner's card is tapped
+- **THEN** the read-only details screen is pushed on the Settings tab; after "Group" "Brisbane" come "Status" "Archived · Read-only"; there is no "Shared history" and no description with it
 
-#### Scenario: 打開之後被 Undo 還原
+#### Scenario: restored by Undo after it is opened
 
-- **WHEN** 把 Dinner 移到垃圾桶，提示還在時打開它的唯讀明細，再按提示的「Undo」
-- **THEN** 唯讀明細只顯示「Expense not found.」，沒有「Restore」
+- **WHEN** Dinner is moved to the trash; while the message is still there, its read-only details screen is opened, and then "Undo" is tapped in the message
+- **THEN** the read-only details screen shows only "Expense not found.", with no "Restore"
 
-#### Scenario: 打開之後別支手機還原了
+#### Scenario: restored by another phone after it is opened
 
-- **WHEN** Brisbane 是共同帳本，別支手機把 Dinner 移到垃圾桶；打開它的唯讀明細之後，套用別支手機把它還原的事件
-- **THEN** 唯讀明細只顯示「Expense not found.」，沒有「Restore」
+- **WHEN** Brisbane is a shared ledger, and another phone moved Dinner to the trash; after its read-only details screen is opened, the event of the other phone restoring it is applied
+- **THEN** the read-only details screen shows only "Expense not found.", with no "Restore"
 
-#### Scenario: 照百分比分的支出
+#### Scenario: an expense split by percentage
 
-- **WHEN** 把存成 By percentage、Taylor 70、Casey 30 的 Dinner 移到垃圾桶，在 Brisbane 的 Deleted Expenses 點它的卡片
-- **THEN** 唯讀明細的「SPLIT」區塊後面是「HOW IT WAS SPLIT」、「Split」、「By percentage」、「Taylor (You)」、「70%」、「Casey」、「30%」
+- **WHEN** Dinner, stored as By percentage, Taylor 70, Casey 30, is moved to the trash, and its card is tapped on Brisbane's Deleted Expenses
+- **THEN** on the read-only details screen, after the "SPLIT" section come "HOW IT WAS SPLIT", "Split", "By percentage", "Taylor (You)", "70%", "Casey", "30%"
 
-### Requirement: LEDGER-243.1 在 Deleted Expenses 的唯讀明細按 Restore 時還原群組支出
+### Requirement: LEDGER-243.1 Tapping Restore on Deleted Expenses' read-only details screen restores the group expense
 
-WHEN 使用者在 Deleted Expenses 的唯讀明細按「Restore」，the mobile app SHALL 不另外確認，就把這筆支出從垃圾桶還原，存好後返回 Deleted Expenses，讓它不再出現在那裡，照 LEDGER-64.5 和 GROUPS-61.7 回到支出清單和群組的畫面上依那個畫面的排序（LEDGER-121.1）該在的位置，再照 LEDGER-35.6 算進清單上方的總額和群組的金額（GROUPS-75.3）。任何成員的手機都能還原，不必是刪除它的那一支：共同帳本裡還原寫的事件照 sync 的 SYNC-24.1，別支手機刪的也一樣。群組已封存時也一樣還原，它回到封存群組的畫面上，照 LEDGER-67.2 只能看；唯讀副本的不能還原（LEDGER-222.2）。存好之前再按一次，也只還原一次、只返回一次。還原也算寫入這筆支出（LEDGER-120.1），所以排序是 Recently Edited 時它排到最上面。它的日期不在某個畫面的期間裡時，那個畫面的期間照 LEDGER-117.2 換成它的月份，所以還原之後列得出它的畫面上都有它的卡片；在搜尋中的畫面上，它符合搜尋的文字時才有（LEDGER-125.2）；它被某個畫面的篩選擋住時照 LEDGER-142.1。
+WHEN the user taps "Restore" on a read-only details screen of Deleted Expenses, the mobile app SHALL restore the expense from the trash without asking for another confirmation and, once that is saved, go back to Deleted Expenses, where it no longer appears, put it back on the expense list and the group's screen as LEDGER-64.5 and GROUPS-61.7 say, in the place each screen's sort puts it (LEDGER-121.1), and count it, as LEDGER-35.6 says, in the total above the list and in the group's amounts (GROUPS-75.3). Any member's phone can restore it, not only the one that deleted it: in a shared ledger, the event a restore writes follows sync's SYNC-24.1, and the same holds for an expense another phone deleted. When the group is archived, it is restored all the same, and goes back onto the archived group's screen, view-only as LEDGER-67.2 says; a read-only copy's expense cannot be restored (LEDGER-222.2). Tapping again before saving finishes still restores only once and goes back only once. Restoring also counts as writing the expense (LEDGER-120.1), so under the sort Recently Edited it goes to the top. When its date is not in a screen's period, that screen's period changes to its month as LEDGER-117.2 says, so after restoring, every screen that can list it has its card; on a screen that is searching, it has it only when the expense matches the search text (LEDGER-125.2); when a screen's filters keep it out, LEDGER-142.1 applies.
 
-#### Scenario: 還原
+#### Scenario: restoring
 
-- **WHEN** Brisbane 有 Lunch，把 Taylor 分攤的 Dinner 移到垃圾桶，在 Brisbane 的 Deleted Expenses 打開 Dinner，按「Restore」
-- **THEN** 沒有跳出提示框；回到 Deleted Expenses，只顯示「No deleted expenses.」；Brisbane 的畫面和支出清單又有 Dinner 的卡片，Brisbane 的總額又算進它
+- **WHEN** Brisbane has Lunch; Dinner, which Taylor shares, is moved to the trash, opened on Brisbane's Deleted Expenses, and "Restore" is tapped
+- **THEN** no alert shows; it goes back to Deleted Expenses, which shows only "No deleted expenses."; Brisbane's screen and the expense list have Dinner's card again, and Brisbane's total counts it again
 
-#### Scenario: 和你無關的群組支出
+#### Scenario: a group expense that does not involve you
 
-- **WHEN** 在 Brisbane 的畫面把 Casey 付款、只有 Blake 分攤的 Taxi 移到垃圾桶，在 Brisbane 的 Deleted Expenses 打開 Taxi，按「Restore」
-- **THEN** 回到 Deleted Expenses，只顯示「No deleted expenses.」；Brisbane 的畫面又有 Taxi 的卡片，支出清單上沒有
+- **WHEN** on Brisbane's screen, Taxi, paid by Casey and shared only by Blake, is moved to the trash, opened on Brisbane's Deleted Expenses, and "Restore" is tapped
+- **THEN** it goes back to Deleted Expenses, which shows only "No deleted expenses."; Brisbane's screen has Taxi's card again, and the expense list does not
 
-#### Scenario: 別支手機刪的
+#### Scenario: deleted by another phone
 
-- **WHEN** Brisbane 是共同帳本，套用別支手機把 Dinner 移到垃圾桶的事件；在 Brisbane 的 Deleted Expenses 打開 Dinner，按「Restore」
-- **THEN** Brisbane 的畫面又有 Dinner 的卡片；待上傳的事件多一個把 Dinner 的「在不在垃圾桶裡」改成否的事件
+- **WHEN** Brisbane is a shared ledger, and the event of another phone moving Dinner to the trash is applied; Dinner is opened on Brisbane's Deleted Expenses, and "Restore" is tapped
+- **THEN** Brisbane's screen has Dinner's card again; the events waiting to upload have one more, an event changing Dinner's "whether it is in the trash" to no
 
-#### Scenario: 存好之前再按一次
+#### Scenario: tapping again before saving finishes
 
-- **WHEN** 按「Restore」，還沒存好時再按一次
-- **THEN** 存好後只還原一次、只返回一次：Groups 分頁的堆疊由下而上是「Groups」根畫面、「Brisbane」和「Deleted Expenses」
+- **WHEN** "Restore" is tapped, and tapped again before saving finishes
+- **THEN** once it is saved, it is restored only once and goes back only once: the Groups tab's stack, from bottom to top, is the "Groups" root screen, "Brisbane" and "Deleted Expenses"
 
-#### Scenario: 群組封存了
+#### Scenario: the group archived
 
-- **WHEN** Dinner 在垃圾桶裡時封存 Brisbane，從 Archived Groups 打開 Brisbane 的 Deleted Expenses，打開 Dinner，按「Restore」
-- **THEN** 沒有跳出提示框；回到 Deleted Expenses，只顯示「No deleted expenses.」；返回 Brisbane 的畫面時有 Dinner 的卡片，卡片沒有「Delete expense」動作
+- **WHEN** while Dinner is in the trash, Brisbane is archived; Brisbane's Deleted Expenses is opened from Archived Groups, Dinner is opened, and "Restore" is tapped
+- **THEN** no alert shows; it goes back to Deleted Expenses, which shows only "No deleted expenses."; going back to Brisbane's screen, there is Dinner's card, and the card has no "Delete expense" action
 
-#### Scenario: 日期不在期間裡
+#### Scenario: the date not in the period
 
-- **WHEN** 今天是 `2026-10-30`，Brisbane 的畫面的期間是 October 2026，垃圾桶裡有它 `2026-09-12` 的 Lunch；在 Deleted Expenses 還原 Lunch，返回 Brisbane 的畫面
-- **THEN** Brisbane 的畫面的期間列是「September 2026」，有 Lunch 的卡片
+- **WHEN** today is `2026-10-30`, Brisbane's screen's period is October 2026, and its Lunch of `2026-09-12` is in the trash; Lunch is restored on Deleted Expenses, and the user goes back to Brisbane's screen
+- **THEN** Brisbane's screen's period row is "September 2026", and there is Lunch's card
 
-### Requirement: LEDGER-244.3 Deleted Expenses 把超過 30 天沒有寫入的支出和還款收合在 Older 下面
+### Requirement: LEDGER-244.3 Deleted Expenses collapses expenses and repayments with no write for more than 30 days under Older
 
-WHILE 群組的 Deleted Expenses 裡有支出的最後修改時間（LEDGER-120.1）或還款的最後修改時間（LEDGER-350.3）比手機的時鐘早超過 30 天，也就是早超過 2,592,000,000 毫秒，the mobile app SHALL 把這些支出和還款（LEDGER-379.1）收在清單最後、可以收合的「Older」區段裡，其餘的列在「Older」上面，兩邊各自照 LEDGER-241.2 的先後；沒有最後修改時間的支出也在「Older」裡。「Older」區段的標題是一列，照 iOS 備忘錄和提醒事項的可收合區段：左邊是「Older」，最右邊是表示收合或展開的箭頭，iOS 是 SF Symbol `chevron.right`，展開時是 `chevron.down`，Android 是 Material Symbols 的 `expand_more`，展開時是 `expand_less`；這一列角色為 button，無障礙名稱是「Older」，無障礙狀態是收合或展開。展開之後，它下面的卡片另起日期：第一張卡片上方照 LEDGER-102.1 顯示它的日期，「Older」上面最後一張卡片是同一天時也一樣，和備忘錄每個區段有自己的標題一樣。每次打開 Deleted Expenses 時它是收合的，只顯示這一列，它下面的支出的卡片和還款的列都不顯示；按一下展開，依先後列出它們；再按一下收合。展開或收合不記住：返回再打開 Deleted Expenses，又是收合的；Deleted Expenses 開著、照新的資料顯示時（LEDGER-241.2），維持那時的展開或收合。沒有這樣的支出也沒有這樣的還款時 SHALL 不顯示「Older」，只有這樣的還款時照樣顯示；每一筆都是時，「Older」這一列在清單的最上面。移到垃圾桶算寫入這筆支出，這支手機刪的記的是手機的時鐘當下的時刻，套用別支手機把它移到垃圾桶的事件時是那個事件的時間戳記的毫秒（LEDGER-120.1），所以剛刪的支出在「Older」上面；移到垃圾桶也算寫入還款（LEDGER-377.1），剛刪的還款也在「Older」上面，記下它是多久以前都一樣；看的是 Deleted Expenses 打開時和它照新的資料顯示時手機的時鐘。
+WHILE a group's Deleted Expenses has expenses whose last modified time (LEDGER-120.1), or repayments whose last modified time (LEDGER-350.3), is earlier than the phone's clock by more than 30 days, that is, by more than 2,592,000,000 milliseconds, the mobile app SHALL put these expenses and repayments (LEDGER-379.1) in a collapsible "Older" section at the end of the list, and list the rest above "Older", the two parts each in the order of LEDGER-241.2; expenses with no last modified time are in "Older" too. The "Older" section's heading is a row, like the collapsible sections of iOS Notes and Reminders: "Older" on the left, and at the far right an arrow showing collapsed or expanded, on iOS the SF Symbol `chevron.right`, `chevron.down` when expanded, and on Android Material Symbols' `expand_more`, `expand_less` when expanded; this row has the role button, the accessibility label "Older", and the accessibility state collapsed or expanded. When it is expanded, the cards under it start their dates afresh: above the first card its date is shown as LEDGER-102.1 says, even when the last card above "Older" is on the same day, as each section of Notes has its own heading. Each time Deleted Expenses is opened, it is collapsed, showing only this row and none of the expense cards and repayment rows under it; one tap expands it, listing them in order; another tap collapses it. Expanding or collapsing is not remembered: after going back and opening Deleted Expenses again, it is collapsed again; while Deleted Expenses is open and shows new data (LEDGER-241.2), it stays expanded or collapsed as it was. When there are no such expenses and no such repayments, it SHALL not show "Older", and with only such repayments it shows it all the same; when every one is such, the "Older" row is at the top of the list. Moving to the trash counts as writing the expense: for one this phone deletes, the moment on the phone's clock is recorded, and when another phone's event moving it to the trash is applied, the milliseconds of that event's stamp (LEDGER-120.1), so an expense just deleted is above "Older"; moving to the trash also counts as writing a repayment (LEDGER-377.1), so a repayment just deleted is above "Older" too, however long ago it was recorded; what counts is the phone's clock when Deleted Expenses is opened and when it shows new data.
 
-#### Scenario: 30 天
+#### Scenario: 30 days
 
-- **WHEN** 手機的時鐘是 `2026-10-30T04:00:00Z` 時把 Brisbane 的 Dinner 移到垃圾桶；時鐘是 `2026-11-28T04:00:00Z` 時把 Taxi 移到垃圾桶；時鐘是 `2026-11-29T03:59:00Z` 時打開 Brisbane 的 Deleted Expenses；返回，時鐘是 `2026-11-29T04:01:00Z` 時再打開，按「Older」
-- **THEN** 第一次由上而下是 Taxi 和 Dinner 的卡片，沒有「Older」：Dinner 差 1 分鐘滿 30 天；第二次由上而下是 Taxi 的卡片和收合的「Older」，沒有 Dinner 的卡片；按了之後「Older」展開，下面是 Dinner 的卡片
+- **WHEN** Brisbane's Dinner is moved to the trash when the phone's clock is `2026-10-30T04:00:00Z`; Taxi is moved to the trash when the clock is `2026-11-28T04:00:00Z`; Brisbane's Deleted Expenses is opened when the clock is `2026-11-29T03:59:00Z`; the user goes back, opens it again when the clock is `2026-11-29T04:01:00Z`, and taps "Older"
+- **THEN** the first time, from top to bottom, there are Taxi's and Dinner's cards, and no "Older": Dinner is 1 minute short of 30 days; the second time, from top to bottom, there are Taxi's card and the collapsed "Older", with no card of Dinner; after the tap "Older" is expanded, with Dinner's card under it
 
-#### Scenario: 兩邊各自的先後
+#### Scenario: the two parts each in their own order
 
-- **WHEN** 依序把 Brisbane 的 A 和 B 移到垃圾桶，40 天後依序把 C 和 D 移到垃圾桶，打開 Brisbane 的 Deleted Expenses，按「Older」
-- **THEN** 按之前由上而下是 D、C 和收合的「Older」；按了之後是 D、C、「Older」、B、A
+- **WHEN** Brisbane's A and B are moved to the trash in that order, and 40 days later C and D in that order; Brisbane's Deleted Expenses is opened, and "Older" is tapped
+- **THEN** before the tap, from top to bottom, there are D, C and the collapsed "Older"; after it, D, C, "Older", B, A
 
-#### Scenario: 收合和展開
+#### Scenario: collapsing and expanding
 
-- **WHEN** 把 Brisbane 的 Dinner 移到垃圾桶，40 天後打開 Brisbane 的 Deleted Expenses；按「Older」；再按一次
-- **THEN** 打開時只有「Older」這一列，它是按鈕，無障礙狀態是收合；按了之後下面是 Dinner 的卡片，無障礙狀態是展開；再按之後又只有這一列，無障礙狀態是收合
+- **WHEN** Brisbane's Dinner is moved to the trash, and 40 days later Brisbane's Deleted Expenses is opened; "Older" is tapped; it is tapped again
+- **THEN** when it opens, there is only the "Older" row, which is a button with the accessibility state collapsed; after the tap, Dinner's card is under it, and the state is expanded; after the next tap there is only this row again, and the state is collapsed
 
-#### Scenario: 箭頭
+#### Scenario: the arrow
 
-- **WHEN** iOS 上打開有「Older」的 Deleted Expenses，按「Older」
-- **THEN** 按之前箭頭是 `chevron.right`，按了之後是 `chevron.down`
+- **WHEN** on iOS, Deleted Expenses with "Older" is opened, and "Older" is tapped
+- **THEN** before the tap the arrow is `chevron.right`, and after it `chevron.down`
 
-#### Scenario: Older 下面另起日期
+#### Scenario: dates start afresh under Older
 
-- **WHEN** `2026-10-30` 的 Dinner 和 Taxi，Dinner 在 40 天前移到垃圾桶，Taxi 剛移到垃圾桶；打開 Brisbane 的 Deleted Expenses，按「Older」
-- **THEN** 由上而下是「Oct 30, 2026」、Taxi、「Older」、「Oct 30, 2026」、Dinner
+- **WHEN** Dinner and Taxi are of `2026-10-30`; Dinner was moved to the trash 40 days ago, and Taxi just now; Brisbane's Deleted Expenses is opened, and "Older" is tapped
+- **THEN** from top to bottom: "Oct 30, 2026", Taxi, "Older", "Oct 30, 2026", Dinner
 
-#### Scenario: 不記住
+#### Scenario: not remembered
 
-- **WHEN** 展開「Older」之後返回 Brisbane 的畫面，再打開 Deleted Expenses
-- **THEN** 「Older」是收合的，沒有 Dinner 的卡片
+- **WHEN** after "Older" is expanded, the user goes back to Brisbane's screen and opens Deleted Expenses again
+- **THEN** "Older" is collapsed, and there is no card of Dinner
 
-#### Scenario: 開著時有新的資料
+#### Scenario: new data while it is open
 
-- **WHEN** 展開「Older」，Deleted Expenses 開著時，到 Expenses 分頁把 Brisbane 的 Lunch 移到垃圾桶，再回來
-- **THEN** 由上而下是 Lunch 的卡片、展開的「Older」和 Dinner 的卡片
+- **WHEN** "Older" is expanded; while Deleted Expenses is open, the user goes to the Expenses tab, moves Brisbane's Lunch to the trash, and comes back
+- **THEN** from top to bottom: Lunch's card, the expanded "Older" and Dinner's card
 
-#### Scenario: 別支手機刪的
+#### Scenario: deleted by another phone
 
-- **WHEN** Brisbane 是共同帳本，手機的時鐘是 T+3,000,000,000 時，套用把 Dinner 移到垃圾桶的事件，它的時間戳記是 `T+120000/0/phone-b`；之後這支手機把 Taxi 移到垃圾桶，打開 Brisbane 的 Deleted Expenses，按「Older」
-- **THEN** 由上而下是 Taxi、「Older」和 Dinner
+- **WHEN** Brisbane is a shared ledger; when the phone's clock is T+3,000,000,000, the event moving Dinner to the trash is applied, its stamp being `T+120000/0/phone-b`; after that this phone moves Taxi to the trash, opens Brisbane's Deleted Expenses and taps "Older"
+- **THEN** from top to bottom: Taxi, "Older" and Dinner
 
-#### Scenario: 沒有最後修改時間
+#### Scenario: no last modified time
 
-- **WHEN** 匯入一個 app 在支出有最後修改時間之前所匯出的匯出檔，裡面 Brisbane 的 Dinner 在垃圾桶裡；打開 Brisbane 的 Deleted Expenses，按「Older」
-- **THEN** 按之前只有收合的「Older」；按了之後下面是 Dinner 的卡片
+- **WHEN** an export file that an app exported before expenses had a last modified time is imported, with Brisbane's Dinner in the trash; Brisbane's Deleted Expenses is opened, and "Older" is tapped
+- **THEN** before the tap there is only the collapsed "Older"; after it, Dinner's card is under it
 
-#### Scenario: 還原之後再刪
+#### Scenario: deleted again after a restore
 
-- **WHEN** 把 Dinner 移到垃圾桶，40 天後在 Deleted Expenses 展開「Older」、還原 Dinner，再把它移到垃圾桶，打開 Brisbane 的 Deleted Expenses
-- **THEN** 有 Dinner 的卡片，沒有「Older」
+- **WHEN** Dinner is moved to the trash; 40 days later, "Older" is expanded on Deleted Expenses, Dinner is restored and moved to the trash again, and Brisbane's Deleted Expenses is opened
+- **THEN** there is Dinner's card, and no "Older"
 
 ### Requirement: LEDGER-340.1 New Repayment 的網址和呈現
 
