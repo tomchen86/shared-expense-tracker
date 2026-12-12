@@ -2275,6 +2275,11 @@ WHEN 使用者在共同帳本的 Edit Category 按 Save 存下分類（CATEGORIE
 - **WHEN** 打開 Shopping 的 Edit Category，這時套用 `T+30000/0/phone-b` 把 Shopping 改名為「Groceries」的事件；再把名稱改成「Food」又改回「Shopping 」，選 `#43A047` 又選回 `#FBC02D`，按 Save；之後把 Other 改名為「Misc」
 - **THEN** 按 Save 沒有寫出事件，第三列是「Groceries」，色點是 `#FBC02D`；改名的事件的時間戳記是 `T+60000/0/phone-a`
 
+#### Scenario: 只改了名稱的大小寫
+
+- **WHEN** 打開 Shopping 的 Edit Category，把名稱改成「SHOPPING」，按 Save
+- **THEN** 寫出的事件只帶名稱「SHOPPING」，根據的版本是 Shopping 在 Brisbane 變成共同帳本時拿到的時間戳記；第三列是「SHOPPING」，色點是 `#FBC02D`
+
 #### Scenario: 存著的顏色碼是小寫
 
 - **WHEN** 套用 `T+15000/0/phone-b` 把 Shopping 改用 `#fbc02d` 的事件之後，打開它的 Edit Category，這時套用 `T+30000/0/phone-b` 把它改用 `#00ACC1` 的事件；再把名稱改成「Groceries」，按 Save
@@ -2307,7 +2312,7 @@ WHEN 使用者在共同帳本的 Edit Category 按 Save 存下分類（CATEGORIE
 
 ### Requirement: SYNC-39.2 套用分類的事件
 
-WHEN 套用共同帳本的分類的事件，the mobile app SHALL 讓存著的這個分類是合併的結果，並讓開著的畫面不必重新啟動就照新的資料顯示：三個單位到齊的分類是這個共同帳本的分類，名稱或顏色和這個範圍的其他分類相同時也照樣留下（CATEGORIES-12.3 和 CATEGORIES-13.3 只在輸入時檢查）；單位還沒到齊的分類不出現在任何畫面；群組的預設分類 Uncategorized 不受事件影響，名稱和顏色都不變，不會封存，也不會被刪除。已經開著的這個分類的 Edit Category 不跟著變：名稱欄和表單要存下的顏色仍是打開時的，下一次打開才是存著的值，按 Save 時照 SYNC-476.1；這個分類被永久刪除時（SYNC-40.1），表單也仍開著，名稱欄仍是打開時的；改了名稱或顏色再按 Save，照 CATEGORIES-16.1 顯示存不進去的提示，不寫事件。
+WHEN 套用共同帳本的分類的事件，the mobile app SHALL 讓存著的這個分類是合併的結果，並讓開著的畫面不必重新啟動就照新的資料顯示：三個單位到齊的分類是這個共同帳本的分類，名稱或顏色和這個範圍的其他分類相同時也照樣留下（CATEGORIES-12.3 和 CATEGORIES-13.3 只在輸入時檢查）；單位還沒到齊的分類不出現在任何畫面；群組的預設分類 Uncategorized 不受事件影響，名稱和顏色都不變，不會封存，也不會被刪除。已經開著的這個分類的 Edit Category 不跟著變：名稱欄和表單要存下的顏色仍是打開時的，下一次打開才是存著的值，按 Save 時照 SYNC-476.1；這個分類被永久刪除時（SYNC-40.1），表單也仍開著，名稱欄仍是打開時的；之後每次按 Save，不管改了名稱或顏色、只選了圖示，還是什麼都沒改，都照 CATEGORIES-16.1 顯示存不進去的提示，表單仍開著，不寫事件。
 
 #### Scenario: 別支手機新增的分類
 
@@ -2346,8 +2351,8 @@ WHEN 套用共同帳本的分類的事件，the mobile app SHALL 讓存著的這
 
 #### Scenario: 分類表單開著時被永久刪除
 
-- **WHEN** Shopping 的 Edit Category 開著時，套用永久刪除 Shopping 的事件；再把名稱改成「Groceries」，按 Save
-- **THEN** 刪除之後表單仍開著，名稱是「Shopping」；按 Save 顯示「Unable to Save Category」，表單仍開著，沒有寫出事件；按 Cancel 之後 Brisbane 的 Group Categories 沒有 Shopping，也沒有 Groceries
+- **WHEN** Shopping 的 Edit Category 開著時，套用永久刪除 Shopping 的事件；先什麼都不改按 Save，再選 🎁 按 Save，再把名稱改成「Groceries」按 Save
+- **THEN** 刪除之後表單仍開著，名稱是「Shopping」；三次按 Save 都顯示「Unable to Save Category」，表單仍開著，沒有寫出事件；按 Cancel 之後 Brisbane 的 Group Categories 沒有 Shopping，也沒有 Groceries
 
 ### Requirement: SYNC-40.1 套用永久刪除分類的事件
 

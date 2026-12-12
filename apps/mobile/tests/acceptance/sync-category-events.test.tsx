@@ -571,6 +571,27 @@ test('[SYNC-476.1] writes no event, takes no stamp and keeps the name another ph
   ]);
 });
 
+test('[SYNC-476.1] writes a rename that changes only the case of the name', async () => {
+  await startShared();
+  const shopping = await categoryOf('Brisbane', 'Shopping');
+  await openGroupCategories(await groupId('Brisbane'));
+  await openEditCategory('Shopping');
+
+  const events = await eventsOf(async () => {
+    await typeName('SHOPPING');
+    await closeForm('Save');
+  });
+  const listed = categoriesShown().active[2];
+  await closeGroupCategories();
+
+  expect(events).toEqual([
+    categoryChanged(shopping.id, stamped(0), {
+      name: { value: 'SHOPPING', base: SHARED_STAMP },
+    }),
+  ]);
+  expect(listed).toEqual(['SHOPPING', '#FBC02D']);
+});
+
 test('[SYNC-476.1] counts a color stored in lowercase as the one Edit Category opened with, and keeps the color another phone gave while it was open', async () => {
   await startShared();
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -745,12 +766,15 @@ test("[CATEGORIES-12.3] refuses at Save a typed name that another phone's rename
   const brisbane = await groupId('Brisbane');
   const health = await categoryOf('Brisbane', 'Health');
   const travel = await categoryOf('Brisbane', 'Travel');
-  const pointedOut = () => [formIsOpen(), screen.queryByText(ALREADY_EXISTS)];
+  const pointedOut = () => [
+    formIsOpen(),
+    screen.queryByText(ALREADY_EXISTS) !== null,
+  ];
   await openGroupCategories(brisbane);
   await openEditCategory('Shopping');
 
-  let typed: unknown[] = [];
-  let cleared: unknown[] = [];
+  let typed: boolean[] = [];
+  let cleared: boolean[] = [];
   const refused = await eventsOf(async () => {
     await receive(
       brisbane,
@@ -773,17 +797,42 @@ test("[CATEGORIES-12.3] refuses at Save a typed name that another phone's rename
   await pressInForm('Save');
   const untouched = pointedOut();
 
-  expect(typed).toEqual([true, expect.anything()]);
+  expect(typed).toEqual([true, true]);
   expect(refused).toEqual([]);
-  expect(cleared).toEqual([true, null]);
-  expect(untouched).toEqual([false, null]);
+  expect(cleared).toEqual([true, false]);
+  expect(untouched).toEqual([false, false]);
   const listed = categoriesShown().active;
   await closeGroupCategories();
   expect(listed[2]).toEqual(['Shopping', '#43A047']);
   expect(listed).toContainEqual(['SHOPPING', travel.color]);
 });
 
-test('[SYNC-39.2] [CATEGORIES-16.1] keeps Edit Category open when another phone deletes its category, then shows that it cannot be saved, writes no event and keeps it deleted', async () => {
+test('[CATEGORIES-12.3] refuses a change of case alone to a name another phone gave another category while Edit Category was open', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  const travel = await categoryOf('Brisbane', 'Travel');
+  await openGroupCategories(brisbane);
+  await openEditCategory('Shopping');
+  await receive(
+    brisbane,
+    changed('category', travel.id, OTHER_PHONE, { name: 'shopping' }),
+  );
+
+  const events = await eventsOf(async () => {
+    await typeName('SHOPPING');
+    await pressInForm('Save');
+  });
+  const shown = [formIsOpen(), screen.queryByText(ALREADY_EXISTS) !== null];
+
+  // Asserted before Cancel: on a wrong implementation the form has closed, and
+  // Cancel would throw before the assertion.
+  expect(shown).toEqual([true, true]);
+  expect(events).toEqual([]);
+  await closeForm('Cancel');
+  await closeGroupCategories();
+});
+
+test('[SYNC-39.2] [CATEGORIES-16.1] keeps Edit Category open when another phone deletes its category, then shows at every Save that it cannot be saved, writes no event and keeps it deleted', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -793,7 +842,14 @@ test('[SYNC-39.2] [CATEGORIES-16.1] keeps Edit Category open when another phone 
   const afterDelete = [formIsOpen(), formName()];
   const shown = alertsShown().length;
 
+  // Asserted after each Save: on a wrong implementation the form has closed, and
+  // the next press would throw before the assertions below.
   const events = await eventsOf(async () => {
+    await pressInForm('Save');
+    expect(formIsOpen()).toBe(true);
+    await pressIcon(select(GIFT));
+    await pressInForm('Save');
+    expect(formIsOpen()).toBe(true);
     await typeName('Groceries');
     await pressInForm('Save');
   });
@@ -803,7 +859,11 @@ test('[SYNC-39.2] [CATEGORIES-16.1] keeps Edit Category open when another phone 
   await closeGroupCategories();
 
   expect(afterDelete).toEqual([true, 'Shopping']);
-  expect(alertsShown().slice(shown)).toEqual([SAVE_FAILED]);
+  expect(alertsShown().slice(shown)).toEqual([
+    SAVE_FAILED,
+    SAVE_FAILED,
+    SAVE_FAILED,
+  ]);
   expect(keptOpen).toEqual([true, 'Groceries']);
   expect(events).toEqual([]);
   expect(names).not.toContain('Shopping');

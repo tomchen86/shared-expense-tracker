@@ -309,6 +309,11 @@ IF the name is a duplicate of the name of one of the scope's other categories (C
 - **WHEN** after "Gym" was archived, Shopping is renamed "gym", and Save is tapped
 - **THEN** the form stays open and shows this sentence; after Cancel Shopping has not changed, and Gym is still under "ARCHIVED"
 
+#### Scenario: a change of case alone, to a name another phone gave another category
+
+- **WHEN** Brisbane is a shared ledger, Shopping's "Edit Category" is open on Brisbane's Group Categories, this phone applies another phone's event that renames Travel "shopping", and then Shopping is renamed "SHOPPING" and Save is tapped
+- **THEN** the form stays open and shows this sentence, and nothing is saved
+
 #### Scenario: another phone gives another category the name Edit Category opened with
 
 - **WHEN** Brisbane is a shared ledger, Shopping's "Edit Category" is open on Brisbane's Group Categories, this phone applies another phone's event that renames Travel "SHOPPING", and then "Select color #43A047" is tapped and Save is tapped
