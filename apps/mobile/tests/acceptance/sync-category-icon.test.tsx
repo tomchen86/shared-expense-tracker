@@ -413,7 +413,7 @@ test('[SYNC-472.3] bases a choice on the stamp the icon had when the form opened
   expect(await selectedFor('Health', brisbane)).toEqual([select(GAME)]);
 });
 
-test('[SYNC-472.3] bases a choice on the stamp another phone gave the same icon while the list of categories was open, before the form opened', async () => {
+test('[SYNC-472.3] bases a choice on the stamp another phone gave the same icon while the list of categories was open, not on the one it gave it again while the form was open', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -427,9 +427,16 @@ test('[SYNC-472.3] bases a choice on the stamp another phone gave the same icon 
   );
   const kept = (await keptUnits(shopping.id)).icon;
   let opensWith: string[] = [];
+  let keptWhileOpen: Kept;
   const events = await eventsOf(async () => {
     await openEditCategory('Shopping');
     opensWith = selectedIcons();
+    // The same icon once more, with the form open: the base stays the stamp at opening.
+    await receive(
+      brisbane,
+      changed('category', shopping.id, at(LATER + 2 * MINUTE), { icon: GIFT }),
+    );
+    keptWhileOpen = (await keptUnits(shopping.id)).icon;
     await pressIcon(select(GAME));
     await closeForm('Save');
     await closeCategories();
@@ -437,6 +444,10 @@ test('[SYNC-472.3] bases a choice on the stamp another phone gave the same icon 
 
   expect(kept).toEqual({ value: GIFT, stamp: at(LATER + MINUTE) });
   expect(opensWith).toEqual([select(GIFT)]);
+  expect(keptWhileOpen).toEqual({
+    value: GIFT,
+    stamp: at(LATER + 2 * MINUTE),
+  });
   expect(events).toHaveLength(1);
   expect(events[0]).toMatchObject({
     type: 'category',
@@ -612,6 +623,10 @@ test('[SYNC-472.3] keeps neither the new category, its icon nor an event when a 
     categoryChanged(gym.id, stamped(1), { icon: { value: GAME } }),
   ]);
   expect(await selectedFor('Gym', brisbane)).toEqual([select(GAME)]);
+  expect((await keptUnits(gym.id)).icon).toEqual({
+    value: GAME,
+    stamp: stamped(1),
+  });
 });
 
 // SYNC-473.1: a group that becomes a shared ledger
