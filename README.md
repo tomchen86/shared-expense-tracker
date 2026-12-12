@@ -46,6 +46,14 @@ The API registers a phone only when it has the key of the keyed hash that stands
 secret, which the owner sets once with `wrangler secret put IP_HASH_KEY --env <environment>`;
 a deploy fails while that Worker has none.
 
+The API creates a new group only while it has a usage configuration and its database is
+below the refusal threshold of it (ADR-0065). `pnpm --filter api dev` and `dev:workers`
+run under local development's, at the top level of `apps/api/wrangler.database.jsonc`. In
+each environment the Worker next to the database opens the issue that tells the owner of
+a passed threshold with the secret `GITHUB_ISSUES_TOKEN`, which the owner sets once with
+`wrangler secret put GITHUB_ISSUES_TOKEN --env <environment> -c wrangler.database.jsonc`;
+a deploy fails while that Worker has none.
+
 Domain source is typechecked using only ES2022 types. Its tests are checked separately
 with Jest and Node types, so test tooling cannot enable Node APIs in domain code.
 

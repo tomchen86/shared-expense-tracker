@@ -1840,6 +1840,14 @@ export async function startWorld() {
     now: () => world().apiTimeMs,
     // Without a key the API registers no device (SHARING-44.1).
     ipHashKey: 'a key for the sync loop tests',
+    // A limit no test database comes near: without one the API creates no group
+    // (SYNC-461.1).
+    databaseUsage: {
+      environment: 'test',
+      planBytes: 1_000_000_000_000_000,
+      tellAtPercent: 70,
+      refuseAtPercent: 90,
+    },
   });
   globalThis.fetch = fetchThroughTheTests as typeof fetch;
 }

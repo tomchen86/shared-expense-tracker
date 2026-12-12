@@ -15,6 +15,15 @@ import type { Migration } from '../database/migrate';
  * - `group_snapshots` and `snapshot_chunks`: the envelope for one recipient, the time
  *   the snapshot began, and its encrypted chunks. The recipient can still be unregistered.
  *
+ * And about the database's usage, which belongs to no group (SYNC-462.1, ADR-0065):
+ *
+ * - `usage_crossings`: a threshold that the usage has reached, `tell` or `refuse`, with
+ *   the usage and the API's time when that was found. The row goes when the usage is
+ *   measured below the threshold.
+ * - `usage_tellings`: a way of telling the owner of a crossing, `issue` or `email`, with
+ *   the API's time when its last try began and whether it succeeded. A try that failed
+ *   leaves no row.
+ *
  * The limits on an event, a page and a group are not written here: they are the ones in
  * `packages/domain`, which the routes check (ADR-0007, ADR-0024).
  */
@@ -92,6 +101,24 @@ export const syncMigrations: readonly Migration[] = [
     name: 'sync/0004-add-snapshot-needed-time',
     sql: `
       ALTER TABLE group_members ADD COLUMN snapshot_needed_at_ms bigint DEFAULT NULL;
+    `,
+  },
+  {
+    name: 'sync/0005-create-usage-crossings',
+    sql: `
+      CREATE TABLE usage_crossings (
+        threshold text PRIMARY KEY CHECK (threshold IN ('tell', 'refuse')),
+        usage_bytes bigint NOT NULL,
+        crossed_at_ms bigint NOT NULL
+      );
+
+      CREATE TABLE usage_tellings (
+        threshold text NOT NULL REFERENCES usage_crossings (threshold) ON DELETE CASCADE,
+        way text NOT NULL CHECK (way IN ('issue', 'email')),
+        tried_at_ms bigint NOT NULL,
+        told boolean NOT NULL DEFAULT false,
+        PRIMARY KEY (threshold, way)
+      );
     `,
   },
 ];

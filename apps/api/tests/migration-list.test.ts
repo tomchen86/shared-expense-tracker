@@ -20,5 +20,6 @@ test('the migrations that have merged keep their names and their order', () => {
     'sharing/0008-create-live-transfers',
     'sharing/0009-drop-transfer-code-tables',
     'sharing/0010-create-group-creations',
+    'sync/0005-create-usage-crossings',
   ]);
 });

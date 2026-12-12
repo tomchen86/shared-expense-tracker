@@ -9,15 +9,33 @@ import { migrations } from './migrations';
 import { NodeRooms, type AcceptUpgrade } from './node-room';
 import type { AppLinks } from './sharing/app-links';
 import { ipHashOf } from './sharing/ip';
+import type { DatabaseUsage, OwnerNotices } from './sync/database-usage';
 
 // The PostgreSQL in compose.yaml.
 const LOCAL_DATABASE_URL =
   'postgres://postgres:postgres@127.0.0.1:55432/postgres';
 
+// The usage configuration of local development, as at the top level of
+// wrangler.database.jsonc (ADR-0065): the numbers of staging and production.
+const LOCAL_DATABASE_USAGE: DatabaseUsage = {
+  environment: 'local',
+  planBytes: 1_000_000_000,
+  tellAtPercent: 70,
+  refuseAtPercent: 90,
+};
+
+/** The ways of telling the owner of a server that was given none. */
+const NO_NOTICES: OwnerNotices = {
+  openIssue: () =>
+    Promise.reject(new Error('This server was given no way to open an issue')),
+};
+
 export interface NodeServer {
   url: string;
   close(): Promise<void>;
 }
+
+export type { DatabaseUsage, OwnerNotices };
 
 export interface NodeServerOptions {
   databaseUrl: string;
@@ -33,6 +51,13 @@ export interface NodeServerOptions {
   ipHashKey?: string;
   /** What this environment's verification files and download page say (ADR-0023). */
   appLinks?: AppLinks;
+  /** The usage configuration (SYNC-461.1). Without one the API creates no new group. */
+  databaseUsage?: DatabaseUsage;
+  /**
+   * How the owner is told that the usage passed a threshold (SYNC-462.1). Without it
+   * every try to tell fails, and is made again at the next measurement.
+   */
+  ownerNotices?: OwnerNotices;
 }
 
 /** The request of a WebSocket upgrade, which the server hands over before any body. */
@@ -84,6 +109,12 @@ export function startServer(options: NodeServerOptions): Promise<NodeServer> {
           : incoming.socket.remoteAddress,
       ),
     appLinks,
+    usage: {
+      configuration: options.databaseUsage,
+      notices: options.ownerNotices ?? NO_NOTICES,
+      // This process goes on after the answer, and the work with it.
+      afterAnswer: () => undefined,
+    },
   });
   return new Promise((resolve, reject) => {
     const server = serve(
@@ -174,6 +205,7 @@ async function main(): Promise<void> {
     databaseUrl,
     port,
     ipHashKey: process.env.IP_HASH_KEY,
+    databaseUsage: LOCAL_DATABASE_USAGE,
   });
   console.log(`API listening on ${server.url}`);
 }

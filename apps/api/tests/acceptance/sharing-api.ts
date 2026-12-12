@@ -19,7 +19,13 @@ import {
 import type { Sql } from '../../src/database/connect';
 import { runMigrations } from '../../src/database/migrate';
 import { migrations } from '../../src/migrations';
-import { startServer, type NodeServer } from '../../src/node';
+import {
+  startServer,
+  type DatabaseUsage,
+  type NodeServer,
+  type NodeServerOptions,
+  type OwnerNotices,
+} from '../../src/node';
 import { createTestDatabase, type TestDatabase } from '../support/database';
 
 // The sharing tests stand in for phones (ADR-0015): each test gets a database of its own
@@ -114,12 +120,70 @@ export interface RequestInput {
 
 const HASH_KEY = 'a test key for the keyed hash of an IP';
 
+/**
+ * The usage configuration every test serves the API with unless it says otherwise: a
+ * limit no test database comes near, so no threshold is crossed (SYNC-461.1).
+ */
+export const ROOMY_USAGE: DatabaseUsage = {
+  environment: 'test',
+  planBytes: 1_000_000_000_000_000,
+  tellAtPercent: 70,
+  refuseAtPercent: 90,
+};
+
+/** What the API told the owner, in the order each way succeeded (SYNC-462.1). */
+export interface Told {
+  issues: { title: string; body: string }[];
+  emails: { subject: string; text: string }[];
+}
+
 const world = {
   now: T,
   ip: HOME,
   database: undefined as TestDatabase | undefined,
   server: undefined as NodeServer | undefined,
+  usage: ROOMY_USAGE as DatabaseUsage | undefined,
+  told: { issues: [], emails: [] } as Told,
+  /** Whether each way of telling fails, as GitHub or the email service would. */
+  failing: { issue: false, email: false },
+  /** Whether each way of telling never comes back, as a Worker that stopped would not. */
+  hanging: { issue: false, email: false },
+  /** Ends the tries that have not come back, as failures, when the test ends. */
+  unhang: [] as (() => void)[],
 };
+
+/** A try that comes back only when the test ends, and then as a failure. */
+function aTryThatHangs(): Promise<void> {
+  return new Promise((_, failed) => {
+    world.unhang.push(() => failed(new Error('The try never came back')));
+  });
+}
+
+/** The ways of telling the owner that the tests' servers use: they record what is sent. */
+const ownerNotices: OwnerNotices = {
+  openIssue: async (issue) => {
+    if (world.hanging.issue) return aTryThatHangs();
+    if (world.failing.issue) throw new Error('GitHub refused the issue');
+    world.told.issues.push({ ...issue });
+  },
+  sendEmail: async (email) => {
+    if (world.hanging.email) return aTryThatHangs();
+    if (world.failing.email) throw new Error('The email was not sent');
+    world.told.emails.push({ ...email });
+  },
+};
+
+/**
+ * The usage configuration and ways of telling the owner of the world now, for a test that
+ * serves the API a second time on the same database.
+ */
+export const usageOptions = (): Pick<
+  NodeServerOptions,
+  'databaseUsage' | 'ownerNotices'
+> => ({
+  ...(world.usage ? { databaseUsage: world.usage } : {}),
+  ownerNotices,
+});
 
 export interface Answer {
   status: number;
@@ -140,21 +204,76 @@ export function useSharingApi({
   beforeEach(async () => {
     world.now = T;
     world.ip = HOME;
+    world.usage = ROOMY_USAGE;
+    world.told = { issues: [], emails: [] };
+    world.failing = { issue: false, email: false };
+    world.hanging = { issue: false, email: false };
+    world.unhang = [];
     world.database = await createTestDatabase();
     await runMigrations(world.database.sql, migrations);
-    world.server = await startServer({
+    serverOptions = {
       databaseUrl: world.database.url,
       now: () => world.now,
       ...(ipHashKey === null ? {} : { ipHashKey }),
       ...(ownClientIp ? { clientIp: () => world.ip } : {}),
-    });
+    };
+    world.server = await startServer({ ...serverOptions, ...usageOptions() });
   });
   afterEach(async () => {
+    for (const unhang of world.unhang) unhang();
     await world.server?.close();
     await world.database?.drop();
     world.server = undefined;
     world.database = undefined;
   });
+}
+
+let serverOptions: NodeServerOptions | undefined;
+
+/**
+ * Serves the API again on the test's database, as a deploy with another configuration
+ * would: from now on with `usage` as its usage configuration, or none for `undefined`.
+ * What the database records stays.
+ */
+export async function serveWithUsage(usage: DatabaseUsage | undefined) {
+  world.usage = usage;
+  await world.server?.close();
+  world.server = await startServer({ ...serverOptions!, ...usageOptions() });
+}
+
+/** From now on, opening an issue or sending an email fails, or succeeds again. */
+export function tellingFails(ways: { issue?: boolean; email?: boolean }) {
+  world.failing = { ...world.failing, ...ways };
+}
+
+/** From now on, opening an issue or sending an email never comes back, or does again. */
+export function tellingHangs(ways: { issue?: boolean; email?: boolean }) {
+  world.hanging = { ...world.hanging, ...ways };
+}
+
+/** What the API has told the owner so far. */
+export const told = (): Told => world.told;
+
+/** The database's usage as PostgreSQL reports it now, in bytes (SYNC-461.1). */
+export async function databaseBytes(): Promise<number> {
+  const [row] = await world.database!.sql<{ bytes: string }[]>`
+    SELECT pg_database_size(current_database())::text AS bytes`;
+  return Number(row!.bytes);
+}
+
+/**
+ * A usage configuration under which the database's usage now is `percent`% of the
+ * plan's limit, with the thresholds at 70% and 90% unless given.
+ */
+export async function usageAt(
+  percent: number,
+  thresholds: Partial<DatabaseUsage> = {},
+): Promise<DatabaseUsage> {
+  return {
+    ...ROOMY_USAGE,
+    planBytes: Math.floor(((await databaseBytes()) * 100) / percent),
+    ...thresholds,
+  };
 }
 
 /** The test's own database, for what a test cannot do or see through the API. */

@@ -1,5 +1,5 @@
 import worker from '../../src/workers';
-import { databaseUrl, setTime } from './sharing-api';
+import { ROOMY_USAGE, databaseUrl, setTime } from './sharing-api';
 import { bothInBrisbane } from './sharing-invites-api';
 import {
   BRISBANE,
@@ -25,6 +25,17 @@ import {
 
 useSyncApi();
 
+/** The Worker's bindings on this database. */
+function bindingsOn(connectionString: string): {
+  HYPERDRIVE: { connectionString: string };
+} {
+  const bindings = {
+    HYPERDRIVE: { connectionString },
+    DATABASE_USAGE: ROOMY_USAGE,
+  };
+  return bindings;
+}
+
 /** Where no PostgreSQL answers. */
 const NO_DATABASE = 'postgres://postgres:postgres@127.0.0.1:1/postgres';
 
@@ -42,7 +53,9 @@ describe('SYNC-145.2', () => {
     const cronFires = (connectionString: string) =>
       worker.scheduled(
         { cron: '0 19 * * *', scheduledTime: today - 2 * DAY },
-        { HYPERDRIVE: { connectionString } },
+        // With a usage configuration no test database comes near, so that the
+        // measurement after the cleanup tells nobody (SYNC-464.1).
+        bindingsOn(connectionString),
         {
           waitUntil: (promise: Promise<unknown>) => {
             waitedFor.push(promise);

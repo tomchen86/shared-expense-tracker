@@ -16,6 +16,7 @@ import { sendTo } from '../support/signed';
 import {
   databaseContents,
   databaseUrl,
+  usageOptions,
   fieldOf,
   now,
   send,
@@ -85,7 +86,11 @@ export function aMinuteLater() {
 export async function ownServer(
   clock: () => number = now,
 ): Promise<NodeServer> {
-  const server = await startServer({ databaseUrl: databaseUrl(), now: clock });
+  const server = await startServer({
+    databaseUrl: databaseUrl(),
+    now: clock,
+    ...usageOptions(),
+  });
   ownServers.push(server);
   return server;
 }
