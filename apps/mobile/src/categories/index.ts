@@ -1,5 +1,5 @@
 export { ManageCategoriesScreen } from './manage-categories-screen';
-export { categoryMigrations } from './migrations';
+export { categoryIconMigration, categoryMigrations } from './migrations';
 export {
   createCategory,
   ensureDefaultCategories,
@@ -7,4 +7,5 @@ export {
   listCategories,
   updateCategory,
   type Category,
+  type OpenedIcon,
 } from './repository';

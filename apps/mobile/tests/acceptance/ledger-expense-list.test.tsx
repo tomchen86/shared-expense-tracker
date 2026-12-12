@@ -1229,7 +1229,7 @@ async function addExpenseOfEach(names: string[]) {
   for (const name of names) await addExpense({ title: name, category: name });
 }
 
-test('[CATEGORIES-63.3] draws the emoji of each default category on its card', async () => {
+test('[CATEGORIES-63.4] draws the emoji of each default category on its card', async () => {
   await startExpenses();
 
   await addExpenseOfEach(DEFAULT_CATEGORY_EMOJI.map(([name]) => name));
@@ -1325,7 +1325,7 @@ test.each([
     ],
   ],
 ] as [string, [string, string][]][])(
-  '[CATEGORIES-63.3] picks the emoji by the name: %s',
+  '[CATEGORIES-63.4] picks the emoji by the name: %s',
   async (_rule, categories) => {
     await startExpenses();
     for (const [name] of categories) await addCategory(name);
@@ -1338,7 +1338,7 @@ test.each([
   },
 );
 
-test('[CATEGORIES-63.3] changes the emoji when the category is renamed', async () => {
+test('[CATEGORIES-63.4] changes the emoji when the category is renamed', async () => {
   await startExpenses();
   await addExpense({ category: 'Shopping' });
   expect(emojiOn('Coffee run')).toEqual(['🛍️']);

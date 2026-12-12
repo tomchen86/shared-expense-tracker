@@ -1,0 +1,63 @@
+appId: com.tomchen.sharedexpensetracker
+name: '[CATEGORIES-70.1] Reaches and selects the icons while the keyboard stays open'
+tags:
+  - android
+---
+# The icons are the last section of the category form, so on a 360×640 dp Android screen the
+# keyboard covers them: this also runs there, with scripts/e2e-android.sh.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      text: Expenses
+      selected: true
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn: Settings
+- waitForAnimationToEnd
+- tapOn: Manage Categories
+- waitForAnimationToEnd
+- tapOn: Add category
+- waitForAnimationToEnd
+- assertVisible: New Category
+- tapOn: Category name
+- inputText: Cafe
+- waitForAnimationToEnd
+# iOS keeps a control hidden by the keyboard in its tree, so scrolling until visible alone would
+# stop at once there. A drag that moves nothing closes the keyboard, so scroll no further than this.
+- swipe:
+    start: 50%, 45%
+    end: 50%, 15%
+    duration: 400
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: 'Select icon 🏷️'
+    direction: DOWN
+- tapOn: 'Select icon 🏷️'
+- waitForAnimationToEnd
+- assertVisible:
+    text: 'Select icon 🏷️'
+    selected: true
+- scrollUntilVisible:
+    element: Category name
+    direction: UP
+# The keyboard stayed open. Closing it also uncovers the icons, so selecting one does not
+# prove this. Only Android reports focus, and only iOS refuses to type without it.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          text: Category name
+          focused: true
+- inputText: ' Bar'
+- waitForAnimationToEnd
+- assertVisible: Cafe Bar
+- scrollUntilVisible:
+    element: Automatic icon
+    direction: DOWN
+- tapOn: Automatic icon
+- waitForAnimationToEnd
+- assertVisible:
+    text: Automatic icon
+    selected: true

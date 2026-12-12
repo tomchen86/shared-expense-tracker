@@ -4,7 +4,7 @@
 
 Manual export and import: saving all of this phone's data as one file, and replacing this phone's data with the contents of a file. The two read and write only what is on the phone, and connect to no server (ADR-0005). Their entry points are the two rows "Export Data" and "Import Data" in the DATA section of the Settings root screen (SHELL-71.3).
 
-All the data is everything in the local data (shell): personal and group expenses with their payments, shares, saved split (ledger's LEDGER-287.4), last modified time and store, those in the trash included, and the sort order, filter and saved filters of the expense list and of each group's screen (ledger); each space's categories, archived ones included (categories); groups and members, archived groups and former members included (groups); the local identity and its name, the appearance option (shell) and Insights' chart type (insights); and the migration records of the migrations this data has run (ADR-0006). An export file is the file the app makes when it exports: a SQLite database file whose contents are a copy of all the data at one moment, which also records the export time, that is, the moment it was made (ADR-0020). An export file's version is its migration records: when the records are a beginning part of the app's list of migrations, the file is older than the app; when the records hold the whole list and after it migrations the app does not have, the file is newer than the app.
+All the data is everything in the local data (shell): personal and group expenses with their payments, shares, saved split (ledger's LEDGER-287.4), last modified time and store, those in the trash included, and the sort order, filter and saved filters of the expense list and of each group's screen (ledger); each space's categories, archived ones included, each with its chosen icon (categories); groups and members, archived groups and former members included (groups); the local identity and its name, the appearance option (shell) and Insights' chart type (insights); and the migration records of the migrations this data has run (ADR-0006). An export file is the file the app makes when it exports: a SQLite database file whose contents are a copy of all the data at one moment, which also records the export time, that is, the moment it was made (ADR-0020). An export file's version is its migration records: when the records are a beginning part of the app's list of migrations, the file is older than the app; when the records hold the whole list and after it migrations the app does not have, the file is newer than the app.
 
 The share sheet is the system's screen for saving a file elsewhere or handing it to another app. The file picker is the system's screen that lets the user pick a file; what it hands the app is a copy of that file. Temporary files are files outside the local data that the app writes on the phone for one export or import, including the export file handed to the share sheet and the copy the file picker hands over. An export's temporary files remain after the share sheet closes, and are deleted only at the app's next launch or the next export (BACKUP-25.1). An export is in progress from the tap on "Export Data" until the share sheet closes, or until the alert that the export failed shows. An import is in progress from the tap on "Import Data" until one of these happens: the user cancels in the file picker, an alert that the file cannot be imported shows, the user taps "Cancel" in the confirmation, the import finishes, or the alert that the import failed shows. The time zone the device is in, the date format of the phone's region and the phone's region are all as ledger defines them.
 
@@ -610,7 +610,7 @@ IF the database file the user picked has anything besides the tables and indexes
 
 ### Requirement: BACKUP-16.7 An export file whose contents break the rules is not written to the local data
 
-IF the export file's contents break the rules, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. For the repayments' rules, see BACKUP-31.1; expenses whose saved split is By amount also have the rules of BACKUP-35.2, those that are By item those of BACKUP-44.2, the own IDs of expenses and repayments those of BACKUP-46.2, each category's ID those of BACKUP-49.2, each group's and each member's ID those of BACKUP-50.1, the local identity's user ID those of BACKUP-51.1, the people in group expenses' saved splits and the other IDs that shared ledgers' events take from the local data those of BACKUP-52.2, the IDs and stamps of the records shared ledgers store those of BACKUP-48.3, the type of the value each column stores those of BACKUP-53.2, control characters in names, titles and notes those of BACKUP-54.1, and the group and member IDs and the text in the records shared ledgers store those of BACKUP-55.1; the rules for the other contents are only these: the database's own constraints all hold, that is, each table's CHECK, NOT NULL, UNIQUE, primary key and foreign key; there is a local identity; the space each category and each expense belongs to is the local identity's personal space or a group in the export file; for expenses of the personal space, the payments and shares are all recorded under the personal participant; for expenses of a group that is not a shared ledger, the payments and shares are all recorded under that group's members, former members included; each expense's payments add up to its amount, and so do its shares; for an expense whose saved split is By percentage (LEDGER-287.4), each person sharing has one percentage, no percentage is recorded under anyone else, each percentage is an integer from 0 to 100, and they add up to 100; each expense's currency is a supported currency (LEDGER-1.1); each expense's date is a valid expense date (LEDGER-9.1); when an expense has a store (LEDGER-252.2), its store name is not empty, its address, when it has one, is not empty, the latitude and longitude, the two of them, are either both there or both absent, the latitude is a number from −90 to 90 and the longitude a number from −180 to 180, and with no store name there is no address or location either. For expenses of the shared ledgers in an export file, whoever the payments and shares are recorded under does not break the rules; the other rules hold as before, and what they are recorded under must still be IDs (BACKUP-52.2): after events are applied, they can be recorded under IDs that are not members of that group on this phone (ADR-0021), and a file such a phone exports must import back too (ADR-0025).
+IF the export file's contents break the rules, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. For the repayments' rules, see BACKUP-31.1; expenses whose saved split is By amount also have the rules of BACKUP-35.2, those that are By item those of BACKUP-44.2, the own IDs of expenses and repayments those of BACKUP-46.2, each category's ID those of BACKUP-49.2, each group's and each member's ID those of BACKUP-50.1, the local identity's user ID those of BACKUP-51.1, the people in group expenses' saved splits and the other IDs that shared ledgers' events take from the local data those of BACKUP-52.2, the IDs and stamps of the records shared ledgers store those of BACKUP-48.3, the type of the value each column stores those of BACKUP-53.2, control characters in names, titles and notes those of BACKUP-54.1, the group and member IDs and the text in the records shared ledgers store those of BACKUP-55.1, and each category's chosen icon those of BACKUP-56.1; the rules for the other contents are only these: the database's own constraints all hold, that is, each table's CHECK, NOT NULL, UNIQUE, primary key and foreign key; there is a local identity; the space each category and each expense belongs to is the local identity's personal space or a group in the export file; for expenses of the personal space, the payments and shares are all recorded under the personal participant; for expenses of a group that is not a shared ledger, the payments and shares are all recorded under that group's members, former members included; each expense's payments add up to its amount, and so do its shares; for an expense whose saved split is By percentage (LEDGER-287.4), each person sharing has one percentage, no percentage is recorded under anyone else, each percentage is an integer from 0 to 100, and they add up to 100; each expense's currency is a supported currency (LEDGER-1.1); each expense's date is a valid expense date (LEDGER-9.1); when an expense has a store (LEDGER-252.2), its store name is not empty, its address, when it has one, is not empty, the latitude and longitude, the two of them, are either both there or both absent, the latitude is a number from −90 to 90 and the longitude a number from −180 to 180, and with no store name there is no address or location either. For expenses of the shared ledgers in an export file, whoever the payments and shares are recorded under does not break the rules; the other rules hold as before, and what they are recorded under must still be IDs (BACKUP-52.2): after events are applied, they can be recorded under IDs that are not members of that group on this phone (ADR-0021), and a file such a phone exports must import back too (ADR-0025).
 
 #### Scenario: shares not adding up to the amount
 
@@ -951,6 +951,11 @@ WHEN the user picks an export file whose version is older than the app, the mobi
 
 - **WHEN** Taylor's data, exported by the app before expenses had a store (ledger's LEDGER-252.2), is picked, and "Replace" is tapped
 - **THEN** it is imported as usual; Coffee run's details screen has no store, and the Store row of its Edit Expense is "Store, None"
+
+#### Scenario: a file exported by an app whose categories had no chosen icon yet
+
+- **WHEN** Taylor's data, exported by the app before categories had a chosen icon (categories' CATEGORIES-68.2), is picked, and "Replace" is tapped
+- **THEN** it is imported as usual; no category has a chosen icon: the "Edit Category" of Gym and that of Brisbane's Flights each have "Automatic icon" marked as selected
 
 #### Scenario: breaking the rules after the upgrade
 
@@ -1331,6 +1336,69 @@ IF, among the records a shared ledger in the export file stores (sync, ADR-0025)
 
 - **WHEN** there is an extra expense record whose ID is `b0000000-0000-4000-8000-0000000000aa`, the rest the same as Lunch's record, except that the value of the title unit is the number 7
 - **THEN** this does not break this requirement, and what shows is "Replace All Data?"
+
+### Requirement: BACKUP-56.1 An export file in which a category's chosen icon breaks the rules is not written to the local data
+
+IF a category's chosen icon in the export file (categories' CATEGORIES-68.2) is empty text or carries control characters (U+0000 to U+001F, U+007F to U+009F), or, among the records a shared ledger in the export file stores (sync, ADR-0025), the icon in the units of a category record is text that sync's SYNC-469.1 does not accept, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. A category with no chosen icon follows the rules, and so does a chosen icon the app does not offer (CATEGORIES-65.1): the icon is not compared with the 40 icons, because another version of the app may have saved it. The categories of every space are looked at, as BACKUP-54.1 looks at their names: personal ones and those of groups that are not shared ledgers, of shared ledgers and of read-only copies, and archived categories and the categories of archived groups count too. Unpaired surrogates can be stored in a category's chosen icon only as invalid UTF-8, and this requirement does not look at them there, as BACKUP-54.1 does not. The records looked at and the way they are looked at are the same as in BACKUP-55.1: received results stored beside records, records that read-only copies store, and records with no matching category are all looked at; a record's JSON can write unpaired surrogates, so they are not accepted there; an icon in a record that is not text, such as a number, is not looked at by this requirement. This app saves only the icons it offers (CATEGORIES-66.1), and no phone applies an event or a snapshot whose icon SYNC-469.1 does not accept, so an export file carrying such an icon has been altered. If it were written to the local data, the category's group could not become a shared ledger, because this phone itself would not apply the icon it records for the category (sync's SYNC-473.1, SYNC-21.1); a phone in a shared ledger could not make a snapshot of it (SYNC-98.7); and on iOS, text carrying NUL is stored only up to the NUL (ADR-0061), so the phone would hold another icon than the file does.
+
+#### Scenario: control characters
+
+- **WHEN** the export file is Taylor's data, and the chosen icon of the personal category Gym was changed to 🎮 followed by NUL (U+0000); or followed by a newline; or by a tab; or by DEL (U+007F); or by U+0085; or to NUL followed by 🎮
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+
+#### Scenario: empty text
+
+- **WHEN** in that export file, Gym's chosen icon was changed to empty text
+- **THEN** "Unable to Import Data" shows, and the local data does not change
+
+#### Scenario: every space
+
+- **WHEN** in that export file, the chosen icon of Brisbane's category Flights was changed to ✈️ followed by NUL; or that of the archived personal category Travel; or that of the Shopping of the archived group Tokyo
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+
+#### Scenario: a shared ledger's category and a read-only copy's
+
+- **WHEN** in the export file, Brisbane is a shared ledger, or a read-only copy, and the chosen icon of its category Flights was changed to ✈️ followed by NUL, with Flights's record unchanged
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+
+#### Scenario: icons within the rules
+
+- **WHEN** in that export file, Gym has no chosen icon; or its chosen icon is 🎮; or 🦖, which the app does not offer; or `abc`
+- **THEN** none of these breaks the rules, and what shows is "Replace All Data?"
+
+#### Scenario: icons in records
+
+- **WHEN** in the export file, Brisbane is a shared ledger whose category Flights was given the icon ✈️; in Flights's record the icon was changed to ✈️ followed by NUL, with the stored category unchanged; or to empty text; or to ✈️ followed by an unpaired U+D83C
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+
+#### Scenario: received results and read-only copies
+
+- **WHEN** Flights's record follows the rules, and in the received result stored beside it, the icon is ✈️ followed by NUL; or Brisbane is a read-only copy, and the icon in Flights's record is ✈️ followed by NUL
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change
+
+#### Scenario: a record with no matching category, and two record kinds
+
+- **WHEN** the file has an extra category record like Flights's under the ID `c0000000-0000-4000-8000-0000000000aa`, which no category has, and its icon is ✈️ followed by NUL; or the kind stored beside that record's ID column is member, and its content is that category's; or, in Flights's own record, the kind the content writes was changed to member, and the icon in its units is ✈️ followed by NUL
+- **THEN** in each case, "Unable to Import Data" shows, and the local data does not change; when the extra category record's icon is ✈️, what shows is "Replace All Data?"
+
+#### Scenario: records within the rules
+
+- **WHEN** the icon in Flights's record is ✈️; or 🦖; or empty (no chosen icon); or the number 7, which is not text
+- **THEN** none of these breaks this requirement, and what shows is "Replace All Data?"
+
+### Requirement: BACKUP-57.1 The export file carries each category's chosen icon, and after an import the chosen icons are the export file's
+
+The mobile app SHALL carry each category's chosen icon (categories' CATEGORIES-68.2) in the export file with its category (BACKUP-3.1), for the categories of every space, an icon the app does not offer included (CATEGORIES-65.1), and after an import (BACKUP-13.3) each category's chosen icon is the one the export file holds: a category with no chosen icon in the export file has none after the import.
+
+#### Scenario: Taylor's data with chosen icons
+
+- **WHEN** the phone has Taylor's data, in which the personal category Gym was given 🎮 and Brisbane's Flights ✈️; "Export Data" is tapped, and the export file is picked on a phone opening the app for the first time, where "Replace" is tapped
+- **THEN** on that phone, Gym's "Edit Category" has "Select icon 🎮" marked as selected, the "Edit Category" of Brisbane's Flights has "Select icon ✈️", and Shopping's has "Automatic icon"
+
+#### Scenario: the phone's own icons are replaced
+
+- **WHEN** Taylor's data is exported, then Gym is given 🎵 and Shopping 🏨 on the phone, and the export file is imported on it
+- **THEN** the "Edit Category" of Gym and that of Shopping each have "Automatic icon" marked as selected
 
 ### Requirement: BACKUP-32.1 The export file carries whether each repayment is in the trash and its last modified time
 

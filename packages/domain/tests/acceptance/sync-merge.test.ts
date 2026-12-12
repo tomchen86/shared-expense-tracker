@@ -508,7 +508,7 @@ test('[SYNC-15.1] the next change is stamped after the event just merged', () =>
   );
 });
 
-test('[SYNC-16.2] a record with every unit shows the value each unit holds now', () => {
+test('[SYNC-16.3] a record with every unit shows the value each unit holds now', () => {
   const record = merged(
     [dinnerChange(at(2000), { title: 'Supper' })],
     dinner(),
@@ -518,7 +518,7 @@ test('[SYNC-16.2] a record with every unit shows the value each unit holds now',
   expect(syncRecordValues(record)).toEqual({ ...DINNER, title: 'Supper' });
 });
 
-test('[SYNC-16.2] a record that only got a later change shows nothing until its first event arrives', () => {
+test('[SYNC-16.3] a record that only got a later change shows nothing until its first event arrives', () => {
   const early = merged([
     dinnerChange(at(2000, 0, 'phone-b'), { title: 'Supper' }),
   ]);
@@ -530,13 +530,13 @@ test('[SYNC-16.2] a record that only got a later change shows nothing until its 
   });
 });
 
-test('[SYNC-16.2] a deleted record shows nothing', () => {
+test('[SYNC-16.3] a deleted record shows nothing', () => {
   const gone = merged([deletion('expense', 'dinner', at(2000))], dinner());
 
   expect(syncRecordValues(gone)).toBeUndefined();
 });
 
-test('[SYNC-16.2] a category shows nothing until it has its name, color and archived mark', () => {
+test('[SYNC-16.3] a category shows nothing until it has its name, color and archived mark', () => {
   const partial = merged([
     change('category', 'cat-fuel', CREATED, { name: 'Fuel', color: '#1E88E5' }),
   ]);
@@ -549,7 +549,7 @@ test('[SYNC-16.2] a category shows nothing until it has its name, color and arch
   expect(syncRecordValues(whole)).toEqual(FUEL_CATEGORY);
 });
 
-test('[SYNC-16.2] a member shows nothing until it has its name and removed mark', () => {
+test('[SYNC-16.3] a member shows nothing until it has its name and removed mark', () => {
   const partial = merged([
     change('member', BLAKE_ID, CREATED, { name: 'Blake' }),
   ]);
@@ -562,7 +562,7 @@ test('[SYNC-16.2] a member shows nothing until it has its name and removed mark'
   expect(syncRecordValues(whole)).toEqual({ name: 'Blake', removed: true });
 });
 
-test('[SYNC-16.2] a group shows its name', () => {
+test('[SYNC-16.3] a group shows its name', () => {
   const group = merged([
     change('group', BRISBANE, CREATED, { name: 'Brisbane' }),
   ]);

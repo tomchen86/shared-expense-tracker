@@ -2,7 +2,11 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CREATE_EXPORT_TABLE, EXPORT_TABLE } from '../../src/backup/export';
-import { readExportFile } from '../../src/backup/import';
+import { importData, readExportFile } from '../../src/backup/import';
+import {
+  listCategories,
+  readOpenedIcon,
+} from '../../src/categories/repository';
 import { ensureLocalIdentity } from '../../src/shell/identity';
 import { appMigrations } from '../../src/shell/migrations';
 import { initializeDatabase, type Database } from '../../src/storage';
@@ -63,6 +67,51 @@ async function exportStoring({
   }
 }
 
+const FLIGHTS = 'c0000000-0000-4000-8000-000000000001';
+const PLANE = '\u2708\uFE0F';
+
+/** A category's unit as a stored record writes it. */
+const unit = (value: unknown) => JSON.stringify({ value, stamp });
+
+/**
+ * An export file whose one shared ledger has the category Flights, with the plane as its
+ * chosen icon, and stores `record` as the category's record.
+ */
+async function exportWithCategoryRecord(record: string) {
+  const file = openNodeDatabase(path);
+  try {
+    await initializeDatabase(file, appMigrations, false, ensureLocalIdentity);
+    await file.run('INSERT INTO groups (id, name, position) VALUES (?, ?, 0)', [
+      GROUP,
+      'Brisbane',
+    ]);
+    await file.run('INSERT INTO sync_groups (groupId, device) VALUES (?, ?)', [
+      GROUP,
+      stamp.device,
+    ]);
+    await file.run(
+      `INSERT INTO categories (id, name, color, isDefault, position, spaceId, icon)
+       VALUES (?, 'Flights', '#00ACC1', 0, 1, ?, ?)`,
+      [FLIGHTS, GROUP, PLANE],
+    );
+    await file.run(
+      `INSERT INTO sync_records (groupId, type, id, created, record)
+       VALUES (?, 'category', ?, ?, ?)`,
+      [GROUP, FLIGHTS, JSON.stringify(stamp), record],
+    );
+    await file.exec(
+      `${CREATE_EXPORT_TABLE}; INSERT INTO ${EXPORT_TABLE} VALUES (0)`,
+    );
+  } finally {
+    await file.close();
+  }
+}
+
+/** Flights's record, with `icon` as the JSON text of its icon unit. */
+const flightsRecord = (icon: string) =>
+  `{"type":"category","id":"${FLIGHTS}","units":{"name":${unit('Flights')},` +
+  `"color":${unit('#00ACC1')},"archived":${unit(false)},"icon":${icon}}}`;
+
 /** More IDs than one call takes as arguments. */
 const manyIds = () => Array.from({ length: 130_000 }, (_, at) => `e${at}`);
 
@@ -108,3 +157,52 @@ test('takes the same file with a creation stamp that is one', async () => {
     groups: 1,
   });
 });
+
+// The import reads a record as JSON.parse does, which takes the last of a key written
+// twice. SQLite's JSON functions take the first, so a read of the stamp with them would
+// meet "bad" here.
+test('lists the categories of an imported file whose category record writes the stamp of its icon unit twice, and opens a form on the stamp the import judged', async () => {
+  await exportWithCategoryRecord(
+    flightsRecord(
+      `{"value":${JSON.stringify(PLANE)},"stamp":"bad","stamp":${JSON.stringify(stamp)}}`,
+    ),
+  );
+  await expect(readExportFile(phone, path)).resolves.toMatchObject({
+    groups: 1,
+  });
+  await importData(phone, path, phone.transaction);
+
+  expect(await listCategories(phone, GROUP)).toMatchObject([
+    { id: FLIGHTS, name: 'Flights', icon: PLANE },
+  ]);
+  expect(await listCategories(phone)).toHaveLength(1);
+  expect(await readOpenedIcon(phone, FLIGHTS)).toEqual({
+    icon: PLANE,
+    iconStamp: stamp,
+  });
+});
+
+test.each([
+  ['is no JSON', 'not JSON'],
+  ['is the JSON null', 'null'],
+  ['is a JSON text', '"units"'],
+  ['has no units', `{"type":"category","id":"${FLIGHTS}"}`],
+  ['has null for its units', '{"units":null}'],
+  ['has null for its icon unit', flightsRecord('null')],
+  ['has a text for its icon unit', flightsRecord('"plane"')],
+  ['has an icon unit without a stamp', flightsRecord('{"value":null}')],
+])(
+  'lists the categories of an imported file whose category record %s, and opens a form with no stamp for the icon',
+  async (_, record) => {
+    await exportWithCategoryRecord(record);
+    await expect(readExportFile(phone, path)).resolves.toMatchObject({
+      groups: 1,
+    });
+    await importData(phone, path, phone.transaction);
+
+    const [flights, ...others] = await listCategories(phone);
+    expect(others).toEqual([]);
+    expect(flights).toMatchObject({ id: FLIGHTS, icon: PLANE });
+    expect(await readOpenedIcon(phone, FLIGHTS)).toEqual({ icon: PLANE });
+  },
+);

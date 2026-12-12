@@ -15,3 +15,10 @@ export const categoryMigrations: readonly string[] = [
   `ALTER TABLE categories ADD COLUMN isArchived INTEGER NOT NULL DEFAULT 0
     CHECK (isArchived IN (0, 1))`,
 ];
+
+/**
+ * A category's chosen icon (ADR-0067): the emoji itself, or NULL for a category that has
+ * none, as every category the phone held before has.
+ */
+export const categoryIconMigration = `ALTER TABLE categories ADD COLUMN icon TEXT
+  CHECK (icon IS NULL OR (typeof(icon) = 'text' AND length(icon) > 0))`;

@@ -10,6 +10,7 @@ import {
 } from '../shell';
 import type { Database, SqlExecutor } from '../storage';
 import { readDuplicateTargets } from '../sync/duplicates';
+import { categoryEmoji } from '../ui/category-emoji';
 import {
   listExpensesForCards,
   subscribeToExpenses,
@@ -37,6 +38,8 @@ export interface ExpenseView extends Expense {
   /** The assignment as stored, even after the category used for display changes. */
   categorySnapshot: Expense['category'];
   categoryLabel: string;
+  /** The emoji of the category as it is now (LEDGER-33.5, CATEGORIES-64.1). */
+  categoryEmoji: string;
   group?: Group;
   members: GroupMember[];
   paidByMe: boolean;
@@ -121,6 +124,7 @@ export function expenseViews(
       categoryLabel: category?.isArchived
         ? `${cardCategory.name} (Archived)`
         : cardCategory.name,
+      categoryEmoji: categoryEmoji(cardCategory),
       group,
       members,
       ...participation(expense, personalSpaceId, own),

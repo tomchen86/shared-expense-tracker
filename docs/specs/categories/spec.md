@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Categories for expenses: the palette, the default categories, the rules for category names and colors, category scopes, and adding, renaming and recoloring on Manage Categories and Group Categories. The palette, the default categories, and the name and color rules live in `packages/domain`, and every client applies the same set (ADR-0002); the domain compares only with the other categories passed to it. The mobile app keeps categories in its local data (ADR-0006). Every category has a name and a color from the palette, and belongs to exactly one scope. A scope is a space: the personal scope is your personal space, and a group scope is a group (ADR-0011). Every scope starts with its own set of default categories (CATEGORIES-6.2, 30.1), and categories added in that scope later belong to it too; a personal category is a category that belongs to the personal scope, and a group category is a category that belongs to a group's scope. The screen that manages categories is Manage Categories when opened with the personal scope and Group Categories when opened with a group scope (CATEGORIES-22.2, 23.4); the two differ only in which scope's categories they manage. An archived group's Group Categories is Group Categories opened with the scope of an archived group (groups), on which categories cannot be added, edited, removed, restored or deleted (CATEGORIES-38.2, 43.1, 44.1, 45.1). The category form is the form that opens when a category is added or edited on this screen. The scope's other categories are the categories in the local data that belong to the same scope as a category, archived ones included, and, when editing, not the one being edited. A category can be archived: archived categories are listed under "ARCHIVED" and are no longer offered for new expenses, but they still belong to their scope, the expenses that used them stay as they were (CATEGORIES-36.1), and tapping one restores it (CATEGORIES-38.2). The expenses that use a category are the expenses in the local data that store the category's ID (LEDGER-27.2). Removing a category is swiping its row under "CATEGORIES" left and tapping "Remove", or doing the screen reader's "Remove" action (CATEGORIES-32.3, 33.3). The number of characters is the number of UTF-16 code units, that is, the length of a JavaScript string, so an emoji such as 😀 counts as two characters.
+Categories for expenses: the palette, the default categories, the rules for category names and colors, category scopes, the icon a category can be given, and adding, renaming and recoloring on Manage Categories and Group Categories. The palette, the default categories, and the name and color rules live in `packages/domain`, and every client applies the same set (ADR-0002); the domain compares only with the other categories passed to it. The mobile app keeps categories in its local data (ADR-0006). Every category has a name and a color from the palette, and belongs to exactly one scope. A category's chosen icon is the icon saved for it in the local data (CATEGORIES-68.2): one of the icons the app offers (CATEGORIES-64.1), or one that another phone or an export file gave it (CATEGORIES-65.1); a category that was never given one has no chosen icon, and its emoji is the one its name gives (CATEGORIES-63.4). A scope is a space: the personal scope is your personal space, and a group scope is a group (ADR-0011). Every scope starts with its own set of default categories (CATEGORIES-6.2, 30.1), and categories added in that scope later belong to it too; a personal category is a category that belongs to the personal scope, and a group category is a category that belongs to a group's scope. The screen that manages categories is Manage Categories when opened with the personal scope and Group Categories when opened with a group scope (CATEGORIES-22.2, 23.4); the two differ only in which scope's categories they manage. An archived group's Group Categories is Group Categories opened with the scope of an archived group (groups), on which categories cannot be added, edited, removed, restored or deleted (CATEGORIES-38.2, 43.1, 44.1, 45.1). The category form is the form that opens when a category is added or edited on this screen. The scope's other categories are the categories in the local data that belong to the same scope as a category, archived ones included, and, when editing, not the one being edited. A category can be archived: archived categories are listed under "ARCHIVED" and are no longer offered for new expenses, but they still belong to their scope, the expenses that used them stay as they were (CATEGORIES-36.1), and tapping one restores it (CATEGORIES-38.2). The expenses that use a category are the expenses in the local data that store the category's ID (LEDGER-27.2). Removing a category is swiping its row under "CATEGORIES" left and tapping "Remove", or doing the screen reader's "Remove" action (CATEGORIES-32.3, 33.3). The number of characters is the number of UTF-16 code units, that is, the length of a JavaScript string, so an emoji such as 😀 counts as two characters.
 
 ## Requirements
 
@@ -971,8 +971,8 @@ WHILE the keyboard is open on the category form, the mobile app SHALL let every 
 
 #### Scenario: dismissing the keyboard
 
-- **WHEN** the keyboard is dismissed on a 360×640 dp Android phone
-- **THEN** "Category name" and "Select color #F2858D" are visible without scrolling
+- **WHEN** the keyboard is dismissed on a 360×640 dp Android phone, and the form is scrolled back to its top
+- **THEN** "Category name" and "Select color #F2858D" are both visible, without scrolling further
 
 ### Requirement: CATEGORIES-50.1 (e2e) Scrolling the list or tapping a category row closes revealed actions
 
@@ -1125,9 +1125,9 @@ WHEN an expense's title is looked up for a merchant, the domain package SHALL fi
 - **WHEN** the title is empty, only spaces, "Coffee run", "Booking", "Burger"
 - **THEN** each gives none
 
-### Requirement: CATEGORIES-63.3 A category's emoji
+### Requirement: CATEGORIES-63.4 A category's emoji
 
-The mobile app SHALL decide a category's emoji from the category's current name, neither storing nor syncing it, the same on iOS and Android: ignoring case, it takes the first row below, from top to bottom, with a keyword that matches, except that a Chinese keyword of only one Han character counts only when no English keyword and no Chinese keyword of two or more Han characters matches, and then too the first matching row from top to bottom is taken; when none matches, it is 🏷️; an English keyword must occur at the start of a word in the name, that is, the character right before it is not an English letter, and for an English keyword marked "as whole words", the character right after it cannot be an English letter either; a Chinese keyword counts anywhere in the name, except that for "家" the character right before it cannot be a Han character (Unicode's Han script); an emoji is shown as the characters written below, including the U+FE0F written in it, and they are, in order: ☕️: coffee, cafe, café, 咖啡; 🛒: grocer, supermarket, 買菜, 超市, 菜市; 🍽️: food, dining, restaurant, meal, lunch, dinner, breakfast, 餐, 食, 飯; ⛽️: fuel, petrol, parking, 加油, 停車; 🚗: transport, taxi, uber, commute, car and cars as whole words, 交通, 捷運, 計程車, 公車, 高鐵; ✈️: travel, trip, flight, hotel, vacation, holiday, 旅, 機票, 住宿, 飯店; 🏠: rent, home and homes as whole words, house, 房, 家; ⚡️: bill and bills as whole words, utilit, electric, internet, 帳單, 水電, 電費, 網路; 🛍️: shop, cloth, 購物, 衣; 🎟️: entertain, movie, cinema, game, music, 娛樂, 電影, 遊戲; 💊: health, medic, doctor, pharmac, 醫, 藥, 健康; 🏃: sport, gym, fitness, 運動, 健身; 🎁: gift, present, 禮; 🐾: pet, pets, dog, dogs, cat and cats, all as whole words, and 寵物; 📚: educat, school, book, course, tuition, 學, 書.
+The mobile app SHALL decide a category's emoji from the category's current name, neither storing nor syncing it, the same on iOS and Android, except for a category whose emoji is its chosen icon (CATEGORIES-64.1): ignoring case, it takes the first row below, from top to bottom, with a keyword that matches, except that a Chinese keyword of only one Han character counts only when no English keyword and no Chinese keyword of two or more Han characters matches, and then too the first matching row from top to bottom is taken; when none matches, it is 🏷️; an English keyword must occur at the start of a word in the name, that is, the character right before it is not an English letter, and for an English keyword marked "as whole words", the character right after it cannot be an English letter either; a Chinese keyword counts anywhere in the name, except that for "家" the character right before it cannot be a Han character (Unicode's Han script); an emoji is shown as the characters written below, including the U+FE0F written in it, and they are, in order: ☕️: coffee, cafe, café, 咖啡; 🛒: grocer, supermarket, 買菜, 超市, 菜市; 🍽️: food, dining, restaurant, meal, lunch, dinner, breakfast, 餐, 食, 飯; ⛽️: fuel, petrol, parking, 加油, 停車; 🚗: transport, taxi, uber, commute, car and cars as whole words, 交通, 捷運, 計程車, 公車, 高鐵; ✈️: travel, trip, flight, hotel, vacation, holiday, 旅, 機票, 住宿, 飯店; 🏠: rent, home and homes as whole words, house, 房, 家; ⚡️: bill and bills as whole words, utilit, electric, internet, 帳單, 水電, 電費, 網路; 🛍️: shop, cloth, 購物, 衣; 🎟️: entertain, movie, cinema, game, music, 娛樂, 電影, 遊戲; 💊: health, medic, doctor, pharmac, 醫, 藥, 健康; 🏃: sport, gym, fitness, 運動, 健身; 🎁: gift, present, 禮; 🐾: pet, pets, dog, dogs, cat and cats, all as whole words, and 寵物; 📚: educat, school, book, course, tuition, 學, 書.
 
 #### Scenario: the default categories
 
@@ -1183,3 +1183,226 @@ The mobile app SHALL decide a category's emoji from the category's current name,
 
 - **WHEN** after a Shopping expense is added, Shopping is renamed "Groceries"
 - **THEN** the emoji on the card changes from 🛍️ to 🛒
+
+### Requirement: CATEGORIES-64.1 A chosen icon is the category's emoji
+
+WHILE a category other than Uncategorized has a chosen icon that is one of the icons the app offers, the mobile app SHALL show that icon as the category's emoji (ledger's LEDGER-33.5) instead of the emoji its name gives (CATEGORIES-63.4), the same on iOS and Android, whatever the category's name is, and whether or not the category or its group is archived. The icons the app offers are these 40 emoji, in this order, each shown and saved as the characters written here, including the U+FE0F written in it: 🍽️ (U+1F37D U+FE0F), ☕️ (U+2615 U+FE0F), 🍺 (U+1F37A), 🛒 (U+1F6D2), 🛍️ (U+1F6CD U+FE0F), 👕 (U+1F455), 💄 (U+1F484), ✂️ (U+2702 U+FE0F), 🚗 (U+1F697), ⛽️ (U+26FD U+FE0F), 🚌 (U+1F68C), 🚆 (U+1F686), 🚲 (U+1F6B2), ✈️ (U+2708 U+FE0F), 🏨 (U+1F3E8), 🏠 (U+1F3E0), 🛋️ (U+1F6CB U+FE0F), 🔧 (U+1F527), ⚡️ (U+26A1 U+FE0F), 💧 (U+1F4A7), 📱 (U+1F4F1), 💻 (U+1F4BB), 🎟️ (U+1F39F U+FE0F), 🎮 (U+1F3AE), 🎵 (U+1F3B5), ⚽️ (U+26BD U+FE0F), 🏃 (U+1F3C3), 📚 (U+1F4DA), 🎓 (U+1F393), 💊 (U+1F48A), 🏥 (U+1F3E5), 👶 (U+1F476), 🐾 (U+1F43E), 🎁 (U+1F381), ❤️ (U+2764 U+FE0F), 💼 (U+1F4BC), 💰 (U+1F4B0), 💳 (U+1F4B3), 🛡️ (U+1F6E1 U+FE0F), 🏷️ (U+1F3F7 U+FE0F).
+
+#### Scenario: a chosen icon
+
+- **WHEN** "Gym" is added with 🎮 chosen, and one Gym expense is added
+- **THEN** the emoji on the card is 🎮, not 🏃
+
+#### Scenario: each of the 40 icons
+
+- **WHEN** Gym's chosen icon is each of the 40 icons in turn
+- **THEN** the emoji on the card of the Gym expense is that icon each time
+
+#### Scenario: renamed
+
+- **WHEN** Shopping's chosen icon is 🎁, one Shopping expense is added, and Shopping is renamed "Groceries"
+- **THEN** the emoji on the card is still 🎁, not 🛒
+
+#### Scenario: an archived category
+
+- **WHEN** Gym, whose chosen icon is 🎮 and which one expense uses, is archived
+- **THEN** the card's category is "Gym (Archived)", and its emoji is 🎮
+
+#### Scenario: a group's category
+
+- **WHEN** Shopping's chosen icon is 🎁 on Brisbane's Group Categories, and one Shopping expense is added in Brisbane and one in the personal space
+- **THEN** the emoji on the Brisbane expense's card is 🎁, and on the personal expense's card 🛍️
+
+#### Scenario: an archived group
+
+- **WHEN** Brisbane, whose Shopping has the chosen icon 🎁 and one expense, is archived
+- **THEN** the emoji on the card of that expense is still 🎁; tapping Shopping on Brisbane's Group Categories opens no category form (CATEGORIES-43.1)
+
+#### Scenario: Android
+
+- **WHEN** "Gym" is added with 🎮 chosen on Android, and one Gym expense is added
+- **THEN** the emoji on the card is 🎮
+
+#### Scenario: Uncategorized
+
+- **WHEN** the local data holds the chosen icon 🎁 for the personal space's Uncategorized, which an imported export file can give it (backup's BACKUP-57.1), and one Uncategorized expense is added
+- **THEN** the emoji on the card is 🏷️
+
+### Requirement: CATEGORIES-65.1 An icon the app does not offer shows the emoji the name gives
+
+IF a category's chosen icon is not one of the icons the app offers (CATEGORIES-64.1), THEN the mobile app SHALL show the emoji the category's name gives (CATEGORIES-63.4) as the category's emoji, and leave the chosen icon in the local data as it is. Only another phone's event or snapshot (sync's SYNC-474.2) or an export file (backup's BACKUP-57.1) gives a category such an icon; the icon is compared with the 40 character for character, so one written without its U+FE0F is not one of them.
+
+#### Scenario: an icon this app does not offer
+
+- **WHEN** this phone applies another phone's event that gives Brisbane's Shopping the icon 🦖, and Brisbane has one Shopping expense
+- **THEN** the emoji on the card is 🛍️; after Shopping is renamed "Groceries" on this phone, it is 🛒
+
+#### Scenario: text that is no emoji, and another spelling
+
+- **WHEN** the icon the event gives Shopping is "abc"; or ☕ (U+2615), without the U+FE0F that ☕️ is written with
+- **THEN** in each case, the emoji on the card is 🛍️
+
+#### Scenario: the icon stays in the local data
+
+- **WHEN** an export file in which the personal category Gym has the chosen icon 🦖 is imported, and the phone exports again
+- **THEN** the emoji on the card of a Gym expense is 🏃, and in the new export file Gym's chosen icon is still 🦖
+
+### Requirement: CATEGORIES-66.1 The icons on the category form
+
+The mobile app SHALL put on the category form, under "ICON" below the colors, a button with the accessibility label "Automatic icon" and after it 40 icon buttons in the order of CATEGORIES-64.1, each showing its icon and with the accessibility label "Select icon <icon>"; tapping one of these 41 buttons selects it instead of the one selected before, and the selected one is marked as selected. "Automatic icon" stands for no chosen icon: it shows "Automatic" and the emoji that the name now in the name field gives (CATEGORIES-63.4), which changes as the name is typed. No icon button is disabled: categories of one scope may have the same icon.
+
+#### Scenario: New Category
+
+- **WHEN** "New Category" is opened after the first launch
+- **THEN** "ICON" comes after "COLOR" and the 27 color buttons; under it are "Automatic icon" and then "Select icon 🍽️", "Select icon ☕️" and so on to "Select icon 🏷️", 40 of them, in the order of CATEGORIES-64.1; none of the 41 is disabled, and only "Automatic icon" is marked as selected
+
+#### Scenario: selecting an icon
+
+- **WHEN** "Select icon 🎮" is tapped on "New Category", then "Select icon 🎵", then "Automatic icon"
+- **THEN** after each tap, the button tapped is the only one of the 41 marked as selected
+
+#### Scenario: Automatic follows the name
+
+- **WHEN** on "New Category" the name is empty, then "Coffee" is typed, then the name is changed to "Gym", then to "Misc"
+- **THEN** "Automatic icon" shows "Automatic" with 🏷️, then ☕️, then 🏃, then 🏷️
+
+#### Scenario: Automatic while an icon is selected
+
+- **WHEN** "Select icon 🎮" is tapped on "New Category", and then "Coffee" is typed
+- **THEN** "Automatic icon" shows ☕️, and "Select icon 🎮" is still the one marked as selected
+
+#### Scenario: an icon another category has
+
+- **WHEN** "New Category" is opened after "Gym" was added with 🎮 chosen
+- **THEN** "Select icon 🎮" is not disabled, and tapping it selects it
+
+#### Scenario: Edit Category
+
+- **WHEN** Shopping's "Edit Category" is opened
+- **THEN** it has "ICON" with the same 41 buttons, and "Automatic icon" shows 🛍️
+
+### Requirement: CATEGORIES-67.1 The category form opens with the category's icon
+
+WHEN the category form opens, the mobile app SHALL mark as selected the icon button of the category's chosen icon; "Automatic icon" when the category has no chosen icon, which is so for every "New Category"; and none of the 41 buttons (CATEGORIES-66.1) when the chosen icon is one the app does not offer (CATEGORIES-65.1).
+
+#### Scenario: New Category
+
+- **WHEN** "New Category" is opened, also after "Gym" was added with 🎮 chosen
+- **THEN** "Automatic icon" is the only one marked as selected
+
+#### Scenario: a category with a chosen icon
+
+- **WHEN** the "Edit Category" of Gym, whose chosen icon is 🎮, is opened
+- **THEN** "Select icon 🎮" is the only one marked as selected
+
+#### Scenario: a category never given an icon
+
+- **WHEN** Shopping's "Edit Category" is opened after the first launch
+- **THEN** "Automatic icon" is the only one marked as selected
+
+#### Scenario: an icon the app does not offer
+
+- **WHEN** this phone applied another phone's event that gives Brisbane's Shopping the icon 🦖, and Shopping's "Edit Category" is opened on Brisbane's Group Categories
+- **THEN** none of the 41 buttons is marked as selected
+
+### Requirement: CATEGORIES-68.2 Add or Save saves the icon selected in the form, unless it is the one the form opened with
+
+WHEN the user taps Add or Save and the category is saved (CATEGORIES-11.2), the mobile app SHALL save in the same write the icon selected in the form as the category's chosen icon, unless the selection is the one the form opened with (CATEGORIES-67.1): the icon of the selected icon button, or no chosen icon when "Automatic icon" is selected. When the selection is the one the form opened with, the save leaves the chosen icon as it is at that moment: a "New Category" left on "Automatic icon" is saved with no chosen icon; an icon the app does not offer, for which none of the 41 buttons is selected, stays; and so does an icon that another phone's event gave the category while the form was open (sync's SYNC-474.2), which the open form does not show. Only this category of this scope changes, as with its name and color (CATEGORIES-31.1), the chosen icon is kept after a relaunch, and neither Cancel (CATEGORIES-15.1) nor a save that fails (CATEGORIES-16.1) saves it.
+
+#### Scenario: adding with an icon
+
+- **WHEN** "Gym" is typed on "New Category", "Select icon 🎮" is tapped, and Add is tapped
+- **THEN** the form closes; Gym's "Edit Category" has "Select icon 🎮" marked as selected, and the emoji on the card of a Gym expense is 🎮
+
+#### Scenario: adding with Automatic
+
+- **WHEN** "Gym" is typed on "New Category", and Add is tapped
+- **THEN** Gym's "Edit Category" has "Automatic icon" marked as selected, and the emoji on the card of a Gym expense is 🏃
+
+#### Scenario: choosing an icon for a default category
+
+- **WHEN** "Select icon 🎁" is tapped on Shopping's "Edit Category", and Save is tapped
+- **THEN** the third row is still "Shopping" with a `#FBC02D` dot; its "Edit Category" has "Select icon 🎁" marked as selected
+
+#### Scenario: back to Automatic
+
+- **WHEN** after Shopping was given 🎁, "Automatic icon" is tapped on its "Edit Category", and Save is tapped
+- **THEN** the emoji on the card of a Shopping expense is 🛍️; after Shopping is renamed "Groceries", it is 🛒
+
+#### Scenario: renaming and recoloring keep the icon
+
+- **WHEN** after Shopping was given 🎁, it is renamed "Groceries" and `#43A047` is selected, without tapping anything under "ICON", and Save is tapped
+- **THEN** Groceries' "Edit Category" has "Select icon 🎁" marked as selected
+
+#### Scenario: an icon the app does not offer is left as it is
+
+- **WHEN** Brisbane's Shopping has the icon 🦖 from another phone, and Shopping is renamed "Groceries" on Brisbane's Group Categories without tapping anything under "ICON"
+- **THEN** Groceries' "Edit Category" again has none of the 41 buttons marked as selected, and the phone wrote no event that changes the icon (sync's SYNC-472.3); when "Automatic icon" is tapped before Save instead, Groceries' "Edit Category" has "Automatic icon" marked as selected
+
+#### Scenario: another phone's icon arrives while the form is open
+
+- **WHEN** Brisbane is a shared ledger with one Shopping expense, Shopping's "Edit Category" is open on Brisbane's Group Categories, this phone applies another phone's event that gives Shopping the icon 🎁, and then "Groceries" is typed and Save is tapped without tapping anything under "ICON"
+- **THEN** until it closes, the form has "Automatic icon" marked as selected; afterwards Groceries' "Edit Category" has "Select icon 🎁" marked as selected, and the emoji on the expense's card is 🎁
+
+#### Scenario: only this scope's category
+
+- **WHEN** "Select icon 🎁" is tapped on the "Edit Category" of Brisbane's Shopping, and Save is tapped
+- **THEN** on Manage Categories and on Tokyo's Group Categories, Shopping's "Edit Category" has "Automatic icon" marked as selected
+
+#### Scenario: the same icon for two categories
+
+- **WHEN** "Gym" is added with 🎮 chosen, and then "Games" is added with 🎮 chosen
+- **THEN** both are saved, and the "Edit Category" of each has "Select icon 🎮" marked as selected
+
+#### Scenario: from the expense form
+
+- **WHEN** "New Category" is opened from New Expense's category list (ledger's LEDGER-62.2), "Gym" is typed, "Select icon 🎮" is tapped, Add is tapped, and the expense is added
+- **THEN** the emoji on the expense's card is 🎮
+
+#### Scenario: relaunch
+
+- **WHEN** "Gym" is added with 🎮 chosen, Shopping is given 🎁, and then the app is relaunched
+- **THEN** the "Edit Category" of Gym has "Select icon 🎮" marked as selected, and that of Shopping "Select icon 🎁"
+
+#### Scenario: cancel
+
+- **WHEN** "Select icon 🎁" is tapped on Shopping's "Edit Category", and then Cancel is tapped
+- **THEN** when Shopping's "Edit Category" is opened again, "Automatic icon" is marked as selected
+
+#### Scenario: saving fails
+
+- **WHEN** while the database cannot be written, "Select icon 🎁" is tapped on Shopping's "Edit Category", and Save is tapped
+- **THEN** the "Unable to Save Category" alert shows, and the form stays open with "Select icon 🎁" marked as selected; after Cancel, Shopping's "Edit Category" has "Automatic icon" marked as selected
+
+### Requirement: CATEGORIES-69.1 The icon is locked while saving
+
+WHILE a category is being saved, the mobile app SHALL not select "Automatic icon" or an icon button when it is tapped, until the category is saved or cannot be saved.
+
+#### Scenario: while adding
+
+- **WHEN** "Gym" is typed and Add is tapped, and before saving finishes "Select icon 🎮" is tapped
+- **THEN** "Automatic icon" is still the one marked as selected; once saved, the form closes, and Gym has no chosen icon
+
+#### Scenario: while editing
+
+- **WHEN** on the "Edit Category" of Gym, whose chosen icon is 🎮, the name is changed to "Fitness", Save is tapped, and before saving finishes "Automatic icon" is tapped
+- **THEN** "Select icon 🎮" is still the one marked as selected; once saved, Fitness's chosen icon is 🎮
+
+#### Scenario: after it cannot be saved
+
+- **WHEN** Add is tapped while the database cannot be written
+- **THEN** once it cannot be saved, tapping "Select icon 🎮" selects it
+
+### Requirement: CATEGORIES-70.1 (e2e) With the keyboard open, the icons can be scrolled to and tapped
+
+WHILE the keyboard is open on the category form, the mobile app SHALL let every icon button be scrolled to, and select an icon with one tap, keeping the keyboard open.
+
+#### Scenario: the last icon
+
+- **WHEN** on a 360×640 dp Android phone or an iPhone 17, New Category is opened, Cafe is typed in "Category name", and the form is scrolled up while the keyboard is open
+- **THEN** "Select icon 🏷️" scrolls to above the keyboard; one tap marks it as selected, the keyboard stays open, and Bar typed next follows the name, which becomes Cafe Bar
+
+#### Scenario: scrolling back to the top
+
+- **WHEN** the form is then scrolled down
+- **THEN** "Category name" can be scrolled back to, and "Automatic icon" too; one tap on "Automatic icon" marks it as selected

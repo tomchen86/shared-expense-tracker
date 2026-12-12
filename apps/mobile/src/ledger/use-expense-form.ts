@@ -1195,7 +1195,11 @@ export function useExpenseForm({
     }));
 
   /** Adds a category to the form's space and chooses it. */
-  async function addCategory(input: { name: string; color: string }) {
+  async function addCategory(input: {
+    name: string;
+    color: string;
+    icon: string | null;
+  }) {
     const { id } = await createCategory(database, {
       ...input,
       createdByUserId: identity.userId,
