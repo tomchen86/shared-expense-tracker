@@ -71,7 +71,15 @@ test('upgrading preserves existing expenses, payments, shares, row order and mig
     appMigrations.indexOf(expenseTrashMigration),
   );
   const identity = await prepare(previous);
-  const [category] = await listCategories(database, identity.personalSpaceId);
+  // Read as that schema holds it: today's list also reads the sync records, a later table.
+  const [category] = await database.all<{
+    id: string;
+    name: string;
+    color: string;
+  }>(
+    'SELECT id, name, color FROM categories WHERE spaceId = ? ORDER BY position',
+    [identity.personalSpaceId],
+  );
   // Seed the pre-trash schema: current save/read code also needs allocation positions.
   for (const title of ['First', 'Second']) {
     await database.run(
