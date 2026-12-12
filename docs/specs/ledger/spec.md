@@ -6781,7 +6781,7 @@ The mobile app SHALL make the expense list and a group's screen each show only o
 
 ### Requirement: LEDGER-108.2 The period row
 
-The mobile app SHALL show the period row above the cards on the expense list, and also on a group's screen when it has expenses that are not in the trash or has repayments (GROUPS-68.9), but on neither while searching (LEDGER-126.2): in the middle is the period name, which for a month is 「<English month> <year>」 (as INSIGHTS-4.1), for a year is the year, for the last three months is 「<first three letters of the first month's English month> – <first three letters of this month's English month> <this year>」, with a year after the first month too when that month is in last year, for a custom range is "Custom Range", and for the whole period is "All Time" on the expense list and "Group Total" on a group's screen; the name takes only one line, its end fading out with a gradient when it does not fit (SHELL-68.1), and the screen reader reads it as "Choose period. <period name>". WHILE the period is a month or a year, the mobile app SHALL put a button with the accessibility label "Previous period" to the left of the name and a button with the accessibility label "Next period" to its right, a tap changing the period to the month or year before or after, even when that month or year has no expenses; when the period is this month or this year, or a month or year later than them, "Next period" is disabled, and tapping it does nothing. When the period is the last three months, a custom range or the whole period, there SHALL be neither of these two buttons. The period row and the total above the list are in the scrolling content and scroll with the cards, not fixed on the screen.
+The mobile app SHALL show the period row above the cards on the expense list, and also on a group's screen when it has expenses that are not in the trash or has repayments (GROUPS-68.9), but on neither while searching (LEDGER-126.2): in the middle is the period name, which for a month is "<English month> <year>" (as INSIGHTS-4.1), for a year is the year, for the last three months is "<first three letters of the first month's English month> – <first three letters of this month's English month> <this year>", with a year after the first month too when that month is in last year, for a custom range is "Custom Range", and for the whole period is "All Time" on the expense list and "Group Total" on a group's screen; the name takes only one line, its end fading out with a gradient when it does not fit (SHELL-68.1), and the screen reader reads it as "Choose period. <period name>". WHILE the period is a month or a year, the mobile app SHALL put a button with the accessibility label "Previous period" to the left of the name and a button with the accessibility label "Next period" to its right, a tap changing the period to the month or year before or after, even when that month or year has no expenses; when the period is this month or this year, or a month or year later than them, "Next period" is disabled, and tapping it does nothing. When the period is the last three months, a custom range or the whole period, there SHALL be neither of these two buttons. The period row and the total above the list are in the scrolling content and scroll with the cards, not fixed on the screen.
 
 #### Scenario: this month
 
@@ -6908,7 +6908,7 @@ WHERE iOS, the mobile app SHALL make the period name on the period row a system 
 
 ### Requirement: LEDGER-111.2 (e2e android) On Android, the period name is a Material menu
 
-WHERE Android, the mobile app SHALL make the period name on the period row a Material 3 dropdown menu, with a down arrow after the name: a tap pops up the menu below the name, without opening Filters; the menu lists LEDGER-109.2's six options in order and marks the current period as LEDGER-109.2 does, that option having a checkmark and a background color different from the other options, and the screen reader reading it as checked, as in Settings' menus; none is marked when the current period is another month or year. Choosing an option closes the menu and changes this screen's period to it, the same setting as choosing in Filters' Date. Tapping outside the menu or pressing the back button closes the menu, with the period unchanged, and that tap triggers nothing underneath. After the period has been changed with the arrows or by swiping, tapping the name opens the menu as before.
+WHERE Android, the mobile app SHALL make the period name on the period row a Material 3 dropdown menu, with a down arrow after the name: a tap pops up the menu below the name, without opening Filters; the menu lists LEDGER-109.2's six options in order and marks the current period as LEDGER-109.2 does, that option having a checkmark and a background different from the other options', and the screen reader reading it as checked, as in Settings' menus; none is marked when the current period is another month or year. Choosing an option closes the menu and changes this screen's period to it, the same setting as choosing in Filters' Date. Tapping outside the menu or pressing the back button closes the menu, with the period unchanged, and that tap or press triggers nothing underneath. After the period has been changed with the arrows or by swiping, tapping the name opens the menu as before.
 
 #### Scenario: choosing last month
 
@@ -7078,7 +7078,7 @@ WHERE an iPhone or an Android phone, the mobile app SHALL decide as soon as the 
 
 ### Requirement: LEDGER-116.3 Says so when the period has no expenses, with a link to an earlier period that has expenses
 
-WHILE the expense list or a group's screen is not searching (LEDGER-126.2), has no filter (LEDGER-129.1), its period is not the whole period and has no cards, and this screen has expenses it can list, the mobile app SHALL show, in place of the cards, that is, below the total above the list on the expense list and below your net (GROUPS-69.6) on a group's screen, the title "No Expenses in <period>", where <period> is the period name, or, for a custom range, "<first day of the range> – <last day of the range>", in the phone region's date format (LEDGER-30.2). When the expenses this screen can list include one dated earlier than the period's first day, the mobile app SHALL put below the title a button named "Show <name>": when the period is a year, <name> is the year of the latest-dated of those expenses, and otherwise the name of its month (LEDGER-108.2); a tap changes the period to that year or that month. When there is no earlier expense, there is no such button. When there is a filter, this title and button are not shown, and when there are no cards, LEDGER-138.1's message shows instead, with its own "Show <name>".
+WHILE the expense list or a group's screen is not searching (LEDGER-126.2), has no filter (LEDGER-129.1), its period is not the whole period and has no cards, and this screen has expenses it can list, the mobile app SHALL show, in place of the cards, that is, below the total above the list on the expense list and below your net (GROUPS-69.6) on a group's screen, the title "No Expenses in <period>", where <period> is the period name, or, for a custom range, "<first day of the range> – <last day of the range>", in the phone region's date format (LEDGER-30.2). When the expenses this screen can list include one dated earlier than the period's first day, the mobile app SHALL put below the title a button with the accessibility label "Show <name>": when the period is a year, <name> is the year of the latest-dated of those expenses, and otherwise the name of its month (LEDGER-108.2); a tap changes the period to that year or that month. When there is no earlier expense, there is no such button. When there is a filter, this title and button are not shown, and when there are no cards, LEDGER-138.1's message shows instead, with its own "Show <name>".
 
 #### Scenario: no expenses this month
 
@@ -7523,7 +7523,7 @@ WHERE iOS, the mobile app SHALL make the sort button a system menu: a tap pops u
 
 ### Requirement: LEDGER-149.1 (e2e android) The sort button is a Material menu on Android
 
-WHERE Android, the mobile app SHALL make the sort button a Material 3 dropdown menu: a tap pops up the menu from the sort button, listing LEDGER-122.5's five sort orders in order, where only this screen's sort order has a checkmark and a background different from the other options, and the screen reader reads it as checked, as in the menus on Settings; choosing one closes the menu and arranges the cards by it. Tapping outside the menu or pressing the back button closes the menu, the sort order unchanged, and that tap does not trigger what is beneath it.
+WHERE Android, the mobile app SHALL make the sort button a Material 3 dropdown menu: a tap pops up the menu from the sort button, listing LEDGER-122.5's five sort orders in order, where only this screen's sort order has a checkmark and a background different from the other options', and the screen reader reads it as checked, as in Settings' menus; choosing one closes the menu and arranges the cards by it. Tapping outside the menu or pressing the back button closes the menu, the sort order unchanged, and that tap or press triggers nothing underneath.
 
 #### Scenario: choosing Lowest Amount
 
@@ -7551,7 +7551,7 @@ The mobile app SHALL store the sort order of the expense list and that of each g
 
 #### Scenario: cannot be saved
 
-- **WHEN** while the local data cannot be written to, the expense list's sort order is changed from Newest First to Oldest First
+- **WHEN** while the local data cannot be written, the expense list's sort order is changed from Newest First to Oldest First
 - **THEN** "Unable to Save Settings" shows; the sort button's accessibility label is still "Sort By, Newest First", and the cards are still arranged starting from the newest; the same after the app is relaunched
 
 #### Scenario: each stored separately
@@ -7823,26 +7823,26 @@ WHERE iOS 26 or later, WHEN the user taps the search button with the accessibili
 #### Scenario: a group's screen
 
 - **WHEN** on iOS, "Search" is tapped on the screen of Brisbane, which has "Dinner" and "Taxi", and "taxi" is typed
-- **THEN** the list is "1 item" and Taxi's card, with no card for Dinner, no total of "Group Total" and no net of yours
+- **THEN** the list is "1 item" and Taxi's card, with no card for Dinner, no total of "Group Total", and not your net
 
 ### Requirement: LEDGER-148.1 (e2e) When the search text changes or the search ends, the list shows from the top
 
-WHEN the expense list or a group's screen is searching (LEDGER-125.2) and the search text changes, including the first character typed when the search starts, the mobile app SHALL show the search results from the top, wherever the list was scrolled to before: the count on the first date line (LEDGER-126.2) and the first card are visible. WHEN the search ends or the text is cleared, the mobile app SHALL show this screen's period from the top, as when this screen has just been opened, wherever the search results were scrolled to, and whether or not the period changed while searching (LEDGER-117.2, LEDGER-146.2): the period row, the total above the list and the top cards are visible.
+WHEN the expense list or a group's screen is searching (LEDGER-125.2) and the search text changes, including the first character typed when the search starts, the mobile app SHALL show the search results from the top, wherever the list was scrolled to before: the count on the first date line (LEDGER-126.2) and the first card are in view. WHEN the search ends or the text is cleared, the mobile app SHALL show this screen's period from the top, as when this screen has just been opened, wherever the search results were scrolled to, and whether or not the period changed while searching (LEDGER-117.2, LEDGER-146.2): the period row, the total above the list and the top cards are in view.
 
 #### Scenario: searching after scrolling down
 
-- **WHEN** on iOS, this month, last month and the month before that each have 12 personal expenses with "Month" in their titles, and no other expense matches "month"; the expense list is scrolled down until the period row is out of sight, "Search" is tapped, and "month" is typed
-- **THEN** the search results show from the top, with "36 items" visible
+- **WHEN** on iOS, this month, last month and the month before that each have 12 personal expenses with "Month" in their titles, and no other expense matches "month"; the expense list is scrolled down until the period row is out of view, "Search" is tapped, and "month" is typed
+- **THEN** the search results show from the top, with "36 items" in view
 
 #### Scenario: ending the search after scrolling the results
 
-- **WHEN** then the search results are scrolled down until "36 items" is out of sight, and "Close" is tapped
-- **THEN** the list is at the top, with the period row "<this month>" and the total above the list visible
+- **WHEN** then the search results are scrolled down until "36 items" is out of view, and "Close" is tapped
+- **THEN** the list is at the top, with the period row "<this month>" and the total above the list in view
 
 #### Scenario: a group's screen
 
-- **WHEN** on iOS, Brisbane's 24 expenses all have "card" in their titles, 12 in each of this month and last month; Brisbane's screen is opened and scrolled down until the period row is out of sight, "Search" is tapped, "card" is typed, the search results are scrolled down, and then "Close" is tapped
-- **THEN** after typing, "24 items" is visible; after "Close" is tapped, the period row "Group Total" and the total are visible
+- **WHEN** on iOS, Brisbane's 24 expenses all have "card" in their titles, 12 in each of this month and last month; Brisbane's screen is opened and scrolled down until the period row is out of view, "Search" is tapped, "card" is typed, the search results are scrolled down, and then "Close" is tapped
+- **THEN** after typing, "24 items" is in view; after "Close" is tapped, the period row "Group Total" and the total are in view
 
 ### Requirement: LEDGER-129.1 The filter's conditions
 
@@ -8151,7 +8151,7 @@ WHILE the expense list or a group's screen has a filter, the mobile app SHALL sh
 
 #### Scenario: tapping the Paid by Me capsule
 
-- **WHEN** while the filter is Paid by Me and Category's Shopping, the "Paid by Me" capsule is tapped, then tapped once more
+- **WHEN** while the filter is Paid by Me and Shopping under Category, the "Paid by Me" capsule is tapped, then tapped once more
 - **THEN** after the first tap, it is in the colors of a capsule that is off, the cards are all the Shopping expenses, and the capsule row is still there; after the second tap, it is in the colors of a capsule that is on again
 
 #### Scenario: removing the last condition
@@ -8166,7 +8166,7 @@ WHILE the expense list or a group's screen has a filter, the mobile app SHALL sh
 
 #### Scenario: while searching
 
-- **WHEN** "shoes" is searched for while the filter is Category's Shopping
+- **WHEN** "shoes" is searched for while the filter is Shopping under Category
 - **THEN** this screen has, from top to bottom, the capsule row, the first date line (with the count and the sort button on its right) and the cards
 
 ### Requirement: LEDGER-134.1 (e2e) On iOS, the Category, Ledger, Paid by and Currency capsules are system menus
@@ -8185,7 +8185,7 @@ WHERE iOS, the mobile app SHALL make the Category, Ledger, Paid by and Currency 
 
 #### Scenario: ledgers
 
-- **WHEN** after Category's Shopping is deselected too, the "Ledger" capsule is tapped, "Brisbane" is tapped, and then outside the menu is tapped
+- **WHEN** after Shopping under Category is deselected too, the "Ledger" capsule is tapped, "Brisbane" is tapped, and then outside the menu is tapped
 - **THEN** the menu lists "Personal" and "Brisbane", and is still open after Brisbane is tapped; after it closes, the cards are Dinner and Taxi, and the capsule's accessibility label is "Ledger, Brisbane"
 
 #### Scenario: payers
@@ -8341,7 +8341,7 @@ WHILE the expense list or a group's screen has a filter, is not searching and ha
 
 ### Requirement: LEDGER-138.1 Explains when no expenses are left after filtering
 
-WHILE the expense list or a group's screen has a filter, is not searching and has no cards, and this screen has expenses it can list, the mobile app SHALL show, in the cards' place, that is, below the capsule row, the title "No Matching Expenses", below the title "Your expenses are still here. No expense matches the filters that are on.", and below that a button named "Clear Filters", which removes this screen's filter when tapped (LEDGER-139.1). When the period is not the whole period, and the expenses this screen can list include some that pass the filter and whose date is earlier than the period's first day, the mobile app SHALL also put a button named "Show <name>" below "Clear Filters", like LEDGER-116.3's button but looking only at the expenses that pass the filter: when the period is a year, <name> is the year of the one among them with the latest date, and otherwise the name of its month (LEDGER-108.2); tapping it changes the period to that year or month, with the filter unchanged, and there are cards that pass the filter there. When there are no earlier expenses that pass the filter, there is no such button. There is then no first date line (LEDGER-122.5), and no LEDGER-116.3 title "No Expenses in <period>", the same when the period had no expenses to begin with. Swiping left or right on this message changes the period as on LEDGER-116.3's message (LEDGER-114.2). When this screen has no expenses it can list at all, what shows is still "No expenses to display. Add a personal expense or get involved in a group expense." (LEDGER-32.2) or "No expenses in this group yet." (GROUPS-20.2), not this message. For no results while searching, see LEDGER-127.2.
+WHILE the expense list or a group's screen has a filter, is not searching and has no cards, and this screen has expenses it can list, the mobile app SHALL show, in the cards' place, that is, below the capsule row, the title "No Matching Expenses", below the title "Your expenses are still here. No expense matches the filters that are on.", and below that a button with the accessibility label "Clear Filters", which removes this screen's filter when tapped (LEDGER-139.1). When the period is not the whole period, and the expenses this screen can list include some that pass the filter and whose date is earlier than the period's first day, the mobile app SHALL also put a button with the accessibility label "Show <name>" below "Clear Filters", like LEDGER-116.3's button but looking only at the expenses that pass the filter: when the period is a year, <name> is the year of the one among them with the latest date, and otherwise the name of its month (LEDGER-108.2); tapping it changes the period to that year or month, with the filter unchanged, and there are cards that pass the filter there. When there are no earlier expenses that pass the filter, there is no such button. There is then no first date line (LEDGER-122.5), and no LEDGER-116.3 title "No Expenses in <period>", the same when the period had no expenses to begin with. Swiping left or right on this message changes the period as on LEDGER-116.3's message (LEDGER-114.2). When this screen has no expenses it can list at all, what shows is still "No expenses to display. Add a personal expense or get involved in a group expense." (LEDGER-32.2) or "No expenses in this group yet." (GROUPS-20.2), not this message. For no results while searching, see LEDGER-127.2.
 
 #### Scenario: nothing matching
 
@@ -8400,7 +8400,7 @@ WHILE the expense list or a group's screen has a filter, is not searching and ha
 
 ### Requirement: LEDGER-139.1 Clear Filters removes only the filter
 
-The mobile app SHALL put a button named "Clear Filters" at the bottom of Filters, disabled when this screen has no filter. WHEN the user taps it, or taps the "Clear Filters" of LEDGER-138.1 or LEDGER-127.2, the mobile app SHALL remove every condition of this screen: Category, Ledger and Paid by have no selection, Paid by Me is off, Min and Max are empty, and Currency is All; this screen's period, the custom range's From and To, the sort order and the search are all unchanged, and so are the saved filters, and Filters stays open if it is open.
+The mobile app SHALL put a button with the accessibility label "Clear Filters" at the bottom of Filters, disabled when this screen has no filter. WHEN the user taps it, or taps the "Clear Filters" of LEDGER-138.1 or LEDGER-127.2, the mobile app SHALL remove every condition of this screen: Category, Ledger and Paid by have no selection, Paid by Me is off, Min and Max are empty, and Currency is All; this screen's period, the custom range's From and To, the sort order and the search are all unchanged, and so are the saved filters, and Filters stays open if it is open.
 
 #### Scenario: no filter
 
@@ -8454,7 +8454,7 @@ The mobile app SHALL store the expense list's filter and the filter of each grou
 #### Scenario: shared ledger
 
 - **WHEN** Brisbane is a shared ledger (sync), and "Casey" is selected under Paid by on Brisbane's screen
-- **THEN** there are no more events waiting to upload than before
+- **THEN** the events waiting to upload have not grown in number
 
 #### Scenario: importing
 
@@ -8532,12 +8532,12 @@ IF a name selected under Category in the filter of the expense list or a group's
 
 #### Scenario: saved filters
 
-- **WHEN** there are no groups on the phone; the saved filter "Big shopping" is Category's Shopping and Min "10", and "Only shopping" is only Category's Shopping; Shopping is renamed "Groceries", and the user goes back to the expense list and opens Filters
+- **WHEN** there are no groups on the phone; the saved filter "Big shopping" is Shopping under Category and Min "10", and "Only shopping" is only Shopping under Category; Shopping is renamed "Groceries", and the user goes back to the expense list and opens Filters
 - **THEN** SAVED FILTERS still has "Big shopping" and "Only shopping"; after Big shopping is applied, the filter is only Amount "10 or more"; after Only shopping is applied, there is no filter
 
 #### Scenario: saved filters not changed by the trash
 
-- **WHEN** the only Shopping expense is "Shoes", and the saved filter "Only shopping" is only Category's Shopping; after the filter is cleared, Shoes is moved to the trash, and then Only shopping is applied
+- **WHEN** the only Shopping expense is "Shoes", and the saved filter "Only shopping" is only Shopping under Category; after the filter is cleared, Shoes is moved to the trash, and then Only shopping is applied
 - **THEN** the capsule row's Category is "Shopping", and "No Matching Expenses" shows
 
 #### Scenario: cannot be written after the dropping
@@ -8557,7 +8557,7 @@ IF a name selected under Category in the filter of the expense list or a group's
 
 #### Scenario: saved filters cannot be written
 
-- **WHEN** Brisbane's screen has no filter, and the saved filter "Only shopping" is only Category's Shopping; after the user goes back, Shopping is renamed "Groceries" on Brisbane's Group Categories, and while the local data cannot be written, Brisbane's screen is opened, and then Filters
+- **WHEN** Brisbane's screen has no filter, and the saved filter "Only shopping" is only Shopping under Category; after the user goes back, Shopping is renamed "Groceries" on Brisbane's Group Categories, and while the local data cannot be written, Brisbane's screen is opened, and then Filters
 - **THEN** no alert shows, and there is no "Unable to Load Local Data"; SAVED FILTERS still has "Only shopping"; when it is applied once the local data can be written, there is no filter
 
 #### Scenario: matching saved filters while they cannot be written
@@ -8681,7 +8681,7 @@ The mobile app SHALL put a button with the accessibility label "Save Current Fil
 #### Scenario: cannot be saved
 
 - **WHEN** while the local data cannot be written, with Shopping selected under Category, "Save Current Filter…" is tapped, "Shopping" is filled in as the name, and Save is tapped
-- **THEN** "Unable to Save Settings" pops up; Filters has no SAVED FILTERS section, the button is still "Save Current Filter…", which can be tapped, and the capsule row's Category is still "Shopping"
+- **THEN** "Unable to Save Settings" shows; Filters has no SAVED FILTERS section, the button is still "Save Current Filter…", which can be tapped, and the capsule row's Category is still "Shopping"
 
 #### Scenario: each stored separately
 
@@ -8691,16 +8691,16 @@ The mobile app SHALL put a button with the accessibility label "Save Current Fil
 #### Scenario: shared ledger
 
 - **WHEN** Brisbane is a shared ledger (sync), a filter is saved on Brisbane's screen, and then it is deleted
-- **THEN** there are no more events waiting to upload than before
+- **THEN** the events waiting to upload have not grown in number
 
 #### Scenario: Android
 
 - **WHEN** on Android, Paid by Me is on, "Save Current Filter…" is tapped on Filters, "Filter name" is changed to "Mine", and "Save" is tapped
-- **THEN** after the tap, a dialog with the title "Save Filter" pops up, with Filters still behind it, the field holds "Paid by Me", and below it are "Cancel" and "Save"; after Save is tapped, the dialog closes, and SAVED FILTERS on Filters has "Mine"
+- **THEN** after the tap, a dialog with the title "Save Filter" shows, with Filters still behind it, the field holds "Paid by Me", and below it are "Cancel" and "Save"; after Save is tapped, the dialog closes, and SAVED FILTERS on Filters has "Mine"
 
-### Requirement: LEDGER-162.1 (e2e android) On Android, the keyboard does not cover the naming dialog
+### Requirement: LEDGER-162.1 (e2e android) On Android, the keyboard does not cover the filter name dialog
 
-WHERE Android, WHILE the naming dialog (LEDGER-143.3) and the keyboard are open, the mobile app SHALL keep the whole dialog between the status bar and the keyboard, with no part of it covered by the keyboard (for the gap and the system's text sizes, see LEDGER-163.1): the title "Save Filter", "Filter name", "Cancel" and "Save" can all be seen, and one tap on "Cancel" or "Save" takes effect by LEDGER-143.3, without dismissing the keyboard first. IF the whole dialog does not fit between the status bar and the keyboard, for example with the phone in landscape, THEN the mobile app SHALL instead keep "Filter name" and the text in it visible (for the manual check, see LEDGER-163.1); once the keyboard is dismissed, "Cancel" and "Save" can be seen and tapped.
+WHERE Android, WHILE the filter name dialog (LEDGER-143.3) and the keyboard are open, the mobile app SHALL keep the whole dialog between the status bar and the keyboard, with no part of it covered by the keyboard (for the gap and the system's text sizes, see LEDGER-163.1): the title "Save Filter", "Filter name", "Cancel" and "Save" can all be seen, and one tap on "Cancel" or "Save" takes effect by LEDGER-143.3, without dismissing the keyboard first. IF the whole dialog does not fit between the status bar and the keyboard, for example with the phone in landscape, THEN the mobile app SHALL instead keep "Filter name" and the text in it visible (for the manual check, see LEDGER-163.1); once the keyboard is dismissed, "Cancel" and "Save" can be seen and tapped.
 
 #### Scenario: a small screen
 
@@ -8722,9 +8722,9 @@ WHERE Android, WHILE the naming dialog (LEDGER-143.3) and the keyboard are open,
 - **WHEN** a 360×640 dp Android phone is turned to landscape, Min is "1", "Save Current Filter…" is tapped on Filters, and then the back button is pressed to dismiss the keyboard
 - **THEN** while the keyboard is open, the "1 or more" in "Filter name" can be seen; after the keyboard is dismissed, the dialog is still there, "Cancel" and "Save" can be seen, and one tap on "Cancel" closes the dialog
 
-### Requirement: LEDGER-163.1 (manual) The naming dialog and the keyboard on an Android phone
+### Requirement: LEDGER-163.1 (manual) The filter name dialog and the keyboard on an Android phone
 
-WHERE an Android phone, WHILE the naming dialog (LEDGER-143.3) and the phone's own keyboard are open, and the whole dialog fits between the status bar and the keyboard, the mobile app SHALL keep the whole dialog between the status bar and the keyboard at every one of the system's text sizes (LEDGER-162.1), with no text cut off at the top or bottom; at the default text size, a gap SHALL be visible between the dialog's bottom edge and the keyboard, the dialog not touching the keyboard. IF the whole dialog does not fit, for example with the phone in landscape, THEN the mobile app SHALL keep the "Filter name" field and the text in it visible, the field not squashed, and the text not cut off at the top or bottom.
+WHERE an Android phone, WHILE the filter name dialog (LEDGER-143.3) and the phone's own keyboard are open, and the whole dialog fits between the status bar and the keyboard, the mobile app SHALL keep the whole dialog between the status bar and the keyboard at every one of the system's text sizes (LEDGER-162.1), with no text cut off at the top or bottom; at the default text size, a gap SHALL be visible between the dialog's bottom edge and the keyboard, the dialog not touching the keyboard. IF the whole dialog does not fit, for example with the phone in landscape, THEN the mobile app SHALL keep the "Filter name" field and the text in it visible, the field not squashed, and the text not cut off at the top or bottom.
 
 #### Scenario: the gap
 
@@ -8743,7 +8743,7 @@ WHERE an Android phone, WHILE the naming dialog (LEDGER-143.3) and the phone's o
 
 ### Requirement: LEDGER-144.1 Applies and deletes saved filters
 
-WHILE the expense list or a group's screen has saved filters, the mobile app SHALL show at the top of Filters, above Date, a section with the heading "SAVED FILTERS", listing them from top to bottom in the order they were stored, one that was replaced going last; each has a row, with on the left a button with the accessibility label "Apply saved filter <name>", showing its name, its end fading out with a gradient when it does not fit (SHELL-68.1), and marked as selected when this screen's filter has its conditions, except the one with no conditions (LEDGER-141.2), which is not marked; and on the right a button with the accessibility label "Delete saved filter <name>". WHEN the user taps "Apply saved filter <name>", the mobile app SHALL replace this screen's filter with its conditions, keeping none of the earlier conditions, leave the period, the sort order and the search unchanged, and close Filters. WHEN the user taps "Delete saved filter <name>", the mobile app SHALL pop up an alert with the title "Delete “<name>”?" and no message, with the options "Cancel" and a destructive "Delete": Delete deletes it from the local data, and this screen's filter is unchanged; Cancel does not delete it. IF the deletion cannot be saved to the local data, THEN the mobile app SHALL show LEDGER-140.1's alert, and this saved filter is still listed. The mobile app SHALL show no such section when this screen has no saved filters.
+WHILE the expense list or a group's screen has saved filters, the mobile app SHALL show at the top of Filters, above Date, a section with the heading "SAVED FILTERS", listing them from top to bottom in the order they were stored, one that was replaced going last; each has a row, with on the left a button with the accessibility label "Apply saved filter <name>", showing its name, its end fading out with a gradient when it does not fit (SHELL-68.1), and marked as selected when this screen's filter has its conditions, except the one with no conditions (LEDGER-141.2), which is not marked; and on the right a button with the accessibility label "Delete saved filter <name>". WHEN the user taps "Apply saved filter <name>", the mobile app SHALL replace this screen's filter with its conditions, keeping none of the earlier conditions, leave the period, the sort order and the search unchanged, and close Filters. WHEN the user taps "Delete saved filter <name>", the mobile app SHALL show an alert with the title "Delete “<name>”?" and no message, with the options "Cancel" and a destructive "Delete": Delete deletes it from the local data, and this screen's filter is unchanged; Cancel does not delete it. IF the deletion cannot be saved to the local data, THEN the mobile app SHALL show LEDGER-140.1's alert, and this saved filter is still listed. The mobile app SHALL show no such section when this screen has no saved filters.
 
 #### Scenario: listing
 
@@ -8783,7 +8783,7 @@ WHILE the expense list or a group's screen has saved filters, the mobile app SHA
 #### Scenario: cannot be deleted
 
 - **WHEN** while the local data cannot be written, "Delete saved filter Big shopping" is tapped, and then the alert's "Delete"
-- **THEN** "Unable to Save Settings" pops up; SAVED FILTERS still has "Big shopping"
+- **THEN** "Unable to Save Settings" shows; SAVED FILTERS still has "Big shopping"
 
 #### Scenario: relaunching
 
@@ -8797,7 +8797,7 @@ WHILE the expense list or a group's screen has saved filters, the mobile app SHA
 
 ### Requirement: LEDGER-145.2 (manual) The capsule row, the menus, the Amount popup and naming on a phone
 
-WHERE an iPhone or an Android phone, the mobile app SHALL let the capsule row be scrolled left and right with a finger when it does not fit, a capsule going out of sight only at the left or right edge of the screen; capsules other than Paid by Me have a down arrow after their text; when the period changes (LEDGER-115.1), the capsule row stays where it is and does not slide away with the period; in dark appearance, capsules that are off and on can still be told apart. With the list scrolled so that the period row is just out of sight while the capsule row can still be seen, when the filter is changed on the capsule row, the list SHALL stay where it was (LEDGER-147.4). WHERE an iPhone, while the Amount popup (LEDGER-135.1) is open, the keyboard SHALL not cover its two fields, and the two fields SHALL hold the current Min and Max; tapping a card beneath while the Amount popup is open SHALL only close the popup, not open that card (LEDGER-135.1). WHERE an Android phone, the Amount sheet (LEDGER-150.1) SHALL be entirely above the keyboard, its two fields holding the current Min and Max, and swiping it down closes it; the Currency capsule's menu (LEDGER-136.2) SHALL close once an option is tapped; as soon as the naming dialog (LEDGER-143.3) opens, the keyboard SHALL already be open, with the cursor after the suggested name in Filter name, and what is typed follows the name; the menus of the period name, the sort button and the capsules (LEDGER-111.2, LEDGER-149.1, LEDGER-136.2), the capsules, the Amount sheet and the naming dialog SHALL, in light and dark appearance and at the system's largest text size, look the same as the same kind of component in Android's built-in apps: the menus like the "Most recent" menu on App notifications in Settings, the capsules like Contacts' filter chips, the Amount sheet like the sheet that rises when "All contacts" is tapped in Contacts, and the dialog like Settings' dialog for changing the device name, with the same shape, rounded corners, and check mark and different background of the selected option, and their text growing with the text size as theirs does. Their colors do not follow the built-in apps: they SHALL use the app's colors on Android, the accent, background, text and divider colors being the same as the rest of the screen (SHELL-34.1), the whole screen in one set of colors. Whether they are light or dark SHALL follow the app's appearance option (SHELL-29.1), not the phone's appearance: when the appearance option is Dark and the phone is light, they are all dark; when the appearance option is Light and the phone is dark, they are all light.
+WHERE an iPhone or an Android phone, the mobile app SHALL let the capsule row be scrolled left and right with a finger when it does not fit, a capsule going out of sight only at the left or right edge of the screen; capsules other than Paid by Me have a down arrow after their text; when the period changes (LEDGER-115.1), the capsule row stays where it is and does not slide away with the period; in dark appearance, capsules that are off and on can still be told apart. With the list scrolled so that the period row is just out of view while the capsule row is still in view, when the filter is changed on the capsule row, the list SHALL stay where it was (LEDGER-147.4). WHERE an iPhone, while the Amount popup (LEDGER-135.1) is open, the keyboard SHALL not cover its two fields, and the two fields SHALL hold the current Min and Max; tapping a card beneath while the Amount popup is open SHALL only close the popup, not open that card (LEDGER-135.1). WHERE an Android phone, the Amount sheet (LEDGER-150.1) SHALL be entirely above the keyboard, its two fields holding the current Min and Max, and swiping it down closes it; the Currency capsule's menu (LEDGER-136.2) SHALL close once an option is tapped; as soon as the filter name dialog (LEDGER-143.3) opens, the keyboard SHALL already be open, with the cursor after the suggested name in Filter name, and what is typed follows the name; the menus of the period name, the sort button and the capsules (LEDGER-111.2, LEDGER-149.1, LEDGER-136.2), the capsules, the Amount sheet and the filter name dialog SHALL, in light and dark appearance and at the system's largest text size, look the same as the same kind of component in Android's built-in apps: the menus like the "Most recent" menu on App notifications in Settings, the capsules like Contacts' filter chips, the Amount sheet like the sheet that rises when "All contacts" is tapped in Contacts, and the dialog like Settings' dialog for changing the device name, with the same shape, rounded corners, and checkmark and different background of the selected option, and their text growing with the text size as theirs does. Their colors do not follow the built-in apps: they SHALL use the app's colors on Android, the accent, background, text and divider colors being the same as the rest of the screen (SHELL-34.1), the whole screen in one set of colors. Whether they are light or dark SHALL follow the app's appearance option (SHELL-29.1), not the phone's appearance: when the appearance option is Dark and the phone is light, they are all dark; when the appearance option is Light and the phone is dark, they are all light.
 
 #### Scenario: scrolling left and right
 
@@ -8821,7 +8821,7 @@ WHERE an iPhone or an Android phone, the mobile app SHALL let the capsule row be
 
 #### Scenario: the list does not move when the filter is changed on the capsule row
 
-- **WHEN** this month has more expenses than fit on the screen, Paid by Me is on, and Min is "1"; the list is scrolled up until the period row is just out of sight while the capsule row can still be seen, and the Paid by Me capsule is tapped; on Android, the "Category" capsule is then tapped, a category is chosen, and the user taps outside the menu
+- **WHEN** this month has more expenses than fit on the screen, Paid by Me is on, and Min is "1"; the list is scrolled up until the period row is just out of view while the capsule row is still in view, and the Paid by Me capsule is tapped; on Android, the "Category" capsule is then tapped, a category is chosen, and the user taps outside the menu
 - **THEN** Paid by Me is turned off, the Amount capsule is still "1 or more", the list stays where it was, and the capsule row does not move out from under the finger; on Android, the same after a category is chosen
 
 #### Scenario: the Amount popup
@@ -8851,12 +8851,12 @@ WHERE an iPhone or an Android phone, the mobile app SHALL let the capsule row be
 
 #### Scenario: compared with Android's built-in apps
 
-- **WHEN** on an Android phone, in light appearance, in dark appearance and at the system's largest text size, in that order, the menus of the period name, the sort button and the Category capsule, a capsule row with capsules that are on and off, the Amount sheet and the naming dialog are opened, and so are the "Most recent" menu on App notifications in Settings, Contacts' filter chips, the sheet that rises when "All contacts" is tapped in Contacts, and Settings' dialog for changing the device name
+- **WHEN** on an Android phone, in light appearance, in dark appearance and at the system's largest text size, in that order, the menus of the period name, the sort button and the Category capsule, a capsule row with capsules that are on and off, the Amount sheet and the filter name dialog are opened, and so are the "Most recent" menu on App notifications in Settings, Contacts' filter chips, the sheet that rises when "All contacts" is tapped in Contacts, and Settings' dialog for changing the device name
 - **THEN** the menus, capsules, sheet and dialog have the same shape, rounded corners and selected look as the same kind of component in the built-in apps, and their text grows with the text size as theirs does; the colors are the app's accent, background and text colors, looking like one set with the period row and the cards
 
 #### Scenario: on Android, the app's appearance differs from the phone's
 
-- **WHEN** the Android phone is in light appearance, the app's appearance option is Dark, and the menu of the period name, the Category capsule's menu, the Amount sheet and the naming dialog are opened; then the phone is switched to dark appearance and the app's appearance option to Light, and the same is done once more
+- **WHEN** the Android phone is in light appearance, the app's appearance option is Dark, and the menu of the period name, the Category capsule's menu, the Amount sheet and the filter name dialog are opened; then the phone is switched to dark appearance and the app's appearance option to Light, and the same is done once more
 - **THEN** the first time, the capsules, menus, sheet and dialog are all dark, like the app's screens; the second time, they are all light
 
 ### Requirement: LEDGER-151.1 The card of an expense that needs review has one more line with the mark
