@@ -284,7 +284,7 @@ IF the participant list is empty, has a duplicate participant, someone's weight 
 
 ### Requirement: LEDGER-306.1 Splits several parts' amounts together
 
-WHEN an amount is split among participants in several parts, each part being an amount and the weights of some of the participants, the domain package SHALL first work out each participant's exact share: in each part they get "this part's amount × their weight in this part ÷ the sum of this part's weights", these are added up, then multiplied by "the amount to split ÷ the sum of the parts' amounts". When the parts' amounts add up to the amount to split, this step changes nothing; when they add up to less, the whole amount is split in the proportions each participant gets in these parts. Each participant first gets the integer part of their exact share, then the minor units left go up to one more each, first to the participant whose exact share has the largest fractional part, and when those are equal, by the participants' order, earlier first: the odd units are worked out once for the whole amount, not for each part. The shares are returned in the participants' order, a participant in no part, or whose weights are all 0, is also in the result and gets 0, and they add up to the amount. With only one part, whose amount equals the amount to split, the result is the same as LEDGER-289.1's; when every part is for every participant and the weights are all the same, the result is the same as LEDGER-6.1's. Every step is exact arithmetic, without floating point: when a number is more than 9,007,199,254,740,991, the result also follows this rule, not one minor unit off.
+WHEN an amount is split among participants in several parts, each part being an amount and the weights of some of the participants, the domain package SHALL first work out each participant's exact share: in each part they get "this part's amount × their weight in this part ÷ the sum of this part's weights", these are added up, then multiplied by "the amount to split ÷ the sum of the parts' amounts". When the parts' amounts add up to the amount to split, this step changes nothing; when they add up to less, the whole amount is split in the proportions each participant gets in these parts. Each participant first gets the integer part of their exact share, then the minor units left go up to one more each, first to the participant whose exact share has the largest fractional part, and when those are equal, by the participants' order, earlier first: the odd units are worked out once for the whole amount, not for each part. The shares are returned in the participants' order, a participant in no part, or whose weights are all 0, is also in the result and gets 0, and they add up to the amount. When there is only one part and its amount equals the amount to split, the result is the same as LEDGER-289.1's; when every part is for every participant and the weights are all the same, the result is the same as LEDGER-6.1's. Every step is exact arithmetic, without floating point: when a number is more than 9,007,199,254,740,991, the result also follows this rule, not one minor unit off.
 
 #### Scenario: the odd units worked out together
 
@@ -507,11 +507,11 @@ WHEN New Expense is opened, the mobile app SHALL use the phone region's currency
 - **WHEN** the currency the phone reports is `XAU`
 - **THEN** the form's currency is USD
 
-### Requirement: LEDGER-16.1 Edit Expense opens filled in with the expense
+### Requirement: LEDGER-16.1 Brings in the expense when Edit Expense is opened
 
-WHEN an expense's Edit Expense is opened, the mobile app SHALL use this expense's currency as the form's currency, and fill in the amount turned back into text by LEDGER-5.2, and its title, category, date and note; the category shows the category's current name.
+WHEN an expense's Edit Expense is opened, the mobile app SHALL use this expense's currency as the form's currency, and bring in the amount turned back into text by LEDGER-5.2, and its title, category, date and note; the category shows the category's current name.
 
-#### Scenario: filling in the expense
+#### Scenario: bringing in the expense
 
 - **WHEN** the Edit Expense of this expense is opened: "Coffee run", 875 USD, `2024-12-25`, Shopping, the note "Morning treat"
 - **THEN** the amount is "8.75", the title "Coffee run", the category "Category, Shopping", the date `2024-12-25` and the note "Morning treat"
@@ -650,12 +650,12 @@ WHILE the form has no changes, the title is empty after trimming, or the amount 
 #### Scenario: a title of only spaces
 
 - **WHEN** the amount is "8.75" and the title is "   "
-- **THEN** Add is disabled; once the title is changed to "Coffee", Add is enabled
+- **THEN** Add is disabled; once the title is changed to "Coffee", Add can be tapped
 
 #### Scenario: invalid amounts
 
 - **WHEN** the title is "Coffee" and the amount is "10.999", "12abc", "-1" or "10000000000.00"
-- **THEN** Add is disabled; when the amount is "9999999999.99", Add is enabled
+- **THEN** Add is disabled; when the amount is "9999999999.99", Add can be tapped
 
 #### Scenario: Edit Expense just opened
 
@@ -665,7 +665,7 @@ WHILE the form has no changes, the title is empty after trimming, or the amount 
 #### Scenario: changed and changed back
 
 - **WHEN** the title is changed to "Lunch"
-- **THEN** Save is enabled; once it is changed back to " Coffee run ", Save is disabled
+- **THEN** Save can be tapped; once it is changed back to " Coffee run ", Save is disabled
 
 #### Scenario: a currency without decimals
 
@@ -741,7 +741,7 @@ WHEN the form has no changes and the user taps Cancel, swipes the form down to c
 
 ### Requirement: LEDGER-24.1 Confirms before discarding when there are changes
 
-IF the user taps Cancel, swipes the form down to close it, or presses Android's back button while the form has changes, THEN the mobile app SHALL not close the form yet, and show an alert titled "Discard Changes?" with the message "Your changes will not be saved.", whose options are "Keep Editing" and the destructive "Discard": tapping Keep Editing stays on the form and keeps what was typed, and tapping Discard closes the form without saving.
+IF the form has changes and the user taps Cancel, swipes the form down to close it, or presses Android's back button, THEN the mobile app SHALL not close the form yet, and show an alert titled "Discard Changes?" with the message "Your changes will not be saved.", whose options are "Keep Editing" and the destructive "Discard": tapping Keep Editing stays on the form and keeps what was typed, and tapping Discard closes the form without saving.
 
 #### Scenario: keep editing
 
@@ -784,7 +784,7 @@ WHILE an expense is being saved, the mobile app SHALL disable Cancel and Add or 
 
 #### Scenario: swiping down or pressing the back button
 
-- **WHEN** the form is swiped down before saving finishes, or the back button is pressed on Android
+- **WHEN** before saving finishes, the form is swiped down, or the back button is pressed on Android
 - **THEN** the form does not close, and there is no alert
 
 #### Scenario: after it cannot be saved
