@@ -5,6 +5,7 @@ import {
   type SyncRepaymentMoney,
   type SyncUnits,
 } from '@shared-expense/domain';
+import type { GroupMember } from '../groups';
 import { apiUrl } from '../sharing/api-address';
 import { createUuid, type Database, type SqlExecutor } from '../storage';
 import { forgetOverriddenRepaymentMoney } from '../sync/own-repayment-money';
@@ -15,6 +16,7 @@ import {
   writeLocalChange,
   type UnitBaseline,
 } from '../sync/records';
+import { moneyWriterSql } from '../sync/roster';
 import {
   ArchivedExpenseError,
   ReadOnlyCopyError,
@@ -525,6 +527,8 @@ export interface RepaymentDetails extends RepaymentRow {
   readOnly: string | null;
   /** The units its sync record holds, read with it: a save bases on their stamps (SYNC-422.1). */
   units?: RepaymentUnits;
+  /** The member whose phone wrote the money a marked repayment holds now, if its group has one (LEDGER-415.1). */
+  changedBy?: GroupMember;
 }
 
 /** The repayment with the ID, in the trash or out of it, if this phone has it. */
@@ -532,7 +536,9 @@ export async function readRepayment(
   database: SqlExecutor,
   id: string,
 ): Promise<RepaymentDetails | undefined> {
-  const [row] = await readRows<RepaymentDetails & { record: string | null }>(
+  const [row] = await readRows<
+    RepaymentDetails & { record: string | null; moneyWriter: string | null }
+  >(
     database,
     'r.id = ?1',
     [id],
@@ -540,10 +546,16 @@ export async function readRepayment(
        (SELECT archived FROM groups WHERE id = r.spaceId) AS archived,
        (SELECT readOnly FROM sync_groups WHERE groupId = r.spaceId) AS readOnly,
        (SELECT record FROM sync_records
-        WHERE groupId = r.spaceId AND type = 'repayment' AND id = r.id) AS record`,
+        WHERE groupId = r.spaceId AND type = 'repayment' AND id = r.id) AS record,
+       CASE WHEN r.overridden = 1
+         THEN ${moneyWriterSql('repayment', 'r.spaceId', 'r.id')} END AS moneyWriter`,
   );
   if (!row) return undefined;
-  const { record, ...details } = row;
+  const { record, moneyWriter, ...stored } = row;
+  const details =
+    moneyWriter === null
+      ? stored
+      : { ...stored, changedBy: JSON.parse(moneyWriter) as GroupMember };
   return record === null
     ? details
     : {

@@ -44,6 +44,7 @@ import {
   BRISBANE,
   LATER,
   MINUTE,
+  OTHER,
   YOU,
   appDatabase,
   at,
@@ -65,6 +66,7 @@ import {
   moneyOf,
   openFromGroup,
   pressInBlockOn,
+  represents,
   sideOf,
 } from './sync-conflict-app';
 import { receiveOwn, refuseOwn } from './sync-unapplied-app';
@@ -205,19 +207,32 @@ function splitWritten(events: unknown[], base: SyncStamp = stamped(0)) {
   return units.money.value.split;
 }
 
+/** The lines among `lines` under CURRENT and under YOURS, each up to the next heading or button. */
+const wholeSidesIn = (lines: string[]) => ({
+  current: lines.slice(lines.indexOf('CURRENT') + 1, lines.indexOf('YOURS')),
+  yours: lines.slice(lines.indexOf('YOURS') + 1, lines.indexOf('Keep Current')),
+});
+
 /** The lines the mark's block shows under CURRENT and under YOURS, each up to the next heading or button. */
 async function wholeSidesOf(group: string, title: string) {
   await openFromGroup(group, title);
   await waitFor(() => expect(detailLinesOn('Groups')).toContain(USE_MINE));
   const lines = detailLinesOn('Groups');
   await goBackFrom('Expense');
-  return {
-    current: lines.slice(lines.indexOf('CURRENT') + 1, lines.indexOf('YOURS')),
-    yours: lines.slice(
-      lines.indexOf('YOURS') + 1,
-      lines.indexOf('Keep Current'),
-    ),
-  };
+  return wholeSidesIn(lines);
+}
+
+/** Opens the details and waits until the mark's block shows these two sides; goes back afterwards. */
+async function expectWholeSides(
+  group: string,
+  title: string,
+  sides: ReturnType<typeof wholeSidesIn>,
+) {
+  await openFromGroup(group, title);
+  await waitFor(() =>
+    expect(wholeSidesIn(detailLinesOn('Groups'))).toEqual(sides),
+  );
+  await goBackFrom('Expense');
 }
 
 /** The shares the form's RESULT block shows, top to bottom. */
@@ -1539,7 +1554,7 @@ test("[LEDGER-288.3] [SYNC-351.1] [SYNC-391.2] has the percentages it had before
 
 // The mark's block
 
-test('[LEDGER-152.4] writes each share after its name when an amount group is no even split, and the way under an amount group that carries one, so amount groups that differ only in the shares can be told apart', async () => {
+test('[LEDGER-152.5] writes each share after its name when an amount group is no even split, and the way under an amount group that carries one, so amount groups that differ only in the shares can be told apart', async () => {
   const { brisbane, dinner } = await withYourPercentages();
 
   await receive(
@@ -1560,7 +1575,7 @@ test('[LEDGER-152.4] writes each share after its name when an amount group is no
   });
 });
 
-// The mark's block and the way (LEDGER-152.4)
+// The mark's block and the way (LEDGER-152.5)
 
 /** 100.00 USD that Casey pays, with 50.00 each for Taylor and Casey, and the split `split` when given. */
 const halves = (ids: Ids, split?: unknown) =>
@@ -1606,7 +1621,7 @@ async function withYourHalves() {
   return { brisbane, lunch, ids, theirs };
 }
 
-test('[LEDGER-152.4] names the way under each amount group that carries a split, so amount groups that differ only in the way can be told apart', async () => {
+test('[LEDGER-152.5] names the way under each amount group that carries a split, so amount groups that differ only in the way can be told apart', async () => {
   const { brisbane, lunch, theirs } = await withYourHalves();
 
   await receive(brisbane, await theirMoney(lunch.id, theirs));
@@ -1618,7 +1633,12 @@ test('[LEDGER-152.4] names the way under each amount group that carries a split,
   });
 });
 
-test('[LEDGER-152.4] says that only the details of the split differ when every line of the two amount groups is the same, and shows the current items below', async () => {
+/**
+ * Brisbane is a shared ledger with Dinner, 100.01 By item: "Wine" 70.01 for Taylor and
+ * "Steak" 30 for Casey. You renamed "Wine" "Red wine", and phone-b, which had not seen
+ * that, renamed "Steak" "Ribeye": the two amount groups differ only in an item's name.
+ */
+async function withRenamedItems() {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');
@@ -1652,6 +1672,11 @@ test('[LEDGER-152.4] says that only the details of the split differ when every l
       },
     } as Money),
   );
+  return { brisbane, dinner, ids };
+}
+
+test('[LEDGER-152.5] says that only the details of the split differ when every line of the two amount groups is the same, and shows the current items below', async () => {
+  await withRenamedItems();
 
   const side = [
     ...sideOf('$100.01', 'Casey', [`${YOU} $70.01`, 'Casey $30.00']),
@@ -1666,7 +1691,36 @@ test('[LEDGER-152.4] says that only the details of the split differ when every l
   expect(how).not.toContain('Red wine');
 });
 
-test('[LEDGER-152.4] shows no line for the way under an amount group split Equally, nor under one with no split, and no line about details when the amounts differ', async () => {
+test('[LEDGER-414.1] names who changed the current amount group under the line for its way', async () => {
+  const { brisbane, lunch, ids, theirs } = await withYourHalves();
+  await receive(
+    brisbane,
+    represents(OTHER, ids.Casey),
+    await theirMoney(lunch.id, theirs),
+  );
+
+  const side = sideOf('$100.00', 'Casey', [YOU, 'Casey']);
+  await expectWholeSides('Brisbane', 'Lunch', {
+    current: [...side, 'Split by amount', 'Changed by Casey'],
+    yours: [...side, 'Split by percentage'],
+  });
+});
+
+test('[LEDGER-414.1] still says that only the details of the split differ: the line that names who changed the current amount group is not compared', async () => {
+  const { brisbane, ids } = await withRenamedItems();
+  await receive(brisbane, represents(OTHER, ids.Casey));
+
+  const side = [
+    ...sideOf('$100.01', 'Casey', [`${YOU} $70.01`, 'Casey $30.00']),
+    'Split by item',
+  ];
+  await expectWholeSides('Brisbane', 'Dinner', {
+    current: [...side, 'Changed by Casey'],
+    yours: [...side, 'Only the details of the split differ.'],
+  });
+});
+
+test('[LEDGER-152.5] shows no line for the way under an amount group split Equally, nor under one with no split, and no line about details when the amounts differ', async () => {
   const { brisbane, lunch, ids } = await withYourHalves();
   await openEditExpense(lunch.id);
   await chooseWay('Equally');
@@ -1693,7 +1747,7 @@ test('[LEDGER-152.4] shows no line for the way under an amount group split Equal
   });
 });
 
-test('[LEDGER-152.4] [SYNC-391.2] takes the block off details that are open once a later event gives the amount group your split again, and shows that split', async () => {
+test('[LEDGER-152.5] [SYNC-391.2] takes the block off details that are open once a later event gives the amount group your split again, and shows that split', async () => {
   const { brisbane, lunch, ids, theirs } = await withYourHalves();
   await receive(brisbane, await theirMoney(lunch.id, theirs));
   await openFromGroup('Brisbane', 'Lunch');
@@ -1723,7 +1777,7 @@ test('[LEDGER-152.4] [SYNC-391.2] takes the block off details that are open once
   ]);
 });
 
-test('[LEDGER-152.4] [SYNC-391.2] takes the block off details that are open once a later event gives the amount group yours again, though only a split this app does not write left it and the stored expense stays as it was', async () => {
+test('[LEDGER-152.5] [SYNC-391.2] takes the block off details that are open once a later event gives the amount group yours again, though only a split this app does not write left it and the stored expense stays as it was', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');

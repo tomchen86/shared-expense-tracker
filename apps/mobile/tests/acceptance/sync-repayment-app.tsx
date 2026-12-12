@@ -206,7 +206,7 @@ export const ninety = async (
 
 // A repayment that needs review (SYNC-424.1, LEDGER-384.1 to LEDGER-386.1, GROUPS-197.1)
 
-/** What the mark's block on a repayment's details says under its first line (LEDGER-385.1). */
+/** What the mark's block on a repayment's details says under its first line (LEDGER-385.2). */
 export const REPAYMENT_MARK_TEXT =
   'This repayment was changed on another phone before your change reached it. Choose which version to keep.';
 
