@@ -31,17 +31,21 @@ tags:
     end: 50%, 15%
     duration: 400
 - waitForAnimationToEnd
-# On an iPhone 17 the last icons are still under the keyboard here, and one more drag brings them
-# above it. On iOS a drag at the form's end bounces, and the keyboard stays open.
+# On an iPhone 17 the last icons are still under the keyboard here. Two slow drags take the form
+# to its end, even when the drag above is drawn as slowly. A drag at the end bounces, and the
+# keyboard stays open.
 - runFlow:
     when:
       platform: iOS
     commands:
-      - swipe:
-          start: 50%, 45%
-          end: 50%, 25%
-          duration: 400
-      - waitForAnimationToEnd
+      - repeat:
+          times: 2
+          commands:
+            - swipe:
+                start: 50%, 55%
+                end: 50%, 25%
+                duration: 2000
+            - waitForAnimationToEnd
 - scrollUntilVisible:
     element: 'Select icon 🏷️'
     direction: DOWN
@@ -51,8 +55,8 @@ tags:
     text: 'Select icon 🏷️'
     selected: true
 # On an iPhone 17 the form is now at its end, about 660 pt below its top. Three drags of 262 pt
-# take it back to its top, with "Category name" below the title, even with no momentum at all. A
-# drag at the top bounces, and the sheet and the keyboard stay.
+# drawn in 500 to 4000 ms take it back to its top, with "Category name" below the title, and the
+# sheet and the keyboard stay. Drawn much faster, a drag down at the top can close the sheet.
 - runFlow:
     when:
       platform: iOS
@@ -63,7 +67,7 @@ tags:
             - swipe:
                 start: 50%, 30%
                 end: 50%, 60%
-                duration: 400
+                duration: 2000
             - waitForAnimationToEnd
 - scrollUntilVisible:
     element: Category name
@@ -80,8 +84,9 @@ tags:
 - inputText: ' Bar'
 - waitForAnimationToEnd
 - assertVisible: Cafe Bar
-# From the top, "Automatic icon" is under the keyboard on an iPhone 17. A drag of 218 pt brings it
-# above the keyboard whether drawn slowly or fast, and its momentum stops short of the title.
+# From the top, "Automatic icon" is under the keyboard on an iPhone 17. A drag of 218 pt drawn in
+# 500 to 4000 ms brings it between the title and the keyboard. Drawn in 100 ms, it carries the form
+# on to its end, with "Automatic icon" above the screen.
 - runFlow:
     when:
       platform: iOS
@@ -89,7 +94,7 @@ tags:
       - swipe:
           start: 50%, 55%
           end: 50%, 30%
-          duration: 400
+          duration: 2000
       - waitForAnimationToEnd
 - scrollUntilVisible:
     element: Automatic icon
