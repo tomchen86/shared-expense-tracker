@@ -52,7 +52,7 @@ Format version 1:
 
 What a phone writes:
 
-- The icon is written in an event of its own, which holds that unit and nothing else, after the event that the same save writes for the name, color or archived unit, if any (SYNC-472.2). A new category's first event holds its three units as before, and the icon follows in a second event. The format allows a first event that holds the icon, and a phone applies one; this app writes none.
+- The icon is written in an event of its own, which holds that unit and nothing else, after the event that the same save writes for the name, color or archived unit, if any (SYNC-472.3). A new category's first event holds its three units as before, and the icon follows in a second event. The format allows a first event that holds the icon, and a phone applies one; this app writes none.
 - A save writes the icon only when the icon selected in the form differs from the one the category had when the form opened, and bases it on the stamp the icon unit had then, as Edit Expense does for each unit (SYNC-23.5). So a rename or a recolor that leaves the icon buttons alone never writes it, also when another phone's icon arrived while the form was open, and that icon stays. A category whose icon was never chosen has no icon unit, not a null one.
 - A group's first Invite gives the icon unit to each category that has a chosen icon, with the stamp the category gets there, so the first snapshot carries it (SYNC-473.1).
 
