@@ -48,7 +48,7 @@ module.exports = {
     './apps/mobile/src/groups/groups-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/balances-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expenses.ts': { branches: 97.58 },
+    './apps/mobile/src/ledger/expenses.ts': { branches: 97.6 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
     './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 99.05 },
     './apps/mobile/src/ledger/use-expense-form.ts': { branches: 96.28 },
@@ -73,7 +73,7 @@ module.exports = {
     // cards; New Repayment and Edit Repayment; and a repayment's details. Left are guards no
     // acceptance test reaches: a group or a repayment gone under a save, a move to the trash or
     // back that changes nothing, and a press while a save runs.
-    './apps/mobile/src/ledger/repayments.ts': { branches: 97.5 },
+    './apps/mobile/src/ledger/repayments.ts': { branches: 97.56 },
     './apps/mobile/src/ledger/repayment-form-screen.tsx': { branches: 96.1 },
     './apps/mobile/src/ledger/repayment-screen.tsx': { branches: 100 },
     // Repayments in a shared ledger (#319): the merged record stored as the group's repayment,
@@ -98,7 +98,7 @@ module.exports = {
     // review.ts leaves alone, nor holds a button down, which draws it pressed.
     './apps/mobile/src/sync/own-money.ts': { branches: 100 },
     './apps/mobile/src/ledger/review.ts': { branches: 75 },
-    './apps/mobile/src/ledger/review-block.tsx': { branches: 95.45 },
+    './apps/mobile/src/ledger/review-block.tsx': { branches: 95.83 },
     './apps/mobile/src/ledger/review-mark.tsx': { branches: 100 },
     './apps/mobile/src/groups/review-button.tsx': { branches: 87.5 },
     // Possible duplicates (ADR-0035): the pairing rule, the ledger read and save, and the card.
