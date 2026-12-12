@@ -4877,1853 +4877,1853 @@ WHILE a group's Deleted Expenses has expenses whose last modified time (LEDGER-1
 - **WHEN** Dinner is moved to the trash; 40 days later, "Older" is expanded on Deleted Expenses, Dinner is restored and moved to the trash again, and Brisbane's Deleted Expenses is opened
 - **THEN** there is Dinner's card, and no "Older"
 
-### Requirement: LEDGER-340.1 New Repayment 的網址和呈現
+### Requirement: LEDGER-340.1 New Repayment's URL and presentation
 
-The mobile app SHALL 以網址 `/repayments/new?groupId=<群組 ID>` 打開這個群組的 New Repayment：導覽列標題是「New Repayment」，標題列有取消「Cancel」和確認「Add」（SHELL-47.2、SHELL-48.3），和支出表單一樣從畫面底部升起並蓋住分頁列，在 iOS 上是 sheet，在 Android 上是有自己標題列的全螢幕畫面（LEDGER-12.1）；從 Balances 打開時（groups 的 GROUPS-178.1）蓋在 Balances 上，表單關閉後回到 Balances。IF 網址的群組 ID 不是任何群組的群組 ID，THEN the mobile app SHALL 讓 New Repayment 只顯示「Group not found.」，標題列只有「Cancel」，沒有「Add」。
+The mobile app SHALL open a group's New Repayment with the URL `/repayments/new?groupId=<group ID>`: its navigation bar title is "New Repayment", its header has the cancel "Cancel" and the confirm "Add" (SHELL-47.2, SHELL-48.3), and, like the expense form, it rises from the bottom of the screen and covers the tab bar, as a sheet on iOS, and on Android as a full screen with its own header (LEDGER-12.1); when opened from Balances (groups' GROUPS-178.1), it covers Balances, and after the form closes, Balances shows again. IF the URL's group ID is not the group ID of any group, THEN the mobile app SHALL make New Repayment show only "Group not found.", with only "Cancel" in the header and no "Add".
 
-#### Scenario: 從 Balances 打開
+#### Scenario: opened from Balances
 
-- **WHEN** 在 iOS 上，Brisbane 的 Balances 按「Record Repayment」
-- **THEN** 標題是「New Repayment」的 sheet 從底部升起，蓋住分頁列和 Balances，網址是 `/repayments/new`，加上 Brisbane 的群組 ID；標題列左邊是「Cancel」，右邊是「Add」
+- **WHEN** on iOS, "Record Repayment" is tapped on Brisbane's Balances
+- **THEN** a sheet titled "New Repayment" rises from the bottom and covers the tab bar and Balances, the URL is `/repayments/new` with Brisbane's group ID added, and the header has "Cancel" on the left and "Add" on the right
 
 #### Scenario: Android
 
-- **WHEN** 在 Android 上，Brisbane 的 Balances 按「Record Repayment」
-- **THEN** New Repayment 是有自己標題列的全螢幕畫面，標題列有「Cancel」和「Add」
+- **WHEN** on Android, "Record Repayment" is tapped on Brisbane's Balances
+- **THEN** New Repayment is a full screen with its own header, and the header has "Cancel" and "Add"
 
-#### Scenario: 關閉之後
+#### Scenario: after closing
 
-- **WHEN** 在 New Repayment 按「Cancel」
-- **THEN** 表單關閉，Balances 還開著，分頁列仍選中 Groups
+- **WHEN** "Cancel" is tapped on New Repayment
+- **THEN** the form closes, Balances is still open, and Groups is still the selected tab
 
-#### Scenario: 找不到的群組
+#### Scenario: a group not found
 
-- **WHEN** 以 `/repayments/new?groupId=00000000-0000-4000-8000-000000000000` 開啟 New Repayment
-- **THEN** 標題是「New Repayment」，只顯示「Group not found.」，標題列只有「Cancel」；按了就關閉
+- **WHEN** New Repayment is opened with `/repayments/new?groupId=00000000-0000-4000-8000-000000000000`
+- **THEN** the title is "New Repayment", only "Group not found." is shown, and the header has only "Cancel"; tapping it closes the form
 
-### Requirement: LEDGER-341.2 New Repayment 的內容
+### Requirement: LEDGER-341.2 What New Repayment holds
 
-The mobile app SHALL 在 New Repayment 上由上而下放：名稱是「From, <還的人>」的列，還沒選時是「From, not selected」；名稱是「To, <收的人>」的列，還沒選時是「To, not selected」；表單的幣別選項有兩個以上時，名稱是「Currency, <幣別代碼>」的列（LEDGER-342.2）；表單幣別的代碼和它右邊名稱是「Amount in <表單幣別>」並用數字和小數點鍵盤的金額欄位；以及名稱是「Date」的日期欄位，用手機地區的日期格式（LEDGER-30.2），最晚只能選今天（LEDGER-18.1）。打開時 From 是你在這個群組的成員，你不是這個群組的成員時還沒選；To 還沒選；金額是空的；日期是今天；沒有欄位取得焦點。From 和 To 的清單都和 Balances 的一個區塊一樣排（groups 的 GROUPS-71.3）：先依 groups 的 GROUPS-24.5 的順序列出這個群組的每位成員，再依被移出的先後列出 Balances 任何一個區塊裡有的前成員，也就是這個群組不在垃圾桶裡的支出的付款或分攤裡、或它不在垃圾桶裡的還款裡的前成員，他的淨額是 0 也列；其他的前成員不列，只在垃圾桶裡的還款裡出現的也不列。你那一項是你的成員名稱加上「 (You)」，別人那一項是他現在的名稱，前成員那一項是他存著的名稱，選著的那一位標示為已選取；按一位就選他並回到表單，列上顯示的也是這個名稱。From、To 和 Currency 的清單和支出表單的清單一樣，在 iOS 上是系統選單（LEDGER-100.3），在 Android 上是從底部升起、蓋在表單上的 sheet（LEDGER-101.3），標題依序是「From」、「To」和「Currency」，標題列有「Cancel」，按 Cancel 或返回鍵就關閉清單，選擇不變。
+The mobile app SHALL put on New Repayment, from top to bottom: a row with the accessibility label "From, <payer>", which is "From, not selected" before one is selected; a row with the accessibility label "To, <receiver>", which is "To, not selected" before one is selected; when the form has two or more currency options, a row with the accessibility label "Currency, <currency code>" (LEDGER-342.2); the form currency's code with the amount field to its right, whose accessibility label is "Amount in <form currency>" and which uses a keyboard of digits and a decimal point; and the date field with the accessibility label "Date", in the phone region's date format (LEDGER-30.2), on which today is the latest date that can be chosen (LEDGER-18.1). When the form opens, From is your member in this group, or not selected when you are not a member of this group; To is not selected; the amount is empty; the date is today; and no field has focus. The From and To lists are each ordered like a section of Balances (groups' GROUPS-71.3): first each member of this group in the order of GROUPS-24.5, then, in the order they were removed, the former members that any section of Balances has, that is, the former members in the payments or shares of this group's expenses that are not in the trash, or in its repayments that are not in the trash, listed even when their net is 0; other former members are not listed, nor are those who appear only in repayments in the trash. Your option is your member's name followed by " (You)", someone else's is their current name, and a former member's is the name stored for them, with the one selected marked as selected; tapping a person selects them and goes back to the form, and the row shows this same name. Like the expense form's lists, the From, To and Currency lists are a system menu on iOS (LEDGER-100.3), and on Android a sheet that rises from the bottom and covers the form (LEDGER-101.3), titled "From", "To" and "Currency" respectively, with "Cancel" in its header; tapping Cancel or pressing the back button closes the list, with the selection unchanged.
 
-#### Scenario: 打開時
+#### Scenario: when opened
 
-- **WHEN** 今天是 `2026-10-30`，名字是「Taylor」，Brisbane 依序加入 Casey 和 Blake，只有 USD 的支出；打開 Brisbane 的 New Repayment
-- **THEN** 由上而下是「From, Taylor (You)」、「To, not selected」、「USD」和空的「Amount in USD」、日期是 `2026-10-30` 的「Date」；沒有「Currency」列；沒有欄位取得焦點
+- **WHEN** today is `2026-10-30`, the name is "Taylor", Casey and Blake are added to Brisbane in that order, and there are only USD expenses; Brisbane's New Repayment is opened
+- **THEN** from top to bottom there are "From, Taylor (You)", "To, not selected", "USD" with an empty "Amount in USD", and "Date" with the date `2026-10-30`; there is no "Currency" row; no field has focus
 
-#### Scenario: 清單
+#### Scenario: the lists
 
-- **WHEN** 打開 From 的清單，或 To 的清單
-- **THEN** 兩個清單都依序是「Taylor (You)」、「Casey」和「Blake」；From 的清單裡「Taylor (You)」標示為已選取，To 的清單裡沒有一項標示為已選取
+- **WHEN** the From list is opened, or the To list
+- **THEN** the two lists are both, in order, "Taylor (You)", "Casey" and "Blake"; in the From list "Taylor (You)" is marked as selected, and in the To list no option is marked as selected
 
-#### Scenario: 選人
+#### Scenario: choosing people
 
-- **WHEN** 在 From 選「Casey」，在 To 選「Taylor (You)」
-- **THEN** 兩列是「From, Casey」和「To, Taylor (You)」
+- **WHEN** "Casey" is chosen in From, and "Taylor (You)" is chosen in To
+- **THEN** the two rows are "From, Casey" and "To, Taylor (You)"
 
-#### Scenario: 前成員和改了名的成員
+#### Scenario: a former member and a renamed member
 
-- **WHEN** Brisbane 有分給 Taylor、Casey 和 Blake 的 Dinner；把 Blake 移出 Brisbane，把 Casey 改名為「Cass」之後，打開 New Repayment
-- **THEN** From 和 To 的清單都依序是「Taylor (You)」、「Cass」和「Blake」；在 From 選「Blake」之後那一列是「From, Blake」
+- **WHEN** Brisbane has Dinner, split between Taylor, Casey and Blake; after Blake is removed from Brisbane and Casey is renamed "Cass", New Repayment is opened
+- **THEN** the From and To lists are each, in order, "Taylor (You)", "Cass" and "Blake"; after "Blake" is chosen in From, that row is "From, Blake"
 
-#### Scenario: 依被移出的先後
+#### Scenario: in the order they were removed
 
-- **WHEN** Dinner 分給 Taylor、Casey 和 Blake，依序把 Blake 和 Casey 移出 Brisbane，再加入 Riley
-- **THEN** 兩個清單都依序是「Taylor (You)」、「Riley」、「Blake」和「Casey」
+- **WHEN** Dinner is split between Taylor, Casey and Blake, Blake and Casey are removed from Brisbane in that order, and then Riley is added
+- **THEN** the two lists are both, in order, "Taylor (You)", "Riley", "Blake" and "Casey"
 
-#### Scenario: 沒有支出也沒有還款的前成員
+#### Scenario: a former member with no expenses and no repayments
 
-- **WHEN** 加入 Riley 之後就把他移出 Brisbane，沒有一筆支出或還款有他
-- **THEN** 兩個清單都沒有「Riley」
+- **WHEN** Riley is removed from Brisbane right after being added, and no expense or repayment has him
+- **THEN** neither of the two lists has "Riley"
 
-#### Scenario: 只在垃圾桶裡的還款裡出現的前成員
+#### Scenario: a former member who appears only in a repayment in the trash
 
-- **WHEN** 沒有一筆支出有 Blake，記下 Blake 還 Casey 5.00 USD，把 Blake 移出 Brisbane，再刪除這筆還款（LEDGER-377.1）
-- **THEN** 兩個清單都沒有「Blake」；還原這筆還款之後又有
+- **WHEN** no expense has Blake, Blake repaying Casey 5.00 USD is recorded, Blake is removed from Brisbane, and then this repayment is deleted (LEDGER-377.1)
+- **THEN** neither of the two lists has "Blake"; after this repayment is restored, they have him again
 
-#### Scenario: 日期
+#### Scenario: the date
 
-- **WHEN** 今天是 `2026-10-30`，在日期欄位選 `2026-10-28`
-- **THEN** 表單的日期是 `2026-10-28`；日期欄位最晚只能選 `2026-10-30`
+- **WHEN** today is `2026-10-30`, and `2026-10-28` is chosen in the date field
+- **THEN** the form's date is `2026-10-28`; on the date field, `2026-10-30` is the latest date that can be chosen
 
-#### Scenario: Android 的清單
+#### Scenario: Android's lists
 
-- **WHEN** 在 Android 上按「To, not selected」，再按「Cancel」或返回鍵
-- **THEN** 先是標題「To」的 sheet 蓋在表單上，列出「Taylor (You)」、「Casey」和「Blake」，標題列有「Cancel」；之後 sheet 關閉，仍是「To, not selected」，表單還開著
+- **WHEN** on Android, "To, not selected" is tapped, and then "Cancel" is tapped or the back button is pressed
+- **THEN** first a sheet titled "To" covers the form, listing "Taylor (You)", "Casey" and "Blake", with "Cancel" in its header; then the sheet closes, the row is still "To, not selected", and the form is still open
 
-### Requirement: LEDGER-342.2 New Repayment 的幣別
+### Requirement: LEDGER-342.2 New Repayment's currency
 
-WHEN 打開 New Repayment，the mobile app SHALL 以這個群組不在垃圾桶裡的支出和它不在垃圾桶裡的還款用到的幣別作為表單的幣別選項，依幣別代碼排序：一個都沒有時，表單的幣別是手機地區的幣別（LEDGER-15.1），沒有 Currency 列；只有一個時，表單的幣別就是它，沒有 Currency 列，手機地區的幣別是別的也一樣；有兩個以上時，顯示 Currency 列，它的清單依序列出這些幣別代碼，選著的那一個標示為已選取，打開時選著的是手機地區的幣別，手機地區的幣別不在選項裡時是排第一的那一個。選了一個幣別，表單的幣別就是它，金額欄位前面的代碼和欄位的名稱跟著換，已經輸入的金額文字不變，照新的幣別判斷它合不合法（LEDGER-343.1）。一筆還款只有一個幣別，app 不換算，也不拿一個幣別的還款去抵另一個幣別的淨額。
+WHEN New Repayment is opened, the mobile app SHALL take as the form's currency options the currencies that this group's expenses that are not in the trash and its repayments that are not in the trash use, sorted by currency code: when there are none, the form's currency is the phone region's currency (LEDGER-15.1), and there is no Currency row; when there is only one, the form's currency is that one, and there is no Currency row, even when the phone region's currency is another; when there are two or more, the Currency row is shown, its list lists these currency codes in that order, with the one selected marked as selected, and when the form opens, the one selected is the phone region's currency, or the first one when the phone region's currency is not among the options. When a currency is chosen, the form's currency is that one, the code before the amount field and the field's accessibility label change with it, the amount text already typed stays as it is, and whether it is valid is judged in the new currency (LEDGER-343.1). A repayment has only one currency; the app does not convert, and does not set a repayment in one currency against a net in another.
 
-#### Scenario: 只有一個幣別，和手機地區的不同
+#### Scenario: only one currency, other than the phone region's
 
-- **WHEN** Brisbane 只有 USD 的支出，之後手機地區的幣別換成 JPY，打開 Brisbane 的 New Repayment
-- **THEN** 沒有「Currency」列，金額欄位是「Amount in USD」
+- **WHEN** Brisbane has only USD expenses, then the phone region's currency changes to JPY, and Brisbane's New Repayment is opened
+- **THEN** there is no "Currency" row, and the amount field is "Amount in USD"
 
-#### Scenario: 兩個幣別
+#### Scenario: two currencies
 
-- **WHEN** 手機地區的幣別是 USD，Brisbane 有 USD 的 Dinner 和 JPY 的 Sushi，打開 New Repayment
-- **THEN** 有「Currency, USD」列，它的清單依序是「JPY」和「USD」，「USD」標示為已選取；金額欄位是「Amount in USD」
+- **WHEN** the phone region's currency is USD, Brisbane has Dinner in USD and Sushi in JPY, and New Repayment is opened
+- **THEN** there is a "Currency, USD" row, its list is, in order, "JPY" and "USD", with "USD" marked as selected; the amount field is "Amount in USD"
 
-#### Scenario: 手機地區的幣別不在選項裡
+#### Scenario: the phone region's currency is not among the options
 
-- **WHEN** Brisbane 有 USD 和 JPY 的支出，之後手機地區的幣別換成 AUD，打開 New Repayment
-- **THEN** 是「Currency, JPY」，金額欄位是「Amount in JPY」
+- **WHEN** Brisbane has USD and JPY expenses, then the phone region's currency changes to AUD, and New Repayment is opened
+- **THEN** the row is "Currency, JPY", and the amount field is "Amount in JPY"
 
-#### Scenario: 換幣別
+#### Scenario: changing the currency
 
-- **WHEN** 在「Amount in USD」輸入「12.50」，再在 Currency 選「JPY」
-- **THEN** 是「Currency, JPY」，金額欄位是「Amount in JPY」，裡面仍是「12.50」；JPY 沒有小數，所以 Add 停用（LEDGER-343.1）
+- **WHEN** "12.50" is typed in "Amount in USD", and then "JPY" is chosen in Currency
+- **THEN** the row is "Currency, JPY", the amount field is "Amount in JPY" and still holds "12.50"; JPY has no decimals, so Add is disabled (LEDGER-343.1)
 
-#### Scenario: 只在還款裡用到的幣別
+#### Scenario: a currency used only in a repayment
 
-- **WHEN** Brisbane 有 USD 的 Dinner 和 JPY 的 Sushi，記下一筆 JPY 的還款之後把 Sushi 移到垃圾桶，再打開 New Repayment
-- **THEN** Currency 的清單仍是「JPY」和「USD」
+- **WHEN** Brisbane has Dinner in USD and Sushi in JPY, a repayment in JPY is recorded, then Sushi is moved to the trash, and New Repayment is opened again
+- **THEN** the Currency list is still "JPY" and "USD"
 
-#### Scenario: 只在垃圾桶裡的還款用到的幣別
+#### Scenario: a currency used only in a repayment in the trash
 
-- **WHEN** 接著刪除那筆 JPY 的還款（LEDGER-377.1），再打開 New Repayment
-- **THEN** 沒有「Currency」列，金額欄位是「Amount in USD」；還原那筆還款之後，Currency 的清單又是「JPY」和「USD」
+- **WHEN** next that JPY repayment is deleted (LEDGER-377.1), and New Repayment is opened again
+- **THEN** there is no "Currency" row, and the amount field is "Amount in USD"; after that repayment is restored, the Currency list is "JPY" and "USD" again
 
-#### Scenario: 沒有支出也沒有還款
+#### Scenario: no expenses and no repayments
 
-- **WHEN** 手機地區的幣別是 USD，以 Tokyo 的群組 ID 的網址打開還沒有支出和還款的 Tokyo 的 New Repayment
-- **THEN** 沒有「Currency」列，金額欄位是「Amount in USD」
+- **WHEN** the phone region's currency is USD, and Tokyo's New Repayment is opened with a URL with Tokyo's group ID, while Tokyo has no expenses or repayments yet
+- **THEN** there is no "Currency" row, and the amount field is "Amount in USD"
 
-### Requirement: LEDGER-343.1 何時能按 New Repayment 的 Add
+### Requirement: LEDGER-343.1 When New Repayment's Add can be tapped
 
-WHILE New Repayment 的 From 或 To 還沒選、From 和 To 是同一位成員，或金額欄位的文字經 LEDGER-19.1 轉換後不是表單幣別合法的金額（LEDGER-2.1 到 LEDGER-4.1），the mobile app SHALL 停用 Add（SHELL-49.1）；所以存得下來的金額一定大於 0，不超過 999,999,999,999 個最小單位，小數位數不超過幣別的位數。app 不拿還款和淨額比：金額可以比還的人欠的多，淨額是 0 或被欠錢的人也可以是還的人。
+WHILE New Repayment's From or To is not selected yet, From and To are the same member, or the amount field's text, converted by LEDGER-19.1, is not a valid amount in the form's currency (LEDGER-2.1 to LEDGER-4.1), the mobile app SHALL disable Add (SHELL-49.1); so an amount that can be saved is always greater than 0, no more than 999,999,999,999 minor units, and has no more decimal places than the currency has. The app does not compare a repayment with the net: the amount can be more than what the payer owes, and someone whose net is 0 or who is owed money can also be the payer.
 
-#### Scenario: 剛打開
+#### Scenario: just opened
 
-- **WHEN** 打開 Brisbane 的 New Repayment，還沒選 To，在金額欄位輸入「20」
-- **THEN** Add 停用
+- **WHEN** Brisbane's New Repayment is opened, To is not selected yet, and "20" is typed in the amount field
+- **THEN** Add is disabled
 
-#### Scenario: 選好了
+#### Scenario: all selected
 
-- **WHEN** From 是「Taylor (You)」，在 To 選「Casey」，金額是「20」
-- **THEN** Add 可以按
+- **WHEN** From is "Taylor (You)", "Casey" is chosen in To, and the amount is "20"
+- **THEN** Add can be tapped
 
-#### Scenario: 還的人和收的人是同一位
+#### Scenario: the payer and the receiver are the same person
 
-- **WHEN** From 是「Taylor (You)」，在 To 也選「Taylor (You)」，金額是「20」；再把 From 換成「Casey」
-- **THEN** 先是 Add 停用；From 換成 Casey 之後 Add 可以按
+- **WHEN** From is "Taylor (You)", "Taylor (You)" is chosen in To too, and the amount is "20"; then From is changed to "Casey"
+- **THEN** first Add is disabled; after From is changed to Casey, Add can be tapped
 
-#### Scenario: 不是正數
+#### Scenario: not a positive number
 
-- **WHEN** From 和 To 選好了，金額欄位是空的，或是「0」、「0.00」、「-5」或「abc」
-- **THEN** Add 都停用
+- **WHEN** From and To are selected, and the amount field is empty, or is "0", "0.00", "-5" or "abc"
+- **THEN** in each case Add is disabled
 
-#### Scenario: 小數位數和上限
+#### Scenario: decimal places and the limit
 
-- **WHEN** 表單的幣別是 USD，金額是「12.345」，或「10000000000.00」；或是「9999999999.99」
-- **THEN** 前兩個時 Add 停用；「9999999999.99」時 Add 可以按
+- **WHEN** the form's currency is USD, and the amount is "12.345", or "10000000000.00"; or it is "9999999999.99"
+- **THEN** with the first two, Add is disabled; with "9999999999.99", Add can be tapped
 
-#### Scenario: 全形數字
+#### Scenario: full-width digits
 
-- **WHEN** From 和 To 選好了，金額是「１２．５０」
-- **THEN** Add 可以按，存下的金額是 1250 USD
+- **WHEN** From and To are selected, and the amount is "１２．５０"
+- **THEN** Add can be tapped, and the amount saved is 1250 USD
 
-#### Scenario: 比欠的多
+#### Scenario: more than is owed
 
-- **WHEN** Casey 在 Brisbane 欠 20.00 USD，From 是「Casey」、To 是「Taylor (You)」，金額是「25」
-- **THEN** Add 可以按
+- **WHEN** Casey owes 20.00 USD in Brisbane, From is "Casey", To is "Taylor (You)", and the amount is "25"
+- **THEN** Add can be tapped
 
-### Requirement: LEDGER-344.1 按 Add 存下還款
+### Requirement: LEDGER-344.1 Tapping Add saves the repayment
 
-WHEN 使用者在 New Repayment 按 Add，the mobile app SHALL 在本機資料存下一筆屬於這個群組的新還款並關閉表單：還的人是 From 的成員 ID，收的人是 To 的成員 ID，金額是金額欄位的文字依 LEDGER-19.1 和 LEDGER-2.1 換成的表單幣別最小單位，幣別是表單的幣別，日期是表單的日期；它有自己的 ID，重新啟動 app 後還在；儲存完成前再按 Add 也只存一筆。任何成員都能替 From 和 To 的清單裡任何兩個人記還款，包括沒有手機的成員和清單裡的前成員：還的人和收的人都不必是你。存好之後，這個群組的金額（groups）不必重新打開就照新的淨額顯示，還開著的 Balances 也是。
+WHEN the user taps Add on New Repayment, the mobile app SHALL save in the local data a new repayment that belongs to this group, and close the form: the payer is From's member ID, the receiver is To's member ID, the amount is the amount field's text turned into minor units of the form's currency by LEDGER-19.1 and LEDGER-2.1, the currency is the form's currency, and the date is the form's date; it has its own ID, and is still there after the app relaunches; tapping Add again before saving finishes still saves only one. Any member can record a repayment for any two people in the From and To lists, members with no phone and the former members in the lists included: neither the payer nor the receiver has to be you. Once it is saved, this group's amounts (groups) show the new nets without being opened again, and so does a Balances that is still open.
 
-#### Scenario: 別人還你
+#### Scenario: someone else repays you
 
-- **WHEN** 今天是 `2026-10-30`，在 Brisbane 的 New Repayment 選 From「Casey」、To「Taylor (You)」，金額「20」，按 Add
-- **THEN** 表單關閉；本機資料多了一筆 Brisbane 的還款：還的人是 Casey 的成員 ID，收的人是 Taylor 的成員 ID，金額 2000，幣別 USD，日期 `2026-10-30`
+- **WHEN** today is `2026-10-30`, and on Brisbane's New Repayment From "Casey" and To "Taylor (You)" are chosen, the amount is "20", and Add is tapped
+- **THEN** the form closes; the local data has one more repayment of Brisbane's: the payer is Casey's member ID, the receiver is Taylor's member ID, the amount 2000, the currency USD, and the date `2026-10-30`
 
-#### Scenario: 替別人記
+#### Scenario: recording for others
 
-- **WHEN** Casey 和 Blake 都是從 Members 加入、沒有手機的成員，選 From「Blake」、To「Casey」，金額「12.50」，日期選 `2026-10-28`，按 Add
-- **THEN** 存下的還款是 Blake 還 Casey 1250 USD，日期 `2026-10-28`
+- **WHEN** Casey and Blake are members added from Members, with no phone; From "Blake" and To "Casey" are chosen, the amount is "12.50", the date `2026-10-28` is chosen, and Add is tapped
+- **THEN** the repayment saved is Blake repaying Casey 1250 USD, dated `2026-10-28`
 
-#### Scenario: 前成員還你
+#### Scenario: a former member repays you
 
-- **WHEN** Blake 欠 Taylor 20.00 USD，把 Blake 移出 Brisbane 之後，選 From「Blake」、To「Taylor (You)」，金額「20」，按 Add
-- **THEN** 存下的還款，還的人是 Blake 的成員 ID；Balances 上 Blake 那一列是「Settled up」
+- **WHEN** Blake owes Taylor 20.00 USD; after Blake is removed from Brisbane, From "Blake" and To "Taylor (You)" are chosen, the amount is "20", and Add is tapped
+- **THEN** in the repayment saved, the payer is Blake's member ID; on Balances, Blake's row is "Settled up"
 
-#### Scenario: 沒有小數的幣別
+#### Scenario: a currency without decimals
 
-- **WHEN** Currency 選「JPY」，金額「1500」，按 Add
-- **THEN** 存下的還款金額是 1500，幣別 JPY
+- **WHEN** "JPY" is chosen in Currency, the amount is "1500", and Add is tapped
+- **THEN** the repayment saved has the amount 1500 and the currency JPY
 
-#### Scenario: 連按兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 儲存完成前連按兩次 Add
-- **THEN** 本機資料只多一筆還款
+- **WHEN** Add is tapped two times in a row before saving finishes
+- **THEN** the local data has only one more repayment
 
-#### Scenario: Balances 立刻是新的
+#### Scenario: Balances is new at once
 
-- **WHEN** Casey 欠 Taylor 20.00 USD，從 Balances 打開 New Repayment，記下 Casey 還 Taylor 20.00
-- **THEN** 表單關閉後，還開著的 Balances 上 Taylor 和 Casey 都是「Settled up」
+- **WHEN** Casey owes Taylor 20.00 USD, New Repayment is opened from Balances, and Casey repaying Taylor 20.00 is recorded
+- **THEN** after the form closes, on the Balances that is still open, Taylor and Casey are each "Settled up"
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 記下還款之後重新啟動 app
-- **THEN** 這筆還款還在，Brisbane 的畫面有它的列，淨額和重新啟動之前一樣
+- **WHEN** after a repayment is recorded, the app relaunches
+- **THEN** this repayment is still there, Brisbane's screen has its row, and the nets are the same as before the relaunch
 
-### Requirement: LEDGER-345.1 沒有變更時直接關閉 New Repayment
+### Requirement: LEDGER-345.1 Closes New Repayment at once when there are no changes
 
-WHEN New Repayment 沒有變更時，使用者按 Cancel、往下滑關閉表單或按 Android 的返回鍵，the mobile app SHALL 不跳出提示框，直接關閉表單，不存下還款。
+WHEN New Repayment has no changes and the user taps Cancel, swipes the form down to close it, or presses Android's back button, the mobile app SHALL close the form at once, without showing an alert, and save no repayment.
 
-#### Scenario: 剛打開就取消
+#### Scenario: cancelling right after opening
 
-- **WHEN** 打開 New Repayment 後按 Cancel，或在 iOS 上往下滑，或在 Android 上按返回鍵
-- **THEN** 表單關閉，沒有提示框，本機資料沒有多出還款
+- **WHEN** after New Repayment is opened, Cancel is tapped, or the form is swiped down on iOS, or the back button is pressed on Android
+- **THEN** the form closes, there is no alert, and the local data has no new repayment
 
-#### Scenario: 改了又改回來
+#### Scenario: changed and changed back
 
-- **WHEN** 在金額欄位輸入「20」再清空，然後按 Cancel
-- **THEN** 表單直接關閉
+- **WHEN** "20" is typed in the amount field and then cleared, and then Cancel is tapped
+- **THEN** the form closes at once
 
-### Requirement: LEDGER-346.1 New Repayment 有變更時先確認再放棄
+### Requirement: LEDGER-346.1 Confirms before discarding when New Repayment has changes
 
-IF New Repayment 有變更時，使用者按 Cancel、往下滑關閉表單或按 Android 的返回鍵，THEN the mobile app SHALL 先不關閉表單，跳出標題「Discard Changes?」、內容「Your changes will not be saved.」的提示框，選項是「Keep Editing」和破壞性的「Discard」：按 Keep Editing 留在表單並保留輸入，按 Discard 不儲存就關閉表單。
+IF New Repayment has changes and the user taps Cancel, swipes the form down to close it, or presses Android's back button, THEN the mobile app SHALL not close the form yet, and show an alert titled "Discard Changes?" with the message "Your changes will not be saved.", whose options are "Keep Editing" and the destructive "Discard": tapping Keep Editing stays on the form and keeps what was typed, and tapping Discard closes the form without saving.
 
-#### Scenario: 選了 To 之後取消
+#### Scenario: cancelling after choosing To
 
-- **WHEN** 在 To 選「Casey」後按 Cancel
-- **THEN** 跳出「Discard Changes?」，表單還開著
+- **WHEN** after "Casey" is chosen in To, Cancel is tapped
+- **THEN** "Discard Changes?" shows, and the form is still open
 
 #### Scenario: Keep Editing
 
-- **WHEN** 輸入金額「20」後按 Cancel，再按「Keep Editing」
-- **THEN** 表單還開著，金額仍是「20」
+- **WHEN** after the amount "20" is typed, Cancel is tapped, and then "Keep Editing"
+- **THEN** the form is still open, and the amount is still "20"
 
 #### Scenario: Discard
 
-- **WHEN** 輸入金額「20」後在 iOS 上往下滑或在 Android 上按返回鍵，再按「Discard」
-- **THEN** 表單關閉，本機資料沒有多出還款
+- **WHEN** after the amount "20" is typed, the form is swiped down on iOS or the back button is pressed on Android, and then "Discard" is tapped
+- **THEN** the form closes, and the local data has no new repayment
 
-### Requirement: LEDGER-347.1 儲存中鎖住 New Repayment
+### Requirement: LEDGER-347.1 Locks New Repayment while saving is in progress
 
-WHILE 還款正在儲存，the mobile app SHALL 停用 Cancel 和 Add，讓 From、To、Currency、金額欄位和日期欄位都不能操作，往下滑或按 Android 的返回鍵也不關閉表單，直到存好或存不進去為止。
+WHILE a repayment is being saved, the mobile app SHALL disable Cancel and Add, make From, To, Currency, the amount field and the date field all unusable, and not close the form on a swipe down or Android's back button either, until it is saved or cannot be saved.
 
-#### Scenario: 儲存中
+#### Scenario: while saving
 
-- **WHEN** 按 Add 之後，還款還沒存好
-- **THEN** Cancel 和 Add 都停用，From、To、金額欄位和日期欄位都不能操作；往下滑或按返回鍵，表單都還開著，沒有提示框
+- **WHEN** after Add is tapped, the repayment has not been saved yet
+- **THEN** Cancel and Add are disabled, and From, To, the amount field and the date field are all unusable; when the form is swiped down or the back button is pressed, the form is still open in each case, with no alert
 
-#### Scenario: 存好之後
+#### Scenario: once saved
 
-- **WHEN** 還款存好
-- **THEN** 表單關閉，本機資料只多一筆還款
+- **WHEN** the repayment is saved
+- **THEN** the form closes, and the local data has only one more repayment
 
-### Requirement: LEDGER-348.1 還款存不進去時提示
+### Requirement: LEDGER-348.1 Shows an alert when a repayment cannot be saved
 
-IF 還款存不進本機資料，THEN the mobile app SHALL 跳出標題「Unable to Save Repayment」、內容「Your repayment could not be saved. Please try again.」的提示框，表單保持開啟並保留輸入，本機資料沒有多出還款，群組的金額不變；恢復後再按 Add，只會存成一筆。
+IF a repayment cannot be saved to the local data, THEN the mobile app SHALL show an alert titled "Unable to Save Repayment" with the message "Your repayment could not be saved. Please try again.", keep the form open with what was typed, and leave the local data with no new repayment and the group's amounts unchanged; tapping Add again after recovery saves only one.
 
-#### Scenario: 寫入失敗
+#### Scenario: the write fails
 
-- **WHEN** 本機資料寫入失敗時，在選好 From、To 和金額的 New Repayment 按 Add
-- **THEN** 跳出「Unable to Save Repayment」，表單還開著，From、To 和金額都還在，本機資料沒有還款
+- **WHEN** while the local data cannot be written, Add is tapped on a New Repayment with From, To and the amount chosen
+- **THEN** "Unable to Save Repayment" shows, the form is still open, From, To and the amount are all still there, and the local data has no repayment
 
-#### Scenario: 恢復後再存
+#### Scenario: saving again after recovery
 
-- **WHEN** 寫入恢復後再按 Add
-- **THEN** 表單關閉，本機資料只有一筆還款
+- **WHEN** after writing recovers, Add is tapped again
+- **THEN** the form closes, and the local data has only one repayment
 
-### Requirement: LEDGER-349.1 封存的群組和唯讀副本不能記還款
+### Requirement: LEDGER-349.1 An archived group or a read-only copy cannot record repayments
 
-IF 使用者在 New Repayment 按 Add，而這個群組已封存，或是唯讀副本（sync 的 SYNC-302.1），THEN the mobile app SHALL 不儲存，表單保持開啟並保留輸入，並跳出提示框：封存的群組是標題「Archived Group」、內容「Restore this group before recording a repayment.」；唯讀副本是標題「Read-only Copy」、內容「This group is a read-only copy. Repayments can't be recorded.」，群組同時是封存的也一樣。表單打開之後群組才封存或成為唯讀副本的，也照這一條擋下。
+IF the user taps Add on New Repayment, and this group is archived or is a read-only copy (sync's SYNC-302.1), THEN the mobile app SHALL not save, keep the form open with what was typed, and show an alert: for an archived group, titled "Archived Group" with the message "Restore this group before recording a repayment."; for a read-only copy, titled "Read-only Copy" with the message "This group is a read-only copy. Repayments can't be recorded.", even when the group is archived as well. A group that is archived or becomes a read-only copy only after the form opens is stopped by this requirement too.
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** 封存 Brisbane 之後，以它的群組 ID 的網址打開 New Repayment，選好 From、To 和金額後按 Add
-- **THEN** 跳出「Archived Group」和「Restore this group before recording a repayment.」，表單還開著，輸入都還在，本機資料沒有還款
+- **WHEN** after Brisbane is archived, New Repayment is opened with a URL with its group ID, and Add is tapped after From, To and the amount are chosen
+- **THEN** "Archived Group" and "Restore this group before recording a repayment." show, the form is still open, everything typed is still there, and the local data has no repayment
 
-#### Scenario: 唯讀副本
+#### Scenario: a read-only copy
 
-- **WHEN** Brisbane 成為唯讀副本之後，以它的群組 ID 的網址打開 New Repayment，選好 From、To 和金額後按 Add
-- **THEN** 跳出「Read-only Copy」和「This group is a read-only copy. Repayments can't be recorded.」，本機資料沒有還款
+- **WHEN** after Brisbane becomes a read-only copy, New Repayment is opened with a URL with its group ID, and Add is tapped after From, To and the amount are chosen
+- **THEN** "Read-only Copy" and "This group is a read-only copy. Repayments can't be recorded." show, and the local data has no repayment
 
-#### Scenario: 封存的唯讀副本
+#### Scenario: an archived read-only copy
 
-- **WHEN** Brisbane 是封存的唯讀副本，以它的群組 ID 的網址打開 New Repayment，選好之後按 Add
-- **THEN** 跳出的是「Read-only Copy」，不是「Archived Group」
+- **WHEN** Brisbane is an archived read-only copy, New Repayment is opened with a URL with its group ID, and Add is tapped after everything is chosen
+- **THEN** the alert that shows is "Read-only Copy", not "Archived Group"
 
-#### Scenario: 表單打開之後才封存
+#### Scenario: archived only after the form opens
 
-- **WHEN** 打開 Brisbane 的 New Repayment、選好 From、To 和金額之後，Brisbane 才被封存；再按 Add
-- **THEN** 跳出「Archived Group」，表單還開著，本機資料沒有還款
+- **WHEN** Brisbane's New Repayment is opened and From, To and the amount are chosen, and only then is Brisbane archived; then Add is tapped
+- **THEN** "Archived Group" shows, the form is still open, and the local data has no repayment
 
-#### Scenario: 表單打開之後才成為唯讀副本
+#### Scenario: becoming a read-only copy only after the form opens
 
-- **WHEN** 打開共同帳本 Brisbane 的 New Repayment、選好之後，Brisbane 才成為唯讀副本；再按 Add
-- **THEN** 跳出「Read-only Copy」，本機資料沒有還款
+- **WHEN** the New Repayment of the shared ledger Brisbane is opened and everything is chosen, and only then does Brisbane become a read-only copy; then Add is tapped
+- **THEN** "Read-only Copy" shows, and the local data has no repayment
 
-### Requirement: LEDGER-350.3 群組的畫面列出還款的列
+### Requirement: LEDGER-350.3 The group's screen lists repayment rows
 
-WHILE 群組的畫面不在搜尋中（LEDGER-125.2）也沒有篩選（LEDGER-129.1），the mobile app SHALL 在群組的畫面的清單裡，替這個群組不在垃圾桶裡、日期在期間裡（LEDGER-107.2）的每一筆還款顯示一列，和你無關的也列出，並和支出的卡片照這個畫面的排序排在一起（LEDGER-121.1）：排序時還款的日期當日期，還款的金額當卡片金額的數字，還款的最後修改時間當最後修改時間；同一天裡，還款和支出一起依存下的先後排，Newest First 時後存下的在前（LEDGER-28.1），還款存下的先後是記下它的先後，別支手機記下的還款是它在這支手機上單位到齊的先後（sync 的 SYNC-389.3），修改和還原都不改它，在它前後存下的支出被移到垃圾桶或永久刪除（LEDGER-81.3）也不改它；LEDGER-121.1 說時間或數字相同時怎麼排的地方，還款和卡片也一起照這個先後。還款的最後修改時間照支出的規則（LEDGER-120.1），是這支手機最後一次寫入這筆還款的時刻。使用者在這支手機記下它（LEDGER-344.1）、存下它的修改（LEDGER-374.2）、把它移到垃圾桶或還原（LEDGER-377.1、LEDGER-378.1、LEDGER-381.1）、選 Use Mine 把你的那一組再存一次（LEDGER-386.1）時，是手機的時鐘當下的時刻，所以這支手機記下、之後沒有修改、刪除過，也沒有被收到的事件改過的還款，是記下它的時刻。套用收到的事件讓它的單位到齊，或改了存著的這筆還款時，是那個事件的時間戳記的毫秒，比原本記著的早時不改（sync 的 SYNC-389.3）；從快照存下的還款，和這個 build 之前收到、同步開始時才存下的還款，是它三個單位裡最晚的時間戳記的毫秒（SYNC-389.3、SYNC-427.2）；再加入時留著的還款照 LEDGER-354.4。沒有寫入這筆還款的事不改它：成員改了名字、同一個事件再收到、Keep Current（LEDGER-386.1）、替紀錄還缺單位的還款把缺的單位寫成事件（SYNC-427.2）、它的事件被退回（SYNC-426.1）都不算。它和支出的一樣只留在這支手機，不寫進同步的事件。還款的列上方照 LEDGER-102.1 顯示日期，分段時和卡片一樣算：連續同一天的卡片和還款的列是一段，只顯示一次日期。還款的列是和支出的卡片同樣外觀的一張卡片，角色為 button，點了推入這筆還款的明細（LEDGER-370.1）；它沒有 Delete，刪除在它的明細裡（LEDGER-377.1）：往左滑時和沒有 Delete 的卡片一樣（LEDGER-84.2），不露出「Delete」，也不打開明細，左右滑都不換期間（LEDGER-114.2），也沒有「Delete expense」動作。最左邊、卡片放 emoji 的地方是一個圖示，iOS 上是 SF Symbol `arrow.left.arrow.right`，Android 上是 Material Symbols `swap_horiz`，是次要文字的顏色；圖示的右邊，上面一行是「<還的人> paid <收的人>」和右邊的金額，金額是還款的全額，用手機地區的貨幣格式（LEDGER-40.2）；下面一行是「Repayment」。名稱是成員現在的名稱，前成員是他存著的名稱；還的人是你時是「You paid <收的人>」，收的人是你時是「<還的人> paid you」；放不下時這一行的文字尾端漸層消失（SHELL-68.1），金額完整顯示。螢幕閱讀器把這一列讀成一個按鈕，無障礙名稱是「<上面一行的文字>, <金額>, Repayment, <日期>」，日期用手機地區的日期格式（LEDGER-30.2），不讀圖示。畫面上有支出的卡片時，排序鈕在清單第一個日期那一行（LEDGER-122.5），清單由還款的列開頭時就是那一列上方的日期那一行。畫面上沒有支出的卡片時，還款的列在卡片的位置上的說明（groups 的 GROUPS-20.2、LEDGER-116.3）的下面，這時沒有排序鈕（LEDGER-122.5），還款的列仍照這個畫面的排序排列。封存的群組和唯讀副本的畫面也照樣列出還款的列。清單跟著存著的還款：還款存好之後（LEDGER-344.1），不必重新打開群組的畫面就有它的列；它的修改、刪除或還原存好之後，清單也照新的資料顯示。
+WHILE the group's screen is not searching (LEDGER-125.2) and has no filter (LEDGER-129.1), the mobile app SHALL show, in the list on the group's screen, one row for each of this group's repayments that is not in the trash and whose date is in the period (LEDGER-107.2), those that do not involve you included, ordered together with the expense cards in this screen's sort order (LEDGER-121.1): in sorting, a repayment's date is taken as the date, its amount as the number of the card amount, and its last modified time as the last modified time; on the same day, repayments and expenses are ordered together by the order in which they were stored, the one stored later first under Newest First (LEDGER-28.1), where the order in which a repayment was stored is the order in which it was recorded, and for a repayment another phone recorded, the order in which its units were all there on this phone (sync's SYNC-389.3); editing and restoring do not change it, and neither does an expense stored before or after it being moved to the trash or permanently deleted (LEDGER-81.3); where LEDGER-121.1 says how to order equal times or numbers, repayments and cards are also ordered together by this order. A repayment's last modified time follows the rule for expenses (LEDGER-120.1): it is the moment this phone last wrote this repayment. When the user records it on this phone (LEDGER-344.1), saves a change to it (LEDGER-374.2), moves it to the trash or restores it (LEDGER-377.1, LEDGER-378.1, LEDGER-381.1), or chooses Use Mine to save your unit again (LEDGER-386.1), it is the current moment of the phone's clock, so for a repayment this phone recorded that has not since been edited or deleted, nor changed by a received event, it is the moment it was recorded. When applying a received event makes its units all there, or changes this stored repayment, it is the milliseconds of that event's stamp, unchanged when that is earlier than the one recorded (sync's SYNC-389.3); for a repayment stored from a snapshot, and for one received before this build and stored only when sync starts, it is the milliseconds of the latest stamp among its three units (SYNC-389.3, SYNC-427.2); a repayment kept on joining again follows LEDGER-354.4. What does not write this repayment does not change it: a member being renamed, the same event received again, Keep Current (LEDGER-386.1), writing the missing units of a repayment whose record is still missing units as events (SYNC-427.2), and its event being rolled back (SYNC-426.1) all do not count. Like an expense's, the last modified time stays only on this phone and is not written into the sync events. Above repayment rows the date shows as in LEDGER-102.1, and sections are counted as for cards: consecutive cards and repayment rows of the same day are one section, showing the date only once. A repayment row is a card with the same look as an expense card, with the role button, and tapping it pushes this repayment's details screen (LEDGER-370.1); it has no Delete, deleting being on its details screen (LEDGER-377.1): swiping it left is the same as for a card without Delete (LEDGER-84.2), revealing no "Delete" and not opening the details screen, swiping left or right does not change the period (LEDGER-114.2), and there is no "Delete expense" action either. At the far left, where a card has its emoji, is an icon, the SF Symbol `arrow.left.arrow.right` on iOS and the Material Symbols `swap_horiz` on Android, in the secondary text color; on the icon's right, the top line is "<payer> paid <receiver>" with the amount on its right, the amount being the repayment's full amount in the phone region's currency format (LEDGER-40.2); the bottom line is "Repayment". The names are the members' current names, and for a former member the name stored for them; when the payer is you it is "You paid <receiver>", and when the receiver is you it is "<payer> paid you"; when this line does not fit, its text's end fades out with a gradient (SHELL-68.1), and the amount shows in full. The screen reader reads this row as one button, with the accessibility label "<top line's text>, <amount>, Repayment, <date>", the date in the phone region's date format (LEDGER-30.2), and does not read the icon. When the screen has expense cards, the sort button is on the line of the list's first date (LEDGER-122.5), which, when the list starts with a repayment row, is the date line above that row. When the screen has no expense cards, the repayment rows are below the explanation in the cards' place (groups' GROUPS-20.2, LEDGER-116.3), there is then no sort button (LEDGER-122.5), and the repayment rows are still ordered in this screen's sort order. The screens of an archived group and of a read-only copy list repayment rows just the same. The list follows the stored repayments: once a repayment is saved (LEDGER-344.1), it has its row without the group's screen being opened again; once an edit, deletion or restore of it is saved, the list also shows the new data.
 
-#### Scenario: 別人還你
+#### Scenario: someone else repays you
 
-- **WHEN** 名字是「Taylor」，今天是 `2026-10-30`，Brisbane 有今天的 Dinner，記下今天 Casey 還 Taylor 20.00 USD，回到 Brisbane 的畫面
-- **THEN** 「Oct 30, 2026」下面由上而下是還款的列和 Dinner 的卡片，日期只顯示一次；還款的列依序是「Casey paid you」、「$20.00」和「Repayment」，無障礙名稱是「Casey paid you, $20.00, Repayment, Oct 30, 2026」；它是一個按鈕，裡面沒有別的按鈕，沒有「Delete expense」動作
+- **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane has today's Dinner, Casey repaying Taylor 20.00 USD today is recorded, and the user goes back to Brisbane's screen
+- **THEN** below "Oct 30, 2026" are, from top to bottom, the repayment row and Dinner's card, the date showing only once; the repayment row has, in order, "Casey paid you", "$20.00" and "Repayment", and its accessibility label is "Casey paid you, $20.00, Repayment, Oct 30, 2026"; it is one button with no other button inside, and has no "Delete expense" action
 
-#### Scenario: 你還別人，和別人之間的還款
+#### Scenario: you repay someone else, and a repayment between others
 
-- **WHEN** 記下 Taylor 還 Casey 5.00 USD，和 Blake 還 Casey 12.50 USD
-- **THEN** 兩列的上面一行分別是「You paid Casey」和「Blake paid Casey」
+- **WHEN** Taylor repaying Casey 5.00 USD and Blake repaying Casey 12.50 USD are recorded
+- **THEN** the top lines of the two rows are "You paid Casey" and "Blake paid Casey" respectively
 
-#### Scenario: 圖示
+#### Scenario: the icon
 
-- **WHEN** 在 iOS 上，或在 Android 上，看還款的列
-- **THEN** 最左邊的圖示在 iOS 上是 `arrow.left.arrow.right`，在 Android 上是 `swap_horiz`，是次要文字的顏色；螢幕閱讀器不讀它
+- **WHEN** a repayment row is looked at on iOS, or on Android
+- **THEN** the icon at the far left is `arrow.left.arrow.right` on iOS and `swap_horiz` on Android, in the secondary text color; the screen reader does not read it
 
-#### Scenario: 很長的名稱
+#### Scenario: a very long name
 
-- **WHEN** Casey 改名為 200 個「a」之後，看 Casey 還 Taylor 的 20.00 USD 那一列
-- **THEN** 上面一行只佔一行，尾端漸層消失；「$20.00」完整顯示；無障礙名稱裡有完整的 200 個「a」
+- **WHEN** after Casey is renamed to 200 "a" letters, the row of Casey repaying Taylor 20.00 USD is looked at
+- **THEN** the top line takes only one line, its end fading out with a gradient; "$20.00" shows in full; the accessibility label has all 200 "a" letters
 
-#### Scenario: 前成員和改了名的成員
+#### Scenario: a former member and a renamed member
 
-- **WHEN** 記下 Blake 還 Casey 12.50 USD 之後，把 Casey 改名為「Cass」，再把 Blake 移出 Brisbane
-- **THEN** 那一列是「Blake paid Cass」
+- **WHEN** after Blake repaying Casey 12.50 USD is recorded, Casey is renamed "Cass", and then Blake is removed from Brisbane
+- **THEN** that row is "Blake paid Cass"
 
-#### Scenario: 依日期和存下的先後
+#### Scenario: by date and by the order stored
 
-- **WHEN** 今天是 `2026-10-30`，Brisbane 依序新增今天的 Dinner、記下今天 Casey 還 Taylor 20.00、再新增今天的 Taxi，另外記下 `2026-10-28` Blake 還 Taylor 5.00
-- **THEN** 「Oct 30, 2026」下面由上而下是 Taxi、「Casey paid you」和 Dinner；再下面是「Oct 28, 2026」和「Blake paid you」
+- **WHEN** today is `2026-10-30`, and in Brisbane, in order, today's Dinner is added, Casey repaying Taylor 20.00 today is recorded, and then today's Taxi is added, and Blake repaying Taylor 5.00 on `2026-10-28` is also recorded
+- **THEN** below "Oct 30, 2026" are, from top to bottom, Taxi, "Casey paid you" and Dinner; below them are "Oct 28, 2026" and "Blake paid you"
 
-#### Scenario: 換了排序
+#### Scenario: another sort order
 
-- **WHEN** 把 Brisbane 的畫面的排序換成 Oldest First；或換成 Highest Amount，而 Dinner 是 60.00、Taxi 是 25.00、兩筆還款是 20.00 和 5.00
-- **THEN** Oldest First 時由上而下是「Blake paid you」、Dinner、「Casey paid you」和 Taxi；Highest Amount 時是 Dinner、Taxi、「Casey paid you」和「Blake paid you」；Lowest Amount 時是「Blake paid you」、「Casey paid you」、Taxi 和 Dinner
+- **WHEN** the sort order of Brisbane's screen is changed to Oldest First; or to Highest Amount, with Dinner 60.00, Taxi 25.00, and the two repayments 20.00 and 5.00
+- **THEN** under Oldest First, from top to bottom, are "Blake paid you", Dinner, "Casey paid you" and Taxi; under Highest Amount, Dinner, Taxi, "Casey paid you" and "Blake paid you"; under Lowest Amount, "Blake paid you", "Casey paid you", Taxi and Dinner
 
-#### Scenario: 金額相同
+#### Scenario: equal amounts
 
-- **WHEN** 今天是 `2026-10-30`，Brisbane 依序新增今天的 20.00 的 Dinner、記下今天 Casey 還 Taylor 20.00、再記下 `2026-10-28` Blake 還 Taylor 20.00，把排序換成 Highest Amount，或 Lowest Amount
-- **THEN** 兩種排序都由上而下是「Casey paid you」、Dinner 和「Blake paid you」：金額相同的照 Newest First 的順序，同一天裡後存下的在前
+- **WHEN** today is `2026-10-30`, and in Brisbane, in order, today's Dinner of 20.00 is added, Casey repaying Taylor 20.00 today is recorded, and then Blake repaying Taylor 20.00 on `2026-10-28` is recorded, and the sort order is changed to Highest Amount, or to Lowest Amount
+- **THEN** under each of the two sort orders, from top to bottom, are "Casey paid you", Dinner and "Blake paid you": those with equal amounts are in Newest First's order, the one stored later first on the same day
 
 #### Scenario: Recently Edited
 
-- **WHEN** Brisbane 依序新增今天的 Dinner 和今天的 Taxi，再記下 `2026-10-28` Casey 還 Taylor 20.00，把排序換成 Recently Edited
-- **THEN** 由上而下是「Casey paid you」、Taxi 和 Dinner：還款照記下它的時刻排，不照它的日期，也不排在卡片後面
+- **WHEN** in Brisbane, today's Dinner and today's Taxi are added, in order, then Casey repaying Taylor 20.00 on `2026-10-28` is recorded, and the sort order is changed to Recently Edited
+- **THEN** from top to bottom are "Casey paid you", Taxi and Dinner: the repayment is ordered by the moment it was recorded, not by its date, and is not placed after the cards either
 
-#### Scenario: Recently Edited，時刻相同
+#### Scenario: Recently Edited, the same moment
 
-- **WHEN** 手機的時鐘停在同一個時刻，Brisbane 依序新增 Dinner、記下 Casey 還 Taylor 20.00、再新增 Taxi，把排序換成 Recently Edited
-- **THEN** 由上而下是 Taxi、「Casey paid you」和 Dinner：時刻相同的後存下的在前
+- **WHEN** the phone's clock stays at one moment, and in Brisbane, in order, Dinner is added, Casey repaying Taylor 20.00 is recorded, and then Taxi is added, and the sort order is changed to Recently Edited
+- **THEN** from top to bottom are Taxi, "Casey paid you" and Dinner: of those with the same moment, the one stored later comes first
 
-#### Scenario: 垃圾桶裡的還款
+#### Scenario: a repayment in the trash
 
-- **WHEN** 刪除「Casey paid you」那一筆（LEDGER-377.1）
-- **THEN** 清單沒有它的列；還原之後又有
+- **WHEN** the "Casey paid you" repayment is deleted (LEDGER-377.1)
+- **THEN** the list has no row for it; after it is restored, the list has it again
 
-#### Scenario: 還款的列排第一時的排序鈕
+#### Scenario: the sort button when a repayment row comes first
 
-- **WHEN** 今天是 `2026-10-30`，Brisbane 有 `2026-10-28` 的 Dinner，記下今天 Casey 還 Taylor 20.00，排序是 Newest First
-- **THEN** 排序鈕在「Oct 30, 2026」那一行，也就是還款的列上方；「Oct 28, 2026」那一行沒有排序鈕
+- **WHEN** today is `2026-10-30`, Brisbane has Dinner on `2026-10-28`, Casey repaying Taylor 20.00 today is recorded, and the sort order is Newest First
+- **THEN** the sort button is on the "Oct 30, 2026" line, that is, above the repayment row; the "Oct 28, 2026" line has no sort button
 
-#### Scenario: 它前面存下的支出被永久刪除
+#### Scenario: an expense stored before it permanently deleted
 
-- **WHEN** 今天依序新增 Brisbane 的 Dinner、新增個人支出 Coffee run、記下 Casey 還 Taylor 20.00、再新增 Brisbane 的 Taxi；把 Coffee run 移到垃圾桶，在 Settings 的 Trash 清空垃圾桶
-- **THEN** 清空之前和之後，Brisbane 的畫面由上而下都是 Taxi、「Casey paid you」和 Dinner
+- **WHEN** today, in order, Brisbane's Dinner is added, the personal expense Coffee run is added, Casey repaying Taylor 20.00 is recorded, and then Brisbane's Taxi is added; Coffee run is moved to the trash, and the trash is emptied on Settings' Trash
+- **THEN** before the emptying and after it, Brisbane's screen shows, from top to bottom, Taxi, "Casey paid you" and Dinner
 
-#### Scenario: 還款的列夾在同一天的卡片之間
+#### Scenario: a repayment row between cards of the same day
 
-- **WHEN** 今天依序新增 Dinner、記下 Casey 還 Taylor 20.00、再新增 Taxi
-- **THEN** 「Oct 30, 2026」只顯示一次，在 Taxi 上方
+- **WHEN** today, in order, Dinner is added, Casey repaying Taylor 20.00 is recorded, and then Taxi is added
+- **THEN** "Oct 30, 2026" shows only once, above Taxi
 
-#### Scenario: 期間
+#### Scenario: the period
 
-- **WHEN** 今天是 `2026-10-30`，Brisbane 有今天的 Dinner、今天 Casey 還 Taylor 的 20.00 和 `2026-09-30` Blake 還 Taylor 的 5.00，把期間換成這個月
-- **THEN** 清單有 Dinner 和「Casey paid you」，沒有「Blake paid you」；換成上個月時，「No Expenses in September 2026」下面是「Sep 30, 2026」和「Blake paid you」那一列，沒有排序鈕
+- **WHEN** today is `2026-10-30`, Brisbane has today's Dinner, Casey's repayment of 20.00 to Taylor today and Blake's repayment of 5.00 to Taylor on `2026-09-30`, and the period is changed to this month
+- **THEN** the list has Dinner and "Casey paid you", and not "Blake paid you"; when it is changed to last month, below "No Expenses in September 2026" are "Sep 30, 2026" and the "Blake paid you" row, with no sort button
 
-#### Scenario: 只剩還款
+#### Scenario: only a repayment left
 
-- **WHEN** 把 Brisbane 唯一的支出 Dinner 移到垃圾桶，Brisbane 有 Casey 還 Taylor 的 20.00
-- **THEN** 「No expenses in this group yet.」下面是日期和「Casey paid you」那一列
+- **WHEN** Brisbane's only expense, Dinner, is moved to the trash, and Brisbane has Casey's repayment of 20.00 to Taylor
+- **THEN** below "No expenses in this group yet." are the date and the "Casey paid you" row
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** 封存 Brisbane 之後，從 Archived Groups 打開它的畫面
-- **THEN** 清單裡仍有「Casey paid you」那一列
+- **WHEN** after Brisbane is archived, its screen is opened from Archived Groups
+- **THEN** the list still has the "Casey paid you" row
 
-### Requirement: LEDGER-351.1 有篩選或搜尋中不列還款
+### Requirement: LEDGER-351.1 Lists no repayments while there is a filter or a search
 
-WHILE 群組的畫面有篩選（LEDGER-129.1）或在搜尋中（LEDGER-125.2），the mobile app SHALL 不顯示還款的列：篩選和搜尋找的是支出，筆數（LEDGER-126.2、LEDGER-137.1）也只算支出；篩選都拿掉、搜尋也結束之後，還款的列照 LEDGER-350.3 回來。你的淨額不跟著篩選（groups 的 GROUPS-69.6），所以有篩選時仍算進還款。
+WHILE the group's screen has a filter (LEDGER-129.1) or is searching (LEDGER-125.2), the mobile app SHALL show no repayment rows: filtering and searching look for expenses, and the count (LEDGER-126.2, LEDGER-137.1) counts only expenses too; once every filter is removed and searching has ended, the repayment rows come back as in LEDGER-350.3. Your net does not follow the filter (groups' GROUPS-69.6), so while there is a filter it still counts repayments.
 
-#### Scenario: 有篩選
+#### Scenario: with a filter
 
-- **WHEN** Brisbane 有 Taylor 付的 60.00 USD 的 Dinner 和 Casey 還 Taylor 的 20.00 USD，在 Filters 的 Paid by 選「You」
-- **THEN** 清單只有 Dinner 的卡片，那一行的筆數是「1 item」，沒有「Casey paid you」；你的淨額仍算進這筆還款
+- **WHEN** Brisbane has Dinner 60.00 USD, paid by Taylor, and Casey's repayment of 20.00 USD to Taylor, and "You" is selected under Paid by in Filters
+- **THEN** the list has only Dinner's card, the count on that line is "1 item", and there is no "Casey paid you"; your net still counts this repayment
 
-#### Scenario: 搜尋中
+#### Scenario: while searching
 
-- **WHEN** 在 Brisbane 的畫面搜尋「paid」，或搜尋「casey」
-- **THEN** 都沒有還款的列
+- **WHEN** "paid" is searched for on Brisbane's screen, or "casey" is
+- **THEN** in each case there is no repayment row
 
-#### Scenario: 拿掉篩選
+#### Scenario: removing the filter
 
-- **WHEN** 按「Clear Filters」
-- **THEN** 「Casey paid you」那一列又在清單裡
+- **WHEN** "Clear Filters" is tapped
+- **THEN** the "Casey paid you" row is in the list again
 
-### Requirement: LEDGER-352.1 記下的還款看不到時，換期間、拿掉篩選
+### Requirement: LEDGER-352.1 Changes the period and removes the filter when a recorded repayment would not show
 
-WHEN 使用者在 New Repayment 存下一筆還款（LEDGER-344.1），而它的日期不在這個群組的畫面的期間裡，the mobile app SHALL 把那個畫面的期間換成這筆還款的日期所在的月份（和 LEDGER-117.2 對支出一樣）；那個畫面有篩選時，SHALL 拿掉它的篩選（LEDGER-139.1，和 LEDGER-142.1 對被篩選擋住的支出一樣）；兩件事可以一起發生，所以表單和 Balances 都關閉、回到群組的畫面時就有這筆還款的列。日期在期間裡時期間不變，沒有篩選時什麼都不拿掉。那個畫面在搜尋中時，期間和篩選照樣處理，搜尋不結束：搜尋結束之後才有它的列（LEDGER-351.1）。支出清單的期間和篩選都不變。
+WHEN the user saves a repayment on New Repayment (LEDGER-344.1), and its date is not in the period of this group's screen, the mobile app SHALL change that screen's period to the month of this repayment's date (as LEDGER-117.2 does for an expense); when that screen has a filter, it SHALL remove its filter (LEDGER-139.1, as LEDGER-142.1 does for an expense the filter hides); the two can happen together, so that once the form and Balances have closed and the group's screen shows again, this repayment's row is there. When the date is in the period, the period does not change, and when there is no filter, nothing is removed. When that screen is searching, the period and the filter are handled just the same, and the search does not end: the row is there only after the search ends (LEDGER-351.1). The expense list's period and filter do not change.
 
-#### Scenario: 日期不在期間裡
+#### Scenario: the date not in the period
 
-- **WHEN** 今天是 `2026-10-30`，Brisbane 的畫面的期間是這個月，記下 `2026-09-30` Casey 還 Taylor 20.00
-- **THEN** 回到 Brisbane 的畫面時期間是「September 2026」，清單有「Casey paid you」那一列
+- **WHEN** today is `2026-10-30`, the period of Brisbane's screen is this month, and Casey repaying Taylor 20.00 on `2026-09-30` is recorded
+- **THEN** when Brisbane's screen shows again, the period is "September 2026", and the list has the "Casey paid you" row
 
-#### Scenario: 日期在期間裡
+#### Scenario: the date in the period
 
-- **WHEN** 期間是全部期間，或是這個月，記下今天的還款
-- **THEN** 期間不變
+- **WHEN** the period is the whole period, or this month, and a repayment dated today is recorded
+- **THEN** the period does not change
 
-#### Scenario: 有篩選
+#### Scenario: with a filter
 
-- **WHEN** Brisbane 的畫面的篩選是 Paid by 的 Casey，記下今天 Casey 還 Taylor 20.00
-- **THEN** 回到 Brisbane 的畫面時沒有膠囊列，清單有「Casey paid you」那一列和全部的支出
+- **WHEN** the filter of Brisbane's screen is Casey under Paid by, and Casey repaying Taylor 20.00 today is recorded
+- **THEN** when Brisbane's screen shows again, there is no capsule row, and the list has the "Casey paid you" row and all the expenses
 
-### Requirement: LEDGER-353.2 還款只算進淨額
+### Requirement: LEDGER-353.2 Repayments count only toward the net
 
-The mobile app SHALL 讓還款只改變淨額（groups）：還款不是支出，不出現在支出清單、Trash、Insights 和類別的支出，沒有刪除的還款也不出現在 Deleted Expenses（垃圾桶裡的還款見 LEDGER-379.1），不算進支出清單和群組的畫面上清單上方的總額（LEDGER-35.6、groups 的 GROUPS-68.9）、筆數、你的份額，以及 Balances 的已付和份額，也不算進匯入的摘要的支出數（backup 的 BACKUP-30.1）。
+The mobile app SHALL make repayments change only the net (groups): a repayment is not an expense, and does not appear on the expense list, Trash, Insights or the category expenses screen; a repayment that has not been deleted does not appear on Deleted Expenses either (for repayments in the trash, see LEDGER-379.1); and it does not count toward the total above the list on the expense list and on the group's screen (LEDGER-35.6, groups' GROUPS-68.9), the count, your share, or Balances' paid and share, nor toward the expense count of the import's summary (backup's BACKUP-30.1).
 
-#### Scenario: 總額和 Insights
+#### Scenario: the total and Insights
 
-- **WHEN** 名字是「Taylor」，今天是 `2026-10-30`，Brisbane 只有今天 Taylor 付、分給 Taylor、Casey 和 Blake 的 60.00 USD 的 Dinner，記下今天 Casey 還 Taylor 20.00 USD
-- **THEN** Brisbane 的畫面的總額仍是「$60.00」；按總額打開的 Insights，總額仍是「$60.00」；個人的 Insights 這個月的總額仍是「$20.00」
+- **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane has only today's Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and Casey repaying Taylor 20.00 USD today is recorded
+- **THEN** the total on Brisbane's screen is still "$60.00"; on the Insights opened by tapping the total, the total is still "$60.00"; on the personal Insights, this month's total is still "$20.00"
 
-#### Scenario: 你還別人的也不算你的支出
+#### Scenario: what you repay someone else is not your expense either
 
-- **WHEN** 再記下今天 Taylor 還 Casey 5.00 USD
-- **THEN** 這三個總額都不變；支出清單的總額仍是「$20.00」，沒有「You paid Casey」
+- **WHEN** Taylor repaying Casey 5.00 USD today is also recorded
+- **THEN** none of these three totals changes; the expense list's total is still "$20.00", and there is no "You paid Casey"
 
-#### Scenario: 支出清單
+#### Scenario: the expense list
 
-- **WHEN** 接著選 Expenses 分頁
-- **THEN** 支出清單只有 Dinner 的卡片，總額是「$20.00」，沒有「Casey paid you」；搜尋「paid」也沒有結果
+- **WHEN** the Expenses tab is then selected
+- **THEN** the expense list has only Dinner's card, the total is "$20.00", and there is no "Casey paid you"; searching for "paid" gives no results either
 
-#### Scenario: Insights 的分類和筆數
+#### Scenario: Insights' categories and count
 
-- **WHEN** Dinner 的分類是 Food & Dining，記下那兩筆還款之後，打開 Brisbane 的 Insights，再點「Food & Dining」那一列
-- **THEN** Insights 只有「Food & Dining」一個分類，是「$60.00」，沒有還款的分類；類別的支出只有 Dinner 的卡片，筆數是 1 筆，沒有「Casey paid you」和「You paid Casey」
+- **WHEN** Dinner's category is Food & Dining, and after those two repayments are recorded, Brisbane's Insights is opened, and then the "Food & Dining" row is tapped
+- **THEN** Insights has only one category, "Food & Dining", at "$60.00", and no category for repayments; the category expenses screen has only Dinner's card, with the count 1, and has no "Casey paid you" or "You paid Casey"
 
 #### Scenario: Deleted Expenses
 
-- **WHEN** 沒有刪除任何還款，打開 Brisbane 的 Deleted Expenses
-- **THEN** 只顯示「No deleted expenses.」
+- **WHEN** no repayment has been deleted, and Brisbane's Deleted Expenses is opened
+- **THEN** only "No deleted expenses." shows
 
-### Requirement: LEDGER-354.4 不是共同帳本的群組的還款留在這支手機，共同帳本的還款同步給其他成員
+### Requirement: LEDGER-354.4 A group's repayments stay on this phone when it is not a shared ledger, and sync to the other members when it is
 
-The mobile app SHALL 讓還不是共同帳本的群組的還款只存在這支手機的本機資料：記下、修改、刪除和還原它都不寫同步的事件，待上傳的事件不變，本機資料也不替它記任何紀錄。群組變成共同帳本時，它的還款成為這個共同帳本的紀錄（sync 的 SYNC-420.1）；在共同帳本記下、修改、刪除和還原還款都寫成事件（SYNC-421.1 到 SYNC-423.1），和 API 同步之後，每位成員的手機存著同樣的還款，算出同樣的淨額（SYNC-428.1）。別支手機記下的還款是這個群組的還款（SYNC-389.3）：這份 spec 和 groups 對還款的規則對它都一樣，任何成員都能修改、刪除和還原任何一筆。共同帳本存著、同步的紀錄卻還缺單位的還款（SYNC-427.2），例如這個 build 之前記下的，也一樣顯示、一樣算進淨額，一樣可以修改、刪除和還原。WHEN 匯入的快照取代這支手機上的唯讀副本（sharing 的 SHARING-289.6），the mobile app SHALL 留著副本的每一筆還款，垃圾桶裡的也留著，不另外詢問，並在同一個 SQLite transaction 裡照快照處理它們。快照沒有這個 ID 的還款的紀錄時，這筆還款原樣留著：ID、內容、是不是在垃圾桶裡、最後修改時間和它在清單裡的先後（LEDGER-393.1）都不變，垃圾桶裡的仍列在 Deleted Expenses 原來的先後（LEDGER-379.1）；它是只記在這支手機上的還款，之後的同步下載做完之後寫成事件送給其他成員（SYNC-427.2）。快照有這個 ID 的還款三個單位到齊的紀錄時，存著的這一筆是快照合併的結果（SYNC-389.3）：內容和在不在垃圾桶裡都照快照。快照只有這個 ID 的還款一部分的單位、沒有它的刪除紀錄時，例如這支手機記下它之後只上傳了它的一部分單位就被移除，這筆還款照樣存著，不因為快照缺單位而刪掉：快照有的單位照快照，快照沒有的單位留著副本存著的值，它是紀錄還缺單位的還款，照樣顯示、照樣算進淨額，之後的同步下載做完之後把快照沒有的單位寫成事件送給其他成員（SYNC-427.2），其他成員的手機收到之後三個單位到齊，每支手機存著同樣的還款，算出同樣的淨額。這兩種，它在同一天裡的先後都不變（LEDGER-393.1），最後修改時間是原本記著的和快照裡它的單位最晚的時間戳記的毫秒兩個裡比較晚的那一個；照快照在垃圾桶裡的，算這支手機看過（groups 的 GROUPS-175.3）。快照裡這個 ID 的還款只有刪除紀錄，也就是群組已經把它永久刪除時，它不再存著，垃圾桶裡的也一樣，和套用永久刪除的事件時一樣（SYNC-389.3）：留著它，它就只在這支手機上，SYNC-427.2 也不替有刪除紀錄的還款寫事件，別支手機永遠看不到它。所以副本裡對群組已經有的還款沒送出的修改、刪除和還原，和副本裡沒送出的其他變更一樣不在了；沒送出過的還款本身留著，之後送出，送出申請之前的提示也不把它算成會遺失的變更（sharing 的 SHARING-226.4）。WHEN 匯入的快照取代的是這支手機自己的一份，也就是不是共同帳本的群組（SHARING-226.4、SHARING-289.6），the mobile app SHALL 不留著那一份的還款：它們和那一份的其他資料一起刪掉，取代之後這個群組的還款就是快照的還款（SYNC-389.3），垃圾桶裡的也一樣；只有那一份有的還款不在了，也不送給其他成員，和「Replace Your Copy?」說的一樣。
+The mobile app SHALL keep the repayments of a group that is not a shared ledger only in this phone's local data: recording, editing, deleting and restoring them write no sync events, the events waiting to upload do not change, and the local data keeps no record for them either. When the group becomes a shared ledger, its repayments become records of this shared ledger (sync's SYNC-420.1); in a shared ledger, recording, editing, deleting and restoring a repayment are all written as events (SYNC-421.1 to SYNC-423.1), and after syncing with the API, every member's phone stores the same repayments and calculates the same nets (SYNC-428.1). A repayment another phone recorded is a repayment of this group (SYNC-389.3): this spec's and groups' rules for repayments are the same for it, and any member can edit, delete and restore any one. A repayment that a shared ledger stores but whose synced record is still missing units (SYNC-427.2), such as one recorded before this build, is shown in the same way, counts toward the net in the same way, and can be edited, deleted and restored in the same way. WHEN the imported snapshot replaces the read-only copy on this phone (sharing's SHARING-289.6), the mobile app SHALL keep each of the copy's repayments, those in the trash too, without asking, and handle them by the snapshot in the same SQLite transaction. When the snapshot has no record of the repayment with this ID, this repayment stays as it is: its ID, content, whether it is in the trash, last modified time and its place in the list's order (LEDGER-393.1) all stay unchanged, and one in the trash is still listed in its former place on Deleted Expenses (LEDGER-379.1); it is a repayment recorded only on this phone, and once the later sync download is done, it is written as events and sent to the other members (SYNC-427.2). When the snapshot has a record of the repayment with this ID with all three units, the one stored is the result of the snapshot's merge (SYNC-389.3): its content and whether it is in the trash follow the snapshot. When the snapshot has only some of the units of the repayment with this ID and no tombstone for it, as when this phone recorded it and then uploaded only some of its units before being removed, this repayment is stored just the same, and is not deleted because the snapshot lacks units: the units the snapshot has follow the snapshot, the units the snapshot does not have keep the values the copy stored, and it is a repayment whose record is still missing units, shown just the same and counting toward the net just the same; once the later sync download is done, the units the snapshot does not have are written as events and sent to the other members (SYNC-427.2), and once the other members' phones receive them, all three units are there, and every phone stores the same repayment and calculates the same net. In these two cases, its order within its day does not change (LEDGER-393.1), and its last modified time is the later of these two: the one recorded before, and the milliseconds of the latest stamp among its units in the snapshot; one that is in the trash by the snapshot counts as seen by this phone (groups' GROUPS-175.3). When the snapshot has only a tombstone for the repayment with this ID, that is, when the group has permanently deleted it, it is no longer stored, one in the trash included, the same as when applying a permanent deletion event (SYNC-389.3): kept, it would be only on this phone, since SYNC-427.2 writes no events for a repayment with a tombstone either, and other phones would never see it. So the copy's unsent edits, deletions and restores of repayments the group already has are gone, like the copy's other unsent changes; repayments that were never sent are themselves kept and sent later, and the alert before the request is sent does not count them as changes that will be lost (sharing's SHARING-226.4). WHEN the imported snapshot replaces this phone's own copy, that is, a group that is not a shared ledger (SHARING-226.4, SHARING-289.6), the mobile app SHALL not keep that copy's repayments: they are deleted along with that copy's other data, and after the replacement this group's repayments are the snapshot's repayments (SYNC-389.3), those in the trash too; repayments only that copy had are gone and are not sent to the other members, as "Replace Your Copy?" says.
 
-#### Scenario: 不是共同帳本的群組
+#### Scenario: a group that is not a shared ledger
 
-- **WHEN** 名字是「Taylor」，Brisbane 是共同帳本，Tokyo 不是；在 Tokyo 記下一筆還款，改它的金額，刪除它，再按「Undo」
-- **THEN** 每一步之後待上傳的事件都和之前一樣，本機資料沒有替 Tokyo 記下任何紀錄
+- **WHEN** the name is "Taylor", Brisbane is a shared ledger and Tokyo is not; a repayment is recorded in Tokyo, its amount is changed, it is deleted, and then "Undo" is tapped
+- **THEN** after each step the events waiting to upload are the same as before, and the local data has kept no record for Tokyo
 
-#### Scenario: 別支手機記下的還款可以改
+#### Scenario: a repayment another phone recorded can be edited
 
-- **WHEN** Brisbane 是共同帳本，套用別支手機記下的 Taylor 還 Casey 50.00 USD；在 Brisbane 的畫面點「You paid Casey」那一列，按「Edit」，把金額改成「60.00」，按 Save
-- **THEN** 存好之後明細是「$60.00」，這支手機替這次修改寫了一個事件（SYNC-422.1）
+- **WHEN** Brisbane is a shared ledger, and Taylor repaying Casey 50.00 USD, recorded by another phone, is applied; on Brisbane's screen the "You paid Casey" row is tapped, "Edit" is tapped, the amount is changed to "60.00", and Save is tapped
+- **THEN** once it is saved, the details screen shows "$60.00", and this phone has written one event for this edit (SYNC-422.1)
 
-#### Scenario: 別支手機記下的還款可以刪
+#### Scenario: a repayment another phone recorded can be deleted
 
-- **WHEN** 在那筆還款的明細選「Delete」
-- **THEN** 它移到 Brisbane 的 Deleted Expenses，有 Undo 提示，這支手機替這次刪除寫了一個事件（SYNC-423.1）
+- **WHEN** "Delete" is chosen on that repayment's details screen
+- **THEN** it moves to Brisbane's Deleted Expenses, there is an Undo message, and this phone has written one event for this deletion (SYNC-423.1)
 
-#### Scenario: 重新加入，群組沒有這筆還款
+#### Scenario: joining again, the group does not have this repayment
 
-- **WHEN** 這支手機的 Brisbane 是唯讀副本，存著一筆群組沒有的還款；它用新的邀請申請，被同意，匯入的快照取代了副本
-- **THEN** 取代之後這筆還款還在，ID、還的人、收的人、金額、幣別和日期都和原本一樣，Brisbane 的畫面有它的列；下一次同步之後，這支手機的快照有它的紀錄，三個單位到齊
+- **WHEN** Brisbane on this phone is a read-only copy that stores a repayment the group does not have; the phone requests with a new invite, is approved, and the imported snapshot replaces the copy
+- **THEN** after the replacement this repayment is still there, its ID, payer, receiver, amount, currency and date all as before, and Brisbane's screen has its row; after the next sync, this phone's snapshot has its record, with all three units
 
-#### Scenario: 重新加入時，群組沒有的還款在垃圾桶裡
+#### Scenario: joining again, a repayment the group does not have is in the trash
 
-- **WHEN** 名字是「Dana」，這支手機的副本存著一筆刪除了的 Dana 還 Taylor 的 20.00 USD，群組沒有它；這支手機再加入，匯入的快照取代了副本
-- **THEN** 取代之後 Brisbane 的畫面沒有「You paid Taylor」那一列，你的淨額不算它；Brisbane 的 Deleted Expenses 有「You paid Taylor」那一列；還原它之後你的淨額又算進這 20.00
+- **WHEN** the name is "Dana", this phone's copy stores a deleted repayment of 20.00 USD from Dana to Taylor that the group does not have; this phone joins again, and the imported snapshot replaces the copy
+- **THEN** after the replacement Brisbane's screen has no "You paid Taylor" row, and your net does not count it; Brisbane's Deleted Expenses has the "You paid Taylor" row; after it is restored, your net counts the 20.00 again
 
-#### Scenario: 重新加入，群組的這筆還款不一樣
+#### Scenario: joining again, the group's repayment is different
 
-- **WHEN** 副本存著一筆 Dana 還 Taylor 的 20.00 USD，快照裡同一個 ID 的還款是 30.00 USD
-- **THEN** 取代之後這筆還款是 30.00 USD，只有一筆
+- **WHEN** the copy stores a repayment of 20.00 USD from Dana to Taylor, and the repayment with the same ID in the snapshot is 30.00 USD
+- **THEN** after the replacement this repayment is 30.00 USD, and there is only one
 
-#### Scenario: 重新加入，群組的這筆還款在垃圾桶裡
+#### Scenario: joining again, the group's repayment is in the trash
 
-- **WHEN** 副本存著那筆 20.00 USD，快照裡同一個 ID 的還款在垃圾桶裡
-- **THEN** 取代之後它不在 Brisbane 的畫面上，你的淨額不算它，它列在 Deleted Expenses，Group actions 沒有小圓點
+- **WHEN** the copy stores that 20.00 USD one, and the repayment with the same ID in the snapshot is in the trash
+- **THEN** after the replacement it is not on Brisbane's screen, your net does not count it, it is listed on Deleted Expenses, and Group actions has no dot
 
-#### Scenario: 重新加入，快照只有這筆還款的一部分
+#### Scenario: joining again, the snapshot has only part of this repayment
 
-- **WHEN** 副本存著一筆 Dana 還 Taylor 的 20.00 USD，本機資料沒有它的紀錄；快照裡同一個 ID 的還款只有金額那一組，是 Dana 還 Taylor 的 25.00 USD；這支手機再加入，匯入的快照取代了副本，之後這支手機和 Taylor 的手機先後同步
-- **THEN** 取代之後這筆還款還在，是 25.00 USD，日期和原本一樣，不在垃圾桶裡，Brisbane 的畫面有它的列；同步之後 Taylor 的手機也存著它，兩支手機上它都是同樣的 25.00 USD，淨額相同
+- **WHEN** the copy stores a repayment of 20.00 USD from Dana to Taylor, and the local data has no record of it; the repayment with the same ID in the snapshot has only the money unit, a repayment of 25.00 USD from Dana to Taylor; this phone joins again, the imported snapshot replaces the copy, and then this phone and Taylor's phone sync, one after the other
+- **THEN** after the replacement this repayment is still there, at 25.00 USD, its date as before, not in the trash, and Brisbane's screen has its row; after the sync, Taylor's phone stores it too, on each of the two phones it is the same 25.00 USD, and the nets are the same
 
-#### Scenario: 重新加入，群組已經永久刪除這筆還款
+#### Scenario: joining again, the group has permanently deleted this repayment
 
-- **WHEN** 副本存著那筆 20.00 USD，快照裡同一個 ID 的還款只有刪除紀錄
-- **THEN** 取代之後它不在 Brisbane 的畫面上，也不在 Deleted Expenses；之後的同步沒有替它寫事件，兩支手機都沒有它
+- **WHEN** the copy stores that 20.00 USD one, and the repayment with the same ID in the snapshot has only a tombstone
+- **THEN** after the replacement it is not on Brisbane's screen, nor on Deleted Expenses; the later syncs write no event for it, and neither of the two phones has it
 
-#### Scenario: 這支手機自己的一份
+#### Scenario: this phone's own copy
 
-- **WHEN** 這支手機有一個不是共同帳本的 Brisbane，是它自己的一份，存著兩筆還款：Casey 還 Taylor 的 20.00 USD，和在垃圾桶裡的 Blake 還 Taylor 的 5.00 USD；它申請加入 Brisbane，在「Replace Your Copy?」按「Send Request」，被同意，匯入的快照沒有還款
-- **THEN** 取代之後 Brisbane 沒有存著還款：畫面沒有還款的列，Deleted Expenses 沒有還款，淨額不算它們；之後的同步沒有替它們寫事件
+- **WHEN** this phone has a Brisbane that is not a shared ledger, its own copy, which stores two repayments: Casey's 20.00 USD to Taylor, and Blake's 5.00 USD to Taylor, in the trash; it requests to join Brisbane, taps "Send Request" in "Replace Your Copy?", is approved, and the imported snapshot has no repayments
+- **THEN** after the replacement Brisbane stores no repayments: the screen has no repayment rows, Deleted Expenses has no repayments, and the net does not count them; the later syncs write no events for them
 
-#### Scenario: 這支手機自己的一份，快照有還款
+#### Scenario: this phone's own copy, the snapshot has a repayment
 
-- **WHEN** 那一份存著 Casey 還 Taylor 的 20.00 USD，快照有另一個 ID 的 Blake 還 Casey 10.00 USD
-- **THEN** 取代之後 Brisbane 只存著快照的那一筆
+- **WHEN** that copy stores Casey's 20.00 USD to Taylor, and the snapshot has Blake repaying Casey 10.00 USD, with another ID
+- **THEN** after the replacement Brisbane stores only the snapshot's one
 
-#### Scenario: 這支手機自己的一份，快照有同一個 ID 的還款
+#### Scenario: this phone's own copy, the snapshot has a repayment with the same ID
 
-- **WHEN** 這支手機自己的那份 Brisbane 沒有支出，存著一筆還款；快照有 Dinner、更晚建立的 Taxi，和同一個 ID、比兩筆支出都晚建立的還款，日期都相同；這支手機加入，匯入的快照取代那一份
-- **THEN** Brisbane 的還款只有快照的那一筆，內容照快照；Brisbane 的畫面由上而下是它的列、Taxi 和 Dinner：它在同一天裡的位置照快照的（SYNC-389.3），不是那一份裡存下的位置，LEDGER-393.1 只管唯讀副本留著的還款
+- **WHEN** this phone's own copy of Brisbane has no expenses and stores one repayment; the snapshot has Dinner, Taxi created later, and the repayment with the same ID, created later than the two expenses, all on the same date; this phone joins, and the imported snapshot replaces that copy
+- **THEN** Brisbane's only repayment is the snapshot's one, with the snapshot's content; Brisbane's screen shows, from top to bottom, its row, Taxi and Dinner: its place within the day follows the snapshot's (SYNC-389.3), not the place stored in that copy, and LEDGER-393.1 applies only to repayments a read-only copy keeps
 
-### Requirement: LEDGER-370.1 點還款的列推入還款的明細
+### Requirement: LEDGER-370.1 Tapping a repayment's row pushes the repayment's details screen
 
-WHEN 使用者點群組的畫面上還款的列（LEDGER-350.3），the mobile app SHALL 在群組的畫面所在的分頁推入這筆還款的明細，標題是「Repayment」，網址在 Groups 分頁是 `/groups/repayments/<還款的 ID>`，在 Settings 分頁是 `/settings/archived-groups/repayments/<還款的 ID>`，分頁列仍選中同一個分頁；連點兩次也只推入一個明細，返回或按 Android 的返回鍵就回到群組的畫面。IF 網址裡的 ID 不是任何還款的 ID，或那筆還款在垃圾桶裡，THEN the mobile app SHALL 讓明細的標題是「Repayment」，只顯示「Repayment not found.」，標題列沒有「Edit」和「Repayment actions」；打開存在、不在垃圾桶裡的還款時，SHALL 從推入明細到讀完還款都不顯示「Repayment not found.」。
+WHEN the user taps a repayment's row on a group's screen (LEDGER-350.3), the mobile app SHALL push this repayment's details screen on the tab the group's screen is in, with the title "Repayment" and the URL `/groups/repayments/<repayment's ID>` on the Groups tab and `/settings/archived-groups/repayments/<repayment's ID>` on the Settings tab, and the tab bar still has the same tab selected; tapped two times in a row, it still pushes only one details screen, and going back or pressing Android's back button goes back to the group's screen. IF the ID in the URL is not the ID of any repayment, or that repayment is in the trash, THEN the mobile app SHALL make the details screen's title "Repayment", show only "Repayment not found.", and have no "Edit" and no "Repayment actions" on the header; when a repayment that exists and is not in the trash is opened, it SHALL not show "Repayment not found." at any time from when the details screen is pushed until the repayment has been read.
 
-#### Scenario: Groups 分頁
+#### Scenario: the Groups tab
 
-- **WHEN** 名字是「Taylor」，Brisbane 有 Casey 還 Taylor 的 20.00 USD，在 Brisbane 的畫面點「Casey paid you」那一列
-- **THEN** 分頁列仍選中 Groups，Groups 分頁的堆疊由下而上是「Groups」根畫面、「Brisbane」和「Repayment」，網址是 `/groups/repayments/` 加上這筆還款的 ID；從推入到讀完都沒有「Repayment not found.」
+- **WHEN** the name is "Taylor", Brisbane has a repayment of 20.00 USD from Casey to Taylor, and the "Casey paid you" row is tapped on Brisbane's screen
+- **THEN** the tab bar still has Groups selected, the Groups tab's stack, from bottom to top, is the "Groups" root screen, "Brisbane" and "Repayment", and the URL is `/groups/repayments/` followed by this repayment's ID; there is no "Repayment not found." at any time from the push until the repayment has been read
 
-#### Scenario: Settings 分頁
+#### Scenario: the Settings tab
 
-- **WHEN** 封存 Brisbane 之後，從 Archived Groups 打開它的畫面，點「Casey paid you」那一列
-- **THEN** 分頁列仍選中 Settings，Settings 分頁的堆疊由下而上是「Settings」根畫面、「Archived Groups」、「Brisbane」和「Repayment」，網址是 `/settings/archived-groups/repayments/` 加上這筆還款的 ID
+- **WHEN** after Brisbane is archived, its screen is opened from Archived Groups, and the "Casey paid you" row is tapped
+- **THEN** the tab bar still has Settings selected, the Settings tab's stack, from bottom to top, is the "Settings" root screen, "Archived Groups", "Brisbane" and "Repayment", and the URL is `/settings/archived-groups/repayments/` followed by this repayment's ID
 
-#### Scenario: 連點兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連點兩次「Casey paid you」那一列
-- **THEN** 只推入一個明細；返回一次就回到 Brisbane 的畫面
+- **WHEN** the "Casey paid you" row is tapped two times in a row
+- **THEN** only one details screen is pushed; going back once returns to Brisbane's screen
 
-#### Scenario: 返回
+#### Scenario: going back
 
-- **WHEN** 在明細返回，或在 Android 上按返回鍵
-- **THEN** 回到 Brisbane 的畫面
+- **WHEN** the user goes back on the details screen, or presses the back button on Android
+- **THEN** it returns to Brisbane's screen
 
-#### Scenario: 不存在的還款
+#### Scenario: a repayment that does not exist
 
-- **WHEN** 以 `/groups/repayments/00000000-0000-4000-8000-000000000000` 開啟 app
-- **THEN** 選中 Groups 分頁，明細的標題是「Repayment」，只顯示「Repayment not found.」，標題列沒有「Edit」和「Repayment actions」
+- **WHEN** the app is opened with `/groups/repayments/00000000-0000-4000-8000-000000000000`
+- **THEN** the Groups tab is selected, the details screen's title is "Repayment", it shows only "Repayment not found.", and the header has no "Edit" and no "Repayment actions"
 
-#### Scenario: 垃圾桶裡的還款
+#### Scenario: a repayment in the trash
 
-- **WHEN** 把這筆還款刪除之後（LEDGER-377.1），以 `/groups/repayments/` 加上它的 ID 開啟 app
-- **THEN** 明細只顯示「Repayment not found.」，標題列沒有「Edit」和「Repayment actions」
+- **WHEN** after this repayment is deleted (LEDGER-377.1), the app is opened with `/groups/repayments/` followed by its ID
+- **THEN** the details screen shows only "Repayment not found.", and the header has no "Edit" and no "Repayment actions"
 
-### Requirement: LEDGER-371.1 還款的明細的內容
+### Requirement: LEDGER-371.1 A repayment's details screen's content
 
-The mobile app SHALL 在還款的明細上由上而下顯示：和還款的列上面一行同樣寫法的「<還的人> paid <收的人>」（LEDGER-350.3），也就是你還的是「You paid <收的人>」，還給你的是「<還的人> paid you」，名稱是成員現在的名稱，前成員是他存著的名稱，完整顯示，不截斷；還款的全額和同一列右邊灰色的日期，用手機地區的格式（LEDGER-40.2）；再來是沒有標題的區塊，裡面是「Group」和群組名稱。明細沒有分類、備註、「YOUR POSITION」、「PAID BY」和「SPLIT」。標題列和支出的明細一樣排（LEDGER-72.2），有名稱是「Edit」的編輯動作（SHELL-52.1、LEDGER-372.1）和它右邊名稱是「Repayment actions」的選單（SHELL-47.2、SHELL-48.3），選單裡只有破壞性的「Delete」（SHELL-53.1、LEDGER-377.1）。
+The mobile app SHALL show on a repayment's details screen, from top to bottom: "<payer> paid <receiver>", written the same way as the top line of the repayment's row (LEDGER-350.3), that is, "You paid <receiver>" for a repayment you made and "<payer> paid you" for one made to you, where each name is the member's current name, and for a former member the name stored for them, shown in full, not truncated; the repayment's full amount with the date in gray on the right of the same row, in the phone region's formats (LEDGER-40.2); then a section with no title, holding "Group" and the group's name. The details screen has no category, no note, and no "YOUR POSITION", "PAID BY" or "SPLIT". The header is laid out as on an expense's details screen (LEDGER-72.2), with an edit action named "Edit" (SHELL-52.1, LEDGER-372.1) and, on its right, a menu named "Repayment actions" (SHELL-47.2, SHELL-48.3), which holds only a destructive "Delete" (SHELL-53.1, LEDGER-377.1).
 
-#### Scenario: 別人還你
+#### Scenario: someone else repays you
 
-- **WHEN** 名字是「Taylor」，打開 Brisbane 的 `2026-10-30` Casey 還 Taylor 的 20.00 USD 的明細
-- **THEN** 由上而下是「Casey paid you」、「$20.00」、「Oct 30, 2026」、「Group」和「Brisbane」，沒有別的文字
+- **WHEN** the name is "Taylor", and the details screen of Brisbane's repayment of 20.00 USD from Casey to Taylor on `2026-10-30` is opened
+- **THEN** from top to bottom are "Casey paid you", "$20.00", "Oct 30, 2026", "Group" and "Brisbane", with no other text
 
-#### Scenario: 你還別人，和別人之間的還款
+#### Scenario: you repay someone else, and a repayment between others
 
-- **WHEN** 打開 Taylor 還 Casey 的 5.00 USD 的明細；或 Blake 還 Casey 的 12.50 USD 的
-- **THEN** 最上面一行分別是「You paid Casey」和「Blake paid Casey」
+- **WHEN** the details screen of a repayment of 5.00 USD from Taylor to Casey is opened; or that of one of 12.50 USD from Blake to Casey
+- **THEN** the top line is "You paid Casey" and "Blake paid Casey" respectively
 
-#### Scenario: 前成員和改了名的成員
+#### Scenario: a former member and a renamed member
 
-- **WHEN** 記下 Blake 還 Casey 12.50 USD 之後，把 Casey 改名為「Cass」，再把 Blake 移出 Brisbane，打開它的明細
-- **THEN** 最上面一行是「Blake paid Cass」
+- **WHEN** after a repayment of 12.50 USD from Blake to Casey is recorded, Casey is renamed "Cass", then Blake is removed from Brisbane, and its details screen is opened
+- **THEN** the top line is "Blake paid Cass"
 
-#### Scenario: iOS 的標題列
+#### Scenario: iOS's header
 
-- **WHEN** iOS 上打開還款的明細
-- **THEN** 標題列右邊由右而左是圖示 `ellipsis.circle`、名稱「Repayment actions」的選單和 plain 的「Edit」；選單裡只有「Delete」，是破壞性的樣式
+- **WHEN** a repayment's details screen is opened on iOS
+- **THEN** on the right of the header are, from right to left, the menu with the icon `ellipsis.circle` and the accessibility label "Repayment actions", and a plain "Edit"; the menu holds only "Delete", in the destructive style
 
-#### Scenario: Android 的標題列
+#### Scenario: Android's header
 
-- **WHEN** Android 上打開還款的明細，按名稱「Repayment actions」的 `more_vert`
-- **THEN** 標題列右邊由左而右是 `edit` 和 `more_vert`；跳出標題「Repayment actions」的對話框，依序列出「Delete」和「Cancel」
+- **WHEN** a repayment's details screen is opened on Android, and the `more_vert` with the accessibility label "Repayment actions" is tapped
+- **THEN** on the right of the header are, from left to right, `edit` and `more_vert`; a dialog titled "Repayment actions" pops up, listing "Delete" and "Cancel", in order
 
-### Requirement: LEDGER-372.1 明細的 Edit 打開 Edit Repayment，帶入這筆還款
+### Requirement: LEDGER-372.1 Edit on the details screen opens Edit Repayment, bringing in this repayment
 
-WHEN 使用者按還款的明細的「Edit」，the mobile app SHALL 以網址 `/repayments/<還款的 ID>/edit` 打開這筆還款的 Edit Repayment，連按兩次也只打開一個：導覽列標題是「Edit Repayment」，標題列有取消「Cancel」和確認「Save」（SHELL-47.2、SHELL-48.3），呈現和 New Repayment 一樣（LEDGER-340.1），蓋在明細上，關閉後回到明細，明細顯示的是這筆還款存著的樣子。Edit Repayment 的內容、清單和幣別選項都和 New Repayment 一樣（LEDGER-341.2、LEDGER-342.2），只有打開時不同：From 是這筆還款還的人，To 是收的人，表單的幣別是這筆還款的幣別，手機地區的幣別是別的也一樣，金額欄位是依 LEDGER-5.2 轉回文字的金額，日期是它的日期；沒有欄位取得焦點。這筆還款不在垃圾桶裡，所以它的幣別一定在幣別選項裡，還的人和收的人是前成員時也一定在 From 和 To 的清單裡。IF 網址裡的 ID 不是任何還款的 ID，或那筆還款在垃圾桶裡，THEN the mobile app SHALL 讓 Edit Repayment 只顯示「Repayment not found.」，標題列只有「Cancel」，沒有「Save」。
+WHEN the user taps "Edit" on a repayment's details screen, the mobile app SHALL open this repayment's Edit Repayment with the URL `/repayments/<repayment's ID>/edit`, and tapped two times in a row it still opens only one: the navigation bar title is "Edit Repayment", the header has the cancel action "Cancel" and the confirm action "Save" (SHELL-47.2, SHELL-48.3), it is presented the same as New Repayment (LEDGER-340.1), over the details screen, and after it closes it returns to the details screen, which shows this repayment as stored. Edit Repayment's content, lists and currency options are all the same as New Repayment's (LEDGER-341.2, LEDGER-342.2), and only what it holds when opened differs: From is this repayment's payer and To its receiver, the form's currency is this repayment's currency, even when the phone region's currency is another, the amount field holds the amount turned back into text by LEDGER-5.2, and the date is its date; no field has focus. This repayment is not in the trash, so its currency is always among the currency options, and its payer and receiver are always in the From and To lists, even when they are former members. IF the ID in the URL is not the ID of any repayment, or that repayment is in the trash, THEN the mobile app SHALL make Edit Repayment show only "Repayment not found.", with only "Cancel" on the header and no "Save".
 
-#### Scenario: 按 Edit
+#### Scenario: tapping Edit
 
-- **WHEN** 名字是「Taylor」，今天是 `2026-10-30`，Brisbane 只有 USD 的支出和 `2026-10-28` Casey 還 Taylor 的 20.00 USD，在它的明細按「Edit」
-- **THEN** 在 iOS 上是標題「Edit Repayment」的 sheet，蓋住分頁列和明細，網址是 `/repayments/<它的 ID>/edit`，標題列左邊是「Cancel」，右邊是「Save」；由上而下是「From, Casey」、「To, Taylor (You)」、「USD」和內容是「20.00」的「Amount in USD」、日期是 `2026-10-28` 的「Date」；沒有「Currency」列；沒有欄位取得焦點
+- **WHEN** the name is "Taylor", today is `2026-10-30`, Brisbane has only USD expenses and a repayment of 20.00 USD from Casey to Taylor on `2026-10-28`, and "Edit" is tapped on its details screen
+- **THEN** on iOS it is a sheet titled "Edit Repayment", covering the tab bar and the details screen, with the URL `/repayments/<its ID>/edit`, "Cancel" on the left of the header and "Save" on the right; from top to bottom are "From, Casey", "To, Taylor (You)", "USD" and "Amount in USD" holding "20.00", and "Date" with the date `2026-10-28`; there is no "Currency" row; no field has focus
 
 #### Scenario: Android
 
-- **WHEN** 在 Android 上按明細的 `edit`
-- **THEN** Edit Repayment 是有自己標題列的全螢幕畫面，標題列有「Cancel」和「Save」
+- **WHEN** `edit` on the details screen is tapped on Android
+- **THEN** Edit Repayment is a full screen with its own header, which has "Cancel" and "Save"
 
-#### Scenario: 連按兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連按兩次「Edit」
-- **THEN** 只打開一個 Edit Repayment；按一次 Cancel 就回到明細
+- **WHEN** "Edit" is tapped two times in a row
+- **THEN** only one Edit Repayment opens; tapping Cancel once returns to the details screen
 
-#### Scenario: 清單
+#### Scenario: the lists
 
-- **WHEN** 打開 From 的清單，或 To 的清單
-- **THEN** 兩個清單都依序是「Taylor (You)」、「Casey」和「Blake」；From 的清單裡「Casey」標示為已選取，To 的清單裡「Taylor (You)」標示為已選取
+- **WHEN** the From list, or the To list, is opened
+- **THEN** the two lists are both, in order, "Taylor (You)", "Casey" and "Blake"; in the From list "Casey" is marked as selected, and in the To list "Taylor (You)" is marked as selected
 
-#### Scenario: 幣別
+#### Scenario: the currency
 
-- **WHEN** 手機地區的幣別是 USD，Brisbane 有 USD 的 Dinner 和 JPY 的 Sushi，打開 Taylor 還 Casey 的 1500 JPY 的 Edit Repayment
-- **THEN** 是「Currency, JPY」，它的清單依序是「JPY」和「USD」，「JPY」標示為已選取；金額欄位是「Amount in JPY」，裡面是「1500」
+- **WHEN** the phone region's currency is USD, Brisbane has Dinner in USD and Sushi in JPY, and the Edit Repayment of a repayment of 1500 JPY from Taylor to Casey is opened
+- **THEN** it is "Currency, JPY", whose list is "JPY" and "USD", in order, with "JPY" marked as selected; the amount field is "Amount in JPY", holding "1500"
 
-#### Scenario: 前成員
+#### Scenario: a former member
 
-- **WHEN** 記下 Blake 還 Casey 5.00 USD，把 Blake 移出 Brisbane 之後，沒有一筆支出有 Blake；打開這筆還款的 Edit Repayment
-- **THEN** 是「From, Blake」；From 和 To 的清單都依序是「Taylor (You)」、「Casey」和「Blake」
+- **WHEN** a repayment of 5.00 USD from Blake to Casey is recorded, and after Blake is removed from Brisbane, no expense has Blake; this repayment's Edit Repayment is opened
+- **THEN** it is "From, Blake"; the From and To lists are, in order, "Taylor (You)", "Casey" and "Blake"
 
-#### Scenario: 找不到的還款
+#### Scenario: a repayment not found
 
-- **WHEN** 以 `/repayments/00000000-0000-4000-8000-000000000000/edit` 開啟 Edit Repayment；或以垃圾桶裡的還款的 ID 開啟
-- **THEN** 標題是「Edit Repayment」，只顯示「Repayment not found.」，標題列只有「Cancel」；按了就關閉
+- **WHEN** Edit Repayment is opened with `/repayments/00000000-0000-4000-8000-000000000000/edit`; or with the ID of a repayment in the trash
+- **THEN** the title is "Edit Repayment", it shows only "Repayment not found.", and the header has only "Cancel"; tapping it closes the form
 
-### Requirement: LEDGER-373.1 何時能按 Edit Repayment 的 Save
+### Requirement: LEDGER-373.1 When Edit Repayment's Save can be tapped
 
-WHILE Edit Repayment 沒有變更，或 From 和 To 是同一位成員，或金額欄位的文字不是表單幣別合法的金額（LEDGER-343.1），the mobile app SHALL 停用 Save（SHELL-49.1）；所以改過的金額也一定大於 0，不超過 999,999,999,999 個最小單位，小數位數不超過幣別的位數。app 一樣不拿還款和淨額比。
+WHILE Edit Repayment has no changes, From and To are the same member, or the amount field's text is not a valid amount in the form's currency (LEDGER-343.1), the mobile app SHALL disable Save (SHELL-49.1); so a changed amount is also always greater than 0, no more than 999,999,999,999 minor units, and with no more decimal places than the currency has. As on New Repayment, the app does not compare a repayment with the net.
 
-#### Scenario: 剛打開
+#### Scenario: just opened
 
-- **WHEN** 打開 Casey 還 Taylor 的 20.00 USD 的 Edit Repayment
-- **THEN** Save 停用
+- **WHEN** the Edit Repayment of a repayment of 20.00 USD from Casey to Taylor is opened
+- **THEN** Save is disabled
 
-#### Scenario: 改了金額
+#### Scenario: the amount changed
 
-- **WHEN** 把金額改成「15」；再改回「20.00」
-- **THEN** 金額是「15」時 Save 可以按；改回之後 Save 停用
+- **WHEN** the amount is changed to "15"; then back to "20.00"
+- **THEN** while the amount is "15", Save can be tapped; after it is changed back, Save is disabled
 
-#### Scenario: 不合法的金額
+#### Scenario: invalid amounts
 
-- **WHEN** 把金額清空，或改成「0」、「-5」、「abc」或「12.345」
-- **THEN** Save 都停用
+- **WHEN** the amount is cleared, or changed to "0", "-5", "abc" or "12.345"
+- **THEN** Save is disabled in each case
 
-#### Scenario: 還的人和收的人是同一位
+#### Scenario: the payer and the receiver are the same person
 
-- **WHEN** 在 From 選「Taylor (You)」，To 仍是「Taylor (You)」；再在 To 選「Casey」
-- **THEN** 先是 Save 停用；To 換成 Casey 之後 Save 可以按
+- **WHEN** "Taylor (You)" is chosen in From, with To still "Taylor (You)"; then "Casey" is chosen in To
+- **THEN** first Save is disabled; after To changes to Casey, Save can be tapped
 
-#### Scenario: 換幣別之後金額不合法
+#### Scenario: an invalid amount after changing the currency
 
-- **WHEN** Brisbane 有 USD 和 JPY 的支出，在金額是「12.50」的 USD 還款的 Edit Repayment，把 Currency 換成「JPY」
-- **THEN** Save 停用：JPY 沒有小數
+- **WHEN** Brisbane has expenses in USD and JPY, and on the Edit Repayment of a USD repayment whose amount is "12.50", Currency is changed to "JPY"
+- **THEN** Save is disabled: JPY has no decimals
 
-#### Scenario: 改到超過欠的金額
+#### Scenario: changed to more than is owed
 
-- **WHEN** 名字是「Taylor」，Brisbane 只有 Taylor 付、分給 Taylor、Casey 和 Blake 的 60.00 USD 的 Dinner，Casey 和 Blake 各還了 Taylor 20.00 USD，Balances 顯示「Everyone is settled up」；在 Casey 那一筆的 Edit Repayment 把金額改成「25」，按 Save
-- **THEN** 金額是「25」時 Save 可以按；存下之後你的淨額是「You owe: $5.00」，Balances 沒有「Everyone is settled up」，Taylor 是「Owes $5.00」，Casey 是「Is Owed $5.00」，Blake 是「Settled up」
+- **WHEN** the name is "Taylor", Brisbane has only Dinner, 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, Casey and Blake have each repaid Taylor 20.00 USD, and Balances shows "Everyone is settled up"; on the Edit Repayment of Casey's repayment, the amount is changed to "25", and Save is tapped
+- **THEN** while the amount is "25", Save can be tapped; once it is saved, your net is "You owe: $5.00", Balances has no "Everyone is settled up", Taylor is "Owes $5.00", Casey is "Is Owed $5.00", and Blake is "Settled up"
 
-### Requirement: LEDGER-374.2 按 Save 存下還款的修改
+### Requirement: LEDGER-374.2 Tapping Save saves the changes to a repayment
 
-WHEN 使用者在 Edit Repayment 按 Save，the mobile app SHALL 把這筆還款的還的人、收的人、金額、幣別和日期改成表單上的，換算和 LEDGER-344.1 一樣，存好後關閉表單、回到明細：它的 ID 和群組不變，本機資料沒有多出還款，重新啟動 app 後還是改過的樣子；儲存完成前再按 Save 也只存一次。表單要存下的值都和打開表單時這筆還款存著的相同時——金額只是換了寫法，例如「20.00」改成「20」，這時 Save 可以按（LEDGER-373.1）——按 Save 不寫入這筆還款：表單照常關閉、回到明細，存著的還款和它的最後修改時間都不變，共同帳本的也不寫事件（sync 的 SYNC-422.1）。和記下還款一樣，任何成員都能改任何一筆，還的人和收的人可以換成清單裡任何兩個人，不必是你。修改算寫入這筆還款，它的最後修改時間是手機的時鐘當下的時刻（LEDGER-350.3）；它在同一天裡的位置仍照記下它的先後，不因為修改而變，日期改了就照那個先後排進新的日期。存好之後，群組的金額（groups 的 GROUPS-75.3）不必重新打開就照改過的還款算，群組的畫面上它的列也是新的內容。修改不換群組的畫面的期間，也不拿掉它的篩選，和修改支出一樣（LEDGER-117.2、LEDGER-142.1）：日期改到期間外面的還款，它的列離開清單，把期間換過去才看得到，淨額照樣算它。
+WHEN the user taps Save on Edit Repayment, the mobile app SHALL change this repayment's payer, receiver, amount, currency and date to the form's, converted the same as in LEDGER-344.1, and once it is saved, close the form and return to the details screen: its ID and group stay the same, the local data has no extra repayment, and after the app relaunches it is still as changed; tapping Save again before saving finishes still saves only once. When every value the form is to save is the same as what this repayment stored when the form was opened — the amount only written another way, for example "20.00" changed to "20", in which case Save can be tapped (LEDGER-373.1) — tapping Save does not write this repayment: the form closes as usual and returns to the details screen, the stored repayment and its last modified time are unchanged, and for a shared ledger no event is written either (sync's SYNC-422.1). As when recording a repayment, any member can change any repayment, and the payer and receiver can be changed to any two people in the lists, not necessarily you. An edit counts as writing this repayment, and its last modified time is the time on the phone's clock at that moment (LEDGER-350.3); its place within its day still follows the order in which it was recorded, and does not change because of the edit; when the date is changed, it is placed in the new date by that order. Once it is saved, the group's amounts (groups' GROUPS-75.3) are calculated with the changed repayment without reopening, and its row on the group's screen shows the new content too. An edit does not change the period of the group's screen or remove its filter, the same as editing an expense (LEDGER-117.2, LEDGER-142.1): a repayment whose date is changed to outside the period leaves the list, and is seen only once the period is changed to include it, while the net still counts it.
 
-#### Scenario: 改金額
+#### Scenario: changing the amount
 
-- **WHEN** 名字是「Taylor」，Brisbane 只有 Taylor 付、分給 Taylor、Casey 和 Blake 的 60.00 USD 的 Dinner 和 Casey 還 Taylor 的 20.00 USD；在 Edit Repayment 把金額改成「15」，按 Save
-- **THEN** 表單關閉，回到明細，明細顯示「Casey paid you」和「$15.00」；存著的還款 ID 和之前一樣，金額是 1500，其他都不變，本機資料仍只有一筆還款；返回 Brisbane 的畫面，那一列是「Casey paid you」「$15.00」，你的淨額是「You're owed: $25.00」
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner, 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and a repayment of 20.00 USD from Casey to Taylor; on Edit Repayment the amount is changed to "15", and Save is tapped
+- **THEN** the form closes and the details screen shows again, showing "Casey paid you" and "$15.00"; the stored repayment's ID is the same as before, its amount is 1500, everything else is unchanged, and the local data still has only one repayment; back on Brisbane's screen, that row is "Casey paid you" "$15.00", and your net is "You're owed: $25.00"
 
-#### Scenario: 改雙方
+#### Scenario: changing the parties
 
-- **WHEN** 在 Edit Repayment 把 From 換成「Blake」，按 Save
-- **THEN** 存著的還款，還的人是 Blake 的成員 ID；那一列是「Blake paid you」；Balances 上 Casey 是「Owes $20.00」，沒有「Repaid」那一行，Blake 是「Settled up」和「Repaid $20.00 · Received $0.00」
+- **WHEN** on Edit Repayment, From is changed to "Blake", and Save is tapped
+- **THEN** the stored repayment's payer is Blake's member ID; that row is "Blake paid you"; on Balances, Casey is "Owes $20.00", with no "Repaid" line, and Blake is "Settled up" and "Repaid $20.00 · Received $0.00"
 
-#### Scenario: 方向記反了
+#### Scenario: the direction recorded backwards
 
-- **WHEN** 在 Edit Repayment 把 From 換成「Taylor (You)」、To 換成「Casey」，按 Save
-- **THEN** 那一列是「You paid Casey」；你的淨額是「You're owed: $60.00」
+- **WHEN** on Edit Repayment, From is changed to "Taylor (You)" and To to "Casey", and Save is tapped
+- **THEN** that row is "You paid Casey"; your net is "You're owed: $60.00"
 
-#### Scenario: 改日期
+#### Scenario: changing the date
 
-- **WHEN** 今天是 `2026-10-30`，把今天的這筆還款的日期改成 `2026-10-28`，按 Save
-- **THEN** 明細的日期是「Oct 28, 2026」；Brisbane 的畫面上它在「Oct 28, 2026」下面，Dinner 在「Oct 30, 2026」下面
+- **WHEN** today is `2026-10-30`, the date of this repayment, dated today, is changed to `2026-10-28`, and Save is tapped
+- **THEN** the details screen's date is "Oct 28, 2026"; on Brisbane's screen it is under "Oct 28, 2026", and Dinner is under "Oct 30, 2026"
 
-#### Scenario: 同一天裡的位置
+#### Scenario: the place within the day
 
-- **WHEN** 今天依序新增 Dinner、記下 Casey 還 Taylor 20.00、再新增 Taxi，把這筆還款的金額改成「15」，排序是 Newest First
-- **THEN** 由上而下仍是 Taxi、「Casey paid you」和 Dinner
+- **WHEN** today, Dinner is added, a repayment of 20.00 from Casey to Taylor is recorded, and then Taxi is added, in that order, this repayment's amount is changed to "15", and the sort order is Newest First
+- **THEN** from top to bottom are still Taxi, "Casey paid you" and Dinner
 
 #### Scenario: Recently Edited
 
-- **WHEN** 接著把排序換成 Recently Edited
-- **THEN** 「Casey paid you」排在最上面：修改是它最後一次寫入
+- **WHEN** the sort order is then changed to Recently Edited
+- **THEN** "Casey paid you" is at the top: the edit is its last write
 
-#### Scenario: 金額只換了寫法
+#### Scenario: the amount only written another way
 
-- **WHEN** Brisbane 是共同帳本，有 Taylor 還 Casey 的 50.00 USD，它的最後修改時間是一分鐘之前；在 Edit Repayment 把金額「50.00」改成「50」，按 Save
-- **THEN** 表單關閉，回到明細，明細仍是「$50.00」；存著的還款和它的最後修改時間都和按之前一樣，沒有寫事件
+- **WHEN** Brisbane is a shared ledger with a repayment of 50.00 USD from Taylor to Casey, whose last modified time is a minute ago; on Edit Repayment the amount "50.00" is changed to "50", and Save is tapped
+- **THEN** the form closes and the details screen shows again, still showing "$50.00"; the stored repayment and its last modified time are the same as before the tap, and no event is written
 
-#### Scenario: 金額只換了寫法，不是共同帳本的群組
+#### Scenario: the amount only written another way, a group that is not a shared ledger
 
-- **WHEN** Brisbane 不是共同帳本，今天依序新增 Dinner、記下 Casey 還 Taylor 20.00、再新增 Taxi；在 Edit Repayment 把金額「20.00」改成「20」，按 Save，排序換成 Recently Edited
-- **THEN** 表單關閉，回到明細，明細仍是「$20.00」；存著的還款和它的最後修改時間都和按之前一樣；由上而下仍是 Taxi、「Casey paid you」和 Dinner
+- **WHEN** Brisbane is not a shared ledger; today, Dinner is added, a repayment of 20.00 from Casey to Taylor is recorded, and then Taxi is added, in that order; on Edit Repayment the amount "20.00" is changed to "20", Save is tapped, and the sort order is changed to Recently Edited
+- **THEN** the form closes and the details screen shows again, still showing "$20.00"; the stored repayment and its last modified time are the same as before the tap; from top to bottom are still Taxi, "Casey paid you" and Dinner
 
-#### Scenario: 改幣別
+#### Scenario: changing the currency
 
-- **WHEN** Brisbane 有 Taylor 付、三人平分的 60.00 USD 的 Dinner，和 Casey 付、Taylor 和 Casey 平分的 3000 JPY 的 Sushi，記下 Taylor 還 Casey 1500 JPY；在 Edit Repayment 把 Currency 換成「USD」、金額改成「12.34」，按 Save
-- **THEN** 存著的還款金額是 1234，幣別 USD；你的淨額由上而下是「You owe: ¥1,500」和「You're owed: $52.34」
+- **WHEN** Brisbane has Dinner, 60.00 USD, paid by Taylor and split equally among the three, and Sushi, 3000 JPY, paid by Casey and split equally between Taylor and Casey, and a repayment of 1500 JPY from Taylor to Casey is recorded; on Edit Repayment, Currency is changed to "USD" and the amount to "12.34", and Save is tapped
+- **THEN** the stored repayment's amount is 1234, in the currency USD; your net, from top to bottom, is "You owe: ¥1,500" and "You're owed: $52.34"
 
-#### Scenario: 日期改到期間外面
+#### Scenario: the date changed to outside the period
 
-- **WHEN** 今天是 `2026-10-30`，Brisbane 的畫面的期間是這個月，把今天的這筆還款的日期改成 `2026-09-30`，按 Save，返回 Brisbane 的畫面
-- **THEN** 期間列仍是「October 2026」，清單沒有「Casey paid you」；你的淨額仍算進它
+- **WHEN** today is `2026-10-30`, the period of Brisbane's screen is this month, the date of this repayment, dated today, is changed to `2026-09-30`, Save is tapped, and the user goes back to Brisbane's screen
+- **THEN** the period row is still "October 2026", and the list has no "Casey paid you"; your net still counts it
 
-#### Scenario: 連按兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 儲存完成前連按兩次 Save
-- **THEN** 只存一次，表單只關閉一次，回到明細
+- **WHEN** Save is tapped two times in a row before saving finishes
+- **THEN** it saves only once, the form closes only once, and the details screen shows again
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 把金額改成「15」存好之後重新啟動 app
-- **THEN** 這筆還款的金額仍是 15.00，你的淨額和重新啟動之前一樣
+- **WHEN** after the amount is changed to "15" and saved, the app is relaunched
+- **THEN** this repayment's amount is still 15.00, and your net is the same as before the relaunch
 
-### Requirement: LEDGER-375.1 Edit Repayment 的取消、鎖住和存不進去，和 New Repayment 一樣
+### Requirement: LEDGER-375.1 Edit Repayment cancels, locks and fails to save the same as New Repayment
 
-The mobile app SHALL 讓 Edit Repayment 照 New Repayment 的規則關閉、鎖住和提示：沒有變更時按 Cancel、往下滑或按 Android 的返回鍵，不跳出提示框，直接關閉（LEDGER-345.1）；有變更時先跳出「Discard Changes?」，「Keep Editing」留在表單並保留輸入，「Discard」不儲存就關閉（LEDGER-346.1）；儲存中停用 Cancel 和 Save，From、To、Currency、金額欄位和日期欄位都不能操作，往下滑或按返回鍵也不關閉（LEDGER-347.1）；存不進本機資料時跳出標題「Unable to Save Repayment」、內容「Your repayment could not be saved. Please try again.」的提示框，表單保持開啟並保留輸入（LEDGER-348.1）。沒有存好的每一種情形，存著的還款和群組的金額都和打開表單時一樣。
+The mobile app SHALL make Edit Repayment close, lock and show alerts by New Repayment's rules: when it has no changes and Cancel is tapped, it is swiped down, or Android's back button is pressed, it closes at once, without an alert (LEDGER-345.1); when it has changes, "Discard Changes?" shows first, where "Keep Editing" stays on the form and keeps what was typed, and "Discard" closes it without saving (LEDGER-346.1); while saving is in progress, Cancel and Save are disabled, From, To, Currency, the amount field and the date field cannot be used, and swiping down or pressing the back button does not close it either (LEDGER-347.1); when it cannot be saved to the local data, an alert titled "Unable to Save Repayment" with the message "Your repayment could not be saved. Please try again." shows, and the form stays open with what was typed (LEDGER-348.1). In each case where it is not saved, the stored repayment and the group's amounts are the same as when the form was opened.
 
-#### Scenario: 剛打開就取消
+#### Scenario: cancelling right after opening
 
-- **WHEN** 打開 Edit Repayment 後按 Cancel，或在 iOS 上往下滑，或在 Android 上按返回鍵
-- **THEN** 表單關閉，沒有提示框，回到明細，存著的還款不變
+- **WHEN** after Edit Repayment is opened, Cancel is tapped, or it is swiped down on iOS, or the back button is pressed on Android
+- **THEN** the form closes, with no alert, the details screen shows again, and the stored repayment is unchanged
 
-#### Scenario: 改了之後取消
+#### Scenario: cancelling after a change
 
-- **WHEN** 把金額改成「15」後按 Cancel，按「Keep Editing」；再按 Cancel，按「Discard」
-- **THEN** 先跳出標題「Discard Changes?」、內容「Your changes will not be saved.」的提示框，選項是「Keep Editing」和破壞性的「Discard」；按 Keep Editing 之後表單還開著，金額仍是「15」；按 Discard 之後表單關閉，存著的還款金額仍是 2000
+- **WHEN** after the amount is changed to "15", Cancel is tapped, then "Keep Editing"; then Cancel is tapped again, then "Discard"
+- **THEN** first an alert titled "Discard Changes?" with the message "Your changes will not be saved." shows, whose options are "Keep Editing" and the destructive "Discard"; after Keep Editing is tapped, the form is still open, and the amount is still "15"; after Discard is tapped, the form closes, and the stored repayment's amount is still 2000
 
-#### Scenario: 儲存中
+#### Scenario: while saving
 
-- **WHEN** 把金額改成「15」，按 Save 之後還沒存好
-- **THEN** Cancel 和 Save 都停用，From、To、金額欄位和日期欄位都不能操作；往下滑或按返回鍵，表單都還開著，沒有提示框
+- **WHEN** after the amount is changed to "15", Save is tapped, and the change has not been saved yet
+- **THEN** Cancel and Save are disabled, and From, To, the amount field and the date field cannot be used; when the form is swiped down or the back button is pressed, the form is still open in each case, with no alert
 
-#### Scenario: 寫入失敗
+#### Scenario: the write fails
 
-- **WHEN** 本機資料寫入失敗時，把金額改成「15」後按 Save；寫入恢復後再按 Save
-- **THEN** 先跳出「Unable to Save Repayment」，表單還開著，金額仍是「15」，存著的還款金額仍是 2000；恢復後表單關閉，金額是 1500，本機資料仍只有一筆還款
+- **WHEN** while the local data cannot be written, the amount is changed to "15" and Save is tapped; after writing recovers, Save is tapped again
+- **THEN** first "Unable to Save Repayment" shows, the form is still open, the amount is still "15", and the stored repayment's amount is still 2000; after recovery, the form closes, the amount is 1500, and the local data still has only one repayment
 
-### Requirement: LEDGER-376.1 封存的群組和唯讀副本的還款只能看
+### Requirement: LEDGER-376.1 An archived group's and a read-only copy's repayments are view-only
 
-WHILE 還款的群組已封存，或是唯讀副本（sync 的 SYNC-302.1），the mobile app SHALL 在它的明細的「Group」後面多一列「Status」，封存的群組是「Archived · Read-only」，唯讀副本是「Read-only copy」，群組同時是封存的也一樣，並停用「Edit」和「Repayment actions」裡的「Delete」（SHELL-49.1），和它的支出的明細一樣（LEDGER-67.2、LEDGER-220.1）；群組還原後沒有「Status」，Edit 和 Delete 恢復可以用。IF 使用者在這樣的群組的還款的 Edit Repayment 按 Save，THEN the mobile app SHALL 不儲存，表單保持開啟並保留輸入，並跳出提示框：封存的群組是標題「Archived Group」、內容「Restore this group before editing this repayment.」；唯讀副本是標題「Read-only Copy」、內容「This group is a read-only copy. Repayments can't be changed.」，群組同時是封存的也一樣；表單打開之後群組才封存或成為唯讀副本的，也照這一條擋下。
+WHILE a repayment's group is archived or is a read-only copy (sync's SYNC-302.1), the mobile app SHALL add one more row, "Status", after "Group" on its details screen, which is "Archived · Read-only" for an archived group and "Read-only copy" for a read-only copy, even when the group is also archived, and disable "Edit" and "Delete" in "Repayment actions" (SHELL-49.1), the same as on its expenses' details screens (LEDGER-67.2, LEDGER-220.1); after the group is restored, there is no "Status", and Edit and Delete can be used again. IF the user taps Save on the Edit Repayment of a repayment of such a group, THEN the mobile app SHALL not save, keep the form open with what was typed, and show an alert: for an archived group, titled "Archived Group" with the message "Restore this group before editing this repayment."; for a read-only copy, titled "Read-only Copy" with the message "This group is a read-only copy. Repayments can't be changed.", even when the group is also archived; a group that is archived or becomes a read-only copy only after the form is opened is blocked by this rule too.
 
-#### Scenario: 封存的群組的明細
+#### Scenario: an archived group's details screen
 
-- **WHEN** 封存 Brisbane 之後，從 Archived Groups 打開它的畫面，點「Casey paid you」那一列
-- **THEN** 「Group」「Brisbane」後面是「Status」「Archived · Read-only」，Edit 停用；iOS 上 Repayment actions 的選單照樣能打開，「Delete」是停用的；Android 上 Repayment actions 的 `more_vert` 停用
+- **WHEN** after Brisbane is archived, its screen is opened from Archived Groups, and the "Casey paid you" row is tapped
+- **THEN** after "Group" "Brisbane" come "Status" "Archived · Read-only", and Edit is disabled; on iOS the Repayment actions menu still opens, and "Delete" in it is disabled; on Android, Repayment actions' `more_vert` is disabled
 
-#### Scenario: 還原之後
+#### Scenario: after restoring
 
-- **WHEN** 還原 Brisbane 之後，打開這筆還款的明細
-- **THEN** 沒有「Status」，Edit 可以按，Repayment actions 的「Delete」可以選
+- **WHEN** after Brisbane is restored, this repayment's details screen is opened
+- **THEN** there is no "Status", Edit can be tapped, and "Delete" in Repayment actions can be chosen
 
-#### Scenario: 唯讀副本的明細
+#### Scenario: a read-only copy's details screen
 
-- **WHEN** Brisbane 成為唯讀副本之後，打開這筆還款的明細
-- **THEN** 「Status」是「Read-only copy」，Edit 停用，Repayment actions 的「Delete」停用；封存這個唯讀副本之後「Status」仍是「Read-only copy」
+- **WHEN** after Brisbane becomes a read-only copy, this repayment's details screen is opened
+- **THEN** "Status" is "Read-only copy", Edit is disabled, and "Delete" in Repayment actions is disabled; after this read-only copy is archived, "Status" is still "Read-only copy"
 
-#### Scenario: 封存群組的還款按 Save
+#### Scenario: tapping Save on an archived group's repayment
 
-- **WHEN** 封存 Brisbane 之後，以 `/repayments/<還款的 ID>/edit` 打開，把金額改成「15」後按 Save
-- **THEN** 跳出「Archived Group」和「Restore this group before editing this repayment.」，表單還開著，金額仍是「15」；存著的還款沒有改變
+- **WHEN** after Brisbane is archived, Edit Repayment is opened with `/repayments/<repayment's ID>/edit`, the amount is changed to "15", and Save is tapped
+- **THEN** "Archived Group" and "Restore this group before editing this repayment." show, the form is still open, and the amount is still "15"; the stored repayment has not changed
 
-#### Scenario: 表單打開之後才成為唯讀副本
+#### Scenario: becoming a read-only copy only after the form opens
 
-- **WHEN** 共同帳本 Brisbane 的還款的 Edit Repayment 開著時，Brisbane 成為唯讀副本；把金額改成「15」後按 Save
-- **THEN** 跳出「Read-only Copy」和「This group is a read-only copy. Repayments can't be changed.」，表單還開著；存著的還款沒有改變
+- **WHEN** while the Edit Repayment of a repayment of the shared ledger Brisbane is open, Brisbane becomes a read-only copy; the amount is changed to "15", and Save is tapped
+- **THEN** "Read-only Copy" and "This group is a read-only copy. Repayments can't be changed." show, and the form is still open; the stored repayment has not changed
 
-### Requirement: LEDGER-377.1 刪除還款時移到垃圾桶
+### Requirement: LEDGER-377.1 Moves a repayment to the trash when it is deleted
 
-WHEN 使用者在還款的明細的 Repayment actions 選「Delete」，the mobile app SHALL 不另外確認，就把這筆還款移到它的群組的垃圾桶，存好後返回推入明細的群組的畫面：它的列移出群組的畫面，群組的金額不再算它（groups 的 GROUPS-75.3），重新啟動 app 之後也一樣；存好之前再選一次，也只移一次、只返回一次。移到垃圾桶算寫入這筆還款（LEDGER-350.3）。它留在本機資料裡，內容不變，列在這個群組的 Deleted Expenses（LEDGER-379.1），可以還原（LEDGER-378.1、LEDGER-381.1）；app 沒有永久刪除還款的動作，Settings 的 Trash（LEDGER-77.4）不列它，Empty Trash（LEDGER-81.3）也不刪它。
+WHEN the user chooses "Delete" in Repayment actions on a repayment's details screen, the mobile app SHALL, without asking for another confirmation, move this repayment to its group's trash and, once that is saved, go back to the group's screen that pushed the details screen: its row leaves the group's screen, and the group's amounts no longer count it (groups' GROUPS-75.3), the same after the app is relaunched; choosing it again before saving finishes still moves it only once and goes back only once. Moving to the trash counts as writing this repayment (LEDGER-350.3). It stays in the local data, its content unchanged, listed on this group's Deleted Expenses (LEDGER-379.1), and it can be restored (LEDGER-378.1, LEDGER-381.1); the app has no action that permanently deletes a repayment, Settings' Trash (LEDGER-77.4) does not list it, and Empty Trash (LEDGER-81.3) does not delete it either.
 
-#### Scenario: 選 Delete
+#### Scenario: choosing Delete
 
-- **WHEN** 名字是「Taylor」，Brisbane 只有 Taylor 付、分給 Taylor、Casey 和 Blake 的 60.00 USD 的 Dinner 和 Casey 還 Taylor 的 20.00 USD；在這筆還款的明細選「Delete」
-- **THEN** 沒有跳出確認；返回 Brisbane 的畫面，Groups 分頁的堆疊由下而上是「Groups」根畫面和「Brisbane」；清單沒有「Casey paid you」那一列，你的淨額從「You're owed: $20.00」變成「You're owed: $40.00」
+- **WHEN** the name is "Taylor", and Brisbane has only Dinner 60.00 USD, paid by Taylor and split between Taylor, Casey and Blake, and Casey repaying Taylor 20.00 USD; "Delete" is chosen on this repayment's details screen
+- **THEN** no confirmation shows; it goes back to Brisbane's screen, and the Groups tab's stack, from bottom to top, is the "Groups" root screen and "Brisbane"; the list has no "Casey paid you" row, and your net changes from "You're owed: $20.00" to "You're owed: $40.00"
 
-#### Scenario: 存好之前
+#### Scenario: before saving finishes
 
-- **WHEN** 在明細選「Delete」，還沒存好
-- **THEN** 明細仍開著；存好後才返回 Brisbane 的畫面
+- **WHEN** "Delete" is chosen on the details screen, and it has not been saved yet
+- **THEN** the details screen is still open; it goes back to Brisbane's screen only once it is saved
 
-#### Scenario: 存好之前再選一次
+#### Scenario: choosing it again before saving finishes
 
-- **WHEN** 在明細選「Delete」，還沒存好時再選一次
-- **THEN** 存好後只返回一次，Groups 分頁的堆疊由下而上是「Groups」根畫面和「Brisbane」；螢幕閱讀器只念一次「Repayment deleted from Brisbane. Undo available.」
+- **WHEN** "Delete" is chosen on the details screen, and chosen again before saving finishes
+- **THEN** once it is saved, it goes back only once, and the Groups tab's stack, from bottom to top, is the "Groups" root screen and "Brisbane"; the screen reader announces "Repayment deleted from Brisbane. Undo available." only once
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 刪除之後重新啟動 app
-- **THEN** Brisbane 的畫面仍沒有那一列，你的淨額仍是「You're owed: $40.00」；Brisbane 的 Deleted Expenses 有「Casey paid you」那一列
+- **WHEN** the app is relaunched after the deletion
+- **THEN** Brisbane's screen still has no such row, and your net is still "You're owed: $40.00"; Brisbane's Deleted Expenses has the "Casey paid you" row
 
 #### Scenario: Trash
 
-- **WHEN** 刪除之後打開 Settings 的 Trash
-- **THEN** Settings 的 Trash 列沒有因為它多一筆，Trash 只顯示「No deleted expenses.」
+- **WHEN** Settings' Trash is opened after the deletion
+- **THEN** the Trash row in Settings has not gone up by one because of it, and Trash shows only "No deleted expenses."
 
 #### Scenario: Empty Trash
 
-- **WHEN** 垃圾桶裡還有個人支出 Coffee run，在 Trash 清空垃圾桶
-- **THEN** Brisbane 的 Deleted Expenses 仍有「Casey paid you」那一列
+- **WHEN** the trash still has the personal expense Coffee run, and the trash is emptied on Trash
+- **THEN** Brisbane's Deleted Expenses still has the "Casey paid you" row
 
-### Requirement: LEDGER-378.1 刪除還款後顯示 Undo 提示，按 Undo 還原
+### Requirement: LEDGER-378.1 Shows the Undo message after a repayment is deleted, and restores it when Undo is tapped
 
-WHEN 使用者把還款移到垃圾桶並存好，the mobile app SHALL 顯示 LEDGER-73.3 的 Undo 提示：那一行是「Deleted from <群組名稱>」，按鈕顯示「Undo」，無障礙名稱是「Undo deletion of repayment」，螢幕閱讀器念的是「Repayment deleted from <群組名稱>. Undo available.」，群組名稱是存好時的。它和支出的是同一個提示：提示收起之前又有支出或還款移到垃圾桶，提示就換成那一筆的，較早的那一筆不再有 Undo；提示顯示多久照 LEDGER-74.2，那筆還款在 Deleted Expenses 被還原時（LEDGER-381.1）立刻收起。WHEN 使用者按這個提示的「Undo」，the mobile app SHALL 不另外確認，就把這筆還款從垃圾桶還原，存好後收起提示，之後和在 Deleted Expenses 還原的一樣（LEDGER-381.1）：它的列回到群組的畫面，群組的金額又算進它，它不再列在 Deleted Expenses。
+WHEN the user moves a repayment to the trash and the move is saved, the mobile app SHALL show LEDGER-73.3's Undo message: its line is "Deleted from <group name>", the button shows "Undo", the button's accessibility label is "Undo deletion of repayment", and the sentence the screen reader announces is "Repayment deleted from <group name>. Undo available.", the group's name being the one it had when the move was saved. It is the same message as the expenses': when another expense or repayment is moved to the trash before the message goes away, the message becomes that one's, and the earlier one no longer has Undo; how long the message shows follows LEDGER-74.2, and when that repayment is restored on Deleted Expenses (LEDGER-381.1), the message goes away at once. WHEN the user taps "Undo" on this message, the mobile app SHALL, without asking for another confirmation, restore this repayment from the trash and make the message go away once that is saved, and from then on it is the same as restoring on Deleted Expenses (LEDGER-381.1): its row comes back on the group's screen, the group's amounts count it again, and it is no longer listed on Deleted Expenses.
 
-#### Scenario: 刪除之後
+#### Scenario: after deleting
 
-- **WHEN** 在 Brisbane 的「Casey paid you」的明細選「Delete」
-- **THEN** 存好時畫面底部顯示「Deleted from Brisbane」和「Undo」，「Undo」是名稱為「Undo deletion of repayment」的按鈕；螢幕閱讀器念出「Repayment deleted from Brisbane. Undo available.」
+- **WHEN** "Delete" is chosen on the details screen of Brisbane's "Casey paid you"
+- **THEN** once the move is saved, "Deleted from Brisbane" and "Undo" show at the bottom of the screen, and "Undo" is a button with the accessibility label "Undo deletion of repayment"; the screen reader announces "Repayment deleted from Brisbane. Undo available."
 
-#### Scenario: 5 秒
+#### Scenario: 5 seconds
 
-- **WHEN** 螢幕閱讀器沒開時刪除還款
-- **THEN** 存好之後過了 4.9 秒仍顯示提示，到 5 秒時收起；這筆還款仍在 Brisbane 的 Deleted Expenses
+- **WHEN** a repayment is deleted while the screen reader is off
+- **THEN** 4.9 seconds after the move is saved, the message still shows, and at 5 seconds it goes away; this repayment is still on Brisbane's Deleted Expenses
 
-#### Scenario: 按 Undo
+#### Scenario: tapping Undo
 
-- **WHEN** Brisbane 只有 Taylor 付、三人平分的 60.00 USD 的 Dinner 和 Casey 還 Taylor 的 20.00 USD，刪除這筆還款後按「Undo」
-- **THEN** 沒有跳出提示框，提示收起；Brisbane 的畫面又有「Casey paid you」那一列，你的淨額又是「You're owed: $20.00」；Brisbane 的 Deleted Expenses 只顯示「No deleted expenses.」
+- **WHEN** Brisbane has only Dinner 60.00 USD, paid by Taylor and split equally between the three, and Casey repaying Taylor 20.00 USD; this repayment is deleted, and then "Undo" is tapped
+- **THEN** no alert shows, and the message goes away; Brisbane's screen has the "Casey paid you" row again, and your net is "You're owed: $20.00" again; Brisbane's Deleted Expenses shows only "No deleted expenses."
 
-#### Scenario: 接著刪除支出
+#### Scenario: deleting an expense next
 
-- **WHEN** 刪除還款，提示還在時把 Brisbane 的 Dinner 移到垃圾桶
-- **THEN** 提示的按鈕換成「Undo deletion of Dinner」，沒有「Undo deletion of repayment」；這筆還款留在垃圾桶裡
+- **WHEN** a repayment is deleted, and while the message is still there, Brisbane's Dinner is moved to the trash
+- **THEN** the message's button becomes "Undo deletion of Dinner", with no "Undo deletion of repayment"; this repayment stays in the trash
 
-#### Scenario: 支出之後刪除還款
+#### Scenario: a repayment deleted after an expense
 
-- **WHEN** 把個人支出 Coffee run 移到垃圾桶，提示還在時刪除 Brisbane 的還款
-- **THEN** 提示的那一行從「Moved to Trash」換成「Deleted from Brisbane」，按鈕換成「Undo deletion of repayment」
+- **WHEN** the personal expense Coffee run is moved to the trash, and while the message is still there, Brisbane's repayment is deleted
+- **THEN** the message's line changes from "Moved to Trash" to "Deleted from Brisbane", and the button becomes "Undo deletion of repayment"
 
-#### Scenario: 在 Deleted Expenses 還原
+#### Scenario: restoring on Deleted Expenses
 
-- **WHEN** 刪除還款，提示還在時，在 Brisbane 的 Deleted Expenses 打開它按「Restore」
-- **THEN** 存好時提示就收起
+- **WHEN** a repayment is deleted, and while the message is still there, it is opened on Brisbane's Deleted Expenses and "Restore" is tapped
+- **THEN** once that is saved, the message goes away
 
-### Requirement: LEDGER-379.1 Deleted Expenses 列出垃圾桶裡的還款
+### Requirement: LEDGER-379.1 Deleted Expenses lists the repayments in the trash
 
-The mobile app SHALL 在群組的 Deleted Expenses（LEDGER-241.2）替這個群組在垃圾桶裡的每一筆還款顯示還款的列，內容和螢幕閱讀器讀出的都和群組的畫面上的一樣（LEDGER-350.3），角色為 button，和垃圾桶裡的支出的卡片排在一起：依移到垃圾桶的先後，最後移入的在最上面，日期照 LEDGER-102.1 和卡片一起分段；最後修改時間比手機的時鐘早超過 30 天的還款，和這樣的支出一起收在「Older」下面（LEDGER-244.3）。別的群組的還款和不在垃圾桶裡的還款不列；封存的群組和唯讀副本的也照樣列出。清單跟著存著的還款：它開著時有還款進到或離開這個群組的垃圾桶，不必重新打開就照新的資料顯示。這支手機刪的還款不讓 Group actions 有小圓點和筆數（groups 的 GROUPS-175.3）。
+The mobile app SHALL show, on a group's Deleted Expenses (LEDGER-241.2), a repayment row for each of this group's repayments in the trash, what it shows and what the screen reader reads being the same as on the group's screen (LEDGER-350.3), with the role button, ordered together with the cards of the expenses in the trash: in the order they were moved to the trash, the last moved in at the top, with the dates splitting them into runs together with the cards as LEDGER-102.1 says; repayments whose last modified time is earlier than the phone's clock by more than 30 days are put under "Older" together with such expenses (LEDGER-244.3). Other groups' repayments and repayments not in the trash are not listed; those of archived groups and of read-only copies are listed all the same. The list follows the stored repayments: when, while it is open, a repayment comes into or leaves this group's trash, it shows the new data without being reopened. Repayments this phone deletes do not give Group actions a dot or a count (groups' GROUPS-175.3).
 
-#### Scenario: 列出
+#### Scenario: listing
 
-- **WHEN** 名字是「Taylor」，刪除 Brisbane 的 `2026-10-30` Casey 還 Taylor 的 20.00 USD，打開 Brisbane 的 Deleted Expenses
-- **THEN** 「Oct 30, 2026」下面是還款的列，依序是「Casey paid you」、「$20.00」和「Repayment」，螢幕閱讀器把它讀成一個按鈕，名稱是「Casey paid you, $20.00, Repayment, Oct 30, 2026」；沒有「No deleted expenses.」
+- **WHEN** the name is "Taylor"; Brisbane's repayment of `2026-10-30`, Casey repaying Taylor 20.00 USD, is deleted, and Brisbane's Deleted Expenses is opened
+- **THEN** under "Oct 30, 2026" is the repayment row, showing, in order, "Casey paid you", "$20.00" and "Repayment", and the screen reader reads it as one button with the accessibility label "Casey paid you, $20.00, Repayment, Oct 30, 2026"; there is no "No deleted expenses."
 
-#### Scenario: 和支出排在一起
+#### Scenario: ordered together with the expenses
 
-- **WHEN** 依序把 Brisbane 今天的 Dinner 移到垃圾桶、刪除今天的「Casey paid you」、再把今天的 Taxi 移到垃圾桶
-- **THEN** Deleted Expenses 由上而下是 Taxi、「Casey paid you」和 Dinner，「Oct 30, 2026」只顯示一次
+- **WHEN** Brisbane's Dinner of today is moved to the trash, today's "Casey paid you" is deleted, and then today's Taxi is moved to the trash, in that order
+- **THEN** Deleted Expenses, from top to bottom, has Taxi, "Casey paid you" and Dinner, and "Oct 30, 2026" shows only once
 
-#### Scenario: 只列這個群組的
+#### Scenario: only this group's
 
-- **WHEN** Brisbane 和 Tokyo 各有一筆還款，只刪除 Brisbane 的
-- **THEN** Tokyo 的 Deleted Expenses 只顯示「No deleted expenses.」；Brisbane 的有那一列
+- **WHEN** Brisbane and Tokyo each have one repayment, and only Brisbane's is deleted
+- **THEN** Tokyo's Deleted Expenses shows only "No deleted expenses."; Brisbane's has that row
 
 #### Scenario: Older
 
-- **WHEN** 刪除還款，31 天後打開 Brisbane 的 Deleted Expenses，按「Older」
-- **THEN** 按之前只有收合的「Older」；按了之後下面是「Casey paid you」那一列
+- **WHEN** a repayment is deleted; 31 days later, Brisbane's Deleted Expenses is opened, and "Older" is tapped
+- **THEN** before the tap there is only the collapsed "Older"; after the tap, under it is the "Casey paid you" row
 
-#### Scenario: 記下很久之後才刪
+#### Scenario: deleted long after it was recorded
 
-- **WHEN** 記下還款，31 天後刪除它，打開 Brisbane 的 Deleted Expenses
-- **THEN** 有「Casey paid you」那一列，沒有「Older」：看的是刪除的時刻，不是記下的時刻
+- **WHEN** a repayment is recorded, it is deleted 31 days later, and Brisbane's Deleted Expenses is opened
+- **THEN** there is the "Casey paid you" row, and no "Older": what counts is the moment of the deletion, not the moment it was recorded
 
-#### Scenario: 沒有小圓點
+#### Scenario: no dot
 
-- **WHEN** 在共同帳本 Brisbane 刪除這支手機記下的還款
-- **THEN** Group actions 沒有小圓點，無障礙名稱是「Group actions」，選單裡「Deleted Expenses」沒有筆數
+- **WHEN** in the shared ledger Brisbane, a repayment this phone recorded is deleted
+- **THEN** Group actions has no dot, its accessibility label is "Group actions", and "Deleted Expenses" in the menu has no count
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** 刪除還款之後封存 Brisbane，從 Archived Groups 打開它的畫面，再打開它的 Deleted Expenses
-- **THEN** 有「Casey paid you」那一列
+- **WHEN** after a repayment is deleted, Brisbane is archived; its screen is opened from Archived Groups, and then its Deleted Expenses
+- **THEN** there is the "Casey paid you" row
 
-### Requirement: LEDGER-380.1 點 Deleted Expenses 上還款的列推入唯讀明細
+### Requirement: LEDGER-380.1 Tapping a repayment row on Deleted Expenses pushes the read-only details screen
 
-WHEN 使用者點 Deleted Expenses 上還款的列，the mobile app SHALL 在同一個分頁推入這筆還款的唯讀明細，標題是「Repayment」，最上面是「This repayment is in Deleted Expenses.」，下面是名稱為「Restore」的按鈕，再下面是和明細一樣的內容（LEDGER-371.1），群組已封存或是唯讀副本時「Group」後面也有 LEDGER-376.1 的「Status」；標題列沒有「Edit」，也沒有「Repayment actions」。連點兩次也只推入一個唯讀明細，返回時回到 Deleted Expenses；從推入到讀完還款，都不顯示「Repayment not found.」。唯讀明細跟著存著的還款：打開之後那一筆被 Undo 提示的 Undo 還原時，SHALL 只顯示「Repayment not found.」，沒有「Restore」。
+WHEN the user taps a repayment row on Deleted Expenses, the mobile app SHALL push this repayment's read-only details screen on the same tab, titled "Repayment", with "This repayment is in Deleted Expenses." at the top, a button with the accessibility label "Restore" below it, and below that the same content as on the details screen (LEDGER-371.1), with LEDGER-376.1's "Status" after "Group" too when the group is archived or is a read-only copy; the header has no "Edit" and no "Repayment actions". Tapping two times in a row still pushes only one read-only details screen, and going back returns to Deleted Expenses; from the push until the repayment has been read, "Repayment not found." is not shown at any time. The read-only details screen follows the stored repayment: when, after it is opened, that repayment is restored by Undo in the Undo message, it SHALL show only "Repayment not found.", with no "Restore".
 
-#### Scenario: 點那一列
+#### Scenario: tapping the row
 
-- **WHEN** 刪除 Brisbane 的 `2026-10-30` Casey 還 Taylor 的 20.00 USD，在 Brisbane 的 Deleted Expenses 點它的列
-- **THEN** 分頁列仍選中 Groups，Groups 分頁的堆疊由下而上是「Groups」根畫面、「Brisbane」、「Deleted Expenses」和「Repayment」；由上而下是「This repayment is in Deleted Expenses.」、「Restore」、「Casey paid you」、「$20.00」、「Oct 30, 2026」、「Group」和「Brisbane」；標題列沒有「Edit」，也沒有「Repayment actions」
+- **WHEN** Brisbane's repayment of `2026-10-30`, Casey repaying Taylor 20.00 USD, is deleted, and its row is tapped on Brisbane's Deleted Expenses
+- **THEN** Groups is still selected on the tab bar, and the Groups tab's stack, from bottom to top, is the "Groups" root screen, "Brisbane", "Deleted Expenses" and "Repayment"; from top to bottom it shows "This repayment is in Deleted Expenses.", "Restore", "Casey paid you", "$20.00", "Oct 30, 2026", "Group" and "Brisbane"; the header has no "Edit" and no "Repayment actions"
 
-#### Scenario: 連點兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連點兩次那一列
-- **THEN** 只推入一個唯讀明細；返回一次就回到 Deleted Expenses
+- **WHEN** the row is tapped two times in a row
+- **THEN** only one read-only details screen is pushed; going back once returns to Deleted Expenses
 
-#### Scenario: 群組封存了
+#### Scenario: the group archived
 
-- **WHEN** 刪除還款之後封存 Brisbane，從 Archived Groups 打開 Brisbane 的 Deleted Expenses，點它的列
-- **THEN** 唯讀明細推入在 Settings 分頁；「Group」「Brisbane」後面是「Status」「Archived · Read-only」
+- **WHEN** after a repayment is deleted, Brisbane is archived; Brisbane's Deleted Expenses is opened from Archived Groups, and its row is tapped
+- **THEN** the read-only details screen is pushed on the Settings tab; after "Group" "Brisbane" come "Status" "Archived · Read-only"
 
-#### Scenario: 打開之後被 Undo 還原
+#### Scenario: restored by Undo after it is opened
 
-- **WHEN** 刪除還款，提示還在時打開它的唯讀明細，再按提示的「Undo」
-- **THEN** 唯讀明細只顯示「Repayment not found.」，沒有「Restore」
+- **WHEN** a repayment is deleted; while the message is still there, its read-only details screen is opened, and then "Undo" is tapped in the message
+- **THEN** the read-only details screen shows only "Repayment not found.", with no "Restore"
 
-### Requirement: LEDGER-381.1 在唯讀明細按 Restore 時還原還款
+### Requirement: LEDGER-381.1 Restores the repayment when Restore is tapped on the read-only details screen
 
-WHEN 使用者在還款的唯讀明細按「Restore」，the mobile app SHALL 不另外確認，就把這筆還款從垃圾桶還原，存好後返回 Deleted Expenses：它不再列在那裡，它的列回到群組的畫面上依那個畫面的排序該在的位置（LEDGER-350.3），同一天裡仍照記下它的先後，群組的金額又算進它（groups 的 GROUPS-75.3）；它的內容和刪除之前一樣。存好之前再按一次，也只還原一次、只返回一次。還原算寫入這筆還款（LEDGER-350.3），所以排序是 Recently Edited 時它排到最上面。它的日期不在群組的畫面的期間裡時，那個畫面的期間換成它的月份，那個畫面有篩選時拿掉篩選，和 LEDGER-352.1 對新記下的還款一樣，Undo 提示的 Undo 也是。群組已封存時也一樣還原。WHILE 群組是唯讀副本，the mobile app SHALL 停用唯讀明細上的「Restore」，和它的支出一樣（LEDGER-222.2）。
+WHEN the user taps "Restore" on a repayment's read-only details screen, the mobile app SHALL, without asking for another confirmation, restore this repayment from the trash and, once that is saved, go back to Deleted Expenses: it is no longer listed there, its row comes back on the group's screen in the place where that screen's sort order puts it (LEDGER-350.3), within the same day still in the order it was recorded, and the group's amounts count it again (groups' GROUPS-75.3); its content is the same as before it was deleted. Tapping again before saving finishes still restores it only once and goes back only once. Restoring counts as writing this repayment (LEDGER-350.3), so when the sort order is Recently Edited, it goes to the top. When its date is not in the group's screen's period, that screen's period changes to its month, and when that screen has a filter, the filter is removed, as LEDGER-352.1 does for a newly recorded repayment; so does Undo in the Undo message. It is restored all the same when the group is archived. WHILE the group is a read-only copy, the mobile app SHALL disable "Restore" on the read-only details screen, as for its expenses (LEDGER-222.2).
 
-#### Scenario: 還原
+#### Scenario: restoring
 
-- **WHEN** Brisbane 只有 Taylor 付、三人平分的 60.00 USD 的 Dinner，刪除 Casey 還 Taylor 的 20.00 USD 之後，在 Brisbane 的 Deleted Expenses 打開它，按「Restore」
-- **THEN** 沒有跳出提示框；回到 Deleted Expenses，只顯示「No deleted expenses.」；Brisbane 的畫面又有「Casey paid you」「$20.00」那一列，你的淨額又是「You're owed: $20.00」
+- **WHEN** Brisbane has only Dinner 60.00 USD, paid by Taylor and split equally between the three; after Casey repaying Taylor 20.00 USD is deleted, it is opened on Brisbane's Deleted Expenses, and "Restore" is tapped
+- **THEN** no alert shows; it goes back to Deleted Expenses, which shows only "No deleted expenses."; Brisbane's screen has the "Casey paid you" "$20.00" row again, and your net is "You're owed: $20.00" again
 
-#### Scenario: 原來的位置
+#### Scenario: the earlier position
 
-- **WHEN** 今天依序新增 Dinner、記下 Casey 還 Taylor 20.00、再新增 Taxi，刪除這筆還款後在 Deleted Expenses 還原，排序是 Newest First
-- **THEN** Brisbane 的畫面由上而下仍是 Taxi、「Casey paid you」和 Dinner
+- **WHEN** today, Dinner is added, Casey repaying Taylor 20.00 is recorded, and then Taxi is added, in that order; this repayment is deleted and then restored on Deleted Expenses, and the sort order is Newest First
+- **THEN** Brisbane's screen, from top to bottom, is still Taxi, "Casey paid you" and Dinner
 
 #### Scenario: Recently Edited
 
-- **WHEN** 今天依序新增 Dinner、記下 Casey 還 Taylor 20.00、刪除這筆還款、新增 Taxi，每一步隔一分鐘，再過一分鐘在 Deleted Expenses 還原它，把排序換成 Recently Edited
-- **THEN** 由上而下是「Casey paid you」、Taxi 和 Dinner：還原比 Taxi 存下的時刻晚，刪除比它早
+- **WHEN** today, Dinner is added, Casey repaying Taylor 20.00 is recorded, this repayment is deleted, and Taxi is added, in that order, one minute apart; one minute later, the repayment is restored on Deleted Expenses, and the sort order is changed to Recently Edited
+- **THEN** from top to bottom are "Casey paid you", Taxi and Dinner: the restoring is later than the moment Taxi was saved, and the deleting earlier
 
-#### Scenario: 修改之後刪除再還原
+#### Scenario: deleted and restored after an edit
 
-- **WHEN** Brisbane 只有 Taylor 付、三人平分的 60.00 USD 的 Dinner 和 Casey 還 Taylor 的 20.00 USD；把這筆還款的金額改成「15」存下，刪除它，再用 Undo 提示的 Undo 或在 Deleted Expenses 還原
-- **THEN** 兩種都一樣：Brisbane 的畫面有一列「Casey paid you」「$15.00」，你的淨額是「You're owed: $25.00」；存著的還款仍只有一筆，ID 和修改之前一樣，金額是 15.00 USD
+- **WHEN** Brisbane has only Dinner 60.00 USD, paid by Taylor and split equally between the three, and Casey repaying Taylor 20.00 USD; this repayment's amount is changed to "15" and saved, it is deleted, and then it is restored by Undo in the Undo message or on Deleted Expenses
+- **THEN** the two ways both end alike: Brisbane's screen has one "Casey paid you" "$15.00" row, and your net is "You're owed: $25.00"; there is still only one stored repayment, with the same ID as before the edit, and its amount is 15.00 USD
 
-#### Scenario: 存好之前再按一次
+#### Scenario: tapping again before saving finishes
 
-- **WHEN** 按「Restore」，還沒存好時再按一次
-- **THEN** 存好後只還原一次、只返回一次：Groups 分頁的堆疊由下而上是「Groups」根畫面、「Brisbane」和「Deleted Expenses」；Brisbane 的畫面只有一列「Casey paid you」，你的淨額是「You're owed: $20.00」
+- **WHEN** "Restore" is tapped, and tapped again before saving finishes
+- **THEN** once it is saved, it is restored only once and goes back only once: the Groups tab's stack, from bottom to top, is the "Groups" root screen, "Brisbane" and "Deleted Expenses"; Brisbane's screen has only one "Casey paid you" row, and your net is "You're owed: $20.00"
 
-#### Scenario: 日期不在期間裡
+#### Scenario: the date not in the period
 
-- **WHEN** 今天是 `2026-10-30`，刪除 `2026-09-30` 的還款之後把 Brisbane 的畫面的期間換成這個月；在 Deleted Expenses 還原它，返回 Brisbane 的畫面
-- **THEN** 期間列是「September 2026」，清單有「Casey paid you」那一列
+- **WHEN** today is `2026-10-30`; after the repayment of `2026-09-30` is deleted, Brisbane's screen's period is changed to this month; it is restored on Deleted Expenses, and the user goes back to Brisbane's screen
+- **THEN** the period row is "September 2026", and the list has the "Casey paid you" row
 
-#### Scenario: 有篩選
+#### Scenario: with a filter
 
-- **WHEN** 刪除還款之後，Brisbane 的畫面的篩選是 Paid by 的 Casey；在 Deleted Expenses 還原它，返回 Brisbane 的畫面
-- **THEN** 沒有膠囊列，清單有「Casey paid you」那一列和全部的支出
+- **WHEN** after a repayment is deleted, Brisbane's screen's filter is Casey under Paid by; it is restored on Deleted Expenses, and the user goes back to Brisbane's screen
+- **THEN** there is no capsule row, and the list has the "Casey paid you" row and all the expenses
 
-#### Scenario: 群組封存了
+#### Scenario: the group archived
 
-- **WHEN** 刪除還款之後封存 Brisbane，從 Archived Groups 打開 Brisbane 的 Deleted Expenses，打開它，按「Restore」
-- **THEN** 沒有跳出提示框；回到 Deleted Expenses，只顯示「No deleted expenses.」；返回 Brisbane 的畫面時有「Casey paid you」那一列
+- **WHEN** after a repayment is deleted, Brisbane is archived; Brisbane's Deleted Expenses is opened from Archived Groups, the repayment is opened, and "Restore" is tapped
+- **THEN** no alert shows; it goes back to Deleted Expenses, which shows only "No deleted expenses."; going back to Brisbane's screen, there is the "Casey paid you" row
 
-#### Scenario: 唯讀副本
+#### Scenario: a read-only copy
 
-- **WHEN** 刪除還款之後 Brisbane 成為唯讀副本；在 Brisbane 的 Deleted Expenses 點它的列
-- **THEN** 唯讀明細上「Restore」是停用的；這筆還款仍在垃圾桶裡
+- **WHEN** after a repayment is deleted, Brisbane becomes a read-only copy; its row is tapped on Brisbane's Deleted Expenses
+- **THEN** "Restore" on the read-only details screen is disabled; this repayment is still in the trash
 
-### Requirement: LEDGER-382.2 還款的垃圾桶變更存不進去時提示
+### Requirement: LEDGER-382.2 Shows an alert when a repayment's change to the trash cannot be saved
 
-IF 把還款移到垃圾桶、Undo 或 Restore 存不進本機資料，THEN the mobile app SHALL 跳出 LEDGER-82.2 的提示框，標題「Unable to Update Trash」、內容「Your change could not be saved. Please try again.」，畫面維持原樣，本機資料和群組的金額維持這個動作之前的樣子。只有一種 Undo 不跳出這個提示框：還款的群組在 Undo 提示顯示之後成了唯讀副本時，只跳出 LEDGER-391.3 的「Read-only Copy」，提示照它收起。
+IF moving a repayment to the trash, Undo or Restore cannot be saved to the local data, THEN the mobile app SHALL show LEDGER-82.2's alert, titled "Unable to Update Trash" with the message "Your change could not be saved. Please try again.", leave the screen as it was, and leave the local data and the group's amounts as they were before the action. Only one kind of Undo does not show this alert: when the repayment's group has become a read-only copy after the Undo message was shown, only LEDGER-391.3's "Read-only Copy" shows, and the message goes away as that requirement says.
 
-#### Scenario: 刪除
+#### Scenario: deleting
 
-- **WHEN** 資料庫無法寫入時，在還款的明細選「Delete」
-- **THEN** 跳出這個提示框，明細仍開著，沒有 Undo 提示；這筆還款仍在 Brisbane 的畫面上，你的淨額不變
+- **WHEN** while the database cannot be written, "Delete" is chosen on a repayment's details screen
+- **THEN** this alert shows, the details screen is still open, and there is no Undo message; this repayment is still on Brisbane's screen, and your net is unchanged
 
 #### Scenario: Undo
 
-- **WHEN** 刪除還款之後資料庫無法寫入，按「Undo」
-- **THEN** 跳出這個提示框，Undo 提示仍在，這筆還款仍不在 Brisbane 的畫面上
+- **WHEN** after a repayment is deleted, the database cannot be written; "Undo" is tapped
+- **THEN** this alert shows, the Undo message is still there, and this repayment is still not on Brisbane's screen
 
-#### Scenario: 群組成了唯讀副本之後的 Undo
+#### Scenario: Undo after the group has become a read-only copy
 
-- **WHEN** 在共同帳本 Brisbane 刪除一筆還款，Undo 提示還在時 Brisbane 成為唯讀副本，接著資料庫無法寫入；按「Undo」
-- **THEN** 只跳出「Read-only Copy」的提示框（LEDGER-391.3），沒有這個提示框；提示收起，那筆還款仍在垃圾桶裡
+- **WHEN** a repayment is deleted in the shared ledger Brisbane; while the Undo message is still there, Brisbane becomes a read-only copy, and then the database cannot be written; "Undo" is tapped
+- **THEN** only the "Read-only Copy" alert shows (LEDGER-391.3), not this alert; the message goes away, and that repayment is still in the trash
 
-#### Scenario: Undo 存不進去之後再按
+#### Scenario: tapping Undo again after it could not be saved
 
-- **WHEN** 同上，跳出這個提示框之後資料庫恢復，再按一次「Undo」
-- **THEN** 這是新的一次 Undo（LEDGER-378.1）：這筆還款回到 Brisbane 的畫面上，提示收起，不再跳出提示框
+- **WHEN** as above, after this alert shows, the database recovers, and "Undo" is tapped again
+- **THEN** this is a new Undo (LEDGER-378.1): this repayment comes back to Brisbane's screen, the message goes away, and no alert shows
 
 #### Scenario: Restore
 
-- **WHEN** 資料庫無法寫入時，在還款的唯讀明細按「Restore」
-- **THEN** 跳出這個提示框，唯讀明細仍開著，這筆還款仍在 Brisbane 的 Deleted Expenses 裡
+- **WHEN** while the database cannot be written, "Restore" is tapped on a repayment's read-only details screen
+- **THEN** this alert shows, the read-only details screen is still open, and this repayment is still on Brisbane's Deleted Expenses
 
-#### Scenario: 再試一次
+#### Scenario: trying again
 
-- **WHEN** 失敗後資料庫恢復，再在明細選「Delete」
-- **THEN** 返回 Brisbane 的畫面，沒有那一列，顯示 Undo 提示
+- **WHEN** after the failure, the database recovers, and "Delete" is chosen on the details screen again
+- **THEN** it goes back to Brisbane's screen, without that row, and the Undo message shows
 
-### Requirement: LEDGER-384.1 需要確認的還款的列多一行標記
+### Requirement: LEDGER-384.1 Adds a line with the mark to the row of a repayment that needs review
 
-WHILE 一筆還款需要確認（sync 的 SYNC-424.1），the mobile app SHALL 在群組的畫面上它的列、「Repayment」那一行的下面多顯示一行標記：LEDGER-151.1 的圖示，後面是文字「Your change was replaced」；列的其他內容不變（LEDGER-350.3），螢幕閱讀器在日期之後讀出「Your change was replaced」，不讀圖示。不需要確認的還款的列沒有這一行；垃圾桶裡的還款不算需要確認，所以 Deleted Expenses 的列也沒有；唯讀副本的還款沒有（sync 的 SYNC-302.1）。
+WHILE a repayment needs review (sync's SYNC-424.1), the mobile app SHALL show one more line on its row on the group's screen, below the "Repayment" line, holding the mark: LEDGER-151.1's icon, followed by the text "Your change was replaced"; the rest of the row is unchanged (LEDGER-350.3), and the screen reader reads "Your change was replaced" after the date, not reading the icon. The row of a repayment that does not need review has no such line; a repayment in the trash does not count as needing review, so its row on Deleted Expenses has none either; a read-only copy's repayments have none (sync's SYNC-302.1).
 
-#### Scenario: 需要確認的還款
+#### Scenario: a repayment that needs review
 
-- **WHEN** 名字是「Taylor」，Brisbane 是共同帳本，這支手機記下 Taylor 還 Casey 50.00 USD，把它改成 60.00，再套用別支手機把它改成 90.00、沒看過那次 60.00 的事件
-- **THEN** Brisbane 的畫面上「You paid Casey」那一列的金額是「$90.00」，「Repayment」下面是警示圖示和「Your change was replaced」；螢幕閱讀器把這一列讀成「You paid Casey, $90.00, Repayment, 」加上它的日期，再加上「, Your change was replaced」
+- **WHEN** the name is "Taylor", and Brisbane is a shared ledger; this phone records Taylor repaying Casey 50.00 USD and changes it to 60.00, and then another phone's event changing it to 90.00, which had not seen that 60.00, is applied
+- **THEN** on Brisbane's screen, the amount of the "You paid Casey" row is "$90.00", and below "Repayment" are the warning icon and "Your change was replaced"; the screen reader reads this row as "You paid Casey, $90.00, Repayment, " followed by its date, and then ", Your change was replaced"
 
-#### Scenario: 圖示
+#### Scenario: the icon
 
-- **WHEN** 在 iOS 和 Android 上看那一列
-- **THEN** iOS 上的圖示是 SF Symbol `exclamationmark.triangle.fill`，Android 上是 Material Symbol `warning`
+- **WHEN** the row is looked at on iOS and on Android
+- **THEN** on iOS the icon is the SF Symbol `exclamationmark.triangle.fill`, and on Android the Material Symbol `warning`
 
-#### Scenario: 不需要確認的還款
+#### Scenario: a repayment that does not need review
 
-- **WHEN** 套用的是看過那次 60.00 才改的事件；或這筆還款沒有被改過
-- **THEN** 它的列沒有標記那一行
+- **WHEN** the event applied is one that changed it after seeing that 60.00; or this repayment has never been changed
+- **THEN** its row has no line with the mark
 
-#### Scenario: 在垃圾桶裡
+#### Scenario: in the trash
 
-- **WHEN** 需要確認的那筆還款被刪除
-- **THEN** Deleted Expenses 上它的列沒有標記那一行
+- **WHEN** the repayment that needs review is deleted
+- **THEN** its row on Deleted Expenses has no line with the mark
 
-### Requirement: LEDGER-385.1 需要確認的還款的明細最上面列出現在的和你的那一組
+### Requirement: LEDGER-385.1 Lists the current unit and your unit at the top of the details screen of a repayment that needs review
 
-WHILE 一筆還款需要確認（sync 的 SYNC-424.1），the mobile app SHALL 在它的明細最上面、「<還的人> paid <收的人>」的上方顯示標記的區塊，由上而下是：LEDGER-151.1 的圖示和「Your change was replaced」；「This repayment was changed on another phone before your change reached it. Choose which version to keep.」；「CURRENT」和現在的那一組；「YOURS」和你的那一組；以及角色為 button、名稱為「Keep Current」和「Use Mine」的兩個按鈕（LEDGER-386.1）。每一組依序兩行：全額，用那一組的幣別和手機地區的貨幣格式（LEDGER-40.2）；「<還的人> paid <收的人>」，寫法和明細的那一行一樣（LEDGER-371.1），所以你還的是「You paid <收的人>」，還給你的是「<還的人> paid you」，名稱是成員現在的名稱，前成員是他存著的名稱。區塊下面是明細原本的內容，不因此改變；明細開著時還款變成需要確認，區塊不必重新打開就出現。還款不需要確認時沒有這個區塊；Deleted Expenses 的唯讀明細（LEDGER-380.1）也沒有。
+WHILE a repayment needs review (sync's SYNC-424.1), the mobile app SHALL show the mark's block at the very top of its details screen, above "<payer> paid <receiver>", holding, from top to bottom: LEDGER-151.1's icon and "Your change was replaced"; "This repayment was changed on another phone before your change reached it. Choose which version to keep."; "CURRENT" and the current unit; "YOURS" and your unit; and two buttons with the role button and the accessibility labels "Keep Current" and "Use Mine" (LEDGER-386.1). Each unit has two lines, in order: the full amount, in that unit's currency and the phone region's currency format (LEDGER-40.2); and "<payer> paid <receiver>", written as the details screen's line is (LEDGER-371.1), so what you repaid is "You paid <receiver>", and what was repaid to you is "<payer> paid you", the names being the members' current names, and for a former member the name stored for them. Below the block is the details screen's own content, unchanged by it; when a repayment comes to need review while its details screen is open, the block appears without the screen being reopened. When the repayment does not need review, there is no such block; nor is there one on Deleted Expenses' read-only details screen (LEDGER-380.1).
 
-#### Scenario: 金額被改掉
+#### Scenario: the amount overwritten
 
-- **WHEN** 有 LEDGER-384.1 那筆需要確認的還款，點它的列
-- **THEN** 明細最上面依序是警示圖示和「Your change was replaced」、「This repayment was changed on another phone before your change reached it. Choose which version to keep.」、「CURRENT」「$90.00」「You paid Casey」、「YOURS」「$60.00」「You paid Casey」，和「Keep Current」「Use Mine」兩個按鈕；下面是明細原本的內容：「You paid Casey」和「$90.00」
+- **WHEN** there is LEDGER-384.1's repayment that needs review, and its row is tapped
+- **THEN** at the very top of the details screen are, in order, the warning icon and "Your change was replaced", "This repayment was changed on another phone before your change reached it. Choose which version to keep.", "CURRENT" "$90.00" "You paid Casey", "YOURS" "$60.00" "You paid Casey", and the two buttons "Keep Current" and "Use Mine"; below is the details screen's own content: "You paid Casey" and "$90.00"
 
-#### Scenario: 還的人被換掉
+#### Scenario: the payer replaced
 
-- **WHEN** 這支手機把那筆還款的 From 換成 Blake 之後，套用別支手機把金額那一組改成 5000 USD、Casey 還給 Taylor、沒看過這次修改的事件
-- **THEN** 區塊的「CURRENT」下面是「$50.00」「Casey paid you」，「YOURS」下面是「$50.00」「Blake paid Casey」
+- **WHEN** after this phone changes that repayment's From to Blake, another phone's event changing the money unit to 5000 USD, Casey repaying Taylor, which had not seen this edit, is applied
+- **THEN** under the block's "CURRENT" are "$50.00" "Casey paid you", and under "YOURS" "$50.00" "Blake paid Casey"
 
-#### Scenario: 明細開著時被蓋掉
+#### Scenario: overwritten while the details screen is open
 
-- **WHEN** 把還款改成 60.00 之後留在它的明細，套用別支手機的 90.00
-- **THEN** 不必重新打開，明細最上面就有標記的區塊
+- **WHEN** after the repayment is changed to 60.00, its details screen stays open, and the other phone's 90.00 is applied
+- **THEN** without the screen being reopened, the mark's block is at the very top of the details screen
 
-#### Scenario: 不需要確認
+#### Scenario: not needing review
 
-- **WHEN** 打開一筆不需要確認的還款的明細；或那筆需要確認的還款被刪除之後，從 Deleted Expenses 打開它的唯讀明細
-- **THEN** 沒有「Your change was replaced」，也沒有「Keep Current」和「Use Mine」
+- **WHEN** the details screen of a repayment that does not need review is opened; or after the repayment that needs review is deleted, its read-only details screen is opened from Deleted Expenses
+- **THEN** there is no "Your change was replaced", and no "Keep Current" or "Use Mine"
 
-### Requirement: LEDGER-386.1 按 Keep Current 或 Use Mine 處理需要確認的還款
+### Requirement: LEDGER-386.1 Tapping Keep Current or Use Mine resolves a repayment that needs review
 
-WHEN 使用者在需要確認的還款的明細按「Keep Current」，the mobile app SHALL 不改這筆還款，讓它不再需要確認（sync 的 SYNC-425.1）：存好之後明細仍開著，標記的區塊消失，其他內容不變，它的列沒有標記那一行，重新啟動 app 之後也一樣。WHEN 使用者按「Use Mine」，the mobile app SHALL 把這筆還款的金額、幣別、還的人和收的人換成你的那一組，日期不變，當成一次新的修改存下（SYNC-425.1），讓它不再需要確認：存好之後明細仍開著，標記的區塊消失，明細、它的列和群組的金額（groups 的 GROUPS-75.3）都照這一組顯示；這是對這筆還款的一次寫入，最後修改時間是這時（LEDGER-350.3），它在同一天裡的位置不變；你的那一組裡有前成員時也照樣存下。存好之前再按「Keep Current」或「Use Mine」都不再做一次；存不進本機資料時，跳出 LEDGER-348.1 的提示框，還款仍需要確認，本機資料和按之前一樣。還款的群組已封存時「Keep Current」照樣可以按。WHILE 還款的群組已封存，the mobile app SHALL 停用「Use Mine」（SHELL-49.1），它不能按，按了也不儲存。
+WHEN the user taps "Keep Current" on the details screen of a repayment that needs review, the mobile app SHALL leave this repayment unchanged and make it no longer need review (sync's SYNC-425.1): once that is saved, the details screen is still open, the mark's block disappears, the rest of the content is unchanged, and its row has no line with the mark, the same after the app is relaunched. WHEN the user taps "Use Mine", the mobile app SHALL replace this repayment's amount, currency, payer and receiver with your unit, keeping the date, save it as a new edit (SYNC-425.1), and make it no longer need review: once that is saved, the details screen is still open, the mark's block disappears, and the details screen, its row and the group's amounts (groups' GROUPS-75.3) all show it by this unit; this is a write of this repayment, its last modified time is this moment (LEDGER-350.3), and its place within the same day is unchanged; it is saved all the same when your unit has a former member. Before saving finishes, tapping "Keep Current" or "Use Mine" again does nothing more; when it cannot be saved to the local data, LEDGER-348.1's alert shows, the repayment still needs review, and the local data is the same as before the tap. When the repayment's group is archived, "Keep Current" can still be tapped. WHILE the repayment's group is archived, the mobile app SHALL disable "Use Mine" (SHELL-49.1): it cannot be tapped, and a tap saves nothing either.
 
 #### Scenario: Keep Current
 
-- **WHEN** 在 LEDGER-385.1 那筆還款的明細按「Keep Current」
-- **THEN** 明細仍開著，沒有標記的區塊，金額仍是「$90.00」；Brisbane 的畫面上它的列沒有「Your change was replaced」；重新啟動 app 之後也沒有
+- **WHEN** "Keep Current" is tapped on the details screen of LEDGER-385.1's repayment
+- **THEN** the details screen is still open, with no mark's block, and the amount is still "$90.00"; on Brisbane's screen its row has no "Your change was replaced"; after the app is relaunched, it has none either
 
 #### Scenario: Use Mine
 
-- **WHEN** 在那筆還款的明細按「Use Mine」
-- **THEN** 明細仍開著，沒有標記的區塊，金額是「$60.00」；Brisbane 的畫面上它的列是「$60.00」，沒有標記那一行；你的淨額照 60.00 算
+- **WHEN** "Use Mine" is tapped on that repayment's details screen
+- **THEN** the details screen is still open, with no mark's block, and the amount is "$60.00"; on Brisbane's screen its row shows "$60.00", with no line with the mark; your net is calculated with 60.00
 
-#### Scenario: 連按兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 存好之前連按兩次「Use Mine」，或按了「Use Mine」又按「Keep Current」
-- **THEN** 只存一次，只寫一個事件
+- **WHEN** before saving finishes, "Use Mine" is tapped two times in a row, or "Use Mine" is tapped and then "Keep Current"
+- **THEN** it is saved only once, and only one event is written
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** 那筆還款需要確認之後封存 Brisbane，從 Archived Groups 打開它的明細
-- **THEN** 「Use Mine」停用，按了也不儲存；按「Keep Current」之後標記的區塊消失
+- **WHEN** after that repayment comes to need review, Brisbane is archived, and its details screen is opened from Archived Groups
+- **THEN** "Use Mine" is disabled, and tapping it saves nothing; after "Keep Current" is tapped, the mark's block disappears
 
-### Requirement: LEDGER-387.1 還款的沒有套用的變更的區塊
+### Requirement: LEDGER-387.1 The blocks of a repayment's changes not applied
 
-The mobile app SHALL 在 Changes Not Applied（groups 的 GROUPS-171.1）替事件指的是還款、原因不是結構的沒有套用的變更（sync 的 SYNC-426.1）這樣顯示。事件帶著還款的三個單位時，區塊的標題是「Repayment not added」，內容是「YOU ENTERED」和事件帶的值。其他時候區塊的標題是「Repayment change not applied」，內容先是「REPAYMENT」和退回之後這支手機存著的這筆還款現在的「<還的人> paid <收的人>」，寫法和它的列上面一行一樣（LEDGER-350.3），垃圾桶裡的也算，這支手機沒有這筆還款時沒有這兩行；再是「YOU ENTERED」和事件帶的值。事件帶的值只列事件改的單位，依這個順序：金額那一組的兩行，寫法和 LEDGER-385.1 的一組一樣，是全額和「<付款的人> paid <收款的人>」；日期，用手機地區的日期格式（LEDGER-30.2）；在不在垃圾桶裡，是的時候是「Deleted」，否的時候是「Restored」，帶著三個單位的事件不列這一行。事件帶的金額那一組的幣別不支援時（sync 的 SYNC-7.2），不列金額那一組的兩行。永久刪除還款的事件沒有「YOU ENTERED」和它下面的值。成員改了名之後，這些行跟著用現在的名稱。原因是結構的照 groups 的 GROUPS-172.4。
+The mobile app SHALL show on Changes Not Applied (groups' GROUPS-171.1) a change not applied (sync's SYNC-426.1) whose event refers to a repayment, and whose reason is not the structure, like this. When the event carries the repayment's three units, the block's title is "Repayment not added", and the content is "YOU ENTERED" and the values the event carries. Otherwise the block's title is "Repayment change not applied", and the content is first "REPAYMENT" and this repayment's current "<payer> paid <receiver>" as this phone stores it after the rollback, written as the upper line of its row is (LEDGER-350.3), one in the trash included, and when this phone does not have this repayment there are no such two lines; next, "YOU ENTERED" and the values the event carries. The values the event carries list only the units the event changes, in this order: the two lines of the money unit, written as a unit is in LEDGER-385.1, which are the full amount and "<payer> paid <receiver>"; the date, in the phone region's date format (LEDGER-30.2); whether it is in the trash, "Deleted" when it is and "Restored" when it is not, an event carrying the three units not listing this line. When the currency of the money unit the event carries is not supported (sync's SYNC-7.2), the two lines of the money unit are not listed. An event permanently deleting a repayment has no "YOU ENTERED" and no values below it. After a member is renamed, these lines use the current name. One whose reason is the structure follows groups' GROUPS-172.4.
 
-#### Scenario: 記下的還款沒有被接受
+#### Scenario: a recorded repayment not accepted
 
-- **WHEN** 名字是「Taylor」，這支手機在共同帳本 Brisbane 記下 `2026-10-30` Taylor 還 Casey 的 50.00 USD，它的事件因為時鐘不套用，這支手機收到它；打開 Changes Not Applied
-- **THEN** 區塊的標題是「Repayment not added」，說明是時鐘的那一段（GROUPS-171.1），內容是「YOU ENTERED」、「$50.00」、「You paid Casey」和那一天的日期，沒有「REPAYMENT」，沒有「Deleted」和「Restored」
+- **WHEN** the name is "Taylor"; this phone records in the shared ledger Brisbane a repayment of 50.00 USD from Taylor to Casey on `2026-10-30`, its event is not applied because of the clock, and this phone receives this; Changes Not Applied is opened
+- **THEN** the block's title is "Repayment not added", the explanation is the clock one (GROUPS-171.1), and the content is "YOU ENTERED", "$50.00", "You paid Casey" and that day's date, with no "REPAYMENT", and no "Deleted" or "Restored"
 
-#### Scenario: 金額的修改沒有被接受
+#### Scenario: a change of the amount not accepted
 
-- **WHEN** 把那筆還款改成 60.00 的事件不套用，這支手機收到它
-- **THEN** 區塊的標題是「Repayment change not applied」，內容是「REPAYMENT」「You paid Casey」、「YOU ENTERED」「$60.00」「You paid Casey」，沒有日期
+- **WHEN** an event changing that repayment to 60.00 is not applied, and this phone receives this
+- **THEN** the block's title is "Repayment change not applied", and the content is "REPAYMENT" "You paid Casey", "YOU ENTERED" "$60.00" "You paid Casey", with no date
 
-#### Scenario: 日期的修改、刪除和還原
+#### Scenario: changing the date, deleting and restoring
 
-- **WHEN** 沒有套用的是只改日期的事件；刪除它的事件；或還原它的事件
-- **THEN** 「YOU ENTERED」下面各只有一行：那個日期；「Deleted」；「Restored」
+- **WHEN** the one not applied is an event changing only the date; an event deleting it; or an event restoring it
+- **THEN** below "YOU ENTERED" there is only one line in each case: that date; "Deleted"; "Restored"
 
-#### Scenario: 這支手機已經沒有這筆還款
+#### Scenario: this phone no longer has this repayment
 
-- **WHEN** 套用一個上傳的裝置 ID 是 `phone-a`、時間戳記比收到時間晚一小時、把這支手機沒有的還款的金額那一組改成 6000 USD、Taylor 付給 Casey 的事件
-- **THEN** 區塊沒有「REPAYMENT」和它下面那一行，仍有「YOU ENTERED」「$60.00」「You paid Casey」
+- **WHEN** an event uploaded with the device ID `phone-a`, whose stamp is an hour later than its received time, changing the money unit of a repayment this phone does not have to 6000 USD from Taylor to Casey, is applied
+- **THEN** the block has no "REPAYMENT" or the line below it, and still has "YOU ENTERED" "$60.00" "You paid Casey"
 
-#### Scenario: 幣別不支援
+#### Scenario: an unsupported currency
 
-- **WHEN** 套用一個上傳的裝置 ID 是 `phone-a`、帶著三個單位、金額那一組的幣別是 `XYZ` 的還款事件，原因是幣別
-- **THEN** 區塊的標題是「Repayment not added」，說明是其他原因的那一段；「YOU ENTERED」下面只有日期，沒有金額那一組的兩行
+- **WHEN** a repayment event uploaded with the device ID `phone-a`, carrying the three units, with the currency `XYZ` in its money unit, is applied, and the reason is the currency
+- **THEN** the block's title is "Repayment not added", and the explanation is the one for other reasons; below "YOU ENTERED" there is only the date, without the two lines of the money unit
 
-#### Scenario: 永久刪除
+#### Scenario: permanently deleting
 
-- **WHEN** 套用一個上傳的裝置 ID 是 `phone-a`、時間戳記比收到時間晚一小時、永久刪除那筆還款的事件
-- **THEN** 區塊由上而下是「Repayment change not applied」、時鐘的說明、「REPAYMENT」「You paid Casey」和「Dismiss」；那筆還款還存著
+- **WHEN** an event uploaded with the device ID `phone-a`, whose stamp is an hour later than its received time, permanently deleting that repayment, is applied
+- **THEN** the block, from top to bottom, is "Repayment change not applied", the clock explanation, "REPAYMENT" "You paid Casey" and "Dismiss"; that repayment is still stored
 
-#### Scenario: 成員改了名
+#### Scenario: a member renamed
 
-- **WHEN** 記下的還款沒有被接受之後，把 Casey 改名為「Cass」，打開 Changes Not Applied
-- **THEN** 「YOU ENTERED」下面是「$50.00」、「You paid Cass」和那一天的日期
+- **WHEN** after a recorded repayment is not accepted, Casey is renamed "Cass", and Changes Not Applied is opened
+- **THEN** below "YOU ENTERED" are "$50.00", "You paid Cass" and that day's date
 
-### Requirement: LEDGER-388.1 還沒上傳的還款的列顯示時鐘
+### Requirement: LEDGER-388.1 A repayment not uploaded yet shows a clock on its row
 
-WHILE 一筆共同帳本的還款還沒上傳，也就是這支手機有改這筆還款的待上傳的事件——記下它、修改它、刪除或還原它的事件（sync 的 SYNC-421.1 到 SYNC-423.1），Use Mine 的（SYNC-425.1），和替紀錄還缺單位的還款把缺的單位寫成的事件（SYNC-427.2）——the mobile app SHALL 在它的列上、「<還的人> paid <收的人>」的後面、金額的前面顯示 LEDGER-240.1 的時鐘圖示：iOS 上是 SF Symbol `clock`，Android 上是 Material Symbol `schedule`；列的其他內容不變（LEDGER-350.3），螢幕閱讀器在日期之後、標記（LEDGER-384.1）之前讀出「Not sent yet」，不讀圖示。群組的畫面和 Deleted Expenses 的列都一樣。它的事件上傳得到 API 確認、這支手機不再有改它的待上傳的事件時（sync 的 SYNC-77.1），不必重新打開畫面，圖示就消失；重新啟動 app 之後、還沒上傳之前仍顯示。只改別的紀錄的待上傳的事件不讓還款的列顯示它。不是共同帳本的群組的還款和唯讀副本的還款都沒有這個圖示，這個 build 沒有設定 API 的網址時（sync 的 SYNC-93.1）也沒有，和支出一樣。
+WHILE a shared ledger's repayment has not been uploaded yet, that is, this phone has events waiting to upload that change this repayment—events recording it, editing it, deleting or restoring it (sync's SYNC-421.1 to SYNC-423.1), Use Mine's (SYNC-425.1), and events writing the missing units of a repayment whose record still lacks units (SYNC-427.2)—the mobile app SHALL show LEDGER-240.1's clock icon on its row, after "<payer> paid <receiver>" and before the amount: on iOS the SF Symbol `clock`, on Android the Material Symbol `schedule`; the rest of the row is unchanged (LEDGER-350.3), and the screen reader reads "Not sent yet" after the date and before the mark (LEDGER-384.1), not reading the icon. The rows on the group's screen and on Deleted Expenses are the same. When the API has confirmed the upload of its events and this phone no longer has events waiting to upload that change it (sync's SYNC-77.1), the icon goes away without the screen being reopened; after the app is relaunched, it still shows until it is uploaded. Events waiting to upload that change only other records do not make the repayment's row show it. Repayments of a group that is not a shared ledger and repayments of a read-only copy have no such icon, and no repayment has it when this build has no API URL set (sync's SYNC-93.1), as with expenses.
 
-#### Scenario: 剛記下的還款
+#### Scenario: a repayment just recorded
 
-- **WHEN** 名字是「Taylor」，在共同帳本 Brisbane 記下 Taylor 還 Casey 50.00 USD，還沒同步
-- **THEN** Brisbane 的畫面上它的列在「You paid Casey」後面、「$50.00」前面有時鐘圖示；螢幕閱讀器把這一列讀成「You paid Casey, $50.00, Repayment, 」加上它的日期，再加上「, Not sent yet」
+- **WHEN** the name is "Taylor", and a repayment of 50.00 USD from Taylor to Casey is recorded in the shared ledger Brisbane, not yet synced
+- **THEN** on Brisbane's screen its row has the clock icon after "You paid Casey" and before "$50.00"; the screen reader reads this row as "You paid Casey, $50.00, Repayment, " followed by its date, and then ", Not sent yet"
 
-#### Scenario: 圖示
+#### Scenario: the icon
 
-- **WHEN** 在 iOS 和 Android 上看那一列
-- **THEN** iOS 上是 SF Symbol `clock`，Android 上是 Material Symbol `schedule`
+- **WHEN** that row is looked at on iOS and on Android
+- **THEN** on iOS it is the SF Symbol `clock`, and on Android the Material Symbol `schedule`
 
-#### Scenario: 上傳之後
+#### Scenario: after uploading
 
-- **WHEN** 同步，API 確認了這個事件
-- **THEN** 不必重新打開 Brisbane 的畫面，時鐘圖示就消失，螢幕閱讀器不再讀「Not sent yet」
+- **WHEN** sync runs, and the API confirms this event
+- **THEN** without Brisbane's screen being reopened, the clock icon goes away, and the screen reader no longer reads "Not sent yet"
 
-#### Scenario: 修改和刪除
+#### Scenario: editing and deleting
 
-- **WHEN** 上傳之後改它的金額；或刪除它，打開 Deleted Expenses
-- **THEN** 它的列又有時鐘圖示，Deleted Expenses 上的也有
+- **WHEN** after the upload, its amount is changed; or it is deleted, and Deleted Expenses is opened
+- **THEN** its row has the clock icon again, and so does the one on Deleted Expenses
 
-#### Scenario: 別支手機記下的還款
+#### Scenario: a repayment another phone recorded
 
-- **WHEN** 套用別支手機記下的還款
-- **THEN** 它的列沒有時鐘圖示
+- **WHEN** a repayment another phone recorded is applied
+- **THEN** its row has no clock icon
 
-#### Scenario: 不是共同帳本的群組
+#### Scenario: a group that is not a shared ledger
 
-- **WHEN** 在不是共同帳本的 Tokyo 記下一筆還款
-- **THEN** 它的列沒有時鐘圖示
+- **WHEN** a repayment is recorded in Tokyo, which is not a shared ledger
+- **THEN** its row has no clock icon
 
-### Requirement: LEDGER-389.1 還的人或收的人不是成員時顯示他的 ID
+### Requirement: LEDGER-389.1 Shows the member ID when the payer or the receiver is not a member
 
-WHILE 一筆還款的還的人或收的人既不是它的群組的成員、也不是前成員——共同帳本收到的還款可以這樣（sync 的 SYNC-389.3）——the mobile app SHALL 在每個顯示他的名稱的地方顯示那個成員 ID：還款的列和它的無障礙名稱（LEDGER-350.3）、明細和唯讀明細（LEDGER-371.1、LEDGER-380.1）、標記的區塊（LEDGER-385.1）和 Changes Not Applied 的區塊（LEDGER-387.1）。這筆還款的 Edit Repayment 打開時，From 和 To 的清單在最後多列出這筆還款裡這樣的 ID，選著的就是它；按 Save 時，使用者沒有換掉的那一位存下的仍是那個 ID。New Repayment 的清單不列這樣的 ID。他之後成為這個群組的成員或前成員時——他的事件比還款的晚到——不必重新打開畫面，就顯示他的名稱。這筆還款照樣算進淨額（groups 的 GROUPS-196.1）。
+WHILE a repayment's payer or receiver is neither a member nor a former member of its group—repayments a shared ledger receives can be like this (sync's SYNC-389.3)—the mobile app SHALL show that member ID in every place that shows their name: the repayment's row and its accessibility label (LEDGER-350.3), the details screen and the read-only details screen (LEDGER-371.1, LEDGER-380.1), the mark's block (LEDGER-385.1) and the block on Changes Not Applied (LEDGER-387.1). When this repayment's Edit Repayment opens, the From and To lists also list such IDs of this repayment at their ends, and the one selected is that ID; when Save is tapped, the one the user did not change is still stored as that ID. New Repayment's lists do not list such IDs. When they later become a member or a former member of this group—their events arriving later than the repayment's—their name shows without the screen being reopened. This repayment counts toward the net all the same (groups' GROUPS-196.1).
 
-#### Scenario: 列和明細
+#### Scenario: the row and the details screen
 
-- **WHEN** 名字是「Taylor」，共同帳本 Brisbane 套用一筆還款：5000 USD，收款的人是 Casey，付款的人是 `c0000000-0000-4000-8000-0000000000c9`，Brisbane 沒有這個 ID 的成員或前成員
-- **THEN** Brisbane 的畫面上它的列是「c0000000-0000-4000-8000-0000000000c9 paid Casey」；點它，明細的第一行也是這一句
+- **WHEN** the name is "Taylor", and the shared ledger Brisbane applies a repayment: 5000 USD, the receiver Casey, the payer `c0000000-0000-4000-8000-0000000000c9`, and Brisbane has no member or former member with this ID
+- **THEN** on Brisbane's screen its row is "c0000000-0000-4000-8000-0000000000c9 paid Casey"; when it is tapped, the first line of the details screen is this sentence too
 
 #### Scenario: Edit Repayment
 
-- **WHEN** 在那筆還款的明細按「Edit」，把金額改成「60.00」，按 Save
-- **THEN** 表單打開時 From 顯示那個 ID，From 的清單最後一項是那個 ID；存好之後這筆還款的還的人仍是那個 ID，金額是 6000
+- **WHEN** "Edit" is tapped on that repayment's details screen, the amount is changed to "60.00", and Save is tapped
+- **THEN** when the form opens, From shows that ID, and the last option of From's list is that ID; once it is saved, this repayment's payer is still that ID, and its amount is 6000
 
 #### Scenario: Changes Not Applied
 
-- **WHEN** 在那筆還款的 Edit Repayment 把金額改成「60.00」，按 Save，自己的這個事件不套用；打開 Brisbane 的 Changes Not Applied
-- **THEN** 區塊是「Repayment change not applied」：「REPAYMENT」下面是「c0000000-0000-4000-8000-0000000000c9 paid Casey」，「YOU ENTERED」下面是「$60.00」和同一句；存著的還款仍是 5000 USD，還的人仍是那個 ID
+- **WHEN** on that repayment's Edit Repayment, the amount is changed to "60.00", Save is tapped, and this own event is not applied; Brisbane's Changes Not Applied is opened
+- **THEN** the block is "Repayment change not applied": below "REPAYMENT" is "c0000000-0000-4000-8000-0000000000c9 paid Casey", and below "YOU ENTERED" are "$60.00" and the same sentence; the stored repayment is still 5000 USD, and its payer is still that ID
 
 #### Scenario: New Repayment
 
-- **WHEN** 打開 Brisbane 的 New Repayment
-- **THEN** From 和 To 的清單都沒有那個 ID
+- **WHEN** Brisbane's New Repayment is opened
+- **THEN** neither the From list nor the To list has that ID
 
-#### Scenario: 他的事件比較晚到
+#### Scenario: their event arriving later
 
-- **WHEN** 接著套用讓那個 ID 成為 Brisbane 的成員「Dana」的事件
-- **THEN** 不必重新打開，Brisbane 的畫面上那一列是「Dana paid Casey」
+- **WHEN** next, an event making that ID Brisbane's member "Dana" is applied
+- **THEN** without the screen being reopened, that row on Brisbane's screen is "Dana paid Casey"
 
-### Requirement: LEDGER-390.1 還款的畫面開著時套用別支手機的事件
+### Requirement: LEDGER-390.1 Applies other phones' events while a repayment's screens are open
 
-WHILE 還款的明細開著，the mobile app SHALL 讓它跟著存著的還款：套用的事件（sync 的 SYNC-389.3）改了這筆還款時，不必重新打開就照新的內容顯示；這筆還款被移到垃圾桶或永久刪除時，只顯示「Repayment not found.」，標題列沒有「Edit」和「Repayment actions」（LEDGER-370.1），之後它被還原時又照常顯示。還款的唯讀明細開著，而套用的事件把這筆還款還原或永久刪除時，SHALL 只顯示「Repayment not found.」，沒有「Restore」，和它被 Undo 還原時一樣（LEDGER-380.1）。WHILE New Repayment 或 Edit Repayment 開著，the mobile app SHALL 不因為套用的事件改變表單：填的內容、From 和 To 的清單和選著的人、幣別選項都和套用之前一樣。按 Save 時存下的是表單上的值：表單開著時被別支手機移出群組的成員，照樣存成還的人或收的人，他是前成員（groups 的 GROUPS-179.1）；Edit Repayment 開著時這筆還款被別支手機移到垃圾桶，Save 照常存下使用者改過的單位（SYNC-422.1），它仍在垃圾桶裡，表單關閉後明細只顯示「Repayment not found.」；Edit Repayment 開著時這筆還款被永久刪除，Save 不儲存，不寫事件，跳出 LEDGER-348.1 的提示框，表單保持開啟並保留輸入。
+WHILE a repayment's details screen is open, the mobile app SHALL keep it following the stored repayment: when an applied event (sync's SYNC-389.3) changes this repayment, it shows the new content without being reopened; when this repayment is moved to the trash or permanently deleted, it shows only "Repayment not found.", with no "Edit" or "Repayment actions" in the header (LEDGER-370.1), and when it is later restored, it shows as usual again. When a repayment's read-only details screen is open and an applied event restores or permanently deletes this repayment, the mobile app SHALL show only "Repayment not found.", with no "Restore", as when it is restored by Undo (LEDGER-380.1). WHILE New Repayment or Edit Repayment is open, the mobile app SHALL not change the form because of applied events: what is filled in, the From and To lists and the people selected, and the currency options are all the same as before the events were applied. When Save is tapped, what is stored is the values on the form: a member another phone removed from the group while the form was open is still stored as the payer or the receiver, and is a former member (groups' GROUPS-179.1); when another phone moves this repayment to the trash while Edit Repayment is open, Save stores the units the user changed as usual (SYNC-422.1), it is still in the trash, and after the form closes, the details screen shows only "Repayment not found."; when this repayment is permanently deleted while Edit Repayment is open, Save does not save, writes no event and shows LEDGER-348.1's alert, and the form stays open and keeps the input.
 
-#### Scenario: 明細開著時別支手機改了金額
+#### Scenario: another phone changes the amount while the details screen is open
 
-- **WHEN** 名字是「Taylor」，共同帳本 Brisbane 有別支手機記下的 Taylor 還 Casey 50.00 USD，它的明細開著；套用別支手機把它的金額改成 60.00 的事件
-- **THEN** 不必重新打開，明細的金額是「$60.00」
+- **WHEN** the name is "Taylor", the shared ledger Brisbane has a repayment of 50.00 USD from Taylor to Casey that another phone recorded, and its details screen is open; an event from another phone changing its amount to 60.00 is applied
+- **THEN** without the screen being reopened, the amount on the details screen is "$60.00"
 
-#### Scenario: 明細開著時別支手機刪了它
+#### Scenario: another phone deletes it while the details screen is open
 
-- **WHEN** 明細開著，套用別支手機把它移到垃圾桶的事件；之後再套用還原它的事件
-- **THEN** 先是只顯示「Repayment not found.」，沒有「Edit」和「Repayment actions」；還原之後又是它的內容
+- **WHEN** while the details screen is open, an event from another phone moving it to the trash is applied; and later an event restoring it is applied
+- **THEN** first only "Repayment not found." shows, with no "Edit" or "Repayment actions"; after it is restored, its content shows again
 
-#### Scenario: 唯讀明細開著時別支手機還原了它
+#### Scenario: another phone restores it while the read-only details screen is open
 
-- **WHEN** 那筆還款在垃圾桶裡，從 Deleted Expenses 打開它的唯讀明細；套用別支手機還原它的事件
-- **THEN** 只顯示「Repayment not found.」，沒有「Restore」
+- **WHEN** that repayment is in the trash, and its read-only details screen is opened from Deleted Expenses; an event from another phone restoring it is applied
+- **THEN** only "Repayment not found." shows, with no "Restore"
 
-#### Scenario: Edit Repayment 開著時別支手機改了金額
+#### Scenario: another phone changes the amount while Edit Repayment is open
 
-- **WHEN** 那筆還款的 Edit Repayment 開著，套用別支手機把它的金額改成 60.00 的事件
-- **THEN** 金額欄位仍是「50.00」，Save 仍停用
+- **WHEN** that repayment's Edit Repayment is open, and an event from another phone changing its amount to 60.00 is applied
+- **THEN** the amount field is still "50.00", and Save is still disabled
 
-#### Scenario: New Repayment 開著時成員被移出
+#### Scenario: a member removed while New Repayment is open
 
-- **WHEN** Brisbane 的 New Repayment 開著，From 選了 Blake；套用別支手機把 Blake 移出群組的事件；To 選 Casey，金額輸入「10」，按 Add
-- **THEN** From 仍是 Blake；存下的還款的還的人是 Blake 的成員 ID，Brisbane 的畫面上它的列是「Blake paid Casey」
+- **WHEN** Brisbane's New Repayment is open, with Blake selected for From; an event from another phone removing Blake from the group is applied; Casey is selected for To, "10" is entered as the amount, and Add is tapped
+- **THEN** From is still Blake; the stored repayment's payer is Blake's member ID, and its row on Brisbane's screen is "Blake paid Casey"
 
-#### Scenario: Edit Repayment 開著時別支手機刪了它
+#### Scenario: another phone deletes it while Edit Repayment is open
 
-- **WHEN** 那筆還款的 Edit Repayment 開著，套用別支手機把它移到垃圾桶的事件；把金額改成「60.00」，按 Save
-- **THEN** 表單關閉，明細只顯示「Repayment not found.」；存著的還款是 6000 USD，在垃圾桶裡；寫出的事件只帶金額那一組
+- **WHEN** that repayment's Edit Repayment is open, and an event from another phone moving it to the trash is applied; the amount is changed to "60.00", and Save is tapped
+- **THEN** the form closes, and the details screen shows only "Repayment not found."; the stored repayment is 6000 USD, in the trash; the event written carries only the money unit
 
-#### Scenario: Edit Repayment 開著時它被永久刪除
+#### Scenario: it is permanently deleted while Edit Repayment is open
 
-- **WHEN** 那筆還款的 Edit Repayment 開著，套用永久刪除它的事件；把金額改成「60.00」，按 Save
-- **THEN** 跳出「Unable to Save Repayment」，表單仍開著，金額欄位仍是「60.00」；沒有寫出事件，本機資料沒有這筆還款
+- **WHEN** that repayment's Edit Repayment is open, and an event permanently deleting it is applied; the amount is changed to "60.00", and Save is tapped
+- **THEN** "Unable to Save Repayment" shows, the form is still open, and the amount field is still "60.00"; no event is written, and the local data has no such repayment
 
-### Requirement: LEDGER-391.3 群組成為唯讀副本之後，Undo 提示的 Undo 不還原還款
+### Requirement: LEDGER-391.3 After the group becomes a read-only copy, the Undo message's Undo does not restore a repayment
 
-IF 使用者按還款的 Undo 提示的「Undo」（LEDGER-378.1），而它的群組在提示顯示之後成了唯讀副本（sync 的 SYNC-302.1），THEN the mobile app SHALL 不還原這筆還款，不寫事件，收起提示，並跳出 LEDGER-376.1 的提示框：標題「Read-only Copy」、內容「This group is a read-only copy. Repayments can't be changed.」；這筆還款仍在垃圾桶裡，列在這個副本的 Deleted Expenses，它的唯讀明細上「Restore」停用（LEDGER-381.1）。本機資料這時無法寫入也一樣：只跳出這個提示框，不跳出 LEDGER-382.2 的「Unable to Update Trash」，提示照樣收起。提示框只跳出一次：提示收起之前「Undo」被按了兩次時，例如連點兩下，也只有一個提示框。
+IF the user taps "Undo" on a repayment's Undo message (LEDGER-378.1), and its group has become a read-only copy (sync's SYNC-302.1) after the message showed, THEN the mobile app SHALL not restore this repayment, write no event, make the message go away, and show LEDGER-376.1's alert: the title "Read-only Copy" and the message "This group is a read-only copy. Repayments can't be changed."; this repayment is still in the trash, listed on this copy's Deleted Expenses, and "Restore" on its read-only details screen is disabled (LEDGER-381.1). The same holds when the local data cannot be written at this point: only this alert shows, not LEDGER-382.2's "Unable to Update Trash", and the message goes away as well. The alert shows only once: when "Undo" is tapped two times before the message goes away, for example tapped two times in a row, there is still only one alert.
 
-#### Scenario: 刪除之後群組成了唯讀副本
+#### Scenario: the group becomes a read-only copy after the deletion
 
-- **WHEN** 名字是「Taylor」，在共同帳本 Brisbane 刪除一筆還款，Undo 提示還在時 Brisbane 成為唯讀副本；按「Undo」
-- **THEN** 跳出「Read-only Copy」和「This group is a read-only copy. Repayments can't be changed.」，提示收起；那筆還款仍在垃圾桶裡，待上傳的事件和按之前一樣
+- **WHEN** the name is "Taylor", a repayment is deleted in the shared ledger Brisbane, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped
+- **THEN** "Read-only Copy" and "This group is a read-only copy. Repayments can't be changed." show, and the message goes away; that repayment is still in the trash, and the events waiting to upload are the same as before the tap
 
-#### Scenario: 本機資料無法寫入
+#### Scenario: the local data cannot be written
 
-- **WHEN** 同上，Brisbane 成為唯讀副本之後資料庫無法寫入；按「Undo」
-- **THEN** 只跳出「Read-only Copy」的提示框，沒有「Unable to Update Trash」；提示收起，那筆還款仍在垃圾桶裡
+- **WHEN** as above, and after Brisbane becomes a read-only copy, the database cannot be written; "Undo" is tapped
+- **THEN** only the "Read-only Copy" alert shows, with no "Unable to Update Trash"; the message goes away, and that repayment is still in the trash
 
-#### Scenario: 連按兩次 Undo
+#### Scenario: tapping Undo two times in a row
 
-- **WHEN** 那個提示還在、Brisbane 已經是唯讀副本時，「Undo」在第一次按還沒做完之前又被按了一次
-- **THEN** 只跳出一個「Read-only Copy」的提示框，提示收起；那筆還款仍在垃圾桶裡
+- **WHEN** while that message is still there and Brisbane is already a read-only copy, "Undo" is tapped again before the first tap has finished
+- **THEN** only one "Read-only Copy" alert shows, and the message goes away; that repayment is still in the trash
 
-#### Scenario: 第一次按還在看群組時又按
+#### Scenario: tapping again while the first tap is still checking the group
 
-- **WHEN** 同上，第一次按的寫入已經做完、還在讀這個群組是不是唯讀副本，提示還在；這時「Undo」又被按了一次
-- **THEN** 只跳出一個「Read-only Copy」的提示框，提示收起；那筆還款仍在垃圾桶裡
+- **WHEN** as above, the first tap's write has finished, and it is still reading whether this group is a read-only copy, with the message still there; at this point "Undo" is tapped again
+- **THEN** only one "Read-only Copy" alert shows, and the message goes away; that repayment is still in the trash
 
-#### Scenario: 第一次按的提示框跳出之後、提示收起之前又按
+#### Scenario: tapping again after the first tap's alert shows and before the message goes away
 
-- **WHEN** 同上，第一次按已經做完，跳出了「Read-only Copy」的提示框，提示還在畫面上；這時「Undo」又被按了一次
-- **THEN** 只有那一個「Read-only Copy」的提示框，提示收起；那筆還款仍在垃圾桶裡
+- **WHEN** as above, the first tap has finished, the "Read-only Copy" alert has shown, and the message is still on the screen; at this point "Undo" is tapped again
+- **THEN** there is only that one "Read-only Copy" alert, and the message goes away; that repayment is still in the trash
 
-### Requirement: LEDGER-392.3 群組成為唯讀副本之後，Undo 提示的 Undo 不還原支出
+### Requirement: LEDGER-392.3 After the group becomes a read-only copy, the Undo message's Undo does not restore an expense
 
-IF 使用者按支出的 Undo 提示的「Undo」（LEDGER-75.5），而這筆支出的群組在提示顯示之後成了唯讀副本（sync 的 SYNC-302.1），THEN the mobile app SHALL 不還原這筆支出，不寫事件，收起提示，並跳出 LEDGER-221.1 的提示框：標題「Read-only Copy」、內容「This group is a read-only copy. Its expenses can't be changed.」；這筆支出仍在垃圾桶裡，列在這個副本的 Deleted Expenses，它的唯讀明細上「Restore」停用（LEDGER-222.2），和還款的一樣（LEDGER-391.3）。在支出清單或在群組的畫面把它移到垃圾桶的都一樣。本機資料這時無法寫入也一樣：只跳出這個提示框，不跳出 LEDGER-82.2 的「Unable to Update Trash」，提示照樣收起。提示框只跳出一次：提示收起之前「Undo」被按了兩次時，例如連點兩下，也只有一個提示框。個人支出和別的群組的支出的 Undo 不受影響。
+IF the user taps "Undo" on an expense's Undo message (LEDGER-75.5), and this expense's group has become a read-only copy (sync's SYNC-302.1) after the message showed, THEN the mobile app SHALL not restore this expense, write no event, make the message go away, and show LEDGER-221.1's alert: the title "Read-only Copy" and the message "This group is a read-only copy. Its expenses can't be changed."; this expense is still in the trash, listed on this copy's Deleted Expenses, and "Restore" on its read-only details screen is disabled (LEDGER-222.2), as with repayments (LEDGER-391.3). The same holds whether it was moved to the trash on the expense list or on the group's screen. The same holds when the local data cannot be written at this point: only this alert shows, not LEDGER-82.2's "Unable to Update Trash", and the message goes away as well. The alert shows only once: when "Undo" is tapped two times before the message goes away, for example tapped two times in a row, there is still only one alert. Undo for personal expenses and for other groups' expenses is not affected.
 
-#### Scenario: 刪除之後群組成了唯讀副本
+#### Scenario: the group becomes a read-only copy after the deletion
 
-- **WHEN** 名字是「Taylor」，在共同帳本 Brisbane 的畫面把 Lunch 移到垃圾桶，Undo 提示還在時 Brisbane 成為唯讀副本；按「Undo」
-- **THEN** 跳出「Read-only Copy」和「This group is a read-only copy. Its expenses can't be changed.」，提示收起；Lunch 仍在垃圾桶裡，列在 Brisbane 的 Deleted Expenses，待上傳的事件和按之前一樣
+- **WHEN** the name is "Taylor", Lunch is moved to the trash on the screen of the shared ledger Brisbane, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped
+- **THEN** "Read-only Copy" and "This group is a read-only copy. Its expenses can't be changed." show, and the message goes away; Lunch is still in the trash, listed on Brisbane's Deleted Expenses, and the events waiting to upload are the same as before the tap
 
-#### Scenario: 本機資料無法寫入
+#### Scenario: the local data cannot be written
 
-- **WHEN** 同上，Brisbane 成為唯讀副本之後資料庫無法寫入；按「Undo」
-- **THEN** 只跳出「Read-only Copy」的提示框，沒有「Unable to Update Trash」；提示收起，Lunch 仍在垃圾桶裡
+- **WHEN** as above, and after Brisbane becomes a read-only copy, the database cannot be written; "Undo" is tapped
+- **THEN** only the "Read-only Copy" alert shows, with no "Unable to Update Trash"; the message goes away, and Lunch is still in the trash
 
-#### Scenario: 在支出清單刪除的
+#### Scenario: deleted on the expense list
 
-- **WHEN** 在支出清單把 Brisbane 的 Lunch 移到垃圾桶，Undo 提示還在時 Brisbane 成為唯讀副本；按「Undo」
-- **THEN** 跳出同一個提示框，提示收起；Lunch 仍在垃圾桶裡，待上傳的事件和按之前一樣
+- **WHEN** Brisbane's Lunch is moved to the trash on the expense list, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped
+- **THEN** the same alert shows, and the message goes away; Lunch is still in the trash, and the events waiting to upload are the same as before the tap
 
-#### Scenario: 連按兩次 Undo
+#### Scenario: tapping Undo two times in a row
 
-- **WHEN** 在 Brisbane 的畫面把 Lunch 移到垃圾桶，Undo 提示還在時 Brisbane 成為唯讀副本；「Undo」在第一次按還沒做完之前又被按了一次
-- **THEN** 只跳出一個「Read-only Copy」的提示框，提示收起；Lunch 仍在垃圾桶裡
+- **WHEN** Lunch is moved to the trash on Brisbane's screen, and while the Undo message is still there, Brisbane becomes a read-only copy; "Undo" is tapped again before the first tap has finished
+- **THEN** only one "Read-only Copy" alert shows, and the message goes away; Lunch is still in the trash
 
-#### Scenario: 第一次按還在看群組時又按
+#### Scenario: tapping again while the first tap is still checking the group
 
-- **WHEN** 同上，第一次按的寫入已經做完、還在讀這個群組是不是唯讀副本，提示還在；這時「Undo」又被按了一次
-- **THEN** 只跳出一個「Read-only Copy」的提示框，提示收起；Lunch 仍在垃圾桶裡
+- **WHEN** as above, the first tap's write has finished, and it is still reading whether this group is a read-only copy, with the message still there; at this point "Undo" is tapped again
+- **THEN** only one "Read-only Copy" alert shows, and the message goes away; Lunch is still in the trash
 
-#### Scenario: 第一次按的提示框跳出之後、提示收起之前又按
+#### Scenario: tapping again after the first tap's alert shows and before the message goes away
 
-- **WHEN** 同上，第一次按已經做完，跳出了「Read-only Copy」的提示框，提示還在畫面上；這時「Undo」又被按了一次
-- **THEN** 只有那一個「Read-only Copy」的提示框，提示收起；Lunch 仍在垃圾桶裡
+- **WHEN** as above, the first tap has finished, the "Read-only Copy" alert has shown, and the message is still on the screen; at this point "Undo" is tapped again
+- **THEN** there is only that one "Read-only Copy" alert, and the message goes away; Lunch is still in the trash
 
-#### Scenario: 個人支出照常還原
+#### Scenario: a personal expense is restored as usual
 
-- **WHEN** Brisbane 成為唯讀副本之後，把個人支出 Coffee run 移到垃圾桶，按「Undo」
-- **THEN** 沒有跳出提示框，提示收起，Coffee run 回到支出清單
+- **WHEN** after Brisbane becomes a read-only copy, the personal expense Coffee run is moved to the trash, and "Undo" is tapped
+- **THEN** no alert shows, the message goes away, and Coffee run is back on the expense list
 
-### Requirement: LEDGER-393.1 再加入時留著的還款在同一天裡的位置
+### Requirement: LEDGER-393.1 Where a repayment kept on joining again goes within its day
 
-WHEN 匯入的快照取代這支手機上的唯讀副本（sharing 的 SHARING-289.6），the mobile app SHALL 替副本留著的每一筆還款（LEDGER-354.4）決定它接在這個群組的哪一筆支出之後存下（LEDGER-350.3 說的存下的先後）：只看這個群組的支出，垃圾桶裡的也算，別的空間的支出不看，在它之前存下的是不是別的空間的支出都一樣。那筆支出是取代之前，這個群組比這筆還款早存下、快照也有同一個 ID 的支出當中最晚存下的一筆：這個群組在它之前最後存下的支出只在副本裡、快照沒有同一個 ID 的支出時，例如它沒有送出過，就在這個群組裡往前找。找不到時，也就是這個群組比它早存下的支出快照都沒有，或這個群組在它之前沒有存下過支出，它算在這個群組所有支出之前存下。取代之後，它在存下的先後裡緊接在那筆支出之後，在比那筆支出晚存下的支出之前；接在同一筆支出之後的幾筆還款，彼此照記下的先後。快照的支出在這支手機上存下的先後照 sync 的 SYNC-125.4，建立的時間戳記比較晚的後存下：所以副本裡比這筆還款晚存下、快照也有的支出，比那筆支出晚建立時仍排在這筆還款之後存下；快照帶來、副本裡沒有的支出，也看它和那筆支出誰先建立。這個先後只決定同一天裡的位置；留著的還款的日期、最後修改時間和它在 Deleted Expenses 裡的先後照 LEDGER-354.4。
+WHEN an imported snapshot replaces the read-only copy on this phone (sharing's SHARING-289.6), the mobile app SHALL decide, for each repayment the copy keeps (LEDGER-354.4), which of this group's expenses it is stored after (in the order in which they were stored, which LEDGER-350.3 speaks of): only this group's expenses are looked at, those in the trash included, and other spaces' expenses are not, and it makes no difference whether what was saved before it is another space's expense. That expense is, before the replacement, the one saved last among this group's expenses saved earlier than this repayment that the snapshot also has with the same ID: when the expense this group saved last before it is only in the copy, with no expense of the same ID in the snapshot, for example because it was never sent, the search goes further back in this group. When none is found, that is, the snapshot has none of the expenses this group saved before it, or this group had saved no expense before it, it counts as saved before all of this group's expenses. After the replacement, in the order in which they were stored, it comes right after that expense and before the expenses saved later than that expense; several repayments after the same expense are in the order they were recorded. The order in which the snapshot's expenses are saved on this phone follows sync's SYNC-125.4, the one with the later creation stamp being saved later: so an expense in the copy saved later than this repayment that the snapshot also has is still saved after this repayment when it was created later than that expense, and for an expense the snapshot brings that the copy does not have, it also depends on whether it or that expense was created first. This order decides only the place within the same day; the kept repayment's date, last modified time and its order on Deleted Expenses follow LEDGER-354.4.
 
-#### Scenario: 接著的支出，快照也有
+#### Scenario: the expense it follows, which the snapshot also has
 
-- **WHEN** 名字是「Dana」，這支手機的 Brisbane 有群組的 Breakfast 和之後建立的 Dinner，日期都是今天；記下今天 Dana 還 Taylor 20.00 USD 之後，Brisbane 成為唯讀副本；這支手機再加入，匯入的快照有 Breakfast、Dinner 和更晚建立、日期也是今天的 Taxi
-- **THEN** 取代之後，Brisbane 的畫面由上而下是 Taxi、「You paid Taylor」、Dinner 和 Breakfast：還款仍緊接在 Dinner 之後存下
+- **WHEN** the name is "Dana"; this phone's Brisbane has the group's Breakfast and Dinner, created after it, each dated today; after a repayment of 20.00 USD from Dana to Taylor is recorded for today, Brisbane becomes a read-only copy; this phone joins again, and the imported snapshot has Breakfast, Dinner and Taxi, created later and also dated today
+- **THEN** after the replacement, Brisbane's screen, from top to bottom, is Taxi, "You paid Taylor", Dinner and Breakfast: the repayment is still stored right after Dinner
 
-#### Scenario: 接著的支出只在副本裡
+#### Scenario: the expense it follows is only in the copy
 
-- **WHEN** 這支手機的 Brisbane 有群組的 Dinner；手機沒有網路時新增今天的 Lunch，再記下今天 Dana 還 Taylor 20.00 USD，兩個都沒有送出，Brisbane 就成為唯讀副本；這支手機再加入，匯入的快照有 Dinner 和更晚建立的 Taxi，沒有 Lunch
-- **THEN** 取代之後，Brisbane 的畫面由上而下是 Taxi、「You paid Taylor」和 Dinner：Lunch 不在了，還款改接在 Dinner 之後存下，不是排到所有支出之前
+- **WHEN** this phone's Brisbane has the group's Dinner; while the phone has no network, today's Lunch is added, and then a repayment of 20.00 USD from Dana to Taylor is recorded for today, neither of the two is sent, and Brisbane becomes a read-only copy; this phone joins again, and the imported snapshot has Dinner and Taxi, created later, but not Lunch
+- **THEN** after the replacement, Brisbane's screen, from top to bottom, is Taxi, "You paid Taylor" and Dinner: Lunch is gone, and the repayment is now stored after Dinner, not placed before all the expenses
 
-#### Scenario: 中間存過個人支出
+#### Scenario: a personal expense saved in between
 
-- **WHEN** 這支手機的 Brisbane 有群組的 Dinner；新增今天的個人支出 Coffee，再記下今天 Dana 還 Taylor 20.00 USD，Brisbane 的畫面由上而下是「You paid Taylor」和 Dinner；Brisbane 成為唯讀副本，這支手機再加入，匯入的快照有 Dinner 和更晚建立的 Taxi
-- **THEN** 取代之後，Brisbane 的畫面由上而下是 Taxi、「You paid Taylor」和 Dinner：還款接在 Dinner 之後存下，Coffee 不算，還款沒有排到 Dinner 之下
+- **WHEN** this phone's Brisbane has the group's Dinner; today's personal expense Coffee is added, and then a repayment of 20.00 USD from Dana to Taylor is recorded for today, and Brisbane's screen, from top to bottom, is "You paid Taylor" and Dinner; Brisbane becomes a read-only copy, this phone joins again, and the imported snapshot has Dinner and Taxi, created later
+- **THEN** after the replacement, Brisbane's screen, from top to bottom, is Taxi, "You paid Taylor" and Dinner: the repayment is stored after Dinner, Coffee does not count, and the repayment has not been placed below Dinner
 
-#### Scenario: 還款之後存下的支出，快照也有
+#### Scenario: an expense saved after the repayment, which the snapshot also has
 
-- **WHEN** 這支手機的 Brisbane 有群組的 Dinner；記下今天 Dana 還 Taylor 20.00 USD 之後新增今天的 Supper，它的上傳沒有得到回應，群組卻收到了；Brisbane 成為唯讀副本，這支手機再加入，匯入的快照有 Dinner 和比它晚建立的 Supper
-- **THEN** 取代之後，Brisbane 的畫面由上而下是 Supper、「You paid Taylor」和 Dinner，和取代之前一樣：還款接在 Dinner 之後，不是接在 Supper 之後
+- **WHEN** this phone's Brisbane has the group's Dinner; after a repayment of 20.00 USD from Dana to Taylor is recorded for today, today's Supper is added, and its upload gets no response, yet the group received it; Brisbane becomes a read-only copy, this phone joins again, and the imported snapshot has Dinner and Supper, created later than it
+- **THEN** after the replacement, Brisbane's screen, from top to bottom, is Supper, "You paid Taylor" and Dinner, the same as before the replacement: the repayment comes after Dinner, not after Supper
 
-#### Scenario: 前面沒有留下來的支出
+#### Scenario: no kept expense before it
 
-- **WHEN** 這支手機的 Brisbane 沒有支出，手機沒有網路時新增今天的 Lunch，再記下今天 Dana 還 Taylor 20.00 USD；Brisbane 成為唯讀副本，再加入時匯入的快照只有今天的 Taxi
-- **THEN** 取代之後，Brisbane 的畫面由上而下是 Taxi 和「You paid Taylor」
+- **WHEN** this phone's Brisbane has no expenses; while the phone has no network, today's Lunch is added, and then a repayment of 20.00 USD from Dana to Taylor is recorded for today; Brisbane becomes a read-only copy, and on joining again, the imported snapshot has only today's Taxi
+- **THEN** after the replacement, Brisbane's screen, from top to bottom, is Taxi and "You paid Taylor"
 
-#### Scenario: 記下還款時，接著的支出在垃圾桶裡
+#### Scenario: the expense it follows is in the trash when the repayment is recorded
 
-- **WHEN** 這支手機的 Brisbane 有群組的 Breakfast 和之後建立的 Dinner，日期都是今天；手機沒有網路時把 Dinner 移到垃圾桶，再記下今天 Dana 還 Taylor 20.00 USD，兩個都沒有送出，Brisbane 就成為唯讀副本；這支手機再加入，匯入的快照有 Breakfast、不在垃圾桶裡的 Dinner 和更晚建立的 Taxi
-- **THEN** 取代之後，Brisbane 的畫面由上而下是 Taxi、「You paid Taylor」、Dinner 和 Breakfast：垃圾桶裡的 Dinner 也算，還款接在它之後存下，不是接在 Breakfast 之後
+- **WHEN** this phone's Brisbane has the group's Breakfast and Dinner, created after it, each dated today; while the phone has no network, Dinner is moved to the trash, and then a repayment of 20.00 USD from Dana to Taylor is recorded for today, neither of the two is sent, and Brisbane becomes a read-only copy; this phone joins again, and the imported snapshot has Breakfast, Dinner not in the trash, and Taxi, created later
+- **THEN** after the replacement, Brisbane's screen, from top to bottom, is Taxi, "You paid Taylor", Dinner and Breakfast: Dinner in the trash counts too, and the repayment is stored after it, not after Breakfast
 
-### Requirement: LEDGER-83.1 (manual) 手機上的 Undo 提示
+### Requirement: LEDGER-83.1 (manual) The Undo message on phones
 
-WHERE iPhone 或 Android 手機，WHILE Undo 提示顯示，the mobile app SHALL 讓它整個在 + 按鈕和分頁列的上方，不擋住它們，並讓 VoiceOver 和 TalkBack 念出它（LEDGER-73.3）。
+WHERE an iPhone or an Android phone, WHILE the Undo message shows, the mobile app SHALL keep it entirely above the + button and the tab bar, not covering them, and have VoiceOver and TalkBack announce it (LEDGER-73.3).
 
-#### Scenario: 支出清單
+#### Scenario: the expense list
 
-- **WHEN** 在支出清單把一筆支出移到垃圾桶
-- **THEN** 提示整個在 + 按鈕上方；提示顯示時，+ 按鈕和分頁列都按得到
+- **WHEN** an expense is moved to the trash on the expense list
+- **THEN** the message is entirely above the + button; while the message shows, the + button and the tab bar can be tapped
 
-#### Scenario: Groups 分頁
+#### Scenario: the Groups tab
 
-- **WHEN** 提示顯示時選中 Groups 分頁
-- **THEN** 提示在 Add group 的 + 按鈕上方，不擋住它
+- **WHEN** the Groups tab is selected while the message shows
+- **THEN** the message is above the Add group + button, not covering it
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** 在 Brisbane 的畫面把 Dinner 移到垃圾桶
-- **THEN** 提示在 Add expense 的 + 按鈕上方，不擋住它
+- **WHEN** Dinner is moved to the trash on Brisbane's screen
+- **THEN** the message is above the Add expense + button, not covering it
 
-#### Scenario: 長的群組名稱
+#### Scenario: a long group name
 
-- **WHEN** 群組的名稱長到「Deleted from <群組名稱>」在提示裡放不下，把它的一筆支出移到垃圾桶
-- **THEN** 提示仍是一行，「Undo」完整顯示、按得到，群組名稱的尾端漸層消失（LEDGER-73.3、SHELL-68.1）
+- **WHEN** a group's name is so long that "Deleted from <group name>" does not fit in the message, and one of its expenses is moved to the trash
+- **THEN** the message is still one line, "Undo" shows in full and can be tapped, and the group name's end fades out with a gradient (LEDGER-73.3, SHELL-68.1)
 
-#### Scenario: 螢幕閱讀器
+#### Scenario: screen reader
 
-- **WHEN** 開著 VoiceOver 或 TalkBack 時，把 Coffee run 移到垃圾桶
-- **THEN** 念出「Coffee run moved to Trash. Undo available.」，提示顯示 15 秒
+- **WHEN** with VoiceOver or TalkBack on, Coffee run is moved to the trash
+- **THEN** "Coffee run moved to Trash. Undo available." is announced, and the message shows for 15 seconds
 
-### Requirement: LEDGER-84.2 (e2e) 往左滑沒有 Delete 的卡片時不打開明細
+### Requirement: LEDGER-84.2 (e2e) Swiping left on a card without Delete does not open the details screen
 
-WHEN 使用者把沒有 Delete 的支出卡片往左滑，也就是封存群組的支出的卡片（LEDGER-67.2）、Trash 的卡片（LEDGER-77.4）和 Deleted Expenses 的卡片（LEDGER-241.2），the mobile app SHALL 不打開明細或唯讀明細，卡片也不露出任何按鈕。
+WHEN the user swipes left on an expense card that has no Delete, that is, the card of an archived group's expense (LEDGER-67.2), a card on Trash (LEDGER-77.4) or a card on Deleted Expenses (LEDGER-241.2), the mobile app SHALL not open the details screen or the read-only details screen, and the card reveals no button either.
 
-#### Scenario: Trash 的卡片
+#### Scenario: a card on Trash
 
-- **WHEN** 在 Trash 把 Coffee run 的卡片往左滑
-- **THEN** 仍是 Trash，沒有打開 Coffee run 的唯讀明細，卡片旁邊沒有露出按鈕
+- **WHEN** Coffee run's card is swiped left on Trash
+- **THEN** it is still Trash, Coffee run's read-only details screen has not opened, and no button is revealed beside the card
 
-#### Scenario: Deleted Expenses 的卡片
+#### Scenario: a card on Deleted Expenses
 
-- **WHEN** 在 Brisbane 的 Deleted Expenses 把 Dinner 的卡片往左滑
-- **THEN** 仍是 Deleted Expenses，沒有打開 Dinner 的唯讀明細，卡片旁邊沒有露出按鈕
+- **WHEN** Dinner's card is swiped left on Brisbane's Deleted Expenses
+- **THEN** it is still Deleted Expenses, Dinner's read-only details screen has not opened, and no button is revealed beside the card
 
-#### Scenario: 封存群組的支出的卡片
+#### Scenario: the card of an archived group's expense
 
-- **WHEN** 封存 Brisbane 之後，在支出清單把 Dinner 的卡片往左滑
-- **THEN** 仍是支出清單，沒有打開 Dinner 的明細，也沒有露出「Delete」
+- **WHEN** after Brisbane is archived, Dinner's card is swiped left on the expense list
+- **THEN** it is still the expense list, Dinner's details screen has not opened, and "Delete" is not revealed either
 
-### Requirement: LEDGER-85.1 Edit Expense 找不到支出時顯示「Expense not found.」
+### Requirement: LEDGER-85.1 Edit Expense shows "Expense not found." when it cannot find the expense
 
-IF Edit Expense 網址裡的 ID 不是任何支出的 ID，或是垃圾桶裡的支出的 ID，THEN the mobile app SHALL 讓 Edit Expense 只顯示「Expense not found.」，標題列只有「Cancel」，沒有支出表單的欄位和「Save」；按 Cancel、往下滑或按 Android 的返回鍵時直接關閉，不跳出提示框，什麼都不存；打開存在而且不在垃圾桶裡的支出時，SHALL 從打開到讀完都不顯示「Expense not found.」。
+IF the ID in Edit Expense's URL is not the ID of any expense, or is the ID of an expense in the trash, THEN the mobile app SHALL make Edit Expense show only "Expense not found.", with only "Cancel" in the header, and no expense form fields or "Save"; when Cancel is tapped, it is swiped down, or Android's back button is pressed, it closes at once, with no alert, saving nothing; when an expense that exists and is not in the trash is opened, the mobile app SHALL not show "Expense not found." at any time from opening until it has finished reading.
 
-#### Scenario: 垃圾桶裡的支出
+#### Scenario: an expense in the trash
 
-- **WHEN** Coffee run 在垃圾桶裡時，以 `/expenses/<它的 ID>/edit` 打開 Edit Expense
-- **THEN** 導覽列標題是「Edit Expense」，只顯示「Expense not found.」，標題列只有「Cancel」；按 Cancel 後表單關閉，沒有提示框，Coffee run 仍在垃圾桶裡，和之前一樣
+- **WHEN** while Coffee run is in the trash, Edit Expense is opened with `/expenses/<its ID>/edit`
+- **THEN** the navigation bar title is "Edit Expense", only "Expense not found." shows, and the header has only "Cancel"; after Cancel is tapped, the form closes, with no alert, and Coffee run is still in the trash, the same as before
 
-#### Scenario: 垃圾桶裡的群組支出
+#### Scenario: a group expense in the trash
 
-- **WHEN** Brisbane 的 Dinner 在垃圾桶裡時，以它的 Edit Expense 網址打開
-- **THEN** 只顯示「Expense not found.」，沒有「Split with others」；往下滑關閉之後，Dinner 仍在垃圾桶裡，空間仍是 Brisbane
+- **WHEN** while Brisbane's Dinner is in the trash, its Edit Expense URL is opened
+- **THEN** only "Expense not found." shows, with no "Split with others"; after it is swiped down and closed, Dinner is still in the trash, and its space is still Brisbane
 
-#### Scenario: 不存在的支出
+#### Scenario: an expense that does not exist
 
-- **WHEN** 以 `/expenses/00000000-0000-4000-8000-000000000000/edit` 打開 Edit Expense
-- **THEN** 只顯示「Expense not found.」，標題列只有「Cancel」
+- **WHEN** Edit Expense is opened with `/expenses/00000000-0000-4000-8000-000000000000/edit`
+- **THEN** only "Expense not found." shows, and the header has only "Cancel"
 
-#### Scenario: 存在的支出
+#### Scenario: an expense that exists
 
-- **WHEN** 以 Coffee run 的 Edit Expense 網址打開，Edit Expense 還沒讀完支出
-- **THEN** 沒有顯示「Expense not found.」；讀完之後標題欄位是「Coffee run」
+- **WHEN** Coffee run's Edit Expense URL is opened, and Edit Expense has not finished reading the expense
+- **THEN** "Expense not found." is not shown; after it has finished reading, the title field is "Coffee run"
 
-### Requirement: LEDGER-86.3 (e2e) 選完付款人能直接接著選分攤的人
+### Requirement: LEDGER-86.3 (e2e) After choosing the payers, the people sharing can be chosen right away
 
-WHEN 使用者在 New Expense 或 Edit Expense 已捲到 Paid by 與 Split between 都可見的位置，打開 Who Paid? 後換了付款人再關閉清單，或不換就關閉清單，而付款人只有一位，the mobile app SHALL 回到仍能看到 Paid by 和 Split between 的表單，讓使用者不用再捲動或拉高 sheet 就能按 Split between，並保留其他草稿輸入與原有的分攤選取。
+WHEN, on New Expense or Edit Expense already scrolled to where Paid by and Split between are visible, the user opens Who Paid? and closes the list after changing the payers, or closes the list without changing them, and there is only one payer, the mobile app SHALL return to the form with Paid by and Split between still visible, so that the user can tap Split between without scrolling again or pulling the sheet higher, and keep the other draft input and the people sharing already selected.
 
-#### Scenario: 選完付款人
+#### Scenario: the payer chosen
 
-- **WHEN** Brisbane 的 New Expense 已輸入標題 Dinner、金額 12 與備註，捲到選人區，在 Who Paid? 拿掉 Taylor (You)、選 Casey，再關閉清單
-- **THEN** 關閉後 Paid by, Casey 和 Split between 都可見；一按 Split between 就打開 Split Between，標題、金額與備註仍在
+- **WHEN** on Brisbane's New Expense, the title Dinner, the amount 12 and a note have been entered, it is scrolled to the section for choosing people, and in Who Paid? Taylor (You) is removed and Casey selected, and then the list is closed
+- **THEN** after it closes, Paid by, Casey and Split between are visible; one tap on Split between opens Split Between, and the title, the amount and the note are still there
 
-#### Scenario: 關閉清單
+#### Scenario: closing the list
 
-- **WHEN** Edit Expense 的付款人是 Casey、分攤有 Taylor 和 Casey，捲到選人區後打開 Who Paid? 並關閉清單
-- **THEN** 不用再捲動就能打開 Split Between，Taylor 和 Casey 仍標示為已選取，付款人仍是 Casey
+- **WHEN** on Edit Expense, the payer is Casey and the people sharing are Taylor and Casey; after it is scrolled to the section for choosing people, Who Paid? is opened and the list closed
+- **THEN** Split Between can be opened without scrolling again, Taylor and Casey are still marked as selected, and the payer is still Casey
 
-### Requirement: LEDGER-87.7 (manual) 清單和 New Category 關閉後保留支出表單的位置與高度
+### Requirement: LEDGER-87.7 (manual) Keeps the expense form's position and height after a list or New Category closes
 
-WHERE iOS，WHEN 從 New Expense 或 Edit Expense 打開的分類清單、Select Group、Who Paid?、Split Between、Split 清單、Left Over 清單、Shared Between、Who Shares It? 或 New Category 關閉，或使用者按了「Add Item」或「Remove item」，the mobile app SHALL 保留原支出表單的展開高度與捲動位置，除了內容變長、變短（付款人的金額欄位、百分比欄位、分攤的金額欄位、品項和「Add Item」、Left over 那一列和它下面的「Between」或 Left over 的百分比欄位，或 RESULT 區塊出現或消失也算，LEDGER-249.1、283.2、291.1 到 295.1、300.1 到 303.1、286.3）或鍵盤改變可用空間時只作維持有效位置所需的調整，且不能讓原本可見的 Paid by 因返回而移出可操作範圍；原本可見的 Split between 也一樣，只有付款人的金額欄位出現或消失時例外：它在這些欄位下面，跟著欄位的高度往下或往上移，往下時可以移出可見的範圍。LEDGER-400.2 讓表單往下移的選擇例外，照那一條。
+WHERE iOS, WHEN the category list, Select Group, Who Paid?, Split Between, the Split list, the Left Over list, Shared Between, Who Shares It? or New Category opened from New Expense or Edit Expense closes, or the user taps "Add Item" or "Remove item", the mobile app SHALL keep the expense form's expanded height and scroll position as they were, except that, when the content grows longer or shorter (the payers' amount fields, the percentage fields, the share amount fields, the items and "Add Item", the Left over row and the "Between" or the Left over percentage fields below it, or the RESULT section, appearing or disappearing counts too, LEDGER-249.1, 283.2, 291.1 to 295.1, 300.1 to 303.1, 286.3) or the keyboard changes the available space, it makes only the adjustment needed to keep a valid position, and it must not let Paid by, when it was visible, move out of reach because of the return; the same holds for Split between when it was visible, except only when the payers' amount fields appear or disappear: it is below these fields and moves down or up with their height, and when it moves down it may move out of the visible area. The choices for which LEDGER-400.2 moves the form down are an exception, and follow that requirement.
 
-#### Scenario: 展開與捲動後改選付款人
+#### Scenario: changing the payer after expanding and scrolling
 
-- **WHEN** 鍵盤收起，把 New Expense 展開並捲到 Paid by 和 Split between，記下 sheet 頂緣與兩列的位置，打開 Who Paid?，拿掉 Taylor (You)、選 Casey，再關閉清單
-- **THEN** 返回後 sheet 頂緣與兩列的位置維持原樣，沒有先回到初始高度或捲到頂端再跳回；Edit Expense 也一樣
+- **WHEN** with the keyboard dismissed, New Expense is expanded and scrolled to Paid by and Split between, the positions of the sheet's top edge and the two rows are noted, Who Paid? is opened, Taylor (You) is removed and Casey selected, and the list is closed
+- **THEN** after going back, the positions of the sheet's top edge and the two rows stay as they were, without first going back to the initial height or scrolling to the top and jumping back; the same holds for Edit Expense
 
-#### Scenario: 其他子畫面
+#### Scenario: other screens opened from the form
 
-- **WHEN** 同樣記下位置，依序打開並關閉分類清單、Select Group 和 Split Between，或從 + Add New Category 打開 New Category 再按 Cancel
-- **THEN** 每次返回都維持原表單位置與高度；選取和未儲存欄位照各自的規則保留
+- **WHEN** the positions are noted the same way, and the category list, Select Group and Split Between are opened and closed in order, or New Category is opened from + Add New Category and Cancel is tapped
+- **THEN** each return keeps the form's position and height; selections and unsaved fields are kept by their own rules
 
-#### Scenario: 鍵盤開著
+#### Scenario: the keyboard open
 
-- **WHEN** 備註欄位正在輸入且鍵盤開著，捲到選人區後打開 Who Paid?，拿掉 Taylor (You)、選 Casey，再關閉清單
-- **THEN** 返回不跳到表單頂端，Paid by 與 Split between 都可直接操作
+- **WHEN** while the note field is being typed in with the keyboard open, the form is scrolled to where the people are chosen, Who Paid? is opened, Taylor (You) is removed and Casey selected, and the list is closed
+- **THEN** going back does not jump to the top of the form, and Paid by and Split between can each be used directly
 
-#### Scenario: 多一位付款人
+#### Scenario: one more payer
 
-- **WHEN** 鍵盤收起，把 New Expense 展開並捲到 Paid by 和 Split between，Paid by 在看得見的範圍的上半部，下面放得下兩個付款人的金額欄位，記下 sheet 頂緣與 Paid by 的位置，打開 Who Paid? 選 Casey，再關閉清單
-- **THEN** sheet 頂緣和 Paid by 的位置維持原樣，Paid by 下面多了兩個付款人的金額欄位，都看得見，Split between 往下移；表單沒有跳到頂端（多出來的一段已經整個看得見，LEDGER-400.2）
+- **WHEN** with the keyboard dismissed, New Expense is expanded and scrolled to Paid by and Split between, with Paid by in the upper half of the visible area and room below it for two payers' amount fields, the positions of the sheet's top edge and Paid by are noted, Who Paid? is opened and Casey selected, and the list is closed
+- **THEN** the positions of the sheet's top edge and Paid by stay as they were, Paid by now has two payers' amount fields below it, each of them visible, and Split between moves down; the form does not jump to the top (the added part is already visible in full, LEDGER-400.2)
 
-#### Scenario: 正在輸入的付款人欄位被拿掉
+#### Scenario: the payer field being typed in is removed
 
-- **WHEN** 付款人是 Taylor 和 Casey，「Casey paid」正在輸入且鍵盤開著，打開 Who Paid? 拿掉 Casey，再關閉清單
-- **THEN** 鍵盤收起，沒有欄位在輸入，表單不跳到頂端，Paid by 可直接操作
+- **WHEN** the payers are Taylor and Casey, "Casey paid" is being typed in with the keyboard open, Who Paid? is opened and Casey removed, and the list is closed
+- **THEN** the keyboard is dismissed, no field is being typed in, the form does not jump to the top, and Paid by can be used directly
 
-#### Scenario: 換回 Equally
+#### Scenario: switching back to Equally
 
-- **WHEN** 鍵盤收起，分法是 By percentage，把 New Expense 展開並捲到 Split between 和 Split，記下 sheet 頂緣與兩列的位置，在 Split 清單選 Equally
-- **THEN** sheet 頂緣、Split between 和 Split 的位置維持原樣，Split 下面的百分比欄位不見了；表單沒有跳到頂端
+- **WHEN** with the keyboard dismissed and the split By percentage, New Expense is expanded and scrolled to Split between and Split, the positions of the sheet's top edge and the two rows are noted, and Equally is selected in the Split list
+- **THEN** the positions of the sheet's top edge, Split between and Split stay as they were, and the percentage fields below Split are gone; the form does not jump to the top
 
-#### Scenario: 關閉 Split 清單沒有換分法
+#### Scenario: closing the Split list without changing the split
 
-- **WHEN** 同樣記下位置，打開 Split 清單，選已經選著的 Equally，或按選單外面的地方關閉它
-- **THEN** sheet 頂緣、Split between 和 Split 的位置維持原樣
+- **WHEN** the positions are noted the same way, the Split list is opened, and Equally, which is already selected, is selected, or the list is closed by tapping outside the menu
+- **THEN** the positions of the sheet's top edge, Split between and Split stay as they were
 
 #### Scenario: Shared Between
 
-- **WHEN** 鍵盤收起，金額是「100.01」，分法是 By amount，Left over 的分法是 Shared equally，捲到 Left over 那一列和「Between」，記下 sheet 頂緣和兩列的位置，在 Shared Between 拿掉一位再關閉清單
-- **THEN** sheet 頂緣、Left over 那一列和「Between」的位置維持原樣；表單沒有跳到頂端
+- **WHEN** with the keyboard dismissed, the amount "100.01", the split By amount and the Left over split Shared equally, the form is scrolled to the Left over row and "Between", the positions of the sheet's top edge and the two rows are noted, and one person is removed in Shared Between and the list closed
+- **THEN** the positions of the sheet's top edge, the Left over row and "Between" stay as they were; the form does not jump to the top
 
-#### Scenario: 加品項再拿掉
+#### Scenario: adding items, then removing one
 
-- **WHEN** 鍵盤收起，金額是「100.01」，分法是 By item，捲到 Split，記下 sheet 頂緣與 Split 的位置；按「Add Item」；收起鍵盤，再按「Add Item」並收起鍵盤，在第一個品項的 Who Shares It? 拿掉一位再關閉清單，再按「Remove item 2」
-- **THEN** 關閉 Who Shares It? 和拿掉品項之後，sheet 頂緣和 Split 的位置都維持原樣，Split 下面的品項一個一個多出來、再少一個，「Add Item」和 Left over 那一列跟著往下或往上移；按「Add Item」之後新的名稱欄位在輸入、在鍵盤上方看得見，表單只捲動到看得見它所需的距離；表單都沒有跳到頂端
+- **WHEN** with the keyboard dismissed, the amount "100.01" and the split By item, the form is scrolled to Split, and the positions of the sheet's top edge and Split are noted; "Add Item" is tapped; the keyboard is dismissed, "Add Item" is tapped again and the keyboard dismissed, one person is removed in the first item's Who Shares It? and the list closed, and then "Remove item 2" is tapped
+- **THEN** after Who Shares It? closes and after the item is removed, the positions of the sheet's top edge and Split each stay as they were, the items below Split are added one at a time and then go down by one, and "Add Item" and the Left over row move down or up with them; after "Add Item" is tapped, the new name field is being typed in and is visible above the keyboard, and the form scrolls only as far as needed to make it visible; the form never jumps to the top
 
-#### Scenario: 正在輸入的品項被拿掉
+#### Scenario: the item being typed in is removed
 
-- **WHEN** 「Item 2 name」正在輸入且鍵盤開著，按「Remove item 2」
-- **THEN** 鍵盤收起，沒有欄位在輸入，表單不跳到頂端
+- **WHEN** "Item 2 name" is being typed in with the keyboard open, and "Remove item 2" is tapped
+- **THEN** the keyboard is dismissed, no field is being typed in, and the form does not jump to the top
 
-### Requirement: LEDGER-400.2 (manual) 選了群組、多了付款人或換了分法之後，表單往下移，露出下面多出來的列和欄位
+### Requirement: LEDGER-400.2 (manual) After a group is selected, payers are added or the split changes, the form moves down and reveals the rows and fields added below
 
-WHEN 使用者在 New Expense 或 Edit Expense 的清單做了一個讓表單在那個清單的那一列下面多出列或欄位的選擇，the mobile app SHALL 在清單關閉之後讓表單往下移，把多出來的一段移進看得見的範圍。這些選擇、各自的那一列和多出來的一段是：表單還沒有群組時在 Select Group 選了群組，那一列是「Group」，多出來的是它下面的「Paid by」、「Split between」和「Split」三列（LEDGER-47.5）；關閉 Who Paid? 時付款人的金額欄位（LEDGER-249.1）比打開時多，也就是付款人從一位以下變成兩位以上，或本來就有兩位以上、關閉時比打開時多，那一列是「Paid by」，多出來的是它下面、「Split between」上面的所有欄位和句子；在 Split 清單把分法換成 By percentage、By amount 或 By item，那一列是「Split」，多出來的是它下面、RESULT 區塊（LEDGER-286.3）上面的所有欄位、按鈕和句子，也就是百分比欄位（LEDGER-283.2），或分攤的金額欄位（LEDGER-291.1），或品項和「Add Item」（LEDGER-300.1），以及 By amount 和 By item 的 Left over 那一列和它下面的「Between」或 Left over 的百分比欄位（LEDGER-293.2 到 LEDGER-296.2）；在 Left Over 清單換成 In proportion 以外的分法，那一列是 Left over 那一列，多出來的是它下面的「Between」或 Left over 的百分比欄位。iOS 上 sheet 還沒到整個可用高度時，先照 SHELL-66.2 跟著內容長高；長到整個可用高度還放不下，或在 Android 上，表單往上捲。表單往上捲時，捲到多出來的一段的最下面剛好在看得見的範圍的最下面，不多捲；但那一列一定留在看得見的範圍裡，最多捲到它在標題列下面、看得見的範圍的最上面，多出來的一段比這樣還高時，下面放不下的部分由使用者自己捲。多出來的一段已經整個看得見時，表單不動。清單關閉之後、表單還沒開始移之前，使用者自己拖動了表單時，表單這一次不自己移：它跟著手指，停在使用者拖到的地方，多出來的一段還看不見的部分由使用者自己捲。看得見的範圍不含鍵盤：鍵盤開著時是鍵盤上方的部分。iOS 上清單關閉後正在輸入的欄位還在表單上時，游標和鍵盤留著（LEDGER-100.3），表單照樣往下移，那個欄位因此捲出看得見的範圍也一樣；正在輸入的欄位在清單關閉時已經不在表單上（在 Who Paid? 拿掉了那位付款人，或換了分法）時，鍵盤收起（LEDGER-100.3、LEDGER-297.1），照鍵盤收起之後的範圍移；Android 上清單關閉後鍵盤收著時，照鍵盤收著的範圍移。在 Select Group 選了已經選著的群組或換到另一個群組（三列已經在表單上，換群組只會讓它們下面的欄位變少，LEDGER-50.5）、關閉 Who Paid? 時付款人的金額欄位沒有比打開時多（拿掉付款人、選了又拿掉，或付款人從沒有變成一位）、在 Split 清單換成 Equally、在 Left Over 清單換成 In proportion（Left over 那一列下面沒有多出來的欄位）、在 Split 清單或 Left Over 清單選了已經選著的分法、關閉清單沒有選，以及 Split Between、Shared Between、Who Shares It?、「Add Item」和「Remove item」，都照 LEDGER-87.7，不照這一條；打開「Split with others」只多出「Group」那一列，也不照這一條；Android 上在跟著打開的 Select Group（LEDGER-46.2）選了群組，是上面的第一種選擇，照這一條。這一條是看得見的範圍在實際的螢幕上的位置，所以手動檢查。
+WHEN the user makes a choice in a list of New Expense or Edit Expense that adds rows or fields to the form below that list's row, the mobile app SHALL, after the list closes, move the form down, bringing the added part into the visible area. These choices, each one's row and the added part are: selecting a group in Select Group while the form has no group yet, where the row is "Group" and the added part is the three rows below it, "Paid by", "Split between" and "Split" (LEDGER-47.5); Who Paid? closing with more payers' amount fields (LEDGER-249.1) than when it opened, that is, the payers going from one or fewer to two or more, or there being two or more to begin with and more at closing than at opening, where the row is "Paid by" and the added part is every field and sentence below it and above "Split between"; changing the split to By percentage, By amount or By item in the Split list, where the row is "Split" and the added part is every field, button and sentence below it and above the RESULT section (LEDGER-286.3), that is, the percentage fields (LEDGER-283.2), or the share amount fields (LEDGER-291.1), or the items and "Add Item" (LEDGER-300.1), and, for By amount and By item, the Left over row and the "Between" or the Left over percentage fields below it (LEDGER-293.2 to LEDGER-296.2); changing to a split other than In proportion in the Left Over list, where the row is the Left over row and the added part is the "Between" or the Left over percentage fields below it. On iOS, when the sheet is not yet at the full available height, it first grows with the content as SHELL-66.2 says; when it still cannot hold the content once at the full available height, or on Android, the form scrolls up. When the form scrolls up, it scrolls until the bottom of the added part is exactly at the bottom of the visible area, and no further; but the row always stays in the visible area: the form scrolls at most until the row is below the header, at the top of the visible area, and when the added part is taller than that, the user scrolls to the part below that does not fit. When the added part is already visible in full, the form does not move. When the user drags the form after the list closes and before the form starts moving, the form does not move by itself this time: it follows the finger and stops where the user dragged it, and the user scrolls to the part of the added part that is still not visible. The visible area does not include the keyboard: when the keyboard is open, it is the part above the keyboard. On iOS, when the field being typed in is still on the form after the list closes, the cursor and the keyboard stay (LEDGER-100.3), and the form moves down all the same, even when that field scrolls out of the visible area because of it; when the field being typed in is no longer on the form when the list closes (that payer was removed in Who Paid?, or the split changed), the keyboard is dismissed (LEDGER-100.3, LEDGER-297.1), and the form moves by the visible area after the keyboard is dismissed; on Android, when the keyboard is not open after the list closes, the form moves by the visible area without the keyboard. Selecting the group already selected in Select Group or changing to another group (the three rows are already on the form, and changing the group only leaves fewer fields below them, LEDGER-50.5), Who Paid? closing with no more payers' amount fields than when it opened (a payer removed, one selected and then removed, or the payers going from none to one), changing to Equally in the Split list, changing to In proportion in the Left Over list (no field is added below the Left over row), selecting the split already selected in the Split list or the Left Over list, closing a list without selecting, and Split Between, Shared Between, Who Shares It?, "Add Item" and "Remove item" all follow LEDGER-87.7, not this requirement; turning on "Split with others" adds only the "Group" row, and does not follow this requirement either; on Android, selecting a group in the Select Group that opens with the switch (LEDGER-46.2) is the first choice above, and follows this requirement. This requirement is about where the visible area is on the actual screen, so it is checked by hand.
 
-#### Scenario: 選了 By percentage
+#### Scenario: By percentage selected
 
-- **WHEN** 在 iPhone 17 上，在「設定」把文字大小調大，讓選了群組的 New Expense 的 sheet 在整個可用高度（預設字級時 sheet 放得下內容，拉不到整個可用高度），鍵盤收起，New Expense 選了 Brisbane，分攤的人是 Taylor、Casey 和 Blake，捲到「Split」那一列是看得見的最後一列，在 Split 清單選 By percentage
-- **THEN** 表單往上捲，「Blake percentage」整個看得見，是看得見的範圍裡最下面的欄位；「Split」那一列仍看得見；表單沒有跳到頂端
+- **WHEN** on iPhone 17, the text is made larger in "Settings" so that the sheet of New Expense with a group selected is at the full available height (at the default text size the sheet holds the content and cannot be dragged to the full available height), with the keyboard dismissed, Brisbane is selected on New Expense, the people sharing are Taylor, Casey and Blake, the form is scrolled until the "Split" row is the last visible row, and By percentage is selected in the Split list
+- **THEN** the form scrolls up, and "Blake percentage" is visible in full and is the lowest field in the visible area; the "Split" row is still visible; the form does not jump to the top
 
-#### Scenario: 已經看得見
+#### Scenario: already visible
 
-- **WHEN** 同樣的表單，「Split」那一列在看得見的範圍的上半部，下面放得下三個百分比欄位，在 Split 清單選 By percentage
-- **THEN** 表單不動，三個百分比欄位都看得見
+- **WHEN** on the same form, with the "Split" row in the upper half of the visible area and room below it for three percentage fields, By percentage is selected in the Split list
+- **THEN** the form does not move, and the three percentage fields are all visible
 
-#### Scenario: 表單還沒移，使用者先拖動了
+#### Scenario: the user drags before the form moves
 
-- **WHEN** 同「選了 By percentage」的表單，在 Split 清單選 By percentage，清單一關閉、表單還沒往上捲，就用手指把表單往下拖一小段再放開
-- **THEN** 表單只跟著手指動，放開之後停在那裡，不自己往上捲；「Blake percentage」還看不見時，往上捲就看得到
+- **WHEN** on the form of "By percentage selected", By percentage is selected in the Split list, and as soon as the list closes, before the form scrolls up, the form is dragged down a little with a finger and released
+- **THEN** the form only moves with the finger, and after the release it stays there, without scrolling up by itself; when "Blake percentage" is not visible yet, scrolling up shows it
 
-#### Scenario: sheet 還能長高
+#### Scenario: the sheet can still grow
 
-- **WHEN** 在 iPhone 17 上，以預設字級打開 New Expense、選了 Brisbane，sheet 比整個可用高度矮，在 Split 清單選 By percentage
-- **THEN** sheet 長高，和選了群組時一樣，三個百分比欄位都看得見；sheet 長到整個可用高度還放不下時，表單再往上捲到看得見「Blake percentage」為止
+- **WHEN** on iPhone 17, at the default text size, New Expense is opened and Brisbane selected, the sheet is shorter than the full available height, and By percentage is selected in the Split list
+- **THEN** the sheet grows, as when a group is selected, and the three percentage fields are all visible; when the sheet still cannot hold them once at the full available height, the form then scrolls up until "Blake percentage" is visible
 
-#### Scenario: 選了 By amount
+#### Scenario: By amount selected
 
-- **WHEN** 金額是「100.01」，「Split」那一列是看得見的最後一列，在 Split 清單選 By amount
-- **THEN** 表單往上捲，三個分攤的金額欄位、Left over 那一列和「Between」都看得見，「Between」在最下面
+- **WHEN** with the amount "100.01" and the "Split" row the last visible row, By amount is selected in the Split list
+- **THEN** the form scrolls up, and the three share amount fields, the Left over row and "Between" are all visible, with "Between" at the bottom
 
-#### Scenario: 選了 By item
+#### Scenario: By item selected
 
-- **WHEN** 金額是「100.01」，「Split」那一列是看得見的最後一列，在 Split 清單選 By item
-- **THEN** 表單往上捲，「Add Item」、Left over 那一列和「Between」都看得見，「Between」在最下面
+- **WHEN** with the amount "100.01" and the "Split" row the last visible row, By item is selected in the Split list
+- **THEN** the form scrolls up, and "Add Item", the Left over row and "Between" are all visible, with "Between" at the bottom
 
-#### Scenario: 多出來的一段比看得見的範圍還高
+#### Scenario: the added part taller than the visible area
 
-- **WHEN** 文字放到系統最大的輔助使用字級，「Split」那一列是看得見的最後一列，在 Split 清單選 By amount
-- **THEN** 表單往上捲到「Split」那一列在標題列下面，是看得見的第一列，下面是分攤的金額欄位；Left over 那一列看不到時，往上捲就看得到
+- **WHEN** with the text at the system's largest accessibility text size and the "Split" row the last visible row, By amount is selected in the Split list
+- **THEN** the form scrolls up until the "Split" row is below the header, as the first visible row, with the share amount fields below it; when the Left over row cannot be seen, scrolling up shows it
 
-#### Scenario: 換 Left over 的分法
+#### Scenario: changing the Left over split
 
-- **WHEN** 金額是「100.01」，分法是 By amount，Left over 那一列是看得見的最後一列，在 Left Over 清單選 By percentage
-- **THEN** 表單往上捲，三個 Left over 的百分比欄位都看得見，「Blake percentage of left over」在最下面；Left over 那一列仍看得見
+- **WHEN** with the amount "100.01", the split By amount and the Left over row the last visible row, By percentage is selected in the Left Over list
+- **THEN** the form scrolls up, and the three Left over percentage fields are all visible, with "Blake percentage of left over" at the bottom; the Left over row is still visible
 
-#### Scenario: 鍵盤開著
+#### Scenario: the keyboard open
 
-- **WHEN** 備註欄位正在輸入且鍵盤開著，捲到「Split」那一列在鍵盤上方、是看得見的最後一列，在 Split 清單選 By percentage
-- **THEN** 游標還在備註欄位，鍵盤開著；表單往上捲，三個百分比欄位都在鍵盤上方看得見，「Split」那一列仍看得見
+- **WHEN** while the note field is being typed in with the keyboard open, the form is scrolled until the "Split" row is above the keyboard, as the last visible row, and By percentage is selected in the Split list
+- **THEN** the cursor is still in the note field and the keyboard is open; the form scrolls up, the three percentage fields are all visible above the keyboard, and the "Split" row is still visible
 
-#### Scenario: 正在輸入的欄位不在表單上了
+#### Scenario: the field being typed in no longer on the form
 
-- **WHEN** 分法是 By amount，「Casey amount」正在輸入且鍵盤開著，在 Split 清單選 By percentage
-- **THEN** 鍵盤收起，沒有欄位在輸入，三個百分比欄位都看得見，「Split」那一列仍看得見
+- **WHEN** with the split By amount and "Casey amount" being typed in with the keyboard open, By percentage is selected in the Split list
+- **THEN** the keyboard is dismissed, no field is being typed in, the three percentage fields are all visible, and the "Split" row is still visible
 
 #### Scenario: Android
 
-- **WHEN** 在 360×640 dp 的 Android 手機上，New Expense 選了 Brisbane，捲到「Split」那一列是看得見的最後一列，在 Split 清單選 By percentage；再選 By amount
-- **THEN** 每次 sheet 關閉後表單往上捲，多出來的欄位都看得見，最下面的剛好在畫面的最下面，「Split」那一列仍看得見
+- **WHEN** on a 360×640 dp Android phone, Brisbane is selected on New Expense, the form is scrolled until the "Split" row is the last visible row, and By percentage is selected in the Split list; then By amount is selected
+- **THEN** each time, after the sheet closes, the form scrolls up, the added fields are all visible, the lowest exactly at the bottom of the screen, and the "Split" row is still visible
 
-#### Scenario: 選了群組，sheet 還能長高
+#### Scenario: a group selected, the sheet can still grow
 
-- **WHEN** 在 iPhone 17 上以預設字級打開 New Expense，打開「Split with others」，在 Select Group 選 Brisbane
-- **THEN** sheet 長高，「Paid by」、「Split between」和「Split」都看得見；表單不往上捲
+- **WHEN** on iPhone 17 at the default text size, New Expense is opened, "Split with others" is turned on, and Brisbane is selected in Select Group
+- **THEN** the sheet grows, and "Paid by", "Split between" and "Split" are all visible; the form does not scroll up
 
-#### Scenario: 選了群組，sheet 在整個可用高度
+#### Scenario: a group selected, the sheet at the full available height
 
-- **WHEN** 在 iPhone 17 上，文字放到系統最大的輔助使用字級，鍵盤收起，New Expense 的「Split with others」開著、還沒選群組，sheet 在整個可用高度，捲到「Group, not selected」是看得見的最後一列，按它，在 Select Group 選 Brisbane
-- **THEN** 表單往上捲，「Split」是看得見的範圍裡最下面的一列，「Group, Brisbane」仍看得見；三列連同「Group」放不下時，表單捲到「Group」在標題列下面，是看得見的第一列；表單沒有跳到頂端
+- **WHEN** on iPhone 17, with the text at the system's largest accessibility text size and the keyboard dismissed, New Expense's "Split with others" is on with no group selected yet, the sheet is at the full available height, the form is scrolled until "Group, not selected" is the last visible row, it is tapped, and Brisbane is selected in Select Group
+- **THEN** the form scrolls up, "Split" is the lowest row in the visible area, and "Group, Brisbane" is still visible; when the three rows together with "Group" do not fit, the form scrolls until "Group" is below the header, as the first visible row; the form does not jump to the top
 
-#### Scenario: Android 上打開開關選了群組
+#### Scenario: turning on the switch and selecting a group on Android
 
-- **WHEN** 在 360×640 dp 的 Android 手機上，鍵盤收起，New Expense 捲到「Split with others」是看得見的最後一列，打開它，在跟著打開的 Select Group（LEDGER-46.2）選 Brisbane
-- **THEN** sheet 關閉後表單往上捲，「Group, Brisbane」、「Paid by」、「Split between」和「Split」都看得見，「Split」是看得見的範圍裡最下面的一列；表單沒有跳到頂端
+- **WHEN** on a 360×640 dp Android phone, with the keyboard dismissed, New Expense is scrolled until "Split with others" is the last visible row, it is turned on, and Brisbane is selected in the Select Group that opens with it (LEDGER-46.2)
+- **THEN** after the sheet closes, the form scrolls up, "Group, Brisbane", "Paid by", "Split between" and "Split" are all visible, and "Split" is the lowest row in the visible area; the form does not jump to the top
 
-#### Scenario: Android 上關閉清單之後選了群組
+#### Scenario: selecting a group on Android after closing the list
 
-- **WHEN** 在 Android 手機上，鍵盤收起，New Expense 的「Split with others」開著、還沒選群組（打開它時跟著打開的 Select Group 沒有選就關閉了），捲到「Group, not selected」是看得見的最後一列，按它，在 Select Group 選 Brisbane
-- **THEN** 表單往上捲，「Paid by」、「Split between」和「Split」都看得見，「Split」是看得見的範圍裡最下面的一列；「Group, Brisbane」仍看得見；表單沒有跳到頂端
+- **WHEN** on an Android phone, with the keyboard dismissed, New Expense's "Split with others" is on with no group selected yet (the Select Group that opened with it when it was turned on was closed without a selection), the form is scrolled until "Group, not selected" is the last visible row, it is tapped, and Brisbane is selected in Select Group
+- **THEN** the form scrolls up, "Paid by", "Split between" and "Split" are all visible, and "Split" is the lowest row in the visible area; "Group, Brisbane" is still visible; the form does not jump to the top
 
-#### Scenario: 多選一位付款人
+#### Scenario: selecting one more payer
 
-- **WHEN** 在 Android 手機上，或在 iPhone 17 上照「選了 By percentage」把文字調大、sheet 在整個可用高度，鍵盤收起，金額是「100.01」，選了 Brisbane，捲到「Paid by」那一列是看得見的最後一列，在 Who Paid? 選 Casey，再關閉清單
-- **THEN** 表單往上捲，「Taylor (You) paid」和「Casey paid」都看得見，「Casey paid」是看得見的範圍裡最下面的欄位；「Paid by」那一列仍看得見；表單沒有跳到頂端
+- **WHEN** on an Android phone, or on iPhone 17 with the text made larger as in "By percentage selected" and the sheet at the full available height, with the keyboard dismissed, the amount "100.01" and Brisbane selected, the form is scrolled until the "Paid by" row is the last visible row, Casey is selected in Who Paid?, and the list is closed
+- **THEN** the form scrolls up, "Taylor (You) paid" and "Casey paid" are each visible, and "Casey paid" is the lowest field in the visible area; the "Paid by" row is still visible; the form does not jump to the top
 
-#### Scenario: 第三位付款人
+#### Scenario: the third payer
 
-- **WHEN** 同樣的表單，付款人是 Taylor 和 Casey，捲到「Casey paid」是看得見的最後一個欄位，在 Who Paid? 選 Blake，再關閉清單
-- **THEN** 表單往上捲，「Blake paid」整個看得見，是看得見的範圍裡最下面的欄位；「Paid by」那一列仍看得見
+- **WHEN** on the same form, with the payers Taylor and Casey, the form is scrolled until "Casey paid" is the last visible field, Blake is selected in Who Paid?, and the list is closed
+- **THEN** the form scrolls up, and "Blake paid" is visible in full and is the lowest field in the visible area; the "Paid by" row is still visible
 
-#### Scenario: 付款人的欄位沒有變多
+#### Scenario: no more payer fields
 
-- **WHEN** 同樣的表單，付款人只有 Taylor，「Paid by」那一列是看得見的最後一列，在 Who Paid? 選 Casey 再按 Casey 拿掉，關閉清單；再把付款人改成 Taylor 和 Casey，捲到「Paid by」那一列是看得見的最後一列，在 Who Paid? 拿掉 Casey，關閉清單
-- **THEN** 兩次關閉清單之後表單都不往上捲
+- **WHEN** on the same form, with Taylor the only payer and the "Paid by" row the last visible row, Casey is selected in Who Paid? and then tapped to remove them, and the list is closed; then the payers are changed to Taylor and Casey, the form is scrolled until the "Paid by" row is the last visible row, Casey is removed in Who Paid?, and the list is closed
+- **THEN** after each of the two closings of the list, the form does not scroll up
 
-#### Scenario: 正在輸入付款人的金額時多選一位
+#### Scenario: selecting one more payer while a payer's amount is being typed in
 
-- **WHEN** 在 iPhone 17 上，付款人是 Taylor 和 Casey，「Casey paid」正在輸入且鍵盤開著，是鍵盤上方看得見的最後一個欄位，在 Who Paid? 選 Blake，再關閉清單
-- **THEN** 游標和鍵盤留在「Casey paid」，表單往上捲，「Blake paid」在鍵盤上方整個看得見
+- **WHEN** on iPhone 17, with the payers Taylor and Casey and "Casey paid" being typed in with the keyboard open, as the last visible field above the keyboard, Blake is selected in Who Paid?, and the list is closed
+- **THEN** the cursor and the keyboard stay in "Casey paid", the form scrolls up, and "Blake paid" is visible in full above the keyboard
 
-### Requirement: LEDGER-88.1 (e2e) 往右斜向拖曳或捲動清單時收起露出的 Delete
+### Requirement: LEDGER-88.1 (e2e) Dragging diagonally right or scrolling the list closes a revealed Delete
 
-WHILE 支出卡片露出「Delete」，WHEN 使用者從這張卡片或露出的「Delete」往右拖過露出寬度的一半或快速往右滑，或捲動支出清單或群組的畫面，the mobile app SHALL 收起這張卡片並停用「Delete」，不按下「Delete」，不打開明細，也不返回上一頁；手指開始移動時橫向位移大於縱向位移就是往右拖曳，放手前清單都不捲動；開始移動時縱向位移大於或等於橫向位移就是捲動清單，方向確定後直到放手都不改變。
+WHILE an expense card reveals "Delete", WHEN the user drags right from this card or from the revealed "Delete" past half the revealed width, or swipes right quickly, or scrolls the expense list or a group's screen, the mobile app SHALL close this card and disable "Delete", without tapping "Delete", opening the details screen or going back to the screen before; when the finger starts moving with a horizontal offset greater than the vertical offset, it is a drag right, and the list does not scroll until the finger lifts; when it starts moving with a vertical offset greater than or equal to the horizontal offset, it is a scroll of the list, and once the direction is decided, it does not change until the finger lifts.
 
-#### Scenario: 往右下斜向拖曳
+#### Scenario: dragging diagonally right and down
 
-- **WHEN** 支出清單的卡片多到能捲動，把其中一張往左滑露出「Delete」，再從這張卡片往右約 120 pt、往下約 80 pt 拖曳後放手
-- **THEN** 「Delete」收起並停用
+- **WHEN** the expense list has enough cards to scroll, one of them is swiped left to reveal "Delete", and then the user drags from this card about 120 pt right and about 80 pt down and lifts the finger
+- **THEN** "Delete" closes and is disabled
 
-#### Scenario: 清單不跟著動
+#### Scenario: the list does not move with it
 
-- **WHEN** 同一張卡片再露出「Delete」，從這張卡片往右約 300 pt、往上約 220 pt 拖曳後放手
-- **THEN** 「Delete」收起，清單沒有捲動，這張卡片還在原來的位置
+- **WHEN** the same card reveals "Delete" again, and the user drags from this card about 300 pt right and about 220 pt up and lifts the finger
+- **THEN** "Delete" closes, the list does not scroll, and this card is still where it was
 
-#### Scenario: 比較平的拖曳
+#### Scenario: a flatter drag
 
-- **WHEN** 同一張卡片再露出「Delete」，從這張卡片往右約 120 pt、往下約 25 pt，或水平往右約 130 pt 拖曳後放手
-- **THEN** 「Delete」收起
+- **WHEN** the same card reveals "Delete" again, and the user drags from this card about 120 pt right and about 25 pt down, or about 130 pt horizontally right, and lifts the finger
+- **THEN** "Delete" closes
 
-#### Scenario: 短短地慢慢拖
+#### Scenario: a short, slow drag
 
-- **WHEN** 同一張卡片再露出「Delete」，從這張卡片慢慢往右約 20 pt 後放手
-- **THEN** 卡片彈回去，「Delete」還露出，清單沒有捲動
+- **WHEN** the same card reveals "Delete" again, and the user drags slowly from this card about 20 pt right and lifts the finger
+- **THEN** the card springs back, "Delete" is still revealed, and the list does not scroll
 
-#### Scenario: 從露出的 Delete 往右拖
+#### Scenario: dragging right from the revealed Delete
 
-- **WHEN** 同一張卡片露出「Delete」，從「Delete」上往右約 90 pt 拖曳後放手
-- **THEN** 「Delete」收起，沒有按下它，支出沒有移到垃圾桶
+- **WHEN** the same card reveals "Delete", and the user drags from "Delete" about 90 pt right and lifts the finger
+- **THEN** "Delete" closes, it was not tapped, and the expense has not been moved to the trash
 
-#### Scenario: 主要是上下拖
+#### Scenario: mostly dragging up or down
 
-- **WHEN** 同一張卡片露出「Delete」，從這張卡片往右約 120 pt、往上約 390 pt 拖曳後放手
-- **THEN** 清單捲動，「Delete」收起
+- **WHEN** the same card reveals "Delete", and the user drags from this card about 120 pt right and about 390 pt up and lifts the finger
+- **THEN** the list scrolls, and "Delete" closes
 
-#### Scenario: 從這張卡片捲動清單
+#### Scenario: scrolling the list from this card
 
-- **WHEN** 一張卡片露出「Delete」，從這張卡片往上約 390 pt 拖曳
-- **THEN** 清單捲動，「Delete」收起
+- **WHEN** a card reveals "Delete", and the user drags from this card about 390 pt up
+- **THEN** the list scrolls, and "Delete" closes
 
-#### Scenario: 從別張卡片捲動清單
+#### Scenario: scrolling the list from another card
 
-- **WHEN** 一張卡片露出「Delete」時，從另一張卡片往上約 390 pt 拖曳
-- **THEN** 清單捲動，「Delete」收起，沒有打開明細，支出沒有移到垃圾桶
+- **WHEN** while a card reveals "Delete", the user drags from another card about 390 pt up
+- **THEN** the list scrolls, "Delete" closes, the details screen does not open, and the expense has not been moved to the trash
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** 在 iPhone 上，Brisbane 的畫面的 Dinner 的卡片露出「Delete」時，從這張卡片往上拖曳
-- **THEN** 「Delete」收起，沒有打開明細
+- **WHEN** on an iPhone, while Dinner's card on Brisbane's screen reveals "Delete", the user drags up from this card
+- **THEN** "Delete" closes, and the details screen does not open
 
-#### Scenario: 群組的畫面不返回
+#### Scenario: the group's screen does not go back
 
-- **WHEN** 在 iPhone 上，Brisbane 的畫面的 Dinner 的卡片露出「Delete」時，從這張卡片往右拖曳
-- **THEN** 「Delete」收起，仍在 Brisbane 的畫面
-
-#### Scenario: Android
-
-- **WHEN** 在 Android 手機的支出清單重複往右和往上的拖曳
-- **THEN** 結果相同，pt 在 Android 以 dp 計
-
-### Requirement: LEDGER-89.2 (e2e) 往左拖支出卡片時清單不捲動
-
-WHEN 使用者從能露出「Delete」、還沒露出的支出卡片開始拖曳，且手指開始移動時橫向位移大於縱向位移，the mobile app SHALL 容許手指的縱向偏移，放手前清單都不捲動，往左拖時依 LEDGER-70.2 露出「Delete」，超過 SHELL-69.1 的位置時依它觸發；開始移動時縱向位移大於或等於橫向位移就是捲動清單，不露出「Delete」，方向確定後直到放手都不改變；iOS 26 以上，群組的畫面往右拖的情況由 GROUPS-80.1 決定。
-
-#### Scenario: 斜向往左拖
-
-- **WHEN** 支出清單的卡片多到能捲動，從一張卡片往左約 200 pt、往上約 150 pt 拖曳後放手
-- **THEN** 這張卡片露出「Delete」，清單沒有捲動，這張卡片還在原來的位置
-
-#### Scenario: 主要是上下拖
-
-- **WHEN** 從一張卡片往左約 120 pt、往上約 390 pt 拖曳後放手
-- **THEN** 清單捲動，沒有露出「Delete」
+- **WHEN** on an iPhone, while Dinner's card on Brisbane's screen reveals "Delete", the user drags right from this card
+- **THEN** "Delete" closes, and Brisbane's screen is still shown
 
 #### Scenario: Android
 
-- **WHEN** 在 Android 手機重複上述拖曳，往左不超過 SHELL-69.1 的位置
-- **THEN** 結果相同，pt 在 Android 以 dp 計
+- **WHEN** the drags right and up are repeated on the expense list on an Android phone
+- **THEN** the results are the same, with pt counted as dp on Android
 
-### Requirement: LEDGER-100.3 (e2e) iOS 上表單的清單是系統選單
+### Requirement: LEDGER-89.2 (e2e) The list does not scroll while an expense card is dragged left
 
-WHERE iOS，the mobile app SHALL 讓分類清單、Select Group、Who Paid?、Split Between 和 Split 清單都是從表單那一列彈出的系統選單，列的名稱是「<標籤>, <值>」，列停用時按了不打開選單。單選的清單（分類清單、Select Group 和 Split 清單）按一項就關閉，Who Paid? 和 Split Between 按一項不關閉；按 sheet 裡選單外面的地方只關閉清單，那一下不觸發表單上的其他東西；有欄位正在輸入時打開清單，關閉後游標還在原來的欄位；那個欄位是付款人的金額欄位（LEDGER-249.1）或百分比欄位（LEDGER-283.2）、關閉時已經不在表單上的話，關閉後沒有欄位在輸入（手動檢查見 LEDGER-87.7）。沒有群組時，Select Group 裡只有停用的「No Groups」。
+WHEN the user starts a drag from an expense card that can reveal "Delete" and does not reveal it yet, and the finger starts moving with a horizontal offset greater than the vertical offset, the mobile app SHALL allow vertical drift of the finger, not scroll the list until the finger lifts, reveal "Delete" by LEDGER-70.2 when dragged left, and trigger it by SHELL-69.1 when dragged past the position there; when the finger starts moving with a vertical offset greater than or equal to the horizontal offset, it is a scroll of the list, which does not reveal "Delete", and once the direction is decided, it does not change until the finger lifts; on iOS 26 or later, a drag right on a group's screen is decided by GROUPS-80.1.
 
-#### Scenario: 分類
+#### Scenario: dragging diagonally left
 
-- **WHEN** iOS 上在 New Expense 按「Category, Food & Dining」，再按「Shopping」
-- **THEN** 選單列出每個未封存的分類和「+ Add New Category」，選了之後選單關閉，是「Category, Shopping」
+- **WHEN** the expense list has enough cards to scroll, and the user drags from one card about 200 pt left and about 150 pt up and lifts the finger
+- **THEN** this card reveals "Delete", the list does not scroll, and this card is still where it was
 
-#### Scenario: 多選不關閉
+#### Scenario: mostly dragging up or down
 
-- **WHEN** iOS 上選了 Brisbane 之後，按「Split between, Everyone」，再依序按「Casey」和「Blake」
-- **THEN** 兩次按完選單都還開著；關閉選單之後是「Split between, 1 person」
+- **WHEN** the user drags from one card about 120 pt left and about 390 pt up and lifts the finger
+- **THEN** the list scrolls, and "Delete" is not revealed
 
-#### Scenario: 分法是單選
+#### Scenario: Android
 
-- **WHEN** iOS 上選了 Brisbane 之後，按「Split, Equally」，再按「By percentage」
-- **THEN** 選單列出「Equally」、「By percentage」和「By amount」，選了之後選單關閉，是「Split, By percentage」，下面有「Taylor (You) percentage」
+- **WHEN** the drags above are repeated on an Android phone, not going left past the position of SHELL-69.1
+- **THEN** the results are the same, with pt counted as dp on Android
 
-#### Scenario: 付款人也是多選
+### Requirement: LEDGER-100.3 (e2e) On iOS, the form's lists are system menus
 
-- **WHEN** iOS 上名字是「Taylor」，選了 Brisbane 之後，按「Paid by, Taylor (You)」，按「Casey」，再按一次「Casey」
-- **THEN** 兩次按完選單都還開著：第一次之後 Taylor (You) 和 Casey 都標示為已選取，第二次之後只有 Taylor (You)；關閉選單之後是「Paid by, Taylor (You)」
+WHERE iOS, the mobile app SHALL make the category list, Select Group, Who Paid?, Split Between and the Split list system menus that pop up from their row on the form, the row's accessibility label being "<label>, <value>", and tapping a disabled row opens no menu. The single-choice lists (the category list, Select Group and the Split list) close when an option is tapped, and Who Paid? and Split Between do not close when an option is tapped; tapping outside the menu in the sheet only closes the list, and that tap triggers nothing else on the form; when a list is opened while a field is being typed in, the cursor is still in that field after the list closes; when that field is a payer's amount field (LEDGER-249.1) or a percentage field (LEDGER-283.2) and is no longer on the form when the list closes, no field is being typed in after it closes (for the manual check, see LEDGER-87.7). When there are no groups, Select Group has only a disabled "No Groups".
 
-#### Scenario: 按選單外面
+#### Scenario: the category
 
-- **WHEN** iOS 上選了 Brisbane 之後打開分類清單，按「Group, Brisbane」那一列沒被選單蓋住的地方
-- **THEN** 只關閉選單，Select Group 沒有打開，分類和群組都不變；再按同一個地方才打開 Select Group
+- **WHEN** on iOS, "Category, Food & Dining" is tapped on New Expense, and then "Shopping"
+- **THEN** the menu lists each unarchived category and "+ Add New Category", closes once one is chosen, and the row is "Category, Shopping"
 
-#### Scenario: 打字時打開
+#### Scenario: a multiple-choice list does not close
 
-- **WHEN** iOS 上輸入標題時按「Category, Food & Dining」，再按 sheet 裡選單外面的地方
-- **THEN** 游標還在標題欄位，繼續輸入的字接在後面
+- **WHEN** on iOS, after Brisbane is selected, "Split between, Everyone" is tapped, and then "Casey" and "Blake", in that order
+- **THEN** the menu is still open after each of the two taps; after the menu is closed, the row is "Split between, 1 person"
 
-#### Scenario: 還沒有群組
+#### Scenario: the split is a single choice
 
-- **WHEN** iOS 上還沒有任何群組時打開「Split with others」，按「Group, not selected」
-- **THEN** 選單裡只有停用的「No Groups」
+- **WHEN** on iOS, after Brisbane is selected, "Split, Equally" is tapped, and then "By percentage"
+- **THEN** the menu lists "Equally", "By percentage" and "By amount", closes once one is chosen, and the row is "Split, By percentage", with "Taylor (You) percentage" below it
 
-#### Scenario: 停用的列
+#### Scenario: the payers are multiple-choice too
 
-- **WHEN** iOS 上打開群組支出的 Edit Expense
-- **THEN** 「Group, Brisbane」是停用的
+- **WHEN** on iOS, the name is "Taylor", and after Brisbane is selected, "Paid by, Taylor (You)" is tapped, "Casey" is tapped, and "Casey" is tapped again
+- **THEN** the menu is still open after each of the two taps: after the first, Taylor (You) and Casey are marked as selected, and after the second, only Taylor (You) is; after the menu is closed, the row is "Paid by, Taylor (You)"
 
-### Requirement: LEDGER-297.1 (e2e) iOS 上 Left Over 清單和 Shared Between 也是系統選單
+#### Scenario: tapping outside the menu
 
-WHERE iOS，the mobile app SHALL 讓 Left Over 清單（LEDGER-293.2）和 Shared Between（LEDGER-294.1）和表單的其他清單一樣（LEDGER-100.3），是從表單那一列彈出的系統選單，列的名稱是「<標籤>, <值>」，標籤是「Left over <Left over 的金額>」和「Between」，列停用時（LEDGER-59.5、LEDGER-60.6）按了不打開選單。Left Over 清單是單選的，按一項就關閉；Shared Between 按一項不關閉；按 sheet 裡選單外面的地方只關閉清單。有欄位正在輸入時打開這兩個清單，關閉後游標還在原來的欄位；那個欄位是 Left over 的百分比欄位（LEDGER-295.1）、關閉時已經不在表單上的話，關閉後沒有欄位在輸入。正在輸入的分攤的金額欄位（LEDGER-291.1）或 Left over 的百分比欄位，因為在 Split Between 拿掉那位分攤的人或在 Split 清單換了分法而不在表單上時，關閉後也沒有欄位在輸入（手動檢查見 LEDGER-87.7）。
+- **WHEN** on iOS, after Brisbane is selected, the category list is opened, and the part of the "Group, Brisbane" row that the menu does not cover is tapped
+- **THEN** only the menu closes, Select Group does not open, and the category and the group are unchanged; tapping the same place again opens Select Group
 
-#### Scenario: Left Over 清單是單選
+#### Scenario: opening while typing
 
-- **WHEN** iOS 上金額是「100.01」，選了 Brisbane 之後把分法選成 By amount，按「Left over $100.01, Shared equally」，再按「In proportion」
-- **THEN** 選單列出「Shared equally」、「By percentage」和「In proportion」，選了之後選單關閉，是「Left over $100.01, In proportion」
+- **WHEN** on iOS, while the title is being typed, "Category, Food & Dining" is tapped, and then outside the menu in the sheet
+- **THEN** the cursor is still in the title field, and what is typed next follows what is already there
 
-#### Scenario: Shared Between 是多選
+#### Scenario: no groups yet
 
-- **WHEN** iOS 上 Left over 的分法是 Shared equally 時，按「Between, Everyone」，再按「Casey」
-- **THEN** 按完選單還開著，Casey 不再標示為已選取；按選單外面的地方關閉之後是「Between, 1 person」
+- **WHEN** on iOS, while there are no groups yet, "Split with others" is turned on, and "Group, not selected" is tapped
+- **THEN** the menu has only a disabled "No Groups"
 
-#### Scenario: 打字時打開
+#### Scenario: a disabled row
 
-- **WHEN** iOS 上在「Taylor (You) amount」輸入「2」時按「Left over」那一列，再按 sheet 裡選單外面的地方，接著輸入「0」
-- **THEN** 游標還在「Taylor (You) amount」，它是「20」
+- **WHEN** on iOS, Edit Expense of a group expense is opened
+- **THEN** "Group, Brisbane" is disabled
 
-### Requirement: LEDGER-304.1 (e2e) iOS 上 Who Shares It? 也是系統選單
+### Requirement: LEDGER-297.1 (e2e) On iOS, the Left Over list and Shared Between are system menus too
 
-WHERE iOS，the mobile app SHALL 讓每個品項的 Who Shares It?（LEDGER-301.1）和表單的其他清單一樣（LEDGER-100.3），是從表單上那個品項的「For」那一列彈出的系統選單，列的名稱是「For, <值>」，列停用時（LEDGER-59.5、LEDGER-60.6）按了不打開選單；它按一項不關閉，按 sheet 裡選單外面的地方只關閉清單。有欄位正在輸入時打開它，關閉後游標還在原來的欄位。品項的欄位、「Remove item <編號>」和「Add Item」的名稱照 LEDGER-300.1；正在輸入的品項被「Remove item」拿掉之後，沒有欄位在輸入（手動檢查見 LEDGER-87.7）。
+WHERE iOS, the mobile app SHALL make the Left Over list (LEDGER-293.2) and Shared Between (LEDGER-294.1), like the form's other lists (LEDGER-100.3), system menus that pop up from their row on the form, the row's accessibility label being "<label>, <value>", where the labels are "Left over <Left over amount>" and "Between", and tapping a disabled row (LEDGER-59.5, LEDGER-60.6) opens no menu. The Left Over list is single-choice and closes when an option is tapped; Shared Between does not close when an option is tapped; tapping outside the menu in the sheet only closes the list. When one of these two lists is opened while a field is being typed in, the cursor is still in that field after the list closes; when that field is a Left over percentage field (LEDGER-295.1) and is no longer on the form when the list closes, no field is being typed in after it closes. When a share amount field (LEDGER-291.1) or a Left over percentage field being typed in is no longer on the form because that person sharing was removed in Split Between or the split was changed in the Split list, no field is being typed in after the list closes either (for the manual check, see LEDGER-87.7).
 
-#### Scenario: Who Shares It? 是多選
+#### Scenario: the Left Over list is single-choice
 
-- **WHEN** iOS 上金額是「100.01」，選了 Brisbane 之後把分法選成 By item，按「Add Item」，按「For, Everyone」，再按「Casey」
-- **THEN** 選單列出「Taylor (You)」和「Casey」，都標示為已選取；按完選單還開著，Casey 不再標示為已選取；按選單外面的地方關閉之後是「For, Taylor (You)」
+- **WHEN** on iOS, the amount is "100.01", and after Brisbane is selected, the split is set to By amount, "Left over $100.01, Shared equally" is tapped, and then "In proportion"
+- **THEN** the menu lists "Shared equally", "By percentage" and "In proportion", closes once one is chosen, and the row is "Left over $100.01, In proportion"
 
-#### Scenario: 打字時打開
+#### Scenario: Shared Between is multiple-choice
 
-- **WHEN** iOS 上在「Item 1 amount」輸入「2」時按「For」那一列，再按 sheet 裡選單外面的地方，接著輸入「0」
-- **THEN** 游標還在「Item 1 amount」，它是「20」：是「Left over $80.01, Shared equally」
+- **WHEN** on iOS, while the Left over split is Shared equally, "Between, Everyone" is tapped, and then "Casey"
+- **THEN** the menu is still open after the tap, and Casey is no longer marked as selected; after it is closed by tapping outside the menu, the row is "Between, 1 person"
 
-#### Scenario: 加品項和拿掉品項
+#### Scenario: opening while typing
 
-- **WHEN** iOS 上「Item 1 amount」是「20」時，按「Add Item」，再按「Remove item 2」
-- **THEN** 按「Add Item」之後有「Item 2 name」和「Item 2 amount」；拿掉之後沒有，是「Left over $80.01, Shared equally」
+- **WHEN** on iOS, while "2" is being typed in "Taylor (You) amount", the "Left over" row is tapped, then outside the menu in the sheet, and then "0" is typed
+- **THEN** the cursor is still in "Taylor (You) amount", which is "20"
 
-### Requirement: LEDGER-101.3 Android 上表單的清單是 sheet
+### Requirement: LEDGER-304.1 (e2e) On iOS, Who Shares It? is a system menu too
 
-WHERE Android，the mobile app SHALL 讓分類清單、Select Group、Who Paid?、Split Between 和 Split 清單都是從底部升起、蓋在表單上的 sheet，標題依序是「Category」、「Select Group」、「Who Paid?」、「Split Between」和「Split」；分類清單、Select Group 和 Split 清單的標題列有「Cancel」，Who Paid? 和 Split Between 有「Done」；按返回鍵也會關閉清單，在 Who Paid? 和 Split Between 已經按過的選擇都留著。
+WHERE iOS, the mobile app SHALL make each item's Who Shares It? (LEDGER-301.1), like the form's other lists (LEDGER-100.3), a system menu that pops up from that item's "For" row on the form, the row's accessibility label being "For, <value>", and tapping a disabled row (LEDGER-59.5, LEDGER-60.6) opens no menu; it does not close when an option is tapped, and tapping outside the menu in the sheet only closes the list. When it is opened while a field is being typed in, the cursor is still in that field after it closes. The accessibility labels of the item's fields, of "Remove item <number>" and of "Add Item" are as LEDGER-300.1 gives them; after the item being typed in is removed with "Remove item", no field is being typed in (for the manual check, see LEDGER-87.7).
 
-#### Scenario: 分類清單
+#### Scenario: Who Shares It? is multiple-choice
 
-- **WHEN** Android 上在 New Expense 按「Category, Food & Dining」
-- **THEN** sheet 的標題是「Category」，標題列有「Cancel」；按「Cancel」回到表單，分類不變
+- **WHEN** on iOS, the amount is "100.01", and after Brisbane is selected, the split is set to By item, "Add Item" is tapped, "For, Everyone" is tapped, and then "Casey"
+- **THEN** the menu lists "Taylor (You)" and "Casey", each marked as selected; after the tap the menu is still open, and Casey is no longer marked as selected; after it is closed by tapping outside the menu, the row is "For, Taylor (You)"
 
-#### Scenario: 按返回鍵
+#### Scenario: opening while typing
 
-- **WHEN** Android 上付款人是 Casey 時按「Paid by, Casey」，再按返回鍵
-- **THEN** 回到表單，仍是「Paid by, Casey」
+- **WHEN** on iOS, while "2" is being typed in "Item 1 amount", the "For" row is tapped, then outside the menu in the sheet, and then "0" is typed
+- **THEN** the cursor is still in "Item 1 amount", which is "20": there is "Left over $80.01, Shared equally"
 
-#### Scenario: 付款人
+#### Scenario: adding and removing an item
 
-- **WHEN** Android 上名字是「Taylor」，選了 Brisbane 之後，按「Paid by, Taylor (You)」，選 Casey，再按「Done」
-- **THEN** sheet 的標題是「Who Paid?」，標題列有「Done」、沒有「Cancel」，選 Casey 時 sheet 還開著；按「Done」回到表單，是「Paid by, Taylor (You) and Casey」
+- **WHEN** on iOS, while "Item 1 amount" is "20", "Add Item" is tapped, and then "Remove item 2"
+- **THEN** after "Add Item" is tapped, there are "Item 2 name" and "Item 2 amount"; after the removal there are not, and there is "Left over $80.01, Shared equally"
 
-#### Scenario: 選了之後按返回鍵
+### Requirement: LEDGER-101.3 On Android, the form's lists are sheets
 
-- **WHEN** Android 上在 Who Paid? 選 Casey 之後按返回鍵
-- **THEN** 回到表單，是「Paid by, Taylor (You) and Casey」
+WHERE Android, the mobile app SHALL make the category list, Select Group, Who Paid?, Split Between and the Split list sheets that rise from the bottom and cover the form, titled "Category", "Select Group", "Who Paid?", "Split Between" and "Split", in that order; the category list, Select Group and the Split list have "Cancel" in the header, and Who Paid? and Split Between have "Done"; pressing the back button also closes the list, and the choices already tapped in Who Paid? and Split Between are all kept.
 
-#### Scenario: 分攤的人
+#### Scenario: the category list
 
-- **WHEN** Android 上選了 Brisbane 之後，按「Split between, Everyone」，按 Casey，再按「Done」
-- **THEN** sheet 的標題是「Split Between」，按 Casey 時 sheet 還開著；按「Done」回到表單，是「Split between, 2 people」
+- **WHEN** on Android, "Category, Food & Dining" is tapped on New Expense
+- **THEN** the sheet's title is "Category", with "Cancel" in the header; tapping "Cancel" goes back to the form, with the category unchanged
 
-#### Scenario: 分法
+#### Scenario: pressing the back button
 
-- **WHEN** Android 上選了 Brisbane 之後，按「Split, Equally」，再按「By percentage」
-- **THEN** sheet 的標題是「Split」，標題列有「Cancel」、沒有「Done」，列出「Equally」、「By percentage」、「By amount」和「By item」，Equally 標示為已選取；按「By percentage」就回到表單，是「Split, By percentage」
+- **WHEN** on Android, while the payer is Casey, "Paid by, Casey" is tapped, and then the back button is pressed
+- **THEN** the app goes back to the form, and the row is still "Paid by, Casey"
 
-#### Scenario: 不選分法就關閉
+#### Scenario: payers
 
-- **WHEN** Android 上分法是 By percentage 時按「Split, By percentage」，再按「Cancel」或返回鍵
-- **THEN** 回到表單，仍是「Split, By percentage」
+- **WHEN** on Android, the name is "Taylor", and after Brisbane is selected, "Paid by, Taylor (You)" is tapped, Casey is chosen, and then "Done" is tapped
+- **THEN** the sheet's title is "Who Paid?", with "Done" and no "Cancel" in the header, and the sheet is still open when Casey is chosen; tapping "Done" goes back to the form, and the row is "Paid by, Taylor (You) and Casey"
 
-### Requirement: LEDGER-298.1 Android 上 Left Over 清單和 Shared Between 也是 sheet
+#### Scenario: pressing the back button after choosing
 
-WHERE Android，the mobile app SHALL 讓 Left Over 清單（LEDGER-293.2）和 Shared Between（LEDGER-294.1）和表單的其他清單一樣（LEDGER-101.3），是從底部升起、蓋在表單上的 sheet，標題是「Left Over」和「Shared Between」；Left Over 清單的標題列有「Cancel」，Shared Between 有「Done」；按返回鍵也會關閉清單，在 Shared Between 已經按過的選擇都留著。
+- **WHEN** on Android, after Casey is chosen in Who Paid?, the back button is pressed
+- **THEN** the app goes back to the form, and the row is "Paid by, Taylor (You) and Casey"
 
-#### Scenario: Left Over 清單
+#### Scenario: people sharing
 
-- **WHEN** Android 上金額是「100.01」，選了 Brisbane 之後把分法選成 By amount，按「Left over $100.01, Shared equally」，再按「In proportion」
-- **THEN** sheet 的標題是「Left Over」，標題列有「Cancel」、沒有「Done」，列出「Shared equally」、「By percentage」和「In proportion」，Shared equally 標示為已選取；按「In proportion」就回到表單，是「Left over $100.01, In proportion」
+- **WHEN** on Android, after Brisbane is selected, "Split between, Everyone" is tapped, Casey is tapped, and then "Done"
+- **THEN** the sheet's title is "Split Between", and the sheet is still open when Casey is tapped; tapping "Done" goes back to the form, and the row is "Split between, 2 people"
 
-#### Scenario: 不選就關閉
+#### Scenario: the split
 
-- **WHEN** Android 上 Left over 的分法是 In proportion 時按 Left over 那一列，再按「Cancel」或返回鍵
-- **THEN** 回到表單，仍是「Left over $100.01, In proportion」
+- **WHEN** on Android, after Brisbane is selected, "Split, Equally" is tapped, and then "By percentage"
+- **THEN** the sheet's title is "Split", with "Cancel" and no "Done" in the header, listing "Equally", "By percentage", "By amount" and "By item", with Equally marked as selected; tapping "By percentage" goes back to the form, and the row is "Split, By percentage"
+
+#### Scenario: closing without choosing a split
+
+- **WHEN** on Android, while the split is By percentage, "Split, By percentage" is tapped, and then "Cancel" is tapped or the back button is pressed
+- **THEN** the app goes back to the form, and the row is still "Split, By percentage"
+
+### Requirement: LEDGER-298.1 On Android, the Left Over list and Shared Between are sheets too
+
+WHERE Android, the mobile app SHALL make the Left Over list (LEDGER-293.2) and Shared Between (LEDGER-294.1), like the form's other lists (LEDGER-101.3), sheets that rise from the bottom and cover the form, titled "Left Over" and "Shared Between"; the Left Over list has "Cancel" in the header, and Shared Between has "Done"; pressing the back button also closes the list, and the choices already tapped in Shared Between are all kept.
+
+#### Scenario: the Left Over list
+
+- **WHEN** on Android, the amount is "100.01", and after Brisbane is selected, the split is set to By amount, "Left over $100.01, Shared equally" is tapped, and then "In proportion"
+- **THEN** the sheet's title is "Left Over", with "Cancel" and no "Done" in the header, listing "Shared equally", "By percentage" and "In proportion", with Shared equally marked as selected; tapping "In proportion" goes back to the form, and the row is "Left over $100.01, In proportion"
+
+#### Scenario: closing without choosing
+
+- **WHEN** on Android, while the Left over split is In proportion, the Left over row is tapped, and then "Cancel" is tapped or the back button is pressed
+- **THEN** the app goes back to the form, and the row is still "Left over $100.01, In proportion"
 
 #### Scenario: Shared Between
 
-- **WHEN** Android 上 Left over 的分法是 Shared equally 時，按「Between, Everyone」，按 Casey，再按「Done」
-- **THEN** sheet 的標題是「Shared Between」，標題列有「Done」、沒有「Cancel」，按 Casey 時 sheet 還開著；按「Done」回到表單，是「Between, 2 people」
+- **WHEN** on Android, while the Left over split is Shared equally, "Between, Everyone" is tapped, Casey is tapped, and then "Done"
+- **THEN** the sheet's title is "Shared Between", with "Done" and no "Cancel" in the header, and the sheet is still open when Casey is tapped; tapping "Done" goes back to the form, and the row is "Between, 2 people"
 
-#### Scenario: 選了之後按返回鍵
+#### Scenario: pressing the back button after choosing
 
-- **WHEN** Android 上在 Shared Between 按 Casey 之後按返回鍵
-- **THEN** 回到表單，是「Between, 2 people」
+- **WHEN** on Android, after Casey is tapped in Shared Between, the back button is pressed
+- **THEN** the app goes back to the form, and the row is "Between, 2 people"
 
-### Requirement: LEDGER-305.1 Android 上 Who Shares It? 也是 sheet
+### Requirement: LEDGER-305.1 On Android, Who Shares It? is a sheet too
 
-WHERE Android，the mobile app SHALL 讓每個品項的 Who Shares It?（LEDGER-301.1）和表單的其他清單一樣（LEDGER-101.3），是從底部升起、蓋在表單上的 sheet，標題是「Who Shares It?」，標題列有「Done」；按返回鍵也會關閉清單，已經按過的選擇都留著。品項的欄位和按鈕（LEDGER-300.1）在 Android 上名稱相同。
+WHERE Android, the mobile app SHALL make each item's Who Shares It? (LEDGER-301.1), like the form's other lists (LEDGER-101.3), a sheet that rises from the bottom and covers the form, titled "Who Shares It?", with "Done" in the header; pressing the back button also closes the list, and the choices already tapped are all kept. The item's fields and buttons (LEDGER-300.1) have the same accessibility labels on Android.
 
 #### Scenario: Who Shares It?
 
-- **WHEN** Android 上金額是「100.01」，選了 Brisbane 之後把分法選成 By item，按「Add Item」，按「For, Everyone」，按 Blake，再按「Done」
-- **THEN** sheet 的標題是「Who Shares It?」，標題列有「Done」、沒有「Cancel」，按 Blake 時 sheet 還開著；按「Done」回到表單，是「For, Taylor (You) and Casey」
+- **WHEN** on Android, the amount is "100.01", and after Brisbane is selected, the split is set to By item, "Add Item" is tapped, "For, Everyone" is tapped, Blake is tapped, and then "Done"
+- **THEN** the sheet's title is "Who Shares It?", with "Done" and no "Cancel" in the header, and the sheet is still open when Blake is tapped; tapping "Done" goes back to the form, and the row is "For, Taylor (You) and Casey"
 
-#### Scenario: 選了之後按返回鍵
+#### Scenario: pressing the back button after choosing
 
-- **WHEN** Android 上在 Who Shares It? 按 Blake 之後按返回鍵
-- **THEN** 回到表單，是「For, Taylor (You) and Casey」
+- **WHEN** on Android, after Blake is tapped in Who Shares It?, the back button is pressed
+- **THEN** the app goes back to the form, and the row is "For, Taylor (You) and Casey"
 
-#### Scenario: 品項
+#### Scenario: items
 
-- **WHEN** Android 上把分法選成 By item，按「Add Item」，在「Item 1 name」填「Wine」、「Item 1 amount」填「30」，再按「Add Item」，然後按「Remove item 1」
-- **THEN** 加了之後依序有「Remove item 1」、「Item 1 name」、「Item 1 amount」、「For, Everyone」和第二個品項的；拿掉之後只剩一個品項，它的兩個欄位都是空的，是「Left over $100.01, Shared equally」
+- **WHEN** on Android, the split is set to By item, "Add Item" is tapped, "Wine" is filled in "Item 1 name" and "30" in "Item 1 amount", "Add Item" is tapped again, and then "Remove item 1" is tapped
+- **THEN** after the items are added, there are, in order, "Remove item 1", "Item 1 name", "Item 1 amount", "For, Everyone" and the second item's; after the removal only one item is left, its two fields both empty, and there is "Left over $100.01, Shared equally"
 
-### Requirement: LEDGER-102.1 卡片之間用日期分隔
+### Requirement: LEDGER-102.1 Dates separate the cards
 
-The mobile app SHALL 在支出清單、群組的畫面和 Trash，在每一段連續同一天的卡片上方顯示這一天的日期（格式照 LEDGER-30.2）；群組的畫面上還款的列和卡片一樣算在一段裡（LEDGER-350.3），角色是標題，每一段顯示一次；Trash 依移到垃圾桶的先後排列，支出清單和群組的畫面的排序也可以不是按日期（LEDGER-121.1），所以同一天可能分成幾段。
+The mobile app SHALL show, on the expense list, a group's screen and Trash, above each run of consecutive cards of the same day, the date of that day (in the format of LEDGER-30.2); on a group's screen, repayment rows count in a run the same as cards (LEDGER-350.3); the date has the role heading and shows once for each run; Trash is ordered by when the expenses were moved to the trash, and the sort order of the expense list and of a group's screen can also be other than by date (LEDGER-121.1), so one day can be split into several runs.
 
-#### Scenario: 支出清單
+#### Scenario: the expense list
 
-- **WHEN** 有 `2026-10-30` 的「Coffee run」和「Lunch」，以及 `2026-10-29` 的「Taxi」
-- **THEN** 由上而下依序是「Oct 30, 2026」、兩張 10 月 30 日的卡片、「Oct 29, 2026」、Taxi 的卡片；日期是標題
+- **WHEN** there are "Coffee run" and "Lunch" on `2026-10-30`, and "Taxi" on `2026-10-29`
+- **THEN** from top to bottom come, in order, "Oct 30, 2026", the two cards of October 30, "Oct 29, 2026" and Taxi's card; the dates are headings
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** Brisbane 有 `2026-10-30` 的「Dinner」和 `2026-10-29` 的「Taxi」
-- **THEN** Brisbane 的畫面依序是「Oct 30, 2026」、Dinner 的卡片、「Oct 29, 2026」、Taxi 的卡片
+- **WHEN** Brisbane has "Dinner" on `2026-10-30` and "Taxi" on `2026-10-29`
+- **THEN** Brisbane's screen shows, in order, "Oct 30, 2026", Dinner's card, "Oct 29, 2026" and Taxi's card
 
 #### Scenario: Trash
 
-- **WHEN** 依序把 `2026-10-30` 的 A、`2026-10-29` 的 B、`2026-10-30` 的 C 移到垃圾桶
-- **THEN** Trash 由上而下依序是「Oct 30, 2026」、C、「Oct 29, 2026」、B、「Oct 30, 2026」、A
+- **WHEN** A on `2026-10-30`, B on `2026-10-29` and C on `2026-10-30` are moved to the trash, in that order
+- **THEN** from top to bottom, Trash is, in order, "Oct 30, 2026", C, "Oct 29, 2026", B, "Oct 30, 2026", A
 
-#### Scenario: 不按日期排序
+#### Scenario: not sorted by date
 
-- **WHEN** 有 `2026-10-30` 的 5.00 USD 的「A」、`2026-10-29` 的 20.00 USD 的「B」和 `2026-10-30` 的 50.00 USD 的「C」，把支出清單的排序換成 Lowest Amount
-- **THEN** 由上而下依序是「Oct 30, 2026」、A、「Oct 29, 2026」、B、「Oct 30, 2026」、C
+- **WHEN** there are "A" of 5.00 USD on `2026-10-30`, "B" of 20.00 USD on `2026-10-29` and "C" of 50.00 USD on `2026-10-30`, and the expense list's sort order is changed to Lowest Amount
+- **THEN** from top to bottom come, in order, "Oct 30, 2026", A, "Oct 29, 2026", B, "Oct 30, 2026", C
 
-#### Scenario: 最舊在前
+#### Scenario: oldest first
 
-- **WHEN** 有同樣的三筆，把排序換成 Oldest First
-- **THEN** 由上而下依序是「Oct 29, 2026」、B、「Oct 30, 2026」、A、C
+- **WHEN** with the same three expenses, the sort order is changed to Oldest First
+- **THEN** from top to bottom come, in order, "Oct 29, 2026", B, "Oct 30, 2026", A, C
 
-### Requirement: LEDGER-103.1 (e2e) 關閉日曆的那一下不會觸發表單上的其他東西
+### Requirement: LEDGER-103.1 (e2e) The tap that closes the calendar triggers nothing else on the form
 
-WHERE iOS，WHEN 支出表單的日曆開著時使用者按日曆外面，the mobile app SHALL 只關閉日曆，那一下不打開清單，也不讓欄位取得焦點。iOS 的日期欄位裡，打開日曆的系統按鈕名稱是「Date Picker」，日曆裡有名稱是「Previous Month」的按鈕。
+WHERE iOS, WHEN the user taps outside the calendar while the expense form's calendar is open, the mobile app SHALL only close the calendar, and that tap opens no list and gives no field focus. In iOS's date field, the system button that opens the calendar has the accessibility label "Date Picker", and the calendar has a button with the accessibility label "Previous Month".
 
-#### Scenario: 按分類
+#### Scenario: tapping the category
 
-- **WHEN** iOS 上打開日曆，直接按「Category, Food & Dining」那一列
-- **THEN** 只有日曆關閉，分類清單沒有打開；按同一個地方再按一次才打開
+- **WHEN** on iOS, the calendar is opened, and the "Category, Food & Dining" row is tapped directly
+- **THEN** only the calendar closes, and the category list does not open; tapping the same place again opens it
 
-#### Scenario: 按標題
+#### Scenario: tapping the title
 
-- **WHEN** iOS 上打開日曆，直接按「Expense title」
-- **THEN** 只有日曆關閉，標題欄位沒有取得焦點；按同一個地方再按一次才取得焦點
+- **WHEN** on iOS, the calendar is opened, and "Expense title" is tapped directly
+- **THEN** only the calendar closes, and the title field does not get focus; tapping the same place again gives it focus
 
-### Requirement: LEDGER-104.1 (manual) iOS 上表單選單的外觀
+### Requirement: LEDGER-104.1 (manual) The look of the form's menus on iOS
 
-WHERE iOS，the mobile app SHALL 讓打開清單的列顯示標籤、現在的值和上下箭頭，值只佔一行，放不下時尾端漸層消失（SHELL-68.1）；分類清單每一項前面的色點是分類的顏色；選單浮在表單上，表單不動；有欄位正在輸入時打開清單，鍵盤不收起，選單在鍵盤上方。
+WHERE iOS, the mobile app SHALL make each row that opens a list show its label, the current value and up and down arrows, the value taking only one line, its end fading out with a gradient when it does not fit (SHELL-68.1); in the category list, the dot before each option is in the category's color; the menu floats above the form, and the form does not move; when a list is opened while a field is being typed in, the keyboard stays open, and the menu is above the keyboard.
 
-#### Scenario: 列
+#### Scenario: rows
 
-- **WHEN** iOS 上打開選了 Brisbane 的 New Expense
-- **THEN** 「Category」、「Group」、「Paid by」、「Split between」和「Split」都是標籤在左，值和上下箭頭在右，分類的值前面有色點；名稱很長的群組只佔一行，尾端漸層消失
+- **WHEN** on iOS, New Expense is opened with Brisbane selected
+- **THEN** "Category", "Group", "Paid by", "Split between" and "Split" each have the label on the left and the value and the up and down arrows on the right, with a dot before the category's value; a group with a very long name takes only one line, its end fading out with a gradient
 
-#### Scenario: 色點
+#### Scenario: the dot
 
-- **WHEN** iOS 上按「Category, Food & Dining」
-- **THEN** 選單裡每個分類前面都有清楚的色點，顏色和 Manage Categories 裡的一樣
+- **WHEN** on iOS, "Category, Food & Dining" is tapped
+- **THEN** every category in the menu has a clear dot before it, in the same color as in Manage Categories
 
-#### Scenario: 打字時打開
+#### Scenario: opening while typing
 
-- **WHEN** iOS 上打開軟體鍵盤輸入標題，按「Category, Food & Dining」
-- **THEN** 鍵盤還在，選單完整顯示在鍵盤上方
+- **WHEN** on iOS, the software keyboard is opened to type the title, and "Category, Food & Dining" is tapped
+- **THEN** the keyboard is still there, and the menu shows in full above the keyboard
 
-### Requirement: LEDGER-105.1 (manual) iOS 上字級很大時，表單的 Date 列上下排
+### Requirement: LEDGER-105.1 (manual) On iOS at large text sizes, the form's Date row is stacked
 
-WHERE iOS，WHILE 手機的字級是輔助使用字級，the mobile app SHALL 讓支出表單的 Date 列上下排：「Date」在上、日期在下，都靠左，兩者都完整顯示；按日期和關閉日曆見 LEDGER-106.1。比這小的字級，「Date」和日期並排。
+WHERE iOS, WHILE the phone's text size is an accessibility text size, the mobile app SHALL stack the expense form's Date row: "Date" above and the date below, each aligned left, and the two both shown in full; for tapping the date and closing the calendar, see LEDGER-106.1. At text sizes smaller than these, "Date" and the date are side by side.
 
-#### Scenario: 最大的輔助使用字級
+#### Scenario: the largest accessibility text size
 
-- **WHEN** iOS 上把字級設成最大的輔助使用字級，打開 New Expense
-- **THEN** 「Date」完整顯示在一行，沒有被拆成一字一行；日期在它的下一行，完整顯示，沒有超出畫面
+- **WHEN** on iOS, the text size is set to the largest accessibility text size, and New Expense is opened
+- **THEN** "Date" shows in full on one line, not broken into one character per line; the date is on the line below it, shown in full, not running off the screen
 
-#### Scenario: 最大的一般字級
+#### Scenario: the largest standard text size
 
-- **WHEN** iOS 上把字級設成最大的非輔助使用字級，打開 New Expense
-- **THEN** 「Date」和日期在同一行
+- **WHEN** on iOS, the text size is set to the largest text size that is not an accessibility text size, and New Expense is opened
+- **THEN** "Date" and the date are on the same line
 
-### Requirement: LEDGER-106.1 (e2e) iOS 上字級很大時，按日期和關閉日曆照常
+### Requirement: LEDGER-106.1 (e2e) On iOS at large text sizes, tapping the date and closing the calendar work as usual
 
-WHERE iOS，WHILE 手機的字級是輔助使用字級，WHEN 使用者按支出表單的日期，the mobile app SHALL 打開日曆；日曆開著時按日曆外面，只關閉日曆，那一下不讓欄位取得焦點，也不打開清單（LEDGER-103.1）。iOS 的日期欄位裡，打開日曆的系統按鈕名稱是「Date Picker」，日曆裡有名稱是「Previous Month」的按鈕。
+WHERE iOS, WHILE the phone's text size is an accessibility text size, WHEN the user taps the expense form's date, the mobile app SHALL open the calendar; when the user taps outside the calendar while it is open, it only closes the calendar, and that tap gives no field focus and opens no list (LEDGER-103.1). In iOS's date field, the system button that opens the calendar has the accessibility label "Date Picker", and the calendar has a button with the accessibility label "Previous Month".
 
-#### Scenario: 打開和關閉日曆
+#### Scenario: opening and closing the calendar
 
-- **WHEN** iOS 上把字級設成最小的輔助使用字級，打開 New Expense，按「Date Picker」，再按「Expense note」那裡
-- **THEN** 第一下打開日曆；第二下只關閉日曆，備註欄位沒有取得焦點；再按一次同一個地方才取得焦點
+- **WHEN** on iOS, the text size is set to the smallest accessibility text size, New Expense is opened, "Date Picker" is tapped, and then the user taps where "Expense note" is
+- **THEN** the first tap opens the calendar; the second only closes the calendar, and the note field does not get focus; tapping the same place again gives it focus
 
 ### Requirement: LEDGER-107.2 支出清單和群組的畫面一次顯示一個期間
 
