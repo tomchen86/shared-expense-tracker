@@ -8859,1491 +8859,1491 @@ WHERE an iPhone or an Android phone, the mobile app SHALL let the capsule row be
 - **WHEN** the Android phone is in light appearance, the app's appearance option is Dark, and the menu of the period name, the Category capsule's menu, the Amount sheet and the naming dialog are opened; then the phone is switched to dark appearance and the app's appearance option to Light, and the same is done once more
 - **THEN** the first time, the capsules, menus, sheet and dialog are all dark, like the app's screens; the second time, they are all light
 
-### Requirement: LEDGER-151.1 需要確認的支出的卡片多一行標記
+### Requirement: LEDGER-151.1 The card of an expense that needs review has one more line with the mark
 
-WHILE 一筆支出需要確認（sync），the mobile app SHALL 在它的每一張卡片上、分類那一行的下面多顯示一行標記：一個警示圖示，iOS 上是 SF Symbol `exclamationmark.triangle.fill`，Android 上是 Material Symbol `warning`，後面是文字「Your change was replaced」；卡片的其他內容不變（LEDGER-33.5、LEDGER-65.4、GROUPS-61.7），螢幕閱讀器在日期之後讀出「Your change was replaced」，不讀圖示。不需要確認的支出的卡片沒有這一行；垃圾桶裡的支出不算需要確認，所以 Deleted Expenses 的卡片也沒有。
+WHILE an expense needs review (sync), the mobile app SHALL show one more line on each of its cards, below the category line, holding the mark: a warning icon, on iOS the SF Symbol `exclamationmark.triangle.fill` and on Android the Material Symbol `warning`, followed by the text "Your change was replaced"; the rest of the card is unchanged (LEDGER-33.5, LEDGER-65.4, GROUPS-61.7), and the screen reader reads "Your change was replaced" after the date, not reading the icon. The card of an expense that does not need review has no such line; an expense in the trash does not count as needing review, so the cards on Deleted Expenses have none either.
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** 名字是「Taylor」，Brisbane 是共同帳本，你把 Dinner 的金額改成 120.00，之後套用別支手機的 90.00（sync）
-- **THEN** Brisbane 的畫面上 Dinner 的卡片依序顯示「Dinner」、「$90.00」、「Food & Dining」、「Paid by Casey」、「Your change was replaced」；螢幕閱讀器讀出一個按鈕，依序是「Dinner」、「$90.00」、「Food & Dining」、「Paid by Casey」、「Oct 30, 2026」和「Your change was replaced」
+- **WHEN** the name is "Taylor", and Brisbane is a shared ledger; you change Dinner's amount to 120.00, and then another phone's 90.00 is applied (sync)
+- **THEN** on Brisbane's screen, Dinner's card shows, in order, "Dinner", "$90.00", "Food & Dining", "Paid by Casey" and "Your change was replaced"; the screen reader reads one button: "Dinner", "$90.00", "Food & Dining", "Paid by Casey", "Oct 30, 2026" and "Your change was replaced", in order
 
-#### Scenario: 支出清單
+#### Scenario: the expense list
 
-- **WHEN** 同樣的情況下看支出清單
-- **THEN** Dinner 的卡片依序顯示「Dinner」、「$30.00」、「Food & Dining」、「Brisbane」、「Your change was replaced」
+- **WHEN** in the same situation, the expense list is looked at
+- **THEN** Dinner's card shows, in order, "Dinner", "$30.00", "Food & Dining", "Brisbane" and "Your change was replaced"
 
-#### Scenario: 類別的支出
+#### Scenario: the category expenses screen
 
-- **WHEN** 同樣的情況下，在 Brisbane 的 Insights 按 Food & Dining 那一列；或在個人的 Insights 按 Food & Dining 那一列
-- **THEN** 類別的支出（INSIGHTS-49.1）上 Dinner 的卡片，前者依序顯示「Dinner」、「$90.00」、「Food & Dining」、「Paid by Casey」、「Your change was replaced」，後者依序顯示「Dinner」、「$30.00」、「Food & Dining」、「Brisbane」、「Your change was replaced」
+- **WHEN** in the same situation, the Food & Dining row is tapped on Brisbane's Insights; or the Food & Dining row is tapped on personal Insights
+- **THEN** on the category expenses screen (INSIGHTS-49.1), Dinner's card shows, for the former, in order, "Dinner", "$90.00", "Food & Dining", "Paid by Casey" and "Your change was replaced", and for the latter, in order, "Dinner", "$30.00", "Food & Dining", "Brisbane" and "Your change was replaced"
 
-#### Scenario: 圖示
+#### Scenario: the icon
 
-- **WHEN** 在 iOS 和 Android 上看這張卡片
-- **THEN** 「Your change was replaced」前面的圖示，iOS 上是 `exclamationmark.triangle.fill`，Android 上是 `warning`
+- **WHEN** this card is looked at on iOS and on Android
+- **THEN** the icon before "Your change was replaced" is `exclamationmark.triangle.fill` on iOS, and `warning` on Android
 
-#### Scenario: 不需要確認的支出
+#### Scenario: an expense that does not need review
 
-- **WHEN** 別支手機的事件只改了 Dinner 的標題和備註；或它看過你的 120.00 才把金額改成 90.00；Brisbane 另有一筆沒有人改過的 Taxi
-- **THEN** 這些卡片都沒有「Your change was replaced」
+- **WHEN** the other phone's event changed only Dinner's title and note; or it changed the amount to 90.00 only after seeing your 120.00; Brisbane also has a Taxi that nobody has changed
+- **THEN** none of these cards has "Your change was replaced"
 
-#### Scenario: 現在的那一組又和你的相同
+#### Scenario: the current unit the same as yours again
 
-- **WHEN** Dinner 需要確認時，套用另一個看過 90.00、把金額那一組改回 12000 USD、Casey 付 12000、分攤依序是 Blake 4000、Taylor 4000、Casey 4000 的事件
-- **THEN** Dinner 的卡片沒有「Your change was replaced」
+- **WHEN** while Dinner needs review, another event is applied that has seen 90.00 and changes the money unit back to 12000 USD, Casey paying 12000, with shares of Blake 4000, Taylor 4000 and Casey 4000, in that order
+- **THEN** Dinner's card has no "Your change was replaced"
 
-#### Scenario: 垃圾桶
+#### Scenario: the trash
 
-- **WHEN** Dinner 需要確認時把它移到垃圾桶，看 Brisbane 的 Deleted Expenses，再把它還原
-- **THEN** Deleted Expenses 上 Dinner 的卡片沒有「Your change was replaced」；還原之後支出清單上它的卡片又有
+- **WHEN** while Dinner needs review, it is moved to the trash, Brisbane's Deleted Expenses is looked at, and then it is restored
+- **THEN** Dinner's card on Deleted Expenses has no "Your change was replaced"; after it is restored, its card on the expense list has it again
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** Dinner 需要確認時重新啟動 app
-- **THEN** 支出清單和 Brisbane 的畫面上，Dinner 的卡片仍有「Your change was replaced」
+- **WHEN** the app is relaunched while Dinner needs review
+- **THEN** on the expense list and on Brisbane's screen, Dinner's card still has "Your change was replaced"
 
-### Requirement: LEDGER-152.4 需要確認的支出的明細最上面列出現在的和你的那一組
+### Requirement: LEDGER-152.4 Lists the current unit and your unit at the top of the details screen of an expense that needs review
 
-WHILE 一筆支出需要確認（sync），the mobile app SHALL 在它的明細最上面、支出的標題上方顯示標記的區塊，由上而下是：LEDGER-151.1 的圖示和「Your change was replaced」；「This expense was changed on another phone before your change reached it. Choose which version to keep.」；「CURRENT」和現在的那一組；「YOURS」和你的那一組；以及角色為 button、名稱為「Keep Current」和「Use Mine」的兩個按鈕（LEDGER-153.1、LEDGER-154.1）。每一組依序三行：全額，用那一組的幣別和手機地區的貨幣格式（LEDGER-40.2）；「Paid by <付款的人>」；「Split between <分攤的人>」；人依那一組裡的順序以「, 」隔開，是他現在的名稱，你的成員加上「 (You)」，前成員是他存著的名稱（LEDGER-66.6）。一組有兩筆以上的付款時，「Paid by」那一行每個人的名稱後面再接一個空格和他付的金額，格式和全額一樣，所以兩組只差在每個人付多少時也分得出來。一組的分攤不是照 LEDGER-6.1 依那一組的順序平分全額的結果時，「Split between」那一行每個人的名稱後面也接一個空格和他的份額，格式和全額一樣，所以兩組只差在每個人分多少時也分得出來；是平分的結果時只寫名稱。一組帶著這個 app 寫的分法時（sync 的 SYNC-435.1），這三行下面再一行說它的分法：By percentage 是「Split by percentage」，By amount 是「Split by amount」，By item 是「Split by item」；不帶分法，或帶著的不是這個 app 寫的分法時，沒有這一行，Equally 的一組也是這樣。兩組的每一行都相同時，也就是兩組只差在分法裡的數字、品項或 Left over 的設定，「YOURS」那一組下面、兩個按鈕上面再一行「Only the details of the split differ.」；有任何一行不同時沒有這一行。區塊下面是明細原本的內容，照現在的那一組顯示，「HOW IT WAS SPLIT」也是（LEDGER-288.3）；明細開著時支出變成需要確認，區塊不必重新打開就出現，不再需要確認時也不必重新打開就消失，套用的事件只換了金額那一組帶著的分法也一樣。支出不需要確認時沒有這個區塊；Trash 和 Deleted Expenses 的唯讀明細（LEDGER-78.5、LEDGER-242.2）也沒有。
+WHILE an expense needs review (sync), the mobile app SHALL show the mark's block at the very top of its details screen, above the expense's title, holding, from top to bottom: LEDGER-151.1's icon and "Your change was replaced"; "This expense was changed on another phone before your change reached it. Choose which version to keep."; "CURRENT" and the current unit; "YOURS" and your unit; and two buttons with the role button and the accessibility labels "Keep Current" and "Use Mine" (LEDGER-153.1, LEDGER-154.1). Each unit has three lines, in order: the full amount, in that unit's currency and the phone region's currency format (LEDGER-40.2); "Paid by <payer>"; "Split between <people sharing>"; the people are in their order in that unit, separated by ", ", each by their current name, your member with " (You)" added, and a former member by the name stored for them (LEDGER-66.6). When a unit has two or more payments, each person's name on the "Paid by" line is followed by a space and the amount they paid, in the same format as the full amount, so the two units can be told apart even when they differ only in how much each person paid. When a unit's shares are not the result of splitting the full amount evenly in that unit's order by LEDGER-6.1, each person's name on the "Split between" line is also followed by a space and their share, in the same format as the full amount, so the two units can be told apart even when they differ only in how much each person shares; when they are the result of splitting evenly, only the names are written. When a unit carries a split this app writes (sync's SYNC-435.1), one more line below these three says its split: "Split by percentage" for By percentage, "Split by amount" for By amount, "Split by item" for By item; when it carries no split, or the split it carries is not one this app writes, there is no such line, and the same holds for a unit split Equally. When every line of the two units is the same, that is, the two units differ only in the numbers or items of the split or in the Left over settings, one more line, "Only the details of the split differ.", is below the "YOURS" unit and above the two buttons; when any line differs, there is no such line. Below the block is the details screen's own content, shown by the current unit, "HOW IT WAS SPLIT" too (LEDGER-288.3); when an expense comes to need review while its details screen is open, the block appears without the screen being reopened, and when it no longer needs review, the block disappears without the screen being reopened, the same when the event applied changed only the split the money unit carries. When the expense does not need review, there is no such block; nor is there one on the read-only details screens of Trash and Deleted Expenses (LEDGER-78.5, LEDGER-242.2).
 
-#### Scenario: 金額不同
+#### Scenario: different amounts
 
-- **WHEN** 名字是「Taylor」，你把 Dinner 的金額改成 120.00，之後套用別支手機的 90.00，打開 Dinner 的明細
-- **THEN** 由上而下依序是「Your change was replaced」、「This expense was changed on another phone before your change reached it. Choose which version to keep.」、「CURRENT」、「$90.00」、「Paid by Casey」、「Split between Blake, Taylor (You), Casey」、「YOURS」、「$120.00」、「Paid by Casey」、「Split between Blake, Taylor (You), Casey」、「Keep Current」、「Use Mine」，再來是「Dinner」、「$90.00」和明細其他的內容
+- **WHEN** the name is "Taylor"; you change Dinner's amount to 120.00, then another phone's 90.00 is applied, and Dinner's details screen is opened
+- **THEN** from top to bottom are, in order, "Your change was replaced", "This expense was changed on another phone before your change reached it. Choose which version to keep.", "CURRENT", "$90.00", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "YOURS", "$120.00", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "Keep Current", "Use Mine", and then "Dinner", "$90.00" and the rest of the details screen's content
 
-#### Scenario: 金額相同，付款人和分攤不同
+#### Scenario: the same amount, different payers and shares
 
-- **WHEN** 你把 Dinner 的付款人改成 Taylor（金額仍是 10001），之後套用別支手機沒看過它、把金額那一組改成 10001 USD、Casey 付 10001、分攤依序是 Blake 5001、Casey 5000 的事件
-- **THEN** 「CURRENT」下面是「$100.01」、「Paid by Casey」、「Split between Blake, Casey」；「YOURS」下面是「$100.01」、「Paid by Taylor (You)」、「Split between Blake, Taylor (You), Casey」
+- **WHEN** you change Dinner's payer to Taylor (the amount still 10001), and then another phone's event is applied that has not seen this and changes the money unit to 10001 USD, Casey paying 10001, with shares of Blake 5001 and Casey 5000, in that order
+- **THEN** under "CURRENT" are "$100.01", "Paid by Casey" and "Split between Blake, Casey"; under "YOURS" are "$100.01", "Paid by Taylor (You)" and "Split between Blake, Taylor (You), Casey"
 
-#### Scenario: 幣別不同
+#### Scenario: different currencies
 
-- **WHEN** 你把 Dinner 的金額改成 120.00，之後套用別支手機沒看過它、把金額那一組改成 9000 JPY、Casey 付 9000、分攤依序是 Blake 3000、Taylor 3000、Casey 3000 的事件
-- **THEN** 「CURRENT」下面的全額是「¥9,000」，「YOURS」下面的是「$120.00」
+- **WHEN** you change Dinner's amount to 120.00, and then another phone's event is applied that has not seen this and changes the money unit to 9000 JPY, Casey paying 9000, with shares of Blake 3000, Taylor 3000 and Casey 3000, in that order
+- **THEN** the full amount under "CURRENT" is "¥9,000", and the one under "YOURS" is "$120.00"
 
-#### Scenario: 成員改了名或被移出
+#### Scenario: a member renamed or removed
 
-- **WHEN** Dinner 需要確認之後，把 Casey 改名為「Cass」，把 Blake 移出 Brisbane
-- **THEN** 兩組都是「Paid by Cass」和「Split between Blake, Taylor (You), Cass」
+- **WHEN** after Dinner comes to need review, Casey is renamed "Cass", and Blake is removed from Brisbane
+- **THEN** each of the two units has "Paid by Cass" and "Split between Blake, Taylor (You), Cass"
 
-#### Scenario: 明細開著時被蓋掉
+#### Scenario: overwritten while the details screen is open
 
-- **WHEN** 你把 Dinner 的金額改成 120.00，Dinner 的明細開著時套用別支手機的 90.00
-- **THEN** 不必重新打開，明細最上面就有這個區塊，下面的金額是「$90.00」
+- **WHEN** you change Dinner's amount to 120.00, and another phone's 90.00 is applied while Dinner's details screen is open
+- **THEN** without the screen being reopened, this block is at the very top of the details screen, and the amount below it is "$90.00"
 
-#### Scenario: 從群組的畫面打開
+#### Scenario: opened from a group's screen
 
-- **WHEN** Dinner 需要確認時，在 Brisbane 的畫面點它的卡片
-- **THEN** 明細最上面有這個區塊
+- **WHEN** while Dinner needs review, its card is tapped on Brisbane's screen
+- **THEN** this block is at the very top of the details screen
 
-#### Scenario: 不需要確認的支出
+#### Scenario: an expense that does not need review
 
-- **WHEN** 打開沒有被蓋掉過的 Taxi 的明細
-- **THEN** 沒有這個區塊，最上面是「Taxi」
+- **WHEN** the details screen of Taxi, which has never been overwritten, is opened
+- **THEN** there is no such block, and the top is "Taxi"
 
-#### Scenario: 唯讀明細
+#### Scenario: the read-only details screen
 
-- **WHEN** Dinner 需要確認時把它移到垃圾桶，在 Brisbane 的 Deleted Expenses 點它的卡片
-- **THEN** 唯讀明細最上面是「This expense is in Deleted Expenses.」，沒有這個區塊，也沒有「Keep Current」和「Use Mine」
+- **WHEN** while Dinner needs review, it is moved to the trash, and its card is tapped on Brisbane's Deleted Expenses
+- **THEN** the top of the read-only details screen is "This expense is in Deleted Expenses.", with no such block, and no "Keep Current" or "Use Mine"
 
-#### Scenario: 兩位付款人，只差在每個人付多少
+#### Scenario: two payers, differing only in how much each person paid
 
-- **WHEN** 你把 Dinner 的付款改成依序是 Taylor 的 4001 和 Casey 的 6000（金額仍是 10001），之後套用別支手機沒看過它、把付款改成依序是 Taylor 的 6000 和 Casey 的 4001 的事件
-- **THEN** 「CURRENT」下面是「$100.01」、「Paid by Taylor (You) $60.00, Casey $40.01」、「Split between Blake, Taylor (You), Casey」；「YOURS」下面是「$100.01」、「Paid by Taylor (You) $40.01, Casey $60.00」、「Split between Blake, Taylor (You), Casey」
+- **WHEN** you change Dinner's payments to Taylor's 4001 and Casey's 6000, in that order (the amount still 10001), and then another phone's event is applied that has not seen this and changes the payments to Taylor's 6000 and Casey's 4001, in that order
+- **THEN** under "CURRENT" are "$100.01", "Paid by Taylor (You) $60.00, Casey $40.01" and "Split between Blake, Taylor (You), Casey"; under "YOURS" are "$100.01", "Paid by Taylor (You) $40.01, Casey $60.00" and "Split between Blake, Taylor (You), Casey"
 
-#### Scenario: 只差在每個人分多少
+#### Scenario: differing only in how much each person shares
 
-- **WHEN** 你把 Dinner 的分法改成 By percentage，Blake 50、Taylor 25、Casey 25（金額仍是 10001），之後套用別支手機沒看過它、把金額那一組改成 10001 USD、Taylor 付 10001、分攤依序是 Blake 3334、Taylor 3334、Casey 3333 的事件
-- **THEN** 「CURRENT」下面是「$100.01」、「Paid by Taylor (You)」、「Split between Blake, Taylor (You), Casey」，沒有第四行；「YOURS」下面是「$100.01」、「Paid by Casey」、「Split between Blake $50.01, Taylor (You) $25.00, Casey $25.00」、「Split by percentage」；沒有「Only the details of the split differ.」
+- **WHEN** you change Dinner's split to By percentage, Blake 50, Taylor 25, Casey 25 (the amount still 10001), and then another phone's event is applied that has not seen this and changes the money unit to 10001 USD, Taylor paying 10001, with shares of Blake 3334, Taylor 3334 and Casey 3333, in that order
+- **THEN** under "CURRENT" are "$100.01", "Paid by Taylor (You)" and "Split between Blake, Taylor (You), Casey", with no fourth line; under "YOURS" are "$100.01", "Paid by Casey", "Split between Blake $50.01, Taylor (You) $25.00, Casey $25.00" and "Split by percentage"; there is no "Only the details of the split differ."
 
-#### Scenario: 只差在分法
+#### Scenario: differing only in the split
 
-- **WHEN** 你把平分給 Taylor 和 Casey 的 10000 USD 的 Lunch 的分法改成 By percentage，Taylor 50、Casey 50，之後套用別支手機沒看過它、把金額那一組改成金額、幣別、付款和分攤都一樣、帶著 By amount、Taylor 50、Casey 50 的分法的事件
-- **THEN** 「CURRENT」下面是「$100.00」、「Paid by Casey」、「Split between Taylor (You), Casey」、「Split by amount」；「YOURS」下面的前三行相同，第四行是「Split by percentage」；沒有「Only the details of the split differ.」
+- **WHEN** you change the split of Lunch, 10000 USD split evenly between Taylor and Casey, to By percentage, Taylor 50, Casey 50, and then another phone's event is applied that has not seen this and changes the money unit to one with the same amount, currency, payments and shares, carrying the split By amount, Taylor 50, Casey 50
+- **THEN** under "CURRENT" are "$100.00", "Paid by Casey", "Split between Taylor (You), Casey" and "Split by amount"; under "YOURS" the first three lines are the same, and the fourth line is "Split by percentage"; there is no "Only the details of the split differ."
 
-#### Scenario: 只差在品項的名稱
+#### Scenario: differing only in an item's name
 
-- **WHEN** 你把 By item、「Wine」70.01 只給 Taylor、「Steak」30 只給 Casey 的 10001 USD 的 Dinner 的「Wine」改成「Red wine」，之後套用別支手機沒看過它、把「Steak」改成「Ribeye」的事件，它的金額、幣別、付款和分攤都一樣
-- **THEN** 兩組都是「$100.01」、「Paid by Casey」、「Split between Taylor (You) $70.01, Casey $30.00」、「Split by item」；「YOURS」那一組下面是「Only the details of the split differ.」，再來是「Keep Current」和「Use Mine」；下面明細的 HOW IT WAS SPLIT 是「Wine」和「Ribeye」
+- **WHEN** for Dinner, 10001 USD By item, with "Wine" 70.01 only for Taylor and "Steak" 30 only for Casey, you change "Wine" to "Red wine", and then another phone's event is applied that has not seen this and changes "Steak" to "Ribeye", its amount, currency, payments and shares all the same
+- **THEN** each of the two units is "$100.01", "Paid by Casey", "Split between Taylor (You) $70.01, Casey $30.00" and "Split by item"; below the "YOURS" unit is "Only the details of the split differ.", and then "Keep Current" and "Use Mine"; HOW IT WAS SPLIT on the details screen below is "Wine" and "Ribeye"
 
-#### Scenario: 一組是 Equally，一組沒有分法
+#### Scenario: one unit Equally, one with no split
 
-- **WHEN** 你把 Dinner 的金額改成 120.00，之後套用別支手機沒看過它、把金額那一組改成 9000 USD、Casey 付 9000、分攤依序是 Blake 2000、Taylor 3000、Casey 4000、不帶分法的事件
-- **THEN** 兩組都只有三行，沒有說分法的那一行
+- **WHEN** you change Dinner's amount to 120.00, and then another phone's event is applied that has not seen this and changes the money unit to 9000 USD, Casey paying 9000, with shares of Blake 2000, Taylor 3000 and Casey 4000, in that order, carrying no split
+- **THEN** each of the two units has only three lines, with no line saying the split
 
-#### Scenario: 明細開著時不再需要確認
+#### Scenario: no longer needing review while the details screen is open
 
-- **WHEN** 同樣只差在分法的 Lunch 需要確認，它的明細開著；這時套用別支手機之後把金額那一組改回和你的那一組一模一樣、帶著 By percentage、50 和 50 的分法的事件
-- **THEN** 不必重新打開，標記的區塊就消失，沒有「Keep Current」和「Use Mine」；明細的 HOW IT WAS SPLIT 是「By percentage」
+- **WHEN** the same Lunch, differing only in the split, needs review, and its details screen is open; then a later event of the other phone is applied that changes the money unit back to exactly your unit, carrying the split By percentage, 50 and 50
+- **THEN** without the screen being reopened, the mark's block disappears, with no "Keep Current" or "Use Mine"; HOW IT WAS SPLIT on the details screen is "By percentage"
 
-### Requirement: LEDGER-153.1 按 Keep Current 留下現在的那一組
+### Requirement: LEDGER-153.1 Tapping Keep Current keeps the current unit
 
-WHEN 使用者在需要確認的支出的明細按「Keep Current」，the mobile app SHALL 不改這筆支出，讓它不再需要確認（SYNC-131.1）：存好之後明細仍開著，標記的區塊消失，其他內容不變，它在每個畫面的卡片都沒有標記那一行，重新啟動 app 之後也一樣；存好之前再按「Keep Current」或「Use Mine」都不再做一次；存不進本機資料時，跳出標題「Unable to Save Expense」、內容「Your expense could not be saved. Please try again.」的提示框，支出仍需要確認，本機資料和按之前一樣。支出的群組已封存時也照樣可以按。
+WHEN the user taps "Keep Current" on the details screen of an expense that needs review, the mobile app SHALL leave this expense unchanged and make it no longer need review (SYNC-131.1): once that is saved, the details screen is still open, the mark's block disappears, the rest of the content is unchanged, and its cards on every screen have no line with the mark, the same after the app is relaunched; before saving finishes, tapping "Keep Current" or "Use Mine" again does nothing more; when it cannot be saved to the local data, an alert titled "Unable to Save Expense" with the message "Your expense could not be saved. Please try again." shows, the expense still needs review, and the local data is the same as before the tap. When the expense's group is archived, Keep Current can still be tapped all the same.
 
-#### Scenario: 按下
+#### Scenario: tapping it
 
-- **WHEN** Dinner 需要確認（現在的那一組是 $90.00 的，你的是 $120.00 的）時，在它的明細按「Keep Current」
-- **THEN** 明細仍開著，最上面是「Dinner」和「$90.00」，沒有標記的區塊；返回之後，支出清單和 Brisbane 的畫面上 Dinner 的卡片都沒有「Your change was replaced」，卡片金額不變
+- **WHEN** while Dinner needs review (the current unit being the $90.00 one, and yours the $120.00 one), "Keep Current" is tapped on its details screen
+- **THEN** the details screen is still open, its top being "Dinner" and "$90.00", with no mark's block; after going back, Dinner's cards on the expense list and on Brisbane's screen have no "Your change was replaced", and the card amounts are unchanged
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 按了「Keep Current」之後重新啟動 app
-- **THEN** Dinner 的卡片和明細都沒有標記
+- **WHEN** after "Keep Current" is tapped, the app is relaunched
+- **THEN** neither Dinner's card nor its details screen has the mark
 
-#### Scenario: 存不進去
+#### Scenario: cannot be saved
 
-- **WHEN** 資料庫無法寫入時按「Keep Current」
-- **THEN** 跳出「Unable to Save Expense」和「Your expense could not be saved. Please try again.」；明細仍有標記的區塊，兩個按鈕都可以再按；恢復後再按一次，區塊消失
+- **WHEN** "Keep Current" is tapped while the database cannot be written
+- **THEN** "Unable to Save Expense" and "Your expense could not be saved. Please try again." show; the details screen still has the mark's block, and each of the two buttons can be tapped again; after recovery, tapping again makes the block disappear
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** Dinner 需要確認時封存 Brisbane，在 Dinner 的明細按「Keep Current」
-- **THEN** 區塊消失，Dinner 仍是 $90.00
+- **WHEN** while Dinner needs review, Brisbane is archived, and "Keep Current" is tapped on Dinner's details screen
+- **THEN** the block disappears, and Dinner is still $90.00
 
-### Requirement: LEDGER-154.1 按 Use Mine 把你的那一組再存一次
+### Requirement: LEDGER-154.1 Tapping Use Mine saves your unit again
 
-WHEN 使用者在需要確認的支出的明細按「Use Mine」，the mobile app SHALL 把這筆支出的金額、幣別、付款和分攤換成你的那一組，其他都不變（這支手機存著的分法照 LEDGER-288.3），當成一次新的修改存下（SYNC-132.1），讓它不再需要確認：存好之後明細仍開著，標記的區塊消失，明細、卡片、清單上方的總額和群組的金額都照這一組顯示；這是對這筆支出的一次寫入，最後修改時間是這時（LEDGER-120.1）；你的那一組裡有前成員時也照樣存下（GROUPS-66.1）；存好之前再按「Use Mine」或「Keep Current」都不再做一次，所以只存一次；存不進本機資料時，跳出 LEDGER-26.1 的提示框，支出仍需要確認，本機資料和按之前一樣。WHILE 支出的群組已封存，the mobile app SHALL 停用「Use Mine」，它不能按，按了也不儲存（LEDGER-67.2）。
+WHEN the user taps "Use Mine" on the details screen of an expense that needs review, the mobile app SHALL replace this expense's amount, currency, payments and shares with your unit, leaving everything else unchanged (the split this phone stores follows LEDGER-288.3), save it as a new edit (SYNC-132.1), and make it no longer need review: once that is saved, the details screen is still open, the mark's block disappears, and the details screen, the cards, the total above the list and the group's amounts all show it by this unit; this is a write of this expense, and its last modified time is this moment (LEDGER-120.1); it is saved all the same when your unit has a former member (GROUPS-66.1); before saving finishes, tapping "Use Mine" or "Keep Current" again does nothing more, so it is saved only once; when it cannot be saved to the local data, LEDGER-26.1's alert shows, the expense still needs review, and the local data is the same as before the tap. WHILE the expense's group is archived, the mobile app SHALL disable "Use Mine": it cannot be tapped, and a tap saves nothing either (LEDGER-67.2).
 
-#### Scenario: 按下
+#### Scenario: tapping it
 
-- **WHEN** 名字是「Taylor」，Dinner 需要確認（現在的那一組是 $90.00 的，你的是 $120.00 的）時，在它的明細按「Use Mine」
-- **THEN** 明細仍開著，沒有標記的區塊，依序顯示「Dinner」、「$120.00」，「Your share」是「$40.00」，PAID BY 是「Casey」「$120.00」，SPLIT 是「Blake」「$40.00」、「Taylor (You)」「$40.00」、「Casey」「$40.00」；返回之後 Brisbane 的畫面上 Dinner 的卡片金額是「$120.00」，總額是「$120.00」，卡片沒有「Your change was replaced」
+- **WHEN** the name is "Taylor"; while Dinner needs review (the current unit being the $90.00 one, and yours the $120.00 one), "Use Mine" is tapped on its details screen
+- **THEN** the details screen is still open, with no mark's block, showing, in order, "Dinner" and "$120.00", with "Your share" "$40.00", PAID BY "Casey" "$120.00", and SPLIT "Blake" "$40.00", "Taylor (You)" "$40.00", "Casey" "$40.00"; after going back, Dinner's card amount on Brisbane's screen is "$120.00", the total is "$120.00", and the card has no "Your change was replaced"
 
-#### Scenario: 連按兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連按兩次「Use Mine」，第二次在存好之前
-- **THEN** 只多一個待上傳的事件
+- **WHEN** "Use Mine" is tapped two times in a row, the second time before saving finishes
+- **THEN** there is only one more event waiting to upload
 
-#### Scenario: 最後修改時間
+#### Scenario: the last modified time
 
-- **WHEN** Dinner 需要確認之後，手機的時鐘是 T+180000 時在 Brisbane 新增 Taxi，Brisbane 的畫面的排序是 Recently Edited；到了 T+240000，在 Dinner 的明細按「Use Mine」
-- **THEN** 按之前卡片由上而下是 Taxi、Dinner；按之後是 Dinner、Taxi
+- **WHEN** after Dinner comes to need review, Taxi is added in Brisbane when the phone's clock is T+180000, and the sort order of Brisbane's screen is Recently Edited; at T+240000, "Use Mine" is tapped on Dinner's details screen
+- **THEN** before the tap, the cards from top to bottom are Taxi, Dinner; after it, Dinner, Taxi
 
-#### Scenario: 你的那一組裡有前成員
+#### Scenario: a former member in your unit
 
-- **WHEN** Dinner 需要確認之後，把 Blake 移出 Brisbane，再在 Dinner 的明細按「Use Mine」
-- **THEN** 存下你的那一組，SPLIT 依序是「Blake」「$40.00」、「Taylor (You)」「$40.00」、「Casey」「$40.00」
+- **WHEN** after Dinner comes to need review, Blake is removed from Brisbane, and then "Use Mine" is tapped on Dinner's details screen
+- **THEN** your unit is saved, and SPLIT is, in order, "Blake" "$40.00", "Taylor (You)" "$40.00", "Casey" "$40.00"
 
-#### Scenario: 存不進去
+#### Scenario: cannot be saved
 
-- **WHEN** 資料庫無法寫入時按「Use Mine」
-- **THEN** 跳出「Unable to Save Expense」和「Your expense could not be saved. Please try again.」；明細仍有標記的區塊，金額仍是「$90.00」；恢復後再按一次，金額是「$120.00」，區塊消失
+- **WHEN** "Use Mine" is tapped while the database cannot be written
+- **THEN** "Unable to Save Expense" and "Your expense could not be saved. Please try again." show; the details screen still has the mark's block, and the amount is still "$90.00"; after recovery, tapping again makes the amount "$120.00", and the block disappears
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** Dinner 需要確認時封存 Brisbane，打開 Dinner 的明細
-- **THEN** 標記的區塊仍在，「Use Mine」停用，按了沒有反應，Dinner 仍是 $90.00；「Keep Current」可以按。還原 Brisbane 之後「Use Mine」可以按
+- **WHEN** while Dinner needs review, Brisbane is archived, and Dinner's details screen is opened
+- **THEN** the mark's block is still there, "Use Mine" is disabled, tapping it does nothing, and Dinner is still $90.00; "Keep Current" can be tapped. After Brisbane is restored, "Use Mine" can be tapped
 
-### Requirement: LEDGER-155.1 (manual) 手機上的標記
+### Requirement: LEDGER-155.1 (manual) The mark on a phone
 
-The mobile app SHALL 讓標記在手機上看得清楚、讀得出來：圖示是警示的顏色，文字是一般文字的顏色，所以不靠顏色也讀得出意思，淺色和深色外觀都一樣；系統字級最大時，卡片上的那一行和明細的區塊裡每一行都換行顯示完整的文字，不截斷也不重疊，兩個按鈕都按得到；VoiceOver 和 TalkBack 把卡片讀成一個按鈕並讀出「Your change was replaced」，在明細依序讀出區塊的每一行和兩個按鈕。
+The mobile app SHALL make the mark clear to see and readable on a phone: the icon is in the warning color and the text in the normal text color, so the meaning can be read without relying on color, in light and dark appearance alike; at the largest system text size, the line on the card and every line in the details screen's block show the full text, wrapping, neither truncated nor overlapping, and each of the two buttons can be tapped; VoiceOver and TalkBack read the card as one button and read "Your change was replaced", and on the details screen read, in order, every line of the block and the two buttons.
 
-#### Scenario: 兩種外觀
+#### Scenario: the two appearances
 
-- **WHEN** Dinner 需要確認，依序在淺色和深色外觀看 Brisbane 的畫面、支出清單和 Dinner 的明細
-- **THEN** 圖示和「Your change was replaced」都看得清楚，圖示和文字的顏色不同；把手機調成灰階之後仍讀得出這是標記
+- **WHEN** Dinner needs review, and Brisbane's screen, the expense list and Dinner's details screen are looked at in light and then dark appearance
+- **THEN** the icon and "Your change was replaced" are both clear to see, and the icon and the text differ in color; after the phone is set to grayscale, it can still be read as the mark
 
-#### Scenario: 最大的字級
+#### Scenario: the largest text size
 
-- **WHEN** 把系統字級調到最大，看 Dinner 的卡片和明細
-- **THEN** 卡片上「Your change was replaced」換行顯示完整；明細的區塊裡每一行都完整，「Keep Current」和「Use Mine」都在畫面上按得到
+- **WHEN** the system text size is set to the largest, and Dinner's card and details screen are looked at
+- **THEN** "Your change was replaced" on the card shows in full, wrapping; every line in the details screen's block is complete, and "Keep Current" and "Use Mine" are on the screen and can each be tapped
 
-#### Scenario: 螢幕閱讀器
+#### Scenario: screen reader
 
-- **WHEN** 開著 VoiceOver 或 TalkBack 滑過 Dinner 的卡片，再打開它的明細一項一項滑
-- **THEN** 卡片讀成一個按鈕，最後讀出「Your change was replaced」；明細依序讀出「Your change was replaced」、那句說明、「CURRENT」和它的三行、「YOURS」和它的三行，以及「Keep Current」和「Use Mine」兩個按鈕
+- **WHEN** with VoiceOver or TalkBack on, the user swipes over Dinner's card, and then opens its details screen and swipes item by item
+- **THEN** the card is read as one button, ending with "Your change was replaced"; the details screen reads, in order, "Your change was replaced", that sentence of explanation, "CURRENT" and its three lines, "YOURS" and its three lines, and the two buttons "Keep Current" and "Use Mine"
 
-### Requirement: LEDGER-156.1 可能重複的支出的卡片多一行標記
+### Requirement: LEDGER-156.1 The card of a possible duplicate has one more line with the mark
 
-WHILE 一筆支出是可能重複的支出（sync），the mobile app SHALL 在它的每一張卡片上、分類那一行的下面多顯示一行標記：LEDGER-151.1 的圖示，後面是文字「Possible duplicate」；卡片的其他內容不變（LEDGER-33.5、LEDGER-65.4、GROUPS-61.7），螢幕閱讀器在日期之後讀出「Possible duplicate」，不讀圖示。這筆支出同時需要確認時（LEDGER-151.1），兩行都顯示，「Your change was replaced」那一行在上，螢幕閱讀器也依這個順序讀。它的對象的卡片不因此多這一行；不是可能重複的支出的卡片沒有這一行；垃圾桶裡的支出不是可能重複的支出，所以 Deleted Expenses 的卡片也沒有。
+WHILE an expense is a possible duplicate (sync), the mobile app SHALL show one more line on each of its cards, below the category line, holding the mark: LEDGER-151.1's icon, followed by the text "Possible duplicate"; the rest of the card is unchanged (LEDGER-33.5, LEDGER-65.4, GROUPS-61.7), and the screen reader reads "Possible duplicate" after the date, not reading the icon. When this expense also needs review (LEDGER-151.1), the two lines show, the "Your change was replaced" line above, and the screen reader reads them in this order too. The card of the expense it may duplicate does not get this line because of it; the card of an expense that is not a possible duplicate has no such line; an expense in the trash is not a possible duplicate, so the cards on Deleted Expenses have none either.
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** 名字是「Taylor」，Brisbane 是共同帳本，新增 Dinner 之後套用別支手機的 Supper 的第一個事件（sync）
-- **THEN** Brisbane 的畫面上 Supper 的卡片依序顯示「Supper」、「$100.01」、「Food & Dining」、「Paid by Blake」、「Possible duplicate」；螢幕閱讀器讀出一個按鈕，依序是「Supper」、「$100.01」、「Food & Dining」、「Paid by Blake」、「Oct 30, 2026」和「Possible duplicate」。Dinner 的卡片沒有「Possible duplicate」
+- **WHEN** the name is "Taylor", and Brisbane is a shared ledger; after Dinner is added, the first event of another phone's Supper is applied (sync)
+- **THEN** on Brisbane's screen, Supper's card shows, in order, "Supper", "$100.01", "Food & Dining", "Paid by Blake" and "Possible duplicate"; the screen reader reads one button: "Supper", "$100.01", "Food & Dining", "Paid by Blake", "Oct 30, 2026" and "Possible duplicate", in order. Dinner's card has no "Possible duplicate"
 
-#### Scenario: 支出清單
+#### Scenario: the expense list
 
-- **WHEN** 同樣的情況下看支出清單
-- **THEN** Supper 的卡片依序顯示「Supper」、「$50.00」、「Food & Dining」、「Brisbane」、「Possible duplicate」
+- **WHEN** in the same situation, the expense list is looked at
+- **THEN** Supper's card shows, in order, "Supper", "$50.00", "Food & Dining", "Brisbane" and "Possible duplicate"
 
-#### Scenario: 類別的支出
+#### Scenario: the category expenses screen
 
-- **WHEN** 同樣的情況下，在 Brisbane 的 Insights 按 Food & Dining 那一列；或在個人的 Insights 按 Food & Dining 那一列
-- **THEN** 類別的支出（INSIGHTS-49.1）上 Supper 的卡片，前者依序顯示「Supper」、「$100.01」、「Food & Dining」、「Paid by Blake」、「Possible duplicate」，後者依序顯示「Supper」、「$50.00」、「Food & Dining」、「Brisbane」、「Possible duplicate」
+- **WHEN** in the same situation, the Food & Dining row is tapped on Brisbane's Insights; or the Food & Dining row is tapped on personal Insights
+- **THEN** on the category expenses screen (INSIGHTS-49.1), Supper's card shows, for the former, in order, "Supper", "$100.01", "Food & Dining", "Paid by Blake" and "Possible duplicate", and for the latter, in order, "Supper", "$50.00", "Food & Dining", "Brisbane" and "Possible duplicate"
 
-#### Scenario: 圖示
+#### Scenario: the icon
 
-- **WHEN** 在 iOS 和 Android 上看這張卡片
-- **THEN** 「Possible duplicate」前面的圖示，iOS 上是 `exclamationmark.triangle.fill`，Android 上是 `warning`；Dinner 的卡片沒有圖示
+- **WHEN** this card is looked at on iOS and on Android
+- **THEN** the icon before "Possible duplicate" is `exclamationmark.triangle.fill` on iOS, and `warning` on Android; Dinner's card has no icon
 
-#### Scenario: 自己記的那一筆比較晚
+#### Scenario: the expense you recorded is the later one
 
-- **WHEN** 新增 Dinner 之後套用比較早的 Supper 的第一個事件
-- **THEN** Dinner 的卡片有「Possible duplicate」，Supper 的卡片沒有
+- **WHEN** after Dinner is added, the first event of an earlier Supper is applied
+- **THEN** Dinner's card has "Possible duplicate", and Supper's card does not
 
-#### Scenario: 同時需要確認
+#### Scenario: also needing review
 
-- **WHEN** 新增 Dinner，把金額改成 120.00，套用比較早的 Supper 的第一個事件，它是 9000 USD（Blake 付 9000，分攤依序是 Blake 4500、Taylor 4500），再套用別支手機的 90.00
-- **THEN** Brisbane 的畫面上 Dinner 的卡片依序顯示「Dinner」、「$90.00」、「Food & Dining」、「Paid by Casey」、「Your change was replaced」、「Possible duplicate」；螢幕閱讀器在「Oct 30, 2026」之後依序讀出「Your change was replaced」和「Possible duplicate」
+- **WHEN** Dinner is added, its amount is changed to 120.00, the first event of an earlier Supper is applied, which is 9000 USD (Blake paying 9000, with shares of Blake 4500 and Taylor 4500, in that order), and then another phone's 90.00 is applied
+- **THEN** on Brisbane's screen, Dinner's card shows, in order, "Dinner", "$90.00", "Food & Dining", "Paid by Casey", "Your change was replaced" and "Possible duplicate"; after "Oct 30, 2026", the screen reader reads, in order, "Your change was replaced" and "Possible duplicate"
 
-#### Scenario: 垃圾桶
+#### Scenario: the trash
 
-- **WHEN** Supper 是可能重複的支出時把它移到垃圾桶，看 Brisbane 的 Deleted Expenses，再把它還原
-- **THEN** Deleted Expenses 上 Supper 的卡片沒有「Possible duplicate」；還原之後支出清單上它的卡片又有
+- **WHEN** while Supper is a possible duplicate, it is moved to the trash, Brisbane's Deleted Expenses is looked at, and then it is restored
+- **THEN** Supper's card on Deleted Expenses has no "Possible duplicate"; after it is restored, its card on the expense list has it again
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** Supper 是可能重複的支出時重新啟動 app
-- **THEN** 支出清單和 Brisbane 的畫面上，Supper 的卡片仍有「Possible duplicate」
+- **WHEN** the app is relaunched while Supper is a possible duplicate
+- **THEN** on the expense list and on Brisbane's screen, Supper's card still has "Possible duplicate"
 
-### Requirement: LEDGER-157.1 可能重複的支出的明細最上面列出它的對象
+### Requirement: LEDGER-157.1 A possible duplicate's details screen lists the expense it may duplicate at the very top
 
-WHILE 一筆支出是可能重複的支出（sync），the mobile app SHALL 在它的明細最上面、支出的標題上方顯示可能重複的區塊，由上而下是：LEDGER-151.1 的圖示和「Possible duplicate」；「Another expense in this group has the same amount and date. If they are the same expense, delete one of them.」；「OTHER EXPENSE」和對象的三行，依序是對象的標題、「Paid by <付款的人>」和「Split between <分攤的人>」，人的寫法和 LEDGER-152.4 一樣，名稱後面不接金額；以及角色為 button 的三個按鈕，依序是「View Other Expense」（LEDGER-158.1）、「Not a Duplicate」（LEDGER-159.1）和「Delete This Expense」（LEDGER-160.1）。這筆支出同時需要確認時，LEDGER-152.4 的區塊在最上面，這個區塊在它下面、支出的標題上方。區塊下面是明細原本的內容，不因此改變。明細開著時這筆支出變成可能重複的支出、不再是，或它的對象換成另一筆、對象的內容改了，區塊不必重新打開就跟著出現、消失或更新。不是可能重複的支出的明細沒有這個區塊，對象的明細不因此有；Trash 和 Deleted Expenses 的唯讀明細（LEDGER-78.5、LEDGER-242.2）也沒有。
+WHILE an expense is a possible duplicate (sync), the mobile app SHALL show the possible duplicate block at the very top of its details screen, above the expense's title, holding, from top to bottom: LEDGER-151.1's icon and "Possible duplicate"; "Another expense in this group has the same amount and date. If they are the same expense, delete one of them."; "OTHER EXPENSE" and the three lines of the expense it may duplicate, in order, that expense's title, "Paid by <payer>" and "Split between <people sharing>", the people written as in LEDGER-152.4, with no amount after the names; and three buttons with the role button, in order, "View Other Expense" (LEDGER-158.1), "Not a Duplicate" (LEDGER-159.1) and "Delete This Expense" (LEDGER-160.1). When this expense also needs review, LEDGER-152.4's block is at the very top, and this block is below it, above the expense's title. Below the block is the details screen's own content, unchanged by it. When, while the details screen is open, this expense becomes a possible duplicate or is no longer one, or the expense it may duplicate is replaced by another or its content changes, the block appears, disappears or is updated without the screen being reopened. The details screen of an expense that is not a possible duplicate has no such block, and the details screen of the expense it may duplicate does not get one because of this; nor do the read-only details screens of Trash and Deleted Expenses (LEDGER-78.5, LEDGER-242.2).
 
-#### Scenario: 區塊
+#### Scenario: the block
 
-- **WHEN** 名字是「Taylor」，新增 Dinner 之後套用別支手機的 Supper 的第一個事件，打開 Supper 的明細
-- **THEN** 由上而下依序是「Possible duplicate」、「Another expense in this group has the same amount and date. If they are the same expense, delete one of them.」、「OTHER EXPENSE」、「Dinner」、「Paid by Casey」、「Split between Blake, Taylor (You), Casey」、「View Other Expense」、「Not a Duplicate」、「Delete This Expense」，再來是「Supper」、「$100.01」和明細其他的內容；「Possible duplicate」前面是 LEDGER-151.1 的圖示
+- **WHEN** the name is "Taylor"; after Dinner is added, the first event of another phone's Supper is applied, and Supper's details screen is opened
+- **THEN** from top to bottom are, in order, "Possible duplicate", "Another expense in this group has the same amount and date. If they are the same expense, delete one of them.", "OTHER EXPENSE", "Dinner", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "View Other Expense", "Not a Duplicate", "Delete This Expense", then "Supper", "$100.01" and the rest of the details screen's content; "Possible duplicate" is preceded by LEDGER-151.1's icon
 
-#### Scenario: 對象的明細
+#### Scenario: the details screen of the expense it may duplicate
 
-- **WHEN** 同樣的情況下打開 Dinner 的明細
-- **THEN** 沒有這個區塊，最上面是「Dinner」
+- **WHEN** Dinner's details screen is opened in the same situation
+- **THEN** there is no such block, and at the very top is "Dinner"
 
-#### Scenario: 自己記的那一筆比較晚
+#### Scenario: the expense you recorded is the later one
 
-- **WHEN** 新增 Dinner 之後套用比較早的 Supper 的第一個事件，打開 Dinner 的明細
-- **THEN** 區塊的「OTHER EXPENSE」下面是「Supper」、「Paid by Blake」、「Split between Blake, Taylor (You)」
+- **WHEN** after Dinner is added, the first event of an earlier Supper is applied, and Dinner's details screen is opened
+- **THEN** below the block's "OTHER EXPENSE" are "Supper", "Paid by Blake", "Split between Blake, Taylor (You)"
 
-#### Scenario: 對象改了，或成員改了名
+#### Scenario: the expense it may duplicate changed, or a member renamed
 
-- **WHEN** Supper 的明細開著時，把 Casey 改名為「Cass」，再套用別支手機把 Dinner 的標題改成「Team dinner」的事件
-- **THEN** 不必重新打開，「OTHER EXPENSE」下面是「Team dinner」、「Paid by Cass」、「Split between Blake, Taylor (You), Cass」
+- **WHEN** while Supper's details screen is open, Casey is renamed "Cass", and then another phone's event changing Dinner's title to "Team dinner" is applied
+- **THEN** without the screen being reopened, below "OTHER EXPENSE" are "Team dinner", "Paid by Cass", "Split between Blake, Taylor (You), Cass"
 
-#### Scenario: 明細開著時變成可能重複的支出
+#### Scenario: becoming a possible duplicate while the details screen is open
 
-- **WHEN** 新增 Dinner 之後，套用別支手機的 Supper 的第一個事件，它是 9000 USD（Blake 付 9000，分攤依序是 Blake 4500、Taylor 4500），打開 Supper 的明細；這時套用 `T+150000/0/phone-b` 把 Dinner 的金額那一組改成 9000 的事件（別支手機的 90.00）
-- **THEN** 原本沒有這個區塊；套用之後不必重新打開就有，「OTHER EXPENSE」下面是「Dinner」
+- **WHEN** after Dinner is added, the first event of another phone's Supper is applied, which is 9000 USD (Blake paid 9000, and the shares are, in order, Blake 4500 and Taylor 4500), and Supper's details screen is opened; then the event `T+150000/0/phone-b` changing Dinner's money unit to 9000 (the other phone's 90.00) is applied
+- **THEN** at first there is no such block; after the event is applied, it is there without the screen being reopened, with "Dinner" below "OTHER EXPENSE"
 
-#### Scenario: 明細開著時不再是可能重複的支出
+#### Scenario: no longer a possible duplicate while the details screen is open
 
-- **WHEN** Supper 的明細開著時，套用說 Dinner 和 Supper 不是重複的事件（sync）；或套用永久刪除 Dinner 的事件
-- **THEN** 區塊消失，最上面是「Supper」
+- **WHEN** while Supper's details screen is open, an event saying Dinner and Supper are not duplicates (sync) is applied; or an event permanently deleting Dinner is applied
+- **THEN** the block disappears, and at the very top is "Supper"
 
-#### Scenario: 不只一個對象
+#### Scenario: more than one expense it may duplicate
 
-- **WHEN** 新增 Dinner，再新增一筆相同的 Brunch，套用別支手機的 Supper 的第一個事件，打開 Supper 的明細
-- **THEN** 區塊只有一個，「OTHER EXPENSE」下面是「Dinner」
+- **WHEN** Dinner is added, then an identical expense Brunch is added, the first event of another phone's Supper is applied, and Supper's details screen is opened
+- **THEN** there is only one block, with "Dinner" below "OTHER EXPENSE"
 
-#### Scenario: 同時需要確認
+#### Scenario: also needing review
 
-- **WHEN** Dinner 同時需要確認，也是可能重複的支出（LEDGER-156.1 的情境），打開它的明細
-- **THEN** 由上而下是「Your change was replaced」的區塊（到「Use Mine」為止）、「Possible duplicate」的區塊（到「Delete This Expense」為止），再來是「Dinner」
+- **WHEN** Dinner needs review and is a possible duplicate at the same time (LEDGER-156.1's scenario), and its details screen is opened
+- **THEN** from top to bottom are the "Your change was replaced" block (up to "Use Mine"), the "Possible duplicate" block (up to "Delete This Expense"), then "Dinner"
 
-#### Scenario: 唯讀明細
+#### Scenario: the read-only details screen
 
-- **WHEN** Supper 是可能重複的支出時把它移到垃圾桶，在 Brisbane 的 Deleted Expenses 點它的卡片
-- **THEN** 唯讀明細最上面是「This expense is in Deleted Expenses.」，沒有這個區塊，也沒有那三個按鈕
+- **WHEN** while Supper is a possible duplicate, it is moved to the trash, and its card is tapped on Brisbane's Deleted Expenses
+- **THEN** at the very top of the read-only details screen is "This expense is in Deleted Expenses.", with no such block, and none of those three buttons
 
-### Requirement: LEDGER-158.1 按 View Other Expense 推入對象的明細
+### Requirement: LEDGER-158.1 Tapping View Other Expense pushes the details screen of the expense it may duplicate
 
-WHEN 使用者在可能重複的區塊按「View Other Expense」，the mobile app SHALL 在同一個分頁、這個明細的上面推入對象的明細（LEDGER-66.6），標題是「Expense」，網址和這個明細是同一種，換成對象的 ID：Expenses 分頁是 `/expenses/<對象的 ID>`，Groups 分頁是 `/groups/expenses/<對象的 ID>`，Settings 分頁是 `/settings/archived-groups/expenses/<對象的 ID>`；連按兩次也只推入一個，返回或按 Android 的返回鍵就回到原本的明細。這個按鈕不改任何資料，群組封存時也可以按。對象的明細和從別處打開的一樣：有「Edit」和「Expense actions」，它自己不是可能重複的支出時沒有區塊；在那裡選「Delete」（LEDGER-72.2）時，存好後返回的是原本的明細，那裡的區塊已經消失。
+WHEN the user taps "View Other Expense" in the possible duplicate block, the mobile app SHALL push the details screen of the expense it may duplicate (LEDGER-66.6) on the same tab, on top of this details screen, titled "Expense", with a URL of the same kind as this details screen's, the ID of the expense it may duplicate taking the place of this expense's: on the Expenses tab `/expenses/<ID of the expense it may duplicate>`, on the Groups tab `/groups/expenses/<ID of the expense it may duplicate>`, and on the Settings tab `/settings/archived-groups/expenses/<ID of the expense it may duplicate>`; tapping it two times in a row still pushes only one, and going back or pressing Android's back button returns to the original details screen. This button changes no data, and it can be tapped while the group is archived too. The details screen of the expense it may duplicate is the same as one opened elsewhere: it has "Edit" and "Expense actions", and it has no block when it is not itself a possible duplicate; when "Delete" is chosen there (LEDGER-72.2), once that is saved it goes back to the original details screen, where the block has already disappeared.
 
-#### Scenario: Groups 分頁
+#### Scenario: the Groups tab
 
-- **WHEN** 在 Brisbane 的畫面點 Supper 的卡片，在它的明細按「View Other Expense」
-- **THEN** 仍選中 Groups 分頁，Groups 分頁的堆疊由下而上是「Groups」、「Brisbane」、「Expense」和「Expense」，最上面的明細是 Dinner 的，網址是 `/groups/expenses/` 加上 Dinner 的 ID，沒有可能重複的區塊，標題列有「Edit」和「Expense actions」
+- **WHEN** Supper's card is tapped on Brisbane's screen, and "View Other Expense" is tapped on its details screen
+- **THEN** the Groups tab is still selected, the Groups tab's stack, from bottom to top, is "Groups", "Brisbane", "Expense" and "Expense", the details screen on top is Dinner's, the URL is `/groups/expenses/` followed by Dinner's ID, there is no possible duplicate block, and the header has "Edit" and "Expense actions"
 
-#### Scenario: Expenses 分頁
+#### Scenario: the Expenses tab
 
-- **WHEN** 在支出清單點 Supper 的卡片，在它的明細按「View Other Expense」
-- **THEN** 仍選中 Expenses 分頁，最上面的明細是 Dinner 的，網址是 `/expenses/` 加上 Dinner 的 ID
+- **WHEN** Supper's card is tapped on the expense list, and "View Other Expense" is tapped on its details screen
+- **THEN** the Expenses tab is still selected, the details screen on top is Dinner's, and the URL is `/expenses/` followed by Dinner's ID
 
-#### Scenario: 返回
+#### Scenario: going back
 
-- **WHEN** 在 Dinner 的明細返回
-- **THEN** 回到 Supper 的明細，區塊仍在；再返回就回到 Brisbane 的畫面
+- **WHEN** the user goes back from Dinner's details screen
+- **THEN** Supper's details screen is back, with the block still there; going back again returns to Brisbane's screen
 
-#### Scenario: 連按兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連按兩次「View Other Expense」
-- **THEN** 只推入一個明細；返回一次就回到 Supper 的明細
+- **WHEN** "View Other Expense" is tapped two times in a row
+- **THEN** only one details screen is pushed; going back once returns to Supper's details screen
 
-#### Scenario: 刪掉對象
+#### Scenario: deleting the expense it may duplicate
 
-- **WHEN** 在這樣打開的 Dinner 的明細，從 Expense actions 選「Delete」
-- **THEN** 沒有跳出確認；Dinner 移到垃圾桶，返回 Supper 的明細，畫面底部顯示「Deleted from Brisbane」；Supper 的明細沒有可能重複的區塊，Supper 仍是存著的支出，不在垃圾桶裡
+- **WHEN** on Dinner's details screen opened this way, "Delete" is chosen from Expense actions
+- **THEN** no confirmation shows; Dinner is moved to the trash, it goes back to Supper's details screen, and "Deleted from Brisbane" shows at the bottom of the screen; Supper's details screen has no possible duplicate block, and Supper is still a stored expense, not in the trash
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** Supper 是可能重複的支出時封存 Brisbane，從 Archived Groups 打開 Brisbane 的畫面，點 Supper 的卡片，按「View Other Expense」
-- **THEN** 在 Settings 分頁推入 `/settings/archived-groups/expenses/` 加上 Dinner 的 ID，明細照 LEDGER-67.2 是唯讀的
+- **WHEN** while Supper is a possible duplicate, Brisbane is archived; Brisbane's screen is opened from Archived Groups, Supper's card is tapped, and "View Other Expense" is tapped
+- **THEN** `/settings/archived-groups/expenses/` followed by Dinner's ID is pushed on the Settings tab, and the details screen is read-only, as LEDGER-67.2 says
 
-### Requirement: LEDGER-159.1 按 Not a Duplicate 記下這兩筆不是重複
+### Requirement: LEDGER-159.1 Tapping Not a Duplicate records that these two expenses are not duplicates
 
-WHEN 使用者在可能重複的支出的明細按「Not a Duplicate」，the mobile app SHALL 記下這筆支出和區塊顯示的對象不是重複（SYNC-203.1），兩筆支出都不改，也都不移到垃圾桶：存好之後明細仍開著，其他內容不變；這筆支出沒有別的對象時，區塊消失，它在每個畫面的卡片都沒有「Possible duplicate」那一行，重新啟動 app 之後也一樣；還有別的對象時，區塊留著，「OTHER EXPENSE」下面換成下一個對象。存好之前再按「Not a Duplicate」或「Delete This Expense」都不再做一次，所以只記一次；存不進本機資料時，跳出 LEDGER-26.1 的提示框，區塊仍在，本機資料和按之前一樣。WHILE 支出的群組已封存，the mobile app SHALL 停用「Not a Duplicate」，它不能按，按了也不儲存（LEDGER-67.2）；群組還原後可以按。
+WHEN the user taps "Not a Duplicate" on the details screen of a possible duplicate, the mobile app SHALL record that this expense and the expense it may duplicate that the block shows are not duplicates (SYNC-203.1), changing neither of the two expenses and moving neither to the trash: once that is saved, the details screen is still open, with the rest of its content unchanged; when this expense has no other expense it may duplicate, the block disappears, and its cards on every screen have no "Possible duplicate" line, the same after the app is relaunched; when it has another, the block stays, and below "OTHER EXPENSE" the next expense it may duplicate takes its place. Before saving finishes, tapping "Not a Duplicate" or "Delete This Expense" again does nothing more, so it is recorded only once; when it cannot be saved to the local data, LEDGER-26.1's alert shows, the block is still there, and the local data is the same as before the tap. WHILE the expense's group is archived, the mobile app SHALL disable "Not a Duplicate": it cannot be tapped, and a tap saves nothing either (LEDGER-67.2); after the group is restored, it can be tapped.
 
-#### Scenario: 按下
+#### Scenario: tapping it
 
-- **WHEN** Supper 是可能重複的支出、對象是 Dinner 時，在 Supper 的明細按「Not a Duplicate」
-- **THEN** 明細仍開著，最上面是「Supper」和「$100.01」，沒有可能重複的區塊；返回之後，支出清單和 Brisbane 的畫面上 Supper 的卡片都沒有「Possible duplicate」，Dinner 和 Supper 的卡片都還在，金額不變
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, "Not a Duplicate" is tapped on Supper's details screen
+- **THEN** the details screen is still open, with "Supper" and "$100.01" at the very top and no possible duplicate block; after going back, Supper's cards on the expense list and on Brisbane's screen have no "Possible duplicate", Dinner's and Supper's cards are still there, and their amounts are unchanged
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 按了「Not a Duplicate」之後重新啟動 app
-- **THEN** Supper 的卡片和明細都沒有標記
+- **WHEN** the app is relaunched after "Not a Duplicate" is tapped
+- **THEN** neither Supper's cards nor its details screen has a mark
 
-#### Scenario: 還有別的對象
+#### Scenario: another expense it may duplicate remains
 
-- **WHEN** 新增 Dinner，再新增一筆相同的 Brunch，套用別支手機的 Supper 的第一個事件，在 Supper 的明細按「Not a Duplicate」；之後再按一次
-- **THEN** 第一次之後區塊仍在，「OTHER EXPENSE」下面是「Brunch」，Supper 的卡片仍有「Possible duplicate」；第二次之後區塊消失
+- **WHEN** Dinner is added, then an identical expense Brunch is added, the first event of another phone's Supper is applied, and "Not a Duplicate" is tapped on Supper's details screen; after that, it is tapped again
+- **THEN** after the first tap, the block is still there, with "Brunch" below "OTHER EXPENSE", and Supper's card still has "Possible duplicate"; after the second, the block disappears
 
-#### Scenario: 連按兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連按兩次「Not a Duplicate」，第二次在存好之前
-- **THEN** 只多一個待上傳的事件
+- **WHEN** "Not a Duplicate" is tapped two times in a row, the second time before saving finishes
+- **THEN** there is only one more event waiting to upload
 
-#### Scenario: 先按 Not a Duplicate，存好之前按 Delete This Expense
+#### Scenario: Not a Duplicate first, then Delete This Expense before saving finishes
 
-- **WHEN** 按「Not a Duplicate」，存好之前再按「Delete This Expense」
-- **THEN** Supper 沒有移到垃圾桶，明細仍開著，區塊消失
+- **WHEN** "Not a Duplicate" is tapped, and then "Delete This Expense" before saving finishes
+- **THEN** Supper is not moved to the trash, the details screen is still open, and the block disappears
 
-#### Scenario: 存不進去
+#### Scenario: cannot be saved
 
-- **WHEN** 資料庫無法寫入時按「Not a Duplicate」
-- **THEN** 跳出「Unable to Save Expense」和「Your expense could not be saved. Please try again.」；明細仍有可能重複的區塊，三個按鈕都可以再按；恢復後再按一次，區塊消失
+- **WHEN** "Not a Duplicate" is tapped while the database cannot be written
+- **THEN** "Unable to Save Expense" and "Your expense could not be saved. Please try again." show; the details screen still has the possible duplicate block, and the three buttons can all be tapped again; after recovery, when it is tapped again, the block disappears
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** Supper 是可能重複的支出時封存 Brisbane，打開 Supper 的明細
-- **THEN** 區塊仍在，「Not a Duplicate」和「Delete This Expense」都停用，按了沒有反應，沒有多出待上傳的事件，Supper 仍不在垃圾桶裡；「View Other Expense」可以按。還原 Brisbane 之後兩個都可以按
+- **WHEN** while Supper is a possible duplicate, Brisbane is archived, and Supper's details screen is opened
+- **THEN** the block is still there, "Not a Duplicate" and "Delete This Expense" are disabled, tapping them does nothing, no event waiting to upload is added, and Supper is still not in the trash; "View Other Expense" can be tapped. After Brisbane is restored, the two can both be tapped
 
-### Requirement: LEDGER-160.1 按 Delete This Expense 把這筆支出移到垃圾桶
+### Requirement: LEDGER-160.1 Tapping Delete This Expense moves this expense to the trash
 
-WHEN 使用者在可能重複的支出的明細按「Delete This Expense」，the mobile app SHALL 做和在這個明細的 Expense actions 選「Delete」一樣的事（LEDGER-72.2），只對這個明細的這筆支出：不另外確認，把它移到垃圾桶（LEDGER-71.3），存好後返回推入這個明細的畫面，顯示 Undo 提示（LEDGER-73.3）；它的對象和別的支出都不動。存好之前再按一次，或在 Expense actions 選「Delete」，都只移一次、只返回一次；存好之前按「Not a Duplicate」不記下任何東西（SYNC-203.1）。存不進本機資料時，跳出 LEDGER-82.2 的提示框，明細仍開著，區塊仍在，這筆支出不在垃圾桶裡，本機資料和按之前一樣。按 Undo 還原之後，它又是可能重複的支出。WHILE 支出的群組已封存，the mobile app SHALL 停用「Delete This Expense」（LEDGER-67.2）。
+WHEN the user taps "Delete This Expense" on the details screen of a possible duplicate, the mobile app SHALL do the same as choosing "Delete" in this details screen's Expense actions (LEDGER-72.2), for this details screen's expense only: move it to the trash without asking for another confirmation (LEDGER-71.3), once that is saved go back to the screen that pushed this details screen, and show the Undo message (LEDGER-73.3); the expense it may duplicate and other expenses are left as they are. Tapping it again before saving finishes, or choosing "Delete" in Expense actions, still moves it only once and goes back only once; tapping "Not a Duplicate" before saving finishes records nothing (SYNC-203.1). When it cannot be saved to the local data, LEDGER-82.2's alert shows, the details screen is still open, the block is still there, this expense is not in the trash, and the local data is the same as before the tap. After it is restored with Undo, it is a possible duplicate again. WHILE the expense's group is archived, the mobile app SHALL disable "Delete This Expense" (LEDGER-67.2).
 
-#### Scenario: 按下
+#### Scenario: tapping it
 
-- **WHEN** Supper 是可能重複的支出、對象是 Dinner 時，在 Brisbane 的畫面點 Supper 的卡片，在它的明細按「Delete This Expense」
-- **THEN** 沒有跳出確認；返回 Brisbane 的畫面，Groups 分頁的堆疊由下而上是「Groups」根畫面和「Brisbane」，畫面底部顯示「Deleted from Brisbane」；Brisbane 的畫面只有 Dinner 的卡片，它沒有「Possible duplicate」，畫面上沒有需要確認的筆數；Brisbane 的 Deleted Expenses 只有 Supper
+- **WHEN** while Supper is a possible duplicate and the expense it may duplicate is Dinner, Supper's card is tapped on Brisbane's screen, and "Delete This Expense" is tapped on its details screen
+- **THEN** no confirmation shows; it goes back to Brisbane's screen, the Groups tab's stack, from bottom to top, is the "Groups" root screen and "Brisbane", and "Deleted from Brisbane" shows at the bottom of the screen; Brisbane's screen has only Dinner's card, which has no "Possible duplicate", and the screen shows no count of expenses that need review; Brisbane's Deleted Expenses has only Supper
 
-#### Scenario: 只刪這一筆
+#### Scenario: deleting only this expense
 
-- **WHEN** 新增 Dinner，再新增一筆相同的 Brunch，套用別支手機的 Supper 的第一個事件和 `T+150000/0/phone-c` 新增一筆相同的 Snack 的事件，在 Supper 的明細按「Delete This Expense」
-- **THEN** 移到垃圾桶的只有 Supper；Dinner、Brunch 和 Snack 都還在 Brisbane 的畫面上，Snack 仍有「Possible duplicate」
+- **WHEN** Dinner is added, then an identical expense Brunch is added, the first event of another phone's Supper and the event `T+150000/0/phone-c` adding an identical expense Snack are applied, and "Delete This Expense" is tapped on Supper's details screen
+- **THEN** only Supper is moved to the trash; Dinner, Brunch and Snack are all still on Brisbane's screen, and Snack still has "Possible duplicate"
 
 #### Scenario: Undo
 
-- **WHEN** 按了「Delete This Expense」之後按「Undo」
-- **THEN** Supper 回到 Brisbane 的畫面，卡片又有「Possible duplicate」
+- **WHEN** "Undo" is tapped after "Delete This Expense" is tapped
+- **THEN** Supper is back on Brisbane's screen, and its card has "Possible duplicate" again
 
-#### Scenario: 連按兩次
+#### Scenario: tapping two times in a row
 
-- **WHEN** 連按兩次「Delete This Expense」，第二次在存好之前
-- **THEN** 只返回一次，Supper 只移到垃圾桶一次，螢幕閱讀器只念一次「Supper deleted from Brisbane. Undo available.」
+- **WHEN** "Delete This Expense" is tapped two times in a row, the second time before saving finishes
+- **THEN** it goes back only once, Supper is moved to the trash only once, and the screen reader reads out "Supper deleted from Brisbane. Undo available." only once
 
-#### Scenario: 寫出的事件
+#### Scenario: the event written
 
-- **WHEN** 按「Delete This Expense」
-- **THEN** 只多一個待上傳的事件：Supper 的，只帶「在不在垃圾桶裡」（SYNC-24.1）
+- **WHEN** "Delete This Expense" is tapped
+- **THEN** there is only one more event waiting to upload: Supper's, carrying only "in the trash" (SYNC-24.1)
 
-#### Scenario: 先按 Delete This Expense，存好之前按 Not a Duplicate
+#### Scenario: Delete This Expense first, then Not a Duplicate before saving finishes
 
-- **WHEN** 按「Delete This Expense」，存好之前再按「Not a Duplicate」
-- **THEN** 存好後返回 Brisbane 的畫面，Supper 在垃圾桶裡；只多一個待上傳的事件，是把 Supper 移到垃圾桶的那一個；沒有跳出提示框
+- **WHEN** "Delete This Expense" is tapped, and then "Not a Duplicate" before saving finishes
+- **THEN** once it is saved, it goes back to Brisbane's screen, and Supper is in the trash; there is only one more event waiting to upload, the one moving Supper to the trash; no alert shows
 
-#### Scenario: 存不進去
+#### Scenario: cannot be saved
 
-- **WHEN** 資料庫無法寫入時按「Delete This Expense」
-- **THEN** 跳出「Unable to Update Trash」和「Your change could not be saved. Please try again.」；明細仍開著，可能重複的區塊仍在，沒有 Undo 提示，Supper 不在垃圾桶裡，待上傳的事件沒有變多，本機資料和按之前一樣；恢復後再按一次，Supper 才移到垃圾桶，返回 Brisbane 的畫面
+- **WHEN** "Delete This Expense" is tapped while the database cannot be written
+- **THEN** "Unable to Update Trash" and "Your change could not be saved. Please try again." show; the details screen is still open, the possible duplicate block is still there, there is no Undo message, Supper is not in the trash, the events waiting to upload have not grown in number, and the local data is the same as before the tap; after recovery, when it is tapped again, Supper is only then moved to the trash, and it goes back to Brisbane's screen
 
-### Requirement: LEDGER-161.1 (manual) 手機上可能重複的標記
+### Requirement: LEDGER-161.1 (manual) The possible duplicate mark on a phone
 
-The mobile app SHALL 讓可能重複的標記在手機上看得清楚、讀得出來：圖示是警示的顏色，文字是一般文字的顏色，所以不靠顏色也讀得出意思，淺色和深色外觀都一樣；系統字級最大時，卡片上的那一行和明細的區塊裡每一行都顯示完整的文字，一行放不下時換行，不截斷也不重疊，三個按鈕都按得到；「Delete This Expense」是破壞性動作的樣式，不只靠顏色和另外兩個按鈕分開：它的文字說了它做什麼；VoiceOver 和 TalkBack 把卡片讀成一個按鈕並讀出「Possible duplicate」，在明細依序讀出區塊的每一行和三個按鈕。
+The mobile app SHALL make the possible duplicate mark clear to see and readable on a phone: the icon is in the warning color and the text in the normal text color, so the meaning can be read without relying on color, in light and dark appearance alike; at the largest system text size, the line on the card and every line in the details screen's block show their full text, wrapping when a line does not fit, neither truncated nor overlapping, and the three buttons can all be tapped; "Delete This Expense" has the destructive style, and is set apart from the other two buttons not by color alone: its text says what it does; VoiceOver and TalkBack read the card as one button and read "Possible duplicate", and on the details screen read, in order, every line of the block and the three buttons.
 
-#### Scenario: 兩種外觀
+#### Scenario: the two appearances
 
-- **WHEN** Supper 是可能重複的支出，依序在淺色和深色外觀看 Brisbane 的畫面、支出清單和 Supper 的明細
-- **THEN** 圖示和「Possible duplicate」都看得清楚，圖示和文字的顏色不同；把手機調成灰階之後仍讀得出這是標記，也分得出三個按鈕
+- **WHEN** Supper is a possible duplicate, and Brisbane's screen, the expense list and Supper's details screen are looked at in light and then dark appearance
+- **THEN** the icon and "Possible duplicate" are each clear to see, and the icon and the text differ in color; after the phone is set to grayscale, it can still be read as a mark, and the three buttons can still be told apart
 
-#### Scenario: 最大的字級
+#### Scenario: the largest text size
 
-- **WHEN** 把系統字級調到最大，看 Supper 的卡片和明細
-- **THEN** 卡片上「Possible duplicate」顯示完整，一行放不下時換成兩行；明細的區塊裡每一行都完整，「View Other Expense」、「Not a Duplicate」和「Delete This Expense」都在畫面上按得到
+- **WHEN** the system text size is set to the largest, and Supper's card and details screen are looked at
+- **THEN** "Possible duplicate" shows in full on the card, wrapping onto two lines when it does not fit on one line; every line in the details screen's block is complete, and "View Other Expense", "Not a Duplicate" and "Delete This Expense" are all on the screen and can be tapped
 
-#### Scenario: 螢幕閱讀器
+#### Scenario: screen reader
 
-- **WHEN** 開著 VoiceOver 或 TalkBack 滑過 Supper 的卡片，再打開它的明細一項一項滑
-- **THEN** 卡片讀成一個按鈕，最後讀出「Possible duplicate」；明細依序讀出「Possible duplicate」、那句說明、「OTHER EXPENSE」和它的三行，以及三個按鈕
+- **WHEN** with VoiceOver or TalkBack on, the user swipes through Supper's card, and then opens its details screen and swipes item by item
+- **THEN** the card is read as one button, ending with "Possible duplicate"; the details screen reads, in order, "Possible duplicate", the explanation, "OTHER EXPENSE" and its three lines, and the three buttons
 
-#### Scenario: 兩種標記都有
+#### Scenario: having the two kinds of mark
 
-- **WHEN** 一筆支出同時需要確認，也是可能重複的支出，把系統字級調到最大看它的卡片和明細
-- **THEN** 卡片上兩行標記都完整；明細的兩個區塊都完整，五個按鈕都按得到，捲動之後看得到明細原本的內容
+- **WHEN** an expense needs review and is a possible duplicate at the same time, the system text size is set to the largest, and its card and details screen are looked at
+- **THEN** the two lines of marks on the card are complete; the two blocks on the details screen are complete, the five buttons can all be tapped, and after scrolling, the details screen's own content can be seen
 
-### Requirement: LEDGER-220.1 唯讀副本的支出只能看
+### Requirement: LEDGER-220.1 A read-only copy's expenses are view-only
 
-WHILE 支出的群組是唯讀副本（sync 的 SYNC-302.1），the mobile app SHALL 不管群組有沒有封存，都照封存群組的支出顯示它（LEDGER-67.2），只有文字不同：明細的金額下面是「Shared history」和「Payments and shares are preserved as read-only history.」，「Group」後面的「Status」是「Read-only copy」；「Edit」和「Expense actions」裡的「Delete」停用，它的卡片沒有 Delete：往左滑不露出「Delete」，也沒有「Delete expense」的輔助功能動作。它照常出現在支出清單、群組的畫面、Insights 和搜尋的結果裡。
+WHILE an expense's group is a read-only copy (sync's SYNC-302.1), the mobile app SHALL show it as an archived group's expense is shown, whether or not the group is archived (LEDGER-67.2), with only the text different: below the amount on the details screen are "Shared history" and "Payments and shares are preserved as read-only history.", and the "Status" after "Group" is "Read-only copy"; "Edit" and the "Delete" in "Expense actions" are disabled, and its card has no Delete: swiping it left reveals no "Delete", and it has no "Delete expense" accessibility action. It appears as usual on the expense list, groups' screens, Insights and search results.
 
-#### Scenario: 明細
+#### Scenario: the details screen
 
-- **WHEN** Brisbane 成為唯讀副本之後，打開 Dinner 的明細
-- **THEN** 金額下面是「Shared history」和「Payments and shares are preserved as read-only history.」，「Group」「Brisbane」後面是「Status」「Read-only copy」，Edit 停用；iOS 上 Expense actions 的「Delete」是停用的，Android 上 Expense actions 的 `more_vert` 停用
+- **WHEN** after Brisbane becomes a read-only copy, Dinner's details screen is opened
+- **THEN** below the amount are "Shared history" and "Payments and shares are preserved as read-only history.", after "Group" "Brisbane" are "Status" "Read-only copy", and Edit is disabled; on iOS the "Delete" in Expense actions is disabled, and on Android Expense actions' `more_vert` is disabled
 
-#### Scenario: 卡片
+#### Scenario: the card
 
-- **WHEN** Brisbane 成為唯讀副本
-- **THEN** 支出清單和 Brisbane 的畫面上仍有 Dinner 的卡片，都沒有「Delete expense」的輔助功能動作
+- **WHEN** Brisbane becomes a read-only copy
+- **THEN** the expense list and Brisbane's screen still have Dinner's card, and on neither does it have a "Delete expense" accessibility action
 
-#### Scenario: 封存的唯讀副本
+#### Scenario: an archived read-only copy
 
-- **WHEN** 封存唯讀副本 Brisbane 之後，打開 Dinner 的明細
-- **THEN** 「Status」仍是「Read-only copy」，那句話裡沒有「Restore this group before editing.」
+- **WHEN** after the read-only copy Brisbane is archived, Dinner's details screen is opened
+- **THEN** "Status" is still "Read-only copy", and that sentence does not include "Restore this group before editing."
 
-### Requirement: LEDGER-221.1 修改唯讀副本的支出時擋下
+### Requirement: LEDGER-221.1 Blocks changing a read-only copy's expense
 
-IF 使用者在唯讀副本的支出的 Edit Expense 按 Save，THEN the mobile app SHALL 不儲存，跳出標題「Read-only Copy」、內容「This group is a read-only copy. Its expenses can't be changed.」的提示框，表單保持開啟並保留輸入；群組同時是封存的也一樣，不是 LEDGER-61.1 的那個提示框。
+IF the user taps Save on the Edit Expense of a read-only copy's expense, THEN the mobile app SHALL not save, show an alert titled "Read-only Copy" with the message "This group is a read-only copy. Its expenses can't be changed.", and keep the form open with what was typed; the same holds when the group is also archived, and it is not LEDGER-61.1's alert.
 
-#### Scenario: 表單開著時成為唯讀副本
+#### Scenario: becoming a read-only copy while the form is open
 
-- **WHEN** Dinner 的 Edit Expense 開著時，Brisbane 成為唯讀副本；把標題改成「Supper」後按 Save
-- **THEN** 跳出這個提示框，表單仍開著，標題是「Supper」；存著的 Dinner 沒有改變，沒有多的待上傳的事件
+- **WHEN** while Dinner's Edit Expense is open, Brisbane becomes a read-only copy; the title is changed to "Supper", and Save is tapped
+- **THEN** this alert shows, the form is still open, and the title is "Supper"; the stored Dinner is unchanged, and no event waiting to upload is added
 
-#### Scenario: 以網址打開
+#### Scenario: opening by URL
 
-- **WHEN** Brisbane 成為唯讀副本之後，以 `/expenses/<Dinner 的 ID>/edit` 打開，把金額改成「120.00」後按 Save
-- **THEN** 跳出這個提示框；存著的 Dinner 沒有改變
+- **WHEN** after Brisbane becomes a read-only copy, `/expenses/<Dinner's ID>/edit` is opened, the amount is changed to "120.00", and Save is tapped
+- **THEN** this alert shows; the stored Dinner is unchanged
 
-### Requirement: LEDGER-222.2 唯讀副本不能選來記帳，它在垃圾桶裡的支出不能還原
+### Requirement: LEDGER-222.2 A read-only copy cannot be chosen for recording expenses, and its expenses in the trash cannot be restored
 
-WHILE 群組是唯讀副本，the mobile app SHALL 不讓它出現在 Select Group（LEDGER-46.2）；以 `/expenses/new?groupId=<它的群組 ID>` 打開 New Expense 時，照封存群組的群組 ID 處理（LEDGER-52.3）；垃圾桶裡它的支出的唯讀明細上「Restore」停用（LEDGER-243.1），它的 Deleted Expenses 仍列出那筆支出（LEDGER-241.2）。
+WHILE a group is a read-only copy, the mobile app SHALL not let it appear on Select Group (LEDGER-46.2); handle the group ID as an archived group's group ID when New Expense is opened with `/expenses/new?groupId=<its group ID>` (LEDGER-52.3); and disable "Restore" on the read-only details screen of its expenses in the trash (LEDGER-243.1), while its Deleted Expenses still lists such an expense (LEDGER-241.2).
 
 #### Scenario: Select Group
 
-- **WHEN** 依序建立 Brisbane、Tokyo 和 Paris，Tokyo 成為唯讀副本；在 New Expense 打開 Select Group
-- **THEN** 清單只有 Brisbane 和 Paris
+- **WHEN** Brisbane, Tokyo and Paris are created in that order, and Tokyo becomes a read-only copy; Select Group is opened on New Expense
+- **THEN** the list has only Brisbane and Paris
 
-#### Scenario: 以網址打開 New Expense
+#### Scenario: opening New Expense by URL
 
-- **WHEN** 以 `/expenses/new?groupId=` 加上唯讀副本 Tokyo 的群組 ID 打開
-- **THEN** 表單和封存 Tokyo 之後用同一個網址打開時一樣，沒有選著 Tokyo
+- **WHEN** New Expense is opened with `/expenses/new?groupId=` followed by the group ID of the read-only copy Tokyo
+- **THEN** the form is the same as when the same URL is opened after Tokyo is archived, with Tokyo not selected
 
-#### Scenario: 垃圾桶
+#### Scenario: the trash
 
-- **WHEN** Dinner 在垃圾桶裡時 Brisbane 成為唯讀副本；在 Brisbane 的 Deleted Expenses 點 Dinner 的卡片
-- **THEN** 唯讀明細上「Restore」是停用的；Dinner 仍在垃圾桶裡，沒有多的待上傳的事件
+- **WHEN** while Dinner is in the trash, Brisbane becomes a read-only copy; Dinner's card is tapped on Brisbane's Deleted Expenses
+- **THEN** "Restore" is disabled on the read-only details screen; Dinner is still in the trash, and no event waiting to upload is added
 
-### Requirement: LEDGER-230.5 支出的沒有套用的變更的區塊
+### Requirement: LEDGER-230.5 The blocks of an expense's changes not applied
 
-The mobile app SHALL 在 Changes Not Applied（GROUPS-171.1）替事件指的是支出、原因不是結構的沒有套用的變更（sync）這樣顯示。事件帶著支出除了店家以外的六個單位時，不論有沒有另外帶店家，區塊的標題是「Expense not added」，內容是「YOU ENTERED」和事件帶的值。其他時候區塊的標題是「Expense change not applied」，內容先是「EXPENSE」和退回之後（SYNC-351.1）這支手機存著的這筆支出現在的標題，垃圾桶裡的也算，這支手機沒有這筆支出時沒有這兩行；再是「YOU ENTERED」和事件帶的值。事件帶的值只列事件改的單位，依這個順序：標題；金額那一組的三行，寫法和 LEDGER-152.4 的一組一樣，有兩筆以上的付款時名稱後面也接他付的金額，分攤不是平分的結果時名稱後面也接他的份額；日期，用手機地區的日期格式（LEDGER-30.2）；分類，是事件帶著的名稱；店家，是事件帶著的店名，不列地址，事件把店家改成沒有店家時是「No store」；備註，沒有備註時是「No note」；在不在垃圾桶裡，是的時候是「Deleted」，否的時候是「Restored」，新增支出的事件（上面說的那一種）不列這一行：沒有套用的變更都是共同帳本的，它的支出移到垃圾桶是進群組的 Deleted Expenses（LEDGER-241.2），不是 Trash。事件帶的金額那一組的幣別不支援（SYNC-7.2）或加總不對（SYNC-8.2）時，不列金額那一組的三行：原因是幣別或加總時是這樣，原因是裝置或時鐘、而那一組另外有這兩種問題時也一樣（SYNC-10.2）。永久刪除支出的事件沒有「YOU ENTERED」和它下面的值。成員改了名之後，「Paid by」和「Split between」跟著用現在的名稱。
+The mobile app SHALL show on Changes Not Applied (GROUPS-171.1) a change not applied (sync) whose event refers to an expense, and whose reason is not the structure, like this. When the event carries the expense's six units other than the store, whether or not it also carries the store, the block's title is "Expense not added", and the content is "YOU ENTERED" and the values the event carries. Otherwise the block's title is "Expense change not applied", and the content is first "EXPENSE" and this expense's current title as this phone stores it after the rollback (SYNC-351.1), one in the trash included, and when this phone does not have this expense there are no such two lines; next, "YOU ENTERED" and the values the event carries. The values the event carries list only the units the event changes, in this order: the title; the three lines of the money unit, written as a unit is in LEDGER-152.4, each name also followed by the amount that person paid when there are two or more payments, and each name also followed by that person's share when the shares are not the result of an even split; the date, in the phone region's date format (LEDGER-30.2); the category, which is the name the event carries; the store, which is the store name the event carries, without the address, and "No store" when the event changes the store to no store; the note, "No note" when there is no note; whether it is in the trash, "Deleted" when it is and "Restored" when it is not, an event adding an expense (the kind described above) not listing this line: changes not applied all belong to shared ledgers, and moving their expenses to the trash puts them in the group's Deleted Expenses (LEDGER-241.2), not Trash. When the currency of the money unit the event carries is not supported (SYNC-7.2) or its sum is wrong (SYNC-8.2), the three lines of the money unit are not listed: so it is when the reason is the currency or the sum, and the same holds when the reason is the device or the clock and that unit also has one of these two problems (SYNC-10.2). An event permanently deleting an expense has no "YOU ENTERED" and no values below it. After a member is renamed, "Paid by" and "Split between" use the current name.
 
-#### Scenario: 新增的支出
+#### Scenario: an added expense
 
-- **WHEN** 名字是「Taylor」，Brisbane 是共同帳本，新增 Dinner，自己的事件不套用（sync），打開 Brisbane 的 Changes Not Applied
-- **THEN** 區塊由上而下是「Expense not added」、時鐘的說明（GROUPS-171.1）、「YOU ENTERED」、「Dinner」、「$100.01」、「Paid by Casey」、「Split between Blake, Taylor (You), Casey」、「Oct 30, 2026」、「Food & Dining」、「No note」和「Dismiss」
+- **WHEN** the name is "Taylor", Brisbane is a shared ledger, Dinner is added, its own event is not applied (sync), and Brisbane's Changes Not Applied is opened
+- **THEN** the block, from top to bottom, is "Expense not added", the clock explanation (GROUPS-171.1), "YOU ENTERED", "Dinner", "$100.01", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "Oct 30, 2026", "Food & Dining", "No note" and "Dismiss"
 
-#### Scenario: 改了金額
+#### Scenario: the amount changed
 
-- **WHEN** 有 Lunch；把 Lunch 的金額改成「45.00」，自己的事件不套用
-- **THEN** 區塊由上而下是「Expense change not applied」、時鐘的說明、「EXPENSE」、「Lunch」、「YOU ENTERED」、「$45.00」、「Paid by Casey」、「Split between Taylor (You), Casey」和「Dismiss」
+- **WHEN** there is Lunch; Lunch's amount is changed to "45.00", and its own event is not applied
+- **THEN** the block, from top to bottom, is "Expense change not applied", the clock explanation, "EXPENSE", "Lunch", "YOU ENTERED", "$45.00", "Paid by Casey", "Split between Taylor (You), Casey" and "Dismiss"
 
-#### Scenario: 改了標題和備註
+#### Scenario: the title and the note changed
 
-- **WHEN** 有 Lunch；在 Edit Expense 把標題改成「Brunch」、備註改成「Window seat」，按 Save，自己的事件不套用
-- **THEN** 「EXPENSE」下面是「Lunch」；「YOU ENTERED」下面依序是「Brunch」和「Window seat」
+- **WHEN** there is Lunch; on Edit Expense, the title is changed to "Brunch" and the note to "Window seat", Save is tapped, and its own event is not applied
+- **THEN** below "EXPENSE" is "Lunch"; below "YOU ENTERED" are, in order, "Brunch" and "Window seat"
 
-#### Scenario: 改了日期和分類
+#### Scenario: the date and the category changed
 
-- **WHEN** 有 Lunch；在 Edit Expense 把日期改成 `2026-10-29`、分類改成 Shopping，按 Save，自己的事件不套用
-- **THEN** 「YOU ENTERED」下面依序是「Oct 29, 2026」和「Shopping」
+- **WHEN** there is Lunch; on Edit Expense, the date is changed to `2026-10-29` and the category to Shopping, Save is tapped, and its own event is not applied
+- **THEN** below "YOU ENTERED" are, in order, "Oct 29, 2026" and "Shopping"
 
-#### Scenario: 清掉備註
+#### Scenario: clearing the note
 
-- **WHEN** 有 Lunch，它的備註是「Window seat」；在 Edit Expense 清掉備註，按 Save，自己的事件不套用
-- **THEN** 「YOU ENTERED」下面是「No note」
+- **WHEN** there is Lunch, whose note is "Window seat"; on Edit Expense, the note is cleared, Save is tapped, and its own event is not applied
+- **THEN** below "YOU ENTERED" is "No note"
 
-#### Scenario: 改了店家
+#### Scenario: the store changed
 
-- **WHEN** 有 Lunch；在 Edit Expense 把分類改成 Shopping、店家選成 Starbucks Taipei 101（有地址和位置）、備註改成「Window seat」，按 Save，自己的事件不套用
-- **THEN** 「YOU ENTERED」下面依序是「Shopping」、「Starbucks Taipei 101」和「Window seat」，沒有地址
+- **WHEN** there is Lunch; on Edit Expense, the category is changed to Shopping, the store chosen is Starbucks Taipei 101 (with an address and a location), and the note is changed to "Window seat", Save is tapped, and its own event is not applied
+- **THEN** below "YOU ENTERED" are, in order, "Shopping", "Starbucks Taipei 101" and "Window seat", with no address
 
-#### Scenario: 拿掉店家
+#### Scenario: removing the store
 
-- **WHEN** 有 Lunch，別支手機替它選了店家 Starbucks Taipei 101；在 Edit Expense 選「No Store」，按 Save，自己的事件不套用
-- **THEN** 區塊由上而下是「Expense change not applied」、時鐘的說明、「EXPENSE」、「Lunch」、「YOU ENTERED」、「No store」和「Dismiss」
+- **WHEN** there is Lunch, for which another phone chose the store Starbucks Taipei 101; on Edit Expense, "No Store" is chosen, Save is tapped, and its own event is not applied
+- **THEN** the block, from top to bottom, is "Expense change not applied", the clock explanation, "EXPENSE", "Lunch", "YOU ENTERED", "No store" and "Dismiss"
 
-#### Scenario: 新增有店家的支出
+#### Scenario: adding an expense with a store
 
-- **WHEN** 新增 Dinner 時選了店家 Night market stall，自己的事件不套用
-- **THEN** 「YOU ENTERED」下面依序是「Dinner」、「$100.01」、「Paid by Casey」、「Split between Blake, Taylor (You), Casey」、「Oct 30, 2026」、「Food & Dining」、「Night market stall」和「No note」
+- **WHEN** Dinner is added with the store Night market stall chosen, and its own event is not applied
+- **THEN** below "YOU ENTERED" are, in order, "Dinner", "$100.01", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "Oct 30, 2026", "Food & Dining", "Night market stall" and "No note"
 
-#### Scenario: 移到垃圾桶和還原
+#### Scenario: moving to the trash and restoring
 
-- **WHEN** 有 Lunch；把 Lunch 移到垃圾桶，自己的事件不套用；或 Lunch 已經在垃圾桶裡（別支手機移的），在 Brisbane 的 Deleted Expenses 還原它，自己的事件不套用
-- **THEN** 「EXPENSE」下面都是「Lunch」；「YOU ENTERED」下面分別是「Deleted」和「Restored」
+- **WHEN** there is Lunch; Lunch is moved to the trash, and its own event is not applied; or Lunch is already in the trash (moved by another phone), it is restored on Brisbane's Deleted Expenses, and its own event is not applied
+- **THEN** below "EXPENSE" is "Lunch" in each case; below "YOU ENTERED" are "Deleted" and "Restored" respectively
 
-#### Scenario: 成員改了名
+#### Scenario: a member renamed
 
-- **WHEN** 新增 Dinner，自己的事件不套用之後，把 Casey 改名為「Cass」，打開 Changes Not Applied
-- **THEN** 區塊裡是「Paid by Cass」和「Split between Blake, Taylor (You), Cass」
+- **WHEN** after Dinner is added and its own event is not applied, Casey is renamed "Cass", and Changes Not Applied is opened
+- **THEN** the block has "Paid by Cass" and "Split between Blake, Taylor (You), Cass"
 
-#### Scenario: 原因是幣別或加總
+#### Scenario: the reason is the currency or the sum
 
-- **WHEN** 有 Lunch；套用兩個上傳的裝置 ID 是 `phone-a`、這支手機沒有寫過、改 Lunch 的標題和金額那一組的事件：一個標題是「Brunch」、幣別是 `XYZ`，另一個標題是「Late lunch」、金額是 3100 而分攤加總仍是 3000
-- **THEN** 兩個區塊的「YOU ENTERED」下面各只有「Brunch」和「Late lunch」，沒有金額、「Paid by」和「Split between」；說明都是其他原因的那一句
+- **WHEN** there is Lunch; two events uploaded with the device ID `phone-a`, which this phone has not written, changing Lunch's title and money unit, are applied: one with the title "Brunch" and the currency `XYZ`, the other with the title "Late lunch" and the amount 3100 while the shares still sum to 3000
+- **THEN** below "YOU ENTERED", the two blocks have only "Brunch" and only "Late lunch" respectively, with no amount, "Paid by" or "Split between"; each explanation is the one for other reasons
 
-#### Scenario: 原因是時鐘或裝置，金額那一組另外有問題
+#### Scenario: the reason is the clock or the device, the money unit having another problem too
 
-- **WHEN** 有 Lunch；套用兩個上傳的裝置 ID 是 `phone-a`、這支手機沒有寫過、改 Lunch 的標題和金額那一組的事件：一個標題是「Brunch」、幣別是 `XYZ`、時間戳記比收到時間晚一小時，原因是時鐘；另一個標題是「Late lunch」、金額是 3100 而分攤加總仍是 3000、時間戳記的裝置 ID 是 `phone-b`，原因是裝置
-- **THEN** 兩個區塊的「YOU ENTERED」下面各只有「Brunch」和「Late lunch」，沒有金額、「Paid by」和「Split between」；前一個的說明是時鐘的那一句，後一個是其他原因的那一句
+- **WHEN** there is Lunch; two events uploaded with the device ID `phone-a`, which this phone has not written, changing Lunch's title and money unit, are applied: one with the title "Brunch", the currency `XYZ` and a stamp an hour later than its received time, with the reason the clock; the other with the title "Late lunch", the amount 3100 while the shares still sum to 3000, and a stamp with the device ID `phone-b`, with the reason the device
+- **THEN** below "YOU ENTERED", the two blocks have only "Brunch" and only "Late lunch" respectively, with no amount, "Paid by" or "Split between"; the former's explanation is the clock one, and the latter's is the one for other reasons
 
-#### Scenario: 這支手機沒有這筆支出
+#### Scenario: this phone does not have this expense
 
-- **WHEN** 套用一個上傳的裝置 ID 是 `phone-a`、時間戳記比收到時間晚一小時、只把一筆這支手機沒有的支出的標題改成「Brunch」的事件
-- **THEN** 區塊由上而下是「Expense change not applied」、時鐘的說明、「YOU ENTERED」、「Brunch」和「Dismiss」，沒有「EXPENSE」
+- **WHEN** an event uploaded with the device ID `phone-a`, whose stamp is an hour later than its received time, changing only the title of an expense this phone does not have to "Brunch", is applied
+- **THEN** the block, from top to bottom, is "Expense change not applied", the clock explanation, "YOU ENTERED", "Brunch" and "Dismiss", with no "EXPENSE"
 
-#### Scenario: 永久刪除支出的事件
+#### Scenario: an event permanently deleting an expense
 
-- **WHEN** 有 Lunch；套用一個上傳的裝置 ID 是 `phone-a`、時間戳記比收到時間晚一小時、永久刪除 Lunch 的事件
-- **THEN** 區塊由上而下是「Expense change not applied」、時鐘的說明、「EXPENSE」、「Lunch」和「Dismiss」；Lunch 還在支出清單
+- **WHEN** there is Lunch; an event uploaded with the device ID `phone-a`, whose stamp is an hour later than its received time, permanently deleting Lunch, is applied
+- **THEN** the block, from top to bottom, is "Expense change not applied", the clock explanation, "EXPENSE", "Lunch" and "Dismiss"; Lunch is still on the expense list
 
-#### Scenario: 兩位付款人
+#### Scenario: two payers
 
-- **WHEN** 有 Lunch；在 Edit Expense 把金額改成「100.01」，付款人改成 Taylor 和 Casey，「Taylor (You) paid」填「40.01」、「Casey paid」填「60」，按 Save，自己的事件不套用
-- **THEN** 「YOU ENTERED」下面依序是「$100.01」、「Paid by Taylor (You) $40.01, Casey $60.00」和「Split between Taylor (You), Casey」
+- **WHEN** there is Lunch; on Edit Expense, the amount is changed to "100.01" and the payers to Taylor and Casey, "40.01" is filled in "Taylor (You) paid" and "60" in "Casey paid", Save is tapped, and its own event is not applied
+- **THEN** below "YOU ENTERED" are, in order, "$100.01", "Paid by Taylor (You) $40.01, Casey $60.00" and "Split between Taylor (You), Casey"
 
-#### Scenario: 分攤不是平分
+#### Scenario: shares not even
 
-- **WHEN** 沒有套用的變更是把 Lunch 的金額那一組改成 10001 USD、Casey 付 10001、分攤依序是 Taylor 7001、Casey 3000 的事件
-- **THEN** 「YOU ENTERED」下面依序是「$100.01」、「Paid by Casey」和「Split between Taylor (You) $70.01, Casey $30.00」
+- **WHEN** the change not applied is an event changing Lunch's money unit to 10001 USD, with Casey paying 10001 and the shares, in order, Taylor 7001 and Casey 3000
+- **THEN** below "YOU ENTERED" are, in order, "$100.01", "Paid by Casey" and "Split between Taylor (You) $70.01, Casey $30.00"
 
-### Requirement: LEDGER-240.1 還沒上傳的支出的卡片顯示時鐘
+### Requirement: LEDGER-240.1 An expense not uploaded yet shows a clock on its cards
 
-WHILE 一筆共同帳本的支出還沒上傳，也就是這支手機有改這筆支出的待上傳的事件（sync 的 SYNC-21.1）——新增它、修改它、把它搬到別的分類（SYNC-25.1）、移到垃圾桶或還原它的事件——the mobile app SHALL 在它的每一張卡片上、標題的後面、卡片金額的前面顯示一個時鐘圖示：iOS 上是 SF Symbol `clock`，Android 上是 Material Symbol `schedule`；卡片的其他內容不變（LEDGER-33.5、LEDGER-65.4、GROUPS-61.7），螢幕閱讀器在日期之後、標記（LEDGER-151.1、LEDGER-156.1）之前讀出「Not sent yet」，不讀圖示。支出清單、群組的畫面、類別的支出（INSIGHTS-49.1）和 Deleted Expenses 的卡片都一樣。它的事件上傳得到 API 確認、這支手機不再有改它的待上傳的事件時（sync 的 SYNC-77.1），不必重新打開畫面，圖示就消失；重新啟動 app 之後、還沒上傳之前仍顯示。只改別的紀錄的待上傳的事件——分類、群組、成員的——不讓支出的卡片顯示它。個人支出、不是共同帳本的群組的支出和唯讀副本的支出（LEDGER-220.1）都沒有這個圖示：唯讀副本沒送出的變更寫在它的橫幅上（GROUPS-155.5）。這個 build 沒有設定 API 的網址時（sync 的 SYNC-93.1）也沒有：它的事件不是還沒送出，是從不送出。
+WHILE a shared ledger's expense has not been uploaded yet, that is, this phone has events waiting to upload that change this expense (sync's SYNC-21.1)—events adding it, editing it, moving it to another category (SYNC-25.1), moving it to the trash or restoring it—the mobile app SHALL show a clock icon on each of its cards, after the title and before the card amount: on iOS the SF Symbol `clock`, on Android the Material Symbol `schedule`; the rest of the card is unchanged (LEDGER-33.5, LEDGER-65.4, GROUPS-61.7), and the screen reader reads "Not sent yet" after the date and before the marks (LEDGER-151.1, LEDGER-156.1), not reading the icon. The cards on the expense list, a group's screen, the category expenses screen (INSIGHTS-49.1) and Deleted Expenses are all the same. When the API has confirmed the upload of its events and this phone no longer has events waiting to upload that change it (sync's SYNC-77.1), the icon goes away without the screen being reopened; after the app is relaunched, it still shows until it is uploaded. Events waiting to upload that change only other records (categories', groups' and members') do not make the expense's cards show it. Personal expenses, expenses of a group that is not a shared ledger and expenses of a read-only copy (LEDGER-220.1) have no such icon: a read-only copy's changes not sent are written on its banner (GROUPS-155.5). There is none either when this build has no API URL set (sync's SYNC-93.1): its events are not yet to be sent, they are never sent.
 
-#### Scenario: 群組的畫面和支出清單
+#### Scenario: a group's screen and the expense list
 
-- **WHEN** 名字是「Taylor」，Brisbane 是共同帳本；沒有網路時新增 Dinner
-- **THEN** Brisbane 的畫面上 Dinner 的卡片依序顯示「Dinner」、時鐘、「$100.01」、「Food & Dining」、「Paid by Casey」，螢幕閱讀器讀出一個按鈕，依序是「Dinner」、「$100.01」、「Food & Dining」、「Paid by Casey」、「Oct 30, 2026」和「Not sent yet」；支出清單上它的卡片依序顯示「Dinner」、時鐘、「$33.34」、「Food & Dining」、「Brisbane」，螢幕閱讀器在「Oct 30, 2026」之後讀出「Not sent yet」
+- **WHEN** the name is "Taylor", and Brisbane is a shared ledger; Dinner is added with no network
+- **THEN** on Brisbane's screen, Dinner's card shows, in order, "Dinner", the clock, "$100.01", "Food & Dining" and "Paid by Casey", and the screen reader reads one button, in order "Dinner", "$100.01", "Food & Dining", "Paid by Casey", "Oct 30, 2026" and "Not sent yet"; on the expense list, its card shows, in order, "Dinner", the clock, "$33.34", "Food & Dining" and "Brisbane", and the screen reader reads "Not sent yet" after "Oct 30, 2026"
 
-#### Scenario: 圖示
+#### Scenario: the icon
 
-- **WHEN** 在 iOS 和 Android 上看這張卡片
-- **THEN** 標題和卡片金額之間的圖示，iOS 上是 `clock`，Android 上是 `schedule`；螢幕閱讀器讀出的內容裡沒有圖示的名稱
+- **WHEN** this card is looked at on iOS and on Android
+- **THEN** the icon between the title and the card amount is `clock` on iOS and `schedule` on Android; what the screen reader reads has no name of the icon in it
 
-#### Scenario: 上傳之後
+#### Scenario: after uploading
 
-- **WHEN** Brisbane 的畫面開著，新增 Dinner，API 還沒有回答它的上傳；之後 API 回答
-- **THEN** 回答之前 Dinner 的卡片有時鐘；回答之後不必重新打開，時鐘就消失，螢幕閱讀器不再讀出「Not sent yet」
+- **WHEN** Brisbane's screen is open, Dinner is added, and the API has not answered its upload yet; then the API answers
+- **THEN** before the answer, Dinner's card has the clock; after the answer, the clock goes away without the screen being reopened, and the screen reader no longer reads "Not sent yet"
 
-#### Scenario: 修改
+#### Scenario: editing
 
-- **WHEN** Dinner 已經上傳，卡片沒有時鐘；沒有網路時把它的標題改成「Supper」；之後網路恢復，把 app 留在背景再回來
-- **THEN** 改了之後卡片有時鐘；回來之後沒有
+- **WHEN** Dinner has been uploaded, and its card has no clock; its title is changed to "Supper" with no network; then the network comes back, and the app is left in the background and then returned to
+- **THEN** after the change, the card has the clock; after the return, it does not
 
-#### Scenario: 垃圾桶
+#### Scenario: the trash
 
-- **WHEN** Dinner 已經上傳；沒有網路時把它移到垃圾桶，看 Brisbane 的 Deleted Expenses；再把它還原，看支出清單
-- **THEN** Deleted Expenses 上 Dinner 的卡片有時鐘；還原之後支出清單上它的卡片也有
+- **WHEN** Dinner has been uploaded; with no network, it is moved to the trash, and Brisbane's Deleted Expenses is looked at; then it is restored, and the expense list is looked at
+- **THEN** Dinner's card on Deleted Expenses has the clock; after the restore, its card on the expense list has it too
 
-#### Scenario: 類別的支出
+#### Scenario: the category expenses screen
 
-- **WHEN** 沒有網路時新增 Dinner；在 Brisbane 的 Insights 按 Food & Dining 那一列，或在個人的 Insights 按 Food & Dining 那一列
-- **THEN** 類別的支出上 Dinner 的卡片都有時鐘，螢幕閱讀器都讀出「Not sent yet」
+- **WHEN** Dinner is added with no network; the Food & Dining row is tapped on Brisbane's Insights, or the Food & Dining row is tapped on personal Insights
+- **THEN** in each case, Dinner's card on the category expenses screen has the clock, and the screen reader reads "Not sent yet"
 
-#### Scenario: 和標記一起
+#### Scenario: together with a mark
 
-- **WHEN** Supper 是可能重複的支出（LEDGER-156.1），已經上傳；沒有網路時替它加上備註
-- **THEN** 卡片有時鐘和「Possible duplicate」那一行；螢幕閱讀器在「Oct 30, 2026」之後依序讀出「Not sent yet」和「Possible duplicate」
+- **WHEN** Supper is a possible duplicate (LEDGER-156.1) and has been uploaded; a note is added to it with no network
+- **THEN** the card has the clock and the "Possible duplicate" line; after "Oct 30, 2026", the screen reader reads, in order, "Not sent yet" and "Possible duplicate"
 
-#### Scenario: 別的紀錄的事件
+#### Scenario: another record's events
 
-- **WHEN** Dinner 已經上傳；沒有網路時把 Brisbane 改名為「Brissie」，在它的 Members 加入 Dana
-- **THEN** Dinner 的卡片沒有時鐘
+- **WHEN** Dinner has been uploaded; with no network, Brisbane is renamed "Brissie", and Dana is added on its Members
+- **THEN** Dinner's card has no clock
 
-#### Scenario: 個人支出和不是共同帳本的群組
+#### Scenario: personal expenses and a group that is not a shared ledger
 
-- **WHEN** 沒有網路時新增個人支出 Coffee run，在不是共同帳本的 Tokyo 新增 Sushi
-- **THEN** 兩張卡片都沒有時鐘，螢幕閱讀器都不讀出「Not sent yet」
+- **WHEN** with no network, the personal expense Coffee run is added, and Sushi is added in Tokyo, which is not a shared ledger
+- **THEN** neither of the two cards has a clock, and the screen reader reads "Not sent yet" for neither
 
-#### Scenario: 沒有設定 API 的網址
+#### Scenario: no API URL set
 
-- **WHEN** build 沒有設定 API 的網址，Brisbane 是共同帳本，新增 Dinner
-- **THEN** Dinner 的事件待上傳；它的卡片沒有時鐘，螢幕閱讀器不讀出「Not sent yet」
+- **WHEN** the build has no API URL set, Brisbane is a shared ledger, and Dinner is added
+- **THEN** Dinner's events are waiting to upload; its card has no clock, and the screen reader does not read "Not sent yet"
 
-#### Scenario: 唯讀副本
+#### Scenario: a read-only copy
 
-- **WHEN** Casey 的手機沒有網路時新增 Lunch；之後 Brisbane 成為唯讀副本
-- **THEN** Lunch 的卡片沒有時鐘；Brisbane 的畫面寫著「1 change made on this phone was never sent to the group.」
+- **WHEN** Casey's phone adds Lunch with no network; then Brisbane becomes a read-only copy
+- **THEN** Lunch's card has no clock; Brisbane's screen says "1 change made on this phone was never sent to the group."
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 沒有網路時新增 Dinner，重新啟動 app
-- **THEN** 支出清單和 Brisbane 的畫面上，Dinner 的卡片仍有時鐘
+- **WHEN** Dinner is added with no network, and the app is relaunched
+- **THEN** on the expense list and on Brisbane's screen, Dinner's card still has the clock
 
-### Requirement: LEDGER-245.1 New Expense 的分類跟著標題
+### Requirement: LEDGER-245.1 New Expense's category follows the title
 
-WHILE New Expense 的分類還跟著標題，也就是這張表單還沒有照 LEDGER-246.1 選過分類，the mobile app SHALL 在標題每次改變時決定表單上的分類：標題對到商家（CATEGORIES-62.3），而且表單的空間有名稱和那個商家的預設分類相同（CATEGORIES-4.1 的比法）的未封存分類時，是那個分類；否則是標題沒有對到商家時的分類，也就是打開表單時的分類（LEDGER-14.3），表單的空間改變過時是照 LEDGER-51.2 換過的那一個，它在表單開著時被刪除（CATEGORIES-34.1）的話是表單的空間的 Uncategorized，被封存的話仍是它（LEDGER-17.5）；Edit Expense 的分類不跟著標題。
+WHILE New Expense's category still follows the title, that is, no category has been chosen on this form yet as LEDGER-246.1 says, the mobile app SHALL decide the category on the form each time the title changes: when the title matches a merchant (CATEGORIES-62.3), and the form's space has an unarchived category with the same name as that merchant's default category (compared as in CATEGORIES-4.1), it is that category; otherwise it is the category for when the title matches no merchant, that is, the category the form had when it was opened (LEDGER-14.3), or, when the form's space has changed, the one changed to as LEDGER-51.2 says, and when that one is deleted while the form is open (CATEGORIES-34.1), it is the form's space's Uncategorized, and when it is archived, it is still that one (LEDGER-17.5); Edit Expense's category does not follow the title.
 
-#### Scenario: 對到商家
+#### Scenario: matching a merchant
 
-- **WHEN** 第一次啟動後，在 New Expense 輸入標題「Netflix」
-- **THEN** 分類按鈕是「Category, Entertainment」；輸入金額「15.99」後按 Add，支出存的是個人空間的 Entertainment 的 ID
+- **WHEN** after the first launch, the title "Netflix" is typed on New Expense
+- **THEN** the category button is "Category, Entertainment"; after the amount "15.99" is typed and Add is tapped, the expense stores the ID of the personal space's Entertainment
 
-#### Scenario: 一個字一個字打
+#### Scenario: typing one character at a time
 
-- **WHEN** 標題依序是「U」、「Ub」、「Ube」、「Uber」、「Uber 」、「Uber E」、「Uber Eats」
-- **THEN** 分類按鈕依序是 Food & Dining、Food & Dining、Food & Dining、Transportation、Transportation、Transportation、Food & Dining
+- **WHEN** the title is, in order, "U", "Ub", "Ube", "Uber", "Uber ", "Uber E" and "Uber Eats"
+- **THEN** the category button is, in order, Food & Dining, Food & Dining, Food & Dining, Transportation, Transportation, Transportation and Food & Dining
 
-#### Scenario: 標題改成對不到
+#### Scenario: the title changed to one that matches nothing
 
-- **WHEN** 輸入「Netflix」之後，把標題改成「Lunch」，或清空標題
-- **THEN** 分類按鈕回到「Category, Food & Dining」
+- **WHEN** after "Netflix" is typed, the title is changed to "Lunch", or cleared
+- **THEN** the category button goes back to "Category, Food & Dining"
 
-#### Scenario: 對不到的標題
+#### Scenario: a title that matches nothing
 
-- **WHEN** 輸入標題「Parents dinner」
-- **THEN** 分類按鈕仍是「Category, Food & Dining」
+- **WHEN** the title "Parents dinner" is typed
+- **THEN** the category button is still "Category, Food & Dining"
 
-#### Scenario: 預設分類改了名
+#### Scenario: the default category renamed
 
-- **WHEN** 在 Manage Categories 把 Entertainment 改名為「Fun」，再在 New Expense 輸入「Netflix」
-- **THEN** 分類按鈕仍是「Category, Food & Dining」
+- **WHEN** Entertainment is renamed "Fun" on Manage Categories, and then "Netflix" is typed on New Expense
+- **THEN** the category button is still "Category, Food & Dining"
 
-#### Scenario: 預設分類封存或刪除了
+#### Scenario: the default category archived or deleted
 
-- **WHEN** 封存有支出使用的 Entertainment，或刪除沒有支出使用的 Entertainment，再在 New Expense 輸入「Netflix」
-- **THEN** 分類按鈕仍是「Category, Food & Dining」
+- **WHEN** Entertainment, which an expense uses, is archived, or Entertainment, which no expense uses, is deleted, and then "Netflix" is typed on New Expense
+- **THEN** the category button is still "Category, Food & Dining"
 
-#### Scenario: 名稱的大小寫不同
+#### Scenario: names differing in case
 
-- **WHEN** 把 Entertainment 改名為「ENTERTAINMENT」，再在 New Expense 輸入「Netflix」
-- **THEN** 分類按鈕是「Category, ENTERTAINMENT」
+- **WHEN** Entertainment is renamed "ENTERTAINMENT", and then "Netflix" is typed on New Expense
+- **THEN** the category button is "Category, ENTERTAINMENT"
 
-#### Scenario: 群組的分類
+#### Scenario: a group's categories
 
-- **WHEN** 在 Brisbane 的畫面按「Add expense」，輸入標題「Uber」
-- **THEN** 分類按鈕是「Category, Transportation」，存的是 Brisbane 的 Transportation 的 ID
+- **WHEN** "Add expense" is tapped on Brisbane's screen, and the title "Uber" is typed
+- **THEN** the category button is "Category, Transportation", and what is stored is the ID of Brisbane's Transportation
 
-#### Scenario: 換了空間
+#### Scenario: the space changed
 
-- **WHEN** Brisbane 的 Entertainment 改名為「Fun」；在 New Expense 輸入「Netflix」，打開開關選 Brisbane，再關掉開關
-- **THEN** 分類按鈕依序是個人空間的 Entertainment、Brisbane 的 Food & Dining、個人空間的 Entertainment
+- **WHEN** Brisbane's Entertainment has been renamed "Fun"; "Netflix" is typed on New Expense, the switch is turned on and Brisbane selected, and then the switch is turned off
+- **THEN** the category button is, in order, the personal space's Entertainment, Brisbane's Food & Dining and the personal space's Entertainment
 
-#### Scenario: 打開表單時的分類被刪除
+#### Scenario: the category the form opened with deleted
 
-- **WHEN** 在 New Expense 輸入「Netflix」，分類按鈕是「Category, Entertainment」，從以網址 `/manage-categories` 打開的 Manage Categories 刪除 Food & Dining 後關閉它，再把標題改成「Lunch」
-- **THEN** 刪除之後分類按鈕仍是「Category, Entertainment」；標題改成「Lunch」之後是「Category, Uncategorized」
+- **WHEN** "Netflix" is typed on New Expense, and the category button is "Category, Entertainment"; Food & Dining is deleted on Manage Categories, opened by the URL `/manage-categories`, which is then closed, and then the title is changed to "Lunch"
+- **THEN** after the deletion, the category button is still "Category, Entertainment"; after the title is changed to "Lunch", it is "Category, Uncategorized"
 
-#### Scenario: 打開表單時的分類被封存
+#### Scenario: the category the form opened with archived
 
-- **WHEN** 有 Food & Dining 的支出；在 New Expense 輸入「Netflix」，從以網址打開的 Manage Categories 封存 Food & Dining 後關閉它，再把標題改成「Lunch」
-- **THEN** 分類按鈕回到「Category, Food & Dining」，存檔後支出用的是已封存的 Food & Dining
+- **WHEN** there is an expense in Food & Dining; "Netflix" is typed on New Expense, Food & Dining is archived on Manage Categories, opened by URL, which is then closed, and then the title is changed to "Lunch"
+- **THEN** the category button goes back to "Category, Food & Dining", and after saving, the expense uses the archived Food & Dining
 
 #### Scenario: Edit Expense
 
-- **WHEN** 打開 Food & Dining 的「Coffee run」的 Edit Expense，把標題改成「Netflix」
-- **THEN** 分類按鈕仍是「Category, Food & Dining」；按 Save 後支出的分類仍是 Food & Dining
+- **WHEN** Edit Expense of "Coffee run", in Food & Dining, is opened, and the title is changed to "Netflix"
+- **THEN** the category button is still "Category, Food & Dining"; after Save is tapped, the expense's category is still Food & Dining
 
-### Requirement: LEDGER-246.1 選過分類之後不再跟著標題
+### Requirement: LEDGER-246.1 After a category is chosen, the category no longer follows the title
 
-WHEN 使用者在 New Expense 的分類清單選了和表單上不同的分類，或從清單新增了分類（LEDGER-62.2），或表單上的分類被刪除而換成 Uncategorized（LEDGER-63.1），the mobile app SHALL 讓這張表單的分類從此不再跟著標題，表單的空間改變之後也一樣；打開清單後不選就關閉、選的是表單上已經選著的那一個，或在 New Category 按 Cancel，都不算選過。
+WHEN the user chooses a category on New Expense's category list other than the one on the form, or adds a category from the list (LEDGER-62.2), or the category on the form is deleted and replaced with Uncategorized (LEDGER-63.1), the mobile app SHALL make this form's category no longer follow the title from then on, also after the form's space changes; opening the list and closing it without choosing, choosing the one already selected on the form, or tapping Cancel on New Category does not count as having chosen a category.
 
-#### Scenario: 選過之後改標題
+#### Scenario: changing the title after choosing
 
-- **WHEN** 在 New Expense 從清單選 Shopping，再輸入標題「Netflix」
-- **THEN** 分類按鈕仍是「Category, Shopping」
+- **WHEN** on New Expense, Shopping is chosen from the list, and then the title "Netflix" is typed
+- **THEN** the category button is still "Category, Shopping"
 
-#### Scenario: 改掉照標題帶的分類
+#### Scenario: changing the category that came from the title
 
-- **WHEN** 輸入「Uber」，分類按鈕是「Category, Transportation」，從清單選 Travel，再把標題改成「Uber Eats」，然後清空標題
-- **THEN** 分類按鈕一直是「Category, Travel」
+- **WHEN** "Uber" is typed, the category button is "Category, Transportation", Travel is chosen from the list, then the title is changed to "Uber Eats", and then the title is cleared
+- **THEN** the category button is "Category, Travel" all along
 
-#### Scenario: 從清單新增分類
+#### Scenario: adding a category from the list
 
-- **WHEN** 從「+ Add New Category」新增「Gym」，再輸入標題「Netflix」
-- **THEN** 分類按鈕仍是「Category, Gym」
+- **WHEN** "Gym" is added from "+ Add New Category", and then the title "Netflix" is typed
+- **THEN** the category button is still "Category, Gym"
 
-#### Scenario: 選過之後換空間
+#### Scenario: changing the space after choosing
 
-- **WHEN** 從清單選 Shopping，輸入「Netflix」，再打開開關選 Brisbane
-- **THEN** 分類按鈕是「Category, Shopping」，是 Brisbane 的 Shopping（LEDGER-51.2）
+- **WHEN** Shopping is chosen from the list, "Netflix" is typed, and then the switch is turned on and Brisbane is selected
+- **THEN** the category button is "Category, Shopping", Brisbane's Shopping (LEDGER-51.2)
 
-#### Scenario: 照標題帶的分類被刪除
+#### Scenario: the category that came from the title is deleted
 
-- **WHEN** 在 New Expense 輸入「Netflix」，分類按鈕是「Category, Entertainment」，從以網址 `/manage-categories` 打開的 Manage Categories 刪除 Entertainment 後關閉它，再把標題改成「Uber」，然後改成「Lunch」
-- **THEN** 刪除之後分類按鈕是「Category, Uncategorized」（LEDGER-63.1），之後一直是它；螢幕閱讀器沒有讀出「Category set to Uncategorized」
+- **WHEN** on New Expense, "Netflix" is typed, the category button is "Category, Entertainment", Entertainment is deleted on Manage Categories, opened from the URL `/manage-categories`, which is then closed, then the title is changed to "Uber", and then to "Lunch"
+- **THEN** after the deletion, the category button is "Category, Uncategorized" (LEDGER-63.1), and it stays so from then on; the screen reader does not read out "Category set to Uncategorized"
 
-#### Scenario: 照標題帶的分類被刪除後換空間
+#### Scenario: changing the space after the category that came from the title is deleted
 
-- **WHEN** 在 New Expense 輸入「Netflix」，分類按鈕是「Category, Entertainment」，從分類清單刪除 Entertainment 後關閉清單，打開開關選 Brisbane，再把標題改成「Uber」，填好金額、付款人和分攤的人之後按 Add
-- **THEN** 選了 Brisbane 之後分類按鈕是「Category, Uncategorized」，是 Brisbane 的 Uncategorized（LEDGER-51.2），標題改成「Uber」之後仍是它；螢幕閱讀器沒有讀出「Category set to Transportation」；支出存的是 Brisbane 的 Uncategorized 的 ID
+- **WHEN** on New Expense, "Netflix" is typed, the category button is "Category, Entertainment", Entertainment is deleted from the category list and the list is then closed, the switch is turned on and Brisbane is selected, then the title is changed to "Uber", and after the amount, the payers and the people sharing are filled in, Add is tapped
+- **THEN** after Brisbane is selected, the category button is "Category, Uncategorized", Brisbane's Uncategorized (LEDGER-51.2), and it still is after the title is changed to "Uber"; the screen reader does not read out "Category set to Transportation"; the expense stores the ID of Brisbane's Uncategorized
 
-#### Scenario: 沒有選就關閉清單
+#### Scenario: closing the list without choosing
 
-- **WHEN** 在 Android 上打開分類清單後不選就關閉它，再輸入「Netflix」
-- **THEN** 分類按鈕是「Category, Entertainment」
+- **WHEN** on Android, the category list is opened and closed without choosing, and then "Netflix" is typed
+- **THEN** the category button is "Category, Entertainment"
 
-#### Scenario: 選的是已經選著的那一個
+#### Scenario: choosing the one already selected
 
-- **WHEN** 在清單選表單上已經選著的 Food & Dining，再輸入「Netflix」
-- **THEN** 分類按鈕是「Category, Entertainment」
+- **WHEN** Food & Dining, already selected on the form, is chosen on the list, and then "Netflix" is typed
+- **THEN** the category button is "Category, Entertainment"
 
-#### Scenario: 新增分類時取消
+#### Scenario: canceling while adding a category
 
-- **WHEN** 從「+ Add New Category」輸入「Gym」後按 Cancel，再輸入「Netflix」
-- **THEN** 分類按鈕是「Category, Entertainment」
+- **WHEN** "Gym" is typed from "+ Add New Category", then Cancel is tapped, and then "Netflix" is typed
+- **THEN** the category button is "Category, Entertainment"
 
-### Requirement: LEDGER-247.1 跟著標題換分類時告訴螢幕閱讀器
+### Requirement: LEDGER-247.1 Tells the screen reader when the category changes with the title
 
-WHEN 表單上的分類因為標題改變而換成另一個分類（LEDGER-245.1），the mobile app SHALL 請螢幕閱讀器讀出「Category set to <分類名稱>」，換回標題沒有對到商家時的分類時也一樣；標題改變而分類沒有換時不讀。
+WHEN the category on the form changes to another category because the title changed (LEDGER-245.1), the mobile app SHALL ask the screen reader to read out "Category set to <category name>", the same when it changes back to the category for when the title matches no merchant; when the title changes and the category does not, nothing is read out.
 
-#### Scenario: 帶了分類
+#### Scenario: a category comes from the title
 
-- **WHEN** 在 New Expense 輸入標題「Netflix」
-- **THEN** 螢幕閱讀器讀出「Category set to Entertainment」一次
+- **WHEN** on New Expense, the title "Netflix" is typed
+- **THEN** the screen reader reads out "Category set to Entertainment" once
 
-#### Scenario: 換回去
+#### Scenario: changing back
 
-- **WHEN** 接著把標題改成「Lunch」
-- **THEN** 螢幕閱讀器讀出「Category set to Food & Dining」
+- **WHEN** next, the title is changed to "Lunch"
+- **THEN** the screen reader reads out "Category set to Food & Dining"
 
-#### Scenario: 分類沒有換
+#### Scenario: the category does not change
 
-- **WHEN** 輸入標題「Coffee run」，或在「Netflix」後面加字變成「Netflix Premium」
-- **THEN** 螢幕閱讀器沒有再讀出「Category set to」開頭的話
+- **WHEN** the title "Coffee run" is typed, or text is added after "Netflix" to make "Netflix Premium"
+- **THEN** the screen reader reads out nothing more starting with "Category set to"
 
-#### Scenario: 選過分類之後
+#### Scenario: after a category is chosen
 
-- **WHEN** 從清單選 Shopping 之後輸入「Netflix」
-- **THEN** 螢幕閱讀器沒有讀出「Category set to」開頭的話
+- **WHEN** "Netflix" is typed after Shopping is chosen from the list
+- **THEN** the screen reader reads out nothing starting with "Category set to"
 
-### Requirement: LEDGER-252.2 iOS 上支出表單的 Store 列
+### Requirement: LEDGER-252.2 On iOS, the expense form's Store row
 
-店家是一筆支出在哪家店花的：一個店名，可以再有地址和位置，位置是緯度和經度；店家是選填，沒有店家的支出和其他欄位都照舊。WHERE iOS，the mobile app SHALL 在支出表單金額欄位的下面、同一個區塊裡放標籤是「Store」的一列，它和表單的其他清單一樣是打開系統選單的一列（LEDGER-100.3）：右邊是表單上的店家的店名，沒有店家時是「None」，名稱是「Store, <店名>」或「Store, None」；表單上的店家有地址時，這一列下面是灰色的地址，最多兩行。打開 New Expense 時表單上沒有店家。Android 上的 Store 列見 LEDGER-273.1。
+A store is where an expense was spent: a store name, which may also have an address and a location, a location being a latitude and a longitude; a store is optional, and expenses with no store and the other fields work as usual. WHERE iOS, the mobile app SHALL place a row labeled "Store" below the expense form's amount field, in the same section, which, like the form's other lists, is a row that opens a system menu (LEDGER-100.3): on its right is the store name of the store on the form, or "None" when there is no store, and its accessibility label is "Store, <store name>" or "Store, None"; when the store on the form has an address, below this row is the address in gray, at most two lines. When New Expense opens, the form has no store. For the Store row on Android, see LEDGER-273.1.
 
 #### Scenario: New Expense
 
-- **WHEN** iOS 上打開 New Expense
-- **THEN** 金額欄位下面、同一個區塊裡是「Store, None」；沒有地址
+- **WHEN** New Expense is opened on iOS
+- **THEN** below the amount field, in the same section, is "Store, None"; there is no address
 
-#### Scenario: 有店家
+#### Scenario: with a store
 
-- **WHEN** 選了店名「Starbucks」、地址「No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110」的店家
-- **THEN** 這一列是「Store, Starbucks」，下面是灰色的地址
+- **WHEN** a store with the store name "Starbucks" and the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" is chosen
+- **THEN** this row is "Store, Starbucks", with the address in gray below it
 
-#### Scenario: 只有店名
+#### Scenario: only a store name
 
-- **WHEN** 店家只有店名「Night market stall」
-- **THEN** 這一列是「Store, Night market stall」，下面沒有地址
+- **WHEN** the store has only the store name "Night market stall"
+- **THEN** this row is "Store, Night market stall", with no address below it
 
-### Requirement: LEDGER-253.3 Store 的選單列出最近用過的店家
+### Requirement: LEDGER-253.3 The Store menu lists the recently used stores
 
-WHEN 使用者按 Store 列，the mobile app SHALL 打開它的選單，iOS 上是系統選單，Android 上是 sheet（LEDGER-274.1），由上而下是：表單上的店家，只在它有店家、而選單列出的最近用過的店家的前 8 個裡沒有同名的時候；最近用過的店家的前 8 個；表單上有店家時是「No Store」；最後是「Search Stores…」。店家的選項顯示店名，和表單上的店家同名的那一項標成已選取。最近用過的店家，是這支手機存著、不在垃圾桶裡的支出的店家，個人支出和每個群組的支出都算：把這些支出照 Recently Edited 的順序（LEDGER-121.1）排，店名完全相同的算同一家，只出現一次，排在那個店名第一次出現的地方；它的地址和位置是這個店名的支出裡排在最前面、店家有位置的那一筆的，都沒有位置時是排在最前面那一筆的。選一個最近用過的店家，就把它連同地址和位置選為表單上的店家，標成已選取的同名的那一項也一樣（LEDGER-261.1）；選第一項，也就是只在前 8 個裡沒有同名時才有的表單上的店家，店家不變。
+WHEN the user taps the Store row, the mobile app SHALL open its menu, a system menu on iOS and a sheet on Android (LEDGER-274.1), with, from top to bottom: the store on the form, only when the form has a store and the first 8 of the recently used stores the menu lists have none with the same name; the first 8 of the recently used stores; "No Store" when the form has a store; and last "Search Stores…". A store's option shows the store name, and the one with the same name as the store on the form is marked as selected. The recently used stores are the stores of the expenses this phone stores that are not in the trash, personal expenses and each group's expenses all counting: these expenses are put in Recently Edited order (LEDGER-121.1), stores with exactly the same store name count as one store, which appears only once, at the place where that store name first appears; its address and location are those of the first expense with this store name whose store has a location, or, when none has a location, those of the first expense with this store name. Choosing a recently used store chooses it, with its address and location, as the store on the form, also when it is the one with the same name marked as selected (LEDGER-261.1); choosing the first option, that is, the store on the form, which is there only when the first 8 have none with the same name, leaves the store unchanged.
 
-#### Scenario: 最近用過的店家
+#### Scenario: recently used stores
 
-- **WHEN** 依序新增店家是 Din Tai Fung 的「Lunch」、Starbucks 的「Coffee」、Night market stall 的「Snack」，和店家又是 Din Tai Fung 的「Dinner」，再打開 New Expense 按 Store 列
-- **THEN** 選單依序是 Din Tai Fung、Night market stall、Starbucks、「Search Stores…」，沒有「No Store」，沒有標成已選取的
+- **WHEN** "Lunch" with the store Din Tai Fung, "Coffee" with the store Starbucks, "Snack" with the store Night market stall, and "Dinner", again with the store Din Tai Fung, are added in that order, and then New Expense is opened and the Store row tapped
+- **THEN** the menu is, in order, Din Tai Fung, Night market stall, Starbucks, "Search Stores…", with no "No Store" and nothing marked as selected
 
-#### Scenario: 群組支出的店家也算
+#### Scenario: group expenses' stores count too
 
-- **WHEN** 新增 Brisbane 的 Dinner 時選了 Night market stall，再打開個人支出的 New Expense 按 Store 列
-- **THEN** 選單有 Night market stall
+- **WHEN** Night market stall is chosen when Brisbane's Dinner is added, and then New Expense is opened for a personal expense and the Store row tapped
+- **THEN** the menu has Night market stall
 
-#### Scenario: 同名的店家
+#### Scenario: stores with the same name
 
-- **WHEN** 依序新增店家是信義路的 Starbucks（有位置）的「Coffee」、店家是南京東路的 Starbucks（有位置）的「Latte」，和店家是只有店名「Starbucks」的「Tea」，再在 New Expense 選 Starbucks
-- **THEN** 選單只有一個 Starbucks；表單上的店家是南京東路的 Starbucks，帶著它的地址和位置
+- **WHEN** "Coffee" with the store Starbucks on Xinyi Road (with a location), "Latte" with the store Starbucks on Nanjing East Road (with a location), and "Tea" with a store that has only the store name "Starbucks" are added in that order, and then Starbucks is chosen on New Expense
+- **THEN** the menu has only one Starbucks; the store on the form is the Starbucks on Nanjing East Road, with its address and location
 
-#### Scenario: 改了支出也算用過
+#### Scenario: editing an expense counts as using its store too
 
-- **WHEN** 依序新增店家是 Starbucks 的「Coffee」和 Din Tai Fung 的「Lunch」，再修改 Coffee 的標題
-- **THEN** 選單依序是 Starbucks、Din Tai Fung
+- **WHEN** "Coffee" with the store Starbucks and "Lunch" with the store Din Tai Fung are added in that order, and then Coffee's title is edited
+- **THEN** the menu is, in order, Starbucks, Din Tai Fung
 
-#### Scenario: 垃圾桶裡的支出不算
+#### Scenario: expenses in the trash do not count
 
-- **WHEN** 把店家是 Starbucks 的唯一一筆支出移到垃圾桶
-- **THEN** 選單沒有 Starbucks
+- **WHEN** the only expense with the store Starbucks is moved to the trash
+- **THEN** the menu has no Starbucks
 
-#### Scenario: 最多 8 個
+#### Scenario: at most 8
 
-- **WHEN** 有 9 家不同店家的支出，打開 New Expense 按 Store 列
-- **THEN** 選單只有最近的 8 家
+- **WHEN** there are expenses with 9 different stores, and New Expense is opened and the Store row tapped
+- **THEN** the menu has only the 8 most recent
 
-#### Scenario: 表單上的店家
+#### Scenario: the store on the form
 
-- **WHEN** 打開店家是 Starbucks 的「Coffee」的 Edit Expense，按 Store 列
-- **THEN** Starbucks 標成已選取，倒數第二項是「No Store」；表單上的店家是最近用過的店家裡沒有的「Night market stall」時，它排在第一項，標成已選取
+- **WHEN** Edit Expense of "Coffee", whose store is Starbucks, is opened, and the Store row tapped
+- **THEN** Starbucks is marked as selected, and the second-to-last option is "No Store"; when the store on the form is "Night market stall", which the recently used stores do not have, it is the first option, marked as selected
 
-#### Scenario: 表單上的店家排在 8 個之後
+#### Scenario: the store on the form comes after the 8
 
-- **WHEN** 依序新增店家是 Corner Deli 的「Sandwich」和 8 筆店家各不相同的支出，再打開 Sandwich 的 Edit Expense，按 Store 列
-- **THEN** 第一項是 Corner Deli，標成已選取，接著是最近的 8 家，然後是「No Store」和「Search Stores…」
+- **WHEN** "Sandwich" with the store Corner Deli and 8 expenses each with a different store are added in that order, and then Sandwich's Edit Expense is opened and the Store row tapped
+- **THEN** the first option is Corner Deli, marked as selected, followed by the 8 most recent, then "No Store" and "Search Stores…"
 
-### Requirement: LEDGER-254.1 用 Search Stores 找店家
+### Requirement: LEDGER-254.1 Finding a store with Search Stores
 
-WHEN 使用者在 Store 的選單選「Search Stores…」，the mobile app SHALL 在支出表單上面打開標題是「Store」的 sheet，標題列左邊是「Cancel」，右邊是「Done」；下面是名稱和提示文字都是「Search stores」的文字欄位，打開時是空的，取得焦點、鍵盤出現。欄位的文字去掉頭尾空白後是空的時，Done 停用，欄位下面由上而下列出最近用過的店家（LEDGER-253.3）的前 12 個，每個一列，是按鈕，顯示店名，有地址時下面是灰色的地址，名稱是「<店名>」或「<店名>, <地址>」。按一列就把那個店家連同地址和位置選為表單上的店家，關閉 Store，回到表單。按 Done 或鍵盤上的 return 鍵，就把店名是欄位文字去掉頭尾空白、沒有地址也沒有位置的店家選為表單上的店家，關閉 Store；文字是空的時按 return 鍵和按 Cancel 一樣。按 Cancel 或 iOS 上往下滑關閉 Store，回到表單，表單上的店家不變。
+WHEN the user chooses "Search Stores…" in the Store menu, the mobile app SHALL open a sheet titled "Store" over the expense form, with "Cancel" on the left of the header and "Done" on the right; below it is a text field whose accessibility label and placeholder are both "Search stores", which is empty when it opens and has focus, with the keyboard showing. When the field's text is empty once trimmed, Done is disabled, and below the field, from top to bottom, the first 12 of the recently used stores (LEDGER-253.3) are listed, one row each, each a button showing the store name, with the address in gray below it when there is an address, and with the accessibility label "<store name>" or "<store name>, <address>". Tapping a row chooses that store, with its address and location, as the store on the form, closes Store and goes back to the form. Tapping Done or pressing the return key on the keyboard chooses as the store on the form a store whose store name is the field's text trimmed, with no address and no location, and closes Store; pressing the return key when the text is empty is the same as tapping Cancel. Tapping Cancel or, on iOS, swiping down closes Store and goes back to the form, with the store on the form unchanged.
 
-#### Scenario: 打開 Store
+#### Scenario: opening Store
 
-- **WHEN** iOS 上在 New Expense 按 Store 列，選「Search Stores…」
-- **THEN** 打開標題「Store」的 sheet，左邊是「Cancel」，右邊是停用的「Done」；「Search stores」取得焦點
+- **WHEN** on iOS, the Store row is tapped on New Expense, and "Search Stores…" is chosen
+- **THEN** a sheet titled "Store" opens, with "Cancel" on the left and a disabled "Done" on the right; "Search stores" has focus
 
-#### Scenario: 最多 12 個
+#### Scenario: at most 12
 
-- **WHEN** 有 13 家不同店家的支出，打開 Store
-- **THEN** 只列出最近的 12 家
+- **WHEN** there are expenses with 13 different stores, and Store is opened
+- **THEN** only the 12 most recent are listed
 
-#### Scenario: 選最近用過的店家
+#### Scenario: choosing a recently used store
 
-- **WHEN** 按 Din Tai Fung 那一列
-- **THEN** Store 關閉；Store 列是「Store, Din Tai Fung」，下面是它的地址；存檔後支出的店家是 Din Tai Fung，帶著它的地址和位置
+- **WHEN** the Din Tai Fung row is tapped
+- **THEN** Store closes; the Store row is "Store, Din Tai Fung", with its address below it; after saving, the expense's store is Din Tai Fung, with its address and location
 
-#### Scenario: Done 和 return 鍵
+#### Scenario: Done and the return key
 
-- **WHEN** 輸入「 Night market stall 」後按 Done；或輸入後按鍵盤上的 return 鍵
-- **THEN** Store 關閉；Store 列是「Store, Night market stall」，沒有地址；存檔後支出的店家只有店名，沒有地址和位置
+- **WHEN** " Night market stall " is typed and Done is tapped; or after it is typed, the return key on the keyboard is pressed
+- **THEN** Store closes; the Store row is "Store, Night market stall", with no address; after saving, the expense's store has only the store name, no address and no location
 
-#### Scenario: 空的時候按 return 鍵
+#### Scenario: pressing the return key when empty
 
-- **WHEN** 表單上的店家是 Starbucks，打開 Store 後什麼都沒輸入就按 return 鍵
-- **THEN** Store 關閉，店家仍是 Starbucks
+- **WHEN** the store on the form is Starbucks, and after Store is opened, the return key is pressed with nothing typed
+- **THEN** Store closes, and the store is still Starbucks
 
-#### Scenario: Cancel 和往下滑
+#### Scenario: Cancel and swiping down
 
-- **WHEN** 表單上的店家是 Starbucks，打開 Store 輸入「Din」後按 Cancel；或打開 Store 後往下滑
-- **THEN** 回到表單，店家仍是 Starbucks
+- **WHEN** the store on the form is Starbucks, Store is opened, "Din" is typed, and Cancel is tapped; or Store is opened and then swiped down
+- **THEN** back on the form, the store is still Starbucks
 
-### Requirement: LEDGER-255.2 輸入文字時列出對到的最近用過的店家、地圖的搜尋結果和輸入的文字
+### Requirement: LEDGER-255.2 While text is typed, lists the matching recently used stores, the map search results and the text typed
 
-WHILE Store 的欄位的文字去掉頭尾空白後不是空的，the mobile app SHALL 在欄位下面由上而下列出這些按鈕：店名包含這段文字（不分大小寫）的最近用過的店家，在所有最近用過的店家裡照 LEDGER-253.3 的順序取前 3 個，不只看前 12 個；地圖的搜尋結果（LEDGER-256.2），照地圖給的順序，最多 6 個，每個一列，顯示它的名稱，有地址時下面是灰色的地址，名稱是「<名稱>」或「<名稱>, <地址>」；最後是名稱是「Use “<文字>”」的一列，文字是去掉頭尾空白之後的，但這段文字和上面列出的某個店名或地圖結果的名稱相同（不分大小寫）時沒有這一列。地圖的結果的名稱和地址，列出的和選的都是拿掉 sync 的 SYNC-468.1 不收的字元之後的文字，換行和 tab 也拿掉，其他字元和它們的順序不變，和使用者貼上的文字一樣（shell 的 SHELL-76.1）：拿掉之後地址是空的，就當那個結果沒有地址；拿掉之後名稱去掉頭尾空白是空的，就和地圖給的地點沒有名稱時一樣，名稱是拿去搜尋的文字。按地圖的一個結果，就把店名、地址和位置都是那個結果的店家選為表單上的店家，結果沒有地址時店家只有店名和位置；按「Use “<文字>”」和按 Done 一樣（LEDGER-254.1）；按對到的最近用過的店家照 LEDGER-254.1。選了之後都關閉 Store，回到表單。
+WHILE the Store field's text is not empty once trimmed, the mobile app SHALL list these buttons below the field, from top to bottom: the recently used stores whose store name contains this text (ignoring case), the first 3 taken in the order of LEDGER-253.3 among all the recently used stores, not only among the first 12; the map search results (LEDGER-256.2), in the order the map gives, at most 6, one row each, showing its name, with the address in gray below it when there is an address, and with the accessibility label "<name>" or "<name>, <address>"; and last a row with the accessibility label "Use “<text>”", the text being the trimmed text, except that there is no such row when this text is the same (ignoring case) as a store name or a map result's name listed above it. The names and addresses of the map results, both as listed and as chosen, are the text with the characters sync's SYNC-468.1 does not accept removed, newlines and tabs removed too, and the other characters and their order unchanged, the same as text the user pastes (shell's SHELL-76.1): when the address is empty after the removal, the result is treated as having no address; when the name is empty once trimmed after the removal, it is the same as when the map's place has no name, and the name is the text searched for. Tapping one of the map results chooses as the store on the form a store whose store name, address and location are all that result's, and when the result has no address, the store has only a store name and a location; tapping "Use “<text>”" is the same as tapping Done (LEDGER-254.1); tapping a matching recently used store works as LEDGER-254.1 says. After any of these is chosen, Store closes and goes back to the form.
 
-#### Scenario: 輸入文字
+#### Scenario: typing text
 
-- **WHEN** 有 Starbucks 和 Din Tai Fung 的支出，在 Store 輸入「 star 」，地圖找到 Starbucks Taipei 101 和 Starbucks Xinyi A11
-- **THEN** 依序是 Starbucks（最近用過的）、Starbucks Taipei 101、Starbucks Xinyi A11、「Use “star”」；沒有 Din Tai Fung
+- **WHEN** there are expenses at Starbucks and at Din Tai Fung, " star " is typed in Store, and the map finds Starbucks Taipei 101 and Starbucks Xinyi A11
+- **THEN** in order, there are Starbucks (recently used), Starbucks Taipei 101, Starbucks Xinyi A11 and "Use “star”"; there is no Din Tai Fung
 
-#### Scenario: 輸入的文字就是列出的店名
+#### Scenario: the text typed is a listed store name
 
-- **WHEN** 有 Starbucks 的支出，輸入「starbucks」
-- **THEN** 只列出 Starbucks，沒有「Use “starbucks”」
+- **WHEN** there is an expense at Starbucks, and "starbucks" is typed
+- **THEN** only Starbucks is listed, with no "Use “starbucks”"
 
-#### Scenario: 用輸入的文字
+#### Scenario: using the text typed
 
-- **WHEN** 輸入「Night market stall」後按「Use “Night market stall”」
-- **THEN** 和輸入後按 Done 一樣
+- **WHEN** "Night market stall" is typed, and "Use “Night market stall”" is tapped
+- **THEN** it is the same as tapping Done after typing it
 
-#### Scenario: 選地圖的結果
+#### Scenario: choosing a map result
 
-- **WHEN** 按地圖的結果 Starbucks Taipei 101，地址「No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110」，位置是緯度 25.033964、經度 121.564468
-- **THEN** Store 關閉；Store 列是「Store, Starbucks Taipei 101」，下面是這個地址；存檔後支出的店家有這個店名、地址和位置
+- **WHEN** the map result Starbucks Taipei 101 is tapped, with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.033964, longitude 121.564468
+- **THEN** Store closes; the Store row is "Store, Starbucks Taipei 101", with this address below it; after saving, the expense's store has this store name, address and location
 
-#### Scenario: 地圖的結果沒有地址
+#### Scenario: a map result with no address
 
-- **WHEN** 按地圖的結果 Elephant Mountain，沒有地址，位置是緯度 25.027222、經度 121.576944
-- **THEN** 那一列只顯示名稱；Store 列下面沒有地址；存檔後支出的店家有這個店名和位置，沒有地址
+- **WHEN** the map result Elephant Mountain is tapped, which has no address and the location latitude 25.027222, longitude 121.576944
+- **THEN** that row shows only the name; there is no address below the Store row; after saving, the expense's store has this store name and location, and no address
 
-#### Scenario: 地圖的結果帶著控制字元
+#### Scenario: a map result carrying control characters
 
-- **WHEN** 在 Store 輸入「star」，地圖找到的結果名稱是 `Star` 接 NUL 再接 `bucks`、地址是 `No. 7` 接換行再接 `Xinyi Road`；按那個結果，存下支出
-- **THEN** 那一列是「Starbucks」，下面是「No. 7Xinyi Road」；存下的支出的店名是「Starbucks」，地址是「No. 7Xinyi Road」
+- **WHEN** "star" is typed in Store, and the map finds a result whose name is `Star` followed by NUL and then `bucks`, and whose address is `No. 7` followed by a newline and then `Xinyi Road`; that result is tapped, and the expense is saved
+- **THEN** that row is "Starbucks", with "No. 7Xinyi Road" below it; the saved expense's store name is "Starbucks", and its address is "No. 7Xinyi Road"
 
-#### Scenario: 拿掉之後是空的
+#### Scenario: empty after the removal
 
-- **WHEN** 在 Store 輸入「star」，地圖找到的結果名稱是 `Starbucks` 接 tab、地址只有一個換行；或名稱只有一個 NUL 和一個 tab，地址是「Xinyi Road」；按那個結果，存下支出
-- **THEN** 前一種，存下的店名是「Starbucks」，沒有地址；後一種，那一列是「star」，沒有「Use “star”」，存下的店名是「star」，地址是「Xinyi Road」
+- **WHEN** "star" is typed in Store, and the map finds a result whose name is `Starbucks` followed by a tab and whose address is only a newline; or whose name is only a NUL and a tab and whose address is "Xinyi Road"; that result is tapped, and the expense is saved
+- **THEN** in the former case, the saved store name is "Starbucks", with no address; in the latter, that row is "star", there is no "Use “star”", and the saved store name is "star", with the address "Xinyi Road"
 
-#### Scenario: 對到很多最近用過的店家
+#### Scenario: many matching recently used stores
 
-- **WHEN** 有 Starbucks、Star Bakery、Starlight Cafe 和 Five Stars 的支出，輸入「star」
-- **THEN** 列出最近的 3 家，最後是「Use “star”」
+- **WHEN** there are expenses at Starbucks, Star Bakery, Starlight Cafe and Five Stars, and "star" is typed
+- **THEN** the 3 most recent are listed, with "Use “star”" last
 
-#### Scenario: 對到排在 12 個之後的店家
+#### Scenario: matching a store after the 12
 
-- **WHEN** 依序有 Corner Deli 和 12 家其他店家的支出，Corner Deli 不在欄位空著時列出的 12 家裡，輸入「deli」
-- **THEN** 列出 Corner Deli
+- **WHEN** there are expenses at Corner Deli and at 12 other stores, in that order, Corner Deli is not among the 12 listed while the field is empty, and "deli" is typed
+- **THEN** Corner Deli is listed
 
-#### Scenario: 地圖找到很多
+#### Scenario: the map finds many
 
-- **WHEN** 地圖找到 8 個結果
-- **THEN** 只列出前 6 個
+- **WHEN** the map finds 8 results
+- **THEN** only the first 6 are listed
 
-#### Scenario: 清空文字
+#### Scenario: clearing the text
 
-- **WHEN** 輸入「star」之後清空欄位，或只留下空白
-- **THEN** 回到 LEDGER-254.1 的最近用過的店家，沒有「Use “”」，Done 停用
+- **WHEN** after "star" is typed, the field is cleared, or only spaces are left
+- **THEN** it goes back to LEDGER-254.1's recently used stores, with no "Use “”", and Done is disabled
 
-### Requirement: LEDGER-256.2 iOS 上什麼時候搜尋地圖，以哪裡為中心，列出哪一次的結果
+### Requirement: LEDGER-256.2 On iOS, the moment the map is searched, where the search is centered, and which search's results are listed
 
-WHERE iOS，WHEN Store 的欄位的文字停止改變 0.35 秒，而且去掉頭尾空白後至少有 2 個字，the mobile app SHALL 用去掉頭尾空白之後的文字搜尋 Apple 地圖上的地點一次：照 LEDGER-253.3 的 Recently Edited 順序，不在垃圾桶裡的支出中第一筆店家有位置的，以它的店家的位置為搜尋的中心，沒有這樣的支出就不給中心。一次搜尋的結果，只在它送出之後欄位的文字沒有再改過時才列出；在下一次列出的結果回來之前，仍列出上一次列出的結果；文字去掉頭尾空白後少於 2 個字時不列出任何地圖的結果。
+WHERE iOS, WHEN the text of the Store field has stopped changing for 0.35 seconds and has at least 2 characters once trimmed, the mobile app SHALL search Apple Maps for places with the trimmed text, once: the search is centered on the store's location of the first expense not in the trash, in LEDGER-253.3's Recently Edited order, whose store has a location, and is given no center when there is no such expense. A search's results are listed only when the field's text has not changed again since the search was sent; until the next results to be listed come back, the results listed last are still listed; when the text has fewer than 2 characters once trimmed, no results from the map are listed.
 
-#### Scenario: 打字中不搜尋
+#### Scenario: no search while typing
 
-- **WHEN** 依序輸入「S」、「St」、「Sta」、「Star」，每次之間不到 0.35 秒，最後一次之後過了 0.35 秒
-- **THEN** 只用「Star」搜尋一次
+- **WHEN** "S", "St", "Sta" and "Star" are typed in order, fewer than 0.35 seconds apart, and 0.35 seconds pass after the last one
+- **THEN** only "Star" is searched for, once
 
-#### Scenario: 只有一個字
+#### Scenario: only one character
 
-- **WHEN** 輸入「S」，過了 1 秒
-- **THEN** 沒有搜尋，只有「Use “S”」和對到的最近用過的店家
+- **WHEN** "S" is typed, and 1 second passes
+- **THEN** there is no search, and there are only "Use “S”" and the matching recently used stores
 
-#### Scenario: 搜尋的中心
+#### Scenario: the search's center
 
-- **WHEN** 依序新增店家是 Din Tai Fung（有位置，緯度 25.033493、經度 121.529961）的「Lunch」和店家是 Night market stall（只有店名）的「Snack」，再在 Store 輸入「coffee」
-- **THEN** 以緯度 25.033493、經度 121.529961 為中心搜尋「coffee」
+- **WHEN** "Lunch", whose store is Din Tai Fung (with a location, latitude 25.033493, longitude 121.529961), and "Snack", whose store is Night market stall (with only a store name), are added in order, and then "coffee" is typed in Store
+- **THEN** "coffee" is searched for, centered on latitude 25.033493, longitude 121.529961
 
-#### Scenario: 垃圾桶裡的支出
+#### Scenario: an expense in the trash
 
-- **WHEN** 依序新增店家是 Din Tai Fung（緯度 25.033493、經度 121.529961）的「Lunch」和店家是信義路的 Starbucks（緯度 25.032726、經度 121.568524）的「Coffee」，把 Coffee 移到垃圾桶，再在 Store 輸入「coffee」
-- **THEN** 以緯度 25.033493、經度 121.529961 為中心搜尋「coffee」
+- **WHEN** "Lunch", whose store is Din Tai Fung (latitude 25.033493, longitude 121.529961), and "Coffee", whose store is the Starbucks on Xinyi Road (latitude 25.032726, longitude 121.568524), are added in order, Coffee is moved to the trash, and then "coffee" is typed in Store
+- **THEN** "coffee" is searched for, centered on latitude 25.033493, longitude 121.529961
 
-#### Scenario: 沒有有位置的店家
+#### Scenario: no store with a location
 
-- **WHEN** 第一次啟動後，在 Store 輸入「coffee」
-- **THEN** 搜尋「coffee」，不給中心
+- **WHEN** after the first launch, "coffee" is typed in Store
+- **THEN** "coffee" is searched for, with no center
 
-#### Scenario: 文字改了之後才回來
+#### Scenario: coming back after the text changed
 
-- **WHEN** 「Sta」的結果列著 Starbucks Xinyi A11；輸入「Star」等搜尋送出，再改成「Starbucks」；「Star」的結果在「Starbucks」的搜尋送出之前回來，「Starbucks」的結果之後才回來
-- **THEN** 「Star」的結果一直沒有列出：「Starbucks」的結果回來之前列著 Starbucks Xinyi A11，之後列著「Starbucks」的結果
+- **WHEN** the results of "Sta" list Starbucks Xinyi A11; "Star" is typed and its search is sent, and then the text is changed to "Starbucks"; the results of "Star" come back before the search for "Starbucks" is sent, and the results of "Starbucks" only come back after that
+- **THEN** the results of "Star" are never listed: until the results of "Starbucks" come back, Starbucks Xinyi A11 is listed, and after that the results of "Starbucks" are
 
-#### Scenario: 早送出的晚回來
+#### Scenario: sent earlier, back later
 
-- **WHEN** 輸入「Star」等搜尋送出，再改成「Starbucks」等搜尋送出；「Starbucks」的結果先回來，「Star」的結果之後才回來
-- **THEN** 一直列出的是「Starbucks」的結果
+- **WHEN** "Star" is typed and its search is sent, and then the text is changed to "Starbucks" and its search is sent; the results of "Starbucks" come back first, and the results of "Star" only after that
+- **THEN** the results listed throughout are those of "Starbucks"
 
-### Requirement: LEDGER-257.1 地圖搜尋失敗時照常選店家
+### Requirement: LEDGER-257.1 A store is chosen as usual when the map search fails
 
-IF 地圖的搜尋失敗，包括沒有網路，THEN the mobile app SHALL 不跳出提示框；搜尋送出之後欄位的文字沒有再改過時，不再列出任何地圖的結果，之前列出的也不列；對到的最近用過的店家和「Use “<文字>”」照常列出，照常可以選，Done 照常可以按。
+IF the map search fails, no network included, THEN the mobile app SHALL show no alert; when the field's text has not changed again since the search was sent, no results from the map are listed any longer, those listed before included; the matching recently used stores and "Use “<text>”" are listed as usual and can be chosen as usual, and Done can be tapped as usual.
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** 有 Starbucks 的支出，手機沒有網路，在 Store 輸入「star」，搜尋失敗
-- **THEN** 列出 Starbucks 和「Use “star”」，沒有提示框；按 Starbucks 照常選它
+- **WHEN** there is an expense whose store is Starbucks, the phone has no network, "star" is typed in Store, and the search fails
+- **THEN** Starbucks and "Use “star”" are listed, with no alert; tapping Starbucks chooses it as usual
 
-#### Scenario: 之前列著結果
+#### Scenario: results listed before
 
-- **WHEN** 「coffee」的結果列著 Starbucks Taipei 101，改成「coffee shop」後搜尋失敗
-- **THEN** 只列出「Use “coffee shop”」，沒有 Starbucks Taipei 101
+- **WHEN** the results of "coffee" list Starbucks Taipei 101, and after the text is changed to "coffee shop", the search fails
+- **THEN** only "Use “coffee shop”" is listed, without Starbucks Taipei 101
 
-### Requirement: LEDGER-258.1 選店家不要求定位權限
+### Requirement: LEDGER-258.1 Choosing a store asks for no location permission
 
-The mobile app SHALL NOT 為了選店家要求定位權限：搜尋地圖不用手機的位置，app 不帶定位的程式庫，也不宣告要用定位。
+The mobile app SHALL NOT ask for location permission in order to choose a store: searching the map does not use the phone's location, the app bundles no location library, and it does not declare that it uses location.
 
-#### Scenario: app 的設定
+#### Scenario: the app's configuration
 
-- **WHEN** 讀 app 的設定和相依的套件
-- **THEN** 沒有 iOS 的定位用途說明，也沒有定位的程式庫
+- **WHEN** the app's configuration and the packages it depends on are read
+- **THEN** there is no iOS location usage description, and no location library
 
-#### Scenario: Android 的權限
+#### Scenario: Android's permissions
 
-- **WHEN** 讀 app 的設定裡 Android 宣告要用的權限
-- **THEN** 沒有 `ACCESS_FINE_LOCATION`、`ACCESS_COARSE_LOCATION` 和 `ACCESS_BACKGROUND_LOCATION`
+- **WHEN** the permissions the app's configuration declares for Android are read
+- **THEN** there is no `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` or `ACCESS_BACKGROUND_LOCATION`
 
-### Requirement: LEDGER-259.1 選 No Store 拿掉店家
+### Requirement: LEDGER-259.1 Choosing No Store removes the store
 
-WHEN 使用者在 Store 的選單選「No Store」，the mobile app SHALL 拿掉表單上的店家，Store 列回到「Store, None」，下面沒有地址；存檔後這筆支出沒有店家：沒有店名，也沒有地址和位置，個人支出和群組支出都一樣。
+WHEN the user chooses "No Store" in the Store menu, the mobile app SHALL remove the store on the form, and the Store row goes back to "Store, None", with no address under it; once saved, this expense has no store: no store name, and no address or location, for personal and group expenses alike.
 
-#### Scenario: 拿掉
+#### Scenario: removing
 
-- **WHEN** 打開店家是 Starbucks Taipei 101 的「Coffee」的 Edit Expense，選「No Store」後按 Save
-- **THEN** 選了之後 Store 列是「Store, None」，選單沒有「No Store」；Coffee 的明細沒有店家，存著的支出沒有店名、地址和位置
+- **WHEN** Edit Expense of "Coffee", whose store is Starbucks Taipei 101, is opened, "No Store" is chosen, and then Save is tapped
+- **THEN** once it is chosen, the Store row is "Store, None", and the menu has no "No Store"; Coffee's details screen has no store, and the stored expense has no store name, address or location
 
-#### Scenario: 群組支出
+#### Scenario: a group expense
 
-- **WHEN** 同樣拿掉 Brisbane 的 Dinner 的店家 Starbucks Taipei 101
-- **THEN** 存著的 Dinner 沒有店名、地址和位置
+- **WHEN** the store Starbucks Taipei 101 of Brisbane's Dinner is removed in the same way
+- **THEN** the stored Dinner has no store name, address or location
 
-### Requirement: LEDGER-260.1 選店家不改標題和分類
+### Requirement: LEDGER-260.1 Choosing a store does not change the title or the category
 
-WHEN 使用者選了店家或拿掉店家，the mobile app SHALL 不改表單上的標題和分類；店家和標題是兩個各自獨立的欄位，New Expense 的分類照舊跟著標題（LEDGER-245.1），不跟著店名，選了店家之後也一樣。
+WHEN the user chooses a store or removes the store, the mobile app SHALL leave the title and the category on the form unchanged; the store and the title are two separate fields, and New Expense's category still follows the title (LEDGER-245.1), not the store name, after a store is chosen too.
 
-#### Scenario: 標題是空的
+#### Scenario: an empty title
 
-- **WHEN** 在 New Expense 選了地圖的結果 Starbucks Taipei 101
-- **THEN** 標題仍是空的，分類仍是「Category, Food & Dining」
+- **WHEN** the map result Starbucks Taipei 101 is chosen on New Expense
+- **THEN** the title is still empty, and the category is still "Category, Food & Dining"
 
-#### Scenario: 店名對到商家
+#### Scenario: a store name matched to a merchant
 
-- **WHEN** 在 New Expense 輸入標題「Lunch」，再選只有店名的「Netflix」
-- **THEN** 標題仍是「Lunch」，分類仍是「Category, Food & Dining」，螢幕閱讀器沒有讀出「Category set to」開頭的話
+- **WHEN** the title "Lunch" is typed on New Expense, and then "Netflix", with only a store name, is chosen
+- **THEN** the title is still "Lunch", the category is still "Category, Food & Dining", and the screen reader has read out nothing starting with "Category set to"
 
-#### Scenario: 先選店家再輸入標題
+#### Scenario: choosing a store before typing the title
 
-- **WHEN** 在 New Expense 先選了只有店名的「Night market stall」，再輸入標題「Netflix」
-- **THEN** 分類跟著標題變成 Netflix 對到的分類（LEDGER-245.1）
+- **WHEN** "Night market stall", with only a store name, is chosen first on New Expense, and then the title "Netflix" is typed
+- **THEN** the category follows the title and changes to the category Netflix matches (LEDGER-245.1)
 
-### Requirement: LEDGER-261.1 店家也是表單的欄位
+### Requirement: LEDGER-261.1 The store is a field of the form too
 
-The mobile app SHALL 讓表單上的店家和打開表單時不同，也就是有和沒有不同，或店名、地址、位置任何一個不同，都算表單有變更（LEDGER-20.1、LEDGER-23.1、LEDGER-24.1）；按 Discard 放棄時支出存著的店家不變；支出儲存中 Store 列停用（LEDGER-25.1）。
+The mobile app SHALL count a store on the form that differs from the one when the form was opened, that is, a store on one side and none on the other, or a difference in any of the store name, address and location, as the form having changes (LEDGER-20.1, LEDGER-23.1, LEDGER-24.1); when Discard is tapped to give up, the store the expense has stored is unchanged; while the expense is being saved, the Store row is disabled (LEDGER-25.1).
 
-#### Scenario: 只改了店家
+#### Scenario: only the store changed
 
-- **WHEN** 打開「Coffee」的 Edit Expense，只選了店家 Starbucks
-- **THEN** Save 可以按；按 Cancel 時跳出「Discard Changes?」；按 Discard 之後 Coffee 的明細沒有店家
+- **WHEN** Edit Expense of "Coffee" is opened, and only the store Starbucks is chosen
+- **THEN** Save can be tapped; tapping Cancel shows "Discard Changes?"; after Discard is tapped, Coffee's details screen has no store
 
-#### Scenario: 拿掉再選回同一家
+#### Scenario: removing and choosing the same store again
 
-- **WHEN** 打開店家是 Starbucks 的「Coffee」的 Edit Expense，選「No Store」，再從選單選回同一家 Starbucks
-- **THEN** Save 停用；按 Cancel 時表單直接關閉
+- **WHEN** Edit Expense of "Coffee", whose store is Starbucks, is opened, "No Store" is chosen, and then the same Starbucks is chosen again from the menu
+- **THEN** Save is disabled; tapping Cancel closes the form at once
 
-#### Scenario: 只有位置不同
+#### Scenario: only the location differs
 
-- **WHEN** 「Coffee」和較晚改過的「Latte」的店家都是 Starbucks、地址相同、位置不同；打開 Coffee 的 Edit Expense，從選單選 Starbucks
-- **THEN** 表單上的店家換成 Latte 的位置，Save 可以按
+- **WHEN** the stores of "Coffee" and of "Latte", edited later, are each Starbucks, with the same address and different locations; Edit Expense of Coffee is opened, and Starbucks is chosen from the menu
+- **THEN** the store on the form changes to Latte's location, and Save can be tapped
 
-#### Scenario: 儲存中
+#### Scenario: while saving
 
-- **WHEN** 選了店家後按 Add，儲存還沒完成
-- **THEN** Store 列停用
+- **WHEN** Add is tapped after a store is chosen, and saving has not finished
+- **THEN** the Store row is disabled
 
-### Requirement: LEDGER-262.2 存下支出的店家
+### Requirement: LEDGER-262.2 Saving the expense's store
 
-WHEN 使用者按 Add 或 Save，the mobile app SHALL 把表單上的店家和支出一起存在本機資料，iOS 和 Android、個人支出和群組支出都一樣，重新啟動 app 後還在；打開 Edit Expense 時，Store 列是這筆支出存著的店家（LEDGER-252.2、LEDGER-273.1）。
+WHEN the user taps Add or Save, the mobile app SHALL save the store on the form in the local data together with the expense, on iOS and Android and for personal and group expenses alike, still there after the app relaunches; when Edit Expense is opened, the Store row is the store this expense has stored (LEDGER-252.2, LEDGER-273.1).
 
-#### Scenario: 新增
+#### Scenario: adding
 
-- **WHEN** 在 New Expense 輸入「Coffee」和「5.00」，選地圖的結果 Starbucks Taipei 101 後按 Add，再重新啟動 app
-- **THEN** 打開 Coffee 的 Edit Expense，Store 列是「Store, Starbucks Taipei 101」，下面是它的地址
+- **WHEN** "Coffee" and "5.00" are typed on New Expense, the map result Starbucks Taipei 101 is chosen, Add is tapped, and then the app is relaunched
+- **THEN** on opening Coffee's Edit Expense, the Store row is "Store, Starbucks Taipei 101", with its address under it
 
-#### Scenario: 群組支出
+#### Scenario: a group expense
 
-- **WHEN** 新增 Brisbane 的 Dinner 時選了只有店名的「Night market stall」
-- **THEN** 打開 Dinner 的 Edit Expense，Store 列是「Store, Night market stall」
+- **WHEN** "Night market stall", with only a store name, was chosen when Brisbane's Dinner was added
+- **THEN** on opening Dinner's Edit Expense, the Store row is "Store, Night market stall"
 
-#### Scenario: 只改別的欄位
+#### Scenario: only another field changed
 
-- **WHEN** 打開店家是 Starbucks 的「Coffee」的 Edit Expense，只把金額改成「6.00」後按 Save
-- **THEN** Coffee 的店家仍是 Starbucks，地址和位置都不變
+- **WHEN** Edit Expense of "Coffee", whose store is Starbucks, is opened, only the amount is changed to "6.00", and then Save is tapped
+- **THEN** Coffee's store is still Starbucks, and neither its address nor its location has changed
 
 #### Scenario: Android
 
-- **WHEN** Android 上在 New Expense 輸入「Coffee」和「5.00」，選只有店名的「Night market stall」後按 Add，再重新啟動 app
-- **THEN** 打開 Coffee 的 Edit Expense，Store 列是「Store, Night market stall」
+- **WHEN** on Android, "Coffee" and "5.00" are typed on New Expense, "Night market stall", with only a store name, is chosen, Add is tapped, and then the app is relaunched
+- **THEN** on opening Coffee's Edit Expense, the Store row is "Store, Night market stall"
 
-#### Scenario: Android 上只改別的欄位
+#### Scenario: only another field changed on Android
 
-- **WHEN** Android 上打開店家是從 iPhone 來的 Starbucks Taipei 101（有地址和位置）的「Coffee run」的 Edit Expense，只改金額後按 Save
-- **THEN** Coffee run 的店名、地址和位置都不變
+- **WHEN** on Android, Edit Expense of "Coffee run", whose store is Starbucks Taipei 101 from an iPhone (with an address and a location), is opened, only the amount is changed, and then Save is tapped
+- **THEN** none of Coffee run's store name, address and location has changed
 
-### Requirement: LEDGER-263.1 明細顯示店家
+### Requirement: LEDGER-263.1 The details screen shows the store
 
-WHERE iOS，the mobile app SHALL 在有店家的支出的明細上，分類的標籤下面放店家的卡片：一列左邊是「Store」，右邊是強調色的「<店名> ›」，有地址時這一列下面是灰色的地址；「<店名> ›」是連結，螢幕閱讀器讀成「Open <店名> in Maps」。群組支出的明細也一樣，卡片在分類的標籤和「YOUR POSITION」之間；Trash 和 Deleted Expenses 的唯讀明細（LEDGER-78.5、LEDGER-242.2）也有，連結一樣能按。沒有店家的支出的明細沒有這張卡片。
+WHERE iOS, the mobile app SHALL put the store's card under the category's tag on the details screen of an expense that has a store: a row with "Store" on the left and "<store name> ›" in the accent color on the right, and, when there is an address, the address in gray under this row; "<store name> ›" is a link, which the screen reader reads as "Open <store name> in Maps". A group expense's details screen is the same, with the card between the category's tag and "YOUR POSITION"; the read-only details screens of Trash and Deleted Expenses (LEDGER-78.5, LEDGER-242.2) have it too, and the link can be tapped there all the same. The details screen of an expense with no store has no such card.
 
-#### Scenario: 有地址
+#### Scenario: with an address
 
-- **WHEN** 打開店家是 Starbucks Taipei 101 的「Coffee」的明細，分類是 Food & Dining，備註是「Oat milk」
-- **THEN** 依序顯示「Coffee」、「$5.00」、日期、「Food & Dining」、「Store」、「Starbucks Taipei 101 ›」、「No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110」、「NOTE」、「Oat milk」；「Starbucks Taipei 101 ›」是連結「Open Starbucks Taipei 101 in Maps」
+- **WHEN** the details screen of "Coffee", whose store is Starbucks Taipei 101, is opened; its category is Food & Dining, and its note is "Oat milk"
+- **THEN** it shows, in order, "Coffee", "$5.00", the date, "Food & Dining", "Store", "Starbucks Taipei 101 ›", "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", "NOTE" and "Oat milk"; "Starbucks Taipei 101 ›" is the link "Open Starbucks Taipei 101 in Maps"
 
-#### Scenario: 只有店名
+#### Scenario: only a store name
 
-- **WHEN** 打開店家只有店名「Night market stall」的支出的明細
-- **THEN** 分類的標籤下面是「Store」和「Night market stall ›」，沒有地址
+- **WHEN** the details screen of an expense whose store has only the store name "Night market stall" is opened
+- **THEN** under the category's tag are "Store" and "Night market stall ›", with no address
 
-#### Scenario: 群組支出
+#### Scenario: a group expense
 
-- **WHEN** 打開店家是 Night market stall 的 Brisbane 的 Dinner 的明細
-- **THEN** 「Food & Dining」和「YOUR POSITION」之間是「Store」和「Night market stall ›」
+- **WHEN** the details screen of Brisbane's Dinner, whose store is Night market stall, is opened
+- **THEN** between "Food & Dining" and "YOUR POSITION" are "Store" and "Night market stall ›"
 
-#### Scenario: 唯讀明細
+#### Scenario: the read-only details screen
 
-- **WHEN** 把店家是 Starbucks Taipei 101 的「Coffee」移到垃圾桶，在 Trash 打開它
-- **THEN** 唯讀明細有同樣的卡片，連結一樣能按（LEDGER-264.4、LEDGER-269.2）
+- **WHEN** "Coffee", whose store is Starbucks Taipei 101, is moved to the trash and opened on Trash
+- **THEN** the read-only details screen has the same card, and the link can be tapped all the same (LEDGER-264.4, LEDGER-269.2)
 
-#### Scenario: 沒有店家
+#### Scenario: no store
 
-- **WHEN** 打開沒有店家的支出的明細
-- **THEN** 沒有店家的卡片，沒有「Store」
+- **WHEN** the details screen of an expense with no store is opened
+- **THEN** there is no store card, and no "Store"
 
-### Requirement: LEDGER-264.4 iOS 上不顯示地點卡片時打開地圖 App
+### Requirement: LEDGER-264.4 Opening the Maps app on iOS when no place card is shown
 
-WHERE iOS，WHEN 使用者按明細上店家的連結或小地圖（LEDGER-267.1），而這一次不顯示地點卡片（LEDGER-269.2），the mobile app SHALL 打開 Apple 地圖的網址一次：店家有位置時是 `https://maps.apple.com/?q=<店名>&ll=<緯度>,<經度>`，到那個位置；沒有位置時是 `https://maps.apple.com/?q=<店名>`，用店名搜尋。店名照 URL 的規則編碼，緯度和經度是存著的數字。不顯示地點卡片的時候是：店家沒有位置，或這支 iPhone 不能顯示地點卡片（iOS 18 之前），這兩種都不搜尋地圖，直接打開網址；店家有位置，而找卡片的搜尋失敗（包括沒有網路）、找到的地點都離店家的位置超過 150 公尺，或系統沒有顯示卡片。找卡片的搜尋回來時，要是明細已經不是最上面的畫面，或這筆支出存著的店家已經不是按的時候的那一個，照 LEDGER-269.2 什麼都不做，也不打開網址：搜尋失敗、找到的地點都太遠時也一樣。Android 上按明細上的店家見 LEDGER-277.1。
+WHERE iOS, WHEN the user taps the store's link or the small map (LEDGER-267.1) on the details screen, and this time no place card is shown (LEDGER-269.2), the mobile app SHALL open an Apple Maps URL once: when the store has a location, `https://maps.apple.com/?q=<store name>&ll=<latitude>,<longitude>`, which goes to that location; when it has none, `https://maps.apple.com/?q=<store name>`, which searches for the store name. The store name is encoded by the rules of URLs, and the latitude and longitude are the stored numbers. No place card is shown when the store has no location, or this iPhone cannot show place cards (before iOS 18), and in these two cases the map is not searched and the URL is opened right away; or when the store has a location, and the search for the card fails (no network included), the places it finds are all more than 150 meters from the store's location, or the system does not show the card. When the search for the card comes back, if the details screen is no longer the top screen, or the store this expense has stored is no longer the one it was at the tap, nothing is done, as LEDGER-269.2 says, and the URL is not opened either: the same holds when the search fails or the places found are all too far. For tapping the store on the details screen on Android, see LEDGER-277.1.
 
-#### Scenario: 有位置
+#### Scenario: with a location
 
-- **WHEN** 按店家是 Starbucks Taipei 101（緯度 25.033964、經度 121.564468）的支出的明細上的店家，地圖在那附近找不到 Starbucks Taipei 101
-- **THEN** 打開 `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468`
+- **WHEN** the store is tapped on the details screen of an expense whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), and the map finds no Starbucks Taipei 101 near there
+- **THEN** `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened
 
-#### Scenario: 沒有位置
+#### Scenario: without a location
 
-- **WHEN** 按店家只有店名「Ben & Jerry's」的支出的明細上的店家
-- **THEN** 不搜尋地圖，打開 `https://maps.apple.com/?q=Ben%20%26%20Jerry's`
+- **WHEN** the store is tapped on the details screen of an expense whose store has only the store name "Ben & Jerry's"
+- **THEN** the map is not searched, and `https://maps.apple.com/?q=Ben%20%26%20Jerry's` is opened
 
-#### Scenario: iOS 18 之前
+#### Scenario: before iOS 18
 
-- **WHEN** 在 iOS 17 的 iPhone 上按 Starbucks Taipei 101 的明細上的店家或小地圖
-- **THEN** 不搜尋地圖，打開 `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468`
+- **WHEN** on an iPhone with iOS 17, the store or the small map is tapped on Starbucks Taipei 101's details screen
+- **THEN** the map is not searched, and `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** 手機沒有網路，按 Starbucks Taipei 101 的明細上的店家，找卡片的搜尋失敗
-- **THEN** 打開 `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468`，沒有提示框
+- **WHEN** the phone has no network, the store is tapped on Starbucks Taipei 101's details screen, and the search for the card fails
+- **THEN** `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened, with no alert
 
-#### Scenario: 卡片沒有出現
+#### Scenario: the card does not appear
 
-- **WHEN** 地圖在店家的位置找到 Starbucks Taipei 101，系統卻沒有顯示它的卡片
-- **THEN** 打開 `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468`
+- **WHEN** the map finds Starbucks Taipei 101 at the store's location, but the system does not show its card
+- **THEN** `https://maps.apple.com/?q=Starbucks%20Taipei%20101&ll=25.033964,121.564468` is opened
 
-### Requirement: LEDGER-265.2 共同帳本的支出的店家同步給其他成員
+### Requirement: LEDGER-265.2 A shared ledger expense's store is synced to the other members
 
-WHILE 支出屬於共同帳本（sync），the mobile app SHALL 讓它的店家和它的其他欄位一樣同步給這個共同帳本的其他成員，iOS 和 Android 都一樣：新增時選的店家寫進這筆支出的第一個事件（sync 的 SYNC-22.3），修改時換了或拿掉了店家就寫進那次存檔的事件（SYNC-23.5），群組變成共同帳本之前就有的店家在它變成共同帳本時記下（SYNC-410.1），這支手機的快照都帶著；店名、地址和位置在事件的內容裡，和其他內容一起加密之後才上傳（SYNC-67.1），API 看不到。其他成員的手機收到之後，這筆支出的明細（LEDGER-263.1、LEDGER-276.1）、Edit Expense 的 Store 列（LEDGER-252.2、LEDGER-273.1）和最近用過的店家（LEDGER-253.3）顯示的就是它（SYNC-390.3），別支手機拿掉店家之後就沒有店家。兩支手機各自改了同一筆支出的店家時，每支手機留下的都是比較晚改的那一個，店名、地址和位置都是它的（SYNC-386.1），沒有提示。支出的店家還不同步的 app 記下、還沒送出的店家和拿掉店家的修改，同步時在上傳之前連同當時的時間戳記送出，和別支手機的店家比先後，比較晚的留下（SYNC-411.1）。個人支出和不是共同帳本的群組的支出，店家只存在這支手機，不寫事件。
+WHILE an expense belongs to a shared ledger (sync), the mobile app SHALL sync its store to the shared ledger's other members like its other fields, on iOS and Android alike: the store chosen when it is added is written to the expense's first event (sync's SYNC-22.3), a store changed or removed when it is edited is written to that save's event (SYNC-23.5), a store the expense already had before its group became a shared ledger is recorded when the group becomes one (SYNC-410.1), and this phone's snapshots all carry it; the store name, address and location are in the event's contents, encrypted together with the other contents before they are uploaded (SYNC-67.1), and the API cannot see them. Once the other members' phones receive it, the expense's details screen (LEDGER-263.1, LEDGER-276.1), the Store row of Edit Expense (LEDGER-252.2, LEDGER-273.1) and the recently used stores (LEDGER-253.3) show it (SYNC-390.3), and once another phone removes the store, there is no store. When two phones each change the same expense's store, what each phone keeps is the one changed later, with its store name, address and location (SYNC-386.1), and there is no message. The stores and the edits removing a store that an app which did not yet sync expenses' stores recorded and has not sent yet are sent, when syncing, before uploading, together with the stamp of that time, and compared with other phones' stores for which is later, the later one staying (SYNC-411.1). The store of a personal expense, or of an expense of a group that is not a shared ledger, exists only on this phone, and no event is written for it.
 
-#### Scenario: 新增有店家的群組支出
+#### Scenario: adding a group expense with a store
 
-- **WHEN** Brisbane 是共同帳本，新增 Dinner 時選了店家 Night market stall
-- **THEN** 寫出的第一個事件帶著七個單位，店家是 Night market stall；Dinner 的明細有 Night market stall
+- **WHEN** Brisbane is a shared ledger, and the store Night market stall is chosen when Dinner is added
+- **THEN** the first event written carries seven units, with the store Night market stall; Dinner's details screen has Night market stall
 
-#### Scenario: 其他成員新增的支出
+#### Scenario: an expense another member added
 
-- **WHEN** iOS 上套用別支手機新增的 Lunch 的第一個事件，它帶著店家 Starbucks Taipei 101，連同地址和位置
-- **THEN** Lunch 的明細在「Food & Dining」和「YOUR POSITION」之間有「Store」、「Starbucks Taipei 101 ›」和「No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110」
+- **WHEN** on iOS, the first event of Lunch, added by another phone, is applied, and it carries the store Starbucks Taipei 101, with its address and location
+- **THEN** Lunch's details screen has "Store", "Starbucks Taipei 101 ›" and "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" between "Food & Dining" and "YOUR POSITION"
 
-#### Scenario: Android 上其他成員選的店家
+#### Scenario: a store another member chose, on Android
 
-- **WHEN** Android 上有 Dinner；套用別支手機把 Dinner 的店家改成 Starbucks Taipei 101（有地址和位置）的事件
-- **THEN** Dinner 的明細有店家的卡片，是「Store」、「Starbucks Taipei 101」和它的地址，按了打開 `geo:25.033964,121.564468?q=25.033964,121.564468(Starbucks%20Taipei%20101)`；Dinner 的 Edit Expense 是「Store, Starbucks Taipei 101」，下面是它的地址
+- **WHEN** there is Dinner on Android; an event from another phone changing Dinner's store to Starbucks Taipei 101 (with an address and a location) is applied
+- **THEN** Dinner's details screen has the store's card, with "Store", "Starbucks Taipei 101" and its address, and tapping it opens `geo:25.033964,121.564468?q=25.033964,121.564468(Starbucks%20Taipei%20101)`; Dinner's Edit Expense shows "Store, Starbucks Taipei 101", with its address below
 
-#### Scenario: Android 上換掉和拿掉店家
+#### Scenario: changing and removing the store on Android
 
-- **WHEN** Android 上在 Dinner 的 Edit Expense 把店家換成只有店名的 Night market stall 後按 Save，再打開一次選「No Store」後按 Save
-- **THEN** 第一次寫出的事件只帶店家，值是 Night market stall；第二次寫出的事件只帶店家，值是沒有店家
+- **WHEN** on Android, on Dinner's Edit Expense, the store is changed to Night market stall, with only a name, and Save is tapped, then Edit Expense is opened again, "No Store" is chosen and Save is tapped
+- **THEN** the event written the first time carries only the store, with the value Night market stall; the event written the second time carries only the store, with the value no store
 
-#### Scenario: 其他成員拿掉店家
+#### Scenario: another member removing the store
 
-- **WHEN** Dinner 的店家是 Starbucks Taipei 101；套用別支手機比較晚、把 Dinner 的店家改成沒有店家的事件
-- **THEN** Dinner 的明細沒有店家的卡片，它的 Edit Expense 是「Store, None」
+- **WHEN** Dinner's store is Starbucks Taipei 101; a later event from another phone, changing Dinner's store to no store, is applied
+- **THEN** Dinner's details screen has no store card, and its Edit Expense shows "Store, None"
 
-#### Scenario: 個人支出
+#### Scenario: a personal expense
 
-- **WHEN** Brisbane 是共同帳本；新增個人支出「Coffee」時選了店家 Starbucks Taipei 101，之後換成 Night market stall
-- **THEN** 兩次都沒有寫出事件
+- **WHEN** Brisbane is a shared ledger; the store Starbucks Taipei 101 is chosen when the personal expense "Coffee" is added, and later changed to Night market stall
+- **THEN** no event is written in either of the two times
 
-### Requirement: LEDGER-266.2 (manual) 手機上選店家和打開地圖
+### Requirement: LEDGER-266.2 (manual) Choosing a store and opening the map on a phone
 
-WHILE 使用者在 iPhone 上選店家和打開地圖，the mobile app SHALL 照 LEDGER-252.2 到 LEDGER-264.4 運作：Store 的選單是系統選單，搜尋找得到附近的店家，不跳出定位權限的提示框，沒有網路時照常可以用輸入的文字，明細上店家的連結按著時變淡，按了在 iOS 18 以上顯示那家店的地點卡片（LEDGER-269.2），在之前的 iOS 打開地圖 App 到那家店（LEDGER-264.4）。
+WHILE the user chooses a store and opens the map on an iPhone, the mobile app SHALL work as LEDGER-252.2 to LEDGER-264.4 say: the Store menu is a system menu, the search finds nearby stores, no location permission alert shows, the typed text can be used as usual without a network, the store's link on the details screen fades while held down, and tapping it shows that store's place card on iOS 18 or later (LEDGER-269.2), and opens the Maps app at that store on earlier iOS versions (LEDGER-264.4).
 
-#### Scenario: 一次走完
+#### Scenario: all in one go
 
-- **WHEN** 在 iPhone 上從沒給過 app 定位權限，在 New Expense 按 Store 列選「Search Stores…」，輸入一家附近的連鎖店，選地圖的一個結果後存檔，再打開明細按著店家的連結再放開；關掉網路後再找一次店家
-- **THEN** 搜尋有結果，沒有定位權限的提示框；按著時連結變淡；iOS 18 以上顯示那家分店的地點卡片，之前的 iOS 是地圖 App 打開到那家分店；再按 Store 列時選單有那家店；沒有網路時沒有地圖的結果、沒有提示框，「Use “…”」照常可以選
+- **WHEN** on an iPhone that has never given the app location permission, the Store row is tapped on New Expense and "Search Stores…" is chosen, a nearby chain store is typed, one of the map results is chosen and the expense is saved, then the details screen is opened and the store's link is held down and let go; the network is turned off and a store is searched for again
+- **THEN** the search has results, and there is no location permission alert; the link fades while held down; on iOS 18 or later the place card of that branch shows, and on earlier iOS the Maps app opens at that branch; when the Store row is tapped again, the menu has that store; without a network there are no map results and no alert, and "Use “…”" can be chosen as usual
 
-### Requirement: LEDGER-267.1 明細上的小地圖
+### Requirement: LEDGER-267.1 The small map on the details screen
 
-WHERE iOS，WHEN 使用者打開店家有位置的支出的明細，the mobile app SHALL 在店家的卡片裡、「Store」那一列的上面放一張小地圖：寬度和卡片一樣，高 160 點，以店家的位置為中心，邊長 300 公尺的正方形都在圖裡（上下和左右都至少看得到 300 公尺），店家的位置有一個圖釘；app 套用的外觀（SHELL-26.1、SHELL-29.1、SHELL-30.1）是淺色時是淺色的地圖，深色時是深色的地圖，外觀改變時換成另一種的地圖。每次打開明細都向 Apple 地圖重新畫一次，地圖不存在手機上；畫好之前，地圖是同樣大小的空白，不顯示之前畫的圖；這片空白就是地圖：螢幕閱讀器照樣讀它（LEDGER-271.1），按它和按地圖一樣（LEDGER-269.2、LEDGER-264.4），也一樣變淡和停用（LEDGER-270.2）。明細上只顯示照店家現在的位置、app 現在的外觀和地圖現在的寬度畫的地圖：明細打開著時店家在 Edit Expense 被改成另一個有位置的店家，就照新的位置重畫；改成沒有位置的店家或拿掉店家，就拿掉地圖；畫好或畫不出來的回答，要是它畫的位置、外觀或寬度已經不是現在的，就不理它，不換掉也不拿掉明細上的地圖。個人支出、群組支出和唯讀明細（LEDGER-263.1）都一樣；店家沒有位置時沒有地圖，也不畫。
+WHERE iOS, WHEN the user opens the details screen of an expense whose store has a location, the mobile app SHALL put a small map in the store's card, above the "Store" row: as wide as the card, 160 points high, centered on the store's location, with a square 300 meters on a side all in the picture (at least 300 meters visible up and down, and left and right), and a pin at the store's location; when the appearance the app applies (SHELL-26.1, SHELL-29.1, SHELL-30.1) is light, it is a light map, when it is dark, a dark map, and when the appearance changes, the map is replaced by the other kind. Each time the details screen opens, the map is drawn again by Apple Maps, and the map is not stored on the phone; until it is drawn, the map is a blank space of the same size, not showing a picture drawn before; this blank space is the map: the screen reader reads it all the same (LEDGER-271.1), tapping it is the same as tapping the map (LEDGER-269.2, LEDGER-264.4), and it fades and is disabled in the same way (LEDGER-270.2). The details screen shows only a map drawn for the store's current location, the app's current appearance and the map's current width: when, while the details screen is open, the store is changed on Edit Expense to another store with a location, the map is drawn again for the new location; when it is changed to a store with no location, or the store is removed, the map is removed; an answer that a map was drawn or could not be drawn is ignored when the location, appearance or width it was drawn for is no longer the current one, and it neither replaces nor removes the map on the details screen. Personal expenses, group expenses and the read-only details screen (LEDGER-263.1) are all the same; when the store has no location, there is no map, and none is drawn.
 
-#### Scenario: 淺色
+#### Scenario: light
 
-- **WHEN** app 的外觀是淺色，打開店家是 Starbucks Taipei 101（緯度 25.033964、經度 121.564468）的「Coffee」的明細，卡片寬 361 點
-- **THEN** 「Store」那一列上面是以緯度 25.033964、經度 121.564468 為中心、邊長 300 公尺的範圍、寬 361 點、高 160 點的淺色地圖
+- **WHEN** the app's appearance is light, and the details screen of "Coffee", whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468), is opened, with the card 361 points wide
+- **THEN** above the "Store" row is a light map of the area 300 meters on a side centered on latitude 25.033964, longitude 121.564468, 361 points wide and 160 points high
 
-#### Scenario: 深色和外觀改變
+#### Scenario: dark, and the appearance changing
 
-- **WHEN** app 的外觀是深色時打開 Coffee 的明細；之後手機換成淺色
-- **THEN** 先是深色的地圖；淺色的地圖畫好之前是空白，沒有深色的圖；之後是淺色的地圖
+- **WHEN** Coffee's details screen is opened while the app's appearance is dark; later the phone switches to light
+- **THEN** first there is a dark map; until the light map is drawn there is a blank space, with no dark picture; then there is the light map
 
-#### Scenario: 舊的地圖晚回來
+#### Scenario: an old map coming back late
 
-- **WHEN** app 的外觀是深色時打開 Coffee 的明細，深色的地圖還沒畫好時手機換成淺色；淺色的地圖先畫好，之後深色的那一次才畫好，或才畫不出來
-- **THEN** 一直是淺色的地圖
+- **WHEN** Coffee's details screen is opened while the app's appearance is dark, and the phone switches to light before the dark map is drawn; the light map is drawn first, and only after it is the dark one drawn, or does it fail to be drawn
+- **THEN** it is the light map all along
 
-#### Scenario: 明細打開著時改了店家
+#### Scenario: the store changed while the details screen is open
 
-- **WHEN** Coffee 的明細打開著、地圖還沒畫好時，在 Edit Expense 把店家改成 Elephant Mountain 後按 Save；Elephant Mountain 的地圖畫好之後，Starbucks Taipei 101 的那一次才畫好；再把店家改成只有店名的 Night market stall
-- **THEN** 照 Elephant Mountain 的位置重畫，顯示 Elephant Mountain 的地圖，不換成 Starbucks Taipei 101 的；改成 Night market stall 之後沒有地圖
+- **WHEN** while Coffee's details screen is open and the map has not been drawn yet, the store is changed to Elephant Mountain on Edit Expense and Save is tapped; only after Elephant Mountain's map is drawn is the drawing for Starbucks Taipei 101 done; then the store is changed to Night market stall, with only a name
+- **THEN** the map is drawn again for Elephant Mountain's location, and Elephant Mountain's map shows, not replaced by Starbucks Taipei 101's; after the change to Night market stall there is no map
 
-#### Scenario: 畫好之前
+#### Scenario: before it is drawn
 
-- **WHEN** 地圖還在畫
-- **THEN** 「Store」那一列上面是 160 點高的地圖的空白，沒有圖片；螢幕閱讀器讀成「Map of Starbucks Taipei 101, …」的按鈕
+- **WHEN** the map is still being drawn
+- **THEN** above the "Store" row is the map's blank space, 160 points high, with no picture; the screen reader reads it as a button "Map of Starbucks Taipei 101, …"
 
-#### Scenario: 每次重新畫
+#### Scenario: drawn again each time
 
-- **WHEN** 打開 Coffee 的明細，地圖畫好了；回到清單後手機沒有網路，再打開一次
-- **THEN** 第二次又畫了一次；畫好之前是空白，沒有第一次的圖；畫不出來，沒有地圖（LEDGER-268.1）
+- **WHEN** Coffee's details screen is opened, and the map is drawn; after going back to the list, the phone has no network, and the details screen is opened again
+- **THEN** the second time, the map is drawn again; until it is drawn there is a blank space, with no picture from the first time; it cannot be drawn, and there is no map (LEDGER-268.1)
 
-#### Scenario: 群組支出和唯讀明細
+#### Scenario: a group expense and the read-only details screen
 
-- **WHEN** 打開店家是 Starbucks Taipei 101 的 Brisbane 的 Dinner 的明細；把 Coffee 移到垃圾桶後在 Trash 打開它
-- **THEN** 兩個明細都有 Starbucks Taipei 101 的小地圖
+- **WHEN** the details screen of Brisbane's Dinner, whose store is Starbucks Taipei 101, is opened; Coffee is moved to the trash and then opened on Trash
+- **THEN** the two details screens each have the small map of Starbucks Taipei 101
 
-#### Scenario: 沒有位置
+#### Scenario: without a location
 
-- **WHEN** 打開店家只有店名「Night market stall」的支出的明細
-- **THEN** 沒有地圖，也沒有畫地圖
+- **WHEN** the details screen of an expense whose store has only the name "Night market stall" is opened
+- **THEN** there is no map, and no map was drawn
 
-### Requirement: LEDGER-268.1 小地圖畫不出來時照常顯示店家
+### Requirement: LEDGER-268.1 The store shows as usual when the small map cannot be drawn
 
-IF 明細上的小地圖畫不出來，包括沒有網路，THEN the mobile app SHALL 拿掉地圖和它的空白，卡片裡不留 160 點高的空位，店家的卡片照常是「Store」那一列和地址，不跳出提示框；地圖還沒畫好或畫不出來，都不擋住明細：店名的連結和明細上的其他按鈕照常可以按。
+IF the small map on the details screen cannot be drawn, no network included, THEN the mobile app SHALL remove the map and its blank space, leaving no empty space 160 points high in the card, and the store's card is the "Store" row and the address as usual, with no alert shown; a map not drawn yet, or one that cannot be drawn, does not block the details screen: the store name's link and the other buttons on the details screen can be tapped as usual.
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** 手機沒有網路，打開 Starbucks Taipei 101 的「Coffee」的明細，地圖畫不出來
-- **THEN** 沒有地圖；依序是「Store」、「Starbucks Taipei 101 ›」和地址；沒有提示框；按店名照常打開（LEDGER-269.2、LEDGER-264.4）
+- **WHEN** the phone has no network, the details screen of Starbucks Taipei 101's "Coffee" is opened, and the map cannot be drawn
+- **THEN** there is no map; in order there are "Store", "Starbucks Taipei 101 ›" and the address; there is no alert; tapping the store name opens it as usual (LEDGER-269.2, LEDGER-264.4)
 
-#### Scenario: 畫很久
+#### Scenario: taking a long time to draw
 
-- **WHEN** Coffee 的地圖一直沒畫好時按店名
-- **THEN** 照常顯示 Starbucks Taipei 101 的地點卡片
+- **WHEN** the store name is tapped while Coffee's map has still not been drawn
+- **THEN** Starbucks Taipei 101's place card shows as usual
 
-#### Scenario: 其他按鈕
+#### Scenario: other buttons
 
-- **WHEN** Coffee 的地圖一直沒畫好，或畫不出來，按明細上的 Edit
-- **THEN** 打開 Coffee 的 Edit Expense
+- **WHEN** while Coffee's map has still not been drawn, or it cannot be drawn, Edit on the details screen is tapped
+- **THEN** Coffee's Edit Expense opens
 
-### Requirement: LEDGER-269.2 按店家或小地圖顯示地點卡片
+### Requirement: LEDGER-269.2 Tapping the store or the small map shows the place card
 
-WHERE 這支手機能顯示 Apple 地圖的地點卡片（iOS 18 以上），WHEN 使用者按明細上有位置的店家的連結或小地圖，the mobile app SHALL 用店名搜尋 Apple 地圖上的地點一次，請地圖找以店家的位置為中心、邊長 500 公尺的範圍：這個範圍只是給地圖的提示，地圖也可能給範圍外的地點，150 公尺才是限制。在找到的地點裡，取離店家的位置 150 公尺以內（含）最近的一個，不比對它的名稱和店名，在 app 裡、明細上面顯示 Apple 地圖提供的這個地點的卡片，營業時間、電話和路線都是卡片上的，關閉卡片回到明細。距離是兩個位置在地面上的距離。個人支出、群組支出和唯讀明細都一樣。找不到這樣的地點，或卡片沒有出現時，照 LEDGER-264.4 打開地圖 App。搜尋回來時，要是明細已經不是最上面的畫面，例如回到了清單或打開了 Edit Expense，這一次按就什麼都不做：不顯示卡片，也不打開地圖 App。搜尋回來時，要是這筆支出存著的店家已經不是按的時候的那一個，也就是店名、地址或位置有一樣不同，或它沒有店家了，這一次按也什麼都不做，不論搜尋找到了地點、找不到還是失敗：例如按了之後在 Edit Expense 換了店家存下、回到明細，按的那個店家的搜尋才回來，或套用的事件換了店家（sync 的 SYNC-390.3）；明細顯示的是現在的店家，不能在它上面顯示原本那個店家的卡片，也不能替原本那個店家打開地圖 App。
+WHERE this phone can show Apple Maps' place cards (iOS 18 or later), WHEN the user taps the link of a store with a location, or the small map, on the details screen, the mobile app SHALL search Apple Maps for places by the store name once, asking the map to look in the area 500 meters on a side centered on the store's location: this area is only a hint to the map, which may also give places outside it; 150 meters is the limit. Among the places found, it takes the nearest one within 150 meters (inclusive) of the store's location, without comparing its name with the store name, and shows in the app, over the details screen, the card Apple Maps provides for this place, with the opening hours, phone number and directions all on the card; closing the card goes back to the details screen. The distance is the distance on the ground between the two locations. Personal expenses, group expenses and the read-only details screen are all the same. When no such place is found, or the card does not appear, the Maps app is opened as LEDGER-264.4 says. When the search comes back, if the details screen is no longer the screen on top, for example after going back to the list or opening Edit Expense, this tap does nothing: it shows no card, and does not open the Maps app. When the search comes back, if the store the expense has stored is no longer the one at the time of the tap, that is, any one of its store name, address or location differs, or it no longer has a store, this tap also does nothing, whether the search found a place, found none or failed: for example, after the tap the store is changed on Edit Expense and saved and the user goes back to the details screen, and only then does the search for the tapped store come back, or an applied event changed the store (sync's SYNC-390.3); the details screen shows the current store, and the original store's card cannot be shown over it, nor the Maps app opened for the original store.
 
-#### Scenario: 找到那家店
+#### Scenario: finding that store
 
-- **WHEN** 按 Starbucks Taipei 101（緯度 25.033964、經度 121.564468）的「Coffee」的明細上的店名，地圖找到在那個位置的 Starbucks Taipei 101
-- **THEN** 以緯度 25.033964、經度 121.564468 為中心、邊長 500 公尺的範圍搜尋「Starbucks Taipei 101」一次；顯示這個地點的卡片，沒有打開地圖 App
+- **WHEN** the store name on the details screen of Starbucks Taipei 101's (latitude 25.033964, longitude 121.564468) "Coffee" is tapped, and the map finds Starbucks Taipei 101 at that location
+- **THEN** "Starbucks Taipei 101" is searched for once in the area 500 meters on a side centered on latitude 25.033964, longitude 121.564468; this place's card shows, and the Maps app is not opened
 
-#### Scenario: 最近的一個
+#### Scenario: the nearest one
 
-- **WHEN** 地圖找到三個 Starbucks Taipei 101，離店家的位置依序是 120 公尺、40 公尺和 300 公尺
-- **THEN** 顯示 40 公尺的那一個的卡片
+- **WHEN** the map finds three Starbucks Taipei 101, 120 meters, 40 meters and 300 meters from the store's location, in that order
+- **THEN** the card of the one 40 meters away shows
 
-#### Scenario: 名稱不同
+#### Scenario: a different name
 
-- **WHEN** 地圖在店家的位置找到的地點叫「星巴克 台北101」
-- **THEN** 顯示它的卡片
+- **WHEN** the place the map finds at the store's location is called "星巴克 台北101"
+- **THEN** its card shows
 
-#### Scenario: 150 公尺
+#### Scenario: 150 meters
 
-- **WHEN** 地圖只找到在店家的位置正東方 145 公尺的一個；或只找到正東方 155 公尺的一個
-- **THEN** 145 公尺的顯示它的卡片；155 公尺的不顯示卡片，打開地圖 App（LEDGER-264.4）
+- **WHEN** the map finds only one place, 145 meters due east of the store's location; or only one place, 155 meters due east of it
+- **THEN** for the one at 145 meters, its card shows; for the one at 155 meters, no card shows, and the Maps app opens (LEDGER-264.4)
 
-#### Scenario: 按小地圖
+#### Scenario: tapping the small map
 
-- **WHEN** 按 Coffee 的明細上的小地圖
-- **THEN** 和按店名一樣，顯示 Starbucks Taipei 101 的卡片
+- **WHEN** the small map on Coffee's details screen is tapped
+- **THEN** as when the store name is tapped, Starbucks Taipei 101's card shows
 
-#### Scenario: 群組支出和唯讀明細
+#### Scenario: a group expense and the read-only details screen
 
-- **WHEN** 按 Brisbane 的 Dinner 的明細上的店名；在 Trash 打開 Coffee，按它的店名
-- **THEN** 都顯示 Starbucks Taipei 101 的卡片
+- **WHEN** the store name on the details screen of Brisbane's Dinner is tapped; Coffee is opened on Trash, and its store name is tapped
+- **THEN** Starbucks Taipei 101's card shows each time
 
-#### Scenario: 搜尋回來前離開明細
+#### Scenario: leaving the details screen before the search comes back
 
-- **WHEN** 按 Coffee 的店名，找卡片的搜尋還沒回來時回到清單，或按 Edit 打開 Edit Expense；之後搜尋回來，找到在店家的位置的 Starbucks Taipei 101，或搜尋失敗
-- **THEN** 不顯示卡片，也不打開地圖 App
+- **WHEN** Coffee's store name is tapped, and before the search for the card comes back, the user goes back to the list, or taps Edit to open Edit Expense; then the search comes back, having found Starbucks Taipei 101 at the store's location, or it fails
+- **THEN** no card shows, and the Maps app is not opened
 
-#### Scenario: 搜尋回來前換了店家
+#### Scenario: the store changed before the search comes back
 
-- **WHEN** 按 Coffee 的店名 Starbucks Taipei 101，找卡片的搜尋還沒回來時按 Edit，把店家換成有位置的 Elephant Mountain 存下，回到明細；之後 Starbucks Taipei 101 的搜尋回來，找到在它的位置的地點，或找不到 150 公尺以內的地點，或搜尋失敗
-- **THEN** 三種都不顯示卡片，也不打開地圖 App；明細上是「Elephant Mountain ›」
+- **WHEN** Coffee's store name Starbucks Taipei 101 is tapped, and before the search for the card comes back, Edit is tapped, the store is changed to Elephant Mountain, which has a location, and saved, and the user goes back to the details screen; then the search for Starbucks Taipei 101 comes back, having found a place at its location, or found no place within 150 meters, or it fails
+- **THEN** in none of the three cases does a card show or the Maps app open; the details screen shows "Elephant Mountain ›"
 
-#### Scenario: 換成同名、位置不同的店家
+#### Scenario: changing to a store with the same name and a different location
 
-- **WHEN** 按 Coffee 的店名 Starbucks Taipei 101，找卡片的搜尋還沒回來時按 Edit，把店家換成店名和地址相同、位置在北邊 300 公尺的另一家存下，回到明細；之後原本那個位置的搜尋回來，找到在原本位置的地點，或搜尋失敗
-- **THEN** 都不顯示卡片，也不打開地圖 App：店名相同，位置不同，就不是按的時候的那一個
+- **WHEN** Coffee's store name Starbucks Taipei 101 is tapped, and before the search for the card comes back, Edit is tapped, the store is changed to another one with the same store name and address and a location 300 meters to the north, and saved, and the user goes back to the details screen; then the search for the original location comes back, having found a place at the original location, or it fails
+- **THEN** in each case no card shows, and the Maps app is not opened: with the same store name and a different location, it is not the one at the time of the tap
 
-#### Scenario: 換成同名、同位置、地址不同的店家
+#### Scenario: changing to a store with the same name, the same location and a different address
 
-- **WHEN** 按 Coffee 的店名 Starbucks Taipei 101，找卡片的搜尋還沒回來時按 Edit，把店家換成店名和位置相同、地址是「No. 45, City Hall Rd, Xinyi District, Taipei」的另一家存下，回到明細；之後原本的搜尋回來，找到在那個位置的地點，找到的地點都在 150 公尺以外，或搜尋失敗
-- **THEN** 都不顯示卡片，也不打開地圖 App：店名和位置相同，地址不同，也不是按的時候的那一個
+- **WHEN** Coffee's store name Starbucks Taipei 101 is tapped, and before the search for the card comes back, Edit is tapped, the store is changed to another one with the same store name and location and the address "No. 45, City Hall Rd, Xinyi District, Taipei", and saved, and the user goes back to the details screen; then the original search comes back, having found a place at that location, or with every place found beyond 150 meters, or it fails
+- **THEN** in each case no card shows, and the Maps app is not opened: with the same store name and location and a different address, it is not the one at the time of the tap either
 
-#### Scenario: 離開明細又回來，店家沒變
+#### Scenario: leaving the details screen and coming back, with the store unchanged
 
-- **WHEN** 按 Coffee 的店名，找卡片的搜尋還沒回來時按 Edit 打開 Edit Expense，按 Cancel 回到明細；之後搜尋回來，找到在店家的位置的 Starbucks Taipei 101
-- **THEN** 顯示它的卡片，沒有打開地圖 App：只看搜尋回來的那一刻明細是不是最上面的畫面
+- **WHEN** Coffee's store name is tapped, and before the search for the card comes back, Edit is tapped to open Edit Expense, and Cancel is tapped to go back to the details screen; then the search comes back, having found Starbucks Taipei 101 at the store's location
+- **THEN** its card shows, and the Maps app is not opened: only whether the details screen is the screen on top at the moment the search comes back counts
 
-#### Scenario: 搜尋回來前拿掉了店家
+#### Scenario: the store removed before the search comes back
 
-- **WHEN** 按 Coffee 的店名，找卡片的搜尋還沒回來時按 Edit，拿掉店家存下，回到明細；之後搜尋回來
-- **THEN** 不顯示卡片，也不打開地圖 App
+- **WHEN** Coffee's store name is tapped, and before the search for the card comes back, Edit is tapped, the store is removed and saved, and the user goes back to the details screen; then the search comes back
+- **THEN** no card shows, and the Maps app is not opened
 
-### Requirement: LEDGER-270.2 找地點卡片時店家變淡
+### Requirement: LEDGER-270.2 The store fades while the place card is being looked for
 
-WHERE iOS，WHILE 使用者按了明細上店家的連結或小地圖，而地點卡片還沒出現、app 也還沒要求打開地圖 App，the mobile app SHALL 讓店名的連結和小地圖都變淡、停用，螢幕閱讀器讀成停用：再按連結或地圖都沒有反應，不再搜尋，也不再打開卡片或地圖 App；卡片出現，或 app 已經要求打開地圖 App 之後，或這一次按因為搜尋回來時明細已經不是最上面的畫面、或存著的店家已經不是按的那一個而什麼都不做（LEDGER-269.2），搜尋回來之後，兩個都恢復，換了店家時恢復的是現在這個店家的連結和小地圖，再按就找現在這個店家：搜尋失敗、找不到 150 公尺以內的地點和系統沒有顯示卡片都一樣，不論地圖 App 有沒有真的打開。只有店名的連結和小地圖變淡，「Store」和地址不變。
+WHERE iOS, WHILE the user has tapped the store's link or the small map on the details screen, and the place card has not appeared yet and the app has not yet asked to open the Maps app either, the mobile app SHALL make the store name's link and the small map fade and be disabled, with the screen reader reading them as disabled: tapping the link or the map again does nothing, searching no more and opening neither the card nor the Maps app again; once the card appears, or once the app has asked to open the Maps app, or, when this tap does nothing because, when the search came back, the details screen was no longer the screen on top, or the stored store was no longer the one tapped (LEDGER-269.2), once the search comes back, the two return to normal, and when the store has changed, what returns to normal is the current store's link and small map, and tapping again looks for the current store: the same holds when the search fails, when no place within 150 meters is found and when the system does not show the card, whether or not the Maps app actually opens. Only the store name's link and the small map fade; "Store" and the address do not change.
 
-#### Scenario: 搜尋還沒回來
+#### Scenario: the search has not come back yet
 
-- **WHEN** 按 Coffee 的店名，找卡片的搜尋還沒回來，再按店名和小地圖
-- **THEN** 店名和地圖都變淡、停用；只搜尋了一次；搜尋回來、找不到之後只打開一次地圖 App，店名和地圖恢復
+- **WHEN** Coffee's store name is tapped, the search for the card has not come back yet, and the store name and the small map are tapped again
+- **THEN** the store name and the map fade and are disabled; the search ran only once; after the search comes back and finds nothing, the Maps app is opened only once, and the store name and the map return to normal
 
-#### Scenario: 搜尋失敗或卡片沒有出現
+#### Scenario: the search fails or the card does not appear
 
-- **WHEN** 按 Coffee 的店名，找卡片的搜尋失敗；或找到了 Starbucks Taipei 101，系統卻沒有顯示它的卡片
-- **THEN** 打開地圖 App 之後，店名和地圖恢復
+- **WHEN** Coffee's store name is tapped, and the search for the card fails; or it finds Starbucks Taipei 101, but the system does not show its card
+- **THEN** after the Maps app is opened, the store name and the map return to normal
 
-#### Scenario: 搜尋回來時打開著 Edit Expense
+#### Scenario: Edit Expense is open when the search comes back
 
-- **WHEN** 按 Coffee 的店名，找卡片的搜尋還沒回來時按 Edit 打開 Edit Expense；搜尋回來之後按 Cancel
-- **THEN** 回到明細，沒有卡片，店名和地圖沒有變淡、沒有停用
+- **WHEN** Coffee's store name is tapped, and while the search for the card has not come back yet, Edit is tapped to open Edit Expense; after the search comes back, Cancel is tapped
+- **THEN** back on the details screen, there is no card, and the store name and the map are not faded and not disabled
 
-#### Scenario: 卡片還沒出現
+#### Scenario: the card has not appeared yet
 
-- **WHEN** 按 Coffee 的小地圖，找到了 Starbucks Taipei 101，卡片還沒出現
-- **THEN** 店名和地圖仍是變淡、停用；卡片出現之後恢復
+- **WHEN** Coffee's small map is tapped, Starbucks Taipei 101 is found, and the card has not appeared yet
+- **THEN** the store name and the map are still faded and disabled; after the card appears, they return to normal
 
-#### Scenario: 搜尋回來時店家已經換了
+#### Scenario: the store has already changed when the search comes back
 
-- **WHEN** 按 Coffee 的店名 Starbucks Taipei 101，找卡片的搜尋還沒回來時按 Edit，把店家換成 Elephant Mountain 存下，回到明細；Starbucks Taipei 101 的搜尋回來之後，按「Elephant Mountain ›」
-- **THEN** 搜尋回來之後「Elephant Mountain ›」和它的小地圖沒有變淡、沒有停用；按了之後只用「Elephant Mountain」搜尋一次，顯示它的卡片
+- **WHEN** Coffee's store name Starbucks Taipei 101 is tapped, and while the search for the card has not come back yet, Edit is tapped, the store is changed to Elephant Mountain and saved, and the details screen is back; after the search for Starbucks Taipei 101 comes back, "Elephant Mountain ›" is tapped
+- **THEN** after the search comes back, "Elephant Mountain ›" and its small map are not faded and not disabled; after the tap, it searches only once, with "Elephant Mountain", and shows its card
 
-### Requirement: LEDGER-271.1 螢幕閱讀器讀小地圖
+### Requirement: LEDGER-271.1 The screen reader reads the small map
 
-The mobile app SHALL 讓螢幕閱讀器把明細上的小地圖讀成一個按鈕，名稱是「Map of <店名>, <地址>」，店家沒有地址時是「Map of <店名>」，地圖還沒畫好時也一樣；啟用它和按小地圖一樣（LEDGER-269.2、LEDGER-264.4）。
+The mobile app SHALL make the screen reader read the small map on the details screen as a button with the accessibility label "Map of <store name>, <address>", or "Map of <store name>" when the store has no address, also while the map has not been drawn yet; activating it is the same as tapping the small map (LEDGER-269.2, LEDGER-264.4).
 
-#### Scenario: 有地址
+#### Scenario: with an address
 
-- **WHEN** 螢幕閱讀器讀到 Starbucks Taipei 101 的小地圖
-- **THEN** 讀成按鈕「Map of Starbucks Taipei 101, No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110」；啟用它顯示 Starbucks Taipei 101 的卡片
+- **WHEN** the screen reader reaches Starbucks Taipei 101's small map
+- **THEN** it is read as the button "Map of Starbucks Taipei 101, No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110"; activating it shows Starbucks Taipei 101's card
 
-#### Scenario: 沒有地址
+#### Scenario: without an address
 
-- **WHEN** 螢幕閱讀器讀到地圖結果 Elephant Mountain（沒有地址）的小地圖
-- **THEN** 讀成按鈕「Map of Elephant Mountain」
+- **WHEN** the screen reader reaches the small map of the map result Elephant Mountain (with no address)
+- **THEN** it is read as the button "Map of Elephant Mountain"
 
-### Requirement: LEDGER-272.1 (manual) 手機上的小地圖和地點卡片
+### Requirement: LEDGER-272.1 (manual) The small map and the place card on a phone
 
-WHILE 使用者在 iPhone 上打開店家有位置的支出的明細，the mobile app SHALL 照 LEDGER-264.4 和 LEDGER-267.1 到 LEDGER-271.1 運作：小地圖畫的是店家附近的街道，圖釘在店家的位置，深色外觀時是深色的地圖；iOS 18 以上按店名或地圖，店名和地圖變淡一下，然後顯示這家分店的地點卡片，有營業時間、電話和路線，不跳出定位權限的提示框，關閉後回到明細；沒有網路時沒有地圖，按店名打開地圖 App；VoiceOver 讀出地圖的店名和地址，按兩下顯示地點卡片。
+WHILE the user opens, on an iPhone, the details screen of an expense whose store has a location, the mobile app SHALL work as LEDGER-264.4 and LEDGER-267.1 to LEDGER-271.1 say: the small map draws the streets near the store, with the pin at the store's location, and is a dark map in the dark appearance; on iOS 18 or later, tapping the store name or the map makes the store name and the map fade briefly, then shows this branch's place card, with its opening hours, phone number and directions, shows no location permission alert, and goes back to the details screen once closed; with no network there is no map, and tapping the store name opens the Maps app; VoiceOver reads the map's store name and address, and tapping it two times shows the place card.
 
-#### Scenario: 一次走完
+#### Scenario: all in one go
 
-- **WHEN** 在 iOS 18 以上的 iPhone 上，打開店家是地圖結果裡一家附近分店的支出的明細，先在淺色、再在深色外觀看地圖；按店名，關閉卡片，再按地圖，再關閉卡片；開 VoiceOver 移到地圖上按兩下；關掉網路後重新打開明細，按店名
-- **THEN** 地圖的圖釘在那家分店的位置，深色外觀時是深色的地圖；兩次都顯示那家分店的地點卡片，有營業時間、電話和路線，沒有定位權限的提示框，關閉後回到明細；VoiceOver 讀出「Map of」、店名和地址，按兩下顯示卡片；沒有網路時沒有地圖、沒有提示框，按店名打開地圖 App 到那家分店
+- **WHEN** on an iPhone with iOS 18 or later, the details screen of an expense whose store is a nearby branch from the map results is opened, and the map is looked at in the light, then the dark appearance; the store name is tapped and the card closed, then the map is tapped and the card closed again; with VoiceOver on, focus is moved to the map and it is tapped two times; after the network is turned off, the details screen is opened again and the store name tapped
+- **THEN** the map's pin is at that branch's location, and the map is dark in the dark appearance; each of the two times shows that branch's place card, with its opening hours, phone number and directions, with no location permission alert, and goes back to the details screen once closed; VoiceOver reads "Map of", the store name and the address, and tapping it two times shows the card; with no network there is no map and no alert, and tapping the store name opens the Maps app at that branch
 
-#### Scenario: iOS 18 之前
+#### Scenario: before iOS 18
 
-- **WHEN** 檢查 iOS 18 之前的 iPhone：這個情境不在裝置或模擬器上跑，改讀 LEDGER-264.4 的測試，和程式碼裡判斷這支手機能不能顯示地點卡片的地方
-- **THEN** iOS 18 之前判斷成不能顯示地點卡片，按店名或小地圖不搜尋，打開地圖 App 到那家分店；小地圖照樣畫
+- **WHEN** an iPhone before iOS 18 is checked: this scenario is not run on a device or simulator; instead, LEDGER-264.4's tests are read, and the place in the code that decides whether this phone can show the place card
+- **THEN** before iOS 18, it is decided that the phone cannot show the place card, and tapping the store name or the small map searches nothing and opens the Maps app at that branch; the small map is drawn as usual
 
-### Requirement: LEDGER-273.1 Android 上支出表單的 Store 列
+### Requirement: LEDGER-273.1 On Android, the expense form's Store row
 
-WHERE Android，the mobile app SHALL 在支出表單金額欄位的下面、同一個區塊裡放一列，它和表單的其他清單一樣是打開 sheet 的一列（LEDGER-101.3）：左邊是「Store」，右邊是表單上的店家（LEDGER-252.2）的店名，沒有店家時是「None」，名稱是「Store, <店名>」或「Store, None」；表單上的店家有地址時，這一列下面是灰色的地址，最多兩行。打開 New Expense 時表單上沒有店家。
+WHERE Android, the mobile app SHALL put a row below the expense form's amount field, in the same section, which, like the form's other lists, is a row that opens a sheet (LEDGER-101.3): "Store" on the left, and on the right the store name of the form's store (LEDGER-252.2), or "None" when there is no store, with the accessibility label "Store, <store name>" or "Store, None"; when the form's store has an address, below this row is the address in gray, at most two lines. When New Expense is opened, the form has no store.
 
 #### Scenario: New Expense
 
-- **WHEN** Android 上打開 New Expense
-- **THEN** 金額欄位下面、同一個區塊裡是「Store, None」；沒有地址
+- **WHEN** New Expense is opened on Android
+- **THEN** below the amount field, in the same section, is "Store, None"; there is no address
 
-#### Scenario: 從 iPhone 來的店家
+#### Scenario: a store from an iPhone
 
-- **WHEN** Android 上打開店家是 Starbucks Taipei 101、地址「No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110」的「Coffee run」的 Edit Expense
-- **THEN** 是「Store, Starbucks Taipei 101」，下面是灰色的地址
+- **WHEN** on Android, the Edit Expense of "Coffee run", whose store is Starbucks Taipei 101 with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", is opened
+- **THEN** the row is "Store, Starbucks Taipei 101", with the address in gray below it
 
-#### Scenario: 只有店名
+#### Scenario: only a store name
 
-- **WHEN** Android 上在 New Expense 選了只有店名的「Night market stall」
-- **THEN** 是「Store, Night market stall」，下面沒有地址
+- **WHEN** on Android, "Night market stall", which has only a store name, is chosen on New Expense
+- **THEN** the row is "Store, Night market stall", with no address below it
 
-### Requirement: LEDGER-274.1 Android 上 Store 的選單是 sheet
+### Requirement: LEDGER-274.1 On Android, the Store menu is a sheet
 
-WHERE Android，WHEN 使用者按 Store 列，the mobile app SHALL 打開從底部升起、蓋在表單上的 sheet，標題是「Store」，標題列有「Cancel」，沒有「Done」：裡面由上而下的店家、「No Store」和「Search Stores…」，以及標成已選取的那一項，都照 LEDGER-253.3；按一個店家或「No Store」，照 LEDGER-253.3 和 LEDGER-259.1 改表單上的店家，並關閉 sheet；按「Search Stores…」關閉這個 sheet，打開 Store 的 sheet（LEDGER-254.1）。按「Cancel」或返回鍵關閉 sheet，表單上的店家不變。在 Store 的 sheet 按返回鍵和按「Cancel」一樣，但鍵盤出現時（Store 的 sheet 打開時欄位取得焦點、鍵盤出現），第一次按返回鍵只收起鍵盤，sheet 不關；鍵盤收起之後再按返回鍵，才和按「Cancel」一樣。
+WHERE Android, WHEN the user taps the Store row, the mobile app SHALL open a sheet that rises from the bottom and covers the form, titled "Store", with "Cancel" in the header and no "Done": the stores, "No Store" and "Search Stores…" in it from top to bottom, and the option marked as selected, are all as in LEDGER-253.3; tapping a store or "No Store" changes the form's store as LEDGER-253.3 and LEDGER-259.1 say, and closes the sheet; tapping "Search Stores…" closes this sheet and opens the Store sheet (LEDGER-254.1). Tapping "Cancel" or pressing the back button closes the sheet, and the form's store does not change. On the Store sheet, pressing the back button is the same as tapping "Cancel", but while the keyboard is shown (when the Store sheet opens, its field gets focus and the keyboard appears), the first press of the back button only dismisses the keyboard, and the sheet does not close; only after the keyboard is dismissed is pressing the back button again the same as tapping "Cancel".
 
-#### Scenario: 打開
+#### Scenario: opening
 
-- **WHEN** Android 上依序新增店家是 Din Tai Fung 的「Lunch」和店家是 Night market stall 的「Snack」，再打開 New Expense 按「Store, None」
-- **THEN** sheet 的標題是「Store」，標題列有「Cancel」；依序是 Night market stall、Din Tai Fung、「Search Stores…」，沒有「No Store」
+- **WHEN** on Android, "Lunch", whose store is Din Tai Fung, and "Snack", whose store is Night market stall, are added in that order, then New Expense is opened and "Store, None" tapped
+- **THEN** the sheet is titled "Store", with "Cancel" in the header; in order are Night market stall, Din Tai Fung and "Search Stores…", with no "No Store"
 
-#### Scenario: 選一個店家
+#### Scenario: choosing a store
 
-- **WHEN** 按 Din Tai Fung，再按 Add
-- **THEN** 回到表單，是「Store, Din Tai Fung」，下面是它的地址；存下的支出的店家有 Din Tai Fung 的地址和位置
+- **WHEN** Din Tai Fung is tapped, then Add
+- **THEN** back on the form, the row is "Store, Din Tai Fung", with its address below it; the saved expense's store has Din Tai Fung's address and location
 
-#### Scenario: 表單上有店家
+#### Scenario: the form has a store
 
-- **WHEN** 表單上的店家是 Din Tai Fung 時按「Store, Din Tai Fung」
-- **THEN** 依序是 Night market stall、標成已選取的 Din Tai Fung、「No Store」和「Search Stores…」；按「No Store」回到表單，是「Store, None」
+- **WHEN** while the form's store is Din Tai Fung, "Store, Din Tai Fung" is tapped
+- **THEN** in order are Night market stall, Din Tai Fung marked as selected, "No Store" and "Search Stores…"; tapping "No Store" goes back to the form, with "Store, None"
 
-#### Scenario: 拿掉存著的店家
+#### Scenario: removing the stored store
 
-- **WHEN** Android 上打開店家是 Starbucks Taipei 101 的「Coffee run」的 Edit Expense，按「No Store」後按 Save
-- **THEN** 存著的 Coffee run 沒有店名、地址和位置（LEDGER-259.1）
+- **WHEN** on Android, the Edit Expense of "Coffee run", whose store is Starbucks Taipei 101, is opened, and "No Store" is tapped, then Save
+- **THEN** the stored Coffee run has no store name, address or location (LEDGER-259.1)
 
-#### Scenario: Cancel 和返回鍵
+#### Scenario: Cancel and the back button
 
-- **WHEN** 表單上的店家是 Din Tai Fung，按「Store, Din Tai Fung」後按「Cancel」；或按返回鍵
-- **THEN** 回到表單，仍是「Store, Din Tai Fung」
+- **WHEN** the form's store is Din Tai Fung, and "Store, Din Tai Fung" is tapped, then "Cancel"; or the back button is pressed
+- **THEN** back on the form, the row is still "Store, Din Tai Fung"
 
 #### Scenario: Search Stores…
 
-- **WHEN** 按「Search Stores…」
-- **THEN** 這個 sheet 關閉，打開標題是「Store」、有「Search stores」欄位的 sheet
+- **WHEN** "Search Stores…" is tapped
+- **THEN** this sheet closes, and a sheet titled "Store" with a "Search stores" field opens
 
-#### Scenario: Store 的 sheet 上的返回鍵
+#### Scenario: the back button on the Store sheet
 
-- **WHEN** Android 上表單上的店家是 Starbucks，打開 Store 的 sheet 輸入「Din」後按返回鍵，再按一次返回鍵
-- **THEN** 第一次只收起鍵盤，sheet 仍打開、欄位仍是「Din」；第二次回到表單，仍是「Store, Starbucks」
+- **WHEN** on Android, the form's store is Starbucks, the Store sheet is opened, "Din" is typed and the back button pressed, then the back button is pressed again
+- **THEN** the first press only dismisses the keyboard, and the sheet is still open, with the field still "Din"; the second goes back to the form, still "Store, Starbucks"
 
-### Requirement: LEDGER-275.1 Android 上不搜尋地圖
+### Requirement: LEDGER-275.1 Does not search the map on Android
 
-WHERE Android，the mobile app SHALL NOT 搜尋地圖：Store 的 sheet（LEDGER-254.1）裡沒有地圖的搜尋結果，欄位的文字去掉頭尾空白後不是空的時，只列出對到的最近用過的店家和「Use “<文字>”」，照 LEDGER-255.2 的規則和順序，選了也照 LEDGER-254.1 和 LEDGER-255.2；所以在 Android 上選的店家只有店名，沒有地址和位置，除非選的是最近用過、有地址或位置的店家。輸入的文字不離開這支手機：the mobile app SHALL NOT 為了它送出任何網路請求。
+WHERE Android, the mobile app SHALL NOT search the map: the Store sheet (LEDGER-254.1) has no map search results, and when the field's text, trimmed, is not empty, it lists only the matching recently used stores and "Use “<text>”", by LEDGER-255.2's rules and order, and choosing one is also as in LEDGER-254.1 and LEDGER-255.2; so a store chosen on Android has only a store name, with no address or location, unless the one chosen is a recently used store with an address or a location. The text typed does not leave this phone: the mobile app SHALL NOT send any network request for it.
 
-#### Scenario: 輸入文字
+#### Scenario: typing text
 
-- **WHEN** Android 上有店家是 Starbucks Taipei 101 和 Din Tai Fung 的支出，在 Store 的 sheet 輸入「 star 」，過了 1 秒
-- **THEN** 依序是 Starbucks Taipei 101、「Use “star”」；沒有送出地圖的搜尋，也沒有其他網路請求，沒有提示框
+- **WHEN** on Android, there are expenses whose stores are Starbucks Taipei 101 and Din Tai Fung, " star " is typed on the Store sheet, and 1 second passes
+- **THEN** in order are Starbucks Taipei 101 and "Use “star”"; no map search is sent, nor any other network request, and there is no alert
 
-#### Scenario: 輸入店名
+#### Scenario: typing a store name
 
-- **WHEN** Android 上在 Store 的 sheet 輸入「Night market stall」後按「Done」，再按 Add
-- **THEN** 存下的支出的店家只有店名 Night market stall，沒有地址和位置
+- **WHEN** on Android, "Night market stall" is typed on the Store sheet and "Done" tapped, then Add
+- **THEN** the saved expense's store has only the store name Night market stall, with no address or location
 
-#### Scenario: 換掉有位置的店家
+#### Scenario: replacing a store with a location
 
-- **WHEN** Android 上打開店家是 Starbucks Taipei 101（有地址和位置）的「Coffee run」的 Edit Expense，在 Store 的 sheet 輸入「Night market stall」後按「Done」，再按 Save
-- **THEN** 存著的店家只有店名 Night market stall，沒有 Starbucks Taipei 101 的地址和位置
+- **WHEN** on Android, the Edit Expense of "Coffee run", whose store is Starbucks Taipei 101 (with an address and a location), is opened, "Night market stall" is typed on the Store sheet and "Done" tapped, then Save
+- **THEN** the stored store has only the store name Night market stall, without Starbucks Taipei 101's address and location
 
-### Requirement: LEDGER-276.1 Android 上明細顯示店家
+### Requirement: LEDGER-276.1 On Android, the details screen shows the store
 
-WHERE Android，the mobile app SHALL 在有店家的支出的明細上放店家的卡片，位置和 LEDGER-263.1 的一樣：分類的標籤下面，群組支出在分類的標籤和「YOUR POSITION」之間，Trash 和 Deleted Expenses 的唯讀明細也有。卡片由上而下是灰色的「Store」、一般文字顏色的店名，店家有地址時是灰色的地址，沒有「›」，和 Android 內建 App 裡的地點一列一樣；整張卡片是一個連結，螢幕閱讀器讀成「Open <店名> in Maps」，唯讀明細上一樣能按。沒有店家的支出的明細沒有這張卡片。
+WHERE Android, the mobile app SHALL put the store's card on the details screen of an expense with a store, in the same place as LEDGER-263.1's: below the category's tag, and for a group expense between the category's tag and "YOUR POSITION"; the read-only details screens of Trash and Deleted Expenses have it too. The card, from top to bottom, is "Store" in gray, the store name in the normal text color, and the address in gray when the store has an address, with no "›", like a place row in Android's built-in apps; the whole card is a link, which the screen reader reads as "Open <store name> in Maps", and it can be tapped on the read-only details screen too. The details screen of an expense with no store has no such card.
 
-#### Scenario: 有地址
+#### Scenario: with an address
 
-- **WHEN** Android 上打開店家是 Starbucks Taipei 101 的「Coffee run」的明細
-- **THEN** 「Food & Dining」下面依序是「Store」、「Starbucks Taipei 101」、「No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110」，三行都在連結「Open Starbucks Taipei 101 in Maps」裡；沒有「›」
+- **WHEN** on Android, the details screen of "Coffee run", whose store is Starbucks Taipei 101, is opened
+- **THEN** below "Food & Dining" are, in order, "Store", "Starbucks Taipei 101" and "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", the three lines all in the link "Open Starbucks Taipei 101 in Maps"; there is no "›"
 
-#### Scenario: 只有店名
+#### Scenario: only a store name
 
-- **WHEN** Android 上打開店家只有店名「Night market stall」的支出的明細
-- **THEN** 分類的標籤下面是「Store」和「Night market stall」，沒有地址
+- **WHEN** on Android, the details screen of an expense whose store has only the store name "Night market stall" is opened
+- **THEN** below the category's tag are "Store" and "Night market stall", with no address
 
-#### Scenario: 群組支出
+#### Scenario: a group expense
 
-- **WHEN** Android 上打開店家是 Night market stall 的 Brisbane 的 Dinner 的明細
-- **THEN** 「Food & Dining」和「YOUR POSITION」之間是「Store」和「Night market stall」
+- **WHEN** on Android, the details screen of Brisbane's Dinner, whose store is Night market stall, is opened
+- **THEN** between "Food & Dining" and "YOUR POSITION" are "Store" and "Night market stall"
 
-#### Scenario: 唯讀明細
+#### Scenario: the read-only details screen
 
-- **WHEN** Android 上把店家是 Starbucks Taipei 101 的「Coffee run」移到垃圾桶，在 Trash 打開它
-- **THEN** 唯讀明細有同樣的卡片，按了打開地圖 App（LEDGER-277.1）
+- **WHEN** on Android, "Coffee run", whose store is Starbucks Taipei 101, is moved to the trash and opened on Trash
+- **THEN** the read-only details screen has the same card, and tapping it opens the map app (LEDGER-277.1)
 
-#### Scenario: 沒有店家
+#### Scenario: no store
 
-- **WHEN** Android 上打開沒有店家的支出的明細
-- **THEN** 沒有店家的卡片，沒有「Store」
+- **WHEN** on Android, the details screen of an expense with no store is opened
+- **THEN** there is no store's card, and no "Store"
 
-### Requirement: LEDGER-277.1 Android 上按明細上的店家打開地圖 App
+### Requirement: LEDGER-277.1 On Android, tapping the store on the details screen opens the map app
 
-WHERE Android，WHEN 使用者按明細上店家的卡片，the mobile app SHALL 打開 `geo:` 連結，由手機上處理地圖的 App 打開：店家有位置時是 `geo:<緯度>,<經度>?q=<緯度>,<經度>(<店名>)`，到那個位置並標出店名；沒有位置時是 `geo:0,0?q=<店名>`，用店名搜尋。店名照 URL 的規則編碼（JavaScript 的 `encodeURIComponent`），緯度和經度是存著的數字。IF 手機上沒有能打開它的 App，THEN the mobile app SHALL 不跳出提示框，明細不變。
+WHERE Android, WHEN the user taps the store's card on the details screen, the mobile app SHALL open a `geo:` link, which the app on the phone that handles maps opens: `geo:<latitude>,<longitude>?q=<latitude>,<longitude>(<store name>)` when the store has a location, at that location with the store name marked; `geo:0,0?q=<store name>` when it has none, searching by the store name. The store name is encoded by URL rules (JavaScript's `encodeURIComponent`), and the latitude and longitude are the stored numbers. IF no app on the phone can open it, THEN the mobile app SHALL show no alert, and the details screen does not change.
 
-#### Scenario: 有位置
+#### Scenario: with a location
 
-- **WHEN** Android 上按店家是 Starbucks Taipei 101（緯度 25.033964、經度 121.564468）的支出的明細上的卡片
-- **THEN** 打開 `geo:25.033964,121.564468?q=25.033964,121.564468(Starbucks%20Taipei%20101)`
+- **WHEN** on Android, the card on the details screen of an expense whose store is Starbucks Taipei 101 (latitude 25.033964, longitude 121.564468) is tapped
+- **THEN** `geo:25.033964,121.564468?q=25.033964,121.564468(Starbucks%20Taipei%20101)` is opened
 
-#### Scenario: 沒有位置
+#### Scenario: without a location
 
-- **WHEN** Android 上按店家只有店名「Ben & Jerry's」的支出的明細上的卡片
-- **THEN** 打開 `geo:0,0?q=Ben%20%26%20Jerry's`
+- **WHEN** on Android, the card on the details screen of an expense whose store has only the store name "Ben & Jerry's" is tapped
+- **THEN** `geo:0,0?q=Ben%20%26%20Jerry's` is opened
 
-#### Scenario: 沒有地圖 App
+#### Scenario: no map app
 
-- **WHEN** Android 上手機打不開 `geo:` 連結，按店家的卡片
-- **THEN** 沒有提示框，明細照常顯示
+- **WHEN** on Android, the phone cannot open a `geo:` link, and the store's card is tapped
+- **THEN** there is no alert, and the details screen shows as usual
 
-### Requirement: LEDGER-278.1 (manual) Android 手機上選店家和打開地圖
+### Requirement: LEDGER-278.1 (manual) Choosing a store and opening the map on an Android phone
 
-WHILE 使用者在 Android 手機上選店家和打開地圖，the mobile app SHALL 照 LEDGER-273.1 到 LEDGER-277.1 運作：Store 的選單和 Store 的 sheet 從底部升起，返回鍵關閉它們（鍵盤出現時先收起鍵盤），不跳出定位權限的提示框；明細上店家的卡片按著時有 Material 的漣漪效果，按了打開手機上的地圖 App：有位置的店家到那個位置、標出完整的店名，店名有括號或不是英文時也一樣，只有店名的店家用店名搜尋。
+WHILE the user chooses a store and opens the map on an Android phone, the mobile app SHALL work as LEDGER-273.1 to LEDGER-277.1 say: the Store menu and the Store sheet rise from the bottom, the back button closes them (dismissing the keyboard first while it is shown), and no location permission alert shows; the store's card on the details screen has Material's ripple effect while held down, and tapping it opens the phone's map app: a store with a location at that location, with the full store name marked, also when the store name has parentheses or is not English, and a store with only a store name searched for by the store name.
 
-#### Scenario: 一次走完
+#### Scenario: all in one go
 
-- **WHEN** 在裝了 Google 地圖、從沒給過 app 定位權限的 Android 手機上，匯入一份 iPhone 匯出的帳本，裡面有三筆支出的店家都有位置：Starbucks Taipei 101、「Din Tai Fung (Taipei 101)」和「鼎泰豐 信義店」；依序打開這三筆的明細按店家的卡片，每次再回到 app；在 New Expense 按 Store 列選「Search Stores…」，輸入「Night market stall」按「Done」後存檔，再打開它的明細按店家的卡片；最後在 Store 的選單按返回鍵，在 Store 的 sheet 鍵盤出現時按兩次返回鍵
-- **THEN** 按著卡片時有漣漪效果；前三次 Google 地圖打開到台北 101 的位置，標記的名稱依序是完整的「Starbucks Taipei 101」、「Din Tai Fung (Taipei 101)」和「鼎泰豐 信義店」，括號和中文都沒有少或變成別的字；第四次用「Night market stall」搜尋；整個過程沒有定位權限的提示框；Store 的選單按返回鍵回到表單；Store 的 sheet 第一次按返回鍵只收起鍵盤，第二次回到表單
+- **WHEN** on an Android phone with Google Maps installed that has never given the app location permission, a ledger an iPhone exported is imported, with three expenses in it whose stores all have a location: Starbucks Taipei 101, "Din Tai Fung (Taipei 101)" and "鼎泰豐 信義店"; the details screens of these three are opened in order and the store's card tapped, going back to the app each time; on New Expense, the Store row is tapped and "Search Stores…" chosen, "Night market stall" is typed and "Done" tapped, then the expense is saved, and its details screen opened and the store's card tapped; last, the back button is pressed on the Store menu, and on the Store sheet, while the keyboard is shown, the back button is pressed two times
+- **THEN** while a card is held down, it has the ripple effect; the first three times, Google Maps opens at the location of Taipei 101, with the marker's names, in order, the full "Starbucks Taipei 101", "Din Tai Fung (Taipei 101)" and "鼎泰豐 信義店", no parenthesis or Chinese character missing or turned into another character; the fourth time, it searches for "Night market stall"; there is no location permission alert throughout; pressing the back button on the Store menu goes back to the form; on the Store sheet, the first press of the back button only dismisses the keyboard, and the second goes back to the form
