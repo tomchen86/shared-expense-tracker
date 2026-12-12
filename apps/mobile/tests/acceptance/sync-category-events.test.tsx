@@ -1,8 +1,11 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+import { snapshotRecords } from '../../src/sync/records';
 import {
   addCategory,
   editCategory,
   expectFormClosed,
   fillForm,
+  nameOf,
   openNewExpense,
   press,
 } from './ledger-expense-app';
@@ -13,18 +16,40 @@ import {
   chooseGroup,
   choosePayer,
   chooseSharers,
+  isSelected,
+  startWithGroups,
 } from './ledger-group-expense-app';
 import { deleteByAction } from './ledger-trash-app';
 import { alertsShown } from './group-details-app';
-import { allowWrites, failWritesAfter } from './shell-appearance-app';
+import { allowWrites, failWritesAfter, settle } from './shell-appearance-app';
 import {
+  GAME,
+  GIFT,
+  closeForm,
+  formIsOpen,
+  openEditCategory,
+  pressIcon,
+  pressInForm,
+  select,
+  typeName,
+} from './categories-icon-app';
+import {
+  BRISBANE,
   CATEGORY_UPDATE_FAILED,
+  LATER,
+  MINUTE,
   SHARED_STAMP,
+  START,
   YOU,
   allCategories,
+  appDatabase,
+  at,
+  categoriesShown,
   categoryNames,
   categoryOf,
+  changed,
   closeGroupCategories,
+  deleted,
   eachTestGetsAPhone,
   eventsOf,
   everything,
@@ -36,8 +61,11 @@ import {
   openGroupCategories,
   openMoveList,
   pressMoveTarget,
+  receive,
   removeGroupCategory,
   restoreGroupCategory,
+  setClock,
+  share,
   stamped,
   startShared,
   unsent,
@@ -47,9 +75,9 @@ import {
 // saved as your name and Brisbane's members Taylor, Casey and Blake, makes Brisbane a
 // shared ledger at 2026-10-30T04:00:00Z with phone-a as this phone's device ID, and
 // leaves the clock a minute later (sync-app). It changes Brisbane's categories as a
-// person would, in its Group Categories and from the expense form, and reads the
-// events the phone wrote for upload through the sync capability's
-// listUnsentSyncEvents.
+// person would, in its Group Categories and from the expense form, reads the events
+// the phone wrote for upload through the sync capability's listUnsentSyncEvents, and
+// hands the app events that other phones wrote through applySyncEvents.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>
@@ -92,7 +120,7 @@ const spendOn = (category: string, title: string) =>
 
 // Adding
 
-test('[SYNC-38.2] writes a first event with the name, the color, not archived and no base, when a category is added to a shared ledger', async () => {
+test('[SYNC-38.3] writes a first event with the name, the color, not archived and no base, when a category is added to a shared ledger', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
 
@@ -109,7 +137,7 @@ test('[SYNC-38.2] writes a first event with the name, the color, not archived an
   ]);
 });
 
-test('[SYNC-38.2] writes it before the expense when the category is added from the expense form', async () => {
+test('[SYNC-38.3] writes it before the expense when the category is added from the expense form', async () => {
   await startShared();
   const ids = await members('Brisbane');
 
@@ -157,7 +185,7 @@ test('[SYNC-38.2] writes it before the expense when the category is added from t
 
 // Changing
 
-test('[SYNC-38.2] writes only the name or the color that changed, each with the stamp it replaces as its base', async () => {
+test('[SYNC-38.3] writes only the name or the color that changed, each with the stamp it replaces as its base', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -182,7 +210,7 @@ test('[SYNC-38.2] writes only the name or the color that changed, each with the 
   ]);
 });
 
-test('[SYNC-38.2] writes no event, and takes no stamp, when Edit Category is saved with nothing changed', async () => {
+test('[SYNC-38.3] writes no event, and takes no stamp, when Edit Category is saved with nothing changed', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -202,7 +230,7 @@ test('[SYNC-38.2] writes no event, and takes no stamp, when Edit Category is sav
   ]);
 });
 
-test('[SYNC-38.2] writes that a category is archived when it is archived, and that it is not when it is restored', async () => {
+test('[SYNC-38.3] writes that a category is archived when it is archived, and that it is not when it is restored', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const health = await categoryOf('Brisbane', 'Health');
@@ -227,7 +255,7 @@ test('[SYNC-38.2] writes that a category is archived when it is archived, and th
 
 // Deleting
 
-test('[SYNC-38.2] writes an event that permanently deletes a category no expense uses', async () => {
+test('[SYNC-38.3] writes an event that permanently deletes a category no expense uses', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const other = await categoryOf('Brisbane', 'Other');
@@ -251,7 +279,7 @@ test('[SYNC-38.2] writes an event that permanently deletes a category no expense
 
 // Moving its expenses
 
-test("[SYNC-38.2] writes that the category is archived, beside its expenses' events, when its expenses are moved to another", async () => {
+test("[SYNC-38.3] writes that the category is archived, beside its expenses' events, when its expenses are moved to another", async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addCategory('Gym', brisbane);
@@ -302,6 +330,547 @@ test('[SYNC-21.1] moves no expense, archives nothing and writes no event when a 
   expect((await expenseTitled('Chalk')).category).toEqual(
     await categoryOf('Brisbane', 'Shopping'),
   );
+});
+
+// Edit Category while another phone changes the category (SYNC-476.1)
+
+/** The stamp of another phone's change that arrives while Edit Category is open. */
+const OTHER_PHONE = at(START + MINUTE / 2);
+
+const ALREADY_EXISTS = 'A category with this name already exists.';
+const SAVE_FAILED = [
+  'Unable to Save Category',
+  'Your category could not be saved. Please try again.',
+];
+
+/** The name in the open category form's name field. */
+const formName = (): unknown =>
+  screen.getByLabelText('Category name').props.value;
+
+/** The labels of the open category form's color buttons marked as selected. */
+const selectedColors = () =>
+  screen
+    .queryAllByRole('button', { name: /^Select color / })
+    .filter(isSelected)
+    .map(nameOf);
+
+/** Presses "Select color <color>" on the open category form. */
+async function pickColor(color: string) {
+  await fireEvent.press(
+    screen.getByRole('button', { name: `Select color ${color}` }),
+  );
+  await settle();
+}
+
+/**
+ * Opens Brisbane's Group Categories and the Edit Category of `name`, then hands the app
+ * another phone's event that gives that category `values`, stamped at T+30000 with
+ * `counter`. The form stays open.
+ */
+async function openWhileAnotherPhoneChanges(
+  name: string,
+  values: Record<string, unknown>,
+  counter = 0,
+) {
+  const brisbane = await groupId('Brisbane');
+  const { id } = await categoryOf('Brisbane', name);
+  await openGroupCategories(brisbane);
+  await openEditCategory(name);
+  await receive(
+    brisbane,
+    changed('category', id, at(START + MINUTE / 2, counter), values),
+  );
+}
+
+/** Hands the app another phone's event that gives the category with this ID `values`, stamped at T+15000, before Edit Category opens. */
+async function changedBeforeOpening(
+  id: string,
+  values: Record<string, unknown>,
+) {
+  await receive(
+    await groupId('Brisbane'),
+    changed('category', id, at(START + MINUTE / 4), values),
+  );
+}
+
+/** The name and the selected color the Edit Category of `name` opens with on Brisbane's Group Categories; closes it with Cancel. */
+async function opensWith(name: string) {
+  await openGroupCategories(await groupId('Brisbane'));
+  await openEditCategory(name);
+  const opened = [formName(), selectedColors()];
+  await closeForm('Cancel');
+  await closeGroupCategories();
+  return opened;
+}
+
+/** The units of the category with this ID in the snapshot the phone would make of Brisbane now. */
+async function keptUnits(id: string) {
+  const records = await snapshotRecords(
+    appDatabase(),
+    await groupId('Brisbane'),
+  );
+  const record = records.find(
+    (each) => each.type === 'category' && each.id === id,
+  );
+  return (record?.units ?? {}) as Record<
+    string,
+    { value: unknown; stamp: unknown } | undefined
+  >;
+}
+
+test('[SYNC-39.2] keeps the name and color an open Edit Category opened with when another phone renames and recolors the category, and opens with theirs next time', async () => {
+  await startShared();
+  await openWhileAnotherPhoneChanges('Shopping', {
+    name: 'Groceries',
+    color: '#00ACC1',
+  });
+  const whileOpen = [formName(), selectedColors()];
+  await closeForm('Cancel');
+  await closeGroupCategories();
+
+  expect(whileOpen).toEqual(['Shopping', ['Select color #FBC02D']]);
+  expect(await opensWith('Groceries')).toEqual([
+    'Groceries',
+    ['Select color #00ACC1'],
+  ]);
+});
+
+test('[SYNC-476.1] [CATEGORIES-11.3] writes only the color, and keeps the name another phone gave while Edit Category was open', async () => {
+  await startShared();
+  const shopping = await categoryOf('Brisbane', 'Shopping');
+  await openWhileAnotherPhoneChanges('Shopping', { name: 'Groceries' });
+
+  const events = await eventsOf(async () => {
+    await pickColor('#43A047');
+    await closeForm('Save');
+  });
+  const listed = categoriesShown().active[2];
+  await closeGroupCategories();
+
+  expect(events).toEqual([
+    categoryChanged(shopping.id, stamped(0), {
+      color: { value: '#43A047', base: SHARED_STAMP },
+    }),
+  ]);
+  expect((await keptUnits(shopping.id)).name).toEqual({
+    value: 'Groceries',
+    stamp: OTHER_PHONE,
+  });
+  expect(listed).toEqual(['Groceries', '#43A047']);
+  expect(await opensWith('Groceries')).toEqual([
+    'Groceries',
+    ['Select color #43A047'],
+  ]);
+});
+
+test('[SYNC-476.1] [CATEGORIES-11.3] writes only the name, and keeps the color another phone gave while Edit Category was open', async () => {
+  await startShared();
+  const health = await categoryOf('Brisbane', 'Health');
+  await openWhileAnotherPhoneChanges('Health', { color: '#00ACC1' });
+
+  const events = await eventsOf(async () => {
+    await typeName('Medical');
+    await closeForm('Save');
+  });
+  const listed = categoriesShown().active[5];
+  await closeGroupCategories();
+
+  expect(events).toEqual([
+    categoryChanged(health.id, stamped(0), {
+      name: { value: 'Medical', base: SHARED_STAMP },
+    }),
+  ]);
+  expect((await keptUnits(health.id)).color).toEqual({
+    value: '#00ACC1',
+    stamp: OTHER_PHONE,
+  });
+  expect(listed).toEqual(['Medical', '#00ACC1']);
+});
+
+test('[SYNC-476.1] bases a changed name and color on their stamps when Edit Category opened, though another phone changed both meanwhile', async () => {
+  await startShared();
+  const shopping = await categoryOf('Brisbane', 'Shopping');
+  await openWhileAnotherPhoneChanges('Shopping', {
+    name: 'Groceries',
+    color: '#00ACC1',
+  });
+
+  const events = await eventsOf(async () => {
+    await typeName('Food shop');
+    await pickColor('#C62828');
+    await closeForm('Save');
+  });
+  await closeGroupCategories();
+
+  expect(events).toEqual([
+    categoryChanged(shopping.id, stamped(0), {
+      name: { value: 'Food shop', base: SHARED_STAMP },
+      color: { value: '#C62828', base: SHARED_STAMP },
+    }),
+  ]);
+  const kept = await keptUnits(shopping.id);
+  expect([kept.name, kept.color]).toEqual([
+    { value: 'Food shop', stamp: stamped(0) },
+    { value: '#C62828', stamp: stamped(0) },
+  ]);
+});
+
+test('[SYNC-476.1] writes the name and color the user chose, though another phone gave the category the same name and color while Edit Category was open', async () => {
+  await startShared();
+  const shopping = await categoryOf('Brisbane', 'Shopping');
+  await openWhileAnotherPhoneChanges('Shopping', {
+    name: 'Groceries',
+    color: '#00ACC1',
+  });
+
+  const events = await eventsOf(async () => {
+    await typeName('Groceries');
+    await pickColor('#00ACC1');
+    await closeForm('Save');
+  });
+  await closeGroupCategories();
+
+  expect(events).toEqual([
+    categoryChanged(shopping.id, stamped(0), {
+      name: { value: 'Groceries', base: SHARED_STAMP },
+      color: { value: '#00ACC1', base: SHARED_STAMP },
+    }),
+  ]);
+  const kept = await keptUnits(shopping.id);
+  expect([kept.name, kept.color]).toEqual([
+    { value: 'Groceries', stamp: stamped(0) },
+    { value: '#00ACC1', stamp: stamped(0) },
+  ]);
+});
+
+test('[SYNC-476.1] writes no event, takes no stamp and keeps the name another phone gave, when the name and color are changed back before Save', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  const other = await categoryOf('Brisbane', 'Other');
+  await openWhileAnotherPhoneChanges('Shopping', { name: 'Groceries' });
+
+  const none = await eventsOf(async () => {
+    await typeName('Food');
+    await typeName('Shopping ');
+    await pickColor('#43A047');
+    await pickColor('#FBC02D');
+    await closeForm('Save');
+  });
+  const listed = categoriesShown().active[2];
+  await closeGroupCategories();
+  const next = await eventsOf(() =>
+    editCategory('Other', 'Misc', undefined, brisbane),
+  );
+
+  expect(none).toEqual([]);
+  expect(listed).toEqual(['Groceries', '#FBC02D']);
+  expect(next).toEqual([
+    categoryChanged(other.id, stamped(0), {
+      name: { value: 'Misc', base: SHARED_STAMP },
+    }),
+  ]);
+});
+
+test('[SYNC-476.1] writes a rename that changes only the case of the name', async () => {
+  await startShared();
+  const shopping = await categoryOf('Brisbane', 'Shopping');
+  await openGroupCategories(await groupId('Brisbane'));
+  await openEditCategory('Shopping');
+
+  const events = await eventsOf(async () => {
+    await typeName('SHOPPING');
+    await closeForm('Save');
+  });
+  const listed = categoriesShown().active[2];
+  await closeGroupCategories();
+
+  expect(events).toEqual([
+    categoryChanged(shopping.id, stamped(0), {
+      name: { value: 'SHOPPING', base: SHARED_STAMP },
+    }),
+  ]);
+  expect(listed).toEqual(['SHOPPING', '#FBC02D']);
+});
+
+test('[SYNC-476.1] counts a color stored in lowercase as the one Edit Category opened with, and keeps the color another phone gave while it was open', async () => {
+  await startShared();
+  const shopping = await categoryOf('Brisbane', 'Shopping');
+  await changedBeforeOpening(shopping.id, { color: '#fbc02d' });
+  await openWhileAnotherPhoneChanges('Shopping', { color: '#00ACC1' });
+
+  const events = await eventsOf(async () => {
+    await typeName('Groceries');
+    await closeForm('Save');
+  });
+  await closeGroupCategories();
+
+  expect(events).toEqual([
+    categoryChanged(shopping.id, stamped(0), {
+      name: { value: 'Groceries', base: SHARED_STAMP },
+    }),
+  ]);
+  expect((await keptUnits(shopping.id)).color).toEqual({
+    value: '#00ACC1',
+    stamp: OTHER_PHONE,
+  });
+});
+
+test('[SYNC-476.1] compares the name with the one Edit Category opened with after trimming both, and keeps the name another phone gave while it was open', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  const shopping = await categoryOf('Brisbane', 'Shopping');
+  await changedBeforeOpening(shopping.id, { name: ' Shopping ' });
+  await openGroupCategories(brisbane);
+  await openEditCategory('Shopping');
+  await receive(
+    brisbane,
+    changed('category', shopping.id, OTHER_PHONE, { name: 'Groceries' }),
+  );
+
+  const events = await eventsOf(async () => {
+    await pickColor('#43A047');
+    await closeForm('Save');
+  });
+  await closeGroupCategories();
+
+  expect(events).toEqual([
+    categoryChanged(shopping.id, stamped(0), {
+      color: { value: '#43A047', base: SHARED_STAMP },
+    }),
+  ]);
+  expect((await keptUnits(shopping.id)).name).toEqual({
+    value: 'Groceries',
+    stamp: OTHER_PHONE,
+  });
+});
+
+test('[SYNC-476.1] writes the changed color with no base, on an Edit Category that opened before the group became a shared ledger, and keeps the name another phone gave since', async () => {
+  await startWithGroups(BRISBANE);
+  const shopping = await categoryOf('Brisbane', 'Shopping');
+  await openGroupCategories(await groupId('Brisbane'));
+  await openEditCategory('Shopping');
+  const brisbane = await share('Brisbane');
+  setClock(LATER);
+  await receive(
+    brisbane,
+    changed('category', shopping.id, OTHER_PHONE, { name: 'Groceries' }),
+  );
+
+  const events = await eventsOf(async () => {
+    await pickColor('#43A047');
+    await closeForm('Save');
+  });
+  await closeGroupCategories();
+
+  expect(events).toEqual([
+    categoryChanged(shopping.id, stamped(0), {
+      color: { value: '#43A047' },
+    }),
+  ]);
+  expect((await keptUnits(shopping.id)).name).toEqual({
+    value: 'Groceries',
+    stamp: OTHER_PHONE,
+  });
+});
+
+test('[SYNC-476.1] bases a changed name on its stamp when Edit Category opened, which an event that arrived while the list was open gave without changing the name', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  const shopping = await categoryOf('Brisbane', 'Shopping');
+  await openGroupCategories(brisbane);
+  await receive(
+    brisbane,
+    changed('category', shopping.id, OTHER_PHONE, { name: 'Shopping' }),
+  );
+  await openEditCategory('Shopping');
+  await receive(
+    brisbane,
+    changed('category', shopping.id, at(START + MINUTE / 2, 1), {
+      name: 'Shopping',
+    }),
+  );
+
+  const events = await eventsOf(async () => {
+    await typeName('Groceries');
+    await closeForm('Save');
+  });
+  await closeGroupCategories();
+
+  expect(events).toEqual([
+    categoryChanged(shopping.id, stamped(0), {
+      name: { value: 'Groceries', base: OTHER_PHONE },
+    }),
+  ]);
+});
+
+test('[SYNC-476.1] writes only the color, and leaves archived a category another phone renamed and archived while Edit Category was open', async () => {
+  await startShared();
+  const shopping = await categoryOf('Brisbane', 'Shopping');
+  await openWhileAnotherPhoneChanges('Shopping', {
+    name: 'Groceries',
+    archived: true,
+  });
+
+  const events = await eventsOf(async () => {
+    await pickColor('#43A047');
+    await closeForm('Save');
+  });
+  const shown = categoriesShown();
+  await closeGroupCategories();
+
+  expect(events).toEqual([
+    categoryChanged(shopping.id, stamped(0), {
+      color: { value: '#43A047', base: SHARED_STAMP },
+    }),
+  ]);
+  const active = shown.active.map(([name]) => name);
+  expect(active).not.toContain('Groceries');
+  expect(active).not.toContain('Shopping');
+  expect(shown.archived).toEqual([['Groceries', '#43A047']]);
+});
+
+test('[SYNC-476.1] [SYNC-472.3] writes the changed name before the icon, and the icon alone when only it changed, keeping what another phone changed while Edit Category was open', async () => {
+  await startShared();
+  const shopping = await categoryOf('Brisbane', 'Shopping');
+  const health = await categoryOf('Brisbane', 'Health');
+
+  const renamed = await eventsOf(async () => {
+    await openWhileAnotherPhoneChanges('Shopping', { color: '#00ACC1' });
+    await typeName('Groceries');
+    await pressIcon(select(GIFT));
+    await closeForm('Save');
+    await closeGroupCategories();
+  });
+  const iconOnly = await eventsOf(async () => {
+    await openWhileAnotherPhoneChanges('Health', { name: 'Medical' }, 1);
+    await pressIcon(select(GAME));
+    await closeForm('Save');
+    await closeGroupCategories();
+  });
+
+  expect(renamed).toEqual([
+    categoryChanged(shopping.id, stamped(0), {
+      name: { value: 'Groceries', base: SHARED_STAMP },
+    }),
+    categoryChanged(shopping.id, stamped(1), { icon: { value: GIFT } }),
+  ]);
+  expect(iconOnly).toEqual([
+    categoryChanged(health.id, stamped(2), { icon: { value: GAME } }),
+  ]);
+  expect((await categoryOf('Brisbane', 'Groceries')).color).toBe('#00ACC1');
+  expect((await categoryOf('Brisbane', 'Medical')).id).toBe(health.id);
+});
+
+test("[CATEGORIES-12.3] refuses at Save a typed name that another phone's rename made a duplicate while Edit Category was open, but saves when the name is left as it opened", async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  const health = await categoryOf('Brisbane', 'Health');
+  const travel = await categoryOf('Brisbane', 'Travel');
+  const pointedOut = () => [
+    formIsOpen(),
+    screen.queryByText(ALREADY_EXISTS) !== null,
+  ];
+  await openGroupCategories(brisbane);
+  await openEditCategory('Shopping');
+
+  let typed: boolean[] = [];
+  let cleared: boolean[] = [];
+  const refused = await eventsOf(async () => {
+    await receive(
+      brisbane,
+      changed('category', health.id, OTHER_PHONE, { name: 'Groceries' }),
+    );
+    await typeName('groceries');
+    await pressInForm('Save');
+    typed = pointedOut();
+    // Back to the name the form opened with; then another category takes it.
+    await typeName('Shopping');
+    cleared = pointedOut();
+  });
+  await receive(
+    brisbane,
+    changed('category', travel.id, at(START + MINUTE / 2, 1), {
+      name: 'SHOPPING',
+    }),
+  );
+  await pickColor('#43A047');
+  await pressInForm('Save');
+  const untouched = pointedOut();
+
+  expect(typed).toEqual([true, true]);
+  expect(refused).toEqual([]);
+  expect(cleared).toEqual([true, false]);
+  expect(untouched).toEqual([false, false]);
+  const listed = categoriesShown().active;
+  await closeGroupCategories();
+  expect(listed[2]).toEqual(['Shopping', '#43A047']);
+  expect(listed).toContainEqual(['SHOPPING', travel.color]);
+});
+
+test('[CATEGORIES-12.3] refuses a change of case alone to a name another phone gave another category while Edit Category was open', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  const travel = await categoryOf('Brisbane', 'Travel');
+  await openGroupCategories(brisbane);
+  await openEditCategory('Shopping');
+  await receive(
+    brisbane,
+    changed('category', travel.id, OTHER_PHONE, { name: 'shopping' }),
+  );
+
+  const events = await eventsOf(async () => {
+    await typeName('SHOPPING');
+    await pressInForm('Save');
+  });
+  const shown = [formIsOpen(), screen.queryByText(ALREADY_EXISTS) !== null];
+
+  // Asserted before Cancel: on a wrong implementation the form has closed, and
+  // Cancel would throw before the assertion.
+  expect(shown).toEqual([true, true]);
+  expect(events).toEqual([]);
+  await closeForm('Cancel');
+  await closeGroupCategories();
+});
+
+test('[SYNC-39.2] [CATEGORIES-16.1] keeps Edit Category open when another phone deletes its category, then shows at every Save that it cannot be saved, writes no event and keeps it deleted', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  const shopping = await categoryOf('Brisbane', 'Shopping');
+  await openGroupCategories(brisbane);
+  await openEditCategory('Shopping');
+  await receive(brisbane, deleted('category', shopping.id, OTHER_PHONE));
+  const afterDelete = [formIsOpen(), formName()];
+  const shown = alertsShown().length;
+
+  // Asserted after each Save: on a wrong implementation the form has closed, and
+  // the next press would throw before the assertions below.
+  const events = await eventsOf(async () => {
+    await pressInForm('Save');
+    expect(formIsOpen()).toBe(true);
+    await pressIcon(select(GIFT));
+    await pressInForm('Save');
+    expect(formIsOpen()).toBe(true);
+    await typeName('Groceries');
+    await pressInForm('Save');
+  });
+  const keptOpen = [formIsOpen(), formName()];
+  await closeForm('Cancel');
+  const names = categoryNames();
+  await closeGroupCategories();
+
+  expect(afterDelete).toEqual([true, 'Shopping']);
+  expect(alertsShown().slice(shown)).toEqual([
+    SAVE_FAILED,
+    SAVE_FAILED,
+    SAVE_FAILED,
+  ]);
+  expect(keptOpen).toEqual([true, 'Groceries']);
+  expect(events).toEqual([]);
+  expect(names).not.toContain('Shopping');
+  expect(names).not.toContain('Groceries');
+  expect(
+    (await allCategories()).some((category) => category.id === shopping.id),
+  ).toBe(false);
 });
 
 // What writes no event

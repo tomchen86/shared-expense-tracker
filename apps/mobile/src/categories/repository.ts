@@ -258,7 +258,7 @@ export async function createCategory(
         color: input.color,
         archived: false,
       });
-    // The first event holds no icon: a chosen one follows in its own (SYNC-38.2).
+    // The first event holds no icon: a chosen one follows in its own (SYNC-38.3).
     await saveChosenIcon(transaction, group, id, input.icon ?? null, {});
     return storedCategory(transaction, id);
   });
