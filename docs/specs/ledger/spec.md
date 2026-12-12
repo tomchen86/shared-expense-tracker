@@ -6725,2139 +6725,2139 @@ WHERE iOS, WHILE the phone's text size is an accessibility text size, WHEN the u
 - **WHEN** on iOS, the text size is set to the smallest accessibility text size, New Expense is opened, "Date Picker" is tapped, and then the user taps where "Expense note" is
 - **THEN** the first tap opens the calendar; the second only closes the calendar, and the note field does not get focus; tapping the same place again gives it focus
 
-### Requirement: LEDGER-107.2 支出清單和群組的畫面一次顯示一個期間
+### Requirement: LEDGER-107.2 The expense list and a group's screen show one period at a time
 
-The mobile app SHALL 讓支出清單和群組的畫面各自一次只顯示一個期間，卡片和清單上方的總額都只算日期在期間裡的支出（LEDGER-31.5、LEDGER-64.5、GROUPS-61.7）：某個月是那個月的第一天到最後一天，某一年是那一年的 1 月 1 日到 12 月 31 日，最近三個月是這個月往前數第二個月的第一天到今天，自訂範圍是 From 到 To（LEDGER-112.2），全部期間是所有的日期；期間包含它的第一天和最後一天。支出清單在 app 啟動時是這個月，匯入完成、回到 app 載入後的樣子時也是（BACKUP-14.1）；群組的畫面每次打開時是全部期間。期間不存進本機資料，重新啟動 app 之後不留著。搜尋中這個畫面的卡片不管期間（LEDGER-125.2）；期間仍記著，搜尋中新增或還原支出時照 LEDGER-117.2 換，回到 app 時照 LEDGER-146.2 換，搜尋結束之後照它顯示。
+The mobile app SHALL make the expense list and a group's screen each show only one period at a time, with the cards and the total above the list counting only the expenses whose date is in the period (LEDGER-31.5, LEDGER-64.5, GROUPS-61.7): a month is that month's first day to its last day, a year is January 1 to December 31 of that year, the last three months are the first day of the second month before this month to today, a custom range is From to To (LEDGER-112.2), and the whole period is every date; a period includes its first day and its last day. The expense list is this month when the app launches, and also when an import finishes and goes back to how the app is after loading (BACKUP-14.1); a group's screen is the whole period each time it opens. The period is not stored in the local data and is not kept after the app is relaunched. While searching, this screen's cards do not depend on the period (LEDGER-125.2); the period is still kept: when an expense is added or restored while searching, it changes by LEDGER-117.2, when the user comes back to the app, it changes by LEDGER-146.2, and after the search ends, the screen shows it.
 
-#### Scenario: 啟動
+#### Scenario: launching
 
-- **WHEN** 今天是 `2026-10-30`，開啟 app
-- **THEN** 支出清單的期間是 October 2026
+- **WHEN** today is `2026-10-30`, and the app is opened
+- **THEN** the expense list's period is October 2026
 
-#### Scenario: 月的頭尾
+#### Scenario: a month's first and last days
 
-- **WHEN** 有日期是 `2026-08-31`、`2026-09-01`、`2026-09-30` 和 `2026-10-01` 的支出，支出清單的期間是 September 2026
-- **THEN** 只有 `2026-09-01` 和 `2026-09-30` 那兩筆的卡片
+- **WHEN** there are expenses dated `2026-08-31`, `2026-09-01`, `2026-09-30` and `2026-10-01`, and the expense list's period is September 2026
+- **THEN** there are cards only for the two dated `2026-09-01` and `2026-09-30`
 
-#### Scenario: 年的頭尾
+#### Scenario: a year's first and last days
 
-- **WHEN** 有日期是 `2024-12-31`、`2025-01-01`、`2025-12-31` 和 `2026-01-01` 的支出，支出清單的期間是 2025
-- **THEN** 只有 `2025-01-01` 和 `2025-12-31` 那兩筆的卡片
+- **WHEN** there are expenses dated `2024-12-31`, `2025-01-01`, `2025-12-31` and `2026-01-01`, and the expense list's period is 2025
+- **THEN** there are cards only for the two dated `2025-01-01` and `2025-12-31`
 
-#### Scenario: 最近三個月
+#### Scenario: the last three months
 
-- **WHEN** 今天是 `2026-10-30`，有日期是 `2026-07-31`、`2026-08-01` 和 `2026-10-30` 的支出，支出清單的期間是最近三個月
-- **THEN** 只有 `2026-08-01` 和 `2026-10-30` 那兩筆的卡片
+- **WHEN** today is `2026-10-30`, there are expenses dated `2026-07-31`, `2026-08-01` and `2026-10-30`, and the expense list's period is the last three months
+- **THEN** there are cards only for the two dated `2026-08-01` and `2026-10-30`
 
-#### Scenario: 跨年的最近三個月
+#### Scenario: the last three months across a new year
 
-- **WHEN** 今天是 `2026-01-15`，有日期是 `2025-10-31` 和 `2025-11-01` 的支出，支出清單的期間是最近三個月
-- **THEN** 只有 `2025-11-01` 那一筆的卡片
+- **WHEN** today is `2026-01-15`, there are expenses dated `2025-10-31` and `2025-11-01`, and the expense list's period is the last three months
+- **THEN** there is a card only for the one dated `2025-11-01`
 
-#### Scenario: 群組的畫面每次打開
+#### Scenario: each time a group's screen opens
 
-- **WHEN** 打開 Brisbane 的畫面，把期間換成這個月，返回 Groups 根畫面，再打開 Brisbane 的畫面
-- **THEN** 兩次打開時期間都是全部期間
+- **WHEN** Brisbane's screen is opened, the period is changed to this month, the user goes back to the Groups root screen, and then Brisbane's screen is opened again
+- **THEN** each of the two times it opens, the period is the whole period
 
-#### Scenario: 兩個畫面各有自己的期間
+#### Scenario: the two screens each have their own period
 
-- **WHEN** 把支出清單的期間換成 September 2026，再打開 Brisbane 的畫面
-- **THEN** Brisbane 的畫面是全部期間；回到 Expenses 分頁，支出清單仍是 September 2026
+- **WHEN** the expense list's period is changed to September 2026, and then Brisbane's screen is opened
+- **THEN** Brisbane's screen is the whole period; back on the Expenses tab, the expense list is still September 2026
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 今天是 `2026-10-30`，把支出清單的期間換成 September 2026 之後重新啟動 app
-- **THEN** 支出清單的期間是 October 2026
+- **WHEN** today is `2026-10-30`, and the app is relaunched after the expense list's period is changed to September 2026
+- **THEN** the expense list's period is October 2026
 
-#### Scenario: 匯入之後
+#### Scenario: after an import
 
-- **WHEN** 今天是 `2026-11-18`，把支出清單的期間換成 October 2026 之後，從 Settings 匯入一個匯出檔
-- **THEN** 匯入完成時支出清單的期間是 November 2026
+- **WHEN** today is `2026-11-18`, and after the expense list's period is changed to October 2026, an export file is imported from Settings
+- **THEN** when the import finishes, the expense list's period is November 2026
 
-#### Scenario: 搜尋之後
+#### Scenario: after searching
 
-- **WHEN** 今天是 `2026-10-30`，有 `2026-09-12` 的「Lunch」和 `2026-08-03` 的「Lunch box」，把支出清單的期間換成 September 2026，搜尋「lunch」，再結束搜尋
-- **THEN** 搜尋中兩筆的卡片都在；結束之後期間是 September 2026，只有 Lunch 的卡片
+- **WHEN** today is `2026-10-30`, there are "Lunch" on `2026-09-12` and "Lunch box" on `2026-08-03`, the expense list's period is changed to September 2026, "lunch" is searched for, and then the search ends
+- **THEN** while searching, the cards of the two are both there; after it ends, the period is September 2026, and there is only Lunch's card
 
-### Requirement: LEDGER-108.2 期間列
+### Requirement: LEDGER-108.2 The period row
 
-The mobile app SHALL 在支出清單的卡片上方顯示期間列，群組的畫面有不在垃圾桶裡的支出或有還款時也顯示（GROUPS-68.9），搜尋中都不顯示（LEDGER-126.2）：中間是期間的名稱，某個月是「<英文月份> <年份>」（同 INSIGHTS-4.1），某一年是年份，最近三個月是「<第一個月英文月份的前三個字母> – <這個月英文月份的前三個字母> <今年的年份>」，第一個月在去年時它後面也有年份，自訂範圍是「Custom Range」，全部期間在支出清單是「All Time」、在群組的畫面是「Group Total」；名稱只佔一行，放不下時尾端漸層消失（SHELL-68.1），螢幕閱讀器把它讀成「Choose period. <期間的名稱>」。WHILE 期間是某個月或某一年，the mobile app SHALL 在名稱左邊放名稱是「Previous period」的按鈕、右邊放名稱是「Next period」的按鈕，按一下就把期間換成前一個或後一個月或年，那個月或那一年沒有支出也一樣；期間是這個月或今年，或是比它們晚的月或年時，「Next period」停用，按了沒有反應。期間是最近三個月、自訂範圍或全部期間時，SHALL 沒有這兩個按鈕。期間列和清單上方的總額在捲動的內容裡，跟著卡片一起捲動，不固定在畫面上。
+The mobile app SHALL show the period row above the cards on the expense list, and also on a group's screen when it has expenses that are not in the trash or has repayments (GROUPS-68.9), but on neither while searching (LEDGER-126.2): in the middle is the period name, which for a month is 「<English month> <year>」 (as INSIGHTS-4.1), for a year is the year, for the last three months is 「<first three letters of the first month's English month> – <first three letters of this month's English month> <this year>」, with a year after the first month too when that month is in last year, for a custom range is "Custom Range", and for the whole period is "All Time" on the expense list and "Group Total" on a group's screen; the name takes only one line, its end fading out with a gradient when it does not fit (SHELL-68.1), and the screen reader reads it as "Choose period. <period name>". WHILE the period is a month or a year, the mobile app SHALL put a button with the accessibility label "Previous period" to the left of the name and a button with the accessibility label "Next period" to its right, a tap changing the period to the month or year before or after, even when that month or year has no expenses; when the period is this month or this year, or a month or year later than them, "Next period" is disabled, and tapping it does nothing. When the period is the last three months, a custom range or the whole period, there SHALL be neither of these two buttons. The period row and the total above the list are in the scrolling content and scroll with the cards, not fixed on the screen.
 
-#### Scenario: 這個月
+#### Scenario: this month
 
-- **WHEN** 今天是 `2026-10-30`，開啟 app
-- **THEN** 支出清單的卡片上方由左而右是「Previous period」、「October 2026」和「Next period」；「Next period」停用
+- **WHEN** today is `2026-10-30`, and the app is opened
+- **THEN** above the cards on the expense list, from left to right, are "Previous period", "October 2026" and "Next period"; "Next period" is disabled
 
-#### Scenario: 往前再往後
+#### Scenario: back, then forward
 
-- **WHEN** 按「Previous period」，再按「Next period」
-- **THEN** 第一次按完期間列是「September 2026」，「Next period」可以按；第二次按完是「October 2026」，「Next period」停用
+- **WHEN** "Previous period" is tapped, and then "Next period" is tapped
+- **THEN** after the first tap, the period row is "September 2026", and "Next period" can be tapped; after the second tap, it is "October 2026", and "Next period" is disabled
 
-#### Scenario: 跨年
+#### Scenario: across a new year
 
-- **WHEN** 今天是 `2026-01-15`，按「Previous period」
-- **THEN** 期間列是「December 2025」
+- **WHEN** today is `2026-01-15`, and "Previous period" is tapped
+- **THEN** the period row is "December 2025"
 
-#### Scenario: 沒有支出的月份
+#### Scenario: a month with no expenses
 
-- **WHEN** 今天是 `2026-10-30`，只有日期是 `2026-10-01` 的支出，按兩次「Previous period」
-- **THEN** 期間列依序是「September 2026」和「August 2026」，「Previous period」都可以按
+- **WHEN** today is `2026-10-30`, the only expense is dated `2026-10-01`, and "Previous period" is tapped two times
+- **THEN** the period row is "September 2026", then "August 2026", and "Previous period" can be tapped each time
 
-#### Scenario: 年
+#### Scenario: a year
 
-- **WHEN** 今天是 `2026-10-30`，把期間換成今年，再按「Previous period」
-- **THEN** 換成今年時期間列是「2026」，「Next period」停用；按完是「2025」，「Next period」可以按
+- **WHEN** today is `2026-10-30`, the period is changed to this year, and then "Previous period" is tapped
+- **THEN** after the change to this year, the period row is "2026", and "Next period" is disabled; after the tap, it is "2025", and "Next period" can be tapped
 
-#### Scenario: 比這個月晚的月份
+#### Scenario: a month later than this month
 
-- **WHEN** 今天是 `2026-10-30`，垃圾桶裡有一筆日期是 `2026-12-05` 的支出，是別支手機記的，或是手機的日期改回來之前記的；把它還原，支出清單換成 December 2026（LEDGER-117.2），再按三次「Previous period」
-- **THEN** 期間列是「December 2026」時「Next period」停用；按完依序是「November 2026」、「October 2026」和「September 2026」，到「September 2026」時「Next period」才可以按
+- **WHEN** today is `2026-10-30`, and the trash has an expense dated `2026-12-05`, recorded by another phone or before the phone's date was set back; it is restored, the expense list changes to December 2026 (LEDGER-117.2), and then "Previous period" is tapped three times
+- **THEN** while the period row is "December 2026", "Next period" is disabled; after the taps, it is "November 2026", "October 2026" and "September 2026" in order, and only at "September 2026" can "Next period" be tapped
 
-#### Scenario: 最近三個月
+#### Scenario: the last three months
 
-- **WHEN** 今天是 `2026-10-30`，把期間換成最近三個月；或今天是 `2026-01-15`，把期間換成最近三個月
-- **THEN** 期間列分別是「Aug – Oct 2026」和「Nov 2025 – Jan 2026」，都沒有「Previous period」和「Next period」
+- **WHEN** today is `2026-10-30`, and the period is changed to the last three months; or today is `2026-01-15`, and the period is changed to the last three months
+- **THEN** the period row is "Aug – Oct 2026" and "Nov 2025 – Jan 2026" respectively, with no "Previous period" or "Next period" in either
 
-#### Scenario: 自訂範圍和全部期間
+#### Scenario: a custom range and the whole period
 
-- **WHEN** 把支出清單的期間換成自訂範圍，再換成全部期間
-- **THEN** 期間列分別是「Custom Range」和「All Time」，都沒有「Previous period」和「Next period」
+- **WHEN** the expense list's period is changed to a custom range, and then to the whole period
+- **THEN** the period row is "Custom Range" and "All Time" respectively, with no "Previous period" or "Next period" in either
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** 打開有支出的 Brisbane 的畫面
-- **THEN** 期間列是「Group Total」，沒有「Previous period」和「Next period」
+- **WHEN** Brisbane's screen, which has expenses, is opened
+- **THEN** the period row is "Group Total", with no "Previous period" or "Next period"
 
-#### Scenario: 搜尋中
+#### Scenario: while searching
 
-- **WHEN** 今天是 `2026-10-30`，有今天的「Coffee run」，在支出清單搜尋「coffee」，再結束搜尋
-- **THEN** 搜尋中沒有期間列，也沒有「Previous period」和「Next period」；結束之後期間列是「October 2026」
+- **WHEN** today is `2026-10-30`, there is "Coffee run" today, "coffee" is searched for on the expense list, and then the search ends
+- **THEN** while searching, there is no period row, and no "Previous period" or "Next period" either; after it ends, the period row is "October 2026"
 
-### Requirement: LEDGER-109.2 在 Filters 的 Date 選期間
+### Requirement: LEDGER-109.2 Choosing the period in Filters' Date
 
-The mobile app SHALL 在支出清單和群組的畫面的標題列放名稱是「Filters」的篩選動作（SHELL-72.2），這個畫面有篩選時它的名稱是「Filters, on」（LEDGER-132.1），找不到群組或畫面讀不出本機資料（SHELL-60.1）時沒有；按一下就開啟從畫面底部升起、蓋在這個畫面上的 Filters，標題是「Filters」，標題列只有確認「Done」（SHELL-47.2、SHELL-48.3），按 Done、把 Filters 往下滑或按 Android 的返回鍵就關閉。Filters 裡有一列名稱是「Date, <值>」：這個畫面沒有存起來的篩選時它是最上面的一列，有的時候最上面是 SAVED FILTERS 那一區（LEDGER-144.1），Date 在那一區的下面；Date 下面是每個條件的列（LEDGER-131.1）、「Save Current Filter…」和「Clear Filters」（LEDGER-143.3、LEDGER-139.1）。Date 的值是這個畫面現在的期間：這個月是「This Month」，上個月是「Last Month」，最近三個月是「Last 3 Months」，今年是「This Year」，全部期間是「All Time」，自訂範圍是「Custom Range」，其他的月或年是期間的名稱（LEDGER-108.2）；按這一列就打開標題是「Date」的清單，依序列出這六個選項，只標出現在的期間那一個，現在的期間是其他的月或年時都不標出；選一個選項就關閉清單，立即把這個畫面的期間換成它，Filters 仍開著。期間是自訂範圍時，Date 下面再有名稱是「From」和「To」的兩列日期欄位，和期間列下面的是同一組日期（LEDGER-112.2）。Date 的清單和支出表單的清單一樣，iOS 上是從那一列彈出的系統選單，Android 上是 sheet（LEDGER-100.3、LEDGER-101.3）。
+The mobile app SHALL put the filter action with the accessibility label "Filters" (SHELL-72.2) in the header of the expense list and of a group's screen, its accessibility label being "Filters, on" when this screen has a filter (LEDGER-132.1), and not put it there when the group is not found or the screen cannot read the local data (SHELL-60.1); a tap opens Filters, which rises from the bottom of the screen and covers this screen, with the title "Filters" and only the confirm "Done" in the header (SHELL-47.2, SHELL-48.3), and tapping Done, swiping Filters down or pressing Android's back button closes it. Filters has a row with the accessibility label "Date, <value>": when this screen has no saved filters, it is the top row, and when it has some, the SAVED FILTERS section is at the top (LEDGER-144.1), with Date below that section; below Date are each condition's row (LEDGER-131.1), "Save Current Filter…" and "Clear Filters" (LEDGER-143.3, LEDGER-139.1). Date's value is this screen's current period: this month is "This Month", last month is "Last Month", the last three months are "Last 3 Months", this year is "This Year", the whole period is "All Time", a custom range is "Custom Range", and any other month or year is the period name (LEDGER-108.2); tapping this row opens a list titled "Date", listing these six options in order and marking only the one for the current period, and none when the current period is another month or year; choosing an option closes the list and at once changes this screen's period to it, with Filters still open. When the period is a custom range, below Date there are also two rows of date fields with the accessibility labels "From" and "To", the same dates as those below the period row (LEDGER-112.2). Date's list is like the expense form's lists: on iOS a system menu that pops up from that row, and on Android a sheet (LEDGER-100.3, LEDGER-101.3).
 
-#### Scenario: 開啟
+#### Scenario: opening
 
-- **WHEN** 今天是 `2026-10-30`，在支出清單按「Filters」
-- **THEN** Filters 從底部升起，蓋在支出清單上，標題是「Filters」，標題列只有「Done」；裡面第一列是「Date, This Month」
+- **WHEN** today is `2026-10-30`, and "Filters" is tapped on the expense list
+- **THEN** Filters rises from the bottom and covers the expense list, with the title "Filters" and only "Done" in the header; its first row is "Date, This Month"
 
-#### Scenario: 六個選項
+#### Scenario: the six options
 
-- **WHEN** 按「Date, This Month」
-- **THEN** 清單依序是「This Month」、「Last Month」、「Last 3 Months」、「This Year」、「All Time」和「Custom Range」，只有 This Month 標示為已選取
+- **WHEN** "Date, This Month" is tapped
+- **THEN** the list is, in order, "This Month", "Last Month", "Last 3 Months", "This Year", "All Time" and "Custom Range", and only This Month is marked as selected
 
-#### Scenario: 選上個月
+#### Scenario: choosing last month
 
-- **WHEN** 選「Last Month」，再按「Done」
-- **THEN** 選了之後 Filters 仍開著，那一列是「Date, Last Month」；按 Done 之後支出清單的期間列是「September 2026」，卡片是日期在 9 月的支出
+- **WHEN** "Last Month" is chosen, and then "Done" is tapped
+- **THEN** after it is chosen, Filters is still open, and that row is "Date, Last Month"; after Done is tapped, the expense list's period row is "September 2026", and the cards are those of the expenses dated in September
 
-#### Scenario: 其他的月
+#### Scenario: another month
 
-- **WHEN** 在支出清單按兩次「Previous period」，再按「Filters」，按「Date」那一列
-- **THEN** 那一列是「Date, August 2026」，清單裡沒有選項標示為已選取
+- **WHEN** "Previous period" is tapped two times on the expense list, then "Filters" is tapped, and the "Date" row is tapped
+- **THEN** that row is "Date, August 2026", and no option in the list is marked as selected
 
-#### Scenario: 自訂範圍
+#### Scenario: a custom range
 
-- **WHEN** 在 Filters 的 Date 選「Custom Range」
-- **THEN** 「Date, Custom Range」下面是「From」和「To」；在這裡把 From 選成 `2026-09-10`、To 選成 `2026-10-20` 之後按「Done」，期間列下面的 From 和 To 也是「Sep 10, 2026」和「Oct 20, 2026」
+- **WHEN** "Custom Range" is chosen in Filters' Date
+- **THEN** below "Date, Custom Range" are "From" and "To"; after From is chosen as `2026-09-10` and To as `2026-10-20` here and "Done" is tapped, From and To below the period row are also "Sep 10, 2026" and "Oct 20, 2026"
 
-#### Scenario: 往下滑或按返回鍵
+#### Scenario: swiping down or pressing the back button
 
-- **WHEN** 在 iOS 上把 Filters 往下滑，或在 Android 上按返回鍵
-- **THEN** Filters 關閉，回到原來的畫面，期間是在 Filters 選的那一個
+- **WHEN** Filters is swiped down on iOS, or the back button is pressed on Android
+- **THEN** Filters closes, going back to the screen it covered, and the period is the one chosen in Filters
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** 在有支出的 Brisbane 的畫面按「Filters」，在 Date 選「This Month」，再按「Done」
-- **THEN** 打開時那一列是「Date, All Time」；按 Done 之後 Brisbane 的畫面的期間列是「October 2026」，支出清單的期間不變
+- **WHEN** "Filters" is tapped on Brisbane's screen, which has expenses, "This Month" is chosen in Date, and then "Done" is tapped
+- **THEN** when Filters opens, that row is "Date, All Time"; after Done is tapped, the period row of Brisbane's screen is "October 2026", and the expense list's period is unchanged
 
-#### Scenario: 封存的群組和找不到的群組
+#### Scenario: an archived group and a group not found
 
-- **WHEN** 從 Archived Groups 打開封存的 Brisbane 的畫面；或以 `/groups/00000000-0000-4000-8000-000000000000` 開啟 app
-- **THEN** 封存的 Brisbane 的標題列有「Filters」；找不到的群組的標題列沒有
+- **WHEN** the screen of the archived Brisbane is opened from Archived Groups; or the app is opened with `/groups/00000000-0000-4000-8000-000000000000`
+- **THEN** the archived Brisbane's header has "Filters"; the header of the group not found does not
 
-#### Scenario: 有篩選時
+#### Scenario: with a filter
 
-- **WHEN** 在 Filters 打開「Paid by Me」，按「Done」，再按標題列的「Filters, on」
-- **THEN** 開啟 Filters，「Paid by Me」開著
+- **WHEN** "Paid by Me" is turned on in Filters, "Done" is tapped, and then "Filters, on" in the header is tapped
+- **THEN** Filters opens, with "Paid by Me" on
 
-### Requirement: LEDGER-110.1 (e2e) iOS 上期間的名稱是系統選單
+### Requirement: LEDGER-110.1 (e2e) On iOS, the period name is a system menu
 
-WHERE iOS，the mobile app SHALL 讓期間列上期間的名稱是一個系統選單，名稱後面有向下的箭頭：按一下就從名稱彈出選單，依序列出 LEDGER-109.2 的六個選項，照 LEDGER-109.2 標出現在的期間，現在的期間是其他的月或年時都不標出；選一個選項就關閉選單，把這個畫面的期間換成它，和在 Filters 的 Date 選是同一個設定。用箭頭或滑動換了期間之後，選單仍在名稱顯示的位置：按名稱照樣打開選單，螢幕閱讀器也在那裡找到它。
+WHERE iOS, the mobile app SHALL make the period name on the period row a system menu, with a down arrow after the name: a tap pops up the menu from the name, listing LEDGER-109.2's six options in order and marking the current period as LEDGER-109.2 does, none when the current period is another month or year; choosing an option closes the menu and changes this screen's period to it, the same setting as choosing in Filters' Date. After the period has been changed with the arrows or by swiping, the menu is still where the name shows: tapping the name opens the menu as before, and the screen reader finds it there too.
 
-#### Scenario: 選上個月
+#### Scenario: choosing last month
 
-- **WHEN** iOS 上有今天和上個月 15 日的支出，在支出清單按期間的名稱，選「Last Month」
-- **THEN** 選單依序列出「This Month」、「Last Month」、「Last 3 Months」、「This Year」、「All Time」和「Custom Range」；選了之後期間的名稱是上個月，卡片只有上個月那一筆；打開 Filters 時是「Date, Last Month」
+- **WHEN** on iOS there are expenses dated today and on day 15 of last month, the period name is tapped on the expense list, and "Last Month" is chosen
+- **THEN** the menu lists, in order, "This Month", "Last Month", "Last 3 Months", "This Year", "All Time" and "Custom Range"; after it is chosen, the period name is last month, and the only card is the one of last month; when Filters is opened, it is "Date, Last Month"
 
-#### Scenario: 全部期間
+#### Scenario: the whole period
 
-- **WHEN** 接著按期間的名稱，選「All Time」
-- **THEN** 期間的名稱是「All Time」，兩筆支出的卡片都在，清單上方是「2 items」
+- **WHEN** next, the period name is tapped, and "All Time" is chosen
+- **THEN** the period name is "All Time", the cards of the two expenses are both there, and above the list is "2 items"
 
-#### Scenario: 自訂範圍
+#### Scenario: a custom range
 
-- **WHEN** 接著按期間的名稱，選「Custom Range」
-- **THEN** 期間的名稱是「Custom Range」，它下面出現 From 和 To 兩個日期
+- **WHEN** next, the period name is tapped, and "Custom Range" is chosen
+- **THEN** the period name is "Custom Range", and the two dates From and To appear below it
 
-#### Scenario: 換了期間之後
+#### Scenario: after the period has changed
 
-- **WHEN** iOS 上期間是這個月時按「Previous period」，等上個月滑進來，再按期間的名稱，選「This Month」
-- **THEN** 選單從名稱的位置彈出；選了之後期間的名稱是這個月
+- **WHEN** on iOS, while the period is this month, "Previous period" is tapped, and after last month slides in, the period name is tapped and "This Month" is chosen
+- **THEN** the menu pops up from where the name is; after it is chosen, the period name is this month
 
-### Requirement: LEDGER-111.2 (e2e android) Android 上期間的名稱是 Material 的選單
+### Requirement: LEDGER-111.2 (e2e android) On Android, the period name is a Material menu
 
-WHERE Android，the mobile app SHALL 讓期間列上期間的名稱是一個 Material 3 的下拉選單，名稱後面有向下的箭頭：按一下就從名稱下面彈出選單，不開啟 Filters；選單依序列出 LEDGER-109.2 的六個選項，照 LEDGER-109.2 標出現在的期間，那一項有勾號、底色和其他項不同，螢幕閱讀器把它讀成已勾選，和 Settings 的選單一樣；現在的期間是其他的月或年時都不標出。選一個選項就關閉選單，把這個畫面的期間換成它，和在 Filters 的 Date 選是同一個設定。按選單外面或按返回鍵就關閉選單，期間不變，那一下不觸發底下的東西。用箭頭或滑動換了期間之後，按名稱照樣打開選單。
+WHERE Android, the mobile app SHALL make the period name on the period row a Material 3 dropdown menu, with a down arrow after the name: a tap pops up the menu below the name, without opening Filters; the menu lists LEDGER-109.2's six options in order and marks the current period as LEDGER-109.2 does, that option having a checkmark and a background color different from the other options, and the screen reader reading it as checked, as in Settings' menus; none is marked when the current period is another month or year. Choosing an option closes the menu and changes this screen's period to it, the same setting as choosing in Filters' Date. Tapping outside the menu or pressing the back button closes the menu, with the period unchanged, and that tap triggers nothing underneath. After the period has been changed with the arrows or by swiping, tapping the name opens the menu as before.
 
-#### Scenario: 選上個月
+#### Scenario: choosing last month
 
-- **WHEN** Android 上有今天和上個月 15 日的支出，在支出清單按期間的名稱，選「Last Month」
-- **THEN** 選單從名稱下面彈出，依序列出「This Month」、「Last Month」、「Last 3 Months」、「This Year」、「All Time」和「Custom Range」，只有 This Month 標示為已勾選，沒有開啟 Filters；選了之後選單關閉，期間的名稱是上個月，卡片只有上個月那一筆；打開 Filters 時是「Date, Last Month」
+- **WHEN** on Android there are expenses dated today and on day 15 of last month, the period name is tapped on the expense list, and "Last Month" is chosen
+- **THEN** the menu pops up below the name, listing, in order, "This Month", "Last Month", "Last 3 Months", "This Year", "All Time" and "Custom Range", with only This Month marked as checked, and Filters is not opened; after it is chosen, the menu closes, the period name is last month, and the only card is the one of last month; when Filters is opened, it is "Date, Last Month"
 
-#### Scenario: 按返回鍵
+#### Scenario: pressing the back button
 
-- **WHEN** Android 上按期間的名稱，選單打開時按返回鍵
-- **THEN** 選單關閉，期間不變，畫面仍是支出清單
+- **WHEN** on Android the period name is tapped, and the back button is pressed while the menu is open
+- **THEN** the menu closes, the period is unchanged, and the screen is still the expense list
 
-#### Scenario: 換了期間之後
+#### Scenario: after the period has changed
 
-- **WHEN** Android 上期間是這個月時按「Previous period」，等上個月滑進來，再按期間的名稱，選「This Month」
-- **THEN** 選單從名稱下面彈出；選了之後期間的名稱是這個月
+- **WHEN** on Android, while the period is this month, "Previous period" is tapped, and after last month slides in, the period name is tapped and "This Month" is chosen
+- **THEN** the menu pops up below the name; after it is chosen, the period name is this month
 
-### Requirement: LEDGER-112.2 自訂範圍的起訖日期
+### Requirement: LEDGER-112.2 A custom range's start and end dates
 
-WHILE 支出清單或群組的畫面的期間是自訂範圍，而那個畫面顯示期間列（LEDGER-108.2），the mobile app SHALL 在期間列下面、清單上方的總額上面顯示一列：名稱是「From」和「To」的兩個日期欄位，中間是「–」，用手機地區的日期格式顯示日期（LEDGER-30.2），都最晚只能選今天；選了日期就立即照新的範圍顯示卡片和總額。這個畫面第一次換成自訂範圍時，From 是這個月的第一天，To 是今天；之後再換成自訂範圍，是這個畫面上次的 From 和 To。From 和 To 和期間一樣不存進本機資料（LEDGER-107.2）：app 重新啟動之後，或群組的畫面重新打開之後，再換成自訂範圍時又是這個月的第一天到今天。From 晚於 To 時，範圍是 To 那一天到 From 那一天。期間不是自訂範圍時，或那個畫面不顯示期間列時，SHALL 沒有這一列；搜尋中不顯示期間列（LEDGER-126.2），也就沒有這一列，搜尋結束之後 From 和 To 和搜尋之前一樣。
+WHILE the period of the expense list or of a group's screen is a custom range, and that screen shows the period row (LEDGER-108.2), the mobile app SHALL show a row below the period row and above the total above the list: two date fields with the accessibility labels "From" and "To", with "–" between them, showing dates in the phone region's date format (LEDGER-30.2), on each of which today is the latest date that can be chosen; once a date is chosen, the cards and the total show the new range at once. The first time this screen changes to a custom range, From is the first day of this month and To is today; when it changes to a custom range again later, they are this screen's last From and To. From and To, like the period, are not stored in the local data (LEDGER-107.2): after the app is relaunched, or after a group's screen is opened again, changing to a custom range again gives the first day of this month to today once more. When From is later than To, the range is from the day of To to the day of From. When the period is not a custom range, or when that screen does not show the period row, there SHALL be no such row; while searching, the period row is not shown (LEDGER-126.2), so there is no such row either, and after the search ends, From and To are the same as before the search.
 
-#### Scenario: 第一次
+#### Scenario: the first time
 
-- **WHEN** 今天是 `2026-10-30`，把支出清單的期間換成自訂範圍
-- **THEN** 期間列下面是 From「Oct 1, 2026」、「–」和 To「Oct 30, 2026」，再下面是總額；卡片是日期在 10 月 1 日到 30 日的支出
+- **WHEN** today is `2026-10-30`, and the expense list's period is changed to a custom range
+- **THEN** below the period row are From "Oct 1, 2026", "–" and To "Oct 30, 2026", and below them is the total; the cards are those of the expenses dated October 1 to 30
 
-#### Scenario: 含頭尾
+#### Scenario: the end days included
 
-- **WHEN** 有日期是 `2026-09-09`、`2026-09-10`、`2026-09-20` 和 `2026-09-21` 的支出，把 From 選成 `2026-09-10`、To 選成 `2026-09-20`
-- **THEN** 只有 `2026-09-10` 和 `2026-09-20` 那兩筆的卡片，總額是這兩筆的
+- **WHEN** there are expenses dated `2026-09-09`, `2026-09-10`, `2026-09-20` and `2026-09-21`, and From is chosen as `2026-09-10` and To as `2026-09-20`
+- **THEN** there are cards only for the two dated `2026-09-10` and `2026-09-20`, and the total is the sum of these two
 
-#### Scenario: 不能選今天之後
+#### Scenario: no day after today
 
-- **WHEN** 今天是 `2026-10-30`，打開 From 或 To 的日期選擇器
-- **THEN** 最晚只能選 `2026-10-30`
+- **WHEN** today is `2026-10-30`, and the date picker of From or To is opened
+- **THEN** `2026-10-30` is the latest date that can be chosen
 
-#### Scenario: From 晚於 To
+#### Scenario: From later than To
 
-- **WHEN** 有日期是 `2026-10-04`、`2026-10-05`、`2026-10-20` 和 `2026-10-21` 的支出，把 From 選成 `2026-10-20`、To 選成 `2026-10-05`
-- **THEN** 只有 `2026-10-05` 和 `2026-10-20` 那兩筆的卡片
+- **WHEN** there are expenses dated `2026-10-04`, `2026-10-05`, `2026-10-20` and `2026-10-21`, and From is chosen as `2026-10-20` and To as `2026-10-05`
+- **THEN** there are cards only for the two dated `2026-10-05` and `2026-10-20`
 
-#### Scenario: 換走再換回
+#### Scenario: changing away and back
 
-- **WHEN** From 是 `2026-09-10`、To 是 `2026-09-20` 時把期間換成今年，再換成自訂範圍
-- **THEN** 換成今年時沒有 From 和 To 那一列；換回自訂範圍時 From 和 To 仍是「Sep 10, 2026」和「Sep 20, 2026」
+- **WHEN** while From is `2026-09-10` and To is `2026-09-20`, the period is changed to this year, and then to a custom range
+- **THEN** after the change to this year, there is no row of From and To; after the change back to a custom range, From and To are still "Sep 10, 2026" and "Sep 20, 2026"
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** 把 Brisbane 的畫面的期間換成自訂範圍
-- **THEN** 期間列「Custom Range」下面是 From 和 To，再下面是總額和你的淨額
+- **WHEN** the period of Brisbane's screen is changed to a custom range
+- **THEN** below the period row "Custom Range" are From and To, and below them are the total and your net
 
-#### Scenario: 群組的畫面重新打開
+#### Scenario: a group's screen opened again
 
-- **WHEN** 今天是 `2026-10-30`，在 Brisbane 的畫面把期間換成自訂範圍、From 選成 `2026-09-10`，返回 Groups 根畫面，再打開 Brisbane 的畫面，把期間換成自訂範圍
-- **THEN** From 是「Oct 1, 2026」，To 是「Oct 30, 2026」
+- **WHEN** today is `2026-10-30`, the period on Brisbane's screen is changed to a custom range and From is chosen as `2026-09-10`, the user goes back to the Groups root screen, then Brisbane's screen is opened again, and the period is changed to a custom range
+- **THEN** From is "Oct 1, 2026", and To is "Oct 30, 2026"
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 今天是 `2026-10-30`，在支出清單把期間換成自訂範圍、From 選成 `2026-09-10` 之後重新啟動 app，再把期間換成自訂範圍
-- **THEN** From 是「Oct 1, 2026」，To 是「Oct 30, 2026」
+- **WHEN** today is `2026-10-30`, the period on the expense list is changed to a custom range and From is chosen as `2026-09-10`, then the app is relaunched, and the period is changed to a custom range again
+- **THEN** From is "Oct 1, 2026", and To is "Oct 30, 2026"
 
-#### Scenario: 沒有支出的群組
+#### Scenario: a group with no expenses
 
-- **WHEN** 在還沒有支出的 Brisbane 的畫面按「Filters」，在 Date 選「Custom Range」，再按「Done」
-- **THEN** Filters 裡 Date 下面有 From 和 To（LEDGER-109.2）；按 Done 之後 Brisbane 的畫面沒有期間列，也沒有 From 和 To 那一列
+- **WHEN** "Filters" is tapped on Brisbane's screen, which has no expenses yet, "Custom Range" is chosen in Date, and then "Done" is tapped
+- **THEN** in Filters, below Date are From and To (LEDGER-109.2); after Done is tapped, Brisbane's screen has no period row, and no row of From and To either
 
-#### Scenario: 搜尋中
+#### Scenario: while searching
 
-- **WHEN** From 是 `2026-09-10`、To 是 `2026-09-20` 時搜尋「coffee」，再結束搜尋
-- **THEN** 搜尋中沒有 From 和 To 那一列；結束之後 From 和 To 仍是「Sep 10, 2026」和「Sep 20, 2026」
+- **WHEN** while From is `2026-09-10` and To is `2026-09-20`, "coffee" is searched for, and then the search ends
+- **THEN** while searching, there is no row of From and To; after it ends, From and To are still "Sep 10, 2026" and "Sep 20, 2026"
 
-### Requirement: LEDGER-113.1 (manual) 自訂範圍那一列出現和消失有動畫
+### Requirement: LEDGER-113.1 (manual) The custom range's row appears and disappears with an animation
 
-WHERE iPhone 或 Android 手機，WHEN 期間換成自訂範圍或從自訂範圍換成別的期間，the mobile app SHALL 讓 From 和 To 那一列淡入或淡出，它下面的總額和卡片平順地往下或往上移到新的位置，不是一下跳過去。
+WHERE an iPhone or an Android phone, WHEN the period changes to a custom range, or from a custom range to another period, the mobile app SHALL make the row of From and To fade in or out, and the total and cards below it move smoothly down or up to their new position, not jump there at once.
 
-#### Scenario: 出現
+#### Scenario: appearing
 
-- **WHEN** 在支出清單把期間從這個月換成自訂範圍
-- **THEN** From 和 To 淡入，總額和卡片往下滑到它們下面
+- **WHEN** the period on the expense list is changed from this month to a custom range
+- **THEN** From and To fade in, and the total and cards slide down to below them
 
-#### Scenario: 消失
+#### Scenario: disappearing
 
-- **WHEN** 把期間從自訂範圍換成這個月
-- **THEN** From 和 To 淡出，總額和卡片往上滑回期間列下面
+- **WHEN** the period is changed from a custom range to this month
+- **THEN** From and To fade out, and the total and cards slide back up to below the period row
 
-### Requirement: LEDGER-114.2 (e2e) 在期間列或總額上左右滑動換期間
+### Requirement: LEDGER-114.2 (e2e) Swiping left or right on the period row or the total changes the period
 
-WHILE 支出清單或群組的畫面的期間是某個月或某一年，WHEN 使用者在期間列、清單上方的總額、群組的畫面上你的淨額（GROUPS-69.6）、LEDGER-116.3 的提示或有篩選時 LEDGER-138.1 的提示上往右滑，the mobile app SHALL 把期間換成前一個月或年；WHEN 使用者往左滑，the mobile app SHALL 換成後一個月或年，「Next period」停用時（LEDGER-108.2）往左滑沒有作用；往上或往下滑時期間不變。在群組的畫面上這樣往右滑只換期間，不返回上一頁。期間是最近三個月、自訂範圍或全部期間時，左右滑動不換期間，期間列、總額、你的淨額和這兩個提示也不留住這個拖曳：WHERE iOS 26 以上，在群組的畫面上從它們幾乎水平地往右拖曳就返回上一頁，和從收起的卡片一樣（GROUPS-80.1）。左右滑動不算按一下：不管期間能不能換，在它們上面左右滑動都不算按了裡面的按鈕，在清單上方的總額上不打開 Insights（LEDGER-35.6、GROUPS-68.9），在期間的名稱上不打開選單（LEDGER-110.1、LEDGER-111.2），在你的淨額上不打開 Balances（GROUPS-70.1）。在卡片上左右滑動不換期間（LEDGER-70.2）。
+WHILE the period of the expense list or of a group's screen is a month or a year, WHEN the user swipes right on the period row, the total above the list, your net on a group's screen (GROUPS-69.6), LEDGER-116.3's message, or, when there is a filter, LEDGER-138.1's message, the mobile app SHALL change the period to the month or year before; WHEN the user swipes left, the mobile app SHALL change it to the month or year after, and when "Next period" is disabled (LEDGER-108.2), swiping left has no effect; swiping up or down does not change the period. On a group's screen, swiping right like this only changes the period and does not go back to the screen before. When the period is the last three months, a custom range or the whole period, swiping left or right does not change the period, and the period row, the total, your net and these two messages do not hold on to this drag either: WHERE iOS 26 or later, dragging almost horizontally right from them on a group's screen goes back to the screen before, as from a closed card (GROUPS-80.1). Swiping left or right is not a tap: whether or not the period can change, swiping left or right on them does not count as tapping a button inside them, does not open Insights on the total above the list (LEDGER-35.6, GROUPS-68.9), does not open the menu on the period name (LEDGER-110.1, LEDGER-111.2), and does not open Balances on your net (GROUPS-70.1). Swiping left or right on a card does not change the period (LEDGER-70.2).
 
-#### Scenario: 往右滑再往左滑
+#### Scenario: swiping right, then left
 
-- **WHEN** 有今天和上個月 15 日的支出，在支出清單的期間的名稱上往右滑，再往左滑
-- **THEN** 往右滑之後期間是上個月，卡片是上個月那一筆，「Next period」可以按；往左滑之後又是這個月，「Next period」停用
+- **WHEN** there are expenses dated today and on day 15 of last month, and on the expense list the user swipes right on the period name, then left
+- **THEN** after swiping right, the period is last month, the card is the one of last month, and "Next period" can be tapped; after swiping left, it is this month again, and "Next period" is disabled
 
-#### Scenario: 這個月往左滑
+#### Scenario: swiping left on this month
 
-- **WHEN** 期間是這個月時在期間的名稱上往左滑
-- **THEN** 期間不變
+- **WHEN** while the period is this month, the user swipes left on the period name
+- **THEN** the period is unchanged
 
-#### Scenario: 在總額上滑
+#### Scenario: swiping on the total
 
-- **WHEN** 期間是這個月時，在清單上方的總額上往右滑
-- **THEN** 期間是上個月，沒有打開 Insights
+- **WHEN** while the period is this month, the user swipes right on the total above the list
+- **THEN** the period is last month, and Insights is not opened
 
-#### Scenario: 在卡片上滑
+#### Scenario: swiping on a card
 
-- **WHEN** 把一張卡片往左滑
-- **THEN** 卡片露出「Delete」，期間不變
+- **WHEN** a card is swiped left
+- **THEN** the card reveals "Delete", and the period is unchanged
 
-#### Scenario: 在提示上滑
+#### Scenario: swiping on the message
 
-- **WHEN** 期間是上個月時在清單上方的總額上往右滑，再在標題「No Expenses in」上往左滑
-- **THEN** 往右滑之後是再前一個月，沒有卡片，顯示「No Expenses in」；往左滑之後又是上個月
+- **WHEN** while the period is last month, the user swipes right on the total above the list, then left on the title "No Expenses in"
+- **THEN** after swiping right, it is the month before that, there are no cards, and "No Expenses in" shows; after swiping left, it is last month again
 
-#### Scenario: 年
+#### Scenario: a year
 
-- **WHEN** 期間是今年時在期間的名稱上往右滑，再在清單上方的總額上往左滑
-- **THEN** 往右滑之後期間是去年，「Next period」可以按；往左滑之後又是今年
+- **WHEN** while the period is this year, the user swipes right on the period name, then left on the total above the list
+- **THEN** after swiping right, the period is last year, and "Next period" can be tapped; after swiping left, it is this year again
 
-#### Scenario: 最近三個月、自訂範圍和全部期間
+#### Scenario: the last three months, a custom range and the whole period
 
-- **WHEN** 支出清單的期間是最近三個月、自訂範圍或全部期間時，在期間的名稱上往右滑
-- **THEN** 期間都不變，沒有打開選單
+- **WHEN** while the expense list's period is the last three months, a custom range or the whole period, the user swipes right on the period name
+- **THEN** the period is unchanged in each case, and no menu opens
 
-#### Scenario: 期間不能換時在總額上滑
+#### Scenario: swiping on the total when the period cannot change
 
-- **WHEN** 支出清單的期間是全部期間時，在清單上方的總額上往右滑，再往左滑
-- **THEN** 期間仍是「All Time」，卡片都還在，沒有打開 Insights
+- **WHEN** while the expense list's period is the whole period, the user swipes right on the total above the list, then left
+- **THEN** the period is still "All Time", the cards are all still there, and Insights is not opened
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** Brisbane 有今天和上個月 15 日的支出，Brisbane 的畫面的期間是這個月時在期間的名稱上往右滑，在總額上往左滑，再在總額上往右滑
-- **THEN** 期間依序是上個月、這個月和上個月，每次都仍在 Brisbane 的畫面，沒有返回 Groups 根畫面，也沒有打開 Insights
+- **WHEN** Brisbane has expenses dated today and on day 15 of last month, and while the period of Brisbane's screen is this month, the user swipes right on the period name, left on the total, and then right on the total
+- **THEN** the period is last month, this month and last month in order, each time still on Brisbane's screen, without going back to the Groups root screen or opening Insights
 
-#### Scenario: 在你的淨額上滑
+#### Scenario: swiping on your net
 
-- **WHEN** Brisbane 有今天和上個月 15 日的支出，Brisbane 的畫面的期間是上個月時，在你的淨額上往左滑
-- **THEN** 期間是這個月，仍在 Brisbane 的畫面，沒有打開 Balances
+- **WHEN** Brisbane has expenses dated today and on day 15 of last month, and while the period of Brisbane's screen is last month, the user swipes left on your net
+- **THEN** the period is this month, still on Brisbane's screen, and Balances is not opened
 
-#### Scenario: 群組的畫面是 Group Total
+#### Scenario: a group's screen at Group Total
 
-- **WHEN** iOS 26 以上，打開 Brisbane 的畫面，期間是「Group Total」時在總額上往左滑，在你的淨額上往左滑，再從期間的名稱水平往右拖曳
-- **THEN** 兩次往左滑之後都仍在 Brisbane 的畫面，期間仍是「Group Total」，沒有打開 Insights，也沒有打開 Balances；往右拖曳之後回到 Groups 根畫面
+- **WHEN** on iOS 26 or later, Brisbane's screen is opened, and while the period is "Group Total", the user swipes left on the total, swipes left on your net, and then drags horizontally right from the period name
+- **THEN** after each of the two swipes left, it is still on Brisbane's screen, the period is still "Group Total", and neither Insights nor Balances is opened; after the drag right, it goes back to the Groups root screen
 
-#### Scenario: 在沒有符合的提示上滑
+#### Scenario: swiping on the no-match message
 
-- **WHEN** iOS 上只有這個月的支出，支出清單的期間是這個月，Min 和 Max 讓每一筆都不通過，顯示「No Matching Expenses」；在這個標題上往右滑，再往左滑
-- **THEN** 往右滑之後期間是上個月，「Next period」可以按，仍顯示「No Matching Expenses」；往左滑之後期間是這個月，「Next period」停用
+- **WHEN** on iOS there are only this month's expenses, the expense list's period is this month, Min and Max let no expense pass, and "No Matching Expenses" shows; the user swipes right on this title, then left
+- **THEN** after swiping right, the period is last month, "Next period" can be tapped, and "No Matching Expenses" still shows; after swiping left, the period is this month, and "Next period" is disabled
 
-### Requirement: LEDGER-115.1 (manual) 換期間時畫面跟著手指走
+### Requirement: LEDGER-115.1 (manual) The screen follows the finger when the period changes
 
-WHERE iPhone 或 Android 手機，the mobile app SHALL 在手指開始移動時就決定是換期間還是捲動清單，之後不變；換期間時期間的名稱、總額和卡片跟著手指走，放開後新的期間從那一邊滑進來；按「Previous period」或「Next period」時，新的期間也從那個按鈕的那一邊滑進來。
+WHERE an iPhone or an Android phone, the mobile app SHALL decide as soon as the finger starts moving whether it is changing the period or scrolling the list, and keep that decision; when changing the period, the period name, the total and the cards follow the finger, and after release the new period slides in from that side; when "Previous period" or "Next period" is tapped, the new period also slides in from that button's side.
 
-#### Scenario: 斜著滑
+#### Scenario: a diagonal swipe
 
-- **WHEN** 在清單上方的總額上斜著往右滑，水平比垂直多
-- **THEN** 期間的名稱、總額和卡片跟著手指走，放開後換成前一個月，清單沒有捲動
+- **WHEN** the total above the list is swiped diagonally to the right, more horizontally than vertically
+- **THEN** the period name, the total and the cards follow the finger, after release it changes to the previous month, and the list does not scroll
 
-#### Scenario: 上下滑
+#### Scenario: a vertical swipe
 
-- **WHEN** 卡片比畫面長時，從清單上方的總額往上滑
-- **THEN** 清單捲動，期間不變，畫面沒有左右移動
+- **WHEN** while the cards are longer than the screen, the user swipes up from the total above the list
+- **THEN** the list scrolls, the period does not change, and the screen does not move left or right
 
-#### Scenario: 按箭頭
+#### Scenario: tapping an arrow
 
-- **WHEN** 按「Previous period」
-- **THEN** 前一個月從左邊滑進來
+- **WHEN** "Previous period" is tapped
+- **THEN** the previous month slides in from the left
 
-### Requirement: LEDGER-116.3 期間裡沒有支出時說明，並連到更早有支出的期間
+### Requirement: LEDGER-116.3 Says so when the period has no expenses, with a link to an earlier period that has expenses
 
-WHILE 支出清單或群組的畫面不在搜尋中（LEDGER-126.2）、沒有篩選（LEDGER-129.1）、期間不是全部期間、期間裡沒有卡片，而這個畫面有可列的支出，the mobile app SHALL 在卡片的位置，也就是支出清單上清單上方的總額的下面、群組的畫面上你的淨額（GROUPS-69.6）的下面，顯示標題「No Expenses in <期間>」，<期間> 是期間的名稱，自訂範圍時是「<範圍的第一天> – <範圍的最後一天>」，用手機地區的日期格式（LEDGER-30.2）。這個畫面可列的支出裡有日期比期間的第一天早的時，the mobile app SHALL 在標題下面放名稱是「Show <名稱>」的按鈕：期間是某一年時，<名稱> 是其中日期最晚的那一筆所在的年份，其他時候是它所在的月份的名稱（LEDGER-108.2）；按一下就把期間換成那一年或那個月。沒有更早的支出時沒有這個按鈕。有篩選時不顯示這個標題和按鈕，沒有卡片時顯示的是 LEDGER-138.1 的提示，它有自己的「Show <名稱>」。
+WHILE the expense list or a group's screen is not searching (LEDGER-126.2), has no filter (LEDGER-129.1), its period is not the whole period and has no cards, and this screen has expenses it can list, the mobile app SHALL show, in place of the cards, that is, below the total above the list on the expense list and below your net (GROUPS-69.6) on a group's screen, the title "No Expenses in <period>", where <period> is the period name, or, for a custom range, "<first day of the range> – <last day of the range>", in the phone region's date format (LEDGER-30.2). When the expenses this screen can list include one dated earlier than the period's first day, the mobile app SHALL put below the title a button named "Show <name>": when the period is a year, <name> is the year of the latest-dated of those expenses, and otherwise the name of its month (LEDGER-108.2); a tap changes the period to that year or that month. When there is no earlier expense, there is no such button. When there is a filter, this title and button are not shown, and when there are no cards, LEDGER-138.1's message shows instead, with its own "Show <name>".
 
-#### Scenario: 這個月沒有支出
+#### Scenario: no expenses this month
 
-- **WHEN** 今天是 `2026-10-30`，支出清單有日期是 `2026-08-15` 和 `2026-06-01` 的支出，期間是 October 2026
-- **THEN** 總額「—」下面是標題「No Expenses in October 2026」和按鈕「Show August 2026」，沒有卡片
+- **WHEN** today is `2026-10-30`, the expense list has expenses dated `2026-08-15` and `2026-06-01`, and the period is October 2026
+- **THEN** below the total "—" are the title "No Expenses in October 2026" and the button "Show August 2026", with no cards
 
-#### Scenario: 按 Show
+#### Scenario: tapping Show
 
-- **WHEN** 按「Show August 2026」
-- **THEN** 期間列是「August 2026」，卡片是 `2026-08-15` 那一筆，沒有「No Expenses in」
+- **WHEN** "Show August 2026" is tapped
+- **THEN** the period row is "August 2026", the card is that of the `2026-08-15` expense, and there is no "No Expenses in"
 
-#### Scenario: 年
+#### Scenario: a year
 
-- **WHEN** 今天是 `2026-10-30`，只有日期是 `2024-03-05` 的支出，期間是今年
-- **THEN** 是「No Expenses in 2026」和「Show 2024」；按了之後期間列是「2024」
+- **WHEN** today is `2026-10-30`, there is only an expense dated `2024-03-05`, and the period is this year
+- **THEN** it is "No Expenses in 2026" and "Show 2024"; after the tap, the period row is "2024"
 
-#### Scenario: 最近三個月
+#### Scenario: the last three months
 
-- **WHEN** 今天是 `2026-10-30`，只有日期是 `2026-05-20` 的支出，期間是最近三個月
-- **THEN** 是「No Expenses in Aug – Oct 2026」和「Show May 2026」；按了之後期間列是「May 2026」
+- **WHEN** today is `2026-10-30`, there is only an expense dated `2026-05-20`, and the period is the last three months
+- **THEN** it is "No Expenses in Aug – Oct 2026" and "Show May 2026"; after the tap, the period row is "May 2026"
 
-#### Scenario: 自訂範圍
+#### Scenario: a custom range
 
-- **WHEN** 今天是 `2026-10-30`，只有日期是 `2026-09-30` 的支出，期間是自訂範圍，From 是 `2026-10-01`、To 是 `2026-10-30`
-- **THEN** 是「No Expenses in Oct 1, 2026 – Oct 30, 2026」和「Show September 2026」
+- **WHEN** today is `2026-10-30`, there is only an expense dated `2026-09-30`, and the period is a custom range, with From `2026-10-01` and To `2026-10-30`
+- **THEN** it is "No Expenses in Oct 1, 2026 – Oct 30, 2026" and "Show September 2026"
 
-#### Scenario: 只有比較晚的支出
+#### Scenario: only later expenses
 
-- **WHEN** 今天是 `2026-10-30`，只有日期是 `2026-10-01` 的支出，期間是 August 2026
-- **THEN** 是「No Expenses in August 2026」，沒有「Show」的按鈕
+- **WHEN** today is `2026-10-30`, there is only an expense dated `2026-10-01`, and the period is August 2026
+- **THEN** it is "No Expenses in August 2026", with no "Show" button
 
-#### Scenario: 沒有任何支出
+#### Scenario: no expenses at all
 
-- **WHEN** 第一次啟動 app
-- **THEN** 沒有「No Expenses in」，顯示的是 LEDGER-32.2 的提示
+- **WHEN** the app is launched for the first time
+- **THEN** there is no "No Expenses in", and LEDGER-32.2's message shows
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** 今天是 `2026-10-30`，Brisbane 只有 `2026-09-30` 的「Dinner」，把 Brisbane 的畫面的期間換成這個月
-- **THEN** 是「No Expenses in October 2026」和「Show September 2026」，沒有「No expenses in this group yet.」；按了之後有 Dinner 的卡片
+- **WHEN** today is `2026-10-30`, Brisbane has only "Dinner" on `2026-09-30`, and the period of Brisbane's screen is changed to this month
+- **THEN** it is "No Expenses in October 2026" and "Show September 2026", with no "No expenses in this group yet."; after the tap, Dinner's card is there
 
-#### Scenario: 搜尋中
+#### Scenario: while searching
 
-- **WHEN** 今天是 `2026-10-30`，只有日期是 `2026-08-15` 的「Lunch」，期間是 October 2026 時搜尋「lunch」，再把文字改成「dinner」
-- **THEN** 搜尋「lunch」時有 Lunch 的卡片，沒有「No Expenses in October 2026」和「Show August 2026」；改成「dinner」時顯示的是 LEDGER-127.2 的提示，也沒有這兩樣
+- **WHEN** today is `2026-10-30`, there is only "Lunch", dated `2026-08-15`; while the period is October 2026, "lunch" is searched for, and then the text is changed to "dinner"
+- **THEN** while "lunch" is searched for, Lunch's card is there, with no "No Expenses in October 2026" or "Show August 2026"; after the change to "dinner", LEDGER-127.2's message shows, again with neither of these two
 
-#### Scenario: 有篩選
+#### Scenario: with a filter
 
-- **WHEN** 今天是 `2026-10-30`，只有日期是 `2026-08-15` 的支出，期間是 October 2026 時在 Filters 打開「Paid by Me」
-- **THEN** 沒有標題「No Expenses in October 2026」，顯示的是 LEDGER-138.1 的提示；清除篩選之後這個標題回來
+- **WHEN** today is `2026-10-30`, there is only an expense dated `2026-08-15`, and while the period is October 2026, "Paid by Me" is turned on in Filters
+- **THEN** there is no title "No Expenses in October 2026", and LEDGER-138.1's message shows; after the filter is cleared, this title comes back
 
-### Requirement: LEDGER-117.2 新增或還原的支出不在期間裡時，把期間換成它的月份
+### Requirement: LEDGER-117.2 Changes the period to its month when an added or restored expense is not in the period
 
-WHEN 使用者在 New Expense 存下一筆支出（LEDGER-21.2、LEDGER-54.3），或按「Undo」或「Restore」把一筆支出從垃圾桶還原（LEDGER-75.5、LEDGER-79.6、LEDGER-243.1），而它是支出清單或群組的畫面可列的支出、日期卻不在那個畫面的期間裡，the mobile app SHALL 把那個畫面的期間換成這筆支出的日期所在的月份，表單關閉或還原存好之後那個畫面就有它的卡片，不在眼前的畫面也一樣；日期在期間裡時期間不變。那個畫面在搜尋中（LEDGER-125.2）時期間照樣換，搜尋不結束：新增或還原的支出符合搜尋的文字時，表單關閉或還原存好之後就有它的卡片，不符合時搜尋結束之後才有。只有使用者在這支手機上新增和還原會換期間：修改支出（LEDGER-31.5）和套用收到的事件（sync）都不換，收到的事件新增或還原了支出時也不換。
+WHEN the user saves an expense on New Expense (LEDGER-21.2, LEDGER-54.3), or restores an expense from the trash by tapping "Undo" or "Restore" (LEDGER-75.5, LEDGER-79.6, LEDGER-243.1), and it is an expense the expense list or a group's screen can list but its date is not in that screen's period, the mobile app SHALL change that screen's period to the month the expense's date is in, so that once the form closes or the restore is saved, that screen has its card, the same for a screen not in view; when the date is in the period, the period does not change. When that screen is searching (LEDGER-125.2), the period changes all the same, and the search does not end: when the added or restored expense matches the search text, its card is there once the form closes or the restore is saved, and when it does not, only after the search ends. Only an add or a restore by the user on this phone changes the period: editing an expense (LEDGER-31.5) and applying received events (sync) do not, nor does a received event that adds or restores an expense.
 
-#### Scenario: 上個月的支出
+#### Scenario: an expense last month
 
-- **WHEN** 今天是 `2026-10-30`，支出清單的期間是 October 2026，新增日期是 `2026-09-12` 的「Lunch」
-- **THEN** 表單關閉後期間列是「September 2026」，有 Lunch 的卡片
+- **WHEN** today is `2026-10-30`, the expense list's period is October 2026, and "Lunch", dated `2026-09-12`, is added
+- **THEN** after the form closes, the period row is "September 2026", and Lunch's card is there
 
-#### Scenario: 期間裡的支出
+#### Scenario: an expense in the period
 
-- **WHEN** 期間是 October 2026，新增日期是 `2026-10-05` 的「Lunch」
-- **THEN** 期間列仍是「October 2026」，有 Lunch 的卡片
+- **WHEN** the period is October 2026, and "Lunch", dated `2026-10-05`, is added
+- **THEN** the period row is still "October 2026", and Lunch's card is there
 
-#### Scenario: 從一年換成月份
+#### Scenario: from a year to a month
 
-- **WHEN** 今天是 `2026-10-30`，支出清單的期間是今年，新增日期是 `2025-12-20` 的「Lunch」
-- **THEN** 期間列是「December 2025」
+- **WHEN** today is `2026-10-30`, the expense list's period is this year, and "Lunch", dated `2025-12-20`, is added
+- **THEN** the period row is "December 2025"
 
-#### Scenario: 全部期間
+#### Scenario: the whole period
 
-- **WHEN** 支出清單的期間是全部期間，新增日期是 `2025-12-20` 的「Lunch」
-- **THEN** 期間列仍是「All Time」，有 Lunch 的卡片
+- **WHEN** the expense list's period is the whole period, and "Lunch", dated `2025-12-20`, is added
+- **THEN** the period row is still "All Time", and Lunch's card is there
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** 今天是 `2026-10-30`，Brisbane 的畫面的期間是 October 2026，在 Brisbane 的畫面按「Add expense」，新增日期是 `2026-08-15`、Taylor 有分攤的「Dinner」
-- **THEN** Brisbane 的畫面的期間列是「August 2026」，有 Dinner 的卡片；回到 Expenses 分頁時，支出清單的期間列也是「August 2026」，有 Dinner 的卡片
+- **WHEN** today is `2026-10-30`, the period of Brisbane's screen is October 2026, "Add expense" is tapped on Brisbane's screen, and "Dinner", dated `2026-08-15`, that Taylor shares, is added
+- **THEN** the period row of Brisbane's screen is "August 2026", with Dinner's card; back on the Expenses tab, the expense list's period row is also "August 2026", with Dinner's card
 
-#### Scenario: 和你無關的群組支出
+#### Scenario: a group expense that does not involve you
 
-- **WHEN** 支出清單的期間是 October 2026，在 Brisbane 新增日期是 `2026-08-15`、Casey 付款、只有 Blake 分攤的「Taxi」
-- **THEN** 支出清單的期間列仍是「October 2026」
+- **WHEN** the expense list's period is October 2026, and "Taxi", dated `2026-08-15`, paid by Casey and shared only by Blake, is added in Brisbane
+- **THEN** the expense list's period row is still "October 2026"
 
-#### Scenario: 搜尋中新增
+#### Scenario: adding while searching
 
-- **WHEN** 今天是 `2026-10-30`，支出清單的期間是 October 2026，有今天的「Coffee run」，搜尋「coffee」時新增日期是 `2026-09-12` 的「Lunch」
-- **THEN** 表單關閉後仍在搜尋中，只有 Coffee run 的卡片，筆數是「1 item」；結束搜尋之後期間列是「September 2026」，有 Lunch 的卡片，沒有 Coffee run 的
+- **WHEN** today is `2026-10-30`, the expense list's period is October 2026, there is today's "Coffee run", and while "coffee" is searched for, "Lunch", dated `2026-09-12`, is added
+- **THEN** after the form closes, it is still searching, with only Coffee run's card and the count "1 item"; after the search ends, the period row is "September 2026", with Lunch's card and not Coffee run's
 
-#### Scenario: 按 Undo
+#### Scenario: tapping Undo
 
-- **WHEN** 今天是 `2026-10-30`，期間是 September 2026 時把 `2026-09-12` 的 Lunch 移到垃圾桶，按「Next period」之後按 Undo 提示的「Undo」
-- **THEN** 期間列又是「September 2026」，有 Lunch 的卡片
+- **WHEN** today is `2026-10-30`; while the period is September 2026, Lunch, dated `2026-09-12`, is moved to the trash, and after "Next period" is tapped, "Undo" is tapped in the Undo message
+- **THEN** the period row is "September 2026" again, and Lunch's card is there
 
-#### Scenario: 從 Trash 還原
+#### Scenario: restoring from Trash
 
-- **WHEN** 今天是 `2026-10-30`，`2026-09-12` 的 Lunch 在垃圾桶裡，支出清單的期間是 October 2026，在 Trash 打開 Lunch，按「Restore」
-- **THEN** 回到 Expenses 分頁時，支出清單的期間列是「September 2026」，有 Lunch 的卡片
+- **WHEN** today is `2026-10-30`, Lunch, dated `2026-09-12`, is in the trash, the expense list's period is October 2026, Lunch is opened on Trash, and "Restore" is tapped
+- **THEN** back on the Expenses tab, the expense list's period row is "September 2026", with Lunch's card
 
-#### Scenario: 還原的支出在期間裡
+#### Scenario: a restored expense in the period
 
-- **WHEN** 今天是 `2026-10-30`，`2026-09-12` 的 Lunch 在垃圾桶裡，支出清單的期間是今年或全部期間時從 Trash 還原 Lunch
-- **THEN** 期間列仍是「2026」或「All Time」，有 Lunch 的卡片
+- **WHEN** today is `2026-10-30`, Lunch, dated `2026-09-12`, is in the trash, and while the expense list's period is this year or the whole period, Lunch is restored from Trash
+- **THEN** the period row is still "2026" or "All Time", with Lunch's card
 
-#### Scenario: 還原群組支出
+#### Scenario: restoring a group expense
 
-- **WHEN** 今天是 `2026-10-30`，Brisbane 的畫面開在 Groups 分頁、期間是 October 2026，支出清單的期間也是 October 2026，從 Brisbane 的 Deleted Expenses 還原日期是 `2026-08-15`、Taylor 有分攤的「Dinner」
-- **THEN** 回到 Groups 分頁時，Brisbane 的畫面的期間列是「August 2026」，有 Dinner 的卡片；支出清單的期間列也是「August 2026」，有 Dinner 的卡片
+- **WHEN** today is `2026-10-30`, Brisbane's screen is open on the Groups tab with the period October 2026, the expense list's period is also October 2026, and "Dinner", dated `2026-08-15`, that Taylor shares, is restored on Brisbane's Deleted Expenses
+- **THEN** back on the Groups tab, the period row of Brisbane's screen is "August 2026", with Dinner's card; the expense list's period row is also "August 2026", with Dinner's card
 
-#### Scenario: 在群組的畫面按 Undo
+#### Scenario: tapping Undo on a group's screen
 
-- **WHEN** 今天是 `2026-10-30`，支出清單的期間是 October 2026，在期間是「Group Total」的 Brisbane 的畫面把日期是 `2026-09-12`、Taylor 有分攤的「Dinner」移到垃圾桶，再按「Undo」
-- **THEN** Brisbane 的畫面的期間列仍是「Group Total」，有 Dinner 的卡片；回到 Expenses 分頁時，支出清單的期間列是「September 2026」，有 Dinner 的卡片
+- **WHEN** today is `2026-10-30`, and the expense list's period is October 2026; on Brisbane's screen, whose period is "Group Total", "Dinner", dated `2026-09-12`, that Taylor shares, is moved to the trash, and then "Undo" is tapped
+- **THEN** the period row of Brisbane's screen is still "Group Total", with Dinner's card; back on the Expenses tab, the expense list's period row is "September 2026", with Dinner's card
 
-#### Scenario: 還原和你無關的群組支出
+#### Scenario: restoring a group expense that does not involve you
 
-- **WHEN** 支出清單的期間是 October 2026，從 Brisbane 的 Deleted Expenses 還原日期是 `2026-08-15`、Casey 付款、只有 Blake 分攤的「Taxi」
-- **THEN** 支出清單的期間列仍是「October 2026」
+- **WHEN** the expense list's period is October 2026, and "Taxi", dated `2026-08-15`, paid by Casey and shared only by Blake, is restored on Brisbane's Deleted Expenses
+- **THEN** the expense list's period row is still "October 2026"
 
-#### Scenario: 收到的事件還原了支出
+#### Scenario: a received event restores an expense
 
-- **WHEN** 今天是 `2026-10-30`，支出清單的期間是 October 2026，共同帳本 Brisbane 裡日期是 `2026-09-15`、Taylor 有分攤的「Lunch」在垃圾桶裡，套用另一支手機把它還原的事件
-- **THEN** 支出清單的期間列仍是「October 2026」，沒有 Lunch 的卡片；換到 September 2026 才有
+- **WHEN** today is `2026-10-30`, the expense list's period is October 2026, "Lunch" in the shared ledger Brisbane, dated `2026-09-15`, that Taylor shares, is in the trash, and another phone's event restoring it is applied
+- **THEN** the expense list's period row is still "October 2026", with no Lunch card; Lunch's card is there only after the change to September 2026
 
-#### Scenario: 搜尋中還原
+#### Scenario: restoring while searching
 
-- **WHEN** 今天是 `2026-10-30`，支出清單的期間是 October 2026，有今天的「Coffee run」，`2026-09-12` 的 Lunch 在垃圾桶裡，搜尋「coffee」時從 Trash 還原 Lunch
-- **THEN** 回到 Expenses 分頁時搜尋還在，只有 Coffee run 的卡片，筆數是「1 item」；結束搜尋之後期間列是「September 2026」，有 Lunch 的卡片，沒有 Coffee run 的
+- **WHEN** today is `2026-10-30`, the expense list's period is October 2026, there is today's "Coffee run", Lunch, dated `2026-09-12`, is in the trash, and while "coffee" is searched for, Lunch is restored from Trash
+- **THEN** back on the Expenses tab, the search is still there, with only Coffee run's card and the count "1 item"; after the search ends, the period row is "September 2026", with Lunch's card and not Coffee run's
 
-### Requirement: LEDGER-118.2 清單只畫出看得到和附近的卡片
+### Requirement: LEDGER-118.2 The list draws only the cards in view and nearby
 
-WHILE 支出清單或群組的畫面列出的支出比螢幕上和它上下附近放得下的多，the mobile app SHALL 只畫出螢幕上和附近的那些支出的卡片，其他的捲到附近時才畫出來；列出的支出是期間裡通過篩選的支出（LEDGER-129.1），搜尋中是符合搜尋、也通過篩選的支出（LEDGER-125.2）。沒有畫出來的支出仍然在清單上：卡片由上而下的順序不變（LEDGER-31.5、LEDGER-64.5、GROUPS-61.7），可以一路捲到最後一張；清單上方的總額和張數（LEDGER-35.6、GROUPS-68.9）、你的淨額（GROUPS-69.6），以及期間裡有沒有支出（LEDGER-32.2、LEDGER-116.3），都照它們各自該算的每一筆支出算，搜尋中的筆數（LEDGER-126.2）照列出的全部支出算，不是只算畫出來的卡片。
+WHILE the expense list or a group's screen lists more expenses than fit on the screen and near it above and below, the mobile app SHALL draw only the cards of the expenses on the screen and nearby, and draw the others when they are scrolled near; the expenses listed are those in the period that pass the filter (LEDGER-129.1), and, while searching, those that match the search and also pass the filter (LEDGER-125.2). Expenses not drawn are still on the list: the order of the cards from top to bottom does not change (LEDGER-31.5, LEDGER-64.5, GROUPS-61.7), and the list can be scrolled all the way to the last card; the total above the list and the count of cards (LEDGER-35.6, GROUPS-68.9), your net (GROUPS-69.6), and whether the period has expenses (LEDGER-32.2, LEDGER-116.3) are each worked out from every expense they are to count, and the count while searching (LEDGER-126.2) from all the expenses listed, not only from the cards drawn.
 
-#### Scenario: 一個月有 300 筆
+#### Scenario: 300 expenses in a month
 
-- **WHEN** 今天是 `2026-11-18`，有依序新增、日期都是今天、每筆 100 USD 的 300 筆個人支出「Expense 1」到「Expense 300」，開啟 app
-- **THEN** 支出清單畫出的卡片不到 300 張，從最上面的 Expense 300 起依序往下，中間沒有跳過；清單上方的總額是「$300.00」
+- **WHEN** today is `2026-11-18`, there are 300 personal expenses, "Expense 1" to "Expense 300", added in that order, all dated today, each 100 USD, and the app is opened
+- **THEN** the expense list draws fewer than 300 cards, in order from Expense 300 at the top downward, with none skipped in between; the total above the list is "$300.00"
 
-#### Scenario: 全部期間
+#### Scenario: the whole period
 
-- **WHEN** 接著把期間換成 All Time
-- **THEN** 畫出的卡片仍不到 300 張，從最上面的 Expense 300 起依序往下；清單上方的總額是「300 items」
+- **WHEN** then the period is changed to All Time
+- **THEN** the cards drawn are still fewer than 300, in order from Expense 300 at the top downward; the total above the list is "300 items"
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** 名字是「Taylor」，Brisbane 有 Taylor 和 Casey，以及依序新增、日期都是今天、每筆 100 USD、Taylor 付款、兩人分攤的 300 筆支出「Expense 1」到「Expense 300」，打開 Brisbane 的畫面
-- **THEN** 畫出的卡片不到 300 張，從最上面的 Expense 300 起依序往下；清單上方的總額讀成「Group Total: $300.00」，你的淨額是「You're owed: $150.00」
+- **WHEN** the name is "Taylor", Brisbane has Taylor and Casey, and 300 expenses, "Expense 1" to "Expense 300", added in that order, all dated today, each 100 USD, paid by Taylor and shared by the two of them, and Brisbane's screen is opened
+- **THEN** fewer than 300 cards are drawn, in order from Expense 300 at the top downward; the screen reader reads the total above the list as "Group Total: $300.00", and your net is "You're owed: $150.00"
 
-#### Scenario: 搜尋中
+#### Scenario: while searching
 
-- **WHEN** 今天是 `2026-11-18`，有依序新增的 300 筆個人支出「Expense 1」到「Expense 300」，Expense 300 的日期是今天，每一筆都比後一筆早一天，在支出清單搜尋「expense」
-- **THEN** 畫出的卡片不到 300 張，從最上面的 Expense 300 起依序往下，中間沒有跳過；筆數是「300 items」
+- **WHEN** today is `2026-11-18`, there are 300 personal expenses, "Expense 1" to "Expense 300", added in that order, Expense 300 dated today and each one day earlier than the next, and "expense" is searched for on the expense list
+- **THEN** fewer than 300 cards are drawn, in order from Expense 300 at the top downward, with none skipped in between; the count is "300 items"
 
-### Requirement: LEDGER-119.1 (manual) 支出很多時清單一樣快
+### Requirement: LEDGER-119.1 (manual) The list stays fast with many expenses
 
-WHERE iPhone 或 Android 手機，WHILE 一個畫面可列的支出有 2,000 筆，the mobile app SHALL 在打開群組的畫面或換期間之後 1 秒內顯示期間裡最上面的卡片；用手指拖著捲動時，捲到的地方已經有卡片；快速滑動後放開、清單停下來時，停的地方已經有卡片；一路捲到最後一張，app 都沒有因為用掉太多記憶體而被系統關掉。
+WHERE an iPhone or an Android phone, WHILE a screen has 2,000 expenses it can list, the mobile app SHALL show the top cards of the period within 1 second of a group's screen being opened or the period being changed; when the list is scrolled by dragging it with a finger, the place scrolled to already has cards; when the list is flicked, released and comes to a stop, the place where it stops already has cards; and when it is scrolled all the way to the last card, the app is never closed by the system for using too much memory.
 
-#### Scenario: 全部期間
+#### Scenario: the whole period
 
-- **WHEN** 手機設定的地區是美國，手機上有分散在兩年裡的 2,000 筆個人支出，在支出清單把期間換成 All Time
-- **THEN** 1 秒內顯示最新的那幾張卡片，清單上方的總額是「2,000 items」
+- **WHEN** the region set on the phone is the United States, the phone has 2,000 personal expenses spread over two years, and the expense list's period is changed to All Time
+- **THEN** the latest few cards show within 1 second, and the total above the list is "2,000 items"
 
-#### Scenario: 快速滑動
+#### Scenario: flicking
 
-- **WHEN** 接著在清單上快速往上滑幾次，每次都放開讓清單自己滑
-- **THEN** 清單停下來時，停的地方已經有卡片；滑動途中短暫沒有卡片不算不符合
+- **WHEN** then the list is flicked up a few times, each time released to glide on its own
+- **THEN** when the list stops, the place where it stops already has cards; a brief moment without cards while it glides does not count as failing
 
-#### Scenario: 捲到最後一張
+#### Scenario: scrolling to the last card
 
-- **WHEN** 接著用手指拖著，一直捲到清單的最下面
-- **THEN** 捲到的地方都已經有卡片；最下面是日期最早的那一筆，app 沒有被系統關掉
+- **WHEN** then the list is dragged with a finger all the way to its bottom
+- **THEN** every place scrolled to already has cards; at the bottom is the earliest-dated expense, and the app is not closed by the system
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** 一個群組有 2,000 筆支出，打開它的畫面
-- **THEN** 1 秒內顯示最新的那幾張卡片；捲到最下面時和支出清單一樣
+- **WHEN** a group has 2,000 expenses, and its screen is opened
+- **THEN** the latest few cards show within 1 second; scrolling to the bottom is the same as on the expense list
 
-### Requirement: LEDGER-146.2 回到 app 時，開在這個月或今年的清單跟著日曆換
+### Requirement: LEDGER-146.2 On coming back to the app, a list showing this month or this year follows the calendar
 
-WHEN app 從背景回到前景，而支出清單或群組的畫面的期間是某個月，這個月份在期間換成它的那一刻是當時的這個月，今天卻已經在另一個月，the mobile app SHALL 把那個畫面的期間換成今天所在的月份，期間列、總額和卡片都照新的期間顯示，不在眼前的畫面也一樣；期間是某一年，它在期間換成它的那一刻是當時的今年、今天卻已經在另一年時，SHALL 一樣換成今天所在的年份。「期間換成它的那一刻」包括 app 啟動時支出清單開在這個月（LEDGER-107.2）。期間是使用者換到的其他月份或年份，或是全部期間時，SHALL 不變；自訂範圍的 From 和 To 也不變（LEDGER-112.2）；期間是最近三個月時，回到前景之後 SHALL 照新的今天顯示（LEDGER-107.2）。app 留在前景時跨過午夜，畫面上的期間 SHALL 不變，到下一次從背景回到前景才換。那個畫面在搜尋中（LEDGER-125.2）時期間照樣換，搜尋不結束：搜尋的結果和筆數不變，沒有期間列和總額（LEDGER-126.2），搜尋結束之後才照新的期間顯示。
+WHEN the app comes back from the background to the foreground, and the period of the expense list or a group's screen is a month that was this month at the moment the period was changed to it, but today is already in another month, the mobile app SHALL change that screen's period to the month today is in, and show the period row, the total and the cards for the new period, the same for a screen not in view; when the period is a year that was this year at the moment the period was changed to it, but today is already in another year, it SHALL likewise change it to the year today is in. "The moment the period was changed to it" includes the expense list opening on this month when the app launches (LEDGER-107.2). When the period is another month or year the user changed to, or the whole period, it SHALL not change; nor do a custom range's From and To (LEDGER-112.2); when the period is the last three months, it SHALL show by the new today after the app comes back to the foreground (LEDGER-107.2). When midnight passes while the app stays in the foreground, the period on the screen SHALL not change, and changes only the next time the app comes back from the background to the foreground. When that screen is searching (LEDGER-125.2), the period changes all the same, and the search does not end: the search's results and count do not change, there is no period row or total (LEDGER-126.2), and only after the search ends does the screen show by the new period.
 
-#### Scenario: 隔了一個月回來
+#### Scenario: coming back in another month
 
-- **WHEN** 今天是 `2026-10-30`，開啟 app，支出清單是 October 2026；把 app 留在背景，`2026-11-02` 回到 app
-- **THEN** 支出清單的期間是 November 2026，「Next period」停用，10 月的卡片不在清單上；Filters 裡是「Date, This Month」
+- **WHEN** today is `2026-10-30`, the app is opened, and the expense list is October 2026; the app is left in the background, and the user comes back to it on `2026-11-02`
+- **THEN** the expense list's period is November 2026, "Next period" is disabled, and October's cards are not on the list; Filters has "Date, This Month"
 
-#### Scenario: 同一個月裡回來
+#### Scenario: coming back in the same month
 
-- **WHEN** 今天是 `2026-10-30`，支出清單是 October 2026；把 app 留在背景，`2026-10-31` 回到 app
-- **THEN** 期間仍是 October 2026
+- **WHEN** today is `2026-10-30`, and the expense list is October 2026; the app is left in the background, and the user comes back to it on `2026-10-31`
+- **THEN** the period is still October 2026
 
-#### Scenario: 看著別的月份
+#### Scenario: viewing another month
 
-- **WHEN** 今天是 `2026-10-30`，按「Previous period」把支出清單換成 September 2026；把 app 留在背景，`2026-10-31` 回到 app，再留在背景，`2026-11-02` 回到 app
-- **THEN** 兩次回來，期間都仍是 September 2026
+- **WHEN** today is `2026-10-30`, and "Previous period" is tapped to change the expense list to September 2026; the app is left in the background, and the user comes back to it on `2026-10-31`, then it is left in the background again, and the user comes back to it on `2026-11-02`
+- **THEN** on each of the two returns, the period is still September 2026
 
-#### Scenario: 換回這個月之後
+#### Scenario: after changing back to this month
 
-- **WHEN** 今天是 `2026-10-30`，按「Previous period」再按「Next period」，支出清單又是 October 2026；把 app 留在背景，`2026-11-02` 回到 app
-- **THEN** 期間是 November 2026
+- **WHEN** today is `2026-10-30`, "Previous period" and then "Next period" are tapped, and the expense list is October 2026 again; the app is left in the background, and the user comes back to it on `2026-11-02`
+- **THEN** the period is November 2026
 
-#### Scenario: 今年
+#### Scenario: this year
 
-- **WHEN** 今天是 `2026-12-31`，把支出清單的期間換成今年；把 app 留在背景，`2027-01-02` 回到 app
-- **THEN** 期間是 2027，「Next period」停用
+- **WHEN** today is `2026-12-31`, and the expense list's period is changed to this year; the app is left in the background, and the user comes back to it on `2027-01-02`
+- **THEN** the period is 2027, and "Next period" is disabled
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** 今天是 `2026-10-30`，在 Brisbane 的畫面把期間換成這個月；把 app 留在背景，`2026-11-02` 回到 app
-- **THEN** Brisbane 的畫面的期間是 November 2026；Expenses 分頁的支出清單也是 November 2026；另一個期間是「Group Total」的群組畫面仍是「Group Total」
+- **WHEN** today is `2026-10-30`, and the period is changed to this month on Brisbane's screen; the app is left in the background, and the user comes back to it on `2026-11-02`
+- **THEN** the period of Brisbane's screen is November 2026; the expense list on the Expenses tab is November 2026 too; the screen of another group, whose period is "Group Total", is still "Group Total"
 
-#### Scenario: 全部期間
+#### Scenario: the whole period
 
-- **WHEN** 今天是 `2026-10-30`，把支出清單的期間換成 All Time，再打開 Brisbane 的畫面，它的期間是「Group Total」；把 app 留在背景，`2026-11-02` 回到 app
-- **THEN** Brisbane 的畫面仍是「Group Total」；Expenses 分頁的支出清單仍是「All Time」，10 月的卡片還在
+- **WHEN** today is `2026-10-30`, the expense list's period is changed to All Time, and then Brisbane's screen is opened, its period being "Group Total"; the app is left in the background, and the user comes back to it on `2026-11-02`
+- **THEN** Brisbane's screen is still "Group Total"; the expense list on the Expenses tab is still "All Time", with October's cards still there
 
-#### Scenario: 最近三個月
+#### Scenario: the last three months
 
-- **WHEN** 今天是 `2026-10-30`，支出清單的期間是最近三個月；把 app 留在背景，`2026-11-02` 回到 app
-- **THEN** 期間列是「Sep – Nov 2026」
+- **WHEN** today is `2026-10-30`, and the expense list's period is the last three months; the app is left in the background, and the user comes back to it on `2026-11-02`
+- **THEN** the period row is "Sep – Nov 2026"
 
-#### Scenario: 自訂範圍
+#### Scenario: a custom range
 
-- **WHEN** 今天是 `2026-10-30`，支出清單的期間是自訂範圍，From 是 `2026-10-01`、To 是 `2026-10-30`；把 app 留在背景，`2026-11-02` 回到 app
-- **THEN** 期間仍是「Custom Range」，From 和 To 仍是「Oct 1, 2026」和「Oct 30, 2026」
+- **WHEN** today is `2026-10-30`, and the expense list's period is a custom range, with From `2026-10-01` and To `2026-10-30`; the app is left in the background, and the user comes back to it on `2026-11-02`
+- **THEN** the period is still "Custom Range", and From and To are still "Oct 1, 2026" and "Oct 30, 2026"
 
-#### Scenario: 使用中跨過午夜
+#### Scenario: midnight passing while in use
 
-- **WHEN** 今天是 `2026-10-31`，支出清單是 October 2026；app 一直留在前景，手機的日期變成 `2026-11-01`，打開 Filters 再關掉；之後把 app 留在背景再回來
-- **THEN** 留在前景時期間仍是 October 2026，Filters 裡是「Date, Last Month」；從背景回來之後期間是 November 2026
+- **WHEN** today is `2026-10-31`, and the expense list is October 2026; the app stays in the foreground the whole time, the phone's date becomes `2026-11-01`, and Filters is opened and closed; then the app is left in the background, and the user comes back to it
+- **THEN** while the app stays in the foreground, the period is still October 2026, and Filters has "Date, Last Month"; after the app comes back from the background, the period is November 2026
 
-#### Scenario: 搜尋中回來
+#### Scenario: coming back while searching
 
-- **WHEN** 今天是 `2026-10-30`，有 `2026-10-01` 的「Coffee run」和 `2026-10-02` 的「Lunch」，支出清單是 October 2026，搜尋「coffee」；把 app 留在背景，`2026-11-02` 回到 app，再結束搜尋
-- **THEN** 回來時仍在搜尋中，只有 Coffee run 的卡片和「1 item」，沒有期間列和總額；結束搜尋之後期間是 November 2026，沒有卡片
+- **WHEN** today is `2026-10-30`, there are "Coffee run" on `2026-10-01` and "Lunch" on `2026-10-02`, the expense list is October 2026, and "coffee" is searched for; the app is left in the background, the user comes back to it on `2026-11-02`, and then the search ends
+- **THEN** on coming back, it is still searching, with only Coffee run's card and "1 item", and no period row or total; after the search ends, the period is November 2026, with no cards
 
-### Requirement: LEDGER-147.4 (e2e) 期間或篩選換了而看不到期間列時，清單回到最上面
+### Requirement: LEDGER-147.4 (e2e) The list goes back to the top when the period or filter changes while the period row is out of view
 
-WHEN 支出清單或群組的畫面的期間換了，或它的自訂範圍的 From 或 To 換了，或使用者在 Filters 裡換了它的篩選（在那裡改條件、套用存起來的篩選或按「Clear Filters」，LEDGER-131.1、LEDGER-144.1、LEDGER-139.1），而那個畫面的期間列已經整個看不到，the mobile app SHALL 把那個畫面的清單捲回最上面，和剛打開這個畫面時一樣：看得到期間列、清單上方的總額和最上面的卡片，有篩選時也看得到膠囊列（LEDGER-133.2）。期間列整個看不到，是指它整個被捲出畫面，或整個在標題列底下；只要還有一部分露在標題列下方，就算看得到。IF 期間或篩選換的時候期間列還看得到，只露出一部分也一樣，THEN the mobile app SHALL 不捲動清單：按「Previous period」或「Next period」、在期間列或總額上左右滑動（LEDGER-114.2）、用期間的選單（LEDGER-110.1、LEDGER-111.2）或按「Show …」（LEDGER-116.3）換期間時，期間列留在原來的位置，在同一個位置連按兩次「Previous period」，兩次都按得到。使用者在膠囊列上改篩選（LEDGER-133.2：按 Paid by Me 的膠囊，或在膠囊的選單、Amount 的小視窗裡改）時膠囊列就在眼前，不管期間列看不看得到，the mobile app SHALL 不捲動清單（手動檢查見 LEDGER-145.2）。搜尋中的畫面沒有期間列（LEDGER-126.2），這一條不適用：期間在搜尋中換了（LEDGER-117.2、LEDGER-146.2）時，不要求捲動搜尋的結果；搜尋結束時清單照 LEDGER-148.1 在最上面。
+WHEN the period of the expense list or a group's screen changes, or the From or To of its custom range changes, or the user changes its filter in Filters (changing a condition there, applying a saved filter or tapping "Clear Filters", LEDGER-131.1, LEDGER-144.1, LEDGER-139.1), and that screen's period row is entirely out of view, the mobile app SHALL scroll that screen's list back to the top, as when the screen has just opened: the period row, the total above the list and the top card are in view, and, when there is a filter, the capsule row as well (LEDGER-133.2). The period row is entirely out of view when it is scrolled entirely off the screen, or is entirely under the header; as long as part of it still shows below the header, it counts as in view. IF the period row is still in view when the period or filter changes, even with only part of it showing, THEN the mobile app SHALL not scroll the list: when the period is changed by tapping "Previous period" or "Next period", swiping left or right on the period row or the total (LEDGER-114.2), using the period menu (LEDGER-110.1, LEDGER-111.2) or tapping "Show …" (LEDGER-116.3), the period row stays where it was, and when "Previous period" is tapped two times in a row at the same spot, the two taps both reach the button. When the user changes the filter on the capsule row (LEDGER-133.2: tapping the Paid by Me capsule, or changing it in a capsule's menu or the Amount popup), the capsule row is right in view, and whether the period row is in view or not, the mobile app SHALL not scroll the list (for the hand check, see LEDGER-145.2). A screen that is searching has no period row (LEDGER-126.2), so this requirement does not apply to it: when the period changes while searching (LEDGER-117.2, LEDGER-146.2), the search results are not required to scroll; when the search ends, the list is at the top by LEDGER-148.1.
 
-#### Scenario: 稍微捲過之後連按箭頭
+#### Scenario: tapping an arrow in a row after scrolling a little
 
-- **WHEN** 這個月、上個月和再前一個月各有比畫面長的支出；在支出清單往下捲一小段，期間列還看得到，在同一個位置連按兩次「Previous period」
-- **THEN** 兩次都按到，期間是再前一個月
+- **WHEN** this month, last month and the month before that each have enough expenses to be longer than the screen; the expense list is scrolled down a little, with the period row still in view, and "Previous period" is tapped two times in a row at the same spot
+- **THEN** the two taps both reach the button, and the period is the month before last month
 
-#### Scenario: 捲下去之後在 Filters 換期間
+#### Scenario: changing the period in Filters after scrolling down
 
-- **WHEN** 接著往下捲到看不到期間列，按「Filters」，在 Date 選「Last Month」，再按「Done」
-- **THEN** 清單回到最上面，看得到期間列「<上個月>」和清單上方的總額
+- **WHEN** then the list is scrolled down until the period row is out of view, "Filters" is tapped, "Last Month" is chosen under Date, and then "Done" is tapped
+- **THEN** the list goes back to the top, and the period row "<last month>" and the total above the list are in view
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** Brisbane 這個月和上個月各有比畫面長的支出；打開 Brisbane 的畫面，往下捲到看不到期間列，按「Filters」，在 Date 選「This Month」，再按「Done」
-- **THEN** 清單回到最上面，看得到期間列「<這個月>」和總額
+- **WHEN** Brisbane has, this month and last month, each enough expenses to be longer than the screen; Brisbane's screen is opened and scrolled down until the period row is out of view, "Filters" is tapped, "This Month" is chosen under Date, and then "Done" is tapped
+- **THEN** the list goes back to the top, and the period row "<this month>" and the total are in view
 
-#### Scenario: 捲下去之後在 Filters 改篩選
+#### Scenario: changing the filter in Filters after scrolling down
 
-- **WHEN** iOS 上這個月有比畫面長的個人支出；在支出清單往下捲到看不到期間列，按「Filters」，在 Lowest amount 輸入「1」，再按「Done」
-- **THEN** 清單回到最上面，看得到期間列「<這個月>」、清單上方的總額和膠囊列的「1 or more」
+- **WHEN** on iOS, this month has enough personal expenses to be longer than the screen; the expense list is scrolled down until the period row is out of view, "Filters" is tapped, "1" is entered in Lowest amount, and then "Done" is tapped
+- **THEN** the list goes back to the top, and the period row "<this month>", the total above the list and the capsule row's "1 or more" are in view
 
-#### Scenario: 群組的畫面改篩選
+#### Scenario: changing the filter on a group's screen
 
-- **WHEN** iOS 上 Brisbane 有比畫面長的支出；打開 Brisbane 的畫面，往下捲到看不到期間列，按「Filters」，在 Lowest amount 輸入「1」，再按「Done」
-- **THEN** 清單回到最上面，看得到期間列「Group Total」和膠囊列的「1 or more」
+- **WHEN** on iOS, Brisbane has enough expenses to be longer than the screen; Brisbane's screen is opened and scrolled down until the period row is out of view, "Filters" is tapped, "1" is entered in Lowest amount, and then "Done" is tapped
+- **THEN** the list goes back to the top, and the period row "Group Total" and the capsule row's "1 or more" are in view
 
-### Requirement: LEDGER-120.1 每筆支出記著最後修改時間
+### Requirement: LEDGER-120.1 Each expense keeps its last modified time
 
-The mobile app SHALL 在本機資料替每筆支出記著最後修改時間，也就是這支手機最後一次寫入這筆支出的時刻：新增它（LEDGER-21.2、LEDGER-54.3）、存下它的修改（LEDGER-22.2、LEDGER-56.8）、把它移到垃圾桶或還原（LEDGER-71.3、LEDGER-75.5、LEDGER-79.6、LEDGER-243.1）、把它搬到另一個分類（CATEGORIES-40.1）、選 Use Mine 把你的那一組再存一次（LEDGER-154.1）時，是手機的時鐘當下的時刻；套用收到的事件讓它的單位到齊，或改了存著的這筆支出時（SYNC-29.3），是那個事件的時間戳記的毫秒，比原本記著的早時不改。沒有寫入這筆支出的事不改它，例如分類改了名稱或顏色、成員改了名字，或同一個事件再收到（SYNC-28.3）。最後修改時間只留在這支手機，不寫進同步的事件；匯出檔帶著它，匯入之後和匯出時一樣（BACKUP-3.1、BACKUP-13.3）。它是用一個新的 migration 加進本機資料的：在那之前就存著的支出沒有最後修改時間，之前的 app 匯出的匯出檔照 BACKUP-18.1 升級之後匯入，裡面的支出也沒有，到下一次寫入才有。使用者從 Recently Edited 的排序（LEDGER-121.1）看到它。
+The mobile app SHALL keep in the local data a last modified time for each expense, that is, the moment this phone last wrote the expense: when it adds the expense (LEDGER-21.2, LEDGER-54.3), saves changes to it (LEDGER-22.2, LEDGER-56.8), moves it to the trash or restores it (LEDGER-71.3, LEDGER-75.5, LEDGER-79.6, LEDGER-243.1), moves it to another category (CATEGORIES-40.1), or stores your unit again when Use Mine is chosen (LEDGER-154.1), it is the moment on the phone's clock at that time; when applying a received event brings the last of its units, or changes the stored expense (SYNC-29.3), it is the milliseconds of that event's stamp, and the time is not changed when those are earlier than the time already kept. What does not write the expense does not change it, for example a category's name or color changed, a member's name changed, or the same event received again (SYNC-28.3). The last modified time stays only on this phone and is not written into sync events; the export file carries it, and after an import it is the same as at the export (BACKUP-3.1, BACKUP-13.3). It was added to the local data by a new migration: expenses already stored before that have no last modified time, and neither do the expenses in an export file an earlier app exported, imported after being upgraded as BACKUP-18.1 says; they get one only at their next write. The user sees it through the Recently Edited sort order (LEDGER-121.1).
 
-#### Scenario: 新增
+#### Scenario: adding
 
-- **WHEN** 依序新增日期是 `2026-10-03` 的「A」、`2026-10-01` 的「B」和 `2026-10-02` 的「C」，把支出清單的排序換成 Recently Edited
-- **THEN** 卡片由上而下是 C、B、A
+- **WHEN** "A" dated `2026-10-03`, "B" dated `2026-10-01` and "C" dated `2026-10-02` are added in that order, and the expense list's sort order is changed to Recently Edited
+- **THEN** the cards from top to bottom are C, B, A
 
-#### Scenario: 修改
+#### Scenario: editing
 
-- **WHEN** 接著在 Edit Expense 把 A 的標題改成「A2」後按 Save
-- **THEN** 卡片由上而下是 A2、C、B
+- **WHEN** then A's title is changed to "A2" on Edit Expense, and Save is tapped
+- **THEN** the cards from top to bottom are A2, C, B
 
-#### Scenario: 移到垃圾桶再還原
+#### Scenario: moving to the trash and restoring
 
-- **WHEN** 接著把 B 移到垃圾桶，再按 Undo 提示的「Undo」
-- **THEN** 卡片由上而下是 B、A2、C
+- **WHEN** then B is moved to the trash, and "Undo" is tapped in the Undo message
+- **THEN** the cards from top to bottom are B, A2, C
 
-#### Scenario: 從 Trash 還原
+#### Scenario: restoring from Trash
 
-- **WHEN** 依序新增「A」和「B」，把排序換成 Recently Edited，把 A 移到垃圾桶之後新增「C」，再在 Trash 打開 A，按「Restore」
-- **THEN** 支出清單由上而下是 A、C、B：C 是 A 移到垃圾桶之後才新增的，A 還原之後仍排在它上面
+- **WHEN** "A" and "B" are added in that order, the sort order is changed to Recently Edited, "C" is added after A is moved to the trash, and then A is opened on Trash and "Restore" is tapped
+- **THEN** the expense list from top to bottom is A, C, B: C was added only after A was moved to the trash, and A, once restored, is still above it
 
-#### Scenario: 這支手機新增的群組支出
+#### Scenario: a group expense added on this phone
 
-- **WHEN** 名字是「Taylor」，依序新增個人支出「A」、Brisbane 的 Taylor 有分攤的「Dinner」和個人支出「B」，把支出清單的排序換成 Recently Edited
-- **THEN** 卡片由上而下是 B、Dinner、A
+- **WHEN** the name is "Taylor"; the personal expense "A", Brisbane's "Dinner", which Taylor shares, and the personal expense "B" are added in that order, and the expense list's sort order is changed to Recently Edited
+- **THEN** the cards from top to bottom are B, Dinner, A
 
-#### Scenario: 搬到另一個分類
+#### Scenario: moving to another category
 
-- **WHEN** 依序新增 Shopping 的「A」、Food & Dining 的「B」和 Shopping 的「C」，再新增「D」之後，在 Manage Categories 把 Shopping 的支出搬到 Other
-- **THEN** 排序是 Recently Edited 時，卡片由上而下是 C、A、D、B
+- **WHEN** Shopping's "A", Food & Dining's "B" and Shopping's "C" are added in that order, and after "D" is added, Shopping's expenses are moved to Other on Manage Categories
+- **THEN** when the sort order is Recently Edited, the cards from top to bottom are C, A, D, B
 
-#### Scenario: 分類改名不算
+#### Scenario: renaming a category does not count
 
-- **WHEN** 依序新增 Shopping 的「A」和 Food & Dining 的「B」，再把 Shopping 改名為「Groceries」
-- **THEN** 排序是 Recently Edited 時，卡片由上而下仍是 B、A
+- **WHEN** Shopping's "A" and Food & Dining's "B" are added in that order, and then Shopping is renamed "Groceries"
+- **THEN** when the sort order is Recently Edited, the cards from top to bottom are still B, A
 
-#### Scenario: 別支手機新增的支出
+#### Scenario: an expense another phone added
 
-- **WHEN** Brisbane 是共同帳本（sync），在校正後的時間 T+60000 新增 Dinner 之後，套用 Lunch 的第一個事件，它的時間戳記是 `T+120000/0/phone-b`
-- **THEN** Brisbane 的畫面的排序是 Recently Edited 時，卡片由上而下是 Lunch、Dinner
+- **WHEN** Brisbane is a shared ledger (sync); after Dinner is added at the corrected time T+60000, Lunch's first event is applied, whose stamp is `T+120000/0/phone-b`
+- **THEN** when the sort order of Brisbane's screen is Recently Edited, the cards from top to bottom are Lunch, Dinner
 
-#### Scenario: 別支手機的修改
+#### Scenario: another phone's edit
 
-- **WHEN** 在 T+60000 依序新增 Brisbane 的 Dinner 和 Taxi 之後，套用時間戳記是 `T+120000/0/phone-b`、把 Dinner 的標題改成「Supper」的事件
-- **THEN** Brisbane 的畫面的排序是 Recently Edited 時，卡片由上而下是 Supper、Taxi
+- **WHEN** after Brisbane's Dinner and Taxi are added in that order at T+60000, an event whose stamp is `T+120000/0/phone-b`, changing Dinner's title to "Supper", is applied
+- **THEN** when the sort order of Brisbane's screen is Recently Edited, the cards from top to bottom are Supper, Taxi
 
-#### Scenario: 比較早的修改晚到
+#### Scenario: an earlier edit arriving late
 
-- **WHEN** 在 T+60000 依序新增 Brisbane 的 Dinner 和 Taxi，在 T+180000 修改 Taxi 的標題，在 T+240000 修改 Dinner 的標題，再套用時間戳記是 `T+120000/0/phone-b`、把 Dinner 的備註改成「Window seat」的事件
-- **THEN** Dinner 的備註是「Window seat」；排序是 Recently Edited 時，Dinner 仍在 Taxi 上面
+- **WHEN** Brisbane's Dinner and Taxi are added in that order at T+60000, Taxi's title is edited at T+180000, Dinner's title is edited at T+240000, and then an event whose stamp is `T+120000/0/phone-b`, changing Dinner's note to "Window seat", is applied
+- **THEN** Dinner's note is "Window seat"; when the sort order is Recently Edited, Dinner is still above Taxi
 
-#### Scenario: 匯出再匯入
+#### Scenario: exporting and importing
 
-- **WHEN** 依序新增「A」、「B」和「C」，修改 A 的標題之後匯出，再把這個匯出檔匯入另一支手機
-- **THEN** 那支手機的支出清單的排序換成 Recently Edited 時，卡片由上而下是 A、C、B
+- **WHEN** "A", "B" and "C" are added in that order, A's title is edited and then the data is exported, and this export file is imported on another phone
+- **THEN** when the sort order of that phone's expense list is changed to Recently Edited, the cards from top to bottom are A, C, B
 
-#### Scenario: 之前的 app 匯出的匯出檔
+#### Scenario: an export file an earlier app exported
 
-- **WHEN** 匯入一個 app 在支出有最後修改時間之前所匯出的匯出檔，裡面有依序新增的「A」、「B」和「C」，把支出清單的排序換成 Recently Edited，再修改 B 的標題
-- **THEN** 修改之前卡片由上而下是 C、B、A；修改之後 B 在最上面，下面是 C、A
+- **WHEN** an export file that an app exported before expenses had a last modified time is imported, with "A", "B" and "C" in it, added in that order; the expense list's sort order is changed to Recently Edited, and then B's title is edited
+- **THEN** before the edit, the cards from top to bottom are C, B, A; after the edit, B is at the top, with C, A below it
 
-### Requirement: LEDGER-121.1 清單的五種排序
+### Requirement: LEDGER-121.1 The lists' five sort orders
 
-The mobile app SHALL 讓支出清單和每個群組的畫面各有自己的排序，卡片照它由上而下排列（LEDGER-31.5、LEDGER-64.5、GROUPS-61.7），是下面五種之一，還沒選過時是 Newest First。「Newest First」是 LEDGER-28.1 的順序；「Oldest First」和它完全相反；「Recently Edited」是最後修改時間（LEDGER-120.1）晚的在前，時間相同的後新增的在前，沒有最後修改時間的排在有的後面，彼此之間後新增的在前；「Highest Amount」是卡片金額的數字大的在前，「Lowest Amount」是小的在前，數字相同的都照 Newest First 的順序。卡片金額的數字是卡片上的金額不看幣別的數值，例如「$8.75」是 8.75、「¥500」是 500；不同幣別的金額直接比這個數字，不換算。
+The mobile app SHALL give the expense list and each group's screen a sort order of its own, by which the cards are arranged from top to bottom (LEDGER-31.5, LEDGER-64.5, GROUPS-61.7); it is one of the five below, and Newest First before one has been chosen. "Newest First" is the order of LEDGER-28.1; "Oldest First" is its exact reverse; "Recently Edited" puts the later last modified time (LEDGER-120.1) first, the one added later first when the times are the same, and expenses with no last modified time after those with one, the one added later first among them; "Highest Amount" puts the larger card amount number first, and "Lowest Amount" the smaller one, those whose numbers are the same all in the order of Newest First. A card amount number is the value of the amount on the card regardless of its currency, for example "$8.75" is 8.75 and "¥500" is 500; amounts in different currencies are compared by this number directly, with no conversion.
 
-#### Scenario: 還沒選過
+#### Scenario: not chosen yet
 
-- **WHEN** 第一次啟動 app，新增支出
-- **THEN** 支出清單的排序是 Newest First；新建的群組的畫面也是
+- **WHEN** the app is launched for the first time, and expenses are added
+- **THEN** the expense list's sort order is Newest First; so is that of a newly created group's screen
 
-#### Scenario: 最舊在前
+#### Scenario: oldest first
 
-- **WHEN** 今天是 `2026-10-30`，依序新增日期是 `2026-10-01` 的「A」、`2026-10-03` 的「B」、`2026-10-02` 的「C」和 `2026-10-02` 的「D」，把排序換成 Oldest First
-- **THEN** 排序是 Newest First 時卡片由上而下是 B、D、C、A；換成 Oldest First 之後是 A、C、D、B
+- **WHEN** today is `2026-10-30`; "A" dated `2026-10-01`, "B" dated `2026-10-03`, "C" dated `2026-10-02` and "D" dated `2026-10-02` are added in that order, and the sort order is changed to Oldest First
+- **THEN** when the sort order is Newest First, the cards from top to bottom are B, D, C, A; after it is changed to Oldest First, they are A, C, D, B
 
-#### Scenario: 金額
+#### Scenario: amounts
 
-- **WHEN** 依序新增日期都是今天的 12.00 USD 的「A」、3.50 USD 的「B」、12.00 USD 的「C」和 100.00 USD 的「D」
-- **THEN** 排序是 Highest Amount 時卡片由上而下是 D、C、A、B；是 Lowest Amount 時是 B、C、A、D
+- **WHEN** "A" of 12.00 USD, "B" of 3.50 USD, "C" of 12.00 USD and "D" of 100.00 USD, all dated today, are added in that order
+- **THEN** when the sort order is Highest Amount, the cards from top to bottom are D, C, A, B; when it is Lowest Amount, they are B, C, A, D
 
-#### Scenario: 不同幣別
+#### Scenario: different currencies
 
-- **WHEN** 依序新增日期都是今天的 30 AUD（「A$0.30」）的「A」、875 USD（「$8.75」）的「B」和 500 JPY（「¥500」）的「C」
-- **THEN** 排序是 Highest Amount 時卡片由上而下是 C、B、A；是 Lowest Amount 時是 A、B、C
+- **WHEN** "A" of 30 AUD ("A$0.30"), "B" of 875 USD ("$8.75") and "C" of 500 JPY ("¥500"), all dated today, are added in that order
+- **THEN** when the sort order is Highest Amount, the cards from top to bottom are C, B, A; when it is Lowest Amount, they are A, B, C
 
-#### Scenario: 支出清單照你的份額
+#### Scenario: the expense list by your share
 
-- **WHEN** 名字是「Taylor」，有 25.00 USD 的個人支出「Lunch」，以及 Brisbane 的 60.00 USD 的「Dinner」，Casey 付款，Taylor、Casey 和 Blake 分攤
-- **THEN** 支出清單的排序是 Highest Amount 時，卡片由上而下是 Lunch（「$25.00」）、Dinner（「$20.00」）
+- **WHEN** the name is "Taylor"; there are the personal expense "Lunch" of 25.00 USD, and Brisbane's "Dinner" of 60.00 USD, paid by Casey and split between Taylor, Casey and Blake
+- **THEN** when the expense list's sort order is Highest Amount, the cards from top to bottom are Lunch ("$25.00"), Dinner ("$20.00")
 
-#### Scenario: 群組的畫面照全額
+#### Scenario: a group's screen by the full amount
 
-- **WHEN** Brisbane 依序有 60.00 USD 的「Dinner」、25.00 USD 的「Taxi」和 90.00 USD 的「Hotel」，把 Brisbane 的畫面的排序換成 Lowest Amount
-- **THEN** 卡片由上而下是 Taxi、Dinner、Hotel
+- **WHEN** Brisbane has "Dinner" of 60.00 USD, "Taxi" of 25.00 USD and "Hotel" of 90.00 USD, in that order, and the sort order of Brisbane's screen is changed to Lowest Amount
+- **THEN** the cards from top to bottom are Taxi, Dinner, Hotel
 
-#### Scenario: 沒有最後修改時間的支出
+#### Scenario: expenses with no last modified time
 
-- **WHEN** 手機上有在支出有最後修改時間之前依序新增的「A」和「B」，之後新增「C」，把排序換成 Recently Edited
-- **THEN** 卡片由上而下是 C、B、A
+- **WHEN** the phone has "A" and "B", added in that order before expenses had a last modified time; then "C" is added, and the sort order is changed to Recently Edited
+- **THEN** the cards from top to bottom are C, B, A
 
-### Requirement: LEDGER-122.5 第一個日期那一行的排序鈕
+### Requirement: LEDGER-122.5 The sort button on the first date line
 
-WHILE 支出清單或群組的畫面有卡片，the mobile app SHALL 在清單第一個日期（LEDGER-102.1）那一行的右邊顯示排序鈕，也就是第一張卡片上方的日期，群組的畫面的清單由還款的列開頭時是那一列上方的日期（LEDGER-350.3），這一行跟著卡片一起捲動；日期在這一行的左邊，排序鈕的左邊是清單的筆數，只在 LEDGER-126.2 和 LEDGER-137.1 說的時候顯示，其他時候日期和排序鈕之間沒有別的東西。日期上面沒有另外一行給排序鈕；其他日期那一行沒有排序鈕。排序鈕的圖示是上下兩個箭頭，iOS 上是 SF Symbol `arrow.up.arrow.down`，Android 上是 Material Symbols `swap_vert`，名稱是「Sort By, <這個畫面的排序>」；按一下就打開清單，依序列出「Newest First」、「Oldest First」、「Recently Edited」、「Highest Amount」和「Lowest Amount」，只標出這個畫面的排序；選一個就關閉清單，立即照它排列卡片。排序是 Newest First 時箭頭是次要文字的顏色，是其他四種時是強調色。這個清單 iOS 上是從排序鈕彈出、標題是「Sort By」的系統選單（LEDGER-123.1），Android 上是從排序鈕彈出的 Material 3 下拉選單（LEDGER-149.1）。畫面沒有卡片時 SHALL 沒有排序鈕。排序不是篩選：Filters（LEDGER-109.2）裡沒有它。
+WHILE the expense list or a group's screen has cards, the mobile app SHALL show the sort button on the right of the line of the list's first date (LEDGER-102.1), that is, the date above the first card, or, when the list on a group's screen starts with a repayment's row, the date above that row (LEDGER-350.3); this line scrolls together with the cards; the date is on the left of this line, and to the left of the sort button is the list's count, shown only when LEDGER-126.2 and LEDGER-137.1 say so, while at other times there is nothing else between the date and the sort button. There is no separate line for the sort button above the date; the lines of the other dates have no sort button. The sort button's icon is two arrows, one up and one down: on iOS the SF Symbol `arrow.up.arrow.down`, and on Android the Material Symbols `swap_vert`; its accessibility label is "Sort By, <this screen's sort order>"; a tap opens a list of "Newest First", "Oldest First", "Recently Edited", "Highest Amount" and "Lowest Amount", in that order, marking only this screen's sort order; choosing one closes the list and arranges the cards by it at once. When the sort order is Newest First, the arrows are in the secondary text color, and when it is one of the other four, in the accent color. On iOS this list is a system menu titled "Sort By" that pops up from the sort button (LEDGER-123.1), and on Android a Material 3 dropdown menu that pops up from the sort button (LEDGER-149.1). When the screen has no cards, there SHALL be no sort button. The sort order is not a filter: Filters (LEDGER-109.2) does not have it.
 
-#### Scenario: 只有排序鈕
+#### Scenario: only the sort button
 
-- **WHEN** 今天是 `2026-10-30`，有今天的「Coffee run」，開啟 app
-- **THEN** 「Oct 30, 2026」那一行的右邊只有名稱是「Sort By, Newest First」的排序鈕，箭頭不是強調色，沒有筆數；總額和「Oct 30, 2026」之間沒有排序鈕的另一行
+- **WHEN** today is `2026-10-30`, there is today's "Coffee run", and the app is opened
+- **THEN** on the right of the "Oct 30, 2026" line there is only the sort button with the accessibility label "Sort By, Newest First", its arrows not in the accent color, and no count; between the total and "Oct 30, 2026" there is no other line for the sort button
 
-#### Scenario: 只在第一個日期
+#### Scenario: only on the first date
 
-- **WHEN** 今天是 `2026-10-30`，有今天的「Coffee run」和 `2026-10-29` 的「Lunch」，開啟 app
-- **THEN** 排序鈕只在「Oct 30, 2026」那一行，「Oct 29, 2026」那一行沒有；把排序換成 Oldest First 之後，排序鈕在「Oct 29, 2026」那一行，「Oct 30, 2026」那一行沒有
+- **WHEN** today is `2026-10-30`, there are today's "Coffee run" and "Lunch" dated `2026-10-29`, and the app is opened
+- **THEN** the sort button is only on the "Oct 30, 2026" line, not on the "Oct 29, 2026" line; after the sort order is changed to Oldest First, the sort button is on the "Oct 29, 2026" line, not on the "Oct 30, 2026" line
 
-#### Scenario: 全部期間
+#### Scenario: the whole period
 
-- **WHEN** 有兩筆支出，把期間換成全部期間
-- **THEN** 清單上方的總額是「2 items」（LEDGER-35.6）；第一個日期那一行仍只有日期和排序鈕，沒有另一個筆數
+- **WHEN** there are two expenses, and the period is changed to the whole period
+- **THEN** the total above the list is "2 items" (LEDGER-35.6); the first date line still has only the date and the sort button, with no other count
 
-#### Scenario: 打開清單
+#### Scenario: opening the list
 
-- **WHEN** 按排序鈕
-- **THEN** 清單依序是「Newest First」、「Oldest First」、「Recently Edited」、「Highest Amount」和「Lowest Amount」，只有 Newest First 標示為已選取
+- **WHEN** the sort button is tapped
+- **THEN** the list is "Newest First", "Oldest First", "Recently Edited", "Highest Amount" and "Lowest Amount", in that order, and only Newest First is marked as selected
 
-#### Scenario: 選一個
+#### Scenario: choosing one
 
-- **WHEN** 選「Highest Amount」
-- **THEN** 清單關閉，卡片照金額從高到低排列；排序鈕的名稱是「Sort By, Highest Amount」，箭頭是強調色，再打開清單時只有 Highest Amount 標示為已選取
+- **WHEN** "Highest Amount" is chosen
+- **THEN** the list closes, and the cards are arranged by amount from highest to lowest; the sort button's accessibility label is "Sort By, Highest Amount", its arrows are in the accent color, and when the list is opened again, only Highest Amount is marked as selected
 
-#### Scenario: 換回預設
+#### Scenario: changing back to the default
 
-- **WHEN** 接著選「Newest First」
-- **THEN** 排序鈕的名稱是「Sort By, Newest First」，箭頭不是強調色
+- **WHEN** then "Newest First" is chosen
+- **THEN** the sort button's accessibility label is "Sort By, Newest First", and its arrows are not in the accent color
 
-#### Scenario: 沒有卡片
+#### Scenario: no cards
 
-- **WHEN** 第一次啟動 app；或今天是 `2026-10-30`，只有 `2026-09-30` 的支出，期間是 October 2026
-- **THEN** 都沒有排序鈕
+- **WHEN** the app is launched for the first time; or today is `2026-10-30`, there is only an expense dated `2026-09-30`, and the period is October 2026
+- **THEN** there is no sort button in either case
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** 打開有支出的 Brisbane 的畫面
-- **THEN** 你的淨額下面，第一張卡片的日期那一行的右邊是排序鈕「Sort By, Newest First」
+- **WHEN** Brisbane's screen is opened while Brisbane has expenses
+- **THEN** below your net, on the right of the line of the first card's date, is the sort button "Sort By, Newest First"
 
-#### Scenario: 沒有支出的群組
+#### Scenario: a group with no expenses
 
-- **WHEN** 打開還沒有支出的 Brisbane 的畫面
-- **THEN** 沒有排序鈕
+- **WHEN** Brisbane's screen is opened while Brisbane has no expenses yet
+- **THEN** there is no sort button
 
 #### Scenario: Filters
 
-- **WHEN** 排序是 Highest Amount 時在支出清單按「Filters」
-- **THEN** Filters 裡沒有排序的列
+- **WHEN** while the sort order is Highest Amount, "Filters" is tapped on the expense list
+- **THEN** Filters has no row for the sort order
 
 #### Scenario: Android
 
-- **WHEN** Android 上按「Sort By, Newest First」，選「Oldest First」
-- **THEN** 清單是從排序鈕彈出的選單，沒有標題，也沒有「Cancel」；選了之後選單關閉，排序鈕的名稱是「Sort By, Oldest First」
+- **WHEN** on Android, "Sort By, Newest First" is tapped, and "Oldest First" is chosen
+- **THEN** the list is a menu that pops up from the sort button, with no title and no "Cancel"; after the choice, the menu closes, and the sort button's accessibility label is "Sort By, Oldest First"
 
-### Requirement: LEDGER-123.1 (e2e) iOS 上排序鈕是系統選單
+### Requirement: LEDGER-123.1 (e2e) The sort button is a system menu on iOS
 
-WHERE iOS，the mobile app SHALL 讓排序鈕是一個系統選單：按一下就從排序鈕彈出選單，依序列出 LEDGER-122.5 的五種排序，只有這個畫面的排序打勾；選一個就關閉選單，照它排列卡片。
+WHERE iOS, the mobile app SHALL make the sort button a system menu: a tap pops up the menu from the sort button, listing LEDGER-122.5's five sort orders in order, with a checkmark only on this screen's sort order; choosing one closes the menu and arranges the cards by it.
 
-#### Scenario: 選金額最低
+#### Scenario: choosing Lowest Amount
 
-- **WHEN** iOS 上有依序新增、日期都是今天的 3.00 USD 的「Small」和 9.00 USD 的「Large」，在支出清單按「Sort By, Newest First」，選「Lowest Amount」
-- **THEN** 選單列出「Newest First」、「Oldest First」、「Recently Edited」、「Highest Amount」和「Lowest Amount」；選之前 Large 的卡片在 Small 的上面，選了之後選單關閉，Small 的卡片在 Large 的上面，排序鈕的名稱是「Sort By, Lowest Amount」
+- **WHEN** on iOS, there are "Small" of 3.00 USD and "Large" of 9.00 USD, added in that order and each dated today; "Sort By, Newest First" is tapped on the expense list, and "Lowest Amount" is chosen
+- **THEN** the menu lists "Newest First", "Oldest First", "Recently Edited", "Highest Amount" and "Lowest Amount"; before the choice, Large's card is above Small's, and after it, the menu closes, Small's card is above Large's, and the sort button's accessibility label is "Sort By, Lowest Amount"
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** iOS 上 Brisbane 有依序新增的 60.00 USD 的「Dinner」和 25.00 USD 的「Taxi」，在 Brisbane 的畫面按「Sort By, Newest First」，選「Highest Amount」
-- **THEN** 選之前 Taxi 的卡片在 Dinner 的上面，選了之後 Dinner 在上面；回到 Expenses 分頁，支出清單的排序鈕仍是「Sort By, Lowest Amount」
+- **WHEN** on iOS, Brisbane has "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, added in that order; "Sort By, Newest First" is tapped on Brisbane's screen, and "Highest Amount" is chosen
+- **THEN** before the choice, Taxi's card is above Dinner's, and after it, Dinner is above; back on the Expenses tab, the expense list's sort button is still "Sort By, Lowest Amount"
 
-### Requirement: LEDGER-149.1 (e2e android) Android 上排序鈕是 Material 的選單
+### Requirement: LEDGER-149.1 (e2e android) The sort button is a Material menu on Android
 
-WHERE Android，the mobile app SHALL 讓排序鈕是一個 Material 3 的下拉選單：按一下就從排序鈕彈出選單，依序列出 LEDGER-122.5 的五種排序，只有這個畫面的排序有勾號、底色和其他項不同，螢幕閱讀器把它讀成已勾選，和 Settings 的選單一樣；選一個就關閉選單，照它排列卡片。按選單外面或按返回鍵就關閉選單，排序不變，那一下不觸發底下的東西。
+WHERE Android, the mobile app SHALL make the sort button a Material 3 dropdown menu: a tap pops up the menu from the sort button, listing LEDGER-122.5's five sort orders in order, where only this screen's sort order has a checkmark and a background different from the other options, and the screen reader reads it as checked, as in the menus on Settings; choosing one closes the menu and arranges the cards by it. Tapping outside the menu or pressing the back button closes the menu, the sort order unchanged, and that tap does not trigger what is beneath it.
 
-#### Scenario: 選金額最低
+#### Scenario: choosing Lowest Amount
 
-- **WHEN** Android 上有依序新增、日期都是今天的 3.00 USD 的「Small」和 9.00 USD 的「Large」，在支出清單按「Sort By, Newest First」，選「Lowest Amount」
-- **THEN** 選單從排序鈕彈出，列出「Newest First」、「Oldest First」、「Recently Edited」、「Highest Amount」和「Lowest Amount」，只有 Newest First 標示為已勾選，沒有「Cancel」；選之前 Large 的卡片在 Small 的上面，選了之後選單關閉，Small 的卡片在 Large 的上面，排序鈕的名稱是「Sort By, Lowest Amount」
+- **WHEN** on Android, there are "Small" of 3.00 USD and "Large" of 9.00 USD, added in that order and each dated today; "Sort By, Newest First" is tapped on the expense list, and "Lowest Amount" is chosen
+- **THEN** the menu pops up from the sort button, listing "Newest First", "Oldest First", "Recently Edited", "Highest Amount" and "Lowest Amount", with only Newest First marked as checked, and no "Cancel"; before the choice, Large's card is above Small's, and after it, the menu closes, Small's card is above Large's, and the sort button's accessibility label is "Sort By, Lowest Amount"
 
-#### Scenario: 按返回鍵
+#### Scenario: pressing the back button
 
-- **WHEN** Android 上按「Sort By, Lowest Amount」，選單打開時按返回鍵
-- **THEN** 選單關閉，排序仍是 Lowest Amount，畫面仍是支出清單
+- **WHEN** on Android, "Sort By, Lowest Amount" is tapped, and the back button is pressed while the menu is open
+- **THEN** the menu closes, the sort order is still Lowest Amount, and the screen is still the expense list
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** Android 上 Brisbane 有依序新增的 60.00 USD 的「Dinner」和 25.00 USD 的「Taxi」，在 Brisbane 的畫面按「Sort By, Newest First」，選「Highest Amount」
-- **THEN** 選之前 Taxi 的卡片在 Dinner 的上面，選了之後 Dinner 在上面；回到 Expenses 分頁，支出清單的排序鈕仍是「Sort By, Lowest Amount」
+- **WHEN** on Android, Brisbane has "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, added in that order; "Sort By, Newest First" is tapped on Brisbane's screen, and "Highest Amount" is chosen
+- **THEN** before the choice, Taxi's card is above Dinner's, and after it, Dinner is above; back on the Expenses tab, the expense list's sort button is still "Sort By, Lowest Amount"
 
-### Requirement: LEDGER-124.1 記住每個清單的排序
+### Requirement: LEDGER-124.1 Remembers each list's sort order
 
-The mobile app SHALL 把支出清單的排序和每個群組的畫面的排序存在本機資料，各存各的：重新啟動 app 或重新打開群組的畫面之後，每個清單仍是它上次選的排序；換期間、搜尋、新增或修改支出都不改排序。排序只留在這支手機，不寫成同步的事件（SYNC-26.1）；它是全部資料的一部分（backup），匯入之後每個清單用的是匯出檔裡的排序；匯出檔裡沒有排序的清單，包括之前的 app 匯出的匯出檔（BACKUP-18.1）裡的每個清單，匯入之後是 Newest First，不管匯入之前這支手機上選的是什麼。IF 排序存不進本機資料，THEN the mobile app SHALL 跳出標題「Unable to Save Settings」、內容「Your settings could not be saved. Please try again.」的提示框，清單和排序鈕都回到原本的排序，和外觀選項存不進去時一樣（SHELL-33.1）。
+The mobile app SHALL store the sort order of the expense list and that of each group's screen in the local data, each separately: after the app is relaunched or a group's screen is opened again, each list still has the sort order last chosen for it; changing the period, searching, and adding or editing expenses do not change the sort order. The sort order stays only on this phone, and is not written as sync events (SYNC-26.1); it is part of all the data (backup), and after an import each list uses the sort order in the export file; a list with no sort order in the export file, every list in an export file an earlier app exported (BACKUP-18.1) included, is Newest First after the import, whatever this phone had chosen before the import. IF the sort order cannot be saved to the local data, THEN the mobile app SHALL show an alert with the title "Unable to Save Settings" and the message "Your settings could not be saved. Please try again.", and the list and the sort button go back to the previous sort order, as when the appearance option cannot be saved (SHELL-33.1).
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 把支出清單的排序換成 Oldest First 之後重新啟動 app
-- **THEN** 排序鈕的名稱是「Sort By, Oldest First」，卡片從最舊的排起
+- **WHEN** the expense list's sort order is changed to Oldest First, and then the app is relaunched
+- **THEN** the sort button's accessibility label is "Sort By, Oldest First", and the cards are arranged starting from the oldest
 
-#### Scenario: 存不進去
+#### Scenario: cannot be saved
 
-- **WHEN** 本機資料寫不進去時，把 Newest First 的支出清單換成 Oldest First
-- **THEN** 跳出「Unable to Save Settings」；排序鈕的名稱仍是「Sort By, Newest First」，卡片仍從最新的排起；重新啟動 app 之後也一樣
+- **WHEN** while the local data cannot be written to, the expense list's sort order is changed from Newest First to Oldest First
+- **THEN** "Unable to Save Settings" shows; the sort button's accessibility label is still "Sort By, Newest First", and the cards are still arranged starting from the newest; the same after the app is relaunched
 
-#### Scenario: 各存各的
+#### Scenario: each stored separately
 
-- **WHEN** 把 Brisbane 的畫面的排序換成 Highest Amount
-- **THEN** 支出清單和 Tokyo 的畫面的排序仍是 Newest First
+- **WHEN** the sort order of Brisbane's screen is changed to Highest Amount
+- **THEN** the sort orders of the expense list and of Tokyo's screen are still Newest First
 
-#### Scenario: 重新打開群組的畫面
+#### Scenario: opening a group's screen again
 
-- **WHEN** 把 Brisbane 的畫面的排序換成 Highest Amount，返回 Groups 根畫面，再打開 Brisbane 的畫面；或重新啟動 app 之後再打開
-- **THEN** 排序都是 Highest Amount，期間是全部期間
+- **WHEN** the sort order of Brisbane's screen is changed to Highest Amount, the user goes back to the Groups root screen, and Brisbane's screen is opened again; or it is opened again after the app is relaunched
+- **THEN** the sort order is Highest Amount in either case, and the period is the whole period
 
-#### Scenario: 換期間
+#### Scenario: changing the period
 
-- **WHEN** 支出清單的排序是 Oldest First 時按「Previous period」
-- **THEN** 排序仍是 Oldest First
+- **WHEN** while the expense list's sort order is Oldest First, "Previous period" is tapped
+- **THEN** the sort order is still Oldest First
 
-#### Scenario: 共同帳本
+#### Scenario: shared ledger
 
-- **WHEN** Brisbane 是共同帳本（sync），把 Brisbane 的畫面的排序換成 Oldest First
-- **THEN** 待上傳的事件沒有變多
+- **WHEN** Brisbane is a shared ledger (sync), and the sort order of Brisbane's screen is changed to Oldest First
+- **THEN** the events waiting to upload have not grown in number
 
-#### Scenario: 匯入
+#### Scenario: importing
 
-- **WHEN** 在一支手機上把支出清單的排序換成 Oldest First 之後匯出，再把這個匯出檔匯入排序是 Highest Amount 的另一支手機
-- **THEN** 匯入完成時那支手機的支出清單的排序是 Oldest First
+- **WHEN** on one phone, the expense list's sort order is changed to Oldest First and the data is exported, and then this export file is imported on another phone whose sort order is Highest Amount
+- **THEN** when the import finishes, the sort order of that phone's expense list is Oldest First
 
-#### Scenario: 匯出檔裡沒有排序
+#### Scenario: no sort order in the export file
 
-- **WHEN** 把支出清單的排序換成 Highest Amount 之後，匯入一個 app 在清單有排序之前所匯出的匯出檔
-- **THEN** 匯入完成時支出清單的排序是 Newest First
+- **WHEN** after the expense list's sort order is changed to Highest Amount, an export file that an app exported before lists had sort orders is imported
+- **THEN** when the import finishes, the expense list's sort order is Newest First
 
-### Requirement: LEDGER-125.2 搜尋列出符合文字、通過篩選的支出，不管期間
+### Requirement: LEDGER-125.2 Search lists the expenses that match the text and pass the filter, whatever the period
 
-The mobile app SHALL 在支出清單和群組的畫面的標題列提供搜尋（SHELL-73.2），搜尋欄位的提示文字是「Search」，找不到群組或畫面讀不出本機資料（SHELL-60.1）時沒有。WHILE 搜尋欄位裡的文字去掉頭尾的空白之後不是空的，這個畫面就在搜尋中，the mobile app SHALL 不管期間（LEDGER-107.2），列出這個畫面可列的支出裡每一筆符合這段文字、也通過這個畫面的篩選（LEDGER-129.1）的卡片，照這個畫面的排序排列（LEDGER-121.1），使用者每改一次文字或篩選就照新的列出；有篩選時膠囊列照常顯示（LEDGER-133.2），讓使用者看得出搜尋受它限制。一筆支出的標題、備註、分類的名稱或所屬群組的名稱裡，有一項包含這段文字，它就符合：分類的名稱是卡片上的那個名稱，不含「(Archived)」；個人支出沒有群組的名稱。比對時不分大小寫：兩邊都先轉成小寫再比，轉小寫不依裝置的語言設定（JavaScript 的 `toLowerCase()`），英文以外的字母也轉，例如 `É` 轉成 `é`；這段文字要整段連續出現，轉成小寫之後每個字元要一模一樣，帶重音的字母和不帶的不同；不比對金額、日期、付款人，也不比對卡片上的「Archived」。搜尋不因為新增或還原支出而結束：搜尋中在 New Expense 存下的支出，以及按「Undo」或「Restore」從垃圾桶還原的支出（LEDGER-75.5、LEDGER-79.6、LEDGER-243.1），符合這段文字時，表單關閉或還原存好之後就有它的卡片，篩選擋住它時先照 LEDGER-142.1 拿掉篩選；不符合時沒有，搜尋結束之後才有；這個畫面的期間在搜尋中照 LEDGER-117.2 換。app 從背景回到前景時搜尋也不結束，期間照 LEDGER-146.2 換。搜尋結束（SHELL-73.2）或文字清空之後，畫面照它的期間顯示（LEDGER-107.2）。兩個畫面各有自己的搜尋；打開卡片的明細再返回，搜尋還在；搜尋的文字不存下來，重新啟動 app 或重新打開群組的畫面之後沒有搜尋。
+The mobile app SHALL provide search in the header of the expense list and of a group's screen (SHELL-73.2), the search field's placeholder being "Search"; there is none when the group cannot be found or the screen cannot read the local data (SHELL-60.1). WHILE the text in the search field is not empty once the spaces at its start and end are removed, the screen is searching, and the mobile app SHALL, whatever the period (LEDGER-107.2), list the card of each expense, among the expenses this screen can list, that matches this text and also passes this screen's filter (LEDGER-129.1), in this screen's sort order (LEDGER-121.1), listing them anew each time the user changes the text or the filter; when there is a filter, the capsule row shows as usual (LEDGER-133.2), so that the user can see that the search is limited by it. An expense matches when one of its title, its note, its category name and the name of the group it belongs to contains this text: the category name is the name on the card, without "(Archived)"; a personal expense has no group name. The comparison ignores case: the two sides are both turned into lowercase first and then compared, turning into lowercase does not depend on the device's language setting (JavaScript's `toLowerCase()`), and letters other than English ones are turned too, for example `É` into `é`; the text must appear whole and continuous, with every character exactly the same once turned into lowercase, and a letter with an accent differs from the one without; amounts, dates and payers are not compared, nor is the card's "Archived". Search does not end because an expense is added or restored: when an expense saved on New Expense while searching, or an expense restored from the trash by tapping "Undo" or "Restore" (LEDGER-75.5, LEDGER-79.6, LEDGER-243.1), matches this text, its card is there once the form closes or the restore is saved, the filter first removed as LEDGER-142.1 says when the filter blocks it; when it does not match, its card is not there, and appears only after the search ends; while searching, the screen's period changes as LEDGER-117.2 says. Search does not end either when the app comes back from the background to the foreground, and the period changes as LEDGER-146.2 says. After the search ends (SHELL-73.2) or the text is cleared, the screen shows by its period (LEDGER-107.2). The two screens each have their own search; after a card's details screen is opened and the user goes back, the search is still there; the search text is not saved, and after the app is relaunched or a group's screen is opened again, there is no search.
 
-#### Scenario: 標題
+#### Scenario: the title
 
-- **WHEN** 今天是 `2026-10-30`，有今天的「Coffee run」和「Lunch」，在支出清單搜尋「coffee」
-- **THEN** 只有 Coffee run 的卡片
+- **WHEN** today is `2026-10-30`, there are today's "Coffee run" and "Lunch", and "coffee" is searched for on the expense list
+- **THEN** there is only Coffee run's card
 
-#### Scenario: 備註
+#### Scenario: a note
 
-- **WHEN** Lunch 的備註是「Window seat」，搜尋「window」
-- **THEN** 只有 Lunch 的卡片
+- **WHEN** Lunch's note is "Window seat", and "window" is searched for
+- **THEN** there is only Lunch's card
 
-#### Scenario: 分類的名稱
+#### Scenario: the category name
 
-- **WHEN** Coffee run 的分類是 Food & Dining，Lunch 的分類是 Shopping，搜尋「shop」
-- **THEN** 只有 Lunch 的卡片
+- **WHEN** Coffee run's category is Food & Dining, Lunch's category is Shopping, and "shop" is searched for
+- **THEN** there is only Lunch's card
 
-#### Scenario: 封存的分類
+#### Scenario: an archived category
 
-- **WHEN** 封存 Shopping 之後搜尋「shopping」，再搜尋「archived」
-- **THEN** 搜尋「shopping」時有 Lunch 的卡片；搜尋「archived」時沒有卡片
+- **WHEN** after Shopping is archived, "shopping" is searched for, and then "archived"
+- **THEN** when "shopping" is searched for, there is Lunch's card; when "archived" is searched for, there are no cards
 
-#### Scenario: 群組的名稱
+#### Scenario: the group name
 
-- **WHEN** 名字是「Taylor」，有個人支出「Coffee run」，以及 Brisbane 的「Dinner」和「Taxi」，Taylor 都有分攤，在支出清單搜尋「bris」
-- **THEN** 由上而下是 Taxi 和 Dinner 的卡片，沒有 Coffee run
+- **WHEN** the name is "Taylor"; there are the personal expense "Coffee run", and Brisbane's "Dinner" and "Taxi", Taylor sharing each of them; "bris" is searched for on the expense list
+- **THEN** from top to bottom are the cards of Taxi and Dinner, with no Coffee run
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** 在 Brisbane 的畫面搜尋「taxi」，再把文字改成「brisbane」
-- **THEN** 搜尋「taxi」時只有 Taxi 的卡片；改成「brisbane」時 Dinner 和 Taxi 的卡片都在
+- **WHEN** "taxi" is searched for on Brisbane's screen, and then the text is changed to "brisbane"
+- **THEN** when "taxi" is searched for, there is only Taxi's card; when it is changed to "brisbane", the cards of Dinner and Taxi are both there
 
-#### Scenario: 不分大小寫
+#### Scenario: ignoring case
 
-- **WHEN** 有「Coffee run」和「CAFÉ latte」，搜尋「COFFEE」，再搜尋「café」
-- **THEN** 分別只有 Coffee run 和 CAFÉ latte 的卡片
+- **WHEN** there are "Coffee run" and "CAFÉ latte"; "COFFEE" is searched for, and then "café"
+- **THEN** there is only Coffee run's card and only CAFÉ latte's card, respectively
 
-#### Scenario: 重音
+#### Scenario: accents
 
-- **WHEN** 有「CAFÉ latte」，搜尋「cafe」
-- **THEN** 沒有卡片
+- **WHEN** there is "CAFÉ latte", and "cafe" is searched for
+- **THEN** there are no cards
 
-#### Scenario: 整段連續
+#### Scenario: whole and continuous
 
-- **WHEN** 有「Coffee run」，搜尋「coffee run」，再搜尋「run coffee」
-- **THEN** 搜尋「coffee run」時有它的卡片；搜尋「run coffee」時沒有卡片
+- **WHEN** there is "Coffee run"; "coffee run" is searched for, and then "run coffee"
+- **THEN** when "coffee run" is searched for, there is its card; when "run coffee" is searched for, there are no cards
 
-#### Scenario: 頭尾的空白
+#### Scenario: spaces at the start and end
 
-- **WHEN** 搜尋「  coffee 」；或搜尋欄位裡只有三個空白
-- **THEN** 搜尋「  coffee 」時只有 Coffee run 的卡片；只有空白時不算在搜尋中，畫面和沒有搜尋時一樣
+- **WHEN** "  coffee " is searched for; or the search field has only three spaces
+- **THEN** when "  coffee " is searched for, there is only Coffee run's card; with only spaces, the screen is not searching, and it is the same as with no search
 
-#### Scenario: 不比對金額
+#### Scenario: amounts not compared
 
-- **WHEN** 有 8.75 USD 的「Coffee run」和 12.00 USD 的「Table 875」，搜尋「8.75」，再搜尋「875」
-- **THEN** 搜尋「8.75」時沒有卡片；搜尋「875」時只有 Table 875 的卡片
+- **WHEN** there are "Coffee run" of 8.75 USD and "Table 875" of 12.00 USD; "8.75" is searched for, and then "875"
+- **THEN** when "8.75" is searched for, there are no cards; when "875" is searched for, there is only Table 875's card
 
-#### Scenario: 不管期間
+#### Scenario: whatever the period
 
-- **WHEN** 今天是 `2026-10-30`，有 `2026-10-01` 的「Coffee run」和 `2025-10-15` 的「Coffee beans」，期間是 October 2026 時搜尋「coffee」
-- **THEN** 卡片由上而下是 Coffee run、Coffee beans
+- **WHEN** today is `2026-10-30`; there are "Coffee run" dated `2026-10-01` and "Coffee beans" dated `2025-10-15`, and "coffee" is searched for while the period is October 2026
+- **THEN** the cards from top to bottom are Coffee run, Coffee beans
 
-#### Scenario: 照排序
+#### Scenario: in the sort order
 
-- **WHEN** 支出清單的排序是 Oldest First 時搜尋「coffee」
-- **THEN** 卡片由上而下是 Coffee beans、Coffee run
+- **WHEN** while the expense list's sort order is Oldest First, "coffee" is searched for
+- **THEN** the cards from top to bottom are Coffee beans, Coffee run
 
-#### Scenario: 和你無關的群組支出
+#### Scenario: a group expense that does not involve you
 
-- **WHEN** Brisbane 有 Casey 付款、只有 Blake 分攤的「Taxi」，在支出清單搜尋「taxi」，再到 Brisbane 的畫面搜尋「taxi」
-- **THEN** 支出清單沒有卡片；Brisbane 的畫面有 Taxi 的卡片
+- **WHEN** Brisbane has "Taxi", paid by Casey and shared only by Blake; "taxi" is searched for on the expense list, and then "taxi" is searched for on Brisbane's screen
+- **THEN** the expense list has no cards; Brisbane's screen has Taxi's card
 
-#### Scenario: 垃圾桶裡的支出
+#### Scenario: an expense in the trash
 
-- **WHEN** 把「Coffee run」移到垃圾桶之後搜尋「coffee」
-- **THEN** 沒有 Coffee run 的卡片
+- **WHEN** after "Coffee run" is moved to the trash, "coffee" is searched for
+- **THEN** there is no card of Coffee run
 
-#### Scenario: 結束搜尋
+#### Scenario: ending the search
 
-- **WHEN** 今天是 `2026-10-30`，期間是 October 2026 時搜尋「coffee」，再結束搜尋；或把搜尋欄位的文字清空
-- **THEN** 都只剩 October 2026 的卡片
+- **WHEN** today is `2026-10-30`; while the period is October 2026, "coffee" is searched for, and then the search ends; or the search field's text is cleared
+- **THEN** in either case, only the cards of October 2026 are left
 
-#### Scenario: 搜尋中新增支出
+#### Scenario: adding an expense while searching
 
-- **WHEN** 今天是 `2026-10-30`，有今天的「Coffee run」，搜尋「coffee」時依序新增日期是 `2025-12-20` 的「Coffee beans」和 `2026-09-12` 的「Lunch」
-- **THEN** 新增 Coffee beans 之後卡片由上而下是 Coffee run、Coffee beans，筆數是「2 items」；新增 Lunch 之後卡片和筆數都不變；結束搜尋之後期間列是「September 2026」，只有 Lunch 的卡片
+- **WHEN** today is `2026-10-30`, and there is today's "Coffee run"; while "coffee" is searched for, "Coffee beans" dated `2025-12-20` and "Lunch" dated `2026-09-12` are added in that order
+- **THEN** after Coffee beans is added, the cards from top to bottom are Coffee run, Coffee beans, and the count is "2 items"; after Lunch is added, the cards and the count are unchanged; after the search ends, the period row is "September 2026", with only Lunch's card
 
-#### Scenario: 搜尋中按 Undo
+#### Scenario: tapping Undo while searching
 
-- **WHEN** 今天是 `2026-10-30`，期間是 October 2026，有今天的「Coffee run」和 `2025-12-20` 的「Coffee beans」，搜尋「coffee」時把 Coffee beans 移到垃圾桶，再按 Undo 提示的「Undo」
-- **THEN** 移到垃圾桶之後只有 Coffee run 的卡片，筆數是「1 item」；按 Undo 之後搜尋還在，卡片由上而下是 Coffee run、Coffee beans，筆數是「2 items」；結束搜尋之後期間列是「December 2025」，只有 Coffee beans 的卡片
+- **WHEN** today is `2026-10-30`, the period is October 2026, and there are today's "Coffee run" and "Coffee beans" dated `2025-12-20`; while "coffee" is searched for, Coffee beans is moved to the trash, and then "Undo" is tapped in the Undo message
+- **THEN** after the move to the trash, there is only Coffee run's card, and the count is "1 item"; after Undo is tapped, the search is still there, the cards from top to bottom are Coffee run, Coffee beans, and the count is "2 items"; after the search ends, the period row is "December 2025", with only Coffee beans' card
 
-#### Scenario: 打開明細再返回
+#### Scenario: opening the details screen and going back
 
-- **WHEN** 搜尋「coffee」，點 Coffee beans 的卡片，再從明細返回
-- **THEN** 支出清單仍只有符合「coffee」的卡片
+- **WHEN** "coffee" is searched for, Coffee beans' card is tapped, and then the user goes back from the details screen
+- **THEN** the expense list still has only the cards that match "coffee"
 
-#### Scenario: 各自的搜尋
+#### Scenario: each screen's own search
 
-- **WHEN** 在支出清單搜尋「coffee」，再到 Brisbane 的畫面
-- **THEN** Brisbane 的畫面不在搜尋中
+- **WHEN** "coffee" is searched for on the expense list, and then the user goes to Brisbane's screen
+- **THEN** Brisbane's screen is not searching
 
-#### Scenario: 找不到的群組
+#### Scenario: a group not found
 
-- **WHEN** 以 `/groups/00000000-0000-4000-8000-000000000000` 開啟 app
-- **THEN** 標題列沒有搜尋
+- **WHEN** the app is opened with `/groups/00000000-0000-4000-8000-000000000000`
+- **THEN** the header has no search
 
-#### Scenario: 套用篩選
+#### Scenario: applying a filter
 
-- **WHEN** 今天是 `2026-10-30`，有今天的 Food & Dining 的「Coffee run」、`2025-10-15` 的 Food & Dining 的「Coffee beans」和今天的 Shopping 的「Coffee mug」，篩選是 Category 的 Food & Dining 時搜尋「coffee」
-- **THEN** 卡片由上而下是 Coffee run、Coffee beans，沒有 Coffee mug；膠囊列在卡片上方，Category 的膠囊是「Food & Dining」
+- **WHEN** today is `2026-10-30`; there are today's "Coffee run" of Food & Dining, "Coffee beans" of Food & Dining dated `2025-10-15`, and today's "Coffee mug" of Shopping; while the filter is Food & Dining under Category, "coffee" is searched for
+- **THEN** the cards from top to bottom are Coffee run, Coffee beans, with no Coffee mug; the capsule row is above the cards, and the Category capsule is "Food & Dining"
 
-#### Scenario: 搜尋中改篩選
+#### Scenario: changing the filter while searching
 
-- **WHEN** 接著在 Filters 的 Category 再按一次「Food & Dining」，把它取消
-- **THEN** 三筆的卡片都在，沒有膠囊列，搜尋的文字不變
+- **WHEN** then "Food & Dining" is tapped again under Category on Filters, deselecting it
+- **THEN** the cards of the three expenses are all there, there is no capsule row, and the search text is unchanged
 
-#### Scenario: 群組的畫面套用篩選
+#### Scenario: a group's screen applying a filter
 
-- **WHEN** Brisbane 有 Taylor 付的「Dinner」和 Casey 付的「Dinner for two」，篩選是 Paid by 的 Casey 時在 Brisbane 的畫面搜尋「dinner」
-- **THEN** 只有 Dinner for two 的卡片
+- **WHEN** Brisbane has "Dinner", paid by Taylor, and "Dinner for two", paid by Casey; while the filter is Casey under Paid by, "dinner" is searched for on Brisbane's screen
+- **THEN** there is only Dinner for two's card
 
-### Requirement: LEDGER-126.2 搜尋中期間和總額讓位，那一行顯示筆數
+### Requirement: LEDGER-126.2 While searching, the period and the total make way, and that line shows the count
 
-WHILE 支出清單或群組的畫面在搜尋中（LEDGER-125.2），the mobile app SHALL 不顯示期間列（LEDGER-108.2）、自訂範圍的 From 和 To（LEDGER-112.2）、清單上方的總額（LEDGER-35.6、GROUPS-68.9）、你的淨額（GROUPS-69.6）和期間裡沒有支出的提示（LEDGER-116.3），並在第一個日期那一行（LEDGER-122.5）排序鈕的左邊顯示列出的支出的筆數「<筆數> items」，只有一筆時是「1 item」；筆數和全部期間的張數一樣用手機地區的數字格式顯示（LEDGER-35.6），1,000 筆在美國是「1,000 items」，在德國是「1.000 items」，算的是符合搜尋、也通過篩選的每一筆（LEDGER-125.2），結果很多、清單只畫出螢幕上和附近的卡片時（LEDGER-118.2）也一樣。膠囊列不讓位：有篩選時它照常顯示在那一行的上面（LEDGER-133.2）。群組的畫面上的大標題、封存群組的提示和「Restore Group」照常顯示。搜尋結束之後，這些都照這個畫面的期間顯示（LEDGER-107.2），那一行不再有搜尋的筆數；這個畫面有篩選時，它顯示的是 LEDGER-137.1 的筆數。
+WHILE the expense list or a group's screen is searching (LEDGER-125.2), the mobile app SHALL not show the period row (LEDGER-108.2), the custom range's From and To (LEDGER-112.2), the total above the list (LEDGER-35.6, GROUPS-68.9), your net (GROUPS-69.6) or the message for a period with no expenses (LEDGER-116.3), and show the count of the expenses listed, "<count> items", or "1 item" when there is only one, on the first date line (LEDGER-122.5), to the left of the sort button; like the whole period's count of cards, the count is shown in the phone region's number format (LEDGER-35.6): 1,000 expenses are "1,000 items" in the United States and "1.000 items" in Germany; it counts every expense that matches the search and also passes the filter (LEDGER-125.2), the same when there are many results and the list draws only the cards on and near the screen (LEDGER-118.2). The capsule row does not make way: when there is a filter, it shows above that line as usual (LEDGER-133.2). On a group's screen, the large title, the archived group's message and "Restore Group" show as usual. After the search ends, all these show for this screen's period (LEDGER-107.2), and that line no longer has the search's count; when this screen has a filter, the count it shows is LEDGER-137.1's.
 
-#### Scenario: 支出清單
+#### Scenario: the expense list
 
-- **WHEN** 今天是 `2026-10-30`，有今天的「Coffee run」和「Lunch」，以及 `2025-10-15` 的「Coffee beans」，在支出清單搜尋「coffee」
-- **THEN** 沒有期間列和總額；第一張卡片的日期那一行，日期右邊由左而右是「2 items」和排序鈕
+- **WHEN** today is `2026-10-30`, there are today's "Coffee run" and "Lunch", and "Coffee beans" on `2025-10-15`, and "coffee" is searched for on the expense list
+- **THEN** there is no period row and no total; on the first card's date line, to the right of the date, from left to right, are "2 items" and the sort button
 
-#### Scenario: 一筆
+#### Scenario: one expense
 
-- **WHEN** 把文字改成「lunch」
-- **THEN** 那一行是「1 item」和排序鈕
+- **WHEN** the text is changed to "lunch"
+- **THEN** that line is "1 item" and the sort button
 
-#### Scenario: 結束之後
+#### Scenario: after the search ends
 
-- **WHEN** 結束搜尋
-- **THEN** 期間列是「October 2026」，總額是今天兩筆的總和，第一個日期那一行只有日期和排序鈕
+- **WHEN** the search ends
+- **THEN** the period row is "October 2026", the total is the sum of today's two expenses, and the first date line has only the date and the sort button
 
-#### Scenario: 自訂範圍
+#### Scenario: a custom range
 
-- **WHEN** 期間是自訂範圍時搜尋「coffee」
-- **THEN** 沒有期間列，也沒有 From 和 To
+- **WHEN** while the period is a custom range, "coffee" is searched for
+- **THEN** there is no period row, and no From and To
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** 名字是「Taylor」，Brisbane 有 Taylor 付款、三人分攤的 60.00 USD 的「Dinner」，以及 Casey 付款、只有 Blake 分攤的 25.00 USD 的「Taxi」，在 Brisbane 的畫面搜尋「dinner」
-- **THEN** 沒有期間列「Group Total」、總額「$85.00」和「You're owed: $40.00」；那一行是「1 item」和排序鈕，下面是 Dinner 的卡片；結束搜尋之後這三樣都回來
+- **WHEN** the name is "Taylor", Brisbane has "Dinner", 60.00 USD, paid by Taylor and shared by three people, and "Taxi", 25.00 USD, paid by Casey and shared only by Blake, and "dinner" is searched for on Brisbane's screen
+- **THEN** there is no period row "Group Total", no total "$85.00" and no "You're owed: $40.00"; that line is "1 item" and the sort button, with Dinner's card below it; after the search ends, these three all come back
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** 從 Archived Groups 打開封存的 Brisbane 的畫面，搜尋「dinner」
-- **THEN** 唯讀的提示和「Restore Group」還在，它們下面是「1 item」和排序鈕，再下面是 Dinner 的卡片
+- **WHEN** the screen of Brisbane, archived, is opened from Archived Groups, and "dinner" is searched for
+- **THEN** the read-only message and "Restore Group" are still there, below them are "1 item" and the sort button, and below that is Dinner's card
 
-#### Scenario: 結果很多
+#### Scenario: many results
 
-- **WHEN** 今天是 `2026-11-18`，有依序新增的 300 筆個人支出「Expense 1」到「Expense 300」，Expense 300 的日期是今天，每一筆都比後一筆早一天，在支出清單搜尋「expense」
-- **THEN** 那一行是「300 items」；畫出的卡片不到 300 張，從最上面起依序往下，中間沒有跳過
+- **WHEN** today is `2026-11-18`, there are 300 personal expenses, "Expense 1" to "Expense 300", added in that order, Expense 300 dated today and each one day earlier than the next, and "expense" is searched for on the expense list
+- **THEN** that line is "300 items"; fewer than 300 cards are drawn, in order downward from the top, with none skipped in between
 
-#### Scenario: 一千筆以上
+#### Scenario: 1,000 or more
 
-- **WHEN** 有 1,000 筆支出的標題都包含「expense」，搜尋「expense」
-- **THEN** 手機第一個偏好的語言和地區是英文（美國）時，那一行是「1,000 items」；手機設定的地區是德國時是「1.000 items」
+- **WHEN** there are 1,000 expenses whose titles all contain "expense", and "expense" is searched for
+- **THEN** when the phone's first preferred language and region are English (United States), that line is "1,000 items"; when the region set on the phone is Germany, it is "1.000 items"
 
-#### Scenario: 有篩選
+#### Scenario: with a filter
 
-- **WHEN** 今天是 `2026-10-30`，有今天的 Food & Dining 的「Coffee run」、`2025-10-15` 的 Food & Dining 的「Coffee beans」和今天的 Shopping 的「Coffee mug」，篩選是 Category 的 Food & Dining 時搜尋「coffee」
-- **THEN** 由上而下是膠囊列、第一個日期那一行（右邊是「2 items」和排序鈕）、卡片；沒有期間列和總額
+- **WHEN** today is `2026-10-30`, there are today's "Coffee run" of Food & Dining, "Coffee beans" of Food & Dining on `2025-10-15` and today's "Coffee mug" of Shopping, and "coffee" is searched for while the filter is Food & Dining under Category
+- **THEN** from top to bottom are the capsule row, the first date line (with "2 items" and the sort button on its right) and the cards; there is no period row and no total
 
-#### Scenario: 有篩選時結束搜尋
+#### Scenario: ending the search with a filter
 
-- **WHEN** 今天是 `2026-10-30`，有今天的 Food & Dining 的「Coffee run」、「Coffee beans」和「Lunch」，以及 Shopping 的「Shoes」，Category 選了 Food & Dining，搜尋「coffee」，再結束搜尋
-- **THEN** 搜尋中那一行是「2 items」；結束之後是「3 items」，卡片由上而下是 Lunch、Coffee beans、Coffee run
+- **WHEN** today is `2026-10-30`, there are today's "Coffee run", "Coffee beans" and "Lunch" of Food & Dining, and "Shoes" of Shopping, Food & Dining is selected under Category, "coffee" is searched for, and then the search ends
+- **THEN** while searching, that line is "2 items"; after the search ends, it is "3 items", and the cards from top to bottom are Lunch, Coffee beans, Coffee run
 
-### Requirement: LEDGER-127.2 搜尋沒有結果時說明
+### Requirement: LEDGER-127.2 Explains when a search has no results
 
-WHILE 支出清單或群組的畫面在搜尋中、這個畫面有可列的支出而沒有一筆列得出來（LEDGER-125.2），the mobile app SHALL 在卡片的位置顯示標題「No Results for “<搜尋的文字>”」，<搜尋的文字> 是搜尋欄位裡的文字去掉頭尾的空白，大小寫照使用者打的。沒有篩選時，標題下面是「Check the spelling or try a new search.」；有篩選時，標題下面是「Filters are on too. Check the spelling, or clear the filters to search every expense.」，再下面是名稱是「Clear Filters」的按鈕，按一下就拿掉這個畫面的篩選（LEDGER-139.1），搜尋不變。這時沒有卡片，也沒有第一個日期那一行（LEDGER-122.5）；有篩選時膠囊列仍在。這個畫面沒有任何可列的支出時，搜尋中顯示的仍是「No expenses to display. Add a personal expense or get involved in a group expense.」（LEDGER-32.2）或「No expenses in this group yet.」（GROUPS-20.2），不是這個提示。
+WHILE the expense list or a group's screen is searching, and this screen has expenses it can list but not one of them is listed (LEDGER-125.2), the mobile app SHALL show, in the cards' place, the title "No Results for “<search text>”", where <search text> is the text in the search field, trimmed, in the case the user typed. Without a filter, below the title is "Check the spelling or try a new search."; with a filter, below the title is "Filters are on too. Check the spelling, or clear the filters to search every expense.", and below that a button with the accessibility label "Clear Filters", which, when tapped, removes this screen's filter (LEDGER-139.1), leaving the search unchanged. Then there are no cards and no first date line (LEDGER-122.5); with a filter, the capsule row is still there. When this screen has no expenses it can list at all, what shows while searching is still "No expenses to display. Add a personal expense or get involved in a group expense." (LEDGER-32.2) or "No expenses in this group yet." (GROUPS-20.2), not this message.
 
-#### Scenario: 沒有結果
+#### Scenario: no results
 
-- **WHEN** 有「Coffee run」，在支出清單搜尋「Pizza 」
-- **THEN** 標題是「No Results for “Pizza”」，下面是「Check the spelling or try a new search.」；沒有卡片、排序鈕和筆數，也沒有期間列和總額
+- **WHEN** there is "Coffee run", and "Pizza " is searched for on the expense list
+- **THEN** the title is "No Results for “Pizza”", and below it is "Check the spelling or try a new search."; there are no cards, no sort button and no count, and no period row and no total
 
-#### Scenario: 改了文字就有結果
+#### Scenario: results once the text is changed
 
-- **WHEN** 接著把文字改成「coffee」
-- **THEN** 提示消失，有 Coffee run 的卡片
+- **WHEN** then the text is changed to "coffee"
+- **THEN** the message disappears, and there is Coffee run's card
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** Brisbane 有「Dinner」，在 Brisbane 的畫面搜尋「pizza」
-- **THEN** 標題是「No Results for “pizza”」，沒有卡片，也沒有「No expenses in this group yet.」
+- **WHEN** Brisbane has "Dinner", and "pizza" is searched for on Brisbane's screen
+- **THEN** the title is "No Results for “pizza”", there are no cards, and there is no "No expenses in this group yet."
 
-#### Scenario: 沒有任何支出
+#### Scenario: no expenses at all
 
-- **WHEN** 第一次啟動 app，在支出清單搜尋「pizza」；或在還沒有支出的 Brisbane 的畫面搜尋「pizza」
-- **THEN** 支出清單顯示「No expenses to display. Add a personal expense or get involved in a group expense.」，Brisbane 的畫面顯示「No expenses in this group yet.」，都沒有「No Results for」
+- **WHEN** on first launch, "pizza" is searched for on the expense list; or "pizza" is searched for on the screen of Brisbane, which has no expenses yet
+- **THEN** the expense list shows "No expenses to display. Add a personal expense or get involved in a group expense.", Brisbane's screen shows "No expenses in this group yet.", and neither has "No Results for"
 
-#### Scenario: 有篩選
+#### Scenario: with a filter
 
-- **WHEN** 有 Food & Dining 的「Coffee run」和 Shopping 的「Shoes」，篩選是 Category 的 Shopping 時搜尋「coffee」
-- **THEN** 膠囊列下面是標題「No Results for “coffee”」、「Filters are on too. Check the spelling, or clear the filters to search every expense.」和按鈕「Clear Filters」，沒有「Check the spelling or try a new search.」
+- **WHEN** there are "Coffee run" of Food & Dining and "Shoes" of Shopping, and "coffee" is searched for while the filter is Shopping under Category
+- **THEN** below the capsule row are the title "No Results for “coffee”", "Filters are on too. Check the spelling, or clear the filters to search every expense." and the button "Clear Filters", and there is no "Check the spelling or try a new search."
 
-#### Scenario: 按 Clear Filters
+#### Scenario: tapping Clear Filters
 
-- **WHEN** 接著按「Clear Filters」
-- **THEN** 膠囊列和提示都消失，有 Coffee run 的卡片，那一行是「1 item」；搜尋的文字仍是「coffee」
+- **WHEN** then "Clear Filters" is tapped
+- **THEN** the capsule row and the message disappear, there is Coffee run's card, and that line is "1 item"; the search text is still "coffee"
 
-#### Scenario: 有篩選但問題在文字
+#### Scenario: with a filter, but the text is the problem
 
-- **WHEN** 篩選是 Category 的 Shopping 時搜尋「pizza」，按「Clear Filters」
-- **THEN** 按之前標題下面是有「Filters are on too.」的那一句；按了之後仍是「No Results for “pizza”」，下面是「Check the spelling or try a new search.」，沒有「Clear Filters」
+- **WHEN** "pizza" is searched for while the filter is Shopping under Category, and "Clear Filters" is tapped
+- **THEN** before the tap, below the title is the sentence with "Filters are on too."; after the tap, it is still "No Results for “pizza”", with "Check the spelling or try a new search." below it, and there is no "Clear Filters"
 
-### Requirement: LEDGER-128.1 (e2e) 在標題列的搜尋欄位打字就搜尋
+### Requirement: LEDGER-128.1 (e2e) Typing in the header's search field searches
 
-WHERE iOS 26 以上，WHEN 使用者按支出清單或群組的畫面標題列上名稱是「Search」的搜尋鈕，the mobile app SHALL 在標題列展開系統的搜尋欄位並帶出鍵盤，提示文字是「Search」；使用者每打一個字，清單就照 LEDGER-125.2 到 LEDGER-127.2 改變；按搜尋欄位旁名稱是「Close」的關閉鈕就結束搜尋，鍵盤收起，清單照這個畫面的期間顯示（LEDGER-107.2）。
+WHERE iOS 26 or later, WHEN the user taps the search button with the accessibility label "Search" in the header of the expense list or a group's screen, the mobile app SHALL expand the system's search field in the header and bring up the keyboard, with the placeholder "Search"; with each character the user types, the list changes as LEDGER-125.2 to LEDGER-127.2 say; tapping the close button with the accessibility label "Close" beside the search field ends the search, the keyboard is dismissed, and the list shows this screen's period (LEDGER-107.2).
 
-#### Scenario: 打字
+#### Scenario: typing
 
-- **WHEN** iOS 上有今天的「Lunch」和「Coffee」，以及上個月 15 日的「Lunch box」，在支出清單按「Search」，輸入「lunch」
-- **THEN** 清單是「2 items」、排序鈕、Lunch 和 Lunch box 的卡片，沒有 Coffee 的卡片，也沒有期間列和總額
+- **WHEN** on iOS, there are today's "Lunch" and "Coffee", and "Lunch box" on day 15 of last month, "Search" is tapped on the expense list, and "lunch" is typed
+- **THEN** the list is "2 items", the sort button, and the cards of Lunch and Lunch box, with no card for Coffee and no period row or total
 
-#### Scenario: 沒有結果
+#### Scenario: no results
 
-- **WHEN** 接著再輸入「x」
-- **THEN** 顯示「No Results for “lunchx”」和「Check the spelling or try a new search.」，沒有卡片和排序鈕
+- **WHEN** then "x" is typed too
+- **THEN** "No Results for “lunchx”" and "Check the spelling or try a new search." show, with no cards and no sort button
 
-#### Scenario: 關閉
+#### Scenario: closing
 
-- **WHEN** 按「Close」
-- **THEN** 期間列回來，是這個月；有 Lunch 和 Coffee 的卡片，沒有 Lunch box 的卡片
+- **WHEN** "Close" is tapped
+- **THEN** the period row comes back, showing this month; there are the cards of Lunch and Coffee, and no card for Lunch box
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** iOS 上在有「Dinner」和「Taxi」的 Brisbane 的畫面按「Search」，輸入「taxi」
-- **THEN** 清單是「1 item」和 Taxi 的卡片，沒有 Dinner 的卡片、「Group Total」的總額和你的淨額
+- **WHEN** on iOS, "Search" is tapped on the screen of Brisbane, which has "Dinner" and "Taxi", and "taxi" is typed
+- **THEN** the list is "1 item" and Taxi's card, with no card for Dinner, no total of "Group Total" and no net of yours
 
-### Requirement: LEDGER-148.1 (e2e) 搜尋的文字換了或搜尋結束時，清單從最上面顯示
+### Requirement: LEDGER-148.1 (e2e) When the search text changes or the search ends, the list shows from the top
 
-WHEN 支出清單或群組的畫面在搜尋中（LEDGER-125.2）而搜尋的文字換了，包括開始搜尋時打的第一個字，the mobile app SHALL 從最上面顯示搜尋的結果，不管之前清單捲到哪裡：看得到第一個日期那一行的筆數（LEDGER-126.2）和第一張卡片。WHEN 搜尋結束或文字清空，the mobile app SHALL 從最上面顯示這個畫面的期間，和剛打開這個畫面時一樣，不管搜尋的結果捲到哪裡，也不管期間在搜尋中換了沒有（LEDGER-117.2、LEDGER-146.2）：看得到期間列、清單上方的總額和最上面的卡片。
+WHEN the expense list or a group's screen is searching (LEDGER-125.2) and the search text changes, including the first character typed when the search starts, the mobile app SHALL show the search results from the top, wherever the list was scrolled to before: the count on the first date line (LEDGER-126.2) and the first card are visible. WHEN the search ends or the text is cleared, the mobile app SHALL show this screen's period from the top, as when this screen has just been opened, wherever the search results were scrolled to, and whether or not the period changed while searching (LEDGER-117.2, LEDGER-146.2): the period row, the total above the list and the top cards are visible.
 
-#### Scenario: 捲下去之後搜尋
+#### Scenario: searching after scrolling down
 
-- **WHEN** iOS 上這個月、上個月和再前一個月各有 12 筆標題裡有「Month」的個人支出，沒有別的支出符合「month」；在支出清單往下捲到看不到期間列，按「Search」，輸入「month」
-- **THEN** 搜尋的結果從最上面顯示，看得到「36 items」
+- **WHEN** on iOS, this month, last month and the month before that each have 12 personal expenses with "Month" in their titles, and no other expense matches "month"; the expense list is scrolled down until the period row is out of sight, "Search" is tapped, and "month" is typed
+- **THEN** the search results show from the top, with "36 items" visible
 
-#### Scenario: 捲過搜尋的結果之後結束搜尋
+#### Scenario: ending the search after scrolling the results
 
-- **WHEN** 接著把搜尋的結果往下捲到看不到「36 items」，按「Close」
-- **THEN** 清單在最上面，看得到期間列「<這個月>」和清單上方的總額
+- **WHEN** then the search results are scrolled down until "36 items" is out of sight, and "Close" is tapped
+- **THEN** the list is at the top, with the period row "<this month>" and the total above the list visible
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** iOS 上 Brisbane 的 24 筆支出標題裡都有「card」，這個月和上個月各 12 筆；打開 Brisbane 的畫面，往下捲到看不到期間列，按「Search」，輸入「card」，把搜尋的結果往下捲，再按「Close」
-- **THEN** 輸入之後看得到「24 items」；按「Close」之後看得到期間列「Group Total」和總額
+- **WHEN** on iOS, Brisbane's 24 expenses all have "card" in their titles, 12 in each of this month and last month; Brisbane's screen is opened and scrolled down until the period row is out of sight, "Search" is tapped, "card" is typed, the search results are scrolled down, and then "Close" is tapped
+- **THEN** after typing, "24 items" is visible; after "Close" is tapped, the period row "Group Total" and the total are visible
 
-### Requirement: LEDGER-129.1 篩選的條件
+### Requirement: LEDGER-129.1 The filter's conditions
 
-The mobile app SHALL 讓支出清單和每個群組的畫面各有自己的篩選，卡片只有通過篩選的支出（LEDGER-31.5、LEDGER-64.5、GROUPS-61.7）：一筆支出要符合每一個開著的條件才通過，同一個條件選了幾項時符合其中一項就算。條件是下面這些。Category：選了一個以上的分類名稱時開著，支出的分類現在的名稱和其中一個一模一樣就符合；分類封存了也照它的名稱比，不含「(Archived)」；支出清單上，不同帳本裡名稱一模一樣的分類是同一項。Ledger，只在支出清單：選了一個以上的帳本時開著，帳本是個人空間或一個群組，支出屬於其中一個就符合。Paid by，只在群組的畫面：選了一位以上的付款人時開著，支出的付款裡有其中一位就符合。Paid by Me，只在支出清單：是一個開關，開著時付款裡有你的 participant 的支出才符合，也就是個人支出和你付款的群組支出。Amount：Min 或 Max 有數字時開著（LEDGER-131.1），卡片金額的數字（LEDGER-121.1）不小於 Min 也不大於 Max 的支出才符合，只有一邊有數字時只限那一邊；只比數字，不看幣別，不換算；Min 或 Max 的小數位數比一筆支出的幣別多時照樣比數值，所以 Min「8.5」留下 9 JPY、擋住 8 JPY，Max「8.5」留下 8 JPY、擋住 9 JPY；Min 大於 Max 時沒有支出符合。Currency：選了一個幣別時開著，支出的幣別是它才符合。Category、Ledger 和 Paid by 可以選好幾項，Currency 只能選一個。篩選和期間一起算：不在搜尋中時，卡片是日期在期間裡又通過篩選的支出；搜尋中見 LEDGER-125.2。排序不是篩選（LEDGER-122.5）。
+The mobile app SHALL give the expense list and each group's screen a filter of its own, the cards being only the expenses that pass the filter (LEDGER-31.5, LEDGER-64.5, GROUPS-61.7): an expense passes only when it matches every condition that is on, and when several options of one condition are selected, matching one of them is enough. The conditions are the following. Category: on when one or more category names are selected; an expense matches when its category's current name is exactly the same as one of them; an archived category is compared by its name too, without "(Archived)"; on the expense list, categories with exactly the same name in different ledgers are one option. Ledger, only on the expense list: on when one or more ledgers are selected, a ledger being the personal space or a group; an expense matches when it belongs to one of them. Paid by, only on a group's screen: on when one or more payers are selected; an expense matches when its payments include one of them. Paid by Me, only on the expense list: a switch; when it is on, only expenses whose payments include your participants match, that is, personal expenses and the group expenses you paid. Amount: on when Min or Max has a number (LEDGER-131.1); only expenses whose card amount's number (LEDGER-121.1) is not less than Min and not greater than Max match, and when only one side has a number, only that side limits; only the numbers are compared, with no regard to currency and no conversion; when Min or Max has more decimal places than an expense's currency, the values are still compared, so Min "8.5" keeps 9 JPY and blocks 8 JPY, and Max "8.5" keeps 8 JPY and blocks 9 JPY; when Min is greater than Max, no expense matches. Currency: on when a currency is selected; an expense matches only when its currency is that one. Category, Ledger and Paid by can have several options selected; Currency can have only one. The filter and the period work together: when not searching, the cards are the expenses whose date is in the period and that pass the filter; for searching, see LEDGER-125.2. The sort order is not a filter (LEDGER-122.5).
 
-#### Scenario: 一個分類
+#### Scenario: one category
 
-- **WHEN** 依序新增日期都是今天的 Food & Dining 的「Coffee run」、Shopping 的「Shoes」和 Travel 的「Train」，在支出清單的 Filters 的 Category 選「Shopping」
-- **THEN** 卡片只有 Shoes
+- **WHEN** "Coffee run" of Food & Dining, "Shoes" of Shopping and "Train" of Travel, all dated today, are added in that order, and "Shopping" is selected under Category in the expense list's Filters
+- **THEN** the only card is Shoes's
 
-#### Scenario: 兩個分類
+#### Scenario: two categories
 
-- **WHEN** 接著在 Category 再選「Travel」
-- **THEN** 卡片由上而下是 Train、Shoes，沒有 Coffee run
+- **WHEN** then "Travel" is also selected under Category
+- **THEN** the cards from top to bottom are Train, Shoes, and there is no Coffee run
 
-#### Scenario: 不同帳本裡同名的分類
+#### Scenario: categories with the same name in different ledgers
 
-- **WHEN** 名字是「Taylor」，依序新增個人的 Food & Dining 的「Coffee run」、Brisbane 的 Food & Dining 的「Dinner」和 Brisbane 的 Transportation 的「Taxi」，Taylor 都有分攤，在支出清單的 Category 選「Food & Dining」
-- **THEN** Category 的清單裡 Food & Dining 只有一項；卡片由上而下是 Dinner、Coffee run
+- **WHEN** the name is "Taylor", the personal "Coffee run" of Food & Dining, Brisbane's "Dinner" of Food & Dining and Brisbane's "Taxi" of Transportation are added in that order, with Taylor sharing each of them, and "Food & Dining" is selected under Category on the expense list
+- **THEN** Category's list has only one Food & Dining option; the cards from top to bottom are Dinner, Coffee run
 
-#### Scenario: 封存的分類
+#### Scenario: an archived category
 
-- **WHEN** 有 Shopping 的「Shoes」和 Food & Dining 的「Coffee run」，封存 Shopping 之後在 Category 選「Shopping」
-- **THEN** 卡片只有 Shoes，卡片上的分類是「Shopping (Archived)」
+- **WHEN** there are "Shoes" of Shopping and "Coffee run" of Food & Dining, and after Shopping is archived, "Shopping" is selected under Category
+- **THEN** the only card is Shoes's, and the category on the card is "Shopping (Archived)"
 
-#### Scenario: 帳本
+#### Scenario: ledgers
 
-- **WHEN** 名字是「Taylor」，依序新增個人支出「Coffee run」、Brisbane 的「Dinner」和 Tokyo 的「Sushi」，Taylor 都有分攤，在支出清單的 Ledger 選「Personal」，再選「Tokyo」
-- **THEN** 只選 Personal 時卡片只有 Coffee run；兩個都選時由上而下是 Sushi、Coffee run
+- **WHEN** the name is "Taylor", the personal expense "Coffee run", Brisbane's "Dinner" and Tokyo's "Sushi" are added in that order, with Taylor sharing each of them, and "Personal" and then "Tokyo" are selected under Ledger on the expense list
+- **THEN** with only Personal selected, the only card is Coffee run's; with the two both selected, the cards from top to bottom are Sushi, Coffee run
 
-#### Scenario: 付款人
+#### Scenario: payers
 
-- **WHEN** 名字是「Taylor」，Brisbane 依序有 Taylor 付的「Dinner」、Casey 付的「Taxi」和 Blake 付的「Hotel」，在 Brisbane 的畫面的 Paid by 選「Casey」，再選「You」
-- **THEN** 只選 Casey 時卡片只有 Taxi；兩位都選時由上而下是 Taxi、Dinner
+- **WHEN** the name is "Taylor", Brisbane has, in this order, "Dinner" paid by Taylor, "Taxi" paid by Casey and "Hotel" paid by Blake, and "Casey" and then "You" are selected under Paid by on Brisbane's screen
+- **THEN** with only Casey selected, the only card is Taxi's; with the two both selected, the cards from top to bottom are Taxi, Dinner
 
 #### Scenario: Paid by Me
 
-- **WHEN** 名字是「Taylor」，依序新增個人支出「Coffee run」、Brisbane 的 Taylor 付的「Dinner」和 Casey 付、Taylor 有分攤的「Taxi」，在支出清單打開 Paid by Me
-- **THEN** 卡片由上而下是 Dinner、Coffee run
+- **WHEN** the name is "Taylor", the personal expense "Coffee run", Brisbane's "Dinner", paid by Taylor, and "Taxi", paid by Casey with Taylor sharing, are added in that order, and Paid by Me is turned on on the expense list
+- **THEN** the cards from top to bottom are Dinner, Coffee run
 
-#### Scenario: 和別人一起付的也算
+#### Scenario: paying together with others counts too
 
-- **WHEN** 名字是「Taylor」，Brisbane 依序新增 Casey 和 Taylor 一起付的「Hotel」和 Blake 付、Taylor 有分攤的「Taxi」，在支出清單打開 Paid by Me
-- **THEN** 卡片只有 Hotel；在 Brisbane 的畫面的 Filters 的 Paid by 選「Casey」時卡片也只有 Hotel，選「You」時也只有 Hotel，選「Blake」時只有 Taxi
+- **WHEN** the name is "Taylor", "Hotel", paid by Casey and Taylor together, and "Taxi", paid by Blake with Taylor sharing, are added to Brisbane in that order, and Paid by Me is turned on on the expense list
+- **THEN** the only card is Hotel's; on Brisbane's screen, with "Casey" selected under Paid by in Filters, the only card is also Hotel's, with "You" selected, it is also only Hotel's, and with "Blake" selected, it is only Taxi's
 
-#### Scenario: 金額含頭尾
+#### Scenario: the amount, Min and Max included
 
-- **WHEN** 依序新增日期都是今天的 8.75 USD 的「A」、10.00 USD 的「B」、50.00 USD 的「C」和 50.01 USD 的「D」，Min 是「10」、Max 是「50」
-- **THEN** 卡片由上而下是 C、B
+- **WHEN** "A" of 8.75 USD, "B" of 10.00 USD, "C" of 50.00 USD and "D" of 50.01 USD, all dated today, are added in that order, and Min is "10" and Max is "50"
+- **THEN** the cards from top to bottom are C, B
 
-#### Scenario: 只有一邊
+#### Scenario: only one side
 
-- **WHEN** 接著把 Max 清空；或把 Min 清空、Max 改成「10」
-- **THEN** 只有 Min「10」時卡片由上而下是 D、C、B；只有 Max「10」時是 B、A
+- **WHEN** then Max is cleared; or Min is cleared and Max is changed to "10"
+- **THEN** with only Min "10", the cards from top to bottom are D, C, B; with only Max "10", they are B, A
 
-#### Scenario: 不看幣別
+#### Scenario: regardless of currency
 
-- **WHEN** 有 500 JPY（「¥500」）的「Ramen」、875 USD（「$8.75」）的「Coffee run」和 30 AUD（「A$0.30」）的「Gum」，Min 是「100」
-- **THEN** 卡片只有 Ramen
+- **WHEN** there are "Ramen" of 500 JPY ("¥500"), "Coffee run" of 875 USD ("$8.75") and "Gum" of 30 AUD ("A$0.30"), and Min is "100"
+- **THEN** the only card is Ramen's
 
-#### Scenario: 小數位數比幣別多
+#### Scenario: more decimal places than the currency
 
-- **WHEN** 有 8 JPY 的「A」和 9 JPY 的「B」，Min 是「8.5」；再把 Min 清空、Max 改成「8.5」
-- **THEN** Min 是「8.5」時卡片只有 B；Max 是「8.5」時卡片只有 A
+- **WHEN** there are "A" of 8 JPY and "B" of 9 JPY, and Min is "8.5"; then Min is cleared and Max is changed to "8.5"
+- **THEN** while Min is "8.5", the only card is B's; while Max is "8.5", the only card is A's
 
-#### Scenario: 支出清單照你的份額
+#### Scenario: the expense list by your share
 
-- **WHEN** 名字是「Taylor」，Brisbane 有 60.00 USD 的「Dinner」，Casey 付款，Taylor、Casey 和 Blake 分攤，支出清單的 Min 是「50」；或 Brisbane 的畫面的 Min 是「50」
-- **THEN** 支出清單沒有 Dinner 的卡片，它的卡片金額是「$20.00」；Brisbane 的畫面有，卡片金額是「$60.00」
+- **WHEN** the name is "Taylor", Brisbane has "Dinner" of 60.00 USD, paid by Casey and shared by Taylor, Casey and Blake, and the expense list's Min is "50"; or the Min of Brisbane's screen is "50"
+- **THEN** the expense list has no card for Dinner, whose card amount there is "$20.00"; Brisbane's screen has it, with the card amount "$60.00"
 
-#### Scenario: Min 大於 Max
+#### Scenario: Min greater than Max
 
-- **WHEN** 有 8.75 USD 和 50.00 USD 的支出，Min 是「50」、Max 是「10」
-- **THEN** 沒有卡片
+- **WHEN** there are expenses of 8.75 USD and 50.00 USD, and Min is "50" and Max is "10"
+- **THEN** there are no cards
 
-#### Scenario: 幣別
+#### Scenario: currency
 
-- **WHEN** 有 500 JPY 的「Ramen」和 875 USD 的「Coffee run」，在 Currency 選「JPY」
-- **THEN** 卡片只有 Ramen
+- **WHEN** there are "Ramen" of 500 JPY and "Coffee run" of 875 USD, and "JPY" is selected under Currency
+- **THEN** the only card is Ramen's
 
-#### Scenario: 幾個條件
+#### Scenario: several conditions
 
-- **WHEN** 有 Food & Dining 的 8.75 USD 的「Coffee run」、Food & Dining 的 60.00 USD 的「Dinner」和 Shopping 的 5.00 USD 的「Socks」，Category 選「Food & Dining」，Max 是「10」
-- **THEN** 卡片只有 Coffee run
+- **WHEN** there are "Coffee run" of Food & Dining, 8.75 USD, "Dinner" of Food & Dining, 60.00 USD, and "Socks" of Shopping, 5.00 USD, "Food & Dining" is selected under Category, and Max is "10"
+- **THEN** the only card is Coffee run's
 
-#### Scenario: 和期間一起
+#### Scenario: with the period
 
-- **WHEN** 今天是 `2026-10-30`，有 `2026-10-01` 的 Shopping 的「Shoes」、`2026-09-30` 的 Shopping 的「Hat」和 `2026-10-02` 的 Food & Dining 的「Lunch」，期間是 October 2026，Category 選「Shopping」
-- **THEN** 卡片只有 Shoes；把期間換成 September 2026 時只有 Hat，Category 仍是 Shopping
+- **WHEN** today is `2026-10-30`, there are "Shoes" of Shopping on `2026-10-01`, "Hat" of Shopping on `2026-09-30` and "Lunch" of Food & Dining on `2026-10-02`, the period is October 2026, and "Shopping" is selected under Category
+- **THEN** the only card is Shoes's; when the period is changed to September 2026, the only card is Hat's, and Category is still Shopping
 
-#### Scenario: 兩個畫面各有自己的篩選
+#### Scenario: the two screens each have a filter of their own
 
-- **WHEN** 在支出清單的 Category 選「Shopping」，再打開 Brisbane 的畫面
-- **THEN** Brisbane 的畫面沒有篩選；回到 Expenses 分頁，支出清單的 Category 仍是 Shopping
+- **WHEN** "Shopping" is selected under Category on the expense list, and then Brisbane's screen is opened
+- **THEN** Brisbane's screen has no filter; back on the Expenses tab, the expense list's Category is still Shopping
 
-### Requirement: LEDGER-130.1 條件的選項
+### Requirement: LEDGER-130.1 The conditions' options
 
-The mobile app SHALL 讓 Category、Ledger、Paid by 和 Currency 的清單列出這個畫面可列的支出用到的選項，不管期間、搜尋和其他條件，另外只多列這個畫面的篩選裡選著的那幾項：Category 是這些支出的分類現在的名稱，一個名稱只列一次，依名稱由 A 到 Z 排列，不分大小寫；Ledger 是這些支出所屬的帳本，個人空間的名稱是「Personal」、排第一，後面是群組現在的名稱，依名稱由 A 到 Z 排列，封存的群組也列出；Paid by 是這些支出的付款人，你是「You」、排第一，後面是其他人現在的名稱，前成員是他存著的名稱，依名稱由 A 到 Z 排列；Currency 是這些支出的幣別代碼，依代碼排列，最前面另有一項「All」，選它就是不限幣別。名稱裡有 A 到 Z 以外的字時，照 app 顯示用的語言和地區（英文加上手機的地區，LEDGER-40.2）的排序規則排，不分大小寫，帶重音的字母排在它不帶重音的字母附近，例如「Éclair」排在「Eggs」前面、「Dinner」後面。這個畫面的篩選裡選著、卻沒有可列的支出用到的一項（LEDGER-141.2），the mobile app SHALL 照同樣的順序列在它的清單裡，標示為已選取，讓使用者取消它：Category 是選著的那個名稱，Ledger 和 Paid by 是那個群組和那個人現在的名稱，Currency 是那個代碼；使用者取消它之後，這個清單下次打開時沒有它。WHILE 這個畫面可列的支出用到的幣別不到兩種，而且 Currency 沒有選著幣別，the mobile app SHALL 沒有 Currency 這個條件：Filters 裡沒有它那一列，膠囊列沒有它的膠囊；Currency 選著一個幣別時這個條件都在，選「All」之後才照用到的幣別有幾種來定。
+The mobile app SHALL have the lists of Category, Ledger, Paid by and Currency list the options that the expenses this screen can list use, regardless of the period, the search and the other conditions, and in addition only the options selected in this screen's filter: Category's are the current names of these expenses' categories, each name listed once, sorted by name from A to Z, ignoring case; Ledger's are the ledgers these expenses belong to, the personal space being "Personal" and first, followed by the groups' current names, sorted by name from A to Z, archived groups listed too; Paid by's are these expenses' payers, you being "You" and first, followed by the others' current names, a former member being the name stored for them, sorted by name from A to Z; Currency's are these expenses' currency codes, sorted by code, with an extra option "All" at the very top, which, when selected, means no limit on currency. When a name has characters other than A to Z, it is sorted by the sorting rules of the language and region the app uses for display (English with the phone's region, LEDGER-40.2), ignoring case, with an accented letter sorted near its unaccented letter: for example, "Éclair" comes before "Eggs" and after "Dinner". For an option selected in this screen's filter that no expense the screen can list uses (LEDGER-141.2), the mobile app SHALL list it in its list in the same order, marked as selected, so that the user can deselect it: for Category, it is the selected name, for Ledger and Paid by, that group's and that person's current name, and for Currency, that code; once the user deselects it, the list does not have it the next time it is opened. WHILE the expenses this screen can list use fewer than two currencies, and no currency is selected under Currency, the mobile app SHALL have no Currency condition: Filters has no row for it, and the capsule row has no capsule for it; while a currency is selected under Currency, the condition is always there, and only after "All" is selected does the number of currencies used decide.
 
-#### Scenario: 分類
+#### Scenario: categories
 
-- **WHEN** 有 Shopping 的「Shoes」、Food & Dining 的「Coffee run」和 Travel 的「Train」，打開支出清單的 Category 的清單
-- **THEN** 依序是「Food & Dining」、「Shopping」和「Travel」；沒有支出在用的 Health 不在裡面
+- **WHEN** there are "Shoes" of Shopping, "Coffee run" of Food & Dining and "Train" of Travel, and the expense list's Category list is opened
+- **THEN** in order, it has "Food & Dining", "Shopping" and "Travel"; Health, which no expense uses, is not in it
 
-#### Scenario: 不管期間
+#### Scenario: whatever the period
 
-- **WHEN** 今天是 `2026-10-30`，Travel 的支出只有 `2026-09-12` 的「Train」，期間是 October 2026
-- **THEN** Category 的清單裡有「Travel」
+- **WHEN** today is `2026-10-30`, Travel's only expense is "Train" on `2026-09-12`, and the period is October 2026
+- **THEN** Category's list has "Travel"
 
-#### Scenario: 同名只列一次
+#### Scenario: the same name listed once
 
-- **WHEN** 個人的「Coffee run」和 Brisbane 的「Dinner」的分類都叫 Food & Dining
-- **THEN** 支出清單的 Category 的清單裡「Food & Dining」只有一項
+- **WHEN** the category of the personal "Coffee run" and that of Brisbane's "Dinner" are named Food & Dining
+- **THEN** the expense list's Category list has only one "Food & Dining" option
 
-#### Scenario: 帶重音的字母
+#### Scenario: accented letters
 
-- **WHEN** 支出用到的分類是「Eggs」、「Éclair」和「Dinner」
-- **THEN** Category 的清單由上而下是 Dinner、Éclair、Eggs
+- **WHEN** the categories expenses use are "Eggs", "Éclair" and "Dinner"
+- **THEN** Category's list from top to bottom is Dinner, Éclair, Eggs
 
-#### Scenario: 帳本
+#### Scenario: ledgers
 
-- **WHEN** 名字是「Taylor」，有個人支出「Coffee run」，Tokyo 的「Sushi」和 Brisbane 的「Dinner」，Taylor 都有分攤，另外 Osaka 只有 Casey 付款、Blake 分攤的「Bus」
-- **THEN** Ledger 的清單依序是「Personal」、「Brisbane」和「Tokyo」，沒有 Osaka
+- **WHEN** the name is "Taylor", there are the personal expense "Coffee run", and Tokyo's "Sushi" and Brisbane's "Dinner", with Taylor sharing each of them, and Osaka has only "Bus", paid by Casey and shared by Blake
+- **THEN** Ledger's list is, in order, "Personal", "Brisbane" and "Tokyo", without Osaka
 
-#### Scenario: 沒有個人支出
+#### Scenario: no personal expenses
 
-- **WHEN** 只有 Brisbane 的「Dinner」，Taylor 有分攤
-- **THEN** Ledger 的清單只有「Brisbane」
+- **WHEN** there is only Brisbane's "Dinner", with Taylor sharing it
+- **THEN** Ledger's list has only "Brisbane"
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** 封存 Tokyo
-- **THEN** Ledger 的清單裡仍有「Tokyo」
+- **WHEN** Tokyo is archived
+- **THEN** Ledger's list still has "Tokyo"
 
-#### Scenario: 付款人
+#### Scenario: payers
 
-- **WHEN** 名字是「Taylor」，Brisbane 有 Casey 付的「Taxi」和 Taylor 付的「Dinner」，Blake 沒有付過
-- **THEN** Brisbane 的畫面的 Paid by 的清單依序是「You」和「Casey」
+- **WHEN** the name is "Taylor", Brisbane has "Taxi", paid by Casey, and "Dinner", paid by Taylor, and Blake has paid for nothing
+- **THEN** Paid by's list on Brisbane's screen is, in order, "You" and "Casey"
 
-#### Scenario: 一起付的每一位都列出
+#### Scenario: everyone who paid together is listed
 
-- **WHEN** 名字是「Taylor」，Brisbane 只有一筆 Dinner，付款依序是 Casey 和 Taylor，Blake 沒有付過
-- **THEN** Brisbane 的畫面的 Paid by 的清單依序是「You」和「Casey」
+- **WHEN** the name is "Taylor", Brisbane has only one expense, Dinner, whose payments are Casey and Taylor, in that order, and Blake has paid for nothing
+- **THEN** Paid by's list on Brisbane's screen is, in order, "You" and "Casey"
 
-#### Scenario: 前成員
+#### Scenario: a former member
 
-- **WHEN** 把付了 Taxi 的 Casey 移出 Brisbane
-- **THEN** Paid by 的清單裡仍有「Casey」
+- **WHEN** Casey, who paid for Taxi, is removed from Brisbane
+- **THEN** Paid by's list still has "Casey"
 
-#### Scenario: 幣別
+#### Scenario: currency
 
-- **WHEN** 有 USD、JPY 和 AUD 的支出各一筆，打開 Currency 的清單
-- **THEN** 依序是「All」、「AUD」、「JPY」和「USD」，只有 All 標示為已選取
+- **WHEN** there is one expense in each of USD, JPY and AUD, and Currency's list is opened
+- **THEN** in order, it is "All", "AUD", "JPY" and "USD", and only All is marked as selected
 
-#### Scenario: 只有一種幣別
+#### Scenario: only one currency
 
-- **WHEN** 每一筆支出都是 USD，打開 Paid by Me
-- **THEN** Filters 裡沒有 Currency 那一列，膠囊列沒有 Currency 的膠囊
+- **WHEN** every expense is in USD, and Paid by Me is turned on
+- **THEN** Filters has no Currency row, and the capsule row has no Currency capsule
 
-#### Scenario: 垃圾桶裡的不算
+#### Scenario: those in the trash do not count
 
-- **WHEN** 有 USD 的「Coffee run」和 JPY 的「Ramen」，把 Ramen 移到垃圾桶
-- **THEN** Filters 裡沒有 Currency 那一列
+- **WHEN** there are "Coffee run" in USD and "Ramen" in JPY, and Ramen is moved to the trash
+- **THEN** Filters has no Currency row
 
-#### Scenario: 選著而沒有支出用到
+#### Scenario: selected but used by no expense
 
-- **WHEN** Shopping 的支出只有「Shoes」，另有 Food & Dining 的「Coffee run」，Category 選了 Shopping，把 Shoes 移到垃圾桶，打開 Filters 的 Category 的清單
-- **THEN** 清單是 Food & Dining、Shopping，只有 Shopping 標示為已選取
+- **WHEN** Shopping's only expense is "Shoes", there is also "Coffee run" of Food & Dining, Shopping is selected under Category, Shoes is moved to the trash, and Category's list in Filters is opened
+- **THEN** the list is Food & Dining, Shopping, and only Shopping is marked as selected
 
-#### Scenario: 取消之後
+#### Scenario: after deselecting
 
-- **WHEN** 接著按「Shopping」取消它，關閉清單再打開
-- **THEN** 清單只有 Food & Dining
+- **WHEN** then "Shopping" is tapped to deselect it, and the list is closed and opened again
+- **THEN** the list has only Food & Dining
 
-#### Scenario: 只剩一種幣別但選著
+#### Scenario: only one currency left, but selected
 
-- **WHEN** 有 JPY 的「Ramen」和 USD 的「Coffee run」，Currency 選了 USD，把 Coffee run 移到垃圾桶
-- **THEN** Filters 裡仍有「Currency, USD」那一列，膠囊列最後一顆仍是「USD」，它的清單是 All、JPY、USD，只有 USD 標示為已選取；選「All」之後 Filters 沒有 Currency 那一列，沒有膠囊列
+- **WHEN** there are "Ramen" in JPY and "Coffee run" in USD, USD is selected under Currency, and Coffee run is moved to the trash
+- **THEN** Filters still has the row "Currency, USD", the capsule row's last capsule is still "USD", and its list is All, JPY, USD, with only USD marked as selected; after "All" is selected, Filters has no Currency row, and there is no capsule row
 
-### Requirement: LEDGER-131.1 在 Filters 設定條件
+### Requirement: LEDGER-131.1 Setting the conditions on Filters
 
-The mobile app SHALL 在 Filters（LEDGER-109.2）的 Date 和自訂範圍的 From、To 下面，依序放每個條件的一列：名稱是「Category, <值>」的一列；支出清單是「Ledger, <值>」，群組的畫面是「Paid by, <值>」；支出清單再有名稱是「Paid by Me」的開關；標籤是「Amount」的一列，裡面由左而右是名稱「Lowest amount」、提示文字「Min」的數字欄位、「–」和名稱「Highest amount」、提示文字「Max」的數字欄位，鍵盤是有小數點的數字鍵盤；有 Currency 這個條件時（LEDGER-130.1）再有名稱是「Currency, <值>」的一列。沒有選擇時 <值> 依序是「Any」、「All」、「Anyone」和「All」；選了一項時是那一項的名稱；選了幾項時是「<項數> Categories」、「<項數> Ledgers」或「<項數> Payers」。按 Category、Ledger、Paid by 或 Currency 那一列就打開標題和它的標籤相同的清單，列出這個條件的選項（LEDGER-130.1），選了的標示為已選取：Category、Ledger 和 Paid by 的清單按一項就選它或取消它，清單不關閉；Currency 的清單按一項就選它並關閉清單。這些清單和支出表單的清單一樣，iOS 上是從那一列彈出的系統選單，Android 上是 sheet，可以選好幾項的標題列有「Done」，Currency 的有「Cancel」（LEDGER-100.3、LEDGER-101.3）。每改一次條件，包括金額欄位每改一次文字，這個畫面就立即照新的篩選顯示，Filters 仍開著。金額欄位的文字去掉頭尾空白、照 LEDGER-19.1 換過之後，只由數字和最多一個「.」組成而且至少有一個數字時，就是這一邊的數字；其他時候這一邊沒有數字。記住的篩選和存起來的篩選（LEDGER-140.1、LEDGER-143.3）存的是這樣換過的文字，沒有數字的一邊是空的：Filters 每次打開時，金額欄位裡是存著的文字。
+The mobile app SHALL put on Filters (LEDGER-109.2), below Date and a custom range's From and To, one row for each condition, in this order: a row with the accessibility label "Category, <value>"; on the expense list "Ledger, <value>", and on a group's screen "Paid by, <value>"; on the expense list, also a switch with the accessibility label "Paid by Me"; a row labeled "Amount", holding, from left to right, a number field with the accessibility label "Lowest amount" and the placeholder "Min", "–", and a number field with the accessibility label "Highest amount" and the placeholder "Max", whose keyboard is a keyboard of digits and a decimal point; and, when there is the Currency condition (LEDGER-130.1), a row with the accessibility label "Currency, <value>". When nothing is chosen, <value> is, in that order, "Any", "All", "Anyone" and "All"; when one option is chosen, it is that option's name; when several are chosen, it is "<count> Categories", "<count> Ledgers" or "<count> Payers". Tapping the Category, Ledger, Paid by or Currency row opens a list titled the same as that row's label, listing this condition's options (LEDGER-130.1), with those chosen marked as selected: in the Category, Ledger and Paid by lists, tapping an option chooses it or deselects it, and the list does not close; in the Currency list, tapping an option chooses it and closes the list. These lists are like the expense form's lists: on iOS a system menu that pops up from that row, and on Android a sheet; those in which several options can be chosen have "Done" in the header, and Currency's has "Cancel" (LEDGER-100.3, LEDGER-101.3). Each time a condition changes, including each time an amount field's text changes, this screen at once shows what the new filter lets through, and Filters stays open. When an amount field's text, after the spaces at its start and end are removed and it is converted as in LEDGER-19.1, consists only of digits and at most one "." and has at least one digit, it is that side's number; otherwise that side has no number. The remembered filter and saved filters (LEDGER-140.1, LEDGER-143.3) store the text so converted, the side with no number being empty: each time Filters opens, the amount fields hold the stored text.
 
-#### Scenario: 支出清單的 Filters
+#### Scenario: the expense list's Filters
 
-- **WHEN** 今天是 `2026-10-30`，有個人支出和 Brisbane 的支出，都是 USD，在支出清單按「Filters」
-- **THEN** Filters 由上而下是「Date, This Month」、「Category, Any」、「Ledger, All」、關著的開關「Paid by Me」、Amount 的兩個空的欄位「Lowest amount」和「Highest amount」、「Save Current Filter…」和「Clear Filters」；沒有 Currency，也沒有 Paid by
+- **WHEN** today is `2026-10-30`, there are personal expenses and Brisbane's expenses, all in USD, and "Filters" is tapped on the expense list
+- **THEN** Filters has, from top to bottom, "Date, This Month", "Category, Any", "Ledger, All", the switch "Paid by Me", off, the two empty fields of Amount, "Lowest amount" and "Highest amount", "Save Current Filter…" and "Clear Filters"; there is no Currency, and no Paid by
 
-#### Scenario: 群組的畫面的 Filters
+#### Scenario: a group's screen's Filters
 
-- **WHEN** 在有支出的 Brisbane 的畫面按「Filters」
-- **THEN** Filters 由上而下是「Date, All Time」、「Category, Any」、「Paid by, Anyone」和 Amount 的兩個欄位；沒有 Ledger 和 Paid by Me
+- **WHEN** "Filters" is tapped on Brisbane's screen, which has expenses
+- **THEN** Filters has, from top to bottom, "Date, All Time", "Category, Any", "Paid by, Anyone" and the two fields of Amount; there is no Ledger or Paid by Me
 
-#### Scenario: 選一個分類
+#### Scenario: choosing a category
 
-- **WHEN** 有 Food & Dining 的「Coffee run」、Shopping 的「Shoes」和 Travel 的「Train」，在 Filters 按「Category, Any」，按「Shopping」
-- **THEN** 清單仍開著，Shopping 標示為已選取；那一列是「Category, Shopping」，Filters 後面的支出清單只有 Shoes 的卡片
+- **WHEN** there are "Coffee run" of Food & Dining, "Shoes" of Shopping and "Train" of Travel, and on Filters "Category, Any" is tapped, then "Shopping"
+- **THEN** the list is still open, with Shopping marked as selected; the row is "Category, Shopping", and the expense list behind Filters has only Shoes's card
 
-#### Scenario: 選兩個再取消一個
+#### Scenario: choosing two, then deselecting one
 
-- **WHEN** 接著按「Travel」，再按「Shopping」
-- **THEN** 按了 Travel 之後那一列是「Category, 2 Categories」；再按 Shopping 之後是「Category, Travel」，Shopping 不再標示為已選取
+- **WHEN** next, "Travel" is tapped, then "Shopping"
+- **THEN** after Travel is tapped, the row is "Category, 2 Categories"; after Shopping is then tapped, it is "Category, Travel", and Shopping is no longer marked as selected
 
-#### Scenario: 帳本和付款人
+#### Scenario: ledgers and payers
 
-- **WHEN** 在支出清單的 Ledger 選「Personal」和「Brisbane」；或在 Brisbane 的畫面的 Paid by 選「Casey」，再選「You」
-- **THEN** 分別是「Ledger, 2 Ledgers」；「Paid by, Casey」和「Paid by, 2 Payers」
+- **WHEN** "Personal" and "Brisbane" are chosen in the expense list's Ledger; or "Casey" is chosen in Paid by on Brisbane's screen, then "You"
+- **THEN** the rows are, respectively, "Ledger, 2 Ledgers"; and "Paid by, Casey", then "Paid by, 2 Payers"
 
 #### Scenario: Paid by Me
 
-- **WHEN** 在支出清單的 Filters 打開「Paid by Me」
-- **THEN** 開關開著，Filters 後面的支出清單只有你付的支出
+- **WHEN** "Paid by Me" is turned on in the expense list's Filters
+- **THEN** the switch is on, and the expense list behind Filters has only the expenses you paid
 
-#### Scenario: 金額每改一次
+#### Scenario: each change of the amount
 
-- **WHEN** 有 8.75 USD 的「Coffee run」和 60.00 USD 的「Dinner」，在 Lowest amount 依序輸入「1」和「10」
-- **THEN** 文字是「1」時兩筆的卡片都在；是「10」時只有 Dinner，Filters 仍開著
+- **WHEN** there are "Coffee run" of 8.75 USD and "Dinner" of 60.00 USD, and "1" and then "10" are entered in Lowest amount
+- **THEN** while the text is "1", the cards of the two expenses are both there; when it is "10", only Dinner's is, and Filters is still open
 
-#### Scenario: 全形數字和逗號
+#### Scenario: full-width digits and a comma
 
-- **WHEN** 有 12.00 USD 的「A」和 13.00 USD 的「B」，Lowest amount 是「１２，５」
-- **THEN** 卡片只有 B
+- **WHEN** there are "A" of 12.00 USD and "B" of 13.00 USD, and Lowest amount is "１２，５"
+- **THEN** the only card is B's
 
-#### Scenario: 不是數字
+#### Scenario: not a number
 
-- **WHEN** Lowest amount 是「1.2.3」、「.」或「abc」
-- **THEN** 這一邊沒有數字；Highest amount 也沒有數字時，沒有篩選
+- **WHEN** Lowest amount is "1.2.3", "." or "abc"
+- **THEN** this side has no number; when Highest amount has no number either, there is no filter
 
-#### Scenario: 再打開 Filters
+#### Scenario: opening Filters again
 
-- **WHEN** 在 Lowest amount 輸入「１２，５」，在 Highest amount 輸入「abc」，按「Done」，再打開 Filters
-- **THEN** Lowest amount 是「12.5」，Highest amount 是空的
+- **WHEN** "１２，５" is entered in Lowest amount and "abc" in Highest amount, "Done" is tapped, and Filters is opened again
+- **THEN** Lowest amount is "12.5", and Highest amount is empty
 
-#### Scenario: 幣別
+#### Scenario: currency
 
-- **WHEN** 有 JPY 和 USD 的支出，按「Currency, All」，按「JPY」，再按「Currency, JPY」，按「All」
-- **THEN** 按了 JPY 之後清單關閉，那一列是「Currency, JPY」；按了 All 之後是「Currency, All」
+- **WHEN** there are JPY and USD expenses, and "Currency, All" is tapped, then "JPY", then "Currency, JPY", then "All"
+- **THEN** after JPY is tapped, the list closes, and the row is "Currency, JPY"; after All is tapped, it is "Currency, All"
 
-#### Scenario: Android 上的清單
+#### Scenario: Android's lists
 
-- **WHEN** Android 上在 Filters 按「Category, Any」，選「Shopping」，再按「Done」；或按「Currency, All」之後按「Cancel」
-- **THEN** Category 的清單是標題「Category」的 sheet，標題列有「Done」，選了之後 sheet 還開著，按 Done 回到 Filters，是「Category, Shopping」；Currency 的清單是標題「Currency」的 sheet，標題列有「Cancel」，按了之後仍是「Currency, All」
+- **WHEN** on Android, "Category, Any" is tapped on Filters, "Shopping" is chosen, and then "Done" is tapped; or "Currency, All" is tapped, then "Cancel"
+- **THEN** the Category list is a sheet titled "Category" with "Done" in the header, the sheet stays open after the choice, and Done goes back to Filters, which shows "Category, Shopping"; the Currency list is a sheet titled "Currency" with "Cancel" in the header, and after Cancel is tapped, the row is still "Currency, All"
 
-### Requirement: LEDGER-132.1 有篩選時標題列的篩選動作是開著的
+### Requirement: LEDGER-132.1 The header's filter action is on when there is a filter
 
-WHILE 支出清單或群組的畫面有篩選，the mobile app SHALL 讓那個畫面標題列的篩選動作是開著的（SHELL-72.2）：圖示是強調色，名稱是「Filters, on」；沒有篩選時圖示不是強調色，名稱是「Filters」。期間、排序和搜尋都不讓它開著。
+WHILE the expense list or a group's screen has a filter, the mobile app SHALL make the filter action in that screen's header on (SHELL-72.2): its icon is in the accent color, and its accessibility label is "Filters, on"; when there is no filter, the icon is not in the accent color, and the accessibility label is "Filters". The period, the sort order and searching do not turn it on.
 
-#### Scenario: 有篩選
+#### Scenario: with a filter
 
-- **WHEN** 在支出清單的 Filters 打開「Paid by Me」，再按「Done」
-- **THEN** 標題列的篩選動作名稱是「Filters, on」，圖示是強調色
+- **WHEN** "Paid by Me" is turned on in the expense list's Filters, then "Done" is tapped
+- **THEN** the header's filter action has the accessibility label "Filters, on", and its icon is in the accent color
 
-#### Scenario: 清除之後
+#### Scenario: after clearing
 
-- **WHEN** 接著打開 Filters，按「Clear Filters」，再按「Done」
-- **THEN** 名稱是「Filters」，圖示不是強調色
+- **WHEN** next, Filters is opened, "Clear Filters" is tapped, and then "Done"
+- **THEN** the accessibility label is "Filters", and the icon is not in the accent color
 
-#### Scenario: 期間、排序和搜尋不算
+#### Scenario: the period, the sort order and searching do not count
 
-- **WHEN** 把支出清單的期間換成上個月、排序換成 Oldest First，再搜尋「coffee」
-- **THEN** 名稱都是「Filters」，圖示不是強調色
+- **WHEN** the expense list's period is changed to last month and its sort order to Oldest First, and then "coffee" is searched for
+- **THEN** the accessibility label is "Filters" each time, and the icon is not in the accent color
 
-#### Scenario: 各看各的
+#### Scenario: each screen on its own
 
-- **WHEN** 支出清單有篩選時打開沒有篩選的 Brisbane 的畫面
-- **THEN** Brisbane 的標題列是「Filters」，圖示不是強調色
+- **WHEN** while the expense list has a filter, Brisbane's screen, which has no filter, is opened
+- **THEN** Brisbane's header has "Filters", and the icon is not in the accent color
 
-### Requirement: LEDGER-133.2 有篩選時顯示膠囊列
+### Requirement: LEDGER-133.2 Shows the capsule row when there is a filter
 
-WHILE 支出清單或群組的畫面有篩選，the mobile app SHALL 在卡片上方顯示膠囊列：它在清單上方的總額（LEDGER-35.6）的下面，群組的畫面上在你的淨額（GROUPS-69.6）的下面，第一個日期那一行（LEDGER-122.5）的上面；搜尋中期間列、總額和你的淨額都不顯示（LEDGER-126.2），膠囊列仍在那一行的上面；它跟著卡片一起捲動。膠囊列是一列膠囊，每個條件一顆，由左而右依序是 Category；支出清單的 Ledger 和 Paid by Me，或群組的畫面的 Paid by；Amount；有 Currency 這個條件時的 Currency（LEDGER-130.1）。每一顆不論條件開著或關著都在這個位置；放不下時這一列可以左右捲動。條件關著時，膠囊上面的文字和它的名稱都是條件的名稱：「Category」、「Ledger」、「Paid by」、「Paid by Me」、「Amount」或「Currency」。條件開著時，膠囊上面的文字是它的值：Category、Ledger 和 Currency 是 Filters 那一列的值（LEDGER-131.1）；Paid by 選了一位時是「Paid by <那一位的名稱>」，選了幾位時是「<人數> Payers」；Amount 兩邊都有數字時是「<Min> – <Max>」，只有 Min 時是「<Min> or more」，只有 Max 時是「<Max> or less」，數字是欄位裡的文字照 LEDGER-131.1 換過的樣子；Paid by Me 仍是「Paid by Me」。iOS 上關著的膠囊是灰底、一般文字的顏色，開著的是實心的強調色、白字。Android 上膠囊是 Material 3 的篩選膠囊（filter chip），樣子和 Android 內建的 Contacts 的篩選膠囊一樣：關著的是透明底、有外框、一般文字的顏色，開著的沒有外框，底色是強調色的淺色調（深色外觀下是深色調），文字的顏色和那個底色相配；顏色照 LEDGER-145.2 用 app 的配色。開著的膠囊的名稱是「<條件的名稱>, <Filters 那一列的值>」，Amount 的是「Amount, <膠囊上的文字>」；Paid by Me 的名稱不變，開著時螢幕閱讀器把它讀成已選取，Android 上讀成已勾選（Material 的篩選膠囊是勾選框）。WHEN 使用者按 Paid by Me 的膠囊，the mobile app SHALL 把 Paid by Me 開著的關掉、關著的打開。按其他的膠囊就在原地改那個條件：iOS 見 LEDGER-134.1 和 LEDGER-135.1，Android 見 LEDGER-136.2 和 LEDGER-150.1。WHILE 這個畫面沒有篩選，the mobile app SHALL 不顯示膠囊列；只有 Amount 的小視窗開著時例外，小視窗在 iOS 上是 popover，在 Android 上是 sheet：使用者在裡面把欄位清空而沒有其他條件時，膠囊列仍留到小視窗關閉，那時沒有篩選才消失（LEDGER-135.1、LEDGER-150.1）。在膠囊的選單裡取消最後一個條件時不等選單關閉：膠囊列立即消失，選單跟著關閉（LEDGER-134.1、LEDGER-136.2）。
+WHILE the expense list or a group's screen has a filter, the mobile app SHALL show the capsule row above the cards: it is below the total above the list (LEDGER-35.6), on a group's screen below your net (GROUPS-69.6), and above the first date line (LEDGER-122.5); while searching, the period row, the total and your net are not shown (LEDGER-126.2), and the capsule row is still above that line; it scrolls with the cards. The capsule row is a row of capsules, one for each condition, from left to right: Category; the expense list's Ledger and Paid by Me, or a group's screen's Paid by; Amount; and Currency, when there is the Currency condition (LEDGER-130.1). Each capsule is in this place whether its condition is on or off; when they do not fit, the row can be scrolled left and right. When a condition is off, the capsule's text and its accessibility label are both the condition's name: "Category", "Ledger", "Paid by", "Paid by Me", "Amount" or "Currency". When a condition is on, the capsule's text is its value: for Category, Ledger and Currency, the value of their row on Filters (LEDGER-131.1); for Paid by, "Paid by <that person's name>" when one person is chosen, and "<count> Payers" when several are; for Amount, "<Min> – <Max>" when the two sides both have a number, "<Min> or more" when only Min has one, and "<Max> or less" when only Max has one, the numbers being the fields' text as converted in LEDGER-131.1; Paid by Me is still "Paid by Me". On iOS, a capsule that is off has a gray background and the normal text color, and one that is on is filled with the accent color, with white text. On Android, the capsules are Material 3 filter chips, looking like the filter chips of Android's built-in Contacts: one that is off has a transparent background, an outline and the normal text color, and one that is on has no outline, a light tone of the accent color as its background (a dark tone in dark appearance), and a text color that goes with that background; the colors are the app's, as in LEDGER-145.2. A capsule that is on has the accessibility label "<condition's name>, <value of the row on Filters>", and Amount's is "Amount, <capsule's text>"; Paid by Me's accessibility label does not change, and when it is on, the screen reader reads it as selected, and on Android as checked (Material's filter chip is a checkbox). WHEN the user taps the Paid by Me capsule, the mobile app SHALL turn Paid by Me off when it is on, and on when it is off. Tapping another capsule changes that condition in place: for iOS see LEDGER-134.1 and LEDGER-135.1, and for Android LEDGER-136.2 and LEDGER-150.1. WHILE this screen has no filter, the mobile app SHALL not show the capsule row; the one exception is while the Amount popup is open, the popup being a popover on iOS and a sheet on Android: when the user clears the fields in it and there is no other condition, the capsule row stays until the popup closes, and disappears then, when there is no filter (LEDGER-135.1, LEDGER-150.1). When the last condition is deselected in a capsule's menu, the capsule row does not wait for the menu to close: it disappears at once, and the menu closes with it (LEDGER-134.1, LEDGER-136.2).
 
-#### Scenario: 沒有篩選
+#### Scenario: no filter
 
-- **WHEN** 有支出時開啟 app
-- **THEN** 支出清單沒有膠囊列
+- **WHEN** the app is launched while there are expenses
+- **THEN** the expense list has no capsule row
 
-#### Scenario: 支出清單
+#### Scenario: the expense list
 
-- **WHEN** 有個人支出和 Brisbane 的支出，都是 USD，在 Filters 打開「Paid by Me」，再按「Done」
-- **THEN** 總額下面、第一個日期那一行上面是膠囊列，由左而右是「Category」、「Ledger」、「Paid by Me」和「Amount」；只有 Paid by Me 是開著的顏色（iOS 上是強調色、白字），螢幕閱讀器把它讀成已選取（Android 上是已勾選），其他三顆是關著的顏色（iOS 上是灰底）
+- **WHEN** there are personal expenses and Brisbane's expenses, all in USD, and "Paid by Me" is turned on in Filters, then "Done" is tapped
+- **THEN** below the total and above the first date line is the capsule row, from left to right "Category", "Ledger", "Paid by Me" and "Amount"; only Paid by Me is in the colors of a capsule that is on (on iOS the accent color, with white text), and the screen reader reads it as selected (on Android, as checked); the other three are in the colors of a capsule that is off (on iOS a gray background)
 
-#### Scenario: 分類的值
+#### Scenario: the value of Category
 
-- **WHEN** 接著在 Filters 的 Category 選「Shopping」，再選「Travel」
-- **THEN** 只選 Shopping 時第一顆膠囊是開著的「Shopping」，名稱是「Category, Shopping」；兩個都選時是「2 Categories」，名稱是「Category, 2 Categories」；它仍是第一顆
+- **WHEN** next, "Shopping" is chosen in Category on Filters, then "Travel"
+- **THEN** when only Shopping is chosen, the first capsule is "Shopping", on, with the accessibility label "Category, Shopping"; when the two are both chosen, it is "2 Categories", with the accessibility label "Category, 2 Categories"; it is still the first capsule
 
-#### Scenario: 帳本的值
+#### Scenario: the value of Ledger
 
-- **WHEN** 在 Ledger 選「Brisbane」，再選「Personal」
-- **THEN** 膠囊依序是「Brisbane」和「2 Ledgers」，名稱是「Ledger, Brisbane」和「Ledger, 2 Ledgers」
+- **WHEN** "Brisbane" is chosen in Ledger, then "Personal"
+- **THEN** the capsule is "Brisbane", then "2 Ledgers", with the accessibility labels "Ledger, Brisbane" and "Ledger, 2 Ledgers"
 
-#### Scenario: 金額的值
+#### Scenario: the value of Amount
 
-- **WHEN** Min 是「10」、Max 是「50」；或只有 Min「10」；或只有 Max「50」
-- **THEN** Amount 的膠囊分別是「10 – 50」、「10 or more」和「50 or less」，名稱分別是「Amount, 10 – 50」、「Amount, 10 or more」和「Amount, 50 or less」
+- **WHEN** Min is "10" and Max is "50"; or only Min is "10"; or only Max is "50"
+- **THEN** Amount's capsule is, respectively, "10 – 50", "10 or more" and "50 or less", with the accessibility labels, respectively, "Amount, 10 – 50", "Amount, 10 or more" and "Amount, 50 or less"
 
-#### Scenario: 幣別
+#### Scenario: currency
 
-- **WHEN** 有 JPY 和 USD 的支出，在 Currency 選「JPY」
-- **THEN** 膠囊列最後一顆是開著的「JPY」，名稱是「Currency, JPY」；選回 All 而且沒有其他篩選時，膠囊列消失
+- **WHEN** there are JPY and USD expenses, and "JPY" is chosen in Currency
+- **THEN** the last capsule of the capsule row is "JPY", on, with the accessibility label "Currency, JPY"; when All is chosen again and there is no other filter, the capsule row disappears
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** 名字是「Taylor」，Brisbane 有 Taylor 付的「Dinner」和 Casey 付的「Taxi」，在 Brisbane 的畫面的 Paid by 選「Casey」，再選「You」，再取消 Casey
-- **THEN** 膠囊列在你的淨額下面，由左而右是「Category」、Paid by 的膠囊和「Amount」；Paid by 的膠囊依序是「Paid by Casey」、「2 Payers」和「Paid by You」，名稱依序是「Paid by, Casey」、「Paid by, 2 Payers」和「Paid by, You」
+- **WHEN** the name is "Taylor", Brisbane has "Dinner", paid by Taylor, and "Taxi", paid by Casey, and on Brisbane's screen "Casey" is chosen in Paid by, then "You", and then Casey is deselected
+- **THEN** the capsule row is below your net, from left to right "Category", Paid by's capsule and "Amount"; Paid by's capsule is "Paid by Casey", "2 Payers" and "Paid by You", in that order, with the accessibility labels "Paid by, Casey", "Paid by, 2 Payers" and "Paid by, You", in that order
 
-#### Scenario: 按 Paid by Me 的膠囊
+#### Scenario: tapping the Paid by Me capsule
 
-- **WHEN** 篩選是 Paid by Me 和 Category 的 Shopping 時按「Paid by Me」的膠囊，再按一次
-- **THEN** 第一次按完它是關著的顏色，卡片是全部 Shopping 的支出，膠囊列還在；第二次按完它又是開著的顏色
+- **WHEN** while the filter is Paid by Me and Category's Shopping, the "Paid by Me" capsule is tapped, then tapped once more
+- **THEN** after the first tap, it is in the colors of a capsule that is off, the cards are all the Shopping expenses, and the capsule row is still there; after the second tap, it is in the colors of a capsule that is on again
 
-#### Scenario: 拿掉最後一個條件
+#### Scenario: removing the last condition
 
-- **WHEN** 篩選只有 Paid by Me 時按「Paid by Me」的膠囊
-- **THEN** 膠囊列消失，卡片是期間裡全部的支出
+- **WHEN** while the filter is only Paid by Me, the "Paid by Me" capsule is tapped
+- **THEN** the capsule row disappears, and the cards are all the expenses in the period
 
-#### Scenario: 沒有卡片時
+#### Scenario: with no cards
 
-- **WHEN** 有 8.75 USD 的支出，Min 是「100」
-- **THEN** 膠囊列還在，Amount 的膠囊是「100 or more」
+- **WHEN** there is an expense of 8.75 USD, and Min is "100"
+- **THEN** the capsule row is still there, and Amount's capsule is "100 or more"
 
-#### Scenario: 搜尋中
+#### Scenario: while searching
 
-- **WHEN** 篩選是 Category 的 Shopping 時搜尋「shoes」
-- **THEN** 這個畫面由上而下是膠囊列、第一個日期那一行（右邊是筆數和排序鈕）、卡片
+- **WHEN** "shoes" is searched for while the filter is Category's Shopping
+- **THEN** this screen has, from top to bottom, the capsule row, the first date line (with the count and the sort button on its right) and the cards
 
-### Requirement: LEDGER-134.1 (e2e) iOS 上分類、帳本、付款人和幣別的膠囊是系統選單
+### Requirement: LEDGER-134.1 (e2e) On iOS, the Category, Ledger, Paid by and Currency capsules are system menus
 
-WHERE iOS，the mobile app SHALL 讓 Category、Ledger、Paid by 和 Currency 的膠囊各是一個系統選單：按一下就從膠囊彈出選單，列出這個條件的選項（LEDGER-130.1），選了的打勾；Category、Ledger 和 Paid by 的選單按一項就選它或取消它，選單不關閉，按選單外面才關閉；Currency 的選單按一項就選它並關閉。每按一項，卡片、清單上方的總額、筆數和膠囊都立即跟著改。在選單裡取消了這個畫面最後一個條件時，膠囊列立即消失，選單跟著關閉（LEDGER-133.2）；要換成別的選擇，先選新的再取消舊的。
+WHERE iOS, the mobile app SHALL make the Category, Ledger, Paid by and Currency capsules each a system menu: a tap pops up the menu from the capsule, listing this condition's options (LEDGER-130.1), with a checkmark on those chosen; in the Category, Ledger and Paid by menus, tapping an option chooses it or deselects it, and the menu does not close, closing only when outside the menu is tapped; in the Currency menu, tapping an option chooses it and closes the menu. With each tap on an option, the cards, the total above the list, the count and the capsules all change at once. When this screen's last condition is deselected in the menu, the capsule row disappears at once, and the menu closes with it (LEDGER-133.2); to change to another choice, the new one is chosen first, and then the old one deselected.
 
-#### Scenario: 分類
+#### Scenario: categories
 
-- **WHEN** iOS 上有今天的 Food & Dining 的「Coffee」、Shopping 的「Shoes」和 Travel 的「Train」，以及 Brisbane 的「Dinner」和「Taxi」，Taylor 都有分攤，在 Filters 把 Lowest amount 改成「1」並按「Done」，按「Category」的膠囊，依序按「Shopping」和「Travel」，再按選單外面
-- **THEN** 選單列出「Food & Dining」、「Shopping」和「Travel」；兩次按完選單都還開著，按過的那一項打勾；關閉之後卡片是 Train 和 Shoes，那一行是「2 items」，膠囊的名稱是「Category, 2 Categories」
+- **WHEN** on iOS, there are today's "Coffee" of Food & Dining, "Shoes" of Shopping and "Train" of Travel, and Brisbane's "Dinner" and "Taxi", all shared by Taylor; on Filters, Lowest amount is changed to "1" and "Done" is tapped; the "Category" capsule is tapped, "Shopping" and "Travel" are tapped in that order, and then outside the menu is tapped
+- **THEN** the menu lists "Food & Dining", "Shopping" and "Travel"; after each of the two taps, the menu is still open, and the option tapped has a checkmark; after the menu closes, the cards are Train and Shoes, the line is "2 items", and the capsule's accessibility label is "Category, 2 Categories"
 
-#### Scenario: 取消一項
+#### Scenario: deselecting one
 
-- **WHEN** 接著按「Category, 2 Categories」的膠囊，按「Travel」，再按選單外面
-- **THEN** 卡片只有 Shoes，膠囊的名稱是「Category, Shopping」
+- **WHEN** next, the "Category, 2 Categories" capsule is tapped, "Travel" is tapped, and then outside the menu is tapped
+- **THEN** the only card is Shoes's, and the capsule's accessibility label is "Category, Shopping"
 
-#### Scenario: 帳本
+#### Scenario: ledgers
 
-- **WHEN** 把 Category 的 Shopping 也取消之後，按「Ledger」的膠囊，按「Brisbane」，再按選單外面
-- **THEN** 選單列出「Personal」和「Brisbane」，按了 Brisbane 之後選單還開著；關閉之後卡片是 Dinner 和 Taxi，膠囊的名稱是「Ledger, Brisbane」
+- **WHEN** after Category's Shopping is deselected too, the "Ledger" capsule is tapped, "Brisbane" is tapped, and then outside the menu is tapped
+- **THEN** the menu lists "Personal" and "Brisbane", and is still open after Brisbane is tapped; after it closes, the cards are Dinner and Taxi, and the capsule's accessibility label is "Ledger, Brisbane"
 
-#### Scenario: 付款人
+#### Scenario: payers
 
-- **WHEN** iOS 上 Brisbane 有你付的「Dinner」和 Casey 付的「Taxi」，在 Brisbane 的畫面的 Filters 把 Lowest amount 改成「1」並按「Done」，按「Paid by」的膠囊，按「Casey」，再按選單外面
-- **THEN** 選單列出「You」和「Casey」；關閉之後卡片只有 Taxi，膠囊的名稱是「Paid by, Casey」
+- **WHEN** on iOS, Brisbane has "Dinner", paid by you, and "Taxi", paid by Casey; on Filters on Brisbane's screen, Lowest amount is changed to "1" and "Done" is tapped, the "Paid by" capsule is tapped, "Casey" is tapped, and then outside the menu is tapped
+- **THEN** the menu lists "You" and "Casey"; after it closes, the only card is Taxi's, and the capsule's accessibility label is "Paid by, Casey"
 
-#### Scenario: 換一個付款人
+#### Scenario: changing the payer
 
-- **WHEN** 接著按「Amount, 1 or more」的膠囊，把 Lowest amount 的文字刪掉，按小視窗外面，再按「Paid by, Casey」的膠囊，按「You」，再按「Casey」，再按選單外面
-- **THEN** 兩次按完選單都還開著；關閉之後卡片只有 Dinner，膠囊的名稱是「Paid by, You」
+- **WHEN** next, the "Amount, 1 or more" capsule is tapped, Lowest amount's text is deleted, outside the popup is tapped, then the "Paid by, Casey" capsule is tapped, "You" is tapped, then "Casey", and then outside the menu is tapped
+- **THEN** after each of the two taps, the menu is still open; after it closes, the only card is Dinner's, and the capsule's accessibility label is "Paid by, You"
 
-#### Scenario: 取消最後一個條件
+#### Scenario: deselecting the last condition
 
-- **WHEN** 接著按「Paid by, You」的膠囊，按「You」
-- **THEN** 選單關閉，膠囊列消失，Dinner 和 Taxi 的卡片都在，標題列是「Filters」
+- **WHEN** next, the "Paid by, You" capsule is tapped, and "You" is tapped
+- **THEN** the menu closes, the capsule row disappears, the cards of Dinner and Taxi are both there, and the header has "Filters"
 
-#### Scenario: 幣別
+#### Scenario: currency
 
-- **WHEN** iOS 上有 JPY 的「Ramen」和 USD 的「Coffee」，有篩選時按「Currency」的膠囊，按「JPY」
-- **THEN** 選單列出「All」、「JPY」和「USD」；按了之後選單關閉，卡片只有 Ramen，膠囊的名稱是「Currency, JPY」
+- **WHEN** on iOS, there are "Ramen" in JPY and "Coffee" in USD, and while there is a filter, the "Currency" capsule is tapped, then "JPY"
+- **THEN** the menu lists "All", "JPY" and "USD"; after the tap, the menu closes, the only card is Ramen's, and the capsule's accessibility label is "Currency, JPY"
 
-### Requirement: LEDGER-135.1 (e2e) iOS 上金額的膠囊彈出最小和最大兩個數字欄位
+### Requirement: LEDGER-135.1 (e2e) On iOS, the Amount capsule pops up the two number fields for the lowest and the highest amount
 
-WHERE iOS，WHEN 使用者按 Amount 的膠囊，the mobile app SHALL 從膠囊彈出一個小視窗（popover），裡面只有名稱是「Lowest amount」、提示文字「Min」的數字欄位、「–」和名稱是「Highest amount」、提示文字「Max」的數字欄位，帶著現在的 Min 和 Max，游標在 Lowest amount，鍵盤是有小數點的數字鍵盤；使用者每改一次文字，卡片、清單上方的總額、筆數和膠囊就立即跟著改（LEDGER-131.1）；按小視窗外面就關閉小視窗、收起鍵盤，那一下不觸發底下的東西，和支出表單的清單一樣（LEDGER-100.3；手動檢查見 LEDGER-145.2）。欄位清空而這個畫面沒有其他條件時，小視窗和膠囊列都還在，可以接著輸入；小視窗關閉時沒有篩選，膠囊列才消失（LEDGER-133.2）。
+WHERE iOS, WHEN the user taps the Amount capsule, the mobile app SHALL pop up a small popup (a popover) from the capsule, holding only a number field with the accessibility label "Lowest amount" and the placeholder "Min", "–", and a number field with the accessibility label "Highest amount" and the placeholder "Max", with the current Min and Max in them, the cursor in Lowest amount, and a keyboard of digits and a decimal point; each time the user changes the text, the cards, the total above the list, the count and the capsules change at once (LEDGER-131.1); tapping outside the popup closes the popup and dismisses the keyboard, and that tap triggers nothing underneath, as with the expense form's lists (LEDGER-100.3; for the manual check, see LEDGER-145.2). When the fields are cleared and this screen has no other condition, the popup and the capsule row both stay, and typing can go on; the capsule row disappears only when the popup closes and there is then no filter (LEDGER-133.2).
 
-#### Scenario: 最小
+#### Scenario: lowest
 
-- **WHEN** iOS 上有今天的 3.00 USD 的「Small」和 9.00 USD 的「Large」，以及 Brisbane 的 60.00 USD 的「Dinner」和 25.00 USD 的「Taxi」，在 Filters 把 Lowest amount 改成「1」並按「Done」，按「Amount, 1 or more」的膠囊，把 Lowest amount 的文字刪掉，輸入「5」
-- **THEN** 小視窗裡是「Lowest amount」和「Highest amount」兩個欄位，打開時游標在 Lowest amount，它帶著「1」；把「1」刪掉時這個畫面沒有篩選，小視窗和膠囊列都還在；輸入之後小視窗還開著
+- **WHEN** on iOS, there are today's "Small" of 3.00 USD and "Large" of 9.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD; on Filters, Lowest amount is changed to "1" and "Done" is tapped, the "Amount, 1 or more" capsule is tapped, Lowest amount's text is deleted, and "5" is typed
+- **THEN** the popup holds the two fields "Lowest amount" and "Highest amount", and when it opens, the cursor is in Lowest amount, which holds "1"; when "1" is deleted, this screen has no filter, and the popup and the capsule row are both still there; after the typing, the popup is still open
 
-#### Scenario: 關閉
+#### Scenario: closing
 
-- **WHEN** 接著按小視窗外面
-- **THEN** 小視窗關閉，鍵盤收起；膠囊的名稱是「Amount, 5 or more」，那一行是「3 items」，沒有 Small 的卡片
+- **WHEN** next, outside the popup is tapped
+- **THEN** the popup closes, and the keyboard is dismissed; the capsule's accessibility label is "Amount, 5 or more", the line is "3 items", and there is no card of Small
 
-#### Scenario: 最大
+#### Scenario: highest
 
-- **WHEN** 再按「Amount, 5 or more」的膠囊，按「Highest amount」，輸入「10」，再按小視窗外面
-- **THEN** 膠囊的名稱是「Amount, 5 – 10」，卡片只有 Large
+- **WHEN** the "Amount, 5 or more" capsule is tapped again, "Highest amount" is tapped, "10" is typed, and then outside the popup is tapped
+- **THEN** the capsule's accessibility label is "Amount, 5 – 10", and the only card is Large's
 
-#### Scenario: 沒有符合的
+#### Scenario: nothing matching
 
-- **WHEN** 再按「Amount, 5 – 10」的膠囊，把 Lowest amount 改成「100」，再按小視窗外面
-- **THEN** 膠囊的名稱是「Amount, 100 – 10」，顯示「No Matching Expenses」；按「Clear Filters」之後膠囊列消失，Small 和 Large 的卡片都在
+- **WHEN** the "Amount, 5 – 10" capsule is tapped again, Lowest amount is changed to "100", and then outside the popup is tapped
+- **THEN** the capsule's accessibility label is "Amount, 100 – 10", and "No Matching Expenses" shows; after "Clear Filters" is tapped, the capsule row disappears, and the cards of Small and Large are both there
 
-#### Scenario: 清空之後關閉
+#### Scenario: closing after clearing
 
-- **WHEN** 再在 Filters 把 Lowest amount 改成「1」並按「Done」，按「Amount, 1 or more」的膠囊，把 Lowest amount 的文字刪掉，再按小視窗外面
-- **THEN** 刪掉之後小視窗還開著；關閉之後膠囊列消失，標題列是「Filters」
+- **WHEN** then, on Filters, Lowest amount is changed to "1" and "Done" is tapped, the "Amount, 1 or more" capsule is tapped, Lowest amount's text is deleted, and then outside the popup is tapped
+- **THEN** after the deletion, the popup is still open; after it closes, the capsule row disappears, and the header has "Filters"
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** 在 Brisbane 的畫面的 Filters 把 Lowest amount 改成「1」並按「Done」，按「Amount, 1 or more」的膠囊，把 Lowest amount 改成「30」，再按小視窗外面
-- **THEN** 膠囊的名稱是「Amount, 30 or more」，卡片只有 Dinner
+- **WHEN** on Filters on Brisbane's screen, Lowest amount is changed to "1" and "Done" is tapped, the "Amount, 1 or more" capsule is tapped, Lowest amount is changed to "30", and then outside the popup is tapped
+- **THEN** the capsule's accessibility label is "Amount, 30 or more", and the only card is Dinner's
 
-### Requirement: LEDGER-136.2 (e2e android) Android 上分類、帳本、付款人和幣別的膠囊是 Material 的選單
+### Requirement: LEDGER-136.2 (e2e android) On Android, the Category, Ledger, Paid by and Currency capsules are Material menus
 
-WHERE Android，the mobile app SHALL 讓 Category、Ledger、Paid by 和 Currency 的膠囊各是一個 Material 3 的下拉選單：按一下就從膠囊下面彈出選單，不開啟 Filters；選單列出這個條件的選項（LEDGER-130.1），選了的有勾號、底色和其他項不同，螢幕閱讀器把它讀成已勾選，和 Settings 的選單一樣。Category、Ledger 和 Paid by 的選單按一項就選它或取消它，選單不關閉；Currency 的選單按一項就選它並關閉。按選單外面或按返回鍵就關閉選單，那一下不觸發底下的東西。每按一項，卡片、清單上方的總額、筆數和膠囊都立即跟著改。在選單裡取消了這個畫面最後一個條件時，膠囊列立即消失，選單跟著關閉（LEDGER-133.2）。Paid by Me 的膠囊照 LEDGER-133.2，按了就開或關。
+WHERE Android, the mobile app SHALL make the Category, Ledger, Paid by and Currency capsules each a Material 3 dropdown menu: a tap pops up the menu below the capsule, without opening Filters; the menu lists this condition's options (LEDGER-130.1), and those chosen have a checkmark and a background different from the other options', and the screen reader reads them as checked, as in Settings' menus. In the Category, Ledger and Paid by menus, tapping an option chooses it or deselects it, and the menu does not close; in the Currency menu, tapping an option chooses it and closes the menu. Tapping outside the menu or pressing the back button closes the menu, and that tap or press triggers nothing underneath. With each tap on an option, the cards, the total above the list, the count and the capsules all change at once. When this screen's last condition is deselected in the menu, the capsule row disappears at once, and the menu closes with it (LEDGER-133.2). The Paid by Me capsule follows LEDGER-133.2: a tap turns it on or off.
 
-#### Scenario: 分類
+#### Scenario: categories
 
-- **WHEN** Android 上有今天的 Food & Dining 的「Coffee」、Shopping 的「Shoes」和 Travel 的「Train」，以及 Brisbane 的「Dinner」和「Taxi」，Taylor 都有分攤，在 Filters 把 Lowest amount 改成「1」並按「Done」，按「Category」的膠囊，依序按「Shopping」和「Travel」，再按選單外面
-- **THEN** 選單從膠囊下面彈出，列出「Food & Dining」、「Shopping」和「Travel」，沒有開啟 Filters；兩次按完選單都還開著，按過的那一項標示為已勾選；關閉之後卡片是 Train 和 Shoes，那一行是「2 items」，膠囊的名稱是「Category, 2 Categories」
+- **WHEN** on Android, there are today's "Coffee" of Food & Dining, "Shoes" of Shopping and "Train" of Travel, and Brisbane's "Dinner" and "Taxi", all shared by Taylor; on Filters, Lowest amount is changed to "1" and "Done" is tapped; the "Category" capsule is tapped, "Shopping" and "Travel" are tapped in that order, and then outside the menu is tapped
+- **THEN** the menu pops up below the capsule, listing "Food & Dining", "Shopping" and "Travel", and Filters does not open; after each of the two taps, the menu is still open, and the option tapped is marked as checked; after the menu closes, the cards are Train and Shoes, the line is "2 items", and the capsule's accessibility label is "Category, 2 Categories"
 
-#### Scenario: 帳本
+#### Scenario: ledgers
 
-- **WHEN** 接著把 Category 的兩項都取消之後，按「Ledger」的膠囊，按「Brisbane」，再按返回鍵
-- **THEN** 選單列出「Personal」和「Brisbane」，按了 Brisbane 之後選單還開著；按返回鍵只關閉選單，卡片是 Dinner 和 Taxi，膠囊的名稱是「Ledger, Brisbane」
+- **WHEN** next, after the two options of Category are both deselected, the "Ledger" capsule is tapped, "Brisbane" is tapped, and then the back button is pressed
+- **THEN** the menu lists "Personal" and "Brisbane", and is still open after Brisbane is tapped; pressing the back button only closes the menu, the cards are Dinner and Taxi, and the capsule's accessibility label is "Ledger, Brisbane"
 
-#### Scenario: 付款人
+#### Scenario: payers
 
-- **WHEN** Android 上 Brisbane 有你付的「Dinner」和 Casey 付的「Taxi」，在 Brisbane 的畫面的 Filters 把 Lowest amount 改成「1」並按「Done」，按「Paid by」的膠囊，按「Casey」，再按選單外面
-- **THEN** 選單列出「You」和「Casey」；關閉之後卡片只有 Taxi，膠囊的名稱是「Paid by, Casey」
+- **WHEN** on Android, Brisbane has "Dinner", paid by you, and "Taxi", paid by Casey; on Filters on Brisbane's screen, Lowest amount is changed to "1" and "Done" is tapped, the "Paid by" capsule is tapped, "Casey" is tapped, and then outside the menu is tapped
+- **THEN** the menu lists "You" and "Casey"; after it closes, the only card is Taxi's, and the capsule's accessibility label is "Paid by, Casey"
 
-#### Scenario: 取消最後一個條件
+#### Scenario: deselecting the last condition
 
-- **WHEN** 接著在金額的 sheet 把 Lowest amount 的文字刪掉並關閉 sheet，再按「Paid by, Casey」的膠囊，按「Casey」
-- **THEN** 選單關閉，膠囊列消失，Dinner 和 Taxi 的卡片都在，標題列是「Filters」
+- **WHEN** next, in Amount's sheet, Lowest amount's text is deleted and the sheet is closed, then the "Paid by, Casey" capsule is tapped, and "Casey" is tapped
+- **THEN** the menu closes, the capsule row disappears, the cards of Dinner and Taxi are both there, and the header has "Filters"
 
-#### Scenario: 幣別
+#### Scenario: currency
 
-- **WHEN** Android 上有 JPY 的「Ramen」和 USD 的「Coffee」，有篩選時按「Currency」的膠囊，按「JPY」
-- **THEN** 選單列出「All」、「JPY」和「USD」；按了之後選單關閉，卡片只有 Ramen，膠囊的名稱是「Currency, JPY」
+- **WHEN** on Android, there are "Ramen" in JPY and "Coffee" in USD, and while there is a filter, the "Currency" capsule is tapped, then "JPY"
+- **THEN** the menu lists "All", "JPY" and "USD"; after the tap, the menu closes, the only card is Ramen's, and the capsule's accessibility label is "Currency, JPY"
 
-### Requirement: LEDGER-150.1 (e2e android) Android 上金額的膠囊打開從底部升起的 sheet
+### Requirement: LEDGER-150.1 (e2e android) On Android, the Amount capsule opens a bottom sheet
 
-WHERE Android，WHEN 使用者按 Amount 的膠囊，the mobile app SHALL 不開啟 Filters，從畫面底部升起一個 Material 3 的 sheet，蓋在這個畫面上，高度只到裝得下它的內容：裡面只有名稱是「Lowest amount」、提示文字「Min」的數字欄位、「–」和名稱是「Highest amount」、提示文字「Max」的數字欄位，帶著現在的 Min 和 Max。Sheet 一打開，游標就在 Lowest amount 的文字後面，鍵盤打開，是有小數點的數字鍵盤，sheet 在鍵盤上方。使用者每改一次文字，卡片、清單上方的總額、筆數和膠囊就立即跟著改（LEDGER-131.1）。按 sheet 外面、按返回鍵或把 sheet 往下滑，就關閉 sheet、收起鍵盤，按外面那一下不觸發底下的東西；鍵盤開著時按返回鍵先收起鍵盤，和 Android 其他地方一樣。欄位清空而這個畫面沒有其他條件時，sheet 和膠囊列都還在，可以接著輸入；sheet 關閉時沒有篩選，膠囊列才消失（LEDGER-133.2）。
+WHERE Android, WHEN the user taps the Amount capsule, the mobile app SHALL, without opening Filters, raise a Material 3 sheet from the bottom of the screen, over this screen, only as tall as its content needs: it holds only a number field with the accessibility label "Lowest amount" and the placeholder "Min", "–", and a number field with the accessibility label "Highest amount" and the placeholder "Max", with the current Min and Max in them. As soon as the sheet opens, the cursor is after the text of Lowest amount, and the keyboard is open, a keyboard of digits and a decimal point, with the sheet above it. Each time the user changes the text, the cards, the total above the list, the count and the capsules change at once (LEDGER-131.1). Tapping outside the sheet, pressing the back button or swiping the sheet down closes the sheet and dismisses the keyboard, and the tap outside triggers nothing underneath; while the keyboard is open, pressing the back button first dismisses the keyboard, as elsewhere on Android. When the fields are cleared and this screen has no other condition, the sheet and the capsule row both stay, and typing can go on; the capsule row disappears only when the sheet closes and there is then no filter (LEDGER-133.2).
 
-#### Scenario: 最小
+#### Scenario: lowest
 
-- **WHEN** Android 上有今天的 3.00 USD 的「Small」和 9.00 USD 的「Large」，以及 Brisbane 的 60.00 USD 的「Dinner」和 25.00 USD 的「Taxi」，在 Filters 把 Lowest amount 改成「1」並按「Done」，按「Amount, 1 or more」的膠囊，把 Lowest amount 的文字刪掉，輸入「5」
-- **THEN** 升起的 sheet 裡是「Lowest amount」和「Highest amount」兩個欄位，沒有開啟 Filters；打開時游標在 Lowest amount 的「1」後面；把「1」刪掉時這個畫面沒有篩選，sheet 和膠囊列都還在；輸入之後 sheet 還開著
+- **WHEN** on Android, there are today's "Small" of 3.00 USD and "Large" of 9.00 USD, and Brisbane's "Dinner" of 60.00 USD and "Taxi" of 25.00 USD; on Filters, Lowest amount is changed to "1" and "Done" is tapped, the "Amount, 1 or more" capsule is tapped, Lowest amount's text is deleted, and "5" is typed
+- **THEN** the sheet that rises holds the two fields "Lowest amount" and "Highest amount", and Filters does not open; when it opens, the cursor is after the "1" in Lowest amount; when "1" is deleted, this screen has no filter, and the sheet and the capsule row are both still there; after the typing, the sheet is still open
 
-#### Scenario: 關閉
+#### Scenario: closing
 
-- **WHEN** 接著按 sheet 外面
-- **THEN** sheet 關閉，鍵盤收起；膠囊的名稱是「Amount, 5 or more」，那一行是「3 items」，沒有 Small 的卡片
+- **WHEN** next, outside the sheet is tapped
+- **THEN** the sheet closes, and the keyboard is dismissed; the capsule's accessibility label is "Amount, 5 or more", the line is "3 items", and there is no card of Small
 
-#### Scenario: 最大
+#### Scenario: highest
 
-- **WHEN** 再按「Amount, 5 or more」的膠囊，按「Highest amount」，輸入「10」，再按 sheet 外面
-- **THEN** 膠囊的名稱是「Amount, 5 – 10」，卡片只有 Large
+- **WHEN** the "Amount, 5 or more" capsule is tapped again, "Highest amount" is tapped, "10" is typed, and then outside the sheet is tapped
+- **THEN** the capsule's accessibility label is "Amount, 5 – 10", and the only card is Large's
 
-#### Scenario: 清空之後關閉
+#### Scenario: closing after clearing
 
-- **WHEN** 再在 Filters 把 Lowest amount 改成「1」、Highest amount 清空並按「Done」，按「Amount, 1 or more」的膠囊，把 Lowest amount 的文字刪掉，再按 sheet 外面
-- **THEN** 刪掉之後 sheet 還開著；關閉之後膠囊列消失，標題列是「Filters」
+- **WHEN** then, on Filters, Lowest amount is changed to "1" and Highest amount is cleared, and "Done" is tapped; the "Amount, 1 or more" capsule is tapped, Lowest amount's text is deleted, and then outside the sheet is tapped
+- **THEN** after the deletion, the sheet is still open; after it closes, the capsule row disappears, and the header has "Filters"
 
-#### Scenario: 按返回鍵
+#### Scenario: pressing the back button
 
-- **WHEN** Min 是「1」時按「Amount, 1 or more」的膠囊，按兩次返回鍵
-- **THEN** 第一次按完鍵盤收起，sheet 還開著；第二次按完 sheet 關閉，畫面仍是支出清單，膠囊的名稱是「Amount, 1 or more」
+- **WHEN** while Min is "1", the "Amount, 1 or more" capsule is tapped, and the back button is pressed two times
+- **THEN** after the first press, the keyboard is dismissed, and the sheet is still open; after the second press, the sheet closes, the screen is still the expense list, and the capsule's accessibility label is "Amount, 1 or more"
 
-### Requirement: LEDGER-137.1 有篩選時那一行顯示筆數
+### Requirement: LEDGER-137.1 The first date line shows the count when there is a filter
 
-WHILE 支出清單或群組的畫面有篩選、不在搜尋中而且有卡片，the mobile app SHALL 在第一個日期那一行（LEDGER-122.5）排序鈕的左邊顯示列出的支出的筆數，寫法和 LEDGER-126.2 一樣：「<筆數> items」，只有一筆時是「1 item」，用手機地區的數字格式顯示；算的是日期在期間裡又通過篩選的每一筆，清單只畫出螢幕上和附近的卡片時（LEDGER-118.2）也一樣。沒有篩選也不在搜尋中時，那一行沒有筆數。
+WHILE the expense list or a group's screen has a filter, is not searching and has cards, the mobile app SHALL show, on the first date line (LEDGER-122.5), on the left of the sort button, the count of the expenses listed, written as in LEDGER-126.2: "<count> items", and "1 item" when there is only one, in the phone region's number format; it counts every expense whose date is in the period and that passes the filter, the same when the list draws only the cards on and near the screen (LEDGER-118.2). When there is no filter and the screen is not searching, the line has no count.
 
-#### Scenario: 有篩選
+#### Scenario: with a filter
 
-- **WHEN** 今天是 `2026-10-30`，有今天的 Shopping 的「Shoes」和「Hat」，以及 Food & Dining 的「Coffee run」，在 Filters 的 Category 選「Shopping」
-- **THEN** 膠囊列下面，第一個日期那一行的日期右邊由左而右是「2 items」和排序鈕
+- **WHEN** today is `2026-10-30`, there are today's "Shoes" and "Hat" of Shopping and "Coffee run" of Food & Dining, and "Shopping" is selected under Category in Filters
+- **THEN** below the capsule row, on the right of the date on the first date line are, from left to right, "2 items" and the sort button
 
-#### Scenario: 一筆
+#### Scenario: one expense
 
-- **WHEN** 接著把 Hat 移到垃圾桶
-- **THEN** 那一行是「1 item」和排序鈕
+- **WHEN** then Hat is moved to the trash
+- **THEN** the line has "1 item" and the sort button
 
-#### Scenario: 清除之後
+#### Scenario: after clearing
 
-- **WHEN** 按 Filters 的「Clear Filters」
-- **THEN** 第一個日期那一行只有日期和排序鈕
+- **WHEN** "Clear Filters" is tapped in Filters
+- **THEN** the first date line has only the date and the sort button
 
-#### Scenario: 只算期間裡的
+#### Scenario: only those in the period count
 
-- **WHEN** 今天是 `2026-10-30`，有 `2026-10-01` 和 `2026-09-30` 的 Shopping 的支出各一筆，期間是 October 2026，Category 選「Shopping」
-- **THEN** 那一行是「1 item」；把期間換成全部期間時是「2 items」，清單上方的總額是兩筆的總和，不是張數
+- **WHEN** today is `2026-10-30`, there is one Shopping expense each dated `2026-10-01` and `2026-09-30`, the period is October 2026, and "Shopping" is selected under Category
+- **THEN** the line has "1 item"; when the period is changed to the whole period, it has "2 items", and the total above the list is the sum of the two expenses, not the card count
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** Brisbane 有 Casey 付的「Taxi」和「Hotel」，以及 Taylor 付的「Dinner」，Paid by 選「Casey」
-- **THEN** 那一行是「2 items」和排序鈕
+- **WHEN** Brisbane has "Taxi" and "Hotel", paid by Casey, and "Dinner", paid by Taylor, and "Casey" is selected under Paid by
+- **THEN** the line has "2 items" and the sort button
 
-#### Scenario: 很多
+#### Scenario: many expenses
 
-- **WHEN** 今天是 `2026-11-18`，有依序新增、日期都是今天的 300 筆個人支出「Expense 1」到「Expense 300」，打開 Paid by Me
-- **THEN** 那一行是「300 items」；畫出的卡片不到 300 張
+- **WHEN** today is `2026-11-18`, there are 300 personal expenses, "Expense 1" to "Expense 300", added in that order and all dated today, and Paid by Me is turned on
+- **THEN** the line has "300 items"; fewer than 300 cards are drawn
 
-#### Scenario: 一千筆
+#### Scenario: a thousand expenses
 
-- **WHEN** 手機設定的地區是德國，有 1,000 筆 1.00 USD 的個人支出，期間是全部期間，Min 是「1」
-- **THEN** 那一行是「1.000 items」
+- **WHEN** the region set on the phone is Germany, there are 1,000 personal expenses of 1.00 USD, the period is the whole period, and Min is "1"
+- **THEN** the line has "1.000 items"
 
-### Requirement: LEDGER-138.1 篩選之後沒有支出時說明
+### Requirement: LEDGER-138.1 Explains when no expenses are left after filtering
 
-WHILE 支出清單或群組的畫面有篩選、不在搜尋中、沒有卡片，而這個畫面有可列的支出，the mobile app SHALL 在卡片的位置，也就是膠囊列的下面，顯示標題「No Matching Expenses」，標題下面是「Your expenses are still here. No expense matches the filters that are on.」，再下面是名稱是「Clear Filters」的按鈕，按一下就拿掉這個畫面的篩選（LEDGER-139.1）。期間不是全部期間，而這個畫面可列的支出裡有通過篩選、日期比期間的第一天早的時，the mobile app SHALL 在「Clear Filters」下面再放名稱是「Show <名稱>」的按鈕，和 LEDGER-116.3 的按鈕一樣，但只看通過篩選的支出：期間是某一年時，<名稱> 是其中日期最晚的那一筆所在的年份，其他時候是它所在的月份的名稱（LEDGER-108.2）；按一下就把期間換成那一年或那個月，篩選不變，那裡有通過篩選的卡片。沒有更早、通過篩選的支出時沒有這個按鈕。這時沒有第一個日期那一行（LEDGER-122.5），也沒有 LEDGER-116.3 的標題「No Expenses in <期間>」，期間裡本來就沒有支出時也一樣。在這個提示上左右滑動，和在 LEDGER-116.3 的提示上一樣換期間（LEDGER-114.2）。這個畫面沒有任何可列的支出時，顯示的仍是「No expenses to display. Add a personal expense or get involved in a group expense.」（LEDGER-32.2）或「No expenses in this group yet.」（GROUPS-20.2），不是這個提示。搜尋中沒有結果時見 LEDGER-127.2。
+WHILE the expense list or a group's screen has a filter, is not searching and has no cards, and this screen has expenses it can list, the mobile app SHALL show, in the cards' place, that is, below the capsule row, the title "No Matching Expenses", below the title "Your expenses are still here. No expense matches the filters that are on.", and below that a button named "Clear Filters", which removes this screen's filter when tapped (LEDGER-139.1). When the period is not the whole period, and the expenses this screen can list include some that pass the filter and whose date is earlier than the period's first day, the mobile app SHALL also put a button named "Show <name>" below "Clear Filters", like LEDGER-116.3's button but looking only at the expenses that pass the filter: when the period is a year, <name> is the year of the one among them with the latest date, and otherwise the name of its month (LEDGER-108.2); tapping it changes the period to that year or month, with the filter unchanged, and there are cards that pass the filter there. When there are no earlier expenses that pass the filter, there is no such button. There is then no first date line (LEDGER-122.5), and no LEDGER-116.3 title "No Expenses in <period>", the same when the period had no expenses to begin with. Swiping left or right on this message changes the period as on LEDGER-116.3's message (LEDGER-114.2). When this screen has no expenses it can list at all, what shows is still "No expenses to display. Add a personal expense or get involved in a group expense." (LEDGER-32.2) or "No expenses in this group yet." (GROUPS-20.2), not this message. For no results while searching, see LEDGER-127.2.
 
-#### Scenario: 沒有符合的
+#### Scenario: nothing matching
 
-- **WHEN** 今天是 `2026-10-30`，有今天的 8.75 USD 的「Coffee run」，Min 是「100」
-- **THEN** 總額是「—」，它下面是膠囊列，再下面是標題「No Matching Expenses」、「Your expenses are still here. No expense matches the filters that are on.」和按鈕「Clear Filters」；沒有卡片、排序鈕、筆數和「Show」的按鈕
+- **WHEN** today is `2026-10-30`, there is today's "Coffee run" of 8.75 USD, and Min is "100"
+- **THEN** the total is "—", below it is the capsule row, and below that are the title "No Matching Expenses", "Your expenses are still here. No expense matches the filters that are on." and the button "Clear Filters"; there are no cards, sort button, count or "Show" button
 
-#### Scenario: 按 Clear Filters
+#### Scenario: tapping Clear Filters
 
-- **WHEN** 接著按「Clear Filters」
-- **THEN** 提示和膠囊列都消失，有 Coffee run 的卡片，期間列仍是「October 2026」
+- **WHEN** then "Clear Filters" is tapped
+- **THEN** the message and the capsule row disappear, there is Coffee run's card, and the period row is still "October 2026"
 
-#### Scenario: 更早的期間有通過篩選的支出
+#### Scenario: an earlier period has expenses that pass the filter
 
-- **WHEN** 今天是 `2026-10-30`，只有日期是 `2026-08-15` 的 8.75 USD 的「Lunch」，期間是 October 2026，Min 是「1」
-- **THEN** 由上而下是「No Matching Expenses」、「Clear Filters」和「Show August 2026」，沒有「No Expenses in October 2026」
+- **WHEN** today is `2026-10-30`, there is only "Lunch" of 8.75 USD, dated `2026-08-15`, the period is October 2026, and Min is "1"
+- **THEN** from top to bottom are "No Matching Expenses", "Clear Filters" and "Show August 2026", and there is no "No Expenses in October 2026"
 
-#### Scenario: 按 Show
+#### Scenario: tapping Show
 
-- **WHEN** 接著按「Show August 2026」
-- **THEN** 期間列是「August 2026」，膠囊列的 Amount 仍是「1 or more」，有 Lunch 的卡片
+- **WHEN** then "Show August 2026" is tapped
+- **THEN** the period row is "August 2026", the capsule row's Amount is still "1 or more", and there is Lunch's card
 
-#### Scenario: 更早的支出要通過篩選
+#### Scenario: the earlier expenses must pass the filter
 
-- **WHEN** 今天是 `2026-10-30`，有 `2026-09-10` 的 Food & Dining 的「Lunch」和 `2026-08-15` 的 Shopping 的「Shoes」，期間是 October 2026，Category 選了 Shopping
-- **THEN** 按鈕是「Show August 2026」，不是 September 2026
+- **WHEN** today is `2026-10-30`, there are "Lunch" of Food & Dining, dated `2026-09-10`, and "Shoes" of Shopping, dated `2026-08-15`, the period is October 2026, and Shopping is selected under Category
+- **THEN** the button is "Show August 2026", not September 2026
 
-#### Scenario: 更早的支出都沒有通過篩選
+#### Scenario: no earlier expense passes the filter
 
-- **WHEN** 今天是 `2026-10-30`，只有日期是 `2026-08-15` 的 8.75 USD 的「Lunch」，期間是 October 2026，Min 是「100」
-- **THEN** 顯示「No Matching Expenses」和「Clear Filters」，沒有「Show」的按鈕；按「Clear Filters」之後是「No Expenses in October 2026」和「Show August 2026」
+- **WHEN** today is `2026-10-30`, there is only "Lunch" of 8.75 USD, dated `2026-08-15`, the period is October 2026, and Min is "100"
+- **THEN** "No Matching Expenses" and "Clear Filters" show, with no "Show" button; after "Clear Filters" is tapped, there are "No Expenses in October 2026" and "Show August 2026"
 
-#### Scenario: 年
+#### Scenario: a year
 
-- **WHEN** 今天是 `2026-10-30`，只有日期是 `2024-03-05` 的 8.75 USD 的「Flight」，期間是今年，Min 是「1」
-- **THEN** 按鈕是「Show 2024」；按了之後期間列是「2024」，有 Flight 的卡片
+- **WHEN** today is `2026-10-30`, there is only "Flight" of 8.75 USD, dated `2024-03-05`, the period is this year, and Min is "1"
+- **THEN** the button is "Show 2024"; after it is tapped, the period row is "2024", and there is Flight's card
 
-#### Scenario: 在提示上滑
+#### Scenario: swiping on the message
 
-- **WHEN** 今天是 `2026-10-30`，期間是 October 2026、顯示「No Matching Expenses」時，在這個標題上往右滑，再往左滑
-- **THEN** 期間依序是 September 2026 和 October 2026，篩選不變
+- **WHEN** today is `2026-10-30`; while the period is October 2026 and "No Matching Expenses" shows, this title is swiped right and then left
+- **THEN** the period is September 2026, then October 2026, with the filter unchanged
 
-#### Scenario: 全部期間
+#### Scenario: the whole period
 
-- **WHEN** 期間是全部期間，有 8.75 USD 的支出，Min 是「100」
-- **THEN** 顯示的是「No Matching Expenses」，沒有「Show」的按鈕
+- **WHEN** the period is the whole period, there is an expense of 8.75 USD, and Min is "100"
+- **THEN** what shows is "No Matching Expenses", with no "Show" button
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** 名字是「Taylor」，Brisbane 只有 Taylor 付、三人分攤的 60.00 USD 的「Dinner」，在 Brisbane 的畫面把 Min 改成「100」
-- **THEN** 由上而下是期間列「Group Total」、總額「—」、「You're owed: $40.00」、膠囊列和「No Matching Expenses」的提示；沒有「No expenses in this group yet.」
+- **WHEN** the name is "Taylor", Brisbane has only "Dinner" of 60.00 USD, paid by Taylor and shared by three people, and Min is changed to "100" on Brisbane's screen
+- **THEN** from top to bottom are the period row "Group Total", the total "—", "You're owed: $40.00", the capsule row and the "No Matching Expenses" message; there is no "No expenses in this group yet."
 
-#### Scenario: 沒有任何支出
+#### Scenario: no expenses at all
 
-- **WHEN** 第一次啟動 app，在 Filters 打開「Paid by Me」
-- **THEN** 支出清單顯示「No expenses to display. Add a personal expense or get involved in a group expense.」，沒有「No Matching Expenses」
+- **WHEN** the app is launched for the first time, and "Paid by Me" is turned on in Filters
+- **THEN** the expense list shows "No expenses to display. Add a personal expense or get involved in a group expense.", and there is no "No Matching Expenses"
 
-### Requirement: LEDGER-139.1 Clear Filters 只拿掉篩選
+### Requirement: LEDGER-139.1 Clear Filters removes only the filter
 
-The mobile app SHALL 在 Filters 最下面放名稱是「Clear Filters」的按鈕，這個畫面沒有篩選時停用。WHEN 使用者按它，或按 LEDGER-138.1、LEDGER-127.2 的「Clear Filters」，the mobile app SHALL 拿掉這個畫面的每一個條件：Category、Ledger 和 Paid by 沒有選擇，Paid by Me 關著，Min 和 Max 是空的，Currency 是 All；這個畫面的期間、自訂範圍的 From 和 To、排序和搜尋都不變，存起來的篩選也不變，Filters 開著的話仍開著。
+The mobile app SHALL put a button named "Clear Filters" at the bottom of Filters, disabled when this screen has no filter. WHEN the user taps it, or taps the "Clear Filters" of LEDGER-138.1 or LEDGER-127.2, the mobile app SHALL remove every condition of this screen: Category, Ledger and Paid by have no selection, Paid by Me is off, Min and Max are empty, and Currency is All; this screen's period, the custom range's From and To, the sort order and the search are all unchanged, and so are the saved filters, and Filters stays open if it is open.
 
-#### Scenario: 沒有篩選
+#### Scenario: no filter
 
-- **WHEN** 沒有篩選時打開 Filters
-- **THEN** 「Clear Filters」是停用的
+- **WHEN** while there is no filter, Filters is opened
+- **THEN** "Clear Filters" is disabled
 
-#### Scenario: 清除
+#### Scenario: clearing
 
-- **WHEN** 今天是 `2026-10-30`，支出清單的期間是 September 2026、排序是 Oldest First，Category 選了 Shopping，Min 是「10」，Paid by Me 開著，在 Filters 按「Clear Filters」
-- **THEN** Filters 仍開著，是「Date, September 2026」、「Category, Any」、關著的 Paid by Me 和空的 Lowest amount，「Clear Filters」停用；按 Done 之後沒有膠囊列，期間列仍是「September 2026」，排序鈕仍是「Sort By, Oldest First」
+- **WHEN** today is `2026-10-30`, the expense list's period is September 2026 and its sort order is Oldest First, Shopping is selected under Category, Min is "10", Paid by Me is on, and "Clear Filters" is tapped in Filters
+- **THEN** Filters stays open, with "Date, September 2026", "Category, Any", Paid by Me off and Lowest amount empty, and "Clear Filters" disabled; after Done is tapped, there is no capsule row, the period row is still "September 2026", and the sort button is still "Sort By, Oldest First"
 
-#### Scenario: 自訂範圍
+#### Scenario: a custom range
 
-- **WHEN** 期間是自訂範圍，From 是 `2026-09-10`、To 是 `2026-09-20`，Paid by Me 開著，按「Clear Filters」
-- **THEN** 期間仍是自訂範圍，From 和 To 仍是「Sep 10, 2026」和「Sep 20, 2026」
+- **WHEN** the period is a custom range, From is `2026-09-10` and To is `2026-09-20`, Paid by Me is on, and "Clear Filters" is tapped
+- **THEN** the period is still a custom range, and From and To are still "Sep 10, 2026" and "Sep 20, 2026"
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** Brisbane 的畫面的 Paid by 選了 Casey、排序是 Highest Amount，在 Filters 按「Clear Filters」
-- **THEN** 是「Paid by, Anyone」；排序仍是 Highest Amount，支出清單的篩選不變
+- **WHEN** on Brisbane's screen, Casey is selected under Paid by and the sort order is Highest Amount, and "Clear Filters" is tapped in Filters
+- **THEN** it is "Paid by, Anyone"; the sort order is still Highest Amount, and the expense list's filter is unchanged
 
-### Requirement: LEDGER-140.1 記住每個清單的篩選
+### Requirement: LEDGER-140.1 Remembers each list's filter
 
-The mobile app SHALL 把支出清單的篩選和每個群組的畫面的篩選存在本機資料，各存各的：重新啟動 app 或重新打開群組的畫面之後，每個畫面仍是它上次的篩選。期間不存（LEDGER-107.2），所以重新啟動之後支出清單是這個月，篩選仍是上次的。篩選只留在這支手機，不寫成同步的事件（SYNC-26.1）；它和存起來的篩選（LEDGER-143.3）都是全部資料的一部分（backup），匯入之後每個畫面用的是匯出檔裡的篩選和存起來的篩選。它們是用新的 migration 加進本機資料的：之前的 app 匯出的匯出檔照 BACKUP-18.1 升級之後匯入，匯入完成時每個畫面都沒有篩選，也沒有存起來的篩選。IF 篩選存不進本機資料，THEN the mobile app SHALL 跳出標題「Unable to Save Settings」、內容「Your settings could not be saved. Please try again.」的提示框，這個畫面的篩選、膠囊列和卡片都回到改之前的樣子，和排序存不進去時一樣（LEDGER-124.1、SHELL-33.1）。
+The mobile app SHALL store the expense list's filter and the filter of each group's screen in the local data, each on its own: after the app is relaunched or a group's screen is opened again, each screen still has its last filter. The period is not stored (LEDGER-107.2), so after a relaunch the expense list shows this month, and the filter is still the last one. The filter stays only on this phone and is not written as a sync event (SYNC-26.1); it and the saved filters (LEDGER-143.3) are part of all the data (backup), and after an import each screen uses the filter and the saved filters in the export file. They are added to the local data by a new migration: when an export file exported by an earlier app is imported after an upgrade as BACKUP-18.1 says, each screen has no filter and there are no saved filters once the import finishes. IF the filter cannot be saved to the local data, THEN the mobile app SHALL show an alert with the title "Unable to Save Settings" and the message "Your settings could not be saved. Please try again.", and this screen's filter, capsule row and cards all go back to how they were before the change, as when the sort order cannot be saved (LEDGER-124.1, SHELL-33.1).
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 支出清單的 Category 選了 Shopping、Min 是「10」，重新啟動 app
-- **THEN** 膠囊列的 Category 是「Shopping」、Amount 是「10 or more」，卡片只有通過的支出，標題列是「Filters, on」
+- **WHEN** Shopping is selected under the expense list's Category and Min is "10", and the app is relaunched
+- **THEN** the capsule row's Category is "Shopping" and its Amount is "10 or more", the cards are only those of the expenses that pass, and the header has "Filters, on"
 
-#### Scenario: 存不進去
+#### Scenario: cannot be saved
 
-- **WHEN** 本機資料寫不進去時，在 Filters 的 Category 選「Shopping」
-- **THEN** 跳出「Unable to Save Settings」；支出清單沒有膠囊列，卡片和改之前一樣；重新啟動 app 之後也沒有篩選
+- **WHEN** while the local data cannot be written, "Shopping" is selected under Category in Filters
+- **THEN** "Unable to Save Settings" shows; the expense list has no capsule row, and the cards are the same as before the change; after the app is relaunched, there is no filter either
 
-#### Scenario: 不記日期
+#### Scenario: dates not remembered
 
-- **WHEN** 今天是 `2026-10-30`，把支出清單的期間換成 September 2026，打開 Paid by Me，重新啟動 app
-- **THEN** 期間列是「October 2026」，Paid by Me 仍開著
+- **WHEN** today is `2026-10-30`, the expense list's period is changed to September 2026, Paid by Me is turned on, and the app is relaunched
+- **THEN** the period row is "October 2026", and Paid by Me is still on
 
-#### Scenario: 各存各的
+#### Scenario: each stored separately
 
-- **WHEN** 在 Brisbane 的畫面的 Paid by 選「Casey」
-- **THEN** 支出清單和 Tokyo 的畫面都沒有篩選
+- **WHEN** "Casey" is selected under Paid by on Brisbane's screen
+- **THEN** neither the expense list nor Tokyo's screen has a filter
 
-#### Scenario: 重新打開群組的畫面
+#### Scenario: opening a group's screen again
 
-- **WHEN** 在 Brisbane 的畫面的 Paid by 選「Casey」，返回 Groups 根畫面，再打開 Brisbane 的畫面；或重新啟動 app 之後再打開
-- **THEN** 膠囊列的 Paid by 都是「Paid by Casey」，期間是全部期間
+- **WHEN** "Casey" is selected under Paid by on Brisbane's screen, and the user goes back to the Groups root screen and opens Brisbane's screen again; or opens it again after the app is relaunched
+- **THEN** in each case, the capsule row's Paid by is "Paid by Casey", and the period is the whole period
 
-#### Scenario: 共同帳本
+#### Scenario: shared ledger
 
-- **WHEN** Brisbane 是共同帳本（sync），在 Brisbane 的畫面的 Paid by 選「Casey」
-- **THEN** 待上傳的事件沒有變多
+- **WHEN** Brisbane is a shared ledger (sync), and "Casey" is selected under Paid by on Brisbane's screen
+- **THEN** there are no more events waiting to upload than before
 
-#### Scenario: 匯入
+#### Scenario: importing
 
-- **WHEN** 在一支手機上把支出清單的 Category 選成 Shopping 之後匯出，再把這個匯出檔匯入 Paid by Me 開著的另一支手機
-- **THEN** 匯入完成時那支手機的支出清單的 Category 是 Shopping，Paid by Me 關著
+- **WHEN** on one phone, the expense list's Category is set to Shopping and then the data is exported, and this export file is imported on another phone, whose Paid by Me is on
+- **THEN** once the import finishes, that phone's expense list's Category is Shopping, and Paid by Me is off
 
-#### Scenario: 之前的 app 匯出的匯出檔
+#### Scenario: an export file an earlier app exported
 
-- **WHEN** 手機上 Paid by Me 開著、有存起來的篩選「Mine」，匯入一個 app 在有篩選之前所匯出的匯出檔
-- **THEN** 照常匯入；匯入完成時支出清單沒有篩選，Filters 裡沒有 SAVED FILTERS；之後打開 Paid by Me 再重新啟動，它仍開著
+- **WHEN** on the phone, Paid by Me is on and there is the saved filter "Mine", and an export file the app exported before it had filters is imported
+- **THEN** it is imported as usual; once the import finishes, the expense list has no filter, and Filters has no SAVED FILTERS; when Paid by Me is then turned on and the app relaunched, it is still on
 
-### Requirement: LEDGER-141.2 丟掉已經不存在的分類，其他的選擇都留著
+### Requirement: LEDGER-141.2 Drops categories that no longer exist, and keeps every other selection
 
-IF 支出清單或群組的畫面的篩選裡，或它的一個存起來的篩選裡，Category 選著的一個名稱已經不存在，THEN the mobile app SHALL 在這個畫面讀完本機資料時把那個選擇丟掉，其他的選擇和條件不變；丟掉之後這個名稱再出現，也不會自己回到篩選裡。一個名稱不存在，是指這個畫面的帳本裡沒有任何分類叫這個名稱，封存的分類也算有：支出清單的帳本是個人空間和這支手機上的每個群組，封存的群組也算；群組的畫面的帳本是那個群組。所以分類改了名（CATEGORIES-31.1）或被永久刪除（CATEGORIES-34.1、SYNC-40.1），而這個畫面的帳本裡沒有別的分類叫這個名稱時，舊的名稱被丟掉。支出不再用到一個選擇時，the mobile app SHALL 不丟掉它：把用到它的支出移到垃圾桶、改成別的分類、帳本、付款人或幣別，或把分類的支出搬走再封存（CATEGORIES-40.1）之後，選擇都還在，按「Undo」或把支出改回來，畫面就和之前一樣；沒有支出通過篩選時顯示 LEDGER-138.1 的提示，選著的那一項仍列在它的清單裡讓使用者取消（LEDGER-130.1）。Ledger、Paid by 和 Currency 的選擇不會不存在，所以不丟掉：群組只會封存，被移出群組的人仍是前成員，幣別是代碼；Ledger 和 Paid by 的選擇是那個群組和那個人，改了名稱仍是同一個選擇，膠囊和清單顯示新的名稱。Paid by Me 和 Amount 沒有選項。存起來的篩選 SHALL 不因為這一條而被刪掉：它的條件都被丟掉之後仍列在 SAVED FILTERS，套用它之後這個畫面沒有篩選（LEDGER-144.1）。IF 丟掉之後的篩選或存起來的篩選寫不進本機資料（例如手機的儲存空間滿了），THEN the mobile app SHALL 照樣顯示這個畫面，篩選和存起來的篩選都是丟掉之後的樣子，所以 SAVED FILTERS 標示的那一個和按鈕是不是「Filter Saved」也照丟掉之後的條件比對（LEDGER-143.3、LEDGER-144.1）；不跳出提示框（LEDGER-140.1 的提示框是使用者改篩選時的），也不顯示 SHELL-60.1 的錯誤；本機資料保持丟掉之前的樣子，這個畫面之後每一次讀完本機資料時再丟掉、再寫一次。所以寫進去之前這個名稱又出現時——例如空間空出來之後、這個畫面再讀完本機資料之前，就把分類改回原來的名稱——那個選擇回到篩選裡：這是「丟掉之後這個名稱再出現，也不會自己回到篩選裡」唯一的例外。
+IF a name selected under Category in the filter of the expense list or a group's screen, or in one of its saved filters, no longer exists, THEN the mobile app SHALL drop that selection when this screen finishes reading the local data, with the other selections and conditions unchanged; once it is dropped, it does not come back into the filter by itself, even if the name exists again. A name does not exist when no category in this screen's ledgers has that name, archived categories counting too: the expense list's ledgers are the personal space and every group on this phone, archived groups counting too; a group's screen's ledger is that group. So when a category is renamed (CATEGORIES-31.1) or permanently deleted (CATEGORIES-34.1, SYNC-40.1), and no other category in this screen's ledgers has that name, the old name is dropped. When expenses no longer use a selection, the mobile app SHALL not drop it: after the expenses using it are moved to the trash or changed to another category, ledger, payer or currency, or after a category's expenses are moved away and it is archived (CATEGORIES-40.1), the selections are all still there, and tapping "Undo" or changing the expense back makes the screen the same as before; when no expense passes the filter, LEDGER-138.1's message shows, and the selected option is still listed in its list, for the user to deselect (LEDGER-130.1). Selections of Ledger, Paid by and Currency cannot stop existing, so they are not dropped: groups are only archived, a person removed from a group is still a former member, and currencies are codes; a selection of Ledger or Paid by is that group or that person, still the same selection after a rename, and the capsules and lists show the new name. Paid by Me and Amount have no options. A saved filter SHALL not be deleted because of this requirement: after all its conditions are dropped, it is still listed under SAVED FILTERS, and applying it leaves this screen with no filter (LEDGER-144.1). IF the filter or the saved filters after the dropping cannot be written to the local data (for example, the phone's storage is full), THEN the mobile app SHALL show this screen as usual, with the filter and the saved filters as they are after the dropping, so which one SAVED FILTERS marks, and whether the button is "Filter Saved", are also matched against the conditions after the dropping (LEDGER-143.3, LEDGER-144.1); it shows no alert (LEDGER-140.1's alert is for the user changing the filter), and not SHELL-60.1's error either; the local data stays as it was before the dropping, and each later time this screen finishes reading the local data, it drops again and writes again. So when the name exists again before this is written—for example, when, after space is freed and before this screen finishes reading the local data again, the category is renamed back to its old name—that selection comes back into the filter: this is the only exception to "once it is dropped, it does not come back into the filter by itself, even if the name exists again".
 
-#### Scenario: 分類改了名
+#### Scenario: the category renamed
 
-- **WHEN** 手機上沒有群組，有 Shopping 的「Shoes」和 Food & Dining 的「Coffee run」，Category 選了 Shopping，在 Manage Categories 把 Shopping 改名為「Groceries」，回到支出清單
-- **THEN** 沒有膠囊列，兩筆的卡片都在；Category 的清單裡有「Groceries」、沒有「Shopping」，沒有標示為已選取的
+- **WHEN** there are no groups on the phone, there are "Shoes" of Shopping and "Coffee run" of Food & Dining, Shopping is selected under Category, Shopping is renamed "Groceries" on Manage Categories, and the user goes back to the expense list
+- **THEN** there is no capsule row, and the cards of the two expenses are both there; Category's list has "Groceries" and no "Shopping", and nothing in it is marked as selected
 
-#### Scenario: 改回來
+#### Scenario: renamed back
 
-- **WHEN** 接著把 Groceries 改名為「Shopping」，回到支出清單
-- **THEN** 仍沒有篩選
+- **WHEN** then Groceries is renamed "Shopping", and the user goes back to the expense list
+- **THEN** there is still no filter
 
-#### Scenario: 還有其他條件
+#### Scenario: other conditions too
 
-- **WHEN** 手機上沒有群組，Category 選了 Shopping、Min 是「5」，把 Shopping 改名為「Groceries」
-- **THEN** 膠囊列的 Category 是關著的「Category」，Amount 仍是「5 or more」
+- **WHEN** there are no groups on the phone, Shopping is selected under Category, Min is "5", and Shopping is renamed "Groceries"
+- **THEN** the capsule row's Category is "Category", off, and Amount is still "5 or more"
 
-#### Scenario: 選了兩個
+#### Scenario: two selected
 
-- **WHEN** 手機上沒有群組，Category 選了 Shopping 和 Travel，把 Shopping 改名為「Groceries」
-- **THEN** 膠囊列的 Category 是「Travel」
+- **WHEN** there are no groups on the phone, Shopping and Travel are selected under Category, and Shopping is renamed "Groceries"
+- **THEN** the capsule row's Category is "Travel"
 
-#### Scenario: 另一個帳本還有同名的分類
+#### Scenario: another ledger still has a category with the same name
 
-- **WHEN** 名字是「Taylor」，個人的「Coffee run」和 Brisbane 的「Dinner」的分類都叫 Food & Dining，支出清單的 Category 選了 Food & Dining，在 Manage Categories 把個人的 Food & Dining 改名為「Meals」
-- **THEN** Category 仍是「Food & Dining」，卡片只有 Dinner
+- **WHEN** the name is "Taylor", the category of the personal "Coffee run" and that of Brisbane's "Dinner" are each called Food & Dining, Food & Dining is selected under the expense list's Category, and the personal Food & Dining is renamed "Meals" on Manage Categories
+- **THEN** Category is still "Food & Dining", and the only card is Dinner's
 
-#### Scenario: 另一個帳本有同名的分類但沒有支出用到
+#### Scenario: another ledger has a category with the same name that no expense uses
 
-- **WHEN** 手機上有群組 Brisbane，它有預設分類 Shopping、沒有支出，個人的 Shopping 的支出只有「Shoes」，支出清單的 Category 選了 Shopping，在 Manage Categories 把個人的 Shopping 改名為「Groceries」
-- **THEN** 膠囊列的 Category 仍是「Shopping」，顯示「No Matching Expenses」
+- **WHEN** the phone has the group Brisbane, which has the default category Shopping and no expenses; the only personal Shopping expense is "Shoes"; Shopping is selected under the expense list's Category, and the personal Shopping is renamed "Groceries" on Manage Categories
+- **THEN** the capsule row's Category is still "Shopping", and "No Matching Expenses" shows
 
-#### Scenario: 永久刪除分類
+#### Scenario: the category permanently deleted
 
-- **WHEN** 手機上沒有群組，Shopping 的支出只有「Shoes」，Category 選了 Shopping，在 Edit Expense 把 Shoes 的分類改成 Food & Dining，再在 Manage Categories 把 Shopping 永久刪除，回到支出清單
-- **THEN** 改分類之後膠囊列的 Category 仍是「Shopping」；刪除之後沒有膠囊列，有 Shoes 的卡片
+- **WHEN** there are no groups on the phone, the only Shopping expense is "Shoes", Shopping is selected under Category, Shoes' category is changed to Food & Dining on Edit Expense, then Shopping is permanently deleted on Manage Categories, and the user goes back to the expense list
+- **THEN** after the category change, the capsule row's Category is still "Shopping"; after the deletion, there is no capsule row, and there is Shoes' card
 
-#### Scenario: 支出搬到別的分類
+#### Scenario: the expenses moved to another category
 
-- **WHEN** Shopping 的支出只有「Shoes」，Category 選了 Shopping，在 Manage Categories 把 Shopping 的支出搬到 Other（CATEGORIES-40.1），回到支出清單
-- **THEN** 膠囊列的 Category 仍是「Shopping」，顯示「No Matching Expenses」；清除篩選之後 Shoes 的卡片上是 Other
+- **WHEN** the only Shopping expense is "Shoes", Shopping is selected under Category, Shopping's expenses are moved to Other on Manage Categories (CATEGORIES-40.1), and the user goes back to the expense list
+- **THEN** the capsule row's Category is still "Shopping", and "No Matching Expenses" shows; after the filter is cleared, Shoes' card shows Other
 
-#### Scenario: 最後一筆移到垃圾桶
+#### Scenario: the last expense moved to the trash
 
-- **WHEN** Shopping 的支出只有「Shoes」，Category 選了 Shopping，把 Shoes 移到垃圾桶，再按 Undo 提示的「Undo」
-- **THEN** 移到垃圾桶之後膠囊列的 Category 仍是「Shopping」，顯示「No Matching Expenses」；按 Undo 之後卡片只有 Shoes，Category 仍是「Shopping」
+- **WHEN** the only Shopping expense is "Shoes", Shopping is selected under Category, Shoes is moved to the trash, and then "Undo" is tapped on the Undo message
+- **THEN** after the move to the trash, the capsule row's Category is still "Shopping", and "No Matching Expenses" shows; after Undo is tapped, the only card is Shoes', and Category is still "Shopping"
 
-#### Scenario: 修改最後一筆
+#### Scenario: editing the last expense
 
-- **WHEN** Shopping 的支出只有「Shoes」，另有 Travel 的「Train」，Category 選了 Shopping 和 Travel，在 Edit Expense 把 Shoes 的分類改成 Food & Dining 後按 Save
-- **THEN** 膠囊列的 Category 仍是「2 Categories」，卡片只有 Train
+- **WHEN** the only Shopping expense is "Shoes", there is also "Train" of Travel, Shopping and Travel are selected under Category, and on Edit Expense, Shoes' category is changed to Food & Dining and Save is tapped
+- **THEN** the capsule row's Category is still "2 Categories", and the only card is Train's
 
-#### Scenario: 幣別剩一種
+#### Scenario: one currency left
 
-- **WHEN** 有 JPY 的「Ramen」和 USD 的「Coffee run」，Currency 選了 USD，把 Coffee run 移到垃圾桶，再按 Undo 提示的「Undo」
-- **THEN** 移到垃圾桶之後膠囊列的 Currency 仍是「USD」，顯示「No Matching Expenses」；按 Undo 之後卡片只有 Coffee run
+- **WHEN** there are "Ramen" in JPY and "Coffee run" in USD, USD is selected under Currency, Coffee run is moved to the trash, and then "Undo" is tapped on the Undo message
+- **THEN** after the move to the trash, the capsule row's Currency is still "USD", and "No Matching Expenses" shows; after Undo is tapped, the only card is Coffee run's
 
-#### Scenario: 成員和群組改了名
+#### Scenario: a member and a group renamed
 
-- **WHEN** Brisbane 的畫面的 Paid by 選了 Casey，把 Casey 改名為「Kay」；或支出清單的 Ledger 選了 Brisbane，把 Brisbane 改名為「Sydney」
-- **THEN** 膠囊分別是「Paid by Kay」和「Sydney」，卡片和改名之前一樣
+- **WHEN** Casey is selected under Paid by on Brisbane's screen, and Casey is renamed "Kay"; or Brisbane is selected under the expense list's Ledger, and Brisbane is renamed "Sydney"
+- **THEN** the capsules are "Paid by Kay" and "Sydney" respectively, and the cards are the same as before the rename
 
-#### Scenario: 存起來的篩選
+#### Scenario: saved filters
 
-- **WHEN** 手機上沒有群組，存起來的篩選「Big shopping」是 Category 的 Shopping 和 Min「10」，「Only shopping」只有 Category 的 Shopping，把 Shopping 改名為「Groceries」，回到支出清單，打開 Filters
-- **THEN** SAVED FILTERS 仍有「Big shopping」和「Only shopping」；套用 Big shopping 之後篩選只有 Amount「10 or more」；套用 Only shopping 之後沒有篩選
+- **WHEN** there are no groups on the phone; the saved filter "Big shopping" is Category's Shopping and Min "10", and "Only shopping" is only Category's Shopping; Shopping is renamed "Groceries", and the user goes back to the expense list and opens Filters
+- **THEN** SAVED FILTERS still has "Big shopping" and "Only shopping"; after Big shopping is applied, the filter is only Amount "10 or more"; after Only shopping is applied, there is no filter
 
-#### Scenario: 存起來的篩選不因為垃圾桶而變
+#### Scenario: saved filters not changed by the trash
 
-- **WHEN** Shopping 的支出只有「Shoes」，存起來的篩選「Only shopping」只有 Category 的 Shopping，清除篩選之後把 Shoes 移到垃圾桶，再套用 Only shopping
-- **THEN** 膠囊列的 Category 是「Shopping」，顯示「No Matching Expenses」
+- **WHEN** the only Shopping expense is "Shoes", and the saved filter "Only shopping" is only Category's Shopping; after the filter is cleared, Shoes is moved to the trash, and then Only shopping is applied
+- **THEN** the capsule row's Category is "Shopping", and "No Matching Expenses" shows
 
-#### Scenario: 丟掉之後寫不進去
+#### Scenario: cannot be written after the dropping
 
-- **WHEN** 群組 Brisbane 有 Shopping 的「Shoes」和 Food & Dining 的「Dinner」，Brisbane 的畫面的 Category 選了 Shopping；返回之後在 Brisbane 的 Group Categories 把 Shopping 改名為「Groceries」，本機資料寫不進去時打開 Brisbane 的畫面
-- **THEN** 沒有跳出提示框，也沒有「Unable to Load Local Data」；沒有膠囊列，Dinner 和 Shoes 的卡片都在
+- **WHEN** the group Brisbane has "Shoes" of Shopping and "Dinner" of Food & Dining, and Shopping is selected under Category on Brisbane's screen; after the user goes back, Shopping is renamed "Groceries" on Brisbane's Group Categories, and while the local data cannot be written, Brisbane's screen is opened
+- **THEN** no alert shows, and there is no "Unable to Load Local Data"; there is no capsule row, and the cards of Dinner and Shoes are both there
 
-#### Scenario: 空間空出來之後再讀
+#### Scenario: reading again after space is freed
 
-- **WHEN** 接著返回，本機資料寫得進去之後打開 Brisbane 的畫面再返回，在 Group Categories 把 Groceries 改回「Shopping」，再打開 Brisbane 的畫面
-- **THEN** 仍沒有篩選
+- **WHEN** then the user goes back; once the local data can be written, Brisbane's screen is opened and the user goes back again, Groceries is renamed back to "Shopping" on Group Categories, and Brisbane's screen is opened again
+- **THEN** there is still no filter
 
-#### Scenario: 再讀之前就改回來
+#### Scenario: renamed back before reading again
 
-- **WHEN** 和「丟掉之後寫不進去」一樣打開 Brisbane 的畫面之後返回；本機資料寫得進去之後，沒有再打開 Brisbane 的畫面，就在 Group Categories 把 Groceries 改回「Shopping」，再打開 Brisbane 的畫面
-- **THEN** 膠囊列的 Category 是「Shopping」，卡片只有 Shoes
+- **WHEN** Brisbane's screen is opened as in "cannot be written after the dropping", and then the user goes back; once the local data can be written, without Brisbane's screen being opened again, Groceries is renamed back to "Shopping" on Group Categories, and then Brisbane's screen is opened
+- **THEN** the capsule row's Category is "Shopping", and the only card is Shoes'
 
-#### Scenario: 存起來的篩選寫不進去
+#### Scenario: saved filters cannot be written
 
-- **WHEN** Brisbane 的畫面沒有篩選，存起來的篩選「Only shopping」只有 Category 的 Shopping；返回之後在 Brisbane 的 Group Categories 把 Shopping 改名為「Groceries」，本機資料寫不進去時打開 Brisbane 的畫面，打開 Filters
-- **THEN** 沒有跳出提示框，也沒有「Unable to Load Local Data」；SAVED FILTERS 仍有「Only shopping」；本機資料寫得進去之後套用它，沒有篩選
+- **WHEN** Brisbane's screen has no filter, and the saved filter "Only shopping" is only Category's Shopping; after the user goes back, Shopping is renamed "Groceries" on Brisbane's Group Categories, and while the local data cannot be written, Brisbane's screen is opened, and then Filters
+- **THEN** no alert shows, and there is no "Unable to Load Local Data"; SAVED FILTERS still has "Only shopping"; when it is applied once the local data can be written, there is no filter
 
-#### Scenario: 寫不進去時比對存起來的篩選
+#### Scenario: matching saved filters while they cannot be written
 
-- **WHEN** 群組 Brisbane 有 Shopping 的「Shoes」，Brisbane 的畫面的 Category 選了 Shopping、Min 是「10」，存成「Big shopping」；返回之後在 Brisbane 的 Group Categories 把 Shopping 改名為「Groceries」，本機資料寫不進去時打開 Brisbane 的畫面，打開 Filters
-- **THEN** 沒有跳出提示框，也沒有「Unable to Load Local Data」；篩選只有 Amount「10 or more」；SAVED FILTERS 的「Big shopping」標示為已選取，按鈕是停用的「Filter Saved」
+- **WHEN** the group Brisbane has "Shoes" of Shopping, and on Brisbane's screen Shopping is selected under Category and Min is "10", saved as "Big shopping"; after the user goes back, Shopping is renamed "Groceries" on Brisbane's Group Categories, and while the local data cannot be written, Brisbane's screen is opened, and then Filters
+- **THEN** no alert shows, and there is no "Unable to Load Local Data"; the filter is only Amount "10 or more"; "Big shopping" under SAVED FILTERS is marked as selected, and the button is "Filter Saved", disabled
 
-### Requirement: LEDGER-142.1 新增或還原的支出被篩選擋住時拿掉篩選
+### Requirement: LEDGER-142.1 Clears the filter when it blocks an added or restored expense
 
-WHEN 使用者在 New Expense 存下一筆支出（LEDGER-21.2、LEDGER-54.3），或按「Undo」或「Restore」把一筆支出從垃圾桶還原（LEDGER-75.5、LEDGER-79.6、LEDGER-243.1），而它是支出清單或群組的畫面可列的支出、卻沒有通過那個畫面的篩選，the mobile app SHALL 拿掉那個畫面的篩選（LEDGER-139.1），表單關閉或還原存好之後那個畫面就有它的卡片；它通過篩選時篩選不變。期間照 LEDGER-117.2 換，兩件事可以一起發生。會列出這筆支出的畫面各看各的篩選，不論使用者是從哪個畫面新增或還原的，也不論那個畫面開著沒有：群組的畫面沒開著時，拿掉的是它記住的篩選（LEDGER-140.1），下次打開它時沒有篩選；在群組的畫面按「Undo」時，支出清單的篩選擋住這筆支出的話也拿掉，就算刪除之前它就擋著。只有使用者在這支手機上新增和還原會拿掉篩選：修改之後沒有通過篩選的支出離開清單（LEDGER-31.5、LEDGER-64.5、GROUPS-61.7），套用收到的事件（sync）也不拿掉，收到的事件新增或還原了支出也一樣。那個畫面在搜尋中時篩選照樣拿掉，搜尋不結束（LEDGER-125.2）：新增或還原的支出不符合搜尋的文字時，搜尋結束之後才有它的卡片。
+WHEN the user saves an expense on New Expense (LEDGER-21.2, LEDGER-54.3), or restores an expense from the trash by tapping "Undo" or "Restore" (LEDGER-75.5, LEDGER-79.6, LEDGER-243.1), and it is an expense the expense list or a group's screen can list but does not pass that screen's filter, the mobile app SHALL clear that screen's filter (LEDGER-139.1), so that once the form closes, or once the restore is saved, that screen has its card; when it passes the filter, the filter is unchanged. The period changes by LEDGER-117.2, and the two can happen together. Each screen that would list this expense goes by its own filter, whichever screen the user added or restored it from, and whether or not that screen is open: when a group's screen is not open, what is cleared is the filter it remembers (LEDGER-140.1), and it has no filter the next time it is opened; when "Undo" is tapped on a group's screen, the expense list's filter is cleared too if it blocks this expense, even if it already blocked it before the deletion. Only the user's adding and restoring on this phone clear the filter: an expense that does not pass the filter after an edit leaves the list (LEDGER-31.5, LEDGER-64.5, GROUPS-61.7), and applying received events (sync) does not clear it either, the same when a received event added or restored an expense. When that screen is searching, the filter is cleared all the same, and the search does not end (LEDGER-125.2): when the added or restored expense does not match the search text, its card shows only after the search ends.
 
-#### Scenario: 被分類擋住
+#### Scenario: blocked by the category
 
-- **WHEN** 有 Shopping 的「Shoes」，Category 選了 Shopping，新增 Food & Dining 的「Lunch」
-- **THEN** 表單關閉後沒有膠囊列，標題列是「Filters」，卡片由上而下是 Lunch、Shoes
+- **WHEN** there is "Shoes" of Shopping, Shopping is selected under Category, and "Lunch" of Food & Dining is added
+- **THEN** after the form closes, there is no capsule row, the header has "Filters", and from top to bottom the cards are Lunch and Shoes
 
-#### Scenario: 通過篩選
+#### Scenario: passing the filter
 
-- **WHEN** Category 選了 Shopping，新增 Shopping 的「Hat」
-- **THEN** 膠囊列的 Category 仍是「Shopping」，卡片由上而下是 Hat、Shoes
+- **WHEN** Shopping is selected under Category, and "Hat" of Shopping is added
+- **THEN** the capsule row's Category is still "Shopping", and from top to bottom the cards are Hat and Shoes
 
-#### Scenario: 被金額擋住
+#### Scenario: blocked by the amount
 
-- **WHEN** Min 是「10」，新增 5.00 USD 的「Tea」
-- **THEN** 沒有篩選，有 Tea 的卡片
+- **WHEN** Min is "10", and "Tea" of 5.00 USD is added
+- **THEN** there is no filter, and there is Tea's card
 
-#### Scenario: 期間和篩選一起
+#### Scenario: the period and the filter together
 
-- **WHEN** 今天是 `2026-10-30`，期間是 October 2026，Category 選了 Shopping，新增日期是 `2026-09-12` 的 Food & Dining 的「Lunch」
-- **THEN** 期間列是「September 2026」，沒有篩選，有 Lunch 的卡片
+- **WHEN** today is `2026-10-30`, the period is October 2026, Shopping is selected under Category, and "Lunch" of Food & Dining, dated `2026-09-12`, is added
+- **THEN** the period row is "September 2026", there is no filter, and there is Lunch's card
 
-#### Scenario: 群組的畫面
+#### Scenario: a group's screen
 
-- **WHEN** 名字是「Taylor」，Brisbane 的畫面的 Paid by 選了 Casey，支出清單的 Ledger 選了 Personal，在 Brisbane 的畫面按「Add expense」，新增 Taylor 付、Taylor 和 Casey 分攤的「Dinner」
-- **THEN** Brisbane 的畫面沒有篩選，有 Dinner 的卡片；回到 Expenses 分頁時，支出清單也沒有篩選，有 Dinner 的卡片
+- **WHEN** the name is "Taylor", Casey is selected under Paid by on Brisbane's screen, Personal is selected under Ledger on the expense list, "Add expense" is tapped on Brisbane's screen, and "Dinner", paid by Taylor and shared by Taylor and Casey, is added
+- **THEN** Brisbane's screen has no filter and has Dinner's card; back on the Expenses tab, the expense list has no filter either, and has Dinner's card
 
-#### Scenario: 沒開著的群組的畫面
+#### Scenario: a group's screen that is not open
 
-- **WHEN** 名字是「Taylor」，Brisbane 有 Casey 付的「Taxi」，Brisbane 的畫面的 Paid by 選了 Casey，返回 Groups 根畫面，在 Expenses 分頁新增 Brisbane 的 Taylor 付、Taylor 和 Casey 分攤的「Dinner」，再打開 Brisbane 的畫面
-- **THEN** Brisbane 的畫面沒有篩選，卡片由上而下是 Dinner、Taxi
+- **WHEN** the name is "Taylor", Brisbane has "Taxi", paid by Casey, Casey is selected under Paid by on Brisbane's screen, the user goes back to the Groups root screen, a Brisbane expense "Dinner", paid by Taylor and shared by Taylor and Casey, is added on the Expenses tab, and then Brisbane's screen is opened
+- **THEN** Brisbane's screen has no filter, and from top to bottom the cards are Dinner and Taxi
 
-#### Scenario: 沒開著的畫面的篩選沒有擋住它
+#### Scenario: the filter of a screen that is not open does not block it
 
-- **WHEN** Brisbane 有 Casey 付的「Taxi」，Brisbane 的畫面的 Paid by 選了 Casey，返回 Groups 根畫面，在 Expenses 分頁新增 Brisbane 的 Casey 付、Taylor 和 Casey 分攤的「Hotel」，再打開 Brisbane 的畫面
-- **THEN** 膠囊列的 Paid by 仍是「Paid by Casey」，卡片由上而下是 Hotel、Taxi
+- **WHEN** Brisbane has "Taxi", paid by Casey, Casey is selected under Paid by on Brisbane's screen, the user goes back to the Groups root screen, a Brisbane expense "Hotel", paid by Casey and shared by Taylor and Casey, is added on the Expenses tab, and then Brisbane's screen is opened
+- **THEN** the capsule row's Paid by is still "Paid by Casey", and from top to bottom the cards are Hotel and Taxi
 
-#### Scenario: 和你無關的群組支出
+#### Scenario: a group expense that does not involve you
 
-- **WHEN** 支出清單的 Ledger 選了 Personal，在 Brisbane 新增 Casey 付款、只有 Blake 分攤的「Taxi」
-- **THEN** 支出清單的 Ledger 仍是 Personal
+- **WHEN** Personal is selected under Ledger on the expense list, and "Taxi", paid by Casey and shared only by Blake, is added in Brisbane
+- **THEN** the expense list's Ledger is still Personal
 
-#### Scenario: 從 Trash 還原
+#### Scenario: restoring from Trash
 
-- **WHEN** 今天是 `2026-10-30`，期間是 October 2026，支出清單的 Category 選了 Shopping，垃圾桶裡有 `2026-09-12` 的 Food & Dining 的「Lunch」，在 Trash 把 Lunch 還原
-- **THEN** 回到 Expenses 分頁時期間列是「September 2026」，沒有篩選，有 Lunch 的卡片
+- **WHEN** today is `2026-10-30`, the period is October 2026, Shopping is selected under Category on the expense list, the trash has "Lunch" of Food & Dining, dated `2026-09-12`, and Lunch is restored on Trash
+- **THEN** back on the Expenses tab, the period row is "September 2026", there is no filter, and there is Lunch's card
 
-#### Scenario: 還原的支出通過篩選
+#### Scenario: the restored expense passes the filter
 
-- **WHEN** 垃圾桶裡有 Shopping 的「Hat」，支出清單的 Category 選了 Shopping，在 Trash 把 Hat 還原
-- **THEN** 膠囊列的 Category 仍是「Shopping」，有 Hat 的卡片
+- **WHEN** the trash has "Hat" of Shopping, Shopping is selected under Category on the expense list, and Hat is restored on Trash
+- **THEN** the capsule row's Category is still "Shopping", and there is Hat's card
 
-#### Scenario: 在群組的畫面按 Undo
+#### Scenario: tapping Undo on a group's screen
 
-- **WHEN** 名字是「Taylor」，支出清單的 Ledger 選了 Personal，在 Brisbane 的畫面把 Taylor 有分攤的「Dinner」移到垃圾桶，再按 Undo 提示的「Undo」
-- **THEN** Brisbane 的畫面有 Dinner 的卡片；回到 Expenses 分頁時，支出清單沒有篩選，有 Dinner 的卡片
+- **WHEN** the name is "Taylor", Personal is selected under Ledger on the expense list, "Dinner", which Taylor shares, is moved to the trash on Brisbane's screen, and then the Undo message's "Undo" is tapped
+- **THEN** Brisbane's screen has Dinner's card; back on the Expenses tab, the expense list has no filter, and has Dinner's card
 
-#### Scenario: 收到的事件不拿掉
+#### Scenario: received events do not clear it
 
-- **WHEN** 名字是「Taylor」，Brisbane 是共同帳本（sync），支出清單有你的份額是 33.34 USD 的「Dinner」，Min 是「20」，套用另一支手機新增、你的份額是 15.00 USD 的「Lunch」的事件
-- **THEN** 膠囊列的 Amount 仍是「20 or more」，卡片只有 Dinner
+- **WHEN** the name is "Taylor", Brisbane is a shared ledger (sync), the expense list has "Dinner", with your share 33.34 USD, Min is "20", and an event from another phone adding "Lunch", with your share 15.00 USD, is applied
+- **THEN** the capsule row's Amount is still "20 or more", and the only card is Dinner's
 
-#### Scenario: 收到的事件還原了支出
+#### Scenario: a received event restores an expense
 
-- **WHEN** 接著套用另一支手機把 Lunch 移到垃圾桶的事件，再套用把它還原的事件
-- **THEN** 膠囊列的 Amount 仍是「20 or more」，卡片只有 Dinner
+- **WHEN** next, another phone's event moving Lunch to the trash is applied, and then the event restoring it
+- **THEN** the capsule row's Amount is still "20 or more", and the only card is Dinner's
 
-#### Scenario: 搜尋中
+#### Scenario: while searching
 
-- **WHEN** 有 Food & Dining 的「Coffee run」，Category 選了 Food & Dining，搜尋「coffee」時新增 Shopping 的「Shoes」，再結束搜尋
-- **THEN** 新增之後仍在搜尋中，沒有膠囊列，卡片只有 Coffee run；結束搜尋之後有 Shoes 的卡片
+- **WHEN** there is "Coffee run" of Food & Dining, Food & Dining is selected under Category, "Shoes" of Shopping is added while "coffee" is searched for, and then the search is ended
+- **THEN** after adding, it is still searching, there is no capsule row, and the only card is Coffee run's; after the search ends, there is Shoes' card
 
-### Requirement: LEDGER-143.3 把目前的篩選取名存起來
+### Requirement: LEDGER-143.3 Saves the current filter under a name
 
-The mobile app SHALL 在 Filters 的條件下面、「Clear Filters」上面放名稱是「Save Current Filter…」的按鈕，這個畫面沒有篩選時停用；這個畫面的篩選和它的一個存起來的篩選條件一樣時，這個按鈕是停用的「Filter Saved」；沒有篩選時它都是停用的「Save Current Filter…」，就算有一個存起來的篩選已經沒有條件（LEDGER-141.2）。條件一樣是指：Category、Ledger 或 Paid by 選的是同樣的幾項，不看選的先後；Paid by Me 一樣；Currency 一樣；Min 和 Max 各自都沒有數字，或是同一個數值，所以「10」和「10.0」一樣。WHEN 使用者按「Save Current Filter…」，the mobile app SHALL 請使用者取名稱：iOS 上是系統的提示框，標題「Save Filter」、內容「Name this filter to use it again later.」，有一個文字欄位，選項是「Cancel」和「Save」；Android 上是蓋在 Filters 上的 Material 3 對話框，標題「Save Filter」，裡面是名稱是「Filter name」的欄位，下面是「Cancel」和「Save」兩個按鈕，和 Android 內建的 Settings 改裝置名稱的對話框一樣：對話框一打開，欄位就取得焦點，游標在建議的名稱後面，鍵盤打開（手動檢查見 LEDGER-145.2；對話框和鍵盤的位置見 LEDGER-162.1）；欄位去掉頭尾空白後是空的時 Save 停用；按對話框外面或按返回鍵就關閉對話框，和按 Cancel 一樣，鍵盤開著時按返回鍵先收起鍵盤；為了和鍵盤分開而在對話框下面留的空隙（LEDGER-163.1）不算對話框外面，按了沒有作用。欄位裡先帶著建議的名稱：膠囊列上開著的膠囊的文字（LEDGER-133.2），由左而右以「, 」隔開。WHEN 使用者按 Save 而名稱去掉頭尾空白後不是空的，the mobile app SHALL 把這個畫面現在的條件用去掉頭尾空白的名稱存成這個畫面的一個存起來的篩選，存在本機資料（LEDGER-140.1）；這個畫面已經有名稱一模一樣的，就取代它。存的只有條件：Category、Ledger 或 Paid by、Paid by Me、Amount 和 Currency；期間、排序和搜尋都不存。名稱是空的時不存，按 Cancel 也不存。IF 存起來的篩選存不進本機資料，THEN the mobile app SHALL 跳出 LEDGER-140.1 的那個提示框，SAVED FILTERS 沒有多出它，這個畫面的篩選不變，按鈕仍是「Save Current Filter…」。支出清單和每個群組的畫面各有自己的存起來的篩選；存和刪都不寫成同步的事件（SYNC-26.1）。
+The mobile app SHALL put a button with the accessibility label "Save Current Filter…" on Filters, below the conditions and above "Clear Filters", disabled when this screen has no filter; when this screen's filter has the same conditions as one of its saved filters, this button is the disabled "Filter Saved"; when there is no filter, it is always the disabled "Save Current Filter…", even when a saved filter no longer has conditions (LEDGER-141.2). The same conditions means: Category, Ledger or Paid by has the same options selected, whatever the order they were selected in; Paid by Me is the same; Currency is the same; Min and Max each either have no number or have the same value, so "10" and "10.0" are the same. WHEN the user taps "Save Current Filter…", the mobile app SHALL ask the user for a name: on iOS, the system's alert, with the title "Save Filter", the message "Name this filter to use it again later.", one text field, and the options "Cancel" and "Save"; on Android, a Material 3 dialog covering Filters, with the title "Save Filter", inside it a field with the accessibility label "Filter name", and below it the two buttons "Cancel" and "Save", like the dialog for changing the device name in Android's built-in Settings: as soon as the dialog opens, the field has focus, the cursor is after the suggested name, and the keyboard is open (for the manual check, see LEDGER-145.2; for where the dialog and the keyboard are, see LEDGER-162.1); Save is disabled while the field is empty once trimmed; tapping outside the dialog or pressing the back button closes the dialog, the same as tapping Cancel, and while the keyboard is open, pressing the back button first dismisses the keyboard; the gap left below the dialog to keep it apart from the keyboard (LEDGER-163.1) does not count as outside the dialog, and tapping it has no effect. The field starts with the suggested name: the texts of the capsules on the capsule row that are on (LEDGER-133.2), from left to right, separated by ", ". WHEN the user taps Save and the name is not empty once trimmed, the mobile app SHALL save this screen's current conditions, under the trimmed name, as one of this screen's saved filters, in the local data (LEDGER-140.1); when this screen already has one with exactly the same name, it replaces it. Only the conditions are saved: Category, Ledger or Paid by, Paid by Me, Amount and Currency; the period, the sort order and the search are not saved. When the name is empty, nothing is saved, and tapping Cancel saves nothing either. IF the saved filter cannot be saved to the local data, THEN the mobile app SHALL show LEDGER-140.1's alert, SAVED FILTERS does not gain it, this screen's filter is unchanged, and the button is still "Save Current Filter…". The expense list and each group's screen have their own saved filters; saving and deleting them are not written as sync events (SYNC-26.1).
 
-#### Scenario: 沒有篩選
+#### Scenario: no filter
 
-- **WHEN** 沒有篩選時打開 Filters
-- **THEN** 「Save Current Filter…」是停用的
+- **WHEN** Filters is opened while there is no filter
+- **THEN** "Save Current Filter…" is disabled
 
-#### Scenario: 建議的名稱
+#### Scenario: the suggested name
 
-- **WHEN** Category 選了 Shopping，Paid by Me 開著，Min 是「10」，在 Filters 按「Save Current Filter…」
-- **THEN** 請使用者取名稱，標題是「Save Filter」，欄位裡是「Shopping, Paid by Me, 10 or more」
+- **WHEN** Shopping is selected under Category, Paid by Me is on, Min is "10", and "Save Current Filter…" is tapped on Filters
+- **THEN** the user is asked for a name, with the title "Save Filter", and the field holds "Shopping, Paid by Me, 10 or more"
 
-#### Scenario: 存
+#### Scenario: saving
 
-- **WHEN** 把名稱改成「 Big shopping 」，按「Save」
-- **THEN** Filters 的 SAVED FILTERS 有「Big shopping」；「Save Current Filter…」變成停用的「Filter Saved」
+- **WHEN** the name is changed to " Big shopping ", and "Save" is tapped
+- **THEN** SAVED FILTERS on Filters has "Big shopping"; "Save Current Filter…" becomes the disabled "Filter Saved"
 
-#### Scenario: 再改條件
+#### Scenario: changing a condition again
 
-- **WHEN** 接著把 Min 改成「20」
-- **THEN** 按鈕又是可以按的「Save Current Filter…」
+- **WHEN** next, Min is changed to "20"
+- **THEN** the button is again "Save Current Filter…", which can be tapped
 
-#### Scenario: 同一個數值
+#### Scenario: the same value
 
-- **WHEN** 存了 Min 是「10」的「Ten up」之後，把 Lowest amount 改成「10.0」
-- **THEN** 按鈕仍是停用的「Filter Saved」，「Apply saved filter Ten up」仍標示為已選取
+- **WHEN** after "Ten up", with Min "10", is saved, Lowest amount is changed to "10.0"
+- **THEN** the button is still the disabled "Filter Saved", and "Apply saved filter Ten up" is still marked as selected
 
-#### Scenario: 同名
+#### Scenario: the same name
 
-- **WHEN** 已經有「Big shopping」時，Category 選 Travel，按「Save Current Filter…」，把名稱改成「Big shopping」，按「Save」
-- **THEN** SAVED FILTERS 只有一個「Big shopping」，套用它之後 Category 是 Travel
+- **WHEN** while there is already "Big shopping", Travel is selected under Category, "Save Current Filter…" is tapped, the name is changed to "Big shopping", and "Save" is tapped
+- **THEN** SAVED FILTERS has only one "Big shopping", and after it is applied, Category is Travel
 
-#### Scenario: 空的名稱和 Cancel
+#### Scenario: an empty name and Cancel
 
-- **WHEN** 把名稱清空或只留空白後按「Save」；或按「Cancel」
-- **THEN** 都沒有多出存起來的篩選；Android 上名稱是空的時「Save」停用
+- **WHEN** the name is cleared, or left with only spaces, and "Save" is tapped; or "Cancel" is tapped
+- **THEN** in each case, no saved filter is added; on Android, "Save" is disabled while the name is empty
 
-#### Scenario: 存不進去
+#### Scenario: cannot be saved
 
-- **WHEN** 本機資料寫不進去時，Category 選著 Shopping，按「Save Current Filter…」，名稱填「Shopping」後按 Save
-- **THEN** 跳出「Unable to Save Settings」；Filters 沒有 SAVED FILTERS 那一區，按鈕仍是可以按的「Save Current Filter…」，膠囊列的 Category 仍是「Shopping」
+- **WHEN** while the local data cannot be written, with Shopping selected under Category, "Save Current Filter…" is tapped, "Shopping" is filled in as the name, and Save is tapped
+- **THEN** "Unable to Save Settings" pops up; Filters has no SAVED FILTERS section, the button is still "Save Current Filter…", which can be tapped, and the capsule row's Category is still "Shopping"
 
-#### Scenario: 各存各的
+#### Scenario: each stored separately
 
-- **WHEN** 在 Brisbane 的畫面存了「Casey paid」
-- **THEN** 支出清單和 Tokyo 的畫面的 Filters 都沒有它
+- **WHEN** "Casey paid" is saved on Brisbane's screen
+- **THEN** neither the expense list's Filters nor the Filters of Tokyo's screen has it
 
-#### Scenario: 共同帳本
+#### Scenario: shared ledger
 
-- **WHEN** Brisbane 是共同帳本（sync），在 Brisbane 的畫面存一個篩選，再把它刪掉
-- **THEN** 待上傳的事件沒有變多
+- **WHEN** Brisbane is a shared ledger (sync), a filter is saved on Brisbane's screen, and then it is deleted
+- **THEN** there are no more events waiting to upload than before
 
 #### Scenario: Android
 
-- **WHEN** Android 上 Paid by Me 開著，在 Filters 按「Save Current Filter…」，把「Filter name」改成「Mine」，按「Save」
-- **THEN** 按了之後跳出標題「Save Filter」的對話框，Filters 仍在它後面，欄位裡是「Paid by Me」，下面是「Cancel」和「Save」；按 Save 之後對話框關閉，Filters 的 SAVED FILTERS 有「Mine」
+- **WHEN** on Android, Paid by Me is on, "Save Current Filter…" is tapped on Filters, "Filter name" is changed to "Mine", and "Save" is tapped
+- **THEN** after the tap, a dialog with the title "Save Filter" pops up, with Filters still behind it, the field holds "Paid by Me", and below it are "Cancel" and "Save"; after Save is tapped, the dialog closes, and SAVED FILTERS on Filters has "Mine"
 
-### Requirement: LEDGER-162.1 (e2e android) Android 上鍵盤不擋住取名的對話框
+### Requirement: LEDGER-162.1 (e2e android) On Android, the keyboard does not cover the naming dialog
 
-WHERE Android，WHILE 取名的對話框（LEDGER-143.3）和鍵盤都開著，the mobile app SHALL 讓整個對話框在狀態列和鍵盤之間，沒有一部分被鍵盤擋住（空隙和系統的字級見 LEDGER-163.1）：標題「Save Filter」、「Filter name」、「Cancel」和「Save」都看得到，按一次「Cancel」或「Save」就照 LEDGER-143.3 有作用，不用先收起鍵盤。IF 狀態列和鍵盤之間放不下整個對話框，例如手機橫放，THEN the mobile app SHALL 改成讓「Filter name」和裡面的文字看得到（手動檢查見 LEDGER-163.1）；收起鍵盤之後，「Cancel」和「Save」看得到、按得到。
+WHERE Android, WHILE the naming dialog (LEDGER-143.3) and the keyboard are open, the mobile app SHALL keep the whole dialog between the status bar and the keyboard, with no part of it covered by the keyboard (for the gap and the system's text sizes, see LEDGER-163.1): the title "Save Filter", "Filter name", "Cancel" and "Save" can all be seen, and one tap on "Cancel" or "Save" takes effect by LEDGER-143.3, without dismissing the keyboard first. IF the whole dialog does not fit between the status bar and the keyboard, for example with the phone in landscape, THEN the mobile app SHALL instead keep "Filter name" and the text in it visible (for the manual check, see LEDGER-163.1); once the keyboard is dismissed, "Cancel" and "Save" can be seen and tapped.
 
-#### Scenario: 小螢幕
+#### Scenario: a small screen
 
-- **WHEN** 在 360×640 dp 的 Android 手機上 Min 是「1」，在 Filters 按「Save Current Filter…」
-- **THEN** 鍵盤打開之後，「Save Filter」、「Filter name」裡的「1 or more」、「Cancel」和「Save」都在鍵盤上方，看得到
+- **WHEN** on a 360×640 dp Android phone, Min is "1", and "Save Current Filter…" is tapped on Filters
+- **THEN** after the keyboard opens, "Save Filter", the "1 or more" in "Filter name", "Cancel" and "Save" are all above the keyboard and can be seen
 
-#### Scenario: 鍵盤開著時按 Cancel
+#### Scenario: tapping Cancel with the keyboard open
 
-- **WHEN** 接著鍵盤還開著，按一次「Cancel」
-- **THEN** 對話框關閉，Filters 沒有存起來的篩選
+- **WHEN** next, with the keyboard still open, "Cancel" is tapped once
+- **THEN** the dialog closes, and Filters has no saved filter
 
-#### Scenario: 鍵盤開著時按 Save
+#### Scenario: tapping Save with the keyboard open
 
-- **WHEN** 再按「Save Current Filter…」，把「Filter name」改成「Mine」，鍵盤還開著，按一次「Save」
-- **THEN** 對話框關閉，Filters 的 SAVED FILTERS 有「Mine」
+- **WHEN** "Save Current Filter…" is tapped again, "Filter name" is changed to "Mine", and with the keyboard still open, "Save" is tapped once
+- **THEN** the dialog closes, and SAVED FILTERS on Filters has "Mine"
 
-#### Scenario: 橫放
+#### Scenario: landscape
 
-- **WHEN** 把 360×640 dp 的 Android 手機橫放，Min 是「1」，在 Filters 按「Save Current Filter…」，再按返回鍵收起鍵盤
-- **THEN** 鍵盤開著時看得到「Filter name」裡的「1 or more」；鍵盤收起之後對話框還在，看得到「Cancel」和「Save」，按一次「Cancel」對話框就關閉
+- **WHEN** a 360×640 dp Android phone is turned to landscape, Min is "1", "Save Current Filter…" is tapped on Filters, and then the back button is pressed to dismiss the keyboard
+- **THEN** while the keyboard is open, the "1 or more" in "Filter name" can be seen; after the keyboard is dismissed, the dialog is still there, "Cancel" and "Save" can be seen, and one tap on "Cancel" closes the dialog
 
-### Requirement: LEDGER-163.1 (manual) Android 手機上取名的對話框和鍵盤
+### Requirement: LEDGER-163.1 (manual) The naming dialog and the keyboard on an Android phone
 
-WHERE Android 手機，WHILE 取名的對話框（LEDGER-143.3）和手機自己的鍵盤都開著，狀態列和鍵盤之間放得下整個對話框時，the mobile app SHALL 在系統的每一種字級下都讓整個對話框在狀態列和鍵盤之間（LEDGER-162.1），文字的上下沒有被切掉；預設的字級下，對話框的下緣和鍵盤之間 SHALL 看得到空隙，不貼在一起。IF 放不下整個對話框，例如手機橫放，THEN the mobile app SHALL 讓「Filter name」的欄位和裡面的文字看得到，欄位沒有被壓扁，文字的上下沒有被切掉。
+WHERE an Android phone, WHILE the naming dialog (LEDGER-143.3) and the phone's own keyboard are open, and the whole dialog fits between the status bar and the keyboard, the mobile app SHALL keep the whole dialog between the status bar and the keyboard at every one of the system's text sizes (LEDGER-162.1), with no text cut off at the top or bottom; at the default text size, a gap SHALL be visible between the dialog's bottom edge and the keyboard, the dialog not touching the keyboard. IF the whole dialog does not fit, for example with the phone in landscape, THEN the mobile app SHALL keep the "Filter name" field and the text in it visible, the field not squashed, and the text not cut off at the top or bottom.
 
-#### Scenario: 空隙
+#### Scenario: the gap
 
-- **WHEN** 在直放的 Android 手機上 Min 是「1」，在 Filters 按「Save Current Filter…」，再按對話框的下緣和鍵盤之間的空隙
-- **THEN** 鍵盤打開之後，看得到對話框的四個圓角，它的下緣和鍵盤之間有空隙；按了空隙之後對話框還開著，「Filter name」裡仍是「1 or more」
+- **WHEN** on an Android phone in portrait, Min is "1", "Save Current Filter…" is tapped on Filters, and then the gap between the dialog's bottom edge and the keyboard is tapped
+- **THEN** after the keyboard opens, the dialog's four rounded corners can be seen, and there is a gap between its bottom edge and the keyboard; after the gap is tapped, the dialog is still open, and "Filter name" still holds "1 or more"
 
-#### Scenario: 最大的字級
+#### Scenario: the largest text size
 
-- **WHEN** 把直放的 360×640 dp 的 Android 手機的系統字級調到最大，Min 是「1」，在 Filters 按「Save Current Filter…」
-- **THEN** 鍵盤開著時看得到「Save Filter」、「Filter name」裡的「1 or more」、「Cancel」和「Save」，文字的上下沒有被切掉
+- **WHEN** the system text size of a 360×640 dp Android phone in portrait is set to the largest, Min is "1", and "Save Current Filter…" is tapped on Filters
+- **THEN** while the keyboard is open, "Save Filter", the "1 or more" in "Filter name", "Cancel" and "Save" can be seen, with no text cut off at the top or bottom
 
-#### Scenario: 橫放
+#### Scenario: landscape
 
-- **WHEN** 把 360×640 dp 的 Android 手機橫放，Min 是「1」，在 Filters 按「Save Current Filter…」，再按返回鍵收起鍵盤，按「Save」
-- **THEN** 鍵盤開著時看得到「Filter name」的欄位和裡面的「1 or more」，欄位沒有被壓扁，文字的上下沒有被切掉；按「Save」之後對話框關閉，Filters 的 SAVED FILTERS 有「1 or more」
+- **WHEN** a 360×640 dp Android phone is turned to landscape, Min is "1", "Save Current Filter…" is tapped on Filters, then the back button is pressed to dismiss the keyboard, and "Save" is tapped
+- **THEN** while the keyboard is open, the "Filter name" field and the "1 or more" in it can be seen, the field not squashed, and the text not cut off at the top or bottom; after "Save" is tapped, the dialog closes, and SAVED FILTERS on Filters has "1 or more"
 
-### Requirement: LEDGER-144.1 套用和刪除存起來的篩選
+### Requirement: LEDGER-144.1 Applies and deletes saved filters
 
-WHILE 支出清單或群組的畫面有存起來的篩選，the mobile app SHALL 在 Filters 最上面、Date 的上面顯示標題是「SAVED FILTERS」的一區，依存下的先後由上而下列出它們，被取代的排到最後；每個一列，左邊是名稱是「Apply saved filter <名稱>」的按鈕，上面是它的名稱，放不下時尾端漸層消失（SHELL-68.1），這個畫面的篩選和它的條件一樣時標示為已選取，沒有條件的那一個（LEDGER-141.2）不標示；右邊是名稱是「Delete saved filter <名稱>」的按鈕。WHEN 使用者按「Apply saved filter <名稱>」，the mobile app SHALL 把這個畫面的篩選換成它的條件，原本的條件都不留，期間、排序和搜尋不變，並關閉 Filters。WHEN 使用者按「Delete saved filter <名稱>」，the mobile app SHALL 跳出標題「Delete “<名稱>”?」、沒有內容的提示框，選項是「Cancel」和破壞性的「Delete」：按 Delete 就把它從本機資料刪掉，這個畫面的篩選不變；按 Cancel 不刪。IF 刪除時存不進本機資料，THEN the mobile app SHALL 跳出 LEDGER-140.1 的那個提示框，這個存起來的篩選仍列著。這個畫面沒有存起來的篩選時，SHALL 沒有這一區。
+WHILE the expense list or a group's screen has saved filters, the mobile app SHALL show at the top of Filters, above Date, a section with the heading "SAVED FILTERS", listing them from top to bottom in the order they were stored, one that was replaced going last; each has a row, with on the left a button with the accessibility label "Apply saved filter <name>", showing its name, its end fading out with a gradient when it does not fit (SHELL-68.1), and marked as selected when this screen's filter has its conditions, except the one with no conditions (LEDGER-141.2), which is not marked; and on the right a button with the accessibility label "Delete saved filter <name>". WHEN the user taps "Apply saved filter <name>", the mobile app SHALL replace this screen's filter with its conditions, keeping none of the earlier conditions, leave the period, the sort order and the search unchanged, and close Filters. WHEN the user taps "Delete saved filter <name>", the mobile app SHALL pop up an alert with the title "Delete “<name>”?" and no message, with the options "Cancel" and a destructive "Delete": Delete deletes it from the local data, and this screen's filter is unchanged; Cancel does not delete it. IF the deletion cannot be saved to the local data, THEN the mobile app SHALL show LEDGER-140.1's alert, and this saved filter is still listed. The mobile app SHALL show no such section when this screen has no saved filters.
 
-#### Scenario: 列出
+#### Scenario: listing
 
-- **WHEN** 在支出清單依序存了「Big shopping」和「Mine」，打開 Filters
-- **THEN** 最上面是「SAVED FILTERS」，下面由上而下是「Big shopping」和「Mine」兩列，再下面才是 Date
+- **WHEN** "Big shopping" and "Mine" are saved on the expense list, in that order, and Filters is opened
+- **THEN** at the top is "SAVED FILTERS", below it from top to bottom are the two rows "Big shopping" and "Mine", and only below them is Date
 
-#### Scenario: 沒有存起來的篩選
+#### Scenario: no saved filters
 
-- **WHEN** 還沒存過篩選時打開 Filters
-- **THEN** 沒有「SAVED FILTERS」，第一列是 Date
+- **WHEN** Filters is opened before any filter has been saved
+- **THEN** there is no "SAVED FILTERS", and the first row is Date
 
-#### Scenario: 套用
+#### Scenario: applying
 
-- **WHEN** 今天是 `2026-10-30`，「Big shopping」是 Category 的 Shopping 和 Min「10」，期間是 September 2026、排序是 Oldest First、沒有篩選時，在 Filters 按「Apply saved filter Big shopping」
-- **THEN** Filters 關閉；膠囊列的 Category 是「Shopping」、Amount 是「10 or more」；期間列仍是「September 2026」，排序鈕仍是「Sort By, Oldest First」
+- **WHEN** today is `2026-10-30`, "Big shopping" is Shopping under Category and Min "10", and while the period is September 2026, the sort order is Oldest First and there is no filter, "Apply saved filter Big shopping" is tapped on Filters
+- **THEN** Filters closes; the capsule row's Category is "Shopping" and its Amount is "10 or more"; the period row is still "September 2026", and the sort button is still "Sort By, Oldest First"
 
-#### Scenario: 換掉原本的條件
+#### Scenario: replacing the earlier conditions
 
-- **WHEN** Paid by Me 開著、Category 選了 Travel 時套用「Big shopping」
-- **THEN** Paid by Me 關著，Category 只有 Shopping
+- **WHEN** "Big shopping" is applied while Paid by Me is on and Travel is selected under Category
+- **THEN** Paid by Me is off, and Category has only Shopping
 
-#### Scenario: 已選取
+#### Scenario: selected
 
-- **WHEN** 套用「Big shopping」之後打開 Filters，再把 Min 改成「20」
-- **THEN** 打開時「Apply saved filter Big shopping」標示為已選取；改了之後沒有標示
+- **WHEN** after "Big shopping" is applied, Filters is opened, and then Min is changed to "20"
+- **THEN** when Filters opens, "Apply saved filter Big shopping" is marked as selected; after the change, it is not marked
 
-#### Scenario: 刪除
+#### Scenario: deleting
 
-- **WHEN** 篩選是「Big shopping」的條件時按「Delete saved filter Big shopping」，在提示框按「Delete」
-- **THEN** 提示框的標題是「Delete “Big shopping”?」，選項是「Cancel」和「Delete」；按了之後 SAVED FILTERS 沒有它，篩選仍是 Category 的 Shopping 和 Min「10」
+- **WHEN** while the filter is "Big shopping"'s conditions, "Delete saved filter Big shopping" is tapped, and "Delete" is tapped in the alert
+- **THEN** the alert's title is "Delete “Big shopping”?", and its options are "Cancel" and "Delete"; after the tap, SAVED FILTERS does not have it, and the filter is still Shopping under Category and Min "10"
 
 #### Scenario: Cancel
 
-- **WHEN** 按「Delete saved filter Mine」，在提示框按「Cancel」
-- **THEN** 「Mine」還在
+- **WHEN** "Delete saved filter Mine" is tapped, and "Cancel" is tapped in the alert
+- **THEN** "Mine" is still there
 
-#### Scenario: 刪不掉
+#### Scenario: cannot be deleted
 
-- **WHEN** 本機資料寫不進去時，按「Delete saved filter Big shopping」，再按提示框的「Delete」
-- **THEN** 跳出「Unable to Save Settings」；SAVED FILTERS 仍有「Big shopping」
+- **WHEN** while the local data cannot be written, "Delete saved filter Big shopping" is tapped, and then the alert's "Delete"
+- **THEN** "Unable to Save Settings" pops up; SAVED FILTERS still has "Big shopping"
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 存了「Big shopping」之後重新啟動 app，打開 Filters
-- **THEN** SAVED FILTERS 有「Big shopping」
+- **WHEN** after "Big shopping" is saved, the app is relaunched, and Filters is opened
+- **THEN** SAVED FILTERS has "Big shopping"
 
-#### Scenario: 匯入
+#### Scenario: importing
 
-- **WHEN** 在一支手機上存了「Big shopping」之後匯出，再把這個匯出檔匯入存了「Mine」的另一支手機
-- **THEN** 匯入完成時那支手機的 SAVED FILTERS 只有「Big shopping」
+- **WHEN** after "Big shopping" is saved on one phone, the data is exported, and this export file is imported on another phone, on which "Mine" is saved
+- **THEN** when the import finishes, that phone's SAVED FILTERS has only "Big shopping"
 
-### Requirement: LEDGER-145.2 (manual) 手機上的膠囊列、選單、金額的小視窗和取名
+### Requirement: LEDGER-145.2 (manual) The capsule row, the menus, the Amount popup and naming on a phone
 
-WHERE iPhone 或 Android 手機，the mobile app SHALL 讓膠囊列放不下時可以用手指左右捲動，膠囊捲到畫面的左右邊緣才看不見；Paid by Me 以外的膠囊，文字後面有向下的箭頭；換期間時（LEDGER-115.1）膠囊列留在原位，不跟著期間滑走；深色外觀下關著和開著的膠囊仍看得出不同。清單捲到期間列剛好看不到、膠囊列還看得到時，在膠囊列上改篩選，清單 SHALL 留在原來的位置（LEDGER-147.4）。WHERE iPhone，Amount 的小視窗（LEDGER-135.1）開著時，鍵盤 SHALL 不擋住它的兩個欄位，兩個欄位裡 SHALL 是現在的 Min 和 Max；Amount 的小視窗開著時按底下的一張卡片，SHALL 只關閉小視窗，不打開那張卡片（LEDGER-135.1）。WHERE Android 手機，Amount 的 sheet（LEDGER-150.1）SHALL 整個在鍵盤上方，兩個欄位裡是現在的 Min 和 Max，把它往下滑就關閉；Currency 的膠囊的選單（LEDGER-136.2）SHALL 在按一項之後就關閉；取名的對話框（LEDGER-143.3）一打開，鍵盤 SHALL 已經打開，游標在 Filter name 裡建議的名稱後面，打的字接在名稱後面；期間的名稱、排序鈕和膠囊的選單（LEDGER-111.2、LEDGER-149.1、LEDGER-136.2）、膠囊、Amount 的 sheet 和取名的對話框，在淺色和深色外觀下、在系統最大的字級下，SHALL 和 Android 內建的 app 裡同一種元件的樣子一樣：選單和 Settings 的 App notifications 上「Most recent」的選單一樣，膠囊和 Contacts 的篩選膠囊一樣，Amount 的 sheet 和 Contacts 按「All contacts」升起的 sheet 一樣，對話框和 Settings 改裝置名稱的對話框一樣，形狀、圓角、選了的那一項的勾號和不同的底色都相同，文字和它們一樣跟著字級放大。它們的顏色不照內建 app，SHALL 用 app 在 Android 上的配色：強調色、背景、文字和分隔線的顏色和畫面的其他部分一樣（SHELL-34.1），整個畫面是同一套顏色。它們是淺色還是深色 SHALL 跟著 app 的外觀選項（SHELL-29.1），不是手機的外觀：外觀選項是 Dark 而手機是淺色時，它們都是深色的；外觀選項是 Light 而手機是深色時，都是淺色的。
+WHERE an iPhone or an Android phone, the mobile app SHALL let the capsule row be scrolled left and right with a finger when it does not fit, a capsule going out of sight only at the left or right edge of the screen; capsules other than Paid by Me have a down arrow after their text; when the period changes (LEDGER-115.1), the capsule row stays where it is and does not slide away with the period; in dark appearance, capsules that are off and on can still be told apart. With the list scrolled so that the period row is just out of sight while the capsule row can still be seen, when the filter is changed on the capsule row, the list SHALL stay where it was (LEDGER-147.4). WHERE an iPhone, while the Amount popup (LEDGER-135.1) is open, the keyboard SHALL not cover its two fields, and the two fields SHALL hold the current Min and Max; tapping a card beneath while the Amount popup is open SHALL only close the popup, not open that card (LEDGER-135.1). WHERE an Android phone, the Amount sheet (LEDGER-150.1) SHALL be entirely above the keyboard, its two fields holding the current Min and Max, and swiping it down closes it; the Currency capsule's menu (LEDGER-136.2) SHALL close once an option is tapped; as soon as the naming dialog (LEDGER-143.3) opens, the keyboard SHALL already be open, with the cursor after the suggested name in Filter name, and what is typed follows the name; the menus of the period name, the sort button and the capsules (LEDGER-111.2, LEDGER-149.1, LEDGER-136.2), the capsules, the Amount sheet and the naming dialog SHALL, in light and dark appearance and at the system's largest text size, look the same as the same kind of component in Android's built-in apps: the menus like the "Most recent" menu on App notifications in Settings, the capsules like Contacts' filter chips, the Amount sheet like the sheet that rises when "All contacts" is tapped in Contacts, and the dialog like Settings' dialog for changing the device name, with the same shape, rounded corners, and check mark and different background of the selected option, and their text growing with the text size as theirs does. Their colors do not follow the built-in apps: they SHALL use the app's colors on Android, the accent, background, text and divider colors being the same as the rest of the screen (SHELL-34.1), the whole screen in one set of colors. Whether they are light or dark SHALL follow the app's appearance option (SHELL-29.1), not the phone's appearance: when the appearance option is Dark and the phone is light, they are all dark; when the appearance option is Light and the phone is dark, they are all light.
 
-#### Scenario: 左右捲動
+#### Scenario: scrolling left and right
 
-- **WHEN** 支出清單有 JPY 和 USD 的支出，Category 選了兩個分類，Ledger 選了兩個帳本，Min 是「10」、Max 是「5000」
-- **THEN** 膠囊列比畫面寬，用手指往左拖可以看到最後一顆 Currency；膠囊在畫面的邊緣才被切掉
+- **WHEN** the expense list has expenses in JPY and USD, two categories are selected under Category and two ledgers under Ledger, Min is "10", and Max is "5000"
+- **THEN** the capsule row is wider than the screen, and dragging left with a finger shows the last capsule, Currency; capsules are cut off only at the edges of the screen
 
-#### Scenario: 箭頭
+#### Scenario: arrows
 
-- **WHEN** 支出清單有篩選
-- **THEN** Category、Ledger、Amount 和 Currency 的膠囊，文字後面都有向下的箭頭；Paid by Me 的沒有
+- **WHEN** the expense list has a filter
+- **THEN** the capsules of Category, Ledger, Amount and Currency each have a down arrow after their text; Paid by Me's does not
 
-#### Scenario: 換期間
+#### Scenario: changing the period
 
-- **WHEN** 有篩選時在期間的名稱上往右滑
-- **THEN** 期間的名稱、總額和卡片跟著手指走，膠囊列留在原位
+- **WHEN** while there is a filter, the user swipes right on the period name
+- **THEN** the period name, the total and the cards follow the finger, and the capsule row stays where it is
 
-#### Scenario: 深色外觀
+#### Scenario: dark appearance
 
-- **WHEN** 外觀選項是 Dark，Paid by Me 開著
-- **THEN** iPhone 上 Paid by Me 的膠囊是強調色配白字，其他膠囊是比背景亮的灰底；Android 上 Paid by Me 的膠囊是強調色的深色調底，其他膠囊有看得出來的外框，和 Contacts 在深色外觀下的樣子一樣
+- **WHEN** the appearance option is Dark, and Paid by Me is on
+- **THEN** on an iPhone, the Paid by Me capsule is the accent color with white text, and the other capsules have a gray background lighter than the page's background; on Android, the Paid by Me capsule has a dark tone of the accent color as its background, and the other capsules have an outline that can be seen, as in Contacts in dark appearance
 
-#### Scenario: 在膠囊列上改篩選時清單不動
+#### Scenario: the list does not move when the filter is changed on the capsule row
 
-- **WHEN** 這個月有比畫面長的支出，Paid by Me 開著，Min 是「1」；把清單往上捲到期間列剛好看不到、膠囊列還看得到，按 Paid by Me 的膠囊；Android 上再按「Category」的膠囊，選一個分類，按選單外面
-- **THEN** Paid by Me 關掉，Amount 的膠囊仍是「1 or more」，清單留在原來的位置，膠囊列沒有從手指底下移開；Android 上選了分類之後也一樣
+- **WHEN** this month has more expenses than fit on the screen, Paid by Me is on, and Min is "1"; the list is scrolled up until the period row is just out of sight while the capsule row can still be seen, and the Paid by Me capsule is tapped; on Android, the "Category" capsule is then tapped, a category is chosen, and the user taps outside the menu
+- **THEN** Paid by Me is turned off, the Amount capsule is still "1 or more", the list stays where it was, and the capsule row does not move out from under the finger; on Android, the same after a category is chosen
 
-#### Scenario: 金額的小視窗
+#### Scenario: the Amount popup
 
-- **WHEN** iPhone 上按 Amount 的膠囊；Android 上按 Amount 的膠囊
-- **THEN** iPhone 上小視窗和它的兩個欄位都在鍵盤上方；Android 上 sheet 和它的兩個欄位都在鍵盤上方
+- **WHEN** on an iPhone, the Amount capsule is tapped; on Android, the Amount capsule is tapped
+- **THEN** on an iPhone, the popup and its two fields are all above the keyboard; on Android, the sheet and its two fields are all above the keyboard
 
-#### Scenario: 小視窗帶著現在的數字
+#### Scenario: the popup holds the current numbers
 
-- **WHEN** Min 是「5」、Max 是「10」時按「Amount, 5 – 10」的膠囊
-- **THEN** iPhone 的小視窗和 Android 的 sheet 裡，Lowest amount 是「5」，Highest amount 是「10」
+- **WHEN** while Min is "5" and Max is "10", the "Amount, 5 – 10" capsule is tapped
+- **THEN** in the iPhone's popup and in Android's sheet, Lowest amount is "5", and Highest amount is "10"
 
-#### Scenario: 按小視窗外面
+#### Scenario: tapping outside the popup
 
-- **WHEN** iPhone 上 Min 是「1」，按 Amount 的膠囊，小視窗開著時按底下的一張卡片
-- **THEN** 小視窗關閉，鍵盤收起，沒有打開那張卡片的明細
+- **WHEN** on an iPhone, Min is "1", the Amount capsule is tapped, and while the popup is open, a card beneath is tapped
+- **THEN** the popup closes, the keyboard is dismissed, and that card's details screen does not open
 
-#### Scenario: Android 上的 Currency 和往下滑
+#### Scenario: Android's Currency and swiping down
 
-- **WHEN** Android 手機上支出清單有 JPY 和 USD 的支出，Min 是「1」，按「Currency」的膠囊，按「JPY」；再按「Amount, 1 or more」的膠囊，把 sheet 往下滑
-- **THEN** 按了 JPY 之後選單關閉，膠囊的名稱是「Currency, JPY」；往下滑之後 sheet 關閉，鍵盤收起，膠囊仍是「Amount, 1 or more」
+- **WHEN** on an Android phone, the expense list has expenses in JPY and USD, Min is "1", the "Currency" capsule is tapped, and "JPY" is tapped; then the "Amount, 1 or more" capsule is tapped, and the sheet is swiped down
+- **THEN** after JPY is tapped, the menu closes, and the capsule's accessibility label is "Currency, JPY"; after the swipe down, the sheet closes, the keyboard is dismissed, and the capsule is still "Amount, 1 or more"
 
-#### Scenario: Android 上取名
+#### Scenario: naming on Android
 
-- **WHEN** Android 手機上 Min 是「1」，在 Filters 按「Save Current Filter…」，不按欄位就打字
-- **THEN** 對話框打開時鍵盤已經打開，游標在 Filter name 裡建議的名稱後面；打的字接在名稱後面
+- **WHEN** on an Android phone, Min is "1", "Save Current Filter…" is tapped on Filters, and the user types without tapping the field
+- **THEN** when the dialog opens, the keyboard is already open, with the cursor after the suggested name in Filter name; what is typed follows the name
 
-#### Scenario: Android 上和內建的 app 比
+#### Scenario: compared with Android's built-in apps
 
-- **WHEN** Android 手機上依序在淺色外觀、深色外觀和系統最大的字級下，打開期間的名稱、排序鈕和 Category 的膠囊的選單、有開著和關著的膠囊的膠囊列、Amount 的 sheet 和取名的對話框，並打開 Settings 的 App notifications 上「Most recent」的選單、Contacts 的篩選膠囊、Contacts 按「All contacts」升起的 sheet 和 Settings 改裝置名稱的對話框
-- **THEN** 選單、膠囊、sheet 和對話框和內建 app 的同一種元件形狀、圓角和選了的樣子都相同，文字和它們一樣跟著字級放大；顏色是 app 的強調色、背景和文字的顏色，和期間列、卡片看起來是同一套
+- **WHEN** on an Android phone, in light appearance, in dark appearance and at the system's largest text size, in that order, the menus of the period name, the sort button and the Category capsule, a capsule row with capsules that are on and off, the Amount sheet and the naming dialog are opened, and so are the "Most recent" menu on App notifications in Settings, Contacts' filter chips, the sheet that rises when "All contacts" is tapped in Contacts, and Settings' dialog for changing the device name
+- **THEN** the menus, capsules, sheet and dialog have the same shape, rounded corners and selected look as the same kind of component in the built-in apps, and their text grows with the text size as theirs does; the colors are the app's accent, background and text colors, looking like one set with the period row and the cards
 
-#### Scenario: Android 上 app 的外觀和手機不同
+#### Scenario: on Android, the app's appearance differs from the phone's
 
-- **WHEN** Android 手機是淺色外觀，app 的外觀選項是 Dark，打開期間的名稱的選單、Category 的膠囊的選單、Amount 的 sheet 和取名的對話框；再把手機換成深色外觀、app 的外觀選項換成 Light，做一次
-- **THEN** 第一次膠囊、選單、sheet 和對話框都是深色的，和 app 的畫面一樣；第二次都是淺色的
+- **WHEN** the Android phone is in light appearance, the app's appearance option is Dark, and the menu of the period name, the Category capsule's menu, the Amount sheet and the naming dialog are opened; then the phone is switched to dark appearance and the app's appearance option to Light, and the same is done once more
+- **THEN** the first time, the capsules, menus, sheet and dialog are all dark, like the app's screens; the second time, they are all light
 
 ### Requirement: LEDGER-151.1 需要確認的支出的卡片多一行標記
 
