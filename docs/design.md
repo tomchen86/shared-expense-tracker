@@ -15,6 +15,8 @@ iOS 上，app 的每個畫面照 Apple 自己的 app 做（ADR-0056）。這份�
 
 改了外觀，或在 `apps/mobile/src/ui/` 加了共用元件，就在同一個 PR 更新這份文件。
 
+Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.apple.com/tutorials/data/design/human-interface-guidelines/<頁面>.json`：一般的網頁用抓網頁的工具只拿得到標題。
+
 ## Token
 
 | 種類 | 定義在哪裡 | 對照 |
