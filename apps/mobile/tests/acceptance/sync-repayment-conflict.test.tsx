@@ -490,6 +490,23 @@ test('[LEDGER-415.1] names who wrote the money the repayment has now, when a thi
   });
 });
 
+test('[LEDGER-415.1] names the third phone on open details when it writes the same money again', async () => {
+  // Rules out a line that follows only a reopening, or only a change of the stored repayment.
+  const { brisbane, id } = await overriddenRepayment();
+  const { Casey, Blake } = await members('Brisbane');
+  await receive(brisbane, represents(OTHER, Casey), represents(THIRD, Blake));
+  await openMarked();
+  await waitFor(() => expect(changedBy()).toEqual(['Changed by Casey']));
+
+  await receive(brisbane, await ninety(id, at(T180, 0, THIRD), stamped(2)));
+
+  await waitFor(() => expect(changedBy()).toEqual(['Changed by Blake']));
+  expect(repaymentSides()).toEqual({
+    current: ['$90.00', ROW],
+    yours: ['$60.00', ROW],
+  });
+});
+
 test('[LEDGER-415.1] still names who wrote the current money when an older change of it by another phone arrives afterwards', async () => {
   // Rules out the device of the last event applied that carries the money.
   const { brisbane, id } = await changedTo60();

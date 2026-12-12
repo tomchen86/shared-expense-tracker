@@ -1808,6 +1808,31 @@ test('[LEDGER-414.1] names nobody, and shows no ID, while the record represents 
   await waitFor(() => expect(changedBy()).toEqual(['Changed by Dana']));
 });
 
+test('[LEDGER-414.1] names nobody while the record represents a member of another group on this phone, and names the member once it represents one of this group', async () => {
+  // Rules out a member found in any group.
+  await startShared({ ...BRISBANE, Tokyo: ['Dana'] });
+  const brisbane = await groupId('Brisbane');
+  await addDinner();
+  const dinner = await expenseTitled('Dinner');
+  await editExpense(dinner.id, { amount: '120.00' });
+  const { Dana } = await members('Tokyo');
+  await receive(
+    brisbane,
+    represents(OTHER, Dana),
+    await theirChange(dinner.id),
+  );
+
+  await openMarkedDinner();
+
+  await letDetailsRead();
+  expect(blockOf(detailLines(), 'Dinner')).toEqual(BLOCK_90_120);
+
+  const { Casey } = await members('Brisbane');
+  await receive(brisbane, represents(OTHER, Casey, LATER + 5_000));
+
+  await waitFor(() => expect(changedBy()).toEqual(['Changed by Casey']));
+});
+
 test('[LEDGER-414.1] names who wrote the amount group the expense has now, when a third phone that had seen your change replaces the one that overrode it', async () => {
   const { brisbane, dinner } = await withYourChange();
   const { Casey, Blake } = await members('Brisbane');
@@ -1831,6 +1856,29 @@ test('[LEDGER-414.1] names who wrote the amount group the expense has now, when 
   await waitFor(() => expect(changedBy()).toEqual(['Changed by Blake']));
   expect(sidesIn(detailLines())).toEqual({
     current: sideOf('$80.00', 'Casey', SHARERS),
+    yours: YOURS_120,
+  });
+});
+
+test('[LEDGER-414.1] names the third phone on open details when it writes the same amount group again', async () => {
+  // Rules out a line that follows only a reopening, or only a change of the stored amount group.
+  const { brisbane, dinner } = await overridden();
+  const { Casey, Blake } = await members('Brisbane');
+  await receive(brisbane, represents(OTHER, Casey), represents(THIRD, Blake));
+  await openMarkedDinner();
+  await waitFor(() => expect(changedBy()).toEqual(['Changed by Casey']));
+
+  await receive(
+    brisbane,
+    await theirChange(dinner.id, {
+      stamp: at(T180, 0, THIRD),
+      base: stamped(1),
+    }),
+  );
+
+  await waitFor(() => expect(changedBy()).toEqual(['Changed by Blake']));
+  expect(sidesIn(detailLines())).toEqual({
+    current: CURRENT_90,
     yours: YOURS_120,
   });
 });
