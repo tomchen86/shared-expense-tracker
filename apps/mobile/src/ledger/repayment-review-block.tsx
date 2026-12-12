@@ -18,7 +18,7 @@ import { ReviewAction, ReviewPanel, ReviewSideLines } from './review-block';
 import { REPLACED } from './review-mark';
 
 /**
- * The mark's block above the details of a repayment that needs review (LEDGER-385.1): the
+ * The mark's block above the details of a repayment that needs review (LEDGER-385.2): the
  * money it has now beside the money the user entered, each with who paid whom, and the two
  * ways to settle it (LEDGER-386.1).
  */
@@ -34,6 +34,7 @@ export function RepaymentReviewBlock({
   const { userId } = useLocalIdentity();
   // A press while a choice is being saved does nothing (LEDGER-386.1).
   const saving = useRef(false);
+  const { changedBy } = repayment;
 
   async function choose(
     save: (database: Database, id: string) => Promise<void>,
@@ -55,11 +56,12 @@ export function RepaymentReviewBlock({
   const side = (
     heading: string,
     money: SyncRepaymentMoney & RepaymentPeople,
+    more: readonly string[],
   ) => (
     <ReviewSideLines
       heading={heading}
       summary={formatCurrency(money.amountMinor, money.currency, locale)}
-      lines={[repaymentTitle(money, userId)]}
+      lines={[repaymentTitle(money, userId), ...more]}
     />
   );
   return (
@@ -67,8 +69,17 @@ export function RepaymentReviewBlock({
       title={REPLACED}
       explanation="This repayment was changed on another phone before your change reached it. Choose which version to keep."
     >
-      {side('CURRENT', repayment)}
-      {side('YOURS', yours)}
+      {side(
+        'CURRENT',
+        repayment,
+        // Who changed it, written as the block's other lines write you (LEDGER-415.1).
+        changedBy
+          ? [
+              `Changed by ${changedBy.userId === userId ? 'you' : changedBy.name}`,
+            ]
+          : [],
+      )}
+      {side('YOURS', yours, [])}
       <ReviewAction
         label="Keep Current"
         onPress={() => void choose(keepCurrentRepaymentMoney)}

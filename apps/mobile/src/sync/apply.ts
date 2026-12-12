@@ -242,7 +242,7 @@ export async function applyReceivedEvents(
       // An earlier event may change who recorded the expense without winning a unit.
       if (previous && created !== previous.created) visibleChange = true;
       // Newly marked, or marked already: the screens read the review again, which an
-      // event can end or change without changing the stored expense (LEDGER-152.4).
+      // event can end or change without changing the stored expense (LEDGER-152.5).
       await markIfOverridden(tx, event);
       if (await isMarked(tx, event.id)) visibleChange = true;
     }

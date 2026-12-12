@@ -36,6 +36,27 @@ export async function readRoster(
   );
 }
 
+/**
+ * SQL for the member whose phone wrote the money unit a record holds now, as JSON of the
+ * member's ID, user ID and name, or NULL (LEDGER-414.1, LEDGER-415.1). The phone is the
+ * device in the stamp the local data holds for that unit, and its roster entry is the one
+ * with that ID, whatever wrote the entry. NULL without that entry, when it represents
+ * nobody, and when the group has no member with the ID it names. `groupId` and `id` are
+ * SQL for the record's group and ID.
+ */
+export const moneyWriterSql = (
+  type: 'expense' | 'repayment',
+  groupId: string,
+  id: string,
+) =>
+  `(SELECT json_object('id', m.id, 'userId', m.userId, 'name', m.name)
+    FROM sync_records w
+    JOIN sync_records d ON d.groupId = w.groupId AND d.type = 'device'
+      AND d.id = json_extract(w.record, '$.units.money.stamp.device')
+    JOIN group_members m ON m.groupId = w.groupId
+      AND m.id = json_extract(d.record, '$.units.member.value.memberId')
+    WHERE w.groupId = ${groupId} AND w.type = '${type}' AND w.id = ${id})`;
+
 export interface MemberPhone {
   deviceId: string;
   memberId: string;
