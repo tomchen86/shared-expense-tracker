@@ -277,7 +277,7 @@ test('updates the list directly after creating or editing a category without re-
   const wrappedDatabase: Database = {
     ...database,
     all: async <T,>(sql: string, parameters?: readonly SqlValue[]) => {
-      if (failListReads && sql.includes('ORDER BY position ASC')) {
+      if (failListReads && sql.includes('ORDER BY c.position ASC')) {
         throw new Error('list read failed after write');
       }
       return database.all<T>(sql, parameters);
@@ -377,7 +377,7 @@ test.each(['matching', 'different'])(
     const wrappedDatabase: Database = {
       ...database,
       all: async <T,>(sql: string, parameters?: readonly SqlValue[]) => {
-        if (sql.includes('ORDER BY position ASC')) {
+        if (sql.includes('ORDER BY c.position ASC')) {
           categoryReads += 1;
           // Bound a broken effect loop so this regression fails without exhausting the heap.
           if (categoryReads > 2) throw new Error('Category list reloaded');

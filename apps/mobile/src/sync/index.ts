@@ -120,6 +120,9 @@ export async function shareGroup(
         name: category.name,
         color: category.color,
         archived: category.isArchived,
+        // A chosen icon is a unit too, one the app does not offer included; a category
+        // with none gets no icon unit, not a null one (SYNC-473.1).
+        ...(category.icon !== undefined && { icon: category.icon }),
       });
     // An expense with a store gets its store unit too; one without gets none (SYNC-410.1).
     // Its money carries the split its way is written as, with no check of its size

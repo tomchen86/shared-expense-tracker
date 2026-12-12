@@ -15,7 +15,8 @@ import {
 } from '../../src/storage';
 import { openNodeDatabase } from '../../src/storage/node';
 
-// The columns that came after: an expense's store, which an upgrade leaves empty.
+// The columns that came after: an expense's store, which an upgrade leaves empty, as it
+// leaves a category's chosen icon.
 const noStore = {
   storeName: null,
   storeAddress: null,
@@ -65,7 +66,7 @@ test('upgrades an existing database without changing its categories, identity or
 
   expect(
     await database.all('SELECT * FROM categories ORDER BY position'),
-  ).toEqual(before.map((row) => ({ ...row, isArchived: 0 })));
+  ).toEqual(before.map((row) => ({ ...row, isArchived: 0, icon: null })));
   expect(await ensureLocalIdentity(database)).toEqual(identity);
   expect(await database.all('SELECT * FROM expenses')).toEqual(
     expenses.map((expense) => ({ ...expense, trashOrder: null, ...noStore })),

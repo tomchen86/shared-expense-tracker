@@ -20,7 +20,7 @@ import { OpaqueSection } from '../ui/grouped-section';
 import { SwipeScrollView } from '../ui/swipe-action';
 import { useThemeColors } from '../ui/theme';
 import { useSheetScroll } from '../ui/use-sheet-scroll';
-import { CategoryForm } from './category-form';
+import { CategoryForm, type CategoryFormProps } from './category-form';
 import { CategoryRow } from './category-row';
 import { MoveList } from './move-list';
 import {
@@ -36,6 +36,9 @@ import {
 import { fontSizes } from '../ui/sizes';
 
 type FormState = { kind: 'add' } | { kind: 'edit'; category: Category };
+
+/** What the category form saves. */
+type SavedCategory = Parameters<CategoryFormProps['onSave']>[0];
 
 export function ManageCategoriesSheet() {
   return <ManageCategoriesScreen asSheet />;
@@ -154,7 +157,7 @@ export function ManageCategoriesScreen({
     return true;
   }
 
-  async function handleSave(input: { name: string; color: string }) {
+  async function handleSave(input: SavedCategory) {
     try {
       await save(input);
     } catch (error) {
@@ -164,20 +167,22 @@ export function ManageCategoriesScreen({
     }
   }
 
-  async function save(input: { name: string; color: string }) {
+  async function save(input: SavedCategory) {
     if (formState?.kind === 'edit') {
       const editingId = formState.category.id;
-      await updateCategory(database, {
+      // The icon is saved against the category the form opened with (CATEGORIES-68.2).
+      const saved = await updateCategory(database, {
         id: editingId,
         name: input.name,
         color: input.color,
         spaceId: formState.category.spaceId,
+        icon: { selected: input.icon, opened: formState.category },
       });
+      // As stored: with the icon another phone gave while the form was open, and the stamp
+      // the next choice of an icon is based on (SYNC-472.2).
       setCategories((current) =>
         current.map((category) =>
-          category.id === editingId
-            ? { ...category, name: input.name, color: input.color }
-            : category,
+          category.id === editingId ? saved : category,
         ),
       );
     } else {

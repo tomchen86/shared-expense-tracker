@@ -7,7 +7,7 @@ const whole = (word: string) => ({ word, whole: true as const });
 
 type Keyword = string | { word: string; whole: true };
 
-// CATEGORIES-63.3, top to bottom: the first row with a keyword in the name gives its emoji,
+// CATEGORIES-63.4, top to bottom: the first row with a keyword in the name gives its emoji,
 // written with the U+FE0F the requirement writes. A Chinese keyword of one Han character counts
 // only when no English keyword and no Chinese keyword of two or more Han characters matches.
 const ROWS: [Keyword[], string][] = [
@@ -151,14 +151,78 @@ const firstRow = (name: string, counts: (keyword: Keyword) => boolean) =>
     keywords.some((keyword) => counts(keyword) && hasKeyword(name, keyword)),
   )?.[1];
 
-/** The emoji of a category, worked out from its name as it is now (CATEGORIES-63.3). */
-export function categoryEmoji(name: string): string {
+/** The emoji a category's name gives, worked out from the name as it is now (CATEGORIES-63.4). */
+export function nameEmoji(name: string): string {
   const lower = name.toLowerCase();
   return (
     firstRow(lower, (keyword) => !isOneHanCharacter(keyword)) ??
     firstRow(lower, isOneHanCharacter) ??
     TAG
   );
+}
+
+/**
+ * The icons the app offers for a category, in the order of the category form, each written
+ * with the U+FE0F the requirement writes (CATEGORIES-64.1). A chosen icon is saved, synced
+ * and compared as these characters.
+ */
+export const CATEGORY_ICONS: readonly string[] = [
+  '\u{1F37D}\uFE0F',
+  '\u2615\uFE0F',
+  '\u{1F37A}',
+  '\u{1F6D2}',
+  '\u{1F6CD}\uFE0F',
+  '\u{1F455}',
+  '\u{1F484}',
+  '\u2702\uFE0F',
+  '\u{1F697}',
+  '\u26FD\uFE0F',
+  '\u{1F68C}',
+  '\u{1F686}',
+  '\u{1F6B2}',
+  '\u2708\uFE0F',
+  '\u{1F3E8}',
+  '\u{1F3E0}',
+  '\u{1F6CB}\uFE0F',
+  '\u{1F527}',
+  '\u26A1\uFE0F',
+  '\u{1F4A7}',
+  '\u{1F4F1}',
+  '\u{1F4BB}',
+  '\u{1F39F}\uFE0F',
+  '\u{1F3AE}',
+  '\u{1F3B5}',
+  '\u26BD\uFE0F',
+  '\u{1F3C3}',
+  '\u{1F4DA}',
+  '\u{1F393}',
+  '\u{1F48A}',
+  '\u{1F3E5}',
+  '\u{1F476}',
+  '\u{1F43E}',
+  '\u{1F381}',
+  '\u2764\uFE0F',
+  '\u{1F4BC}',
+  '\u{1F4B0}',
+  '\u{1F4B3}',
+  '\u{1F6E1}\uFE0F',
+  TAG,
+];
+
+/**
+ * A category's emoji (CATEGORIES-64.1, CATEGORIES-65.1): its chosen icon when that is one
+ * the app offers, compared character for character, and the emoji its name gives when it
+ * has none or one the app does not offer. Uncategorized always shows the emoji of its name.
+ */
+export function categoryEmoji(category: {
+  name: string;
+  icon?: string;
+  isUncategorized?: boolean;
+}): string {
+  const { name, icon, isUncategorized } = category;
+  return icon !== undefined && !isUncategorized && CATEGORY_ICONS.includes(icon)
+    ? icon
+    : nameEmoji(name);
 }
 
 // The system grows the emoji with the text, up to twice its size: on iOS by the text size, on
@@ -169,7 +233,7 @@ const LARGEST_SCALE = 2;
  * A category's emoji, on no fill of its own. A screen reader skips it: the category's name is
  * read beside it.
  */
-export function CategoryEmoji({ name }: { name: string }) {
+export function CategoryEmoji({ emoji }: { emoji: string }) {
   const colors = useThemeColors();
   return (
     <Text
@@ -180,7 +244,7 @@ export function CategoryEmoji({ name }: { name: string }) {
       // An emoji draws its own colors; the text color is there for every text to have one.
       style={[styles.emoji, { color: colors.text }]}
     >
-      {categoryEmoji(name)}
+      {emoji}
     </Text>
   );
 }

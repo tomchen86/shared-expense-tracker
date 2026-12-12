@@ -273,6 +273,9 @@ const OWN_UUIDS = `
  * local identity's name, which names a member, and a join request's name, which the phone
  * sends again. Each as SQLite's `hex` writes it, and NULL as an empty text: read as a text,
  * one ends at its first NUL on iOS (ADR-0061). A column another phone fills is not here.
+ * With them, every category's chosen icon, which is held to the same characters
+ * (BACKUP-56.1): a person chose it, and a shared ledger's events take it too (SYNC-473.1).
+ * One that is an empty text fails its column's CHECK before this is read.
  */
 const TYPED_TEXTS = `
   SELECT hex(title) AS text FROM expenses
@@ -286,6 +289,8 @@ const TYPED_TEXTS = `
   SELECT hex(name) FROM expense_split_items
   UNION ALL
   SELECT hex(name) FROM categories
+  UNION ALL
+  SELECT hex(icon) FROM categories
   UNION ALL
   SELECT hex(name) FROM groups
   UNION ALL
@@ -349,7 +354,8 @@ const found = (values: unknown[]) =>
  * (SYNC-467.1); and those its units' values hold, read as a record of the type its row
  * gives and as one of the type its JSON gives, both, of which the member ID and the user ID
  * a roster entry represents are UUIDs too. Its texts, those a person typed that its units'
- * values hold, read both ways alike: none holds a character SYNC-468.1 refuses. Its stamps,
+ * values hold, read both ways alike: none holds a character SYNC-468.1 refuses, and a
+ * category's icon that is a text is one SYNC-469.1 takes (BACKUP-56.1). Its stamps,
  * each one SYNC-4.5 takes: every unit's, its deletion's, and `created`, its creation's,
  * which is kept beside a record and inside a received result. What is no record of the
  * app's holds none from where it differs, and no rule here is about it: an ID or a stamp
@@ -573,13 +579,13 @@ export async function readExportFile(
       ),
     );
     // No text a person typed holds a control character; a note may hold a line feed and a
-    // tab (BACKUP-54.1).
+    // tab (BACKUP-54.1). Nor does a category's chosen icon (BACKUP-56.1).
     const typed = await file.all<{ text: string }>(TYPED_TEXTS);
     check(!typed.some(({ text }) => CONTROL_IN_HEX.test(text)));
     const notes = await file.all<{ text: string }>(TYPED_NOTES);
     check(!notes.some(({ text }) => CONTROL_IN_NOTE_IN_HEX.test(text)));
     // Nor does a phone store, for a record, an ID, a text or a stamp that none may hold
-    // (BACKUP-48.3, BACKUP-55.1).
+    // (BACKUP-48.3, BACKUP-55.1), a category's icon among the texts (BACKUP-56.1).
     const records = await file.all<{
       type: string;
       id: string;

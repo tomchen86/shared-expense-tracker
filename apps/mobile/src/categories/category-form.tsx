@@ -20,6 +20,7 @@ import { ReadOnlyCopyError } from '../sync/records';
 import { useThemeColors } from '../ui/theme';
 import { GroupedSection } from '../ui/grouped-section';
 import { Sheet } from '../ui/sheet';
+import { IconSection } from './icon-section';
 import type { Category } from './repository';
 import { fontSizes, circle } from '../ui/sizes';
 
@@ -30,7 +31,16 @@ export interface CategoryFormProps {
   editingCategory: Category | null;
   otherCategories: readonly Category[];
   onCancel: () => void;
-  onSave: (input: { name: string; color: string }) => Promise<void>;
+  /**
+   * `icon` is the icon selected under ICON, or null for Automatic. A form left on what it
+   * opened with gives the chosen icon `editingCategory` had then, which decides whether the
+   * save writes the icon (CATEGORIES-68.2).
+   */
+  onSave: (input: {
+    name: string;
+    color: string;
+    icon: string | null;
+  }) => Promise<void>;
 }
 
 export function CategoryForm({
@@ -61,6 +71,13 @@ export function CategoryForm({
   // before them.
   const typedName = useRef(name);
   const chosenColor = useRef(selectedColor);
+  // The icon selected under ICON: the category's chosen icon as the form opened, null for
+  // none, until a button is pressed. Events applied while the form is open do not change
+  // it (SYNC-474.2).
+  const [selectedIcon, setSelectedIcon] = useState(
+    editingCategory?.icon ?? null,
+  );
+  const chosenIcon = useRef(selectedIcon);
   const [duplicateError, setDuplicateError] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const savingRef = useRef(false);
@@ -95,7 +112,7 @@ export function CategoryForm({
     savingRef.current = true;
     setIsSaving(true);
     try {
-      await onSave({ name: trimmed, color });
+      await onSave({ name: trimmed, color, icon: chosenIcon.current });
     } catch (error) {
       // The form stays open with what it holds, in Group Categories and in an expense's
       // form alike (SYNC-460.1).
@@ -209,6 +226,27 @@ export function CategoryForm({
           {ALL_COLORS_USED}
         </Text>
       )}
+
+      <Text
+        style={[
+          styles.sectionLabel,
+          styles.nextSection,
+          { color: colors.textMuted },
+        ]}
+      >
+        ICON
+      </Text>
+      <IconSection
+        name={name}
+        selected={selectedIcon}
+        onSelect={(icon) => {
+          // Locked while the category is being saved (CATEGORIES-69.1).
+          if (!savingRef.current) {
+            chosenIcon.current = icon;
+            setSelectedIcon(icon);
+          }
+        }}
+      />
     </Sheet>
   );
 }
