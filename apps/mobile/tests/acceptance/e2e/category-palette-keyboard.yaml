@@ -23,13 +23,31 @@ tags:
 - tapOn: Category name
 - inputText: Cafe
 - waitForAnimationToEnd
-# iOS keeps a control hidden by the keyboard in its tree, so scrolling until visible alone would
-# stop at once there. A drag that moves nothing closes the keyboard, so scroll no further than this.
-- swipe:
-    start: 50%, 45%
-    end: 50%, 15%
-    duration: 400
-- waitForAnimationToEnd
+# Scrolling until visible alone would stop at once on iOS, which keeps a control under the keyboard
+# or the title bar in its tree, so each platform first drags the form up with a drag of its own.
+# On Android a drag that moves nothing closes the keyboard, so this one scrolls no further.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - swipe:
+          start: 50%, 45%
+          end: 50%, 15%
+          duration: 400
+      - waitForAnimationToEnd
+# On iOS, with Cafe typed, the form is 43 pt below its top and "Select color #F2858D" is at
+# y 475-519, just above the keyboard's top at y=539. Drawn in 4000 to 1000 ms, this drag leaves the
+# swatch at y 328-373, and drawn in 300 ms at y 172-216, between the title bar (bottom at y=118)
+# and the keyboard. Drawn in 100 ms, it carries the form to its end.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: 50%, 45%
+          end: 50%, 27%
+          duration: 2000
+      - waitForAnimationToEnd
 - scrollUntilVisible:
     element: 'Select color #F2858D'
     direction: DOWN
@@ -38,6 +56,19 @@ tags:
 - assertVisible:
     text: 'Select color #F2858D'
     selected: true
+# On iOS this drag starts away from the form's top. After a drag up drawn at the same speed, in
+# 4000 to 300 ms, the form ends at its top: "Category name" is below the title bar, and the colors
+# checked next, #D81B60 and #43A047, are above the keyboard. After a drag up drawn in 2000 ms, this
+# one drawn in 100 ms also ends at the top, and the sheet stays open.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: 50%, 25%
+          end: 50%, 50%
+          duration: 2000
+      - waitForAnimationToEnd
 - scrollUntilVisible:
     element: Category name
     direction: UP
