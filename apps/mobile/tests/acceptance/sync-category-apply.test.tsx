@@ -431,7 +431,7 @@ test('[SYNC-40.1] keeps a category deleted whatever arrives afterwards', async (
   );
 });
 
-test('[SYNC-38.2] keeps a category this phone deleted deleted when an event with all three of its units arrives', async () => {
+test('[SYNC-38.3] keeps a category this phone deleted deleted when an event with all three of its units arrives', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await receive(brisbane, categoryCreated(HOTELS, 'Hotels', '#00ACC1'));

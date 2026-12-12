@@ -241,9 +241,9 @@ The mobile app SHALL let the name field accept at most 50 characters, and disabl
 - **WHEN** 51 "a" characters are typed into the name field one at a time
 - **THEN** the field holds only 50 "a" characters
 
-### Requirement: CATEGORIES-11.2 Add or Save saves the category
+### Requirement: CATEGORIES-11.3 Add or Save saves the category
 
-WHEN the user taps Add or Save and the name is not a duplicate of the name of one of the scope's other categories, the mobile app SHALL save the trimmed name and the selected color in the local data, close the form, and show the saved category in the list; tapping Add or Save again before saving finishes does not save again.
+WHEN the user taps Add or Save and the name is not a duplicate of the name of one of the scope's other categories, the mobile app SHALL save the trimmed name and the selected color in the local data, close the form, and show the category as saved in the list; tapping Add or Save again before saving finishes does not save again. In a shared ledger, Save saves only the name or color the user changed from what Edit Category opened with, and leaves the other as it is stored at that moment (sync's SYNC-476.1).
 
 #### Scenario: add
 
@@ -1307,7 +1307,7 @@ WHEN the category form opens, the mobile app SHALL mark as selected the icon but
 
 ### Requirement: CATEGORIES-68.2 Add or Save saves the icon selected in the form, unless it is the one the form opened with
 
-WHEN the user taps Add or Save and the category is saved (CATEGORIES-11.2), the mobile app SHALL save in the same write the icon selected in the form as the category's chosen icon, unless the selection is the one the form opened with (CATEGORIES-67.1): the icon of the selected icon button, or no chosen icon when "Automatic icon" is selected. When the selection is the one the form opened with, the save leaves the chosen icon as it is at that moment: a "New Category" left on "Automatic icon" is saved with no chosen icon; an icon the app does not offer, for which none of the 41 buttons is selected, stays; and so does an icon that another phone's event gave the category while the form was open (sync's SYNC-474.2), which the open form does not show. Only this category of this scope changes, as with its name and color (CATEGORIES-31.1), the chosen icon is kept after a relaunch, and neither Cancel (CATEGORIES-15.1) nor a save that fails (CATEGORIES-16.1) saves it.
+WHEN the user taps Add or Save and the category is saved (CATEGORIES-11.3), the mobile app SHALL save in the same write the icon selected in the form as the category's chosen icon, unless the selection is the one the form opened with (CATEGORIES-67.1): the icon of the selected icon button, or no chosen icon when "Automatic icon" is selected. When the selection is the one the form opened with, the save leaves the chosen icon as it is at that moment: a "New Category" left on "Automatic icon" is saved with no chosen icon; an icon the app does not offer, for which none of the 41 buttons is selected, stays; and so does an icon that another phone's event gave the category while the form was open (sync's SYNC-474.2), which the open form does not show. Only this category of this scope changes, as with its name and color (CATEGORIES-31.1), the chosen icon is kept after a relaunch, and neither Cancel (CATEGORIES-15.1) nor a save that fails (CATEGORIES-16.1) saves it.
 
 #### Scenario: adding with an icon
 
