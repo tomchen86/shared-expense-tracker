@@ -132,7 +132,7 @@ async function lunchUnder(category: object, stamp = at(LATER + 1000)) {
 
 // Categories on screen
 
-test('[SYNC-39.1] lists a category another phone added in Group Categories that is open, and in the expense form', async () => {
+test('[SYNC-39.2] lists a category another phone added in Group Categories that is open, and in the expense form', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await openGroupCategories(brisbane);
@@ -156,7 +156,7 @@ test('[SYNC-39.1] lists a category another phone added in Group Categories that 
   expect(categoryOptions(['Hotels'])).toEqual([['Hotels', false]]);
 });
 
-test('[SYNC-39.1] renames, recolors, archives and restores a category as another phone did', async () => {
+test('[SYNC-39.2] renames, recolors, archives and restores a category as another phone did', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');
@@ -195,7 +195,7 @@ test('[SYNC-39.1] renames, recolors, archives and restores a category as another
   );
 });
 
-test("[SYNC-39.1] keeps a category another phone added under a name and a color that one of the group's has", async () => {
+test("[SYNC-39.2] keeps a category another phone added under a name and a color that one of the group's has", async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addCategory('Flights', brisbane);
@@ -212,7 +212,7 @@ test("[SYNC-39.1] keeps a category another phone added under a name and a color 
   );
 });
 
-test("[SYNC-39.1] leaves the group's Uncategorized as it is, whatever an event says of it", async () => {
+test("[SYNC-39.2] leaves the group's Uncategorized as it is, whatever an event says of it", async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const uncategorized = await categoryOf('Brisbane', 'Uncategorized');
@@ -237,7 +237,7 @@ test("[SYNC-39.1] leaves the group's Uncategorized as it is, whatever an event s
   );
 });
 
-test('[SYNC-39.1] lists nothing of a category until all three of its units have arrived', async () => {
+test('[SYNC-39.2] lists nothing of a category until all three of its units have arrived', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await openGroupCategories(brisbane);
@@ -254,7 +254,7 @@ test('[SYNC-39.1] lists nothing of a category until all three of its units have 
   );
 });
 
-test('[SYNC-39.1] still lists the categories as merged after a restart', async () => {
+test('[SYNC-39.2] still lists the categories as merged after a restart', async () => {
   const app = await startShared();
   const brisbane = await groupId('Brisbane');
   const other = await categoryOf('Brisbane', 'Other');
@@ -523,7 +523,7 @@ test("[SYNC-32.1] leaves a personal category and another group's category as the
   const [personal] = before.filter(
     (category) => category.spaceId !== brisbane && category.spaceId !== tokyo,
   );
-  // Not Uncategorized, which no event changes in any group (SYNC-39.1).
+  // Not Uncategorized, which no event changes in any group (SYNC-39.2).
   const tokyos = before.find(
     (category) => category.spaceId === tokyo && category.name === 'Shopping',
   )!;

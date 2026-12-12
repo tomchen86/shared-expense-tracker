@@ -906,7 +906,7 @@ test("[CATEGORIES-11.3] renames Brisbane's Shopping to the name of a personal ca
   expect(categoryList()).toEqual(replacing(2, ['gym', '#FBC02D']));
 });
 
-test('[CATEGORIES-12.2] keeps New Category open and says below the name that the name exists', async () => {
+test('[CATEGORIES-12.3] keeps New Category open and says below the name that the name exists', async () => {
   await openManageCategories();
   await openNewCategory();
   await fireEvent.changeText(nameField(), 'food & dining');
@@ -928,7 +928,7 @@ test('[CATEGORIES-12.2] keeps New Category open and says below the name that the
   expect(categoryList()).toEqual(DEFAULTS);
 });
 
-test("[CATEGORIES-12.2] keeps Edit Category open when the name is another category's", async () => {
+test("[CATEGORIES-12.3] keeps Edit Category open when the name is another category's", async () => {
   await openManageCategories();
   await openCategory('Shopping');
   await fireEvent.changeText(nameField(), ' travel ');
@@ -943,7 +943,7 @@ test("[CATEGORIES-12.2] keeps Edit Category open when the name is another catego
   expect(categoryList()).toEqual(DEFAULTS);
 });
 
-test('[CATEGORIES-12.2] stops saying the name exists once the name is edited', async () => {
+test('[CATEGORIES-12.3] stops saying the name exists once the name is edited', async () => {
   await openManageCategories();
   await openNewCategory();
   await fireEvent.changeText(nameField(), 'food & dining');
@@ -1706,7 +1706,7 @@ test("[CATEGORIES-9.3] keeps an archived category's color in use when editing", 
   );
 });
 
-test("[CATEGORIES-12.2] says the name exists when it is an archived category's", async () => {
+test("[CATEGORIES-12.3] says the name exists when it is an archived category's", async () => {
   running = await openManageCategories();
   await addCategory('Gym');
   await spendOn('Gym');
@@ -1723,7 +1723,7 @@ test("[CATEGORIES-12.2] says the name exists when it is an archived category's",
   expect(sections()).toEqual({ active: DEFAULTS, archived: [GYM] });
 });
 
-test("[CATEGORIES-12.2] keeps Edit Category open when the name is an archived category's", async () => {
+test("[CATEGORIES-12.3] keeps Edit Category open when the name is an archived category's", async () => {
   running = await openManageCategories();
   await addCategory('Gym');
   await spendOn('Gym');

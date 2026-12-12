@@ -243,7 +243,7 @@ The mobile app SHALL let the name field accept at most 50 characters, and disabl
 
 ### Requirement: CATEGORIES-11.3 Add or Save saves the category
 
-WHEN the user taps Add or Save and the name is not a duplicate of the name of one of the scope's other categories, the mobile app SHALL save the trimmed name and the selected color in the local data, close the form, and show the category as saved in the list; tapping Add or Save again before saving finishes does not save again. In a shared ledger, Save saves only the name or color the user changed from what Edit Category opened with, and leaves the other as it is stored at that moment (sync's SYNC-476.1).
+WHEN the user taps Add or Save and CATEGORIES-12.3 does not point out the name as a duplicate, the mobile app SHALL save the trimmed name and the selected color in the local data, close the form, and show the category as saved in the list; tapping Add or Save again before saving finishes does not save again. In a shared ledger, Save saves only the name or color the user changed from what Edit Category opened with, and leaves the other as it is stored at that moment (sync's SYNC-476.1).
 
 #### Scenario: add
 
@@ -275,9 +275,14 @@ WHEN the user taps Add or Save and the name is not a duplicate of the name of on
 - **WHEN** Shopping is renamed "gym" on Brisbane's Group Categories, and Save is tapped, while Manage Categories has "Gym"
 - **THEN** the form closes, and the third row is "gym", not counted as a duplicate
 
-### Requirement: CATEGORIES-12.2 A duplicate name is pointed out under the name field
+#### Scenario: another phone renames the category while Edit Category is open
 
-IF the name is a duplicate of the name of one of the scope's other categories (CATEGORIES-4.1) when Add or Save is tapped, THEN the mobile app SHALL not save, not close the form and show no alert, but show "A category with this name already exists." under the name field and have the screen reader read it out, until the name is changed.
+- **WHEN** Brisbane is a shared ledger, Shopping's "Edit Category" is open on Brisbane's Group Categories, this phone applies another phone's event that renames Shopping "Groceries", and then "Select color #43A047" is tapped and Save is tapped
+- **THEN** the form closes, and the third row is "Groceries" with a `#43A047` dot
+
+### Requirement: CATEGORIES-12.3 A duplicate name is pointed out under the name field
+
+IF the name is a duplicate of the name of one of the scope's other categories (CATEGORIES-4.1) when Add is tapped, or when Save is tapped and the user changed the name from what Edit Category opened with, THEN the mobile app SHALL not save, not close the form and show no alert, but show "A category with this name already exists." under the name field and have the screen reader read it out, until the name is changed. Whether the user changed the name is decided by comparing it, trimmed, with the trimmed name the form opened with, so a change of case alone is a change (CATEGORIES-11.3). A name left as Edit Category opened with is not checked: in a shared ledger, another phone's event can give another category that name while the form is open (sync's SYNC-39.2), and Save does not save the name (sync's SYNC-476.1).
 
 #### Scenario: adding a category of the same name
 
@@ -303,6 +308,11 @@ IF the name is a duplicate of the name of one of the scope's other categories (C
 
 - **WHEN** after "Gym" was archived, Shopping is renamed "gym", and Save is tapped
 - **THEN** the form stays open and shows this sentence; after Cancel Shopping has not changed, and Gym is still under "ARCHIVED"
+
+#### Scenario: another phone gives another category the name Edit Category opened with
+
+- **WHEN** Brisbane is a shared ledger, Shopping's "Edit Category" is open on Brisbane's Group Categories, this phone applies another phone's event that renames Travel "SHOPPING", and then "Select color #43A047" is tapped and Save is tapped
+- **THEN** the form closes, the third row is "Shopping" with a `#43A047` dot, and Travel's row is "SHOPPING"
 
 ### Requirement: CATEGORIES-13.3 No adding once every palette color is used
 
