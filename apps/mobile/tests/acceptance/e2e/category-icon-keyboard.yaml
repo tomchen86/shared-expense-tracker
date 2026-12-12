@@ -50,6 +50,21 @@ tags:
 - assertVisible:
     text: 'Select icon 🏷️'
     selected: true
+# On an iPhone 17 the form is now at its end, about 660 pt below its top. Three drags of 262 pt
+# take it back to its top, with "Category name" below the title, even with no momentum at all. A
+# drag at the top bounces, and the sheet and the keyboard stay.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          times: 3
+          commands:
+            - swipe:
+                start: 50%, 30%
+                end: 50%, 60%
+                duration: 400
+            - waitForAnimationToEnd
 - scrollUntilVisible:
     element: Category name
     direction: UP
@@ -65,6 +80,17 @@ tags:
 - inputText: ' Bar'
 - waitForAnimationToEnd
 - assertVisible: Cafe Bar
+# From the top, "Automatic icon" is under the keyboard on an iPhone 17. A drag of 218 pt brings it
+# above the keyboard whether drawn slowly or fast, and its momentum stops short of the title.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: 50%, 55%
+          end: 50%, 30%
+          duration: 400
+      - waitForAnimationToEnd
 - scrollUntilVisible:
     element: Automatic icon
     direction: DOWN
