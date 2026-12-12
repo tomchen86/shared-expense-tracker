@@ -23,13 +23,30 @@ tags:
 - tapOn: Category name
 - inputText: Cafe
 - waitForAnimationToEnd
-# iOS keeps a control hidden by the keyboard in its tree, so scrolling until visible alone would
-# stop at once there. A drag that moves nothing closes the keyboard, so scroll no further than this.
-- swipe:
-    start: 50%, 45%
-    end: 50%, 15%
-    duration: 400
-- waitForAnimationToEnd
+# Scrolling until visible alone would stop at once on iOS, which keeps a control under the keyboard
+# or the title bar in its tree, so each platform first drags the palette above the keyboard. On
+# Android a drag that moves nothing closes the keyboard, so this one scrolls no further.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - swipe:
+          start: 50%, 45%
+          end: 50%, 15%
+          duration: 400
+      - waitForAnimationToEnd
+# On iOS, with Cafe typed, the form is 43 pt below its top and "Select color #F2858D" is at y=475.
+# Drawn in 4000 to 300 ms, this drag moves the form 146 to 303 pt, leaving the swatch between the
+# title bar and the keyboard. Drawn in 100 ms, it carries the form to its end.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: 50%, 45%
+          end: 50%, 27%
+          duration: 2000
+      - waitForAnimationToEnd
 - scrollUntilVisible:
     element: 'Select color #F2858D'
     direction: DOWN
@@ -38,6 +55,18 @@ tags:
 - assertVisible:
     text: 'Select color #F2858D'
     selected: true
+# On iOS this drag starts away from the form's top and reaches it: drawn in 100 to 4000 ms, the form
+# ends at its top, with "Category name" below the title bar and the colors above the keyboard, and
+# the sheet stays open.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: 50%, 25%
+          end: 50%, 50%
+          duration: 2000
+      - waitForAnimationToEnd
 - scrollUntilVisible:
     element: Category name
     direction: UP
