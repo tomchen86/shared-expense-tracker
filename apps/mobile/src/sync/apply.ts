@@ -246,6 +246,7 @@ export async function applyReceivedEvents(
       await markIfOverridden(tx, event);
       if (await isMarked(tx, event.id)) visibleChange = true;
     }
+    // As for an expense: newly marked, or marked already (LEDGER-415.1).
     if (
       record.type === 'repayment' &&
       (await markRepaymentIfOverridden(tx, event))
