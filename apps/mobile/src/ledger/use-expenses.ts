@@ -29,8 +29,10 @@ export interface ExpenseView extends Expense {
   unsent: boolean;
   /** The money the user entered, while the expense needs review (LEDGER-151.1). */
   yours?: SyncMoney;
-  /** The split the money such an expense holds now carries, if any (LEDGER-152.4). */
+  /** The split the money such an expense holds now carries, if any (LEDGER-152.5). */
   held?: SyncSplit;
+  /** The member whose phone wrote the money such an expense holds now, if its group has one (LEDGER-414.1). */
+  changedBy?: GroupMember;
   /** The way the expense has, on the screens that read it: the details (LEDGER-66.6). */
   split?: ExpenseSplit;
   /** The earlier expense shown in the possible duplicate block, while this one is marked. */
