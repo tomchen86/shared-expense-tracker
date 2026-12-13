@@ -41,7 +41,9 @@ name: '[LEDGER-86.3] [LEDGER-100.3] Changing the payer or closing Who Paid? leav
 - tapOn: Paid by, Taylor \(You\)
 - waitForAnimationToEnd
 # Who Paid? opens with you as the payer and stays open: take yourself out, choose Casey,
-# then close it with a press on the form's margin.
+# then close it with a press on the form's margin. The simulator can drop that press, and the
+# menu then stays open; the margin reaches nothing, so each such press runs once more if the menu
+# is still open. What must hold after the menu closes is checked after each block, once.
 - tapOn:
     text: Taylor \(You\)
     selected: true
@@ -51,9 +53,15 @@ name: '[LEDGER-86.3] [LEDGER-100.3] Changing the payer or closing Who Paid? leav
 - assertVisible:
     text: Casey
     selected: true
-- tapOn:
-    point: 3%,50%
-- waitForAnimationToEnd
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn:
+          point: 3%,50%
+      - waitForAnimationToEnd
+      - assertNotVisible:
+          text: Casey
+          selected: true
 - takeScreenshot: expense-after-payer
 # Deliberately no scroll or expansion between returning and opening the next row.
 - assertVisible: Paid by, Casey
@@ -66,9 +74,15 @@ name: '[LEDGER-86.3] [LEDGER-100.3] Changing the payer or closing Who Paid? leav
 - assertVisible:
     text: Casey
     selected: true
-- tapOn:
-    point: 3%,50%
-- waitForAnimationToEnd
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn:
+          point: 3%,50%
+      - waitForAnimationToEnd
+      - assertNotVisible:
+          text: Casey
+          selected: true
 - assertVisible: Split between, Everyone
 - tapOn:
     text: Add
@@ -96,9 +110,15 @@ name: '[LEDGER-86.3] [LEDGER-100.3] Changing the payer or closing Who Paid? leav
 - assertVisible: Paid by, Casey
 - tapOn: Paid by, Casey
 - waitForAnimationToEnd
-- tapOn:
-    point: 3%,50%
-- waitForAnimationToEnd
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn:
+          point: 3%,50%
+      - waitForAnimationToEnd
+      - assertNotVisible:
+          text: Casey
+          selected: true
 - assertVisible: Paid by, Casey
 - assertVisible: Split between, Everyone
 - tapOn: Split between, Everyone
@@ -108,9 +128,15 @@ name: '[LEDGER-86.3] [LEDGER-100.3] Changing the payer or closing Who Paid? leav
 - assertVisible:
     text: Casey
     selected: true
-- tapOn:
-    point: 3%,50%
-- waitForAnimationToEnd
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn:
+          point: 3%,50%
+      - waitForAnimationToEnd
+      - assertNotVisible:
+          text: Casey
+          selected: true
 - scrollUntilVisible:
     element: Expense note.*
     direction: UP
