@@ -223,4 +223,43 @@ describe('in a shared ledger', () => {
 
     expect(await listUnsentRepayments(database)).toEqual([]);
   });
+  test('reads no unit from a repayment record that only SQLite takes for JSON, and fails no read', async () => {
+    const id = randomUUID();
+    const stamp: SyncStamp = { ms: Date.now() + 1000, counter: 0, device: 'b' };
+    await applySyncEvents(database, trip, [
+      {
+        id: randomUUID(),
+        device: 'b',
+        receivedAtMs: stamp.ms,
+        content: {
+          version: 1,
+          stamp,
+          type: 'repayment',
+          id,
+          units: {
+            date: { value: '2026-10-30' },
+            money: { value: money() },
+            trashed: { value: false },
+          },
+        },
+      },
+    ]);
+    expect(await listUnsentRepayments(database)).toEqual([]);
+    // A key with no quotes: JSON5, which an edited export file can bring.
+    await database.run(
+      `UPDATE sync_records SET record = replace(record, '"units":', 'units:')
+       WHERE type = 'repayment'`,
+    );
+    expect(
+      await firstWritten(
+        'record',
+        "sync_records WHERE type = 'repayment'",
+        '$.units.money.value.amountMinor',
+      ),
+    ).toBe(5000);
+
+    expect(await listUnsentRepayments(database)).toMatchObject([
+      { id, inCopy: false, waiting: false },
+    ]);
+  });
 });

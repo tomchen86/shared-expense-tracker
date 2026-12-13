@@ -450,6 +450,9 @@ async function readRows<Row extends RepaymentRow = RepaymentRow>(
       overriddenMoney === null
         ? undefined
         : (JSON.parse(overriddenMoney) as SyncRepaymentMoney);
+    // It needs review while the money it holds now is not the user's.
+    const toReview =
+      mine && !sameSyncUnitValue('money', repaymentMoney(row), mine);
     // The member with the ID, or the ID as the name of one the group does not have.
     const person = (id: string) => ({
       name: id,
@@ -459,16 +462,15 @@ async function readRows<Row extends RepaymentRow = RepaymentRow>(
     return {
       ...row,
       unsent: unsent === 1,
-      ...(mine &&
-        !sameSyncUnitValue('money', repaymentMoney(row), mine) && {
-          yours: {
-            ...mine,
-            payerName: person(mine.payer).name,
-            payerUserId: person(mine.payer).userId,
-            receiverName: person(mine.receiver).name,
-            receiverUserId: person(mine.receiver).userId,
-          },
-        }),
+      ...(toReview && {
+        yours: {
+          ...mine,
+          payerName: person(mine.payer).name,
+          payerUserId: person(mine.payer).userId,
+          receiverName: person(mine.receiver).name,
+          receiverUserId: person(mine.receiver).userId,
+        },
+      }),
     } as unknown as Row;
   });
 }
