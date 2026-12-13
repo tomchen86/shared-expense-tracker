@@ -23,7 +23,7 @@ import {
   ReadOnlyCopyError,
   notifyExpensesChanged,
 } from './expenses';
-import { clearListFilter } from './list-filter-storage';
+import { revealPlacedRepayment } from './list-filter-storage';
 import type { Dates } from './list-period';
 import type { ListOrder } from './list-order';
 
@@ -147,7 +147,7 @@ export async function saveRepayment(
         money: repaymentMoney(repayment),
         trashed: false,
       });
-    await clearListFilter(transaction, spaceId);
+    await revealPlacedRepayment(transaction, spaceId);
     return id;
   });
   notifyExpensesChanged(database, undefined, id);
@@ -253,7 +253,7 @@ export async function setRepaymentTrashed(
     const shared = await sharedGroup(transaction, group.id);
     if (shared)
       await writeLocalChange(transaction, shared, 'repayment', id, { trashed });
-    if (!trashed) await clearListFilter(transaction, group.id);
+    if (!trashed) await revealPlacedRepayment(transaction, group.id);
     return group;
   });
   if (group)

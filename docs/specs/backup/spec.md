@@ -944,7 +944,7 @@ WHEN the user picks an export file whose version is older than the app, the mobi
 
 #### Scenario: a file exported by an app with no filters yet
 
-- **WHEN** on the phone, the expense list's Paid by Me is on and there is the saved filter "Mine"; an export file the app exported before the list had filters (LEDGER-140.1) is picked, and "Replace" is tapped
+- **WHEN** on the phone, the expense list's Paid by Me is on and there is the saved filter "Mine"; an export file the app exported before the list had filters (LEDGER-140.2) is picked, and "Replace" is tapped
 - **THEN** it is imported as usual; when the import finishes the expense list has no filter, and Filters has no SAVED FILTERS
 
 #### Scenario: a file exported by an app whose expenses had no store yet
