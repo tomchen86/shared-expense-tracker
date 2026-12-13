@@ -27,13 +27,6 @@ import { fontSizes, circle } from '../ui/sizes';
 const ALREADY_EXISTS = 'A category with this name already exists.';
 const ALL_COLORS_USED = 'All category colors are already in use.';
 
-/**
- * A palette color, `#RRGGBB`, as dim as the form draws a color another category uses. The
- * color is dimmed and not its button, so that the border around a selected color is as
- * strong around a dimmed one as around any other (CATEGORIES-72.1).
- */
-const dimmed = (color: string) => `${color}38`;
-
 export interface CategoryFormProps {
   /** The category Edit Category opened with, which stays the same while the form is open. */
   editingCategory: Category | null;
@@ -227,13 +220,26 @@ export function CategoryForm({
                     setSelectedColor(color);
                   }
                 }}
-                style={[
-                  styles.colorButton,
-                  { backgroundColor: unavailable ? dimmed(color) : color },
-                  selected && styles.selectedColorButton,
-                  selected && { borderColor: colors.accent },
-                ]}
-              />
+                style={styles.colorButton}
+              >
+                {/* The color and the selection's border are two views, so that a color
+                    another category uses is dimmed alone: the border around it is as
+                    strong as around any other selected color (CATEGORIES-72.1). */}
+                <View
+                  style={[
+                    styles.colorFill,
+                    { backgroundColor: color },
+                    unavailable && styles.unavailableColorFill,
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.colorBorder,
+                    selected && styles.selectedColorBorder,
+                    selected && { borderColor: colors.accent },
+                  ]}
+                />
+              </Pressable>
             );
           })}
         </View>
@@ -296,12 +302,20 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 12,
   },
-  colorButton: {
-    ...circle(44),
-    borderWidth: 2,
-    borderColor: 'transparent',
+  colorButton: circle(44),
+  colorFill: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: circle(44).borderRadius,
   },
-  selectedColorButton: {
+  unavailableColorFill: {
+    opacity: 0.22,
+  },
+  // Over the color, as a view's own border is drawn over its background.
+  colorBorder: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: circle(44).borderRadius,
+  },
+  selectedColorBorder: {
     borderWidth: 3,
   },
   note: {
