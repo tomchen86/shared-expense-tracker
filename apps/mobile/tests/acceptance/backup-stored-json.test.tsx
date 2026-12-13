@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { Alert } from 'react-native';
+import { ActionSheetIOS, Alert } from 'react-native';
 import { waitFor } from '@testing-library/react-native';
 import { listCategories } from '../../src/categories';
 import { listFormerMembers, listGroups, type Group } from '../../src/groups';
@@ -10,7 +10,11 @@ import {
   saveExpense,
   splitOfWay,
 } from '../../src/ledger/expenses';
-import { saveRepayment } from '../../src/ledger/repayments';
+import {
+  readRepayment,
+  saveRepayment,
+  updateRepayment,
+} from '../../src/ledger/repayments';
 import type { LocalIdentity } from '../../src/shell';
 import type { Database } from '../../src/storage';
 import { openNodeDatabase } from '../../src/storage/node';
@@ -32,10 +36,17 @@ import {
   writeData,
   type Phone,
 } from './backup-app';
-import { openGroup } from './group-details-app';
+import {
+  alertsShown as membersAlerts,
+  membersShown,
+  openGroup,
+  openMembers,
+  tapMember,
+} from './group-details-app';
 import { resetPhone } from './ledger-expense-app';
 import { linesIn } from './ledger-expense-list-app';
 import { detailLinesOn, groupCards } from './ledger-group-expense-app';
+import { openRepayment } from './ledger-repayment-app';
 import {
   DELETED_EXPENSES,
   deletedCounts,
@@ -51,13 +62,15 @@ import {
   MINUTE,
   OTHER,
   PHONE,
+  YOU,
   at,
   changed,
   created,
   relayed,
 } from './sync-app';
-import { changedByIn, openFromGroup } from './sync-conflict-app';
+import { changedByIn, openFromGroup, sideOf } from './sync-conflict-app';
 import { DUPLICATE, duplicatesOn } from './sync-duplicate-app';
+import { repaymentSides } from './sync-repayment-app';
 
 // A record a shared ledger stores is JSON, and JSON can write a key of an object twice. The
 // import judges a stored record as JSON.parse reads it, which takes the last value of such
@@ -106,8 +119,13 @@ const iso = (ms: number) => new Date(ms).toISOString();
 const SUPPER = 'b0000000-0000-4000-8000-000000000001';
 const LUNCH = 'b0000000-0000-4000-8000-000000000002';
 const PAIR = 'b0000000-0000-4000-8000-000000000003';
-/** A category no phone has added yet. */
-const SNACKS = 'c0000000-0000-4000-8000-000000000001';
+/** Tea, an expense another phone adds in Snacks, a category this phone has not received. */
+const TEA = 'b0000000-0000-4000-8000-000000000004';
+const SNACKS = {
+  id: 'c0000000-0000-4000-8000-000000000001',
+  name: 'Snacks',
+  color: '#00ACC1',
+};
 
 /** A third phone, and what every roster record here carries beside the member (SYNC-250.2). */
 const THIRD = 'phone-c';
@@ -121,6 +139,9 @@ let phone: Phone;
 beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  jest
+    .spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
+    .mockImplementation(() => undefined);
   resetPhones();
   resetPhone();
   fakePhoneAppearance('light');
@@ -255,13 +276,15 @@ let exported: { name: string; bytes: Buffer } | undefined;
 /**
  * An export file of Taylor's phone, device `phone-a`, exported once for the whole test file;
  * each test gets a copy. Brisbane has Casey, Blake and Dana, Taylor's Dinner of 100.01 USD on
- * 2026-11-18 and Brunch of 60.00 USD the day before, and a repayment of 10.00 USD from
- * Taylor to Casey, and is a shared ledger since T. A minute later Taylor changed Brunch to
- * 80.00. A minute after that the phone applied what `phone-b` wrote: Supper, alike Dinner;
- * the "not a duplicate" record that names the two; Lunch, which that phone then moved to
- * the trash; and Brunch at 90.00, based on the amount Taylor's change was based on, so
- * Brunch needs review (LEDGER-152.5). Its roster has `phone-b` for Casey and `phone-c` for
- * Blake, and no phone for Dana.
+ * 2026-11-18 and Brunch of 60.00 USD the day before, and two repayments from Taylor to
+ * Casey, of 10.00 USD and of 20.00 USD, and is a shared ledger since T. A minute later
+ * Taylor changed Brunch to 80.00 and the second repayment to 30.00. A minute after that the
+ * phone applied what `phone-b` wrote: Supper, alike Dinner; the "not a duplicate" record
+ * that names the two; Lunch, which that phone then moved to the trash; Brunch at 90.00 and
+ * the second repayment at 40.00, each based on the amount Taylor's change was based on, so
+ * both need review (LEDGER-152.5, LEDGER-385.2); and Tea, in a category the phone has not
+ * received, so Tea stores Uncategorized (SYNC-41.1). Its roster has `phone-b` for Casey and
+ * `phone-c` for Blake, and no phone for Dana.
  */
 async function taylorsFile(): Promise<string> {
   if (exported === undefined) {
@@ -271,6 +294,8 @@ async function taylorsFile(): Promise<string> {
     let dinner = '';
     let brunch = '';
     let seeded: ReturnType<typeof at> | undefined;
+    let twenty = '';
+    let seededTwenty: ReturnType<typeof at> | undefined;
     await writeData(
       taylors,
       {
@@ -293,27 +318,35 @@ async function taylorsFile(): Promise<string> {
       },
       async (database) => {
         const brisbane = await brisbaneIn(database);
-        await saveRepayment(database, {
-          spaceId: brisbane.id,
-          date: '2026-11-18',
-          amountMinor: 1000,
-          currency: 'USD',
-          payer: memberOf(brisbane, 'Taylor'),
-          receiver: memberOf(brisbane, 'Casey'),
-        });
+        for (const amountMinor of [1000, 2000])
+          await saveRepayment(database, {
+            spaceId: brisbane.id,
+            date: '2026-11-18',
+            amountMinor,
+            currency: 'USD',
+            payer: memberOf(brisbane, 'Taylor'),
+            receiver: memberOf(brisbane, 'Casey'),
+          });
         await shareGroup(database, { groupId: brisbane.id, device: PHONE });
+        const stamped = async (type: string, id: string) => {
+          const [{ record }] = await database.all<{ record: string }>(
+            'SELECT record FROM sync_records WHERE type = ? AND id = ?',
+            [type, id],
+          );
+          return (
+            JSON.parse(record) as {
+              units: { money: { stamp: ReturnType<typeof at> } };
+            }
+          ).units.money.stamp;
+        };
+        [{ id: twenty }] = await database.all<{ id: string }>(
+          'SELECT id FROM repayments WHERE amountMinor = 2000',
+        );
+        seededTwenty = await stamped('repayment', twenty);
         const stored = await listExpenses(database, brisbane.id);
         dinner = stored.find((expense) => expense.title === 'Dinner')!.id;
         brunch = stored.find((expense) => expense.title === 'Brunch')!.id;
-        const [{ record }] = await database.all<{ record: string }>(
-          "SELECT record FROM sync_records WHERE type = 'expense' AND id = ?",
-          [brunch],
-        );
-        seeded = (
-          JSON.parse(record) as {
-            units: { money: { stamp: ReturnType<typeof at> } };
-          }
-        ).units.money.stamp;
+        seeded = await stamped('expense', brunch);
       },
     );
     await onPhone(taylors, T + MINUTE, async (database, identity) => {
@@ -339,6 +372,13 @@ async function taylorsFile(): Promise<string> {
           participants: original.shares.map((share) => share.participant),
         },
       );
+      const opened = (await readRepayment(database, twenty))!;
+      await updateRepayment(
+        database,
+        twenty,
+        { ...opened, amountMinor: 3000 },
+        { values: opened, units: opened.units },
+      );
     });
     const then = T + 2 * MINUTE;
     await receiveOn(taylors, then, async (brisbane, database) => [
@@ -359,6 +399,28 @@ async function taylorsFile(): Promise<string> {
       ),
       represents(OTHER, memberOf(brisbane, 'Casey'), at(then, 5, THIRD)),
       represents(THIRD, memberOf(brisbane, 'Blake'), at(then, 6)),
+      changed(
+        'repayment',
+        twenty,
+        at(then, 7),
+        {
+          money: {
+            amountMinor: 4000,
+            currency: 'USD',
+            payer: memberOf(brisbane, 'Taylor'),
+            receiver: memberOf(brisbane, 'Casey'),
+          },
+        },
+        { money: seededTwenty! },
+      ),
+      created('expense', TEA, at(then, 8), {
+        title: 'Tea',
+        date: '2026-11-16',
+        note: null,
+        category: SNACKS,
+        money: moneyOf(brisbane, 1200),
+        trashed: false,
+      }),
     ]);
     const { file } = await exportFrom(taylors, iso(T + 3 * MINUTE));
     exported = { name: path.basename(file), bytes: fs.readFileSync(file) };
@@ -386,69 +448,98 @@ function idIn(file: string, table: string, where: string): string {
   return rows[0].id;
 }
 
+/** A key of a stored text, as the keys that lead to it, and the value it is first written with. */
+type Twice = [keys: string[], first: unknown];
+
 /**
- * `value` as JSON, with the key at `keys` written twice: first with `first`, then with the
- * value it has.
+ * `value` as JSON, with each key of `twice` written twice: first with the value given for
+ * it, then with the value it has.
  */
-function writtenTwice(value: unknown, keys: string[], first: unknown): string {
-  const [key, ...rest] = keys;
+function writtenTwice(value: unknown, twice: Twice[]): string {
   const held = value as Record<string, unknown>;
-  if (!(key in held)) throw new Error(`Nothing is written under ${key}`);
+  for (const [[key]] of twice)
+    if (!(key in held)) throw new Error(`Nothing is written under ${key}`);
   return `{${Object.entries(held)
     .map(([name, under]) => {
       const written = (of: unknown) =>
         `${JSON.stringify(name)}:${JSON.stringify(of)}`;
-      if (name !== key) return written(under);
-      return rest.length === 0
-        ? `${written(first)},${written(under)}`
-        : `${JSON.stringify(name)}:${writtenTwice(under, rest, first)}`;
+      const here = twice.filter(([[key]]) => key === name);
+      if (here.length === 0) return written(under);
+      const whole = here.find(([keys]) => keys.length === 1);
+      return whole
+        ? `${written(whole[1])},${written(under)}`
+        : `${JSON.stringify(name)}:${writtenTwice(
+            under,
+            here.map(([[, ...rest], first]) => [rest, first]),
+          )}`;
     })
     .join(',')}}`;
 }
 
+/** Where a stored text is: the column of the table, in the one row `where` picks. */
+interface Stored {
+  table: string;
+  column: string;
+  where: string;
+}
+const RECORD: Stored = {
+  table: 'sync_records',
+  column: 'record',
+  where: 'type = ? AND id = ?',
+};
+
 /**
- * A copy of `file` in which the record of the type and ID writes the key at `keys` twice:
- * first with `first`, then with the value it has. The edit is read back from the copy:
- * JSON.parse reads the record as it was, and SQLite's JSON functions read `first`.
+ * A copy of `file` in which the stored text that `values` pick writes each key of `twice`
+ * twice: first with the value given for it, then with the value it has. The edit is read
+ * back from the copy: JSON.parse reads the text as it was, and SQLite's JSON functions read
+ * the first value of each key.
  */
-function withKeyTwice(
+function withKeysTwice(
   file: string,
-  type: string,
-  id: string,
-  keys: string[],
-  first: unknown,
+  { table, column, where }: Stored,
+  values: string[],
+  twice: Twice[],
 ): string {
   const copy = copyOf(file);
   const database = new DatabaseSync(copy);
-  const WHICH = 'WHERE type = ? AND id = ?';
   try {
-    const [{ record }] = database
-      .prepare(`SELECT record FROM sync_records ${WHICH}`)
-      .all(type, id) as { record: string }[];
-    const text = writtenTwice(JSON.parse(record), keys, first);
+    const read = () =>
+      database
+        .prepare(`SELECT ${column} AS text FROM ${table} WHERE ${where}`)
+        .all(...values) as { text: string }[];
+    const [{ text }] = read();
     database
-      .prepare(`UPDATE sync_records SET record = ? ${WHICH}`)
-      .run(text, type, id);
-    const [read] = database
-      .prepare(`SELECT record, record -> ? AS first FROM sync_records ${WHICH}`)
-      .all(`$.${keys.join('.')}`, type, id) as {
-      record: string;
-      first: string;
-    }[];
-    expect(read.record).not.toBe(record);
-    expect(JSON.parse(read.record)).toEqual(JSON.parse(record));
-    expect(JSON.parse(read.first)).toEqual(first);
-    expect(JSON.parse(read.first)).not.toEqual(
-      keys.reduce<unknown>(
-        (under, key) => (under as Record<string, unknown>)[key],
-        JSON.parse(record),
-      ),
-    );
+      .prepare(`UPDATE ${table} SET ${column} = ? WHERE ${where}`)
+      .run(writtenTwice(JSON.parse(text), twice), ...values);
+    const [after] = read();
+    expect(after.text).not.toBe(text);
+    expect(JSON.parse(after.text)).toEqual(JSON.parse(text));
+    for (const [keys, first] of twice) {
+      const [{ taken }] = database
+        .prepare(`SELECT ? -> ? AS taken`)
+        .all(after.text, `$.${keys.join('.')}`) as { taken: string }[];
+      expect(JSON.parse(taken)).toEqual(first);
+      expect(JSON.parse(taken)).not.toEqual(
+        keys.reduce<unknown>(
+          (under, key) => (under as Record<string, unknown>)[key],
+          JSON.parse(text),
+        ),
+      );
+    }
   } finally {
     database.close();
   }
   return copy;
 }
+
+/** As withKeysTwice, for one key of the record of the type and ID. */
+const withKeyTwice = (
+  file: string,
+  type: string,
+  id: string,
+  keys: string[],
+  first: unknown,
+) => withKeysTwice(file, RECORD, [type, id], [[keys, first]]);
 
 /**
  * Starts the app on the test's phone, which never ran it, and imports `file` with Import
@@ -479,7 +570,7 @@ async function openBrisbane() {
 
 // What the screens show right after the import
 
-test('[BACKUP-14.1] [SYNC-201.1] marks no possible duplicate after an import whose "not a duplicate" record writes the value of its pair twice, the last naming the two expenses', async () => {
+test('[BACKUP-14.1] [SYNC-202.1] marks no possible duplicate after an import whose "not a duplicate" record writes the value of its pair twice, the last naming the two expenses', async () => {
   const file = withKeyTwice(
     await taylorsFile(),
     'distinct',
@@ -592,7 +683,7 @@ test('[BACKUP-11.3] counts no change as lost for a repayment the group has whole
   const file = withKeyTwice(
     taylors,
     'repayment',
-    idIn(taylors, 'repayments', '1'),
+    idIn(taylors, 'repayments', 'amountMinor = 1000'),
     ['units'],
     {},
   );
@@ -608,6 +699,127 @@ test('[BACKUP-11.3] counts no change as lost for a repayment the group has whole
   expect(title).toBe(REPLACE);
   expect(message).toMatch(/^This file was exported on /);
   expect(message).not.toMatch(/sent yet/);
+});
+
+test("[BACKUP-11.3] counts no change as lost for a repayment the local data has a tombstone for, after an import whose repayment record writes whether it is deleted twice, the last the tombstone's stamp", async () => {
+  const taylors = await taylorsFile();
+  const id = idIn(taylors, 'repayments', 'amountMinor = 1000');
+  const stamp = at(T + 2 * MINUTE, 9);
+  const WHICH = `type = 'repayment' AND id = '${id}'`;
+  const file = edited(
+    taylors,
+    `UPDATE sync_records
+     SET record = '{"deleted":null,"deleted":${JSON.stringify(stamp)},"units":{}}'
+     WHERE ${WHICH}`,
+  );
+  const [stored] = rowsIn<{ record: string; first: string }>(
+    file,
+    `SELECT record, record -> '$.deleted' AS first FROM sync_records WHERE ${WHICH}`,
+  );
+  expect(JSON.parse(stored.record)).toEqual({ deleted: stamp, units: {} });
+  expect(stored.first).toBe('null');
+  const without = edited(taylors, 'DELETE FROM repayments');
+  await importOnNewPhone(file);
+  await tapTab('Settings');
+
+  await chooseFile(without);
+
+  const [title, message] = await nextAlert(2);
+  expect(title).toBe(REPLACE);
+  expect(message).toMatch(/^This file was exported on /);
+  expect(message).not.toMatch(/sent yet/);
+});
+
+test('[BACKUP-14.1] [LEDGER-152.5] names no way under the current amount of an expense that needs review, after an import whose expense record writes the value of its money unit twice, the last with no split', async () => {
+  const taylors = await taylorsFile();
+  const [taylor, casey] = ['Taylor', 'Casey'].map((name) =>
+    idIn(taylors, 'group_members', `name = '${name}'`),
+  );
+  // 90.00 by percentage, 50 and 50: the amounts of the money the record holds.
+  const shares = [
+    { participant: taylor, amountMinor: 4500 },
+    { participant: casey, amountMinor: 4500 },
+  ];
+  const byPercentage = {
+    amountMinor: 9000,
+    currency: 'USD',
+    payments: [{ participant: casey, amountMinor: 9000 }],
+    shares,
+    split: splitOfWay(
+      { amountMinor: 9000, shares },
+      { way: 'percentage', percentages: [50, 50] },
+    ),
+  };
+  expect(byPercentage.split).toBeDefined();
+  const file = withKeyTwice(
+    taylors,
+    'expense',
+    idIn(taylors, 'expenses', "title = 'Brunch'"),
+    ['units', 'money', 'value'],
+    byPercentage,
+  );
+
+  await importOnNewPhone(file);
+  await openFromGroup('Brisbane', 'Brunch');
+
+  await waitFor(() =>
+    expect(changedByIn(detailLinesOn('Groups'))).toHaveLength(1),
+  );
+  const lines = detailLinesOn('Groups');
+  expect(
+    lines.slice(lines.indexOf('CURRENT') + 1, lines.indexOf('YOURS')),
+  ).toEqual([...sideOf('$90.00', 'Casey', [YOU, 'Casey']), 'Changed by Casey']);
+});
+
+test('[BACKUP-14.1] [LEDGER-385.2] names who paid and who received in your change of a repayment that needs review, after an import whose own money of the repayment writes each of the two twice', async () => {
+  const taylors = await taylorsFile();
+  const file = withKeysTwice(
+    taylors,
+    { table: 'repayments', column: 'ownMoney', where: 'amountMinor = 4000' },
+    [],
+    [
+      [['payer'], idIn(taylors, 'group_members', "name = 'Blake'")],
+      [['receiver'], idIn(taylors, 'group_members', "name = 'Dana'")],
+    ],
+  );
+
+  await importOnNewPhone(file);
+  await tapTab('Groups');
+  await openGroup('Brisbane');
+  await openRepayment('Brisbane', 'You paid Casey');
+
+  await waitFor(() => expect(repaymentSides().yours).toBeDefined());
+  expect(repaymentSides()).toEqual({
+    current: ['$40.00', 'You paid Casey'],
+    yours: ['$30.00', 'You paid Casey'],
+  });
+});
+
+test('[BACKUP-14.1] [GROUPS-150.1] confirms before removing a member another phone represents, after an import in which the roster record of that phone writes the value of its unit twice, the first naming nobody', async () => {
+  const taylors = await taylorsFile();
+  const file = withKeyTwice(
+    taylors,
+    'device',
+    OTHER,
+    ['units', 'member', 'value'],
+    null,
+  );
+  await importOnNewPhone(file);
+  await tapTab('Groups');
+  await openGroup('Brisbane');
+  await openMembers('Brisbane');
+  expect(membersShown()).toContain('Casey, Joined');
+  const shown = membersAlerts().length;
+
+  const menu = await tapMember('Casey, Joined');
+  await menu!.choose('Remove from Group');
+
+  expect(membersAlerts().slice(shown)).toEqual([
+    [
+      'Remove Casey?',
+      "Casey's phone will lose access to this group right away. Their past payments and shares will be kept.",
+    ],
+  ]);
 });
 
 // What the phone does with the next events it receives
@@ -658,6 +870,25 @@ test('[BACKUP-13.3] [SYNC-36.4] keeps a member no phone represents in the group 
   });
 });
 
+/** Another phone's first event of Snacks arrives, two minutes after the import. */
+const snacksArrive = (on: Phone) =>
+  receiveOn(on, T + 6 * MINUTE, async () => [
+    created('category', SNACKS.id, at(T + 6 * MINUTE), {
+      name: SNACKS.name,
+      color: SNACKS.color,
+      archived: false,
+    }),
+  ]);
+
+/** The category the phone stores for the expense: its ID, and the name and color kept with it. */
+const categoryOf = (on: Phone, expenseId: string) =>
+  read(
+    on,
+    async (database) =>
+      (await listExpenses(database)).find((expense) => expense.id === expenseId)
+        ?.category,
+  );
+
 test('[BACKUP-13.3] [SYNC-41.1] leaves an expense in its category when another category arrives, after an import whose expense record writes the value of its category unit twice, the first naming that category', async () => {
   const taylors = await taylorsFile();
   const file = withKeyTwice(
@@ -665,22 +896,17 @@ test('[BACKUP-13.3] [SYNC-41.1] leaves an expense in its category when another c
     'expense',
     SUPPER,
     ['units', 'category', 'value'],
-    { id: SNACKS, name: 'Bogus', color: '#000000' },
+    { id: SNACKS.id, name: 'Bogus', color: '#000000' },
   );
   await close(await importOnNewPhone(file));
 
-  await receiveOn(phone, T + 6 * MINUTE, async () => [
-    created('category', SNACKS, at(T + 6 * MINUTE), {
-      name: 'Snacks',
-      color: '#00ACC1',
-      archived: false,
-    }),
-  ]);
+  await snacksArrive(phone);
 
-  const supper = await read(phone, async (database) =>
-    (await listExpenses(database)).find((expense) => expense.id === SUPPER),
+  expect(await categoryOf(phone, SUPPER)).toEqual(
+    await read(phone, async (database) =>
+      foodOf(database, await brisbaneIn(database)),
+    ),
   );
-  expect(supper?.category).toMatchObject({ name: 'Food & Dining' });
   expect(
     await read(phone, async (database) =>
       (await listCategories(database, (await brisbaneIn(database)).id)).map(
@@ -688,4 +914,22 @@ test('[BACKUP-13.3] [SYNC-41.1] leaves an expense in its category when another c
       ),
     ),
   ).toContain('Snacks');
+});
+
+test('[BACKUP-13.3] [SYNC-41.1] gives a waiting expense its category when that category arrives, with the name and the color its record holds, after an import whose expense record writes each of the two twice in the value of its category unit', async () => {
+  const file = withKeysTwice(
+    await taylorsFile(),
+    RECORD,
+    ['expense', TEA],
+    [
+      [['units', 'category', 'value', 'name'], 'Bogus'],
+      [['units', 'category', 'value', 'color'], '#000000'],
+    ],
+  );
+  await close(await importOnNewPhone(file));
+  expect(await categoryOf(phone, TEA)).toMatchObject({ name: 'Uncategorized' });
+
+  await snacksArrive(phone);
+
+  expect(await categoryOf(phone, TEA)).toEqual(SNACKS);
 });

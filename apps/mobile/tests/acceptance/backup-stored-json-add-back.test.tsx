@@ -17,6 +17,7 @@ import { mistakes, received, removeWorld, resetWorld } from './sharing-app';
 import {
   APPROVE,
   NEW_MEMBER,
+  approvalOf,
   approvals,
   asks,
   startDecisionApi,
@@ -27,14 +28,15 @@ import { settle } from './shell-appearance-app';
 import {
   appDatabase,
   eachTestGetsAPhone,
+  groupId,
   members,
   showMembers,
 } from './sync-app';
-import { startEventApi } from './sync-screens-app';
+import { openedByThisPhone, startEventApi } from './sync-screens-app';
 
 // As backup-stored-json.test.tsx, for what an approval reads of a stored record: the
 // stamp of a former member's "removed" unit, which the event that adds him back is based
-// on (SHARING-288.1). Runs as sharing-decision.test.tsx does: the whole app, with Brisbane
+// on (SHARING-288.1, SHARING-196.2). Runs as sharing-decision.test.tsx does: the whole app, with Brisbane
 // a shared ledger that syncs and holds an invite. Those tests give the app no file picker,
 // so the export file is written, checked and imported through the backup capability's own
 // functions, on the app's own connection: `readExportFile` resolves for a file that
@@ -114,8 +116,9 @@ afterEach(async () => {
  * Gives the member's record in the export file `file` a "removed" unit that writes its
  * stamp twice: first as the text `bad`, then as it is. The edit is read back from the
  * file: JSON.parse reads the record as it was, and SQLite's JSON functions read `bad`.
+ * Gives the stamp as it is.
  */
-function writeRemovedStampTwice(file: string, memberId: string) {
+function writeRemovedStampTwice(file: string, memberId: string): object {
   const database = new DatabaseSync(file);
   const WHICH = "WHERE type = 'member' AND id = ?";
   try {
@@ -142,19 +145,20 @@ function writeRemovedStampTwice(file: string, memberId: string) {
       .all(memberId) as { record: string; first: string }[];
     expect(JSON.parse(read.record)).toEqual(held);
     expect(read.first).toBe('"bad"');
+    return held.units.removed.stamp;
   } finally {
     database.close();
   }
 }
 
-test('[BACKUP-13.3] [SHARING-288.1] adds a former member back after an import whose member record writes the stamp of its "removed" unit twice, the first no stamp', async () => {
+test('[BACKUP-13.3] [SHARING-288.1] [SHARING-196.2] adds a former member back, in an event based on the stamp of his "removed" unit, after an import whose member record writes that stamp twice, the first no stamp', async () => {
   await startWithInvite();
   const { Blake } = await members('Brisbane');
   await showMembers('Brisbane');
   await removeMember('Blake');
   await syncs();
   const file = await writeExportFile(appDatabase(), outside);
-  writeRemovedStampTwice(file, Blake);
+  const removedAt = writeRemovedStampTwice(file, Blake);
   await expect(readExportFile(appDatabase(), file)).resolves.toMatchObject({
     groups: 1,
     memberOf: [],
@@ -180,6 +184,15 @@ test('[BACKUP-13.3] [SHARING-288.1] adds a former member back after an import wh
 
   expect(alertsShown().slice(shown)).toEqual([addBackAlert('Blake')]);
   await waitFor(() => expect(approvals(from)).toHaveLength(1));
+  const brisbane = await groupId('Brisbane');
+  const events = await Promise.all(
+    approvalOf(approvals(from)[0]).events.map((event) =>
+      openedByThisPhone(brisbane, 1, event),
+    ),
+  );
+  expect(events.filter((event) => event?.type === 'member')).toMatchObject([
+    { id: Blake, units: { removed: { value: false, base: removedAt } } },
+  ]);
   await waitFor(() => expect(membersShown()).toContain('Blake, Joined'));
   expect((await members('Brisbane')).Blake).toBe(Blake);
 });
