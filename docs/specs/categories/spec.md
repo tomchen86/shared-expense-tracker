@@ -319,6 +319,11 @@ IF the name is a duplicate of the name of one of the scope's other categories (C
 - **WHEN** Brisbane is a shared ledger, Shopping's "Edit Category" is open on Brisbane's Group Categories, this phone applies another phone's event that renames Travel "SHOPPING", and then "Select color #43A047" is tapped and Save is tapped
 - **THEN** the form closes, the third row is "Shopping" with a `#43A047` dot, and Travel's row is "SHOPPING"
 
+#### Scenario: the name Edit Category opened with has spaces around it
+
+- **WHEN** Brisbane is a shared ledger, this phone has applied another phone's event that renames Shopping " Shopping ", Shopping's "Edit Category" is open on Brisbane's Group Categories, this phone applies another phone's event that renames Travel "SHOPPING", and then "Select color #43A047" is tapped and Save is tapped
+- **THEN** the form closes without showing this sentence, the third row is " Shopping " with a `#43A047` dot, and Travel's row is "SHOPPING"
+
 ### Requirement: CATEGORIES-13.3 No adding once every palette color is used
 
 IF all 27 palette colors are used by the scope's other categories, THEN the mobile app SHALL have "New Category" select no color, disable Add, and show "All category colors are already in use."

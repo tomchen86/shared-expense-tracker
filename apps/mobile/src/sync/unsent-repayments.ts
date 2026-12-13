@@ -1,5 +1,6 @@
 import { compareSyncStamps, type SyncStamp } from '@shared-expense/domain';
 import type { SqlExecutor } from '../storage';
+import { storedJson } from './stored-json';
 
 // The repayments a shared ledger or a read-only copy stores that its group does not have
 // whole (docs/specs/backup/spec.md, BACKUP-11.3). A sync writes the units the group lacks
@@ -117,34 +118,37 @@ export async function listUnsentRepayments(
   }));
   // With no row of what was received, nothing the phone wrote separates the record from
   // it (readReceived), and then no event of the phone gave the record a stamp.
-  const rows = await database.all<{
-    id: string;
-    groupId: string;
-    stored: string;
-    inCopy: number;
-    recorded: string;
-    received: string;
-  }>(
-    `SELECT r.id, r.spaceId AS groupId, ${STORED_REPAYMENT} AS stored,
-       g.readOnly IS NOT NULL AS inCopy,
-       COALESCE(json_extract(s.record, '$.units'), '{}') AS recorded,
-       COALESCE(json_extract(v.state, '$.record.units'), '{}') AS received
-     FROM repayments r JOIN sync_groups g ON g.groupId = r.spaceId
-     LEFT JOIN sync_records s
-       ON s.groupId = r.spaceId AND s.type = 'repayment' AND s.id = r.id
-     LEFT JOIN sync_received v
-       ON v.groupId = r.spaceId AND v.type = 'repayment' AND v.id = r.id
-     WHERE s.record IS NULL OR json_extract(s.record, '$.deleted') IS NULL
-     ORDER BY r.rowid`,
-  );
-  return rows.flatMap(({ recorded, received, inCopy, ...repayment }) => {
+  // The record and the result of what was received as stored: the code reads into them
+  // (storedJson), never the statement. One that is no JSON holds no unit and no deletion.
+  const rows = (
+    await database.all<{
+      id: string;
+      groupId: string;
+      stored: string;
+      inCopy: number;
+      record: string | null;
+      state: string | null;
+    }>(
+      `SELECT r.id, r.spaceId AS groupId, ${STORED_REPAYMENT} AS stored,
+         g.readOnly IS NOT NULL AS inCopy, s.record, v.state
+       FROM repayments r JOIN sync_groups g ON g.groupId = r.spaceId
+       LEFT JOIN sync_records s
+         ON s.groupId = r.spaceId AND s.type = 'repayment' AND s.id = r.id
+       LEFT JOIN sync_received v
+         ON v.groupId = r.spaceId AND v.type = 'repayment' AND v.id = r.id
+       ORDER BY r.rowid`,
+    )
+  ).filter(({ record }) => storedJson(record, 'deleted') == null);
+  return rows.flatMap(({ record, state, inCopy, ...repayment }) => {
     const own = events.filter(
       (event) =>
         event.groupId === repayment.groupId && event.id === repayment.id,
     );
     const waiting = own.filter((event) => !event.uploaded);
-    const units = JSON.parse(recorded) as Record<string, { stamp: SyncStamp }>;
-    const theirs = JSON.parse(received) as object;
+    const units: Record<string, { stamp: SyncStamp }> = {
+      ...(storedJson(record, 'units') as object),
+    };
+    const theirs = { ...(storedJson(state, 'record', 'units') as object) };
     const lacksOne = UNITS.some((unit) => {
       if (!(unit in units)) return true;
       if (

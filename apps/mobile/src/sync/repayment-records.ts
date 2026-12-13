@@ -18,6 +18,7 @@ import {
   writeLocalChange,
   type SharedGroup,
 } from './records';
+import { storedJson } from './stored-json';
 
 // What a sync does for the repayments a shared ledger stores whose records are not whole,
 // and for the records that have no stored repayment (SYNC-427.2): the repayments recorded
@@ -69,24 +70,25 @@ export async function writeMissingRepaymentUnits(
   tx: SqlExecutor,
   group: SharedGroup,
 ): Promise<boolean> {
-  const rows = await tx.all<{
-    id: string;
-    date: string;
-    amountMinor: number;
-    currency: string;
-    payer: string;
-    receiver: string;
-    trashed: number;
-    record: string | null;
-  }>(
-    `SELECT r.id, r.date, r.amountMinor, r.currency, r.payer, r.receiver,
-       r.trashOrder IS NOT NULL AS trashed, s.record
-     FROM repayments r LEFT JOIN sync_records s
-       ON s.groupId = r.spaceId AND s.type = 'repayment' AND s.id = r.id
-     WHERE r.spaceId = ? AND (s.record IS NULL OR json_extract(s.record, '$.deleted') IS NULL)
-     ORDER BY r.rowid`,
-    [group.groupId],
-  );
+  const rows = (
+    await tx.all<{
+      id: string;
+      date: string;
+      amountMinor: number;
+      currency: string;
+      payer: string;
+      receiver: string;
+      trashed: number;
+      record: string | null;
+    }>(
+      `SELECT r.id, r.date, r.amountMinor, r.currency, r.payer, r.receiver,
+         r.trashOrder IS NOT NULL AS trashed, s.record
+       FROM repayments r LEFT JOIN sync_records s
+         ON s.groupId = r.spaceId AND s.type = 'repayment' AND s.id = r.id
+       WHERE r.spaceId = ? ORDER BY r.rowid`,
+      [group.groupId],
+    )
+  ).filter(({ record }) => storedJson(record, 'deleted') == null);
   let wrote = false;
   for (const row of rows) {
     const held: Record<string, unknown> =

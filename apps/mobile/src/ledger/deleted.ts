@@ -1,4 +1,5 @@
 import type { Database, SqlExecutor } from '../storage';
+import { storedJson } from '../sync/stored-json';
 
 /**
  * Keeps the expenses and the repayments that Deleted Expenses showed as seen by this phone,
@@ -63,18 +64,24 @@ export async function countUnseenDeletions(
   database: SqlExecutor,
   groupId: string,
 ): Promise<number> {
-  const byAnother = (table: string, type: string) =>
-    `SELECT t.id FROM ${table} t
+  const unseen = (table: string, type: string, seen: string) =>
+    `SELECT r.record, g.device FROM ${table} t
      JOIN sync_groups g ON g.groupId = t.spaceId
      JOIN sync_records r ON r.groupId = t.spaceId AND r.type = '${type}' AND r.id = t.id
-     WHERE t.spaceId = ?1 AND t.trashOrder IS NOT NULL
-       AND json_extract(r.record, '$.units.trashed.stamp.device') <> g.device`;
-  const [row] = await database.all<{ count: number }>(
-    `SELECT (SELECT COUNT(*) FROM (${byAnother('expenses', 'expense')}) e
-             WHERE NOT EXISTS (SELECT 1 FROM seen_deletions s WHERE s.expenseId = e.id))
-          + (SELECT COUNT(*) FROM (${byAnother('repayments', 'repayment')}) p
-             JOIN repayments q ON q.id = p.id WHERE q.deletionSeen = 0) AS count`,
+     WHERE t.spaceId = ?1 AND t.trashOrder IS NOT NULL AND ${seen}`;
+  const rows = await database.all<{ record: string; device: string }>(
+    `${unseen(
+      'expenses',
+      'expense',
+      'NOT EXISTS (SELECT 1 FROM seen_deletions s WHERE s.expenseId = t.id)',
+    )} UNION ALL ${unseen('repayments', 'repayment', 't.deletionSeen = 0')}`,
     [groupId],
   );
-  return row.count;
+  // A record that names no device was moved there by nobody else.
+  return rows.filter(
+    ({ record, device }) =>
+      ![undefined, null, device].includes(
+        storedJson(record, 'units', 'trashed', 'stamp', 'device') as string,
+      ),
+  ).length;
 }

@@ -4,6 +4,7 @@ import { deleteGroupKey, readGroupKeyEntry } from '../sharing/group-key';
 import type { Database, SqlExecutor, SqlValue } from '../storage';
 import { notifyApplied } from './apply';
 import { UNSENT_EVENTS } from './records';
+import { storedJson } from './stored-json';
 
 // A shared ledger this phone no longer syncs (docs/specs/sync/spec.md, SYNC-300.1 to
 // SYNC-302.1, SYNC-306.2; ADR-0041, ADR-0042): the API said the phone is no member
@@ -198,16 +199,23 @@ type KeptStore = Record<(typeof STORE_COLUMNS)[number] | 'id', SqlValue>;
  * copy's record has no store unit for, which is every store of the phone's own copy.
  * Joining the group again reads them before it deletes the copy (SHARING-289.6).
  */
-export const readKeptStores = (tx: SqlExecutor, groupId: string) =>
-  tx.all<KeptStore>(
-    `SELECT e.id, ${STORE_COLUMNS.map((column) => `e.${column}`).join(', ')}
-     FROM expenses e WHERE e.spaceId = ? AND (e.storeStamp IS NOT NULL OR (
-       e.storeName IS NOT NULL AND NOT EXISTS (
-         SELECT 1 FROM sync_records s
-         WHERE s.groupId = e.spaceId AND s.type = 'expense' AND s.id = e.id
-           AND json_type(s.record, '$.units.store') IS NOT NULL)))`,
+export async function readKeptStores(
+  tx: SqlExecutor,
+  groupId: string,
+): Promise<KeptStore[]> {
+  const rows = await tx.all<KeptStore & { record: string | null }>(
+    `SELECT e.id, ${STORE_COLUMNS.map((column) => `e.${column}`).join(', ')}, s.record
+     FROM expenses e LEFT JOIN sync_records s
+       ON s.groupId = e.spaceId AND s.type = 'expense' AND s.id = e.id
+     WHERE e.spaceId = ? AND (e.storeStamp IS NOT NULL OR e.storeName IS NOT NULL)`,
     [groupId],
   );
+  return rows.filter(
+    (row) =>
+      row.storeStamp !== null ||
+      storedJson(row.record, 'units', 'store') === undefined,
+  );
+}
 
 /** Puts `stores` back on the expenses the snapshot brought with the same IDs (SHARING-289.6). */
 export async function restoreKeptStores(
