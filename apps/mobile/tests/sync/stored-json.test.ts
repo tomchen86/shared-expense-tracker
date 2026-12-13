@@ -15,8 +15,13 @@ import {
 import { appMigrations } from '../../src/shell/migrations';
 import { initializeDatabase, type Database } from '../../src/storage';
 import { openNodeDatabase } from '../../src/storage/node';
-import { applySyncEvents, shareGroup } from '../../src/sync';
-import { otherMemberPhones } from '../../src/sync/roster';
+import {
+  applySyncEvents,
+  listUnsentSyncEvents,
+  shareGroup,
+} from '../../src/sync';
+import { applyRoster, otherMemberPhones } from '../../src/sync/roster';
+import { recheckStamps } from '../../src/sync/stamps';
 import { storedJson } from '../../src/sync/stored-json';
 import { listUnsentRepayments } from '../../src/sync/unsent-repayments';
 
@@ -261,5 +266,88 @@ describe('in a shared ledger', () => {
     expect(await listUnsentRepayments(database)).toMatchObject([
       { id, inCopy: false, waiting: false },
     ]);
+  });
+
+  test.each([
+    ['no removal at all', "json_remove(record, '$.units.removed')"],
+    [
+      'a removal whose value is null',
+      "json_set(record, '$.units.removed.value', json('null'))",
+    ],
+  ])(
+    'gives a member whose record holds %s no number for the column, so the write fails',
+    async (_, record) => {
+      await database.run(
+        `UPDATE sync_records SET record = ${record} WHERE type = 'member' AND id = ?`,
+        [ids.Casey],
+      );
+
+      await expect(
+        database.transaction((tx) => applyRoster(tx, trip)),
+      ).rejects.toThrow('NOT NULL');
+    },
+  );
+
+  test('holds the stamps of a received result under the place of its row, whatever place the result names', async () => {
+    const id = randomUUID();
+    const stamp: SyncStamp = { ms: Date.now() + 1000, counter: 0, device: 'b' };
+    await applySyncEvents(database, trip, [
+      {
+        id: randomUUID(),
+        device: 'b',
+        receivedAtMs: stamp.ms,
+        content: {
+          version: 1,
+          stamp,
+          type: 'repayment',
+          id,
+          units: {
+            date: { value: '2026-10-30' },
+            money: { value: money() },
+            trashed: { value: false },
+          },
+        },
+      },
+    ]);
+    const opened = (await readRepayment(database, id))!;
+    await updateRepayment(
+      database,
+      id,
+      { ...opened, amountMinor: opened.amountMinor + 100 },
+      { values: opened },
+    );
+    // The change's stamp, an hour ahead wherever the phone holds it: in the unsent event,
+    // in the record, and in a received result that also names a place of its own.
+    const [unsent] = await listUnsentSyncEvents(database);
+    const ahead: SyncStamp = {
+      ms: Date.now() + 3_600_000,
+      counter: 0,
+      device: DEVICE,
+    };
+    const old = JSON.stringify(unsent.content.stamp);
+    await database.run(
+      'UPDATE sync_outbox SET content = replace(content, ?, ?)',
+      [old, JSON.stringify(ahead)],
+    );
+    await database.run(
+      "UPDATE sync_records SET record = replace(record, ?, ?) WHERE type = 'repayment'",
+      [old, JSON.stringify(ahead)],
+    );
+    await database.run(
+      'UPDATE sync_received SET state = ? WHERE state IS NOT NULL',
+      [
+        JSON.stringify({
+          place: 'elsewhere',
+          created: stamp,
+          record: { units: { money: { stamp: ahead } } },
+        }),
+      ],
+    );
+
+    await database.transaction((tx) => recheckStamps(tx, [unsent.id]));
+
+    // The result's stamp is the one being replaced, so it is not one of the stamps left.
+    const [{ content }] = await listUnsentSyncEvents(database);
+    expect(content.stamp.ms).toBeLessThan(ahead.ms);
   });
 });

@@ -118,17 +118,19 @@ async function latestStampLeft(
     })),
     // The result of what was received holds a record and the stamp it was created with. The
     // code reads into it (storedJson), never the statement; one that is no JSON holds no
-    // stamp.
+    // stamp. Only those two of its keys are read: the place is the row's.
     ...(
       await tx.all<{ place: string; state: string }>(
         `SELECT ${place}, state FROM sync_received WHERE state IS NOT NULL`,
       )
-    ).map((row) => ({
-      place: row.place,
-      created: undefined as SyncStamp | undefined,
-      record: { units: {} } as SyncRecord,
-      ...(storedJson(row.state) as object),
-    })),
+    ).map((row) => {
+      const state = {
+        created: undefined as SyncStamp | undefined,
+        record: { units: {} } as SyncRecord,
+        ...(storedJson(row.state) as object),
+      };
+      return { place: row.place, created: state.created, record: state.record };
+    }),
   ];
   for (const row of records) {
     const { record } = row;
