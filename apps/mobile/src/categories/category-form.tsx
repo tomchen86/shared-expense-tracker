@@ -141,7 +141,9 @@ export function CategoryForm({
   const title = editingCategory ? 'Edit Category' : 'New Category';
   const submitLabel = editingCategory ? 'Save' : 'Add';
   const submitDisabled = isSaving || name.trim().length === 0 || !selectedColor;
-  const allColorsUsed = freeColors.length === 0;
+  // Read from the colors that are free now, so it goes when one becomes free, and never
+  // shown beside a selected color, which another category can have too (CATEGORIES-13.4).
+  const allColorsUsed = !selectedColor && freeColors.length === 0;
 
   return (
     <Sheet
@@ -195,10 +197,11 @@ export function CategoryForm({
       <GroupedSection style={styles.colorSection}>
         <View style={styles.colorGrid}>
           {CATEGORY_COLORS.map((color) => {
-            const available = freeColorSet.has(color);
-            const unavailable = !available;
+            const unavailable = !freeColorSet.has(color);
+            // Also a color another category uses: the form keeps the color it opened with
+            // or the user tapped when another category gets it (CATEGORIES-71.1).
             const selected =
-              available && selectedColor?.toUpperCase() === color.toUpperCase();
+              selectedColor?.toUpperCase() === color.toUpperCase();
             return (
               <Pressable
                 key={color}
@@ -217,14 +220,26 @@ export function CategoryForm({
                     setSelectedColor(color);
                   }
                 }}
-                style={[
-                  styles.colorButton,
-                  { backgroundColor: color },
-                  unavailable && styles.unavailableColorButton,
-                  selected && styles.selectedColorButton,
-                  selected && { borderColor: colors.accent },
-                ]}
-              />
+                style={styles.colorButton}
+              >
+                {/* The color and the selection's border are two views, so that a color
+                    another category uses is dimmed alone: the border around it is as
+                    strong as around any other selected color (CATEGORIES-72.1). */}
+                <View
+                  style={[
+                    styles.colorFill,
+                    { backgroundColor: color },
+                    unavailable && styles.unavailableColorFill,
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.colorBorder,
+                    selected && styles.selectedColorBorder,
+                    selected && { borderColor: colors.accent },
+                  ]}
+                />
+              </Pressable>
             );
           })}
         </View>
@@ -287,16 +302,21 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 12,
   },
-  colorButton: {
-    ...circle(44),
-    borderWidth: 2,
-    borderColor: 'transparent',
+  colorButton: circle(44),
+  colorFill: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: circle(44).borderRadius,
   },
-  selectedColorButton: {
-    borderWidth: 3,
-  },
-  unavailableColorButton: {
+  unavailableColorFill: {
     opacity: 0.22,
+  },
+  // Over the color, as a view's own border is drawn over its background.
+  colorBorder: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: circle(44).borderRadius,
+  },
+  selectedColorBorder: {
+    borderWidth: 3,
   },
   note: {
     fontSize: fontSizes.footnote,
