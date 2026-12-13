@@ -6272,7 +6272,7 @@ IF, at the check, the stamp of an event waiting to upload is ahead of the correc
 
 #### Scenario: the clock is set an hour ahead
 
-- **WHEN** after Brisbane becomes a shared ledger at T, Taylor's phone's clock is set to T+3,660,000, and then it adds Dinner, changes its title to "Supper" and renames Brisbane "Brissie" (with the stamps `T+3660000/0/A`, `T+3660000/1/A` and `T+3660000/2/A`); the API's time is T+60000. It syncs
+- **WHEN** after Brisbane becomes a shared ledger at T, Taylor's phone's clock is set to T+3,660,000, and then it adds Dinner, changes its title to "Supper" and renames Brisbane to "Brissie" (with the stamps `T+3660000/0/A`, `T+3660000/1/A` and `T+3660000/2/A`); the API's time is T+60000. It syncs
 - **THEN** the download request is first refused with the reason clock, and succeeds only when sent again after the phone's clock offset becomes -3,600,000; the stamps of the three events are replaced with `T+60000/0/A`, `T+60001/0/A` and `T+60002/0/A`, with every event ID unchanged; the version the title-changing event is based on is `T+60000/0/A`, and the version the renaming event is based on is still the one with milliseconds T; these three events are what is uploaded to the API
 
 #### Scenario: another phone applies them as usual
@@ -6461,12 +6461,12 @@ WHEN two phones, each while there is no network, add and change the expenses, gr
 
 #### Scenario: each makes its own changes
 
-- **WHEN** Brisbane has Dinner, and the two phones have each synced; while there is no network, Taylor's phone adds Lunch, changes Dinner's title to "Supper", adds the member Dana, adds the category Flights and renames Other "Misc", and Casey's phone adds Taxi, changes Dinner's note to "Window seat", renames Blake "Blake Chen", adds the category Hotels, archives Shopping and moves Taxi to the trash; afterwards Taylor's phone syncs, Casey's phone syncs, and Taylor's phone syncs again
+- **WHEN** Brisbane has Dinner, and the two phones have each synced; while there is no network, Taylor's phone adds Lunch, changes Dinner's title to "Supper", adds the member Dana, adds the category Flights and renames Other to "Misc", and Casey's phone adds Taxi, changes Dinner's note to "Window seat", renames Blake to "Blake Chen", adds the category Hotels, archives Shopping and moves Taxi to the trash; afterwards Taylor's phone syncs, Casey's phone syncs, and Taylor's phone syncs again
 - **THEN** Brisbane is exactly the same on the two phones: one copy each of three expenses, Supper (note "Window seat"), Lunch and Taxi in the trash; the members are, in order, Taylor, Casey, Blake Chen, Dana; the categories include Misc, Flights, Hotels and the archived Shopping, in the same order on each; neither of the two phones has events waiting to upload, and the API has 11 events
 
 #### Scenario: changing the same things
 
-- **WHEN** while there is no network, Taylor's phone at T+60000 renames Brisbane "Brissie" and changes Dinner's amount to 120.00, and Casey's phone at T+120000 renames Brisbane "Brisbane 2026" and changes Dinner's amount to 90.00; afterwards, whichever phone syncs first, the two each sync until there are no new events
+- **WHEN** while there is no network, Taylor's phone at T+60000 renames Brisbane to "Brissie" and changes Dinner's amount to 120.00, and Casey's phone at T+120000 renames Brisbane to "Brisbane 2026" and changes Dinner's amount to 90.00; afterwards, whichever phone syncs first, the two each sync until there are no new events
 - **THEN** the group is called "Brisbane 2026" on each of the two phones, Dinner's amount is 9000 on each, and the payments and shares are the same too
 
 #### Scenario: the same when errors happen partway through a sync
@@ -6510,7 +6510,7 @@ IF this build sets no API URL, THEN the mobile app SHALL not sync, send no netwo
 #### Scenario: not set
 
 - **WHEN** the build sets no API URL; Brisbane is a shared ledger, the app is relaunched, Dinner is added, and then the app is left in the background and the user comes back to it
-- **THEN** Dinner is stored, and its event is waiting to upload; the app sent no network request
+- **THEN** Dinner is stored, and its event is waiting to upload; the app sends no network request
 
 ### Requirement: SYNC-94.1 Records a group key's key epoch when storing it
 
@@ -7149,7 +7149,7 @@ WHEN the mobile app uploads a snapshot for a shared ledger, the mobile app SHALL
 #### Scenario: every record
 
 - **WHEN** Brisbane has Dinner, and becomes a shared ledger at T; after that, Casey's phone has uploaded Lunch, and Taylor's phone renames Brisbane to "Brissie", removes Blake from the group, archives Shopping, deletes Other and moves Dinner to the trash, and syncs until there are no events waiting to upload; it then uploads a snapshot
-- **THEN** decrypting the snapshot: the sequence number it covers is Taylor's phone's cursor; the category ID of Uncategorized is the ID of Brisbane's Uncategorized; the records are one group record (named "Brissie"), three member records (Blake removed from the group), nine category records (Shopping archived, Other only a tombstone) and two expense records (Dinner in the trash), and nothing else; Dinner is a record that already existed when the group became a shared ledger, the milliseconds of its creation stamp are T, and the stamp of "whether it is in the trash" is that of the event moving it to the trash; Lunch is not a record that existed then, and its creation stamp is the stamp of its first event
+- **THEN** decrypting the snapshot: the sequence number it covers is Taylor's phone's cursor; the category ID of Uncategorized is the ID of Brisbane's Uncategorized; the records are one group record (named "Brissie"), three member records (Blake removed from the group), nine category records (Shopping archived, Other only a tombstone) and two expense records (Dinner in the trash), and nothing else; Dinner is a record that already existed when the group became a shared ledger, the milliseconds of its creation stamp are T, and the stamp of "whether it is in the trash" is that of the event moving it to the trash; Lunch is not a record that already existed then, and its creation stamp is the stamp of its first event
 
 #### Scenario: invites
 
@@ -7202,7 +7202,7 @@ IF the shared ledger to upload a snapshot for has events waiting to upload, THEN
 
 ### Requirement: SYNC-116.1 A snapshot is cut into chunks, each encrypted with the group key
 
-WHEN the mobile app uploads a snapshot, the mobile app SHALL cut the UTF-8 encoding of the snapshot's content written as JSON (`JSON.stringify`, with no extra spaces) into parts of 262,103 bytes each from the start, the last part being what is left, and encrypt each part on its own into a chunk's content (SHARING-1.1), so a chunk is at most 262,144 bytes, and the chunk count is the number of parts: the key is the group key of this phone's key epoch in this shared ledger (SYNC-94.1); the nonce is 24 bytes that `expo-crypto`'s `getRandomValues` or `getRandomBytesAsync` gives, one for each chunk; the associated data is the bytes of seven lines of ASCII text joined by newlines (`0x0a`), with no newline after the last line, which are, in order, `shared-expense/snapshot/v1`, the group ID, the snapshot ID, the device ID uploading this snapshot, that is, the device ID of this phone's device identity (sharing), and the key epoch, this chunk's number and the chunk count, written in decimal. The snapshot ID is a new lowercase version 4 UUID, one for each snapshot upload. A snapshot's content leaves the phone only as ciphertext.
+WHEN the mobile app uploads a snapshot, the mobile app SHALL cut the UTF-8 encoding of the snapshot's content written as JSON (`JSON.stringify`, with no extra spaces) into parts of 262,103 bytes each from the start, the last part being what is left, and encrypt each part on its own into a chunk's content (SHARING-1.1), so a chunk is at most 262,144 bytes, and the chunk count is the number of parts: the key is the group key of this phone's key epoch in this shared ledger (SYNC-94.1); the nonce is 24 bytes that `expo-crypto`'s `getRandomValues` or `getRandomBytesAsync` gives, one for each chunk; the associated data is the bytes of seven lines of ASCII text joined by newlines (`0x0a`), with no newline after the last line, which are, in order, `shared-expense/snapshot/v1`, the group ID, the snapshot ID, the device ID of the phone uploading this snapshot, that is, the device ID of this phone's device identity (sharing), and the key epoch, this chunk's number and the chunk count, written in decimal. The snapshot ID is a new lowercase version 4 UUID, one for each snapshot upload. A snapshot's content leaves the phone only as ciphertext.
 
 #### Scenario: one chunk
 
@@ -7284,7 +7284,7 @@ IF, while uploading a snapshot, the request for a chunk gets no response, the AP
 
 ### Requirement: SYNC-119.1 Re-encrypts with that epoch when the zeroth chunk is refused for its key epoch
 
-IF the API refuses a snapshot's zeroth chunk with the reason key epoch, and this phone has the group key of the epoch the API names, THEN the mobile app SHALL re-encrypt the same snapshot's content with that epoch, take a new snapshot ID, and upload it again from the zeroth chunk; when this time is refused with the reason key epoch again, or this phone does not have the group key of that epoch, it reports failure as SYNC-118.2 says. The key epoch this phone records does not change because of this (SYNC-94.1).
+IF the API refuses a snapshot's zeroth chunk with the reason key epoch, and this phone has the group key of the epoch the API names, THEN the mobile app SHALL re-encrypt the same snapshot's content with that epoch, take a new snapshot ID, and upload it again from the zeroth chunk; when it is refused with the reason key epoch again this time, or this phone does not have the group key of that epoch, it reports failure as SYNC-118.2 says. The key epoch this phone records does not change because of this (SYNC-94.1).
 
 #### Scenario: it has that epoch's key
 
@@ -7303,7 +7303,7 @@ IF the API refuses a snapshot's zeroth chunk with the reason key epoch, and this
 
 ### Requirement: SYNC-120.1 Does not upload without a group key or when the snapshot is too large
 
-IF this phone does not have the group key of its key epoch in this shared ledger, or the secure store reports an error when it is read, THEN the mobile app SHALL send no request and report no key; when it cannot be read only after some chunks have already been uploaded, it sends no more requests and also reports no key, and this snapshot is not resumed (SYNC-118.2); IF the snapshot would be split into more than 64 chunks, THEN the mobile app SHALL send no request and report the snapshot too large.
+IF this phone does not have the group key of its key epoch in this shared ledger, or the secure store reports an error when it is read, THEN the mobile app SHALL send no request and report no key; when it cannot be read only after some chunks have already been uploaded, it sends no more requests and also reports no key, and this snapshot is not resumed (SYNC-118.2); IF the snapshot would be cut into more than 64 chunks, THEN the mobile app SHALL send no request and report the snapshot too large.
 
 #### Scenario: no key
 
@@ -7351,12 +7351,12 @@ IF, when the mobile app imports a snapshot, the API answers no snapshot, THEN th
 #### Scenario: no key
 
 - **WHEN** the new phone's secure store does not have Brisbane's group key, or has only key epoch 2's while the snapshot's key epoch is 1
-- **THEN** it reports no key; the API receives only the request asking whether there is a snapshot; the local data is unchanged. Later, once the secure store has that key, importing again, it is imported
+- **THEN** it reports no key; the API receives only the request asking whether there is a snapshot; the local data is unchanged. Later, once the secure store has that key, importing again imports it
 
 #### Scenario: the secure store cannot be read for the moment
 
 - **WHEN** the new phone's secure store has that key. It imports a snapshot, and after the API answers the request asking whether there is a snapshot, reading the secure store starts reporting an error; it imports again, and the secure store still cannot be read at this point
-- **THEN** it reports no key each of the two times, and the local data is unchanged; the first time the API receives only the request asking whether there is a snapshot, and the second time it receives no request at all. Later, once it can be read, importing again, it is imported
+- **THEN** it reports no key each of the two times, and the local data is unchanged; the first time the API receives only the request asking whether there is a snapshot, and the second time it receives no request at all. Later, once it can be read, importing again imports it
 
 #### Scenario: the request asking gets no response
 
@@ -7390,7 +7390,7 @@ IF, when the mobile app imports a snapshot, the API answers no snapshot, THEN th
 
 ### Requirement: SYNC-377.1 When a chunk of a snapshot gets a 5xx response, waits 2 seconds, then 5 seconds, and sends it again after each
 
-IF, when uploading a chunk of a snapshot (SYNC-117.1) or downloading a chunk of a snapshot (SYNC-121.1), the status code of the API's response to this request is 500 to 599, whatever its body is, THEN the mobile app SHALL wait 2,000 milliseconds and send the same chunk's request again; when the status code of the retry's response is again 500 to 599, wait 5,000 milliseconds and send it again; the same chunk is sent again this way at most two times, counted for each chunk separately. What is sent again is the same request: the method, path and body are the same as the first time, so it is the same chunk of the same snapshot, with the same ciphertext, signed again with the corrected time at the moment it is sent and a new request nonce (sharing's SHARING-25.1); while waiting, it sends no request for this snapshot and does not change the local data, so when the app is ended at this point, nothing is left behind, and it starts again later as SYNC-118.2 or SYNC-122.2 says. When the retry gets another result, it acts on that result, the same as if the first send had got it: when the API confirms this chunk or returns this chunk's content, it goes on to send the next chunk; when it is refused with the reason clock or too many requests, it sends again after correcting or waiting as sharing's SHARING-27.2 and SHARING-28.1 say, and that send is not counted in these two times; only when a chunk of a snapshot uploaded for approving or taking over a request (sharing's SHARING-197.1) is refused with the reason clock is this chunk not sent again, and sharing's SHARING-395.1 is followed; when it gets no response (one not answered in time follows SYNC-97.1, with each send having its own 60 seconds, the 2,000 and 5,000 milliseconds of waiting not included), is refused by the API, or the response is not the kind wanted, it follows SYNC-118.2 or SYNC-122.2, waiting no more and sending no more, and when the zeroth chunk sent again is refused with the reason key epoch, it follows SYNC-119.1. When the status code of the second retry's response is still 500 to 599, an upload reports failure as SYNC-118.2 says, and a download reports failure as SYNC-122.2 says. The request asking whether there is a snapshot is not a chunk, and is not sent again this way (SYNC-122.2); neither are a sync's downloads and uploads of events, nor sharing's requests.
+IF, when uploading a chunk of a snapshot (SYNC-117.1) or downloading a chunk of a snapshot (SYNC-121.1), the status code of the API's response to this request is 500 to 599, whatever its body is, THEN the mobile app SHALL wait 2,000 milliseconds and send the same chunk's request again; when the status code of the retry's response is again 500 to 599, wait 5,000 milliseconds and send it again; the same chunk is sent again this way at most two times, counted for each chunk separately. What is sent again is the same request: the method, path and body are the same as the first time, so it is the same chunk of the same snapshot, with the same ciphertext, signed again with the corrected time at the moment it is sent and a new request nonce (sharing's SHARING-25.1); while waiting, it sends no request for this snapshot and does not change the local data, so when the app is ended at this point, nothing is left behind, and it starts again later as SYNC-118.2 or SYNC-122.2 says. When the retry gets another result, it acts on that result, the same as if the first send had got it: when the API confirms this chunk or returns this chunk's content, it goes on to send the next chunk; when it is refused with the reason clock or too many requests, it sends again after correcting or waiting as sharing's SHARING-27.2 and SHARING-28.1 say, and that send is not counted in these two times; only when a chunk of a snapshot uploaded when approving a request or a takeover request (sharing's SHARING-197.1) is refused with the reason clock is this chunk not sent again, and sharing's SHARING-395.1 is followed; when it gets no response (one not answered in time follows SYNC-97.1, with each send having its own 60 seconds, the 2,000 and 5,000 milliseconds of waiting not included), is refused by the API, or the response is not the kind wanted, it follows SYNC-118.2 or SYNC-122.2, waiting no more and sending no more, and when the zeroth chunk sent again is refused with the reason key epoch, it follows SYNC-119.1. When the status code of the second retry's response is still 500 to 599, an upload reports failure as SYNC-118.2 says, and a download reports failure as SYNC-122.2 says. The request asking whether there is a snapshot is not a chunk, and is not sent again this way (SYNC-122.2); neither are a sync's downloads and uploads of events, nor sharing's requests.
 
 #### Scenario: a chunk being uploaded gets one 503
 
@@ -7464,7 +7464,7 @@ IF, when uploading a chunk of a snapshot (SYNC-117.1) or downloading a chunk of 
 
 #### Scenario: a snapshot uploaded for an approval
 
-- **WHEN** the chunk sent again belongs to a snapshot uploaded for approving or taking over a request, and it is refused with the reason clock
+- **WHEN** the chunk sent again belongs to a snapshot uploaded when approving a request or a takeover request, and it is refused with the reason clock
 - **THEN** this chunk is not sent again, and the work is redone as sharing's SHARING-395.1 says
 
 ### Requirement: SYNC-123.1 A snapshot that cannot be used is not imported
@@ -7596,7 +7596,7 @@ WHEN the mobile app syncs this shared ledger after importing a snapshot, the mob
 #### Scenario: events already in the snapshot
 
 - **WHEN** Taylor's phone uploaded Dinner's event (sequence number 1), the download after the upload got no response (SYNC-160.2), and it uploads a snapshot while its cursor is still 0; the new phone imports it and then syncs
-- **THEN** the download is after=0, and downloads Dinner's event; the new phone has only one Dinner, and there are no records events not applied leave
+- **THEN** the download is after=0, and gets Dinner's event; the new phone has only one Dinner, and there are no records events not applied leave
 
 #### Scenario: the two phones' snapshots
 
