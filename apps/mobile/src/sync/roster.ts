@@ -161,8 +161,9 @@ export async function applyRoster(
   ).map(({ record, ...member }) => {
     const left = storedJson(record, 'units', 'removed', 'value');
     // 1 or 0, as the column stores it. A record with no such unit, or one whose value is
-    // no boolean, gives no number, and the column takes none: the write fails, as it did
-    // when the statement read the unit.
+    // no boolean, gives no number, and the column takes none: the write fails. When the
+    // statement read the unit, it failed the same way for no unit and for a null, and
+    // wrote a value that was the number 0 or 1.
     return {
       ...member,
       left: Number([true, false].find((value) => value === left)),

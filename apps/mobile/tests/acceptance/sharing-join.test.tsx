@@ -2,6 +2,7 @@ import { Buffer } from 'node:buffer';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { listRepayments } from '../../src/ledger';
 import { makeReadOnlyCopy, readOnlyCopyOf } from '../../src/sync';
+import { writtenTwice, type Twice } from './backup-stored-json-app';
 import {
   addMember,
   alertsShown,
@@ -1302,6 +1303,80 @@ describe('SHARING-226.4', () => {
     ]);
     expect(sendings()).toEqual([]);
   });
+
+  // The event is read as JSON.parse reads it, which takes the last value of a key written
+  // twice, as in backup-stored-json-events.test.tsx; SQLite's JSON functions take the first.
+  test.each<[string, (never: string) => Twice]>([
+    [
+      'its ID twice, the first that of the repayment that was never sent',
+      (never) => [['id'], never],
+    ],
+    ['its type twice, the first an expense', () => [['type'], 'expense']],
+  ])(
+    '[SHARING-226.4] counts the change and the delete of a repayment whose first event the API has while its page is still to come, and not the events of a repayment that was never sent, when that first event writes %s',
+    async (_, twice) => {
+      await startAt({ Brisbane: ['Casey', 'Blake'] });
+      await share('Brisbane');
+      const brisbane = await groupId('Brisbane');
+      goOffline();
+      await tapTab('Groups');
+      const never = await repays(brisbane, 'Blake', '5');
+      const uploaded = await repays(brisbane, 'Casey', '20');
+      // Each of its units then has the stamp of an event that waits to be sent.
+      await pushEditRepayment(uploaded);
+      await fillRepayment({ amount: '30', date: '2026-10-29' });
+      await pressInRepayment('Save');
+      await expectRepaymentFormClosed();
+      await deleteRepayment('Brisbane', 'You paid Casey');
+      goOnline();
+      await becomesACopy('Brisbane');
+      // The API has its first event, and the page that confirms the upload is still to come.
+      const [first] = (
+        await appDatabase().all<{ id: string; content: string }>(
+          'SELECT id, content FROM sync_outbox WHERE groupId = ? ORDER BY position',
+          [brisbane],
+        )
+      ).filter(({ content }) => {
+        const event = JSON.parse(content) as { type: string; id: string };
+        return event.type === 'repayment' && event.id === uploaded;
+      });
+      await appDatabase().run(
+        'INSERT INTO sync_uploaded_events (eventId) VALUES (?)',
+        [first.id],
+      );
+      const [keys, firstValue] = twice(never);
+      await appDatabase().run(
+        'UPDATE sync_outbox SET content = ? WHERE id = ?',
+        [
+          writtenTwice(JSON.parse(first.content), [[keys, firstValue]]),
+          first.id,
+        ],
+      );
+      const [after] = await appDatabase().all<{
+        content: string;
+        taken: string;
+      }>(
+        'SELECT content, content -> ? AS taken FROM sync_outbox WHERE id = ?',
+        [`$.${keys.join('.')}`, first.id],
+      );
+      expect(JSON.parse(after.content)).toEqual(JSON.parse(first.content));
+      expect(JSON.parse(after.taken)).toEqual(firstValue);
+      const link = await othersInvite();
+      await tapTab('Settings');
+      await openLink(link);
+      await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+      await pressInJoin('Casey');
+      const shown = alertsShown().length;
+
+      await pressInJoin(SEND);
+
+      // The change and the delete of the repayment the API has.
+      expect(alertsShown().slice(shown)).toEqual([
+        [REPLACE_THIS_COPY, replaceThisCopy(2)],
+      ]);
+      expect(sendings()).toEqual([]);
+    },
+  );
 });
 
 describe('SHARING-131.2', () => {

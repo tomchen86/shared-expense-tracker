@@ -1,7 +1,8 @@
 /**
  * What a stored JSON text holds at `path`, key by key: a record of sync_records, a result of
- * sync_received or an own money change, read as the backup import judges it and as the rest
- * of the phone reads one, with `JSON.parse`. Where a key is written twice, that takes the
+ * sync_received, an own money change, or an unsent or refused event (sync_outbox,
+ * sync_refusals), read as the backup import judges it, as the phone sends an event, and as
+ * the rest of the phone reads one, with `JSON.parse`. Where a key is written twice, that takes the
  * last one and SQLite's JSON functions the first, so no statement reads into such a text:
  * it selects the text, and the code reads it here.
  *

@@ -20,15 +20,21 @@ import {
   listUnsentSyncEvents,
   shareGroup,
 } from '../../src/sync';
+import { readUnsentRecords } from '../../src/sync/records';
+import { countUnsentLost } from '../../src/sync/repayment-records';
 import { applyRoster, otherMemberPhones } from '../../src/sync/roster';
 import { recheckStamps } from '../../src/sync/stamps';
 import { storedJson } from '../../src/sync/stored-json';
+import { listGroupUnapplied } from '../../src/sync/unapplied';
 import { listUnsentRepayments } from '../../src/sync/unsent-repayments';
 
 // How the phone reads a stored JSON text: with JSON.parse, as the backup import judges it,
 // never with SQLite's JSON functions, which read the first of a key written twice. The
-// reader itself, and three reads no acceptance test reaches with such a key. Trip is a
-// shared ledger of Taylor and Casey on the phone `phone`.
+// reader itself; three reads of a record no acceptance test reaches with such a key; a
+// record that only SQLite takes for JSON; a member's removal whose value is no boolean; the
+// place a received result names; and the unsent and refused events, read as the phone sends
+// them: the name of a refused event's record, and an event that is no JSON to JSON.parse.
+// Trip is a shared ledger of Taylor and Casey on the phone `phone`.
 
 describe('storedJson', () => {
   test('reads the last of a key written twice, at any depth', () => {
@@ -350,4 +356,79 @@ describe('in a shared ledger', () => {
     const [{ content }] = await listUnsentSyncEvents(database);
     expect(content.stamp.ms).toBeLessThan(ahead.ms);
   });
+
+  test('names the record of a change that was not applied by the last ID its event writes, and none for an ID that is no text or a type that has no name', async () => {
+    const contents = [
+      `{"type":"member","id":"${ids.Taylor}","id":"${ids.Casey}"}`,
+      '{"type":"member","id":5}',
+      `{"type":"group","id":"${ids.Casey}"}`,
+    ];
+    for (const content of contents) {
+      await database.run(
+        `INSERT INTO sync_refusals (groupId, id, device, receivedAtMs, content, reason)
+         VALUES (?, ?, ?, 0, ?, 'clock')`,
+        [trip, randomUUID(), DEVICE, content],
+      );
+    }
+    await database.run(
+      'INSERT INTO sync_unapplied (refusal) SELECT position FROM sync_refusals',
+    );
+    expect(
+      await firstWritten('content', 'sync_refusals WHERE position = 1', '$.id'),
+    ).toBe(ids.Taylor);
+
+    expect(
+      (await listGroupUnapplied(database, trip)).map(
+        ({ currentName }) => currentName,
+      ),
+    ).toEqual(['Casey', null, null]);
+  });
+
+  // What the phone does with such an event where it reads it with JSON.parse itself (the
+  // stamp check, the upload, Changes Not Applied) is #413's question, and not tested here.
+  test.each([
+    ['is no JSON', "'not json'", 'malformed JSON'],
+    ['only SQLite takes for JSON', `replace(content, '"type":', 'type:')`, ''],
+  ])(
+    'takes an unsent event that %s for an event of no record, and fails no read',
+    async (_, edited, sqliteFails) => {
+      const recorded = { spaceId: trip, date: '2026-10-30', ...money() };
+      await saveRepayment(database, recorded);
+      await saveRepayment(database, recorded);
+      const [first, second] = await readStoredRepayments(database, trip);
+      const named = async () => {
+        const unsent = await readUnsentRecords(database, 'repayment');
+        return [first, second].map(({ id }) => unsent(trip, id));
+      };
+      expect(await named()).toEqual([true, true]);
+      expect(await listUnsentRepayments(database)).toHaveLength(2);
+
+      // The event that recorded the first repayment.
+      await database.run(
+        `UPDATE sync_outbox SET content = ${edited} WHERE position =
+           (SELECT MIN(position) FROM sync_outbox WHERE content LIKE '%' || ? || '%')`,
+        [first.id],
+      );
+      const sqlite = database.all(
+        "SELECT json_extract(content, '$.type') AS type FROM sync_outbox ORDER BY position",
+      );
+      await (sqliteFails
+        ? expect(sqlite).rejects.toThrow(sqliteFails)
+        : expect(sqlite).resolves.toEqual([
+            { type: 'repayment' },
+            { type: 'repayment' },
+          ]));
+
+      expect(await named()).toEqual([false, true]);
+      expect(await listUnsentRepayments(database)).toMatchObject([
+        { id: second.id, waiting: true },
+      ]);
+      // The API has it and its page is still to come: the join's count reads it too.
+      await database.run(
+        `INSERT INTO sync_uploaded_events (eventId)
+         SELECT id FROM sync_outbox ORDER BY position LIMIT 1`,
+      );
+      expect(await countUnsentLost(database, trip)).toBe(0);
+    },
+  );
 });

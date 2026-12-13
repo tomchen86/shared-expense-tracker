@@ -202,8 +202,8 @@ module.exports = {
     // A phone's own event that no phone applies (ADR-0043): what keeps the result of what
     // it has received, takes the refused event back and keeps the notices, and the sheet
     // that lists them. No acceptance test dismisses a notice that is gone already.
-    './apps/mobile/src/sync/undo-refused.ts': { branches: 94.02 },
-    './apps/mobile/src/sync/unapplied.ts': { branches: 50 },
+    './apps/mobile/src/sync/undo-refused.ts': { branches: 94.36 },
+    './apps/mobile/src/sync/unapplied.ts': { branches: 87.5 },
     './apps/mobile/src/groups/unapplied-screen.tsx': { branches: 95.95 },
     // Taking a device out of a group (ADR-0041, ADR-0042): the API's rotation, leave and
     // key boxes, the phone's rotation and the keys it fetches, removing and leaving, the
@@ -237,7 +237,7 @@ module.exports = {
     // before: a save that fails for another reason, a press or a key while a save runs, a
     // form closed before its save ends, and an edited category whose colour is not in the
     // palette.
-    './apps/mobile/src/sync/unsent-repayments.ts': { branches: 94.44 },
+    './apps/mobile/src/sync/unsent-repayments.ts': { branches: 95.83 },
     './apps/mobile/src/groups/read-only-copy-alert.ts': { branches: 100 },
     './apps/mobile/src/groups/group-name-screen.tsx': { branches: 91.66 },
     './apps/mobile/src/categories/category-form.tsx': { branches: 90.9 },
