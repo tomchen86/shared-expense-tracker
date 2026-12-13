@@ -11,6 +11,7 @@ import {
   moneyWithoutSplit,
   storedExpenseUnits,
 } from '../sync/records';
+import { storedJson } from '../sync/stored-json';
 import {
   keptStoreStamp,
   readWay,
@@ -31,16 +32,24 @@ export async function restoreMergedExpenseCategories(
   categoryId: string,
   eventMs: number | null,
 ) {
-  const restored = await tx.all<{ id: string }>(
-    `UPDATE expenses AS e SET categoryId = ?,
-       categoryName = json_extract(s.record, '$.units.category.value.name'),
-       categoryColor = json_extract(s.record, '$.units.category.value.color')
-     FROM sync_records AS s
-     WHERE s.groupId = ? AND s.type = 'expense' AND s.id = e.id AND e.spaceId = s.groupId
-       AND e.categoryId <> ? AND json_extract(s.record, '$.units.category.value.id') = ?
-     RETURNING id`,
-    [categoryId, groupId, categoryId, categoryId],
+  // The statement cannot read what a record holds as the rest of the phone does
+  // (storedJson), so it reads each expense of the group in another category, with its record.
+  const elsewhere = await tx.all<{ id: string; record: string }>(
+    `SELECT e.id, s.record FROM expenses AS e JOIN sync_records AS s
+       ON s.groupId = e.spaceId AND s.type = 'expense' AND s.id = e.id
+     WHERE e.spaceId = ? AND e.categoryId <> ?`,
+    [groupId, categoryId],
   );
+  const saved = (record: string, field: string) =>
+    storedJson(record, 'units', 'category', 'value', field) as string;
+  const restored = elsewhere.filter(
+    ({ record }) => saved(record, 'id') === categoryId,
+  );
+  for (const { id, record } of restored)
+    await tx.run(
+      'UPDATE expenses SET categoryId = ?, categoryName = ?, categoryColor = ? WHERE id = ?',
+      [categoryId, saved(record, 'name'), saved(record, 'color'), id],
+    );
   await recordExpenseChanges(
     tx,
     restored.map(({ id }) => id),

@@ -18,6 +18,7 @@ import {
   saveLatestStamp,
   storeSyncRecord,
 } from './records';
+import { storedJson } from './stored-json';
 
 // The checks of an unsent event's stamp (ADR-0016, ADR-0027). A stamp more than 5 minutes
 // ahead of the corrected time is replaced before any other phone sees it, wherever the
@@ -104,19 +105,34 @@ async function latestStampLeft(
   };
   // ponytail: reads every record of every shared ledger. Only a stamp more than 5 minutes
   // ahead gets here; keep the latest stamp held in a column if that is ever common.
-  const records = await tx.all<{
-    place: string;
-    created: string;
-    record: string;
-  }>(
-    `SELECT groupId || '/' || type || '/' || id AS place, created, record FROM sync_records
-     UNION ALL SELECT groupId || '/' || type || '/' || id, json_extract(state, '$.created'),
-       json_extract(state, '$.record')
-     FROM sync_received WHERE state IS NOT NULL`,
-  );
+  const place = "groupId || '/' || type || '/' || id AS place";
+  const records = [
+    ...(
+      await tx.all<{ place: string; created: string; record: string }>(
+        `SELECT ${place}, created, record FROM sync_records`,
+      )
+    ).map((row) => ({
+      place: row.place,
+      created: JSON.parse(row.created) as SyncStamp,
+      record: JSON.parse(row.record) as SyncRecord,
+    })),
+    // The result of what was received holds a record and the stamp it was created with. The
+    // code reads into it (storedJson), never the statement; one that is no JSON holds no
+    // stamp.
+    ...(
+      await tx.all<{ place: string; state: string }>(
+        `SELECT ${place}, state FROM sync_received WHERE state IS NOT NULL`,
+      )
+    ).map((row) => ({
+      place: row.place,
+      created: undefined as SyncStamp | undefined,
+      record: { units: {} } as SyncRecord,
+      ...(storedJson(row.state) as object),
+    })),
+  ];
   for (const row of records) {
-    const record = JSON.parse(row.record) as SyncRecord;
-    hold(JSON.parse(row.created) as SyncStamp, `${row.place}/`);
+    const { record } = row;
+    hold(row.created, `${row.place}/`);
     hold(record.deleted, `${row.place}/deleted`);
     Object.entries<{ stamp: SyncStamp }>(record.units).forEach(([name, unit]) =>
       hold(unit.stamp, `${row.place}/${name}`),

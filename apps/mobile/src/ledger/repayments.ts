@@ -16,7 +16,8 @@ import {
   writeLocalChange,
   type UnitBaseline,
 } from '../sync/records';
-import { moneyWriterSql } from '../sync/roster';
+import { moneyWriter, moneyWriterSql } from '../sync/roster';
+import { storedJson } from '../sync/stored-json';
 import {
   ArchivedExpenseError,
   ReadOnlyCopyError,
@@ -405,11 +406,8 @@ type StoredRow<Row> = Omit<Row, 'unsent' | 'yours'> & {
   unsent: number;
   /** The own money change of a marked repayment as stored, or null. */
   overriddenMoney: string | null;
-  /** Who paid and received in the own money change, named as the row names them; read only with one. */
-  yoursPayerName: string;
-  yoursPayerUserId: string | null;
-  yoursReceiverName: string;
-  yoursReceiverUserId: string | null;
+  /** The group's members by ID, as JSON, for a marked repayment: who paid and received in the own money change are named as the row names them. */
+  members: string | null;
 };
 
 async function readRows<Row extends RepaymentRow = RepaymentRow>(
@@ -418,8 +416,8 @@ async function readRows<Row extends RepaymentRow = RepaymentRow>(
   parameters: readonly (string | null)[],
   more = '',
 ): Promise<Row[]> {
-  const member = (name: string, id = `r.${name}`) =>
-    `LEFT JOIN group_members AS ${name} ON ${name}.id = ${id} AND ${name}.groupId = r.spaceId`;
+  const member = (name: string) =>
+    `LEFT JOIN group_members AS ${name} ON ${name}.id = r.${name} AND ${name}.groupId = r.spaceId`;
   // As an expense's card has it (listExpensesForCards): not in a build that names no API,
   // and not for a read-only copy.
   const unsent = apiUrl()
@@ -438,49 +436,41 @@ async function readRows<Row extends RepaymentRow = RepaymentRow>(
        CASE WHEN r.overridden = 1 AND r.trashOrder IS NULL AND NOT EXISTS (
          SELECT 1 FROM sync_groups WHERE groupId = r.spaceId AND readOnly IS NOT NULL)
        THEN r.ownMoney END AS overriddenMoney,
-       COALESCE(yoursPayer.name, json_extract(r.ownMoney, '$.payer')) AS yoursPayerName,
-       yoursPayer.userId AS yoursPayerUserId,
-       COALESCE(yoursReceiver.name, json_extract(r.ownMoney, '$.receiver'))
-         AS yoursReceiverName,
-       yoursReceiver.userId AS yoursReceiverUserId
+       CASE WHEN r.overridden = 1 THEN (
+         SELECT json_group_object(id, json_object('name', name, 'userId', userId))
+         FROM group_members WHERE groupId = r.spaceId) END AS members
        ${more}
      FROM repayments AS r LEFT JOIN expenses AS a ON a.id = r.addedAfter
      ${member('payer')} ${member('receiver')}
-     ${member('yoursPayer', "json_extract(r.ownMoney, '$.payer')")}
-     ${member('yoursReceiver', "json_extract(r.ownMoney, '$.receiver')")}
      WHERE ${where} ORDER BY r.rowid`,
     [...parameters],
   );
-  return rows.map(
-    ({
-      unsent,
-      overriddenMoney,
-      yoursPayerName,
-      yoursPayerUserId,
-      yoursReceiverName,
-      yoursReceiverUserId,
-      ...row
-    }) => {
-      const mine =
-        overriddenMoney === null
-          ? undefined
-          : (JSON.parse(overriddenMoney) as SyncRepaymentMoney);
-      return {
-        ...row,
-        unsent: unsent === 1,
-        ...(mine &&
-          !sameSyncUnitValue('money', repaymentMoney(row), mine) && {
-            yours: {
-              ...mine,
-              payerName: yoursPayerName,
-              payerUserId: yoursPayerUserId,
-              receiverName: yoursReceiverName,
-              receiverUserId: yoursReceiverUserId,
-            },
-          }),
-      } as unknown as Row;
-    },
-  );
+  return rows.map(({ unsent, overriddenMoney, members, ...row }) => {
+    const mine =
+      overriddenMoney === null
+        ? undefined
+        : (JSON.parse(overriddenMoney) as SyncRepaymentMoney);
+    // The member with the ID, or the ID as the name of one the group does not have.
+    const person = (id: string) => ({
+      name: id,
+      userId: null,
+      ...(storedJson(members, id) as object),
+    });
+    return {
+      ...row,
+      unsent: unsent === 1,
+      ...(mine &&
+        !sameSyncUnitValue('money', repaymentMoney(row), mine) && {
+          yours: {
+            ...mine,
+            payerName: person(mine.payer).name,
+            payerUserId: person(mine.payer).userId,
+            receiverName: person(mine.receiver).name,
+            receiverUserId: person(mine.receiver).userId,
+          },
+        }),
+    } as unknown as Row;
+  });
 }
 
 /**
@@ -537,7 +527,7 @@ export async function readRepayment(
   id: string,
 ): Promise<RepaymentDetails | undefined> {
   const [row] = await readRows<
-    RepaymentDetails & { record: string | null; moneyWriter: string | null }
+    RepaymentDetails & { record: string | null; moneyWriters: string | null }
   >(
     database,
     'r.id = ?1',
@@ -548,14 +538,12 @@ export async function readRepayment(
        (SELECT record FROM sync_records
         WHERE groupId = r.spaceId AND type = 'repayment' AND id = r.id) AS record,
        CASE WHEN r.overridden = 1
-         THEN ${moneyWriterSql('repayment', 'r.spaceId', 'r.id')} END AS moneyWriter`,
+         THEN ${moneyWriterSql('r.spaceId')} END AS moneyWriters`,
   );
   if (!row) return undefined;
-  const { record, moneyWriter, ...stored } = row;
-  const details =
-    moneyWriter === null
-      ? stored
-      : { ...stored, changedBy: JSON.parse(moneyWriter) as GroupMember };
+  const { record, moneyWriters, ...stored } = row;
+  const changedBy = moneyWriter(record, moneyWriters);
+  const details = changedBy === undefined ? stored : { ...stored, changedBy };
   return record === null
     ? details
     : {

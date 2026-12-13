@@ -9,6 +9,7 @@ import {
 } from '@shared-expense/domain';
 import type { Expense } from '../ledger/expenses';
 import type { SqlExecutor } from '../storage';
+import { storedJson } from './stored-json';
 
 // This phone's own money change and the mark that an event or snapshot has overridden
 // it (ADR-0029, ADR-0034). Both stay on this phone. Only a local edit sets its own
@@ -159,14 +160,15 @@ export async function forgetOverriddenMoney(
 export function moneyToReview(
   expense: Expense,
   overridden: string | null,
-  /** The split the expense's money unit carries, as stored, or null: the two are compared with it (SYNC-391.2). */
-  split: string | null,
+  /** The expense's record as stored, or null: the two are compared with the split its money unit carries (SYNC-391.2). */
+  record: string | null,
 ): { yours?: SyncMoney; held?: SyncSplit } {
   if (overridden === null || expense.trashOrder !== undefined) return {};
   const yours = JSON.parse(overridden) as SyncMoney;
   const { amountMinor, currency, payments, shares } = expense;
   const current: SyncMoney = { amountMinor, currency, payments, shares };
-  if (split !== null) current.split = JSON.parse(split) as SyncSplit;
+  const split = storedJson(record, 'units', 'money', 'value', 'split');
+  if (split != null) current.split = split as SyncSplit;
   return sameSyncUnitValue('money', current, yours)
     ? {}
     : { yours, held: current.split };
