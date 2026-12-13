@@ -90,7 +90,10 @@ Edge cases decided here:
     fraction (三分之一, "a third", "two thirds") is removed on both sides.
   - Numerals that do not form one number (三四, 一一) count one by one.
   - 第 followed by a numeral or digits is an ordinal, and so is each numeral that
-    follows it after 、 (第二、四 is second and fourth). "second" after a number,
+    follows it after 、 (第二、四 is second and fourth). Digits after 第 keep
+    their thousands separators (第 1,000 毫秒 is "the 1,000th millisecond"), as
+    in "1,000th". Such digits also count as a run of digits, so "1000th" fails
+    against 第 1,000. "second" after a number,
     "a", "one", "per", "each" or "every" is the unit of time, not an ordinal.
     第 N 版 with digits (第 4 版 UUID) is a version number, not an ordinal: its
     digits count as a run of digits, as in "version 4 UUID".
@@ -166,7 +169,7 @@ ZH_NUM = "〇零一二兩三四五六七八九十百千萬億"
 ZH_RUN = re.compile(f"[{ZH_NUM}]+")
 NOT_NUMBERS = ["百分比", "百分之", "十六進位", "十進位", "二進位", "千分位", "四捨五入", "萬一"]
 ZH_FRACTION = re.compile(f"[{ZH_NUM}]+分之[{ZH_NUM}]+")
-ZH_ORDINAL = re.compile(f"第\\s*([{ZH_NUM}]+|[0-9]+)((?:、[{ZH_NUM}]+)*)")
+ZH_ORDINAL = re.compile(f"第\\s*([{ZH_NUM}]+|[0-9]+(?:,[0-9]{{3}})*)((?:、[{ZH_NUM}]+)*)")
 ZH_VERSION = re.compile(r"第\s*([0-9]+)\s*版")
 
 EN_UNITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
@@ -187,7 +190,7 @@ EN_NUMBER = re.compile(
     re.IGNORECASE)
 ORD_ALT = "|".join(sorted(EN_ORD, key=len, reverse=True))
 EN_ORDINAL = re.compile(rf"\b(?:({TENS_ALT})-({ORD_ALT})|({ORD_ALT}))\b", re.IGNORECASE)
-EN_DIGIT_ORDINAL = re.compile(r"(?<![0-9.,])([0-9]+)(?:st|nd|rd|th)\b")
+EN_DIGIT_ORDINAL = re.compile(r"(?<![0-9.,])([0-9]+(?:,[0-9]{3})*)(?:st|nd|rd|th)\b")
 EN_TIME_SECOND = re.compile(r"(\b(?:[0-9][0-9.,]*|a|one|per|each|every)\s+)second\b", re.IGNORECASE)
 EN_FRACTION = re.compile(
     rf"\b(?:a|one|{UNITS_ALT})[ -](?:half|halves|thirds?|quarters?|fourths?|fifths?|sixths?|sevenths?|eighths?|ninths?|tenths?)\b",
@@ -320,11 +323,11 @@ def numbers(text):
 
     def zh_ordinal(match):
         first = match.group(1)
-        values = [int(first)] if first.isdigit() else zh_value(first)
+        values = [int(first.replace(",", ""))] if first[0].isdigit() else zh_value(first)
         for more in filter(None, match.group(2).split("、")):
             values += zh_value(more)
         ordinals.update(v for v in values if v >= 2)
-        return " "
+        return f" {first} " if "," in first else " "
     text = ZH_VERSION.sub(r" \1 ", text)
     text = ZH_ORDINAL.sub(zh_ordinal, text)
 
@@ -337,9 +340,10 @@ def numbers(text):
     text = EN_ORDINAL.sub(en_ordinal, text)
 
     def digit_ordinal(match):
-        if int(match.group(1)) >= 2:
-            ordinals[int(match.group(1))] += 1
-        return " "
+        value = int(match.group(1).replace(",", ""))
+        if value >= 2:
+            ordinals[value] += 1
+        return f" {match.group(1)} " if "," in match.group(1) else " "
     text = EN_DIGIT_ORDINAL.sub(digit_ordinal, text)
 
     for match in ZH_RUN.finditer(text):
