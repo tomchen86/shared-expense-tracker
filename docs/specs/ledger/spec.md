@@ -8846,7 +8846,7 @@ WHILE the expense list or a group's screen has saved filters, the mobile app SHA
 
 ### Requirement: LEDGER-416.1 A stored filter in a form the app does not write is no filter
 
-IF the filter that the local data holds for the expense list or for a group's screen has a condition in a form the mobile app does not write, THEN the mobile app SHALL show that screen with no filter: wherever a requirement speaks of this screen's filter, the screen has none, so its cards are those of a screen with no filter (LEDGER-129.1), the header's action is "Filters" (LEDGER-132.1), there is no capsule row (LEDGER-133.2) and no count on the first date line (LEDGER-137.1), Filters opens with every condition off and with "Save Current Filter…" and "Clear Filters" disabled (LEDGER-131.1, LEDGER-139.1, LEDGER-143.3), and an expense added or restored is saved with no filter to clear (LEDGER-142.1). The form the mobile app writes is: Category's, Ledger's and Paid by's selection each a list of texts, empty when nothing is selected; Paid by Me on or off; Min, Max and Currency each a text. One condition in another form leaves the screen with none of the stored conditions, those in the right form included. The screen is shown so each time it reads the local data, also after a relaunch and while the local data cannot be written, with no alert and without SHELL-60.1's error, and reading writes nothing to the local data for it: what is stored stays as it is until this screen's filter is next written, and the user's next change of a condition starts from no filter and is stored as any other (LEDGER-140.2). Each screen goes by what is stored for it alone: the filter of another screen, and this screen's saved filters (LEDGER-417.1), are as they are stored.
+IF the filter that the local data holds for the expense list or for a group's screen has a condition in a form the mobile app does not write, THEN the mobile app SHALL show that screen with no filter and leave what is stored as it is: wherever a requirement speaks of this screen's filter, the screen has none (LEDGER-129.1, LEDGER-131.1, LEDGER-132.1, LEDGER-133.2, LEDGER-137.1, LEDGER-139.1, LEDGER-142.1, LEDGER-143.3). The form the mobile app writes is: Category's, Ledger's and Paid by's selection each a list of texts, none of them an empty text, and the list empty when nothing is selected; Paid by Me on or off; Min, Max and Currency each a text. Only that form counts: a text is in it whatever it says, an empty text under a selection aside, and so is a stored filter that holds something besides these conditions, so the screen uses both as stored (LEDGER-140.2). One condition in another form leaves the screen with none of the stored conditions, those in the right form included. The screen is shown so each time it reads the local data, also after a relaunch and while the local data cannot be written, with no alert and without SHELL-60.1's error. What is stored stays as it is until this screen's filter is next written: showing the screen writes nothing for it, nor does adding or restoring an expense, which finds no filter to clear (LEDGER-142.1), and the user's next change of a condition starts from no filter and is stored as any other (LEDGER-140.2). Each screen goes by what is stored for it alone: the filter of another screen, and this screen's saved filters (LEDGER-417.1), are as they are stored.
 
 #### Scenario: a condition written twice, the second time in another form
 
@@ -8858,10 +8858,10 @@ IF the filter that the local data holds for the expense list or for a group's sc
 - **WHEN** in the first scenario's file, the expense list's stored filter instead writes a second time Category's selection as the text "Shopping", Ledger's selection as the number 7, Paid by Me as the text "yes" or the number 1, Min as the number 25, Max as the number 9, or Currency as the number 7, each after a first time in the form the app writes; or the filter stored for Brisbane's screen so writes Paid by's selection as the number 7, or Min as the number 50
 - **THEN** in each case the import takes the file, and that screen has no filter: the expense list's cards are Taxi, Dinner, Coffee run, Shoes, and those of Brisbane's screen are Taxi, Dinner
 
-#### Scenario: a selection that is not a text
+#### Scenario: a choice that is not a text, or is an empty text
 
-- **WHEN** the expense list's stored filter has, under Category, a list holding "Shopping" and the number 7; or, under Ledger, a list holding the personal space and the number 7; or the filter stored for Brisbane's screen has, under Paid by, a list holding Casey and a null
-- **THEN** in each case that screen has no filter: the expense list does not list only Shoes, or only the personal expenses, and Brisbane's screen does not list only Taxi
+- **WHEN** the expense list's stored filter has, under Category, a list holding "Shopping" and the number 7, or "Shopping" and an empty text; or, under Ledger, a list holding the personal space and the number 7, the personal space and an empty text, or only an empty text; or the filter stored for Brisbane's screen has, under Paid by, a list holding Casey and a null, Casey and an empty text, or only an empty text
+- **THEN** in each case that screen has no filter: the expense list's cards from top to bottom are Taxi, Dinner, Coffee run, Shoes, those of Brisbane's screen are Taxi, Dinner, and neither screen has a capsule row
 
 #### Scenario: the conditions in the right form go too
 
@@ -8876,7 +8876,7 @@ IF the filter that the local data holds for the expense list or for a group's sc
 #### Scenario: adding and restoring an expense
 
 - **WHEN** the filter stored for Brisbane's screen writes Category's selection a second time as the number 7, and without Brisbane's screen being opened, a Brisbane expense "Hotel", dated today, is added on the Expenses tab; or the expense list's stored filter is that of the first scenario, the personal expense "Lunch", dated before Shoes, is in the trash, and Lunch is restored on Trash
-- **THEN** the form closes with no alert, the expense list's cards from top to bottom are Hotel, Taxi, Dinner, Coffee run, Shoes, and those of Brisbane's screen are Hotel, Taxi, Dinner, with no filter on either; Lunch is restored with no alert, and the expense list's cards are Taxi, Dinner, Coffee run, Shoes, Lunch, with no filter
+- **THEN** the form closes with no alert, the expense list's cards from top to bottom are Hotel, Taxi, Dinner, Coffee run, Shoes, and those of Brisbane's screen are Hotel, Taxi, Dinner, with no filter on either; Lunch is restored with no alert, and the expense list's cards are Taxi, Dinner, Coffee run, Shoes, Lunch, with no filter; when the data is exported after either, the text stored as that screen's filter in the new export file is the one in the imported file
 
 #### Scenario: relaunching, then changing a condition
 
@@ -8893,9 +8893,14 @@ IF the filter that the local data holds for the expense list or for a group's sc
 - **WHEN** the text of the first scenario is stored as the filter of both the expense list and Brisbane's screen; after the import, the expense list and its Filters are shown, then Brisbane's screen and its Filters, the app is relaunched, and the data is exported again
 - **THEN** in the new export file, the text stored as the filter of each of the two is the one in the imported file
 
+#### Scenario: a filter in the form the app writes is used as stored
+
+- **WHEN** the expense list's stored filter writes Min twice, first as "5" and then as "25", with Max "40"; or has Currency "usd" and every other condition off; or has Min "25" and, after its seven conditions, a key "extra" holding the number 7
+- **THEN** in the first case, the capsule row's Amount is "25 – 40", the only card is Dinner's, and the first date line has "1 item"; in the second, the header has "Filters, on", the capsule row has "Category", "Ledger", "Paid by Me", "Amount" and "usd", there is no card, and Filters has "Currency, usd"; in the third, the capsule row's Amount is "25 or more", and the only card is Dinner's
+
 ### Requirement: LEDGER-417.1 A saved filter stored in a form the app does not write is left out
 
-IF one of the saved filters that the local data holds for the expense list or for a group's screen is in a form the mobile app does not write, THEN the mobile app SHALL leave that one out of this screen's saved filters: SAVED FILTERS does not list it, it cannot be applied or deleted, and it does not make the button "Filter Saved" (LEDGER-143.3); the others are listed in the order they are stored, and are applied, deleted and added to as usual (LEDGER-143.3, LEDGER-144.1); when all of them are left out, there is no SAVED FILTERS section. The form the mobile app writes is a name with its conditions: the name a text that is not empty and that trimming leaves unchanged (LEDGER-143.3), and the conditions every condition LEDGER-416.1 names, each in the form it gives there. The screen is shown so each time it reads the local data, also after a relaunch and while the local data cannot be written, with no alert and without SHELL-60.1's error, and reading writes nothing to the local data for it. This screen's filter is as it is stored, whatever its saved filters are (LEDGER-416.1).
+IF one of the saved filters that the local data holds for the expense list or for a group's screen is in a form the mobile app does not write, THEN the mobile app SHALL leave that one out of this screen's saved filters and leave what is stored as it is: wherever a requirement speaks of this screen's saved filters, that one is not among them, and the others are, in the order they are stored, also when none is left (LEDGER-141.2, LEDGER-143.3, LEDGER-144.1). The form the mobile app writes is a name with its conditions: the name a text that is not empty and that trimming leaves unchanged (LEDGER-143.3), and the conditions every condition LEDGER-416.1 names, each in the form it gives there; as there, only that form counts, and a saved filter that holds something besides its name and these conditions is in it. The screen is shown so each time it reads the local data, also after a relaunch and while the local data cannot be written, with no alert and without SHELL-60.1's error. What is stored stays as it is until this screen's saved filters are next written, by a save (LEDGER-143.3), a delete (LEDGER-144.1) or the drop of a category that no longer exists (LEDGER-141.2): showing the screen writes nothing for the one left out, and what that next write stores is this screen's saved filters, so the one left out is no longer stored. This screen's filter is as it is stored, whatever its saved filters are (LEDGER-416.1).
 
 #### Scenario: one in another form between two in the right form
 
@@ -8904,8 +8909,8 @@ IF one of the saved filters that the local data holds for the expense list or fo
 
 #### Scenario: each form that is left out
 
-- **WHEN** in place of the number 7, the saved filters hold a text, a null, an empty list, conditions with no name around them, a name with no conditions, conditions with no name, "Bad" with conditions that are the number 7 or a null or hold nothing, "Bad" with the conditions Min "10" and no Max, "Bad" with conditions whose Category selection is the number 7, whose Ledger selection is a list holding the number 7, whose Paid by Me is the text "yes", whose Min is the number 10, or whose Currency is the number 7; or the conditions Min "10" under a name that is the number 7, a null, empty, two spaces, or " Pad ", with a space at each end
-- **THEN** in each case SAVED FILTERS lists only "Big" and "Small", in that order
+- **WHEN** in place of the number 7, the saved filters hold a text, a null, an empty list, conditions with no name around them, a name with no conditions, conditions with no name, "Bad" with conditions that are the number 7 or a null or hold nothing, "Bad" with the conditions Min "10" and no Max, "Bad" with conditions whose Category selection is the number 7, a list holding "Shopping" and the number 7, or a list holding "Shopping" and an empty text, whose Ledger selection is the number 7, a list holding the number 7, or a list holding an empty text, whose Paid by Me is the text "yes", whose Min is the number 10, whose Max is the number 9, or whose Currency is the number 7; or the conditions Min "10" under a name that is the number 7, a null, empty, two spaces, or " Pad ", with a space at each end; or, with the same three stored for Brisbane's screen, "Bad" there has conditions whose Paid by selection is the number 7, a null, a list holding the number 7, or a list holding an empty text
+- **THEN** in each case SAVED FILTERS on that screen's Filters lists only "Big" and "Small", in that order
 
 #### Scenario: none in the right form
 
@@ -8915,7 +8920,12 @@ IF one of the saved filters that the local data holds for the expense list or fo
 #### Scenario: saving and deleting among them
 
 - **WHEN** the expense list's saved filters are, in this order, "Big", the number 7, " Pad ", with Min "10", and "Small"; after the import, "5" is typed in Lowest amount and saved as "New"; then "Delete saved filter Big" is tapped, and "Delete" in the alert; and the app is relaunched
-- **THEN** after the save, SAVED FILTERS lists "Big", "Small" and "New", with only New marked as selected; after the delete, it lists "Small" and "New", and no other alert has shown; after the relaunch, it lists the same two
+- **THEN** after the save, SAVED FILTERS lists "Big", "Small" and "New", with only New marked as selected; after the delete, it lists "Small" and "New", and no other alert has shown; after the relaunch, it lists the same two; when the data is then exported, the export file's saved filters of the expense list are "Small", with Max "9", and "New", with Min "5", and nothing else
+
+#### Scenario: a category that no longer exists is dropped beside one left out
+
+- **WHEN** the expense list's saved filters are, in this order, the number 7, "Gone", with "Nope" selected under Category, a name no category has, and Min "25", " Pad ", with Min "10", and "Small"; after the import, Filters is opened and "Apply saved filter Gone" is tapped; and the data is exported
+- **THEN** SAVED FILTERS lists "Gone" and "Small"; after Gone is applied, the capsule row has "Category", off, and "25 or more", and the only card is Dinner's; the export file's saved filters of the expense list are "Gone", with Min "25" and nothing selected under Category, and "Small", with Max "9", and nothing else
 
 #### Scenario: not counted as saved
 
@@ -8936,6 +8946,11 @@ IF one of the saved filters that the local data holds for the expense list or fo
 
 - **WHEN** after the import of the first scenario, while the local data cannot be written, the user leaves the Expenses tab, comes back and opens Filters; then, once it can be written, the app is relaunched, Filters is opened again, and the data is exported again
 - **THEN** each time, SAVED FILTERS lists "Big" and "Small", and no alert shows; in the new export file, the text stored as the expense list's saved filters is the one in the imported file
+
+#### Scenario: a saved filter in the form the app writes is listed
+
+- **WHEN** the expense list's saved filters are "None", with every condition off, and "Small"; or "Extra", with Min "25", which holds a key "extra" with the number 7 both beside its name and after its seven conditions, and "Small"
+- **THEN** in the first case, SAVED FILTERS lists "None" and "Small", and after None is applied, the expense list has no capsule row and the cards Taxi, Dinner, Coffee run, Shoes; in the second, it lists "Extra" and "Small", and after Extra is applied, the capsule row's Amount is "25 or more" and the only card is Dinner's
 
 ### Requirement: LEDGER-145.2 (manual) The capsule row, the menus, the Amount popup and naming on a phone
 
