@@ -5375,7 +5375,7 @@ WHEN a sync of a shared ledger ends, and its download or upload was refused, wit
 
 ### Requirement: SHARING-276.2 Once leaving is confirmed, syncs and sends the leave request, and the group becomes a read-only copy
 
-WHEN the user taps "Leave" in the confirmation for leaving (GROUPS-152.2), the mobile app SHALL first sync this shared ledger once (SYNC-68.3), so that the changes not yet uploaded are sent first, going on whether or not this sync is done; then send the leave request (SHARING-254.1). IF this shared ledger is waiting for the move to finish (SHARING-355.2), and this sync did not get the answer that the move is done, THEN the mobile app SHALL not send the leave request, keep this shared ledger waiting for the move to finish, and show SHARING-277.1's "Unable to Leave Group": the message is "Connect to the internet and try again." when the finish request gets no response, and "Something went wrong. Try again later." in other cases; when finishing the move is refused and the shared ledger becomes a read-only copy (SHARING-356.2), only the alert there shows. At that point the API may not yet treat this phone as a member phone, or may already do so with the response not having arrived: whether leaving succeeded or was refused, this ledger would no longer match the other ledgers of the same move, and the finish request after it would be refused. Once the API answers that the phone has left, this shared ledger becomes a read-only copy on this phone, with the reason leaving (SYNC-300.1); Members closes, and the group's screen shows the read-only copy's banner (GROUPS-155.5). IF the API refuses the leave request, with the reason not a member, THEN the mobile app SHALL make it a read-only copy, with the reason not a member: this phone has already been removed. Leaving writes no event: who left is written by the phone that stays and rotates the group's key (SHARING-271.1).
+WHEN the user taps "Leave" in the confirmation for leaving (GROUPS-152.2), the mobile app SHALL first sync this shared ledger once (SYNC-68.3), so that the changes not yet uploaded are sent first, going on whether or not this sync is done; then send the leave request (SHARING-254.1). IF this shared ledger is waiting for the move to finish (SHARING-355.2), and this sync did not get the answer that the move is done, THEN the mobile app SHALL not send the leave request, keep this shared ledger waiting for the move to finish, and show SHARING-277.1's "Unable to Leave Group": the message is "Connect to the internet and try again." when the finish request gets no response, and "Something went wrong. Try again later." in other cases; when finishing the move is refused and the shared ledger becomes a read-only copy (SHARING-356.2), only the alert there shows. At that point the API may not yet treat this phone as a member phone, or may already do so with the response not having arrived: whether leaving succeeded or was refused, this ledger would no longer match the other ledgers of the same move, and the finish request after it would be refused. Once the API answers that the phone has left, this shared ledger becomes a read-only copy on this phone, with the reason left (SYNC-300.1); Members closes, and the group's screen shows the read-only copy's banner (GROUPS-155.5). IF the API refuses the leave request, with the reason not a member, THEN the mobile app SHALL make it a read-only copy, with the reason not a member: this phone has already been removed. Leaving writes no event: who left is written by the phone that stays and rotates the group's key (SHARING-271.1).
 
 #### Scenario: leaving
 
@@ -5410,7 +5410,7 @@ WHEN the user taps "Leave" in the confirmation for leaving (GROUPS-152.2), the m
 #### Scenario: waiting for the move to finish, and this time it finishes
 
 - **WHEN** Brisbane is waiting for the move to finish; with a network now, "Leave" is tapped
-- **THEN** the API receives, in order, the finish request, Brisbane's download and the leave request; Brisbane becomes a read-only copy, with the reason leaving
+- **THEN** the API receives, in order, the finish request, Brisbane's download and the leave request; Brisbane becomes a read-only copy, with the reason left
 
 #### Scenario: what the phone staying sees
 
@@ -7018,1377 +7018,1377 @@ IF a request of the move API is malformed, THEN the API SHALL refuse it with the
 - **WHEN** the size of the events Brisbane stores is 100 bytes short of the limit; Casey's phone starts X, and Dana's phone approves X; Casey's phone sends the finish request for X
 - **THEN** it is refused, with the reason already a member, not group full
 
-### Requirement: SHARING-329.2 關於換機，API 只存換機 ID、裝置 ID、時間和群組的三項，房間轉送的都不存
+### Requirement: SHARING-329.2 For a move, the API stores only the move ID, device IDs, times and each group's three items, and stores none of what the room relays
 
-The API SHALL 關於一個換機只存這些：換機 ID；開始它的裝置 ID 和開始的時間；同意它的裝置 ID、同意的時間，和每個群組的群組 ID、鑰匙世代和 cursor；它完成過時，完成的時間，和它替每個群組存下的每個事件的事件 ID 與序號；以及 SHARING-314.2 說的群組的變動，和每支被換機取代的手機的群組 ID 和裝置 ID。房間轉送的訊息一則都不存，不論是文字還是二進位：手機的 box 公開金鑰、裝著打包金鑰的 box 和每一塊的內容都不在資料庫裡。請求的其他標頭不存；被拒絕的請求帶的內容不存。打包金鑰和驗證碼不在任何請求和訊息裡，所以 API 解不開任何一塊。刪除了的換機不留在資料庫裡。
+The API SHALL store only these about a move: the move ID; the device ID of the phone that started it, and the start time; the device ID of the phone that approved it, the approval time, and each group's group ID, key epoch and cursor; when it has been finished, the time it was finished, and the event ID and sequence number of each event it stored for each group; and the changes to the groups that SHARING-314.2 describes, and the group ID and device ID of each phone replaced by moving to a new phone. It stores none of the messages the room relays, whether text or binary: a phone's box public key, the box holding the bundle key and each chunk's content are not in the database. Other headers of the requests are not stored; the body a refused request carries is not stored. The bundle key and the verification code are in no request or message, so the API cannot decrypt any chunk. A deleted move does not stay in the database.
 
-#### Scenario: 轉送之後的資料庫
+#### Scenario: the database after relaying
 
-- **WHEN** 新手機和 Dana 的手機連著 X，請求帶著 `User-Agent: DanasPhone/1.0`；Dana 的手機送 `{"type":"hello","boxKey":"<B 的十六進位>"}`、`{"type":"key","box":"<K 的十六進位>"}` 和一則內容是 C 的二進位訊息，B 是 32 bytes、K 是 73 bytes、C 是 300 bytes 的隨機 bytes，新手機都收到了
-- **THEN** 資料庫裡找不到 B、K、C 和 `DanasPhone`，不論是原始的 bytes、十六進位還是 Base64
+- **WHEN** the new phone and Dana's phone are connected to X, the requests carrying `User-Agent: DanasPhone/1.0`; Dana's phone sends `{"type":"hello","boxKey":"<B in hexadecimal>"}`, `{"type":"key","box":"<K in hexadecimal>"}` and a binary message whose content is C, where B is 32, K is 73 and C is 300 random bytes, and the new phone receives them all
+- **THEN** B, K, C and `DanasPhone` cannot be found in the database, whether as raw bytes, hexadecimal or Base64
 
-#### Scenario: 完成之後的資料庫
+#### Scenario: the database after finishing
 
-- **WHEN** 新手機完成 X
-- **THEN** 資料庫裡找得到 X、新手機的裝置 ID 和 E 的內容
+- **WHEN** the new phone finishes X
+- **THEN** X, the new phone's device ID and E's content can be found in the database
 
-#### Scenario: 被拒絕的請求
+#### Scenario: a refused request
 
-- **WHEN** Dana 同意 X 之後，新手機送完成 X 的請求，`groups` 另外多了一個群組，那個群組的事件是 F
-- **THEN** 資料庫裡找不到 F 的內容
+- **WHEN** after Dana approves X, the new phone sends the finish request for X with an extra group in `groups`, whose event is F
+- **THEN** F's content cannot be found in the database
 
-#### Scenario: 被取代的換機
+#### Scenario: a move replaced
 
-- **WHEN** Dana 同意 X 之後，新手機開始另一個換機 Y
-- **THEN** 資料庫裡找不到 X，不論是文字還是它的 32 bytes
+- **WHEN** after Dana approves X, the new phone starts another move, Y
+- **THEN** X cannot be found in the database, whether as text or as its 32 bytes
 
-### Requirement: SHARING-336.2 同樣的路徑配上別的方法，不是換機的請求
+### Requirement: SHARING-336.2 The same path with another method is not a request of the move API
 
-IF 簽名的請求打 `/transfers/<換機 ID>`、`/transfers/<換機 ID>/approval`、`/transfers/<換機 ID>/socket` 或 `/transfers/<換機 ID>/finish`，而方法不是那個路徑的請求用的那一個（依序是 `PUT`、`POST`、`GET` 和 `POST`），THEN the API SHALL 把它當成路徑沒有路由的請求，回答找不到，什麼都不改。`HEAD` 也一樣。`/transfers/<換機 ID>/chunks/<編號>` 和 `/t` 也沒有路由。
+IF a signed request is sent to `/transfers/<move ID>`, `/transfers/<move ID>/approval`, `/transfers/<move ID>/socket` or `/transfers/<move ID>/finish`, and its method is not the one that path's request uses (in order, `PUT`, `POST`, `GET` and `POST`), THEN the API SHALL treat it as a request whose path has no route, answer not found, and change nothing. The same goes for `HEAD`. `/transfers/<move ID>/chunks/<number>` and `/t` have no route either.
 
-#### Scenario: 別的方法
+#### Scenario: other methods
 
-- **WHEN** Dana 同意 X 之後，新手機對 `/transfers/<X>` 送 `GET`、`POST`、`DELETE` 和 `HEAD`，對 `/transfers/<X>/approval` 送 `GET`、`PUT`、`DELETE` 和 `HEAD`，對 `/transfers/<X>/socket` 送 `POST`、`PUT`、`DELETE` 和 `HEAD`，對 `/transfers/<X>/finish` 送 `GET`、`PUT`、`DELETE` 和 `HEAD`
-- **THEN** 十六個請求都得到找不到（404），不是任何一種拒絕；X 和 Dana 的手機的同意都還在，Dana 的手機仍是成員手機
+- **WHEN** after Dana approves X, the new phone sends `GET`, `POST`, `DELETE` and `HEAD` to `/transfers/<X>`, `GET`, `PUT`, `DELETE` and `HEAD` to `/transfers/<X>/approval`, `POST`, `PUT`, `DELETE` and `HEAD` to `/transfers/<X>/socket`, and `GET`, `PUT`, `DELETE` and `HEAD` to `/transfers/<X>/finish`
+- **THEN** all 16 requests get not found (404), not any kind of refusal; X and Dana's phone's approval are still there, and Dana's phone is still a member phone
 
-#### Scenario: 以前的路徑
+#### Scenario: earlier paths
 
-- **WHEN** 新手機送簽名的 `GET /transfers/<X>/chunks/0` 和 `PUT /transfers/<X>/chunks/0`；有人送沒有簽名的 `GET /t`
-- **THEN** 前兩個得到找不到（404）；第三個照 SHARING-32.1 被拒絕，不是下載頁
+- **WHEN** the new phone sends a signed `GET /transfers/<X>/chunks/0` and a signed `PUT /transfers/<X>/chunks/0`; someone sends an unsigned `GET /t`
+- **THEN** the first two get not found (404); the third is refused as SHARING-32.1 says, and is not the download page
 
-### Requirement: SHARING-337.2 同時到的完成換機和別的請求，結果和一個接一個到的一樣
+### Requirement: SHARING-337.2 A finish request and other requests that arrive together give the same result as ones that arrive one after another
 
-WHEN 完成換機的請求和別的請求同時到——同一個請求再送一次、那些群組的換鑰匙、接手、同意加入、退出、上傳和下載，或同意換機的手機同意另一個換機——the API SHALL 讓結果和它們一個接一個到的某一種順序一樣：一個換機最多完成一次；同意換機的手機在每個群組裡，要嘛還是成員手機、新手機不是，要嘛反過來，沒有哪個群組換了、另一個沒換；請求都有回答，不會互相卡住。WHEN 兩支手機同時同意同一個換機，the API SHALL 只記下一支的同意。
+WHEN a finish request arrives together with other requests—the same request sent again, key rotations of those groups, takeovers, approvals to join, leaving, uploads and downloads, or the phone that approved the move approving another move—the API SHALL make the result the same as that of one of the orders of their arriving one after another: a move is finished at most once; in each group, the phone that approved the move either is still a member phone and the new phone is not, or the other way round, with no group having switched while another has not; the requests are all answered and do not block one another. WHEN two phones approve the same move at the same time, the API SHALL record only one phone's approval.
 
-#### Scenario: 同一個請求同時到兩次
+#### Scenario: the same request arriving two times at the same time
 
-- **WHEN** Dana 同意 X 之後，新手機同時送兩個一樣的完成 X 的請求
-- **THEN** 兩個都得到換機好了，回應一樣；Brisbane 只有 E 一個事件，三支成員手機是 Taylor 的手機、Casey 的手機和新手機
+- **WHEN** after Dana approves X, the new phone sends two identical finish requests for X at the same time
+- **THEN** the two each get the answer that the move is done, with the same response; Brisbane has only one event, E, and the three member phones are Taylor's phone, Casey's phone and the new phone
 
-#### Scenario: 完成和換鑰匙同時到
+#### Scenario: a finish and a key rotation at the same time
 
-- **WHEN** Dana 同意 X 之後，新手機送完成 X 的請求，Taylor 的手機同時送移除 Casey 的手機的換鑰匙的請求
-- **THEN** 兩種結果之一：換機好了，換鑰匙被拒絕，原因是成員手機不一樣；或換鑰匙好了，完成換機被拒絕，原因是換機作廢了，Dana 的手機仍是成員手機
+- **WHEN** after Dana approves X, the new phone sends the finish request for X, and Taylor's phone at the same time sends a key rotation request that removes Casey's phone
+- **THEN** one of these two results: the move is done, and the key rotation is refused, with the reason different member phones; or the key is rotated, and finishing the move is refused, with the reason move stale, and Dana's phone is still a member phone
 
-#### Scenario: 完成和舊手機同意另一個換機同時到
+#### Scenario: a finish and the old phone approving another move at the same time
 
-- **WHEN** Dana 同意 X 之後，另一支註冊過的手機開始 Y；新手機送完成 X 的請求，Dana 的手機同時送同意 Y 的請求
-- **THEN** 兩種結果之一：換機好了，同意 Y 被拒絕，原因是換機作廢了；或 Y 被同意了，完成 X 被拒絕，原因是沒有這個換機，Dana 的手機仍是成員手機
+- **WHEN** after Dana approves X, another registered phone starts Y; the new phone sends the finish request for X, and Dana's phone at the same time sends the approval request for Y
+- **THEN** one of these two results: the move is done, and approving Y is refused, with the reason move stale; or Y is approved, and finishing X is refused, with the reason no such move, and Dana's phone is still a member phone
 
-#### Scenario: 兩個群組的換機和其中一個群組的退出同時到
+#### Scenario: a move of two groups and a leave from one of them at the same time
 
-- **WHEN** Dana 的手機的同意列了 Brisbane 和 Tokyo；新手機送完成它的請求，Casey 的手機同時退出 Brisbane
-- **THEN** 兩個請求都有回答；新手機要嘛是兩個群組的成員手機，要嘛都不是
+- **WHEN** Dana's phone's approval lists Brisbane and Tokyo; the new phone sends the finish request for it, and Casey's phone at the same time leaves Brisbane
+- **THEN** the two requests are each answered; the new phone is either a member phone of the two groups, or of neither
 
-#### Scenario: 兩支手機同時同意
+#### Scenario: two phones approve at the same time
 
-- **WHEN** 新手機開始 X；Dana 的手機和 Casey 的手機同時送同意 X 的請求
-- **THEN** 剛好一個得到同意了，另一個被拒絕，原因是換機被佔用了；資料庫裡 X 只有一支手機的同意
+- **WHEN** the new phone starts X; Dana's phone and Casey's phone send the approval request for X at the same time
+- **THEN** exactly one gets the answer that the move is approved, and the other is refused, with the reason move taken; in the database, X has only one phone's approval
 
-### Requirement: SHARING-340.2 Move to a New Phone 照這支手機在不在共同帳本裡顯示
+### Requirement: SHARING-340.2 Move to a New Phone shows according to whether this phone is in a shared ledger
 
-WHEN 使用者在 Settings 根畫面點「Move to a New Phone」（shell 的 SHELL-71.3），the mobile app SHALL 在 Settings 分頁推入標題是「Move to a New Phone」的畫面，內容照打開時的本機資料，之後本機資料變了也跟著變。這支手機有等著完成換機的共同帳本時照 SHARING-357.2；換機正在進行時照那時的那一條（SHARING-373.1、SHARING-377.1、SHARING-378.1 和 SHARING-382.2）。否則，這支手機在至少一個共同帳本裡時，是舊手機那一邊，由上而下是：「Move everything on this phone to a new phone, including your place in your shared groups. Afterward, this phone keeps your personal expenses and a read-only copy of each shared group.」；「On the new phone, go to Settings > Move to a New Phone and tap Show QR Code. Then scan it here.」；角色為 button、名稱為「Scan QR Code」的按鈕；「Can't scan? On the new phone, tap Share Code, send the code to this phone, and paste it here.」；一個文字欄位，無障礙名稱是「Code from New Phone」，提示文字是「Paste code」，不自動修正拼字，也不自動大寫；和角色為 button、名稱為「Continue」的按鈕。否則是新手機那一邊，由上而下是：「Move everything from your old phone to this one, including your place in your shared groups.」；「Tap Show QR Code. Then, on your old phone, go to Settings > Move to a New Phone and scan it.」；角色為 button、名稱為「Show QR Code」的按鈕；和「This moves a phone that is in a shared group. To move only personal expenses, use Export Data on the old phone and Import Data on this one.」。打開這個畫面不送任何請求，也不問相機的權限。
+WHEN the user taps "Move to a New Phone" on the Settings root screen (shell's SHELL-71.3), the mobile app SHALL push a screen titled "Move to a New Phone" on the Settings tab, whose content follows the local data at the time it opens, and changes when the local data changes afterwards. When this phone has a shared ledger waiting for the move to finish, it follows SHARING-357.2; while a move is in progress, it follows the requirement for that stage (SHARING-373.1, SHARING-377.1, SHARING-378.1 and SHARING-382.2). Otherwise, when this phone is in at least one shared ledger, it is the old phone's side, which from top to bottom is: "Move everything on this phone to a new phone, including your place in your shared groups. Afterward, this phone keeps your personal expenses and a read-only copy of each shared group."; "On the new phone, go to Settings > Move to a New Phone and tap Show QR Code. Then scan it here."; a button with the role button and the accessibility label "Scan QR Code"; "Can't scan? On the new phone, tap Share Code, send the code to this phone, and paste it here."; a text field, with the accessibility label "Code from New Phone" and the placeholder "Paste code", which does not autocorrect spelling and does not capitalize automatically; and a button with the role button and the accessibility label "Continue". Otherwise it is the new phone's side, which from top to bottom is: "Move everything from your old phone to this one, including your place in your shared groups."; "Tap Show QR Code. Then, on your old phone, go to Settings > Move to a New Phone and scan it."; a button with the role button and the accessibility label "Show QR Code"; and "This moves a phone that is in a shared group. To move only personal expenses, use Export Data on the old phone and Import Data on this one.". Opening this screen sends no request, and does not ask for camera permission.
 
-#### Scenario: 在共同帳本裡的手機
+#### Scenario: a phone in a shared ledger
 
-- **WHEN** Dana 的手機點「Move to a New Phone」
-- **THEN** 畫面的標題是「Move to a New Phone」，由上而下是那兩段說明、「Scan QR Code」、「Can't scan?」開頭的那一段、名稱是「Code from New Phone」的文字欄位和「Continue」；沒有「Show QR Code」；API 沒有收到任何請求，系統沒有被問相機的權限
+- **WHEN** Dana's phone taps "Move to a New Phone"
+- **THEN** the screen's title is "Move to a New Phone", and from top to bottom are the two descriptions, "Scan QR Code", the paragraph starting with "Can't scan?", the text field with the accessibility label "Code from New Phone" and "Continue"; there is no "Show QR Code"; the API has received no request, and the system has not been asked for camera permission
 
-#### Scenario: 剛裝好的手機
+#### Scenario: a phone that has just installed the app
 
-- **WHEN** 新手機點「Move to a New Phone」
-- **THEN** 由上而下是那兩段說明、「Show QR Code」和最後那段說明；沒有「Scan QR Code」、文字欄位和「Continue」；這支手機仍沒有裝置身分
+- **WHEN** the new phone taps "Move to a New Phone"
+- **THEN** from top to bottom are the two descriptions, "Show QR Code" and the last description; there is no "Scan QR Code", text field or "Continue"; this phone still has no device identity
 
-#### Scenario: 只有唯讀副本和不是共同帳本的群組
+#### Scenario: only read-only copies and groups that are not shared ledgers
 
-- **WHEN** 手機上 Brisbane 是唯讀副本，Tokyo 不是共同帳本；點「Move to a New Phone」
-- **THEN** 是新手機那一邊
+- **WHEN** on the phone, Brisbane is a read-only copy, and Tokyo is not a shared ledger; "Move to a New Phone" is tapped
+- **THEN** it is the new phone's side
 
-#### Scenario: 畫面開著時成為唯讀副本
+#### Scenario: becoming a read-only copy while the screen is open
 
-- **WHEN** Dana 的手機開著這個畫面時，一次同步讓 Brisbane 成為唯讀副本
-- **THEN** 畫面不必重新打開就換成新手機那一邊
+- **WHEN** while Dana's phone has this screen open, a sync makes Brisbane a read-only copy
+- **THEN** the screen changes to the new phone's side without having to be opened again
 
-### Requirement: SHARING-373.1 按 Show QR Code 時開始換機、連上房間，顯示配對碼的 QR code
+### Requirement: SHARING-373.1 Tapping Show QR Code starts a move, connects to the room and shows the pairing code's QR code
 
-WHEN 使用者按「Show QR Code」，而這支手機沒有被 SHARING-362.3 擋下，the mobile app SHALL 用 `expo-crypto` 的 `getRandomValues` 或 `getRandomBytesAsync` 給的 32 bytes 當換機 ID（寫成 64 個小寫十六進位字元），送開始換機的請求（SHARING-367.1）——這支手機沒有裝置身分時，這是它第一個請求，所以先產生裝置身分並註冊（SHARING-20.1、SHARING-22.1）——API 回答開始了之後，連上那個換機的房間（SHARING-369.1），升級請求帶著和別的請求一樣寫法的簽名（SHARING-25.1），沒有內容；連上之後畫面由上而下顯示：配對碼（SHARING-363.1；換機 ID 和這支手機的 box 公開金鑰，SHARING-136.1）的 QR code，無障礙名稱是「Move QR code」；「On your old phone, go to Settings > Move to a New Phone and scan this code.」；角色為 button、名稱為「Share Code」的按鈕；「If the old phone can't scan, share the code to it and paste it there.」；和角色為 button、名稱為「Cancel」的按鈕。從按下到連上之前，畫面是 SHARING-382.2 的「Preparing…」。seed 和 box 私鑰不在配對碼裡，也不在任何請求和訊息裡。IF 開始換機的請求沒有得到回應、app 建置時沒有給 API 的網址，或房間連不上，THEN the mobile app SHALL 不顯示 QR code，跳出標題「Unable to Show QR Code」的提示框，內容「Connect to the internet and try again.」；IF 開始換機的請求被拒絕或得到看不懂的回應，THEN 內容是「Something went wrong. Try again.」。這兩種之後畫面回到 SHARING-340.2 的新手機那一邊，本機資料除了裝置身分都不變。
+WHEN the user taps "Show QR Code", and this phone is not stopped by SHARING-362.3, the mobile app SHALL use 32 bytes from `expo-crypto`'s `getRandomValues` or `getRandomBytesAsync` as the move ID (written as 64 lowercase hexadecimal characters), and send the start request (SHARING-367.1)—when this phone has no device identity, this is its first request, so it first creates a device identity and registers (SHARING-20.1, SHARING-22.1)—and once the API answers that the move has started, connect to that move's room (SHARING-369.1), the upgrade request carrying a signature in the same form as other requests (SHARING-25.1), with no body; once connected, the screen shows from top to bottom: the QR code of the pairing code (SHARING-363.1; the move ID and this phone's box public key, SHARING-136.1), with the accessibility label "Move QR code"; "On your old phone, go to Settings > Move to a New Phone and scan this code."; a button with the role button and the accessibility label "Share Code"; "If the old phone can't scan, share the code to it and paste it there."; and a button with the role button and the accessibility label "Cancel". From the tap until it connects, the screen is SHARING-382.2's "Preparing…". The seed and the box private key are not in the pairing code, nor in any request or message. IF the start request gets no response, the app was built without the API's URL, or the room cannot be connected to, THEN the mobile app SHALL not show the QR code, and show an alert titled "Unable to Show QR Code" with the message "Connect to the internet and try again."; IF the start request is refused or gets a response the phone cannot read, THEN the message is "Something went wrong. Try again.". After these two cases, the screen goes back to SHARING-340.2's new phone's side, and the local data does not change, except for the device identity.
 
-#### Scenario: 顯示
+#### Scenario: showing
 
-- **WHEN** 新手機按「Show QR Code」
-- **THEN** API 依序收到註冊、`PUT /transfers/<換機 ID>`（沒有內容）和 `GET /transfers/<同一個換機 ID>/socket` 的升級請求，後兩個是新手機的裝置 ID 簽的；畫面由上而下是 QR code、那段說明、「Share Code」、「If the old phone can't scan」開頭的那一段和「Cancel」；QR code 的內容是 `semove1-<那個換機 ID>-<這支手機的 seed 導出的 box 公開金鑰>`
+- **WHEN** the new phone taps "Show QR Code"
+- **THEN** the API receives, in order, the registration, `PUT /transfers/<move ID>` (with no body) and the upgrade request `GET /transfers/<the same move ID>/socket`, the latter two signed under the new phone's device ID; the screen from top to bottom is the QR code, the description, "Share Code", the paragraph starting with "If the old phone can't scan" and "Cancel"; the QR code's content is `semove1-<that move ID>-<the box public key derived from this phone's seed>`
 
-#### Scenario: 已經有裝置身分的手機
+#### Scenario: a phone that already has a device identity
 
-- **WHEN** 這支手機註冊過，不在任何共同帳本裡；按「Show QR Code」
-- **THEN** API 沒有收到註冊；開始換機的請求是這支手機原本的裝置 ID 簽的
+- **WHEN** this phone is registered and not in any shared ledger; "Show QR Code" is tapped
+- **THEN** the API receives no registration; the start request is signed under this phone's original device ID
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** 新手機沒有網路，按「Show QR Code」
-- **THEN** 跳出「Unable to Show QR Code」，內容是「Connect to the internet and try again.」；關掉之後畫面是新手機那一邊，沒有 QR code
+- **WHEN** the new phone has no network, and "Show QR Code" is tapped
+- **THEN** "Unable to Show QR Code" shows, with the message "Connect to the internet and try again."; after it is closed, the screen is the new phone's side, with no QR code
 
-#### Scenario: 沒有 API 的網址
+#### Scenario: without the API's URL
 
-- **WHEN** app 建置時沒有給 API 的網址，按「Show QR Code」
-- **THEN** 跳出同一個提示框；這支手機仍沒有裝置身分
+- **WHEN** the app was built without the API's URL, and "Show QR Code" is tapped
+- **THEN** the same alert shows; this phone still has no device identity
 
-#### Scenario: 房間連不上
+#### Scenario: the room cannot be connected to
 
-- **WHEN** API 回答開始了，房間的連線開不起來
-- **THEN** 跳出「Unable to Show QR Code」，內容是「Connect to the internet and try again.」；沒有 QR code
+- **WHEN** the API answers that the move has started, and the room's connection cannot be opened
+- **THEN** "Unable to Show QR Code" shows, with the message "Connect to the internet and try again."; there is no QR code
 
-#### Scenario: 被拒絕或看不懂
+#### Scenario: refused or unreadable
 
-- **WHEN** API 對開始換機的請求回 500；或回 200 和 `{"ok":true}`；或拒絕，原因是換機被佔用了
-- **THEN** 都跳出「Unable to Show QR Code」，內容是「Something went wrong. Try again.」；沒有送連上的請求
+- **WHEN** the API answers the start request with 500; or with 200 and `{"ok":true}`; or refuses it, with the reason move taken
+- **THEN** in each case, "Unable to Show QR Code" shows, with the message "Something went wrong. Try again."; no request to connect is sent
 
-#### Scenario: 什麼不在外面
+#### Scenario: what does not leave the phone
 
-- **WHEN** 新手機顯示了 QR code
-- **THEN** 配對碼、它送出的每個請求的網址、標頭和內容裡，都找不到 seed 和 box 私鑰，不論是原始的 bytes、十六進位還是 Base64
+- **WHEN** the new phone has shown the QR code
+- **THEN** neither the seed nor the box private key can be found in the pairing code, or in the URL, headers and body of any request it sent, whether as raw bytes, hexadecimal or Base64
 
-### Requirement: SHARING-374.1 QR code 顯示到舊手機送來東西、過期或取消為止
+### Requirement: SHARING-374.1 The QR code shows until the old phone sends something, it expires or it is cancelled
 
-WHILE 新手機顯示著 QR code 或驗證碼（SHARING-378.1），the mobile app SHALL 只把換機 ID、配對碼和驗證碼記在記憶體裡，不寫進本機資料和 secure store：離開這個畫面再回來，仍顯示同一個，不送新的請求；app 重新啟動之後不再顯示。WHEN 手機校正後的時間不比 API 回的 `expiresAtMs` 早，而這支手機還沒有送過 `ready`（SHARING-380.1），the mobile app SHALL 結束這一次換機：對方連著時送 `stop`，關閉連線，畫面回到 SHARING-340.2，並跳出標題「QR Code Expired」、內容「Show a new QR code to try again.」的提示框。送過 `ready` 之後不再看這個時間。再按「Show QR Code」是另一個換機 ID：API 上前一個就不能用了（SHARING-367.1）。
+WHILE the new phone shows the QR code or the verification code (SHARING-378.1), the mobile app SHALL keep the move ID, the pairing code and the verification code only in memory, not writing them to the local data or the secure store: on leaving this screen and coming back, it still shows the same one, and sends no new request; after the app is relaunched, it no longer shows it. WHEN the phone's corrected time is no earlier than the `expiresAtMs` the API returned, and this phone has not yet sent `ready` (SHARING-380.1), the mobile app SHALL end this move: send `stop` when the peer is connected, close the connection, return the screen to SHARING-340.2, and show an alert titled "QR Code Expired" with the message "Show a new QR code to try again.". After `ready` has been sent, it no longer looks at this time. Tapping "Show QR Code" again gives another move ID: the earlier one can no longer be used on the API (SHARING-367.1).
 
-#### Scenario: 離開再回來
+#### Scenario: leaving and coming back
 
-- **WHEN** 新手機在 T 顯示了 QR code；回到 Settings 根畫面，再點「Move to a New Phone」
-- **THEN** 顯示同一個 QR code；API 沒有收到新的請求
+- **WHEN** the new phone shows the QR code at T; it goes back to the Settings root screen, and "Move to a New Phone" is tapped again
+- **THEN** the same QR code shows; the API has received no new request
 
-#### Scenario: 重新啟動之後
+#### Scenario: after a relaunch
 
-- **WHEN** 接著重新啟動 app，點「Move to a New Phone」
-- **THEN** 畫面是新手機那一邊，沒有 QR code
+- **WHEN** then the app is relaunched, and "Move to a New Phone" is tapped
+- **THEN** the screen is the new phone's side, with no QR code
 
-#### Scenario: 十分鐘
+#### Scenario: ten minutes
 
-- **WHEN** 新手機在 T 顯示了 QR code；手機的時鐘走到 T+599,999，再走到 T+600,000
-- **THEN** 前一刻 QR code 還在；後一刻連線關閉，跳出「QR Code Expired」，內容是「Show a new QR code to try again.」，畫面是新手機那一邊
+- **WHEN** the new phone shows the QR code at T; the phone's clock reaches T+599,999, then T+600,000
+- **THEN** at the former moment, the QR code is still there; at the latter, the connection closes, "QR Code Expired" shows, with the message "Show a new QR code to try again.", and the screen is the new phone's side
 
-#### Scenario: 顯示著驗證碼時過期
+#### Scenario: expiring while the verification code shows
 
-- **WHEN** 新手機顯示著驗證碼，對方還沒有送 `key`；手機的時鐘走到 T+600,000
-- **THEN** 對方收到 `{"type":"stop"}`，連線關閉；跳出「QR Code Expired」
+- **WHEN** the new phone shows the verification code, and the peer has not yet sent `key`; the phone's clock reaches T+600,000
+- **THEN** the peer receives `{"type":"stop"}`, and the connection closes; "QR Code Expired" shows
 
-#### Scenario: 送過 ready 之後
+#### Scenario: after sending ready
 
-- **WHEN** 新手機顯示著驗證碼，對方在 T+590,000 送來對的 box，新手機回了 `ready`；手機的時鐘走到 T+600,000
-- **THEN** 沒有「QR Code Expired」，連線還開著，畫面仍是「Waiting for your old phone…」
+- **WHEN** the new phone shows the verification code, the peer sends the right box at T+590,000, and the new phone answers with `ready`; the phone's clock reaches T+600,000
+- **THEN** there is no "QR Code Expired", the connection is still open, and the screen is still "Waiting for your old phone…"
 
-#### Scenario: 再顯示一次
+#### Scenario: showing again
 
-- **WHEN** QR code 過期之後再按「Show QR Code」
-- **THEN** API 收到另一個換機 ID 的開始換機的請求；QR code 的內容和原本的不同
+- **WHEN** after the QR code expires, "Show QR Code" is tapped again
+- **THEN** the API receives a start request with another move ID; the QR code's content is different from the original one's
 
-### Requirement: SHARING-375.1 按 Share Code 把配對碼交給系統的分享畫面
+### Requirement: SHARING-375.1 Tapping Share Code hands the pairing code to the share sheet
 
-WHEN 使用者按「Share Code」，the mobile app SHALL 打開系統的分享畫面，交給它的內容只有配對碼的文字（SHARING-363.1），沒有別的文字。分享畫面開著和關掉都不結束這一次換機，也不送任何請求。
+WHEN the user taps "Share Code", the mobile app SHALL open the share sheet, and hand it only the pairing code's text (SHARING-363.1) as its content, with no other text. The share sheet being open or being closed neither ends this move nor sends any request.
 
-#### Scenario: 分享
+#### Scenario: sharing
 
-- **WHEN** 新手機顯示著 QR code，按「Share Code」
-- **THEN** 系統的分享畫面打開，交給它的內容是那個配對碼，和 QR code 的內容一樣，沒有別的字；QR code 還在，連線還開著
+- **WHEN** the new phone shows the QR code, and "Share Code" is tapped
+- **THEN** the share sheet opens, and its content is that pairing code, the same as the QR code's content, with no other characters; the QR code is still there, and the connection is still open
 
-### Requirement: SHARING-376.1 按 Scan QR Code 時問相機的權限，在 app 裡掃
+### Requirement: SHARING-376.1 Tapping Scan QR Code asks for camera permission and scans in the app
 
-WHEN 使用者按「Scan QR Code」，the mobile app SHALL 在系統還沒有決定過這個 app 能不能用相機時請系統問使用者，iOS 上的說明是「The camera scans the QR code on your new phone when you move your data to it.」。能用相機時，the mobile app SHALL 蓋上一個標題是「Scan QR Code」的畫面，由上而下是相機的畫面（無障礙名稱是「QR code scanner」，只認 QR code）、「Point the camera at the QR code on your new phone.」和角色為 button、名稱為「Cancel」的按鈕。WHEN 掃描器讀到一個 QR code，它的文字是配對碼（SHARING-363.1），the mobile app SHALL 關掉掃描器，照 SHARING-341.2 繼續，之後再讀到的都不算；它的文字不是配對碼時，留在掃描器，在那句話下面顯示「This isn't a QR code from Move to a New Phone.」，繼續掃。按「Cancel」關掉掃描器，什麼都不做。IF 使用者不允許，或之前就不允許，THEN the mobile app SHALL 不開掃描器，跳出標題「Camera Access Needed」的提示框，內容「To scan, allow camera access for this app in the Settings app. You can also paste the code instead.」。app 只在掃描器開著時用相機，不存它看到的畫面。換機不從連結開始：系統交來的 `shared-expense-tracker://t` 連結照 SHARING-74.1，和別的不認得的路徑一樣，不打開 Move to a New Phone，也不送任何請求。
+WHEN the user taps "Scan QR Code", the mobile app SHALL, when the system has not yet decided whether this app may use the camera, ask the system to ask the user, the description on iOS being "The camera scans the QR code on your new phone when you move your data to it.". When it may use the camera, the mobile app SHALL cover the screen with a screen titled "Scan QR Code", which from top to bottom has the camera view (with the accessibility label "QR code scanner", recognizing only QR codes), "Point the camera at the QR code on your new phone." and a button with the role button and the accessibility label "Cancel". WHEN the scanner reads a QR code whose text is a pairing code (SHARING-363.1), the mobile app SHALL close the scanner and continue as SHARING-341.2 says, and nothing it reads afterwards counts; when its text is not a pairing code, it stays on the scanner, shows "This isn't a QR code from Move to a New Phone." below that sentence, and keeps scanning. Tapping "Cancel" closes the scanner and does nothing else. IF the user does not allow it, or did not allow it before, THEN the mobile app SHALL not open the scanner, and show an alert titled "Camera Access Needed" with the message "To scan, allow camera access for this app in the Settings app. You can also paste the code instead.". The app uses the camera only while the scanner is open, and does not store what it sees. Moving to a new phone does not start from a link: a `shared-expense-tracker://t` link the system hands over is handled as SHARING-74.1 says, like other unrecognized paths, and does not open Move to a New Phone or send any request.
 
-#### Scenario: 第一次按
+#### Scenario: the first tap
 
-- **WHEN** 系統還沒有決定過相機的權限；Dana 的手機按「Scan QR Code」，使用者允許
-- **THEN** 系統被問了一次；蓋上標題是「Scan QR Code」的畫面，有相機的畫面、那句話和「Cancel」；API 沒有收到任何請求
+- **WHEN** the system has not yet decided on camera permission; Dana's phone taps "Scan QR Code", and the user allows it
+- **THEN** the system is asked once; a screen titled "Scan QR Code" covers the screen, with the camera view, the sentence and "Cancel"; the API has received no request
 
-#### Scenario: 之前允許過
+#### Scenario: allowed before
 
-- **WHEN** 系統已經允許這個 app 用相機；按「Scan QR Code」
-- **THEN** 系統沒有再被問；掃描器打開
+- **WHEN** the system has already allowed this app to use the camera; "Scan QR Code" is tapped
+- **THEN** the system is not asked again; the scanner opens
 
-#### Scenario: 掃到配對碼
+#### Scenario: a pairing code scanned
 
-- **WHEN** 掃描器讀到內容是 P 的 QR code
-- **THEN** 掃描器關掉；API 收到 Brisbane 的下載：照 SHARING-341.2 開始了
+- **WHEN** the scanner reads a QR code whose content is P
+- **THEN** the scanner closes; the API receives Brisbane's download: it has started as SHARING-341.2 says
 
-#### Scenario: 同一個 QR code 被讀到好幾次
+#### Scenario: the same QR code read several times
 
-- **WHEN** 掃描器接連三次回報內容是 P 的 QR code
-- **THEN** 只開始一次：API 只收到一次 Brisbane 的同步，之後只有一個連上 X 的請求
+- **WHEN** the scanner reports a QR code whose content is P three times in a row
+- **THEN** it starts only once: the API receives Brisbane's sync only once, and after it only one request to connect to X
 
-#### Scenario: 掃到別的 QR code
+#### Scenario: another QR code scanned
 
-- **WHEN** 掃描器讀到內容是邀請連結的 QR code；或內容是 `hello` 的
-- **THEN** 掃描器還開著，那句話下面多了「This isn't a QR code from Move to a New Phone.」；API 沒有收到任何請求。接著讀到 P，掃描器關掉，照常開始
+- **WHEN** the scanner reads a QR code whose content is an invite link; or one whose content is `hello`
+- **THEN** the scanner is still open, with "This isn't a QR code from Move to a New Phone." added below the sentence; the API has received no request. Then it reads P, and the scanner closes and starts as usual
 
-#### Scenario: 按 Cancel
+#### Scenario: tapping Cancel
 
-- **WHEN** 掃描器開著，按「Cancel」
-- **THEN** 掃描器關掉，畫面是舊手機那一邊；API 沒有收到任何請求
+- **WHEN** with the scanner open, "Cancel" is tapped
+- **THEN** the scanner closes, and the screen is the old phone's side; the API has received no request
 
-#### Scenario: 不允許
+#### Scenario: not allowed
 
-- **WHEN** 系統問相機的權限時使用者不允許；或之前就不允許，按「Scan QR Code」
-- **THEN** 都沒有打開掃描器；跳出「Camera Access Needed」，內容是「To scan, allow camera access for this app in the Settings app. You can also paste the code instead.」
+- **WHEN** the user does not allow it when the system asks for camera permission; or the user did not allow it before, and "Scan QR Code" is tapped
+- **THEN** in each case, the scanner does not open; "Camera Access Needed" shows, with the message "To scan, allow camera access for this app in the Settings app. You can also paste the code instead."
 
-#### Scenario: 相機權限的說明
+#### Scenario: the camera permission's description
 
-- **WHEN** 讀 app 的設定
-- **THEN** 給 iOS 的相機用途說明是「The camera scans the QR code on your new phone when you move your data to it.」
+- **WHEN** the app's configuration is read
+- **THEN** the camera usage description for iOS is "The camera scans the QR code on your new phone when you move your data to it."
 
-#### Scenario: 連結不開始換機
+#### Scenario: a link does not start a move
 
-- **WHEN** 系統把 `shared-expense-tracker://t#<P>` 交給 Dana 的手機的 app；或 `shared-expense-tracker://t#0123456789ABCDEFGHJKMNPQRSTV`
-- **THEN** 沒有打開 Move to a New Phone，也沒有打開 Join Group；API 沒有收到任何請求
+- **WHEN** the system hands `shared-expense-tracker://t#<P>` to the app on Dana's phone; or `shared-expense-tracker://t#0123456789ABCDEFGHJKMNPQRSTV`
+- **THEN** neither Move to a New Phone nor Join Group opens; the API has received no request
 
-### Requirement: SHARING-347.2 文字欄位裡是配對碼時才能按 Continue
+### Requirement: SHARING-347.2 Continue can be tapped only when the text field holds a pairing code
 
-WHILE 「Code from New Phone」欄位的文字照 SHARING-363.1 讀不是配對碼，the mobile app SHALL 讓「Continue」停用；是配對碼時可以按。WHEN 使用者按「Continue」，the mobile app SHALL 用欄位裡的配對碼照 SHARING-341.2 繼續，和掃到它一樣。輸入時不改使用者貼上的字。
+WHILE the text of the "Code from New Phone" field, read under SHARING-363.1, is not a pairing code, the mobile app SHALL keep "Continue" disabled; when it is a pairing code, it can be tapped. WHEN the user taps "Continue", the mobile app SHALL continue as SHARING-341.2 says with the pairing code in the field, the same as when it is scanned. Typing does not change the characters the user pasted.
 
-#### Scenario: 還沒貼上
+#### Scenario: nothing pasted yet
 
-- **WHEN** 文字欄位是空的；或貼上了邀請連結；或貼上了少最後一個字元的 P
-- **THEN** 「Continue」都是停用的
+- **WHEN** the text field is empty; or an invite link is pasted; or P without its last character is pasted
+- **THEN** "Continue" is disabled in each case
 
-#### Scenario: 貼上了
+#### Scenario: pasted
 
-- **WHEN** 貼上 P；或前後各多一個換行的 P
-- **THEN** 「Continue」都可以按；文字欄位仍是貼上的那些字
+- **WHEN** P is pasted; or P with one extra newline at each end
+- **THEN** "Continue" can be tapped in each case; the text field still holds the characters pasted
 
-#### Scenario: 按 Continue
+#### Scenario: tapping Continue
 
-- **WHEN** 貼上 P，按「Continue」
-- **THEN** API 收到 Brisbane 的下載，之後收到連上 X 的請求；系統沒有被問相機的權限
+- **WHEN** P is pasted, and "Continue" is tapped
+- **THEN** the API receives Brisbane's download, then the request to connect to X; the system is not asked for camera permission
 
-### Requirement: SHARING-341.2 讀到配對碼之後先同步，共同帳本有沒送出的變更就不繼續
+### Requirement: SHARING-341.2 After reading the pairing code, syncs first, and does not go on when a shared ledger has unsent changes
 
-WHEN 舊手機讀到配對碼，也就是掃到它（SHARING-376.1）或按了「Continue」（SHARING-347.2），the mobile app SHALL 先把這支手機在裡面的每個共同帳本同步一次（SYNC-68.3），連同那次同步結束時照 SHARING-275.1 和 SHARING-278.1 接著做的換鑰匙、拿鑰匙和再一次同步，一個接一個，都結束之後才往下做（SHARING-342.2）：同意的請求要列群組現在的鑰匙世代（SHARING-311.2），別支手機換過鑰匙時，這支手機要先拿到那把鑰匙。IF 這裡面有一個請求沒有得到回應（SYNC-316.2），接著做的那些也算，或 app 建置時沒有給 API 的網址，THEN the mobile app SHALL 不往下做，跳出提示框，標題「Unable to Move Data」，內容「Connect to the internet and try again.」。IF 同步都得到了回應，而寫成匯出檔的那個時間點的資料裡（SHARING-342.2），這支手機在裡面的共同帳本還有待上傳的事件，或 API 確認過、cursor 還沒有涵蓋的事件（sync 的 SYNC-161.1），THEN the mobile app SHALL 刪掉這一次的暫存檔，從同步再做一次：同步自己可能寫下事件（SHARING-284.1），再同步一次才送得出去。IF 第二次仍有，THEN the mobile app SHALL 不往下做，刪掉暫存檔，跳出同一個標題的提示框，內容「Some changes in your shared groups haven't been sent yet. Try again later.」：打包裡不能有還沒上傳的事件，新手機沒辦法替舊手機上傳它們（sync 的 SYNC-65.1）；確認過而 cursor 還沒有涵蓋的事件之後可能變回待上傳的事件，所以也不能有。看的是匯出檔的那個時間點，所以同步之後、寫匯出檔之前存下的變更也算。IF 同步之後這支手機不在任何共同帳本裡，THEN the mobile app SHALL 不往下做，不跳出提示框，畫面照 SHARING-340.2 成為新手機那一邊。唯讀副本待上傳的事件不算，它們不會上傳（SYNC-302.1）。到這裡這支手機還沒有連上房間，什麼都沒有送給新手機，本機資料除了同步寫下的都不變。
+WHEN the old phone reads a pairing code, that is, by scanning it (SHARING-376.1) or by tapping "Continue" (SHARING-347.2), the mobile app SHALL first sync each shared ledger this phone is in once (SYNC-68.3), together with the key rotation, the getting of keys and the sync again that SHARING-275.1 and SHARING-278.1 go on to do when that sync ends, one after another, and go on (SHARING-342.2) only after they have all ended: the approval request has to list the group's current key epoch (SHARING-311.2), and when another phone has rotated the key, this phone has to get that key first. IF any request among these gets no response (SYNC-316.2), the ones that follow included, or the app was built without the API's URL, THEN the mobile app SHALL not go on, and show an alert titled "Unable to Move Data" with the message "Connect to the internet and try again.". IF the syncs all got a response, and in the data at the moment the export file is written (SHARING-342.2), a shared ledger this phone is in still has events waiting to upload, or events the API has confirmed that the cursor does not cover yet (sync's SYNC-161.1), THEN the mobile app SHALL delete this attempt's temporary files and do it again from the sync: a sync may itself write events (SHARING-284.1), which can be sent only by syncing again. IF there still are such events the second time, THEN the mobile app SHALL not go on, delete the temporary files, and show an alert with the same title and the message "Some changes in your shared groups haven't been sent yet. Try again later.": the bundle must not hold events not yet uploaded, since the new phone cannot upload them for the old phone (sync's SYNC-65.1); events that have been confirmed but that the cursor does not cover yet may later become events waiting to upload again, so it must not hold them either. What is looked at is the moment of the export file, so changes saved after the sync and before the export file is written count too. IF after the sync this phone is in no shared ledger, THEN the mobile app SHALL not go on and show no alert, and the screen becomes the new phone's side as SHARING-340.2 says. A read-only copy's events waiting to upload do not count: they are not uploaded (SYNC-302.1). Up to this point this phone has not connected to the room yet, nothing has been sent to the new phone, and the local data does not change except for what the sync writes.
 
-#### Scenario: 先同步
+#### Scenario: syncing first
 
-- **WHEN** Dana 的手機也在 Tokyo 裡；讀到 P
-- **THEN** API 先收到 Brisbane 和 Tokyo 各一次同步的下載，之後才收到連上 X 的請求
+- **WHEN** Dana's phone is also in Tokyo; it reads P
+- **THEN** the API first receives the download of one sync each for Brisbane and Tokyo, and only then the request to connect to X
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** 手機沒有網路，讀到 P
-- **THEN** 跳出「Unable to Move Data」，內容是「Connect to the internet and try again.」；畫面仍是舊手機那一邊；API 沒有收到連上 X 的請求
+- **WHEN** the phone has no network, and reads P
+- **THEN** "Unable to Move Data" shows, with the message "Connect to the internet and try again."; the screen is still the old phone's side; the API receives no request to connect to X
 
-#### Scenario: 沒有 API 的網址
+#### Scenario: without the API's URL
 
-- **WHEN** app 建置時沒有給 API 的網址，讀到 P
-- **THEN** 跳出同一個提示框
+- **WHEN** the app was built without the API's URL, and it reads P
+- **THEN** the same alert shows
 
-#### Scenario: 接著的那一次同步沒有回應
+#### Scenario: the sync that follows gets no response
 
-- **WHEN** 別支手機換過鑰匙；Dana 的手機讀到 P，第一次同步得到了回應，它拿到新的群組鑰匙之後的那一次同步沒有得到回應
-- **THEN** 跳出「Unable to Move Data」，內容是「Connect to the internet and try again.」；API 沒有收到連上 X 的請求
+- **WHEN** another phone has rotated the key; Dana's phone reads P, the first sync gets a response, and the sync after it gets the new group key gets no response
+- **THEN** "Unable to Move Data" shows, with the message "Connect to the internet and try again."; the API receives no request to connect to X
 
-#### Scenario: 還有沒送出的變更
+#### Scenario: changes not sent yet
 
-- **WHEN** Dana 的手機在 Brisbane 新增了 Lunch；API 拒絕它的上傳，原因是群組滿了；讀到 P
-- **THEN** API 收到兩輪 Brisbane 的同步；之後跳出「Unable to Move Data」，內容是「Some changes in your shared groups haven't been sent yet. Try again later.」；API 沒有收到連上 X 的請求，手機上沒有留下暫存檔
+- **WHEN** Dana's phone has added Lunch in Brisbane; the API refuses its upload, with the reason group full; it reads P
+- **THEN** the API receives two rounds of Brisbane's sync; then "Unable to Move Data" shows, with the message "Some changes in your shared groups haven't been sent yet. Try again later."; the API receives no request to connect to X, and no temporary files are left on the phone
 
-#### Scenario: 同步自己寫下的事件，第二次送出了
+#### Scenario: an event the sync itself writes, sent the second time
 
-- **WHEN** Dana 的手機讀到 P 之後的第一次同步，照 SHARING-284.1 寫下一個撤回邀請的事件，那一次同步沒有上傳它
-- **THEN** 沒有提示框：第二次同步上傳了它，接著照常連上 X
+- **WHEN** the first sync after Dana's phone reads P writes an event that revokes an invite as SHARING-284.1 says, and that sync does not upload it
+- **THEN** there is no alert: the second sync uploads it, and the phone then connects to X as usual
 
-#### Scenario: 同步時送出了
+#### Scenario: sent during the sync
 
-- **WHEN** Dana 的手機離線時在 Brisbane 新增了 Lunch；有網路之後讀到 P
-- **THEN** 第一次同步上傳了 Lunch 的事件，接著照常連上 X，沒有再同步一次
+- **WHEN** Dana's phone added Lunch in Brisbane while offline; once it has a network, it reads P
+- **THEN** the first sync uploads Lunch's event, and the phone then connects to X as usual, without syncing again
 
-#### Scenario: 別的成員換機之後
+#### Scenario: after another member moves to a new phone
 
-- **WHEN** Dana 搬到了新手機，新手機替 Brisbane 換了鑰匙；Taylor 的手機在那之後還沒有同步過，讀到另一支新手機的配對碼
-- **THEN** Taylor 的手機的下載停在鑰匙世代 2 的事件前，它拿到鑰匙世代 2 的群組鑰匙，再同步一次，之後才連上房間
+- **WHEN** Dana has moved to a new phone, and the new phone has rotated Brisbane's key; Taylor's phone has not synced since then, and reads the pairing code of another new phone
+- **THEN** Taylor's phone's download stops before an event of key epoch 2; it gets the group key of key epoch 2, syncs again, and only then connects to the room
 
-#### Scenario: 同步時發現自己被移除
+#### Scenario: finding during the sync that it has been removed
 
-- **WHEN** Taylor 的手機移除了 Dana 的手機；Dana 的手機讀到 P
-- **THEN** Brisbane 成為唯讀副本；沒有提示框，畫面成為新手機那一邊；API 沒有收到連上 X 的請求
+- **WHEN** Taylor's phone has removed Dana's phone; Dana's phone reads P
+- **THEN** Brisbane becomes a read-only copy; there is no alert, and the screen becomes the new phone's side; the API receives no request to connect to X
 
-#### Scenario: 唯讀副本的不算
+#### Scenario: a read-only copy's do not count
 
-- **WHEN** Dana 的手機另外有唯讀副本 Tokyo，它有兩個待上傳的事件；讀到 P
-- **THEN** 照常連上 X
+- **WHEN** Dana's phone also has a read-only copy, Tokyo, which has two events waiting to upload; it reads P
+- **THEN** it connects to X as usual
 
-### Requirement: SHARING-342.2 同步之後把全部資料和群組鑰匙寫成打包，切成一段一段
+### Requirement: SHARING-342.2 After the sync, writes all the data and the group keys as a bundle, cut into pieces
 
-WHEN SHARING-341.2 的同步之後可以往下做，the mobile app SHALL 把這支手機的全部資料寫成一個匯出檔，和「Export Data」寫的一樣，是同一個時間點的資料，帶著匯出時間（backup 的 BACKUP-3.1、BACKUP-4.1）；從 secure store 讀出這支手機在裡面的每個共同帳本存著的每一把群組鑰匙（sync 的 SYNC-66.1、SYNC-94.1）；把兩者寫成打包（SHARING-334.1），從頭每 262,103 bytes 切成一段。唯讀副本的群組鑰匙不在打包裡。seed 不在打包裡。匯出檔是暫存檔，這一次換機結束之後刪掉（backup 的 BACKUP-21.1 的同一種檔案）；寫打包不改本機資料。IF 打包超過 256 段（67,098,368 bytes），THEN the mobile app SHALL 不往下做，刪掉暫存檔，跳出標題「Unable to Move Data」的提示框，內容「This phone has more data than can be moved this way.」。IF secure store 裡少了一個共同帳本現在的鑰匙世代的群組鑰匙，或匯出檔寫不出來，THEN 內容是「Something went wrong. Try again.」。這兩種都還沒有連上房間。
+WHEN, after SHARING-341.2's sync, it can go on, the mobile app SHALL write all of this phone's data as an export file, the same as "Export Data" writes, the data at one moment, carrying the export time (backup's BACKUP-3.1, BACKUP-4.1); read from the secure store every group key stored for each shared ledger this phone is in (sync's SYNC-66.1, SYNC-94.1); and write the two as a bundle (SHARING-334.1), cut into pieces of 262,103 bytes each from the start. The group keys of read-only copies are not in the bundle. The seed is not in the bundle. The export file is a temporary file, deleted after this move ends (the same kind of file as backup's BACKUP-21.1); writing the bundle does not change the local data. IF the bundle is more than 256 pieces (67,098,368 bytes), THEN the mobile app SHALL not go on, delete the temporary files, and show an alert titled "Unable to Move Data" with the message "This phone has more data than can be moved this way.". IF the secure store lacks the group key of a shared ledger's current key epoch, or the export file cannot be written, THEN the message is "Something went wrong. Try again.". In each of these two cases, the phone has not connected to the room yet.
 
-#### Scenario: 太大
+#### Scenario: too large
 
-- **WHEN** 手機上的資料讓打包超過 67,098,368 bytes，讀到 P
-- **THEN** 跳出「Unable to Move Data」，內容是「This phone has more data than can be moved this way.」；API 沒有收到連上 X 的請求
+- **WHEN** the data on the phone makes the bundle more than 67,098,368 bytes, and it reads P
+- **THEN** "Unable to Move Data" shows, with the message "This phone has more data than can be moved this way."; the API receives no request to connect to X
 
-#### Scenario: 沒有群組鑰匙
+#### Scenario: no group key
 
-- **WHEN** secure store 裡沒有 Brisbane 鑰匙世代 1 的群組鑰匙，讀到 P
-- **THEN** 跳出「Unable to Move Data」，內容是「Something went wrong. Try again.」；API 沒有收到連上 X 的請求
+- **WHEN** the secure store has no group key of key epoch 1 for Brisbane, and the phone reads P
+- **THEN** "Unable to Move Data" shows, with the message "Something went wrong. Try again."; the API receives no request to connect to X
 
-#### Scenario: 本機資料不變
+#### Scenario: the local data does not change
 
-- **WHEN** Dana 的手機讀到 P，準備好了
-- **THEN** 本機資料除了同步寫下的，和讀到之前一樣
+- **WHEN** Dana's phone reads P, and is all set
+- **THEN** the local data, except for what the sync wrote, is the same as before P was read
 
-### Requirement: SHARING-377.1 打包好了之後連上房間、送 hello，等使用者輸入驗證碼
+### Requirement: SHARING-377.1 Once the bundle is ready, connects to the room, sends hello, and waits for the user to type the verification code
 
-WHEN 打包好了，the mobile app SHALL 連上配對碼的換機 ID 的房間（SHARING-369.1），升級請求帶著和別的請求一樣寫法的簽名（SHARING-25.1），連上之後送 `{"type":"hello","boxKey":"<這支手機的 box 公開金鑰>"}`（SHARING-136.1、SHARING-366.1），畫面由上而下顯示：「Enter the code shown on your new phone.」；一個文字欄位，無障礙名稱是「Verification Code」，用數字鍵盤；角色為 button、名稱為「Move to New Phone」的按鈕，欄位裡是驗證碼（SHARING-364.1）時才可以按；和角色為 button、名稱為「Cancel」的按鈕。從讀到配對碼到這裡，畫面是 SHARING-382.2 的「Preparing…」。IF 房間連不上，THEN the mobile app SHALL 刪掉暫存檔，跳出標題「Unable to Move Data」的提示框，內容「This phone couldn't reach your new phone. Make sure it still shows the QR code, or show a new one, then try again.」，畫面回到 SHARING-340.2。到這裡這支手機送出去的只有它的 box 公開金鑰。
+WHEN the bundle is ready, the mobile app SHALL connect to the room of the pairing code's move ID (SHARING-369.1), the upgrade request carrying a signature in the same form as other requests (SHARING-25.1), and once connected, send `{"type":"hello","boxKey":"<this phone's box public key>"}` (SHARING-136.1, SHARING-366.1), and show on the screen, from top to bottom: "Enter the code shown on your new phone."; a text field with the accessibility label "Verification Code", using a keyboard of digits; a button with the role button and the accessibility label "Move to New Phone", which can be tapped only when the field holds a verification code (SHARING-364.1); and a button with the role button and the accessibility label "Cancel". From reading the pairing code up to this point, the screen is SHARING-382.2's "Preparing…". IF the room cannot be connected to, THEN the mobile app SHALL delete the temporary files, show an alert titled "Unable to Move Data" with the message "This phone couldn't reach your new phone. Make sure it still shows the QR code, or show a new one, then try again.", and return the screen to SHARING-340.2. Up to this point, the only thing this phone has sent out is its box public key.
 
-#### Scenario: 連上並送 hello
+#### Scenario: connecting and sending hello
 
-- **WHEN** Dana 的手機讀到 P，準備好了
-- **THEN** API 在同步的請求之後收到 `GET /transfers/<X>/socket` 的升級請求，是 Dana 的手機的裝置 ID 簽的；對方收到的第一則訊息是 `{"type":"hello","boxKey":"<Dana 的手機的 seed 導出的 box 公開金鑰>"}`；畫面由上而下是「Enter the code shown on your new phone.」、名稱是「Verification Code」的文字欄位、「Move to New Phone」和「Cancel」
+- **WHEN** Dana's phone reads P, and is all set
+- **THEN** after the sync's requests, the API receives the upgrade request `GET /transfers/<X>/socket`, signed under Dana's phone's device ID; the first message the peer receives is `{"type":"hello","boxKey":"<the box public key derived from Dana's phone's seed>"}`; from top to bottom, the screen is "Enter the code shown on your new phone.", the text field with the accessibility label "Verification Code", "Move to New Phone" and "Cancel"
 
-#### Scenario: 六位數字才能按
+#### Scenario: can be tapped only with six digits
 
-- **WHEN** 欄位是空的；或輸入 `48291`；或輸入 `482915`
-- **THEN** 前兩個「Move to New Phone」是停用的；第三個可以按
+- **WHEN** the field is empty; or `48291` is typed; or `482915` is typed
+- **THEN** in the first two, "Move to New Phone" is disabled; in the third, it can be tapped
 
-#### Scenario: 房間連不上
+#### Scenario: the room cannot be connected to
 
-- **WHEN** Dana 的手機讀到 P，房間的連線開不起來
-- **THEN** 跳出「Unable to Move Data」，內容是「This phone couldn't reach your new phone. Make sure it still shows the QR code, or show a new one, then try again.」；畫面是舊手機那一邊；手機上沒有留下暫存檔
+- **WHEN** Dana's phone reads P, and the connection to the room cannot be opened
+- **THEN** "Unable to Move Data" shows, with the message "This phone couldn't reach your new phone. Make sure it still shows the QR code, or show a new one, then try again."; the screen is the old phone's side; no temporary files are left on the phone
 
-#### Scenario: 還沒有送別的
+#### Scenario: nothing else sent yet
 
-- **WHEN** Dana 的手機準備好了，使用者還沒有按「Move to New Phone」
-- **THEN** 對方只收到那一則 `hello`；API 沒有收到同意的請求
+- **WHEN** Dana's phone is all set, and the user has not tapped "Move to New Phone" yet
+- **THEN** the peer has received only that one `hello`; the API has received no approval request
 
-### Requirement: SHARING-378.1 新手機收到 hello 時顯示六位數字的驗證碼
+### Requirement: SHARING-378.1 The new phone shows a six-digit verification code when it receives hello
 
-WHEN 新手機顯示著 QR code，對方送來的第一則訊息是 `hello`（SHARING-366.1），the mobile app SHALL 用 `expo-crypto` 的 `getRandomValues` 或 `getRandomBytesAsync` 給的 4 bytes 照 SHARING-364.1 算出驗證碼，沒有驗證碼時再要 4 bytes，到有為止；記下 `hello` 的 box 公開金鑰；畫面改成由上而下顯示：「Enter this code on your old phone.」；驗證碼，前三個和後三個數字之間一個空格；和角色為 button、名稱為「Cancel」的按鈕，不再有 QR code 和「Share Code」。驗證碼不放進任何請求和訊息。所以只看到 QR code 的人沒有它：它在有手機連上之後才出現。
+WHEN the new phone is showing the QR code, and the first message the peer sends is `hello` (SHARING-366.1), the mobile app SHALL compute the verification code as SHARING-364.1 says from 4 bytes given by `expo-crypto`'s `getRandomValues` or `getRandomBytesAsync`, asking again for 4 bytes when there is no verification code, until there is one; record the box public key of `hello`; and change the screen to show, from top to bottom: "Enter this code on your old phone."; the verification code, with one space between the first three digits and the last three; and a button with the role button and the accessibility label "Cancel", with the QR code and "Share Code" no longer there. The verification code is put in no request and no message. So a person who has seen only the QR code does not have it: it appears only after a phone has connected.
 
-#### Scenario: 顯示
+#### Scenario: showing
 
-- **WHEN** 新手機顯示著 QR code；對方連上，送 `{"type":"hello","boxKey":"<64 個十六進位字元>"}`；`expo-crypto` 給的 4 bytes 是 `0001e240`
-- **THEN** 畫面由上而下是「Enter this code on your old phone.」、`123 456` 和「Cancel」；沒有 QR code 和「Share Code」
+- **WHEN** the new phone is showing the QR code; the peer connects and sends `{"type":"hello","boxKey":"<64 hexadecimal characters>"}`; the 4 bytes `expo-crypto` gives are `0001e240`
+- **THEN** from top to bottom, the screen is "Enter this code on your old phone.", `123 456` and "Cancel"; there is no QR code and no "Share Code"
 
-#### Scenario: 第一組 bytes 不能用
+#### Scenario: the first set of bytes cannot be used
 
-- **WHEN** `expo-crypto` 先給 `ffffffff`，再給 `075bcd15`
-- **THEN** 畫面上的驗證碼是 `456 789`
+- **WHEN** `expo-crypto` first gives `ffffffff`, then `075bcd15`
+- **THEN** the verification code on the screen is `456 789`
 
-#### Scenario: 前面是 0
+#### Scenario: starting with 0
 
-- **WHEN** `expo-crypto` 給的 4 bytes 是 `000f4240`
-- **THEN** 畫面上的驗證碼是 `000 000`
+- **WHEN** the 4 bytes `expo-crypto` gives are `000f4240`
+- **THEN** the verification code on the screen is `000 000`
 
-#### Scenario: 不在外面
+#### Scenario: not sent out
 
-- **WHEN** 新手機顯示著驗證碼
-- **THEN** 它送出的每個請求和每則訊息裡都找不到那六個數字相連的字串
+- **WHEN** the new phone is showing the verification code
+- **THEN** the string of those six digits in a row cannot be found in any request or any message it sends
 
-### Requirement: SHARING-379.1 按 Move to New Phone 時把打包金鑰裝成 box 送出，驗證碼不對時再輸入
+### Requirement: SHARING-379.1 When Move to New Phone is tapped, seals the bundle key into a box and sends it, and lets the code be typed again when the verification code is wrong
 
-WHEN 使用者按「Move to New Phone」，the mobile app SHALL 用打包金鑰——這一次換機第一次按時 `expo-crypto` 給的 32 bytes，之後每次都是同一把——照 SHARING-365.1 裝成 box：用這支手機的 box 私鑰、配對碼的 box 公開金鑰和換機 ID、欄位裡的驗證碼，nonce 是 `expo-crypto` 給的 24 bytes，每次一個新的；送 `{"type":"key","box":"<它的十六進位>"}`；等對方回答時欄位和「Move to New Phone」停用。WHEN 對方回 `wrong-code`，the mobile app SHALL 跳出標題「Incorrect Code」、內容「That code doesn't match the one on your new phone. Check it and try again.」的提示框，清空欄位，讓使用者再輸入。WHEN 對方回 `ready`，the mobile app SHALL 照 SHARING-381.1 繼續。驗證碼和打包金鑰不在任何請求裡，訊息裡也只有那個 box。IF 配對碼的公開金鑰裝不成 box（SHARING-11.1），THEN the mobile app SHALL 照 SHARING-344.2 停下來，內容是那裡的「This QR code can't be used.」那一句。
+WHEN the user taps "Move to New Phone", the mobile app SHALL seal the bundle key—32 bytes `expo-crypto` gives at the first tap in this move, the same key every time after that—into a box as SHARING-365.1 says: with this phone's box private key, the pairing code's box public key and move ID, and the verification code in the field, the nonce being 24 bytes `expo-crypto` gives, a new one each time; send `{"type":"key","box":"<it in hexadecimal>"}`; and disable the field and "Move to New Phone" while waiting for the peer to answer. WHEN the peer answers `wrong-code`, the mobile app SHALL show an alert titled "Incorrect Code" with the message "That code doesn't match the one on your new phone. Check it and try again.", clear the field, and let the user type again. WHEN the peer answers `ready`, the mobile app SHALL continue as SHARING-381.1 says. The verification code and the bundle key are in no request, and the messages hold only that box. IF a box cannot be sealed with the pairing code's public key (SHARING-11.1), THEN the mobile app SHALL stop as SHARING-344.2 says, the message being that requirement's sentence "This QR code can't be used.".
 
-#### Scenario: 送出 box
+#### Scenario: sending the box
 
-- **WHEN** Dana 的手機準備好了；輸入 `482915`，按「Move to New Phone」
-- **THEN** 對方收到 `{"type":"key","box":"…"}`；用新手機的 box 私鑰、`hello` 的公開金鑰、X 和 `482915` 打得開它（SHARING-365.1），裡面是 32 bytes；欄位和「Move to New Phone」是停用的
+- **WHEN** Dana's phone is all set; `482915` is typed, and "Move to New Phone" is tapped
+- **THEN** the peer receives `{"type":"key","box":"…"}`; it can be opened with the new phone's box private key, the public key of `hello`, X and `482915` (SHARING-365.1), and holds 32 bytes; the field and "Move to New Phone" are disabled
 
-#### Scenario: 驗證碼不對
+#### Scenario: the verification code is wrong
 
-- **WHEN** 輸入 `111111`，按「Move to New Phone」；對方回 `{"type":"wrong-code"}`
-- **THEN** 跳出「Incorrect Code」，內容是「That code doesn't match the one on your new phone. Check it and try again.」；關掉之後欄位是空的，可以再輸入；API 沒有收到同意的請求
+- **WHEN** `111111` is typed, and "Move to New Phone" is tapped; the peer answers `{"type":"wrong-code"}`
+- **THEN** "Incorrect Code" shows, with the message "That code doesn't match the one on your new phone. Check it and try again."; once it is closed, the field is empty, and a code can be typed again; the API receives no approval request
 
-#### Scenario: 再輸入一次
+#### Scenario: typing again
 
-- **WHEN** 接著輸入 `482915`，按「Move to New Phone」
-- **THEN** 對方收到第二個 `key`；它的 box 用 `482915` 打得開，裡面的 32 bytes 和第一個 box 用 `111111` 打開的一樣；兩個 box 的 nonce 不同
+- **WHEN** then `482915` is typed, and "Move to New Phone" is tapped
+- **THEN** the peer receives the second `key`; its box can be opened with `482915`, and the 32 bytes in it are the same as those the first box holds when opened with `111111`; the nonces of the two boxes differ
 
-#### Scenario: 不在請求裡
+#### Scenario: not in requests
 
-- **WHEN** Dana 的手機送出了 box
-- **THEN** 它送出的每個請求的網址、標頭和內容裡都找不到驗證碼和打包金鑰；訊息裡找不到驗證碼
+- **WHEN** Dana's phone has sent the box
+- **THEN** neither the verification code nor the bundle key can be found in the URL, headers or body of any request it sends; the verification code cannot be found in the messages
 
-### Requirement: SHARING-380.1 新手機打開 box：對了回 ready，不對回 wrong-code，第五次不對就結束
+### Requirement: SHARING-380.1 The new phone opens the box: it answers ready when it is right and wrong-code when it is wrong, and ends at the fifth wrong one
 
-WHEN 新手機顯示著驗證碼，對方送來 `key`，the mobile app SHALL 照 SHARING-365.1 用這支手機的 box 私鑰、`hello` 的公開金鑰、換機 ID 和畫面上的驗證碼打開它的 box：打得開時記下打包金鑰，送 `{"type":"ready"}`，畫面照 SHARING-382.2；打不開時送 `{"type":"wrong-code"}`，畫面和驗證碼都不變。IF 這是這一次換機第五個打不開的 box，THEN the mobile app SHALL 不送 `wrong-code`，照 SHARING-349.2 結束這一次換機，提示框的內容是「The wrong code was entered too many times. Show a new QR code and try again. Your data was not changed.」。所以不知道畫面上那六個數字的手機，一次換機最多試五次。
+WHEN the new phone is showing the verification code, and the peer sends `key`, the mobile app SHALL open its box as SHARING-365.1 says with this phone's box private key, the public key of `hello`, the move ID and the verification code on the screen: when it can be opened, record the bundle key, send `{"type":"ready"}`, and change the screen as SHARING-382.2 says; when it cannot be opened, send `{"type":"wrong-code"}`, and neither the screen nor the verification code changes. IF this is the fifth box in this move that cannot be opened, THEN the mobile app SHALL not send `wrong-code`, and end this move as SHARING-349.2 says, the alert's message being "The wrong code was entered too many times. Show a new QR code and try again. Your data was not changed.". So a phone that does not know the six digits on the screen can try at most five times in one move.
 
-#### Scenario: 對的驗證碼
+#### Scenario: the right verification code
 
-- **WHEN** 新手機顯示著驗證碼 `123 456`；對方送來用 `123456` 裝的 box
-- **THEN** 對方收到 `{"type":"ready"}`；畫面是「Waiting for your old phone…」
+- **WHEN** the new phone is showing the verification code `123 456`; the peer sends a box sealed with `123456`
+- **THEN** the peer receives `{"type":"ready"}`; the screen is "Waiting for your old phone…"
 
-#### Scenario: 不對的驗證碼
+#### Scenario: a wrong verification code
 
-- **WHEN** 對方送來用 `654321` 裝的 box；接著送來用 `123456` 裝的
-- **THEN** 對方先收到 `{"type":"wrong-code"}`，畫面仍顯示 `123 456`；再收到 `{"type":"ready"}`
+- **WHEN** the peer sends a box sealed with `654321`; then one sealed with `123456`
+- **THEN** the peer first receives `{"type":"wrong-code"}`, and the screen still shows `123 456`; then it receives `{"type":"ready"}`
 
-#### Scenario: 別的換機 ID 的 box
+#### Scenario: a box for another move ID
 
-- **WHEN** 對方送來用 `123456` 和另一個換機 ID 裝的 box
-- **THEN** 對方收到 `{"type":"wrong-code"}`
+- **WHEN** the peer sends a box sealed with `123456` and another move ID
+- **THEN** the peer receives `{"type":"wrong-code"}`
 
-#### Scenario: 第五次
+#### Scenario: the fifth time
 
-- **WHEN** 對方接連送來五個打不開的 box
-- **THEN** 對方收到四則 `{"type":"wrong-code"}` 和一則 `{"type":"stop"}`，連線關閉；新手機跳出「Unable to Move Data」，內容是「The wrong code was entered too many times. Show a new QR code and try again. Your data was not changed.」，畫面是新手機那一邊
+- **WHEN** the peer sends five boxes in a row that cannot be opened
+- **THEN** the peer receives four `{"type":"wrong-code"}` and one `{"type":"stop"}`, and the connection closes; on the new phone, "Unable to Move Data" shows, with the message "The wrong code was entered too many times. Show a new QR code and try again. Your data was not changed.", and the screen is the new phone's side
 
-### Requirement: SHARING-381.1 對方回 ready 之後先送同意的請求，再送 start 和每一塊
+### Requirement: SHARING-381.1 Once the peer answers ready, sends the approval request first, then start and each chunk
 
-WHEN 對方回 `ready`，the mobile app SHALL 送同意的請求（SHARING-368.1），`groups` 是這支手機在裡面的每個共同帳本的群組 ID、這支手機在它裡面的鑰匙世代和 cursor，都是寫匯出檔時本機資料記著的，依群組 ID 由小到大；API 回答同意了之後，送 `{"type":"start","count":<段數>}`，再依編號送每一塊：每一段各自用打包金鑰加密成一塊的內容（SHARING-1.1），nonce 是 `expo-crypto` 給的 24 bytes，每一塊各一個，附加資料照 SHARING-334.1，一塊是一則二進位訊息；對方回了前一塊的 `{"type":"ack","index":<它的編號>}` 才送下一塊。唯讀副本不在 `groups` 裡。IF API 拒絕同意的請求，原因是換機作廢了，THEN the mobile app SHALL 從 SHARING-341.2 的同步再做一次——同步、寫匯出檔、打包——再送一次同意的請求，`groups` 是新的匯出檔的；這一次還被這樣拒絕，才照 SHARING-344.2 停下來：第一次同步可能才剛知道群組換過鑰匙。每一塊都被確認之後，這支手機等對方的 `done`（SHARING-383.1）。打包金鑰、seed 和群組鑰匙都不在任何請求裡；同意的請求送出之前，沒有任何一塊離開手機。
+WHEN the peer answers `ready`, the mobile app SHALL send the approval request (SHARING-368.1), with `groups` being the group ID of each shared ledger this phone is in, and this phone's key epoch and cursor in it, all as the local data recorded them when the export file was written, in ascending order of group ID; once the API answers that the move is approved, send `{"type":"start","count":<number of pieces>}`, then send each chunk in order of number: each piece encrypted with the bundle key into one chunk's content (SHARING-1.1), the nonce being 24 bytes `expo-crypto` gives, one for each chunk, the associated data as SHARING-334.1 says, and one chunk being one binary message; it sends the next chunk only after the peer has answered the one before with `{"type":"ack","index":<its number>}`. Read-only copies are not in `groups`. IF the API refuses the approval request, with the reason move stale, THEN the mobile app SHALL do it again from SHARING-341.2's sync—syncing, writing the export file, bundling—and send the approval request again, with `groups` from the new export file; only when this one is refused this way too does it stop as SHARING-344.2 says: the first sync may only just have learned that a group's key was rotated. After every chunk is confirmed, this phone waits for the peer's `done` (SHARING-383.1). The bundle key, the seed and the group keys are in no request; before the approval request is sent, no chunk leaves the phone.
 
-#### Scenario: Dana 的手機
+#### Scenario: Dana's phone
 
-- **WHEN** Dana 的手機有個人支出 Coffee；讀到 P，輸入 `482915`，按「Move to New Phone」，對方回 `ready`
-- **THEN** API 收到 `POST /transfers/<X>/approval`，內容是 `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","epoch":1,"cursor":<這支手機在 Brisbane 的 cursor>}]}`；之後對方收到 `{"type":"start","count":<段數>}`——打包不超過一段時是 1——和每一塊；用 box 裡的打包金鑰和附加資料解得開它們，連起來是打包：它的匯出檔和同一刻按「Export Data」得到的一樣，有 Brisbane 和 Coffee；它的群組鑰匙只有 Brisbane 鑰匙世代 1 的那一把，和 secure store 裡的一樣
+- **WHEN** Dana's phone has the personal expense Coffee; it reads P, `482915` is typed, "Move to New Phone" is tapped, and the peer answers `ready`
+- **THEN** the API receives `POST /transfers/<X>/approval`, with the body `{"groups":[{"groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","epoch":1,"cursor":<this phone's cursor in Brisbane>}]}`; then the peer receives `{"type":"start","count":<number of pieces>}`—1 when the bundle is no more than one piece—and each chunk; they can be decrypted with the bundle key in the box and the associated data, and joined together they are the bundle: its export file is the same as what tapping "Export Data" at the same moment gives, with Brisbane and Coffee; its group keys are only the one of Brisbane's key epoch 1, the same as the one in the secure store
 
-#### Scenario: 好幾塊
+#### Scenario: several chunks
 
-- **WHEN** 手機上有 900 筆支出，打包比一段大
-- **THEN** 對方收到的 `count` 是段數；它回了一塊的 `ack` 之後才收到下一塊，每一塊各一次；除了最後一塊，每一塊的內容都是 262,144 bytes；每一塊解開之後連起來是那個打包；每一塊的 nonce 都不同
+- **WHEN** there are 900 expenses on the phone, and the bundle is larger than one piece
+- **THEN** the `count` the peer receives is the number of pieces; it receives the next chunk only after it has answered a chunk with `ack`, each chunk once; every chunk's content except the last one's is 262,144 bytes; decrypted and joined together, the chunks are that bundle; every chunk's nonce differs
 
-#### Scenario: 沒有 ack 就不送下一塊
+#### Scenario: no next chunk without an ack
 
-- **WHEN** 打包有三塊，對方收到第 0 塊之後沒有回 `ack`
-- **THEN** 對方沒有收到第 1 塊
+- **WHEN** the bundle has three chunks, and the peer does not answer with `ack` after receiving the zeroth chunk
+- **THEN** the peer has not received the first chunk
 
-#### Scenario: 好幾把鑰匙
+#### Scenario: several keys
 
-- **WHEN** Brisbane 換過一次鑰匙，secure store 裡有它鑰匙世代 1 和 2 的群組鑰匙；Dana 的手機另外有唯讀副本 Tokyo
-- **THEN** 打包裡有 Brisbane 的兩把鑰匙，沒有 Tokyo 的；`groups` 只有 Brisbane，`epoch` 是 2
+- **WHEN** Brisbane's key has been rotated once, and the secure store has its group keys of key epochs 1 and 2; Dana's phone also has a read-only copy, Tokyo
+- **THEN** the bundle holds Brisbane's two keys and none of Tokyo's; `groups` has only Brisbane, and `epoch` is 2
 
-#### Scenario: 先同意再送
+#### Scenario: approved first, then sent
 
-- **WHEN** API 還沒有回答同意的請求
-- **THEN** 對方沒有收到 `start` 和任何一塊
+- **WHEN** the API has not yet answered the approval request
+- **THEN** the peer has received neither `start` nor any chunk
 
-#### Scenario: 作廢時再做一次
+#### Scenario: doing it again when stale
 
-- **WHEN** API 對第一個同意的請求回答換機作廢了；Dana 的手機再同步時下載到鑰匙世代 2 的事件，拿到新的群組鑰匙
-- **THEN** API 收到第二個同意的請求，`epoch` 是 2；API 回答同意了之後，對方收到 `start` 和每一塊，打包裡有鑰匙世代 2 的群組鑰匙
+- **WHEN** the API refuses the first approval request, with the reason move stale; when syncing again, Dana's phone downloads events of key epoch 2 and gets the new group key
+- **THEN** the API receives the second approval request, with `epoch` being 2; once the API answers that the move is approved, the peer receives `start` and each chunk, and the bundle holds the group key of key epoch 2
 
-#### Scenario: 什麼不在請求裡
+#### Scenario: what is not in requests
 
-- **WHEN** Dana 的手機搬完了
-- **THEN** 它送出的每個請求的網址、標頭和內容裡，都找不到打包金鑰、seed、群組鑰匙和「Coffee」，不論是原始的 bytes、十六進位還是 Base64
+- **WHEN** Dana's phone is all moved
+- **THEN** none of the bundle key, the seed, the group keys and "Coffee" can be found in the URL, headers or body of any request it sends, whether as raw bytes, hexadecimal or Base64
 
-### Requirement: SHARING-344.2 舊手機搬不了時告訴對方，並說明
+### Requirement: SHARING-344.2 When the old phone cannot move the data, it tells the peer and explains
 
-IF 舊手機連上房間之後有下面的情況，THEN the mobile app SHALL 不再往下做，送 `{"type":"stop"}` 再關閉連線，刪掉暫存檔，畫面回到 SHARING-340.2，並跳出標題「Unable to Move Data」的提示框，內容照原因。同意的請求沒有得到回應：「Connect to the internet and try again.」。同意的請求被拒絕，原因是沒有這個換機、換機過期了、換機用過了或換機被佔用了，或配對碼的公開金鑰裝不成 box（SHARING-379.1）：「This QR code can't be used. Show a new one on your new phone and try again.」。其他的情況——同意的請求兩次都得到換機作廢了（SHARING-381.1）、別的拒絕、看不懂的回應，或對方送來的不是這時該有的訊息（不是 SHARING-366.1 的訊息、二進位訊息，或種類、編號不是這時等的那一個）——內容是「Something went wrong. Try again.」。SHARING-381.1 再做一次時，SHARING-341.2 和 SHARING-342.2 說的那幾種情況也照這一條停下來，內容是它們各自的那一句。這些情況本機資料都不變，這支手機仍在它的共同帳本裡；送過的同意留在 API 上，沒有人用它，到它過期（SHARING-313.2）。
+IF any of the following cases arises after the old phone has connected to the room, THEN the mobile app SHALL go no further, send `{"type":"stop"}` and then close the connection, delete the temporary files, bring the screen back to SHARING-340.2, and show an alert titled "Unable to Move Data", with a message depending on the reason. When the approval request gets no response: "Connect to the internet and try again.". When the approval request is refused, with the reason no such move, move expired, move used or move taken, or when a box cannot be sealed with the pairing code's public key (SHARING-379.1): "This QR code can't be used. Show a new one on your new phone and try again.". In the other cases—the approval request getting move stale each of the two times (SHARING-381.1), another refusal, a response the phone cannot read, or the peer sending a message that is not the one expected at this point (not a message of SHARING-366.1, a binary message, or one whose kind or number is not the one it is waiting for at this point)—the message is "Something went wrong. Try again.". When it is done again under SHARING-381.1, the cases that SHARING-341.2 and SHARING-342.2 describe also stop under this requirement, the message being each one's own sentence. In each of these cases, the local data does not change, and this phone is still in its shared ledgers; an approval already sent stays on the API, and no one uses it, until it expires (SHARING-313.2).
 
-#### Scenario: 同意的請求沒有回應
+#### Scenario: the approval request gets no response
 
-- **WHEN** 對方回 `ready` 之後，同意的請求沒有得到回應
-- **THEN** 對方收到 `{"type":"stop"}`，連線關閉；跳出「Unable to Move Data」，內容是「Connect to the internet and try again.」；畫面是舊手機那一邊；手機上沒有留下暫存檔
+- **WHEN** after the peer answers `ready`, the approval request gets no response
+- **THEN** the peer receives `{"type":"stop"}`, and the connection closes; "Unable to Move Data" shows, with the message "Connect to the internet and try again."; the screen is the old phone's side; no temporary file is left on the phone
 
-#### Scenario: QR code 不能用了
+#### Scenario: the QR code can no longer be used
 
-- **WHEN** API 對同意的請求回答沒有這個換機；換機過期了；換機用過了；或換機被佔用了
-- **THEN** 內容都是「This QR code can't be used. Show a new one on your new phone and try again.」
+- **WHEN** the API answers the approval request with no such move; move expired; move used; or move taken
+- **THEN** in each case, the message is "This QR code can't be used. Show a new one on your new phone and try again."
 
-#### Scenario: 兩次都作廢
+#### Scenario: stale each of the two times
 
-- **WHEN** API 對兩個同意的請求都回答換機作廢了
-- **THEN** 內容是「Something went wrong. Try again.」；API 沒有收到第三個
+- **WHEN** the API answers each of the two approval requests with move stale
+- **THEN** the message is "Something went wrong. Try again."; the API receives no third one
 
-#### Scenario: 看不懂的回應
+#### Scenario: a response the phone cannot read
 
-- **WHEN** API 對同意的請求回 500；或回 200 和 `{"ok":true}`
-- **THEN** 內容都是「Something went wrong. Try again.」
+- **WHEN** the API answers the approval request with 500; or with 200 and `{"ok":true}`
+- **THEN** in each case, the message is "Something went wrong. Try again."
 
-#### Scenario: 對方送來不該有的訊息
+#### Scenario: the peer sends a message it should not
 
-- **WHEN** Dana 的手機等著 `ready`，對方送來 `{"type":"ack","index":0}`；或 `not json`；或一則二進位訊息；或它送了第 0 塊，對方回 `{"type":"ack","index":1}`
-- **THEN** 都跳出「Unable to Move Data」，內容是「Something went wrong. Try again.」；對方收到 `{"type":"stop"}`
+- **WHEN** while Dana's phone is waiting for `ready`, the peer sends `{"type":"ack","index":0}`; or `not json`; or a binary message; or after Dana's phone has sent the zeroth chunk, the peer answers `{"type":"ack","index":1}`
+- **THEN** in each case, "Unable to Move Data" shows, with the message "Something went wrong. Try again."; the peer receives `{"type":"stop"}`
 
-#### Scenario: 之後還能再搬
+#### Scenario: it can still move afterwards
 
-- **WHEN** 接著讀到另一個配對碼，照常做完
-- **THEN** 照常：這支手機仍在 Brisbane 裡
+- **WHEN** it then reads another pairing code, and goes through to the end as usual
+- **THEN** as usual: this phone is still in Brisbane
 
-### Requirement: SHARING-348.2 新手機收到 start 之後一塊一塊收、解開並確認
+### Requirement: SHARING-348.2 After receiving start, the new phone receives, decrypts and confirms the chunks one by one
 
-WHEN 新手機送過 `ready` 之後收到 `start`，the mobile app SHALL 記下塊數；之後每收到一則二進位訊息，把它當成下一個編號的那一塊，用打包金鑰和 SHARING-334.1 的附加資料解開（SHARING-2.1），解得開就送 `{"type":"ack","index":<它的編號>}`；收滿塊數之後把解開的連起來讀成打包（SHARING-334.1），照 SHARING-349.2 檢查，可以用就照 SHARING-351.2 確認。收和解開都不寫本機資料和 secure store；匯出檔的 bytes 寫成暫存檔，換機結束之後刪掉（backup 的 BACKUP-21.1）。收滿之後這支手機不再需要對方：對方再送來的訊息不看，連線這時被關閉也不算斷了（SHARING-384.1），接下來的事照常。
+WHEN the new phone, after sending `ready`, receives `start`, the mobile app SHALL record the chunk count; after that, for each binary message it receives, take it as the chunk with the next number, decrypt it with the bundle key and SHARING-334.1's associated data (SHARING-2.1), and, when it can be decrypted, send `{"type":"ack","index":<its number>}`; once it has received as many chunks as the chunk count, join the decrypted chunks and read them as a bundle (SHARING-334.1), check it as SHARING-349.2 says, and, when it can be used, confirm as SHARING-351.2 says. Neither receiving nor decrypting writes to the local data or the secure store; the export file's bytes are written as a temporary file, which is deleted after the move ends (backup's BACKUP-21.1). Once every chunk is received, this phone no longer needs the peer: further messages the peer sends are not looked at, the connection being closed at this point does not count as dropping (SHARING-384.1), and what follows goes on as usual.
 
-#### Scenario: 每一塊
+#### Scenario: each chunk
 
-- **WHEN** Dana 的手機送來資料
-- **THEN** 對方依序收到 `{"type":"ready"}` 和每一塊的 `{"type":"ack","index":<它的編號>}`——打包不超過一段時只有 `{"type":"ack","index":0}`；之後跳出確認框（SHARING-351.2）；本機資料除了裝置身分的紀錄都沒有變
+- **WHEN** Dana's phone sends the data
+- **THEN** the peer receives, in order, `{"type":"ready"}` and each chunk's `{"type":"ack","index":<its number>}`—when the bundle is no more than one piece, only `{"type":"ack","index":0}`; then the confirmation shows (SHARING-351.2); apart from the device identity's record, the local data has not changed
 
-#### Scenario: 三塊
+#### Scenario: three chunks
 
-- **WHEN** 打包有三塊
-- **THEN** 對方每送一塊，就收到那一塊的 `ack`，編號依序是 0、1、2；第三個之後才跳出確認框
+- **WHEN** the bundle has three chunks
+- **THEN** each time the peer sends a chunk, it receives that chunk's `ack`, numbered 0, 1 and 2 in order; the confirmation shows only after the third one
 
-#### Scenario: 收滿之後連線關了
+#### Scenario: the connection closes after every chunk is received
 
-- **WHEN** 確認框跳出之後連線關閉；使用者按「Replace」
-- **THEN** 沒有提示框；照 SHARING-352.2 取代資料，照 SHARING-354.2 送完成換機的請求
+- **WHEN** the connection closes after the confirmation shows; the user taps "Replace"
+- **THEN** there is no alert; the data is replaced as SHARING-352.2 says, and the finish request is sent as SHARING-354.2 says
 
-#### Scenario: 收滿之後對方再送來訊息
+#### Scenario: the peer sends more messages after every chunk is received
 
-- **WHEN** 對方送來 `start` 和每一塊——打包不超過一段時塊數是 1——確認框跳出之後，對方又送來第 0 塊，再送來 `{"type":"start","count":2}`
-- **THEN** 確認框還在，沒有別的提示框；新手機沒有送 `stop`，本機資料沒有變
+- **WHEN** the peer sends `start` and every chunk—when the bundle is no more than one piece, the chunk count is 1—and after the confirmation shows, the peer sends the zeroth chunk again, then sends `{"type":"start","count":2}`
+- **THEN** the confirmation is still there, and there is no other alert; the new phone has not sent `stop`, and the local data has not changed
 
-### Requirement: SHARING-349.2 收到的東西用不了時告訴對方，並說明，資料不變
+### Requirement: SHARING-349.2 When what it receives cannot be used, it tells the peer and explains, and the data does not change
 
-IF 新手機在收滿每一塊之前，或檢查打包時有下面的情況，THEN the mobile app SHALL 結束這一次換機：對方連著時送 `{"type":"stop"}`，關閉連線，不跳出確認框，本機資料和 secure store 都不變（裝置身分除外，SHARING-373.1），刪掉這一次的暫存檔，畫面回到 SHARING-340.2，並跳出標題「Unable to Move Data」的提示框，內容照原因。對方送來的不是這時該有的訊息——第一則不是 `hello`、不是 SHARING-366.1 的訊息、種類不是這時等的那一個、`start` 之前就來了二進位訊息——或有一塊解不開（SHARING-3.1、SHARING-4.2）、解開的不是打包（SHARING-334.1）、打包裡的匯出檔照 backup 的 BACKUP-15.1、BACKUP-24.1 或 BACKUP-16.7 不能用，或打包少了匯出檔裡一個不是唯讀副本的共同帳本記著的鑰匙世代的群組鑰匙：「The data from your old phone can't be used. Show a new QR code and try again. Your data was not changed.」。第五個打不開的 box 照 SHARING-380.1 的那一句。打包裡的匯出檔比 app 新時（backup 的 BACKUP-17.1）：「Your old phone has a newer version of the app. Update the app on this phone, then try again. Your data was not changed.」；比 app 舊的照 BACKUP-18.1 升級之後匯入。
+IF any of the following cases arises on the new phone before it has received every chunk, or when it checks the bundle, THEN the mobile app SHALL end this move: send `{"type":"stop"}` if the peer is connected, close the connection, show no confirmation, leave the local data and the secure store unchanged (except for the device identity, SHARING-373.1), delete this move's temporary files, bring the screen back to SHARING-340.2, and show an alert titled "Unable to Move Data", with a message depending on the reason. When the peer sends a message that is not the one expected at this point—the first one is not `hello`, it is not a message of SHARING-366.1, its kind is not the one it is waiting for at this point, or a binary message comes before `start`—or a chunk cannot be decrypted (SHARING-3.1, SHARING-4.2), what is decrypted is not a bundle (SHARING-334.1), the export file in the bundle cannot be used under backup's BACKUP-15.1, BACKUP-24.1 or BACKUP-16.7, or the bundle is missing the group key of the key epoch that one of the export file's shared ledgers that is not a read-only copy records: "The data from your old phone can't be used. Show a new QR code and try again. Your data was not changed.". The fifth box that cannot be opened gets the sentence of SHARING-380.1. When the export file in the bundle is newer than the app (backup's BACKUP-17.1): "Your old phone has a newer version of the app. Update the app on this phone, then try again. Your data was not changed."; one older than the app is imported after an upgrade, as BACKUP-18.1 says.
 
-#### Scenario: 第一則不是 hello
+#### Scenario: the first message is not hello
 
-- **WHEN** 新手機顯示著 QR code，對方連上，送 `{"type":"ready"}`；或 `not json`
-- **THEN** 都跳出「Unable to Move Data」，內容是「The data from your old phone can't be used. Show a new QR code and try again. Your data was not changed.」；對方收到 `{"type":"stop"}`，連線關閉；畫面是新手機那一邊
+- **WHEN** while the new phone is showing the QR code, the peer connects and sends `{"type":"ready"}`; or `not json`
+- **THEN** in each case, "Unable to Move Data" shows, with the message "The data from your old phone can't be used. Show a new QR code and try again. Your data was not changed."; the peer receives `{"type":"stop"}`, and the connection closes; the screen is the new phone's side
 
-#### Scenario: 順序不對
+#### Scenario: out of order
 
-- **WHEN** 新手機顯示著驗證碼，對方送來第二則 `hello`；或送來 `start`；或新手機送過 `ready` 之後，對方沒有送 `start` 就送來一則二進位訊息
-- **THEN** 都是同一個提示框；本機資料沒有變
+- **WHEN** while the new phone is showing the verification code, the peer sends its second `hello`; or sends `start`; or after the new phone has sent `ready`, the peer sends a binary message without sending `start`
+- **THEN** each is the same alert; the local data has not changed
 
-#### Scenario: 解不開或不是打包
+#### Scenario: cannot be decrypted, or not a bundle
 
-- **WHEN** 第 0 塊被換成別的 300 bytes；或兩塊的內容對調；或解開的 bytes 第一個是 `0x02`
-- **THEN** 都跳出「Unable to Move Data」，內容是「The data from your old phone can't be used. Show a new QR code and try again. Your data was not changed.」
+- **WHEN** the zeroth chunk is replaced with another 300 bytes; or the contents of two chunks are swapped; or the first of the decrypted bytes is `0x02`
+- **THEN** in each case, "Unable to Move Data" shows, with the message "The data from your old phone can't be used. Show a new QR code and try again. Your data was not changed."
 
-#### Scenario: 匯出檔不能用
+#### Scenario: the export file cannot be used
 
-- **WHEN** 打包裡的匯出檔不是 SQLite 資料庫；或多了一張 app 沒有的表
-- **THEN** 都是「The data from your old phone can't be used.」開頭的那一句；沒有跳出確認框
+- **WHEN** the export file in the bundle is not an SQLite database; or it has an extra table the app does not have
+- **THEN** in each case, it is the sentence beginning "The data from your old phone can't be used."; no confirmation shows
 
-#### Scenario: 少了鑰匙
+#### Scenario: a key missing
 
-- **WHEN** 打包的匯出檔記著 Brisbane 的鑰匙世代是 2，打包裡只有鑰匙世代 1 的群組鑰匙
-- **THEN** 是「The data from your old phone can't be used.」開頭的那一句
+- **WHEN** the bundle's export file records Brisbane's key epoch as 2, and the bundle has only the group key of key epoch 1
+- **THEN** it is the sentence beginning "The data from your old phone can't be used."
 
-#### Scenario: 舊手機的 app 比較新
+#### Scenario: the old phone's app is newer
 
-- **WHEN** 打包裡的匯出檔的 migration 紀錄比這支手機的 app 多一筆
-- **THEN** 內容是「Your old phone has a newer version of the app. Update the app on this phone, then try again. Your data was not changed.」
+- **WHEN** the export file in the bundle has one more migration record than this phone's app
+- **THEN** the message is "Your old phone has a newer version of the app. Update the app on this phone, then try again. Your data was not changed."
 
-#### Scenario: 舊手機的 app 比較舊
+#### Scenario: the old phone's app is older
 
-- **WHEN** 打包裡的匯出檔的 migration 紀錄比這支手機的 app 少最後一筆
-- **THEN** 照常跳出確認框，按「Replace」之後本機資料是升級過的
+- **WHEN** the export file in the bundle lacks the last of this phone's app's migration records
+- **THEN** the confirmation shows as usual, and after "Replace" is tapped, the local data is upgraded
 
-### Requirement: SHARING-382.2 換機進行中，兩支手機都顯示進行到哪裡
+### Requirement: SHARING-382.2 While a move is in progress, the two phones each show how far it has got
 
-WHILE 換機正在進行，而畫面不是 QR code（SHARING-373.1）、驗證碼（SHARING-378.1）或驗證碼的欄位（SHARING-377.1），the mobile app SHALL 在 Move to a New Phone 顯示一行進度，沒有能開始另一次換機的按鈕；那一行底下是角色為 button、名稱為「Cancel」的按鈕，下面說沒有的那幾個時候除外。新手機：從按「Show QR Code」到連上是「Preparing…」；送過 `ready`、還沒有收到 `start` 是「Waiting for your old phone…」；收到 `start` 之後是「Receiving… <百分比>%」，百分比是解開了的塊數乘以 100 除以塊數，無條件捨去；收滿每一塊之後是「Receiving… 100%」，到使用者回答確認框（SHARING-351.2）或這一次換機結束為止，這時沒有「Cancel」：要取消就按確認框的「Cancel」；使用者按了「Replace」之後是「Finishing…」，到這一次換機結束為止，也沒有「Cancel」：資料已經取代了，等的只有完成換機的請求（SHARING-354.2、SHARING-355.2）。舊手機：從讀到配對碼到顯示驗證碼的欄位是「Preparing…」；對方回 `ready` 之後、送 `start` 之前是「Starting…」；送了 `start` 之後是「Sending… <百分比>%」，百分比是對方確認了的塊數乘以 100 除以塊數，無條件捨去；每一塊都被確認之後是「Waiting for your new phone…」，這時沒有「Cancel」：資料都在新手機上了，接下來由它決定。
+WHILE a move is in progress, and the screen is not the QR code (SHARING-373.1), the verification code (SHARING-378.1) or the verification code's field (SHARING-377.1), the mobile app SHALL show a line of progress on Move to a New Phone, with no button that can start another move; below that line is a button with the role button and the accessibility label "Cancel", except at the times described below as having none. On the new phone: from "Show QR Code" being tapped until it connects, it is "Preparing…"; after sending `ready` and before receiving `start`, "Waiting for your old phone…"; after receiving `start`, "Receiving… <percentage>%", the percentage being the number of chunks decrypted times 100 divided by the chunk count, rounded down; after receiving every chunk, "Receiving… 100%", until the user answers the confirmation (SHARING-351.2) or this move ends, with no "Cancel" at this time: to cancel, the user taps "Cancel" in the confirmation; after the user taps "Replace", "Finishing…", until this move ends, with no "Cancel" either: the data has already been replaced, and all that is waited for is the finish request (SHARING-354.2, SHARING-355.2). On the old phone: from reading the pairing code until the verification code's field shows, "Preparing…"; after the peer answers `ready` and before `start` is sent, "Starting…"; after `start` is sent, "Sending… <percentage>%", the percentage being the number of chunks the peer has confirmed times 100 divided by the chunk count, rounded down; after every chunk has been confirmed, "Waiting for your new phone…", with no "Cancel" at this time: the data is all on the new phone, and what happens next is up to it.
 
-#### Scenario: 新手機收三塊
+#### Scenario: the new phone receives three chunks
 
-- **WHEN** 新手機送過 `ready`；對方送 `{"type":"start","count":3}`，再一塊一塊送
-- **THEN** 收到 `start` 之前是「Waiting for your old phone…」；之後依序是「Receiving… 0%」、「Receiving… 33%」和「Receiving… 66%」，第三塊之後跳出確認框；這幾行底下都有「Cancel」，沒有「Show QR Code」
+- **WHEN** the new phone has sent `ready`; the peer sends `{"type":"start","count":3}`, then sends the chunks one by one
+- **THEN** before `start` is received, it is "Waiting for your old phone…"; after that, in order, "Receiving… 0%", "Receiving… 33%" and "Receiving… 66%", and the confirmation shows after the third chunk; below each of these lines there is "Cancel", and there is no "Show QR Code"
 
-#### Scenario: 新手機收滿之後
+#### Scenario: the new phone after receiving every chunk
 
-- **WHEN** Dana 的手機送來資料，打包是一塊；確認框開著
-- **THEN** 那一行是「Receiving… 100%」，底下沒有「Cancel」，也沒有「Show QR Code」
+- **WHEN** Dana's phone sends the data, and the bundle is one chunk; the confirmation is open
+- **THEN** the line is "Receiving… 100%", with no "Cancel" below it, and no "Show QR Code" either
 
-#### Scenario: 按了 Replace 之後
+#### Scenario: after Replace is tapped
 
-- **WHEN** 接著按「Replace」，完成換機的請求還沒有得到回應
-- **THEN** 那一行是「Finishing…」，底下沒有「Cancel」，也沒有「Show QR Code」
+- **WHEN** "Replace" is then tapped, and the finish request has not got a response yet
+- **THEN** the line is "Finishing…", with no "Cancel" below it, and no "Show QR Code" either
 
-#### Scenario: 舊手機送四塊
+#### Scenario: the old phone sends four chunks
 
-- **WHEN** Dana 的手機的打包有四塊；對方一塊一塊確認
-- **THEN** 讀到 P 之後是「Preparing…」；對方回 `ready` 之後是「Starting…」；送了 `start` 之後依序是「Sending… 0%」、「Sending… 25%」、「Sending… 50%」和「Sending… 75%」；第四塊被確認之後是「Waiting for your new phone…」，沒有「Cancel」
+- **WHEN** Dana's phone's bundle has four chunks; the peer confirms them one by one
+- **THEN** after it reads P, it is "Preparing…"; after the peer answers `ready`, "Starting…"; after `start` is sent, in order, "Sending… 0%", "Sending… 25%", "Sending… 50%" and "Sending… 75%"; after the fourth chunk is confirmed, "Waiting for your new phone…", with no "Cancel"
 
-### Requirement: SHARING-351.2 取代資料之前顯示摘要並確認
+### Requirement: SHARING-351.2 Shows a summary and asks for confirmation before replacing the data
 
-WHEN 打包收滿了、可以用（SHARING-349.2），而這支手機沒有被 SHARING-394.1 擋下，the mobile app SHALL 在寫入任何資料之前跳出確認框：標題「Replace All Data?」，內容「The data on your old phone is from <匯出時間> and has <群組數> and <支出數>. Moving it here replaces all the data on this phone, and your old phone will lose access to your shared groups. This cannot be undone.」，選項是「Cancel」和破壞性的「Replace」；匯出時間、群組數和支出數是打包裡的匯出檔的，寫法照 backup 的 BACKUP-11.3。WHEN 使用者按「Cancel」，the mobile app SHALL 不寫入任何資料，不送完成換機的請求，刪掉暫存檔，對方連著時送 `{"type":"stop"}`，關閉連線，畫面回到 SHARING-340.2；舊手機的同意留在 API 上，沒有人用它。
+WHEN the bundle has been fully received and can be used (SHARING-349.2), and this phone is not stopped by SHARING-394.1, the mobile app SHALL, before writing any data, show a confirmation: the title "Replace All Data?", the message "The data on your old phone is from <export time> and has <group count> and <expense count>. Moving it here replaces all the data on this phone, and your old phone will lose access to your shared groups. This cannot be undone.", and the options "Cancel" and the destructive "Replace"; the export time, the group count and the expense count are those of the export file in the bundle, written as backup's BACKUP-11.3 says. WHEN the user taps "Cancel", the mobile app SHALL write no data, send no finish request, delete the temporary files, send `{"type":"stop"}` if the peer is connected, close the connection, and bring the screen back to SHARING-340.2; the old phone's approval stays on the API, and no one uses it.
 
-#### Scenario: Dana 的資料
+#### Scenario: Dana's data
 
-- **WHEN** Dana 的手機送來資料，它的匯出檔有 1 個群組和 1 筆不在垃圾桶裡的支出
-- **THEN** 跳出「Replace All Data?」，內容是「The data on your old phone is from Nov 18, 2026 at 2:32 PM and has 1 group and 1 expense. Moving it here replaces all the data on this phone, and your old phone will lose access to your shared groups. This cannot be undone.」，選項是 Cancel 和破壞性的 Replace；本機資料還沒有改變
+- **WHEN** Dana's phone sends the data, its export file having 1 group and 1 expense not in the trash
+- **THEN** "Replace All Data?" shows, with the message "The data on your old phone is from Nov 18, 2026 at 2:32 PM and has 1 group and 1 expense. Moving it here replaces all the data on this phone, and your old phone will lose access to your shared groups. This cannot be undone.", and the options Cancel and the destructive Replace; the local data has not changed yet
 
-#### Scenario: 按 Cancel
+#### Scenario: tapping Cancel
 
-- **WHEN** 接著按「Cancel」
-- **THEN** 本機資料和 secure store 都沒有變，API 沒有收到完成換機的請求，手機上沒有留下暫存檔；對方收到 `{"type":"stop"}`，連線關閉；畫面是新手機那一邊，沒有提示框
+- **WHEN** "Cancel" is then tapped
+- **THEN** the local data and the secure store have not changed, the API has not received the finish request, and no temporary file is left on the phone; the peer receives `{"type":"stop"}`, and the connection closes; the screen is the new phone's side, with no alert
 
-### Requirement: SHARING-352.2 按 Replace 時先存群組鑰匙，再在一個 transaction 裡取代全部資料
+### Requirement: SHARING-352.2 When Replace is tapped, it first saves the group keys, then replaces all the data in one transaction
 
-WHEN 使用者在確認框按「Replace」，而這支手機沒有被 SHARING-394.1 擋下，the mobile app SHALL 先把打包裡每一把群組鑰匙存進 secure store，和同步存它們的寫法一樣（sync 的 SYNC-66.1、SYNC-94.1）；都存好了，才在一個 SQLite transaction 裡把本機資料的全部內容換成打包裡的匯出檔的內容，照 backup 的 BACKUP-13.3、BACKUP-27.1 和 BACKUP-18.1，只有這幾處不同。裝置身分的紀錄仍是這支手機自己的，裝置 ID、註冊好了的記號和時間差都不變，不換成匯出檔裡的（SHARING-46.1 不適用）。匯出檔裡不是唯讀副本的每個共同帳本，這支手機在裡面用的裝置 ID 記成這支手機的，並記成等著完成換機，連同這一次的換機 ID；它們不因為 backup 的 BACKUP-29.1 成為唯讀副本。匯出檔裡的申請都不寫入：它們是舊手機的裝置身分送的，留在舊手機上。同一個 transaction 寫下完成換機要帶的事件（SHARING-353.1）。匯出檔裡的唯讀副本仍是唯讀副本，原因不變；其他的資料，連同本機身分和每筆紀錄的時間戳記，都是匯出檔裡的；時間戳記仍是舊手機的裝置 ID，所以舊手機新增的支出在這支手機上不算這支手機記的（ADR-0035），和接手之後一樣。換機 ID 不是秘密，它記在本機資料裡，匯出檔也帶著（backup）。IF secure store 有一樣存不進去，THEN the mobile app SHALL 不取代資料，跳出標題「Unable to Move Data」的提示框，內容「Your data could not be moved. Your data was not changed.」。IF transaction 失敗，THEN 本機資料不變（backup 的 BACKUP-20.1），跳出同一個提示框。這兩種情況都不送完成換機的請求，對方連著時送 `{"type":"stop"}` 再關閉連線，並把這一次存進 secure store 的群組鑰匙刪掉，所以不留下找不到來處的鑰匙；刪不掉的留著，沒有東西用它們，下一次換機會蓋掉。
+WHEN the user taps "Replace" in the confirmation, and this phone is not stopped by SHARING-394.1, the mobile app SHALL first save every group key in the bundle to the secure store, the same way sync saves them (sync's SYNC-66.1, SYNC-94.1); only once they are all saved, replace, in one SQLite transaction, all the contents of the local data with the contents of the export file in the bundle, as backup's BACKUP-13.3, BACKUP-27.1 and BACKUP-18.1 say, with only these differences. The device identity's record is still this phone's own: the device ID, the registered flag and the clock offset do not change, and are not replaced with the export file's (SHARING-46.1 does not apply). For each shared ledger in the export file that is not a read-only copy, the device ID this phone uses in it is recorded as this phone's, and it is recorded as waiting for the move to finish, together with this move's move ID; these do not become read-only copies because of backup's BACKUP-29.1. None of the requests in the export file is written to the local data: they were sent by the old phone's device identity, and stay on the old phone. The same transaction writes the events the finish request carries (SHARING-353.1). The read-only copies in the export file are still read-only copies, with the same reasons; the rest of the data, the local identity and each record's stamps included, is the export file's; the stamps still have the old phone's device ID, so on this phone the expenses the old phone added do not count as recorded by this phone (ADR-0035), as after a takeover. The move ID is not a secret: it is recorded in the local data, and export files carry it too (backup). IF any one of them cannot be saved to the secure store, THEN the mobile app SHALL not replace the data, and show an alert titled "Unable to Move Data", with the message "Your data could not be moved. Your data was not changed.". IF the transaction fails, THEN the local data does not change (backup's BACKUP-20.1), and the same alert shows. Neither of the two cases sends the finish request; each sends `{"type":"stop"}` if the peer is connected and then closes the connection, and deletes the group keys saved to the secure store this time, so there is never a key whose origin cannot be found; those that cannot be deleted stay, nothing uses them, and the next move overwrites them.
 
-#### Scenario: 取代
+#### Scenario: replacing
 
-- **WHEN** 新手機原本有個人支出 Tea；Dana 的手機送來資料，它在確認框按「Replace」
-- **THEN** 完成換機的請求還沒有得到回應時：secure store 裡有 Brisbane 鑰匙世代 1 的群組鑰匙；本機資料裡有 Coffee，沒有 Tea；本機身分是 Dana 的手機的；裝置身分的裝置 ID 仍是新手機的；Brisbane 是共同帳本，不是唯讀副本，這支手機在裡面用的裝置 ID 是新手機的，它等著完成換機，記著的換機 ID 是 X；每筆紀錄的時間戳記和 Dana 的手機上的一樣
+- **WHEN** the new phone had the personal expense Tea; Dana's phone sends the data, and the new phone taps "Replace" in the confirmation
+- **THEN** when the finish request has not got a response yet: the secure store has Brisbane's group key of key epoch 1; the local data has Coffee, and no Tea; the local identity is Dana's phone's; the device identity's device ID is still the new phone's; Brisbane is a shared ledger, not a read-only copy, the device ID this phone uses in it is the new phone's, it is waiting for the move to finish, and the move ID it records is X; each record's stamps are the same as on Dana's phone
 
-#### Scenario: 先存鑰匙
+#### Scenario: saving the keys first
 
-- **WHEN** 按「Replace」
-- **THEN** 寫本機資料的第一個 statement 執行時，secure store 裡已經有那把群組鑰匙
+- **WHEN** "Replace" is tapped
+- **THEN** when the first statement writing the local data runs, the secure store already has that group key
 
-#### Scenario: 存不進 secure store
+#### Scenario: cannot be saved to the secure store
 
-- **WHEN** secure store 存不了東西；按「Replace」
-- **THEN** 跳出「Unable to Move Data」，內容是「Your data could not be moved. Your data was not changed.」；本機資料仍有 Tea，沒有 Coffee；API 沒有收到完成換機的請求；對方收到 `{"type":"stop"}`
+- **WHEN** the secure store cannot save anything; "Replace" is tapped
+- **THEN** "Unable to Move Data" shows, with the message "Your data could not be moved. Your data was not changed."; the local data still has Tea, and no Coffee; the API has not received the finish request; the peer receives `{"type":"stop"}`
 
-#### Scenario: 存到第二把鑰匙時才存不進去
+#### Scenario: saving fails only at the second key
 
-- **WHEN** 打包裡有 Brisbane 鑰匙世代 1 和 2 的群組鑰匙，secure store 存得下第一把，存第二把時失敗；按「Replace」
-- **THEN** 跳出同一個提示框；本機資料沒有變；secure store 裡沒有 Brisbane 的群組鑰匙
+- **WHEN** the bundle has Brisbane's group keys of key epochs 1 and 2, and the secure store can save the first one, but fails when saving the second one; "Replace" is tapped
+- **THEN** the same alert shows; the local data has not changed; the secure store has no group key of Brisbane
 
-#### Scenario: 寫到一半失敗
+#### Scenario: fails partway through writing
 
-- **WHEN** 取代資料的 transaction 在第三個 statement 失敗
-- **THEN** 跳出同一個提示框；本機資料和按之前一樣；secure store 裡沒有 Brisbane 的群組鑰匙；API 沒有收到完成換機的請求
+- **WHEN** the transaction replacing the data fails at the third statement
+- **THEN** the same alert shows; the local data is the same as before the tap; the secure store has no group key of Brisbane; the API has not received the finish request
 
-#### Scenario: 匯出檔裡的唯讀副本和申請
+#### Scenario: a read-only copy and a request in the export file
 
-- **WHEN** Dana 的手機另外有唯讀副本 Tokyo（原因是退出），和一個等待同意的申請；它送來資料，新手機按了「Replace」
-- **THEN** 新手機上 Tokyo 是唯讀副本，原因是退出，沒有等著完成換機；本機資料裡沒有那個申請，Join Group 的卡片也沒有
+- **WHEN** Dana's phone also has the read-only copy Tokyo (with the reason left), and a request waiting for approval; it sends the data, and the new phone taps "Replace"
+- **THEN** on the new phone, Tokyo is a read-only copy, with the reason left, and is not waiting for the move to finish; the local data does not have that request, and there is no request card for Join Group either
 
-#### Scenario: 舊手機的 app 比較舊
+#### Scenario: the old phone's app is older
 
-- **WHEN** 打包裡的匯出檔少了最後一筆 migration
-- **THEN** 取代之後本機資料跑過那一筆，Brisbane 等著完成換機
+- **WHEN** the export file in the bundle lacks the last migration
+- **THEN** after the replacement, the local data has run that migration, and Brisbane is waiting for the move to finish
 
-### Requirement: SHARING-394.1 新手機在共同帳本裡時不取代資料，請使用者先退出
+### Requirement: SHARING-394.1 When the new phone is in a shared ledger, it does not replace the data, and asks the user to leave first
 
-IF 新手機的打包收滿了、可以用（SHARING-349.2）的時候，或使用者在確認框（SHARING-351.2）按「Replace」的時候，這支手機在至少一個共同帳本裡——它不是唯讀副本，這支手機在裡面；例如換機進行中，這支手機等待同意的申請被同意，它加入了那個群組（SHARING-393.2）——THEN the mobile app SHALL 結束這一次換機：不跳出確認框，或已經按了「Replace」也不存群組鑰匙、不寫入任何資料；不送完成換機的請求，刪掉這一次的暫存檔，對方連著時送 `{"type":"stop"}`，關閉連線；本機資料和 secure store 都不變（裝置身分除外，SHARING-373.1）；畫面照 SHARING-340.2，這時是舊手機那一邊；並跳出標題「Leave Shared Groups First」的提示框。內容在這樣的共同帳本只有一個時是「This phone is still a member of <名稱>, and moving the data here would remove that group from it. Leave the group first, then try again.」；有幾個時是「This phone is still a member of <名稱>, and moving the data here would remove those groups from it. Leave them first, then try again.」，名稱的順序和連接照 backup 的 BACKUP-28.1。舊手機的同意留在 API 上，沒有人用它，和在確認框按「Cancel」一樣（SHARING-351.2）。只有唯讀副本時不擋。
+IF, when the new phone's bundle has been fully received and can be used (SHARING-349.2), or when the user taps "Replace" in the confirmation (SHARING-351.2), this phone is in at least one shared ledger—one that is not a read-only copy and that this phone is in; for example, while the move is in progress, this phone's request waiting for approval is approved, and it joins that group (SHARING-393.2)—THEN the mobile app SHALL end this move: show no confirmation, or, when "Replace" has already been tapped, save no group key and write no data; send no finish request, delete this move's temporary files, send `{"type":"stop"}` if the peer is connected, and close the connection; leave the local data and the secure store unchanged (except for the device identity, SHARING-373.1); show the screen as SHARING-340.2 says, which at this point is the old phone's side; and show an alert titled "Leave Shared Groups First". Its message, when there is only one such shared ledger, is "This phone is still a member of <name>, and moving the data here would remove that group from it. Leave the group first, then try again."; when there are several, it is "This phone is still a member of <name>, and moving the data here would remove those groups from it. Leave them first, then try again.", with the names ordered and joined as backup's BACKUP-28.1 says. The old phone's approval stays on the API, and no one uses it, as when "Cancel" is tapped in the confirmation (SHARING-351.2). When there are only read-only copies, it is not stopped.
 
-不擋的話，取代之後這支手機原本在裡面的共同帳本被換掉，API 卻仍把這支手機當成它的成員手機：別的成員看到一支不再同步的手機，要有人把它移除。匯入有同一條（backup 的 BACKUP-28.1）。
+If it were not stopped, after the replacement the shared ledgers this phone was in would be replaced, yet the API would still count this phone as one of their member phones: the other members would see a phone that no longer syncs, and someone would have to remove it. Importing has the same rule (backup's BACKUP-28.1).
 
-#### Scenario: 收滿之前加入了
+#### Scenario: joined before every chunk is received
 
-- **WHEN** Dana 的手機的資料裡的共同帳本是 Osaka；新手機送出加入 Brisbane 的申請，在等待同意時按「Show QR Code」；Brisbane 的成員手機同意了它，它加入 Brisbane；之後 Dana 的手機送來資料
-- **THEN** 沒有跳出「Replace All Data?」；跳出「Leave Shared Groups First」，內容是「This phone is still a member of Brisbane, and moving the data here would remove that group from it. Leave the group first, then try again.」；對方收到 `{"type":"stop"}`，連線關閉；API 沒有收到完成換機的請求；本機資料裡 Brisbane 仍是共同帳本，沒有 Osaka 和 Coffee；手機上沒有留下暫存檔；畫面是舊手機那一邊，有「Scan QR Code」
+- **WHEN** the shared ledger in Dana's phone's data is Osaka; the new phone sends a request to join Brisbane, and while waiting for approval, taps "Show QR Code"; a member phone of Brisbane approves it, and it joins Brisbane; after that, Dana's phone sends the data
+- **THEN** "Replace All Data?" does not show; "Leave Shared Groups First" shows, with the message "This phone is still a member of Brisbane, and moving the data here would remove that group from it. Leave the group first, then try again."; the peer receives `{"type":"stop"}`, and the connection closes; the API has not received the finish request; in the local data, Brisbane is still a shared ledger, and there is no Osaka and no Coffee; no temporary file is left on the phone; the screen is the old phone's side, with "Scan QR Code"
 
-#### Scenario: 確認框跳出之後才加入
+#### Scenario: joined only after the confirmation shows
 
-- **WHEN** 同樣送出申請之後顯示 QR code；Dana 的手機送來資料，跳出「Replace All Data?」之後，Brisbane 的成員手機同意了它，它加入 Brisbane；接著按「Replace」
-- **THEN** 跳出同一個「Leave Shared Groups First」；本機資料裡 Brisbane 仍是共同帳本，沒有 Osaka 和 Coffee；secure store 裡沒有 Osaka 的群組鑰匙；API 沒有收到完成換機的請求；對方收到 `{"type":"stop"}`
+- **WHEN** after sending the request in the same way, it shows the QR code; Dana's phone sends the data, and after "Replace All Data?" shows, a member phone of Brisbane approves it, and it joins Brisbane; "Replace" is then tapped
+- **THEN** the same "Leave Shared Groups First" shows; in the local data, Brisbane is still a shared ledger, and there is no Osaka and no Coffee; the secure store has no group key of Osaka; the API has not received the finish request; the peer receives `{"type":"stop"}`
 
-#### Scenario: 幾個共同帳本
+#### Scenario: several shared ledgers
 
-- **WHEN** 新手機先有還不是共同帳本的群組 Tokyo；顯示 QR code 之後它加入 Brisbane，Tokyo 也成為共同帳本；之後 Dana 的手機送來資料
-- **THEN** 跳出「Leave Shared Groups First」，內容是「This phone is still a member of Tokyo and Brisbane, and moving the data here would remove those groups from it. Leave them first, then try again.」：Tokyo 在這支手機上建立得比較早
+- **WHEN** the new phone first has the group Tokyo, not yet a shared ledger; after showing the QR code, it joins Brisbane, and Tokyo also becomes a shared ledger; after that, Dana's phone sends the data
+- **THEN** "Leave Shared Groups First" shows, with the message "This phone is still a member of Tokyo and Brisbane, and moving the data here would remove those groups from it. Leave them first, then try again.": Tokyo was created earlier on this phone
 
-#### Scenario: 只有唯讀副本
+#### Scenario: only a read-only copy
 
-- **WHEN** 新手機上 Brisbane 是唯讀副本，原因是退出；按「Show QR Code」，Dana 的手機送來資料
-- **THEN** 跳出「Replace All Data?」
+- **WHEN** on the new phone, Brisbane is a read-only copy, with the reason left; "Show QR Code" is tapped, and Dana's phone sends the data
+- **THEN** "Replace All Data?" shows
 
-### Requirement: SHARING-353.1 完成換機要帶的事件讓這支手機在名冊裡代表原本那位成員
+### Requirement: SHARING-353.1 The events the finish request carries make this phone represent the original member in the roster
 
-WHEN 取代資料的 transaction 寫下完成換機要帶的事件（SHARING-352.2），the mobile app SHALL 替每個等著完成換機的共同帳本寫一個事件，各有新的事件 ID，是它待上傳的事件：這支手機的名冊紀錄的事件，紀錄的 ID 是這支手機的裝置 ID，代表的是你在這個共同帳本裡的那位成員的成員 ID（sync 的 SYNC-251.2，照匯出檔說的）、匯出檔的本機身分的使用者 ID，和這支手機的 box 公開金鑰（SHARING-136.1），名冊裡已經有這支手機的紀錄時帶著根據的版本。舊手機的名冊紀錄不改，仍代表那位成員：換機好了之後替群組換鑰匙的手機，照 SHARING-271.1 把它當成要離開的手機，寫下把它改成不代表任何人的事件，用新的鑰匙世代加密；所以每支成員手機下載到那個事件時，都照 SHARING-278.1 拿到新的群組鑰匙，沒有手機的鑰匙世代落在後面。沒有成員紀錄的事件：那位成員的名稱和「是否被移出群組」都不改，換機前後都有手機代表他（SHARING-323.1 的同一個做法）。每個事件的格式版本是 1，判定為可以套用，時間戳記是用校正後的時間和這支手機的裝置 ID 取的新時間戳記（SYNC-2.1），有好幾個共同帳本時一個接一個，比匯出檔記著的手機看過的最新時間戳記大；這筆名冊紀錄在同一個 transaction 裡照事件改好。所以取代一完成，這支手機上你仍是原本那位成員。
+WHEN the transaction replacing the data writes the events the finish request carries (SHARING-352.2), the mobile app SHALL write one event for each shared ledger waiting for the move to finish, each with a new event ID, as an event waiting to upload in that shared ledger: the event of this phone's roster record, whose record ID is this phone's device ID, representing the member ID of your member in this shared ledger (sync's SYNC-251.2, as the export file says), the user ID of the export file's local identity, and this phone's box public key (SHARING-136.1), carrying the version it is based on when the roster already has an entry for this phone. The old phone's roster record is not changed, and still represents that member: the phone that rotates the group's key after the move is done treats it as a phone leaving, as SHARING-271.1 says, and writes the event changing it to represent no one, encrypted with the new key epoch; so each member phone, when it downloads that event, gets the new group key as SHARING-278.1 says, and no phone's key epoch falls behind. There is no event of a member record: neither that member's name nor their "whether it is removed from the group" changes, and a phone represents them before and after the move (the same approach as SHARING-323.1's). Each event's format version is 1, it is judged as one that can be applied, and its stamp is a new stamp taken with the corrected time and this phone's device ID (SYNC-2.1), one after another when there are several shared ledgers, and later than the latest stamp the phone has seen that the export file records; this roster record is changed by the event in the same transaction. So as soon as the replacement is complete, you are still the original member on this phone.
 
-#### Scenario: Dana 的換機
+#### Scenario: Dana's move
 
-- **WHEN** 手機的時鐘和 API 的時間是 T+60,000；Dana 的手機送來資料，新手機按了「Replace」
-- **THEN** Brisbane 有一個待上傳的事件：名冊紀錄 N（新手機的裝置 ID）的第一個事件，代表 Dana 的成員 ID、Dana 的手機的使用者 ID 和新手機的 box 公開金鑰，沒有根據的版本；時間戳記的毫秒是 T+60,000，裝置 ID 是 N；沒有成員紀錄的事件，名冊紀錄 D 仍代表 Dana；Members 上是「Dana (You)」
+- **WHEN** the phone's clock and the API's time are T+60,000; Dana's phone sends the data, and the new phone taps "Replace"
+- **THEN** Brisbane has one event waiting to upload: the first event of roster record N (the new phone's device ID), representing Dana's member ID, the user ID of Dana's phone and the new phone's box public key, with no version it is based on; the stamp's milliseconds are T+60,000, and its device ID is N; there is no event of a member record, and roster record D still represents Dana; Members has "Dana (You)"
 
-#### Scenario: 建立群組的手機沒有自己的名冊紀錄
+#### Scenario: the phone that created the group has no roster record of its own
 
-- **WHEN** 舊手機是建立 Brisbane 的那一支，匯出檔的名冊裡沒有它的紀錄；它送來資料，新手機按了「Replace」
-- **THEN** Brisbane 的那個待上傳的事件是名冊紀錄 N 的第一個事件，代表建立群組的那位成員
+- **WHEN** the old phone is the one that created Brisbane, and the export file's roster has no entry for it; it sends the data, and the new phone taps "Replace"
+- **THEN** Brisbane's event waiting to upload is the first event of roster record N, representing the member who created the group
 
-#### Scenario: 兩個共同帳本
+#### Scenario: two shared ledgers
 
-- **WHEN** 舊手機在 Brisbane 和 Tokyo 裡
-- **THEN** 兩個共同帳本各有自己的一個事件，事件 ID 不同，時間戳記一個接一個
+- **WHEN** the old phone is in Brisbane and Tokyo
+- **THEN** the two shared ledgers each have one event of their own, with different event IDs, and stamps one after another
 
-#### Scenario: 這支手機以前在這個群組裡
+#### Scenario: this phone was in this group before
 
-- **WHEN** 匯出檔的名冊裡 N 的紀錄不代表任何人
-- **THEN** 名冊紀錄 N 的事件帶著根據的版本，是它改成不代表任何人的那個時間戳記
+- **WHEN** N's entry in the export file's roster represents no one
+- **THEN** roster record N's event carries the version it is based on, which is the stamp at which it was changed to represent no one
 
-### Requirement: SHARING-354.2 取代之後送完成換機的請求，好了之後告訴舊手機，共同帳本照常同步
+### Requirement: SHARING-354.2 After replacing the data, sends the finish request, tells the old phone once the move is done, and the shared ledgers sync as usual
 
-WHEN 取代資料的 transaction 完成，the mobile app SHALL 送完成換機的請求：路徑裡是本機資料記著的換機 ID，`groups` 是每個等著完成換機的共同帳本，依群組 ID 由小到大，每一項的 `events` 是 SHARING-353.1 替它寫下的事件，依寫下的順序，各照 SYNC-67.1 用這個共同帳本這支手機的鑰匙世代的群組鑰匙加密；之後才寫下的待上傳事件不在裡面。WHEN API 回答換機好了，the mobile app SHALL 在一個 SQLite transaction 裡，把那些共同帳本都記成不再等著完成換機，不再記著換機 ID，並把那些事件記成 API 確認過的，序號是回應裡的（SYNC-77.1、SYNC-161.1）；房間的連線還開著時送 `{"type":"done"}`，再關閉它；然後把每個共同帳本同步一次（SYNC-68.3）：API 說需要換鑰匙時，這支手機跟上之後替群組換（SHARING-275.1）。請求有了結果或等不到回應之後（SHARING-359.2），the mobile app SHALL 照 backup 的 BACKUP-14.1 回到 app 載入後的樣子，顯示搬進來的資料，不顯示完成的提示；被拒絕時的提示框照 SHARING-356.2，在那之後跳出。換機沒有好的時候不送 `done`：連線照原樣留著，到 app 回到載入後的樣子時關閉。
+WHEN the transaction that replaces the data completes, the mobile app SHALL send the finish request: the path has the move ID kept in the local data, and `groups` is each shared ledger waiting for the move to finish, in ascending order of group ID, the `events` of each item being the events SHARING-353.1 wrote for it, in the order they were written, each encrypted as SYNC-67.1 says with the group key of this phone's key epoch in this shared ledger; events waiting to upload written after that are not in it. WHEN the API answers that the move is done, the mobile app SHALL, in one SQLite transaction, record those shared ledgers all as no longer waiting for the move to finish, no longer keep the move ID, and record those events as confirmed by the API, with the sequence numbers in the response (SYNC-77.1, SYNC-161.1); when the room's connection is still open, send `{"type":"done"}`, then close it; then sync each shared ledger once (SYNC-68.3): when the API says a key rotation is needed, this phone rotates the group's key once it has caught up (SHARING-275.1). After the request has a result or gets no response (SHARING-359.2), the mobile app SHALL go back to how the app is after loading, as backup's BACKUP-14.1 says, showing the data moved in, with no alert that it finished; the alert for a refusal follows SHARING-356.2, and shows after that. When the move is not done, `done` is not sent: the connection stays as it is, and closes when the app goes back to how it is after loading.
 
-#### Scenario: 完成
+#### Scenario: finishing
 
-- **WHEN** Dana 的手機送來資料，新手機按了「Replace」
-- **THEN** API 收到 `POST /transfers/<X>/finish`，是新手機簽的，內容只有 `groups`，裡面只有 Brisbane，它的一個事件用 Brisbane 鑰匙世代 1 的群組鑰匙解得開，是 SHARING-353.1 的那一個；API 回答換機好了之後，Brisbane 不再等著完成換機，沒有待上傳的事件；對方收到 `{"type":"done"}`，連線關閉；選中 Expenses 分頁，清單上有 Coffee，沒有提示框
+- **WHEN** Dana's phone sends the data, and the new phone has tapped "Replace"
+- **THEN** the API receives `POST /transfers/<X>/finish`, signed by the new phone, whose body has only `groups`, in which there is only Brisbane, whose one event can be decrypted with Brisbane's group key of key epoch 1 and is the one of SHARING-353.1; once the API answers that the move is done, Brisbane is no longer waiting for the move to finish, and has no events waiting to upload; the peer receives `{"type":"done"}`, and the connection closes; the Expenses tab is selected, Coffee is on the list, and there is no alert
 
-#### Scenario: 好了之後同步並換鑰匙
+#### Scenario: syncing and rotating the key once the move is done
 
-- **WHEN** 接著的同步裡，API 對 Brisbane 回答需要換鑰匙
-- **THEN** 新手機送換鑰匙的請求，`epoch` 是 2，`remove` 是空的，帶著一個事件：名冊紀錄 D 改成不代表任何人；換好之後 secure store 裡有 Brisbane 鑰匙世代 2 的群組鑰匙
+- **WHEN** in the sync that follows, the API answers for Brisbane that a key rotation is needed
+- **THEN** the new phone sends a key rotation request with `epoch` 2 and an empty `remove`, carrying one event: roster record D changed to represent no one; once the key is rotated, the secure store has Brisbane's group key of key epoch 2
 
-#### Scenario: 等著的時候新增的支出不在請求裡
+#### Scenario: an expense added while waiting is not in the request
 
-- **WHEN** 完成換機的請求第一次沒有得到回應；使用者在 Brisbane 新增 Lunch；再送完成換機的請求
-- **THEN** 兩次請求的 `events` 都只有那一個名冊的事件，事件 ID 一樣；換機好了之後的同步才上傳 Lunch
+- **WHEN** the finish request gets no response the first time; the user adds Lunch in Brisbane; the finish request is sent again
+- **THEN** in each of the two requests, `events` has only that one roster event, with the same event ID; only the sync after the move is done uploads Lunch
 
-#### Scenario: 沒有好就不送 done
+#### Scenario: not sending done when the move is not done
 
-- **WHEN** 完成換機的請求沒有得到回應；或被拒絕，原因是換機作廢了
-- **THEN** 對方都沒有收到 `{"type":"done"}`
+- **WHEN** the finish request gets no response; or it is refused, with the reason move stale
+- **THEN** in each case, the peer does not receive `{"type":"done"}`
 
-### Requirement: SHARING-355.2 等著完成換機的共同帳本不下載也不上傳，同步它時先送完成換機的請求
+### Requirement: SHARING-355.2 A shared ledger waiting for the move to finish neither downloads nor uploads, and syncing it sends the finish request first
 
-WHILE 一個共同帳本等著完成換機，the mobile app SHALL 不替它送下載、上傳、快照、拿鑰匙和換鑰匙的請求；WHEN 它要同步（SYNC-88.1、SYNC-89.4、SYNC-318.1，和別的 requirement 說的「先同步」），the mobile app SHALL 改送完成換機的請求（SHARING-354.2），同一個換機的幾個共同帳本同時要同步時只送一個；API 回答換機好了，才照常同步（sync 的 SYNC-68.3）。API 這時還沒有把這支手機當成成員手機：它替這個群組送的別的請求——列出申請和成員手機、邀請、同意和移除——會被拒絕，原因是不是成員，照各自的 requirement 處理，都不改本機資料；退出的請求在換機好了之前不送（SHARING-276.2）。這個請求算這次同步的請求：它沒有得到回應時，這次同步停在沒有得到回應的請求，畫面照 sync 的 SYNC-316.2 說明。所以 app 下次打開時自己再試一次，不必使用者做什麼。等著完成換機的共同帳本照常記帳和修改，寫下的事件等換機好了才上傳（SYNC-165.1 的同一個做法）；它不是唯讀副本，Members 和群組的畫面照共同帳本顯示。IF 請求得到的不是換機好了，也不是 SHARING-356.2 的拒絕——沒有得到回應、5xx、看不懂的回應、請求太多或時鐘——THEN the mobile app SHALL 讓那些共同帳本仍等著完成換機，換機 ID 留著，下次同步再送。IF 要送完成換機的請求時這支手機授權失效（SHARING-29.1），THEN the mobile app SHALL 不送它，在一個 SQLite transaction 裡把每個等著完成換機的共同帳本記成唯讀副本，原因是授權失效（sync 的 SYNC-301.1、SYNC-302.1），不再等著完成換機，不再記著換機 ID，不跳出提示框：這支手機簽不了請求，再等也完成不了。匯入讓這支手機授權失效時（backup 的 BACKUP-29.1），匯出檔裡等著完成換機的共同帳本在匯入完成時就是這樣，不等同步。之後這支手機沒有等著完成換機的共同帳本，Move to a New Phone 照 SHARING-340.2。完成換機的請求只靠這支手機的簽名和本機資料記著的換機 ID，所以等著完成換機時匯出的檔案，之後在同一支手機匯入，也照這一條再送一次。
+WHILE a shared ledger is waiting for the move to finish, the mobile app SHALL send no download, upload or snapshot requests for it, no request that gets keys and no key rotation request; WHEN it is to sync (SYNC-88.1, SYNC-89.4, SYNC-318.1, and the "sync first" other requirements speak of), the mobile app SHALL send the finish request instead (SHARING-354.2), sending only one when several shared ledgers of the same move are to sync at the same time; only once the API answers that the move is done does it sync as usual (sync's SYNC-68.3). At this point the API does not yet treat this phone as a member phone: the other requests it sends for this group—listing requests and member phones, inviting, approving and removing—are refused, with the reason not a member, each handled as its own requirement says, none of them changing the local data; the leave request is not sent before the move is done (SHARING-276.2). This request counts as a request of this sync: when it gets no response, this sync stops at a request that got no response, and the screen explains it as sync's SYNC-316.2 says. So the next time the app opens, it tries again by itself, with nothing for the user to do. A shared ledger waiting for the move to finish is used for bookkeeping and changed as usual, and the events written are uploaded only once the move is done (the same way as SYNC-165.1); it is not a read-only copy, and Members and the group's screen show it as a shared ledger. IF what the request gets is neither the answer that the move is done nor a refusal of SHARING-356.2—no response, 5xx, a response the phone cannot read, too many requests or clock—THEN the mobile app SHALL keep those shared ledgers waiting for the move to finish, keep the move ID, and send it again at the next sync. IF this phone's authorization has lapsed when the finish request is to be sent (SHARING-29.1), THEN the mobile app SHALL not send it, and, in one SQLite transaction, record each shared ledger waiting for the move to finish as a read-only copy with the reason authorization lapsed (sync's SYNC-301.1, SYNC-302.1), no longer waiting for the move to finish, no longer keeping the move ID, with no alert shown: this phone cannot sign requests, and however long it waits, it cannot finish. When an import makes this phone's authorization lapse (backup's BACKUP-29.1), the shared ledgers in the export file that are waiting for the move to finish are like this as soon as the import completes, without waiting for a sync. After that, this phone has no shared ledger waiting for the move to finish, and Move to a New Phone follows SHARING-340.2. The finish request relies only on this phone's signature and the move ID kept in the local data, so a file exported while waiting for the move to finish, when later imported on the same phone, also sends it again under this requirement.
 
-#### Scenario: 沒有網路時取代了資料
+#### Scenario: the data replaced with no network
 
-- **WHEN** 新手機按了「Replace」，完成換機的請求送不出去
-- **THEN** 回到 app 載入後的樣子，清單上有 Coffee；Brisbane 仍等著完成換機，它的畫面有一行「Connect to the internet to sync this group. New changes stay on this phone until then.」；API 沒有收到 Brisbane 的下載和上傳
+- **WHEN** the new phone has tapped "Replace", and the finish request cannot be sent
+- **THEN** the app goes back to how it is after loading, and Coffee is on the list; Brisbane is still waiting for the move to finish, and its screen has the line "Connect to the internet to sync this group. New changes stay on this phone until then."; the API receives no download or upload for Brisbane
 
-#### Scenario: 重新啟動之後自己完成
+#### Scenario: finishing by itself after a relaunch
 
-- **WHEN** 接著有了網路，重新啟動 app
-- **THEN** API 收到完成換機的請求，內容和 SHARING-354.2 的一樣；換機好了之後 API 才收到 Brisbane 的下載
+- **WHEN** then there is a network, and the app is relaunched
+- **THEN** the API receives the finish request, with the same body as in SHARING-354.2; only once the move is done does the API receive Brisbane's download
 
-#### Scenario: 等著的時候記帳
+#### Scenario: bookkeeping while waiting
 
-- **WHEN** Brisbane 等著完成換機，沒有網路；在它裡面新增 Lunch
-- **THEN** 存得下，Lunch 的事件是待上傳的事件，時間戳記的裝置 ID 是新手機的；API 沒有收到上傳
+- **WHEN** Brisbane is waiting for the move to finish, with no network; Lunch is added in it
+- **THEN** it is saved, and Lunch's event is an event waiting to upload, whose stamp's device ID is the new phone's; the API receives no upload
 
-#### Scenario: 兩個共同帳本只送一個請求
+#### Scenario: two shared ledgers send only one request
 
-- **WHEN** 舊手機在 Brisbane 和 Tokyo 裡；新手機取代資料時沒有網路，之後有了網路，重新啟動 app
-- **THEN** API 只收到一個完成換機的請求，`groups` 是這兩個群組
+- **WHEN** the old phone is in Brisbane and Tokyo; there is no network when the new phone replaces its data; then there is a network, and the app is relaunched
+- **THEN** the API receives only one finish request, with `groups` being these two groups
 
-#### Scenario: API 一時回答不了
+#### Scenario: the API cannot answer for now
 
-- **WHEN** 完成換機的請求得到 500；或看不懂的回應
-- **THEN** Brisbane 都仍等著完成換機，不是唯讀副本，本機資料還記著換機 ID；沒有提示框
+- **WHEN** the finish request gets 500; or a response the phone cannot read
+- **THEN** in each case, Brisbane is still waiting for the move to finish and is not a read-only copy, and the local data still keeps the move ID; there is no alert
 
-#### Scenario: 往下拉
+#### Scenario: pulling down
 
-- **WHEN** Brisbane 等著完成換機，在它的畫面往下拉
-- **THEN** API 收到完成換機的請求
+- **WHEN** Brisbane is waiting for the move to finish, and its screen is pulled down
+- **THEN** the API receives the finish request
 
-#### Scenario: 等著的時候匯出，換機好了之後匯入
+#### Scenario: exporting while waiting, importing after the move is done
 
-- **WHEN** Brisbane 等著完成換機時按「Export Data」；之後有了網路，換機好了；再在這支手機匯入那個匯出檔
-- **THEN** Brisbane 又等著完成換機；接著的同步送完成換機的請求，換機 ID 和事件 ID 和第一次的一樣；API 回答換機好了之後，Brisbane 不再等著完成換機，照常同步
+- **WHEN** "Export Data" is tapped while Brisbane is waiting for the move to finish; afterwards there is a network, and the move is done; then that export file is imported on this phone
+- **THEN** Brisbane is waiting for the move to finish again; the sync that follows sends the finish request, with the move ID and the event ID the same as the first time's; once the API answers that the move is done, Brisbane is no longer waiting for the move to finish, and syncs as usual
 
-#### Scenario: 備份還原到另一支手機
+#### Scenario: a backup restored to another phone
 
-- **WHEN** Brisbane 等著完成換機；這支手機的本機資料被複製到另一支手機，那支手機的 secure store 是空的；在那支手機上打開 app
-- **THEN** Brisbane 是唯讀副本，原因是授權失效，本機資料不再記著換機 ID；app 沒有發出任何網路請求，沒有提示框；Move to a New Phone 是新手機那一邊，有「Show QR Code」，沒有「Try Again」
+- **WHEN** Brisbane is waiting for the move to finish; this phone's local data is copied to another phone, whose secure store is empty; the app is opened on that phone
+- **THEN** Brisbane is a read-only copy with the reason authorization lapsed, and the local data no longer keeps the move ID; the app makes no network request, and there is no alert; Move to a New Phone is the new phone's side, with "Show QR Code" and without "Try Again"
 
-#### Scenario: 等著的時候匯出，在另一支手機匯入
+#### Scenario: exporting while waiting, importing on another phone
 
-- **WHEN** Brisbane 等著完成換機時按「Export Data」；一支 secure store 裡沒有那個 seed 的手機匯入那個匯出檔
-- **THEN** 匯入完成時 Brisbane 就是唯讀副本，原因是授權失效，本機資料不記著換機 ID；Move to a New Phone 是新手機那一邊
+- **WHEN** "Export Data" is tapped while Brisbane is waiting for the move to finish; a phone whose secure store does not have that seed imports that export file
+- **THEN** as soon as the import completes, Brisbane is a read-only copy with the reason authorization lapsed, and the local data does not keep the move ID; Move to a New Phone is the new phone's side
 
-### Requirement: SHARING-356.2 完成換機被拒絕時，那些共同帳本成為唯讀副本，並說明舊手機還能用
+### Requirement: SHARING-356.2 When finishing the move is refused, those shared ledgers become read-only copies, with an explanation that the old phone can still be used
 
-IF 完成換機的請求被拒絕，原因是沒有這個換機、換機過期了、換機作廢了、已經是成員、群組滿了或內容不對，THEN the mobile app SHALL 在一個 SQLite transaction 裡把每個等著完成換機的共同帳本記成唯讀副本，原因是不是成員（sync 的 SYNC-302.1），不再等著完成換機，不再記著換機 ID，沒有記著被接手或被換機取代（sync 的 SYNC-330.2）；並跳出提示框，標題「Shared Groups Weren't Moved」，內容「Your data is on this phone, but your shared groups couldn't be moved here. They are read-only copies on this phone, and your old phone still has access. To move them, show a new QR code on this phone and scan it with your old phone.」。API 不會對開始換機的手機回答換機用過了：它完成過的換機，再送得到的是同一個回答（SHARING-316.2）。舊手機沒有被換掉（SHARING-315.2），照常同步；使用者從這支手機再顯示一次 QR code，再搬一次，那一次取代這支手機上的全部資料，連同這些副本。這個提示框在 app 回到載入後的樣子之後跳出（SHARING-354.2）；同步時才被拒絕的（SHARING-355.2），在那次同步結束時跳出。
+IF the finish request is refused, with the reason no such move, move expired, move stale, already a member, group full or invalid body, THEN the mobile app SHALL, in one SQLite transaction, record each shared ledger waiting for the move to finish as a read-only copy with the reason not a member (sync's SYNC-302.1), no longer waiting for the move to finish, no longer keeping the move ID, and not recorded as taken over or as replaced by moving to a new phone (sync's SYNC-330.2); and show an alert titled "Shared Groups Weren't Moved" with the message "Your data is on this phone, but your shared groups couldn't be moved here. They are read-only copies on this phone, and your old phone still has access. To move them, show a new QR code on this phone and scan it with your old phone.". The API never answers the phone that started a move with move used: for a move it has finished, sending again gets the same answer (SHARING-316.2). The old phone has not been replaced (SHARING-315.2), and syncs as usual; the user shows a QR code again from this phone and moves again, and that move replaces all the data on this phone, these copies included. This alert shows after the app goes back to how it is after loading (SHARING-354.2); one refused only at a sync (SHARING-355.2) shows when that sync ends.
 
-#### Scenario: 作廢
+#### Scenario: stale
 
-- **WHEN** 新手機按「Replace」；API 對完成換機的請求回答換機作廢了
-- **THEN** Brisbane 是唯讀副本，橫幅是「You're no longer a member of this group. This copy is read-only and won't update.」，它那個名冊的事件仍是待上傳的事件；本機資料不再記著換機 ID；清單上有 Coffee；跳出「Shared Groups Weren't Moved」和那段內容
+- **WHEN** the new phone taps "Replace"; the API answers the finish request with move stale
+- **THEN** Brisbane is a read-only copy, with the banner "You're no longer a member of this group. This copy is read-only and won't update.", and its roster event is still an event waiting to upload; the local data no longer keeps the move ID; Coffee is on the list; "Shared Groups Weren't Moved" shows, with that message
 
-#### Scenario: 每一種原因
+#### Scenario: each reason
 
-- **WHEN** API 回答沒有這個換機；換機過期了；已經是成員；群組滿了；或內容不對
-- **THEN** 每一種 Brisbane 都成為唯讀副本，都跳出同一個提示框
+- **WHEN** the API answers no such move; move expired; already a member; group full; or invalid body
+- **THEN** in each case, Brisbane becomes a read-only copy, and the same alert shows
 
-#### Scenario: 過了一小時才連上線
+#### Scenario: online only an hour later
 
-- **WHEN** 新手機取代資料時沒有網路；一小時之後有了網路，重新啟動 app，API 對完成換機的請求回答換機過期了
-- **THEN** Brisbane 成為唯讀副本；這次同步結束時跳出「Shared Groups Weren't Moved」
+- **WHEN** there is no network when the new phone replaces its data; an hour later there is a network, the app is relaunched, and the API answers the finish request with move expired
+- **THEN** Brisbane becomes a read-only copy; "Shared Groups Weren't Moved" shows when this sync ends
 
-#### Scenario: 之後再搬一次
+#### Scenario: moving again afterwards
 
-- **WHEN** 接著點「Move to a New Phone」
-- **THEN** 是新手機那一邊，有「Show QR Code」
+- **WHEN** then "Move to a New Phone" is tapped
+- **THEN** it is the new phone's side, with "Show QR Code"
 
-### Requirement: SHARING-357.2 有等著完成換機的共同帳本時，Move to a New Phone 說明並可以再試
+### Requirement: SHARING-357.2 When there are shared ledgers waiting for the move to finish, Move to a New Phone explains this and can try again
 
-WHILE 這支手機有等著完成換機的共同帳本，the mobile app SHALL 讓 Move to a New Phone 由上而下顯示「Your data is on this phone. Connect to the internet to finish moving your shared groups.」和角色為 button、名稱為「Try Again」的按鈕，沒有「Show QR Code」、「Scan QR Code」、文字欄位和「Continue」。WHEN 使用者按「Try Again」，the mobile app SHALL 送完成換機的請求（SHARING-354.2），結果照 SHARING-354.2 到 SHARING-356.2；沒有得到回應時跳出標題「Unable to Move Data」、內容「Connect to the internet and try again.」的提示框；這支手機授權失效時照 SHARING-355.2，不送請求，也不跳出提示框。不再有等著完成換機的共同帳本時，畫面照 SHARING-340.2。
+WHILE this phone has shared ledgers waiting for the move to finish, the mobile app SHALL make Move to a New Phone show, from top to bottom, "Your data is on this phone. Connect to the internet to finish moving your shared groups." and a button with the role button and the accessibility label "Try Again", with no "Show QR Code", "Scan QR Code", text field or "Continue". WHEN the user taps "Try Again", the mobile app SHALL send the finish request (SHARING-354.2), with the result as SHARING-354.2 to SHARING-356.2 say; when it gets no response, show an alert titled "Unable to Move Data" with the message "Connect to the internet and try again."; when this phone's authorization has lapsed, follow SHARING-355.2, sending no request and showing no alert either. Once there are no longer shared ledgers waiting for the move to finish, the screen follows SHARING-340.2.
 
-#### Scenario: 等著完成
+#### Scenario: waiting to finish
 
-- **WHEN** Brisbane 等著完成換機；點「Move to a New Phone」
-- **THEN** 由上而下是「Your data is on this phone. Connect to the internet to finish moving your shared groups.」和「Try Again」；沒有「Show QR Code」和「Scan QR Code」
+- **WHEN** Brisbane is waiting for the move to finish; "Move to a New Phone" is tapped
+- **THEN** from top to bottom are "Your data is on this phone. Connect to the internet to finish moving your shared groups." and "Try Again"; there is no "Show QR Code" or "Scan QR Code"
 
-#### Scenario: 再試成功
+#### Scenario: trying again succeeds
 
-- **WHEN** 有了網路，按「Try Again」
-- **THEN** API 收到完成換機的請求；換機好了之後，畫面成為舊手機那一邊：這支手機在 Brisbane 裡
+- **WHEN** there is a network, and "Try Again" is tapped
+- **THEN** the API receives the finish request; once the move is done, the screen becomes the old phone's side: this phone is in Brisbane
 
-#### Scenario: 再試仍沒有網路
+#### Scenario: still no network when trying again
 
-- **WHEN** 沒有網路，按「Try Again」
-- **THEN** 跳出「Unable to Move Data」，內容是「Connect to the internet and try again.」；畫面不變
+- **WHEN** there is no network, and "Try Again" is tapped
+- **THEN** "Unable to Move Data" shows, with the message "Connect to the internet and try again."; the screen does not change
 
-#### Scenario: 再試時才知道授權失效
+#### Scenario: learning only on trying again that authorization has lapsed
 
-- **WHEN** Brisbane 等著完成換機，Move to a New Phone 開著；secure store 裡這支手機的 seed 不見了；按「Try Again」
-- **THEN** API 沒有收到請求；Brisbane 是唯讀副本，原因是授權失效；畫面是新手機那一邊，沒有提示框
+- **WHEN** Brisbane is waiting for the move to finish, and Move to a New Phone is open; this phone's seed is gone from the secure store; "Try Again" is tapped
+- **THEN** the API receives no request; Brisbane is a read-only copy with the reason authorization lapsed; the screen is the new phone's side, and there is no alert
 
-### Requirement: SHARING-358.2 換機、匯出和匯入一次只進行一個
+### Requirement: SHARING-358.2 Moving to a new phone, exporting and importing: only one goes on at a time
 
-WHILE 換機正在進行，the mobile app SHALL 讓 Move to a New Phone 上沒有「Show QR Code」、「Scan QR Code」和「Continue」，或讓它們停用，「Try Again」在它的請求還沒有結果時也停用，Settings 根畫面的「Export Data」和「Import Data」停用；離開這個畫面不中斷它，提示框和確認框照樣跳出。WHILE 匯出或匯入正在進行（backup 的 BACKUP-8.1、BACKUP-22.1），「Move to a New Phone」那一列停用。所以連按兩次只做一次。
+WHILE a move is in progress, the mobile app SHALL make Move to a New Phone have no "Show QR Code", "Scan QR Code" and "Continue", or have them disabled, disable "Try Again" too while its request has no result yet, and disable "Export Data" and "Import Data" on the Settings root screen; leaving this screen does not interrupt the move, and alerts and confirmations still show. WHILE an export or an import is in progress (backup's BACKUP-8.1, BACKUP-22.1), the "Move to a New Phone" row is disabled. So tapping two times in a row does it only once.
 
-#### Scenario: 連按兩次 Show QR Code
+#### Scenario: tapping Show QR Code two times in a row
 
-- **WHEN** 連按兩次「Show QR Code」
-- **THEN** API 只收到一個開始換機的請求
+- **WHEN** "Show QR Code" is tapped two times in a row
+- **THEN** the API receives only one start request
 
-#### Scenario: 連按兩次 Move to New Phone
+#### Scenario: tapping Move to New Phone two times in a row
 
-- **WHEN** Dana 的手機輸入驗證碼之後連按兩次「Move to New Phone」
-- **THEN** 對方只收到一個 `key`
+- **WHEN** on Dana's phone, after the verification code is typed, "Move to New Phone" is tapped two times in a row
+- **THEN** the peer receives only one `key`
 
-#### Scenario: 換機進行中
+#### Scenario: a move in progress
 
-- **WHEN** 新手機顯示著 QR code；回到 Settings 根畫面
-- **THEN** 「Export Data」和「Import Data」是停用的；按「Cancel」之後都恢復
+- **WHEN** the new phone is showing the QR code; it goes back to the Settings root screen
+- **THEN** "Export Data" and "Import Data" are disabled; after "Cancel" is tapped, each is no longer disabled
 
-#### Scenario: 舊手機準備中
+#### Scenario: the old phone getting ready
 
-- **WHEN** Dana 的手機讀到 P，同步的請求還沒有回應
-- **THEN** 畫面是「Preparing…」，沒有「Scan QR Code」和「Continue」；Settings 根畫面的「Export Data」和「Import Data」是停用的
+- **WHEN** Dana's phone reads P, and the sync's request has no response yet
+- **THEN** the screen is "Preparing…", with no "Scan QR Code" or "Continue"; "Export Data" and "Import Data" on the Settings root screen are disabled
 
-#### Scenario: 匯出中
+#### Scenario: exporting
 
-- **WHEN** 點「Export Data」，分享畫面還開著
-- **THEN** 「Move to a New Phone」是停用的；分享畫面關閉之後恢復
+- **WHEN** "Export Data" is tapped, and the share sheet is still open
+- **THEN** "Move to a New Phone" is disabled; after the share sheet closes, it is no longer disabled
 
-### Requirement: SHARING-359.2 換機的請求和對方的回答等不到時，到期限就放棄
+### Requirement: SHARING-359.2 When the move's requests and the peer's answers do not come in time, the wait is given up at the time limit
 
-IF 開始、同意或完成換機的請求送出 60,000 毫秒之後還沒有得到回應，或房間的連線 60,000 毫秒還沒有連上，THEN the mobile app SHALL 放棄它，照沒有得到回應或連不上處理（SHARING-373.1、SHARING-377.1、SHARING-344.2、SHARING-355.2），之後才到的回應不算。IF 手機等著對方自己會回的訊息——舊手機送了 `key` 之後等 `ready` 或 `wrong-code`，送了一塊之後等它的 `ack`；新手機收到 `start` 之後等第 0 塊，送了 `ack` 之後等下一塊——60,000 毫秒沒有等到，THEN the mobile app SHALL 照連線斷了處理（SHARING-384.1）。新手機送了 `ready` 之後等 `start`，等的是舊手機的同意的請求，舊手機可能還要再同步、再打包、再送一次（SHARING-381.1），所以等得比較久：IF 手機校正後的時間到了開始換機的回應的 `expiresAtMs` 加 60,000 毫秒，還沒有等到 `start`，THEN the mobile app SHALL 照連線斷了處理；API 過了 `expiresAtMs` 就不接受同意（SHARING-313.2），在那之前送出的同意的請求最多再等 60,000 毫秒，所以到那時還沒有 `start`，就不會有了。舊手機的每一塊都被確認之後等 `done`，等的是新手機的使用者按「Replace」：IF 手機校正後的時間到了 API 回答同意了的那個回應的 `expiresAtMs`，還沒有等到 `done`，THEN the mobile app SHALL 照連線斷了處理，也就是 SHARING-384.1 的「Check Your New Phone」；過了那時新手機完成不了這個換機（SHARING-313.2），`done` 不會來了。等使用者的時候不算：新手機等舊手機連上、等 `key`，到 QR code 過期為止（SHARING-374.1）；舊手機等使用者輸入驗證碼，沒有期限。
+IF the start request, the approval request or the finish request has still got no response 60,000 milliseconds after it is sent, or the room's connection has still not connected in 60,000 milliseconds, THEN the mobile app SHALL give it up, and handle it as getting no response or failing to connect (SHARING-373.1, SHARING-377.1, SHARING-344.2, SHARING-355.2); a response that arrives afterwards does not count. IF the phone, waiting for a message the peer replies with on its own—the old phone, after sending `key`, waiting for `ready` or `wrong-code`, and after sending a chunk, waiting for its `ack`; the new phone, after receiving `start`, waiting for the zeroth chunk, and after sending an `ack`, waiting for the next chunk—has not received it in 60,000 milliseconds, THEN the mobile app SHALL treat it as the connection dropping (SHARING-384.1). When the new phone, after sending `ready`, waits for `start`, what it waits for is the old phone's approval request, and the old phone may still need to sync again, bundle again and send again (SHARING-381.1), so it waits longer: IF the phone's corrected time reaches the `expiresAtMs` of the response to the start request plus 60,000 milliseconds, and `start` has still not come, THEN the mobile app SHALL treat it as the connection dropping; past `expiresAtMs` the API no longer accepts an approval (SHARING-313.2), and an approval request sent before then waits at most another 60,000 milliseconds, so when there is still no `start` by that time, there will be none. After every chunk of the old phone is confirmed, it waits for `done`, that is, for the user of the new phone to tap "Replace": IF the phone's corrected time reaches the `expiresAtMs` of the response in which the API answered that the move is approved, and `done` has still not come, THEN the mobile app SHALL treat it as the connection dropping, that is, SHARING-384.1's "Check Your New Phone"; past that time the new phone cannot finish this move (SHARING-313.2), and `done` will not come. Waiting for the user does not count: the new phone waits for the old phone to connect and for `key` until the QR code expires (SHARING-374.1); the old phone waits for the user to type the verification code with no time limit.
 
-#### Scenario: 開始換機
+#### Scenario: starting a move
 
-- **WHEN** 開始換機的請求一直沒有回應
-- **THEN** 60,000 毫秒之後跳出「Unable to Show QR Code」，內容是「Connect to the internet and try again.」
+- **WHEN** the start request never gets a response
+- **THEN** after 60,000 milliseconds, "Unable to Show QR Code" shows, with the message "Connect to the internet and try again."
 
-#### Scenario: 同意
+#### Scenario: an approval
 
-- **WHEN** 同意的請求一直沒有回應
-- **THEN** 60,000 毫秒之後跳出「Unable to Move Data」，內容是「Connect to the internet and try again.」
+- **WHEN** the approval request never gets a response
+- **THEN** after 60,000 milliseconds, "Unable to Move Data" shows, with the message "Connect to the internet and try again."
 
-#### Scenario: 完成換機
+#### Scenario: finishing the move
 
-- **WHEN** 完成換機的請求一直沒有回應
-- **THEN** 60,000 毫秒之後回到 app 載入後的樣子，Brisbane 仍等著完成換機；之後那個請求得到換機好了的回應，Brisbane 仍等著，到下一次同步再送一次才完成
+- **WHEN** the finish request never gets a response
+- **THEN** after 60,000 milliseconds, the app goes back to how it is after loading, and Brisbane is still waiting for the move to finish; when that request later gets the response that the move is done, Brisbane is still waiting, and finishes only when the next sync sends it again
 
-#### Scenario: 對方不回
+#### Scenario: the peer does not answer
 
-- **WHEN** Dana 的手機送了 `key`，對方一直沒有回；或它送了第 0 塊，對方一直沒有回 `ack`
-- **THEN** 59,999 毫秒時畫面不變；60,000 毫秒時跳出 SHARING-384.1 連線斷了的提示框
+- **WHEN** Dana's phone has sent `key`, and the peer never answers; or it has sent the zeroth chunk, and the peer never answers with an `ack`
+- **THEN** at 59,999 milliseconds the screen does not change; at 60,000 milliseconds, SHARING-384.1's alert for the connection dropping shows
 
-#### Scenario: 舊手機不送 start
+#### Scenario: the old phone does not send start
 
-- **WHEN** 新手機顯示了 QR code，開始換機的回應的 `expiresAtMs` 是 E；它在 T+30,000 送了 `ready`，對方一直沒有送 `start`
-- **THEN** E+59,999 時畫面仍是「Waiting for your old phone…」，沒有提示框，連線還開著；E+60,000 時跳出 SHARING-384.1 連線斷了的提示框
+- **WHEN** the new phone has shown the QR code, and the `expiresAtMs` of the response to the start request is E; it sends `ready` at T+30,000, and the peer never sends `start`
+- **THEN** at E+59,999 the screen is still "Waiting for your old phone…", with no alert, and the connection is still open; at E+60,000, SHARING-384.1's alert for the connection dropping shows
 
-#### Scenario: 舊手機送到一半不送
+#### Scenario: the old phone stops sending partway
 
-- **WHEN** 新手機收到 `start`，對方一直沒有送第 0 塊；或它送了第 0 塊的 `ack`，對方一直沒有送第 1 塊
-- **THEN** 59,999 毫秒時畫面不變；60,000 毫秒時跳出 SHARING-384.1 連線斷了的提示框
+- **WHEN** the new phone receives `start`, and the peer never sends the zeroth chunk; or it has sent the zeroth chunk's `ack`, and the peer never sends the first chunk
+- **THEN** at 59,999 milliseconds the screen does not change; at 60,000 milliseconds, SHARING-384.1's alert for the connection dropping shows
 
-#### Scenario: 等使用者的時候
+#### Scenario: while waiting for the user
 
-- **WHEN** Dana 的手機顯示著驗證碼的欄位，使用者五分鐘沒有按；或它的每一塊都被確認了，對方五分鐘沒有送 `done`
-- **THEN** 都沒有提示框，連線還開著
+- **WHEN** Dana's phone shows the verification code's field, and the user taps nothing for five minutes; or every chunk it sent has been confirmed, and the peer does not send `done` for five minutes
+- **THEN** in each case, there is no alert, and the connection is still open
 
-#### Scenario: 新手機一直沒有說好了
+#### Scenario: the new phone never says it is done
 
-- **WHEN** Dana 的手機的每一塊都被確認了，API 回答同意了的回應的 `expiresAtMs` 是 A；對方一直沒有送 `done`
-- **THEN** A 的前一毫秒畫面仍是「Waiting for your new phone…」，沒有提示框；到了 A，跳出「Check Your New Phone」，連線關閉，Brisbane 仍是共同帳本
+- **WHEN** every chunk of Dana's phone has been confirmed, and the `expiresAtMs` of the response in which the API answered that the move is approved is A; the peer never sends `done`
+- **THEN** at the millisecond before A, the screen is still "Waiting for your new phone…", with no alert; at A, "Check Your New Phone" shows, the connection closes, and Brisbane is still a shared ledger
 
-### Requirement: SHARING-383.1 新手機說換機好了時，舊手機同步並說明
+### Requirement: SHARING-383.1 When the new phone says the move is done, the old phone syncs and explains
 
-WHEN 舊手機的每一塊都被確認之後，對方送來 `done`，the mobile app SHALL 關閉連線，刪掉暫存檔，把這支手機在裡面的每個共同帳本同步一次（SYNC-68.3、SYNC-89.4）：API 回答它不是成員、帶著 `x-replaced: transfer` 的那些成為唯讀副本，記著被換機取代（sync 的 SYNC-330.2）；同步都結束之後，不管結果，跳出標題「Move Complete」、內容「Your data is on your new phone. This phone keeps your personal expenses and a read-only copy of each shared group.」的提示框，畫面照 SHARING-340.2。`done` 本身不改本機資料：共同帳本只因為 API 的回答成為唯讀副本，那次同步沒有得到回應時，到下一次同步才會。
+WHEN, after every chunk of the old phone has been confirmed, the peer sends `done`, the mobile app SHALL close the connection, delete the temporary files, and sync once each shared ledger this phone is in (SYNC-68.3, SYNC-89.4): those for which the API answers that this phone is not a member, with `x-replaced: transfer`, become read-only copies, recorded as replaced by moving to a new phone (sync's SYNC-330.2); once the syncs have all ended, whatever their results, show an alert titled "Move Complete" with the message "Your data is on your new phone. This phone keeps your personal expenses and a read-only copy of each shared group.", and the screen follows SHARING-340.2. `done` itself does not change the local data: a shared ledger becomes a read-only copy only because of the API's answer, and when that sync gets no response, it becomes one only at the next sync.
 
-#### Scenario: 好了
+#### Scenario: done
 
-- **WHEN** Dana 的手機的每一塊都被確認了；API 上新手機完成了換機；對方送 `{"type":"done"}`
-- **THEN** API 收到 Brisbane 的下載，回答不是成員，帶著 `x-replaced: transfer`；Brisbane 成為唯讀副本，橫幅是「You moved this group to another phone. This copy is read-only and won't update.」；跳出「Move Complete」，內容是「Your data is on your new phone. This phone keeps your personal expenses and a read-only copy of each shared group.」；關掉之後畫面是新手機那一邊；Coffee 還在
+- **WHEN** every chunk of Dana's phone has been confirmed; on the API, the new phone has finished the move; the peer sends `{"type":"done"}`
+- **THEN** the API receives Brisbane's download, and answers not a member, with `x-replaced: transfer`; Brisbane becomes a read-only copy, with the banner "You moved this group to another phone. This copy is read-only and won't update."; "Move Complete" shows, with the message "Your data is on your new phone. This phone keeps your personal expenses and a read-only copy of each shared group."; once it is closed, the screen is the new phone's side; Coffee is still there
 
-#### Scenario: 同步沒有回應
+#### Scenario: the sync gets no response
 
-- **WHEN** 對方送 `done`，接著 Brisbane 的下載沒有得到回應
-- **THEN** 仍跳出「Move Complete」；Brisbane 還不是唯讀副本，下一次同步得到那個回答時才是
+- **WHEN** the peer sends `done`, and then Brisbane's download gets no response
+- **THEN** "Move Complete" still shows; Brisbane is not a read-only copy yet, and becomes one only when the next sync gets that answer
 
-#### Scenario: API 上其實還沒有換
+#### Scenario: not actually replaced on the API yet
 
-- **WHEN** 對方送 `done`，API 對 Brisbane 的下載照常回答一頁
-- **THEN** Brisbane 仍是共同帳本，不是唯讀副本
+- **WHEN** the peer sends `done`, and the API answers Brisbane's download with a page as usual
+- **THEN** Brisbane is still a shared ledger, not a read-only copy
 
-### Requirement: SHARING-384.1 取消、對方停下來和連線斷了的時候，兩支手機的資料都不變
+### Requirement: SHARING-384.1 On cancelling, on the peer stopping and on the connection dropping, the two phones' data does not change
 
-WHEN 使用者在換機進行中按「Cancel」，the mobile app SHALL 結束這一次換機：對方連著時送 `{"type":"stop"}`，關閉連線，刪掉暫存檔，畫面回到 SHARING-340.2，不跳出提示框。新手機還沒有收到 `hello` 時沒有對方，不送任何訊息。WHEN 對方送來 `stop`，the mobile app SHALL 關閉連線，刪掉暫存檔，畫面回到 SHARING-340.2，並跳出標題「Unable to Move Data」的提示框：舊手機上的內容是「The move was stopped on your new phone. Nothing was moved from this phone.」，新手機上是「The move was stopped on your old phone. Your data was not changed.」。WHEN 連線關閉，而這支手機沒有先送出或收到 `stop` 或 `done`，或等對方等到了期限（SHARING-359.2），the mobile app SHALL 照連線斷了處理：關閉連線，刪掉暫存檔，畫面回到 SHARING-340.2，並跳出提示框。舊手機在每一塊都被確認之前，標題是「Unable to Move Data」，內容「The connection to your new phone was lost. Nothing was moved from this phone. Show a new QR code on the new phone and try again.」；每一塊都被確認之後，標題是「Check Your New Phone」，內容「The connection to your new phone was lost. Look at the new phone to see whether the move finished.」。新手機在收滿每一塊之前，標題是「Unable to Move Data」，內容「The connection was lost. Your data was not changed. Show a new QR code and try again.」；收滿之後連線關閉不算斷了（SHARING-348.2）。這幾種情況兩支手機原本的資料都不變，新手機還沒有按「Replace」，舊手機仍在它的共同帳本裡；要再搬就從新手機再顯示一次 QR code。
+WHEN the user taps "Cancel" while a move is in progress, the mobile app SHALL end this move: send `{"type":"stop"}` when the peer is connected, close the connection, delete the temporary files, bring the screen back to SHARING-340.2, and show no alert. When the new phone has not yet received `hello`, there is no peer, and no message is sent. WHEN the peer sends `stop`, the mobile app SHALL close the connection, delete the temporary files, bring the screen back to SHARING-340.2, and show an alert titled "Unable to Move Data": the message on the old phone is "The move was stopped on your new phone. Nothing was moved from this phone.", and on the new phone "The move was stopped on your old phone. Your data was not changed.". WHEN the connection closes without this phone having first sent or received `stop` or `done`, or when its wait for the peer reaches the time limit (SHARING-359.2), the mobile app SHALL treat it as the connection dropping: close the connection, delete the temporary files, bring the screen back to SHARING-340.2, and show an alert. On the old phone, before every chunk is confirmed, the title is "Unable to Move Data", with the message "The connection to your new phone was lost. Nothing was moved from this phone. Show a new QR code on the new phone and try again."; after every chunk is confirmed, the title is "Check Your New Phone", with the message "The connection to your new phone was lost. Look at the new phone to see whether the move finished.". On the new phone, before it has received every chunk, the title is "Unable to Move Data", with the message "The connection was lost. Your data was not changed. Show a new QR code and try again."; once it has received every chunk, the connection closing does not count as dropping (SHARING-348.2). In each of these cases the original data on the two phones does not change: the new phone has not yet tapped "Replace", and the old phone is still in its shared ledgers; to move again, start by showing the QR code on the new phone again.
 
-#### Scenario: 新手機按 Cancel
+#### Scenario: the new phone taps Cancel
 
-- **WHEN** 新手機顯示著 QR code，按「Cancel」；或顯示著驗證碼時按；或顯示「Receiving… 33%」時按
-- **THEN** 連線關閉，後兩種對方先收到 `{"type":"stop"}`，第一種新手機沒有送出任何訊息；畫面是新手機那一邊，沒有提示框；本機資料沒有變，手機上沒有留下暫存檔
+- **WHEN** the new phone, showing the QR code, taps "Cancel"; or taps it while showing the verification code; or taps it while showing "Receiving… 33%"
+- **THEN** the connection closes; in the latter two cases the peer first receives `{"type":"stop"}`, and in the first the new phone sends no message; the screen is the new phone's side, with no alert; the local data has not changed, and no temporary files are left on the phone
 
-#### Scenario: 舊手機按 Cancel
+#### Scenario: the old phone taps Cancel
 
-- **WHEN** Dana 的手機顯示著驗證碼的欄位，按「Cancel」；或顯示「Sending… 25%」時按
-- **THEN** 對方收到 `{"type":"stop"}`，連線關閉；畫面是舊手機那一邊，沒有提示框；手機上沒有留下暫存檔
+- **WHEN** Dana's phone, showing the verification code's field, taps "Cancel"; or taps it while showing "Sending… 25%"
+- **THEN** the peer receives `{"type":"stop"}`, and the connection closes; the screen is the old phone's side, with no alert; no temporary files are left on the phone
 
-#### Scenario: 對方停下來
+#### Scenario: the peer stops
 
-- **WHEN** Dana 的手機顯示「Sending… 25%」時，對方送 `{"type":"stop"}`；或新手機顯示「Receiving… 33%」時，對方送 `{"type":"stop"}`
-- **THEN** Dana 的手機跳出「Unable to Move Data」，內容是「The move was stopped on your new phone. Nothing was moved from this phone.」；新手機跳出同一個標題，內容是「The move was stopped on your old phone. Your data was not changed.」
+- **WHEN** while Dana's phone shows "Sending… 25%", the peer sends `{"type":"stop"}`; or while the new phone shows "Receiving… 33%", the peer sends `{"type":"stop"}`
+- **THEN** Dana's phone shows "Unable to Move Data", with the message "The move was stopped on your new phone. Nothing was moved from this phone."; the new phone shows the same title, with the message "The move was stopped on your old phone. Your data was not changed."
 
-#### Scenario: 連線斷了
+#### Scenario: the connection drops
 
-- **WHEN** Dana 的手機顯示著驗證碼的欄位時連線關閉；或顯示「Sending… 25%」時關閉
-- **THEN** 都跳出「Unable to Move Data」，內容是「The connection to your new phone was lost. Nothing was moved from this phone. Show a new QR code on the new phone and try again.」；Brisbane 仍是共同帳本
+- **WHEN** the connection closes while Dana's phone is showing the verification code's field; or closes while it shows "Sending… 25%"
+- **THEN** in each case "Unable to Move Data" shows, with the message "The connection to your new phone was lost. Nothing was moved from this phone. Show a new QR code on the new phone and try again."; Brisbane is still a shared ledger
 
-#### Scenario: 新手機這一邊斷了
+#### Scenario: dropping on the new phone's side
 
-- **WHEN** 新手機顯示著 QR code 時連線關閉；或顯示著驗證碼時關閉；或顯示「Receiving… 33%」時關閉
-- **THEN** 都跳出「Unable to Move Data」，內容是「The connection was lost. Your data was not changed. Show a new QR code and try again.」；畫面是新手機那一邊；本機資料沒有變
+- **WHEN** the connection closes while the new phone is showing the QR code; or closes while it is showing the verification code; or closes while it shows "Receiving… 33%"
+- **THEN** in each case "Unable to Move Data" shows, with the message "The connection was lost. Your data was not changed. Show a new QR code and try again."; the screen is the new phone's side; the local data has not changed
 
-#### Scenario: 每一塊都確認了之後斷了
+#### Scenario: dropping after every chunk is confirmed
 
-- **WHEN** Dana 的手機顯示「Waiting for your new phone…」時連線關閉，沒有收到 `done`
-- **THEN** 跳出「Check Your New Phone」，內容是「The connection to your new phone was lost. Look at the new phone to see whether the move finished.」；Brisbane 仍是共同帳本，到下一次同步 API 說它被換機取代為止
+- **WHEN** the connection closes while Dana's phone shows "Waiting for your new phone…", without `done` having been received
+- **THEN** "Check Your New Phone" shows, with the message "The connection to your new phone was lost. Look at the new phone to see whether the move finished."; Brisbane is still a shared ledger, until the API says at the next sync that it was replaced by moving to a new phone
 
-### Requirement: SHARING-385.1 換機進行中螢幕保持開著
+### Requirement: SHARING-385.1 The screen stays on while a move is in progress
 
-WHILE 換機正在進行——新手機從按「Show QR Code」起，舊手機從讀到配對碼起，到這一次結束為止——the mobile app SHALL 請系統不要自動鎖定螢幕；這一次結束之後不再這樣請求。螢幕鎖定會讓 app 離開前景、連線關閉，換機就要重來。
+WHILE a move is in progress—on the new phone from when "Show QR Code" is tapped, on the old phone from when it reads the pairing code, until this move ends—the mobile app SHALL ask the system not to lock the screen automatically; once this move has ended, it no longer asks so. A locked screen makes the app leave the foreground and the connection close, and the move then has to start over.
 
-#### Scenario: 新手機
+#### Scenario: the new phone
 
-- **WHEN** 新手機顯示了 QR code；之後按「Cancel」
-- **THEN** 顯示 QR code 時 app 請系統保持螢幕開著；按「Cancel」之後不再請求
+- **WHEN** the new phone has the QR code shown; then it taps "Cancel"
+- **THEN** while the QR code shows, the app asks the system to keep the screen on; after "Cancel" is tapped, it no longer asks
 
-#### Scenario: 舊手機
+#### Scenario: the old phone
 
-- **WHEN** Dana 的手機讀到 P，準備好了；之後搬完了，跳出「Move Complete」
-- **THEN** 讀到 P 之後、顯示驗證碼的欄位時，app 請系統保持螢幕開著；「Move Complete」跳出時不再請求
+- **WHEN** Dana's phone reads P and is all set; then it is all moved, and "Move Complete" shows
+- **THEN** after reading P, and while showing the verification code's field, the app asks the system to keep the screen on; when "Move Complete" shows, it no longer asks
 
-#### Scenario: 沒有開始就不請求
+#### Scenario: no asking without a start
 
-- **WHEN** 打開 Move to a New Phone，什麼都沒有按
-- **THEN** app 沒有請系統保持螢幕開著
+- **WHEN** Move to a New Phone is opened, and nothing is tapped
+- **THEN** the app has not asked the system to keep the screen on
 
-### Requirement: SHARING-386.1 請求還沒有結果時按 Cancel，當下就結束，之後不再送這一次換機的請求和訊息
+### Requirement: SHARING-386.1 Tapping Cancel while a request has no result yet ends the move at once, and this move's requests and messages are no longer sent afterwards
 
-WHEN 使用者按「Cancel」時，這一次換機有請求還沒有結果——註冊、開始換機的請求、SHARING-341.2 的同步和它接著做的那些、連上房間的升級請求，或同意的請求——the mobile app SHALL 當下就照 SHARING-384.1 結束這一次換機，不等那個請求：畫面在按下時回到 SHARING-340.2，對方連著時送 `{"type":"stop"}` 再關閉連線，刪掉暫存檔；那個請求之後不管是成功、被拒絕、沒有得到回應還是等到了期限（SHARING-359.2），都不跳出提示框。按下之後，這一次換機還沒有送出的請求和訊息都不送，那一則 `stop` 除外：不送開始換機的請求，不連上房間，不送 `hello`，不送同意的請求——SHARING-381.1 再做一次的那一個也是——不送 `start` 和任何一塊。升級請求在按下之後才得到 101 的，連線馬上關閉，不送任何訊息。已經送出的請求不收回：開始了的換機和送到了的同意留在 API 上，沒有人用，到它們過期（SHARING-313.2）；同步寫下的本機資料和註冊好的裝置身分照常留著（SHARING-373.1）。按下之後就可以開始另一次換機。使用者按了取消之後，app 不替他送出同意，也不拿一個他已經放棄的請求的結果來打擾他。
+WHEN the user taps "Cancel" while this move has a request with no result yet—the registration, the start request, the sync of SHARING-341.2 and what it goes on to do, the upgrade request that connects to the room, or the approval request—the mobile app SHALL end this move at once as SHARING-384.1 says, without waiting for that request: the screen goes back to SHARING-340.2 at the tap, `{"type":"stop"}` is sent before the connection is closed when the peer is connected, and the temporary files are deleted; whether that request then succeeds, is refused, gets no response or reaches the time limit (SHARING-359.2), no alert shows. After the tap, none of this move's requests and messages not yet sent are sent, except that one `stop`: the start request is not sent, the room is not connected to, `hello` is not sent, the approval request is not sent—nor the one SHARING-381.1 does again—and neither `start` nor any chunk is sent. When an upgrade request gets 101 only after the tap, the connection is closed at once, with no message sent. Requests already sent are not taken back: a started move and an approval that arrived stay on the API, unused, until they expire (SHARING-313.2); the local data the sync wrote and the registered device identity stay as usual (SHARING-373.1). Right after the tap, another move can be started. Once the user has tapped cancel, the app does not send an approval for them, nor bother them with the result of a request they have given up.
 
-#### Scenario: 新手機，開始換機的請求一直沒有回應
+#### Scenario: the new phone, with the start request never getting a response
 
-- **WHEN** 新手機按「Show QR Code」，開始換機的請求還沒有得到回應；按「Cancel」；之後 60,000 毫秒過去
-- **THEN** 按下時畫面就是新手機那一邊；一直沒有提示框；API 沒有收到連上的請求
+- **WHEN** the new phone taps "Show QR Code", and the start request has not got a response yet; "Cancel" is tapped; then 60,000 milliseconds pass
+- **THEN** at the tap, the screen is already the new phone's side; no alert shows at any point; the API receives no request to connect
 
-#### Scenario: 新手機，取消之後 API 才回答
+#### Scenario: the new phone, with the API answering only after the cancel
 
-- **WHEN** 新手機按「Show QR Code」，開始換機的請求還沒有得到回應；按「Cancel」；之後 API 回答開始了
-- **THEN** 沒有 QR code，沒有提示框；API 沒有收到連上的請求
+- **WHEN** the new phone taps "Show QR Code", and the start request has not got a response yet; "Cancel" is tapped; then the API answers that the move has started
+- **THEN** there is no QR code and no alert; the API receives no request to connect
 
-#### Scenario: 取消之後再顯示一次
+#### Scenario: showing again after cancelling
 
-- **WHEN** 接著再按「Show QR Code」，API 照常回答
-- **THEN** 顯示 QR code，它的換機 ID 和前一個不同
+- **WHEN** then "Show QR Code" is tapped again, and the API answers as usual
+- **THEN** a QR code shows, and its move ID differs from the previous one's
 
-#### Scenario: 舊手機準備中
+#### Scenario: the old phone getting ready
 
-- **WHEN** Dana 的手機讀到 P，Brisbane 的下載還沒有得到回應；按「Cancel」；之後下載得到回應
-- **THEN** 按下時畫面就是舊手機那一邊；沒有提示框；API 沒有收到連上 X 的請求；手機上沒有留下暫存檔
+- **WHEN** Dana's phone reads P, and Brisbane's download has not got a response yet; "Cancel" is tapped; then the download gets a response
+- **THEN** at the tap, the screen is already the old phone's side; there is no alert; the API receives no request to connect to X; no temporary files are left on the phone
 
-#### Scenario: 舊手機準備中，同步一直沒有回應
+#### Scenario: the old phone getting ready, with the sync never getting a response
 
-- **WHEN** Dana 的手機讀到 P，Brisbane 的下載還沒有得到回應；按「Cancel」；之後 60,000 毫秒過去
-- **THEN** 一直沒有提示框；API 沒有收到連上 X 的請求
+- **WHEN** Dana's phone reads P, and Brisbane's download has not got a response yet; "Cancel" is tapped; then 60,000 milliseconds pass
+- **THEN** no alert shows at any point; the API receives no request to connect to X
 
-#### Scenario: 同意的請求還沒有回答
+#### Scenario: the approval request not answered yet
 
-- **WHEN** 對方回 `ready` 之後，同意的請求還沒有得到回應；Dana 的手機按「Cancel」；之後 API 回答同意了
-- **THEN** 按下時對方收到 `{"type":"stop"}`，連線關閉，畫面是舊手機那一邊；沒有提示框；對方沒有收到 `start` 和任何一塊
+- **WHEN** after the peer answers `ready`, the approval request has not got a response yet; Dana's phone taps "Cancel"; then the API answers that the move is approved
+- **THEN** at the tap, the peer receives `{"type":"stop"}`, the connection closes, and the screen is the old phone's side; there is no alert; the peer receives neither `start` nor any chunk
 
-#### Scenario: 再做一次的時候
+#### Scenario: while doing it again
 
-- **WHEN** API 對第一個同意的請求回答換機作廢了，Dana 的手機再同步，Brisbane 的下載還沒有得到回應；按「Cancel」；之後下載得到回應
-- **THEN** 對方收到 `{"type":"stop"}`，連線關閉；API 只收到一個同意的請求；沒有提示框
+- **WHEN** the API answers the first approval request with move stale, Dana's phone syncs again, and Brisbane's download has not got a response yet; "Cancel" is tapped; then the download gets a response
+- **THEN** the peer receives `{"type":"stop"}`, and the connection closes; the API receives only one approval request; there is no alert
 
-### Requirement: SHARING-387.1 新手機收滿之後寫不出暫存檔時告訴對方，並說明，資料不變
+### Requirement: SHARING-387.1 When the new phone cannot write the temporary file after receiving every chunk, it tells the peer and explains, and the data does not change
 
-IF 新手機收滿每一塊之後，打包裡的匯出檔寫不成暫存檔（SHARING-348.2）——放它的資料夾建不出來也算——THEN the mobile app SHALL 照 SHARING-349.2 結束這一次換機：對方連著時送 `{"type":"stop"}`，關閉連線，不跳出確認框，本機資料和 secure store 都不變，刪掉這一次已經寫下的暫存檔，畫面回到 SHARING-340.2，並跳出標題「Unable to Move Data」的提示框，內容「Your data could not be moved. Your data was not changed.」，和 SHARING-352.2 寫不進去時的同一句。手機沒有空間時最先碰到的就是這裡：打包最多 64 MiB。舊手機照 SHARING-384.1 得知對方停下來了，仍在它的共同帳本裡。
+IF, after the new phone has received every chunk, the export file in the bundle cannot be written as a temporary file (SHARING-348.2)—the folder for it failing to be created counts too—THEN the mobile app SHALL end this move as SHARING-349.2 says: send `{"type":"stop"}` when the peer is connected, close the connection, show no confirmation, leave the local data and the secure store unchanged, delete the temporary files this move has already written, bring the screen back to SHARING-340.2, and show an alert titled "Unable to Move Data", with the message "Your data could not be moved. Your data was not changed.", the same sentence as SHARING-352.2's when writing does not succeed. A phone with no space runs into this first: the bundle is at most 64 MiB. The old phone learns that the peer has stopped as SHARING-384.1 says, and is still in its shared ledgers.
 
-#### Scenario: 手機沒有空間放暫存檔
+#### Scenario: no space on the phone for the temporary file
 
-- **WHEN** 新手機沒有空間放暫存檔；Dana 的手機送來資料
-- **THEN** 沒有確認框；跳出「Unable to Move Data」，內容是「Your data could not be moved. Your data was not changed.」；對方收到 `{"type":"stop"}`，連線關閉；畫面是新手機那一邊；本機資料沒有變
+- **WHEN** the new phone has no space for the temporary file; Dana's phone sends the data
+- **THEN** there is no confirmation; "Unable to Move Data" shows, with the message "Your data could not be moved. Your data was not changed."; the peer receives `{"type":"stop"}`, and the connection closes; the screen is the new phone's side; the local data has not changed
 
-### Requirement: SHARING-360.2 換機之後，新手機就是原本那位成員，每支手機一模一樣
+### Requirement: SHARING-360.2 After a move, the new phone is the original member, and every phone is exactly the same
 
-WHEN 新手機搬好了（SHARING-373.1 到 SHARING-354.2），而每支成員手機都同步過，the mobile app SHALL 讓每支手機上這個共同帳本一模一樣（sync 的 SYNC-91.1 列的每一項），你仍是舊手機原本那位成員：他的成員 ID 和名稱不變，群組沒有多出成員，也沒有人成為前成員；他以前的付款和分攤仍在他名下，每個人的已付、份額和淨額都和換機之前一樣；新手機上他那一列是他的名稱加上「 (You)」；名冊裡代表他的是新手機，舊手機的紀錄不代表任何人。新手機上的個人支出、分類、設定和別的群組，都是舊手機寫匯出檔那一刻的，也就是它讀到配對碼、同步完的時候。之後各支手機照常記帳和同步；舊手機寫匯出檔之後、完成換機之前別人上傳的變更，新手機同步之後都有。舊手機下一次同步時，那些共同帳本成為唯讀副本，記著它是被換機取代的（sync 的 SYNC-330.2），secure store 裡不再有它們的群組鑰匙（SYNC-302.1）；它的個人支出照常能看、能改。
+WHEN the new phone has finished moving (SHARING-373.1 to SHARING-354.2), and every member phone has synced, the mobile app SHALL make this shared ledger exactly the same on every phone (each item sync's SYNC-91.1 lists), you still being the member the old phone originally was: their member ID and name do not change, the group gains no member, and no one becomes a former member; their earlier payments and shares are still under their name, and each person's paid, share and net are the same as before the move; on the new phone their row is their name followed by " (You)"; in the roster, the new phone represents them, and the old phone's entry represents no one. The personal expenses, categories, settings and other groups on the new phone are as they were the moment the old phone wrote the export file, that is, when it had read the pairing code and finished syncing. Afterwards each phone is used for bookkeeping and syncs as usual; once the new phone syncs, it has every change others uploaded after the old phone wrote the export file and before the move was finished. At the old phone's next sync, those shared ledgers become read-only copies that record it was replaced by moving to a new phone (sync's SYNC-330.2), and the secure store no longer has their group keys (SYNC-302.1); its personal expenses can still be viewed and changed as usual.
 
-#### Scenario: 新手機是 Dana
+#### Scenario: the new phone is Dana
 
-- **WHEN** 有 Dana 付 80.00 USD、Taylor、Casey、Blake 和 Dana 分攤的 Supper；Dana 的手機搬到新手機；新手機和 Taylor 的手機都同步
-- **THEN** 新手機上 Brisbane 的成員依序是 Taylor、Casey、Blake 和 Dana，Members 上是「Dana (You)」，沒有前成員；兩支手機上 Brisbane 的資料一模一樣：Supper 仍是 Dana 付的，每個人的已付、份額和淨額都沒有變；名冊裡代表 Dana 的只有新手機；API 上 Brisbane 的鑰匙世代是 2，成員手機是 Taylor 的手機和新手機；新手機上有 Coffee
+- **WHEN** there is Supper, which Dana paid 80.00 USD for, shared by Taylor, Casey, Blake and Dana; Dana's phone moves to the new phone; the new phone and Taylor's phone each sync
+- **THEN** on the new phone, Brisbane's members are, in order, Taylor, Casey, Blake and Dana, Members has "Dana (You)", and there is no former member; Brisbane's data is exactly the same on the two phones: Supper is still paid by Dana, and each person's paid, share and net have not changed; in the roster, only the new phone represents Dana; on the API, Brisbane's key epoch is 2, and its member phones are Taylor's phone and the new phone; the new phone has Coffee
 
-#### Scenario: 寫匯出檔之後別人記的帳
+#### Scenario: bookkeeping by others after the export file is written
 
-- **WHEN** Dana 的手機送出資料之後、新手機按「Replace」之前，Taylor 的手機新增 Taxi 並同步；之後新手機搬好，再同步
-- **THEN** 新手機上有 Taxi
+- **WHEN** after Dana's phone sends out the data and before the new phone taps "Replace", Taylor's phone adds Taxi and syncs; then the new phone finishes moving, and syncs again
+- **THEN** the new phone has Taxi
 
-#### Scenario: 之後各自記帳
+#### Scenario: bookkeeping on each phone afterwards
 
-- **WHEN** 接著新手機在 Brisbane 新增 Lunch，Taylor 的手機新增 Tram，兩支手機各同步兩次
-- **THEN** 兩支手機都有 Lunch 和 Tram，各一筆；Lunch 的事件的時間戳記的裝置 ID 是新手機的；API 上那兩個事件的鑰匙世代都是 2
+- **WHEN** then the new phone adds Lunch in Brisbane, Taylor's phone adds Tram, and each of the two phones syncs two times
+- **THEN** each of the two phones has Lunch and Tram, one of each; the device ID of the stamp of Lunch's event is the new phone's; on the API, the key epoch of each of those two events is 2
 
-#### Scenario: 舊手機
+#### Scenario: the old phone
 
-- **WHEN** 接著 Dana 的手機重新啟動 app，再試著在 Brisbane 新增支出
-- **THEN** API 拒絕它的下載，原因是不是成員，回應帶著 `x-replaced: transfer`；Brisbane 是唯讀副本，橫幅是「You moved this group to another phone. This copy is read-only and won't update.」（groups 的 GROUPS-155.5），沒有 Lunch 和 Tram，沒有「Add expense」；secure store 裡沒有 Brisbane 的群組鑰匙；Coffee 還在，個人支出照常能新增
+- **WHEN** then Dana's phone relaunches the app, and tries to add an expense in Brisbane
+- **THEN** the API refuses its download, with the reason not a member, and the response carries `x-replaced: transfer`; Brisbane is a read-only copy, with the banner "You moved this group to another phone. This copy is read-only and won't update." (groups' GROUPS-155.5), has neither Lunch nor Tram, and has no "Add expense"; the secure store has no group key of Brisbane; Coffee is still there, and personal expenses can be added as usual
 
-#### Scenario: 別的成員手機先換鑰匙
+#### Scenario: another member phone rotates the key first
 
-- **WHEN** 新手機搬好之後還沒有同步，Taylor 的手機先同步
-- **THEN** Taylor 的手機下載到新手機的名冊紀錄的事件，替群組換鑰匙，`boxes` 是給它自己和新手機的，帶著把名冊紀錄 D 改成不代表任何人的事件；之後新手機同步，下載停在那個事件前，照 SHARING-278.1 拿到鑰匙世代 2 的群組鑰匙，兩支手機的資料一模一樣
+- **WHEN** after the new phone finishes moving and before it syncs, Taylor's phone syncs first
+- **THEN** Taylor's phone downloads the event of the new phone's roster record and rotates the group's key, with `boxes` for itself and the new phone, carrying the event that changes roster record D to represent no one; then the new phone syncs, its download stops before that event, it gets the group key of key epoch 2 as SHARING-278.1 says, and the data on the two phones is exactly the same
 
-#### Scenario: 只有一支成員手機的群組
+#### Scenario: a group with only one member phone
 
-- **WHEN** Brisbane 只有 Dana 的手機一支成員手機；它搬到新手機，新手機同步
-- **THEN** 新手機替群組換鑰匙，`boxes` 只有給它自己的；之後在 Brisbane 新增的支出照常上傳
+- **WHEN** Brisbane has only one member phone, Dana's phone; it moves to the new phone, and the new phone syncs
+- **THEN** the new phone rotates the group's key, with `boxes` holding only the one for itself; expenses added in Brisbane afterwards are uploaded as usual
 
-### Requirement: SHARING-361.2 (manual) 兩支真的手機：掃 QR code 搬到新手機
+### Requirement: SHARING-361.2 (manual) Two real phones: moving to a new phone by scanning a QR code
 
-WHEN 使用者在一支真的手機上按「Show QR Code」，用另一支在共同帳本裡的真的手機按「Scan QR Code」掃它，iPhone 和 Android 手機各當一次新手機，the mobile app SHALL 在舊手機第一次按時由系統問相機的權限，掃到之後舊手機顯示驗證碼的欄位、新手機顯示六位數字；輸入並按「Move to New Phone」之後兩支手機都顯示進度，新手機跳出確認框，按「Replace」之後它是原本那位成員，舊手機當場跳出「Move Complete」，它的共同帳本是唯讀副本，橫幅是被換機取代的那一句；從顯示 QR code 到結束，兩支手機放著不碰都不會自動鎖定螢幕。系統只問相機的權限，不問麥克風的。另外做一次不用相機的：新手機按「Share Code」把配對碼傳到舊手機，在舊手機貼上、按「Continue」，一樣搬得過去。再做一次兩支手機都用行動網路的：QR code 顯示了大約九分鐘才掃，一樣搬得過去，連線沒有因為閒著而斷。
+WHEN the user taps "Show QR Code" on a real phone, and scans it by tapping "Scan QR Code" on another real phone that is in a shared ledger, with an iPhone and an Android phone each being the new phone once, the mobile app SHALL have the system ask for the camera permission the first time the old phone taps it, and once the code is scanned, show the verification code's field on the old phone and six digits on the new phone; after they are typed and "Move to New Phone" is tapped, the two phones each show the progress, the confirmation shows on the new phone, and after "Replace" is tapped the new phone is the original member, while "Move Complete" shows on the old phone right away, and the old phone's shared ledgers are read-only copies whose banner is the sentence for being replaced by moving to a new phone; from showing the QR code until the end, neither of the two phones, left untouched, locks its screen automatically. The system asks only for the camera permission, not for the microphone's. It is also done once without the camera: the new phone taps "Share Code" to send the pairing code to the old phone, where it is pasted and "Continue" is tapped, and the move goes through just the same. It is done again with each of the two phones on mobile data: the QR code is scanned only after it has shown for about nine minutes, and the move goes through just the same, without the connection dropping for being idle.
 
-### Requirement: SHARING-362.3 授權失效的手機按 Show QR Code 時，先換一個新的裝置身分
+### Requirement: SHARING-362.3 A phone whose authorization has lapsed first gets a new device identity when Show QR Code is tapped
 
-WHEN 使用者按「Show QR Code」，而這支手機授權失效（SHARING-29.1），the mobile app SHALL 先照 SHARING-321.1 替這支手機換一個新的裝置身分，再照常繼續（SHARING-373.1）：它上面還不是唯讀副本的共同帳本成為唯讀副本，原因是授權失效，本機資料存著的每個申請連同 secure store 裡記在它們底下的東西都刪掉。IF 換不成，也就是 SHARING-321.1 說的那幾種情況，THEN the mobile app SHALL 讓這支手機和之前一樣是授權失效，裝置 ID、共同帳本和申請都不變（SHARING-321.1），不送任何請求，並跳出標題「Unable to Show QR Code」、內容「Something went wrong. Try again.」的提示框，不是 SHARING-141.2 送申請時的那一個；關掉之後畫面仍是新手機那一邊。
+WHEN the user taps "Show QR Code", and this phone's authorization has lapsed (SHARING-29.1), the mobile app SHALL first get a new device identity for this phone as SHARING-321.1 says, then go on as usual (SHARING-373.1): the shared ledgers on it that are not yet read-only copies become read-only copies, with the reason authorization lapsed, and every request the local data stores is deleted, together with what the secure store keeps under them. IF it cannot get one, that is, in the cases SHARING-321.1 states, THEN the mobile app SHALL keep this phone's authorization lapsed as before, with the device ID, the shared ledgers and the requests unchanged (SHARING-321.1), send no request, and show an alert titled "Unable to Show QR Code", with the message "Something went wrong. Try again.", not the one SHARING-141.2 shows when sending a request; once it is closed, the screen is still the new phone's side.
 
-#### Scenario: 匯入過舊手機的匯出檔的手機
+#### Scenario: a phone that imported the old phone's export file
 
-- **WHEN** 一支手機匯入了 Dana 的手機的匯出檔，所以它授權失效，Brisbane 在它上面是唯讀副本；按「Show QR Code」
-- **THEN** API 收到一個新的裝置 ID 的註冊，再收到那個裝置 ID 簽的開始換機的請求；QR code 的配對碼裡的 box 公開金鑰是新的 seed 導出的
+- **WHEN** a phone has imported the export file of Dana's phone, so its authorization has lapsed, and Brisbane on it is a read-only copy; "Show QR Code" is tapped
+- **THEN** the API receives the registration of a new device ID, then a start request signed under that device ID; the box public key in the QR code's pairing code is derived from the new seed
 
-#### Scenario: 之後搬好了
+#### Scenario: then moved
 
-- **WHEN** 接著 Dana 的手機送來資料，按「Replace」，API 回答換機好了
-- **THEN** Brisbane 是共同帳本，不是唯讀副本，這支手機在裡面用的裝置 ID 是新的那一個
+- **WHEN** then Dana's phone sends the data, "Replace" is tapped, and the API answers that the move is done
+- **THEN** Brisbane is a shared ledger, not a read-only copy, and the device ID this phone uses in it is the new one
 
-#### Scenario: 換不成新的裝置身分
+#### Scenario: a new device identity cannot be got
 
-- **WHEN** 那支授權失效的手機的 secure store 存不了東西；按「Show QR Code」
-- **THEN** 跳出「Unable to Show QR Code」，內容是「Something went wrong. Try again.」；API 沒有收到註冊和開始換機的請求；裝置 ID 不變，Brisbane 仍是唯讀副本，原因是授權失效
+- **WHEN** the secure store of that phone whose authorization has lapsed cannot save anything; "Show QR Code" is tapped
+- **THEN** "Unable to Show QR Code" shows, with the message "Something went wrong. Try again."; the API receives neither a registration nor a start request; the device ID does not change, and Brisbane is still a read-only copy, with the reason authorization lapsed
 
-### Requirement: SHARING-390.2 有申請的手機連上那個群組的房間
+### Requirement: SHARING-390.2 A phone with a request connects to that group's room
 
-WHEN 一支註冊過的手機送 `GET /invites/<代號>/socket` 的 WebSocket 升級請求，而它在這個有效的邀請底下有申請，the API SHALL 回 101，把這條連線當成這支手機的申請的手機的連線，交給這個邀請的群組的房間（sync 的門鈴）：它只收到申請的通知（SHARING-391.1），帳本的通知不送給它（sync 的 SYNC-361.1），它在連線上照 sync 的 SYNC-364.1，只送 `ping`，送別的訊息就被關閉。升級請求是簽名的請求，和別的請求通過一樣的檢查（SHARING-31.2），算在這支手機一分鐘的 60 個請求裡（SHARING-37.1），連上之後的訊息不簽名也不算；回的 101 不帶 `Sec-WebSocket-Extensions`。IF 這個請求不該連上，THEN the API SHALL 拒絕，回報這個順序裡最前面的原因：代號不是 16 bytes 的 base64url 寫法、網址帶了查詢，或這個 `GET` 不是 WebSocket 升級請求，原因是內容不對（路徑後面只有 `?`、沒有別的字元的請求輪不到這裡：它組不出要簽的 bytes，在交給路由之前就因為簽名被拒絕，SHARING-18.1、SHARING-34.2）；代號不是有效的邀請的代號，原因是沒有這個邀請（404），API 沒見過的代號、過期的和撤回的邀請得到的回應一模一樣；這支手機是那個邀請的群組的成員手機，原因是已經是成員（409）；這支手機在這個邀請沒有申請，原因是沒有這個申請（404，`no-request`）。被拒絕的請求得到的是那個拒絕的狀態碼和內容，不是 101。WHEN 一支在這個房間已經有一條申請的手機的連線的手機又連上一次，the API SHALL 關閉它原本那一條，留下新的。同樣的路徑配上別的方法不是這個請求：API 把它當成路徑沒有路由的請求，回答找不到。
+WHEN a registered phone sends the WebSocket upgrade request `GET /invites/<code>/socket`, and it has a request under this valid invite, the API SHALL answer 101, treat this connection as this phone's connection as a requesting phone, and hand it to the room of this invite's group (sync's doorbell): it receives only request notifications (SHARING-391.1), ledger notifications are not sent to it (sync's SYNC-361.1), and on the connection it sends only `ping`, as sync's SYNC-364.1 says, and is closed when it sends any other message. The upgrade request is a signed request, which passes the same checks as other requests (SHARING-31.2) and counts among this phone's 60 requests in one minute (SHARING-37.1); the messages after connecting are neither signed nor counted; the 101 answered does not carry `Sec-WebSocket-Extensions`. IF this request is not one that should connect, THEN the API SHALL refuse it, reporting the reason that comes first in this order: when the code is not 16 bytes written in base64url, the URL carries a query, or this `GET` is not a WebSocket upgrade request, the reason is invalid body (a request whose path is followed only by `?`, with no other characters, never reaches this: it cannot be assembled into the bytes to sign, and is refused with the reason signature before it is handed to the routes, SHARING-18.1, SHARING-34.2); when the code is not a valid invite's code, the reason is no such invite (404), and a code the API has not seen, an expired invite and a revoked invite get exactly the same response; when this phone is a member phone of that invite's group, the reason is already a member (409); when this phone has no request under this invite, the reason is no such request (404, `no-request`). A refused request gets that refusal's status code and body, not 101. WHEN a phone that already has a requesting phone's connection in this room connects again, the API SHALL close its original one and keep the new one. The same path with another method is not this request: the API treats it as a request whose path has no route, and answers not found.
 
-#### Scenario: 連上
+#### Scenario: connecting
 
-- **WHEN** Casey 的手機連上代號 A 的房間；之後 Taylor 的手機拒絕它的申請
-- **THEN** 升級請求得到 101，連線開著；它收到 `{"type":"requests"}`
+- **WHEN** Casey's phone connects to code A's room; afterwards Taylor's phone rejects its request
+- **THEN** the upgrade request gets 101, and the connection is open; it receives `{"type":"requests"}`
 
-#### Scenario: 沒有簽名
+#### Scenario: no signature
 
-- **WHEN** 一個沒有簽名欄位的 `GET /invites/3q2-7wEjRWeJq83vEjRWeA/socket` 升級請求到了
-- **THEN** 照 SHARING-32.1 被拒絕，不是 101；同一個請求由 Casey 的手機簽了名就連上
+- **WHEN** an upgrade request `GET /invites/3q2-7wEjRWeJq83vEjRWeA/socket` with no signature fields arrives
+- **THEN** it is refused as SHARING-32.1 says, not 101; the same request, signed by Casey's phone, connects
 
-#### Scenario: 沒有申請
+#### Scenario: no requests
 
-- **WHEN** 一支註冊過、在代號 A 沒有申請的手機連上代號 A 的房間；另一次，Casey 的手機取消了申請，或 Taylor 的手機拒絕了它，之後 Casey 的手機再連
-- **THEN** 都被拒絕，原因是沒有這個申請（404），回應是 `{"error":"no-request"}`
+- **WHEN** a registered phone with no request under code A connects to code A's room; another time, Casey's phone has cancelled its request, or Taylor's phone has rejected it, and Casey's phone then connects again
+- **THEN** each is refused, with the reason no such request (404), and the response is `{"error":"no-request"}`
 
-#### Scenario: 成員手機
+#### Scenario: a member phone
 
-- **WHEN** Taylor 的手機連上代號 A 的房間；另一次，Taylor 的手機同意了 Casey 的申請，之後 Casey 的手機再連
-- **THEN** 都被拒絕，原因是已經是成員（409）
+- **WHEN** Taylor's phone connects to code A's room; another time, Taylor's phone has approved Casey's request, and Casey's phone then connects again
+- **THEN** each is refused, with the reason already a member (409)
 
-#### Scenario: 沒有這個邀請
+#### Scenario: no such invite
 
-- **WHEN** Casey 的手機連上沒有人建立過的代號 B 的房間；另一次，Taylor 的手機撤回了代號 A 的邀請，Casey 的手機和 Taylor 的手機各連上代號 A 的房間
-- **THEN** 都被拒絕，原因是沒有這個邀請（404）：邀請不在了的時候，成員手機得到的也是這個原因
+- **WHEN** Casey's phone connects to the room of code B, which no one has created; another time, Taylor's phone has revoked code A's invite, and Casey's phone and Taylor's phone each connect to code A's room
+- **THEN** each is refused, with the reason no such invite (404): when the invite is gone, a member phone gets this reason too
 
-#### Scenario: 邀請到期的那一刻
+#### Scenario: the moment the invite expires
 
-- **WHEN** API 的時間是 T+604,799,999，Casey 的手機連上代號 A 的房間；另一次，API 的時間是 T+604,800,000
-- **THEN** 第一次得到 101；第二次被拒絕，原因是沒有這個邀請
+- **WHEN** at the API's time T+604,799,999, Casey's phone connects to code A's room; another time, the API's time is T+604,800,000
+- **THEN** the first time, it gets 101; the second time, it is refused, with the reason no such invite
 
-#### Scenario: 別的群組的邀請
+#### Scenario: another group's invite
 
-- **WHEN** Tokyo 有代號 B 的有效邀請；Casey 的手機連上代號 B 的房間
-- **THEN** 被拒絕，原因是沒有這個申請：它的申請在代號 A
+- **WHEN** Tokyo has a valid invite with code B; Casey's phone connects to code B's room
+- **THEN** it is refused, with the reason no such request: its request is under code A
 
-#### Scenario: 寫得不對
+#### Scenario: malformed
 
-- **WHEN** 升級請求的代號少一個字元；多一個字元；最後一個字元是 16 bytes 的寫法不會有的 `B`；裡面有 `.`；或路徑後面有 `?x=1`
-- **THEN** 都被拒絕，原因是內容不對（400）
+- **WHEN** the upgrade request's code is one character short; one character too many; has the last character `B`, which 16 bytes written this way cannot end with; has a `.` in it; or the path is followed by `?x=1`
+- **THEN** each is refused, with the reason invalid body (400)
 
-#### Scenario: 路徑後面只有 `?`
+#### Scenario: only `?` after the path
 
-- **WHEN** Casey 的手機送 `GET /invites/3q2-7wEjRWeJq83vEjRWeA/socket?` 的升級請求，簽的就是這段路徑；之後它送沒有 `?` 的同一個請求
-- **THEN** 第一個被拒絕，原因是簽名（401），不是內容不對；第二個得到 101
+- **WHEN** Casey's phone sends the upgrade request `GET /invites/3q2-7wEjRWeJq83vEjRWeA/socket?`, signing exactly this path; afterwards it sends the same request without `?`
+- **THEN** the first is refused, with the reason signature (401), not invalid body; the second gets 101
 
-#### Scenario: 寫得不對排在別的原因前面
+#### Scenario: malformed comes before other reasons
 
-- **WHEN** Casey 的手機連上沒有人建立過的代號 B 的房間，路徑後面有 `?x=1`；Taylor 的手機連上代號 A 的房間，路徑後面有 `?x=1`
-- **THEN** 都被拒絕，原因是內容不對（400）；沒有 `?x=1` 時，前者的原因是沒有這個邀請，後者是已經是成員
+- **WHEN** Casey's phone connects to the room of code B, which no one has created, with `?x=1` after the path; Taylor's phone connects to code A's room, with `?x=1` after the path
+- **THEN** each is refused, with the reason invalid body (400); without `?x=1`, the former's reason is no such invite, and the latter's already a member
 
-#### Scenario: 不是升級請求，和別的方法
+#### Scenario: not an upgrade request, and another method
 
-- **WHEN** Casey 的手機送簽名的 `GET /invites/3q2-7wEjRWeJq83vEjRWeA/socket`，沒有要求升級成 WebSocket；它再對同一個路徑送簽名的 `POST`
-- **THEN** 第一個被拒絕，原因是內容不對；第二個 API 回答找不到，和路徑沒有路由的請求一樣
+- **WHEN** Casey's phone sends a signed `GET /invites/3q2-7wEjRWeJq83vEjRWeA/socket` that does not ask to upgrade to WebSocket; it then sends a signed `POST` to the same path
+- **THEN** the first is refused, with the reason invalid body; to the second, the API answers not found, as for a request whose path has no route
 
-#### Scenario: 不協商壓縮
+#### Scenario: compression not negotiated
 
-- **WHEN** 升級請求帶著 `Sec-WebSocket-Extensions: permessage-deflate; client_max_window_bits`
-- **THEN** 得到 101，回應沒有 `Sec-WebSocket-Extensions`
+- **WHEN** the upgrade request carries `Sec-WebSocket-Extensions: permessage-deflate; client_max_window_bits`
+- **THEN** it gets 101, and the response has no `Sec-WebSocket-Extensions`
 
-#### Scenario: 算一個請求
+#### Scenario: counts as one request
 
-- **WHEN** Casey 的手機送出申請滿一分鐘之後，在同一分鐘內送了 59 個請求，再連上代號 A 的房間；連上之後送 100 則 `ping`，再送一個別的請求
-- **THEN** 連上了，100 則 `ping` 各得到一則 `pong`；最後那個請求被拒絕，原因是請求太多
+- **WHEN** a full minute after Casey's phone sends its request, it sends 59 requests in the same minute, then connects to code A's room; after connecting it sends 100 `ping` messages, then one other request
+- **THEN** it is connected, and the 100 `ping` messages each get one `pong`; the last request is refused, with the reason too many requests
 
-#### Scenario: 同一支手機再連一次
+#### Scenario: the same phone connects again
 
-- **WHEN** Casey 的手機連著代號 A 的房間，又連上一次；之後 Taylor 的手機拒絕它的申請
-- **THEN** 第一條連線被關閉，沒有收到通知；第二條收到申請的通知
+- **WHEN** Casey's phone, connected to code A's room, connects again; afterwards Taylor's phone rejects its request
+- **THEN** the first connection is closed without receiving a notification; the second receives the request notification
 
-#### Scenario: 送別的訊息
+#### Scenario: sending other messages
 
-- **WHEN** Taylor 的手機和 Casey 的手機都連著；Casey 的手機送 `{"type":"requests"}`
-- **THEN** Casey 的手機的連線被關閉；Taylor 的手機的連線沒有收到任何訊息，還開著
+- **WHEN** Taylor's phone and Casey's phone are each connected; Casey's phone sends `{"type":"requests"}`
+- **THEN** Casey's phone's connection is closed; Taylor's phone's connection receives no message, and stays open
 
-### Requirement: SHARING-391.1 申請變了時通知成員手機，申請有了結果時通知那支申請的手機
+### Requirement: SHARING-391.1 Notifies the member phones when requests change, and the requesting phone when its request has a result
 
-WHEN 一個群組的一個申請被存下或換了內容（SHARING-112.1、SHARING-113.1），被申請的手機取消（SHARING-117.2），被成員手機拒絕（SHARING-172.1），被同意（SHARING-173.2）或接手（SHARING-300.1）的請求同意，或成員手機撤回了這個群組有效的邀請（SHARING-82.1），the API SHALL 在那個請求做完之後，對這個群組的房間裡每一條成員手機的連線送一則申請的通知，送這個請求的手機自己的連線除外。通知是文字訊息 `{"type":"requests"}`，不帶申請的內容、裝置 ID、代號和個數。WHEN 一個申請被拒絕、同意或接手，the API SHALL 另外對那支申請的手機在這個房間的連線送一則申請的通知；別的申請的手機不通知，申請被存下、換了內容和取消的時候也不通知任何申請的手機。WHEN 邀請被撤回，或群組在最後一支成員手機退出時被刪除（SHARING-255.1），the API SHALL 對那個邀請底下每一支申請的手機的連線各送一則申請的通知：它們問結果時得知邀請不再有效。WHEN 建立邀請的請求把一個有效的邀請的名片換成它帶的那一張（SHARING-78.1：它的 cursor 大於或等於存著的），the API SHALL 對那個邀請底下每一支申請的手機的連線各送一則申請的通知，連線照舊：名片上的成員變了，申請可能要重選（SHARING-212.2）；新建立的邀請、名片沒有換掉的請求（它的 cursor 比存著的小）都不通知，成員手機的連線不因為名片收到通知。WHEN 一支手機在一個邀請底下不再有申請——它取消了，被拒絕、同意或接手了，邀請被撤回了，或群組在最後一支成員手機退出時被刪除了——the API SHALL 關閉它的申請的手機的連線，該通知它的時候先送通知再關閉；之後它再連，照 SHARING-390.2 被拒絕。被拒絕的請求，和什麼都沒有改的撤回（沒有這個有效的邀請），不通知任何人，也不關閉任何連線。通知只送給這個群組的房間；那時已經不是成員手機的手機的連線照 sync 的 SYNC-362.1 收不到，被關閉。
+WHEN a request of a group is stored or has its content replaced (SHARING-112.1, SHARING-113.1), is cancelled by the requesting phone (SHARING-117.2), is rejected by a member phone (SHARING-172.1), or is approved by the approval request (SHARING-173.2) or by a request of the takeover API (SHARING-300.1), or a member phone revokes this group's valid invite (SHARING-82.1), the API SHALL, once that request is done, send one request notification to each member phone's connection in this group's room, except the connection of the phone that sent this request. The notification is the text message `{"type":"requests"}`, carrying no request content, device ID, code or count. WHEN a request is rejected, approved, or approved in a takeover, the API SHALL also send one request notification to that requesting phone's connection in this room; other requesting phones are not notified, and no requesting phone is notified either when a request is stored, has its content replaced or is cancelled. WHEN the invite is revoked, or the group is deleted as its last member phone leaves (SHARING-255.1), the API SHALL send one request notification to the connection of each requesting phone under that invite: when they ask for the result, they learn that the invite is no longer valid. WHEN the request that creates an invite replaces a valid invite's card with the one it carries (SHARING-78.1: its cursor is greater than or equal to the stored one), the API SHALL send one request notification to the connection of each requesting phone under that invite, the connections staying as they are: the members on the card have changed, and a request may have to choose again (SHARING-212.2); neither a newly created invite nor a request that does not replace the card (its cursor is smaller than the stored one) notifies, and member phones' connections receive no notification because of the card. WHEN a phone no longer has a request under an invite—it cancelled it, its request was rejected, approved, or approved in a takeover, the invite was revoked, or the group was deleted as its last member phone left—the API SHALL close its requesting phone's connection, first sending the notification and then closing it when it is to be notified; when it connects again after that, it is refused as SHARING-390.2 says. A refused request, and a revocation that changes nothing (there is no such valid invite), notify no one and close no connection. Notifications go only to this group's room; the connections of phones that are no longer member phones at that time do not receive them, as sync's SYNC-362.1 says, and are closed.
 
-#### Scenario: 有人申請
+#### Scenario: someone requests
 
-- **WHEN** Taylor 的手機和 Dana 的手機連著 Brisbane 的房間；另一支手機在代號 A 送出申請
-- **THEN** 兩條連線各收到一則文字訊息 `{"type":"requests"}`
+- **WHEN** Taylor's phone and Dana's phone are connected to Brisbane's room; another phone sends a request under code A
+- **THEN** the two connections each receive one text message `{"type":"requests"}`
 
-#### Scenario: 換了內容
+#### Scenario: the content replaced
 
-- **WHEN** Taylor 的手機連著 Brisbane 的房間，Casey 的手機連著代號 A 的房間；Casey 的手機再送一次申請，內容不同；之後 Taylor 的手機拒絕它
-- **THEN** 換內容之後 Taylor 的手機的連線收到一則申請的通知；Casey 的手機的連線到被關閉為止只收到一則，是被拒絕的那一則
+- **WHEN** Taylor's phone is connected to Brisbane's room, and Casey's phone to code A's room; Casey's phone sends the request again, with different content; afterwards Taylor's phone rejects it
+- **THEN** after the content is replaced, Taylor's phone's connection receives one request notification; until it is closed, Casey's phone's connection receives only one, the one for the rejection
 
-#### Scenario: 取消
+#### Scenario: cancelling
 
-- **WHEN** Taylor 的手機連著 Brisbane 的房間，Casey 的手機連著代號 A 的房間；Casey 的手機取消申請
-- **THEN** Taylor 的手機的連線收到一則申請的通知；Casey 的手機的連線被關閉，關閉之前沒有收到任何訊息
+- **WHEN** Taylor's phone is connected to Brisbane's room, and Casey's phone to code A's room; Casey's phone cancels the request
+- **THEN** Taylor's phone's connection receives one request notification; Casey's phone's connection is closed, having received no message at all before it is closed
 
-#### Scenario: 拒絕
+#### Scenario: a rejection
 
-- **WHEN** Taylor 的手機和 Dana 的手機連著 Brisbane 的房間，Casey 的手機連著代號 A 的房間；Taylor 的手機拒絕 Casey；之後 Dana 的手機上傳一個新的事件
-- **THEN** Casey 的手機的連線收到一則申請的通知，接著被關閉；Dana 的手機的連線收到一則申請的通知；Taylor 的手機的連線收到的下一則訊息是 Dana 上傳的帳本的通知
+- **WHEN** Taylor's phone and Dana's phone are connected to Brisbane's room, and Casey's phone to code A's room; Taylor's phone rejects Casey; afterwards Dana's phone uploads a new event
+- **THEN** Casey's phone's connection receives one request notification and is then closed; Dana's phone's connection receives one request notification; the next message Taylor's phone's connection receives is the ledger notification for Dana's upload
 
-#### Scenario: 同意
+#### Scenario: an approval
 
-- **WHEN** Taylor 的手機連著 Brisbane 的房間，Casey 的手機連著代號 A 的房間；Taylor 的手機同意 Casey；之後 Dana 的手機上傳一個新的事件
-- **THEN** Casey 的手機的連線收到一則申請的通知，接著被關閉；Taylor 的手機的連線只收到 Dana 上傳的帳本的通知
+- **WHEN** Taylor's phone is connected to Brisbane's room, and Casey's phone to code A's room; Taylor's phone approves Casey; afterwards Dana's phone uploads a new event
+- **THEN** Casey's phone's connection receives one request notification and is then closed; Taylor's phone's connection receives only the ledger notification for Dana's upload
 
-#### Scenario: 接手
+#### Scenario: a takeover
 
-- **WHEN** Casey 的手機連著代號 A 的房間；Taylor 的手機送接手的請求，讓 Casey 的手機接手 Dana 的手機
-- **THEN** Casey 的手機的連線收到一則申請的通知，接著被關閉
+- **WHEN** Casey's phone is connected to code A's room; Taylor's phone sends a request of the takeover API, letting Casey's phone take over Dana's phone
+- **THEN** Casey's phone's connection receives one request notification and is then closed
 
-#### Scenario: 別的申請的手機
+#### Scenario: other requesting phones
 
-- **WHEN** Evan 的手機也在代號 A 有申請，連著代號 A 的房間，Taylor 的手機連著 Brisbane 的房間；另一支手機送出申請又取消，又一支手機送出申請、被 Taylor 的手機拒絕，Casey 的手機再送一次申請、被 Taylor 的手機同意；之後 Taylor 的手機拒絕 Evan
-- **THEN** Taylor 的手機的連線收到四則申請的通知：兩次送出、一次取消和一次換內容，它自己拒絕和同意的不算；Evan 的手機的連線到被關閉為止只收到一則，是它自己被拒絕的那一則
+- **WHEN** Evan's phone also has a request under code A and is connected to code A's room, and Taylor's phone is connected to Brisbane's room; another phone sends a request and then cancels it, yet another phone sends a request and is rejected by Taylor's phone, and Casey's phone sends its request again and is approved by Taylor's phone; afterwards Taylor's phone rejects Evan
+- **THEN** Taylor's phone's connection receives four request notifications: two for sending, one for cancelling and one for replacing the content, its own rejection and approval not counting; until it is closed, Evan's phone's connection receives only one, the one for its own rejection
 
-#### Scenario: 被拒絕的請求
+#### Scenario: refused requests
 
-- **WHEN** Taylor 的手機連著 Brisbane 的房間，Casey 的手機連著代號 A 的房間；Casey 的手機送內容是 `{}` 的申請；或 Dana 的手機送出申請；或 Dana 的手機拒絕 Casey、`request` 是別的內容的 SHA-256；或 Dana 的手機送內容是 `{}` 的同意；之後 Dana 的手機上傳一個新的事件
-- **THEN** 那個請求被拒絕；Taylor 的手機的連線收到的下一則訊息是 Dana 上傳的帳本的通知；Casey 的手機的連線還開著，沒有收到任何訊息
+- **WHEN** Taylor's phone is connected to Brisbane's room, and Casey's phone to code A's room; Casey's phone sends a request with the body `{}`; or Dana's phone sends a request; or Dana's phone rejects Casey, `request` being the SHA-256 of other content; or Dana's phone sends an approval with the body `{}`; afterwards Dana's phone uploads a new event
+- **THEN** that request is refused; the next message Taylor's phone's connection receives is the ledger notification for Dana's upload; Casey's phone's connection is still open, having received no message at all
 
-#### Scenario: 別的群組的房間
+#### Scenario: another group's room
 
-- **WHEN** Taylor 的手機連著 Brisbane 的房間，也連著 Tokyo 的房間；有人申請加入 Brisbane；之後 Dana 的手機上傳一個新的事件到 Tokyo
-- **THEN** Brisbane 的連線收到申請的通知；Tokyo 的連線收到的下一則訊息是帳本的通知
+- **WHEN** Taylor's phone is connected to Brisbane's room, and also to Tokyo's room; someone requests to join Brisbane; afterwards Dana's phone uploads a new event to Tokyo
+- **THEN** the Brisbane connection receives the request notification; the next message the Tokyo connection receives is the ledger notification
 
-#### Scenario: 撤回邀請
+#### Scenario: revoking the invite
 
-- **WHEN** Casey 的手機和另一支有申請的手機連著代號 A 的房間，Taylor 的手機和 Dana 的手機連著 Brisbane 的房間；Taylor 的手機撤回代號 A 的邀請；之後 Dana 的手機上傳一個新的事件
-- **THEN** 兩支申請的手機的連線各收到一則申請的通知，接著被關閉；Casey 的手機再連，被拒絕，原因是沒有這個邀請；Dana 的手機的連線收到一則申請的通知；Taylor 的手機的連線收到的下一則訊息是 Dana 上傳的帳本的通知
+- **WHEN** Casey's phone and another phone that has a request are connected to code A's room, and Taylor's phone and Dana's phone to Brisbane's room; Taylor's phone revokes the invite with code A; afterwards Dana's phone uploads a new event
+- **THEN** the two requesting phones' connections each receive one request notification and are then closed; Casey's phone connects again and is refused, with the reason no such invite; Dana's phone's connection receives one request notification; the next message Taylor's phone's connection receives is the ledger notification for Dana's upload
 
-#### Scenario: 什麼都沒有改的撤回
+#### Scenario: a revocation that changes nothing
 
-- **WHEN** Taylor 的手機和 Dana 的手機連著 Brisbane 的房間，Casey 的手機連著代號 A 的房間；Dana 的手機撤回沒有人建立過的代號 B；之後 Dana 的手機上傳一個新的事件
-- **THEN** 撤回好了；Taylor 的手機的連線收到的下一則訊息是帳本的通知；Casey 的手機的連線還開著，沒有收到任何訊息
+- **WHEN** Taylor's phone and Dana's phone are connected to Brisbane's room, and Casey's phone to code A's room; Dana's phone revokes code B, which no one has ever created; afterwards Dana's phone uploads a new event
+- **THEN** it is revoked; the next message Taylor's phone's connection receives is the ledger notification; Casey's phone's connection is still open, having received no message at all
 
-#### Scenario: 新建立的邀請
+#### Scenario: a newly created invite
 
-- **WHEN** Brisbane 沒有邀請；Taylor 的手機和 Casey 的手機連著 Brisbane 的房間；Dana 的手機用代號 A 建立邀請；接著有人申請
-- **THEN** 兩條連線收到的第一則訊息都是那一則申請的通知
+- **WHEN** Brisbane has no invite; Taylor's phone and Casey's phone are connected to Brisbane's room; Dana's phone creates an invite using code A; then someone requests
+- **THEN** the first message the two connections each receive is that request notification
 
-#### Scenario: 名片換了
+#### Scenario: the card replaced
 
-- **WHEN** Casey 的手機和另一支有申請的手機連著代號 A 的房間，Taylor 的手機連著 Brisbane 的房間；Dana 的手機替代號 A 送另一張名片，cursor 和存著的一樣是 0，API 換成這一張；之後 Dana 的手機上傳一個新的事件，Taylor 的手機拒絕 Casey
-- **THEN** 名片換了之後兩支申請的手機的連線各收到一則申請的通知，都還開著；Casey 的手機的連線到被關閉為止一共收到兩則；Taylor 的手機的連線收到的下一則訊息是 Dana 上傳的帳本的通知，沒有因為名片收到通知
+- **WHEN** Casey's phone and another phone that has a request are connected to code A's room, and Taylor's phone to Brisbane's room; Dana's phone sends another card for code A, with the cursor 0, the same as the stored one, and the API replaces the card with this one; afterwards Dana's phone uploads a new event, and Taylor's phone rejects Casey
+- **THEN** after the card is replaced, the two requesting phones' connections each receive one request notification and are each still open; until it is closed, Casey's phone's connection receives two in all; the next message Taylor's phone's connection receives is the ledger notification for Dana's upload, with no notification because of the card
 
-#### Scenario: 名片沒有換
+#### Scenario: the card not replaced
 
-- **WHEN** Brisbane 有一個事件，Dana 的手機用 cursor 1 替代號 A 送過名片；Casey 的手機連著代號 A 的房間；Taylor 的手機用 cursor 0 送另一張名片，API 留著原本那一張；之後 Taylor 的手機拒絕 Casey
-- **THEN** Casey 的手機的連線到被關閉為止只收到一則申請的通知，是被拒絕的那一則
+- **WHEN** Brisbane has one event, and Dana's phone has sent a card for code A with cursor 1; Casey's phone is connected to code A's room; Taylor's phone sends another card with cursor 0, and the API keeps the original one; afterwards Taylor's phone rejects Casey
+- **THEN** until it is closed, Casey's phone's connection receives only one request notification, the one for the rejection
 
-#### Scenario: 群組被刪除
+#### Scenario: the group deleted
 
-- **WHEN** Brisbane 只有 Taylor 的手機一支成員手機，Casey 的手機和另一支有申請的手機連著代號 A 的房間；Taylor 的手機退出
-- **THEN** 兩支申請的手機的連線各收到一則申請的通知，接著被關閉；Casey 的手機再連，被拒絕，原因是沒有這個邀請
+- **WHEN** Brisbane has only one member phone, Taylor's phone, and Casey's phone and another phone that has a request are connected to code A's room; Taylor's phone leaves
+- **THEN** the two requesting phones' connections each receive one request notification and are then closed; Casey's phone connects again and is refused, with the reason no such invite
 
-### Requirement: SHARING-392.1 成員的手機收到申請的通知時列出申請
+### Requirement: SHARING-392.1 A member's phone lists requests when it receives a request notification
 
-WHEN 一個共同帳本的門鈴連線（sync 的 SYNC-370.2）收到申請的通知，the mobile app SHALL 照 SHARING-190.2 列出它的申請一次，不同步，不送事件 API 的請求；SHARING-190.2 不列出的時候——封存的共同帳本、這支手機沒有存著它還沒到期的邀請，或它有申請正在處理（SHARING-202.1）——這裡也不送請求。列完之後，收到的申請照 SHARING-190.2 取代上一次的，群組的畫面和 Members 不必關閉再打開就跟著換（groups 的 GROUPS-130.2、GROUPS-131.2）；列出沒有成功時照 SHARING-190.2，收到的申請不變，不顯示任何提示。同一個共同帳本因為通知而開始的列出，兩次開始之間至少隔 5,000 毫秒，算的是經過的時間：上一次這樣開始還不到 5,000 毫秒時收到的通知，等滿 5,000 毫秒才列一次，等的時候再收到幾則都只有這一次。等著的這一次在等滿 5,000 毫秒時列出，不論收到通知的那條連線還在不在；等的時候 app 進到背景，或本機資料的全部內容被取代（sync 的 SYNC-370.2），就不列這一次，和 sync 的 SYNC-372.1 一樣：回到前景之後連線接上的那一次同步照 SHARING-190.2 列出。IF 該列的時候這個共同帳本已經有一個列出的請求還沒有結束，THEN the mobile app SHALL 等它結束之後再列這一次：通知說的是那個請求送出之後才發生的事。
+WHEN a shared ledger's doorbell connection (sync's SYNC-370.2) receives a request notification, the mobile app SHALL list its requests once as SHARING-190.2 says, without syncing or sending requests of the event API; when SHARING-190.2 does not list—an archived shared ledger, this phone storing no invite of it that has not yet expired, or it having a request being handled (SHARING-202.1)—no request is sent here either. Once the list is done, the received requests replace those of the time before as SHARING-190.2 says, and the group's screen and Members change with them, with no need to close them and open them again (groups' GROUPS-130.2, GROUPS-131.2); when listing does not succeed, the received requests do not change, as SHARING-190.2 says, and no message is shown. Listings of the same shared ledger started by notifications are at least 5,000 milliseconds apart between two starts, counted in elapsed time: a notification received when fewer than 5,000 milliseconds have passed since the previous such start lists only once a full 5,000 milliseconds have passed, and however many more arrive during the wait, there is only this one. This waiting listing is done once the full 5,000 milliseconds have passed, whether or not the connection that received the notification is still there; when the app goes to the background during the wait, or the whole content of the local data is replaced (sync's SYNC-370.2), this one is not listed, as in sync's SYNC-372.1: the sync on the connection being established after the app comes back to the foreground lists as SHARING-190.2 says. IF, when it is time to list, this shared ledger already has a request that lists requests and has not yet ended, THEN the mobile app SHALL list this one after waiting for that request to end: the notification is about something that happened only after that request was sent.
 
-#### Scenario: 收到通知
+#### Scenario: receiving a notification
 
-- **WHEN** Dana 申請當新成員；房間通知申請變了；之後打開 Brisbane 的畫面
-- **THEN** 通知到的時候 API 馬上收到一個 `GET /groups/<Brisbane 的群組 ID>/requests`，沒有收到事件 API 的請求；Brisbane 的畫面一打開就有「1 person wants to join」，這時 API 沒有再收到請求
+- **WHEN** Dana requests to be a new member; the room notifies that requests changed; afterwards Brisbane's screen is opened
+- **THEN** when the notification arrives, the API at once receives one `GET /groups/<Brisbane's group ID>/requests`, and receives no request of the event API; Brisbane's screen has "1 person wants to join" as soon as it opens, and at that point the API receives no further request
 
-#### Scenario: 群組的畫面開著
+#### Scenario: the group's screen open
 
-- **WHEN** Brisbane 的畫面開著，沒有申請的按鈕；Dana 申請當新成員；房間通知申請變了
-- **THEN** 不到 1 秒，畫面上出現「1 person wants to join」
+- **WHEN** Brisbane's screen is open, with no requests button; Dana requests to be a new member; the room notifies that requests changed
+- **THEN** fewer than 1 second later, "1 person wants to join" appears on the screen
 
-#### Scenario: Members 開著
+#### Scenario: Members open
 
-- **WHEN** Brisbane 的 Members 開著，沒有申請；Dana 申請當新成員，房間通知申請變了；5 秒後 Dana 的手機取消申請，房間再通知一次
-- **THEN** 第一則通知之後不到 1 秒，Members 的「Requests」那一區有 Dana 那一列；第二則之後不到 1 秒，沒有那一區
+- **WHEN** Brisbane's Members is open, with no requests; Dana requests to be a new member, and the room notifies that requests changed; 5 seconds later Dana's phone cancels the request, and the room notifies again
+- **THEN** fewer than 1 second after the first notification, the "Requests" section of Members has Dana's row; fewer than 1 second after the second, there is no such section
 
-#### Scenario: 沒有邀請的共同帳本
+#### Scenario: a shared ledger with no invite
 
-- **WHEN** Tokyo 是從來沒有邀請的共同帳本，它的門鈴連線接著；Tokyo 的房間通知申請變了，過了 1 秒；Brisbane 的房間通知申請變了
-- **THEN** API 沒有收到列出 Tokyo 的申請的請求；收到一個列出 Brisbane 的
+- **WHEN** Tokyo is a shared ledger that has never had an invite, and its doorbell connection is established; Tokyo's room notifies that requests changed, and 1 second passes; Brisbane's room notifies that requests changed
+- **THEN** the API receives no request that lists Tokyo's requests; it receives one that lists Brisbane's
 
-#### Scenario: 封存的共同帳本
+#### Scenario: an archived shared ledger
 
-- **WHEN** 房間通知申請變了，API 收到一個列出的請求；封存 Brisbane；5 秒後房間再通知一次，過了 1 秒
-- **THEN** 封存之後 API 沒有收到列出 Brisbane 的申請的請求
+- **WHEN** the room notifies that requests changed, and the API receives one request that lists requests; Brisbane is archived; 5 seconds later the room notifies again, and 1 second passes
+- **THEN** after the archiving, the API receives no request that lists Brisbane's requests
 
-#### Scenario: 正在處理申請
+#### Scenario: a request being handled
 
-- **WHEN** 在 Brisbane 的 Members 對 Dana 的申請按「Approve」，API 還沒回答同意的請求；房間通知申請變了，過了 1 秒
-- **THEN** 從按下去起 API 沒有收到列出申請的請求
+- **WHEN** "Approve" is tapped for Dana's request on Brisbane's Members, and the API has not yet answered the approval request; the room notifies that requests changed, and 1 second passes
+- **THEN** from the tap on, the API receives no request that lists requests
 
-#### Scenario: 5 秒內的通知
+#### Scenario: notifications within 5 seconds
 
-- **WHEN** 房間通知申請變了，手機開始列出；1 秒後房間再通知兩次；從第一則通知算起過了 4,999 毫秒，再過 1 毫秒，再過 1 分鐘
-- **THEN** 4,999 毫秒時 API 只收到一個列出的請求；5,000 毫秒時收到第二個；之後 1 分鐘沒有第三個
+- **WHEN** the room notifies that requests changed, and the phone starts listing; 1 second later the room notifies two more times; counting from the first notification, 4,999 milliseconds pass, then 1 more millisecond, then 1 more minute
+- **THEN** at 4,999 milliseconds the API has received only one request that lists requests; at 5,000 milliseconds it receives the second; in the 1 minute after, there is no third
 
-#### Scenario: 等的時候連線斷了
+#### Scenario: the connection dropped during the wait
 
-- **WHEN** 房間通知申請變了，手機開始列出；1 秒後 Dana 申請當新成員，房間再通知一次，接著連線斷了，之後的升級請求都被拒絕；從第一則通知算起過了 4,999 毫秒，再過 1 毫秒
-- **THEN** 4,999 毫秒時 API 只收到一個列出的請求；5,000 毫秒時收到第二個；打開 Brisbane 的畫面，有「1 person wants to join」
+- **WHEN** the room notifies that requests changed, and the phone starts listing; 1 second later Dana requests to be a new member, the room notifies again, then the connection drops, and the upgrade requests after that are all refused; counting from the first notification, 4,999 milliseconds pass, then 1 more millisecond
+- **THEN** at 4,999 milliseconds the API has received only one request that lists requests; at 5,000 milliseconds it receives the second; when Brisbane's screen is opened, it has "1 person wants to join"
 
-#### Scenario: 上一個列出還沒有結束
+#### Scenario: the previous listing not yet ended
 
-- **WHEN** API 不回答列出的請求；房間通知申請變了，再通知一次；從第一則通知算起過了 6 秒；Dana 申請當新成員；API 回答了
-- **THEN** 6 秒時 API 只收到一個列出的請求；回答之後收到第二個；打開 Brisbane 的畫面，有「1 person wants to join」
+- **WHEN** the API does not answer the request that lists requests; the room notifies that requests changed, and notifies again; counting from the first notification, 6 seconds pass; Dana requests to be a new member; the API answers
+- **THEN** at 6 seconds the API has received only one request that lists requests; after it answers, it receives the second; when Brisbane's screen is opened, it has "1 person wants to join"
 
-#### Scenario: 列出沒有成功
+#### Scenario: listing does not succeed
 
-- **WHEN** Dana 申請當新成員，房間通知申請變了，手機列出了；手機沒有網路，5 秒後房間再通知一次；打開 Brisbane 的畫面；回到 Expenses 分頁，網路回來，Evan 也申請了，5 秒後房間再通知一次
-- **THEN** 沒有網路的那一次，手機試了，API 沒有收到請求，沒有提示框，Brisbane 的畫面仍是「1 person wants to join」；最後一則通知到的時候 API 收到一個列出的請求，Brisbane 的畫面是「2 people want to join」
+- **WHEN** Dana requests to be a new member, the room notifies that requests changed, and the phone lists; the phone has no network, and 5 seconds later the room notifies again; Brisbane's screen is opened; the app goes back to the Expenses tab, the network comes back, Evan also requests, and 5 seconds later the room notifies again
+- **THEN** the time with no network, the phone tries, the API receives no request, there is no alert, and Brisbane's screen still shows "1 person wants to join"; when the last notification arrives, the API receives one request that lists requests, and Brisbane's screen shows "2 people want to join"
 
-### Requirement: SHARING-393.2 等待同意的申請保持一條門鈴連線，接上和收到通知時問結果
+### Requirement: SHARING-393.2 A request waiting for approval keeps one doorbell connection, and asks for the result when it is established and when a notification is received
 
-WHILE app 在前景，the mobile app SHALL 替本機資料裡每個等待同意或要重選的申請保持一條申請的手機的連線：一條 WebSocket，網址是 API 的網址把 `https` 換成 `wss`、後面接 `/invites/<代號>/socket`，升級請求帶著和別的請求一樣寫法的簽名（SHARING-25.1），用這支手機的裝置身分，沒有內容。app 打開時替每一個開始連，申請成為等待同意的時候（API 回答申請送出了，或問結果得知 API 已經收下它，SHARING-211.1）替它開始連，一個申請同時最多一條連線或一次嘗試。app 進到背景時關閉、回到前景時再連，本機資料的全部內容被取代時關閉，取代完成的那一刻本機資料裡的申請到 app 下一次打開才再連，取代之後才成為等待同意的申請照上一句在那時開始連，secure store 一時讀不了時當成接不上，接不上和斷了的時候隔一段時間再試，連線上的 `ping`，都照 sync 的 SYNC-370.2、SYNC-373.1 和 SYNC-374.1，只是這裡接上時做的是問結果，不是同步；接不上的時候不顯示任何提示，也不因此問結果。WHEN 這條連線接上，每一次接上都算，或它收到申請的通知，the mobile app SHALL 替那個申請問一次結果（SHARING-210.2 的請求），照問到的處理（SHARING-211.1 到 SHARING-221.1）：被同意了就加入，Join Group 關著時照 SHARING-220.1 不打開任何畫面；Join Group 和申請的卡片不必關閉再打開就跟著換（SHARING-225.1、groups 的 GROUPS-108.2）；問不到時照 SHARING-215.1，申請不變。IF 那時這個申請已經在問結果，THEN the mobile app SHALL 等那一次有了結果，再問一次：通知說的是那一次問了之後才發生的事。同一個申請因為通知而開始的問結果，兩次開始之間至少隔 5,000 毫秒，算的是經過的時間：上一次這樣開始還不到 5,000 毫秒時收到的通知，等滿 5,000 毫秒才問一次，等的時候再收到幾則都只有這一次；連線接上時的那一次不算在這裡面。等著的這一次在等滿 5,000 毫秒時問，不論收到通知的那條連線還在不在：申請被同意、拒絕或邀請被撤回時，房間通知之後接著就關閉連線（SHARING-391.1），這一次照樣問，手機最晚在這時得知。IF 等的時候 app 進到背景，或本機資料的全部內容被取代（sync 的 SYNC-370.2），THEN the mobile app SHALL 不問等著的這一次：回到前景時照 SHARING-210.2 和連線接上時各問一次。等著的一次，不論等的是滿 5,000 毫秒還是前一次有結果，該問的時候這個申請已經不是等待同意或要重選的，就不問。WHEN 申請不再是等待同意或要重選的——加入了、同意了還沒加入好、被拒絕、邀請不再有效，或被使用者取消而刪掉了——the mobile app SHALL 關閉它的連線，不再替它連；加入的群組照 sync 的 SYNC-370.2 有它自己的連線。還沒送出的申請不連。IF 這個 build 沒有設定 API 的網址，或這支手機授權失效（SHARING-29.1），THEN the mobile app SHALL 不送升級請求。
+WHILE the app is in the foreground, the mobile app SHALL keep one requesting phone's connection for each request in the local data that is waiting for approval or must choose again: a WebSocket, whose URL is the API's URL with `https` replaced by `wss`, followed by `/invites/<code>/socket`; the upgrade request carries a signature in the same form as other requests (SHARING-25.1), with this phone's device identity, and has no body. It starts connecting for each one when the app opens, and starts connecting for a request when that request becomes waiting for approval (the API answers that the request is sent, or asking for the result learns that the API has already accepted it, SHARING-211.1); a request has at most one connection or one attempt at a time. Closing when the app goes to the background and connecting again when it comes back to the foreground, closing when the whole content of the local data is replaced, the requests in the local data at the moment the replacement completes connecting again only when the app next opens, a request that becomes waiting for approval only after the replacement starting to connect at that time as the previous sentence says, treating it as failing to connect when the secure store cannot be read for the moment, trying again after a while when it fails to connect or drops, and the `ping` on the connection all follow sync's SYNC-370.2, SYNC-373.1 and SYNC-374.1, except that what is done here when it is established is asking for the result, not syncing; when it fails to connect, no message is shown, and it does not ask for the result because of that either. WHEN this connection is established, every time it is established counting, or it receives a request notification, the mobile app SHALL ask for the result once for that request (SHARING-210.2's request), and act on what it learns (SHARING-211.1 to SHARING-221.1): once approved, it joins, and when Join Group is closed, it opens no screen, as SHARING-220.1 says; Join Group and the request card change with it, with no need to close them and open them again (SHARING-225.1, groups' GROUPS-108.2); when asking gets no result, the request does not change, as SHARING-215.1 says. IF this request is already asking for the result at that time, THEN the mobile app SHALL wait until that asking has a result, and then ask again: the notification is about something that happened only after that asking. Askings for the result of the same request started by notifications are at least 5,000 milliseconds apart between two starts, counted in elapsed time: a notification received when fewer than 5,000 milliseconds have passed since the previous such start asks only once a full 5,000 milliseconds have passed, and however many more arrive during the wait, there is only this one; the asking on the connection being established does not count among these. This waiting asking is done once the full 5,000 milliseconds have passed, whether or not the connection that received the notification is still there: when the request is approved or rejected, or the invite is revoked, the room closes the connection right after notifying (SHARING-391.1), and this one is asked all the same, so the phone learns at the latest at that time. IF the app goes to the background during the wait, or the whole content of the local data is replaced (sync's SYNC-370.2), THEN the mobile app SHALL not do this waiting asking: on coming back to the foreground, it asks once as SHARING-210.2 says and once when the connection is established. A waiting asking, whether it waits for the full 5,000 milliseconds or for the previous one to have a result, is not done when, by the time it is to be asked, this request is no longer waiting for approval or one that must choose again. WHEN a request is no longer waiting for approval or one that must choose again—it has joined, is approved but not yet fully joined, is rejected, its invite is no longer valid, or it is cancelled by the user and deleted—the mobile app SHALL close its connection, and no longer connect for it; the group joined has its own connection as sync's SYNC-370.2 says. An unsent request does not connect. IF this build has no API URL set, or this phone's authorization has lapsed (SHARING-29.1), THEN the mobile app SHALL send no upgrade request.
 
-#### Scenario: 送出之後連上
+#### Scenario: connecting after sending
 
-- **WHEN** 送出申請
-- **THEN** 手機開了一條連線，網址是 `wss://api.example.test/invites/3q2-7wEjRWeJq83vEjRWeA/socket`，升級請求的裝置 ID 是這支手機的，簽名通過 API 的檢查；連線接上時 API 收到一個 `GET /invites/3q2-7wEjRWeJq83vEjRWeA/request`；Join Group 仍顯示「Waiting for Approval」
+- **WHEN** sending the request
+- **THEN** the phone has opened one connection, with the URL `wss://api.example.test/invites/3q2-7wEjRWeJq83vEjRWeA/socket`; the upgrade request's device ID is this phone's, and the signature passes the API's checks; when the connection is established, the API receives one `GET /invites/3q2-7wEjRWeJq83vEjRWeA/request`; Join Group still shows "Waiting for Approval"
 
-#### Scenario: 被同意
+#### Scenario: approved
 
-- **WHEN** 送出申請之後關閉 Join Group，停在 Groups 根畫面；Taylor 的手機同意了它；房間通知申請變了；之後過了一小時
-- **THEN** 通知到的時候 API 馬上收到一個問結果的請求；Dana 的手機加入 Brisbane，申請的卡片換成群組的卡片，沒有打開任何畫面；申請的連線由手機關閉，Brisbane 的門鈴連線接上；那一小時沒有再替那個申請連
+- **WHEN** after sending the request, Join Group is closed, and the app stays on the Groups root screen; Taylor's phone approves it; the room notifies that requests changed; afterwards an hour passes
+- **THEN** when the notification arrives, the API at once receives one request that asks for the result; Dana's phone joins Brisbane, the request card is replaced by the group's card, and no screen is opened; the request's connection is closed by the phone, and Brisbane's doorbell connection is established; in that hour, the phone does not connect for that request again
 
-#### Scenario: 兩個等待同意的申請
+#### Scenario: two requests waiting for approval
 
-- **WHEN** 這支手機送出了 Brisbane 的申請（代號 A）和 Tokyo 的申請（代號 B），都在等待同意；代號 B 的房間通知申請變了
-- **THEN** 兩個申請各有一條連線接著；API 只多收到一個問結果的請求，是 `GET /invites/<代號 B>/request`
+- **WHEN** this phone has sent Brisbane's request (code A) and Tokyo's request (code B), each waiting for approval; code B's room notifies that requests changed
+- **THEN** the two requests each have one connection established; the API receives only one more request that asks for the result, `GET /invites/<code B>/request`
 
-#### Scenario: 資料被取代之後才送出的申請
+#### Scenario: a request sent only after the data is replaced
 
-- **WHEN** API 有房間；一支新手機收下 Dana 的手機的資料，按「Replace」，API 回答換機好了；之後它送出加入 Brisbane 的申請
-- **THEN** app 沒有重新啟動，也沒有到過背景，手機就替那個申請開一條連線，接上
+- **WHEN** the API has rooms; a new phone receives Dana's phone's data, taps "Replace", and the API answers that the move is done; then it sends a request to join Brisbane
+- **THEN** with the app neither relaunched nor having been to the background, the phone opens one connection for that request, and it is established
 
-#### Scenario: 等的時候資料被取代
+#### Scenario: the data replaced during the wait
 
-- **WHEN** 送出申請之後匯出資料；房間通知申請變了，手機問結果；1 秒後房間再通知一次；不到 5 秒，匯入剛才的匯出檔，裡面那個申請仍在等待同意，app 回到載入後的樣子（backup 的 BACKUP-14.1）；過了一小時；app 到過背景又回來
-- **THEN** 匯入完成時申請的連線由手機關閉；app 回到載入後的樣子之後的那一小時，API 沒有收到任何請求，手機也沒有替那個申請開新的連線：等著的那一次沒有問；回到前景之後新的連線接上
+- **WHEN** after sending the request, the data is exported; the room notifies that requests changed, and the phone asks for the result; 1 second later the room notifies again; fewer than 5 seconds later, the export file just made is imported, in which that request is still waiting for approval, and the app goes back to how it is after loading (backup's BACKUP-14.1); an hour passes; the app goes to the background and comes back
+- **THEN** when the import completes, the request's connection is closed by the phone; in the hour after the app goes back to how it is after loading, the API receives no request, and the phone opens no new connection for that request: the waiting asking is not done; after the app comes back to the foreground, a new connection is established
 
-#### Scenario: 等待的畫面開著時被拒絕
+#### Scenario: rejected while the waiting screen is open
 
-- **WHEN** Join Group 顯示「Waiting for Approval」；Taylor 的手機拒絕了它；房間通知申請變了；之後過了一小時
-- **THEN** 不到 1 秒，Join Group 換成「Request Declined」那一頁（SHARING-213.1）；連線由手機關閉，那一小時沒有再連
+- **WHEN** Join Group shows "Waiting for Approval"; Taylor's phone rejects it; the room notifies that requests changed; afterwards an hour passes
+- **THEN** fewer than 1 second later, Join Group changes to the "Request Declined" page (SHARING-213.1); the connection is closed by the phone, and it does not connect again in that hour
 
-#### Scenario: 邀請被撤回
+#### Scenario: the invite revoked
 
-- **WHEN** Join Group 顯示「Waiting for Approval」；Taylor 的手機撤回了邀請；房間通知申請變了
-- **THEN** 不到 1 秒，Join Group 換成「Invite No Longer Valid」那一頁（SHARING-214.1）；連線由手機關閉
+- **WHEN** Join Group shows "Waiting for Approval"; Taylor's phone revokes the invite; the room notifies that requests changed
+- **THEN** fewer than 1 second later, Join Group changes to the "Invite No Longer Valid" page (SHARING-214.1); the connection is closed by the phone
 
-#### Scenario: 還在等
+#### Scenario: still waiting
 
-- **WHEN** 送出申請之後停在 Groups 根畫面；房間通知申請變了，API 回答還在等；過了 20 秒
-- **THEN** API 只多收到一個問結果的請求；卡片仍是「Waiting for approval」，連線還接著，沒有提示框
+- **WHEN** after sending the request, the app stays on the Groups root screen; the room notifies that requests changed, and the API answers that it is still waiting; 20 seconds pass
+- **THEN** the API receives only one more request that asks for the result; the request card is still "Waiting for approval", the connection is still established, and there is no alert
 
-#### Scenario: 要重選的申請
+#### Scenario: a request that must choose again
 
-- **WHEN** 送出申請之後停在 Groups 根畫面；名片上多了一位叫 Dana 的成員；房間通知申請變了；卡片成為「Choose again」，5 秒後房間再通知一次
-- **THEN** API 多收到兩個問結果的請求；連線還是原本那一條，接著
+- **WHEN** after sending the request, the app stays on the Groups root screen; the card has one more member named Dana; the room notifies that requests changed; the request card becomes "Choose again", and 5 seconds later the room notifies again
+- **THEN** the API receives two more requests that ask for the result; the connection is still the original one, established
 
-#### Scenario: 5 秒內的通知
+#### Scenario: notifications within 5 seconds
 
-- **WHEN** 送出申請之後停在 Groups 根畫面；房間通知申請變了，手機問結果；1 秒後房間再通知兩次；從第一則通知算起過了 4,999 毫秒，再過 1 毫秒，再過 1 分鐘
-- **THEN** 4,999 毫秒時 API 只多收到一個問結果的請求；5,000 毫秒時收到第二個；之後 1 分鐘沒有第三個
+- **WHEN** after sending the request, the app stays on the Groups root screen; the room notifies that requests changed, and the phone asks for the result; 1 second later the room notifies two more times; counting from the first notification, 4,999 milliseconds pass, then 1 more millisecond, then 1 more minute
+- **THEN** at 4,999 milliseconds the API has received only one more request that asks for the result; at 5,000 milliseconds it receives the second; in the 1 minute after, there is no third
 
-#### Scenario: 正在問結果
+#### Scenario: asking for the result in progress
 
-- **WHEN** 送出申請之後停在 Groups 根畫面；API 不回答問結果的請求；房間通知申請變了；Taylor 的手機同意了它，房間再通知一次；從第一則通知算起過了 6 秒；之後 API 把第一個問結果的請求回答成還在等
-- **THEN** 6 秒時 API 只多收到一個問結果的請求；回答之後再收到一個，Dana 的手機加入 Brisbane
+- **WHEN** after sending the request, the app stays on the Groups root screen; the API does not answer the request that asks for the result; the room notifies that requests changed; Taylor's phone approves it, and the room notifies again; counting from the first notification, 6 seconds pass; afterwards the API answers the first request that asks for the result, saying it is still waiting
+- **THEN** at 6 seconds the API has received only one more request that asks for the result; after the answer, it receives one more, and Dana's phone joins Brisbane
 
-#### Scenario: 等的時候被同意，連線被關閉
+#### Scenario: approved during the wait, with the connection closed
 
-- **WHEN** 送出申請之後停在 Groups 根畫面；房間通知申請變了，手機問結果，API 回答還在等；2 秒後 Taylor 的手機同意了它，房間再通知一次，接著關閉連線，之後的升級請求都被拒絕；從第一則通知算起過了 4,999 毫秒，再過 1 毫秒
-- **THEN** 4,999 毫秒時 API 只多收到一個問結果的請求，Dana 的手機還沒有加入；5,000 毫秒時收到第二個，Dana 的手機加入 Brisbane
+- **WHEN** after sending the request, the app stays on the Groups root screen; the room notifies that requests changed, the phone asks for the result, and the API answers that it is still waiting; 2 seconds later Taylor's phone approves it, the room notifies again and then closes the connection, and the upgrade requests after that are all refused; counting from the first notification, 4,999 milliseconds pass, then 1 more millisecond
+- **THEN** at 4,999 milliseconds the API has received only one more request that asks for the result, and Dana's phone has not joined yet; at 5,000 milliseconds it receives the second, and Dana's phone joins Brisbane
 
-#### Scenario: 等的時候進到背景
+#### Scenario: going to the background during the wait
 
-- **WHEN** 送出申請之後停在 Groups 根畫面；房間通知申請變了，手機問結果；1 秒後房間再通知一次；app 進到背景，過了一小時；回到前景，新的連線接上，再過 1 分鐘
-- **THEN** 在背景的那一小時 API 沒有多收到問結果的請求；回到前景之後多收到兩個，app 打開時的一個和連線接上時的一個，沒有第三個
+- **WHEN** after sending the request, the app stays on the Groups root screen; the room notifies that requests changed, and the phone asks for the result; 1 second later the room notifies again; the app goes to the background, and an hour passes; it comes back to the foreground, a new connection is established, and 1 more minute passes
+- **THEN** in the hour in the background, the API receives no more requests that ask for the result; after the app comes back to the foreground, it receives two more, one when the app opens and one when the connection is established, and no third
 
-#### Scenario: 前一次問到同意了
+#### Scenario: the previous asking learns of the approval
 
-- **WHEN** 送出申請之後停在 Groups 根畫面；Taylor 的手機同意了它；API 不回答問結果的請求；房間通知申請變了，再通知一次；之後 API 回答了，過了 1 分鐘
-- **THEN** Dana 的手機加入 Brisbane；API 只多收到一個問結果的請求
+- **WHEN** after sending the request, the app stays on the Groups root screen; Taylor's phone approves it; the API does not answer the request that asks for the result; the room notifies that requests changed, and notifies again; afterwards the API answers, and 1 minute passes
+- **THEN** Dana's phone joins Brisbane; the API receives only one more request that asks for the result
 
-#### Scenario: 同意了還沒加入好
+#### Scenario: approved but not yet fully joined
 
-- **WHEN** 送出申請之後停在 Groups 根畫面；Taylor 的手機同意了它，API 沒有給它的快照；房間通知申請變了；之後過了一小時
-- **THEN** 卡片成為「Approved」，Dana 的手機還沒有加入；申請的連線由手機關閉，那一小時沒有再替它連
+- **WHEN** after sending the request, the app stays on the Groups root screen; Taylor's phone approves it, and the API has no snapshot for it; the room notifies that requests changed; afterwards an hour passes
+- **THEN** the request card becomes "Approved", and Dana's phone has not joined yet; the request's connection is closed by the phone, and in that hour, the phone does not connect for it again
 
-#### Scenario: 連線斷了又接上
+#### Scenario: the connection drops and is established again
 
-- **WHEN** 送出申請之後停在 Groups 根畫面；房間關閉連線；Taylor 的手機同意了它；過了 999 毫秒，再過 1 毫秒
-- **THEN** 999 毫秒時手機沒有再試，也沒有問結果；1,000 毫秒時新的連線接上，API 收到一個問結果的請求，Dana 的手機加入 Brisbane；沒有提示框
+- **WHEN** after sending the request, the app stays on the Groups root screen; the room closes the connection; Taylor's phone approves it; 999 milliseconds pass, then 1 more millisecond
+- **THEN** at 999 milliseconds the phone has not tried again, nor asked for the result; at 1,000 milliseconds a new connection is established, the API receives one request that asks for the result, and Dana's phone joins Brisbane; there is no alert
 
-#### Scenario: 進到背景再回來
+#### Scenario: going to the background and back
 
-- **WHEN** 送出申請之後停在 Groups 根畫面；app 進到背景，過了一小時；回到前景
-- **THEN** 進到背景時連線由手機關閉，那一小時沒有嘗試；回到前景之後新的連線接上，API 多收到兩個問結果的請求：app 打開時的一個（SHARING-210.2），和連線接上時的一個
+- **WHEN** after sending the request, the app stays on the Groups root screen; the app goes to the background, and an hour passes; it comes back to the foreground
+- **THEN** when the app goes to the background, the connection is closed by the phone, and there is no attempt in that hour; after it comes back to the foreground, a new connection is established, and the API receives two more requests that ask for the result: one when the app opens (SHARING-210.2), and one when the connection is established
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 送出申請之後重新啟動 app
-- **THEN** 手機替那個申請開一條新的連線；API 多收到兩個問結果的請求
+- **WHEN** after sending the request, the app is relaunched
+- **THEN** the phone opens one new connection for that request; the API receives two more requests that ask for the result
 
-#### Scenario: 還沒送出的申請
+#### Scenario: an unsent request
 
-- **WHEN** 沒有網路時按了「Send Request」；網路回來，過了 1 分鐘；按「Try Again」，API 回答申請送出了
-- **THEN** 那 1 分鐘手機沒有替它開連線；送出之後開一條，接上
+- **WHEN** with no network, "Send Request" is tapped; the network comes back, and 1 minute passes; "Try Again" is tapped, and the API answers that the request is sent
+- **THEN** in that 1 minute the phone opens no connection for it; after it is sent, the phone opens one, and it is established
 
-#### Scenario: 取消申請
+#### Scenario: cancelling the request
 
-- **WHEN** Join Group 顯示「Waiting for Approval」；按「Cancel Request」並確認，API 回答取消好了；之後過了一小時
-- **THEN** 連線由手機關閉，那一小時沒有再連
+- **WHEN** Join Group shows "Waiting for Approval"; "Cancel Request" is tapped and confirmed, and the API answers that the request is cancelled; afterwards an hour passes
+- **THEN** the connection is closed by the phone, and it does not connect again in that hour
 
-#### Scenario: 授權失效
+#### Scenario: authorization has lapsed
 
-- **WHEN** 送出申請之後，secure store 裡這支手機的身分不見了；重新啟動 app，過了一小時
-- **THEN** 重新啟動之後手機沒有送出任何升級請求
+- **WHEN** after sending the request, this phone's identity is gone from the secure store; the app is relaunched, and an hour passes
+- **THEN** after the relaunch, the phone sends no upgrade request
 
-#### Scenario: 一直被拒絕
+#### Scenario: refused every time
 
-- **WHEN** API 拒絕每一個升級請求；送出申請，關閉 Join Group，過了 30 秒
-- **THEN** 手機在申請送出時、之後的第 1、6 和 21 秒各試一次；API 沒有收到問結果的請求；沒有提示框
+- **WHEN** the API refuses every upgrade request; after sending the request, Join Group is closed, and 30 seconds pass
+- **THEN** the phone tries once each when the request is sent and then, counting seconds after it, at the first and at seconds 6 and 21; the API receives no request that asks for the result; there is no alert
 
 #### Scenario: ping
 
-- **WHEN** 申請的連線接上之後過了 29,999 毫秒，再過 1 毫秒，到第 60,000 毫秒
-- **THEN** 手機在第 30,000 和第 60,000 毫秒各送一則 `ping`，之前沒有送；連線還接著，API 沒有多收到問結果的請求
+- **WHEN** after the request's connection is established, 29,999 milliseconds pass, then 1 more millisecond, and time runs to the 60,000th millisecond
+- **THEN** the phone sends one `ping` each at the 30,000th and 60,000th milliseconds, and none before; the connection is still established, and the API receives no more requests that ask for the result
