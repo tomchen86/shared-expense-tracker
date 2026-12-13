@@ -1388,1404 +1388,1404 @@ WHEN someone requests `GET /.well-known/assetlinks.json`, the API SHALL answer 2
 - **WHEN** this environment has no Android app configured
 - **THEN** it answers 200, and the body is `[]`
 
-### Requirement: SHARING-62.1 邀請連結的路徑回下載頁，每個代號都一樣
+### Requirement: SHARING-62.1 An invite link's path is answered with the download page, the same for every code
 
-WHEN 有人請求 `GET /i/<代號>`，代號是一段不是空的、不含 `/` 的路徑，the API SHALL 不必簽名就直接回 200，不轉址，`Content-Type` 是 `text/html; charset=utf-8`，內容是下載頁，不設任何 cookie；不管代號是什麼、有沒有這個邀請、請求帶什麼查詢和標頭，回的內容和 `Content-Security-Policy` 都一模一樣。
+WHEN someone requests `GET /i/<code>`, the code being a non-empty segment of the path that contains no `/`, the API SHALL answer 200 right away without requiring a signature, without a redirect, with the `Content-Type` `text/html; charset=utf-8` and the body the download page, setting no cookie; whatever the code is, whether this invite exists, and whatever query and headers the request carries, the body and the `Content-Security-Policy` it answers are exactly the same.
 
-#### Scenario: 完整的連結的路徑
+#### Scenario: the full link's path
 
-- **WHEN** 請求 `GET /i/3q2-7wEjRWeJq83vEjRWeA`，沒有簽名
-- **THEN** 回 200，`Content-Type` 是 `text/html; charset=utf-8`，沒有 `Set-Cookie`，內容是下載頁
+- **WHEN** `GET /i/3q2-7wEjRWeJq83vEjRWeA` is requested, without a signature
+- **THEN** it answers 200, the `Content-Type` is `text/html; charset=utf-8`, there is no `Set-Cookie`, and the body is the download page
 
-#### Scenario: 各種代號
+#### Scenario: various codes
 
-- **WHEN** 代號是 `a`、2,000 個 `a`、`abc.png` 或 `%3Cscript%3Ealert(1)%3C%2Fscript%3E`
-- **THEN** 回的內容和 `Content-Security-Policy` 都和上一個 scenario 的一模一樣；內容裡沒有 `3q2-7wEjRWeJq83vEjRWeA`，也沒有 `alert(1)`
+- **WHEN** the code is `a`, 2,000 `a` characters, `abc.png` or `%3Cscript%3Ealert(1)%3C%2Fscript%3E`
+- **THEN** the body and the `Content-Security-Policy` it answers are exactly the same as the previous scenario's; the body contains neither `3q2-7wEjRWeJq83vEjRWeA` nor `alert(1)`
 
-#### Scenario: 帶著查詢
+#### Scenario: with a query
 
-- **WHEN** 請求 `GET /i/3q2-7wEjRWeJq83vEjRWeA?openExternalBrowser=1` 或 `GET /i/3q2-7wEjRWeJq83vEjRWeA?fbclid=IwAR0abc&utm_source=line`
-- **THEN** 回的內容和 `Content-Security-Policy` 一模一樣
+- **WHEN** `GET /i/3q2-7wEjRWeJq83vEjRWeA?openExternalBrowser=1` or `GET /i/3q2-7wEjRWeJq83vEjRWeA?fbclid=IwAR0abc&utm_source=line` is requested
+- **THEN** the body and the `Content-Security-Policy` it answers are exactly the same
 
-#### Scenario: 不看是什麼裝置
+#### Scenario: whatever the device is
 
-- **WHEN** 請求的 `User-Agent` 是 iPhone 的 Safari、Android 的 Chrome 或 LINE 的內建瀏覽器，或沒有 `User-Agent`；`Accept-Language` 是 `zh-TW`，或沒有
-- **THEN** 回的內容和 `Content-Security-Policy` 一模一樣
+- **WHEN** the request's `User-Agent` is Safari on an iPhone, Chrome on Android or LINE's in-app browser, or there is no `User-Agent`; the `Accept-Language` is `zh-TW`, or there is none
+- **THEN** the body and the `Content-Security-Policy` it answers are exactly the same
 
-### Requirement: SHARING-63.1 `/i/` 後面不是剛好一段代號時不回下載頁
+### Requirement: SHARING-63.1 Does not answer with the download page when what follows `/i/` is not exactly one code
 
-IF 請求的路徑是 `/i` 或 `/i/`，或 `/i/` 後面的部分含有 `/`，THEN the API SHALL 不回下載頁，回應的狀態是 4xx。
+IF the request's path is `/i` or `/i/`, or the part after `/i/` contains a `/`, THEN the API SHALL not answer with the download page, the response's status being 4xx.
 
-#### Scenario: 沒有代號，或多了一段
+#### Scenario: no code, or an extra segment
 
-- **WHEN** 請求 `GET /i`、`GET /i/`、`GET /i/a/b`、`GET /i/a/` 或 `GET /i//a`
-- **THEN** 回應的狀態是 4xx，內容不是下載頁
+- **WHEN** `GET /i`, `GET /i/`, `GET /i/a/b`, `GET /i/a/` or `GET /i//a` is requested
+- **THEN** the response's status is 4xx, and the body is not the download page
 
-### Requirement: SHARING-64.1 下載頁的文字
+### Requirement: SHARING-64.1 The download page's text
 
-The API SHALL 讓下載頁標成英文（`<html lang="en">`）、以裝置的寬度排版（`<meta name="viewport" content="width=device-width, initial-scale=1">`），`<title>` 是「Shared Expense Tracker」；頁面上的文字由上而下是 `<h1>` 的「Shared Expense Tracker」、「You've been invited to join a group.」和一個連結（`<a>`）「Open in App」，再來是下載的說明和下載連結（SHARING-65.1），沒有其他文字。
+The API SHALL mark the download page as English (`<html lang="en">`) and lay it out at the device's width (`<meta name="viewport" content="width=device-width, initial-scale=1">`), with the `<title>` "Shared Expense Tracker"; the page's text, from top to bottom, is the `<h1>` "Shared Expense Tracker", "You've been invited to join a group." and a link (`<a>`) "Open in App", then the download description and the download links (SHARING-65.1), and no other text.
 
-#### Scenario: 兩個下載連結都有設定
+#### Scenario: two download links configured
 
-- **WHEN** 這個環境兩個下載連結都有設定，瀏覽器顯示下載頁
-- **THEN** 頁面上的文字依序是「Shared Expense Tracker」、「You've been invited to join a group.」、「Open in App」、「Don't have the app? Install it, then tap your invite link again.」、「Download for iPhone」和「Download for Android」，沒有其他文字；第一個是唯一的 `<h1>`，`<title>` 是「Shared Expense Tracker」
+- **WHEN** this environment has two download links configured, and a browser shows the download page
+- **THEN** the page's text is, in order, "Shared Expense Tracker", "You've been invited to join a group.", "Open in App", "Don't have the app? Install it, then tap your invite link again.", "Download for iPhone" and "Download for Android", and no other text; the first is the only `<h1>`, and the `<title>` is "Shared Expense Tracker"
 
-#### Scenario: 語言和寬度
+#### Scenario: language and width
 
-- **WHEN** 讀下載頁的 HTML
-- **THEN** `<html>` 的 `lang` 是 `en`，有 `<meta name="viewport" content="width=device-width, initial-scale=1">`
+- **WHEN** the download page's HTML is read
+- **THEN** the `lang` of `<html>` is `en`, and there is `<meta name="viewport" content="width=device-width, initial-scale=1">`
 
-### Requirement: SHARING-65.1 下載連結只列這個環境有的
+### Requirement: SHARING-65.1 The download links list only those this environment has
 
-The API SHALL 在下載頁的「Open in App」下面顯示下載的說明：這個環境至少設定了一個下載連結時，是「Don't have the app? Install it, then tap your invite link again.」，後面依序是有設定的平台的連結（`<a>`），iPhone 的是「Download for iPhone」、Android 的是「Download for Android」，各自連到設定的網址；兩個都沒有設定時，是「Don't have the app? It isn't available to download yet.」，沒有下載連結。
+The API SHALL show the download description below the download page's "Open in App": when this environment has at least one download link configured, it is "Don't have the app? Install it, then tap your invite link again.", followed, in order, by the links (`<a>`) of the platforms configured, iPhone's being "Download for iPhone" and Android's "Download for Android", each linking to the configured URL; when neither of the two is configured, it is "Don't have the app? It isn't available to download yet.", with no download links.
 
-#### Scenario: 兩個都有
+#### Scenario: the two configured
 
-- **WHEN** iPhone 的下載連結是 `https://testflight.apple.com/join/AbCd1234`，Android 的是 `https://play.google.com/apps/internaltest/4701234567890123456`
-- **THEN** 「Open in App」下面依序是「Don't have the app? Install it, then tap your invite link again.」、連到 `https://testflight.apple.com/join/AbCd1234` 的「Download for iPhone」，和連到 `https://play.google.com/apps/internaltest/4701234567890123456` 的「Download for Android」
+- **WHEN** iPhone's download link is `https://testflight.apple.com/join/AbCd1234`, and Android's is `https://play.google.com/apps/internaltest/4701234567890123456`
+- **THEN** below "Open in App" are, in order, "Don't have the app? Install it, then tap your invite link again.", "Download for iPhone", linking to `https://testflight.apple.com/join/AbCd1234`, and "Download for Android", linking to `https://play.google.com/apps/internaltest/4701234567890123456`
 
-#### Scenario: 只有 iPhone 的
+#### Scenario: only iPhone's
 
-- **WHEN** 只設定了 iPhone 的下載連結
-- **THEN** 說明後面只有「Download for iPhone」，頁面上沒有「Download for Android」
+- **WHEN** only iPhone's download link is configured
+- **THEN** the description is followed only by "Download for iPhone", and the page has no "Download for Android"
 
-#### Scenario: 只有 Android 的
+#### Scenario: only Android's
 
-- **WHEN** 只設定了 Android 的下載連結
-- **THEN** 說明後面只有「Download for Android」，頁面上沒有「Download for iPhone」
+- **WHEN** only Android's download link is configured
+- **THEN** the description is followed only by "Download for Android", and the page has no "Download for iPhone"
 
-#### Scenario: 兩個都沒有
+#### Scenario: neither of the two
 
-- **WHEN** 兩個下載連結都沒有設定
-- **THEN** 「Open in App」下面只有「Don't have the app? It isn't available to download yet.」，頁面上唯一的連結是「Open in App」
+- **WHEN** neither of the two download links is configured
+- **THEN** below "Open in App" is only "Don't have the app? It isn't available to download yet.", and the page's only link is "Open in App"
 
-### Requirement: SHARING-66.1 「Open in App」帶著整條邀請連結
+### Requirement: SHARING-66.1 "Open in App" carries the whole invite link
 
-WHEN 瀏覽器顯示下載頁，the API SHALL 讓頁面行內的 script 把「Open in App」連到 `shared-expense-tracker://` 接上這一頁網址的路徑去掉開頭的 `/`，再接上網址的 `#` 和它後面的部分，照網址上的寫法，不帶查詢；網址沒有 `#`，或 `#` 後面是空的時，不接 `#`；頁面自己不跳轉，使用者按了「Open in App」才打開。
+WHEN a browser shows the download page, the API SHALL have the page's inline script link "Open in App" to `shared-expense-tracker://` followed by the path of this page's URL without its leading `/`, then by the URL's `#` and the part after it, as the URL writes them, without the query; when the URL has no `#`, or nothing after the `#`, no `#` is added; the page does not navigate on its own, and opens only once the user taps "Open in App".
 
-#### Scenario: 完整的連結
+#### Scenario: the full link
 
-- **WHEN** 瀏覽器以 `https://links.example.test/i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` 顯示下載頁
-- **THEN** 「Open in App」連到 `shared-expense-tracker://i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`
+- **WHEN** a browser shows the download page at `https://links.example.test/i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`
+- **THEN** "Open in App" links to `shared-expense-tracker://i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`
 
-#### Scenario: 帶著查詢
+#### Scenario: with a query
 
-- **WHEN** 瀏覽器以 `https://links.example.test/i/3q2-7wEjRWeJq83vEjRWeA?openExternalBrowser=1#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` 顯示下載頁
-- **THEN** 「Open in App」連到的和上一個 scenario 一樣，沒有查詢
+- **WHEN** a browser shows the download page at `https://links.example.test/i/3q2-7wEjRWeJq83vEjRWeA?openExternalBrowser=1#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`
+- **THEN** "Open in App" links to the same as in the previous scenario, without the query
 
-#### Scenario: 沒有 `#` 後面的部分
+#### Scenario: no part after `#`
 
-- **WHEN** 瀏覽器以 `https://links.example.test/i/3q2-7wEjRWeJq83vEjRWeA`，或後面只多一個 `#` 的同一個網址顯示下載頁
-- **THEN** 「Open in App」連到 `shared-expense-tracker://i/3q2-7wEjRWeJq83vEjRWeA`
+- **WHEN** a browser shows the download page at `https://links.example.test/i/3q2-7wEjRWeJq83vEjRWeA`, or at the same URL with only a `#` added after it
+- **THEN** "Open in App" links to `shared-expense-tracker://i/3q2-7wEjRWeJq83vEjRWeA`
 
-#### Scenario: `#` 後面有其他符號
+#### Scenario: other symbols after `#`
 
-- **WHEN** 瀏覽器以 `https://links.example.test/i/abc#k-1_2.3~4%2F5=6&7+8?9` 顯示下載頁
-- **THEN** 「Open in App」連到 `shared-expense-tracker://i/abc#k-1_2.3~4%2F5=6&7+8?9`
+- **WHEN** a browser shows the download page at `https://links.example.test/i/abc#k-1_2.3~4%2F5=6&7+8?9`
+- **THEN** "Open in App" links to `shared-expense-tracker://i/abc#k-1_2.3~4%2F5=6&7+8?9`
 
-#### Scenario: 不自己跳轉
+#### Scenario: not navigating on its own
 
-- **WHEN** 瀏覽器以完整的連結顯示下載頁，使用者什麼都沒按
-- **THEN** 這一頁的網址沒有變，頁面沒有打開或跳到任何地方
+- **WHEN** a browser shows the download page at the full link, and the user taps nothing
+- **THEN** this page's URL does not change, and the page neither opens anything nor navigates anywhere
 
-### Requirement: SHARING-67.1 下載頁不載入別處的東西，也不把 `#` 後面的部分送出去
+### Requirement: SHARING-67.1 The download page loads nothing from elsewhere, and does not send out the part after `#`
 
-The API SHALL 讓下載頁只用寫在頁面裡的 script 和 style，不載入別處的 script、style、圖片、字型或頁框，它的 script 只讀這一頁的網址來設定「Open in App」的連結，不發出任何請求，也不寫 cookie，而且回應的 `Content-Security-Policy` 只放行這些行內的 script 和 style：`default-src 'none'`、`base-uri 'none'`、`form-action 'none'`、`frame-ancestors 'none'`，以及只列出頁面裡每一段行內 script 的 `'sha256-…'` 的 `script-src`，頁面有行內 style 時還有只列出每一段行內 style 的 `'sha256-…'` 的 `style-src`，沒有其他 directive。
+The API SHALL have the download page use only the scripts and styles written in the page, loading no scripts, styles, images, fonts or frames from elsewhere, its script reading only this page's URL to set the link of "Open in App", sending no requests and writing no cookies, and the response's `Content-Security-Policy` allowing only these inline scripts and styles: `default-src 'none'`, `base-uri 'none'`, `form-action 'none'`, `frame-ancestors 'none'`, and a `script-src` listing only the `'sha256-…'` of each inline script in the page, and, when the page has inline styles, also a `style-src` listing only the `'sha256-…'` of each inline style, with no other directive.
 
-#### Scenario: 頁面裡的東西
+#### Scenario: what is in the page
 
-- **WHEN** 兩個下載連結都有設定，讀下載頁的 HTML
-- **THEN** 沒有帶 `src` 或 `srcset` 的元素，沒有 `<link>`、`<iframe>`、`<frame>`、`<object>`、`<embed>`、`<form>`、`<base>` 和 `<meta http-equiv="refresh">`，沒有 `style` 屬性和 `on` 開頭的屬性；有至少一段行內的 `<script>`；連結只有「Open in App」和兩個下載連結
+- **WHEN** two download links are configured, and the download page's HTML is read
+- **THEN** there is no element with `src` or `srcset`, no `<link>`, `<iframe>`, `<frame>`, `<object>`, `<embed>`, `<form>`, `<base>` or `<meta http-equiv="refresh">`, and no `style` attribute or attribute starting with `on`; there is at least one inline `<script>`; the only links are "Open in App" and the two download links
 
 #### Scenario: Content-Security-Policy
 
-- **WHEN** 讀下載頁回應的 `Content-Security-Policy`
-- **THEN** 它有 `default-src 'none'`、`base-uri 'none'`、`form-action 'none'` 和 `frame-ancestors 'none'`；`script-src` 只列 `'sha256-…'`，頁面裡每一段 `<script>` 的 SHA-256 都在裡面；有 `<style>` 時 `style-src` 也一樣；沒有其他 directive，也沒有 `'unsafe-inline'`、`'unsafe-eval'`、主機或 `*`
+- **WHEN** the `Content-Security-Policy` of the download page's response is read
+- **THEN** it has `default-src 'none'`, `base-uri 'none'`, `form-action 'none'` and `frame-ancestors 'none'`; `script-src` lists only `'sha256-…'`, the SHA-256 of each `<script>` in the page being among them; when there is a `<style>`, the same holds for `style-src`; there is no other directive, and no `'unsafe-inline'`, `'unsafe-eval'`, host or `*`
 
-#### Scenario: 在瀏覽器裡
+#### Scenario: in a browser
 
-- **WHEN** 瀏覽器以完整的連結顯示下載頁
-- **THEN** 頁面的 script 沒有用 `fetch`、`XMLHttpRequest`、`navigator.sendBeacon`、`WebSocket`、`EventSource` 或 `window.open`，沒有建立圖片、`<link>`、頁框或其他帶 `src` 的元素，`document.cookie` 是空的；`#` 後面的部分只出現在「Open in App」的連結裡
+- **WHEN** a browser shows the download page at the full link
+- **THEN** the page's script uses none of `fetch`, `XMLHttpRequest`, `navigator.sendBeacon`, `WebSocket`, `EventSource` or `window.open`, and creates no image, `<link>`, frame or other element with `src`, and `document.cookie` is empty; the part after `#` appears only in the link of "Open in App"
 
-### Requirement: SHARING-68.1 連結預覽只有 App 的名稱和說明
+### Requirement: SHARING-68.1 A link preview has only the app's name and description
 
-WHEN 通訊軟體為了顯示預覽而請求邀請連結，the API SHALL 回同一個下載頁（SHARING-62.1），它的 `og:title` 是「Shared Expense Tracker」，`og:description` 和 `<meta name="description">` 都是「Keep personal and shared expenses in one place, with your partner or friends.」，沒有其他 `og:` 或 `twitter:` 的 meta，也沒有圖片。
+WHEN a messaging app requests an invite link to show a preview, the API SHALL answer the same download page (SHARING-62.1), whose `og:title` is "Shared Expense Tracker", whose `og:description` and `<meta name="description">` are each "Keep personal and shared expenses in one place, with your partner or friends.", and which has no other `og:` or `twitter:` meta, and no image.
 
-#### Scenario: 預覽用的資料
+#### Scenario: the data for previews
 
-- **WHEN** 讀下載頁的 HTML
-- **THEN** `<title>` 和 `og:title` 是「Shared Expense Tracker」，`og:description` 和 `<meta name="description">` 是「Keep personal and shared expenses in one place, with your partner or friends.」；`og:` 的 meta 只有這兩個，沒有 `twitter:` 的 meta，沒有 `og:image` 和 `og:url`
+- **WHEN** the download page's HTML is read
+- **THEN** `<title>` and `og:title` are "Shared Expense Tracker", and `og:description` and `<meta name="description">` are "Keep personal and shared expenses in one place, with your partner or friends."; these two are the only `og:` metas, there is no `twitter:` meta, and there is no `og:image` or `og:url`
 
-#### Scenario: 抓預覽的程式
+#### Scenario: the programs that fetch previews
 
-- **WHEN** 請求 `GET /i/3q2-7wEjRWeJq83vEjRWeA` 的 `User-Agent` 是 `facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)`、`WhatsApp/2.23.20.0`、`TelegramBot (like TwitterBot)` 或 `Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)`
-- **THEN** 回的內容和瀏覽器拿到的一模一樣，裡面沒有請求的代號，也沒有群組或成員的任何資訊
+- **WHEN** a request `GET /i/3q2-7wEjRWeJq83vEjRWeA` has the `User-Agent` `facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)`, `WhatsApp/2.23.20.0`, `TelegramBot (like TwitterBot)` or `Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)`
+- **THEN** the body it answers is exactly the same as what a browser gets, and contains neither the requested code nor any information about the group or its members
 
-### Requirement: SHARING-69.1 連不上資料庫時照樣回驗證檔和下載頁
+### Requirement: SHARING-69.1 Answers the verification files and the download page as usual when the database cannot be reached
 
-IF API 連不上資料庫，THEN the API SHALL 照樣回兩個驗證檔和下載頁，內容和連得上時一樣。
+IF the API cannot reach its database, THEN the API SHALL still answer the two verification files and the download page, with the same bodies as when it can reach it.
 
-#### Scenario: 資料庫連不上
+#### Scenario: the database cannot be reached
 
-- **WHEN** API 的資料庫連不上，請求 `GET /.well-known/apple-app-site-association`、`GET /.well-known/assetlinks.json` 和 `GET /i/3q2-7wEjRWeJq83vEjRWeA`
-- **THEN** 三個都回 200，內容和資料庫連得上時一樣
+- **WHEN** the API's database cannot be reached, and `GET /.well-known/apple-app-site-association`, `GET /.well-known/assetlinks.json` and `GET /i/3q2-7wEjRWeJq83vEjRWeA` are requested
+- **THEN** each of the three answers 200, with the same body as when the database can be reached
 
-### Requirement: SHARING-70.2 (manual) 裝了 app 的手機點邀請連結時直接打開 app
+### Requirement: SHARING-70.2 (manual) A phone with the app installed opens the app directly when an invite link is tapped
 
-WHEN 使用者在裝了 app 的手機上點一條邀請連結，或用相機掃它的 QR code，而連結的主機是這個 build 的設定裡列的網域（iOS 的 Associated Domains、Android 的 intent filter），the mobile app SHALL 直接被系統打開，不先顯示瀏覽器的頁面，並打開 Join Group（SHARING-71.2）；連結是另一支手機在這個環境剛建立的邀請的連結時，Join Group 顯示那個群組的名稱和成員（SHARING-125.2），所以 `#` 後面的部分完整交到了 app。
+WHEN the user taps an invite link on a phone with the app installed, or scans its QR code with the camera, and the link's host is a domain listed in this build's configuration (iOS's Associated Domains, Android's intent filter), the mobile app SHALL be opened directly by the system, without first showing a browser's page, and open Join Group (SHARING-71.2); when the link is the link of an invite another phone has just created in this environment, Join Group shows that group's name and members (SHARING-125.2), so the part after `#` has reached the app whole.
 
-#### Scenario: iPhone，app 沒在執行
+#### Scenario: iPhone, the app not running
 
-- **WHEN** 另一支手機在這個環境替群組 Brisbane 建立邀請，把連結傳來；結束 app 之後，在「備忘錄」或「訊息」裡點這條連結
-- **THEN** app 打開，沒有出現 Safari；Join Group 顯示「Brisbane」和它的成員
+- **WHEN** another phone creates an invite for the group Brisbane in this environment and sends the link over; after the app is quit, this link is tapped in "Notes" or "Messages"
+- **THEN** the app opens, and Safari does not appear; Join Group shows "Brisbane" and its members
 
-#### Scenario: iPhone，app 在背景
+#### Scenario: iPhone, the app in the background
 
-- **WHEN** app 停在 Settings 分頁、退到背景之後，點同一條連結
-- **THEN** app 回到前景，Join Group 蓋在 Settings 上，顯示「Brisbane」和它的成員
+- **WHEN** after the app, on the Settings tab, goes to the background, the same link is tapped
+- **THEN** the app comes back to the foreground, and Join Group covers Settings, showing "Brisbane" and its members
 
-#### Scenario: iPhone 的相機
+#### Scenario: iPhone's camera
 
-- **WHEN** 用相機掃同一條連結的 QR code，再點相機跳出的連結
-- **THEN** app 打開，Join Group 顯示「Brisbane」和它的成員
+- **WHEN** the same link's QR code is scanned with the camera, and the link that pops up in the camera is tapped
+- **THEN** the app opens, and Join Group shows "Brisbane" and its members
 
 #### Scenario: Android
 
-- **WHEN** 在「訊息」裡點同一條連結，或執行 `adb shell am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '<連結>'`
-- **THEN** app 打開，沒有出現瀏覽器，也沒有問要用哪個 app 開；Join Group 顯示「Brisbane」和它的成員；`adb shell pm get-app-links com.tomchen.sharedexpensetracker` 列出這個主機是 `verified`
+- **WHEN** the same link is tapped in "Messages", or `adb shell am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '<link>'` is run
+- **THEN** the app opens, with no browser appearing and no question about which app to open it with; Join Group shows "Brisbane" and its members; `adb shell pm get-app-links com.tomchen.sharedexpensetracker` lists this host as `verified`
 
-#### Scenario: 只複製到一半的連結
+#### Scenario: a link only half copied
 
-- **WHEN** 點同一條連結沒有 `#` 和後面的部分的那一段
-- **THEN** app 打開，Join Group 顯示「This invite link can't be used. Ask the person who sent it to send it again.」
+- **WHEN** the part of the same link without the `#` and what follows it is tapped
+- **THEN** the app opens, and Join Group shows "This invite link can't be used. Ask the person who sent it to send it again."
 
-#### Scenario: 不是邀請連結的路徑
+#### Scenario: a path that is not an invite link's
 
-- **WHEN** 點 `https://<這個環境的主機>/health`
-- **THEN** 在瀏覽器打開，不打開 app
+- **WHEN** `https://<this environment's host>/health` is tapped
+- **THEN** it opens in a browser, and the app is not opened
 
-### Requirement: SHARING-71.2 收到邀請連結時打開 Join Group
+### Requirement: SHARING-71.2 Opens Join Group when an invite link is received
 
-WHEN 系統把一條邀請連結交給 app，不管是用它啟動 app 還是在 app 執行中交來，the mobile app SHALL 在本機資料開好之後打開從畫面底部升起、蓋在當時的畫面上的 Join Group，標題是「Join Group」，標題列只有關閉「Close」（SHELL-47.2、SHELL-48.3），內容照這條連結而定（SHARING-123.1 到 133.1）；用邀請連結啟動 app 時，它蓋在 Expenses 的根畫面上；本機資料還在開啟時只有載入指示（SHELL-1.2），打不開時只有錯誤（SHELL-4.1），都不打開 Join Group。這支手機已經存著這條連結的邀請時不打開 Join Group，直接打開那個群組（SHARING-130.2）。
+WHEN the system hands the app an invite link, whether launching the app with it or handing it over while the app is running, the mobile app SHALL, once the local data is open, open Join Group, which rises from the bottom of the screen and covers the screen at that moment, with the title "Join Group" and only the close action "Close" in the header (SHELL-47.2, SHELL-48.3), and its content depending on this link (SHARING-123.1 to 133.1); when the app is launched with an invite link, Join Group covers the Expenses root screen; while the local data is still opening there is only the loading indicator (SHELL-1.2), and when it cannot be opened only the error (SHELL-4.1), and in neither case is Join Group opened. When this phone already stores the invite of this link, it does not open Join Group, and opens that group directly (SHARING-130.2).
 
-#### Scenario: app 執行中收到完整的連結
+#### Scenario: the full link received while the app is running
 
-- **WHEN** app 停在 Settings 的根畫面時，系統交來完整的連結
-- **THEN** Join Group 從底部升起，蓋在 Settings 上，標題是「Join Group」，標題列只有「Close」；內容是「Connect to the internet to join this group.」和「Try Again」
+- **WHEN** while the app is on the Settings root screen, the system hands over the full link
+- **THEN** Join Group rises from the bottom and covers Settings, with the title "Join Group" and only "Close" in the header; its content is "Connect to the internet to join this group." and "Try Again"
 
-#### Scenario: app 自己的 scheme
+#### Scenario: the app's own scheme
 
-- **WHEN** app 執行中，系統交來 `shared-expense-tracker://i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`
-- **THEN** Join Group 打開，內容和完整的連結一樣；交來的是 `shared-expense-tracker://i/3q2-7wEjRWeJq83vEjRWeA` 時，內容是「This invite link can't be used. Ask the person who sent it to send it again.」
+- **WHEN** while the app is running, the system hands over `shared-expense-tracker://i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`
+- **THEN** Join Group opens, with the same content as for the full link; when what is handed over is `shared-expense-tracker://i/3q2-7wEjRWeJq83vEjRWeA`, the content is "This invite link can't be used. Ask the person who sent it to send it again."
 
-#### Scenario: 用連結啟動 app
+#### Scenario: launching the app with a link
 
-- **WHEN** app 沒在執行，系統用完整的連結，或用上一個 scenario 的第一條連結啟動 app
-- **THEN** 本機資料開好之後，Join Group 蓋在 Expenses 的根畫面上，分頁列選中 Expenses，內容是「Connect to the internet to join this group.」和「Try Again」
+- **WHEN** the app is not running, and the system launches the app with the full link, or with the first link of the previous scenario
+- **THEN** once the local data is open, Join Group covers the Expenses root screen, the tab bar has Expenses selected, and the content is "Connect to the internet to join this group." and "Try Again"
 
-#### Scenario: 主機不同、帶著查詢的連結
+#### Scenario: links with a different host or with a query
 
-- **WHEN** 系統交來 `https://other.example.org/i/3q2-7wEjRWeJq83vEjRWeA?openExternalBrowser=1#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`、`https://links.example.test/i/abc#def`、`https://links.example.test/i/#def`、`https://links.example.test/i/a/b#c` 或 `shared-expense-tracker://i/abc?x=1#def`
-- **THEN** 每一條都打開 Join Group
+- **WHEN** the system hands over `https://other.example.org/i/3q2-7wEjRWeJq83vEjRWeA?openExternalBrowser=1#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, `https://links.example.test/i/abc#def`, `https://links.example.test/i/#def`, `https://links.example.test/i/a/b#c` or `shared-expense-tracker://i/abc?x=1#def`
+- **THEN** each of them opens Join Group
 
-#### Scenario: 蓋在推入的畫面或開著的表單上
+#### Scenario: over a pushed screen or an open form
 
-- **WHEN** app 停在從 Settings 推入的 Archived Groups，或開著 New Group 的表單時，系統交來完整的連結
-- **THEN** Join Group 蓋在那個畫面或表單上
+- **WHEN** while the app is on Archived Groups, pushed from Settings, or has the New Group form open, the system hands over the full link
+- **THEN** Join Group covers that screen or form
 
-#### Scenario: 用連結啟動 app，本機資料還在開啟
+#### Scenario: launching the app with a link, the local data still opening
 
-- **WHEN** 系統用完整的連結啟動 app，本機資料還沒開好
-- **THEN** 畫面上只有載入指示，沒有 Join Group；開好之後，Join Group 蓋在 Expenses 的根畫面上
+- **WHEN** the system launches the app with the full link, and the local data is not open yet
+- **THEN** the screen has only the loading indicator, and no Join Group; once it is open, Join Group covers the Expenses root screen
 
-#### Scenario: 開啟期間交來的連結
+#### Scenario: links handed over while opening
 
-- **WHEN** app 以 `/settings` 啟動，本機資料還沒開好時，系統先交來完整的連結，再交來半條連結
-- **THEN** 畫面上仍然只有載入指示；開好之後只打開一個 Join Group，蓋在 Settings 的根畫面上，內容是後交來的那一條的：「This invite link can't be used. Ask the person who sent it to send it again.」
+- **WHEN** the app is launched with `/settings`, and while the local data is not open yet, the system hands over the full link first, then the half link
+- **THEN** the screen still has only the loading indicator; once it is open, only one Join Group opens, covering the Settings root screen, with the content of the one handed over later: "This invite link can't be used. Ask the person who sent it to send it again."
 
-#### Scenario: 本機資料打不開
+#### Scenario: the local data cannot be opened
 
-- **WHEN** 系統用完整的連結啟動 app，而本機資料打不開；之後系統又交來另一條邀請連結
-- **THEN** 一直只顯示「Unable to Load Local Data」和「Your data was not changed.」，沒有 Join Group；結束 app 之後，本機資料打得開時再用同一條連結啟動，就打開 Join Group
+- **WHEN** the system launches the app with the full link, and the local data cannot be opened; afterwards the system hands over another invite link
+- **THEN** only "Unable to Load Local Data" and "Your data was not changed." show the whole time, with no Join Group; after the app is quit, when the local data can be opened and the app is launched with the same link again, Join Group opens
 
-### Requirement: SHARING-72.1 關閉 Join Group 回到它蓋住的畫面
+### Requirement: SHARING-72.1 Closing Join Group goes back to the screen it covers
 
-WHEN 使用者在 Join Group 按「Close」、在 iOS 上把它往下滑，或在 Android 上按返回鍵，the mobile app SHALL 關閉 Join Group，回到它蓋住的畫面，那個畫面和收到連結之前一樣；用邀請連結啟動 app 的，回到 Expenses 的根畫面。
+WHEN the user taps "Close" in Join Group, swipes it down on iOS, or presses the back button on Android, the mobile app SHALL close Join Group and go back to the screen it covers, that screen being as it was before the link was received; when the app was launched with an invite link, it goes back to the Expenses root screen.
 
-#### Scenario: 按 Close
+#### Scenario: tapping Close
 
-- **WHEN** app 停在 Settings 的根畫面時收到完整的連結，再按 Join Group 的「Close」
-- **THEN** Join Group 關閉，回到 Settings 的根畫面，分頁列仍選中 Settings
+- **WHEN** the full link is received while the app is on the Settings root screen, and then "Close" in Join Group is tapped
+- **THEN** Join Group closes and goes back to the Settings root screen, and the tab bar still has Settings selected
 
-#### Scenario: 往下滑
+#### Scenario: swiping down
 
-- **WHEN** iOS 上把 Join Group 往下滑
-- **THEN** Join Group 關閉，回到它蓋住的畫面
+- **WHEN** Join Group is swiped down on iOS
+- **THEN** Join Group closes and goes back to the screen it covers
 
-#### Scenario: Android 的返回鍵
+#### Scenario: Android's back button
 
-- **WHEN** Android 上 app 停在 Settings 的根畫面時收到完整的連結，再按返回鍵
-- **THEN** Join Group 關閉，回到 Settings 的根畫面，app 沒有離開
+- **WHEN** on Android, the full link is received while the app is on the Settings root screen, and then the back button is pressed
+- **THEN** Join Group closes and goes back to the Settings root screen, and the app does not exit
 
-#### Scenario: 用連結啟動 app 之後關閉
+#### Scenario: closing after the app is launched with a link
 
-- **WHEN** 系統用完整的連結啟動 app，再按「Close」
-- **THEN** 回到 Expenses 的根畫面，分頁列選中 Expenses；之後點 Groups 分頁會切到 Groups
+- **WHEN** the system launches the app with the full link, and then "Close" is tapped
+- **THEN** it goes back to the Expenses root screen, and the tab bar has Expenses selected; tapping the Groups tab afterwards switches to Groups
 
-#### Scenario: Android 上用連結啟動 app 之後按返回鍵
+#### Scenario: pressing the back button on Android after the app is launched with a link
 
-- **WHEN** Android 上系統用完整的連結啟動 app，再按兩次返回鍵
-- **THEN** 第一次關閉 Join Group、回到 Expenses 的根畫面，第二次離開 app（SHELL-15.1）
+- **WHEN** on Android, the system launches the app with the full link, and then the back button is pressed two times
+- **THEN** the first time, Join Group closes and goes back to the Expenses root screen; the second time, the app exits (SHELL-15.1)
 
-#### Scenario: 表單上輸入到一半的字
+#### Scenario: text half typed on a form
 
-- **WHEN** 在 New Group 的表單輸入「Bris」之後收到完整的連結，再按 Join Group 的「Close」
-- **THEN** 回到 New Group 的表單，名稱欄位仍是「Bris」
+- **WHEN** the full link is received after "Bris" is typed on New Group's form, and then "Close" in Join Group is tapped
+- **THEN** it goes back to New Group's form, and the name field is still "Bris"
 
-#### Scenario: 推入的畫面
+#### Scenario: a pushed screen
 
-- **WHEN** app 停在從 Settings 推入的 Archived Groups 時收到完整的連結，再按「Close」
-- **THEN** 回到 Archived Groups，Settings 分頁的堆疊仍是「Settings」根畫面和「Archived Groups」
+- **WHEN** the full link is received while the app is on Archived Groups, pushed from Settings, and then "Close" is tapped
+- **THEN** it goes back to Archived Groups, and the Settings tab's stack is still the "Settings" root screen and "Archived Groups"
 
-### Requirement: SHARING-73.2 Join Group 開著時又收到邀請連結
+### Requirement: SHARING-73.2 An invite link received again while Join Group is open
 
-IF Join Group 開著時系統又交來一條邀請連結，THEN the mobile app SHALL 仍然只開著一個 Join Group，關閉一次就回到原來蓋住的畫面：交來的連結和 Join Group 正在顯示的那一條代號或字串不同時，Join Group 改成剛為新交來的這一條打開的樣子，原本那一條填到一半的名字和選擇不留；代號和字串都相同時，Join Group 不變，填到一半的名字和選擇都留著，也不再讀一次邀請。已經存下的申請不受影響。
+IF the system hands over an invite link again while Join Group is open, THEN the mobile app SHALL still have only one Join Group open, and closing it once goes back to the screen it originally covered: when the link handed over differs from the one Join Group is showing in its code or its secret, Join Group changes to how it looks when just opened for the newly handed-over link, and the name and the choice half filled in for the original link are not kept; when the code and the secret are the same, Join Group does not change, the name and the choice half filled in are all kept, and the invite is not read again. A request already stored is not affected.
 
-#### Scenario: 另一條連結
+#### Scenario: another link
 
-- **WHEN** app 停在 Settings 的根畫面時收到完整的連結，Join Group 開著時又收到半條連結
-- **THEN** 只有一個 Join Group，內容是「This invite link can't be used. Ask the person who sent it to send it again.」；按一次「Close」就回到 Settings 的根畫面
+- **WHEN** the full link is received while the app is on the Settings root screen, and the half link is received while Join Group is open
+- **THEN** there is only one Join Group, whose content is "This invite link can't be used. Ask the person who sent it to send it again."; tapping "Close" once goes back to the Settings root screen
 
-#### Scenario: 同一條連結再來一次
+#### Scenario: the same link again
 
-- **WHEN** Join Group 開著時又收到同一條完整的連結
-- **THEN** 只有一個 Join Group，內容不變；按一次「Close」就回到原來的畫面
+- **WHEN** the same full link is received again while Join Group is open
+- **THEN** there is only one Join Group, its content unchanged; tapping "Close" once goes back to the original screen
 
-#### Scenario: 關閉之後再收到
+#### Scenario: received again after closing
 
-- **WHEN** 關閉 Join Group 之後，又收到半條連結
-- **THEN** Join Group 再打開，內容是半條連結的
+- **WHEN** after Join Group is closed, the half link is received again
+- **THEN** Join Group opens again, with the half link's content
 
-#### Scenario: 表單填到一半時同一條連結再來
+#### Scenario: the same link again while the form is half filled in
 
-- **WHEN** 打開 Brisbane 的連結，把名字欄位改成「Dana K.」、選了「Casey」之後，系統又交來 Brisbane 的連結
-- **THEN** 名字欄位仍是「Dana K.」，仍選著「Casey」；API 沒有多收到讀邀請的請求
+- **WHEN** after opening Brisbane's link, changing the name field to "Dana K." and choosing "Casey", the system hands over Brisbane's link again
+- **THEN** the name field is still "Dana K.", and "Casey" is still chosen; the API has received no extra request reading the invite
 
-#### Scenario: 表單填到一半時來了另一個群組的連結
+#### Scenario: another group's link while the form is half filled in
 
-- **WHEN** 打開 Brisbane 的連結，把名字欄位改成「Dana K.」之後，系統交來 Tokyo 的連結
-- **THEN** 只有一個 Join Group，顯示 Tokyo 的表單，名字欄位是「Dana」
+- **WHEN** after opening Brisbane's link and changing the name field to "Dana K.", the system hands over Tokyo's link
+- **THEN** there is only one Join Group, showing Tokyo's form, with the name field "Dana"
 
-### Requirement: SHARING-74.1 不是邀請連結的連結不打開 Join Group
+### Requirement: SHARING-74.1 A link that is not an invite link does not open Join Group
 
-IF 系統交來的連結是 `shared-expense-tracker://` 開頭、卻不是 `shared-expense-tracker://i/` 開頭，THEN the mobile app SHALL 不打開 Join Group，照連結的路徑打開畫面；沒有哪一個路徑會打開 Join Group。
+IF a link the system hands over starts with `shared-expense-tracker://` but does not start with `shared-expense-tracker://i/`, THEN the mobile app SHALL not open Join Group, and open the screen the link's path gives; no path opens Join Group.
 
-#### Scenario: 路徑以 i 開頭的畫面
+#### Scenario: a screen whose path starts with i
 
-- **WHEN** app 執行中，系統交來 `shared-expense-tracker://insights`
-- **THEN** 在 Expenses 分頁推入「Insights」，沒有打開 Join Group
+- **WHEN** the app is running, and the system hands over `shared-expense-tracker://insights`
+- **THEN** "Insights" is pushed on the Expenses tab, and Join Group is not opened
 
-#### Scenario: 其他畫面
+#### Scenario: other screens
 
-- **WHEN** app 執行中，系統交來 `shared-expense-tracker://settings/manage-categories`
-- **THEN** 在 Settings 分頁推入「Manage Categories」，沒有打開 Join Group
+- **WHEN** the app is running, and the system hands over `shared-expense-tracker://settings/manage-categories`
+- **THEN** "Manage Categories" is pushed on the Settings tab, and Join Group is not opened
 
-#### Scenario: 用這種連結啟動 app
+#### Scenario: launching the app with such a link
 
-- **WHEN** 系統用 `shared-expense-tracker://groups` 啟動 app
-- **THEN** 分頁列選中 Groups，沒有打開 Join Group
+- **WHEN** the system launches the app with `shared-expense-tracker://groups`
+- **THEN** the tab bar has Groups selected, and Join Group is not opened
 
-#### Scenario: `://` 後面多一個斜線
+#### Scenario: an extra slash after `://`
 
-- **WHEN** 邀請連結打開過 Join Group、使用者把它關閉之後，系統交來 `shared-expense-tracker:///i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`、`shared-expense-tracker:///i/invite` 或 `shared-expense-tracker:///i/invite?link=hello`
-- **THEN** 沒有打開 Join Group
+- **WHEN** after an invite link has opened Join Group and the user has closed it, the system hands over `shared-expense-tracker:///i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, `shared-expense-tracker:///i/invite` or `shared-expense-tracker:///i/invite?link=hello`
+- **THEN** Join Group is not opened
 
-#### Scenario: 用多一個斜線的連結啟動 app
+#### Scenario: launching the app with a link with an extra slash
 
-- **WHEN** 系統用上面三條連結的任何一條啟動 app
-- **THEN** 沒有打開 Join Group
+- **WHEN** the system launches the app with any one of the three links above
+- **THEN** Join Group is not opened
 
-### Requirement: SHARING-75.2 (manual) 在不會自動打開 app 的瀏覽器裡，「Open in App」打開 app
+### Requirement: SHARING-75.2 (manual) In a browser that does not open the app on its own, "Open in App" opens the app
 
-WHEN 使用者在裝了 app 的手機上，從不會自動打開 app 的瀏覽器看到下載頁，例如 LINE 聊天裡的內建瀏覽器，再按「Open in App」，the mobile app SHALL 被打開並打開 Join Group（SHARING-71.2）；連結是另一支手機在這個環境剛建立的邀請的連結時，Join Group 顯示那個群組的名稱和成員（SHARING-125.2），所以 `#` 後面的部分也跟著交到了 app。
+WHEN the user, on a phone with the app installed, sees the download page in a browser that does not open the app on its own, such as the in-app browser in a LINE chat, and then taps "Open in App", the mobile app SHALL be opened and open Join Group (SHARING-71.2); when the link is the link of an invite another phone has just created in this environment, Join Group shows that group's name and members (SHARING-125.2), so the part after `#` has been handed to the app along with it.
 
-#### Scenario: LINE（iPhone）
+#### Scenario: LINE (iPhone)
 
-- **WHEN** 另一支手機在這個環境替群組 Brisbane 建立邀請；在 iPhone 的 LINE 聊天裡點它的連結，LINE 的內建瀏覽器顯示下載頁之後，按「Open in App」
-- **THEN** app 打開，Join Group 顯示「Brisbane」和它的成員
+- **WHEN** another phone creates an invite for the group Brisbane in this environment; its link is tapped in a LINE chat on an iPhone, and after LINE's in-app browser shows the download page, "Open in App" is tapped
+- **THEN** the app opens, and Join Group shows "Brisbane" and its members
 
-#### Scenario: LINE（Android）
+#### Scenario: LINE (Android)
 
-- **WHEN** 在 Android 的 LINE 聊天裡做同樣的事
-- **THEN** app 打開，Join Group 顯示「Brisbane」和它的成員
+- **WHEN** the same is done in a LINE chat on Android
+- **THEN** the app opens, and Join Group shows "Brisbane" and its members
 
-#### Scenario: Safari 的網址列
+#### Scenario: Safari's address bar
 
-- **WHEN** 把同一條連結貼進 iPhone 的 Safari 網址列，Safari 顯示下載頁之後，按「Open in App」
-- **THEN** app 打開，Join Group 顯示「Brisbane」和它的成員
+- **WHEN** the same link is pasted into the address bar of Safari on an iPhone, and after Safari shows the download page, "Open in App" is tapped
+- **THEN** the app opens, and Join Group shows "Brisbane" and its members
 
-#### Scenario: 沒裝 app
+#### Scenario: the app not installed
 
-- **WHEN** 在沒裝 app 的手機上點同一條連結
-- **THEN** 瀏覽器顯示下載頁；按下載連結會到這個環境設定的網址
+- **WHEN** the same link is tapped on a phone without the app installed
+- **THEN** the browser shows the download page; tapping the download link goes to the URL configured for this environment
 
-### Requirement: SHARING-76.1 `HEAD` 得到和 `GET` 一樣的回應，沒有內容
+### Requirement: SHARING-76.1 `HEAD` gets the same response as `GET`, with no body
 
-WHEN 有人用 `HEAD` 請求 `/.well-known/apple-app-site-association`、`/.well-known/assetlinks.json` 或 `/i/<代號>`，the API SHALL 不必簽名就回和 `GET` 同一個路徑時一樣的狀態、`Content-Type` 和 `Content-Security-Policy`，沒有內容。
+WHEN someone requests `/.well-known/apple-app-site-association`, `/.well-known/assetlinks.json` or `/i/<code>` with `HEAD`, the API SHALL answer without requiring a signature, with the same status, `Content-Type` and `Content-Security-Policy` as for `GET` on the same path, and with no body.
 
-#### Scenario: 兩個驗證檔和下載頁
+#### Scenario: the two verification files and the download page
 
-- **WHEN** 請求 `HEAD /.well-known/apple-app-site-association`、`HEAD /.well-known/assetlinks.json` 和 `HEAD /i/3q2-7wEjRWeJq83vEjRWeA`，沒有簽名
-- **THEN** 三個都回 200，`Content-Type` 和 `GET` 時一樣，下載頁的 `Content-Security-Policy` 也和 `GET` 時一樣，都沒有內容
+- **WHEN** `HEAD /.well-known/apple-app-site-association`, `HEAD /.well-known/assetlinks.json` and `HEAD /i/3q2-7wEjRWeJq83vEjRWeA` are requested, without a signature
+- **THEN** the three each answer 200, with the `Content-Type` the same as with `GET`, and the download page's `Content-Security-Policy` the same as with `GET` too, each with no body
 
-#### Scenario: 不是邀請連結的路徑
+#### Scenario: a path that is not an invite link's
 
-- **WHEN** 請求 `HEAD /i/a/b`
-- **THEN** 回應的狀態是 4xx（SHARING-63.1）
+- **WHEN** `HEAD /i/a/b` is requested
+- **THEN** the response's status is 4xx (SHARING-63.1)
 
-### Requirement: SHARING-77.1 建立邀請
+### Requirement: SHARING-77.1 Creating an invite
 
-WHEN 成員手機送建立邀請的請求，代號是 API 沒見過的，而這個群組沒有有效的邀請，the API SHALL 記下這個邀請：它屬於這個群組，到期時間是 API 的時間加 604,800,000 毫秒，名片和名片的 cursor 是請求帶的；並回答邀請建立好了，回應帶著代號、到期時間和名片的 cursor。群組的每一支成員手機都可以建立，不管群組是不是它建立的。
+WHEN a member phone sends the request that creates an invite, the code is one the API has not seen, and this group has no valid invite, the API SHALL record this invite: it belongs to this group, its expiry time is the API's time plus 604,800,000 milliseconds, and its card and the card's cursor are those the request carries; and answer that the invite is created, the response carrying the code, the expiry time and the card's cursor. Every member phone of the group can create one, whether or not it created the group.
 
-#### Scenario: Taylor 建立 Brisbane 的邀請
+#### Scenario: Taylor creates Brisbane's invite
 
-- **WHEN** Brisbane 沒有邀請，Taylor 的手機在 T 送 `PUT /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/invites/3q2-7wEjRWeJq83vEjRWeA`，內容是 `{"cursor":0,"card":"<名片 X 的十六進位>"}`
-- **THEN** API 回答邀請建立好了（200），回應是 `{"code":"3q2-7wEjRWeJq83vEjRWeA","expiresAtMs":1795588320000,"cursor":0}`；之後 Casey 的手機讀代號 A，得到同一個到期時間和名片 X
+- **WHEN** Brisbane has no invite, and Taylor's phone sends `PUT /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/invites/3q2-7wEjRWeJq83vEjRWeA` at T, with the body `{"cursor":0,"card":"<card X in hexadecimal>"}`
+- **THEN** the API answers that the invite is created (200), with the response `{"code":"3q2-7wEjRWeJq83vEjRWeA","expiresAtMs":1795588320000,"cursor":0}`; afterwards Casey's phone reads code A and gets the same expiry time and card X
 
-#### Scenario: 別的成員手機建立
+#### Scenario: another member phone creates it
 
-- **WHEN** Casey 的手機是 Brisbane 的成員手機，Brisbane 沒有邀請，Casey 的手機用代號 A 建立邀請
-- **THEN** 邀請建立好了
+- **WHEN** Casey's phone is a member phone of Brisbane, Brisbane has no invite, and Casey's phone creates an invite with code A
+- **THEN** the invite is created
 
-#### Scenario: 兩個群組各有邀請
+#### Scenario: two groups with an invite each
 
-- **WHEN** Taylor 的手機建立了 Brisbane 和 Tokyo，在 Brisbane 用代號 A 和名片 X 建立邀請，在 Tokyo 用代號 B 和名片 Y 建立邀請
-- **THEN** 兩個都建立好了；讀代號 A 得到名片 X，讀代號 B 得到名片 Y
+- **WHEN** Taylor's phone has created Brisbane and Tokyo, creates an invite in Brisbane with code A and card X, and creates an invite in Tokyo with code B and card Y
+- **THEN** the two are each created; reading code A gets card X, and reading code B gets card Y
 
-#### Scenario: 名片最小和最大
+#### Scenario: the smallest and the largest card
 
-- **WHEN** Taylor 的手機在 Brisbane 用 41 bytes 的名片建立邀請，在 Tokyo 用 65,536 bytes 的名片建立邀請
-- **THEN** 兩個都建立好了，讀到的名片和上傳的一樣
+- **WHEN** Taylor's phone creates an invite in Brisbane with a 41-byte card, and an invite in Tokyo with a 65,536-byte card
+- **THEN** the two are each created, and the cards read are the same as those uploaded
 
-#### Scenario: cursor 不是 0
+#### Scenario: a cursor other than 0
 
-- **WHEN** Brisbane 有三個事件，Taylor 的手機用代號 A 建立邀請，名片的 cursor 是 3
-- **THEN** 邀請建立好了，回應的 cursor 是 3
+- **WHEN** Brisbane has three events, and Taylor's phone creates an invite with code A, the card's cursor being 3
+- **THEN** the invite is created, and the response's cursor is 3
 
-### Requirement: SHARING-78.1 有效的邀請再送一次時，留下 cursor 比較大的名片
+### Requirement: SHARING-78.1 Keeps the card with the larger cursor when a valid invite is sent again
 
-WHEN 成員手機送建立邀請的請求，代號是這個群組有效的邀請的代號，the API SHALL 回答邀請建立好了，到期時間不變：請求帶的名片的 cursor 大於或等於存著的，就把名片和 cursor 換成請求帶的；比存著的小，就留著原本的。回應帶著 API 這時存著的名片的 cursor。所以沒收到回應的手機可以原樣再送，幾支手機各自上傳名片時，比較舊的不會蓋掉比較新的。同一個建立邀請的請求有幾個同時送到時，每一個都回答建立好了，只有一個邀請。
+WHEN a member phone sends the request that creates an invite, and the code is the code of this group's valid invite, the API SHALL answer that the invite is created, with the expiry time unchanged: when the cursor of the card the request carries is greater than or equal to the stored one, it replaces the card and the cursor with those the request carries; when it is smaller than the stored one, it keeps the original. The response carries the cursor of the card the API stores at that point. So a phone that got no response can send it again as it is, and when several phones each upload a card, an older one does not overwrite a newer one. When several copies of the same request that creates an invite arrive together, each is answered that the invite is created, and there is only one invite.
 
-#### Scenario: 原樣再送一次
+#### Scenario: sent again as it is
 
-- **WHEN** Taylor 的手機在 T 用代號 A、名片 X 和 cursor 0 建立邀請，在 T+1,000 用同樣的內容再送一次
-- **THEN** 兩次都回答邀請建立好了，到期時間都是 1795588320000；讀代號 A 得到名片 X
+- **WHEN** Taylor's phone creates an invite at T with code A, card X and cursor 0, and sends the same body again at T+1,000
+- **THEN** each of the two times, the API answers that the invite is created, with the expiry time 1795588320000; reading code A gets card X
 
-#### Scenario: cursor 比較大
+#### Scenario: a larger cursor
 
-- **WHEN** Brisbane 有五個事件，代號 A 的邀請存著 cursor 2 的名片 X；成員手機 Casey 的手機用代號 A 送 cursor 5 的名片 Y
-- **THEN** 回答邀請建立好了，回應的 cursor 是 5；讀代號 A 得到名片 Y
+- **WHEN** Brisbane has five events, and the invite with code A stores card X with cursor 2; the member phone Casey's phone sends card Y with cursor 5 with code A
+- **THEN** the API answers that the invite is created, and the response's cursor is 5; reading code A gets card Y
 
-#### Scenario: cursor 比較小
+#### Scenario: a smaller cursor
 
-- **WHEN** 接著 Taylor 的手機用代號 A 送 cursor 3 的名片 Z
-- **THEN** 回答邀請建立好了，回應的 cursor 是 5；讀代號 A 得到的仍是名片 Y
+- **WHEN** then Taylor's phone sends card Z with cursor 3 with code A
+- **THEN** the API answers that the invite is created, and the response's cursor is 5; reading code A still gets card Y
 
-#### Scenario: cursor 一樣
+#### Scenario: the same cursor
 
-- **WHEN** 接著 Taylor 的手機用代號 A 送 cursor 5 的名片 Z
-- **THEN** 回答邀請建立好了，回應的 cursor 是 5；讀代號 A 得到名片 Z
+- **WHEN** then Taylor's phone sends card Z with cursor 5 with code A
+- **THEN** the API answers that the invite is created, and the response's cursor is 5; reading code A gets card Z
 
-#### Scenario: 到期時間不延後
+#### Scenario: the expiry time is not pushed back
 
-- **WHEN** 代號 A 的邀請在 T 建立，Taylor 的手機在 T+259,200,000（3 天後）用代號 A 送新的名片
-- **THEN** 回應的到期時間仍是 1795588320000
+- **WHEN** the invite with code A is created at T, and Taylor's phone sends a new card with code A at T+259,200,000 (3 days later)
+- **THEN** the response's expiry time is still 1795588320000
 
-#### Scenario: 同時送到
+#### Scenario: arriving together
 
-- **WHEN** Brisbane 沒有邀請，Taylor 的手機用代號 A 建立邀請的五個請求同時送到
-- **THEN** 五個都回答邀請建立好了，到期時間相同；之後用代號 B 建立被拒絕，原因是已經有邀請
+- **WHEN** Brisbane has no invite, and five requests from Taylor's phone that create an invite with code A arrive together
+- **THEN** the five are each answered that the invite is created, with the same expiry time; afterwards creating one with code B is refused, with the reason invite exists
 
-### Requirement: SHARING-79.1 群組已經有另一個有效的邀請
+### Requirement: SHARING-79.1 The group already has another valid invite
 
-IF 建立邀請的請求的代號是 API 沒見過的，而這個群組已經有有效的邀請，THEN the API SHALL 拒絕，原因是已經有邀請，原本的邀請不變，這個代號之後仍是 API 沒見過的；一個群組的幾支成員手機同時用不同的代號建立時，只有一個建立好了。
+IF the code of the request that creates an invite is one the API has not seen, and this group already has a valid invite, THEN the API SHALL refuse it, with the reason invite exists; the original invite does not change, and this code is afterwards still one the API has not seen; when several member phones of a group create invites at the same time with different codes, only one is created.
 
-#### Scenario: 第二個邀請
+#### Scenario: the second invite
 
-- **WHEN** Brisbane 有代號 A 的有效邀請，成員手機 Casey 的手機用代號 B 建立邀請
-- **THEN** 被拒絕，原因是已經有邀請（409）；讀代號 B 被拒絕，原因是沒有這個邀請；讀代號 A 得到的名片和之前一樣
+- **WHEN** Brisbane has a valid invite with code A, and the member phone Casey's phone creates an invite with code B
+- **THEN** it is refused, with the reason invite exists (409); reading code B is refused, with the reason no such invite; reading code A gets the same card as before
 
-#### Scenario: 被拒絕的代號之後還能用
+#### Scenario: a refused code can still be used afterwards
 
-- **WHEN** 接著 Taylor 的手機撤回代號 A，Casey 的手機再用代號 B 建立邀請
-- **THEN** 邀請建立好了
+- **WHEN** then Taylor's phone revokes code A, and Casey's phone creates an invite with code B again
+- **THEN** the invite is created
 
-#### Scenario: 同時建立
+#### Scenario: creating at the same time
 
-- **WHEN** 五個群組各有 Taylor 和 Casey 的手機兩支成員手機、沒有邀請，兩支手機同時各用自己的代號在每個群組建立邀請
-- **THEN** 每個群組都剛好一支手機得到邀請建立好了，另一支被拒絕，原因是已經有邀請；每個群組讀得到的只有建立好的那個代號
+- **WHEN** five groups each have two member phones, Taylor's and Casey's, and no invite, and the two phones at the same time each create an invite in every group with a code of its own
+- **THEN** in every group, exactly one phone gets the answer that the invite is created, and the other is refused, with the reason invite exists; in every group, the only code that can be read is the one that was created
 
-### Requirement: SHARING-80.1 代號只能用一次
+### Requirement: SHARING-80.1 A code can be used only once
 
-IF 建立邀請的請求的代號是 API 見過的，卻不是這個群組有效的邀請的代號——它是這個群組已經過期或撤回的邀請的，或是別的群組的邀請的，不管那個邀請有沒有效——THEN the API SHALL 拒絕，原因是沒有這個邀請，什麼都不改。
+IF the code of the request that creates an invite is one the API has seen, but is not the code of this group's valid invite—it is the code of an invite of this group that has expired or been revoked, or of another group's invite, whether that invite is valid or not—THEN the API SHALL refuse it, with the reason no such invite, and change nothing.
 
-#### Scenario: 撤回的邀請
+#### Scenario: a revoked invite
 
-- **WHEN** Taylor 的手機撤回 Brisbane 代號 A 的邀請之後，再用代號 A 建立邀請
-- **THEN** 被拒絕，原因是沒有這個邀請（404）；讀代號 A 仍被拒絕；之後用代號 B 建立，邀請建立好了
+- **WHEN** after Taylor's phone revokes Brisbane's invite with code A, it creates an invite with code A again
+- **THEN** it is refused, with the reason no such invite (404); reading code A is still refused; afterwards, when it creates one with code B, the invite is created
 
-#### Scenario: 過期的邀請
+#### Scenario: an expired invite
 
-- **WHEN** 代號 A 的邀請在 T 建立，Taylor 的手機在 T+604,800,000 用代號 A 送新的名片
-- **THEN** 被拒絕，原因是沒有這個邀請
+- **WHEN** the invite with code A is created at T, and Taylor's phone sends a new card with code A at T+604,800,000
+- **THEN** it is refused, with the reason no such invite
 
-#### Scenario: 別的群組的邀請
+#### Scenario: another group's invite
 
-- **WHEN** Casey 的手機建立了 Tokyo 和它代號 B 的邀請；Taylor 的手機在 Brisbane 用代號 B 建立邀請
-- **THEN** 被拒絕，原因是沒有這個邀請；讀代號 B 得到的仍是 Casey 的手機上傳的名片；之後 Taylor 的手機在 Brisbane 用代號 A 建立，邀請建立好了
+- **WHEN** Casey's phone has created Tokyo and its invite with code B; Taylor's phone creates an invite in Brisbane with code B
+- **THEN** it is refused, with the reason no such invite; reading code B still gets the card Casey's phone uploaded; afterwards Taylor's phone creates one in Brisbane with code A, and the invite is created
 
-#### Scenario: 別的群組已經撤回的邀請
+#### Scenario: another group's revoked invite
 
-- **WHEN** Casey 的手機撤回 Tokyo 代號 B 的邀請之後，Taylor 的手機在 Brisbane 用代號 B 建立邀請
-- **THEN** 被拒絕，原因是沒有這個邀請
+- **WHEN** after Casey's phone revokes Tokyo's invite with code B, Taylor's phone creates an invite in Brisbane with code B
+- **THEN** it is refused, with the reason no such invite
 
-### Requirement: SHARING-81.1 邀請在 7 天後失效
+### Requirement: SHARING-81.1 An invite is no longer valid after 7 days
 
-WHILE API 的時間比邀請的到期時間早，而且邀請沒有被撤回，the API SHALL 把它當成有效的邀請；API 的時間到了到期時間，它就不再有效：讀不到它，它的群組可以建立新的邀請。
+WHILE the API's time is before the invite's expiry time, and the invite has not been revoked, the API SHALL treat it as a valid invite; once the API's time reaches the expiry time, it is no longer valid: it cannot be read, and its group can create a new invite.
 
-#### Scenario: 到期前一毫秒
+#### Scenario: one millisecond before expiry
 
-- **WHEN** 代號 A 的邀請在 T 建立；在 T+604,799,999，Casey 的手機讀代號 A，Taylor 的手機用代號 B 建立邀請
-- **THEN** 讀到代號 A 的名片；用代號 B 建立被拒絕，原因是已經有邀請
+- **WHEN** the invite with code A is created at T; at T+604,799,999, Casey's phone reads code A, and Taylor's phone creates an invite with code B
+- **THEN** code A's card is read; creating with code B is refused with the reason invite exists
 
-#### Scenario: 到期的那一毫秒
+#### Scenario: the millisecond of expiry
 
-- **WHEN** 在 T+604,800,000，Casey 的手機讀代號 A，Taylor 的手機用代號 B 建立邀請
-- **THEN** 讀代號 A 被拒絕，原因是沒有這個邀請；代號 B 的邀請建立好了，到期時間是 1796193120000
+- **WHEN** at T+604,800,000, Casey's phone reads code A, and Taylor's phone creates an invite with code B
+- **THEN** reading code A is refused with the reason no such invite; the invite with code B is created, and its expiry time is 1796193120000
 
-### Requirement: SHARING-82.1 撤回邀請
+### Requirement: SHARING-82.1 Revoking an invite
 
-WHEN 成員手機送撤回的請求，the API SHALL 讓這個群組帶這個代號的有效邀請立刻失效，不再存著它的名片，並回答撤回好了，回應帶著代號；群組的每一支成員手機都可以撤回，不管邀請是哪一支建立的。這個群組沒有帶這個代號的有效邀請時——已經撤回、已經過期、API 沒見過這個代號，或它是別的群組的邀請的——只回答撤回好了，什麼都不改。
+WHEN a member phone sends the request that revokes an invite, the API SHALL make this group's valid invite with this code no longer valid at once, no longer store its card, and answer that it is revoked, with a response that carries the code; every member phone of the group can revoke, whichever phone created the invite. When this group has no valid invite with this code (it has already been revoked, it has already expired, the API has not seen this code, or it is the code of another group's invite), the API only answers that it is revoked, and changes nothing.
 
-#### Scenario: 別的成員手機撤回
+#### Scenario: another member phone revokes
 
-- **WHEN** Taylor 的手機用代號 A 和名片 X 建立了 Brisbane 的邀請，成員手機 Casey 的手機送 `DELETE /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/invites/3q2-7wEjRWeJq83vEjRWeA`，沒有內容
-- **THEN** API 回答撤回好了（200），回應是 `{"code":"3q2-7wEjRWeJq83vEjRWeA"}`；緊接著讀代號 A 被拒絕，原因是沒有這個邀請；資料庫裡找不到名片 X；Taylor 的手機用代號 B 建立，邀請建立好了
+- **WHEN** Taylor's phone has created Brisbane's invite with code A and card X, and Casey's phone, a member phone, sends `DELETE /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/invites/3q2-7wEjRWeJq83vEjRWeA`, with no body
+- **THEN** the API answers that it is revoked (200), and the response is `{"code":"3q2-7wEjRWeJq83vEjRWeA"}`; reading code A right after is refused with the reason no such invite; card X cannot be found in the database; Taylor's phone creates with code B, and the invite is created
 
-#### Scenario: 再撤回一次
+#### Scenario: revoking again
 
-- **WHEN** 接著 Taylor 的手機再送一次撤回代號 A 的請求
-- **THEN** 回答撤回好了；代號 B 的邀請不變
+- **WHEN** then Taylor's phone sends the request that revokes code A again
+- **THEN** the answer is that it is revoked; the invite with code B is unchanged
 
-#### Scenario: 別的群組的邀請
+#### Scenario: another group's invite
 
-- **WHEN** Casey 的手機建立了 Tokyo 和它代號 B 的邀請；Taylor 的手機送撤回 Brisbane 代號 B 的請求
-- **THEN** 回答撤回好了；讀代號 B 仍得到 Tokyo 的名片
+- **WHEN** Casey's phone has created Tokyo and its invite with code B; Taylor's phone sends the request that revokes Brisbane's code B
+- **THEN** the answer is that it is revoked; reading code B still gets Tokyo's card
 
-#### Scenario: API 沒見過的代號
+#### Scenario: a code the API has not seen
 
-- **WHEN** Brisbane 沒有邀請，Taylor 的手機送撤回代號 A 的請求，再用代號 A 建立邀請
-- **THEN** 撤回回答撤回好了；邀請建立好了
+- **WHEN** Brisbane has no invite, and Taylor's phone sends the request that revokes code A, then creates an invite with code A
+- **THEN** the revoking gets the answer that it is revoked; the invite is created
 
-### Requirement: SHARING-83.2 用代號讀邀請，不必簽名
+### Requirement: SHARING-83.2 Reading an invite by its code, with no signature needed
 
-WHEN 有人送讀邀請的請求，代號是有效的邀請的，the API SHALL 不必簽名就回傳這個邀請的到期時間和 API 存著的名片：請求不必帶簽名的四個欄位，帶了也不檢查，不算進任何裝置的請求數，也不用掉 nonce；回應不帶群組 ID，並說 `Cache-Control: no-store`。讀邀請不改資料庫，也不讀請求的內容（SHARING-50.1）。
+WHEN someone sends a request that reads an invite, and the code is a valid invite's, the API SHALL return this invite's expiry time and the card the API stores, with no signature needed: the request need not carry the four fields of a signed request, and when it carries them, they are not checked, the request does not count toward any device's request count, and it uses up no nonce; the response carries no group ID, and says `Cache-Control: no-store`. Reading an invite does not change the database, nor does it read the request's body (SHARING-50.1).
 
-#### Scenario: 沒有簽名
+#### Scenario: no signature
 
-- **WHEN** Brisbane 有代號 A、名片 X 的邀請，在 T 建立；有人送沒有簽名的 `GET /invites/3q2-7wEjRWeJq83vEjRWeA`
-- **THEN** API 回 200，回應是 `{"expiresAtMs":1795588320000,"card":"<名片 X 的十六進位>"}`，標頭有 `Cache-Control: no-store`；回應裡沒有 Brisbane 的群組 ID
+- **WHEN** Brisbane has an invite with code A and card X, created at T; someone sends an unsigned `GET /invites/3q2-7wEjRWeJq83vEjRWeA`
+- **THEN** the API answers 200, and the response is `{"expiresAtMs":1795588320000,"card":"<card X in hexadecimal>"}`, with `Cache-Control: no-store` in the headers; the response does not contain Brisbane's group ID
 
-#### Scenario: 沒有註冊過的手機簽了名
+#### Scenario: signed by a phone that has never registered
 
-- **WHEN** 一支沒有註冊過的手機替同一個請求簽名再送
-- **THEN** 得到一樣的回應
+- **WHEN** a phone that has never registered signs the same request and sends it
+- **THEN** it gets the same response
 
-#### Scenario: 簽名的請求原樣再送
+#### Scenario: a signed request sent again as it is
 
-- **WHEN** Casey 的手機送簽名的讀代號 A 的請求，再原樣送一次
-- **THEN** 兩次得到一樣的回應，第二次不是重送
+- **WHEN** Casey's phone sends a signed request that reads code A, then sends it again as it is
+- **THEN** the two times get the same response, and the second time is not replayed
 
-#### Scenario: 不算進請求數
+#### Scenario: not counted toward the request count
 
-- **WHEN** Casey 的手機在 T 送了 60 個簽名的讀代號 A 的請求，再送一個撤回 Brisbane 代號 B 的請求
-- **THEN** 60 個都得到名片；撤回的請求被拒絕，原因是不是成員，不是請求太多
+- **WHEN** at T, Casey's phone has sent 60 signed requests that read code A, and then sends one request that revokes Brisbane's code B
+- **THEN** all 60 get the card; the request that revokes is refused with the reason not a member, not too many requests
 
-#### Scenario: 讀了不改
+#### Scenario: reading changes nothing
 
-- **WHEN** 有人讀代號 A 三次，有簽名的和沒有簽名的都有
-- **THEN** 三次的回應一樣；資料庫和之前一模一樣
+- **WHEN** someone reads code A three times, with signed and unsigned requests among them
+- **THEN** the three responses are the same; the database is exactly as it was before
 
-#### Scenario: 帶著內容
+#### Scenario: carrying a body
 
-- **WHEN** 沒簽名的讀代號 A 的請求標明內容是 1,048,577 bytes，而一個 byte 都沒送
-- **THEN** 得到的狀態和內容，和沒帶內容時一樣
+- **WHEN** an unsigned request that reads code A declares a body of 1,048,577 bytes, and not one byte is sent
+- **THEN** the status and body it gets are the same as without a body
 
-### Requirement: SHARING-84.1 沒有這個有效的邀請
+### Requirement: SHARING-84.1 No such valid invite
 
-IF 讀邀請的請求的代號不是有效的邀請的，THEN the API SHALL 拒絕，原因是沒有這個邀請；API 沒見過的代號、過期的邀請和撤回的邀請，得到的回應一模一樣。
+IF the code of a request that reads an invite is not a valid invite's, THEN the API SHALL refuse it with the reason no such invite; a code the API has not seen, an expired invite and a revoked invite get exactly the same response.
 
-#### Scenario: 三種代號
+#### Scenario: three kinds of code
 
-- **WHEN** 代號 A 的邀請已經撤回，代號 B 的邀請已經過期，代號 C 是 API 沒見過的；Casey 的手機各讀一次
-- **THEN** 三個請求都被拒絕，原因是沒有這個邀請（404），回應一模一樣
+- **WHEN** the invite with code A has been revoked, the invite with code B has expired, and code C is one the API has not seen; Casey's phone reads each once
+- **THEN** all three requests are refused with the reason no such invite (404), with exactly the same responses
 
-### Requirement: SHARING-85.1 不是成員手機的手機不能建立和撤回邀請
+### Requirement: SHARING-85.1 A phone that is not a member phone cannot create or revoke invites
 
-IF 建立邀請或撤回的請求打的群組沒有把這支手機記成成員手機，或沒有這個群組，THEN the API SHALL 拒絕，原因是不是成員（SYNC-49.3 的同一個原因）；這兩種情況的回應一模一樣，也不因代號是不是哪個邀請的而不同，所以不是成員手機的手機分不出群組存不存在、有沒有邀請。
+IF the group that a request that creates an invite or revokes one goes to does not record this phone as a member phone, or there is no such group, THEN the API SHALL refuse it with the reason not a member (the same reason as SYNC-49.3's); the responses in these two cases are exactly the same, and do not differ by whether the code is any invite's, so a phone that is not a member phone cannot tell whether the group exists or whether it has an invite.
 
-#### Scenario: 不是成員手機
+#### Scenario: not a member phone
 
-- **WHEN** Brisbane 有代號 A 的有效邀請，Tokyo 還沒有建立；Casey 的手機不是成員手機，對兩個群組各送：用代號 A 建立邀請、用代號 B 建立邀請、撤回代號 A
-- **THEN** 六個請求都被拒絕，原因是不是成員（403），兩個群組得到的回應一模一樣；讀代號 A 得到的名片和之前一樣
+- **WHEN** Brisbane has a valid invite with code A, and Tokyo has not been created yet; Casey's phone, which is not a member phone, sends to each of the two groups: creating an invite with code A, creating an invite with code B, and revoking code A
+- **THEN** all six requests are refused with the reason not a member (403), and the two groups get exactly the same responses; reading code A gets the same card as before
 
-#### Scenario: 成為成員手機之後
+#### Scenario: after becoming a member phone
 
-- **WHEN** Casey 的手機成為 Brisbane 的成員手機之後，送撤回代號 A 的請求
-- **THEN** 回答撤回好了
+- **WHEN** after Casey's phone becomes a member phone of Brisbane, it sends the request that revokes code A
+- **THEN** the answer is that it is revoked
 
-### Requirement: SHARING-86.1 邀請 API 的請求寫得不對
+### Requirement: SHARING-86.1 A request of the invite API is malformed
 
-IF 邀請 API 的請求寫得不對，THEN the API SHALL 拒絕，原因是內容不對：群組 ID 不是小寫的第 4 版 UUID；代號不是 16 bytes 的 base64url 寫法；網址帶了查詢；建立邀請的內容不是剛好有 `cursor` 和 `card` 兩個欄位的 JSON 物件，`cursor` 不是 0 到 9,007,199,254,740,991 之間的整數，或 `card` 不是 41 到 65,536 bytes 的小寫十六進位寫法；撤回的請求帶了內容；或建立邀請帶的 cursor 比群組最新的序號大。
+IF a request of the invite API is malformed, THEN the API SHALL refuse it with the reason invalid body: the group ID is not a lowercase version 4 UUID; the code is not 16 bytes written in base64url; the URL carries a query; the body of the request that creates an invite is not a JSON object with exactly the two fields `cursor` and `card`, `cursor` is not an integer between 0 and 9,007,199,254,740,991, or `card` is not 41 to 65,536 bytes written in lowercase hexadecimal; the request that revokes an invite carries a body; or the cursor that the request that creates an invite carries is greater than the group's latest sequence number.
 
-#### Scenario: 代號的寫法
+#### Scenario: the code's form
 
-- **WHEN** Taylor 的手機用這些代號建立邀請、撤回和讀邀請：少一個字元的 `3q2-7wEjRWeJq83vEjRWe`、多一個字元的 `3q2-7wEjRWeJq83vEjRWeAA`、最後一個字元不是 16 bytes 寫得出來的 `3q2-7wEjRWeJq83vEjRWeB`、中間有 `.` 的 `3q2-7wEjRWe.q83vEjRWeA`，或 `invite`
-- **THEN** 都被拒絕，原因是內容不對（400）
+- **WHEN** Taylor's phone creates, revokes and reads invites with these codes: `3q2-7wEjRWeJq83vEjRWe`, one character short; `3q2-7wEjRWeJq83vEjRWeAA`, one character too many; `3q2-7wEjRWeJq83vEjRWeB`, whose last character cannot come from writing 16 bytes; `3q2-7wEjRWe.q83vEjRWeA`, with a `.` in the middle; or `invite`
+- **THEN** each is refused with the reason invalid body (400)
 
-#### Scenario: 群組 ID 的寫法
+#### Scenario: the group ID's form
 
-- **WHEN** Taylor 的手機用大寫的 `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8` 或 `brisbane` 當群組 ID，建立邀請和撤回
-- **THEN** 都被拒絕，原因是內容不對
+- **WHEN** Taylor's phone creates an invite and revokes with the uppercase `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8` or with `brisbane` as the group ID
+- **THEN** each is refused with the reason invalid body
 
-#### Scenario: 建立邀請的內容
+#### Scenario: the body of the request that creates an invite
 
-- **WHEN** Taylor 的手機用代號 A 建立邀請，內容是：0 bytes、`{}`、只有 `cursor`、只有 `card`、多帶 `"name":"Brisbane"`、一個陣列、不是 JSON 的文字；`cursor` 是 -1、1.5、文字 `0` 或 9007199254740992；`card` 是數字、大寫的十六進位、奇數個字元、40 bytes 或 65,537 bytes
-- **THEN** 都被拒絕，原因是內容不對；Brisbane 沒有邀請，資料庫裡找不到「Brisbane」
+- **WHEN** Taylor's phone creates an invite with code A, and the body is: 0 bytes, `{}`, only `cursor`, only `card`, an extra `"name":"Brisbane"`, an array, or text that is not JSON; `cursor` is -1, 1.5, the text `0` or 9007199254740992; `card` is a number, uppercase hexadecimal, an odd number of characters, 40 bytes or 65,537 bytes
+- **THEN** each is refused with the reason invalid body; Brisbane has no invite, and "Brisbane" cannot be found in the database
 
-#### Scenario: 帶了查詢
+#### Scenario: carrying a query
 
-- **WHEN** Taylor 的手機建立邀請、撤回和讀邀請的請求，網址後面各帶 `?x=1`
-- **THEN** 都被拒絕，原因是內容不對
+- **WHEN** Taylor's phone's requests that create an invite, revoke and read an invite each carry `?x=1` after the URL
+- **THEN** each is refused with the reason invalid body
 
-#### Scenario: 撤回帶了內容
+#### Scenario: revoking with a body
 
-- **WHEN** Brisbane 有代號 A 的有效邀請，Taylor 的手機送撤回它的請求，內容是 `{}`
-- **THEN** 被拒絕，原因是內容不對；讀代號 A 仍得到它的名片
+- **WHEN** Brisbane has a valid invite with code A, and Taylor's phone sends the request that revokes it, with the body `{}`
+- **THEN** it is refused with the reason invalid body; reading code A still gets its card
 
-#### Scenario: cursor 比群組最新的序號大
+#### Scenario: the cursor is greater than the group's latest sequence number
 
-- **WHEN** Brisbane 有三個事件，Taylor 的手機用代號 A 建立邀請，名片的 cursor 是 4；再用 cursor 3 送一次
-- **THEN** 前一次被拒絕，原因是內容不對；後一次邀請建立好了
+- **WHEN** Brisbane has three events, and Taylor's phone creates an invite with code A, with a card whose cursor is 4; then it sends again with cursor 3
+- **THEN** the earlier one is refused with the reason invalid body; with the later one, the invite is created
 
-### Requirement: SHARING-87.2 邀請 API 的請求有不只一個問題時的原因
+### Requirement: SHARING-87.2 The reason when a request of the invite API has more than one problem
 
-IF 邀請 API 的請求有不只一個會讓它被拒絕的問題，THEN the API SHALL 回報這個順序裡最前面的原因：對簽名的請求的檢查（SHARING-31.2），讀邀請沒有這一項（SHARING-83.2）；寫法上的內容不對，也就是 SHARING-86.1 裡除了 cursor 的大小以外的每一項；不是成員（SHARING-85.1）；cursor 比群組最新的序號大的內容不對；沒有這個邀請（SHARING-80.1、SHARING-84.1）；已經有邀請（SHARING-79.1）。建立邀請和撤回的請求，被對簽名的請求的檢查以外的原因拒絕時，已經通過那些檢查：它算進這支裝置的請求數（SHARING-37.1），原樣再送一次是重送（SHARING-36.1）；除此之外，每個群組和每個邀請都和收到它之前一樣。被拒絕的讀邀請什麼都不留下。
+IF a request of the invite API has more than one problem that would get it refused, THEN the API SHALL report the reason that comes first in this order: the checks on signed requests (SHARING-31.2), which reading an invite does not have (SHARING-83.2); invalid body for its form, that is, every item of SHARING-86.1 except the cursor's size; not a member (SHARING-85.1); invalid body for a cursor greater than the group's latest sequence number; no such invite (SHARING-80.1, SHARING-84.1); invite exists (SHARING-79.1). When a request that creates an invite or revokes one is refused for a reason other than the checks on signed requests, it has already passed those checks: it counts toward this device's request count (SHARING-37.1), and sending it again as it is is a replay (SHARING-36.1); apart from that, every group and every invite is as it was before the request was received. A refused request that reads an invite leaves nothing behind.
 
-#### Scenario: 沒簽名或沒註冊
+#### Scenario: unsigned or unregistered
 
-- **WHEN** 建立邀請和撤回的請求，沒帶簽名的四個欄位，或由還沒註冊的手機簽名
-- **THEN** 四個請求都被拒絕，原因是簽名，資料庫不變
+- **WHEN** requests that create an invite and that revoke one carry none of the four fields of a signed request, or are signed by a phone not yet registered
+- **THEN** all four requests are refused with the reason signature, and the database is unchanged
 
-#### Scenario: 讀邀請不看簽名
+#### Scenario: reading an invite does not look at signatures
 
-- **WHEN** 沒簽名的讀邀請的請求，代號是 `invite`，或是 API 沒見過的代號 C
-- **THEN** 前一個被拒絕，原因是內容不對；後一個被拒絕，原因是沒有這個邀請；都不是簽名
+- **WHEN** unsigned requests that read an invite have the code `invite`, or code C, which the API has not seen
+- **THEN** the former is refused with the reason invalid body; the latter is refused with the reason no such invite; neither with the reason signature
 
-#### Scenario: 寫法先於是不是成員
+#### Scenario: the form before whether it is a member
 
-- **WHEN** Casey 的手機不是 Brisbane 的成員手機，它用代號 A 建立邀請時內容是 `{}`，撤回時帶了 `?x=1`
-- **THEN** 兩個請求都被拒絕，原因是內容不對
+- **WHEN** Casey's phone is not a member phone of Brisbane; it creates an invite with code A with the body `{}`, and revokes with `?x=1`
+- **THEN** the two requests are each refused with the reason invalid body
 
-#### Scenario: 是不是成員先於 cursor 的大小和邀請的狀態
+#### Scenario: whether it is a member before the cursor's size and the invite's state
 
-- **WHEN** Brisbane 沒有事件，有代號 A 的有效邀請；Casey 的手機不是成員手機，它用代號 B、cursor 9 建立邀請
-- **THEN** 被拒絕，原因是不是成員；Taylor 的手機送同樣的請求時，原因是內容不對
+- **WHEN** Brisbane has no events, and has a valid invite with code A; Casey's phone, which is not a member phone, creates an invite with code B and cursor 9
+- **THEN** it is refused with the reason not a member; when Taylor's phone sends the same request, the reason is invalid body
 
-#### Scenario: cursor 的大小先於邀請的狀態
+#### Scenario: the cursor's size before the invite's state
 
-- **WHEN** Brisbane 沒有事件，代號 A 的邀請已經撤回；Taylor 的手機用代號 A、cursor 9 建立邀請
-- **THEN** 被拒絕，原因是內容不對，不是沒有這個邀請
+- **WHEN** Brisbane has no events, and the invite with code A has been revoked; Taylor's phone creates an invite with code A and cursor 9
+- **THEN** it is refused with the reason invalid body, not no such invite
 
-#### Scenario: 被拒絕的請求用掉了 nonce
+#### Scenario: a refused request uses up the nonce
 
-- **WHEN** Taylor 的手機用撤回過的代號 A 建立邀請被拒絕，原因是沒有這個邀請，之後同一個請求原樣再送一次
-- **THEN** 第二次被拒絕，原因是重送
+- **WHEN** Taylor's phone creates an invite with code A, which has been revoked, and is refused with the reason no such invite; after that, the same request is sent again as it is
+- **THEN** it is refused the second time, with the reason replayed
 
-#### Scenario: 被拒絕的請求算進請求數
+#### Scenario: refused requests count toward the request count
 
-- **WHEN** Casey 的手機在 T 註冊，它不是 Brisbane 的成員手機，接著在 T 送的 59 個撤回 Brisbane 代號 A 的請求都因為不是成員被拒絕，然後再送一個
-- **THEN** 這一個被拒絕，原因是請求太多，要等 60,000 毫秒
+- **WHEN** Casey's phone registers at T, and is not a member phone of Brisbane; the 59 requests that revoke Brisbane's code A that it then sends at T are all refused with the reason not a member, and then it sends one more
+- **THEN** this one is refused with the reason too many requests, with 60,000 milliseconds to wait
 
-### Requirement: SHARING-88.1 關於一個邀請，API 只存代號、群組、時間、名片和 cursor
+### Requirement: SHARING-88.1 About an invite, the API stores only the code, the group, the times, the card and the cursor
 
-The API SHALL 關於一個邀請只存：代號、它的群組、建立和到期的時間、有沒有被撤回，以及名片和名片的 cursor；被拒絕的請求帶的名片、被換掉的名片、撤回的邀請的名片，和請求的其他標頭都不存。過期的邀請的名片留到 API 的清除刪掉它為止（SYNC-142.1）。`#` 後面的字串和從它導出的金鑰不在任何請求裡，所以 API 沒有它們。
+The API SHALL store about an invite only: the code, its group, the creation and expiry times, whether it has been revoked, and the card and the card's cursor; it stores neither the cards that refused requests carry, the cards that have been replaced, the cards of revoked invites, nor the requests' other headers. An expired invite's card is kept until the API's cleanup deletes it (SYNC-142.1). The secret after `#` and the keys derived from it are in no request, so the API does not have them.
 
-#### Scenario: 建立之後的資料庫
+#### Scenario: the database after creating
 
-- **WHEN** Taylor 的手機用代號 A 和名片 X 建立 Brisbane 的邀請，請求帶著 `User-Agent: TaylorsPhone/1.0` 和 `X-Group-Name: Brisbane-Trip`
-- **THEN** 資料庫裡找得到名片 X，剛好一份；找不到 `TaylorsPhone` 和 `Brisbane-Trip`
+- **WHEN** Taylor's phone creates Brisbane's invite with code A and card X, and the request carries `User-Agent: TaylorsPhone/1.0` and `X-Group-Name: Brisbane-Trip`
+- **THEN** card X can be found in the database, exactly one copy of it; `TaylorsPhone` and `Brisbane-Trip` cannot be found
 
-#### Scenario: 沒有存下的名片
+#### Scenario: cards not stored
 
-- **WHEN** Brisbane 有五個事件，代號 A 的邀請存著 cursor 5 的名片 X；Taylor 的手機用代號 A 送 cursor 3 的名片 Y，不是成員手機的 Casey 的手機用代號 A 送名片 Z，Taylor 的手機再用代號 A 送 cursor 5 的名片 W
-- **THEN** 資料庫裡找得到名片 W，剛好一份；名片 X、Y 和 Z 都找不到，不論是原始的 bytes、十六進位還是 Base64
+- **WHEN** Brisbane has five events, and the invite with code A stores card X with cursor 5; using code A, Taylor's phone sends card Y with cursor 3, Casey's phone, which is not a member phone, sends card Z, and then Taylor's phone sends card W with cursor 5
+- **THEN** card W can be found in the database, exactly one copy of it; none of cards X, Y and Z can be found, whether as raw bytes, hexadecimal or Base64
 
-### Requirement: SHARING-89.1 同樣的路徑配上別的方法，不是邀請 API 的請求
+### Requirement: SHARING-89.1 The same paths with other methods are not requests of the invite API
 
-IF 簽名的請求打 `/groups/<群組 ID>/invites/<代號>` 而方法不是 `PUT` 或 `DELETE`，或打 `/invites/<代號>` 而方法不是 `GET`，THEN the API SHALL 把它當成路徑沒有路由的請求，回答找不到，不改任何邀請。`HEAD` 也一樣：它不是讀邀請。
+IF a signed request goes to `/groups/<group ID>/invites/<code>` with a method other than `PUT` or `DELETE`, or to `/invites/<code>` with a method other than `GET`, THEN the API SHALL treat it as a request whose path has no route, answer not found, and change no invite. The same holds for `HEAD`: it is not reading an invite.
 
-#### Scenario: 別的方法
+#### Scenario: other methods
 
-- **WHEN** Brisbane 有代號 A 的有效邀請，Taylor 的手機對 `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/invites/3q2-7wEjRWeJq83vEjRWeA` 送 `GET`、`HEAD`、帶著建立邀請的內容的 `POST` 和 `PATCH`，對 `/invites/3q2-7wEjRWeJq83vEjRWeA` 送 `HEAD`、`DELETE`、帶著建立邀請的內容的 `PUT` 和 `POST`
-- **THEN** 八個請求都得到找不到（404），不是任何一種拒絕；讀代號 A 仍得到它的名片
+- **WHEN** Brisbane has a valid invite with code A, and Taylor's phone sends `GET`, `HEAD`, and `POST` and `PATCH` carrying a body that creates an invite, to `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/invites/3q2-7wEjRWeJq83vEjRWeA`, and sends `HEAD`, `DELETE`, and `PUT` and `POST` carrying a body that creates an invite, to `/invites/3q2-7wEjRWeJq83vEjRWeA`
+- **THEN** all eight requests get not found (404), not any kind of refusal; reading code A still gets its card
 
-### Requirement: SHARING-90.1 沒按過 Invite with Link 的群組不連伺服器
+### Requirement: SHARING-90.1 A group whose Invite with Link has never been tapped does not connect to the server
 
-The mobile app SHALL 不為還不是共同帳本的群組發出任何網路請求，也不產生裝置身分或群組鑰匙，直到使用者在它的 Members 按「Invite with Link」：建立群組、加入和改成員、記支出、打開 Members，都不會。
+The mobile app SHALL make no network request for a group that is not a shared ledger yet, nor create a device identity or generate a group key, until the user taps "Invite with Link" on its Members: creating the group, adding and changing members, recording expenses and opening Members do none of these.
 
-#### Scenario: 只在手機上用的群組
+#### Scenario: a group used only on the phone
 
-- **WHEN** 在新手機上建立 Brisbane，加入 Casey，新增一筆 Brisbane 的支出，把 Brisbane 改名，打開它的 Members 再關閉，然後重新啟動 app
-- **THEN** app 沒有發出任何網路請求，secure store 是空的，這支手機沒有裝置身分，也沒有待上傳的事件
+- **WHEN** on a new phone, Brisbane is created, Casey is added, a Brisbane expense is added, Brisbane is renamed, its Members is opened and then closed, and then the app is relaunched
+- **THEN** the app has made no network request, the secure store is empty, and this phone has no device identity and no events waiting to upload
 
-#### Scenario: 別的群組邀請過
+#### Scenario: another group has invited
 
-- **WHEN** Brisbane 已經是共同帳本，接著建立 Tokyo，加入成員並新增 Tokyo 的支出
-- **THEN** 這段期間 app 沒有發出任何路徑裡有 Tokyo 的群組 ID 的請求，也沒有註冊、建立群組或邀請的請求；secure store 裡沒有 Tokyo 的群組鑰匙，Tokyo 的變更沒有寫成事件
+- **WHEN** Brisbane is already a shared ledger, and then Tokyo is created, members are added to it and Tokyo expenses are added
+- **THEN** during this time the app makes no request whose path contains Tokyo's group ID, and no registration request or request that creates a group or an invite; the secure store has no group key of Tokyo, and Tokyo's changes are not written as events
 
-### Requirement: SHARING-91.1 按 Invite with Link 開啟 Invite
+### Requirement: SHARING-91.1 Tapping Invite with Link opens Invite
 
-WHEN 使用者在 Members 按「Invite with Link」（GROUPS-106.1），the mobile app SHALL 開啟從畫面底部升起、蓋在 Members 上的 Invite，標題是「Invite」，標題列只有關閉「Close」（SHELL-47.2、SHELL-48.3），並開始準備邀請；準備邀請還沒有結果時，Invite 的內容只有「Creating link…」。按 Close、把 Invite 往下滑或按 Android 的返回鍵，SHALL 關閉 Invite，回到 Members，準備邀請還沒有結果時也一樣。一個群組同時只準備一次邀請：準備邀請還沒有結果時又按「Invite with Link」，就等同一次的結果，不另外發出請求。
+WHEN the user taps "Invite with Link" on Members (GROUPS-106.1), the mobile app SHALL open Invite, which rises from the bottom of the screen and covers Members, with the title "Invite" and only the close action "Close" in the header (SHELL-47.2, SHELL-48.3), and start preparing the invite; while preparing the invite has no result yet, Invite's content is only "Creating link…". Tapping Close, swiping Invite down or pressing Android's back button SHALL close Invite and go back to Members, also while preparing the invite has no result yet. A group prepares its invite only once at a time: when "Invite with Link" is tapped again while preparing the invite has no result yet, it waits for the result of the same preparation, and sends no other request.
 
-#### Scenario: 開啟
+#### Scenario: opening
 
-- **WHEN** 在 Brisbane 的 Members 按「Invite with Link」
-- **THEN** Invite 從底部升起，蓋在 Members 上，標題是「Invite」，標題列只有「Close」；仍選中 Groups 分頁
+- **WHEN** "Invite with Link" is tapped on Brisbane's Members
+- **THEN** Invite rises from the bottom and covers Members, with the title "Invite" and only "Close" in the header; the Groups tab is still selected
 
-#### Scenario: 還沒有結果
+#### Scenario: no result yet
 
-- **WHEN** API 還沒回答建立群組的請求
-- **THEN** Invite 的內容只有「Creating link…」
+- **WHEN** the API has not answered the request that creates the group yet
+- **THEN** Invite's content is only "Creating link…"
 
-#### Scenario: 關閉
+#### Scenario: closing
 
-- **WHEN** 在 Invite 按「Close」，或在 iOS 上把它往下滑，或在 Android 上按返回鍵
-- **THEN** Invite 關閉，顯示 Brisbane 的 Members
+- **WHEN** "Close" is tapped on Invite, or on iOS it is swiped down, or on Android the back button is pressed
+- **THEN** Invite closes, and Brisbane's Members shows
 
-#### Scenario: 還沒有結果時再按一次
+#### Scenario: tapping again with no result yet
 
-- **WHEN** API 還沒回答時關閉 Invite，再按「Invite with Link」，之後 API 才回答
-- **THEN** Invite 顯示邀請連結；API 只收到一個註冊的請求、一個建立群組的請求和一個建立邀請的請求
+- **WHEN** Invite is closed before the API answers, "Invite with Link" is tapped again, and only after that does the API answer
+- **THEN** Invite shows the invite link; the API receives only one registration request, one request that creates a group and one request that creates an invite
 
-### Requirement: SHARING-92.1 第一次準備邀請時，群組變成共同帳本
+### Requirement: SHARING-92.1 The group becomes a shared ledger the first time the invite is prepared
 
-WHEN 準備邀請，而群組還不是共同帳本，the mobile app SHALL 依序做這些事：送建立群組的請求（SYNC-45.2），路徑帶著這個群組的群組 ID，沒有內容，這支手機沒有裝置身分時先產生並註冊（SHARING-20.1、SHARING-22.1）；API 回答建立好了之後，產生群組鑰匙（SHARING-93.1），再讓群組變成共同帳本（SYNC-20.1），用的是這支手機的裝置 ID 和這時校正後的時間；然後建立邀請（SHARING-94.1 到 SHARING-97.1）。API 沒有回答建立好了，群組就不變成共同帳本。群組已經是共同帳本時，準備邀請不再送建立群組的請求。
+WHEN preparing the invite, and the group is not a shared ledger yet, the mobile app SHALL do these things in order: send the request that creates the group (SYNC-45.2), whose path carries this group's group ID, with no body, first creating and registering a device identity when this phone has none (SHARING-20.1, SHARING-22.1); once the API answers that the group is created, generate the group key (SHARING-93.1), then make the group a shared ledger (SYNC-20.1), with this phone's device ID and the corrected time at that moment; then create the invite (SHARING-94.1 to SHARING-97.1). Unless the API answers that the group is created, the group does not become a shared ledger. When the group is already a shared ledger, preparing the invite does not send the request that creates the group again.
 
-#### Scenario: 新手機第一次邀請
+#### Scenario: a new phone invites for the first time
 
-- **WHEN** 沒有裝置身分的手機上，在 Brisbane 的 Members 按「Invite with Link」
-- **THEN** API 依序收到三個請求：對 `/devices` 的 `POST`、對 `/groups/<Brisbane 的群組 ID>` 沒有內容的 `PUT`，和對 `/groups/<Brisbane 的群組 ID>/invites/<代號>` 的 `PUT`，三個的裝置 ID 相同；Invite 顯示邀請連結
+- **WHEN** on a phone that has no device identity, "Invite with Link" is tapped on Brisbane's Members
+- **THEN** the API receives three requests in order: a `POST` to `/devices`, a `PUT` with no body to `/groups/<Brisbane's group ID>`, and a `PUT` to `/groups/<Brisbane's group ID>/invites/<code>`, the three with the same device ID; Invite shows the invite link
 
-#### Scenario: 從這時起變更都寫成事件
+#### Scenario: from then on, changes are written as events
 
-- **WHEN** 接著把 Brisbane 改名為「Brissie」
-- **THEN** 待上傳的事件多一個群組的事件，時間戳記的裝置 ID 是這支手機的裝置 ID，名稱根據的版本的毫秒是按「Invite with Link」那時校正後的時間
+- **WHEN** Brisbane is then renamed to "Brissie"
+- **THEN** the events waiting to upload have one more, a group event, whose stamp's device ID is this phone's device ID, and the milliseconds of the version its name is based on are the corrected time at the moment "Invite with Link" was tapped
 
-#### Scenario: 原本就有資料的群組
+#### Scenario: a group that already has data
 
-- **WHEN** Brisbane 有 Casey、Blake 和支出 Dinner，按「Invite with Link」，邀請建立好了
-- **THEN** 待上傳的事件只有邀請的那一個，沒有 Dinner、成員或分類的事件；之後把 Dinner 的標題改成「Supper」，待上傳的事件才多一個支出的事件
+- **WHEN** Brisbane has Casey, Blake and the expense Dinner, "Invite with Link" is tapped, and the invite is created
+- **THEN** the only event waiting to upload is the invite's, with no event for Dinner, the members or the categories; only when Dinner's title is afterwards changed to "Supper" do the events waiting to upload have one more, an expense event
 
-#### Scenario: 用校正後的時間
+#### Scenario: using the corrected time
 
-- **WHEN** API 的時間比手機的時鐘快 10 分鐘，在 Brisbane 按「Invite with Link」，邀請建立好了之後把 Brisbane 改名
-- **THEN** 改名的事件裡，名稱根據的版本的毫秒是手機的時鐘加 600,000
+- **WHEN** the API's time is 10 minutes ahead of the phone's clock, "Invite with Link" is tapped in Brisbane, and after the invite is created, Brisbane is renamed
+- **THEN** in the renaming event, the milliseconds of the version its name is based on are the phone's clock plus 600,000
 
-#### Scenario: 另一個群組
+#### Scenario: another group
 
-- **WHEN** Brisbane 已經是共同帳本，在 Tokyo 的 Members 按「Invite with Link」
-- **THEN** API 收到建立 Tokyo 的請求和建立 Tokyo 的邀請的請求，沒有再收到註冊的請求
+- **WHEN** Brisbane is already a shared ledger, and "Invite with Link" is tapped on Tokyo's Members
+- **THEN** the API receives the request that creates Tokyo and the request that creates Tokyo's invite, and does not receive a registration request again
 
-#### Scenario: 已經是共同帳本
+#### Scenario: already a shared ledger
 
-- **WHEN** 撤回 Brisbane 的邀請之後，再按「Invite with Link」
-- **THEN** API 只多收到一個建立邀請的請求，沒有建立群組的請求
+- **WHEN** after Brisbane's invite is revoked, "Invite with Link" is tapped again
+- **THEN** the API receives only one more request, the request that creates an invite, and no request that creates the group
 
-### Requirement: SHARING-93.1 群組鑰匙存在 secure store
+### Requirement: SHARING-93.1 The group key is stored in the secure store
 
-WHEN 群組要變成共同帳本，the mobile app SHALL 先有它世代 1 的群組鑰匙：`expo-crypto` 的 `getRandomValues` 或 `getRandomBytesAsync` 給的 32 bytes，不用 `getRandomBytes` 和 `Math.random`；存進 secure store 名稱是 `group-key.<群組 ID>.1` 的項目，值是 64 個小寫十六進位字元，設定成第一次解鎖之後讀得到、只留在這支手機（`AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`），讀它不必經過使用者驗證。secure store 已經有這個項目、值也是 64 個小寫十六進位字元時沿用它，不另外產生。群組鑰匙不寫進本機資料，也不放進任何請求。IF 鑰匙存不進 secure store，THEN the mobile app SHALL 不讓群組變成共同帳本。
+WHEN a group is about to become a shared ledger, the mobile app SHALL first have its group key for key epoch 1: 32 bytes that `expo-crypto`'s `getRandomValues` or `getRandomBytesAsync` gives, never `getRandomBytes` or `Math.random`; it is stored in the entry in the secure store named `group-key.<group ID>.1`, whose value is 64 lowercase hexadecimal characters, set to be readable after the first unlock and to stay on this phone only (`AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`), and reading it needs no user authentication. When the secure store already has this entry, and its value is also 64 lowercase hexadecimal characters, the phone reuses it and generates no other. The group key is not written to the local data, and is not put in any request. IF the key cannot be stored in the secure store, THEN the mobile app SHALL not let the group become a shared ledger.
 
-#### Scenario: 第一次邀請之後
+#### Scenario: after the first invite
 
-- **WHEN** 新手機上 Brisbane 的邀請建立好了
-- **THEN** secure store 裡有兩個項目：裝置身分的 seed，和名稱是 `group-key.<Brisbane 的群組 ID>.1` 的項目；後者的值是 64 個小寫十六進位字元，是 `getRandomValues` 或 `getRandomBytesAsync` 給的 32 bytes，用 `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY` 存的，沒有要求使用者驗證；過程中沒有用到 `getRandomBytes`
+- **WHEN** Brisbane's invite is created on a new phone
+- **THEN** the secure store has two entries: the device identity's seed, and the entry named `group-key.<Brisbane's group ID>.1`; the latter's value is 64 lowercase hexadecimal characters, is the 32 bytes that `getRandomValues` or `getRandomBytesAsync` gave, was stored with `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`, and requires no user authentication; `getRandomBytes` was not used along the way
 
-#### Scenario: 鑰匙不在本機資料和請求裡
+#### Scenario: the key is not in the local data or the requests
 
-- **WHEN** Brisbane 的邀請建立好了
-- **THEN** 本機資料的檔案和 API 收到的每個請求裡都找不到群組鑰匙，不論是原始的 bytes、十六進位還是 Base64
+- **WHEN** Brisbane's invite is created
+- **THEN** the group key cannot be found in the local data's files or in any request the API receives, whether as raw bytes, hexadecimal or Base64
 
-#### Scenario: 兩個群組
+#### Scenario: two groups
 
-- **WHEN** Brisbane 和 Tokyo 都邀請過
-- **THEN** secure store 裡各有一個群組鑰匙的項目，值不同
+- **WHEN** Brisbane and Tokyo have each had an invite created
+- **THEN** the secure store has one group key entry for each, with different values
 
-#### Scenario: 已經有這個項目
+#### Scenario: the entry already exists
 
-- **WHEN** secure store 已經有 `group-key.<Brisbane 的群組 ID>.1`，值是 `000102…1e1f` 的十六進位，Brisbane 還不是共同帳本；按「Invite with Link」，邀請建立好了
-- **THEN** 這個項目的值不變
+- **WHEN** the secure store already has `group-key.<Brisbane's group ID>.1`, whose value is `000102…1e1f` in hexadecimal, and Brisbane is not a shared ledger yet; "Invite with Link" is tapped, and the invite is created
+- **THEN** this entry's value is unchanged
 
-#### Scenario: 存不進 secure store
+#### Scenario: cannot be stored in the secure store
 
-- **WHEN** 有裝置身分的手機上 secure store 寫不進去，在 Brisbane 按「Invite with Link」
-- **THEN** Invite 顯示「Something went wrong. Try again later.」（SHARING-106.2）；Brisbane 不是共同帳本，之後替它改名不寫事件；secure store 恢復之後按「Try Again」，邀請建立好了
+- **WHEN** on a phone that has a device identity, the secure store cannot be written to, and "Invite with Link" is tapped in Brisbane
+- **THEN** Invite shows "Something went wrong. Try again later." (SHARING-106.2); Brisbane is not a shared ledger, and renaming it afterwards writes no event; once the secure store recovers and "Try Again" is tapped, the invite is created
 
-### Requirement: SHARING-94.1 邀請的代號、字串和連結
+### Requirement: SHARING-94.1 An invite's code, secret and link
 
-WHEN 建立邀請，the mobile app SHALL 用 `expo-crypto` 的 `getRandomValues` 或 `getRandomBytesAsync` 給的 16 bytes 當代號、另外給的 32 bytes 當 `#` 後面的字串，不用 `getRandomBytes` 和 `Math.random`；兩者各寫成沒有 `=` 的 base64url，是 22 個和 43 個字元。邀請連結是 API 的網址、`/i/`、代號、`#` 和字串。每個邀請的代號和字串都是新產生的。
+WHEN creating an invite, the mobile app SHALL use 16 bytes that `expo-crypto`'s `getRandomValues` or `getRandomBytesAsync` gives as the code, and another 32 bytes it gives as the secret after `#`, never `getRandomBytes` or `Math.random`; the two are each written in base64url without `=`, 22 and 43 characters respectively. The invite link is the API's URL, `/i/`, the code, `#` and the secret. Each invite's code and secret are newly generated.
 
-#### Scenario: 連結的寫法
+#### Scenario: the link's form
 
-- **WHEN** API 的網址是 `https://api.example.test`，Brisbane 的邀請建立好了
-- **THEN** Invite 顯示的連結是 `https://api.example.test/i/`、22 個 base64url 字元、`#` 和 43 個 base64url 字元；前一段是建立邀請的請求路徑裡的代號，解開是 `expo-crypto` 給的 16 bytes，後一段解開是 `expo-crypto` 給的 32 bytes
+- **WHEN** the API's URL is `https://api.example.test`, and Brisbane's invite is created
+- **THEN** the link Invite shows is `https://api.example.test/i/`, 22 base64url characters, `#` and 43 base64url characters; the former part is the code in the path of the request that creates the invite, and decodes to the 16 bytes `expo-crypto` gave, and the latter part decodes to the 32 bytes `expo-crypto` gave
 
-#### Scenario: 每個邀請都不同
+#### Scenario: every invite is different
 
-- **WHEN** 撤回 Brisbane 的邀請之後再建立一個，Tokyo 也建立一個
-- **THEN** 三個邀請的代號都不同，`#` 後面的字串也都不同
+- **WHEN** after Brisbane's invite is revoked, another one is created, and one is created for Tokyo too
+- **THEN** the three invites' codes are all different, and so are the secrets after `#`
 
-### Requirement: SHARING-95.2 建立邀請的請求帶著加密的名片
+### Requirement: SHARING-95.2 The request that creates an invite carries the encrypted card
 
-WHEN 建立邀請，the mobile app SHALL 送建立邀請的請求（SHARING-77.1）：路徑帶著群組 ID 和代號，內容是名片的 cursor 和名片。名片是名片內容用名片金鑰加密的密文（SHARING-1.1）：名片金鑰從 `#` 後面的那 32 bytes 導出，用途是 `shared-expense/invite/card/v1`，不給 salt（SHARING-12.1）；nonce 是 `expo-crypto` 給的 24 bytes，每次加密都是新的；附加資料是 `shared-expense/invite/card/v1`、一個換行（`0x0A`）和代號，以 UTF-8 編碼。名片內容是一個 JSON 物件（JavaScript 的 `JSON.stringify`，沒有多餘的空白，以 UTF-8 編碼），依序有兩個欄位：`name` 是群組名稱；`members` 依 Members 的順序（GROUPS-24.5）列出群組的每位成員，每位依序是 `id`（成員 ID）、`name`（成員名稱）和 `hasDevice`（這位成員有手機時是 `true`，否則是 `false`：他存著使用者 ID，或這個共同帳本的名冊裡有別支手機的紀錄代表他，不看那筆紀錄的使用者 ID，sync 的 SYNC-251.2）。前成員不在名片裡。名片的 cursor 是這支手機在這個群組的 cursor（sync），還沒下載過這個群組的事件時是 0。
+WHEN creating an invite, the mobile app SHALL send the request that creates an invite (SHARING-77.1): the path carries the group ID and the code, and the body is the card's cursor and the card. The card is the ciphertext of the card content encrypted with the card key (SHARING-1.1): the card key is derived from those 32 bytes after `#`, with the purpose `shared-expense/invite/card/v1` and no salt (SHARING-12.1); the nonce is 24 bytes that `expo-crypto` gives, a new one for each encryption; the associated data is `shared-expense/invite/card/v1`, a newline (`0x0A`) and the code, encoded in UTF-8. The card content is a JSON object (JavaScript's `JSON.stringify`, with no extra spaces, encoded in UTF-8) with two fields in order: `name` is the group name; `members` lists each member of the group in the order of Members (GROUPS-24.5), each with, in order, `id` (the member ID), `name` (the member name) and `hasDevice` (`true` when this member has a phone, otherwise `false`: the member stores a user ID, or a record of another phone in this shared ledger's roster represents them, whatever that record's user ID is, sync's SYNC-251.2). Former members are not on the card. The card's cursor is this phone's cursor in this group (sync), and is 0 when it has not yet downloaded this group's events.
 
-#### Scenario: Brisbane 的名片
+#### Scenario: Brisbane's card
 
-- **WHEN** 名字是「Taylor」，Brisbane 依序加入 Casey 和 Blake，按「Invite with Link」
-- **THEN** 建立邀請的請求內容是 `{"cursor":0,"card":"<十六進位>"}`；用連結裡 `#` 後面的字串導出的名片金鑰和上面的附加資料解開名片，得到 `{"name":"Brisbane","members":[{"id":"<Taylor 的成員 ID>","name":"Taylor","hasDevice":true},{"id":"<Casey 的成員 ID>","name":"Casey","hasDevice":false},{"id":"<Blake 的成員 ID>","name":"Blake","hasDevice":false}]}`；名片的第 2 到第 25 個 byte 是 `expo-crypto` 給的 24 bytes
+- **WHEN** the name is "Taylor", Casey and Blake are added to Brisbane in that order, and "Invite with Link" is tapped
+- **THEN** the body of the request that creates the invite is `{"cursor":0,"card":"<hexadecimal>"}`; decrypting the card with the card key derived from the secret after `#` in the link and with the associated data above gives `{"name":"Brisbane","members":[{"id":"<Taylor's member ID>","name":"Taylor","hasDevice":true},{"id":"<Casey's member ID>","name":"Casey","hasDevice":false},{"id":"<Blake's member ID>","name":"Blake","hasDevice":false}]}`; the card's 2nd to 25th bytes are the 24 bytes `expo-crypto` gave
 
-#### Scenario: 前成員
+#### Scenario: a former member
 
-- **WHEN** 把 Blake 移出 Brisbane 之後按「Invite with Link」
-- **THEN** 名片的 `members` 只有 Taylor 和 Casey
+- **WHEN** after Blake is removed from Brisbane, "Invite with Link" is tapped
+- **THEN** the card's `members` has only Taylor and Casey
 
-#### Scenario: 你在群組裡的名稱
+#### Scenario: your name in the group
 
-- **WHEN** 把你在 Brisbane 的成員改名為「Tay」之後按「Invite with Link」
-- **THEN** 名片裡你那一位的 `name` 是「Tay」，`hasDevice` 是 `true`
+- **WHEN** after your member in Brisbane is renamed to "Tay", "Invite with Link" is tapped
+- **THEN** on the card, your member's `name` is "Tay", and its `hasDevice` is `true`
 
-#### Scenario: 別支手機用你的使用者 ID 代表一位成員
+#### Scenario: another phone represents a member with your user ID
 
-- **WHEN** Brisbane 的名冊紀錄 `phone-b` 代表 Casey，使用者 ID 是這支手機的使用者 ID，所以 Casey 沒有存著使用者 ID，Members 上他那一列沒有第二行（SYNC-251.2、groups 的 GROUPS-24.5）；按「Invite with Link」
-- **THEN** 名片裡 Casey 的 `hasDevice` 是 `true`，Blake 的是 `false`
+- **WHEN** Brisbane's roster record `phone-b` represents Casey, and its user ID is this phone's user ID, so Casey stores no user ID, and Casey's row on Members has no second line (SYNC-251.2, groups' GROUPS-24.5); "Invite with Link" is tapped
+- **THEN** on the card, Casey's `hasDevice` is `true`, and Blake's is `false`
 
-### Requirement: SHARING-96.1 `#` 後面的字串不離開手機
+### Requirement: SHARING-96.1 The secret after `#` does not leave the phone
 
-The mobile app SHALL 不把 `#` 後面的字串和名片金鑰放進任何請求：網址、簽名的欄位和內容裡都沒有，不論是原始的 bytes、十六進位還是 Base64。群組名稱和成員名稱也不以明文出現在任何請求裡。
+The mobile app SHALL put neither the secret after `#` nor the card key in any request: they are not in the URL, the signed request's fields or the body, whether as raw bytes, hexadecimal or Base64. The group name and member names do not appear in plaintext in any request either.
 
-#### Scenario: 建立、更新名片和撤回
+#### Scenario: creating, updating the card and revoking
 
-- **WHEN** Brisbane 有成員 Casey，建立邀請，把 Brisbane 改名為「Brissie」（SHARING-109.2），再撤回邀請
-- **THEN** API 收到的每個請求裡都找不到 `#` 後面的字串和名片金鑰，也找不到「Brisbane」、「Brissie」和「Casey」
+- **WHEN** Brisbane has the member Casey, an invite is created, Brisbane is renamed to "Brissie" (SHARING-109.2), and then the invite is revoked
+- **THEN** neither the secret after `#` nor the card key can be found in any request the API receives, nor can "Brisbane", "Brissie" or "Casey"
 
-### Requirement: SHARING-97.1 邀請建立好了之後，存下它並寫下它的事件
+### Requirement: SHARING-97.1 Once the invite is created, stores it and writes its event
 
-WHEN API 回答邀請建立好了，the mobile app SHALL 在同一個 SQLite transaction 裡存下這個邀請——代號、`#` 後面的字串和 API 回答的到期時間——並寫下邀請的第一個事件（SYNC-80.2、SYNC-21.1），送出請求之前存的那一份代號和字串（SHARING-105.1）也在這個 transaction 裡拿掉；其中一個存不進去就都不留下，那一份也還在。API 沒有回答建立好了時不存邀請，也不寫事件。
+WHEN the API answers that the invite is created, the mobile app SHALL, in the same SQLite transaction, store this invite—the code, the secret after `#` and the expiry time the API answered—and write the invite's first event (SYNC-80.2, SYNC-21.1), and also remove in this transaction the copy of the code and secret stored before the request was sent (SHARING-105.1); if any of them cannot be stored, none of them is kept, and that copy is still there. When the API does not answer that the invite is created, the phone stores no invite and writes no event.
 
-#### Scenario: 邀請的事件
+#### Scenario: the invite's event
 
-- **WHEN** 在 T 按 Brisbane 的「Invite with Link」，邀請建立好了
-- **THEN** 待上傳的事件剛好一個，屬於 Brisbane：紀錄的種類是邀請，紀錄的 ID 是代號，「連結」這個單位的值是 `#` 後面的字串和到期時間 T+604,800,000，沒有根據的版本；時間戳記的毫秒是 T，裝置 ID 是這支手機的裝置 ID
+- **WHEN** at T, Brisbane's "Invite with Link" is tapped, and the invite is created
+- **THEN** there is exactly one event waiting to upload, belonging to Brisbane: the record's kind is invite, the record's ID is the code, the value of the "link" unit is the secret after `#` and the expiry time T+604,800,000, with no version it is based on; the stamp's milliseconds are T, and its device ID is this phone's device ID
 
-#### Scenario: 沒有建立好
+#### Scenario: not created
 
-- **WHEN** 建立邀請的請求沒有得到回應
-- **THEN** 沒有待上傳的事件
+- **WHEN** the request that creates the invite gets no response
+- **THEN** there are no events waiting to upload
 
-### Requirement: SHARING-98.1 Invite 顯示邀請的連結和 QR code
+### Requirement: SHARING-98.1 Invite shows the invite's link and QR code
 
-WHILE Invite 顯示一個邀請，the mobile app SHALL 由上而下顯示：這條邀請連結的 QR code，無障礙名稱是「Invite link QR code」；整條邀請連結的文字；角色為 button、名稱為「Share Link」的按鈕；「Anyone with this link can ask to join. A member has to approve each request.」；「Expires 」加上到期時間在手機時區的日期，用手機地區的日期格式（LEDGER-30.2）；以及角色為 button、名稱為「Revoke Link」的按鈕。
+WHILE Invite shows an invite, the mobile app SHALL show, from top to bottom: this invite link's QR code, with the accessibility label "Invite link QR code"; the text of the whole invite link; a button with the role button and the accessibility label "Share Link"; "Anyone with this link can ask to join. A member has to approve each request."; "Expires " followed by the expiry time's date in the phone's time zone, in the phone region's date format (LEDGER-30.2); and a button with the role button and the accessibility label "Revoke Link".
 
-#### Scenario: Brisbane 的邀請
+#### Scenario: Brisbane's invite
 
-- **WHEN** 手機的地區是美國、時區是 `Asia/Taipei`，在 T 建立 Brisbane 的邀請
-- **THEN** Invite 由上而下是內容為整條連結的 QR code、整條連結、「Share Link」、「Anyone with this link can ask to join. A member has to approve each request.」、「Expires Nov 25, 2026」和「Revoke Link」
+- **WHEN** the phone's region is the United States and its time zone is `Asia/Taipei`, and Brisbane's invite is created at T
+- **THEN** Invite has, from top to bottom, a QR code whose content is the whole link, the whole link, "Share Link", "Anyone with this link can ask to join. A member has to approve each request.", "Expires Nov 25, 2026" and "Revoke Link"
 
-#### Scenario: 到期日照手機的時區
+#### Scenario: the expiry date follows the phone's time zone
 
-- **WHEN** 手機的時區是 `America/Los_Angeles`，邀請的到期時間是 `2026-11-25T06:32:00Z`
-- **THEN** 顯示「Expires Nov 24, 2026」
+- **WHEN** the phone's time zone is `America/Los_Angeles`, and the invite's expiry time is `2026-11-25T06:32:00Z`
+- **THEN** "Expires Nov 24, 2026" is shown
 
-### Requirement: SHARING-99.1 按 Share Link 交給系統的分享畫面
+### Requirement: SHARING-99.1 Tapping Share Link hands the link to the share sheet
 
-WHEN 使用者在 Invite 按「Share Link」，the mobile app SHALL 打開系統的分享畫面，交給它的內容只有整條邀請連結，沒有別的文字。
+WHEN the user taps "Share Link" on Invite, the mobile app SHALL open the share sheet, and hand it only the whole invite link as its content, with no other text.
 
-#### Scenario: 分享
+#### Scenario: sharing
 
-- **WHEN** 在 Brisbane 的 Invite 按「Share Link」
-- **THEN** 系統的分享畫面打開一次，內容是 Invite 上的那條連結，連 `#` 和它後面的字串在內，沒有別的文字
+- **WHEN** "Share Link" is tapped on Brisbane's Invite
+- **THEN** the share sheet opens once, its content is the link on Invite, `#` and the secret after it included, and there is no other text
 
-### Requirement: SHARING-100.1 已經有有效的邀請時直接顯示
+### Requirement: SHARING-100.1 Shows a valid invite directly when there already is one
 
-WHEN 準備邀請，而這支手機存著這個群組有效的邀請，the mobile app SHALL 直接顯示它，不為此發出網路請求，沒有網路時也一樣；重新啟動 app 之後、邀請是套用別支手機的事件得來的（SYNC-81.1）時也一樣。存著不只一個有效的邀請時，顯示到期時間最晚的那一個，一樣晚時顯示代號的字元逐一比較起來比較大的那一個。
+WHEN preparing the invite, and this phone stores a valid invite of this group, the mobile app SHALL show it directly, sending no network request for it, and the same holds with no network; the same also holds after the app is relaunched, and when the invite came from applying another phone's event (SYNC-81.1). When it stores more than one valid invite, it shows the one with the latest expiry time, and, when they are equally late, the one whose code is greater when compared character by character.
 
-#### Scenario: 再打開
+#### Scenario: opened again
 
-- **WHEN** Brisbane 的邀請建立好了之後關閉 Invite，再按「Invite with Link」
-- **THEN** Invite 顯示同一條連結；API 沒有多收到請求
+- **WHEN** after Brisbane's invite is created, Invite is closed, and "Invite with Link" is tapped again
+- **THEN** Invite shows the same link; the API receives no more requests
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** 接著手機沒有網路，重新啟動 app，在 Brisbane 的 Members 按「Invite with Link」
-- **THEN** Invite 顯示同一條連結
+- **WHEN** then the phone has no network, the app is relaunched, and "Invite with Link" is tapped on Brisbane's Members
+- **THEN** Invite shows the same link
 
-#### Scenario: 兩個有效的邀請
+#### Scenario: two valid invites
 
-- **WHEN** Brisbane 存著這支手機建立的邀請，到期時間是 T+604,800,000；套用別支手機建立另一個邀請的事件，到期時間是 T+604,860,000；再打開 Invite
-- **THEN** 顯示別支手機建立的那一個的連結
+- **WHEN** Brisbane stores an invite this phone created, whose expiry time is T+604,800,000; an event of another phone creating another invite, whose expiry time is T+604,860,000, is applied; then Invite is opened again
+- **THEN** the link of the one another phone created is shown
 
-### Requirement: SHARING-101.1 存著的邀請都過期時建立新的
+### Requirement: SHARING-101.1 Creates a new invite when every stored invite has expired
 
-WHEN 準備邀請，而這個群組是共同帳本，這支手機存著的它的邀請都不是有效的——校正後的時間不比到期時間早——或一個都沒有，the mobile app SHALL 建立新的邀請，代號和 `#` 後面的字串都是新的。
+WHEN preparing the invite, and this group is a shared ledger, and none of the invites this phone stores for it is valid—the corrected time is not earlier than the expiry time—or it stores not one, the mobile app SHALL create a new invite, with a new code and a new secret after `#`.
 
-#### Scenario: 到期前一毫秒
+#### Scenario: one millisecond before expiry
 
-- **WHEN** Brisbane 的邀請在 T 建立，手機的時鐘是 T+604,799,999 時按「Invite with Link」
-- **THEN** Invite 顯示原本的連結，API 沒有多收到請求
+- **WHEN** Brisbane's invite is created at T, and "Invite with Link" is tapped when the phone's clock is T+604,799,999
+- **THEN** Invite shows the original link, and the API receives no more requests
 
-#### Scenario: 到期之後
+#### Scenario: after expiry
 
-- **WHEN** 手機的時鐘是 T+604,800,000 時按「Invite with Link」
-- **THEN** API 收到一個建立邀請的請求，代號和原本的不同；Invite 顯示新的連結，「Expires Dec 2, 2026」；待上傳的事件多一個新邀請的事件
+- **WHEN** "Invite with Link" is tapped when the phone's clock is T+604,800,000
+- **THEN** the API receives a request that creates an invite, whose code differs from the original one; Invite shows the new link and "Expires Dec 2, 2026"; the events waiting to upload have one more, the new invite's event
 
-### Requirement: SHARING-102.1 撤回邀請
+### Requirement: SHARING-102.1 Revoking an invite
 
-WHEN 使用者在 Invite 按「Revoke Link」，the mobile app SHALL 先跳出提示框：標題「Revoke Link?」，訊息「People who haven't joined yet won't be able to use this link.」，按鈕是「Cancel」和破壞性的「Revoke」。按「Revoke」才送撤回這個邀請的請求（SHARING-82.1）；API 回答撤回好了之後，在同一個 SQLite transaction 裡刪掉存著的這個邀請並寫下永久刪除它的事件（SYNC-80.2），然後關閉 Invite，回到 Members。按「Cancel」什麼都不做。
+WHEN the user taps "Revoke Link" on Invite, the mobile app SHALL first show an alert: the title "Revoke Link?", the message "People who haven't joined yet won't be able to use this link.", and the buttons "Cancel" and the destructive "Revoke". Only when "Revoke" is tapped does it send the request that revokes this invite (SHARING-82.1); once the API answers that it is revoked, it deletes this stored invite and writes the event permanently deleting it (SYNC-80.2) in the same SQLite transaction, then closes Invite and returns to Members. Tapping "Cancel" does nothing.
 
-#### Scenario: 撤回
+#### Scenario: revoking
 
-- **WHEN** 在 Brisbane 的 Invite 按「Revoke Link」，再按「Revoke」
-- **THEN** API 收到對 `/groups/<Brisbane 的群組 ID>/invites/<代號>` 沒有內容的 `DELETE`；待上傳的事件多一個永久刪除這個邀請的事件；Invite 關閉，顯示 Members
+- **WHEN** "Revoke Link" is tapped on Brisbane's Invite, and then "Revoke"
+- **THEN** the API receives a `DELETE` with no body to `/groups/<Brisbane's group ID>/invites/<code>`; the events waiting to upload have one more, an event permanently deleting this invite; Invite closes, and Members is shown
 
-#### Scenario: 撤回之後再邀請
+#### Scenario: inviting again after revoking
 
-- **WHEN** 接著按「Invite with Link」
-- **THEN** API 收到建立邀請的請求，代號是新的；Invite 顯示新的連結
+- **WHEN** "Invite with Link" is tapped next
+- **THEN** the API receives the request that creates an invite, with a new code; Invite shows the new link
 
-#### Scenario: 按 Cancel
+#### Scenario: tapping Cancel
 
-- **WHEN** 在提示框按「Cancel」
-- **THEN** API 沒有收到撤回的請求，Invite 仍顯示原本的連結，沒有多寫事件
+- **WHEN** "Cancel" is tapped in the alert
+- **THEN** the API receives no request that revokes it, Invite still shows the original link, and no more events are written
 
-### Requirement: SHARING-103.1 撤回沒成功時邀請還在
+### Requirement: SHARING-103.1 The invite stays when revoking does not succeed
 
-IF 撤回的請求沒有得到撤回好了的回答，或 API 回答撤回好了、本機資料卻存不進去，THEN the mobile app SHALL 留著這個邀請，不寫事件，Invite 仍顯示它，並跳出標題是「Unable to Revoke Link」的提示框：沒有得到回應時訊息是「Connect to the internet and try again.」，其他情況是「Something went wrong. Try again later.」。之後可以再撤回一次。
+IF the request that revokes it gets no answer that it is revoked, or the API answers that it is revoked but it cannot be stored in the local data, THEN the mobile app SHALL keep this invite, write no event, keep showing it on Invite, and show an alert titled "Unable to Revoke Link": when there is no response, the message is "Connect to the internet and try again.", and otherwise "Something went wrong. Try again later.". It can be revoked again afterwards.
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** 手機沒有網路，在 Invite 按「Revoke Link」，再按「Revoke」
-- **THEN** 跳出「Unable to Revoke Link」，訊息是「Connect to the internet and try again.」；Invite 仍顯示原本的連結，沒有多寫事件
+- **WHEN** the phone has no network, "Revoke Link" is tapped on Invite, and then "Revoke"
+- **THEN** "Unable to Revoke Link" shows, with the message "Connect to the internet and try again."; Invite still shows the original link, and no more events are written
 
-#### Scenario: API 拒絕
+#### Scenario: the API refuses
 
-- **WHEN** API 拒絕撤回的請求，原因是不是成員
-- **THEN** 跳出「Unable to Revoke Link」，訊息是「Something went wrong. Try again later.」；Invite 仍顯示原本的連結
+- **WHEN** the API refuses the request that revokes it, with the reason not a member
+- **THEN** "Unable to Revoke Link" shows, with the message "Something went wrong. Try again later."; Invite still shows the original link
 
-#### Scenario: API 撤回了，手機卻存不下
+#### Scenario: the API revoked it, but the phone cannot store it
 
-- **WHEN** API 回答撤回好了，本機資料這時卻寫不進去；恢復之後再按「Revoke Link」和「Revoke」
-- **THEN** 先跳出「Unable to Revoke Link」，訊息是「Something went wrong. Try again later.」，Invite 仍顯示原本的連結，沒有多寫事件；再撤回之後 Invite 關閉，待上傳的事件多一個永久刪除這個邀請的事件
+- **WHEN** the API answers that it is revoked, but the local data cannot be written to at that moment; after it recovers, "Revoke Link" and "Revoke" are tapped again
+- **THEN** first "Unable to Revoke Link" shows, with the message "Something went wrong. Try again later.", Invite still shows the original link, and no more events are written; after revoking again, Invite closes, and the events waiting to upload have one more, an event permanently deleting this invite
 
-### Requirement: SHARING-104.1 連不上 API 時說明要連上線才能邀請
+### Requirement: SHARING-104.1 Explains that inviting needs a connection when the API cannot be reached
 
-IF 準備邀請時有請求沒有得到回應——沒有網路、連不上 API，或 app 建置時沒有給 API 的網址——THEN the mobile app SHALL 在 Invite 顯示「Connect to the internet to invite people to this group.」和角色為 button、名稱為「Try Again」的按鈕，不顯示連結；已經做完的步驟留著，按「Try Again」或下次按「Invite with Link」時，從還沒做完的那一步接著做。記帳不受影響：這個群組和其他的資料照常能新增和修改（ADR-0005）。
+IF a request gets no response while the invite is being prepared—there is no network, the API cannot be reached, or the app was built without the API's URL—THEN the mobile app SHALL show on Invite "Connect to the internet to invite people to this group." and a button with the role button and the accessibility label "Try Again", and no link; the steps already done stay done, and when "Try Again" is tapped or "Invite with Link" is next tapped, it continues from the step not yet done. Bookkeeping is not affected: this group's data and other data can still be added and changed as usual (ADR-0005).
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** 手機沒有網路，在 Brisbane 的 Members 按「Invite with Link」
-- **THEN** Invite 顯示「Connect to the internet to invite people to this group.」和「Try Again」，沒有連結；Brisbane 不是共同帳本；關閉 Invite 之後在 Brisbane 新增一筆支出，存得下，沒有寫事件
+- **WHEN** the phone has no network, and "Invite with Link" is tapped on Brisbane's Members
+- **THEN** Invite shows "Connect to the internet to invite people to this group." and "Try Again", with no link; Brisbane is not a shared ledger; after Invite is closed, an expense added in Brisbane is saved, and no event is written
 
-#### Scenario: 連上線之後再試
+#### Scenario: trying again once online
 
-- **WHEN** 接著手機有網路，再按「Invite with Link」
-- **THEN** Invite 顯示邀請連結
+- **WHEN** then the phone has a network, and "Invite with Link" is tapped again
+- **THEN** Invite shows the invite link
 
-#### Scenario: 建立群組的回應沒收到
+#### Scenario: the response to creating the group is not received
 
-- **WHEN** API 建立了群組，回應卻沒送到手機；之後在 Invite 按「Try Again」
-- **THEN** 先顯示「Connect to the internet to invite people to this group.」，Brisbane 還不是共同帳本；按了之後 API 再收到一次建立這個群組的請求，Invite 顯示邀請連結
+- **WHEN** the API created the group, but the response did not reach the phone; afterwards "Try Again" is tapped on Invite
+- **THEN** first "Connect to the internet to invite people to this group." is shown, and Brisbane is not a shared ledger yet; after the tap, the API receives the request that creates this group again, and Invite shows the invite link
 
-#### Scenario: 建立邀請的回應沒收到
+#### Scenario: the response to creating the invite is not received
 
-- **WHEN** API 建立了邀請，回應卻沒送到手機
-- **THEN** Invite 顯示「Connect to the internet to invite people to this group.」；Brisbane 已經是共同帳本，替它改名會寫事件
+- **WHEN** the API created the invite, but the response did not reach the phone
+- **THEN** Invite shows "Connect to the internet to invite people to this group."; Brisbane is already a shared ledger, and renaming it writes an event
 
-#### Scenario: 沒有 API 的網址
+#### Scenario: without the API's URL
 
-- **WHEN** app 建置時沒有給 API 的網址，在 Brisbane 的 Members 按「Invite with Link」
-- **THEN** Invite 顯示「Connect to the internet to invite people to this group.」；app 沒有發出任何網路請求
+- **WHEN** the app was built without the API's URL, and "Invite with Link" is tapped on Brisbane's Members
+- **THEN** Invite shows "Connect to the internet to invite people to this group."; the app sends no network request
 
-### Requirement: SHARING-105.1 沒有結果的建立邀請，再試時用同一個代號
+### Requirement: SHARING-105.1 Creating an invite with no result uses the same code when it is tried again
 
-WHEN 建立邀請，the mobile app SHALL 在送出請求之前把這次的代號和 `#` 後面的字串存進本機資料；IF 這個請求沒有得到 API 的回答，被對簽名的請求的檢查拒絕（例如請求太多或時鐘，SHARING-31.2），得到看不懂的回應，或 API 回答邀請建立好了、邀請卻沒能存進本機資料（SHARING-97.1），THEN 下次準備這個群組的邀請時用同一個代號和字串再送，重新啟動 app 之後也一樣，所以 API 已經建立的邀請不會變成沒有人有字串的邀請。這一份只在兩個時候拿掉：邀請存好的那個 transaction 裡，和邀請 API 用它自己的原因拒絕這個請求的時候，也就是已經有邀請、沒有這個邀請、不是成員或內容不對（SHARING-79.1、SHARING-80.1、SHARING-85.1、SHARING-86.1）。
+WHEN creating an invite, the mobile app SHALL store this attempt's code and the secret after `#` in the local data before sending the request; IF this request gets no answer from the API, is refused by the checks on signed requests (for example, too many requests or clock, SHARING-31.2), gets a response the phone cannot read, or the API answers that the invite is created but the invite could not be stored in the local data (SHARING-97.1), THEN the next time the invite for this group is prepared, it sends again with the same code and secret, also after the app is relaunched, so an invite the API has already created does not become an invite whose secret nobody has. This stored copy is removed at only two moments: in the transaction in which the invite is stored, and when the invite API refuses this request with a reason of its own, that is, invite exists, no such invite, not a member or invalid body (SHARING-79.1, SHARING-80.1, SHARING-85.1, SHARING-86.1).
 
-#### Scenario: 再試一次
+#### Scenario: trying again
 
-- **WHEN** API 建立了邀請，回應卻沒送到手機；之後在 Invite 按「Try Again」
-- **THEN** API 收到的第二個建立邀請的請求，路徑和第一個一樣；Invite 顯示的連結裡是這個代號
+- **WHEN** the API creates the invite, but the response does not reach the phone; afterwards "Try Again" is tapped in Invite
+- **THEN** the second request that creates an invite the API receives has the same path as the first; the link Invite shows has this code in it
 
-#### Scenario: 重新啟動之後
+#### Scenario: after a relaunch
 
-- **WHEN** API 建立了邀請，回應卻沒送到手機；重新啟動 app，在 Brisbane 的 Members 按「Invite with Link」
-- **THEN** API 收到的建立邀請的請求，路徑和重新啟動之前的那一個一樣
+- **WHEN** the API creates the invite, but the response does not reach the phone; the app is relaunched, and "Invite with Link" is tapped in Brisbane's Members
+- **THEN** the request that creates an invite the API receives has the same path as the one before the relaunch
 
-#### Scenario: 再試時被請求太多擋下
+#### Scenario: stopped by too many requests when trying again
 
-- **WHEN** API 建立了邀請，回應卻沒送到手機；按「Try Again」時，建立邀請的請求因為請求太多被拒絕，等了之後再送仍被拒絕；之後再按一次「Try Again」
-- **THEN** 被拒絕時 Invite 顯示「Something went wrong. Try again later.」（SHARING-106.2）；最後一次送出的建立邀請的請求，路徑和第一個一樣，Invite 顯示這個代號的連結
+- **WHEN** the API creates the invite, but the response does not reach the phone; when "Try Again" is tapped, the request that creates an invite is refused with the reason too many requests, and is still refused when it is sent again after the wait; afterwards "Try Again" is tapped again
+- **THEN** when it is refused, Invite shows "Something went wrong. Try again later." (SHARING-106.2); the last request that creates an invite to be sent has the same path as the first, and Invite shows this code's link
 
-#### Scenario: API 建立了邀請，手機卻存不下它
+#### Scenario: the API creates the invite, but the phone cannot store it
 
-- **WHEN** API 回答邀請建立好了，本機資料這時卻寫不進去；恢復之後在 Invite 按「Try Again」
-- **THEN** 先顯示「Something went wrong. Try again later.」（SHARING-106.2），沒有待上傳的事件；按了之後 API 收到的第二個建立邀請的請求，路徑和第一個一樣，Invite 顯示這個代號的連結，待上傳的事件剛好一個
+- **WHEN** the API answers that the invite is created, but the local data cannot be written at that moment; after it recovers, "Try Again" is tapped in Invite
+- **THEN** first "Something went wrong. Try again later." shows (SHARING-106.2), and there are no events waiting to upload; after the tap, the second request that creates an invite the API receives has the same path as the first, Invite shows this code's link, and there is exactly one event waiting to upload
 
-### Requirement: SHARING-106.2 邀請準備不了時的說明
+### Requirement: SHARING-106.2 The explanation when the invite cannot be prepared
 
-IF 準備邀請時 API 的回答不是建立好了，或有東西存不進去，THEN the mobile app SHALL 在 Invite 顯示說明，不顯示連結：
+IF, when preparing the invite, the API's answer is not that it is created, or something cannot be stored, THEN the mobile app SHALL show an explanation in Invite, and no link:
 
-- 建立群組或建立邀請被拒絕，原因是不是成員（例如群組 ID 已經是別的手機的群組，SYNC-47.2），或這支手機授權失效（SHARING-29.1）：「This group can't be shared from this phone.」，沒有「Try Again」。
-- 建立邀請被拒絕，原因是已經有邀請：「Another member has already created an invite link. It appears here after this phone syncs.」和「Try Again」。
-- 建立群組被拒絕，原因是建立太多群組（SYNC-378.1）：「This phone can share up to 5 groups in 24 hours. Try again later.」，沒有「Try Again」。app 不自己再送建立群組的請求，也不記下要等多久：群組照 SHARING-92.1 不變成共同帳本，它的資料都還在，照常能記帳；下次按「Invite with Link」時，準備邀請照常從建立群組那一步接著做。
-- 建立邀請被拒絕，原因是沒有這個邀請：換一組新的代號和字串再送一次；再被拒絕、原因又是沒有這個邀請，就照下一項，是別的原因就照那個原因的那一項。只有帶著這個原因的拒絕才算：沒有帶原因的 404 是看不懂的回應。
-- 其他情況——註冊沒成功、請求太多、看不懂的回應、存不進 secure store 或本機資料——：「Something went wrong. Try again later.」和「Try Again」。
+- Creating the group or creating the invite is refused with the reason not a member (for example, the group ID is already another phone's group, SYNC-47.2), or this phone's authorization has lapsed (SHARING-29.1): "This group can't be shared from this phone.", with no "Try Again".
+- Creating the invite is refused with the reason invite exists: "Another member has already created an invite link. It appears here after this phone syncs." and "Try Again".
+- Creating the group is refused with the reason too many groups (SYNC-378.1): "This phone can share up to 5 groups in 24 hours. Try again later.", with no "Try Again". The app does not send the request that creates the group again on its own, and does not record how long to wait: as SHARING-92.1 says, the group does not become a shared ledger, its data are all still there, and expenses can be recorded in it as usual; the next time "Invite with Link" is tapped, preparing the invite carries on as usual from the step of creating the group.
+- Creating the invite is refused with the reason no such invite: the app sends again with a new code and secret; when that is refused again, with the reason no such invite again, it follows the next item, and with another reason, it follows the item for that reason. Only a refusal that carries this reason counts: a 404 that carries no reason is a response the phone cannot read.
+- Any other case (registering does not succeed, too many requests, a response the phone cannot read, something cannot be stored in the secure store or the local data): "Something went wrong. Try again later." and "Try Again".
 
-#### Scenario: 群組 ID 已經是別的手機的群組
+#### Scenario: the group ID is already another phone's group
 
-- **WHEN** API 拒絕建立 Brisbane 的請求，原因是不是成員
-- **THEN** Invite 顯示「This group can't be shared from this phone.」，沒有「Try Again」；Brisbane 不是共同帳本，照常能記帳
+- **WHEN** the API refuses the request that creates Brisbane, with the reason not a member
+- **THEN** Invite shows "This group can't be shared from this phone.", with no "Try Again"; Brisbane is not a shared ledger, and expenses can be recorded in it as usual
 
-#### Scenario: 授權失效
+#### Scenario: authorization has lapsed
 
-- **WHEN** 這支手機授權失效，在 Brisbane 的 Members 按「Invite with Link」
-- **THEN** Invite 顯示「This group can't be shared from this phone.」；app 沒有發出任何網路請求
+- **WHEN** this phone's authorization has lapsed, and "Invite with Link" is tapped in Brisbane's Members
+- **THEN** Invite shows "This group can't be shared from this phone."; the app makes no network request
 
-#### Scenario: 別的成員已經建立邀請
+#### Scenario: another member has already created an invite
 
-- **WHEN** Brisbane 是共同帳本，這支手機沒有存著它的邀請，API 拒絕建立邀請的請求，原因是已經有邀請
-- **THEN** Invite 顯示「Another member has already created an invite link. It appears here after this phone syncs.」和「Try Again」；沒有寫事件
+- **WHEN** Brisbane is a shared ledger, this phone does not store an invite for it, and the API refuses the request that creates an invite, with the reason invite exists
+- **THEN** Invite shows "Another member has already created an invite link. It appears here after this phone syncs." and "Try Again"; no event is written
 
-#### Scenario: 之後套用了那個邀請的事件
+#### Scenario: that invite's event is applied afterwards
 
-- **WHEN** 接著套用別支手機建立邀請的事件，再按「Try Again」
-- **THEN** Invite 顯示那個邀請的連結，API 沒有多收到建立邀請的請求
+- **WHEN** next, another phone's event creating an invite is applied, and "Try Again" is tapped
+- **THEN** Invite shows that invite's link, and the API receives no further request that creates an invite
 
-#### Scenario: 代號用過了
+#### Scenario: the code has been used
 
-- **WHEN** API 拒絕第一個建立邀請的請求，原因是沒有這個邀請
-- **THEN** API 接著收到第二個建立邀請的請求，代號不同；Invite 顯示第二個代號的連結
+- **WHEN** the API refuses the first request that creates an invite, with the reason no such invite
+- **THEN** the API next receives the second request that creates an invite, with a different code; Invite shows the second code's link
 
-#### Scenario: 其他的拒絕
+#### Scenario: other refusals
 
-- **WHEN** API 拒絕註冊，原因是註冊太多；或拒絕建立群組，原因是請求太多，等了之後再送仍被拒絕；或對建立邀請的請求回 500，回沒有帶原因的 404，或回 200 但內容不是邀請建立好了的回應
-- **THEN** Invite 都顯示「Something went wrong. Try again later.」和「Try Again」
+- **WHEN** the API refuses registering, with the reason too many registrations; or refuses creating the group, with the reason too many requests, and still refuses it when it is sent again after the wait; or answers the request that creates an invite with 500, with a 404 that carries no reason, or with 200 and a body that is not the response that the invite is created
+- **THEN** Invite shows "Something went wrong. Try again later." and "Try Again" in each case
 
-#### Scenario: 建立太多群組
+#### Scenario: too many groups
 
-- **WHEN** Brisbane 有 Casey 和支出 Dinner，在它的 Members 按「Invite with Link」，API 拒絕建立 Brisbane 的請求，原因是建立太多群組，要等 86,390,000 毫秒
-- **THEN** Invite 顯示「This phone can share up to 5 groups in 24 hours. Try again later.」，沒有「Try Again」，沒有連結；API 一共只收到兩個請求，註冊和一個建立群組的請求；本機資料除了這支手機的裝置 ID、註冊好了的記號和時間差（SHARING-20.1），都和按「Invite with Link」之前一樣：Brisbane 不是共同帳本，Casey 和 Dinner 都還在；secure store 裡沒有它的群組鑰匙；關閉 Invite 之後在 Brisbane 新增一筆支出，存得下，沒有寫事件
+- **WHEN** Brisbane has Casey and the expense Dinner; "Invite with Link" is tapped in its Members, and the API refuses the request that creates Brisbane, with the reason too many groups, saying to wait 86,390,000 milliseconds
+- **THEN** Invite shows "This phone can share up to 5 groups in 24 hours. Try again later.", with no "Try Again" and no link; the API receives only two requests in all, the registration and one request that creates a group; apart from this phone's device ID, the registered flag and the clock offset (SHARING-20.1), the local data is the same as before "Invite with Link" was tapped: Brisbane is not a shared ledger, and Casey and Dinner are still there; the secure store has no group key for it; after Invite is closed, an expense added in Brisbane can be saved, and no event is written
 
-#### Scenario: 之後再按 Invite with Link
+#### Scenario: Invite with Link tapped again afterwards
 
-- **WHEN** 接著 API 照常回答，在 Brisbane 的 Members 再按「Invite with Link」
-- **THEN** API 再收到一個建立 Brisbane 的請求，路徑和被拒絕的那一個一樣，沒有再收到註冊的請求；Invite 顯示邀請連結，Brisbane 是共同帳本，Casey 和 Dinner 都還在
+- **WHEN** next, the API answers as usual, and "Invite with Link" is tapped again in Brisbane's Members
+- **THEN** the API receives one more request that creates Brisbane, with the same path as the refused one, and receives no further registration request; Invite shows the invite link, Brisbane is a shared ledger, and Casey and Dinner are still there
 
-#### Scenario: 建立太多群組的拒絕寫得不對
+#### Scenario: the too-many-groups refusal is malformed
 
-- **WHEN** API 拒絕建立 Brisbane 的請求，狀態碼是 429，內容是 `{"error":"too-many-groups","retryAfterMs":0}`，或 `{"error":"too-many-groups"}`
-- **THEN** 這是看不懂的回應：Invite 顯示「Something went wrong. Try again later.」和「Try Again」
+- **WHEN** the API refuses the request that creates Brisbane with the status code 429 and the body `{"error":"too-many-groups","retryAfterMs":0}`, or `{"error":"too-many-groups"}`
+- **THEN** this is a response the phone cannot read: Invite shows "Something went wrong. Try again later." and "Try Again"
 
-### Requirement: SHARING-107.1 成員超過 20 位的群組不能變成共同帳本
+### Requirement: SHARING-107.1 A group with more than 20 members cannot become a shared ledger
 
-IF 準備邀請時群組還不是共同帳本，而它有超過 20 位成員，前成員不算，THEN the mobile app SHALL 不發出任何網路請求，不讓群組變成共同帳本，在 Invite 顯示「A shared group can have up to 20 members. Remove members to invite people.」，沒有「Try Again」；剛好 20 位時照常準備邀請。
+IF, when preparing the invite, the group is not a shared ledger yet and it has more than 20 members, former members not counted, THEN the mobile app SHALL make no network request, not let the group become a shared ledger, and show "A shared group can have up to 20 members. Remove members to invite people." in Invite, with no "Try Again"; with exactly 20, it prepares the invite as usual.
 
-#### Scenario: 21 位成員
+#### Scenario: 21 members
 
-- **WHEN** Brisbane 有你和 20 位成員，還不是共同帳本，按「Invite with Link」
-- **THEN** Invite 顯示「A shared group can have up to 20 members. Remove members to invite people.」；app 沒有發出任何網路請求，Brisbane 不是共同帳本
+- **WHEN** Brisbane has you and 20 members, is not a shared ledger yet, and "Invite with Link" is tapped
+- **THEN** Invite shows "A shared group can have up to 20 members. Remove members to invite people."; the app makes no network request, and Brisbane is not a shared ledger
 
-#### Scenario: 移出一位之後
+#### Scenario: after one is removed
 
-- **WHEN** 接著移出一位成員，再按「Invite with Link」
-- **THEN** Invite 顯示邀請連結，名片有 20 位成員
+- **WHEN** next, one member is removed, and "Invite with Link" is tapped again
+- **THEN** Invite shows the invite link, and the card has 20 members
 
-### Requirement: SHARING-108.1 名片太大時不能邀請
+### Requirement: SHARING-108.1 People cannot be invited when the card is too large
 
-IF 準備邀請時要建立邀請（SHARING-92.1、SHARING-101.1），而名片會超過 65,536 bytes，也就是名片內容的 bytes 數加上加密多出來的 41 bytes 超過它，THEN the mobile app SHALL 不發出任何網路請求，還不是共同帳本的群組不變成共同帳本，在 Invite 顯示「The group and member names are too long to invite people. Shorten them and try again.」，沒有「Try Again」。
+IF preparing the invite has to create an invite (SHARING-92.1, SHARING-101.1), and the card would be more than 65,536 bytes, that is, the card content's byte count plus the 41 bytes encryption adds exceeds it, THEN the mobile app SHALL make no network request, not let a group that is not a shared ledger yet become one, and show "The group and member names are too long to invite people. Shorten them and try again." in Invite, with no "Try Again".
 
-#### Scenario: 剛好 65,536 bytes
+#### Scenario: exactly 65,536 bytes
 
-- **WHEN** 只有你的群組，群組名稱的長度讓名片剛好是 65,536 bytes，按「Invite with Link」
-- **THEN** 邀請建立好了
+- **WHEN** in a group with only you, the group name's length makes the card exactly 65,536 bytes, and "Invite with Link" is tapped
+- **THEN** the invite is created
 
-#### Scenario: 多一個 byte
+#### Scenario: one byte more
 
-- **WHEN** 群組名稱再多一個字元，按「Invite with Link」
-- **THEN** Invite 顯示「The group and member names are too long to invite people. Shorten them and try again.」；app 沒有發出任何網路請求，群組不是共同帳本
+- **WHEN** the group name has one more character, and "Invite with Link" is tapped
+- **THEN** Invite shows "The group and member names are too long to invite people. Shorten them and try again."; the app makes no network request, and the group is not a shared ledger
 
-#### Scenario: 已經有有效的邀請
+#### Scenario: a valid invite already exists
 
-- **WHEN** 存著有效的邀請的共同帳本，群組名稱和成員名稱後來長到名片會超過 65,536 bytes，按「Invite with Link」
-- **THEN** Invite 照常顯示存著的邀請（SHARING-100.1），不顯示這句話
+- **WHEN** in a shared ledger that stores a valid invite, the group name and member names have since grown so long that the card would be more than 65,536 bytes, and "Invite with Link" is tapped
+- **THEN** Invite shows the stored invite as usual (SHARING-100.1), and not this sentence
 
-### Requirement: SHARING-109.2 群組名稱或成員變動時更新名片
+### Requirement: SHARING-109.2 Updates the card when the group name or the members change
 
-WHEN 群組名稱，或群組成員的名單、順序、名稱、有沒有手機（SHARING-95.2 的 `hasDevice`），在這支手機上變了——在這支手機上改的，或套用收到的事件改的——而這支手機存著這個群組有效的邀請，the mobile app SHALL 用新的名片替 SHARING-100.1 會顯示的那個邀請再送一次建立邀請的請求（SHARING-78.1、SHARING-95.2），不必等使用者打開 Invite，也不顯示任何提示。IF 這個請求沒有得到邀請建立好了的回答，THEN 下次這些資料再變，或下次準備這個群組的邀請時再送。這些資料沒有變時不送；新的名片會超過 65,536 bytes（SHARING-108.1）時也不送，等它不超過了再送。
+WHEN the group name, or the list, order or names of the group's members, or whether they have a phone (SHARING-95.2's `hasDevice`), changes on this phone (changed on this phone, or changed by applying a received event), and this phone stores a valid invite of this group, the mobile app SHALL send the request that creates an invite again with the new card, for the invite SHARING-100.1 would show (SHARING-78.1, SHARING-95.2), without waiting for the user to open Invite, and without showing any message. IF this request does not get the answer that the invite is created, THEN it sends again the next time these data change, or the next time the invite for this group is prepared. It does not send when these data have not changed; nor when the new card would be more than 65,536 bytes (SHARING-108.1), and then sends once the card no longer exceeds it.
 
-#### Scenario: 改群組名稱
+#### Scenario: renaming the group
 
-- **WHEN** Brisbane 的邀請建立好了之後，把 Brisbane 改名為「Brissie」
-- **THEN** API 多收到一個建立邀請的請求，代號和原本的一樣；解開它的名片，`name` 是「Brissie」；名片的 nonce 和上一份不同；沒有跳出提示框
+- **WHEN** after Brisbane's invite is created, Brisbane is renamed "Brissie"
+- **THEN** the API receives one more request that creates an invite, with the same code as before; when its card is decrypted, `name` is "Brissie"; the card's nonce differs from the previous card's; no alert shows
 
-#### Scenario: 成員變動
+#### Scenario: members change
 
-- **WHEN** 接著加入 Dana，把 Casey 改名為「Casey Lee」，再移出 Blake
-- **THEN** API 又收到三個建立邀請的請求；最後一個的名片裡依序是 Taylor、Casey Lee 和 Dana
+- **WHEN** next, Dana is added, Casey is renamed "Casey Lee", and then Blake is removed
+- **THEN** the API receives three more requests that create an invite; the card of the last one has Taylor, Casey Lee and Dana, in that order
 
-#### Scenario: 套用別支手機的事件
+#### Scenario: applying another phone's event
 
-- **WHEN** 套用別支手機在 Brisbane 加入 Evan 的事件
-- **THEN** API 多收到一個建立邀請的請求，名片的最後一位是 Evan，`hasDevice` 是 `false`
+- **WHEN** another phone's event adding Evan to Brisbane is applied
+- **THEN** the API receives one more request that creates an invite; the card's last member is Evan, and `hasDevice` is `false`
 
-#### Scenario: 沒有網路時改的
+#### Scenario: renamed with no network
 
-- **WHEN** 手機沒有網路時把 Brisbane 改名為「Bris」，之後有網路，再按「Invite with Link」
-- **THEN** 改名時沒有跳出提示框；按了之後 API 收到一個建立邀請的請求，名片的 `name` 是「Bris」；Invite 顯示原本的連結
+- **WHEN** while the phone has no network, Brisbane is renamed "Bris"; afterwards the phone has a network, and "Invite with Link" is tapped
+- **THEN** no alert shows on the rename; after the tap, the API receives one request that creates an invite, whose card's `name` is "Bris"; Invite shows the original link
 
-#### Scenario: 名片沒有變
+#### Scenario: the card does not change
 
-- **WHEN** Brisbane 的邀請建立好了之後，新增一筆 Brisbane 的支出、新增一個分類，再關閉又打開 Invite
-- **THEN** API 沒有多收到請求
+- **WHEN** after Brisbane's invite is created, an expense of Brisbane is added, a category is added, and Invite is closed and opened again
+- **THEN** the API receives no further request
 
-#### Scenario: 沒有有效的邀請
+#### Scenario: no valid invite
 
-- **WHEN** 撤回 Brisbane 的邀請之後把它改名；或邀請過期之後把它改名
-- **THEN** API 沒有收到建立邀請的請求
+- **WHEN** after Brisbane's invite is revoked, Brisbane is renamed; or after the invite expires, Brisbane is renamed
+- **THEN** the API receives no request that creates an invite
 
-#### Scenario: 被拒絕
+#### Scenario: refused
 
-- **WHEN** API 拒絕更新名片的請求，原因是沒有這個邀請
-- **THEN** 沒有跳出提示框，存著的邀請不變，沒有多寫事件
+- **WHEN** the API refuses the request that updates the card, with the reason no such invite
+- **THEN** no alert shows, the stored invite is unchanged, and no further event is written
 
-#### Scenario: 名片太大
+#### Scenario: the card is too large
 
-- **WHEN** Brisbane 的邀請建立好了之後，把群組名稱改成 40,000 個字元，再把你的成員名稱改成 40,000 個字元，之後把成員名稱改回「Tay」
-- **THEN** 改群組名稱之後 API 收到新的名片；改成員名稱之後 API 沒有多收到建立邀請的請求，也沒有跳出提示框；改回「Tay」之後 API 收到新的名片，裡面是 40,000 個字元的群組名稱和「Tay」
+- **WHEN** after Brisbane's invite is created, the group name is changed to 40,000 characters, then your member name is changed to 40,000 characters, and afterwards the member name is changed back to "Tay"
+- **THEN** after the group name is changed, the API receives the new card; after the member name is changed, the API receives no further request that creates an invite, and no alert shows; after the change back to "Tay", the API receives the new card, which holds the 40,000-character group name and "Tay"
 
-#### Scenario: 別支手機用你的使用者 ID 代表一位成員
+#### Scenario: another phone represents a member with your user ID
 
-- **WHEN** 這支手機存著 Brisbane 有效的邀請；套用名冊紀錄 `phone-b` 的第一個事件，代表的是 Casey 和這支手機的使用者 ID，所以 Casey 沒有存著使用者 ID（sync 的 SYNC-251.2）
-- **THEN** 這支手機再送一次建立邀請的請求，新的名片裡 Casey 的 `hasDevice` 是 `true`
+- **WHEN** this phone stores a valid invite of Brisbane; the first event of roster record `phone-b` is applied, in which it represents Casey with this phone's user ID, so Casey stores no user ID (sync's SYNC-251.2)
+- **THEN** this phone sends the request that creates an invite again, and in the new card Casey's `hasDevice` is `true`
 
-### Requirement: SHARING-110.1 (manual) 掃 QR code 和分享連結
+### Requirement: SHARING-110.1 (manual) Scanning the QR code and sharing the link
 
-WHEN 使用者在真的手機上把邀請交給別人，the mobile app SHALL 讓系統的分享畫面送出完整的邀請連結，並讓別支手機的相機掃 Invite 上的 QR code 時打開同一條連結。
+WHEN the user gives the invite to someone else on a real phone, the mobile app SHALL let the share sheet send the full invite link, and let the QR code on Invite open the same link when another phone's camera scans it.
 
-#### Scenario: iPhone 和 Android 各做一次
+#### Scenario: once each on iPhone and Android
 
-- **WHEN** 在裝了連到一個環境的 build 的手機上，替一個群組按「Invite with Link」，按「Share Link」用訊息 app 傳給另一支手機；再用另一支手機的相機掃 Invite 上的 QR code；在 Android 上另外按返回鍵
-- **THEN** 系統的分享畫面打開；收到的訊息是完整的連結，連 `#` 後面的字串在內；相機認出同一條連結，點了之後打開 app 的 Join Group（SHARING-70.2、SHARING-71.2），或在沒裝 app 的手機上打開下載頁；Android 的返回鍵關閉 Invite，回到 Members
+- **WHEN** on a phone with a build installed that connects to an environment, "Invite with Link" is tapped for a group, and "Share Link" is tapped to send it to another phone with a messaging app; the QR code on Invite is then scanned with that other phone's camera; on Android, the back button is also pressed
+- **THEN** the share sheet opens; the message received is the full link, the secret after `#` included; the camera recognizes the same link, and tapping it opens the app's Join Group (SHARING-70.2, SHARING-71.2), or, on a phone without the app installed, opens the download page; Android's back button closes Invite and returns to Members
 
-### Requirement: SHARING-111.1 邀請的請求等不到回應時在 60 秒後放棄
+### Requirement: SHARING-111.1 An invite's request that gets no response in time is given up after 60 seconds
 
-IF 準備邀請、撤回邀請或更新名片時送出的一個請求——註冊這支手機的請求也算——送出 60 秒之後還沒有收完回應，THEN the mobile app SHALL 放棄這個請求，把它當成沒有得到回應：準備邀請照 SHARING-104.1 和 SHARING-105.1，撤回照 SHARING-103.1，更新名片照 SHARING-109.2。放棄之後才到的回應不算數：不存邀請，不寫事件，Invite 顯示的也不變。這支手機之後送的請求不等被放棄的那一個。每個送出的請求各自算 60 秒：API 要求等待的時間（SHARING-28.1）不算在內，等過之後或校正時鐘之後再送的那一次重新算。
+IF a request sent when preparing the invite, revoking the invite or updating the card (the request that registers this phone counts too) has not finished receiving its response 60 seconds after it was sent, THEN the mobile app SHALL give up that request and treat it as having got no response: preparing the invite follows SHARING-104.1 and SHARING-105.1, revoking follows SHARING-103.1, and updating the card follows SHARING-109.2. A response that arrives after the request is given up does not count: no invite is stored, no event is written, and what Invite shows does not change. Requests this phone sends afterwards do not wait for the one given up. Each request sent has its own 60 seconds: the time the API asks the phone to wait (SHARING-28.1) is not counted in them, and the retry sent after that wait or after the clock is corrected starts counting again.
 
-#### Scenario: 註冊一直沒有回應
+#### Scenario: registering never gets a response
 
-- **WHEN** Taylor 的手機還沒有裝置身分，在 Brisbane 的 Members 按「Invite with Link」，API 一直沒有回答註冊的請求；過了 50 秒；再過 15 秒；之後 API 照常回答，按「Try Again」
-- **THEN** 50 秒時 Invite 的內容只有「Creating link…」；再過 15 秒，Invite 顯示「Connect to the internet to invite people to this group.」和「Try Again」，Brisbane 不是共同帳本；按了之後 API 收到第二個註冊的請求，Invite 顯示邀請連結
+- **WHEN** Taylor's phone has no device identity yet; "Invite with Link" is tapped in Brisbane's Members, and the API never answers the registration request; 50 seconds pass; another 15 seconds pass; afterwards the API answers as usual, and "Try Again" is tapped
+- **THEN** at 50 seconds, Invite's content is only "Creating link…"; after another 15 seconds, Invite shows "Connect to the internet to invite people to this group." and "Try Again", and Brisbane is not a shared ledger; after the tap, the API receives the second registration request, and Invite shows the invite link
 
-#### Scenario: 建立邀請的回應在放棄之後才到
+#### Scenario: the response to creating the invite arrives only after it is given up
 
-- **WHEN** API 建立了邀請，卻一直沒有回答那個請求；過了 65 秒 API 才回答；之後按「Try Again」
-- **THEN** 65 秒時 Invite 顯示「Connect to the internet to invite people to this group.」和「Try Again」；回答到了之後 Invite 顯示的不變，沒有待上傳的事件；按了之後 API 收到的第二個建立邀請的請求，路徑和第一個一樣，Invite 顯示這個代號的連結，待上傳的事件剛好一個
+- **WHEN** the API creates the invite but does not answer that request; the API answers only after 65 seconds have passed; afterwards "Try Again" is tapped
+- **THEN** at 65 seconds, Invite shows "Connect to the internet to invite people to this group." and "Try Again"; after the answer arrives, what Invite shows does not change, and there are no events waiting to upload; after the tap, the second request that creates an invite the API receives has the same path as the first, Invite shows this code's link, and there is exactly one event waiting to upload
 
-#### Scenario: 撤回一直沒有回應
+#### Scenario: revoking never gets a response
 
-- **WHEN** 在 Invite 按「Revoke Link」，再按「Revoke」，API 撤回了邀請，卻一直沒有回答；過了 50 秒；再過 15 秒
-- **THEN** 50 秒時沒有跳出別的提示框；再過 15 秒，跳出「Unable to Revoke Link」，訊息是「Connect to the internet and try again.」，Invite 仍顯示原本的連結，沒有多寫事件
+- **WHEN** "Revoke Link" is tapped in Invite, and then "Revoke"; the API revokes the invite but never answers; 50 seconds pass; another 15 seconds pass
+- **THEN** at 50 seconds, no other alert has shown; after another 15 seconds, "Unable to Revoke Link" shows, with the message "Connect to the internet and try again.", Invite still shows the original link, and no further event is written
 
-#### Scenario: 更新名片一直沒有回應
+#### Scenario: updating the card never gets a response
 
-- **WHEN** Brisbane 的邀請建立好了之後，把 Brisbane 改名為「Brissie」，API 一直沒有回答更新名片的請求；過了 65 秒，API 仍沒有回答，再把它改名為「Bris」
-- **THEN** 沒有跳出提示框；API 再收到一個建立邀請的請求，代號和原本的一樣，名片的 `name` 是「Bris」
+- **WHEN** after Brisbane's invite is created, Brisbane is renamed "Brissie", and the API never answers the request that updates the card; 65 seconds pass, the API has still not answered, and Brisbane is renamed "Bris"
+- **THEN** no alert shows; the API receives one more request that creates an invite, with the same code as before, whose card's `name` is "Bris"
 
-#### Scenario: 每個請求各自算 60 秒
+#### Scenario: each request has its own 60 seconds
 
-- **WHEN** Taylor 的手機還沒有裝置身分，在 Brisbane 的 Members 按「Invite with Link」，API 過了 50 秒才回答註冊的請求，又過了 50 秒才回答建立群組的請求
-- **THEN** API 回答建立群組的請求之前，Invite 的內容只有「Creating link…」；回答之後 Invite 顯示邀請連結；API 只收到一個註冊的請求和一個建立群組的請求
+- **WHEN** Taylor's phone has no device identity yet; "Invite with Link" is tapped in Brisbane's Members; the API answers the registration request only after 50 seconds, and the request that creates the group only after another 50 seconds
+- **THEN** before the API answers the request that creates the group, Invite's content is only "Creating link…"; after it answers, Invite shows the invite link; the API receives only one registration request and one request that creates a group
 
-### Requirement: SHARING-112.1 送出申請
+### Requirement: SHARING-112.1 Sending a request
 
-WHEN 註冊過的手機送送出申請的請求，代號是有效的邀請的，這支手機不是那個邀請的群組的成員手機，在這個邀請也還沒有申請，the API SHALL 記下這個申請：邀請的代號、這支手機的裝置 ID、API 的時間和請求帶的內容；並回答申請送出了，回應帶著代號。
+WHEN a registered phone sends the request that sends a request, its code is a valid invite's, this phone is not a member phone of that invite's group, and it has no request under this invite yet, the API SHALL record this request: the invite's code, this phone's device ID, the API's time and the content the request carries; and answer that the request is sent, with the response carrying the code.
 
-#### Scenario: Casey 的手機申請加入 Brisbane
+#### Scenario: Casey's phone requests to join Brisbane
 
-- **WHEN** Casey 的手機在 T+1,000 送 `PUT /invites/3q2-7wEjRWeJq83vEjRWeA/request`，內容是 `{"request":"<申請 P 的十六進位>"}`
-- **THEN** API 回答申請送出了（200），回應是 `{"code":"3q2-7wEjRWeJq83vEjRWeA"}`；資料庫裡找得到申請 P，剛好一份
+- **WHEN** Casey's phone sends `PUT /invites/3q2-7wEjRWeJq83vEjRWeA/request` at T+1,000, with the body `{"request":"<request P in hexadecimal>"}`
+- **THEN** the API answers that the request is sent (200), and the response is `{"code":"3q2-7wEjRWeJq83vEjRWeA"}`; request P can be found in the database, exactly one copy
 
-#### Scenario: 兩支手機各自申請
+#### Scenario: two phones each send a request
 
-- **WHEN** Casey 的手機送申請 P，別的手機送申請 Q
-- **THEN** 兩個都回答申請送出了；資料庫裡申請 P 和 Q 各有一份
+- **WHEN** Casey's phone sends request P, and another phone sends request Q
+- **THEN** each of the two is answered that the request is sent; the database has one copy each of requests P and Q
 
-#### Scenario: 內容最小和最大
+#### Scenario: the smallest and the largest content
 
-- **WHEN** Casey 的手機送 41 bytes 的申請，別的手機送 65,536 bytes 的申請
-- **THEN** 兩個都回答申請送出了
+- **WHEN** Casey's phone sends a 41-byte request, and another phone sends a 65,536-byte request
+- **THEN** each of the two is answered that the request is sent
 
-#### Scenario: 一支手機申請兩個群組
+#### Scenario: one phone requests two groups
 
-- **WHEN** Taylor 的手機另外建立了 Tokyo 和它代號 B 的邀請；Casey 的手機在代號 A 送申請 P，在代號 B 送申請 Q
-- **THEN** 兩個都回答申請送出了；資料庫裡申請 P 和 Q 各有一份
+- **WHEN** Taylor's phone has also created Tokyo and its invite with code B; Casey's phone sends request P under code A, and request Q under code B
+- **THEN** each of the two is answered that the request is sent; the database has one copy each of requests P and Q
 
-#### Scenario: 別的群組的成員手機
+#### Scenario: another group's member phone
 
-- **WHEN** Casey 的手機建立了 Tokyo，是 Tokyo 的成員手機；它在代號 A 送申請 P
-- **THEN** 回答申請送出了
+- **WHEN** Casey's phone has created Tokyo, and is Tokyo's member phone; it sends request P under code A
+- **THEN** the API answers that the request is sent
 
-### Requirement: SHARING-113.1 再送一次時換掉申請的內容
+### Requirement: SHARING-113.1 Sending again replaces the request's content
 
-WHEN 手機送送出申請的請求，代號是有效的邀請的，而這支手機在這個邀請已經有申請，the API SHALL 把那個申請的內容換成請求帶的，仍然只有一個申請，並回答申請送出了；所以沒收到回應的手機可以再送。同一支手機的幾個送出申請的請求同時送到時，每一個都回答申請送出了，只留下一個申請。
+WHEN a phone sends the request that sends a request, with the code of a valid invite, and this phone already has a request under this invite, the API SHALL replace that request's content with the content the request carries, so that there is still only one request, and answer that the request is sent; so a phone that got no response can send it again. When several requests from the same phone that send a request arrive together, each one is answered that the request is sent, and only one request is kept.
 
-#### Scenario: 原樣再送一次
+#### Scenario: sent again as it is
 
-- **WHEN** Casey 的手機在代號 A 送申請 P，再送一次申請 P
-- **THEN** 兩次都回答申請送出了；資料庫裡申請 P 剛好一份
+- **WHEN** Casey's phone sends request P under code A, then sends request P again
+- **THEN** each of the two times, the API answers that the request is sent; the database has exactly one copy of request P
 
-#### Scenario: 換成別的內容
+#### Scenario: replaced with other content
 
-- **WHEN** 接著 Casey 的手機在代號 A 送申請 Q
-- **THEN** 回答申請送出了；資料庫裡申請 Q 剛好一份，找不到申請 P
+- **WHEN** then Casey's phone sends request Q under code A
+- **THEN** the API answers that the request is sent; the database has exactly one copy of request Q, and request P cannot be found in it
 
-#### Scenario: 同時送到
+#### Scenario: arriving together
 
-- **WHEN** Casey 的手機在代號 A 送申請 P 的五個請求同時送到
-- **THEN** 五個都回答申請送出了；資料庫裡申請 P 剛好一份
+- **WHEN** five requests from Casey's phone that send request P under code A arrive together
+- **THEN** each of the five is answered that the request is sent; the database has exactly one copy of request P
 
-### Requirement: SHARING-114.1 沒有這個有效的邀請時不收申請
+### Requirement: SHARING-114.1 Without this valid invite, no request is accepted
 
-IF 送出申請的請求的代號不是有效的邀請的，THEN the API SHALL 拒絕，原因是沒有這個邀請，不存請求帶的內容；API 沒見過的代號、過期的邀請和撤回的邀請，得到的回應一模一樣。
+IF the code of the request that sends a request is not a valid invite's, THEN the API SHALL refuse it, with the reason no such invite, and not store the content the request carries; a code the API has not seen, an expired invite and a revoked invite get exactly the same response.
 
-#### Scenario: 三種代號
+#### Scenario: three kinds of code
 
-- **WHEN** 代號 A 的邀請已經撤回，代號 B 的邀請已經過期，代號 C 是 API 沒見過的；Casey 的手機各送一次申請 P
-- **THEN** 三個請求都被拒絕，原因是沒有這個邀請（404），回應一模一樣；資料庫裡找不到申請 P
+- **WHEN** code A's invite has been revoked, code B's invite has expired, and code C is a code the API has not seen; Casey's phone sends request P once under each
+- **THEN** each of the three requests is refused, with the reason no such invite (404), and the responses are exactly the same; request P cannot be found in the database
 
-#### Scenario: 到期前一毫秒和到期的那一毫秒
+#### Scenario: one millisecond before expiry and the millisecond of expiry
 
-- **WHEN** 代號 A 的邀請在 T 建立；Casey 的手機在 T+604,799,999 送申請 P，別的手機在 T+604,800,000 送申請 Q
-- **THEN** 申請 P 送出了；申請 Q 被拒絕，原因是沒有這個邀請
+- **WHEN** code A's invite was created at T; Casey's phone sends request P at T+604,799,999, and another phone sends request Q at T+604,800,000
+- **THEN** request P is sent; request Q is refused, with the reason no such invite
 
-### Requirement: SHARING-115.1 成員手機不能申請
+### Requirement: SHARING-115.1 A member phone cannot request
 
-IF 送出申請的請求來自那個邀請的群組的成員手機，THEN the API SHALL 拒絕，原因是已經是成員，不存請求帶的內容；回應只有原因，不帶群組 ID。
+IF the request that sends a request comes from a member phone of that invite's group, THEN the API SHALL refuse it, with the reason already a member, and not store the content the request carries; the response has only the reason, without the group ID.
 
-#### Scenario: 建立群組的手機
+#### Scenario: the phone that created the group
 
-- **WHEN** Taylor 的手機在代號 A 送申請 P
-- **THEN** 被拒絕，原因是已經是成員（409），回應是 `{"error":"already-a-member"}`；資料庫裡找不到申請 P
+- **WHEN** Taylor's phone sends request P under code A
+- **THEN** it is refused, with the reason already a member (409), and the response is `{"error":"already-a-member"}`; request P cannot be found in the database
 
-#### Scenario: 別的成員手機
+#### Scenario: another member phone
 
-- **WHEN** Casey 的手機是 Brisbane 的成員手機，它在代號 A 送申請 P
-- **THEN** 被拒絕，原因是已經是成員
+- **WHEN** Casey's phone is a member phone of Brisbane, and it sends request P under code A
+- **THEN** it is refused, with the reason already a member
 
-### Requirement: SHARING-116.1 一個邀請最多 20 個申請
+### Requirement: SHARING-116.1 An invite has at most 20 requests
 
-IF 送出申請的請求來自在這個邀請還沒有申請的手機，而這個邀請已經有 20 個申請，THEN the API SHALL 拒絕，原因是申請太多，不存請求帶的內容。已經有申請的手機照常換內容（SHARING-113.1）；有申請被取消之後，又收得下新的。幾支手機同時申請時，一個邀請的申請也不會超過 20 個。
+IF the request that sends a request comes from a phone that has no request under this invite yet, and this invite already has 20 requests, THEN the API SHALL refuse it, with the reason requests full, and not store the content the request carries. A phone that already has a request replaces its content as usual (SHARING-113.1); after a request is cancelled, there is room for a new one again. When several phones request at the same time, an invite still never has more than 20 requests.
 
-#### Scenario: 第 21 支手機
+#### Scenario: the 21st phone
 
-- **WHEN** 20 支別的手機各在代號 A 送出了申請，Casey 的手機在代號 A 送申請 P
-- **THEN** 被拒絕，原因是申請太多（409），回應是 `{"error":"requests-full"}`；資料庫裡找不到申請 P
+- **WHEN** 20 other phones have each sent a request under code A, and Casey's phone sends request P under code A
+- **THEN** it is refused, with the reason requests full (409), and the response is `{"error":"requests-full"}`; request P cannot be found in the database
 
-#### Scenario: 已經有申請的手機再送
+#### Scenario: a phone that already has a request sends again
 
-- **WHEN** 接著那 20 支手機裡的一支在代號 A 送申請 Q
-- **THEN** 回答申請送出了；資料庫裡申請 Q 剛好一份
+- **WHEN** then one of those 20 phones sends request Q under code A
+- **THEN** the API answers that the request is sent; the database has exactly one copy of request Q
 
-#### Scenario: 取消一個之後
+#### Scenario: after one is cancelled
 
-- **WHEN** 接著那 20 支手機裡的另一支取消申請，Casey 的手機再送申請 P
-- **THEN** 取消好了；申請 P 送出了
+- **WHEN** then another of those 20 phones cancels its request, and Casey's phone sends request P again
+- **THEN** the request is cancelled; request P is sent
 
-#### Scenario: 同時申請最後一個位置
+#### Scenario: requesting the last place at the same time
 
-- **WHEN** 代號 A 已經有 19 個申請，三支還沒有申請的手機同時各送一個申請
-- **THEN** 剛好一支得到申請送出了，另外兩支被拒絕，原因是申請太多
+- **WHEN** code A already has 19 requests, and three phones that have no request yet each send one request at the same time
+- **THEN** exactly one is answered that the request is sent, and the other two are refused, with the reason requests full
 
-#### Scenario: 別的邀請的申請不算
+#### Scenario: another invite's requests do not count
 
-- **WHEN** 代號 A 已經有 20 個申請；Taylor 的手機另外建立了 Tokyo 和它代號 B 的邀請，Casey 的手機在代號 B 送申請 P
-- **THEN** 回答申請送出了
+- **WHEN** code A already has 20 requests; Taylor's phone has also created Tokyo and its invite with code B, and Casey's phone sends request P under code B
+- **THEN** the API answers that the request is sent
 
-### Requirement: SHARING-117.2 取消申請
+### Requirement: SHARING-117.2 Cancelling a request
 
-WHEN 註冊過的手機送取消申請的請求，the API SHALL 不再存著這支手機在這個邀請的申請，並回答取消好了，回應帶著代號；別支手機的申請不變。這支手機在這個邀請沒有申請時——沒有申請過、已經取消、邀請已經過期或撤回，或 API 沒見過這個代號——只回答取消好了，什麼都不改。IF API 存著這支手機用這個代號被同意的交接（SHARING-173.2），邀請過期或被撤回之後也一樣，或這個代號是有效的邀請的代號、而這支手機是那個邀請的群組的成員手機，THEN the API SHALL 拒絕，原因是已經是成員，什麼都不改：它的申請已經被同意了，沒有可以取消的，手機 app 改問結果（SHARING-143.2）。寫得不對的取消先照 SHARING-118.1 被拒絕。
+WHEN a registered phone sends the request that cancels a request, the API SHALL no longer keep this phone's request under this invite, and answer that the request is cancelled, the response carrying the code; other phones' requests do not change. When this phone has no request under this invite — it never sent one, it has already cancelled it, the invite has expired or been revoked, or the API has not seen this code — the API only answers that the request is cancelled, and changes nothing. IF the API keeps an approved handover of this phone under this code (SHARING-173.2), even after the invite has expired or been revoked, or this code is a valid invite's code and this phone is a member phone of that invite's group, THEN the API SHALL refuse it, with the reason already a member, and change nothing: its request has already been approved, there is nothing to cancel, and the mobile app asks for the result instead (SHARING-143.2). A malformed cancellation is first refused as SHARING-118.1 says.
 
-#### Scenario: 取消
+#### Scenario: cancelling
 
-- **WHEN** Casey 的手機在代號 A 送出了申請 P，別的手機送出了申請 Q；Casey 的手機送 `DELETE /invites/3q2-7wEjRWeJq83vEjRWeA/request`，沒有內容
-- **THEN** API 回答取消好了（200），回應是 `{"code":"3q2-7wEjRWeJq83vEjRWeA"}`；資料庫裡找不到申請 P，申請 Q 仍剛好一份
+- **WHEN** Casey's phone has sent request P under code A, and another phone has sent request Q; Casey's phone sends `DELETE /invites/3q2-7wEjRWeJq83vEjRWeA/request`, with no body
+- **THEN** the API answers that the request is cancelled (200), and the response is `{"code":"3q2-7wEjRWeJq83vEjRWeA"}`; request P cannot be found in the database, and there is still exactly one copy of request Q
 
-#### Scenario: 再取消一次
+#### Scenario: cancelling again
 
-- **WHEN** 接著 Casey 的手機再送一次取消申請的請求
-- **THEN** 回答取消好了；申請 Q 仍剛好一份
+- **WHEN** then Casey's phone sends the request that cancels a request again
+- **THEN** the API answers that the request is cancelled; there is still exactly one copy of request Q
 
-#### Scenario: 取消之後再申請
+#### Scenario: requesting again after cancelling
 
-- **WHEN** 接著 Casey 的手機在代號 A 送申請 R
-- **THEN** 回答申請送出了；資料庫裡申請 R 剛好一份
+- **WHEN** then Casey's phone sends request R under code A
+- **THEN** the API answers that the request is sent; the database has exactly one copy of request R
 
-#### Scenario: 沒有申請的代號
+#### Scenario: codes with no request
 
-- **WHEN** 代號 A 的邀請已經撤回，代號 B 的邀請已經過期，代號 C 是 API 沒見過的；Casey 的手機各送一次取消申請的請求
-- **THEN** 三個都回答取消好了，資料庫不變
+- **WHEN** code A's invite has been revoked, code B's invite has expired, and code C is a code the API has not seen; Casey's phone sends the request that cancels a request once under each
+- **THEN** each of the three is answered that the request is cancelled, and the database is unchanged
 
-#### Scenario: 成員手機
+#### Scenario: a member phone
 
-- **WHEN** Taylor 的手機送取消代號 A 的申請的請求
-- **THEN** 被拒絕，原因是已經是成員（409），回應是 `{"error":"already-a-member"}`，什麼都不改
+- **WHEN** Taylor's phone sends the request that cancels a request under code A
+- **THEN** it is refused, with the reason already a member (409), the response is `{"error":"already-a-member"}`, and nothing is changed
 
-#### Scenario: 同意之後才取消
+#### Scenario: cancelling only after approval
 
-- **WHEN** Taylor 的手機同意 Casey 之後（SHARING-173.2），Casey 的手機送取消代號 A 的申請的請求；之後代號 A 被撤回，或 API 的時間到了 T+604,800,000，再送一次
-- **THEN** 都被拒絕，原因是已經是成員；Casey 的手機仍是成員手機，它問結果仍得到同意了（SHARING-183.1）
+- **WHEN** after Taylor's phone approves Casey (SHARING-173.2), Casey's phone sends the request that cancels a request under code A; later, code A is revoked, or the API's time reaches T+604,800,000, and it sends that request again
+- **THEN** each time it is refused, with the reason already a member; Casey's phone is still a member phone, and when it asks for the result, it still gets approved (SHARING-183.1)
 
-#### Scenario: 成員手機取消過期的代號
+#### Scenario: a member phone cancels under an expired code
 
-- **WHEN** 代號 A 過期之後，Taylor 的手機送取消代號 A 的申請的請求
-- **THEN** 回答取消好了，什麼都不改
+- **WHEN** after code A has expired, Taylor's phone sends the request that cancels a request under code A
+- **THEN** the API answers that the request is cancelled, and changes nothing
 
-### Requirement: SHARING-118.1 申請 API 的請求寫得不對
+### Requirement: SHARING-118.1 A request to the request API is malformed
 
-IF 申請 API 的請求寫得不對，THEN the API SHALL 拒絕，原因是內容不對：代號不是 16 bytes 的 base64url 寫法；網址帶了查詢；送出申請的內容不是剛好只有 `request` 一個欄位的 JSON 物件，或 `request` 不是 41 到 65,536 bytes 的小寫十六進位寫法；或取消申請的請求帶了內容。
+IF a request to the request API is malformed, THEN the API SHALL refuse it, with the reason invalid body: the code is not 16 bytes written in base64url; the URL carries a query; the body for sending a request is not a JSON object with exactly one field, `request`, or `request` is not 41 to 65,536 bytes written in lowercase hexadecimal; or the request that cancels a request carries a body.
 
-#### Scenario: 代號的寫法
+#### Scenario: the code's form
 
-- **WHEN** Casey 的手機用這些代號送出申請和取消申請：少一個字元的 `3q2-7wEjRWeJq83vEjRWe`、多一個字元的 `3q2-7wEjRWeJq83vEjRWeAA`、最後一個字元不是 16 bytes 寫得出來的 `3q2-7wEjRWeJq83vEjRWeB`、中間有 `.` 的 `3q2-7wEjRWe.q83vEjRWeA`，或 `invite`
-- **THEN** 都被拒絕，原因是內容不對（400）
+- **WHEN** Casey's phone sends a request and cancels a request with these codes: `3q2-7wEjRWeJq83vEjRWe`, one character short; `3q2-7wEjRWeJq83vEjRWeAA`, one character too many; `3q2-7wEjRWeJq83vEjRWeB`, whose last character is not one that 16 bytes written this way can end with; `3q2-7wEjRWe.q83vEjRWeA`, with a `.` in the middle; or `invite`
+- **THEN** each is refused, with the reason invalid body (400)
 
-#### Scenario: 送出申請的內容
+#### Scenario: the body for sending a request
 
-- **WHEN** Casey 的手機在代號 A 送出申請，內容是：0 bytes、`{}`、多帶 `"name":"Casey"`、一個陣列、不是 JSON 的文字；`request` 是數字、大寫的十六進位、奇數個字元、40 bytes 或 65,537 bytes
-- **THEN** 都被拒絕，原因是內容不對；代號 A 沒有申請，資料庫裡找不到「Casey」
+- **WHEN** Casey's phone sends a request under code A, with the body: 0 bytes, `{}`, a body that also carries `"name":"Casey"`, an array, text that is not JSON; `request` being a number, uppercase hexadecimal, an odd number of characters, 40 bytes or 65,537 bytes
+- **THEN** each is refused, with the reason invalid body; code A has no request, and "Casey" cannot be found in the database
 
-#### Scenario: 帶了查詢
+#### Scenario: carrying a query
 
-- **WHEN** Casey 的手機送出申請和取消申請的請求，網址後面各帶 `?x=1`
-- **THEN** 都被拒絕，原因是內容不對
+- **WHEN** Casey's phone sends the request that sends a request and the request that cancels a request, each with `?x=1` after the URL
+- **THEN** each is refused, with the reason invalid body
 
-#### Scenario: 取消帶了內容
+#### Scenario: a cancellation carrying a body
 
-- **WHEN** Casey 的手機在代號 A 送出了申請 P，再送取消申請的請求，內容是 `{}`
-- **THEN** 被拒絕，原因是內容不對；資料庫裡申請 P 仍剛好一份
+- **WHEN** Casey's phone has sent request P under code A, then sends the request that cancels a request, with the body `{}`
+- **THEN** it is refused, with the reason invalid body; there is still exactly one copy of request P in the database
 
-### Requirement: SHARING-119.1 申請 API 的請求有不只一個問題時的原因
+### Requirement: SHARING-119.1 The reason when a request to the request API has more than one problem
 
-IF 申請 API 的請求有不只一個會讓它被拒絕的問題，THEN the API SHALL 回報這個順序裡最前面的原因：對簽名的請求的檢查（SHARING-31.2）；寫法上的內容不對（SHARING-118.1）；沒有這個邀請（SHARING-114.1）；已經是成員（SHARING-115.1）；申請太多（SHARING-116.1）。被對簽名的請求的檢查以外的原因拒絕的請求，已經通過那些檢查：它算進這支裝置的請求數（SHARING-37.1），原樣再送一次是重送（SHARING-36.1）；除此之外，每個邀請和每個申請都和收到它之前一樣。
+IF a request to the request API has more than one problem that would get it refused, THEN the API SHALL report the reason that comes first in this order: the checks on signed requests (SHARING-31.2); invalid body for its form (SHARING-118.1); no such invite (SHARING-114.1); already a member (SHARING-115.1); requests full (SHARING-116.1). A request refused for a reason other than the checks on signed requests has already passed those checks: it counts toward the device's request count (SHARING-37.1), and when sent again as it is, it is a replayed request (SHARING-36.1); apart from that, every invite and every request is the same as before the API received it.
 
-#### Scenario: 沒簽名或沒註冊
+#### Scenario: unsigned or unregistered
 
-- **WHEN** 送出申請和取消申請的請求，沒帶簽名的四個欄位，或由還沒註冊的手機簽名
-- **THEN** 四個請求都被拒絕，原因是簽名，資料庫不變
+- **WHEN** the request that sends a request and the request that cancels a request carry none of the four fields of a signed request, or are signed by a phone not registered yet
+- **THEN** each of the four requests is refused, with the reason signature, and the database is unchanged
 
-#### Scenario: 寫法先於邀請的狀態
+#### Scenario: the form before the invite's state
 
-- **WHEN** Casey 的手機在 API 沒見過的代號 C 送出申請，內容是 `{}`
-- **THEN** 被拒絕，原因是內容不對，不是沒有這個邀請
+- **WHEN** Casey's phone sends a request under code C, which the API has not seen, with the body `{}`
+- **THEN** it is refused, with the reason invalid body, not no such invite
 
-#### Scenario: 邀請的狀態先於是不是成員
+#### Scenario: the invite's state before whether it is a member
 
-- **WHEN** 代號 A 的邀請已經撤回，Taylor 的手機在代號 A 送申請 P
-- **THEN** 被拒絕，原因是沒有這個邀請，不是已經是成員
+- **WHEN** code A's invite has been revoked, and Taylor's phone sends request P under code A
+- **THEN** it is refused, with the reason no such invite, not already a member
 
-#### Scenario: 是不是成員先於申請太多
+#### Scenario: whether it is a member before requests full
 
-- **WHEN** 代號 A 已經有 20 個申請，Taylor 的手機在代號 A 送申請 P
-- **THEN** 被拒絕，原因是已經是成員，不是申請太多
+- **WHEN** code A already has 20 requests, and Taylor's phone sends request P under code A
+- **THEN** it is refused, with the reason already a member, not requests full
 
-#### Scenario: 被拒絕的請求用掉了 nonce
+#### Scenario: a refused request uses up the nonce
 
-- **WHEN** Casey 的手機在代號 C 送申請 P 被拒絕，原因是沒有這個邀請，之後同一個請求原樣再送一次
-- **THEN** 第二次被拒絕，原因是重送
+- **WHEN** Casey's phone sends request P under code C and is refused, with the reason no such invite; afterwards the same request is sent again as it is
+- **THEN** it is refused the second time, with the reason replayed
 
-### Requirement: SHARING-120.1 關於一個申請，API 只存代號、裝置 ID、時間和內容
+### Requirement: SHARING-120.1 About a request, the API stores only the code, the device ID, the time and the content
 
-The API SHALL 關於一個申請只存：邀請的代號、申請的手機的裝置 ID、收到的時間和申請的內容；被拒絕的請求帶的內容、被換掉的內容、取消的申請的內容，和請求的其他標頭都不存。連結的字串和從它導出的金鑰不在任何請求裡，所以 API 沒有它們，解不開申請的內容。
+The API SHALL store about a request only: the invite's code, the requesting phone's device ID, the time it was received and the request's content; it stores none of the content refused requests carry, content that has been replaced, the content of cancelled requests, or the requests' other headers. The link's secret and the keys derived from it are in no request, so the API does not have them and cannot decrypt the request's content.
 
-#### Scenario: 送出之後的資料庫
+#### Scenario: the database after sending
 
-- **WHEN** Casey 的手機在代號 A 送申請 P，請求帶著 `User-Agent: CaseysPhone/1.0` 和 `X-Applicant-Name: Casey-Lee`
-- **THEN** 資料庫裡找得到申請 P，剛好一份；找不到 `CaseysPhone` 和 `Casey-Lee`
+- **WHEN** Casey's phone sends request P under code A, the request carrying `User-Agent: CaseysPhone/1.0` and `X-Applicant-Name: Casey-Lee`
+- **THEN** request P can be found in the database, exactly one copy; `CaseysPhone` and `Casey-Lee` cannot be found
 
-#### Scenario: 沒有存下的內容
+#### Scenario: content not stored
 
-- **WHEN** Casey 的手機在代號 A 送申請 P，再送申請 Q，然後取消；成員手機 Taylor 的手機在代號 A 送申請 R
-- **THEN** 資料庫裡找不到申請 P、Q 和 R，不論是原始的 bytes、十六進位還是 Base64
+- **WHEN** Casey's phone sends request P under code A, then sends request Q, then cancels; Taylor's phone, a member phone, sends request R under code A
+- **THEN** requests P, Q and R cannot be found in the database, whether as raw bytes, hexadecimal or Base64
 
-### Requirement: SHARING-121.1 撤回邀請時不再存著它的申請
+### Requirement: SHARING-121.1 When an invite is revoked, its requests are no longer kept
 
-WHEN 成員手機撤回一個有效的邀請（SHARING-82.1），the API SHALL 不再存著這個邀請的申請。過期的邀請的申請不再算數：這個群組之後的邀請，不管前一個是撤回還是過期，都從沒有申請開始；過期的邀請的申請由清除刪掉（sync 的 SYNC-151.1）。
+WHEN a member phone revokes a valid invite (SHARING-82.1), the API SHALL no longer keep this invite's requests. An expired invite's requests no longer count: this group's later invites, whether the one before was revoked or expired, all start with no requests; an expired invite's requests are deleted by the cleanup (sync's SYNC-151.1).
 
-#### Scenario: 撤回
+#### Scenario: revoking
 
-- **WHEN** Casey 的手機和別的手機在代號 A 各送出了申請 P 和 Q，Taylor 的手機撤回代號 A
-- **THEN** 資料庫裡找不到申請 P 和 Q
+- **WHEN** Casey's phone and another phone have sent requests P and Q respectively under code A, and Taylor's phone revokes code A
+- **THEN** requests P and Q cannot be found in the database
 
-#### Scenario: 撤回之後的新邀請
+#### Scenario: a new invite after revoking
 
-- **WHEN** 代號 A 已經有 20 個申請，Taylor 的手機撤回代號 A，再用代號 B 建立邀請；Casey 的手機在代號 B 送申請 P
-- **THEN** 回答申請送出了
+- **WHEN** code A already has 20 requests; Taylor's phone revokes code A, then creates an invite with code B; Casey's phone sends request P under code B
+- **THEN** the API answers that the request is sent
 
-#### Scenario: 過期之後的新邀請
+#### Scenario: a new invite after expiry
 
-- **WHEN** 代號 A 的邀請在 T 建立，已經有 20 個申請；在 T+604,800,000，Taylor 的手機用代號 B 建立邀請，Casey 的手機在代號 B 送申請 P
-- **THEN** 回答申請送出了
+- **WHEN** code A's invite was created at T and already has 20 requests; at T+604,800,000, Taylor's phone creates an invite with code B, and Casey's phone sends request P under code B
+- **THEN** the API answers that the request is sent
 
-### Requirement: SHARING-122.2 同樣的路徑配上別的方法，不是申請 API 的請求
+### Requirement: SHARING-122.2 The same path with another method is not a request to the request API
 
-IF 簽名的請求打 `/invites/<代號>/request` 而方法不是 `PUT`、`DELETE` 或 `GET`，THEN the API SHALL 把它當成路徑沒有路由的請求，回答找不到，不改任何申請。`HEAD` 也一樣：它不是問結果（SHARING-183.1），API 也沒有讀申請內容的請求給申請的手機。
+IF a signed request goes to `/invites/<code>/request` with a method other than `PUT`, `DELETE` or `GET`, THEN the API SHALL treat it as a request whose path has no route, answer not found, and change no request. The same holds for `HEAD`: it is not asking for the result (SHARING-183.1), and the API has no request that reads a request's content for the requesting phone either.
 
-#### Scenario: 別的方法
+#### Scenario: other methods
 
-- **WHEN** Casey 的手機在代號 A 送出了申請 P，再對 `/invites/3q2-7wEjRWeJq83vEjRWeA/request` 送 `HEAD`、帶著送出申請的內容的 `POST` 和 `PATCH`
-- **THEN** 三個請求都得到找不到（404），不是任何一種拒絕；資料庫裡申請 P 仍剛好一份
+- **WHEN** Casey's phone has sent request P under code A, then sends to `/invites/3q2-7wEjRWeJq83vEjRWeA/request` a `HEAD`, and a `POST` and a `PATCH` that each carry the body for sending a request
+- **THEN** each of the three requests gets not found (404), not any kind of refusal; there is still exactly one copy of request P in the database
 
-### Requirement: SHARING-123.1 寫法不對的連結不能用
+### Requirement: SHARING-123.1 A malformed link cannot be used
 
-IF Join Group 為一條寫法不對的邀請連結打開——連結的代號不是 16 bytes 的 base64url 寫法，或連結的字串不是 32 bytes 的 base64url 寫法，例如只複製到 `#` 之前——THEN the mobile app SHALL 讓 Join Group 的內容只有「This invite link can't be used. Ask the person who sent it to send it again.」，不發出任何網路請求，不產生裝置身分，本機資料和 secure store 都和收到連結之前一樣。
+IF Join Group opens for a malformed invite link — the link's code is not 16 bytes written in base64url, or the link's secret is not 32 bytes written in base64url, for example when only the part before `#` was copied — THEN the mobile app SHALL make Join Group's content only "This invite link can't be used. Ask the person who sent it to send it again.", make no network request, create no device identity, and keep the local data and the secure store as they were before the link was received.
 
-#### Scenario: 沒有 `#` 後面的部分
+#### Scenario: no part after `#`
 
-- **WHEN** 系統交來 `https://api.example.test/i/3q2-7wEjRWeJq83vEjRWeA`，或結尾多一個 `#` 的同一條
-- **THEN** Join Group 的內容只有「This invite link can't be used. Ask the person who sent it to send it again.」；app 沒有發出任何網路請求，這支手機沒有裝置身分，secure store 是空的，本機資料不變
+- **WHEN** the system hands over `https://api.example.test/i/3q2-7wEjRWeJq83vEjRWeA`, or the same link with one more `#` at the end
+- **THEN** Join Group's content is only "This invite link can't be used. Ask the person who sent it to send it again."; the app has sent no network request, this phone has no device identity, the secure store is empty, and the local data is unchanged
 
-#### Scenario: 字串不完整
+#### Scenario: an incomplete secret
 
-- **WHEN** 系統交來 Brisbane 的連結少了最後一個字元的那一段、最後多一個 `A` 的那一條，或最後一個字元換成 `9` 的那一條
-- **THEN** 都是這句話，app 沒有發出任何網路請求
+- **WHEN** the system hands over Brisbane's link without its last character, with one more `A` at the end, or with its last character replaced by `9`
+- **THEN** each time it is this sentence, and the app has sent no network request
 
-#### Scenario: 代號不對
+#### Scenario: a wrong code
 
-- **WHEN** 系統交來 `https://api.example.test/i/abc#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`、`https://api.example.test/i/#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` 或 `https://api.example.test/i/3q2-7wEjRWeJq83vEjRWeA/x#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`
-- **THEN** 都是這句話，app 沒有發出任何網路請求
+- **WHEN** the system hands over `https://api.example.test/i/abc#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, `https://api.example.test/i/#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` or `https://api.example.test/i/3q2-7wEjRWeJq83vEjRWeA/x#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`
+- **THEN** each time it is this sentence, and the app has sent no network request
 
-#### Scenario: 帶著查詢的連結照常能用
+#### Scenario: a link carrying a query can be used as usual
 
-- **WHEN** 系統交來 `https://api.example.test/i/3q2-7wEjRWeJq83vEjRWeA?openExternalBrowser=1#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`，或 `shared-expense-tracker://i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`
-- **THEN** Join Group 顯示 Brisbane 的表單
+- **WHEN** the system hands over `https://api.example.test/i/3q2-7wEjRWeJq83vEjRWeA?openExternalBrowser=1#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, or `shared-expense-tracker://i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`
+- **THEN** Join Group shows Brisbane's form
 
 ### Requirement: SHARING-124.1 打開寫法對的連結時讀邀請
 
