@@ -58,7 +58,13 @@ import {
   watchPrompts,
 } from './ledger-list-filter-app';
 import { closeFilters, openFilters } from './ledger-list-period-app';
-import { restoreFromTrash } from './ledger-trash-app';
+import {
+  deleteRepayment,
+  recordRepayment,
+  repaymentRowTitles,
+  restoreRepayment,
+} from './ledger-repayment-app';
+import { pressUndo, restoreFromTrash, undoButton } from './ledger-trash-app';
 import {
   fakePhoneAppearance,
   fakeReduceTransparency,
@@ -133,6 +139,40 @@ afterEach(async () => {
 
 // The export file every test starts from
 
+/** What taylorsFile's phone holds. */
+const TAYLORS_DATA: Parameters<typeof writeData>[1] = {
+  name: 'Taylor',
+  groups: [{ name: 'Brisbane', members: ['Casey'] }],
+  expenses: [
+    { title: 'Lunch', amount: '12', date: '2026-11-09', trashed: true },
+    {
+      title: 'Shoes',
+      amount: '20',
+      date: '2026-11-10',
+      category: 'Shopping',
+    },
+    {
+      title: 'Coffee run',
+      amount: '8.75',
+      date: '2026-11-11',
+      category: 'Food & Dining',
+    },
+    {
+      title: 'Dinner',
+      amount: '60',
+      date: '2026-11-12',
+      group: 'Brisbane',
+    },
+    {
+      title: 'Taxi',
+      amount: '30',
+      date: '2026-11-13',
+      group: 'Brisbane',
+      paidBy: 'Casey',
+    },
+  ],
+};
+
 let exported: { name: string; bytes: Buffer } | undefined;
 
 /**
@@ -146,42 +186,51 @@ let exported: { name: string; bytes: Buffer } | undefined;
 async function taylorsFile(): Promise<string> {
   if (exported === undefined) {
     const source = newPhone();
-    await writeData(source, {
-      name: 'Taylor',
-      groups: [{ name: 'Brisbane', members: ['Casey'] }],
-      expenses: [
-        { title: 'Lunch', amount: '12', date: '2026-11-09', trashed: true },
-        {
-          title: 'Shoes',
-          amount: '20',
-          date: '2026-11-10',
-          category: 'Shopping',
-        },
-        {
-          title: 'Coffee run',
-          amount: '8.75',
-          date: '2026-11-11',
-          category: 'Food & Dining',
-        },
-        {
-          title: 'Dinner',
-          amount: '60',
-          date: '2026-11-12',
-          group: 'Brisbane',
-        },
-        {
-          title: 'Taxi',
-          amount: '30',
-          date: '2026-11-13',
-          group: 'Brisbane',
-          paidBy: 'Casey',
-        },
-      ],
-    });
+    await writeData(source, TAYLORS_DATA);
     const { file } = await exportFrom(source);
     exported = { name: path.basename(file), bytes: fs.readFileSync(file) };
   }
   return fileWith(exported.name, exported.bytes);
+}
+
+let exportedWithRepayments: { name: string; bytes: Buffer } | undefined;
+
+const CASEY_PAID = 'Casey paid you';
+const YOU_PAID = 'You paid Casey';
+
+/**
+ * A file of the same data as taylorsFile's with two repayments in Brisbane, recorded and deleted on the app's own
+ * screens before the export: Casey paid Taylor 10.00, which is on Brisbane's screen, and
+ * Taylor paid Casey 5.00, which is in Brisbane's Deleted Expenses.
+ */
+async function taylorsFileWithRepayments(): Promise<string> {
+  if (exportedWithRepayments === undefined) {
+    const source = newPhone();
+    await writeData(source, TAYLORS_DATA);
+    const app = await startOn(source, { url: '/' });
+    await recordRepayment('Brisbane', {
+      from: 'Casey',
+      to: 'Taylor (You)',
+      amount: '10',
+    });
+    await recordRepayment('Brisbane', {
+      from: 'Taylor (You)',
+      to: 'Casey',
+      amount: '5',
+    });
+    await deleteRepayment('Brisbane', YOU_PAID);
+    expect(repaymentRowTitles('Brisbane')).toEqual([CASEY_PAID]);
+    await goBackFrom('Brisbane');
+    await tapTab('Settings');
+    const { copy } = await exportData();
+    exportedWithRepayments = {
+      name: path.basename(copy),
+      bytes: fs.readFileSync(copy),
+    };
+    await close(app);
+    jest.mocked(Alert.alert).mockClear();
+  }
+  return fileWith(exportedWithRepayments.name, exportedWithRepayments.bytes);
 }
 
 const EVERY_CARD = ['Taxi', 'Dinner', 'Coffee run', 'Shoes'];
@@ -576,8 +625,13 @@ test("[LEDGER-416.1] [LEDGER-140.2] leaves the expense list's filter as it is st
 });
 
 test('[LEDGER-416.1] [LEDGER-142.1] saves an expense added to a group whose screen, not open, has a stored filter in a form the app does not write, and shows it on both lists', async () => {
-  const filter = filterText({ categories: ['Shopping'] }, { categories: 7 });
+  // Read as the text holds it, Min "500" alone would hide Hotel, and the add would clear it.
+  const filter = filterText(
+    { categories: ['Shopping'], min: '500' },
+    { categories: 7 },
+  );
   const file = withStored(await taylorsFile(), 'Brisbane', { filter });
+  expectWrittenTwice(file, 'Brisbane', 'categories', ['Shopping'], 7);
   const app = await importOnSamsPhone(file);
 
   await openNewExpense();
@@ -603,8 +657,13 @@ test('[LEDGER-416.1] [LEDGER-142.1] saves an expense added to a group whose scre
 });
 
 test('[LEDGER-416.1] [LEDGER-142.1] restores an expense from Trash while the expense list has a stored filter in a form the app does not write, and shows it there', async () => {
-  const filter = filterText({ categories: ['Shopping'] }, { categories: 7 });
+  // Read as the text holds it, Min "500" alone would hide Lunch, and the restore would clear it.
+  const filter = filterText(
+    { categories: ['Shopping'], min: '500' },
+    { categories: 7 },
+  );
   const file = withStored(await taylorsFile(), 'Expenses', { filter });
+  expectWrittenTwice(file, 'Expenses', 'categories', ['Shopping'], 7);
   const app = await importOnSamsPhone(file);
 
   await restoreFromTrash('Lunch');
@@ -618,6 +677,66 @@ test('[LEDGER-416.1] [LEDGER-142.1] restores an expense from Trash while the exp
   expect((await exportedFor(await relaunch(app), 'Expenses')).filter).toBe(
     filter,
   );
+});
+
+/** Taylor's file with the two repayments, and for Brisbane's screen a stored filter that writes Paid by a second time as a number. */
+async function importWithRepayments() {
+  const source = await taylorsFileWithRepayments();
+  const { casey } = idsIn(source);
+  // Read as the text holds it, Min "500" alone is a filter, and the repayment would clear it.
+  const filter = filterText({ payers: [casey], min: '500' }, { payers: 7 });
+  const file = withStored(source, 'Brisbane', { filter });
+  expectWrittenTwice(file, 'Brisbane', 'payers', [casey], 7);
+  const app = await importOnSamsPhone(file);
+  await openBrisbane();
+  expect(repaymentRowTitles('Brisbane')).toEqual([CASEY_PAID]);
+  return { app, filter };
+}
+
+/** Brisbane's screen, which is open, has no filter and these repayment rows, and the export file holds `filter` for it. */
+async function expectRepaymentsOverStored(
+  app: { unmount: () => Promise<void> },
+  rows: string[],
+  filter: string,
+) {
+  expect(alertTitles()).toEqual([REPLACE]);
+  expect(repaymentRowTitles('Brisbane')).toEqual(rows);
+  await expectNoFilter('Brisbane', BRISBANE_CARDS);
+  await goBackFrom('Brisbane');
+  expect((await exportedFor(app, 'Brisbane')).filter).toBe(filter);
+}
+
+test('[LEDGER-416.1] [LEDGER-352.1] records a repayment in a group whose screen has a stored filter in a form the app does not write, and leaves what is stored as it is', async () => {
+  const { app, filter } = await importWithRepayments();
+
+  await recordRepayment('Brisbane', {
+    from: 'Casey',
+    to: 'Taylor (You)',
+    amount: '3',
+  });
+
+  // The repayment found no filter to remove, and wrote nothing for the stored text.
+  await expectRepaymentsOverStored(app, [CASEY_PAID, CASEY_PAID], filter);
+});
+
+test('[LEDGER-416.1] [LEDGER-381.1] restores a repayment from Deleted Expenses in a group whose screen has a stored filter in a form the app does not write, and leaves what is stored as it is', async () => {
+  const { app, filter } = await importWithRepayments();
+
+  await restoreRepayment('Brisbane', YOU_PAID);
+
+  await expectRepaymentsOverStored(app, [YOU_PAID, CASEY_PAID], filter);
+});
+
+test('[LEDGER-416.1] [LEDGER-381.1] restores a repayment with Undo in a group whose screen has a stored filter in a form the app does not write, and leaves what is stored as it is', async () => {
+  const { app, filter } = await importWithRepayments();
+  await deleteRepayment('Brisbane', CASEY_PAID);
+  expect(repaymentRowTitles('Brisbane')).toEqual([]);
+  expect(undoButton('repayment')).not.toBeNull();
+
+  await pressUndo('repayment');
+
+  expect(undoButton('repayment')).toBeNull();
+  await expectRepaymentsOverStored(app, [CASEY_PAID], filter);
 });
 
 test('[LEDGER-416.1] [LEDGER-140.2] still shows no filter after a restart, starts the next change from no filter, and keeps that change over a restart', async () => {
