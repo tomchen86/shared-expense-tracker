@@ -324,9 +324,9 @@ IF the name is a duplicate of the name of one of the scope's other categories (C
 - **WHEN** Brisbane is a shared ledger, this phone has applied another phone's event that renames Shopping " Shopping ", Shopping's "Edit Category" is open on Brisbane's Group Categories, this phone applies another phone's event that renames Travel "SHOPPING", and then "Select color #43A047" is tapped and Save is tapped
 - **THEN** the form closes without showing this sentence, the third row is " Shopping " with a `#43A047` dot, and Travel's row is "SHOPPING"
 
-### Requirement: CATEGORIES-13.3 No adding once every palette color is used
+### Requirement: CATEGORIES-13.4 No adding once every palette color is used
 
-IF all 27 palette colors are used by the scope's other categories, THEN the mobile app SHALL have "New Category" select no color, disable Add, and show "All category colors are already in use."
+WHEN "New Category" opens while all 27 palette colors are used by the scope's other categories, the mobile app SHALL select no color on it, disable Add, and show "All category colors are already in use." The sentence shows only on a "New Category" that opened so: not on "Edit Category", and not on a "New Category" that opened with a color selected, whatever colors the scope's other categories have come to use since (CATEGORIES-71.1).
 
 #### Scenario: all 27 colors used up
 
@@ -337,6 +337,11 @@ IF all 27 palette colors are used by the scope's other categories, THEN the mobi
 
 - **WHEN** all 27 colors are used, and Travel's "Edit Category" is opened
 - **THEN** `#3949AB` is not disabled and is selected, Save can be tapped, and this sentence does not show
+
+#### Scenario: editing a color another category has too, when the others use all 27
+
+- **WHEN** Brisbane is a shared ledger, this phone has applied another phone's events that give Travel `#FBC02D` and add 19 categories with `#3949AB` and the last 18 colors, Shopping's "Edit Category" is opened on Brisbane's Group Categories, and Save is tapped
+- **THEN** all 27 colors are disabled, "Color #FBC02D already in use" is the only one marked as selected (CATEGORIES-9.3), and this sentence does not show; after Save the third row is still "Shopping" with a `#FBC02D` dot
 
 #### Scenario: another scope uses up all 27 colors
 
@@ -1427,14 +1432,9 @@ WHILE the keyboard is open on the category form, the mobile app SHALL let every 
 - **WHEN** the form is then scrolled down
 - **THEN** "Category name" can be scrolled back to, and "Automatic icon" too; one tap on "Automatic icon" marks it as selected
 
-### Requirement: CATEGORIES-71.1 A selected color that another category also uses stays marked as selected
+### Requirement: CATEGORIES-71.1 The category form keeps its selected color when another category gets it
 
-WHILE the color selected on the category form is one that the scope's other categories use, the mobile app SHALL keep that color, and no other, marked as selected; it is disabled, with the accessibility label "Color <color code> already in use", as every color they use is (CATEGORIES-9.3). This holds on "Edit Category" from the moment it opens on a category whose color another category of the scope has too, which the events of a shared ledger can leave (sync's SYNC-39.2), and on "Edit Category" and "New Category" from the moment another category of the scope gets the selected color while the form is open, whether the selected color is the one the form opened with or one the user tapped since. The selection does not move to another color, and Add or Save can be tapped as with a color no other category uses, and saves as CATEGORIES-11.3 says. Tapping a color no other category uses selects that color instead (CATEGORIES-9.3); the color left is then only disabled, and tapping it does not select it again.
-
-#### Scenario: Edit Category opens on a color another category has too
-
-- **WHEN** Brisbane is a shared ledger, this phone has applied another phone's event that gives Travel `#FBC02D`, Shopping's "Edit Category" is opened on Brisbane's Group Categories, and Save is tapped
-- **THEN** until it closes, the form has "Color #FBC02D already in use", disabled, as the only one of the 27 colors marked as selected; after Save the form closes, the third row is still "Shopping" with a `#FBC02D` dot, and Travel's row has a `#FBC02D` dot too
+WHILE the category form is open, the mobile app SHALL keep its selected color until the user taps another color (CATEGORIES-9.3), also when another phone's event gives that color to another category of the scope; Add or Save then saves it (CATEGORIES-11.3). This holds on "Edit Category" and on "New Category", for the color the form opened with and for one the user tapped since, also when it was the last color no other category used (CATEGORIES-13.4). From that event on, CATEGORIES-9.3 says how the color looks: disabled, and marked as selected. "New Category" opened from the expense form (ledger's LEDGER-62.2) compares with the categories that form lists, which the event does not change while it is open (sync's Purpose), so there the color stays one no other category uses, marked as selected.
 
 #### Scenario: another category gets the color Edit Category opened with
 
@@ -1446,11 +1446,6 @@ WHILE the color selected on the category form is one that the scope's other cate
 - **WHEN** Brisbane is a shared ledger, Shopping's "Edit Category" is open on Brisbane's Group Categories, "Select color #43A047" is tapped, this phone applies another phone's event that gives Travel `#43A047`, and then Save is tapped
 - **THEN** from the event until the form closes, "Color #43A047 already in use", disabled, is the only color marked as selected; afterwards the third row is "Shopping" with a `#43A047` dot, and Travel's row has a `#43A047` dot too
 
-#### Scenario: tapping another color
-
-- **WHEN** Brisbane is a shared ledger, this phone has applied another phone's event that gives Travel `#FBC02D`, and on Shopping's "Edit Category" on Brisbane's Group Categories "Select color #43A047" is tapped, then "Color #FBC02D already in use", then Save
-- **THEN** when the form opens, "Color #FBC02D already in use" is the only color marked as selected; after the first tap "Select color #43A047" is the only one, and it still is after the second, while "Color #FBC02D already in use" stays disabled; after Save the third row is "Shopping" with a `#43A047` dot, and Travel's row has a `#FBC02D` dot
-
 #### Scenario: another category gets the color New Category opened with
 
 - **WHEN** Brisbane is a shared ledger, "New Category" is open on Brisbane's Group Categories with `#43A047` selected, this phone applies another phone's event that adds Hotels with `#43A047`, and then "Gym" is typed and Add is tapped
@@ -1461,11 +1456,21 @@ WHILE the color selected on the category form is one that the scope's other cate
 - **WHEN** Brisbane is a shared ledger, "New Category" is open on Brisbane's Group Categories, "Select color #C62828" is tapped, this phone applies another phone's event that adds Hotels with `#C62828`, and then "Gym" is typed and Add is tapped
 - **THEN** from the event until the form closes, "Color #C62828 already in use", disabled, is the only color marked as selected; afterwards "CATEGORIES" has both "Hotels" and "Gym", each with a `#C62828` dot
 
+#### Scenario: another category gets the last free color while New Category is open
+
+- **WHEN** Brisbane is a shared ledger, this phone has applied another phone's events that add 17 categories with the colors `#43A047` to `#8C4D6F`, "New Category" is open on Brisbane's Group Categories with `#F2858D` selected, this phone applies another phone's event that adds Hotels with `#F2858D`, and then "Gym" is typed and Add is tapped
+- **THEN** from the event until the form closes, all 27 colors are disabled, "Color #F2858D already in use" is the only one marked as selected, and "All category colors are already in use." does not show; afterwards "CATEGORIES" has both "Hotels" and "Gym", each with a `#F2858D` dot
+
+#### Scenario: New Category opened from the expense form
+
+- **WHEN** Brisbane is a shared ledger, "+ Add New Category" is tapped on a New Expense whose group is Brisbane, which opens "New Category" with `#43A047` selected, and this phone applies another phone's event that adds Hotels with `#43A047`
+- **THEN** "Select color #43A047" is still not disabled, and the only color marked as selected
+
 ### Requirement: CATEGORIES-72.1 (manual) The mark on a selected color that is in use can be seen
 
-WHILE a color of the category form is both disabled and marked as selected (CATEGORIES-71.1), the mobile app SHALL dim it as it dims every disabled color, and draw the mark of the selection so that the user sees at a glance which of the 27 colors is selected, in light and in dark appearance.
+WHILE a color of the category form is both disabled and marked as selected (CATEGORIES-9.3), the mobile app SHALL dim the color itself as it dims every disabled color, and draw the mark of the selection around it undimmed, as strong as around a selected color that is not disabled, so that the user sees at a glance which of the 27 colors is selected, in light and in dark appearance.
 
 #### Scenario: two categories of a shared ledger with one color
 
 - **WHEN** two phones share Brisbane, and while both are offline one changes Shopping to `#43A047` and the other changes Travel to `#43A047`; after both have synced, Shopping's "Edit Category" is opened on an iPhone and on an Android phone, in light and in dark appearance
-- **THEN** `#43A047` is dimmed like `#D81B60`, and the mark of the selection around it shows at a glance that it is the selected color
+- **THEN** `#43A047` is dimmed like `#D81B60`, and the mark of the selection around it is as strong as the one around `#F4511E` on Health's "Edit Category", and shows at a glance that `#43A047` is the selected color

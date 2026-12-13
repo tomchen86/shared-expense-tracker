@@ -955,7 +955,7 @@ test('[CATEGORIES-12.3] stops saying the name exists once the name is edited', a
   expect(screen.queryByText(ALREADY_EXISTS)).toBeNull();
 });
 
-test('[CATEGORIES-13.3] selects no color, disables Add and says so once all 27 colors are used', async () => {
+test('[CATEGORIES-13.4] selects no color, disables Add and says so once all 27 colors are used', async () => {
   await openManageCategories();
   await useAllColors();
 
@@ -967,7 +967,7 @@ test('[CATEGORIES-13.3] selects no color, disables Add and says so once all 27 c
   expect(formButton('Add').disabled).toBe(true);
 });
 
-test('[CATEGORIES-13.3] lets a category keep its own color once all 27 colors are used', async () => {
+test('[CATEGORIES-13.4] lets a category keep its own color once all 27 colors are used', async () => {
   await openManageCategories();
   await useAllColors();
 
@@ -983,7 +983,7 @@ test('[CATEGORIES-13.3] lets a category keep its own color once all 27 colors ar
   expect(screen.queryByText(ALL_COLORS_USED)).toBeNull();
 });
 
-test("[CATEGORIES-13.3] leaves a group's colors free once Manage Categories uses all 27", async () => {
+test("[CATEGORIES-13.4] leaves a group's colors free once Manage Categories uses all 27", async () => {
   const groups = await createGroups('Brisbane');
   await reopenManageCategories();
   await useAllColors();
@@ -1740,7 +1740,7 @@ test("[CATEGORIES-12.3] keeps Edit Category open when the name is an archived ca
   expect(sections()).toEqual({ active: DEFAULTS, archived: [GYM] });
 });
 
-test('[CATEGORIES-13.3] counts the colors of archived categories among the 27', async () => {
+test('[CATEGORIES-13.4] counts the colors of archived categories among the 27', async () => {
   running = await openManageCategories();
   await useAllColors();
   await spendOn('Gym');

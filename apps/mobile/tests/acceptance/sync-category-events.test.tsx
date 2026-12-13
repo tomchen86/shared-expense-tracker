@@ -18,8 +18,10 @@ import {
   chooseSharers,
   isDisabled,
   isSelected,
+  openNewCategory as openNewCategoryFromExpenseForm,
   startWithGroups,
 } from './ledger-group-expense-app';
+import { PALETTE } from './ledger-expense-list-app';
 import { deleteByAction } from './ledger-trash-app';
 import { alertsShown } from './group-details-app';
 import { allowWrites, failWritesAfter, settle } from './shell-appearance-app';
@@ -980,7 +982,7 @@ const markedColors = () =>
     .filter(isSelected)
     .map((button) => [nameOf(button), isDisabled(button)]);
 
-/** What markedColors is while another category uses the selected `color` (CATEGORIES-71.1). */
+/** What markedColors is while another category uses the selected `color` (CATEGORIES-9.3). */
 const inUseAndSelected = (color: string) => [
   [`Color ${color} already in use`, true],
 ];
@@ -990,6 +992,29 @@ const inUse = (color: string) =>
   screen
     .queryAllByRole('button', { name: `Color ${color} already in use` })
     .some(isDisabled);
+
+/** Whether the open category form says that every color is used. */
+const saysAllColorsUsed = () =>
+  screen.queryByText('All category colors are already in use.') !== null;
+
+/** How many colors of the open category form no other category uses. */
+const freeColors = () =>
+  screen.queryAllByRole('button', { name: /^Select color / }).length;
+
+/** Hands the app another phone's events, stamped at T+15000, that add to Brisbane one category with each of `colors`. */
+async function anotherPhoneAddsCategoriesWith(colors: readonly string[]) {
+  await receive(
+    await groupId('Brisbane'),
+    ...colors.map((color, index) =>
+      created(
+        'category',
+        `d0000000-0000-4000-8000-0000000001${String(index).padStart(2, '0')}`,
+        at(START + MINUTE / 4, index + 1),
+        { name: `Extra ${index + 1}`, color, archived: false },
+      ),
+    ),
+  );
+}
 
 /** Hands the app another phone's event, stamped at T+30000, that gives Brisbane's category with this ID `color`. */
 async function anotherPhoneRecolors(id: string, color: string) {
@@ -1011,7 +1036,7 @@ async function anotherPhoneAddsHotels(color: string) {
   );
 }
 
-test('[CATEGORIES-71.1] marks as selected the color Edit Category opens with, though another category already has it, and Save keeps it', async () => {
+test('[CATEGORIES-9.3] marks as selected the color Edit Category opens with, though another category already has it, and Save keeps it', async () => {
   await startShared();
   const travel = await categoryOf('Brisbane', 'Travel');
   await changedBeforeOpening(travel.id, { color: '#FBC02D' });
@@ -1028,7 +1053,7 @@ test('[CATEGORIES-71.1] marks as selected the color Edit Category opens with, th
   expect(opened).toEqual([true, inUseAndSelected('#FBC02D')]);
 });
 
-test('[CATEGORIES-71.1] keeps the color Edit Category opened with marked as selected when another category gets it while the form is open, and Save keeps it', async () => {
+test('[CATEGORIES-9.3] [CATEGORIES-71.1] keeps the color Edit Category opened with marked as selected when another category gets it while the form is open, and Save keeps it', async () => {
   await startShared();
   const travel = await categoryOf('Brisbane', 'Travel');
   await openGroupCategories(await groupId('Brisbane'));
@@ -1048,7 +1073,7 @@ test('[CATEGORIES-71.1] keeps the color Edit Category opened with marked as sele
   expect(beforeSave).toEqual(inUseAndSelected('#FBC02D'));
 });
 
-test('[CATEGORIES-71.1] keeps a color tapped on Edit Category marked as selected when another category gets it while the form is open, and Save saves it', async () => {
+test('[CATEGORIES-9.3] [CATEGORIES-71.1] keeps a color tapped on Edit Category marked as selected when another category gets it while the form is open, and Save saves it', async () => {
   await startShared();
   const travel = await categoryOf('Brisbane', 'Travel');
   await openGroupCategories(await groupId('Brisbane'));
@@ -1066,7 +1091,7 @@ test('[CATEGORIES-71.1] keeps a color tapped on Edit Category marked as selected
   expect(afterEvent).toEqual([true, inUseAndSelected('#43A047')]);
 });
 
-test('[CATEGORIES-71.1] selects another color when it is tapped, and not again the one left, which another category has', async () => {
+test('[CATEGORIES-9.3] selects another color when it is tapped, and not again the one left, which another category has', async () => {
   await startShared();
   const travel = await categoryOf('Brisbane', 'Travel');
   await changedBeforeOpening(travel.id, { color: '#FBC02D' });
@@ -1080,19 +1105,19 @@ test('[CATEGORIES-71.1] selects another color when it is tapped, and not again t
     screen.getByRole('button', { name: 'Color #FBC02D already in use' }),
   );
   await settle();
-  const afterSecond = markedColors();
+  const afterSecond = [inUse('#FBC02D'), markedColors()];
   await closeForm('Save');
   const listed = categoriesShown().active;
   await closeGroupCategories();
 
   expect(afterFirst).toEqual([true, [['Select color #43A047', false]]]);
-  expect(afterSecond).toEqual([['Select color #43A047', false]]);
+  expect(afterSecond).toEqual([true, [['Select color #43A047', false]]]);
   expect(listed[2]).toEqual(['Shopping', '#43A047']);
   expect(listed[6]).toEqual(['Travel', '#FBC02D']);
   expect(opened).toEqual(inUseAndSelected('#FBC02D'));
 });
 
-test('[CATEGORIES-71.1] keeps the color New Category opened with marked as selected when another phone adds a category with it while the form is open, and Add saves it', async () => {
+test('[CATEGORIES-9.3] [CATEGORIES-71.1] keeps the color New Category opened with marked as selected when another phone adds a category with it while the form is open, and Add saves it', async () => {
   await startShared();
   await openGroupCategories(await groupId('Brisbane'));
   await openNewCategory();
@@ -1113,7 +1138,7 @@ test('[CATEGORIES-71.1] keeps the color New Category opened with marked as selec
   expect(beforeAdd).toEqual(inUseAndSelected('#43A047'));
 });
 
-test('[CATEGORIES-71.1] keeps a color tapped on New Category marked as selected when another phone adds a category with it while the form is open, and Add saves it', async () => {
+test('[CATEGORIES-9.3] [CATEGORIES-71.1] keeps a color tapped on New Category marked as selected when another phone adds a category with it while the form is open, and Add saves it', async () => {
   await startShared();
   await openGroupCategories(await groupId('Brisbane'));
   await openNewCategory();
@@ -1122,6 +1147,7 @@ test('[CATEGORIES-71.1] keeps a color tapped on New Category marked as selected 
   await anotherPhoneAddsHotels('#C62828');
   const afterEvent = [inUse('#C62828'), markedColors()];
   await typeName('Gym');
+  const beforeAdd = markedColors();
   await closeForm('Add');
   const listed = categoriesShown().active;
   await closeGroupCategories();
@@ -1129,6 +1155,62 @@ test('[CATEGORIES-71.1] keeps a color tapped on New Category marked as selected 
   expect(listed).toContainEqual(['Hotels', '#C62828']);
   expect(listed).toContainEqual(['Gym', '#C62828']);
   expect(afterEvent).toEqual([true, inUseAndSelected('#C62828')]);
+  expect(beforeAdd).toEqual(inUseAndSelected('#C62828'));
+});
+
+test('[CATEGORIES-9.3] [CATEGORIES-13.4] [CATEGORIES-71.1] keeps the last free color New Category opened with when another phone adds a category with it while the form is open, does not say that all colors are used, and Add saves it', async () => {
+  await startShared();
+  await anotherPhoneAddsCategoriesWith(PALETTE.slice(9, 26));
+  await openGroupCategories(await groupId('Brisbane'));
+  await openNewCategory();
+  const opened = [markedColors(), saysAllColorsUsed()];
+
+  await anotherPhoneAddsHotels('#F2858D');
+  const afterEvent = [inUse('#F2858D'), freeColors(), markedColors()];
+  await typeName('Gym');
+  const beforeAdd = [markedColors(), saysAllColorsUsed()];
+  await closeForm('Add');
+  const listed = categoriesShown().active;
+  await closeGroupCategories();
+
+  expect(opened).toEqual([[['Select color #F2858D', false]], false]);
+  expect(listed).toContainEqual(['Hotels', '#F2858D']);
+  expect(listed).toContainEqual(['Gym', '#F2858D']);
+  expect(afterEvent).toEqual([true, 0, inUseAndSelected('#F2858D')]);
+  expect(beforeAdd).toEqual([inUseAndSelected('#F2858D'), false]);
+});
+
+test('[CATEGORIES-9.3] [CATEGORIES-13.4] does not say that all colors are used on an Edit Category whose color another category has too, when the other categories use all 27', async () => {
+  await startShared();
+  const travel = await categoryOf('Brisbane', 'Travel');
+  await changedBeforeOpening(travel.id, { color: '#FBC02D' });
+  await anotherPhoneAddsCategoriesWith(['#3949AB', ...PALETTE.slice(9)]);
+  await openGroupCategories(await groupId('Brisbane'));
+  await openEditCategory('Shopping');
+
+  const opened = [freeColors(), markedColors(), saysAllColorsUsed()];
+  await closeForm('Save');
+  const listed = categoriesShown().active;
+  await closeGroupCategories();
+
+  expect(listed[2]).toEqual(['Shopping', '#FBC02D']);
+  expect(listed[6]).toEqual(['Travel', '#FBC02D']);
+  expect(opened).toEqual([0, inUseAndSelected('#FBC02D'), false]);
+});
+
+test('[CATEGORIES-71.1] leaves the color of a New Category opened from the expense form free and marked as selected when another phone adds a category with it', async () => {
+  await startShared();
+  await openNewExpense();
+  await fillForm({ amount: '100.01', title: 'Dinner' });
+  await chooseGroup('Brisbane');
+  await openNewCategoryFromExpenseForm();
+  const opened = markedColors();
+
+  await anotherPhoneAddsHotels('#43A047');
+  const afterEvent = [inUse('#43A047'), markedColors()];
+
+  expect(opened).toEqual([['Select color #43A047', false]]);
+  expect(afterEvent).toEqual([false, [['Select color #43A047', false]]]);
 });
 
 // What writes no event
