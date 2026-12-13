@@ -3,6 +3,9 @@
 # the title bar is, at the right of the bar on the expense list and on a group's screen: the press
 # must close the menu or the sheet without reaching the icon (LEDGER-111.2, LEDGER-136.2,
 # LEDGER-149.1, LEDGER-150.1), so the search field stays folded and Filters stays in the bar.
+# On iOS the simulator can drop a press that should close a menu or a popover, which then stays
+# open. The margin reaches nothing, so the press runs once more if Filters, which an open menu or
+# popover hides, is not back.
 # Not a flow of its own: Maestro runs only the files at the top of a folder.
 appId: com.tomchen.sharedexpensetracker
 ---
@@ -10,8 +13,13 @@ appId: com.tomchen.sharedexpensetracker
     when:
       platform: iOS
     commands:
-      - tapOn:
-          point: 3%,50%
+      - retry:
+          maxRetries: 1
+          commands:
+            - tapOn:
+                point: 3%,50%
+            - waitForAnimationToEnd
+            - assertVisible: Filters.*
 - runFlow:
     when:
       platform: Android

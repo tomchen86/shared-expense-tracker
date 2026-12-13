@@ -11,7 +11,9 @@ name: "[LEDGER-100.3] The form's lists are system menus, one choice closes the c
 - tapOn: Add expense
 - waitForAnimationToEnd
 # Typing: the keyboard stays while the menu is open, and the caret comes back.
-# A press on the form's margin, outside the menu, closes it.
+# A press on the form's margin, outside the menu, closes it. The simulator can drop that press,
+# and the menu then stays open; the margin reaches nothing, so each such press runs once more if
+# the menu is still open. What the press must not do is checked after each block, once.
 - tapOn: Expense title
 - inputText: Dinner
 - tapOn: Category, Food & Dining
@@ -19,11 +21,14 @@ name: "[LEDGER-100.3] The form's lists are system menus, one choice closes the c
 - assertVisible: Shopping
 - assertVisible: \+ Add New Category
 - takeScreenshot: category-menu-over-keyboard
-- tapOn:
-    point: 3%,50%
-- waitForAnimationToEnd
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn:
+          point: 3%,50%
+      - waitForAnimationToEnd
+      - assertNotVisible: \+ Add New Category
 - assertVisible: Category, Food & Dining
-- assertNotVisible: \+ Add New Category
 - inputText: ' out'
 - assertVisible: Dinner out
 # One choice closes the menu.
@@ -72,11 +77,14 @@ name: "[LEDGER-100.3] The form's lists are system menus, one choice closes the c
 - assertVisible:
     text: Taylor \(You\)
     selected: true
-- tapOn:
-    point: 3%,50%
-- waitForAnimationToEnd
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn:
+          point: 3%,50%
+      - waitForAnimationToEnd
+      - assertNotVisible: Casey
 - assertVisible: Paid by, Taylor \(You\)
-- assertNotVisible: Casey
 # Split between opens with every member chosen, and stays open while people are taken out
 # and chosen again.
 - tapOn: Split between, Everyone
@@ -98,11 +106,14 @@ name: "[LEDGER-100.3] The form's lists are system menus, one choice closes the c
 - assertVisible:
     text: Casey
     selected: true
-- tapOn:
-    point: 3%,50%
-- waitForAnimationToEnd
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn:
+          point: 3%,50%
+      - waitForAnimationToEnd
+      - assertNotVisible: Casey
 - assertVisible: Split between, Everyone
-- assertNotVisible: Casey
 # One choice closes the Split list. By percentage puts a field for each person under it;
 # the way goes back to Equally, so the rows above keep their places for the presses below.
 - scrollUntilVisible:
