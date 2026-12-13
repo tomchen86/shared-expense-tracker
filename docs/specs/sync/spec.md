@@ -2,1566 +2,1566 @@
 
 ## Purpose
 
-共同帳本的同步：每支手機把自己和別人的修改合併成同一個結果所用的規則，手機 app 怎麼把共同帳本的變更寫成事件、怎麼套用收到的事件，API 怎麼替手機存下和轉送加密過的事件（SYNC-45.2 到 SYNC-64.1、SYNC-378.1）、怎麼清掉不必再留的事件和資料（SYNC-134.3 到 SYNC-148.1、SYNC-379.1），以及手機 app 怎麼和 API 同步一個共同帳本：加密、下載、上傳，和什麼時候同步（SYNC-66.1 到 SYNC-79.1、SYNC-82.1 到 SYNC-97.1、SYNC-160.2、SYNC-161.1），和落後的手機怎麼靠別支成員手機的快照補上資料（SYNC-162.1 到 SYNC-173.1）。規則放在 `packages/domain`，是純函式：不讀時鐘，不用亂數，比較字串時不依語言設定，所以每支手機算出的結果都一樣（ADR-0016）。domain 只判定和合併交給它的事件；手機 app 把變更寫成待上傳的事件（SYNC-20.1 到 SYNC-27.2、SYNC-33.1 到 SYNC-35.1、SYNC-38.1、SYNC-410.1、SYNC-411.1），把收到的事件判定、合併之後寫進支出、分類、群組和成員的資料（SYNC-28.3 到 SYNC-32.1、SYNC-36.4、SYNC-37.1、SYNC-39.1 到 SYNC-44.1）。
+Sync of shared ledgers: the rules every phone uses to merge its own changes and others' into one result, how the mobile app writes a shared ledger's changes as events and how it applies received events, how the API stores and relays encrypted events for the phones (SYNC-45.2 to SYNC-64.1, SYNC-378.1) and how it clears the events and data it no longer needs to keep (SYNC-134.3 to SYNC-148.1, SYNC-379.1), and how the mobile app syncs a shared ledger with the API: encryption, download, upload, and when to sync (SYNC-66.1 to SYNC-79.1, SYNC-82.1 to SYNC-97.1, SYNC-160.2, SYNC-161.1), and how a phone that has fallen behind fills in its data from another member phone's snapshot (SYNC-162.1 to SYNC-173.1). The rules sit in `packages/domain` as pure functions: they read no clock, use no randomness, and compare strings without depending on the language setting, so every phone computes the same result (ADR-0016). The domain package only judges and merges the events given to it; the mobile app writes changes as events waiting to upload (SYNC-20.1 to SYNC-27.2, SYNC-33.1 to SYNC-35.1, SYNC-38.1, SYNC-410.1, SYNC-411.1), and judges and merges received events, then writes them into the data of expenses, categories, groups and members (SYNC-28.3 to SYNC-32.1, SYNC-36.4, SYNC-37.1, SYNC-39.1 to SYNC-44.1).
 
-紀錄是共同帳本裡同步的一筆資料，有支出、分類、群組、成員、邀請、「不是重複」、名冊和還款八種，用種類和 ID 辨認。每筆紀錄分成幾個單位（SYNC-5.2、SYNC-6.2、SYNC-80.2、SYNC-200.1、SYNC-250.2、SYNC-380.1），合併時一個單位整個一起換。事件是一次修改：改一筆紀錄的一個或幾個單位，或永久刪除這筆紀錄；一筆紀錄的第一個事件帶著它的每一個單位，只有支出的店家和分類的圖示例外：沒有店家的支出，第一個事件不帶這個單位（SYNC-5.2）；分類的圖示可以不在第一個事件裡，沒有選過也沒有收到圖示的分類沒有這個單位（SYNC-469.1），這個 app 把它寫在自己的一個事件裡（SYNC-472.3），群組變成共同帳本時替選了圖示的分類記下它（SYNC-473.1），收到的圖示存進分類（SYNC-474.2）。事件有哪些欄位、各是什麼型別，定義在 `packages/domain` 的程式裡。每個事件帶著格式版本，這裡寫的是格式版本 1 的規則。把支出移到垃圾桶或還原（ledger），改的是「在不在垃圾桶裡」這個單位，不是永久刪除。
+A record is one piece of synced data in a shared ledger, of eight kinds: expense, category, group, member, invite, "not a duplicate", roster and repayment, identified by its kind and ID. Each record is divided into units (SYNC-5.2, SYNC-6.2, SYNC-80.2, SYNC-200.1, SYNC-250.2, SYNC-380.1), and a merge replaces a unit as a whole. An event is one change: it changes one unit or several units of one record, or permanently deletes that record; a record's first event carries every one of its units, with only an expense's store and a category's icon as exceptions: for an expense with no store, the first event does not carry that unit (SYNC-5.2); a category's icon may be absent from the first event, and a category for which no icon has been chosen or received does not have that unit (SYNC-469.1); this app writes it in an event of its own (SYNC-472.3), records it, when a group becomes a shared ledger, for the categories that chose an icon (SYNC-473.1), and stores a received icon in the category (SYNC-474.2). Which fields an event has, and their types, are defined in the code of `packages/domain`. Every event carries a format version, and the rules written here are those of format version 1. Moving an expense to the trash or restoring it (ledger) changes the unit "whether it is in the trash"; it is not a permanent deletion.
 
-時間戳記由毫秒、計數器和裝置 ID 組成（SYNC-1.1）；每個事件有一個，它改的單位都用這一個。校正後的時間是手機的時鐘加上它和伺服器的時間差（ADR-0015）。手機看過的最新時間戳記，是它合併過的事件裡最晚的時間戳記，自己的修改也算（SYNC-15.1）；匯入匯出檔之後，這支手機匯入之前看過的和匯出檔裡的也算（BACKUP-27.1）。單位根據的版本，是寫下這次修改時，這個單位在那支手機上原本的時間戳記，在 Edit Expense 存下的修改和在分類表單存下的名稱、顏色和圖示則是打開表單時這個單位的時間戳記（SYNC-23.5、SYNC-476.1、SYNC-472.3）；原本沒有這個單位就不帶。收到時間是 API 收到事件的時間，同一個事件在每支手機上都一樣；手機判定自己還沒送出的修改時沒有收到時間。
+A stamp is made of milliseconds, a counter and a device ID (SYNC-1.1); each event has one, and every unit it changes uses that one. The corrected time is the phone's clock plus the clock offset between it and the server (ADR-0015). The latest stamp the phone has seen is the latest stamp among the events it has merged, its own changes included (SYNC-15.1); after an export file is imported, those this phone had seen before the import and those in the export file count too (BACKUP-27.1). The version a unit is based on is the stamp that unit had on that phone when the change was written, except that for a change saved on Edit Expense, and for a name, color and icon saved on the category form, it is the unit's stamp when the form opened (SYNC-23.5, SYNC-476.1, SYNC-472.3); when the unit did not exist before, none is carried. The received time is the time the API received the event, the same for one event on every phone; a phone judging its own changes it has not sent yet has no received time.
 
-判定只看一個事件和它的外層資訊，結果是可以套用、不套用，或不認得它的格式版本（SYNC-3.1 到 SYNC-10.2、SYNC-65.1、SYNC-451.1、SYNC-467.1、SYNC-468.1），所以每支手機對同一個事件的判定都一樣；不套用的事件不合併，就像不存在。外層資訊是事件的收到時間和上傳的裝置 ID，也就是上傳這個事件的那支手機的裝置 ID，同一個事件在每支手機上都一樣；手機判定自己還沒送出的修改時沒有外層資訊。合併是把可以套用的事件併進它指的那筆紀錄（SYNC-11.1 到 SYNC-13.1、SYNC-15.1 到 SYNC-17.1、SYNC-19.2、SYNC-382.1 到 SYNC-388.1、SYNC-470.1、SYNC-471.1）。合併的結果是這筆紀錄每個單位的值和時間戳記；紀錄被永久刪除之後只剩刪除紀錄，也就是刪除它的事件的時間戳記。手機自己的金額修改，是這支手機自己對一筆支出最後一次改金額那一組時，那個事件的時間戳記和那一組的內容；別人的事件有沒有蓋掉它，只拿這兩個相比（SYNC-14.2）；手機自己對一筆還款的金額修改也一樣（SYNC-384.1）。
+Judging looks only at one event and its envelope, and its result is that the event can be applied, that it is not applied, or an unsupported format version (SYNC-3.1 to SYNC-10.2, SYNC-65.1, SYNC-451.1, SYNC-467.1, SYNC-468.1), so every phone judges the same event the same way; an event not applied is not merged, as if it did not exist. The envelope is the event's received time and the uploader's device ID, that is, the device ID of the phone that uploaded this event, the same for one event on every phone; a phone judging its own changes it has not sent yet has no envelope. Merging is folding an event that can be applied into the record it refers to (SYNC-11.1 to SYNC-13.1, SYNC-15.1 to SYNC-17.1, SYNC-19.2, SYNC-382.1 to SYNC-388.1, SYNC-470.1, SYNC-471.1). The merged result is the value and stamp of each of this record's units; once a record is permanently deleted, only its tombstone is left, that is, the stamp of the event that deleted it. The phone's own money change is the stamp of the event with which this phone itself last changed an expense's money unit, and the content of that unit; whether another phone's event has overwritten it is decided by comparing these two only (SYNC-14.2); the same goes for the phone's own money change to a repayment (SYNC-384.1).
 
-下面的情境裡，時間戳記寫成「毫秒/計數器/裝置 ID」，例如 `2000/0/phone-a`。Dinner 是這樣一筆支出：標題「Dinner」，日期 `2025-03-14`，沒有備註，分類是 Food & Dining、`#D81B60`，金額那一組是 10001 USD、Casey 付 10001、分攤依序是 Blake 3334、Taylor 3334、Casey 3333，不在垃圾桶裡；它的第一個事件的時間戳記是 `1000/0/phone-a`。
+In the scenarios below, a stamp is written as "milliseconds/counter/device ID", for example `2000/0/phone-a`. Dinner is this expense: the title "Dinner", the date `2025-03-14`, no note, the category Food & Dining, `#D81B60`, the money unit 10001 USD, Casey paying 10001, the shares, in order, Blake 3334, Taylor 3334, Casey 3333, not in the trash; the stamp of its first event is `1000/0/phone-a`.
 
-還款、店家和分法（SYNC-380.1 到 SYNC-391.2、SYNC-435.1 到 SYNC-438.1，ADR-0058）：還款是共同帳本的一種紀錄，說一位成員把錢還給另一位。它有日期、金額那一組和在不在垃圾桶裡三個單位（SYNC-380.1）；還款的金額那一組是金額、幣別、付款的人和收款的人，付款的人是還錢的那一位，收款的人是收到錢的那一位。它沒有標題、備註和分類，和支出一樣逐單位合併（SYNC-382.1 到 SYNC-385.1）。店家是支出的第七個單位（SYNC-5.2）：店名、地址和位置，位置是緯度和經度；這個單位的值也可以是「沒有店家」，那是使用者拿掉店家之後的值。支出可以一直沒有這個單位，沒有它的支出就是沒有店家；下面說支出的六個單位，指的是店家以外的六個。店家整個一起合併（SYNC-386.1、SYNC-387.1）。分法在這份規格裡是支出的金額那一組裡可以有的一項（SYNC-381.1），也寫成金額那一組帶著的分法；表單上選的分法（ledger 的 LEDGER-282.3）由存檔的那支手機寫成它（SYNC-435.1），其他成員的手機收到之後，那筆支出的分法（LEDGER-287.4）就是它給的（SYNC-391.2）。金額那一組帶著的分法說這筆支出的分攤是怎麼得出來的：表單顯示的方式、分攤的人、一行一行的金額，和剩下的怎麼分；分法裡的行，是其中一筆指定的金額，例如 By item 的一個品項。每支手機計算和顯示用的都是分攤；domain 不從分法算出分攤，也不拿兩者相比。分法和金額、幣別、付款、分攤一起換（SYNC-12.2），兩組金額相同也要分法相同（SYNC-14.2、SYNC-388.1）。還款在手機 app 這一邊和支出一樣同步：這支手機記下、修改、刪除和還原的還款都寫成事件（SYNC-420.1 到 SYNC-423.1、SYNC-427.2），收到的還款是這個群組的還款，顯示在畫面上、算進淨額（SYNC-389.3），它也有金額的標記和沒有套用的變更（SYNC-424.1 到 SYNC-426.1）。店家和支出的其他單位一樣同步：這支手機把表單上的店家寫進事件（SYNC-22.3、SYNC-23.5），群組變成共同帳本時替有店家的支出記下它（SYNC-410.1），收到的店家存進支出、照常顯示（SYNC-390.3）；支出的店家還不同步的 app 留在這支手機上、還沒送出的店家和拿掉店家的修改，同步時在上傳之前寫成事件（SYNC-411.1）。分法也同步：這支手機把表單的分法寫進事件的金額那一組（SYNC-22.3、SYNC-23.5、SYNC-435.1），Equally 不寫，因為不帶分法而分攤是平分的結果的支出在每支手機上本來就是 Equally（LEDGER-287.4）；群組變成共同帳本時替每筆支出記下它（SYNC-436.1）；每支手機上一筆支出的分法是它的金額那一組給的，別支手機換了金額那一組時跟著換（SYNC-391.2、ledger 的 LEDGER-288.3）；分法還不同步的 app 留在這支手機上、還沒送出的分法，同步時在上傳之前寫成事件（SYNC-437.1）；成員的手機都同步之後，每筆支出的分法和份額都一樣（SYNC-438.1）。
+Repayments, stores and splits (SYNC-380.1 to SYNC-391.2, SYNC-435.1 to SYNC-438.1, ADR-0058): a repayment is a kind of record of a shared ledger, saying that one member paid money back to another. It has three units: date, money unit and whether it is in the trash (SYNC-380.1); a repayment's money unit is the amount, the currency, the payer and the receiver: the payer is the one who paid the money back, and the receiver is the one who received it. It has no title, note or category, and merges unit by unit as an expense does (SYNC-382.1 to SYNC-385.1). The store is an expense's seventh unit (SYNC-5.2): the store name, the address and the location, the location being a latitude and a longitude; this unit's value can also be "no store", which is the value after the user removes the store. An expense may never have this unit, and an expense without it has no store; where an expense's six units are mentioned below, they are the six other than the store. The store is merged as a whole (SYNC-386.1, SYNC-387.1). A split, in this spec, is an item an expense's money unit may have (SYNC-381.1), also written as the split the money unit carries; the split chosen on the form (ledger's LEDGER-282.3) is written as one by the phone that saves (SYNC-435.1), and once the other members' phones receive it, the split of that expense (LEDGER-287.4) is the one it gives (SYNC-391.2). The split the money unit carries says how the expense's shares were reached: the way the form shows, the people sharing, the amounts row by row, and how the rest is split; a row of a split is one of the assigned amounts, for example an item of By item. Every phone calculates and shows with the shares; the domain package neither computes shares from the split nor compares the two. The split is replaced together with the amount, currency, payments and shares (SYNC-12.2), and two money units are the same only if their splits are the same too (SYNC-14.2, SYNC-388.1). On the mobile app's side, repayments sync as expenses do: the repayments this phone records, edits, deletes and restores are all written as events (SYNC-420.1 to SYNC-423.1, SYNC-427.2), a received repayment is a repayment of this group, shown on screen and counted in the net (SYNC-389.3), and repayments also have the amount mark and changes not applied (SYNC-424.1 to SYNC-426.1). The store syncs like an expense's other units: this phone writes the store on the form into the event (SYNC-22.3, SYNC-23.5), records it for the expenses with a store when a group becomes a shared ledger (SYNC-410.1), and stores a received store in the expense and shows it as usual (SYNC-390.3); stores and store removals not yet sent, which an app that did not yet sync expenses' stores left on this phone, are written as events before uploading when syncing (SYNC-411.1). Splits sync too: this phone writes the form's split into the event's money unit (SYNC-22.3, SYNC-23.5, SYNC-435.1), but not Equally, because an expense that carries no split and whose shares are the result of an even split is Equally on every phone anyway (LEDGER-287.4); when a group becomes a shared ledger, it records the split for every expense (SYNC-436.1); on every phone, an expense's split is the one its money unit gives, and it changes when another phone replaces the money unit (SYNC-391.2, ledger's LEDGER-288.3); splits not yet sent, which an app that did not yet sync splits left on this phone, are written as events before uploading when syncing (SYNC-437.1); once the members' phones have all synced, every expense's split and shares are the same (SYNC-438.1).
 
-這三樣在 domain 的情境沿用上面的寫法。Blake 的還款是這樣一筆還款：ID 是 `payback`，日期 `2025-03-20`，金額那一組是 5000 USD、付款的人 `blake`、收款的人 `casey`，不在垃圾桶裡；它的第一個事件的時間戳記是 `1000/0/phone-b`。Starbucks 是這樣一個店家：店名「Starbucks Taipei 101」，地址「No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110」，緯度 25.033964，經度 121.564468；Night market stall 是只有店名「Night market stall」、沒有地址也沒有位置的店家。Dinner 平均的分法是：方式 Equally，分攤的人依序是 `blake`、`taylor`、`casey`，沒有行，剩下的平均分給每一位。Dinner 的品項是這樣的分法：方式 By item，分攤的人依序是 `blake`、`taylor`、`casey`，行依序是 4001 的「Pizza」和 6000 的「Drinks」，都給每一位，剩下的平均分給每一位。
+The domain scenarios for these three follow the writing above. Blake's repayment is this repayment: the ID `payback`, the date `2025-03-20`, the money unit 5000 USD, the payer `blake`, the receiver `casey`, not in the trash; the stamp of its first event is `1000/0/phone-b`. Starbucks is this store: the store name "Starbucks Taipei 101", the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", latitude 25.033964, longitude 121.564468; Night market stall is a store with only the store name "Night market stall", and neither an address nor a location. Dinner's even split is: the way Equally, the people sharing, in order, `blake`, `taylor`, `casey`, no rows, the rest split evenly among everyone. Dinner's items is this split: the way By item, the people sharing, in order, `blake`, `taylor`, `casey`, the rows, in order, 4001 for "Pizza" and 6000 for "Drinks", each for everyone, the rest split evenly among everyone.
 
-手機 app 這一邊的情境（SYNC-389.3 到 SYNC-391.2、SYNC-410.1、SYNC-411.1、SYNC-420.1 到 SYNC-428.1、SYNC-435.1 到 SYNC-438.1）沿用下面手機 app 的情境，經由快照的沿用快照的情境；說這支手機的快照有什麼，是它這時替這個共同帳本產生的快照裡的紀錄（SYNC-114.3）。「別支手機的還款」是 `phone-b` 記的一筆還款：日期 `2026-10-30`，5000 USD，付款的人是 Taylor，收款的人是 Casey，寫的是他們在 Brisbane 的成員 ID，不在垃圾桶裡；除非另外說明，它的第一個事件的時間戳記是 `T+120000/0/phone-b`。Starbucks 和 Night market stall 是上面那兩個店家。Dinner 的品項和 Dinner 平均的分法是上面那兩個分法，裡面的人寫的是 Blake、Taylor 和 Casey 在 Brisbane 的成員 ID。「帶著品項的事件」是 `phone-b` 把 Dinner 的金額那一組改成金額、幣別、付款和分攤都和這時存著的一樣、另外帶著 Dinner 的品項的事件；除非另外說明，時間戳記是 `T+120000/0/phone-b`，根據的版本是 Dinner 的金額那一組這時的時間戳記。
+The scenarios of the mobile app's side (SYNC-389.3 to SYNC-391.2, SYNC-410.1, SYNC-411.1, SYNC-420.1 to SYNC-428.1, SYNC-435.1 to SYNC-438.1) follow the mobile app's scenarios below, and those that go through a snapshot also follow the snapshot scenarios; what this phone's snapshot has means the records in the snapshot it generates for this shared ledger at that moment (SYNC-114.3). "another phone's repayment" is a repayment `phone-b` records: date `2026-10-30`, 5000 USD, Taylor as the payer and Casey as the receiver, written as their member IDs in Brisbane, not in the trash; unless stated otherwise, the stamp of its first event is `T+120000/0/phone-b`. Starbucks and Night market stall are the two stores above. Dinner's items and Dinner's even split are the two splits above, with the people in them written as Blake's, Taylor's and Casey's member IDs in Brisbane. "the event with items" is the event in which `phone-b` changes Dinner's money unit to one whose amount, currency, payments and shares are all the same as those stored at that moment, and which carries Dinner's items besides; unless stated otherwise, its stamp is `T+120000/0/phone-b`, and the version it is based on is the stamp Dinner's money unit has at that moment.
 
-還款在手機 app 這一邊（SYNC-389.3、SYNC-420.1 到 SYNC-428.1）：這個群組的還款，或說它存著的還款，是 ledger 存著的還款（LEDGER-344.1）；還款的紀錄的付款的人是它還的人，收款的人是它收的人，共同帳本存著的還款是合併的結果（SYNC-389.3）。這支手機對一筆還款自己的金額修改，是它自己最後一次寫下這筆還款金額那一組的事件的時間戳記和那一組的內容（SYNC-424.1），只留在這支手機。被蓋掉過的還款和需要確認的還款照支出的說法（下面「金額的標記」）：需要確認的還款，是被蓋掉過、不在垃圾桶裡，而且存著的金額那一組和自己的金額修改記著的那一組不同的還款；現在的那一組是它存著的金額、幣別、還的人和收的人，你的那一組是自己的金額修改記著的那一組；兩組相同，是金額、幣別、付款的人和收款的人都相同（SYNC-384.1）。只記在這支手機上的還款，是共同帳本存著、本機資料卻沒有它的紀錄的還款；紀錄還缺單位的還款，是共同帳本存著、本機資料替它記著的單位卻不到三個、也沒有它的刪除紀錄的還款，只記在這支手機上的還款也算（SYNC-427.2）。套用之後照新的資料顯示的畫面，不包括已經開著的 New Repayment 和 Edit Repayment（ledger 的 LEDGER-390.1）。這些情境除非另外說明都有 Dinner；「Taylor 的還款」是這支手機接著在 Brisbane 的 New Repayment 記下的：From 是 You，To 是 Casey，金額「50.00」，日期 `2026-10-30`，也就是 5000 USD、付款的人 Taylor、收款的人 Casey，它的第一個事件是 `T+60000/1/phone-a`；「把還款改成 60.00」是在 Taylor 的還款的 Edit Repayment 把金額改成「60.00」後按 Save，寫出 `T+60000/2/phone-a` 的事件；「別支手機的 90.00」是 `phone-b` 把 Taylor 的還款的金額那一組改成 9000 USD、付款的人 Taylor、收款的人 Casey 的事件，除非另外說明，時間戳記是 `T+120000/0/phone-b`，根據的版本是 `T+60000/1/phone-a`，所以寫它的手機沒看過那次 60.00。只有 Dinner 時，Brisbane 的畫面上你的淨額是「You owe: $33.34」；再有 Taylor 的還款或別支手機的還款時是「You're owed: $16.66」。
+Repayments on the mobile app's side (SYNC-389.3, SYNC-420.1 to SYNC-428.1): this group's repayments, or the repayments it stores, are the repayments ledger stores (LEDGER-344.1); the payer of a repayment's record is its payer, the receiver its receiver, and the repayments a shared ledger stores are the merged result (SYNC-389.3). This phone's own money change to a repayment is the stamp of the event with which it last wrote this repayment's money unit itself, and the content of that unit (SYNC-424.1), kept only on this phone. An overwritten repayment and a repayment that needs review follow what is said for expenses (below, "The amount mark"): a repayment that needs review is a repayment that has been overwritten, is not in the trash, and whose stored money unit differs from the unit the own money change records; the current unit is its stored amount, currency, payer and receiver, and your unit is the unit the own money change records; two units are the same when the amount, currency, payer and receiver are all the same (SYNC-384.1). A repayment recorded only on this phone is a repayment a shared ledger stores while the local data has no record of it; a repayment whose record lacks units is a repayment a shared ledger stores for which the local data records fewer than three units and no tombstone, a repayment recorded only on this phone included (SYNC-427.2). The screens that show the new data after applying do not include New Repayment and Edit Repayment already open (ledger's LEDGER-390.1). Unless stated otherwise, these scenarios have Dinner; "Taylor's repayment" is the one this phone then records on Brisbane's New Repayment: From is You, To is Casey, the amount "50.00", the date `2026-10-30`, that is, 5000 USD, the payer Taylor, the receiver Casey, and its first event is `T+60000/1/phone-a`; "changing the repayment to 60.00" is changing the amount to "60.00" on Edit Repayment of Taylor's repayment and tapping Save, which writes the event `T+60000/2/phone-a`; "another phone's 90.00" is the event in which `phone-b` changes Taylor's repayment's money unit to 9000 USD, the payer Taylor, the receiver Casey; unless stated otherwise, its stamp is `T+120000/0/phone-b` and the version it is based on is `T+60000/1/phone-a`, so the phone that wrote it has not seen that 60.00. With only Dinner, your net on Brisbane's screen is "You owe: $33.34"; with Taylor's repayment or another phone's repayment as well, it is "You're owed: $16.66".
 
-手機 app 這一邊，共同帳本是在這支手機上已經變成共同帳本的群組（SYNC-20.1），它的紀錄是這個群組、它的成員和前成員、它的分類、它的支出、它的邀請（sharing）、它的「不是重複」紀錄（SYNC-203.1）、它的名冊和它的還款（SYNC-389.3、SYNC-420.1），封存的分類、垃圾桶裡的支出和垃圾桶裡的還款也算；邀請的事件由建立和撤回邀請的時候寫下（SHARING-97.1、SHARING-102.1），套用見 SYNC-81.1；名冊是這個共同帳本的名冊紀錄，每支加入過的手機一筆（SYNC-250.2），由成員同意加入申請的時候寫下（SHARING-196.2），手機離開時改成不代表任何人（SHARING-271.1），它和這支手機是誰一起決定每位成員存著的使用者 ID（SYNC-251.2）：有手機的成員，是存著使用者 ID 的成員，也就是你在這個共同帳本裡的成員，和名冊裡有別支手機的紀錄代表、而那筆紀錄的使用者 ID 不是你的使用者 ID 的成員；別支手機代表的成員，是名冊裡有別支手機的紀錄代表的成員，不看那筆紀錄的使用者 ID，移除和「是否被移出群組」的例外看的是這一種（SYNC-36.4、SHARING-270.2）；個人支出、個人分類和還不是共同帳本的群組都不是共同帳本的紀錄。群組什麼時候變成共同帳本（邀請）不在這裡。這支手機的裝置 ID 是群組變成共同帳本時交給手機 app 的裝置 ID。手機還沒有從伺服器得知時間差之前，校正後的時間就是手機的時鐘。本機資料替共同帳本的每筆紀錄記著每個單位的值和時間戳記、它的刪除紀錄，以及手機看過的最新時間戳記；支出、還款、分類、群組和成員的資料（ledger、categories、groups）存的是合併的結果。紀錄建立的時間戳記，是它合併過的事件裡最早的時間戳記；群組變成共同帳本時就有的紀錄，是那時給它的時間戳記。待上傳的事件是這支手機寫下、還沒上傳的事件，每個有自己的事件 ID 和所屬的共同帳本，依寫下的先後排列。收到的事件是 API 轉來、已經解密的事件，帶著它的事件 ID、上傳它的裝置 ID、收到時間和內容；套用是把一次交來的收到的事件判定、合併並存下（SYNC-28.3）。套用之後照新的資料顯示的畫面，不包括已經開著的支出表單（New Expense 和 Edit Expense）：表單裡填的內容，和它列出的群組、成員和分類，都不因套用而改變。事件的大小是它的內容寫成 JSON（JavaScript 的 `JSON.stringify`，沒有多餘的空白）、以 UTF-8 編碼後的 bytes 數，加上加密多出來的 41 bytes（ADR-0015、ADR-0021）。
+On the mobile app's side, a shared ledger is a group that has become a shared ledger on this phone (SYNC-20.1), and its records are this group, its members and former members, its categories, its expenses, its invites (sharing), its "not a duplicate" records (SYNC-203.1), its roster and its repayments (SYNC-389.3, SYNC-420.1), archived categories, expenses in the trash and repayments in the trash included; an invite's events are written when an invite is created and revoked (SHARING-97.1, SHARING-102.1), and for applying them, see SYNC-81.1; the roster is this shared ledger's roster records, one for each phone that has joined (SYNC-250.2), written when a member approves a join request (SHARING-196.2) and changed to represent nobody when the phone leaves (SHARING-271.1); together with who this phone is, it decides the user ID stored for each member (SYNC-251.2): the members with a phone are the members with a stored user ID, that is, your member in this shared ledger, and the members whom another phone's entry in the roster represents while that entry's user ID is not your user ID; the members another phone represents are the members whom another phone's entry in the roster represents, whatever that entry's user ID, and the exceptions of removal and "whether it is removed from the group" look at this kind (SYNC-36.4, SHARING-270.2); personal expenses, personal categories and groups that are not shared ledgers yet are not a shared ledger's records. When a group becomes a shared ledger (invites) is not covered here. This phone's device ID is the device ID given to the mobile app when the group became a shared ledger. Before the phone has learned the clock offset from the server, the corrected time is the phone's clock. The local data records, for each record of a shared ledger, each unit's value and stamp and its tombstone, and the latest stamp the phone has seen; the data of expenses, repayments, categories, groups and members (ledger, categories, groups) stores the merged result. A record's creation stamp is the earliest stamp among the events it has merged; for a record that already existed when the group became a shared ledger, it is the stamp given to it then. The events waiting to upload are the events this phone has written and not uploaded yet, each with its own event ID and the shared ledger it belongs to, in the order they were written. A received event is an event the API relayed, already decrypted, with its event ID, the device ID that uploaded it, its received time and its content; applying is judging, merging and storing the received events given at one time (SYNC-28.3). The screens that show the new data after applying do not include the expense forms already open (New Expense and Edit Expense): what is filled in on the form, and the groups, members and categories it lists, do not change because of applying. An event's size is the number of bytes of its content written as JSON (JavaScript's `JSON.stringify`, with no extra spaces) and encoded in UTF-8, plus the 41 bytes encryption adds (ADR-0015, ADR-0021).
 
-手機 app 的情境裡，這支手機的裝置 ID 是 `phone-a`，別支手機是 `phone-b`；名字是 Taylor，Brisbane 是 Taylor 建立、依序加入 Casey 和 Blake 的群組，Tokyo 是另一個群組，各有九個預設分類（CATEGORIES-2.1）。T 是 `2026-10-30T04:00:00Z` 的毫秒數：除非另外說明，Brisbane 在校正後的時間 T 變成共同帳本，Tokyo 不是共同帳本，之後的變更都發生在校正後的時間 T+60000，所以這支手機寫的事件，時間戳記依序是 `T+60000/0/phone-a`、`T+60000/1/phone-a`，依此類推。這些情境裡的 Dinner 是在 Brisbane 用 New Expense 新增的那一筆（LEDGER-54.3）：10001 USD、`2026-10-30`、Food & Dining、沒有備註，Casey 付款，分攤依序是 Blake 3334、Taylor 3334、Casey 3333。Lunch 是 `phone-b` 新增的支出：3000 USD、`2026-10-30`、Food & Dining、沒有備註，Casey 付款，分攤依序是 Taylor 1500、Casey 1500，不在垃圾桶裡。別支手機的事件，收到時間都是它的時間戳記的毫秒，上傳的裝置 ID 都是它的時間戳記的裝置 ID，除非另外說明。
+In the mobile app's scenarios, this phone's device ID is `phone-a` and another phone's is `phone-b`; the name is Taylor, Brisbane is a group Taylor created that Casey and then Blake joined, and Tokyo is another group, each with nine default categories (CATEGORIES-2.1). T is the milliseconds of `2026-10-30T04:00:00Z`: unless stated otherwise, Brisbane becomes a shared ledger at the corrected time T, Tokyo is not a shared ledger, and the changes after that all happen at the corrected time T+60000, so the stamps of the events this phone writes are, in order, `T+60000/0/phone-a`, `T+60000/1/phone-a`, and so on. Dinner in these scenarios is the one added on New Expense in Brisbane (LEDGER-54.3): 10001 USD, `2026-10-30`, Food & Dining, no note, Casey paying, the shares, in order, Blake 3334, Taylor 3334, Casey 3333. Lunch is an expense `phone-b` added: 3000 USD, `2026-10-30`, Food & Dining, no note, Casey paying, the shares, in order, Taylor 1500, Casey 1500, not in the trash. Unless stated otherwise, another phone's events all have the milliseconds of their stamp as their received time, and the device ID of their stamp as the uploader's device ID.
 
-金額的標記（SYNC-129.1 到 SYNC-133.1）：手機 app 在本機資料替共同帳本的支出記著這支手機自己的金額修改（SYNC-129.1），它只留在這支手機，不寫進事件；使用者選了 Keep Current 之後（SYNC-131.1），這支手機不再記著那一筆支出的。兩組金額相同，是照 SYNC-14.2 比：金額、幣別，付款和分攤每一筆的 participant、金額和順序，以及分法都相同（SYNC-391.2）。被蓋掉過的支出，是這支手機套用過蓋掉它自己的金額修改的事件（SYNC-130.1），或匯入過金額那一組比它自己的金額修改晚、內容又不同的快照（SYNC-168.1），而使用者還沒處理的支出。需要確認的支出，是被蓋掉過、不在垃圾桶裡，而且存著的金額那一組和自己的金額修改記著的那一組不同的支出；現在的那一組是它存著的金額那一組，你的那一組是自己的金額修改記著的那一組。標記是手機 app 在需要確認的支出上顯示的東西：卡片上的一行、明細最上面的區塊（ledger），和群組的畫面上的筆數（groups）。寫下現在的那一組的手機，是本機資料替金額那一組記著的時間戳記的裝置 ID；名冊裡它的紀錄代表這個群組的一位成員時，區塊寫出那位成員（ledger 的 LEDGER-414.1，還款是 LEDGER-415.1）。打開表單時，是 Edit Expense 帶入這筆支出的那一刻（LEDGER-16.1、LEDGER-55.5）；表單開著時套用的事件不改表單，存檔時只寫使用者改過的單位（SYNC-23.5）。這支手機的本機資料回到較早的樣子時（SYNC-92.2），自己的金額修改和被蓋掉過的記號也跟著回去。這些情境沿用手機 app 的情境：「把金額改成 120.00」是在 Dinner 的 Edit Expense 把金額改成「120.00」後按 Save，寫出 `T+60000/1/phone-a` 的事件，金額那一組是 12000 USD、Casey 付 12000、分攤依序是 Blake 4000、Taylor 4000、Casey 4000；「別支手機的 90.00」是 `phone-b` 把 Dinner 的金額那一組改成 9000 USD、Casey 付 9000、分攤依序是 Blake 3000、Taylor 3000、Casey 3000 的事件，除非另外說明，時間戳記是 `T+120000/0/phone-b`，根據的版本是新增 Dinner 的事件的 `T+60000/0/phone-a`，所以寫它的手機沒看過那次 120.00。
+The amount mark (SYNC-129.1 to SYNC-133.1): the mobile app records in the local data this phone's own money change for a shared ledger's expenses (SYNC-129.1); it is kept only on this phone and is not written into events; after the user chooses Keep Current (SYNC-131.1), this phone no longer records the one for that expense. Two money units are the same when, compared as SYNC-14.2 says, the amount, the currency, each payment's and each share's participant, amount and order, and the split are all the same (SYNC-391.2). An overwritten expense is an expense for which this phone has applied an event that overwrites its own money change (SYNC-130.1), or has imported a snapshot whose money unit is later than its own money change and different in content (SYNC-168.1), and which the user has not resolved yet. An expense that needs review is an expense that has been overwritten, is not in the trash, and whose stored money unit differs from the unit the own money change records; the current unit is its stored money unit, and your unit is the unit the own money change records. The mark is what the mobile app shows on an expense that needs review: a line on the card, the block at the very top of the details screen (ledger), and the count on the group's screen (groups). The phone that wrote the current unit is the device ID of the stamp the local data records for the money unit; when its entry in the roster represents a member of this group, the block names that member (ledger's LEDGER-414.1, for repayments LEDGER-415.1). When the form opened is the moment Edit Expense brings in this expense (LEDGER-16.1, LEDGER-55.5); events applied while the form is open do not change the form, and saving writes only the units the user changed (SYNC-23.5). When this phone's local data goes back to an earlier state (SYNC-92.2), the own money change and the overwritten flag go back with it. These scenarios follow the mobile app's scenarios: "changing the amount to 120.00" is changing the amount to "120.00" on Dinner's Edit Expense and tapping Save, which writes the event `T+60000/1/phone-a`, whose money unit is 12000 USD, Casey paying 12000, the shares, in order, Blake 4000, Taylor 4000, Casey 4000; "another phone's 90.00" is the event in which `phone-b` changes Dinner's money unit to 9000 USD, Casey paying 9000, the shares, in order, Blake 3000, Taylor 3000, Casey 3000; unless stated otherwise, its stamp is `T+120000/0/phone-b`, and the version it is based on is `T+60000/0/phone-a`, the event adding Dinner, so the phone that wrote it has not seen that 120.00.
 
-可能重複的標記（SYNC-200.1 到 SYNC-204.1，ADR-0035）：兩筆支出相同，是它們的日期、金額和幣別都相同：日期是支出的日期那個單位的值，金額和幣別是金額那一組的金額和幣別；付款、分攤、標題、備註和分類都不比。一筆支出是哪一支手機記的，看它建立的時間戳記的裝置 ID；群組變成共同帳本時就有的支出，建立的時間戳記是那時給它的（SYNC-20.1），所以是讓群組變成共同帳本的那支手機記的。「不是重複」紀錄是共同帳本的一種紀錄，說兩筆支出不是同一筆（SYNC-200.1）；使用者選 Not a Duplicate 時寫下（SYNC-203.1），和別的紀錄一樣寫成事件、同步給每支成員手機、放進快照，寫了就不再改，也不能刪。一對是同一個共同帳本裡相同、由不同手機記的兩筆支出，兩筆都有可以顯示的內容、都不在垃圾桶裡，而且這個共同帳本沒有說它們不是重複的紀錄。一對裡建立的時間戳記比較晚的那一筆是可能重複的支出，比較早的那一筆是它的對象；每支手機照同一個規則算（SYNC-201.1），所以每支手機指的都是同一筆。一支手機只算它自己記了其中一筆的那些對，所以一對支出只在記下它們的那兩支手機上是可能重複的支出，別的成員手機上不是。這些都照本機資料現在存著的樣子算，手機不另外記哪一筆掛過標記（SYNC-202.1）：兩筆不再相同、其中一筆進了垃圾桶，或有了說它們不是重複的紀錄，就不再是一對；又相同了，或從垃圾桶還原了，而且沒有那樣的紀錄，就又是一對。可能重複的標記是手機 app 在可能重複的支出上顯示的東西：卡片上的一行和明細的區塊（LEDGER-156.1 到 LEDGER-161.1）；掛著標記的支出，是需要確認的支出和可能重複的支出，群組的畫面上的筆數算的是它們（GROUPS-107.3）。這些情境沿用手機 app 的情境。「別支手機的 Supper」是 `phone-b` 新增的支出：標題「Supper」，10001 USD、`2026-10-30`、Food & Dining、沒有備註，Blake 付 10001，分攤依序是 Blake 5001、Taylor 5000，不在垃圾桶裡；除非另外說明，它的第一個事件的時間戳記是 `T+120000/0/phone-b`，比 Dinner 的 `T+60000/0/phone-a` 晚，所以套用之後 Supper 是可能重複的支出，Dinner 是它的對象。「比較早的 Supper」是同樣的支出，第一個事件的時間戳記是 `T+30000/0/phone-b`，比 Dinner 早，所以 Dinner 是可能重複的支出，Supper 是它的對象。「說 Dinner 和 Supper 不是重複的事件」是一筆「不是重複」紀錄的第一個事件，「兩筆支出」的值是這兩筆的 ID，除非另外說明，是 `phone-b` 在 `T+180000/0/phone-b` 寫的。
+The possible duplicate mark (SYNC-200.1 to SYNC-204.1, ADR-0035): two expenses are the same when their date, amount and currency are all the same: the date is the value of the expense's date unit, and the amount and currency are those of the money unit; payments, shares, title, note and category are not compared. Which phone recorded an expense depends on the device ID of its creation stamp; an expense that already existed when the group became a shared ledger has as its creation stamp the one given to it then (SYNC-20.1), so the phone that made the group a shared ledger recorded it. A "not a duplicate" record is a kind of record of a shared ledger, saying two expenses are not the same one (SYNC-200.1); it is written when the user chooses Not a Duplicate (SYNC-203.1), written as events like other records, synced to every member phone and put into snapshots; once written, it is never changed and cannot be deleted. A pair is two expenses in the same shared ledger that are the same and were recorded by different phones, the two both having content to show and not being in the trash, and for which this shared ledger has no record saying they are not duplicates. In a pair, the one with the later creation stamp is the possible duplicate, and the one with the earlier is the expense it may duplicate; every phone works this out by the same rule (SYNC-201.1), so every phone points to the same one. A phone works out only the pairs in which it recorded one of the expenses, so a pair of expenses is a possible duplicate only on the two phones that recorded them, not on the other member phones. All of this is worked out from what the local data stores now, and the phone does not record separately which expense had a mark (SYNC-202.1): when the two are no longer the same, one of them goes into the trash, or a record saying they are not duplicates appears, they are no longer a pair; when they are the same again, or restored from the trash, and there is no such record, they are a pair again. The possible duplicate mark is what the mobile app shows on a possible duplicate: a line on the card and the block on the details screen (LEDGER-156.1 to LEDGER-161.1); the expenses with a mark are the expenses that need review and the possible duplicates, and the count on the group's screen counts them (GROUPS-107.3). These scenarios follow the mobile app's scenarios. "another phone's Supper" is an expense `phone-b` added: the title "Supper", 10001 USD, `2026-10-30`, Food & Dining, no note, Blake paying 10001, the shares, in order, Blake 5001, Taylor 5000, not in the trash; unless stated otherwise, the stamp of its first event is `T+120000/0/phone-b`, later than Dinner's `T+60000/0/phone-a`, so after it is applied, Supper is the possible duplicate and Dinner the expense it may duplicate. "an earlier Supper" is the same expense, with `T+30000/0/phone-b` as the stamp of its first event, earlier than Dinner's, so Dinner is the possible duplicate and Supper the expense it may duplicate. "an event saying Dinner and Supper are not duplicates" is the first event of a "not a duplicate" record whose value of "the two expenses" is the IDs of these two; unless stated otherwise, `phone-b` wrote it at `T+180000/0/phone-b`.
 
-沒有套用的變更（SYNC-350.1 到 SYNC-352.1，ADR-0043）：這支手機上傳的事件，是收到的事件裡，上傳的裝置 ID 是這支手機在這個共同帳本的裝置 ID 的那些；只看上傳的裝置 ID，不看事件的時間戳記寫的是哪個裝置，也不看這支手機還記不記得寫過它。一筆紀錄收到的結果，是只合併這些得到的結果：群組變成共同帳本時給它的單位和時間戳記（SYNC-20.1）、這支手機套用過的可以套用的收到的事件（SYNC-28.3），這支手機上傳的也算，和它匯入的快照裡這筆紀錄的內容（SYNC-99.1）。這支手機寫下的變更，要等它的事件被下載回來、判定為可以套用，才算進收到的結果；在那之前，這筆紀錄合併的結果是收到的結果再併進這些還沒收到的事件。收到同樣的事件的手機，收到的結果都一樣。沒有套用的變更，是這支手機上傳、被判定不套用（SYNC-31.2）的事件裡，使用者還沒按掉的：手機 app 把它記在本機資料（SYNC-350.1），把它改過的地方退回成收到的結果（SYNC-351.1），所以那筆紀錄和別支手機上的一樣，並在群組的畫面上告訴使用者（groups、ledger），直到使用者按掉它（SYNC-352.1）。它只留在這支手機，不寫進事件；手機 app 不替使用者把那次變更再送一次。還沒上傳的變更沒有外層資訊，判定時不會因為時鐘或裝置不套用（SYNC-9.1、SYNC-65.1），所以一個事件要到被下載回來才會成為沒有套用的變更；快照只帶合併的結果，不帶不套用的事件，匯入快照不產生沒有套用的變更。同意加入申請時送出的事件，也就是新成員和名冊紀錄的事件，和替群組換鑰匙時送出的事件，也就是離開的成員和名冊紀錄的事件，都要等下載回來才存進本機資料（sharing 的 SHARING-196.2、SHARING-199.1、SHARING-271.1、SHARING-273.1），所以其中一個不套用時，這支手機沒有它改過的地方可以退回，只記成沒有套用的變更。這支手機的本機資料回到較早的樣子時（SYNC-92.2），沒有套用的變更和收到的結果也跟著回去。這些情境沿用手機 app 的情境。「有 Lunch」是套用過 `phone-b` 新增 Lunch 的第一個事件，在這些情境裡它的時間戳記是 `T+10000/0/phone-b`，所以 Lunch 的每個單位都在收到的結果裡。「自己的事件不套用」是把這支手機一個待上傳的事件，連同它的事件 ID 和內容，當成收到的事件交去套用，上傳的裝置 ID 是 `phone-a`，收到時間比它的時間戳記的毫秒早一小時，所以它因為時鐘不套用；除非另外說明，說的是這支手機最後寫下的那一個事件。「自己的事件收到了」是同樣交去套用，收到時間是它的時間戳記的毫秒，所以它可以套用。
+Changes not applied (SYNC-350.1 to SYNC-352.1, ADR-0043): the events this phone uploaded are those received events whose uploader's device ID is this phone's device ID in this shared ledger; only the uploader's device ID is looked at, not which device the event's stamp names, nor whether this phone still remembers writing it. A record's received result is the result of merging only these: the units and stamps given to it when the group became a shared ledger (SYNC-20.1), the received events that can be applied that this phone has applied (SYNC-28.3), those this phone uploaded included, and this record's content in the snapshots it has imported (SYNC-99.1). A change this phone writes counts in the received result only once its event is downloaded back and judged to be one that can be applied; until then, the merged result of that record is the received result with these events not yet received merged into it. Phones that receive the same events all have the same received result. A change not applied is one of the events this phone uploaded that was judged not applied (SYNC-31.2), which the user has not dismissed yet: the mobile app records it in the local data (SYNC-350.1) and rolls back what it changed to the received result (SYNC-351.1), so that record is the same as on the other phones, and tells the user on the group's screen (groups, ledger), until the user dismisses it (SYNC-352.1). It is kept only on this phone and is not written into events; the mobile app does not send that change again for the user. A change not uploaded yet has no envelope, and judging it never makes it not applied because of the clock or the device (SYNC-9.1, SYNC-65.1), so an event becomes a change not applied only once it is downloaded back; a snapshot carries only the merged result, not the events not applied, and importing a snapshot produces no change not applied. The events sent when a join request is approved, that is, the events of the new member and of the roster record, and the events sent when the group's key is rotated, that is, the events of the member leaving and of the roster record, are all stored in the local data only once they are downloaded back (sharing's SHARING-196.2, SHARING-199.1, SHARING-271.1, SHARING-273.1), so when one of them is not applied, this phone has nothing it changed to roll back, and only records it as a change not applied. When this phone's local data goes back to an earlier state (SYNC-92.2), the changes not applied and the received results go back with it. These scenarios follow the mobile app's scenarios. "there is Lunch" is the first event of `phone-b` adding Lunch having been applied; in these scenarios, its stamp is `T+10000/0/phone-b`, so every unit of Lunch is in the received result. "its own event is not applied" is one event waiting to upload of this phone, with its event ID and content, being given to be applied as a received event, with `phone-a` as the uploader's device ID and a received time an hour earlier than the milliseconds of its stamp, so it is not applied because of the clock; unless stated otherwise, it is the last event this phone wrote. "its own event is received" is the same event given to be applied in the same way, with the milliseconds of its stamp as its received time, so it can be applied.
 
-事件 API 是 API 替手機存下和轉送共同帳本事件的三個請求（ADR-0003、ADR-0016、ADR-0024）：建立群組是 `PUT /groups/<群組 ID>`，沒有內容；上傳是 `POST /groups/<群組 ID>/events`，內容是 JSON；下載是 `GET /groups/<群組 ID>/events?after=<cursor>`。三個都是簽名的請求，先通過 sharing 對簽名的請求的檢查，才輪到這裡的規則。上傳的內容和每種回應有哪些欄位、各是什麼型別，定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份（SYNC-53.1、SYNC-62.3）；API 回答建立好了、回答上傳的事件的序號、回傳一頁，指的都是狀態碼 200 和通過 SYNC-62.3 判定的回應。API 上的群組是 API 替一個共同帳本記的東西：群組 ID、成員手機、現在的鑰匙世代，和它存著的事件；群組 ID 就是手機上那個群組的 ID，是小寫的第 4 版 UUID。成員手機是 API 記在這個群組裡的裝置；建立群組的手機是它的第一支成員手機，別的手機靠成員同意它的加入申請成為成員手機（sharing 的 SHARING-173.2），被別的成員手機移除或自己退出之後就不再是（SHARING-250.1、SHARING-254.1）。鑰匙世代是手機加密事件用的那一把群組鑰匙的編號（ADR-0015），API 只知道編號；新的群組是 1，成員手機換鑰匙時換到下一個（SHARING-250.1）。群組需要換鑰匙，是有成員手機退出或被換機取代之後、還沒有留下來的成員手機替它換鑰匙的這段時間（SHARING-254.1、SHARING-256.1、SHARING-314.2）。
+The event API is the API's three requests that store and relay a shared ledger's events for the phones (ADR-0003, ADR-0016, ADR-0024): creating a group is `PUT /groups/<group ID>`, with no body; uploading is `POST /groups/<group ID>/events`, with a JSON body; downloading is `GET /groups/<group ID>/events?after=<cursor>`. All three are signed requests, which pass sharing's checks on signed requests before the rules here come in. Which fields the upload's body and each response have, and their types, are defined in the code of `packages/domain`, and the mobile app and the API use the same copy (SYNC-53.1, SYNC-62.3); the API answering that a group is created, answering with the uploaded events' sequence numbers, and returning a page all mean status code 200 and a response that passes SYNC-62.3's judging. A group on the API is what the API records for a shared ledger: the group ID, the member phones, the current key epoch, and the events it stores; the group ID is the ID of that group on the phone, a lowercase version 4 UUID. Member phones are the devices the API records in this group; the phone that created the group is its first member phone, other phones become member phones when a member approves their join request (sharing's SHARING-173.2), and stop being member phones once removed by another member phone or after leaving themselves (SHARING-250.1, SHARING-254.1). The key epoch is the number of the group key the phones encrypt events with (ADR-0015), and the API knows only the number; a new group's is 1, and it moves to the next when a member phone rotates the key (SHARING-250.1). A group needs a key rotation during the time after a member phone has left or been replaced by moving to a new phone, until a member phone that stays rotates the key for it (SHARING-254.1, SHARING-256.1, SHARING-314.2).
 
-對 API 來說，事件是手機上傳的一個事件 ID 和一段內容：事件 ID 是手機給的小寫第 4 版 UUID（SYNC-21.1）；內容是 41 到 65,536 bytes，也就是手機加密之後的事件（ADR-0021），API 不解讀它，在請求和回應裡寫成小寫的十六進位；41 bytes 是加密在任何內容之外多出來的格式版本、nonce 和驗證碼（SHARING-1.1），比它短的不會是加密過的事件。API 存下事件時另外記下：上傳的裝置 ID，是送那個上傳請求的手機的裝置 ID；那個請求說的鑰匙世代；大小，是內容的 bytes 數；序號，是事件在這個群組裡的次序，從 1 起一個接一個；和收到時間，是那次上傳時 API 的時間（sharing）。群組最新的序號，是它給過事件的序號裡最大的那一個，還沒有給過時是 0。群組存著的事件的大小，是它們的大小加起來。cursor 是一個序號，表示手機已經存好序號到它為止的事件，一個都還沒有時是 0；下載要的是 cursor 之後的事件。一頁是一次下載回傳的事件，和這一頁之後這個群組還有沒有事件。手機在一個群組的進度，是它最近一次得到一頁、需要快照的回答（SYNC-136.2）或從這裡接著的回答（SYNC-171.1）的下載帶的 cursor 和那時 API 的時間。
+To the API, an event is an event ID and a content a phone uploads: the event ID is a lowercase version 4 UUID the phone gives (SYNC-21.1); the content is 41 to 65,536 bytes, that is, the event after the phone encrypts it (ADR-0021), which the API does not interpret, written in lowercase hexadecimal in requests and responses; the 41 bytes are the format version, nonce and authentication tag encryption adds beyond any content (SHARING-1.1), so anything shorter cannot be an encrypted event. When the API stores an event, it also records: the uploader's device ID, that is, the device ID of the phone that sent that upload request; the key epoch that request names; the size, that is, the number of bytes of the content; the sequence number, that is, the event's place in this group's order, from 1, one after another; and the received time, that is, the API's time at that upload (sharing). A group's latest sequence number is the greatest of the sequence numbers it has given to events, and 0 while it has given none. The size of the events a group stores is their sizes added up. A cursor is a sequence number, meaning the phone has stored the events up to and including that sequence number, and 0 while it has none yet; a download asks for the events after the cursor. A page is the events one download returns, and whether this group has more events after this page. A phone's progress in a group is the cursor carried by its latest download that got a page, the answer that a snapshot is needed (SYNC-136.2) or the answer to continue from here (SYNC-171.1), and the API's time then.
 
-事件 API 拒絕一個請求，是回應一個帶著原因的拒絕，不做這個請求要做的事：每個群組的成員手機、鑰匙世代、事件和進度都和收到它之前一樣。原因是內容不對（sharing 的同一個原因，狀態碼 400）、不是成員（403）、建立太多群組（429，SYNC-378.1）、需要換鑰匙（409，sharing 的 SHARING-256.1）、鑰匙世代（409）或群組滿了（413）。事件 API 拒絕的請求已經通過 sharing 的檢查，所以照樣算進這支裝置的請求數，它的 nonce 也用掉了（SYNC-60.3）。事件 API 只有這三個請求：同樣的路徑配上別的方法，不是事件 API 的請求（SYNC-63.1）。
+The event API refusing a request means answering with a refusal that carries a reason and not doing what the request asks: every group's member phones, key epoch, events and progress are exactly as they were before it arrived. The reason is invalid body (the same reason as sharing's, status code 400), not a member (403), too many groups (429, SYNC-378.1), key rotation needed (409, sharing's SHARING-256.1), key epoch (409) or group full (413). A request the event API refuses has already passed sharing's checks, so it still counts toward this device's request count, and its nonce is used up too (SYNC-60.3). The event API has only these three requests: the same path with another method is not a request of the event API (SYNC-63.1).
 
-API 的情境（SYNC-45.2 到 SYNC-64.1、SYNC-378.1）沿用 sharing 的 API 情境：T 是 `2026-11-18T06:32:00Z`，也就是 1794983520000，不是上面手機 app 情境的 T；Taylor 的手機和 Casey 的手機各有 sharing 寫的裝置 ID，都已經註冊；除非另外說明，API 的時間是 T。Brisbane 是群組 ID `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`，Tokyo 是 `c4a1e2d3-5b6f-4a7c-9d8e-0f1a2b3c4d5e`；除非另外說明，Brisbane 已經由 Taylor 的手機建立，沒有事件，Tokyo 還沒有建立；不過 SYNC-378.1 和 SYNC-379.1 的情境、SYNC-47.2 的「一支手機到了上限」和「兩支手機都到了上限」，和 SYNC-60.3 的「寫法先於建立太多群組」裡，Brisbane 還沒有建立，除非情境另外說。在這些情境裡，一支手機「在某個時間建立了 n 個群組」，是它在那個時間用 n 個新的群組 ID 各送一個建立群組的請求，都建立好了。事件 A、B、C 等各有自己的事件 ID；除非另外說明，內容是 200 bytes，用鑰匙世代 1 上傳。情境說一支手機是成員手機，而那個群組不是它建立的，是測試直接把它記成成員手機，不經過同意加入的請求（sharing）。
+The API's scenarios (SYNC-45.2 to SYNC-64.1, SYNC-378.1) follow sharing's API scenarios: T is `2026-11-18T06:32:00Z`, that is, 1794983520000, not the T of the mobile app's scenarios above; Taylor's phone and Casey's phone each have the device ID sharing gives, and are both registered; unless stated otherwise, the API's time is T. Brisbane is the group ID `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`, and Tokyo is `c4a1e2d3-5b6f-4a7c-9d8e-0f1a2b3c4d5e`; unless stated otherwise, Brisbane has already been created by Taylor's phone and has no events, and Tokyo has not been created yet; but in the scenarios of SYNC-378.1 and SYNC-379.1, SYNC-47.2's "one phone at the limit" and "two phones at the limit", and SYNC-60.3's "the form before too many groups", Brisbane has not been created yet, unless the scenario says otherwise. In these scenarios, a phone "created n groups at a time" means it sent one request to create a group at that time with each of n new group IDs, and all were created. Events A, B, C and so on each have an event ID of their own; unless stated otherwise, their content is 200 bytes, uploaded under key epoch 1. When a scenario says a phone is a member phone of a group it did not create, the test recorded it as a member phone directly, without the request to approve joining (sharing).
 
-清除是 API 自己刪掉不必再留的東西（ADR-0033）。它是 API 的一個函式，交給它的只有資料庫和 API 的時間；在 Cloudflare Workers 上由 Cron 觸發（SYNC-145.2），在 Node 上直接呼叫，測試就是這樣執行它。清除刪的是：每個群組裡每支成員手機都有了的事件（SYNC-134.3）和收到超過 30 天的事件（SYNC-135.1），接不上事件的快照（SYNC-147.1）和開始超過 30 天的快照（SYNC-148.1），過期的邀請的名片（SYNC-142.1）和它底下的加入申請（SYNC-151.1），sharing 的檢查用不到了的請求紀錄和註冊紀錄（SYNC-143.1、SYNC-144.1），滿 24 小時的建立群組的紀錄（SYNC-379.1），過期而沒有完成的換機（SYNC-321.2），以及完成它的手機已經不在它任何一個群組裡的換機的紀錄（SYNC-322.2）；它也把同意了卻超過 30 天沒有下載過事件的手機當成退出（SYNC-152.1）；別的都不刪，別的手機都不移除（SYNC-141.6）。一支成員手機有一個事件，是 API 記著它在這個群組的進度，而且進度的 cursor 不比這個事件的序號小；還沒有進度的成員手機一個事件都沒有。清除在一個群組裡只從頭刪：刪掉序號到某個數為止的每一個事件，所以群組存著的事件序號一個接一個，中間沒有缺。群組清到的序號，是清除在這個群組刪過的事件裡最大的序號，還沒有刪過時是 0；群組存著的事件，就是序號比它大、到群組最新的序號為止的那些。清除刪掉的事件，群組就不再有：它的內容不留在資料庫裡，它的大小不再算進群組存著的事件的大小（SYNC-138.1），它的事件 ID 再上傳時是群組還沒有的事件（SYNC-139.1）。需要快照的回答是 API 對下載的另一種回答（SYNC-136.2）：狀態碼 410 和通過 SYNC-137.1 判定的內容。它不是事件 API 的拒絕，因為 API 照樣記下進度。手機拿到它之後怎麼補上資料，見 SYNC-164.1；沒有成員手機做得出快照時 API 改回答從這裡接著，見 SYNC-171.1。同意加入留下的交接（SHARING-185.1）和換鑰匙留下的鑰匙的 box（SHARING-260.2），清除不因為過了多久而刪：它們跟著成員手機，只有清除把那支手機當成退出時（SYNC-152.1）一起刪掉。
+The cleanup is the API deleting by itself what it no longer needs to keep (ADR-0033). It is a function of the API that is given only the database and the API's time; on Cloudflare Workers, Cron triggers it (SYNC-145.2), and on Node it is called directly, which is how the tests run it. The cleanup deletes: the events every member phone in each group has (SYNC-134.3) and the events received more than 30 days ago (SYNC-135.1), the snapshots that do not connect to the events (SYNC-147.1) and the snapshots started more than 30 days ago (SYNC-148.1), the cards of expired invites (SYNC-142.1) and the join requests under them (SYNC-151.1), the request records and registration records sharing's checks no longer need (SYNC-143.1, SYNC-144.1), the group-creation records 24 hours old (SYNC-379.1), the moves that expired without finishing (SYNC-321.2), and the records of moves whose finishing phone is no longer in any of its groups (SYNC-322.2); it also treats a phone that was approved but has downloaded no events for more than 30 days as having left (SYNC-152.1); it deletes nothing else and removes no other phone (SYNC-141.6). A member phone has an event when the API records its progress in this group and that progress's cursor is no smaller than this event's sequence number; a member phone with no progress yet has no events. In a group, the cleanup deletes only from the start: it deletes every event up to and including some sequence number, so the sequence numbers of the events a group stores follow one after another, with no gap. The sequence number a group is cleared to is the greatest sequence number among the events the cleanup has deleted in this group, and 0 while it has deleted none; the events a group stores are those whose sequence number is greater than it, up to the group's latest sequence number. An event the cleanup deletes is no longer in the group: its content does not stay in the database, its size no longer counts in the size of the events the group stores (SYNC-138.1), and its event ID, uploaded again, is an event the group does not have yet (SYNC-139.1). The answer that a snapshot is needed is another kind of answer the API gives a download (SYNC-136.2): status code 410 and a body that passes SYNC-137.1's judging. It is not a refusal of the event API, because the API still records the progress. For how the phone fills in its data after getting it, see SYNC-164.1; for the API answering to continue from here instead when no member phone can make a snapshot, see SYNC-171.1. The handovers an approval leaves (SHARING-185.1) and the key boxes a key rotation leaves (SHARING-260.2) are not deleted by the cleanup because of how long they have been kept: they go with the member phone, and are deleted together only when the cleanup treats that phone as having left (SYNC-152.1).
 
-清除的情境（SYNC-134.3 到 SYNC-145.2、SYNC-147.1、SYNC-148.1、SYNC-152.1 和 SYNC-379.1）沿用上面 API 的情境，有快照的也沿用 API 的快照情境的 S、S2、S3 和「上傳 S」。D 是一天，86,400,000 毫秒。「在某個時間清除」是把那個時間當成 API 的時間執行一次清除，沒有說時間時是 T+1,000；清除不改 API 處理請求時的時間。除非另外說明：Casey 的手機也是 Brisbane 的成員手機，事件由 Taylor 的手機在 T 上傳；說一支手機的進度是 cursor n，是它最近一次下載帶的 cursor 是 n。說一個事件刪了，是資料庫裡找不到它的內容；說它還在，是資料庫裡仍有它的內容。說一份快照刪了，是資料庫裡找不到它任何一塊的內容；說它還在，是它存下的每一塊的內容都還在資料庫裡。SYNC-152.1 的情境另外沿用 sharing 的同意的 API 的情境：代號 A 的邀請、申請 P、快照 S、K、B、E 和「同意 Casey」，所以在這些情境裡 Casey 的手機被同意之前不是成員手機；除非另外說明，同意在 T。
+The cleanup's scenarios (SYNC-134.3 to SYNC-145.2, SYNC-147.1, SYNC-148.1, SYNC-152.1 and SYNC-379.1) follow the API's scenarios above, and those with snapshots also follow S, S2, S3 and "uploading S" of the API's snapshot scenarios. D is a day, 86,400,000 milliseconds. "cleanup at a time" is running the cleanup once with that time as the API's time, and at T+1,000 when no time is given; the cleanup does not change the API's time when it handles requests. Unless stated otherwise: Casey's phone is also a member phone of Brisbane, and Taylor's phone uploads the events at T; saying a phone's progress is cursor n means the cursor its latest download carried is n. Saying an event is deleted means its content cannot be found in the database; saying it is still there means its content is still in the database. Saying a snapshot is deleted means the content of none of its chunks can be found in the database; saying it is still there means the content of every chunk of it that was stored is still in the database. SYNC-152.1's scenarios also follow the API scenarios of sharing's approval: the invite with code A, request P, snapshot S, K, B, E and "Approving Casey", so in these scenarios Casey's phone is not a member phone before it is approved; unless stated otherwise, the approval is at T.
 
-手機 app 和 API 同步（SYNC-66.1 到 SYNC-79.1、SYNC-82.1 到 SYNC-97.1、SYNC-160.2）：同步一個共同帳本，是這支手機為它先下載、再上傳，上傳得到確認之後再下載一次（SYNC-68.3、SYNC-160.2），這些都做完了、回應又列出要快照的成員手機時，最後替它們上傳快照（SYNC-166.1）。同步開頭的下載，是上傳之前的那些下載；上傳之後的下載，是 SYNC-160.2 的那些。同步送的請求都是 sharing 的送請求，送到這個 build 設定的 API 網址，所以每個都簽名，手機還沒有裝置身分時先產生並註冊，時鐘不準和請求太多時各照 sharing 再送一次。這支手機在一個共同帳本的 cursor，是它已經存好序號到這裡為止的事件，存在本機資料；群組剛變成共同帳本時是 0。群組鑰匙是一個共同帳本的一個鑰匙世代的那一把 32 bytes 的鑰匙（ADR-0015），是 secure store 裡的一個項目（SYNC-66.1）；新的鑰匙怎麼產生、怎麼交給別支手機見 sharing（SHARING-272.1、SHARING-278.1），群組成為唯讀副本時刪掉（SYNC-302.1）。這支手機在一個共同帳本的鑰匙世代記在本機資料：它替這個共同帳本存下過群組鑰匙的世代裡最大的那一個，還沒有存下過時是 1（SYNC-94.1）。加密和解開事件用的是 sharing 的加密工具（SHARING-1.1 到 SHARING-4.2），所以密文的 bytes 數就是事件的大小。API 確認一個上傳，是 API 回答上傳的事件的序號（SYNC-50.1），而且回應依請求的順序列出請求裡的每個事件 ID，不多也不少。同步結束，是這次同步不再送請求，也不再改本機資料：它做完了，或中途停下。一個請求沒有得到回應，是回應沒有送到手機，或手機 app 等了 60 秒而放棄它（SYNC-97.1）。之後再試，是下一次同步這個共同帳本時（SYNC-88.1、SYNC-89.4、SYNC-371.1、SYNC-372.1、SYNC-318.1）從本機資料接著做；手機 app 不另外計時重試。一個待上傳事件的時間戳記超前多少，是它的毫秒減掉校正後的時間；檢查見 SYNC-84.1 到 SYNC-87.1，檢查過沒有也記在本機資料。app 打開，是 app 啟動，或從背景回到前景。這支手機的本機資料回到較早的樣子時，這些都跟著回去（SYNC-92.2）。
+The mobile app syncing with the API (SYNC-66.1 to SYNC-79.1, SYNC-82.1 to SYNC-97.1, SYNC-160.2): syncing a shared ledger is this phone first downloading for it, then uploading, and downloading once more after the upload is confirmed (SYNC-68.3, SYNC-160.2), and, when all of that is done and a response listed member phones that need a snapshot, lastly uploading snapshots for them (SYNC-166.1). The downloads at the start of a sync are the downloads before the upload; the downloads after the upload are those of SYNC-160.2. The requests a sync sends are all sharing's sending a request, to the API URL this build sets, so every one is signed, the phone first generates and registers a device identity when it has none yet, and on a wrong clock and on too many requests it sends again as sharing says. This phone's cursor in a shared ledger means it has stored the events up to and including this sequence number, and it is stored in the local data; it is 0 when the group has just become a shared ledger. A group key is the 32-byte key of one key epoch of a shared ledger (ADR-0015), an entry in the secure store (SYNC-66.1); for how a new key is generated and given to other phones, see sharing (SHARING-272.1, SHARING-278.1); it is deleted when the group becomes a read-only copy (SYNC-302.1). This phone's key epoch in a shared ledger is recorded in the local data: it is the greatest of the epochs for which it has stored a group key for this shared ledger, and 1 while it has stored none (SYNC-94.1). Encrypting and decrypting events uses sharing's encryption tools (SHARING-1.1 to SHARING-4.2), so the number of bytes of the ciphertext is the event's size. The API confirming an upload means the API answering with the uploaded events' sequence numbers (SYNC-50.1), with the response listing every event ID of the request, in the request's order, no more and no fewer. A sync ends when it sends no more requests and no longer changes the local data: it is done, or it stopped partway. A request getting no response means the response did not reach the phone, or the mobile app gave up on it after waiting 60 seconds (SYNC-97.1). Trying again later means continuing from the local data the next time this shared ledger syncs (SYNC-88.1, SYNC-89.4, SYNC-371.1, SYNC-372.1, SYNC-318.1); the mobile app does not time a retry of its own. How far ahead an event waiting to upload's stamp is, is its milliseconds minus the corrected time; for the check, see SYNC-84.1 to SYNC-87.1, and whether it has been checked is recorded in the local data too. The app opening means the app being launched, or coming back to the foreground from the background. When this phone's local data goes back to an earlier state, all of these go back with it (SYNC-92.2).
 
-同步的情境（SYNC-66.1 到 SYNC-79.1、SYNC-82.1 到 SYNC-97.1、SYNC-160.2）沿用手機 app 的情境：T 是 `2026-10-30T04:00:00Z` 的毫秒數，Brisbane 是 Taylor 建立、依序加入 Casey 和 Blake 的群組，有九個預設分類。Taylor 的手機和 Casey 的手機是 Brisbane 的兩支成員手機，各有自己的裝置身分，都註冊好了，裝置 ID 寫成 A 和 B，事件的時間戳記也用它們，例如 `T+60000/0/A`。除非另外說明：兩支手機都在 T 讓 Brisbane 變成共同帳本，之後手機的時鐘和 API 的時間都是 T+60000，時間差是 0；兩支手機的 secure store 裡都有 Brisbane 鑰匙世代 1 的同一把群組鑰匙，API 上 Brisbane 的鑰匙世代是 1、沒有事件；兩支手機都沒有待上傳的事件，cursor 是 0；Tokyo 不是共同帳本；Dinner、Lunch、Taxi 和 Coffee 是 Brisbane 的支出。這些情境不經過加入共同帳本的功能（sharing），Casey 的手機是測試直接設定的：它的本機資料是 Taylor 的手機在 Brisbane 變成共同帳本之前的複本，兩支手機再各自讓 Brisbane 變成共同帳本，API 上由測試把它記成成員手機，鑰匙世代 1 的群組鑰匙也由測試放進兩支手機的 secure store；情境說替一支手機存下某個世代的群組鑰匙，是照 SYNC-94.1 存。情境說「同步」而沒有說哪個共同帳本，是同步 Brisbane；說一支手機上傳了什麼，是它存下那些變更之後同步過；下載的請求寫成 after=<cursor>；說 API 怎麼回答一個請求而真的 API 不會這樣回答時，是測試替 API 回答。
+The sync scenarios (SYNC-66.1 to SYNC-79.1, SYNC-82.1 to SYNC-97.1, SYNC-160.2) follow the mobile app's scenarios: T is the milliseconds of `2026-10-30T04:00:00Z`, and Brisbane is a group Taylor created that Casey and then Blake joined, with nine default categories. Taylor's phone and Casey's phone are Brisbane's two member phones, each with its own device identity, both registered, with device IDs written as A and B, which the events' stamps also use, for example `T+60000/0/A`. Unless stated otherwise: the two phones each made Brisbane a shared ledger at T, after which the phones' clocks and the API's time are all T+60000 and the clock offset is 0; the secure stores of the two phones each have the same group key for Brisbane's key epoch 1, and Brisbane's key epoch on the API is 1, with no events; neither of the two phones has events waiting to upload, and the cursors are 0; Tokyo is not a shared ledger; Dinner, Lunch, Taxi and Coffee are Brisbane's expenses. These scenarios do not go through the feature that joins a shared ledger (sharing), and Casey's phone is set up by the test directly: its local data is a copy of Taylor's phone's from before Brisbane became a shared ledger, the two phones then each make Brisbane a shared ledger, the test records it as a member phone on the API, and the test also puts the group key of key epoch 1 into the secure stores of the two phones; a scenario saying a phone stores the group key of an epoch means it stores it as SYNC-94.1 says. A scenario that says "sync" without naming a shared ledger means syncing Brisbane; saying a phone uploaded something means it has synced after storing those changes; download requests are written as after=<cursor>; when a scenario says the API answers a request in a way the real API would not, the test answers for the API.
 
-快照是一個共同帳本在一支手機上合併到某一刻的全部紀錄，其中邀請只帶還沒到期、沒有被撤回的（SYNC-114.3），給還沒有這些資料的手機用：新成員的手機，和離線太久、API 已經沒有它要的事件的手機（ADR-0016、ADR-0028）。同意加入時怎麼上傳和匯入快照不在這裡，落後的手機怎麼靠它補上資料見 SYNC-162.1 到 SYNC-173.1；收件的手機沒有拿走的快照，由 API 的清除刪掉（SYNC-147.1、SYNC-148.1）。快照的內容有哪些欄位、各是什麼型別，定義在 `packages/domain` 的程式裡，這裡寫的是快照格式版本 1 的規則：快照的格式版本、它涵蓋的事件裡最大的事件格式版本、群組 ID、涵蓋的序號、群組的 Uncategorized 的分類 ID，和一串紀錄。快照裡的一筆紀錄，是這筆紀錄合併的結果（每個單位的值和時間戳記，或它的刪除紀錄）、它建立的時間戳記，和它是不是群組變成共同帳本時就有的紀錄：是的話，它建立的時間戳記固定是那時給它的（SYNC-20.1），之後合併到再早的事件也不變。涵蓋的序號是 n，表示序號到 n 為止的事件都已經併在這份快照裡，拿到它的手機從序號 n+1 接著下載。domain 判定一份快照的內容（SYNC-98.7），並把快照裡的一筆紀錄併進手機原有的同一筆紀錄（SYNC-99.1）。
+A snapshot is all the records of a shared ledger as merged on one phone up to a moment, with only the invites that have not expired and have not been revoked (SYNC-114.3), for phones that do not have this data yet: a new member's phone, and a phone offline too long, for which the API no longer has the events it wants (ADR-0016, ADR-0028). How snapshots are uploaded and imported when joining is approved is not covered here; for how a phone that has fallen behind fills in its data with one, see SYNC-162.1 to SYNC-173.1; snapshots the recipient phone has not taken are deleted by the API's cleanup (SYNC-147.1, SYNC-148.1). Which fields a snapshot's content has, and their types, are defined in the code of `packages/domain`, and the rules written here are those of snapshot format version 1: the snapshot's format version, the greatest event format version among the events it covers, the group ID, the sequence number it covers, the category ID of the group's Uncategorized, and a list of records. A record in a snapshot is the merged result of this record (each unit's value and stamp, or its tombstone), its creation stamp, and whether it is a record that already existed when the group became a shared ledger: if it is, its creation stamp is fixed at the one given to it then (SYNC-20.1), and does not change even when an earlier event is merged later. The sequence number it covers being n means the events up to and including sequence number n are all merged into this snapshot, and the phone that gets it continues downloading from sequence number n+1. The domain package judges a snapshot's content (SYNC-98.7) and merges a record in the snapshot into the same record the phone already has (SYNC-99.1).
 
-快照 API 是 API 替手機暫存和轉交快照的三個請求（ADR-0028），都是簽名的請求，先通過 sharing 對簽名的請求的檢查：上傳一塊是 `PUT /groups/<群組 ID>/snapshots/<快照 ID>/chunks/<編號>`，內容是 JSON；問有沒有快照是 `GET /groups/<群組 ID>/snapshot`；下載一塊是 `GET /groups/<群組 ID>/snapshots/<快照 ID>/chunks/<編號>`。上傳一塊的請求內容和每種回應有哪些欄位、各是什麼型別，定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份（SYNC-100.1）；API 回答存好了、回答有哪一份快照、回傳一塊，指的都是狀態碼 200 和通過 SYNC-100.1 判定的回應。對 API 來說，一份快照屬於一個群組，是給一支手機的，也就是收件的手機，由上傳的手機指定。它有快照 ID，是上傳的手機給的小寫第 4 版 UUID，只和同一個群組的快照比；上傳的裝置 ID，是送第 0 塊的手機的裝置 ID；還有快照的四項：收件的裝置 ID、鑰匙世代、涵蓋的序號和塊數，每個上傳一塊的請求都帶著。快照開始的時間，是 API 開始這份快照時（SYNC-101.1）API 的時間，API 把它和快照一起記下；請求和回應都不帶它。塊數是 1 到 64。一塊有編號和內容：編號從 0 起，比塊數小；內容是 41 到 262,144 bytes，也就是手機加密之後的一段快照，API 不解讀它，在請求和回應裡寫成小寫的十六進位。完整的快照是每一塊都存下了的快照。一個群組替一支收件的手機最多存著一份快照。群組存著的快照的大小，是它每份快照存下的每一塊的內容的 bytes 數加起來。快照 API 拒絕一個請求，和事件 API 一樣是回應一個帶著原因的拒絕，不做這個請求要做的事；原因是事件 API 的內容不對（400）、不是成員（403）和鑰匙世代（409），或快照 API 自己的沒有快照（404）和快照存滿了（413）。快照 API 拒絕的請求也已經通過 sharing 的檢查，照樣算進這支裝置的請求數，它的 nonce 也用掉了。
+The snapshot API is the API's three requests that store snapshots for a while and hand them on for the phones (ADR-0028), all signed requests, which pass sharing's checks on signed requests first: uploading a chunk is `PUT /groups/<group ID>/snapshots/<snapshot ID>/chunks/<number>`, with a JSON body; asking whether there is a snapshot is `GET /groups/<group ID>/snapshot`; downloading a chunk is `GET /groups/<group ID>/snapshots/<snapshot ID>/chunks/<number>`. Which fields the body of the request uploading a chunk and each response have, and their types, are defined in the code of `packages/domain`, and the mobile app and the API use the same copy (SYNC-100.1); the API answering that it is stored, answering which snapshot there is, and returning a chunk all mean status code 200 and a response that passes SYNC-100.1's judging. To the API, a snapshot belongs to a group and is for one phone, the recipient phone, which the uploading phone names. It has a snapshot ID, a lowercase version 4 UUID the uploading phone gives, compared only with the snapshots of the same group; the uploader's device ID, that is, the device ID of the phone that sent chunk zero; and the snapshot's four items: the recipient device ID, the key epoch, the sequence number it covers and the chunk count, which every request uploading a chunk carries. The snapshot's start time is the API's time when the API starts this snapshot (SYNC-101.1), which the API records with the snapshot; neither requests nor responses carry it. The chunk count is 1 to 64. A chunk has a number and a content: numbers start at 0 and are smaller than the chunk count; the content is 41 to 262,144 bytes, that is, a part of the snapshot after the phone encrypts it, which the API does not interpret, written in lowercase hexadecimal in requests and responses. A complete snapshot is a snapshot every chunk of which has been stored. A group stores at most one snapshot for one recipient phone. The size of the snapshots a group stores is the number of bytes of the content of every chunk stored of each of its snapshots, added up. The snapshot API refusing a request is, as for the event API, answering with a refusal that carries a reason and not doing what the request asks; the reason is the event API's invalid body (400), not a member (403) and key epoch (409), or the snapshot API's own no snapshot (404) and snapshots full (413). A request the snapshot API refuses has also already passed sharing's checks, still counts toward this device's request count, and its nonce is used up too.
 
-API 的快照情境（SYNC-101.1 到 SYNC-113.1）沿用上面 API 的情境。除非另外說明：Casey 的手機也是 Brisbane 的成員手機；S 是 Taylor 的手機給 Casey 的手機的一份快照，有自己的快照 ID，鑰匙世代是 1，涵蓋的序號是 0，共 3 塊，每塊的內容是 200 個隨機的 bytes；「上傳 S」是 Taylor 的手機依序上傳它的第 0、1、2 塊。S2、S3 是另外的快照，各有自己的快照 ID，沒有另外說明的地方和 S 一樣。
+The API's snapshot scenarios (SYNC-101.1 to SYNC-113.1) follow the API's scenarios above. Unless stated otherwise: Casey's phone is also a member phone of Brisbane; S is a snapshot from Taylor's phone for Casey's phone, with a snapshot ID of its own, key epoch 1, covering sequence number 0, with 3 chunks in all, each chunk's content 200 random bytes; "uploading S" is Taylor's phone uploading its chunks zero, 1 and 2, in order. S2 and S3 are other snapshots, each with a snapshot ID of its own, and the same as S wherever nothing else is stated.
 
-手機 app 上傳快照，是替一個共同帳本產生一份快照，加密之後一塊一塊上傳給指定的收件裝置 ID（SYNC-114.3 到 SYNC-120.1）；匯入快照，是問 API 一個群組有沒有給這支手機的快照，下載、解開、判定，再併進本機資料（SYNC-121.1 到 SYNC-128.3）。兩件事都由別的功能開始，這裡沒有它們的畫面，也不規定開著的畫面什麼時候照新的資料顯示；它們各回報一個結果給開始它的功能。它們送的請求和同步的一樣是 sharing 的送請求，送到這個 build 設定的 API 網址；一個請求送出 60 秒還沒收完回應就放棄，當成沒有得到回應（SYNC-97.1）。
+The mobile app uploading a snapshot is generating a snapshot for a shared ledger, encrypting it and uploading it chunk by chunk for the named recipient device ID (SYNC-114.3 to SYNC-120.1); importing a snapshot is asking the API whether a group has a snapshot for this phone, downloading it, decrypting it, judging it, and then merging it into the local data (SYNC-121.1 to SYNC-128.3). Other features start the two, and this spec has no screens for them, nor does it set when the open screens show the new data; each reports a result to the feature that started it. The requests they send are, like a sync's, sharing's sending a request, to the API URL this build sets; a request that has not finished receiving its response 60 seconds after it is sent is given up, as getting no response (SYNC-97.1).
 
-快照的情境（SYNC-114.3 到 SYNC-128.3）沿用同步的情境。新手機是第三支手機：它有 app 和自己的個人資料，沒有 Brisbane 也沒有 Tokyo；它已經註冊，裝置 ID 寫成 C；除非另外說明，API 上由測試把它記成 Brisbane 的成員手機，secure store 裡由測試放進 Brisbane 鑰匙世代 1 的群組鑰匙，快照是 Taylor 的手機給新手機的。這些情境裡 Brisbane 沒有名冊紀錄，所以新手機上 Brisbane 的成員都沒有使用者 ID；哪一位成員是新手機自己，照名冊（SYNC-251.2），名冊由同意加入的手機寫下（sharing）。「解開快照」是用群組鑰匙和 SYNC-116.1 的附加資料解開 API 存著的每一塊，依編號接起來，讀成 JSON。說一支手機的快照，是它這時上傳的快照解開的內容。
+The snapshot scenarios (SYNC-114.3 to SYNC-128.3) follow the sync scenarios. The new phone is the third phone: it has the app and its own personal data, and neither Brisbane nor Tokyo; it is already registered, with its device ID written as C; unless stated otherwise, the test records it as a member phone of Brisbane on the API and puts the group key of Brisbane's key epoch 1 into its secure store, and the snapshot is from Taylor's phone for the new phone. In these scenarios, Brisbane has no roster records, so none of Brisbane's members on the new phone has a user ID; which member is the new phone itself follows the roster (SYNC-251.2), which the approving phone writes (sharing). "decrypting the snapshot" is decrypting every chunk the API stores with the group key and SYNC-116.1's associated data, joining them in the order of their numbers, and reading the result as JSON. A phone's snapshot means the decrypted content of the snapshot it uploads at that moment.
 
-唯讀副本（SYNC-300.1 到 SYNC-302.1、SYNC-306.2，ADR-0041、ADR-0042）：共同帳本在這支手機上不再同步、只能看的樣子。它有三種原因：不是成員，是 API 說這支手機不是這個群組的成員手機（SYNC-300.1），它被別的成員移除了，或群組已經不在 API 上；退出，是使用者在這支手機上退出了（sharing 的 SHARING-276.2）；授權失效，是這支手機讀不到自己的 seed（SYNC-301.1），匯入別支手機的匯出檔之後就是這樣（backup 的 BACKUP-29.1）。被別支手機接手的手機，原因也是不是成員：API 拒絕它的回應另外帶著一個標頭，手機記下它是被接手的（SYNC-330.2，ADR-0047），橫幅因此說的是被接手（groups 的 GROUPS-155.5）。唯讀副本仍是這支手機上的群組，它的紀錄、cursor 和待上傳的事件都留在本機資料；但這份 spec 和別的 spec 說共同帳本會做的事——同步、寫事件、套用事件、列出申請、掛標記——唯讀副本都不做（SYNC-302.1），它的畫面見 groups、ledger 和 categories。唯讀副本不會自己變回共同帳本：使用者可以把它從這支手機刪掉（groups 的 GROUPS-158.1）；這支手機再被同意加入那個群組時，匯入的快照取代它（sharing 的 SHARING-289.6）。這些情境沿用同步的情境；「Brisbane 成為唯讀副本」沒有另外說明時，是 API 對這支手機在 Brisbane 的下載回答不是成員之後。SYNC-304.1 的情境說 API 回傳什麼，是測試替 API 回答。
+Read-only copies (SYNC-300.1 to SYNC-302.1, SYNC-306.2, ADR-0041, ADR-0042): the form of a shared ledger that no longer syncs on this phone and can only be viewed. It has three reasons: not a member, which is the API saying this phone is not a member phone of this group (SYNC-300.1): it was removed by another member, or the group is no longer on the API; left, which is the user having left on this phone (sharing's SHARING-276.2); lapsed authorization, which is this phone being unable to read its own seed (SYNC-301.1), which is what happens after importing another phone's export file (backup's BACKUP-29.1). For a phone taken over by another phone, the reason is also not a member: the API's response refusing it carries a header besides, and the phone records that it was taken over (SYNC-330.2, ADR-0047), so the banner says it was taken over (groups' GROUPS-155.5). A read-only copy is still a group on this phone, and its records, cursor and events waiting to upload all stay in the local data; but what this spec and other specs say a shared ledger does—syncing, writing events, applying events, listing requests, showing marks—a read-only copy does none of (SYNC-302.1); for its screens, see groups, ledger and categories. A read-only copy does not turn back into a shared ledger by itself: the user can delete it from this phone (groups' GROUPS-158.1); when this phone is approved to join that group again, the imported snapshot replaces it (sharing's SHARING-289.6). These scenarios follow the sync scenarios; "Brisbane becomes a read-only copy", when nothing else is stated, is after the API answers not a member to this phone's download in Brisbane. When SYNC-304.1's scenarios say what the API returns, the test answers for the API.
 
-補上資料（SYNC-161.1 到 SYNC-173.1，ADR-0034）：落後的手機，是在一個共同帳本的 cursor 比 API 上那個群組清到的序號小的手機：它的下載得到需要快照的回答（SYNC-136.2），事件接不上了，要靠別支成員手機的快照補上。API 記著一支成員手機在一個群組是不是在等快照，和最後一次記成是的時間：回答它的下載需要快照或從這裡接著時，和回答它問有沒有快照的請求沒有快照時（SYNC-108.2），記成是；回傳它一頁時記成不是；這幾種回答都沒有得到過的成員手機不是。上傳、被拒絕的下載、快照 API 的其他請求和清除都不改它。問有沒有快照而沒有也算，是因為手機上還沒有這個共同帳本的成員手機不下載事件，得不到需要快照的回答：例如給它的快照被清除刪掉之後（SYNC-148.1）才來的新成員的手機。接得上的快照，是 API 替一支手機存著、涵蓋的序號不比群組清到的序號小的完整快照。跟得上的手機，是下載得到一頁的成員手機：API 在一頁的回應裡告訴它哪些成員手機在等快照（SYNC-162.1），它替它們上傳快照（SYNC-166.1），落後的手機同步時匯入它（SYNC-164.1）。手機 app 這一邊，一個共同帳本在等快照，是從它同步開頭的一個下載得到需要快照的回答起，到它的一個下載得到一頁為止，記在本機資料（SYNC-165.1）。沒有成員手機做得出快照時，也就是別的每一支成員手機也都在等快照、從 API 拿到的事件都不比這支手機多，API 不回答需要快照，改回答從這裡接著，帶著群組清到的序號（SYNC-171.1、SYNC-172.1）：手機 app 把 cursor 移到那個序號，接著同步（SYNC-173.1），之後它跟得上，替別的手機上傳快照；只有一支成員手機的群組落後時就是這樣。API 確認過、這支手機的 cursor 卻還沒有涵蓋的事件，手機 app 留著，匯入快照或這樣移動 cursor 時讓它們變回待上傳的事件（SYNC-161.1），所以它寫下的變更不會只留在這支手機上。
+Filling in (SYNC-161.1 to SYNC-173.1, ADR-0034): a phone that has fallen behind is a phone whose cursor in a shared ledger is less than the sequence number that group on the API is cleared to: its download gets the answer that a snapshot is needed (SYNC-136.2), the events no longer connect, and it has to fill in its data from another member phone's snapshot. The API records whether a member phone is waiting for a snapshot in a group, and the last time it was recorded as waiting: when the API answers its download that a snapshot is needed or to continue from here, and when it answers its request asking whether there is a snapshot with no snapshot (SYNC-108.2), it is recorded as waiting; when the API returns it a page, it is recorded as not waiting; a member phone that has never got any of these answers is not waiting. Uploads, refused downloads, the snapshot API's other requests and the cleanup do not change it. Asking whether there is a snapshot and having none counts too, because a phone that does not have this shared ledger yet does not download events, so it cannot get the answer that a snapshot is needed: for example, the phone of a new member that arrives only after the snapshot for it was deleted by the cleanup (SYNC-148.1). A snapshot that connects is a complete snapshot the API stores for a phone, whose covered sequence number is no smaller than the sequence number the group is cleared to. A phone that keeps up is a member phone whose download gets a page: in a page's response, the API tells it which member phones are waiting for a snapshot (SYNC-162.1), it uploads snapshots for them (SYNC-166.1), and the phone that has fallen behind imports one when it syncs (SYNC-164.1). On the mobile app's side, a shared ledger is waiting for a snapshot from the moment a download at the start of its sync gets the answer that a snapshot is needed until one of its downloads gets a page, which is recorded in the local data (SYNC-165.1). When no member phone can make a snapshot, that is, every other member phone is also waiting for a snapshot and none has got more events from the API than this phone, the API does not answer that a snapshot is needed, and answers to continue from here instead, with the sequence number the group is cleared to (SYNC-171.1, SYNC-172.1): the mobile app moves the cursor to that sequence number and goes on syncing (SYNC-173.1), after which it keeps up and uploads snapshots for the other phones; this is what happens when a group with only one member phone falls behind. Events the API has confirmed but this phone's cursor does not cover yet are kept by the mobile app, and when it imports a snapshot or moves the cursor this way, it turns them back into events waiting to upload (SYNC-161.1), so the changes it wrote are not left only on this phone.
 
-補上資料的情境：API 的（SYNC-162.1、SYNC-171.1）沿用清除的情境，手機 app 的（SYNC-161.1、SYNC-164.1 到 SYNC-170.1 和 SYNC-173.1）沿用同步的情境和快照的情境；D 是一天，86,400,000 毫秒。「清除」是把這時 API 的時間交給 API 的清除執行一次（SYNC-134.3 到 SYNC-148.1）。除非另外說明，「Taylor 的手機落後了」是這樣開始的：Casey 的手機新增 Lunch 並同步，Taylor 的手機沒有同步；之後手機的時鐘和 API 的時間都是 T+60000+31D，清除刪掉了 Lunch 的事件（SYNC-135.1），Brisbane 清到的序號是 1。這時 Taylor 的手機的 cursor 是 0，Casey 的手機的 cursor 是 1，它跟得上。
+The scenarios of filling in: the API's (SYNC-162.1, SYNC-171.1) follow the cleanup's scenarios, and the mobile app's (SYNC-161.1, SYNC-164.1 to SYNC-170.1 and SYNC-173.1) follow the sync scenarios and the snapshot scenarios; D is a day, 86,400,000 milliseconds. "cleanup" is giving the API's time at that moment to the API's cleanup and running it once (SYNC-134.3 to SYNC-148.1). Unless stated otherwise, "Taylor's phone has fallen behind" starts like this: Casey's phone adds Lunch and syncs, and Taylor's phone does not sync; after that, the phones' clocks and the API's time are all T+60000+31D, the cleanup has deleted Lunch's event (SYNC-135.1), and the sequence number Brisbane is cleared to is 1. At that moment, Taylor's phone's cursor is 0, and Casey's phone's cursor is 1, so it keeps up.
 
-同步狀態（SYNC-310.1 到 SYNC-320.1，ADR-0045）：一切正常時，畫面上看不到同步。手機 app 只在三種時候，在共同帳本的畫面用一行字說明：它在等快照（SYNC-314.1）、很久沒同步（SYNC-315.1），或最近一次同步沒有得到回應（SYNC-316.2）；三句最多顯示一句（SYNC-317.2）。還沒上傳的支出在卡片上有時鐘圖示（ledger 的 LEDGER-240.1）。一個共同帳本上次同步的時間，是這支手機最後一次得到它的一個下載的一頁時手機的時鐘（SYNC-313.1）。API 另外記著每支成員手機進度的時間（SYNC-58.1），成員手機問得到群組每支成員手機的（SYNC-310.1 到 SYNC-312.1），手機 app 在打開 Members 時問（SYNC-320.1），顯示在 Members 上（groups 的 GROUPS-24.5）；這兩個時間不是同一件事：API 在同意一支手機加入時、和回答需要快照或從這裡接著時也記進度，手機自己的那一個這些時候不動。很久是 259,200,000 毫秒，也就是 3 天。除了 app 打開、存檔之後、門鈴連線接上和收到帳本的通知（SYNC-88.1、SYNC-89.4、SYNC-371.1、SYNC-372.1），使用者在共同帳本的畫面往下拉也同步一次（SYNC-318.1）。這些都只說共同帳本：唯讀副本和不是共同帳本的群組不顯示這些，也不能往下拉同步。同步狀態的情境，API 的（SYNC-310.1 到 SYNC-312.1）沿用上面 API 的情境，手機 app 的沿用同步的情境：手機在台北，今天是 `2026-10-30`。
+The sync status (SYNC-310.1 to SYNC-320.1, ADR-0045): when all is well, sync cannot be seen on screen. The mobile app explains with a line of text on a shared ledger's screen only in three cases: it is waiting for a snapshot (SYNC-314.1), it has not synced for a long time (SYNC-315.1), or its latest sync got no response (SYNC-316.2); at most one of the three sentences shows (SYNC-317.2). An expense not uploaded yet has a clock icon on its card (ledger's LEDGER-240.1). A shared ledger's last sync time is the phone's clock when this phone last got a page for one of its downloads (SYNC-313.1). The API also records the time of each member phone's progress (SYNC-58.1), which member phones can ask for, for each member phone of the group (SYNC-310.1 to SYNC-312.1); the mobile app asks when Members opens (SYNC-320.1) and shows them on Members (groups' GROUPS-24.5); these two times are not the same thing: the API also records progress when it approves a phone to join, and when it answers that a snapshot is needed or to continue from here, while the phone's own time does not move at those times. A long time is 259,200,000 milliseconds, that is, 3 days. Besides the app opening, after a save, when a doorbell connection is established and when a ledger notification is received (SYNC-88.1, SYNC-89.4, SYNC-371.1, SYNC-372.1), the user pulling down on a shared ledger's screen also syncs once (SYNC-318.1). All of this is about shared ledgers only: read-only copies and groups that are not shared ledgers show none of it, and cannot be pulled down to sync either. In the sync status scenarios, the API's (SYNC-310.1 to SYNC-312.1) follow the API's scenarios above, and the mobile app's follow the sync scenarios: the phone is in Taipei, and today is `2026-10-30`.
 
-門鈴（SYNC-360.2 到 SYNC-375.1，ADR-0050、ADR-0052）：app 開著時，別支手機的變更不必等這支手機下一次打開 app 就出現。群組的房間是 API 上替一個群組轉告「有新東西」的地方，名字是群組 ID；它是 ADR-0050 的房間的一種，換機的房間（sharing）是另一種，名字是換機 ID，兩種互不相干。門鈴連線是一支手機到一個群組的房間的一條 WebSocket 連線，有兩種：成員手機的連線，是成員手機用 `GET /groups/<群組 ID>/socket` 的升級請求連上的（SYNC-360.2）；申請的手機的連線，是在這個群組有效的邀請底下有申請的手機用 `GET /invites/<代號>/socket` 的升級請求連上的（sharing 的 SHARING-390.2）。一支手機在一個房間最多一條門鈴連線。通知是房間送給門鈴連線的一則文字訊息，只說哪一類東西變了，不帶帳本的內容，也不說是誰、哪一筆、有幾個：帳本的通知是 `{"type":"ledger"}`，說這個群組有一次同步會帶來的新東西（SYNC-361.1 到 SYNC-363.1）；申請的通知是 `{"type":"requests"}`，說這個群組的申請變了（sharing 的 SHARING-391.1）。手機在門鈴連線上只送文字訊息 `ping`，房間回它 `pong`（SYNC-364.1）；除了這四種，門鈴連線上沒有別的訊息，房間也不在手機之間轉送任何東西。房間不存東西，也不讀資料庫：誰連得上，由路由在升級請求的時候決定；之後通知誰、關閉哪一條連線，是處理請求的路由在那個請求做完之後告訴它的，所以只有請求會讓房間做事，清除（ADR-0033）不會，它把一支手機當成退出時（SYNC-152.1）也不會。別的情境沒有說到門鈴的時候，這份 spec 的和別的 spec 的都一樣，API 沒有房間：升級請求馬上被拒絕，情境列出的請求不含升級請求。兩個路徑和兩種通知的寫法定義在 `packages/domain` 的程式裡，手機 app 和 API 用同一份（SYNC-365.1）。
+The doorbell (SYNC-360.2 to SYNC-375.1, ADR-0050, ADR-0052): while the app is open, another phone's changes show up without waiting for this phone to open the app next time. A group's room is the place on the API that passes on "there is something new" for a group, and its name is the group ID; it is one kind of ADR-0050's rooms, and a move's room (sharing) is another, whose name is the move ID; the two kinds are unrelated. A doorbell connection is a WebSocket connection from a phone to a group's room, of two kinds: a member phone's connection, which a member phone connects with the upgrade request `GET /groups/<group ID>/socket` (SYNC-360.2); and a requesting phone's connection, which a phone that has a request under this group's valid invite connects with the upgrade request `GET /invites/<code>/socket` (sharing's SHARING-390.2). A phone has at most one doorbell connection in a room. A notification is a text message a room sends to a doorbell connection, saying only which kind of thing changed, carrying none of the ledger's content, and saying neither who, which one nor how many: the ledger notification is `{"type":"ledger"}`, saying this group has something new a sync would bring (SYNC-361.1 to SYNC-363.1); the request notification is `{"type":"requests"}`, saying this group's requests changed (sharing's SHARING-391.1). On a doorbell connection, the phone sends only the text message `ping`, and the room answers it with `pong` (SYNC-364.1); apart from these four, there are no other messages on a doorbell connection, and the room relays nothing between phones. A room stores nothing and reads no database: who can connect is decided by the route at the upgrade request; after that, whom to notify and which connection to close are told to it by the route that handles a request, once that request is done, so only requests make a room do anything; the cleanup (ADR-0033) does not, not even when it treats a phone as having left (SYNC-152.1). When the other scenarios do not mention the doorbell, those of this spec and of other specs alike, the API has no rooms: an upgrade request is refused at once, and the requests a scenario lists do not include upgrade requests. How the two paths and the two kinds of notification are written is defined in the code of `packages/domain`, and the mobile app and the API use the same copy (SYNC-365.1).
 
-API 的門鈴情境（SYNC-360.2 到 SYNC-364.1）沿用 sharing 的移除的 API 的情境：除非另外說明，Brisbane 的成員手機是 Taylor 的手機、Casey 的手機和 Dana 的手機，鑰匙世代是 1，沒有事件，另外有 Taylor 的手機在 T 建立的代號 A 的有效邀請。「連上 Brisbane 的房間」是送 `GET /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/socket` 的升級請求；「連著」是它得到了 101，連線還開著。「有人申請」是一支另外註冊、不是成員手機的手機在代號 A 送出申請（sharing 的 SHARING-112.1），連著的成員手機因此各收到一則申請的通知（SHARING-391.1）。情境說一條連線沒有收到某個通知，是接著有人申請，而它收到的下一則訊息就是那一則申請的通知。有快照的情境沿用補上資料的情境：「Casey 的手機落後了」是 Brisbane 的五個事件因為超過 30 天被清除刪掉，群組清到的序號是 5，API 的時間是 T+31D，Casey 的手機的 cursor 是 2。代號 A 的邀請在 T+7D 就過期了（sharing 的 SHARING-77.1），所以在這些情境裡，Taylor 的手機在 T+31D 用代號 B 建立了 Brisbane 的有效邀請，「有人申請」是在代號 B 送出申請。
+The API's doorbell scenarios (SYNC-360.2 to SYNC-364.1) follow the API scenarios of sharing's removal: unless stated otherwise, Brisbane's member phones are Taylor's phone, Casey's phone and Dana's phone, the key epoch is 1, there are no events, and there is also a valid invite with code A that Taylor's phone created at T. "connecting to Brisbane's room" is sending the upgrade request `GET /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/socket`; "connected" is it having got 101 with the connection still open. "someone requests" is a phone registered separately, which is not a member phone, sending a request under code A (sharing's SHARING-112.1), so the connected member phones each receive a request notification (SHARING-391.1). A scenario saying a connection did not receive some notification means someone requests next, and the next message it receives is that request notification. The scenarios with snapshots follow the scenarios of filling in: "Casey's phone has fallen behind" is Brisbane's five events having been deleted by the cleanup for being more than 30 days old, the sequence number the group is cleared to being 5, the API's time being T+31D, and Casey's phone's cursor being 2. The invite with code A expired at T+7D (sharing's SHARING-77.1), so in these scenarios Taylor's phone created a valid invite for Brisbane with code B at T+31D, and "someone requests" is sending a request under code B.
 
-手機 app 的門鈴（SYNC-370.2 到 SYNC-374.1）：一次嘗試，是手機 app 開一條門鈴連線，到它接上或接不上為止。連線接上，是升級請求得到 101、連線打開的那一刻。接不上，是嘗試沒有接上：升級請求被拒絕、送不出去，或 10,000 毫秒沒有結果（SYNC-374.1）；手機分不出是哪一種，也得不到拒絕的原因（ADR-0050）。連線斷了，是接上的連線關閉了，而且不是手機 app 自己照 SYNC-370.2 關的。這幾條的時間算的都是經過的時間，使用者改手機的日期或時間不影響它。手機 app 的門鈴情境沿用同步的情境：這支手機是 Taylor 的手機，Brisbane 是共同帳本；除非另外說明，API 有房間，app 重新啟動過，Brisbane 的連線接上了，連線接上時的那一次同步（SYNC-371.1）做完了。「房間接了升級請求」是 API 原本不回答的升級請求得到 101。「房間通知帳本變了」是 Brisbane 的連線收到 `{"type":"ledger"}`；「房間關閉連線」是那條連線從房間那一邊關閉。
+The mobile app's doorbell (SYNC-370.2 to SYNC-374.1): an attempt is the mobile app opening a doorbell connection, until it connects or fails to connect. The connection being established is the moment the upgrade request gets 101 and the connection opens. Failing to connect is an attempt not connecting: the upgrade request is refused, cannot be sent, or has no result in 10,000 milliseconds (SYNC-374.1); the phone cannot tell which, nor learn the reason for a refusal (ADR-0050). The connection dropping is an established connection closing other than by the mobile app itself closing it as SYNC-370.2 says. The times in these requirements are all elapsed time, which the user changing the phone's date or time does not affect. The mobile app's doorbell scenarios follow the sync scenarios: this phone is Taylor's phone, and Brisbane is a shared ledger; unless stated otherwise, the API has rooms, the app has been relaunched, Brisbane's connection is established, and the sync on the connection being established (SYNC-371.1) is done. "the room accepts the upgrade request" is an upgrade request the API did not answer before getting 101. "the room notifies that the ledger changed" is Brisbane's connection receiving `{"type":"ledger"}`; "the room closes the connection" is that connection being closed from the room's side.
 
 ## Requirements
 
-### Requirement: SYNC-1.1 時間戳記的先後
+### Requirement: SYNC-1.1 The order of stamps
 
-WHEN 比較兩個時間戳記，the domain package SHALL 先比毫秒，毫秒相同再比計數器，計數器也相同再比裝置 ID，比較大的那一個比較晚；三項都相同才是同一個時間戳記。毫秒和計數器比數值；裝置 ID 從頭逐位元組比，前面都相同時比較長的比較大，不依語言設定排序。
+WHEN two stamps are compared, the domain package SHALL compare the milliseconds first, then the counters when the milliseconds are the same, then the device IDs when the counters are the same too, and the greater one is the later one; only when all three are the same is it the same stamp. Milliseconds and counters are compared as numbers; device IDs are compared byte by byte from the start, and when all the bytes before are the same, the longer one is greater, not sorted by the language setting.
 
-#### Scenario: 毫秒不同
+#### Scenario: different milliseconds
 
-- **WHEN** 比較 `1000/5/b` 和 `1001/0/a`
-- **THEN** `1001/0/a` 比較晚
+- **WHEN** `1000/5/b` and `1001/0/a` are compared
+- **THEN** `1001/0/a` is later
 
-#### Scenario: 毫秒相同
+#### Scenario: the same milliseconds
 
-- **WHEN** 比較 `1000/9/b` 和 `1000/10/a`
-- **THEN** `1000/10/a` 比較晚
+- **WHEN** `1000/9/b` and `1000/10/a` are compared
+- **THEN** `1000/10/a` is later
 
-#### Scenario: 毫秒和計數器都相同
+#### Scenario: the same milliseconds and counters
 
-- **WHEN** 毫秒和計數器都相同，裝置 ID 是 `Z9` 和 `a1`、`10` 和 `9`、`ab` 和 `abc`
-- **THEN** 比較晚的分別是 `a1`、`9`、`abc`
+- **WHEN** the milliseconds and counters are the same, and the device IDs are `Z9` and `a1`, `10` and `9`, `ab` and `abc`
+- **THEN** the later ones are `a1`, `9` and `abc` respectively
 
-#### Scenario: 三項都相同
+#### Scenario: all three the same
 
-- **WHEN** 比較 `1000/5/b` 和另一個 `1000/5/b`
-- **THEN** 是同一個時間戳記，沒有先後
+- **WHEN** `1000/5/b` is compared with another `1000/5/b`
+- **THEN** it is the same stamp, and neither is earlier
 
-### Requirement: SYNC-2.1 新修改的時間戳記
+### Requirement: SYNC-2.1 The stamp of a new change
 
-WHEN 手機要為一次新的修改取時間戳記，the domain package SHALL 用這支手機的裝置 ID，給出比手機看過的最新時間戳記晚的時間戳記：手機還沒看過任何時間戳記，或校正後的時間比看過的毫秒晚時，毫秒是校正後的時間，計數器是 0；否則毫秒沿用看過的，計數器加 1。看過的計數器已經是 9,007,199,254,740,991、不能再加時，毫秒改用看過的加 1，計數器是 0。
+WHEN the phone takes a stamp for a new change, the domain package SHALL give, with this phone's device ID, a stamp later than the latest stamp the phone has seen: when the phone has not seen any stamp yet, or the corrected time is later than the milliseconds it has seen, the milliseconds are the corrected time and the counter is 0; otherwise the milliseconds stay those it has seen, and the counter is increased by 1. When the counter it has seen is already 9,007,199,254,740,991 and cannot be increased, the milliseconds are those it has seen plus 1, and the counter is 0.
 
-#### Scenario: 還沒看過任何時間戳記
+#### Scenario: no stamp seen yet
 
-- **WHEN** `phone-a` 在校正後的時間 5000 修改
-- **THEN** 時間戳記是 `5000/0/phone-a`
+- **WHEN** `phone-a` makes a change at the corrected time 5000
+- **THEN** the stamp is `5000/0/phone-a`
 
-#### Scenario: 時鐘比看過的晚
+#### Scenario: the clock is later than what it has seen
 
-- **WHEN** `phone-a` 看過的最新時間戳記是 `4000/7/phone-b`，校正後的時間是 5000
-- **THEN** 時間戳記是 `5000/0/phone-a`
+- **WHEN** the latest stamp `phone-a` has seen is `4000/7/phone-b`, and the corrected time is 5000
+- **THEN** the stamp is `5000/0/phone-a`
 
-#### Scenario: 同一毫秒裡再改一次
+#### Scenario: changed again in the same millisecond
 
-- **WHEN** `phone-a` 看過的最新時間戳記是 `5000/0/phone-a`，校正後的時間還是 5000
-- **THEN** 時間戳記是 `5000/1/phone-a`
+- **WHEN** the latest stamp `phone-a` has seen is `5000/0/phone-a`, and the corrected time is still 5000
+- **THEN** the stamp is `5000/1/phone-a`
 
-#### Scenario: 時鐘比看過的慢
+#### Scenario: the clock is behind what it has seen
 
-- **WHEN** `phone-a` 看過的最新時間戳記是 `9000/2/phone-b`，校正後的時間是 5000
-- **THEN** 時間戳記是 `9000/3/phone-a`，比看過的晚
+- **WHEN** the latest stamp `phone-a` has seen is `9000/2/phone-b`, and the corrected time is 5000
+- **THEN** the stamp is `9000/3/phone-a`, later than what it has seen
 
-#### Scenario: 計數器到了上限
+#### Scenario: the counter has reached its limit
 
-- **WHEN** `phone-a` 看過的最新時間戳記是 `9000/9007199254740991/phone-b`，校正後的時間是 5000
-- **THEN** 時間戳記是 `9001/0/phone-a`
+- **WHEN** the latest stamp `phone-a` has seen is `9000/9007199254740991/phone-b`, and the corrected time is 5000
+- **THEN** the stamp is `9001/0/phone-a`
 
-### Requirement: SYNC-3.1 不認得的格式版本不判定
+### Requirement: SYNC-3.1 An unsupported format version is not judged
 
-IF 事件的格式版本是比 1 大的整數，THEN the domain package SHALL 回報它不認得這個格式版本，不判定這個事件可以套用還是不套用。
+IF the event's format version is an integer larger than 1, THEN the domain package SHALL report an unsupported format version, and not judge whether the event can be applied or is not applied.
 
-#### Scenario: 格式版本 2
+#### Scenario: format version 2
 
-- **WHEN** 判定一個格式版本是 2、其他內容和 Dinner 的第一個事件一樣的事件
-- **THEN** 回報不認得這個格式版本
+- **WHEN** an event whose format version is 2, with the rest of its content the same as Dinner's first event, is judged
+- **THEN** it reports an unsupported format version
 
-#### Scenario: 看不懂的內容
+#### Scenario: content it cannot understand
 
-- **WHEN** 事件的格式版本是 3，帶著格式版本 1 沒有的欄位，時間戳記也比收到時間晚一小時
-- **THEN** 仍然回報不認得這個格式版本，不是不套用
+- **WHEN** the event's format version is 3, it carries fields that format version 1 does not have, and its stamp is also an hour later than its received time
+- **THEN** it still reports an unsupported format version, not that the event is not applied
 
-### Requirement: SYNC-4.5 結構不對的事件不套用
+### Requirement: SYNC-4.5 An event with the wrong structure is not applied
 
-IF 事件的格式版本不是正整數，或格式版本 1 的事件不合這些規定，THEN the domain package SHALL 判定它不套用，原因是結構：事件和它裡面的每一層，都剛好是 `packages/domain` 的事件型別規定的欄位和型別，不多也不少；時間戳記的毫秒和計數器是 0 到 9,007,199,254,740,991 之間的整數，裝置 ID 是一個以上的 ASCII 可見字元（U+0021 到 U+007E），單位根據的版本也一樣；紀錄的種類是支出、分類、群組、成員、邀請、「不是重複」、名冊或還款；紀錄的 ID 不是空字串；改單位的事件至少改一個單位，而且只改這種紀錄有的單位（SYNC-5.2、SYNC-6.2、SYNC-80.2、SYNC-200.1、SYNC-250.2、SYNC-380.1）；永久刪除的事件只能刪支出、分類、邀請或還款。
+IF the event's format version is not a positive integer, or an event of format version 1 does not meet these rules, THEN the domain package SHALL judge that it is not applied; the reason is the structure: the event and every level inside it have exactly the fields and types that the event types of `packages/domain` set, no more and no fewer; the stamp's milliseconds and counter are integers between 0 and 9,007,199,254,740,991, and its device ID is one or more visible ASCII characters (U+0021 to U+007E), and the same holds for the version a unit is based on; the record's kind is expense, category, group, member, invite, "not a duplicate", roster or repayment; the record's ID is not the empty string; an event that changes units changes at least one unit, and changes only units that this kind of record has (SYNC-5.2, SYNC-6.2, SYNC-80.2, SYNC-200.1, SYNC-250.2, SYNC-380.1); an event that permanently deletes can delete only an expense, a category, an invite or a repayment.
 
-#### Scenario: 不是事件
+#### Scenario: not an event
 
-- **WHEN** 交來判定的是空值、一段文字、一個數字或一個陣列
-- **THEN** 不套用，原因是結構
+- **WHEN** what is given to be judged is null, a piece of text, a number or an array
+- **THEN** it is not applied; the reason is the structure
 
-#### Scenario: 格式版本不是正整數
+#### Scenario: the format version is not a positive integer
 
-- **WHEN** 事件沒有格式版本，或格式版本是 0、-1、1.5、文字 `1`
-- **THEN** 不套用，原因是結構
+- **WHEN** the event has no format version, or its format version is 0, -1, 1.5 or the text `1`
+- **THEN** it is not applied; the reason is the structure
 
-#### Scenario: 少了或多了欄位
+#### Scenario: missing or extra fields
 
-- **WHEN** 事件少了時間戳記、紀錄的種類或紀錄的 ID；既沒有改單位也不是永久刪除，或兩者都有；多帶一個事件型別沒有的欄位；時間戳記多了或少了一項；某個單位沒有值，或多帶一項
-- **THEN** 都不套用，原因是結構
+- **WHEN** the event lacks the stamp, the record's kind or the record's ID; it neither changes units nor permanently deletes, or it does the two; it carries an extra field that the event type does not have; its stamp has one part too many or too few; a unit has no value, or carries an extra item
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 時間戳記
+#### Scenario: the stamp
 
-- **WHEN** 時間戳記的毫秒是 -1、1000.5、9007199254740992 或文字 `1000`；計數器是 -1 或 0.5；裝置 ID 是空字串、`phone a`、`phöne`，或不是字串
-- **THEN** 都不套用，原因是結構
+- **WHEN** the stamp's milliseconds are -1, 1000.5, 9007199254740992 or the text `1000`; its counter is -1 or 0.5; its device ID is the empty string, `phone a`, `phöne`, or not a string
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 根據的版本
+#### Scenario: the version it is based on
 
-- **WHEN** 單位根據的版本是數字 1000，或是計數器 -1 的時間戳記
-- **THEN** 不套用，原因是結構
+- **WHEN** the version a unit is based on is the number 1000, or a stamp whose counter is -1
+- **THEN** it is not applied; the reason is the structure
 
-#### Scenario: 紀錄的種類和 ID
+#### Scenario: the record's kind and ID
 
-- **WHEN** 紀錄的種類是 `settlement`，或紀錄的 ID 是空字串、數字 7
-- **THEN** 不套用，原因是結構
+- **WHEN** the record's kind is `settlement`, or the record's ID is the empty string or the number 7
+- **THEN** it is not applied; the reason is the structure
 
-#### Scenario: 改的單位
+#### Scenario: the units changed
 
-- **WHEN** 改單位的事件一個單位都沒改；群組的事件改了「是否被移出群組」；支出的事件改了「是否封存」；邀請的事件改了「名稱」；「不是重複」紀錄的事件改了「名稱」；名冊的事件改了「名稱」；還款的事件改了「標題」；分類的事件改了「店家」
-- **THEN** 都不套用，原因是結構
+- **WHEN** an event that changes units changes no unit; a group's event changes "whether it is removed from the group"; an expense's event changes "whether it is archived"; an invite's event changes "name"; a "not a duplicate" record's event changes "name"; a roster's event changes "name"; a repayment's event changes "title"; a category's event changes "store"
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 永久刪除
+#### Scenario: permanent deletion
 
-- **WHEN** 事件永久刪除群組、成員、「不是重複」紀錄或名冊紀錄，或永久刪除的記號不是 true
-- **THEN** 不套用，原因是結構
+- **WHEN** an event permanently deletes a group, a member, a "not a duplicate" record or a roster record, or the deletion flag is not true
+- **THEN** it is not applied; the reason is the structure
 
-#### Scenario: 合法的事件
+#### Scenario: valid events
 
-- **WHEN** 判定 Dinner 的第一個事件、帶著根據的版本改 Dinner 標題的事件、永久刪除支出的事件、永久刪除分類的事件、永久刪除邀請的事件、「不是重複」紀錄的第一個事件（SYNC-200.1）、名冊紀錄的第一個事件（SYNC-250.2）、Blake 的還款的第一個事件（SYNC-380.1）、永久刪除還款的事件，或時間戳記是 `9007199254740991/9007199254740991/!~` 的事件
-- **THEN** 都可以套用
+- **WHEN** these are judged: Dinner's first event, an event that changes Dinner's title carrying the version it is based on, an event that permanently deletes an expense, an event that permanently deletes a category, an event that permanently deletes an invite, a "not a duplicate" record's first event (SYNC-200.1), a roster record's first event (SYNC-250.2), Blake's repayment's first event (SYNC-380.1), an event that permanently deletes a repayment, or an event whose stamp is `9007199254740991/9007199254740991/!~`
+- **THEN** each can be applied
 
-### Requirement: SYNC-451.1 ID 只有 ASCII 可見字元
+### Requirement: SYNC-451.1 IDs have only visible ASCII characters
 
-IF 事件裡紀錄的 ID，或單位的值裡的 ID，不是一個以上的 ASCII 可見字元（U+0021 到 U+007E），THEN the domain package SHALL 判定它不套用，原因是結構，永久刪除的事件也一樣；快照的內容裡的這些 ID，和快照的群組 ID、Uncategorized 的分類 ID，也要是這樣的字元，不是就不能匯入（SYNC-98.7）。單位的值裡的 ID 是：支出的分類的 ID；付款和分攤的 participant；分法的分攤的人，和它的行、剩下的那一部分寫到的人（SYNC-381.1）；還款的付款的人和收款的人；名冊紀錄代表的成員 ID 和使用者 ID；「不是重複」紀錄的兩筆支出的 ID。所以空白、換行和 NUL 這類控制字元，ASCII 以外的字元，和不成對的 surrogate，都不能在 ID 裡；這和 SYNC-4.5 對裝置 ID 的規定一樣。這個 app 寫的 ID 都是這樣的字元（ADR-0061），這樣的 ID 在每支手機的本機資料裡都存成同一個 ID。
+IF the ID of the record in an event, or an ID in the value of a unit, is not one or more visible ASCII characters (U+0021 to U+007E), THEN the domain package SHALL judge that it is not applied; the reason is the structure, and the same holds for an event that permanently deletes; these IDs in a snapshot's content, and the snapshot's group ID and the category ID of Uncategorized, must also be such characters, or the snapshot cannot be imported (SYNC-98.7). The IDs in the values of units are: the ID of an expense's category; the participants of payments and shares; the people sharing in a split, and the people its rows and its part for the rest name (SYNC-381.1); a repayment's payer and receiver; the member ID and user ID a roster record represents; the IDs of a "not a duplicate" record's two expenses. So spaces, control characters such as newlines and NUL, characters outside ASCII, and unpaired surrogates cannot be in an ID; this is the same as what SYNC-4.5 sets for device IDs. The IDs this app writes are all such characters (ADR-0061), and such an ID is saved as the same ID in every phone's local data.
 
-#### Scenario: 控制字元
+#### Scenario: control characters
 
-- **WHEN** 判定 Dinner 的第一個事件，只是紀錄的 ID 是 `dinner` 接 NUL（U+0000）再接 `x`；或是 `dinner` 接換行（U+000A）、接 DEL（U+007F），或接 U+0085
-- **THEN** 都不套用，原因是結構
+- **WHEN** Dinner's first event is judged, except that the record's ID is `dinner` followed by NUL (U+0000) and then `x`; or `dinner` followed by a newline (U+000A), followed by DEL (U+007F), or followed by U+0085
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 空白和 ASCII 以外的字元
+#### Scenario: spaces and characters outside ASCII
 
-- **WHEN** 紀錄的 ID 是 `din ner`、`dînner`、全形的 `ｄｉｎｎｅｒ`，或 `dinner` 接一個不成對的 surrogate（U+D800）
-- **THEN** 都不套用，原因是結構
+- **WHEN** the record's ID is `din ner`, `dînner`, the full-width `ｄｉｎｎｅｒ`, or `dinner` followed by an unpaired surrogate (U+D800)
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 永久刪除和每一種紀錄
+#### Scenario: permanently deleting and each kind of record
 
-- **WHEN** 永久刪除 `dinner` 接 NUL 再接 `x` 的事件；或分類 Fuel、群組、成員 Blake、Blake 的還款、「不是重複」紀錄和名冊紀錄的第一個事件，紀錄的 ID 後面接 NUL 再接 `x`
-- **THEN** 都不套用，原因是結構
+- **WHEN** an event permanently deletes `dinner` followed by NUL and then `x`; or in the first events of the category Fuel, the group, the member Blake, Blake's repayment, a "not a duplicate" record and a roster record, the record's ID is followed by NUL and then `x`
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 單位的值裡的 ID
+#### Scenario: IDs in the values of units
 
-- **WHEN** Dinner 的第一個事件裡，分類的 ID 是 `cat-food` 接 NUL 再接 `x`；或付款的 participant 是 `casey` 接 NUL 再接 `x`；或分攤的 Blake 寫成 `blake` 接一個空白；或它的金額那一組帶著 Dinner 的品項，分法的分攤的人裡 Blake 寫成 `blake` 接 NUL；或 Blake 的還款的付款的人是 `blake` 接 NUL，或收款的人是 `casey` 接 NUL；或名冊紀錄代表的成員 ID 是 Blake 的成員 ID `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f` 接 NUL、使用者 ID 是 `a5e70000-0000-4000-8000-00000000000b` 接 NUL；或「不是重複」紀錄的第一筆支出是 `dinner` 接 NUL，或第二筆是 `taxi` 接 NUL
-- **THEN** 都不套用，原因是結構
+- **WHEN** in Dinner's first event, the category's ID is `cat-food` followed by NUL and then `x`; or the payment's participant is `casey` followed by NUL and then `x`; or Blake in the shares is written as `blake` followed by a space; or its money unit carries Dinner's items, and Blake among the split's people sharing is written as `blake` followed by NUL; or Blake's repayment's payer is `blake` followed by NUL, or its receiver is `casey` followed by NUL; or the member ID a roster record represents is Blake's member ID `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f` followed by NUL, or the user ID is `a5e70000-0000-4000-8000-00000000000b` followed by NUL; or a "not a duplicate" record's first expense is `dinner` followed by NUL, or its second is `taxi` followed by NUL
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 合法的 ID
+#### Scenario: valid IDs
 
-- **WHEN** 紀錄的 ID 是 `!~`、`9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` 或 1,000 個 `a`；或分攤的 Blake 寫成 `~blake!`
-- **THEN** 都可以套用
+- **WHEN** the record's ID is `!~`, `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` or 1,000 `a` characters; or Blake in the shares is written as `~blake!`
+- **THEN** each can be applied
 
-#### Scenario: 快照
+#### Scenario: a snapshot
 
-- **WHEN** 判定一份可以匯入的快照（SYNC-98.7），只是 Dinner 的 ID 是 `dinner` 接 NUL 再接 `x`；或它的一筆分攤的 participant 是這樣；或群組 ID 和群組的紀錄的 ID 都是 `bris bane`；或 Uncategorized 的分類 ID 和那筆分類的 ID 都是 `cat-none` 接換行
-- **THEN** 都不能匯入；群組 ID 和群組的紀錄的 ID 都是 `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` 時可以匯入
+- **WHEN** a snapshot that can be imported (SYNC-98.7) is judged, except that Dinner's ID is `dinner` followed by NUL and then `x`; or the participant of one of its shares is like that; or the group ID and the group record's ID are `bris bane`; or the category ID of Uncategorized and that category's ID are `cat-none` followed by a newline
+- **THEN** each cannot be imported; when the group ID and the group record's ID are `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`, it can be imported
 
-#### Scenario: 每支手機都不存這樣的 ID
+#### Scenario: no phone stores such an ID
 
-- **WHEN** Casey 的手機上傳一個事件，新增一筆 ID 是 Taylor 的手機上 Dinner 的 ID 接 NUL 再接 `x` 的支出，接著上傳 Lunch 的第一個事件；Taylor 的手機同步
-- **THEN** 那個事件不套用，原因是結構，留下紀錄（SYNC-31.2）；Dinner 和之前一樣，Lunch 套用了；之後的同步照常
+- **WHEN** Casey's phone uploads an event that adds an expense whose ID is the ID of Dinner on Taylor's phone followed by NUL and then `x`, then uploads Lunch's first event; Taylor's phone syncs
+- **THEN** that event is not applied; the reason is the structure, and it leaves a record (SYNC-31.2); Dinner is the same as before, and Lunch is applied; later syncs go on as usual
 
-### Requirement: SYNC-467.1 群組和成員的紀錄的 ID，和名冊代表的成員 ID 和使用者 ID，是小寫的第 4 版 UUID
+### Requirement: SYNC-467.1 The IDs of group and member records, and the member ID and user ID a roster represents, are lowercase version 4 UUIDs
 
-IF 事件的紀錄是群組或成員，而紀錄的 ID 不是小寫的第 4 版 UUID；或事件的紀錄是名冊，它代表一位成員，而代表的值裡的成員 ID 或使用者 ID 不是這樣的 UUID，THEN the domain package SHALL 判定它不套用，原因是結構；快照的群組 ID，快照的內容裡群組的紀錄和每筆成員的紀錄的 ID，和每筆名冊紀錄代表的成員 ID 和使用者 ID，也要是這樣的 UUID，不是就不能匯入（SYNC-98.7）。小寫的第 4 版 UUID 是像 `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` 這樣的 36 個字元：以連字號隔成 8、4、4、4 和 12 個小寫的十六進位字元，第三段的第一個字元是 `4`，第四段的第一個字元是 `8`、`9`、`a` 或 `b`；大寫的、別的版本或變體的、沒有連字號的、前後多了字元的都不是，SYNC-451.1 允許的其他 ID（像 `!~`）也不是。這和 API 對群組 ID 的規定一樣（SYNC-48.1）。名冊代表的成員 ID 只要是這樣的 UUID 就可以，不必是這支手機有的成員：判定只看一個事件（SYNC-251.2）。名冊紀錄自己的 ID 是裝置 ID，照 SYNC-250.2；別種紀錄的 ID 和單位的值裡別的 ID 照 SYNC-451.1，不照這一條：付款和分攤的 participant、分法寫到的人、還款的付款的人和收款的人都是，因為判定只看一個事件，它們寫到的不一定是這支手機有的成員（ADR-0016、ADR-0021）。這個 app 給群組和成員的 ID 都是它自己產生的這種 UUID（groups 的 GROUPS-9.1、GROUPS-32.1，sharing 的 SHARING-196.2），使用者 ID 也是（shell 的 SHELL-2.1），別支手機申請加入時給的使用者 ID 不是這種 UUID 的申請不會被同意（sharing 的 SHARING-191.3），而手機存著的成員只來自成員的紀錄，使用者 ID 只來自名冊紀錄，所以每支手機的本機資料裡，群組和成員的 ID 和使用者 ID 都是這種 UUID：它自己的匯出檔匯得回去（backup 的 BACKUP-50.1），搬到新手機時也不會因為這樣的 ID 被拒絕（ADR-0066）。
+IF the event's record is a group or a member, and the record's ID is not a lowercase version 4 UUID; or the event's record is a roster record, it represents a member, and the member ID or user ID in the value it represents is not such a UUID, THEN the domain package SHALL judge that it is not applied; the reason is the structure; a snapshot's group ID, the IDs of the group record and of each member record in the snapshot's content, and the member ID and user ID each roster record represents must also be such UUIDs, or the snapshot cannot be imported (SYNC-98.7). A lowercase version 4 UUID is 36 characters like `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`: 8, 4, 4, 4 and 12 lowercase hexadecimal characters separated by hyphens, with `4` as the first character of the third part, and `8`, `9`, `a` or `b` as the first character of the fourth part; uppercase ones, those of another version or variant, those with no hyphens and those with extra characters before or after are not, nor are the other IDs SYNC-451.1 allows (such as `!~`). This is the same as what the API sets for group IDs (SYNC-48.1). The member ID a roster represents only has to be such a UUID, and need not be a member this phone has: judging looks at only one event (SYNC-251.2). A roster record's own ID is a device ID, by SYNC-250.2; the IDs of other kinds of records and the other IDs in the values of units follow SYNC-451.1, not this requirement: the participants of payments and shares, the people a split names, and a repayment's payer and receiver all do, because judging looks at only one event, and the people they name are not necessarily members this phone has (ADR-0016, ADR-0021). The IDs this app gives groups and members are all such UUIDs it generates itself (groups' GROUPS-9.1, GROUPS-32.1, sharing's SHARING-196.2), and so are user IDs (shell's SHELL-2.1); a join request in which another phone gives a user ID that is not such a UUID is not approved (sharing's SHARING-191.3), and the members a phone stores come only from member records, and user IDs only from roster records, so in every phone's local data, the IDs of groups and members and the user IDs are all such UUIDs: its own export file can be imported back (backup's BACKUP-50.1), and moving to a new phone is not refused because of such IDs either (ADR-0066).
 
-#### Scenario: 成員的紀錄的 ID
+#### Scenario: a member record's ID
 
-- **WHEN** 判定成員 Blake 的第一個事件（名稱「Blake」、沒有被移出群組），紀錄的 ID 是 `blake`；或 `!~`；或大寫的 `3F2C1D4E-5A6B-4C7D-8E9F-0A1B2C3D4E5F`；或第 1 版的 `3f2c1d4e-5a6b-1c7d-8e9f-0a1b2c3d4e5f`；或變體不對的 `3f2c1d4e-5a6b-4c7d-ce9f-0a1b2c3d4e5f` 或 `3f2c1d4e-5a6b-4c7d-7e9f-0a1b2c3d4e5f`；或沒有連字號的 `3f2c1d4e5a6b4c7d8e9f0a1b2c3d4e5f`；或 `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f` 後面接一個換行；或前面多一個 `x`；或少最後一個字元；或外面包著 `{` 和 `}`
-- **THEN** 都不套用，原因是結構
+- **WHEN** member Blake's first event (name "Blake", not removed from the group) is judged, with the record's ID `blake`; or `!~`; or the uppercase `3F2C1D4E-5A6B-4C7D-8E9F-0A1B2C3D4E5F`; or the version 1 `3f2c1d4e-5a6b-1c7d-8e9f-0a1b2c3d4e5f`; or `3f2c1d4e-5a6b-4c7d-ce9f-0a1b2c3d4e5f` or `3f2c1d4e-5a6b-4c7d-7e9f-0a1b2c3d4e5f`, with the wrong variant; or `3f2c1d4e5a6b4c7d8e9f0a1b2c3d4e5f`, with no hyphens; or `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f` followed by a newline; or with an extra `x` in front; or without its last character; or wrapped in `{` and `}`
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 群組的紀錄的 ID
+#### Scenario: a group record's ID
 
-- **WHEN** 判定群組的第一個事件（名稱「Brisbane」），或把群組改名為「Brissie」的事件，紀錄的 ID 是 `brisbane`；或 `!~`；或大寫的 `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8`
-- **THEN** 都不套用，原因是結構
+- **WHEN** the group's first event (name "Brisbane"), or an event renaming the group to "Brissie", is judged, with the record's ID `brisbane`; or `!~`; or the uppercase `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8`
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 之後的事件
+#### Scenario: later events
 
-- **WHEN** 判定只把 Blake 改成被移出群組的事件，或只把 Blake 改名為「Blake K.」的事件，紀錄的 ID 是 `blake`
-- **THEN** 都不套用，原因是結構
+- **WHEN** an event that only changes Blake to removed from the group, or an event that only renames Blake to "Blake K.", is judged, with the record's ID `blake`
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 合法的 ID
+#### Scenario: valid IDs
 
-- **WHEN** 判定成員 Blake 的第一個事件、只把他改成被移出群組的事件，紀錄的 ID 是 `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f`；或群組的第一個事件、把群組改名的事件，紀錄的 ID 是 `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`；或成員的紀錄的 ID 的第四段開頭是 `9`、`a` 或 `b`：`3f2c1d4e-5a6b-4c7d-9e9f-0a1b2c3d4e5f`、`3f2c1d4e-5a6b-4c7d-ae9f-0a1b2c3d4e5f` 或 `3f2c1d4e-5a6b-4c7d-be9f-0a1b2c3d4e5f`
-- **THEN** 都可以套用
+- **WHEN** member Blake's first event and an event that only changes Blake to removed from the group are judged, with the record's ID `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f`; or the group's first event and an event renaming the group, with the record's ID `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`; or a member record's ID whose fourth part starts with `9`, `a` or `b`: `3f2c1d4e-5a6b-4c7d-9e9f-0a1b2c3d4e5f`, `3f2c1d4e-5a6b-4c7d-ae9f-0a1b2c3d4e5f` or `3f2c1d4e-5a6b-4c7d-be9f-0a1b2c3d4e5f`
+- **THEN** each can be applied
 
-#### Scenario: 別種紀錄和單位的值裡的 ID
+#### Scenario: IDs of other kinds of records and in the values of units
 
-- **WHEN** 判定 Dinner 的第一個事件，紀錄的 ID 是 `dinner`，付款的 participant 是 `casey`，分攤的 Blake 寫成 `~blake!`；或分類 Fuel 的第一個事件，紀錄的 ID 是 `cat-fuel`；或 Blake 的還款的第一個事件，付款的人是 `blake`、收款的人是 `casey`；或名冊紀錄 `phone-b` 的第一個事件，代表的成員 ID 是 `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f`、使用者 ID 是 `a5e70000-0000-4000-8000-00000000000b`
-- **THEN** 都可以套用
+- **WHEN** Dinner's first event is judged, with the record's ID `dinner`, the payment's participant `casey`, and Blake in the shares written as `~blake!`; or the category Fuel's first event, with the record's ID `cat-fuel`; or Blake's repayment's first event, with the payer `blake` and the receiver `casey`; or the first event of the roster record `phone-b`, with the member ID it represents `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f` and the user ID `a5e70000-0000-4000-8000-00000000000b`
+- **THEN** each can be applied
 
-#### Scenario: 名冊代表的成員 ID 和使用者 ID
+#### Scenario: the member ID and user ID a roster represents
 
-- **WHEN** 判定名冊紀錄 `phone-b` 的第一個事件，或帶著根據的版本改它的代表的事件，代表的成員 ID 是 `blake`；或使用者 ID 是 `user-b`；或成員 ID 是大寫的 `3F2C1D4E-5A6B-4C7D-8E9F-0A1B2C3D4E5F`；或使用者 ID 是第 1 版的 `a5e70000-0000-1000-8000-00000000000b`，或變體不對的 `a5e70000-0000-4000-7000-00000000000b`
-- **THEN** 都不套用，原因是結構；代表是 `null` 的事件可以套用
+- **WHEN** the first event of the roster record `phone-b`, or an event that changes its representation carrying the version it is based on, is judged, with the member ID it represents `blake`; or the user ID `user-b`; or the member ID the uppercase `3F2C1D4E-5A6B-4C7D-8E9F-0A1B2C3D4E5F`; or the user ID the version 1 `a5e70000-0000-1000-8000-00000000000b`, or `a5e70000-0000-4000-7000-00000000000b`, with the wrong variant
+- **THEN** none is applied; the reason is the structure; an event whose representation is `null` can be applied
 
-#### Scenario: 結構排在裝置和時鐘前面
+#### Scenario: the structure comes before the device and the clock
 
-- **WHEN** 成員 Blake 的第一個事件的紀錄 ID 是 `blake`，時間戳記的裝置 ID 也不是上傳的裝置 ID，或時間戳記也比收到時間晚一小時
-- **THEN** 不套用，原因是結構（SYNC-10.2）
+- **WHEN** the record ID of member Blake's first event is `blake`, and the device ID of its stamp is also not the uploader's device ID, or its stamp is also an hour later than its received time
+- **THEN** it is not applied; the reason is the structure (SYNC-10.2)
 
-#### Scenario: 快照
+#### Scenario: a snapshot
 
-- **WHEN** 判定一份可以匯入的快照（SYNC-98.7），群組 ID 和群組的紀錄的 ID 都是 `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`，有成員 Blake，只是 Blake 的紀錄的 ID 是 `blake`，或是 `!~`；或成員的 ID 都是 UUID，群組 ID 和群組的紀錄的 ID 都是 `brisbane`，或都是大寫的 `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8`；或有名冊紀錄 `phone-b`，代表的成員 ID 是 `blake`，或使用者 ID 是 `user-b`
-- **THEN** 都不能匯入；Blake 的紀錄的 ID 是 `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f` 時可以匯入，這時 Dinner 的分攤寫到 `~blake!` 也可以
+- **WHEN** a snapshot that can be imported (SYNC-98.7) is judged, in which the group ID and the group record's ID are `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` and there is a member Blake, except that Blake's record's ID is `blake`, or is `!~`; or the members' IDs are all UUIDs, and the group ID and the group record's ID are `brisbane`, or are the uppercase `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8`; or it has the roster record `phone-b`, and the member ID it represents is `blake`, or the user ID is `user-b`
+- **THEN** each cannot be imported; when Blake's record's ID is `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f`, it can be imported, and then Dinner's shares naming `~blake!` are also fine
 
-#### Scenario: 每支手機都不存這樣的成員
+#### Scenario: no phone stores such a member
 
-- **WHEN** Casey 的手機上傳三個事件：成員 Dana 的第一個事件，紀錄的 ID 是 `dana`；另一個，紀錄的 ID 是大寫的 UUID；和把群組改名為「Hacked」的事件，紀錄的 ID 是 `!~`；接著上傳 ID 是 UUID 的成員 Erin 的第一個事件和 Lunch 的第一個事件；Taylor 的手機同步
-- **THEN** 前三個事件不套用，原因是結構，各留下紀錄（SYNC-31.2）；Brisbane 的名稱不變，成員多了 Erin，沒有 Dana，Lunch 套用了；之後的同步照常
+- **WHEN** Casey's phone uploads three events: member Dana's first event, with the record's ID `dana`; another, with the record's ID an uppercase UUID; and an event renaming the group to "Hacked", with the record's ID `!~`; then uploads the first event of member Erin, whose ID is a UUID, and Lunch's first event; Taylor's phone syncs
+- **THEN** the first three events are not applied; the reason is the structure, and each leaves a record (SYNC-31.2); Brisbane's name is unchanged, Erin is added to the members, there is no Dana, and Lunch is applied; later syncs go on as usual
 
-#### Scenario: 快照帶著這樣的成員
+#### Scenario: a snapshot carrying such a member
 
-- **WHEN** 新加入的手機拿到一份快照，和 Taylor 的手機做的一樣，只是多了一筆成員的紀錄，ID 是 `dana`；或其中一位成員的紀錄的 ID 改成大寫
-- **THEN** 都用不了，手機一筆紀錄都不存（SYNC-123.1）；沒改過的那一份匯得進去
+- **WHEN** a newly joined phone gets a snapshot that is the same as the one Taylor's phone makes, except that it has an extra member record whose ID is `dana`; or the ID of one member's record is changed to uppercase
+- **THEN** each cannot be used, and the phone stores no records (SYNC-123.1); the one not altered can be imported
 
-### Requirement: SYNC-468.1 事件和快照裡的文字沒有控制字元
+### Requirement: SYNC-468.1 Text in events and snapshots has no control characters
 
-IF 事件的單位的值裡，一段使用者輸入的文字帶著控制字元（U+0000 到 U+001F、U+007F 到 U+009F）或不成對的 surrogate，THEN the domain package SHALL 判定它不套用，原因是結構，只有支出的備註可以帶換行（U+000A）和 tab（U+0009）；快照的內容裡的這些文字也一樣，不是就不能匯入（SYNC-98.7）。這些文字是：支出的標題和備註，分類那個單位裡存檔時的名稱，分法每一行的名稱（SYNC-381.1），店家的店名和地址；分類的名稱、群組的名稱和成員的名稱。所以 NUL、歸位字元（U+000D）、DEL 和 U+0085 都不能在這些文字裡，換行和 tab 只能在備註裡；其他字元都可以：空白、ASCII 以外的文字、成對的 surrogate 寫成的 emoji、連接 emoji 的零寬連接字元（U+200D）、行分隔字元（U+2028）和段落分隔字元（U+2029）都算。這一條不看文字是不是空的，也不看頭尾空白（SYNC-5.2、SYNC-6.2）。幣別、日期、顏色、邀請連結的值和 box 公開金鑰各有自己的寫法（SYNC-7.2、SYNC-5.2、SYNC-6.2、SYNC-80.2、SYNC-250.2），ID 照 SYNC-451.1 和 SYNC-467.1，都不照這一條。手機判定自己還沒送出的修改時也一樣（SYNC-21.1）。iOS 把文字存進本機資料時只存到第一個 NUL（ADR-0061），不成對的 surrogate 寫不成 UTF-8，所以帶著它們的文字在每支手機上存的不一樣；其他控制字元沒有一段文字用得到（ADR-0066）。這個 app 在輸入時就把這些字元去掉（shell 的 SHELL-76.1），它寫的事件裡沒有這樣的文字。
+IF, in the value of an event's unit, a piece of text the user typed carries control characters (U+0000 to U+001F, U+007F to U+009F) or an unpaired surrogate, THEN the domain package SHALL judge that it is not applied; the reason is the structure, and only an expense's note may carry newlines (U+000A) and tabs (U+0009); the same holds for this text in a snapshot's content, or the snapshot cannot be imported (SYNC-98.7). This text is: an expense's title and note, the name at saving in the category unit, the name of each row of a split (SYNC-381.1), and a store's store name and address; a category's name, a group's name and a member's name. So NUL, carriage returns (U+000D), DEL and U+0085 cannot be in this text, and newlines and tabs can be only in a note; every other character is allowed: spaces, text outside ASCII, emoji written with paired surrogates, the zero width joiner (U+200D) that joins emoji, the line separator (U+2028) and the paragraph separator (U+2029) all count. This requirement does not look at whether the text is empty, or at leading and trailing spaces (SYNC-5.2, SYNC-6.2). Currencies, dates, colors, the value of an invite's link and box public keys each have their own form (SYNC-7.2, SYNC-5.2, SYNC-6.2, SYNC-80.2, SYNC-250.2), and IDs follow SYNC-451.1 and SYNC-467.1; none of them follows this requirement. The same holds when the phone judges its own changes not yet sent (SYNC-21.1). When iOS stores text in the local data, it stores it only up to the first NUL (ADR-0061), and an unpaired surrogate cannot be written in UTF-8, so text carrying them is stored differently on each phone; no piece of text has a use for the other control characters (ADR-0066). This app removes these characters as text is typed (shell's SHELL-76.1), and the events it writes have no such text.
 
-#### Scenario: 標題
+#### Scenario: title
 
-- **WHEN** 判定 Dinner 的第一個事件，只是標題是 `Din` 接 NUL（U+0000）再接 `ner`；或 `Dinner` 接換行（U+000A）；或接 tab（U+0009）；或接歸位字元（U+000D）；或接 U+001F；或接 DEL（U+007F）；或接 U+0080；或接 U+0085；或接 U+009F；或接一個不成對的 surrogate（U+D800）；或前面是一個不成對的 U+DC00；或兩個 surrogate 順序顛倒，U+DE00 在 U+D83D 前面
-- **THEN** 都不套用，原因是結構
+- **WHEN** Dinner's first event is judged, except that the title is `Din` followed by NUL (U+0000) and then `ner`; or `Dinner` followed by a newline (U+000A); or followed by a tab (U+0009); or followed by a carriage return (U+000D); or followed by U+001F; or followed by DEL (U+007F); or followed by U+0080; or followed by U+0085; or followed by U+009F; or followed by an unpaired surrogate (U+D800); or preceded by an unpaired U+DC00; or two surrogates are in reverse order, U+DE00 before U+D83D
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 備註
+#### Scenario: note
 
-- **WHEN** Dinner 的備註是 `Window seat` 接換行再接 `Row 12` 接 tab 再接 `A`；或只有一個換行；或只有一個 tab
-- **THEN** 都可以套用；備註是 `Window` 接歸位字元和換行再接 `seat`，或帶著 NUL、U+000B、U+000C、U+001B、DEL、U+0085 或一個不成對的 surrogate 時，都不套用，原因是結構
+- **WHEN** Dinner's note is `Window seat` followed by a newline and then `Row 12` followed by a tab and then `A`; or only a newline; or only a tab
+- **THEN** each can be applied; when the note is `Window` followed by a carriage return and a newline and then `seat`, or carries NUL, U+000B, U+000C, U+001B, DEL, U+0085 or an unpaired surrogate, none is applied; the reason is the structure
 
-#### Scenario: 支出的其他文字
+#### Scenario: an expense's other text
 
-- **WHEN** Dinner 的第一個事件裡，分類那個單位的名稱是 `Food` 接 NUL；或它的金額那一組帶著 Dinner 的品項，第一行的名稱是 `Wine` 接換行；或它帶著店家 Starbucks，店名是 `Star` 接 NUL 再接 `bucks`，或地址是兩行、中間是換行，或地址帶著 tab
-- **THEN** 都不套用，原因是結構
+- **WHEN** in Dinner's first event, the name in the category unit is `Food` followed by NUL; or its money unit carries Dinner's items, and the first row's name is `Wine` followed by a newline; or it carries the store Starbucks, and the store name is `Star` followed by NUL and then `bucks`, or the address is two lines with a newline between them, or the address carries a tab
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 分類、群組和成員的名稱
+#### Scenario: the names of categories, groups and members
 
-- **WHEN** 分類 Fuel 的第一個事件的名稱是 `Fu` 接 tab 再接 `el`；或把群組改名的事件的名稱是 `Bris` 接 NUL 再接 `bane`；或成員 Blake 的第一個事件的名稱是 `Blake` 接換行；或只把 Blake 改名的事件的名稱是 `Blake` 接 U+0085
-- **THEN** 都不套用，原因是結構
+- **WHEN** the name in the category Fuel's first event is `Fu` followed by a tab and then `el`; or the name in an event renaming the group is `Bris` followed by NUL and then `bane`; or the name in member Blake's first event is `Blake` followed by a newline; or the name in an event that only renames Blake is `Blake` followed by U+0085
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 只改一個單位的事件
+#### Scenario: an event that changes only one unit
 
-- **WHEN** 帶著根據的版本、只改 Dinner 標題的事件，標題是 `Supper` 接 NUL；或只改 Dinner 的備註的事件，備註是 `late` 接歸位字元；或只把 Dinner 的店家改成店名帶著 DEL 的店家
-- **THEN** 都不套用，原因是結構
+- **WHEN** in an event that changes only Dinner's title, carrying the version it is based on, the title is `Supper` followed by NUL; or in an event that changes only Dinner's note, the note is `late` followed by a carriage return; or an event changes only Dinner's store, to a store whose store name carries DEL
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 合法的文字
+#### Scenario: valid text
 
-- **WHEN** Dinner 的標題是「晚餐 🍜」；或是用零寬連接字元接起來的「👨‍👩‍👧」；或 `Din` 接行分隔字元（U+2028）再接 `ner`；或接段落分隔字元（U+2029）；或帶著不換行空白（U+00A0）、U+200E、U+FEFF 或 U+FFFD；或是 `~`（U+007E）接 U+00A0；或成員的名稱是「Zoë」；或分類的名稱是一個空白
-- **THEN** 都可以套用
+- **WHEN** Dinner's title is "晚餐 🍜"; or "👨‍👩‍👧", joined with zero width joiners; or `Din` followed by a line separator (U+2028) and then `ner`; or followed by a paragraph separator (U+2029); or it carries a no-break space (U+00A0), U+200E, U+FEFF or U+FFFD; or it is `~` (U+007E) followed by U+00A0; or a member's name is "Zoë"; or a category's name is one space
+- **THEN** each can be applied
 
-#### Scenario: 結構排在裝置和時鐘前面
+#### Scenario: the structure comes before the device and the clock
 
-- **WHEN** Dinner 的第一個事件的標題帶著 NUL，時間戳記的裝置 ID 也不是上傳的裝置 ID，或時間戳記也比收到時間晚一小時
-- **THEN** 不套用，原因是結構（SYNC-10.2）
+- **WHEN** the title in Dinner's first event carries NUL, and the device ID of its stamp is also not the uploader's device ID, or its stamp is also an hour later than its received time
+- **THEN** it is not applied; the reason is the structure (SYNC-10.2)
 
-#### Scenario: 快照
+#### Scenario: a snapshot
 
-- **WHEN** 判定一份可以匯入的快照（SYNC-98.7），只是 Dinner 的標題帶著 NUL；或它的備註帶著歸位字元；或成員 Blake 的名稱是 `Blake` 接換行；或群組的名稱帶著 U+0085；或 Uncategorized 以外的一個分類的名稱帶著 tab；或只有標題一個單位的 Taxi 的標題帶著一個不成對的 surrogate
-- **THEN** 都不能匯入；Dinner 的備註是兩行、中間是換行時可以匯入
+- **WHEN** a snapshot that can be imported (SYNC-98.7) is judged, except that Dinner's title carries NUL; or its note carries a carriage return; or member Blake's name is `Blake` followed by a newline; or the group's name carries U+0085; or the name of a category other than Uncategorized carries a tab; or the title of Taxi, whose only unit is the title, carries an unpaired surrogate
+- **THEN** each cannot be imported; when Dinner's note is two lines with a newline between them, it can be imported
 
-#### Scenario: 每支手機都不存這樣的文字
+#### Scenario: no phone stores such text
 
-- **WHEN** Casey 的手機上傳這些事件：標題是 `Hack` 接 NUL 再接 `ed` 的支出的第一個事件；標題是 `Hacked` 接換行的；備註帶著歸位字元的；標題帶著一個不成對的 surrogate 的；名稱是 `Dana` 接 NUL 的成員的第一個事件；把 Dinner 的標題改成 `Din` 接 NUL 再接 `ner` 的事件；和把群組改名為 `Bris` 接 tab 再接 `bane` 的事件；接著上傳備註是兩行的 Lunch 的第一個事件；Taylor 的手機同步
-- **THEN** 前七個事件不套用，原因是結構，各留下紀錄（SYNC-31.2）；這次同步沒有出錯，Dinner 和 Brisbane 的名稱都不變，成員沒有多，Lunch 套用了，它的備註是那兩行；之後的同步照常
+- **WHEN** Casey's phone uploads these events: the first event of an expense whose title is `Hack` followed by NUL and then `ed`; that of one whose title is `Hacked` followed by a newline; that of one whose note carries a carriage return; that of one whose title carries an unpaired surrogate; the first event of a member whose name is `Dana` followed by NUL; an event changing Dinner's title to `Din` followed by NUL and then `ner`; and an event renaming the group to `Bris` followed by a tab and then `bane`; then uploads the first event of Lunch, whose note is two lines; Taylor's phone syncs
+- **THEN** the first seven events are not applied; the reason is the structure, and each leaves a record (SYNC-31.2); this sync has no error, Dinner and Brisbane's name are unchanged, no member is added, and Lunch is applied, its note being those two lines; later syncs go on as usual
 
-#### Scenario: 快照帶著這樣的文字
+#### Scenario: a snapshot carrying such text
 
-- **WHEN** 新加入的手機拿到一份快照，和 Taylor 的手機做的一樣，只是 Dinner 的標題帶著 NUL；或一位成員的名稱帶著換行；或群組的名稱帶著 DEL
-- **THEN** 都用不了，手機一筆紀錄都不存（SYNC-123.1）；沒改過的那一份匯得進去
+- **WHEN** a newly joined phone gets a snapshot that is the same as the one Taylor's phone makes, except that Dinner's title carries NUL; or one member's name carries a newline; or the group's name carries DEL
+- **THEN** each cannot be used, and the phone stores no records (SYNC-123.1); the one not altered can be imported
 
-### Requirement: SYNC-5.2 支出的單位
+### Requirement: SYNC-5.2 An expense's units
 
-The domain package SHALL 把支出分成七個單位：標題；日期；備註；分類，連同分類的 ID 和存檔時的名稱和顏色；金額那一組，也就是金額、幣別、依序的付款和分攤，以及有分法時的分法（SYNC-381.1）；在不在垃圾桶裡；店家，也就是店名、地址和位置一起，或沒有店家。支出的第一個事件可以不帶店家；別的事件也可以只改店家。IF 事件裡這些單位的值不合規定，THEN the domain package SHALL 判定它不套用，原因是結構：標題不是空字串；日期是有效的支出日期（LEDGER-9.1）；備註是非空的字串，沒有備註時是空值；分類的 ID 和名稱不是空字串，顏色是 `#` 加六個十六進位數字；金額是 1 到 999,999,999,999 之間的整數（LEDGER-4.1）；每一筆付款和分攤的 participant 不是空字串，金額是 0 到 999,999,999,999 之間的整數，同一個 participant 在付款裡不出現兩次，在分攤裡也不出現兩次；金額那一組除了金額、幣別、付款和分攤，只能再帶分法，帶著時分法合 SYNC-381.1 的規定；店家是空值，表示沒有店家，或剛好帶著店名、地址、緯度和經度四項：店名不是空字串，地址是非空的字串，沒有地址時是空值，緯度和經度兩個都是數字，或沒有位置時兩個都是空值，緯度是 −90 到 90、經度是 −180 到 180 之間有限的數字，頭尾都算，不必是整數。判定字串是不是空的時候，不先去掉頭尾空白。
+The domain package SHALL divide an expense into seven units: title; date; note; category, together with the category's ID and its name and color at saving; the money unit, that is, the amount, the currency, the payments and the shares in order, and, when there is a split, the split (SYNC-381.1); whether it is in the trash; store, that is, the store name, address and location together, or no store. An expense's first event may leave out the store; other events may also change only the store. IF the values of these units in an event break the rules, THEN the domain package SHALL judge it not applied; the reason is the structure: the title is not an empty string; the date is a valid expense date (LEDGER-9.1); the note is a non-empty string, or null when there is no note; the category's ID and name are not empty strings, and the color is `#` followed by six hexadecimal digits; the amount is an integer between 1 and 999,999,999,999 (LEDGER-4.1); each payment's and each share's participant is not an empty string, its amount is an integer between 0 and 999,999,999,999, and the same participant does not appear two times in the payments, nor two times in the shares; besides the amount, currency, payments and shares, the money unit can carry only a split, and when it carries one, the split meets SYNC-381.1's rules; the store is null, meaning no store, or carries exactly four items, the store name, address, latitude and longitude: the store name is not an empty string; the address is a non-empty string, or null when there is no address; the latitude and longitude are two numbers, or two nulls when there is no location; the latitude is a finite number between −90 and 90 and the longitude one between −180 and 180, the ends included, not necessarily integers. When judging whether a string is empty, it is not trimmed first.
 
 #### Scenario: Dinner
 
-- **WHEN** 判定 Dinner 的第一個事件
-- **THEN** 可以套用
+- **WHEN** Dinner's first event is judged
+- **THEN** it can be applied
 
-#### Scenario: 標題
+#### Scenario: title
 
-- **WHEN** 標題是空字串，或是數字 7
-- **THEN** 不套用，原因是結構；標題是一個空白時可以套用
+- **WHEN** the title is an empty string, or the number 7
+- **THEN** it is not applied; the reason is the structure; when the title is one space, it can be applied
 
-#### Scenario: 日期
+#### Scenario: date
 
-- **WHEN** 日期是 `2025-02-30`、`2025-1-5` 或空字串
-- **THEN** 不套用，原因是結構
+- **WHEN** the date is `2025-02-30`, `2025-1-5` or an empty string
+- **THEN** it is not applied; the reason is the structure
 
-#### Scenario: 備註
+#### Scenario: note
 
-- **WHEN** 備註是空字串，或是數字 7
-- **THEN** 不套用，原因是結構；備註是「Window seat」或空值時可以套用
+- **WHEN** the note is an empty string, or the number 7
+- **THEN** it is not applied; the reason is the structure; when the note is "Window seat" or null, it can be applied
 
-#### Scenario: 分類
+#### Scenario: category
 
-- **WHEN** 分類的 ID 或名稱是空字串，少了名稱，多帶一項，或顏色是 `red`、`#D81B6`、`#G81B60`
-- **THEN** 不套用，原因是結構；顏色是 `#d81b60` 時可以套用
+- **WHEN** the category's ID or name is an empty string, the name is missing, one item too many is carried, or the color is `red`, `#D81B6` or `#G81B60`
+- **THEN** it is not applied; the reason is the structure; when the color is `#d81b60`, it can be applied
 
-#### Scenario: 金額
+#### Scenario: amount
 
-- **WHEN** 金額是 0（付款和分攤也都是 0）、-1、12.5，或 1000000000000（付款和分攤的總和也是 1000000000000）
-- **THEN** 不套用，原因是結構；金額是 999999999999 時可以套用
+- **WHEN** the amount is 0 (the payments and shares also all 0), -1, 12.5, or 1000000000000 (the payments and the shares also totaling 1000000000000)
+- **THEN** it is not applied; the reason is the structure; when the amount is 999999999999, it can be applied
 
-#### Scenario: 付款和分攤
+#### Scenario: payments and shares
 
-- **WHEN** 某一筆分攤的金額是 -1、0.5 或 1000000000000，某一筆的 participant 是空字串，Blake 在分攤裡出現兩次，或 Casey 在付款裡出現兩次
-- **THEN** 不套用，原因是結構；Casey 同時在付款和分攤裡，或某一筆分攤的金額是 0 時，可以套用
+- **WHEN** a share's amount is -1, 0.5 or 1000000000000, an entry's participant is an empty string, Blake appears two times in the shares, or Casey appears two times in the payments
+- **THEN** it is not applied; the reason is the structure; when Casey is in the payments and in the shares at the same time, or a share's amount is 0, it can be applied
 
-#### Scenario: 在不在垃圾桶裡
+#### Scenario: whether it is in the trash
 
-- **WHEN** 這個單位的值是文字 `yes`
-- **THEN** 不套用，原因是結構
+- **WHEN** this unit's value is the text `yes`
+- **THEN** it is not applied; the reason is the structure
 
-#### Scenario: 合法的店家
+#### Scenario: valid stores
 
-- **WHEN** 判定第一個事件另外帶著店家 Starbucks 的 Dinner；只把 Dinner 的店家改成 Night market stall 的事件；只把店家改成沒有店家的事件；店家的緯度和經度是 -90 和 -180、90 和 180，或 0 和 0 的事件
-- **THEN** 都可以套用
+- **WHEN** the events judged are: Dinner's first event, also carrying the store Starbucks; an event that changes only Dinner's store to Night market stall; an event that changes only the store to no store; events whose store's latitude and longitude are -90 and -180, 90 and 180, or 0 and 0
+- **THEN** each can be applied
 
-#### Scenario: 店名和地址
+#### Scenario: store name and address
 
-- **WHEN** 店家的店名是空字串或數字 7；地址是空字串或數字 7；少了地址這一項；多帶一項「電話」；或店家的值是文字 `Starbucks`
-- **THEN** 都不套用，原因是結構；店名是一個空白時可以套用
+- **WHEN** the store's store name is an empty string or the number 7; the address is an empty string or the number 7; the address item is missing; one item too many, "phone", is carried; or the store's value is the text `Starbucks`
+- **THEN** none is applied; the reason is the structure; when the store name is one space, it can be applied
 
-#### Scenario: 位置
+#### Scenario: location
 
-- **WHEN** 店家只有緯度 25.033964、經度是空值，或只有經度；緯度是 90.5、-91 或文字 `north`；經度是 180.5 或 -181；或手機判定自己還沒送出的修改時，緯度不是有限的數字
-- **THEN** 都不套用，原因是結構
+- **WHEN** the store has only the latitude 25.033964, with the longitude null, or only the longitude; the latitude is 90.5, -91 or the text `north`; the longitude is 180.5 or -181; or, when the phone judges its own change not sent yet, the latitude is not a finite number
+- **THEN** none is applied; the reason is the structure
 
-### Requirement: SYNC-6.2 分類、群組和成員的單位
+### Requirement: SYNC-6.2 The units of categories, groups and members
 
-The domain package SHALL 把分類分成名稱、顏色和是否封存三個單位，另外可以有圖示這個單位（SYNC-469.1），群組只有名稱一個單位，成員分成名稱和是否被移出群組兩個單位。IF 事件裡這些單位的值不合規定，THEN the domain package SHALL 判定它不套用，原因是結構：名稱不是空字串；顏色是 `#` 加六個十六進位數字；是否封存和是否被移出群組是布林值；圖示照 SYNC-469.1。
+The domain package SHALL divide a category into three units, name, color and whether it is archived, and it can also have the icon unit (SYNC-469.1); a group has only one unit, name; a member is divided into two units, name and whether it is removed from the group. IF the values of these units in an event break the rules, THEN the domain package SHALL judge it not applied; the reason is the structure: the name is not an empty string; the color is `#` followed by six hexadecimal digits; whether it is archived and whether it is removed from the group are booleans; the icon follows SYNC-469.1.
 
-#### Scenario: 合法的分類、群組和成員
+#### Scenario: valid categories, groups and members
 
-- **WHEN** 判定分類 Fuel 的第一個事件（名稱「Fuel」、`#1E88E5`、沒有封存）、把群組改名為「Brissie」的事件、成員 Blake 的第一個事件（名稱「Blake」、沒有被移出群組），或只把 Blake 改成被移出群組的事件
-- **THEN** 都可以套用
+- **WHEN** the event judged is the first event of the category Fuel (name "Fuel", `#1E88E5`, not archived), an event that renames the group to "Brissie", the first event of the member Blake (name "Blake", not removed from the group), or an event that only changes Blake to removed from the group
+- **THEN** each can be applied
 
-#### Scenario: 名稱
+#### Scenario: name
 
-- **WHEN** 分類、群組或成員的名稱是空字串，或是數字 7
-- **THEN** 不套用，原因是結構
+- **WHEN** a category's, group's or member's name is an empty string, or the number 7
+- **THEN** it is not applied; the reason is the structure
 
-#### Scenario: 顏色
+#### Scenario: color
 
-- **WHEN** 分類的顏色是 `blue` 或 `#1E88E`
-- **THEN** 不套用，原因是結構
+- **WHEN** a category's color is `blue` or `#1E88E`
+- **THEN** it is not applied; the reason is the structure
 
-#### Scenario: 是否封存和是否被移出群組
+#### Scenario: whether it is archived and whether it is removed from the group
 
-- **WHEN** 是否封存是數字 1，或是否被移出群組是文字 `true`
-- **THEN** 不套用，原因是結構
+- **WHEN** whether it is archived is the number 1, or whether it is removed from the group is the text `true`
+- **THEN** it is not applied; the reason is the structure
 
-#### Scenario: 分類的第四個單位
+#### Scenario: a category's fourth unit
 
-- **WHEN** 判定分類 Fuel 的第一個事件，另外帶著圖示 ⛽️；或只改 Fuel 的圖示的事件；或把群組改名的事件另外改了圖示；或成員 Blake 的第一個事件另外帶著圖示
-- **THEN** 前兩個可以套用；後兩個不套用，原因是結構：群組和成員沒有圖示這個單位
+- **WHEN** the event judged is the first event of the category Fuel, also carrying the icon ⛽️; or an event that changes only Fuel's icon; or an event that renames the group and also changes the icon; or the first event of the member Blake, also carrying an icon
+- **THEN** the first two can be applied; the last two are not applied; the reason is the structure: groups and members have no icon unit
 
-### Requirement: SYNC-7.2 幣別不支援的事件不套用
+### Requirement: SYNC-7.2 An event whose currency is not supported is not applied
 
-IF 事件的金額那一組的幣別不在固定的幣別表裡（LEDGER-1.1），支出的和還款的都一樣，THEN the domain package SHALL 判定它不套用，原因是幣別。
+IF the currency of an event's money unit is not in the fixed currency table (LEDGER-1.1), for an expense's and a repayment's alike, THEN the domain package SHALL judge it not applied; the reason is the currency.
 
-#### Scenario: 不支援的幣別
+#### Scenario: an unsupported currency
 
-- **WHEN** 金額那一組的幣別是 `XYZ`、`usd`、`XAU` 或空字串
-- **THEN** 不套用，原因是幣別
+- **WHEN** the money unit's currency is `XYZ`, `usd`, `XAU` or an empty string
+- **THEN** it is not applied; the reason is the currency
 
-#### Scenario: 支援的幣別
+#### Scenario: a supported currency
 
-- **WHEN** 金額那一組是 1200 `JPY`，或 1234 `KWD`
-- **THEN** 可以套用
+- **WHEN** the money unit is 1200 `JPY`, or 1234 `KWD`
+- **THEN** it can be applied
 
-#### Scenario: 還款
+#### Scenario: a repayment
 
-- **WHEN** Blake 的還款的金額那一組的幣別是 `XYZ`、`usd` 或空字串；或是 1200 `JPY`
-- **THEN** 前三種不套用，原因是幣別；最後一種可以套用
+- **WHEN** the currency of the money unit of Blake's repayment is `XYZ`, `usd` or an empty string; or it is 1200 `JPY`
+- **THEN** the first three are not applied; the reason is the currency; the last one can be applied
 
-### Requirement: SYNC-8.2 加總不對的事件不套用
+### Requirement: SYNC-8.2 An event whose sum is wrong is not applied
 
-IF 事件裡支出的金額那一組，付款的金額總和或分攤的金額總和不等於金額，或它的分法每一行的金額加起來比金額大，THEN the domain package SHALL 判定它不套用，原因是加總。還款的金額那一組沒有要加總的東西。
+IF, in an event, the total of the payments' amounts or the total of the shares' amounts of an expense's money unit is not equal to the amount, or the total of its split's rows' amounts is larger than the amount, THEN the domain package SHALL judge it not applied; the reason is the sum. A repayment's money unit has nothing to add up.
 
-#### Scenario: 分攤少了
+#### Scenario: shares fall short
 
-- **WHEN** 金額是 10001，分攤是 3334、3333、3333
-- **THEN** 不套用，原因是加總
+- **WHEN** the amount is 10001, and the shares are 3334, 3333, 3333
+- **THEN** it is not applied; the reason is the sum
 
-#### Scenario: 付款多了
+#### Scenario: payments exceed the amount
 
-- **WHEN** 金額是 10001，Casey 付 10002
-- **THEN** 不套用，原因是加總
+- **WHEN** the amount is 10001, and Casey pays 10002
+- **THEN** it is not applied; the reason is the sum
 
-#### Scenario: 沒有付款或沒有分攤
+#### Scenario: no payments or no shares
 
-- **WHEN** 金額是 10001，付款是空的；或分攤是空的
-- **THEN** 不套用，原因是加總
+- **WHEN** the amount is 10001, and the payments are empty; or the shares are empty
+- **THEN** it is not applied; the reason is the sum
 
-#### Scenario: 加總剛好
+#### Scenario: the sums are exact
 
-- **WHEN** 金額是 10001，Casey 付 6000、Taylor 付 4001；或金額是 1，分攤是 Casey 1、Blake 0；或金額是 999999999999，分攤是 999999999998 和 1
-- **THEN** 可以套用
+- **WHEN** the amount is 10001, Casey pays 6000 and Taylor pays 4001; or the amount is 1, and the shares are Casey 1, Blake 0; or the amount is 999999999999, and the shares are 999999999998 and 1
+- **THEN** it can be applied
 
-#### Scenario: 分法的行
+#### Scenario: the split's rows
 
-- **WHEN** Dinner 的金額是 10001，分法是它的品項，兩行改成 4002 和 6000；或金額是 999999999999，兩行都是 999999999999
-- **THEN** 不套用，原因是加總；兩行是 4001 和 6000（剩下 0）、4000 和 6000，或都是 0 時可以套用
+- **WHEN** Dinner's amount is 10001 and its split is Dinner's items, with the two rows changed to 4002 and 6000; or the amount is 999999999999, and the two rows are each 999999999999
+- **THEN** it is not applied; the reason is the sum; when the two rows are 4001 and 6000 (the rest 0), 4000 and 6000, or each 0, it can be applied
 
-### Requirement: SYNC-9.1 時間戳記比收到時間晚太多的事件不套用
+### Requirement: SYNC-9.1 An event whose stamp is too much later than its received time is not applied
 
-IF 事件的時間戳記的毫秒比它的收到時間晚超過 600,000 毫秒（10 分鐘），THEN the domain package SHALL 判定它不套用，原因是時鐘。沒有收到時間時不檢查這一條。
+IF the milliseconds of an event's stamp are later than its received time by more than 600,000 milliseconds (10 minutes), THEN the domain package SHALL judge it not applied; the reason is the clock. When there is no received time, this rule is not checked.
 
-#### Scenario: 時鐘調快一小時
+#### Scenario: a clock set an hour fast
 
-- **WHEN** 收到時間是 1700000000000，事件的時間戳記是 `1700003600000/0/phone-b`
-- **THEN** 不套用，原因是時鐘
+- **WHEN** the received time is 1700000000000, and the event's stamp is `1700003600000/0/phone-b`
+- **THEN** it is not applied; the reason is the clock
 
-#### Scenario: 剛好 10 分鐘
+#### Scenario: exactly 10 minutes
 
-- **WHEN** 收到時間是 1700000000000，時間戳記的毫秒是 1700000600000；或是 1700000600001
-- **THEN** 前者可以套用；後者不套用，原因是時鐘
+- **WHEN** the received time is 1700000000000, and the stamp's milliseconds are 1700000600000; or they are 1700000600001
+- **THEN** the former can be applied; the latter is not applied; the reason is the clock
 
-#### Scenario: 離線三天才上傳
+#### Scenario: uploaded only after three days offline
 
-- **WHEN** 收到時間是 1700000000000，時間戳記的毫秒是 1699740800000
-- **THEN** 可以套用
+- **WHEN** the received time is 1700000000000, and the stamp's milliseconds are 1699740800000
+- **THEN** it can be applied
 
-#### Scenario: 還沒送出的修改
+#### Scenario: a change not sent yet
 
-- **WHEN** 手機判定自己還沒送出的修改，沒有收到時間，時間戳記的毫秒是 1700003600000
-- **THEN** 可以套用
+- **WHEN** the phone judges its own change not sent yet, there is no received time, and the stamp's milliseconds are 1700003600000
+- **THEN** it can be applied
 
-#### Scenario: 永久刪除的事件
+#### Scenario: an event that permanently deletes
 
-- **WHEN** 收到時間是 1700000000000，永久刪除 Dinner 的事件的時間戳記是 `1700003600000/0/phone-b`
-- **THEN** 不套用，原因是時鐘
+- **WHEN** the received time is 1700000000000, and the stamp of the event that permanently deletes Dinner is `1700003600000/0/phone-b`
+- **THEN** it is not applied; the reason is the clock
 
-#### Scenario: 調快的時鐘拖不動別人
+#### Scenario: a fast clock cannot drag others along
 
-- **WHEN** `phone-a` 有 Dinner，看過的最新時間戳記是 `1700000000000/0/phone-a`；它收到時鐘調快一小時、改 Dinner 標題的事件，和同樣調快一小時、永久刪除 Dinner 的事件，之後在校正後的時間 1700000001000 修改
-- **THEN** 兩個事件都不套用，Dinner 和看過的最新時間戳記都不變；新修改的時間戳記是 `1700000001000/0/phone-a`
+- **WHEN** `phone-a` has Dinner, and the latest stamp it has seen is `1700000000000/0/phone-a`; it receives an event, from a clock set an hour fast, that changes Dinner's title, and an event, from a clock likewise set an hour fast, that permanently deletes Dinner, and afterwards makes a change at the corrected time 1700000001000
+- **THEN** neither of the two events is applied, and neither Dinner nor the latest stamp it has seen changes; the new change's stamp is `1700000001000/0/phone-a`
 
-### Requirement: SYNC-10.2 違反不只一種規定時的原因
+### Requirement: SYNC-10.2 The reason when an event breaks more than one rule
 
-IF 事件違反的規定不只一種，THEN the domain package SHALL 回報這個順序裡最前面的原因：結構、裝置、時鐘、幣別、加總。
+IF an event breaks more than one kind of rule, THEN the domain package SHALL report the reason that comes first in this order: structure, device, clock, currency, sum.
 
-#### Scenario: 結構和時鐘
+#### Scenario: structure and clock
 
-- **WHEN** 事件的標題是空字串，時間戳記也比收到時間晚一小時
-- **THEN** 不套用，原因是結構
+- **WHEN** the event's title is an empty string, and its stamp is also an hour later than the received time
+- **THEN** it is not applied; the reason is the structure
 
-#### Scenario: 結構和裝置
+#### Scenario: structure and device
 
-- **WHEN** 事件的標題是空字串，時間戳記的裝置 ID 也不是上傳的裝置 ID
-- **THEN** 不套用，原因是結構
+- **WHEN** the event's title is an empty string, and its stamp's device ID is also not the uploader's device ID
+- **THEN** it is not applied; the reason is the structure
 
-#### Scenario: 裝置和時鐘
+#### Scenario: device and clock
 
-- **WHEN** 事件的時間戳記的裝置 ID 不是上傳的裝置 ID，時間戳記也比收到時間晚一小時；或裝置 ID 不對，幣別也是 `XYZ`
-- **THEN** 不套用，原因是裝置
+- **WHEN** the event's stamp's device ID is not the uploader's device ID, and its stamp is also an hour later than the received time; or the device ID is wrong, and the currency is also `XYZ`
+- **THEN** it is not applied; the reason is the device
 
-#### Scenario: 時鐘和幣別
+#### Scenario: clock and currency
 
-- **WHEN** 事件的幣別是 `XYZ`，時間戳記也比收到時間晚一小時
-- **THEN** 不套用，原因是時鐘
+- **WHEN** the event's currency is `XYZ`, and its stamp is also an hour later than the received time
+- **THEN** it is not applied; the reason is the clock
 
-#### Scenario: 幣別和加總
+#### Scenario: currency and sum
 
-- **WHEN** 事件的幣別是 `XYZ`，分攤的總和也不等於金額
-- **THEN** 不套用，原因是幣別
+- **WHEN** the event's currency is `XYZ`, and the total of its shares is also not equal to the amount
+- **THEN** it is not applied; the reason is the currency
 
-### Requirement: SYNC-11.1 逐單位合併，時間戳記晚的留下
+### Requirement: SYNC-11.1 Merges unit by unit, and the later stamp stays
 
-WHEN 把事件合併進它指的紀錄，the domain package SHALL 對事件改的每個單位這樣決定：紀錄還沒有這個單位，或事件的時間戳記比紀錄裡這個單位的時間戳記晚（SYNC-1.1），就換成事件的值並記下事件的時間戳記；事件的時間戳記比較早，就留下紀錄原有的值和時間戳記；兩個時間戳記相同時，留下比較大的值（SYNC-19.2、SYNC-385.1、SYNC-387.1、SYNC-388.1、SYNC-471.1）。事件沒有改的單位都不變；交進來的紀錄和事件不被改動。
+WHEN merging an event into the record it refers to, the domain package SHALL decide each unit the event changes like this: when the record does not have this unit yet, or the event's stamp is later than this unit's stamp in the record (SYNC-1.1), it is replaced with the event's value, and the event's stamp is kept with it; when the event's stamp is earlier, the record's existing value and stamp are kept; when the two stamps are the same, the greater value is kept (SYNC-19.2, SYNC-385.1, SYNC-387.1, SYNC-388.1, SYNC-471.1). Units the event does not change all stay unchanged; the record and the event given are not altered.
 
-#### Scenario: 紀錄的第一個事件
+#### Scenario: a record's first event
 
-- **WHEN** 手機還沒有 Dinner，合併它的第一個事件
-- **THEN** 紀錄的六個單位都是 Dinner 的值，時間戳記都是 `1000/0/phone-a`
+- **WHEN** the phone does not have Dinner yet, and merges its first event
+- **THEN** the record's six units all have Dinner's values, and their stamps are all `1000/0/phone-a`
 
-#### Scenario: 兩支手機改不同的單位
+#### Scenario: two phones change different units
 
-- **WHEN** 一個事件在 `2000/0/phone-a` 把 Dinner 的標題改成「Supper」，另一個在 `2000/0/phone-b` 把備註改成「Window seat」，不管哪個先合併
-- **THEN** 標題是「Supper」、時間戳記 `2000/0/phone-a`，備註是「Window seat」、時間戳記 `2000/0/phone-b`，其他四個單位不變
+- **WHEN** one event at `2000/0/phone-a` changes Dinner's title to "Supper", and another at `2000/0/phone-b` changes the note to "Window seat", whichever is merged first
+- **THEN** the title is "Supper", with the stamp `2000/0/phone-a`; the note is "Window seat", with the stamp `2000/0/phone-b`; the other four units are unchanged
 
-#### Scenario: 兩支手機改同一個單位
+#### Scenario: two phones change the same unit
 
-- **WHEN** 一個事件在 `2000/0/phone-a` 把標題改成「Supper」，另一個在 `3000/0/phone-b` 改成「Late dinner」，不管哪個先合併
-- **THEN** 標題是「Late dinner」，時間戳記 `3000/0/phone-b`
+- **WHEN** one event at `2000/0/phone-a` changes the title to "Supper", and another at `3000/0/phone-b` changes it to "Late dinner", whichever is merged first
+- **THEN** the title is "Late dinner", with the stamp `3000/0/phone-b`
 
-#### Scenario: 毫秒相同
+#### Scenario: the same milliseconds
 
-- **WHEN** 改標題的兩個事件的時間戳記是 `2000/0/phone-b` 和 `2000/1/phone-a`；或是 `2000/0/phone-a` 和 `2000/0/phone-b`
-- **THEN** 留下的分別是 `2000/1/phone-a` 和 `2000/0/phone-b` 的標題
+- **WHEN** the stamps of two events that change the title are `2000/0/phone-b` and `2000/1/phone-a`; or they are `2000/0/phone-a` and `2000/0/phone-b`
+- **THEN** the title kept is, respectively, that of `2000/1/phone-a` and that of `2000/0/phone-b`
 
-#### Scenario: 看過別人的修改之後才改
+#### Scenario: changing only after seeing another's change
 
-- **WHEN** `phone-a` 在 `7200000/0/phone-a` 把標題改成「Supper」；`phone-b` 的時鐘慢一小時，它合併這個事件之後，在校正後的時間 3605000 把標題改成「Late dinner」
-- **THEN** `phone-b` 的修改的時間戳記是 `7200000/1/phone-b`（SYNC-2.1），兩個事件不管哪個先合併，標題都是「Late dinner」
+- **WHEN** `phone-a` changes the title to "Supper" at `7200000/0/phone-a`; `phone-b`'s clock is an hour slow, and after merging this event, it changes the title to "Late dinner" at the corrected time 3605000
+- **THEN** the stamp of `phone-b`'s change is `7200000/1/phone-b` (SYNC-2.1); whichever of the two events is merged first, the title is "Late dinner"
 
-#### Scenario: 移到垃圾桶之後還原
+#### Scenario: restored after being moved to the trash
 
-- **WHEN** 一個事件在 `2000/0/phone-a` 把 Dinner 移到垃圾桶，另一個在 `3000/0/phone-b` 還原它，不管哪個先合併
-- **THEN** Dinner 不在垃圾桶裡
+- **WHEN** one event at `2000/0/phone-a` moves Dinner to the trash, and another at `3000/0/phone-b` restores it, whichever is merged first
+- **THEN** Dinner is not in the trash
 
-#### Scenario: 修改比第一個事件先到
+#### Scenario: a change arrives before the first event
 
-- **WHEN** 手機還沒有 Dinner，先合併 `2000/0/phone-b` 把標題改成「Supper」的事件，再合併 Dinner 的第一個事件
-- **THEN** 先是只有標題一個單位的紀錄；之後標題仍是「Supper」、時間戳記 `2000/0/phone-b`，其他五個單位來自第一個事件
+- **WHEN** the phone does not have Dinner yet, first merges the event at `2000/0/phone-b` that changes the title to "Supper", and then merges Dinner's first event
+- **THEN** first there is a record with only one unit, the title; afterwards the title is still "Supper", with the stamp `2000/0/phone-b`, and the other five units come from the first event
 
-#### Scenario: 不改動交進來的資料
+#### Scenario: does not alter the data given
 
-- **WHEN** 把改標題的事件合併進 Dinner
-- **THEN** 交進來的紀錄和事件都和合併之前一樣
+- **WHEN** an event that changes the title is merged into Dinner
+- **THEN** the record and the event given are the same as before the merge
 
-### Requirement: SYNC-12.2 金額那一組整組一起換
+### Requirement: SYNC-12.2 The money unit is replaced as a whole
 
-The domain package SHALL 把支出的金額、幣別、付款、分攤和分法當成一個單位合併：時間戳記晚的那一組整組留下，結果裡不會有一個事件的金額配上另一個事件的付款、分攤或分法；留下的那一組沒有分法時，結果就沒有分法，原本那一組的分法不留下。
+The domain package SHALL merge an expense's amount, currency, payments, shares and split as one unit: the unit with the later stamp is kept as a whole, and the result never has one event's amount with another event's payments, shares or split; when the unit kept has no split, the result has no split, and the split of the unit there before is not kept.
 
-#### Scenario: 一邊改金額，一邊改分攤的人
+#### Scenario: one side changes the amount, the other the people sharing
 
-- **WHEN** 一個事件在 `2000/0/phone-a` 把 Dinner 的金額改成 10000（Casey 付 10000，分攤依序是 Blake 3334、Taylor 3333、Casey 3333），另一個在 `3000/0/phone-b` 改成只由 Blake 和 Taylor 分攤（10001，Casey 付 10001，分攤依序是 Blake 5001、Taylor 5000），不管哪個先合併
-- **THEN** 金額那一組整組是 `phone-b` 的：10001 USD，Casey 付 10001，分攤依序是 Blake 5001、Taylor 5000
+- **WHEN** one event at `2000/0/phone-a` changes Dinner's amount to 10000 (Casey pays 10000, shares, in order, Blake 3334, Taylor 3333, Casey 3333), and another at `3000/0/phone-b` changes it to be shared only by Blake and Taylor (10001, Casey pays 10001, shares, in order, Blake 5001, Taylor 5000), whichever is merged first
+- **THEN** the money unit as a whole is `phone-b`'s: 10001 USD, Casey pays 10001, shares, in order, Blake 5001, Taylor 5000
 
-#### Scenario: 一邊改付款人，一邊改金額
+#### Scenario: one side changes the payer, the other the amount
 
-- **WHEN** 一個事件在 `3000/0/phone-a` 把付款人改成 Taylor（10001，分攤不變），另一個在 `2000/0/phone-b` 把金額改成 20000（Casey 付 20000，分攤依序是 Blake 6667、Taylor 6667、Casey 6666），不管哪個先合併
-- **THEN** 金額那一組整組是 `phone-a` 的：10001 USD，Taylor 付 10001，分攤依序是 Blake 3334、Taylor 3334、Casey 3333
+- **WHEN** one event at `3000/0/phone-a` changes the payer to Taylor (10001, shares unchanged), and another at `2000/0/phone-b` changes the amount to 20000 (Casey pays 20000, shares, in order, Blake 6667, Taylor 6667, Casey 6666), whichever is merged first
+- **THEN** the money unit as a whole is `phone-a`'s: 10001 USD, Taylor pays 10001, shares, in order, Blake 3334, Taylor 3334, Casey 3333
 
-#### Scenario: 另一支手機改的是別的單位
+#### Scenario: the other phone changes a different unit
 
-- **WHEN** 一個事件在 `2000/0/phone-a` 把金額改成 10000，另一個在 `3000/0/phone-b` 只把標題改成「Supper」
-- **THEN** 金額那一組是 `phone-a` 的 10000，標題是「Supper」
+- **WHEN** one event at `2000/0/phone-a` changes the amount to 10000, and another at `3000/0/phone-b` changes only the title to "Supper"
+- **THEN** the money unit is `phone-a`'s 10000, and the title is "Supper"
 
-#### Scenario: 晚的那一組沒有分法
+#### Scenario: the later unit has no split
 
-- **WHEN** 一個事件在 `2000/0/phone-a` 把 Dinner 的金額那一組改成帶著 Dinner 的品項的那一組（金額、付款和分攤不變），另一個在 `3000/0/phone-b` 把付款人改成 Taylor（10001，分攤不變），不帶分法，不管哪個先合併
-- **THEN** 金額那一組整組是 `phone-b` 的：Taylor 付 10001，沒有分法
+- **WHEN** one event at `2000/0/phone-a` changes Dinner's money unit to the one carrying Dinner's items (amount, payments and shares unchanged), and another at `3000/0/phone-b` changes the payer to Taylor (10001, shares unchanged), carrying no split, whichever is merged first
+- **THEN** the money unit as a whole is `phone-b`'s: Taylor pays 10001, with no split
 
-#### Scenario: 晚的那一組帶著分法
+#### Scenario: the later unit carries a split
 
-- **WHEN** 同樣的兩個事件，時間戳記對調：帶著品項的在 `3000/0/phone-a`，改付款人的在 `2000/0/phone-b`，不管哪個先合併
-- **THEN** 金額那一組整組是 `phone-a` 的：Casey 付 10001，帶著 Dinner 的品項，兩行的名稱和金額都在
+- **WHEN** the same two events, with their stamps swapped: the one carrying the items at `3000/0/phone-a`, the one changing the payer at `2000/0/phone-b`, whichever is merged first
+- **THEN** the money unit as a whole is `phone-a`'s: Casey pays 10001, carrying Dinner's items, with the names and amounts of the two rows all there
 
-### Requirement: SYNC-13.1 永久刪除優先
+### Requirement: SYNC-13.1 Permanent deletion takes precedence
 
-WHEN 合併永久刪除紀錄的事件，the domain package SHALL 丟掉這筆紀錄的每個單位，只留下刪除紀錄；紀錄有了刪除紀錄之後，不管再合併什麼事件、時間戳記是早是晚，都維持被刪除、沒有任何單位。兩個事件都永久刪除同一筆紀錄時，刪除紀錄留時間戳記比較晚的那一個。
+WHEN merging an event that permanently deletes a record, the domain package SHALL drop every unit of the record and keep only the tombstone; once the record has a tombstone, whatever event is merged afterwards, with an earlier or a later stamp, it stays deleted, with no units. When two events each permanently delete the same record, the tombstone keeps the later of their stamps.
 
-#### Scenario: 刪除之後收到比較晚的修改
+#### Scenario: a later change received after the deletion
 
-- **WHEN** 合併 `2000/0/phone-a` 永久刪除 Dinner 的事件，再合併 `3000/0/phone-b` 把標題改成「Supper」的事件
-- **THEN** Dinner 仍是被刪除的，沒有任何單位，刪除紀錄的時間戳記是 `2000/0/phone-a`
+- **WHEN** the event at `2000/0/phone-a` that permanently deletes Dinner is merged, and then the event at `3000/0/phone-b` that changes the title to "Supper"
+- **THEN** Dinner is still deleted, with no units, and the tombstone's stamp is `2000/0/phone-a`
 
-#### Scenario: 比較晚的修改先到
+#### Scenario: the later change arrives first
 
-- **WHEN** 先合併 `3000/0/phone-b` 改標題的事件，再合併 `2000/0/phone-a` 永久刪除的事件
-- **THEN** 結果和上一個情境一樣
+- **WHEN** first the event at `3000/0/phone-b` that changes the title is merged, and then the event at `2000/0/phone-a` that permanently deletes
+- **THEN** the result is the same as in the previous scenario
 
-#### Scenario: 刪除比第一個事件先到
+#### Scenario: the deletion arrives before the first event
 
-- **WHEN** 手機還沒有 Dinner，先合併 `2000/0/phone-b` 永久刪除它的事件，再合併它的第一個事件
-- **THEN** Dinner 是被刪除的，沒有任何單位
+- **WHEN** the phone does not have Dinner yet, first merges the event at `2000/0/phone-b` that permanently deletes it, and then merges its first event
+- **THEN** Dinner is deleted, with no units
 
-#### Scenario: 還原救不回來
+#### Scenario: restoring does not bring it back
 
-- **WHEN** Dinner 在 `2000/0/phone-a` 被永久刪除，之後合併 `3000/0/phone-b` 把它從垃圾桶還原的事件
-- **THEN** Dinner 仍是被刪除的
+- **WHEN** Dinner is permanently deleted at `2000/0/phone-a`, and afterwards the event at `3000/0/phone-b` that restores it from the trash is merged
+- **THEN** Dinner is still deleted
 
-#### Scenario: 兩支手機都永久刪除
+#### Scenario: two phones each permanently delete it
 
-- **WHEN** 兩個事件在 `2000/0/phone-a` 和 `2500/0/phone-b` 永久刪除 Dinner，不管哪個先合併
-- **THEN** Dinner 是被刪除的，刪除紀錄的時間戳記是 `2500/0/phone-b`
+- **WHEN** two events at `2000/0/phone-a` and `2500/0/phone-b` permanently delete Dinner, whichever is merged first
+- **THEN** Dinner is deleted, and the tombstone's stamp is `2500/0/phone-b`
 
-#### Scenario: 分類
+#### Scenario: category
 
-- **WHEN** 合併 `2000/0/phone-a` 永久刪除分類 Fuel 的事件，再合併 `3000/0/phone-b` 把它改名為「Petrol」的事件
-- **THEN** Fuel 仍是被刪除的
+- **WHEN** the event at `2000/0/phone-a` that permanently deletes the category Fuel is merged, and then the event at `3000/0/phone-b` that renames it to "Petrol"
+- **THEN** Fuel is still deleted
 
-### Requirement: SYNC-14.2 指出被蓋掉的金額修改
+### Requirement: SYNC-14.2 Points out an overwritten money change
 
-WHEN 拿一個事件和手機自己的金額修改相比，事件改了金額那一組、它的時間戳記比那次修改的晚，而且它這一組根據的版本比那次修改的時間戳記早，或沒有帶根據的版本，the domain package SHALL 指出那次修改被這個事件蓋掉了：寫這個事件的手機沒看過它。這只看這個事件和那次修改，不看紀錄現在的樣子，所以和其他事件、合併的順序和次數都無關。兩組的金額、幣別，付款和分攤每一筆的 participant、金額和順序，以及分法都相同時，不算被蓋掉：兩組都沒有分法，或兩組的分法每一項都相同（SYNC-388.1），分法才算相同，所以只差在分法的兩組是不同的兩組。事件沒有改金額那一組，或是永久刪除紀錄，也不算。
+WHEN an event is compared with the phone's own money change, and the event changes the money unit, its stamp is later than that change's, and its money unit either is based on a version earlier than that change's stamp or carries no version it is based on, the domain package SHALL point out that that change is overwritten by this event: the phone that wrote this event had not seen it. This looks only at this event and that change, not at the record as it is now, so other events, and the order and the number of merges, make no difference to it. When the two units have the same amount and currency, the same participant, amount and order for every payment and every share, and the same split, it does not count as overwritten: the splits count as the same only when neither of the two units has a split, or the two units' splits are the same in every item (SYNC-388.1), so two units that differ only in the split are two different units. An event that does not change the money unit, or that permanently deletes the record, does not count either.
 
-#### Scenario: 兩個人同時改金額
+#### Scenario: two people change the amount at the same time
 
-- **WHEN** Lunch 的金額那一組在 `1000/0/phone-you` 是 300 JPY（你付 300，分攤是你 150、Bob 150）；你在 `5000/0/phone-you` 改成 320（你付 320，分攤各 160）；Bob 的事件在 `6000/0/phone-bob` 改成 350（你付 350，分攤各 175），根據的版本是 `1000/0/phone-you`
-- **THEN** 你的修改被 Bob 的事件蓋掉了；再比一次，答案一樣
+- **WHEN** Lunch's money unit at `1000/0/phone-you` is 300 JPY (you pay 300; the shares are you 150, Bob 150); at `5000/0/phone-you` you change it to 320 (you pay 320, shares 160 each); Bob's event at `6000/0/phone-bob` changes it to 350 (you pay 350, shares 175 each), based on the version `1000/0/phone-you`
+- **THEN** your change is overwritten by Bob's event; compared again, the answer is the same
 
-#### Scenario: 看過才改
+#### Scenario: changed after seeing it
 
-- **WHEN** Bob 的事件根據的版本是 `5000/0/phone-you`
-- **THEN** 沒有被蓋掉
+- **WHEN** Bob's event is based on the version `5000/0/phone-you`
+- **THEN** your change is not overwritten
 
-#### Scenario: 事件比較早
+#### Scenario: the event is earlier
 
-- **WHEN** Bob 的事件的時間戳記是 `4000/0/phone-bob`，根據的版本是 `1000/0/phone-you`
-- **THEN** 沒有被蓋掉
+- **WHEN** Bob's event has the stamp `4000/0/phone-bob` and is based on the version `1000/0/phone-you`
+- **THEN** your change is not overwritten
 
-#### Scenario: 時間戳記相同
+#### Scenario: the same stamp
 
-- **WHEN** 事件的時間戳記也是 `5000/0/phone-you`，金額那一組卻是 350，根據的版本是 `1000/0/phone-you`
-- **THEN** 沒有被蓋掉
+- **WHEN** the event's stamp is also `5000/0/phone-you`, but its money unit is 350, and it is based on the version `1000/0/phone-you`
+- **THEN** your change is not overwritten
 
-#### Scenario: 沒有帶根據的版本
+#### Scenario: carries no version it is based on
 
-- **WHEN** Bob 在 `6000/0/phone-bob` 的事件裡，金額那一組沒有帶根據的版本
-- **THEN** 你的修改被蓋掉了
+- **WHEN** in Bob's event at `6000/0/phone-bob`, the money unit carries no version it is based on
+- **THEN** your change is overwritten
 
-#### Scenario: 根據的版本比你的修改晚
+#### Scenario: the version it is based on is later than your change
 
-- **WHEN** Bob 的事件根據的版本是 `5500/0/phone-carol`
-- **THEN** 沒有被蓋掉
+- **WHEN** Bob's event is based on the version `5500/0/phone-carol`
+- **THEN** your change is not overwritten
 
-#### Scenario: 第三支手機先改了
+#### Scenario: the third phone changed it first
 
-- **WHEN** Carol 看過你的 320，在 `5500/0/phone-carol` 改成 330（根據 `5000/0/phone-you`）；Bob 兩個都沒看過，在 `6000/0/phone-bob` 改成 350（根據 `1000/0/phone-you`）；你的手機先合併 Carol 的事件再合併 Bob 的，或先合併 Bob 的再合併 Carol 的
-- **THEN** 兩種順序最後都是 Bob 的 350；Carol 的事件都沒有蓋掉你的修改，Bob 的事件都蓋掉了
+- **WHEN** Carol, having seen your 320, changes it to 330 at `5500/0/phone-carol` (based on `5000/0/phone-you`); Bob, having seen neither of the two, changes it to 350 at `6000/0/phone-bob` (based on `1000/0/phone-you`); your phone merges Carol's event and then Bob's, or Bob's and then Carol's
+- **THEN** the two orders each end with Bob's 350; in each, Carol's event does not overwrite your change, and Bob's event does
 
-#### Scenario: 改成一模一樣的內容
+#### Scenario: changed to exactly the same content
 
-- **WHEN** 你和 Bob 都改成 350，付款和分攤也完全相同，Bob 的事件根據的版本是 `1000/0/phone-you`
-- **THEN** 沒有被蓋掉
+- **WHEN** you and Bob each change it to 350, with exactly the same payments and shares too, and Bob's event is based on the version `1000/0/phone-you`
+- **THEN** your change is not overwritten
 
-#### Scenario: 金額相同，其他地方不同
+#### Scenario: the same amount, different elsewhere
 
-- **WHEN** 你和 Bob 都改成 350，但 Bob 的分攤依序是 Bob 175、你 175；或付款的人是 Bob；或幣別是 `TWD`；或分攤是你 176、Bob 174
-- **THEN** 你的修改都被蓋掉了
+- **WHEN** you and Bob each change it to 350, but Bob's shares are, in order, Bob 175, you 175; or the payer is Bob; or the currency is `TWD`; or the shares are you 176, Bob 174
+- **THEN** your change is overwritten in each case
 
-#### Scenario: 只差在分法
+#### Scenario: differing only in the split
 
-- **WHEN** 你和 Bob 都改成 350，付款和分攤也完全相同，但 Bob 的那一組帶著方式 Equally、分攤的人是你和 Bob 的分法，你的沒有分法；或你的帶著、Bob 的沒有；或兩組都帶著方式 By item 的分法，只有一行的名稱不同，是「Noodles」和「Ramen」
-- **THEN** 你的修改都被蓋掉了；兩組帶著每一項都相同的分法時，沒有被蓋掉
+- **WHEN** you and Bob each change it to 350, with exactly the same payments and shares too, but Bob's unit carries a split whose way is Equally and whose people sharing are you and Bob, and yours has no split; or yours carries it and Bob's does not; or the two units each carry a split whose way is By item, with only one row's name different, "Noodles" and "Ramen"
+- **THEN** your change is overwritten in each case; when the two units carry splits that are the same in every item, your change is not overwritten
 
-#### Scenario: 沒有改金額那一組
+#### Scenario: does not change the money unit
 
-- **WHEN** Bob 在 `6000/0/phone-bob` 的事件只把 Lunch 的標題改成「Late lunch」，根據的版本是 `1000/0/phone-you`
-- **THEN** 沒有被蓋掉
+- **WHEN** Bob's event at `6000/0/phone-bob` only changes Lunch's title to "Late lunch", based on the version `1000/0/phone-you`
+- **THEN** your change is not overwritten
 
-#### Scenario: 永久刪除
+#### Scenario: permanent deletion
 
-- **WHEN** Bob 在 `6000/0/phone-bob` 的事件永久刪除 Lunch
-- **THEN** 沒有被蓋掉
+- **WHEN** Bob's event at `6000/0/phone-bob` permanently deletes Lunch
+- **THEN** your change is not overwritten
 
-### Requirement: SYNC-15.1 看過的最新時間戳記
+### Requirement: SYNC-15.1 The latest stamp seen
 
-WHEN 合併一個事件，the domain package SHALL 回報手機看過的最新時間戳記：原本看過的和這個事件的時間戳記裡比較晚的那一個；事件沒有改到任何單位時也一樣。
+WHEN an event is merged, the domain package SHALL report the latest stamp the phone has seen: the later of the one it had seen before and this event's stamp; the same holds when the event changes no unit.
 
-#### Scenario: 第一個事件
+#### Scenario: the first event
 
-- **WHEN** 手機還沒看過任何時間戳記，合併時間戳記 `5000/0/phone-b` 的事件
-- **THEN** 看過的最新時間戳記是 `5000/0/phone-b`
+- **WHEN** the phone has not seen any stamp yet and merges an event with the stamp `5000/0/phone-b`
+- **THEN** the latest stamp seen is `5000/0/phone-b`
 
-#### Scenario: 事件比較晚或比較早
+#### Scenario: a later or an earlier event
 
-- **WHEN** 看過的是 `5000/0/phone-a`，合併 `6000/0/phone-b` 的事件；或看過的是 `6000/0/phone-b`，合併 `5000/0/phone-a` 的事件
-- **THEN** 兩次看過的最新時間戳記都是 `6000/0/phone-b`
+- **WHEN** the stamp seen is `5000/0/phone-a` and an event at `6000/0/phone-b` is merged; or the stamp seen is `6000/0/phone-b` and an event at `5000/0/phone-a` is merged
+- **THEN** each of the two times, the latest stamp seen is `6000/0/phone-b`
 
-#### Scenario: 永久刪除的事件
+#### Scenario: an event that permanently deletes
 
-- **WHEN** 看過的是 `5000/0/phone-a`，合併 `6000/0/phone-b` 永久刪除 Dinner 的事件
-- **THEN** 看過的最新時間戳記是 `6000/0/phone-b`
+- **WHEN** the stamp seen is `5000/0/phone-a`, and an event at `6000/0/phone-b` that permanently deletes Dinner is merged
+- **THEN** the latest stamp seen is `6000/0/phone-b`
 
-#### Scenario: 事件沒有改到任何單位
+#### Scenario: the event changes no unit
 
-- **WHEN** Dinner 在 `2000/0/phone-a` 被永久刪除，看過的是 `2000/0/phone-a`，合併 `2500/0/phone-b` 改它標題的事件
-- **THEN** Dinner 不變，看過的最新時間戳記是 `2500/0/phone-b`
+- **WHEN** Dinner is permanently deleted at `2000/0/phone-a`, the stamp seen is `2000/0/phone-a`, and an event at `2500/0/phone-b` that changes its title is merged
+- **THEN** Dinner is unchanged, and the latest stamp seen is `2500/0/phone-b`
 
-#### Scenario: 接著的修改
+#### Scenario: the next change
 
-- **WHEN** `phone-a` 合併 `6000/0/phone-b` 的事件之後，在校正後的時間 5000 修改
-- **THEN** 新修改的時間戳記是 `6000/1/phone-a`
+- **WHEN** after merging an event at `6000/0/phone-b`, `phone-a` makes a change at the corrected time 5000
+- **THEN** the new change's stamp is `6000/1/phone-a`
 
-### Requirement: SYNC-16.3 單位到齊才有可以顯示的內容
+### Requirement: SYNC-16.3 Content to show only once every unit has arrived
 
-WHILE 一筆紀錄還缺它這種紀錄的任何一個單位，或已經被永久刪除，the domain package SHALL 回報它沒有可以顯示的內容；單位到齊時回報每個單位現在的值。支出的店家和分類的圖示不算在要到齊的單位裡：名稱、顏色和是否封存三個單位到齊的分類，沒有圖示這個單位也有可以顯示的內容，回報的值裡沒有圖示這一項；有這個單位時回報的值帶著它，值是空值時也一樣；只有圖示這個單位的分類沒有可以顯示的內容。其他六個單位到齊的支出，沒有店家這個單位也有可以顯示的內容，回報的值裡沒有店家這一項；有這個單位時回報的值帶著它，值是沒有店家時也一樣。只有店家這個單位的支出沒有可以顯示的內容。還款是日期、金額那一組和在不在垃圾桶裡三個單位到齊。
+WHILE a record still lacks any unit of its kind of record, or has been permanently deleted, the domain package SHALL report that it has no content to show; when every unit has arrived, it reports the current value of each unit. An expense's store and a category's icon are not among the units that must arrive: a category whose three units name, color and whether it is archived have all arrived has content to show even without the icon unit, and the values reported have no icon entry; when it has that unit, the values reported carry it, even when its value is null; a category with only the icon unit has no content to show. An expense whose other six units have all arrived has content to show even without the store unit, and the values reported have no store entry; when it has that unit, the values reported carry it, even when its value is no store. An expense with only the store unit has no content to show. For a repayment, every unit has arrived when its three units date, the money unit and whether it is in the trash have all arrived.
 
-#### Scenario: 到齊
+#### Scenario: every unit has arrived
 
-- **WHEN** 合併 Dinner 的第一個事件，再合併把標題改成「Supper」的事件
-- **THEN** 可以顯示的內容是 Dinner 的值，標題是「Supper」
+- **WHEN** Dinner's first event is merged, then an event that changes the title to "Supper"
+- **THEN** the content to show is Dinner's values, with the title "Supper"
 
-#### Scenario: 只收到後來的修改
+#### Scenario: only a later change received
 
-- **WHEN** 手機只合併了改 Dinner 標題的事件，沒有它的第一個事件
-- **THEN** 沒有可以顯示的內容；之後合併第一個事件，就有了
+- **WHEN** the phone has merged only an event that changes Dinner's title, not its first event
+- **THEN** there is no content to show; once the first event is merged later, there is
 
-#### Scenario: 被永久刪除
+#### Scenario: permanently deleted
 
-- **WHEN** Dinner 被永久刪除
-- **THEN** 沒有可以顯示的內容
+- **WHEN** Dinner is permanently deleted
+- **THEN** there is no content to show
 
-#### Scenario: 分類、群組和成員
+#### Scenario: a category, a group and a member
 
-- **WHEN** 分類只有名稱和顏色、還缺是否封存；成員只有名稱；群組有名稱
-- **THEN** 分類和成員沒有可以顯示的內容，群組有；分類補上是否封存、成員補上是否被移出群組之後也有
+- **WHEN** a category has only the name and the color and still lacks whether it is archived; a member has only the name; a group has the name
+- **THEN** the category and the member have no content to show, and the group has; once the category gets whether it is archived and the member gets whether it is removed from the group, they have it too
 
-#### Scenario: 支出的店家
+#### Scenario: an expense's store
 
-- **WHEN** 合併 Dinner 的第一個事件，它不帶店家；再合併把店家改成 Starbucks 的事件；再合併把店家改成沒有店家的事件
-- **THEN** 三次都有可以顯示的內容：第一次的值是 Dinner 的六個單位，沒有店家這一項；第二次多了店家 Starbucks；第三次店家這一項是沒有店家
+- **WHEN** Dinner's first event, which carries no store, is merged; then an event that changes the store to Starbucks; then an event that changes the store to no store
+- **THEN** each of the three times there is content to show: the first time the values are Dinner's six units, with no store entry; the second time the store Starbucks is added; the third time the store entry is no store
 
-#### Scenario: 只有店家
+#### Scenario: only the store
 
-- **WHEN** 手機還沒有 Dinner，只合併了把它的店家改成 Starbucks 的事件
-- **THEN** 沒有可以顯示的內容；之後合併 Dinner 的第一個事件，就有了，值帶著店家 Starbucks
+- **WHEN** the phone does not have Dinner yet and has merged only an event that changes its store to Starbucks
+- **THEN** there is no content to show; once Dinner's first event is merged later, there is, and the values carry the store Starbucks
 
-#### Scenario: 分類的圖示
+#### Scenario: a category's icon
 
-- **WHEN** 合併分類 Fuel 的第一個事件，它不帶圖示；再合併把圖示改成 ⛽️ 的事件；再合併把圖示改成空值的事件
-- **THEN** 三次都有可以顯示的內容：第一次的值是 Fuel 的名稱、顏色和是否封存，沒有圖示這一項；第二次多了圖示 ⛽️；第三次圖示這一項是空值
+- **WHEN** the first event of the category Fuel, which carries no icon, is merged; then an event that changes the icon to ⛽️; then an event that changes the icon to null
+- **THEN** each of the three times there is content to show: the first time the values are Fuel's name, color and whether it is archived, with no icon entry; the second time the icon ⛽️ is added; the third time the icon entry is null
 
-#### Scenario: 只有圖示
+#### Scenario: only the icon
 
-- **WHEN** 手機還沒有 Fuel，只合併了把它的圖示改成 ⛽️ 的事件
-- **THEN** 沒有可以顯示的內容；之後合併 Fuel 的第一個事件，就有了，值帶著圖示 ⛽️
+- **WHEN** the phone does not have Fuel yet and has merged only an event that changes its icon to ⛽️
+- **THEN** there is no content to show; once Fuel's first event is merged later, there is, and the values carry the icon ⛽️
 
-#### Scenario: 還款
+#### Scenario: a repayment
 
-- **WHEN** 手機只合併了改 Blake 的還款日期的事件；之後合併它的第一個事件；之後它被永久刪除
-- **THEN** 先是沒有可以顯示的內容；到齊之後是它三個單位的值；被永久刪除之後又沒有
+- **WHEN** the phone has merged only an event that changes the date of Blake's repayment; then its first event is merged; then it is permanently deleted
+- **THEN** at first there is no content to show; once every unit has arrived, it is the values of its three units; after it is permanently deleted, there is none again
 
-### Requirement: SYNC-17.1 順序和重複不影響結果
+### Requirement: SYNC-17.1 Order and repetition do not affect the result
 
-WHEN 同一組事件以不同的順序合併，或其中的事件重複合併，the domain package SHALL 讓每筆紀錄的合併結果和手機看過的最新時間戳記都一模一樣，事件的時間戳記相同時也一樣（SYNC-19.2）。
+WHEN the same set of events is merged in different orders, or events in it are merged repeatedly, the domain package SHALL make each record's merged result and the latest stamp the phone has seen exactly the same, even when events have the same stamp (SYNC-19.2).
 
-#### Scenario: 重複合併
+#### Scenario: merged repeatedly
 
-- **WHEN** 把同一個事件合併兩次、三次
-- **THEN** 結果和合併一次一樣
+- **WHEN** the same event is merged two times, three times
+- **THEN** the result is the same as merging it once
 
-#### Scenario: 打亂順序
+#### Scenario: shuffled order
 
-- **WHEN** 一組事件裡有四種紀錄的第一個事件、改同一個單位和改不同單位的修改、移到垃圾桶和還原、永久刪除和比它晚的修改；用固定種子的亂數把它們打亂 200 次，每次再隨機重複其中幾個，逐一判定並合併
-- **THEN** 每一次的結果，都和依時間戳記的先後各合併一次的結果一模一樣
+- **WHEN** a set of events holds the first events of four kinds of record, changes to the same unit and to different units, moving to the trash and restoring, and a permanent deletion and a change later than it; they are shuffled 200 times with random numbers from a fixed seed, each time with a few of them repeated at random, and judged and merged one by one
+- **THEN** each time, the result is exactly the same as the result of merging each event once in the order of their stamps
 
-#### Scenario: 混著不套用的事件
+#### Scenario: mixed with events not applied
 
-- **WHEN** 這組事件裡還有加總不對、結構不對、幣別不支援的事件，和時間戳記比收到時間晚一小時的修改和永久刪除，它們的時間戳記都比其他事件晚
-- **THEN** 每一次的結果都和沒有這些事件時一樣
+- **WHEN** that set of events also holds events whose sum is wrong, whose structure is wrong or whose currency is not supported, and changes and permanent deletions whose stamps are an hour later than their received times, all of them with stamps later than the other events'
+- **THEN** each time, the result is the same as without these events
 
-#### Scenario: 隨機產生的事件
+#### Scenario: randomly generated events
 
-- **WHEN** 用固定種子的亂數產生 150 個可以套用的事件，時間戳記只有 12 種，所以常常相同，其中有些單位最晚的時間戳記由不同的值共用；把它們打亂 50 次，每次再隨機重複其中幾個，逐一合併
-- **THEN** 每一次的結果都一模一樣
+- **WHEN** 150 events that can be applied are generated with random numbers from a fixed seed, with only 12 different stamps, so stamps are often the same, and for some units the latest stamp is shared by different values; they are shuffled 50 times, each time with a few of them repeated at random, and merged one by one
+- **THEN** the result is exactly the same each time
 
-### Requirement: SYNC-18.1 交來的資料對不上時丟出錯誤
+### Requirement: SYNC-18.1 Throws an error when the data given does not match
 
-IF 交給它合併的紀錄不是事件指的那一筆，也就是種類或 ID 不同；交給它和手機自己的金額修改相比的事件，指的不是那次修改所屬的那筆支出；交給它判定的收到時間不是 0 到 9,007,199,254,740,991 之間的整數；或取新修改的時間戳記時，校正後的時間不是這個範圍裡的整數、裝置 ID 不合 SYNC-4.5 的規定，或看過的最新時間戳記的毫秒和計數器都已經是 9,007,199,254,740,991、取不出更晚的，THEN the domain package SHALL 丟出錯誤，不回傳結果。
+IF the record given to it to merge is not the one the event refers to, that is, its kind or ID differs; the event given to it to compare with the phone's own money change does not refer to the expense that change belongs to; the received time given to it for judging is not an integer between 0 and 9,007,199,254,740,991; or, when a stamp for a new change is taken, the corrected time is not an integer in that range, the device ID does not follow SYNC-4.5's rules, or the milliseconds and the counter of the latest stamp seen are each already 9,007,199,254,740,991, so no later one can be taken, THEN the domain package SHALL throw an error and return no result.
 
-#### Scenario: 別筆紀錄
+#### Scenario: another record
 
-- **WHEN** 把另一筆支出 Fuel 的事件合併進 Dinner 的紀錄
-- **THEN** 丟出錯誤
+- **WHEN** an event of another expense, Fuel, is merged into Dinner's record
+- **THEN** an error is thrown
 
-#### Scenario: 種類不同
+#### Scenario: a different kind
 
-- **WHEN** 把種類是分類、ID 和 Dinner 相同的事件合併進 Dinner 這筆支出的紀錄
-- **THEN** 丟出錯誤
+- **WHEN** an event whose kind is category and whose ID is the same as Dinner's is merged into the record of the expense Dinner
+- **THEN** an error is thrown
 
-#### Scenario: 別筆支出的金額修改
+#### Scenario: a money change for another expense
 
-- **WHEN** 拿 Dinner 的事件，或種類是分類、ID 和 Lunch 相同的事件，和你對 Lunch 的金額修改相比
-- **THEN** 丟出錯誤
+- **WHEN** an event of Dinner, or an event whose kind is category and whose ID is the same as Lunch's, is compared with your money change to Lunch
+- **THEN** an error is thrown
 
-#### Scenario: 收到時間
+#### Scenario: the received time
 
-- **WHEN** 判定事件時，收到時間是 -1、1.5 或不是數字
-- **THEN** 丟出錯誤
+- **WHEN** an event is judged, and the received time is -1, 1.5 or not a number
+- **THEN** an error is thrown
 
-#### Scenario: 校正後的時間和裝置 ID
+#### Scenario: the corrected time and the device ID
 
-- **WHEN** 取新修改的時間戳記時，校正後的時間是 -1、1.5 或不是數字，或裝置 ID 是空字串、`phone a`、`phöne`
-- **THEN** 丟出錯誤
+- **WHEN** a stamp for a new change is taken, and the corrected time is -1, 1.5 or not a number, or the device ID is the empty string, `phone a` or `phöne`
+- **THEN** an error is thrown
 
-#### Scenario: 取不出更晚的時間戳記
+#### Scenario: no later stamp can be taken
 
-- **WHEN** 取新修改的時間戳記時，看過的最新時間戳記是 `9007199254740991/9007199254740991/phone-b`
-- **THEN** 丟出錯誤
+- **WHEN** a stamp for a new change is taken, and the latest stamp seen is `9007199254740991/9007199254740991/phone-b`
+- **THEN** an error is thrown
 
-### Requirement: SYNC-19.2 時間戳記相同時留下比較大的值
+### Requirement: SYNC-19.2 Keeps the greater value when the stamps are the same
 
-WHEN 事件的時間戳記和紀錄裡某個單位的時間戳記相同，the domain package SHALL 留下兩個值裡比較大的那一個，時間戳記不變，所以結果和哪個事件先合併無關。比大小不依語言設定：字串從頭逐一比 UTF-16 code unit，第一個不同的決定大小，前面都相同時比較長的比較大；數字比數值；「是」比「否」大；有備註比沒有備註大；分類依序比顏色、ID、名稱；支出的金額那一組依序比金額、幣別、付款、分攤、分法；付款和分攤各自從頭逐筆比，每一筆先比金額、再比 participant，前面都相同時筆數多的比較大；分法照 SYNC-388.1 比。依序比的時候，第一個不同的地方決定大小。還款的金額那一組照 SYNC-385.1 比，支出的店家照 SYNC-387.1 比，分類的圖示照 SYNC-471.1 比。
+WHEN an event's stamp is the same as the stamp of a unit in the record, the domain package SHALL keep the greater of the two values, with the stamp unchanged, so the result does not depend on which event is merged first. The comparison does not go by the language setting: strings are compared UTF-16 code unit by code unit from the start, the first difference deciding which is greater, and when everything before it is the same, the longer one is greater; numbers are compared by value; "yes" is greater than "no"; having a note is greater than having no note; categories are compared by color, ID, then name, in that order; an expense's money unit is compared by amount, currency, payments, shares, then split, in that order; payments and shares are each compared one at a time from the start, each one first by amount, then by participant, and when everything before it is the same, the list with more of them is greater; splits are compared as SYNC-388.1 says. When comparing in order, the first difference decides which is greater. A repayment's money unit is compared as SYNC-385.1 says, an expense's store as SYNC-387.1 says, and a category's icon as SYNC-471.1 says.
 
-#### Scenario: 標題
+#### Scenario: title
 
-- **WHEN** 時間戳記都是 `2000/0/phone-a` 的兩個事件，把 Dinner 的標題改成「Supper」和「Late dinner」；「Dinner」和「Dinner at eight」；「Supper」和「dinner」；「Supper」和「晚餐」；「😀」和「～」，各用兩種順序合併
-- **THEN** 留下的分別是「Supper」、「Dinner at eight」、「dinner」、「晚餐」、「～」，時間戳記仍是 `2000/0/phone-a`
+- **WHEN** two events, each with the stamp `2000/0/phone-a`, change Dinner's title to "Supper" and "Late dinner"; "Dinner" and "Dinner at eight"; "Supper" and "dinner"; "Supper" and "晚餐"; "😀" and "～", each merged in the two orders
+- **THEN** the values kept are "Supper", "Dinner at eight", "dinner", "晚餐" and "～", respectively, and the stamp is still `2000/0/phone-a`
 
-#### Scenario: 日期、備註和垃圾桶
+#### Scenario: the date, the note and the trash
 
-- **WHEN** 時間戳記相同的兩個事件，把日期改成 `2025-03-14` 和 `2025-03-15`；一個把備註改成「Window seat」、一個改成沒有備註；一個把 Dinner 移到垃圾桶、一個還原它
-- **THEN** 留下的分別是 `2025-03-15`、「Window seat」、在垃圾桶裡
+- **WHEN** two events with the same stamp change the date to `2025-03-14` and `2025-03-15`; one changes the note to "Window seat" and the other to no note; one moves Dinner to the trash and the other restores it
+- **THEN** the values kept are `2025-03-15`, "Window seat" and in the trash, respectively
 
-#### Scenario: 分類
+#### Scenario: category
 
-- **WHEN** 時間戳記相同的兩個事件，把分類改成 `#1E88E5` 的 `cat-fuel`「Fuel」和 `#D81B60` 的 `cat-food`「Food & Dining」；改成顏色相同的 `cat-a`「Zoo」和 `cat-b`「Apple」；改成顏色和 ID 都相同、名稱是「Food」和「Dining」
-- **THEN** 留下的分別是「Food & Dining」、`cat-b`「Apple」、「Food」
+- **WHEN** two events with the same stamp change the category to `cat-fuel` "Fuel" in `#1E88E5` and `cat-food` "Food & Dining" in `#D81B60`; to `cat-a` "Zoo" and `cat-b` "Apple" in the same color; to the same color and ID with the names "Food" and "Dining"
+- **THEN** the values kept are "Food & Dining", `cat-b` "Apple" and "Food", respectively
 
-#### Scenario: 金額那一組
+#### Scenario: the money unit
 
-- **WHEN** 時間戳記相同的兩個事件，把金額那一組改成 10000 `USD` 和 10001 `JPY`；改成 Taylor 付的 10001 `JPY` 和 Casey 付的 10001 `USD`；金額和幣別相同時，改成 Casey 付 10001、分攤是 Blake 5001 和 Taylor 5000，和 Taylor 付 10001、分攤是 Blake 3334、Taylor 3334 和 Casey 3333；改成 Casey 付 6000、Taylor 付 4001，和 Blake 付 10001；付款相同時，分攤改成 Blake 5001、Taylor 5000，和 Blake 3334、Taylor 3334、Casey 3333；分攤改成 Blake 5000、Taylor 5001，和 Taylor 5000、Blake 5001；改成 Casey 付 10001，和 Casey 付 10001、Taylor 付 0
-- **THEN** 留下的分別是 10001 `JPY` 的、10001 `USD` 的、Taylor 付的、Blake 付 10001 的、Blake 5001 和 Taylor 5000 的、Taylor 5000 和 Blake 5001 的、有兩筆付款的
+- **WHEN** two events with the same stamp change the money unit to 10000 `USD` and 10001 `JPY`; to 10001 `JPY` paid by Taylor and 10001 `USD` paid by Casey; with the same amount and currency, to Casey paying 10001 with the shares Blake 5001 and Taylor 5000, and Taylor paying 10001 with the shares Blake 3334, Taylor 3334 and Casey 3333; to Casey paying 6000 and Taylor paying 4001, and Blake paying 10001; with the same payments, the shares to Blake 5001, Taylor 5000, and Blake 3334, Taylor 3334, Casey 3333; the shares to Blake 5000, Taylor 5001, and Taylor 5000, Blake 5001; to Casey paying 10001, and Casey paying 10001 and Taylor paying 0
+- **THEN** the units kept are, respectively, the 10001 `JPY` one, the 10001 `USD` one, the one Taylor pays, the one where Blake pays 10001, the one with Blake 5001 and Taylor 5000, the one with Taylor 5000 and Blake 5001, and the one with two payments
 
-#### Scenario: 金額那一組只差在分法
+#### Scenario: the money unit differing only in the split
 
-- **WHEN** 時間戳記相同的兩個事件，把 Dinner 的金額那一組改成金額、幣別、付款和分攤都和原本一樣的兩組，一組帶著 Dinner 平均的分法、一組沒有分法，各用兩種順序合併
-- **THEN** 留下的是帶著分法的那一組，時間戳記不變
+- **WHEN** two events with the same stamp change Dinner's money unit to two units whose amount, currency, payments and shares are all as before, one carrying Dinner's even split and the other with no split, merged in the two orders
+- **THEN** the unit carrying the split is kept, with the stamp unchanged
 
-#### Scenario: 金額先比，分法最後比
+#### Scenario: the amount compared first, the split last
 
-- **WHEN** 時間戳記相同的兩組：一組是 10000 USD、Casey 付 10000、分攤依序是 Blake 3334、Taylor 3333、Casey 3333，帶著 Dinner 平均的分法，另一組是 Dinner 原本的 10001 USD、沒有分法；兩個事件各用兩種順序合併，或一組在手機、一組在快照，不管哪一邊是手機的
-- **THEN** 留下的都是 10001 USD 的那一組，沒有分法
+- **WHEN** there are two units with the same stamp: one is 10000 USD, Casey paying 10000, the shares being, in order, Blake 3334, Taylor 3333, Casey 3333, carrying Dinner's even split; the other is Dinner's original 10001 USD, with no split; the two events are merged in the two orders, or one unit is on the phone and the other in a snapshot, whichever side is the phone's
+- **THEN** the unit kept is in each case the 10001 USD one, with no split
 
-#### Scenario: 分類、群組和成員的單位
+#### Scenario: units of a category, a group and a member
 
-- **WHEN** 時間戳記相同的兩個事件，把群組改名為「Brisbane」和「Brissie」；把成員改成被移出群組和沒有被移出；把分類改成封存和沒有封存；把分類的顏色改成 `#1E88E5` 和 `#43A047`
-- **THEN** 留下的分別是「Brissie」、被移出群組、封存、`#43A047`
+- **WHEN** two events with the same stamp rename the group to "Brisbane" and "Brissie"; change the member to removed from the group and not removed; change the category to archived and not archived; change the category's color to `#1E88E5` and `#43A047`
+- **THEN** the values kept are "Brissie", removed from the group, archived and `#43A047`, respectively
 
-#### Scenario: 三個值
+#### Scenario: three values
 
-- **WHEN** 時間戳記都是 `2000/0/phone-a` 的三個事件，把 Dinner 的標題改成「Supper」、「Late dinner」和「Dinner at eight」，用六種順序合併
-- **THEN** 六種順序都留下「Supper」
+- **WHEN** three events, each with the stamp `2000/0/phone-a`, change Dinner's title to "Supper", "Late dinner" and "Dinner at eight", merged in six orders
+- **THEN** each of the six orders keeps "Supper"
 
-### Requirement: SYNC-200.1 「不是重複」紀錄的單位
+### Requirement: SYNC-200.1 The units of a "not a duplicate" record
 
-The domain package SHALL 讓「不是重複」紀錄只有「兩筆支出」一個單位，它的值是兩筆支出的 ID，說這兩筆不是同一筆，和兩個 ID 的先後無關；這種紀錄不能被永久刪除（SYNC-4.5）。WHEN 事件的時間戳記和紀錄裡這個單位的時間戳記相同（SYNC-19.2），the domain package SHALL 依序比第一個 ID、第二個 ID，留下比較大的那個值。IF 「不是重複」紀錄的事件不合規定，THEN the domain package SHALL 判定它不套用，原因是結構：「兩筆支出」的值是剛好兩個字串的陣列，兩個都不是空字串，而且彼此不同。它不檢查這兩個 ID 是不是支出：那要看別的紀錄，而判定只看一個事件（ADR-0016）。
+The domain package SHALL give a "not a duplicate" record only one unit, "the two expenses", whose value is the IDs of two expenses, saying that these two are not the same expense, whatever the order of the two IDs; a record of this kind cannot be permanently deleted (SYNC-4.5). WHEN an event's stamp is the same as the stamp of this unit in the record (SYNC-19.2), the domain package SHALL compare the first ID, then the second ID, in that order, and keep the greater value. IF an event of a "not a duplicate" record breaks the rules, THEN the domain package SHALL judge that it is not applied; the reason is the structure: the value of "the two expenses" is an array of exactly two strings, neither of the two the empty string, and different from each other. It does not check whether the two IDs are expenses: that would depend on other records, and judging looks at only one event (ADR-0016).
 
-#### Scenario: 合法的「不是重複」紀錄
+#### Scenario: a valid "not a duplicate" record
 
-- **WHEN** 判定「不是重複」紀錄 `pair-1` 的第一個事件，「兩筆支出」的值依序是 `dinner` 和 `supper`；或依序是 `supper` 和 `dinner`；或帶著根據的版本改這個單位的事件
-- **THEN** 都可以套用
+- **WHEN** the first event of the "not a duplicate" record `pair-1` is judged, with the value of "the two expenses" being, in order, `dinner` and `supper`; or, in order, `supper` and `dinner`; or an event that changes this unit, carrying the version it is based on, is judged
+- **THEN** each can be applied
 
-#### Scenario: 兩筆支出
+#### Scenario: the two expenses
 
-- **WHEN** 「兩筆支出」的值只有 `dinner` 一個 ID；有 `dinner`、`supper`、`taxi` 三個；是 `dinner` 和 `dinner`；其中一個是空字串或數字 7；是文字 `dinner,supper`；或是帶著兩個欄位的物件，不是陣列
-- **THEN** 都不套用，原因是結構
+- **WHEN** the value of "the two expenses" has only one ID, `dinner`; has three, `dinner`, `supper` and `taxi`; is `dinner` and `dinner`; has one that is the empty string or the number 7; is the text `dinner,supper`; or is an object with two fields, not an array
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 別的單位和永久刪除
+#### Scenario: another unit and permanent deletion
 
-- **WHEN** 「不是重複」紀錄的事件另外改了「名稱」；一個單位都沒改；或永久刪除這筆紀錄
-- **THEN** 都不套用，原因是結構
+- **WHEN** an event of a "not a duplicate" record also changes "name"; changes not one unit; or permanently deletes the record
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 合併
+#### Scenario: merging
 
-- **WHEN** 合併 `pair-1` 的第一個事件
-- **THEN** 這筆紀錄有可以顯示的內容：`dinner` 和 `supper`（SYNC-16.3）
+- **WHEN** the first event of `pair-1` is merged
+- **THEN** the record has content to show: `dinner` and `supper` (SYNC-16.3)
 
-#### Scenario: 時間戳記相同
+#### Scenario: the same stamp
 
-- **WHEN** 時間戳記相同的兩個事件，把「兩筆支出」改成 `dinner`、`supper` 和 `dinner`、`taxi`；改成 `dinner`、`supper` 和 `supper`、`dinner`，各用兩種順序合併
-- **THEN** 留下的分別是 `dinner`、`taxi`，和 `supper`、`dinner`，時間戳記不變
+- **WHEN** two events with the same stamp change "the two expenses" to `dinner`, `supper` and `dinner`, `taxi`; to `dinner`, `supper` and `supper`, `dinner`, each merged in the two orders
+- **THEN** the values kept are `dinner`, `taxi`, and `supper`, `dinner`, respectively, with the stamp unchanged
 
-### Requirement: SYNC-201.1 指出可能重複的支出和它的對象
+### Requirement: SYNC-201.1 Points out the possible duplicates and the expense each may duplicate
 
-WHEN 交給它一個共同帳本的支出，每一筆是它的 ID、建立的時間戳記、日期、金額、幣別和在不在垃圾桶裡，連同這個共同帳本的「不是重複」紀錄說的每一對 ID，和這支手機的裝置 ID，the domain package SHALL 指出這支手機上的每一對：兩筆支出都不在垃圾桶裡，日期、金額和幣別都相同，建立的時間戳記的裝置 ID 不同，其中一個是這支手機的裝置 ID，而且沒有一對 ID 剛好是這兩筆的 ID，不管先後。每一對回報可能重複的支出，也就是建立的時間戳記比較晚的那一筆（SYNC-1.1），和它的對象，也就是比較早的那一筆。回報的對依可能重複的支出建立的時間戳記從早到晚排列，同一筆支出的幾對再依對象建立的時間戳記從早到晚。結果只看交進來的這些，和它們交進來的順序無關；交進來的資料不被改動。
+WHEN given a shared ledger's expenses, each as its ID, creation stamp, date, amount, currency and whether it is in the trash, together with each pair of IDs the shared ledger's "not a duplicate" records name, and this phone's device ID, the domain package SHALL point out each pair on this phone: neither of the two expenses is in the trash, their dates, amounts and currencies are all the same, the device IDs of their creation stamps differ, one of them being this phone's device ID, and no pair of IDs is exactly these two expenses' IDs, in either order. Each pair reports the possible duplicate, that is, the one whose creation stamp is later (SYNC-1.1), and the expense it may duplicate, that is, the earlier one. The pairs reported are ordered by the possible duplicate's creation stamp from earliest to latest, and several pairs of the same expense then by the creation stamp of the expense it may duplicate from earliest to latest. The result depends only on what is given, not on the order in which it is given; what is given is not altered.
 
-#### Scenario: 兩支手機各記了一筆
+#### Scenario: two phones each recorded one
 
-- **WHEN** Dinner 建立的時間戳記是 `1000/0/phone-a`，Supper 是 `2000/0/phone-b`，兩筆都是 `2025-03-14`、10001 USD，不在垃圾桶裡，沒有「不是重複」紀錄；這支手機的裝置 ID 是 `phone-a`，或是 `phone-b`
-- **THEN** 兩支手機指出的都是同一對：Supper 是可能重複的支出，Dinner 是它的對象
+- **WHEN** Dinner's creation stamp is `1000/0/phone-a`, Supper's is `2000/0/phone-b`, each of the two is `2025-03-14`, 10001 USD, not in the trash, and there are no "not a duplicate" records; this phone's device ID is `phone-a`, or `phone-b`
+- **THEN** the two phones point out the same pair: Supper is the possible duplicate, and Dinner is the expense it may duplicate
 
-#### Scenario: 沒有記其中一筆的手機
+#### Scenario: a phone that recorded neither
 
-- **WHEN** 同樣的兩筆，這支手機的裝置 ID 是 `phone-c`
-- **THEN** 沒有任何一對
+- **WHEN** the same two expenses, and this phone's device ID is `phone-c`
+- **THEN** there is no pair at all
 
-#### Scenario: 不相同
+#### Scenario: not the same
 
-- **WHEN** Supper 的金額是 10000；或幣別是 JPY；或日期是 `2025-03-15`
-- **THEN** 沒有任何一對
+- **WHEN** Supper's amount is 10000; or its currency is JPY; or its date is `2025-03-15`
+- **THEN** there is no pair at all
 
-#### Scenario: 同一支手機記的
+#### Scenario: recorded by the same phone
 
-- **WHEN** Supper 建立的時間戳記是 `2000/0/phone-a`
-- **THEN** 沒有任何一對
+- **WHEN** Supper's creation stamp is `2000/0/phone-a`
+- **THEN** there is no pair at all
 
-#### Scenario: 垃圾桶
+#### Scenario: the trash
 
-- **WHEN** Dinner 在垃圾桶裡；或 Supper 在垃圾桶裡；或兩筆都在
-- **THEN** 沒有任何一對
+- **WHEN** Dinner is in the trash; or Supper is in the trash; or the two expenses are in it
+- **THEN** there is no pair at all
 
-#### Scenario: 說過不是重複
+#### Scenario: said not to be duplicates
 
-- **WHEN** 有一對 ID 是 Dinner 和 Supper 的，或是 Supper 和 Dinner 的；或有一對是 Dinner 和另一筆 Taxi 的
-- **THEN** 前兩種沒有任何一對；最後一種 Supper 仍是可能重複的支出，Dinner 是它的對象
+- **WHEN** a pair of IDs is Dinner's and Supper's, or Supper's and Dinner's; or a pair is Dinner's and that of another expense, Taxi
+- **THEN** in the first two cases there is no pair at all; in the last, Supper is still the possible duplicate, and Dinner is the expense it may duplicate
 
-#### Scenario: 毫秒相同
+#### Scenario: the same milliseconds
 
-- **WHEN** Dinner 建立的時間戳記是 `1000/0/phone-a`，Supper 是 `1000/0/phone-b`
-- **THEN** Supper 是可能重複的支出，Dinner 是它的對象
+- **WHEN** Dinner's creation stamp is `1000/0/phone-a`, and Supper's is `1000/0/phone-b`
+- **THEN** Supper is the possible duplicate, and Dinner is the expense it may duplicate
 
-#### Scenario: 毫秒相同，計數器不同
+#### Scenario: the same milliseconds, different counters
 
-- **WHEN** Supper 建立的時間戳記是 `1000/0/phone-b`，Dinner 是 `1000/1/phone-a`：這支手機套用了 Supper 之後才新增 Dinner（SYNC-2.1）；這支手機的裝置 ID 是 `phone-a`，或是 `phone-b`
-- **THEN** 兩支手機指出的都是 Dinner 是可能重複的支出，Supper 是它的對象：計數器比裝置 ID 先比
+- **WHEN** Supper's creation stamp is `1000/0/phone-b`, and Dinner's is `1000/1/phone-a`: this phone added Dinner only after applying Supper (SYNC-2.1); this phone's device ID is `phone-a`, or `phone-b`
+- **THEN** the two phones point out that Dinner is the possible duplicate, and Supper is the expense it may duplicate: the counter is compared before the device ID
 
-#### Scenario: 三支手機各記了一筆
+#### Scenario: three phones each recorded one
 
-- **WHEN** 相同的三筆 Dinner（`1000/0/phone-a`）、Supper（`2000/0/phone-b`）和 Snack（`3000/0/phone-c`）
-- **THEN** `phone-a` 上依序是 Supper 對 Dinner、Snack 對 Dinner；`phone-b` 上依序是 Supper 對 Dinner、Snack 對 Supper；`phone-c` 上依序是 Snack 對 Dinner、Snack 對 Supper
+- **WHEN** three expenses that are the same: Dinner (`1000/0/phone-a`), Supper (`2000/0/phone-b`) and Snack (`3000/0/phone-c`)
+- **THEN** on `phone-a`, in order, Supper against Dinner and Snack against Dinner; on `phone-b`, in order, Supper against Dinner and Snack against Supper; on `phone-c`, in order, Snack against Dinner and Snack against Supper
 
-#### Scenario: 同一支手機記了兩筆相同的
+#### Scenario: the same phone recorded two that are the same
 
-- **WHEN** 相同的三筆 Dinner（`1000/0/phone-a`）、Brunch（`1500/0/phone-a`）和 Supper（`2000/0/phone-b`）；之後有一對 ID 是 Dinner 和 Supper 的
-- **THEN** 原本 `phone-a` 和 `phone-b` 上都依序是 Supper 對 Dinner、Supper 對 Brunch，Dinner 和 Brunch 不成對；之後只剩 Supper 對 Brunch
+- **WHEN** three expenses that are the same: Dinner (`1000/0/phone-a`), Brunch (`1500/0/phone-a`) and Supper (`2000/0/phone-b`); after that, a pair of IDs is Dinner's and Supper's
+- **THEN** before that, on each of `phone-a` and `phone-b`, in order, Supper against Dinner and Supper against Brunch, and Dinner and Brunch are not paired; after that, only Supper against Brunch remains
 
-#### Scenario: 交進來的順序
+#### Scenario: the order given
 
-- **WHEN** 把三支手機各記了一筆的那三筆，以六種順序交進來
-- **THEN** 每一種的結果都一樣
+- **WHEN** the three expenses the three phones each recorded are given in six orders
+- **THEN** each order gives the same result
 
-#### Scenario: 沒有支出，或只有一筆
+#### Scenario: no expenses, or only one
 
-- **WHEN** 交進來的支出是空的，或只有 Dinner
-- **THEN** 沒有任何一對
+- **WHEN** the expenses given are empty, or are only Dinner
+- **THEN** there is no pair at all
 
-#### Scenario: 不改動交進來的資料
+#### Scenario: does not alter the data given
 
-- **WHEN** 交進兩支手機各記了一筆的那兩筆
-- **THEN** 交進來的支出和每一對 ID 都和之前一樣
+- **WHEN** the two expenses the two phones each recorded are given
+- **THEN** the expenses given and each pair of IDs are the same as before
 
-### Requirement: SYNC-380.1 還款的單位
+### Requirement: SYNC-380.1 A repayment's units
 
-The domain package SHALL 把還款分成三個單位：日期；金額那一組，也就是金額、幣別、付款的人和收款的人；在不在垃圾桶裡。還款可以被永久刪除（SYNC-4.5）。IF 還款的事件裡這些單位的值不合規定，THEN the domain package SHALL 判定它不套用，原因是結構：日期是有效的支出日期（LEDGER-9.1）；金額那一組剛好帶著金額、幣別、付款的人和收款的人四項，金額是 1 到 999,999,999,999 之間的整數（LEDGER-4.1），幣別是字串，付款的人和收款的人都不是空字串，而且彼此不同；在不在垃圾桶裡是布林值。幣別不在固定的幣別表裡時，原因是幣別（SYNC-7.2）。它不檢查付款的人和收款的人是不是這個群組的成員：那要看別的紀錄，而判定只看一個事件（ADR-0016）。
+The domain package SHALL divide a repayment into three units: the date; the money unit, that is, the amount, the currency, the payer and the receiver; and whether it is in the trash. A repayment can be permanently deleted (SYNC-4.5). IF the values of these units in a repayment's event break the rules, THEN the domain package SHALL judge that it is not applied; the reason is the structure. The rules are: the date is a valid expense date (LEDGER-9.1); the money unit carries exactly four items, the amount, the currency, the payer and the receiver, the amount being an integer between 1 and 999,999,999,999 (LEDGER-4.1), the currency a string, and the payer and the receiver each not an empty string, and different from each other; whether it is in the trash is a boolean. When the currency is not in the fixed currency table, the reason is the currency (SYNC-7.2). It does not check whether the payer and the receiver are members of the group: that depends on other records, and judging looks only at one event (ADR-0016).
 
-#### Scenario: 合法的還款
+#### Scenario: a valid repayment
 
-- **WHEN** 判定 Blake 的還款的第一個事件；帶著根據的版本只改它日期的事件；只改它金額那一組的事件；只把它移到垃圾桶的事件；永久刪除它的事件；金額是 1 或 999999999999 的還款；或付款的人和收款的人是 `ghost-1` 和 `ghost-2` 的還款
-- **THEN** 都可以套用
+- **WHEN** judging Blake's repayment's first event; an event carrying the version it is based on that changes only its date; an event that changes only its money unit; an event that only moves it to the trash; an event that permanently deletes it; a repayment whose amount is 1 or 999999999999; or a repayment whose payer and receiver are `ghost-1` and `ghost-2`
+- **THEN** each can be applied
 
-#### Scenario: 日期
+#### Scenario: date
 
-- **WHEN** 還款的日期是 `2025-02-30`、`2025-3-20`、空字串或空值
-- **THEN** 不套用，原因是結構
+- **WHEN** the repayment's date is `2025-02-30`, `2025-3-20`, an empty string or null
+- **THEN** it is not applied; the reason is the structure
 
-#### Scenario: 金額
+#### Scenario: amount
 
-- **WHEN** 還款的金額是 0、-1、12.5、1000000000000 或文字 `5000`
-- **THEN** 不套用，原因是結構
+- **WHEN** the repayment's amount is 0, -1, 12.5, 1000000000000 or the text `5000`
+- **THEN** it is not applied; the reason is the structure
 
-#### Scenario: 付款的人和收款的人
+#### Scenario: payer and receiver
 
-- **WHEN** 付款的人和收款的人都是 `blake`；其中一個是空字串或數字 7；金額那一組少了收款的人；多帶「付款」和「分攤」兩項；或金額那一組是 Dinner 的金額那一組
-- **THEN** 都不套用，原因是結構
+- **WHEN** the payer and the receiver are both `blake`; one of them is an empty string or the number 7; the money unit lacks the receiver; it carries two extra items, "payments" and "shares"; or the money unit is Dinner's money unit
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 幣別
+#### Scenario: the currency
 
-- **WHEN** 還款的幣別是 `XYZ`；或幣別是 `XYZ`，付款的人和收款的人又都是 `blake`；或幣別是數字 7
-- **THEN** 第一種不套用，原因是幣別；後兩種不套用，原因是結構（SYNC-10.2）
+- **WHEN** the repayment's currency is `XYZ`; or the currency is `XYZ`, and the payer and the receiver are also both `blake`; or the currency is the number 7
+- **THEN** the first is not applied, and the reason is the currency; the last two are not applied, and the reason is the structure (SYNC-10.2)
 
-#### Scenario: 在不在垃圾桶裡
+#### Scenario: whether it is in the trash
 
-- **WHEN** 這個單位的值是文字 `yes`
-- **THEN** 不套用，原因是結構
+- **WHEN** that unit's value is the text `yes`
+- **THEN** it is not applied; the reason is the structure
 
-#### Scenario: 還款沒有的單位
+#### Scenario: units a repayment does not have
 
-- **WHEN** 還款的事件另外改了「標題」、「備註」、「分類」或「店家」；或一個單位都沒改
-- **THEN** 都不套用，原因是結構
+- **WHEN** a repayment's event also changes "title", "note", "category" or "store"; or changes no unit
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 時鐘和裝置
+#### Scenario: the clock and the device
 
-- **WHEN** 還款的第一個事件和永久刪除還款的事件，時間戳記比收到時間晚一小時；或時間戳記的裝置 ID 不是上傳的裝置 ID
-- **THEN** 不套用，原因分別是時鐘（SYNC-9.1）和裝置（SYNC-65.1）
+- **WHEN** a repayment's first event and an event that permanently deletes a repayment have stamps an hour later than their received time; or the device ID of their stamp is not the uploader's device ID
+- **THEN** they are not applied; the reasons are the clock (SYNC-9.1) and the device (SYNC-65.1) respectively
 
-### Requirement: SYNC-381.1 支出的金額那一組可以帶著分法
+### Requirement: SYNC-381.1 An expense's money unit can carry a split
 
-The domain package SHALL 讓支出的金額那一組可以帶著分法，也可以不帶：不帶分法的金額那一組一直是合法的。分法有四項：方式，是 Equally、By percentage、By amount 或 By item；分攤的人，依序；行，依序，每一行有金額、這一行給誰和名稱；以及剩下的怎麼分，剩下的是支出的金額減掉每一行的金額，分的方法是平均分給列出的人、照每個人的百分比，或照每一行給每個人的比例。IF 事件裡的分法不合規定，THEN the domain package SHALL 判定它不套用，原因是結構：分法剛好帶著這四項；分攤的人至少一位，每一位不是空字串，同一位不出現兩次；每一行剛好帶著金額、給誰和名稱，金額是 0 到 999,999,999,999 之間的整數，給誰列的都是分攤的人，照分攤的人的順序，同一位不出現兩次，沒有列人時是給每一位分攤的人，名稱是非空的字串，沒有名稱時是空值；剩下的平均分時，列出的都是分攤的人，照分攤的人的順序，同一位不出現兩次，沒有列人時是分給每一位分攤的人；照百分比時，依分攤的人的順序替每一位剛好列一個百分比，每個是 0 到 100 之間的整數，加起來是 100；照比例時不帶別的東西；而且行和剩下的合這個方式：Equally 沒有行，剩下的平均分，沒有列人；By percentage 沒有行，剩下的照百分比；By amount 的每一行只給一位、沒有名稱，同一位最多一行，行照分攤的人的順序，分攤的人只有一位時也列出那一位，剩下的三種方法都可以；By item 的行和剩下的沒有別的限制。意思相同的分法只有一種寫法，所以兩個意思相同的分法照 SYNC-388.1 比也相同：給每一位分攤的人、或平均分給每一位分攤的人時不列人，By item 的一行，和 By amount、By item 剩下的平均分，把每一位分攤的人都列出來的不合規定，分攤的人只有一位時也一樣；列出的人順序和分攤的人不同的也不合規定，By amount 的行順序和分攤的人不同的也一樣，所以兩支手機記下同樣的每人金額時，寫出來的分法一模一樣。每一行的金額加起來比支出的金額大時，原因是加總（SYNC-8.2）。它不檢查分攤是不是照分法算得出來，也不檢查分法裡的人是不是分攤裡的人或群組的成員（ADR-0058）。
+The domain package SHALL let an expense's money unit carry a split, or not carry one: a money unit without a split is always valid. A split has four items: the way, which is Equally, By percentage, By amount or By item; the people sharing, in order; the rows, in order, each row having an amount, who the row goes to, and a name; and how the rest is split, the rest being the expense's amount minus each row's amount, and the method of splitting it being evenly among the people listed, by each person's percentage, or in proportion to what the rows give each person. IF the split in an event breaks the rules, THEN the domain package SHALL judge that it is not applied; the reason is the structure. The rules are: the split carries exactly these four items; there is at least one person sharing, none of them an empty string, and no one appears two times; each row carries exactly an amount, who it goes to and a name, the amount being an integer between 0 and 999,999,999,999, who it goes to listing only people sharing, in the order of the people sharing, with no one appearing two times, and listing no one when it goes to every person sharing, and the name being a non-empty string, or null when there is no name; when the rest is split evenly, the people listed are all people sharing, in the order of the people sharing, with no one appearing two times, and no one is listed when it is split among every person sharing; when it is split by percentage, it lists exactly one percentage for each person sharing, in the order of the people sharing, each an integer between 0 and 100, adding up to 100; when it is split in proportion, it carries nothing else; and the rows and the rest fit the way: Equally has no rows, and its rest is split evenly, listing no one; By percentage has no rows, and its rest is split by percentage; in By amount, each row goes to only one person and has no name, each person has at most one row, the rows follow the order of the people sharing, a row lists its person even when there is only one person sharing, and the rest can take any of the three methods; By item has no other limits on its rows and its rest. A split with a given meaning has only one form, so two splits with the same meaning are also the same when compared by SYNC-388.1: no one is listed when a row goes to every person sharing, or when the rest is split evenly among every person sharing, and a row of By item, or the rest of By amount or By item split evenly, that lists every person sharing breaks the rules, also when there is only one person sharing; people listed in an order different from the people sharing's also break the rules, as do the rows of By amount in an order different from the people sharing's, so when two phones record the same amount for each person, the splits they write are exactly the same. When the sum of the rows' amounts is larger than the expense's amount, the reason is the sum (SYNC-8.2). It does not check whether the shares can be worked out from the split, nor whether the people in the split are people in the shares or members of the group (ADR-0058).
 
-#### Scenario: 合法的分法
+#### Scenario: valid splits
 
-- **WHEN** Dinner 的金額那一組帶著 Dinner 平均的分法；Dinner 的品項；方式 By percentage、百分比依序是 40、35、25，或 100、0、0；方式 By amount，行是給 `blake` 的 2000 和給 `taylor` 的 3000，剩下的平均分給 `casey` 一位、照比例，或照百分比 0、0、100；方式 By amount、沒有行、剩下的平均分給每一位；方式 By item、沒有行；方式 By item，一行是 0、給 `blake` 和 `casey`、沒有名稱；方式 By item、沒有行、剩下的平均分給 `blake` 和 `casey`；方式 By amount，分攤的人只有 `blake`，一行給 `blake`
-- **THEN** 都可以套用
+- **WHEN** Dinner's money unit carries Dinner's even split; Dinner's items; the way By percentage, with the percentages 40, 35, 25 in order, or 100, 0, 0; the way By amount, with the rows 2000 to `blake` and 3000 to `taylor`, and the rest split evenly among `casey` alone, in proportion, or by the percentages 0, 0, 100; the way By amount, no rows, and the rest split evenly among everyone; the way By item, no rows; the way By item, with one row of 0 to `blake` and `casey`, with no name; the way By item, no rows, and the rest split evenly among `blake` and `casey`; the way By amount, with only `blake` as a person sharing, and a row to `blake`
+- **THEN** each can be applied
 
-#### Scenario: 分法和分攤對不上
+#### Scenario: the split and the shares do not match
 
-- **WHEN** Dinner 的分攤仍是 Blake 3334、Taylor 3334、Casey 3333，分法卻是方式 By percentage、百分比 100、0、0；或分法的分攤的人是 `dana` 和 `evan`，都不在分攤裡
-- **THEN** 可以套用
+- **WHEN** Dinner's shares are still Blake 3334, Taylor 3334, Casey 3333, but the split is the way By percentage, with the percentages 100, 0, 0; or the split's people sharing are `dana` and `evan`, neither of whom is in the shares
+- **THEN** it can be applied
 
-#### Scenario: 少了或多了一項
+#### Scenario: an item missing or extra
 
-- **WHEN** 分法少了方式、分攤的人、行或剩下的怎麼分；多帶一項「備註」；分法是空值；某一行少了名稱，或多帶一項；剩下的平均分卻多帶百分比
-- **THEN** 都不套用，原因是結構
+- **WHEN** the split lacks the way, the people sharing, the rows or how the rest is split; it carries an extra item, "note"; the split is null; a row lacks a name, or carries an extra item; the rest is split evenly but also carries percentages
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 方式
+#### Scenario: way
 
-- **WHEN** 分法的方式是 `weight`、空字串或數字 1
-- **THEN** 不套用，原因是結構
+- **WHEN** the split's way is `weight`, an empty string or the number 1
+- **THEN** it is not applied; the reason is the structure
 
-#### Scenario: 分攤的人
+#### Scenario: people sharing
 
-- **WHEN** 分法的分攤的人是空的；有一位是空字串或數字 7；`blake` 出現兩次；或不是一串，是文字 `blake`
-- **THEN** 都不套用，原因是結構
+- **WHEN** the split's people sharing are empty; one of them is an empty string or the number 7; `blake` appears two times; or they are not a list but the text `blake`
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 行
+#### Scenario: rows
 
-- **WHEN** 方式是 By item，某一行的金額是 -1、0.5 或 1000000000000；它給的人裡有不是分攤的人的 `dana`；`blake` 在同一行出現兩次；或它的名稱是空字串或數字 7
-- **THEN** 都不套用，原因是結構；名稱是一個空白時可以套用
+- **WHEN** the way is By item, and a row's amount is -1, 0.5 or 1000000000000; the people it goes to include `dana`, who is not a person sharing; `blake` appears two times in the same row; or its name is an empty string or the number 7
+- **THEN** none is applied; the reason is the structure; when the name is one space, it can be applied
 
-#### Scenario: 剩下的怎麼分
+#### Scenario: how the rest is split
 
-- **WHEN** 方式是 By item，剩下的平均分給不是分攤的人的 `dana`，或列了 `blake` 兩次；照百分比卻只列兩位、列了四位，或三位的順序和分攤的人不同；百分比加起來是 99 或 101；有一個百分比是 33.5、-1 或 101；或分的方法是 `weight`
-- **THEN** 都不套用，原因是結構
+- **WHEN** the way is By item, and the rest is split evenly among `dana`, who is not a person sharing, or lists `blake` two times; it is split by percentage but lists only two people, lists four, or lists three in an order different from the people sharing's; the percentages add up to 99 or 101; one percentage is 33.5, -1 or 101; or the method is `weight`
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 方式和行、剩下的對不上
+#### Scenario: the way does not match the rows and the rest
 
-- **WHEN** 方式是 Equally，卻帶著一行、剩下的只列了 `blake`，或剩下的照百分比或照比例；方式是 By percentage，卻帶著一行，或剩下的平均分；方式是 By amount，卻有一行給兩位、有一行沒有列人、有一行有名稱，或 `blake` 有兩行
-- **THEN** 都不套用，原因是結構
+- **WHEN** the way is Equally, but it carries a row, its rest lists only `blake`, or its rest is split by percentage or in proportion; the way is By percentage, but it carries a row, or its rest is split evenly; the way is By amount, but a row goes to two people, a row lists no one, a row has a name, or `blake` has two rows
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 意思相同的另一種寫法
+#### Scenario: another form with the same meaning
 
-- **WHEN** 方式是 By item，某一行給的人列了 `blake`、`taylor`、`casey` 每一位；分攤的人只有 `blake`，某一行列了 `blake`；方式是 By item 或 By amount，剩下的平均分給列出來的 `blake`、`taylor`、`casey` 每一位；方式是 By item，某一行給 `casey`、`blake`，或剩下的平均分給 `casey`、`blake`，順序和分攤的人不同；方式是 By amount，行先是給 `taylor` 的 3000、再是給 `blake` 的 2000，順序和分攤的人不同
-- **THEN** 都不套用，原因是結構
+- **WHEN** the way is By item, and a row lists every one of `blake`, `taylor`, `casey` as the people it goes to; the only person sharing is `blake`, and a row lists `blake`; the way is By item or By amount, and the rest is split evenly among `blake`, `taylor`, `casey`, each of them listed; the way is By item, and a row goes to `casey`, `blake`, or the rest is split evenly among `casey`, `blake`, in an order different from the people sharing's; the way is By amount, and the rows are first 3000 to `taylor`, then 2000 to `blake`, in an order different from the people sharing's
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 兩支手機記下同樣的每人金額
+#### Scenario: two phones record the same amount for each person
 
-- **WHEN** 兩支手機各自把 Dinner 的分法寫成方式 By amount、給 `blake` 的 2000 和給 `taylor` 的 3000、剩下的平均分給 `casey`，行都照分攤的人的順序
-- **THEN** 兩個都可以套用，分法一模一樣：一支手機的修改不算蓋過另一支的金額（SYNC-14.2），兩個的時間戳記相同時留下的也是這個分法（SYNC-388.1）；同樣的金額把行倒過來寫的不套用，原因是結構
+- **WHEN** two phones each write Dinner's split as the way By amount, 2000 to `blake` and 3000 to `taylor`, and the rest split evenly among `casey`, each with the rows in the order of the people sharing
+- **THEN** the two can each be applied, and the splits are exactly the same: one phone's change does not count as overwriting the other's amount (SYNC-14.2), and when the two stamps are the same, the split kept is also this split (SYNC-388.1); the same amounts with the rows written in reverse are not applied; the reason is the structure
 
-#### Scenario: 行加起來比金額大
+#### Scenario: the rows' sum is larger than the amount
 
-- **WHEN** Dinner 的品項的兩行改成 4002 和 6000；或同時方式又是 `weight`
-- **THEN** 前一種不套用，原因是加總；後一種不套用，原因是結構（SYNC-10.2）
+- **WHEN** the two rows of Dinner's items are changed to 4002 and 6000; or, at the same time, the way is also `weight`
+- **THEN** the former is not applied, and the reason is the sum; the latter is not applied, and the reason is the structure (SYNC-10.2)
 
-### Requirement: SYNC-382.1 還款逐單位合併，每支手機的結果相同
+### Requirement: SYNC-382.1 Merges repayments unit by unit, with the same result on every phone
 
-WHEN 把還款的事件合併進它指的還款，或把快照裡的一筆還款併進手機上同一筆還款，the domain package SHALL 用和支出同一套規則（SYNC-11.1、SYNC-13.1、SYNC-15.1 到 SYNC-17.1、SYNC-99.1）：日期、金額那一組和在不在垃圾桶裡三個單位各自留下時間戳記晚的那個值和它的時間戳記，事件沒有改的單位不變；金額、幣別、付款的人和收款的人是一個單位，時間戳記晚的那一組整組留下，結果裡不會有一個事件的金額配上另一個事件的付款的人或收款的人。同一組事件不管以什麼順序合併、其中的事件重複幾次，這筆還款合併的結果和手機看過的最新時間戳記都一模一樣（SYNC-17.1）；其中一些是經由快照來的時候，這筆還款合併的結果也一模一樣，所以每支手機上的結果相同。經由快照時，看過的最新時間戳記不在這個保證裡：快照只帶合併的結果，被永久刪除的還款在快照裡只剩刪除紀錄，比它晚的修改的時間戳記不在裡面（SYNC-99.1）。交進來的紀錄和事件不被改動。
+WHEN a repayment's events are merged into the repayment they point to, or a repayment in a snapshot is merged into the same repayment on the phone, the domain package SHALL use the same rules as for expenses (SYNC-11.1, SYNC-13.1, SYNC-15.1 to SYNC-17.1, SYNC-99.1): the three units, the date, the money unit and whether it is in the trash, each keep the value with the later stamp and that stamp, and the units the event does not change stay as they are; the amount, the currency, the payer and the receiver are one unit, the unit with the later stamp is kept as a whole, and the result never has one event's amount with another event's payer or receiver. Whatever order the same set of events is merged in, and however many times events among them are repeated, the repayment's merged result and the latest stamp the phone has seen are exactly the same (SYNC-17.1); when some of them come through a snapshot, the repayment's merged result is also exactly the same, so the result is the same on every phone. Through a snapshot, the latest stamp seen is not part of this guarantee: a snapshot carries only the merged result, a repayment that was permanently deleted is only a tombstone in the snapshot, and the stamps of changes later than it are not in it (SYNC-99.1). The records and events given are not altered.
 
-#### Scenario: 還款的第一個事件
+#### Scenario: a repayment's first event
 
-- **WHEN** 手機還沒有 Blake 的還款，合併它的第一個事件
-- **THEN** 紀錄的三個單位都是它的值，時間戳記都是 `1000/0/phone-b`；看過的最新時間戳記是 `1000/0/phone-b`
+- **WHEN** the phone does not have Blake's repayment yet, and merges its first event
+- **THEN** the record's three units all hold its values, each with the stamp `1000/0/phone-b`; the latest stamp seen is `1000/0/phone-b`
 
-#### Scenario: 兩支手機改不同的單位
+#### Scenario: two phones change different units
 
-- **WHEN** 一個事件在 `2000/0/phone-a` 把日期改成 `2025-03-21`，另一個在 `2000/0/phone-b` 把金額那一組改成 6000 USD（付款的人和收款的人不變），不管哪個先合併
-- **THEN** 日期是 `2025-03-21`、時間戳記 `2000/0/phone-a`，金額那一組是 6000 USD、`blake` 還給 `casey`、時間戳記 `2000/0/phone-b`，在不在垃圾桶裡不變
+- **WHEN** one event changes the date to `2025-03-21` at `2000/0/phone-a`, and another changes the money unit to 6000 USD at `2000/0/phone-b` (the payer and the receiver unchanged), whichever is merged first
+- **THEN** the date is `2025-03-21`, with the stamp `2000/0/phone-a`; the money unit is 6000 USD from `blake` to `casey`, with the stamp `2000/0/phone-b`; whether it is in the trash is unchanged
 
-#### Scenario: 兩支手機都改金額那一組
+#### Scenario: two phones change the money unit
 
-- **WHEN** 一個事件在 `2000/0/phone-a` 把金額改成 6000（`blake` 還給 `casey`），另一個在 `3000/0/phone-b` 把收款的人改成 `taylor`（5000，`blake` 還給 `taylor`），不管哪個先合併
-- **THEN** 金額那一組整組是 `phone-b` 的：5000 USD，`blake` 還給 `taylor`，不是 6000
+- **WHEN** one event changes the amount to 6000 at `2000/0/phone-a` (from `blake` to `casey`), and another changes the receiver to `taylor` at `3000/0/phone-b` (5000, from `blake` to `taylor`), whichever is merged first
+- **THEN** the money unit is `phone-b`'s as a whole: 5000 USD from `blake` to `taylor`, not 6000
 
-#### Scenario: 兩支手機各改一個人
+#### Scenario: two phones each change one person
 
-- **WHEN** 一個事件在 `2000/0/phone-a` 把付款的人改成 `taylor`（`taylor` 還給 `casey`），另一個在 `3000/0/phone-b` 把收款的人改成 `taylor`（`blake` 還給 `taylor`），不管哪個先合併
-- **THEN** 金額那一組整組是 `phone-b` 的：`blake` 還給 `taylor`；付款的人和收款的人不會都是 `taylor`
+- **WHEN** one event changes the payer to `taylor` at `2000/0/phone-a` (from `taylor` to `casey`), and another changes the receiver to `taylor` at `3000/0/phone-b` (from `blake` to `taylor`), whichever is merged first
+- **THEN** the money unit is `phone-b`'s as a whole: from `blake` to `taylor`; the payer and the receiver are never both `taylor`
 
-#### Scenario: 毫秒相同
+#### Scenario: the same milliseconds
 
-- **WHEN** 改金額那一組的兩個事件的時間戳記是 `2000/0/phone-b` 和 `2000/1/phone-a`；或是 `2000/0/phone-a` 和 `2000/0/phone-b`，不管哪個先合併
-- **THEN** 留下的分別是 `2000/1/phone-a` 和 `2000/0/phone-b` 的那一組
+- **WHEN** the stamps of two events that change the money unit are `2000/0/phone-b` and `2000/1/phone-a`; or `2000/0/phone-a` and `2000/0/phone-b`, whichever is merged first
+- **THEN** the unit kept is that of `2000/1/phone-a` and that of `2000/0/phone-b` respectively
 
-#### Scenario: 修改比第一個事件先到
+#### Scenario: a change arrives before the first event
 
-- **WHEN** 手機還沒有 Blake 的還款，先合併 `2000/0/phone-a` 把日期改成 `2025-03-21` 的事件，再合併它的第一個事件
-- **THEN** 先是只有日期一個單位的紀錄，沒有可以顯示的內容（SYNC-16.3）；之後日期仍是 `2025-03-21`、時間戳記 `2000/0/phone-a`，其他兩個單位來自第一個事件
+- **WHEN** the phone does not have Blake's repayment yet, and first merges the event at `2000/0/phone-a` that changes the date to `2025-03-21`, then its first event
+- **THEN** first there is a record with only one unit, the date, which has no content to show (SYNC-16.3); after that, the date is still `2025-03-21`, with the stamp `2000/0/phone-a`, and the other two units come from the first event
 
-#### Scenario: 打亂順序和重複
+#### Scenario: shuffled order and repeats
 
-- **WHEN** 一組事件裡有 Blake 的還款的第一個事件、兩支手機各兩次改金額那一組、兩次改日期、移到垃圾桶和還原；用固定種子的亂數把它們打亂 200 次，每次再隨機重複其中幾個，逐一判定並合併
-- **THEN** 每一次的結果和看過的最新時間戳記，都和依時間戳記的先後各合併一次的一模一樣
+- **WHEN** a set of events holds Blake's repayment's first event, two changes of the money unit by each of the two phones, two changes of the date, a move to the trash and a restore; they are shuffled 200 times with random numbers from a fixed seed, each time also repeating a few of them at random, and are judged and merged one by one
+- **THEN** each time, the result and the latest stamp seen are exactly the same as when each is merged once in the order of their stamps
 
-#### Scenario: 混著不套用的事件
+#### Scenario: mixed with events not applied
 
-- **WHEN** 這組事件裡還有付款的人和收款的人相同的修改、幣別是 `XYZ` 的修改，和時間戳記比收到時間晚一小時的修改和永久刪除，它們的時間戳記都比其他事件晚
-- **THEN** 每一次的結果都和沒有這些事件時一樣
+- **WHEN** that set of events also holds a change whose payer and receiver are the same, a change whose currency is `XYZ`, and a change and a permanent deletion whose stamps are an hour later than their received time, all of them with stamps later than the other events'
+- **THEN** each time, the result is the same as without those events
 
-#### Scenario: 隨機產生的事件
+#### Scenario: randomly generated events
 
-- **WHEN** 用固定種子的亂數產生三筆還款的 150 個可以套用的事件，時間戳記只有 12 種，所以常常相同，其中只有一筆還款有永久刪除它的事件；把它們打亂 50 次，每次再隨機重複其中幾個，逐一合併
-- **THEN** 每一次的結果都一模一樣：那一筆只剩刪除紀錄，另外兩筆沒有被刪除，三個單位都在
+- **WHEN** 150 events that can be applied, for three repayments, are generated with random numbers from a fixed seed, their stamps being of only 12 kinds, so they are often the same, and only one of the repayments has an event that permanently deletes it; they are shuffled 50 times, each time also repeating a few of them at random, and are merged one by one
+- **THEN** each time, the result is exactly the same: that one repayment is only a tombstone, and the other two are not deleted and have all three units
 
-#### Scenario: 經由快照
+#### Scenario: through a snapshot
 
-- **WHEN** 把另一個種子產生的 150 個這樣的事件隨機分成兩堆 50 次，有些事件兩堆都有；每次把一堆合併成快照的紀錄，另一堆合併成手機的紀錄，再把快照的每筆還款併進手機的
-- **THEN** 每一次，每筆還款的單位、時間戳記和刪除紀錄，都和 150 個事件全部合併的結果一模一樣，其中兩筆沒有被刪除、三個單位都在；同一份快照再併一次，結果不變
+- **WHEN** 150 such events generated from another seed are divided at random into two piles 50 times, some events being in each of the two piles; each time, one pile is merged into the snapshot's records, the other into the phone's records, and then each repayment of the snapshot is merged into the phone's
+- **THEN** each time, each repayment's units, stamps and tombstone are exactly the same as the result of merging all 150 events, two of the repayments being not deleted and having all three units; merging the same snapshot again leaves the result unchanged
 
-#### Scenario: 不改動交進來的資料
+#### Scenario: does not alter the data given
 
-- **WHEN** 把改金額那一組的事件合併進 Blake 的還款；把快照的 Blake 的還款併進手機的
-- **THEN** 交進來的紀錄和事件都和合併之前一樣
+- **WHEN** an event that changes the money unit is merged into Blake's repayment; the snapshot's Blake's repayment is merged into the phone's
+- **THEN** the records and events given are the same as before merging
 
-### Requirement: SYNC-383.1 刪除還款和同時的修改都留下
+### Requirement: SYNC-383.1 Keeps a repayment's deletion and a concurrent change
 
-WHEN 一個事件把還款移到垃圾桶，另一個事件改它的日期或金額那一組，the domain package SHALL 把兩個都留下，不管哪個先合併、哪個的時間戳記比較晚，事件和快照都一樣：這筆還款在垃圾桶裡，帶著改過的日期或金額那一組，所以之後還原它的事件讓它帶著那次修改回來。「在不在垃圾桶裡」只和改同一個單位的事件比：時間戳記晚的還原蓋過早的移到垃圾桶，晚的移到垃圾桶蓋過早的還原。那次金額修改有沒有蓋掉別支手機自己的金額修改（SYNC-384.1），不看還款在不在垃圾桶裡。永久刪除還款的事件照 SYNC-13.1：這筆還款只剩刪除紀錄，之後不管再合併它的什麼事件、時間戳記是早是晚，都維持被刪除。
+WHEN one event moves a repayment to the trash and another event changes its date or its money unit, the domain package SHALL keep the two of them, whichever is merged first and whichever has the later stamp, for events and snapshots alike: the repayment is in the trash, carrying the changed date or money unit, so an event that later restores it brings it back with that change. The unit "whether it is in the trash" is compared only with events that change the same unit: a restore with a later stamp prevails over an earlier move to the trash, and a later move to the trash prevails over an earlier restore. Whether that money change overwrote another phone's own money change (SYNC-384.1) does not depend on whether the repayment is in the trash. An event that permanently deletes the repayment follows SYNC-13.1: the repayment is left with only its tombstone, and it stays deleted whatever event of it is merged afterwards, with an earlier stamp or a later one.
 
-#### Scenario: 一支手機刪除，另一支同時改金額
+#### Scenario: one phone deletes, another changes the amount at the same time
 
-- **WHEN** 一個事件在 `2000/0/phone-a` 把 Blake 的還款移到垃圾桶，另一個在 `3000/0/phone-b` 把金額改成 6000，兩個根據的版本都是 `1000/0/phone-b`，不管哪個先合併
-- **THEN** 還款在垃圾桶裡、時間戳記 `2000/0/phone-a`，金額那一組是 6000 USD、時間戳記 `3000/0/phone-b`
+- **WHEN** one event at `2000/0/phone-a` moves Blake's repayment to the trash and another at `3000/0/phone-b` changes the amount to 6000, the version the two are based on being `1000/0/phone-b`, whichever is merged first
+- **THEN** the repayment is in the trash, with the stamp `2000/0/phone-a`, and the money unit is 6000 USD, with the stamp `3000/0/phone-b`
 
-#### Scenario: 修改的時間戳記比刪除早
+#### Scenario: the change's stamp is earlier than the deletion's
 
-- **WHEN** 改金額的事件在 `2000/0/phone-b`，移到垃圾桶的事件在 `3000/0/phone-a`，不管哪個先合併
-- **THEN** 還款在垃圾桶裡，金額那一組是 6000 USD：比較晚的刪除沒有蓋掉比較早的金額修改
+- **WHEN** the event changing the amount is at `2000/0/phone-b` and the event moving it to the trash at `3000/0/phone-a`, whichever is merged first
+- **THEN** the repayment is in the trash and the money unit is 6000 USD: the later deletion did not overwrite the earlier money change
 
-#### Scenario: 一支手機刪除，另一支同時改日期
+#### Scenario: one phone deletes, another changes the date at the same time
 
-- **WHEN** 一個事件在 `2000/0/phone-a` 把還款移到垃圾桶，另一個在 `3000/0/phone-b` 把日期改成 `2025-03-21`，不管哪個先合併
-- **THEN** 還款在垃圾桶裡，日期是 `2025-03-21`
+- **WHEN** one event at `2000/0/phone-a` moves the repayment to the trash and another at `3000/0/phone-b` changes the date to `2025-03-21`, whichever is merged first
+- **THEN** the repayment is in the trash and the date is `2025-03-21`
 
-#### Scenario: 之後還原
+#### Scenario: restored afterwards
 
-- **WHEN** 接著合併 `4000/0/phone-a` 還原它的事件
-- **THEN** 還款不在垃圾桶裡，金額那一組是 6000 USD，日期是 `2025-03-21`
+- **WHEN** the event at `4000/0/phone-a` restoring it is merged next
+- **THEN** the repayment is not in the trash, the money unit is 6000 USD and the date is `2025-03-21`
 
-#### Scenario: 一支手機還原，另一支再刪除
+#### Scenario: one phone restores, another deletes again
 
-- **WHEN** Blake 的還款在 `1500/0/phone-a` 移到垃圾桶之後，一個事件在 `2000/0/phone-a` 還原它，另一個在 `3000/0/phone-b` 把它移到垃圾桶，不管哪個先合併；或兩個事件的時間戳記對調
-- **THEN** 前一種在垃圾桶裡，後一種不在
+- **WHEN** after Blake's repayment is moved to the trash at `1500/0/phone-a`, one event at `2000/0/phone-a` restores it and another at `3000/0/phone-b` moves it to the trash, whichever is merged first; or the two events' stamps are swapped
+- **THEN** in the former case it is in the trash, and in the latter it is not
 
-#### Scenario: 永久刪除
+#### Scenario: permanent deletion
 
-- **WHEN** 合併 `2000/0/phone-a` 永久刪除 Blake 的還款的事件，和 `3000/0/phone-b` 把金額改成 6000 的事件、`3500/0/phone-b` 還原它的事件，不管哪個先合併；或永久刪除的事件比它的第一個事件先到
-- **THEN** 還款都是被刪除的，沒有任何單位，刪除紀錄的時間戳記是 `2000/0/phone-a`
+- **WHEN** the event at `2000/0/phone-a` permanently deleting Blake's repayment is merged with the event at `3000/0/phone-b` changing the amount to 6000 and the event at `3500/0/phone-b` restoring it, whichever is merged first; or the event that permanently deletes it arrives before its first event
+- **THEN** the repayment is deleted in every case and has no units, and the tombstone's stamp is `2000/0/phone-a`
 
-#### Scenario: 兩支手機都永久刪除
+#### Scenario: two phones each permanently delete it
 
-- **WHEN** 兩個事件在 `2000/0/phone-a` 和 `2500/0/phone-b` 永久刪除 Blake 的還款，不管哪個先合併
-- **THEN** 刪除紀錄的時間戳記是 `2500/0/phone-b`
+- **WHEN** two events at `2000/0/phone-a` and `2500/0/phone-b` permanently delete Blake's repayment, whichever is merged first
+- **THEN** the tombstone's stamp is `2500/0/phone-b`
 
-#### Scenario: 快照
+#### Scenario: a snapshot
 
-- **WHEN** 手機的 Blake 的還款在 `2000/0/phone-a` 移到垃圾桶，快照的那一筆的金額在 `3000/0/phone-b` 改成 6000；或兩邊對調；或快照的那一筆只有 `2000/0/phone-a` 的刪除紀錄，手機的那一筆的金額在 `3000/0/phone-b` 改過
-- **THEN** 前兩種的結果都在垃圾桶裡、金額那一組是 6000 USD；第三種只有 `2000/0/phone-a` 的刪除紀錄，沒有任何單位
+- **WHEN** Blake's repayment on the phone was moved to the trash at `2000/0/phone-a`, and the snapshot's repayment had its amount changed to 6000 at `3000/0/phone-b`; or the two sides are swapped; or the snapshot's repayment has only a tombstone from `2000/0/phone-a`, and the phone's repayment had its amount changed at `3000/0/phone-b`
+- **THEN** in the first two cases the result is in the trash and the money unit is 6000 USD; in the third there is only the tombstone from `2000/0/phone-a`, with no units
 
-### Requirement: SYNC-384.1 指出被蓋掉的還款金額修改
+### Requirement: SYNC-384.1 Points out an overwritten money change to a repayment
 
-WHEN 拿一個事件和手機自己對一筆還款的金額修改相比，the domain package SHALL 照 SYNC-14.2 的規則指出那次修改有沒有被這個事件蓋掉：事件改了這筆還款的金額那一組、它的時間戳記比那次修改的晚，而且它這一組根據的版本比那次修改的時間戳記早，或沒有帶根據的版本，就是被蓋掉了。這只看這個事件和那次修改，不看紀錄現在的樣子，也不看還款在不在垃圾桶裡。兩組的金額、幣別、付款的人和收款的人都相同時，不算被蓋掉；事件沒有改金額那一組，只改日期或在不在垃圾桶裡，或是永久刪除這筆還款，也不算：日期和在不在垃圾桶裡只照 SYNC-382.1 合併，沒有這種比較。IF 交來相比的事件指的不是那次修改所屬的那筆還款，種類或 ID 不同，THEN the domain package SHALL 丟出錯誤，不回傳結果。
+WHEN an event is compared with the phone's own money change to a repayment, the domain package SHALL point out, by SYNC-14.2's rules, whether that change is overwritten by this event: it is overwritten when the event changes this repayment's money unit, its stamp is later than that change's, and the version its money unit is based on is earlier than that change's stamp, or it carries no version that unit is based on. This looks only at this event and that change, not at the record as it is now, nor at whether the repayment is in the trash. When the two units' amount, currency, payer and receiver are all the same, it is not counted as overwritten; nor is it when the event does not change the money unit, changing only the date or whether it is in the trash, or permanently deletes the repayment: the date and whether it is in the trash are merged only by SYNC-382.1, with no such comparison. IF the event given to be compared refers to a repayment other than the one that change belongs to, with a different kind or ID, THEN the domain package SHALL throw an error and return no result.
 
-#### Scenario: 兩個人同時改金額
+#### Scenario: two people change the amount at the same time
 
-- **WHEN** Blake 的還款的金額那一組在 `1000/0/phone-b` 是 5000 USD、`blake` 還給 `casey`；你在 `5000/0/phone-you` 改成 5500；Bob 的事件在 `6000/0/phone-bob` 改成 6000，根據的版本是 `1000/0/phone-b`
-- **THEN** 你的修改被 Bob 的事件蓋掉了；再比一次，答案一樣
+- **WHEN** Blake's repayment's money unit at `1000/0/phone-b` is 5000 USD, `blake` repaying `casey`; you change it to 5500 at `5000/0/phone-you`; Bob's event at `6000/0/phone-bob` changes it to 6000, based on the version `1000/0/phone-b`
+- **THEN** your change is overwritten by Bob's event; compared again, the answer is the same
 
-#### Scenario: 看過才改
+#### Scenario: changed after seeing it
 
-- **WHEN** Bob 的事件根據的版本是 `5000/0/phone-you`；或是比你的修改晚的 `5500/0/phone-carol`
-- **THEN** 沒有被蓋掉
+- **WHEN** the version Bob's event is based on is `5000/0/phone-you`; or `5500/0/phone-carol`, later than your change
+- **THEN** your change is not overwritten
 
-#### Scenario: 事件比較早或時間戳記相同
+#### Scenario: the event is earlier or has the same stamp
 
-- **WHEN** Bob 的事件的時間戳記是 `4000/0/phone-bob`；或事件的時間戳記也是 `5000/0/phone-you`，金額卻是 6000，根據的版本都是 `1000/0/phone-b`
-- **THEN** 沒有被蓋掉
+- **WHEN** Bob's event's stamp is `4000/0/phone-bob`; or the event's stamp is also `5000/0/phone-you`, but its amount is 6000, the version each is based on being `1000/0/phone-b`
+- **THEN** your change is not overwritten
 
-#### Scenario: 沒有帶根據的版本
+#### Scenario: carries no version it is based on
 
-- **WHEN** Bob 在 `6000/0/phone-bob` 的事件裡，金額那一組沒有帶根據的版本
-- **THEN** 你的修改被蓋掉了
+- **WHEN** in Bob's event at `6000/0/phone-bob`, the money unit carries no version it is based on
+- **THEN** your change is overwritten
 
-#### Scenario: 改成一模一樣的內容
+#### Scenario: changed to exactly the same content
 
-- **WHEN** 你和 Bob 都改成 5500 USD、`blake` 還給 `casey`，Bob 的事件根據的版本是 `1000/0/phone-b`
-- **THEN** 沒有被蓋掉
+- **WHEN** you and Bob both change it to 5500 USD, `blake` repaying `casey`, and the version Bob's event is based on is `1000/0/phone-b`
+- **THEN** your change is not overwritten
 
-#### Scenario: 金額相同，其他地方不同
+#### Scenario: the same amount, different elsewhere
 
-- **WHEN** 你和 Bob 都改成 5500，但 Bob 的幣別是 `TWD`；或付款的人是 `taylor`；或收款的人是 `taylor`；或付款的人和收款的人對調
-- **THEN** 你的修改都被蓋掉了
+- **WHEN** you and Bob both change it to 5500, but Bob's currency is `TWD`; or the payer is `taylor`; or the receiver is `taylor`; or the payer and the receiver are swapped
+- **THEN** your change is overwritten in each case
 
-#### Scenario: 同一個事件也把還款移到垃圾桶
+#### Scenario: the same event also moves the repayment to the trash
 
-- **WHEN** Bob 在 `6000/0/phone-bob` 的事件把金額改成 6000，也把還款移到垃圾桶，根據的版本都是 `1000/0/phone-b`
-- **THEN** 你的修改被蓋掉了
+- **WHEN** Bob's event at `6000/0/phone-bob` changes the amount to 6000 and also moves the repayment to the trash, the version each is based on being `1000/0/phone-b`
+- **THEN** your change is overwritten
 
-#### Scenario: 沒有改金額那一組
+#### Scenario: does not change the money unit
 
-- **WHEN** Bob 在 `6000/0/phone-bob` 的事件只把日期改成 `2025-03-21`；或只把還款移到垃圾桶；或永久刪除它
-- **THEN** 都沒有被蓋掉
+- **WHEN** Bob's event at `6000/0/phone-bob` only changes the date to `2025-03-21`; or only moves the repayment to the trash; or permanently deletes it
+- **THEN** your change is not overwritten in any case
 
-#### Scenario: 別筆紀錄
+#### Scenario: another record
 
-- **WHEN** 拿另一筆還款的事件，或種類是支出、ID 和 Blake 的還款相同的事件，和你對 Blake 的還款的金額修改相比
-- **THEN** 丟出錯誤
+- **WHEN** an event of another repayment, or an event whose kind is expense and whose ID is the same as Blake's repayment's, is compared with your money change to Blake's repayment
+- **THEN** an error is thrown
 
-### Requirement: SYNC-385.1 時間戳記相同時留下比較大的還款金額那一組
+### Requirement: SYNC-385.1 Keeps the greater repayment money unit when the stamps are the same
 
-WHEN 事件或快照裡還款的金額那一組，和紀錄裡這個單位的時間戳記相同，the domain package SHALL 留下兩組裡比較大的那一組，時間戳記不變，所以結果和哪一個先合併、哪一邊是快照無關：依序比金額、幣別、付款的人、收款的人，第一個不同的地方決定大小；金額比數值，幣別、付款的人和收款的人照 SYNC-19.2 比字串。還款的日期和在不在垃圾桶裡照 SYNC-19.2：日期比字串，「是」比「否」大。
+WHEN a repayment's money unit in an event or a snapshot has the same stamp as that unit in the record, the domain package SHALL keep the greater of the two units, with the stamp unchanged, so the result does not depend on which is merged first or which side is the snapshot: the amount, the currency, the payer and the receiver are compared in that order, and the first difference decides which is greater; amounts are compared as numbers, and the currency, the payer and the receiver as strings by SYNC-19.2. A repayment's date and whether it is in the trash follow SYNC-19.2: dates are compared as strings, and "yes" is greater than "no".
 
-#### Scenario: 金額和幣別
+#### Scenario: amount and currency
 
-- **WHEN** 時間戳記都是 `2000/0/phone-a` 的兩個事件，把 Blake 的還款的金額那一組改成 5000 `USD` 和 5001 `JPY`；改成 5000 `JPY` 和 5000 `USD`；改成 9000 `USD` 和 10000 `USD`，各用兩種順序合併
-- **THEN** 留下的分別是 5001 `JPY` 的、5000 `USD` 的和 10000 `USD` 的，時間戳記仍是 `2000/0/phone-a`：金額比數值，不是比字串
+- **WHEN** two events, each with the stamp `2000/0/phone-a`, change Blake's repayment's money unit to 5000 `USD` and 5001 `JPY`; to 5000 `JPY` and 5000 `USD`; to 9000 `USD` and 10000 `USD`, each case merged in two orders
+- **THEN** what is kept is, respectively, the one with 5001 `JPY`, the one with 5000 `USD` and the one with 10000 `USD`, the stamp still `2000/0/phone-a`: amounts are compared as numbers, not as strings
 
-#### Scenario: 付款的人和收款的人
+#### Scenario: payer and receiver
 
-- **WHEN** 金額和幣別相同，時間戳記相同的兩個事件改成 `blake` 還給 `casey` 和 `casey` 還給 `blake`；改成 `blake` 還給 `casey` 和 `blake` 還給 `taylor`；改成 `blake` 還給 `taylor` 和 `casey` 還給 `blake`，各用兩種順序合併
-- **THEN** 留下的分別是 `casey` 還給 `blake`、`blake` 還給 `taylor`、`casey` 還給 `blake`：付款的人先比
+- **WHEN** with the same amount and currency, two events with the same stamp change it to `blake` repaying `casey` and `casey` repaying `blake`; to `blake` repaying `casey` and `blake` repaying `taylor`; to `blake` repaying `taylor` and `casey` repaying `blake`, each case merged in two orders
+- **THEN** what is kept is, respectively, `casey` repaying `blake`, `blake` repaying `taylor`, and `casey` repaying `blake`: the payer is compared first
 
-#### Scenario: 三個值
+#### Scenario: three values
 
-- **WHEN** 時間戳記都是 `2000/0/phone-a` 的三個事件，把金額改成 5000、7000 和 6000，用六種順序合併
-- **THEN** 六種順序都留下 7000
+- **WHEN** three events, each with the stamp `2000/0/phone-a`, change the amount to 5000, 7000 and 6000, merged in six orders
+- **THEN** each of the six orders keeps 7000
 
-#### Scenario: 日期和垃圾桶
+#### Scenario: date and trash
 
-- **WHEN** 時間戳記相同的兩個事件，把還款的日期改成 `2025-03-20` 和 `2025-03-21`；一個把它移到垃圾桶、一個還原它，各用兩種順序合併
-- **THEN** 留下的分別是 `2025-03-21` 和在垃圾桶裡
+- **WHEN** two events with the same stamp change the repayment's date to `2025-03-20` and `2025-03-21`; one moves it to the trash and one restores it, each case merged in two orders
+- **THEN** what is kept is, respectively, `2025-03-21` and in the trash
 
-#### Scenario: 快照
+#### Scenario: a snapshot
 
-- **WHEN** 手機和快照的 Blake 的還款，金額那一組的時間戳記都是 `2000/0/phone-a`，值是 5000 USD 和 6000 USD；或是 `blake` 還給 `casey` 和 `casey` 還給 `blake`
-- **THEN** 留下的分別是 6000 USD 的和 `casey` 還給 `blake` 的，不管哪一邊是手機的
+- **WHEN** in Blake's repayment on the phone and in the snapshot, the money unit's stamp is `2000/0/phone-a` in each, with the values 5000 USD and 6000 USD; or `blake` repaying `casey` and `casey` repaying `blake`
+- **THEN** what is kept is, respectively, the 6000 USD one and the one with `casey` repaying `blake`, whichever side is the phone's
 
-### Requirement: SYNC-386.1 支出的店家整個一起換
+### Requirement: SYNC-386.1 An expense's store is replaced as a whole
 
-The domain package SHALL 把支出的店家當成一個單位合併（SYNC-11.1），事件和快照都一樣（SYNC-99.1）：時間戳記晚的那個值整個留下，店名、地址和位置都是它的，結果裡不會有一個事件的店名配上另一個事件的地址或位置。「沒有店家」也是一個值：時間戳記晚的「沒有店家」蓋過早的店家，晚的店家蓋過早的「沒有店家」。店家和支出其他的單位各自合併，所以改店家不動標題、分類和金額那一組，改它們也不動店家；店家沒有被蓋掉的比較（SYNC-14.2）。原本沒有店家這個單位的支出，合併改店家的事件之後就有了。
+The domain package SHALL merge an expense's store as one unit (SYNC-11.1), for events and snapshots alike (SYNC-99.1): the value with the later stamp is kept as a whole, its store name, address and location all together, and the result never has one event's store name with another event's address or location. "no store" is a value too: a "no store" with a later stamp prevails over an earlier store, and a later store prevails over an earlier "no store". The store and the expense's other units are merged separately, so changing the store does not touch the title, the category or the money unit, and changing them does not touch the store; the store has no comparison for being overwritten (SYNC-14.2). An expense that had no store unit has one after an event that changes the store is merged.
 
-#### Scenario: 第一個事件帶著店家
+#### Scenario: the first event carries the store
 
-- **WHEN** 手機還沒有 Dinner，合併它帶著店家 Starbucks 的第一個事件
-- **THEN** 紀錄有七個單位，店家是 Starbucks，時間戳記是 `1000/0/phone-a`
+- **WHEN** the phone does not have Dinner yet and merges its first event, which carries the store Starbucks
+- **THEN** the record has seven units, the store is Starbucks, and its stamp is `1000/0/phone-a`
 
-#### Scenario: 後來才有店家
+#### Scenario: a store only later
 
-- **WHEN** 合併 Dinner 不帶店家的第一個事件，再合併 `2000/0/phone-b` 把店家改成 Night market stall 的事件，它不帶根據的版本
-- **THEN** 店家是 Night market stall、時間戳記 `2000/0/phone-b`，其他六個單位不變
+- **WHEN** Dinner's first event, which carries no store, is merged, and then the event at `2000/0/phone-b` changing the store to Night market stall, which carries no version it is based on
+- **THEN** the store is Night market stall, with the stamp `2000/0/phone-b`, and the other six units are unchanged
 
-#### Scenario: 兩支手機選了不同的店家
+#### Scenario: two phones chose different stores
 
-- **WHEN** 一個事件在 `2000/0/phone-a` 把 Dinner 的店家改成 Starbucks，另一個在 `3000/0/phone-b` 改成 Night market stall，不管哪個先合併
-- **THEN** 店家整個是 Night market stall：沒有地址，也沒有位置，不是 Starbucks 的地址和位置
+- **WHEN** one event at `2000/0/phone-a` changes Dinner's store to Starbucks and another at `3000/0/phone-b` changes it to Night market stall, whichever is merged first
+- **THEN** the store is Night market stall as a whole: no address and no location, not Starbucks's address and location
 
-#### Scenario: 拿掉店家
+#### Scenario: removing the store
 
-- **WHEN** 一個事件在 `2000/0/phone-a` 把店家改成 Starbucks，另一個在 `3000/0/phone-b` 改成沒有店家，不管哪個先合併；或兩個事件的時間戳記對調
-- **THEN** 前一種的店家是沒有店家、時間戳記 `3000/0/phone-b`；後一種是 Starbucks
+- **WHEN** one event at `2000/0/phone-a` changes the store to Starbucks and another at `3000/0/phone-b` changes it to no store, whichever is merged first; or the two events' stamps are swapped
+- **THEN** in the former case the store is no store, with the stamp `3000/0/phone-b`; in the latter it is Starbucks
 
-#### Scenario: 店家和別的單位
+#### Scenario: the store and other units
 
-- **WHEN** 一個事件在 `2000/0/phone-a` 把 Dinner 的店家改成 Starbucks，另一個在 `3000/0/phone-b` 把標題改成「Supper」、金額改成 10000，不管哪個先合併
-- **THEN** 店家是 Starbucks，標題是「Supper」，金額那一組是 `phone-b` 的；拿 `phone-a` 的事件和你對 Dinner 的金額修改相比，沒有被蓋掉
+- **WHEN** one event at `2000/0/phone-a` changes Dinner's store to Starbucks and another at `3000/0/phone-b` changes the title to "Supper" and the amount to 10000, whichever is merged first
+- **THEN** the store is Starbucks, the title is "Supper", and the money unit is `phone-b`'s; when `phone-a`'s event is compared with your money change to Dinner, it is not overwritten
 
-#### Scenario: 快照
+#### Scenario: a snapshot
 
-- **WHEN** 手機的 Dinner 的店家在 `3000/0/phone-b` 改成 Night market stall，快照的 Dinner 的店家在 `2000/0/phone-a` 改成 Starbucks；或兩邊對調；或手機的 Dinner 沒有店家這個單位，快照的有 `2000/0/phone-a` 的 Starbucks；或反過來
-- **THEN** 前兩種留下 Night market stall、時間戳記 `3000/0/phone-b`；後兩種留下 Starbucks、時間戳記 `2000/0/phone-a`
+- **WHEN** Dinner's store on the phone was changed to Night market stall at `3000/0/phone-b`, and Dinner's store in the snapshot to Starbucks at `2000/0/phone-a`; or the two sides are swapped; or Dinner on the phone has no store unit, and the snapshot's has Starbucks from `2000/0/phone-a`; or the other way round
+- **THEN** the first two keep Night market stall, with the stamp `3000/0/phone-b`; the last two keep Starbucks, with the stamp `2000/0/phone-a`
 
-### Requirement: SYNC-387.1 時間戳記相同時留下比較大的店家
+### Requirement: SYNC-387.1 Keeps the greater store when the stamps are the same
 
-WHEN 事件或快照裡支出的店家，和紀錄裡這個單位的時間戳記相同，the domain package SHALL 留下兩個值裡比較大的那一個，時間戳記不變，所以結果和哪一個先合併、哪一邊是快照無關：有店家比沒有店家大；兩個都是店家時依序比店名、地址、緯度、經度，第一個不同的地方決定大小，店名照 SYNC-19.2 比字串，有地址比沒有地址大，都有地址時比字串，有位置比沒有位置大，都有位置時緯度和經度比數值。
+WHEN an expense's store in an event or a snapshot has the same stamp as that unit in the record, the domain package SHALL keep the greater of the two values, with the stamp unchanged, so the result does not depend on which is merged first or which side is the snapshot: a store is greater than no store; when the two are both stores, the store name, the address, the latitude and the longitude are compared in that order, and the first difference decides which is greater; store names are compared as strings by SYNC-19.2; an address is greater than no address, and when both have an address, the addresses are compared as strings; a location is greater than no location, and when both have a location, the latitudes and longitudes are compared as numbers.
 
-#### Scenario: 店家和沒有店家
+#### Scenario: a store and no store
 
-- **WHEN** 時間戳記都是 `2000/0/phone-a` 的兩個事件，一個把 Dinner 的店家改成 Night market stall、一個改成沒有店家，各用兩種順序合併
-- **THEN** 留下 Night market stall，時間戳記仍是 `2000/0/phone-a`
+- **WHEN** two events, each with the stamp `2000/0/phone-a`, one changing Dinner's store to Night market stall and one to no store, are merged in two orders
+- **THEN** Night market stall is kept, the stamp still `2000/0/phone-a`
 
-#### Scenario: 店名和地址
+#### Scenario: store name and address
 
-- **WHEN** 時間戳記相同的兩個事件，把店家改成只有店名的「Cafe」和「Night market stall」；改成店名相同、一個沒有地址、一個地址是「1 Queen St」；改成店名相同、地址是「1 Queen St」和「2 Queen St」，各用兩種順序合併
-- **THEN** 留下的分別是「Night market stall」、有地址的、「2 Queen St」的
+- **WHEN** two events with the same stamp change the store to "Cafe" and "Night market stall", each with only a store name; to the same store name, one with no address and one with the address "1 Queen St"; to the same store name, with the addresses "1 Queen St" and "2 Queen St", each case merged in two orders
+- **THEN** what is kept is, respectively, "Night market stall", the one with an address, and the one with "2 Queen St"
 
-#### Scenario: 位置
+#### Scenario: location
 
-- **WHEN** 店名和地址都相同，時間戳記相同的兩個事件，一個沒有位置、一個的緯度和經度是 -27.47 和 153.02；兩個的緯度是 -27.47 和 25.03，經度是 153.02 和 121.56；兩個的緯度都是 25.03，經度是 121.56 和 121.57；兩個的緯度是 9.5 和 10.5，經度相同；緯度相同，經度是 9.5 和 10.5；一個是緯度 9.5、經度 10.5，一個是緯度 10.5、經度 9.5，各用兩種順序合併
-- **THEN** 留下的分別是有位置的、緯度 25.03 的、經度 121.57 的、緯度 10.5 的、經度 10.5 的、緯度 10.5 的：緯度和經度比數值，不是比字串，緯度先比
+- **WHEN** with the same store name and address, two events with the same stamp: one has no location and one has the latitude and longitude -27.47 and 153.02; the two have the latitudes -27.47 and 25.03 and the longitudes 153.02 and 121.56; the two both have the latitude 25.03, with the longitudes 121.56 and 121.57; the two have the latitudes 9.5 and 10.5, with the same longitude; the same latitude, with the longitudes 9.5 and 10.5; one has latitude 9.5 and longitude 10.5, and one latitude 10.5 and longitude 9.5, each case merged in two orders
+- **THEN** what is kept is, respectively, the one with a location, the one with latitude 25.03, the one with longitude 121.57, the one with latitude 10.5, the one with longitude 10.5, and the one with latitude 10.5: latitudes and longitudes are compared as numbers, not as strings, the latitude first
 
-#### Scenario: 店名先比
+#### Scenario: the store name is compared first
 
-- **WHEN** 時間戳記相同的兩個事件，把店家改成 Starbucks，和只有店名的「Tea house」
-- **THEN** 留下「Tea house」，沒有地址也沒有位置
+- **WHEN** two events with the same stamp change the store to Starbucks and to "Tea house", with only a store name
+- **THEN** "Tea house" is kept, with no address and no location
 
-#### Scenario: 快照
+#### Scenario: a snapshot
 
-- **WHEN** 手機和快照的 Dinner 的店家的時間戳記都是 `2000/0/phone-a`，值是 Starbucks 和沒有店家；或是 Starbucks 和 Night market stall
-- **THEN** 兩種都留下 Starbucks，不管哪一邊是手機的
+- **WHEN** the stamp of Dinner's store on the phone and in the snapshot is `2000/0/phone-a` in each, with the values Starbucks and no store; or Starbucks and Night market stall
+- **THEN** the two cases both keep Starbucks, whichever side is the phone's
 
-### Requirement: SYNC-388.1 分法的比法
+### Requirement: SYNC-388.1 How splits are compared
 
-WHEN 比較兩組支出的金額那一組，而它們的金額、幣別、付款和分攤都相同，the domain package SHALL 這樣比它們的分法，不依語言設定，判斷兩組相不相同（SYNC-14.2）和時間戳記相同時留下哪一組（SYNC-19.2）都用這個比法：沒有分法比有分法小；都有分法時依序比方式、分攤的人、行、剩下的怎麼分，第一個不同的地方決定大小，四項都相同才是相同的分法。方式由小到大是 By amount、Equally、By item、By percentage。分攤的人從頭逐位比字串，前面都相同時人數多的比較大。行從頭逐行比，每一行依序比金額、給誰、名稱：金額比數值，給誰和分攤的人一樣逐位比，沒有名稱比有名稱小，都有名稱時比字串；前面的行都相同時行數多的比較大。剩下的怎麼分，方法由小到大是平均分、照百分比、照比例；都是平均分時比列出的人，和分攤的人一樣逐位比；都是照百分比時從頭逐位比，每一位先比百分比、再比人。字串照 SYNC-19.2 比。
+WHEN two money units of expenses are compared and their amount, currency, payments and shares are all the same, the domain package SHALL compare their splits as follows, not by the language setting; judging whether two units are the same (SYNC-14.2) and which unit is kept when the stamps are the same (SYNC-19.2) both use this comparison: no split is less than a split; when both have splits, the way, the people sharing, the rows and how the rest is split are compared in that order, the first difference decides which is greater, and only when all four are the same are the splits the same. The ways, from least to greatest, are By amount, Equally, By item and By percentage. The people sharing are compared from the start, person by person, as strings, and when every earlier person is the same, the one with more people is greater. The rows are compared from the start, row by row, and each row compares the amount, who it is for and the name, in that order: amounts are compared as numbers; who it is for is compared person by person, like the people sharing; no name is less than a name, and when both have a name, the names are compared as strings; when every earlier row is the same, the one with more rows is greater. For how the rest is split, the methods, from least to greatest, are split evenly, by percentage and in proportion; when both split evenly, the people listed are compared person by person, like the people sharing; when both are by percentage, they are compared from the start, person by person, each person's percentage first and then the person. Strings are compared by SYNC-19.2.
 
-#### Scenario: 有分法和沒有分法
+#### Scenario: a split and no split
 
-- **WHEN** 時間戳記相同的兩個事件，把 Dinner 的金額那一組改成金額、幣別、付款和分攤都相同的兩組，一組沒有分法、一組帶著 Dinner 平均的分法，各用兩種順序合併
-- **THEN** 留下帶著分法的那一組
+- **WHEN** two events with the same stamp change Dinner's money unit to two units whose amount, currency, payments and shares are all the same, one with no split and one carrying Dinner's even split, merged in two orders
+- **THEN** the unit carrying the split is kept
 
-#### Scenario: 方式
+#### Scenario: way
 
-- **WHEN** 同樣的兩個事件，兩組的分法只差在方式：By amount（沒有行，剩下的平均分給每一位）和 Equally；By item（沒有行，剩下的平均分給每一位）和 Equally；By item（沒有行、剩下的照百分比 40、35、25）和 By percentage（同樣的百分比）
-- **THEN** 留下的分別是 Equally 的、By item 的、By percentage 的
+- **WHEN** the same two events, the two units' splits differing only in the way: By amount (no rows, the rest split evenly among everyone) and Equally; By item (no rows, the rest split evenly among everyone) and Equally; By item (no rows, the rest by percentage 40, 35, 25) and By percentage (the same percentages)
+- **THEN** what is kept is, respectively, the Equally one, the By item one and the By percentage one
 
-#### Scenario: 分攤的人
+#### Scenario: people sharing
 
-- **WHEN** 兩組都是 By item、沒有行、剩下的平均分給每一位，分攤的人是 `blake`、`taylor` 和 `blake`、`taylor`、`casey`；是 `blake`、`casey` 和 `blake`、`taylor`；是 `taylor`、`blake` 和 `blake`、`taylor`
-- **THEN** 留下的分別是三位的、`blake`、`taylor` 的、`taylor`、`blake` 的
+- **WHEN** the two units are both By item, with no rows and the rest split evenly among everyone, and the people sharing are `blake`, `taylor` and `blake`, `taylor`, `casey`; are `blake`, `casey` and `blake`, `taylor`; are `taylor`, `blake` and `blake`, `taylor`
+- **THEN** what is kept is, respectively, the one with three people, the one with `blake`, `taylor`, and the one with `taylor`, `blake`
 
-#### Scenario: 行
+#### Scenario: rows
 
-- **WHEN** 兩組都是 Dinner 的品項，只差在第一行：金額是 4000 和 4001；都是 4001，一行給每一位、一行只給 `blake`；一行沒有名稱、一行叫「Pizza」；名稱是「Pasta」和「Pizza」；或一組只有「Pizza」一行，另一組還有「Drinks」
-- **THEN** 留下的分別是 4001 的、只給 `blake` 的、叫「Pizza」的、「Pizza」的、兩行的
+- **WHEN** the two units are both Dinner's items, differing only in the first row: the amounts are 4000 and 4001; both are 4001, one row for everyone and one only for `blake`; one row has no name and one is called "Pizza"; the names are "Pasta" and "Pizza"; or one unit has only one row, "Pizza", and the other also has "Drinks"
+- **THEN** what is kept is, respectively, the one with 4001, the one only for `blake`, the one called "Pizza", the "Pizza" one and the one with two rows
 
-#### Scenario: 剩下的怎麼分
+#### Scenario: how the rest is split
 
-- **WHEN** 兩組都是 By item、行相同，剩下的是平均分給每一位和照比例；平均分給每一位和照百分比 40、35、25；平均分給每一位和只分給 `blake`；照百分比 50、50、0 和 50、49、1
-- **THEN** 留下的分別是照比例的、照百分比的、只分給 `blake` 的、50、50、0 的
+- **WHEN** the two units are both By item with the same rows, and the rest is split evenly among everyone and in proportion; split evenly among everyone and by percentage 40, 35, 25; split evenly among everyone and given only to `blake`; by percentage 50, 50, 0 and 50, 49, 1
+- **THEN** what is kept is, respectively, the in-proportion one, the by-percentage one, the one given only to `blake`, and the 50, 50, 0 one
 
-#### Scenario: 相同的分法
+#### Scenario: the same split
 
-- **WHEN** 拿一個事件和你自己的金額修改相比，兩組都帶著 Dinner 的品項，每一項都相同，事件的時間戳記比較晚，根據的版本比你的修改早
-- **THEN** 沒有被蓋掉（SYNC-14.2）
+- **WHEN** an event is compared with your own money change, the two units both carry Dinner's items and are the same in every respect, the event's stamp is later, and the version it is based on is earlier than your change
+- **THEN** it is not overwritten (SYNC-14.2)
 
-#### Scenario: 快照
+#### Scenario: a snapshot
 
-- **WHEN** 手機和快照的 Dinner 的金額那一組的時間戳記都是 `2000/0/phone-a`，一組帶著 Dinner 的品項，一組沒有分法
-- **THEN** 留下帶著品項的那一組，不管哪一邊是手機的
+- **WHEN** the stamp of Dinner's money unit on the phone and in the snapshot is `2000/0/phone-a` in each, one unit carrying Dinner's items and one with no split
+- **THEN** the unit carrying the items is kept, whichever side is the phone's
 
-### Requirement: SYNC-469.1 分類的圖示這個單位的值
+### Requirement: SYNC-469.1 The value of a category's icon unit
 
-IF 事件裡分類的圖示這個單位的值不是空值，也不是一段不是空的文字，或這段文字帶著控制字元（U+0000 到 U+001F、U+007F 到 U+009F）或不成對的 surrogate，THEN the domain package SHALL 判定它不套用，原因是結構。空值表示這個分類沒有選圖示，它的 emoji 照名稱決定（categories 的 CATEGORIES-63.4）；文字是選的圖示（CATEGORIES-68.2）。這一條不看這段文字是不是這個 app 提供的圖示（CATEGORIES-64.1），不限它的長度，判定時也不先去掉頭尾空白：別的版本的 app 提供的圖示，這一版照樣合併、存下（SYNC-474.2）。分類的第一個事件可以帶著圖示，也可以不帶；別的事件也可以只改圖示。快照的內容裡分類的圖示照同樣的規定，不合就不能匯入（SYNC-98.7）；手機判定自己還沒送出的修改時也一樣（SYNC-21.1）。
+IF the value of a category's icon unit in an event is neither null nor a piece of text that is not empty, or that text carries control characters (U+0000 to U+001F, U+007F to U+009F) or an unpaired surrogate, THEN the domain package SHALL judge that it is not applied; the reason is the structure. Null means that the category has no chosen icon, and its emoji is decided by its name (categories' CATEGORIES-63.4); text is the chosen icon (CATEGORIES-68.2). This rule does not look at whether that text is an icon this app offers (CATEGORIES-64.1), does not limit its length, and does not trim it before judging either: an icon that another version of the app offers is merged and stored by this version all the same (SYNC-474.2). A category's first event may carry the icon, or may not; other events may also change only the icon. A category's icon in a snapshot's content follows the same rule, and a snapshot that breaks it cannot be imported (SYNC-98.7); the same holds when the phone judges its own changes not yet sent (SYNC-21.1).
 
-#### Scenario: 合法的圖示
+#### Scenario: valid icons
 
-- **WHEN** 判定分類 Fuel 的第一個事件，另外帶著圖示 ⛽️；只把 Fuel 的圖示改成 🎮 的事件，帶著或不帶根據的版本；把它改成空值的事件；改成這個 app 沒有提供的 🦖 的事件；改成 `abc`、一個空白、不帶 U+FE0F 的 ⛽、用零寬連接字元接起來的「👨‍👩‍👧」，或 100 個 🎮 的事件
-- **THEN** 都可以套用
+- **WHEN** what is judged is category Fuel's first event, carrying the icon ⛽️ as well; an event changing only Fuel's icon to 🎮, with or without the version it is based on; an event changing it to null; an event changing it to 🦖, which this app does not offer; and events changing it to `abc`, one space, ⛽ without U+FE0F, "👨‍👩‍👧" joined with zero-width joiners, or 100 🎮
+- **THEN** each can be applied
 
-#### Scenario: 不是文字也不是空值
+#### Scenario: neither text nor null
 
-- **WHEN** 圖示的值是空字串、數字 7、布林值 true、只有一個 ⛽️ 的陣列，或一個帶著 `emoji` 這一項的物件
-- **THEN** 都不套用，原因是結構
+- **WHEN** the icon's value is the empty string, the number 7, the boolean true, an array of only one ⛽️, or an object carrying the entry `emoji`
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 控制字元和不成對的 surrogate
+#### Scenario: control characters and unpaired surrogates
 
-- **WHEN** 圖示的值是 ⛽️ 接 NUL（U+0000）；或接換行（U+000A）；或接 tab（U+0009）；或接 DEL（U+007F）；或接 U+0085；或只有一個不成對的 surrogate（U+D83C）；或 🎮 後面接一個不成對的 U+DC00
-- **THEN** 都不套用，原因是結構
+- **WHEN** the icon's value is ⛽️ followed by NUL (U+0000); or followed by a newline (U+000A); or by a tab (U+0009); or by DEL (U+007F); or by U+0085; or is only one unpaired surrogate (U+D83C); or is 🎮 followed by an unpaired U+DC00
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 結構排在裝置和時鐘前面
+#### Scenario: the structure comes before the device and the clock
 
-- **WHEN** 只改 Fuel 的圖示的事件，圖示是空字串，時間戳記的裝置 ID 也不是上傳的裝置 ID，或時間戳記也比收到時間晚一小時
-- **THEN** 不套用，原因是結構（SYNC-10.2）
+- **WHEN** an event changing only Fuel's icon has the empty string as the icon, and its stamp's device ID is also not the uploader's device ID, or its stamp is also one hour later than the received time
+- **THEN** it is not applied; the reason is the structure (SYNC-10.2)
 
-#### Scenario: 快照
+#### Scenario: a snapshot
 
-- **WHEN** 判定一份可以匯入的快照（SYNC-98.7），只是它另外有一筆分類 Hotels，帶著名稱、顏色、是否封存和圖示 🏨 四個單位；或 Hotels 的圖示是空值；或是 🦖；或 Hotels 只有圖示一個單位
-- **THEN** 都可以匯入；Hotels 的圖示是空字串、數字 7，或 🏨 接 NUL 時不能匯入；群組的紀錄或成員 Blake 的紀錄帶著圖示這個單位時也不能匯入
+- **WHEN** what is judged is a snapshot that can be imported (SYNC-98.7), except that it also has a category Hotels carrying four units, name, color, whether it is archived, and icon 🏨; or Hotels' icon is null; or is 🦖; or Hotels has only one unit, the icon
+- **THEN** each can be imported; it cannot be imported when Hotels' icon is the empty string, the number 7, or 🏨 followed by NUL; it also cannot be imported when the group's record or member Blake's record carries an icon unit
 
-### Requirement: SYNC-470.1 分類的圖示和它其他的單位各自合併
+### Requirement: SYNC-470.1 A category's icon and its other units are merged separately
 
-The domain package SHALL 把分類的圖示當成一個單位合併（SYNC-11.1），事件和快照都一樣（SYNC-99.1）：時間戳記晚的那個值留下。空值也是一個值：時間戳記晚的空值蓋過早的圖示，晚的圖示蓋過早的空值。圖示和分類其他的單位各自合併，所以改名稱、顏色或是否封存的事件不動圖示，它的值和時間戳記都不變，改圖示也不動它們。原本沒有圖示這個單位的分類，合併改圖示的事件之後就有了。
+The domain package SHALL merge a category's icon as one unit (SYNC-11.1), the same for events and snapshots (SYNC-99.1): the value with the later stamp stays. Null is a value too: a null with a later stamp prevails over an earlier icon, and a later icon prevails over an earlier null. The icon and the category's other units are merged separately, so an event changing the name, the color or whether it is archived leaves the icon alone, and neither its value nor its stamp changes; changing the icon leaves them alone too. A category that had no icon unit has one after an event changing the icon is merged.
 
-#### Scenario: 只改名稱的事件不動圖示
+#### Scenario: an event changing only the name leaves the icon alone
 
-- **WHEN** 分類 Fuel 的第一個事件是 `1000/0/phone-a`，`2000/0/phone-a` 的事件把它的圖示改成 ⛽️，`3000/0/phone-b` 的事件只把它的名稱改成「Petrol」，後兩個事件各用兩種順序合併
-- **THEN** 兩種順序的結果都一樣：名稱是「Petrol」，時間戳記是 `3000/0/phone-b`；圖示是 ⛽️，時間戳記仍是 `2000/0/phone-a`
+- **WHEN** category Fuel's first event is `1000/0/phone-a`, the event `2000/0/phone-a` changes its icon to ⛽️, the event `3000/0/phone-b` changes only its name to "Petrol", and the last two events are merged in each of the two orders
+- **THEN** the two orders give the same result: the name is "Petrol", with the stamp `3000/0/phone-b`; the icon is ⛽️, with the stamp still `2000/0/phone-a`
 
-#### Scenario: 改色和封存
+#### Scenario: changing the color and archiving
 
-- **WHEN** Fuel 的圖示是 ⛽️，再合併時間戳記比較晚、只改顏色的事件，和只把它封存的事件
-- **THEN** 圖示仍是 ⛽️，它的時間戳記不變
+- **WHEN** Fuel's icon is ⛽️, and then an event with a later stamp that changes only the color, and an event that only archives it, are merged
+- **THEN** the icon is still ⛽️, and its stamp does not change
 
-#### Scenario: 晚的留下
+#### Scenario: the later one stays
 
-- **WHEN** `2000/0/phone-a` 把 Fuel 的圖示改成 ⛽️，`3000/0/phone-b` 改成 🚗，各用兩種順序合併
-- **THEN** 圖示都是 🚗，時間戳記是 `3000/0/phone-b`
+- **WHEN** `2000/0/phone-a` changes Fuel's icon to ⛽️ and `3000/0/phone-b` changes it to 🚗, merged in each of the two orders
+- **THEN** the icon is 🚗 in each, with the stamp `3000/0/phone-b`
 
-#### Scenario: 空值也是一個值
+#### Scenario: null is a value too
 
-- **WHEN** `2000/0/phone-a` 把圖示改成 ⛽️、`3000/0/phone-b` 改成空值；或 `2000/0/phone-a` 改成空值、`3000/0/phone-b` 改成 ⛽️，各用兩種順序合併
-- **THEN** 前者的圖示是空值，後者是 ⛽️，時間戳記都是 `3000/0/phone-b`
+- **WHEN** `2000/0/phone-a` changes the icon to ⛽️ and `3000/0/phone-b` to null; or `2000/0/phone-a` changes it to null and `3000/0/phone-b` to ⛽️; each merged in each of the two orders
+- **THEN** in the former the icon is null, in the latter ⛽️, with the stamp `3000/0/phone-b` in each
 
-#### Scenario: 改圖示不動其他單位
+#### Scenario: changing the icon leaves the other units alone
 
-- **WHEN** Fuel 的第一個事件之後，合併 `2000/0/phone-b` 只改圖示的事件
-- **THEN** 名稱、顏色和是否封存的值和時間戳記都不變，仍是 `1000/0/phone-a`
+- **WHEN** after Fuel's first event, an event `2000/0/phone-b` changing only the icon is merged
+- **THEN** the values and stamps of the name, the color and whether it is archived do not change, the stamps still `1000/0/phone-a`
 
-#### Scenario: 被永久刪除的分類
+#### Scenario: a permanently deleted category
 
-- **WHEN** 合併 `2000/0/phone-a` 永久刪除 Fuel 的事件，再合併 `3000/0/phone-b` 把它的圖示改成 ⛽️ 的事件
-- **THEN** Fuel 仍是被刪除的，沒有圖示（SYNC-13.1）
+- **WHEN** an event `2000/0/phone-a` that permanently deletes Fuel is merged, and then an event `3000/0/phone-b` that changes its icon to ⛽️
+- **THEN** Fuel is still deleted, with no icon (SYNC-13.1)
 
-#### Scenario: 快照
+#### Scenario: a snapshot
 
-- **WHEN** 手機的 Fuel 圖示是 `2000/0/phone-a` 的 ⛽️，快照的 Fuel 圖示是 `3000/0/phone-b` 的 🚗；或手機的 Fuel 圖示是 `2000/0/phone-a` 的 ⛽️，快照的 Fuel 沒有圖示這個單位；把快照的那一筆併進手機的
-- **THEN** 圖示分別是 `3000/0/phone-b` 的 🚗 和 `2000/0/phone-a` 的 ⛽️；手機和快照對調，結果也一樣
+- **WHEN** the phone's Fuel icon is ⛽️ with the stamp `2000/0/phone-a`, and the snapshot's Fuel icon is 🚗 with the stamp `3000/0/phone-b`; or the phone's Fuel icon is ⛽️ with the stamp `2000/0/phone-a`, and the snapshot's Fuel has no icon unit; the snapshot's record is merged into the phone's
+- **THEN** the icon is 🚗 with `3000/0/phone-b` and ⛽️ with `2000/0/phone-a` respectively; with the phone and the snapshot swapped, the result is the same too
 
-### Requirement: SYNC-471.1 時間戳記相同時留下比較大的圖示
+### Requirement: SYNC-471.1 Keeps the greater icon when the stamps are the same
 
-WHEN 事件或快照裡分類的圖示，和紀錄裡這個單位的時間戳記相同，the domain package SHALL 留下兩個值裡比較大的那一個，時間戳記不變，所以結果和哪一個先合併、哪一邊是快照無關：有圖示比空值大；兩個都是圖示時照 SYNC-19.2 比字串。
+WHEN a category's icon in an event or a snapshot has the same stamp as that unit in the record, the domain package SHALL keep the greater of the two values, with the stamp unchanged, so the result does not depend on which is merged first or which side is the snapshot: an icon is greater than null; when each of the two is an icon, the strings are compared as SYNC-19.2 says.
 
-#### Scenario: 圖示和空值
+#### Scenario: an icon and null
 
-- **WHEN** 時間戳記都是 `2000/0/phone-a` 的兩個事件，一個把 Fuel 的圖示改成 ⛽️、一個改成空值，各用兩種順序合併
-- **THEN** 留下的都是 ⛽️，時間戳記仍是 `2000/0/phone-a`
+- **WHEN** two events, each with the stamp `2000/0/phone-a`, one changing Fuel's icon to ⛽️ and the other to null, are merged in each of the two orders
+- **THEN** ⛽️ stays in each, with the stamp still `2000/0/phone-a`
 
-#### Scenario: 兩個圖示
+#### Scenario: two icons
 
-- **WHEN** 時間戳記相同的兩個事件，把圖示改成 ⛽️ 和 🚗；改成 🎮 和 🚗；改成不帶 U+FE0F 的 ⛽ 和 ⛽️，各用兩種順序合併
-- **THEN** 留下的分別是 🚗、🚗、⛽️：⛽️ 的第一個 UTF-16 code unit 是 U+26FD，🚗 的是 U+D83D，🎮 的是 U+D83C；前面都相同時比較長的比較大
+- **WHEN** two events with the same stamp change the icon to ⛽️ and 🚗; to 🎮 and 🚗; to ⛽ without U+FE0F and ⛽️; each merged in each of the two orders
+- **THEN** what stays is 🚗, 🚗 and ⛽️ respectively: ⛽️'s first UTF-16 code unit is U+26FD, 🚗's is U+D83D, and 🎮's is U+D83C; when all the code units before are the same, the longer one is greater
 
-#### Scenario: 比的是 UTF-16 code unit，不是 code point
+#### Scenario: UTF-16 code units are compared, not code points
 
-- **WHEN** 時間戳記相同的兩個事件，把圖示改成「～」（U+FF5E）和 🚗（U+1F697），各用兩種順序合併
-- **THEN** 留下的是「～」：🚗 的第一個 UTF-16 code unit 是 U+D83D，比 U+FF5E 小，雖然它的 code point 比較大
+- **WHEN** two events with the same stamp change the icon to "～" (U+FF5E) and 🚗 (U+1F697), merged in each of the two orders
+- **THEN** "～" stays: 🚗's first UTF-16 code unit is U+D83D, smaller than U+FF5E, though its code point is greater
 
-#### Scenario: 快照
+#### Scenario: a snapshot
 
-- **WHEN** 手機的 Fuel 和快照的 Fuel，圖示的時間戳記相同，一邊是 ⛽️、一邊是空值，或一邊是 ⛽️、一邊是 🚗，不管哪一邊是手機的
-- **THEN** 併完分別是 ⛽️ 和 🚗
+- **WHEN** the phone's Fuel and the snapshot's Fuel have the same stamp for the icon, and one side is ⛽️ and the other null, or one side is ⛽️ and the other 🚗, whichever side is the phone's
+- **THEN** after merging, the icon is ⛽️ and 🚗 respectively
 
-### Requirement: SYNC-20.1 群組變成共同帳本時，每筆紀錄都拿到時間戳記
+### Requirement: SYNC-20.1 When a group becomes a shared ledger, every record gets a stamp
 
-WHEN 群組變成共同帳本，the mobile app SHALL 在同一個 SQLite transaction 裡把它記成共同帳本、記下這支手機的裝置 ID，並替它的每筆紀錄記下每個單位現在的值和時間戳記，不寫任何事件：每筆紀錄各取一個新的時間戳記（SYNC-2.1，用校正後的時間和這支手機的裝置 ID），它的每個單位都用這一個；成員依 Members 的順序（GROUPS-24.5）一個比一個晚，前成員依被移出的先後一個比一個晚，分類依儲存的順序（CATEGORIES-7.5）一個比一個晚。其中任何一筆存不進去，就都不留下，群組仍不是共同帳本；群組已經是共同帳本時什麼都不改。
+WHEN a group becomes a shared ledger, the mobile app SHALL, in one SQLite transaction, record it as a shared ledger, record this phone's device ID, and record for each of its records each unit's current value and stamp, writing no event: each record takes a new stamp of its own (SYNC-2.1, with the corrected time and this phone's device ID), and every unit of it uses that one; members are each later than the one before in the order of Members (GROUPS-24.5), former members each later than the one before in the order they were removed, and categories each later than the one before in the stored order (CATEGORIES-7.5). If any one of them cannot be saved, none is kept, and the group is still not a shared ledger; when the group is already a shared ledger, nothing changes.
 
-#### Scenario: 不寫事件
+#### Scenario: no event is written
 
-- **WHEN** Brisbane 有 Dinner，在 T 變成共同帳本
-- **THEN** 沒有待上傳的事件
+- **WHEN** Brisbane has Dinner and becomes a shared ledger at T
+- **THEN** there are no events waiting to upload
 
-#### Scenario: 之後的修改根據那時的時間戳記
+#### Scenario: later changes are based on the stamps from then
 
-- **WHEN** Brisbane 有 Dinner，在 T 變成共同帳本之後，把 Dinner 的標題改成「Supper」，再把 Brisbane 改名為「Brissie」
-- **THEN** 兩個事件裡，標題和群組名稱根據的版本都是毫秒 T、裝置 ID `phone-a` 的時間戳記
+- **WHEN** Brisbane has Dinner, and after it becomes a shared ledger at T, Dinner's title is changed to "Supper", and then Brisbane is renamed "Brissie"
+- **THEN** in the two events, the version the title is based on and the version the group name is based on are each the stamp with milliseconds T and device ID `phone-a`
 
-#### Scenario: 成員
+#### Scenario: members
 
-- **WHEN** Brisbane 依序加入 Casey、Blake 和 Dana 之後變成共同帳本，再把三位各改一次名，然後把 Casey 移出群組
-- **THEN** 三個改名的事件根據的版本，Casey 的比 Blake 的早，Blake 的比 Dana 的早，毫秒都是 T；移出 Casey 的事件根據的版本，和改他名稱的事件根據的版本是同一個時間戳記
+- **WHEN** Brisbane adds Casey, Blake and Dana in order and then becomes a shared ledger, then each of the three is renamed once, and then Casey is removed from the group
+- **THEN** of the versions the three renaming events are based on, Casey's is earlier than Blake's, and Blake's earlier than Dana's, all with milliseconds T; the version the event removing Casey is based on is the same stamp as the version the event renaming Casey is based on
 
-#### Scenario: 前成員
+#### Scenario: former members
 
-- **WHEN** 先把 Blake 移出 Brisbane，再把 Casey 移出，然後 Brisbane 變成共同帳本，之後把兩位都加回來
-- **THEN** 兩個事件根據的版本，Blake 的比 Casey 的早，毫秒都是 T
+- **WHEN** Blake is removed from Brisbane first, then Casey is removed, then Brisbane becomes a shared ledger, and afterwards the two of them are added back
+- **THEN** of the versions the two events are based on, Blake's is earlier than Casey's, with milliseconds T in each
 
-#### Scenario: 分類
+#### Scenario: category
 
-- **WHEN** Brisbane 新增 Flights 之後變成共同帳本，再把 Flights、Other 和 Food & Dining 各改一次名
-- **THEN** 三個事件根據的版本，Food & Dining 的比 Other 的早，Other 的比 Flights 的早，毫秒都是 T
+- **WHEN** Brisbane adds Flights and then becomes a shared ledger, and then Flights, Other and Food & Dining are each renamed once
+- **THEN** of the versions the three events are based on, Food & Dining's is earlier than Other's, and Other's earlier than Flights', all with milliseconds T
 
-#### Scenario: 垃圾桶裡的支出和封存的分類
+#### Scenario: an expense in the trash and an archived category
 
-- **WHEN** Brisbane 的 Pharmacy 在垃圾桶裡、分類 Health 封存了，Brisbane 變成共同帳本之後，還原 Pharmacy，再還原 Health
-- **THEN** 兩個事件都帶著根據的版本，毫秒是 T
+- **WHEN** Brisbane's Pharmacy is in the trash and the category Health is archived, and after Brisbane becomes a shared ledger, Pharmacy is restored, and then Health is restored
+- **THEN** each of the two events carries the version it is based on, with milliseconds T
 
-#### Scenario: 存不進去
+#### Scenario: it cannot be saved
 
-- **WHEN** Brisbane 變成共同帳本時，不論哪一筆寫入失敗
-- **THEN** 本機資料和之前一樣，Brisbane 不是共同帳本；恢復後再做一次，之後替 Brisbane 改名就寫出一個事件
+- **WHEN** while Brisbane becomes a shared ledger, writing any one record fails, whichever it is
+- **THEN** the local data is the same as before, and Brisbane is not a shared ledger; after recovery it is done again, and renaming Brisbane afterwards writes one event
 
-#### Scenario: 已經是共同帳本
+#### Scenario: already a shared ledger
 
-- **WHEN** Brisbane 在 T 變成共同帳本之後，在 T+60000 再變一次
-- **THEN** 本機資料不變；之後替 Brisbane 改名，名稱根據的版本的毫秒仍是 T
+- **WHEN** after Brisbane becomes a shared ledger at T, it becomes one again at T+60000
+- **THEN** the local data does not change; when Brisbane is renamed afterwards, the milliseconds of the version its name is based on are still T
 
-### Requirement: SYNC-410.1 群組變成共同帳本時，有店家的支出記下店家這個單位
+### Requirement: SYNC-410.1 When a group becomes a shared ledger, expenses with a store record the store unit
 
-WHEN 群組變成共同帳本（SYNC-20.1），the mobile app SHALL 在同一個 SQLite transaction 裡，替它每筆存著店家的支出另外記下店家這個單位，垃圾桶裡的支出也一樣：值是存著的店名、地址和位置，寫法和 SYNC-22.3 一樣，時間戳記是這筆支出在 SYNC-20.1 拿到的那一個；沒有店家的支出不記這個單位，不是記成「沒有店家」。所以這支手機的快照帶著這些店家（SYNC-114.3），匯入它的手機存下並顯示（SYNC-390.3）。
+WHEN a group becomes a shared ledger (SYNC-20.1), the mobile app SHALL, in the same SQLite transaction, also record the store unit for each of its expenses with a stored store, expenses in the trash too: the value is the stored store name, address and location, written the same way as in SYNC-22.3, and the stamp is the one this expense got in SYNC-20.1; an expense with no store does not record this unit, rather than recording it as "no store". So this phone's snapshot carries these stores (SYNC-114.3), and the phone importing it stores and shows them (SYNC-390.3).
 
-#### Scenario: 有店家和沒有店家的支出
+#### Scenario: expenses with and without a store
 
-- **WHEN** Brisbane 還不是共同帳本時，依序新增店家是 Starbucks 的 Dinner 和沒有店家的 Lunch；之後 Brisbane 在 T 變成共同帳本
-- **THEN** 沒有寫出事件；這支手機的快照裡，Dinner 有七個單位，店家是 Starbucks，連同地址和位置，時間戳記和它其他六個單位的一樣；Lunch 只有六個單位，沒有店家這個單位
+- **WHEN** while Brisbane is not yet a shared ledger, Dinner, whose store is Starbucks, and Lunch, with no store, are added in order; afterwards Brisbane becomes a shared ledger at T
+- **THEN** no event is written; in this phone's snapshot, Dinner has seven units, and its store is Starbucks, along with the address and location, with the same stamp as its other six units; Lunch has only six units, with no store unit
 
-#### Scenario: 垃圾桶裡的支出
+#### Scenario: an expense in the trash
 
-- **WHEN** Brisbane 還不是共同帳本時，店家是 Night market stall 的 Dinner 被移到垃圾桶；之後 Brisbane 變成共同帳本
-- **THEN** 這支手機的快照裡，Dinner 的店家是 Night market stall，地址、緯度和經度都是空值
+- **WHEN** while Brisbane is not yet a shared ledger, Dinner, whose store is Night market stall, is moved to the trash; afterwards Brisbane becomes a shared ledger
+- **THEN** in this phone's snapshot, Dinner's store is Night market stall, and the address, latitude and longitude are all null
 
-### Requirement: SYNC-21.1 共同帳本的變更和它的事件一起存下
+### Requirement: SYNC-21.1 A change to a shared ledger is stored together with its events
 
-WHEN 使用者在共同帳本做了要寫成事件的變更（SYNC-22.3 到 SYNC-25.1、SYNC-33.1、SYNC-34.1、SYNC-38.3、SYNC-472.3），the mobile app SHALL 在存下這次變更的同一個 SQLite transaction 裡，存下它的事件、這些紀錄改過的單位和時間戳記，以及手機看過的最新時間戳記，其中任何一筆存不進去就都不留下，畫面照這個動作原本存不進去時的提示；每個事件的格式版本是 1，判定為可以套用（SYNC-3.1 到 SYNC-10.2），屬於這個共同帳本，有一個新的事件 ID，是小寫的第 4 版 UUID，時間戳記是用校正後的時間和這支手機的裝置 ID 取的新時間戳記（SYNC-2.1），一次變更寫好幾個事件時一個接一個各取一個；待上傳的事件依寫下的先後排列，重新啟動 app 之後還在，事件 ID 和順序都不變。
+WHEN the user makes a change in a shared ledger that is written as events (SYNC-22.3 to SYNC-25.1, SYNC-33.1, SYNC-34.1, SYNC-38.3, SYNC-472.3), the mobile app SHALL store, in the same SQLite transaction that stores the change, its events, the units these records changed and their stamps, and the latest stamp the phone has seen; if any one of them cannot be saved, none is kept, and the screen shows the alert this action already has for when it cannot be saved; each event's format version is 1, it is judged as one that can be applied (SYNC-3.1 to SYNC-10.2), it belongs to this shared ledger, it has a new event ID, which is a lowercase version 4 UUID, and its stamp is a new stamp taken with the corrected time and this phone's device ID (SYNC-2.1), one after another when one change writes several events; the events waiting to upload are in the order they were written, and are still there after the app is relaunched, with their event IDs and order unchanged.
 
-#### Scenario: 同一毫秒裡的幾次變更
+#### Scenario: several changes in the same millisecond
 
-- **WHEN** 在 T+60000 新增 Dinner、把它移到垃圾桶、按 Undo，到了 T+120000 再把標題改成「Supper」
-- **THEN** 四個事件的時間戳記依序是 `T+60000/0/phone-a`、`T+60000/1/phone-a`、`T+60000/2/phone-a`、`T+120000/0/phone-a`
+- **WHEN** at T+60000, Dinner is added, moved to the trash, and Undo is tapped, and at T+120000 its title is changed to "Supper"
+- **THEN** the four events' stamps are, in order, `T+60000/0/phone-a`, `T+60000/1/phone-a`, `T+60000/2/phone-a`, `T+120000/0/phone-a`
 
-#### Scenario: 得知時間差之後
+#### Scenario: after learning the clock offset
 
-- **WHEN** 手機的時間差是 -3,600,000 毫秒，手機的時鐘是 T+3,660,000 時新增 Dinner
-- **THEN** 事件的時間戳記是 `T+60000/0/phone-a`
+- **WHEN** the phone's clock offset is -3,600,000 milliseconds, and Dinner is added when the phone's clock is T+3,660,000
+- **THEN** the event's stamp is `T+60000/0/phone-a`
 
-#### Scenario: 事件和事件 ID
+#### Scenario: events and event IDs
 
-- **WHEN** 新增 Dinner、改它的金額、把它移到垃圾桶再按 Undo
-- **THEN** 有四個待上傳的事件，都屬於 Brisbane，都判定為可以套用，事件 ID 是四個不同的小寫第 4 版 UUID
+- **WHEN** Dinner is added, its amount is changed, and it is moved to the trash and then Undo is tapped
+- **THEN** there are four events waiting to upload, all belonging to Brisbane, all judged as ones that can be applied, and their event IDs are four different lowercase version 4 UUIDs
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 接著重新啟動 app
-- **THEN** 待上傳的事件和重新啟動前一樣，事件 ID 和順序都不變
+- **WHEN** the app is then relaunched
+- **THEN** the events waiting to upload are the same as before the relaunch, with their event IDs and order unchanged
 
-#### Scenario: 存支出到一半失敗
+#### Scenario: saving an expense fails partway
 
-- **WHEN** 在 Brisbane 新增 Dinner 時，不論哪一筆寫入失敗
-- **THEN** 跳出「Unable to Save Expense」的提示框（LEDGER-26.1），本機資料和按 Add 之前一樣，沒有支出也沒有事件；恢復後再按一次，存下 Dinner 和一個時間戳記是 `T+60000/0/phone-a` 的事件
+- **WHEN** while Dinner is being added in Brisbane, writing any one record fails, whichever it is
+- **THEN** the "Unable to Save Expense" alert shows (LEDGER-26.1), and the local data is the same as before Add was tapped, with no expense and no event; after recovery, tapping again stores Dinner and one event whose stamp is `T+60000/0/phone-a`
 
-#### Scenario: 移到垃圾桶到一半失敗
+#### Scenario: moving to the trash fails partway
 
-- **WHEN** 把 Dinner 移到垃圾桶時，不論哪一筆寫入失敗
-- **THEN** 跳出「Unable to Update Trash」的提示框（LEDGER-82.2），本機資料和之前一樣；恢復後再做一次，Dinner 移到垃圾桶，寫出一個事件
+- **WHEN** while Dinner is moved to the trash, writing any one record fails, whichever it is
+- **THEN** the "Unable to Update Trash" alert shows (LEDGER-82.2), and the local data is the same as before; after recovery it is done again, Dinner is moved to the trash, and one event is written
 
-#### Scenario: 加成員到一半失敗
+#### Scenario: adding a member fails partway
 
-- **WHEN** 在 Brisbane 加入 Dana 時，不論哪一筆寫入失敗
-- **THEN** 跳出「Unable to Add Member」的提示框（GROUPS-35.2），本機資料和按 Return 之前一樣；恢復後再按一次，Dana 加入，寫出一個事件
+- **WHEN** while Dana is added in Brisbane, writing any one record fails, whichever it is
+- **THEN** the "Unable to Add Member" alert shows (GROUPS-35.2), and the local data is the same as before Return was pressed; after recovery, pressing it again adds Dana and writes one event
 
-#### Scenario: 搬移到一半失敗
+#### Scenario: moving fails partway
 
-- **WHEN** 把 Brisbane 的 Gym 的兩筆支出搬到 Shopping 時，不論哪一筆寫入失敗
-- **THEN** 跳出「Unable to Update Category」的提示框（CATEGORIES-41.1），「Move Gym Expenses」仍開著，本機資料和之前一樣，一個事件也沒有多；恢復後再按一次，寫出三個事件
+- **WHEN** while the two expenses of Brisbane's Gym are moved to Shopping, writing any one record fails, whichever it is
+- **THEN** the "Unable to Update Category" alert shows (CATEGORIES-41.1), "Move Gym Expenses" is still open, the local data is the same as before, and not one more event is there; after recovery, tapping again writes three events
 
 ### Requirement: SYNC-22.3 新增支出寫成帶著六個單位的事件，有店家時也帶著店家
 
