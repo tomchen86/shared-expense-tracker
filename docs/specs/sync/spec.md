@@ -7783,1562 +7783,1562 @@ WHEN a sync's download and upload are done, without stopping partway (SYNC-71.4,
 - **WHEN** Taylor's phone is waiting for a snapshot; Casey's phone adds Coffee and then syncs, the upload is confirmed, and the download after the upload gets no response; it then syncs again
 - **THEN** the first sync uploads no snapshot, although the response to its download at the start listed Taylor's phone; the second sync's download gets a page, after which it uploads a snapshot
 
-### Requirement: SYNC-167.1 補上資料之後，每支手機一模一樣，不遺失也不重複
+### Requirement: SYNC-167.1 After filling in, every phone is exactly the same, with nothing lost or duplicated
 
-WHEN 落後的手機匯入快照之後同步到沒有新的事件，其他成員手機也同步到沒有新的事件，the mobile app SHALL 讓每支手機上這個共同帳本一模一樣（SYNC-91.1 列的每一項）：落後的手機沒有拿到的變更它都有了，它落後時存下的變更每支手機都有，同一個單位兩邊都改過時留時間戳記比較晚的（SYNC-11.1），每筆紀錄只有一份，沒有手機有待上傳的事件，再同步也不改任何資料。
+WHEN the phone that has fallen behind, after importing a snapshot, syncs until there are no new events, and the other member phones also sync until there are no new events, the mobile app SHALL make this shared ledger exactly the same on every phone (every item SYNC-91.1 lists): the phone that had fallen behind has every change it had not got, every phone has the changes it stored while behind, when each of the two sides changed the same unit the one with the later stamp is kept (SYNC-11.1), each record exists only once, no phone has events waiting to upload, and syncing again changes no data.
 
-#### Scenario: 離開 31 天之後回來
+#### Scenario: coming back after 31 days away
 
-- **WHEN** Brisbane 有 Dinner，兩支手機都同步過。沒有網路時，Taylor 的手機新增 Coffee、把 Dinner 的備註改成「Window seat」；Casey 的手機新增 Lunch、把 Dinner 的標題改成「Supper」、把 Brisbane 改名為「Brissie」並同步。之後手機的時鐘和 API 的時間都是 T+60000+31D，清除刪掉了 Casey 的手機上傳的事件。Taylor 的手機同步，Casey 的手機同步，Taylor 的手機同步，Casey 的手機再同步
-- **THEN** 兩支手機的 Brisbane 一模一樣：叫「Brissie」，有 Supper（備註「Window seat」）、Lunch 和 Coffee，各一份；兩支手機都沒有待上傳的事件；兩支手機各再同步一次，本機資料都和同步之前一樣，API 上沒有多出事件
+- **WHEN** Brisbane has Dinner, and the two phones have each synced. With no network, Taylor's phone adds Coffee and changes Dinner's note to "Window seat"; Casey's phone adds Lunch, changes Dinner's title to "Supper", renames Brisbane to "Brissie", and syncs. After that, the phones' clocks and the API's time are all T+60000+31D, and the cleanup has deleted the events Casey's phone uploaded. Taylor's phone syncs, Casey's phone syncs, Taylor's phone syncs, and Casey's phone syncs again
+- **THEN** Brisbane on the two phones is exactly the same: it is called "Brissie", and has Supper (note "Window seat"), Lunch and Coffee, one copy of each; neither of the two phones has events waiting to upload; the two phones each sync once more, after which the local data of each is the same as before that sync, and the API has no extra events
 
-#### Scenario: 兩邊改同一個單位
+#### Scenario: the two sides change the same unit
 
-- **WHEN** Brisbane 有 Dinner，兩支手機都同步過。Casey 的手機在 T+120000 把 Dinner 的標題改成「Supper」並同步；Taylor 的手機沒有網路，在 T+60000 把它改成「Brunch」，或在 T+180000 才改。31 天之後清除刪掉了 Casey 的手機上傳的事件，兩支手機照上面的順序同步
-- **THEN** 前一種，兩支手機上 Dinner 的標題都是「Supper」；後一種都是「Brunch」。兩種都沒有待上傳的事件，Taylor 的手機的事件在 API 上只有一份
+- **WHEN** Brisbane has Dinner, and the two phones have each synced. Casey's phone changes Dinner's title to "Supper" at T+120000 and syncs; Taylor's phone, with no network, changes it to "Brunch" at T+60000, or only at T+180000. 31 days later, the cleanup deletes the events Casey's phone uploaded, and the two phones sync in the order above
+- **THEN** in the former, Dinner's title is "Supper" on each of the two phones; in the latter, it is "Brunch" on each. In each of the two cases there are no events waiting to upload, and the API has only one copy of Taylor's phone's event
 
-### Requirement: SYNC-168.1 快照蓋掉自己的金額修改時，記下這筆支出被蓋掉過
+### Requirement: SYNC-168.1 Records that an expense has been overwritten when a snapshot overwrites the phone's own money change
 
-WHEN 已經有這個共同帳本的手機匯入快照（SYNC-127.3），而快照裡一筆支出的金額那一組的時間戳記，比這支手機記著的那筆支出自己的金額修改（SYNC-129.1）的時間戳記晚（SYNC-1.1），兩組又不相同（SYNC-14.2 的比法），the mobile app SHALL 在匯入的同一個 SQLite transaction 裡把這筆支出記成被蓋掉過的支出（SYNC-130.1）。快照不帶根據的版本，所以不看寫那一組的手機有沒有看過這支手機的修改，也不看合併之後留下來的是不是快照的那一組：寧可多記。快照那一組的時間戳記比較早或相同、兩組相同、這支手機沒有記著那筆支出自己的金額修改，或快照裡那筆支出只有刪除紀錄時，都不記；同一份快照再匯入一次，本機資料不變。
+WHEN a phone that already has this shared ledger imports a snapshot (SYNC-127.3), and the stamp of an expense's money unit in the snapshot is later (SYNC-1.1) than the stamp of the own money change (SYNC-129.1) this phone records for that expense, and the two units also differ (compared as SYNC-14.2 says), the mobile app SHALL, in the same SQLite transaction as the import, record this expense as an overwritten expense (SYNC-130.1). A snapshot carries no version a unit is based on, so whether the phone that wrote that unit had seen this phone's change is not looked at, nor whether the unit kept after the merge is the snapshot's: it errs on the side of recording. When the snapshot's unit has an earlier or the same stamp, the two units are the same, this phone records no own money change for that expense, or that expense has only a tombstone in the snapshot, it is not recorded; when the same snapshot is imported again, the local data does not change.
 
-#### Scenario: 落後時別人改了金額
+#### Scenario: someone else changed the amount while it was behind
 
-- **WHEN** Taylor 的手機新增 Dinner，兩支手機都同步過。Taylor 的手機沒有網路，在 T+60000 把金額改成 120.00；Casey 的手機在 T+120000 把金額那一組改成 9000 USD、Casey 付 9000、分攤依序是 Blake 3000、Taylor 3000、Casey 3000，並同步。31 天之後清除刪掉了 Casey 的手機上傳的事件；Casey 的手機同步，替 Taylor 的手機上傳了快照；Taylor 的手機同步
-- **THEN** Taylor 的手機上 Dinner 是 9000 的那一組，需要確認：現在的那一組是 9000 的，你的那一組是 12000 USD、Casey 付 12000、分攤依序是 Blake 4000、Taylor 4000、Casey 4000
+- **WHEN** Taylor's phone adds Dinner, and the two phones have each synced. Taylor's phone, with no network, changes the amount to 120.00 at T+60000; Casey's phone, at T+120000, changes the money unit to 9000 USD, Casey paying 9000, the shares, in order, Blake 3000, Taylor 3000, Casey 3000, and syncs. 31 days later, the cleanup deletes the events Casey's phone uploaded; Casey's phone syncs and uploads a snapshot for Taylor's phone; Taylor's phone syncs
+- **THEN** on Taylor's phone, Dinner's money unit is the 9000 one, and it needs review: the current unit is the 9000 one, and your unit is 12000 USD, Casey paying 12000, the shares, in order, Blake 4000, Taylor 4000, Casey 4000
 
-#### Scenario: 自己的修改比較晚
+#### Scenario: its own change is later
 
-- **WHEN** 同樣的情況，只是 Taylor 的手機在 Casey 的手機之後的 T+180000 才把金額改成 120.00
-- **THEN** Taylor 的手機上 Dinner 仍是 12000 的那一組，不需要確認
+- **WHEN** the same case, except that Taylor's phone changes the amount to 120.00 only at T+180000, after Casey's phone
+- **THEN** on Taylor's phone, Dinner's money unit is still the 12000 one, and it does not need review
 
-#### Scenario: 兩組相同
+#### Scenario: the two units are the same
 
-- **WHEN** 同樣的情況，只是 Casey 的手機在 T+120000 把金額那一組改成和 Taylor 的一模一樣：12000 USD、Casey 付 12000、分攤依序是 Blake 4000、Taylor 4000、Casey 4000
-- **THEN** Taylor 的手機上 Dinner 不需要確認
+- **WHEN** the same case, except that at T+120000 Casey's phone changes the money unit to one exactly the same as Taylor's: 12000 USD, Casey paying 12000, the shares, in order, Blake 4000, Taylor 4000, Casey 4000
+- **THEN** on Taylor's phone, Dinner does not need review
 
-#### Scenario: 這支手機沒有改過它的金額
+#### Scenario: this phone has not changed its amount
 
-- **WHEN** Brisbane 變成共同帳本之前就有 Dinner；Casey 的手機把它的金額那一組改成 9000 的並同步；31 天之後清除，Casey 的手機同步，Taylor 的手機同步
-- **THEN** Taylor 的手機上 Dinner 是 9000 的那一組，不需要確認
+- **WHEN** Brisbane already had Dinner before it became a shared ledger; Casey's phone changes its money unit to the 9000 one and syncs; 31 days later the cleanup runs, Casey's phone syncs, and Taylor's phone syncs
+- **THEN** on Taylor's phone, Dinner's money unit is the 9000 one, and it does not need review
 
-#### Scenario: 留下來的不是快照的那一組
+#### Scenario: the unit kept is not the snapshot's
 
-- **WHEN** Taylor 的手機新增 Dinner，在 T+60000 把金額改成 120.00，兩支手機都同步過；Casey 的手機看過它，在 T+180000 把金額那一組改成 9000 的，兩支手機都同步，Taylor 的手機上 Dinner 是 9000 的那一組，不需要確認。之後 Taylor 的手機匯入一份快照，其中 Dinner 的金額那一組是 8000 USD、Casey 付 8000、分攤依序是 Blake 2667、Taylor 2667、Casey 2666，時間戳記是 `T+120000/0/B`
-- **THEN** Dinner 仍是 9000 的那一組，它的時間戳記比較晚；Dinner 需要確認，現在的那一組是 9000 的，你的那一組是 12000 的
+- **WHEN** Taylor's phone adds Dinner and changes the amount to 120.00 at T+60000, and the two phones have each synced; Casey's phone has seen that change, changes the money unit to the 9000 one at T+180000, and the two phones each sync; on Taylor's phone, Dinner's money unit is the 9000 one, and it does not need review. After that, Taylor's phone imports a snapshot in which Dinner's money unit is 8000 USD, Casey paying 8000, the shares, in order, Blake 2667, Taylor 2667, Casey 2666, with the stamp `T+120000/0/B`
+- **THEN** Dinner's money unit is still the 9000 one, whose stamp is later; Dinner needs review, the current unit being the 9000 one, and your unit the 12000 one
 
-#### Scenario: 支出被永久刪除
+#### Scenario: the expense is permanently deleted
 
-- **WHEN** Taylor 的手機新增 Dinner，兩支手機都同步過；Taylor 的手機沒有網路，把金額改成 120.00；Casey 的手機套用了永久刪除 Dinner 的事件，替 Taylor 的手機上傳的快照裡 Dinner 只有刪除紀錄；Taylor 的手機匯入它
-- **THEN** Taylor 的手機上沒有 Dinner，Brisbane 沒有需要確認的支出
+- **WHEN** Taylor's phone adds Dinner, and the two phones have each synced; Taylor's phone, with no network, changes the amount to 120.00; Casey's phone has applied the event that permanently deletes Dinner, and in the snapshot it uploads for Taylor's phone, Dinner has only a tombstone; Taylor's phone imports it
+- **THEN** Taylor's phone does not have Dinner, and Brisbane has no expenses that need review
 
-#### Scenario: 選了 Keep Current 之後再匯入
+#### Scenario: importing again after Keep Current is chosen
 
-- **WHEN** Taylor 的手機上 Dinner 因為匯入快照而需要確認；使用者選 Keep Current，之後同一份快照再匯入一次
-- **THEN** Dinner 不需要確認，本機資料和再匯入之前一樣
+- **WHEN** on Taylor's phone, Dinner needs review because of importing a snapshot; the user chooses Keep Current, and then the same snapshot is imported again
+- **THEN** Dinner does not need review, and the local data is the same as before importing again
 
-### Requirement: SYNC-169.1 等的快照要更新 app 才能匯入時顯示那句話
+### Requirement: SYNC-169.1 Shows that sentence when the snapshot it is waiting for can be imported only after an app update
 
-WHILE 一個共同帳本在等快照，而它最近一次照 SYNC-164.1 問到的快照要更新 app 才能匯入（SYNC-123.1），the mobile app SHALL 在它的畫面顯示 SYNC-75.2 的那一行，位置和它一樣，重新啟動 app 之後、還沒再同步之前也顯示。這一行跟著那一份快照：之後的同步，問有沒有快照的請求沒有得到要的回應，或問到的還是那一份、這次卻沒有讀到它的內容時，照樣顯示；被回答沒有快照，或問到的是另一份時，不再因為那一份顯示，另一份也要更新 app 才能匯入時才照這一條顯示。
+WHILE a shared ledger is waiting for a snapshot, and the snapshot found when it last asked as SYNC-164.1 says can be imported only after the app is updated (SYNC-123.1), the mobile app SHALL show SYNC-75.2's line on its screen, in the same place as that line, also after the app is relaunched and before it syncs again. This line goes with that snapshot: at later syncs, when the request asking whether there is a snapshot does not get the response it needs, or the snapshot found is still that one but its content was not read this time, it shows as before; when it is answered that there is no snapshot, or the snapshot found is another one, it no longer shows because of that one, and shows by this requirement only when the other one can also be imported only after an app update.
 
-#### Scenario: 快照是比較新的格式版本
+#### Scenario: the snapshot has a newer format version
 
-- **WHEN** Taylor 的手機落後了；API 上給它的快照，內容的格式版本是 2；它同步
-- **THEN** Brisbane 仍在等快照，本機資料裡 Brisbane 的紀錄都不變；Brisbane 的畫面顯示「This group has changes from a newer version of the app. Update the app to see them.」；沒有網路時重新啟動 app，仍顯示
+- **WHEN** Taylor's phone has fallen behind; the format version of the content of the snapshot for it on the API is 2; it syncs
+- **THEN** Brisbane is still waiting for a snapshot, and Brisbane's records in the local data are all unchanged; Brisbane's screen shows "This group has changes from a newer version of the app. Update the app to see them."; when the app is relaunched with no network, it still shows
 
-#### Scenario: 之後有了這個 app 認得的快照
+#### Scenario: later there is a snapshot this app supports
 
-- **WHEN** 接著 Casey 的手機另外替它上傳一份快照，換掉那一份（SYNC-101.1），格式版本是 1；Taylor 的手機同步
-- **THEN** Taylor 的手機匯入了它，有 Lunch；Brisbane 的畫面不再顯示那句話，也不在等快照
+- **WHEN** then Casey's phone uploads another snapshot for it, replacing that one (SYNC-101.1), with format version 1; Taylor's phone syncs
+- **THEN** Taylor's phone has imported it, and has Lunch; Brisbane's screen no longer shows that sentence, and Brisbane is no longer waiting for a snapshot
 
-#### Scenario: 問不到，或那一份這次沒有下載到
+#### Scenario: asking gets nothing, or that snapshot is not downloaded this time
 
-- **WHEN** Brisbane 的畫面因為格式版本 2 的那一份快照顯示那句話；Taylor 的手機再同步，問有沒有快照的請求沒有得到回應，或 API 對它回應狀態碼 500，或回應狀態碼 200 和 `{}`，或下載那一份的第 0 塊的請求沒有得到回應
-- **THEN** Brisbane 的畫面仍顯示那句話，Brisbane 仍在等快照
+- **WHEN** Brisbane's screen shows that sentence because of the format version 2 snapshot; Taylor's phone syncs again, and the request asking whether there is a snapshot gets no response, or the API answers it with status code 500, or with status code 200 and `{}`, or the request downloading that snapshot's zeroth chunk gets no response
+- **THEN** Brisbane's screen still shows that sentence, and Brisbane is still waiting for a snapshot
 
-#### Scenario: 沒有快照了
+#### Scenario: there is no snapshot any more
 
-- **WHEN** Brisbane 的畫面因為那一份快照顯示那句話；31 天之後清除刪掉了那一份（SYNC-148.1），Taylor 的手機再同步
-- **THEN** 它問有沒有快照的請求被拒絕，原因是沒有快照；Brisbane 的畫面不再顯示那句話，Brisbane 仍在等快照
+- **WHEN** Brisbane's screen shows that sentence because of that snapshot; 31 days later the cleanup deletes that snapshot (SYNC-148.1), and Taylor's phone syncs again
+- **THEN** its request asking whether there is a snapshot is refused with the reason no snapshot; Brisbane's screen no longer shows that sentence, and Brisbane is still waiting for a snapshot
 
-#### Scenario: 換成另一份，還沒有讀到它的內容
+#### Scenario: replaced by another, whose content has not been read yet
 
-- **WHEN** Brisbane 的畫面因為那一份快照顯示那句話；Casey 的手機另外替它上傳一份快照，換掉那一份，格式版本是 1；Taylor 的手機同步時，下載這一份的第 0 塊的請求沒有得到回應，之後再同步一次
-- **THEN** 第一次同步之後 Brisbane 的畫面不再顯示那句話，Brisbane 仍在等快照；第二次同步匯入了它，Taylor 的手機有 Lunch
+- **WHEN** Brisbane's screen shows that sentence because of that snapshot; Casey's phone uploads another snapshot for it, replacing that one, with format version 1; when Taylor's phone syncs, the request downloading this snapshot's zeroth chunk gets no response, and it then syncs again
+- **THEN** after the first sync, Brisbane's screen no longer shows that sentence, and Brisbane is still waiting for a snapshot; the second sync imported it, and Taylor's phone has Lunch
 
-### Requirement: SYNC-170.1 沒有快照的鑰匙世代的群組鑰匙時繼續等，有了之後用它上傳
+### Requirement: SYNC-170.1 Keeps waiting while it has no group key of the snapshot's key epoch, and uploads with it once it has one
 
-IF 落後的手機問到的快照，鑰匙世代是它沒有群組鑰匙的，THEN the mobile app SHALL 不匯入，繼續等快照（SYNC-164.1），待上傳的事件都留著，不用它有的別的世代的鑰匙上傳。WHEN 之後它有了那個世代的群組鑰匙（SYNC-94.1），the mobile app SHALL 在下一次同步匯入快照，再用那個世代的鑰匙加密待上傳的事件上傳（SYNC-67.1、SYNC-124.2），事件 ID、內容和順序都不變。
+IF the key epoch of the snapshot a phone that has fallen behind finds is one it has no group key for, THEN the mobile app SHALL not import it, keep waiting for a snapshot (SYNC-164.1), keep every event waiting to upload, and not upload with the key of another epoch it has. WHEN it later has the group key of that epoch (SYNC-94.1), the mobile app SHALL import the snapshot at the next sync, then encrypt the events waiting to upload with that epoch's key and upload them (SYNC-67.1, SYNC-124.2), with event IDs, content and order unchanged.
 
-#### Scenario: 離線期間鑰匙換過
+#### Scenario: the key was rotated while it was offline
 
-- **WHEN** Taylor 的手機落後了，有 Dinner 的事件待上傳；API 上 Brisbane 的鑰匙世代是 2，替 Casey 的手機存下了鑰匙世代 2 的群組鑰匙，它同步，替 Taylor 的手機上傳了快照；Taylor 的手機只有鑰匙世代 1 的群組鑰匙，同步
-- **THEN** API 上給 Taylor 的手機的快照，鑰匙世代是 2。Taylor 的手機沒有匯入，沒有上傳，沒有下載分塊：Dinner 的事件仍待上傳，Brisbane 仍在等快照
+- **WHEN** Taylor's phone has fallen behind, with Dinner's event waiting to upload; Brisbane's key epoch on the API is 2, the group key of key epoch 2 has been stored for Casey's phone, and it syncs and uploads a snapshot for Taylor's phone; Taylor's phone has only the group key of key epoch 1, and syncs
+- **THEN** the snapshot for Taylor's phone on the API has key epoch 2. Taylor's phone did not import it, did not upload, and did not download chunks: Dinner's event is still waiting to upload, and Brisbane is still waiting for a snapshot
 
-#### Scenario: 拿到新鑰匙之後
+#### Scenario: after getting the new key
 
-- **WHEN** 接著替 Taylor 的手機存下 Brisbane 鑰匙世代 2 的群組鑰匙，它再同步，Casey 的手機再同步
-- **THEN** Taylor 的手機匯入了快照，有 Lunch；它上傳的請求只有一個，鑰匙世代是 2，Dinner 的事件用鑰匙世代 2 的鑰匙解得開，內容和原本待上傳的一樣；兩支手機的 Brisbane 一模一樣
+- **WHEN** then the group key of Brisbane's key epoch 2 is stored for Taylor's phone, it syncs again, and Casey's phone syncs again
+- **THEN** Taylor's phone has imported the snapshot, and has Lunch; it sent only one upload request, with key epoch 2, and Dinner's event can be decrypted with the key of key epoch 2, with the same content as the event originally waiting to upload; Brisbane on the two phones is exactly the same
 
-### Requirement: SYNC-173.1 得到從這裡接著的回答時，把 cursor 移到那個序號，接著同步
+### Requirement: SYNC-173.1 Moves the cursor to that sequence number and goes on syncing when it gets the answer to continue from here
 
-WHEN 一次同步開頭的下載得到從這裡接著的回答，也就是狀態碼 410 和通過 SYNC-172.1 判定的內容，the mobile app SHALL 不套用任何事件，在一個 SQLite transaction 裡把這支手機在這個共同帳本的 cursor 移到回答帶的序號，並讓它還記著的 API 確認過的事件變回待上傳的事件（SYNC-161.1）；存下的那一刻本機資料的 cursor 不比那個序號小時，cursor 和那些事件都不動。本機資料的紀錄、原本待上傳的事件和它們的時間戳記都不變。接著在同一次同步裡從 cursor 再下載，之後照常上傳、再下載（SYNC-68.3）。一次同步只這樣做一次：之後的下載又得到這個回答時，這次同步結束，不上傳，待上傳的事件都留著。它和匯入快照（SYNC-164.1）各算各的：一次同步可以匯入一次快照，也這樣移動一次 cursor，不論哪一個在前。上傳之後的下載得到這個回答時，照 SYNC-160.2 結束這次同步，不移動 cursor。這個回答不讓共同帳本開始等快照；原本在等的，仍等到它的一個下載得到一頁為止（SYNC-165.1）。
+WHEN a download at the start of a sync gets the answer to continue from here, that is, status code 410 and a body that passes SYNC-172.1's judging, the mobile app SHALL apply no events, and in one SQLite transaction move this phone's cursor in this shared ledger to the sequence number the answer carries, and turn the events the API has confirmed that it still records back into events waiting to upload (SYNC-161.1); when the local data's cursor at the moment of storing is no smaller than that sequence number, neither the cursor nor those events are touched. The local data's records, the events that were already waiting to upload and their stamps are all unchanged. Then, in the same sync, it downloads again from the cursor, after which it uploads and downloads again as usual (SYNC-68.3). A sync does this only once: when a later download gets this answer again, this sync ends, with no upload, and every event waiting to upload is kept. It and importing a snapshot (SYNC-164.1) are counted separately: a sync can import a snapshot once and also move the cursor this way once, whichever comes first. When a download after the upload gets this answer, this sync ends as SYNC-160.2 says, without moving the cursor. This answer does not make a shared ledger start waiting for a snapshot; one that was already waiting keeps waiting until one of its downloads gets a page (SYNC-165.1).
 
-#### Scenario: 只有這支手機的共同帳本，本機資料回到較早的樣子
+#### Scenario: a shared ledger with only this phone, whose local data goes back to an earlier state
 
-- **WHEN** Tokyo 也是 Taylor 的手機上的共同帳本，API 上只有 Taylor 的手機是它的成員手機。它在 Tokyo 新增 Dinner 並同步兩次，這時留下本機資料的複本；之後新增 Lunch 並同步兩次。手機的時鐘和 API 的時間都是 T+60000+31D 時，清除刪掉了這兩個事件；本機資料換回那份複本，在 Tokyo 新增 Coffee，同步
-- **THEN** API 依序收到下載（after=1，得到從這裡接著的回答，帶著 2）、下載（after=2）、上傳和下載（after=2）；Taylor 的手機的 Tokyo 有 Dinner 和 Coffee，沒有 Lunch，沒有待上傳的事件，不在等快照
+- **WHEN** Tokyo is also a shared ledger on Taylor's phone, and on the API only Taylor's phone is its member phone. It adds Dinner in Tokyo and syncs two times, at which point a copy of the local data is kept; after that it adds Lunch and syncs two times. When the phone's clock and the API's time are T+60000+31D, the cleanup deletes these two events; the local data is switched back to that copy, Coffee is added in Tokyo, and it syncs
+- **THEN** the API receives, in order, a download (after=1, which gets the answer to continue from here, carrying 2), a download (after=2), and an upload and a download (after=2); Tokyo on Taylor's phone has Dinner and Coffee, not Lunch, has no events waiting to upload, and is not waiting for a snapshot
 
-#### Scenario: 那個序號後面還有事件
+#### Scenario: there are events after that sequence number
 
-- **WHEN** 同樣只有 Taylor 的手機的 Tokyo，這時留下本機資料的複本。它新增 Dinner 並同步兩次；再新增 Lunch 之後同步，上傳得到確認，上傳之後的下載沒有得到回應。清除刪掉了 Dinner 的事件，Lunch 的事件還在，Tokyo 清到的序號是 1。本機資料換回那份複本，在 Tokyo 新增 Coffee，同步
-- **THEN** API 依序收到下載（after=0，得到從這裡接著的回答，帶著 1）、下載（after=1，帶回 Lunch 的事件）、上傳和下載（after=2）；Taylor 的手機的 Tokyo 有 Lunch 和 Coffee，沒有 Dinner
+- **WHEN** the same Tokyo with only Taylor's phone, at which point a copy of the local data is kept. It adds Dinner and syncs two times; then it adds Lunch and syncs, the upload is confirmed, and the download after the upload gets no response. The cleanup deletes Dinner's event, Lunch's event is still there, and the sequence number Tokyo is cleared to is 1. The local data is switched back to that copy, Coffee is added in Tokyo, and it syncs
+- **THEN** the API receives, in order, a download (after=0, which gets the answer to continue from here, carrying 1), a download (after=1, bringing back Lunch's event), and an upload and a download (after=2); Tokyo on Taylor's phone has Lunch and Coffee, and not Dinner
 
-#### Scenario: 上傳過、cursor 還沒有涵蓋的事件
+#### Scenario: an uploaded event the cursor does not cover yet
 
-- **WHEN** 同樣只有 Taylor 的手機的 Tokyo。它新增 Dinner 之後同步，上傳得到確認，上傳之後的下載沒有得到回應；31 天之後清除刪掉了 Dinner 的事件；它再同步
-- **THEN** API 依序收到下載（after=0，得到從這裡接著的回答，帶著 1）、下載（after=1）、上傳和下載（after=1）；上傳的是 Dinner 的事件，事件 ID 和內容和第一次上傳的一樣，API 把它存成新的事件，序號是 2；Taylor 的手機的 Dinner 只有一筆，沒有待上傳的事件
+- **WHEN** the same Tokyo with only Taylor's phone. It adds Dinner and then syncs, the upload is confirmed, and the download after the upload gets no response; 31 days later the cleanup deletes Dinner's event; it syncs again
+- **THEN** the API receives, in order, a download (after=0, which gets the answer to continue from here, carrying 1), a download (after=1), and an upload and a download (after=1); what is uploaded is Dinner's event, with the same event ID and content as at the first upload, and the API stores it as a new event, with sequence number 2; Taylor's phone has only one Dinner, and no events waiting to upload
 
-#### Scenario: 每支手機都落後
+#### Scenario: every phone has fallen behind
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步，上傳得到確認，上傳之後的下載沒有得到回應；Casey 的手機沒有同步過。31 天之後清除刪掉了 Dinner 的事件。Taylor 的手機同步，Casey 的手機同步，Taylor 的手機再同步，Casey 的手機再同步
-- **THEN** Taylor 的手機第一次同步只有下載（after=0）和問有沒有快照的請求：Casey 的手機還不在等。Casey 的手機的同步，API 依序收到下載（after=0，得到從這裡接著的回答，帶著 1）、下載（after=1）和上傳給 Taylor 的手機的快照的第 0 塊。Taylor 的手機再同步時匯入它，Dinner 的事件又是待上傳的事件，上傳之後序號是 2。最後兩支手機的 Brisbane 一模一樣，Dinner 只有一筆，都沒有待上傳的事件
+- **WHEN** Taylor's phone adds Dinner and then syncs, the upload is confirmed, and the download after the upload gets no response; Casey's phone has never synced. 31 days later, the cleanup deletes Dinner's event. Taylor's phone syncs, Casey's phone syncs, Taylor's phone syncs again, and Casey's phone syncs again
+- **THEN** Taylor's phone's first sync has only a download (after=0) and the request asking whether there is a snapshot: Casey's phone is not waiting yet. In Casey's phone's sync, the API receives, in order, a download (after=0, which gets the answer to continue from here, carrying 1), a download (after=1) and the zeroth chunk of the snapshot uploaded for Taylor's phone. When Taylor's phone syncs again, it imports it, Dinner's event is an event waiting to upload again, and after it is uploaded its sequence number is 2. In the end, Brisbane on the two phones is exactly the same, with only one Dinner, and neither has events waiting to upload
 
-#### Scenario: 那個序號之前的事件不套用
+#### Scenario: the events before that sequence number are not applied
 
-- **WHEN** Casey 的手機上傳了 Lunch、Taxi 和 Coffee，序號是 1 到 3；Taylor 的手機新增 Dinner 之後同步，開頭的下載得到狀態碼 410 和 `{"error":"continue","after":3}`
-- **THEN** Taylor 的手機依序送出下載（after=0）、下載（after=3）、上傳和下載（after=3）；它有 Dinner，沒有 Lunch、Taxi 和 Coffee；Dinner 的事件的序號是 4，Brisbane 不在等快照
+- **WHEN** Casey's phone uploaded Lunch, Taxi and Coffee, with sequence numbers 1 to 3; Taylor's phone adds Dinner and then syncs, and the download at the start gets status code 410 and `{"error":"continue","after":3}`
+- **THEN** Taylor's phone sends, in order, a download (after=0), a download (after=3), and an upload and a download (after=3); it has Dinner, and not Lunch, Taxi or Coffee; Dinner's event has sequence number 4, and Brisbane is not waiting for a snapshot
 
-#### Scenario: cursor 不倒退
+#### Scenario: the cursor does not go back
 
-- **WHEN** Taylor 的手機的 cursor 是 3；同步開頭的下載得到狀態碼 410 和 `{"error":"continue","after":1}`
-- **THEN** cursor 仍是 3；接著的下載是 after=3，得到一頁，這次同步照常做完
+- **WHEN** Taylor's phone's cursor is 3; the download at the start of a sync gets status code 410 and `{"error":"continue","after":1}`
+- **THEN** the cursor is still 3; the next download is after=3, and gets a page, and this sync completes as usual
 
-#### Scenario: 一次同步只做一次
+#### Scenario: a sync does it only once
 
-- **WHEN** Casey 的手機上傳了五個事件；Taylor 的手機新增 Dinner 之後同步，開頭的下載得到狀態碼 410 和 `{"error":"continue","after":3}`，接著的下載得到狀態碼 410 和 `{"error":"continue","after":5}`
-- **THEN** 這次同步結束：Taylor 的手機只送出下載（after=0）和下載（after=3），沒有上傳；cursor 是 3，Dinner 的事件仍待上傳。下一次同步的下載是 after=3
+- **WHEN** Casey's phone uploaded five events; Taylor's phone adds Dinner and then syncs; the download at the start gets status code 410 and `{"error":"continue","after":3}`, and the next download gets status code 410 and `{"error":"continue","after":5}`
+- **THEN** this sync ends: Taylor's phone sends only a download (after=0) and a download (after=3), with no upload; the cursor is 3, and Dinner's event is still waiting to upload. The next sync's download is after=3
 
-#### Scenario: 不是這個回答
+#### Scenario: not this answer
 
-- **WHEN** 同步開頭的下載得到狀態碼 410 和 `{"error":"continue"}`、`{"error":"continue","after":"3"}`、`{"error":"continue","after":0}` 或 `{"error":"continue","after":3,"sequence":5}`，或狀態碼 200 和 `{"error":"continue","after":3}`
-- **THEN** 都照 SYNC-71.4 結束這次同步：沒有別的請求，cursor 和本機資料都不變，Dinner 的事件仍待上傳
+- **WHEN** the download at the start of a sync gets status code 410 and `{"error":"continue"}`, `{"error":"continue","after":"3"}`, `{"error":"continue","after":0}` or `{"error":"continue","after":3,"sequence":5}`, or status code 200 and `{"error":"continue","after":3}`
+- **THEN** each ends this sync as SYNC-71.4 says: there are no other requests, the cursor and the local data are unchanged, and Dinner's event is still waiting to upload
 
-#### Scenario: 原本在等快照的共同帳本
+#### Scenario: a shared ledger that was already waiting for a snapshot
 
-- **WHEN** Taylor 的手機落後了，同步過一次，Brisbane 在等快照；下一次同步開頭的下載得到狀態碼 410 和 `{"error":"continue","after":1}`
-- **THEN** 接著的下載是 after=1，得到一頁；這之後 Brisbane 不在等快照
+- **WHEN** Taylor's phone has fallen behind, has synced once, and Brisbane is waiting for a snapshot; the download at the start of the next sync gets status code 410 and `{"error":"continue","after":1}`
+- **THEN** the next download is after=1, and gets a page; after this, Brisbane is not waiting for a snapshot
 
-### Requirement: SYNC-250.2 名冊紀錄的單位
+### Requirement: SYNC-250.2 The units of a roster record
 
-The domain package SHALL 讓名冊紀錄只有「代表」一個單位：紀錄的 ID 是一支手機的裝置 ID；代表的值是這支手機代表的成員的成員 ID、用那支手機的人的使用者 ID 和那支手機的 box 公開金鑰（sharing 的 SHARING-136.1），或是不代表任何人，在事件裡寫成 JSON 的 `null`：這支手機離開了這個共同帳本（sharing 的 SHARING-271.1）。名冊紀錄不能被永久刪除（SYNC-4.5），所以同一支手機之後再加入時，更晚的事件又讓它代表一位成員。WHEN 事件的時間戳記和紀錄裡代表的時間戳記相同（SYNC-19.2），the domain package SHALL 留下比較大的那個值：不代表任何人比任何代表成員的值大；兩個都代表成員時依序比成員 ID、使用者 ID、box 公開金鑰。IF 名冊的事件不合規定，THEN the domain package SHALL 判定它不套用，原因是結構：紀錄的 ID 合 SYNC-4.5 對時間戳記的裝置 ID 的規定，也就是一個以上的 ASCII 可見字元（U+0021 到 U+007E）；代表成員的值，成員 ID 和使用者 ID 不是空字串，box 公開金鑰是 32 bytes 寫成的 64 個小寫十六進位字元。
+The domain package SHALL give a roster record only one unit, "representation": the record's ID is a phone's device ID; the value it represents is the member ID of the member this phone represents, the user ID of the person using that phone and that phone's box public key (sharing's SHARING-136.1), or no one, written in the event as JSON's `null`: this phone has left this shared ledger (sharing's SHARING-271.1). A roster record cannot be permanently deleted (SYNC-4.5), so when the same phone joins again later, a later event makes it represent a member again. WHEN an event's stamp is the same as the stamp of the representation in the record (SYNC-19.2), the domain package SHALL keep the greater value: representing no one is greater than any value representing a member; when the two each represent a member, the member ID, the user ID and the box public key are compared, in that order. IF a roster event breaks the rules, THEN the domain package SHALL judge that it is not applied; the reason is the structure: the record's ID follows SYNC-4.5's rules for a stamp's device ID, that is, one or more visible ASCII characters (U+0021 to U+007E); in a value representing a member, the member ID and the user ID are not the empty string, and the box public key is the 64 lowercase hexadecimal characters of 32 bytes.
 
-#### Scenario: 合法的名冊紀錄
+#### Scenario: a valid roster record
 
-- **WHEN** 判定名冊紀錄的第一個事件：紀錄的 ID 是 `phone-b`，代表的值是 Blake 的成員 ID `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f`、使用者 ID `a5e70000-0000-4000-8000-00000000000b` 和 box 公開金鑰 `bc908a559c76aef30842db38b5e1844f63847c087cf94b793fe477da10d44e75`；或帶著根據的版本、把代表的成員 ID 改成 Casey 的 `6ec0bd7f-11c0-43da-975e-2a8ad9ebae0b` 的事件
-- **THEN** 都可以套用
+- **WHEN** the first event of a roster record is judged: the record's ID is `phone-b`, and the value it represents is Blake's member ID `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f`, the user ID `a5e70000-0000-4000-8000-00000000000b` and the box public key `bc908a559c76aef30842db38b5e1844f63847c087cf94b793fe477da10d44e75`; or an event that changes the member ID represented to Casey's `6ec0bd7f-11c0-43da-975e-2a8ad9ebae0b`, carrying the version it is based on, is judged
+- **THEN** each can be applied
 
-#### Scenario: 不代表任何人
+#### Scenario: representing no one
 
-- **WHEN** 判定帶著根據的版本、把代表改成 `null` 的事件；或第一個事件的代表就是 `null`
-- **THEN** 都可以套用
+- **WHEN** an event that changes the representation to `null`, carrying the version it is based on, is judged; or a first event whose representation is already `null`
+- **THEN** each can be applied
 
-#### Scenario: 紀錄的 ID
+#### Scenario: the record's ID
 
-- **WHEN** 紀錄的 ID 是 `phone b`、`phöne` 或數字 7
-- **THEN** 不套用，原因是結構
+- **WHEN** the record's ID is `phone b`, `phöne` or the number 7
+- **THEN** it is not applied; the reason is the structure
 
-#### Scenario: 代表的值
+#### Scenario: the value it represents
 
-- **WHEN** 成員 ID 是空字串或數字 7；使用者 ID 是空字串；box 公開金鑰是 63 個字元、66 個字元、大寫的十六進位、帶著 `g`，或是數字；代表的值少了使用者 ID，或多帶 `"name":"Blake"`；或代表的值是 `false`、0、空字串、空的陣列或空的物件
-- **THEN** 都不套用，原因是結構
+- **WHEN** the member ID is the empty string or the number 7; the user ID is the empty string; the box public key is 63 characters, 66 characters, uppercase hexadecimal, contains `g`, or is a number; the value it represents lacks the user ID, or carries an extra `"name":"Blake"`; or the value it represents is `false`, 0, the empty string, an empty array or an empty object
+- **THEN** none is applied; the reason is the structure
 
-#### Scenario: 不能永久刪除
+#### Scenario: cannot be permanently deleted
 
-- **WHEN** 判定永久刪除名冊紀錄 `phone-b` 的事件
-- **THEN** 不套用，原因是結構
+- **WHEN** an event that permanently deletes the roster record `phone-b` is judged
+- **THEN** it is not applied; the reason is the structure
 
-#### Scenario: 合併
+#### Scenario: merging
 
-- **WHEN** 合併名冊紀錄的第一個事件；再合併時間戳記更晚、帶著根據的版本把代表的成員 ID 改成 Casey 的成員 ID 的事件
-- **THEN** 先是這筆紀錄有可以顯示的內容：Blake 的成員 ID、使用者 ID `a5e70000-0000-4000-8000-00000000000b` 和那把 box 公開金鑰（SYNC-16.3）；之後代表的是 Casey 的成員 ID，時間戳記是後一個事件的
+- **WHEN** the first event of a roster record is merged; then an event with a later stamp that changes the member ID represented to Casey's member ID, carrying the version it is based on, is merged
+- **THEN** first, the record has content to show: Blake's member ID, the user ID `a5e70000-0000-4000-8000-00000000000b` and that box public key (SYNC-16.3); after that, it represents Casey's member ID, with the latter event's stamp
 
-#### Scenario: 離開之後再加入
+#### Scenario: joining again after leaving
 
-- **WHEN** 依序合併名冊紀錄的第一個事件、時間戳記更晚把代表改成 `null` 的事件，和時間戳記再更晚、代表 Casey 的成員 ID 的事件；或這三個事件用任何別的順序合併
-- **THEN** 合併前兩個之後這筆紀錄不代表任何人；三個都合併之後代表的是 Casey 的成員 ID，每種順序都一樣
+- **WHEN** the first event of a roster record, an event with a later stamp that changes the representation to `null`, and an event with a still later stamp that represents Casey's member ID are merged in that order; or these three events are merged in any other order
+- **THEN** after the first two are merged, the record represents no one; after all three are merged, it represents Casey's member ID, the same in every order
 
-#### Scenario: 時間戳記相同
+#### Scenario: the same stamp
 
-- **WHEN** 時間戳記相同的兩個事件，代表的是 Blake 的和 Casey 的成員 ID；成員 ID 相同、使用者 ID 是 `a5e70000-0000-4000-8000-00000000000b` 和 `a5e70000-0000-4000-8000-00000000000c`；前兩項相同、box 公開金鑰是 64 個 `0` 和 64 個 `f`；一個代表 Blake 的成員 ID、另一個是 `null`，各用兩種順序合併
-- **THEN** 留下的分別是 Casey 的成員 ID、使用者 ID `a5e70000-0000-4000-8000-00000000000c`、64 個 `f` 的那個值，和不代表任何人，時間戳記不變
+- **WHEN** two events with the same stamp represent Blake's and Casey's member IDs; have the same member ID, and the user IDs `a5e70000-0000-4000-8000-00000000000b` and `a5e70000-0000-4000-8000-00000000000c`; have the first two items the same, and the box public keys 64 `0`s and 64 `f`s; one represents Blake's member ID and the other is `null`; each merged in the two orders
+- **THEN** the values kept are, respectively, Casey's member ID, the user ID `a5e70000-0000-4000-8000-00000000000c`, the one with 64 `f`s, and representing no one, with the stamp unchanged
 
-### Requirement: SYNC-251.2 成員的使用者 ID 照名冊和這支手機是誰
+### Requirement: SYNC-251.2 Members' user IDs follow the roster and who this phone is
 
-The mobile app SHALL 讓共同帳本每位成員和前成員存著的使用者 ID 只由這個共同帳本的名冊和這支手機是誰決定，套用名冊的事件之後（SYNC-28.3）和匯入快照之後（SYNC-124.2）都是這樣，和名冊的事件、成員的事件哪一個先套用無關。你在這個共同帳本裡的成員存著你的使用者 ID：這支手機自己的名冊紀錄，也就是 ID 是這支手機的裝置 ID 的那一筆，代表這個共同帳本的一位成員或前成員時，你就是他；這支手機沒有自己的名冊紀錄，或那筆紀錄不代表任何人（SYNC-250.2），或代表的不是這個共同帳本裡的人時，你仍是原本的那一位：建立群組時的你（GROUPS-9.1），或加入時名冊說的那一位（sharing 的 SHARING-219.2）。別支手機的名冊紀錄不改變誰是你：它代表你的成員，或用你的使用者 ID 代表別人，都一樣。其他的每位成員和前成員，存著的是代表他、使用者 ID 不是你的使用者 ID 的別支手機的紀錄裡，「代表」的時間戳記最晚的那一筆（SYNC-1.1）的使用者 ID；不代表任何人的紀錄不代表他；沒有這樣的紀錄時，他沒有使用者 ID（SYNC-36.4）。所以建立或加入這個共同帳本的手機上，一直剛好有一位成員是你，不管收到什麼事件；一筆紀錄改成代表別人之後，原本那位成員不留著它的使用者 ID。開著的畫面不必重新啟動就照新的資料顯示。名冊紀錄各屬於它的共同帳本（SYNC-32.1）：同一支手機在幾個共同帳本各有一筆時，各管各的成員。情境沿用手機 app 的情境；box 公開金鑰都是 `bc908a559c76aef30842db38b5e1844f63847c087cf94b793fe477da10d44e75`，使用者 ID `user-b` 和 `user-c` 是 `a5e70000-0000-4000-8000-00000000000b` 和 `a5e70000-0000-4000-8000-00000000000c` 的簡稱：名冊寫的使用者 ID 都是小寫的第 4 版 UUID（SYNC-467.1）。
+The mobile app SHALL have the user ID stored for each member and former member of a shared ledger decided only by this shared ledger's roster and who this phone is, after applying the roster's events (SYNC-28.3) and after importing a snapshot (SYNC-124.2) alike, whichever of the roster's events and the members' events is applied first. Your member in this shared ledger stores your user ID: when this phone's own roster record, that is, the one whose ID is this phone's device ID, represents a member or former member of this shared ledger, you are that person; when this phone has no roster record of its own, that record represents no one (SYNC-250.2), or what it represents is not someone in this shared ledger, you are still the one you were: you when the group was created (GROUPS-9.1), or the one the roster named when joining (sharing's SHARING-219.2). Another phone's roster record does not change who you are: whether it represents your member, or represents someone else with your user ID, it is the same. Every other member and former member stores the user ID of the record whose "representation" has the latest stamp (SYNC-1.1) among another phone's records that represent them and whose user ID is not your user ID; a record representing no one does not represent them; when there is no such record, they have no user ID (SYNC-36.4). So on the phone that created or joined this shared ledger, exactly one member is always you, whatever events it receives; after a record is changed to represent someone else, the member it represented before does not keep its user ID. The open screens show the new data without relaunching. Roster records each belong to their shared ledger (SYNC-32.1): when the same phone has one in each of several shared ledgers, each one manages its own members. These scenarios follow the mobile app's scenarios; every box public key is `bc908a559c76aef30842db38b5e1844f63847c087cf94b793fe477da10d44e75`, and the user IDs `user-b` and `user-c` are short for `a5e70000-0000-4000-8000-00000000000b` and `a5e70000-0000-4000-8000-00000000000c`: the user IDs the roster writes are all lowercase version 4 UUIDs (SYNC-467.1).
 
-#### Scenario: 別支手機代表 Casey
+#### Scenario: another phone represents Casey
 
-- **WHEN** Brisbane 的 Members 開著時，套用名冊紀錄 `phone-b` 的第一個事件，代表的是 Casey 的成員 ID 和使用者 ID `user-b`
-- **THEN** Casey 存著的使用者 ID 是 `user-b`；Members 上 Casey 那一列多了「Joined」（GROUPS-24.5），你那一列仍是「Taylor (You)」；Blake 沒有使用者 ID
+- **WHEN** while Brisbane's Members is open, the first event of the roster record `phone-b` is applied, representing Casey's member ID and the user ID `user-b`
+- **THEN** Casey's stored user ID is `user-b`; on Members, Casey's row gains "Joined" (GROUPS-24.5), and your row is still "Taylor (You)"; Blake has no user ID
 
-#### Scenario: 新成員和他的名冊紀錄
+#### Scenario: a new member and their roster record
 
-- **WHEN** 依序套用成員 Dana 的第一個事件，和名冊紀錄 `phone-c` 的第一個事件，代表的是 Dana 的成員 ID 和使用者 ID `user-c`；或這兩個事件反過來套用
-- **THEN** 兩種順序都一樣：Dana 是 Brisbane 的成員，存著的使用者 ID 是 `user-c`
+- **WHEN** member Dana's first event and the first event of the roster record `phone-c`, representing Dana's member ID and the user ID `user-c`, are applied in that order; or these two events are applied the other way round
+- **THEN** the two orders give the same result: Dana is a member of Brisbane, with the stored user ID `user-c`
 
-#### Scenario: 兩筆紀錄代表同一位成員
+#### Scenario: two records represent the same member
 
-- **WHEN** 名冊紀錄 `phone-b`（時間戳記 `T+120000/0/phone-b`，使用者 ID `user-b`）和 `phone-c`（`T+180000/0/phone-c`，使用者 ID `user-c`）都代表 Casey，各用兩種順序套用
-- **THEN** Casey 存著的使用者 ID 都是 `user-c`
+- **WHEN** the roster records `phone-b` (stamp `T+120000/0/phone-b`, user ID `user-b`) and `phone-c` (`T+180000/0/phone-c`, user ID `user-c`) each represent Casey, applied in each of the two orders
+- **THEN** Casey's stored user ID is `user-c` in each case
 
-#### Scenario: 你自己的紀錄
+#### Scenario: your own record
 
-- **WHEN** 套用名冊紀錄 `phone-a` 的第一個事件，代表的是你的成員 ID 和你的使用者 ID
-- **THEN** Members 上你那一列仍是「Taylor (You)」，你的成員 ID 和使用者 ID 都不變
+- **WHEN** the first event of the roster record `phone-a` is applied, representing your member ID and your user ID
+- **THEN** on Members, your row is still "Taylor (You)", and your member ID and user ID are each unchanged
 
-#### Scenario: 別支手機的紀錄代表你的成員
+#### Scenario: another phone's record represents your member
 
-- **WHEN** 這支手機沒有自己的名冊紀錄，或有代表你的那一筆；套用名冊紀錄 `phone-b` 的第一個事件，時間戳記比較晚，代表的是你的成員 ID 和使用者 ID `user-b`
-- **THEN** 兩種情況你的成員存著的都仍是你的使用者 ID；Members 上你那一列仍是「Taylor (You)」，沒有別的列有「(You)」
+- **WHEN** this phone has no roster record of its own, or has one representing you; the first event of the roster record `phone-b` is applied, with a later stamp, representing your member ID and the user ID `user-b`
+- **THEN** in each of the two cases, your member still stores your user ID; on Members, your row is still "Taylor (You)", and no other row has "(You)"
 
-#### Scenario: 別支手機用你的使用者 ID 代表別人
+#### Scenario: another phone represents someone else with your user ID
 
-- **WHEN** 套用名冊紀錄 `phone-b` 的第一個事件，代表的是 Casey 的成員 ID 和你的使用者 ID
-- **THEN** Casey 沒有使用者 ID，他那一列沒有「Joined」，也沒有「(You)」；你那一列仍是「Taylor (You)」
+- **WHEN** the first event of the roster record `phone-b` is applied, representing Casey's member ID and your user ID
+- **THEN** Casey has no user ID, and Casey's row has neither "Joined" nor "(You)"; your row is still "Taylor (You)"
 
-#### Scenario: 紀錄改成代表別人
+#### Scenario: a record changed to represent someone else
 
-- **WHEN** 名冊紀錄 `phone-b` 代表 Casey 和使用者 ID `user-b`；之後套用時間戳記更晚、把它代表的成員 ID 改成 Blake 的事件
-- **THEN** Casey 沒有使用者 ID，Blake 存著的使用者 ID 是 `user-b`；Members 上「Joined」從 Casey 那一列換到 Blake 那一列
+- **WHEN** the roster record `phone-b` represents Casey and the user ID `user-b`; then an event with a later stamp that changes the member ID it represents to Blake's is applied
+- **THEN** Casey has no user ID, and Blake's stored user ID is `user-b`; on Members, "Joined" moves from Casey's row to Blake's row
 
-#### Scenario: 你自己的紀錄改成代表別人
+#### Scenario: your own record changed to represent someone else
 
-- **WHEN** 名冊紀錄 `phone-a` 代表你的成員；之後套用別支手機寫的、時間戳記更晚、把它代表的成員 ID 改成 Casey 的事件；或改成一個不是 Brisbane 的成員的成員 ID
-- **THEN** 前一種，Members 上是「Taylor」、「Casey (You)」和「Blake」，Taylor 沒有使用者 ID；後一種，你那一列仍是「Taylor (You)」
+- **WHEN** the roster record `phone-a` represents your member; then an event another phone wrote, with a later stamp, that changes the member ID it represents to Casey's is applied; or one that changes it to a member ID that is not a member of Brisbane
+- **THEN** in the former, Members shows "Taylor", "Casey (You)" and "Blake", and Taylor has no user ID; in the latter, your row is still "Taylor (You)"
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 套用代表 Casey 的名冊紀錄之後重新啟動 app
-- **THEN** Casey 存著的使用者 ID 仍是 `user-b`
+- **WHEN** after the roster record representing Casey is applied, the app is relaunched
+- **THEN** Casey's stored user ID is still `user-b`
 
-#### Scenario: 別的共同帳本
+#### Scenario: another shared ledger
 
-- **WHEN** Brisbane 和 Tokyo 都是共同帳本，Tokyo 有成員 Dana；在 Brisbane 套用名冊紀錄 `phone-b`，代表 Casey 和使用者 ID `user-b`，在 Tokyo 套用名冊紀錄 `phone-b`，代表 Dana 和使用者 ID `user-b`
-- **THEN** Brisbane 的 Casey 和 Tokyo 的 Dana 存著的使用者 ID 都是 `user-b`，兩個共同帳本其他的成員都不變
+- **WHEN** Brisbane and Tokyo are each shared ledgers, and Tokyo has the member Dana; the roster record `phone-b`, representing Casey and the user ID `user-b`, is applied in Brisbane, and the roster record `phone-b`, representing Dana and the user ID `user-b`, is applied in Tokyo
+- **THEN** Brisbane's Casey and Tokyo's Dana each store the user ID `user-b`, and the other members of the two shared ledgers are all unchanged
 
-#### Scenario: 紀錄改成不代表任何人
+#### Scenario: a record changed to represent no one
 
-- **WHEN** 名冊紀錄 `phone-b` 代表 Casey 和使用者 ID `user-b`，Members 開著；套用時間戳記更晚、把它改成不代表任何人的事件；之後套用時間戳記再更晚、讓它代表 Blake 的事件
-- **THEN** 先是 Casey 沒有使用者 ID，他那一列沒有「Joined」；之後 Blake 存著的使用者 ID 是 `user-b`，他那一列有「Joined」
+- **WHEN** the roster record `phone-b` represents Casey and the user ID `user-b`, and Members is open; an event with a later stamp that changes it to represent no one is applied; then an event with a still later stamp that makes it represent Blake is applied
+- **THEN** first, Casey has no user ID, and Casey's row has no "Joined"; then Blake's stored user ID is `user-b`, and Blake's row has "Joined"
 
-#### Scenario: 你自己的紀錄改成不代表任何人
+#### Scenario: your own record changed to represent no one
 
-- **WHEN** 名冊紀錄 `phone-a` 代表你的成員；套用別支手機寫的、時間戳記更晚、把它改成不代表任何人的事件
-- **THEN** 你那一列仍是「Taylor (You)」，你的成員 ID 和使用者 ID 都不變
+- **WHEN** the roster record `phone-a` represents your member; an event another phone wrote, with a later stamp, that changes it to represent no one is applied
+- **THEN** your row is still "Taylor (You)", and your member ID and user ID are each unchanged
 
-### Requirement: SYNC-300.1 API 說這支手機不是成員時，共同帳本成為唯讀副本
+### Requirement: SYNC-300.1 A shared ledger becomes a read-only copy when the API says this phone is not a member
 
-WHEN 同步一個共同帳本時，它的下載或上傳被拒絕，原因是不是成員（SYNC-49.3），the mobile app SHALL 在一個 SQLite transaction 裡把它記成唯讀副本，原因是不是成員，這次同步結束：這支手機被別的成員移除了，被清除當成退出了（SYNC-152.1），或群組已經不在 API 上。只有狀態碼和內容都是那個拒絕的回應才算；別的拒絕、看不懂的回應和沒有得到回應都不算，別種請求被這樣拒絕也不算，下一次同步才會發現。成為唯讀副本之後不會自己變回共同帳本（SYNC-302.1）。
+WHEN a download or upload in a shared ledger's sync is refused with the reason not a member (SYNC-49.3), the mobile app SHALL record that shared ledger, in one SQLite transaction, as a read-only copy with the reason not a member, and this sync ends: this phone was removed by another member, was treated by the cleanup as having left (SYNC-152.1), or the group is no longer on the API. Only a response whose status code and body are that refusal's counts; other refusals, a response the phone cannot read and getting no response do not count, nor does another kind of request refused this way: only the next sync finds out. Once a read-only copy, it does not turn back into a shared ledger by itself (SYNC-302.1).
 
-#### Scenario: 被移除之後同步
+#### Scenario: syncing after being removed
 
-- **WHEN** Casey 的手機被移出 Brisbane，API 對它在 Brisbane 的請求都回答不是成員；它重新啟動 app
-- **THEN** API 收到一個 Brisbane 的下載；之後 Brisbane 是唯讀副本，原因是不是成員；重新啟動 app 之後仍是
+- **WHEN** Casey's phone is removed from Brisbane, and the API answers each of its requests in Brisbane with not a member; the app is relaunched on it
+- **THEN** the API receives one download for Brisbane; after that, Brisbane is a read-only copy, with the reason not a member, and still is after the app is relaunched
 
-#### Scenario: 上傳時才發現
+#### Scenario: found out only when uploading
 
-- **WHEN** Casey 的手機新增 Lunch；這次同步的下載 API 照常回答，上傳被拒絕，原因是不是成員
-- **THEN** Brisbane 是唯讀副本；Lunch 還在，它的事件仍是待上傳的事件
+- **WHEN** Casey's phone adds Lunch; in this sync, the API answers the download as usual, and the upload is refused with the reason not a member
+- **THEN** Brisbane is a read-only copy; Lunch is still there, and its event is still an event waiting to upload
 
-#### Scenario: 不算的回應
+#### Scenario: responses that do not count
 
-- **WHEN** API 對 Brisbane 的下載回 403 而內容不是那個拒絕、回 404、回 500，或沒有回答；或 API 拒絕它，原因是請求太多
-- **THEN** Brisbane 都不是唯讀副本，下一次同步照常下載
+- **WHEN** the API answers Brisbane's download with 403 whose body is not that refusal, with 404 or with 500, or does not answer; or the API refuses it with the reason too many requests
+- **THEN** in none of these cases is Brisbane a read-only copy, and the next sync downloads as usual
 
-#### Scenario: 別的共同帳本
+#### Scenario: another shared ledger
 
-- **WHEN** Brisbane 和 Tokyo 都是共同帳本；API 對 Brisbane 的下載回答不是成員，對 Tokyo 的照常回答
-- **THEN** 只有 Brisbane 是唯讀副本；Tokyo 照常同步，在 Tokyo 新增的支出照常上傳
+- **WHEN** Brisbane and Tokyo are each a shared ledger; the API answers Brisbane's download with not a member, and Tokyo's as usual
+- **THEN** only Brisbane is a read-only copy; Tokyo syncs as usual, and an expense added in Tokyo is uploaded as usual
 
-### Requirement: SYNC-301.1 授權失效的手機上，共同帳本成為唯讀副本
+### Requirement: SYNC-301.1 On a phone whose authorization has lapsed, shared ledgers become read-only copies
 
-WHEN 同步一個共同帳本時，手機 app 得知這支手機授權失效（sharing 的 SHARING-29.1），the mobile app SHALL 把它記成唯讀副本，原因是授權失效，不發出任何網路請求。SHARING-29.1 說的是送請求這件事本身不改本機資料和 secure store；把共同帳本記成唯讀副本、刪掉它的群組鑰匙（SYNC-302.1），是同步得知之後照這一條做的。app 打開時每個共同帳本都同步一次（SYNC-89.4），所以授權失效的手機上，每個共同帳本這時都成為唯讀副本。匯入讓這支手機授權失效時，不等同步，匯入完成時就是（backup 的 BACKUP-29.1）。secure store 一時讀不了（SHARING-30.1）不算授權失效，共同帳本不變。
+WHEN, in a shared ledger's sync, the mobile app learns that this phone's authorization has lapsed (sharing's SHARING-29.1), the mobile app SHALL record that shared ledger as a read-only copy with the reason authorization lapsed, without making any network request. SHARING-29.1 says that sending a request itself does not change the local data or the secure store; recording the shared ledger as a read-only copy and deleting its group keys (SYNC-302.1) is what the sync does under this requirement once it learns this. Each shared ledger syncs once when the app opens (SYNC-89.4), so on a phone whose authorization has lapsed, every shared ledger becomes a read-only copy at that time. When an import makes this phone's authorization lapse, each is one as soon as the import completes, without waiting for a sync (backup's BACKUP-29.1). A secure store that cannot be read for the moment (SHARING-30.1) is not lapsed authorization, and the shared ledgers do not change.
 
-#### Scenario: 備份還原到另一支手機
+#### Scenario: a backup restored to another phone
 
-- **WHEN** Taylor 的手機的本機資料被複製到另一支手機，Brisbane 和 Tokyo 在裡面都是共同帳本，那支手機的 secure store 是空的；在那支手機上打開 app
-- **THEN** Brisbane 和 Tokyo 都是唯讀副本，原因是授權失效；app 沒有發出任何網路請求；個人支出照常新增
+- **WHEN** Taylor's phone's local data, in which Brisbane and Tokyo are each a shared ledger, is copied to another phone, whose secure store is empty; the app is opened on that phone
+- **THEN** Brisbane and Tokyo are each a read-only copy, with the reason authorization lapsed; the app makes no network request; personal expenses are added as usual
 
-#### Scenario: 匯入別支手機的匯出檔
+#### Scenario: importing another phone's export file
 
-- **WHEN** 一支沒有共同帳本的手機匯入 Taylor 的手機的匯出檔（backup），裡面 Brisbane 是共同帳本，有一個待上傳的事件
-- **THEN** 匯入完成時 Brisbane 就是唯讀副本，原因是授權失效（BACKUP-29.1）；那個待上傳的事件還在，沒有上傳；重新啟動 app 之後也一樣
+- **WHEN** a phone with no shared ledger imports Taylor's phone's export file (backup), in which Brisbane is a shared ledger with one event waiting to upload
+- **THEN** Brisbane is a read-only copy as soon as the import completes, with the reason authorization lapsed (BACKUP-29.1); that event waiting to upload is still there and is not uploaded; the same holds after the app is relaunched
 
-#### Scenario: secure store 一時讀不了
+#### Scenario: the secure store cannot be read for the moment
 
-- **WHEN** 讀 secure store 時它回報錯誤，Taylor 的手機重新啟動 app；之後讀得到了，再重新啟動
-- **THEN** 第一次之後 Brisbane 不是唯讀副本；第二次照常同步
+- **WHEN** the secure store reports an error when read, and the app is relaunched on Taylor's phone; after that, it can be read, and the app is relaunched again
+- **THEN** after the first time, Brisbane is not a read-only copy; the second time, it syncs as usual
 
-### Requirement: SYNC-302.1 唯讀副本停在成為唯讀副本的那一刻
+### Requirement: SYNC-302.1 A read-only copy stays as it was at the moment it became a read-only copy
 
-WHILE 群組是唯讀副本，the mobile app SHALL 不替它送任何請求——不同步，不列出申請，不更新名片，不撤回邀請，不拿鑰匙，也不換鑰匙——也不改它的任何紀錄、不替它寫事件：它的群組名稱、成員、分類和支出都和成為唯讀副本那一刻一樣，待上傳的事件一個都不少，留在本機資料裡不上傳；它的支出不掛標記（SYNC-129.1 到 SYNC-133.1、SYNC-200.1 到 SYNC-204.1）；它的畫面只能看（groups、ledger、categories）。同意之前的同步讓群組成為唯讀副本時也一樣（sharing 的 SHARING-195.3）：這支手機不替申請的手機上傳快照，也不送同意的請求，SHARING-200.2 的「同意照常做下去」不適用，同意照那一條的其他情況說明。WHEN 群組成為唯讀副本，the mobile app SHALL 刪掉 secure store 裡它每個鑰匙世代的群組鑰匙（SYNC-66.1），從鑰匙世代 1 到這支手機在它的鑰匙世代；比那個世代新的照 SYNC-306.2。它是唯讀副本和原因都記在本機資料，重新啟動之後還在，匯出檔也帶著（backup）。別的共同帳本、還不是共同帳本的群組和個人的帳都不受影響。唯讀副本留在這支手機上，到使用者刪除它（groups 的 GROUPS-158.1），或這支手機再加入那個群組、匯入的快照取代它為止（sharing 的 SHARING-289.6）：只有這兩件事會動它的紀錄。
+WHILE a group is a read-only copy, the mobile app SHALL send no request for it—no syncing, no listing requests, no updating the card, no revoking an invite, no getting keys and no rotating the key—nor change any of its records or write events for it: its group name, members, categories and expenses are all as they were at the moment it became a read-only copy, and not one of its events waiting to upload is missing, all staying in the local data without being uploaded; its expenses carry no mark (SYNC-129.1 to SYNC-133.1, SYNC-200.1 to SYNC-204.1); its screens are view-only (groups, ledger, categories). The same holds when the sync before an approval makes the group a read-only copy (sharing's SHARING-195.3): this phone does not upload a snapshot for the requesting phone, nor send the approval request; SHARING-200.2's "the approval goes on as usual" does not apply, and the approval goes as that requirement's other cases describe. WHEN a group becomes a read-only copy, the mobile app SHALL delete from the secure store the group key of each of its key epochs (SYNC-66.1), from key epoch 1 to this phone's key epoch in it; those newer than that epoch follow SYNC-306.2. That it is a read-only copy, and the reason, are recorded in the local data, are still there after a relaunch, and are carried by the export file too (backup). Other shared ledgers, groups that are not shared ledgers yet and the personal ledger are not affected. A read-only copy stays on this phone until the user deletes it (groups' GROUPS-158.1), or this phone joins that group again and the imported snapshot replaces it (sharing's SHARING-289.6): only these two things touch its records.
 
-#### Scenario: 不再同步
+#### Scenario: no longer syncs
 
-- **WHEN** Brisbane 成為唯讀副本之後，重新啟動 app，app 從背景回到前景，打開 Brisbane 的畫面和 Members
-- **THEN** API 沒有收到任何 Brisbane 的請求
+- **WHEN** after Brisbane becomes a read-only copy, the app is relaunched, the app comes back to the foreground from the background, and Brisbane's screen and Members are opened
+- **THEN** the API receives no request for Brisbane
 
-#### Scenario: 待上傳的事件留著
+#### Scenario: events waiting to upload are kept
 
-- **WHEN** Casey 的手機沒有網路時新增了 Lunch 和 Taxi；之後它被移除，有網路之後同步
-- **THEN** Brisbane 是唯讀副本，仍有 Lunch 和 Taxi；待上傳的事件仍是那兩個，事件 ID 不變
+- **WHEN** Casey's phone adds Lunch and Taxi while there is no network; after that, it is removed, and once there is a network, it syncs
+- **THEN** Brisbane is a read-only copy, still with Lunch and Taxi; the events waiting to upload are still those two, with their event IDs unchanged
 
-#### Scenario: 鑰匙刪掉了
+#### Scenario: the keys are deleted
 
-- **WHEN** Casey 的手機有 Brisbane 鑰匙世代 1 和 2 的群組鑰匙，它在 Brisbane 的鑰匙世代是 2，也有 Tokyo 鑰匙世代 1 的群組鑰匙；Brisbane 成為唯讀副本
-- **THEN** secure store 裡沒有 `group-key.<Brisbane 的群組 ID>.1` 和 `group-key.<Brisbane 的群組 ID>.2`；Tokyo 的群組鑰匙和這支手機的 seed 都還在
+- **WHEN** Casey's phone has the group keys of Brisbane's key epochs 1 and 2, its key epoch in Brisbane is 2, and it also has the group key of Tokyo's key epoch 1; Brisbane becomes a read-only copy
+- **THEN** the secure store has neither `group-key.<Brisbane's group ID>.1` nor `group-key.<Brisbane's group ID>.2`; Tokyo's group key and this phone's seed are still there
 
-#### Scenario: 刪不掉的鑰匙
+#### Scenario: a key that cannot be deleted
 
-- **WHEN** Casey 的手機有 Brisbane 鑰匙世代 1 和 2 的群組鑰匙，它在 Brisbane 的鑰匙世代是 2；Brisbane 成為唯讀副本時和之後，secure store 都刪不掉 `group-key.<Brisbane 的群組 ID>.1` 這個項目
-- **THEN** Brisbane 是唯讀副本；secure store 裡還有 `group-key.<Brisbane 的群組 ID>.1`，沒有 `group-key.<Brisbane 的群組 ID>.2`
+- **WHEN** Casey's phone has the group keys of Brisbane's key epochs 1 and 2, and its key epoch in Brisbane is 2; when Brisbane becomes a read-only copy and after that, the secure store cannot delete the entry `group-key.<Brisbane's group ID>.1`
+- **THEN** Brisbane is a read-only copy; the secure store still has `group-key.<Brisbane's group ID>.1`, and does not have `group-key.<Brisbane's group ID>.2`
 
-#### Scenario: 不掛標記
+#### Scenario: no marks
 
-- **WHEN** Dinner 是需要確認的支出，Supper 是可能重複的支出；Brisbane 成為唯讀副本
-- **THEN** 兩筆的卡片和明細都沒有標記，Brisbane 的畫面沒有「2 expenses need review」
+- **WHEN** Dinner is an expense that needs review, and Supper is a possible duplicate; Brisbane becomes a read-only copy
+- **THEN** the cards and details screens of the two have no mark, and Brisbane's screen has no "2 expenses need review"
 
-#### Scenario: 個人的帳和別的群組照常
+#### Scenario: the personal ledger and other groups as usual
 
-- **WHEN** Brisbane 成為唯讀副本之後，新增個人支出 Coffee，在共同帳本 Tokyo 新增 Ramen，在還不是共同帳本的 Paris 加入成員
-- **THEN** 三件事都存下了；Ramen 的事件照常上傳
+- **WHEN** after Brisbane becomes a read-only copy, the personal expense Coffee is added, Ramen is added in the shared ledger Tokyo, and a member is added in Paris, which is not a shared ledger yet
+- **THEN** all three changes are saved; Ramen's event is uploaded as usual
 
-#### Scenario: 匯出再匯入
+#### Scenario: exporting, then importing
 
-- **WHEN** Brisbane 成為唯讀副本、原因是不是成員之後匯出；在同一支手機匯入這個匯出檔
-- **THEN** Brisbane 仍是唯讀副本，原因是不是成員；API 沒有收到 Brisbane 的請求
+- **WHEN** after Brisbane becomes a read-only copy with the reason not a member, the data is exported; this export file is imported on the same phone
+- **THEN** Brisbane is still a read-only copy, with the reason not a member; the API receives no request for Brisbane
 
-### Requirement: SYNC-460.1 唯讀副本的群組名稱、成員和分類，存檔的那一刻擋下
+### Requirement: SYNC-460.1 A read-only copy's group name, members and categories are blocked at the moment of saving
 
-IF 使用者要改一個群組的名稱、成員或分類，而存檔的那一刻這個群組已經是唯讀副本（SYNC-302.1），不論原因是不是成員、退出還是授權失效（SYNC-300.1、SYNC-301.1，sharing 的 SHARING-276.2）——例如表單是它成為唯讀副本之前打開的，或它剛成為唯讀副本、畫面還沒照新的資料重畫——THEN the mobile app SHALL 不存：這個群組的名稱、成員、前成員、分類和支出的分類都和之前一樣，不寫事件，待上傳的事件和之前一樣；並跳出標題「Read-only Copy」的提示框，內容依要改的是什麼：名稱是「This group is a read-only copy. Its name can't be changed.」，成員是「This group is a read-only copy. Its members can't be changed.」，分類是「This group is a read-only copy. Its categories can't be changed.」，和存它的支出和還款時的提示框是同一種（ledger 的 LEDGER-221.1、LEDGER-376.1）。要改名稱，是在 Rename Group 存檔；要改成員，是在 Rename Member 存檔、在 Members 的名稱欄位按 Return 新增成員（groups 的 GROUPS-29.2；在「Add Back」的提示框按「Add Back」也算），或在 Members 選「Remove from Group」把沒有手機的成員移出（groups）；要改分類，是在 Group Categories 新增、修改、封存、還原或刪除分類，或把一個分類的支出搬到另一個分類（categories），或在 New Expense 或 Edit Expense 的分類清單用「+ Add New Category」新增（ledger）：唯讀副本的支出的 Edit Expense 打得開，按 Save 才擋下（LEDGER-221.1），選著這個群組的 New Expense 也可能在它成為唯讀副本之前就開著，這兩個表單的分類清單都不能替副本加分類。這個檢查和存檔在同一個 SQLite transaction 裡，照那一刻本機資料裡的狀態，不照畫面上次讀到的，和 Use Mine 一樣（SYNC-441.1）；讓這個群組成為唯讀副本的那次同步也封存或刪除了要改、封存、還原或刪除的分類，或搬支出時要搬出或搬去的分類時也一樣，跳出的是這個提示框，不是分類存不進去的提示框（categories 的 CATEGORIES-16.1、CATEGORIES-41.1）。提示框跳出時，開著的表單——Rename Group、Rename Member、New Category 和 Edit Category——保持開啟並保留輸入，和 Edit Expense 一樣（LEDGER-221.1）；搬支出時，「Move <名稱> Expenses」的清單也保持開啟，列出的分類不變，和搬移存不進去時一樣（categories 的 CATEGORIES-41.1）。沒有表單也沒有這個清單開著的 Members 和 Group Categories 照這時的資料重畫，只能看（groups 的 GROUPS-156.2、categories 的 CATEGORIES-60.1）：Members 只列出成員，唯讀副本的 Members 沒有「Add Member」，所以名稱欄位和裡面還沒加入的名稱都不在了，它不算留著的表單。不是唯讀副本的群組和個人空間的分類照常存；封存和還原唯讀副本只改這支手機上的顯示，不在此限（groups 的 GROUPS-153.1）。
+IF the user sets out to change a group's name, members or categories, and at the moment of saving this group is already a read-only copy (SYNC-302.1), whatever the reason: not a member, left or authorization lapsed (SYNC-300.1, SYNC-301.1, sharing's SHARING-276.2)—for example, the form was opened before it became a read-only copy, or it has just become a read-only copy and the screen has not yet been redrawn from the new data—THEN the mobile app SHALL not save: this group's name, members, former members, categories and its expenses' categories are all as before, no event is written, and the events waiting to upload are as before; and show an alert titled "Read-only Copy", with a message depending on what is to be changed: for the name, "This group is a read-only copy. Its name can't be changed.", for the members, "This group is a read-only copy. Its members can't be changed.", and for the categories, "This group is a read-only copy. Its categories can't be changed.", the same kind of alert as when saving its expenses and repayments (ledger's LEDGER-221.1, LEDGER-376.1). Changing the name is saving on Rename Group; changing the members is saving on Rename Member, pressing Return in Members' name field to add a member (groups' GROUPS-29.2; tapping "Add Back" in the "Add Back" alert counts too), or choosing "Remove from Group" on Members to remove a member without a phone (groups); changing the categories is adding, editing, archiving, restoring or deleting a category on Group Categories, moving a category's expenses to another category (categories), or adding one with "+ Add New Category" in the category list of New Expense or Edit Expense (ledger): the Edit Expense of a read-only copy's expense can be opened, and is blocked only when Save is tapped (LEDGER-221.1), and a New Expense with this group chosen may also have been open since before it became a read-only copy; the category lists of these two forms cannot add categories for the copy either. This check is in the same SQLite transaction as the save, by the state in the local data at that moment, not by what the screen last read, as with Use Mine (SYNC-441.1); the same holds when the sync that made this group a read-only copy also archived or deleted the category to be edited, archived, restored or deleted, or, when moving expenses, the category the expenses are moved out of or into: the alert shown is this one, not the alert for a category that cannot be saved (categories' CATEGORIES-16.1, CATEGORIES-41.1). When the alert shows, the open forms—Rename Group, Rename Member, New Category and Edit Category—stay open and keep the input, as Edit Expense does (LEDGER-221.1); when moving expenses, the "Move <name> Expenses" list also stays open, with the categories it lists unchanged, as when moving cannot be saved (categories' CATEGORIES-41.1). Members and Group Categories with neither a form nor this list open are redrawn from the data at that time, and are view-only (groups' GROUPS-156.2, categories' CATEGORIES-60.1): Members lists only the members, and a read-only copy's Members has no "Add Member", so the name field and any name in it not yet added are gone; it does not count as a form that stays open. Categories of groups that are not read-only copies and of the personal space are saved as usual; archiving and restoring a read-only copy changes only what this phone shows, and this does not cover it (groups' GROUPS-153.1).
 
-#### Scenario: Rename Group 開著時成為唯讀副本
+#### Scenario: becoming a read-only copy while Rename Group is open
 
-- **WHEN** 名字是「Taylor」，共同帳本 Brisbane 的 Rename Group 開著時，這支手機同步，API 說它不是 Brisbane 的成員（SYNC-300.1）；把名稱改成「Brissie」後按 Save
-- **THEN** 跳出「Read-only Copy」和「This group is a read-only copy. Its name can't be changed.」；Rename Group 仍開著，欄位是「Brissie」；群組仍叫 Brisbane，待上傳的事件沒有多
+- **WHEN** the name is "Taylor", and while the shared ledger Brisbane's Rename Group is open, this phone syncs, and the API says it is not a member of Brisbane (SYNC-300.1); the name is changed to "Brissie", and Save is tapped
+- **THEN** "Read-only Copy" and "This group is a read-only copy. Its name can't be changed." show; Rename Group is still open, with "Brissie" in the field; the group is still called Brisbane, and no event waiting to upload is added
 
-#### Scenario: Rename Member 開著時成為唯讀副本
+#### Scenario: becoming a read-only copy while Rename Member is open
 
-- **WHEN** Casey 的 Rename Member 開著時 Brisbane 成為唯讀副本；把名字改成「Kasey」後按 Save
-- **THEN** 跳出「Read-only Copy」和「This group is a read-only copy. Its members can't be changed.」；Rename Member 仍開著，欄位是「Kasey」；成員仍是 Taylor、Casey 和 Blake，待上傳的事件沒有多
+- **WHEN** while Casey's Rename Member is open, Brisbane becomes a read-only copy; the name is changed to "Kasey", and Save is tapped
+- **THEN** "Read-only Copy" and "This group is a read-only copy. Its members can't be changed." show; Rename Member is still open, with "Kasey" in the field; the members are still Taylor, Casey and Blake, and no event waiting to upload is added
 
-#### Scenario: 唯讀副本的支出的表單裡新增分類
+#### Scenario: adding a category in the form of a read-only copy's expense
 
-- **WHEN** Brisbane 的 Lunch 的 Edit Expense 開著時 Brisbane 成為唯讀副本；在表單的分類清單選「+ Add New Category」，名稱填「Flights」後按 Add
-- **THEN** 跳出「Read-only Copy」和「This group is a read-only copy. Its categories can't be changed.」；New Category 仍開著，名稱是「Flights」；Brisbane 沒有分類 Flights，待上傳的事件沒有多
+- **WHEN** while the Edit Expense of Brisbane's Lunch is open, Brisbane becomes a read-only copy; "+ Add New Category" is chosen in the form's category list, the name "Flights" is filled in, and Add is tapped
+- **THEN** "Read-only Copy" and "This group is a read-only copy. Its categories can't be changed." show; New Category is still open, with the name "Flights"; Brisbane has no category Flights, and no event waiting to upload is added
 
-#### Scenario: New Expense 選著的群組成為唯讀副本之後新增分類
+#### Scenario: adding a category after the group chosen on New Expense becomes a read-only copy
 
-- **WHEN** New Expense 開著、群組選了 Brisbane 時 Brisbane 成為唯讀副本；在表單的分類清單選「+ Add New Category」，名稱填「Flights」後按 Add
-- **THEN** 跳出「Read-only Copy」和「This group is a read-only copy. Its categories can't be changed.」；New Category 仍開著，名稱是「Flights」；Brisbane 沒有分類 Flights，待上傳的事件沒有多
+- **WHEN** while New Expense is open with Brisbane chosen as the group, Brisbane becomes a read-only copy; "+ Add New Category" is chosen in the form's category list, the name "Flights" is filled in, and Add is tapped
+- **THEN** "Read-only Copy" and "This group is a read-only copy. Its categories can't be changed." show; New Category is still open, with the name "Flights"; Brisbane has no category Flights, and no event waiting to upload is added
 
-#### Scenario: Members 還沒重畫時新增和移出成員
+#### Scenario: adding and removing members before Members is redrawn
 
-- **WHEN** Brisbane 的 Members 開著，Brisbane 成為唯讀副本，原因是退出、授權失效或不是成員，Members 還沒重畫時：在名稱欄位輸入「Dana」後按 Return；或輸入前成員的名字，在「Add Back」的提示框按「Add Back」；或替沒有手機的 Blake 選「Remove from Group」
-- **THEN** 三種都跳出「Read-only Copy」和「This group is a read-only copy. Its members can't be changed.」；成員和前成員都和之前一樣，待上傳的事件沒有多；之後 Members 只列出成員，沒有名稱欄位和「Add Member」，成員列都不是按鈕
+- **WHEN** Brisbane's Members is open, and Brisbane becomes a read-only copy, with the reason left, authorization lapsed or not a member; before Members is redrawn, "Dana" is typed in the name field and Return is pressed; or a former member's name is typed, and "Add Back" is tapped in the "Add Back" alert; or "Remove from Group" is chosen for Blake, who has no phone
+- **THEN** in each of the three cases, "Read-only Copy" and "This group is a read-only copy. Its members can't be changed." show; the members and former members are all as before, and no event waiting to upload is added; after that, Members lists only the members, with no name field and no "Add Member", and no member row is a button
 
-#### Scenario: Group Categories 還沒重畫時改分類
+#### Scenario: changing categories before Group Categories is redrawn
 
-- **WHEN** Brisbane 的 Group Categories 開著，Lunch 的分類是 Food & Dining，Brisbane 成為唯讀副本，原因是退出、授權失效或不是成員，畫面還沒重畫時：新增「Flights」；或把 Other 改名為「Misc」；或封存 Food & Dining；或刪除 Other；或把 Food & Dining 的支出搬到 Shopping；或還原之前封存的 Food & Dining
-- **THEN** 每一種都跳出「Read-only Copy」和「This group is a read-only copy. Its categories can't be changed.」；Brisbane 的分類和 Lunch 的分類都和之前一樣，待上傳的事件沒有多；新增和改名時 New Category 和 Edit Category 仍開著，名稱是輸入的；搬支出時「Move Food & Dining Expenses」仍開著；封存、刪除和還原之後，Group Categories 最上面是「Read-only copy. Categories are read-only.」
+- **WHEN** Brisbane's Group Categories is open, Lunch's category is Food & Dining, and Brisbane becomes a read-only copy, with the reason left, authorization lapsed or not a member; before the screen is redrawn, "Flights" is added; or Other is renamed to "Misc"; or Food & Dining is archived; or Other is deleted; or Food & Dining's expenses are moved to Shopping; or Food & Dining, archived earlier, is restored
+- **THEN** in each case, "Read-only Copy" and "This group is a read-only copy. Its categories can't be changed." show; Brisbane's categories and Lunch's category are all as before, and no event waiting to upload is added; when adding and renaming, New Category and Edit Category are still open, with the name typed; when moving expenses, "Move Food & Dining Expenses" is still open; after archiving, deleting and restoring, the top of Group Categories is "Read-only copy. Categories are read-only."
 
-#### Scenario: 同一次同步也封存或刪除了那個分類
+#### Scenario: the same sync also archived or deleted that category
 
-- **WHEN** Brisbane 的 Group Categories 開著，Lunch 的分類是 Food & Dining，畫面還沒重畫時 Brisbane 成為唯讀副本，同一次同步也：封存了 Shopping，之後把 Food & Dining 的支出搬到 Shopping；或刪除了 Shopping，之後同樣搬；或封存了 Food & Dining，之後同樣搬；或刪除了 Food & Dining，之後同樣搬；或刪除了 Other，之後在同步前就開著的 Edit Category 把 Other 改名為「Misc」；或在同步前就開著的提示框封存 Food & Dining 或刪除 Other，而同步刪除了它；或刪除了之前封存的 Food & Dining，之後還原 Food & Dining
-- **THEN** 每一種都跳出「Read-only Copy」和「This group is a read-only copy. Its categories can't be changed.」，沒有「Unable to Save Category」或「Unable to Update Category」；Lunch 的分類是那次同步留下的：同步刪除了 Food & Dining 時是 Brisbane 的 Uncategorized（SYNC-41.1），其他時候仍是 Food & Dining；待上傳的事件沒有多；改名時 Edit Category 仍開著，名稱是「Misc」；搬支出時「Move Food & Dining Expenses」仍開著
+- **WHEN** Brisbane's Group Categories is open, Lunch's category is Food & Dining, and before the screen is redrawn, Brisbane becomes a read-only copy, and the same sync also: archived Shopping, after which Food & Dining's expenses are moved to Shopping; or deleted Shopping, after which they are moved the same way; or archived Food & Dining, after which they are moved the same way; or deleted Food & Dining, after which they are moved the same way; or deleted Other, after which Other is renamed to "Misc" on the Edit Category already open before the sync; or deleted the category that an alert already open before the sync then archives (Food & Dining) or deletes (Other); or deleted Food & Dining, archived earlier, after which Food & Dining is restored
+- **THEN** in each case, "Read-only Copy" and "This group is a read-only copy. Its categories can't be changed." show, with no "Unable to Save Category" or "Unable to Update Category"; Lunch's category is the one that sync left: Brisbane's Uncategorized when the sync deleted Food & Dining (SYNC-41.1), and still Food & Dining otherwise; no event waiting to upload is added; when renaming, Edit Category is still open, with the name "Misc"; when moving expenses, "Move Food & Dining Expenses" is still open
 
-#### Scenario: 別的群組和個人空間照常
+#### Scenario: other groups and the personal space as usual
 
-- **WHEN** Brisbane 成為唯讀副本之後，把還不是共同帳本的 Tokyo 改名為「Kyoto」，在 Tokyo 加入成員 Dana，在個人空間新增分類「Gym」
-- **THEN** 三件事都存下了，沒有跳出提示框
+- **WHEN** after Brisbane becomes a read-only copy, Tokyo, which is not a shared ledger yet, is renamed to "Kyoto", the member Dana is added in Tokyo, and the category "Gym" is added in the personal space
+- **THEN** all three changes are saved, and no alert shows
 
-#### Scenario: 另一個共同帳本照常
+#### Scenario: another shared ledger as usual
 
-- **WHEN** Tokyo 也是這支手機在裡面的共同帳本；Brisbane 成為唯讀副本之後，把 Tokyo 改名為「Kyoto」，在 Kyoto 加入成員 Dana，在 Kyoto 的 Group Categories 新增分類「Flights」
-- **THEN** 三件事都存下了，沒有跳出提示框；Kyoto 仍是這支手機在裡面的共同帳本，不是唯讀副本
+- **WHEN** Tokyo is also a shared ledger this phone is in; after Brisbane becomes a read-only copy, Tokyo is renamed to "Kyoto", the member Dana is added in Kyoto, and the category "Flights" is added on Kyoto's Group Categories
+- **THEN** all three changes are saved, and no alert shows; Kyoto is still a shared ledger this phone is in, not a read-only copy
 
-### Requirement: SYNC-376.1 共同帳本成為唯讀副本時，開著的 Invite 關閉，撤回也不送出
+### Requirement: SYNC-376.1 When a shared ledger becomes a read-only copy, an open Invite closes, and revoking is not sent either
 
-WHEN 共同帳本成為唯讀副本，不管原因（groups 的 GROUPS-155.5 列出的那幾種）和是哪一次同步或哪一個操作讓它成為唯讀副本，而它的 Invite 開著，the mobile app SHALL 關閉 Invite，回到 Members，和 Invite 顯示的邀請被永久刪除時一樣（SYNC-81.1），不跳出提示框，不送任何請求；Members 這時照 GROUPS-156.2 只能看，沒有「Invite with Link」。IF 使用者在「Revoke Link?」（sharing 的 SHARING-102.1）按「Revoke」，而這時這個群組已經是唯讀副本——提示框是它成為唯讀副本之前跳出的——THEN the mobile app SHALL 不送撤回的請求（SYNC-302.1），不寫事件，也不跳出「Unable to Revoke Link」（SHARING-103.1）。這支手機存著的它的邀請留在本機資料裡，和唯讀副本的其他紀錄一樣不改（SYNC-302.1）。
+WHEN a shared ledger becomes a read-only copy, whatever the reason (the ones groups' GROUPS-155.5 lists) and whichever sync or action made it a read-only copy, and its Invite is open, the mobile app SHALL close Invite and go back to Members, as when the invite Invite shows is permanently deleted (SYNC-81.1), showing no alert and sending no request; Members is then view-only as GROUPS-156.2 says, with no "Invite with Link". IF the user taps "Revoke" in "Revoke Link?" (sharing's SHARING-102.1), and by then this group is already a read-only copy—the alert showed before it became a read-only copy—THEN the mobile app SHALL not send the request that revokes the invite (SYNC-302.1), not write an event, and not show "Unable to Revoke Link" (SHARING-103.1). Its invites this phone stores stay in the local data, unchanged like the read-only copy's other records (SYNC-302.1).
 
-#### Scenario: 被移除時 Invite 開著
+#### Scenario: Invite is open when this phone is removed
 
-- **WHEN** Brisbane 的 Invite 顯示別支手機建立的邀請時，這支手機同步，API 說它不是 Brisbane 的成員（SYNC-300.1）
-- **THEN** Invite 關閉，顯示 Members，沒有「Invite with Link」；沒有跳出提示框；API 沒有收到撤回的請求
+- **WHEN** while Brisbane's Invite shows an invite another phone created, this phone syncs, and the API says it is not a member of Brisbane (SYNC-300.1)
+- **THEN** Invite closes, and Members shows, with no "Invite with Link"; no alert shows; the API receives no request that revokes the invite
 
-#### Scenario: 被接手時 Invite 開著
+#### Scenario: Invite is open when this phone is taken over
 
-- **WHEN** Brisbane 的 Invite 顯示別支手機建立的邀請時，這支手機同步，API 說另一支手機接手了它在 Brisbane 的位置（SYNC-330.2）
-- **THEN** Invite 關閉，顯示 Members，沒有「Invite with Link」；沒有跳出提示框；API 沒有收到撤回的請求
+- **WHEN** while Brisbane's Invite shows an invite another phone created, this phone syncs, and the API says another phone took over its place in Brisbane (SYNC-330.2)
+- **THEN** Invite closes, and Members shows, with no "Invite with Link"; no alert shows; the API receives no request that revokes the invite
 
-#### Scenario: Revoke Link? 開著時
+#### Scenario: while Revoke Link? is open
 
-- **WHEN** 在 Brisbane 的 Invite 按「Revoke Link」，「Revoke Link?」還開著時，這支手機同步，API 說它不是 Brisbane 的成員；接著按「Revoke」
-- **THEN** API 沒有收到撤回的請求；沒有跳出「Unable to Revoke Link」；待上傳的事件沒有多
+- **WHEN** "Revoke Link" is tapped on Brisbane's Invite, and while "Revoke Link?" is still open, this phone syncs, and the API says it is not a member of Brisbane; then "Revoke" is tapped
+- **THEN** the API receives no request that revokes the invite; "Unable to Revoke Link" does not show; no event waiting to upload is added
 
-### Requirement: SYNC-304.1 鑰匙世代比已經收過的小的事件不套用
+### Requirement: SYNC-304.1 Events whose key epoch is smaller than one already received are not applied
 
-IF 下載的一頁裡，有事件的鑰匙世代比這支手機在這個共同帳本收過的最大鑰匙世代小，THEN the mobile app SHALL 不解開也不套用它，留下和 SYNC-31.2 一樣的不套用的紀錄，原因是鑰匙世代，內容是空值；它沒有交去判定（SYNC-28.3），所以上傳的裝置 ID 是這支手機的也不記成沒有套用的變更（SYNC-350.1），本機資料沒有任何地方退回；cursor 照常移到它之後，它後面的事件照常套用。這支手機在一個共同帳本收過的最大鑰匙世代，是它存下的每一頁裡事件的鑰匙世代的最大值，記在本機資料，還沒有存過任何一頁時是 0；匯入快照不改它，本機資料回到較早的樣子時它跟著回去（SYNC-92.2）。API 只收現在的鑰匙世代的上傳，換鑰匙只往上換（SHARING-252.1），所以照規定運作的 API 回傳的事件，鑰匙世代不會往下：離開了的手機用舊鑰匙寫的事件就算被放進群組，也沒有手機會套用。
+IF a downloaded page has an event whose key epoch is smaller than the greatest key epoch this phone has received in this shared ledger, THEN the mobile app SHALL neither decrypt nor apply it, and leave a record as SYNC-31.2 does, whose reason is the key epoch and whose content is null; it is not given to be judged (SYNC-28.3), so even when the uploader's device ID is this phone's, it is not recorded as a change not applied (SYNC-350.1), and nothing in the local data is rolled back; the cursor moves past it as usual, and the events after it are applied as usual. The greatest key epoch this phone has received in a shared ledger is the greatest of the key epochs of the events in every page it has stored, recorded in the local data, and 0 while it has stored no page yet; importing a snapshot does not change it, and when the local data goes back to an earlier state, it goes back with it (SYNC-92.2). The API accepts uploads only under the current key epoch, and the key is only rotated upward (SHARING-252.1), so the key epochs of the events an API working by the rules returns never go down: even when events a phone that has left wrote with an old key are put into the group, no phone applies them.
 
-#### Scenario: 換過鑰匙之後出現舊世代的事件
+#### Scenario: an event of an old epoch appears after the key has been rotated
 
-- **WHEN** Taylor 的手機有 Brisbane 鑰匙世代 1 和 2 的群組鑰匙；API 回傳的一頁依序是鑰匙世代 1 的 Lunch、鑰匙世代 2 的 Taxi，和用鑰匙世代 1 的群組鑰匙加密、鑰匙世代是 1 的 Coffee
-- **THEN** Brisbane 有 Lunch 和 Taxi，沒有 Coffee；留下一筆不套用的紀錄，是 Coffee 的事件 ID、上傳的裝置 ID 和收到時間，原因是鑰匙世代，內容是空值；cursor 是 3
+- **WHEN** Taylor's phone has the group keys of Brisbane's key epochs 1 and 2; a page the API returns has, in order, Lunch under key epoch 1, Taxi under key epoch 2, and Coffee, encrypted with the group key of key epoch 1, with key epoch 1
+- **THEN** Brisbane has Lunch and Taxi, and no Coffee; Coffee's event leaves one record: its event ID, the uploader's device ID and the received time, the reason is the key epoch, and the content is null; the cursor is 3
 
-#### Scenario: 之後的事件照常套用
+#### Scenario: later events are applied as usual
 
-- **WHEN** 接著 API 回傳鑰匙世代 2 的 Supper
-- **THEN** Brisbane 有 Supper
+- **WHEN** next, the API returns Supper under key epoch 2
+- **THEN** Brisbane has Supper
 
-#### Scenario: 同一個世代和更大的世代
+#### Scenario: the same epoch and a greater epoch
 
-- **WHEN** API 回傳的一頁依序是鑰匙世代 1、1、2、2 的四個事件
-- **THEN** 四個都套用了，沒有不套用的紀錄
+- **WHEN** a page the API returns has, in order, four events under key epochs 1, 1, 2 and 2
+- **THEN** all four are applied, and there are no records events not applied leave
 
-#### Scenario: 沒有那個世代的鑰匙也一樣
+#### Scenario: the same without the key of that epoch
 
-- **WHEN** Taylor 的手機只有鑰匙世代 2 的群組鑰匙，收過鑰匙世代 2 的事件；API 回傳鑰匙世代 1 的 Coffee
-- **THEN** 留下原因是鑰匙世代的紀錄，cursor 移到它之後；這次同步沒有因為少了鑰匙世代 1 的群組鑰匙停下來（SYNC-73.1）
+- **WHEN** Taylor's phone has only the group key of key epoch 2, and has received events of key epoch 2; the API returns Coffee under key epoch 1
+- **THEN** a record whose reason is the key epoch is left, and the cursor moves past it; this sync does not stop for lack of the group key of key epoch 1 (SYNC-73.1)
 
-#### Scenario: 重新啟動之後
+#### Scenario: after relaunching
 
-- **WHEN** Taylor 的手機收過鑰匙世代 2 的事件之後重新啟動 app；API 回傳鑰匙世代 1 的 Coffee
-- **THEN** Coffee 沒有套用，留下原因是鑰匙世代的紀錄
+- **WHEN** after Taylor's phone has received events of key epoch 2, the app is relaunched; the API returns Coffee under key epoch 1
+- **THEN** Coffee is not applied, and a record whose reason is the key epoch is left
 
-#### Scenario: 這支手機上傳的
+#### Scenario: uploaded by this phone
 
-- **WHEN** Taylor 的手機收過鑰匙世代 2 的事件；API 回傳鑰匙世代 1 的 Coffee，上傳的裝置 ID 是 Taylor 的手機的
-- **THEN** Coffee 沒有套用，留下原因是鑰匙世代的紀錄；Brisbane 沒有沒有套用的變更
+- **WHEN** Taylor's phone has received events of key epoch 2; the API returns Coffee under key epoch 1, uploaded with Taylor's phone's device ID
+- **THEN** Coffee is not applied, and a record whose reason is the key epoch is left; Brisbane has no change not applied
 
-### Requirement: SYNC-305.1 套用了鑰匙世代比較新的事件時，這支手機的鑰匙世代跟上
+### Requirement: SYNC-305.1 When events with a newer key epoch are applied, this phone's key epoch catches up
 
-WHEN 手機 app 存下下載的一頁，而這一頁裡它解開的事件——套用的和判定不套用的都算——有鑰匙世代比本機資料記著的這支手機在這個共同帳本的鑰匙世代（SYNC-94.1）大的，the mobile app SHALL 在存下這一頁的同一個 SQLite transaction 裡，把那個鑰匙世代改成其中最大的那一個。本機資料回到較早的樣子之後（SYNC-92.2），secure store 裡的群組鑰匙比本機資料記著的世代新：手機 app 不到 secure store 裡找有哪些鑰匙（SYNC-94.1），是靠解得開的事件知道自己有那一把；沒有事件可以解、要向 API 拿鑰匙之前，它照名稱讀下一個世代的那一把（sharing 的 SHARING-278.1）。這樣之後的上傳一開始就用對的鑰匙世代，拿鑰匙時的 `after` 也接在這支手機真正有的最後一把之後（sharing 的 SHARING-278.1、SHARING-279.1）；不這樣的話，API 給它的下一個 box 的鑰匙世代不是它記著的世代加 1，它永遠存不下那把鑰匙。
+WHEN the mobile app stores a downloaded page, and among the events of this page it decrypted—those applied and those judged not applied all count—one has a key epoch greater than this phone's key epoch in this shared ledger as the local data records it (SYNC-94.1), the mobile app SHALL, in the same SQLite transaction that stores this page, change that key epoch to the greatest among them. After the local data goes back to an earlier state (SYNC-92.2), the group keys in the secure store are newer than the epoch the local data records: the mobile app does not look in the secure store for which keys there are (SYNC-94.1), and learns that it has a key from the events it can decrypt; with no event to decrypt, right before getting keys from the API, it reads the key of the next epoch by name (sharing's SHARING-278.1). This way, later uploads use the right key epoch from the start, and the `after` when getting keys follows the last key this phone really has (sharing's SHARING-278.1, SHARING-279.1); otherwise, the key epoch of the next box the API gives it is not the epoch it records plus 1, and it can never store that key.
 
-#### Scenario: 本機資料回到換鑰匙之前
+#### Scenario: the local data goes back to before a key rotation
 
-- **WHEN** Taylor 的手機在鑰匙世代 1 時留下本機資料的複本；之後 Brisbane 換了兩次鑰匙，這支手機存下鑰匙世代 2 和 3 的群組鑰匙；本機資料換回那份複本，再同步
-- **THEN** 同步之後這支手機的鑰匙世代是 3；接著新增 Lunch 並同步，第一個上傳的鑰匙世代就是 3，API 存下了它
+- **WHEN** Taylor's phone keeps a copy of its local data while at key epoch 1; after that, Brisbane's key is rotated two times, and this phone stores the group keys of key epochs 2 and 3; the local data is replaced with that copy, and it syncs again
+- **THEN** after the sync, this phone's key epoch is 3; next, Lunch is added and synced, the key epoch of the first upload is 3 right away, and the API stores it
 
-#### Scenario: 之後再換鑰匙
+#### Scenario: rotating the key again later
 
-- **WHEN** 接著 Brisbane 又換了一次鑰匙，Taylor 的手機同步
-- **THEN** 拿鑰匙的請求的 `after` 是 3；這支手機存下鑰匙世代 4 的群組鑰匙，那個世代的事件套用了
+- **WHEN** next, Brisbane's key is rotated again, and Taylor's phone syncs
+- **THEN** the `after` of the request that gets keys is 3; this phone stores the group key of key epoch 4, and that epoch's events are applied
 
-#### Scenario: 沒有比較新的事件
+#### Scenario: no newer events
 
-- **WHEN** 下載的一頁裡，事件的鑰匙世代都不比這支手機的鑰匙世代大
-- **THEN** 這支手機的鑰匙世代不變
+- **WHEN** in a downloaded page, the key epochs of the events are all no greater than this phone's key epoch
+- **THEN** this phone's key epoch is unchanged
 
-### Requirement: SYNC-306.2 成為唯讀副本時，比記著的鑰匙世代新的群組鑰匙也刪掉
+### Requirement: SYNC-306.2 When a group becomes a read-only copy, group keys newer than the recorded key epoch are deleted too
 
-WHEN 群組成為唯讀副本，the mobile app SHALL 除了 SYNC-302.1 說的那幾把，也刪掉 secure store 裡它比這支手機在它的鑰匙世代新的群組鑰匙：從那個鑰匙世代的下一個起，一個世代接一個世代看 secure store 裡有沒有那個名稱的項目（SYNC-66.1），有就刪掉，值寫得對不對都刪，到第一個沒有項目的世代為止。讀不了一個世代的項目時，當成那個世代沒有項目，不再往上看；刪不掉的那一把留著，接著看下一個世代；群組都照樣成為唯讀副本。本機資料回到較早的樣子之後（SYNC-92.2），secure store 裡的群組鑰匙可以比本機資料記著的世代新（SYNC-305.1）；這支手機還沒跟上就不再是成員時，那幾把也不留在手機上：不再是成員的手機刪掉它每一把群組鑰匙（ADR-0015、ADR-0041）。
+WHEN a group becomes a read-only copy, the mobile app SHALL, besides the keys SYNC-302.1 names, also delete its group keys in the secure store that are newer than this phone's key epoch in it: starting from the epoch after that key epoch, it looks, epoch by epoch, whether the secure store has an entry of that name (SYNC-66.1), deletes it when there is one, whether or not its value is well-formed, and stops at the first epoch with no entry. When the entry of an epoch cannot be read, it treats that epoch as having no entry and looks no further; a key that cannot be deleted is left, and it goes on to the next epoch; in every case the group still becomes a read-only copy. After the local data goes back to an earlier state (SYNC-92.2), the group keys in the secure store can be newer than the epoch the local data records (SYNC-305.1); when this phone stops being a member before it has caught up, those keys do not stay on the phone either: a phone that is no longer a member deletes every one of its group keys (ADR-0015, ADR-0041).
 
-#### Scenario: 本機資料回到換鑰匙之前，接著被移除
+#### Scenario: the local data goes back to before a key rotation, then the phone is removed
 
-- **WHEN** Dana 的手機在鑰匙世代 1 時留下本機資料的複本；之後 Brisbane 換了鑰匙，這支手機存下鑰匙世代 2 的群組鑰匙；本機資料換回那份複本；它再同步之前，Taylor 的手機把它移除了；之後它同步
-- **THEN** Brisbane 是唯讀副本，原因是不是成員；secure store 裡沒有 `group-key.<Brisbane 的群組 ID>.1`，也沒有 `group-key.<Brisbane 的群組 ID>.2`
+- **WHEN** Dana's phone keeps a copy of its local data while at key epoch 1; after that, Brisbane's key is rotated, and this phone stores the group key of key epoch 2; the local data is replaced with that copy; before it syncs again, Taylor's phone removes it; after that, it syncs
+- **THEN** Brisbane is a read-only copy, with the reason not a member; the secure store has neither `group-key.<Brisbane's group ID>.1` nor `group-key.<Brisbane's group ID>.2`
 
-#### Scenario: 讀不了的項目
+#### Scenario: an entry that cannot be read
 
-- **WHEN** 和上一個情境一樣，只是 secure store 裡另外有鑰匙世代 3 的群組鑰匙；它同步時，secure store 讀不了 `group-key.<Brisbane 的群組 ID>.2` 這個項目
-- **THEN** Brisbane 是唯讀副本，原因是不是成員；secure store 裡沒有 `group-key.<Brisbane 的群組 ID>.1`，`group-key.<Brisbane 的群組 ID>.2` 和 `group-key.<Brisbane 的群組 ID>.3` 都還在
+- **WHEN** the same as the previous scenario, except that the secure store also has the group key of key epoch 3; when it syncs, the secure store cannot read the entry `group-key.<Brisbane's group ID>.2`
+- **THEN** Brisbane is a read-only copy, with the reason not a member; the secure store does not have `group-key.<Brisbane's group ID>.1`, and `group-key.<Brisbane's group ID>.2` and `group-key.<Brisbane's group ID>.3` are each still there
 
-#### Scenario: 刪不掉的項目
+#### Scenario: an entry that cannot be deleted
 
-- **WHEN** 和上一個情境一樣，secure store 讀得了每個項目，只是刪不掉 `group-key.<Brisbane 的群組 ID>.2`
-- **THEN** Brisbane 是唯讀副本，原因是不是成員；secure store 裡還有 `group-key.<Brisbane 的群組 ID>.2`，沒有 `group-key.<Brisbane 的群組 ID>.1` 和 `group-key.<Brisbane 的群組 ID>.3`
+- **WHEN** the same as the previous scenario, and the secure store can read every entry, except that it cannot delete `group-key.<Brisbane's group ID>.2`
+- **THEN** Brisbane is a read-only copy, with the reason not a member; the secure store still has `group-key.<Brisbane's group ID>.2`, and has neither `group-key.<Brisbane's group ID>.1` nor `group-key.<Brisbane's group ID>.3`
 
-### Requirement: SYNC-310.1 成員手機列出群組每支成員手機上次同步的時間
+### Requirement: SYNC-310.1 A member phone lists the last sync time of each member phone of the group
 
-WHEN 成員手機送 `GET /groups/<群組 ID>/devices`，the API SHALL 回答狀態碼 200 和 `{"devices":[…]}`：這個群組這時的每一支成員手機各一項，送請求的那一支也在裡面，依裝置 ID 從小到大（SYNC-1.1 比裝置 ID 的比法）；每一項剛好有 `deviceId` 和 `syncedAtMs` 兩個欄位，`syncedAtMs` 是 API 記著的那支手機在這個群組的進度的時間（SYNC-58.1），沒有進度的手機是 `null`。進度的時間不只來自得到一頁的下載：被同意加入的手機，是同意那一刻的時間（sharing 的 SHARING-173.2），到它自己下載才換掉；得到需要快照或從這裡接著的回答的下載也記（SYNC-136.2、SYNC-171.1）。所以它說的是那支手機最後一次為這個群組的事件找過 API 而被受理、或被同意加入的時間，不是它最後一次拿到資料的時間；`null` 只有建立群組之後沒有下載過的手機才有。回應帶著 `Cache-Control: no-store`。這是簽名的請求，先通過 sharing 的檢查。這個請求不改資料庫裡這個群組的任何東西：不記進度，也不改誰在等快照（SYNC-162.1），所以問上次同步的時間不算同步；API 也不為它多存什麼（SYNC-61.6）。群組需要換鑰匙時（sharing 的 SHARING-256.1）照常回答。
+WHEN a member phone sends `GET /groups/<group ID>/devices`, the API SHALL answer with status code 200 and `{"devices":[…]}`: one item for each member phone of this group at this time, the one sending the request included, in ascending order of device ID (compared the way SYNC-1.1 compares device IDs); each item has exactly the two fields `deviceId` and `syncedAtMs`, `syncedAtMs` being the time of that phone's progress in this group as the API records it (SYNC-58.1), and `null` for a phone with no progress. The time of the progress does not come only from downloads that got a page: for a phone approved to join, it is the moment of the approval (sharing's SHARING-173.2), until its own download replaces it; downloads that get the answer that a snapshot is needed or the answer to continue from here record it too (SYNC-136.2, SYNC-171.1). So it says when that phone last went to the API for this group's events and was accepted, or was approved to join, not when it last got data; only a phone that has not downloaded since the group was created has `null`. The response carries `Cache-Control: no-store`. This is a signed request, which passes sharing's checks first. This request changes nothing of this group in the database: it records no progress, nor changes who is waiting for a snapshot (SYNC-162.1), so asking for the last sync time does not count as syncing; nor does the API store anything more for it (SYNC-61.6). While the group needs a key rotation (sharing's SHARING-256.1), it answers as usual.
 
-#### Scenario: 三支成員手機
+#### Scenario: three member phones
 
-- **WHEN** Casey 的手機建立 Brisbane，之後 Taylor 的和 Dana 的手機成為它的成員手機；Taylor 的手機在 T+1,000 從 cursor 0 下載，Casey 的手機在 T+2,000 從 cursor 0 下載，Dana 的手機沒有下載過；Taylor 的手機在 T+3,000 送 `GET /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/devices`
-- **THEN** 回應是 200，`devices` 有三項，依裝置 ID 從小到大，不是依加入的先後：Taylor 的手機的 `syncedAtMs` 是 1794983521000，Casey 的是 1794983522000，Dana 的是 `null`；每一項只有 `deviceId` 和 `syncedAtMs`；標頭有 `Cache-Control: no-store`
+- **WHEN** Casey's phone creates Brisbane, after which Taylor's phone and Dana's phone become its member phones; Taylor's phone downloads from cursor 0 at T+1,000, Casey's phone downloads from cursor 0 at T+2,000, and Dana's phone has not downloaded; Taylor's phone sends `GET /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/devices` at T+3,000
+- **THEN** the response is 200, and `devices` has three items, in ascending order of device ID, not in the order they joined: Taylor's phone's `syncedAtMs` is 1794983521000, Casey's is 1794983522000, and Dana's is `null`; each item has only `deviceId` and `syncedAtMs`; the headers have `Cache-Control: no-store`
 
-#### Scenario: 新的蓋掉舊的
+#### Scenario: the new overwrites the old
 
-- **WHEN** 接著 Casey 的手機在 T+4,000 再下載一次，Taylor 的手機再問
-- **THEN** Casey 的手機的 `syncedAtMs` 是 1794983524000
+- **WHEN** next, Casey's phone downloads again at T+4,000, and Taylor's phone asks again
+- **THEN** Casey's phone's `syncedAtMs` is 1794983524000
 
-#### Scenario: 上傳和被拒絕的下載不算
+#### Scenario: uploads and refused downloads do not count
 
-- **WHEN** Casey 的手機的進度是 T+2,000；它在 T+5,000 上傳一個事件，在 T+6,000 送一個沒有帶 cursor 的下載；Taylor 的手機再問
-- **THEN** Casey 的手機的 `syncedAtMs` 仍是 1794983522000
+- **WHEN** Casey's phone's progress is T+2,000; it uploads one event at T+5,000, and at T+6,000 sends a download that carries no cursor; Taylor's phone asks again
+- **THEN** Casey's phone's `syncedAtMs` is still 1794983522000
 
-#### Scenario: 被同意加入、還沒有同步過的手機
+#### Scenario: a phone approved to join that has not synced yet
 
-- **WHEN** Taylor 的手機建立 Brisbane，沒有下載過；它在 T+1,000 同意 Casey 的手機的申請（sharing 的 SHARING-173.2）；Casey 的手機還沒有送過任何下載，Taylor 的手機問
-- **THEN** `devices` 是 Taylor 的手機、`syncedAtMs` 是 `null`，和 Casey 的手機、`syncedAtMs` 是 1794983521000
+- **WHEN** Taylor's phone creates Brisbane, and has not downloaded; at T+1,000 it approves Casey's phone's request (sharing's SHARING-173.2); Casey's phone has not sent any download yet, and Taylor's phone asks
+- **THEN** `devices` is Taylor's phone, with `syncedAtMs` `null`, and Casey's phone, with `syncedAtMs` 1794983521000
 
-#### Scenario: 得到需要快照的回答的手機
+#### Scenario: a phone that got the answer that a snapshot is needed
 
-- **WHEN** Brisbane 的五個事件在清除裡都刪了；API 的時間是 T+31D 時，Casey 的手機從 cursor 2 下載，得到需要快照的回答；Taylor 的手機問
-- **THEN** Casey 的手機的 `syncedAtMs` 是 T+31D 的毫秒：它沒有得到一頁，API 仍記下了它的進度
+- **WHEN** Brisbane's five events have all been deleted by the cleanup; when the API's time is T+31D, Casey's phone downloads from cursor 2 and gets the answer that a snapshot is needed; Taylor's phone asks
+- **THEN** Casey's phone's `syncedAtMs` is the milliseconds of T+31D: it did not get a page, and the API still recorded its progress
 
-#### Scenario: 問不算同步
+#### Scenario: asking does not count as syncing
 
-- **WHEN** Taylor 的手機的進度是 cursor 0 和 T+1,000；Taylor 的手機在 T+9,000 問，Casey 的手機也問
-- **THEN** 兩個回應裡 Taylor 的手機的 `syncedAtMs` 都是 1794983521000；資料庫裡 Brisbane 的每支成員手機的進度、是不是在等快照和記成是的時間都和問之前一樣
+- **WHEN** Taylor's phone's progress is cursor 0 and T+1,000; Taylor's phone asks at T+9,000, and Casey's phone asks too
+- **THEN** in each of the two responses, Taylor's phone's `syncedAtMs` is 1794983521000; in the database, the progress of each member phone of Brisbane, whether it is waiting for a snapshot and the time it was recorded as waiting are all as before the asking
 
-#### Scenario: 別的群組
+#### Scenario: another group
 
-- **WHEN** Taylor 的手機也是 Tokyo 的成員手機，在 T+7,000 下載 Tokyo；Blake 的手機只是 Tokyo 的成員手機；Taylor 的手機問 Brisbane 的，再問 Tokyo 的
-- **THEN** Brisbane 的回應沒有 Blake 的手機，Taylor 的手機的 `syncedAtMs` 是 1794983521000；Tokyo 的回應有 Taylor 的和 Blake 的兩項，Taylor 的手機的是 1794983527000
+- **WHEN** Taylor's phone is also a member phone of Tokyo, and downloads Tokyo at T+7,000; Blake's phone is a member phone of Tokyo only; Taylor's phone asks for Brisbane's, then for Tokyo's
+- **THEN** Brisbane's response has no item for Blake's phone, and Taylor's phone's `syncedAtMs` is 1794983521000; Tokyo's response has two items, Taylor's and Blake's, Taylor's phone's being 1794983527000
 
-#### Scenario: 離開的手機不在裡面
+#### Scenario: a phone that left is not in it
 
-- **WHEN** Casey 的手機退出 Brisbane（sharing 的 SHARING-254.1）之後，Taylor 的手機問
-- **THEN** 回應是 200，`devices` 只有 Taylor 的和 Dana 的：群組這時需要換鑰匙，照常回答
+- **WHEN** after Casey's phone leaves Brisbane (sharing's SHARING-254.1), Taylor's phone asks
+- **THEN** the response is 200, and `devices` has only Taylor's and Dana's: the group needs a key rotation now, and the API answers as usual
 
-### Requirement: SYNC-311.1 列出成員手機的請求寫得不對，或不是成員手機送的
+### Requirement: SYNC-311.1 The request that lists member phones is malformed, or is not sent by a member phone
 
-IF 列出成員手機的請求（SYNC-310.1）寫得不對，也就是群組 ID 不是小寫的第 4 版 UUID，或網址帶了查詢，THEN the API SHALL 拒絕，原因是內容不對；IF 送請求的手機不是這個群組的成員手機，沒有這個群組時也一樣，THEN the API SHALL 拒絕，原因是不是成員，回應和從來不是成員手機的手機的下載被這樣拒絕時一模一樣（SYNC-49.3）：被接手的手機得到的也是這樣，不帶標頭 `x-replaced`（sharing 的 SHARING-305.1）。兩個問題都有時，回報的是這個順序裡最前面的原因：sharing 對簽名的請求的檢查、內容不對、不是成員（SYNC-60.3 的順序）。被拒絕的請求不回傳任何一支成員手機的裝置 ID 和時間。
+IF the request that lists member phones (SYNC-310.1) is malformed, that is, the group ID is not a lowercase version 4 UUID, or the URL carries a query, THEN the API SHALL refuse it with the reason invalid body; IF the phone sending the request is not a member phone of this group, and the same when there is no such group, THEN the API SHALL refuse it with the reason not a member, the response exactly the same as when the download of a phone that was never a member phone is refused this way (SYNC-49.3): a phone taken over gets the same too, without the header `x-replaced` (sharing's SHARING-305.1). When the two problems are both present, the reason reported is the earliest in this order: sharing's checks on signed requests, invalid body, not a member (SYNC-60.3's order). A refused request returns no member phone's device ID or time.
 
-#### Scenario: 寫得不對
+#### Scenario: malformed
 
-- **WHEN** Taylor 的手機列出成員手機時，群組 ID 是大寫的 `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8` 或 `brisbane`；或網址後面帶 `?x=1` 或 `?after=0`
-- **THEN** 都被拒絕，原因是內容不對（400）
+- **WHEN** Taylor's phone lists member phones with the group ID in uppercase, `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8`, or `brisbane`; or with `?x=1` or `?after=0` after the URL
+- **THEN** each is refused with the reason invalid body (400)
 
-#### Scenario: 不是成員手機
+#### Scenario: not a member phone
 
-- **WHEN** Blake 的手機註冊過，不是 Brisbane 的成員手機，它列出 Brisbane 的成員手機；Taylor 的手機列出一個沒有人建立過的群組的成員手機
-- **THEN** 兩個請求都被拒絕，原因是不是成員（403），回應的內容只有那個原因
+- **WHEN** Blake's phone is registered and is not a member phone of Brisbane, and it lists Brisbane's member phones; Taylor's phone lists the member phones of a group nobody has ever created
+- **THEN** the two requests are each refused with the reason not a member (403), and the response's body has only that reason
 
-#### Scenario: 寫法先於是不是成員
+#### Scenario: the form before whether it is a member
 
-- **WHEN** Blake 的手機列出 Brisbane 的成員手機，網址後面帶 `?x=1`
-- **THEN** 被拒絕，原因是內容不對
+- **WHEN** Blake's phone lists Brisbane's member phones with `?x=1` after the URL
+- **THEN** it is refused with the reason invalid body
 
-#### Scenario: 沒簽名或沒註冊
+#### Scenario: no signature, or not registered
 
-- **WHEN** 列出 Brisbane 的成員手機的請求沒帶簽名的四個欄位，或由還沒註冊的手機簽名
-- **THEN** 被拒絕，原因是簽名
+- **WHEN** the request that lists Brisbane's member phones carries none of the four fields of a signed request, or is signed by a phone that is not registered yet
+- **THEN** it is refused with the reason signature
 
-### Requirement: SYNC-312.1 同樣的路徑配上別的方法，不是列出成員手機的請求
+### Requirement: SYNC-312.1 The same path with another method is not a request that lists member phones
 
-IF 簽名的請求打 `/groups/<群組 ID>/devices` 而方法不是 `GET`，THEN the API SHALL 把它當成路徑沒有路由的請求，回答找不到，不改任何群組。`HEAD` 也一樣：它不是列出成員手機。
+IF a signed request goes to `/groups/<group ID>/devices` with a method other than `GET`, THEN the API SHALL treat it as a request whose path has no route, answer not found, and change no group. The same holds for `HEAD`: it is not listing member phones.
 
-#### Scenario: 別的方法
+#### Scenario: other methods
 
-- **WHEN** Taylor 的手機對 `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/devices` 送 `HEAD`、`POST`、`PUT`、`PATCH` 和 `DELETE`
-- **THEN** 五個請求都得到找不到（404），不是任何一種拒絕；Brisbane 的成員手機和它們的進度都和之前一樣
+- **WHEN** Taylor's phone sends `HEAD`, `POST`, `PUT`, `PATCH` and `DELETE` to `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/devices`
+- **THEN** all five requests get not found (404), not any kind of refusal; Brisbane's member phones and their progress are all the same as before
 
-### Requirement: SYNC-313.1 手機記下每個共同帳本上次同步的時間
+### Requirement: SYNC-313.1 The phone records each shared ledger's last sync time
 
-WHEN 一個共同帳本的一個下載得到 cursor 之後的一頁（SYNC-69.2），the mobile app SHALL 記下這個共同帳本上次同步的時間：這時手機的時鐘，以毫秒計，蓋掉之前記的。沒有事件的一頁也算；手機停在其中一個事件、沒有把它存完的一頁也算，不論是停在不認得格式版本的事件（SYNC-74.1）還是沒有鑰匙的事件（SYNC-73.1）：手機連到了群組，那一頁一個事件都沒存下也記。存下事件的一頁，時間和那些事件、cursor 在同一個 SQLite transaction 裡存下（SYNC-70.1）。不是 cursor 之後的一頁的回應（SYNC-71.4）不記，內容像一頁、第一個事件的序號卻不是 cursor 的下一個的，和沒有事件、請求帶的卻不是存下那一刻的 cursor 的，也一樣；別的回應——拒絕、需要快照的回答、從這裡接著的回答和看不懂的回應——和沒有得到回應都不改它；列出成員手機（SYNC-320.1）也不改它。它記在本機資料，每個共同帳本各記各的，重新啟動 app 之後還在；`sync` 匯出 `lastSyncedAt(database, groupId)`，讓手機 app 的其他功能讀得到：還沒有得到過一頁的共同帳本和不是共同帳本的群組是 `null`。
+WHEN a download of a shared ledger gets the page after the cursor (SYNC-69.2), the mobile app SHALL record this shared ledger's last sync time: the phone's clock at that moment, in milliseconds, overwriting the one recorded before. A page with no events counts too; so does a page at one of whose events the phone stops without storing it fully, whether it stops at an event with an unsupported format version (SYNC-74.1) or at an event with no key (SYNC-73.1): the phone reached the group, and it records the time even when that page stored no event at all. For a page that stores events, the time is stored in the same SQLite transaction as those events and the cursor (SYNC-70.1). A response that is not the page after the cursor (SYNC-71.4) does not record it, and likewise one whose body looks like a page but whose first event's sequence number is not the one after the cursor, and one that has no events while what its request carried is not the cursor as of the moment it is stored; other responses—refusals, the answer that a snapshot is needed, the answer to continue from here and responses the phone cannot read—and getting no response do not change it; listing member phones (SYNC-320.1) does not change it either. It is recorded in the local data, separately for each shared ledger, and is still there after the app is relaunched; `sync` exports `lastSyncedAt(database, groupId)`, so the mobile app's other features can read it: it is `null` for a shared ledger that has not got a page yet and for a group that is not a shared ledger.
 
-#### Scenario: 得到一頁
+#### Scenario: getting a page
 
-- **WHEN** Taylor 的手機的時鐘是 `2026-10-30T04:01:00Z`，它同步 Brisbane，下載得到沒有事件的一頁
-- **THEN** Brisbane 上次同步的時間是 1793332860000
+- **WHEN** Taylor's phone's clock is `2026-10-30T04:01:00Z`, and it syncs Brisbane, the download getting a page with no events
+- **THEN** Brisbane's last sync time is 1793332860000
 
-#### Scenario: 新的蓋掉舊的
+#### Scenario: the new overwrites the old
 
-- **WHEN** 接著時鐘是 `2026-10-31T04:01:00Z` 時再同步一次，下載得到帶著 Lunch 的一頁
-- **THEN** 上次同步的時間是 1793419260000
+- **WHEN** next, when the clock is `2026-10-31T04:01:00Z`, it syncs again, and the download gets a page carrying Lunch
+- **THEN** the last sync time is 1793419260000
 
-#### Scenario: 不是一頁的回應
+#### Scenario: a response that is not a page
 
-- **WHEN** Brisbane 上次同步的時間是 1793332860000；一天之後同步，下載沒有得到回應，或得到狀態碼 500，或得到狀態碼 200 和 `{}`，或得到需要快照的回答，或這支手機的 cursor 是 0 而得到的一頁第一個事件的序號是 5
-- **THEN** 上次同步的時間都仍是 1793332860000
+- **WHEN** Brisbane's last sync time is 1793332860000; a day later it syncs, and the download gets no response, gets status code 500, gets status code 200 and `{}`, gets the answer that a snapshot is needed, or this phone's cursor is 0 and the page it gets has 5 as its first event's sequence number
+- **THEN** in each case the last sync time is still 1793332860000
 
-#### Scenario: 存下這一頁的時候寫入失敗
+#### Scenario: a write fails while storing this page
 
-- **WHEN** 下載得到帶著 Lunch 和 Taxi 的一頁，存下它的時候有一個寫入失敗
-- **THEN** 存下這一頁的 transaction 復原時，上次同步的時間和 cursor 都沒有變；這一頁存下之後才失敗時，兩個都是新的
+- **WHEN** the download gets a page carrying Lunch and Taxi, and one write fails while it is stored
+- **THEN** when the transaction storing this page rolls back, the last sync time and the cursor are each unchanged; when the failure comes only after this page is stored, the two are both new
 
-#### Scenario: 停在不認得的事件的一頁
+#### Scenario: a page that stops at an unsupported event
 
-- **WHEN** Brisbane 上次同步的時間是 1793332860000；別支手機上傳了一個格式版本 2 的事件；4 天之後這支手機回到 app，下載得到帶著它的一頁，停在那個事件
-- **THEN** 上次同步的時間是 4 天之後的那個時刻，1793678460000；Brisbane 的畫面顯示 SYNC-75.2 的那句話，沒有「Last synced」開頭的那一句
+- **WHEN** Brisbane's last sync time is 1793332860000; another phone uploaded an event of format version 2; 4 days later this phone comes back to the app, and the download gets a page carrying it, stopping at that event
+- **THEN** the last sync time is the moment 4 days later, 1793678460000; Brisbane's screen shows the sentence of SYNC-75.2, and not the sentence starting with "Last synced"
 
-#### Scenario: 列出成員手機
+#### Scenario: listing member phones
 
-- **WHEN** Brisbane 上次同步的時間是 1793332860000；一天之後打開它的 Members，API 回答了列出成員手機的請求
-- **THEN** 上次同步的時間仍是 1793332860000
+- **WHEN** Brisbane's last sync time is 1793332860000; a day later its Members is opened, and the API answered the request that lists member phones
+- **THEN** the last sync time is still 1793332860000
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** Brisbane 上次同步的時間是 1793332860000；沒有網路時重新啟動 app
-- **THEN** 仍是 1793332860000
+- **WHEN** Brisbane's last sync time is 1793332860000; the app is relaunched with no network
+- **THEN** it is still 1793332860000
 
-#### Scenario: 各記各的，和還沒記過的
+#### Scenario: each recorded separately, and not recorded yet
 
-- **WHEN** Brisbane 和 Tokyo 都是共同帳本，Osaka 不是；只有 Brisbane 同步過
-- **THEN** Brisbane 有上次同步的時間；Tokyo 和 Osaka 的都是 `null`
+- **WHEN** Brisbane and Tokyo are both shared ledgers, and Osaka is not; only Brisbane has synced
+- **THEN** Brisbane has a last sync time; Tokyo's and Osaka's are each `null`
 
-### Requirement: SYNC-314.1 等快照的共同帳本在畫面上說明
+### Requirement: SYNC-314.1 A shared ledger waiting for a snapshot explains this on its screen
 
-WHILE 一個共同帳本在等快照（SYNC-165.1），而它的畫面不照 SYNC-169.1 顯示等 app 更新的那一行，the mobile app SHALL 在它的畫面顯示一行「This group is out of date. It will catch up after another member opens the app.」，位置照 SYNC-317.2，重新啟動 app 之後、還沒再同步之前也顯示。畫面開著時，它從開始等的那一刻就顯示：同步開頭的下載得到需要快照的回答、手機 app 記下它在等的時候，不必等這次同步結束，也不必重新打開畫面；不再等的時候，也就是存下一頁的時候，不必重新打開畫面就不再顯示。等多久都是這一句：等了很久不另外說明，SYNC-315.1 和 SYNC-316.2 的兩句在等快照時都不顯示（SYNC-317.2）。
+WHILE a shared ledger is waiting for a snapshot (SYNC-165.1), and its screen does not show the line about waiting for an app update as SYNC-169.1 says, the mobile app SHALL show a line on its screen, "This group is out of date. It will catch up after another member opens the app.", placed as SYNC-317.2 says, also after the app is relaunched and before it syncs again. While the screen is open, the line shows from the moment the waiting starts: when the download at the start of a sync gets the answer that a snapshot is needed and the mobile app records that it is waiting, without waiting for this sync to end, and without the screen being reopened; when it is no longer waiting, that is, when a page is stored, the line no longer shows, without the screen being reopened. However long it waits, it is this sentence: a long wait gets no separate explanation, and neither of the two sentences of SYNC-315.1 and SYNC-316.2 shows while it waits for a snapshot (SYNC-317.2).
 
-#### Scenario: 開始等的那一刻
+#### Scenario: the moment the waiting starts
 
-- **WHEN** Brisbane 的畫面開著；API 清掉了 Taylor 的手機還沒下載的事件，它回到 app，下載得到需要快照的回答，問有沒有快照的請求還沒有得到回應
-- **THEN** 不必重新打開，Brisbane 的畫面就顯示「This group is out of date. It will catch up after another member opens the app.」
+- **WHEN** Brisbane's screen is open; the API cleared the events Taylor's phone had not downloaded yet, and it comes back to the app, the download gets the answer that a snapshot is needed, and the request asking whether there is a snapshot has not got a response yet
+- **THEN** without being reopened, Brisbane's screen shows "This group is out of date. It will catch up after another member opens the app."
 
-#### Scenario: 重新啟動之後
+#### Scenario: after relaunching
 
-- **WHEN** Brisbane 在等快照；沒有網路時重新啟動 app，打開 Brisbane 的畫面
-- **THEN** 顯示這句話，沒有 SYNC-316.2 的那一句
+- **WHEN** Brisbane is waiting for a snapshot; the app is relaunched with no network, and Brisbane's screen is opened
+- **THEN** this sentence shows, without the sentence of SYNC-316.2
 
-#### Scenario: 補上之後
+#### Scenario: after filling in
 
-- **WHEN** Brisbane 的畫面顯示這句話；API 開始回答它的下載一頁，它回到 app
-- **THEN** 不必重新打開，Brisbane 的畫面就不再顯示這句話
+- **WHEN** Brisbane's screen shows this sentence; the API starts answering its downloads with a page, and it comes back to the app
+- **THEN** without being reopened, Brisbane's screen no longer shows this sentence
 
-#### Scenario: 等了很久
+#### Scenario: a long wait
 
-- **WHEN** Brisbane 在等快照，上次同步的時間是 4 天前；它回到 app，下載又得到需要快照的回答
-- **THEN** Brisbane 的畫面只顯示這句話，沒有「Last synced」開頭的那一句
+- **WHEN** Brisbane is waiting for a snapshot, and its last sync time is 4 days ago; it comes back to the app, and the download gets the answer that a snapshot is needed again
+- **THEN** Brisbane's screen shows only this sentence, without the sentence starting with "Last synced"
 
-#### Scenario: 等的快照要更新 app
+#### Scenario: the snapshot it waits for needs an app update
 
-- **WHEN** Brisbane 在等快照，它問到的快照要更新 app 才能匯入（SYNC-169.1）
-- **THEN** Brisbane 的畫面顯示「This group has changes from a newer version of the app. Update the app to see them.」，沒有這句話
+- **WHEN** Brisbane is waiting for a snapshot, and the snapshot found when it asked needs the app to be updated before it can be imported (SYNC-169.1)
+- **THEN** Brisbane's screen shows "This group has changes from a newer version of the app. Update the app to see them.", and not this sentence
 
-#### Scenario: 別的群組
+#### Scenario: another group
 
-- **WHEN** Brisbane 在等快照，Tokyo 也是共同帳本，照常同步
-- **THEN** Tokyo 的畫面沒有這句話
+- **WHEN** Brisbane is waiting for a snapshot, and Tokyo is also a shared ledger and syncs as usual
+- **THEN** Tokyo's screen does not have this sentence
 
-### Requirement: SYNC-315.1 很久沒同步的共同帳本在畫面上說明
+### Requirement: SYNC-315.1 A shared ledger that has not synced for a long time explains this on its screen
 
-WHEN 一個共同帳本的一次同步結束，而這時手機的時鐘比它上次同步的時間（SYNC-313.1）晚了 259,200,000 毫秒（3 天）以上，剛好 3 天也算，the mobile app SHALL 從這時起在它的畫面顯示一行：「Last synced 」，加上上次同步的時間在手機時區的日期，用手機地區的日期格式（LEDGER-30.2），再加上「. Pull down to sync.」，位置照 SYNC-317.2，到它的下一次同步結束為止；下一次同步結束時再照這一條看一次，所以得到過一頁的同步結束之後就不再顯示。這次同步怎麼結束的都一樣：沒有得到回應、被拒絕，或得到看不懂的回應。還沒有上次同步的時間的共同帳本不顯示。句子裡的日期是判定那一刻的上次同步的時間，之後到下一次同步結束為止都不變。它不記在本機資料：重新啟動 app 之後，要到這個共同帳本的一次同步結束才再顯示；畫面開著時，不必重新打開就顯示和消失。換不成鑰匙的手機（sharing 的 SHARING-275.1）沒有另外的提示：它得不到一頁，滿 3 天之後顯示的就是這一句。
+WHEN a sync of a shared ledger ends, and the phone's clock at that moment is 259,200,000 milliseconds (3 days) or more later than its last sync time (SYNC-313.1), exactly 3 days counting too, the mobile app SHALL show a line on its screen from then on: "Last synced ", followed by the date of the last sync time in the phone's time zone, in the phone region's date format (LEDGER-30.2), followed by ". Pull down to sync.", placed as SYNC-317.2 says, until its next sync ends; when the next sync ends, this requirement is looked at again, so after a sync that got a page ends, the line no longer shows. However this sync ended, it is the same: getting no response, being refused, or getting a response the phone cannot read. A shared ledger that has no last sync time yet does not show it. The date in the sentence is the last sync time at the moment of judging, and does not change after that until the next sync ends. It is not recorded in the local data: after the app is relaunched, it shows again only once a sync of this shared ledger ends; while the screen is open, it shows and goes away without the screen being reopened. A phone that cannot rotate the key (sharing's SHARING-275.1) has no separate message: it cannot get a page, and what shows after a full 3 days is this sentence.
 
-#### Scenario: 三天沒有網路
+#### Scenario: three days with no network
 
-- **WHEN** Brisbane 上次同步的時間是 `2026-10-30T04:01:00Z`，之後沒有網路；時鐘是 `2026-11-02T04:01:00Z` 時回到 app，Brisbane 的畫面開著
-- **THEN** 不必重新打開，Brisbane 的畫面就顯示「Last synced Oct 30, 2026. Pull down to sync.」，沒有 SYNC-316.2 的那一句
+- **WHEN** Brisbane's last sync time is `2026-10-30T04:01:00Z`, with no network after that; the user comes back to the app when the clock is `2026-11-02T04:01:00Z`, with Brisbane's screen open
+- **THEN** without being reopened, Brisbane's screen shows "Last synced Oct 30, 2026. Pull down to sync.", without the sentence of SYNC-316.2
 
-#### Scenario: 還不到三天
+#### Scenario: still fewer than three days
 
-- **WHEN** 同樣的情況下，時鐘是 `2026-11-02T04:00:59.999Z` 時回到 app
-- **THEN** 沒有「Last synced」開頭的那一句；顯示的是 SYNC-316.2 的那一句
+- **WHEN** in the same situation, the user comes back to the app when the clock is `2026-11-02T04:00:59.999Z`
+- **THEN** there is no sentence starting with "Last synced"; what shows is the sentence of SYNC-316.2
 
-#### Scenario: API 一直沒有給一頁
+#### Scenario: the API never gives a page
 
-- **WHEN** Brisbane 上次同步的時間是 `2026-10-30T04:01:00Z`；4 天之後回到 app，API 對它的下載回答狀態碼 500
-- **THEN** Brisbane 的畫面顯示「Last synced Oct 30, 2026. Pull down to sync.」
+- **WHEN** Brisbane's last sync time is `2026-10-30T04:01:00Z`; 4 days later the user comes back to the app, and the API answers its download with status code 500
+- **THEN** Brisbane's screen shows "Last synced Oct 30, 2026. Pull down to sync."
 
-#### Scenario: 換不成鑰匙的手機
+#### Scenario: a phone that cannot rotate the key
 
-- **WHEN** Brisbane 上次同步的時間是 `2026-10-30T04:01:00Z`；之後 API 說 Brisbane 需要換鑰匙，`devices` 裡有一支這支手機的名冊裡沒有紀錄的手機；一天之後回到 app，4 天之後再回到 app
-- **THEN** 一天之後 Brisbane 的畫面沒有關於同步的話；4 天之後顯示「Last synced Oct 30, 2026. Pull down to sync.」
+- **WHEN** Brisbane's last sync time is `2026-10-30T04:01:00Z`; after that the API says Brisbane's key needs to be rotated, with a phone in `devices` that has no entry in this phone's roster; a day later the user comes back to the app, and 4 days later comes back to the app again
+- **THEN** a day later, Brisbane's screen has no words about sync; 4 days later it shows "Last synced Oct 30, 2026. Pull down to sync."
 
-#### Scenario: 同步到了之後
+#### Scenario: after it syncs
 
-- **WHEN** Brisbane 的畫面顯示「Last synced Oct 30, 2026. Pull down to sync.」；網路恢復之後回到 app
-- **THEN** 不必重新打開，這句話就不再顯示
+- **WHEN** Brisbane's screen shows "Last synced Oct 30, 2026. Pull down to sync."; after the network is back, the user comes back to the app
+- **THEN** without being reopened, this sentence no longer shows
 
-#### Scenario: 日期照手機的時區
+#### Scenario: the date follows the phone's time zone
 
-- **WHEN** 手機在台北，Brisbane 上次同步的時間是 `2026-10-30T16:30:00Z`；之後沒有網路，5 天之後回到 app
-- **THEN** 顯示「Last synced Oct 31, 2026. Pull down to sync.」
+- **WHEN** the phone is in Taipei, and Brisbane's last sync time is `2026-10-30T16:30:00Z`; with no network after that, the user comes back to the app 5 days later
+- **THEN** it shows "Last synced Oct 31, 2026. Pull down to sync."
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** Brisbane 上次同步的時間是 4 天前；沒有網路時重新啟動 app，打開 Brisbane 的畫面
-- **THEN** app 打開時的那次同步結束之後，Brisbane 的畫面顯示「Last synced Oct 30, 2026. Pull down to sync.」
+- **WHEN** Brisbane's last sync time is 4 days ago; the app is relaunched with no network, and Brisbane's screen is opened
+- **THEN** after the sync on the app opening ends, Brisbane's screen shows "Last synced Oct 30, 2026. Pull down to sync."
 
-#### Scenario: 還沒有上次同步的時間
+#### Scenario: no last sync time yet
 
-- **WHEN** Brisbane 剛變成共同帳本，還沒有得到過一頁；沒有網路，5 天之後回到 app
-- **THEN** 沒有「Last synced」開頭的那一句；顯示的是 SYNC-316.2 的那一句
+- **WHEN** Brisbane has just become a shared ledger, and has not got a page yet; with no network, the user comes back to the app 5 days later
+- **THEN** there is no sentence starting with "Last synced"; what shows is the sentence of SYNC-316.2
 
-### Requirement: SYNC-316.2 最近一次同步沒有得到回應的共同帳本在畫面上說明
+### Requirement: SYNC-316.2 A shared ledger whose latest sync got no response explains this on its screen
 
-WHEN 一個共同帳本的一次同步結束，而它停在一個沒有得到回應的請求：這次同步的最後一個請求沒有得到回應，不論是下載（SYNC-71.4）、上傳（SYNC-78.2），還是等不到回應而放棄的請求（SYNC-97.1）；最後替別支成員手機上傳的快照（SYNC-166.1）不算在內，落後的手機問快照的請求沒有得到回應時共同帳本在等快照，顯示的是 SYNC-314.1 的那一句（SYNC-317.2）——the mobile app SHALL 從這時起在它的畫面顯示一行「Connect to the internet to sync this group. New changes stay on this phone until then.」，位置照 SYNC-317.2，到它的下一次同步結束為止；下一次同步不是這樣結束的，就不再顯示。一個上傳沒有得到回應，這次同步卻照 SYNC-160.2 接著下載，而這個下載得到了回應時，這次同步不是停在沒有得到回應的請求，所以不顯示：手機這時連得到 API，沒有送出的支出照 ledger 的 LEDGER-240.1 顯示時鐘，下一次同步再送。被拒絕和看不懂的回應不是沒有得到回應。它不記在本機資料：重新啟動 app 之後，要到這個共同帳本的一次同步這樣結束才再顯示；畫面開著時，不必重新打開就顯示和消失。同步沒有做完時仍不跳出提示框（SYNC-88.1）。
+WHEN a sync of a shared ledger ends, and it stopped at a request that got no response: this sync's last request got no response, whether a download (SYNC-71.4), an upload (SYNC-78.2), or a request given up because its response did not come in time (SYNC-97.1); the snapshots uploaded last for other member phones (SYNC-166.1) do not count, and when the request of a phone that has fallen behind asking whether there is a snapshot gets no response, the shared ledger is waiting for a snapshot, and what shows is the sentence of SYNC-314.1 (SYNC-317.2)—the mobile app SHALL show a line on its screen from then on, "Connect to the internet to sync this group. New changes stay on this phone until then.", placed as SYNC-317.2 says, until its next sync ends; when the next sync does not end this way, the line no longer shows. When an upload gets no response, yet this sync goes on to download as SYNC-160.2 says, and this download gets a response, this sync did not stop at a request that got no response, so the line does not show: the phone can reach the API at that moment, the expenses not sent show the clock as ledger's LEDGER-240.1 says, and the next sync sends them again. A refusal and a response the phone cannot read are not getting no response. It is not recorded in the local data: after the app is relaunched, it shows again only once a sync of this shared ledger ends this way; while the screen is open, it shows and goes away without the screen being reopened. When a sync is not done, still no alert shows (SYNC-88.1).
 
-#### Scenario: 沒有網路時存檔
+#### Scenario: saving with no network
 
-- **WHEN** Brisbane 的畫面開著，沒有網路時新增 Dinner
-- **THEN** 表單關閉，Brisbane 的畫面有 Dinner 的卡片，提示裡顯示「Connect to the internet to sync this group. New changes stay on this phone until then.」；沒有提示框
+- **WHEN** Brisbane's screen is open, and Dinner is added with no network
+- **THEN** the form closes, Brisbane's screen has Dinner's card, and the messages show "Connect to the internet to sync this group. New changes stay on this phone until then."; there is no alert
 
-#### Scenario: 網路恢復之後
+#### Scenario: after the network is back
 
-- **WHEN** 接著網路恢復，把 app 留在背景再回來
-- **THEN** 不必重新打開，Brisbane 的畫面就不再顯示這句話
+- **WHEN** next the network comes back, and the app is left in the background and then returned to
+- **THEN** without being reopened, Brisbane's screen no longer shows this sentence
 
-#### Scenario: 上傳沒有得到回應
+#### Scenario: the upload gets no response
 
-- **WHEN** 新增 Dinner，這次同步的下載 API 照常回答，上傳的回應沒有送到
-- **THEN** Brisbane 的畫面顯示這句話
+- **WHEN** Dinner is added, the API answers this sync's download as usual, and the upload's response does not arrive
+- **THEN** Brisbane's screen shows this sentence
 
-#### Scenario: 等不到回應
+#### Scenario: no response in time
 
-- **WHEN** Brisbane 的畫面開著，回到 app 時 API 一直沒有回答它的下載；過了 59 秒，再過 2 秒
-- **THEN** 59 秒時沒有這句話；之後顯示
+- **WHEN** Brisbane's screen is open, and on coming back to the app, the API never answers its download; 59 seconds pass, then 2 seconds more
+- **THEN** at 59 seconds this sentence is not there; after that it shows
 
-#### Scenario: 後一批上傳沒有得到回應，上傳之後的下載得到回應
+#### Scenario: the later batch's upload gets no response, and the download after the upload gets a response
 
-- **WHEN** Taylor 的手機有 101 個待上傳的事件，同步時 API 確認了第一個上傳，第二個上傳的請求沒有送到 API，上傳之後的下載 API 照常回答
-- **THEN** 這次同步的最後一個請求得到了回應：Brisbane 的畫面沒有這句話，1 個事件仍待上傳
+- **WHEN** Taylor's phone has 101 events waiting to upload; when it syncs, the API confirms the first upload, the second upload's request does not reach the API, and the API answers the download after the upload as usual
+- **THEN** this sync's last request got a response: Brisbane's screen does not have this sentence, and 1 event is still waiting to upload
 
-#### Scenario: 上傳之後的下載也沒有得到回應
+#### Scenario: the download after the upload gets no response either
 
-- **WHEN** 和上一個情境一樣，只是上傳之後的下載也沒有得到回應
-- **THEN** Brisbane 的畫面顯示這句話
+- **WHEN** the same as the previous scenario, except that the download after the upload also gets no response
+- **THEN** Brisbane's screen shows this sentence
 
-#### Scenario: 被拒絕和看不懂的回應
+#### Scenario: a refusal and a response the phone cannot read
 
-- **WHEN** 回到 app 時，API 對 Brisbane 的下載回答狀態碼 500，或狀態碼 403 而內容不是事件 API 的拒絕，或狀態碼 200 和 `{}`
-- **THEN** Brisbane 的畫面都沒有這句話
+- **WHEN** on coming back to the app, the API answers Brisbane's download with status code 500, or status code 403 with a body that is not a refusal of the event API, or status code 200 and `{}`
+- **THEN** in each case Brisbane's screen does not have this sentence
 
-#### Scenario: 別的群組
+#### Scenario: another group
 
-- **WHEN** Brisbane 和 Tokyo 都是共同帳本；回到 app 時只有 Brisbane 的下載沒有得到回應
-- **THEN** Brisbane 的畫面顯示這句話，Tokyo 的沒有
+- **WHEN** Brisbane and Tokyo are both shared ledgers; on coming back to the app, only Brisbane's download gets no response
+- **THEN** Brisbane's screen shows this sentence, and Tokyo's does not
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 沒有網路時重新啟動 app，打開 Brisbane 的畫面
-- **THEN** app 打開時的那次同步結束之後，顯示這句話
+- **WHEN** the app is relaunched with no network, and Brisbane's screen is opened
+- **THEN** after the sync on the app opening ends, this sentence shows
 
-### Requirement: SYNC-317.2 同步狀態的三句話最多顯示一句，平常都不顯示
+### Requirement: SYNC-317.2 At most one of the three sync status sentences shows, and ordinarily none does
 
-The mobile app SHALL 讓 SYNC-314.1、SYNC-315.1 和 SYNC-316.2 的三句話，在一個共同帳本的畫面上最多顯示一句：照 SYNC-314.1 要顯示時只顯示它；否則照 SYNC-315.1 要顯示時只顯示它；否則才顯示 SYNC-316.2 的；共同帳本在等快照、而它的畫面照 SYNC-169.1 顯示等 app 更新的那一行時，三句都不顯示。這一句在它的畫面的提示裡（groups 的 GROUPS-177.1），在 SYNC-75.2 和 SYNC-83.2 的那兩句話下面，GROUPS-107.3、GROUPS-170.3 和 GROUPS-130.2 的按鈕上面，封存的共同帳本顯示在唯讀的提示（GROUPS-55.3）上面。三句都不必顯示時，共同帳本的畫面上沒有任何關於同步的字和圖示，同步正在進行時也沒有；往下拉時的更新指示（SYNC-318.1）和還沒上傳的支出的時鐘（LEDGER-240.1）除外。唯讀副本的畫面（GROUPS-155.5）和不是共同帳本的群組的畫面都不顯示這三句，原本顯示著的，成為唯讀副本之後也不再顯示；別的群組的畫面只看自己的。
+The mobile app SHALL show at most one of the three sentences of SYNC-314.1, SYNC-315.1 and SYNC-316.2 on a shared ledger's screen: when SYNC-314.1 says to show its sentence, only that one shows; otherwise, when SYNC-315.1 says to show its sentence, only that one shows; only otherwise does that of SYNC-316.2 show; when a shared ledger is waiting for a snapshot and its screen shows the line about waiting for an app update as SYNC-169.1 says, none of the three shows. This sentence is in the messages on its screen (groups' GROUPS-177.1), below the two sentences of SYNC-75.2 and SYNC-83.2 and above the buttons of GROUPS-107.3, GROUPS-170.3 and GROUPS-130.2, and on an archived shared ledger it shows above the read-only message (GROUPS-55.3). When none of the three needs to show, the shared ledger's screen has no words or icons about sync at all, not even while a sync is in progress; the refresh indicator on pulling down (SYNC-318.1) and the clock of expenses not uploaded yet (LEDGER-240.1) are the exceptions. A read-only copy's screen (GROUPS-155.5) and the screen of a group that is not a shared ledger show none of the three sentences, and one that was showing no longer shows after the group becomes a read-only copy; another group's screen looks only at its own.
 
-#### Scenario: 一切正常
+#### Scenario: all is well
 
-- **WHEN** Brisbane 是共同帳本，同步得到一頁；打開 Brisbane 的畫面，之後新增 Dinner，API 還沒有回答這次同步的下載
-- **THEN** 兩個時候畫面上都沒有提示：沒有這三句的任何一句，也沒有 SYNC-75.2 和 SYNC-83.2 的那兩句
+- **WHEN** Brisbane is a shared ledger, and its sync got a page; Brisbane's screen is opened, then Dinner is added, and the API has not answered this sync's download yet
+- **THEN** at each of the two moments the screen has no messages: none of the three sentences, nor the two sentences of SYNC-75.2 and SYNC-83.2
 
-#### Scenario: 和等 app 更新、群組滿了的兩句
+#### Scenario: with the two sentences about waiting for an app update and the group being full
 
-- **WHEN** Brisbane 停在格式版本 2 的事件，上傳因為群組滿了被拒絕；之後沒有網路時回到 app
-- **THEN** 提示由上而下是 SYNC-75.2 的那句話、SYNC-83.2 的那句話和「Connect to the internet to sync this group. New changes stay on this phone until then.」
+- **WHEN** Brisbane has stopped at an event of format version 2, and its upload was refused because the group is full; then the user comes back to the app with no network
+- **THEN** from top to bottom, the messages are the sentence of SYNC-75.2, the sentence of SYNC-83.2 and "Connect to the internet to sync this group. New changes stay on this phone until then."
 
-#### Scenario: 和按鈕
+#### Scenario: with a button
 
-- **WHEN** Brisbane 有一筆掛著標記的支出（GROUPS-107.3）；沒有網路時回到 app
-- **THEN** 提示由上而下是「Connect to the internet to sync this group. New changes stay on this phone until then.」和「1 expense needs review」
+- **WHEN** Brisbane has one expense with a mark (GROUPS-107.3); the user comes back to the app with no network
+- **THEN** from top to bottom, the messages are "Connect to the internet to sync this group. New changes stay on this phone until then." and "1 expense needs review"
 
-#### Scenario: 封存的共同帳本
+#### Scenario: an archived shared ledger
 
-- **WHEN** 封存 Brisbane 之後，沒有網路時回到 app，從 Archived Groups 打開它的畫面
-- **THEN** 提示由上而下是「Connect to the internet to sync this group. New changes stay on this phone until then.」、「Archived group. Expenses and allocations are read-only.」和「Restore Group」按鈕
+- **WHEN** after Brisbane is archived, the user comes back to the app with no network, and opens its screen from Archived Groups
+- **THEN** from top to bottom, the messages are "Connect to the internet to sync this group. New changes stay on this phone until then.", "Archived group. Expenses and allocations are read-only." and the "Restore Group" button
 
-#### Scenario: 成為唯讀副本之後
+#### Scenario: after becoming a read-only copy
 
-- **WHEN** Brisbane 的畫面顯示「Last synced Oct 30, 2026. Pull down to sync.」；之後 API 對它的下載回答不是成員，它回到 app
-- **THEN** Brisbane 的畫面是唯讀副本的橫幅（GROUPS-155.5），沒有這三句的任何一句
+- **WHEN** Brisbane's screen shows "Last synced Oct 30, 2026. Pull down to sync."; then the API answers its download with not a member, and it comes back to the app
+- **THEN** Brisbane's screen has the read-only copy's banner (GROUPS-155.5), and none of the three sentences
 
-#### Scenario: 不是共同帳本的群組
+#### Scenario: a group that is not a shared ledger
 
-- **WHEN** Tokyo 不是共同帳本；沒有網路時在 Tokyo 新增 Sushi，把 app 留在背景再回來
-- **THEN** Tokyo 的畫面沒有這三句的任何一句，app 沒有發出任何網路請求
+- **WHEN** Tokyo is not a shared ledger; Sushi is added in Tokyo with no network, and the app is left in the background and then returned to
+- **THEN** Tokyo's screen has none of the three sentences, and the app sends no network request
 
-### Requirement: SYNC-318.1 在共同帳本的畫面往下拉時同步一次
+### Requirement: SYNC-318.1 Syncs once when a shared ledger's screen is pulled down
 
-WHEN 使用者在一個共同帳本的畫面把支出的清單往下拉再放開，也就是系統的下拉更新，the mobile app SHALL 同步這個共同帳本一次（SYNC-68.3），並顯示系統的更新指示，到這次同步結束為止，不論它是怎麼結束的；不跳出提示框，結果照 SYNC-314.1 到 SYNC-317.2 顯示在畫面上。它正在同步時往下拉，不開始第二個同步：照 SYNC-90.1 在那次同步結束之後再同步一次，更新指示到後面那一次結束為止。沒有支出的共同帳本和封存的共同帳本也可以這樣往下拉。往下拉只同步這一個共同帳本。唯讀副本的畫面、不是共同帳本的群組的畫面，和這個 build 沒有設定 API 的網址時（SYNC-93.1）共同帳本的畫面，都不能下拉更新：沒有更新指示，也不發出網路請求。
+WHEN the user pulls the expense list down on a shared ledger's screen and lets go, that is, the system's pull to refresh, the mobile app SHALL sync this shared ledger once (SYNC-68.3), and show the system's refresh indicator until this sync ends, however it ends; no alert shows, and the result shows on the screen as SYNC-314.1 to SYNC-317.2 say. When it is pulled down while it is syncing, no second sync starts: it syncs again after that sync ends, as SYNC-90.1 says, and the refresh indicator stays until the later one ends. A shared ledger with no expenses and an archived shared ledger can be pulled down like this too. Pulling down syncs only this one shared ledger. A read-only copy's screen, the screen of a group that is not a shared ledger, and a shared ledger's screen when this build sets no API URL (SYNC-93.1): none can be pulled to refresh, there is no refresh indicator, and no network request is sent.
 
-#### Scenario: 收到別人的修改
+#### Scenario: receiving others' changes
 
-- **WHEN** Casey 的手機上傳了 Lunch；Taylor 的手機的 Brisbane 的畫面開著，往下拉
-- **THEN** API 收到一個 Brisbane 的下載；Brisbane 的畫面有 Lunch 的卡片，更新指示不再顯示
+- **WHEN** Casey's phone uploaded Lunch; on Taylor's phone, Brisbane's screen is open and is pulled down
+- **THEN** the API receives one download of Brisbane; Brisbane's screen has Lunch's card, and the refresh indicator no longer shows
 
-#### Scenario: 更新指示
+#### Scenario: the refresh indicator
 
-- **WHEN** 在 Brisbane 的畫面往下拉，API 還沒有回答這次同步的下載；之後 API 回答
-- **THEN** 回答之前顯示更新指示；回答之後不再顯示
+- **WHEN** Brisbane's screen is pulled down, and the API has not yet answered this sync's download; afterwards the API answers
+- **THEN** the refresh indicator shows before the answer, and no longer shows after the answer
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** 沒有網路時在 Brisbane 的畫面往下拉
-- **THEN** 更新指示不再顯示，畫面顯示 SYNC-316.2 的那一句；沒有提示框
+- **WHEN** Brisbane's screen is pulled down while there is no network
+- **THEN** the refresh indicator no longer shows, and the screen shows SYNC-316.2's sentence; there is no alert
 
-#### Scenario: 被移除的手機
+#### Scenario: a removed phone
 
-- **WHEN** Casey 的手機被移出 Brisbane 之後還沒有同步；它在 Brisbane 的畫面往下拉
-- **THEN** Brisbane 成為唯讀副本（SYNC-300.1），畫面顯示唯讀副本的橫幅；之後這個畫面不能下拉更新
+- **WHEN** Casey's phone has not synced since it was removed from Brisbane; Brisbane's screen is pulled down on it
+- **THEN** Brisbane becomes a read-only copy (SYNC-300.1), and the screen shows the read-only copy's banner; after that, this screen cannot be pulled to refresh
 
-#### Scenario: 正在同步時
+#### Scenario: while syncing
 
-- **WHEN** 新增 Dinner 之後，API 還沒有回答它的下載時，在 Brisbane 的畫面往下拉；之後 API 才回答
-- **THEN** API 回答之前只收到一個請求，更新指示顯示著；之後 Brisbane 一共同步了兩次，沒有同時在進行的，第二次結束之後更新指示才不再顯示
+- **WHEN** after Dinner is added, while the API has not yet answered its download, Brisbane's screen is pulled down; only after that does the API answer
+- **THEN** before the API answers, it receives only one request, and the refresh indicator is showing; afterwards Brisbane has synced two times in all, with none in progress at the same time, and the refresh indicator stops showing only after the second one ends
 
-#### Scenario: 沒有支出的和封存的共同帳本
+#### Scenario: a shared ledger with no expenses and an archived one
 
-- **WHEN** Brisbane 沒有支出，在它的畫面往下拉；封存 Brisbane 之後，從 Archived Groups 打開它的畫面，往下拉
-- **THEN** 兩次 API 都收到一個 Brisbane 的下載
+- **WHEN** Brisbane has no expenses, and its screen is pulled down; after Brisbane is archived, its screen is opened from Archived Groups and pulled down
+- **THEN** each of the two times, the API receives one download of Brisbane
 
-#### Scenario: 只同步這一個
+#### Scenario: syncs only this one
 
-- **WHEN** Brisbane 和 Tokyo 都是共同帳本；在 Brisbane 的畫面往下拉
-- **THEN** API 沒有收到 Tokyo 的請求
+- **WHEN** Brisbane and Tokyo are each a shared ledger; Brisbane's screen is pulled down
+- **THEN** the API receives no request for Tokyo
 
-#### Scenario: 不是共同帳本的群組和唯讀副本
+#### Scenario: a group that is not a shared ledger, and a read-only copy
 
-- **WHEN** 打開不是共同帳本的 Tokyo 的畫面；或打開唯讀副本 Brisbane 的畫面
-- **THEN** 兩個畫面的清單都沒有下拉更新；app 沒有為它們發出網路請求
+- **WHEN** the screen of Tokyo, which is not a shared ledger, is opened; or the screen of Brisbane, a read-only copy, is opened
+- **THEN** the list on each of the two screens has no pull to refresh; the app sends no network request for them
 
-#### Scenario: 沒有設定 API 的網址
+#### Scenario: no API URL set
 
-- **WHEN** build 沒有設定 API 的網址，Brisbane 是共同帳本，打開它的畫面
-- **THEN** 清單沒有下拉更新
+- **WHEN** the build has no API URL set, Brisbane is a shared ledger, and its screen is opened
+- **THEN** the list has no pull to refresh
 
-### Requirement: SYNC-319.1 (manual) 手機上的同步狀態
+### Requirement: SYNC-319.1 (manual) The sync status on the phone
 
-The mobile app SHALL 讓同步狀態在手機上看得清楚、用得順手：時鐘圖示（LEDGER-240.1）和 SYNC-314.1 到 SYNC-316.2 的三句話在淺色和深色外觀都看得清楚；系統字級最大時，那一句換行顯示完整，不截斷也不重疊，時鐘不擋住標題和金額；在共同帳本的畫面往下拉時，iOS 和 Android 都出現系統的更新指示，放開之後同步、結束時收起，大標題和清單照常捲動；VoiceOver 和 TalkBack 讀得出那一句，並在還沒上傳的支出的卡片讀出「Not sent yet」。
+The mobile app SHALL make the sync status clear to see and smooth to use on the phone: the clock icon (LEDGER-240.1) and the three sentences of SYNC-314.1 to SYNC-316.2 are clear to see in light and dark appearance alike; at the largest system text size, that sentence wraps and shows in full, neither truncated nor overlapping, and the clock does not cover the title or the amount; when a shared ledger's screen is pulled down, the system's refresh indicator appears on iOS and Android alike, the app syncs once it is let go, and the indicator is hidden when the sync ends, while the large title and the list scroll as usual; VoiceOver and TalkBack can read that sentence, and read "Not sent yet" on the card of an expense not uploaded yet.
 
-#### Scenario: 飛航模式
+#### Scenario: airplane mode
 
-- **WHEN** 兩支真的手機在同一個共同帳本裡；一支開飛航模式，新增一筆支出，依序在淺色和深色外觀看群組的畫面和支出清單
-- **THEN** 那筆支出的卡片標題後面有時鐘，群組的畫面顯示「Connect to the internet to sync this group. New changes stay on this phone until then.」；關掉飛航模式，在群組的畫面往下拉，更新指示出現又收起，時鐘和那句話都消失，另一支手機回到 app 之後有這筆支出
+- **WHEN** two real phones are in the same shared ledger; one turns on airplane mode, adds an expense, and looks at the group's screen and the expense list in light and then dark appearance
+- **THEN** that expense's card has the clock after the title, and the group's screen shows "Connect to the internet to sync this group. New changes stay on this phone until then."; airplane mode is turned off, and the group's screen is pulled down: the refresh indicator appears and is hidden again, the clock and that sentence disappear, and the other phone has this expense after it comes back to the app
 
-#### Scenario: 最大的字級和螢幕閱讀器
+#### Scenario: the largest text size and screen readers
 
-- **WHEN** 把系統字級調到最大，開飛航模式新增一筆支出；再開著 VoiceOver 或 TalkBack 滑過群組的畫面
-- **THEN** 那一句換行顯示完整，卡片上標題、時鐘和金額都不重疊；螢幕閱讀器讀出那一句，卡片讀成一個按鈕，在日期之後讀出「Not sent yet」
+- **WHEN** the system text size is set to the largest, and an expense is added with airplane mode on; then the group's screen is swiped through with VoiceOver or TalkBack on
+- **THEN** that sentence wraps and shows in full, and on the card the title, the clock and the amount do not overlap; the screen reader reads that sentence, reads the card as one button, and reads "Not sent yet" after the date
 
-### Requirement: SYNC-320.1 打開 Members 時問成員手機上次同步的時間
+### Requirement: SYNC-320.1 Asks for the time the member phones last synced when Members opens
 
-WHEN 使用者打開一個未封存的共同帳本的 Members，而它有別人是有手機的成員（GROUPS-24.5），the mobile app SHALL 送一個列出成員手機的請求（SYNC-310.1），並用它的回應決定每位這樣的成員上次同步的時間：名冊裡代表他、使用者 ID 不是你的使用者 ID 的別支手機的紀錄（SYNC-251.2），它們的裝置 ID 在回應裡 `syncedAtMs` 不是 `null` 的那幾項裡，最晚的那一個時間；沒有這樣的項時是不知道。回應到之前也是不知道；回應到了，Members 不必關閉再打開就跟著顯示（GROUPS-24.5）。這些時間不存進本機資料：Members 關閉之後不留著，下一次打開再問。IF 這個請求沒有得到回應、被拒絕，或回應看不懂——不是狀態碼 200，或內容不是 SYNC-310.1 的寫法——THEN the mobile app SHALL 當成每一位都不知道，不顯示任何提示，共同帳本也不因此成為唯讀副本（SYNC-300.1 只看同步的下載和上傳）。送出 60 秒之後還沒有收完回應時放棄這個請求，當成沒有得到回應，和 SYNC-97.1 一樣算。沒有別人是有手機的成員的共同帳本、封存的共同帳本、唯讀副本（SYNC-302.1）和不是共同帳本的群組都不問，沒有設定 API 的網址時（SYNC-93.1）也不問。回應裡這支手機自己的那一項，和名冊裡沒有紀錄、或紀錄不代表任何人的裝置 ID 的項，都不用。
+WHEN the user opens an unarchived shared ledger's Members, and someone else in it is a member with a phone (GROUPS-24.5), the mobile app SHALL send a request that lists member phones (SYNC-310.1), and use its response to decide the time each such member last synced: of the items of the response whose `syncedAtMs` is not `null`, those whose device IDs are the device IDs of the roster's records of other phones that represent them with a user ID that is not your user ID (SYNC-251.2), the latest of those times; when there is no such item, it is unknown. Before the response arrives, it is unknown too; once the response arrives, Members shows it without being closed and opened again (GROUPS-24.5). These times are not stored in the local data: they are not kept after Members closes, and are asked for again the next time it opens. IF this request gets no response, is refused, or gets a response the phone cannot read—not status code 200, or a body not in SYNC-310.1's form—THEN the mobile app SHALL treat every one as unknown, show no message of any kind, and not make the shared ledger a read-only copy because of it either (SYNC-300.1 looks only at the sync's downloads and uploads). When the response has not finished arriving 60 seconds after the request was sent, the app gives up this request and treats it as having got no response, counted as in SYNC-97.1. It does not ask for a shared ledger in which no one else is a member with a phone, an archived shared ledger, a read-only copy (SYNC-302.1) or a group that is not a shared ledger, nor when no API URL is set (SYNC-93.1). None of these is used: this phone's own item in the response, and the items of device IDs that have no record in the roster or whose record represents no one.
 
-#### Scenario: 打開 Members
+#### Scenario: opening Members
 
-- **WHEN** Brisbane 是共同帳本，名冊裡 `phone-b` 代表 Casey；API 記著 `phone-b` 上次同步的時間是 `2026-10-27T04:00:00Z`；打開 Brisbane 的 Members
-- **THEN** API 收到一個 `GET /groups/<Brisbane 的群組 ID>/devices`；回應到之前 Casey 那一列是「Casey」和「Joined」，到了之後是「Casey」和「Last synced Oct 27, 2026」
+- **WHEN** Brisbane is a shared ledger, and in the roster `phone-b` represents Casey; the API records the time `phone-b` last synced as `2026-10-27T04:00:00Z`; Brisbane's Members is opened
+- **THEN** the API receives one `GET /groups/<Brisbane's group ID>/devices`; before the response arrives, Casey's row is "Casey" and "Joined", and after it arrives, "Casey" and "Last synced Oct 27, 2026"
 
-#### Scenario: 兩支手機代表同一位成員
+#### Scenario: two phones represent the same member
 
-- **WHEN** 名冊裡 `phone-b` 和 `phone-c` 都代表 Casey，API 回答它們的 `syncedAtMs` 分別是 `2026-10-27T04:00:00Z` 和 `2026-10-28T04:00:00Z` 的毫秒
-- **THEN** Casey 那一列是「Last synced Oct 28, 2026」
+- **WHEN** in the roster `phone-b` and `phone-c` each represent Casey, and the API answers that their `syncedAtMs` are the milliseconds of `2026-10-27T04:00:00Z` and `2026-10-28T04:00:00Z` respectively
+- **THEN** Casey's row is "Last synced Oct 28, 2026"
 
-#### Scenario: 用你的使用者 ID 代表他的紀錄不算
+#### Scenario: a record that represents them with your user ID does not count
 
-- **WHEN** 名冊裡 `phone-b` 用使用者 ID `a5e70000-0000-4000-8000-00000000000b` 代表 Casey，`phone-c` 用你的使用者 ID 代表 Casey；API 回答它們的 `syncedAtMs` 分別是 `2026-10-27T04:00:00Z` 和 `2026-10-28T04:00:00Z` 的毫秒
-- **THEN** Casey 那一列是「Last synced Oct 27, 2026」
+- **WHEN** in the roster `phone-b` represents Casey with the user ID `a5e70000-0000-4000-8000-00000000000b`, and `phone-c` represents Casey with your user ID; the API answers that their `syncedAtMs` are the milliseconds of `2026-10-27T04:00:00Z` and `2026-10-28T04:00:00Z` respectively
+- **THEN** Casey's row is "Last synced Oct 27, 2026"
 
-#### Scenario: 沒有進度的手機，和不用的項
+#### Scenario: a phone with no progress, and items not used
 
-- **WHEN** 名冊裡 `phone-b` 代表 Casey、`phone-c` 代表 Blake，`phone-d` 的紀錄原本代表 Blake、後來改成不代表任何人；API 的回應裡 `phone-b` 的 `syncedAtMs` 是 `null`，沒有 `phone-c`，另外有這支手機自己的一項、`phone-d` 的一項和名冊裡沒有紀錄的 `phone-e` 的一項，都有時間
-- **THEN** Casey 和 Blake 那兩列的第二行都是「Joined」；你那一列仍是「Taylor (You)」
+- **WHEN** in the roster `phone-b` represents Casey and `phone-c` represents Blake, and `phone-d`'s record represented Blake at first and was later changed to represent no one; in the API's response, `phone-b`'s `syncedAtMs` is `null`, there is no `phone-c`, and there are also an item for this phone itself, an item for `phone-d` and an item for `phone-e`, which has no record in the roster, each with a time
+- **THEN** the second line of each of the two rows, Casey's and Blake's, is "Joined"; your row is still "Taylor (You)"
 
-#### Scenario: 問不到
+#### Scenario: the times cannot be learned
 
-- **WHEN** 打開 Members 時沒有網路；或 API 回答狀態碼 500；或拒絕它、原因是不是成員；或回答狀態碼 200 和 `{}`、`{"devices":"none"}`、其中一項的 `syncedAtMs` 是字串的 `devices`
-- **THEN** Casey 那一列的第二行都是「Joined」；沒有提示框，Brisbane 仍是共同帳本，不是唯讀副本
+- **WHEN** there is no network when Members is opened; or the API answers status code 500; or it refuses the request with the reason not a member; or it answers status code 200 with `{}`, `{"devices":"none"}`, or `devices` in which one item's `syncedAtMs` is a string
+- **THEN** the second line of Casey's row is "Joined" in every case; there is no alert, and Brisbane is still a shared ledger, not a read-only copy
 
-#### Scenario: 等不到回應
+#### Scenario: no response in time
 
-- **WHEN** 打開 Members 時 API 一直沒有回答這個請求；過了 61 秒 API 才回答
-- **THEN** Casey 那一列的第二行一直是「Joined」，回答到了也不變
+- **WHEN** the API gives no answer to this request when Members is opened; only after 61 seconds does the API answer
+- **THEN** the second line of Casey's row stays "Joined" throughout, and does not change when the answer arrives either
 
-#### Scenario: 每次打開都問，不留著
+#### Scenario: asks at every opening, keeps nothing
 
-- **WHEN** Casey 那一列是「Last synced Oct 27, 2026」；關閉 Members 再打開，這次 API 回答的是 `2026-10-28T04:00:00Z`；之後關閉 Members，沒有網路時再打開
-- **THEN** 第二次打開時 API 又收到一個請求，Casey 那一列是「Last synced Oct 28, 2026」；第三次打開時第二行是「Joined」；本機資料裡找不到這兩個時間
+- **WHEN** Casey's row is "Last synced Oct 27, 2026"; Members is closed and opened again, and this time the API answers `2026-10-28T04:00:00Z`; then Members is closed, and opened again while there is no network
+- **THEN** at the second opening, the API receives one more request, and Casey's row is "Last synced Oct 28, 2026"; at the third opening, the second line is "Joined"; neither of these two times can be found in the local data
 
-#### Scenario: 不問的時候
+#### Scenario: when it does not ask
 
-- **WHEN** Brisbane 是共同帳本，沒有別人是有手機的成員，打開它的 Members；或封存有手機的 Casey 在裡面的 Brisbane 之後打開它的 Members；或打開唯讀副本、不是共同帳本的群組的 Members；或 build 沒有設定 API 的網址
-- **THEN** app 都沒有送列出成員手機的請求
+- **WHEN** Brisbane is a shared ledger in which no one else is a member with a phone, and its Members is opened; or after Brisbane, with Casey, who has a phone, in it, is archived, its Members is opened; or the Members of a read-only copy or of a group that is not a shared ledger is opened; or the build has no API URL set
+- **THEN** in none of these does the app send the request that lists member phones
 
-### Requirement: SYNC-330.2 API 說這支手機被接手或被換機取代時，唯讀副本記著是哪一種
+### Requirement: SYNC-330.2 When the API says this phone was taken over or replaced by moving to a new phone, the read-only copy records which kind
 
-WHEN 共同帳本因為 API 回答不是成員而成為唯讀副本——同步的下載或上傳被這樣拒絕（SYNC-300.1）——而那個回應帶著標頭 `x-replaced`，值剛好是 `takeover` 或 `transfer`（sharing 的 SHARING-305.1、SHARING-317.1），the mobile app SHALL 在把它記成唯讀副本的同一個 SQLite transaction 裡，另外記下這支手機在這個共同帳本是被接手的，還是被換機取代的：別的手機取代了它，代表你原本的那位成員；被換機取代，是使用者自己把它搬到了另一支手機。它成為唯讀副本的原因仍是不是成員，別的都照 SYNC-302.1。這件事記在本機資料，重新啟動之後還在，匯出檔也帶著（backup），`sync` 讓手機 app 的其他功能讀得到（groups 的 GROUPS-155.5）。回應沒有這個標頭，或手機讀到的值不是這兩個之一——大小寫不同，或別的字——都不記；值前後的空白在手機讀標頭時就去掉了（Fetch 的做法），不算不同；因為退出好了或授權失效而成為唯讀副本的也不記；退出的請求被拒絕、原因是不是成員而成為唯讀副本的（sharing 的 SHARING-276.2）也不記，API 不在那個回應上放這個標頭（sharing 的 SHARING-305.1）。唯讀副本不再送請求（SYNC-302.1），所以記下之後不再改；這支手機再加入那個群組時，匯入的快照取代整份副本（sharing 的 SHARING-289.6），這件事也跟著不在了。
+WHEN a shared ledger becomes a read-only copy because the API answered not a member—a sync's download or upload was refused this way (SYNC-300.1)—and that response carries the header `x-replaced` with a value of exactly `takeover` or `transfer` (sharing's SHARING-305.1, SHARING-317.1), the mobile app SHALL, in the same SQLite transaction that records it as a read-only copy, also record whether this phone was taken over in this shared ledger, or replaced by moving to a new phone: being taken over is another phone replacing it and representing your original member; being replaced by moving to a new phone is the user themselves having moved it to another phone. The reason it became a read-only copy is still not a member, and everything else follows SYNC-302.1. This is recorded in the local data, is still there after a relaunch, and is carried by export files too (backup); `sync` lets the mobile app's other features read it (groups' GROUPS-155.5). Nothing is recorded when the response does not have this header, or the value the phone reads is not one of these two—different in case, or other text; spaces before and after the value are already trimmed when the phone reads the header (the way Fetch works), and do not count as a difference; nothing is recorded either for a copy that became read-only because leaving is done or authorization lapsed; nor for one that became a read-only copy because the leave request was refused with the reason not a member (sharing's SHARING-276.2): the API does not put this header on that response (sharing's SHARING-305.1). A read-only copy sends no more requests (SYNC-302.1), so once recorded, this does not change again; when this phone joins that group again, the imported snapshot replaces the whole copy (sharing's SHARING-289.6), and this record goes with it.
 
-#### Scenario: 被接手之後同步
+#### Scenario: syncing after being taken over
 
-- **WHEN** Casey 的手機被接手了，API 對它在 Brisbane 的下載回答不是成員，回應帶著 `x-replaced: takeover`；它重新啟動 app，之後再重新啟動一次
-- **THEN** 第一次，API 收到一個 Brisbane 的下載；之後 Brisbane 是唯讀副本，原因是不是成員，記著它是被接手的；第二次重新啟動之後仍記著，API 沒有收到 Brisbane 的請求
+- **WHEN** Casey's phone has been taken over, and the API answers its download of Brisbane with not a member, the response carrying `x-replaced: takeover`; it relaunches the app, and later relaunches it once more
+- **THEN** the first time, the API receives one download of Brisbane; after that, Brisbane is a read-only copy, with the reason not a member, and records that it was taken over; after the second relaunch it still records this, and the API receives no request for Brisbane
 
-#### Scenario: 上傳時才發現
+#### Scenario: found out only when uploading
 
-- **WHEN** Casey 的手機新增 Lunch；這次同步的下載 API 照常回答，上傳被拒絕，原因是不是成員，回應帶著 `x-replaced: takeover`
-- **THEN** Brisbane 是唯讀副本，記著它是被接手的；Lunch 還在，它的事件仍是待上傳的事件
+- **WHEN** Casey's phone adds Lunch; the API answers this sync's download as usual, and the upload is refused with the reason not a member, the response carrying `x-replaced: takeover`
+- **THEN** Brisbane is a read-only copy and records that it was taken over; Lunch is still there, and its event is still an event waiting to upload
 
-#### Scenario: 被移除的手機
+#### Scenario: a removed phone
 
-- **WHEN** API 對 Casey 的手機在 Brisbane 的下載回答不是成員，回應沒有 `x-replaced`
-- **THEN** Brisbane 是唯讀副本，原因是不是成員，沒有記著被接手
+- **WHEN** the API answers Casey's phone's download of Brisbane with not a member, and the response has no `x-replaced`
+- **THEN** Brisbane is a read-only copy, with the reason not a member, and does not record being taken over
 
-#### Scenario: 被換機取代之後同步
+#### Scenario: syncing after being replaced by moving to a new phone
 
-- **WHEN** Casey 的手機被換機取代了，API 對它在 Brisbane 的下載回答不是成員，回應帶著 `x-replaced: transfer`；它重新啟動 app，之後再重新啟動一次
-- **THEN** 第一次，API 收到一個 Brisbane 的下載；之後 Brisbane 是唯讀副本，原因是不是成員，記著它是被換機取代的，不是被接手的；第二次重新啟動之後仍記著，API 沒有收到 Brisbane 的請求
+- **WHEN** Casey's phone has been replaced by moving to a new phone, and the API answers its download of Brisbane with not a member, the response carrying `x-replaced: transfer`; it relaunches the app, and later relaunches it once more
+- **THEN** the first time, the API receives one download of Brisbane; after that, Brisbane is a read-only copy, with the reason not a member, and records that it was replaced by moving to a new phone, not that it was taken over; after the second relaunch it still records this, and the API receives no request for Brisbane
 
-#### Scenario: 被換機取代的手機上傳時才發現
+#### Scenario: a phone replaced by moving to a new phone finds out only when uploading
 
-- **WHEN** Casey 的手機新增 Lunch；這次同步的下載 API 照常回答，上傳被拒絕，原因是不是成員，回應帶著 `x-replaced: transfer`
-- **THEN** Brisbane 是唯讀副本，記著它是被換機取代的；Lunch 還在，它的事件仍是待上傳的事件
+- **WHEN** Casey's phone adds Lunch; the API answers this sync's download as usual, and the upload is refused with the reason not a member, the response carrying `x-replaced: transfer`
+- **THEN** Brisbane is a read-only copy and records that it was replaced by moving to a new phone; Lunch is still there, and its event is still an event waiting to upload
 
-#### Scenario: 標頭寫成別的樣子
+#### Scenario: the header written in other ways
 
-- **WHEN** API 對 Brisbane 的下載回答不是成員，`x-replaced` 的值是 `Takeover`、`take over`、`1`、`takeover-2`、`Transfer`、`transfers` 或 `takeover, transfer`
-- **THEN** 每一種 Brisbane 都是唯讀副本，原因是不是成員，都沒有記著被接手，也沒有記著被換機取代
+- **WHEN** the API answers Brisbane's download with not a member, and the value of `x-replaced` is `Takeover`, `take over`, `1`, `takeover-2`, `Transfer`, `transfers` or `takeover, transfer`
+- **THEN** for each, Brisbane is a read-only copy, with the reason not a member, and records neither being taken over nor being replaced by moving to a new phone
 
-#### Scenario: 值的前後有空白
+#### Scenario: spaces before and after the value
 
-- **WHEN** API 對 Brisbane 的下載回答不是成員，`x-replaced` 的值是 `takeover` 後面多一個空白
-- **THEN** Brisbane 是唯讀副本，記著它是被接手的：手機讀到的值是 `takeover`
+- **WHEN** the API answers Brisbane's download with not a member, and the value of `x-replaced` is `takeover` followed by one extra space
+- **THEN** Brisbane is a read-only copy and records that it was taken over: the value the phone reads is `takeover`
 
-#### Scenario: 退出時才發現
+#### Scenario: found out only when leaving
 
-- **WHEN** Casey 的手機被接手了，還沒有同步；它按「Leave」，退出之前的同步沒有得到回應，退出的請求被拒絕，原因是不是成員
-- **THEN** Brisbane 是唯讀副本，原因是不是成員，沒有記著被接手：退出的回應沒有標頭，橫幅是被移除的那一句（groups 的 GROUPS-155.5）
+- **WHEN** Casey's phone has been taken over and has not synced yet; it taps "Leave", the sync before leaving gets no response, and the leave request is refused with the reason not a member
+- **THEN** Brisbane is a read-only copy, with the reason not a member, and does not record being taken over: the response to leaving has no header, and the banner is the sentence for being removed (groups' GROUPS-155.5)
 
-#### Scenario: 別的共同帳本
+#### Scenario: another shared ledger
 
-- **WHEN** Brisbane 和 Tokyo 都是共同帳本；API 對 Brisbane 的下載回答不是成員、帶著 `x-replaced: takeover`，對 Tokyo 的下載回答不是成員、沒有這個標頭
-- **THEN** 兩個都是唯讀副本，只有 Brisbane 記著被接手
+- **WHEN** Brisbane and Tokyo are each a shared ledger; the API answers Brisbane's download with not a member, carrying `x-replaced: takeover`, and answers Tokyo's download with not a member, without this header
+- **THEN** each of the two is a read-only copy, and only Brisbane records being taken over
 
-#### Scenario: 一個被接手，一個被換機取代
+#### Scenario: one taken over, one replaced by moving to a new phone
 
-- **WHEN** Brisbane 和 Tokyo 都是共同帳本；API 對 Brisbane 的下載回答不是成員、帶著 `x-replaced: takeover`，對 Tokyo 的帶著 `x-replaced: transfer`
-- **THEN** Brisbane 記著被接手，Tokyo 記著被換機取代
+- **WHEN** Brisbane and Tokyo are each a shared ledger; the API answers Brisbane's download with not a member, carrying `x-replaced: takeover`, and Tokyo's carrying `x-replaced: transfer`
+- **THEN** Brisbane records being taken over, and Tokyo records being replaced by moving to a new phone
 
-#### Scenario: 匯出再匯入
+#### Scenario: exporting, then importing
 
-- **WHEN** Brisbane 成為唯讀副本、記著被接手之後匯出；在同一支手機匯入這個匯出檔
-- **THEN** Brisbane 仍是唯讀副本，仍記著被接手
+- **WHEN** after Brisbane becomes a read-only copy and records being taken over, the data is exported; this export file is imported on the same phone
+- **THEN** Brisbane is still a read-only copy, and still records being taken over
 
-#### Scenario: 被換機取代的也帶著
+#### Scenario: being replaced by moving to a new phone is carried too
 
-- **WHEN** Brisbane 成為唯讀副本、記著被換機取代之後匯出；在同一支手機匯入這個匯出檔
-- **THEN** Brisbane 仍是唯讀副本，仍記著被換機取代
+- **WHEN** after Brisbane becomes a read-only copy and records being replaced by moving to a new phone, the data is exported; this export file is imported on the same phone
+- **THEN** Brisbane is still a read-only copy, and still records being replaced by moving to a new phone
 
-### Requirement: SYNC-321.2 清除刪掉過期的換機
+### Requirement: SYNC-321.2 The cleanup deletes expired moves
 
-WHEN 清除執行，the API SHALL 刪掉每個沒有完成過、而清除當下已經過期的換機（sharing 的 SHARING-313.2）：還沒有手機同意、API 的時間不比它開始的時間加 600,000 毫秒早的，和有手機同意了、API 的時間不比同意的時間加 3,600,000 毫秒早的；刪的是它的紀錄，連同那筆同意和它列的群組。還沒過期的不刪；完成過的照 SYNC-322.2。刪掉之後，資料庫裡找不到它的換機 ID，對它送的請求得到沒有這個換機。
+WHEN the cleanup runs, the API SHALL delete every move that has never been finished and has expired at the moment of the cleanup (sharing's SHARING-313.2): one that no phone has approved yet, when the API's time is no earlier than its start time plus 600,000 milliseconds, and one that a phone has approved, when the API's time is no earlier than the approval time plus 3,600,000 milliseconds; what it deletes is its record, together with that approval and the groups it lists. Moves not yet expired are not deleted; finished ones follow SYNC-322.2. After it is deleted, its move ID cannot be found in the database, and requests sent for it are refused with the reason no such move.
 
-#### Scenario: 沒有手機同意的
+#### Scenario: one that no phone has approved
 
-- **WHEN** 一支新手機在 T 開始一個換機；在 T+599,999 清除，在 T+600,000 再清除
-- **THEN** 第一次之後那個換機還在；第二次之後資料庫裡找不到它的換機 ID，不論是文字還是它的 32 bytes
+- **WHEN** a new phone starts a move at T; cleanup at T+599,999, and cleanup again at T+600,000
+- **THEN** after the first, that move is still there; after the second, its move ID cannot be found in the database, whether as text or as its 32 bytes
 
-#### Scenario: 同意了的
+#### Scenario: an approved one
 
-- **WHEN** 一支新手機在 T 開始一個換機，Casey 的手機在 T+500 同意了它；在 T+500+3,599,999 清除，在 T+500+3,600,000 再清除
-- **THEN** 第一次之後那個換機和 Casey 的手機的同意都還在；第二次之後資料庫裡找不到它的換機 ID
+- **WHEN** a new phone starts a move at T, and Casey's phone approves it at T+500; cleanup at T+500+3,599,999, and cleanup again at T+500+3,600,000
+- **THEN** after the first, that move and Casey's phone's approval are still there; after the second, its move ID cannot be found in the database
 
-#### Scenario: 刪掉之後對它送請求
+#### Scenario: sending a request for it after it is deleted
 
-- **WHEN** 同意了、過期的換機被清除刪掉之後，開始它的手機送完成它的請求
-- **THEN** 被拒絕，原因是沒有這個換機，不是換機過期了
+- **WHEN** after an approved, expired move is deleted by the cleanup, the phone that started it sends the request that finishes it
+- **THEN** it is refused with the reason no such move, not move expired
 
-### Requirement: SYNC-322.2 清除刪掉完成它的手機已經不在它的群組裡的換機的紀錄
+### Requirement: SYNC-322.2 The cleanup deletes the records of moves whose finishing phone is no longer in their groups
 
-WHEN 清除執行，the API SHALL 刪掉每個完成過、而完成它的手機在清除當下已經不是它列的任何一個群組的成員手機的換機的紀錄：換機 ID、開始它和同意它的裝置 ID、時間、它列的群組和它存下的事件的事件 ID 與序號；之後那支手機再送完成換機的請求，得到沒有這個換機（sharing 的 SHARING-316.2）。完成它的手機還是其中一個群組的成員手機時不刪，不管它完成了多久：新手機沒有收到完成換機的回應時，要再送一次才知道已經成功，而它可能很久之後才再打開 app；這筆紀錄在的時候，它不會被告知沒有這個換機，而把 API 當它是成員手機的共同帳本變成唯讀副本。那時它還沒下載的事件可能已經被清除刪掉（SYNC-135.1），它照落後的手機那樣補上（SYNC-164.1、SYNC-171.1）。被換機取代的手機的紀錄不因此刪掉（SYNC-141.6）。
+WHEN the cleanup runs, the API SHALL delete the record of every move that has been finished and whose finishing phone, at the moment of the cleanup, is no longer a member phone of any of the groups it lists: the move ID, the device IDs of the phones that started and approved it, the times, the groups it lists, and the event IDs and sequence numbers of the events it stored; after that, when that phone sends the finish request again, it is refused with the reason no such move (sharing's SHARING-316.2). While the phone that finished it is still a member phone of one of the groups, it is not deleted, however long ago it was finished: when the new phone did not get the response to the finish request, it has to send it again to learn that it already succeeded, and it may open the app again only a long time later; while this record exists, it is not told there is no such move, and so does not turn the shared ledgers in which the API counts it as a member phone into read-only copies. The events it has not downloaded by then may already have been deleted by the cleanup (SYNC-135.1); it fills in as a phone that has fallen behind does (SYNC-164.1, SYNC-171.1). The record of a phone replaced by moving to a new phone is not deleted because of this (SYNC-141.6).
 
-#### Scenario: 完成很久之後
+#### Scenario: long after it was finished
 
-- **WHEN** 一支新手機在 T 完成了一個換機，之後沒有下載過；在 T+30D+1 清除，它完成時存下的事件因為收到超過 30 天被刪掉了；它再送一次同樣的完成換機的請求
-- **THEN** 回應和第一次的一樣，序號是那個事件存下時的序號
+- **WHEN** a new phone finished a move at T, and has not downloaded since; cleanup at T+30D+1, and the event stored when it finished has been deleted for having been received more than 30 days before; it sends the same finish request again
+- **THEN** the response is the same as the first time's, and the sequence number is the sequence number that event was stored with
 
-#### Scenario: 完成它的手機退出了
+#### Scenario: the phone that finished it left
 
-- **WHEN** 一支新手機完成了一個只列 Brisbane 的換機，之後退出 Brisbane；清除；它再送一次同樣的請求
-- **THEN** 被拒絕，原因是沒有這個換機；資料庫裡找不到那個換機 ID；被換掉的手機下載時，回應仍有 `x-replaced: transfer`
+- **WHEN** a new phone finished a move that lists only Brisbane, and then left Brisbane; the cleanup runs; it sends the same request again
+- **THEN** it is refused with the reason no such move; that move ID cannot be found in the database; when the phone that was replaced downloads, the response still has `x-replaced: transfer`
 
-#### Scenario: 還在其中一個群組裡
+#### Scenario: still in one of the groups
 
-- **WHEN** 一支新手機完成了列著 Brisbane 和 Tokyo 的換機，之後退出 Brisbane；清除；它再送一次同樣的請求
-- **THEN** 回應和第一次的一樣
+- **WHEN** a new phone finished a move that lists Brisbane and Tokyo, and then left Brisbane; the cleanup runs; it sends the same request again
+- **THEN** the response is the same as the first time's
 
-### Requirement: SYNC-323.2 一輪同步的下載和上傳只用它開始時的裝置身分，本機資料被取代之後這一輪就結束
+### Requirement: SYNC-323.2 A round of syncs downloads and uploads only with the device identity it started with, and the round ends once the local data is replaced
 
-WHEN 一個共同帳本開始一輪同步，the mobile app SHALL 記下那時這支手機的裝置身分的裝置 ID，這一輪的下載和上傳都用那個裝置 ID 和它的 seed 簽；要上傳時裝置身分已經不是那一個，就不上傳。IF 這一輪開始之後，本機資料的全部內容被匯入（backup 的 BACKUP-13.3）或換機（sharing 的 SHARING-352.2）取代了，THEN the mobile app SHALL 結束這一輪：不再送這一輪的下載，也不上傳取代進來的待上傳事件；還沒有回來的下載和上傳的回應到了之後不寫進本機資料，不論它是一頁事件、上傳的確認，還是拒絕；也不因為那個回應把共同帳本記成唯讀副本（SYNC-300.1）、等快照（SYNC-164.1）或別的狀態，不顯示 SYNC-316.2 的那一行；這一輪結束之後不接著拿鑰匙、換鑰匙、替別支手機上傳快照或撤回邀請，也不照它的結果列出申請。取代之前已經讀出待上傳事件的那一次上傳可能照樣送出，它的確認不寫。取代之後的資料從下一輪同步開始（SYNC-89.4 之後的任何一次），用那時的裝置身分。所以沒有哪一輪用一個裝置 ID 下載、用另一個上傳，也沒有哪一頁事件、哪個上傳的確認或拒絕寫進不是它問的那份資料。
+WHEN a round of syncs of a shared ledger starts, the mobile app SHALL record the device ID of this phone's device identity at that moment, and sign this round's downloads and uploads with that device ID and its seed; when the device identity is no longer that one at the time of uploading, it does not upload. IF, after this round started, the whole contents of the local data were replaced by an import (backup's BACKUP-13.3) or a move (sharing's SHARING-352.2), THEN the mobile app SHALL end this round: it sends no more of this round's downloads, and does not upload the events waiting to upload that the replacement brought in; responses to downloads and uploads that have not come back yet are not written to the local data when they arrive, whether a page of events, an upload's confirmation or a refusal; nor does it, because of such a response, record the shared ledger as a read-only copy (SYNC-300.1), waiting for a snapshot (SYNC-164.1) or any other state, and it does not show SYNC-316.2's line; after this round ends, it does not go on to get keys, rotate the key, upload snapshots for other phones or revoke invites, nor list requests based on its result. An upload that had already read the events waiting to upload before the replacement may still be sent, and its confirmation is not written. The data after the replacement starts from the next round of syncs (any one after SYNC-89.4), with the device identity at that time. So no round downloads with one device ID and uploads with another, and no page of events, upload's confirmation or refusal is written into data other than the data it asked about.
 
-這條規則管的是下載和上傳。取代的那一刻這一輪正在問快照或下載快照的分塊（SYNC-164.1）、拿鑰匙（sharing 的 SHARING-278.1）、換鑰匙（SHARING-275.1）、替別支手機上傳快照（SYNC-166.1）或撤回邀請（SHARING-284.1）時，那一件事照它自己的 requirement 做完：它的請求用送出那一刻這支手機的裝置身分簽，它的結果照它自己的條件寫進那時的本機資料，之後這一輪結束。鑰匙是群組的，不論手機上是哪一份資料；快照只在那個共同帳本的 cursor 比快照的序號小時匯入。
+This rule covers downloads and uploads. When, at the moment of the replacement, this round is asking whether there is a snapshot or downloading a snapshot's chunks (SYNC-164.1), getting keys (sharing's SHARING-278.1), rotating the key (SHARING-275.1), uploading a snapshot for another phone (SYNC-166.1) or revoking an invite (SHARING-284.1), that task is done as its own requirement says: its requests are signed with this phone's device identity at the moment they are sent, its result is written to the local data of that time under its own conditions, and then this round ends. Keys belong to the group, whichever data is on the phone; a snapshot is imported only when that shared ledger's cursor is smaller than the snapshot's sequence number.
 
-#### Scenario: 下載的回應在匯入之後才到
+#### Scenario: the download's response arrives after the import
 
-- **WHEN** Taylor 的手機開始同步 Brisbane，下載還沒有得到回應；它匯入自己較早的匯出檔；之後那個下載的回應到了，是一頁有事件 Lunch 的
-- **THEN** 本機資料是匯出檔的，沒有 Lunch，Brisbane 的 cursor 是匯出檔的；這一輪沒有再送上傳和第二次下載
+- **WHEN** Taylor's phone starts syncing Brisbane, and the download has not got a response yet; it imports its own earlier export file; afterwards that download's response arrives, a page with Lunch's event
+- **THEN** the local data is the export file's, there is no Lunch, and Brisbane's cursor is the export file's; this round sends neither the upload nor the second download
 
-#### Scenario: 拒絕的回應在匯入之後才到
+#### Scenario: the refusal arrives after the import
 
-- **WHEN** Taylor 的手機開始同步 Brisbane，下載還沒有得到回應；它匯入自己較早的匯出檔；之後那個下載的回應到了，是不是成員
-- **THEN** Brisbane 不是唯讀副本
+- **WHEN** Taylor's phone starts syncing Brisbane, and the download has not got a response yet; it imports its own earlier export file; afterwards that download's response arrives, saying not a member
+- **THEN** Brisbane is not a read-only copy
 
-#### Scenario: 下一輪用新的資料
+#### Scenario: the next round uses the new data
 
-- **WHEN** 接著 Taylor 的手機重新啟動 app
-- **THEN** API 收到 Brisbane 的下載，cursor 是匯出檔的
+- **WHEN** next, Taylor's phone relaunches the app
+- **THEN** the API receives a download of Brisbane, whose cursor is the export file's
 
-### Requirement: SYNC-360.2 成員手機連上群組的房間
+### Requirement: SYNC-360.2 A member phone connects to the group's room
 
-WHEN 成員手機送連上一個群組的房間的請求，也就是 `GET /groups/<群組 ID>/socket` 的 WebSocket 升級請求，the API SHALL 回 101，把這條連線當成這支手機的成員手機的連線，交給這個群組的房間；群組需要換鑰匙時也一樣。升級請求是簽名的請求，和別的請求通過一樣的檢查（sharing 的 SHARING-31.2），算在這支手機一分鐘的 60 個請求裡（SHARING-37.1）；連上之後的訊息不簽名，也不算在裡面。回的 101 不帶 `Sec-WebSocket-Extensions`，請求要求了壓縮也一樣。IF 群組 ID 不是小寫的第 4 版 UUID，網址帶了查詢，或這個 `GET` 不是 WebSocket 升級請求，THEN the API SHALL 拒絕，原因是內容不對。路徑後面只有 `?`、沒有別的字元的請求輪不到這一條：這樣的路徑組不出要簽的 bytes（sharing 的 SHARING-18.1），它在交給路由之前就因為簽名被拒絕（SHARING-34.2）。IF 這支手機不是這個群組的成員手機，或沒有這個群組，THEN the API SHALL 拒絕，原因是不是成員，兩種情況的回應一模一樣（SYNC-49.3）；在這個群組的邀請底下有申請的手機也一樣，它連的是 sharing 的 SHARING-390.2 的路徑。兩種問題都有時，回報內容不對。被拒絕的請求得到的是那個拒絕的狀態碼和內容，不是 101。WHEN 一支在這個房間已經有一條連線的手機又連上一次，the API SHALL 關閉它原本那一條，留下新的：手機那一邊的連線可能早就斷了，而房間還不知道。一個群組最多 20 支成員手機（sharing 的 SHARING-178.1），所以一個房間最多這麼多條成員手機的連線。同樣的路徑配上別的方法不是這個請求：API 把它當成路徑沒有路由的請求，回答找不到（SYNC-63.1 的同一個做法）。
+WHEN a member phone sends the request to connect to a group's room, that is, the WebSocket upgrade request `GET /groups/<group ID>/socket`, the API SHALL answer 101, treat this connection as this phone's connection as a member phone, and hand it to this group's room; the same holds when the group needs a key rotation. The upgrade request is a signed request, which passes the same checks as other requests (sharing's SHARING-31.2) and counts among this phone's 60 requests in one minute (SHARING-37.1); the messages after connecting are not signed and do not count among them either. The 101 answered does not carry `Sec-WebSocket-Extensions`, even when the request asked for compression. IF the group ID is not a lowercase version 4 UUID, the URL carries a query, or this `GET` is not a WebSocket upgrade request, THEN the API SHALL refuse it with the reason invalid body. A request whose path is followed only by `?`, with no other characters, never reaches this rule: such a path cannot be assembled into the bytes to sign (sharing's SHARING-18.1), and it is refused for its signature before it is handed to the routes (SHARING-34.2). IF this phone is not a member phone of this group, or there is no such group, THEN the API SHALL refuse it with the reason not a member, the responses in the two cases being exactly the same (SYNC-49.3); the same holds for a phone that has a request under this group's invite: the path it connects on is that of sharing's SHARING-390.2. When a request has problems of the two kinds, it gets invalid body. A refused request gets that refusal's status code and body, not 101. WHEN a phone that already has a connection in this room connects again, the API SHALL close its earlier connection and keep the new one: the connection may long since have dropped on the phone's side without the room knowing yet. A group has at most 20 member phones (sharing's SHARING-178.1), so a room has at most that many member phones' connections. The same path with another method is not this request: the API treats it as a request whose path has no route, and answers not found (the same way as SYNC-63.1).
 
-#### Scenario: 連上
+#### Scenario: connecting
 
-- **WHEN** Taylor 的手機連上 Brisbane 的房間；之後 Casey 的手機上傳一個新的事件
-- **THEN** 升級請求得到 101，連線開著；Taylor 的手機的連線收到 `{"type":"ledger"}`
+- **WHEN** Taylor's phone connects to Brisbane's room; afterwards Casey's phone uploads a new event
+- **THEN** the upgrade request gets 101, and the connection is open; Taylor's phone's connection receives `{"type":"ledger"}`
 
-#### Scenario: 沒有簽名
+#### Scenario: no signature
 
-- **WHEN** 一個沒有簽名欄位的 `GET /groups/<Brisbane 的群組 ID>/socket` 升級請求到了
-- **THEN** 照 sharing 的 SHARING-32.1 被拒絕，不是 101；同一個請求簽了名就連上
+- **WHEN** an upgrade request `GET /groups/<Brisbane's group ID>/socket` with no signature fields arrives
+- **THEN** it is refused as sharing's SHARING-32.1 says, not 101; the same request, signed, connects
 
-#### Scenario: 不是成員手機，或沒有這個群組
+#### Scenario: not a member phone, or no such group
 
-- **WHEN** 一支註冊過、不是 Brisbane 的成員手機的手機連上 Brisbane 的房間；它再連上還沒有建立的 Tokyo 的房間
-- **THEN** 兩個請求都被拒絕，原因是不是成員（403），回應一模一樣
+- **WHEN** a registered phone that is not a member phone of Brisbane connects to Brisbane's room; it then connects to the room of Tokyo, which has not been created yet
+- **THEN** the two requests are each refused with the reason not a member (403), with exactly the same responses
 
-#### Scenario: 有申請的手機
+#### Scenario: a phone with a request
 
-- **WHEN** 有人申請；那支申請的手機連上 Brisbane 的房間
-- **THEN** 被拒絕，原因是不是成員
+- **WHEN** someone requests; that requesting phone connects to Brisbane's room
+- **THEN** it is refused with the reason not a member
 
-#### Scenario: 寫得不對
+#### Scenario: malformed
 
-- **WHEN** 升級請求的群組 ID 是大寫的；或是 `brisbane`；或路徑後面有 `?after=0`；送的是成員手機，或不是成員手機的手機
-- **THEN** 都被拒絕，原因是內容不對（400）
+- **WHEN** the upgrade request's group ID is in uppercase; or is `brisbane`; or the path is followed by `?after=0`; sent by a member phone, or by a phone that is not a member phone
+- **THEN** each is refused with the reason invalid body (400)
 
-#### Scenario: 路徑後面只有 `?`
+#### Scenario: only `?` after the path
 
-- **WHEN** Taylor 的手機送 `GET /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/socket?` 的升級請求，簽的就是這段路徑；之後它送沒有 `?` 的同一個請求
-- **THEN** 第一個被拒絕，原因是簽名（401），不是內容不對；第二個得到 101
+- **WHEN** Taylor's phone sends the upgrade request `GET /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/socket?`, signing exactly this path; afterwards it sends the same request without `?`
+- **THEN** the first is refused with the reason signature (401), not invalid body; the second gets 101
 
-#### Scenario: 不是升級請求
+#### Scenario: not an upgrade request
 
-- **WHEN** Taylor 的手機送簽名的 `GET /groups/<Brisbane 的群組 ID>/socket`，沒有要求升級成 WebSocket
-- **THEN** 被拒絕，原因是內容不對
+- **WHEN** Taylor's phone sends a signed `GET /groups/<Brisbane's group ID>/socket` that does not ask to upgrade to WebSocket
+- **THEN** it is refused with the reason invalid body
 
-#### Scenario: 別的方法
+#### Scenario: other methods
 
-- **WHEN** Taylor 的手機對同一個路徑送簽名的 `POST`、`PUT` 或 `DELETE`
-- **THEN** API 回答找不到，和路徑沒有路由的請求一樣
+- **WHEN** Taylor's phone sends a signed `POST`, `PUT` or `DELETE` to the same path
+- **THEN** the API answers not found, as for a request whose path has no route
 
-#### Scenario: 不協商壓縮
+#### Scenario: compression not negotiated
 
-- **WHEN** 升級請求帶著 `Sec-WebSocket-Extensions: permessage-deflate; client_max_window_bits`
-- **THEN** 得到 101，回應沒有 `Sec-WebSocket-Extensions`
+- **WHEN** the upgrade request carries `Sec-WebSocket-Extensions: permessage-deflate; client_max_window_bits`
+- **THEN** it gets 101, and the response has no `Sec-WebSocket-Extensions`
 
-#### Scenario: 算一個請求
+#### Scenario: counts as one request
 
-- **WHEN** Taylor 的手機註冊滿一分鐘之後，在同一分鐘內送了 59 個請求，再連上 Brisbane 的房間；連上之後送 100 則 `ping`，再送一個別的請求
-- **THEN** 連上了，100 則 `ping` 各得到一則 `pong`；最後那個請求被拒絕，原因是請求太多：升級請求是第 60 個，`ping` 不算
+- **WHEN** Taylor's phone, a full minute after it registered, sends 59 requests in the same minute, then connects to Brisbane's room; after connecting it sends 100 `ping` messages, then one other request
+- **THEN** it is connected, and the 100 `ping` messages each get one `pong`; the last request is refused with the reason too many requests: the upgrade request is the 60th, and `ping` does not count
 
-#### Scenario: 同一支手機再連一次
+#### Scenario: the same phone connects again
 
-- **WHEN** Taylor 的手機連著 Brisbane 的房間，又連上一次；之後 Casey 的手機上傳一個新的事件
-- **THEN** 第一條連線被關閉，沒有收到通知；第二條開著，收到帳本的通知
+- **WHEN** Taylor's phone, connected to Brisbane's room, connects again; afterwards Casey's phone uploads a new event
+- **THEN** the first connection is closed without receiving a notification; the second stays open and receives the ledger notification
 
-#### Scenario: 每支成員手機各一條
+#### Scenario: one for each member phone
 
-- **WHEN** Brisbane 有 20 支成員手機，其中 19 支連上它的房間；第 20 支上傳一個新的事件
-- **THEN** 19 個升級請求都得到 101；19 條連線各收到一則帳本的通知
+- **WHEN** Brisbane has 20 member phones, 19 of which connect to its room; the 20th uploads a new event
+- **THEN** the 19 upgrade requests each get 101; the 19 connections each receive one ledger notification
 
-#### Scenario: 需要換鑰匙的群組
+#### Scenario: a group that needs a key rotation
 
-- **WHEN** Dana 的手機退出 Brisbane 之後，Taylor 的手機連上 Brisbane 的房間
-- **THEN** 得到 101，連線開著
+- **WHEN** after Dana's phone leaves Brisbane, Taylor's phone connects to Brisbane's room
+- **THEN** it gets 101, and the connection is open
 
-### Requirement: SYNC-361.1 群組存下新的事件之後，通知房間裡其他的成員手機
+### Requirement: SYNC-361.1 After a group stores new events, notifies the other member phones in the room
 
-WHEN 一個請求讓一個群組存下了至少一個新的事件——上傳（SYNC-50.1），或同意（sharing 的 SHARING-173.2）、接手（SHARING-300.1）、換鑰匙和移除（SHARING-250.1）、完成換機（SHARING-314.2）帶的事件——the API SHALL 在事件存好之後，對這個群組的房間裡每一條成員手機的連線送一則帳本的通知，送這個請求的手機自己的連線除外。通知是文字訊息 `{"type":"ledger"}`：一個請求不管存下幾個事件都只送一則，不帶事件的內容、事件 ID、序號、個數，也不說是哪一支手機送的。完成換機的請求替它的每個群組各通知那個群組的房間。這些時候不通知：請求被拒絕；請求帶的事件這個群組都已經有了，沒有存下新的（SYNC-51.1）。通知只送給這個群組的房間裡成員手機的連線：別的群組的房間收不到，申請的手機的連線也收不到；那個請求移除或取代的手機另外照 SYNC-362.1。同一個請求也讓申請變了的時候，也就是同意和接手（sharing 的 SHARING-391.1），成員手機的連線先收到帳本的通知，再收到申請的通知。請求的回應和沒有手機連著的時候一模一樣；沒有手機連著時什麼都不送。
+WHEN a request makes a group store at least one new event—an upload (SYNC-50.1), or the events carried by an approval (sharing's SHARING-173.2), a takeover (SHARING-300.1), a key rotation and removal (SHARING-250.1) or finishing a move (SHARING-314.2)—the API SHALL, once the events are stored, send a ledger notification to each member phone's connection in this group's room, except the connection of the phone that sent this request. The notification is the text message `{"type":"ledger"}`: a request sends only one, however many events it stores, carrying no event content, event ID, sequence number or count, nor saying which phone sent it. A finish request notifies, for each of its groups, that group's room. There is no notification in these cases: the request is refused; this group already has every event the request carries, and none is newly stored (SYNC-51.1). Notifications go only to member phones' connections in this group's room: other groups' rooms do not receive them, nor do requesting phones' connections; the phones that request removes or replaces follow SYNC-362.1 separately. When the same request also changes requests, that is, an approval or a takeover (sharing's SHARING-391.1), member phones' connections first receive the ledger notification, then the request notification. The request's response is exactly the same as when no phone is connected; when no phone is connected, nothing is sent.
 
-#### Scenario: 上傳之後
+#### Scenario: after an upload
 
-- **WHEN** Casey 的手機和 Dana 的手機連著 Brisbane 的房間；Taylor 的手機上傳一個新的事件
-- **THEN** 兩條連線各收到一則文字訊息 `{"type":"ledger"}`
+- **WHEN** Casey's phone and Dana's phone are connected to Brisbane's room; Taylor's phone uploads a new event
+- **THEN** the two connections each receive one text message `{"type":"ledger"}`
 
-#### Scenario: 一個請求一則
+#### Scenario: one per request
 
-- **WHEN** Casey 的手機連著；Taylor 的手機在一個請求裡上傳三個新的事件；接著有人申請
-- **THEN** Casey 的手機的連線依序收到一則帳本的通知和一則申請的通知，沒有別的
+- **WHEN** Casey's phone is connected; Taylor's phone uploads three new events in one request; then someone requests
+- **THEN** Casey's phone's connection receives, in order, one ledger notification and one request notification, and nothing else
 
-#### Scenario: 上傳的手機自己
+#### Scenario: the uploading phone itself
 
-- **WHEN** Taylor 的手機和 Casey 的手機都連著；Taylor 的手機上傳一個新的事件；接著有人申請
-- **THEN** Casey 的手機的連線收到帳本的通知；Taylor 的手機的連線收到的下一則訊息是那一則申請的通知
+- **WHEN** Taylor's phone and Casey's phone are connected; Taylor's phone uploads a new event; then someone requests
+- **THEN** Casey's phone's connection receives the ledger notification; the next message Taylor's phone's connection receives is that request notification
 
-#### Scenario: 被拒絕的上傳
+#### Scenario: a refused upload
 
-- **WHEN** Taylor 的手機連著；Casey 的手機用鑰匙世代 2 上傳；或上傳的內容是 `{}`；或一支不是成員手機的手機上傳；接著有人申請
-- **THEN** 那個上傳被拒絕；Taylor 的手機的連線收到的下一則訊息是那一則申請的通知
+- **WHEN** Taylor's phone is connected; Casey's phone uploads under key epoch 2; or the upload's body is `{}`; or a phone that is not a member phone uploads; then someone requests
+- **THEN** that upload is refused; the next message Taylor's phone's connection receives is that request notification
 
-#### Scenario: 重傳
+#### Scenario: uploading again
 
-- **WHEN** Casey 的手機上傳過事件 A；Taylor 的手機連著；Casey 的手機再上傳事件 A；接著有人申請；Casey 的手機再上傳事件 A 和一個新的事件 B
-- **THEN** Taylor 的手機的連線依序收到那一則申請的通知，和 B 存下之後的一則帳本的通知
+- **WHEN** Casey's phone has uploaded event A; Taylor's phone is connected; Casey's phone uploads event A again; then someone requests; Casey's phone uploads event A again together with a new event B
+- **THEN** Taylor's phone's connection receives, in order, that request notification and one ledger notification after B is stored
 
-#### Scenario: 別的群組的房間
+#### Scenario: another group's room
 
-- **WHEN** Taylor 的手機連著 Brisbane 的房間，也連著 Tokyo 的房間；Casey 的手機上傳一個新的事件到 Tokyo；接著有人申請加入 Brisbane
-- **THEN** Tokyo 的連線收到帳本的通知；Brisbane 的連線收到的下一則訊息是那一則申請的通知
+- **WHEN** Taylor's phone is connected to Brisbane's room, and also to Tokyo's room; Casey's phone uploads a new event to Tokyo; then someone requests to join Brisbane
+- **THEN** the Tokyo connection receives the ledger notification; the next message the Brisbane connection receives is that request notification
 
-#### Scenario: 申請的手機的連線
+#### Scenario: a requesting phone's connection
 
-- **WHEN** 一支有申請的手機連著（sharing 的 SHARING-390.2）；Taylor 的手機上傳一個新的事件；之後 Taylor 的手機拒絕那個申請
-- **THEN** 那條連線到被關閉為止只收到一則申請的通知
+- **WHEN** a phone that has a request is connected (sharing's SHARING-390.2); Taylor's phone uploads a new event; afterwards Taylor's phone rejects that request
+- **THEN** until it is closed, that connection receives only one request notification
 
-#### Scenario: 同意帶的事件
+#### Scenario: the events an approval carries
 
-- **WHEN** Casey 的手機有申請 P；Dana 的手機連著 Brisbane 的房間；Taylor 的手機同意 Casey
-- **THEN** Dana 的手機的連線依序收到一則帳本的通知和一則申請的通知
+- **WHEN** Casey's phone has request P; Dana's phone is connected to Brisbane's room; Taylor's phone approves Casey
+- **THEN** Dana's phone's connection receives, in order, one ledger notification and one request notification
 
-#### Scenario: 接手帶的事件
+#### Scenario: the events a takeover carries
 
-- **WHEN** Casey 的手機有申請 P；另一支成員手機 Evan 的手機連著；Taylor 的手機送接手的請求，讓 Casey 的手機接手 Dana 的手機
-- **THEN** Evan 的手機的連線依序收到一則帳本的通知和一則申請的通知
+- **WHEN** Casey's phone has request P; another member phone, Evan's phone, is connected; Taylor's phone sends the takeover request, letting Casey's phone take over Dana's phone
+- **THEN** Evan's phone's connection receives, in order, one ledger notification and one request notification
 
-#### Scenario: 換鑰匙和移除帶的事件
+#### Scenario: the events a key rotation and removal carries
 
-- **WHEN** Taylor 的手機和 Casey 的手機連著；Taylor 的手機移除 Dana；接著有人申請
-- **THEN** Casey 的手機的連線收到帳本的通知；Taylor 的手機的連線收到的下一則訊息是那一則申請的通知
+- **WHEN** Taylor's phone and Casey's phone are connected; Taylor's phone removes Dana; then someone requests
+- **THEN** Casey's phone's connection receives the ledger notification; the next message Taylor's phone's connection receives is that request notification
 
-#### Scenario: 完成換機帶的事件
+#### Scenario: the events finishing a move carries
 
-- **WHEN** Taylor 的手機和 Casey 的手機連著 Brisbane 的房間；新手機完成 Dana 的手機同意的換機 X
-- **THEN** 兩條連線各收到一則帳本的通知
+- **WHEN** Taylor's phone and Casey's phone are connected to Brisbane's room; the new phone finishes the move X that Dana's phone approved
+- **THEN** the two connections each receive one ledger notification
 
-#### Scenario: 換機有兩個群組
+#### Scenario: a move with two groups
 
-- **WHEN** Dana 的手機建立了 Tokyo，Casey 的手機也是它的成員手機；Dana 的手機同意的換機 X 列著 Brisbane 和 Tokyo；Taylor 的手機連著 Brisbane 的房間，Casey 的手機連著 Tokyo 的房間；新手機完成 X，請求的 `groups` 依序是 Tokyo 和 Brisbane
-- **THEN** 兩條連線各收到一則帳本的通知
+- **WHEN** Dana's phone created Tokyo, and Casey's phone is also a member phone of it; the move X Dana's phone approved lists Brisbane and Tokyo; Taylor's phone is connected to Brisbane's room, and Casey's phone to Tokyo's room; the new phone finishes X, the request's `groups` being Tokyo and Brisbane, in order
+- **THEN** the two connections each receive one ledger notification
 
-#### Scenario: 沒有手機連著
+#### Scenario: no phone connected
 
-- **WHEN** 沒有手機連著 Brisbane 的房間時，Taylor 的手機上傳一個新的事件；之後它連上，再上傳一個
-- **THEN** 兩次上傳的回應都只有事件 ID 和序號；它的連線開著，沒有收到通知
+- **WHEN** Taylor's phone uploads a new event while no phone is connected to Brisbane's room; afterwards it connects, and uploads another
+- **THEN** the responses to the two uploads each have only event IDs and sequence numbers; its connection is open and receives no notification
 
-### Requirement: SYNC-362.1 不是成員手機的手機收不到通知，它的連線被關閉
+### Requirement: SYNC-362.1 A phone that is not a member phone receives no notification, and its connection is closed
 
-WHEN 一個請求讓一支手機不再是一個群組的成員手機，也就是換鑰匙的請求移除它（sharing 的 SHARING-250.1）、接手的請求移除它（SHARING-300.1），或完成換機的請求取代它（SHARING-314.2），the API SHALL 在那個請求做完之後，先對它在這個群組的房間的成員手機的連線送一則帳本的通知，再關閉那條連線，不論那個請求有沒有帶事件：它的手機照通知同步（SYNC-372.1），當下得知自己不是成員了（SYNC-300.1），不必等下一次打開 app。WHEN 一支成員手機自己退出（SHARING-254.1），the API SHALL 關閉它的連線，不送通知：它是送那個請求的手機；群組在最後一支成員手機退出時被刪除（SHARING-255.1）也是這樣。The API SHALL 不把通知送給那時已經不是這個群組成員手機的手機的連線，不論它是怎麼不再是的：房間要通知這個群組每一支成員手機的連線的時候（SYNC-361.1；SYNC-363.1 的有手機退出和開始等快照；sharing 的 SHARING-391.1），那時不是成員手機的那些連線收不到那一則通知，被關閉。清除把一支手機當成退出時（SYNC-152.1）就是這樣：清除不是請求，不告訴房間，它的連線到房間下一次要通知每一支成員手機的連線時才被關閉。只通知一支手機的時候——快照存完整了（SYNC-363.1），或沒有帶事件的移除只通知被移除的那一支——通知只送給那一支，別的連線不因此收到什麼；這時有沒有順便關閉不是成員手機的連線，這一條不規定，沒有手機分得出來。連線被關閉之後它再連，照 SYNC-360.2 被拒絕，原因是不是成員；被完成換機取代時，新手機從那時起連得上。別的手機的連線，和這支手機在別的群組的房間的連線，都不受影響。
+WHEN a request makes a phone no longer a member phone of a group, that is, a key rotation request removes it (sharing's SHARING-250.1), a takeover request removes it (SHARING-300.1), or a finish request replaces it (SHARING-314.2), the API SHALL, once that request is done, first send one ledger notification to its member phone's connection in this group's room, then close that connection, whether or not that request carried events: its phone syncs on the notification (SYNC-372.1) and learns at once that it is no longer a member (SYNC-300.1), without waiting until the app is next opened. WHEN a member phone leaves by itself (SHARING-254.1), the API SHALL close its connection without sending a notification: it is the phone that sent that request; the same holds when the group is deleted as its last member phone leaves (SHARING-255.1). The API SHALL not send notifications to the connections of phones that are no longer member phones of this group at that time, however they stopped being one: when the room is to notify every member phone's connection of this group (SYNC-361.1; SYNC-363.1's moments when a phone leaves and when one starts waiting for a snapshot; sharing's SHARING-391.1), those connections that are not member phones' at that time do not receive that notification, and are closed. This is what happens when the cleanup treats a phone as having left (SYNC-152.1): the cleanup is not a request and does not tell the room, and that phone's connection is closed only the next time the room is to notify every member phone's connection. When only one phone is notified—a snapshot is stored complete (SYNC-363.1), or a removal that carries no events notifies only the phone removed—the notification goes only to that one, and other connections receive nothing because of it; whether connections of phones that are not member phones are also closed at that time is not set by this rule, and no phone can tell. When it connects again after its connection is closed, it is refused as SYNC-360.2 says, with the reason not a member; when it was replaced by a finish request, the new phone can connect from that moment on. Other phones' connections, and this phone's connections in other groups' rooms, are not affected.
 
-#### Scenario: 被移除
+#### Scenario: removed
 
-- **WHEN** Dana 的手機和 Casey 的手機連著 Brisbane 的房間；Taylor 的手機移除 Dana
-- **THEN** Dana 的手機的連線收到一則帳本的通知，接著被關閉；它再連上 Brisbane 的房間，被拒絕，原因是不是成員；Casey 的手機的連線收到帳本的通知，還開著
+- **WHEN** Dana's phone and Casey's phone are connected to Brisbane's room; Taylor's phone removes Dana
+- **THEN** Dana's phone's connection receives one ledger notification and is then closed; it connects to Brisbane's room again and is refused with the reason not a member; Casey's phone's connection receives the ledger notification and stays open
 
-#### Scenario: 移除的請求沒有帶事件
+#### Scenario: the removal request carries no events
 
-- **WHEN** Dana 的手機和 Casey 的手機連著；Taylor 的手機移除 Dana，換鑰匙的請求的 `events` 是空的；接著有人申請
-- **THEN** Dana 的手機的連線收到一則帳本的通知，接著被關閉；Casey 的手機的連線收到的下一則訊息是那一則申請的通知
+- **WHEN** Dana's phone and Casey's phone are connected; Taylor's phone removes Dana, the key rotation request's `events` being empty; then someone requests
+- **THEN** Dana's phone's connection receives one ledger notification and is then closed; the next message Casey's phone's connection receives is that request notification
 
-#### Scenario: 退出
+#### Scenario: leaving
 
-- **WHEN** Dana 的手機和 Casey 的手機連著；Dana 的手機退出
-- **THEN** Dana 的手機的連線被關閉，關閉之前沒有收到任何訊息；Casey 的手機的連線還開著
+- **WHEN** Dana's phone and Casey's phone are connected; Dana's phone leaves
+- **THEN** Dana's phone's connection is closed, having received no message at all before it is closed; Casey's phone's connection stays open
 
-#### Scenario: 被接手
+#### Scenario: taken over
 
-- **WHEN** Dana 的手機連著；Taylor 的手機送接手的請求，讓 Casey 的手機接手 Dana 的手機
-- **THEN** Dana 的手機的連線收到一則帳本的通知，接著被關閉；它再連，被拒絕，原因是不是成員
+- **WHEN** Dana's phone is connected; Taylor's phone sends the takeover request, letting Casey's phone take over Dana's phone
+- **THEN** Dana's phone's connection receives one ledger notification and is then closed; it connects again and is refused with the reason not a member
 
-#### Scenario: 被換機取代
+#### Scenario: replaced by moving to a new phone
 
-- **WHEN** Dana 的手機連著 Brisbane 的房間；新手機完成 Dana 的手機同意的換機 X
-- **THEN** Dana 的手機的連線收到一則帳本的通知，接著被關閉；它再連，被拒絕，原因是不是成員；新手機連上 Brisbane 的房間，得到 101
+- **WHEN** Dana's phone is connected to Brisbane's room; the new phone finishes the move X that Dana's phone approved
+- **THEN** Dana's phone's connection receives one ledger notification and is then closed; it connects again and is refused with the reason not a member; the new phone connects to Brisbane's room and gets 101
 
-#### Scenario: 換機有兩個群組
+#### Scenario: a move with two groups
 
-- **WHEN** Dana 的手機建立了 Tokyo；它同意的換機 X 列著 Brisbane 和 Tokyo，它連著這兩個群組的房間；新手機完成 X
-- **THEN** 它的兩條連線各收到一則帳本的通知，接著被關閉；新手機連上 Tokyo 的房間，得到 101
+- **WHEN** Dana's phone created Tokyo; the move X it approved lists Brisbane and Tokyo, and it is connected to the rooms of these two groups; the new phone finishes X
+- **THEN** its two connections each receive one ledger notification and are then closed; the new phone connects to Tokyo's room and gets 101
 
-#### Scenario: 最後一支成員手機退出
+#### Scenario: the last member phone leaves
 
-- **WHEN** Brisbane 只有 Taylor 的手機一支成員手機，它連著 Brisbane 的房間；Casey 的手機連著自己建立的 Tokyo 的房間；Taylor 的手機退出
-- **THEN** Taylor 的手機的連線被關閉，關閉之前沒有收到任何訊息；Casey 的手機的連線還開著
+- **WHEN** Brisbane has only one member phone, Taylor's phone, which is connected to Brisbane's room; Casey's phone is connected to the room of Tokyo, which it created; Taylor's phone leaves
+- **THEN** Taylor's phone's connection is closed, having received no message at all before it is closed; Casey's phone's connection stays open
 
-#### Scenario: 別的群組的房間
+#### Scenario: another group's room
 
-- **WHEN** Dana 的手機也是 Tokyo 的成員手機，連著 Brisbane 和 Tokyo 的房間；Taylor 的手機把它從 Brisbane 移除
-- **THEN** 它在 Brisbane 的房間的連線被關閉，在 Tokyo 的房間的還開著
+- **WHEN** Dana's phone is also a member phone of Tokyo, and is connected to the rooms of Brisbane and Tokyo; Taylor's phone removes it from Brisbane
+- **THEN** its connection in Brisbane's room is closed, and the one in Tokyo's room stays open
 
-#### Scenario: 不是請求讓它不再是成員手機
+#### Scenario: it stops being a member phone without a request
 
-- **WHEN** Dana 的手機和 Casey 的手機連著 Brisbane 的房間；資料庫裡 Dana 的手機不再是 Brisbane 的成員手機，沒有哪一個請求告訴過房間；Taylor 的手機上傳一個新的事件
-- **THEN** Casey 的手機的連線收到帳本的通知；Dana 的手機的連線被關閉，關閉之前沒有收到任何訊息；它再連，被拒絕，原因是不是成員
+- **WHEN** Dana's phone and Casey's phone are connected to Brisbane's room; in the database, Dana's phone is no longer a member phone of Brisbane, and no request has told the room; Taylor's phone uploads a new event
+- **THEN** Casey's phone's connection receives the ledger notification; Dana's phone's connection is closed, having received no message at all before it is closed; it connects again and is refused with the reason not a member
 
-#### Scenario: 申請的通知也一樣
+#### Scenario: the same for the request notification
 
-- **WHEN** Dana 的手機和 Casey 的手機連著；資料庫裡 Dana 的手機不再是 Brisbane 的成員手機；有人申請
-- **THEN** Casey 的手機的連線收到申請的通知；Dana 的手機的連線被關閉，關閉之前沒有收到任何訊息
+- **WHEN** Dana's phone and Casey's phone are connected; in the database, Dana's phone is no longer a member phone of Brisbane; someone requests
+- **THEN** Casey's phone's connection receives the request notification; Dana's phone's connection is closed, having received no message at all before it is closed
 
-#### Scenario: 清除把它當成退出
+#### Scenario: the cleanup treats it as having left
 
-- **WHEN** Brisbane 的成員手機是 Taylor 的手機和 Dana 的手機；Taylor 的手機在 T 同意 Casey 在代號 A 的申請；Taylor 的手機和 Casey 的手機連上 Brisbane 的房間；在 T+30D+1 清除，Casey 的手機不再是成員手機（SYNC-152.1）；之後 API 的時間是 T+30D+1，Dana 的手機問 Brisbane 有沒有給它的快照，被拒絕，原因是沒有快照
-- **THEN** 清除之後，Taylor 的手機的連線沒有收到訊息（SYNC-363.1）；Dana 的手機問了之後，Taylor 的手機的連線收到一則帳本的通知，就這一則；Casey 的手機的連線被關閉，關閉之前沒有收到任何訊息
+- **WHEN** Brisbane's member phones are Taylor's phone and Dana's phone; Taylor's phone approves, at T, Casey's request under code A; Taylor's phone and Casey's phone connect to Brisbane's room; cleanup at T+30D+1, and Casey's phone is no longer a member phone (SYNC-152.1); after that, with the API's time at T+30D+1, Dana's phone asks whether Brisbane has a snapshot for it, and is refused with the reason no snapshot
+- **THEN** after the cleanup, Taylor's phone's connection receives no message (SYNC-363.1); after Dana's phone asks, Taylor's phone's connection receives one ledger notification, and only that one; Casey's phone's connection is closed, having received no message at all before it is closed
 
-### Requirement: SYNC-363.1 沒有新事件、同步卻有事要做的三個時刻，也送帳本的通知
+### Requirement: SYNC-363.1 Also sends the ledger notification at the three moments when there are no new events but a sync has something to do
 
-WHEN 一支成員手機退出而群組還有別的成員手機（sharing 的 SHARING-254.1：群組從那時起需要換鑰匙），或一個回答讓一支成員手機開始等快照，the API SHALL 在那之後對這個群組的房間裡其他成員手機的連線各送一則帳本的通知，那支手機自己的連線除外。開始等快照，是 API 照 SYNC-162.1 把它記成在等的那個回答（它的下載得到需要快照或從這裡接著的回答，或它問有沒有快照而沒有），而在這個回答之前，API 沒有記著它在等，或上一次記成是的時間比這時 API 的時間早超過 2,592,000,000 毫秒（30 天），也就是 SYNC-162.1 已經不再把它列給別支手機。收到通知的手機同步：留下來的手機替群組換鑰匙（SHARING-275.1），跟得上的手機替在等的手機上傳快照（SYNC-166.1）。清除把一支手機當成退出時（SYNC-152.1）不通知：它不是請求（SYNC-362.1），留下來的手機在之後自己的同步才得知群組需要換鑰匙。30 天之內記過在等的手機再得到這樣的回答時不通知，剛好 30 天的也不通知，這個回答照 SYNC-162.1 成為它最後一次記成是的時間：只有開始等的那一次通知，所以兩支都在等的手機不會互相通知個不停。WHEN 一個上傳一塊的請求讓一份快照成為完整的（SYNC-102.1），the API SHALL 對收件的那支手機在這個房間的成員手機的連線送一則帳本的通知，它同步時匯入這份快照（SYNC-164.1）；上傳的手機和別的成員手機都不通知。收件的手機沒有連著，或它連著的是申請的手機的連線，什麼都不送；完整的快照再收到它已經有的一塊時不通知。這些通知和 SYNC-361.1 的一樣是 `{"type":"ledger"}`，不說是哪一個時刻。
+WHEN a member phone leaves and the group still has other member phones (sharing's SHARING-254.1: the group needs a key rotation from then on), or an answer makes a member phone start waiting for a snapshot, the API SHALL after that send one ledger notification to each of the other member phones' connections in this group's room, except that phone's own connection. Starting to wait for a snapshot is the answer with which the API records the phone as waiting as SYNC-162.1 says (its download gets the answer that a snapshot is needed or the answer to continue from here, or it asks whether there is a snapshot and there is none), when, before this answer, the API did not record it as waiting, or the last time it was recorded as waiting is earlier than the API's time at that moment by more than 2,592,000,000 milliseconds (30 days), that is, SYNC-162.1 no longer lists it for other phones. The phones that receive the notification sync: the phones staying rotate the group's key (SHARING-275.1), and the phones that keep up upload snapshots for the waiting phone (SYNC-166.1). There is no notification when the cleanup treats a phone as having left (SYNC-152.1): it is not a request (SYNC-362.1), and the phones staying learn that the group needs a key rotation only in their own later syncs. When a phone recorded as waiting within 30 days gets such an answer again, there is no notification, nor for one recorded exactly 30 days before, and this answer becomes, as SYNC-162.1 says, the last time it was recorded as waiting: only the start of waiting notifies, so two phones that are each waiting do not keep notifying each other. WHEN a request uploading a chunk makes a snapshot complete (SYNC-102.1), the API SHALL send one ledger notification to the recipient phone's member phone's connection in this room, and it imports this snapshot when it syncs (SYNC-164.1); neither the uploading phone nor other member phones are notified. When the recipient phone is not connected, or what it is connected with is a requesting phone's connection, nothing is sent; a complete snapshot receiving again a chunk it already has sends no notification. These notifications are `{"type":"ledger"}`, the same as SYNC-361.1's, and do not say which moment it is.
 
-#### Scenario: 有手機退出
+#### Scenario: a phone leaves
 
-- **WHEN** Taylor 的手機、Casey 的手機和 Dana 的手機連著 Brisbane 的房間；Dana 的手機退出
-- **THEN** Taylor 的手機和 Casey 的手機的連線各收到一則帳本的通知；Dana 的手機的連線沒有收到訊息就被關閉（SYNC-362.1）
+- **WHEN** Taylor's phone, Casey's phone and Dana's phone are connected to Brisbane's room; Dana's phone leaves
+- **THEN** Taylor's phone's and Casey's phone's connections each receive one ledger notification; Dana's phone's connection is closed without receiving a message (SYNC-362.1)
 
-#### Scenario: 開始等快照
+#### Scenario: starting to wait for a snapshot
 
-- **WHEN** Casey 的手機落後了；Taylor 的手機、Casey 的手機和 Dana 的手機連著 Brisbane 的房間；Casey 的手機用 cursor 2 下載，得到需要快照的回答；接著有人申請
-- **THEN** Taylor 的手機的連線和 Dana 的手機的連線各收到一則帳本的通知；Casey 的手機的連線收到的下一則訊息是那一則申請的通知
+- **WHEN** Casey's phone has fallen behind; Taylor's phone, Casey's phone and Dana's phone are connected to Brisbane's room; Casey's phone downloads from cursor 2 and gets the answer that a snapshot is needed; then someone requests
+- **THEN** Taylor's phone's connection and Dana's phone's connection each receive one ledger notification; the next message Casey's phone's connection receives is that request notification
 
-#### Scenario: 已經在等
+#### Scenario: already waiting
 
-- **WHEN** 接著 Casey 的手機再用 cursor 2 下載，又得到需要快照的回答；它問有沒有快照，被拒絕，原因是沒有快照；接著又有人申請
-- **THEN** Taylor 的手機的連線在帳本的通知之後收到的，只有兩則申請的通知
+- **WHEN** then Casey's phone downloads from cursor 2 again, and again gets the answer that a snapshot is needed; it asks whether there is a snapshot and is refused with the reason no snapshot; then someone requests again
+- **THEN** what Taylor's phone's connection receives after the ledger notification is only two request notifications
 
-#### Scenario: 超過 30 天之後又問
+#### Scenario: asking again after more than 30 days
 
-- **WHEN** Casey 的手機落後了；Taylor 的手機連著；Casey 的手機在 T+31D 用 cursor 2 下載，得到需要快照的回答；它在 T+61D 問有沒有快照，再在 T+91D+1 問一次，兩次都被拒絕，原因是沒有快照
-- **THEN** Taylor 的手機的連線在 T+31D 收到一則帳本的通知；T+61D 那一次之後沒有收到訊息；T+91D+1 那一次之後又收到一則
+- **WHEN** Casey's phone has fallen behind; Taylor's phone is connected; Casey's phone downloads from cursor 2 at T+31D and gets the answer that a snapshot is needed; it asks whether there is a snapshot at T+61D, and again at T+91D+1, and the two times it is refused with the reason no snapshot
+- **THEN** Taylor's phone's connection receives one ledger notification at T+31D; after the asking at T+61D it receives no message; after the asking at T+91D+1 it receives one again
 
-#### Scenario: 問快照而沒有
+#### Scenario: asking whether there is a snapshot when there is none
 
-- **WHEN** Taylor 的手機連著；Casey 的手機沒有在等快照，問 Brisbane 有沒有給它的快照，被拒絕，原因是沒有快照
-- **THEN** Taylor 的手機的連線收到一則帳本的通知
+- **WHEN** Taylor's phone is connected; Casey's phone, not waiting for a snapshot, asks whether Brisbane has a snapshot for it, and is refused with the reason no snapshot
+- **THEN** Taylor's phone's connection receives one ledger notification
 
-#### Scenario: 從這裡接著
+#### Scenario: continue from here
 
-- **WHEN** Brisbane 的成員手機只有 Taylor 的手機和 Casey 的手機；Casey 的手機落後了，連著 Brisbane 的房間，用 cursor 2 下載過；Taylor 的手機也用 cursor 2 下載，得到從這裡接著的回答（SYNC-171.1）
-- **THEN** Casey 的手機的連線收到一則帳本的通知
+- **WHEN** Brisbane's member phones are only Taylor's phone and Casey's phone; Casey's phone has fallen behind, is connected to Brisbane's room, and has downloaded from cursor 2; Taylor's phone also downloads from cursor 2 and gets the answer to continue from here (SYNC-171.1)
+- **THEN** Casey's phone's connection receives one ledger notification
 
-#### Scenario: 快照存完整了
+#### Scenario: a snapshot is stored complete
 
-- **WHEN** Casey 的手機落後了，用 cursor 2 下載過；Taylor 的手機、Casey 的手機和 Dana 的手機連著；Taylor 的手機替 Casey 的手機上傳一份三塊的快照，涵蓋的序號是 5：先上傳第 0、1 塊，接著有人申請，再上傳第 2 塊，再把第 2 塊上傳一次，接著又有人申請
-- **THEN** Casey 的手機的連線依序收到一則申請的通知、一則帳本的通知和一則申請的通知；Taylor 的手機的連線和 Dana 的手機的連線各只收到兩則申請的通知
+- **WHEN** Casey's phone has fallen behind and has downloaded from cursor 2; Taylor's phone, Casey's phone and Dana's phone are connected; Taylor's phone uploads a snapshot of three chunks for Casey's phone, covering sequence number 5: first it uploads the zeroth chunk and chunk 1, then someone requests, then it uploads the second chunk, then uploads the second chunk again, then someone requests again
+- **THEN** Casey's phone's connection receives, in order, one request notification, one ledger notification and one request notification; Taylor's phone's connection and Dana's phone's connection each receive only two request notifications
 
-#### Scenario: 收件的手機還在申請
+#### Scenario: the recipient phone still has a request
 
-- **WHEN** Casey 的手機在代號 A 有申請，連著代號 A 的房間（sharing 的 SHARING-390.2）；Taylor 的手機替它上傳完整的快照 S；之後 Taylor 的手機拒絕它的申請
-- **THEN** Casey 的手機的連線到被關閉為止只收到一則申請的通知
+- **WHEN** Casey's phone has a request under code A, and is connected to code A's room (sharing's SHARING-390.2); Taylor's phone uploads a complete snapshot S for it; afterwards Taylor's phone rejects its request
+- **THEN** until it is closed, Casey's phone's connection receives only one request notification
 
-### Requirement: SYNC-364.1 門鈴連線上只有 ping 和 pong，房間不存東西也不查資料庫
+### Requirement: SYNC-364.1 A doorbell connection has only ping and pong, and the room stores nothing and does not query the database
 
-WHEN 一條門鈴連線送來文字訊息 `ping`，the API SHALL 在那一條連線上回文字訊息 `pong`，不送給別的連線。IF 一條門鈴連線送來別的訊息——別的文字，`PING`、後面多一個空格的 `ping`、`pong` 和通知的寫法都算，空的文字訊息，或任何二進位訊息——THEN the API SHALL 關閉那一條連線，不把那則訊息送給任何連線，別的連線不受影響；被關閉的手機可以再連。The API SHALL 不為開著的門鈴連線、它的 `ping` 和它的關閉查資料庫，也不存任何東西：一條連線在資料庫裡留下的，只有升級請求那一筆請求的紀錄（sharing 的 SHARING-36.1、SHARING-37.1）。房間不留通知：手機收不到它連上之前的通知。一條連線被拒絕或關閉，不影響房間之後對別的連線的通知。
+WHEN a doorbell connection sends the text message `ping`, the API SHALL answer with the text message `pong` on that connection, sending it to no other connection. IF a doorbell connection sends any other message—other text, `PING`, `ping` followed by an extra space, `pong` and the forms of the notifications all included, an empty text message, or any binary message—THEN the API SHALL close that connection, sending that message to no connection, with other connections unaffected; the phone whose connection is closed can connect again. The API SHALL not query the database for an open doorbell connection, its `ping` or its closing, nor store anything: all a connection leaves in the database is the request record of the one upgrade request (sharing's SHARING-36.1, SHARING-37.1). The room keeps no notifications: a phone does not receive the notifications from before it connected. A connection being refused or closed does not affect the room's later notifications to other connections.
 
-#### Scenario: ping 和 pong
+#### Scenario: ping and pong
 
-- **WHEN** Taylor 的手機和 Casey 的手機連著 Brisbane 的房間；Taylor 的手機送 5 則 `ping`；接著有人申請
-- **THEN** Taylor 的手機的連線收到 5 則 `pong`；Casey 的手機的連線收到的下一則訊息是那一則申請的通知
+- **WHEN** Taylor's phone and Casey's phone are connected to Brisbane's room; Taylor's phone sends 5 `ping` messages; then someone requests
+- **THEN** Taylor's phone's connection receives 5 `pong` messages; the next message Casey's phone's connection receives is that request notification
 
-#### Scenario: 別的訊息
+#### Scenario: other messages
 
-- **WHEN** Taylor 的手機和 Casey 的手機連著；Casey 的手機送 `{"type":"ledger"}`；或 `PING`；或 `ping` 加一個空格；或 `pong`；或空的文字訊息；或內容是 `ping` 的二進位訊息；或 2,000 個字元的文字；接著有人申請
-- **THEN** Casey 的手機的連線被關閉，沒有收到任何訊息；Taylor 的手機的連線收到的下一則訊息是那一則申請的通知，還開著；Casey 的手機再連上，得到 101
+- **WHEN** Taylor's phone and Casey's phone are connected; Casey's phone sends `{"type":"ledger"}`; or `PING`; or `ping` with a space added; or `pong`; or an empty text message; or a binary message whose content is `ping`; or a text of 2,000 characters; then someone requests
+- **THEN** Casey's phone's connection is closed without receiving any message; the next message Taylor's phone's connection receives is that request notification, and it stays open; Casey's phone connects again and gets 101
 
-#### Scenario: 閒置的連線不查資料庫
+#### Scenario: an idle connection does not query the database
 
-- **WHEN** Taylor 的手機和 Casey 的手機連著；它們各送 5 則 `ping`、各收到 `pong`；Casey 的手機關閉連線
-- **THEN** 這段時間 API 沒有對資料庫送出任何查詢；同一個觀察在 API 處理一個簽名的請求時看得到查詢
+- **WHEN** Taylor's phone and Casey's phone are connected; they each send 5 `ping` messages and each receive `pong`; Casey's phone closes its connection
+- **THEN** during this time the API sends no query to the database; the same observation sees queries while the API handles a signed request
 
-#### Scenario: 不存東西
+#### Scenario: stores nothing
 
-- **WHEN** Taylor 的手機和 Casey 的手機連上 Brisbane 的房間；Taylor 的手機送 `ping`；Casey 的手機送 `hello`、連線被關閉；Taylor 的手機關閉連線
-- **THEN** 資料庫裡除了兩個升級請求各一筆請求的紀錄，和之前一模一樣
+- **WHEN** Taylor's phone and Casey's phone connect to Brisbane's room; Taylor's phone sends `ping`; Casey's phone sends `hello`, and its connection is closed; Taylor's phone closes its connection
+- **THEN** apart from one request record for each of the two upgrade requests, the database is exactly the same as before
 
-#### Scenario: 連上之前的通知
+#### Scenario: notifications from before connecting
 
-- **WHEN** Casey 的手機上傳一個新的事件；之後 Taylor 的手機才連上 Brisbane 的房間；接著有人申請
-- **THEN** Taylor 的手機的連線收到的第一則訊息是那一則申請的通知
+- **WHEN** Casey's phone uploads a new event; only after that does Taylor's phone connect to Brisbane's room; then someone requests
+- **THEN** the first message Taylor's phone's connection receives is that request notification
 
-#### Scenario: 別的連線被拒絕或關閉之後
+#### Scenario: after other connections are refused or closed
 
-- **WHEN** Taylor 的手機連著；一支不是成員手機的手機要連上，被拒絕；Dana 的手機連上之後自己關閉連線；Casey 的手機上傳一個新的事件
-- **THEN** Taylor 的手機的連線收到帳本的通知
+- **WHEN** Taylor's phone is connected; a phone that is not a member phone tries to connect and is refused; Dana's phone connects and then closes its connection itself; Casey's phone uploads a new event
+- **THEN** Taylor's phone's connection receives the ledger notification
 
-### Requirement: SYNC-365.1 門鈴連線的路徑和通知的寫法
+### Requirement: SYNC-365.1 The paths of doorbell connections and the form of notifications
 
-The domain package SHALL 寫出門鈴連線的兩個路徑和兩種通知，並判定一段文字是不是通知，手機 app 和 API 用同一份：成員手機的連線的路徑是 `/groups/<群組 ID>/socket`，申請的手機的連線的路徑是 `/invites/<代號>/socket`；帳本的通知寫成 `{"type":"ledger"}`，申請的通知寫成 `{"type":"requests"}`，裡面沒有空白。一段文字是 JSON 的物件、剛好只有 `type` 一個欄位、它的值是 `ledger` 或 `requests` 時才是通知，JSON 允許的空白不影響；別的都不是通知。
+The domain package SHALL write the two paths of doorbell connections and the two kinds of notification, and judge whether a text is a notification, with the mobile app and the API using the same copy: the path of a member phone's connection is `/groups/<group ID>/socket`, and the path of a requesting phone's connection is `/invites/<code>/socket`; the ledger notification is written as `{"type":"ledger"}`, and the request notification as `{"type":"requests"}`, with no whitespace in them. A text is a notification only when it is a JSON object with exactly one field, `type`, whose value is `ledger` or `requests`, whitespace that JSON allows making no difference; nothing else is a notification.
 
-#### Scenario: 路徑
+#### Scenario: paths
 
-- **WHEN** 群組 ID 是 `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`；代號是 `3q2-7wEjRWeJq83vEjRWeA`
-- **THEN** 路徑是 `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/socket` 和 `/invites/3q2-7wEjRWeJq83vEjRWeA/socket`
+- **WHEN** the group ID is `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`; the code is `3q2-7wEjRWeJq83vEjRWeA`
+- **THEN** the paths are `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/socket` and `/invites/3q2-7wEjRWeJq83vEjRWeA/socket`
 
-#### Scenario: 兩種通知
+#### Scenario: the two kinds of notification
 
-- **WHEN** 寫出帳本的通知和申請的通知；判定 `{"type":"ledger"}`、`{"type":"requests"}` 和 `{ "type" : "ledger" }`
-- **THEN** 寫出的是 `{"type":"ledger"}` 和 `{"type":"requests"}`；三段文字依序是帳本的、申請的和帳本的通知
+- **WHEN** the ledger notification and the request notification are written; `{"type":"ledger"}`, `{"type":"requests"}` and `{ "type" : "ledger" }` are judged
+- **THEN** what is written is `{"type":"ledger"}` and `{"type":"requests"}`; the three texts are, in order, a ledger, a request and a ledger notification
 
-#### Scenario: 不是通知
+#### Scenario: not a notification
 
-- **WHEN** 文字是 `not json`；`pong`；`["ledger"]`；`"ledger"`；`null`；`1`；`{}`；`{"type":"events"}`；`{"type":"Ledger"}`；`{"type":1}`；`{"type":"ledger","groupId":"x"}`；`{"type":"requests","count":2}`；或空的文字
-- **THEN** 都不是通知
+- **WHEN** the text is `not json`; `pong`; `["ledger"]`; `"ledger"`; `null`; `1`; `{}`; `{"type":"events"}`; `{"type":"Ledger"}`; `{"type":1}`; `{"type":"ledger","groupId":"x"}`; `{"type":"requests","count":2}`; or an empty text
+- **THEN** none is a notification
 
-### Requirement: SYNC-370.2 app 在前景時，替每個共同帳本保持一條門鈴連線
+### Requirement: SYNC-370.2 Keeps one doorbell connection for each shared ledger while the app is in the foreground
 
-WHILE app 在前景，the mobile app SHALL 替這支手機上的每個共同帳本保持一條成員手機的連線，封存的也算：app 打開時（啟動，或從背景回到前景）替每一個開始連，群組在 app 開著時成為這支手機上的共同帳本的時候（SYNC-20.1；加入一個群組，sharing 的 SHARING-219.2）替它開始連。連線是 WebSocket，網址是這個 build 設定的 API 網址把 `https` 換成 `wss`、後面接 `/groups/<群組 ID>/socket`；升級請求帶著和別的請求一樣寫法的簽名（sharing 的 SHARING-25.1），用這支手機的裝置身分，沒有內容。一個共同帳本同時最多一條連線或一次嘗試：存檔、同步和換畫面都不另外開。WHEN app 進到背景，the mobile app SHALL 關閉每一條連線，放棄進行中的嘗試，在背景不連也不再試；app 只是不在作用中、沒有到過背景時不關，和 SYNC-89.4 分辨 app 打開的做法一樣。WHEN 一個共同帳本成為唯讀副本（SYNC-300.1 到 SYNC-302.1），the mobile app SHALL 關閉它的連線，不再替它連。WHEN 本機資料的全部內容被取代——匯入（backup 的 BACKUP-13.3），或換機的新手機按了 Replace（sharing 的 SHARING-352.2）——the mobile app SHALL 關閉每一條門鈴連線，成員手機的和申請的手機的（sharing 的 SHARING-393.2）都一樣，放棄進行中的嘗試和等著的再試，不替取代完成的那一刻本機資料裡的共同帳本開始連，匯入之前就在的和匯入帶來的都一樣：匯入不連任何伺服器（backup 的 BACKUP-11.3）。那些共同帳本到 app 下一次打開時（啟動，或從背景回到前景）才照第一句連。取代之後才成為這支手機上的共同帳本的群組（SYNC-20.1；加入一個群組，sharing 的 SHARING-219.2），照第一句在成為共同帳本的時候開始連，不等 app 下一次打開：那是使用者之後做的事，它本來就會送請求給 API，不是匯入做的。WHILE 一個共同帳本等著完成換機（sharing 的 SHARING-355.2），the mobile app SHALL 不替它連，app 打開時也不連：API 還沒有把這支手機當成它的成員手機。WHEN API 回答換機好了（sharing 的 SHARING-354.2），the mobile app SHALL 替那個換機的每個共同帳本開始連，不必等 app 下一次打開。IF 這個 build 沒有設定 API 的網址（SYNC-93.1），或這支手機授權失效（sharing 的 SHARING-29.1），THEN the mobile app SHALL 不送升級請求。IF 要送升級請求時 secure store 一時讀不了（sharing 的 SHARING-30.1），THEN the mobile app SHALL 不送它，把這一次當成接不上的嘗試，照 SYNC-373.1 隔一段時間再試：這支手機不算授權失效，之後讀得到了就連上，不必重新啟動。不是共同帳本的群組沒有連線：只有個人的資料和不是共同帳本的群組的手機不開任何連線，不發出網路請求，沒有裝置身分。
+WHILE the app is in the foreground, the mobile app SHALL keep one member phone's connection for each shared ledger on this phone, archived ones included: it starts connecting for each one when the app opens (a launch, or coming back to the foreground from the background), and starts connecting for a group when that group becomes a shared ledger on this phone while the app is open (SYNC-20.1; joining a group, sharing's SHARING-219.2). The connection is a WebSocket, whose URL is the API URL this build sets with `https` replaced by `wss`, followed by `/groups/<group ID>/socket`; the upgrade request carries a signature in the same form as other requests (sharing's SHARING-25.1), with this phone's device identity, and has no body. A shared ledger has at most one connection or one attempt at a time: saving, syncing and changing screens open no other. WHEN the app goes to the background, the mobile app SHALL close every connection and give up the attempts in progress, and in the background neither connects nor tries again; when the app is only inactive and has not been in the background, they are not closed, in the same way as SYNC-89.4 tells whether the app opened. WHEN a shared ledger becomes a read-only copy (SYNC-300.1 to SYNC-302.1), the mobile app SHALL close its connection, and no longer connect for it. WHEN the whole content of the local data is replaced—an import (backup's BACKUP-13.3), or the new phone of a move tapping Replace (sharing's SHARING-352.2)—the mobile app SHALL close every doorbell connection, member phones' and requesting phones' (sharing's SHARING-393.2) alike, give up the attempts in progress and the retries waiting, and start connecting for none of the shared ledgers in the local data at the moment the replacement completes, those there before the import and those the import brought alike: an import connects to no server (backup's BACKUP-11.3). Those shared ledgers connect as the first sentence says only when the app next opens (a launch, or coming back to the foreground from the background). A group that becomes a shared ledger on this phone only after the replacement (SYNC-20.1; joining a group, sharing's SHARING-219.2) starts connecting as the first sentence says when it becomes a shared ledger, without waiting for the app to open next: that is something the user does afterwards, which sends requests to the API anyway, not something the import did. WHILE a shared ledger is waiting for the move to finish (sharing's SHARING-355.2), the mobile app SHALL not connect for it, not even when the app opens: the API does not yet count this phone as one of its member phones. WHEN the API answers that the move is done (sharing's SHARING-354.2), the mobile app SHALL start connecting for each shared ledger of that move, without waiting for the app to open next. IF this build has no API URL set (SYNC-93.1), or this phone's authorization has lapsed (sharing's SHARING-29.1), THEN the mobile app SHALL send no upgrade request. IF the secure store cannot be read for the moment when an upgrade request is to be sent (sharing's SHARING-30.1), THEN the mobile app SHALL not send it, treat this as an attempt that fails to connect, and try again after a while as SYNC-373.1 says: this phone does not count as one whose authorization has lapsed, and once the secure store can be read later, it connects, without a relaunch. Groups that are not shared ledgers have no connection: a phone with only personal data and groups that are not shared ledgers opens no connection, sends no network request, and has no device identity.
 
-#### Scenario: 啟動
+#### Scenario: launch
 
-- **WHEN** Taylor 的手機上 Brisbane 和 Tokyo 都是共同帳本，Osaka 不是；重新啟動 app
-- **THEN** 手機開了兩條連線，網址是 `wss://api.example.test/groups/<Brisbane 的群組 ID>/socket` 和 Tokyo 的那一個，升級請求的裝置 ID 是這支手機的，簽名通過 API 的檢查；Brisbane 只有一條
+- **WHEN** on Taylor's phone, Brisbane and Tokyo are each a shared ledger, and Osaka is not; the app is relaunched
+- **THEN** the phone has opened two connections, with the URLs `wss://api.example.test/groups/<Brisbane's group ID>/socket` and Tokyo's one, the upgrade requests' device ID is this phone's, and the signatures pass the API's checks; Brisbane has only one
 
-#### Scenario: 封存的共同帳本
+#### Scenario: an archived shared ledger
 
-- **WHEN** 封存 Brisbane 之後重新啟動 app
-- **THEN** Brisbane 的連線接上
+- **WHEN** after Brisbane is archived, the app is relaunched
+- **THEN** Brisbane's connection is established
 
-#### Scenario: 沒有共同帳本，之後有了
+#### Scenario: no shared ledgers, then one
 
-- **WHEN** 手機上只有個人的資料和不是共同帳本的群組，重新啟動 app，把它留在背景再回來，過了一小時；之後 Tokyo 成為共同帳本
-- **THEN** 那一小時裡沒有任何連線和網路請求，這支手機沒有裝置身分；Tokyo 成為共同帳本之後，不必重新啟動，它的連線接上
+- **WHEN** the phone has only personal data and groups that are not shared ledgers; the app is relaunched, left in the background, and the user comes back to it, and an hour passes; then Tokyo becomes a shared ledger
+- **THEN** in that hour there is no connection and no network request, and this phone has no device identity; after Tokyo becomes a shared ledger, without a relaunch, its connection is established
 
-#### Scenario: 只有一條
+#### Scenario: only one
 
-- **WHEN** Brisbane 的連線接著；新增 Dinner 並等它上傳，打開 Groups 分頁和 Brisbane 的畫面，過了 20 秒
-- **THEN** 手機沒有替 Brisbane 開第二條連線
+- **WHEN** Brisbane's connection is established; Dinner is added and its upload is waited for, the Groups tab and Brisbane's screen are opened, and 20 seconds pass
+- **THEN** the phone has opened no second connection for Brisbane
 
-#### Scenario: 進到背景再回來
+#### Scenario: going to the background and back
 
-- **WHEN** Brisbane 和 Tokyo 的連線都接著；app 進到背景，過了一小時；回到前景
-- **THEN** 進到背景時兩條連線都由手機關閉，那一小時沒有新的嘗試；回到前景之後兩個共同帳本各有一條新的連線接上
+- **WHEN** Brisbane's and Tokyo's connections are each established; the app goes to the background, and an hour passes; it comes back to the foreground
+- **THEN** when the app goes to the background, the two connections are each closed by the phone, and there is no new attempt in that hour; after it comes back to the foreground, a new connection is established for each of the two shared ledgers
 
-#### Scenario: 只是不在作用中
+#### Scenario: only inactive
 
-- **WHEN** Brisbane 的連線接著；iOS 的控制中心被拉下來，過了 20 秒，收起，再過 20 秒
-- **THEN** 原本那條連線還接著，沒有新的嘗試
+- **WHEN** Brisbane's connection is established; iOS's Control Center is pulled down, 20 seconds pass, it is hidden, and another 20 seconds pass
+- **THEN** the original connection is still established, and there is no new attempt
 
-#### Scenario: 沒有設定 API 的網址
+#### Scenario: no API URL set
 
-- **WHEN** build 沒有設定 API 的網址，重新啟動 app，過了一小時；另一次，build 設定了
-- **THEN** 第一次沒有任何連線；第二次 Brisbane 的連線接上
+- **WHEN** the build has no API URL set, the app is relaunched, and an hour passes; another time, the build has one set
+- **THEN** the first time there is no connection; the second time Brisbane's connection is established
 
-#### Scenario: 成為唯讀副本
+#### Scenario: becoming a read-only copy
 
-- **WHEN** Brisbane 的連線接著；API 不再把這支手機當成 Brisbane 的成員手機；房間通知帳本變了，那次同步得知不是成員；之後過了一小時，app 到過背景又回來，再過一小時
-- **THEN** Brisbane 成為唯讀副本時，它的連線由手機關閉；之後沒有替它開新的連線
+- **WHEN** Brisbane's connection is established; the API no longer counts this phone as a member phone of Brisbane; the room notifies that the ledger changed, and that sync learns that this phone is not a member; then an hour passes, the app goes to the background and comes back, and another hour passes
+- **THEN** when Brisbane becomes a read-only copy, its connection is closed by the phone; afterwards no new connection is opened for it
 
-#### Scenario: 授權失效
+#### Scenario: lapsed authorization
 
-- **WHEN** Brisbane 的連線接著；secure store 裡這支手機的 seed 不見了；重新啟動 app，過了一小時，app 到過背景又回來，再過一小時
-- **THEN** 重新啟動之後手機沒有送出任何升級請求
+- **WHEN** Brisbane's connection is established; this phone's seed is gone from the secure store; the app is relaunched, an hour passes, the app goes to the background and comes back, and another hour passes
+- **THEN** after the relaunch, the phone sends no upgrade request
 
-#### Scenario: secure store 一時讀不了
+#### Scenario: the secure store cannot be read for the moment
 
-- **WHEN** Brisbane 的連線接著；讀 secure store 時它回報錯誤；重新啟動 app，過了 3 秒；之後讀得到了，過了一分鐘
-- **THEN** 那 3 秒裡手機沒有送出升級請求；之後不必重新啟動，Brisbane 的連線接上，升級請求的裝置 ID 是這支手機原本的
+- **WHEN** Brisbane's connection is established; the secure store reports an error when it is read; the app is relaunched, and 3 seconds pass; then it can be read, and a minute passes
+- **THEN** in those 3 seconds the phone sends no upgrade request; afterwards, without a relaunch, Brisbane's connection is established, and the upgrade request's device ID is this phone's original one
 
-#### Scenario: 匯入
+#### Scenario: importing
 
-- **WHEN** Brisbane 的連線接著；在這支手機匯入它自己的匯出檔，裡面 Brisbane 是共同帳本；過了一小時；app 到過背景又回來
-- **THEN** 匯入完成時 Brisbane 的連線由手機關閉；那一小時手機沒有替 Brisbane 開新的連線，API 沒有收到任何請求；回到前景之後 Brisbane 的連線接上，API 收到對 Brisbane 的下載
+- **WHEN** Brisbane's connection is established; this phone imports its own export file, in which Brisbane is a shared ledger; an hour passes; the app goes to the background and comes back
+- **THEN** when the import completes, Brisbane's connection is closed by the phone; in that hour the phone opens no new connection for Brisbane, and the API receives no request; after the app comes back to the foreground, Brisbane's connection is established, and the API receives a download for Brisbane
 
-#### Scenario: 資料被取代之後才加入的群組
+#### Scenario: a group joined only after the data is replaced
 
-- **WHEN** API 有房間；一支新手機收下 Dana 的手機的資料，裡面的共同帳本是 Osaka，按「Replace」，API 回答換機好了；之後它送出加入 Brisbane 的申請，關閉 Join Group；Brisbane 的成員手機同意了它；再打開 Brisbane 的邀請連結
-- **THEN** 手機加入 Brisbane；app 沒有重新啟動，也沒有到過背景，Brisbane 的連線就接上
+- **WHEN** the API has rooms; a new phone receives Dana's phone's data, in which the shared ledger is Osaka, taps "Replace", and the API answers that the move is done; then it sends a request to join Brisbane, and closes Join Group; a member phone of Brisbane approves it; then Brisbane's invite link is opened again
+- **THEN** the phone joins Brisbane; with the app neither relaunched nor having been to the background, Brisbane's connection is established
 
-#### Scenario: 換機的新手機
+#### Scenario: the new phone of a move
 
-- **WHEN** API 有房間；一支新手機收下 Dana 的手機的資料，按「Replace」；API 回答換機好了
-- **THEN** 按「Replace」之前手機沒有替 Brisbane 送過升級請求；換機好了之後 Brisbane 的連線接上，接著的只有一條，升級請求的裝置 ID 是這支新手機的；API 收到對 Brisbane 的下載
+- **WHEN** the API has rooms; a new phone receives Dana's phone's data, and taps "Replace"; the API answers that the move is done
+- **THEN** before "Replace" is tapped, the phone has sent no upgrade request for Brisbane; after the move is done, Brisbane's connection is established, only one is established, and the upgrade request's device ID is this new phone's; the API receives a download for Brisbane
 
-#### Scenario: 等著完成換機
+#### Scenario: waiting for the move to finish
 
-- **WHEN** API 有房間；新手機按「Replace」，完成換機的請求沒有得到回應，過了 30 秒；重新啟動 app，那個請求仍沒有得到回應，再過 30 秒；之後 app 到過背景又回來，API 回答換機好了
-- **THEN** 換機好了之前，手機沒有替 Brisbane 送過升級請求；換機好了之後 Brisbane 的連線接上
+- **WHEN** the API has rooms; the new phone taps "Replace", the finish request gets no response, and 30 seconds pass; the app is relaunched, that request still gets no response, and another 30 seconds pass; then the app goes to the background and comes back, and the API answers that the move is done
+- **THEN** before the move is done, the phone has sent no upgrade request for Brisbane; after the move is done, Brisbane's connection is established
 
-### Requirement: SYNC-371.1 門鈴連線接上時同步一次，app 打開的那一次同步就是它
+### Requirement: SYNC-371.1 Syncs once when the doorbell connection is established, and the sync on the app opening is that one
 
-WHEN 一個共同帳本的門鈴連線接上，不論是 app 打開之後的第一次嘗試、之後再試的（SYNC-373.1），還是群組剛成為共同帳本或換機好了時開始連的（SYNC-370.2），the mobile app SHALL 同步那個共同帳本一次（SYNC-68.3）：連上之前房間的通知它收不到，這一次同步補上；它正在同步時照 SYNC-90.1。app 打開時的那一次同步（SYNC-89.4）不另外做，就是第一次嘗試接上時的這一次：先接上、再下載，接上之前存進群組的事件都在那次下載裡，之後的有通知。IF app 打開之後的第一次嘗試接不上，THEN the mobile app SHALL 在接不上的那一刻開始 app 打開的那一次同步。IF app 打開 2,000 毫秒之後，那次嘗試還沒有接上也沒有接不上，THEN the mobile app SHALL 在那時開始那一次同步，不再等。這兩種情況之後連線才接上時，照第一句再同步一次。手機 app 不送升級請求的時候（SYNC-370.2：授權失效，或那個共同帳本等著完成換機）沒有可以等的，app 打開的那一次同步馬上開始；secure store 一時讀不了時，那一次嘗試算接不上，照上面在那一刻開始。每個共同帳本各等各的連線。
+WHEN a shared ledger's doorbell connection is established, whether by the first attempt after the app opens, by a later retry (SYNC-373.1), or by connecting started when the group has just become a shared ledger or when the move is done (SYNC-370.2), the mobile app SHALL sync that shared ledger once (SYNC-68.3): the phone cannot receive the room's notifications before it connects, and this sync makes up for them; while it is syncing, SYNC-90.1 applies. The sync on the app opening (SYNC-89.4) is not done separately: it is this sync, when the first attempt connects: first the connection is established, then the download, so the events stored in the group before the connection are all in that download, and those after it come with notifications. IF the first attempt after the app opens fails to connect, THEN the mobile app SHALL start the sync on the app opening at the moment it fails to connect. IF 2,000 milliseconds after the app opens, that attempt has neither connected nor failed to connect, THEN the mobile app SHALL start that sync then, and wait no longer. When the connection is established only after either of these two cases, it syncs again as the first sentence says. When the mobile app sends no upgrade request (SYNC-370.2: lapsed authorization, or that shared ledger is waiting for the move to finish), there is nothing to wait for, and the sync on the app opening starts at once; when the secure store cannot be read for the moment, that attempt counts as failing to connect, and the sync starts at that moment as above. Each shared ledger waits for its own connection.
 
-#### Scenario: 馬上接上
+#### Scenario: established at once
 
-- **WHEN** 重新啟動 app，Brisbane 的升級請求馬上得到 101；之後過了一小時
-- **THEN** API 收到對 Brisbane 的一個下載，那一小時沒有第二個
+- **WHEN** the app is relaunched, and Brisbane's upgrade request gets 101 at once; then an hour passes
+- **THEN** the API receives one download for Brisbane, and no second one in that hour
 
-#### Scenario: 接上了才下載
+#### Scenario: downloading only once established
 
-- **WHEN** API 還沒有回答升級請求時重新啟動 app，過了 1 秒；房間接了那個升級請求；之後過了一小時
-- **THEN** 那 1 秒裡 API 沒有收到下載；接上時收到一個；那一小時沒有第二個
+- **WHEN** the app is relaunched while the API has not yet answered the upgrade request, and 1 second passes; the room accepts that upgrade request; then an hour passes
+- **THEN** in that 1 second the API receives no download; when the connection is established, it receives one; there is no second one in that hour
 
-#### Scenario: 接不上
+#### Scenario: failing to connect
 
-- **WHEN** API 拒絕升級請求時重新啟動 app
-- **THEN** API 馬上收到對 Brisbane 的一個下載
+- **WHEN** the app is relaunched while the API refuses the upgrade request
+- **THEN** the API receives one download for Brisbane at once
 
-#### Scenario: 等了 2 秒
+#### Scenario: waiting 2 seconds
 
-- **WHEN** API 不回答升級請求時重新啟動 app，過了 1,999 毫秒，再過 1 毫秒
-- **THEN** 1,999 毫秒時 API 沒有收到下載；2,000 毫秒時收到一個
+- **WHEN** the app is relaunched while the API does not answer the upgrade request, 1,999 milliseconds pass, and then 1 more millisecond
+- **THEN** at 1,999 milliseconds the API has received no download; at 2,000 milliseconds it receives one
 
-#### Scenario: 2 秒之後才接上
+#### Scenario: established only after 2 seconds
 
-- **WHEN** API 不回答升級請求時重新啟動 app，過了 3 秒；房間接了那個升級請求；之後過了一小時
-- **THEN** 接上時 API 收到第二個下載；那一小時沒有第三個
+- **WHEN** the app is relaunched while the API does not answer the upgrade request, and 3 seconds pass; the room accepts that upgrade request; then an hour passes
+- **THEN** when the connection is established, the API receives its second download; there is no third one in that hour
 
-#### Scenario: 每個共同帳本各等各的
+#### Scenario: each shared ledger waits for its own
 
-- **WHEN** Brisbane 和 Tokyo 都是共同帳本；API 不回答升級請求時重新啟動 app；房間馬上接了 Brisbane 的那一個；過了 1,999 毫秒，再過 1 毫秒
-- **THEN** Brisbane 的連線接上時 API 收到對 Brisbane 的下載；對 Tokyo 的下載在 app 打開的 2,000 毫秒才收到
+- **WHEN** Brisbane and Tokyo are each a shared ledger; the app is relaunched while the API does not answer the upgrade requests; the room at once accepts Brisbane's one; 1,999 milliseconds pass, and then 1 more millisecond
+- **THEN** when Brisbane's connection is established, the API receives the download for Brisbane; the download for Tokyo is received only at 2,000 milliseconds after the app opens
 
-#### Scenario: 從背景回到前景
+#### Scenario: coming back to the foreground from the background
 
-- **WHEN** Brisbane 的連線接著；app 進到背景，再回到前景，新的連線馬上接上
-- **THEN** 回到前景之後 API 收到對 Brisbane 的一個下載，沒有第二個
+- **WHEN** Brisbane's connection is established; the app goes to the background, then comes back to the foreground, and the new connection is established at once
+- **THEN** after it comes back to the foreground, the API receives one download for Brisbane, and no second one
 
-#### Scenario: 群組剛成為共同帳本
+#### Scenario: a group that has just become a shared ledger
 
-- **WHEN** Tokyo 在 app 開著時成為共同帳本，它的連線接上
-- **THEN** API 收到對 Tokyo 的一個下載
+- **WHEN** Tokyo becomes a shared ledger while the app is open, and its connection is established
+- **THEN** the API receives one download for Tokyo
 
-#### Scenario: 授權失效的手機不等
+#### Scenario: a phone with lapsed authorization does not wait
 
-- **WHEN** secure store 裡這支手機的 seed 不見了；重新啟動 app
-- **THEN** 不到 2,000 毫秒，Brisbane 就成為唯讀副本（SYNC-301.1），手機沒有送出升級請求
+- **WHEN** this phone's seed is gone from the secure store; the app is relaunched
+- **THEN** in fewer than 2,000 milliseconds, Brisbane becomes a read-only copy (SYNC-301.1), and the phone sends no upgrade request
 
-### Requirement: SYNC-372.1 收到帳本的通知時同步那個共同帳本
+### Requirement: SYNC-372.1 Syncs that shared ledger when a ledger notification is received
 
-WHEN 一個共同帳本的連線收到帳本的通知（SYNC-365.1），the mobile app SHALL 同步那個共同帳本一次（SYNC-68.3），和存檔之後的同步一樣在背景進行：不跳出提示框，結果照 SYNC-314.1 到 SYNC-317.2 顯示在畫面上；套用之後畫面照新的資料顯示，不必重新啟動、回到前景或往下拉。別的共同帳本不因此同步。它正在同步時照 SYNC-90.1：不開始第二個同步，那次結束之後再同步一次。同一個共同帳本因為通知而開始的同步，兩次開始之間至少隔 5,000 毫秒：上一次這樣開始還不到 5,000 毫秒時收到的通知，等滿 5,000 毫秒才開始一次同步，等的時候再收到幾則都只有這一次；每個共同帳本各算各的。等著的這一次同步在等滿 5,000 毫秒時開始，不論收到通知的那條連線還在不在：連線在那之前被房間關閉或斷了，新的連線接上或接不上，都照樣開始，所以先被通知、連線接著就被關閉的手機（SYNC-362.1）最晚在這時得知。IF 等的時候 app 進到背景，或本機資料的全部內容被取代（SYNC-370.2），THEN the mobile app SHALL 不做等著的這一次：回到前景時連線接上的那一次同步（SYNC-371.1）帶來一樣的東西，資料被取代之後則是 app 下一次打開的那一次。等滿的時候那個群組已經是唯讀副本，就沒有同步可以做。連線上收到的文字不是通知，也不是 `pong`（SYNC-374.1）時，the mobile app SHALL 不做任何事，連線照舊。
+WHEN a shared ledger's connection receives a ledger notification (SYNC-365.1), the mobile app SHALL sync that shared ledger once (SYNC-68.3), in the background like the sync after a save: no alert shows, and the result shows on screen as SYNC-314.1 to SYNC-317.2 say; after applying, the screens show the new data, without a relaunch, coming back to the foreground or pulling down. Other shared ledgers do not sync because of it. While it is syncing, SYNC-90.1 applies: no second sync starts, and it syncs again after that sync ends. Syncs of the same shared ledger started by notifications are at least 5,000 milliseconds apart between two starts: a notification received when fewer than 5,000 milliseconds have passed since the previous such start starts a sync only once a full 5,000 milliseconds have passed, and however many more arrive during the wait, there is only this one; each shared ledger counts its own. This waiting sync starts once the full 5,000 milliseconds have passed, whether or not the connection that received the notification is still there: whether the connection was closed by the room or dropped before then, and whether a new connection is established or fails to connect, it starts all the same, so a phone that is notified first and then has its connection closed (SYNC-362.1) learns at the latest at that time. IF the app goes to the background during the wait, or the whole content of the local data is replaced (SYNC-370.2), THEN the mobile app SHALL not do this waiting sync: the sync on the connection being established when the app comes back to the foreground (SYNC-371.1) brings the same things, and after the data is replaced, the sync on the app's next opening does. When the wait is full and that group is already a read-only copy, there is no sync to do. When the text received on the connection is neither a notification nor `pong` (SYNC-374.1), the mobile app SHALL do nothing, and the connection stays as it is.
 
-#### Scenario: 收到通知
+#### Scenario: receiving a notification
 
-- **WHEN** Brisbane 和 Tokyo 都是共同帳本，連線都接著；房間通知 Brisbane 的帳本變了；之後過了一小時
-- **THEN** API 馬上收到對 Brisbane 的一個下載，沒有別的請求；那一小時裡也沒有
+- **WHEN** Brisbane and Tokyo are each a shared ledger, with their connections each established; the room notifies that Brisbane's ledger changed; then an hour passes
+- **THEN** the API receives one download for Brisbane at once, and no other request, nor any in that hour
 
-#### Scenario: 別人的支出出現
+#### Scenario: someone else's expense appears
 
-- **WHEN** 支出清單開著，沒有支出；Casey 的手機上傳了 Lunch；房間通知帳本變了
-- **THEN** 不必碰手機，支出清單就有 Lunch 的卡片；沒有提示框
+- **WHEN** the expense list is open, with no expenses; Casey's phone has uploaded Lunch; the room notifies that the ledger changed
+- **THEN** without the phone being touched, the expense list has Lunch's card; there is no alert
 
-#### Scenario: 正在同步
+#### Scenario: while syncing
 
-- **WHEN** 在 Brisbane 新增 Dinner，API 還沒有回答那次同步的下載時，房間通知帳本變了；之後 API 才回答
-- **THEN** API 回答之前只收到一個請求；之後依序是存檔那次同步的上傳和下載，和通知的那一次同步的一個下載，一共四個請求，沒有同時在進行的；之後一小時沒有別的
+- **WHEN** Dinner is added in Brisbane, and while the API has not yet answered that sync's download, the room notifies that the ledger changed; only then does the API answer
+- **THEN** before the API answers, it receives only one request; after that come, in order, the upload and the download of the save's sync, and one download of the sync on the notification, four requests in all, none of them in progress at the same time; there is nothing else in the hour after
 
-#### Scenario: 5 秒內的通知
+#### Scenario: notifications within 5 seconds
 
-- **WHEN** 房間通知帳本變了，手機開始同步；1 秒後房間接連通知三次；從第一則通知算起過了 4,999 毫秒，再過 1 毫秒，再過一小時
-- **THEN** 4,999 毫秒時 API 只收到第一次同步的那一個下載；5,000 毫秒時收到第二個；之後一小時沒有第三個
+- **WHEN** the room notifies that the ledger changed, and the phone starts syncing; 1 second later the room notifies three times in a row; counting from the first notification, 4,999 milliseconds pass, then 1 more millisecond, then an hour
+- **THEN** at 4,999 milliseconds the API has received only the one download of the first sync; at 5,000 milliseconds it receives the second; there is no third in the hour after
 
-#### Scenario: 等的時候連線被關閉
+#### Scenario: the connection closed during the wait
 
-- **WHEN** 房間通知帳本變了，手機開始同步；2 秒後 API 不再把這支手機當成 Brisbane 的成員手機，房間再通知一次，接著關閉連線，之後的升級請求都被拒絕；從第一則通知算起過了 4,999 毫秒，再過 1 毫秒
-- **THEN** 4,999 毫秒時 API 只收到第一次同步的那一個下載，Brisbane 還不是唯讀副本；5,000 毫秒時收到第二個，Brisbane 成為唯讀副本，原因是不是成員
+- **WHEN** the room notifies that the ledger changed, and the phone starts syncing; 2 seconds later the API no longer counts this phone as a member phone of Brisbane, the room notifies again and then closes the connection, and the upgrade requests after that are all refused; counting from the first notification, 4,999 milliseconds pass, then 1 more millisecond
+- **THEN** at 4,999 milliseconds the API has received only the one download of the first sync, and Brisbane is not yet a read-only copy; at 5,000 milliseconds it receives the second, and Brisbane becomes a read-only copy, with the reason not a member
 
-#### Scenario: 等的時候進到背景
+#### Scenario: going to the background during the wait
 
-- **WHEN** 房間通知帳本變了，手機開始同步；1 秒後房間再通知一次；app 進到背景，過了一小時；回到前景，新的連線接上，再過一小時
-- **THEN** 在背景的那一小時 API 沒有收到下載；回到前景之後收到一個，是連線接上的那一次；之後一小時沒有別的
+- **WHEN** the room notifies that the ledger changed, and the phone starts syncing; 1 second later the room notifies again; the app goes to the background, and an hour passes; it comes back to the foreground, a new connection is established, and another hour passes
+- **THEN** in the hour in the background the API receives no download; after the app comes back to the foreground it receives one, the one on the connection being established; there is nothing else in the hour after
 
-#### Scenario: 等的時候資料被取代
+#### Scenario: the data replaced during the wait
 
-- **WHEN** 房間通知帳本變了，手機開始同步；1 秒後房間再通知一次；不到 5 秒，在這支手機匯入它自己的匯出檔，裡面 Brisbane 是共同帳本；過了一小時
-- **THEN** 匯入之後的那一小時，API 沒有收到任何請求
+- **WHEN** the room notifies that the ledger changed, and the phone starts syncing; 1 second later the room notifies again; fewer than 5 seconds later, this phone imports its own export file, in which Brisbane is a shared ledger; an hour passes
+- **THEN** in the hour after the import, the API receives no request
 
-#### Scenario: 過了 5 秒
+#### Scenario: after 5 seconds
 
-- **WHEN** 房間通知帳本變了；5,000 毫秒之後房間再通知一次
-- **THEN** 第二則通知到的時候，API 馬上收到第二個下載
+- **WHEN** the room notifies that the ledger changed; 5,000 milliseconds later the room notifies again
+- **THEN** when the second notification arrives, the API receives the second download at once
 
-#### Scenario: 每個共同帳本各算各的
+#### Scenario: each shared ledger counts its own
 
-- **WHEN** 房間通知 Brisbane 的帳本變了；1 秒後 Tokyo 的房間通知 Tokyo 的帳本變了
-- **THEN** API 馬上收到對 Tokyo 的下載
+- **WHEN** the room notifies that Brisbane's ledger changed; 1 second later Tokyo's room notifies that Tokyo's ledger changed
+- **THEN** the API receives the download for Tokyo at once
 
-#### Scenario: 不是通知的文字
+#### Scenario: text that is not a notification
 
-- **WHEN** Brisbane 的連線收到 `hello`；或 `{"type":"events"}`；或 `{"type":"ledger","groupId":"x"}`；或一則它沒有送 `ping` 就來的 `pong`；過了 10 秒；之後房間通知帳本變了
-- **THEN** 那 10 秒裡手機沒有發出任何請求，連線還接著；通知到的時候 API 收到對 Brisbane 的一個下載
+- **WHEN** Brisbane's connection receives `hello`; or `{"type":"events"}`; or `{"type":"ledger","groupId":"x"}`; or a `pong` that comes without its having sent `ping`; 10 seconds pass; then the room notifies that the ledger changed
+- **THEN** in those 10 seconds the phone sends no request, and the connection is still established; when the notification arrives, the API receives one download for Brisbane
 
-#### Scenario: 通知的那次同步沒有得到回應
+#### Scenario: the sync on a notification gets no response
 
-- **WHEN** API 不回答的時候，房間通知帳本變了；過了 61 秒
-- **THEN** 沒有提示框
+- **WHEN** while the API does not answer, the room notifies that the ledger changed; 61 seconds pass
+- **THEN** there is no alert
 
-### Requirement: SYNC-373.1 連線接不上或斷了時不提示，隔一段時間再試，接上時同步一次
+### Requirement: SYNC-373.1 Shows no message when the connection fails to connect or drops, tries again after a while, and syncs once when it is established
 
-IF 一個共同帳本的一次嘗試接不上，或它的連線斷了，而 app 在前景、它還該連著（SYNC-370.2），THEN the mobile app SHALL 不顯示任何提示，也不跳出提示框，隔一段時間再試：第一次隔 1,000 毫秒，接著是 5,000 毫秒、15,000 毫秒，之後每次 60,000 毫秒，從接不上或斷了的那一刻算起。接上之後維持了 60,000 毫秒以上才斷的連線，斷了之後從 1,000 毫秒重新算；不到 60,000 毫秒就斷的，照原本的順序接著往下算，所以一接上就斷的連線不會讓手機每秒重連一次。app 從背景回到前景時馬上試（SYNC-370.2），間隔從 1,000 毫秒重新算。再試的一次嘗試接上時，照 SYNC-371.1 同步那個共同帳本一次，補上沒連著的時候錯過的；接不上的那些次不同步。連不上的時候，記帳、存檔和存檔之後的同步（SYNC-88.1）、app 打開時的同步（SYNC-89.4）和往下拉（SYNC-318.1）都照常，不等連線。
+IF an attempt for a shared ledger fails to connect, or its connection drops, while the app is in the foreground and that shared ledger should still be connected (SYNC-370.2), THEN the mobile app SHALL show no message and no alert, and try again after a while: the first time after 1,000 milliseconds, then 5,000 milliseconds and 15,000 milliseconds, and after that 60,000 milliseconds each time, counted from the moment it failed to connect or dropped. A connection that drops after lasting 60,000 milliseconds or more once established counts again from 1,000 milliseconds after it drops; one that drops in fewer than 60,000 milliseconds continues down the original order, so a connection that drops as soon as it is established does not make the phone reconnect once every second. When the app comes back to the foreground from the background, it tries at once (SYNC-370.2), and the intervals count again from 1,000 milliseconds. When an attempt of a retry connects, it syncs that shared ledger once as SYNC-371.1 says, making up for what it missed while not connected; the attempts that fail to connect do not sync. While it cannot connect, bookkeeping, saving and the sync after a save (SYNC-88.1), the sync on the app opening (SYNC-89.4) and pulling down (SYNC-318.1) all go on as usual, without waiting for the connection.
 
-#### Scenario: 一直被拒絕
+#### Scenario: refused every time
 
-- **WHEN** API 拒絕每一個升級請求；重新啟動 app，過了 201 秒
-- **THEN** 手機在啟動時、之後的第 1、6、21、81、141 和 201 秒各試一次：間隔是 1、5、15 秒，之後每次 60 秒
+- **WHEN** the API refuses every upgrade request; the app is relaunched, and 201 seconds pass
+- **THEN** the phone tries once each at the launch and then, counting seconds after it, at the first and at seconds 6, 21, 81, 141 and 201: the intervals are 1, 5 and 15 seconds, and 60 seconds each time after that
 
-#### Scenario: 連不上時照常記帳
+#### Scenario: used for bookkeeping as usual while it cannot connect
 
-- **WHEN** API 拒絕每一個升級請求；重新啟動 app，新增 Dinner，過了 30 秒
-- **THEN** Dinner 存下並上傳了，API 收到一個上傳的請求；手機試過不只一次；沒有提示框
+- **WHEN** the API refuses every upgrade request; the app is relaunched, Dinner is added, and 30 seconds pass
+- **THEN** Dinner is stored and uploaded, and the API receives one upload request; the phone has made more than one attempt; there is no alert
 
-#### Scenario: 再試而接上
+#### Scenario: connecting on a retry
 
-- **WHEN** API 拒絕了啟動時的那個升級請求，之後不再拒絕；過了 999 毫秒，再過 1 毫秒，再過一小時
-- **THEN** 999 毫秒時 API 沒有收到新的請求；1,000 毫秒時第二次嘗試接上，API 收到對 Brisbane 的一個下載；之後一小時沒有別的請求，也沒有第三次嘗試
+- **WHEN** the API refused the upgrade request at the launch, and refuses no more after that; 999 milliseconds pass, then 1 more millisecond, then an hour
+- **THEN** at 999 milliseconds the API has received no new request; at 1,000 milliseconds the second attempt connects, and the API receives one download for Brisbane; in the hour after there is no other request, and no third attempt either
 
-#### Scenario: 連線斷了
+#### Scenario: the connection drops
 
-- **WHEN** 支出清單開著，Brisbane 的連線接著；房間關閉連線；Casey 的手機上傳了 Lunch；過了 999 毫秒，再過 1 毫秒
-- **THEN** 999 毫秒時手機沒有再試，也沒有發出請求；1,000 毫秒時新的連線接上，API 收到一個下載，支出清單有 Lunch 的卡片；沒有提示框
+- **WHEN** the expense list is open, and Brisbane's connection is established; the room closes the connection; Casey's phone has uploaded Lunch; 999 milliseconds pass, then 1 more millisecond
+- **THEN** at 999 milliseconds the phone has not tried again, and has sent no request; at 1,000 milliseconds a new connection is established, the API receives one download, and the expense list has Lunch's card; there is no alert
 
-#### Scenario: 接上不久又斷
+#### Scenario: dropping again soon after being established
 
-- **WHEN** Brisbane 的連線接上 30 秒後被房間關閉；之後每一條新的連線都在接上 59,999 毫秒時被房間關閉
-- **THEN** 手機依序在斷了之後的 1,000、5,000、15,000 和 60,000 毫秒再試
+- **WHEN** Brisbane's connection is closed by the room 30 seconds after it is established; after that, every new connection is closed by the room 59,999 milliseconds after it is established
+- **THEN** the phone tries again, in order, at 1,000, 5,000, 15,000 and 60,000 milliseconds after a drop
 
-#### Scenario: 維持了 60 秒
+#### Scenario: lasting 60 seconds
 
-- **WHEN** Brisbane 的連線接上 10 秒後被房間關閉，1 秒後新的連線接上；這一條在接上 60,000 毫秒時被房間關閉
-- **THEN** 手機在斷了之後的 1,000 毫秒再試，不是 5,000 毫秒
+- **WHEN** Brisbane's connection is closed by the room 10 seconds after it is established, and 1 second later a new connection is established; this one is closed by the room 60,000 milliseconds after it is established
+- **THEN** the phone tries again 1,000 milliseconds after the drop, not 5,000 milliseconds
 
-#### Scenario: 從背景回來
+#### Scenario: coming back from the background
 
-- **WHEN** API 拒絕每一個升級請求，手機已經試了四次，下一次在 60 秒後；app 進到背景，過了一小時；回到前景，過了 1 秒
-- **THEN** 在背景的那一小時沒有嘗試；回到前景時馬上試一次，1,000 毫秒後再試一次
+- **WHEN** the API refuses every upgrade request, the phone has tried four times, and the next try is 60 seconds later; the app goes to the background, and an hour passes; it comes back to the foreground, and 1 second passes
+- **THEN** in the hour in the background there is no attempt; when the app comes back to the foreground, it tries once right away, and tries again 1,000 milliseconds later
 
-### Requirement: SYNC-374.1 連線上每 30 秒送一次 ping，10 秒沒有 pong 就當成斷了
+### Requirement: SYNC-374.1 Sends ping on the connection once every 30 seconds, and treats it as dropped when no pong comes for 10 seconds
 
-WHILE 一條門鈴連線接著，the mobile app SHALL 從接上起每 30,000 毫秒在上面送一則文字訊息 `ping`。IF 送出之後 10,000 毫秒內沒有收到 `pong`，THEN the mobile app SHALL 把這條連線當成斷了：關閉它，照 SYNC-373.1 再試；這段時間收到的通知照常處理（SYNC-372.1），但不算 `pong`。IF 一次嘗試開始 10,000 毫秒還沒有接上，THEN the mobile app SHALL 放棄它，關閉那條連線，當成接不上，照 SYNC-373.1 再試。收到 `pong` 不開始同步，也不發出請求。
+WHILE a doorbell connection is established, the mobile app SHALL send the text message `ping` on it every 30,000 milliseconds from when it was established. IF no `pong` is received within 10,000 milliseconds after it is sent, THEN the mobile app SHALL treat this connection as dropped: close it, and try again as SYNC-373.1 says; notifications received during this time are handled as usual (SYNC-372.1), but do not count as `pong`. IF an attempt has not connected 10,000 milliseconds after it started, THEN the mobile app SHALL give it up, close that connection, treat it as failing to connect, and try again as SYNC-373.1 says. Receiving `pong` starts no sync, and sends no request.
 
-#### Scenario: 每 30 秒
+#### Scenario: every 30 seconds
 
-- **WHEN** Brisbane 的連線接上之後過了 29,999 毫秒，再過 1 毫秒，再過 29,999 毫秒，再過 1 毫秒；房間每次都回 `pong`
-- **THEN** 手機在接上之後的第 30,000 和第 60,000 毫秒各送一則 `ping`，之前沒有送；連線一直接著，手機沒有發出任何請求
+- **WHEN** after Brisbane's connection is established, 29,999 milliseconds pass, then 1 more millisecond, then 29,999 more milliseconds, then 1 more millisecond; the room answers `pong` every time
+- **THEN** the phone sends one `ping` each at the 30,000th and 60,000th milliseconds after the connection is established, and none before; the connection stays established throughout, and the phone sends no request
 
-#### Scenario: 沒有 pong
+#### Scenario: no pong
 
-- **WHEN** 房間不回 `pong`；Brisbane 的連線接上之後過了 39,999 毫秒，再過 1 毫秒，再過 1 秒
-- **THEN** 39,999 毫秒時連線還接著，手機送過一則 `ping`；40,000 毫秒時手機關閉它；新的嘗試在原本那條接上之後的第 41,000 毫秒
+- **WHEN** the room does not answer `pong`; after Brisbane's connection is established, 39,999 milliseconds pass, then 1 more millisecond, then 1 second more
+- **THEN** at 39,999 milliseconds the connection is still established, and the phone has sent one `ping`; at 40,000 milliseconds the phone closes it; the new attempt is at the 41,000th millisecond after the original connection was established
 
-#### Scenario: 快到 10 秒才來的 pong
+#### Scenario: a pong that comes just before 10 seconds
 
-- **WHEN** 房間不自己回 `pong`；連線接上之後的第 39,999 毫秒，房間送來 `pong`；到第 59,999 毫秒，再過 1 毫秒
-- **THEN** 第 59,999 毫秒時連線還接著，沒有新的嘗試；第 60,000 毫秒時手機送第二則 `ping`
+- **WHEN** the room does not answer `pong` by itself; at the 39,999th millisecond after the connection is established, the room sends `pong`; time runs to the 59,999th millisecond, then 1 more millisecond
+- **THEN** at the 59,999th millisecond the connection is still established, and there is no new attempt; at the 60,000th millisecond the phone sends the second `ping`
 
-#### Scenario: 通知不算 pong
+#### Scenario: a notification does not count as pong
 
-- **WHEN** 房間不回 `pong`；連線接上之後的第 35,000 毫秒，房間通知帳本變了；到第 40,000 毫秒
-- **THEN** 手機照通知同步一次；第 40,000 毫秒時手機關閉連線
+- **WHEN** the room does not answer `pong`; at the 35,000th millisecond after the connection is established, the room notifies that the ledger changed; time runs to the 40,000th millisecond
+- **THEN** the phone syncs once for the notification; at the 40,000th millisecond the phone closes the connection
 
-#### Scenario: 沒有結果的嘗試
+#### Scenario: an attempt with no result
 
-- **WHEN** API 不回答升級請求；重新啟動 app，過了 9,999 毫秒，再過 1 毫秒，到第 10,999 毫秒，到第 30 秒
-- **THEN** 9,999 毫秒時第一次嘗試還在進行；10,000 毫秒時手機放棄它；10,999 毫秒時還沒有第二次；第二次在第 11,000 毫秒，放棄之後 1 秒，第三次在第二次之後 15,000 毫秒，也就是放棄之後 5 秒
+- **WHEN** the API does not answer upgrade requests; the app is relaunched, 9,999 milliseconds pass, then 1 more millisecond, then time runs to the 10,999th millisecond, and to the 30th of the seconds since the relaunch
+- **THEN** at 9,999 milliseconds the first attempt is still in progress; at 10,000 milliseconds the phone gives it up; at 10,999 milliseconds there is no second one yet; the second is at the 11,000th millisecond, 1 second after giving up, and the third is 15,000 milliseconds after the second, that is, 5 seconds after giving up
 
-### Requirement: SYNC-375.1 (manual) 兩支真的手機：一支的變更在另一支開著的畫面上出現
+### Requirement: SYNC-375.1 (manual) Two real phones: one's changes appear on the other's open screen
 
-WHILE 兩支真的手機在同一個共同帳本裡，app 都在前景，連著部署好的 API，the mobile app SHALL 讓一支手機存下的支出在 5 秒內出現在另一支開著的支出清單上，不必碰另一支手機，申請、同意和移除也在 5 秒內出現在對方開著的畫面上；另一支手機回到主畫面 10 秒再回來、鎖定螢幕 1 分鐘再解鎖，或開飛航模式 30 秒再關掉之後也一樣，飛航模式關掉之後 60 秒內恢復。iPhone 和 Android 手機都要當過「另一支」。
+WHILE two real phones are in the same shared ledger, with the app in the foreground on each, connected to the deployed API, the mobile app SHALL make an expense stored on one phone appear within 5 seconds on the other's open expense list, without the other phone being touched, and make requests, approvals and removals appear within 5 seconds on the other's open screen too; the same holds after the other phone goes to the home screen for 10 seconds and comes back, locks the screen for 1 minute and unlocks it, or turns airplane mode on for 30 seconds and off again, recovering within 60 seconds after airplane mode is turned off. An iPhone and an Android phone must each have been "the other one".
 
-#### Scenario: 兩支都開著
+#### Scenario: the two each open
 
-- **WHEN** 兩支手機都開著同一個共同帳本的畫面，一支新增一筆支出；Wi-Fi 和行動網路各試三次
-- **THEN** 另一支手機的清單 5 秒內出現那筆支出，沒有碰它
+- **WHEN** the two phones each have the same shared ledger's screen open, and one adds an expense; this is tried three times each on Wi-Fi and on mobile data
+- **THEN** the expense appears on the other phone's list within 5 seconds, without it being touched
 
-#### Scenario: 離開再回來
+#### Scenario: leaving and coming back
 
-- **WHEN** 另一支手機回到主畫面 10 秒再回來；或鎖定螢幕 1 分鐘再解鎖；之後第一支再新增一筆支出
-- **THEN** 另一支手機 5 秒內出現那筆支出
+- **WHEN** the other phone goes to the home screen for 10 seconds and comes back; or locks the screen for 1 minute and unlocks it; then the first one adds another expense
+- **THEN** the expense appears on the other phone within 5 seconds
 
-#### Scenario: 網路斷了又回來
+#### Scenario: the network dropping and coming back
 
-- **WHEN** 另一支手機開飛航模式 30 秒再關掉；之後 60 秒內，第一支新增一筆支出
-- **THEN** 另一支手機在飛航模式關掉後 60 秒內出現那筆支出，之後新增的在 5 秒內出現
+- **WHEN** the other phone turns airplane mode on for 30 seconds and off again; within 60 seconds after that, the first one adds an expense
+- **THEN** the expense appears on the other phone within 60 seconds after airplane mode is turned off, and those added after that appear within 5 seconds
 
-#### Scenario: 申請和同意
+#### Scenario: a request and its approval
 
-- **WHEN** 第三支手機用邀請連結送出申請，第一支手機開著那個群組的 Members；第一支手機同意它
-- **THEN** 申請送出後 5 秒內，第一支手機的 Members 出現那個申請，沒有碰它；同意之後 5 秒內，第三支手機的「Waiting for Approval」換成那個群組的畫面，沒有碰它
+- **WHEN** the third phone sends a request with the invite link, while the first phone has that group's Members open; the first phone approves it
+- **THEN** within 5 seconds after the request is sent, that request appears on the first phone's Members, without it being touched; within 5 seconds after the approval, "Waiting for Approval" on the third phone changes to that group's screen, without it being touched
 
-#### Scenario: 被移除
+#### Scenario: removed
 
-- **WHEN** 兩支手機都開著那個群組的畫面，一支把另一支代表的成員移出群組
-- **THEN** 5 秒內，被移除的那支手機的畫面出現唯讀副本的橫幅（groups 的 GROUPS-155.5），沒有碰它
+- **WHEN** the two phones each have that group's screen open, and one removes from the group the member the other represents
+- **THEN** within 5 seconds, the read-only copy's banner (groups' GROUPS-155.5) appears on the screen of the phone that was removed, without it being touched
