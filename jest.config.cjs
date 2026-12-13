@@ -48,7 +48,7 @@ module.exports = {
     './apps/mobile/src/groups/groups-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/balances-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expenses.ts': { branches: 97.6 },
+    './apps/mobile/src/ledger/expenses.ts': { branches: 97.65 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
     './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 99.05 },
     './apps/mobile/src/ledger/use-expense-form.ts': { branches: 96.28 },
@@ -113,9 +113,12 @@ module.exports = {
     './apps/mobile/src/sync/transport.ts': { branches: 100 },
     './apps/mobile/src/sync/migrations.ts': { branches: 100 },
     './apps/mobile/src/sync/stamps.ts': { branches: 97.05 },
+    // What reads a stored record, a received result or an own money change, with JSON.parse
+    // as the backup import judges it, for every read of one in sync and in the ledger (#402).
+    './apps/mobile/src/sync/stored-json.ts': { branches: 100 },
     // Stores the app before #314 left unsent (SYNC-411.1). The ledger a test loses mid-sync is one
-    // that becomes a read-only copy; no acceptance test leaves an expense with no record.
-    './apps/mobile/src/sync/kept-stores.ts': { branches: 96.15 },
+    // that becomes a read-only copy.
+    './apps/mobile/src/sync/kept-stores.ts': { branches: 100 },
     // Ways the app before #326 left unsent (SYNC-437.1), written in the same transaction.
     './apps/mobile/src/sync/kept-splits.ts': { branches: 100 },
     './apps/mobile/src/sync/use-sync-notices.ts': { branches: 87.5 },
@@ -216,7 +219,7 @@ module.exports = {
     './apps/api/src/sharing/removal.ts': { branches: 100 },
     './apps/api/src/sharing/removal-routes.ts': { branches: 100 },
     './apps/mobile/src/sync/key-rotation.ts': { branches: 92.81 },
-    './apps/mobile/src/sync/read-only-copy.ts': { branches: 92.85 },
+    './apps/mobile/src/sync/read-only-copy.ts': { branches: 93.75 },
     './apps/mobile/src/sharing/removal.ts': { branches: 92.1 },
     './apps/mobile/src/sharing/join-keys.ts': { branches: 100 },
     './apps/mobile/src/groups/copy-banner.tsx': { branches: 90 },
@@ -228,13 +231,13 @@ module.exports = {
     },
     // What a read-only copy refuses when saved, its name, members and categories, with the
     // alert and the forms that show it, and the repayments a group does not have whole,
-    // which an import counts (#377). Left in unsent-repayments.ts are a unit the phone
-    // received, or one an uploaded event carries, under an unsent event that is based on
-    // nothing: no acceptance test builds them, and tests/sync/unsent-repayments.test.ts
-    // does. Left in the forms are guards from before: a save that fails for another
-    // reason, a press or a key while a save runs, a form closed before its save ends, and
-    // an edited category whose colour is not in the palette.
-    './apps/mobile/src/sync/unsent-repayments.ts': { branches: 88.88 },
+    // which an import counts (#377). Left in unsent-repayments.ts is a unit an uploaded event
+    // carries under an unsent event that is based on nothing: no acceptance test builds it,
+    // and tests/sync/unsent-repayments.test.ts does. Left in the forms are guards from
+    // before: a save that fails for another reason, a press or a key while a save runs, a
+    // form closed before its save ends, and an edited category whose colour is not in the
+    // palette.
+    './apps/mobile/src/sync/unsent-repayments.ts': { branches: 94.44 },
     './apps/mobile/src/groups/read-only-copy-alert.ts': { branches: 100 },
     './apps/mobile/src/groups/group-name-screen.tsx': { branches: 91.66 },
     './apps/mobile/src/categories/category-form.tsx': { branches: 90.9 },

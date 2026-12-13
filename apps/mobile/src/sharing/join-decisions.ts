@@ -67,6 +67,7 @@ import {
 import { mergeRecordEvent, readSyncRecord } from '../sync/records';
 import { readRoster, type Roster } from '../sync/roster';
 import { makeSnapshot } from '../sync/snapshot-ledger';
+import { storedJson } from '../sync/stored-json';
 import {
   fetchSnapshot,
   uploadSnapshot,
@@ -580,8 +581,8 @@ async function prepareApproval(
   const memberId = request.memberId ?? addBack ?? (await createUuid(tx));
   if (request.memberId === null && addBack !== undefined) {
     // Only while he is still a former member: someone may have added him back since.
-    const [former] = await tx.all<{ removedAt: string }>(
-      `SELECT json_extract(r.record, '$.units.removed.stamp') AS removedAt
+    const [former] = await tx.all<{ record: string }>(
+      `SELECT r.record
        FROM group_members m JOIN sync_records r
          ON r.groupId = m.groupId AND r.type = 'member' AND r.id = m.id
        WHERE m.groupId = ? AND m.id = ? AND m.removed = 1`,
@@ -592,7 +593,15 @@ async function prepareApproval(
       type: 'member',
       id: addBack,
       units: {
-        removed: { value: false, base: JSON.parse(former.removedAt) as object },
+        removed: {
+          value: false,
+          base: storedJson(
+            former.record,
+            'units',
+            'removed',
+            'stamp',
+          ) as object,
+        },
       },
     });
   } else if (request.memberId === null)

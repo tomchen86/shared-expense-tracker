@@ -11,6 +11,7 @@ import {
   type SyncSplitRest,
 } from '@shared-expense/domain';
 import type { SqlExecutor } from '../storage';
+import { storedJson } from '../sync/stored-json';
 
 /** The ways the form splits a group's expense, in the Split list's order (LEDGER-282.3). */
 export type SplitWay = 'equally' | 'percentage' | 'amount' | 'item';
@@ -268,8 +269,8 @@ export const SPLIT_COLUMNS = `
     WHERE expenseId = e.id) AS splitAmounts,
   (SELECT json_group_object(participant, percentage) FROM expense_left_over_people
     WHERE expenseId = e.id) AS splitLeftOverPeople,
-  (SELECT json_extract(record, '$.units.money.value') FROM sync_records
-    WHERE groupId = e.spaceId AND type = 'expense' AND id = e.id) AS splitMoney,`;
+  (SELECT record FROM sync_records
+    WHERE groupId = e.spaceId AND type = 'expense' AND id = e.id) AS splitRecord,`;
 
 export interface SplitColumns {
   splitWay: 'equally' | 'percentage' | null;
@@ -279,9 +280,14 @@ export interface SplitColumns {
   splitItems: string;
   splitAmounts: string;
   splitLeftOverPeople: string;
-  /** The money unit of a shared ledger's expense as its record holds it, or null. */
-  splitMoney: string | null;
+  /** The record of a shared ledger's expense as stored, or null: `heldMoney` reads it. */
+  splitRecord: string | null;
 }
+
+/** The money a shared ledger's expense holds in the record `stored` has, if it holds any. */
+export const heldMoney = (stored: Pick<SplitColumns, 'splitRecord'>) =>
+  storedJson(stored.splitRecord, 'units', 'money', 'value') as
+    SyncMoney | null | undefined;
 
 // A Map: a member's ID can be a name every object has, such as `constructor`.
 const byParticipant = <V>(json: string) =>
@@ -315,10 +321,7 @@ export function expenseSplit(
   stored: SplitColumns,
 ): ExpenseSplit | undefined {
   const own = storedSplit(expense, stored);
-  const held =
-    stored.splitMoney === null
-      ? undefined
-      : (JSON.parse(stored.splitMoney) as SyncMoney);
+  const held = stored.splitRecord === null ? undefined : heldMoney(stored);
   if (own && (!held || isUnsent(expense, own, held))) return own;
   const given = held && wayOfMoney(held);
   if (given) return given;
