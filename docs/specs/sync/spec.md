@@ -20,7 +20,7 @@ The scenarios of the mobile app's side (SYNC-389.3 to SYNC-391.2, SYNC-410.1, SY
 
 Repayments on the mobile app's side (SYNC-389.3, SYNC-420.1 to SYNC-428.1): this group's repayments, or the repayments it stores, are the repayments ledger stores (LEDGER-344.1); the payer of a repayment's record is its payer, the receiver its receiver, and the repayments a shared ledger stores are the merged result (SYNC-389.3). This phone's own money change to a repayment is the stamp of the event with which it last wrote this repayment's money unit itself, and the content of that unit (SYNC-424.1), kept only on this phone. An overwritten repayment and a repayment that needs review follow what is said for expenses (below, "The amount mark"): a repayment that needs review is a repayment that has been overwritten, is not in the trash, and whose stored money unit differs from the unit the own money change records; the current unit is its stored amount, currency, payer and receiver, and your unit is the unit the own money change records; two units are the same when the amount, currency, payer and receiver are all the same (SYNC-384.1). A repayment recorded only on this phone is a repayment a shared ledger stores while the local data has no record of it; a repayment whose record lacks units is a repayment a shared ledger stores for which the local data records fewer than three units and no tombstone, a repayment recorded only on this phone included (SYNC-427.2). The screens that show the new data after applying do not include New Repayment and Edit Repayment already open (ledger's LEDGER-390.1). Unless stated otherwise, these scenarios have Dinner; "Taylor's repayment" is the one this phone then records on Brisbane's New Repayment: From is You, To is Casey, the amount "50.00", the date `2026-10-30`, that is, 5000 USD, the payer Taylor, the receiver Casey, and its first event is `T+60000/1/phone-a`; "changing the repayment to 60.00" is changing the amount to "60.00" on Edit Repayment of Taylor's repayment and tapping Save, which writes the event `T+60000/2/phone-a`; "another phone's 90.00" is the event in which `phone-b` changes Taylor's repayment's money unit to 9000 USD, the payer Taylor, the receiver Casey; unless stated otherwise, its stamp is `T+120000/0/phone-b` and the version it is based on is `T+60000/1/phone-a`, so the phone that wrote it has not seen that 60.00. With only Dinner, your net on Brisbane's screen is "You owe: $33.34"; with Taylor's repayment or another phone's repayment as well, it is "You're owed: $16.66".
 
-On the mobile app's side, a shared ledger is a group that has become a shared ledger on this phone (SYNC-20.1), and its records are this group, its members and former members, its categories, its expenses, its invites (sharing), its "not a duplicate" records (SYNC-203.1), its roster and its repayments (SYNC-389.3, SYNC-420.1), archived categories, expenses in the trash and repayments in the trash included; an invite's events are written when an invite is created and revoked (SHARING-97.1, SHARING-102.1), and for applying them, see SYNC-81.1; the roster is this shared ledger's roster records, one for each phone that has joined (SYNC-250.2), written when a member approves a join request (SHARING-196.2) and changed to represent nobody when the phone leaves (SHARING-271.1); together with who this phone is, it decides the user ID stored for each member (SYNC-251.2): the members with a phone are the members with a stored user ID, that is, your member in this shared ledger, and the members whom another phone's entry in the roster represents while that entry's user ID is not your user ID; the members another phone represents are the members whom another phone's entry in the roster represents, whatever that entry's user ID, and the exceptions of removal and "whether it is removed from the group" look at this kind (SYNC-36.4, SHARING-270.2); personal expenses, personal categories and groups that are not shared ledgers yet are not a shared ledger's records. When a group becomes a shared ledger (invites) is not covered here. This phone's device ID is the device ID given to the mobile app when the group became a shared ledger. Before the phone has learned the clock offset from the server, the corrected time is the phone's clock. The local data records, for each record of a shared ledger, each unit's value and stamp and its tombstone, and the latest stamp the phone has seen; the data of expenses, repayments, categories, groups and members (ledger, categories, groups) stores the merged result. A record's creation stamp is the earliest stamp among the events it has merged; for a record that already existed when the group became a shared ledger, it is the stamp given to it then. The events waiting to upload are the events this phone has written and not uploaded yet, each with its own event ID and the shared ledger it belongs to, in the order they were written. A received event is an event the API relayed, already decrypted, with its event ID, the device ID that uploaded it, its received time and its content; applying is judging, merging and storing the received events given at one time (SYNC-28.3). The screens that show the new data after applying do not include the expense forms already open (New Expense and Edit Expense): what is filled in on the form, and the groups, members and categories it lists, do not change because of applying. An event's size is the number of bytes of its content written as JSON (JavaScript's `JSON.stringify`, with no extra spaces) and encoded in UTF-8, plus the 41 bytes encryption adds (ADR-0015, ADR-0021).
+On the mobile app's side, a shared ledger is a group that has become a shared ledger on this phone (SYNC-20.1), and its records are this group, its members and former members, its categories, its expenses, its invites (sharing), its "not a duplicate" records (SYNC-203.1), its roster and its repayments (SYNC-389.3, SYNC-420.1), archived categories, expenses in the trash and repayments in the trash included; an invite's events are written when an invite is created and revoked (SHARING-97.1, SHARING-102.1), and for applying them, see SYNC-81.1; the roster is this shared ledger's roster records, one for each phone that has joined (SYNC-250.2), written when a member approves a join request (SHARING-196.2) and changed to represent no one when the phone leaves (SHARING-271.1); together with who this phone is, it decides the user ID stored for each member (SYNC-251.2): the members with a phone are the members with a stored user ID, that is, your member in this shared ledger, and the members whom another phone's entry in the roster represents while that entry's user ID is not your user ID; the members another phone represents are the members whom another phone's entry in the roster represents, whatever that entry's user ID, and the exceptions of removal and "whether it is removed from the group" look at this kind (SYNC-36.4, SHARING-270.2); personal expenses, personal categories and groups that are not shared ledgers yet are not a shared ledger's records. When a group becomes a shared ledger (invites) is not covered here. This phone's device ID is the device ID given to the mobile app when the group became a shared ledger. Before the phone has learned the clock offset from the server, the corrected time is the phone's clock. The local data records, for each record of a shared ledger, each unit's value and stamp and its tombstone, and the latest stamp the phone has seen; the data of expenses, repayments, categories, groups and members (ledger, categories, groups) stores the merged result. A record's creation stamp is the earliest stamp among the events it has merged; for a record that already existed when the group became a shared ledger, it is the stamp given to it then. The events waiting to upload are the events this phone has written and not uploaded yet, each with its own event ID and the shared ledger it belongs to, in the order they were written. A received event is an event the API relayed, already decrypted, with its event ID, the device ID that uploaded it, its received time and its content; applying is judging, merging and storing the received events given at one time (SYNC-28.3). The screens that show the new data after applying do not include the expense forms already open (New Expense and Edit Expense): what is filled in on the form, and the groups, members and categories it lists, do not change because of applying. An event's size is the number of bytes of its content written as JSON (JavaScript's `JSON.stringify`, with no extra spaces) and encoded in UTF-8, plus the 41 bytes encryption adds (ADR-0015, ADR-0021).
 
 In the mobile app's scenarios, this phone's device ID is `phone-a` and another phone's is `phone-b`; the name is Taylor, Brisbane is a group Taylor created that Casey and then Blake joined, and Tokyo is another group, each with nine default categories (CATEGORIES-2.1). T is the milliseconds of `2026-10-30T04:00:00Z`: unless stated otherwise, Brisbane becomes a shared ledger at the corrected time T, Tokyo is not a shared ledger, and the changes after that all happen at the corrected time T+60000, so the stamps of the events this phone writes are, in order, `T+60000/0/phone-a`, `T+60000/1/phone-a`, and so on. Dinner in these scenarios is the one added on New Expense in Brisbane (LEDGER-54.3): 10001 USD, `2026-10-30`, Food & Dining, no note, Casey paying, the shares, in order, Blake 3334, Taylor 3334, Casey 3333. Lunch is an expense `phone-b` added: 3000 USD, `2026-10-30`, Food & Dining, no note, Casey paying, the shares, in order, Taylor 1500, Casey 1500, not in the trash. Unless stated otherwise, another phone's events all have the milliseconds of their stamp as their received time, and the device ID of their stamp as the uploader's device ID.
 
@@ -1563,1607 +1563,1607 @@ WHEN the user makes a change in a shared ledger that is written as events (SYNC-
 - **WHEN** while the two expenses of Brisbane's Gym are moved to Shopping, writing any one record fails, whichever it is
 - **THEN** the "Unable to Update Category" alert shows (CATEGORIES-41.1), "Move Gym Expenses" is still open, the local data is the same as before, and not one more event is there; after recovery, tapping again writes three events
 
-### Requirement: SYNC-22.3 新增支出寫成帶著六個單位的事件，有店家時也帶著店家
+### Requirement: SYNC-22.3 Adding an expense is written as an event carrying six units, and the store too when it has one
 
-WHEN 使用者在共同帳本新增支出（LEDGER-54.3），或把個人支出改成共同帳本的支出（LEDGER-57.2），the mobile app SHALL 為這筆支出寫一個事件，帶著存下的六個單位，都不帶根據的版本：標題、日期、備註（沒有備註時是空值）、分類的 ID 和存檔時的名稱和顏色、金額那一組（金額、幣別，以及依序的付款和分攤，participant 是成員 ID；表單的分法是 By percentage、By amount 或 By item 時另外帶著它寫成的分法，是 Equally 時不帶分法，SYNC-435.1）、不在垃圾桶裡；紀錄的 ID 是支出的 ID，個人支出改成共同帳本的支出時 ID 不變。存下的這筆支出有店家時（ledger 的 LEDGER-262.2），事件另外帶著店家這個單位，也不帶根據的版本：值是存下的店名、地址和位置，沒有地址時地址是空值，沒有位置時緯度和經度是空值；沒有店家時事件不帶這個單位，只有六個。個人支出改成共同帳本的支出時，它存下的店家一樣帶著，這次存檔有沒有改店家都一樣。
+WHEN the user adds an expense in a shared ledger (LEDGER-54.3), or changes a personal expense to a shared ledger's expense (LEDGER-57.2), the mobile app SHALL write an event for this expense carrying the six units stored, none of them carrying the version it is based on: title, date, note (null when there is no note), the category's ID and its name and color at saving, the money unit (the amount, the currency, and the payments and the shares in order, the participant being a member ID; when the form's split is By percentage, By amount or By item, it also carries the split the form's split is written as, and when it is Equally, it carries no split, SYNC-435.1), and not in the trash; the record's ID is the expense's ID, and when a personal expense is changed to a shared ledger's expense, its ID does not change. When this expense as stored has a store (ledger's LEDGER-262.2), the event also carries the store unit, also without the version it is based on: the value is the stored store name, address and location, with the address null when there is no address, and the latitude and longitude null when there is no location; when there is no store, the event does not carry this unit, and has only six. When a personal expense is changed to a shared ledger's expense, the store it stored is carried in the same way, whether or not this save changed the store.
 
-#### Scenario: 新增 Dinner
+#### Scenario: adding Dinner
 
-- **WHEN** 在 Brisbane 新增 Dinner
-- **THEN** 寫出一個事件：種類是支出，ID 是 Dinner 的 ID，時間戳記 `T+60000/0/phone-a`；標題「Dinner」，日期 `2026-10-30`，備註是空值，分類是 Brisbane 的 Food & Dining 的 ID、「Food & Dining」和 `#D81B60`，金額那一組是 10001 USD、Casey 付 10001、分攤依序是 Blake 3334、Taylor 3334、Casey 3333，不帶分法，不在垃圾桶裡；六個單位都沒有根據的版本
+- **WHEN** Dinner is added in Brisbane
+- **THEN** one event is written: the kind is expense, the ID is Dinner's ID, the stamp `T+60000/0/phone-a`; the title "Dinner", the date `2026-10-30`, the note null, the category Brisbane's Food & Dining's ID, "Food & Dining" and `#D81B60`, the money unit 10001 USD, Casey paying 10001, the shares, in order, Blake 3334, Taylor 3334, Casey 3333, carrying no split, not in the trash; none of the six units has a version it is based on
 
-#### Scenario: 備註、日期和分類
+#### Scenario: note, date and category
 
-- **WHEN** 在 Brisbane 新增 `2026-10-29` 的「Taxi」，25.00、Transportation、備註「 Airport 」，Taylor 付款，只有 Casey 分攤
-- **THEN** 事件的日期是 `2026-10-29`，備註是「Airport」，分類是 Brisbane 的 Transportation，金額那一組是 2500 USD、Taylor 付 2500、分攤是 Casey 2500
+- **WHEN** "Taxi" on `2026-10-29` is added in Brisbane, 25.00, Transportation, the note " Airport ", Taylor paying, with only Casey sharing
+- **THEN** the event's date is `2026-10-29`, the note is "Airport", the category is Brisbane's Transportation, and the money unit is 2500 USD, Taylor paying 2500, the share Casey 2500
 
-#### Scenario: 個人支出改成共同帳本的支出
+#### Scenario: a personal expense changed to a shared ledger's expense
 
-- **WHEN** 把 875 USD 的個人支出「Coffee run」改成 Brisbane 的支出，Taylor 付款，依序選 Taylor 和 Casey 分攤，按 Save
-- **THEN** 新增個人支出時沒有事件；這時寫出一個事件，紀錄的 ID 是 Coffee run 原本的 ID，帶著六個單位，都沒有根據的版本：分類是 Brisbane 的 Food & Dining，金額那一組是 875 USD、Taylor 付 875、分攤依序是 Taylor 438、Casey 437
+- **WHEN** the personal expense "Coffee run" of 875 USD is changed to an expense of Brisbane, Taylor paying, Taylor and Casey selected, in that order, to share, and Save is tapped
+- **THEN** there was no event when the personal expense was added; now one event is written, whose record ID is Coffee run's original ID, carrying six units, none with a version it is based on: the category is Brisbane's Food & Dining, and the money unit is 875 USD, Taylor paying 875, the shares, in order, Taylor 438, Casey 437
 
-#### Scenario: 新增有店家的 Dinner
+#### Scenario: adding Dinner with a store
 
-- **WHEN** 在 Brisbane 新增 Dinner 時選了店家 Starbucks；或選了 Night market stall
-- **THEN** 寫出一個事件，帶著七個單位，都沒有根據的版本：前一種的店家是店名「Starbucks Taipei 101」、地址「No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110」、緯度 25.033964、經度 121.564468；後一種的店家是店名「Night market stall」，地址、緯度和經度都是空值
+- **WHEN** Dinner is added in Brisbane with the store Starbucks chosen; or with Night market stall chosen
+- **THEN** one event is written, carrying seven units, none with a version it is based on: in the former, the store is the store name "Starbucks Taipei 101", the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", latitude 25.033964, longitude 121.564468; in the latter, the store is the store name "Night market stall", with the address, latitude and longitude all null
 
-#### Scenario: 有店家的個人支出改成共同帳本的支出
+#### Scenario: a personal expense with a store changed to a shared ledger's expense
 
-- **WHEN** 個人支出「Coffee run」的店家是 Starbucks；在它的 Edit Expense 只把它改成 Brisbane 的支出，沒有動 Store 列，按 Save
-- **THEN** 寫出的事件帶著七個單位，店家是 Starbucks
+- **WHEN** the personal expense "Coffee run" has the store Starbucks; on its Edit Expense, it is only changed to an expense of Brisbane, the Store row is left untouched, and Save is tapped
+- **THEN** the event written carries seven units, and the store is Starbucks
 
-#### Scenario: 新增 By percentage 的 Dinner
+#### Scenario: adding a By percentage Dinner
 
-- **WHEN** 在 Brisbane 新增 10001 USD 的 Dinner，Casey 付款，分攤的人依序是 Taylor 和 Casey，分法是 By percentage，Taylor 70、Casey 30
-- **THEN** 寫出的事件的金額那一組是 10001 USD、Casey 付 10001、分攤依序是 Taylor 7001、Casey 3000，帶著分法：方式 By percentage，分攤的人依序是 Taylor 和 Casey，沒有行，剩下的照百分比 70 和 30
+- **WHEN** Dinner of 10001 USD is added in Brisbane, Casey paying, the people sharing, in order, Taylor and Casey, the split By percentage, Taylor 70, Casey 30
+- **THEN** the money unit of the event written is 10001 USD, Casey paying 10001, the shares, in order, Taylor 7001, Casey 3000, carrying the split: the way By percentage, the people sharing, in order, Taylor and Casey, no rows, the rest by percentage 70 and 30
 
-#### Scenario: 個人支出改成 By item 的共同帳本支出
+#### Scenario: a personal expense changed to a By item shared ledger expense
 
-- **WHEN** 把 1000 USD 的個人支出「Coffee run」改成 Brisbane 的支出，Taylor 付款，分攤的人依序是 Taylor 和 Casey，分法選成 By item，加一個名稱是「Latte」、金額是「6」、只給 Casey 的品項，按 Save
-- **THEN** 寫出的事件的金額那一組的分攤依序是 Taylor 200、Casey 800，帶著分法：方式 By item，分攤的人依序是 Taylor 和 Casey，一行是 600、給 Casey、「Latte」，剩下的平均分、不列人
+- **WHEN** the personal expense "Coffee run" of 1000 USD is changed to an expense of Brisbane, Taylor paying, the people sharing, in order, Taylor and Casey, the split set to By item, an item added with the name "Latte", the amount "6", for Casey only, and Save is tapped
+- **THEN** in the event written, the money unit's shares are, in order, Taylor 200, Casey 800, carrying the split: the way By item, the people sharing, in order, Taylor and Casey, one row, 600, for Casey, "Latte", and the rest split evenly, with no one listed
 
-### Requirement: SYNC-23.5 修改支出只寫使用者改過的單位
+### Requirement: SYNC-23.5 Editing an expense writes only the units the user changed
 
-WHEN 使用者存下共同帳本支出的修改（LEDGER-56.8、LEDGER-60.6），the mobile app SHALL 寫一個事件，只帶使用者在表單上改過的單位，也就是表單要存下的值和打開表單時這筆支出存著的值不同的單位，每個都帶著根據的版本，也就是打開表單時這個單位的時間戳記：金額、幣別、付款或分攤有任何不同，順序不同也算，或表單的分法寫成的分法和打開表單時這筆支出的分法（ledger 的 LEDGER-287.4）寫成的不同（SYNC-435.1，照 SYNC-388.1 比，一個帶著分法、一個不帶也算不同），就帶整組金額，連同表單的分法寫成的分法，這一組的幣別是表單的幣別，也就是打開表單時這筆支出的幣別（LEDGER-16.1），表單開著時套用的事件換了它的幣別也一樣；分類只在分類 ID 不同時才帶，帶著新分類的 ID 和這次存檔時的名稱和顏色，所以分類改了名稱或顏色而支出沒有換分類時不帶，支出存著的分類名稱和顏色也不變（LEDGER-27.2），顯示 Uncategorized 的支出（SYNC-41.1）沒有換分類時也不帶。使用者沒改的單位不寫，存著的值也不動：表單開著時套用的事件改了它們，存檔之後仍是套用之後的值，存檔也不因為它們現在的值而失敗。店家也是這樣的一個單位：表單上的店家和打開表單時這筆支出存著的店家不同，也就是有和沒有不同，或店名、地址、位置任何一個不同時（ledger 的 LEDGER-261.1），事件帶著店家，值是表單上的店家，寫法和 SYNC-22.3 一樣，使用者拿掉了店家時值是「沒有店家」；根據的版本是打開表單時這筆支出的紀錄裡店家這個單位的時間戳記，那時紀錄沒有這個單位就不帶。分法是金額那一組的一項，所以只改了分法或跟著它存的數字、每位的份額都沒變的存檔也寫事件，帶整組金額。沒有分法的支出和分法是 Equally 的支出，寫成的金額那一組都不帶分法，所以使用者沒有改金額、付款、分攤和分法時，存檔不替它補上分法，不重算它的分攤，也不帶金額那一組。寫出的一組只帶表單的分法寫成的那一個：紀錄裡的金額那一組帶著不是這個 app 寫的分法時（SYNC-435.1），沒有改這一組的存檔不動它，改了這一組的存檔寫出的不帶著它。沒有要帶的單位時不寫事件，也不取時間戳記。表單打開時群組還不是共同帳本、開著的時候才變成共同帳本（SYNC-20.1）也一樣：比的是打開表單時這筆支出存著的值；那時這些單位還沒有時間戳記，原本沒有就不帶，所以寫出的單位都沒有根據的版本。
+WHEN the user saves changes to a shared ledger's expense (LEDGER-56.8, LEDGER-60.6), the mobile app SHALL write an event carrying only the units the user changed on the form, that is, the units whose value the form is to save differs from the value this expense stored when the form opened, each carrying the version it is based on, that is, that unit's stamp when the form opened: when the amount, currency, payments or shares differ in any way, a different order included, or the split the form's split is written as differs from the split this expense's split (ledger's LEDGER-287.4) when the form opened is written as (SYNC-435.1, compared as SYNC-388.1 says, one carrying a split and the other not counting as different too), it carries the whole money unit, together with the split the form's split is written as, the currency of this unit being the form's currency, that is, this expense's currency when the form opened (LEDGER-16.1), even when an event applied while the form is open changed its currency; the category is carried only when the category ID differs, carrying the new category's ID and its name and color at this save, so when a category's name or color changed and the expense did not change category, it is not carried, and the category name and color the expense stores do not change either (LEDGER-27.2), and an expense showing Uncategorized (SYNC-41.1) that did not change category does not carry it either. The units the user did not change are not written, and their stored values are not touched: when an event applied while the form is open changed them, they are still the values after applying once the save is done, and the save does not fail because of their current values either. The store is such a unit too: when the store on the form differs from the store this expense stored when the form opened, that is, one has a store and the other does not, or any of the store name, address and location differs (ledger's LEDGER-261.1), the event carries the store, the value being the store on the form, written the same way as in SYNC-22.3, and when the user removed the store, the value is "no store"; the version it is based on is the stamp of the store unit in this expense's record when the form opened, and when the record did not have this unit then, none is carried. The split is an item of the money unit, so a save in which only the split or the numbers stored with it changed, with every share unchanged, also writes an event, carrying the whole money unit. For an expense with no split and for an expense whose split is Equally, the money unit written carries no split, so when the user did not change the amount, payments, shares and split, the save does not add a split to it, does not recalculate its shares, and does not carry the money unit. The unit written carries only the split the form's split is written as: when the money unit in the record carries a split that this app did not write (SYNC-435.1), a save that does not change this unit leaves it alone, and the unit written by a save that changes this unit does not carry it. When there is no unit to carry, no event is written, and no stamp is taken. The same holds when the group was not yet a shared ledger when the form opened and becomes a shared ledger only while it is open (SYNC-20.1): what is compared is the values this expense stored when the form opened; these units had no stamps then, and since there were none before, none is carried, so none of the units written has a version it is based on.
 
-#### Scenario: 只改標題
+#### Scenario: only the title changed
 
-- **WHEN** 新增 Dinner 之後，把它的標題改成「Supper」
-- **THEN** 事件 `T+60000/1/phone-a` 只帶標題「Supper」，根據的版本是 `T+60000/0/phone-a`
+- **WHEN** after Dinner is added, its title is changed to "Supper"
+- **THEN** the event `T+60000/1/phone-a` carries only the title "Supper", and the version it is based on is `T+60000/0/phone-a`
 
-#### Scenario: 改金額
+#### Scenario: changing the amount
 
-- **WHEN** 把 Dinner 的金額改成「100.00」
-- **THEN** 事件只帶金額那一組：10000 USD、Casey 付 10000、分攤依序是 Blake 3334、Taylor 3333、Casey 3333，根據的版本是 `T+60000/0/phone-a`
+- **WHEN** Dinner's amount is changed to "100.00"
+- **THEN** the event carries only the money unit: 10000 USD, Casey paying 10000, the shares, in order, Blake 3334, Taylor 3333, Casey 3333, and the version it is based on is `T+60000/0/phone-a`
 
-#### Scenario: 只改付款人
+#### Scenario: only the payer changed
 
-- **WHEN** 只把 Dinner 的付款人改成 Taylor
-- **THEN** 事件只帶金額那一組：10001 USD、Taylor 付 10001，分攤和原本一樣
+- **WHEN** only Dinner's payer is changed to Taylor
+- **THEN** the event carries only the money unit: 10001 USD, Taylor paying 10001, with the shares the same as before
 
-#### Scenario: 分攤的順序
+#### Scenario: the order of the people sharing
 
-- **WHEN** 在 Dinner 的 Split Between 拿掉 Blake 再選 Blake，並把標題改成「Supper」
-- **THEN** 事件帶標題和金額那一組，分攤依序是 Taylor 3334、Casey 3334、Blake 3333
+- **WHEN** in Dinner's Split Between, Blake is removed and then selected again, and the title is changed to "Supper"
+- **THEN** the event carries the title and the money unit, with the shares, in order, Taylor 3334, Casey 3334, Blake 3333
 
-#### Scenario: 備註、日期和分類
+#### Scenario: note, date and category
 
-- **WHEN** 把 Dinner 的備註改成「Window seat」、日期改成 `2026-10-29`、分類改成 Travel 後存檔，再把備註清空存檔
-- **THEN** 第一個事件帶備註、日期和分類三個單位，分類是 Brisbane 的 Travel 的 ID、「Travel」和 `#3949AB`，根據的版本都是 `T+60000/0/phone-a`；第二個事件 `T+60000/2/phone-a` 只帶備註，值是空值，根據的版本是 `T+60000/1/phone-a`
+- **WHEN** Dinner's note is changed to "Window seat", the date to `2026-10-29` and the category to Travel, and it is saved; then the note is cleared and it is saved
+- **THEN** the first event carries the three units note, date and category, the category being Brisbane's Travel's ID, "Travel" and `#3949AB`, each with `T+60000/0/phone-a` as the version it is based on; the second event `T+60000/2/phone-a` carries only the note, whose value is null, and the version it is based on is `T+60000/1/phone-a`
 
-#### Scenario: 分類改了名和顏色
+#### Scenario: the category's name and color changed
 
-- **WHEN** 新增 Dinner 之後，把 Brisbane 的 Food & Dining 改名為「Meals」並改用 `#43A047`，再把 Dinner 的標題改成「Supper」
-- **THEN** 改 Dinner 的事件只帶標題；Dinner 存的分類仍是同一個 ID、「Food & Dining」和 `#D81B60`
+- **WHEN** after Dinner is added, Brisbane's Food & Dining is renamed "Meals" and changed to `#43A047`, and then Dinner's title is changed to "Supper"
+- **THEN** the event changing Dinner carries only the title; the category Dinner stores is still the same ID, "Food & Dining" and `#D81B60`
 
-#### Scenario: 什麼都沒變的存檔
+#### Scenario: a save where nothing changed
 
-- **WHEN** 新增 Dinner 之後，在 Edit Expense 把金額「100.01」改寫成「100,01」按 Save，之後再把標題改成「Supper」
-- **THEN** 第一次沒有寫出事件；改標題的事件的時間戳記是 `T+60000/1/phone-a`
+- **WHEN** after Dinner is added, the amount "100.01" is rewritten as "100,01" on Edit Expense and Save is tapped, and then the title is changed to "Supper"
+- **THEN** no event is written the first time; the stamp of the event changing the title is `T+60000/1/phone-a`
 
-#### Scenario: 只改了店家的存檔
+#### Scenario: a save that changed only the store
 
-- **WHEN** 新增 Dinner 之後，在 Edit Expense 只選了店家 Night market stall 按 Save，之後再打開一次只選「No Store」按 Save
-- **THEN** 第一個事件 `T+60000/1/phone-a` 只帶店家，值是 Night market stall，沒有根據的版本；第二個事件 `T+60000/2/phone-a` 只帶店家，值是沒有店家，根據的版本是 `T+60000/1/phone-a`
+- **WHEN** after Dinner is added, only the store Night market stall is chosen on Edit Expense and Save is tapped, and then it is opened again, only "No Store" is chosen, and Save is tapped
+- **THEN** the first event `T+60000/1/phone-a` carries only the store, whose value is Night market stall, with no version it is based on; the second event `T+60000/2/phone-a` carries only the store, whose value is no store, and the version it is based on is `T+60000/1/phone-a`
 
-#### Scenario: 改了標題和店家
+#### Scenario: the title and the store changed
 
-- **WHEN** 新增 Dinner 時選了店家 Night market stall，之後在 Edit Expense 把標題改成「Supper」、店家換成 Starbucks 按 Save
-- **THEN** 寫出的事件帶標題和店家兩個單位，店家是 Starbucks，連同它的地址和位置，根據的版本都是 `T+60000/0/phone-a`
+- **WHEN** Dinner is added with the store Night market stall chosen, and then, on Edit Expense, the title is changed to "Supper" and the store to Starbucks, and Save is tapped
+- **THEN** the event written carries the two units title and store, the store being Starbucks, together with its address and location, each with `T+60000/0/phone-a` as the version it is based on
 
-#### Scenario: 沒有改店家的存檔
+#### Scenario: a save that did not change the store
 
-- **WHEN** 新增 Dinner 時選了店家 Starbucks，之後只把標題改成「Supper」；或在 Edit Expense 選「No Store」再從選單選回同一家 Starbucks，並把標題改成「Supper」
-- **THEN** 寫出的事件都只帶標題；Dinner 存著的店家仍是 Starbucks，店家這個單位的時間戳記仍是 `T+60000/0/phone-a`
+- **WHEN** Dinner is added with the store Starbucks chosen, and then only its title is changed to "Supper"; or, on Edit Expense, "No Store" is chosen, then the same Starbucks is chosen again from the menu, and the title is changed to "Supper"
+- **THEN** in each case the event written carries only the title; the store Dinner stores is still Starbucks, and the store unit's stamp is still `T+60000/0/phone-a`
 
-#### Scenario: 表單開著時別支手機改了店家，使用者沒有改
+#### Scenario: another phone changed the store while the form is open, and the user did not
 
-- **WHEN** 新增 Dinner 之後打開它的 Edit Expense，這時套用 `T+120000/0/phone-b` 把店家改成 Starbucks 的事件；再把表單上的標題改成「Supper」按 Save
-- **THEN** 寫出的事件只帶標題；存著的 Dinner 的店家是 Starbucks
+- **WHEN** after Dinner is added, its Edit Expense is opened, and at that point the event `T+120000/0/phone-b` changing the store to Starbucks is applied; then the title on the form is changed to "Supper" and Save is tapped
+- **THEN** the event written carries only the title; the stored Dinner's store is Starbucks
 
-#### Scenario: 表單開著時別支手機改了店家，使用者也改了
+#### Scenario: another phone changed the store while the form is open, and the user changed it too
 
-- **WHEN** 新增 Dinner 時選了店家 Night market stall，之後打開它的 Edit Expense，這時套用 `T+120000/0/phone-b` 把店家改成 Starbucks 的事件，它根據的版本是 `T+60000/0/phone-a`；再在表單上選「No Store」按 Save
-- **THEN** 寫出的事件 `T+120000/1/phone-a` 只帶店家，值是沒有店家，根據的版本是打開表單時的 `T+60000/0/phone-a`；存著的 Dinner 沒有店家
+- **WHEN** Dinner is added with the store Night market stall chosen, then its Edit Expense is opened, and at that point the event `T+120000/0/phone-b` changing the store to Starbucks is applied, the version it is based on being `T+60000/0/phone-a`; then "No Store" is chosen on the form and Save is tapped
+- **THEN** the event written, `T+120000/1/phone-a`, carries only the store, whose value is no store, and the version it is based on is `T+60000/0/phone-a`, from when the form opened; the stored Dinner has no store
 
-#### Scenario: 顯示 Uncategorized 的支出
+#### Scenario: an expense showing Uncategorized
 
-- **WHEN** Squat rack 使用 Brisbane 的 Gym，別支手機永久刪除了 Gym，所以它顯示 Uncategorized；把它的標題改成「Bench」，之後再把分類改成 Shopping
-- **THEN** 第一個事件只帶標題；第二個事件只帶分類，是 Brisbane 的 Shopping，根據的版本是新增 Squat rack 的事件的時間戳記
+- **WHEN** Squat rack uses Brisbane's Gym, and another phone permanently deleted Gym, so it shows Uncategorized; its title is changed to "Bench", and then its category is changed to Shopping
+- **THEN** the first event carries only the title; the second event carries only the category, which is Brisbane's Shopping, and the version it is based on is the stamp of the event adding Squat rack
 
-#### Scenario: 表單開著時別支手機改了別的單位
+#### Scenario: another phone changed other units while the form is open
 
-- **WHEN** 新增 Dinner 之後打開它的 Edit Expense，這時套用 `T+120000/0/phone-b` 把備註改成「Window seat」、金額那一組改成別支手機的 90.00 的事件；再把表單上的標題改成「Supper」按 Save
-- **THEN** 寫出的事件只帶標題「Supper」，根據的版本是 `T+60000/0/phone-a`；存著的支出標題是「Supper」，備註是「Window seat」，金額那一組仍是 9000 的那一組
+- **WHEN** after Dinner is added, its Edit Expense is opened, and at that point the event `T+120000/0/phone-b` changing the note to "Window seat" and the money unit to another phone's 90.00 is applied; then the title on the form is changed to "Supper" and Save is tapped
+- **THEN** the event written carries only the title "Supper", and the version it is based on is `T+60000/0/phone-a`; the stored expense's title is "Supper", its note is "Window seat", and its money unit is still the unit of 9000
 
-#### Scenario: 表單開著時別支手機改了同一個單位
+#### Scenario: another phone changed the same unit while the form is open
 
-- **WHEN** 新增 Dinner 之後打開它的 Edit Expense，這時套用 `T+120000/0/phone-b` 把標題改成「Brunch」、金額那一組改成別支手機的 90.00 的事件；再把表單上的金額改成「120.00」按 Save
-- **THEN** 寫出的事件 `T+120000/1/phone-a` 只帶金額那一組：12000 USD、Casey 付 12000、分攤依序是 Blake 4000、Taylor 4000、Casey 4000，根據的版本是打開表單時的 `T+60000/0/phone-a`，不是 `T+120000/0/phone-b`；存著的支出金額是 12000，標題是「Brunch」。`phone-b` 拿這個事件和它自己的金額修改（`T+120000/0/phone-b` 的 9000）相比，是被蓋掉了（SYNC-14.2）
+- **WHEN** after Dinner is added, its Edit Expense is opened, and at that point the event `T+120000/0/phone-b` changing the title to "Brunch" and the money unit to another phone's 90.00 is applied; then the amount on the form is changed to "120.00" and Save is tapped
+- **THEN** the event written, `T+120000/1/phone-a`, carries only the money unit: 12000 USD, Casey paying 12000, the shares, in order, Blake 4000, Taylor 4000, Casey 4000, and the version it is based on is `T+60000/0/phone-a`, from when the form opened, not `T+120000/0/phone-b`; the stored expense's amount is 12000, and its title is "Brunch". When `phone-b` compares this event with its own money change (the 9000 of `T+120000/0/phone-b`), its own money change has been overwritten (SYNC-14.2)
 
-#### Scenario: 表單開著時別支手機換了幣別
+#### Scenario: another phone changed the currency while the form is open
 
-- **WHEN** 新增 Dinner 之後打開它的 Edit Expense，這時套用 `T+120000/0/phone-b` 把金額那一組改成 9000 JPY、Casey 付 9000、分攤依序是 Blake 3000、Taylor 3000、Casey 3000 的事件；再把表單上的金額改成「120.00」按 Save
-- **THEN** 按 Save 之前，表單的幣別仍是 USD；寫出的事件 `T+120000/1/phone-a` 只帶金額那一組：12000 USD、Casey 付 12000、分攤依序是 Blake 4000、Taylor 4000、Casey 4000，根據的版本是 `T+60000/0/phone-a`；存著的支出是 12000 USD，不是 12000 JPY
+- **WHEN** after Dinner is added, its Edit Expense is opened, and at that point the event `T+120000/0/phone-b` changing the money unit to 9000 JPY, Casey paying 9000, the shares, in order, Blake 3000, Taylor 3000, Casey 3000 is applied; then the amount on the form is changed to "120.00" and Save is tapped
+- **THEN** before Save is tapped, the form's currency is still USD; the event written, `T+120000/1/phone-a`, carries only the money unit: 12000 USD, Casey paying 12000, the shares, in order, Blake 4000, Taylor 4000, Casey 4000, and the version it is based on is `T+60000/0/phone-a`; the stored expense is 12000 USD, not 12000 JPY
 
-#### Scenario: 別支手機換了幣別，表單只改標題
+#### Scenario: another phone changed the currency, and the form changes only the title
 
-- **WHEN** 新增 Dinner 之後打開它的 Edit Expense，這時套用同一個把金額那一組改成 9000 JPY 的事件；再把表單上的標題改成「Supper」按 Save
-- **THEN** 寫出的事件只帶標題；存著的金額那一組仍是 9000 JPY、Casey 付 9000 的那一組，不是 9000 USD
+- **WHEN** after Dinner is added, its Edit Expense is opened, and at that point the same event changing the money unit to 9000 JPY is applied; then the title on the form is changed to "Supper" and Save is tapped
+- **THEN** the event written carries only the title; the stored money unit is still the unit of 9000 JPY with Casey paying 9000, not 9000 USD
 
-#### Scenario: 有前成員的支出，表單開著時別支手機改了金額那一組
+#### Scenario: an expense with a former member, another phone changed the money unit while the form is open
 
-- **WHEN** 新增 Dinner 之後把 Blake 移出 Brisbane，打開 Dinner 的 Edit Expense，它的金額和分攤都停用（LEDGER-60.6）；這時套用別支手機的 90.00，再把表單上的標題改成「Supper」按 Save
-- **THEN** 寫出的事件只帶標題「Supper」，根據的版本是 `T+60000/0/phone-a`，不帶金額那一組；存著的金額那一組仍是 9000 的那一組
+- **WHEN** after Dinner is added, Blake is removed from Brisbane, and Dinner's Edit Expense is opened, with its amount and split disabled (LEDGER-60.6); at that point another phone's 90.00 is applied, and then the title on the form is changed to "Supper" and Save is tapped
+- **THEN** the event written carries only the title "Supper", the version it is based on is `T+60000/0/phone-a`, and it does not carry the money unit; the stored money unit is still the unit of 9000
 
-#### Scenario: 表單開著時別支手機刪了它的分類
+#### Scenario: another phone deleted its category while the form is open
 
-- **WHEN** Squat rack 使用 Brisbane 的 Gym，打開它的 Edit Expense 之後套用永久刪除 Gym 的事件；再把表單上的標題改成「Bench」按 Save
-- **THEN** 表單關閉，沒有提示框；寫出的事件只帶標題；Squat rack 存的分類是 Brisbane 的 Uncategorized（SYNC-41.1）
+- **WHEN** Squat rack uses Brisbane's Gym, and after its Edit Expense is opened, the event permanently deleting Gym is applied; then the title on the form is changed to "Bench" and Save is tapped
+- **THEN** the form closes, with no alert; the event written carries only the title; the category Squat rack stores is Brisbane's Uncategorized (SYNC-41.1)
 
-#### Scenario: 表單開著時群組才變成共同帳本
+#### Scenario: the group becomes a shared ledger only once the form is open
 
-- **WHEN** Brisbane 還不是共同帳本，有 Dinner；打開 Dinner 的 Edit Expense，這時 Brisbane 變成共同帳本，之後套用 `T+120000/0/phone-b` 把備註改成「Window seat」、金額那一組改成別支手機的 90.00 的事件；再把表單上的標題改成「Supper」按 Save
-- **THEN** 寫出的事件 `T+120000/1/phone-a` 只帶標題「Supper」，沒有根據的版本；存著的支出標題是「Supper」，備註是「Window seat」，金額那一組仍是 9000 的那一組
+- **WHEN** Brisbane is not yet a shared ledger and has Dinner; Dinner's Edit Expense is opened, at that point Brisbane becomes a shared ledger, and after that the event `T+120000/0/phone-b` changing the note to "Window seat" and the money unit to another phone's 90.00 is applied; then the title on the form is changed to "Supper" and Save is tapped
+- **THEN** the event written, `T+120000/1/phone-a`, carries only the title "Supper", with no version it is based on; the stored expense's title is "Supper", its note is "Window seat", and its money unit is still the unit of 9000
 
-#### Scenario: 表單開著時群組才變成共同帳本，別支手機改了同一個單位
+#### Scenario: the group becomes a shared ledger only once the form is open, and another phone changed the same unit
 
-- **WHEN** 同樣在 Brisbane 變成共同帳本之前打開 Dinner 的 Edit Expense；變成共同帳本之後套用 `T+120000/0/phone-b` 把標題改成「Brunch」、金額那一組改成別支手機的 90.00 的事件；再把表單上的金額改成「120.00」按 Save
-- **THEN** 寫出的事件只帶金額那一組：12000 USD、Casey 付 12000、分攤依序是 Blake 4000、Taylor 4000、Casey 4000，沒有根據的版本；存著的支出金額是 12000，標題是「Brunch」。`phone-b` 拿這個事件和它自己的金額修改相比，是被蓋掉了（SYNC-14.2）
+- **WHEN** in the same way, Dinner's Edit Expense is opened before Brisbane becomes a shared ledger; after it becomes a shared ledger, the event `T+120000/0/phone-b` changing the title to "Brunch" and the money unit to another phone's 90.00 is applied; then the amount on the form is changed to "120.00" and Save is tapped
+- **THEN** the event written carries only the money unit: 12000 USD, Casey paying 12000, the shares, in order, Blake 4000, Taylor 4000, Casey 4000, with no version it is based on; the stored expense's amount is 12000, and its title is "Brunch". When `phone-b` compares this event with its own money change, its own money change has been overwritten (SYNC-14.2)
 
-#### Scenario: 只改了分法，份額都沒變
+#### Scenario: only the split changed, with every share unchanged
 
-- **WHEN** 在 Brisbane 新增 10000 USD 的 Lunch，Casey 付款，分攤的人依序是 Taylor 和 Casey，分法是 Equally；之後在 Edit Expense 只把分法選成 By percentage，填「50」和「50」，按 Save；再打開一次，只把分法選回 Equally，按 Save
-- **THEN** 第一個事件 `T+60000/1/phone-a` 只帶金額那一組：10000 USD、Casey 付 10000、分攤依序是 Taylor 5000、Casey 5000，帶著方式 By percentage、百分比 50 和 50 的分法，根據的版本是 `T+60000/0/phone-a`；第二個事件 `T+60000/2/phone-a` 只帶金額那一組，金額、付款和分攤都一樣，不帶分法，根據的版本是 `T+60000/1/phone-a`
+- **WHEN** Lunch of 10000 USD is added in Brisbane, Casey paying, the people sharing, in order, Taylor and Casey, the split Equally; then on Edit Expense only the split is set to By percentage, "50" and "50" are filled in, and Save is tapped; it is opened again, only Equally is selected again as the split, and Save is tapped
+- **THEN** the first event `T+60000/1/phone-a` carries only the money unit: 10000 USD, Casey paying 10000, the shares, in order, Taylor 5000, Casey 5000, carrying the split with the way By percentage and the percentages 50 and 50, and the version it is based on is `T+60000/0/phone-a`; the second event `T+60000/2/phone-a` carries only the money unit, with the same amount, payments and shares, carrying no split, and the version it is based on is `T+60000/1/phone-a`
 
-#### Scenario: 只改了品項的名稱
+#### Scenario: only an item's name changed
 
-- **WHEN** 在 Brisbane 新增 By item、「Wine」70.01 只給 Taylor、「Steak」30 只給 Casey 的 10001 USD 的 Dinner，分攤的人依序是 Taylor 和 Casey；之後在 Edit Expense 只把「Wine」改成「Red wine」，按 Save
-- **THEN** 寫出的事件只帶金額那一組，分攤依序仍是 Taylor 7001、Casey 3000，分法的行依序是 7001、給 Taylor、「Red wine」和 3000、給 Casey、「Steak」
+- **WHEN** Dinner of 10001 USD is added in Brisbane as By item, "Wine" 70.01 for Taylor only, "Steak" 30 for Casey only, the people sharing, in order, Taylor and Casey; then on Edit Expense only "Wine" is changed to "Red wine", and Save is tapped
+- **THEN** the event written carries only the money unit, the shares still, in order, Taylor 7001, Casey 3000, and the split's rows, in order, 7001, for Taylor, "Red wine", and 3000, for Casey, "Steak"
 
-#### Scenario: 沒有分法的支出只改標題
+#### Scenario: an expense with no split, only the title changed
 
-- **WHEN** 套用 Lunch 的第一個事件，它的金額那一組不帶分法，分攤依序是 Taylor 1000、Casey 2000；或分攤依序是 Taylor 1500、Casey 1500；在 Lunch 的 Edit Expense 只把標題改成「Brunch」，按 Save
-- **THEN** 兩種寫出的事件都只帶標題；這支手機的快照裡 Lunch 的金額那一組和存檔之前一樣，不帶分法，時間戳記也不變
+- **WHEN** Lunch's first event is applied, its money unit carrying no split, with the shares, in order, Taylor 1000, Casey 2000; or with the shares, in order, Taylor 1500, Casey 1500; on Lunch's Edit Expense only the title is changed to "Brunch", and Save is tapped
+- **THEN** in each of the two cases, the event written carries only the title; in this phone's snapshot, Lunch's money unit is the same as before the save, carrying no split, and its stamp does not change either
 
-#### Scenario: 沒有分法的支出只改付款人
+#### Scenario: an expense with no split, only the payer changed
 
-- **WHEN** 同樣的兩種 Lunch，在 Edit Expense 只把付款人改成 Taylor，按 Save
-- **THEN** 寫出的事件的金額那一組是 Taylor 付 3000，分攤和存檔之前一樣，前一種依序是 Taylor 1000、Casey 2000，兩種都不帶分法
+- **WHEN** for the same two kinds of Lunch, only the payer is changed to Taylor on Edit Expense, and Save is tapped
+- **THEN** the money unit of the event written is Taylor paying 3000, with the shares the same as before the save, in the former, in order, Taylor 1000, Casey 2000, and in each of the two it carries no split
 
-#### Scenario: 表單開著時別支手機只換了分法，使用者只改標題
+#### Scenario: another phone changed only the split while the form is open, and the user changes only the title
 
-- **WHEN** 新增 Dinner 之後打開它的 Edit Expense，這時套用帶著品項的事件；再把表單上的標題改成「Supper」按 Save
-- **THEN** 寫出的事件只帶標題；這支手機的快照裡 Dinner 的金額那一組仍帶著 Dinner 的品項；再打開 Dinner 的 Edit Expense 是「Split, By item」（SYNC-391.2）
+- **WHEN** after Dinner is added, its Edit Expense is opened, and at that point the event with items is applied; then the title on the form is changed to "Supper" and Save is tapped
+- **THEN** the event written carries only the title; in this phone's snapshot, Dinner's money unit still carries Dinner's items; when Dinner's Edit Expense is opened again, it is "Split, By item" (SYNC-391.2)
 
-#### Scenario: 表單開著時別支手機只換了分法，使用者也改了分法
+#### Scenario: another phone changed only the split while the form is open, and the user changed the split too
 
-- **WHEN** 新增 Dinner 之後打開它的 Edit Expense，這時套用帶著品項的事件；再把表單上的分法選成 By percentage，填「50」、「25」和「25」，按 Save
-- **THEN** 寫出的事件 `T+120000/1/phone-a` 只帶金額那一組：10001 USD、Casey 付 10001、分攤依序是 Blake 5001、Taylor 2500、Casey 2500，帶著方式 By percentage、百分比 50、25 和 25 的分法，根據的版本是打開表單時的 `T+60000/0/phone-a`；`phone-b` 拿這個事件和它自己的金額修改（帶著品項的那一組）相比，是被蓋掉了（SYNC-14.2）
+- **WHEN** after Dinner is added, its Edit Expense is opened, and at that point the event with items is applied; then the split on the form is set to By percentage, "50", "25" and "25" are filled in, and Save is tapped
+- **THEN** the event written, `T+120000/1/phone-a`, carries only the money unit: 10001 USD, Casey paying 10001, the shares, in order, Blake 5001, Taylor 2500, Casey 2500, carrying the split with the way By percentage and the percentages 50, 25 and 25, and the version it is based on is `T+60000/0/phone-a`, from when the form opened; when `phone-b` compares this event with its own money change (the unit with items), its own money change has been overwritten (SYNC-14.2)
 
-#### Scenario: 紀錄帶著不是這個 app 寫的分法
+#### Scenario: the record carries a split this app did not write
 
-- **WHEN** 新增 Dinner，套用 `phone-b` 把 Dinner 的金額那一組改成金額、幣別、付款和分攤都一樣、另外帶著 Dinner 平均的分法的事件；之後只把 Dinner 的標題改成「Supper」，再只把付款人改成 Taylor
-- **THEN** 第一個事件只帶標題，這支手機的快照裡 Dinner 的金額那一組仍帶著 Dinner 平均的分法；第二個事件的金額那一組是 Taylor 付 10001、分攤不變，不帶分法
+- **WHEN** Dinner is added, and the event in which `phone-b` changes Dinner's money unit to one whose amount, currency, payments and shares are all the same, and which carries Dinner's even split besides, is applied; afterwards only Dinner's title is changed to "Supper", and then only the payer is changed to Taylor
+- **THEN** the first event carries only the title, and in this phone's snapshot Dinner's money unit still carries Dinner's even split; the second event's money unit is Taylor paying 10001, with the shares unchanged, carrying no split
 
-### Requirement: SYNC-24.1 移到垃圾桶和還原寫成「在不在垃圾桶裡」的修改
+### Requirement: SYNC-24.1 Moving to the trash and restoring are written as changes to "whether it is in the trash"
 
-WHEN 使用者把共同帳本的支出移到垃圾桶（LEDGER-71.3），或按 Undo 或 Deleted Expenses 的 Restore 把它從垃圾桶還原（LEDGER-75.5、LEDGER-243.1），the mobile app SHALL 寫一個只改「在不在垃圾桶裡」的事件，帶著根據的版本：移到垃圾桶是「是」，還原是「否」。
+WHEN the user moves a shared ledger's expense to the trash (LEDGER-71.3), or restores it from the trash by tapping Undo or Restore on Deleted Expenses (LEDGER-75.5, LEDGER-243.1), the mobile app SHALL write an event that changes only "whether it is in the trash", carrying the version it is based on: "yes" for moving it to the trash, "no" for restoring it.
 
-#### Scenario: 刪除再 Undo
+#### Scenario: deleting, then Undo
 
-- **WHEN** 新增 Dinner 之後，對它的卡片使用「Delete expense」，再按「Undo」
-- **THEN** 依序寫出 `T+60000/1/phone-a` 的「是」，根據的版本是 `T+60000/0/phone-a`；以及 `T+60000/2/phone-a` 的「否」，根據的版本是 `T+60000/1/phone-a`
+- **WHEN** after Dinner is added, "Delete expense" is used on its card, and then "Undo" is tapped
+- **THEN** these are written in order: "yes" at `T+60000/1/phone-a`, with `T+60000/0/phone-a` as the version it is based on; and "no" at `T+60000/2/phone-a`, with `T+60000/1/phone-a` as the version it is based on
 
-#### Scenario: 從群組的畫面刪除，從 Deleted Expenses 還原
+#### Scenario: deleted from the group's screen, restored from Deleted Expenses
 
-- **WHEN** 在 Brisbane 的畫面刪除 Dinner，再在 Brisbane 的 Deleted Expenses 打開它按「Restore」
-- **THEN** 寫出同樣的兩個事件
+- **WHEN** Dinner is deleted on Brisbane's screen, and then opened on Brisbane's Deleted Expenses, where "Restore" is tapped
+- **THEN** the same two events are written
 
-### Requirement: SYNC-25.1 搬走分類的支出時，每筆支出各寫一個事件
+### Requirement: SYNC-25.1 When a category's expenses are moved away, an event is written for each expense
 
-WHEN 使用者把共同帳本的一個分類的支出搬到另一個分類（CATEGORIES-40.1），the mobile app SHALL 為每一筆搬走的支出各寫一個只改分類的事件，垃圾桶裡的支出也一樣，帶著新分類的 ID、名稱、顏色和根據的版本。
+WHEN the user moves the expenses of a category of a shared ledger to another category (CATEGORIES-40.1), the mobile app SHALL write, for each expense moved, an event of its own that changes only the category, expenses in the trash too, carrying the new category's ID, name and color and the version it is based on.
 
-#### Scenario: 搬到 Shopping
+#### Scenario: moving to Shopping
 
-- **WHEN** Brisbane 新增 Gym，用它記了 Squat rack 和 Chalk，Chalk 在垃圾桶裡，再把 Gym 的支出搬到 Shopping
-- **THEN** Squat rack 和 Chalk 各有一個事件，只帶分類：Brisbane 的 Shopping 的 ID、「Shopping」和 `#FBC02D`，根據的版本是各自新增時的時間戳記；連同封存 Gym 的事件（SYNC-38.3）一共三個，時間戳記一個接一個
+- **WHEN** Brisbane adds Gym and records Squat rack and Chalk with it, Chalk being in the trash, and then Gym's expenses are moved to Shopping
+- **THEN** Squat rack and Chalk each have an event, carrying only the category: Brisbane's Shopping's ID, "Shopping" and `#FBC02D`, the version each is based on being the stamp from when it was added; together with the event archiving Gym (SYNC-38.3), there are three in all, their stamps one after another
 
-### Requirement: SYNC-26.1 不是共同帳本的資料不寫事件
+### Requirement: SYNC-26.1 Data that is not a shared ledger's writes no events
 
-WHILE 支出是個人支出、分類是個人分類，或群組還不是共同帳本，the mobile app SHALL 在它們新增、修改、刪除或還原時不寫事件；建立群組、永久刪除個人支出和清空垃圾桶（LEDGER-80.2、LEDGER-81.3）也不寫事件。
+WHILE an expense is a personal expense, a category is a personal category, or a group is not yet a shared ledger, the mobile app SHALL write no event when they are added, edited, deleted or restored; creating a group, permanently deleting a personal expense and emptying the trash (LEDGER-80.2, LEDGER-81.3) write no events either.
 
-#### Scenario: 個人支出
+#### Scenario: a personal expense
 
-- **WHEN** Brisbane 是共同帳本，新增個人支出 Coffee run，改它的標題和金額，把它移到垃圾桶、按 Undo、再移到垃圾桶，然後永久刪除
-- **THEN** 沒有待上傳的事件
+- **WHEN** Brisbane is a shared ledger, the personal expense Coffee run is added, its title and amount are changed, it is moved to the trash, Undo is tapped, it is moved to the trash again, and then it is permanently deleted
+- **THEN** there are no events waiting to upload
 
-#### Scenario: 不是共同帳本的群組的支出
+#### Scenario: an expense of a group that is not a shared ledger
 
-- **WHEN** 在 Tokyo 新增 Sushi，改它的標題和金額，把它移到垃圾桶、還原、再移到垃圾桶
-- **THEN** 沒有待上傳的事件
+- **WHEN** Sushi is added in Tokyo, its title and amount are changed, and it is moved to the trash, restored, and moved to the trash again
+- **THEN** there are no events waiting to upload
 
-#### Scenario: 清空垃圾桶
+#### Scenario: emptying the trash
 
-- **WHEN** 垃圾桶裡有個人支出 Coffee run、Brisbane 的 Dinner 和 Tokyo 的 Sushi，清空垃圾桶
-- **THEN** 沒有寫出事件；Coffee run 永久刪除了，Dinner 和 Sushi 仍在垃圾桶裡
+- **WHEN** the trash has the personal expense Coffee run, Brisbane's Dinner and Tokyo's Sushi, and the trash is emptied
+- **THEN** no event is written; Coffee run is permanently deleted, and Dinner and Sushi are still in the trash
 
-#### Scenario: 不是共同帳本的群組和成員
+#### Scenario: a group that is not a shared ledger, and its members
 
-- **WHEN** 把 Tokyo 改名為「Kyoto」，加入 Evan，把 Dana 改名，把 Evan 移出，再建立群組「Osaka」
-- **THEN** 沒有待上傳的事件
+- **WHEN** Tokyo is renamed "Kyoto", Evan is added, Dana is renamed, Evan is removed, and then the group "Osaka" is created
+- **THEN** there are no events waiting to upload
 
-#### Scenario: 個人分類和不是共同帳本的群組的分類
+#### Scenario: personal categories and the categories of a group that is not a shared ledger
 
-- **WHEN** 在 Manage Categories 新增 Gym 再改名、改色，在 Tokyo 的 Group Categories 新增 Flights、改名，再刪除它和 Other
-- **THEN** 沒有待上傳的事件
+- **WHEN** Gym is added on Manage Categories and then renamed and recolored, Flights is added on Tokyo's Group Categories and renamed, and then it and Other are deleted
+- **THEN** there are no events waiting to upload
 
-### Requirement: SYNC-27.2 寫成的事件太大時不儲存
+### Requirement: SYNC-27.2 A change whose event would be too large is not saved
 
-IF 一次變更要寫的事件裡，有一個的大小超過 65,536 bytes，THEN the mobile app SHALL 不儲存這次變更，不留下任何事件，並跳出提示框，表單或名稱欄位保持開啟並保留輸入：支出表單是標題「Unable to Save Expense」，內容在表單的分法是 By item、而且有存檔會存下的品項時（ledger 的 LEDGER-287.4）是「This expense is too large to sync. Shorten the item names, title or note, or remove some items, and try again.」，其他時候是「This expense is too large to sync. Shorten the title or note and try again.」；Rename Group、Members 的名稱欄位和 Rename Member 的標題分別是「Unable to Rename Group」、「Unable to Add Member」和「Unable to Rename Member」，內容都是「This name is too long to sync. Shorten it and try again.」。不寫事件的變更沒有這個限制。分法在金額那一組裡（SYNC-435.1），所以品項多、名稱長，或每個品項列的人多的支出，事件比較大：格式不限制行數和一行列幾個人（ADR-0058），這個 app 除了 100 個品項（LEDGER-303.1）也不另外限制，事件超過 65,536 bytes 時就照這裡不儲存，使用者照提示框縮短名稱或拿掉品項。群組變成共同帳本時不寫事件（SYNC-20.1、SYNC-436.1），那時不檢查大小；之後要寫的事件帶著金額那一組時才檢查。
+IF one of the events a change is to write is more than 65,536 bytes in size, THEN the mobile app SHALL not save this change, leave no event, and show an alert, the form or the name field staying open and keeping the input: for the expense form, the title is "Unable to Save Expense", and the message is "This expense is too large to sync. Shorten the item names, title or note, or remove some items, and try again." when the form's split is By item and there are items saving would store (ledger's LEDGER-287.4), and "This expense is too large to sync. Shorten the title or note and try again." otherwise; for Rename Group, Members' name field and Rename Member, the titles are, respectively, "Unable to Rename Group", "Unable to Add Member" and "Unable to Rename Member", and the message of each is "This name is too long to sync. Shorten it and try again.". A change that writes no event has no such limit. The split is in the money unit (SYNC-435.1), so an expense with many items, long names, or many people listed for each item has a larger event: the format does not limit the number of rows or how many people a row lists (ADR-0058), and this app sets no limit of its own besides 100 items (LEDGER-303.1); when an event is more than 65,536 bytes, it is not saved, as said here, and the user shortens names or removes items as the alert says. When a group becomes a shared ledger, no event is written (SYNC-20.1, SYNC-436.1), and the size is not checked then; it is checked only later, when an event to be written carries the money unit.
 
-#### Scenario: 很長的備註
+#### Scenario: a very long note
 
-- **WHEN** 在 Brisbane 的 New Expense 填好 Dinner，備註是 70,000 個「a」，按 Add
-- **THEN** 跳出「Unable to Save Expense」和這句話，表單仍開著，備註還在；沒有存下支出，也沒有事件。把備註改成「Window seat」再按 Add，表單關閉，寫出一個事件
+- **WHEN** Dinner is filled in on Brisbane's New Expense with a note of 70,000 "a", and Add is tapped
+- **THEN** "Unable to Save Expense" shows with that sentence, the form is still open, and the note is still there; no expense is stored, and there is no event. When the note is changed to "Window seat" and Add is tapped again, the form closes, and one event is written
 
-#### Scenario: 剛好 65,536 bytes
+#### Scenario: exactly 65,536 bytes
 
-- **WHEN** Dinner 的備註長到讓事件的大小是 65,537 bytes 時按 Add，再刪掉一個字按 Add
-- **THEN** 第一次跳出這個提示框，沒有存下；第二次存下，事件的大小剛好是 65,536 bytes
+- **WHEN** with Dinner's note long enough that the event's size is 65,537 bytes, Add is tapped; then one character is deleted and Add is tapped
+- **THEN** the first time, that alert shows, and nothing is stored; the second time, it is stored, and the event's size is exactly 65,536 bytes
 
-#### Scenario: 算 bytes 不算字數
+#### Scenario: bytes are counted, not characters
 
-- **WHEN** 備註是 22,000 個「帳」（66,000 bytes）時按 Add，再改成 21,000 個「帳」按 Add
-- **THEN** 第一次跳出這個提示框；第二次存下
+- **WHEN** with the note 22,000 "帳" (66,000 bytes), Add is tapped; then it is changed to 21,000 "帳" and Add is tapped
+- **THEN** the first time, that alert shows; the second time, it is stored
 
-#### Scenario: 個人支出改成共同帳本的支出
+#### Scenario: a personal expense changed to a shared ledger's expense
 
-- **WHEN** 備註是 70,000 個「a」的個人支出 Coffee run，在 Edit Expense 改成 Brisbane 的支出，按 Save
-- **THEN** 跳出這個提示框，Edit Expense 仍開著；Coffee run 仍是原本的個人支出，沒有事件
+- **WHEN** the personal expense Coffee run, whose note is 70,000 "a", is changed to an expense of Brisbane on Edit Expense, and Save is tapped
+- **THEN** that alert shows, and Edit Expense is still open; Coffee run is still the personal expense it was, and there is no event
 
-#### Scenario: 只改長備註的支出的標題
+#### Scenario: changing only the title of an expense with a long note
 
-- **WHEN** Brisbane 變成共同帳本之前，Dinner 的備註就是 70,000 個「a」；變成共同帳本之後，把 Dinner 的標題改成「Supper」
-- **THEN** 存下，事件只帶標題，沒有提示框
+- **WHEN** before Brisbane becomes a shared ledger, Dinner's note is already 70,000 "a"; after it becomes a shared ledger, Dinner's title is changed to "Supper"
+- **THEN** it is stored, the event carries only the title, and there is no alert
 
-#### Scenario: 群組名稱
+#### Scenario: group name
 
-- **WHEN** 在 Brisbane 的 Rename Group 輸入 70,000 個「a」，按 Save
-- **THEN** 跳出「Unable to Rename Group」和「This name is too long to sync. Shorten it and try again.」，Rename Group 仍開著，名稱欄位還是那 70,000 個字；群組仍叫 Brisbane，沒有事件
+- **WHEN** 70,000 "a" are typed on Brisbane's Rename Group, and Save is tapped
+- **THEN** "Unable to Rename Group" shows with "This name is too long to sync. Shorten it and try again.", Rename Group is still open, and the name field still has those 70,000 characters; the group is still called Brisbane, and there is no event
 
-#### Scenario: 成員名稱
+#### Scenario: member name
 
-- **WHEN** 在 Brisbane 的 Members 的名稱欄位輸入 22,000 個「帳」按 Return；或在 Casey 的 Rename Member 輸入 70,000 個「a」按 Save
-- **THEN** 分別跳出「Unable to Add Member」和「Unable to Rename Member」，內容都是那句話；名稱欄位保留輸入，Rename Member 仍開著，成員沒有改變，沒有事件
+- **WHEN** 22,000 "帳" are typed in the name field of Brisbane's Members and Return is pressed; or 70,000 "a" are typed on Casey's Rename Member and Save is tapped
+- **THEN** "Unable to Add Member" and "Unable to Rename Member" show, respectively, each with that sentence as the message; the name field keeps the input, Rename Member is still open, the members do not change, and there is no event
 
-#### Scenario: 不寫事件的變更
+#### Scenario: changes that write no event
 
-- **WHEN** 新增備註是 70,000 個「a」的個人支出和 Tokyo 的支出，把 Tokyo 改名為 70,000 個「a」，再加入名稱是 70,000 個「a」的成員
-- **THEN** 都存下，沒有提示框
+- **WHEN** a personal expense and an expense of Tokyo, each with a note of 70,000 "a", are added, Tokyo is renamed to 70,000 "a", and then a member whose name is 70,000 "a" is added
+- **THEN** each is stored, and there is no alert
 
-#### Scenario: 品項的名稱很長
+#### Scenario: a very long item name
 
-- **WHEN** 在 Brisbane 的 New Expense 填好 Dinner，把分法選成 By item，加一個金額是「30」、名稱是 70,000 個「a」的品項，按 Add
-- **THEN** 跳出「Unable to Save Expense」和「This expense is too large to sync. Shorten the item names, title or note, or remove some items, and try again.」，表單仍開著，品項還在；沒有存下支出，也沒有事件。把品項的名稱改成「Wine」再按 Add，表單關閉，寫出一個事件
+- **WHEN** Dinner is filled in on Brisbane's New Expense, the split is set to By item, an item with the amount "30" and a name of 70,000 "a" is added, and Add is tapped
+- **THEN** "Unable to Save Expense" shows with "This expense is too large to sync. Shorten the item names, title or note, or remove some items, and try again.", the form is still open, and the item is still there; no expense is stored, and there is no event. When the item's name is changed to "Wine" and Add is tapped again, the form closes, and one event is written
 
-#### Scenario: 沒存下之後再存一次
+#### Scenario: saving again after it was not saved
 
-- **WHEN** Brisbane 的 Dinner 的分法是 By item，品項是「Pizza」40.01 和「Drinks」60.00，是別支手機的事件帶來的，或是這支手機自己存的；在它的 Edit Expense 把金額改成「110.01」、第一個品項的名稱改成「Pasta」、備註改成 70,000 個「a」，按 Save；跳出提示框之後把金額改回「100.01」、清掉備註，再按 Save
-- **THEN** 第一次沒有存下，沒有事件，紀錄裡 Dinner 的品項仍是「Pizza」和「Drinks」；第二次存下，寫出一個事件，它的金額那一組帶著「Pasta」和「Drinks」，Dinner 的 Edit Expense 和明細都是「Pasta」。這支手機沒有替它留著還沒送出的分法（SYNC-437.1）：之後的同步不替它寫事件，別支手機同步之後也是「Pasta」
+- **WHEN** Brisbane's Dinner's split is By item, with the items "Pizza" 40.01 and "Drinks" 60.00, brought by another phone's event, or saved by this phone itself; on its Edit Expense, the amount is changed to "110.01", the first item's name to "Pasta" and the note to 70,000 "a", and Save is tapped; after the alert shows, the amount is changed back to "100.01", the note is cleared, and Save is tapped again
+- **THEN** the first time, nothing is stored, there is no event, and Dinner's items in the record are still "Pizza" and "Drinks"; the second time, it is stored, and one event is written, whose money unit carries "Pasta" and "Drinks", and Dinner's Edit Expense and details screen each show "Pasta". This phone does not keep a split not yet sent for it (SYNC-437.1): later syncs write no event for it, and after another phone syncs, it is "Pasta" there too
 
-#### Scenario: 有品項的支出，備註很長
+#### Scenario: an expense with items, with a very long note
 
-- **WHEN** 分法是 By item、有一個「Wine」30 的品項的 Dinner，備註是 70,000 個「a」，按 Add
-- **THEN** 跳出的也是提到品項的那一句
+- **WHEN** for Dinner, whose split is By item with one item "Wine" 30, and whose note is 70,000 "a", Add is tapped
+- **THEN** the sentence that shows is also the one that mentions items
 
-#### Scenario: By item 卻沒有存得下的品項
+#### Scenario: By item but with no item that can be stored
 
-- **WHEN** 分法是 By item、只加了一個名稱和金額都沒填的品項的 Dinner，備註是 70,000 個「a」，按 Add
-- **THEN** 跳出的是「This expense is too large to sync. Shorten the title or note and try again.」
+- **WHEN** for Dinner, whose split is By item with only one item added, with neither name nor amount filled in, and whose note is 70,000 "a", Add is tapped
+- **THEN** the sentence that shows is "This expense is too large to sync. Shorten the title or note and try again."
 
-#### Scenario: 變成共同帳本之前就有很長的品項
+#### Scenario: a very long item already there before it became a shared ledger
 
-- **WHEN** Brisbane 變成共同帳本之前，Dinner 的分法是 By item，有一個金額是 30、名稱是 70,000 個「a」的品項；Brisbane 變成共同帳本，之後把 Dinner 的標題改成「Supper」，再只把付款人改成 Taylor
-- **THEN** 變成共同帳本時沒有提示框，這支手機的快照裡 Dinner 的金額那一組帶著那個品項；改標題的存檔存下，事件只帶標題；改付款人時跳出提到品項的那一句，沒有存下，沒有新的事件
+- **WHEN** before Brisbane becomes a shared ledger, Dinner's split is By item, with one item whose amount is 30 and whose name is 70,000 "a"; Brisbane becomes a shared ledger, and after that Dinner's title is changed to "Supper", and then only the payer is changed to Taylor
+- **THEN** there is no alert when it becomes a shared ledger, and in this phone's snapshot Dinner's money unit carries that item; the save changing the title is stored, and the event carries only the title; when the payer is changed, the sentence that mentions items shows, nothing is stored, and there is no new event
 
-### Requirement: SYNC-28.3 套用收到的事件
+### Requirement: SYNC-28.3 Applies received events
 
-WHEN 手機 app 套用共同帳本收到的事件，the mobile app SHALL 依交來的順序，用每個事件的外層資訊，也就是收到時間和上傳的裝置 ID，判定它（SYNC-3.1 到 SYNC-10.2、SYNC-65.1），把可以套用的合併進它指的紀錄（SYNC-11.1 到 SYNC-19.2），並在同一個 SQLite transaction 裡存下這次交來的事件合併後的單位、時間戳記、刪除紀錄、手機看過的最新時間戳記（SYNC-15.1）和合併的結果，其中任何一筆存不進去就都不留下。同一個事件再收到，本機資料不變；這支手機自己寫的事件收到而且可以套用時，本機資料已經合併過它的話，每筆紀錄的單位、時間戳記和刪除紀錄、合併的結果、待上傳的事件和手機看過的最新時間戳記都不變，只有收到的結果把它算進去（SYNC-351.1），SYNC-96.1 的情況另外換時間戳記；本機資料沒有合併過它時（SYNC-92.2、sharing 的 SHARING-199.1 和 SHARING-273.1），和別支手機的事件一樣合併；同一組事件不管以什麼順序收到，每筆紀錄合併的結果都一樣（SYNC-17.1）。
+WHEN the mobile app applies the events a shared ledger has received, the mobile app SHALL, in the order they are given, judge each event with its envelope, that is, its received time and the uploader's device ID (SYNC-3.1 to SYNC-10.2, SYNC-65.1), merge those that can be applied into the record they refer to (SYNC-11.1 to SYNC-19.2), and store, in the same SQLite transaction, the units, stamps and tombstones after the events given this time are merged, the latest stamp the phone has seen (SYNC-15.1) and the merged result; if any one of them cannot be saved, none is kept. When the same event is received again, the local data does not change; when an event this phone wrote itself is received and can be applied, and the local data has already merged it, each record's units, stamps and tombstone, the merged result, the events waiting to upload and the latest stamp the phone has seen do not change, and only the received result counts it (SYNC-351.1), and in SYNC-96.1's case the stamp is changed as well; when the local data has not merged it (SYNC-92.2, sharing's SHARING-199.1 and SHARING-273.1), it is merged like another phone's event; whatever order the same set of events is received in, each record's merged result is the same (SYNC-17.1).
 
-#### Scenario: 別支手機新增的支出
+#### Scenario: an expense another phone added
 
-- **WHEN** 套用 Lunch 的第一個事件
-- **THEN** 存著的支出多了 Lunch：ID 是紀錄的 ID，空間是 Brisbane，3000 USD、`2026-10-30`、Food & Dining、沒有備註，Casey 付 3000，分攤依序是 Taylor 1500、Casey 1500，不在垃圾桶裡
+- **WHEN** Lunch's first event is applied
+- **THEN** the stored expenses have Lunch added: the ID is the record's ID, the space is Brisbane, 3000 USD, `2026-10-30`, Food & Dining, no note, Casey paying 3000, the shares, in order, Taylor 1500, Casey 1500, not in the trash
 
-#### Scenario: 再收到一次
+#### Scenario: received again
 
-- **WHEN** 套用 Lunch 的第一個事件、把它的標題改成「Brunch」的事件、另一筆支出 Taxi 的第一個事件和永久刪除 Taxi 的事件之後，把這四個事件原樣再套用一次，再以不同的順序套用一次
-- **THEN** 本機資料和第一次套用之後一樣，支出清單只有 Brunch
+- **WHEN** after Lunch's first event, the event changing its title to "Brunch", the first event of another expense, Taxi, and the event permanently deleting Taxi are applied, these four events are applied again as they are, and then again in a different order
+- **THEN** the local data is the same as after the first time they were applied, and the expense list has only Brunch
 
-#### Scenario: 分類的事件再收到一次
+#### Scenario: a category's events received again
 
-- **WHEN** 套用分類 Hotels 的第一個事件、把它改名為「Stays」的事件和把 Other 封存的事件之後，把這三個事件原樣再套用一次，再以相反的順序套用一次
-- **THEN** 本機資料和第一次套用之後一樣
+- **WHEN** after category Hotels' first event, the event renaming it "Stays" and the event archiving Other are applied, these three events are applied again as they are, and then again in the reverse order
+- **THEN** the local data is the same as after the first time they were applied
 
-#### Scenario: 比較晚的修改先到
+#### Scenario: the later change arrives first
 
-- **WHEN** 套用 Lunch 的第一個事件之後，先套用 `T+62000/0/phone-b` 把標題改成「Late lunch」的事件，再套用 `T+61000/0/phone-b` 改成「Brunch」的事件
-- **THEN** 標題是「Late lunch」
+- **WHEN** after Lunch's first event is applied, the event `T+62000/0/phone-b` changing the title to "Late lunch" is applied first, and then the event `T+61000/0/phone-b` changing it to "Brunch"
+- **THEN** the title is "Late lunch"
 
-#### Scenario: 自己寫的事件
+#### Scenario: events it wrote itself
 
-- **WHEN** 新增 Dinner 並把標題改成「Supper」之後，把這兩個待上傳的事件當成收到的事件套用，再把標題改成「Late supper」
-- **THEN** 套用之後存著的支出、待上傳的事件和支出清單都和之前一樣，沒有不套用的紀錄；之後那個事件的時間戳記是 `T+60000/2/phone-a`，根據的版本是 `T+60000/1/phone-a`
+- **WHEN** after Dinner is added and its title is changed to "Supper", these two events waiting to upload are applied as received events, and then the title is changed to "Late supper"
+- **THEN** after applying, the stored expenses, the events waiting to upload and the expense list are all the same as before, and no event not applied has left a record; the stamp of the event after that is `T+60000/2/phone-a`, and the version it is based on is `T+60000/1/phone-a`
 
-#### Scenario: 冒用別的裝置的事件
+#### Scenario: an event impersonating another device
 
-- **WHEN** 有 Dinner，套用上傳的裝置 ID 是 `phone-b`、時間戳記卻是 `T+62000/0/phone-a` 的事件，它把 Dinner 的標題改成「Hacked」；再新增 Taxi
-- **THEN** Dinner 的標題不變；留下一筆不套用的紀錄，原因是裝置（SYNC-31.2）；Taxi 的事件的時間戳記是 `T+60000/1/phone-a`
+- **WHEN** there is Dinner, and an event uploaded with the device ID `phone-b` but with the stamp `T+62000/0/phone-a` is applied, which changes Dinner's title to "Hacked"; then Taxi is added
+- **THEN** Dinner's title is unchanged; a record of the event not applied is left, and the reason is the device (SYNC-31.2); the stamp of Taxi's event is `T+60000/1/phone-a`
 
-#### Scenario: 比手機的時間晚的事件
+#### Scenario: an event later than the phone's time
 
-- **WHEN** 校正後的時間是 T+60000，套用時間戳記是 `T+360000/0/phone-b` 的 Lunch 的第一個事件，再新增 Dinner
-- **THEN** Dinner 的事件的時間戳記是 `T+360000/1/phone-a`
+- **WHEN** the corrected time is T+60000, Lunch's first event with the stamp `T+360000/0/phone-b` is applied, and then Dinner is added
+- **THEN** the stamp of Dinner's event is `T+360000/1/phone-a`
 
-#### Scenario: 套用到一半失敗
+#### Scenario: applying fails partway
 
-- **WHEN** 一起套用 Lunch 和 Taxi 的第一個事件時，不論哪一筆寫入失敗
-- **THEN** 本機資料和之前一樣，兩筆都沒有；恢復後再套用，兩筆都有
+- **WHEN** while the first events of Lunch and Taxi are applied together, writing any one record fails, whichever it is
+- **THEN** the local data is the same as before, with neither of the two expenses; after recovery they are applied again, and the two expenses are both there
 
-### Requirement: SYNC-29.3 套用的支出顯示在每個畫面
+### Requirement: SYNC-29.3 Applied expenses show on every screen
 
-WHEN 套用的事件讓共同帳本的一筆支出的六個單位到齊，或改了已經到齊的支出，the mobile app SHALL 讓存著的這筆支出是合併的結果，並讓開著的畫面不必重新啟動就照新的資料顯示：支出清單和清單上方的總額、群組的畫面和群組的金額、明細、它的群組的 Deleted Expenses 和群組的畫面上 Group actions 的小圓點和筆數（groups 的 GROUPS-175.3）、Balances 和 Insights；Trash 只列個人支出（LEDGER-77.4），所以不因為套用的事件而變。剛到齊的支出算是這時新增的（LEDGER-28.1），之後的修改不改變它是什麼時候新增的；它的卡片在每個畫面上都在那個畫面的排序（LEDGER-121.1）該在的位置：排序是 Newest First 時，修改不改變它在同一天裡的位置；是 Recently Edited 時，照套用的事件記下的最後修改時間（LEDGER-120.1）排。「在不在垃圾桶裡」從否變成是，算是這時移到垃圾桶，它排到它的群組的 Deleted Expenses 的最上面（LEDGER-241.2），沒有 Undo 提示，從是變成否就離開 Deleted Expenses，回到每個畫面的排序裡該在的位置；單位還沒到齊的支出不出現在任何畫面。
+WHEN, with an applied event, the six units of a shared ledger expense have all arrived, or an applied event changes an expense whose units have all arrived, the mobile app SHALL make this stored expense the merged result, and make the open screens show the new data without a relaunch: the expense list and the total above the list, the group's screen and the group's amounts, the details screen, its group's Deleted Expenses and the dot and the count of Group actions on the group's screen (groups' GROUPS-175.3), Balances and Insights; Trash lists only personal expenses (LEDGER-77.4), so it does not change because of applied events. An expense whose units have just all arrived counts as added at that moment (LEDGER-28.1), and later changes do not change when it was added; on every screen, its card is where it belongs in that screen's sort order (LEDGER-121.1): when the sort order is Newest First, a change does not change its place on the same day; when it is Recently Edited, it is ordered by the last modified time the applied event records (LEDGER-120.1). When "whether it is in the trash" goes from no to yes, this counts as being moved to the trash at that moment, and it goes to the top of its group's Deleted Expenses (LEDGER-241.2), with no Undo message; when it goes from yes to no, the expense leaves Deleted Expenses and goes back to where it belongs in each screen's sort order; an expense whose units have not all arrived yet appears on no screen.
 
-#### Scenario: 支出清單
+#### Scenario: the expense list
 
-- **WHEN** 有 Dinner，支出清單開著時套用 Lunch 的第一個事件
-- **THEN** 卡片由上而下是 Lunch、Dinner；Lunch 的卡片是「Lunch」、「$15.00」、「Food & Dining」、「Brisbane」，清單上方的總額是「$48.34」
+- **WHEN** there is Dinner, and Lunch's first event is applied while the expense list is open
+- **THEN** the cards, from top to bottom, are Lunch, Dinner; Lunch's card is "Lunch", "$15.00", "Food & Dining", "Brisbane", and the total above the list is "$48.34"
 
-#### Scenario: 群組的畫面
+#### Scenario: the group's screen
 
-- **WHEN** 有 Dinner，Brisbane 的畫面開著時，依序套用 Lunch 和 Taxi（2500 USD，Casey 付款，只有 Blake 分攤）的第一個事件
-- **THEN** 卡片由上而下是 Taxi、Lunch、Dinner；Lunch 的卡片是「Lunch」、「$30.00」、「Food & Dining」、「Paid by Casey」，期間列是「Group Total」，總額是「$155.01」
+- **WHEN** there is Dinner, and while Brisbane's screen is open, the first events of Lunch and Taxi (2500 USD, Casey paying, only Blake sharing) are applied in order
+- **THEN** the cards, from top to bottom, are Taxi, Lunch, Dinner; Lunch's card is "Lunch", "$30.00", "Food & Dining", "Paid by Casey", the period row is "Group Total", and the total is "$155.01"
 
-#### Scenario: 和你無關的支出
+#### Scenario: an expense that does not involve you
 
-- **WHEN** 套用 Taxi 的第一個事件
-- **THEN** Brisbane 的畫面有 Taxi 的卡片，支出清單沒有（LEDGER-64.5）
+- **WHEN** Taxi's first event is applied
+- **THEN** Brisbane's screen has Taxi's card, and the expense list does not (LEDGER-64.5)
 
-#### Scenario: Balances 和 Insights
+#### Scenario: Balances and Insights
 
-- **WHEN** 有 Dinner，套用 Lunch 的第一個事件
-- **THEN** 個人的 Insights 的總額是「$48.34」；Brisbane 的 Balances 是「Taylor (You)」「Owes $48.34」「Paid $0.00 · Share $48.34」、「Casey」「Is Owed $81.68」「Paid $130.01 · Share $48.33」、「Blake」「Owes $33.34」「Paid $0.00 · Share $33.34」
+- **WHEN** there is Dinner, and Lunch's first event is applied
+- **THEN** the total on personal Insights is "$48.34"; Brisbane's Balances is "Taylor (You)" "Owes $48.34" "Paid $0.00 · Share $48.34", "Casey" "Is Owed $81.68" "Paid $130.01 · Share $48.33", "Blake" "Owes $33.34" "Paid $0.00 · Share $33.34"
 
-#### Scenario: 開著的明細
+#### Scenario: an open details screen
 
-- **WHEN** Lunch 的明細開著時，套用把它的標題改成「Late lunch」、備註改成「Window seat」、金額那一組改成 4000 USD（Taylor 付 4000，分攤依序是 Taylor 2000、Blake 2000）的事件
-- **THEN** 明細顯示「Late lunch」、「$40.00」、「You paid」「$40.00」、「Your share」「$20.00」、「You are owed」「$20.00」，付款的是「Taylor (You)」，分攤的是「Taylor (You)」和「Blake」，備註是「Window seat」，沒有 Casey
+- **WHEN** while Lunch's details screen is open, an event is applied that changes its title to "Late lunch", its note to "Window seat", and its money unit to 4000 USD (Taylor paying 4000, the shares, in order, Taylor 2000, Blake 2000)
+- **THEN** the details screen shows "Late lunch", "$40.00", "You paid" "$40.00", "Your share" "$20.00", "You are owed" "$20.00"; the payer is "Taylor (You)", the people sharing are "Taylor (You)" and "Blake", the note is "Window seat", and there is no Casey
 
-#### Scenario: 修改不改變位置
+#### Scenario: a change does not change the place
 
-- **WHEN** 套用 Lunch 的第一個事件之後新增 Dinner，再套用把 Lunch 的標題改成「Late lunch」的事件
-- **THEN** 卡片由上而下仍是 Dinner、Late lunch
+- **WHEN** after Lunch's first event is applied, Dinner is added, and then the event changing Lunch's title to "Late lunch" is applied
+- **THEN** the cards, from top to bottom, are still Dinner, Late lunch
 
-#### Scenario: 換了排序
+#### Scenario: another sort order
 
-- **WHEN** 有依序新增的 Dinner 和 Taxi，Brisbane 的畫面的排序是 Recently Edited，套用時間戳記比兩筆的新增都晚、把 Dinner 的標題改成「Supper」的事件
-- **THEN** 卡片由上而下是 Supper、Taxi
+- **WHEN** there are Dinner and Taxi, added in that order, Brisbane's screen's sort order is Recently Edited, and an event is applied whose stamp is later than the adding of each of the two, which changes Dinner's title to "Supper"
+- **THEN** the cards, from top to bottom, are Supper, Taxi
 
-#### Scenario: 單位還沒到齊
+#### Scenario: not every unit has arrived yet
 
-- **WHEN** 手機還沒有 Lunch，套用只改它標題為「Brunch」的事件
-- **THEN** 存著的支出沒有它，Brisbane 的畫面沒有卡片；再套用 Lunch 的第一個事件，就有標題是「Brunch」的卡片
+- **WHEN** the phone does not have Lunch yet, and an event changing only its title to "Brunch" is applied
+- **THEN** the stored expenses do not have it, and Brisbane's screen has no cards; when Lunch's first event is then applied, there is a card with the title "Brunch"
 
-#### Scenario: 別支手機把支出移到垃圾桶
+#### Scenario: another phone moves an expense to the trash
 
-- **WHEN** 個人支出 Coffee run 已經在垃圾桶裡，Brisbane 的 Lunch 也在垃圾桶裡；有 Dinner 和你付款、自己分攤的 2500 USD 的 Taxi，套用把 Dinner 移到垃圾桶的事件
-- **THEN** 支出清單只剩 Taxi，清單上方的總額是「$25.00」，沒有 Undo 提示；Brisbane 的 Deleted Expenses 由上而下是 Dinner、Lunch；Trash 只有 Coffee run
+- **WHEN** the personal expense Coffee run is already in the trash, and Brisbane's Lunch is in the trash too; there are Dinner and Taxi, 2500 USD, paid by you and shared by you alone, and the event moving Dinner to the trash is applied
+- **THEN** only Taxi is left on the expense list, the total above the list is "$25.00", and there is no Undo message; Brisbane's Deleted Expenses is, from top to bottom, Dinner, Lunch; Trash has only Coffee run
 
-#### Scenario: 別支手機還原
+#### Scenario: another phone restores it
 
-- **WHEN** 接著套用把 Dinner 還原的事件
-- **THEN** Brisbane 的 Deleted Expenses 只剩 Lunch；Trash 只有 Coffee run；支出清單由上而下是 Taxi、Dinner
+- **WHEN** the event restoring Dinner is then applied
+- **THEN** only Lunch is left on Brisbane's Deleted Expenses; Trash has only Coffee run; the expense list is, from top to bottom, Taxi, Dinner
 
-#### Scenario: 已經在垃圾桶裡
+#### Scenario: already in the trash
 
-- **WHEN** 依序把 Brisbane 的 Dinner 和 Lunch 移到垃圾桶之後，套用別支手機也把 Dinner 移到垃圾桶的事件
-- **THEN** Brisbane 的 Deleted Expenses 由上而下仍是 Lunch、Dinner
+- **WHEN** after Brisbane's Dinner and Lunch are moved to the trash in order, an event in which another phone also moves Dinner to the trash is applied
+- **THEN** Brisbane's Deleted Expenses is still, from top to bottom, Lunch, Dinner
 
-#### Scenario: 垃圾桶裡的支出被改了標題
+#### Scenario: an expense in the trash has its title changed
 
-- **WHEN** 依序把 Brisbane 的 Dinner 和 Lunch 移到垃圾桶之後，套用別支手機把 Dinner 的標題改成「Supper」的事件
-- **THEN** Brisbane 的 Deleted Expenses 由上而下是 Lunch、Supper
+- **WHEN** after Brisbane's Dinner and Lunch are moved to the trash in order, an event in which another phone changes Dinner's title to "Supper" is applied
+- **THEN** Brisbane's Deleted Expenses is, from top to bottom, Lunch, Supper
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 套用 Lunch 的第一個事件和把標題改成「Late lunch」的事件之後重新啟動 app
-- **THEN** 支出清單有 Late lunch 的卡片
+- **WHEN** after Lunch's first event and the event changing the title to "Late lunch" are applied, the app is relaunched
+- **THEN** the expense list has Late lunch's card
 
-### Requirement: SYNC-30.1 套用永久刪除支出的事件
+### Requirement: SYNC-30.1 Applies an event that permanently deletes an expense
 
-WHEN 套用永久刪除共同帳本支出的事件，the mobile app SHALL 把這筆支出和它的付款、分攤從本機資料刪掉，只留下刪除紀錄：它不再出現在任何畫面，垃圾桶裡的也一樣，開著的明細只顯示「Expense not found.」（LEDGER-39.1），也不再算使用它的分類（CATEGORIES-34.1）；之後不管再套用這筆支出的什麼事件，或它的第一個事件比刪除晚到，它都不出現。
+WHEN an event that permanently deletes a shared ledger expense is applied, the mobile app SHALL delete this expense and its payments and shares from the local data, leaving only the tombstone: it no longer appears on any screen, the same for one in the trash, an open details screen shows only "Expense not found." (LEDGER-39.1), and it no longer counts as using its category (CATEGORIES-34.1); whatever event of this expense is applied afterwards, and even when its first event arrives later than the deletion, it does not appear.
 
-#### Scenario: 支出清單上的支出
+#### Scenario: an expense on the expense list
 
-- **WHEN** 有 Dinner，套用永久刪除它的事件
-- **THEN** 支出清單沒有卡片，清單上方的總額是「—」；Brisbane 的畫面沒有卡片；Brisbane 的 Deleted Expenses 只顯示「No deleted expenses.」；存著的支出沒有 Dinner
+- **WHEN** there is Dinner, and the event permanently deleting it is applied
+- **THEN** the expense list has no cards, and the total above the list is "—"; Brisbane's screen has no cards; Brisbane's Deleted Expenses shows only "No deleted expenses."; the stored expenses do not have Dinner
 
-#### Scenario: 垃圾桶裡的支出
+#### Scenario: an expense in the trash
 
-- **WHEN** Dinner 在垃圾桶裡，Brisbane 的 Deleted Expenses 開著時套用永久刪除它的事件
-- **THEN** Deleted Expenses 只顯示「No deleted expenses.」
+- **WHEN** while Dinner is in the trash and Brisbane's Deleted Expenses is open, the event permanently deleting it is applied
+- **THEN** Deleted Expenses shows only "No deleted expenses."
 
-#### Scenario: 開著的明細
+#### Scenario: an open details screen
 
-- **WHEN** Dinner 的明細開著時套用永久刪除它的事件
-- **THEN** 明細只顯示「Expense not found.」
+- **WHEN** while Dinner's details screen is open, the event permanently deleting it is applied
+- **THEN** the details screen shows only "Expense not found."
 
-#### Scenario: 之後的事件
+#### Scenario: later events
 
-- **WHEN** Dinner 被永久刪除之後，套用時間戳記比較晚、改它標題並把它還原的事件，和一個帶著它六個單位的事件；另外先套用永久刪除 Lunch 的事件，再套用 Lunch 的第一個事件
-- **THEN** 存著的支出沒有 Dinner，也沒有 Lunch
+- **WHEN** after Dinner is permanently deleted, an event with a later stamp that changes its title and restores it, and an event carrying its six units, are applied; separately, the event permanently deleting Lunch is applied first, and then Lunch's first event
+- **THEN** the stored expenses have neither Dinner nor Lunch
 
-#### Scenario: 分類不再使用中
+#### Scenario: the category is no longer in use
 
-- **WHEN** Brisbane 的 Gym 只有 Squat rack 一筆支出，套用永久刪除 Squat rack 的事件之後，在 Brisbane 的 Group Categories 移除 Gym
-- **THEN** 跳出「Delete Category?」
+- **WHEN** Brisbane's Gym has only one expense, Squat rack, and after the event permanently deleting Squat rack is applied, Gym is removed on Brisbane's Group Categories
+- **THEN** "Delete Category?" shows
 
-### Requirement: SYNC-31.2 不套用的事件不合併，並留下紀錄
+### Requirement: SYNC-31.2 An event not applied is not merged, and leaves a record
 
-IF 收到的事件被判定不套用（SYNC-10.2），THEN the mobile app SHALL 不合併它，不提高手機看過的最新時間戳記，並留下一筆紀錄：這個事件的 ID、上傳它的裝置 ID、收到時間和內容，它所屬的共同帳本，以及不套用的原因；同一個事件 ID 再收到時不多留一筆，排在它後面的事件照常套用，紀錄在重新啟動 app 之後還在。別的裝置上傳的事件不套用時，不改任何紀錄，也不改待上傳的事件；這支手機上傳的事件不套用時，另外照 SYNC-350.1 記下，並照 SYNC-351.1 把它改過的地方退回。
+IF a received event is judged not applied (SYNC-10.2), THEN the mobile app SHALL not merge it, not raise the latest stamp the phone has seen, and leave a record: this event's ID, the device ID that uploaded it, its received time and content, the shared ledger it belongs to, and the reason it is not applied; when the same event ID is received again, no further record is left, the events after it are applied as usual, and the record is still there after the app is relaunched. When an event another device uploaded is not applied, no record is changed, and the events waiting to upload are not changed either; when an event this phone uploaded is not applied, it is also recorded as SYNC-350.1 says, and what it changed is rolled back as SYNC-351.1 says.
 
-#### Scenario: 四種原因
+#### Scenario: four reasons
 
-- **WHEN** 有 Dinner，一起套用五個事件：金額是 3100、分攤加總仍是 3000 的 Lunch；標題是空字串的 Lunch；幣別是 `XYZ` 的 Lunch；時間戳記比收到時間晚一小時的 Lunch；以及內容是空值的事件
-- **THEN** 存著的支出和待上傳的事件都和之前一樣，支出清單只有 Dinner；依序留下五筆紀錄，原因是加總、結構、幣別、時鐘、結構，各帶著事件的 ID、上傳的裝置 ID `phone-b`、收到時間、收到的內容和 Brisbane 的群組 ID
+- **WHEN** there is Dinner, and five events are applied together: Lunch with the amount 3100 and the shares still adding up to 3000; Lunch with the empty string as its title; Lunch with the currency `XYZ`; Lunch with a stamp one hour later than the received time; and an event whose content is null
+- **THEN** the stored expenses and the events waiting to upload are the same as before, and the expense list has only Dinner; five records are left, in order, whose reasons are the sum, the structure, the currency, the clock and the structure, each carrying the event's ID, the uploader's device ID `phone-b`, the received time, the content received and Brisbane's group ID
 
-#### Scenario: 調快的時鐘拖不動這支手機
+#### Scenario: a fast clock cannot drag this phone along
 
-- **WHEN** 套用時間戳記比收到時間晚一小時的 Lunch 之後，新增 Dinner
-- **THEN** Dinner 的事件的時間戳記是 `T+60000/0/phone-a`
+- **WHEN** after Lunch with a stamp one hour later than the received time is applied, Dinner is added
+- **THEN** the stamp of Dinner's event is `T+60000/0/phone-a`
 
-#### Scenario: 後面的事件照常套用
+#### Scenario: the events after it are applied as usual
 
-- **WHEN** 一起套用標題是空字串的 Taxi 的第一個事件和 Lunch 的第一個事件
-- **THEN** 支出清單有 Lunch；留下一筆紀錄
+- **WHEN** Taxi's first event with the empty string as its title and Lunch's first event are applied together
+- **THEN** the expense list has Lunch; one record is left
 
-#### Scenario: 再收到一次
+#### Scenario: received again
 
-- **WHEN** 同一個不套用的事件套用兩次，再重新啟動 app
-- **THEN** 只有一筆紀錄
+- **WHEN** the same event not applied is applied two times, and then the app is relaunched
+- **THEN** there is only one record
 
-### Requirement: SYNC-32.1 事件只改它所屬的共同帳本
+### Requirement: SYNC-32.1 An event changes only the shared ledger it belongs to
 
-IF 收到的事件指的支出、分類或成員的 ID，在本機資料裡是別的空間的支出、分類或成員，或群組的事件指的不是這個共同帳本的群組 ID，THEN the mobile app SHALL 不改那筆資料，也不在這個共同帳本新增或改任何東西；排在它後面的事件照常套用。
+IF the ID of the expense, category or member a received event refers to is, in the local data, an expense, category or member of another space, or a group event refers to a group ID that is not this shared ledger's, THEN the mobile app SHALL not change that data, nor add or change anything in this shared ledger; the events after it are applied as usual.
 
-#### Scenario: 個人支出和別的群組的支出
+#### Scenario: a personal expense and another group's expense
 
-- **WHEN** 有個人支出 Coffee run 和 Tokyo 的 Sushi，在 Brisbane 套用：帶著六個單位、ID 是 Coffee run 的 ID 的事件；改 Sushi 標題的事件、永久刪除 Sushi 的事件、帶著六個單位而 ID 是 Sushi 的 ID 的事件；最後是 Taxi 的第一個事件
-- **THEN** Coffee run 和 Sushi 都和之前一樣，支出清單由上而下是 Sushi、Coffee run；Brisbane 的畫面只有 Taxi 的卡片
+- **WHEN** there are the personal expense Coffee run and Tokyo's Sushi, and these are applied in Brisbane: an event carrying six units whose ID is Coffee run's ID; an event changing Sushi's title, an event permanently deleting Sushi, and an event carrying six units whose ID is Sushi's ID; and last, Taxi's first event
+- **THEN** Coffee run and Sushi are each the same as before, and the expense list is, from top to bottom, Sushi, Coffee run; Brisbane's screen has only Taxi's card
 
-#### Scenario: 別的群組
+#### Scenario: another group
 
-- **WHEN** 在 Brisbane 套用把 Tokyo 的群組 ID 改名為「Hacked」的群組事件
-- **THEN** Brisbane 和 Tokyo 的名稱和成員都和之前一樣
+- **WHEN** a group event renaming Tokyo's group ID "Hacked" is applied in Brisbane
+- **THEN** the names and members of Brisbane and Tokyo are the same as before
 
-#### Scenario: 別的群組的成員
+#### Scenario: another group's member
 
-- **WHEN** 在 Brisbane 套用改 Tokyo 的成員 Dana 的名稱、把她移出群組，以及帶著她的 ID 和兩個單位的事件
-- **THEN** Brisbane 和 Tokyo 的成員都和之前一樣
+- **WHEN** the events changing the name of Tokyo's member Dana, removing Dana from the group, and carrying Dana's ID and two units are applied in Brisbane
+- **THEN** the members of Brisbane and Tokyo are the same as before
 
-#### Scenario: 個人分類和別的群組的分類
+#### Scenario: a personal category and another group's category
 
-- **WHEN** 在 Brisbane 套用改一個個人分類名稱的事件、永久刪除 Tokyo 的一個分類的事件，以及帶著那個分類的 ID 和三個單位的事件
-- **THEN** 每個範圍的分類都和之前一樣
+- **WHEN** an event changing the name of a personal category, an event permanently deleting one of Tokyo's categories, and an event carrying that category's ID and three units are applied in Brisbane
+- **THEN** each scope's categories are the same as before
 
-### Requirement: SYNC-33.1 改群組名稱寫成群組的事件
+### Requirement: SYNC-33.1 Renaming a group is written as a group event
 
-WHEN 使用者存下共同帳本的新名稱（GROUPS-41.1），the mobile app SHALL 寫一個改群組名稱的事件：紀錄的種類是群組，ID 是群組 ID，名稱是存下的名稱，帶著根據的版本。
+WHEN the user saves a shared ledger's new name (GROUPS-41.1), the mobile app SHALL write an event that changes the group's name: the record's kind is group, the ID is the group ID, the name is the saved name, and it carries the version it is based on.
 
-#### Scenario: 改名兩次
+#### Scenario: renamed two times
 
-- **WHEN** 把 Brisbane 改名為「 Brissie 」，再改名為「Brisbane 2026」
-- **THEN** 第一個事件 `T+60000/0/phone-a` 的名稱是「Brissie」，根據的版本的毫秒是 T；第二個事件 `T+60000/1/phone-a` 的名稱是「Brisbane 2026」，根據的版本是 `T+60000/0/phone-a`
+- **WHEN** Brisbane is renamed " Brissie ", and then renamed "Brisbane 2026"
+- **THEN** the first event, `T+60000/0/phone-a`, has the name "Brissie", and the milliseconds of the version it is based on are T; the second event, `T+60000/1/phone-a`, has the name "Brisbane 2026", and the version it is based on is `T+60000/0/phone-a`
 
-### Requirement: SYNC-34.1 成員的變更寫成成員的事件
+### Requirement: SYNC-34.1 Member changes are written as member events
 
-WHEN 使用者在共同帳本加入新的成員（GROUPS-31.3）、把前成員加回來（GROUPS-34.4）、改成員的名稱（GROUPS-38.1）或把成員移出群組（GROUPS-26.2），the mobile app SHALL 為這位成員寫一個事件，紀錄的種類是成員，ID 是成員 ID：加入新的成員是帶著名稱和「沒有被移出群組」兩個單位、不帶根據的版本的事件；加回來只把「是否被移出群組」改成否；改名只改名稱；移出只把「是否被移出群組」改成是；後三種都帶著根據的版本。
+WHEN the user adds a new member to a shared ledger (GROUPS-31.3), adds a former member back (GROUPS-34.4), changes a member's name (GROUPS-38.1) or removes a member from the group (GROUPS-26.2), the mobile app SHALL write an event for this member, with the record's kind member and the ID the member ID: adding a new member is an event carrying two units, the name and "not removed from the group", and not carrying the version it is based on; adding back changes only "whether it is removed from the group" to no; renaming changes only the name; removing changes only "whether it is removed from the group" to yes; the last three each carry the version they are based on.
 
-#### Scenario: 加入 Dana
+#### Scenario: adding Dana
 
-- **WHEN** 在 Brisbane 加入「Dana」
-- **THEN** 寫出一個事件：ID 是 Dana 的成員 ID，名稱「Dana」，沒有被移出群組，兩個單位都沒有根據的版本
+- **WHEN** "Dana" is added in Brisbane
+- **THEN** one event is written: the ID is Dana's member ID, the name "Dana", not removed from the group, and neither of the two units has a version it is based on
 
-#### Scenario: 改名
+#### Scenario: renaming
 
-- **WHEN** 把 Casey 改名為「 Casey Lee 」，再把你在 Brisbane 的名稱改成「Sam」
-- **THEN** 依序寫出只帶名稱「Casey Lee」和只帶名稱「Sam」的事件，ID 分別是 Casey 和你的成員 ID，根據的版本的毫秒都是 T
+- **WHEN** Casey is renamed " Casey Lee ", and then your name in Brisbane is changed to "Sam"
+- **THEN** events carrying only the name "Casey Lee" and only the name "Sam" are written in order, with the IDs Casey's and your member IDs respectively, and the milliseconds of the version each is based on are T
 
-#### Scenario: 移出再加回來
+#### Scenario: removed and added back
 
-- **WHEN** 把 Blake 移出 Brisbane，再輸入「blake」把他加回來
-- **THEN** 依序寫出 `T+60000/0/phone-a` 只把「是否被移出群組」改成是的事件，根據的版本的毫秒是 T；以及 `T+60000/1/phone-a` 只改成否的事件，根據的版本是 `T+60000/0/phone-a`
+- **WHEN** Blake is removed from Brisbane, and then "blake" is typed to add Blake back
+- **THEN** these are written in order: the event `T+60000/0/phone-a` changing only "whether it is removed from the group" to yes, the milliseconds of the version it is based on being T; and the event `T+60000/1/phone-a` changing only that to no, the version it is based on being `T+60000/0/phone-a`
 
-### Requirement: SYNC-35.1 封存留在這支手機上
+### Requirement: SYNC-35.1 Archiving stays on this phone
 
-The mobile app SHALL 把共同帳本的封存留在這支手機上：封存或還原共同帳本（GROUPS-48.1、GROUPS-57.1）不寫事件；共同帳本封存時照常套用收到的事件，它仍是封存的，照封存群組的樣子顯示合併的結果（GROUPS-55.3、LEDGER-67.2），從垃圾桶還原它的支出（LEDGER-243.1）也照常寫事件。
+The mobile app SHALL keep a shared ledger's archiving on this phone: archiving or restoring a shared ledger (GROUPS-48.1, GROUPS-57.1) writes no event; while a shared ledger is archived, received events are applied as usual, it is still archived, and the merged result is shown the way an archived group is shown (GROUPS-55.3, LEDGER-67.2), and restoring its expenses from the trash (LEDGER-243.1) also writes events as usual.
 
-#### Scenario: 封存和還原
+#### Scenario: archiving and restoring
 
-- **WHEN** 封存 Brisbane，再還原它
-- **THEN** 沒有待上傳的事件
+- **WHEN** Brisbane is archived and then restored
+- **THEN** there are no events waiting to upload
 
-#### Scenario: 封存時收到事件
+#### Scenario: events received while archived
 
-- **WHEN** 封存 Brisbane 之後，套用把它改名為「Brissie」的事件，和 Lunch（Casey 付款，只有 Taylor 分攤）的第一個事件
-- **THEN** 它仍是封存的，Groups 根畫面沒有它的卡片；Archived Groups 有「Open Brissie」，它的畫面有 Lunch 的卡片；支出清單有 Lunch 的卡片
+- **WHEN** after Brisbane is archived, the event renaming it "Brissie" and the first event of Lunch (Casey paying, only Taylor sharing) are applied
+- **THEN** it is still archived, and the Groups root screen has no card for it; Archived Groups has "Open Brissie", and its screen has Lunch's card; the expense list has Lunch's card
 
-#### Scenario: 還原封存群組的支出
+#### Scenario: restoring an archived group's expense
 
-- **WHEN** 新增 Dinner、把它移到垃圾桶、封存 Brisbane 之後，在 Brisbane 的 Deleted Expenses 還原 Dinner
-- **THEN** 寫出 `T+60000/2/phone-a` 把 Dinner 的「在不在垃圾桶裡」改成否的事件
+- **WHEN** after Dinner is added, Dinner is moved to the trash and Brisbane is archived, Dinner is restored on Brisbane's Deleted Expenses
+- **THEN** the event `T+60000/2/phone-a` is written, changing Dinner's "whether it is in the trash" to no
 
-### Requirement: SYNC-36.4 套用群組和成員的事件
+### Requirement: SYNC-36.4 Applies events of groups and members
 
-WHEN 套用共同帳本的群組或成員的事件，the mobile app SHALL 讓存著的群組名稱和成員是合併的結果，並讓開著的畫面不必重新啟動就照新的資料顯示：兩個單位到齊、沒有被移出群組的成員是群組的成員，成員的事件不帶使用者 ID：這支手機第一次看到的成員，名冊裡沒有紀錄代表他時沒有使用者 ID（SYNC-251.2）；被移出群組的成員是前成員，他的付款和分攤不變（GROUPS-66.1），只有你自己的成員和別支手機代表的成員（SYNC-251.2）例外：不管「是否被移出群組」是什麼，他在這支手機上都仍是群組的成員，這個單位的值和時間戳記照常存下，他照這個時間戳記排列（SYNC-37.1）；別支手機代表的成員照名冊算，不看那筆紀錄的使用者 ID，所以每支手機算出的都一樣；代表他的每一筆名冊紀錄都改成不代表任何人之後（SYNC-250.2），他不再是例外，「是否被移出群組」是「是」的就成為前成員；改了名稱的成員，成員 ID 和使用者 ID 都不變，所以你的成員仍是你；單位還沒到齊的成員不出現在任何畫面。
+WHEN an event of a shared ledger's group or member is applied, the mobile app SHALL make the stored group name and members the merged result, and make the open screens show the new data without relaunching: members whose two units have all arrived and who are not removed from the group are members of the group, and a member's events carry no user ID: a member this phone sees for the first time has no user ID when no entry in the roster represents them (SYNC-251.2); members removed from the group are former members, and their payments and shares do not change (GROUPS-66.1), with only your own member and the members another phone represents (SYNC-251.2) as exceptions: whatever "whether it is removed from the group" is, they are still members of the group on this phone, this unit's value and stamp are stored as usual, and they are ordered by this stamp (SYNC-37.1); the members another phone represents are worked out from the roster, whatever that entry's user ID, so every phone works out the same; once every roster record representing them has been changed to represent no one (SYNC-250.2), they are no longer an exception, and those whose "whether it is removed from the group" is "yes" become former members; a member whose name is changed keeps their member ID and user ID, so your member is still you; members whose units have not all arrived appear on no screen.
 
-#### Scenario: 群組改名
+#### Scenario: the group is renamed
 
-- **WHEN** 有 Dinner，Brisbane 的畫面開著時，套用把 Brisbane 改名為「Brissie」的事件
-- **THEN** 畫面的標題是「Brissie」，Groups 根畫面是「Open Brissie」，支出清單上 Dinner 的卡片是「Brissie」；群組 ID 不變
+- **WHEN** there is Dinner, and while Brisbane's screen is open, an event renaming Brisbane "Brissie" is applied
+- **THEN** the screen's title is "Brissie", the Groups root screen has "Open Brissie", and Dinner's card on the expense list shows "Brissie"; the group ID has not changed
 
-#### Scenario: 別支手機加入成員
+#### Scenario: another phone adds a member
 
-- **WHEN** Brisbane 的 Members 開著時，套用成員 Dana 的第一個事件
-- **THEN** Members 由上而下是「Taylor (You)」、「Casey」、「Blake」、「Dana」和「Add Member」；Dana 沒有使用者 ID；New Expense 選了 Brisbane 之後，Who Paid? 依序是 Taylor (You)、Casey、Blake、Dana
+- **WHEN** while Brisbane's Members is open, member Dana's first event is applied
+- **THEN** Members, from top to bottom, is "Taylor (You)", "Casey", "Blake", "Dana" and "Add Member"; Dana has no user ID; after Brisbane is selected on New Expense, Who Paid? is, in order, Taylor (You), Casey, Blake, Dana
 
-#### Scenario: 改名
+#### Scenario: renaming
 
-- **WHEN** 套用把 Casey 改名為「Casey Lee」和把你的成員改名為「Sam」的事件
-- **THEN** Members 由上而下是「Sam (You)」、「Casey Lee」、「Blake」和「Add Member」；你的成員 ID 和使用者 ID 都不變
+- **WHEN** events renaming Casey "Casey Lee" and renaming your member "Sam" are applied
+- **THEN** Members, from top to bottom, is "Sam (You)", "Casey Lee", "Blake" and "Add Member"; your member ID and user ID have not changed
 
-#### Scenario: 移出和加回來
+#### Scenario: removing and adding back
 
-- **WHEN** 有 Dinner，Members 開著時套用把 Blake 移出群組的事件，之後再套用把他加回來的事件
-- **THEN** 先是 Members 只有「Taylor (You)」、「Casey」和「Add Member」，Blake 是前成員，Dinner 的付款和分攤都不變；之後 Members 是「Taylor (You)」、「Casey」、「Blake」和「Add Member」
+- **WHEN** there is Dinner, and while Members is open, an event removing Blake from the group is applied, and afterwards an event adding Blake back is applied
+- **THEN** first Members has only "Taylor (You)", "Casey" and "Add Member", Blake is a former member, and Dinner's payments and shares have not changed; afterwards Members is "Taylor (You)", "Casey", "Blake" and "Add Member"
 
-#### Scenario: 別支手機把你移出群組
+#### Scenario: another phone removes you from the group
 
-- **WHEN** Members 開著時，套用把你的成員移出群組的事件
-- **THEN** Members 由上而下是「Casey」、「Blake」、「Taylor (You)」和「Add Member」；你的成員 ID 和使用者 ID 都不變
+- **WHEN** while Members is open, an event removing your member from the group is applied
+- **THEN** Members, from top to bottom, is "Casey", "Blake", "Taylor (You)" and "Add Member"; your member ID and user ID have not changed
 
-#### Scenario: 別支手機把有手機的成員移出群組
+#### Scenario: another phone removes a member with a phone from the group
 
-- **WHEN** 名冊裡有紀錄代表 Casey（SYNC-251.2），Members 開著時，套用把 Casey 移出群組的事件
-- **THEN** Members 的成員由上而下是你、Blake 和 Casey，最後是「Add Member」：Casey 仍是群組的成員，不是前成員；反過來，先套用把他移出群組的事件、再套用代表他的名冊紀錄，結果一樣
+- **WHEN** an entry in the roster represents Casey (SYNC-251.2), and while Members is open, an event removing Casey from the group is applied
+- **THEN** the members on Members, from top to bottom, are you, Blake and Casey, and last comes "Add Member": Casey is still a member of the group, not a former member; conversely, applying first the event removing Casey from the group and then the roster record representing Casey gives the same result
 
-#### Scenario: 單位還沒到齊
+#### Scenario: not every unit has arrived yet
 
-- **WHEN** 手機還沒有 Dana，套用只改她名稱為「Dana D.」的事件
-- **THEN** Members 沒有她；再套用她的第一個事件，Members 多了「Dana D.」
+- **WHEN** the phone does not have Dana yet, and an event changing only Dana's name to "Dana D." is applied
+- **THEN** Members does not have Dana; when Dana's first event is applied next, Members gains "Dana D."
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 套用 Dana 的第一個事件和把 Casey 移出群組的事件之後重新啟動 app
-- **THEN** Members 由上而下是「Taylor (You)」、「Blake」、「Dana」和「Add Member」
+- **WHEN** after Dana's first event and the event removing Casey from the group are applied, the app is relaunched
+- **THEN** Members, from top to bottom, is "Taylor (You)", "Blake", "Dana" and "Add Member"
 
-#### Scenario: 別支手機用你的使用者 ID 代表的成員
+#### Scenario: a member another phone represents with your user ID
 
-- **WHEN** 名冊紀錄 `phone-b` 代表 Casey，它的使用者 ID 是你的使用者 ID，所以 Casey 沒有使用者 ID（SYNC-251.2）；套用把 Casey 移出群組的事件
-- **THEN** Casey 仍是群組的成員，Members 的成員由上而下是你、Blake 和 Casey
+- **WHEN** the roster record `phone-b` represents Casey, and its user ID is your user ID, so Casey has no user ID (SYNC-251.2); an event removing Casey from the group is applied
+- **THEN** Casey is still a member of the group, and the members on Members, from top to bottom, are you, Blake and Casey
 
-#### Scenario: 手機離開之後成為前成員
+#### Scenario: becoming a former member after the phone leaves
 
-- **WHEN** 名冊紀錄 `phone-b` 代表 Casey；套用把 Casey 移出群組的事件，和時間戳記更晚、把 `phone-b` 改成不代表任何人的事件，各用兩種順序
-- **THEN** 兩種順序都一樣：Casey 是前成員，Members 由上而下是「Taylor (You)」、「Blake」和「Add Member」；Dinner 的付款和分攤都不變
+- **WHEN** the roster record `phone-b` represents Casey; an event removing Casey from the group, and an event with a later stamp changing `phone-b` to represent no one, are applied in each of the two orders
+- **THEN** the two orders give the same result: Casey is a former member, and Members, from top to bottom, is "Taylor (You)", "Blake" and "Add Member"; Dinner's payments and shares have not changed
 
-#### Scenario: 還有別支手機代表他
+#### Scenario: another phone still represents the member
 
-- **WHEN** 名冊紀錄 `phone-b` 和 `phone-c` 都代表 Casey；套用把 Casey 移出群組的事件，和把 `phone-b` 改成不代表任何人的事件
-- **THEN** Casey 仍是群組的成員
+- **WHEN** the roster records `phone-b` and `phone-c` each represent Casey; an event removing Casey from the group, and an event changing `phone-b` to represent no one, are applied
+- **THEN** Casey is still a member of the group
 
-#### Scenario: 手機離開了，成員沒有被移出
+#### Scenario: the phone has left, and the member is not removed
 
-- **WHEN** 名冊紀錄 `phone-b` 代表 Casey；只套用把 `phone-b` 改成不代表任何人的事件
-- **THEN** Casey 仍是群組的成員，沒有使用者 ID，他那一列沒有「Joined」
+- **WHEN** the roster record `phone-b` represents Casey; only the event changing `phone-b` to represent no one is applied
+- **THEN** Casey is still a member of the group, has no user ID, and Casey's row has no "Joined"
 
-### Requirement: SYNC-37.1 成員依「是否被移出群組」的時間戳記排列
+### Requirement: SYNC-37.1 Members are ordered by the stamp of "whether it is removed from the group"
 
-The mobile app SHALL 讓共同帳本的成員依「是否被移出群組」這個單位的時間戳記由早到晚排列（SYNC-1.1），不依事件到達的先後，所以每支手機上的順序都一樣，兩支手機同時加入的成員都留下，同名也一樣；改名不改變位置，被移出再加回來的排在最後（GROUPS-24.5）；前成員裡最近被移出的，是這個時間戳記最晚的那一位（GROUPS-34.4）。
+The mobile app SHALL order a shared ledger's members from earliest to latest by the stamp of the unit "whether it is removed from the group" (SYNC-1.1), not by the order in which events arrive, so the order is the same on every phone, and the members two phones add at the same time all stay, even with the same name; renaming does not change the position, and those removed and then added back come last (GROUPS-24.5); among former members, the one removed most recently is the one whose stamp of this unit is the latest (GROUPS-34.4).
 
-#### Scenario: 比較早加入的後到
+#### Scenario: the one added earlier arrives later
 
-- **WHEN** 這支手機在 T+180000 加入 Evan 之後，才套用 `T+120000/0/phone-b` 加入 Dana 的事件
-- **THEN** Members 由上而下是「Taylor (You)」、「Casey」、「Blake」、「Dana」、「Evan」和「Add Member」
+- **WHEN** this phone adds Evan at T+180000, and only after that is the event `T+120000/0/phone-b` adding Dana applied
+- **THEN** Members, from top to bottom, is "Taylor (You)", "Casey", "Blake", "Dana", "Evan" and "Add Member"
 
-#### Scenario: 同一毫秒加入
+#### Scenario: added in the same millisecond
 
-- **WHEN** 這支手機在 T+60000 加入 Bob（`T+60000/0/phone-a`），再套用 `T+60000/0/phone-b` 加入另一位 Bob 和 `T+60000/0/phone-0` 加入 Zed 的事件
-- **THEN** Members 由上而下是「Taylor (You)」、「Casey」、「Blake」、「Zed」、「Bob」、「Bob」和「Add Member」，兩位 Bob 都在，這支手機加的排在前面
+- **WHEN** this phone adds Bob at T+60000 (`T+60000/0/phone-a`), and then the events `T+60000/0/phone-b` adding another Bob and `T+60000/0/phone-0` adding Zed are applied
+- **THEN** Members, from top to bottom, is "Taylor (You)", "Casey", "Blake", "Zed", "Bob", "Bob" and "Add Member": the two Bobs are both there, and the one this phone added is placed ahead
 
-#### Scenario: 移出再加回來，和改名
+#### Scenario: removing and adding back, and renaming
 
-- **WHEN** 依序套用把 Casey 移出群組、把他加回來，以及把你的成員改名為「Sam」的事件，時間戳記一個比一個晚
-- **THEN** Members 由上而下是「Sam (You)」、「Blake」、「Casey」和「Add Member」
+- **WHEN** events removing Casey from the group, adding Casey back, and renaming your member "Sam" are applied in that order, each with a later stamp than the one before
+- **THEN** Members, from top to bottom, is "Sam (You)", "Blake", "Casey" and "Add Member"
 
-#### Scenario: 最近被移出的前成員
+#### Scenario: the most recently removed former member
 
-- **WHEN** 依序套用 `T+62000/0/phone-b` 把 Blake 移出群組、`T+60500/0/phone-b` 把 Casey 改名為「BLAKE」、`T+61000/0/phone-b` 把他移出群組的事件，再在 Members 的名稱欄位輸入「blake」按 Return
-- **THEN** 跳出「Add Blake Back?」，問的是時間戳記比較晚才被移出的 Blake，不是比較晚才收到的 BLAKE
+- **WHEN** the events `T+62000/0/phone-b` removing Blake from the group, `T+60500/0/phone-b` renaming Casey "BLAKE", and `T+61000/0/phone-b` removing Casey from the group are applied in that order, and then "blake" is typed in Members' name field and Return is pressed
+- **THEN** "Add Blake Back?" shows, and it asks about Blake, whose removal has the later stamp, not BLAKE, whose removal was received later
 
-### Requirement: SYNC-38.3 分類的變更寫成分類的事件
+### Requirement: SYNC-38.3 Category changes are written as category events
 
-WHEN 使用者在共同帳本新增分類（CATEGORIES-11.3、LEDGER-62.2）、改它的名稱或顏色、封存它（CATEGORIES-36.1、CATEGORIES-40.1）、還原它（CATEGORIES-38.2）或刪除它（CATEGORIES-34.1），the mobile app SHALL 為這個分類的這個變更寫一個事件，紀錄的種類是分類，ID 是分類 ID，帶的單位只有名稱、顏色和是否封存：新增是帶著名稱、顏色和「沒有封存」三個單位、不帶根據的版本的事件；改名或改色只帶使用者在 Edit Category 改過的名稱和顏色（SYNC-476.1），兩個都沒有改過時不寫這個事件，也不為它取時間戳記；封存和還原只改「是否封存」；這三種都帶著根據的版本，只有表單打開時群組還不是共同帳本的改名或改色不帶（SYNC-476.1）；刪除是永久刪除這個分類的事件，並留下它的刪除紀錄，之後收到這個分類的任何事件它都不再出現（SYNC-13.1）。分類表單選的圖示不在這個事件裡，新增時也一樣：要寫圖示時，同一次存檔另外寫一個只帶圖示的事件，排在這個事件後面（SYNC-472.3）。
+WHEN the user adds a category in a shared ledger (CATEGORIES-11.3, LEDGER-62.2), changes its name or color, archives it (CATEGORIES-36.1, CATEGORIES-40.1), restores it (CATEGORIES-38.2) or deletes it (CATEGORIES-34.1), the mobile app SHALL write one event for this change of this category, whose record's kind is category and whose ID is the category ID, and the only units it carries are name, color and whether it is archived: adding is an event carrying the three units name, color and "not archived", without the version they are based on; renaming or recoloring carries only the name and color the user changed on Edit Category (SYNC-476.1), and when neither of the two has been changed, this event is not written, and no stamp is taken for it; archiving and restoring change only "whether it is archived"; each of these three carries the version it is based on, and only a renaming or recoloring for which the group was not yet a shared ledger when the form opened does not (SYNC-476.1); deleting is an event that permanently deletes this category, and leaves its tombstone, after which, whatever event of this category is received, the category no longer appears (SYNC-13.1). The icon chosen on the category form is not in this event, when adding either: when an icon is to be written, the same save writes another event carrying only the icon, placed after this event (SYNC-472.3).
 
-#### Scenario: 新增
+#### Scenario: adding
 
-- **WHEN** 在 Brisbane 的 Group Categories 新增「 Flights 」
-- **THEN** 寫出一個事件：ID 是 Flights 的分類 ID，名稱「Flights」，顏色 `#43A047`，沒有封存，三個單位都沒有根據的版本
+- **WHEN** " Flights " is added on Brisbane's Group Categories
+- **THEN** one event is written: the ID is Flights' category ID, the name "Flights", the color `#43A047`, not archived, and none of the three units has a version it is based on
 
-#### Scenario: 從支出表單新增
+#### Scenario: adding from the expense form
 
-- **WHEN** 在選了 Brisbane 的 New Expense 從「+ Add New Category」新增 Flights，再按 Add 存下 Dinner
-- **THEN** 依序寫出 Flights 的事件 `T+60000/0/phone-a` 和 Dinner 的事件 `T+60000/1/phone-a`，Dinner 的分類是 Flights
+- **WHEN** on New Expense with Brisbane selected, Flights is added from "+ Add New Category", and then Add is tapped to save Dinner
+- **THEN** Flights' event `T+60000/0/phone-a` and Dinner's event `T+60000/1/phone-a` are written, in that order, and Dinner's category is Flights
 
-#### Scenario: 改名和改色
+#### Scenario: renaming and recoloring
 
-- **WHEN** 依序把 Shopping 改名為「 Groceries 」、只把它的顏色改成 `#00ACC1`、再改名為「Food shop」並改用 `#C62828`
-- **THEN** 三個事件依序只帶名稱「Groceries」、只帶顏色 `#00ACC1`、帶名稱「Food shop」和顏色 `#C62828`；第三個事件裡，名稱根據的版本是第一個事件的時間戳記，顏色根據的版本是第二個事件的
+- **WHEN** in order, Shopping is renamed " Groceries ", only its color is changed to `#00ACC1`, and then it is renamed "Food shop" and changed to `#C62828`
+- **THEN** the three events carry, in order, only the name "Groceries", only the color `#00ACC1`, and the name "Food shop" with the color `#C62828`; in the third event, the version the name is based on is the first event's stamp, and the version the color is based on is the second event's
 
-#### Scenario: 什麼都沒改就存檔
+#### Scenario: saving with nothing changed
 
-- **WHEN** 打開 Shopping 的 Edit Category，什麼都沒改就按 Save，之後再把它改名為「Groceries」
-- **THEN** 第一次沒有寫出事件；改名的事件的時間戳記是 `T+60000/0/phone-a`
+- **WHEN** Shopping's Edit Category is opened, Save is tapped with nothing changed, and afterwards Shopping is renamed "Groceries"
+- **THEN** the first time, no event is written; the renaming event's stamp is `T+60000/0/phone-a`
 
-#### Scenario: 封存和還原
+#### Scenario: archiving and restoring
 
-- **WHEN** 有支出使用 Health 時封存它，再還原它
-- **THEN** 依序寫出只把「是否封存」改成是和只改成否的事件，後者根據的版本是前者的時間戳記
+- **WHEN** Health is archived while an expense uses it, and then restored
+- **THEN** an event changing only "whether it is archived" to yes and an event changing it only to no are written, in that order, and the version the latter is based on is the former's stamp
 
-#### Scenario: 刪除
+#### Scenario: deleting
 
-- **WHEN** 沒有支出使用 Other 時，在 Brisbane 的 Group Categories 移除它，按 Delete
-- **THEN** 寫出一個永久刪除 Other 的事件 `T+60000/0/phone-a`
+- **WHEN** while no expense uses Other, Other is removed on Brisbane's Group Categories, and Delete is tapped
+- **THEN** an event `T+60000/0/phone-a` that permanently deletes Other is written
 
-#### Scenario: 刪除之後又收到它的事件
+#### Scenario: receiving its events after deleting it
 
-- **WHEN** 套用別支手機新增 Hotels 的事件之後，這支手機刪除 Hotels，再套用一個帶著 Hotels 三個單位的事件和一個改它名稱的事件
-- **THEN** Brisbane 的 Group Categories 沒有 Hotels，本機資料也沒有這個分類
+- **WHEN** after another phone's event adding Hotels is applied, this phone deletes Hotels, and then an event carrying Hotels' three units and an event changing its name are applied
+- **THEN** Brisbane's Group Categories has no Hotels, and the local data has no such category either
 
-#### Scenario: 搬走支出
+#### Scenario: moving the expenses
 
-- **WHEN** Brisbane 新增 Gym，用它記了 Squat rack，再把 Gym 的支出搬到 Shopping
-- **THEN** 寫出兩個事件，其中一個只把 Gym 的「是否封存」改成是，根據的版本是新增 Gym 的事件的時間戳記；另一個見 SYNC-25.1
+- **WHEN** Brisbane adds Gym, Squat rack is recorded with it, and then Gym's expenses are moved to Shopping
+- **THEN** two events are written: one changes only Gym's "whether it is archived" to yes, and the version it is based on is the stamp of the event adding Gym; for the other, see SYNC-25.1
 
-#### Scenario: 新增時選了圖示
+#### Scenario: an icon chosen when adding
 
-- **WHEN** 在 Brisbane 的 Group Categories 新增「Gym」，選 🎮
-- **THEN** 這一條的事件仍只帶名稱、顏色和沒有封存三個單位；圖示在它後面的另一個事件裡（SYNC-472.3）
+- **WHEN** "Gym" is added on Brisbane's Group Categories, with 🎮 chosen
+- **THEN** this requirement's event still carries only the three units name, color and not archived; the icon is in another event after it (SYNC-472.3)
 
-#### Scenario: 只選了圖示
+#### Scenario: only an icon chosen
 
-- **WHEN** 在 Shopping 的 Edit Category 沒有改名稱和顏色，只選 🎁 按 Save
-- **THEN** 這一條沒有寫出事件；寫出的只有只帶圖示的那一個（SYNC-472.3）
+- **WHEN** on Shopping's Edit Category, the name and color are not changed, only 🎁 is chosen, and Save is tapped
+- **THEN** this requirement writes no event; the only event written is the one carrying only the icon (SYNC-472.3)
 
-### Requirement: SYNC-476.1 Edit Category 只寫使用者改過的名稱和顏色
+### Requirement: SYNC-476.1 Edit Category writes only the name and color the user changed
 
-WHEN 使用者在共同帳本的 Edit Category 按 Save 存下分類（CATEGORIES-11.3），the mobile app SHALL 讓 SYNC-38.3 為這次存檔寫的事件只帶使用者在表單上改過的名稱和顏色，也就是表單要存下的值和打開表單時這個分類存著的值不同的單位：名稱是兩邊都去掉前後的空白再比，只有大小寫不同也是不同（CATEGORIES-11.3）；顏色碼不分大小寫比（CATEGORIES-5.2）。每個都帶著根據的版本，也就是打開表單時紀錄裡這個單位的時間戳記，和修改支出（SYNC-23.5）、選圖示（SYNC-472.3）一樣；那時紀錄沒有這個單位就不帶。表單打開時群組還不是共同帳本、開著的時候才變成共同帳本（SYNC-20.1）也一樣：比的是打開表單時這個分類存著的值；那時這些單位還沒有時間戳記，所以寫出的單位都沒有根據的版本。比的是打開表單時的值，不是存檔時的，表單也不跟著表單開著時套用的事件變（SYNC-39.2）。打開表單之前套用的事件都算在打開表單時的紀錄裡：分類清單開著時套用的事件只換了紀錄裡名稱或顏色的時間戳記，值和清單上的都沒有變，之後打開表單，根據的版本也是套用之後的時間戳記。使用者沒改的名稱或顏色不寫，存著的值也不動：表單開著時套用的事件改了它，存檔之後這個分類存著的仍是套用之後的值，紀錄裡這個單位的時間戳記也仍是那個事件的；表單開著時套用的事件封存或還原了這個分類，存檔之後也仍是那樣。使用者改了的單位，根據的版本仍是打開表單時的時間戳記，表單開著時套用的事件改了它也一樣；要存下的值和那個事件給的值相同時也照樣寫。改了又改回打開時的值也是沒有改；兩個都沒有改時，照 SYNC-38.3 不寫這個事件。同一次存檔要寫的圖示照 SYNC-472.3，排在這個事件後面。
+WHEN the user taps Save on a shared ledger's Edit Category to save a category (CATEGORIES-11.3), the mobile app SHALL make the event SYNC-38.3 writes for this save carry only the name and color the user changed on the form, that is, the units whose value the form is to save differs from the value this category stored when the form opened: the name is compared with the two sides both trimmed, and a difference in case only is also a difference (CATEGORIES-11.3); the color code is compared ignoring case (CATEGORIES-5.2). Each carries the version it is based on, that is, this unit's stamp in the record when the form opened, as for editing an expense (SYNC-23.5) and choosing an icon (SYNC-472.3); when the record did not have this unit then, none is carried. The same holds when the group was not yet a shared ledger when the form opened and becomes a shared ledger while it is open (SYNC-20.1): what is compared is the value this category stored when the form opened; those units had no stamps then, so none of the units written has a version it is based on. What is compared is the value when the form opened, not at the save, and the form does not follow the events applied while it is open either (SYNC-39.2). The events applied before the form opens all count in the record when the form opened: an event applied while the category list is open replaced only the stamp of the name or color in the record, changing neither the value nor what the list shows; when the form is opened afterwards, the version it is based on is also the stamp after the applying. A name or color the user did not change is not written, and the stored value is not touched either: when an event applied while the form is open changed it, after the save this category still stores the value after the applying, and this unit's stamp in the record is still that event's; when an event applied while the form is open archived or restored this category, it is still so after the save. For a unit the user changed, the version it is based on is still the stamp when the form opened, even when an event applied while the form is open changed it; it is written all the same when the value to save is the same as the one that event gave. Changing a value and changing it back to the value at opening is also not changing it; when neither of the two has been changed, this event is not written, as SYNC-38.3 says. The icon the same save is to write follows SYNC-472.3, placed after this event.
 
-#### Scenario: 表單開著時別支手機改了名稱，使用者只改顏色
+#### Scenario: another phone changed the name while the form is open, and the user changes only the color
 
-- **WHEN** 在 Brisbane 的 Group Categories 打開 Shopping 的 Edit Category，這時套用 `T+30000/0/phone-b` 把 Shopping 改名為「Groceries」的事件；再選 `#43A047`，按 Save
-- **THEN** 寫出的事件 `T+60000/0/phone-a` 只帶顏色 `#43A047`，根據的版本是 Shopping 在 Brisbane 變成共同帳本時拿到的時間戳記；Shopping 存著的名稱是「Groceries」，紀錄裡名稱的時間戳記仍是 `T+30000/0/phone-b`；Group Categories 的第三列是「Groceries」，色點是 `#43A047`，再打開它的 Edit Category，名稱是「Groceries」，選著 `#43A047`
+- **WHEN** Shopping's Edit Category is opened on Brisbane's Group Categories, and at that moment the event `T+30000/0/phone-b` renaming Shopping "Groceries" is applied; then `#43A047` is selected, and Save is tapped
+- **THEN** the event written, `T+60000/0/phone-a`, carries only the color `#43A047`, and the version it is based on is the stamp Shopping got when Brisbane became a shared ledger; Shopping's stored name is "Groceries", and the name's stamp in the record is still `T+30000/0/phone-b`; the third row of Group Categories is "Groceries", with a `#43A047` dot, and when its Edit Category is opened again, the name is "Groceries", and `#43A047` is selected
 
-#### Scenario: 表單開著時別支手機改了顏色，使用者只改名稱
+#### Scenario: another phone changed the color while the form is open, and the user changes only the name
 
-- **WHEN** 打開 Health 的 Edit Category，這時套用 `T+30000/0/phone-b` 把 Health 改用 `#00ACC1` 的事件；再把名稱改成「Medical」，按 Save
-- **THEN** 寫出的事件只帶名稱「Medical」，根據的版本是 Health 在 Brisbane 變成共同帳本時拿到的時間戳記；存著的顏色是 `#00ACC1`，紀錄裡顏色的時間戳記仍是 `T+30000/0/phone-b`；第六列是「Medical」，色點是 `#00ACC1`
+- **WHEN** Health's Edit Category is opened, and at that moment the event `T+30000/0/phone-b` changing Health to `#00ACC1` is applied; then the name is changed to "Medical", and Save is tapped
+- **THEN** the event written carries only the name "Medical", and the version it is based on is the stamp Health got when Brisbane became a shared ledger; the stored color is `#00ACC1`, and the color's stamp in the record is still `T+30000/0/phone-b`; the sixth row is "Medical", with a `#00ACC1` dot
 
-#### Scenario: 表單開著時別支手機改了同一個單位
+#### Scenario: another phone changed the same unit while the form is open
 
-- **WHEN** 打開 Shopping 的 Edit Category，這時套用 `T+30000/0/phone-b` 把 Shopping 改名為「Groceries」並改用 `#00ACC1` 的事件；再把名稱改成「Food shop」，選 `#C62828`，按 Save
-- **THEN** 寫出的事件帶名稱「Food shop」和顏色 `#C62828`，兩個根據的版本都是打開表單時的，也就是 Shopping 在 Brisbane 變成共同帳本時拿到的時間戳記，不是 `T+30000/0/phone-b`；存著的是「Food shop」和 `#C62828`
+- **WHEN** Shopping's Edit Category is opened, and at that moment the event `T+30000/0/phone-b` renaming Shopping "Groceries" and changing it to `#00ACC1` is applied; then the name is changed to "Food shop", `#C62828` is selected, and Save is tapped
+- **THEN** the event written carries the name "Food shop" and the color `#C62828`, and the two versions they are based on are both the ones when the form opened, that is, the stamp Shopping got when Brisbane became a shared ledger, not `T+30000/0/phone-b`; what is stored is "Food shop" and `#C62828`
 
-#### Scenario: 改成別支手機剛給的值
+#### Scenario: changing to the values another phone just gave
 
-- **WHEN** 打開 Shopping 的 Edit Category，這時套用 `T+30000/0/phone-b` 把 Shopping 改名為「Groceries」並改用 `#00ACC1` 的事件；再把名稱也改成「Groceries」，也選 `#00ACC1`，按 Save
-- **THEN** 寫出的事件 `T+60000/0/phone-a` 帶名稱「Groceries」和顏色 `#00ACC1`，兩個根據的版本都是 Shopping 在 Brisbane 變成共同帳本時拿到的時間戳記；紀錄裡名稱和顏色的時間戳記都是 `T+60000/0/phone-a`
+- **WHEN** Shopping's Edit Category is opened, and at that moment the event `T+30000/0/phone-b` renaming Shopping "Groceries" and changing it to `#00ACC1` is applied; then the name is also changed to "Groceries", `#00ACC1` is also selected, and Save is tapped
+- **THEN** the event written, `T+60000/0/phone-a`, carries the name "Groceries" and the color `#00ACC1`, and the two versions they are based on are both the stamp Shopping got when Brisbane became a shared ledger; in the record, the name and the color each have the stamp `T+60000/0/phone-a`
 
-#### Scenario: 改了又改回
+#### Scenario: changed and changed back
 
-- **WHEN** 打開 Shopping 的 Edit Category，這時套用 `T+30000/0/phone-b` 把 Shopping 改名為「Groceries」的事件；再把名稱改成「Food」又改回「Shopping 」，選 `#43A047` 又選回 `#FBC02D`，按 Save；之後把 Other 改名為「Misc」
-- **THEN** 按 Save 沒有寫出事件，第三列是「Groceries」，色點是 `#FBC02D`；改名的事件的時間戳記是 `T+60000/0/phone-a`
+- **WHEN** Shopping's Edit Category is opened, and at that moment the event `T+30000/0/phone-b` renaming Shopping "Groceries" is applied; then the name is changed to "Food" and back to "Shopping ", `#43A047` is selected and then `#FBC02D` again, and Save is tapped; afterwards Other is renamed "Misc"
+- **THEN** tapping Save writes no event, and the third row is "Groceries", with a `#FBC02D` dot; the renaming event's stamp is `T+60000/0/phone-a`
 
-#### Scenario: 只改了名稱的大小寫
+#### Scenario: only the name's case is changed
 
-- **WHEN** 打開 Shopping 的 Edit Category，把名稱改成「SHOPPING」，按 Save
-- **THEN** 寫出的事件只帶名稱「SHOPPING」，根據的版本是 Shopping 在 Brisbane 變成共同帳本時拿到的時間戳記；第三列是「SHOPPING」，色點是 `#FBC02D`
+- **WHEN** Shopping's Edit Category is opened, the name is changed to "SHOPPING", and Save is tapped
+- **THEN** the event written carries only the name "SHOPPING", and the version it is based on is the stamp Shopping got when Brisbane became a shared ledger; the third row is "SHOPPING", with a `#FBC02D` dot
 
-#### Scenario: 存著的顏色碼是小寫
+#### Scenario: the stored color code is lowercase
 
-- **WHEN** 套用 `T+15000/0/phone-b` 把 Shopping 改用 `#fbc02d` 的事件之後，打開它的 Edit Category，這時套用 `T+30000/0/phone-b` 把它改用 `#00ACC1` 的事件；再把名稱改成「Groceries」，按 Save
-- **THEN** 寫出的事件只帶名稱「Groceries」；存著的顏色是 `#00ACC1`，紀錄裡顏色的時間戳記仍是 `T+30000/0/phone-b`
+- **WHEN** after the event `T+15000/0/phone-b` changing Shopping to `#fbc02d` is applied, Shopping's Edit Category is opened, and at that moment the event `T+30000/0/phone-b` changing it to `#00ACC1` is applied; then the name is changed to "Groceries", and Save is tapped
+- **THEN** the event written carries only the name "Groceries"; the stored color is `#00ACC1`, and the color's stamp in the record is still `T+30000/0/phone-b`
 
-#### Scenario: 存著的名稱前後有空白
+#### Scenario: the stored name has leading and trailing spaces
 
-- **WHEN** 套用 `T+15000/0/phone-b` 把 Shopping 改名為「 Shopping 」的事件之後，打開它的 Edit Category，這時套用 `T+30000/0/phone-b` 把它改名為「Groceries」的事件；再選 `#43A047`，按 Save
-- **THEN** 寫出的事件只帶顏色 `#43A047`；存著的名稱是「Groceries」，紀錄裡名稱的時間戳記仍是 `T+30000/0/phone-b`
+- **WHEN** after the event `T+15000/0/phone-b` renaming Shopping " Shopping " is applied, Shopping's Edit Category is opened, and at that moment the event `T+30000/0/phone-b` renaming it "Groceries" is applied; then `#43A047` is selected, and Save is tapped
+- **THEN** the event written carries only the color `#43A047`; the stored name is "Groceries", and the name's stamp in the record is still `T+30000/0/phone-b`
 
-#### Scenario: 表單開著時群組才變成共同帳本
+#### Scenario: the group becomes a shared ledger only once the form is open, and the user changes only the color
 
-- **WHEN** Brisbane 還不是共同帳本時打開 Shopping 的 Edit Category，表單開著時 Brisbane 在 T 變成共同帳本，再套用 `T+30000/0/phone-b` 把 Shopping 改名為「Groceries」的事件；然後選 `#43A047`，按 Save
-- **THEN** 寫出的事件 `T+60000/0/phone-a` 只帶顏色 `#43A047`，沒有根據的版本；存著的名稱是「Groceries」，紀錄裡名稱的時間戳記仍是 `T+30000/0/phone-b`
+- **WHEN** Shopping's Edit Category is opened while Brisbane is not yet a shared ledger, Brisbane becomes a shared ledger at T while the form is open, and then the event `T+30000/0/phone-b` renaming Shopping "Groceries" is applied; after that, `#43A047` is selected, and Save is tapped
+- **THEN** the event written, `T+60000/0/phone-a`, carries only the color `#43A047`, with no version it is based on; the stored name is "Groceries", and the name's stamp in the record is still `T+30000/0/phone-b`
 
-#### Scenario: 表單開著時群組才變成共同帳本，使用者只改名稱
+#### Scenario: the group becomes a shared ledger only once the form is open, and the user changes only the name
 
-- **WHEN** Brisbane 還不是共同帳本時打開 Shopping 的 Edit Category，表單開著時 Brisbane 在 T 變成共同帳本，再套用 `T+30000/0/phone-b` 把 Shopping 改用 `#00ACC1` 的事件；然後把名稱改成「Groceries」，按 Save
-- **THEN** 寫出的事件 `T+60000/0/phone-a` 只帶名稱「Groceries」，沒有根據的版本；存著的顏色是 `#00ACC1`，紀錄裡顏色的時間戳記仍是 `T+30000/0/phone-b`
+- **WHEN** Shopping's Edit Category is opened while Brisbane is not yet a shared ledger, Brisbane becomes a shared ledger at T while the form is open, and then the event `T+30000/0/phone-b` changing Shopping to `#00ACC1` is applied; after that, the name is changed to "Groceries", and Save is tapped
+- **THEN** the event written, `T+60000/0/phone-a`, carries only the name "Groceries", with no version it is based on; the stored color is `#00ACC1`, and the color's stamp in the record is still `T+30000/0/phone-b`
 
-#### Scenario: 分類清單開著時別支手機給了同一個名稱
+#### Scenario: another phone gave the same name while the category list is open
 
-- **WHEN** 打開 Brisbane 的 Group Categories，這時套用 `T+30000/0/phone-b` 把 Shopping 的名稱改成「Shopping」的事件，紀錄裡名稱的時間戳記成了 `T+30000/0/phone-b`；再打開 Shopping 的 Edit Category，表單開著時又套用 `T+30000/1/phone-b` 把名稱改成「Shopping」的事件；然後把名稱改成「Groceries」，按 Save
-- **THEN** 寫出的事件只帶名稱「Groceries」，根據的版本是打開表單時的 `T+30000/0/phone-b`
+- **WHEN** Brisbane's Group Categories is opened, and at that moment the event `T+30000/0/phone-b` changing Shopping's name to "Shopping" is applied, so the name's stamp in the record becomes `T+30000/0/phone-b`; then Shopping's Edit Category is opened, and while the form is open, the event `T+30000/1/phone-b` changing the name to "Shopping" is applied as well; after that, the name is changed to "Groceries", and Save is tapped
+- **THEN** the event written carries only the name "Groceries", and the version it is based on is `T+30000/0/phone-b`, the one when the form opened
 
-#### Scenario: 分類清單開著時別支手機給了同一個顏色
+#### Scenario: another phone gave the same color while the category list is open
 
-- **WHEN** 打開 Brisbane 的 Group Categories，這時套用 `T+30000/0/phone-b` 把 Shopping 的顏色改成 `#FBC02D` 的事件，紀錄裡顏色的時間戳記成了 `T+30000/0/phone-b`；再打開 Shopping 的 Edit Category，表單開著時又套用 `T+30000/1/phone-b` 把顏色改成 `#FBC02D` 的事件；然後選 `#43A047`，按 Save
-- **THEN** 寫出的事件只帶顏色 `#43A047`，根據的版本是打開表單時的 `T+30000/0/phone-b`
+- **WHEN** Brisbane's Group Categories is opened, and at that moment the event `T+30000/0/phone-b` changing Shopping's color to `#FBC02D` is applied, so the color's stamp in the record becomes `T+30000/0/phone-b`; then Shopping's Edit Category is opened, and while the form is open, the event `T+30000/1/phone-b` changing the color to `#FBC02D` is applied as well; after that, `#43A047` is selected, and Save is tapped
+- **THEN** the event written carries only the color `#43A047`, and the version it is based on is `T+30000/0/phone-b`, the one when the form opened
 
-#### Scenario: 表單開著時別支手機改名並封存
+#### Scenario: another phone renames and archives while the form is open
 
-- **WHEN** 打開 Shopping 的 Edit Category，這時套用 `T+30000/0/phone-b` 把 Shopping 改名為「Groceries」並封存的事件；再選 `#43A047`，按 Save
-- **THEN** 寫出的事件只帶顏色 `#43A047`；「CATEGORIES」下沒有它，「ARCHIVED」下是「Groceries」，色點是 `#43A047`
+- **WHEN** Shopping's Edit Category is opened, and at that moment the event `T+30000/0/phone-b` renaming Shopping "Groceries" and archiving it is applied; then `#43A047` is selected, and Save is tapped
+- **THEN** the event written carries only the color `#43A047`; the category is not under "CATEGORIES", and under "ARCHIVED" is "Groceries", with a `#43A047` dot
 
-#### Scenario: 同時選了圖示
+#### Scenario: an icon chosen at the same time
 
-- **WHEN** 打開 Shopping 的 Edit Category，這時套用 `T+30000/0/phone-b` 把 Shopping 改用 `#00ACC1` 的事件；再把名稱改成「Groceries」，選 🎁，按 Save；接著打開 Health 的 Edit Category，這時套用 `T+30000/1/phone-b` 把 Health 改名為「Medical」的事件；再只選 🎮，按 Save
-- **THEN** Shopping 的存檔依序寫出 `T+60000/0/phone-a`，只帶名稱「Groceries」，和 `T+60000/1/phone-a`，只帶圖示 🎁，Groceries 存著的顏色是 `#00ACC1`；Health 的存檔只寫出 `T+60000/2/phone-a`，只帶圖示 🎮，存著的名稱是「Medical」
+- **WHEN** Shopping's Edit Category is opened, and at that moment the event `T+30000/0/phone-b` changing Shopping to `#00ACC1` is applied; then the name is changed to "Groceries", 🎁 is chosen, and Save is tapped; next, Health's Edit Category is opened, and at that moment the event `T+30000/1/phone-b` renaming Health "Medical" is applied; then only 🎮 is chosen, and Save is tapped
+- **THEN** Shopping's save writes, in order, `T+60000/0/phone-a`, carrying only the name "Groceries", and `T+60000/1/phone-a`, carrying only the icon 🎁, and the color Groceries stores is `#00ACC1`; Health's save writes only `T+60000/2/phone-a`, carrying only the icon 🎮, and the stored name is "Medical"
 
-### Requirement: SYNC-39.2 套用分類的事件
+### Requirement: SYNC-39.2 Applies category events
 
-WHEN 套用共同帳本的分類的事件，the mobile app SHALL 讓存著的這個分類是合併的結果，並讓開著的畫面不必重新啟動就照新的資料顯示：三個單位到齊的分類是這個共同帳本的分類，名稱或顏色和這個範圍的其他分類相同時也照樣留下（CATEGORIES-12.3 和 CATEGORIES-13.3 只在輸入時檢查）；單位還沒到齊的分類不出現在任何畫面；群組的預設分類 Uncategorized 不受事件影響，名稱和顏色都不變，不會封存，也不會被刪除。已經開著的這個分類的 Edit Category 不跟著變：名稱欄和表單要存下的顏色仍是打開時的，下一次打開才是存著的值，按 Save 時照 SYNC-476.1；這個分類被永久刪除時（SYNC-40.1），表單也仍開著，名稱欄仍是打開時的；之後每次按 Save，不管改了名稱或顏色、只選了圖示，還是什麼都沒改，都照 CATEGORIES-16.1 顯示存不進去的提示，表單仍開著，不寫事件。
+WHEN an event of a shared ledger's category is applied, the mobile app SHALL make this stored category the merged result, and make the open screens show the new data without relaunching: a category whose three units have all arrived is a category of this shared ledger, and stays even when its name or color is the same as another category's in this scope (CATEGORIES-12.3 and CATEGORIES-13.3 check only what is typed); categories whose units have not all arrived appear on no screen; the group's default category Uncategorized is not affected by events: its name and color do not change, and it is never archived or deleted. An Edit Category of this category that is already open does not follow: the name field and the color the form is to save are still those when it opened, the stored values come only the next time it opens, and tapping Save follows SYNC-476.1; when this category is permanently deleted (SYNC-40.1), the form also stays open, and the name field is still the one when it opened; after that, every time Save is tapped, whether the name or color was changed, only an icon was chosen, or nothing was changed, the alert for when it cannot be saved shows as CATEGORIES-16.1 says, the form stays open, and no event is written.
 
-#### Scenario: 別支手機新增的分類
+#### Scenario: a category another phone adds
 
-- **WHEN** Brisbane 的 Group Categories 開著時，套用分類 Hotels（`#00ACC1`、沒有封存）的第一個事件
-- **THEN** 「CATEGORIES」下是九個預設分類和最後一列「Hotels」，色點是 `#00ACC1`；選了 Brisbane 的 New Expense 的分類清單有 Hotels
+- **WHEN** while Brisbane's Group Categories is open, the first event of the category Hotels (`#00ACC1`, not archived) is applied
+- **THEN** under "CATEGORIES" are the nine default categories and, as the last row, "Hotels", with a `#00ACC1` dot; the category list of New Expense with Brisbane selected has Hotels
 
-#### Scenario: 改名、改色、封存和還原
+#### Scenario: renaming, recoloring, archiving and restoring
 
-- **WHEN** 依序套用把 Shopping 改名為「Groceries」並改用 `#00ACC1`、把它封存、再把它還原的事件
-- **THEN** 先是第三列變成「Groceries」，色點是 `#00ACC1`；再來「CATEGORIES」下沒有它，「ARCHIVED」下是「Groceries」；最後它回到第三列
+- **WHEN** events renaming Shopping "Groceries" and changing it to `#00ACC1`, archiving it, and then restoring it are applied, in that order
+- **THEN** first the third row becomes "Groceries", with a `#00ACC1` dot; then the category is not under "CATEGORIES", and under "ARCHIVED" is "Groceries"; last, it comes back to the third row
 
-#### Scenario: 同名同色
+#### Scenario: the same name and color
 
-- **WHEN** 這支手機在 Brisbane 新增用 `#43A047` 的 Flights 之後，套用別支手機新增的「flights」、`#43A047` 的第一個事件
-- **THEN** 「CATEGORIES」下最後兩列是「Flights」和「flights」，色點都是 `#43A047`
+- **WHEN** after this phone adds Flights with `#43A047` in Brisbane, the first event of "flights" with `#43A047`, which another phone added, is applied
+- **THEN** the last two rows under "CATEGORIES" are "Flights" and "flights", each with a `#43A047` dot
 
 #### Scenario: Uncategorized
 
-- **WHEN** 有一筆支出使用 Brisbane 的 Uncategorized，套用把它改名為「Hacked」、改用 `#C62828` 並封存的事件，和永久刪除它的事件
-- **THEN** Brisbane 的 Group Categories 仍是九個預設分類，最後一列是「Uncategorized」，色點是 `#757575`，沒有「ARCHIVED」；那筆支出不變
+- **WHEN** an expense uses Brisbane's Uncategorized, and an event renaming it "Hacked", changing it to `#C62828` and archiving it, and an event permanently deleting it, are applied
+- **THEN** Brisbane's Group Categories still has the nine default categories, the last row is "Uncategorized", with a `#757575` dot, and there is no "ARCHIVED"; that expense does not change
 
-#### Scenario: 單位還沒到齊
+#### Scenario: not every unit has arrived yet
 
-- **WHEN** 手機還沒有 Hotels，套用只改它名稱為「Stays」的事件
-- **THEN** 列表沒有它；再套用它的第一個事件，最後一列是「Stays」
+- **WHEN** the phone does not have Hotels yet, and an event changing only its name to "Stays" is applied
+- **THEN** the list does not have it; when its first event is applied next, the last row is "Stays"
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 套用 Hotels 的第一個事件和把 Other 改名為「Misc」的事件之後重新啟動 app
-- **THEN** 第八列是「Misc」，最後一列是「Hotels」
+- **WHEN** after Hotels' first event and the event renaming Other "Misc" are applied, the app is relaunched
+- **THEN** the eighth row is "Misc", and the last row is "Hotels"
 
-#### Scenario: 分類表單開著時收到
+#### Scenario: received while the category form is open
 
-- **WHEN** Shopping 的 Edit Category 開著時，套用把 Shopping 改名為「Groceries」並改用 `#00ACC1` 的事件
-- **THEN** 開著的表單名稱仍是「Shopping」，選著 `#FBC02D`；按 Cancel 之後再打開，名稱是「Groceries」，選著 `#00ACC1`
+- **WHEN** while Shopping's Edit Category is open, an event renaming Shopping "Groceries" and changing it to `#00ACC1` is applied
+- **THEN** the open form's name is still "Shopping", with `#FBC02D` selected; after Cancel is tapped and the form is opened again, the name is "Groceries", with `#00ACC1` selected
 
-#### Scenario: 分類表單開著時被永久刪除
+#### Scenario: permanently deleted while the category form is open
 
-- **WHEN** Shopping 的 Edit Category 開著時，套用永久刪除 Shopping 的事件；先什麼都不改按 Save，再選 🎁 按 Save，再把名稱改成「Groceries」按 Save
-- **THEN** 刪除之後表單仍開著，名稱是「Shopping」；三次按 Save 都顯示「Unable to Save Category」，表單仍開著，沒有寫出事件；按 Cancel 之後 Brisbane 的 Group Categories 沒有 Shopping，也沒有 Groceries
+- **WHEN** while Shopping's Edit Category is open, an event permanently deleting Shopping is applied; Save is tapped first with nothing changed, then with 🎁 chosen, and then with the name changed to "Groceries"
+- **THEN** after the deletion the form is still open, and the name is "Shopping"; each of the three taps on Save shows "Unable to Save Category", the form stays open, and no event is written; after Cancel is tapped, Brisbane's Group Categories has no Shopping, and no Groceries either
 
-### Requirement: SYNC-40.1 套用永久刪除分類的事件
+### Requirement: SYNC-40.1 Applies events that permanently delete a category
 
-WHEN 套用永久刪除共同帳本分類的事件，the mobile app SHALL 把這個分類從本機資料刪掉，只留下刪除紀錄，它不再出現在任何畫面，有支出使用它時也一樣（SYNC-41.1）；之後不管再套用這個分類的什麼事件，它都不出現。
+WHEN an event permanently deleting a shared ledger's category is applied, the mobile app SHALL delete this category from the local data, leaving only its tombstone, and it no longer appears on any screen, even when an expense uses it (SYNC-41.1); whatever event of this category is applied afterwards, it does not appear.
 
-#### Scenario: 有支出使用的分類
+#### Scenario: a category an expense uses
 
-- **WHEN** Brisbane 的 Gym 有 Squat rack 和垃圾桶裡的 Chalk 兩筆支出，套用永久刪除 Gym 的事件
-- **THEN** 本機資料沒有 Gym，Brisbane 的 Group Categories 只有九個預設分類
+- **WHEN** Brisbane's Gym has two expenses, Squat rack and Chalk, which is in the trash, and an event permanently deleting Gym is applied
+- **THEN** the local data has no Gym, and Brisbane's Group Categories has only the nine default categories
 
-#### Scenario: 之後的事件
+#### Scenario: later events
 
-- **WHEN** 套用永久刪除 Other 的事件之後，再套用時間戳記比較晚、把它改名為「Misc」的事件，和一個帶著它三個單位的事件
-- **THEN** Brisbane 的 Group Categories 沒有 Other，也沒有 Misc
+- **WHEN** after an event permanently deleting Other is applied, an event with a later stamp renaming it "Misc", and an event carrying its three units, are applied
+- **THEN** Brisbane's Group Categories has no Other, and no Misc either
 
-### Requirement: SYNC-41.1 支出的分類是群組沒有的分類時顯示 Uncategorized
+### Requirement: SYNC-41.1 Shows Uncategorized when an expense's category is one the group does not have
 
-WHILE 共同帳本的支出合併後的分類不是這個群組現有的分類，是被永久刪除的，或這個群組從來沒有的，the mobile app SHALL 讓這筆支出存著並顯示這個群組的 Uncategorized：它的 ID、「Uncategorized」和 `#757575`，垃圾桶裡的支出也一樣；合併後的分類成為這個群組現有的分類之後，支出就存著並顯示合併後的分類。
+WHILE the merged category of a shared ledger's expense is not one of this group's existing categories, being one that was permanently deleted or one this group never had, the mobile app SHALL have this expense store and show this group's Uncategorized: its ID, "Uncategorized" and `#757575`, expenses in the trash too; once the merged category becomes one of this group's existing categories, the expense stores and shows the merged category.
 
-#### Scenario: 分類被別支手機永久刪除
+#### Scenario: the category is permanently deleted by another phone
 
-- **WHEN** Squat rack 和垃圾桶裡的 Chalk 都使用 Brisbane 的 Gym，套用永久刪除 Gym 的事件
-- **THEN** 兩筆支出存的分類都是 Brisbane 的 Uncategorized；支出清單上 Squat rack 的卡片和 Brisbane 的 Deleted Expenses 上 Chalk 的卡片，分類都是「Uncategorized」
+- **WHEN** Squat rack and Chalk, which is in the trash, each use Brisbane's Gym, and an event that permanently deletes Gym is applied
+- **THEN** the category each of the two expenses stores is Brisbane's Uncategorized; on Squat rack's card on the expense list and on Chalk's card on Brisbane's Deleted Expenses, the category is "Uncategorized" in each
 
-#### Scenario: 別支手機用了已經刪除的分類
+#### Scenario: another phone uses a category already deleted
 
-- **WHEN** 這支手機刪除 Brisbane 的 Other 之後，套用分類是 Other 的 Lunch 的第一個事件
-- **THEN** Lunch 存的分類是 Brisbane 的 Uncategorized，卡片上是「Uncategorized」
+- **WHEN** this phone deletes Brisbane's Other, and afterwards Lunch's first event, whose category is Other, is applied
+- **THEN** the category Lunch stores is Brisbane's Uncategorized, and the card has "Uncategorized"
 
-#### Scenario: 群組從來沒有的分類
+#### Scenario: a category the group never had
 
-- **WHEN** 接著套用把 Lunch 的分類改成一個這個群組沒有的 ID、名稱「Hotels」的事件
-- **THEN** Lunch 的分類仍是 Brisbane 的 Uncategorized
+- **WHEN** next, an event is applied that changes Lunch's category to an ID this group does not have, with the name "Hotels"
+- **THEN** Lunch's category is still Brisbane's Uncategorized
 
-#### Scenario: 分類比支出晚到
+#### Scenario: the category arrives later than the expense
 
-- **WHEN** 手機還沒有分類 Hotels，套用分類是 Hotels（`#00ACC1`）的 Lunch 的第一個事件，之後才套用 Hotels 的第一個事件
-- **THEN** 先是 Lunch 存的分類是 Brisbane 的 Uncategorized；Hotels 到了之後，Lunch 存的分類是 Hotels 的 ID、「Hotels」和 `#00ACC1`，卡片上是「Hotels」
+- **WHEN** while the phone does not have the category Hotels yet, Lunch's first event, whose category is Hotels (`#00ACC1`), is applied, and only afterwards is Hotels' first event applied
+- **THEN** at first, the category Lunch stores is Brisbane's Uncategorized; after Hotels arrives, the category Lunch stores is Hotels' ID, "Hotels" and `#00ACC1`, and the card has "Hotels"
 
-### Requirement: SYNC-42.1 分類依建立的時間戳記排列
+### Requirement: SYNC-42.1 Categories are in the order of their creation stamps
 
-The mobile app SHALL 讓共同帳本的分類依建立的時間戳記由早到晚排列（SYNC-1.1），不依事件到達的先後，所以每支手機上的順序都一樣；改名、改色、封存和還原都不改變位置（CATEGORIES-7.5、CATEGORIES-37.2）。
+The mobile app SHALL order a shared ledger's categories by their creation stamps, from earliest to latest (SYNC-1.1), not by the order in which events arrive, so the order is the same on every phone; renaming, recoloring, archiving and restoring do not change a category's position (CATEGORIES-7.5, CATEGORIES-37.2).
 
-#### Scenario: 比較早建立的後到
+#### Scenario: the one created earlier arrives later
 
-- **WHEN** 這支手機在 T+180000 新增 Flights 之後，才套用 `T+120000/0/phone-b` 新增 Hotels 的事件
-- **THEN** 「CATEGORIES」下是九個預設分類、Hotels、Flights
+- **WHEN** this phone adds Flights at T+180000, and only then is the event `T+120000/0/phone-b` adding Hotels applied
+- **THEN** under "CATEGORIES" are the nine default categories, Hotels, Flights
 
-#### Scenario: 同一毫秒建立
+#### Scenario: created in the same millisecond
 
-- **WHEN** 這支手機在 T+60000 新增 Flights（`T+60000/0/phone-a`），再套用 `T+60000/0/phone-b` 新增 Hotels 和 `T+60000/0/phone-0` 新增 Zoo 的事件
-- **THEN** 九個預設分類之後依序是 Zoo、Flights、Hotels
+- **WHEN** this phone adds Flights at T+60000 (`T+60000/0/phone-a`), and then the events `T+60000/0/phone-b` adding Hotels and `T+60000/0/phone-0` adding Zoo are applied
+- **THEN** after the nine default categories come, in order, Zoo, Flights, Hotels
 
-#### Scenario: 改名、改色、封存和還原
+#### Scenario: renaming, recoloring, archiving and restoring
 
-- **WHEN** 接著套用把 Zoo 改名為「Animals」並改色、把 Flights 封存、再把 Flights 還原的事件
-- **THEN** 九個預設分類之後依序是 Animals、Flights、Hotels
+- **WHEN** next, events are applied that rename Zoo to "Animals" and recolor it, archive Flights, and then restore Flights
+- **THEN** after the nine default categories come, in order, Animals, Flights, Hotels
 
-### Requirement: SYNC-472.3 選的圖示寫成只帶圖示這個單位的事件
+### Requirement: SYNC-472.3 The chosen icon is written as an event carrying only the icon unit
 
-WHEN 使用者在共同帳本的分類表單存下分類（CATEGORIES-68.2），而表單選的圖示和打開表單時這個分類選的圖示不同，the mobile app SHALL 在存下分類的同一個 SQLite transaction 裡，為這個分類另外寫一個只帶圖示這個單位的事件，排在 SYNC-38.3 為這次存檔寫的事件後面：值是選的圖示，選的是 Automatic 時是空值；根據的版本是打開表單時紀錄裡圖示這個單位的時間戳記，那時紀錄沒有這個單位就不帶。比的是打開表單時的圖示，不是存檔時的，和修改支出一樣（SYNC-23.5）：表單開著時套用的事件改了這個分類的圖示，而使用者沒有改表單選的圖示，存檔就不寫這個事件，存著的圖示仍是套用之後的值（SYNC-474.2）；使用者改了，寫出的事件根據的版本仍是打開表單時的那一個，那時沒有這個單位就不帶。打開表單之前套用的事件都算在打開表單時的紀錄裡：分類清單開著時套用的事件改了紀錄裡這個單位，而分類選的圖示沒有變（別支手機選了同一個圖示，或沒有選過圖示的分類收到空值的圖示），之後打開表單，根據的版本也是套用之後的時間戳記。新增分類時選了圖示也一樣：SYNC-38.3 的第一個事件不帶圖示，圖示在它後面的這個事件裡，不帶根據的版本。圖示沒有不同時不寫這個事件，也不為它取時間戳記：打開表單時分類沒有選的圖示，而表單選的是 Automatic；表單選的圖示和打開表單時的相同；或表單沒有任何一個圖示被選著（CATEGORIES-67.1），打開表單時就是這樣。所以沒有選過也沒有收到圖示的分類，紀錄沒有圖示這個單位，不是記成空值。圖示不和分類其他的單位寫在同一個事件裡（ADR-0067）。這個事件和 SYNC-38.3 的事件一樣照 SYNC-21.1 存下：事件 ID、格式版本和時間戳記都照它，這次存檔的任何一次寫入存不進去，分類的變更和這次存檔的事件就都不留下。
+WHEN the user saves a category on a shared ledger's category form (CATEGORIES-68.2), and the icon chosen in the form differs from this category's chosen icon when the form opened, the mobile app SHALL, in the same SQLite transaction that saves the category, write a separate event for this category carrying only the icon unit, after the event SYNC-38.3 writes for this save: the value is the icon chosen in the form, and null when Automatic is chosen; the version it is based on is the stamp of the icon unit in the record when the form opened, and none is carried when the record did not have this unit then. What is compared is the icon when the form opened, not the one at the save, as for editing an expense (SYNC-23.5): when an event applied while the form is open changes this category's icon and the user has not changed the icon chosen in the form, the save does not write this event, and the stored icon is still the value after applying (SYNC-474.2); when the user has changed it, the version the written event is based on is still the one when the form opened, and none is carried when there was no such unit then. Events applied before the form opens all count in the record when the form opened: when an event applied while the category list is open changes this unit in the record but the category's chosen icon stays the same (another phone chose the same icon, or a category never given an icon received a null icon), and the form is opened afterwards, the version it is based on is also the stamp after applying. The same goes for an icon chosen when a category is added: SYNC-38.3's first event does not carry the icon, which is in this event after it, with no version it is based on. When the icon does not differ, this event is not written, and no stamp is taken for it: the category had no chosen icon when the form opened, and Automatic is chosen in the form; the icon chosen in the form is the same as when the form opened; or no icon at all is chosen in the form (CATEGORIES-67.1), as it was when the form opened. So a category for which no icon has been chosen or received has no icon unit in its record, rather than one recorded as null. The icon is not written in the same event as the category's other units (ADR-0067). This event is stored by SYNC-21.1, as SYNC-38.3's events are: its event ID, format version and stamp all follow that requirement, and if any write of this save cannot be saved, neither the category's change nor any event of this save is kept.
 
-#### Scenario: 新增時選了圖示
+#### Scenario: an icon chosen when adding
 
-- **WHEN** 在 Brisbane 的 Group Categories 新增「Gym」，選 🎮
-- **THEN** 依序寫出兩個事件：`T+60000/0/phone-a` 帶著名稱「Gym」、顏色 `#43A047` 和沒有封存三個單位，不帶圖示；`T+60000/1/phone-a` 只帶圖示 🎮，沒有根據的版本
+- **WHEN** "Gym" is added on Brisbane's Group Categories, with 🎮 selected
+- **THEN** two events are written, in order: `T+60000/0/phone-a`, carrying the three units name "Gym", color `#43A047` and not archived, without the icon; `T+60000/1/phone-a`, carrying only the icon 🎮, with no version it is based on
 
-#### Scenario: 新增時是 Automatic
+#### Scenario: Automatic when adding
 
-- **WHEN** 在 Brisbane 的 Group Categories 新增「Gym」，沒有按「ICON」下的任何按鈕
-- **THEN** 只寫出一個事件，帶著名稱、顏色和沒有封存三個單位，不帶圖示
+- **WHEN** "Gym" is added on Brisbane's Group Categories, with no button under "ICON" tapped
+- **THEN** only one event is written, carrying the three units name, color and not archived, without the icon
 
-#### Scenario: 替原有的分類選圖示，再改，再改回 Automatic
+#### Scenario: choosing an icon for an existing category, changing it, then changing it back to Automatic
 
-- **WHEN** 依序在 Shopping 的 Edit Category 選 🎁 存檔、選 🛒 存檔、選 Automatic 存檔
-- **THEN** 三個事件依序只帶圖示 🎁、只帶圖示 🛒、只帶空值的圖示；第一個沒有根據的版本，第二個根據的版本是第一個事件的時間戳記，第三個根據的版本是第二個事件的
+- **WHEN** on Shopping's Edit Category, in order, 🎁 is chosen and saved, 🛒 is chosen and saved, and Automatic is selected and saved
+- **THEN** the three events carry, in order, only the icon 🎁, only the icon 🛒, and only a null icon; the first has no version it is based on, the version the second is based on is the first event's stamp, and the version the third is based on is the second event's
 
-#### Scenario: 改名又選圖示
+#### Scenario: renaming and choosing an icon
 
-- **WHEN** 在 Shopping 的 Edit Category 把名稱改成「Groceries」，選 🎁，按 Save
-- **THEN** 依序寫出兩個事件：`T+60000/0/phone-a` 只帶名稱「Groceries」和它根據的版本；`T+60000/1/phone-a` 只帶圖示 🎁
+- **WHEN** on Shopping's Edit Category, the name is changed to "Groceries", 🎁 is chosen, and Save is tapped
+- **THEN** two events are written, in order: `T+60000/0/phone-a`, carrying only the name "Groceries" and the version it is based on; `T+60000/1/phone-a`, carrying only the icon 🎁
 
-#### Scenario: 只改名
+#### Scenario: only renaming
 
-- **WHEN** Shopping 選了 🎁 之後，再把它改名為「Groceries」，沒有按「ICON」下的任何按鈕
-- **THEN** 改名只寫出一個事件，只帶名稱
+- **WHEN** after 🎁 is chosen for Shopping, it is renamed to "Groceries", with no button under "ICON" tapped
+- **THEN** the renaming writes only one event, carrying only the name
 
-#### Scenario: 什麼都沒改就存檔
+#### Scenario: saving with nothing changed
 
-- **WHEN** 替 Shopping 選 🎁（`T+60000/0/phone-a`）之後，依序打開它的 Edit Category 什麼都沒改就按 Save；再打開，按一次已經選著的「Select icon 🎁」才按 Save；在沒有選過圖示的 Health 的 Edit Category 按「Automatic icon」再按 Save；最後把 Other 改名為「Misc」
-- **THEN** 中間三次都沒有寫出事件；改名的事件的時間戳記是 `T+60000/1/phone-a`
+- **WHEN** after 🎁 is chosen for Shopping (`T+60000/0/phone-a`), in order: its Edit Category is opened and Save is tapped without changing anything; it is opened again, "Select icon 🎁", which is already selected, is tapped once, and only then is Save tapped; on the Edit Category of Health, never given an icon, "Automatic icon" and then Save are tapped; last, Other is renamed to "Misc"
+- **THEN** none of the three saves in between writes an event; the renaming event's stamp is `T+60000/1/phone-a`
 
-#### Scenario: 這個 app 沒有提供的圖示
+#### Scenario: an icon this app does not offer
 
-- **WHEN** 套用別支手機把 Shopping 的圖示改成 🦖 的事件之後，在這支手機把 Shopping 改名為「Groceries」，沒有按「ICON」下的任何按鈕；之後再打開它的 Edit Category，按「Automatic icon」再按 Save
-- **THEN** 改名只寫出只帶名稱的事件；第二次寫出只帶空值的圖示的事件，根據的版本是別支手機那個事件的時間戳記
+- **WHEN** after another phone's event changing Shopping's icon to 🦖 is applied, Shopping is renamed to "Groceries" on this phone, with no button under "ICON" tapped; afterwards its Edit Category is opened again, and "Automatic icon" and then Save are tapped
+- **THEN** the renaming writes only an event carrying only the name; the second save writes an event carrying only a null icon, and the version it is based on is the stamp of that event of the other phone
 
-#### Scenario: 從支出表單新增
+#### Scenario: adding from the expense form
 
-- **WHEN** 在選了 Brisbane 的 New Expense 從「+ Add New Category」新增 Gym，選 🎮，再按 Add 存下 Dinner
-- **THEN** 依序寫出 Gym 的第一個事件 `T+60000/0/phone-a`、只帶圖示 🎮 的事件 `T+60000/1/phone-a` 和 Dinner 的事件 `T+60000/2/phone-a`
+- **WHEN** on New Expense with Brisbane selected, Gym is added from "+ Add New Category" with 🎮 chosen, and then Add is tapped to store Dinner
+- **THEN** written, in order, are Gym's first event `T+60000/0/phone-a`, the event `T+60000/1/phone-a` carrying only the icon 🎮, and Dinner's event `T+60000/2/phone-a`
 
-#### Scenario: 不是共同帳本
+#### Scenario: not a shared ledger
 
-- **WHEN** 在 Manage Categories，或在不是共同帳本的 Tokyo 的 Group Categories，替 Shopping 選 🎁
-- **THEN** 沒有寫出事件（SYNC-26.1）
+- **WHEN** 🎁 is chosen for Shopping on Manage Categories, or on the Group Categories of Tokyo, which is not a shared ledger
+- **THEN** no event is written (SYNC-26.1)
 
-#### Scenario: 表單開著時別支手機選了圖示，使用者沒有改
+#### Scenario: another phone chooses an icon while the form is open, and the user does not change it
 
-- **WHEN** 這支手機新增使用 Shopping 的 Lunch（`T+60000/0/phone-a`）之後，打開 Shopping 的 Edit Category，這時套用 `T+30000/0/phone-b` 把 Shopping 的圖示改成 🎁 的事件；再把名稱改成「Groceries」，沒有按「ICON」下的任何按鈕，按 Save
-- **THEN** 存檔只寫出一個事件 `T+60000/1/phone-a`，只帶名稱；紀錄裡的圖示仍是 🎁，時間戳記仍是 `T+30000/0/phone-b`；再打開 Groceries 的 Edit Category，選著「Select icon 🎁」，Lunch 的卡片上的 emoji 是 🎁
+- **WHEN** after this phone adds Lunch, which uses Shopping (`T+60000/0/phone-a`), Shopping's Edit Category is opened, and at that point the event `T+30000/0/phone-b` changing Shopping's icon to 🎁 is applied; then the name is changed to "Groceries", with no button under "ICON" tapped, and Save is tapped
+- **THEN** the save writes only one event, `T+60000/1/phone-a`, carrying only the name; the icon in the record is still 🎁, and its stamp is still `T+30000/0/phone-b`; when Groceries' Edit Category is opened again, "Select icon 🎁" is marked as selected, and the emoji on Lunch's card is 🎁
 
-#### Scenario: 表單開著時別支手機改了圖示，使用者也改了
+#### Scenario: another phone changes the icon while the form is open, and the user changes it too
 
-- **WHEN** 這支手機替 Shopping 選了 🎁（`T+60000/0/phone-a`）之後打開它的 Edit Category，這時套用 `T+120000/0/phone-b` 把它的圖示改成 🛒 的事件，再在表單上選 🎮 按 Save；接著打開沒有選過圖示的 Health 的 Edit Category，這時套用 `T+120000/1/phone-b` 把它的圖示改成 🛒 的事件，再在表單上選 🎮 按 Save
-- **THEN** Shopping 的事件只帶圖示 🎮，根據的版本是打開表單時的 `T+60000/0/phone-a`；Health 的事件只帶圖示 🎮，沒有根據的版本；兩個分類存著的圖示都是 🎮
+- **WHEN** after this phone chooses 🎁 for Shopping (`T+60000/0/phone-a`), its Edit Category is opened, and at that point the event `T+120000/0/phone-b` changing its icon to 🛒 is applied, and then 🎮 is chosen in the form and Save is tapped; next, the Edit Category of Health, never given an icon, is opened, and at that point the event `T+120000/1/phone-b` changing its icon to 🛒 is applied, and then 🎮 is chosen in the form and Save is tapped
+- **THEN** Shopping's event carries only the icon 🎮, and the version it is based on is `T+60000/0/phone-a`, the one when the form opened; Health's event carries only the icon 🎮, with no version it is based on; the stored icon of the two categories is 🎮 in each
 
-#### Scenario: 分類清單開著時別支手機選了同一個圖示，表單開著時又選了一次
+#### Scenario: another phone chooses the same icon while the category list is open, and again while the form is open
 
-- **WHEN** 這支手機替 Shopping 選了 🎁（`T+60000/0/phone-a`）之後打開 Brisbane 的 Group Categories，這時套用 `T+120000/0/phone-b` 把 Shopping 的圖示改成 🎁 的事件，紀錄裡圖示的時間戳記成了 `T+120000/0/phone-b`；再打開 Shopping 的 Edit Category，表單開著時又套用 `T+180000/0/phone-b` 把 Shopping 的圖示改成 🎁 的事件，紀錄裡圖示的時間戳記成了 `T+180000/0/phone-b`；然後選 🎮 按 Save
-- **THEN** 打開時選著「Select icon 🎁」；存檔只寫出一個事件，只帶圖示 🎮，根據的版本是打開表單時的 `T+120000/0/phone-b`
+- **WHEN** after this phone chooses 🎁 for Shopping (`T+60000/0/phone-a`), Brisbane's Group Categories is opened, and at that point the event `T+120000/0/phone-b` changing Shopping's icon to 🎁 is applied, so the icon's stamp in the record becomes `T+120000/0/phone-b`; then Shopping's Edit Category is opened, and while the form is open, the event `T+180000/0/phone-b` changing Shopping's icon to 🎁 is applied too, so the icon's stamp in the record becomes `T+180000/0/phone-b`; then 🎮 is selected and Save is tapped
+- **THEN** when it opens, "Select icon 🎁" is marked as selected; the save writes only one event, carrying only the icon 🎮, and the version it is based on is `T+120000/0/phone-b`, the one when the form opened
 
-#### Scenario: 分類清單開著時，沒有選過圖示的分類收到空值的圖示
+#### Scenario: while the category list is open, a category never given an icon receives a null icon
 
-- **WHEN** Brisbane 的 Group Categories 開著時，套用 `T+30000/0/phone-b` 把沒有選過圖示的 Health 的圖示改成空值的事件，紀錄裡有了空值的圖示，時間戳記是 `T+30000/0/phone-b`；再打開 Health 的 Edit Category，選 🎮 按 Save
-- **THEN** 打開時選著「Automatic icon」；存檔只寫出一個事件 `T+60000/0/phone-a`，只帶圖示 🎮，根據的版本是 `T+30000/0/phone-b`
+- **WHEN** while Brisbane's Group Categories is open, the event `T+30000/0/phone-b` changing the icon of Health, never given an icon, to null is applied, so the record has a null icon, with the stamp `T+30000/0/phone-b`; then Health's Edit Category is opened, and 🎮 is selected and Save is tapped
+- **THEN** when it opens, "Automatic icon" is marked as selected; the save writes only one event, `T+60000/0/phone-a`, carrying only the icon 🎮, and the version it is based on is `T+30000/0/phone-b`
 
-#### Scenario: 存不進去
+#### Scenario: it cannot be saved
 
-- **WHEN** 資料庫寫不進去時，在 Shopping 的 Edit Category 選 🎁，按 Save
-- **THEN** 沒有待上傳的事件，Shopping 也沒有選的圖示（SYNC-21.1）
+- **WHEN** while the database cannot be written, 🎁 is chosen on Shopping's Edit Category, and Save is tapped
+- **THEN** there are no events waiting to upload, and Shopping has no chosen icon either (SYNC-21.1)
 
-#### Scenario: 存到一半寫不進去
+#### Scenario: nothing can be written partway through saving
 
-- **WHEN** 在 Shopping 的 Edit Category 把名稱改成「Groceries」，選 🎁，按 Save，而這次存檔的寫入從某一次起寫不進去，不管是哪一次
-- **THEN** 每一次都沒有待上傳的事件，Shopping 的名稱沒變，也沒有選的圖示；都寫得進去的那一次，依序寫出只帶名稱的 `T+60000/0/phone-a` 和只帶圖示的 `T+60000/1/phone-a`
+- **WHEN** on Shopping's Edit Category, the name is changed to "Groceries", 🎁 is chosen, and Save is tapped, and from one of this save's writes on, nothing can be written, whichever write it is
+- **THEN** each time, there are no events waiting to upload, Shopping's name has not changed, and it has no chosen icon; in the run in which every write can be written, `T+60000/0/phone-a`, carrying only the name, and `T+60000/1/phone-a`, carrying only the icon, are written in order
 
-#### Scenario: 新增分類存到一半寫不進去
+#### Scenario: nothing can be written partway through saving a new category
 
-- **WHEN** 在 Brisbane 的 Group Categories 新增「Gym」，選 🎮，按 Add，而這次存檔的寫入從某一次起寫不進去，不管是哪一次
-- **THEN** 每一次都顯示「Unable to Save Category」，沒有待上傳的事件，Brisbane 也沒有 Gym 這個分類；都寫得進去的那一次，依序寫出帶名稱「Gym」、顏色 `#43A047` 和沒有封存三個單位的 `T+60000/0/phone-a`，和只帶圖示 🎮 的 `T+60000/1/phone-a`；Gym 的紀錄裡圖示是 🎮，時間戳記是 `T+60000/1/phone-a`
+- **WHEN** "Gym" is added on Brisbane's Group Categories, 🎮 is chosen, and Add is tapped, and from one of this save's writes on, nothing can be written, whichever write it is
+- **THEN** each time, "Unable to Save Category" shows, there are no events waiting to upload, and Brisbane has no category Gym either; in the run in which every write can be written, `T+60000/0/phone-a`, carrying the three units name "Gym", color `#43A047` and not archived, and `T+60000/1/phone-a`, carrying only the icon 🎮, are written in order; in Gym's record, the icon is 🎮 and its stamp is `T+60000/1/phone-a`
 
-### Requirement: SYNC-473.1 群組變成共同帳本時，選了圖示的分類記下圖示這個單位
+### Requirement: SYNC-473.1 When a group becomes a shared ledger, categories with a chosen icon record the icon unit
 
-WHEN 群組變成共同帳本（SYNC-20.1），the mobile app SHALL 在同一個 SQLite transaction 裡，替它每個選了圖示的分類另外記下圖示這個單位，封存的分類也一樣：值是存著的圖示，這個 app 沒有提供的圖示也照樣記下（CATEGORIES-65.1），時間戳記是這個分類在 SYNC-20.1 拿到的那一個；沒有選圖示的分類不記這個單位，不是記成空值。所以這支手機的快照帶著這些圖示（SYNC-114.3），匯入它的手機存下並顯示（SYNC-474.2）。
+WHEN a group becomes a shared ledger (SYNC-20.1), the mobile app SHALL, in the same SQLite transaction, also record the icon unit for each of its categories with a chosen icon, archived categories too: the value is the stored icon, an icon this app does not offer being recorded all the same (CATEGORIES-65.1), and the stamp is the one this category got in SYNC-20.1; a category with no chosen icon does not record this unit, rather than recording it as null. So this phone's snapshot carries these icons (SYNC-114.3), and the phone importing it stores and shows them (SYNC-474.2).
 
-#### Scenario: 選了圖示和沒有選的分類
+#### Scenario: categories with and without a chosen icon
 
-- **WHEN** Brisbane 還不是共同帳本時，Shopping 選了 🎁，Health 沒有選；Brisbane 在 T 變成共同帳本之後，把 Shopping 的圖示改成 🛒，再替 Health 選 🎮
-- **THEN** 變成共同帳本時沒有寫出事件；改 Shopping 圖示的事件，圖示根據的版本是毫秒 T、裝置 ID `phone-a` 的時間戳記，和之後把 Shopping 改名的事件裡名稱根據的版本是同一個；替 Health 選圖示的事件沒有根據的版本
+- **WHEN** while Brisbane is not yet a shared ledger, 🎁 is chosen for Shopping, and none for Health; after Brisbane becomes a shared ledger at T, Shopping's icon is changed to 🛒, and then 🎮 is chosen for Health
+- **THEN** no event is written when it becomes a shared ledger; in the event changing Shopping's icon, the version the icon is based on is the stamp with the milliseconds T and the device ID `phone-a`, the same one as the version the name is based on in a later event renaming Shopping; the event choosing Health's icon has no version it is based on
 
-#### Scenario: 封存的分類
+#### Scenario: an archived category
 
-- **WHEN** Brisbane 還不是共同帳本時，有支出使用的 Gym 選了 🎮，再被封存；Brisbane 變成共同帳本之後，還原 Gym，再把它的圖示改成 🏃
-- **THEN** 依序寫出只改「是否封存」和只改圖示的兩個事件，都帶著根據的版本，毫秒是 T
+- **WHEN** while Brisbane is not yet a shared ledger, 🎮 is chosen for Gym, which an expense uses, and then Gym is archived; after Brisbane becomes a shared ledger, Gym is restored, and then its icon is changed to 🏃
+- **THEN** two events are written, in order, one changing only "whether it is archived" and one changing only the icon, each carrying the version it is based on, whose milliseconds are T
 
-#### Scenario: 這支手機的快照
+#### Scenario: this phone's snapshot
 
-- **WHEN** Brisbane 還不是共同帳本時，Shopping 選了 🎁；Brisbane 變成共同帳本，這支手機上傳快照
-- **THEN** 快照裡 Shopping 有四個單位，圖示是 🎁，時間戳記和它其他三個單位的一樣；Health 只有三個單位，沒有圖示這個單位
+- **WHEN** while Brisbane is not yet a shared ledger, 🎁 is chosen for Shopping; Brisbane becomes a shared ledger, and this phone uploads a snapshot
+- **THEN** in the snapshot, Shopping has four units, and its icon is 🎁, with the same stamp as its other three units; Health has only three units, with no icon unit
 
-### Requirement: SYNC-474.2 收到的圖示存進分類，照常顯示
+### Requirement: SYNC-474.2 A received icon is stored in the category and shown as usual
 
-WHEN 套用共同帳本的分類的事件，或匯入快照（SYNC-124.2），the mobile app SHALL 讓存著的這個分類選的圖示是合併後圖示這個單位的值：是文字時就是那段文字，這個 app 沒有提供的也照樣存下（CATEGORIES-65.1）；是空值，或合併後沒有這個單位時，分類沒有選的圖示。只改名稱、顏色或是否封存的事件不動存著的圖示。開著的畫面不必重新啟動就照新的資料顯示（SYNC-39.2）：卡片上的 emoji（CATEGORIES-64.1）；Edit Category 是下一次打開時選著合併後的圖示（CATEGORIES-67.1），已經開著的分類表單選著的圖示不跟著變，它存檔時照 SYNC-472.3。這支手機自己改圖示的事件不套用而退回時（SYNC-351.1），存著的圖示是退回之後的結果。群組的 Uncategorized 不受事件影響（SYNC-39.2）；不管本機資料替它存著什麼圖示，它的 emoji 都照名稱（CATEGORIES-64.1）。
+WHEN an event of a shared ledger's category is applied, or a snapshot is imported (SYNC-124.2), the mobile app SHALL make this category's stored chosen icon the merged value of the icon unit: when it is text, it is that text, stored all the same when this app does not offer it (CATEGORIES-65.1); when it is null, or when there is no such unit after merging, the category has no chosen icon. An event that changes only the name, color or whether it is archived leaves the stored icon alone. Open screens show the new data without a relaunch (SYNC-39.2): the emoji on the cards (CATEGORIES-64.1); Edit Category marks the merged icon as selected the next time it opens (CATEGORIES-67.1), and the icon selected on a category form already open does not change with it, its save following SYNC-472.3. When an event with which this phone itself changed the icon is not applied and is rolled back (SYNC-351.1), the stored icon is the result after the rollback. The group's Uncategorized is not affected by events (SYNC-39.2); whatever icon the local data stores for it, its emoji follows its name (CATEGORIES-64.1).
 
-#### Scenario: 別支手機選了圖示
+#### Scenario: another phone chooses an icon
 
-- **WHEN** Brisbane 的 Lunch 使用 Shopping，支出清單開著時，套用把 Shopping 的圖示改成 🎁 的事件
-- **THEN** Lunch 的卡片上的 emoji 從 🛍️ 變成 🎁；之後打開 Shopping 的 Edit Category，選著「Select icon 🎁」
+- **WHEN** Brisbane's Lunch uses Shopping, and while the expense list is open, an event changing Shopping's icon to 🎁 is applied
+- **THEN** the emoji on Lunch's card changes from 🛍️ to 🎁; when Shopping's Edit Category is opened afterwards, "Select icon 🎁" is marked as selected
 
-#### Scenario: 分類表單開著時收到
+#### Scenario: received while the category form is open
 
-- **WHEN** Shopping 的 Edit Category 開著，選著「Automatic icon」，這時套用把 Shopping 的圖示改成 🎁 的事件
-- **THEN** 開著的表單仍選著「Automatic icon」；按 Cancel 之後再打開，選著「Select icon 🎁」
+- **WHEN** Shopping's Edit Category is open with "Automatic icon" chosen, and at that point an event changing Shopping's icon to 🎁 is applied
+- **THEN** the open form still has "Automatic icon" marked as selected; after Cancel is tapped and it is opened again, "Select icon 🎁" is marked as selected
 
-#### Scenario: 別支手機新增帶著圖示的分類
+#### Scenario: another phone adds a category with an icon
 
-- **WHEN** 套用分類 Hotels 的第一個事件（「Hotels」、`#00ACC1`、沒有封存），再套用只帶圖示 🏨 的事件；或套用一個帶著這四個單位的第一個事件
-- **THEN** 兩種情況，Brisbane 的 Group Categories 最後一列都是「Hotels」，它的 Edit Category 選著「Select icon 🏨」
+- **WHEN** the first event of the category Hotels ("Hotels", `#00ACC1`, not archived) is applied, and then an event carrying only the icon 🏨; or one first event carrying these four units is applied
+- **THEN** in each of the two cases, the last row of Brisbane's Group Categories is "Hotels", and its Edit Category has "Select icon 🏨" marked as selected
 
-#### Scenario: 改回沒有選
+#### Scenario: changed back to no chosen icon
 
-- **WHEN** Shopping 的圖示是 🎁 時，套用時間戳記比較晚、把它的圖示改成空值的事件
-- **THEN** Lunch 的卡片上的 emoji 是 🛍️；Shopping 的 Edit Category 選著「Automatic icon」
+- **WHEN** while Shopping's icon is 🎁, an event with a later stamp that changes its icon to null is applied
+- **THEN** the emoji on Lunch's card is 🛍️; Shopping's Edit Category has "Automatic icon" marked as selected
 
-#### Scenario: 只改名稱的事件
+#### Scenario: an event that changes only the name
 
-- **WHEN** 這支手機替 Shopping 選了 🎁 之後，套用別支手機只把 Shopping 的名稱改成「Groceries」的事件、只改它的顏色的事件，和只把它封存的事件
-- **THEN** Lunch 的卡片上的分類是「Groceries (Archived)」，emoji 仍是 🎁；紀錄裡圖示的時間戳記仍是這支手機選它的那個事件的
+- **WHEN** after this phone chooses 🎁 for Shopping, these events of another phone are applied: one changing only Shopping's name to "Groceries", one changing only its color, and one only archiving it
+- **THEN** the category on Lunch's card is "Groceries (Archived)", and the emoji is still 🎁; the icon's stamp in the record is still that of the event with which this phone chose it
 
-#### Scenario: 比較早的圖示後到
+#### Scenario: an earlier icon arrives later
 
-- **WHEN** 這支手機在 T+60000 替 Shopping 選了 🎁 之後，套用 `T+30000/0/phone-b` 把它的圖示改成 🛒 的事件；再套用 `T+120000/0/phone-b` 把它改成 🛒 的事件
-- **THEN** 先是仍選著 🎁；後來是 🛒
+- **WHEN** after this phone chooses 🎁 for Shopping at T+60000, the event `T+30000/0/phone-b` changing its icon to 🛒 is applied; then the event `T+120000/0/phone-b` changing it to 🛒 is applied
+- **THEN** at first, 🎁 is still the one selected; afterwards it is 🛒
 
-#### Scenario: 圖示比第一個事件早到
+#### Scenario: the icon arrives before the first event
 
-- **WHEN** 手機還沒有分類 Hotels，套用只帶它的圖示 🏨 的事件，之後才套用它的第一個事件
-- **THEN** 先是列表沒有 Hotels（SYNC-39.2）；第一個事件到了之後，最後一列是「Hotels」，它的 Edit Category 選著「Select icon 🏨」
+- **WHEN** while the phone does not have the category Hotels yet, an event carrying only its icon 🏨 is applied, and only afterwards is its first event applied
+- **THEN** at first, the list has no Hotels (SYNC-39.2); after the first event arrives, the last row is "Hotels", and its Edit Category has "Select icon 🏨" marked as selected
 
 #### Scenario: Uncategorized
 
-- **WHEN** Brisbane 的 Snack 使用 Uncategorized，套用把 Uncategorized 的圖示改成 🎁 的事件
-- **THEN** Snack 的卡片上的 emoji 仍是 🏷️；Uncategorized 的紀錄沒有圖示這個單位
+- **WHEN** Brisbane's Snack uses Uncategorized, and an event changing Uncategorized's icon to 🎁 is applied
+- **THEN** the emoji on Snack's card is still 🏷️; Uncategorized's record has no icon unit
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 套用把 Shopping 的圖示改成 🎁 的事件之後重新啟動 app
-- **THEN** Lunch 的卡片上的 emoji 是 🎁
+- **WHEN** after an event changing Shopping's icon to 🎁 is applied, the app is relaunched
+- **THEN** the emoji on Lunch's card is 🎁
 
-#### Scenario: 已經有這些分類的手機匯入快照
+#### Scenario: a phone that already has these categories imports a snapshot
 
-- **WHEN** Casey 的手機上 Shopping 和 Health 的圖示都是 🎁；它沒有再同步，就匯入 Taylor 的手機上傳的快照，快照裡 Shopping 的圖示是時間戳記比較晚的 🎮，Health 的是時間戳記比較晚的空值
-- **THEN** Casey 的手機上 Shopping 選的圖示是 🎮，Health 沒有選的圖示
+- **WHEN** on Casey's phone, Shopping's and Health's icons are each 🎁; without syncing again, it imports the snapshot Taylor's phone uploaded, in which Shopping's icon is 🎮 with a later stamp, and Health's is null with a later stamp
+- **THEN** on Casey's phone, Shopping's chosen icon is 🎮, and Health has no chosen icon
 
-#### Scenario: 自己的事件不套用
+#### Scenario: its own event is not applied
 
-- **WHEN** 這支手機替 Shopping 選了 🎁，那個事件上傳之後因為時鐘不套用（SYNC-9.1），這支手機收到它
-- **THEN** Shopping 沒有選的圖示：Lunch 的卡片上的 emoji 是 🛍️，Shopping 的 Edit Category 選著「Automatic icon」；這個事件記成沒有套用的變更（SYNC-350.1）
+- **WHEN** this phone chooses 🎁 for Shopping, that event is uploaded and then not applied because of the clock (SYNC-9.1), and this phone receives it
+- **THEN** Shopping has no chosen icon: the emoji on Lunch's card is 🛍️, and Shopping's Edit Category has "Automatic icon" marked as selected; this event is recorded as a change not applied (SYNC-350.1)
 
-### Requirement: SYNC-475.1 成員的手機同步之後，分類的圖示都一樣
+### Requirement: SYNC-475.1 After the members' phones sync, the categories' icons are the same on each
 
-WHEN 一支成員手機替共同帳本的分類選了圖示、改了圖示或改回 Automatic，而每支成員手機都同步過，the mobile app SHALL 讓每支成員手機上這個分類選的圖示都一樣，之後才加入、從快照開始的手機也一樣（SYNC-125.4）。
+WHEN a member phone chooses an icon for a shared ledger's category, changes the icon or changes it back to Automatic, and every member phone has synced, the mobile app SHALL make this category's chosen icon the same on every member phone, phones that join later and start from a snapshot too (SYNC-125.4).
 
-#### Scenario: 兩支手機
+#### Scenario: two phones
 
-- **WHEN** Taylor 的手機替 Brisbane 的 Shopping 選 🎁，新增選了 🎮 的 Gym；Casey 的手機離線時把 Shopping 改名為「Groceries」；兩支手機都同步
-- **THEN** 兩支手機上，Groceries 選的圖示都是 🎁，Gym 的都是 🎮，沒有選過的 Health 都沒有選的圖示
+- **WHEN** Taylor's phone chooses 🎁 for Brisbane's Shopping and adds Gym with 🎮 chosen; Casey's phone, while offline, renames Shopping to "Groceries"; the two phones each sync
+- **THEN** on each of the two phones, Groceries' chosen icon is 🎁, Gym's is 🎮, and Health, never given an icon, has no chosen icon
 
-#### Scenario: 再改，再改回 Automatic
+#### Scenario: changing it again, then changing it back to Automatic
 
-- **WHEN** 兩支手機都有 Shopping 的圖示 🎁 之後，Casey 的手機把它改成 🎮，兩支手機都同步；Taylor 的手機再把它改回 Automatic，兩支手機都同步
-- **THEN** 先是兩支手機上都是 🎮；後來兩支手機上 Shopping 都沒有選的圖示
+- **WHEN** after the two phones each have Shopping's icon 🎁, Casey's phone changes it to 🎮, and the two phones each sync; Taylor's phone then changes it back to Automatic, and the two phones each sync
+- **THEN** at first, it is 🎮 on each of the two phones; afterwards Shopping has no chosen icon on either of the two phones
 
-#### Scenario: 之後加入的手機
+#### Scenario: a phone that joins later
 
-- **WHEN** Shopping 選了 🎁 之後，一支新的手機加入 Brisbane，匯入 Taylor 的手機上傳的快照
-- **THEN** 新手機上 Shopping 選的圖示是 🎁，沒有選過圖示的 Health 沒有選的圖示
+- **WHEN** after 🎁 is chosen for Shopping, a new phone joins Brisbane and imports the snapshot Taylor's phone uploaded
+- **THEN** on the new phone, Shopping's chosen icon is 🎁, and Health, never given an icon, has no chosen icon
 
-### Requirement: SYNC-43.1 交來的事件不能套用時丟出錯誤
+### Requirement: SYNC-43.1 Throws an error when the events given cannot be applied
 
-IF 交給手機 app 套用的事件裡有不認得格式版本的事件（SYNC-3.1），或它們所屬的群組在這支手機上不是共同帳本，THEN the mobile app SHALL 丟出錯誤，這一次交來的事件一個都不套用，本機資料不變。
+IF the events given to the mobile app to apply include an event with an unsupported format version (SYNC-3.1), or the group they belong to is not a shared ledger on this phone, THEN the mobile app SHALL throw an error, apply none of the events given this time, and leave the local data unchanged.
 
-#### Scenario: 不認得的格式版本
+#### Scenario: an unsupported format version
 
-- **WHEN** 一起套用 Lunch 的第一個事件和一個格式版本是 2 的事件
-- **THEN** 丟出錯誤，本機資料和之前一樣，沒有 Lunch；之後只套用 Lunch 的第一個事件，支出清單就有 Lunch
+- **WHEN** Lunch's first event and an event whose format version is 2 are applied together
+- **THEN** an error is thrown, and the local data is the same as before, with no Lunch; when afterwards only Lunch's first event is applied, the expense list has Lunch
 
-#### Scenario: 不是共同帳本的群組
+#### Scenario: a group that is not a shared ledger
 
-- **WHEN** 對不是共同帳本的 Tokyo 套用 Lunch 的第一個事件
-- **THEN** 丟出錯誤，本機資料和之前一樣
+- **WHEN** Lunch's first event is applied to Tokyo, which is not a shared ledger
+- **THEN** an error is thrown, and the local data is the same as before
 
-### Requirement: SYNC-44.1 套用的事件讓支出離開垃圾桶時收起它的 Undo 提示
+### Requirement: SYNC-44.1 Hides an expense's Undo message when an applied event takes it out of the trash
 
-WHEN 套用的事件把共同帳本的一筆支出從垃圾桶還原，或把它永久刪除，而這支手機上這一筆的 Undo 提示（LEDGER-73.3）還在，the mobile app SHALL 立刻收起這個提示；別筆支出的 Undo 提示不受影響。
+WHEN an applied event restores an expense of a shared ledger from the trash, or permanently deletes it, and this expense's Undo message (LEDGER-73.3) is still showing on this phone, the mobile app SHALL hide that message at once; the Undo messages of other expenses are not affected.
 
-#### Scenario: 別支手機還原
+#### Scenario: another phone restores it
 
-- **WHEN** 把 Dinner 移到垃圾桶，Undo 提示還在時，套用別支手機把 Dinner 還原的事件
-- **THEN** 提示收起；支出清單有 Dinner 的卡片
+- **WHEN** Dinner is moved to the trash, and while the Undo message is still showing, another phone's event restoring Dinner is applied
+- **THEN** the message is hidden; the expense list has Dinner's card
 
-#### Scenario: 別支手機永久刪除
+#### Scenario: another phone permanently deletes it
 
-- **WHEN** 把 Dinner 移到垃圾桶，Undo 提示還在時，套用永久刪除 Dinner 的事件
-- **THEN** 提示收起
+- **WHEN** Dinner is moved to the trash, and while the Undo message is still showing, an event permanently deleting Dinner is applied
+- **THEN** the message is hidden
 
-#### Scenario: 還原的是別筆
+#### Scenario: another expense is restored
 
-- **WHEN** 有 Dinner 和你付款、自己分攤的 Taxi，依序把 Taxi 和 Dinner 移到垃圾桶，Dinner 的 Undo 提示還在時，套用別支手機把 Taxi 還原的事件
-- **THEN** 支出清單有 Taxi 的卡片；Dinner 的提示仍在
+- **WHEN** there are Dinner and Taxi, paid by you and shared by you alone, Taxi and Dinner are moved to the trash in order, and while Dinner's Undo message is still showing, another phone's event restoring Taxi is applied
+- **THEN** the expense list has Taxi's card; Dinner's message is still showing
 
-### Requirement: SYNC-129.1 這支手機記著自己的金額修改
+### Requirement: SYNC-129.1 This phone records its own money change
 
-WHEN 這支手機寫下帶著共同帳本支出金額那一組的事件，也就是新增這筆支出或把個人支出改成共同帳本的支出（SYNC-22.3）、存下改了金額那一組的修改（SYNC-23.5），或使用者選了 Use Mine（SYNC-132.1），the mobile app SHALL 在存下這個事件的同一個 SQLite transaction 裡，把這個事件的時間戳記和它帶的金額那一組記成這支手機對這筆支出自己的金額修改，取代原本記著的，這筆支出也不再是被蓋掉過的支出；沒有帶金額那一組的事件不改它。它重新啟動 app 之後還在；套用收到的事件不把它記成自己的金額修改，也不改已經記著的那一組，這支手機自己寫的事件再收到時也一樣，記著的時間戳記只照 SYNC-133.1 換；群組變成共同帳本時（SYNC-20.1）不替任何支出記。
+WHEN this phone writes an event that carries a shared ledger expense's money unit, that is, adding that expense or changing a personal expense into a shared ledger's expense (SYNC-22.3), storing a change that changed the money unit (SYNC-23.5), or the user choosing Use Mine (SYNC-132.1), the mobile app SHALL, in the same SQLite transaction that stores this event, record this event's stamp and the money unit it carries as this phone's own money change to that expense, replacing the one already recorded, and that expense is also no longer an overwritten expense; an event that carries no money unit does not change it. It is still there after the app is relaunched; applying a received event does not record it as an own money change, nor change the unit already recorded, and the same holds when an event this phone wrote itself is received again; the recorded stamp is replaced only as SYNC-133.1 says; when a group becomes a shared ledger (SYNC-20.1), none is recorded for any expense.
 
-#### Scenario: 新增也算
+#### Scenario: adding counts too
 
-- **WHEN** 新增 Dinner 之後，套用 `T+120000/0/phone-b` 把金額那一組改成 9000、沒有帶根據的版本的事件
-- **THEN** Dinner 需要確認：你的那一組是新增時的 10001 USD、Casey 付 10001、分攤依序是 Blake 3334、Taylor 3334、Casey 3333
+- **WHEN** after Dinner is added, an event `T+120000/0/phone-b` that changes the money unit to 9000 and carries no version it is based on is applied
+- **THEN** Dinner needs review: your unit is the one from when it was added, 10001 USD, Casey paying 10001, the shares, in order, Blake 3334, Taylor 3334, Casey 3333
 
-#### Scenario: 最後一次才算
+#### Scenario: only the last one counts
 
-- **WHEN** 新增 Dinner，把金額改成 120.00，之後套用別支手機的 90.00，它根據的是新增時的 `T+60000/0/phone-a`；或同樣的事件，根據的版本是 `T+60000/1/phone-a`
-- **THEN** 前者 Dinner 需要確認，你的那一組是 12000 的那一組；後者不需要確認
+- **WHEN** Dinner is added, the amount is changed to 120.00, and then another phone's 90.00 is applied, based on `T+60000/0/phone-a`, the stamp from when Dinner was added; or the same event, with `T+60000/1/phone-a` as the version it is based on
+- **THEN** in the former, Dinner needs review, and your unit is the 12000 one; in the latter, it does not need review
 
-#### Scenario: 只改別的單位
+#### Scenario: changing only other units
 
-- **WHEN** 把金額改成 120.00 之後，再把 Dinner 的標題改成「Supper」（`T+60000/2/phone-a`）；之後套用 `T+120000/0/phone-b`、根據 `T+60000/1/phone-a` 把金額那一組改成 9000 的事件
-- **THEN** Dinner 是 9000 的那一組，不需要確認：自己的金額修改仍是 `T+60000/1/phone-a` 的那一次
+- **WHEN** after the amount is changed to 120.00, Dinner's title is changed to "Supper" (`T+60000/2/phone-a`); after that, an event `T+120000/0/phone-b` that changes the money unit to 9000, based on `T+60000/1/phone-a`, is applied
+- **THEN** Dinner's money unit is the 9000 one, and it does not need review: the own money change is still the one at `T+60000/1/phone-a`
 
-#### Scenario: 變成共同帳本之前就有的支出
+#### Scenario: an expense that existed before it became a shared ledger
 
-- **WHEN** Brisbane 有 Dinner 時才變成共同帳本；之後套用 `T+120000/0/phone-b` 把金額那一組改成 9000 的事件，它帶著毫秒 T 的根據的版本，或沒有帶
-- **THEN** Dinner 是 9000 的那一組，不需要確認：這支手機沒有改過它的金額那一組
+- **WHEN** Brisbane becomes a shared ledger only once it has Dinner; after that, an event `T+120000/0/phone-b` that changes the money unit to 9000 is applied, carrying a version it is based on with the milliseconds T, or carrying none
+- **THEN** Dinner's money unit is the 9000 one, and it does not need review: this phone has not changed its money unit
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 把金額改成 120.00 之後重新啟動 app，再套用別支手機的 90.00
-- **THEN** Dinner 需要確認，你的那一組是 12000 的那一組
+- **WHEN** after the amount is changed to 120.00, the app is relaunched, and then another phone's 90.00 is applied
+- **THEN** Dinner needs review, and your unit is the 12000 one
 
-#### Scenario: 自己寫的事件再收到
+#### Scenario: events this phone wrote itself received again
 
-- **WHEN** 把金額改成 120.00、套用別支手機的 90.00、選了 Keep Current 之後，把這支手機寫的兩個事件和別支手機的那個事件當成收到的事件再套用一次
-- **THEN** 本機資料不變，Dinner 不需要確認
+- **WHEN** after the amount is changed to 120.00, another phone's 90.00 is applied and Keep Current is chosen, the two events this phone wrote and the other phone's event are applied again as received events
+- **THEN** the local data does not change, and Dinner does not need review
 
-#### Scenario: 需要確認時又改了金額
+#### Scenario: the amount changed again while it needs review
 
-- **WHEN** Dinner 需要確認（現在的那一組是 9000 的，你的那一組是 12000 的）時，把金額改成「70.00」，寫出 `T+120000/1/phone-a` 的事件；之後套用 `T+180000/0/phone-c`、根據 `T+120000/1/phone-a` 把金額那一組改成 8000 的事件
-- **THEN** 改了金額之後 Dinner 不需要確認；套用之後 Dinner 是 8000 的那一組，仍不需要確認：寫它的手機看過你的 70.00，Dinner 也不再是被蓋掉過的支出
+- **WHEN** while Dinner needs review (the current unit being the 9000 one, and yours the 12000 one), the amount is changed to "70.00", writing the event `T+120000/1/phone-a`; after that, an event `T+180000/0/phone-c` that changes the money unit to 8000, based on `T+120000/1/phone-a`, is applied
+- **THEN** after the amount is changed, Dinner does not need review; after the event is applied, Dinner's money unit is the 8000 one, and it still does not need review: the phone that wrote it had seen your 70.00, and Dinner is no longer an overwritten expense either
 
-### Requirement: SYNC-130.1 套用蓋掉自己金額修改的事件時，記下這筆支出被蓋掉過
+### Requirement: SYNC-130.1 Records that an expense has been overwritten when applying an event that overwrites the phone's own money change
 
-WHEN 手機 app 套用一個可以套用的事件（SYNC-28.3），這支手機記著它指的那筆支出自己的金額修改，而且這個事件蓋掉了那次修改（SYNC-14.2），the mobile app SHALL 在存下這次套用的同一個 SQLite transaction 裡，把這筆支出記成被蓋掉過的支出；這個記號重新啟動 app 之後還在，到這支手機再寫下它的金額那一組（SYNC-129.1）或使用者選了 Keep Current（SYNC-131.1）才拿掉，同一個事件再收到時本機資料不變。記不記只看這個事件和那次修改，不看合併之後留下來的是不是它的那一組，所以和事件到達的順序無關。其他的事件都不記：只改別的單位的、看過那次修改才改的、時間戳記比那次修改早的、金額那一組和那次修改相同的、不套用的（SYNC-31.2），以及指著別的空間的支出的（SYNC-32.1）；別的單位被同時修改時只照 SYNC-11.1 合併。套用的事件永久刪除這筆支出之後（SYNC-30.1），它不再需要確認。
+WHEN the mobile app applies an event that can be applied (SYNC-28.3), this phone records its own money change to the expense the event refers to, and this event overwrites that change (SYNC-14.2), the mobile app SHALL, in the same SQLite transaction that stores this application, record that expense as an overwritten expense; this flag is still there after the app is relaunched, and is removed only once this phone writes its money unit again (SYNC-129.1) or the user chooses Keep Current (SYNC-131.1); when the same event is received again, the local data does not change. Whether it is recorded depends only on this event and that change, not on whether the unit left after merging is the event's unit, so it does not depend on the order in which events arrive. No other event records it: those that change only other units, those that changed it after seeing that change, those whose stamp is earlier than that change's, those whose money unit is the same as that change's, those not applied (SYNC-31.2), and those that point to an expense of another space (SYNC-32.1); other units changed at the same time are merged only as SYNC-11.1 says. Once an applied event permanently deletes that expense (SYNC-30.1), it no longer needs review.
 
-#### Scenario: 兩個人同時改金額
+#### Scenario: two people change the amount at the same time
 
-- **WHEN** 新增 Dinner，把金額改成 120.00，之後套用別支手機的 90.00
-- **THEN** 存著的 Dinner 是 9000 的那一組；Dinner 需要確認，現在的那一組是 9000 的，你的那一組是 12000 的
+- **WHEN** Dinner is added, the amount is changed to 120.00, and then another phone's 90.00 is applied
+- **THEN** the stored Dinner's money unit is the 9000 one; Dinner needs review, the current unit being the 9000 one, and yours the 12000 one
 
-#### Scenario: 看過才改
+#### Scenario: changed after seeing it
 
-- **WHEN** 別支手機的 90.00 根據的版本是 `T+60000/1/phone-a`
-- **THEN** Dinner 是 9000 的那一組，不需要確認
+- **WHEN** another phone's 90.00 is based on the version `T+60000/1/phone-a`
+- **THEN** Dinner's money unit is the 9000 one, and it does not need review
 
-#### Scenario: 事件比較早
+#### Scenario: the event is earlier
 
-- **WHEN** 別支手機的 90.00 的時間戳記是 `T+60000/0/phone-b`，比 `T+60000/1/phone-a` 早
-- **THEN** Dinner 仍是 12000 的那一組，不需要確認
+- **WHEN** another phone's 90.00 has the stamp `T+60000/0/phone-b`, earlier than `T+60000/1/phone-a`
+- **THEN** Dinner's money unit is still the 12000 one, and it does not need review
 
-#### Scenario: 只改別的單位
+#### Scenario: changing only other units
 
-- **WHEN** 把金額改成 120.00 之後，套用 `T+120000/0/phone-b` 把 Dinner 的標題改成「Supper」、備註改成「Window seat」的事件，兩個單位根據的都是 `T+60000/0/phone-a`
-- **THEN** 標題是「Supper」，備註是「Window seat」，金額那一組仍是 12000 的；Dinner 不需要確認，Brisbane 的畫面沒有需要確認的筆數
+- **WHEN** after the amount is changed to 120.00, an event `T+120000/0/phone-b` that changes Dinner's title to "Supper" and its note to "Window seat" is applied, the two units each based on `T+60000/0/phone-a`
+- **THEN** the title is "Supper", the note is "Window seat", and the money unit is still the 12000 one; Dinner does not need review, and Brisbane's screen shows no count of expenses that need review
 
-#### Scenario: 金額那一組相同
+#### Scenario: the same money unit
 
-- **WHEN** 別支手機的事件把金額那一組改成和你的一模一樣：12000 USD、Casey 付 12000、分攤依序是 Blake 4000、Taylor 4000、Casey 4000，根據的是 `T+60000/0/phone-a`
-- **THEN** Dinner 不需要確認
+- **WHEN** another phone's event changes the money unit to exactly the same as yours: 12000 USD, Casey paying 12000, the shares, in order, Blake 4000, Taylor 4000, Casey 4000, based on `T+60000/0/phone-a`
+- **THEN** Dinner does not need review
 
-#### Scenario: 金額相同，付款人不同
+#### Scenario: the same amount, a different payer
 
-- **WHEN** 別支手機的事件把金額那一組改成 12000 USD、Taylor 付 12000、分攤和你的一樣，根據的是 `T+60000/0/phone-a`
-- **THEN** Dinner 需要確認
+- **WHEN** another phone's event changes the money unit to 12000 USD, Taylor paying 12000, the shares the same as yours, based on `T+60000/0/phone-a`
+- **THEN** Dinner needs review
 
-#### Scenario: 到達的順序
+#### Scenario: the order of arrival
 
-- **WHEN** 把金額改成 120.00 之後，`phone-c` 看過它，在 `T+180000/0/phone-c` 把金額那一組改成 8000（Casey 付 8000，分攤依序是 Blake 2667、Taylor 2667、Casey 2666），根據的是 `T+60000/1/phone-a`；這支手機先套用它，再套用別支手機的 90.00，或順序相反
-- **THEN** 兩種順序存著的都是 8000 的那一組，Dinner 都需要確認：別支手機的 90.00 蓋掉了你的修改，雖然留下來的不是它
+- **WHEN** after the amount is changed to 120.00, `phone-c`, having seen it, changes the money unit to 8000 at `T+180000/0/phone-c` (Casey paying 8000, the shares, in order, Blake 2667, Taylor 2667, Casey 2666), based on `T+60000/1/phone-a`; this phone applies it first and then another phone's 90.00, or in the reverse order
+- **THEN** in each of the two orders, the stored unit is the 8000 one, and Dinner needs review in each: another phone's 90.00 overwrote your change, though the unit left is not its unit
 
-#### Scenario: 不套用的事件
+#### Scenario: an event not applied
 
-- **WHEN** 別支手機的 90.00 的分攤加總是 8000，所以不套用，原因是加總
-- **THEN** Dinner 仍是 12000 的那一組，不需要確認；留下一筆不套用的紀錄
+- **WHEN** the shares of another phone's 90.00 add up to 8000, so it is not applied; the reason is the sum
+- **THEN** Dinner's money unit is still the 12000 one, and it does not need review; the event leaves a record of not being applied
 
-#### Scenario: 再收到一次
+#### Scenario: received again
 
-- **WHEN** Dinner 需要確認時，把別支手機的 90.00 原樣再套用一次
-- **THEN** 本機資料不變；Brisbane 需要確認的仍只有 Dinner 一筆
+- **WHEN** while Dinner needs review, another phone's 90.00 is applied again as it is
+- **THEN** the local data does not change; Brisbane still has only one expense that needs review, Dinner
 
-#### Scenario: 套用到一半失敗
+#### Scenario: applying fails partway
 
-- **WHEN** 套用別支手機的 90.00 時，不論哪一筆寫入失敗
-- **THEN** 本機資料和之前一樣：Dinner 是 12000 的那一組，不需要確認；恢復後再套用，Dinner 是 9000 的那一組，需要確認
+- **WHEN** while another phone's 90.00 is applied, writing any one record fails, whichever it is
+- **THEN** the local data is the same as before: Dinner's money unit is the 12000 one, and it does not need review; applied again after recovery, Dinner's money unit is the 9000 one, and it needs review
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** Dinner 需要確認時重新啟動 app
-- **THEN** Dinner 仍需要確認
+- **WHEN** the app is relaunched while Dinner needs review
+- **THEN** Dinner still needs review
 
-#### Scenario: 支出被永久刪除
+#### Scenario: the expense is permanently deleted
 
-- **WHEN** Dinner 需要確認時，套用永久刪除 Dinner 的事件
-- **THEN** Dinner 不在任何畫面；Brisbane 的畫面沒有需要確認的筆數
+- **WHEN** while Dinner needs review, an event that permanently deletes Dinner is applied
+- **THEN** Dinner is on no screen; Brisbane's screen shows no count of expenses that need review
 
-### Requirement: SYNC-131.1 選 Keep Current 時不寫事件
+### Requirement: SYNC-131.1 Writes no event when Keep Current is chosen
 
-WHEN 使用者對需要確認的支出選 Keep Current（LEDGER-153.1），the mobile app SHALL 不寫事件，不取時間戳記，也不改這筆支出的任何單位，只讓這支手機不再記著它的自己的金額修改和被蓋掉過的記號，重新啟動 app 之後也一樣；所以它不再需要確認，之後也不因為那一次修改再需要確認：同一個事件再收到，或另一個沒看過那次修改的事件之後才到，都不記。使用者之後再改它的金額那一組時，照 SYNC-129.1 重新記。
+WHEN the user chooses Keep Current for an expense that needs review (LEDGER-153.1), the mobile app SHALL write no event, take no stamp, and change none of that expense's units, and only have this phone no longer record its own money change to that expense and the overwritten flag, also after the app is relaunched; so it no longer needs review, and does not need review again later because of that change: the expense is recorded as overwritten neither when the same event is received again nor when another event that had not seen that change arrives later. When the user later changes its money unit again, it is recorded anew as SYNC-129.1 says.
 
-#### Scenario: 不寫事件
+#### Scenario: no event is written
 
-- **WHEN** Dinner 需要確認（現在的那一組是 9000 的，你的那一組是 12000 的）時選 Keep Current，之後把 Dinner 的標題改成「Supper」
-- **THEN** 選了之後待上傳的事件沒有變多，存著的 Dinner 仍是 9000 的那一組，不需要確認；改標題的事件的時間戳記是 `T+120000/1/phone-a`
+- **WHEN** while Dinner needs review (the current unit being the 9000 one, and yours the 12000 one), Keep Current is chosen, and then Dinner's title is changed to "Supper"
+- **THEN** after the choice, the events waiting to upload have not grown in number, the stored Dinner's money unit is still the 9000 one, and it does not need review; the event changing the title has the stamp `T+120000/1/phone-a`
 
-#### Scenario: 同一個事件再收到
+#### Scenario: the same event received again
 
-- **WHEN** 接著把別支手機的 90.00 原樣再套用一次
-- **THEN** 本機資料不變，Dinner 不需要確認
+- **WHEN** next, another phone's 90.00 is applied again as it is
+- **THEN** the local data does not change, and Dinner does not need review
 
-#### Scenario: 之後才到的另一個事件
+#### Scenario: another event arriving later
 
-- **WHEN** 選了 Keep Current 之後，套用 `T+180000/0/phone-c`、根據 `T+60000/0/phone-a` 把金額那一組改成 8000 的事件
-- **THEN** Dinner 是 8000 的那一組，不需要確認
+- **WHEN** after Keep Current is chosen, an event `T+180000/0/phone-c` that changes the money unit to 8000, based on `T+60000/0/phone-a`, is applied
+- **THEN** Dinner's money unit is the 8000 one, and it does not need review
 
-#### Scenario: 之後再改金額
+#### Scenario: the amount changed again later
 
-- **WHEN** 選了 Keep Current 之後，把 Dinner 的金額改成「70.00」，再套用 `T+180000/0/phone-c`、根據 `T+120000/0/phone-b` 把金額那一組改成 8000 的事件
-- **THEN** Dinner 需要確認，你的那一組是 7000 USD、Casey 付 7000、分攤依序是 Blake 2334、Taylor 2333、Casey 2333
+- **WHEN** after Keep Current is chosen, Dinner's amount is changed to "70.00", and then an event `T+180000/0/phone-c` that changes the money unit to 8000, based on `T+120000/0/phone-b`, is applied
+- **THEN** Dinner needs review, and your unit is 7000 USD, Casey paying 7000, the shares, in order, Blake 2334, Taylor 2333, Casey 2333
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 選了 Keep Current 之後重新啟動 app
-- **THEN** Dinner 不需要確認
+- **WHEN** after Keep Current is chosen, the app is relaunched
+- **THEN** Dinner does not need review
 
-### Requirement: SYNC-132.1 選 Use Mine 時寫一個只改金額那一組的事件
+### Requirement: SYNC-132.1 Writes an event that changes only the money unit when Use Mine is chosen
 
-WHEN 使用者對需要確認的支出選 Use Mine（LEDGER-154.1），the mobile app SHALL 照 SYNC-21.1 寫一個只改金額那一組的事件：值是你的那一組，根據的版本是這時這筆支出存著的金額那一組的時間戳記；並在同一個 SQLite transaction 裡把存著的支出的金額、幣別、付款和分攤換成這一組，其他單位都不變。這個事件照 SYNC-129.1 成為新的自己的金額修改，所以這筆支出不再需要確認；它根據的是現在的那一組，所以寫現在那一組的手機拿它和自己的金額修改相比時，不算被蓋掉（SYNC-14.2）。
+WHEN the user chooses Use Mine for an expense that needs review (LEDGER-154.1), the mobile app SHALL write, as SYNC-21.1 says, an event that changes only the money unit: its value is your unit, and the version it is based on is the stamp of the money unit that expense stores at that moment; and, in the same SQLite transaction, replace the stored expense's amount, currency, payments and shares with this unit, every other unit unchanged. As SYNC-129.1 says, this event becomes the new own money change, so that expense no longer needs review; it is based on the current unit, so when the phone that wrote the current unit compares it with its own money change, that change does not count as overwritten (SYNC-14.2).
 
-#### Scenario: 寫出的事件
+#### Scenario: the event written
 
-- **WHEN** Dinner 需要確認（現在的那一組是 9000 的，你的那一組是 12000 的）時選 Use Mine
-- **THEN** 寫出 `T+120000/1/phone-a` 的事件，只帶金額那一組：12000 USD、Casey 付 12000、分攤依序是 Blake 4000、Taylor 4000、Casey 4000，根據的版本是 `T+120000/0/phone-b`；存著的 Dinner 是這一組，標題、日期、備註和分類都不變；Dinner 不需要確認
+- **WHEN** while Dinner needs review (the current unit being the 9000 one, and yours the 12000 one), Use Mine is chosen
+- **THEN** the event `T+120000/1/phone-a` is written, carrying only the money unit: 12000 USD, Casey paying 12000, the shares, in order, Blake 4000, Taylor 4000, Casey 4000, based on the version `T+120000/0/phone-b`; the stored Dinner has this unit, and its title, date, note and category are all unchanged; Dinner does not need review
 
-#### Scenario: 寫現在那一組的手機
+#### Scenario: the phone that wrote the current unit
 
-- **WHEN** `phone-b` 拿這個事件和它自己的金額修改（`T+120000/0/phone-b` 的 9000）相比
-- **THEN** 沒有被蓋掉
+- **WHEN** `phone-b` compares this event with its own money change (the 9000 at `T+120000/0/phone-b`)
+- **THEN** its own money change is not overwritten
 
-#### Scenario: 別的單位不變
+#### Scenario: other units unchanged
 
-- **WHEN** Dinner 需要確認之後，套用 `T+150000/0/phone-b` 把它的標題改成「Supper」的事件，再選 Use Mine
-- **THEN** 事件只帶金額那一組；存著的 Dinner 標題仍是「Supper」
+- **WHEN** after Dinner needs review, an event `T+150000/0/phone-b` that changes its title to "Supper" is applied, and then Use Mine is chosen
+- **THEN** the event carries only the money unit; the stored Dinner's title is still "Supper"
 
-#### Scenario: 同一個事件再收到
+#### Scenario: the same event received again
 
-- **WHEN** 選了 Use Mine 之後，把別支手機的 90.00 原樣再套用一次
-- **THEN** Dinner 仍是 12000 的那一組，不需要確認
+- **WHEN** after Use Mine is chosen, another phone's 90.00 is applied again as it is
+- **THEN** Dinner's money unit is still the 12000 one, and it does not need review
 
-#### Scenario: 之後收到沒看過它的事件
+#### Scenario: later receiving an event that had not seen it
 
-- **WHEN** 選了 Use Mine 之後，套用 `T+180000/0/phone-c`、根據 `T+120000/0/phone-b` 把金額那一組改成 8000 的事件
-- **THEN** Dinner 需要確認：現在的那一組是 8000 的，你的那一組是 12000 的
+- **WHEN** after Use Mine is chosen, an event `T+180000/0/phone-c` that changes the money unit to 8000, based on `T+120000/0/phone-b`, is applied
+- **THEN** Dinner needs review: the current unit is the 8000 one, and yours the 12000 one
 
-#### Scenario: 之後收到看過它的事件
+#### Scenario: later receiving an event that had seen it
 
-- **WHEN** 選了 Use Mine（`T+120000/1/phone-a`）之後，套用 `T+180000/0/phone-c`、根據 `T+120000/1/phone-a` 把金額那一組改成 8000 的事件
-- **THEN** Dinner 是 8000 的那一組，不需要確認：Use Mine 之後 Dinner 不再是被蓋掉過的支出
+- **WHEN** after Use Mine (`T+120000/1/phone-a`) is chosen, an event `T+180000/0/phone-c` that changes the money unit to 8000, based on `T+120000/1/phone-a`, is applied
+- **THEN** Dinner's money unit is the 8000 one, and it does not need review: after Use Mine, Dinner is no longer an overwritten expense
 
-#### Scenario: 存到一半失敗
+#### Scenario: saving fails partway
 
-- **WHEN** 選 Use Mine 時，不論哪一筆寫入失敗
-- **THEN** 本機資料和之前一樣：Dinner 是 9000 的那一組，仍需要確認，待上傳的事件沒有變多；恢復後再選一次，寫出一個事件
+- **WHEN** while Use Mine is chosen, writing any one record fails, whichever it is
+- **THEN** the local data is the same as before: Dinner's money unit is the 9000 one, it still needs review, and the events waiting to upload have not grown in number; chosen again after recovery, one event is written
 
-#### Scenario: 接著同步
+#### Scenario: syncing next
 
-- **WHEN** Taylor 的手機上 Dinner 需要確認，選 Use Mine
-- **THEN** API 依序收到對 Brisbane 的下載、上傳和下載（SYNC-88.1、SYNC-160.2），之後沒有待上傳的事件
+- **WHEN** Dinner needs review on Taylor's phone, and Use Mine is chosen
+- **THEN** the API receives, in order, a download, an upload and a download for Brisbane (SYNC-88.1, SYNC-160.2), and after that there are no events waiting to upload
 
-### Requirement: SYNC-133.1 換時間戳記時，自己的金額修改記著的也一起換
+### Requirement: SYNC-133.1 When a stamp is replaced, the one the own money change records is replaced with it
 
-WHEN 手機 app 替一個待上傳事件換時間戳記（SYNC-85.1、SYNC-87.1、SYNC-96.1），而這支手機自己的金額修改記著的是原本那個時間戳記，the mobile app SHALL 在同一個 SQLite transaction 裡把它記著的也換成新的，所以之後套用的事件是和換過的時間戳記相比的。
+WHEN the mobile app replaces the stamp of an event waiting to upload (SYNC-85.1, SYNC-87.1, SYNC-96.1), and this phone's own money change records that original stamp, the mobile app SHALL, in the same SQLite transaction, replace the stamp it records with the new one too, so events applied later are compared with the replaced stamp.
 
-#### Scenario: 時鐘調快時改的金額
+#### Scenario: an amount changed while the clock was set ahead
 
-- **WHEN** Brisbane 有 Dinner（`T+60000/0/A`），兩支手機都同步過。Casey 的手機在 T+90000 把 Dinner 的金額改成 90.00（`T+90000/0/B`，根據 `T+60000/0/A`）並同步；Taylor 的手機的時鐘被調成 T+3,660,000 之後把金額改成 120.00（`T+3660000/0/A`）；API 的時間是 T+60000。Taylor 的手機同步
-- **THEN** 120.00 的事件和自己的金額修改都先換成 `T+60001/0/A`，才套用下載到的 `T+90000/0/B`：Taylor 的手機上 Dinner 是 9000 的那一組，需要確認，你的那一組是 12000 的。沒有一起換的話，自己的金額修改還是 `T+3660000/0/A`，比 `T+90000/0/B` 晚，Dinner 就不會需要確認
+- **WHEN** Brisbane has Dinner (`T+60000/0/A`), and each of the two phones has synced. Casey's phone changes Dinner's amount to 90.00 at T+90000 (`T+90000/0/B`, based on `T+60000/0/A`) and syncs; after Taylor's phone's clock is set to T+3,660,000, it changes the amount to 120.00 (`T+3660000/0/A`); the API's time is T+60000. Taylor's phone syncs
+- **THEN** the stamps of the 120.00 event and of the own money change are each first replaced with `T+60001/0/A`, and only then is the downloaded `T+90000/0/B` applied: on Taylor's phone, Dinner's money unit is the 9000 one, it needs review, and your unit is the 12000 one. Without replacing them together, the own money change would still be `T+3660000/0/A`, later than `T+90000/0/B`, and Dinner would not need review
 
-### Requirement: SYNC-202.1 可能重複的支出照本機資料現在的樣子算
+### Requirement: SYNC-202.1 Possible duplicates are worked out from the current state of the local data
 
-The mobile app SHALL 讓一個共同帳本裡可能重複的支出和它們的對象，就是把本機資料這時存著的東西交給 SYNC-201.1 得到的那些：這個共同帳本每一筆有可以顯示的內容的支出，它存著的日期、金額、幣別、在不在垃圾桶裡和建立的時間戳記；這個共同帳本每一筆有可以顯示的內容的「不是重複」紀錄說的兩個 ID；和這支手機在這個共同帳本的裝置 ID。一筆支出有不只一個對象時，它的對象是排在最前面的那一筆，也就是建立的時間戳記最早的。手機不另外記哪一筆是可能重複的支出，所以資料怎麼變成現在的樣子都一樣：套用收到的事件、匯入快照、這支手機自己新增或修改支出、把支出移到垃圾桶、還原或永久刪除之後，都照那時存著的資料算，開著的畫面不必重新打開就跟著改，重新啟動 app 之後也一樣。個人支出和不是共同帳本的群組的支出都不是可能重複的支出，也不是別人的對象；別的共同帳本的支出不和這個共同帳本的成對。
+The mobile app SHALL make a shared ledger's possible duplicates and the expenses they may duplicate exactly those obtained by giving SYNC-201.1 what the local data stores at that moment: for each expense of this shared ledger that has content to show, its stored date, amount, currency, whether it is in the trash, and creation stamp; the two IDs named by each "not a duplicate" record of this shared ledger that has content to show; and this phone's device ID in this shared ledger. When an expense has more than one expense it may duplicate, the expense it may duplicate is the one listed first, that is, the one with the earliest creation stamp. The phone does not record separately which expense is a possible duplicate, so how the data reached its current state makes no difference: after received events are applied, a snapshot is imported, this phone itself adds or edits an expense, an expense is moved to the trash, or one is restored or permanently deleted, each is worked out from the data stored at that time, and the open screens change with it without being reopened, also after the app is relaunched. Personal expenses and the expenses of groups that are not shared ledgers are neither possible duplicates nor the expense another expense may duplicate; another shared ledger's expenses are not paired with this shared ledger's.
 
-#### Scenario: 收到別人新增的相同支出
+#### Scenario: receiving the same expense someone else added
 
-- **WHEN** 新增 Dinner 之後，套用別支手機的 Supper 的第一個事件
-- **THEN** Supper 是可能重複的支出，Dinner 是它的對象；Dinner 不是可能重複的支出。Supper 的標題、付款和分攤都和 Dinner 不同，照樣算
+- **WHEN** after Dinner is added, the first event of another phone's Supper is applied
+- **THEN** Supper is the possible duplicate, and Dinner is the expense it may duplicate; Dinner is not a possible duplicate. Supper's title, payments and shares all differ from Dinner's, and the pair still counts
 
-#### Scenario: 自己記的那一筆比較晚
+#### Scenario: the one this phone recorded is later
 
-- **WHEN** 新增 Dinner 之後，套用比較早的 Supper 的第一個事件
-- **THEN** Dinner 是可能重複的支出，Supper 是它的對象；Supper 不是可能重複的支出
+- **WHEN** after Dinner is added, the first event of an earlier Supper is applied
+- **THEN** Dinner is the possible duplicate, and Supper is the expense it may duplicate; Supper is not a possible duplicate
 
-#### Scenario: 新增一筆和別人的相同的支出
+#### Scenario: adding an expense that is the same as someone else's
 
-- **WHEN** 先套用比較早的 Supper 的第一個事件，再新增 Dinner
-- **THEN** Dinner 一存好就是可能重複的支出，Supper 是它的對象
+- **WHEN** the first event of an earlier Supper is applied first, and then Dinner is added
+- **THEN** as soon as it is saved, Dinner is the possible duplicate, and Supper is the expense it may duplicate
 
-#### Scenario: 不相同
+#### Scenario: not the same
 
-- **WHEN** 別支手機的 Supper 是 10000 USD（Blake 付 10000，分攤依序是 Blake 5000、Taylor 5000）；或是 10001 JPY；或日期是 `2026-10-29`
-- **THEN** 都沒有可能重複的支出
+- **WHEN** another phone's Supper is 10000 USD (Blake paying 10000, the shares, in order, Blake 5000, Taylor 5000); or 10001 JPY; or its date is `2026-10-29`
+- **THEN** in each case there are no possible duplicates
 
-#### Scenario: 別的手機記的兩筆
+#### Scenario: two recorded by other phones
 
-- **WHEN** 這支手機沒有新增過支出，套用別支手機的 Supper 的第一個事件，和 `T+150000/0/phone-c` 新增一筆相同的 Snack 的事件
-- **THEN** 沒有可能重複的支出：兩筆都不是這支手機記的
+- **WHEN** this phone has added no expense; the first event of another phone's Supper is applied, and so is the event `T+150000/0/phone-c` adding a Snack that is the same
+- **THEN** there are no possible duplicates: neither of the two was recorded by this phone
 
-#### Scenario: 自己記的兩筆
+#### Scenario: two recorded by this phone
 
-- **WHEN** 在 Brisbane 新增 Dinner，再新增一筆相同的 Brunch
-- **THEN** 沒有可能重複的支出
+- **WHEN** Dinner is added in Brisbane, and then a Brunch that is the same is added
+- **THEN** there are no possible duplicates
 
-#### Scenario: 變成共同帳本之前就有的支出
+#### Scenario: an expense that existed before it became a shared ledger
 
-- **WHEN** Brisbane 有 Dinner 時才變成共同帳本，之後套用別支手機的 Supper 的第一個事件；或 Brisbane 變成共同帳本時就有 Dinner 和相同的 Brunch，之後沒有別的支出
-- **THEN** 前者 Supper 是可能重複的支出，Dinner 是它的對象：Dinner 建立的時間戳記是這支手機那時給它的；後者沒有可能重複的支出
+- **WHEN** Brisbane becomes a shared ledger only once it has Dinner, and then the first event of another phone's Supper is applied; or Brisbane already has Dinner and a Brunch that is the same when it becomes a shared ledger, and there are no other expenses after that
+- **THEN** in the former, Supper is the possible duplicate, and Dinner is the expense it may duplicate: Dinner's creation stamp is the one this phone gave it then; in the latter, there are no possible duplicates
 
-#### Scenario: 自己改了金額或日期
+#### Scenario: this phone changes the amount or the date
 
-- **WHEN** Supper 是可能重複的支出時，把 Dinner 的金額改成「120.00」；之後再改回「100.01」；之後把 Dinner 的日期改成 `2026-10-29`
-- **THEN** 第一次存好之後沒有可能重複的支出；改回之後 Supper 又是可能重複的支出；改了日期之後又沒有
+- **WHEN** while Supper is a possible duplicate, Dinner's amount is changed to "120.00"; after that, it is changed back to "100.01"; after that, Dinner's date is changed to `2026-10-29`
+- **THEN** after the first save finishes, there are no possible duplicates; after it is changed back, Supper is a possible duplicate again; after the date is changed, there are none again
 
-#### Scenario: 套用的事件讓兩筆相同或不再相同
+#### Scenario: applied events make the two the same or no longer the same
 
-- **WHEN** 別支手機的 Supper 是 9000 USD（Blake 付 9000，分攤依序是 Blake 4500、Taylor 4500），套用它的第一個事件；之後套用別支手機把 Dinner 的金額那一組改成 9000 的事件（別支手機的 90.00，時間戳記 `T+150000/0/phone-b`）；之後套用 `T+180000/0/phone-b` 把 Supper 的日期改成 `2026-10-29` 的事件
-- **THEN** 第一次套用之後沒有可能重複的支出；第二次之後 Supper 是可能重複的支出，Dinner 是它的對象；第三次之後又沒有
+- **WHEN** another phone's Supper is 9000 USD (Blake paying 9000, the shares, in order, Blake 4500, Taylor 4500), and its first event is applied; after that, the other phone's event changing Dinner's money unit to 9000 (another phone's 90.00, with the stamp `T+150000/0/phone-b`) is applied; after that, an event `T+180000/0/phone-b` that changes Supper's date to `2026-10-29` is applied
+- **THEN** after the first application, there are no possible duplicates; after the second, Supper is the possible duplicate, and Dinner is the expense it may duplicate; after the third, there are none again
 
-#### Scenario: 垃圾桶
+#### Scenario: the trash
 
-- **WHEN** Supper 是可能重複的支出時，把 Dinner 移到垃圾桶，再按 Undo；之後把 Supper 移到垃圾桶，再從 Brisbane 的 Deleted Expenses 還原它
-- **THEN** 每次移到垃圾桶之後都沒有可能重複的支出；Undo 和還原之後 Supper 又是可能重複的支出
+- **WHEN** while Supper is a possible duplicate, Dinner is moved to the trash, and then Undo is tapped; after that, Supper is moved to the trash, and then restored on Brisbane's Deleted Expenses
+- **THEN** after each move to the trash, there are no possible duplicates; after Undo and after the restore, Supper is a possible duplicate again
 
-#### Scenario: 別支手機把其中一筆移到垃圾桶或永久刪除
+#### Scenario: another phone moves one of them to the trash or permanently deletes it
 
-- **WHEN** Supper 是可能重複的支出時，套用 `T+180000/0/phone-b` 把 Supper 移到垃圾桶的事件；或套用永久刪除 Supper 的事件；或套用永久刪除 Dinner 的事件
-- **THEN** 都沒有可能重複的支出
+- **WHEN** while Supper is a possible duplicate, an event `T+180000/0/phone-b` that moves Supper to the trash is applied; or an event that permanently deletes Supper is applied; or an event that permanently deletes Dinner is applied
+- **THEN** in each case there are no possible duplicates
 
-#### Scenario: 三支手機各記了一筆
+#### Scenario: three phones each recorded one
 
-- **WHEN** 新增 Dinner 之後，套用別支手機的 Supper 的第一個事件，和 `T+150000/0/phone-c` 新增一筆相同的 Snack 的事件
-- **THEN** Supper 和 Snack 都是可能重複的支出，對象都是 Dinner；Supper 和 Snack 之間的那一對不算，兩筆都不是這支手機記的
+- **WHEN** after Dinner is added, the first event of another phone's Supper is applied, and so is the event `T+150000/0/phone-c` adding a Snack that is the same
+- **THEN** Supper and Snack are each a possible duplicate, Dinner being the expense each may duplicate; the pair of Supper and Snack does not count, as neither of the two was recorded by this phone
 
-#### Scenario: 別的群組和個人支出
+#### Scenario: other groups and personal expenses
 
-- **WHEN** Brisbane 和 Tokyo 都是共同帳本，在 Tokyo 新增一筆 10001 USD、`2026-10-30` 的 Sushi，另外新增一筆 10001 USD、`2026-10-30` 的個人支出，再在 Brisbane 套用別支手機的 Supper 的第一個事件
-- **THEN** 沒有可能重複的支出
+- **WHEN** each of Brisbane and Tokyo is a shared ledger; a Sushi of 10001 USD, `2026-10-30`, is added in Tokyo, and a personal expense of 10001 USD, `2026-10-30`, is added besides; then the first event of another phone's Supper is applied in Brisbane
+- **THEN** there are no possible duplicates
 
-#### Scenario: 同樣的事件再收到
+#### Scenario: the same events received again
 
-- **WHEN** Supper 是可能重複的支出時，把 Supper 的第一個事件和這支手機新增 Dinner 的事件當成收到的事件再套用一次
-- **THEN** 本機資料不變，Supper 仍是可能重複的支出，Brisbane 掛著標記的仍只有一筆
+- **WHEN** while Supper is a possible duplicate, Supper's first event and this phone's event adding Dinner are applied again as received events
+- **THEN** the local data does not change, Supper is still a possible duplicate, and Brisbane still has only one expense with a mark
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** Supper 是可能重複的支出時重新啟動 app
-- **THEN** Supper 仍是可能重複的支出，Dinner 是它的對象
+- **WHEN** the app is relaunched while Supper is a possible duplicate
+- **THEN** Supper is still a possible duplicate, and Dinner is the expense it may duplicate
 
-#### Scenario: 支出是從快照來的
+#### Scenario: the expense comes from a snapshot
 
-- **WHEN** 這支手機已經有 Brisbane 和 Dinner，匯入一份帶著別支手機的 Supper 的快照（SYNC-127.3）
-- **THEN** Supper 是可能重複的支出，Dinner 是它的對象，和它從事件來的時候一樣；快照裡還有說 Dinner 和 Supper 不是重複的紀錄時，沒有可能重複的支出
+- **WHEN** this phone already has Brisbane and Dinner, and imports a snapshot carrying another phone's Supper (SYNC-127.3)
+- **THEN** Supper is the possible duplicate, and Dinner is the expense it may duplicate, as when it comes from events; when the snapshot also has a record saying Dinner and Supper are not duplicates, there are no possible duplicates
 
-### Requirement: SYNC-203.1 選 Not a Duplicate 時寫一筆「不是重複」紀錄的事件
+### Requirement: SYNC-203.1 Writes an event of a "not a duplicate" record when Not a Duplicate is chosen
 
-WHEN 使用者對可能重複的支出選 Not a Duplicate（LEDGER-159.1），the mobile app SHALL 照 SYNC-21.1 寫一個事件，它是一筆新的「不是重複」紀錄的第一個事件：紀錄的 ID 是這支手機新產生的小寫第 4 版 UUID，「兩筆支出」的值依序是使用者選的時候明細的區塊顯示的那個對象的 ID 和這筆支出的 ID，不帶根據的版本；並在同一個 SQLite transaction 裡存下這筆紀錄。兩筆支出的單位、時間戳記和最後修改時間（LEDGER-120.1）都不改，這支手機自己的金額修改（SYNC-129.1）也不改。存好之後這兩筆不再是一對（SYNC-202.1），重新啟動 app 之後也一樣；這筆支出還有別的對象時，它仍是可能重複的支出，對象是下一筆。寫入失敗時什麼都不留下。IF 要存下的那一刻這筆支出已經不是可能重複的支出，例如它剛被移到垃圾桶，或剛套用了說這兩筆不是重複的事件，或它這時的對象已經不是使用者選的時候區塊顯示的那一筆，THEN the mobile app SHALL 不寫事件，也不存下任何東西；對象換了的時候，區塊改顯示現在的對象，使用者再選一次才記下那一對。
+WHEN the user chooses Not a Duplicate for a possible duplicate (LEDGER-159.1), the mobile app SHALL write one event as SYNC-21.1 says, which is the first event of a new "not a duplicate" record: the record's ID is a lowercase version 4 UUID this phone newly generates, and the value of "the two expenses" is, in order, the ID of the expense it may duplicate that the block on the details screen showed when the user chose and this expense's ID, carrying no version it is based on; and store this record in the same SQLite transaction. The two expenses' units, stamps and last modified times (LEDGER-120.1) are not changed, nor is this phone's own money change (SYNC-129.1). Once it is saved, these two are no longer a pair (SYNC-202.1), the same after the app is relaunched; when this expense has another expense it may duplicate, it is still a possible duplicate, and the expense it may duplicate is the next one. When writing fails, nothing is kept. IF, at the moment of storing, this expense is no longer a possible duplicate—for example, it has just been moved to the trash, an event saying these two are not duplicates has just been applied, or the expense it may duplicate at that time is no longer the one the block showed when the user chose—THEN the mobile app SHALL write no event and store nothing; when the expense it may duplicate has changed, the block shows the current one instead, and that pair is recorded only once the user chooses again.
 
-#### Scenario: 寫出的事件
+#### Scenario: the event written
 
-- **WHEN** 新增 Dinner，套用別支手機的 Supper 的第一個事件，對 Supper 選 Not a Duplicate
-- **THEN** 寫出 `T+120000/1/phone-a` 的事件：紀錄的種類是「不是重複」，紀錄的 ID 是小寫的第 4 版 UUID，只帶「兩筆支出」，值依序是 Dinner 的 ID 和 Supper 的 ID，沒有根據的版本；它通過判定（SYNC-200.1）。沒有可能重複的支出
+- **WHEN** Dinner is added, the first event of another phone's Supper is applied, and Not a Duplicate is chosen for Supper
+- **THEN** the event `T+120000/1/phone-a` is written: the record's kind is "not a duplicate", the record's ID is a lowercase version 4 UUID, it carries only "the two expenses", whose value is, in order, Dinner's ID and Supper's ID, with no version it is based on; it passes judging (SYNC-200.1). There is no possible duplicate
 
-#### Scenario: 兩筆支出都不變
+#### Scenario: the two expenses stay unchanged
 
-- **WHEN** 選 Not a Duplicate 的前後，各讀一次存著的 Dinner 和 Supper
-- **THEN** 兩筆的內容都一樣；待上傳的事件只多那一個，沒有支出的事件
+- **WHEN** the stored Dinner and Supper are read once before and once after Not a Duplicate is chosen
+- **THEN** the content of each of the two is the same; there is only that one more event waiting to upload, and no event of an expense
 
-#### Scenario: 自己記的那一筆比較晚
+#### Scenario: the one this phone recorded is later
 
-- **WHEN** 新增 Dinner，套用比較早的 Supper 的第一個事件，對 Dinner 選 Not a Duplicate
-- **THEN** 事件的值依序是 Supper 的 ID 和 Dinner 的 ID
+- **WHEN** Dinner is added, the first event of an earlier Supper is applied, and Not a Duplicate is chosen for Dinner
+- **THEN** the event's value is, in order, Supper's ID and Dinner's ID
 
-#### Scenario: 還有別的對象
+#### Scenario: another expense it may duplicate remains
 
-- **WHEN** 新增 Dinner，再新增一筆相同的 Brunch（`T+60000/1/phone-a`），套用別支手機的 Supper 的第一個事件，對 Supper 選 Not a Duplicate；之後再選一次
-- **THEN** 第一個事件說的是 Dinner 和 Supper，之後 Supper 仍是可能重複的支出，對象是 Brunch；第二個事件說的是 Brunch 和 Supper，之後沒有可能重複的支出；兩筆紀錄的 ID 不同
+- **WHEN** Dinner is added, then an identical expense Brunch is added (`T+60000/1/phone-a`), the first event of another phone's Supper is applied, and Not a Duplicate is chosen for Supper; after that, it is chosen again
+- **THEN** the first event names Dinner and Supper, after which Supper is still a possible duplicate, and the expense it may duplicate is Brunch; the second event names Brunch and Supper, after which there are no possible duplicates; the two records' IDs differ
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 選了 Not a Duplicate 之後重新啟動 app
-- **THEN** 沒有可能重複的支出
+- **WHEN** the app is relaunched after Not a Duplicate is chosen
+- **THEN** there are no possible duplicates
 
-#### Scenario: 之後又不相同、再相同
+#### Scenario: later no longer the same, then the same again
 
-- **WHEN** 選了 Not a Duplicate 之後，把 Dinner 的金額改成「120.00」，再改回「100.01」
-- **THEN** 沒有可能重複的支出：那筆紀錄還在
+- **WHEN** after Not a Duplicate is chosen, Dinner's amount is changed to "120.00", then back to "100.01"
+- **THEN** there are no possible duplicates: that record is still there
 
-#### Scenario: 存到一半失敗
+#### Scenario: saving fails partway
 
-- **WHEN** 選 Not a Duplicate 時，不論哪一筆寫入失敗
-- **THEN** 本機資料和之前一樣：Supper 仍是可能重複的支出，待上傳的事件沒有變多；恢復後再選一次，寫出一個事件
+- **WHEN** while Not a Duplicate is chosen, writing any one record fails, whichever it is
+- **THEN** the local data is the same as before: Supper is still a possible duplicate, and the events waiting to upload have not grown in number; after recovery, it is chosen again, and one event is written
 
-#### Scenario: 已經不是可能重複的支出
+#### Scenario: no longer a possible duplicate
 
-- **WHEN** Supper 是可能重複的支出時，使用者按了 Delete This Expense，存好之前又選 Not a Duplicate（LEDGER-160.1）
-- **THEN** 寫出的事件只有把 Supper 移到垃圾桶的那一個，沒有「不是重複」紀錄的事件
+- **WHEN** while Supper is a possible duplicate, the user taps Delete This Expense, and before saving finishes, chooses Not a Duplicate (LEDGER-160.1)
+- **THEN** the only event written is the one moving Supper to the trash, and there is no event of a "not a duplicate" record
 
-#### Scenario: 對象在存下之前換了
+#### Scenario: the expense it may duplicate changes before storing
 
-- **WHEN** Supper 的對象依序是 Dinner 和 Brunch，區塊顯示 Dinner 時選 Not a Duplicate；存下之前，這支手機套用了說 Dinner 和 Supper 不是重複的事件
-- **THEN** 這一次不寫事件，沒有跳出提示框；區塊顯示 Brunch，Supper 仍是可能重複的支出；再選一次，才寫出說 Brunch 和 Supper 不是重複的事件
+- **WHEN** the expenses Supper may duplicate are, in order, Dinner and Brunch, and Not a Duplicate is chosen while the block shows Dinner; before storing, this phone applies an event saying Dinner and Supper are not duplicates
+- **THEN** this time no event is written, and no alert shows; the block shows Brunch, and Supper is still a possible duplicate; only when it is chosen again is an event saying Brunch and Supper are not duplicates written
 
-#### Scenario: 接著同步
+#### Scenario: syncing next
 
-- **WHEN** Taylor 的手機上 Supper 是可能重複的支出，選 Not a Duplicate
-- **THEN** API 依序收到對 Brisbane 的下載和上傳（SYNC-88.1），上傳得到確認之後再收到一個下載（SYNC-160.2）；之後沒有待上傳的事件
+- **WHEN** on Taylor's phone, Supper is a possible duplicate, and Not a Duplicate is chosen
+- **THEN** the API receives, in order, a download and an upload for Brisbane (SYNC-88.1), and after the upload is confirmed, it then receives a download (SYNC-160.2); after that there are no events waiting to upload
 
-### Requirement: SYNC-204.1 套用「不是重複」紀錄的事件
+### Requirement: SYNC-204.1 Applies events of "not a duplicate" records
 
-WHEN 手機 app 套用共同帳本的「不是重複」紀錄的事件，the mobile app SHALL 照 SYNC-28.3 存下合併的結果，不改任何支出；從此這個共同帳本裡它說的那兩筆不是一對（SYNC-202.1），所以別支手機選了 Not a Duplicate 之後，這支手機上那筆支出的標記不必重新打開畫面就消失，重新啟動 app 之後也一樣。它說的 ID 不是這個共同帳本存著的支出時照樣存下，不留下不套用的紀錄；那筆支出之後才到時，那兩筆一樣不是一對。它只管它所屬的共同帳本（SYNC-32.1）：它說的是別的共同帳本的支出或個人支出時，那些支出不受影響。同一個事件再收到、兩支手機各寫了一筆說同一對的紀錄，或兩個 ID 的先後不同，結果都一樣。
+WHEN the mobile app applies an event of a shared ledger's "not a duplicate" record, the mobile app SHALL store the merged result as SYNC-28.3 says, changing no expense; from then on, the two expenses it names are not a pair in this shared ledger (SYNC-202.1), so after another phone chooses Not a Duplicate, the mark on that expense on this phone disappears without the screen being reopened, the same after the app is relaunched. When an ID it names is not an expense this shared ledger stores, it is stored all the same, and no record events not applied leave is left; when that expense arrives later, those two are still not a pair. It concerns only the shared ledger it belongs to (SYNC-32.1): when it names expenses of another shared ledger or personal expenses, those expenses are not affected. When the same event is received again, when two phones have each written a record about the same pair, or when the order of the two IDs differs, the result is the same in each case.
 
-#### Scenario: 別支手機選了 Not a Duplicate
+#### Scenario: another phone chose Not a Duplicate
 
-- **WHEN** Supper 是可能重複的支出時，套用說 Dinner 和 Supper 不是重複的事件
-- **THEN** 沒有可能重複的支出；Dinner 和 Supper 存著的內容都不變，沒有不套用的紀錄
+- **WHEN** while Supper is a possible duplicate, an event saying Dinner and Supper are not duplicates is applied
+- **THEN** there are no possible duplicates; the stored content of Dinner and of Supper does not change, and there are no records events not applied leave
 
-#### Scenario: 兩支手機都選了
+#### Scenario: the two phones each chose it
 
-- **WHEN** 這支手機對 Supper 選了 Not a Duplicate 之後，套用別支手機說同一對的事件，它的紀錄 ID 不同，兩個 ID 的先後也相反
-- **THEN** 沒有可能重複的支出，沒有不套用的紀錄；把這兩個事件再套用一次，本機資料不變
+- **WHEN** after this phone chooses Not a Duplicate for Supper, another phone's event about the same pair is applied, whose record ID is different, and in which the order of the two IDs is reversed
+- **THEN** there are no possible duplicates, and there are no records events not applied leave; when these two events are applied again, the local data does not change
 
-#### Scenario: 紀錄比支出先到
+#### Scenario: the record arrives before the expense
 
-- **WHEN** 新增 Dinner 之後，先套用說 Dinner 和 Supper 不是重複的事件，再套用別支手機的 Supper 的第一個事件
-- **THEN** 沒有可能重複的支出
+- **WHEN** after Dinner is added, an event saying Dinner and Supper are not duplicates is applied first, then the first event of another phone's Supper
+- **THEN** there are no possible duplicates
 
-#### Scenario: 同時有人把其中一筆移到垃圾桶
+#### Scenario: someone moves one of them to the trash at the same time
 
-- **WHEN** Supper 是可能重複的支出時，這支手機把 Supper 移到垃圾桶；之後套用說 Dinner 和 Supper 不是重複的事件，再從 Brisbane 的 Deleted Expenses 還原 Supper
-- **THEN** 還原之後沒有可能重複的支出：刪除和「不是重複」各改各的紀錄，都留下
+- **WHEN** while Supper is a possible duplicate, this phone moves Supper to the trash; after that, an event saying Dinner and Supper are not duplicates is applied, and then Supper is restored from Brisbane's Deleted Expenses
+- **THEN** after the restore there are no possible duplicates: the deletion and "not a duplicate" each change their own record, and each is kept
 
-#### Scenario: 說的是另一對
+#### Scenario: about a different pair
 
-- **WHEN** Supper 和 Snack 都是可能重複的支出、對象都是 Dinner 時，套用說 Dinner 和 Supper 不是重複的事件
-- **THEN** 只剩 Snack 是可能重複的支出
+- **WHEN** while Supper and Snack are each a possible duplicate, each with Dinner as the expense it may duplicate, an event saying Dinner and Supper are not duplicates is applied
+- **THEN** only Snack is still a possible duplicate
 
-#### Scenario: 別的共同帳本
+#### Scenario: another shared ledger
 
-- **WHEN** Brisbane 和 Tokyo 都是共同帳本，Brisbane 的 Supper 是可能重複的支出；在 Tokyo 套用說 Dinner 和 Supper 不是重複的事件
-- **THEN** Brisbane 的 Supper 仍是可能重複的支出
+- **WHEN** Brisbane and Tokyo are each a shared ledger, and Brisbane's Supper is a possible duplicate; in Tokyo, an event saying Dinner and Supper are not duplicates is applied
+- **THEN** Brisbane's Supper is still a possible duplicate
 
-#### Scenario: 不合規定的事件
+#### Scenario: an event outside the rules
 
-- **WHEN** Supper 是可能重複的支出時，套用一個「不是重複」紀錄的事件，「兩筆支出」的兩個 ID 都是 Supper 的 ID
-- **THEN** 它不套用，留下一筆不套用的紀錄，原因是結構（SYNC-31.2）；Supper 仍是可能重複的支出
+- **WHEN** while Supper is a possible duplicate, an event of a "not a duplicate" record is applied in which the two IDs of "the two expenses" are each Supper's ID
+- **THEN** it is not applied and leaves a record; the reason is the structure (SYNC-31.2); Supper is still a possible duplicate
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 套用說 Dinner 和 Supper 不是重複的事件之後重新啟動 app
-- **THEN** 沒有可能重複的支出
+- **WHEN** the app is relaunched after an event saying Dinner and Supper are not duplicates is applied
+- **THEN** there are no possible duplicates
 
-#### Scenario: 透過同步收到
+#### Scenario: received through a sync
 
-- **WHEN** Taylor 的手機上 Supper 是可能重複的支出，Casey 的手機上傳了說 Dinner 和 Supper 不是重複的事件；Taylor 的手機同步
-- **THEN** Taylor 的手機上沒有可能重複的支出
+- **WHEN** on Taylor's phone, Supper is a possible duplicate, and Casey's phone has uploaded an event saying Dinner and Supper are not duplicates; Taylor's phone syncs
+- **THEN** there are no possible duplicates on Taylor's phone
 
-### Requirement: SYNC-350.1 這支手機上傳的事件不套用時，記成沒有套用的變更
+### Requirement: SYNC-350.1 An event this phone uploaded that is not applied is recorded as a change not applied
 
-IF 收到的事件被判定不套用（SYNC-31.2），而上傳它的裝置 ID 是這支手機在這個共同帳本的裝置 ID，THEN the mobile app SHALL 在留下那筆紀錄的同一個 SQLite transaction 裡，把它記成這個共同帳本的一個沒有套用的變更：它帶著那個事件的 ID、內容和不套用的原因，依記下的先後排列，重新啟動 app 之後還在；同一個事件 ID 再收到時不多記一個，使用者按掉之後（SYNC-352.1）再收到也不再記。別的裝置上傳的事件不套用時不記，就算它的時間戳記寫的是這支手機的裝置 ID；可以套用的事件不記。
+IF a received event is judged not applied (SYNC-31.2), and the uploader's device ID is this phone's device ID in this shared ledger, THEN the mobile app SHALL, in the same SQLite transaction that leaves that record, record it as a change not applied of this shared ledger: it carries that event's ID, its content and the reason it is not applied, is in the order they were recorded, and is still there after the app is relaunched; when the same event ID is received again, no further one is recorded, nor is one recorded when it is received again after the user has dismissed it (SYNC-352.1). When an event another device uploaded is not applied, it is not recorded, even when its stamp has this phone's device ID; events that can be applied are not recorded.
 
-#### Scenario: 新增的支出因為時鐘不套用
+#### Scenario: an added expense not applied because of the clock
 
-- **WHEN** 新增 Dinner，自己的事件不套用
-- **THEN** Brisbane 有一個沒有套用的變更：事件 ID 是新增 Dinner 的那個事件的，內容是那個事件，原因是時鐘；不套用的紀錄（SYNC-31.2）也留下了，上傳的裝置 ID 是 `phone-a`
+- **WHEN** Dinner is added, and its own event is not applied
+- **THEN** Brisbane has one change not applied: its event ID is that of the event adding Dinner, its content is that event, and the reason is the clock; the event also leaves a record (SYNC-31.2), whose uploader's device ID is `phone-a`
 
-#### Scenario: 每一種原因
+#### Scenario: every reason
 
-- **WHEN** 有 Lunch；依序套用五個上傳的裝置 ID 是 `phone-a`、這支手機沒有寫過的事件，都是改 Lunch 的：金額是 3100、分攤加總仍是 3000 的；標題是空字串的；幣別是 `XYZ` 的；時間戳記比收到時間晚一小時的；以及時間戳記的裝置 ID 是 `phone-b` 的
-- **THEN** Brisbane 依序有五個沒有套用的變更，原因是加總、結構、幣別、時鐘、裝置；Lunch 和之前一樣
+- **WHEN** there is Lunch; five events uploaded with the device ID `phone-a` that this phone has not written, each changing Lunch, are applied in order: one whose amount is 3100 while the shares still add up to 3000; one whose title is an empty string; one whose currency is `XYZ`; one whose stamp is an hour later than its received time; and one whose stamp's device ID is `phone-b`
+- **THEN** Brisbane has, in order, five changes not applied, whose reasons are the sum, the structure, the currency, the clock and the device; Lunch is the same as before
 
-#### Scenario: 別的裝置上傳的
+#### Scenario: uploaded by another device
 
-- **WHEN** 套用 `phone-b` 上傳、標題是空字串的 Taxi 的第一個事件，和 `phone-b` 上傳、時間戳記卻是 `T+62000/0/phone-a` 的 Taxi 的第一個事件
-- **THEN** 留下兩筆不套用的紀錄，原因是結構和裝置；沒有沒有套用的變更
+- **WHEN** Taxi's first event uploaded by `phone-b` with an empty string as its title, and Taxi's first event uploaded by `phone-b` but with the stamp `T+62000/0/phone-a`, are applied
+- **THEN** they leave two records, whose reasons are the structure and the device; there is no change not applied
 
-#### Scenario: 可以套用的
+#### Scenario: one that can be applied
 
-- **WHEN** 新增 Dinner，自己的事件收到了
-- **THEN** 沒有沒有套用的變更，支出清單仍有 Dinner
+- **WHEN** Dinner is added, and its own event is received
+- **THEN** there is no change not applied, and the expense list still has Dinner
 
-#### Scenario: 再收到一次
+#### Scenario: received again
 
-- **WHEN** 新增 Dinner，自己的事件不套用，把同一個事件原樣再套用一次，再重新啟動 app
-- **THEN** Brisbane 只有一個沒有套用的變更
+- **WHEN** Dinner is added, its own event is not applied, the same event is applied again as it is, and then the app is relaunched
+- **THEN** Brisbane has only one change not applied
 
-#### Scenario: 別的共同帳本
+#### Scenario: another shared ledger
 
-- **WHEN** Tokyo 也是共同帳本；在 Tokyo 新增 Sushi，自己的事件不套用
-- **THEN** Tokyo 有一個沒有套用的變更，Brisbane 沒有
+- **WHEN** Tokyo is a shared ledger too; Sushi is added in Tokyo, and its own event is not applied
+- **THEN** Tokyo has one change not applied, and Brisbane has none
 
-#### Scenario: 同步時下載到
+#### Scenario: downloaded during a sync
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步；API 存下了這個事件、上傳的回應還沒到手機時，API 上這個事件的收到時間變成比它的時間戳記的毫秒早一小時，是測試替 API 改的；之後上傳的回應到了
-- **THEN** 這次同步在上傳之後的下載（SYNC-160.2）下載到它，它因為時鐘不套用：Brisbane 有一個沒有套用的變更，支出清單沒有 Dinner；這之後沒有上傳的請求，再同步一次也沒有
+- **WHEN** Taylor's phone adds Dinner and then syncs; after the API has stored that event and before the upload's response reaches the phone, that event's received time on the API becomes an hour earlier than the milliseconds of its stamp, changed on the API by the test; after that, the upload's response arrives
+- **THEN** this sync's download after the upload (SYNC-160.2) downloads it, and it is not applied because of the clock: Brisbane has one change not applied, and the expense list has no Dinner; after this there is no upload request, and none when syncing again either
 
-### Requirement: SYNC-351.1 這支手機上傳的事件不套用時，把它改過的地方退回成收到的結果
+### Requirement: SYNC-351.1 An event this phone uploaded that is not applied has what it changed rolled back to the received result
 
-IF 收到的事件被判定不套用（SYNC-31.2），而上傳它的裝置 ID 是這支手機在這個共同帳本的裝置 ID，THEN the mobile app SHALL 在記下它（SYNC-350.1）的同一個 SQLite transaction 裡，讓它指的那筆紀錄和這支手機沒有寫過這個事件時一樣：這個事件改的每個單位，本機資料記著的時間戳記是這個事件的時間戳記時，換成沒有這個事件時那個單位的值和時間戳記，也就是這筆紀錄收到的結果再併進這支手機其他待上傳的事件（SYNC-11.1）之後的那個單位，那樣算出來沒有這個單位時，這筆紀錄就沒有它；記著別的時間戳記的單位不變，所以這支手機比它晚寫下的修改和別支手機比它晚的修改都留著。這筆紀錄的刪除紀錄是這個事件留下的時，紀錄同樣回到收到的結果再併進其他待上傳的事件的樣子，連同它建立的時間戳記，不再是被永久刪除的。這個事件的 ID 是這支手機一個待上傳事件的 ID 時，這裡說的「這個事件的時間戳記」是那個待上傳事件現在的時間戳記，它可能和 API 上那一份的不同（SYNC-85.1、SYNC-92.2）。存著的支出、分類、群組、成員和邀請是退回之後合併的結果，成員存著的使用者 ID 照退回之後的名冊（SYNC-251.2），開著的畫面不必重新啟動就照新的資料顯示，和套用別支手機的事件時一樣（SYNC-29.3、SYNC-36.4、SYNC-39.2），讓支出離開垃圾桶時也收起它的 Undo 提示（SYNC-44.1），只有支出的最後修改時間（LEDGER-120.1）不因退回而改變；單位不再到齊的紀錄不出現在任何畫面。這個事件還是待上傳的事件時，SHALL 不再是，之後不上傳。這支手機記著的那筆支出自己的金額修改（SYNC-129.1）帶的是這個事件的時間戳記時，SHALL 不再記著，那筆支出也不再是被蓋掉過的支出。手機看過的最新時間戳記不變；本機資料沒有任何地方記著這個事件的時間戳記時，不改任何紀錄。這次交來的事件裡任何一筆存不進去時，退回和記下的也都不留下（SYNC-28.3）。
+IF a received event is judged not applied (SYNC-31.2), and the uploader's device ID is this phone's device ID in this shared ledger, THEN the mobile app SHALL, in the same SQLite transaction that records it (SYNC-350.1), make the record it refers to the same as if this phone had not written this event: for each unit this event changes, when the stamp the local data records for it is this event's stamp, it is replaced with that unit's value and stamp without this event, that is, that unit after this record's received result has this phone's other events waiting to upload merged into it (SYNC-11.1), and when that calculation gives no such unit, this record does not have it; units recording another stamp do not change, so this phone's changes written later than it and other phones' changes later than it are all kept. When this record's tombstone was left by this event, the record likewise goes back to the state of the received result with the other events waiting to upload merged into it, its creation stamp included, and is no longer permanently deleted. When this event's ID is the ID of one of this phone's events waiting to upload, "this event's stamp" here means that waiting event's current stamp, which may differ from that of the copy on the API (SYNC-85.1, SYNC-92.2). The stored expenses, categories, groups, members and invites are the merged result after the rollback, the user IDs stored for members follow the roster after the rollback (SYNC-251.2), and open screens show the new data without a relaunch, as when another phone's events are applied (SYNC-29.3, SYNC-36.4, SYNC-39.2), also hiding an expense's Undo message when the rollback takes it out of the trash (SYNC-44.1); only expenses' last modified times (LEDGER-120.1) do not change because of the rollback; a record whose units have no longer all arrived appears on no screen. When this event is still an event waiting to upload, it SHALL no longer be one, and is not uploaded afterwards. When the own money change this phone records for that expense (SYNC-129.1) carries this event's stamp, it SHALL no longer be recorded, and that expense is no longer an overwritten expense. The latest stamp the phone has seen does not change; when nowhere in the local data records this event's stamp, no record is changed. When any one of the events given this time cannot be saved, neither the rollback nor what was recorded is kept (SYNC-28.3).
 
-#### Scenario: 改了標題
+#### Scenario: the title changed
 
-- **WHEN** 有 Lunch，Brisbane 的畫面開著；把 Lunch 的標題改成「Brunch」，自己的事件不套用
-- **THEN** 不必重新啟動，Brisbane 的畫面和支出清單上的卡片是「Lunch」，存著的支出的標題是「Lunch」；沒有待上傳的事件
+- **WHEN** there is Lunch, and Brisbane's screen is open; Lunch's title is changed to "Brunch", and its own event is not applied
+- **THEN** without a relaunch, on Brisbane's screen and on the expense list the card is "Lunch", and the stored expense's title is "Lunch"; there are no events waiting to upload
 
-#### Scenario: 中間到的事件
+#### Scenario: an event arriving in between
 
-- **WHEN** 有 Lunch；這支手機把標題改成「Brunch」（`T+60000/0/phone-a`），之後套用 `phone-b` 在 `T+30000/0/phone-b` 把標題改成「Late lunch」的事件，標題仍是「Brunch」；自己的事件不套用
-- **THEN** Lunch 的標題是「Late lunch」，和沒有收到過這支手機那個事件的手機一樣
+- **WHEN** there is Lunch; this phone changes the title to "Brunch" (`T+60000/0/phone-a`), after which an event of `phone-b` changing the title to "Late lunch" at `T+30000/0/phone-b` is applied, and the title is still "Brunch"; its own event is not applied
+- **THEN** Lunch's title is "Late lunch", the same as on a phone that has never received that event of this phone
 
-#### Scenario: 之後的修改接在收到的結果後面
+#### Scenario: a later change follows the received result
 
-- **WHEN** 接著把標題改成「Noodles」
-- **THEN** 這個事件的時間戳記是 `T+60000/1/phone-a`，根據的版本是 `T+30000/0/phone-b`：手機看過的最新時間戳記沒有倒退
+- **WHEN** next, the title is changed to "Noodles"
+- **THEN** this event's stamp is `T+60000/1/phone-a`, and the version it is based on is `T+30000/0/phone-b`: the latest stamp the phone has seen has not gone back
 
-#### Scenario: 比它晚的自己的修改
+#### Scenario: a later change of its own
 
-- **WHEN** 有 Lunch；把標題改成「Brunch」，再改成「Late lunch」；把前一個事件當成自己的事件不套用
-- **THEN** 標題仍是「Late lunch」，後一個事件仍待上傳；再讓後一個事件也不套用，標題是「Lunch」
+- **WHEN** there is Lunch; the title is changed to "Brunch", then to "Late lunch"; the earlier event is made an own event that is not applied
+- **THEN** the title is still "Late lunch", and the later event is still waiting to upload; when the later event is then made not applied too, the title is "Lunch"
 
-#### Scenario: 比它早的自己的事件還待上傳
+#### Scenario: an earlier event of its own is still waiting to upload
 
-- **WHEN** 新增 Dinner，再把標題改成「Supper」，兩個事件都待上傳；把改標題的事件當成自己的事件不套用
-- **THEN** 標題是「Dinner」，支出清單仍有 Dinner，新增的事件仍待上傳：收到的結果還沒有 Dinner，併進待上傳的新增事件才有
+- **WHEN** Dinner is added, then its title is changed to "Supper", and the two events are still waiting to upload; the event changing the title is made an own event that is not applied
+- **THEN** the title is "Dinner", the expense list still has Dinner, and the event adding it is still waiting to upload: the received result does not have Dinner yet, and has it only once the waiting event adding it is merged in
 
-#### Scenario: 只退回它改的單位
+#### Scenario: only the units it changed are rolled back
 
-- **WHEN** 有 Lunch；把標題改成「Brunch」，再把備註改成「Window seat」；把改標題的事件當成自己的事件不套用
-- **THEN** 標題是「Lunch」，備註仍是「Window seat」，改備註的事件仍待上傳
+- **WHEN** there is Lunch; the title is changed to "Brunch", then the note to "Window seat"; the event changing the title is made an own event that is not applied
+- **THEN** the title is "Lunch", the note is still "Window seat", and the event changing the note is still waiting to upload
 
-#### Scenario: 別支手機比它晚的修改
+#### Scenario: another phone's change later than it
 
-- **WHEN** 有 Lunch；把標題改成「Brunch」，之後套用 `phone-b` 在 `T+120000/0/phone-b` 把標題改成「Late lunch」的事件；自己的事件不套用
-- **THEN** 標題仍是「Late lunch」
+- **WHEN** there is Lunch; the title is changed to "Brunch", after which an event of `phone-b` changing the title to "Late lunch" at `T+120000/0/phone-b` is applied; its own event is not applied
+- **THEN** the title is still "Late lunch"
 
-#### Scenario: 前一個自己的事件收到了
+#### Scenario: the previous event of its own was received
 
-- **WHEN** 有 Lunch；把標題改成「Brunch」，自己的事件收到了；再把標題改成「Late lunch」，自己的事件不套用
-- **THEN** 標題是「Brunch」
+- **WHEN** there is Lunch; the title is changed to "Brunch", and its own event is received; then the title is changed to "Late lunch", and its own event is not applied
+- **THEN** the title is "Brunch"
 
-#### Scenario: 新增的支出
+#### Scenario: an added expense
 
-- **WHEN** 新增 Dinner，自己的事件不套用；之後套用 Lunch 的第一個事件
-- **THEN** 不套用之後，支出清單、Brisbane 的畫面和 Brisbane 的 Deleted Expenses 都沒有 Dinner，存著的支出沒有它，沒有待上傳的事件；套用之後支出清單只有 Lunch
+- **WHEN** Dinner is added, and its own event is not applied; after that, Lunch's first event is applied
+- **THEN** after it is not applied, neither the expense list, Brisbane's screen nor Brisbane's Deleted Expenses has Dinner, the stored expenses do not include it, and there are no events waiting to upload; after the apply, the expense list has only Lunch
 
-#### Scenario: 新增支出之後移到垃圾桶
+#### Scenario: adding an expense, then moving it to the trash
 
-- **WHEN** 在 Brisbane 新增 Dinner，再把它移到垃圾桶，兩個事件都還待上傳時，把新增 Dinner 的事件當成自己的事件不套用
-- **THEN** 支出清單和 Brisbane 的 Deleted Expenses 都沒有 Dinner。紀錄只剩移到垃圾桶的單位，建立的時間戳記和這個單位的時間戳記相同，只有移到垃圾桶的事件仍待上傳
+- **WHEN** Dinner is added in Brisbane and then moved to the trash, and while the two events are still waiting to upload, the event adding Dinner is made an own event that is not applied
+- **THEN** neither the expense list nor Brisbane's Deleted Expenses has Dinner. The record has only the unit whether it is in the trash left, its creation stamp is the same as that unit's stamp, and only the event moving it to the trash is still waiting to upload
 
-#### Scenario: 新增分類之後永久刪除
+#### Scenario: adding a category, then permanently deleting it
 
-- **WHEN** 在 Brisbane 的 Group Categories 新增 Flights，再把它永久刪除，兩個事件都還待上傳時，把新增 Flights 的事件當成自己的事件不套用
-- **THEN** Group Categories 沒有 Flights。紀錄只留下永久刪除的時間戳記，建立的時間戳記也取自永久刪除的事件，只有這個事件仍待上傳
+- **WHEN** Flights is added on Brisbane's Group Categories and then permanently deleted, and while the two events are still waiting to upload, the event adding Flights is made an own event that is not applied
+- **THEN** Group Categories has no Flights. The record keeps only the stamp of the permanent deletion, its creation stamp also being taken from the event that permanently deletes it, and only that event is still waiting to upload
 
-#### Scenario: 移到垃圾桶
+#### Scenario: moving to the trash
 
-- **WHEN** 有 Lunch；把 Lunch 移到垃圾桶，自己的事件不套用
-- **THEN** 支出清單又有 Lunch，沒有 Undo 提示，Brisbane 的 Deleted Expenses 只顯示「No deleted expenses.」
+- **WHEN** there is Lunch; Lunch is moved to the trash, and its own event is not applied
+- **THEN** the expense list has Lunch again, there is no Undo message, and Brisbane's Deleted Expenses shows only "No deleted expenses."
 
-#### Scenario: 金額
+#### Scenario: amount
 
-- **WHEN** 有 Lunch；把 Lunch 的金額改成「45.00」，自己的事件不套用；之後套用 `phone-b` 在 `T+120000/0/phone-b`、根據的版本是 `T+10000/0/phone-b`、把金額那一組改成 9000 USD（Casey 付 9000，分攤依序是 Taylor 4500、Casey 4500）的事件
-- **THEN** 不套用之後 Lunch 是 3000 USD，Casey 付 3000，分攤依序是 Taylor 1500、Casey 1500；套用之後是 9000 USD，Lunch 不是需要確認的支出
+- **WHEN** there is Lunch; Lunch's amount is changed to "45.00", and its own event is not applied; after that, an event of `phone-b` at `T+120000/0/phone-b`, with `T+10000/0/phone-b` as the version it is based on, changing the money unit to 9000 USD (Casey paying 9000, the shares, in order, Taylor 4500, Casey 4500) is applied
+- **THEN** after it is not applied, Lunch is 3000 USD, Casey paying 3000, the shares, in order, Taylor 1500, Casey 1500; after the apply, it is 9000 USD, and Lunch is not an expense that needs review
 
-#### Scenario: 已經被蓋掉的金額修改
+#### Scenario: a money change already overwritten
 
-- **WHEN** 你把 Dinner 的金額改成 120.00，之後套用別支手機的 90.00，Dinner 需要確認；把改成 120.00 的事件當成自己的事件不套用
-- **THEN** Dinner 仍是 9000 USD，不再是需要確認的支出
+- **WHEN** you change Dinner's amount to 120.00, and afterwards another phone's 90.00 is applied, and Dinner needs review; the event changing it to 120.00 is made an own event that is not applied
+- **THEN** Dinner is still 9000 USD, and is no longer an expense that needs review
 
-#### Scenario: 待上傳的事件的時間戳記和 API 上那一份不同
+#### Scenario: a waiting event's stamp differs from that of the copy on the API
 
-- **WHEN** 有 Lunch；把標題改成「Brunch」（待上傳，`T+60000/0/phone-a`）；套用一個事件 ID 是它的、上傳的裝置 ID 是 `phone-a`、內容相同只有時間戳記是 `T+3660000/0/phone-a`、收到時間是 T+60000 的事件，它因為時鐘不套用
-- **THEN** 標題是「Lunch」，沒有待上傳的事件
+- **WHEN** there is Lunch; the title is changed to "Brunch" (waiting to upload, `T+60000/0/phone-a`); an event is applied whose event ID is that event's, uploaded with the device ID `phone-a`, whose content is the same except that its stamp is `T+3660000/0/phone-a`, and whose received time is T+60000; it is not applied because of the clock
+- **THEN** the title is "Lunch", and there are no events waiting to upload
 
-#### Scenario: 匯入過的快照
+#### Scenario: an imported snapshot
 
-- **WHEN** Brisbane 有 Dinner，兩支手機都同步過；Taylor 的手機把標題改成「Brunch」並同步，再上傳給 Casey 的手機的快照；Casey 的手機沒有再同步，一分鐘後把標題改成「Supper」，匯入那份快照，標題仍是「Supper」；Casey 的手機自己的事件不套用
-- **THEN** Casey 的手機上標題是「Brunch」，沒有待上傳的事件；兩支手機各再同步之後，Brisbane 一模一樣
+- **WHEN** Brisbane has Dinner, and the two phones have each synced; Taylor's phone changes the title to "Brunch" and syncs, then uploads a snapshot for Casey's phone; Casey's phone does not sync again, changes the title to "Supper" a minute later, and imports that snapshot, and the title is still "Supper"; Casey's phone's own event is not applied
+- **THEN** on Casey's phone the title is "Brunch", and there are no events waiting to upload; after the two phones each sync again, Brisbane is exactly the same on them
 
-#### Scenario: 最後修改時間
+#### Scenario: the last modified time
 
-- **WHEN** 有 Lunch，也套用了 `phone-b` 在 `T+20000/0/phone-b` 新增的 Taxi，Brisbane 的畫面的排序是 Recently Edited，卡片由上而下是 Taxi、Lunch；把 Lunch 的標題改成「Brunch」，卡片是 Brunch、Taxi；自己的事件不套用
-- **THEN** 卡片由上而下是 Lunch、Taxi
+- **WHEN** there is Lunch, and Taxi, added by `phone-b` at `T+20000/0/phone-b`, has also been applied; Brisbane's screen's sort order is Recently Edited, and the cards, from top to bottom, are Taxi, Lunch; Lunch's title is changed to "Brunch", and the cards are Brunch, Taxi; its own event is not applied
+- **THEN** the cards, from top to bottom, are Lunch, Taxi
 
-#### Scenario: 群組的名稱和成員
+#### Scenario: the group's name and members
 
-- **WHEN** 把 Brisbane 改名為「Brissie」，自己的事件不套用；再加入成員「Dana」，自己的事件不套用
-- **THEN** 群組仍叫「Brisbane」，Members 沒有 Dana，也沒有前成員 Dana
+- **WHEN** Brisbane is renamed "Brissie", and its own event is not applied; then the member "Dana" is added, and its own event is not applied
+- **THEN** the group is still named "Brisbane", and Members has neither Dana nor the former member Dana
 
-#### Scenario: 永久刪除的分類
+#### Scenario: a permanently deleted category
 
-- **WHEN** 在 Brisbane 的 Group Categories 移除沒有支出使用的 Shopping，選 Delete；自己的事件不套用
-- **THEN** Group Categories 又有 Shopping，在九個預設分類裡原本的位置
+- **WHEN** on Brisbane's Group Categories, Shopping, which no expense uses, is removed, and Delete is chosen; its own event is not applied
+- **THEN** Group Categories has Shopping again, in its original place among the nine default categories
 
-#### Scenario: 「不是重複」紀錄
+#### Scenario: a "not a duplicate" record
 
-- **WHEN** 新增 Dinner 之後套用別支手機的 Supper 的第一個事件，在 Supper 的明細按「Not a Duplicate」，Supper 不再是可能重複的支出；自己的事件不套用
-- **THEN** Supper 又是可能重複的支出，Dinner 是它的對象
+- **WHEN** after Dinner is added, the first event of another phone's Supper is applied, "Not a Duplicate" is tapped on Supper's details screen, and Supper is no longer a possible duplicate; its own event is not applied
+- **THEN** Supper is a possible duplicate again, with Dinner as the expense it may duplicate
 
-#### Scenario: 這支手機沒有記著它
+#### Scenario: this phone does not record it
 
-- **WHEN** 有 Lunch；套用一個上傳的裝置 ID 是 `phone-a`、時間戳記是 `T+3660000/0/phone-a`、把 Lunch 的標題改成「Brunch」、收到時間是 T+60000 的事件，這支手機沒有寫過它，它因為時鐘不套用
-- **THEN** Lunch 的標題仍是「Lunch」，待上傳的事件和之前一樣；Brisbane 有一個沒有套用的變更
+- **WHEN** there is Lunch; an event is applied that was uploaded with the device ID `phone-a`, whose stamp is `T+3660000/0/phone-a`, which changes Lunch's title to "Brunch", and whose received time is T+60000; this phone has not written it, and it is not applied because of the clock
+- **THEN** Lunch's title is still "Lunch", and the events waiting to upload are the same as before; Brisbane has one change not applied
 
-#### Scenario: 存到一半失敗
+#### Scenario: saving fails partway
 
-- **WHEN** 有 Lunch；把標題改成「Brunch」；把自己的事件當成不套用的事件，和 Taxi 的第一個事件一起套用時，不論哪一筆寫入失敗
-- **THEN** 本機資料和之前一樣：標題是「Brunch」，事件仍待上傳，沒有沒有套用的變更，也沒有 Taxi；恢復後再套用，標題是「Lunch」，有 Taxi
+- **WHEN** there is Lunch; the title is changed to "Brunch"; while its own event, made an event that is not applied, is applied together with Taxi's first event, writing any one record fails, whichever it is
+- **THEN** the local data is the same as before: the title is "Brunch", the event is still waiting to upload, there is no change not applied, and there is no Taxi either; after recovery, they are applied again, the title is "Lunch", and there is Taxi
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 有 Lunch；把標題改成「Brunch」，自己的事件不套用，重新啟動 app
-- **THEN** 支出清單上的卡片是「Lunch」
+- **WHEN** there is Lunch; the title is changed to "Brunch", its own event is not applied, and the app is relaunched
+- **THEN** the card on the expense list is "Lunch"
 
 ### Requirement: SYNC-352.1 按掉沒有套用的變更
 
