@@ -683,7 +683,8 @@ test('[LEDGER-416.1] [LEDGER-142.1] restores an expense from Trash while the exp
 async function importWithRepayments() {
   const source = await taylorsFileWithRepayments();
   const { casey } = idsIn(source);
-  const filter = filterText({ payers: [casey] }, { payers: 7 });
+  // Read as the text holds it, Min "500" alone is a filter, and the repayment would clear it.
+  const filter = filterText({ payers: [casey], min: '500' }, { payers: 7 });
   const file = withStored(source, 'Brisbane', { filter });
   expectWrittenTwice(file, 'Brisbane', 'payers', [casey], 7);
   const app = await importOnSamsPhone(file);
