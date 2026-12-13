@@ -2495,7 +2495,7 @@ WHEN the user gives the invite to someone else on a real phone, the mobile app S
 - **WHEN** on a phone with a build installed that connects to an environment, "Invite with Link" is tapped for a group, and "Share Link" is tapped to send it to another phone with a messaging app; the QR code on Invite is then scanned with that other phone's camera; on Android, the back button is also pressed
 - **THEN** the share sheet opens; the message received is the full link, the secret after `#` included; the camera recognizes the same link, and tapping it opens the app's Join Group (SHARING-70.2, SHARING-71.2), or, on a phone without the app installed, opens the download page; Android's back button closes Invite and returns to Members
 
-### Requirement: SHARING-111.1 An invite's request that gets no response in time is given up after 60 seconds
+### Requirement: SHARING-111.1 An invite's request is given up after 60 seconds without a response
 
 IF a request sent when preparing the invite, revoking the invite or updating the card (the request that registers this phone counts too) has not finished receiving its response 60 seconds after it was sent, THEN the mobile app SHALL give up that request and treat it as having got no response: preparing the invite follows SHARING-104.1 and SHARING-105.1, revoking follows SHARING-103.1, and updating the card follows SHARING-109.2. A response that arrives after the request is given up does not count: no invite is stored, no event is written, and what Invite shows does not change. Requests this phone sends afterwards do not wait for the one given up. Each request sent has its own 60 seconds: the time the API asks the phone to wait (SHARING-28.1) is not counted in them, and the retry sent after that wait or after the clock is corrected starts counting again.
 
@@ -3391,7 +3391,7 @@ WHILE the local data stores a request, the mobile app SHALL let the user add and
 - **WHEN** after Brisbane's request is sent, Tokyo's link is opened and "Send Request" is tapped
 - **THEN** the local data stores two requests; when Brisbane's link is opened again, Join Group shows the one for Brisbane
 
-### Requirement: SHARING-145.1 A request for joining that gets no response in time is given up after 60 seconds
+### Requirement: SHARING-145.1 A request for joining is given up after 60 seconds without a response
 
 IF a request sent when reading the invite, sending a request or cancelling a request (the request that registers this phone counts too) has not finished receiving its response 60 seconds after it was sent, THEN the mobile app SHALL give up that request and treat it as having got no response: reading the invite follows SHARING-133.1, sending a request follows SHARING-139.2, and cancelling a request follows SHARING-143.2. A response that arrives after the request is given up does not count: neither what Join Group shows nor the local data changes because of it. Requests this phone sends afterwards do not wait for the one given up. Each request sent has its own 60 seconds: the time the API asks the phone to wait (SHARING-28.1) is not counted in them, and the retry sent after that wait or after the clock is corrected starts counting again.
 
@@ -5052,7 +5052,7 @@ WHEN a member phone sends the request that gets keys, the API SHALL return the k
 
 ### Requirement: SHARING-260.2 A key box is kept until the phone takes it, or until it is no longer a member phone
 
-The API SHALL keep a key box until one of these two things happens: the recipient phone gets keys with an `after` not less than its key epoch (SHARING-259.1), or the recipient phone is no longer a member phone of this group: it is removed or leaves (SHARING-250.1, SHARING-254.1), or, having downloaded no events for more than 30 days after it was approved, is treated by the cleanup as having left (sync's SYNC-152.1). The cleanup does not delete it because of how much time has passed (sync's SYNC-141.6): however long a member phone that has joined stays offline, when it comes back it can get every key rotated while it was away.
+The API SHALL keep a key box until one of these two things happens: the recipient phone gets keys with an `after` not less than its key epoch (SHARING-259.1), or the recipient phone is no longer a member phone of this group: it is removed or leaves (SHARING-250.1, SHARING-254.1), or, having downloaded no events for more than 30 days after it was approved, is treated by the cleanup as having left (sync's SYNC-152.1). The cleanup does not delete it however much time has passed (sync's SYNC-141.6): however long a member phone that has joined stays offline, when it comes back it can get every key rotated while it was away.
 
 #### Scenario: one year later
 
@@ -5604,7 +5604,7 @@ The mobile app SHALL not put the new group key, the previous group key used to c
 - **WHEN** Taylor's phone removes Dana; after Dana's phone leaves, Taylor's phone rotates the group's key; it gets keys
 - **THEN** none of Brisbane's group keys of key epochs 1 and 2, the salts derived from them, Dana's member ID and "Dana" can be found in any request the API receives
 
-### Requirement: SHARING-286.1 Key rotation requests, leave requests and requests that get keys are given up after 60 seconds when they get no response in time
+### Requirement: SHARING-286.1 Key rotation requests, leave requests and requests that get keys are given up after 60 seconds without a response
 
 IF a request sent when rotating the key, leaving or getting keys has not finished receiving its response 60 seconds after it was sent, THEN the mobile app SHALL give up that request and treat it as having got no response: removing follows SHARING-274.2, rotating the group's key follows SHARING-275.1, leaving follows SHARING-277.1, and getting keys follows SHARING-278.1, as having got no keys. A response that arrives after the request is given up does not count. Requests this phone sends afterwards do not wait for the one given up. Each request sent has its own 60 seconds, as in SHARING-204.1.
 
@@ -5752,7 +5752,7 @@ WHEN a member phone sends a request of the takeover API, and it is not refused b
 #### Scenario: a group with 20 member phones
 
 - **WHEN** Brisbane has 20 member phones, Dana's phone being one of them; Taylor's phone sends a request of the takeover API whose `remove` is Dana's phone, and whose `boxes` are for the other 19
-- **THEN** the takeover is done, rather than refused with the reason member phones full; Brisbane still has 20 member phones, Casey's phone being one of them
+- **THEN** the takeover is done, not member phones full; Brisbane still has 20 member phones, Casey's phone being one of them
 
 #### Scenario: what the removed phone leaves behind
 
@@ -5877,7 +5877,7 @@ IF a request of the takeover API has more than one problem that would get it ref
 
 #### Scenario: then, in order, no such request, behind, rotation needed, different member phones
 
-- **WHEN** Brisbane has three events, and another phone X is also a member phone; X has left, so the group needs a key rotation; Casey's phone has sent request Q again under code A. Taylor's phone sends a request of the takeover API that takes over Casey, whose `request` is P's SHA-256, whose `cursor` is 2, whose `epoch` is 9, whose `remove` is Dana's phone, whose `boxes` has only the one for X, and whose snapshot ID is one that has never been uploaded; sends it again with `request` changed to Q's SHA-256; then again with `cursor` changed to 3; after Taylor's phone has rotated the group's key and the group's latest sequence number is 4, sends it again with `cursor` changed to 4
+- **WHEN** Brisbane has three events, and another phone X is also a member phone; X has left, so the group needs a key rotation; Casey's phone has sent request Q again under code A. Taylor's phone sends a request of the takeover API for Casey, whose `request` is P's SHA-256, whose `cursor` is 2, whose `epoch` is 9, whose `remove` is Dana's phone, whose `boxes` has only the one for X, and whose snapshot ID is one that has never been uploaded; sends it again with `request` changed to Q's SHA-256; then again with `cursor` changed to 3; after Taylor's phone has rotated the group's key and the group's latest sequence number is 4, sends it again with `cursor` changed to 4
 - **THEN** the reasons of the four times are, in order, no such request, behind, rotation needed and different member phones
 
 #### Scenario: then, in order, key epoch, no snapshot, group full
@@ -6330,7 +6330,7 @@ WHEN a member on a real phone approves another real phone taking over the member
 #### Scenario: iPhone and Android each as the new phone and the old phone
 
 - **WHEN** on three phones with builds installed that connect to the same environment, the first two are already in the same shared ledger with a few expenses: the first creates a new invite on Members and shares the link; the third opens the link, chooses the row of the second's member ("Already joined"), and sends the request; the first opens Members, taps that request, and taps "Approve"; the third switches the app to the background and back; the first and the third each add an expense, and each opens the app again; the second switches the app to the background and back, then tries to add an expense to this group. Afterwards, this is done again with the second and the third swapped
-- **THEN** on the first, the request's row says whom it takes over, and the menu says that member's original phone will lose access right away; after the approval, its Members still has only the original members, and the row of the member taken over still has the second line (GROUPS-24.5). The Groups root screen of the third shows that group, its own row on Members is that member's name and "(You)", and the expenses that member paid before are still under that member's name; the expenses the first and the third each added are on the other's phone too. After the second comes back to the app, the group's card shows "Read-only copy", and the screen shows "Another phone took over your place in this group. This copy is read-only and won't update.", without the two new expenses, and this group cannot be chosen in New Expense
+- **THEN** on the first, the request's row says whom it takes over, and the menu says that member's original phone will lose access right away; after the approval, its Members still has only the original members, and the row of the member taken over still has the second line (GROUPS-24.5). The Groups root screen of the third shows that group, its own row on Members is that member's name and "(You)", and the expenses that member paid before are still under that member's name; the expenses the first and the third each added are on the other's phone too. After the second comes back to the app, the group's card shows "Read-only copy", and the screen shows "Another phone took over your place in this group. This copy is read-only and won't update.", without the two new expenses, and this group cannot be chosen on New Expense
 
 ### Requirement: SHARING-330.1 After a takeover, the new phone is the original member
 
@@ -6878,7 +6878,7 @@ IF any of the following cases applies to the finish request, THEN the API SHALL 
 
 #### Scenario: the groups do not match
 
-- **WHEN** Dana's phone's approval lists Brisbane and Tokyo; the new phone sends the finish request with only Brisbane in `groups`; or with the third group added as an extra
+- **WHEN** Dana's phone's approval lists Brisbane and Tokyo; the new phone sends the finish request with only Brisbane in `groups`; or with another, third group added
 - **THEN** in each case it is refused, with the reason invalid body (400); the member phones of the two groups have not changed
 
 #### Scenario: already a member
@@ -6927,7 +6927,7 @@ WHEN the phone that finished a move sends the finish request for it again, with 
 
 ### Requirement: SHARING-317.1 A phone replaced by moving to a new phone gets, for its uploads and downloads in those groups, a response saying it was replaced by moving to a new phone
 
-WHEN a finish request replaces a phone (SHARING-314.2), the API SHALL, from that transaction on, treat it for each group of that move as it treats a phone taken over (SHARING-305.1), only the value of `x-replaced` being different: every request it sends for this group is refused, with the reason not a member, with exactly the same status code and body as a phone that has never been a member phone gets; when its uploads and downloads are refused this way, the response also carries the header `x-replaced`, whose value is `transfer`; when other requests are refused this way, it does not, nor does a leave request. The API keeps this record until one of these two things happens: that phone becomes a member phone of this group again (by being approved, by taking over someone, or by moving in as the new phone of a move), or this group is deleted; the cleanup does not delete it because of how long it has been (sync's SYNC-141.6). For a phone in a group, at most one kind is recorded: the later one overwrites the earlier one.
+WHEN a finish request replaces a phone (SHARING-314.2), the API SHALL, from that transaction on, treat it for each group of that move as it treats a phone taken over (SHARING-305.1), only the value of `x-replaced` being different: every request it sends for this group is refused, with the reason not a member, with exactly the same status code and body as a phone that has never been a member phone gets; when its uploads and downloads are refused this way, the response also carries the header `x-replaced`, whose value is `transfer`; when other requests are refused this way, it does not, nor does a leave request. The API keeps this record until one of these two things happens: that phone becomes a member phone of this group again (by being approved, by taking over someone, or by moving in as the new phone of a move), or this group is deleted; the cleanup does not delete it however much time has passed (sync's SYNC-141.6). For a phone in a group, at most one kind is recorded: the later one overwrites the earlier one.
 
 #### Scenario: uploading and downloading after being replaced by moving to a new phone
 
@@ -6980,7 +6980,7 @@ IF a request of the move API is malformed, THEN the API SHALL refuse it with the
 
 #### Scenario: malformed before no such move
 
-- **WHEN** Dana's phone sends an approval request with the body `{}` for a move ID the API does not store
+- **WHEN** Dana's phone sends an approval request with the body `{}` for a move ID the API does not keep
 - **THEN** it is refused, with the reason invalid body
 
 #### Scenario: expired and taken
