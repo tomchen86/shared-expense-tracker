@@ -10,8 +10,8 @@ import { apiUrl } from '../sharing/api-address';
 import { createUuid, type Database, type SqlExecutor } from '../storage';
 import { forgetOverriddenRepaymentMoney } from '../sync/own-repayment-money';
 import {
-  UNSENT_EVENTS,
   changedUnits,
+  readUnsentRecords,
   sharedGroup,
   writeLocalChange,
   type UnitBaseline,
@@ -403,7 +403,6 @@ export interface RepaymentRow extends Repayment, RepaymentPeople {
 
 /** A repayment's row as the database gives it. */
 type StoredRow<Row> = Omit<Row, 'unsent' | 'yours'> & {
-  unsent: number;
   /** The own money change of a marked repayment as stored, or null. */
   overriddenMoney: string | null;
   /** The group's members by ID, as JSON, for a marked repayment: who paid and received in the own money change are named as the row names them. */
@@ -421,18 +420,13 @@ async function readRows<Row extends RepaymentRow = RepaymentRow>(
   // As an expense's card has it (listExpensesForCards): not in a build that names no API,
   // and not for a read-only copy.
   const unsent = apiUrl()
-    ? `(r.spaceId, r.id) IN (
-         SELECT o.groupId, json_extract(o.content, '$.id') FROM ${UNSENT_EVENTS} o
-         JOIN sync_groups g ON g.groupId = o.groupId
-         WHERE g.readOnly IS NULL AND json_extract(o.content, '$.type') = 'repayment'
-       )`
-    : '0';
+    ? await readUnsentRecords(database, 'repayment')
+    : () => false;
   const rows = await database.all<StoredRow<Row>>(
     `SELECT ${COLUMNS}, r.trashOrder, COALESCE(r.changedAt, r.recordedAt) AS changedAt,
        r.rowid AS addedOrder, COALESCE(a.rowid, 0) AS addedAfter,
        COALESCE(payer.name, r.payer) AS payerName, payer.userId AS payerUserId,
        COALESCE(receiver.name, r.receiver) AS receiverName, receiver.userId AS receiverUserId,
-       ${unsent} AS unsent,
        CASE WHEN r.overridden = 1 AND r.trashOrder IS NULL AND NOT EXISTS (
          SELECT 1 FROM sync_groups WHERE groupId = r.spaceId AND readOnly IS NOT NULL)
        THEN r.ownMoney END AS overriddenMoney,
@@ -445,7 +439,7 @@ async function readRows<Row extends RepaymentRow = RepaymentRow>(
      WHERE ${where} ORDER BY r.rowid`,
     [...parameters],
   );
-  return rows.map(({ unsent, overriddenMoney, members, ...row }) => {
+  return rows.map(({ overriddenMoney, members, ...row }) => {
     const mine =
       overriddenMoney === null
         ? undefined
@@ -461,7 +455,7 @@ async function readRows<Row extends RepaymentRow = RepaymentRow>(
     });
     return {
       ...row,
-      unsent: unsent === 1,
+      unsent: unsent(row.spaceId, row.id),
       ...(toReview && {
         yours: {
           ...mine,
