@@ -2787,1424 +2787,1424 @@ IF Join Group opens for a malformed invite link—the link's code is not 16 byte
 - **WHEN** the system hands over `https://api.example.test/i/3q2-7wEjRWeJq83vEjRWeA?openExternalBrowser=1#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, or `shared-expense-tracker://i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`
 - **THEN** Join Group shows Brisbane's form
 
-### Requirement: SHARING-124.1 打開寫法對的連結時讀邀請
+### Requirement: SHARING-124.1 Reads the invite when a well-formed link is opened
 
-WHEN Join Group 為一條寫法對的連結打開，而這支手機沒有存著這個代號的申請（SHARING-131.2），the mobile app SHALL 讀邀請：對 API 的網址送一個 `GET /invites/<連結的代號>`，沒有簽名的四個欄位，沒有內容，不管連結的主機是什麼；不產生裝置身分，也不註冊。讀邀請不是送請求，所以一次只發這一個請求：得到帶著原因的拒絕時，不校正時鐘再送（SHARING-27.2），也不等了再送（SHARING-28.1），那兩條只管簽名的請求。還沒有結果時，Join Group 的內容只有「Loading invite…」。讀邀請還沒有結果時 Join Group 被關閉，或換成了別的連結（SHARING-73.2），之後才到的回答 SHALL 不理會：不打開 Join Group 或群組的畫面，不改 Join Group 顯示的，也不留下任何資料。
+WHEN Join Group opens for a well-formed link, and this phone does not store a request under this code (SHARING-131.2), the mobile app SHALL read the invite: send a `GET /invites/<the link's code>` to the API's URL, with none of the four fields of a signed request and no body, whatever the link's host is; it creates no device identity and does not register. Reading the invite is not sending a request, so each time it sends only this one request: when it gets a refusal that carries a reason, it does not correct the clock and send again (SHARING-27.2), nor wait and send again (SHARING-28.1); those two cover only signed requests. While there is no result yet, Join Group's content is only "Loading invite…". When, while reading the invite has no result yet, Join Group is closed or changed to another link (SHARING-73.2), an answer that arrives only afterwards SHALL be ignored: it does not open Join Group or the group's screen, does not change what Join Group shows, and leaves no data.
 
-#### Scenario: 新手機打開 Brisbane 的連結
+#### Scenario: a new phone opens Brisbane's link
 
-- **WHEN** 打開 Brisbane 的連結
-- **THEN** API 只收到一個請求：對 `/invites/3q2-7wEjRWeJq83vEjRWeA` 的 `GET`，沒有簽名的四個欄位，沒有內容；Join Group 顯示 Brisbane 的表單；這支手機沒有裝置身分，secure store 是空的
+- **WHEN** Brisbane's link is opened
+- **THEN** the API receives only one request: a `GET` to `/invites/3q2-7wEjRWeJq83vEjRWeA`, with none of the four fields of a signed request and no body; Join Group shows Brisbane's form; this phone has no device identity, and the secure store is empty
 
-#### Scenario: 還沒有結果
+#### Scenario: no result yet
 
-- **WHEN** API 還沒回答讀邀請的請求
-- **THEN** Join Group 的內容只有「Loading invite…」
+- **WHEN** the API has not yet answered the request that reads the invite
+- **THEN** Join Group's content is only "Loading invite…"
 
-#### Scenario: 連結的主機不是 API 的
+#### Scenario: the link's host is not the API's
 
-- **WHEN** 系統交來 `https://other.example.org/i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`
-- **THEN** 讀邀請的請求送到 `https://api.example.test`，沒有請求送到別的主機；Join Group 顯示 Brisbane 的表單
+- **WHEN** the system hands over `https://other.example.org/i/3q2-7wEjRWeJq83vEjRWeA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`
+- **THEN** the request that reads the invite goes to `https://api.example.test`, and no request goes to any other host; Join Group shows Brisbane's form
 
-#### Scenario: 還沒有結果時關閉
+#### Scenario: closing with no result yet
 
-- **WHEN** API 還沒回答讀邀請的請求時按「Close」，之後 API 才回答
-- **THEN** Join Group 沒有再打開；這支手機沒有裝置身分，本機資料不變
+- **WHEN** while the API has not yet answered the request that reads the invite, "Close" is tapped, and only afterwards does the API answer
+- **THEN** Join Group does not open again; this phone has no device identity, and the local data is unchanged
 
-### Requirement: SHARING-125.2 讀到邀請之後顯示群組名稱和成員
+### Requirement: SHARING-125.2 Shows the group name and the members once the invite is read
 
-WHEN API 回傳邀請，它的名片用連結的字串導出的名片金鑰和名片的附加資料解得開（SHARING-95.2），the mobile app SHALL 在 Join Group 由上而下顯示表單：群組名稱；名字欄位，無障礙名稱是「Your name」，帶入你的名字，沒有文字時顯示「Enter your name」；「Join as」；角色為 button、名稱為「New Member」的一列，名片上有 20 位以上的成員時沒有這一列（SHARING-129.2）；名片上的每位成員各一列，照名片的順序，每一列都是角色為 button 的按鈕：沒有手機的成員那一列顯示成員名稱，名稱是成員名稱；有手機的成員那一列顯示成員名稱和「Already joined」，名稱是成員名稱、逗號、空格和「Already joined」，選它是要接手這位成員（SHARING-320.1）；「A member of this group has to approve your request.」，選著有手機的成員時換成 SHARING-320.1 的那一句；以及角色為 button、名稱為「Send Request」的按鈕。「New Member」和成員那幾列裡，同時最多選著一列（預設選哪一列見 SHARING-126.1 和 SHARING-129.2）：選著的那一列右邊有勾號的圖示，iOS 是 SF Symbol `checkmark`，Android 是 Material Symbols 的 `check`，無障礙狀態是 selected，其他列沒有勾號；按其中一列就改選它。
+WHEN the API returns the invite, and its card can be decrypted with the card key derived from the link's secret and the card's associated data (SHARING-95.2), the mobile app SHALL show the form on Join Group, from top to bottom: the group name; the name field, with the accessibility label "Your name" and your name brought in, showing "Enter your name" when it has no text; "Join as"; a row with the role button and the accessibility label "New Member", which is not there when the card has 20 or more members (SHARING-129.2); one row for each member on the card, in the card's order, each row a button with the role button: the row of a member without a phone shows the member's name, and its accessibility label is the member's name; the row of a member with a phone shows the member's name and "Already joined", its accessibility label is the member's name, a comma, a space and "Already joined", and choosing it is to take over this member (SHARING-320.1); "A member of this group has to approve your request.", replaced by SHARING-320.1's sentence while a member with a phone is chosen; and a button with the role button and the accessibility label "Send Request". Among the "New Member" row and the member rows, at most one row is chosen at a time (for which row is chosen by default, see SHARING-126.1 and SHARING-129.2): the chosen row has a checkmark icon on its right, the SF Symbol `checkmark` on iOS and Material Symbols' `check` on Android, and its accessibility state is selected; the other rows have no checkmark; tapping one of these rows chooses it instead.
 
-#### Scenario: Brisbane 的表單
+#### Scenario: Brisbane's form
 
-- **WHEN** 打開 Brisbane 的連結
-- **THEN** Join Group 由上而下是「Brisbane」、內容是「Dana」的名字欄位、「Join as」、「New Member」、「Taylor」和「Already joined」、「Casey」、「Blake」、「A member of this group has to approve your request.」和「Send Request」；「New Member」、「Taylor, Already joined」、「Casey」和「Blake」都是按鈕，選著的是「New Member」
+- **WHEN** Brisbane's link is opened
+- **THEN** Join Group has, from top to bottom, "Brisbane", the name field with the content "Dana", "Join as", "New Member", "Taylor" and "Already joined", "Casey", "Blake", "A member of this group has to approve your request." and "Send Request"; "New Member", "Taylor, Already joined", "Casey" and "Blake" are all buttons, and the one chosen is "New Member"
 
-#### Scenario: 還沒有名字
+#### Scenario: no name yet
 
-- **WHEN** 還沒存過名字的手機打開 Brisbane 的連結
-- **THEN** 名字欄位是空的，顯示「Enter your name」
+- **WHEN** a phone that has never saved a name opens Brisbane's link
+- **THEN** the name field is empty and shows "Enter your name"
 
-#### Scenario: 每位成員都有手機
+#### Scenario: every member has a phone
 
-- **WHEN** 打開 Tokyo 的連結
-- **THEN** 成員那幾列只有「New Member」，和名稱為「Taylor, Already joined」的按鈕
+- **WHEN** Tokyo's link is opened
+- **THEN** the member rows are only "New Member" and the button with the accessibility label "Taylor, Already joined"
 
-#### Scenario: 改選
+#### Scenario: choosing another row
 
-- **WHEN** 在 Brisbane 的表單按「Casey」，再按「Blake」
-- **THEN** 先是只選著「Casey」，只有它那一列有勾號；再是只選著「Blake」，勾號換到它那一列
+- **WHEN** "Casey" is tapped on Brisbane's form, then "Blake"
+- **THEN** first only "Casey" is chosen, and only its row has the checkmark; then only "Blake" is chosen, and the checkmark moves to its row
 
-#### Scenario: 選有手機的成員
+#### Scenario: choosing a member with a phone
 
-- **WHEN** 在 Brisbane 的表單按「Taylor, Already joined」那一列
-- **THEN** 只選著 Taylor 那一列，勾號在它那一列，「New Member」沒有勾號
+- **WHEN** the "Taylor, Already joined" row is tapped on Brisbane's form
+- **THEN** only Taylor's row is chosen, the checkmark is in its row, and "New Member" has no checkmark
 
-#### Scenario: 改名字不改你的名字
+#### Scenario: changing the name does not change your name
 
-- **WHEN** 把名字欄位改成「Dana K.」，送出申請之後看 Settings
-- **THEN** Settings 的名字欄位仍是「Dana」
+- **WHEN** the name field is changed to "Dana K.", and after sending the request, Settings is viewed
+- **THEN** the name field in Settings is still "Dana"
 
-### Requirement: SHARING-126.1 名字和沒有手機的成員同名時預設選他
+### Requirement: SHARING-126.1 Chooses by default a member without a phone who has the same name
 
-WHEN Join Group 顯示一個邀請的表單，而名片上的成員少於 20 位，the mobile app SHALL 預設選「New Member」；IF 你的名字和名片上一位沒有手機的成員同名，THEN SHALL 預設選那位成員，有幾位時選名片上最前面的那一位，名片上有 20 位以上的成員時也一樣（SHARING-129.2）。之後只有使用者按了才改選：修改名字欄位不改選著的那一列。
+WHEN Join Group shows an invite's form, and the card has fewer than 20 members, the mobile app SHALL choose "New Member" by default; IF your name is the same name as a member without a phone on the card, THEN it SHALL choose that member by default, the one first on the card when there are several, and the same holds when the card has 20 or more members (SHARING-129.2). After that, the choice changes only when the user taps: changing the name field does not change the chosen row.
 
-#### Scenario: 同名
+#### Scenario: the same name
 
-- **WHEN** 名字是「casey」的手機打開 Brisbane 的連結
-- **THEN** 選著的是「Casey」，不是「New Member」
+- **WHEN** a phone whose name is "casey" opens Brisbane's link
+- **THEN** the one chosen is "Casey", not "New Member"
 
-#### Scenario: 和有手機的成員同名
+#### Scenario: the same name as a member with a phone
 
-- **WHEN** 名字是「Taylor」的手機打開 Brisbane 的連結
-- **THEN** 選著的是「New Member」
+- **WHEN** a phone whose name is "Taylor" opens Brisbane's link
+- **THEN** the one chosen is "New Member"
 
-#### Scenario: 修改名字欄位
+#### Scenario: changing the name field
 
-- **WHEN** 名字是「Dana」的手機打開 Brisbane 的連結，把名字欄位改成「Casey」
-- **THEN** 選著的仍是「New Member」
+- **WHEN** a phone whose name is "Dana" opens Brisbane's link, and the name field is changed to "Casey"
+- **THEN** the one chosen is still "New Member"
 
-#### Scenario: 兩位同名的成員
+#### Scenario: two members with the same name
 
-- **WHEN** 名片上依序有沒有手機的「Sam」和另一位沒有手機的「sam」，名字是「Sam」的手機打開它的連結
-- **THEN** 選著的是前面那一位
+- **WHEN** the card has, in order, "Sam", without a phone, and another member without a phone, "sam", and a phone whose name is "Sam" opens its link
+- **THEN** the one chosen is the earlier of them
 
-### Requirement: SHARING-127.1 名字空白或沒有選時停用 Send Request
+### Requirement: SHARING-127.1 Disables Send Request while the name is blank or no row is chosen
 
-WHILE 名字欄位去掉頭尾空白後是空的，或沒有選著任何一列（SHARING-129.2），the mobile app SHALL 停用「Send Request」，按了沒有反應。
+WHILE the name field is empty once trimmed, or no row is chosen (SHARING-129.2), the mobile app SHALL disable "Send Request", and tapping it does nothing.
 
-#### Scenario: 還沒有名字
+#### Scenario: no name yet
 
-- **WHEN** 還沒存過名字的手機打開 Brisbane 的連結
-- **THEN** 「Send Request」是停用的；輸入「   」之後仍是停用的；輸入「Dana」之後可以按
+- **WHEN** a phone that has never saved a name opens Brisbane's link
+- **THEN** "Send Request" is disabled; after "   " is typed, it is still disabled; after "Dana" is typed, it can be tapped
 
-#### Scenario: 清空名字
+#### Scenario: clearing the name
 
-- **WHEN** 名字是「Dana」的手機打開 Brisbane 的連結，把名字欄位清空，按「Send Request」
-- **THEN** 沒有反應：API 沒有多收到請求，本機資料沒有申請
+- **WHEN** a phone whose name is "Dana" opens Brisbane's link, the name field is cleared, and "Send Request" is tapped
+- **THEN** nothing happens: the API receives no further request, and the local data has no request
 
-### Requirement: SHARING-128.1 要當新成員卻和成員同名時不送出
+### Requirement: SHARING-128.1 Does not send when asking to be a new member with the same name as a member
 
-IF 使用者按「Send Request」時選著「New Member」，而名字欄位的名字和名片上的某位成員同名，有沒有手機的都算，THEN the mobile app SHALL 不送出：不產生裝置身分，不存申請，不發出網路請求，表單留著，在名字欄位下方顯示「A member with this name already exists.」並讓螢幕閱讀器念出來，直到名字欄位被修改或改選別的一列。
+IF, when the user taps "Send Request", "New Member" is chosen, and the name in the name field is the same name as a member on the card, members with a phone and without one alike, THEN the mobile app SHALL not send: it creates no device identity, stores no request and sends no network request, keeps the form, and shows "A member with this name already exists." under the name field and has the screen reader read it out, until the name field is changed or another row is chosen.
 
-#### Scenario: 和沒有手機的成員同名
+#### Scenario: the same name as a member without a phone
 
-- **WHEN** 在 Brisbane 的表單把名字欄位改成「 casey 」，選著「New Member」，按「Send Request」
-- **THEN** 名字欄位下方顯示「A member with this name already exists.」，螢幕閱讀器念出來；API 沒有多收到請求，本機資料沒有申請，這支手機沒有裝置身分
+- **WHEN** on Brisbane's form, the name field is changed to " casey ", with "New Member" chosen, and "Send Request" is tapped
+- **THEN** "A member with this name already exists." shows under the name field, and the screen reader reads it out; the API receives no further request, the local data has no request, and this phone has no device identity
 
-#### Scenario: 改選那位成員
+#### Scenario: choosing that member instead
 
-- **WHEN** 接著按「Casey」，再按「Send Request」
-- **THEN** 這句話消失；申請送出了，申請裡選的成員是 Casey
+- **WHEN** then "Casey" is tapped, and then "Send Request"
+- **THEN** this sentence disappears; the request is sent, and the member chosen in the request is Casey
 
-#### Scenario: 和有手機的成員同名
+#### Scenario: the same name as a member with a phone
 
-- **WHEN** 在 Brisbane 的表單把名字欄位改成「TAYLOR」，按「Send Request」
-- **THEN** 顯示這句話，沒有送出
+- **WHEN** on Brisbane's form, the name field is changed to "TAYLOR", and "Send Request" is tapped
+- **THEN** this sentence shows, and nothing is sent
 
-#### Scenario: 修改名字
+#### Scenario: changing the name
 
-- **WHEN** 出現這句話之後，把名字欄位改成「Taylor B.」
-- **THEN** 這句話消失；按「Send Request」，申請送出了
+- **WHEN** after this sentence appears, the name field is changed to "Taylor B."
+- **THEN** this sentence disappears; when "Send Request" is tapped, the request is sent
 
-#### Scenario: 選了成員時名字可以和別人同名
+#### Scenario: with a member chosen, the name may be the same as someone else's
 
-- **WHEN** 在 Brisbane 的表單把名字欄位改成「Taylor」，選「Casey」，按「Send Request」
-- **THEN** 沒有這句話，申請送出了
+- **WHEN** on Brisbane's form, the name field is changed to "Taylor", "Casey" is chosen, and "Send Request" is tapped
+- **THEN** this sentence does not show, and the request is sent
 
-### Requirement: SHARING-129.2 名片上有 20 位成員時不能當新成員
+### Requirement: SHARING-129.2 Cannot join as a new member when the card has 20 members
 
-WHILE 名片上有 20 位以上的成員，the mobile app SHALL 在表單不顯示「New Member」那一列，在成員的下面顯示一句話：名片上有沒有手機的成員時是「A shared group can have up to 20 members. You can join as one of the members above.」；名片上每位成員都有手機時是「This group is full. A shared group can have up to 20 members.」，成員那幾列照常是按鈕，選其中一位是要接手他（SHARING-320.1）。兩種都預設不選任何一列，除非你的名字和其中一位沒有手機的成員同名（SHARING-126.1）。名片上的成員少於 20 位時，SHALL 照常顯示「New Member」，不顯示這兩句話。
+WHILE the card has 20 or more members, the mobile app SHALL not show the "New Member" row on the form, and show a sentence below the members: when the card has members without a phone, "A shared group can have up to 20 members. You can join as one of the members above."; when every member on the card has a phone, "This group is full. A shared group can have up to 20 members.", the member rows being buttons as usual, and choosing one of them is to take over that member (SHARING-320.1). In each of the two cases, no row is chosen by default, unless your name is the same name as one of the members without a phone (SHARING-126.1). When the card has fewer than 20 members, it SHALL show "New Member" as usual, and not show these two sentences.
 
-#### Scenario: 20 位成員，兩位沒有手機
+#### Scenario: 20 members, two without a phone
 
-- **WHEN** 名片上有 20 位成員，其中 Casey 和 Blake 沒有手機，名字是「Dana」的手機打開它的連結
-- **THEN** 表單沒有「New Member」，成員的下面是「A shared group can have up to 20 members. You can join as one of the members above.」；沒有選著任何一列，「Send Request」是停用的；按「Casey」之後可以按
+- **WHEN** the card has 20 members, of whom Casey and Blake have no phone, and a phone whose name is "Dana" opens its link
+- **THEN** the form has no "New Member", and below the members is "A shared group can have up to 20 members. You can join as one of the members above."; no row is chosen, and "Send Request" is disabled; after "Casey" is tapped, it can be tapped
 
-#### Scenario: 20 位成員，名字和其中一位同名
+#### Scenario: 20 members, the name the same as one of them
 
-- **WHEN** 同一張名片，名字是「casey」的手機打開它的連結
-- **THEN** 選著的是「Casey」，「Send Request」可以按
+- **WHEN** with the same card, a phone whose name is "casey" opens its link
+- **THEN** the one chosen is "Casey", and "Send Request" can be tapped
 
-#### Scenario: 20 位成員都有手機
+#### Scenario: 20 members, each with a phone
 
-- **WHEN** 名片上的 20 位成員都有手機
-- **THEN** Join Group 顯示表單：群組名稱、名字欄位、「Join as」和 20 位成員各一列，都是名稱以「, Already joined」結尾的按鈕，下面是「This group is full. A shared group can have up to 20 members.」，沒有「New Member」；沒有選著任何一列，「Send Request」是停用的
+- **WHEN** each of the 20 members on the card has a phone
+- **THEN** Join Group shows the form: the group name, the name field, "Join as" and one row for each of the 20 members, each a button whose accessibility label ends with ", Already joined", and below them "This group is full. A shared group can have up to 20 members.", with no "New Member"; no row is chosen, and "Send Request" is disabled
 
-#### Scenario: 在都有手機的 20 位成員裡選一位
+#### Scenario: choosing one of 20 members who each have a phone
 
-- **WHEN** 接著按其中一位成員那一列
-- **THEN** 選著他那一列，「Send Request」可以按；那句話的下面是 SHARING-320.1 說對方的手機會失去存取權的那一句
+- **WHEN** then one member's row among them is tapped
+- **THEN** that member's row is chosen, and "Send Request" can be tapped; below that sentence is the sentence of SHARING-320.1 that says the other member's phone will lose access
 
-#### Scenario: 19 位成員
+#### Scenario: 19 members
 
-- **WHEN** 名片上有 19 位成員
-- **THEN** 表單有「New Member」，沒有這兩句話
+- **WHEN** the card has 19 members
+- **THEN** the form has "New Member", and does not have these two sentences
 
-### Requirement: SHARING-130.2 已經是成員的手機直接打開那個群組
+### Requirement: SHARING-130.2 A phone that is already a member opens that group directly
 
-IF 系統交來寫法對的連結，而這支手機的本機資料替一個不是唯讀副本的共同帳本存著代號和字串都和連結相同的邀請，不管它過期了沒有，THEN the mobile app SHALL 不打開 Join Group，不發出網路請求，直接打開那個群組的畫面。IF 讀到邀請、解開名片之後，名片上有一位成員的成員 ID 是這支手機上一個不是唯讀副本的共同帳本的成員或前成員的成員 ID，THEN SHALL 關閉 Join Group，打開那個群組的畫面，不顯示表單。打開那個群組的畫面，是和系統交來它的畫面的連結一樣：未封存的群組是 `shared-expense-tracker://groups/<群組 ID>`（GROUPS-14.1），封存的群組是 `shared-expense-tracker://settings/archived-groups/<群組 ID>`（GROUPS-54.1）。兩種情況都不產生裝置身分，不存申請。這支手機是成員，本機卻沒有這條連結的邀請，而邀請也已經不是有效的——例如邀請被撤回之後本機刪掉了它，或這支手機是靠快照加入的，快照不帶過期的邀請——這時沒有名片可以認出是哪個群組，照 SHARING-132.1 顯示這條連結不能用。唯讀副本不算：這支手機已經不在那個共同帳本裡，它存著的邀請的連結照別的連結那樣讀邀請，名片上有它的成員時照常顯示表單，讓這支手機再申請加入（SHARING-226.4、SHARING-289.6）。
+IF the system hands over a well-formed link, and this phone's local data stores, for a shared ledger that is not a read-only copy, an invite whose code and secret are the same as the link's, whether or not it has expired, THEN the mobile app SHALL not open Join Group, send no network request, and open that group's screen directly. IF, after the invite is read and the card is decrypted, a member on the card has the member ID of a member or a former member of a shared ledger on this phone that is not a read-only copy, THEN it SHALL close Join Group and open that group's screen, without showing the form. Opening that group's screen is the same as the system handing over the link of that screen: `shared-expense-tracker://groups/<group ID>` for an unarchived group (GROUPS-14.1), and `shared-expense-tracker://settings/archived-groups/<group ID>` for an archived group (GROUPS-54.1). In each of the two cases, no device identity is created and no request is stored. When this phone is a member but does not store this link's invite locally, and the invite is no longer valid either—for example, the phone deleted the invite locally after it was revoked, or this phone joined through a snapshot, which does not carry expired invites—there is no card to recognize the group by, and it shows that this link cannot be used, as SHARING-132.1 says. A read-only copy does not count: this phone is no longer in that shared ledger; for the link of an invite the copy stores, the invite is read as for any other link, and when the card has that ledger's members, the form shows as usual, so that this phone can request to join again (SHARING-226.4, SHARING-289.6).
 
-#### Scenario: 自己建立的邀請
+#### Scenario: an invite this phone created
 
-- **WHEN** Taylor 的手機替 Brisbane 建立了邀請，app 停在 Settings 的根畫面時，系統交來這個邀請的連結
-- **THEN** 沒有打開 Join Group；分頁列選中 Groups，顯示 Brisbane 的畫面；API 沒有多收到請求
+- **WHEN** Taylor's phone has created an invite for Brisbane, and while the app is on the Settings root screen, the system hands over this invite's link
+- **THEN** Join Group is not opened; the tab bar has Groups selected, and Brisbane's screen shows; the API receives no further request
 
-#### Scenario: 用連結啟動 app
+#### Scenario: launching the app with a link
 
-- **WHEN** 系統用這條連結啟動 app
-- **THEN** 本機資料開好之後，分頁列選中 Groups，顯示 Brisbane 的畫面，沒有 Join Group
+- **WHEN** the system launches the app with this link
+- **THEN** once the local data is open, the tab bar has Groups selected, and Brisbane's screen shows, with no Join Group
 
-#### Scenario: 過期的邀請
+#### Scenario: an expired invite
 
-- **WHEN** 手機的時鐘是 T+604,800,000 之後，系統交來同一條連結
-- **THEN** 一樣打開 Brisbane 的畫面，沒有發出網路請求
+- **WHEN** after the phone's clock is T+604,800,000, the system hands over the same link
+- **THEN** Brisbane's screen opens in the same way, and no network request is sent
 
-#### Scenario: 字串不同
+#### Scenario: a different secret
 
-- **WHEN** 系統交來代號相同、字串是 S2 的連結
-- **THEN** 打開 Join Group 並讀邀請；名片解不開，內容是「This invite link can't be used. Ask the person who sent it to send it again.」（SHARING-132.1）
+- **WHEN** the system hands over a link with the same code and the secret S2
+- **THEN** Join Group opens and the invite is read; the card cannot be decrypted, and the content is "This invite link can't be used. Ask the person who sent it to send it again." (SHARING-132.1)
 
-#### Scenario: 還沒同步到的邀請
+#### Scenario: an invite not yet synced
 
-- **WHEN** Brisbane 是 Taylor 的手機上的共同帳本，這支手機沒有存著它的邀請；別支手機替 Brisbane 建立了代號 B 的邀請，名片上有 Taylor 的成員 ID；系統交來這個邀請的連結
-- **THEN** Join Group 打開、讀邀請之後關閉，顯示 Brisbane 的畫面；這支手機沒有多存任何東西
+- **WHEN** Brisbane is a shared ledger on Taylor's phone, and this phone does not store its invite; another phone has created an invite with code B for Brisbane, whose card has Taylor's member ID; the system hands over this invite's link
+- **THEN** Join Group opens, reads the invite and then closes, and Brisbane's screen shows; this phone stores nothing more
 
-#### Scenario: 名片上只有前成員是這支手機認得的
+#### Scenario: only a former member on the card is one this phone knows
 
-- **WHEN** Brisbane 是 Taylor 的手機上的共同帳本，Blake 已經被移出；別支手機替 Brisbane 建立的邀請，名片上只有 Blake 的成員 ID 是這支手機上的；系統交來這個邀請的連結
-- **THEN** Join Group 關閉，顯示 Brisbane 的畫面
+- **WHEN** Brisbane is a shared ledger on Taylor's phone, and Blake has been removed; on the card of an invite another phone created for Brisbane, only Blake's member ID is one on this phone; the system hands over this invite's link
+- **THEN** Join Group closes, and Brisbane's screen shows
 
-#### Scenario: 封存的群組
+#### Scenario: an archived group
 
-- **WHEN** Taylor 的手機封存了 Brisbane，系統交來它的邀請的連結
-- **THEN** 分頁列選中 Settings，顯示 Brisbane 的畫面，上面有「Restore Group」
+- **WHEN** Taylor's phone has archived Brisbane, and the system hands over the link of its invite
+- **THEN** the tab bar has Settings selected, and Brisbane's screen shows, with "Restore Group" on it
 
-#### Scenario: 撤回之後的連結
+#### Scenario: the link after revoking
 
-- **WHEN** Taylor 的手機撤回了 Brisbane 的邀請，系統交來那個邀請的連結
-- **THEN** Join Group 的內容只有「This invite link can't be used. Ask the person who sent it to send it again.」，沒有打開 Brisbane 的畫面
+- **WHEN** Taylor's phone has revoked Brisbane's invite, and the system hands over that invite's link
+- **THEN** Join Group's content is only "This invite link can't be used. Ask the person who sent it to send it again.", and Brisbane's screen is not opened
 
-#### Scenario: 唯讀副本
+#### Scenario: a read-only copy
 
-- **WHEN** Brisbane 在這支手機上是唯讀副本；別支手機替 Brisbane 建立了代號 B 的邀請，名片上有 Casey 的成員 ID；系統交來這個邀請的連結
-- **THEN** Join Group 顯示 Brisbane 的表單（SHARING-125.2），沒有關閉，也沒有打開 Brisbane 的畫面
+- **WHEN** Brisbane is a read-only copy on this phone; another phone has created an invite with code B for Brisbane, whose card has Casey's member ID; the system hands over this invite's link
+- **THEN** Join Group shows Brisbane's form (SHARING-125.2), does not close, and Brisbane's screen is not opened
 
-#### Scenario: 唯讀副本存著的邀請
+#### Scenario: an invite a read-only copy stores
 
-- **WHEN** 唯讀副本 Brisbane 在本機資料裡還存著代號 A 的邀請；系統交來它的連結
-- **THEN** Join Group 打開，API 收到讀邀請的請求；邀請還有效時顯示表單，被撤回了就照 SHARING-132.1
+- **WHEN** the read-only copy Brisbane still stores an invite with code A in the local data; the system hands over its link
+- **THEN** Join Group opens, and the API receives the request that reads the invite; while the invite is still valid, the form shows, and when it has been revoked, it is as SHARING-132.1 says
 
-### Requirement: SHARING-131.2 已經申請過的連結顯示那個申請
+### Requirement: SHARING-131.2 A link already requested shows that request
 
-IF Join Group 為一條寫法對的連結打開，而本機資料存著這個代號的申請，THEN the mobile app SHALL 不顯示表單，讓 Join Group 顯示那個申請（SHARING-225.1），並替它問一次結果（SHARING-210.2）：送出了的顯示等待同意（SHARING-138.1），還沒送出的顯示還沒送出（SHARING-139.2）。IF 這個申請正在送出，也就是送出它的請求還沒有結果（SHARING-134.2），THEN 不管是從連結還是從申請的卡片（GROUPS-108.2）打開，Join Group 的內容 SHALL 只有「Sending request…」，沒有「Try Again」和「Cancel Request」，結果到了才照 SHARING-134.2、SHARING-139.2 或 SHARING-140.2 顯示：這樣同一個申請不會有兩個請求同時在路上，也不會在送出的請求還沒到 API 時被取消。
+IF Join Group opens for a well-formed link, and the local data stores a request under this code, THEN the mobile app SHALL not show the form, but have Join Group show that request (SHARING-225.1), and ask for its result once (SHARING-210.2): a sent request shows waiting for approval (SHARING-138.1), and an unsent one shows not sent (SHARING-139.2). IF this request is being sent, that is, the request that sends it has no result yet (SHARING-134.2), THEN, whether Join Group is opened from the link or from the request card (GROUPS-108.2), its content SHALL be only "Sending request…", with no "Try Again" and no "Cancel Request", and only once the result arrives does it show as SHARING-134.2, SHARING-139.2 or SHARING-140.2 says: this way the same request never has two requests on the way at the same time, and it is never cancelled while the request that sends it has not yet reached the API.
 
-#### Scenario: 等待中再點連結
+#### Scenario: tapping the link again while waiting
 
-- **WHEN** 送出申請之後關閉 Join Group，再打開 Brisbane 的連結
-- **THEN** Join Group 顯示「Waiting for Approval」和「Brisbane」，沒有表單；API 沒有多收到送出申請的請求
+- **WHEN** after sending the request, Join Group is closed, and Brisbane's link is opened again
+- **THEN** Join Group shows "Waiting for Approval" and "Brisbane", with no form; the API receives no further request that sends a request
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** 送出申請之後手機沒有網路，再打開 Brisbane 的連結
-- **THEN** Join Group 一樣顯示「Waiting for Approval」
+- **WHEN** after sending the request, the phone has no network, and Brisbane's link is opened again
+- **THEN** Join Group likewise shows "Waiting for Approval"
 
-#### Scenario: 送出中再打開
+#### Scenario: opening again while sending
 
-- **WHEN** API 還沒回答送出申請的請求時關閉 Join Group，再打開 Brisbane 的連結，或在 Groups 根畫面按申請的卡片；之後 API 回答申請送出了
-- **THEN** Join Group 的內容先是只有「Sending request…」，API 沒有多收到送出申請的請求，也沒有收到問結果的請求；回答到了之後顯示「Waiting for Approval」
+- **WHEN** while the API has not yet answered the request that sends a request, Join Group is closed, then Brisbane's link is opened again, or the request card is tapped on the Groups root screen; afterwards the API answers that the request is sent
+- **THEN** Join Group's content is at first only "Sending request…", and the API receives no further request that sends a request, nor any request that asks for the result; once the answer arrives, it shows "Waiting for Approval"
 
-### Requirement: SHARING-132.1 不能用的邀請不留下任何資料
+### Requirement: SHARING-132.1 An invite that cannot be used leaves no data
 
-IF 讀邀請被拒絕，原因是沒有這個邀請或內容不對；或讀到的名片用連結的字串解不開；或解開的內容不是名片內容，THEN the mobile app SHALL 讓 Join Group 的內容只有「This invite link can't be used. Ask the person who sent it to send it again.」；IF 名片是不認得的格式版本（SHARING-4.2），THEN 內容只有「Update the app to use this invite link.」。兩種情況都不產生裝置身分，本機資料和 secure store 都和收到連結之前一樣。名片內容，是一個 JSON 物件，`name` 是不是空字串的字串，`members` 是至少有一項的陣列，每一項的 `id` 是小寫的第 4 版 UUID，`name` 是不是空字串的字串，`hasDevice` 是布林值；多出來的欄位不看。
+IF reading the invite is refused, with the reason no such invite or invalid body; or the card read cannot be decrypted with the link's secret; or the decrypted content is not card content, THEN the mobile app SHALL make Join Group's content only "This invite link can't be used. Ask the person who sent it to send it again."; IF the card is of an unsupported format version (SHARING-4.2), THEN the content is only "Update the app to use this invite link.". Neither of the two cases creates a device identity, and the local data and the secure store are each as they were before the link was received. Card content is a JSON object: `name` is a string that is not an empty string, `members` is an array with at least one item, and in each item `id` is a lowercase version 4 UUID, `name` is a string that is not an empty string, and `hasDevice` is a boolean; extra fields are not looked at.
 
-#### Scenario: 過期、撤回和沒見過的代號
+#### Scenario: expired, revoked and unseen codes
 
-- **WHEN** Brisbane 的邀請已經過期，或已經被撤回，或連結的代號是 API 沒見過的；打開它的連結
-- **THEN** Join Group 的內容只有「This invite link can't be used. Ask the person who sent it to send it again.」；這支手機沒有裝置身分，secure store 是空的，本機資料不變
+- **WHEN** Brisbane's invite has expired, or has been revoked, or the link's code is one the API has not seen; its link is opened
+- **THEN** Join Group's content is only "This invite link can't be used. Ask the person who sent it to send it again."; this phone has no device identity, the secure store is empty, and the local data is unchanged
 
-#### Scenario: 字串不對
+#### Scenario: a wrong secret
 
-- **WHEN** 系統交來代號是 A、字串是 S2 的連結
-- **THEN** 是同一句話，這支手機沒有留下任何資料
+- **WHEN** the system hands over a link whose code is A and whose secret is S2
+- **THEN** it is the same sentence, and no data is left on this phone
 
-#### Scenario: 名片內容不對
+#### Scenario: invalid card content
 
-- **WHEN** API 存著的名片用 S 解得開，內容是 `{"name":"Brisbane"}`、`{"name":"Brisbane","members":[]}`、`{"name":"","members":[{"id":"1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed","name":"Taylor","hasDevice":true}]}`、`{"name":"Brisbane","members":[{"id":"taylor","name":"Taylor","hasDevice":true}]}`、`{"name":"Brisbane","members":[{"id":"1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed","name":"Taylor","hasDevice":"yes"}]}`，或不是 JSON 的文字
-- **THEN** 都是同一句話
+- **WHEN** the card the API stores can be decrypted with S, and its content is `{"name":"Brisbane"}`, `{"name":"Brisbane","members":[]}`, `{"name":"","members":[{"id":"1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed","name":"Taylor","hasDevice":true}]}`, `{"name":"Brisbane","members":[{"id":"taylor","name":"Taylor","hasDevice":true}]}`, `{"name":"Brisbane","members":[{"id":"1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed","name":"Taylor","hasDevice":"yes"}]}`, or text that is not JSON
+- **THEN** each time it is the same sentence
 
-#### Scenario: 多出來的欄位
+#### Scenario: extra fields
 
-- **WHEN** 名片內容除了 `name` 和 `members`，另外有 `"note":"hi"`，每位成員另外有 `"color":"#D81B60"`
-- **THEN** Join Group 顯示表單
+- **WHEN** the card content has, besides `name` and `members`, an extra `"note":"hi"`, and each member has an extra `"color":"#D81B60"`
+- **THEN** Join Group shows the form
 
-#### Scenario: 不認得的格式版本
+#### Scenario: an unsupported format version
 
-- **WHEN** API 存著的名片第一個 byte 是 `0x02`
-- **THEN** Join Group 的內容只有「Update the app to use this invite link.」
+- **WHEN** the first byte of the card the API stores is `0x02`
+- **THEN** Join Group's content is only "Update the app to use this invite link."
 
-### Requirement: SHARING-133.1 連不上 API 時說明要連上線才能加入
+### Requirement: SHARING-133.1 Explains that joining needs a connection when the API cannot be reached
 
-IF 讀邀請沒有得到回應——沒有網路、連不上 API，或 app 建置時沒有給 API 的網址——THEN the mobile app SHALL 在 Join Group 顯示「Connect to the internet to join this group.」和角色為 button、名稱為「Try Again」的按鈕；IF 得到的回應看不懂——不是邀請，也不是 SHARING-132.1 的那兩種拒絕；帶著別的原因的拒絕也算——THEN 顯示「Something went wrong. Try again later.」和「Try Again」。按「Try Again」再讀一次。兩種情況都不留下任何資料；記帳不受影響：個人和群組的資料照常能新增和修改（ADR-0005）。
+IF reading the invite gets no response—there is no network, the API cannot be reached, or the app was built without the API's URL—THEN the mobile app SHALL show on Join Group "Connect to the internet to join this group." and a button with the role button and the accessibility label "Try Again"; IF the response it gets is one the phone cannot read—not an invite, and not one of the two refusals of SHARING-132.1; a refusal that carries another reason counts too—THEN it shows "Something went wrong. Try again later." and "Try Again". Tapping "Try Again" reads the invite again. Neither of the two cases leaves any data; bookkeeping is not affected: personal and group data can still be added and changed as usual (ADR-0005).
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** 手機沒有網路，打開 Brisbane 的連結
-- **THEN** Join Group 顯示「Connect to the internet to join this group.」和「Try Again」；關閉 Join Group 之後新增一筆個人支出，存得下
+- **WHEN** the phone has no network, and Brisbane's link is opened
+- **THEN** Join Group shows "Connect to the internet to join this group." and "Try Again"; after Join Group is closed, a personal expense is added, and it is saved
 
-#### Scenario: 連上線之後再試
+#### Scenario: trying again once online
 
-- **WHEN** 接著手機有網路，再打開 Brisbane 的連結；或沒有關閉 Join Group，直接按「Try Again」
-- **THEN** Join Group 顯示 Brisbane 的表單
+- **WHEN** then the phone has a network, and Brisbane's link is opened again; or, without Join Group being closed, "Try Again" is tapped directly
+- **THEN** Join Group shows Brisbane's form
 
-#### Scenario: 沒有 API 的網址
+#### Scenario: without the API's URL
 
-- **WHEN** app 建置時沒有給 API 的網址，打開 Brisbane 的連結
-- **THEN** Join Group 顯示「Connect to the internet to join this group.」和「Try Again」；app 沒有發出任何網路請求
+- **WHEN** the app was built without the API's URL, and Brisbane's link is opened
+- **THEN** Join Group shows "Connect to the internet to join this group." and "Try Again"; the app has sent no network request
 
-#### Scenario: 看不懂的回應
+#### Scenario: a response the phone cannot read
 
-- **WHEN** API 對讀邀請的請求回 500，回沒有帶原因的 404，或回 200 但內容不是邀請
-- **THEN** Join Group 都顯示「Something went wrong. Try again later.」和「Try Again」
+- **WHEN** the API answers the request that reads the invite with 500, with a 404 that carries no reason, or with 200 and a body that is not an invite
+- **THEN** each time Join Group shows "Something went wrong. Try again later." and "Try Again"
 
-#### Scenario: 被拒絕，原因是請求太多
+#### Scenario: refused, with the reason too many requests
 
-- **WHEN** API 拒絕讀邀請的請求，原因是請求太多，說要等 1,000 毫秒；之後過了 5 秒
-- **THEN** Join Group 顯示「Something went wrong. Try again later.」和「Try Again」；app 沒有自己再讀一次（SHARING-124.1），API 只收到那一個請求
+- **WHEN** the API refuses the request that reads the invite, with the reason too many requests, saying to wait 1,000 milliseconds; afterwards 5 seconds pass
+- **THEN** Join Group shows "Something went wrong. Try again later." and "Try Again"; the app has not read the invite again on its own (SHARING-124.1), and the API has received only that one request
 
-### Requirement: SHARING-134.2 按 Send Request 時存下申請並送出
+### Requirement: SHARING-134.2 When Send Request is tapped, stores the request and sends it
 
-WHEN 使用者在表單按「Send Request」，而它沒有被 SHARING-127.1、SHARING-128.1、SHARING-141.2 或 SHARING-320.1 擋下，the mobile app SHALL 依序做這些事：這支手機沒有裝置身分時先產生（SHARING-20.1），授權失效時先換一個新的（SHARING-321.1）；把申請存進本機資料，是還沒送出的申請，名字是名字欄位去掉頭尾空白後的文字；再送送出申請的請求（SHARING-112.1），路徑帶著連結的代號，內容是 `{"request":"<申請的內容的十六進位>"}`（SHARING-135.2），還沒註冊過時先註冊（SHARING-22.1）。還沒有結果時，Join Group 的內容只有「Sending request…」。API 回答申請送出了之後，SHALL 把本機資料的這個申請記成送出了；Join Group 這時還顯示著這個申請，就改成顯示等待同意（SHARING-138.1）。送出的結果，不管是這一條還是 SHARING-139.2、SHARING-140.2 的，都照樣記進本機資料，但 Join Group 已經關閉，或已經換成別的連結時（SHARING-73.2），SHALL 不因為它而打開 Join Group，也不改 Join Group 顯示的。
+WHEN the user taps "Send Request" on the form, and it is not stopped by SHARING-127.1, SHARING-128.1, SHARING-141.2 or SHARING-320.1, the mobile app SHALL do these things in order: when this phone has no device identity, first create one (SHARING-20.1), and when its authorization has lapsed, first get a new one (SHARING-321.1); store the request in the local data, as an unsent request, its name being the name field's text once trimmed; then send the request that sends a request (SHARING-112.1), the path carrying the link's code and the body being `{"request":"<the request's content in hexadecimal>"}` (SHARING-135.2), first registering when not registered yet (SHARING-22.1). While there is no result yet, Join Group's content is only "Sending request…". After the API answers that the request is sent, this request in the local data SHALL be recorded as sent; if Join Group is still showing this request at that moment, it changes to showing waiting for approval (SHARING-138.1). The result of sending, whether this requirement's or SHARING-139.2's or SHARING-140.2's, is recorded in the local data all the same, but when Join Group has already closed, or has already changed to another link (SHARING-73.2), Join Group SHALL neither be opened nor have what it shows changed because of it.
 
-#### Scenario: 新手機第一次申請
+#### Scenario: a new phone requests for the first time
 
-- **WHEN** 打開 Brisbane 的連結，按「Send Request」
-- **THEN** API 依序收到三個請求：沒有簽名的讀邀請、對 `/devices` 的 `POST`，和對 `/invites/3q2-7wEjRWeJq83vEjRWeA/request` 的 `PUT`，後兩個的裝置 ID 相同；Join Group 顯示「Waiting for Approval」；這支手機有裝置身分
+- **WHEN** Brisbane's link is opened, and "Send Request" is tapped
+- **THEN** the API receives three requests in order: the unsigned reading of the invite, a `POST` to `/devices`, and a `PUT` to `/invites/3q2-7wEjRWeJq83vEjRWeA/request`, the last two having the same device ID; Join Group shows "Waiting for Approval"; this phone has a device identity
 
-#### Scenario: 已經有裝置身分的手機
+#### Scenario: a phone that already has a device identity
 
-- **WHEN** 註冊好了的手機打開 Brisbane 的連結，按「Send Request」
-- **THEN** API 沒有收到註冊的請求；送出申請的請求的裝置 ID 是這支手機原本的
+- **WHEN** a registered phone opens Brisbane's link, and "Send Request" is tapped
+- **THEN** the API receives no registration request; the device ID of the request that sends a request is this phone's original one
 
-#### Scenario: 還沒有結果
+#### Scenario: no result yet
 
-- **WHEN** API 還沒回答送出申請的請求
-- **THEN** Join Group 的內容只有「Sending request…」；本機資料已經存著這個申請，是還沒送出的
+- **WHEN** the API has not yet answered the request that sends a request
+- **THEN** Join Group's content is only "Sending request…"; the local data already stores this request, as an unsent one
 
-#### Scenario: 存下的申請
+#### Scenario: the stored request
 
-- **WHEN** 沒有網路時把名字欄位改成「 Dana K. 」，選「Blake」，按「Send Request」；關閉 Join Group，重新啟動 app，有網路之後在 Groups 根畫面按申請的卡片，再按「Try Again」
-- **THEN** 本機資料存著一個這個代號的申請；卡片是「Open request to join Brisbane」；按了「Try Again」之後送出的申請，用 S 的申請金鑰解得開，名字是「Dana K.」，選的成員是 Blake 的成員 ID
+- **WHEN** with no network, the name field is changed to " Dana K. ", "Blake" is chosen, and "Send Request" is tapped; Join Group is closed, and the app is relaunched; once there is a network, the request card is tapped on the Groups root screen, and then "Try Again"
+- **THEN** the local data stores one request with this code; the card is "Open request to join Brisbane"; the request sent after "Try Again" is tapped can be decrypted with S's request key, its name is "Dana K.", and the chosen member is Blake's member ID
 
-#### Scenario: 送出中關閉
+#### Scenario: closing while sending
 
-- **WHEN** API 還沒回答送出申請的請求時按「Close」，之後 API 才回答申請送出了
-- **THEN** Join Group 沒有再打開；Groups 根畫面上這個申請的卡片是「Waiting for approval」
+- **WHEN** while the API has not yet answered the request that sends a request, "Close" is tapped; only afterwards does the API answer that the request is sent
+- **THEN** Join Group has not opened again; this request's card on the Groups root screen is "Waiting for approval"
 
-#### Scenario: 送出中來了另一條連結
+#### Scenario: another link arrives while sending
 
-- **WHEN** API 還沒回答送出 Brisbane 的申請的請求時，系統交來 Tokyo 的連結，之後 API 才回答
-- **THEN** Join Group 顯示 Tokyo 的表單，回答到了也不變；Brisbane 的申請在本機資料裡是送出了的
+- **WHEN** while the API has not yet answered the request that sends Brisbane's request, the system hands over Tokyo's link; only afterwards does the API answer
+- **THEN** Join Group shows Tokyo's form, and does not change when the answer arrives; Brisbane's request is a sent request in the local data
 
-### Requirement: SHARING-135.2 申請的內容用從連結的字串導出的金鑰加密
+### Requirement: SHARING-135.2 The request's content is encrypted with a key derived from the link's secret
 
-WHEN 送送出申請的請求，the mobile app SHALL 讓申請的內容是申請的明文用申請金鑰加密的密文（SHARING-1.1）：申請金鑰從連結的字串那 32 bytes 導出，用途是 `shared-expense/invite/request/v1`，不給 salt（SHARING-12.1）；nonce 是 `expo-crypto` 給的 24 bytes，每次加密都是新的；附加資料是 `shared-expense/invite/request/v1`、一個換行（`0x0A`）、連結的代號、一個換行和這支手機的裝置 ID，以 UTF-8 編碼。申請的明文是一個 JSON 物件（JavaScript 的 `JSON.stringify`，沒有多餘的空白，以 UTF-8 編碼），依序有四個欄位：`name` 是申請的名字；`memberId` 是選的成員的成員 ID，選「New Member」時是 `null`；`userId` 是你的使用者 ID；`boxKey` 是 box 私鑰的公開金鑰（SHARING-7.1、SHARING-136.1），寫成 64 個小寫十六進位字元；要接手的申請（SHARING-320.1）在這四個欄位之後多第五個欄位 `takeover`，值是 `true`，別的申請沒有這個欄位。JSON 物件後面 SHALL 補上空格（`0x20`），補到明文的 bytes 數是 256 的倍數，已經是 256 的倍數就不補：這樣 API 從密文的長度只看得出明文有幾個 256 bytes。下面說的名字的長度，是 `JSON.stringify` 把名字寫成字串之後引號裡面的 bytes 數：`"` 和 `\` 各是兩個 bytes，換行這一類有簡寫的控制字元也是兩個，其他的控制字元是六個，別的字元是它的 UTF-8。不是要接手的申請，名字在 71 bytes 以內時明文都是 256 bytes，看不出名字有多長，也看不出選的是新成員還是一位成員。要接手的申請多 16 bytes：名字在 55 bytes 以內時，它的明文也是 256 bytes，API 看不出它要接手；名字是 56 到 71 bytes 時，它的明文是 512 bytes，別的申請要名字超過 71 bytes 才這麼長，所以 API 只知道這個申請要接手，或名字很長。
+WHEN sending the request that sends a request, the mobile app SHALL make the request's content the ciphertext of the request's plaintext encrypted with the request key (SHARING-1.1): the request key is derived from those 32 bytes of the link's secret, with the purpose `shared-expense/invite/request/v1` and no salt (SHARING-12.1); the nonce is 24 bytes that `expo-crypto` gives, a new one for each encryption; the associated data is `shared-expense/invite/request/v1`, a newline (`0x0A`), the link's code, a newline and this phone's device ID, encoded in UTF-8. The request's plaintext is a JSON object (JavaScript's `JSON.stringify`, with no extra spaces, encoded in UTF-8) with four fields in order: `name` is the request's name; `memberId` is the chosen member's member ID, and `null` when "New Member" is chosen; `userId` is your user ID; `boxKey` is the box private key's public key (SHARING-7.1, SHARING-136.1), written as 64 lowercase hexadecimal characters; a takeover request (SHARING-320.1) has, after these four fields, the fifth field, `takeover`, whose value is `true`, and other requests do not have this field. The JSON object SHALL be followed by spaces (`0x20`), padded until the plaintext's number of bytes is a multiple of 256, with no padding when it already is a multiple of 256: this way, from the ciphertext's length, the API can tell only how many 256 bytes the plaintext has. The length of a name below is the number of bytes inside the quotes once `JSON.stringify` has written the name as a string: `"` and `\` are two bytes each, control characters with a short form, such as a newline, are two as well, other control characters are six, and every other character is its UTF-8. For a request that is not a takeover request, when the name is within 71 bytes the plaintext is always 256 bytes, which shows neither how long the name is nor whether a new member or a member was chosen. A takeover request has 16 more bytes: when the name is within 55 bytes, its plaintext is also 256 bytes, and the API cannot tell that it is a takeover; when the name is 56 to 71 bytes, its plaintext is 512 bytes, which other requests reach only when the name is more than 71 bytes, so the API knows only that this request is a takeover, or that the name is long.
 
-#### Scenario: 當新成員
+#### Scenario: as a new member
 
-- **WHEN** 送出申請
-- **THEN** 送出申請的請求內容是 `{"request":"<十六進位>"}`；用 S 導出的申請金鑰和上面的附加資料解開它，得到 256 bytes：`{"name":"Dana","memberId":null,"userId":"<這支手機的使用者 ID>","boxKey":"<這支手機 box 私鑰的公開金鑰>"}`，後面都是空格，沒有 `takeover` 這個欄位；密文是 297 bytes，它的第 2 到第 25 個 byte 是 `expo-crypto` 給的 24 bytes
+- **WHEN** sending the request
+- **THEN** the body of the request that sends a request is `{"request":"<hexadecimal>"}`; decrypting it with the request key derived from S and with the associated data above gives 256 bytes: `{"name":"Dana","memberId":null,"userId":"<this phone's user ID>","boxKey":"<this phone's box private key's public key>"}`, and everything after it is spaces, with no `takeover` field; the ciphertext is 297 bytes, and its 2nd to 25th bytes are the 24 bytes `expo-crypto` gave
 
-#### Scenario: 選了成員
+#### Scenario: a member chosen
 
-- **WHEN** 在 Brisbane 的表單選「Casey」，按「Send Request」
-- **THEN** 解開的明文裡，`name` 是「Dana」，`memberId` 是 `6ec0bd7f-11c0-43da-975e-2a8ad9ebae0b`，沒有 `takeover` 這個欄位；密文一樣是 297 bytes
+- **WHEN** "Casey" is chosen on Brisbane's form, and "Send Request" is tapped
+- **THEN** in the decrypted plaintext, `name` is "Dana", `memberId` is `6ec0bd7f-11c0-43da-975e-2a8ad9ebae0b`, and there is no `takeover` field; the ciphertext is likewise 297 bytes
 
-#### Scenario: 要接手
+#### Scenario: taking over
 
-- **WHEN** 名片上 Taylor 和 Casey 都有手機；在 Brisbane 的表單按「Taylor, Already joined」那一列，按「Send Request」
-- **THEN** 解開的明文是 256 bytes：`{"name":"Dana","memberId":"1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed","userId":"<這支手機的使用者 ID>","boxKey":"<這支手機 box 私鑰的公開金鑰>","takeover":true}`，後面都是空格；密文一樣是 297 bytes
+- **WHEN** on the card, Taylor and Casey each have a phone; the "Taylor, Already joined" row is tapped on Brisbane's form, and "Send Request" is tapped
+- **THEN** the decrypted plaintext is 256 bytes: `{"name":"Dana","memberId":"1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed","userId":"<this phone's user ID>","boxKey":"<this phone's box private key's public key>","takeover":true}`, and everything after it is spaces; the ciphertext is likewise 297 bytes
 
-#### Scenario: 要接手時補到 256 的倍數
+#### Scenario: padding to a multiple of 256 when taking over
 
-- **WHEN** 要接手 Taylor，名字是 55 個「a」；或 56 個「a」
-- **THEN** 明文依序是 256 和 512 bytes：55 個「a」時 JSON 物件剛好 256 bytes，後面沒有空格
+- **WHEN** taking over Taylor, the name is 55 "a" characters; or 56 "a" characters
+- **THEN** the plaintexts are 256 and 512 bytes respectively: with 55 "a" characters, the JSON object is exactly 256 bytes, with no spaces after it
 
-#### Scenario: 名字裡有引號
+#### Scenario: quotes in the name
 
-- **WHEN** 要接手 Taylor，名字是 27 個「"」和一個「a」；或 28 個「"」
-- **THEN** 明文依序是 256 和 512 bytes：每個「"」在 JSON 裡是兩個 bytes，前一個名字在引號裡是 55 bytes，後一個是 56 bytes；密文依序是 297 和 553 bytes
+- **WHEN** taking over Taylor, the name is 27 「"」 characters and one "a"; or 28 「"」 characters
+- **THEN** the plaintexts are 256 and 512 bytes respectively: each 「"」 is two bytes in JSON, the former name being 55 bytes inside the quotes and the latter 56 bytes; the ciphertexts are 297 and 553 bytes respectively
 
-#### Scenario: 補到 256 的倍數
+#### Scenario: padding to a multiple of 256
 
-- **WHEN** 選「New Member」，名字是 105 個「a」；或 106 個「a」；或 500 個「a」
-- **THEN** 明文依序是 256、512 和 768 bytes：105 個「a」時 JSON 物件剛好 256 bytes，後面沒有空格；其他兩個後面補空格
+- **WHEN** "New Member" is chosen, and the name is 105 "a" characters; or 106 "a" characters; or 500 "a" characters
+- **THEN** the plaintexts are 256, 512 and 768 bytes respectively: with 105 "a" characters, the JSON object is exactly 256 bytes, with no spaces after it; the other two are padded with spaces
 
-#### Scenario: 附加資料帶著裝置 ID
+#### Scenario: the associated data carries the device ID
 
-- **WHEN** 用同一把申請金鑰，附加資料的裝置 ID 換成別的裝置 ID，或代號換成代號 B
-- **THEN** 都解不開
+- **WHEN** using the same request key, the device ID in the associated data is replaced with another device ID, or the code with code B
+- **THEN** each cannot be decrypted
 
-#### Scenario: 再送一次
+#### Scenario: sending again
 
-- **WHEN** 送出申請的回應沒送到手機，按「Try Again」再送一次
-- **THEN** 兩個請求的密文解開是同樣的明文，nonce 不同
+- **WHEN** the response to the request that sends a request does not reach the phone, and "Try Again" is tapped to send it again
+- **THEN** the two requests' ciphertexts decrypt to the same plaintext, and their nonces differ
 
-### Requirement: SHARING-136.1 box 私鑰從 seed 導出
+### Requirement: SHARING-136.1 The box private key is derived from the seed
 
-The mobile app SHALL 用從 seed 導出的金鑰當這支手機的 box 私鑰：密鑰材料是 seed，用途是 `shared-expense/device/box/v1`，不給 salt（SHARING-12.1）；申請帶的 `boxKey` 是它的公開金鑰（SHARING-7.1）。box 私鑰不寫進本機資料，也不放進任何請求。
+The mobile app SHALL use a key derived from the seed as this phone's box private key: the key material is the seed, the purpose is `shared-expense/device/box/v1`, and no salt is given (SHARING-12.1); the `boxKey` a request carries is its public key (SHARING-7.1). The box private key is not written to the local data, nor put in any request.
 
-#### Scenario: 已知的 seed
+#### Scenario: a known seed
 
-- **WHEN** `expo-crypto` 給的 seed 是 `000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f`，送出申請
-- **THEN** 申請的明文裡，`boxKey` 是 `bc908a559c76aef30842db38b5e1844f63847c087cf94b793fe477da10d44e75`，也就是 box 私鑰 `e7ae1fd80468c3fe2fb3fd20bbaf65a290e1e910a794db36f1ad02b5442aaa66` 的公開金鑰；註冊的請求帶的公開金鑰仍是 SHARING-21.1 的那一把
+- **WHEN** the seed `expo-crypto` gives is `000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f`, followed by sending the request
+- **THEN** in the request's plaintext, `boxKey` is `bc908a559c76aef30842db38b5e1844f63847c087cf94b793fe477da10d44e75`, that is, the public key of the box private key `e7ae1fd80468c3fe2fb3fd20bbaf65a290e1e910a794db36f1ad02b5442aaa66`; the public key the registration request carries is still SHARING-21.1's
 
-#### Scenario: box 私鑰不留在別處
+#### Scenario: the box private key is kept nowhere else
 
-- **WHEN** 送出申請之後
-- **THEN** 在本機資料的檔案和 API 收到的每個請求裡都找不到 box 私鑰，不論是原始的 bytes、十六進位還是 Base64
+- **WHEN** after sending the request
+- **THEN** the box private key cannot be found in the local data's files or in any request the API receives, whether as raw bytes, hexadecimal or Base64
 
-### Requirement: SHARING-137.1 連結的字串、名字和選擇不離開手機
+### Requirement: SHARING-137.1 The link's secret, the name and the choice do not leave the phone
 
-The mobile app SHALL 不把連結的字串、名片金鑰和申請金鑰放進任何請求：網址、簽名的欄位和內容裡都沒有，不論是原始的 bytes、十六進位還是 Base64。申請的名字、群組名稱、成員名稱、選的成員的成員 ID 和你的使用者 ID，也不以明文出現在任何請求裡。
+The mobile app SHALL put neither the link's secret, nor the card key, nor the request key in any request: they are not in the URL, the signed request's fields or the body, whether as raw bytes, hexadecimal or Base64. The request's name, the group name, member names, the chosen member's member ID and your user ID do not appear in plaintext in any request either.
 
-#### Scenario: 讀邀請、申請和取消
+#### Scenario: reading the invite, requesting and cancelling
 
-- **WHEN** 打開 Brisbane 的連結，把名字欄位改成「Dana K.」，選「Casey」，送出申請，再取消申請
-- **THEN** API 收到的每個請求裡都找不到 S、名片金鑰和申請金鑰，也找不到「Dana K.」、「Brisbane」、「Casey」、Casey 的成員 ID 和這支手機的使用者 ID
+- **WHEN** Brisbane's link is opened, the name field is changed to "Dana K.", "Casey" is chosen, the request is sent, and then the request is cancelled
+- **THEN** none of S, the card key and the request key can be found in any request the API receives, nor can "Dana K.", "Brisbane", "Casey", Casey's member ID or this phone's user ID
 
-### Requirement: SHARING-138.1 等待同意的畫面
+### Requirement: SHARING-138.1 The waiting for approval screen
 
-WHILE Join Group 顯示一個送出了的申請，the mobile app SHALL 由上而下顯示：「Waiting for Approval」；群組名稱；「A member of this group has to approve your request. You can keep using the app while you wait.」；以及角色為 button、名稱為「Cancel Request」的按鈕。
+WHILE Join Group shows a sent request, the mobile app SHALL show, from top to bottom: "Waiting for Approval"; the group name; "A member of this group has to approve your request. You can keep using the app while you wait."; and a button with the role button and the accessibility label "Cancel Request".
 
-#### Scenario: 送出之後
+#### Scenario: after sending
 
-- **WHEN** 送出申請
-- **THEN** Join Group 由上而下是「Waiting for Approval」、「Brisbane」、「A member of this group has to approve your request. You can keep using the app while you wait.」和「Cancel Request」；標題仍是「Join Group」，標題列只有「Close」
+- **WHEN** sending the request
+- **THEN** Join Group has, from top to bottom, "Waiting for Approval", "Brisbane", "A member of this group has to approve your request. You can keep using the app while you wait." and "Cancel Request"; the title is still "Join Group", and the header has only "Close"
 
-### Requirement: SHARING-139.2 送出沒有結果時留著還沒送出的申請
+### Requirement: SHARING-139.2 Keeps the unsent request when sending has no result
 
-IF 送出申請的請求沒有得到 API 的回答，被對簽名的請求的檢查拒絕（例如請求太多或時鐘，SHARING-31.2；內容太大除外，它照 SHARING-140.2），註冊沒成功，送請求失敗（例如 secure store 一時讀不了，SHARING-30.1），得到看不懂的回應，或 API 回答申請送出了、本機資料卻記不下來，THEN the mobile app SHALL 留著本機資料裡的申請，它仍是還沒送出的，並讓 Join Group 由上而下顯示：「Your request hasn't been sent.」；沒有得到回應時是「Connect to the internet and try again.」，其他情況是「Something went wrong. Try again later.」；角色為 button、名稱為「Try Again」的按鈕；和「Cancel Request」。按「Try Again」用同一個申請再送一次（SHARING-134.2），不再問名字和選擇。之後為還沒送出的申請打開 Join Group 時（SHARING-131.2、GROUPS-108.2），顯示「Your request hasn't been sent.」、「Try Again」和「Cancel Request」，沒有中間那一句。手機 app 不自己重送；API 其實已經收下的申請，手機在問結果時得知（SHARING-211.1）。
+IF the request that sends a request gets no answer from the API, is refused by the checks on signed requests (for example, too many requests or clock, SHARING-31.2; except too large, which follows SHARING-140.2), registering does not succeed, sending a request fails (for example, the secure store cannot be read for the moment, SHARING-30.1), a response the phone cannot read comes back, or the API answers that the request is sent but the local data cannot record it, THEN the mobile app SHALL keep the request in the local data, still unsent, and make Join Group show, from top to bottom: "Your request hasn't been sent."; "Connect to the internet and try again." when there is no response, and "Something went wrong. Try again later." in other cases; a button with the role button and the accessibility label "Try Again"; and "Cancel Request". Tapping "Try Again" sends the same request again (SHARING-134.2), without asking for the name and the choice again. When Join Group is later opened for an unsent request (SHARING-131.2, GROUPS-108.2), it shows "Your request hasn't been sent.", "Try Again" and "Cancel Request", without the sentence in the middle. The mobile app does not send again on its own; a request the API has in fact already accepted, the phone learns of when it asks for the result (SHARING-211.1).
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** 打開 Brisbane 的連結之後手機沒有網路，按「Send Request」
-- **THEN** Join Group 由上而下是「Your request hasn't been sent.」、「Connect to the internet and try again.」、「Try Again」和「Cancel Request」；本機資料存著還沒送出的申請
+- **WHEN** after Brisbane's link is opened, the phone has no network, and "Send Request" is tapped
+- **THEN** Join Group has, from top to bottom, "Your request hasn't been sent.", "Connect to the internet and try again.", "Try Again" and "Cancel Request"; the local data stores an unsent request
 
-#### Scenario: 連上線之後再試
+#### Scenario: trying again once online
 
-- **WHEN** 接著手機有網路，按「Try Again」
-- **THEN** API 收到送出申請的請求；Join Group 顯示「Waiting for Approval」，本機資料的申請是送出了的
+- **WHEN** then the phone has a network, and "Try Again" is tapped
+- **THEN** the API receives the request that sends a request; Join Group shows "Waiting for Approval", and the request in the local data is a sent request
 
-#### Scenario: 回應沒收到
+#### Scenario: the response is not received
 
-- **WHEN** API 收下了申請，回應卻沒送到手機；之後按「Try Again」
-- **THEN** 先顯示「Your request hasn't been sent.」和「Connect to the internet and try again.」；按了之後 API 收到第二個送出申請的請求，路徑和第一個一樣，Join Group 顯示「Waiting for Approval」
+- **WHEN** the API accepted the request, but the response did not reach the phone; afterwards "Try Again" is tapped
+- **THEN** first "Your request hasn't been sent." and "Connect to the internet and try again." show; after the tap, the API receives the second request that sends a request, with the same path as the first, and Join Group shows "Waiting for Approval"
 
-#### Scenario: 請求太多和看不懂的回應
+#### Scenario: too many requests and a response the phone cannot read
 
-- **WHEN** 送出申請的請求因為請求太多被拒絕，等了之後再送仍被拒絕；或 API 回 500；或回 200 但內容不是申請送出了的回應；或 API 拒絕註冊，原因是註冊太多
-- **THEN** Join Group 都顯示「Your request hasn't been sent.」、「Something went wrong. Try again later.」、「Try Again」和「Cancel Request」
+- **WHEN** the request that sends a request is refused with the reason too many requests, and is still refused when it is sent again after the wait; or the API answers 500; or it answers 200 with a body that is not the response that the request is sent; or the API refuses registering, with the reason too many registrations
+- **THEN** each time Join Group shows "Your request hasn't been sent.", "Something went wrong. Try again later.", "Try Again" and "Cancel Request"
 
-#### Scenario: secure store 一時讀不了
+#### Scenario: the secure store cannot be read for the moment
 
-- **WHEN** 註冊好了的手機，secure store 讀不了時按「Send Request」；恢復之後按「Try Again」
-- **THEN** 先顯示「Your request hasn't been sent.」、「Something went wrong. Try again later.」、「Try Again」和「Cancel Request」，本機資料存著還沒送出的申請，API 沒有收到送出申請的請求；按了之後申請送出了
+- **WHEN** on a registered phone, while the secure store cannot be read, "Send Request" is tapped; after it recovers, "Try Again" is tapped
+- **THEN** first "Your request hasn't been sent.", "Something went wrong. Try again later.", "Try Again" and "Cancel Request" show, the local data stores an unsent request, and the API has not received the request that sends a request; after the tap, the request is sent
 
-#### Scenario: API 收下了，手機卻記不下來
+#### Scenario: the API accepted it, but the phone cannot record it
 
-- **WHEN** API 回答申請送出了，本機資料這時卻寫不進去；恢復之後按「Try Again」
-- **THEN** 先顯示「Your request hasn't been sent.」、「Something went wrong. Try again later.」、「Try Again」和「Cancel Request」；按了之後 API 收到第二個送出申請的請求，Join Group 顯示「Waiting for Approval」，API 上這支手機仍只有一個申請
+- **WHEN** the API answers that the request is sent, but the local data cannot be written to at that moment; after it recovers, "Try Again" is tapped
+- **THEN** first "Your request hasn't been sent.", "Something went wrong. Try again later.", "Try Again" and "Cancel Request" show; after the tap, the API receives the second request that sends a request, Join Group shows "Waiting for Approval", and on the API this phone still has only one request
 
-#### Scenario: 之後再打開
+#### Scenario: opening it again later
 
-- **WHEN** 沒有網路時按了「Send Request」，關閉 Join Group，重新啟動 app，再打開 Brisbane 的連結
-- **THEN** Join Group 由上而下是「Your request hasn't been sent.」、「Try Again」和「Cancel Request」；app 沒有因為重新啟動而再送一次申請
+- **WHEN** with no network, "Send Request" is tapped, Join Group is closed, the app is relaunched, and Brisbane's link is opened again
+- **THEN** Join Group has, from top to bottom, "Your request hasn't been sent.", "Try Again" and "Cancel Request"; the app has not sent the request again because of the relaunch
 
-### Requirement: SHARING-140.2 申請被拒絕時不留下申請
+### Requirement: SHARING-140.2 Keeps no request when the request is refused
 
-IF 送出申請的請求被申請 API 拒絕，或因為內容太大被拒絕（SHARING-48.2）：這是對簽名的請求的檢查裡，唯一一種原樣再送也不會過的，THEN the mobile app SHALL 刪掉本機資料裡的這個申請，讓 Join Group 的內容只有一句話：原因是沒有這個邀請時，「This invite link can't be used. Ask the person who sent it to send it again.」；申請太多時，「Too many people are waiting to join this group. Try again later.」；內容不對或內容太大時，「Something went wrong. Try again later.」。原因是已經是成員時不刪：這支手機可能剛被同意，所以問一次結果（SHARING-210.2），照問到的處理：API 回答同意了就加入（SHARING-216.1）；仍說已經是成員就刪掉申請，Join Group 的內容只有「This phone is already in this group.」（SHARING-222.1）；問不到時申請留著，仍是還沒送出的，下次再問（SHARING-215.1），因為它可能已經被同意了；這時 Join Group 照 SHARING-139.2 顯示，中間那一句在問結果的請求沒有得到回應時是「Connect to the internet and try again.」，其他情況是「Something went wrong. Try again later.」。只有帶著原因的拒絕才算：沒有帶原因的 404 是看不懂的回應（SHARING-139.2）。
+IF the request that sends a request is refused by the request API, or is refused with the reason too large (SHARING-48.2): the only one of the checks on signed requests that a request sent again as it is still does not pass, THEN the mobile app SHALL delete this request from the local data, and make Join Group's content only one sentence: when the reason is no such invite, "This invite link can't be used. Ask the person who sent it to send it again."; when requests full, "Too many people are waiting to join this group. Try again later."; when invalid body or too large, "Something went wrong. Try again later.". When the reason is already a member, it does not delete it: this phone may have just been approved, so it asks for the result once (SHARING-210.2) and acts on what it learns: when the API answers that it is approved, it joins (SHARING-216.1); when it still says already a member, it deletes the request, and Join Group's content is only "This phone is already in this group." (SHARING-222.1); when it cannot get the result, the request is kept, still unsent, and it asks again next time (SHARING-215.1), because the request may already have been approved; Join Group then shows as SHARING-139.2 says, the sentence in the middle being "Connect to the internet and try again." when the request that asks for the result gets no response, and "Something went wrong. Try again later." in other cases. Only a refusal that carries a reason counts: a 404 that carries no reason is a response the phone cannot read (SHARING-139.2).
 
-#### Scenario: 邀請在送出之前被撤回
+#### Scenario: the invite is revoked before sending
 
-- **WHEN** 打開 Brisbane 的連結之後，別支手機撤回了邀請；按「Send Request」
-- **THEN** Join Group 的內容只有「This invite link can't be used. Ask the person who sent it to send it again.」；本機資料沒有申請，Groups 根畫面沒有申請的卡片
+- **WHEN** after Brisbane's link is opened, another phone revokes the invite; "Send Request" is tapped
+- **THEN** Join Group's content is only "This invite link can't be used. Ask the person who sent it to send it again."; the local data has no request, and the Groups root screen has no request card
 
-#### Scenario: 申請太多
+#### Scenario: requests full
 
-- **WHEN** API 拒絕送出申請的請求，原因是申請太多
-- **THEN** Join Group 的內容只有「Too many people are waiting to join this group. Try again later.」；本機資料沒有申請
+- **WHEN** the API refuses the request that sends a request, with the reason requests full
+- **THEN** Join Group's content is only "Too many people are waiting to join this group. Try again later."; the local data has no request
 
-#### Scenario: 已經是成員
+#### Scenario: already a member
 
-- **WHEN** API 拒絕送出申請的請求，原因是已經是成員，問結果時也拒絕，原因是已經是成員
-- **THEN** API 在送出申請之後收到一個問結果的請求；Join Group 的內容只有「This phone is already in this group.」；本機資料沒有申請
+- **WHEN** the API refuses the request that sends a request, with the reason already a member, and also refuses when the result is asked for, with the reason already a member
+- **THEN** after the request that sends a request, the API receives one request that asks for the result; Join Group's content is only "This phone is already in this group."; the local data has no request
 
-#### Scenario: 剛被同意
+#### Scenario: just approved
 
-- **WHEN** API 收下了申請，回應卻沒送到手機；成員同意了它；之後按「Try Again」，API 拒絕送出申請的請求，原因是已經是成員
-- **THEN** 手機問結果，API 回答同意了，手機照 SHARING-216.1 加入；本機資料的申請沒有被當成被拒絕的刪掉
+- **WHEN** the API accepted the request, but the response did not reach the phone; a member approved it; afterwards "Try Again" is tapped, and the API refuses the request that sends a request, with the reason already a member
+- **THEN** the phone asks for the result, the API answers that it is approved, and the phone joins as SHARING-216.1 says; the request in the local data has not been deleted as a refused one
 
-#### Scenario: 問不到結果
+#### Scenario: cannot get the result
 
-- **WHEN** API 拒絕送出申請的請求，原因是已經是成員；接著問結果的請求沒有得到回應，或 API 回 500
-- **THEN** 本機資料的申請還在，是還沒送出的，Groups 根畫面仍有它的卡片；Join Group 由上而下是「Your request hasn't been sent.」、「Connect to the internet and try again.」（回 500 時是「Something went wrong. Try again later.」）、「Try Again」和「Cancel Request」，沒有「This phone is already in this group.」
+- **WHEN** the API refuses the request that sends a request, with the reason already a member; then the request that asks for the result gets no response, or the API answers 500
+- **THEN** the request in the local data is still there, unsent, and the Groups root screen still has its card; Join Group has, from top to bottom, "Your request hasn't been sent.", "Connect to the internet and try again." ("Something went wrong. Try again later." when the API answers 500), "Try Again" and "Cancel Request", with no "This phone is already in this group."
 
-#### Scenario: 內容不對或內容太大
+#### Scenario: invalid body or too large
 
-- **WHEN** API 拒絕送出申請的請求，原因是內容不對或內容太大
-- **THEN** Join Group 的內容只有「Something went wrong. Try again later.」；本機資料沒有申請
+- **WHEN** the API refuses the request that sends a request, with the reason invalid body or too large
+- **THEN** Join Group's content is only "Something went wrong. Try again later."; the local data has no request
 
-### Requirement: SHARING-141.2 送不出申請時留在表單
+### Requirement: SHARING-141.2 Staying on the form when a request cannot be sent
 
-IF 使用者按「Send Request」時裝置身分產生不了（SHARING-24.1），授權失效的手機換不了新的裝置身分（SHARING-321.1），或申請存不進本機資料，THEN the mobile app SHALL 不發出網路請求，不留下申請，Join Group 仍顯示表單，名字欄位和選著的那一列都不變，並跳出標題是「Unable to Send Request」、訊息是「Something went wrong. Try again later.」的提示框。IF 使用者替還沒送出的申請按「Try Again」時，授權失效的手機換不了新的裝置身分，THEN SHALL 不發出網路請求，跳出同一個提示框，申請留著，Join Group 顯示的不變。授權失效本身不擋送出：這支手機照 SHARING-321.1 換一個新的裝置身分，再照常送出。
+IF, when the user taps "Send Request", the device identity cannot be created (SHARING-24.1), a phone whose authorization has lapsed cannot get a new device identity (SHARING-321.1), or the request cannot be stored in the local data, THEN the mobile app SHALL send no network request, keep no request, keep showing the form on Join Group, with neither the name field nor the chosen row changed, and show an alert titled "Unable to Send Request" with the message "Something went wrong. Try again later.". IF, when the user taps "Try Again" for an unsent request, a phone whose authorization has lapsed cannot get a new device identity, THEN it SHALL send no network request, show the same alert, keep the request, and not change what Join Group shows. Lapsed authorization itself does not block sending: this phone gets a new device identity as SHARING-321.1 says, then sends as usual.
 
-#### Scenario: 授權失效的手機照常送出
+#### Scenario: a phone whose authorization has lapsed sends as usual
 
-- **WHEN** 授權失效的手機打開 Brisbane 的連結，按「Send Request」
-- **THEN** 沒有跳出提示框；API 在讀邀請之後收到註冊的請求和送出申請的請求（SHARING-321.1）；Join Group 顯示「Waiting for Approval」
+- **WHEN** a phone whose authorization has lapsed opens Brisbane's link and taps "Send Request"
+- **THEN** no alert shows; after reading the invite, the API receives the registration request and the request that sends a request (SHARING-321.1); Join Group shows "Waiting for Approval"
 
-#### Scenario: secure store 寫不進去
+#### Scenario: the secure store cannot be written to
 
-- **WHEN** secure store 寫不進去，在 Brisbane 的表單把名字欄位改成「Dana K.」，選「Casey」，按「Send Request」；secure store 恢復之後再按一次
-- **THEN** 先跳出「Unable to Send Request」，訊息是「Something went wrong. Try again later.」，這支手機沒有裝置身分，本機資料沒有申請，名字欄位仍是「Dana K.」，仍選著「Casey」；再按之後申請送出了
+- **WHEN** while the secure store cannot be written to, the name field is changed to "Dana K." on Brisbane's form, "Casey" is chosen, and "Send Request" is tapped; after the secure store recovers, it is tapped again
+- **THEN** first "Unable to Send Request" shows, with the message "Something went wrong. Try again later.", this phone has no device identity, the local data has no request, the name field is still "Dana K.", and "Casey" is still chosen; after it is tapped again, the request is sent
 
-#### Scenario: 本機資料寫不進去
+#### Scenario: the local data cannot be written to
 
-- **WHEN** 註冊好了的手機，本機資料寫不進去時按「Send Request」
-- **THEN** 跳出「Unable to Send Request」，訊息是「Something went wrong. Try again later.」；API 沒有收到送出申請的請求
+- **WHEN** while the local data cannot be written to, a registered phone taps "Send Request"
+- **THEN** "Unable to Send Request" shows, with the message "Something went wrong. Try again later."; the API receives no request that sends a request
 
-#### Scenario: 授權失效的手機換不了新的裝置身分
+#### Scenario: a phone whose authorization has lapsed cannot get a new device identity
 
-- **WHEN** 授權失效的手機，secure store 寫不進去時打開 Brisbane 的連結，按「Send Request」
-- **THEN** 跳出「Unable to Send Request」，訊息是「Something went wrong. Try again later.」；除了讀邀請，API 沒有收到請求；這支手機仍是授權失效，裝置 ID 和之前一樣，本機資料沒有申請，Join Group 仍顯示 Brisbane 的表單
+- **WHEN** a phone whose authorization has lapsed, while its secure store cannot be written to, opens Brisbane's link and taps "Send Request"
+- **THEN** "Unable to Send Request" shows, with the message "Something went wrong. Try again later."; apart from reading the invite, the API receives no request; this phone's authorization has still lapsed, its device ID is the same as before, the local data has no request, and Join Group still shows Brisbane's form
 
-#### Scenario: 按 Try Again 時授權失效
+#### Scenario: authorization has lapsed when Try Again is tapped
 
-- **WHEN** 沒有網路時按了「Send Request」，關閉 Join Group；之後這支手機的 secure store 裡沒有了它的 seed；有網路之後再打開 Brisbane 的連結，按「Try Again」
-- **THEN** 沒有跳出提示框；API 收到註冊的請求和送出申請的請求，兩個的裝置 ID 相同，不是這支手機原本的那一個；Join Group 顯示「Waiting for Approval」
+- **WHEN** "Send Request" was tapped with no network, and Join Group was closed; afterwards, this phone's secure store no longer has its seed; once the phone has a network, Brisbane's link is opened again and "Try Again" is tapped
+- **THEN** no alert shows; the API receives the registration request and the request that sends a request, the two with the same device ID, which is not this phone's original one; Join Group shows "Waiting for Approval"
 
-#### Scenario: 按 Try Again 時換不了新的裝置身分
+#### Scenario: cannot get a new device identity when Try Again is tapped
 
-- **WHEN** 同樣的情況，按「Try Again」時 secure store 寫不進去
-- **THEN** 跳出「Unable to Send Request」，訊息是「Something went wrong. Try again later.」；API 沒有收到請求；Join Group 仍顯示「Your request hasn't been sent.」、「Try Again」和「Cancel Request」，本機資料的申請還在
+- **WHEN** in the same situation, the secure store cannot be written to when "Try Again" is tapped
+- **THEN** "Unable to Send Request" shows, with the message "Something went wrong. Try again later."; the API receives no request; Join Group still shows "Your request hasn't been sent.", "Try Again" and "Cancel Request", and the request in the local data is still there
 
-### Requirement: SHARING-142.1 取消申請
+### Requirement: SHARING-142.1 Cancelling a request
 
-WHEN 使用者在 Join Group 按「Cancel Request」，the mobile app SHALL 先跳出提示框：標題「Cancel Request?」，訊息「You'll need the invite link to ask again.」，按鈕是「Keep Waiting」和破壞性的「Cancel Request」。按提示框的「Cancel Request」才送取消申請的請求（SHARING-117.2），路徑帶著申請的代號；API 回答取消好了之後，刪掉本機資料裡的這個申請，關閉 Join Group。還沒送出的申請也先送取消申請的請求：API 可能已經收下它。按「Keep Waiting」什麼都不做。一個申請同時只有一個請求在路上：取消申請的請求還沒有結果時，又確認一次取消或按「Try Again」，都不另外發出請求，等的是同一次取消的結果。取消申請的請求還沒有結果時關閉了 Join Group，再為同一個申請打開它（從連結，或從申請的卡片，GROUPS-108.2），Join Group SHALL 顯示那個申請，等的仍是同一次取消的結果；結果到了，和 Join Group 沒有關過一樣：取消好了就刪掉申請、關閉 Join Group，沒成功就照 SHARING-143.2 跳出提示框。
+WHEN the user taps "Cancel Request" on Join Group, the mobile app SHALL first show an alert: the title "Cancel Request?", the message "You'll need the invite link to ask again.", and the buttons "Keep Waiting" and the destructive "Cancel Request". Only when "Cancel Request" is tapped in the alert does it send the request that cancels a request (SHARING-117.2), the path carrying the request's code; once the API answers that the request is cancelled, it deletes this request in the local data and closes Join Group. An unsent request also first sends the request that cancels a request: the API may already have accepted it. Tapping "Keep Waiting" does nothing. A request has only one request on the way at a time: while the request that cancels a request has no result yet, confirming the cancellation again or tapping "Try Again" sends no further request, and waits for the result of the same cancellation. When Join Group is closed while the request that cancels a request has no result yet, and is opened again for the same request (from the link, or from the request card, GROUPS-108.2), Join Group SHALL show that request, still waiting for the result of the same cancellation; when the result arrives, it is as if Join Group had never been closed: once the request is cancelled, the request is deleted and Join Group closes, and if it does not succeed, an alert shows as SHARING-143.2 says.
 
-#### Scenario: 取消
+#### Scenario: cancelling
 
-- **WHEN** 送出申請之後按「Cancel Request」，再按提示框的「Cancel Request」
-- **THEN** API 收到對 `/invites/3q2-7wEjRWeJq83vEjRWeA/request` 沒有內容的 `DELETE`；Join Group 關閉；本機資料沒有申請，Groups 根畫面沒有申請的卡片
+- **WHEN** after sending the request, "Cancel Request" is tapped, and then "Cancel Request" in the alert
+- **THEN** the API receives a `DELETE` to `/invites/3q2-7wEjRWeJq83vEjRWeA/request` with no body; Join Group closes; the local data has no request, and the Groups root screen has no request card
 
-#### Scenario: 取消之後再打開連結
+#### Scenario: opening the link again after cancelling
 
-- **WHEN** 接著打開 Brisbane 的連結
-- **THEN** Join Group 顯示 Brisbane 的表單
+- **WHEN** then Brisbane's link is opened
+- **THEN** Join Group shows Brisbane's form
 
-#### Scenario: 按 Keep Waiting
+#### Scenario: tapping Keep Waiting
 
-- **WHEN** 在提示框按「Keep Waiting」
-- **THEN** API 沒有收到取消申請的請求，Join Group 仍顯示「Waiting for Approval」，本機資料的申請還在
+- **WHEN** "Keep Waiting" is tapped in the alert
+- **THEN** the API receives no request that cancels a request, Join Group still shows "Waiting for Approval", and the request in the local data is still there
 
-#### Scenario: 還沒有結果時再確認一次
+#### Scenario: confirming again before there is a result
 
-- **WHEN** API 還沒回答取消申請的請求時，又確認一次取消；之後 API 才回答取消好了
-- **THEN** API 只收到一個取消申請的請求；Join Group 關閉，本機資料沒有申請
+- **WHEN** while the API has not yet answered the request that cancels a request, the cancellation is confirmed again; only afterwards does the API answer that the request is cancelled
+- **THEN** the API receives only one request that cancels a request; Join Group closes, and the local data has no request
 
-#### Scenario: 還沒有結果時關閉再打開
+#### Scenario: closing and opening again before there is a result
 
-- **WHEN** API 還沒回答取消申請的請求時按「Close」，再打開 Brisbane 的連結，或在 Groups 根畫面按申請的卡片；之後 API 才回答取消好了
-- **THEN** 回答到之前，Join Group 顯示「Waiting for Approval」和「Brisbane」，API 沒有多收到取消申請的請求；回答到了之後 Join Group 關閉，本機資料沒有申請，Groups 根畫面沒有申請的卡片
+- **WHEN** while the API has not yet answered the request that cancels a request, "Close" is tapped, and then Brisbane's link is opened again, or the request card is tapped on the Groups root screen; only afterwards does the API answer that the request is cancelled
+- **THEN** before the answer arrives, Join Group shows "Waiting for Approval" and "Brisbane", and the API receives no extra request that cancels a request; after the answer arrives, Join Group closes, the local data has no request, and the Groups root screen has no request card
 
-#### Scenario: 還沒有結果時按 Try Again
+#### Scenario: tapping Try Again before there is a result
 
-- **WHEN** API 收下了申請，回應卻沒送到手機；按「Cancel Request」並確認，API 還沒回答取消申請的請求時按「Try Again」；之後 API 才回答取消好了
-- **THEN** API 沒有多收到送出申請的請求；Join Group 關閉，本機資料沒有申請，API 上也沒有這支手機的申請
+- **WHEN** the API accepted the request, but the response did not reach the phone; "Cancel Request" is tapped and confirmed, and while the API has not yet answered the request that cancels a request, "Try Again" is tapped; only afterwards does the API answer that the request is cancelled
+- **THEN** the API receives no extra request that sends a request; Join Group closes, the local data has no request, and the API has no request of this phone either
 
-#### Scenario: 還沒送出的申請
+#### Scenario: an unsent request
 
-- **WHEN** API 收下了申請，回應卻沒送到手機；在 Join Group 按「Cancel Request」，再按提示框的「Cancel Request」
-- **THEN** API 收到取消申請的請求，API 上不再有這支手機的申請；Join Group 關閉，本機資料沒有申請
+- **WHEN** the API accepted the request, but the response did not reach the phone; "Cancel Request" is tapped on Join Group, and then "Cancel Request" in the alert
+- **THEN** the API receives the request that cancels a request, and the API no longer has this phone's request; Join Group closes, and the local data has no request
 
-### Requirement: SHARING-143.2 取消沒成功時申請還在
+### Requirement: SHARING-143.2 The request stays when cancelling does not succeed
 
-IF 取消申請的請求沒有得到取消好了的回答，或 API 回答取消好了、本機資料卻存不進去，THEN the mobile app SHALL 留著本機資料裡的申請，Join Group 顯示的不變，並跳出標題是「Unable to Cancel Request」的提示框：沒有得到回應時訊息是「Connect to the internet and try again.」，其他情況是「Something went wrong. Try again later.」。之後可以再取消一次。IF 取消申請的請求被拒絕，原因是已經是成員（SHARING-117.2），THEN the mobile app SHALL 不跳出提示框，留著申請，替它問一次結果（SHARING-210.2），照問到的處理：成員在這之前同意了它，所以這支手機會加入（SHARING-216.1）；Join Group 關著時也一樣。取消的結果到的時候 Join Group 關著，或顯示的是別的連結或別的申請，SHALL 照樣照結果處理本機資料——取消好了就刪掉申請，沒成功就留著——但不跳出提示框，不打開也不關閉 Join Group，不改它顯示的；關過又為同一個申請打開了的 Join Group 不在這裡面，它照 SHARING-142.1 等同一次取消的結果。IF 這支手機授權失效（SHARING-29.1），THEN SHALL 不送請求，直接刪掉本機資料裡的這個申請並關閉 Join Group：它已經不能替那個裝置身分做任何事。
+IF the request that cancels a request gets no answer that the request is cancelled, or the API answers that the request is cancelled but the local data cannot be written to, THEN the mobile app SHALL keep the request in the local data, not change what Join Group shows, and show an alert titled "Unable to Cancel Request": when there is no response, the message is "Connect to the internet and try again.", and otherwise "Something went wrong. Try again later.". It can be cancelled again afterwards. IF the request that cancels a request is refused, with the reason already a member (SHARING-117.2), THEN the mobile app SHALL show no alert, keep the request, ask for its result once (SHARING-210.2), and act on the result it gets: a member approved it before this, so this phone will join (SHARING-216.1); the same holds while Join Group is closed. When the result of the cancellation arrives while Join Group is closed, or shows another link or another request, it SHALL still apply the result to the local data—deleting the request once it is cancelled, keeping it if it did not succeed—but show no alert, neither open nor close Join Group, and not change what it shows; a Join Group that was closed and opened again for the same request is not among these: it waits for the result of the same cancellation as SHARING-142.1 says. IF this phone's authorization has lapsed (SHARING-29.1), THEN it SHALL send no request, and directly delete this request in the local data and close Join Group: it can no longer do anything for that device identity.
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** 送出申請之後手機沒有網路，按「Cancel Request」，再按提示框的「Cancel Request」
-- **THEN** 跳出「Unable to Cancel Request」，訊息是「Connect to the internet and try again.」；Join Group 仍顯示「Waiting for Approval」，本機資料的申請還在
+- **WHEN** after sending the request, the phone has no network; "Cancel Request" is tapped, and then "Cancel Request" in the alert
+- **THEN** "Unable to Cancel Request" shows, with the message "Connect to the internet and try again."; Join Group still shows "Waiting for Approval", and the request in the local data is still there
 
-#### Scenario: 看不懂的回應
+#### Scenario: a response the phone cannot read
 
-- **WHEN** API 對取消申請的請求回 500
-- **THEN** 跳出「Unable to Cancel Request」，訊息是「Something went wrong. Try again later.」；本機資料的申請還在
+- **WHEN** the API answers the request that cancels a request with 500
+- **THEN** "Unable to Cancel Request" shows, with the message "Something went wrong. Try again later."; the request in the local data is still there
 
-#### Scenario: API 取消了，手機卻存不下
+#### Scenario: the API cancelled it, but the phone cannot store it
 
-- **WHEN** API 回答取消好了，本機資料這時卻寫不進去；恢復之後再取消一次
-- **THEN** 先跳出「Unable to Cancel Request」，訊息是「Something went wrong. Try again later.」，申請還在；再取消之後 Join Group 關閉，本機資料沒有申請
+- **WHEN** the API answers that the request is cancelled, but the local data cannot be written to at that moment; after it recovers, the request is cancelled again
+- **THEN** first "Unable to Cancel Request" shows, with the message "Something went wrong. Try again later.", and the request is still there; after cancelling again, Join Group closes, and the local data has no request
 
-#### Scenario: 結果到的時候 Join Group 已經關閉
+#### Scenario: Join Group is already closed when the result arrives
 
-- **WHEN** API 還沒回答取消申請的請求時按「Close」；之後 API 回 500，或回答取消好了
-- **THEN** 兩種都沒有跳出提示框，Join Group 沒有再打開；回 500 時本機資料的申請還在，Groups 根畫面仍有它的卡片；回答取消好了時本機資料沒有申請
+- **WHEN** while the API has not yet answered the request that cancels a request, "Close" is tapped; afterwards the API answers with 500, or answers that the request is cancelled
+- **THEN** in neither of the two cases does an alert show, and Join Group does not open again; when the API answers with 500, the request in the local data is still there, and the Groups root screen still has its card; when it answers that the request is cancelled, the local data has no request
 
-#### Scenario: 關閉再打開同一個申請之後才沒成功
+#### Scenario: not succeeding only after the same request is closed and opened again
 
-- **WHEN** API 還沒回答取消申請的請求時按「Close」，再打開 Brisbane 的連結，或在 Groups 根畫面按申請的卡片；之後 API 回 500
-- **THEN** 跳出「Unable to Cancel Request」，訊息是「Something went wrong. Try again later.」；Join Group 仍顯示「Waiting for Approval」，本機資料的申請還在
+- **WHEN** while the API has not yet answered the request that cancels a request, "Close" is tapped, and then Brisbane's link is opened again, or the request card is tapped on the Groups root screen; afterwards the API answers with 500
+- **THEN** "Unable to Cancel Request" shows, with the message "Something went wrong. Try again later."; Join Group still shows "Waiting for Approval", and the request in the local data is still there
 
-#### Scenario: 結果到的時候 Join Group 已經換成別的連結
+#### Scenario: Join Group has already switched to another link when the result arrives
 
-- **WHEN** API 還沒回答取消 Brisbane 的申請的請求時，系統交來 Tokyo 的連結；之後 API 回 500，或回答取消好了
-- **THEN** 兩種都沒有跳出提示框，Join Group 仍顯示 Tokyo 的表單；回 500 時 Brisbane 的申請還在本機資料裡，回答取消好了時沒有
+- **WHEN** while the API has not yet answered the request that cancels Brisbane's request, the system hands over Tokyo's link; afterwards the API answers with 500, or answers that the request is cancelled
+- **THEN** in neither of the two cases does an alert show, and Join Group still shows Tokyo's form; when the API answers with 500, Brisbane's request is still in the local data, and when it answers that the request is cancelled, it is not
 
-#### Scenario: 授權失效
+#### Scenario: authorization has lapsed
 
-- **WHEN** 送出申請之後，這支手機的 secure store 裡沒有了它的 seed；按「Cancel Request」，再按提示框的「Cancel Request」
-- **THEN** API 沒有收到取消申請的請求；Join Group 關閉，本機資料沒有申請
+- **WHEN** after sending the request, this phone's secure store no longer has its seed; "Cancel Request" is tapped, and then "Cancel Request" in the alert
+- **THEN** the API receives no request that cancels a request; Join Group closes, and the local data has no request
 
-#### Scenario: 取消遇上同意
+#### Scenario: cancelling meets an approval
 
-- **WHEN** Join Group 顯示「Waiting for Approval」時成員同意了這個申請；這支手機還沒問到，按「Cancel Request」，再按提示框的「Cancel Request」
-- **THEN** API 拒絕取消申請的請求，原因是已經是成員；沒有跳出提示框；API 接著收到問結果的請求，回答同意了；這支手機加入好了，Join Group 關閉，顯示 Brisbane 的畫面（SHARING-220.1）
+- **WHEN** while Join Group shows "Waiting for Approval", a member approves this request; before this phone has learned of it by asking, "Cancel Request" is tapped, and then "Cancel Request" in the alert
+- **THEN** the API refuses the request that cancels a request, with the reason already a member; no alert shows; the API then receives the request that asks for the result, and answers that it is approved; this phone has joined, Join Group closes, and Brisbane's screen shows (SHARING-220.1)
 
-### Requirement: SHARING-144.2 等待期間照常記帳，重新啟動之後申請還在
+### Requirement: SHARING-144.2 Bookkeeping as usual while waiting, and the request is still there after a relaunch
 
-WHILE 本機資料存著申請，the mobile app SHALL 照常讓使用者新增和修改個人和群組的資料，不因此發出網路請求；關閉 Join Group 不取消申請；重新啟動 app 之後申請還在，app 打開時只替它問結果（SHARING-210.2），不重送，也不取消。
+WHILE the local data stores a request, the mobile app SHALL let the user add and change personal and group data as usual, sending no network request because of it; closing Join Group does not cancel the request; after the app is relaunched, the request is still there, and when the app opens it only asks for the request's result (SHARING-210.2), neither sending it again nor cancelling it.
 
-#### Scenario: 等待中記帳
+#### Scenario: bookkeeping while waiting
 
-- **WHEN** 送出申請之後關閉 Join Group，新增一筆個人支出，建立群組「Paris」並在裡面新增一筆支出
-- **THEN** 都存得下；API 沒有多收到請求，本機資料的申請還在
+- **WHEN** after sending the request, Join Group is closed, a personal expense is added, and the group "Paris" is created and an expense is added in it
+- **THEN** each of these can be stored; the API receives no extra request, and the request in the local data is still there
 
-#### Scenario: 重新啟動
+#### Scenario: relaunching
 
-- **WHEN** 接著重新啟動 app，在 Groups 根畫面按申請的卡片（GROUPS-108.2）
-- **THEN** Join Group 顯示「Waiting for Approval」和「Brisbane」；API 沒有多收到送出申請和取消申請的請求
+- **WHEN** then the app is relaunched, and the request card is tapped on the Groups root screen (GROUPS-108.2)
+- **THEN** Join Group shows "Waiting for Approval" and "Brisbane"; the API receives no extra request that sends or cancels a request
 
-#### Scenario: 兩個群組的申請
+#### Scenario: requests for two groups
 
-- **WHEN** 送出 Brisbane 的申請之後，打開 Tokyo 的連結並按「Send Request」
-- **THEN** 本機資料存著兩個申請；再打開 Brisbane 的連結，Join Group 顯示 Brisbane 的那一個
+- **WHEN** after Brisbane's request is sent, Tokyo's link is opened and "Send Request" is tapped
+- **THEN** the local data stores two requests; when Brisbane's link is opened again, Join Group shows the one for Brisbane
 
-### Requirement: SHARING-145.1 申請加入的請求等不到回應時在 60 秒後放棄
+### Requirement: SHARING-145.1 A request for joining that gets no response in time is given up after 60 seconds
 
-IF 讀邀請、送出申請或取消申請時送出的一個請求——註冊這支手機的請求也算——送出 60 秒之後還沒有收完回應，THEN the mobile app SHALL 放棄這個請求，把它當成沒有得到回應：讀邀請照 SHARING-133.1，送出申請照 SHARING-139.2，取消申請照 SHARING-143.2。放棄之後才到的回應不算數：Join Group 顯示的和本機資料都不因為它而變。這支手機之後送的請求不等被放棄的那一個。每個送出的請求各自算 60 秒：API 要求等待的時間（SHARING-28.1）不算在內，等過之後或校正時鐘之後再送的那一次重新算。
+IF a request sent when reading the invite, sending a request or cancelling a request (the request that registers this phone counts too) has not finished receiving its response 60 seconds after it was sent, THEN the mobile app SHALL give up that request and treat it as having got no response: reading the invite follows SHARING-133.1, sending a request follows SHARING-139.2, and cancelling a request follows SHARING-143.2. A response that arrives after the request is given up does not count: neither what Join Group shows nor the local data changes because of it. Requests this phone sends afterwards do not wait for the one given up. Each request sent has its own 60 seconds: the time the API asks the phone to wait (SHARING-28.1) is not counted in them, and the retry sent after that wait or after the clock is corrected starts counting again.
 
-#### Scenario: 讀邀請一直沒有回應
+#### Scenario: reading the invite never gets a response
 
-- **WHEN** 打開 Brisbane 的連結，API 一直沒有回答讀邀請的請求；過了 50 秒；再過 15 秒；之後 API 照常回答，按「Try Again」
-- **THEN** 50 秒時 Join Group 的內容只有「Loading invite…」；再過 15 秒，Join Group 顯示「Connect to the internet to join this group.」和「Try Again」；按了之後顯示 Brisbane 的表單
+- **WHEN** Brisbane's link is opened, and the API never answers the request that reads the invite; 50 seconds pass; another 15 seconds pass; afterwards the API answers as usual, and "Try Again" is tapped
+- **THEN** at 50 seconds, Join Group's content is only "Loading invite…"; after another 15 seconds, Join Group shows "Connect to the internet to join this group." and "Try Again"; after the tap, it shows Brisbane's form
 
-#### Scenario: 送出申請的回應在放棄之後才到
+#### Scenario: the response to sending the request arrives only after it is given up
 
-- **WHEN** 按「Send Request」，API 收下了申請，卻一直沒有回答那個請求；過了 65 秒 API 才回答
-- **THEN** 65 秒時 Join Group 顯示「Your request hasn't been sent.」和「Connect to the internet and try again.」；回答到了之後 Join Group 顯示的不變，本機資料的申請仍是還沒送出的
+- **WHEN** "Send Request" is tapped, and the API accepts the request but does not answer that request; the API answers only after 65 seconds have passed
+- **THEN** at 65 seconds, Join Group shows "Your request hasn't been sent." and "Connect to the internet and try again."; after the answer arrives, what Join Group shows does not change, and the request in the local data is still an unsent one
 
-#### Scenario: 註冊一直沒有回應
+#### Scenario: registering never gets a response
 
-- **WHEN** 按「Send Request」，API 一直沒有回答註冊的請求；過了 65 秒；按「Try Again」時那個註冊的請求仍然沒有回答
-- **THEN** 65 秒時 Join Group 顯示「Your request hasn't been sent.」和「Connect to the internet and try again.」，API 沒有收到送出申請的請求；按了之後 API 收到第二個註冊的請求和送出申請的請求，Join Group 顯示「Waiting for Approval」
+- **WHEN** "Send Request" is tapped, and the API never answers the registration request; 65 seconds pass; when "Try Again" is tapped, that registration request has still not been answered
+- **THEN** at 65 seconds, Join Group shows "Your request hasn't been sent." and "Connect to the internet and try again.", and the API has received no request that sends a request; after the tap, the API receives the second registration request and the request that sends a request, and Join Group shows "Waiting for Approval"
 
-#### Scenario: 取消一直沒有回應
+#### Scenario: cancelling never gets a response
 
-- **WHEN** 送出申請之後按「Cancel Request」，再按提示框的「Cancel Request」，API 一直沒有回答；過了 50 秒；再過 15 秒
-- **THEN** 50 秒時沒有跳出別的提示框；再過 15 秒，跳出「Unable to Cancel Request」，訊息是「Connect to the internet and try again.」，本機資料的申請還在
+- **WHEN** after sending the request, "Cancel Request" is tapped, and then "Cancel Request" in the alert, and the API never answers; 50 seconds pass; another 15 seconds pass
+- **THEN** at 50 seconds, no other alert has shown; after another 15 seconds, "Unable to Cancel Request" shows, with the message "Connect to the internet and try again.", and the request in the local data is still there
 
-### Requirement: SHARING-170.1 成員手機列出群組的申請
+### Requirement: SHARING-170.1 Member phones list a group's requests
 
-WHEN 成員手機送列出申請的請求，the API SHALL 回傳這個群組的申請，依申請的裝置 ID 由小到大（字元逐一比較），每一個帶著邀請的代號、申請的裝置 ID 和申請的內容，並說這一頁之後還有沒有申請；群組沒有有效的邀請，或有效的邀請沒有申請時，回傳沒有申請的一頁。回應帶著 `Cache-Control: no-store`。列出不改任何東西；群組的每一支成員手機都可以列出，不管邀請是哪一支建立的。
+WHEN a member phone sends the request that lists requests, the API SHALL return this group's requests, in ascending order of the requesting device ID (comparing character by character), each carrying the invite's code, the requesting device ID and the request's content, and say whether there are more requests after this page; when the group has no valid invite, or the valid invite has no requests, it returns a page with no requests. The response carries `Cache-Control: no-store`. Listing changes nothing; every member phone of the group can list, whichever phone created the invite.
 
-#### Scenario: 兩個申請
+#### Scenario: two requests
 
-- **WHEN** Casey 的手機送出了申請 P；裝置 ID 是 `11111111-1111-4111-8111-111111111111` 的手機另外在代號 A 送出了申請 Q；Taylor 的手機送 `GET /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests`
-- **THEN** API 回 200，回應是 `{"requests":[{"code":"3q2-7wEjRWeJq83vEjRWeA","deviceId":"11111111-1111-4111-8111-111111111111","request":"<Q 的十六進位>"},{"code":"3q2-7wEjRWeJq83vEjRWeA","deviceId":"7c9e6679-7425-40de-944b-e07fc1f90ae7","request":"<P 的十六進位>"}],"more":false}`，標頭有 `Cache-Control: no-store`；資料庫和列出之前一樣，除了這個請求的紀錄
+- **WHEN** Casey's phone has sent request P; the phone with device ID `11111111-1111-4111-8111-111111111111` has also sent request Q under code A; Taylor's phone sends `GET /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests`
+- **THEN** the API answers with 200, the response is `{"requests":[{"code":"3q2-7wEjRWeJq83vEjRWeA","deviceId":"11111111-1111-4111-8111-111111111111","request":"<Q in hexadecimal>"},{"code":"3q2-7wEjRWeJq83vEjRWeA","deviceId":"7c9e6679-7425-40de-944b-e07fc1f90ae7","request":"<P in hexadecimal>"}],"more":false}`, and the headers have `Cache-Control: no-store`; the database is the same as before the listing, except for this request's record
 
-#### Scenario: 沒有申請
+#### Scenario: no requests
 
-- **WHEN** 代號 A 沒有申請；或 Brisbane 沒有邀請
-- **THEN** 回應都是 `{"requests":[],"more":false}`
+- **WHEN** code A has no requests; or Brisbane has no invite
+- **THEN** in each case the response is `{"requests":[],"more":false}`
 
-#### Scenario: 不再算數的申請
+#### Scenario: requests that no longer count
 
-- **WHEN** Casey 的手機取消了申請；或代號 A 的邀請被撤回；或 API 的時間到了它的到期時間 T+604,800,000，清除還沒執行
-- **THEN** 三種情況列出的都是沒有申請的一頁
+- **WHEN** Casey's phone has cancelled its request; or code A's invite has been revoked; or the API's time has reached its expiry time T+604,800,000, and the cleanup has not run yet
+- **THEN** in each of the three cases, what is listed is a page with no requests
 
-#### Scenario: 換過內容的申請
+#### Scenario: a request whose content was replaced
 
-- **WHEN** Casey 的手機在代號 A 再送申請 Q，Taylor 的手機列出申請
-- **THEN** 列出的只有一個申請，內容是 Q
+- **WHEN** Casey's phone sends again under code A, with request Q, and Taylor's phone lists requests
+- **THEN** only one request is listed, whose content is Q
 
-#### Scenario: 別的群組的申請
+#### Scenario: another group's requests
 
-- **WHEN** Taylor 的手機另外建立了 Tokyo 和它代號 B 的邀請，別的手機在代號 B 送出了申請 R；Taylor 的手機列出 Brisbane 的申請
-- **THEN** 列出的只有 P
+- **WHEN** Taylor's phone has also created Tokyo and its invite with code B, and another phone has sent request R under code B; Taylor's phone lists Brisbane's requests
+- **THEN** only P is listed
 
-#### Scenario: 別的成員手機
+#### Scenario: another member phone
 
-- **WHEN** 另一支手機是 Brisbane 的成員手機，它列出 Brisbane 的申請
-- **THEN** 得到 P
+- **WHEN** another phone is a member phone of Brisbane, and it lists Brisbane's requests
+- **THEN** it gets P
 
-### Requirement: SHARING-171.1 列出的一頁最多 262,144 bytes 的內容
+### Requirement: SHARING-171.1 A listed page holds at most 262,144 bytes of content
 
-WHEN 列出申請，the API SHALL 讓一頁的申請的內容加起來不超過 262,144 bytes：依序放進申請，下一個放不下就停，並說之後還有申請；請求帶著 `?after=<裝置 ID>` 時，只列裝置 ID 比它大的申請。一個申請最大是 65,536 bytes，所以還有申請時，一頁至少有四個。
+WHEN listing requests, the API SHALL keep the requests' content on one page to no more than 262,144 bytes in total: it puts in requests in order, stops when the next one does not fit, and says that there are more requests after it; when the request carries `?after=<device ID>`, only requests whose device ID is greater than it are listed. The largest a request can be is 65,536 bytes, so when there are more requests, a page has at least four.
 
-#### Scenario: 20 個小的申請
+#### Scenario: 20 small requests
 
-- **WHEN** 代號 A 有 20 個 200 bytes 的申請
-- **THEN** 一頁就列出 20 個，之後沒有申請
+- **WHEN** code A has 20 requests of 200 bytes
+- **THEN** one page lists the 20, and there are no requests after it
 
-#### Scenario: 放不下的留到下一頁
+#### Scenario: what does not fit is left for the next page
 
-- **WHEN** 代號 A 有 6 個 65,536 bytes 的申請；Taylor 的手機列出申請，再帶著第一頁最後一個申請的裝置 ID 當 `after` 列一次
-- **THEN** 第一頁是裝置 ID 最小的 4 個，說之後還有；第二頁是其餘 2 個，說之後沒有
+- **WHEN** code A has 6 requests of 65,536 bytes; Taylor's phone lists requests, then lists again with the device ID of the first page's last request as `after`
+- **THEN** the first page is the 4 with the smallest device IDs, saying there are more after it; the second page is the other 2, saying there are none after it
 
-#### Scenario: after 之後沒有申請
+#### Scenario: no requests beyond after
 
-- **WHEN** `after` 是裝置 ID 最大的那個申請的裝置 ID；或是沒有申請的手機的裝置 ID `ffffffff-ffff-4fff-bfff-ffffffffffff`
-- **THEN** 都是沒有申請的一頁，之後沒有
+- **WHEN** `after` is the device ID of the request with the largest device ID; or the device ID of a phone with no request, `ffffffff-ffff-4fff-bfff-ffffffffffff`
+- **THEN** each is a page with no requests, with none after it
 
-### Requirement: SHARING-172.1 成員手機拒絕申請
+### Requirement: SHARING-172.1 A member phone rejects a request
 
-WHEN 成員手機送拒絕的請求，路徑裡的那支手機在這個群組有申請，而網址帶的 `request` 是那個申請現在的內容的 SHA-256，the API SHALL 不再存著那個申請，並回答拒絕好了，回應帶著那支手機的裝置 ID；別的申請不變。拒絕和同意一樣指名內容：成員拒絕的是他的手機列出的那一份，申請的手機在這之後換上的另一份不會被它刪掉（SHARING-174.1）。API 不留下它被拒絕過的紀錄：它的位置空出來（SHARING-116.1），那支手機之後可以再送申請（SHARING-112.1）。群組的每一支成員手機都可以拒絕。
+WHEN a member phone sends a request that rejects, the phone in the path has a request in this group, and the `request` the URL carries is the SHA-256 of that request's current content, the API SHALL no longer keep that request, and answer that the request is rejected, the response carrying that phone's device ID; other requests do not change. A rejection names the content, as an approval does: what a member rejects is the one their phone listed, and another one that the requesting phone puts in its place after that is not deleted by it (SHARING-174.1). The API keeps no record that the request was rejected: its place becomes free (SHARING-116.1), and that phone can send a request again later (SHARING-112.1). Every member phone of the group can reject.
 
-#### Scenario: 拒絕 Casey
+#### Scenario: rejecting Casey
 
-- **WHEN** 別的手機在代號 A 也送出了申請 Q；Taylor 的手機拒絕 Casey
-- **THEN** API 回 200，回應是 `{"deviceId":"7c9e6679-7425-40de-944b-e07fc1f90ae7"}`；資料庫裡找不到申請 P，申請 Q 仍剛好一份；列出申請只有 Q
+- **WHEN** another phone has also sent request Q under code A; Taylor's phone rejects Casey
+- **THEN** the API answers 200, and the response is `{"deviceId":"7c9e6679-7425-40de-944b-e07fc1f90ae7"}`; request P cannot be found in the database, and there is still exactly one copy of request Q; listing requests gets only Q
 
-#### Scenario: 位置空出來
+#### Scenario: the place becomes free
 
-- **WHEN** 代號 A 已經有 20 個申請，Taylor 的手機拒絕其中一個，還沒有申請的手機接著送申請 R
-- **THEN** 申請 R 送出了
+- **WHEN** code A already has 20 requests, Taylor's phone rejects one of them, and then a phone that has no request yet sends request R
+- **THEN** request R is sent
 
-#### Scenario: 被拒絕之後再申請
+#### Scenario: requesting again after being rejected
 
-- **WHEN** Taylor 的手機拒絕 Casey 之後，Casey 的手機在代號 A 送申請 Q
-- **THEN** 申請 Q 送出了，列出申請得到 Q
+- **WHEN** after Taylor's phone rejects Casey, Casey's phone sends request Q under code A
+- **THEN** request Q is sent, and listing requests gets Q
 
-### Requirement: SHARING-173.2 成員手機同意申請
+### Requirement: SHARING-173.2 A member phone approves a request
 
-WHEN 成員手機送同意的請求，而它沒有被 SHARING-174.1 到 SHARING-182.2 和 SHARING-256.1 拒絕，the API SHALL 在同一個 transaction 裡做完這幾件事，不會只做一部分：把請求帶的事件照上傳存下（SYNC-50.1、SYNC-51.1），上傳的裝置是這支成員手機，鑰匙世代是請求帶的，收到時間是這時 API 的時間；把申請的手機記成這個群組的成員手機，它的進度是那份快照涵蓋的序號和這時 API 的時間（SYNC-58.1）；記下交接；不再存著那個申請。它回答同意好了，回應帶著申請的裝置 ID 和請求裡每個事件的序號。群組的每一支成員手機都可以同意，被同意而加入的也可以。
+WHEN a member phone sends an approval request, and it is not refused by SHARING-174.1 to SHARING-182.2 and SHARING-256.1, the API SHALL do all of these in the same transaction, never only some of them: store the events the request carries as an upload stores them (SYNC-50.1, SYNC-51.1), the uploading device being this member phone, the key epoch being the one the request carries, and the received time being the API's time at that moment; record the requesting phone as a member phone of this group, its progress being the sequence number that snapshot covers and the API's time at that moment (SYNC-58.1); record the handover; and no longer keep that request. It answers that the request is approved, the response carrying the requesting device ID and the sequence number of each event in the request. Every member phone of the group can approve, including one that joined by being approved.
 
-#### Scenario: 同意 Casey
+#### Scenario: approving Casey
 
-- **WHEN** Taylor 的手機在 T+1,000 同意 Casey
-- **THEN** API 回 200，回應是 `{"deviceId":"7c9e6679-7425-40de-944b-e07fc1f90ae7","events":[{"id":"<E 的事件 ID>","sequence":1}]}`；資料庫裡找不到申請 P，列出申請是沒有申請的一頁
+- **WHEN** Taylor's phone approves Casey at T+1,000
+- **THEN** the API answers 200, and the response is `{"deviceId":"7c9e6679-7425-40de-944b-e07fc1f90ae7","events":[{"id":"<E's event ID>","sequence":1}]}`; request P cannot be found in the database, and listing requests gets a page with no requests
 
-#### Scenario: Casey 的手機成了成員手機
+#### Scenario: Casey's phone has become a member phone
 
-- **WHEN** 接著 Casey 的手機問 Brisbane 有沒有給它的快照，再從 cursor 0 下載 Brisbane 的事件
-- **THEN** 問到 S；下載得到 E，它的序號是 1，上傳的裝置 ID 是 Taylor 的手機的，鑰匙世代是 1，收到時間是 T+1,000
+- **WHEN** then Casey's phone asks whether Brisbane has a snapshot for it, and then downloads Brisbane's events from cursor 0
+- **THEN** it gets S; the download gets E: its sequence number is 1, its uploading device ID is Taylor's phone's, its key epoch is 1, and its received time is T+1,000
 
-#### Scenario: 進度是快照涵蓋的序號
+#### Scenario: the progress is the sequence number the snapshot covers
 
-- **WHEN** Brisbane 有三個事件，S 涵蓋的序號是 2，Taylor 的手機用 cursor 3 同意 Casey
-- **THEN** 同意好了，E 的序號是 4；資料庫裡 Casey 的手機在 Brisbane 的進度是 cursor 2 和這時 API 的時間，所以清除不刪序號 3 和 4 的事件（SYNC-134.3）
+- **WHEN** Brisbane has three events, S covers sequence number 2, and Taylor's phone approves Casey with cursor 3
+- **THEN** the request is approved, and E's sequence number is 4; in the database, Casey's phone's progress in Brisbane is cursor 2 and the API's time at that moment, so the cleanup does not delete the events with sequence numbers 3 and 4 (SYNC-134.3)
 
-#### Scenario: 被同意的手機再同意別人
+#### Scenario: an approved phone approves another
 
-- **WHEN** Casey 的手機被同意之後，別的手機在代號 A 送出申請 Q；Casey 的手機替它上傳完整的快照，用 cursor 1 同意它
-- **THEN** 同意好了
+- **WHEN** after Casey's phone is approved, another phone sends request Q under code A; Casey's phone uploads a complete snapshot for it, and approves it with cursor 1
+- **THEN** the request is approved
 
-### Requirement: SHARING-174.1 沒有這個申請時不能同意和拒絕
+### Requirement: SHARING-174.1 Approving and rejecting are not possible without such a request
 
-IF 同意或拒絕的請求的路徑裡的那支手機在這個群組沒有申請——它沒有申請過、取消了、已經被同意或拒絕，或邀請已經過期或被撤回——或同意或拒絕的請求帶的 `request` 不是那個申請現在的內容的 SHA-256，THEN the API SHALL 拒絕，原因是沒有這個申請，什麼都不改。
+IF the phone in the path of an approval or rejection request has no request in this group—it never sent one, cancelled it, has already been approved or rejected, or the invite has expired or been revoked—or the `request` carried by an approval or rejection request is not the SHA-256 of that request's current content, THEN the API SHALL refuse it, with the reason no such request, and change nothing.
 
-#### Scenario: 已經被拒絕
+#### Scenario: already rejected
 
-- **WHEN** Taylor 的手機拒絕 Casey 之後，再同意 Casey，再拒絕一次
-- **THEN** 後兩個請求都被拒絕，原因是沒有這個申請（404），回應是 `{"error":"no-request"}`；Casey 的手機不是成員手機
+- **WHEN** after Taylor's phone rejects Casey, it approves Casey, then rejects again
+- **THEN** each of the later two requests is refused, with the reason no such request (404), and the response is `{"error":"no-request"}`; Casey's phone is not a member phone
 
-#### Scenario: 已經被同意
+#### Scenario: already approved
 
-- **WHEN** Taylor 的手機同意 Casey 之後，再同意一次，再拒絕 Casey
-- **THEN** 後兩個請求都被拒絕，原因是沒有這個申請；Casey 的手機仍是成員手機，E 只存了一次
+- **WHEN** after Taylor's phone approves Casey, it approves again, then rejects Casey
+- **THEN** each of the later two requests is refused, with the reason no such request; Casey's phone is still a member phone, and E is stored only once
 
-#### Scenario: 申請換了內容
+#### Scenario: the request's content has been replaced
 
-- **WHEN** Casey 的手機在代號 A 再送申請 Q，Taylor 的手機用 P 的 SHA-256 同意 Casey，再用 P 的 SHA-256 拒絕 Casey
-- **THEN** 都被拒絕，原因是沒有這個申請；申請 Q 還在，Casey 的手機不是成員手機；改用 Q 的 SHA-256 之後同意好了
+- **WHEN** Casey's phone sends request Q under code A again, and Taylor's phone approves Casey with P's SHA-256, then rejects Casey with P's SHA-256
+- **THEN** each is refused, with the reason no such request; request Q is still there, and Casey's phone is not a member phone; with Q's SHA-256 instead, the request is approved
 
-#### Scenario: 邀請過期或被撤回
+#### Scenario: the invite has expired or been revoked
 
-- **WHEN** API 的時間到了 T+604,800,000；或 Taylor 的手機撤回了代號 A；Taylor 的手機同意 Casey，再拒絕 Casey
-- **THEN** 都被拒絕，原因是沒有這個申請
+- **WHEN** the API's time has reached T+604,800,000; or Taylor's phone has revoked code A; Taylor's phone approves Casey, then rejects Casey
+- **THEN** each is refused, with the reason no such request
 
-#### Scenario: 沒有申請過的手機
+#### Scenario: a phone that has never requested
 
-- **WHEN** Taylor 的手機同意或拒絕一支註冊過、沒有申請的手機，或裝置 ID 是 API 沒見過的 `ffffffff-ffff-4fff-bfff-ffffffffffff`
-- **THEN** 都被拒絕，原因是沒有這個申請
+- **WHEN** Taylor's phone approves or rejects a registered phone that has no request, or the device ID `ffffffff-ffff-4fff-bfff-ffffffffffff`, which the API has not seen
+- **THEN** each is refused, with the reason no such request
 
-### Requirement: SHARING-175.1 兩位成員同時處理同一個申請時，先到的為準
+### Requirement: SHARING-175.1 When two members handle the same request at the same time, the one that arrives first counts
 
-WHEN 同一個申請的幾個同意或拒絕的請求同時送到，the API SHALL 只讓其中一個成功，其餘的都被拒絕，原因是沒有這個申請；成功的是同意時，那支手機成為成員手機一次，請求帶的事件只有成功的那一個的存下。
+WHEN several requests that approve or reject the same request arrive together, the API SHALL let only one of them succeed, and the others are each refused, with the reason no such request; when the one that succeeds approves, that phone becomes a member phone once, and of the events the requests carry, only those of the one that succeeds are stored.
 
-#### Scenario: 兩支成員手機同時同意
+#### Scenario: two member phones approve at the same time
 
-- **WHEN** 五個群組各有 Taylor 的手機和另一支成員手機、一個申請，和給申請的手機的一份完整快照；兩支成員手機都帶著這一份快照的快照 ID、各帶自己的事件，同時同意同一個申請
-- **THEN** 每個群組都剛好一個請求得到同意好了，另一個被拒絕，原因是沒有這個申請；每個群組只多一個事件，是成功的那個請求帶的；申請的手機在每個群組都是成員手機
+- **WHEN** five groups each have Taylor's phone and another member phone, one request, and one complete snapshot for the requesting phone; the two member phones, each carrying this snapshot's snapshot ID and each carrying its own events, approve the same request at the same time
+- **THEN** in each group, exactly one request is answered that the request is approved, and the other is refused, with the reason no such request; each group has only one event added, the one the request that succeeded carried; the requesting phone is a member phone in each group
 
-#### Scenario: 同時同意和拒絕
+#### Scenario: approving and rejecting at the same time
 
-- **WHEN** 五個群組各有兩支成員手機和一個申請，一支同意，另一支同時拒絕
-- **THEN** 每個群組都剛好一個請求成功，另一個被拒絕，原因是沒有這個申請；同意成功的群組裡申請的手機是成員手機、多了一個事件，拒絕成功的群組裡它不是成員手機、沒有多事件
+- **WHEN** five groups each have two member phones and one request; one approves, and the other rejects at the same time
+- **THEN** in each group, exactly one request succeeds, and the other is refused, with the reason no such request; in the groups where the approval succeeded, the requesting phone is a member phone and one event has been added, and in the groups where the rejection succeeded, it is not a member phone and no event has been added
 
-### Requirement: SHARING-176.1 同意的手機沒有跟上群組最新的序號時不能同意
+### Requirement: SHARING-176.1 An approving phone behind the group's latest sequence number cannot approve
 
-IF 同意的請求帶的 `cursor` 比群組最新的序號小，THEN the API SHALL 拒絕，原因是沒有跟上，什麼都不改，申請還在：這支手機還沒看到群組最新的事件，其中可能有別的成員剛寫下的名冊紀錄，例如另一支手機剛被同意代表同一位成員。同意帶的事件存下之後群組最新的序號變大，所以兩支成員手機用同一個 cursor 同時同意兩個不同的申請時，只有一個成功。
+IF the `cursor` an approval request carries is less than the group's latest sequence number, THEN the API SHALL refuse it, with the reason behind, and change nothing; the request is still there: this phone has not yet seen the group's latest events, which may include a roster record another member has just written, for example that another phone has just been approved to represent the same member. Once the events an approval carries are stored, the group's latest sequence number grows, so when two member phones approve two different requests at the same time with the same cursor, only one succeeds.
 
-#### Scenario: 少一個事件
+#### Scenario: one event short
 
-- **WHEN** Brisbane 有三個事件，Taylor 的手機用 cursor 2 同意 Casey；再用 cursor 3 同意
-- **THEN** 前一次被拒絕，原因是沒有跟上（409），回應是 `{"error":"behind"}`，申請 P 還在；後一次同意好了
+- **WHEN** Brisbane has three events, and Taylor's phone approves Casey with cursor 2; then approves with cursor 3
+- **THEN** the earlier one is refused, with the reason behind (409), the response is `{"error":"behind"}`, and request P is still there; with the later one, the request is approved
 
-#### Scenario: 同時同意兩個不同的申請
+#### Scenario: approving two different requests at the same time
 
-- **WHEN** 五個群組各有 Taylor 的手機和另一支成員手機、兩個申請和它們各自的完整快照；兩支成員手機用同一個 cursor 同時各同意一個申請
-- **THEN** 每個群組都剛好一個請求得到同意好了，另一個被拒絕，原因是沒有跟上；被拒絕的那個申請還在
+- **WHEN** five groups each have Taylor's phone and another member phone, two requests, and a complete snapshot for each of them; the two member phones each approve one request at the same time, with the same cursor
+- **THEN** in each group, exactly one request is answered that the request is approved, and the other is refused, with the reason behind; the request whose approval was refused is still there
 
-### Requirement: SHARING-177.1 同意指的快照要是給那支手機的完整快照
+### Requirement: SHARING-177.1 The snapshot an approval points to must be a complete snapshot for that phone
 
-IF 同意的請求帶的 `snapshotId` 不是這個群組替申請的那支手機存著的完整快照的快照 ID（SYNC-108.2），或那份快照涵蓋的序號比群組清到的序號小（SYNC-136.2），THEN the API SHALL 拒絕，原因是沒有快照，什麼都不改，申請還在。涵蓋的序號剛好是群組清到的序號時照常同意。
+IF the `snapshotId` an approval request carries is not the snapshot ID of a complete snapshot this group stores for the requesting phone (SYNC-108.2), or the sequence number that snapshot covers is less than the sequence number the group is cleared to (SYNC-136.2), THEN the API SHALL refuse it, with the reason no snapshot, and change nothing; the request is still there. When the sequence number it covers is exactly the sequence number the group is cleared to, the API approves as usual.
 
-#### Scenario: 沒有完整的快照
+#### Scenario: no complete snapshot
 
-- **WHEN** S 沒有上傳過；或只上傳了三塊裡的兩塊；Taylor 的手機同意 Casey
-- **THEN** 被拒絕，原因是沒有快照（404），回應是 `{"error":"no-snapshot"}`；申請 P 還在，Casey 的手機不是成員手機
+- **WHEN** S has never been uploaded; or only two of its three chunks have been uploaded; Taylor's phone approves Casey
+- **THEN** it is refused, with the reason no snapshot (404), and the response is `{"error":"no-snapshot"}`; request P is still there, and Casey's phone is not a member phone
 
-#### Scenario: 給別支手機的快照，或被換掉的快照
+#### Scenario: a snapshot for another phone, or a snapshot that has been replaced
 
-- **WHEN** 同意帶的快照 ID 是 Taylor 的手機給別支手機的完整快照的；或 S 上傳之後，另一支成員手機替 Casey 的手機上傳了完整的 S2，Taylor 的手機仍帶著 S 的快照 ID
-- **THEN** 都被拒絕，原因是沒有快照；後一種改帶 S2 的快照 ID 之後同意好了
+- **WHEN** the snapshot ID the approval carries is that of a complete snapshot from Taylor's phone for another phone; or after S is uploaded, another member phone uploads a complete S2 for Casey's phone, and Taylor's phone still carries S's snapshot ID
+- **THEN** each is refused, with the reason no snapshot; in the latter case, with S2's snapshot ID instead, the request is approved
 
-#### Scenario: 接不上事件的快照
+#### Scenario: a snapshot that does not connect to the events
 
-- **WHEN** Brisbane 的三個事件在清除裡都刪了，群組清到的序號是 3；之後 Taylor 的手機替 Casey 的手機上傳涵蓋的序號是 2 的完整快照，用 cursor 3 同意 Casey；再換成涵蓋的序號是 3 的完整快照
-- **THEN** 前一次被拒絕，原因是沒有快照；後一次同意好了
+- **WHEN** Brisbane's three events have all been deleted in the cleanup, and the sequence number the group is cleared to is 3; after that, Taylor's phone uploads for Casey's phone a complete snapshot covering sequence number 2, and approves Casey with cursor 3; then switches to a complete snapshot covering sequence number 3
+- **THEN** the earlier one is refused, with the reason no snapshot; with the later one, the request is approved
 
-### Requirement: SHARING-178.1 一個群組最多 20 支成員手機
+### Requirement: SHARING-178.1 A group has at most 20 member phones
 
-IF 同意的請求送到時，這個群組已經有 20 支成員手機，THEN the API SHALL 拒絕，原因是成員手機滿了，什麼都不改，申請還在；有 19 支時照常同意。
+IF this group already has 20 member phones when an approval request arrives, THEN the API SHALL refuse it, with the reason member phones full, and change nothing; the request is still there; with 19, the API approves as usual.
 
-#### Scenario: 第 21 支
+#### Scenario: the 21st phone
 
-- **WHEN** Brisbane 有 20 支成員手機，Taylor 的手機同意 Casey
-- **THEN** 被拒絕，原因是成員手機滿了（409），回應是 `{"error":"members-full"}`；申請 P 還在
+- **WHEN** Brisbane has 20 member phones, and Taylor's phone approves Casey
+- **THEN** it is refused, with the reason member phones full (409), and the response is `{"error":"members-full"}`; request P is still there
 
-#### Scenario: 第 20 支
+#### Scenario: the 20th phone
 
-- **WHEN** Brisbane 有 19 支成員手機，Taylor 的手機同意 Casey
-- **THEN** 同意好了，Brisbane 有 20 支成員手機
+- **WHEN** Brisbane has 19 member phones, and Taylor's phone approves Casey
+- **THEN** the request is approved, and Brisbane has 20 member phones
 
-### Requirement: SHARING-179.1 同意帶的事件和上傳的事件一樣檢查
+### Requirement: SHARING-179.1 An approval's events are checked as uploaded events are
 
-IF 同意的請求帶的 `epoch` 不是群組現在的鑰匙世代，THEN the API SHALL 拒絕，原因是鑰匙世代，回應帶著群組現在的鑰匙世代（SYNC-55.1）；IF 請求帶的事件存下之後，群組存著的事件的大小會超過上限，THEN the API SHALL 拒絕，原因是群組滿了（SYNC-56.1）。兩種都什麼都不改，申請還在，申請的手機不是成員手機。
+IF the `epoch` an approval request carries is not the group's current key epoch, THEN the API SHALL refuse it, with the reason key epoch, the response carrying the group's current key epoch (SYNC-55.1); IF, once the events the request carries are stored, the size of the events the group stores would exceed the limit, THEN the API SHALL refuse it, with the reason group full (SYNC-56.1). In each of the two cases, nothing changes, the request is still there, and the requesting phone is not a member phone.
 
-#### Scenario: 鑰匙世代不對
+#### Scenario: the wrong key epoch
 
-- **WHEN** Taylor 的手機同意 Casey，`epoch` 是 2
-- **THEN** 被拒絕，原因是鑰匙世代（409），回應是 `{"error":"epoch","epoch":1}`；申請 P 還在，E 沒有存下
+- **WHEN** Taylor's phone approves Casey, with `epoch` 2
+- **THEN** it is refused, with the reason key epoch (409), and the response is `{"error":"epoch","epoch":1}`; request P is still there, and E is not stored
 
-#### Scenario: 群組滿了
+#### Scenario: the group is full
 
-- **WHEN** Brisbane 存著的事件的大小離上限只剩 199 bytes，Taylor 的手機帶著 200 bytes 的 E 同意 Casey
-- **THEN** 被拒絕，原因是群組滿了（413）；申請 P 還在，Casey 的手機不是成員手機
+- **WHEN** the size of the events Brisbane stores is only 199 bytes short of the limit, and Taylor's phone approves Casey carrying the 200-byte E
+- **THEN** it is refused, with the reason group full (413); request P is still there, and Casey's phone is not a member phone
 
-### Requirement: SHARING-180.1 不是成員手機的手機不能列出、同意和拒絕
+### Requirement: SHARING-180.1 A phone that is not a member phone cannot list, approve or reject
 
-IF 列出、同意或拒絕的請求打的群組沒有把這支手機記成成員手機，或沒有這個群組，THEN the API SHALL 拒絕，原因是不是成員（SYNC-49.3 的同一個原因）；這兩種情況的回應一模一樣，也不因那個群組有沒有邀請、有沒有那支手機的申請而不同，所以不是成員手機的手機問不出一個群組有誰在申請。申請的手機也不能替自己同意。
+IF the group that a request that lists, approves or rejects goes to does not record this phone as a member phone, or there is no such group, THEN the API SHALL refuse it, with the reason not a member (the same reason as SYNC-49.3's); the responses in these two cases are exactly the same, and do not differ by whether that group has an invite or has a request from that phone, so a phone that is not a member phone cannot find out who has a request in a group. The requesting phone cannot approve itself either.
 
-#### Scenario: 不是成員手機
+#### Scenario: not a member phone
 
-- **WHEN** 一支註冊過、不是成員手機的手機，對 Brisbane 和還沒有建立的 Tokyo 各送：列出申請、同意 Casey、拒絕 Casey
-- **THEN** 六個請求都被拒絕，原因是不是成員（403），兩個群組得到的回應一模一樣；申請 P 還在
+- **WHEN** a registered phone that is not a member phone sends to Brisbane and to Tokyo, which has not been created yet, each of: listing requests, approving Casey and rejecting Casey
+- **THEN** all six requests are refused, with the reason not a member (403), and the two groups get exactly the same responses; request P is still there
 
-#### Scenario: 申請的手機替自己同意
+#### Scenario: the requesting phone approves itself
 
-- **WHEN** Casey 的手機自己送同意 Casey 的請求
-- **THEN** 被拒絕，原因是不是成員
+- **WHEN** Casey's phone itself sends the approval request for Casey
+- **THEN** it is refused, with the reason not a member
 
-### Requirement: SHARING-181.1 同意的 API 的請求寫得不對
+### Requirement: SHARING-181.1 A request of the approval API is malformed
 
-IF 同意的 API 的請求寫得不對，THEN the API SHALL 拒絕，原因是內容不對：群組 ID 或路徑裡的裝置 ID 不是小寫的第 4 版 UUID；問結果的代號不是 16 bytes 的 base64url 寫法；列出的網址帶的查詢不是剛好 `?after=` 加上一個小寫的第 4 版 UUID；拒絕的網址帶的查詢不是剛好 `?request=` 加上 64 個小寫十六進位字元；同意和問結果的網址帶了查詢；拒絕的請求帶了內容；同意的內容不是剛好有 `request`、`cursor`、`snapshotId`、`senderKey`、`epoch`、`box` 和 `events` 七個欄位的 JSON 物件，`request` 或 `senderKey` 不是 32 bytes 的小寫十六進位寫法，`cursor` 不是 0 到 9,007,199,254,740,991 之間的整數，`snapshotId` 不是小寫的第 4 版 UUID，`epoch` 不是 1 到 9,007,199,254,740,991 之間的整數，`box` 不是 41 到 65,536 bytes 的小寫十六進位寫法，或 `events` 不合上傳的事件的規定（SYNC-53.1：1 到 100 個，各有不重複的事件 ID 和 41 到 65,536 bytes 的內容）；或同意帶的 `cursor` 比群組最新的序號大。
+IF a request of the approval API is malformed, THEN the API SHALL refuse it, with the reason invalid body: the group ID or the device ID in the path is not a lowercase version 4 UUID; the code of asking for the result is not 16 bytes written in base64url; the query a listing's URL carries is not exactly `?after=` followed by a lowercase version 4 UUID; the query a rejection's URL carries is not exactly `?request=` followed by 64 lowercase hexadecimal characters; the URL of an approval or of asking for the result carries a query; a rejection request carries a body; an approval's body is not a JSON object with exactly the seven fields `request`, `cursor`, `snapshotId`, `senderKey`, `epoch`, `box` and `events`, `request` or `senderKey` is not 32 bytes in lowercase hexadecimal, `cursor` is not an integer between 0 and 9,007,199,254,740,991, `snapshotId` is not a lowercase version 4 UUID, `epoch` is not an integer between 1 and 9,007,199,254,740,991, `box` is not 41 to 65,536 bytes in lowercase hexadecimal, or `events` does not meet the rules for uploaded events (SYNC-53.1: 1 to 100 of them, each with a distinct event ID and 41 to 65,536 bytes of content); or the `cursor` an approval carries is greater than the group's latest sequence number.
 
-#### Scenario: 路徑的寫法
+#### Scenario: the path's form
 
-- **WHEN** Taylor 的手機列出、同意和拒絕時，群組 ID 是大寫的 `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8` 或 `brisbane`；同意和拒絕時，路徑裡的裝置 ID 是 `casey` 或大寫的 `7C9E6679-7425-40DE-944B-E07FC1F90AE7`
-- **THEN** 都被拒絕，原因是內容不對（400）
+- **WHEN** Taylor's phone lists, approves and rejects with the uppercase `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8` or with `brisbane` as the group ID; it approves and rejects with `casey` or the uppercase `7C9E6679-7425-40DE-944B-E07FC1F90AE7` as the device ID in the path
+- **THEN** each is refused, with the reason invalid body (400)
 
-#### Scenario: 查詢
+#### Scenario: the query
 
-- **WHEN** 列出的網址後面是 `?after=casey`、`?after=`、`?x=1`，或 `?after=7c9e6679-7425-40de-944b-e07fc1f90ae7&x=1`；拒絕的網址沒有查詢，或後面是 `?request=`、`?request=` 加上 63 個十六進位字元、`?request=` 加上 P 的 SHA-256 的大寫寫法、`?x=1`，或 `?request=<P 的 SHA-256>&x=1`；同意和問結果的網址後面各帶 `?x=1`
-- **THEN** 都被拒絕，原因是內容不對；申請 P 還在
+- **WHEN** a listing's URL is followed by `?after=casey`, `?after=`, `?x=1`, or `?after=7c9e6679-7425-40de-944b-e07fc1f90ae7&x=1`; a rejection's URL has no query, or is followed by `?request=`, `?request=` and 63 hexadecimal characters, `?request=` and P's SHA-256 written in uppercase, `?x=1`, or `?request=<P's SHA-256>&x=1`; the URLs of an approval and of asking for the result are each followed by `?x=1`
+- **THEN** each is refused, with the reason invalid body; request P is still there
 
-#### Scenario: 同意的內容
+#### Scenario: an approval's body
 
-- **WHEN** 同意 Casey 的內容是：0 bytes、`{}`、一個陣列、不是 JSON 的文字；少了七個欄位裡的任何一個；多帶 `"name":"Casey"`；`request` 是 63 或 65 個字元、大寫的十六進位，或數字；`senderKey` 是 31 bytes；`cursor` 是 -1、1.5 或文字 `0`；`snapshotId` 是 `snapshot`；`epoch` 是 0；`box` 是 40 bytes 或 65,537 bytes；`events` 是空的陣列、101 個事件、兩個事件 ID 相同的事件，或一個內容是 40 bytes 的事件
-- **THEN** 都被拒絕，原因是內容不對；申請 P 還在，資料庫裡找不到「Casey」
+- **WHEN** the body of approving Casey is: 0 bytes, `{}`, an array, or text that is not JSON; missing any one of the seven fields; an extra `"name":"Casey"`; `request` is 63 or 65 characters, uppercase hexadecimal, or a number; `senderKey` is 31 bytes; `cursor` is -1, 1.5 or the text `0`; `snapshotId` is `snapshot`; `epoch` is 0; `box` is 40 bytes or 65,537 bytes; `events` is an empty array, 101 events, two events with the same event ID, or one event whose content is 40 bytes
+- **THEN** each is refused, with the reason invalid body; request P is still there, and "Casey" cannot be found in the database
 
-#### Scenario: 拒絕帶了內容
+#### Scenario: a rejection carrying a body
 
-- **WHEN** Taylor 的手機拒絕 Casey 的請求，網址帶著 P 的 SHA-256，另外帶著內容 `{}`
-- **THEN** 被拒絕，原因是內容不對；申請 P 還在
+- **WHEN** Taylor's phone's request that rejects Casey carries P's SHA-256 in the URL, and also carries the body `{}`
+- **THEN** it is refused, with the reason invalid body; request P is still there
 
-#### Scenario: cursor 比群組最新的序號大
+#### Scenario: the cursor is greater than the group's latest sequence number
 
-- **WHEN** Brisbane 有三個事件，Taylor 的手機用 cursor 4 同意 Casey
-- **THEN** 被拒絕，原因是內容不對，不是沒有跟上
+- **WHEN** Brisbane has three events, and Taylor's phone approves Casey with cursor 4
+- **THEN** it is refused, with the reason invalid body, not behind
 
-### Requirement: SHARING-182.2 同意的 API 的請求有不只一個問題時的原因
+### Requirement: SHARING-182.2 The reason when a request of the approval API has more than one problem
 
-IF 同意的 API 的請求有不只一個會讓它被拒絕的問題，THEN the API SHALL 回報這個順序裡最前面的原因：對簽名的請求的檢查（SHARING-31.2）；寫法上的內容不對，也就是 SHARING-181.1 裡除了 `cursor` 的大小以外的每一項；不是成員（SHARING-180.1）；`cursor` 比群組最新的序號大的內容不對；沒有這個申請（SHARING-174.1）；沒有跟上（SHARING-176.1）；需要換鑰匙（SHARING-256.1）；鑰匙世代（SHARING-179.1）；沒有快照（SHARING-177.1）；成員手機滿了（SHARING-178.1）；群組滿了（SHARING-179.1）。問結果的請求在寫法之後照 SHARING-183.1 的順序。被對簽名的請求的檢查以外的原因拒絕的請求，已經通過那些檢查：它算進這支裝置的請求數（SHARING-37.1），原樣再送一次是重送（SHARING-36.1）；除此之外，每個群組、邀請、申請、快照和交接都和收到它之前一樣。
+IF a request of the approval API has more than one problem that would get it refused, THEN the API SHALL report the reason that comes first in this order: the checks on signed requests (SHARING-31.2); invalid body for its form, that is, every item of SHARING-181.1 except the size of `cursor`; not a member (SHARING-180.1); invalid body for a `cursor` greater than the group's latest sequence number; no such request (SHARING-174.1); behind (SHARING-176.1); rotation needed (SHARING-256.1); key epoch (SHARING-179.1); no snapshot (SHARING-177.1); member phones full (SHARING-178.1); group full (SHARING-179.1). A request that asks for the result follows SHARING-183.1's order after its form. A request refused for a reason other than the checks on signed requests has already passed those checks: it counts toward this device's request count (SHARING-37.1), and when sent again as it is, it is a replayed request (SHARING-36.1); apart from that, every group, invite, request, snapshot and handover is as it was before the request was received.
 
-#### Scenario: 沒簽名或沒註冊
+#### Scenario: unsigned or unregistered
 
-- **WHEN** 列出、同意、拒絕和問結果的請求，沒帶簽名的四個欄位，或由還沒註冊的手機簽名
-- **THEN** 八個請求都被拒絕，原因是簽名，資料庫不變
+- **WHEN** requests that list, approve, reject and ask for the result carry none of the four fields of a signed request, or are signed by a phone not registered yet
+- **THEN** all eight requests are refused, with the reason signature, and the database is unchanged
 
-#### Scenario: 寫法先於是不是成員
+#### Scenario: the form before whether it is a member
 
-- **WHEN** 不是成員手機的手機同意 Casey，內容是 `{}`；拒絕 Casey 時帶了 `?x=1`
-- **THEN** 都被拒絕，原因是內容不對
+- **WHEN** a phone that is not a member phone approves Casey with the body `{}`, and rejects Casey with `?x=1`
+- **THEN** each is refused, with the reason invalid body
 
-#### Scenario: 是不是成員先於申請的狀態
+#### Scenario: whether it is a member before the request's state
 
-- **WHEN** 不是成員手機的手機同意一支沒有申請的手機
-- **THEN** 被拒絕，原因是不是成員
+- **WHEN** a phone that is not a member phone approves a phone that has no request
+- **THEN** it is refused, with the reason not a member
 
-#### Scenario: 沒有這個申請先於其他
+#### Scenario: no such request before the others
 
-- **WHEN** Brisbane 有三個事件、20 支成員手機；Taylor 的手機拒絕 Casey 之後，用 cursor 2、`epoch` 2 和沒有上傳過的快照 ID 同意 Casey
-- **THEN** 被拒絕，原因是沒有這個申請
+- **WHEN** Brisbane has three events and 20 member phones; after Taylor's phone rejects Casey, it approves Casey with cursor 2, `epoch` 2 and a snapshot ID that has never been uploaded
+- **THEN** it is refused, with the reason no such request
 
-#### Scenario: 之後依序是沒有跟上、鑰匙世代、沒有快照、成員手機滿了
+#### Scenario: then, in order, behind, key epoch, no snapshot, member phones full
 
-- **WHEN** Brisbane 有三個事件、20 支成員手機，申請 P 還在；Taylor 的手機用 cursor 2、`epoch` 2 和沒有上傳過的快照 ID 同意 Casey；把 cursor 改成 3 再送；再把 `epoch` 改成 1；再把快照 ID 改成 S 的
-- **THEN** 四次的原因依序是沒有跟上、鑰匙世代、沒有快照、成員手機滿了
+- **WHEN** Brisbane has three events and 20 member phones, and request P is still there; Taylor's phone approves Casey with cursor 2, `epoch` 2 and a snapshot ID that has never been uploaded; sends again with the cursor changed to 3; then with `epoch` changed to 1; then with the snapshot ID changed to S's
+- **THEN** the reasons of the four times are, in order, behind, key epoch, no snapshot and member phones full
 
-#### Scenario: cursor 太大先於沒有這個申請
+#### Scenario: a cursor too large before no such request
 
-- **WHEN** Brisbane 有三個事件；Taylor 的手機拒絕 Casey 之後，用 cursor 4 同意 Casey
-- **THEN** 被拒絕，原因是內容不對，不是沒有這個申請
+- **WHEN** Brisbane has three events; after Taylor's phone rejects Casey, it approves Casey with cursor 4
+- **THEN** it is refused, with the reason invalid body, not no such request
 
-#### Scenario: 成員手機滿了先於群組滿了
+#### Scenario: member phones full before group full
 
-- **WHEN** Brisbane 有 20 支成員手機，存著的事件的大小離上限只剩 199 bytes；Taylor 的手機帶著 200 bytes 的 E 同意 Casey
-- **THEN** 被拒絕，原因是成員手機滿了，不是群組滿了
+- **WHEN** Brisbane has 20 member phones, and the size of the events it stores is only 199 bytes short of the limit; Taylor's phone approves Casey carrying the 200-byte E
+- **THEN** it is refused, with the reason member phones full, not group full
 
-#### Scenario: 被拒絕的請求用掉了 nonce，也算進請求數
+#### Scenario: a refused request uses up the nonce and counts toward the request count
 
-- **WHEN** Taylor 的手機拒絕一支沒有申請的手機，被拒絕，原因是沒有這個申請；同一個請求原樣再送一次
-- **THEN** 第二次被拒絕，原因是重送
+- **WHEN** Taylor's phone rejects a phone that has no request, and is refused, with the reason no such request; the same request is sent again as it is
+- **THEN** it is refused the second time, with the reason replayed
 
-#### Scenario: 需要換鑰匙排在沒有跟上之後，鑰匙世代之前
+#### Scenario: rotation needed comes after behind and before key epoch
 
-- **WHEN** Brisbane 有三個事件，另一支成員手機退出了，申請 P 還在；Taylor 的手機用 cursor 2、`epoch` 2 和 S 的快照 ID 同意 Casey；把 cursor 改成 3 再送
-- **THEN** 兩次的原因依序是沒有跟上和需要換鑰匙；申請 P 還在
+- **WHEN** Brisbane has three events, another member phone has left, and request P is still there; Taylor's phone approves Casey with cursor 2, `epoch` 2 and S's snapshot ID; sends again with the cursor changed to 3
+- **THEN** the reasons of the two times are, in order, behind and rotation needed; request P is still there
 
-### Requirement: SHARING-183.1 申請的手機問結果
+### Requirement: SHARING-183.1 The requesting phone asks for the result
 
-WHEN 註冊過的手機送問結果的請求，the API SHALL 照這個順序回答最前面符合的那一種：API 存著這支手機用這個代號被同意的交接時，回答同意了，回應是 `state` 為 `approved`，加上群組 ID、同意的裝置 ID（`deviceId`）、交出方的 box 公開金鑰（`senderKey`）、鑰匙世代（`epoch`）和 box，邀請過期或被撤回之後也一樣；代號不是有效的邀請的代號時，拒絕，原因是沒有這個邀請（404），API 沒見過的代號、過期的和撤回的邀請得到的回應一模一樣；這支手機是那個邀請的群組的成員手機時，拒絕，原因是已經是成員（409）；這支手機在這個邀請有申請時，回答 `{"state":"waiting"}`；其他情況回答 `{"state":"none"}`。回應帶著 `Cache-Control: no-store`。問結果不改任何東西，同一個結果可以再問。
+WHEN a registered phone sends the request that asks for the result, the API SHALL answer with the first of these that applies, in this order: when the API keeps an approved handover of this phone under this code, it answers that it is approved, the response being `state` as `approved`, plus the group ID, the approving device ID (`deviceId`), the sender's box public key (`senderKey`), the key epoch (`epoch`) and the box, the same after the invite has expired or been revoked; when the code is not a valid invite's code, it refuses, with the reason no such invite (404), and a code the API has not seen, an expired invite and a revoked invite get exactly the same response; when this phone is a member phone of that invite's group, it refuses, with the reason already a member (409); when this phone has a request under this invite, it answers `{"state":"waiting"}`; in any other case it answers `{"state":"none"}`. The response carries `Cache-Control: no-store`. Asking for the result changes nothing, and the same result can be asked for again.
 
-#### Scenario: 還在等
+#### Scenario: still waiting
 
-- **WHEN** Casey 的手機送 `GET /invites/3q2-7wEjRWeJq83vEjRWeA/request`
-- **THEN** API 回 200，回應是 `{"state":"waiting"}`，標頭有 `Cache-Control: no-store`；資料庫裡申請 P 仍剛好一份
+- **WHEN** Casey's phone sends `GET /invites/3q2-7wEjRWeJq83vEjRWeA/request`
+- **THEN** the API answers 200, and the response is `{"state":"waiting"}`, with `Cache-Control: no-store` in the headers; the database still has exactly one copy of request P
 
-#### Scenario: 沒有申請
+#### Scenario: no requests
 
-- **WHEN** 一支沒有申請過的手機問代號 A 的結果；或 Casey 的手機取消申請之後再問；或 Taylor 的手機拒絕 Casey 之後 Casey 的手機再問
-- **THEN** 回應都是 `{"state":"none"}`，三種情況一模一樣
+- **WHEN** a phone that has never sent a request asks for the result of code A; or Casey's phone cancels its request and then asks again; or after Taylor's phone rejects Casey, Casey's phone asks again
+- **THEN** each response is `{"state":"none"}`, exactly the same in the three cases
 
-#### Scenario: 同意了
+#### Scenario: approved
 
-- **WHEN** Taylor 的手機同意 Casey 之後，Casey 的手機問代號 A 的結果，再問一次
-- **THEN** 兩次的回應都是 `{"state":"approved","groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","deviceId":"0f8fad5b-d9cb-469f-a165-70867728950e","senderKey":"<K 的十六進位>","epoch":1,"box":"<B 的十六進位>"}`
+- **WHEN** after Taylor's phone approves Casey, Casey's phone asks for the result of code A, then asks again
+- **THEN** each of the two times, the response is `{"state":"approved","groupId":"9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8","deviceId":"0f8fad5b-d9cb-469f-a165-70867728950e","senderKey":"<K in hexadecimal>","epoch":1,"box":"<B in hexadecimal>"}`
 
-#### Scenario: 同意之後邀請過期或被撤回
+#### Scenario: the invite expires or is revoked after the approval
 
-- **WHEN** Taylor 的手機同意 Casey 之後撤回代號 A；或 API 的時間到了 T+604,800,000；Casey 的手機問代號 A 的結果
-- **THEN** 仍回答同意了，內容和上一個 scenario 一樣
+- **WHEN** Taylor's phone approves Casey, then revokes code A; or the API's time reaches T+604,800,000; Casey's phone asks for the result of code A
+- **THEN** it is still answered that it is approved, with the same content as in the previous scenario
 
-#### Scenario: 邀請不再有效
+#### Scenario: the invite no longer valid
 
-- **WHEN** Casey 的手機沒有被同意；代號 A 的邀請被撤回，或過期了；Casey 的手機問代號 A 的結果，再問 API 沒見過的代號 C 的結果
-- **THEN** 都被拒絕，原因是沒有這個邀請（404），回應一模一樣
+- **WHEN** Casey's phone has not been approved; code A's invite is revoked, or has expired; Casey's phone asks for the result of code A, then asks for the result of code C, which the API has not seen
+- **THEN** each is refused, with the reason no such invite (404), and the responses are exactly the same
 
-#### Scenario: 成員手機
+#### Scenario: a member phone
 
-- **WHEN** Taylor 的手機問代號 A 的結果
-- **THEN** 被拒絕，原因是已經是成員（409），回應是 `{"error":"already-a-member"}`
+- **WHEN** Taylor's phone asks for the result of code A
+- **THEN** it is refused, with the reason already a member (409), and the response is `{"error":"already-a-member"}`
 
-#### Scenario: 成員手機問不再有效的代號
+#### Scenario: a member phone asking about a code that is no longer valid
 
-- **WHEN** Taylor 的手機撤回了代號 A，或 API 的時間到了 T+604,800,000；Taylor 的手機問代號 A 的結果
-- **THEN** 被拒絕，原因是沒有這個邀請，不是已經是成員
+- **WHEN** Taylor's phone has revoked code A, or the API's time reaches T+604,800,000; Taylor's phone asks for the result of code A
+- **THEN** it is refused, with the reason no such invite, not already a member
 
-#### Scenario: 別的邀請的結果
+#### Scenario: the result of another invite
 
-- **WHEN** Taylor 的手機另外建立了 Tokyo 和它代號 B 的邀請；Casey 的手機在代號 A 被同意之後，問代號 B 的結果
-- **THEN** 回應是 `{"state":"none"}`
+- **WHEN** Taylor's phone also creates Tokyo and an invite for it with code B; after being approved under code A, Casey's phone asks for the result of code B
+- **THEN** the response is `{"state":"none"}`
 
-### Requirement: SHARING-185.1 新手機下載到事件之後，API 不再存著交接
+### Requirement: SHARING-185.1 Once a new phone has downloaded events, the API no longer keeps the handover
 
-WHEN 被同意的手機下載那個群組的事件並得到一頁（SYNC-58.1），the API SHALL 不再存著它在那個群組的交接：box 和交出方的 box 公開金鑰都不留在資料庫裡。手機 app 匯入了快照才下載事件（SYNC-111.1），匯入要用 box 裡的群組鑰匙，所以這時它已經用不到交接。之後它問那個代號的結果時照 SHARING-183.1：邀請還有效時被拒絕，原因是已經是成員。被拒絕的下載、需要快照的回答（SYNC-136.2）、別支手機的下載和這支手機的上傳都不刪。
+WHEN the approved phone downloads that group's events and gets a page (SYNC-58.1), the API SHALL no longer keep its handover in that group: neither the box nor the sender's box public key is kept in the database. The mobile app downloads events only after it has imported the snapshot (SYNC-111.1), and importing needs the group key in the box, so by then it no longer needs the handover. When it later asks for that code's result, SHARING-183.1 applies: when the invite is still valid, it is refused, with the reason already a member. A refused download, the answer that a snapshot is needed (SYNC-136.2), another phone's download and this phone's upload do not delete it.
 
-#### Scenario: 下載之後
+#### Scenario: after the download
 
-- **WHEN** Taylor 的手機同意 Casey 之後，Casey 的手機從 cursor 0 下載 Brisbane 的事件；再問代號 A 的結果
-- **THEN** 下載得到一頁；資料庫裡找不到 B 和 K，不論是原始的 bytes、十六進位還是 Base64；問結果被拒絕，原因是已經是成員
+- **WHEN** after Taylor's phone approves Casey, Casey's phone downloads Brisbane's events from cursor 0; then asks for the result of code A
+- **THEN** the download gets a page; B and K cannot be found in the database, whether as raw bytes, hexadecimal or Base64; asking for the result is refused, with the reason already a member
 
-#### Scenario: 不刪的情況
+#### Scenario: cases that do not delete it
 
-- **WHEN** Taylor 的手機同意 Casey 之後：Taylor 的手機下載 Brisbane 的事件；Casey 的手機上傳一個事件；Casey 的手機送一個沒有帶 cursor 的下載
-- **THEN** 資料庫裡 B 仍剛好一份；Casey 的手機問結果仍得到同意了
+- **WHEN** after Taylor's phone approves Casey: Taylor's phone downloads Brisbane's events; Casey's phone uploads an event; Casey's phone sends a download that carries no cursor
+- **THEN** the database still has exactly one copy of B; Casey's phone, asking for the result, still gets that it is approved
 
-#### Scenario: 需要快照的回答
+#### Scenario: the answer that a snapshot is needed
 
-- **WHEN** Brisbane 有一個事件，S 涵蓋的序號是 1；Taylor 的手機用 cursor 1 同意 Casey，再下載到 cursor 2；清除，那個事件刪了，群組清到的序號是 1；Casey 的手機從 cursor 0 下載 Brisbane 的事件
-- **THEN** 得到需要快照的回答（SYNC-136.2）；資料庫裡 B 仍剛好一份，Casey 的手機問結果仍得到同意了
+- **WHEN** Brisbane has one event, and the sequence number S covers is 1; Taylor's phone approves Casey with cursor 1, then downloads to cursor 2; the cleanup runs, that event is deleted, and the sequence number the group is cleared to is 1; Casey's phone downloads Brisbane's events from cursor 0
+- **THEN** it gets the answer that a snapshot is needed (SYNC-136.2); the database still has exactly one copy of B, and Casey's phone, asking for the result, still gets that it is approved
 
-### Requirement: SHARING-186.1 關於同意和拒絕，API 只存交接
+### Requirement: SHARING-186.1 About approving and rejecting, the API stores only the handover
 
-The API SHALL 關於一次同意只存 SHARING-173.2 說的東西：請求帶的事件、新的成員手機和它的進度（sync），以及交接的代號、兩個裝置 ID、交出方的 box 公開金鑰、鑰匙世代和 box；請求帶的申請內容的 SHA-256、同意了的申請的內容、被拒絕的同意帶的 box、公開金鑰和事件，和請求的其他標頭都不存。一次拒絕什麼都不存。邀請的字串和從它導出的值不在任何請求裡，所以 API 打不開 box，也沒有打開 box 要用的 salt（SHARING-198.1）。
+The API SHALL store about an approval only what SHARING-173.2 says: the events the request carries, the new member phone and its progress (sync), and the handover's code, the two device IDs, the sender's box public key, the key epoch and the box; it stores none of the SHA-256 of the request's content that the request carries, the content of the approved request, the box, public key and events a refused approval carries, or the request's other headers. About a rejection, it stores nothing. The invite's secret and the values derived from it are in no request, so the API cannot open the box, and does not have the salt needed to open the box either (SHARING-198.1).
 
-#### Scenario: 同意之後的資料庫
+#### Scenario: the database after approving
 
-- **WHEN** Taylor 的手機同意 Casey，請求帶著 `User-Agent: TaylorsPhone/1.0` 和 `X-Member-Name: Casey-Lee`
-- **THEN** 資料庫裡找得到 B、K 和 E 的內容，各剛好一份；找不到申請 P、P 的 SHA-256、`TaylorsPhone` 和 `Casey-Lee`
+- **WHEN** Taylor's phone approves Casey, the request carrying `User-Agent: TaylorsPhone/1.0` and `X-Member-Name: Casey-Lee`
+- **THEN** the content of B, K and E can be found in the database, exactly one copy each; request P, P's SHA-256, `TaylorsPhone` and `Casey-Lee` cannot be found
 
-#### Scenario: 被拒絕的同意
+#### Scenario: a refused approval
 
-- **WHEN** Taylor 的手機用 cursor 0 同意 Casey，而 Brisbane 有三個事件；或用沒有上傳過的快照 ID 同意 Casey
-- **THEN** 資料庫裡找不到這兩個請求帶的 box、公開金鑰和事件的內容，不論是原始的 bytes、十六進位還是 Base64
+- **WHEN** Taylor's phone approves Casey with cursor 0, and Brisbane has three events; or approves Casey with a snapshot ID that has not been uploaded
+- **THEN** the content of the box, public key and events these two requests carry cannot be found in the database, whether as raw bytes, hexadecimal or Base64
 
-#### Scenario: 拒絕之後的資料庫
+#### Scenario: the database after rejecting
 
-- **WHEN** Taylor 的手機拒絕 Casey
-- **THEN** 除了這個請求的紀錄，資料庫沒有多出任何值；找不到申請 P
+- **WHEN** Taylor's phone rejects Casey
+- **THEN** apart from this request's record, the database has no new value; request P cannot be found
 
-### Requirement: SHARING-187.1 同樣的路徑配上別的方法，不是同意的 API 的請求
+### Requirement: SHARING-187.1 The same path with another method is not a request of the approval API
 
-IF 簽名的請求打 `/groups/<群組 ID>/requests` 而方法不是 `GET`，打 `/groups/<群組 ID>/requests/<裝置 ID>` 而方法不是 `DELETE`，或打 `/groups/<群組 ID>/requests/<裝置 ID>/approval` 而方法不是 `POST`，THEN the API SHALL 把它當成路徑沒有路由的請求，回答找不到，不改任何申請。`HEAD` 也一樣：它不是列出申請。
+IF a signed request goes to `/groups/<group ID>/requests` with a method other than `GET`, to `/groups/<group ID>/requests/<device ID>` with a method other than `DELETE`, or to `/groups/<group ID>/requests/<device ID>/approval` with a method other than `POST`, THEN the API SHALL treat it as a request whose path has no route, answer not found, and change no request. The same holds for `HEAD`: it is not listing requests.
 
-#### Scenario: 別的方法
+#### Scenario: other methods
 
-- **WHEN** Taylor 的手機對 `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests` 送 `HEAD`、`POST` 和 `DELETE`；對 `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests/7c9e6679-7425-40de-944b-e07fc1f90ae7` 送 `GET`、`HEAD`、`PUT` 和帶著同意的內容的 `POST`；對它後面加上 `/approval` 的路徑送 `GET`、`HEAD`、`DELETE` 和帶著同意的內容的 `PUT`
-- **THEN** 十一個請求都得到找不到（404），不是任何一種拒絕；申請 P 還在，Casey 的手機不是成員手機
+- **WHEN** Taylor's phone sends `HEAD`, `POST` and `DELETE` to `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests`; `GET`, `HEAD`, `PUT` and a `POST` that carries an approval's body to `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/requests/7c9e6679-7425-40de-944b-e07fc1f90ae7`; and `GET`, `HEAD`, `DELETE` and a `PUT` that carries an approval's body to that path with `/approval` added after it
+- **THEN** each of the eleven requests gets not found (404), not any kind of refusal; request P is still there, and Casey's phone is not a member phone
 
-### Requirement: SHARING-188.1 申請的手機換內容或取消，和成員的同意同時到時，只有一邊成功
+### Requirement: SHARING-188.1 When the requesting phone's change of content or cancellation arrives together with a member's approval, only one side succeeds
 
-WHEN 一支手機重送申請（SHARING-113.1）或取消申請（SHARING-117.2）的請求，和成員手機同意它的請求同時送到，the API SHALL 只讓其中一邊成功。同意成功時，另一個請求被拒絕，原因是已經是成員：那支手機是成員手機，API 沒有存著它的申請。另一個請求成功時，同意被拒絕，原因是沒有這個申請：那支手機不是成員手機，重送的新內容還在，取消的話它沒有申請。所以 API 不會照成員沒看過的內容同意，也不會有成員手機還留著申請。
+WHEN a phone's request that sends its request again (SHARING-113.1) or cancels its request (SHARING-117.2) arrives together with a member phone's approval request for it, the API SHALL let only one side succeed. When the approval succeeds, the other request is refused, with the reason already a member: that phone is a member phone, and the API does not keep its request. When the other request succeeds, the approval is refused, with the reason no such request: that phone is not a member phone, the new content sent again is still there, and after a cancellation it has no request. So the API never approves on content the member has not seen, and no member phone is left with a request.
 
-#### Scenario: 重送和同意同時
+#### Scenario: sending again and approving together
 
-- **WHEN** 五個群組各有一個申請 P 和給申請的手機的完整快照；申請的手機重送內容 Q，Taylor 的手機同時用 P 的 SHA-256 同意它
-- **THEN** 每個群組都是這兩種之一：同意好了，重送被拒絕，原因是已經是成員，那支手機是成員手機，資料庫裡找不到 P 和 Q；或重送送出了，同意被拒絕，原因是沒有這個申請，那支手機不是成員手機，列出申請得到 Q
+- **WHEN** five groups each have a request P and a complete snapshot for the requesting phone; the requesting phone sends the request again with content Q, and at the same time Taylor's phone approves it with P's SHA-256
+- **THEN** each group is one of these two: the request is approved, sending again is refused, with the reason already a member, that phone is a member phone, and P and Q cannot be found in the database; or the request is sent again, the approval is refused, with the reason no such request, that phone is not a member phone, and listing requests gets Q
 
-#### Scenario: 取消和同意同時
+#### Scenario: cancelling and approving together
 
-- **WHEN** 五個群組各有一個申請 P 和它的完整快照；申請的手機取消申請，Taylor 的手機同時同意它
-- **THEN** 每個群組都是這兩種之一：同意好了，取消被拒絕，原因是已經是成員，那支手機是成員手機；或取消好了，同意被拒絕，原因是沒有這個申請，那支手機不是成員手機，沒有申請
+- **WHEN** five groups each have a request P and a complete snapshot for it; the requesting phone cancels its request, and at the same time Taylor's phone approves it
+- **THEN** each group is one of these two: the request is approved, cancelling is refused, with the reason already a member, and that phone is a member phone; or the request is cancelled, the approval is refused, with the reason no such request, that phone is not a member phone, and it has no request
 
-### Requirement: SHARING-190.2 同步之後和打開 Members 時列出申請
+### Requirement: SHARING-190.2 Listing requests after a sync and on opening Members
 
-WHEN 一個未封存的共同帳本的一次同步結束，而這次同步開頭的下載做完了（SYNC-69.2），或使用者打開它的 Members，the mobile app SHALL 列出它的申請：送列出申請的請求（SHARING-170.1），API 說之後還有時，帶著那一頁最後一個申請的裝置 ID 接著列（SHARING-171.1），到 API 說之後沒有為止；列完之後，收到的申請就是這一次讀得懂的那些（SHARING-191.3），取代上一次的。同步之後列不列，只看同步開頭的下載，也就是上傳之前的那些下載：它做完了，這次同步結束時就列出，之後的上傳沒有得到確認、上傳之後的下載（SYNC-160.2）沒有得到回應，或替別支成員手機上傳的快照（SYNC-166.1）沒有上傳好，都照列；同步開頭的下載沒有做完的同步不列出。IF 這支手機沒有存著這個共同帳本還沒到期的邀請，也就是校正後的時間比到期時間早的邀請，THEN the mobile app SHALL 不送列出的請求，收到的申請是空的：沒有邀請的字串，它解不開任何申請。IF 列出的請求沒有得到回應、被拒絕，或回應看不懂，THEN the mobile app SHALL 讓收到的申請和列出之前一樣，不顯示任何提示。封存的共同帳本不列出，收到的申請是空的。有申請正在處理的共同帳本（SHARING-202.1）也不列出，同步之後和打開 Members 時都一樣，所以處理到一半時收到的申請不會被換掉；處理完之後照 SHARING-199.1 到 SHARING-201.1，之後的同步和打開 Members 照常列出。
+WHEN a sync of an unarchived shared ledger ends, and the downloads at the start of this sync are done (SYNC-69.2), or the user opens its Members, the mobile app SHALL list its requests: send the request that lists requests (SHARING-170.1), and when the API says there are more, continue the list with the device ID of the last request on that page (SHARING-171.1), until the API says there are no more; once the list is done, the received requests are the ones readable this time (SHARING-191.3), replacing those of the time before. Whether it lists after a sync depends only on the downloads at the start of the sync, that is, the downloads before the upload: when they are done, it lists when this sync ends, and it still lists when the upload after them gets no confirmation, the download after the upload (SYNC-160.2) gets no response, or the snapshot for another member phone (SYNC-166.1) is not uploaded; a sync whose downloads at the start are not done does not list. IF this phone stores no invite of this shared ledger that has not yet expired, that is, an invite for which the corrected time is earlier than the expiry time, THEN the mobile app SHALL not send the request that lists, and there are no received requests: without the invite's secret, it cannot decrypt any request. IF the request that lists gets no response, is refused, or gets a response the phone cannot read, THEN the mobile app SHALL keep the received requests as they were before listing, and show no message. An archived shared ledger does not list, and has no received requests. A shared ledger with a request being handled (SHARING-202.1) does not list either, after a sync and on opening Members alike, so the received requests are not replaced partway through handling; once the handling is done, SHARING-199.1 to SHARING-201.1 apply, and later syncs and openings of Members list as usual.
 
-#### Scenario: app 打開之後
+#### Scenario: after the app opens
 
-- **WHEN** Dana 申請當新成員之後，Taylor 的手機重新啟動 app
-- **THEN** API 在 Brisbane 的下載之後收到一個 `GET /groups/<Brisbane 的群組 ID>/requests`；Brisbane 的畫面上有「1 person wants to join」（GROUPS-130.2）
+- **WHEN** after Dana requests to be a new member, Taylor's phone relaunches the app
+- **THEN** after Brisbane's download, the API receives one `GET /groups/<Brisbane's group ID>/requests`; Brisbane's screen has "1 person wants to join" (GROUPS-130.2)
 
-#### Scenario: 上傳之後的下載沒有得到回應
+#### Scenario: the download after the upload gets no response
 
-- **WHEN** Dana 申請當新成員之後，Taylor 的手機同步，上傳了自己的一個事件；API 確認了上傳，上傳之後的下載沒有得到回應
-- **THEN** 這次同步結束之前 API 沒有收到列出申請的請求，結束時收到一個；Brisbane 的畫面上有「1 person wants to join」
+- **WHEN** after Dana requests to be a new member, Taylor's phone syncs, uploading one event of its own; the API confirms the upload, and the download after the upload gets no response
+- **THEN** before this sync ends, the API receives no request that lists requests, and when it ends, the API receives one; Brisbane's screen has "1 person wants to join"
 
-#### Scenario: 打開 Members
+#### Scenario: opening Members
 
-- **WHEN** Members 關著時 Dana 申請當新成員；Taylor 的手機沒有同步，打開 Brisbane 的 Members
-- **THEN** API 多收到一個列出申請的請求；Members 的申請那一區有 Dana 那一列
+- **WHEN** while Members is closed, Dana requests to be a new member; Taylor's phone does not sync, and opens Brisbane's Members
+- **THEN** the API receives one more request that lists requests; the requests section of Members has Dana's row
 
-#### Scenario: 接著列
+#### Scenario: continuing the list
 
-- **WHEN** API 對列出的請求回答一頁，說之後還有，最後一個申請的裝置 ID 是 D
-- **THEN** API 接著收到 `GET /groups/<Brisbane 的群組 ID>/requests?after=<D>`；兩頁裡讀得懂的申請都是收到的申請
+- **WHEN** the API answers the request that lists with a page, saying there are more, and the last request's device ID is D
+- **THEN** the API next receives `GET /groups/<Brisbane's group ID>/requests?after=<D>`; the readable requests in the two pages are all received requests
 
-#### Scenario: 沒有還沒到期的邀請
+#### Scenario: no invite that has not yet expired
 
-- **WHEN** Brisbane 的邀請被撤回之後同步；或手機的時鐘到了邀請的到期時間之後同步；或另一個共同帳本 Tokyo 從來沒有收過別人的邀請以外的事件、這支手機沒有存著它的邀請
-- **THEN** API 沒有收到列出那個群組的申請的請求；它的畫面沒有申請的按鈕
+- **WHEN** a sync after Brisbane's invite is revoked; or a sync after the phone's clock reaches the invite's expiry time; or another shared ledger, Tokyo, has never received any event other than others' invites, and this phone stores no invite of it
+- **THEN** the API receives no request that lists that group's requests; its screen has no requests button
 
-#### Scenario: 列出沒有成功
+#### Scenario: listing does not succeed
 
-- **WHEN** 收到的申請有 Dana 的；之後手機沒有網路，或 API 對列出的請求回 500，使用者打開 Members
-- **THEN** 沒有跳出提示框；Members 仍有 Dana 那一列
+- **WHEN** the received requests include Dana's; then the phone has no network, or the API answers 500 to the request that lists, and the user opens Members
+- **THEN** no alert shows; Members still has Dana's row
 
-#### Scenario: 申請不見了
+#### Scenario: the request is gone
 
-- **WHEN** 收到的申請有 Dana 的；Dana 的手機取消了申請，Taylor 的手機再同步
-- **THEN** Brisbane 的畫面沒有申請的按鈕，Members 沒有申請那一區
+- **WHEN** the received requests include Dana's; Dana's phone has cancelled the request, and Taylor's phone syncs again
+- **THEN** Brisbane's screen has no requests button, and Members has no requests section
 
-#### Scenario: 封存的共同帳本
+#### Scenario: an archived shared ledger
 
-- **WHEN** Taylor 的手機封存了 Brisbane，Dana 申請當新成員，Taylor 的手機重新啟動 app
-- **THEN** API 沒有收到列出 Brisbane 的申請的請求；還原 Brisbane 之後打開它的 Members，才收到
+- **WHEN** Taylor's phone has archived Brisbane, Dana requests to be a new member, and Taylor's phone relaunches the app
+- **THEN** the API receives no request that lists Brisbane's requests; only after Brisbane is restored and its Members is opened does it receive one
 
-#### Scenario: 處理到一半
+#### Scenario: partway through handling
 
-- **WHEN** 收到的申請有 Dana 的；在她的選單按「Approve」，API 還沒回答同意的請求時，app 從背景回到前景並同步
-- **THEN** 從按下去到 API 回答之前，API 沒有收到列出申請的請求；回答同意好了之後才收到一個
+- **WHEN** the received requests include Dana's; "Approve" is tapped in Dana's menu, and before the API answers the approval request, the app comes back from the background to the foreground and syncs
+- **THEN** from the tap until the API answers, the API receives no request that lists requests; only after it answers that the request is approved does it receive one
 
-### Requirement: SHARING-191.3 用邀請的字串解開申請
+### Requirement: SHARING-191.3 Decrypting requests with the invite's secret
 
-WHEN 列出申請，the mobile app SHALL 用這支手機替這個共同帳本存著的、代號和那個申請相同的邀請的字串解開它：申請金鑰和附加資料照 SHARING-135.2，附加資料裡的裝置 ID 是 API 說的那個申請的裝置 ID。解開的明文去掉結尾的空格之後是一個 JSON 物件，`name` 是去掉頭尾空白後不是空的字串，整段裡——去掉頭尾空白之前——沒有 sync 的 SYNC-468.1 不收的字元，也就是控制字元（U+0000 到 U+001F、U+007F 到 U+009F）和不成對的 surrogate，換行和 tab 也算，`memberId` 是 `null` 或小寫的第 4 版 UUID，`userId` 是小寫的第 4 版 UUID，`boxKey` 是 64 個小寫十六進位字元、不是低階的 box 公開金鑰（SHARING-11.1），`takeover` 這個欄位沒有，或它的值是 `true` 而 `memberId` 不是 `null`，別的多出來的欄位不看：這樣的是讀得懂的申請，成為收到的申請，申請的名字是 `name` 去掉頭尾空白後的文字。`takeover` 是 `true` 的是要接手的申請（SHARING-135.2），沒有這個欄位的不是：手機 app 不照名冊猜一個申請是不是要接手，所以申請送出之後選的成員才有了手機時，它不會變成接手（SHARING-194.2）。
+WHEN listing requests, the mobile app SHALL decrypt each request with the secret of the invite that this phone stores for this shared ledger and whose code is the same as that request's: the request key and associated data as SHARING-135.2 says, the device ID in the associated data being the device ID the API gives for that request. The decrypted plaintext, with its trailing spaces removed, is a JSON object; `name` is a string that is not empty once trimmed, and nowhere in it—before trimming—are there characters that sync's SYNC-468.1 does not accept, that is, control characters (U+0000 to U+001F, U+007F to U+009F) and unpaired surrogates, newlines and tabs included; `memberId` is `null` or a lowercase version 4 UUID; `userId` is a lowercase version 4 UUID; `boxKey` is 64 lowercase hexadecimal characters and not a low-order box public key (SHARING-11.1); the `takeover` field is absent, or its value is `true` and `memberId` is not `null`; other extra fields are ignored: such a request is a readable request and becomes a received request, the request's name being the text of `name` once trimmed. One whose `takeover` is `true` is a takeover request (SHARING-135.2), and one without this field is not: the mobile app does not guess from the roster whether a request is a takeover, so when the member chosen gets a phone only after the request is sent, it does not become a takeover (SHARING-194.2).
 
-#### Scenario: 當新成員
+#### Scenario: as a new member
 
-- **WHEN** Dana 申請當新成員，列出申請
-- **THEN** 收到的申請有一個：名字是「Dana」，要當新成員；Members 上它那一列是「Dana」和「Wants to join as a new member」（GROUPS-131.2）
+- **WHEN** Dana requests to be a new member, followed by listing requests
+- **THEN** there is one received request: the name is "Dana", to be a new member; its row on Members is "Dana" and "Wants to join as a new member" (GROUPS-131.2)
 
-#### Scenario: 選了成員
+#### Scenario: a member chosen
 
-- **WHEN** Dana 申請當 Casey，申請的 `name` 是「 Dana K. 」，列出申請
-- **THEN** 那一列是「Dana K.」和「Wants to join as Casey」
+- **WHEN** Dana requests to be Casey, the request's `name` being " Dana K. ", followed by listing requests
+- **THEN** that row is "Dana K." and "Wants to join as Casey"
 
-#### Scenario: 多出來的欄位
+#### Scenario: extra fields
 
-- **WHEN** Dana 的申請的明文另外有 `"note":"hi"`
-- **THEN** 它是收到的申請
+- **WHEN** the plaintext of Dana's request also has `"note":"hi"`
+- **THEN** it is a received request
 
-#### Scenario: 要接手
+#### Scenario: taking over
 
-- **WHEN** 新手機申請接手 Dana，列出申請
-- **THEN** 收到的申請有一個，是要接手的申請：Members 上它那一列是「Dana K.」和「Wants to take over Dana」（GROUPS-131.2）
+- **WHEN** the new phone requests to take over Dana, followed by listing requests
+- **THEN** there is one received request, and it is a takeover request: its row on Members is "Dana K." and "Wants to take over Dana" (GROUPS-131.2)
 
-#### Scenario: takeover 寫得不對
+#### Scenario: a malformed takeover
 
-- **WHEN** 申請解得開，明文的 `takeover` 是 `false`、文字 `yes`、數字 1 或 `null`；或 `takeover` 是 `true` 而 `memberId` 是 `null`
-- **THEN** 每一種都不是收到的申請，手機各替它送一個拒絕的請求（SHARING-192.1）
+- **WHEN** the request can be decrypted, and the plaintext's `takeover` is `false`, the text `yes`, the number 1 or `null`; or `takeover` is `true` and `memberId` is `null`
+- **THEN** none of these is a received request, and the phone sends a rejection request for each of them (SHARING-192.1)
 
-#### Scenario: 名字帶著控制字元
+#### Scenario: a name with control characters
 
-- **WHEN** 申請解得開，明文的 `name` 是 `Da` 接 NUL（U+0000）再接 `na`；或 `Dana` 接換行；或前面是一個 tab 的 `Dana`；或 `Dana` 接歸位字元（U+000D）、DEL（U+007F）或 U+0085；或 `Dana` 接一個不成對的 surrogate（U+D800）；或前面是一個不成對的 U+DC00 的 `Dana`
-- **THEN** 每一種都不是收到的申請，手機各替它送一個拒絕的請求（SHARING-192.1）：同意的話，新成員的事件帶著這個名字，每支手機都不套用它（SYNC-468.1）
+- **WHEN** the request can be decrypted, and the plaintext's `name` is `Da` followed by NUL (U+0000) and then `na`; or `Dana` followed by a newline; or `Dana` preceded by a tab; or `Dana` followed by a carriage return (U+000D), DEL (U+007F) or U+0085; or `Dana` followed by an unpaired surrogate (U+D800); or `Dana` preceded by an unpaired U+DC00
+- **THEN** none of these is a received request, and the phone sends a rejection request for each of them (SHARING-192.1): if it were approved, the new member's event would carry this name, and no phone would apply it (SYNC-468.1)
 
-#### Scenario: 名字是別的文字
+#### Scenario: a name with other text
 
-- **WHEN** 申請的 `name` 是「Zoë 🍜」，或「Dana」接行分隔字元（U+2028）再接「K.」
-- **THEN** 都是收到的申請，名字是那段文字
+- **WHEN** the request's `name` is "Zoë 🍜", or "Dana" followed by a line separator (U+2028) and then "K."
+- **THEN** each is a received request, and its name is that text
 
-### Requirement: SHARING-192.1 讀不懂的申請不顯示，並替它送拒絕
+### Requirement: SHARING-192.1 An unreadable request is not shown, and a rejection is sent for it
 
-IF 列出的一個申請用那個邀請的字串解不開（SHARING-3.1），或解開的不是 SHARING-191.3 說的內容，THEN the mobile app SHALL 不把它當成收到的申請，並替它送拒絕的請求（SHARING-172.1），網址的 `request` 是列出的那一份內容的 SHA-256，不問使用者，也不顯示任何提示：只知道代號、沒有連結的字串的人塞進來的申請，才不會一直佔著邀請的 20 個位置。拒絕沒成功時不再試，下次列出時它還在就再送。IF 申請的密文是這支手機不認得的格式版本（SHARING-4.2），或這支手機沒有存著那個代號的邀請，THEN the mobile app SHALL 不顯示它，也不替它送拒絕：別的成員的手機可能讀得懂。
+IF a listed request cannot be decrypted with that invite's secret (SHARING-3.1), or what is decrypted is not the content SHARING-191.3 describes, THEN the mobile app SHALL not treat it as a received request, and send a rejection request for it (SHARING-172.1), the URL's `request` being the SHA-256 of the content that was listed, without asking the user and without showing any message: that way a request slipped in by someone who knows only the code and not the link's secret does not keep taking up the invite's 20 places. When the rejection does not succeed, it does not try again; if the request is still there at the next listing, it sends the rejection again. IF the request's ciphertext is of a format version unsupported by this phone (SHARING-4.2), or this phone stores no invite with that code, THEN the mobile app SHALL not show it, nor send a rejection for it: another member's phone may be able to read it.
 
-#### Scenario: 解不開的申請
+#### Scenario: requests that cannot be decrypted
 
-- **WHEN** API 列出三個申請：D 的是 `0x01` 加上 296 個隨機的 bytes，第一個 byte 是這支手機認得的格式版本；裝置 ID `11111111-1111-4111-8111-111111111111` 的是用別的字串的申請金鑰加密的；`22222222-2222-4222-8222-222222222222` 的是 Dana 替 D 加密的那一份，被搬到這個裝置 ID 底下
-- **THEN** 收到的申請是空的，Brisbane 的畫面沒有申請的按鈕；API 收到三個拒絕的請求，各拒絕其中一支手機；沒有跳出提示框
+- **WHEN** the API lists three requests: D's is `0x01` plus 296 random bytes, the first byte being a format version this phone supports; the one with device ID `11111111-1111-4111-8111-111111111111` is encrypted with another secret's request key; the one with `22222222-2222-4222-8222-222222222222` is the copy Dana encrypted for D, moved under this device ID
+- **THEN** there are no received requests, and Brisbane's screen has no requests button; the API receives three rejection requests, each rejecting one of those phones; no alert shows
 
-#### Scenario: 內容不對
+#### Scenario: invalid content
 
-- **WHEN** 申請解得開，明文是：不是 JSON 的文字；`name` 是「   」；`memberId` 是 `casey`；少了 `userId`；`boxKey` 是 63 個字元，或是 64 個 `0`
-- **THEN** 每一種都不是收到的申請，手機各替它送一個拒絕的請求
+- **WHEN** the request can be decrypted, and the plaintext is: text that is not JSON; `name` is "   "; `memberId` is `casey`; `userId` is missing; `boxKey` is 63 characters, or 64 `0` characters
+- **THEN** none of these is a received request, and the phone sends a rejection request for each of them
 
-#### Scenario: 讀得懂的照常顯示
+#### Scenario: readable requests shown as usual
 
-- **WHEN** API 列出 D 的讀得懂的申請和一個解不開的申請
-- **THEN** 收到的申請只有 Dana 的；API 只收到拒絕另一個的請求
+- **WHEN** the API lists D's readable request and a request that cannot be decrypted
+- **THEN** the only received request is Dana's; the API receives only the rejection request for the other one
 
-#### Scenario: 不認得的格式版本和沒有邀請
+#### Scenario: an unsupported format version and no invite
 
-- **WHEN** 一個申請的第一個 byte 是 `0x02`；或 API 列出的申請的代號是這支手機沒有存著的代號 B
-- **THEN** 都不是收到的申請；API 沒有收到拒絕的請求
+- **WHEN** a request's first byte is `0x02`; or the code of a request the API lists is code B, which this phone does not store
+- **THEN** neither is a received request; the API receives no rejection request
 
-#### Scenario: 拒絕沒成功
+#### Scenario: the rejection does not succeed
 
-- **WHEN** 解不開的申請的拒絕請求沒有得到回應；之後再同步，API 仍列出它
-- **THEN** 第一次沒有跳出提示框，也沒有再送；第二次列出之後 API 又收到一個拒絕它的請求
+- **WHEN** the rejection of a request that cannot be decrypted gets no response; then the phone syncs again, and the API still lists that request
+- **THEN** the first time, no alert shows, and the rejection is not sent again; after the second listing, the API receives another rejection request for it
 
-### Requirement: SHARING-193.1 收到的申請不存進本機資料
+### Requirement: SHARING-193.1 Received requests are not stored in the local data
 
-The mobile app SHALL 不把收到的申請寫進本機資料：申請的名字、選的成員、使用者 ID 和 box 公開金鑰只留在記憶體裡，所以重新啟動 app 之後、下一次列出之前沒有收到的申請，匯出檔（backup）也不帶著它們。
+The mobile app SHALL not write received requests to the local data: the request's name, the chosen member, the user ID and the box public key stay only in memory, so after relaunching the app, there are no received requests until the next listing, and the export file (backup) does not carry them either.
 
-#### Scenario: 列出之後的本機資料
+#### Scenario: the local data after listing
 
-- **WHEN** 名字是「Dana K.」的 Dana 申請當新成員，Taylor 的手機列出申請
-- **THEN** 本機資料的檔案裡找不到「Dana K.」、Dana 的使用者 ID 和她的 box 公開金鑰
+- **WHEN** Dana, whose name is "Dana K.", requests to be a new member, and Taylor's phone lists requests
+- **THEN** "Dana K.", Dana's user ID and Dana's box public key cannot be found in the local data's files
 
-#### Scenario: 重新啟動之後
+#### Scenario: after a relaunch
 
-- **WHEN** 接著手機沒有網路，重新啟動 app，打開 Brisbane 的畫面和 Members
-- **THEN** 沒有申請的按鈕，也沒有申請那一區
+- **WHEN** then the phone has no network, relaunches the app, and opens Brisbane's screen and Members
+- **THEN** there is no requests button, and no requests section
 
-### Requirement: SHARING-194.2 不能同意的申請
+### Requirement: SHARING-194.2 Requests that cannot be approved
 
-WHILE 收到的申請是下面任何一種，the mobile app SHALL 不讓它被同意：它的選單沒有「Approve」，內容是那個原因的那一句（GROUPS-132.2），照本機資料現在的樣子判斷，依序看最前面符合的。選的成員不是這個共同帳本的成員，例如被移出了：「The member this request chose is no longer in this group. This request can't be approved.」。選的成員是你自己，要接手的申請也一樣：「You're already in this group as <成員名稱>. This request can't be approved.」。不是要接手的申請，而選的成員已經有手機，也就是存著使用者 ID，或名冊裡有別支手機的紀錄代表他，不看那筆紀錄的使用者 ID（SYNC-251.2，和名片的 `hasDevice` 同一個定義，SHARING-95.2）：「<成員名稱> has already joined from another phone. This request can't be approved.」。要接手的申請，而名冊裡沒有別支手機的紀錄代表選的成員（SYNC-251.2，不看那筆紀錄的使用者 ID）：「<成員名稱> hasn't joined from a phone, so there is nothing to take over. This request can't be approved.」。要當新成員，而共同帳本已經有 20 位以上的成員（GROUPS-105.1）：「A shared group can have up to 20 members. This request can't be approved.」。要當新成員，而申請的名字和一位成員同名（groups），有沒有手機的都算：「This group already has a member named <成員名稱>. This request can't be approved.」。那個申請的邀請是這支手機要撤回、還沒有撤回成的，也就是它建立的時間戳記比名冊裡某一筆不代表任何人的紀錄的「代表」的時間戳記早（SHARING-284.1）：「This invite is no longer valid. Ask them to request again with a new link. This request can't be approved.」；離開的手機知道那條連結，那次離開之前送來的申請也不再算數，不管是不是要接手。要接手的申請，選的成員是別支手機代表的成員、又不是你自己，邀請也不是要撤回的，才可以同意，同意它是接手（SHARING-322.1）。你自己的成員從建立群組或加入起就存著你的使用者 ID，名冊裡還沒有這支手機的紀錄時也一樣，所以選了一位有手機的成員、卻不是要接手的申請，在每一支成員手機上都不能同意；要接手你的申請，要別的成員的手機才能同意。同意的人不能替它改選，也不能把它改成接手或改成不是接手：申請的手機問結果時會發現，並請使用者重選（SHARING-212.2）。
+WHILE a received request is any of the kinds below, the mobile app SHALL not let it be approved: its menu has no "Approve", and its message is the sentence for that reason (GROUPS-132.2), judged by the local data as it is now, the first kind that matches in order. The chosen member is not a member of this shared ledger, for example because they were removed: "The member this request chose is no longer in this group. This request can't be approved.". The chosen member is you, takeover requests included: "You're already in this group as <member name>. This request can't be approved.". A request that is not a takeover request, whose chosen member already has a phone, that is, stores a user ID, or is represented by a record of another phone in the roster, whatever that record's user ID is (SYNC-251.2, the same definition as the card's `hasDevice`, SHARING-95.2): "<member name> has already joined from another phone. This request can't be approved.". A takeover request, when no record of another phone in the roster represents the chosen member (SYNC-251.2, whatever that record's user ID is): "<member name> hasn't joined from a phone, so there is nothing to take over. This request can't be approved.". A request to be a new member, when the shared ledger already has 20 or more members (GROUPS-105.1): "A shared group can have up to 20 members. This request can't be approved.". A request to be a new member, when the request's name and a member's are the same name (groups), members with and without a phone alike: "This group already has a member named <member name>. This request can't be approved.". The request's invite is one this phone is to revoke and has not managed to revoke yet, that is, its creation stamp is earlier than the stamp of the "representation" of some record in the roster that represents no one (SHARING-284.1): "This invite is no longer valid. Ask them to request again with a new link. This request can't be approved."; the phone that left knows that link, and the requests sent before that leaving no longer count either, takeover requests or not. A takeover request can be approved only when the chosen member is a member another phone represents and is not you, and the invite is not one to be revoked; approving it is a takeover (SHARING-322.1). Your own member stores your user ID from when you created the group or joined, even while the roster has no record of this phone yet, so a request that chose a member with a phone but is not a takeover request cannot be approved on any member phone; a request to take over you can be approved only by another member's phone. The approver cannot change the choice for it, nor make it a takeover or not a takeover: the requesting phone finds out when it asks for the result, and asks the user to choose again (SHARING-212.2).
 
-#### Scenario: 選的成員已經有手機
+#### Scenario: the chosen member already has a phone
 
-- **WHEN** Dana 申請當 Casey；之後這支手機套用代表 Casey 的別支手機的名冊紀錄，再點 Dana 那一列
-- **THEN** 選單的內容是「Casey has already joined from another phone. This request can't be approved.」，按鈕只有「Decline」和「Cancel」
+- **WHEN** Dana requests to be Casey; afterwards this phone applies the roster record of another phone representing Casey, and then Dana's row is tapped
+- **THEN** the menu's message is "Casey has already joined from another phone. This request can't be approved.", and the only buttons are "Decline" and "Cancel"
 
-#### Scenario: 選的成員是你自己
+#### Scenario: the chosen member is you
 
-- **WHEN** Taylor 的手機還沒有同意過任何人，Brisbane 沒有名冊紀錄；Dana 的申請的 `memberId` 是 Taylor 的成員 ID；點 Dana 那一列
-- **THEN** 那一列是「Dana」和「Wants to join as Taylor」；選單的內容是「You're already in this group as Taylor. This request can't be approved.」，按鈕只有「Decline」和「Cancel」
+- **WHEN** Taylor's phone has not approved anyone yet, and Brisbane has no roster records; Dana's request's `memberId` is Taylor's member ID; Dana's row is tapped
+- **THEN** that row is "Dana" and "Wants to join as Taylor"; the menu's message is "You're already in this group as Taylor. This request can't be approved.", and the only buttons are "Decline" and "Cancel"
 
-#### Scenario: 選的成員被移出了
+#### Scenario: the chosen member was removed
 
-- **WHEN** Dana 申請當 Blake，之後 Blake 被移出 Brisbane
-- **THEN** 選單的內容是「The member this request chose is no longer in this group. This request can't be approved.」，沒有「Approve」
+- **WHEN** Dana requests to be Blake, and afterwards Blake is removed from Brisbane
+- **THEN** the menu's message is "The member this request chose is no longer in this group. This request can't be approved.", with no "Approve"
 
-#### Scenario: 和成員同名
+#### Scenario: the same name as a member
 
-- **WHEN** Dana 申請當新成員，名字是「 casey 」
-- **THEN** 選單的內容是「This group already has a member named Casey. This request can't be approved.」，沒有「Approve」
+- **WHEN** Dana requests to be a new member, with the name " casey "
+- **THEN** the menu's message is "This group already has a member named Casey. This request can't be approved.", with no "Approve"
 
-#### Scenario: 已經有 20 位成員
+#### Scenario: there are already 20 members
 
-- **WHEN** Brisbane 有 20 位成員，Dana 申請當新成員；另一支手機申請當其中一位沒有手機的成員
-- **THEN** Dana 的選單的內容是「A shared group can have up to 20 members. This request can't be approved.」，沒有「Approve」；另一個申請的選單有「Approve」
+- **WHEN** Brisbane has 20 members, and Dana requests to be a new member; another phone requests to be one of the members without a phone
+- **THEN** the message of Dana's menu is "A shared group can have up to 20 members. This request can't be approved.", with no "Approve"; the other request's menu has "Approve"
 
-#### Scenario: 可以同意的申請
+#### Scenario: a request that can be approved
 
-- **WHEN** Dana 申請當新成員，名字是「Dana」
-- **THEN** 選單的內容是「They'll see this group's expenses and can add and change them.」，按鈕是「Approve」、「Decline」和「Cancel」
+- **WHEN** Dana requests to be a new member, with the name "Dana"
+- **THEN** the menu's message is "They'll see this group's expenses and can add and change them.", and the buttons are "Approve", "Decline" and "Cancel"
 
-#### Scenario: 要接手別支手機代表的成員
+#### Scenario: taking over a member another phone represents
 
-- **WHEN** 新手機申請接手 Dana，點那一列
-- **THEN** 選單的內容是「Dana K. wants to take over Dana. Dana's current phone will lose access to this group right away.」，按鈕是「Approve」、「Decline」和「Cancel」（GROUPS-132.2）
+- **WHEN** the new phone requests to take over Dana, and that row is tapped
+- **THEN** the menu's message is "Dana K. wants to take over Dana. Dana's current phone will lose access to this group right away.", and the buttons are "Approve", "Decline" and "Cancel" (GROUPS-132.2)
 
-#### Scenario: 要接手你自己
+#### Scenario: taking over you
 
-- **WHEN** 新手機的申請要接手的是 Taylor，也就是這支手機自己的成員；點那一列
-- **THEN** 選單的內容是「You're already in this group as Taylor. This request can't be approved.」，按鈕只有「Decline」和「Cancel」
+- **WHEN** the new phone's request is to take over Taylor, that is, this phone's own member; that row is tapped
+- **THEN** the menu's message is "You're already in this group as Taylor. This request can't be approved.", and the only buttons are "Decline" and "Cancel"
 
-#### Scenario: 要接手的成員沒有手機
+#### Scenario: the member to be taken over has no phone
 
-- **WHEN** 新手機的申請要接手的是沒有手機的 Casey
-- **THEN** 選單的內容是「Casey hasn't joined from a phone, so there is nothing to take over. This request can't be approved.」，沒有「Approve」
+- **WHEN** the new phone's request is to take over Casey, who has no phone
+- **THEN** the menu's message is "Casey hasn't joined from a phone, so there is nothing to take over. This request can't be approved.", with no "Approve"
 
-#### Scenario: 要接手的成員的手機離開了
+#### Scenario: the phone of the member to be taken over has left
 
-- **WHEN** 新手機申請接手 Dana；之後這支手機下載到 Dana 的手機退出、Dana 被移出群組的事件，而撤回那個邀請的請求還沒有成功（SHARING-284.1），所以申請還列著
-- **THEN** 選單的內容是「The member this request chose is no longer in this group. This request can't be approved.」，沒有「Approve」
+- **WHEN** the new phone requests to take over Dana; afterwards this phone downloads the events of Dana's phone leaving and of Dana being removed from the group, and the request that revokes that invite has not succeeded yet (SHARING-284.1), so the request is still listed
+- **THEN** the menu's message is "The member this request chose is no longer in this group. This request can't be approved.", with no "Approve"
 
-#### Scenario: 申請送出之後選的成員才有了手機
+#### Scenario: the chosen member got a phone after the request was sent
 
-- **WHEN** Dana 的手機還沒加入時，新手機申請當沒有手機的 Casey，不是要接手；之後另一支手機被同意代表 Casey，這支手機套用了它的名冊紀錄
-- **THEN** 選單的內容是「Casey has already joined from another phone. This request can't be approved.」，沒有「Approve」：它沒有變成接手
+- **WHEN** before Dana's phone has joined, the new phone requests to be Casey, who has no phone, not as a takeover; afterwards another phone is approved to represent Casey, and this phone has applied its roster record
+- **THEN** the menu's message is "Casey has already joined from another phone. This request can't be approved.", with no "Approve": it has not become a takeover
 
-#### Scenario: 選的成員的手機用的是你的使用者 ID
+#### Scenario: the chosen member's phone uses your user ID
 
-- **WHEN** 名冊紀錄 `phone-b` 代表 Casey，使用者 ID 和這支手機的一樣，所以 Members 上 Casey 那一列沒有第二行；Dana 申請當 Casey，不是要接手；另一支新手機申請接手 Casey
-- **THEN** Dana 的選單的內容是「Casey has already joined from another phone. This request can't be approved.」，沒有「Approve」；要接手 Casey 的那個申請的選單有「Approve」
+- **WHEN** the roster record `phone-b` represents Casey, with the same user ID as this phone's, so Casey's row on Members has no second line; Dana requests to be Casey, not as a takeover; another new phone requests to take over Casey
+- **THEN** the message of Dana's menu is "Casey has already joined from another phone. This request can't be approved.", with no "Approve"; the menu of the request to take over Casey has "Approve"
 
-#### Scenario: 要接手的成員的手機離開了，邀請已經撤回
+#### Scenario: the phone of the member to be taken over has left, and the invite is already revoked
 
-- **WHEN** 新手機申請接手 Dana；之後這支手機下載到 Dana 的手機退出、Dana 被移出群組的事件，同步結束時撤回了那個邀請（SHARING-284.1）
-- **THEN** Members 沒有申請那一區：那個申請跟著邀請不在了（SHARING-190.2）
+- **WHEN** the new phone requests to take over Dana; afterwards this phone downloads the events of Dana's phone leaving and of Dana being removed from the group, and revokes that invite when the sync ends (SHARING-284.1)
+- **THEN** Members has no requests section: that request is gone along with the invite (SHARING-190.2)
 
-#### Scenario: 邀請等著被撤回
+#### Scenario: the invite is waiting to be revoked
 
-- **WHEN** 兩支新手機 N 和 X 都申請接手 Dana；這支手機同意了 N 的，接手好了，名冊裡 Dana 的舊手機不代表任何人；之後撤回那個邀請的請求一直沒有成功，X 的申請還列著，點它那一列
-- **THEN** 選單的內容是「This invite is no longer valid. Ask them to request again with a new link. This request can't be approved.」，按鈕只有「Decline」和「Cancel」；N 仍是代表 Dana 的手機
+- **WHEN** two new phones, N and X, each request to take over Dana; this phone approved N's, the takeover is done, and Dana's old phone represents no one in the roster; afterwards the request that revokes that invite never succeeds, X's request is still listed, and its row is tapped
+- **THEN** the menu's message is "This invite is no longer valid. Ask them to request again with a new link. This request can't be approved.", and the only buttons are "Decline" and "Cancel"; N is still the phone representing Dana
 
-#### Scenario: 一般的申請，邀請等著被撤回
+#### Scenario: an ordinary request, with the invite waiting to be revoked
 
-- **WHEN** Dana 申請當新成員，選單開著；這支手機同步到另一支成員手機離開的事件，撤回那個邀請的請求沒有成功；按「Approve」
-- **THEN** 跳出「Unable to Approve」，訊息是「This invite is no longer valid. Ask them to request again with a new link. This request can't be approved.」；API 沒有收到快照的分塊和同意的請求，Dana 的手機不是成員手機
+- **WHEN** Dana requests to be a new member, and the menu is open; this phone syncs the event of another member phone leaving, and the request that revokes that invite does not succeed; "Approve" is tapped
+- **THEN** "Unable to Approve" shows, with the message "This invite is no longer valid. Ask them to request again with a new link. This request can't be approved."; the API has received neither the snapshot's chunks nor the approval request, and Dana's phone is not a member phone
 
-### Requirement: SHARING-195.3 按 Approve 時同步、上傳快照，再送同意
+### Requirement: SHARING-195.3 Tapping Approve syncs, uploads a snapshot, and then sends the approval
 
-WHEN 使用者在不是要接手的申請的選單按「Approve」，the mobile app SHALL 依序做這些事，前一步沒做成就不做下一步（要接手的申請照 SHARING-322.1，它最後送的是接手的請求）：同步這個共同帳本（SYNC-68.3），這次同步上傳了事件時再同步一次，讓這支手機的 cursor 到自己剛上傳的事件之後：第一次同步上傳之後的下載（SYNC-160.2）沒有得到回應時也照樣再同步，同步做成了沒有，只看最後這一次：它開頭的下載做完了，而且它不是停在一個沒有得到回應的請求，就是做成了（SHARING-200.2）；然後在同一個 SQLite transaction 裡，照那一刻的本機資料再看一次這個申請能不能同意（SHARING-194.2）、記下這支手機在這個共同帳本的 cursor、備好同意要寫下的事件（SHARING-196.2），並讀出快照的內容（SHARING-197.1、SYNC-114.3）；替申請的手機上傳那份快照；送同意的請求（SHARING-173.2），路徑帶著群組 ID 和申請的裝置 ID，`request` 是選單打開時那一列的申請的內容的 SHA-256，`cursor` 是那個 transaction 裡記下的 cursor，也就是那份快照涵蓋的序號，`snapshotId` 是剛上傳的那份快照的，`epoch` 是這支手機在這個共同帳本的鑰匙世代，`senderKey` 和 `box` 照 SHARING-198.1。所以檢查、事件、快照和 `cursor` 是同一刻的：這之後別的同步——app 回到前景，或存下變更——讓這支手機的 cursor 往前了，送出的仍是記下的那一個，API 就說沒有跟上（SHARING-176.1），這支手機照 SHARING-200.2 再看一次，不會照它沒有檢查過的資料同意。`request` 指名的是成員看到的那一份：申請的手機在選單打開之後換了內容，API 就說沒有這個申請（SHARING-174.1）。上傳快照和送同意的請求的這段時間，這個共同帳本照常同步（SYNC-88.1、SYNC-89.4），不等同意做完。API 回答同意好了之前，本機資料不因為這次同意而變：沒有多的成員、名冊紀錄和待上傳的事件。
+WHEN the user taps "Approve" in the menu of a request that is not a takeover request, the mobile app SHALL do these steps in order, not doing the next when the one before did not succeed (a takeover request follows SHARING-322.1, and what it sends last is the takeover request): sync this shared ledger (SYNC-68.3), and when this sync uploaded events, sync again, so that this phone's cursor is past the events it has just uploaded: it syncs again all the same when the download after the upload (SYNC-160.2) in the first sync gets no response, and whether syncing succeeded depends only on this last sync: it succeeded when the download at its start finished and it did not stop at a request that got no response (SHARING-200.2); then, in one SQLite transaction, check again, by the local data at that moment, whether this request can be approved (SHARING-194.2), record this phone's cursor in this shared ledger, prepare the events the approval is to write (SHARING-196.2), and read out the snapshot's content (SHARING-197.1, SYNC-114.3); upload that snapshot for the requesting phone; send the approval request (SHARING-173.2): the path carries the group ID and the requesting device ID, `request` is the SHA-256 of the content of the request in that row when the menu opened, `cursor` is the cursor recorded in that transaction, that is, the sequence number that snapshot covers, `snapshotId` is that of the snapshot just uploaded, `epoch` is this phone's key epoch in this shared ledger, and `senderKey` and `box` are as SHARING-198.1 says. So the check, the events, the snapshot and `cursor` are of one moment: when another sync after this—the app coming back to the foreground, or a change being saved—has moved this phone's cursor forward, what is sent is still the recorded one, the API says it is behind (SHARING-176.1), and this phone checks again as SHARING-200.2 says; it does not approve by data it has not checked. `request` names the content the member saw: when the requesting phone changes the content after the menu opened, the API says there is no such request (SHARING-174.1). During the time the snapshot is uploaded and the approval request sent, this shared ledger syncs as usual (SYNC-88.1, SYNC-89.4), without waiting for the approval to finish. Before the API answers that it is approved, the local data does not change because of this approval: there are no extra members, roster records or events waiting to upload.
 
-#### Scenario: 同意 Dana
+#### Scenario: approving Dana
 
-- **WHEN** Dana 申請當新成員，Taylor 的手機在她的選單按「Approve」
-- **THEN** API 依序收到：Brisbane 的下載；給 D 的快照的每一塊；一個 `POST /groups/<Brisbane 的群組 ID>/requests/<D>/approval`，它的 `request` 是 Dana 的申請的內容的 SHA-256，`cursor` 等於那份快照涵蓋的序號，`snapshotId` 是那份快照的，`epoch` 是 1
+- **WHEN** Dana requests to be a new member, and Taylor's phone taps "Approve" in Dana's menu
+- **THEN** the API receives, in order: Brisbane's download; every chunk of the snapshot for D; one `POST /groups/<Brisbane's group ID>/requests/<D>/approval`, whose `request` is the SHA-256 of Dana's request's content, whose `cursor` equals the sequence number that snapshot covers, whose `snapshotId` is that snapshot's, and whose `epoch` is 1
 
-#### Scenario: 同意之前先上傳自己的變更
+#### Scenario: uploading the phone's own changes before approving
 
-- **WHEN** Taylor 的手機沒有網路時新增了 Dinner；有網路之後列出申請，同意 Dana
-- **THEN** 同意的請求送出之前，Dinner 的事件已經上傳，這支手機也下載過它；那份快照有 Dinner，涵蓋的序號是 Dinner 的事件的序號
+- **WHEN** Taylor's phone added Dinner while it had no network; after it has a network, it lists requests and approves Dana
+- **THEN** before the approval request is sent, Dinner's event has been uploaded, and this phone has downloaded it too; that snapshot has Dinner, and the sequence number it covers is that of Dinner's event
 
-#### Scenario: 上傳之後的下載沒有得到回應
+#### Scenario: the download after the upload gets no response
 
-- **WHEN** Taylor 的手機沒有網路時新增了 Lunch；有網路之後列出申請，同意 Dana；API 確認了 Lunch 的上傳，上傳之後的下載沒有得到回應
-- **THEN** 這支手機再同步一次，下載到 Lunch 的事件；之後上傳快照，只送一個同意的請求，API 回答同意好了
+- **WHEN** Taylor's phone added Lunch while it had no network; after it has a network, it lists requests and approves Dana; the API confirms Lunch's upload, and the download after the upload gets no response
+- **THEN** this phone syncs again and downloads Lunch's event; afterwards it uploads the snapshot and sends only one approval request, and the API answers that it is approved
 
-#### Scenario: API 回答之前
+#### Scenario: before the API answers
 
-- **WHEN** API 還沒回答同意的請求
-- **THEN** Members 的成員仍是 Taylor、Casey 和 Blake；本機資料沒有 Dana，沒有名冊紀錄，沒有待上傳的事件
+- **WHEN** the API has not answered the approval request yet
+- **THEN** the members on Members are still Taylor, Casey and Blake; the local data has no Dana, no roster records and no events waiting to upload
 
-#### Scenario: 檢查之後別的同步下載到新的事件
+#### Scenario: another sync downloads new events after the check
 
-- **WHEN** Dana 申請當 Casey；按「Approve」之後，API 還沒回答上傳快照的請求時，別支手機上傳了代表 Casey 的名冊紀錄，app 從背景回到前景並同步；之後 API 才回答上傳快照的請求
-- **THEN** 同意的請求的 `cursor` 等於那份快照涵蓋的序號，比群組最新的序號小 1，API 拒絕它，原因是沒有跟上；這支手機沒有再送同意的請求，跳出「Unable to Approve」，訊息是「Casey has already joined from another phone. This request can't be approved.」；Dana 的手機不是成員手機
+- **WHEN** Dana requests to be Casey; after "Approve" is tapped, while the API has not answered the request that uploads the snapshot yet, another phone uploads a roster record representing Casey, and the app comes back to the foreground from the background and syncs; only afterwards does the API answer the request that uploads the snapshot
+- **THEN** the approval request's `cursor` equals the sequence number that snapshot covers, 1 below the group's latest sequence number, and the API refuses it, with the reason behind; this phone does not send the approval request again, and "Unable to Approve" shows, with the message "Casey has already joined from another phone. This request can't be approved."; Dana's phone is not a member phone
 
-#### Scenario: 選單打開之後申請換了內容
+#### Scenario: the request's content changes after the menu opens
 
-- **WHEN** Dana 申請當新成員，Taylor 的手機打開她的選單；這時 Dana 的手機把申請換成當 Casey，Taylor 的手機的 app 從背景回到前景，同步並列出申請；之後在還開著的選單按「Approve」
-- **THEN** 同意的請求的 `request` 是原本那一份內容的 SHA-256，API 拒絕它，原因是沒有這個申請；跳出「Unable to Approve」，訊息是「This request has already been answered.」；Members 的申請那一區是「Dana」和「Wants to join as Casey」那一列，Dana 的手機不是成員手機
+- **WHEN** Dana requests to be a new member, and Taylor's phone opens Dana's menu; meanwhile Dana's phone changes the request to be Casey, and on Taylor's phone the app comes back to the foreground from the background, syncs and lists requests; afterwards "Approve" is tapped in the menu that is still open
+- **THEN** the approval request's `request` is the SHA-256 of the original content, and the API refuses it, with the reason no such request; "Unable to Approve" shows, with the message "This request has already been answered."; the requests section of Members has the row "Dana" and "Wants to join as Casey", and Dana's phone is not a member phone
 
-### Requirement: SHARING-196.2 同意帶著新成員和名冊紀錄的事件
+### Requirement: SHARING-196.2 The approval carries the events of the new member and the roster records
 
-WHEN 送同意的請求，the mobile app SHALL 讓 `events` 依序是這些紀錄的第一個事件，各照 SYNC-67.1 用群組鑰匙加密，各有新的事件 ID：這支手機自己的名冊紀錄，本機資料的名冊裡還沒有它時才有，代表的是你的成員 ID、你的使用者 ID 和這支手機的 box 公開金鑰；新成員的成員紀錄，要當新成員的申請才有，成員 ID 是新的小寫第 4 版 UUID，名稱是申請的名字，沒有被移出群組（SYNC-34.1）——使用者為這個申請按了「Add Back」時（SHARING-288.1），這一個換成把那位前成員加回來的事件，只把他的「是否被移出群組」改成否，帶著根據的版本，不改他的名稱；申請的手機的名冊紀錄，紀錄的 ID 是申請的裝置 ID，代表的是選的成員、那位新成員或加回來的那位前成員的成員 ID，和申請的 `userId` 和 `boxKey`（SYNC-250.2）。每個事件的格式版本是 1，判定為可以套用，時間戳記是用校正後的時間和這支手機的裝置 ID 取的新時間戳記（SYNC-2.1），一個接一個；取的時候就記下手機看過的最新時間戳記，所以同意沒成功時，這些時間戳記也不會再給別的變更。它們和待上傳的事件一樣，檢查過才放進快照和同意的請求（SYNC-84.1、SYNC-85.1）：比取的那一刻校正後的時間超前超過 300,000 毫秒的，照 SYNC-85.1 換成新的時間戳記，換完之後手機看過的最新時間戳記是最後換上的那一個。手機看過的最新時間戳記超前、卻沒有紀錄記著它時才會這樣；不換的話，時間戳記比收到時間晚超過 10 分鐘的事件每支手機都不套用（SYNC-9.1），API 卻已經把申請的手機記成成員手機，名冊裡沒有它。
+WHEN sending the approval request, the mobile app SHALL make `events`, in order, the first event of each of these records, each encrypted with the group key as SYNC-67.1 says, each with a new event ID: this phone's own roster record, only when the roster in the local data does not have it yet, representing your member ID, your user ID and this phone's box public key; the new member's member record, only for a request to be a new member, whose member ID is a new lowercase version 4 UUID, whose name is the request's name, and which is not removed from the group (SYNC-34.1)—when the user tapped "Add Back" for this request (SHARING-288.1), this one is replaced by an event adding that former member back, which changes only their "whether it is removed from the group" to no, carries the version it is based on, and does not change their name; the requesting phone's roster record, whose record ID is the requesting device ID, representing the member ID of the chosen member, of that new member or of the former member added back, and the request's `userId` and `boxKey` (SYNC-250.2). Each event's format version is 1, it is judged as one that can be applied, and its stamp is a new stamp taken with the corrected time and this phone's device ID (SYNC-2.1), one after another; the latest stamp the phone has seen is recorded as they are taken, so when the approval does not succeed, these stamps are not given to other changes either. Like events waiting to upload, they are checked before they go into the snapshot and the approval request (SYNC-84.1, SYNC-85.1): those ahead of the corrected time at the moment they were taken by more than 300,000 milliseconds are replaced with new stamps as SYNC-85.1 says, and after the replacing, the latest stamp the phone has seen is the last one put in. This happens only when the latest stamp the phone has seen is ahead, yet no record holds it; without the replacing, no phone would apply events whose stamps are later than their received times by more than 10 minutes (SYNC-9.1), while the API had already recorded the requesting phone as a member phone, and the roster would not have it.
 
-#### Scenario: 第一次同意，當新成員
+#### Scenario: the first approval, as a new member
 
-- **WHEN** 手機的時鐘和 API 的時間是 T+60,000，Taylor 的手機第一次同意別人，同意的是 Dana 當新成員的申請
-- **THEN** 同意的請求有三個事件，用 Brisbane 的群組鑰匙解得開，依序是：名冊紀錄，ID 是這支手機的裝置 ID，代表 Taylor 的成員 ID、Taylor 的使用者 ID 和這支手機的 box 公開金鑰；成員紀錄，ID 是新的小寫第 4 版 UUID，名稱「Dana」，沒有被移出群組；名冊紀錄，ID 是 D，代表那個新的成員 ID、Dana 的使用者 ID 和她的 box 公開金鑰。三個事件都沒有根據的版本，時間戳記依序是 `T+60000/0/<這支手機的裝置 ID>`、計數器 1 和計數器 2 的
+- **WHEN** the phone's clock and the API's time are T+60,000, and Taylor's phone approves someone for the first time, and what it approves is Dana's request to be a new member
+- **THEN** the approval request has three events, which can be decrypted with Brisbane's group key, in order: a roster record whose ID is this phone's device ID, representing Taylor's member ID, Taylor's user ID and this phone's box public key; a member record whose ID is a new lowercase version 4 UUID, with the name "Dana", not removed from the group; a roster record whose ID is D, representing that new member ID, Dana's user ID and Dana's box public key. The three events have no version they are based on, and their stamps are, in order, `T+60000/0/<this phone's device ID>` and the ones with counter 1 and counter 2
 
-#### Scenario: 選了成員
+#### Scenario: a member chosen
 
-- **WHEN** Taylor 的手機第一次同意別人，同意的是 Dana 當 Casey 的申請
-- **THEN** 同意的請求有兩個事件：這支手機自己的名冊紀錄，和 D 的名冊紀錄，代表 Casey 的成員 ID；沒有成員紀錄
+- **WHEN** Taylor's phone approves someone for the first time, and what it approves is Dana's request to be Casey
+- **THEN** the approval request has two events: this phone's own roster record, and D's roster record, representing Casey's member ID; there is no member record
 
-#### Scenario: 把前成員加回來
+#### Scenario: adding a former member back
 
-- **WHEN** Casey 是 Brisbane 的前成員；Taylor 的手機同意過別人之後，同意一個要當新成員、名字是「Casey」的申請，在提示框按了「Add Back」（SHARING-288.1）
-- **THEN** 同意的請求有兩個事件：Casey 的成員紀錄的事件，只有「是否被移出群組」這個單位，值是否，根據的版本是他被移出的那個時間戳記；申請的手機的名冊紀錄，代表 Casey 原本的成員 ID。沒有新的成員紀錄
+- **WHEN** Casey is a former member of Brisbane; after Taylor's phone has approved others, it approves a request to be a new member whose name is "Casey", and "Add Back" was tapped in the alert (SHARING-288.1)
+- **THEN** the approval request has two events: the event of Casey's member record, with only the unit "whether it is removed from the group", whose value is no, and the version it is based on is the stamp of Casey's removal; the requesting phone's roster record, representing Casey's original member ID. There is no new member record
 
-#### Scenario: 名冊裡已經有自己
+#### Scenario: this phone is already in the roster
 
-- **WHEN** Taylor 的手機同意過 Dana 之後，另一支手機 E 申請當 Blake，Taylor 的手機同意它
-- **THEN** 同意的請求只有一個事件：E 的名冊紀錄
+- **WHEN** after Taylor's phone has approved Dana, another phone E requests to be Blake, and Taylor's phone approves it
+- **THEN** the approval request has only one event: E's roster record
 
-#### Scenario: 時間戳記不再給別的變更
+#### Scenario: the stamps are no longer given to other changes
 
-- **WHEN** 同意 Dana 的請求沒有得到回應；之後在同一個毫秒把 Brisbane 改名
-- **THEN** 改名的事件的時間戳記比那三個事件的都晚
+- **WHEN** the request that approves Dana gets no response; afterwards Brisbane is renamed in the same millisecond
+- **THEN** the renaming event's stamp is later than those of the three events
 
-#### Scenario: 看過的最新時間戳記超前 9 分鐘
+#### Scenario: the latest stamp seen is 9 minutes ahead
 
-- **WHEN** Taylor 的手機同意過 Dana，Dana 的手機加入了；Dana 的手機上傳了兩個事件：永久刪除一筆 Taylor 的手機沒有的支出的，和時間戳記比 API 的時間晚 9 分鐘、改那筆支出的標題的（SYNC-85.1 的同一個情境）；Taylor 的手機同步之後，同意另一支手機當 Blake 的申請
-- **THEN** 同意的請求只有一個事件，它的時間戳記的毫秒是這時校正後的時間加 1，計數器是 0，不是晚 9 分鐘的那一毫秒；快照裡那筆名冊紀錄的時間戳記和它一樣
+- **WHEN** Taylor's phone has approved Dana, and Dana's phone has joined; Dana's phone uploaded two events: one permanently deleting an expense Taylor's phone does not have, and one changing that expense's title, whose stamp is 9 minutes later than the API's time (the same scenario as SYNC-85.1's); after Taylor's phone syncs, it approves another phone's request to be Blake
+- **THEN** the approval request has only one event, whose stamp's milliseconds are the corrected time at that moment plus 1, with counter 0, not the millisecond 9 minutes later; the stamp of that roster record in the snapshot is the same as the event's
 
-#### Scenario: 看過的最新時間戳記超前一小時
+#### Scenario: the latest stamp seen is an hour ahead
 
-- **WHEN** Taylor 的手機的時鐘被調成 T+3,660,000 之後新增 Dinner，這時留下本機資料的複本；同步之後本機資料換回那份複本，再同步到沒有待上傳的事件；API 的時間是 T+240,000 時同意 Dana 當新成員的申請，Dana 的手機加入，兩支手機都同步
-- **THEN** 同意的請求的三個事件，時間戳記的毫秒都不比 T+240,000 晚超過 300,000；兩支手機上 Brisbane 的成員都有 Dana，兩支手機的 Brisbane 一模一樣，都沒有不套用的事件的紀錄
+- **WHEN** Taylor's phone's clock is set to T+3,660,000, and Dinner is then added, at which point a copy of the local data is kept; after syncing, the local data is switched back to that copy, and the phone syncs until it has no events waiting to upload; when the API's time is T+240,000, Dana's request to be a new member is approved, Dana's phone joins, and the two phones each sync
+- **THEN** the milliseconds of the stamps of the approval request's three events are each not later than T+240,000 by more than 300,000; on each of the two phones, Brisbane's members include Dana, Brisbane is exactly the same on the two phones, and neither has any records events not applied leave
 
-### Requirement: SHARING-197.1 同意時上傳的快照帶著同意要寫下的紀錄
+### Requirement: SHARING-197.1 The snapshot uploaded when approving carries the records the approval writes
 
-WHEN 同意時替申請的手機上傳快照，the mobile app SHALL 照 SYNC-114.3 到 SYNC-120.1 上傳，收件的裝置 ID 是申請的裝置 ID；快照的紀錄除了本機資料替這個共同帳本記著的每一筆，另外有 SHARING-196.2 那些事件的紀錄：每個單位的值和時間戳記、建立的時間戳記都是那個事件的，不是群組變成共同帳本時就有的紀錄。所以新手機匯入快照就有自己的名冊紀錄和它代表的成員，之後下載到那些事件時什麼都不變（SYNC-126.1）。IF 上傳快照回報有待上傳的事件、沒有鑰匙、快照太大、快照存滿了或失敗（SYNC-115.1、SYNC-118.2、SYNC-120.1），THEN the mobile app SHALL 不送同意的請求（SHARING-200.2）。
+WHEN uploading a snapshot for the requesting phone while approving, the mobile app SHALL upload it as SYNC-114.3 to SYNC-120.1 say, with the requesting device ID as the recipient device ID; besides every record the local data keeps for this shared ledger, the snapshot's records include the records of the events of SHARING-196.2: each unit's value and stamp, and the creation stamp, are that event's, and they are not records that existed when the group became a shared ledger. So the new phone has its own roster record and the member it represents as soon as it imports the snapshot, and nothing changes when it later downloads those events (SYNC-126.1). IF uploading the snapshot reports events waiting to upload, no key, the snapshot too large, snapshots full, or failure (SYNC-115.1, SYNC-118.2, SYNC-120.1), THEN the mobile app SHALL not send the approval request (SHARING-200.2).
 
-#### Scenario: 快照有新成員和兩筆名冊紀錄
+#### Scenario: the snapshot has the new member and two roster records
 
-- **WHEN** Taylor 的手機第一次同意別人，同意的是 Dana 當新成員的申請
-- **THEN** 給 D 的快照解開之後，紀錄裡有成員 Dana 和兩筆名冊紀錄，每個單位的值和時間戳記都和同意的請求裡那三個事件的一樣；其餘的紀錄是 Taylor 的手機原本的每一筆
+- **WHEN** Taylor's phone approves someone for the first time, and what it approves is Dana's request to be a new member
+- **THEN** once the snapshot for D is decrypted, its records include the member Dana and two roster records, each unit's value and stamp the same as those of the three events in the approval request; the other records are each of Taylor's phone's original records
 
-#### Scenario: 快照傳不上去
+#### Scenario: the snapshot cannot be uploaded
 
-- **WHEN** 上傳快照的第 0 塊被拒絕，原因是快照存滿了
-- **THEN** API 沒有收到同意的請求；跳出「Unable to Approve」（SHARING-200.2）
+- **WHEN** the zeroth chunk of the snapshot upload is refused, with the reason snapshots full
+- **THEN** the API receives no approval request; "Unable to Approve" shows (SHARING-200.2)
 
-### Requirement: SHARING-198.1 群組鑰匙裝在只有申請的手機打得開的 box 裡
+### Requirement: SHARING-198.1 The group key is in a box only the requesting phone can open
 
-WHEN 送同意的請求，the mobile app SHALL 讓 `box` 是這樣裝的 box（SHARING-8.1）：交出方的私鑰是這支手機的 box 私鑰（SHARING-136.1），`senderKey` 是它的公開金鑰；收受方的公開金鑰是申請的 `boxKey`；salt 是交接的 salt，也就是從邀請的字串那 32 bytes 導出的金鑰，用途是 `shared-expense/invite/handover/v1`，導出時不給 salt（SHARING-12.1）；情境是四行以換行（`0x0A`）相連、最後一行後面沒有換行的 UTF-8：`shared-expense/invite/handover/v1`、邀請的代號、群組 ID，和 `epoch` 的十進位寫法；nonce 是 `expo-crypto` 給的 24 bytes，每次都是新的。box 的內容是 JSON 物件 `{"keys":[{"epoch":<鑰匙世代>,"key":"<群組鑰匙的 64 個小寫十六進位字元>"}]}`（`JSON.stringify`，沒有多餘的空白，UTF-8）：從那份快照的鑰匙世代到 `epoch` 的每一把群組鑰匙各一項，依世代由小到大。沒有邀請的字串的人算不出交接的 salt，所以 API 換掉公開金鑰或 box，申請的手機就打不開。
+WHEN sending the approval request, the mobile app SHALL make `box` a box sealed like this (SHARING-8.1): the sender's private key is this phone's box private key (SHARING-136.1), and `senderKey` is its public key; the recipient's public key is the request's `boxKey`; the salt is the handover salt, that is, the key derived from the 32 bytes of the invite's secret, with the purpose `shared-expense/invite/handover/v1` and no salt given when deriving (SHARING-12.1); the context is four lines joined by newlines (`0x0A`), with no newline after the last line, encoded in UTF-8: `shared-expense/invite/handover/v1`, the invite's code, the group ID, and `epoch` written in decimal; the nonce is 24 bytes that `expo-crypto` gives, a new one each time. The box's content is the JSON object `{"keys":[{"epoch":<key epoch>,"key":"<the group key's 64 lowercase hexadecimal characters>"}]}` (`JSON.stringify`, with no extra spaces, encoded in UTF-8): one item for each group key from that snapshot's key epoch to `epoch`, in ascending order of epoch. Someone without the invite's secret cannot compute the handover salt, so when the API swaps the public key or the box, the requesting phone cannot open it.
 
-#### Scenario: 申請的手機打得開
+#### Scenario: the requesting phone can open it
 
-- **WHEN** Taylor 的手機同意 Dana
-- **THEN** 用 Dana 的手機的 box 私鑰、請求的 `senderKey`、從 S 導出的交接的 salt，和 `shared-expense/invite/handover/v1`、代號 A、Brisbane 的群組 ID、`1` 這四行的情境打開 `box`，得到 `{"keys":[{"epoch":1,"key":"<Brisbane 鑰匙世代 1 的群組鑰匙>"}]}`；`senderKey` 是這支手機的 box 私鑰的公開金鑰；`box` 的第 2 到第 25 個 byte 是 `expo-crypto` 給的 24 bytes
+- **WHEN** Taylor's phone approves Dana
+- **THEN** opening `box` with Dana's phone's box private key, the request's `senderKey`, the handover salt derived from S, and the context of the four lines `shared-expense/invite/handover/v1`, code A, Brisbane's group ID and `1` gives `{"keys":[{"epoch":1,"key":"<Brisbane's group key of key epoch 1>"}]}`; `senderKey` is the public key of this phone's box private key; the 2nd to the 25th byte of `box` are the 24 bytes that `expo-crypto` gave
 
-#### Scenario: 少了字串就打不開
+#### Scenario: without the secret it cannot be opened
 
-- **WHEN** 打開時不給 salt，改用從 S2 導出的 salt，把情境的代號換成代號 B，把群組 ID 換成 Tokyo 的，或把 `senderKey` 換成別把公開金鑰
-- **THEN** 都打不開
+- **WHEN** it is opened with no salt, with the salt derived from S2 instead, with code B in place of the context's code, with Tokyo's group ID in place of the group ID, or with another public key in place of `senderKey`
+- **THEN** in each case, it cannot be opened
 
-### Requirement: SHARING-199.1 API 回答同意好了之後同步，新成員才進到本機資料
+### Requirement: SHARING-199.1 Syncs after the API answers that it is approved, and only then does the new member enter the local data
 
-WHEN API 回答同意好了，the mobile app SHALL 同步這個共同帳本一次，下載到自己剛才送出的事件並照常套用（SYNC-28.3），新成員和名冊紀錄是這時才存進本機資料的；再列出申請（SHARING-190.2）。之後 Members 列出新成員，有手機的成員顯示「Joined」（GROUPS-24.5），名片也照新的成員更新（SHARING-109.2）。
+WHEN the API answers that it is approved, the mobile app SHALL sync this shared ledger once, downloading the events it has just sent and applying them as usual (SYNC-28.3): only then are the new member and the roster records stored in the local data; then it lists requests again (SHARING-190.2). After that, Members lists the new member, members with a phone show "Joined" (GROUPS-24.5), and the card is updated for the new members too (SHARING-109.2).
 
-#### Scenario: 同意 Dana 之後
+#### Scenario: after approving Dana
 
-- **WHEN** Taylor 的手機同意 Dana 當新成員的申請，API 回答同意好了
-- **THEN** Members 的成員由上而下是「Taylor (You)」、「Casey」、「Blake」和「Dana」，Dana 那一列有「Joined」；沒有申請那一區；本機資料沒有待上傳的事件；API 收到新的名片，最後一位是 Dana，`hasDevice` 是 `true`
+- **WHEN** Taylor's phone approves Dana's request to be a new member, and the API answers that it is approved
+- **THEN** the members on Members, from top to bottom, are "Taylor (You)", "Casey", "Blake" and "Dana", and Dana's row has "Joined"; there is no requests section; the local data has no events waiting to upload; the API receives a new card, whose last member is Dana, whose `hasDevice` is `true`
 
-#### Scenario: 同意 Dana 當 Casey 之後
+#### Scenario: after approving Dana as Casey
 
-- **WHEN** Taylor 的手機同意 Dana 當 Casey 的申請
-- **THEN** Members 的成員仍是三位，Casey 那一列有「Joined」；新的名片上 Casey 的 `hasDevice` 是 `true`
+- **WHEN** Taylor's phone approves Dana's request to be Casey
+- **THEN** Members still has three members, and Casey's row has "Joined"; on the new card, Casey's `hasDevice` is `true`
 
-### Requirement: SHARING-200.2 同意沒成功時說明原因，申請還在
+### Requirement: SHARING-200.2 Explains why when the approval does not succeed, and the request is still there
 
-IF 同意沒有做完，THEN the mobile app SHALL 不因此改本機資料，收到的申請還在，並跳出標題是「Unable to Approve」的提示框，訊息依原因：同意之前最後那一次同步停在一個沒有得到回應的請求，或替申請的手機上傳快照、送同意的請求沒有得到回應時，「Connect to the internet and try again.」；API 拒絕同意，原因是沒有這個申請時，「This request has already been answered.」，並再列出申請（SHARING-190.2），別的成員處理過了、申請的手機取消了或換了內容都是這樣；原因是成員手機滿了時，「This group is full. A shared group can have up to 20 members.」；同步之後這支手機已經沒有那個申請的邀請時——同步帶來了撤回，或它照校正後的時間到期了——不上傳快照也不送同意，訊息是「This request has already been answered.」，並再列出申請（SHARING-190.2），所以它不再是收到的申請：邀請不再有效時 API 不再存著它的申請（SHARING-174.1）；同步之後這個申請變成不能同意時，SHARING-194.2 那個原因的那一句；其他情況——最後那一次同步開頭的下載得到了回應卻沒有做完、同步之後還有待上傳的事件、沒有群組鑰匙、替申請的手機上傳的快照太大或存滿了、別的拒絕和看不懂的回應——「Something went wrong. Try again later.」。最後那一次同步，是 SHARING-195.3 的第二次同步，沒有第二次時就是第一次；它的請求，是同步開頭的下載、落後時下載給這支手機的快照（SYNC-164.1）、上傳事件，和上傳之後的下載（SYNC-160.2）。它停在一個沒有得到回應的請求，是這些請求裡它送的最後一個沒有得到回應：下載和下載快照沒有得到回應時，同步就到此為止；上傳的一批沒有得到回應時，這次同步前面沒有別的一批得到確認，也到此為止，前面有一批得到確認，就還會照 SYNC-160.2 再下載，那個下載得到了回應，這次同步就不是停在沒有得到回應的請求，這時還有待上傳的事件，照其他情況。最後那一次同步上傳之後的下載得到了回應、卻不是一頁時（SYNC-160.2），同意照常做下去：這支手機的 cursor 還沒有涵蓋它剛上傳的事件，API 說沒有跟上時照下面再同步、再送。同步最後替別支成員手機上傳的快照（SYNC-166.1）不是為了這次同意：它沒有得到回應、被拒絕、太大或存滿了，同意都照常做下去，不跳出提示框。IF API 拒絕同意，原因是沒有跟上，THEN the mobile app SHALL 不跳出提示框，再同步，再照 SHARING-195.3 在同一個 transaction 裡看一次能不能同意並記下 cursor，用同一份快照和同樣的事件再送同意的請求，`cursor` 是這次記下的；這時不能同意了就不再送，訊息是 SHARING-194.2 那個原因的那一句。一次同意這樣最多再送兩次，第三次還是沒有跟上，就照其他情況。IF 原因是沒有快照，THEN the mobile app SHALL 重新上傳一份快照再送一次，再被拒絕就照其他情況。
+IF the approval is not completed, THEN the mobile app SHALL not change the local data because of it, keep the received request, and show an alert titled "Unable to Approve", with a message depending on the reason: when the last sync before the approval stopped at a request that got no response, or uploading the snapshot for the requesting phone or sending the approval request got no response, "Connect to the internet and try again."; when the API refuses the approval with the reason no such request, "This request has already been answered.", and it lists requests again (SHARING-190.2), which is what happens when another member has handled it, or the requesting phone has cancelled it or changed its content; with the reason member phones full, "This group is full. A shared group can have up to 20 members."; when, after the sync, this phone no longer has that request's invite—the sync brought a revocation, or the invite has expired by the corrected time—it uploads no snapshot and sends no approval, the message is "This request has already been answered.", and it lists requests again (SHARING-190.2), so it is no longer a received request: when the invite is no longer valid, the API no longer keeps its requests (SHARING-174.1); when, after the sync, this request can no longer be approved, the sentence for that reason in SHARING-194.2; in other cases—the download at the start of the last sync got a response but did not finish, there are still events waiting to upload after the sync, there is no group key, the snapshot uploaded for the requesting phone is too large or snapshots are full, other refusals, and a response the phone cannot read—"Something went wrong. Try again later.". The last sync is SHARING-195.3's second sync, or the first when there is no second; its requests are the download at the start of the sync, the download of the snapshot for this phone when it has fallen behind (SYNC-164.1), the uploads of events, and the download after the upload (SYNC-160.2). It stops at a request that got no response when the last of these requests it sent got no response: when a download or the snapshot download gets no response, the sync ends there; when a batch of the upload gets no response, the sync also ends there if no earlier batch in this sync was confirmed, and if an earlier batch was confirmed, it still downloads again as SYNC-160.2 says, and when that download gets a response, this sync does not stop at a request that got no response; there are then still events waiting to upload, which falls under other cases. When the download after the upload in the last sync gets a response that is not a page (SYNC-160.2), the approval goes on as usual: this phone's cursor does not yet cover the events it has just uploaded, and when the API says it is behind, it syncs again and sends again as below. The snapshot the sync uploads at its end for another member phone (SYNC-166.1) is not for this approval: whether it gets no response, is refused, is too large, or snapshots are full, the approval goes on as usual, and no alert shows. IF the API refuses the approval with the reason behind, THEN the mobile app SHALL show no alert, sync again, check again in one transaction as SHARING-195.3 says whether it can be approved and record the cursor, and send the approval request again with the same snapshot and the same events, `cursor` being the one recorded this time; when it can no longer be approved, it does not send again, and the message is the sentence for that reason in SHARING-194.2. One approval sends again this way at most two times; when it is still behind the third time, it falls under other cases. IF the reason is no snapshot, THEN the mobile app SHALL upload a snapshot again and send again, and when it is refused again, it falls under other cases.
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** 手機沒有網路，在 Dana 的選單按「Approve」
-- **THEN** 跳出「Unable to Approve」，訊息是「Connect to the internet and try again.」；Dana 那一列還在；本機資料沒有 Dana，沒有待上傳的事件
+- **WHEN** the phone has no network, and "Approve" is tapped in Dana's menu
+- **THEN** "Unable to Approve" shows, with the message "Connect to the internet and try again."; Dana's row is still there; the local data has no Dana and no events waiting to upload
 
-#### Scenario: 第二次同步上傳之後的下載沒有得到回應
+#### Scenario: the download after the upload in the second sync gets no response
 
-- **WHEN** Taylor 的手機有一個待上傳的事件，在 Dana 的選單按「Approve」；第一次同步上傳之後下載的時候又存了一個變更（SYNC-160.2），第二次同步上傳了它，API 確認之後，上傳之後的下載沒有得到回應
-- **THEN** API 沒有收到快照的分塊和同意的請求；跳出「Unable to Approve」，訊息是「Connect to the internet and try again.」；Dana 那一列還在
+- **WHEN** Taylor's phone has one event waiting to upload, and "Approve" is tapped in Dana's menu; while the first sync downloads after its upload, another change is saved (SYNC-160.2), the second sync uploads it, and after the API confirms it, the download after the upload gets no response
+- **THEN** the API receives neither the snapshot's chunks nor the approval request; "Unable to Approve" shows, with the message "Connect to the internet and try again."; Dana's row is still there
 
-#### Scenario: 上傳之後的下載得到的回應不是一頁
+#### Scenario: the response to the download after the upload is not a page
 
-- **WHEN** Taylor 的手機有一個待上傳的事件，在 Dana 的選單按「Approve」；第一次同步上傳之後下載的時候又存了一個變更（SYNC-160.2），第二次同步上傳了它，API 確認之後，對上傳之後的下載回 500
-- **THEN** 沒有跳出提示框；API 收到給 D 的快照的每一塊和第一個同意的請求，拒絕它，原因是沒有跟上；這支手機再同步，送第二個同意的請求，API 回答同意好了
+- **WHEN** Taylor's phone has one event waiting to upload, and "Approve" is tapped in Dana's menu; while the first sync downloads after its upload, another change is saved (SYNC-160.2), the second sync uploads it, and after the API confirms it, the API answers 500 to the download after the upload
+- **THEN** no alert shows; the API receives every chunk of the snapshot for D and the first approval request, and refuses it, with the reason behind; this phone syncs again and sends the second approval request, and the API answers that it is approved
 
-#### Scenario: 上傳的後面一批沒有得到回應，之後的下載有回應
+#### Scenario: the later batch of the upload gets no response, and the download after it gets a response
 
-- **WHEN** Taylor 的手機有一個待上傳的事件，在 Dana 的選單按「Approve」；第一次同步上傳之後下載的時候又存了 101 個變更，第二次同步分兩批上傳它們（SYNC-76.1）：API 確認了前一批的 100 個，後一批沒有得到回應，上傳之後的下載得到一頁
-- **THEN** API 沒有收到快照的分塊和同意的請求；跳出「Unable to Approve」，訊息是「Something went wrong. Try again later.」；這支手機還有一個待上傳的事件，Dana 那一列還在
+- **WHEN** Taylor's phone has one event waiting to upload, and "Approve" is tapped in Dana's menu; while the first sync downloads after its upload, 101 more changes are saved, and the second sync uploads them in two batches (SYNC-76.1): the API confirms the 100 of the earlier batch, the later batch gets no response, and the download after the upload gets a page
+- **THEN** the API receives neither the snapshot's chunks nor the approval request; "Unable to Approve" shows, with the message "Something went wrong. Try again later."; this phone still has one event waiting to upload, and Dana's row is still there
 
-#### Scenario: 替別支成員手機上傳的快照沒有得到回應
+#### Scenario: the snapshot uploaded for another member phone gets no response
 
-- **WHEN** Dana 的手機加入之後，Taylor 的手機在等快照（SYNC-162.1）；Evan 申請當新成員，Dana 的手機在他的選單按「Approve」；同步最後替 Taylor 的手機上傳的快照沒有得到回應
-- **THEN** 沒有跳出提示框；API 接著收到給 Evan 的手機的快照的每一塊和一個同意的請求，回答同意好了，Evan 的手機是成員手機
+- **WHEN** after Dana's phone has joined, Taylor's phone is waiting for a snapshot (SYNC-162.1); Evan requests to be a new member, and Dana's phone taps "Approve" in Evan's menu; the snapshot the sync uploads at its end for Taylor's phone gets no response
+- **THEN** no alert shows; the API then receives every chunk of the snapshot for Evan's phone and one approval request, and answers that it is approved, and Evan's phone is a member phone
 
-#### Scenario: 別的成員已經處理過
+#### Scenario: another member has already handled it
 
-- **WHEN** API 拒絕同意的請求，原因是沒有這個申請；之後列出時 API 上沒有申請
-- **THEN** 跳出「Unable to Approve」，訊息是「This request has already been answered.」；Members 沒有申請那一區
+- **WHEN** the API refuses the approval request, with the reason no such request; afterwards, when requests are listed, there are no requests on the API
+- **THEN** "Unable to Approve" shows, with the message "This request has already been answered."; Members has no requests section
 
-#### Scenario: 成員手機滿了
+#### Scenario: member phones full
 
-- **WHEN** API 拒絕同意的請求，原因是成員手機滿了
-- **THEN** 訊息是「This group is full. A shared group can have up to 20 members.」
+- **WHEN** the API refuses the approval request, with the reason member phones full
+- **THEN** the message is "This group is full. A shared group can have up to 20 members."
 
-#### Scenario: 同步之後變成不能同意
+#### Scenario: it can no longer be approved after the sync
 
-- **WHEN** Dana 申請當 Casey；按「Approve」之後的那次同步，下載到代表 Casey 的別支手機的名冊紀錄
-- **THEN** API 沒有收到快照的分塊和同意的請求；訊息是「Casey has already joined from another phone. This request can't be approved.」
+- **WHEN** Dana requests to be Casey; the sync after "Approve" is tapped downloads the roster record of another phone representing Casey
+- **THEN** the API receives neither the snapshot's chunks nor the approval request; the message is "Casey has already joined from another phone. This request can't be approved."
 
-#### Scenario: 同步之後邀請已經被撤回
+#### Scenario: after the sync, the invite has already been revoked
 
-- **WHEN** Dana 申請當新成員；別支手機撤回了邀請，Taylor 的手機還沒同步到；在 Dana 的選單按「Approve」
-- **THEN** API 沒有收到快照的分塊和同意的請求；跳出「Unable to Approve」，訊息是「This request has already been answered.」；Members 沒有申請那一區
+- **WHEN** Dana requests to be a new member; another phone has revoked the invite, which Taylor's phone has not synced yet; "Approve" is tapped in Dana's menu
+- **THEN** the API receives neither the snapshot's chunks nor the approval request; "Unable to Approve" shows, with the message "This request has already been answered."; Members has no requests section
 
-#### Scenario: 沒有跟上時再同步、再送
+#### Scenario: syncing again and sending again when behind
 
-- **WHEN** API 拒絕第一個同意的請求，原因是沒有跟上，這時 Brisbane 多了別支手機的一個事件
-- **THEN** 沒有跳出提示框；API 接著收到 Brisbane 的下載和第二個同意的請求，它的 `cursor` 比第一個大 1，`snapshotId` 和 `events` 和第一個一樣；API 回答同意好了之後，Dana 是成員
+- **WHEN** the API refuses the first approval request, with the reason behind, and Brisbane has one more event from another phone at that time
+- **THEN** no alert shows; the API then receives Brisbane's download and the second approval request, whose `cursor` is 1 above the first's, and whose `snapshotId` and `events` are the same as the first's; after the API answers that it is approved, Dana is a member
 
-#### Scenario: 一直沒有跟上
+#### Scenario: behind every time
 
-- **WHEN** API 每次都拒絕同意的請求，原因是沒有跟上
-- **THEN** API 一共收到三個同意的請求；之後跳出「Unable to Approve」，訊息是「Something went wrong. Try again later.」
+- **WHEN** the API refuses the approval request every time, with the reason behind
+- **THEN** the API receives three approval requests in all; afterwards "Unable to Approve" shows, with the message "Something went wrong. Try again later."
 
-#### Scenario: 沒有快照時重新上傳
+#### Scenario: uploading again when there is no snapshot
 
-- **WHEN** API 拒絕第一個同意的請求，原因是沒有快照
-- **THEN** API 接著收到另一份快照的每一塊和第二個同意的請求，它的 `snapshotId` 是新的那一份的；再被拒絕，原因是沒有快照時，跳出「Something went wrong. Try again later.」
+- **WHEN** the API refuses the first approval request, with the reason no snapshot
+- **THEN** the API then receives every chunk of another snapshot and the second approval request, whose `snapshotId` is the new snapshot's; when it is refused again, with the reason no snapshot, "Something went wrong. Try again later." shows
 
-#### Scenario: 其他情況
+#### Scenario: other cases
 
-- **WHEN** Brisbane 有傳不上去的待上傳事件（群組滿了，SYNC-82.1）；或 API 拒絕同意，原因是鑰匙世代；或回 500
-- **THEN** 都跳出「Unable to Approve」，訊息是「Something went wrong. Try again later.」；Dana 那一列還在
+- **WHEN** Brisbane has events waiting to upload that cannot be uploaded (group full, SYNC-82.1); or the API refuses the approval with the reason key epoch; or it answers 500
+- **THEN** in each case, "Unable to Approve" shows, with the message "Something went wrong. Try again later."; Dana's row is still there
 
 ### Requirement: SHARING-395.1 同意的請求因為時鐘被拒絕，或時間差在取時間戳記之後變了時，重做事件和快照，不把原來的內容送出去
 
