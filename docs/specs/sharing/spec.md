@@ -2090,12 +2090,12 @@ WHEN preparing the invite, and the group is not a shared ledger yet, the mobile 
 #### Scenario: from then on, changes are written as events
 
 - **WHEN** Brisbane is then renamed to "Brissie"
-- **THEN** the events waiting to upload have one more, a group event, whose stamp's device ID is this phone's device ID, and the milliseconds of the version its name is based on are the corrected time at the moment "Invite with Link" was tapped
+- **THEN** there is one more event waiting to upload, a group event, whose stamp's device ID is this phone's device ID, and the milliseconds of the version its name is based on are the corrected time at the moment "Invite with Link" was tapped
 
 #### Scenario: a group that already has data
 
 - **WHEN** Brisbane has Casey, Blake and the expense Dinner, "Invite with Link" is tapped, and the invite is created
-- **THEN** the only event waiting to upload is the invite's, with no event for Dinner, the members or the categories; only when Dinner's title is afterwards changed to "Supper" do the events waiting to upload have one more, an expense event
+- **THEN** the only event waiting to upload is the invite's, with no event for Dinner, the members or the categories; only when Dinner's title is afterwards changed to "Supper" is there one more event waiting to upload, an expense event
 
 #### Scenario: using the corrected time
 
@@ -2256,7 +2256,7 @@ WHEN preparing the invite, and this group is a shared ledger, and none of the in
 #### Scenario: after expiry
 
 - **WHEN** "Invite with Link" is tapped when the phone's clock is T+604,800,000
-- **THEN** the API receives a request that creates an invite, whose code differs from the original one; Invite shows the new link and "Expires Dec 2, 2026"; the events waiting to upload have one more, the new invite's event
+- **THEN** the API receives a request that creates an invite, whose code differs from the original one; Invite shows the new link and "Expires Dec 2, 2026"; there is one more event waiting to upload, the new invite's event
 
 ### Requirement: SHARING-102.1 Revoking an invite
 
@@ -2265,7 +2265,7 @@ WHEN the user taps "Revoke Link" on Invite, the mobile app SHALL first show an a
 #### Scenario: revoking
 
 - **WHEN** "Revoke Link" is tapped on Brisbane's Invite, and then "Revoke"
-- **THEN** the API receives a `DELETE` with no body to `/groups/<Brisbane's group ID>/invites/<code>`; the events waiting to upload have one more, an event permanently deleting this invite; Invite closes, and Members is shown
+- **THEN** the API receives a `DELETE` with no body to `/groups/<Brisbane's group ID>/invites/<code>`; there is one more event waiting to upload, an event permanently deleting this invite; Invite closes, and Members is shown
 
 #### Scenario: inviting again after revoking
 
@@ -2294,7 +2294,7 @@ IF the request that revokes the invite gets no answer that it is revoked, or the
 #### Scenario: the API revoked it, but the phone cannot store it
 
 - **WHEN** the API answers that it is revoked, but the local data cannot be written to at that moment; after it recovers, "Revoke Link" and "Revoke" are tapped again
-- **THEN** first "Unable to Revoke Link" shows, with the message "Something went wrong. Try again later.", Invite still shows the original link, and no more events are written; after revoking again, Invite closes, and the events waiting to upload have one more, an event permanently deleting this invite
+- **THEN** first "Unable to Revoke Link" shows, with the message "Something went wrong. Try again later.", Invite still shows the original link, and no more events are written; after revoking again, Invite closes, and there is one more event waiting to upload, an event permanently deleting this invite
 
 ### Requirement: SHARING-104.1 Explains that inviting needs a connection when the API cannot be reached
 
@@ -3370,7 +3370,7 @@ IF the request that cancels a request gets no answer that the request is cancell
 #### Scenario: cancelling meets an approval
 
 - **WHEN** while Join Group shows "Waiting for Approval", a member approves this request; before this phone has learned of it by asking, "Cancel Request" is tapped, and then "Cancel Request" in the alert
-- **THEN** the API refuses the request that cancels a request, with the reason already a member; no alert shows; the API then receives the request that asks for the result, and answers that it is approved; this phone has joined, Join Group closes, and Brisbane's screen shows (SHARING-220.1)
+- **THEN** the API refuses the request that cancels a request, with the reason already a member; no alert shows; the API then receives the request that asks for the result, and answers that it is approved; this phone has fully joined, Join Group closes, and Brisbane's screen shows (SHARING-220.1)
 
 ### Requirement: SHARING-144.2 Bookkeeping as usual while waiting, and the request is still there after a relaunch
 
@@ -4206,1394 +4206,1394 @@ IF the approval is not completed, THEN the mobile app SHALL not change the local
 - **WHEN** Brisbane has events waiting to upload that cannot be uploaded (group full, SYNC-82.1); or the API refuses the approval with the reason key epoch; or it answers 500
 - **THEN** in each case, "Unable to Approve" shows, with the message "Something went wrong. Try again later."; Dana's row is still there
 
-### Requirement: SHARING-395.1 同意的請求因為時鐘被拒絕，或時間差在取時間戳記之後變了時，重做事件和快照，不把原來的內容送出去
+### Requirement: SHARING-395.1 When one of an approval's requests is refused with the reason clock, or the clock offset changes after the stamps are taken, redoes the events and the snapshot, and does not send the original body
 
-WHEN 同意一個申請（SHARING-195.3；要接手的申請照 SHARING-322.1）而在那個 transaction 裡取時間戳記，the mobile app SHALL 在同一個 transaction 裡記下這時本機資料存著的時間差（SHARING-27.2）：這次同意的事件的時間戳記是照它取的。IF 之後替申請的手機上傳快照的一塊的請求，或同意、接手的請求，被 API 因為時鐘拒絕，而回應帶著 API 的時間，THEN the mobile app SHALL 照 SHARING-27.2 把時間差改好存下，但不把原來的內容再送一次，而是照下面重做：SHARING-27.2 存好時間差之後向呼叫的一方要內容，快照的一塊在這時不給內容，所以是那一條的「向呼叫的一方要內容時它失敗的話，送請求失敗，不再送」；同意、接手的請求在這時給的是重做之後的內容。sync 的 SYNC-377.1 等過之後再送的那一塊這樣被拒絕時也一樣，不照那一條再送。IF 替申請的手機開始上傳一份快照之前，或送同意、接手的請求之前——因為沒有跟上或沒有快照再上傳、再送的那幾次也算（SHARING-200.2、SHARING-326.1）——本機資料存著的時間差不是取時間戳記時記下的那一個，THEN the mobile app SHALL 不送那個請求，也照下面重做：這時時間差是被不是這次同意的請求改掉的，像別的共同帳本的同步、列出申請，或沒有跟上時的那次同步；這次同意的請求用新的時間差簽名，不會被拒絕，照舊的時間差取的時間戳記卻可能比 API 的時間晚超過 10 分鐘。
+WHEN approving a request (SHARING-195.3; a takeover request follows SHARING-322.1) takes stamps in that transaction, the mobile app SHALL record, in the same transaction, the clock offset the local data stores at that moment (SHARING-27.2): the stamps of this approval's events are taken by it. IF afterwards the request that uploads a chunk of the snapshot for the requesting phone, or the approval request or the request of the takeover API, is refused by the API with the reason clock, and the response carries the API's time, THEN the mobile app SHALL change the clock offset and store it as SHARING-27.2 says, but not send the original body again, and instead redo as below: SHARING-27.2 asks the caller for the body after storing the clock offset, and a chunk of the snapshot gives no body at that moment, so it is that requirement's "When the caller fails as it is asked for the body, sending a request fails, and the request is not sent again"; the approval request and the request of the takeover API give, at that moment, the body after the redo. The same holds when the chunk that sync's SYNC-377.1 sends again after waiting is refused this way: it is not sent again as that requirement says. IF, before starting to upload a snapshot for the requesting phone, or before sending the approval request or the request of the takeover API—the times it uploads again and sends again because of behind or no snapshot count too (SHARING-200.2, SHARING-326.1)—the clock offset the local data stores is not the one recorded when the stamps were taken, THEN the mobile app SHALL not send that request, and redo as below too: the clock offset was then changed by a request that is not one of this approval's requests, such as another shared ledger's sync, listing requests, or the sync done when it is behind; this approval's requests are signed with the new clock offset and are not refused, yet stamps taken by the old clock offset may be later than the API's time by more than 10 minutes.
 
-重做是：時間差存好之後，重做 SHARING-195.3 的那個 transaction——在同一個 SQLite transaction 裡，照那一刻的本機資料再看一次這個申請能不能同意、記下這支手機在這個共同帳本的 cursor、記下這時的時間差、用這時校正後的時間替同意要寫下的事件取新的時間戳記（SHARING-196.2，接手照 SHARING-323.1，照樣先檢查過），並讀出帶著這些事件的紀錄的快照（SHARING-197.1）——再替申請的手機從第 0 塊上傳這份新的快照，快照 ID 是新的（sync 的 SYNC-116.1），原來那一份不再送任何一塊；然後送同意或接手的請求：路徑和 `request` 和原來的一樣，其餘每一欄都是照重做的這一次備的，`events` 是新取了時間戳記的事件，`snapshotId` 是新的那一份的，`cursor` 是重做時記下的，`epoch`、`senderKey` 和 `box` 照 SHARING-198.1 重新備。接手時，重做的 transaction 也重新找出要離開的手機和留下來的手機（SHARING-322.1），新的快照上傳之後產生另一把新的群組鑰匙、重新裝每一個 box（SHARING-324.1）：`remove`、`boxes`、`box` 和 `events` 都是照這一次的名冊和這一把鑰匙備的，`epoch` 是這時的鑰匙世代加 1；第一次備的那把鑰匙和那些 box 不再用，那把鑰匙沒有存下，帶著它的請求不是沒有送出，就是被 API 拒絕了。重做之後，SHARING-200.2 和 SHARING-326.1 說的同一份快照、同樣的事件、同樣的 box 和「備請求時」，指的都是重做的這一次；因為沒有跟上和沒有快照各能再送幾次，照那兩條從頭到尾一起算，不因為重做重新算。所以時鐘在同步之後、取時間戳記之前被調快的手機，不會把時間戳記比收到時間晚超過 10 分鐘、每支手機都不套用的事件（sync 的 SYNC-9.1）連同同意一起交給 API。重做時這個申請變成不能同意，或這支手機已經沒有它的邀請（照校正後的時間到期了也算）時，不上傳快照也不送請求，照 SHARING-200.2 那個原因的那一句。
+Redoing is: after the clock offset is stored, redo SHARING-195.3's transaction—in the same SQLite transaction, check again, by the local data at that moment, whether this request can be approved, record this phone's cursor in this shared ledger, record the clock offset at that moment, take new stamps with the corrected time at that moment for the events the approval is to write (SHARING-196.2; a takeover follows SHARING-323.1; checked first all the same), and read out the snapshot carrying these events' records (SHARING-197.1)—then upload this new snapshot for the requesting phone from the zeroth chunk, with a new snapshot ID (sync's SYNC-116.1), and no chunk of the original one is sent any more; then send the approval request or the request of the takeover API: the path and `request` are the same as the original's, and every other field is prepared by this redo: `events` is the events with the new stamps, `snapshotId` is the new snapshot's, `cursor` is the one recorded in the redo, and `epoch`, `senderKey` and `box` are prepared again as SHARING-198.1 says. For a takeover, the redone transaction also finds the phones leaving and the phones staying again (SHARING-322.1), and once the new snapshot is uploaded, it generates another new group key and seals every box again (SHARING-324.1): `remove`, `boxes`, `box` and `events` are all prepared by this time's roster and this key, and `epoch` is the key epoch at that time plus 1; the key prepared the first time and those boxes are no longer used: that key was not stored, and the request carrying it was either not sent or refused by the API. After the redo, the same snapshot, the same events, the same boxes and "when preparing the request" that SHARING-200.2 and SHARING-326.1 speak of all refer to the redone one; how many times it can send again for behind and for no snapshot is counted from beginning to end as those two requirements say, and is not counted anew because of the redo. So a phone whose clock is set ahead after the sync and before the stamps are taken does not hand the API, along with the approval, events whose stamps are later than their received times by more than 10 minutes, which no phone applies (sync's SYNC-9.1). When, in the redo, this request can no longer be approved, or this phone no longer has its invite (including when it has expired by the corrected time), it uploads no snapshot and sends no request, and follows SHARING-200.2's sentence for that reason.
 
-一次同意只重做一次，不論是因為被拒絕還是因為時間差變了：重做之後，這次同意的請求——新的快照的一塊，或同意、接手的請求——又因為時鐘被拒絕時，照樣把時間差改好存下，不再送也不再重做；重做之後，在上面說的那幾個時候時間差又不是重做時記下的那一個，不送那個請求，也不再重做；兩種都是同意沒有做成，照 SHARING-200.2 的其他情況，接手照 SHARING-326.1。同意之前和沒有跟上時的那幾次同步（SHARING-195.3、SHARING-200.2）自己的請求不是這次同意的請求：它們因為時鐘被拒絕時照 SHARING-27.2 校正再送，同步照常做下去（sync 的 SYNC-87.1），同意不因此失敗。同意之前的同步在取時間戳記之前，它改了時間差時不必重做；沒有跟上時的那次同步改了時間差時，再送同意、接手的請求之前照上面重做。
+One approval is redone only once, whether because of a refusal or because the clock offset changed: when, after the redo, one of this approval's requests—a chunk of the new snapshot, or the approval request or the request of the takeover API—is again refused with the reason clock, the clock offset is changed and stored all the same, and nothing is sent again or redone again; when, after the redo, at the times stated above, the clock offset is again not the one recorded in the redo, that request is not sent, and nothing is redone again; in each of the two cases the approval does not succeed, and it falls under SHARING-200.2's other cases, a takeover under SHARING-326.1. The own requests of the syncs before the approval and of the syncs done when it is behind (SHARING-195.3, SHARING-200.2) are not this approval's requests: when they are refused with the reason clock, they are corrected and sent again as SHARING-27.2 says, the sync goes on as usual (sync's SYNC-87.1), and the approval does not fail because of it. The sync before the approval comes before the stamps are taken, so when it changes the clock offset, no redo is needed; when the sync done when it is behind changes the clock offset, the approval is redone as above before the approval request or the request of the takeover API is sent again.
 
-#### Scenario: 時鐘在同步之後、取時間戳記之前被調快 12 分鐘
+#### Scenario: the clock is set 12 minutes ahead after the sync and before the stamps are taken
 
-- **WHEN** 手機的時鐘和 API 的時間是 T+60,000，Taylor 的手機第一次同意別人，同意的是 Dana 當新成員的申請；同意之前的同步的下載得到回應之後，手機的時鐘被調成 T+780,000
-- **THEN** API 依序收到：一份快照的第 0 塊，請求時間是 T+780,000，因為時鐘被拒絕；另一份快照的第 0 塊，快照 ID 不同，請求時間是 T+60,000；一個同意的請求，`snapshotId` 是第二份的，三個事件的時間戳記依序是 `T+60000/0/<這支手機的裝置 ID>`、`T+60001/0/…` 和 `T+60002/0/…`。第一份快照的第 0 塊沒有再送。給 D 的快照是第二份，它的紀錄的時間戳記和這三個事件的一樣。Dana 的手機加入、兩支手機都同步之後，兩支手機上 Brisbane 的成員都有 Dana，兩支手機的 Brisbane 一模一樣，都沒有不套用的事件的紀錄
+- **WHEN** the phone's clock and the API's time are T+60,000, Taylor's phone approves someone for the first time, and what it approves is Dana's request to be a new member; after the download of the sync before the approval gets a response, the phone's clock is set to T+780,000
+- **THEN** the API receives, in order: the zeroth chunk of one snapshot, with request time T+780,000, refused with the reason clock; the zeroth chunk of another snapshot, with a different snapshot ID and request time T+60,000; one approval request, whose `snapshotId` is the second snapshot's, and whose three events' stamps are, in order, `T+60000/0/<this phone's device ID>`, `T+60001/0/…` and `T+60002/0/…`. The zeroth chunk of the first snapshot is not sent again. The snapshot for D is the second one, and its records' stamps are the same as those of these three events. After Dana's phone joins and the two phones each sync, on each of the two phones Brisbane's members include Dana, Brisbane is exactly the same on the two phones, and neither has any records events not applied leave
 
-#### Scenario: 同意的請求因為時鐘被拒絕
+#### Scenario: the approval request is refused with the reason clock
 
-- **WHEN** 同樣的申請；替 D 上傳的快照存好之後、送同意的請求之前，手機的時鐘被調成 T+780,000
-- **THEN** API 依序收到：第一份快照的第 0 塊；一個同意的請求，三個事件的時間戳記是 `T+60000/0/…` 到 `T+60000/2/…`，因為時鐘被拒絕；另一份快照的第 0 塊，快照 ID 不同；第二個同意的請求，`request` 和第一個一樣，`snapshotId` 是第二份的，`cursor` 是它涵蓋的序號，三個事件的時間戳記是 `T+60000/3/…` 到 `T+60000/5/…`，其中申請的手機的名冊紀錄代表的是這個請求裡那筆成員紀錄的成員 ID。API 回答同意好了；給 D 的快照是第二份。Dana 的手機加入、兩支手機都同步之後，Brisbane 的成員裡只有一位 Dana，兩支手機都沒有不套用的事件的紀錄
+- **WHEN** the same request; after the snapshot uploaded for D is stored and before the approval request is sent, the phone's clock is set to T+780,000
+- **THEN** the API receives, in order: the zeroth chunk of the first snapshot; one approval request, whose three events' stamps are `T+60000/0/…` to `T+60000/2/…`, refused with the reason clock; the zeroth chunk of another snapshot, with a different snapshot ID; the second approval request, whose `request` is the same as the first's, whose `snapshotId` is the second snapshot's, whose `cursor` is the sequence number that snapshot covers, and whose three events' stamps are `T+60000/3/…` to `T+60000/5/…`, the requesting phone's roster record among them representing the member ID of the member record in this request. The API answers that the request is approved; the snapshot for D is the second one. After Dana's phone joins and the two phones each sync, Brisbane's members have only one Dana, and neither of the two phones has any records events not applied leave
 
-#### Scenario: 重做之後又因為時鐘被拒絕
+#### Scenario: refused with the reason clock again after the redo
 
-- **WHEN** 第一個情境裡，API 拒絕第一份快照的第 0 塊之後，API 的時間變成 T+3,660,000
-- **THEN** API 一共收到兩份快照的第 0 塊，快照 ID 不同，都因為時鐘被拒絕，沒有收到同意的請求；同意沒有做成，是 SHARING-200.2 的其他情況；D 不是成員手機，申請還在，本機資料沒有 Dana，沒有待上傳的事件；這支手機接著送的請求，請求時間是 T+3,660,000
+- **WHEN** in the first scenario, after the API refuses the zeroth chunk of the first snapshot, the API's time becomes T+3,660,000
+- **THEN** the API receives the zeroth chunks of two snapshots in all, with different snapshot IDs, each refused with the reason clock, and receives no approval request; the approval does not succeed, under SHARING-200.2's other cases; D is not a member phone, the request is still there, and the local data has no Dana and no events waiting to upload; the next request this phone sends has request time T+3,660,000
 
-#### Scenario: 重做時不能同意了
+#### Scenario: it can no longer be approved in the redo
 
-- **WHEN** Dana 的手機加入之後，Evan 申請當 Casey，Taylor 的手機同意它；同意之前的同步的下載得到回應之後，手機的時鐘被調成 T+780,000；API 還沒回答快照的第 0 塊時，別支手機上傳了代表 Casey 的名冊紀錄，Taylor 的手機的 app 回到前景並同步
-- **THEN** API 只收到一份快照的第 0 塊，因為時鐘被拒絕，沒有收到同意的請求；同意沒有做成，原因是「Casey has already joined from another phone. This request can't be approved.」那一種；Evan 的手機不是成員手機，申請還在
+- **WHEN** after Dana's phone joins, Evan requests to be Casey, and Taylor's phone approves the request; after the download of the sync before the approval gets a response, the phone's clock is set to T+780,000; while the API has not answered the zeroth chunk of the snapshot yet, another phone uploads a roster record representing Casey, and on Taylor's phone the app comes back to the foreground and syncs
+- **THEN** the API receives the zeroth chunk of only one snapshot, refused with the reason clock, and no approval request; the approval does not succeed, with the reason of the kind "Casey has already joined from another phone. This request can't be approved."; Evan's phone is not a member phone, and the request is still there
 
-#### Scenario: 重做時邀請照校正後的時間已經到期
+#### Scenario: in the redo, the invite has expired by the corrected time
 
-- **WHEN** Dana 的申請列出之後，API 的時間和手機的時鐘到了邀請到期之後 1 分鐘，Taylor 的手機同意它；同意之前的同步的下載得到回應之後，手機的時鐘被調慢 12 分鐘，照這時校正後的時間邀請還沒有到期
-- **THEN** API 只收到一份快照的第 0 塊，因為時鐘被拒絕，沒有收到同意的請求；同意沒有做成，是「This request has already been answered.」那一種（SHARING-200.2）；D 不是成員手機
+- **WHEN** after Dana's request is listed, the API's time and the phone's clock reach 1 minute after the invite expires, and Taylor's phone approves the request; after the download of the sync before the approval gets a response, the phone's clock is set 12 minutes back, and by the corrected time at that moment the invite has not expired yet
+- **THEN** the API receives the zeroth chunk of only one snapshot, refused with the reason clock, and no approval request; the approval does not succeed, of the kind "This request has already been answered." (SHARING-200.2); D is not a member phone
 
-#### Scenario: 接手
+#### Scenario: a takeover
 
-- **WHEN** 新手機申請接手 Dana，Taylor 的手機同意接手；同意之前的同步的下載得到回應之後，手機的時鐘被調快 12 分鐘
-- **THEN** API 依序收到：一份快照的第 0 塊，因為時鐘被拒絕；另一份快照的第 0 塊，快照 ID 不同；一個接手的請求，`snapshotId` 是第二份的，兩個事件的時間戳記的毫秒都不比 API 的時間晚超過 300,000。API 回答接手好了；新手機加入、兩支手機都同步之後，Dana 存著的使用者 ID 是新手機的，兩支手機都沒有不套用的事件的紀錄
+- **WHEN** the new phone requests to take over Dana, and Taylor's phone approves the takeover; after the download of the sync before the approval gets a response, the phone's clock is set 12 minutes ahead
+- **THEN** the API receives, in order: the zeroth chunk of one snapshot, refused with the reason clock; the zeroth chunk of another snapshot, with a different snapshot ID; one request of the takeover API, whose `snapshotId` is the second snapshot's, and the milliseconds of whose two events' stamps are each not later than the API's time by more than 300,000. The API answers that the takeover is done; after the new phone joins and the two phones each sync, the user ID Dana stores is the new phone's, and neither of the two phones has any records events not applied leave
 
-#### Scenario: 等過之後再送的那一塊因為時鐘被拒絕
+#### Scenario: the chunk sent again after the wait is refused with the reason clock
 
-- **WHEN** 第一個情境裡，API 對第一份快照的第 0 塊回應 503
-- **THEN** 手機等 2,000 毫秒再送同一塊（sync 的 SYNC-377.1），請求時間是 T+782,000，API 因為時鐘拒絕它；這一塊沒有第三次：API 接著收到另一份快照的第 0 塊，快照 ID 不同，請求時間是 T+60,000，和一個同意的請求，`snapshotId` 是第二份的，三個事件的時間戳記是 `T+60000/0/…`、`T+60001/0/…` 和 `T+60002/0/…`。Dana 的手機加入、兩支手機都同步之後，兩支手機都沒有不套用的事件的紀錄
+- **WHEN** in the first scenario, the API answers 503 to the zeroth chunk of the first snapshot
+- **THEN** the phone waits 2,000 milliseconds and sends the same chunk again (sync's SYNC-377.1), with request time T+782,000, and the API refuses it with the reason clock; this chunk has no third time: the API next receives the zeroth chunk of another snapshot, with a different snapshot ID and request time T+60,000, and one approval request, whose `snapshotId` is the second snapshot's, and whose three events' stamps are `T+60000/0/…`, `T+60001/0/…` and `T+60002/0/…`. After Dana's phone joins and the two phones each sync, neither of the two phones has any records events not applied leave
 
-#### Scenario: 接手的請求因為時鐘被拒絕
+#### Scenario: the request of the takeover API is refused with the reason clock
 
-- **WHEN** 新手機申請接手 Dana，Taylor 的手機同意接手；替新手機上傳的快照存好之後、送接手的請求之前，手機的時鐘被調快 12 分鐘
-- **THEN** API 依序收到：第一份快照的第 0 塊；一個接手的請求，因為時鐘被拒絕；另一份快照的第 0 塊，快照 ID 不同；第二個接手的請求，`request` 和第一個一樣，`snapshotId` 是第二份的，`epoch` 是 2，`remove` 是 Dana 的舊手機，`boxes` 只有給 Taylor 的手機的。第二個請求裡給 Taylor 的手機和給新手機的 box 裝的是同一把鑰匙，和第一個請求的不是同一把；它的兩個事件用這把鑰匙解得開，時間戳記和第一個請求的不同。API 回答接手好了；Taylor 的手機存下的世代 2 的群組鑰匙是第二把。新手機加入、兩支手機都同步之後，Dana 存著的使用者 ID 是新手機的，兩支手機都沒有不套用的事件的紀錄
+- **WHEN** the new phone requests to take over Dana, and Taylor's phone approves the takeover; after the snapshot uploaded for the new phone is stored and before the request of the takeover API is sent, the phone's clock is set 12 minutes ahead
+- **THEN** the API receives, in order: the zeroth chunk of the first snapshot; one request of the takeover API, refused with the reason clock; the zeroth chunk of another snapshot, with a different snapshot ID; the second request of the takeover API, whose `request` is the same as the first's, whose `snapshotId` is the second snapshot's, whose `epoch` is 2, whose `remove` is Dana's old phone, and whose `boxes` has only the one for Taylor's phone. In the second request, the boxes for Taylor's phone and for the new phone hold the same key, which is not the same as the first request's; its two events can be decrypted with this key, and their stamps differ from the first request's. The API answers that the takeover is done; the group key of epoch 2 that Taylor's phone stores is the second key. After the new phone joins and the two phones each sync, the user ID Dana stores is the new phone's, and neither of the two phones has any records events not applied leave
 
-#### Scenario: 接手重做時留下來的手機多了一支
+#### Scenario: one more phone staying when the takeover is redone
 
-- **WHEN** 同樣的接手；替新手機上傳的快照存好之後、送接手的請求之前，Dana 的手機同意了 Evan 的手機代表 Casey，Taylor 的手機同步到了，然後時鐘被調快 12 分鐘
-- **THEN** 第一個接手的請求的 `boxes` 只有給 Taylor 的手機的，它因為時鐘被拒絕；第二個接手的請求的 `boxes` 是給 Taylor 的手機和 Evan 的手機的，`remove` 是 Dana 的舊手機，Evan 的手機打得開給它的 box，裡面是第二個請求的那把鑰匙。API 回答接手好了
+- **WHEN** the same takeover; after the snapshot uploaded for the new phone is stored and before the request of the takeover API is sent, Dana's phone has approved Evan's phone to represent Casey, Taylor's phone has synced it, and then the clock is set 12 minutes ahead
+- **THEN** the first request of the takeover API has in `boxes` only the one for Taylor's phone, and it is refused with the reason clock; the second request of the takeover API has in `boxes` the ones for Taylor's phone and for Evan's phone, and its `remove` is Dana's old phone; Evan's phone can open the box for it, which holds the second request's key. The API answers that the takeover is done
 
-#### Scenario: 取了時間戳記之後、上傳快照之前，時間差被別的請求改了
+#### Scenario: after the stamps are taken and before the snapshot is uploaded, another request changes the clock offset
 
-- **WHEN** 第一個情境裡，Taylor 的手機取了時間戳記之後、送第一份快照的第 0 塊之前，這支手機另一個不是這次同意的請求因為時鐘被拒絕，時間差改成了 -720,000
-- **THEN** 這次同意的請求沒有一個被拒絕；API 只收到一份快照的第 0 塊和一個同意的請求，請求時間都是 T+60,000，三個事件的時間戳記是 `T+60000/0/…`、`T+60001/0/…` 和 `T+60002/0/…`，給 D 的快照的紀錄的時間戳記和它們一樣。Dana 的手機加入、兩支手機都同步之後，兩支手機都沒有不套用的事件的紀錄
+- **WHEN** in the first scenario, after Taylor's phone takes the stamps and before it sends the zeroth chunk of the first snapshot, another request of this phone that is not one of this approval's requests is refused with the reason clock, and the clock offset is changed to -720,000
+- **THEN** none of this approval's requests is refused; the API receives only the zeroth chunk of one snapshot and one approval request, each with request time T+60,000, whose three events' stamps are `T+60000/0/…`, `T+60001/0/…` and `T+60002/0/…`, and the stamps of the records of the snapshot for D are the same as theirs. After Dana's phone joins and the two phones each sync, neither of the two phones has any records events not applied leave
 
-#### Scenario: 快照存好之後、送同意之前，時間差被別的請求改了
+#### Scenario: after the snapshot is stored and before the approval is sent, another request changes the clock offset
 
-- **WHEN** Taylor 的手機同意 Dana 的申請；替 D 上傳的快照存好之後、送同意的請求之前，手機的時鐘被調成 T+780,000，這支手機另一個不是這次同意的請求因為時鐘被拒絕，時間差改成了 -720,000
-- **THEN** API 依序收到：第一份快照的第 0 塊；另一份快照的第 0 塊，快照 ID 不同；一個同意的請求，`snapshotId` 是第二份的，三個事件的時間戳記是 `T+60000/3/…` 到 `T+60000/5/…`。帶著第一次的事件的同意的請求沒有送出；這次同意的請求沒有一個被拒絕。API 回答同意好了，給 D 的快照是第二份
+- **WHEN** Taylor's phone approves Dana's request; after the snapshot uploaded for D is stored and before the approval request is sent, the phone's clock is set to T+780,000, another request of this phone that is not one of this approval's requests is refused with the reason clock, and the clock offset is changed to -720,000
+- **THEN** the API receives, in order: the zeroth chunk of the first snapshot; the zeroth chunk of another snapshot, with a different snapshot ID; one approval request, whose `snapshotId` is the second snapshot's, and whose three events' stamps are `T+60000/3/…` to `T+60000/5/…`. The approval request carrying the first time's events is not sent; none of this approval's requests is refused. The API answers that the request is approved, and the snapshot for D is the second one
 
-#### Scenario: 重做之後時間差又變了
+#### Scenario: the clock offset changes again after the redo
 
-- **WHEN** 上一個情境裡，第二份快照存好之後、送同意的請求之前，手機的時鐘被調回 T+60,000，這支手機另一個不是這次同意的請求又因為時鐘被拒絕，時間差改回 0
-- **THEN** API 一共收到兩份快照的第 0 塊，沒有收到同意的請求；同意沒有做成，是 SHARING-200.2 的其他情況；D 不是成員手機，申請還在，本機資料沒有 Dana，沒有待上傳的事件
+- **WHEN** in the previous scenario, after the second snapshot is stored and before the approval request is sent, the phone's clock is set back to T+60,000, another request of this phone that is not one of this approval's requests is again refused with the reason clock, and the clock offset is changed back to 0
+- **THEN** the API receives the zeroth chunks of two snapshots in all, and no approval request; the approval does not succeed, under SHARING-200.2's other cases; D is not a member phone, the request is still there, and the local data has no Dana and no events waiting to upload
 
-#### Scenario: 沒有跟上時的那次同步因為時鐘被拒絕
+#### Scenario: the sync done when it is behind is refused with the reason clock
 
-- **WHEN** API 拒絕第一個同意的請求，原因是沒有跟上；這時手機的時鐘被調成 T+780,000
-- **THEN** 接著的同步的下載因為時鐘被拒絕，校正之後再送，同步做成了；沒有跳出提示框；API 接著收到另一份快照的第 0 塊，快照 ID 不同，和第二個同意的請求，`snapshotId` 是第二份的，三個事件的時間戳記是新取的，比第一個請求的都晚，毫秒是 T+60,000，`cursor` 是重做時記下的。API 回答同意好了，給 D 的快照是第二份
+- **WHEN** the API refuses the first approval request, with the reason behind; at that moment the phone's clock is set to T+780,000
+- **THEN** the download of the following sync is refused with the reason clock, and is sent again after the correction, and the sync succeeds; no alert shows; the API next receives the zeroth chunk of another snapshot, with a different snapshot ID, and the second approval request, whose `snapshotId` is the second snapshot's, whose three events' stamps are newly taken, each later than the first request's, with milliseconds T+60,000, and whose `cursor` is the one recorded in the redo. The API answers that the request is approved, and the snapshot for D is the second one
 
-#### Scenario: 同意之前的同步因為時鐘被拒絕
+#### Scenario: the sync before the approval is refused with the reason clock
 
-- **WHEN** 手機的時鐘被調成 T+780,000 之後，Taylor 的手機同意 Dana 的申請
-- **THEN** 同意之前的同步的下載因為時鐘被拒絕，校正之後再送；API 只收到一份快照的第 0 塊和一個同意的請求，三個事件的時間戳記的毫秒是 T+60,000。API 回答同意好了
+- **WHEN** after the phone's clock is set to T+780,000, Taylor's phone approves Dana's request
+- **THEN** the download of the sync before the approval is refused with the reason clock, and is sent again after the correction; the API receives only the zeroth chunk of one snapshot and one approval request, and the milliseconds of the three events' stamps are T+60,000. The API answers that the request is approved
 
-### Requirement: SHARING-201.1 按 Decline 時送拒絕
+### Requirement: SHARING-201.1 Tapping Decline sends the rejection
 
-WHEN 使用者在申請的選單按「Decline」，the mobile app SHALL 送拒絕的請求（SHARING-172.1），路徑帶著群組 ID 和申請的裝置 ID，網址的 `request` 是選單打開時那一列的申請的內容的 SHA-256；API 回答拒絕好了之後，那個申請不再是收到的申請。拒絕不同步，不改本機資料，也不寫事件。IF 拒絕沒成功，THEN the mobile app SHALL 讓申請還在，並跳出標題是「Unable to Decline」的提示框：沒有得到回應時訊息是「Connect to the internet and try again.」；原因是沒有這個申請時是「This request has already been answered.」，並再列出申請，申請的手機換了內容時新的那一份因此還在；其他情況是「Something went wrong. Try again later.」。
+WHEN the user taps "Decline" in a request's menu, the mobile app SHALL send the rejection request (SHARING-172.1): the path carries the group ID and the requesting device ID, and the URL's `request` is the SHA-256 of the content of the request in that row when the menu opened; once the API answers that the request is rejected, that request is no longer a received request. Rejecting does not sync, does not change the local data, and writes no events. IF the rejection does not succeed, THEN the mobile app SHALL keep the request, and show an alert titled "Unable to Decline": with no response, the message is "Connect to the internet and try again."; with the reason no such request, it is "This request has already been answered.", and it lists requests again, so that when the requesting phone has changed the content, the new one is still there; in other cases it is "Something went wrong. Try again later.".
 
-#### Scenario: 拒絕 Dana
+#### Scenario: rejecting Dana
 
-- **WHEN** 在 Dana 的選單按「Decline」
-- **THEN** API 收到沒有內容的 `DELETE /groups/<Brisbane 的群組 ID>/requests/<D>?request=<Dana 的申請的內容的 SHA-256>`；Members 沒有申請那一區，Brisbane 的畫面沒有申請的按鈕；本機資料不變，沒有待上傳的事件
+- **WHEN** "Decline" is tapped in Dana's menu
+- **THEN** the API receives `DELETE /groups/<Brisbane's group ID>/requests/<D>?request=<SHA-256 of Dana's request's content>`, with no body; Members has no requests section, and Brisbane's screen has no requests button; the local data does not change, and has no events waiting to upload
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** 手機沒有網路，在 Dana 的選單按「Decline」
-- **THEN** 跳出「Unable to Decline」，訊息是「Connect to the internet and try again.」；Dana 那一列還在
+- **WHEN** the phone has no network, and "Decline" is tapped in Dana's menu
+- **THEN** "Unable to Decline" shows, with the message "Connect to the internet and try again."; Dana's row is still there
 
-#### Scenario: 別的成員已經處理過
+#### Scenario: another member has already handled it
 
-- **WHEN** API 拒絕這個請求，原因是沒有這個申請；之後列出時 API 上沒有申請
-- **THEN** 跳出「Unable to Decline」，訊息是「This request has already been answered.」；Members 沒有申請那一區
+- **WHEN** the API refuses this request, with the reason no such request; afterwards, when requests are listed, there are no requests on the API
+- **THEN** "Unable to Decline" shows, with the message "This request has already been answered."; Members has no requests section
 
-#### Scenario: 看不懂的回應
+#### Scenario: a response the phone cannot read
 
-- **WHEN** API 對拒絕的請求回 500
-- **THEN** 訊息是「Something went wrong. Try again later.」；Dana 那一列還在
+- **WHEN** the API answers 500 to the rejection request
+- **THEN** the message is "Something went wrong. Try again later."; Dana's row is still there
 
-#### Scenario: 選單打開之後申請換了內容
+#### Scenario: the request's content changes after the menu opens
 
-- **WHEN** Dana 申請當 Casey，Taylor 的手機打開她的選單；這時 Dana 的手機把申請換成當新成員；之後在選單按「Decline」
-- **THEN** API 拒絕這個請求，原因是沒有這個申請，新的那一份還在；跳出「Unable to Decline」，訊息是「This request has already been answered.」；Members 的申請那一區是「Dana」和「Wants to join as a new member」那一列
+- **WHEN** Dana requests to be Casey, and Taylor's phone opens Dana's menu; meanwhile Dana's phone changes the request to be a new member; afterwards "Decline" is tapped in the menu
+- **THEN** the API refuses this request, with the reason no such request, and the new one is still there; "Unable to Decline" shows, with the message "This request has already been answered."; the requests section of Members has the row "Dana" and "Wants to join as a new member"
 
-### Requirement: SHARING-202.1 一個共同帳本一次處理一個申請
+### Requirement: SHARING-202.1 A shared ledger handles one request at a time
 
-WHILE 一個共同帳本有申請正在處理，the mobile app SHALL 讓那個申請的那一列第二行顯示「Approving…」或「Declining…」，這個共同帳本每個申請的列都按了沒有反應；關閉 Members 不中斷處理。處理的結果到的時候 Members 已經關閉，SHALL 照樣照結果處理本機資料和收到的申請，但不跳出提示框。
+WHILE a shared ledger has a request being handled, the mobile app SHALL show "Approving…" or "Declining…" on the second line of that request's row, and tapping any request's row of this shared ledger does nothing; closing Members does not interrupt the handling. When Members is already closed as the handling's result arrives, the local data and the received requests SHALL still be handled by that result all the same, but no alert shows.
 
-#### Scenario: 同意中
+#### Scenario: while approving is in progress
 
-- **WHEN** 收到的申請有 Dana 的和另一支手機的；在 Dana 的選單按「Approve」，API 還沒回答同意的請求時，點另一個申請的那一列，再點 Dana 那一列
-- **THEN** Dana 那一列是「Dana」和「Approving…」；兩次都沒有跳出選單，API 沒有多收到同意和拒絕的請求
+- **WHEN** the received requests are Dana's and another phone's; "Approve" is tapped in Dana's menu, and while the API has not answered the approval request yet, the other request's row is tapped, then Dana's row
+- **THEN** Dana's row is "Dana" and "Approving…"; neither of the two taps shows a menu, and the API receives no further approval or rejection requests
 
-#### Scenario: 拒絕中
+#### Scenario: while rejecting is in progress
 
-- **WHEN** 在 Dana 的選單按「Decline」，API 還沒回答
-- **THEN** Dana 那一列是「Dana」和「Declining…」
+- **WHEN** "Decline" is tapped in Dana's menu, and the API has not answered yet
+- **THEN** Dana's row is "Dana" and "Declining…"
 
-#### Scenario: 關閉 Members 之後才有結果
+#### Scenario: the result arrives only after Members is closed
 
-- **WHEN** API 還沒回答同意的請求時關閉 Members；之後 API 回答同意好了，或回 500
-- **THEN** 兩種都沒有跳出提示框；同意好了時，再打開 Members 有 Dana，她那一列有「Joined」；回 500 時，再打開 Members，申請那一區仍有 Dana 那一列
+- **WHEN** while the API has not answered the approval request yet, Members is closed; afterwards the API answers that the request is approved, or answers 500
+- **THEN** in neither of the two cases does an alert show; when it is approved, Members opened again has Dana, and Dana's row has "Joined"; when it answers 500, Members opened again still has Dana's row in the requests section
 
-### Requirement: SHARING-203.1 申請的內容和群組鑰匙只以密文離開手機
+### Requirement: SHARING-203.1 The request's content and the group key leave the phone only as ciphertext
 
-The mobile app SHALL 不把申請的名字、選的成員的成員 ID、申請的使用者 ID 和 box 公開金鑰、新成員的成員 ID、群組鑰匙、邀請的字串、申請金鑰和交接的 salt 以明文放進任何請求：網址、簽名的欄位和內容裡都沒有，不論是原始的 bytes、十六進位還是 Base64。
+The mobile app SHALL not put the request's name, the chosen member's member ID, the request's user ID and box public key, the new member's member ID, the group key, the invite's secret, the request key or the handover salt in plaintext into any request: none of them is in the URL, the signed fields or the body, whether as raw bytes, hexadecimal or Base64.
 
-#### Scenario: 列出、同意和拒絕
+#### Scenario: listing, approving and rejecting
 
-- **WHEN** Dana 申請當新成員，名字是「Dana K.」；Taylor 的手機列出申請、同意她；另一支手機申請當 Casey，Taylor 的手機拒絕它
-- **THEN** API 收到的每個請求裡都找不到「Dana K.」、Dana 的使用者 ID 和 box 公開金鑰、Casey 的成員 ID、新成員的成員 ID、Brisbane 的群組鑰匙、S、申請金鑰和交接的 salt
+- **WHEN** Dana requests to be a new member, with the name "Dana K."; Taylor's phone lists requests and approves Dana; another phone requests to be Casey, and Taylor's phone rejects it
+- **THEN** none of "Dana K.", Dana's user ID and box public key, Casey's member ID, the new member's member ID, Brisbane's group key, S, the request key and the handover salt can be found in any request the API receives
 
-### Requirement: SHARING-204.1 同意和問結果的請求等不到回應時在 60 秒後放棄
+### Requirement: SHARING-204.1 A request for approving or asking for the result that gets no response in time is given up after 60 seconds
 
-IF 列出申請、同意、拒絕或問結果時送出的一個請求送出 60 秒之後還沒有收完回應，THEN the mobile app SHALL 放棄這個請求，把它當成沒有得到回應：列出照 SHARING-190.2，同意照 SHARING-200.2，拒絕照 SHARING-201.1，問結果照 SHARING-215.1；同步、上傳快照和匯入快照送的請求照 SYNC-97.1。放棄之後才到的回應不算數。這支手機之後送的請求不等被放棄的那一個。每個送出的請求各自算 60 秒：API 要求等待的時間（SHARING-28.1）不算在內，等過之後或校正時鐘之後再送的那一次重新算。
+IF a request sent when listing requests, approving, rejecting or asking for the result has not finished receiving its response 60 seconds after it was sent, THEN the mobile app SHALL give up that request and treat it as having got no response: listing follows SHARING-190.2, approving follows SHARING-200.2, rejecting follows SHARING-201.1, and asking for the result follows SHARING-215.1; the requests that syncing, uploading a snapshot and importing a snapshot send follow SYNC-97.1. A response that arrives after the request is given up does not count. Requests this phone sends afterwards do not wait for the one given up. Each request sent has its own 60 seconds: the time the API asks the phone to wait (SHARING-28.1) is not counted in them, and the retry sent after that wait or after the clock is corrected starts counting again.
 
-#### Scenario: 同意一直沒有回應
+#### Scenario: approving never gets a response
 
-- **WHEN** 在 Dana 的選單按「Approve」，API 收下了同意，卻一直沒有回答；過了 50 秒；再過 15 秒；之後 API 才回答
-- **THEN** 50 秒時 Dana 那一列是「Approving…」；再過 15 秒，跳出「Unable to Approve」，訊息是「Connect to the internet and try again.」；回答到了之後沒有別的提示框
+- **WHEN** "Approve" is tapped in Dana's menu, and the API accepts the approval but never answers; 50 seconds pass; another 15 seconds pass; only afterwards does the API answer
+- **THEN** at 50 seconds, Dana's row is "Approving…"; after another 15 seconds, "Unable to Approve" shows, with the message "Connect to the internet and try again."; after the answer arrives, no other alert shows
 
-#### Scenario: 拒絕一直沒有回應
+#### Scenario: rejecting never gets a response
 
-- **WHEN** 在 Dana 的選單按「Decline」，API 一直沒有回答；過了 65 秒
-- **THEN** 跳出「Unable to Decline」，訊息是「Connect to the internet and try again.」；Dana 那一列還在
+- **WHEN** "Decline" is tapped in Dana's menu, and the API never answers; 65 seconds pass
+- **THEN** "Unable to Decline" shows, with the message "Connect to the internet and try again."; Dana's row is still there
 
-#### Scenario: 列出和問結果一直沒有回應
+#### Scenario: listing and asking for the result never get a response
 
-- **WHEN** 列出申請的請求一直沒有回答，過了 65 秒之後使用者再打開 Members；或 Dana 的手機問結果的請求一直沒有回答，過了 65 秒之後再打開那個申請
-- **THEN** 都再送一個新的請求，不等原本的那一個；沒有跳出提示框
+- **WHEN** the request that lists requests is never answered, and after 65 seconds the user opens Members again; or the request that asks for the result from Dana's phone is never answered, and after 65 seconds that request is opened again
+- **THEN** in each case, a new request is sent again, without waiting for the original one; no alert shows
 
-### Requirement: SHARING-210.2 app 打開和打開申請時問結果
+### Requirement: SHARING-210.2 Asks for the result when the app opens and when a request is opened
 
-WHEN app 打開（sync：啟動，或從背景回到前景），the mobile app SHALL 替本機資料裡每個還沒送出、等待同意、要重選，或同意了還沒加入好的申請各問一次結果；匯入完成後回到 app 載入後的樣子（backup 的 BACKUP-14.1）不算 app 打開，匯入不連任何伺服器（BACKUP-11.3），所以匯出檔帶來的申請到 app 下一次打開才問；WHEN Join Group 為這樣的一個申請打開（從連結，SHARING-131.2；或從申請的卡片，GROUPS-108.2），或使用者在同意了還沒加入好的申請按「Try Again」（SHARING-221.1），SHALL 替那個申請問一次。問結果是送問結果的請求（SHARING-183.1），路徑帶著那個申請的代號；它不重送申請，也不取消。這些時候不問：這支手機授權失效（SHARING-29.1）；app 建置時沒有給 API 的網址；那個申請正在送出或正在取消（SHARING-134.2、SHARING-142.1）；那個申請已經在問結果或加入中，這時等的是同一次的結果。被拒絕和邀請不再有效的申請不問。還沒有結果時，Join Group 和申請的卡片顯示的和問之前一樣。
+WHEN the app opens (sync: launching, or coming back from the background to the foreground), the mobile app SHALL ask for the result once for each request in the local data that is not sent, waiting for approval, must choose again, or approved but not yet fully joined; going back to how the app is after loading when an import finishes (backup's BACKUP-14.1) does not count as the app opening, and importing connects to no server (BACKUP-11.3), so the requests an export file brings are asked about only when the app next opens; WHEN Join Group opens for one such request (from the link, SHARING-131.2; or from the request card, GROUPS-108.2), or the user taps "Try Again" on a request approved but not yet fully joined (SHARING-221.1), the result SHALL be asked for once for that request. Asking for the result is sending the request that asks for the result (SHARING-183.1), with that request's code in the path; it neither sends the request again nor cancels it. It does not ask at these times: this phone's authorization has lapsed (SHARING-29.1); the app was built without the API's URL; that request is being sent or being cancelled (SHARING-134.2, SHARING-142.1); that request is already asking for the result or joining is in progress, in which case what it waits for is the result of that same asking. A request that is rejected or whose invite is no longer valid is not asked about. While there is no result yet, Join Group and the request card show the same as before asking.
 
-#### Scenario: 重新啟動 app
+#### Scenario: relaunching the app
 
-- **WHEN** 送出申請之後關閉 Join Group，重新啟動 app
-- **THEN** API 收到一個 `GET /invites/3q2-7wEjRWeJq83vEjRWeA/request`，是簽名的請求，裝置 ID 是這支手機的；沒有收到送出申請和取消申請的請求
+- **WHEN** after sending the request, Join Group is closed, and the app is relaunched
+- **THEN** the API receives one `GET /invites/3q2-7wEjRWeJq83vEjRWeA/request`, a signed request whose device ID is this phone's; it receives no request that sends a request or cancels a request
 
-#### Scenario: 從背景回來
+#### Scenario: coming back from the background
 
-- **WHEN** 送出申請之後 app 進入背景再回到前景
-- **THEN** API 多收到一個問結果的請求
+- **WHEN** after sending the request, the app goes to the background and comes back to the foreground
+- **THEN** the API receives one more request that asks for the result
 
-#### Scenario: 打開申請
+#### Scenario: opening the request
 
-- **WHEN** 送出申請之後在 Groups 根畫面按申請的卡片；關閉之後再打開 Brisbane 的連結
-- **THEN** 兩次各收到一個問結果的請求；回答之前 Join Group 顯示「Waiting for Approval」
+- **WHEN** after sending the request, the request card is tapped on the Groups root screen; after Join Group is closed, Brisbane's link is opened again
+- **THEN** each of the two times, one request that asks for the result is received; before the answer, Join Group shows "Waiting for Approval"
 
-#### Scenario: 兩個申請
+#### Scenario: two requests
 
-- **WHEN** 手機上有 Brisbane 和 Tokyo 的申請，重新啟動 app
-- **THEN** API 收到兩個問結果的請求，代號各是 A 和 B
+- **WHEN** the phone has Brisbane's and Tokyo's requests, and the app is relaunched
+- **THEN** the API receives two requests that ask for the result, with codes A and B respectively
 
-#### Scenario: 還沒送出的申請也問
+#### Scenario: an unsent request is asked about too
 
-- **WHEN** 沒有網路時按了「Send Request」；有網路之後重新啟動 app
-- **THEN** API 收到一個問結果的請求，沒有收到送出申請的請求
+- **WHEN** "Send Request" was tapped with no network; after the phone has a network, the app is relaunched
+- **THEN** the API receives one request that asks for the result, and no request that sends a request
 
-#### Scenario: 不問的時候
+#### Scenario: times it does not ask
 
-- **WHEN** 這支手機授權失效；或 app 建置時沒有給 API 的網址；或 API 還沒回答送出申請的請求；重新啟動 app，或打開那個申請
-- **THEN** API 沒有收到問結果的請求
+- **WHEN** this phone's authorization has lapsed; or the app was built without the API's URL; or the API has not yet answered the request that sends a request; the app is relaunched, or that request is opened
+- **THEN** the API receives no request that asks for the result
 
-#### Scenario: 匯入之後
+#### Scenario: after an import
 
-- **WHEN** API 沒有房間；送出申請之後關閉 Join Group，匯出資料；匯入剛才的匯出檔，裡面那個申請仍在等待同意，app 回到載入後的樣子；過了一小時；之後 app 到過背景又回來
-- **THEN** 匯入之後的那一小時，API 沒有收到問結果的請求；回到前景時收到一個（API 有房間時，門鈴連線接上時還會再問一次，SHARING-393.2）
+- **WHEN** the API has no rooms; after sending the request, Join Group is closed, and the data is exported; the export file just made is imported, in which that request is still waiting for approval, and the app goes back to how it is after loading; an hour passes; afterwards the app goes to the background and comes back
+- **THEN** during the hour after the import, the API receives no request that asks for the result; on coming back to the foreground it receives one (when the API has rooms, the phone also asks once more when the doorbell connection is established, SHARING-393.2)
 
-#### Scenario: 已經在問
+#### Scenario: already asking
 
-- **WHEN** API 還沒回答問結果的請求時，關閉 Join Group 再打開那個申請
-- **THEN** API 沒有多收到問結果的請求
+- **WHEN** while the API has not answered the request that asks for the result yet, Join Group is closed and that request is opened again
+- **THEN** the API receives no further request that asks for the result
 
-### Requirement: SHARING-211.1 API 說還在等，或沒有這個申請
+### Requirement: SHARING-211.1 The API says it is still waiting, or that there is no such request
 
-WHEN API 回答 `{"state":"waiting"}`，the mobile app SHALL 把還沒送出的申請記成等待同意的：API 已經收下它；並讀一次邀請（SHARING-124.1 的同一個請求），照名片看這個申請還合不合（SHARING-212.2）。讀邀請沒有得到回應、被拒絕、得到看不懂的回應或名片解不開時，申請不變。讀邀請被拒絕、原因是沒有這個邀請時也一樣，不照 SHARING-214.1 收掉申請：成員可能在這兩個請求之間同意了它，再撤回邀請，這時 API 存著它的交接，下次問結果就得到同意了（SHARING-183.1）；邀請真的不再有效而它沒有被同意時，下次問結果才得到沒有這個邀請。WHEN API 回答 `{"state":"none"}`，等待同意和要重選的申請是被拒絕了（SHARING-213.1）；還沒送出的申請不變：API 沒有收到它，手機 app 也不替它重送（SHARING-139.2）。
+WHEN the API answers `{"state":"waiting"}`, the mobile app SHALL record an unsent request as waiting for approval: the API has already accepted it; and read the invite once (the same request as SHARING-124.1's), to see by the card whether this request still fits (SHARING-212.2). When reading the invite gets no response, is refused, gets a response the phone cannot read, or the card cannot be decrypted, the request does not change. The same holds when reading the invite is refused with the reason no such invite: it does not close out the request as SHARING-214.1 says: a member may have approved it between these two requests and then revoked the invite, in which case the API keeps its handover, and the next time the phone asks for the result, it gets the answer that it is approved (SHARING-183.1); when the invite really is no longer valid and the request was not approved, only the next time it asks for the result does it get no such invite. WHEN the API answers `{"state":"none"}`, a request waiting for approval or one that must choose again has been rejected (SHARING-213.1); an unsent request does not change: the API has not received it, and the mobile app does not send it again either (SHARING-139.2).
 
-#### Scenario: 還在等
+#### Scenario: still waiting
 
-- **WHEN** 送出申請之後打開那個申請，API 回答 `{"state":"waiting"}`
-- **THEN** API 接著收到一個沒有簽名的 `GET /invites/3q2-7wEjRWeJq83vEjRWeA`；Join Group 仍顯示「Waiting for Approval」，卡片仍是「Waiting for approval」
+- **WHEN** after sending the request, that request is opened, and the API answers `{"state":"waiting"}`
+- **THEN** the API next receives one unsigned `GET /invites/3q2-7wEjRWeJq83vEjRWeA`; Join Group still shows "Waiting for Approval", and the request card is still "Waiting for approval"
 
-#### Scenario: API 其實收下了
+#### Scenario: the API in fact accepted it
 
-- **WHEN** API 收下了申請，回應卻沒送到手機；之後重新啟動 app，API 回答 `{"state":"waiting"}`
-- **THEN** 本機資料的申請是等待同意的；卡片從「Not sent」變成「Waiting for approval」；API 沒有多收到送出申請的請求
+- **WHEN** the API accepted the request, but the response did not reach the phone; afterwards the app is relaunched, and the API answers `{"state":"waiting"}`
+- **THEN** the request in the local data is waiting for approval; the request card changes from "Not sent" to "Waiting for approval"; the API receives no further request that sends a request
 
-#### Scenario: API 沒有收到還沒送出的申請
+#### Scenario: the API has not received the unsent request
 
-- **WHEN** 沒有網路時按了「Send Request」；有網路之後重新啟動 app，API 回答 `{"state":"none"}`
-- **THEN** 卡片仍是「Not sent」；API 沒有收到送出申請的請求；打開它，Join Group 顯示「Your request hasn't been sent.」、「Try Again」和「Cancel Request」
+- **WHEN** "Send Request" was tapped with no network; after the phone has a network, the app is relaunched, and the API answers `{"state":"none"}`
+- **THEN** the request card is still "Not sent"; the API receives no request that sends a request; when the request is opened, Join Group shows "Your request hasn't been sent.", "Try Again" and "Cancel Request"
 
-#### Scenario: 讀不到名片
+#### Scenario: the card cannot be read
 
-- **WHEN** API 回答 `{"state":"waiting"}`，接著的讀邀請回 500，沒有得到回應，或被拒絕、原因是沒有這個邀請
-- **THEN** 申請仍是等待同意的，本機資料仍存著連結的字串，沒有跳出提示框
+- **WHEN** the API answers `{"state":"waiting"}`, and the reading of the invite that follows gets 500, gets no response, or is refused with the reason no such invite
+- **THEN** the request is still waiting for approval, the local data still stores the link's secret, and no alert shows
 
-#### Scenario: 兩個請求之間被同意、邀請被撤回
+#### Scenario: approved, and the invite revoked, between the two requests
 
-- **WHEN** API 回答 `{"state":"waiting"}` 之後，成員同意了這個申請並撤回邀請，所以接著的讀邀請被拒絕，原因是沒有這個邀請；之後重新啟動 app
-- **THEN** 先是卡片仍是「Waiting for approval」；重新啟動之後問結果得到同意了，這支手機加入好了
+- **WHEN** after the API answers `{"state":"waiting"}`, a member approves this request and revokes the invite, so the reading of the invite that follows is refused with the reason no such invite; afterwards the app is relaunched
+- **THEN** first the request card is still "Waiting for approval"; after the relaunch, asking for the result gets the answer that it is approved, and this phone has fully joined
 
-### Requirement: SHARING-212.2 申請不合名片時請使用者重選
+### Requirement: SHARING-212.2 Asks the user to choose again when the request does not fit the card
 
-IF 問結果時讀到的名片上，申請選的成員不在名片上；或申請不是要接手的，而選的成員已經有手機；或申請是要接手的，而選的成員沒有手機，或名片上除了他沒有別的有手機的成員；或申請要當新成員，而名片上有 20 位以上的成員，或有成員和申請的名字同名，THEN the mobile app SHALL 把申請記成要重選的：成員的手機不會同意這樣的申請（SHARING-194.2），或沒有手機能同意它（SHARING-320.1）。申請又合名片時，要重選的申請回到等待同意。Join Group 為要重選的申請顯示時，SHALL 是 SHARING-125.2 到 SHARING-129.2 和 SHARING-320.1 的表單，照那張名片顯示，名字欄位帶入申請的名字，預設選的那一列照 SHARING-126.1 用申請的名字決定，另外最上面多一句「Choose again. Your earlier choice is no longer available.」，「Send Request」下面有「Cancel Request」（SHARING-142.1）。那張名片是這次 app 執行期間問結果時讀到的，不存進本機資料：為要重選的申請打開 Join Group 時還沒有它——例如重新啟動之後——就先問結果（SHARING-210.2），這段時間的內容只有「Loading invite…」，讀到名片才顯示表單；問結果或讀邀請沒有得到回應時，顯示「Connect to the internet to join this group.」和「Try Again」，得到看不懂的回應時顯示「Something went wrong. Try again later.」和「Try Again」（SHARING-133.1 的樣子），按「Try Again」再問一次，申請不變。按「Send Request」是用表單上的名字和選擇再送一次這個申請（SHARING-134.2），是不是要接手照表單上選的那一列（SHARING-320.1），API 換掉原本的內容（SHARING-113.1）；API 回答申請送出了，才把本機資料的申請換成表單上的名字和選擇，回到等待同意。IF 這次送出沒有結果（SHARING-139.2 的那幾種情況），THEN the mobile app SHALL 讓本機資料的申請不變，仍是要重選的、原本的名字和選擇：API 存著的可能還是原本那一份，把本機的換成新的，下次 API 說還在等時，這支手機會以為新的選擇送出了。這時 Join Group 照 SHARING-139.2 顯示「Your request hasn't been sent.」、那一句原因、「Try Again」和「Cancel Request」，按「Try Again」再送表單上的那一份；卡片仍是「Choose again」，關閉再打開是要重選的表單。
+IF, on the card read when asking for the result, the member the request chose is not on the card; or the request is not a takeover request, and the chosen member already has a phone; or the request is a takeover request, and the chosen member has no phone, or the card has no member with a phone other than that member; or the request is to be a new member, and the card has 20 or more members, or a member has the same name as the request's name, THEN the mobile app SHALL record the request as one that must choose again: the member's phone will not approve such a request (SHARING-194.2), or no phone can approve it (SHARING-320.1). When the request fits the card again, a request that must choose again goes back to waiting for approval. What Join Group shows for a request that must choose again SHALL be the form of SHARING-125.2 to SHARING-129.2 and SHARING-320.1, shown from that card, with the request's name brought into the name field, and the row chosen by default decided by the request's name as SHARING-126.1 says, plus one more sentence at the top, "Choose again. Your earlier choice is no longer available.", and "Cancel Request" below "Send Request" (SHARING-142.1). That card is the one read when asking for the result during this run of the app, and is not stored in the local data: when Join Group is opened for a request that must choose again and does not have that card yet—for example, after a relaunch—it first asks for the result (SHARING-210.2), its content meanwhile being only "Loading invite…", and the form shows only once the card is read; when asking for the result or reading the invite gets no response, it shows "Connect to the internet to join this group." and "Try Again", and when it gets a response the phone cannot read, "Something went wrong. Try again later." and "Try Again" (as in SHARING-133.1); tapping "Try Again" asks again, and the request does not change. Tapping "Send Request" sends this request again with the name and the choice on the form (SHARING-134.2), whether it is a takeover request following the row chosen on the form (SHARING-320.1), and the API replaces the original content (SHARING-113.1); only once the API answers that the request is sent is the request in the local data changed to the name and the choice on the form, and it goes back to waiting for approval. IF this sending has no result (the cases of SHARING-139.2), THEN the mobile app SHALL leave the request in the local data unchanged, still one that must choose again, with the original name and choice: the API may still store the original one, and if the local one were changed to the new one, the next time the API says it is still waiting, this phone would take the new choice as sent. Join Group then shows, as SHARING-139.2 says, "Your request hasn't been sent.", the sentence giving the reason, "Try Again" and "Cancel Request", and tapping "Try Again" sends again the one on the form; the request card is still "Choose again", and closing and opening again shows the form for choosing again.
 
-#### Scenario: 選的成員被別人選走
+#### Scenario: the chosen member taken by someone else
 
-- **WHEN** 送出的申請選了 Casey；之後名片上 Casey 的 `hasDevice` 變成 `true`；重新啟動 app，API 回答 `{"state":"waiting"}`
-- **THEN** 卡片是「Brisbane」和「Choose again」；按了之後 Join Group 由上而下是「Choose again. Your earlier choice is no longer available.」、「Brisbane」、內容是「Dana」的名字欄位、「Join as」、「New Member」、「Taylor」和「Already joined」、「Casey」和「Already joined」、「Blake」、「A member of this group has to approve your request.」、「Send Request」和「Cancel Request」；選著的是「New Member」
+- **WHEN** the sent request chose Casey; afterwards Casey's `hasDevice` on the card becomes `true`; the app is relaunched, and the API answers `{"state":"waiting"}`
+- **THEN** the request card is "Brisbane" and "Choose again"; after it is tapped, Join Group has, from top to bottom, "Choose again. Your earlier choice is no longer available.", "Brisbane", the name field with the content "Dana", "Join as", "New Member", "Taylor" and "Already joined", "Casey" and "Already joined", "Blake", "A member of this group has to approve your request.", "Send Request" and "Cancel Request"; the one chosen is "New Member"
 
-#### Scenario: 重選之後再送
+#### Scenario: sending again after choosing again
 
-- **WHEN** 接著按「Blake」，再按「Send Request」
-- **THEN** API 收到送出申請的請求，路徑和原本的一樣；解開它，選的成員是 Blake 的成員 ID；Join Group 顯示「Waiting for Approval」
+- **WHEN** then "Blake" is tapped, and then "Send Request"
+- **THEN** the API receives the request that sends a request, with the same path as the original; once it is decrypted, the chosen member is Blake's member ID; Join Group shows "Waiting for Approval"
 
-#### Scenario: 新成員的名字被用掉
+#### Scenario: the new member's name taken
 
-- **WHEN** 送出的申請要當新成員，名字是「Dana」；之後名片上多了一位沒有手機的成員「dana」；打開那個申請
-- **THEN** Join Group 顯示要重選的表單，選著的是「dana」那一列（SHARING-126.1）
+- **WHEN** the sent request is to be a new member, with the name "Dana"; afterwards the card has one more member without a phone, "dana"; that request is opened
+- **THEN** Join Group shows the form for choosing again, and the one chosen is the "dana" row (SHARING-126.1)
 
-#### Scenario: 群組滿了
+#### Scenario: the group is full
 
-- **WHEN** 送出的申請要當新成員；之後名片上有 20 位成員，其中兩位沒有手機
-- **THEN** 表單沒有「New Member」，成員的下面是「A shared group can have up to 20 members. You can join as one of the members above.」（SHARING-129.2）
+- **WHEN** the sent request is to be a new member; afterwards the card has 20 members, two of whom have no phone
+- **THEN** the form has no "New Member", and below the members is "A shared group can have up to 20 members. You can join as one of the members above." (SHARING-129.2)
 
-#### Scenario: 重新啟動之後沒有名片
+#### Scenario: no card after a relaunch
 
-- **WHEN** 申請是要重選的；手機沒有網路，重新啟動 app，按那張卡片；之後有網路，按「Try Again」
-- **THEN** 先是 Join Group 的內容只有「Connect to the internet to join this group.」和「Try Again」，卡片仍是「Choose again」；按了之後是要重選的表單，最上面是「Choose again. Your earlier choice is no longer available.」
+- **WHEN** the request must choose again; the phone has no network, the app is relaunched, and the request card is tapped; afterwards there is a network, and "Try Again" is tapped
+- **THEN** first Join Group's content is only "Connect to the internet to join this group." and "Try Again", and the request card is still "Choose again"; after the tap, it is the form for choosing again, with "Choose again. Your earlier choice is no longer available." at the top
 
-#### Scenario: 重選之後送不出去
+#### Scenario: cannot be sent after choosing again
 
-- **WHEN** 送出的申請選了 Casey，現在是要重選的；在表單按「Blake」，手機沒有網路，按「Send Request」；之後有網路，按「Try Again」
-- **THEN** 先是 Join Group 由上而下是「Your request hasn't been sent.」、「Connect to the internet and try again.」、「Try Again」和「Cancel Request」，卡片仍是「Choose again」，本機資料的申請選的仍是 Casey；按了之後 API 收到的申請選的是 Blake，Join Group 顯示「Waiting for Approval」，本機資料的申請選的是 Blake
+- **WHEN** the sent request chose Casey, and now must choose again; "Blake" is tapped on the form, the phone has no network, and "Send Request" is tapped; afterwards there is a network, and "Try Again" is tapped
+- **THEN** first Join Group has, from top to bottom, "Your request hasn't been sent.", "Connect to the internet and try again.", "Try Again" and "Cancel Request", the request card is still "Choose again", and the member the request in the local data chose is still Casey; after the tap, the request the API receives chose Blake, Join Group shows "Waiting for Approval", and the member the request in the local data chose is Blake
 
-#### Scenario: 又合了
+#### Scenario: fitting again
 
-- **WHEN** 申請是要重選的；之後名片上 Casey 的 `hasDevice` 又是 `false`，重新啟動 app，API 回答 `{"state":"waiting"}`
-- **THEN** 卡片回到「Waiting for approval」
+- **WHEN** the request must choose again; afterwards Casey's `hasDevice` on the card is `false` again, the app is relaunched, and the API answers `{"state":"waiting"}`
+- **THEN** the request card goes back to "Waiting for approval"
 
-#### Scenario: 要接手的成員沒有手機了
+#### Scenario: the member to take over no longer has a phone
 
-- **WHEN** 名片上 Taylor 和 Casey 都有手機時送出要接手 Taylor 的申請；之後名片上 Taylor 的 `hasDevice` 變成 `false`；重新啟動 app，API 回答 `{"state":"waiting"}`
-- **THEN** 卡片是「Brisbane」和「Choose again」
+- **WHEN** a takeover request for Taylor is sent while Taylor and Casey each have a phone on the card; afterwards Taylor's `hasDevice` on the card becomes `false`; the app is relaunched, and the API answers `{"state":"waiting"}`
+- **THEN** the request card is "Brisbane" and "Choose again"
 
-#### Scenario: 沒有別的手機能同意了
+#### Scenario: no other phone can approve any more
 
-- **WHEN** 名片上 Taylor 和 Casey 都有手機時送出要接手 Taylor 的申請；之後名片上 Casey 的 `hasDevice` 變成 `false`；重新啟動 app，API 回答 `{"state":"waiting"}`
-- **THEN** 卡片是「Choose again」；按了之後，表單上選「Taylor, Already joined」那一列時，「Send Request」是停用的（SHARING-320.1）
+- **WHEN** a takeover request for Taylor is sent while Taylor and Casey each have a phone on the card; afterwards Casey's `hasDevice` on the card becomes `false`; the app is relaunched, and the API answers `{"state":"waiting"}`
+- **THEN** the request card is "Choose again"; after it is tapped, while the "Taylor, Already joined" row is chosen on the form, "Send Request" is disabled (SHARING-320.1)
 
-#### Scenario: 要接手的申請仍合名片
+#### Scenario: a takeover request that still fits the card
 
-- **WHEN** 名片上 Taylor 和 Casey 都有手機時送出要接手 Taylor 的申請；重新啟動 app，API 回答 `{"state":"waiting"}`，名片沒有變
-- **THEN** 卡片仍是「Waiting for approval」：選的成員有手機，不讓要接手的申請重選
+- **WHEN** a takeover request for Taylor is sent while Taylor and Casey each have a phone on the card; the app is relaunched, the API answers `{"state":"waiting"}`, and the card has not changed
+- **THEN** the request card is still "Waiting for approval": the chosen member has a phone, and a takeover request is not made to choose again for that
 
-#### Scenario: 重選成接手
+#### Scenario: choosing again to take over
 
-- **WHEN** 送出的申請選了沒有手機的 Casey；之後名片上 Casey 有了手機，Taylor 也有；打開要重選的表單，按「Casey, Already joined」那一列，再按「Send Request」
-- **THEN** API 收到送出申請的請求，路徑和原本的一樣；解開它，選的成員是 Casey 的成員 ID，`takeover` 是 `true`；本機資料的申請是要接手的申請
+- **WHEN** the sent request chose Casey, who had no phone; afterwards Casey has a phone on the card, and so does Taylor; the form for choosing again is opened, the "Casey, Already joined" row is tapped, and then "Send Request"
+- **THEN** the API receives the request that sends a request, with the same path as the original; once it is decrypted, the chosen member is Casey's member ID, and `takeover` is `true`; the request in the local data is a takeover request
 
-### Requirement: SHARING-213.1 被拒絕時說明，不留下群組的資料
+### Requirement: SHARING-213.1 Explains when the request is rejected, and leaves none of the group's data
 
-WHEN 手機 app 得知申請被拒絕（SHARING-211.1），the mobile app SHALL 把本機資料裡的這個申請換成只有群組名稱和它被拒絕了：邀請的代號、連結的字串、申請的名字和選的成員都不留；這個申請沒有在這支手機留下那個群組的紀錄、成員、支出和鑰匙，申請記著的副本不變（SHARING-289.6）。Join Group 正顯示這個申請，或為它打開時（GROUPS-108.2），內容由上而下是「Request Declined」、群組名稱、「A member of this group declined your request.」，和角色為 button、名稱為「OK」的按鈕；按「OK」刪掉它，關閉 Join Group。它不再問結果；之後打開同一條連結，是照沒有申請的連結讀邀請、顯示表單（SHARING-124.1）。
+WHEN the mobile app learns that the request is rejected (SHARING-211.1), the mobile app SHALL replace this request in the local data with only the group name and the fact that it is rejected: the invite's code, the link's secret, the request's name and the chosen member are not kept; this request has left on this phone none of that group's records, members, expenses or keys, and the copy the request records is unchanged (SHARING-289.6). While Join Group is showing this request, or when it is opened for it (GROUPS-108.2), its content is, from top to bottom, "Request Declined", the group name, "A member of this group declined your request.", and a button with the role button and the accessibility label "OK"; tapping "OK" deletes the request and closes Join Group. It no longer asks for the result; opening the same link afterwards reads the invite and shows the form, as for a link with no request (SHARING-124.1).
 
-#### Scenario: 成員拒絕之後
+#### Scenario: after a member rejects it
 
-- **WHEN** 送出申請之後成員拒絕了它；重新啟動 app，API 回答 `{"state":"none"}`
-- **THEN** 卡片是「Brisbane」和「Request declined」；本機資料的檔案裡找不到 S 和代號 A，secure store 裡沒有群組鑰匙；這支手機沒有 Brisbane 這個群組
+- **WHEN** after sending the request, a member rejects it; the app is relaunched, and the API answers `{"state":"none"}`
+- **THEN** the request card is "Brisbane" and "Request declined"; neither S nor code A can be found in the local data's files, and the secure store has no group key; this phone has no group Brisbane
 
-#### Scenario: 看過之後
+#### Scenario: after it is seen
 
-- **WHEN** 按那張卡片，再按「OK」
-- **THEN** 先是 Join Group 由上而下是「Request Declined」、「Brisbane」、「A member of this group declined your request.」和「OK」；按了之後 Join Group 關閉，Groups 根畫面沒有申請的卡片，本機資料沒有申請；API 沒有多收到請求
+- **WHEN** the request card is tapped, and then "OK"
+- **THEN** first Join Group has, from top to bottom, "Request Declined", "Brisbane", "A member of this group declined your request." and "OK"; after the tap, Join Group closes, the Groups root screen has no request card, and the local data has no request; the API has received no further request
 
-#### Scenario: Join Group 開著時得知
+#### Scenario: learning it while Join Group is open
 
-- **WHEN** Join Group 顯示「Waiting for Approval」時，問結果的回答是 `{"state":"none"}`
-- **THEN** Join Group 換成「Request Declined」那幾行，沒有「Cancel Request」
+- **WHEN** while Join Group shows "Waiting for Approval", the answer to asking for the result is `{"state":"none"}`
+- **THEN** Join Group changes to the "Request Declined" lines, with no "Cancel Request"
 
-#### Scenario: 再打開連結
+#### Scenario: opening the link again
 
-- **WHEN** 卡片是「Request declined」時打開 Brisbane 的連結
-- **THEN** Join Group 讀邀請，顯示 Brisbane 的表單
+- **WHEN** while the request card is "Request declined", Brisbane's link is opened
+- **THEN** Join Group reads the invite, and shows Brisbane's form
 
-### Requirement: SHARING-214.1 邀請不再有效時說明，不留下群組的資料
+### Requirement: SHARING-214.1 Explains when the invite is no longer valid, and leaves none of the group's data
 
-WHEN 問結果的請求被拒絕，原因是沒有這個邀請，the mobile app SHALL 和被拒絕一樣只留下群組名稱（SHARING-213.1），記成邀請不再有效：這個邀請過期或被撤回了，API 不說是哪一種。Join Group 正顯示這個申請，或為它打開時，內容由上而下是「Invite No Longer Valid」、群組名稱、「This invite has expired or was turned off. Ask a member for a new link.」，和「OK」；按「OK」刪掉它，關閉 Join Group。還沒送出的申請也一樣。只有問結果的請求帶著這個原因的拒絕才算：沒有帶原因的 404 是看不懂的回應（SHARING-215.1），問結果之後的讀邀請被拒絕也不算（SHARING-211.1）。
+WHEN the request that asks for the result is refused, with the reason no such invite, the mobile app SHALL keep only the group name, as for a rejected request (SHARING-213.1), and record the request as one whose invite is no longer valid: this invite has expired or been revoked, and the API does not say which. While Join Group is showing this request, or when it is opened for it, its content is, from top to bottom, "Invite No Longer Valid", the group name, "This invite has expired or was turned off. Ask a member for a new link.", and "OK"; tapping "OK" deletes the request and closes Join Group. The same holds for an unsent request. Only a refusal of the request that asks for the result carrying this reason counts: a 404 that carries no reason is a response the phone cannot read (SHARING-215.1), and the reading of the invite after asking for the result being refused does not count either (SHARING-211.1).
 
-#### Scenario: 邀請被撤回
+#### Scenario: the invite revoked
 
-- **WHEN** 送出申請之後邀請被撤回；重新啟動 app，API 拒絕問結果的請求，原因是沒有這個邀請
-- **THEN** 卡片是「Brisbane」和「Invite no longer valid」；按了之後 Join Group 由上而下是「Invite No Longer Valid」、「Brisbane」、「This invite has expired or was turned off. Ask a member for a new link.」和「OK」；本機資料的檔案裡找不到 S
+- **WHEN** after sending the request, the invite is revoked; the app is relaunched, and the API refuses the request that asks for the result, with the reason no such invite
+- **THEN** the request card is "Brisbane" and "Invite no longer valid"; after it is tapped, Join Group has, from top to bottom, "Invite No Longer Valid", "Brisbane", "This invite has expired or was turned off. Ask a member for a new link." and "OK"; S cannot be found in the local data's files
 
-#### Scenario: 看過之後
+#### Scenario: after it is seen
 
-- **WHEN** 按「OK」
-- **THEN** Join Group 關閉，沒有申請的卡片，本機資料沒有申請
+- **WHEN** "OK" is tapped
+- **THEN** Join Group closes, there is no request card, and the local data has no request
 
-#### Scenario: 還沒送出的申請
+#### Scenario: an unsent request
 
-- **WHEN** 沒有網路時按了「Send Request」；之後邀請過期，有網路之後打開那個申請
-- **THEN** Join Group 顯示「Invite No Longer Valid」那幾行
+- **WHEN** "Send Request" was tapped with no network; afterwards the invite expires, and once there is a network, that request is opened
+- **THEN** Join Group shows the "Invite No Longer Valid" lines
 
-#### Scenario: 同意了還沒加入好的申請
+#### Scenario: a request approved but not yet fully joined
 
-- **WHEN** Dana 的手機有 Brisbane 的唯讀副本，用新的邀請申請、被同意，打開了 box、存下群組鑰匙，下載快照時沒有回應；之後成員移除了她，那個邀請也被撤回（SHARING-284.1）；Dana 的手機再問結果，被拒絕，原因是沒有這個邀請
-- **THEN** 申請記成邀請不再有效；secure store 裡沒有 Brisbane 任何鑰匙世代的群組鑰匙；副本和送出申請之前一樣（SHARING-289.6）
+- **WHEN** Dana's phone has a read-only copy of Brisbane, requests with a new invite, is approved, opens the box and stores the group key, and gets no response when downloading the snapshot; afterwards a member removes Dana, and that invite is revoked too (SHARING-284.1); Dana's phone asks for the result again, and it is refused, with the reason no such invite
+- **THEN** the request is recorded as one whose invite is no longer valid; the secure store has no group key of Brisbane for any key epoch; the copy is the same as before the request was sent (SHARING-289.6)
 
-### Requirement: SHARING-215.1 問不到結果時申請不變
+### Requirement: SHARING-215.1 The request does not change when asking for the result gets no result
 
-IF 問結果的請求沒有得到回應，被對簽名的請求的檢查拒絕（SHARING-31.2），或回應看不懂——不是 SHARING-183.1 的任何一種，沒有帶原因的 404 也算——THEN the mobile app SHALL 讓申請和問之前一樣，不跳出提示框，Join Group 和卡片顯示的不變；下次再問（SHARING-210.2）。
+IF the request that asks for the result gets no response, is refused by the checks on signed requests (SHARING-31.2), or gets a response the phone cannot read—none of those of SHARING-183.1, a 404 that carries no reason counting too—THEN the mobile app SHALL leave the request as it was before asking, show no alert, and not change what Join Group and the request card show; it asks again next time (SHARING-210.2).
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** 送出申請之後手機沒有網路，重新啟動 app，再打開那個申請
-- **THEN** 沒有跳出提示框；Join Group 顯示「Waiting for Approval」，卡片是「Waiting for approval」
+- **WHEN** after sending the request, the phone has no network, the app is relaunched, and that request is opened again
+- **THEN** no alert shows; Join Group shows "Waiting for Approval", and the request card is "Waiting for approval"
 
-#### Scenario: 看不懂的回應
+#### Scenario: a response the phone cannot read
 
-- **WHEN** API 對問結果的請求回 500，回沒有帶原因的 404，回 `{"state":"maybe"}`，或因為請求太多拒絕、等了之後再送仍被拒絕
-- **THEN** 申請都不變，沒有跳出提示框
+- **WHEN** the API answers the request that asks for the result with 500, with a 404 that carries no reason, or with `{"state":"maybe"}`, or refuses it with the reason too many requests, and it is still refused when sent again after the wait
+- **THEN** in each case, the request does not change, and no alert shows
 
-### Requirement: SHARING-216.1 得知同意之後打開 box，確認鑰匙來自有邀請字串的成員
+### Requirement: SHARING-216.1 Opens the box once it learns of the approval, confirming that the key comes from a member who has the invite's secret
 
-WHEN API 回答同意了，the mobile app SHALL 把申請記成同意了還沒加入好（SHARING-221.1），再打開回應的 `box`（SHARING-9.1）：用這支手機的 box 私鑰（SHARING-136.1）、回應的 `senderKey`、從申請的連結的字串導出的交接的 salt，和 SHARING-198.1 的情境，其中代號是申請的，群組 ID 和鑰匙世代是回應的 `groupId` 和 `epoch`。打得開，就表示裝 box 的人有這條邀請連結的字串，也是那把公開金鑰的主人：API 沒有字串，換不了裡面的鑰匙，也換不了群組。IF box 打不開（SHARING-10.1、SHARING-11.1），或裡面不是 SHARING-198.1 的內容——`keys` 是至少一項的陣列，每一項的 `epoch` 是 1 以上的整數、一個比一個大，最後一項的等於回應的 `epoch`，`key` 是 64 個小寫十六進位字元——THEN the mobile app SHALL 不存任何鑰匙，不問那個群組有沒有快照，加入沒有做完，原因是出了問題；IF box 是不認得的格式版本（SHARING-4.2），THEN 原因是要更新 app（SHARING-221.1）。
+WHEN the API answers that the request is approved, the mobile app SHALL record the request as approved but not yet fully joined (SHARING-221.1), then open the response's `box` (SHARING-9.1): with this phone's box private key (SHARING-136.1), the response's `senderKey`, the handover salt derived from the request's link's secret, and SHARING-198.1's context, in which the code is the request's, and the group ID and the key epoch are the response's `groupId` and `epoch`. That it can be opened means that whoever sealed the box has this invite link's secret and is also the owner of that public key: the API does not have the secret, so it can swap neither the key inside nor the group. IF the box cannot be opened (SHARING-10.1, SHARING-11.1), or what is inside is not SHARING-198.1's content—`keys` is an array of at least one item, each item's `epoch` is an integer 1 or more, each greater than the one before it, the last item's equal to the response's `epoch`, and `key` is 64 lowercase hexadecimal characters—THEN the mobile app SHALL store no key and not ask whether that group has a snapshot, and joining is not done, with the reason that something went wrong; IF the box is of an unsupported format version (SHARING-4.2), THEN the reason is that the app needs to be updated (SHARING-221.1).
 
-#### Scenario: 打得開
+#### Scenario: it can be opened
 
-- **WHEN** 成員同意了 Dana 的申請，box 是照 SHARING-198.1 裝的；Dana 的手機打開那個申請
-- **THEN** secure store 裡有 `group-key.9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8.1`，值是 box 裡的那把鑰匙；API 接著收到問 Brisbane 有沒有快照的請求
+- **WHEN** a member approves Dana's request, and the box is sealed as SHARING-198.1 says; Dana's phone opens that request
+- **THEN** the secure store has `group-key.9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8.1`, whose value is the key in the box; the API then receives the request that asks whether Brisbane has a snapshot
 
-#### Scenario: API 換了東西
+#### Scenario: the API swapped something
 
-- **WHEN** API 回答同意了，但 `senderKey` 是別把公開金鑰；或 `groupId` 是另一個群組的；或 `epoch` 是 2；或 box 是別人用另一個字串的 salt 裝的；或 box 被改過一個 bit
-- **THEN** 每一種 secure store 都沒有群組鑰匙，API 沒有收到問快照的請求；Join Group 顯示「Approved」、「Brisbane」、「Something went wrong. Try again later.」和「Try Again」
+- **WHEN** the API answers that the request is approved, but `senderKey` is another public key; or `groupId` is another group's; or `epoch` is 2; or the box was sealed by someone else with the salt of another secret; or one bit of the box has been changed
+- **THEN** in each case, the secure store has no group key, and the API has received no request that asks whether there is a snapshot; Join Group shows "Approved", "Brisbane", "Something went wrong. Try again later." and "Try Again"
 
-#### Scenario: box 的內容不對
+#### Scenario: wrong content in the box
 
-- **WHEN** box 打得開，內容是 `{}`、`{"keys":[]}`、`{"keys":[{"epoch":1,"key":"abc"}]}`，或 `{"keys":[{"epoch":2,"key":"<64 個十六進位字元>"},{"epoch":1,"key":"<64 個十六進位字元>"}]}`
-- **THEN** 都和上一個 scenario 一樣
+- **WHEN** the box can be opened, and its content is `{}`, `{"keys":[]}`, `{"keys":[{"epoch":1,"key":"abc"}]}`, or `{"keys":[{"epoch":2,"key":"<64 hexadecimal characters>"},{"epoch":1,"key":"<64 hexadecimal characters>"}]}`
+- **THEN** in each case, the same as in the previous scenario
 
-#### Scenario: 不認得的格式版本
+#### Scenario: an unsupported format version
 
-- **WHEN** box 的第一個 byte 是 `0x02`
-- **THEN** Join Group 顯示「Approved」、「Brisbane」和「Update the app to finish joining this group.」
+- **WHEN** the box's first byte is `0x02`
+- **THEN** Join Group shows "Approved", "Brisbane" and "Update the app to finish joining this group."
 
-### Requirement: SHARING-217.2 先存下 box 裡的群組鑰匙，再匯入快照
+### Requirement: SHARING-217.2 Stores the group keys in the box first, then imports the snapshot
 
-WHEN box 打開了，the mobile app SHALL 把裡面每一把群組鑰匙寫進 secure store 名稱是 `group-key.<群組 ID>.<鑰匙世代>` 的項目（SYNC-66.1），設定和 SHARING-93.1 一樣，再替那個群組匯入快照（SYNC-121.1 到 SYNC-128.3、SHARING-218.1、SHARING-219.2）。這時那個群組還不是這支手機上的共同帳本，所以鑰匙不是照 SYNC-94.1 存的：匯入讓它成為共同帳本，這支手機在它的鑰匙世代是快照的（SYNC-124.2）。鑰匙在這支手機用它解任何事件之前就驗證過：它來自打得開的 box，而且解得開那份快照；解不開快照時（SYNC-123.1）群組沒有成為共同帳本，這支手機不下載它的事件。IF 鑰匙存不進 secure store，THEN the mobile app SHALL 不匯入，加入沒有做完，原因是出了問題。IF 本機資料已經有群組 ID 是回應的 `groupId` 的群組，而它不是這個申請記著的副本（SHARING-226.4）——它是這支手機還在裡面的共同帳本，或是申請沒有記著的唯讀副本，或是申請沒有記著、不是共同帳本的群組——THEN the mobile app SHALL 不存任何鑰匙，不問那個群組有沒有快照，加入沒有做完，原因是出了問題，那個群組和 secure store 裡它的群組鑰匙都和之前一樣：裝 box 的人就算有邀請的字串，也換不掉這支手機已經在的共同帳本的鑰匙，和使用者送出申請時沒有答應取代的那一份。它是申請記著的那一個群組、而且仍是唯讀副本或不是共同帳本時，照常存下鑰匙，匯入時取代它（SHARING-289.6）；申請記著的那一個群組這時已經是這支手機在裡面的共同帳本時，和別的共同帳本一樣不存。
+WHEN the box is opened, the mobile app SHALL write each group key in it to the entry in the secure store named `group-key.<group ID>.<key epoch>` (SYNC-66.1), with the same settings as in SHARING-93.1, then import the snapshot for that group (SYNC-121.1 to SYNC-128.3, SHARING-218.1, SHARING-219.2). At this point that group is not yet a shared ledger on this phone, so the keys are not stored as SYNC-94.1 says: the import makes it a shared ledger, and this phone's key epoch in it is the snapshot's (SYNC-124.2). A key is verified before this phone decrypts any event with it: it comes from a box that can be opened, and it can decrypt that snapshot; when the snapshot cannot be decrypted (SYNC-123.1), the group does not become a shared ledger, and this phone does not download its events. IF the keys cannot be stored in the secure store, THEN the mobile app SHALL not import, and joining is not done, with the reason that something went wrong. IF the local data already has a group whose group ID is the response's `groupId`, and it is not the copy this request records (SHARING-226.4)—it is a shared ledger this phone is still in, or a read-only copy the request does not record, or a group the request does not record that is not a shared ledger—THEN the mobile app SHALL store no key and not ask whether that group has a snapshot, and joining is not done, with the reason that something went wrong, and that group and its group keys in the secure store are all the same as before: even with the invite's secret, whoever sealed the box cannot swap the keys of a shared ledger this phone is already in, nor the copy the user did not agree to have replaced when sending the request. When it is the group the request records, and is still a read-only copy or not a shared ledger, the keys are stored as usual, and the import replaces it (SHARING-289.6); when the group the request records is by then a shared ledger this phone is in, nothing is stored, as for any other shared ledger.
 
-#### Scenario: 鑰匙在 secure store
+#### Scenario: the key in the secure store
 
-- **WHEN** 成員同意了 Dana 的申請，Dana 的手機加入好了；之後它新增一筆 Brisbane 的支出並同步
-- **THEN** secure store 裡有 `group-key.<Brisbane 的群組 ID>.1`，值是 Brisbane 的群組鑰匙的 64 個小寫十六進位字元，設定是 `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`；上傳的請求的鑰匙世代是 1，別的成員的手機解得開那個事件
+- **WHEN** a member approves Dana's request, and Dana's phone has fully joined; afterwards it adds an expense in Brisbane and syncs
+- **THEN** the secure store has `group-key.<Brisbane's group ID>.1`, whose value is the 64 lowercase hexadecimal characters of Brisbane's group key, stored with `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`; the key epoch of the upload request is 1, and the other members' phones can decrypt that event
 
-#### Scenario: 快照解不開
+#### Scenario: the snapshot cannot be decrypted
 
-- **WHEN** box 打得開，但裡面的鑰匙不是加密那份快照的那一把
-- **THEN** 這支手機沒有 Brisbane 這個群組，沒有下載 Brisbane 的事件；Join Group 顯示「Approved」、「Brisbane」、「Something went wrong. Try again later.」和「Try Again」
+- **WHEN** the box can be opened, but the key in it is not the one that encrypted that snapshot
+- **THEN** this phone has no group Brisbane, and has not downloaded Brisbane's events; Join Group shows "Approved", "Brisbane", "Something went wrong. Try again later." and "Try Again"
 
-#### Scenario: 存不進 secure store
+#### Scenario: cannot be stored in the secure store
 
-- **WHEN** box 打開了，secure store 這時卻寫不進去；恢復之後按「Try Again」
-- **THEN** 先是 API 沒有收到問快照的請求，Join Group 顯示「Something went wrong. Try again later.」和「Try Again」；按了之後加入好了
+- **WHEN** the box is opened, but at that moment the secure store cannot be written to; after it recovers, "Try Again" is tapped
+- **THEN** first the API has received no request that asks whether there is a snapshot, and Join Group shows "Something went wrong. Try again later." and "Try Again"; after the tap, the phone has fully joined
 
-#### Scenario: 同意指的是這支手機還在裡面的共同帳本
+#### Scenario: the approval refers to a shared ledger this phone is still in
 
-- **WHEN** Dana 的手機替自己的群組 Tokyo 建立過邀請，Tokyo 是共同帳本，secure store 裡有它鑰匙世代 1 的群組鑰匙；它申請加入 Brisbane，得知同意時，回應的 `groupId` 是 Tokyo 的群組 ID，box 打得開，裡面是別的鑰匙
-- **THEN** secure store 裡 Tokyo 鑰匙世代 1 的群組鑰匙和之前一樣，沒有別的群組鑰匙；API 沒有收到問快照的請求；Join Group 顯示同意了和「Something went wrong. Try again later.」
+- **WHEN** Dana's phone has created an invite for its own group Tokyo, Tokyo is a shared ledger, and the secure store has its group key of key epoch 1; it requests to join Brisbane, and when it learns of the approval, the response's `groupId` is Tokyo's group ID, and the box can be opened, holding another key
+- **THEN** Tokyo's group key of key epoch 1 in the secure store is the same as before, and there is no other group key; the API has received no request that asks whether there is a snapshot; Join Group shows that the request is approved, and "Something went wrong. Try again later."
 
-#### Scenario: 申請記著一份副本，同意指的是另一個群組
+#### Scenario: the request records a copy, and the approval refers to another group
 
-- **WHEN** Dana 的手機有自己的一份 Brisbane，申請記著它；它另外有自己建立、不是共同帳本的群組 Tokyo；它得知同意時，回應的 `groupId` 是 Tokyo 的群組 ID，box 打得開
-- **THEN** secure store 裡沒有任何群組鑰匙，API 沒有收到問快照的請求；Join Group 顯示同意了和「Something went wrong. Try again later.」；它自己的那一份 Brisbane 和 Tokyo 都和之前一樣
+- **WHEN** Dana's phone has its own copy of Brisbane, which the request records; it also has a group Tokyo that it created itself and that is not a shared ledger; when it learns of the approval, the response's `groupId` is Tokyo's group ID, and the box can be opened
+- **THEN** the secure store has no group key, and the API has received no request that asks whether there is a snapshot; Join Group shows that the request is approved, and "Something went wrong. Try again later."; its own copy of Brisbane and Tokyo are each the same as before
 
-#### Scenario: 同意指的是申請沒有記著的群組
+#### Scenario: the approval refers to a group the request does not record
 
-- **WHEN** Dana 的手機申請加入 Brisbane，申請沒有記著任何副本；它另外有自己建立、不是共同帳本的群組 Tokyo；它得知同意時，回應的 `groupId` 是 Tokyo 的群組 ID，box 打得開
-- **THEN** secure store 裡沒有任何群組鑰匙，API 沒有收到問快照的請求；Join Group 顯示同意了和「Something went wrong. Try again later.」；Tokyo 和之前一樣
+- **WHEN** Dana's phone requests to join Brisbane, and the request records no copy; it also has a group Tokyo that it created itself and that is not a shared ledger; when it learns of the approval, the response's `groupId` is Tokyo's group ID, and the box can be opened
+- **THEN** the secure store has no group key, and the API has received no request that asks whether there is a snapshot; Join Group shows that the request is approved, and "Something went wrong. Try again later."; Tokyo is the same as before
 
-### Requirement: SHARING-218.1 匯入之前確認快照的名冊
+### Requirement: SHARING-218.1 Confirms the snapshot's roster before importing
 
-WHEN 加入時下載的快照判定為可以匯入（SYNC-98.7），the mobile app SHALL 在匯入之前確認它的名冊紀錄（SYNC-250.2）：有同意的那支手機的紀錄，也就是 ID 是回應的 `deviceId` 的那一筆，它的 box 公開金鑰是打開 box 用的 `senderKey`；有這支手機自己的紀錄，它的使用者 ID 是你的使用者 ID，box 公開金鑰是這支手機的，代表的成員是快照裡兩個單位到齊、沒有被移出群組的成員。IF 有一項不合，THEN the mobile app SHALL 不匯入，不寫本機資料，加入沒有做完，原因是出了問題。
+WHEN a snapshot downloaded while joining is judged one that can be imported (SYNC-98.7), the mobile app SHALL confirm its roster records before importing it (SYNC-250.2): it has the record of the approving phone, that is, the one whose ID is the response's `deviceId`, and its box public key is the `senderKey` used to open the box; it has this phone's own record, whose user ID is your user ID, whose box public key is this phone's, and whose member it represents is a member in the snapshot whose two units have arrived and who is not removed from the group. IF any one of these does not hold, THEN the mobile app SHALL not import, and write nothing to the local data, and joining is not done, with the reason that something went wrong.
 
-#### Scenario: 名冊對得上
+#### Scenario: the roster matches
 
-- **WHEN** 成員照 SHARING-195.3 到 SHARING-198.1 同意了 Dana 的申請，Dana 的手機打開那個申請
-- **THEN** 加入好了
+- **WHEN** a member approves Dana's request as SHARING-195.3 to SHARING-198.1 say, and Dana's phone opens that request
+- **THEN** the phone has fully joined
 
-#### Scenario: 名冊對不上
+#### Scenario: the roster does not match
 
-- **WHEN** 快照沒有同意的那支手機的名冊紀錄；或那筆紀錄的 box 公開金鑰不是 `senderKey`；或沒有 D 的名冊紀錄；或 D 的紀錄的使用者 ID 不是這支手機的；或它代表的成員不在快照裡，或被移出群組了
-- **THEN** 每一種這支手機都沒有 Brisbane 這個群組，本機資料除了申請的狀態都不變；Join Group 顯示「Approved」、「Brisbane」、「Something went wrong. Try again later.」和「Try Again」
+- **WHEN** the snapshot has no roster record of the approving phone; or that record's box public key is not `senderKey`; or there is no roster record of D; or the user ID of D's record is not this phone's; or the member it represents is not in the snapshot, or is removed from the group
+- **THEN** in each case, this phone has no group Brisbane, and the local data is unchanged except for the request's state; Join Group shows "Approved", "Brisbane", "Something went wrong. Try again later." and "Try Again"
 
-### Requirement: SHARING-219.2 匯入快照時刪掉申請，你就是選的那位成員
+### Requirement: SHARING-219.2 Deletes the request when importing the snapshot, and you are the chosen member
 
-WHEN 加入時匯入快照，the mobile app SHALL 在匯入的同一個 SQLite transaction 裡刪掉本機資料的那個申請，其中一個存不進去就都不留下。匯入之後，那個群組是這支手機上的共同帳本（SYNC-125.4），你在群組裡的成員是名冊裡這支手機代表的那一位（SYNC-251.2、GROUPS-9.1）：申請選的成員、為這個申請新加的成員，或同意的成員為這個申請加回來的前成員（SHARING-288.1），名稱照快照，不改你的名字。這支手機有那個群組的副本時，匯入先取代它（SHARING-289.6）。接著 SHALL 同步這個共同帳本（SYNC-68.3），之後和別的共同帳本一樣同步。
+WHEN importing the snapshot while joining, the mobile app SHALL delete that request from the local data in the same SQLite transaction as the import, so that when either cannot be stored, neither is kept. After the import, that group is a shared ledger on this phone (SYNC-125.4), and your member in the group is the one this phone represents in the roster (SYNC-251.2, GROUPS-9.1): the member the request chose, the member newly added for this request, or the former member the approving member added back for this request (SHARING-288.1), named as in the snapshot, and your name does not change. When this phone has a copy of that group, the import first replaces it (SHARING-289.6). Next, this shared ledger SHALL be synced (SYNC-68.3), and afterwards it is synced as any other shared ledger.
 
-#### Scenario: 當新成員
+#### Scenario: as a new member
 
-- **WHEN** 成員同意了 Dana 當新成員的申請，Dana 的手機重新啟動 app
-- **THEN** Groups 根畫面有「Open Brisbane」，沒有申請的卡片；Brisbane 的 Members 由上而下是 Taylor、Casey、Blake 和「Dana (You)」，Taylor 那一列有「Joined」；本機資料沒有申請；API 收到 Brisbane 的下載，cursor 是快照涵蓋的序號
+- **WHEN** a member approves Dana's request to be a new member, and Dana's phone relaunches the app
+- **THEN** the Groups root screen has "Open Brisbane", and no request card; Brisbane's Members has, from top to bottom, Taylor, Casey, Blake and "Dana (You)", and Taylor's row has "Joined"; the local data has no request; the API receives a download of Brisbane whose cursor is the sequence number the snapshot covers
 
-#### Scenario: 選了成員
+#### Scenario: a member chosen
 
-- **WHEN** 成員同意了名字是「Dana」、選了 Casey 的申請
-- **THEN** Members 上是「Casey (You)」，沒有叫 Dana 的成員；Settings 的名字欄位仍是「Dana」
+- **WHEN** a member approves the request whose name is "Dana" and that chose Casey
+- **THEN** Members has "Casey (You)", and no member named Dana; the name field in Settings is still "Dana"
 
-#### Scenario: 存不進去
+#### Scenario: cannot be stored
 
-- **WHEN** 匯入時本機資料寫不進去；恢復之後按「Try Again」
-- **THEN** 先是這支手機沒有 Brisbane 這個群組，申請還在，Join Group 顯示「Something went wrong. Try again later.」和「Try Again」；按了之後加入好了
+- **WHEN** the local data cannot be written to during the import; after it recovers, "Try Again" is tapped
+- **THEN** first this phone has no group Brisbane, the request is still there, and Join Group shows "Something went wrong. Try again later." and "Try Again"; after the tap, the phone has fully joined
 
-#### Scenario: 加入之後記帳
+#### Scenario: bookkeeping after joining
 
-- **WHEN** 加入好了之後，Dana 的手機在 Brisbane 新增 Lunch，Taylor 的手機同步
-- **THEN** Taylor 的手機上有 Lunch；兩支手機上 Brisbane 的資料一模一樣（SYNC-126.1）
+- **WHEN** after the phone has fully joined, Dana's phone adds Lunch in Brisbane, and Taylor's phone syncs
+- **THEN** Taylor's phone has Lunch; Brisbane's data on the two phones is exactly the same (SYNC-126.1)
 
-### Requirement: SHARING-220.1 加入好了之後打開那個群組
+### Requirement: SHARING-220.1 Opens the group once fully joined
 
-WHEN 加入好了，而 Join Group 正顯示那個申請，the mobile app SHALL 關閉 Join Group，打開那個群組的畫面，和系統交來它的畫面的連結一樣（SHARING-130.2）；Join Group 關著，或顯示的是別的連結或別的申請時，SHALL 不打開任何畫面：Groups 根畫面上那個申請的卡片換成群組的卡片。
+WHEN the phone has fully joined, and Join Group is showing that request, the mobile app SHALL close Join Group and open that group's screen, the same as the system handing over the link of that screen (SHARING-130.2); when Join Group is closed, or is showing another link or another request, no screen SHALL be opened: on the Groups root screen, that request's card is replaced by the group's card.
 
-#### Scenario: Join Group 開著
+#### Scenario: Join Group open
 
-- **WHEN** Join Group 顯示「Waiting for Approval」時成員同意了；關閉再打開那個申請
-- **THEN** 加入好了之後 Join Group 關閉，分頁列選中 Groups，顯示 Brisbane 的畫面
+- **WHEN** a member approves while Join Group shows "Waiting for Approval"; Join Group is closed, and that request is opened again
+- **THEN** once the phone has fully joined, Join Group closes, the tab bar has Groups selected, and Brisbane's screen shows
 
-#### Scenario: Join Group 關著
+#### Scenario: Join Group closed
 
-- **WHEN** 成員同意了之後，app 停在 Expenses 的根畫面時從背景回到前景
-- **THEN** 仍顯示 Expenses 的根畫面，沒有打開 Join Group；選中 Groups 分頁，有「Open Brisbane」，沒有申請的卡片
+- **WHEN** after a member approves, the app, staying on the Expenses root screen, comes back from the background to the foreground
+- **THEN** the Expenses root screen still shows, and Join Group has not opened; once the Groups tab is selected, it has "Open Brisbane", and no request card
 
-### Requirement: SHARING-221.1 同意了還沒加入好的申請
+### Requirement: SHARING-221.1 A request approved but not yet fully joined
 
-WHILE 手機上的申請是同意了還沒加入好的，the mobile app SHALL 把這個狀態存在本機資料，重新啟動之後還在，並讓 Join Group 為它顯示：加入中時，由上而下是「Approved」、群組名稱和「Finishing up…」；加入沒有做完時，是「Approved」、群組名稱、一句原因，和角色為 button、名稱為「Try Again」的按鈕，要更新 app 時沒有這顆按鈕。原因：問快照、下載快照或問結果的請求沒有得到回應時，「Connect to the internet to finish joining.」；快照或 box 是這支手機不認得的格式版本時（SYNC-123.1、SHARING-216.1），「Update the app to finish joining this group.」；其他情況——API 說沒有快照、快照用不了（SYNC-123.1、SYNC-128.3、SHARING-218.1）、box 打不開、鑰匙或資料存不進去——「Something went wrong. Try again later.」。這種申請沒有「Cancel Request」：這支手機已經是成員手機。加入沒有做完時，這支手機沒有那個群組的資料；按「Try Again」和 app 打開時再問結果、再加入一次（SHARING-210.2）。
+WHILE a request on the phone is approved but not yet fully joined, the mobile app SHALL store this state in the local data, still there after a relaunch, and have Join Group show for it: while joining is in progress, from top to bottom, "Approved", the group name and "Finishing up…"; when joining is not done, "Approved", the group name, a sentence giving the reason, and a button with the role button and the accessibility label "Try Again", which is absent when the app must be updated. The reason: when a request that asks whether there is a snapshot, downloads the snapshot or asks for the result gets no response, "Connect to the internet to finish joining."; when the snapshot or the box has a format version this phone does not support (SYNC-123.1, SHARING-216.1), "Update the app to finish joining this group."; in other cases—the API says there is no snapshot, the snapshot cannot be used (SYNC-123.1, SYNC-128.3, SHARING-218.1), the box cannot be opened, or the key or the data cannot be stored—"Something went wrong. Try again later.". A request of this kind has no "Cancel Request": this phone is already a member phone. When joining is not done, this phone has no data of that group; tapping "Try Again" and the app opening ask for the result again and join again (SHARING-210.2).
 
-#### Scenario: 加入中
+#### Scenario: joining in progress
 
-- **WHEN** 成員同意了；Dana 的手機打開那個申請，API 還沒回答下載快照的請求
-- **THEN** Join Group 由上而下是「Approved」、「Brisbane」和「Finishing up…」，沒有「Cancel Request」
+- **WHEN** a member has approved; Dana's phone opens that request, and the API has not yet answered the request that downloads the snapshot
+- **THEN** Join Group has, from top to bottom, "Approved", "Brisbane" and "Finishing up…", with no "Cancel Request"
 
-#### Scenario: 下載到一半沒有網路
+#### Scenario: no network partway through the download
 
-- **WHEN** 下載快照的一個請求沒有得到回應；之後有網路，按「Try Again」
-- **THEN** 先是 Join Group 由上而下是「Approved」、「Brisbane」、「Connect to the internet to finish joining.」和「Try Again」，卡片是「Brisbane」和「Approved」，這支手機沒有 Brisbane 這個群組；按了之後 API 收到問結果的請求，加入好了
+- **WHEN** one request that downloads the snapshot gets no response; afterwards there is a network, and "Try Again" is tapped
+- **THEN** first, Join Group has, from top to bottom, "Approved", "Brisbane", "Connect to the internet to finish joining." and "Try Again", the request card is "Brisbane" and "Approved", and this phone has no group Brisbane; once it is tapped, the API receives the request that asks for the result, and the phone has fully joined
 
-#### Scenario: 重新啟動之後
+#### Scenario: after a relaunch
 
-- **WHEN** 加入沒有做完，手機沒有網路，重新啟動 app
-- **THEN** 卡片仍是「Brisbane」和「Approved」
+- **WHEN** joining is not done, the phone has no network, and the app is relaunched
+- **THEN** the request card is still "Brisbane" and "Approved"
 
-#### Scenario: 沒有快照
+#### Scenario: no snapshot
 
-- **WHEN** API 回答同意了，問快照時卻說沒有快照
-- **THEN** Join Group 顯示「Approved」、「Brisbane」、「Something went wrong. Try again later.」和「Try Again」
+- **WHEN** the API answers that the request is approved, but, when asked whether there is a snapshot, says there is no snapshot
+- **THEN** Join Group shows "Approved", "Brisbane", "Something went wrong. Try again later." and "Try Again"
 
-#### Scenario: 要更新 app
+#### Scenario: the app must be updated
 
-- **WHEN** 快照的格式版本是這支手機不認得的
-- **THEN** Join Group 顯示「Approved」、「Brisbane」和「Update the app to finish joining this group.」，沒有「Try Again」
+- **WHEN** the snapshot's format version is one this phone does not support
+- **THEN** Join Group shows "Approved", "Brisbane" and "Update the app to finish joining this group.", with no "Try Again"
 
-### Requirement: SHARING-222.1 API 說這支手機已經是成員
+### Requirement: SHARING-222.1 The API says this phone is already a member
 
-IF 問結果被拒絕，原因是已經是成員，THEN the mobile app SHALL 刪掉本機資料的那個申請，不問那個群組有沒有快照；Join Group 正顯示它時，內容只有「This phone is already in this group.」。這支手機是成員手機，API 卻沒有給它的交接：例如它加入之後，本機資料回到加入之前的樣子（SYNC-92.2）。
+IF asking for the result is refused, with the reason already a member, THEN the mobile app SHALL delete that request from the local data, without asking whether that group has a snapshot; when Join Group is showing it, Join Group's content is only "This phone is already in this group.". This phone is a member phone, yet the API has no handover for it: for example, after it joined, the local data went back to its state before joining (SYNC-92.2).
 
-#### Scenario: 本機資料回到加入之前
+#### Scenario: the local data goes back to before joining
 
-- **WHEN** Dana 的手機加入 Brisbane、下載過它的事件之後，本機資料回到申請還在等的時候；app 打開，API 拒絕問結果的請求，原因是已經是成員
-- **THEN** 本機資料沒有申請，這支手機沒有 Brisbane 這個群組；API 沒有收到問快照的請求
+- **WHEN** after Dana's phone has joined Brisbane and downloaded its events, the local data goes back to when the request was still waiting; the app opens, and the API refuses the request that asks for the result, with the reason already a member
+- **THEN** the local data has no request, and this phone has no group Brisbane; the API receives no request that asks whether there is a snapshot
 
-#### Scenario: API 說已經是成員
+#### Scenario: the API says already a member
 
-- **WHEN** 打開一個等待同意的申請，API 拒絕問結果的請求，原因是已經是成員
-- **THEN** Join Group 的內容只有「This phone is already in this group.」；本機資料沒有申請，Groups 根畫面沒有它的卡片
+- **WHEN** a request waiting for approval is opened, and the API refuses the request that asks for the result, with the reason already a member
+- **THEN** Join Group's content is only "This phone is already in this group."; the local data has no request, and the Groups root screen has no request card for it
 
-### Requirement: SHARING-225.1 Join Group 照申請的狀態顯示
+### Requirement: SHARING-225.1 Join Group shows a request by its state
 
-WHILE Join Group 顯示手機上的一個申請，the mobile app SHALL 照它的狀態顯示，狀態變了就跟著換，不必關閉再打開：還沒送出的照 SHARING-139.2，等待同意的照 SHARING-138.1，要重選的照 SHARING-212.2，同意了還沒加入好的照 SHARING-221.1，被拒絕的照 SHARING-213.1，邀請不再有效的照 SHARING-214.1；標題都是「Join Group」，標題列只有「Close」。
+WHILE Join Group shows a request on the phone, the mobile app SHALL show it by its state, changing when the state changes, with no need to close it and open it again: an unsent one as SHARING-139.2 says, one waiting for approval as SHARING-138.1 says, one that must choose again as SHARING-212.2 says, one approved but not yet fully joined as SHARING-221.1 says, a rejected one as SHARING-213.1 says, and one whose invite is no longer valid as SHARING-214.1 says; the title is "Join Group" in each case, and the header has only "Close".
 
-#### Scenario: 從等待同意到被拒絕
+#### Scenario: from waiting for approval to rejected
 
-- **WHEN** Join Group 顯示「Waiting for Approval」；app 進入背景再回到前景，API 回答 `{"state":"none"}`
-- **THEN** Join Group 換成「Request Declined」、「Brisbane」、「A member of this group declined your request.」和「OK」，標題仍是「Join Group」
+- **WHEN** Join Group shows "Waiting for Approval"; the app goes into the background and comes back to the foreground, and the API answers `{"state":"none"}`
+- **THEN** Join Group changes to "Request Declined", "Brisbane", "A member of this group declined your request." and "OK", and the title is still "Join Group"
 
-#### Scenario: 從還沒送出到等待同意
+#### Scenario: from not sent to waiting for approval
 
-- **WHEN** Join Group 顯示「Your request hasn't been sent.」；問結果的回答是 `{"state":"waiting"}`
-- **THEN** Join Group 換成「Waiting for Approval」那幾行
+- **WHEN** Join Group shows "Your request hasn't been sent."; the answer to asking for the result is `{"state":"waiting"}`
+- **THEN** Join Group changes to the lines of "Waiting for Approval"
 
-### Requirement: SHARING-226.4 手機上有這個群組的副本時，送出申請之前先確認
+### Requirement: SHARING-226.4 Confirming before sending a request when the phone has a copy of this group
 
-WHILE Join Group 顯示一個邀請的表單，而這支手機有這個群組的副本，the mobile app SHALL 照常顯示表單（SHARING-125.2）。這個群組的副本，是這支手機上一個群組，名片上有一位成員的成員 ID 是它的成員或前成員的成員 ID，有兩種：唯讀副本（sync）；和這支手機自己的一份，也就是不是共同帳本的群組，例如匯入過那個群組變成共同帳本之前的匯出檔（backup）。WHEN 使用者在表單按「Send Request」，而它沒有被 SHARING-127.1 或 SHARING-128.1 擋下，這支手機也不是授權失效（授權失效的手機先照 SHARING-321.1 換一個新的裝置身分，之後才到這裡），the mobile app SHALL 在下面兩種情況先跳出提示框，不存申請，不發出網路請求。副本是這支手機自己的一份時，標題「Replace Your Copy?」，訊息「This phone has its own copy of <群組名稱>. If your request is approved, the group's version replaces it, and anything changed only in your copy will be lost. To keep it, export your data first.」，群組名稱是表單上的。副本是唯讀副本，而且有會遺失的變更時，也就是它有會遺失的待上傳事件，或有支出帶著還沒送出的分法（sync 的 SYNC-437.1：這支手機替它存著的分法，和它的紀錄裡金額那一組帶著的不同，垃圾桶裡的支出也算），標題「Replace This Copy?」，訊息是「If your request is approved, the group's version replaces the read-only copy on this phone.」、一個空格，再接：一個時「1 change made on this phone was never sent to the group and will be lost.」，其他時候「<個數> changes made on this phone were never sent to the group and will be lost.」。個數是這個副本會遺失的待上傳事件的個數，也就是它的待上傳事件扣掉沒送出過的還款的，加上有還沒送出的分法的支出的筆數。沒送出過的還款，是這支手機替它寫的事件每一個都還在待上傳的事件裡、本機資料替它記著的單位也都是那些事件寫下的還款，沒有任何單位來自收到的事件、快照或群組變成共同帳本的時候（sync 的 SYNC-420.1）：記下之後還沒送出的（SYNC-421.1），和紀錄還缺單位、只有這支手機沒送出的變更的（SYNC-427.2），它不一定有第一個事件。指著它的待上傳事件——記下它的，和修改、刪除、還原它的（SYNC-422.1、SYNC-423.1）——都不算，因為被同意之後這筆還款整筆留著，之後送出（ledger 的 LEDGER-354.4）；指著其他還款的待上傳事件照算，那些變更會不在；其他紀錄的待上傳事件都算。唯讀副本的橫幅上的個數不扣（groups 的 GROUPS-155.5）。還沒送出的分法只在這支手機上，唯讀副本不同步，也就不會替它寫事件（SYNC-437.1），副本被取代時它就不見了（SHARING-289.6）。按鈕都是「Cancel」和「Send Request」。按「Send Request」才照 SHARING-134.2 存下申請並送出；按「Cancel」關閉提示框，表單、名字欄位和選著的那一列都不變，Android 上按返回鍵或點提示框外面也一樣。唯讀副本沒有會遺失的變更時不問，直接照 SHARING-134.2：它有的，群組都有，或被同意之後還留著。不論問了沒有，存下的申請都記著這個副本的群組 ID，重新啟動 app 之後還記著：被同意時，只有它可以被取代（SHARING-217.2、SHARING-289.6）。這支手機自己的一份每次都問，也不寫筆數：送出時還沒有群組的版本，手機 app 不知道哪些東西只有這一份有。替還沒送出的申請按「Try Again」（SHARING-139.2），和替要重選的申請再按「Send Request」（SHARING-212.2）時不再問。副本在被同意、匯入快照的那一刻才被取代（SHARING-289.6），在那之前都不變。名片上的成員是這支手機上一個不是唯讀副本的共同帳本的成員或前成員時，照 SHARING-130.2 打開那個群組。
+WHILE Join Group shows an invite's form, and this phone has a copy of this group, the mobile app SHALL show the form as usual (SHARING-125.2). A copy of this group is a group on this phone where one member on the card has the member ID of one of its members or former members, and it is of two kinds: a read-only copy (sync); and this phone's own copy, that is, a group that is not a shared ledger, such as one from importing an export file made before that group became a shared ledger (backup). WHEN the user taps "Send Request" on the form, and the tap is not blocked by SHARING-127.1 or SHARING-128.1, and this phone's authorization has not lapsed (a phone whose authorization has lapsed first gets a new device identity as SHARING-321.1 says, and only then gets here), the mobile app SHALL, in the two cases below, first show an alert, store no request, and make no network request. When the copy is this phone's own copy: the title "Replace Your Copy?", and the message "This phone has its own copy of <group name>. If your request is approved, the group's version replaces it, and anything changed only in your copy will be lost. To keep it, export your data first.", the group name being the one on the form. When the copy is a read-only copy and has changes that will be lost, that is, it has events waiting to upload that will be lost, or has expenses with a split not yet sent (sync's SYNC-437.1: the split this phone stores for it differs from the one the money unit in its record carries, expenses in the trash included): the title "Replace This Copy?", and the message "If your request is approved, the group's version replaces the read-only copy on this phone.", a space, and then "1 change made on this phone was never sent to the group and will be lost." when there is one, and otherwise "<count> changes made on this phone were never sent to the group and will be lost.". The count is the count of this copy's events waiting to upload that will be lost, that is, its events waiting to upload minus those of repayments never sent, plus the count of expenses with a split not yet sent. A repayment never sent is a repayment for which every event this phone wrote is still among the events waiting to upload, and every unit the local data records for it was written by those events, with no unit coming from a received event, a snapshot or the time the group became a shared ledger (sync's SYNC-420.1): one recorded and not yet sent (SYNC-421.1), and one whose record is still missing units and that has only this phone's unsent changes (SYNC-427.2), which does not necessarily have a first event. The events waiting to upload that refer to it—the one recording it, and those editing, deleting and restoring it (SYNC-422.1, SYNC-423.1)—are not counted, because once the request is approved this repayment is kept whole and sent later (ledger's LEDGER-354.4); events waiting to upload that refer to other repayments are counted as usual, since those changes will be gone; the events waiting to upload of other records are all counted. The count on the read-only copy's banner does not subtract them (groups' GROUPS-155.5). A split not yet sent is only on this phone: a read-only copy does not sync, so no event is written for it either (SYNC-437.1), and when the copy is replaced it is gone (SHARING-289.6). In each case the buttons are "Cancel" and "Send Request". Only when "Send Request" is tapped does it store the request and send it as SHARING-134.2 says; tapping "Cancel" closes the alert, with the form, the name field and the chosen row all unchanged, and so does pressing the back button or tapping outside the alert on Android. When a read-only copy has no changes that will be lost, it does not ask, and goes straight on as SHARING-134.2 says: everything it has is either in the group already or still kept after the request is approved. Whether it asked or not, the stored request records this copy's group ID, still recorded after the app is relaunched: when the request is approved, only this copy can be replaced (SHARING-217.2, SHARING-289.6). For this phone's own copy it asks every time, and writes no count: when the request is sent, there is no group's version yet, and the mobile app does not know which things only this copy has. Tapping "Try Again" for an unsent request (SHARING-139.2), and tapping "Send Request" again for a request that must choose again (SHARING-212.2), do not ask again. The copy is replaced only at the moment the request is approved and the snapshot is imported (SHARING-289.6), and until then it does not change. When the member on the card is a member or former member of a shared ledger on this phone that is not a read-only copy, it opens that group as SHARING-130.2 says.
 
-#### Scenario: 這支手機自己的一份
+#### Scenario: this phone's own copy
 
-- **WHEN** 這支手機有一個不是共同帳本的群組 Brisbane，它的成員 Taylor 的成員 ID 就是名片上 Taylor 的成員 ID；打開 Brisbane 的連結，按「Blake」，再按「Send Request」
-- **THEN** Join Group 先是 Brisbane 的表單；按了之後跳出「Replace Your Copy?」，訊息是「This phone has its own copy of Brisbane. If your request is approved, the group's version replaces it, and anything changed only in your copy will be lost. To keep it, export your data first.」，按鈕是「Cancel」和「Send Request」；API 只收到讀邀請的請求，本機資料沒有申請
+- **WHEN** this phone has a group Brisbane that is not a shared ledger, whose member Taylor's member ID is the member ID of Taylor on the card; Brisbane's link is opened, "Blake" is tapped, and then "Send Request"
+- **THEN** Join Group first shows Brisbane's form; once it is tapped, "Replace Your Copy?" shows, with the message "This phone has its own copy of Brisbane. If your request is approved, the group's version replaces it, and anything changed only in your copy will be lost. To keep it, export your data first.", and the buttons "Cancel" and "Send Request"; the API receives only the request that reads the invite, and the local data has no request
 
-#### Scenario: 按 Send Request
+#### Scenario: tapping Send Request
 
-- **WHEN** 在這個提示框按「Send Request」
-- **THEN** API 收到送出申請的請求，Join Group 顯示「Waiting for Approval」；這支手機上的 Brisbane 和之前完全一樣
+- **WHEN** "Send Request" is tapped in this alert
+- **THEN** the API receives the request that sends a request, and Join Group shows "Waiting for Approval"; Brisbane on this phone is exactly as it was before
 
-#### Scenario: 按 Cancel
+#### Scenario: tapping Cancel
 
-- **WHEN** 在這個提示框按「Cancel」
-- **THEN** Join Group 仍是表單，選著的仍是「Blake」；API 沒有多收到請求，本機資料沒有申請
+- **WHEN** "Cancel" is tapped in this alert
+- **THEN** Join Group is still the form, with "Blake" still chosen; the API receives no further requests, and the local data has no request
 
-#### Scenario: 只有前成員對得上
+#### Scenario: only a former member matches
 
-- **WHEN** 這支手機上那個群組把 Blake 移出了，名片上只有 Blake 的成員 ID 是這支手機上的；打開 Brisbane 的連結，按「Send Request」
-- **THEN** 一樣跳出「Replace Your Copy?」
+- **WHEN** that group on this phone has removed Blake, and only Blake's member ID on the card is one on this phone; Brisbane's link is opened, and "Send Request" is tapped
+- **THEN** "Replace Your Copy?" likewise shows
 
-#### Scenario: 唯讀副本有沒送出的變更
+#### Scenario: the read-only copy has changes not sent
 
-- **WHEN** Brisbane 在這支手機上是唯讀副本，有一個待上傳的事件；或有三個；打開 Brisbane 的新邀請的連結，按「Send Request」
-- **THEN** 跳出「Replace This Copy?」，訊息分別是「If your request is approved, the group's version replaces the read-only copy on this phone. 1 change made on this phone was never sent to the group and will be lost.」和「If your request is approved, the group's version replaces the read-only copy on this phone. 3 changes made on this phone were never sent to the group and will be lost.」
+- **WHEN** Brisbane is a read-only copy on this phone, with one event waiting to upload; or with three; the link of Brisbane's new invite is opened, and "Send Request" is tapped
+- **THEN** "Replace This Copy?" shows, with the message "If your request is approved, the group's version replaces the read-only copy on this phone. 1 change made on this phone was never sent to the group and will be lost." and "If your request is approved, the group's version replaces the read-only copy on this phone. 3 changes made on this phone were never sent to the group and will be lost." respectively
 
-#### Scenario: 唯讀副本有還沒送出的分法
+#### Scenario: the read-only copy has a split not yet sent
 
-- **WHEN** 唯讀副本 Brisbane 沒有待上傳的事件，這支手機替它的 Dinner 存著 By amount 的分法，而 Dinner 的紀錄裡金額那一組不帶分法；或另外還有一個待上傳的事件；打開 Brisbane 的新邀請的連結，按「Send Request」
-- **THEN** 跳出「Replace This Copy?」，訊息的後半分別是「1 change made on this phone was never sent to the group and will be lost.」和「2 changes made on this phone were never sent to the group and will be lost.」；API 沒有收到送出申請的請求
+- **WHEN** the read-only copy Brisbane has no events waiting to upload, this phone stores a By amount split for its Dinner, and the money unit in Dinner's record carries no split; or it also has one event waiting to upload; the link of Brisbane's new invite is opened, and "Send Request" is tapped
+- **THEN** "Replace This Copy?" shows, the latter half of its message being "1 change made on this phone was never sent to the group and will be lost." and "2 changes made on this phone were never sent to the group and will be lost." respectively; the API receives no request that sends a request
 
-#### Scenario: 唯讀副本沒有沒送出的變更
+#### Scenario: the read-only copy has no changes not sent
 
-- **WHEN** 唯讀副本 Brisbane 沒有待上傳的事件，它的 Dinner 的分法 By percentage 是群組變成共同帳本時記進金額那一組的（SYNC-436.1）；打開 Brisbane 的新邀請的連結，按「Send Request」
-- **THEN** 沒有跳出提示框；API 收到送出申請的請求
+- **WHEN** the read-only copy Brisbane has no events waiting to upload, and the By percentage split of its Dinner is the one recorded in the money unit when the group became a shared ledger (SYNC-436.1); the link of Brisbane's new invite is opened, and "Send Request" is tapped
+- **THEN** no alert shows; the API receives the request that sends a request
 
-#### Scenario: 唯讀副本只有沒送出過的還款
+#### Scenario: the read-only copy has only a repayment never sent
 
-- **WHEN** 唯讀副本 Brisbane 的待上傳事件只有兩個：成為唯讀副本之前記下的一筆還款的第一個事件，和之後刪除它的事件；打開 Brisbane 的新邀請的連結，按「Send Request」
-- **THEN** 沒有跳出提示框；API 收到送出申請的請求；Brisbane 的畫面的橫幅仍是「2 changes made on this phone were never sent to the group.」
+- **WHEN** the read-only copy Brisbane's events waiting to upload are only two: the first event of a repayment recorded before it became a read-only copy, and the event that later deleted it; the link of Brisbane's new invite is opened, and "Send Request" is tapped
+- **THEN** no alert shows; the API receives the request that sends a request; the banner on Brisbane's screen is still "2 changes made on this phone were never sent to the group."
 
-#### Scenario: 沒送出過的還款沒有第一個事件
+#### Scenario: a repayment never sent has no first event
 
-- **WHEN** 唯讀副本 Brisbane 存著一筆只記在這支手機上的還款，成為唯讀副本之前改過它的金額；副本的待上傳事件只有那一個，只帶金額那一組；打開 Brisbane 的新邀請的連結，按「Send Request」
-- **THEN** 沒有跳出提示框；API 收到送出申請的請求
+- **WHEN** the read-only copy Brisbane stores a repayment recorded only on this phone, whose amount was edited before it became a read-only copy; the copy's only event waiting to upload is that edit's, carrying only the money unit; the link of Brisbane's new invite is opened, and "Send Request" is tapped
+- **THEN** no alert shows; the API receives the request that sends a request
 
-#### Scenario: 沒送出過的還款，和別的變更
+#### Scenario: a repayment never sent, and other changes
 
-- **WHEN** 唯讀副本 Brisbane 的待上傳事件有三個：一筆沒送出過的還款的第一個事件、新增成員 Evan 的事件，和修改一筆已經送出過的還款的金額的事件；按「Send Request」
-- **THEN** 跳出「Replace This Copy?」，訊息的最後是「2 changes made on this phone were never sent to the group and will be lost.」
+- **WHEN** the read-only copy Brisbane has three events waiting to upload: the first event of a repayment never sent, the event adding the member Evan, and the event editing the amount of a repayment already sent; "Send Request" is tapped
+- **THEN** "Replace This Copy?" shows, the end of its message being "2 changes made on this phone were never sent to the group and will be lost."
 
-### Requirement: SHARING-229.1 (manual) 兩支真的手機：申請、同意、加入
+### Requirement: SHARING-229.1 (manual) Two real phones: requesting, approving, joining
 
-WHEN 一支真的手機用邀請連結申請加入，另一支真的手機的成員同意，the mobile app SHALL 讓新手機有那個群組的全部資料，兩支手機之後各自記的帳都出現在對方的手機上。
+WHEN a real phone requests to join with an invite link, and a member on another real phone approves, the mobile app SHALL give the new phone all of that group's data, and what each of the two phones records afterwards appears on the other phone too.
 
-#### Scenario: iPhone 和 Android 各當一次新手機
+#### Scenario: iPhone and Android each as the new phone once
 
-- **WHEN** 在裝了連到同一個環境的 build 的兩支手機上：一支替有幾筆支出的群組按「Invite with Link」並分享連結；另一支點連結、送出申請；第一支打開 Members，在申請的選單按「Approve」；第二支把 app 切到背景再回來；之後兩支各新增一筆支出，再各打開 app 一次。另外做一次，第一支改按「Decline」
-- **THEN** 同意的那一次：第二支的 Groups 根畫面出現那個群組，支出和第一支的一樣，Members 上自己那一列有「(You)」，第一支的 Members 上新成員那一列有「Joined」，各自新增的支出在對方的手機上也有。拒絕的那一次：第二支的卡片顯示「Request declined」，按了看到說明，按「OK」之後卡片消失，手機上沒有那個群組
+- **WHEN** on two phones with builds installed that connect to the same environment: one taps "Invite with Link" for a group with a few expenses and shares the link; the other taps the link and sends a request; the first opens Members and taps "Approve" in the request's menu; the second switches the app to the background and back; afterwards each of the two adds an expense, and each opens the app again. Separately, this is done again, with the first tapping "Decline" instead
+- **THEN** in the run with approval: the Groups root screen of the second shows that group, with the same expenses as the first's, its own row on Members has "(You)", the new member's row on the first's Members has "Joined", and the expense each added is on the other phone too. In the run with rejection: the second's request card shows "Request declined", tapping it shows the explanation, and once "OK" is tapped the request card disappears, and the phone has no such group
 
-### Requirement: SHARING-250.1 成員手機移除別的成員手機，同時換鑰匙
+### Requirement: SHARING-250.1 A member phone removes other member phones, rotating the key at the same time
 
-WHEN 成員手機送換鑰匙的請求，而它沒有被 SHARING-251.1 到 SHARING-253.1、SHARING-261.1 和 SHARING-262.1 拒絕，the API SHALL 在同一個 transaction 裡做完這幾件事，不會只做一部分：讓 `remove` 列出的每支手機不再是這個群組的成員手機，它在這個群組的進度、它是不是在等快照（SYNC-162.1）、給它的快照、給它的鑰匙的 box 和它的交接（SHARING-173.2）都不再存著，之後回傳的一頁不把它列進要快照的成員手機；把群組現在的鑰匙世代換成 `epoch`，群組不再需要換鑰匙；替 `boxes` 的每一項存下一個鑰匙的 box，也就是收件的裝置 ID、`epoch`、請求的 `senderKey` 和那個 box；把請求帶的事件照上傳存下（SYNC-50.1、SYNC-51.1），上傳的裝置是這支成員手機，鑰匙世代是 `epoch`，收到時間是這時 API 的時間。它回答換好了，回應帶著 `epoch` 和請求裡每個事件的序號。群組的每一支成員手機都可以送，被同意而加入的也可以，不管它自己的進度到哪裡：它不必跟上群組最新的序號。API 不撤回群組的邀請，也不動它的申請：邀請由手機撤回（SHARING-284.1）。
+WHEN a member phone sends a key rotation request, and it is not refused by SHARING-251.1 to SHARING-253.1, SHARING-261.1 and SHARING-262.1, the API SHALL do all of these in the same transaction, never only some of them: make each phone `remove` lists no longer a member phone of this group, no longer keeping its progress in this group, whether it is waiting for a snapshot (SYNC-162.1), the snapshot for it, the key boxes for it and its handover (SHARING-173.2), and not listing it among the member phones that need a snapshot in the pages returned later; change the group's current key epoch to `epoch`, the group no longer needing a key rotation; store a key box for each item of `boxes`, that is, the recipient device ID, `epoch`, the request's `senderKey` and that box; store the events the request carries as an upload stores them (SYNC-50.1, SYNC-51.1), the uploading device being this member phone, the key epoch being `epoch`, and the received time being the API's time at that moment. It answers that the key is rotated, the response carrying `epoch` and the sequence number of each event in the request. Every member phone of the group can send it, including one that joined by being approved, wherever its own progress is: it need not catch up with the group's latest sequence number. The API does not revoke the group's invite, nor touch its requests: invites are revoked by the phones (SHARING-284.1).
 
-#### Scenario: 移除 Dana
+#### Scenario: removing Dana
 
-- **WHEN** Taylor 的手機在 T+1,000 移除 Dana
-- **THEN** API 回 200，回應是 `{"epoch":2,"events":[{"id":"<E 的事件 ID>","sequence":1}]}`；Brisbane 的成員手機是 Taylor 的手機和 Casey 的手機，鑰匙世代是 2
+- **WHEN** Taylor's phone removes Dana at T+1,000
+- **THEN** the API answers 200, and the response is `{"epoch":2,"events":[{"id":"<E's event ID>","sequence":1}]}`; Brisbane's member phones are Taylor's phone and Casey's phone, and its key epoch is 2
 
-#### Scenario: 事件用新的鑰匙世代存下
+#### Scenario: the event is stored under the new key epoch
 
-- **WHEN** 接著 Casey 的手機從 cursor 0 下載 Brisbane 的事件
-- **THEN** 得到 E，序號是 1，上傳的裝置 ID 是 Taylor 的手機的，鑰匙世代是 2，收到時間是 T+1,000
+- **WHEN** then Casey's phone downloads Brisbane's events from cursor 0
+- **THEN** it gets E: its sequence number is 1, its uploading device ID is Taylor's phone's, its key epoch is 2, and its received time is T+1,000
 
-#### Scenario: 之後上傳要用新的鑰匙世代
+#### Scenario: later uploads must use the new key epoch
 
-- **WHEN** 接著 Taylor 的手機用鑰匙世代 1 上傳一個新事件，再用鑰匙世代 2 上傳它
-- **THEN** 前一次被拒絕，原因是鑰匙世代，回應說群組現在的鑰匙世代是 2；後一次存下，序號是 2
+- **WHEN** then Taylor's phone uploads a new event under key epoch 1, and then uploads it under key epoch 2
+- **THEN** the earlier one is refused, with the reason key epoch, the response saying the group's current key epoch is 2; the later one is stored, with sequence number 2
 
-#### Scenario: 進度落後的手機也能移除
+#### Scenario: a phone whose progress is behind can remove too
 
-- **WHEN** Brisbane 有三個事件，Taylor 的手機的進度是 cursor 0；它移除 Dana
-- **THEN** 換好了，E 的序號是 4
+- **WHEN** Brisbane has three events, and Taylor's phone's progress is cursor 0; it removes Dana
+- **THEN** the key is rotated, and E's sequence number is 4
 
-#### Scenario: 一次移除兩支
+#### Scenario: removing two at once
 
-- **WHEN** Taylor 的手機送換鑰匙的請求，`remove` 是 Casey 的手機和 Dana 的手機，`boxes` 只有給 Taylor 的手機的 BT
-- **THEN** 換好了；Brisbane 的成員手機只有 Taylor 的手機
+- **WHEN** Taylor's phone sends a key rotation request whose `remove` is Casey's phone and Dana's phone, and whose `boxes` has only BT, for Taylor's phone
+- **THEN** the key is rotated; Brisbane's only member phone is Taylor's phone
 
-#### Scenario: 沒有事件
+#### Scenario: no events
 
-- **WHEN** Taylor 的手機移除 Dana，`events` 是空的陣列
-- **THEN** 回應是 `{"epoch":2,"events":[]}`；Brisbane 仍沒有事件，鑰匙世代是 2
+- **WHEN** Taylor's phone removes Dana, with `events` an empty array
+- **THEN** the response is `{"epoch":2,"events":[]}`; Brisbane still has no events, and its key epoch is 2
 
-#### Scenario: 被同意而加入的手機移除別人
+#### Scenario: a phone that joined by being approved removes another
 
-- **WHEN** Casey 的手機是被 Taylor 的手機同意而成為成員手機的；它送換鑰匙的請求，`remove` 是 Taylor 的手機，`boxes` 是給 Casey 的手機和 Dana 的手機的
-- **THEN** 換好了；Taylor 的手機不是成員手機
+- **WHEN** Casey's phone became a member phone by being approved by Taylor's phone; it sends a key rotation request whose `remove` is Taylor's phone, and whose `boxes` are for Casey's phone and Dana's phone
+- **THEN** the key is rotated; Taylor's phone is not a member phone
 
-#### Scenario: 被移除的手機留下的東西
+#### Scenario: what the removed phone leaves behind
 
-- **WHEN** Dana 的手機是被同意而成為成員手機的，API 存著它的交接和給它的完整快照，也存著一次更早的換鑰匙留給它的 box；Taylor 的手機移除 Dana
-- **THEN** 資料庫裡找不到那個交接的 box、那份快照任何一塊的內容和那個鑰匙的 box，不論是原始的 bytes、十六進位還是 Base64；Casey 的手機的進度和給它的 box 都還在
+- **WHEN** Dana's phone became a member phone by being approved, and the API stores its handover and a complete snapshot for it, and also stores a box an earlier key rotation left for it; Taylor's phone removes Dana
+- **THEN** the box of that handover, the content of any chunk of that snapshot and that key box cannot be found in the database, whether as raw bytes, hexadecimal or Base64; Casey's phone's progress and the box for it are still there
 
-#### Scenario: 邀請還在
+#### Scenario: the invite is still there
 
-- **WHEN** Brisbane 有代號 A 的有效邀請和別的手機的申請 P；Taylor 的手機移除 Dana
-- **THEN** 讀代號 A 仍得到名片，列出申請仍得到 P
+- **WHEN** Brisbane has a valid invite with code A, and another phone's request P; Taylor's phone removes Dana
+- **THEN** reading code A still gets the card, and listing requests still gets P
 
-#### Scenario: 等著快照的手機被移除
+#### Scenario: a phone waiting for a snapshot is removed
 
-- **WHEN** Brisbane 清到的序號是 5，Casey 的手機和 Dana 的手機都從 cursor 2 下載過，得到需要快照的回答；Taylor 的手機移除 Dana，再從 cursor 5 下載
-- **THEN** 那一頁的 `x-snapshot-needed-by` 只有 Casey 的手機的裝置 ID
+- **WHEN** the sequence number Brisbane is cleared to is 5, and Casey's phone and Dana's phone have each downloaded from cursor 2 and got the answer that a snapshot is needed; Taylor's phone removes Dana, then downloads from cursor 5
+- **THEN** that page's `x-snapshot-needed-by` has only Casey's phone's device ID
 
-### Requirement: SHARING-251.1 換鑰匙的請求要點名群組的每一支成員手機
+### Requirement: SHARING-251.1 A key rotation request must name every member phone of the group
 
-IF 換鑰匙的請求的 `remove` 有一項不是這個群組的成員手機，或是送請求的這支手機自己；或 `boxes` 的裝置 ID 不是剛好這個群組的成員手機去掉 `remove` 列出的那些，送請求的手機自己也在裡面，不多也不少，THEN the API SHALL 拒絕，原因是成員手機不一樣，回應帶著這個群組現在每一支成員手機的裝置 ID，由小到大（字元逐一比較）；什麼都不改。所以手機準備請求之後成員名單變了——有手機被同意加入、退出，或被別人移除——請求就不成立，手機照回應的名單更新之後再試（SHARING-274.2）。
+IF an item of a key rotation request's `remove` is not a member phone of this group, or is the very phone sending the request; or the device IDs of `boxes` are not exactly this group's member phones minus those `remove` lists, with the phone sending the request among them, no more and no fewer, THEN the API SHALL refuse it, with the reason different member phones, the response carrying the device ID of every current member phone of this group, in ascending order (comparing character by character); nothing changes. So when the member list changes after a phone prepares its request—a phone is approved and joins, leaves, or is removed by another—the request no longer holds, and the phone updates by the list in the response and tries again (SHARING-274.2).
 
-#### Scenario: 少了一支留下來的手機的 box
+#### Scenario: the box for a remaining phone is missing
 
-- **WHEN** Taylor 的手機送換鑰匙的請求，`remove` 是 Dana 的手機，`boxes` 只有給 Taylor 的手機的 BT
-- **THEN** 被拒絕，原因是成員手機不一樣（409），回應是 `{"error":"devices","devices":["0f8fad5b-d9cb-469f-a165-70867728950e","2d6f0a7e-3c1b-4e8a-9f52-6b7c8d9e0f1a","7c9e6679-7425-40de-944b-e07fc1f90ae7"]}`；Dana 的手機仍是成員手機，鑰匙世代仍是 1，E 沒有存下
+- **WHEN** Taylor's phone sends a key rotation request whose `remove` is Dana's phone, and whose `boxes` has only BT, for Taylor's phone
+- **THEN** it is refused, with the reason different member phones (409), and the response is `{"error":"devices","devices":["0f8fad5b-d9cb-469f-a165-70867728950e","2d6f0a7e-3c1b-4e8a-9f52-6b7c8d9e0f1a","7c9e6679-7425-40de-944b-e07fc1f90ae7"]}`; Dana's phone is still a member phone, the key epoch is still 1, and E is not stored
 
-#### Scenario: 沒有給自己的 box
+#### Scenario: no box for itself
 
-- **WHEN** Taylor 的手機移除 Dana，`boxes` 只有給 Casey 的手機的 BC
-- **THEN** 被拒絕，原因是成員手機不一樣
+- **WHEN** Taylor's phone removes Dana, with `boxes` having only BC, for Casey's phone
+- **THEN** it is refused, with the reason different member phones
 
-#### Scenario: 多了一個 box
+#### Scenario: one extra box
 
-- **WHEN** Taylor 的手機移除 Dana，`boxes` 除了 BT 和 BC，另外有給一支註冊過、不是成員手機的手機的 box
-- **THEN** 被拒絕，原因是成員手機不一樣
+- **WHEN** Taylor's phone removes Dana, with `boxes` having, besides BT and BC, a box for a registered phone that is not a member phone
+- **THEN** it is refused, with the reason different member phones
 
-#### Scenario: remove 列了不是成員手機的手機，或自己
+#### Scenario: remove lists a phone that is not a member phone, or itself
 
-- **WHEN** `remove` 是一支註冊過、不是成員手機的手機，或 API 沒見過的 `ffffffff-ffff-4fff-bfff-ffffffffffff`，`boxes` 是給三支成員手機的；或 `remove` 是 Taylor 的手機自己，`boxes` 是給 Casey 的手機和 Dana 的手機的
-- **THEN** 都被拒絕，原因是成員手機不一樣；Brisbane 的三支成員手機都還在
+- **WHEN** `remove` is a registered phone that is not a member phone, or `ffffffff-ffff-4fff-bfff-ffffffffffff`, which the API has never seen, with `boxes` for the three member phones; or `remove` is Taylor's phone itself, with `boxes` for Casey's phone and Dana's phone
+- **THEN** each is refused, with the reason different member phones; Brisbane's three member phones are all still there
 
-#### Scenario: 準備之後有手機加入
+#### Scenario: a phone joins after the request is prepared
 
-- **WHEN** Taylor 的手機備好移除 Dana 的請求之後，Casey 的手機同意了另一支手機的申請；Taylor 的手機送出那個請求
-- **THEN** 被拒絕，原因是成員手機不一樣，回應的 `devices` 有四個裝置 ID，新加入的那一支也在裡面
+- **WHEN** after Taylor's phone has prepared the request removing Dana, Casey's phone approves another phone's request; Taylor's phone sends that request
+- **THEN** it is refused, with the reason different member phones, and the response's `devices` has four device IDs, the newly joined one among them
 
-#### Scenario: 準備之後有手機退出
+#### Scenario: a phone leaves after the request is prepared
 
-- **WHEN** Taylor 的手機備好移除 Dana 的請求之後，Casey 的手機退出了；Taylor 的手機送出那個請求；再把 `boxes` 改成只有 BT 送一次
-- **THEN** 前一次被拒絕，原因是成員手機不一樣，回應的 `devices` 是 Taylor 的手機和 Dana 的手機；後一次換好了
+- **WHEN** after Taylor's phone has prepared the request removing Dana, Casey's phone leaves; Taylor's phone sends that request; then sends it again with `boxes` changed to only BT
+- **THEN** the earlier one is refused, with the reason different member phones, and the response's `devices` is Taylor's phone and Dana's phone; for the later one, the key is rotated
 
-### Requirement: SHARING-252.1 新的鑰匙世代是群組現在的下一個
+### Requirement: SHARING-252.1 The new key epoch is the one after the group's current one
 
-IF 換鑰匙的請求的 `epoch` 不是群組現在的鑰匙世代加 1，THEN the API SHALL 拒絕，原因是鑰匙世代，回應帶著群組現在的鑰匙世代（SYNC-55.1 的同一個原因）；什麼都不改。所以兩支手機照同一個鑰匙世代各換一次時，只有一支換得成，另一支拿到的是換過之後的世代。`epoch` 不在 2 到 9,007,199,254,740,991 之間的請求是寫得不對，照 SHARING-261.1 拒絕，不到這一條。
+IF the `epoch` of a key rotation request is not the group's current key epoch plus 1, THEN the API SHALL refuse it, with the reason key epoch, the response carrying the group's current key epoch (the same reason as SYNC-55.1's), and change nothing. So when two phones each rotate the key once from the same key epoch, only one succeeds, and the other gets the epoch after the rotation. A request whose `epoch` is not between 2 and 9,007,199,254,740,991 is malformed, and is refused as SHARING-261.1 says, never reaching this rule.
 
-#### Scenario: 不是下一個
+#### Scenario: not the next one
 
-- **WHEN** Brisbane 的鑰匙世代是 1，Taylor 的手機移除 Dana，`epoch` 是 3 或 9007199254740991
-- **THEN** 都被拒絕，原因是鑰匙世代（409），回應是 `{"error":"epoch","epoch":1}`；Dana 的手機仍是成員手機
+- **WHEN** Brisbane's key epoch is 1, and Taylor's phone removes Dana with `epoch` 3 or 9007199254740991
+- **THEN** each is refused, with the reason key epoch (409), and the response is `{"error":"epoch","epoch":1}`; Dana's phone is still a member phone
 
-#### Scenario: 已經換過
+#### Scenario: already rotated
 
-- **WHEN** Taylor 的手機移除 Dana 之後，Casey 的手機送 `epoch` 是 2、`remove` 是空的、`boxes` 是給 Taylor 的手機和 Casey 的手機的換鑰匙的請求
-- **THEN** 被拒絕，原因是鑰匙世代，回應說群組現在的鑰匙世代是 2
+- **WHEN** after Taylor's phone removes Dana, Casey's phone sends a key rotation request whose `epoch` is 2, whose `remove` is empty, and whose `boxes` are for Taylor's phone and Casey's phone
+- **THEN** it is refused, with the reason key epoch, and the response says the group's current key epoch is 2
 
-### Requirement: SHARING-253.1 沒有手機要移除，群組也不需要換鑰匙時不換
+### Requirement: SHARING-253.1 The key is not rotated when no phone is to be removed and the group does not need a key rotation
 
-IF 換鑰匙的請求的 `remove` 是空的，而群組不需要換鑰匙，THEN the API SHALL 拒絕，原因是不必換鑰匙；什麼都不改。成員手機只在有手機離開的時候換鑰匙。
+IF the `remove` of a key rotation request is empty, and the group does not need a key rotation, THEN the API SHALL refuse it, with the reason rotation not needed, and change nothing. Member phones rotate the key only when a phone has left.
 
-#### Scenario: 不需要換
+#### Scenario: no rotation needed
 
-- **WHEN** Brisbane 不需要換鑰匙，Taylor 的手機送 `epoch` 是 2、`remove` 是空的、`boxes` 是給三支成員手機的換鑰匙的請求
-- **THEN** 被拒絕，原因是不必換鑰匙（409），回應是 `{"error":"rotation-not-needed"}`；鑰匙世代仍是 1
+- **WHEN** Brisbane does not need a key rotation, and Taylor's phone sends a key rotation request whose `epoch` is 2, whose `remove` is empty, and whose `boxes` are for the three member phones
+- **THEN** it is refused, with the reason rotation not needed (409), and the response is `{"error":"rotation-not-needed"}`; the key epoch is still 1
 
-#### Scenario: 有手機退出之後
+#### Scenario: after a phone has left
 
-- **WHEN** Dana 的手機退出之後，Taylor 的手機送 `epoch` 是 2、`remove` 是空的、`boxes` 是 BT 和 BC 的換鑰匙的請求
-- **THEN** 換好了，回應是 `{"epoch":2,"events":[{"id":"<E 的事件 ID>","sequence":1}]}`；Brisbane 不再需要換鑰匙
+- **WHEN** after Dana's phone leaves, Taylor's phone sends a key rotation request whose `epoch` is 2, whose `remove` is empty, and whose `boxes` are BT and BC
+- **THEN** the key is rotated, and the response is `{"epoch":2,"events":[{"id":"<E's event ID>","sequence":1}]}`; Brisbane no longer needs a key rotation
 
-### Requirement: SHARING-254.1 成員手機退出
+### Requirement: SHARING-254.1 A member phone leaves
 
-WHEN 成員手機送退出的請求，the API SHALL 在同一個 transaction 裡讓它不再是這個群組的成員手機，它在這個群組的進度、它是不是在等快照（SYNC-162.1）、給它的快照、給它的鑰匙的 box 和它的交接都不再存著；群組還有別的成員手機時，把群組記成需要換鑰匙，鑰匙世代不變。它回答退出好了，回應帶著那支手機的裝置 ID。退出的請求沒有內容，不帶事件，也不帶鑰匙世代：API 不看群組存滿了沒有、這支手機的進度到哪裡、群組是不是已經需要換鑰匙，成員手機一定退得成。誰離開了，由替群組換鑰匙的手機寫成事件（SHARING-271.1）。
+WHEN a member phone sends the leave request, the API SHALL, in the same transaction, make it no longer a member phone of this group, and no longer keep its progress in this group, whether it is waiting for a snapshot (SYNC-162.1), the snapshot for it, the key boxes for it and its handover; when the group still has other member phones, it records the group as needing a key rotation, and the key epoch does not change. It answers that the phone has left, the response carrying that phone's device ID. The leave request has no body, and carries no events and no key epoch: the API does not look at whether the group is full, how far this phone's progress has reached, or whether the group already needs a key rotation, and a member phone always succeeds in leaving. Who has left is written as an event by the phone that rotates the group's key (SHARING-271.1).
 
-#### Scenario: Dana 退出
+#### Scenario: Dana leaves
 
-- **WHEN** Dana 的手機送 `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/leave`
-- **THEN** API 回 200，回應是 `{"deviceId":"2d6f0a7e-3c1b-4e8a-9f52-6b7c8d9e0f1a"}`；Brisbane 的成員手機是 Taylor 的手機和 Casey 的手機，鑰匙世代仍是 1，群組需要換鑰匙
+- **WHEN** Dana's phone sends `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/leave`
+- **THEN** the API answers 200, and the response is `{"deviceId":"2d6f0a7e-3c1b-4e8a-9f52-6b7c8d9e0f1a"}`; Brisbane's member phones are Taylor's phone and Casey's phone, the key epoch is still 1, and the group needs a key rotation
 
-#### Scenario: 群組滿了、進度落後的手機照樣退出
+#### Scenario: a phone leaves all the same when the group is full and its progress is behind
 
-- **WHEN** Brisbane 存著的事件的大小剛好是 10,485,760 bytes，Dana 的手機沒有下載過；Dana 的手機退出
-- **THEN** 退出好了
+- **WHEN** the size of the events Brisbane stores is exactly 10,485,760 bytes, and Dana's phone has never downloaded; Dana's phone leaves
+- **THEN** it has left
 
-#### Scenario: 接連退出
+#### Scenario: leaving one after another
 
-- **WHEN** Dana 的手機退出之後，Casey 的手機也退出
-- **THEN** 都退出好了；Brisbane 只有 Taylor 的手機一支成員手機，仍需要換鑰匙
+- **WHEN** after Dana's phone leaves, Casey's phone leaves too
+- **THEN** each has left; Brisbane has only one member phone, Taylor's phone, and still needs a key rotation
 
-#### Scenario: 退出的手機留下的東西
+#### Scenario: what a phone that has left leaves behind
 
-- **WHEN** API 存著給 Dana 的手機的完整快照和一個鑰匙的 box；Dana 的手機退出
-- **THEN** 資料庫裡找不到那份快照任何一塊的內容和那個 box；別支手機的進度和 box 都還在
+- **WHEN** the API stores a complete snapshot for Dana's phone and a key box; Dana's phone leaves
+- **THEN** neither the content of any chunk of that snapshot nor that box can be found in the database; the other phones' progress and boxes are all still there
 
-### Requirement: SHARING-255.1 最後一支成員手機退出時刪除群組
+### Requirement: SHARING-255.1 Deletes the group when its last member phone leaves
 
-WHEN 退出的是群組最後一支成員手機，the API SHALL 在同一個 transaction 裡刪除這個群組：群組、它的事件、快照、鑰匙的 box、邀請的名片、申請和交接都不再存著；它的邀請的代號仍是 API 見過的代號（SHARING-80.1）。之後這個群組 ID 和沒有建立過的一樣：下載被拒絕，原因是不是成員；建立群組的請求（SYNC-45.2）建立一個新的群組，鑰匙世代是 1，沒有事件。
+WHEN the phone that leaves is the group's last member phone, the API SHALL delete this group in the same transaction: the group, its events, snapshots, key boxes, invites' cards, requests and handovers are no longer kept; the codes of its invites are still codes the API has seen (SHARING-80.1). After that, this group ID is the same as one that was never created: a download is refused, with the reason not a member; the request that creates the group (SYNC-45.2) creates a new group, whose key epoch is 1 and which has no events.
 
-#### Scenario: 只有一支成員手機的群組
+#### Scenario: a group with only one member phone
 
-- **WHEN** Brisbane 只有 Taylor 的手機一支成員手機，有兩個事件、代號 A 的有效邀請和 Casey 的手機的申請 P；Taylor 的手機退出
-- **THEN** 退出好了；資料庫裡找不到那兩個事件的內容、名片和 P；讀代號 A 被拒絕，原因是沒有這個邀請；Taylor 的手機下載 Brisbane 被拒絕，原因是不是成員
+- **WHEN** Brisbane has only one member phone, Taylor's phone, and has two events, a valid invite with code A and Casey's phone's request P; Taylor's phone leaves
+- **THEN** it has left; the content of those two events, the card and P cannot be found in the database; reading code A is refused, with the reason no such invite; Taylor's phone downloading Brisbane is refused, with the reason not a member
 
-#### Scenario: 一支一支退出到最後
+#### Scenario: leaving one by one to the last
 
-- **WHEN** Dana 的手機、Casey 的手機和 Taylor 的手機依序退出
-- **THEN** 前兩次之後 Brisbane 還在；第三次之後資料庫裡找不到 Brisbane 的任何事件
+- **WHEN** Dana's phone, Casey's phone and Taylor's phone leave in order
+- **THEN** Brisbane is still there after the first two times; after the third time, none of Brisbane's events can be found in the database
 
-#### Scenario: 同一個群組 ID 再建立
+#### Scenario: creating the same group ID again
 
-- **WHEN** 接著 Casey 的手機建立 Brisbane，上傳一個事件；再用代號 A 建立邀請
-- **THEN** 群組建立好了，Casey 的手機是它唯一的成員手機，那個事件的序號是 1，鑰匙世代是 1；用代號 A 建立邀請被拒絕，原因是沒有這個邀請
+- **WHEN** then Casey's phone creates Brisbane and uploads an event; then creates an invite using code A
+- **THEN** the group is created, Casey's phone is its only member phone, that event's sequence number is 1, and the key epoch is 1; creating an invite using code A is refused, with the reason no such invite
 
-### Requirement: SHARING-256.1 需要換鑰匙的群組先換鑰匙，才收上傳、同意和已經跟上的下載
+### Requirement: SHARING-256.1 A group that needs a key rotation has its key rotated first, and only then accepts uploads, approvals and downloads that have caught up
 
-WHILE 群組需要換鑰匙，the API SHALL 拒絕這三種請求，原因是需要換鑰匙，回應帶著這個群組現在每一支成員手機的裝置 ID，由小到大；什麼都不改，下載也不記進度：帶著這個群組還沒有的事件的上傳（SYNC-50.1）；同意的請求（SHARING-173.2）；`after` 等於群組最新的序號的下載（SYNC-57.3）。`after` 比群組最新的序號小的下載照常回答一頁、需要快照的回答或從這裡接著的回答（SYNC-136.2、SYNC-171.1），所以還沒跟上的手機先把事件收完，收完之後下一次同步才輪到它換。只帶著群組已經有的事件的上傳照常回答序號（SYNC-51.1）。列出和拒絕申請、建立和撤回邀請、上傳和下載快照、拿鑰匙和退出都照常。換鑰匙的請求成功之後（SHARING-250.1），這三種請求照常處理。所以離開的手機知道的那把鑰匙，不會再加密任何新的事件。
+WHILE a group needs a key rotation, the API SHALL refuse these three kinds of requests, with the reason rotation needed, the response carrying the device ID of every current member phone of this group, in ascending order; it changes nothing, and does not record progress for a download either. These kinds are: an upload carrying events this group does not have yet (SYNC-50.1); an approval request (SHARING-173.2); a download whose `after` equals the group's latest sequence number (SYNC-57.3). A download whose `after` is less than the group's latest sequence number gets a page, the answer that a snapshot is needed, or the answer to continue from here as usual (SYNC-136.2, SYNC-171.1), so a phone that has not caught up yet first receives all the events, and only at the next sync after that is it its turn to rotate. An upload carrying only events the group already has is answered with their sequence numbers as usual (SYNC-51.1). Listing and rejecting requests, creating and revoking invites, uploading and downloading snapshots, getting keys and leaving all go on as usual. Once a key rotation request succeeds (SHARING-250.1), these three kinds of requests are handled as usual. So the key the phone that left knows no longer encrypts any new event.
 
-#### Scenario: 上傳
+#### Scenario: an upload
 
-- **WHEN** Dana 的手機退出之後，Taylor 的手機用鑰匙世代 1 上傳一個新事件
-- **THEN** 被拒絕，原因是需要換鑰匙（409），回應是 `{"error":"rotation-needed","devices":["0f8fad5b-d9cb-469f-a165-70867728950e","7c9e6679-7425-40de-944b-e07fc1f90ae7"]}`；那個事件沒有存下
+- **WHEN** after Dana's phone leaves, Taylor's phone uploads a new event under key epoch 1
+- **THEN** it is refused, with the reason rotation needed (409), and the response is `{"error":"rotation-needed","devices":["0f8fad5b-d9cb-469f-a165-70867728950e","7c9e6679-7425-40de-944b-e07fc1f90ae7"]}`; that event is not stored
 
-#### Scenario: 已經跟上的下載
+#### Scenario: a download that has caught up
 
-- **WHEN** Brisbane 有三個事件，Dana 的手機退出；Casey 的手機在 T+1,000 從 cursor 3 下載
-- **THEN** 被拒絕，原因是需要換鑰匙，回應帶著同樣的兩個裝置 ID；資料庫裡 Casey 的手機沒有因為這個請求多出進度
+- **WHEN** Brisbane has three events, and Dana's phone leaves; Casey's phone downloads from cursor 3 at T+1,000
+- **THEN** it is refused, with the reason rotation needed, the response carrying the same two device IDs; in the database, Casey's phone has no progress added because of this request
 
-#### Scenario: 還沒跟上的下載
+#### Scenario: a download that has not caught up
 
-- **WHEN** Brisbane 有三個事件，Dana 的手機退出；Casey 的手機從 cursor 0 和 cursor 2 下載
-- **THEN** 分別得到序號 1 到 3 的事件和序號 3 的事件，都說之後沒有事件了
+- **WHEN** Brisbane has three events, and Dana's phone leaves; Casey's phone downloads from cursor 0 and from cursor 2
+- **THEN** it gets the events with sequence numbers 1 to 3 and the event with sequence number 3 respectively, each saying there are no events after them
 
-#### Scenario: 同意
+#### Scenario: an approval
 
-- **WHEN** Brisbane 有代號 A 的有效邀請，別的手機送出了申請 P，Taylor 的手機替它上傳了完整的快照；Dana 的手機退出之後，Taylor 的手機同意那個申請
-- **THEN** 被拒絕，原因是需要換鑰匙；申請 P 還在，那支手機不是成員手機
+- **WHEN** Brisbane has a valid invite with code A, another phone has sent request P, and Taylor's phone has uploaded a complete snapshot for it; after Dana's phone leaves, Taylor's phone approves that request
+- **THEN** it is refused, with the reason rotation needed; request P is still there, and that phone is not a member phone
 
-#### Scenario: 只有群組已經有的事件
+#### Scenario: only events the group already has
 
-- **WHEN** Brisbane 有事件 A；Dana 的手機退出之後，Taylor 的手機再上傳 A
-- **THEN** API 回答 A 的序號 1
+- **WHEN** Brisbane has event A; after Dana's phone leaves, Taylor's phone uploads A again
+- **THEN** the API answers with A's sequence number 1
 
-#### Scenario: 照常的請求
+#### Scenario: requests as usual
 
-- **WHEN** Dana 的手機退出之後，Taylor 的手機列出申請、建立代號 B 的邀請、替 Casey 的手機上傳 S、拿鑰匙
-- **THEN** 都照常回答
+- **WHEN** after Dana's phone leaves, Taylor's phone lists requests, creates an invite with code B, uploads S for Casey's phone and gets keys
+- **THEN** each is answered as usual
 
-#### Scenario: 換過之後
+#### Scenario: after the rotation
 
-- **WHEN** Dana 的手機退出之後，Taylor 的手機送 `epoch` 是 2、`remove` 是空的、`boxes` 是 BT 和 BC 的換鑰匙的請求；之後它用鑰匙世代 2 上傳一個新事件，Casey 的手機從 cursor 1 下載
-- **THEN** 那個事件存下，序號是 2；Casey 的手機得到它
+- **WHEN** after Dana's phone leaves, Taylor's phone sends a key rotation request whose `epoch` is 2, whose `remove` is empty, and whose `boxes` are BT and BC; after that, it uploads a new event under key epoch 2, and Casey's phone downloads from cursor 1
+- **THEN** that event is stored, with sequence number 2; Casey's phone gets it
 
-### Requirement: SHARING-257.1 不再是成員手機的手機，對這個群組的每個請求都被拒絕
+### Requirement: SHARING-257.1 A phone that is no longer a member phone has every request for this group refused
 
-WHEN 一支手機被移除（SHARING-250.1）或退出（SHARING-254.1），the API SHALL 從那個 transaction 起拒絕它對這個群組的每個請求，原因是不是成員，回應和從來不是成員手機的手機得到的一模一樣：上傳、下載、快照的三個請求、建立和撤回邀請、列出、同意和拒絕申請、換鑰匙、拿鑰匙和退出。它的裝置身分、它在別的群組的成員手機資格都不變；它仍可以讀邀請、送申請，被同意之後又是這個群組的成員手機，進度從那次同意算起（SHARING-173.2）。
+WHEN a phone is removed (SHARING-250.1) or leaves (SHARING-254.1), the API SHALL, from that transaction on, refuse every request it sends for this group, with the reason not a member, the response being exactly the same as the one a phone that has never been a member phone gets: uploading, downloading, the three snapshot requests, creating and revoking invites, listing, approving and rejecting requests, rotating the key, getting keys and leaving. Its device identity, and whether it is a member phone of other groups, do not change; it can still read invites and send requests, and once approved, it is a member phone of this group again, its progress counted from that approval (SHARING-173.2).
 
-#### Scenario: 被移除之後
+#### Scenario: after being removed
 
-- **WHEN** Taylor 的手機移除 Dana 之後，Dana 的手機對 Brisbane 送：上傳、下載、問有沒有快照、上傳一塊快照、下載一塊快照、建立邀請、撤回邀請、列出申請、同意、拒絕、換鑰匙、拿鑰匙和退出
-- **THEN** 十三個請求都被拒絕，原因是不是成員（403），回應和一支註冊過、從來不是成員手機的手機送同樣的請求時一模一樣；資料庫除了這些請求的紀錄都不變
+- **WHEN** after Taylor's phone removes Dana, Dana's phone sends to Brisbane: an upload, a download, asking whether there is a snapshot, uploading a chunk of a snapshot, downloading a chunk of a snapshot, creating an invite, revoking an invite, listing requests, approving, rejecting, rotating the key, getting keys and leaving
+- **THEN** all thirteen requests are refused, with the reason not a member (403), the responses being exactly the same as when a registered phone that has never been a member phone sends the same requests; apart from the records of these requests, the database is unchanged
 
-#### Scenario: 退出之後
+#### Scenario: after leaving
 
-- **WHEN** Dana 的手機退出之後，再從 cursor 0 下載 Brisbane，再退出一次
-- **THEN** 兩個請求都被拒絕，原因是不是成員
+- **WHEN** after Dana's phone leaves, it downloads Brisbane from cursor 0, then leaves again
+- **THEN** the two requests are each refused, with the reason not a member
 
-#### Scenario: 別的群組不受影響
+#### Scenario: other groups are not affected
 
-- **WHEN** Dana 的手機也是 Tokyo 的成員手機；Taylor 的手機把它移出 Brisbane 之後，它在 Tokyo 上傳一個事件
-- **THEN** 那個事件存下
+- **WHEN** Dana's phone is also a member phone of Tokyo; after Taylor's phone removes it from Brisbane, it uploads an event in Tokyo
+- **THEN** that event is stored
 
-#### Scenario: 被移除的手機還沒加入
+#### Scenario: the removed phone has not joined yet
 
-- **WHEN** Dana 的手機是用代號 A 被同意而成為成員手機的，還沒有下載過；Taylor 的手機移除 Dana 之後，Dana 的手機問代號 A 的結果
-- **THEN** 回應是 `{"state":"none"}`，不是同意了
+- **WHEN** Dana's phone became a member phone by being approved under code A, and has never downloaded; after Taylor's phone removes Dana, Dana's phone asks for the result of code A
+- **THEN** the response is `{"state":"none"}`, not that it is approved
 
-#### Scenario: 再被同意
+#### Scenario: approved again
 
-- **WHEN** Taylor 的手機移除 Dana 之後，Dana 的手機在代號 A 送出申請，Casey 的手機替它上傳完整的快照並同意它；Dana 的手機拿鑰匙，`after` 是 0
-- **THEN** Dana 的手機是成員手機；拿到的是沒有 box 的一頁，它被移除之前的 box 不在裡面
+- **WHEN** after Taylor's phone removes Dana, Dana's phone sends a request under code A, and Casey's phone uploads a complete snapshot for it and approves it; Dana's phone gets keys with `after` 0
+- **THEN** Dana's phone is a member phone; it gets a page with no boxes, and the boxes from before it was removed are not in it
 
-### Requirement: SHARING-259.1 成員手機拿給它的鑰匙的 box
+### Requirement: SHARING-259.1 A member phone gets the key boxes for it
 
-WHEN 成員手機送拿鑰匙的請求，the API SHALL 回傳這個群組替它存著、鑰匙世代比 `after` 大的鑰匙的 box，依鑰匙世代由小到大，每一個帶著鑰匙世代、交出方的 box 公開金鑰（`senderKey`）和 box；一頁最多 100 個，並說這一頁之後還有沒有。在同一個請求裡，API 不再存著這支手機在這個群組、鑰匙世代不比 `after` 大的 box：`after` 是手機已經存好群組鑰匙的最大世代。別支手機的 box 不變。回應帶著 `Cache-Control: no-store`。
+WHEN a member phone sends the request that gets keys, the API SHALL return the key boxes this group stores for it whose key epoch is greater than `after`, in ascending order of key epoch, each carrying the key epoch, the sender's box public key (`senderKey`) and the box; a page holds at most 100, and says whether there are more after this page. In the same request, the API no longer keeps this phone's boxes in this group whose key epoch is not greater than `after`: `after` is the largest epoch for which the phone has saved the group key. Other phones' boxes do not change. The response carries `Cache-Control: no-store`.
 
-#### Scenario: 換過一次
+#### Scenario: rotated once
 
-- **WHEN** Taylor 的手機移除 Dana 之後，Casey 的手機送 `GET /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/keys?after=1`；Taylor 的手機送同樣的請求
-- **THEN** Casey 的手機得到 `{"keys":[{"epoch":2,"senderKey":"<K 的十六進位>","box":"<BC 的十六進位>"}],"more":false}`，標頭有 `Cache-Control: no-store`；Taylor 的手機得到的 box 是 BT
+- **WHEN** after Taylor's phone removes Dana, Casey's phone sends `GET /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/keys?after=1`; Taylor's phone sends the same request
+- **THEN** Casey's phone gets `{"keys":[{"epoch":2,"senderKey":"<K in hexadecimal>","box":"<BC in hexadecimal>"}],"more":false}`, with `Cache-Control: no-store` in the headers; the box Taylor's phone gets is BT
 
-#### Scenario: 再問一次
+#### Scenario: asking again
 
-- **WHEN** Casey 的手機再用 `after=1` 問一次
-- **THEN** 得到同樣的回應；資料庫裡 BC 仍剛好一份
+- **WHEN** Casey's phone asks again with `after=1`
+- **THEN** it gets the same response; the database still has exactly one copy of BC
 
-#### Scenario: 存好之後
+#### Scenario: once it is saved
 
-- **WHEN** 接著 Casey 的手機用 `after=2` 問
-- **THEN** 得到 `{"keys":[],"more":false}`；資料庫裡找不到 BC，BT 仍剛好一份
+- **WHEN** then Casey's phone asks with `after=2`
+- **THEN** it gets `{"keys":[],"more":false}`; BC cannot be found in the database, and there is still exactly one copy of BT
 
-#### Scenario: 換過兩次
+#### Scenario: rotated two times
 
-- **WHEN** Taylor 的手機移除 Dana 之後，另一支手機被同意而成為成員手機，Taylor 的手機再用 `epoch` 3 把它移除；Casey 的手機用 `after=1` 問，再用 `after=2` 問
-- **THEN** 前一次得到鑰匙世代 2 和 3 的兩個 box，依這個順序；後一次只得到鑰匙世代 3 的
+- **WHEN** after Taylor's phone removes Dana, another phone becomes a member phone by being approved, and Taylor's phone removes it with `epoch` 3; Casey's phone asks with `after=1`, then with `after=2`
+- **THEN** the earlier one gets the two boxes of key epochs 2 and 3, in this order; the later one gets only key epoch 3's
 
-#### Scenario: after 是 0
+#### Scenario: after is 0
 
-- **WHEN** Taylor 的手機移除 Dana 之後，Casey 的手機用 `after=0` 問
-- **THEN** 得到鑰匙世代 2 的 box
+- **WHEN** after Taylor's phone removes Dana, Casey's phone asks with `after=0`
+- **THEN** it gets key epoch 2's box
 
-#### Scenario: 沒有 box
+#### Scenario: no boxes
 
-- **WHEN** Brisbane 沒有換過鑰匙，Taylor 的手機用 `after=1` 問
-- **THEN** 得到 `{"keys":[],"more":false}`
+- **WHEN** Brisbane's key has never been rotated, and Taylor's phone asks with `after=1`
+- **THEN** it gets `{"keys":[],"more":false}`
 
-#### Scenario: 一頁最多 100 個
+#### Scenario: at most 100 on a page
 
-- **WHEN** Brisbane 換過 101 次鑰匙，每次都有給 Casey 的手機的 box；Casey 的手機用 `after=1` 問，再用 `after=101` 問
-- **THEN** 前一次得到鑰匙世代 2 到 101 的 100 個 box，說之後還有；後一次得到鑰匙世代 102 的那一個，說之後沒有
+- **WHEN** Brisbane's key has been rotated 101 times, each time with a box for Casey's phone; Casey's phone asks with `after=1`, then with `after=101`
+- **THEN** the earlier one gets the 100 boxes of key epochs 2 to 101, saying there are more after them; the later one gets the one of key epoch 102, saying there are none after it
 
-### Requirement: SHARING-260.2 鑰匙的 box 留到手機拿走，或它不再是成員手機為止
+### Requirement: SHARING-260.2 A key box is kept until the phone takes it, or until it is no longer a member phone
 
-The API SHALL 讓一個鑰匙的 box 存到這兩件事之一發生為止：收件的手機用不比它的鑰匙世代小的 `after` 拿鑰匙（SHARING-259.1），或收件的手機不再是這個群組的成員手機：被移除、退出（SHARING-250.1、SHARING-254.1），或被同意之後超過 30 天沒有下載過事件，清除把它當成退出（sync 的 SYNC-152.1）。清除不因為過了多久而刪它（sync 的 SYNC-141.6）：加入過的成員手機離線再久，回來時都拿得到它不在的時候換過的每一把鑰匙。
+The API SHALL keep a key box until one of these two things happens: the recipient phone gets keys with an `after` not less than its key epoch (SHARING-259.1), or the recipient phone is no longer a member phone of this group: it is removed or leaves (SHARING-250.1, SHARING-254.1), or, having downloaded no events for more than 30 days after it was approved, is treated by the cleanup as having left (sync's SYNC-152.1). The cleanup does not delete it because of how much time has passed (sync's SYNC-141.6): however long a member phone that has joined stays offline, when it comes back it can get every key rotated while it was away.
 
-#### Scenario: 一年之後
+#### Scenario: one year later
 
-- **WHEN** Taylor 的手機在 T 移除 Dana；在 T+365D 清除；之後 Casey 的手機用 `after=1` 拿鑰匙
-- **THEN** 得到鑰匙世代 2 的 box BC
+- **WHEN** Taylor's phone removes Dana at T; the cleanup runs at T+365D; after that, Casey's phone gets keys with `after=1`
+- **THEN** it gets key epoch 2's box BC
 
-#### Scenario: 收件的手機離開之後
+#### Scenario: after the recipient phone leaves
 
-- **WHEN** Taylor 的手機移除 Dana 之後，Casey 的手機退出
-- **THEN** 資料庫裡找不到 BC；BT 仍剛好一份
+- **WHEN** after Taylor's phone removes Dana, Casey's phone leaves
+- **THEN** BC cannot be found in the database; there is still exactly one copy of BT
 
-#### Scenario: 收件的手機同意了卻沒有下載過事件
+#### Scenario: the recipient phone was approved but has never downloaded events
 
-- **WHEN** Casey 的手機是 Taylor 的手機在 T 同意的，沒有下載過事件；Taylor 的手機在 T+10D 移除 Dana；在 T+30D+1 清除
-- **THEN** 資料庫裡找不到 BC；BT 仍剛好一份（sync 的 SYNC-152.1）
+- **WHEN** Casey's phone was approved by Taylor's phone at T, and has never downloaded events; Taylor's phone removes Dana at T+10D; the cleanup runs at T+30D+1
+- **THEN** BC cannot be found in the database; there is still exactly one copy of BT (sync's SYNC-152.1)
 
-### Requirement: SHARING-261.1 換鑰匙、退出和拿鑰匙的請求寫得不對
+### Requirement: SHARING-261.1 A key rotation request, a leave request or a request that gets keys is malformed
 
-IF 換鑰匙、退出或拿鑰匙的請求寫得不對，THEN the API SHALL 拒絕，原因是內容不對：群組 ID 不是小寫的第 4 版 UUID；換鑰匙或退出的網址帶了查詢；退出的請求帶了內容；換鑰匙的內容不是剛好有 `epoch`、`remove`、`senderKey`、`boxes` 和 `events` 五個欄位的 JSON 物件，`epoch` 不是 2 到 9,007,199,254,740,991 之間的整數，`remove` 不是 0 到 19 個不重複的小寫第 4 版 UUID 的陣列，`senderKey` 不是 32 bytes 的小寫十六進位寫法，`boxes` 不是 1 到 20 項的陣列、每一項剛好有 `deviceId` 和 `box` 兩個欄位，`deviceId` 不是小寫的第 4 版 UUID 或在 `boxes` 裡重複，`box` 不是 41 到 1,024 bytes 的小寫十六進位寫法，同一個裝置 ID 同時在 `remove` 和 `boxes` 裡，或 `events` 不是 0 到 100 個合上傳的規定的事件（SYNC-53.1：各有不重複的事件 ID 和 41 到 65,536 bytes 的內容），和上傳不同的只是可以一個都沒有；拿鑰匙的查詢不是剛好一個 `after`，它的值不是 0 到 9,007,199,254,740,991 之間的整數的十進位寫法（沒有正負號、小數點、多餘的 0 和 `%` 的寫法）。
+IF a key rotation request, a leave request or a request that gets keys is malformed, THEN the API SHALL refuse it, with the reason invalid body: the group ID is not a lowercase version 4 UUID; the URL of a key rotation request or of a leave request carries a query; a leave request carries a body; the body of a key rotation request is not a JSON object with exactly the five fields `epoch`, `remove`, `senderKey`, `boxes` and `events`, `epoch` is not an integer between 2 and 9,007,199,254,740,991, `remove` is not an array of 0 to 19 distinct lowercase version 4 UUIDs, `senderKey` is not 32 bytes in lowercase hexadecimal, `boxes` is not an array of 1 to 20 items each with exactly the two fields `deviceId` and `box`, a `deviceId` is not a lowercase version 4 UUID or is a duplicate in `boxes`, a `box` is not 41 to 1,024 bytes in lowercase hexadecimal, the same device ID is in `remove` and in `boxes` at once, or `events` is not 0 to 100 events that meet the rules for uploaded events (SYNC-53.1: each with a distinct event ID and 41 to 65,536 bytes of content), differing from an upload only in that it may have none; the query of a request that gets keys is not exactly one `after`, or its value is not an integer between 0 and 9,007,199,254,740,991 written in decimal (with no sign, no decimal point, no extra 0s and no `%`).
 
-#### Scenario: 路徑和查詢
+#### Scenario: the path and the query
 
-- **WHEN** Taylor 的手機換鑰匙、退出和拿鑰匙時，群組 ID 是大寫的 `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8` 或 `brisbane`；換鑰匙和退出的網址後面帶 `?x=1`；拿鑰匙沒有查詢，或查詢是 `after=`、`after=-1`、`after=1.5`、`after=01`、`after=abc`、`after=%31`、`after=9007199254740992`、`epoch=1`、`after=1&x=1` 或 `after=1&after=1`
-- **THEN** 都被拒絕，原因是內容不對（400）；Brisbane 的成員手機和鑰匙世代都不變
+- **WHEN** Taylor's phone rotates the key, leaves and gets keys with the uppercase `9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8` or with `brisbane` as the group ID; the URLs of rotating the key and of leaving are followed by `?x=1`; getting keys has no query, or its query is `after=`, `after=-1`, `after=1.5`, `after=01`, `after=abc`, `after=%31`, `after=9007199254740992`, `epoch=1`, `after=1&x=1` or `after=1&after=1`
+- **THEN** each is refused, with the reason invalid body (400); Brisbane's member phones and key epoch do not change
 
-#### Scenario: 退出帶了內容
+#### Scenario: leaving with a body
 
-- **WHEN** Dana 的手機退出的請求帶著內容 `{}`
-- **THEN** 被拒絕，原因是內容不對；Dana 的手機仍是成員手機
+- **WHEN** Dana's phone's leave request carries the body `{}`
+- **THEN** it is refused, with the reason invalid body; Dana's phone is still a member phone
 
-#### Scenario: 換鑰匙的內容
+#### Scenario: the body of a key rotation request
 
-- **WHEN** 移除 Dana 的內容是：0 bytes、`{}`、一個陣列、不是 JSON 的文字；少了五個欄位裡的任何一個；多帶 `"cursor":0`；`epoch` 是 0、1、1.5 或文字 `2`；`remove` 不是陣列、有 20 項、有重複的兩項，或有一項是 `dana`；`senderKey` 是 31 bytes，或大寫的十六進位；`boxes` 是空的陣列、有 21 項、有兩項的 `deviceId` 相同、有一項多帶 `"epoch":2`、有一項的 `box` 是 40 bytes 或 1,025 bytes；Dana 的手機同時在 `remove` 和 `boxes` 裡；`events` 不是陣列、有 101 個事件、有兩個事件 ID 相同的事件，或有一個內容是 40 bytes 的事件
-- **THEN** 都被拒絕，原因是內容不對；Dana 的手機仍是成員手機，鑰匙世代仍是 1
+- **WHEN** the body of removing Dana is: 0 bytes, `{}`, an array, or text that is not JSON; missing any one of the five fields; an extra `"cursor":0`; `epoch` is 0, 1, 1.5 or the text `2`; `remove` is not an array, has 20 items, has two items that are duplicates, or has one item that is `dana`; `senderKey` is 31 bytes, or uppercase hexadecimal; `boxes` is an empty array, has 21 items, has two items with the same `deviceId`, has one item with an extra `"epoch":2`, or has one item whose `box` is 40 bytes or 1,025 bytes; Dana's phone is in `remove` and in `boxes` at once; `events` is not an array, has 101 events, has two events with the same event ID, or has one event whose content is 40 bytes
+- **THEN** each is refused, with the reason invalid body; Dana's phone is still a member phone, and the key epoch is still 1
 
-### Requirement: SHARING-262.1 換鑰匙、退出和拿鑰匙的請求有不只一個問題時的原因
+### Requirement: SHARING-262.1 The reason when a key rotation request, a leave request or a request that gets keys has more than one problem
 
-IF 換鑰匙、退出或拿鑰匙的請求有不只一個會讓它被拒絕的問題，THEN the API SHALL 回報這個順序裡最前面的原因：對簽名的請求的檢查（SHARING-31.2）；內容不對（SHARING-261.1）；不是成員（SHARING-257.1）；成員手機不一樣（SHARING-251.1）；鑰匙世代（SHARING-252.1）；不必換鑰匙（SHARING-253.1）；群組滿了，也就是請求帶的事件存下之後，群組存著的事件的大小會超過上限（SYNC-56.1）。被對簽名的請求的檢查以外的原因拒絕的請求，已經通過那些檢查：它算進這支裝置的請求數（SHARING-37.1），原樣再送一次是重送（SHARING-36.1）；除此之外，每個群組、它的成員手機、鑰匙世代、事件、快照、box、邀請、申請和交接都和收到它之前一樣。
+IF a key rotation request, a leave request or a request that gets keys has more than one problem that would get it refused, THEN the API SHALL report the reason that comes first in this order: the checks on signed requests (SHARING-31.2); invalid body (SHARING-261.1); not a member (SHARING-257.1); different member phones (SHARING-251.1); key epoch (SHARING-252.1); rotation not needed (SHARING-253.1); group full, that is, once the events the request carries are stored, the size of the events the group stores would exceed the limit (SYNC-56.1). A request refused for a reason other than the checks on signed requests has already passed those checks: it counts toward this device's request count (SHARING-37.1), and when sent again as it is, it is a replayed request (SHARING-36.1); apart from that, every group, its member phones, key epoch, events, snapshots, boxes, invites, requests and handovers are as they were before the request was received.
 
-#### Scenario: 沒簽名或沒註冊
+#### Scenario: unsigned or unregistered
 
-- **WHEN** 換鑰匙、退出和拿鑰匙的請求，沒帶簽名的四個欄位，或由還沒註冊的手機簽名
-- **THEN** 六個請求都被拒絕，原因是簽名，資料庫不變
+- **WHEN** the key rotation request, the leave request and the request that gets keys carry none of the four fields of a signed request, or are signed by a phone not registered yet
+- **THEN** all six requests are refused, with the reason signature, and the database is unchanged
 
-#### Scenario: 寫法先於是不是成員
+#### Scenario: the form before whether it is a member
 
-- **WHEN** 一支註冊過、不是成員手機的手機對 Brisbane 送內容是 `{}` 的換鑰匙的請求，送帶著內容的退出的請求，和沒有查詢的拿鑰匙的請求
-- **THEN** 都被拒絕，原因是內容不對
+- **WHEN** a registered phone that is not a member phone sends to Brisbane a key rotation request whose body is `{}`, a leave request that carries a body, and a request that gets keys with no query
+- **THEN** each is refused, with the reason invalid body
 
-#### Scenario: 是不是成員先於其他
+#### Scenario: whether it is a member before the others
 
-- **WHEN** 一支註冊過、不是成員手機的手機，對 Brisbane 和還沒有建立的 Tokyo 各送：`epoch` 是 9 的移除 Dana 的請求、退出的請求和 `after=1` 的拿鑰匙的請求
-- **THEN** 六個請求都被拒絕，原因是不是成員，兩個群組得到的回應一模一樣
+- **WHEN** a registered phone that is not a member phone sends to Brisbane and to Tokyo, which has not been created yet, each of: a request that removes Dana with `epoch` 9, a leave request, and a request that gets keys with `after=1`
+- **THEN** all six requests are refused, with the reason not a member, and the two groups get exactly the same responses
 
-#### Scenario: 之後依序是成員手機不一樣、鑰匙世代、不必換鑰匙、群組滿了
+#### Scenario: then, in order, different member phones, key epoch, rotation not needed, group full
 
-- **WHEN** Brisbane 存著的事件的大小離上限只剩 199 bytes，不需要換鑰匙；Taylor 的手機送換鑰匙的請求，`epoch` 是 3、`remove` 是空的、`boxes` 只有 BT、`events` 是 200 bytes 的 E；把 `boxes` 改成給三支成員手機的再送；再把 `epoch` 改成 2；再把 `remove` 改成 Dana 的手機、`boxes` 改成 BT 和 BC
-- **THEN** 四次的原因依序是成員手機不一樣、鑰匙世代、不必換鑰匙、群組滿了（413）；Dana 的手機仍是成員手機，鑰匙世代仍是 1
+- **WHEN** the size of the events Brisbane stores is only 199 bytes short of the limit, and it does not need a key rotation; Taylor's phone sends a key rotation request whose `epoch` is 3, whose `remove` is empty, whose `boxes` has only BT, and whose `events` is the 200-byte E; sends it again with `boxes` changed to boxes for the three member phones; then with `epoch` changed to 2; then with `remove` changed to Dana's phone and `boxes` changed to BT and BC
+- **THEN** the reasons of the four times are, in order, different member phones, key epoch, rotation not needed and group full (413); Dana's phone is still a member phone, and the key epoch is still 1
 
-#### Scenario: 被拒絕的請求用掉了 nonce
+#### Scenario: a refused request uses up the nonce
 
-- **WHEN** Taylor 的手機用 `epoch` 3 移除 Dana，被拒絕，原因是鑰匙世代；同一個請求原樣再送一次
-- **THEN** 第二次被拒絕，原因是重送
+- **WHEN** Taylor's phone removes Dana with `epoch` 3, and is refused, with the reason key epoch; the same request is sent again as it is
+- **THEN** it is refused the second time, with the reason replayed
 
-### Requirement: SHARING-263.1 關於移除、退出和換鑰匙，API 只存成員手機、鑰匙世代和鑰匙的 box
+### Requirement: SHARING-263.1 About removing, leaving and rotating the key, the API stores only member phones, key epochs and key boxes
 
-The API SHALL 關於移除、退出和換鑰匙只存：群組現在的成員手機、現在的鑰匙世代、它需不需要換鑰匙、請求帶的事件（SHARING-250.1），和每個鑰匙的 box 的收件裝置 ID、鑰匙世代、交出方的 box 公開金鑰和 box。被拒絕的換鑰匙的請求帶的 box、公開金鑰和事件，以及請求的其他標頭都不存；離開的手機的進度、給它的快照、box 和交接都不留（SHARING-250.1、SHARING-254.1）。新的群組鑰匙和算 box 的 salt 用的上一把群組鑰匙都不在任何請求裡（SHARING-272.1），所以 API 打不開 box；哪支手機代表哪位成員、誰移除了誰，都只寫在加密的事件裡。
+The API SHALL store about removing, leaving and rotating the key only: the group's current member phones, the current key epoch, whether it needs a key rotation, the events the requests carry (SHARING-250.1), and, for each key box, the recipient device ID, the key epoch, the sender's box public key and the box. It stores neither the boxes, public keys and events that refused key rotation requests carry, nor the requests' other headers; the progress of a phone that left, and the snapshots, boxes and handovers for it, are not kept (SHARING-250.1, SHARING-254.1). The new group key and the previous group key used to compute the boxes' salt are in no request (SHARING-272.1), so the API cannot open the boxes; which phone represents which member, and who removed whom, are written only in the encrypted events.
 
-#### Scenario: 移除之後的資料庫
+#### Scenario: the database after removing
 
-- **WHEN** Taylor 的手機移除 Dana，請求帶著 `User-Agent: TaylorsPhone/1.0` 和 `X-Member-Name: Dana-Kim`
-- **THEN** 資料庫裡找得到 BT、BC、K 和 E 的內容，各剛好一份；找不到 `TaylorsPhone` 和 `Dana-Kim`
+- **WHEN** Taylor's phone removes Dana, the request carrying `User-Agent: TaylorsPhone/1.0` and `X-Member-Name: Dana-Kim`
+- **THEN** the content of BT, BC, K and E can be found in the database, exactly one copy each; `TaylorsPhone` and `Dana-Kim` cannot be found
 
-#### Scenario: 被拒絕的換鑰匙
+#### Scenario: a refused key rotation
 
-- **WHEN** Taylor 的手機用 `epoch` 3 移除 Dana；或移除 Dana 時 `boxes` 只有 BT
-- **THEN** 資料庫裡找不到這兩個請求帶的 box、公開金鑰和事件的內容，不論是原始的 bytes、十六進位還是 Base64
+- **WHEN** Taylor's phone removes Dana with `epoch` 3; or, when Dana is removed, `boxes` has only BT
+- **THEN** the content of the box, public key and events these two requests carry cannot be found in the database, whether as raw bytes, hexadecimal or Base64
 
-#### Scenario: 退出之後的資料庫
+#### Scenario: the database after leaving
 
-- **WHEN** Dana 的手機退出，請求帶著 `X-Reason: moving-out`
-- **THEN** 資料庫裡找不到 `moving-out`，也沒有同時記著 Brisbane 的群組 ID 和 Dana 的手機的裝置 ID 的資料
+- **WHEN** Dana's phone leaves, the request carrying `X-Reason: moving-out`
+- **THEN** `moving-out` cannot be found in the database, and there is no data that records Brisbane's group ID together with the device ID of Dana's phone
 
-### Requirement: SHARING-264.1 同樣的路徑配上別的方法，不是換鑰匙、退出和拿鑰匙的請求
+### Requirement: SHARING-264.1 The same path with another method is not a key rotation request, a leave request or a request that gets keys
 
-IF 簽名的請求打 `/groups/<群組 ID>/rotation` 或 `/groups/<群組 ID>/leave` 而方法不是 `POST`，或打 `/groups/<群組 ID>/keys` 而方法不是 `GET`，THEN the API SHALL 把它當成路徑沒有路由的請求，回答找不到，不改任何群組。`HEAD` 也一樣：它不是拿鑰匙。
+IF a signed request goes to `/groups/<group ID>/rotation` or `/groups/<group ID>/leave` with a method other than `POST`, or to `/groups/<group ID>/keys` with a method other than `GET`, THEN the API SHALL treat it as a request whose path has no route, answer not found, and change no group. The same holds for `HEAD`: it is not getting keys.
 
-#### Scenario: 別的方法
+#### Scenario: other methods
 
-- **WHEN** Taylor 的手機對 `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/rotation` 送 `GET`、`HEAD`、`DELETE` 和帶著換鑰匙的內容的 `PUT`；對 `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/leave` 送 `GET`、`HEAD`、`PUT` 和 `DELETE`；對 `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/keys?after=1` 送 `HEAD`、`POST`、`PUT` 和 `DELETE`
-- **THEN** 十二個請求都得到找不到（404），不是任何一種拒絕；Brisbane 的三支成員手機都還在，鑰匙世代仍是 1
+- **WHEN** Taylor's phone sends `GET`, `HEAD`, `DELETE` and a `PUT` that carries a key rotation's body to `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/rotation`; `GET`, `HEAD`, `PUT` and `DELETE` to `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/leave`; and `HEAD`, `POST`, `PUT` and `DELETE` to `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/keys?after=1`
+- **THEN** each of the twelve requests gets not found (404), not any kind of refusal; Brisbane's three member phones are all still there, and its key epoch is still 1
 
-### Requirement: SHARING-265.1 同時到的換鑰匙、同意和退出，結果和一個接一個到的一樣
+### Requirement: SHARING-265.1 Key rotation, approval and leave requests that arrive together give the same result as ones that arrive one after another
 
-WHEN 同一個群組的幾個換鑰匙、同意或退出的請求同時送到，the API SHALL 讓結果和它們一個接一個處理的某一種順序一樣：照同一個鑰匙世代換鑰匙的幾個請求只有一個成功；同意和換鑰匙同時到時，新手機成了成員手機的話，沒有給它的 box 的那個換鑰匙的請求就被拒絕，原因是成員手機不一樣，換鑰匙先成功的話，照舊的鑰匙世代的同意就被拒絕（SHARING-179.1）。所以群組裡不會有成員手機少了它那個鑰匙世代的 box，也不會有離開了的手機拿到新的 box。
+WHEN several key rotation, approval or leave requests for the same group arrive together, the API SHALL make the result the same as that of one of the orders of handling them one after another: of several requests that rotate the key under the same key epoch, only one succeeds; of an approval and a key rotation that arrive together: when the new phone has become a member phone, the key rotation request that has no box for it is refused, with the reason different member phones, and when the key rotation succeeds first, the approval under the old key epoch is refused (SHARING-179.1). So no member phone in the group is missing its box for that key epoch, and no phone that has left gets a new box.
 
-#### Scenario: 兩支成員手機同時移除同一支
+#### Scenario: two member phones remove the same phone at the same time
 
-- **WHEN** 五個群組各有三支成員手機；其中兩支同時各送一個移除第三支的換鑰匙的請求，`epoch` 都是 2，`boxes` 各是自己裝的兩個
-- **THEN** 每個群組都剛好一個請求得到換好了，另一個被拒絕，原因是成員手機不一樣或鑰匙世代；每個群組的鑰匙世代是 2，存著的 box 只有成功的那個請求的兩個，事件也只有它帶的
+- **WHEN** five groups each have three member phones; in each group, two of them each send, at the same time, a key rotation request removing the third, each with `epoch` 2, and with `boxes` being the two it sealed itself
+- **THEN** in each group, exactly one request gets the answer that the key is rotated, and the other is refused, with the reason different member phones or key epoch; each group's key epoch is 2, the stored boxes are only the two of the request that succeeded, and the events are only those it carried
 
-#### Scenario: 換鑰匙和同意同時
+#### Scenario: a key rotation and an approval at the same time
 
-- **WHEN** 五個群組各有 Taylor 的手機和另一支成員手機、一個申請，和給申請的手機的一份完整快照；Taylor 的手機同意那個申請，另一支成員手機同時送移除 Taylor 的手機、`boxes` 只有它自己的換鑰匙的請求
-- **THEN** 每個群組都是這兩種之一：同意好了，換鑰匙被拒絕，原因是成員手機不一樣，三支都是成員手機，鑰匙世代是 1；或換好了，同意被拒絕，原因是不是成員，申請還在，成員手機只有另一支，鑰匙世代是 2
+- **WHEN** five groups each have Taylor's phone and another member phone, a request, and a full snapshot for the requesting phone; Taylor's phone approves that request, and the other member phone at the same time sends a key rotation request removing Taylor's phone, whose `boxes` has only its own
+- **THEN** each group is one of these two: the request is approved, the key rotation is refused, with the reason different member phones, all three phones are member phones, and the key epoch is 1; or the key is rotated, the approval is refused, with the reason not a member, the request is still there, the only member phone is the other one, and the key epoch is 2
 
-#### Scenario: 退出和換鑰匙同時
+#### Scenario: leaving and a key rotation at the same time
 
-- **WHEN** 五個群組各有三支成員手機；其中一支退出，另一支同時送移除它、`boxes` 是另外兩支的換鑰匙的請求
-- **THEN** 每個群組那支手機都不是成員手機；換鑰匙的請求得到換好了，或被拒絕、原因是成員手機不一樣，這時群組需要換鑰匙，鑰匙世代仍是 1
+- **WHEN** five groups each have three member phones; one of them leaves, and another one at the same time sends a key rotation request removing it, whose `boxes` are those for the other two
+- **THEN** in each group, that phone is not a member phone; the key rotation request gets the answer that the key is rotated, or is refused, with the reason different member phones, in which case the group needs a key rotation, and the key epoch is still 1
 
-### Requirement: SHARING-270.2 確認移除之後同步、備好換鑰匙的請求，再送出
+### Requirement: SHARING-270.2 After the removal is confirmed, syncs and prepares the key rotation request, then sends it
 
-WHEN 使用者在移除的確認框按「Remove」（GROUPS-150.1），the mobile app SHALL 依序做這些事：同步這個共同帳本一次（SYNC-68.3），這次同步不管做完了沒有都接著做；然後在同一個 SQLite transaction 裡，照那一刻的本機資料找出要離開的手機和留下來的手機、備好事件（SHARING-271.1）、產生新的群組鑰匙並裝好每一個 box（SHARING-272.1）；送換鑰匙的請求（SHARING-250.1），`epoch` 是這支手機在這個共同帳本的鑰匙世代（SYNC-94.1）加 1，`remove` 是要移除的手機，`senderKey`、`boxes` 和 `events` 照 SHARING-271.1 和 SHARING-272.1。要移除的手機，是名冊裡代表這位成員的每一支別的手機（SYNC-251.2），不看那筆紀錄的使用者 ID；留下來的手機，是名冊裡代表某位成員的其餘每一支手機，加上這支手機自己。API 回答換好了之前，本機資料不因為這次移除而變：那位成員仍是成員，沒有多的待上傳的事件，這支手機的鑰匙世代也不變。IF 那一刻這個群組已經是唯讀副本（sync 的 SYNC-302.1）——移除前的這次同步讓它成為唯讀副本，或確認框開著時它就已經是唯讀副本、畫面還沒重畫——THEN the mobile app SHALL 不送換鑰匙的請求，不改本機資料，那位成員仍是成員，並跳出和改唯讀副本的成員時一樣的提示框（sync 的 SYNC-460.1）：標題「Read-only Copy」，內容「This group is a read-only copy. Its members can't be changed.」，不跳出「Unable to Remove Member」（SHARING-274.2）；這個檢查在下面名冊的檢查之前。IF 那一刻名冊裡已經沒有別支手機代表這位成員——同步帶來了他離開的事件——THEN the mobile app SHALL 不送換鑰匙的請求：他仍是群組的成員時，照 GROUPS-26.2 把他移出群組；已經是前成員時什麼都不做。這支手機不必跟上群組最新的序號：同步得到需要快照的回答（SYNC-136.2）、這支手機還在等快照（SYNC-164.1）時照樣送。
+WHEN the user taps "Remove" in the confirmation for removing (GROUPS-150.1), the mobile app SHALL do these things in order: sync this shared ledger once (SYNC-68.3), going on whether or not this sync is done; then, in one SQLite transaction, by the local data at that moment, find the phones leaving and the phones staying, prepare the events (SHARING-271.1), and generate the new group key and seal each box (SHARING-272.1); send the key rotation request (SHARING-250.1), whose `epoch` is this phone's key epoch in this shared ledger (SYNC-94.1) plus 1, whose `remove` is the phones to remove, and whose `senderKey`, `boxes` and `events` are as SHARING-271.1 and SHARING-272.1 say. The phones to remove are every other phone in the roster that represents this member (SYNC-251.2), whatever that record's user ID; the phones staying are every remaining phone in the roster that represents some member, plus this phone itself. Before the API answers that the key is rotated, the local data does not change because of this removal: that member is still a member, there are no extra events waiting to upload, and this phone's key epoch does not change either. IF at that moment this group is already a read-only copy (sync's SYNC-302.1)—the sync before the removal made it a read-only copy, or it was already one while the confirmation was open and the screen had not yet redrawn—THEN the mobile app SHALL not send the key rotation request, not change the local data, keep that member a member, and show the same alert as when changing a read-only copy's members (sync's SYNC-460.1): the title "Read-only Copy" and the message "This group is a read-only copy. Its members can't be changed.", without showing "Unable to Remove Member" (SHARING-274.2); this check comes before the roster check below. IF at that moment no other phone in the roster represents this member any longer—the sync brought the event of their leaving—THEN the mobile app SHALL not send the key rotation request: when they are still a member of the group, it removes them from the group as GROUPS-26.2 says; when they are already a former member, it does nothing. This phone need not have caught up with the group's latest sequence number: when the sync gets the answer that a snapshot is needed (SYNC-136.2), or this phone is still waiting for a snapshot (SYNC-164.1), it sends all the same.
 
-#### Scenario: 移除 Dana
+#### Scenario: removing Dana
 
-- **WHEN** 在 Members 點 Dana 那一列，選「Remove from Group」，再按「Remove」
-- **THEN** API 依序收到：Brisbane 的下載；一個 `POST /groups/<Brisbane 的群組 ID>/rotation`，它的 `epoch` 是 2，`remove` 只有 D，`boxes` 只有給這支手機的那一個
+- **WHEN** on Members, Dana's row is tapped, "Remove from Group" is chosen, and then "Remove" is tapped
+- **THEN** the API receives, in order: Brisbane's download; one `POST /groups/<Brisbane's group ID>/rotation`, whose `epoch` is 2, whose `remove` has only D, and whose `boxes` has only the one for this phone
 
-#### Scenario: API 回答之前
+#### Scenario: before the API answers
 
-- **WHEN** API 還沒回答換鑰匙的請求
-- **THEN** Members 仍列出 Dana，她那一列有「Joined」；本機資料沒有待上傳的事件，secure store 裡沒有 Brisbane 鑰匙世代 2 的群組鑰匙
+- **WHEN** the API has not yet answered the key rotation request
+- **THEN** Members still lists Dana, and Dana's row has "Joined"; the local data has no events waiting to upload, and the secure store has no group key of Brisbane's key epoch 2
 
-#### Scenario: 留下來的別支手機
+#### Scenario: another phone that stays
 
-- **WHEN** 另一支手機 E 被同意代表 Casey，Taylor 的手機同步過；Taylor 的手機移除 Dana
-- **THEN** 換鑰匙的請求的 `remove` 只有 D，`boxes` 是給這支手機和 E 的兩個
+- **WHEN** another phone, E, has been approved to represent Casey, and Taylor's phone has synced; Taylor's phone removes Dana
+- **THEN** the key rotation request's `remove` has only D, and its `boxes` are the two for this phone and E
 
-#### Scenario: 兩支手機代表同一位成員
+#### Scenario: two phones represent the same member
 
-- **WHEN** 名冊裡 D 和另一支手機 E 都代表 Dana；Taylor 的手機移除 Dana
-- **THEN** 換鑰匙的請求的 `remove` 是 D 和 E
+- **WHEN** in the roster, D and another phone, E, each represent Dana; Taylor's phone removes Dana
+- **THEN** the key rotation request's `remove` is D and E
 
-#### Scenario: 別支手機用你的使用者 ID 代表別人
+#### Scenario: another phone represents someone else with your user ID
 
-- **WHEN** D 的名冊紀錄的使用者 ID 是 Taylor 的使用者 ID，所以這支手機上 Dana 沒有使用者 ID；Taylor 的手機移除 Dana
-- **THEN** 先跳出移除的確認框（GROUPS-150.1）；按「Remove」之後 API 收到換鑰匙的請求，`remove` 是 D
+- **WHEN** D's roster record's user ID is Taylor's user ID, so Dana has no user ID on this phone; Taylor's phone removes Dana
+- **THEN** the confirmation for removing shows first (GROUPS-150.1); after "Remove" is tapped, the API receives the key rotation request, whose `remove` is D
 
-#### Scenario: 同步之後他已經沒有手機
+#### Scenario: after the sync, they no longer have a phone
 
-- **WHEN** 另一支手機 E 代表 Casey；Dana 的手機退出之後，E 替群組換了鑰匙；Taylor 的手機還沒有同步，在 Dana 的確認框按「Remove」
-- **THEN** API 收到 Brisbane 的下載，沒有收到換鑰匙的請求；Members 不再列出 Dana，沒有跳出提示框
+- **WHEN** another phone, E, represents Casey; after Dana's phone left, E rotated the group's key; on Taylor's phone, which has not synced yet, "Remove" is tapped in Dana's confirmation
+- **THEN** the API receives Brisbane's download, and receives no key rotation request; Members does not list Dana anymore, and no alert shows
 
-#### Scenario: 自己也在等快照的手機
+#### Scenario: a phone that is itself waiting for a snapshot
 
-- **WHEN** Brisbane 的事件在清除裡都刪了，群組清到的序號比這支手機的 cursor 大，所以它的下載得到需要快照的回答；它移除 Dana
-- **THEN** API 仍收到換鑰匙的請求，回答換好了；Dana 的手機不是成員手機
+- **WHEN** Brisbane's events were all deleted in the cleanup, and the sequence number the group is cleared to is above this phone's cursor, so its download gets the answer that a snapshot is needed; it removes Dana
+- **THEN** the API still receives the key rotation request, and answers that the key is rotated; Dana's phone is not a member phone
 
-#### Scenario: 移除前的同步讓群組成為唯讀副本
+#### Scenario: the sync before the removal makes the group a read-only copy
 
-- **WHEN** Dana 的確認框開著時，API 不再把這支手機算成 Brisbane 的成員手機；按「Remove」
-- **THEN** API 收到 Brisbane 的下載，回答這支手機不是成員（SYNC-300.1），之後沒有收到換鑰匙的請求；跳出「Read-only Copy」和「This group is a read-only copy. Its members can't be changed.」，沒有「Unable to Remove Member」；Dana 仍是 Brisbane 的成員，本機資料沒有待上傳的事件
+- **WHEN** while Dana's confirmation is open, the API stops counting this phone as one of Brisbane's member phones; "Remove" is tapped
+- **THEN** the API receives Brisbane's download, answers that this phone is not a member (SYNC-300.1), and after that receives no key rotation request; "Read-only Copy" and "This group is a read-only copy. Its members can't be changed." show, with no "Unable to Remove Member"; Dana is still a member of Brisbane, and the local data has no events waiting to upload
 
-#### Scenario: 確認框開著時已經是唯讀副本
+#### Scenario: already a read-only copy while the confirmation is open
 
-- **WHEN** Dana 的確認框開著時，Brisbane 因為退出、授權失效或不是成員成為唯讀副本，Members 還沒重畫；按「Remove」
-- **THEN** API 沒有收到換鑰匙的請求；跳出「Read-only Copy」和「This group is a read-only copy. Its members can't be changed.」；Dana 仍是 Brisbane 的成員，本機資料沒有待上傳的事件
+- **WHEN** while Dana's confirmation is open, Brisbane becomes a read-only copy because of leaving, lapsed authorization or not being a member, and Members has not redrawn yet; "Remove" is tapped
+- **THEN** the API receives no key rotation request; "Read-only Copy" and "This group is a read-only copy. Its members can't be changed." show; Dana is still a member of Brisbane, and the local data has no events waiting to upload
 
-### Requirement: SHARING-271.1 換鑰匙帶的事件說誰離開了
+### Requirement: SHARING-271.1 The events a key rotation carries say who left
 
-WHEN 備換鑰匙的請求，the mobile app SHALL 讓 `events` 依序是這些事件，各有新的事件 ID，各照 SYNC-67.1 用新的群組鑰匙和新的鑰匙世代加密：對每一位沒有任何留下來的手機代表、卻有要離開的手機代表的成員，只要他的「是否被移出群組」還是否，一個把它改成是的事件（SYNC-34.1）；對每一支要離開的手機，一個把它的名冊紀錄改成不代表任何人的事件（SYNC-250.2）。要離開的手機，是要移除的手機（SHARING-270.2），加上名冊裡代表某位成員、卻不在留下來的手機裡的每一支手機：它已經退出，或被別支手機移除而那些事件沒有留下。每個事件帶著根據的版本，格式版本是 1，時間戳記是用校正後的時間和這支手機的裝置 ID 取的新時間戳記（SYNC-2.1），一個接一個；取的時候就記下手機看過的最新時間戳記，並和待上傳的事件一樣先檢查過（SYNC-84.1、SYNC-85.1），和同意帶的事件一樣（SHARING-196.2）。沒有要離開的手機時 `events` 是空的陣列。
+WHEN preparing the key rotation request, the mobile app SHALL make `events`, in order, these events, each with a new event ID, each encrypted with the new group key and the new key epoch as SYNC-67.1 says: for each member whom no phone staying represents, but whom some phone leaving represents, as long as their "whether it is removed from the group" is still no, one event changing it to yes (SYNC-34.1); for each phone leaving, one event changing its roster record to represent no one (SYNC-250.2). The phones leaving are the phones to remove (SHARING-270.2), plus every phone in the roster that represents some member but is not among the phones staying: it has left, or was removed by another phone and those events were not kept. Each event carries the version it is based on, its format version is 1, and its stamp is a new stamp taken with the corrected time and this phone's device ID (SYNC-2.1), one after another; the latest stamp the phone has seen is recorded as they are taken, and they are checked first as events waiting to upload are (SYNC-84.1, SYNC-85.1), as with the events an approval carries (SHARING-196.2). When there are no phones leaving, `events` is an empty array.
 
-#### Scenario: 移除 Dana
+#### Scenario: removing Dana
 
-- **WHEN** 手機的時鐘和 API 的時間是 T+60,000，Taylor 的手機移除 Dana
-- **THEN** 換鑰匙的請求有兩個事件，用新的群組鑰匙和鑰匙世代 2 的附加資料解得開，依序是：成員 Dana 的事件，只把「是否被移出群組」改成是；名冊紀錄 D 的事件，把代表改成不代表任何人。兩個都帶著根據的版本，時間戳記依序是 `T+60000/0/<這支手機的裝置 ID>` 和計數器 1 的；用鑰匙世代 1 的群組鑰匙解不開
+- **WHEN** the phone's clock and the API's time are T+60,000, and Taylor's phone removes Dana
+- **THEN** the key rotation request has two events, which can be decrypted with the new group key and the associated data of key epoch 2, in order: the member Dana's event, changing only "whether it is removed from the group" to yes; roster record D's event, changing its representation to representing no one. The two events each carry the version they are based on, and their stamps are, in order, `T+60000/0/<this phone's device ID>` and the one with counter 1; they cannot be decrypted with the group key of key epoch 1
 
-#### Scenario: 還有別支手機代表他
+#### Scenario: another phone still represents them
 
-- **WHEN** 名冊裡 D 和另一支手機 E 都代表 Dana；D 退出了，沒有手機替群組換過鑰匙；Taylor 的手機替群組換鑰匙（SHARING-275.1），API 說成員手機是這支手機和 E，所以只有 D 要離開
-- **THEN** 換鑰匙的請求的 `remove` 是空的，只有一個事件：名冊紀錄 D 改成不代表任何人；沒有 Dana 的成員事件
+- **WHEN** in the roster, D and another phone, E, each represent Dana; D has left, and no phone has rotated the group's key; Taylor's phone rotates the group's key (SHARING-275.1), and the API says the member phones are this phone and E, so only D is leaving
+- **THEN** the key rotation request's `remove` is empty, and it has only one event: roster record D changed to represent no one; there is no member event for Dana
 
-#### Scenario: 已經退出的手機
+#### Scenario: a phone that has already left
 
-- **WHEN** Dana 的手機退出了，沒有手機替群組換過鑰匙；另一支手機 E 代表 Casey；Taylor 的手機替群組換鑰匙（SHARING-275.1），API 說成員手機是這支手機和 E
-- **THEN** 換鑰匙的請求的 `remove` 是空的，事件依序是 Dana 的成員事件和名冊紀錄 D 的事件
+- **WHEN** Dana's phone has left, and no phone has rotated the group's key; another phone, E, represents Casey; Taylor's phone rotates the group's key (SHARING-275.1), and the API says the member phones are this phone and E
+- **THEN** the key rotation request's `remove` is empty, and its events are, in order, Dana's member event and roster record D's event
 
-#### Scenario: 他已經被移出群組
+#### Scenario: they have already been removed from the group
 
-- **WHEN** 別支手機先把 Dana 的「是否被移出群組」改成是，她因為有手機仍是成員（SYNC-36.4）；Taylor 的手機移除 Dana
-- **THEN** 換鑰匙的請求只有一個事件：名冊紀錄 D 改成不代表任何人
+- **WHEN** another phone first changed Dana's "whether it is removed from the group" to yes, and Dana is still a member because Dana has a phone (SYNC-36.4); Taylor's phone removes Dana
+- **THEN** the key rotation request has only one event: roster record D changed to represent no one
 
-### Requirement: SHARING-272.1 新的群組鑰匙裝在給每支留下來的手機的 box 裡
+### Requirement: SHARING-272.1 The new group key is sealed in a box for each phone staying
 
-WHEN 備換鑰匙的請求，the mobile app SHALL 用 `expo-crypto` 給的 32 bytes 當新的群組鑰匙，每次備請求都是新的；並替每一支留下來的手機各裝一個 box（SHARING-8.1），這支手機自己也有一個：交出方的私鑰是這支手機的 box 私鑰（SHARING-136.1），`senderKey` 是它的公開金鑰；收受方的公開金鑰是那支手機的名冊紀錄的 box 公開金鑰，自己的那一個用這支手機的 box 公開金鑰；salt 是從這支手機在這個共同帳本現在的鑰匙世代的群組鑰匙那 32 bytes 導出的金鑰，用途是 `shared-expense/group-key/rotation/v1`，導出時不給 salt（SHARING-12.1）；情境是四行以換行（`0x0A`）相連、最後一行後面沒有換行的 UTF-8：`shared-expense/group-key/rotation/v1`、群組 ID、收件的裝置 ID，和新的鑰匙世代的十進位寫法；nonce 是 `expo-crypto` 給的 24 bytes，每個 box 都是新的。box 的內容是 JSON 物件 `{"keys":[{"epoch":<新的鑰匙世代>,"key":"<新的群組鑰匙的 64 個小寫十六進位字元>"}]}`（`JSON.stringify`，沒有多餘的空白，UTF-8）。沒有上一把群組鑰匙的人算不出 salt，所以 API 換掉公開金鑰或 box，收件的手機就打不開；收件的手機打得開，就知道交出的手機有上一把鑰匙，是那時的成員手機。IF 留下來的手機裡有一支在名冊裡沒有代表某位成員的紀錄，或這支手機沒有現在的鑰匙世代的群組鑰匙，THEN the mobile app SHALL 不送換鑰匙的請求（SHARING-274.2、SHARING-275.1）。
+WHEN preparing the key rotation request, the mobile app SHALL use 32 bytes that `expo-crypto` gives as the new group key, a new one each time a request is prepared; and seal a box (SHARING-8.1) for each phone staying, this phone having one too: the sender's private key is this phone's box private key (SHARING-136.1), and `senderKey` is its public key; the recipient's public key is the box public key in that phone's roster record, and for its own box, this phone's box public key; the salt is the key derived from the 32 bytes of this phone's group key of its current key epoch in this shared ledger, with the purpose `shared-expense/group-key/rotation/v1` and no salt given when deriving (SHARING-12.1); the context is four lines joined by newlines (`0x0A`), with no newline after the last line, encoded in UTF-8: `shared-expense/group-key/rotation/v1`, the group ID, the recipient device ID, and the new key epoch written in decimal; the nonce is 24 bytes that `expo-crypto` gives, a new one for each box. The box's content is the JSON object `{"keys":[{"epoch":<new key epoch>,"key":"<the new group key's 64 lowercase hexadecimal characters>"}]}` (`JSON.stringify`, with no extra spaces, encoded in UTF-8). Someone without the previous group key cannot compute the salt, so when the API swaps the public key or the box, the recipient phone cannot open it; when the recipient phone can open it, it knows that the phone that handed it over has the previous key, and so was a member phone at that time. IF one of the phones staying has no record in the roster that represents some member, or this phone has no group key of the current key epoch, THEN the mobile app SHALL not send the key rotation request (SHARING-274.2, SHARING-275.1).
 
-#### Scenario: 留下來的手機打得開
+#### Scenario: the phones staying can open it
 
-- **WHEN** 另一支手機 E 代表 Casey；Taylor 的手機移除 Dana
-- **THEN** 用 E 的 box 私鑰、請求的 `senderKey`、從 Brisbane 鑰匙世代 1 的群組鑰匙導出的 salt，和 `shared-expense/group-key/rotation/v1`、Brisbane 的群組 ID、E、`2` 這四行的情境打開給 E 的 box，得到 `{"keys":[{"epoch":2,"key":"<64 個小寫十六進位字元>"}]}`；用這支手機的 box 私鑰和它自己的裝置 ID 的情境打開給它自己的那一個，得到同一把鑰匙；那把鑰匙是 `expo-crypto` 給的 32 bytes，不是鑰匙世代 1 的那一把
+- **WHEN** another phone, E, represents Casey; Taylor's phone removes Dana
+- **THEN** opening the box for E with E's box private key, the request's `senderKey`, the salt derived from Brisbane's group key of key epoch 1, and the context of the four lines `shared-expense/group-key/rotation/v1`, Brisbane's group ID, E and `2` gives `{"keys":[{"epoch":2,"key":"<64 lowercase hexadecimal characters>"}]}`; opening the one for this phone itself with this phone's box private key and the context with its own device ID gives the same key; that key is the 32 bytes that `expo-crypto` gave, not the key of key epoch 1
 
-#### Scenario: 少了上一把鑰匙就打不開
+#### Scenario: without the previous key, it cannot be opened
 
-- **WHEN** 打開給 E 的 box 時不給 salt，改用從別的 32 bytes 導出的 salt，把情境的群組 ID 換成 Tokyo 的，把裝置 ID 換成這支手機的，把鑰匙世代換成 `3`，或把 `senderKey` 換成別把公開金鑰
-- **THEN** 都打不開
+- **WHEN** the box for E is opened with no salt given, with a salt derived from other 32 bytes instead, with the context's group ID replaced by Tokyo's, with the device ID replaced by this phone's, with the key epoch replaced by `3`, or with `senderKey` replaced by another public key
+- **THEN** in each case, it cannot be opened
 
-#### Scenario: 被移除的手機沒有 box
+#### Scenario: the removed phone has no box
 
-- **WHEN** Taylor 的手機移除 Dana
-- **THEN** `boxes` 裡沒有 D 的；用 Dana 的手機的 box 私鑰打不開請求裡任何一個 box
+- **WHEN** Taylor's phone removes Dana
+- **THEN** `boxes` has none for D; no box in the request can be opened with the box private key of Dana's phone
 
-#### Scenario: 每次都是新的
+#### Scenario: new each time
 
-- **WHEN** 第一個換鑰匙的請求被拒絕，原因是成員手機不一樣，Taylor 的手機再送一次（SHARING-274.2）
-- **THEN** 兩個請求的 box 解開的群組鑰匙不同，每個 box 的第 2 到第 25 個 byte 也都不同
+- **WHEN** the first key rotation request is refused, with the reason different member phones, and Taylor's phone sends again (SHARING-274.2)
+- **THEN** the group keys that opening the two requests' boxes gives are different, and the 2nd to 25th bytes of every box are different too
 
-### Requirement: SHARING-273.1 換好了之後存下新的群組鑰匙，再同步
+### Requirement: SHARING-273.1 Once the key is rotated, stores the new group key, then syncs
 
-WHEN API 回答換好了，the mobile app SHALL 照 SYNC-94.1 替這個共同帳本存下新的群組鑰匙，鑰匙世代是回應的 `epoch`，再同步這個共同帳本：下載到自己剛才送出的事件並照常套用（SYNC-28.3），離開的成員和名冊紀錄是這時才改進本機資料的。之後被移除的成員是前成員，Members 不再列出他（GROUPS-24.5），他的付款和分攤都不變（GROUPS-66.1），比這次離開早的邀請被撤回（SHARING-284.1）。IF 新的群組鑰匙存不進 secure store，THEN the mobile app SHALL 照常同步：它用給自己的那個 box 拿回這把鑰匙（SHARING-278.1）。
+WHEN the API answers that the key is rotated, the mobile app SHALL store the new group key for this shared ledger as SYNC-94.1 says, with the key epoch being the response's `epoch`, then sync this shared ledger: it downloads the events it has just sent and applies them as usual (SYNC-28.3), and only then are the member who left and the roster records changed in the local data. Afterwards, the removed member is a former member, Members does not list them anymore (GROUPS-24.5), their payments and shares do not change (GROUPS-66.1), and invites from before this leaving are revoked (SHARING-284.1). IF the new group key cannot be stored in the secure store, THEN the mobile app SHALL sync as usual: it gets this key back with the box for itself (SHARING-278.1).
 
-#### Scenario: 移除 Dana 之後
+#### Scenario: after removing Dana
 
-- **WHEN** 有 Dana 付、三個人分攤的 Dinner；Taylor 的手機移除 Dana，API 回答換好了
-- **THEN** Members 的成員由上而下是「Taylor (You)」、「Casey」和「Blake」；Dana 是前成員，Dinner 的付款和分攤都不變；secure store 裡有 `group-key.<Brisbane 的群組 ID>.2`；Brisbane 沒有邀請時，本機資料沒有待上傳的事件
+- **WHEN** there is Dinner, paid by Dana and shared by three people; Taylor's phone removes Dana, and the API answers that the key is rotated
+- **THEN** the members on Members, from top to bottom, are "Taylor (You)", "Casey" and "Blake"; Dana is a former member, and Dinner's payments and shares are unchanged; the secure store has `group-key.<Brisbane's group ID>.2`; when Brisbane has no invites, the local data has no events waiting to upload
 
-#### Scenario: 之後用新的鑰匙記帳
+#### Scenario: bookkeeping with the new key afterwards
 
-- **WHEN** 接著新增 Lunch 並同步
-- **THEN** 上傳的請求的鑰匙世代是 2，用新的群組鑰匙解得開那個事件
+- **WHEN** Lunch is then added, and a sync runs
+- **THEN** the upload request's key epoch is 2, and that event can be decrypted with the new group key
 
-#### Scenario: 回答沒有送到
+#### Scenario: the answer does not arrive
 
-- **WHEN** API 換好了，回應卻沒送到手機；之後重新啟動 app
-- **THEN** 先是跳出「Unable to Remove Member」（SHARING-274.2），Members 仍列出 Dana；重新啟動之後這支手機拿到給它自己的 box，存下鑰匙世代 2 的群組鑰匙，Members 不再列出 Dana
+- **WHEN** the API rotates the key, but the response does not reach the phone; the app is relaunched afterwards
+- **THEN** first "Unable to Remove Member" shows (SHARING-274.2), and Members still lists Dana; after the relaunch, this phone gets the box for itself, stores the group key of key epoch 2, and Members does not list Dana anymore
 
-#### Scenario: 鑰匙存不進去
+#### Scenario: the key cannot be stored
 
-- **WHEN** API 回答換好了，secure store 這時卻寫不進去；恢復之後重新啟動 app
-- **THEN** 重新啟動之後 secure store 裡有鑰匙世代 2 的群組鑰匙，Members 不再列出 Dana
+- **WHEN** the API answers that the key is rotated, but the secure store cannot be written to at that moment; once it recovers, the app is relaunched
+- **THEN** after the relaunch, the secure store has the group key of key epoch 2, and Members does not list Dana anymore
 
-### Requirement: SHARING-274.2 成員名單或鑰匙世代變了時更新之後再試，移除沒成功時說明
+### Requirement: SHARING-274.2 Updates and tries again when the member list or the key epoch has changed, and explains when the removal does not succeed
 
-IF API 拒絕移除時送的換鑰匙的請求，THEN the mobile app SHALL 照原因處理，不跳出提示框，一次移除這樣最多再送兩次：原因是成員手機不一樣時，再同步這個共同帳本，把回應的 `devices` 當成群組現在的成員手機，照 SHARING-270.2 到 SHARING-272.1 重新備請求再送，這時留下來的手機是那份名單去掉要移除的手機，要移除的手機只算還在名單裡的；原因是鑰匙世代時，拿新的鑰匙（SHARING-278.1）、再同步，重新備請求再送；原因是不必換鑰匙時，當成移除好了，同步這個共同帳本。IF 再送之前的同步讓這個群組成為唯讀副本，THEN the mobile app SHALL 照 SHARING-270.2 不再送，不改本機資料，跳出「Read-only Copy」的提示框。IF 移除沒有做完，而這個群組不是唯讀副本，THEN the mobile app SHALL 不因此改本機資料，那位成員仍在，並跳出標題是「Unable to Remove Member」的提示框：同步或換鑰匙的請求沒有得到回應時，訊息是「Connect to the internet and try again.」；其他情況——再送兩次之後仍被拒絕、留下來的手機在名冊裡沒有紀錄、沒有現在的群組鑰匙、別的拒絕和看不懂的回應——是「Something went wrong. Try again later.」。
+IF the API refuses the key rotation request sent for a removal, THEN the mobile app SHALL act by the reason, show no alert, and send again this way at most two times for one removal: when the reason is different member phones, sync this shared ledger again, take the response's `devices` as the group's current member phones, prepare the request again as SHARING-270.2 to SHARING-272.1 say and send it, the phones staying then being that list without the phones to remove, and the phones to remove counting only those still in the list; when the reason is key epoch, get the new keys (SHARING-278.1), sync again, prepare the request again and send it; when the reason is rotation not needed, treat the removal as done, and sync this shared ledger. IF the sync before sending again makes this group a read-only copy, THEN the mobile app SHALL not send again, as SHARING-270.2 says, not change the local data, and show the "Read-only Copy" alert. IF the removal is not completed, and this group is not a read-only copy, THEN the mobile app SHALL not change the local data because of it, keep that member, and show an alert titled "Unable to Remove Member": when the sync or the key rotation request gets no response, the message is "Connect to the internet and try again."; in other cases—still refused after sending again two times, a phone staying has no record in the roster, there is no current group key, other refusals, and a response the phone cannot read—it is "Something went wrong. Try again later.".
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** 手機沒有網路，在 Dana 的確認框按「Remove」
-- **THEN** 跳出「Unable to Remove Member」，訊息是「Connect to the internet and try again.」；Members 仍列出 Dana；本機資料沒有待上傳的事件
+- **WHEN** the phone has no network, and "Remove" is tapped in Dana's confirmation
+- **THEN** "Unable to Remove Member" shows, with the message "Connect to the internet and try again."; Members still lists Dana; the local data has no events waiting to upload
 
-#### Scenario: 準備之後有手機加入
+#### Scenario: a phone joins after the request is prepared
 
-- **WHEN** API 拒絕第一個換鑰匙的請求，原因是成員手機不一樣，名單多了別支手機 E；這時 E 的名冊紀錄的事件已經在 API 上
-- **THEN** 沒有跳出提示框；API 接著收到 Brisbane 的下載和第二個換鑰匙的請求，它的 `boxes` 是給這支手機和 E 的；API 回答換好了之後，Members 不再列出 Dana
+- **WHEN** the API refuses the first key rotation request, with the reason different member phones, the list having another phone, E, in addition; by then, the events of E's roster record are already on the API
+- **THEN** no alert shows; the API then receives Brisbane's download and the second key rotation request, whose `boxes` are those for this phone and E; after the API answers that the key is rotated, Members does not list Dana anymore
 
-#### Scenario: 要移除的手機已經不在
+#### Scenario: the phone to remove is already gone
 
-- **WHEN** Dana 的手機在 Taylor 的手機同步之後退出；Taylor 的手機移除 Dana，API 拒絕第一個請求，原因是成員手機不一樣，名單只有這支手機
-- **THEN** 第二個換鑰匙的請求的 `remove` 是空的，`boxes` 只有給這支手機的，事件是 Dana 的成員事件和名冊紀錄 D 的事件；API 回答換好了之後，Members 不再列出 Dana
+- **WHEN** Dana's phone leaves after Taylor's phone has synced; Taylor's phone removes Dana, the API refuses the first request, with the reason different member phones, and the list has only this phone
+- **THEN** the second key rotation request's `remove` is empty, its `boxes` has only the one for this phone, and its events are Dana's member event and roster record D's event; after the API answers that the key is rotated, Members does not list Dana anymore
 
-#### Scenario: 別人先換了鑰匙
+#### Scenario: someone else rotated the key first
 
-- **WHEN** 別支成員手機 E 剛移除了另一支手機，Brisbane 的鑰匙世代是 2，這支手機還沒有那把鑰匙；Taylor 的手機移除 Dana，API 拒絕第一個請求，原因是鑰匙世代
-- **THEN** API 接著收到拿鑰匙的請求、Brisbane 的下載和第二個換鑰匙的請求，它的 `epoch` 是 3；box 的 salt 是從鑰匙世代 2 的群組鑰匙導出的
+- **WHEN** another member phone, E, has just removed some other phone, Brisbane's key epoch is 2, and this phone does not have that key yet; Taylor's phone removes Dana, and the API refuses the first request, with the reason key epoch
+- **THEN** the API then receives the request that gets keys, Brisbane's download and the second key rotation request, whose `epoch` is 3; the boxes' salt is derived from the group key of key epoch 2
 
-#### Scenario: 不必換鑰匙
+#### Scenario: rotation not needed
 
-- **WHEN** 重新備的請求沒有手機要離開，API 拒絕它，原因是不必換鑰匙
-- **THEN** 沒有跳出提示框；API 接著收到 Brisbane 的下載
+- **WHEN** the request prepared again has no phone leaving, and the API refuses it, with the reason rotation not needed
+- **THEN** no alert shows; the API then receives Brisbane's download
 
-#### Scenario: 再送之前的同步讓群組成為唯讀副本
+#### Scenario: the sync before sending again makes the group a read-only copy
 
-- **WHEN** API 拒絕第一個換鑰匙的請求，原因是成員手機不一樣；這時 API 已經不再把這支手機算成 Brisbane 的成員手機
-- **THEN** API 一共只收到一個換鑰匙的請求；跳出「Read-only Copy」和「This group is a read-only copy. Its members can't be changed.」，沒有「Unable to Remove Member」；Dana 仍是 Brisbane 的成員
+- **WHEN** the API refuses the first key rotation request, with the reason different member phones; by then, the API no longer counts this phone as one of Brisbane's member phones
+- **THEN** the API receives only one key rotation request in all; "Read-only Copy" and "This group is a read-only copy. Its members can't be changed." show, with no "Unable to Remove Member"; Dana is still a member of Brisbane
 
-#### Scenario: 一直被拒絕
+#### Scenario: refused every time
 
-- **WHEN** API 每次都拒絕換鑰匙的請求，原因是成員手機不一樣
-- **THEN** API 一共收到三個換鑰匙的請求；之後跳出「Unable to Remove Member」，訊息是「Something went wrong. Try again later.」；Members 仍列出 Dana
+- **WHEN** the API refuses the key rotation request every time, with the reason different member phones
+- **THEN** the API receives three key rotation requests in all; afterwards "Unable to Remove Member" shows, with the message "Something went wrong. Try again later."; Members still lists Dana
 
-#### Scenario: 留下來的手機不在名冊裡
+#### Scenario: a phone staying is not in the roster
 
-- **WHEN** API 回答成員手機不一樣，名單裡有一支這支手機同步之後名冊裡仍沒有紀錄的手機
-- **THEN** 沒有再送換鑰匙的請求；跳出「Unable to Remove Member」，訊息是「Something went wrong. Try again later.」
+- **WHEN** the API answers different member phones, and the list has a phone that still has no record in the roster after this phone syncs
+- **THEN** no key rotation request is sent again; "Unable to Remove Member" shows, with the message "Something went wrong. Try again later."
 
-#### Scenario: 其他情況
+#### Scenario: other cases
 
-- **WHEN** API 拒絕換鑰匙的請求，原因是群組滿了；或回 500
-- **THEN** 都跳出「Unable to Remove Member」，訊息是「Something went wrong. Try again later.」；Members 仍列出 Dana，secure store 裡沒有鑰匙世代 2 的群組鑰匙
+- **WHEN** the API refuses the key rotation request, with the reason group full; or answers 500
+- **THEN** in each case, "Unable to Remove Member" shows, with the message "Something went wrong. Try again later."; Members still lists Dana, and the secure store has no group key of key epoch 2
 
-#### Scenario: 沒有現在的群組鑰匙
+#### Scenario: no current group key
 
-- **WHEN** secure store 裡沒有這支手機在 Brisbane 的鑰匙世代的群組鑰匙；在 Dana 的確認框按「Remove」
-- **THEN** API 沒有收到換鑰匙的請求；跳出「Unable to Remove Member」，訊息是「Something went wrong. Try again later.」；Members 仍列出 Dana，API 上 D 仍是成員手機
+- **WHEN** the secure store has no group key of this phone's key epoch in Brisbane; "Remove" is tapped in Dana's confirmation
+- **THEN** the API receives no key rotation request; "Unable to Remove Member" shows, with the message "Something went wrong. Try again later."; Members still lists Dana, and on the API, D is still a member phone
 
-### Requirement: SHARING-275.1 API 說需要換鑰匙時，替群組換鑰匙
+### Requirement: SHARING-275.1 Rotates the group's key when the API says the group needs a key rotation
 
-WHEN 一個共同帳本的一次同步結束，而它的下載或上傳被拒絕，原因是需要換鑰匙（SHARING-256.1；sync 的 SYNC-62.3 判定的拒絕，寫得不對的照 SYNC-71.4、SYNC-78.2 當成別的回應），the mobile app SHALL 替群組換鑰匙：在同一個 SQLite transaction 裡，把回應的 `devices` 當成留下來的手機，照 SHARING-271.1 和 SHARING-272.1 備請求，送換鑰匙的請求，`epoch` 是這支手機在這個共同帳本的鑰匙世代加 1，`remove` 是空的。API 回答換好了之後照 SHARING-273.1 存下新的群組鑰匙，再同步這個共同帳本一次：它從 cursor 下載，再用新的鑰匙世代上傳。IF `devices` 裡有一支手機在這支手機的名冊裡沒有代表某位成員的紀錄，或這支手機沒有現在的鑰匙世代的群組鑰匙，THEN the mobile app SHALL 不送，也不再同步：別支成員手機會換。IF 換鑰匙的請求被拒絕，原因是鑰匙世代或不必換鑰匙，THEN the mobile app SHALL 再同步這個共同帳本一次，原因是鑰匙世代而它沒有那把鑰匙時先拿（SHARING-278.1）：別支手機已經換了；其他的拒絕和沒有得到回應時不再同步，待上傳的事件都留著，下一次同步時再換。這樣換了一次之後的那次同步又被拒絕、原因是需要換鑰匙時，不再換，等下一次同步；都不顯示任何提示。
+WHEN a sync of a shared ledger ends, and its download or upload was refused, with the reason rotation needed (SHARING-256.1; a refusal as sync's SYNC-62.3 judges it, a malformed one being treated as another response as SYNC-71.4 and SYNC-78.2 say), the mobile app SHALL rotate the group's key: in the same SQLite transaction, take the response's `devices` as the phones staying, prepare the request as SHARING-271.1 and SHARING-272.1 say, and send the key rotation request, whose `epoch` is this phone's key epoch in this shared ledger plus 1, and whose `remove` is empty. Once the API answers that the key is rotated, it stores the new group key as SHARING-273.1 says, and syncs this shared ledger again: it downloads from the cursor, then uploads under the new key epoch. IF a phone in `devices` has no record in this phone's roster that represents some member, or this phone has no group key of the current key epoch, THEN the mobile app SHALL not send it, nor sync again: another member phone will rotate the key. IF the key rotation request is refused, with the reason key epoch or rotation not needed, THEN the mobile app SHALL sync this shared ledger again, first getting the key when the reason is key epoch and it does not have that key (SHARING-278.1): another phone has already rotated the key; on other refusals and when it gets no response, it does not sync again, the events waiting to upload are all kept, and it rotates the key at the next sync. When the sync after one such rotation is refused again, with the reason rotation needed, it does not rotate again, and waits for the next sync; none of this shows any message.
 
-#### Scenario: 打開 app 的手機替群組換
+#### Scenario: the phone that opens the app rotates the group's key
 
-- **WHEN** Dana 的手機退出之後，Taylor 的手機重新啟動 app
-- **THEN** API 依序收到：Brisbane 的下載，被拒絕，原因是需要換鑰匙；一個換鑰匙的請求，`epoch` 是 2，`remove` 是空的，`boxes` 只有給這支手機的；Brisbane 的下載。之後 Members 不再列出 Dana，secure store 裡有鑰匙世代 2 的群組鑰匙；沒有跳出提示框
+- **WHEN** after Dana's phone has left, Taylor's phone relaunches the app
+- **THEN** the API receives, in order: Brisbane's download, refused, with the reason rotation needed; a key rotation request, whose `epoch` is 2, whose `remove` is empty, and whose `boxes` has only the one for this phone; Brisbane's download. Afterwards Members does not list Dana anymore, and the secure store has the group key of key epoch 2; no alert shows
 
-#### Scenario: 存下變更的手機替群組換
+#### Scenario: the phone that saves a change rotates the group's key
 
-- **WHEN** Dana 的手機退出之後，Taylor 的手機新增 Lunch；它這次同步的下載 API 照常回答，上傳被拒絕，原因是需要換鑰匙
-- **THEN** API 接著收到換鑰匙的請求和鑰匙世代 2 的上傳；Lunch 的事件存下了，用新的群組鑰匙解得開
+- **WHEN** after Dana's phone has left, Taylor's phone adds Lunch; in this sync, the API answers its download as usual, and its upload is refused, with the reason rotation needed
+- **THEN** the API then receives a key rotation request and an upload under key epoch 2; Lunch's event is stored, and can be decrypted with the new group key
 
-#### Scenario: 別支手機先換了
+#### Scenario: another phone rotated the key first
 
-- **WHEN** API 拒絕這支手機的換鑰匙的請求，原因是鑰匙世代，回應說群組現在的鑰匙世代是 2
-- **THEN** API 接著收到拿鑰匙的請求和 Brisbane 的下載；沒有再送換鑰匙的請求
+- **WHEN** the API refuses this phone's key rotation request, with the reason key epoch, the response saying the group's current key epoch is 2
+- **THEN** the API then receives the request that gets keys and Brisbane's download; no key rotation request is sent again
 
-#### Scenario: 名冊裡沒有那支手機
+#### Scenario: that phone is not in the roster
 
-- **WHEN** API 說需要換鑰匙，`devices` 裡有一支這支手機的名冊裡沒有紀錄的手機
-- **THEN** API 沒有收到換鑰匙的請求；沒有跳出提示框，待上傳的事件都留著
+- **WHEN** the API says the group needs a key rotation, and `devices` has a phone that has no record in this phone's roster
+- **THEN** the API receives no key rotation request; no alert shows, and the events waiting to upload are all kept
 
-#### Scenario: 換不成
+#### Scenario: the rotation does not succeed
 
-- **WHEN** 換鑰匙的請求沒有得到回應，或 API 回 500
-- **THEN** 這次同步沒有再送請求；secure store 裡沒有鑰匙世代 2 的群組鑰匙；下一次同步時再換
+- **WHEN** the key rotation request gets no response, or the API answers 500
+- **THEN** this sync sends no more requests; the secure store has no group key of key epoch 2; the key is rotated at the next sync
 
-#### Scenario: 沒有現在的群組鑰匙
+#### Scenario: no current group key
 
-- **WHEN** Dana 的手機退出之後，Taylor 的手機的 secure store 裡沒有它在 Brisbane 的鑰匙世代的群組鑰匙；它同步
-- **THEN** API 收到 Brisbane 的下載，拒絕它，原因是需要換鑰匙；之後沒有收到換鑰匙的請求，也沒有收到別的請求
+- **WHEN** after Dana's phone has left, Taylor's phone's secure store has no group key of its key epoch in Brisbane; it syncs
+- **THEN** the API receives Brisbane's download and refuses it, with the reason rotation needed; afterwards it receives no key rotation request, nor any other request
 
-### Requirement: SHARING-276.2 確認退出之後同步、送退出的請求，群組成為唯讀副本
+### Requirement: SHARING-276.2 Once leaving is confirmed, syncs and sends the leave request, and the group becomes a read-only copy
 
-WHEN 使用者在退出的確認框按「Leave」（GROUPS-152.2），the mobile app SHALL 先同步這個共同帳本一次（SYNC-68.3），讓還沒上傳的變更先送出去，這次同步不管做完了沒有都接著做；再送退出的請求（SHARING-254.1）。IF 這個共同帳本等著完成換機（SHARING-355.2），而這次同步沒有得到換機好了的回答，THEN the mobile app SHALL 不送退出的請求，這個共同帳本仍等著完成換機，並跳出 SHARING-277.1 的「Unable to Leave Group」：完成換機的請求沒有得到回應時訊息是「Connect to the internet and try again.」，其他情況是「Something went wrong. Try again later.」；完成換機被拒絕、它成為唯讀副本時（SHARING-356.2），只跳出那裡的提示框。這時 API 可能還沒有把這支手機當成成員手機，也可能已經當了而回應沒有送到：不管退出成功還是被拒絕，這個帳本都會和同一個換機的其他帳本對不上，之後完成換機的請求就被拒絕。API 回答退出好了之後，這個共同帳本在這支手機上成為唯讀副本，原因是退出（SYNC-300.1）；Members 關閉，群組的畫面顯示唯讀副本的橫幅（GROUPS-155.5）。IF API 拒絕退出的請求，原因是不是成員，THEN the mobile app SHALL 讓它成為唯讀副本，原因是不是成員：這支手機已經被移除了。退出不寫事件：誰離開了，由留下來替群組換鑰匙的手機寫下（SHARING-271.1）。
+WHEN the user taps "Leave" in the confirmation for leaving (GROUPS-152.2), the mobile app SHALL first sync this shared ledger once (SYNC-68.3), so that the changes not yet uploaded are sent first, going on whether or not this sync is done; then send the leave request (SHARING-254.1). IF this shared ledger is waiting for the move to finish (SHARING-355.2), and this sync did not get the answer that the move is done, THEN the mobile app SHALL not send the leave request, keep this shared ledger waiting for the move to finish, and show SHARING-277.1's "Unable to Leave Group": the message is "Connect to the internet and try again." when the finish request gets no response, and "Something went wrong. Try again later." in other cases; when finishing the move is refused and the shared ledger becomes a read-only copy (SHARING-356.2), only the alert there shows. At that point the API may not yet treat this phone as a member phone, or may already do so with the response not having arrived: whether leaving succeeded or was refused, this ledger would no longer match the other ledgers of the same move, and the finish request after it would be refused. Once the API answers that the phone has left, this shared ledger becomes a read-only copy on this phone, with the reason leaving (SYNC-300.1); Members closes, and the group's screen shows the read-only copy's banner (GROUPS-155.5). IF the API refuses the leave request, with the reason not a member, THEN the mobile app SHALL make it a read-only copy, with the reason not a member: this phone has already been removed. Leaving writes no event: who left is written by the phone that stays and rotates the group's key (SHARING-271.1).
 
-#### Scenario: 退出
+#### Scenario: leaving
 
-- **WHEN** 在 Members 點「Taylor (You)」，選「Leave Group」，再按「Leave」
-- **THEN** API 依序收到 Brisbane 的下載，和沒有內容的 `POST /groups/<Brisbane 的群組 ID>/leave`；回答之後 Members 關閉，Brisbane 的畫面顯示「You left this group. This copy is read-only and won't update.」；本機資料沒有因為退出多出待上傳的事件
+- **WHEN** "Taylor (You)" is tapped on Members, "Leave Group" is chosen, and then "Leave" is tapped
+- **THEN** the API receives, in order, Brisbane's download and `POST /groups/<Brisbane's group ID>/leave` with no body; once it answers, Members closes, and Brisbane's screen shows "You left this group. This copy is read-only and won't update."; leaving adds no events waiting to upload to the local data
 
-#### Scenario: 退出之前先上傳
+#### Scenario: uploading before leaving
 
-- **WHEN** 手機沒有網路時新增了 Lunch；有網路之後退出
-- **THEN** 退出的請求送出之前，Lunch 的事件已經上傳；Dana 的手機同步之後有 Lunch
+- **WHEN** Lunch was added while the phone had no network; once it has a network, it leaves
+- **THEN** before the leave request is sent, Lunch's event has been uploaded; after Dana's phone syncs, it has Lunch
 
-#### Scenario: 已經被移除
+#### Scenario: already removed
 
-- **WHEN** Dana 的手機把 Taylor 的手機移除了，Taylor 的手機還沒有同步；它按「Leave」
-- **THEN** Brisbane 成為唯讀副本，橫幅是「You're no longer a member of this group. This copy is read-only and won't update.」
+- **WHEN** Dana's phone has removed Taylor's phone, and Taylor's phone has not synced yet; it taps "Leave"
+- **THEN** Brisbane becomes a read-only copy, and the banner is "You're no longer a member of this group. This copy is read-only and won't update."
 
-#### Scenario: 同步之後才被移除
+#### Scenario: removed only after the sync
 
-- **WHEN** Taylor 的手機按「Leave」；退出之前的同步 API 照常回答，退出的請求送到之前，Dana 的手機把它移除了
-- **THEN** API 依序收到 Brisbane 的下載和退出的請求，拒絕退出的請求，原因是不是成員；Brisbane 成為唯讀副本，原因是不是成員
+- **WHEN** Taylor's phone taps "Leave"; the API answers the sync before leaving as usual, and before the leave request arrives, Dana's phone removes Taylor's phone
+- **THEN** the API receives, in order, Brisbane's download and the leave request, and refuses the leave request, with the reason not a member; Brisbane becomes a read-only copy, with the reason not a member
 
-#### Scenario: 等著完成換機時沒有網路
+#### Scenario: no network while waiting for the move to finish
 
-- **WHEN** Dana 的手機送來資料，新手機取代資料時沒有網路，Brisbane 等著完成換機；仍沒有網路，在 Members 點「Dana (You)」，選「Leave Group」，再按「Leave」
-- **THEN** 跳出「Unable to Leave Group」，訊息是「Connect to the internet and try again.」；API 沒有收到退出的請求；Brisbane 仍等著完成換機，不是唯讀副本
+- **WHEN** Dana's phone sends the data, there is no network when the new phone replaces its data, and Brisbane is waiting for the move to finish; still with no network, "Dana (You)" is tapped on Members, "Leave Group" is chosen, and then "Leave" is tapped
+- **THEN** "Unable to Leave Group" shows, with the message "Connect to the internet and try again."; the API receives no leave request; Brisbane is still waiting for the move to finish, and is not a read-only copy
 
-#### Scenario: 等著完成換機時 API 一時回答不了
+#### Scenario: the API cannot answer for now while waiting for the move to finish
 
-- **WHEN** Brisbane 等著完成換機；按「Leave」，完成換機的請求得到 500
-- **THEN** 訊息是「Something went wrong. Try again later.」；API 沒有收到退出的請求；Brisbane 仍等著完成換機
+- **WHEN** Brisbane is waiting for the move to finish; "Leave" is tapped, and the finish request gets 500
+- **THEN** the message is "Something went wrong. Try again later."; the API receives no leave request; Brisbane is still waiting for the move to finish
 
-#### Scenario: 等著完成換機，這一次完成了
+#### Scenario: waiting for the move to finish, and this time it finishes
 
-- **WHEN** Brisbane 等著完成換機；有了網路，按「Leave」
-- **THEN** API 依序收到完成換機的請求、Brisbane 的下載和退出的請求；Brisbane 成為唯讀副本，原因是退出
+- **WHEN** Brisbane is waiting for the move to finish; with a network now, "Leave" is tapped
+- **THEN** the API receives, in order, the finish request, Brisbane's download and the leave request; Brisbane becomes a read-only copy, with the reason leaving
 
-#### Scenario: 留下來的手機看到的
+#### Scenario: what the phone staying sees
 
-- **WHEN** Taylor 的手機退出之後，Dana 的手機重新啟動 app
-- **THEN** Dana 的手機替群組換鑰匙（SHARING-275.1）；之後它的 Members 是「Casey」、「Blake」和「Dana (You)」，Taylor 是前成員
+- **WHEN** after Taylor's phone has left, Dana's phone relaunches the app
+- **THEN** Dana's phone rotates the group's key (SHARING-275.1); afterwards its Members is "Casey", "Blake" and "Dana (You)", and Taylor is a former member
 
-### Requirement: SHARING-277.1 退出沒成功時說明，這支手機仍是成員
+### Requirement: SHARING-277.1 Explains why when leaving does not succeed, and this phone is still a member
 
-IF 退出的請求沒有得到回應，被原因不是「不是成員」的拒絕擋下，或得到看不懂的回應，THEN the mobile app SHALL 讓這個共同帳本和按「Leave」之前一樣，仍照常同步，並跳出標題是「Unable to Leave Group」的提示框：沒有得到回應時訊息是「Connect to the internet and try again.」，其他情況是「Something went wrong. Try again later.」。
+IF the leave request gets no response, is stopped by a refusal whose reason is not "not a member", or gets a response the phone cannot read, THEN the mobile app SHALL keep this shared ledger as it was before "Leave" was tapped, still syncing as usual, and show an alert titled "Unable to Leave Group": the message is "Connect to the internet and try again." when there is no response, and "Something went wrong. Try again later." in other cases.
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** 手機沒有網路，在退出的確認框按「Leave」
-- **THEN** 跳出「Unable to Leave Group」，訊息是「Connect to the internet and try again.」；Brisbane 不是唯讀副本，Members 仍可以加入成員
+- **WHEN** the phone has no network, and "Leave" is tapped in the confirmation for leaving
+- **THEN** "Unable to Leave Group" shows, with the message "Connect to the internet and try again."; Brisbane is not a read-only copy, and members can still be added on Members
 
-#### Scenario: 看不懂的回應
+#### Scenario: a response the phone cannot read
 
-- **WHEN** API 對退出的請求回 500
-- **THEN** 訊息是「Something went wrong. Try again later.」；Brisbane 不是唯讀副本
+- **WHEN** the API answers the leave request with 500
+- **THEN** the message is "Something went wrong. Try again later."; Brisbane is not a read-only copy
 
-#### Scenario: API 退出好了，回答卻沒送到
+#### Scenario: the phone has left on the API, but the answer does not arrive
 
-- **WHEN** API 收下了退出，回應卻沒送到手機；之後重新啟動 app
-- **THEN** 先是跳出「Unable to Leave Group」；重新啟動之後 Brisbane 的下載被拒絕，原因是不是成員，它成為唯讀副本（SYNC-300.1）
+- **WHEN** the API accepted the leaving, but the response does not reach the phone; the app is relaunched afterwards
+- **THEN** first "Unable to Leave Group" shows; after the relaunch, Brisbane's download is refused, with the reason not a member, and it becomes a read-only copy (SYNC-300.1)
 
-### Requirement: SHARING-278.1 沒有那個鑰匙世代的群組鑰匙時向 API 拿
+### Requirement: SHARING-278.1 Gets a key epoch's group key from the API when it does not have it
 
-WHEN 一個共同帳本的一次同步結束，而它的下載停在一個鑰匙世代這支手機沒有群組鑰匙的事件前（SYNC-73.1），或它的上傳被拒絕、原因是鑰匙世代、這支手機又沒有回應說的那個世代的群組鑰匙（SYNC-79.1），或它落後了、問到的給它的快照的鑰匙世代是這支手機沒有群組鑰匙的（SYNC-170.1）；或換鑰匙的請求被拒絕，原因是鑰匙世代（SHARING-274.2、SHARING-275.1），the mobile app SHALL 先讓這支手機在這個共同帳本的鑰匙世代（SYNC-94.1）跟上 secure store：照名稱讀得到下一個世代的群組鑰匙時（SYNC-66.1），本機資料記著的鑰匙世代移到那個世代，一個接一個，到讀不到下一個為止；再送拿鑰匙的請求（SHARING-259.1），`after` 是這時的鑰匙世代；把回應的 box 依鑰匙世代由小到大一個一個打開、驗證（SHARING-279.1、SHARING-280.1），每驗證過一把就照 SYNC-94.1 存下；API 說之後還有時，帶著這時的鑰匙世代接著拿。打開一個 box（SHARING-9.1）用的是：這支手機的 box 私鑰、回應裡那個 box 的 `senderKey`、從這支手機存著的上一個世代——box 的鑰匙世代減 1——的群組鑰匙導出的 salt，和 SHARING-272.1 的情境，其中裝置 ID 是這支手機的，鑰匙世代是那個 box 的。至少存下一把之後，再同步這個共同帳本一次（SYNC-68.3）：下載從 cursor 接著收，上傳用新的鑰匙世代送，等著快照的手機在這次同步匯入那份快照（SYNC-170.1）；一把都沒有存下時不再同步，等下一次同步。都不顯示任何提示。先跟上 secure store，是為了本機資料回到較早的樣子的手機（SYNC-92.2）：它等著快照時沒有事件可以解，鑰匙世代不會照 SYNC-305.1 跟上，而 API 可能已經刪掉它拿過的 box（SHARING-259.1），剩下的第一個 box 接不上它記著的世代（SHARING-279.1），它就永遠匯入不了那份快照。
+WHEN a sync of a shared ledger ends, and its download stopped before an event of a key epoch for which this phone has no group key (SYNC-73.1), or its upload was refused, with the reason key epoch, and this phone does not have the group key of the epoch the response gives (SYNC-79.1), or it has fallen behind and the snapshot for it that it learns of on asking is of a key epoch for which this phone has no group key (SYNC-170.1); or a key rotation request is refused, with the reason key epoch (SHARING-274.2, SHARING-275.1), the mobile app SHALL first make this phone's key epoch in this shared ledger (SYNC-94.1) catch up with the secure store: while the group key of the next epoch can be read by its name (SYNC-66.1), the key epoch the local data records moves to that epoch, one at a time, until the next one cannot be read; then send the request that gets keys (SHARING-259.1), whose `after` is the key epoch at that moment; open and verify the response's boxes one by one in ascending order of key epoch (SHARING-279.1, SHARING-280.1), storing each key as SYNC-94.1 says as soon as it is verified; when the API says there are more, continue getting keys with the key epoch at that moment. Opening a box (SHARING-9.1) uses this phone's box private key, that box's `senderKey` in the response, the salt derived from the group key of the previous epoch—the box's key epoch minus 1—that this phone stores, and SHARING-272.1's context, in which the device ID is this phone's and the key epoch is that box's. Once at least one is stored, it syncs this shared ledger again (SYNC-68.3): the download continues from the cursor, the upload is sent under the new key epoch, and a phone waiting for a snapshot imports that snapshot in this sync (SYNC-170.1); when none is stored, it does not sync again, and waits for the next sync. None of this shows any message. Catching up with the secure store first is for a phone whose local data has gone back to an earlier state (SYNC-92.2): while it waits for a snapshot, it has no events to decrypt, and its key epoch does not catch up as SYNC-305.1 says; the API may have deleted the boxes it has got (SHARING-259.1), and the first box left does not connect to the epoch it records (SHARING-279.1): it could then never import that snapshot.
 
-#### Scenario: 下載停在新的鑰匙世代
+#### Scenario: the download stops at a new key epoch
 
-- **WHEN** Dana 的手機移除了另一支手機 E，換鑰匙的請求有給 Taylor 的手機的 box 和兩個事件；Taylor 的手機同步
-- **THEN** API 依序收到：Brisbane 的下載；`GET /groups/<Brisbane 的群組 ID>/keys?after=1`；Brisbane 的下載，cursor 和前一個一樣。之後 secure store 裡有鑰匙世代 2 的群組鑰匙，那兩個事件套用了，這支手機的鑰匙世代是 2
+- **WHEN** Dana's phone has removed another phone, E, with a key rotation request that has a box for Taylor's phone and two events; Taylor's phone syncs
+- **THEN** the API receives, in order: Brisbane's download; `GET /groups/<Brisbane's group ID>/keys?after=1`; Brisbane's download, with the same cursor as the one before. Afterwards the secure store has the group key of key epoch 2, those two events are applied, and this phone's key epoch is 2
 
-#### Scenario: 上傳被拒絕
+#### Scenario: the upload is refused
 
-- **WHEN** Brisbane 的鑰匙世代是 2，API 存著給 Taylor 的手機的 box，Brisbane 沒有鑰匙世代 2 的事件；Taylor 的手機新增 Lunch 之後同步
-- **THEN** 第一個上傳被拒絕，原因是鑰匙世代；API 接著收到拿鑰匙的請求和鑰匙世代 2 的上傳，Lunch 的事件存下了
+- **WHEN** Brisbane's key epoch is 2, the API stores a box for Taylor's phone, and Brisbane has no events of key epoch 2; Taylor's phone adds Lunch and then syncs
+- **THEN** the first upload is refused, with the reason key epoch; the API then receives the request that gets keys and an upload under key epoch 2, and Lunch's event is stored
 
-#### Scenario: 離線時換過兩次
+#### Scenario: rotated two times while offline
 
-- **WHEN** Taylor 的手機離線時，Brisbane 換了兩次鑰匙，兩次都有給它的 box，鑰匙世代 2 和 3 各有事件；它同步
-- **THEN** 拿鑰匙的請求只有一個，`after` 是 1；secure store 裡有鑰匙世代 2 和 3 的群組鑰匙，鑰匙世代 3 的 box 是用從鑰匙世代 2 的鑰匙導出的 salt 打開的；兩個世代的事件都套用了
+- **WHEN** while Taylor's phone is offline, Brisbane's key is rotated two times, each of the two times with a box for it, and key epochs 2 and 3 each have events; it syncs
+- **THEN** there is only one request that gets keys, whose `after` is 1; the secure store has the group keys of key epochs 2 and 3, and the box of key epoch 3 was opened with the salt derived from key epoch 2's key; the events of each of the two epochs are applied
 
-#### Scenario: 之後再拿
+#### Scenario: getting keys again later
 
-- **WHEN** 接著 Brisbane 又換了一次鑰匙，Taylor 的手機再同步
-- **THEN** 拿鑰匙的請求的 `after` 是 3；資料庫裡找不到先前給它的那兩個 box
+- **WHEN** then Brisbane's key is rotated again, and Taylor's phone syncs again
+- **THEN** the `after` of the request that gets keys is 3; the two boxes given to it before cannot be found in the database
 
-#### Scenario: 等的快照是新的鑰匙世代
+#### Scenario: the snapshot waited for is of a new key epoch
 
-- **WHEN** Dana 的手機落後了，只有鑰匙世代 1 的群組鑰匙；Taylor 的手機移除了另一支手機 E，換鑰匙的請求有給 Dana 的手機的 box，之後替 Dana 的手機上傳了鑰匙世代 2 的快照；Dana 的手機同步
-- **THEN** API 依序收到：Brisbane 的下載；問有沒有快照的請求；`GET /groups/<Brisbane 的群組 ID>/keys?after=1`；Brisbane 的下載；問有沒有快照的請求；下載那份快照的分塊。之後 secure store 裡有鑰匙世代 2 的群組鑰匙，Dana 的手機匯入了快照，不在等快照
+- **WHEN** Dana's phone has fallen behind and has only the group key of key epoch 1; Taylor's phone has removed another phone, E, with a key rotation request that has a box for Dana's phone, and has then uploaded a snapshot of key epoch 2 for Dana's phone; Dana's phone syncs
+- **THEN** the API receives, in order: Brisbane's download; the request that asks whether there is a snapshot; `GET /groups/<Brisbane's group ID>/keys?after=1`; Brisbane's download; the request that asks whether there is a snapshot; the downloads of that snapshot's chunks. Afterwards the secure store has the group key of key epoch 2, and Dana's phone has imported the snapshot and is no longer waiting for a snapshot
 
-#### Scenario: 還原之後，等的快照是更新的鑰匙世代
+#### Scenario: after a restore, the snapshot waited for is of a newer key epoch
 
-- **WHEN** Dana 的手機在鑰匙世代 1 時留下本機資料的複本；之後群組換了兩次鑰匙，它每次都拿了，secure store 裡有鑰匙世代 1 到 3 的群組鑰匙，API 已經刪掉給它的鑰匙世代 2 的 box；本機資料換回那份複本，群組又換了一次，它落後了，給它的快照是鑰匙世代 4；它同步
-- **THEN** 拿鑰匙的請求的 `after` 是 3；secure store 裡有鑰匙世代 4 的群組鑰匙，它匯入了快照，不在等快照
+- **WHEN** Dana's phone keeps a copy of its local data at key epoch 1; the group's key is then rotated two times, it gets the keys each time, the secure store has the group keys of key epochs 1 to 3, and the API has deleted the box of key epoch 2 for it; the local data is swapped back to that copy, the group's key is rotated again, it has fallen behind, and the snapshot for it is of key epoch 4; it syncs
+- **THEN** the `after` of the request that gets keys is 3; the secure store has the group key of key epoch 4, and it has imported the snapshot and is no longer waiting for a snapshot
 
-#### Scenario: 沒有給它的 box
+#### Scenario: no box for it
 
-- **WHEN** 下載停在鑰匙世代 2 的事件前，API 回答沒有 box 的一頁
-- **THEN** 這支手機沒有再同步；沒有跳出提示框，下一次同步時再拿
+- **WHEN** the download stops before an event of key epoch 2, and the API answers with a page with no boxes
+- **THEN** this phone does not sync again; no alert shows, and it gets the keys at the next sync
 
-### Requirement: SHARING-279.1 打不開或內容不對的 box 不存
+### Requirement: SHARING-279.1 A box that cannot be opened or whose content is invalid is not stored
 
-IF 拿到的一個 box 的鑰匙世代不是這支手機在這個共同帳本的鑰匙世代加 1，或它打不開（SHARING-10.1、SHARING-11.1）——這支手機沒有上一個世代的群組鑰匙時也算——或打開的內容不是 `keys` 剛好一項的 JSON 物件、那一項的 `epoch` 不是這個 box 的鑰匙世代、`key` 不是 64 個小寫十六進位字元，THEN the mobile app SHALL 不存這個 box 和它後面每一個 box 的鑰匙，不再接著拿，這支手機的鑰匙世代不變，不顯示任何提示；之後的同步照 SHARING-278.1 再拿。IF 那個 box 是這支手機不認得的格式版本（SHARING-4.2），THEN the mobile app SHALL 一樣不存，並讓這個共同帳本的畫面顯示等 app 更新的那一行（SYNC-75.2）。
+IF the key epoch of a box it gets is not this phone's key epoch in this shared ledger plus 1, or the box cannot be opened (SHARING-10.1, SHARING-11.1)—including when this phone has no group key of the previous epoch—or the opened content is not a JSON object whose `keys` has exactly one item, or that item's `epoch` is not this box's key epoch, or its `key` is not 64 lowercase hexadecimal characters, THEN the mobile app SHALL not store the key of this box or of any box after it, not continue getting keys, leave this phone's key epoch unchanged, and show no message; later syncs get the keys again as SHARING-278.1 says. IF that box is of a format version unsupported by this phone (SHARING-4.2), THEN the mobile app SHALL likewise not store it, and show on this shared ledger's screen the line about waiting for an app update (SYNC-75.2).
 
-#### Scenario: API 換了東西
+#### Scenario: the API swapped something
 
-- **WHEN** 拿鑰匙的回應裡，鑰匙世代 2 的 box 的 `senderKey` 是別把公開金鑰；或 box 是用從別的 32 bytes 導出的 salt 裝的；或是給別支手機的那一個；或被改過一個 bit
-- **THEN** 每一種 secure store 都沒有鑰匙世代 2 的群組鑰匙，這支手機的鑰匙世代仍是 1；沒有跳出提示框；下一次同步又送拿鑰匙的請求，`after` 是 1
+- **WHEN** in the response to getting keys, the `senderKey` of the box of key epoch 2 is another public key; or the box was sealed with a salt derived from other 32 bytes; or it is the one for another phone; or it has one bit changed
+- **THEN** in each case, the secure store has no group key of key epoch 2, and this phone's key epoch is still 1; no alert shows; the next sync sends the request that gets keys again, whose `after` is 1
 
-#### Scenario: 內容不對
+#### Scenario: invalid content
 
-- **WHEN** box 打得開，內容是 `{}`、`{"keys":[]}`、`{"keys":[{"epoch":3,"key":"<64 個十六進位字元>"}]}`、`{"keys":[{"epoch":2,"key":"abc"}]}`，或有兩項
-- **THEN** 都和上一個 scenario 一樣
+- **WHEN** the box can be opened, and its content is `{}`, `{"keys":[]}`, `{"keys":[{"epoch":3,"key":"<64 hexadecimal characters>"}]}`, `{"keys":[{"epoch":2,"key":"abc"}]}`, or has two items
+- **THEN** in each case, the result is the same as in the previous scenario
 
-#### Scenario: 世代不相連
+#### Scenario: epochs that are not consecutive
 
-- **WHEN** 這支手機的鑰匙世代是 1，回應只有鑰匙世代 3 的 box
-- **THEN** 沒有存下任何鑰匙
+- **WHEN** this phone's key epoch is 1, and the response has only a box of key epoch 3
+- **THEN** no key is stored
 
-#### Scenario: 前一個不能存時後面的也不存
+#### Scenario: when an earlier one cannot be stored, the later ones are not stored either
 
-- **WHEN** 回應有鑰匙世代 2 和 3 的 box，鑰匙世代 2 的那一個被改過一個 bit
-- **THEN** secure store 裡沒有鑰匙世代 2 和 3 的群組鑰匙
+- **WHEN** the response has boxes of key epochs 2 and 3, and the one of key epoch 2 has one bit changed
+- **THEN** the secure store has the group key of neither key epoch 2 nor key epoch 3
 
-#### Scenario: 不認得的格式版本
+#### Scenario: an unsupported format version
 
-- **WHEN** 鑰匙世代 2 的 box 的第一個 byte 是 `0x02`
-- **THEN** 沒有存下鑰匙；Brisbane 的畫面顯示「This group has changes from a newer version of the app. Update the app to see them.」
+- **WHEN** the first byte of the box of key epoch 2 is `0x02`
+- **THEN** no key is stored; Brisbane's screen shows "This group has changes from a newer version of the app. Update the app to see them."
 
-### Requirement: SHARING-280.1 解不開正停著的那個事件的鑰匙不存
+### Requirement: SHARING-280.1 A key that cannot decrypt the event the download is stopped at is not stored
 
-IF 這支手機的下載正停在一個事件前（SYNC-73.1），而拿到的 box 裡那個事件的鑰匙世代的鑰匙解不開那個事件（SHARING-3.1），THEN the mobile app SHALL 不存那把鑰匙和它後面每一個 box 的鑰匙，cursor 不動，不留下不套用的紀錄，不顯示任何提示：存了不對的鑰匙，這支手機會把那個世代的事件都當成空的內容跳過（SYNC-72.1），之後拿到對的也回不來。那個事件的密文是這支手機不認得的格式版本時不這樣檢查，照 SYNC-74.1。
+IF this phone's download is stopped before an event (SYNC-73.1), and the key of that event's key epoch in the boxes it gets cannot decrypt that event (SHARING-3.1), THEN the mobile app SHALL not store that key or the key of any box after it, leave the cursor where it is, leave none of the records events not applied leave, and show no message: if it stored a wrong key, this phone would skip every event of that epoch as empty content (SYNC-72.1), and getting the right key later could not bring them back. When that event's ciphertext is of a format version unsupported by this phone, it is not checked this way, and SYNC-74.1 applies.
 
-#### Scenario: box 裡的鑰匙不是加密事件的那一把
+#### Scenario: the key in the box is not the one that encrypted the event
 
-- **WHEN** 下載停在鑰匙世代 2 的事件前；給這支手機的 box 打得開、內容合規定，裡面的鑰匙卻不是加密那個事件的那一把
-- **THEN** secure store 裡沒有鑰匙世代 2 的群組鑰匙；cursor 不動，沒有不套用的紀錄；下一次同步的下載是同一個 cursor
+- **WHEN** the download is stopped before an event of key epoch 2; the box for this phone can be opened and its content meets the rules, but the key in it is not the one that encrypted that event
+- **THEN** the secure store has no group key of key epoch 2; the cursor stays where it is, and there are no records events not applied leave; the next sync's download has the same cursor
 
-#### Scenario: 對的鑰匙
+#### Scenario: the right key
 
-- **WHEN** 接著 API 上給這支手機的 box 換成裝著對的鑰匙的，它再同步
-- **THEN** 那個事件套用了
+- **WHEN** then the box for this phone on the API is replaced by one holding the right key, and it syncs again
+- **THEN** that event is applied
 
-### Requirement: SHARING-281.1 加入時快照的鑰匙世代比交接的新，先拿鑰匙再匯入
+### Requirement: SHARING-281.1 When the snapshot's key epoch at joining is newer than the handover's, gets the keys first, then imports
 
-WHEN 加入時（SHARING-217.2）API 回答的那份給這支手機的快照，鑰匙世代比交接的 box 裡最大的鑰匙世代大，the mobile app SHALL 先送拿鑰匙的請求（SHARING-259.1），`after` 是 box 裡最大的鑰匙世代，照 SHARING-278.1 和 SHARING-279.1 一個一個打開，上一個世代的群組鑰匙從交接的 box 裡的那一把算起；把打開的每一把照 SHARING-217.2 寫進 secure store，再匯入快照。這支手機被同意之後、加入之前，群組換過鑰匙時就是這樣。IF 這樣仍沒有快照的鑰匙世代的群組鑰匙，THEN the mobile app SHALL 不匯入，加入沒有做完，原因是出了問題（SHARING-221.1）。
+WHEN, on joining (SHARING-217.2), the snapshot for this phone that the API answers with has a key epoch greater than the largest key epoch in the handover's box, the mobile app SHALL first send the request that gets keys (SHARING-259.1), whose `after` is the largest key epoch in the box, and open the boxes one by one as SHARING-278.1 and SHARING-279.1 say, the previous epoch's group key starting from the one in the handover's box; write each key opened into the secure store as SHARING-217.2 says, then import the snapshot. This is what happens when the group's key was rotated after this phone was approved and before it joined. IF it still has no group key of the snapshot's key epoch after this, THEN the mobile app SHALL not import, and joining is not done, with the reason that something went wrong (SHARING-221.1).
 
-#### Scenario: 被同意之後群組換過鑰匙
+#### Scenario: the group's key was rotated after the approval
 
-- **WHEN** Taylor 的手機同意了 Dana 的申請；Dana 的手機加入之前，Taylor 的手機移除了另一支手機，換鑰匙的請求有給 D 的 box；之後成員手機替 D 上傳了鑰匙世代 2 的完整快照；Dana 的手機打開那個申請
-- **THEN** API 依序收到問結果、問快照、`GET /groups/<Brisbane 的群組 ID>/keys?after=1` 和快照的每一塊；加入好了，secure store 裡有 Brisbane 鑰匙世代 1 和 2 的群組鑰匙，這支手機的鑰匙世代是 2
+- **WHEN** Taylor's phone has approved Dana's request; before Dana's phone joins, Taylor's phone removes another phone, with a key rotation request that has a box for D; a member phone then uploads a complete snapshot of key epoch 2 for D; Dana's phone opens that request
+- **THEN** the API receives, in order, the request that asks for the result, the request that asks whether there is a snapshot, `GET /groups/<Brisbane's group ID>/keys?after=1` and every chunk of the snapshot; the phone has fully joined, the secure store has Brisbane's group keys of key epochs 1 and 2, and this phone's key epoch is 2
 
-#### Scenario: 快照還是舊的鑰匙世代
+#### Scenario: the snapshot is still of the old key epoch
 
-- **WHEN** 群組換過鑰匙，API 存著的仍是同意時那份鑰匙世代 1 的快照；Dana 的手機打開那個申請，加入之後同步
-- **THEN** 加入時沒有送拿鑰匙的請求；同步的下載停在鑰匙世代 2 的事件前時才拿（SHARING-278.1），之後鑰匙世代 2 的事件都套用了
+- **WHEN** the group's key has been rotated, and what the API stores is still the snapshot of key epoch 1 from the approval; Dana's phone opens that request, and syncs after joining
+- **THEN** no request that gets keys is sent on joining; it gets the keys only when the sync's download stops before an event of key epoch 2 (SHARING-278.1), and afterwards the events of key epoch 2 are all applied
 
-#### Scenario: 拿不到
+#### Scenario: cannot get them
 
-- **WHEN** 快照的鑰匙世代是 2，API 回答沒有 box 的一頁
-- **THEN** 這支手機沒有 Brisbane 這個群組；Join Group 顯示「Approved」、「Brisbane」、「Something went wrong. Try again later.」和「Try Again」
+- **WHEN** the snapshot's key epoch is 2, and the API answers with a page with no boxes
+- **THEN** this phone has no group Brisbane; Join Group shows "Approved", "Brisbane", "Something went wrong. Try again later." and "Try Again"
 
-### Requirement: SHARING-282.1 同意了還沒加入好的申請，API 說沒有這個申請時是被拒絕了
+### Requirement: SHARING-282.1 A request approved but not yet fully joined has been rejected when the API says there is no such request
 
-WHEN 手機上的申請是同意了還沒加入好的（SHARING-221.1），而問結果的回答是 `{"state":"none"}`，the mobile app SHALL 照被拒絕處理（SHARING-213.1），secure store 裡替它存下的群組鑰匙也不留：這支手機被同意之後、加入之前被成員移除了，API 沒有它的交接（SHARING-257.1）。
+WHEN a request on the phone is approved but not yet fully joined (SHARING-221.1), and the answer to asking for the result is `{"state":"none"}`, the mobile app SHALL handle it as rejected (SHARING-213.1), not keeping the group keys stored for it in the secure store either: this phone was removed by a member after it was approved and before it joined, and the API has no handover for it (SHARING-257.1).
 
-#### Scenario: 加入之前被移除
+#### Scenario: removed before joining
 
-- **WHEN** 成員同意了 Dana 的申請，Dana 的手機打開了 box、存下群組鑰匙，下載快照時沒有網路；之後成員移除了她；Dana 的手機重新啟動 app，API 回答 `{"state":"none"}`
-- **THEN** 卡片是「Brisbane」和「Request declined」；secure store 裡沒有 Brisbane 的群組鑰匙，本機資料的檔案裡找不到 S；這支手機沒有 Brisbane 這個群組
+- **WHEN** a member has approved Dana's request, and Dana's phone has opened the box and stored the group key, with no network when downloading the snapshot; a member then removes Dana; Dana's phone relaunches the app, and the API answers `{"state":"none"}`
+- **THEN** the request card is "Brisbane" and "Request declined"; the secure store has no group key of Brisbane, and S cannot be found in the local data's files; this phone has no group Brisbane
 
-#### Scenario: 手機上有這個群組的副本
+#### Scenario: the phone has a copy of this group
 
-- **WHEN** Dana 的手機有 Brisbane 的唯讀副本，用新的邀請申請、被同意，打開了 box、存下群組鑰匙，下載快照時沒有回應；之後成員移除了她，那個邀請還有效；Dana 的手機再問結果，API 回答 `{"state":"none"}`
-- **THEN** 申請記成被拒絕；secure store 裡沒有 Brisbane 任何鑰匙世代的群組鑰匙；副本和送出申請之前一樣（SHARING-289.6）
+- **WHEN** Dana's phone has a read-only copy of Brisbane, requests with a new invite, is approved, opens the box and stores the group key, and gets no response when downloading the snapshot; a member then removes Dana, and that invite is still valid; Dana's phone asks for the result again, and the API answers `{"state":"none"}`
+- **THEN** the request is recorded as rejected; the secure store has no group key of Brisbane of any key epoch; the copy is the same as before the request was sent (SHARING-289.6)
 
-### Requirement: SHARING-284.1 有人離開之後，撤回比那次離開早的邀請
+### Requirement: SHARING-284.1 After someone leaves, revokes invites earlier than that leaving
 
-WHEN 一個共同帳本的一次同步結束，而這次同步開頭的下載做完了（SYNC-69.2），這支手機又替它存著一個還沒到期的邀請，那個邀請建立的時間戳記（sync）比這個共同帳本的名冊裡某一筆不代表任何人的紀錄的「代表」的時間戳記早（SYNC-1.1），the mobile app SHALL 送撤回那個邀請的請求（SHARING-82.1），不問使用者，也不顯示任何提示：離開的手機知道那條連結。WHEN API 回答撤回好了——別支成員手機先撤回了的邀請，API 也這樣回答（SHARING-82.1）——或拒絕、原因是沒有這個邀請（API 不給成員手機這個回答，SHARING-82.1 都回答撤回好了；手機照樣認得它），the mobile app SHALL 在同一個 SQLite transaction 裡刪掉存著的這個邀請並寫下永久刪除它的事件（SYNC-80.2）；Invite 正顯示它時關閉，回到 Members。其他情況邀請不變，下一次同步之後再試。建立的時間戳記比每一次離開都晚的邀請不撤回；成員要邀人時照常建立新的（SHARING-91.1）。撤回之後，那個邀請收到、還沒有被同意的申請 API 不再存著（SHARING-174.1），所以有手機離開之後才送的同意不會成功：同意之前的那次同步（SHARING-195.3）被拒絕、原因是需要換鑰匙時，同意照 SHARING-200.2 的其他情況說明，這支手機照常替群組換鑰匙（SHARING-275.1）、撤回邀請；之後再按「Approve」，這支手機已經沒有那個邀請，照 SHARING-200.2 說明申請已經處理過。申請的人要用新的邀請再申請一次；已經被同意、還沒有加入好的手機不受影響（SHARING-183.1）。
+WHEN a sync of a shared ledger ends, and the downloads at the start of this sync are done (SYNC-69.2), and this phone also stores an invite of it that has not yet expired, whose creation stamp (sync) is earlier than the stamp of the "representation" of some record in this shared ledger's roster that represents no one (SYNC-1.1), the mobile app SHALL send the request that revokes that invite (SHARING-82.1), without asking the user and without showing any message: the phone that left knows that link. WHEN the API answers that it is revoked—the API also answers this way for an invite another member phone revoked first (SHARING-82.1)—or refuses it, with the reason no such invite (the API does not give member phones this answer: under SHARING-82.1 it always answers that it is revoked; the phone recognizes it all the same), the mobile app SHALL delete this stored invite and write the event permanently deleting it (SYNC-80.2) in the same SQLite transaction; when Invite is showing it, it closes Invite and returns to Members. In other cases the invite does not change, and it tries again after the next sync. An invite whose creation stamp is later than every leaving is not revoked; when members want to invite someone, they create a new invite as usual (SHARING-91.1). Once it is revoked, the API no longer keeps the requests that invite received that have not been approved (SHARING-174.1), so an approval sent only after a phone has left does not succeed: when the sync before the approval (SHARING-195.3) is refused, with the reason rotation needed, the approval explains as SHARING-200.2's other cases say, and this phone rotates the group's key as usual (SHARING-275.1) and revokes the invite; when "Approve" is tapped again later, this phone no longer has that invite, and explains as SHARING-200.2 says that the request has already been handled. The person requesting has to request again with a new invite; a phone that has already been approved but has not yet fully joined is not affected (SHARING-183.1).
 
-#### Scenario: 移除之後
+#### Scenario: after a removal
 
-- **WHEN** Brisbane 存著代號 A 的邀請；Taylor 的手機移除 Dana，API 回答換好了
-- **THEN** 同步之後 API 收到對 `/groups/<Brisbane 的群組 ID>/invites/3q2-7wEjRWeJq83vEjRWeA` 沒有內容的 `DELETE`；待上傳的事件多一個永久刪除這個邀請的事件，下一次同步時上傳；沒有跳出提示框
+- **WHEN** Brisbane stores the invite with code A; Taylor's phone removes Dana, and the API answers that the key is rotated
+- **THEN** after the sync, the API receives a `DELETE` with no body to `/groups/<Brisbane's group ID>/invites/3q2-7wEjRWeJq83vEjRWeA`; there is one more event waiting to upload, an event permanently deleting this invite, which is uploaded at the next sync; no alert shows
 
-#### Scenario: 之後再邀請
+#### Scenario: inviting again afterwards
 
-- **WHEN** 接著在 Members 按「Invite with Link」
-- **THEN** API 收到建立邀請的請求，代號是新的；Invite 顯示新的連結；之後再同步，API 沒有收到撤回它的請求
+- **WHEN** then "Invite with Link" is tapped on Members
+- **THEN** the API receives the request that creates an invite, with a new code; Invite shows the new link; when the phone syncs again afterwards, the API receives no request that revokes the new invite
 
-#### Scenario: 別支手機移除的
+#### Scenario: removed by another phone
 
-- **WHEN** Dana 的手機移除了另一支手機 E，代號 A 的邀請在 API 上已經被撤回；Taylor 的手機存著代號 A 的邀請，同步並套用了那些事件
-- **THEN** Taylor 的手機送撤回代號 A 的請求；API 回答撤回好了，它刪掉存著的邀請，寫下永久刪除它的事件，下一次同步時上傳；之後的同步不再送撤回的請求
+- **WHEN** Dana's phone has removed another phone, E, and the invite with code A has already been revoked on the API; Taylor's phone stores the invite with code A, syncs, and applies those events
+- **THEN** Taylor's phone sends the request that revokes the invite with code A; the API answers that it is revoked, and Taylor's phone deletes the stored invite and writes the event permanently deleting it, which is uploaded at the next sync; later syncs no longer send the request that revokes the invite
 
-#### Scenario: API 說沒有這個邀請
+#### Scenario: the API says there is no such invite
 
-- **WHEN** Taylor 的手機移除 Dana；撤回代號 A 的請求被拒絕，原因是沒有這個邀請
-- **THEN** 它照樣刪掉存著的邀請，寫下永久刪除它的事件；之後的同步不再送撤回的請求
+- **WHEN** Taylor's phone removes Dana; the request that revokes the invite with code A is refused, with the reason no such invite
+- **THEN** it deletes the stored invite all the same, and writes the event permanently deleting it; later syncs no longer send the request that revokes the invite
 
-#### Scenario: 撤回沒成功
+#### Scenario: the revocation does not succeed
 
-- **WHEN** 撤回的請求沒有得到回應；之後再同步
-- **THEN** 第一次之後邀請還在，沒有多寫事件，沒有跳出提示框；第二次同步之後又送一個撤回的請求
+- **WHEN** the request that revokes the invite gets no response; the phone then syncs again
+- **THEN** after the first time, the invite is still there, no extra event is written, and no alert shows; after the second sync, another request that revokes the invite is sent
 
-#### Scenario: Invite 開著
+#### Scenario: Invite is open
 
-- **WHEN** Invite 正顯示代號 A 的邀請時，這支手機同步並套用了別支手機移除 E 的事件
-- **THEN** 撤回好了之後 Invite 關閉，顯示 Members
+- **WHEN** while Invite is showing the invite with code A, this phone syncs and applies the events of another phone removing E
+- **THEN** once it is revoked, Invite closes, and Members is shown
 
-#### Scenario: 還沒有被同意的申請
+#### Scenario: a request not yet approved
 
-- **WHEN** Evan 用代號 A 的邀請送了申請，還沒有被同意；Dana 的手機退出之後，Taylor 的手機還沒有同步，就在 Evan 的選單按「Approve」；之後再按一次
-- **THEN** 第一次，API 依序收到 Brisbane 的下載、換鑰匙的請求、換好之後的下載和撤回代號 A 的請求，沒有收到同意的請求，跳出「Unable to Approve」，訊息是「Something went wrong. Try again later.」；第二次沒有再送同意的請求，訊息是「This request has already been answered.」；API 上沒有 Evan 的申請，Evan 的手機不是成員手機
+- **WHEN** Evan has sent a request with the invite with code A, which is not yet approved; after Dana's phone has left, Taylor's phone, before it syncs, taps "Approve" in Evan's menu; it then taps it again
+- **THEN** the first time, the API receives, in order, Brisbane's download, a key rotation request, the download after the key is rotated, and the request that revokes the invite with code A, and receives no approval request; "Unable to Approve" shows, with the message "Something went wrong. Try again later."; the second time, no approval request is sent again, and the message is "This request has already been answered."; the API has no request from Evan, and Evan's phone is not a member phone
 
-#### Scenario: 沒有人離開過
+#### Scenario: no one has left
 
-- **WHEN** Brisbane 的名冊裡沒有不代表任何人的紀錄；Taylor 的手機同步
-- **THEN** API 沒有收到撤回邀請的請求
+- **WHEN** Brisbane's roster has no record that represents no one; Taylor's phone syncs
+- **THEN** the API receives no request that revokes an invite
 
 ### Requirement: SHARING-285.1 新舊群組鑰匙和離開的成員只以密文離開手機
 
