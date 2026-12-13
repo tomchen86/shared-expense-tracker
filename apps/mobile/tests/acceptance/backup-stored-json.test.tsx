@@ -1,6 +1,5 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import { ActionSheetIOS, Alert } from 'react-native';
 import { waitFor } from '@testing-library/react-native';
 import { listCategories } from '../../src/categories';
@@ -36,6 +35,13 @@ import {
   writeData,
   type Phone,
 } from './backup-app';
+import {
+  idIn,
+  rowsIn,
+  writeKeysTwice,
+  type Stored,
+  type Twice,
+} from './backup-stored-json-app';
 import {
   alertsShown as membersAlerts,
   membersShown,
@@ -428,107 +434,21 @@ async function taylorsFile(): Promise<string> {
   return fileWith(exported.name, exported.bytes);
 }
 
-/** What `sql` reads from the SQLite database `file`. */
-function rowsIn<Row>(file: string, sql: string, ...values: string[]): Row[] {
-  const database = new DatabaseSync(file, { readOnly: true });
-  try {
-    return database.prepare(sql).all(...values) as Row[];
-  } finally {
-    database.close();
-  }
-}
-
-/** The ID of the one row of `table` in `file` that `where`, an SQL condition, picks. */
-function idIn(file: string, table: string, where: string): string {
-  const rows = rowsIn<{ id: string }>(
-    file,
-    `SELECT id FROM ${table} WHERE ${where}`,
-  );
-  expect(rows).toHaveLength(1);
-  return rows[0].id;
-}
-
-/** A key of a stored text, as the keys that lead to it, and the value it is first written with. */
-type Twice = [keys: string[], first: unknown];
-
-/**
- * `value` as JSON, with each key of `twice` written twice: first with the value given for
- * it, then with the value it has.
- */
-function writtenTwice(value: unknown, twice: Twice[]): string {
-  const held = value as Record<string, unknown>;
-  for (const [[key]] of twice)
-    if (!(key in held)) throw new Error(`Nothing is written under ${key}`);
-  return `{${Object.entries(held)
-    .map(([name, under]) => {
-      const written = (of: unknown) =>
-        `${JSON.stringify(name)}:${JSON.stringify(of)}`;
-      const here = twice.filter(([[key]]) => key === name);
-      if (here.length === 0) return written(under);
-      const whole = here.find(([keys]) => keys.length === 1);
-      return whole
-        ? `${written(whole[1])},${written(under)}`
-        : `${JSON.stringify(name)}:${writtenTwice(
-            under,
-            here.map(([[, ...rest], first]) => [rest, first]),
-          )}`;
-    })
-    .join(',')}}`;
-}
-
-/** Where a stored text is: the column of the table, in the one row `where` picks. */
-interface Stored {
-  table: string;
-  column: string;
-  where: string;
-}
 const RECORD: Stored = {
   table: 'sync_records',
   column: 'record',
   where: 'type = ? AND id = ?',
 };
 
-/**
- * A copy of `file` in which the stored text that `values` pick writes each key of `twice`
- * twice: first with the value given for it, then with the value it has. The edit is read
- * back from the copy: JSON.parse reads the text as it was, and SQLite's JSON functions read
- * the first value of each key.
- */
+/** A copy of `file` in which the stored text that `values` pick writes each key of `twice` twice (writeKeysTwice). */
 function withKeysTwice(
   file: string,
-  { table, column, where }: Stored,
+  stored: Stored,
   values: string[],
   twice: Twice[],
 ): string {
   const copy = copyOf(file);
-  const database = new DatabaseSync(copy);
-  try {
-    const read = () =>
-      database
-        .prepare(`SELECT ${column} AS text FROM ${table} WHERE ${where}`)
-        .all(...values) as { text: string }[];
-    const [{ text }] = read();
-    database
-      .prepare(`UPDATE ${table} SET ${column} = ? WHERE ${where}`)
-      .run(writtenTwice(JSON.parse(text), twice), ...values);
-    const [after] = read();
-    expect(after.text).not.toBe(text);
-    expect(JSON.parse(after.text)).toEqual(JSON.parse(text));
-    for (const [keys, first] of twice) {
-      const [{ taken }] = database
-        .prepare(`SELECT ? -> ? AS taken`)
-        .all(after.text, `$.${keys.join('.')}`) as { taken: string }[];
-      expect(JSON.parse(taken)).toEqual(first);
-      expect(JSON.parse(taken)).not.toEqual(
-        keys.reduce<unknown>(
-          (under, key) => (under as Record<string, unknown>)[key],
-          JSON.parse(text),
-        ),
-      );
-    }
-  } finally {
-    database.close();
-  }
+  writeKeysTwice(copy, stored, values, twice);
   return copy;
 }
 

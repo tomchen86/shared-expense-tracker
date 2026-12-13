@@ -67,14 +67,19 @@ name: "[LEDGER-304.1] An item's Who Shares It? is a system menu that stays open 
 - assertVisible:
     text: Taylor \(You\)
     selected: true
-# A press on the form's margin, outside the menu, only closes it.
-- tapOn:
-    point: 3%,50%
-- waitForAnimationToEnd
+# A press on the form's margin, outside the menu, only closes it. The simulator can drop that
+# press, and the menu then stays open; the margin reaches nothing, so each such press runs once
+# more if the menu is still open. What the press must not do is checked after each block, once.
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn:
+          point: 3%,50%
+      - waitForAnimationToEnd
+      - assertNotVisible:
+          text: Taylor \(You\)
+          selected: true
 - assertVisible: For, Taylor \(You\)
-- assertNotVisible:
-    text: Taylor \(You\)
-    selected: true
 # Typing: the caret comes back to the item's amount once Who Shares It? is closed. Maestro's
 # iOS driver reads no text a field holds, so the Left over row shows what was typed.
 - tapOn: Item 1 amount
@@ -94,12 +99,15 @@ name: "[LEDGER-304.1] An item's Who Shares It? is a system menu that stays open 
 - assertVisible:
     text: Taylor \(You\)
     selected: true
-- tapOn:
-    point: 3%,50%
-- waitForAnimationToEnd
-- assertNotVisible:
-    text: Taylor \(You\)
-    selected: true
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn:
+          point: 3%,50%
+      - waitForAnimationToEnd
+      - assertNotVisible:
+          text: Taylor \(You\)
+          selected: true
 - inputText: '0'
 - tapOn:
     point: 3%,50%

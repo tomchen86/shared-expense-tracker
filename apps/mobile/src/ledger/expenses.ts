@@ -21,13 +21,13 @@ import { moneyToReview } from '../sync/own-money';
 import { moneyWriter, moneyWriterSql } from '../sync/roster';
 import {
   ReadOnlyCopyError,
-  UNSENT_EVENTS,
   changedUnits,
   expenseSyncValues,
   moneyWithSplit,
   moneyWithoutSplit,
   storedExpenseUnits,
   readSyncRecord,
+  readUnsentRecords,
   sharedGroup,
   writeLocalChange,
   type SharedGroup,
@@ -394,20 +394,15 @@ export async function listExpensesForCards(
   database: SqlExecutor,
   selection: CardSelection = { where: '', parameters: [] },
 ) {
+  // Not in a build that names no API, and not for a read-only copy.
   const unsent = apiUrl()
-    ? `(e.spaceId, e.id) IN (
-         SELECT o.groupId, json_extract(o.content, '$.id') FROM ${UNSENT_EVENTS} o
-         JOIN sync_groups g ON g.groupId = o.groupId
-         WHERE g.readOnly IS NULL AND json_extract(o.content, '$.type') = 'expense'
-       )`
-    : '0';
-  const rows = await readExpenseRows<
-    { unsent: number } & Partial<SplitColumns>
-  >(
+    ? await readUnsentRecords(database, 'expense')
+    : () => false;
+  const rows = await readExpenseRows<Partial<SplitColumns>>(
     database,
     selection.where,
     selection.parameters,
-    `${unsent} AS unsent,${selection.split ? SPLIT_COLUMNS : ''}`,
+    selection.split ? SPLIT_COLUMNS : '',
     selection.orderBy,
   );
   return rows.map((row) => {
@@ -420,7 +415,7 @@ export async function listExpensesForCards(
       }),
       addedOrder: row.addedOrder,
       changedAt: row.changedAt,
-      unsent: row.unsent === 1,
+      unsent: unsent(row.spaceId, row.id),
       ...moneyToReview(expense, row.overriddenMoney, row.heldRecord),
       ...(changedBy && { changedBy }),
     };
