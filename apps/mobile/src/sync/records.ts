@@ -19,6 +19,7 @@ import { readCorrectedTime } from '../sharing/device-identity';
 import { createUuid, type SqlExecutor } from '../storage';
 import { keepOwnMoney } from './own-money';
 import { keepOwnRepaymentMoney } from './own-repayment-money';
+import { storedJson } from './stored-json';
 
 export interface SharedGroup {
   groupId: string;
@@ -303,6 +304,30 @@ export const CONFIRMED_EVENT_IDS =
 export const UNSENT_EVENTS = `(SELECT o.*, COALESCE(u.resendPosition, o.position) AS sendPosition
   FROM sync_outbox o LEFT JOIN sync_uploaded_events u ON u.eventId = o.id
   WHERE u.eventId IS NULL OR u.resendPosition IS NOT NULL)`;
+
+/**
+ * Which records of `type` an unsent event names, in the ledgers the phone syncs, not in a
+ * read-only copy: asked with a record's group and ID. Each event is read as it is sent
+ * (storedJson), never by the statement: one that writes a key twice names the last value.
+ */
+export async function readUnsentRecords(
+  database: SqlExecutor,
+  type: SyncRecordType,
+) {
+  const rows = await database.all<{ groupId: string; content: string }>(
+    `SELECT o.groupId, o.content FROM ${UNSENT_EVENTS} o
+     JOIN sync_groups g ON g.groupId = o.groupId WHERE g.readOnly IS NULL`,
+  );
+  const named = new Set(
+    rows
+      .filter(({ content }) => storedJson(content, 'type') === type)
+      .map(({ groupId, content }) =>
+        JSON.stringify([groupId, storedJson(content, 'id')]),
+      ),
+  );
+  return (groupId: string, id: string) =>
+    named.has(JSON.stringify([groupId, id]));
+}
 
 /** Put retained uploads ahead of the ledger's unsent events in their original write order (SYNC-161.1). */
 export async function requeueConfirmedEvents(tx: SqlExecutor, groupId: string) {
