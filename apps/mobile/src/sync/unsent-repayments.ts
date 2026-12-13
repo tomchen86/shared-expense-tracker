@@ -94,28 +94,31 @@ function onlyWaitingWrote(
 export async function listUnsentRepayments(
   database: SqlExecutor,
 ): Promise<UnsentRepayment[]> {
+  // Each event as it is sent: the code reads into its text (storedJson), never the
+  // statement. A repayment's own event is one of that type whose units are an object.
   const events: OwnEvent[] = (
-    await database.all<{
-      groupId: string;
-      id: string;
-      stamp: string;
-      units: string;
-      uploaded: number;
-    }>(
-      `SELECT o.groupId, json_extract(o.content, '$.id') AS id,
-         json_extract(o.content, '$.stamp') AS stamp,
-         json_extract(o.content, '$.units') AS units,
+    await database.all<{ groupId: string; content: string; uploaded: number }>(
+      `SELECT o.groupId, o.content,
          u.eventId IS NOT NULL AND u.resendPosition IS NULL AS uploaded
-       FROM sync_outbox o LEFT JOIN sync_uploaded_events u ON u.eventId = o.id
-       WHERE json_extract(o.content, '$.type') = 'repayment'
-         AND json_type(o.content, '$.units') = 'object'`,
+       FROM sync_outbox o LEFT JOIN sync_uploaded_events u ON u.eventId = o.id`,
     )
-  ).map(({ stamp, units, uploaded, ...event }) => ({
-    ...event,
-    stamp: JSON.parse(stamp) as SyncStamp,
-    units: JSON.parse(units) as OwnEvent['units'],
-    uploaded: uploaded === 1,
-  }));
+  ).flatMap(({ groupId, content, uploaded }) => {
+    const units = storedJson(content, 'units');
+    return storedJson(content, 'type') === 'repayment' &&
+      typeof units === 'object' &&
+      units !== null &&
+      !Array.isArray(units)
+      ? [
+          {
+            groupId,
+            id: storedJson(content, 'id') as string,
+            stamp: storedJson(content, 'stamp') as SyncStamp,
+            units: units as OwnEvent['units'],
+            uploaded: uploaded === 1,
+          },
+        ]
+      : [];
+  });
   // With no row of what was received, nothing the phone wrote separates the record from
   // it (readReceived), and then no event of the phone gave the record a stamp.
   // The record and the result of what was received as stored: the code reads into them
