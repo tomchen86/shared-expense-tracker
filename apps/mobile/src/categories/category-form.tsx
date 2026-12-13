@@ -27,6 +27,13 @@ import { fontSizes, circle } from '../ui/sizes';
 const ALREADY_EXISTS = 'A category with this name already exists.';
 const ALL_COLORS_USED = 'All category colors are already in use.';
 
+/**
+ * A palette color, `#RRGGBB`, as dim as the form draws a color another category uses. The
+ * color is dimmed and not its button, so that the border around a selected color is as
+ * strong around a dimmed one as around any other (CATEGORIES-72.1).
+ */
+const dimmed = (color: string) => `${color}38`;
+
 export interface CategoryFormProps {
   /** The category Edit Category opened with, which stays the same while the form is open. */
   editingCategory: Category | null;
@@ -141,7 +148,9 @@ export function CategoryForm({
   const title = editingCategory ? 'Edit Category' : 'New Category';
   const submitLabel = editingCategory ? 'Save' : 'Add';
   const submitDisabled = isSaving || name.trim().length === 0 || !selectedColor;
-  const allColorsUsed = freeColors.length === 0;
+  // Read from the colors that are free now, so it goes when one becomes free, and never
+  // shown beside a selected color, which another category can have too (CATEGORIES-13.4).
+  const allColorsUsed = !selectedColor && freeColors.length === 0;
 
   return (
     <Sheet
@@ -195,10 +204,11 @@ export function CategoryForm({
       <GroupedSection style={styles.colorSection}>
         <View style={styles.colorGrid}>
           {CATEGORY_COLORS.map((color) => {
-            const available = freeColorSet.has(color);
-            const unavailable = !available;
+            const unavailable = !freeColorSet.has(color);
+            // Also a color another category uses: the form keeps the color it opened with
+            // or the user tapped when another category gets it (CATEGORIES-71.1).
             const selected =
-              available && selectedColor?.toUpperCase() === color.toUpperCase();
+              selectedColor?.toUpperCase() === color.toUpperCase();
             return (
               <Pressable
                 key={color}
@@ -219,8 +229,7 @@ export function CategoryForm({
                 }}
                 style={[
                   styles.colorButton,
-                  { backgroundColor: color },
-                  unavailable && styles.unavailableColorButton,
+                  { backgroundColor: unavailable ? dimmed(color) : color },
                   selected && styles.selectedColorButton,
                   selected && { borderColor: colors.accent },
                 ]}
@@ -294,9 +303,6 @@ const styles = StyleSheet.create({
   },
   selectedColorButton: {
     borderWidth: 3,
-  },
-  unavailableColorButton: {
-    opacity: 0.22,
   },
   note: {
     fontSize: fontSizes.footnote,
