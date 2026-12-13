@@ -1244,12 +1244,12 @@ WHEN a repayment's money unit in an event or a snapshot has the same stamp as th
 
 #### Scenario: amount and currency
 
-- **WHEN** two events, each with the stamp `2000/0/phone-a`, change Blake's repayment's money unit to 5000 `USD` and 5001 `JPY`; to 5000 `JPY` and 5000 `USD`; to 9000 `USD` and 10000 `USD`, each case merged in two orders
+- **WHEN** two events, each with the stamp `2000/0/phone-a`, change Blake's repayment's money unit to 5000 `USD` and 5001 `JPY`; to 5000 `JPY` and 5000 `USD`; to 9000 `USD` and 10000 `USD`, each merged in the two orders
 - **THEN** what is kept is, respectively, the one with 5001 `JPY`, the one with 5000 `USD` and the one with 10000 `USD`, the stamp still `2000/0/phone-a`: amounts are compared as numbers, not as strings
 
 #### Scenario: payer and receiver
 
-- **WHEN** with the same amount and currency, two events with the same stamp change it to `blake` repaying `casey` and `casey` repaying `blake`; to `blake` repaying `casey` and `blake` repaying `taylor`; to `blake` repaying `taylor` and `casey` repaying `blake`, each case merged in two orders
+- **WHEN** with the same amount and currency, two events with the same stamp change it to `blake` repaying `casey` and `casey` repaying `blake`; to `blake` repaying `casey` and `blake` repaying `taylor`; to `blake` repaying `taylor` and `casey` repaying `blake`, each merged in the two orders
 - **THEN** what is kept is, respectively, `casey` repaying `blake`, `blake` repaying `taylor`, and `casey` repaying `blake`: the payer is compared first
 
 #### Scenario: three values
@@ -1259,7 +1259,7 @@ WHEN a repayment's money unit in an event or a snapshot has the same stamp as th
 
 #### Scenario: date and trash
 
-- **WHEN** two events with the same stamp change the repayment's date to `2025-03-20` and `2025-03-21`; one moves it to the trash and one restores it, each case merged in two orders
+- **WHEN** two events with the same stamp change the repayment's date to `2025-03-20` and `2025-03-21`; one moves it to the trash and one restores it, each merged in the two orders
 - **THEN** what is kept is, respectively, `2025-03-21` and in the trash
 
 #### Scenario: a snapshot
@@ -1307,17 +1307,17 @@ WHEN an expense's store in an event or a snapshot has the same stamp as that uni
 
 #### Scenario: a store and no store
 
-- **WHEN** two events, each with the stamp `2000/0/phone-a`, one changing Dinner's store to Night market stall and one to no store, are merged in two orders
+- **WHEN** two events, each with the stamp `2000/0/phone-a`, one changing Dinner's store to Night market stall and one to no store, are merged in the two orders
 - **THEN** Night market stall is kept, the stamp still `2000/0/phone-a`
 
 #### Scenario: store name and address
 
-- **WHEN** two events with the same stamp change the store to "Cafe" and "Night market stall", each with only a store name; to the same store name, one with no address and one with the address "1 Queen St"; to the same store name, with the addresses "1 Queen St" and "2 Queen St", each case merged in two orders
+- **WHEN** two events with the same stamp change the store to "Cafe" and "Night market stall", each with only a store name; to the same store name, one with no address and one with the address "1 Queen St"; to the same store name, with the addresses "1 Queen St" and "2 Queen St", each merged in the two orders
 - **THEN** what is kept is, respectively, "Night market stall", the one with an address, and the one with "2 Queen St"
 
 #### Scenario: location
 
-- **WHEN** with the same store name and address, two events with the same stamp: one has no location and one has the latitude and longitude -27.47 and 153.02; the two have the latitudes -27.47 and 25.03 and the longitudes 153.02 and 121.56; the two both have the latitude 25.03, with the longitudes 121.56 and 121.57; the two have the latitudes 9.5 and 10.5, with the same longitude; the same latitude, with the longitudes 9.5 and 10.5; one has latitude 9.5 and longitude 10.5, and one latitude 10.5 and longitude 9.5, each case merged in two orders
+- **WHEN** with the same store name and address, two events with the same stamp: one has no location and one has the latitude and longitude -27.47 and 153.02; the two have the latitudes -27.47 and 25.03 and the longitudes 153.02 and 121.56; the two both have the latitude 25.03, with the longitudes 121.56 and 121.57; the two have the latitudes 9.5 and 10.5, with the same longitude; the same latitude, with the longitudes 9.5 and 10.5; one has latitude 9.5 and longitude 10.5, and one latitude 10.5 and longitude 9.5, each merged in the two orders
 - **THEN** what is kept is, respectively, the one with a location, the one with latitude 25.03, the one with longitude 121.57, the one with latitude 10.5, the one with longitude 10.5, and the one with latitude 10.5: latitudes and longitudes are compared as numbers, not as strings, the latitude first
 
 #### Scenario: the store name is compared first
@@ -1336,7 +1336,7 @@ WHEN two money units of expenses are compared and their amount, currency, paymen
 
 #### Scenario: a split and no split
 
-- **WHEN** two events with the same stamp change Dinner's money unit to two units whose amount, currency, payments and shares are all the same, one with no split and one carrying Dinner's even split, merged in two orders
+- **WHEN** two events with the same stamp change Dinner's money unit to two units whose amount, currency, payments and shares are all the same, one with no split and one carrying Dinner's even split, merged in the two orders
 - **THEN** the unit carrying the split is kept
 
 #### Scenario: way
@@ -1404,7 +1404,7 @@ The domain package SHALL merge a category's icon as one unit (SYNC-11.1), the sa
 
 #### Scenario: an event changing only the name leaves the icon alone
 
-- **WHEN** category Fuel's first event is `1000/0/phone-a`, the event `2000/0/phone-a` changes its icon to ⛽️, the event `3000/0/phone-b` changes only its name to "Petrol", and the last two events are merged in each of the two orders
+- **WHEN** category Fuel's first event is `1000/0/phone-a`, the event `2000/0/phone-a` changes its icon to ⛽️, the event `3000/0/phone-b` changes only its name to "Petrol", and the last two events are merged in the two orders
 - **THEN** the two orders give the same result: the name is "Petrol", with the stamp `3000/0/phone-b`; the icon is ⛽️, with the stamp still `2000/0/phone-a`
 
 #### Scenario: changing the color and archiving
@@ -1414,12 +1414,12 @@ The domain package SHALL merge a category's icon as one unit (SYNC-11.1), the sa
 
 #### Scenario: the later one stays
 
-- **WHEN** `2000/0/phone-a` changes Fuel's icon to ⛽️ and `3000/0/phone-b` changes it to 🚗, merged in each of the two orders
+- **WHEN** `2000/0/phone-a` changes Fuel's icon to ⛽️ and `3000/0/phone-b` changes it to 🚗, merged in the two orders
 - **THEN** the icon is 🚗 in each, with the stamp `3000/0/phone-b`
 
 #### Scenario: null is a value too
 
-- **WHEN** `2000/0/phone-a` changes the icon to ⛽️ and `3000/0/phone-b` to null; or `2000/0/phone-a` changes it to null and `3000/0/phone-b` to ⛽️; each merged in each of the two orders
+- **WHEN** `2000/0/phone-a` changes the icon to ⛽️ and `3000/0/phone-b` to null; or `2000/0/phone-a` changes it to null and `3000/0/phone-b` to ⛽️; each merged in the two orders
 - **THEN** in the former the icon is null, in the latter ⛽️, with the stamp `3000/0/phone-b` in each
 
 #### Scenario: changing the icon leaves the other units alone
@@ -1443,17 +1443,17 @@ WHEN a category's icon in an event or a snapshot has the same stamp as that unit
 
 #### Scenario: an icon and null
 
-- **WHEN** two events, each with the stamp `2000/0/phone-a`, one changing Fuel's icon to ⛽️ and the other to null, are merged in each of the two orders
+- **WHEN** two events, each with the stamp `2000/0/phone-a`, one changing Fuel's icon to ⛽️ and the other to null, are merged in the two orders
 - **THEN** ⛽️ stays in each, with the stamp still `2000/0/phone-a`
 
 #### Scenario: two icons
 
-- **WHEN** two events with the same stamp change the icon to ⛽️ and 🚗; to 🎮 and 🚗; to ⛽ without U+FE0F and ⛽️; each merged in each of the two orders
+- **WHEN** two events with the same stamp change the icon to ⛽️ and 🚗; to 🎮 and 🚗; to ⛽ without U+FE0F and ⛽️; each merged in the two orders
 - **THEN** what stays is 🚗, 🚗 and ⛽️ respectively: ⛽️'s first UTF-16 code unit is U+26FD, 🚗's is U+D83D, and 🎮's is U+D83C; when all the code units before are the same, the longer one is greater
 
 #### Scenario: UTF-16 code units are compared, not code points
 
-- **WHEN** two events with the same stamp change the icon to "～" (U+FF5E) and 🚗 (U+1F697), merged in each of the two orders
+- **WHEN** two events with the same stamp change the icon to "～" (U+FF5E) and 🚗 (U+1F697), merged in the two orders
 - **THEN** "～" stays: 🚗's first UTF-16 code unit is U+D83D, smaller than U+FF5E, though its code point is greater
 
 #### Scenario: a snapshot
