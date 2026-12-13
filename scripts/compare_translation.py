@@ -92,7 +92,8 @@ Edge cases decided here:
   - 第 followed by a numeral or digits is an ordinal, and so is each numeral that
     follows it after 、 (第二、四 is second and fourth). Digits after 第 keep
     their thousands separators (第 1,000 毫秒 is "the 1,000th millisecond"), as
-    in "1,000th". "second" after a number,
+    in "1,000th". Such digits also count as a run of digits, so "1000th" fails
+    against 第 1,000. "second" after a number,
     "a", "one", "per", "each" or "every" is the unit of time, not an ordinal.
     第 N 版 with digits (第 4 版 UUID) is a version number, not an ordinal: its
     digits count as a run of digits, as in "version 4 UUID".
@@ -326,7 +327,7 @@ def numbers(text):
         for more in filter(None, match.group(2).split("、")):
             values += zh_value(more)
         ordinals.update(v for v in values if v >= 2)
-        return " "
+        return f" {first} " if "," in first else " "
     text = ZH_VERSION.sub(r" \1 ", text)
     text = ZH_ORDINAL.sub(zh_ordinal, text)
 
@@ -342,7 +343,7 @@ def numbers(text):
         value = int(match.group(1).replace(",", ""))
         if value >= 2:
             ordinals[value] += 1
-        return " "
+        return f" {match.group(1)} " if "," in match.group(1) else " "
     text = EN_DIGIT_ORDINAL.sub(digit_ordinal, text)
 
     for match in ZH_RUN.finditer(text):
