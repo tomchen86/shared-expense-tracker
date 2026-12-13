@@ -1649,7 +1649,7 @@ WHEN the user taps "Close" in Join Group, swipes it down on iOS, or presses the 
 
 ### Requirement: SHARING-73.2 An invite link received again while Join Group is open
 
-IF the system hands over an invite link again while Join Group is open, THEN the mobile app SHALL still have only one Join Group open, and closing it once goes back to the screen it originally covered: when the link handed over differs from the one Join Group is showing in its code or its secret, Join Group changes to how it looks when just opened for the newly handed-over link, and the name and the choice half filled in for the original link are not kept; when the code and the secret are the same, Join Group does not change, the name and the choice half filled in are all kept, and the invite is not read again. A request already stored is not affected.
+IF the system hands over an invite link again while Join Group is open, THEN the mobile app SHALL still have only one Join Group open, and closing it once goes back to the screen it originally covered: when the link handed over differs from the one Join Group is showing in its code or its secret, Join Group changes to how it looks when just opened for the newly handed-over link, and the name and the choice half filled in for the original link are not kept; when the code and the secret are the same, Join Group does not change, the name and the choice half filled in are kept, and the invite is not read again. A request already stored is not affected.
 
 #### Scenario: another link
 
@@ -1783,17 +1783,17 @@ WHEN a member phone sends the request that creates an invite, and the code is th
 
 #### Scenario: a larger cursor
 
-- **WHEN** Brisbane has five events, and the invite with code A stores card X with cursor 2; the member phone Casey's phone sends card Y with cursor 5 with code A
+- **WHEN** Brisbane has five events, and the invite with code A stores card X with cursor 2; the member phone Casey's phone sends card Y with cursor 5 using code A
 - **THEN** the API answers that the invite is created, and the response's cursor is 5; reading code A gets card Y
 
 #### Scenario: a smaller cursor
 
-- **WHEN** then Taylor's phone sends card Z with cursor 3 with code A
+- **WHEN** then Taylor's phone sends card Z with cursor 3 using code A
 - **THEN** the API answers that the invite is created, and the response's cursor is 5; reading code A still gets card Y
 
 #### Scenario: the same cursor
 
-- **WHEN** then Taylor's phone sends card Z with cursor 5 with code A
+- **WHEN** then Taylor's phone sends card Z with cursor 5 using code A
 - **THEN** the API answers that the invite is created, and the response's cursor is 5; reading code A gets card Z
 
 #### Scenario: the expiry time is not pushed back
@@ -1904,7 +1904,7 @@ WHEN someone sends a request that reads an invite, and the code is a valid invit
 #### Scenario: a signed request sent again as it is
 
 - **WHEN** Casey's phone sends a signed request that reads code A, then sends it again as it is
-- **THEN** the two times get the same response, and the second time is not replayed
+- **THEN** the two times get the same response, and the second time is not a replayed request
 
 #### Scenario: not counted toward the request count
 
@@ -1950,7 +1950,7 @@ IF a request of the invite API is malformed, THEN the API SHALL refuse it with t
 
 #### Scenario: the code's form
 
-- **WHEN** Taylor's phone creates, revokes and reads invites with these codes: `3q2-7wEjRWeJq83vEjRWe`, one character short; `3q2-7wEjRWeJq83vEjRWeAA`, one character too many; `3q2-7wEjRWeJq83vEjRWeB`, whose last character cannot come from writing 16 bytes; `3q2-7wEjRWe.q83vEjRWeA`, with a `.` in the middle; or `invite`
+- **WHEN** Taylor's phone creates, revokes and reads invites with these codes: `3q2-7wEjRWeJq83vEjRWe`, one character short; `3q2-7wEjRWeJq83vEjRWeAA`, one character too many; `3q2-7wEjRWeJq83vEjRWeB`, whose last character is not one that 16 bytes written this way can end with; `3q2-7wEjRWe.q83vEjRWeA`, with a `.` in the middle; or `invite`
 - **THEN** each is refused with the reason invalid body (400)
 
 #### Scenario: the group ID's form
@@ -1980,7 +1980,7 @@ IF a request of the invite API is malformed, THEN the API SHALL refuse it with t
 
 ### Requirement: SHARING-87.2 The reason when a request of the invite API has more than one problem
 
-IF a request of the invite API has more than one problem that would get it refused, THEN the API SHALL report the reason that comes first in this order: the checks on signed requests (SHARING-31.2), which reading an invite does not have (SHARING-83.2); invalid body for its form, that is, every item of SHARING-86.1 except the cursor's size; not a member (SHARING-85.1); invalid body for a cursor greater than the group's latest sequence number; no such invite (SHARING-80.1, SHARING-84.1); invite exists (SHARING-79.1). When a request that creates an invite or revokes one is refused for a reason other than the checks on signed requests, it has already passed those checks: it counts toward this device's request count (SHARING-37.1), and sending it again as it is is a replay (SHARING-36.1); apart from that, every group and every invite is as it was before the request was received. A refused request that reads an invite leaves nothing behind.
+IF a request of the invite API has more than one problem that would get it refused, THEN the API SHALL report the reason that comes first in this order: the checks on signed requests (SHARING-31.2), which reading an invite does not have (SHARING-83.2); invalid body for its form, that is, every item of SHARING-86.1 except the cursor's size; not a member (SHARING-85.1); invalid body for a cursor greater than the group's latest sequence number; no such invite (SHARING-80.1, SHARING-84.1); invite exists (SHARING-79.1). When a request that creates an invite or revokes one is refused for a reason other than the checks on signed requests, it has already passed those checks: it counts toward this device's request count (SHARING-37.1), and when sent again as it is, it is a replayed request (SHARING-36.1); apart from that, every group and every invite is as it was before the request was received. A refused request that reads an invite leaves nothing behind.
 
 #### Scenario: unsigned or unregistered
 
@@ -2099,7 +2099,7 @@ WHEN preparing the invite, and the group is not a shared ledger yet, the mobile 
 
 #### Scenario: using the corrected time
 
-- **WHEN** the API's time is 10 minutes ahead of the phone's clock, "Invite with Link" is tapped in Brisbane, and after the invite is created, Brisbane is renamed
+- **WHEN** the API's time is 10 minutes ahead of the phone's clock, "Invite with Link" is tapped on Brisbane, and after the invite is created, Brisbane is renamed
 - **THEN** in the renaming event, the milliseconds of the version its name is based on are the phone's clock plus 600,000
 
 #### Scenario: another group
@@ -2138,7 +2138,7 @@ WHEN a group is about to become a shared ledger, the mobile app SHALL first have
 
 #### Scenario: cannot be stored in the secure store
 
-- **WHEN** on a phone that has a device identity, the secure store cannot be written to, and "Invite with Link" is tapped in Brisbane
+- **WHEN** on a phone that has a device identity, the secure store cannot be written to, and "Invite with Link" is tapped on Brisbane
 - **THEN** Invite shows "Something went wrong. Try again later." (SHARING-106.2); Brisbane is not a shared ledger, and renaming it afterwards writes no event; once the secure store recovers and "Try Again" is tapped, the invite is created
 
 ### Requirement: SHARING-94.1 An invite's code, secret and link
@@ -2246,7 +2246,7 @@ WHEN preparing the invite, and this phone stores a valid invite of this group, t
 
 ### Requirement: SHARING-101.1 Creates a new invite when every stored invite has expired
 
-WHEN preparing the invite, and this group is a shared ledger, and none of the invites this phone stores for it is valid—the corrected time is not earlier than the expiry time—or it stores not one, the mobile app SHALL create a new invite, with a new code and a new secret after `#`.
+WHEN preparing the invite, and this group is a shared ledger, and none of the invites this phone stores for it is valid—the corrected time is not earlier than the expiry time—or it stores none, the mobile app SHALL create a new invite, with a new code and a new secret after `#`.
 
 #### Scenario: one millisecond before expiry
 
@@ -2279,7 +2279,7 @@ WHEN the user taps "Revoke Link" on Invite, the mobile app SHALL first show an a
 
 ### Requirement: SHARING-103.1 The invite stays when revoking does not succeed
 
-IF the request that revokes it gets no answer that it is revoked, or the API answers that it is revoked but it cannot be stored in the local data, THEN the mobile app SHALL keep this invite, write no event, keep showing it on Invite, and show an alert titled "Unable to Revoke Link": when there is no response, the message is "Connect to the internet and try again.", and otherwise "Something went wrong. Try again later.". It can be revoked again afterwards.
+IF the request that revokes the invite gets no answer that it is revoked, or the API answers that it is revoked but the local data cannot be written to, THEN the mobile app SHALL keep this invite, write no event, keep showing it on Invite, and show an alert titled "Unable to Revoke Link": when there is no response, the message is "Connect to the internet and try again.", and otherwise "Something went wrong. Try again later.". It can be revoked again afterwards.
 
 #### Scenario: no network
 
@@ -2331,12 +2331,12 @@ WHEN creating an invite, the mobile app SHALL store this attempt's code and the 
 
 #### Scenario: trying again
 
-- **WHEN** the API creates the invite, but the response does not reach the phone; afterwards "Try Again" is tapped in Invite
+- **WHEN** the API creates the invite, but the response does not reach the phone; afterwards "Try Again" is tapped on Invite
 - **THEN** the second request that creates an invite the API receives has the same path as the first; the link Invite shows has this code in it
 
 #### Scenario: after a relaunch
 
-- **WHEN** the API creates the invite, but the response does not reach the phone; the app is relaunched, and "Invite with Link" is tapped in Brisbane's Members
+- **WHEN** the API creates the invite, but the response does not reach the phone; the app is relaunched, and "Invite with Link" is tapped on Brisbane's Members
 - **THEN** the request that creates an invite the API receives has the same path as the one before the relaunch
 
 #### Scenario: stopped by too many requests when trying again
@@ -2346,7 +2346,7 @@ WHEN creating an invite, the mobile app SHALL store this attempt's code and the 
 
 #### Scenario: the API creates the invite, but the phone cannot store it
 
-- **WHEN** the API answers that the invite is created, but the local data cannot be written at that moment; after it recovers, "Try Again" is tapped in Invite
+- **WHEN** the API answers that the invite is created, but the local data cannot be written at that moment; after it recovers, "Try Again" is tapped on Invite
 - **THEN** first "Something went wrong. Try again later." shows (SHARING-106.2), and there are no events waiting to upload; after the tap, the second request that creates an invite the API receives has the same path as the first, Invite shows this code's link, and there is exactly one event waiting to upload
 
 ### Requirement: SHARING-106.2 The explanation when the invite cannot be prepared
@@ -2366,7 +2366,7 @@ IF, when preparing the invite, the API's answer is not that it is created, or so
 
 #### Scenario: authorization has lapsed
 
-- **WHEN** this phone's authorization has lapsed, and "Invite with Link" is tapped in Brisbane's Members
+- **WHEN** this phone's authorization has lapsed, and "Invite with Link" is tapped on Brisbane's Members
 - **THEN** Invite shows "This group can't be shared from this phone."; the app makes no network request
 
 #### Scenario: another member has already created an invite
@@ -2391,12 +2391,12 @@ IF, when preparing the invite, the API's answer is not that it is created, or so
 
 #### Scenario: too many groups
 
-- **WHEN** Brisbane has Casey and the expense Dinner; "Invite with Link" is tapped in its Members, and the API refuses the request that creates Brisbane, with the reason too many groups, saying to wait 86,390,000 milliseconds
+- **WHEN** Brisbane has Casey and the expense Dinner; "Invite with Link" is tapped on its Members, and the API refuses the request that creates Brisbane, with the reason too many groups, saying to wait 86,390,000 milliseconds
 - **THEN** Invite shows "This phone can share up to 5 groups in 24 hours. Try again later.", with no "Try Again" and no link; the API receives only two requests in all, the registration and one request that creates a group; apart from this phone's device ID, the registered flag and the clock offset (SHARING-20.1), the local data is the same as before "Invite with Link" was tapped: Brisbane is not a shared ledger, and Casey and Dinner are still there; the secure store has no group key for it; after Invite is closed, an expense added in Brisbane can be saved, and no event is written
 
 #### Scenario: Invite with Link tapped again afterwards
 
-- **WHEN** next, the API answers as usual, and "Invite with Link" is tapped again in Brisbane's Members
+- **WHEN** next, the API answers as usual, and "Invite with Link" is tapped again on Brisbane's Members
 - **THEN** the API receives one more request that creates Brisbane, with the same path as the refused one, and receives no further registration request; Invite shows the invite link, Brisbane is a shared ledger, and Casey and Dinner are still there
 
 #### Scenario: the too-many-groups refusal is malformed
@@ -2439,7 +2439,7 @@ IF preparing the invite has to create an invite (SHARING-92.1, SHARING-101.1), a
 
 ### Requirement: SHARING-109.2 Updates the card when the group name or the members change
 
-WHEN the group name, or the list, order or names of the group's members, or whether they have a phone (SHARING-95.2's `hasDevice`), changes on this phone (changed on this phone, or changed by applying a received event), and this phone stores a valid invite of this group, the mobile app SHALL send the request that creates an invite again with the new card, for the invite SHARING-100.1 would show (SHARING-78.1, SHARING-95.2), without waiting for the user to open Invite, and without showing any message. IF this request does not get the answer that the invite is created, THEN it sends again the next time these data change, or the next time the invite for this group is prepared. It does not send when these data have not changed; nor when the new card would be more than 65,536 bytes (SHARING-108.1), and then sends once the card no longer exceeds it.
+WHEN the group name, or the list, order or names of the group's members, or whether they have a phone (SHARING-95.2's `hasDevice`), changes on this phone (changed on this phone, or changed by applying a received event), and this phone stores a valid invite of this group, the mobile app SHALL send the request that creates an invite again with the new card, for the invite SHARING-100.1 would show (SHARING-78.1, SHARING-95.2), without waiting for the user to open Invite, and without showing any message. IF this request does not get the answer that the invite is created, THEN it sends again the next time these data change, or the next time the invite for this group is prepared. It does not send when these data have not changed; nor when the new card would be more than 65,536 bytes (SHARING-108.1), in which case it sends once the card no longer exceeds it.
 
 #### Scenario: renaming the group
 
@@ -2501,7 +2501,7 @@ IF a request sent when preparing the invite, revoking the invite or updating the
 
 #### Scenario: registering never gets a response
 
-- **WHEN** Taylor's phone has no device identity yet; "Invite with Link" is tapped in Brisbane's Members, and the API never answers the registration request; 50 seconds pass; another 15 seconds pass; afterwards the API answers as usual, and "Try Again" is tapped
+- **WHEN** Taylor's phone has no device identity yet; "Invite with Link" is tapped on Brisbane's Members, and the API never answers the registration request; 50 seconds pass; another 15 seconds pass; afterwards the API answers as usual, and "Try Again" is tapped
 - **THEN** at 50 seconds, Invite's content is only "Creating link…"; after another 15 seconds, Invite shows "Connect to the internet to invite people to this group." and "Try Again", and Brisbane is not a shared ledger; after the tap, the API receives the second registration request, and Invite shows the invite link
 
 #### Scenario: the response to creating the invite arrives only after it is given up
@@ -2511,7 +2511,7 @@ IF a request sent when preparing the invite, revoking the invite or updating the
 
 #### Scenario: revoking never gets a response
 
-- **WHEN** "Revoke Link" is tapped in Invite, and then "Revoke"; the API revokes the invite but never answers; 50 seconds pass; another 15 seconds pass
+- **WHEN** "Revoke Link" is tapped on Invite, and then "Revoke"; the API revokes the invite but never answers; 50 seconds pass; another 15 seconds pass
 - **THEN** at 50 seconds, no other alert has shown; after another 15 seconds, "Unable to Revoke Link" shows, with the message "Connect to the internet and try again.", Invite still shows the original link, and no further event is written
 
 #### Scenario: updating the card never gets a response
@@ -2521,7 +2521,7 @@ IF a request sent when preparing the invite, revoking the invite or updating the
 
 #### Scenario: each request has its own 60 seconds
 
-- **WHEN** Taylor's phone has no device identity yet; "Invite with Link" is tapped in Brisbane's Members; the API answers the registration request only after 50 seconds, and the request that creates the group only after another 50 seconds
+- **WHEN** Taylor's phone has no device identity yet; "Invite with Link" is tapped on Brisbane's Members; the API answers the registration request only after 50 seconds, and the request that creates the group only after another 50 seconds
 - **THEN** before the API answers the request that creates the group, Invite's content is only "Creating link…"; after it answers, Invite shows the invite link; the API receives only one registration request and one request that creates a group
 
 ### Requirement: SHARING-112.1 Sending a request
@@ -2543,7 +2543,7 @@ WHEN a registered phone sends the request that sends a request, its code is a va
 - **WHEN** Casey's phone sends a 41-byte request, and another phone sends a 65,536-byte request
 - **THEN** each of the two is answered that the request is sent
 
-#### Scenario: one phone requests two groups
+#### Scenario: one phone requests to join two groups
 
 - **WHEN** Taylor's phone has also created Tokyo and its invite with code B; Casey's phone sends request P under code A, and request Q under code B
 - **THEN** each of the two is answered that the request is sent; the database has one copy each of requests P and Q
@@ -2631,7 +2631,7 @@ IF the request that sends a request comes from a phone that has no request under
 
 ### Requirement: SHARING-117.2 Cancelling a request
 
-WHEN a registered phone sends the request that cancels a request, the API SHALL no longer keep this phone's request under this invite, and answer that the request is cancelled, the response carrying the code; other phones' requests do not change. When this phone has no request under this invite — it never sent one, it has already cancelled it, the invite has expired or been revoked, or the API has not seen this code — the API only answers that the request is cancelled, and changes nothing. IF the API keeps an approved handover of this phone under this code (SHARING-173.2), even after the invite has expired or been revoked, or this code is a valid invite's code and this phone is a member phone of that invite's group, THEN the API SHALL refuse it, with the reason already a member, and change nothing: its request has already been approved, there is nothing to cancel, and the mobile app asks for the result instead (SHARING-143.2). A malformed cancellation is first refused as SHARING-118.1 says.
+WHEN a registered phone sends the request that cancels a request, the API SHALL no longer keep this phone's request under this invite, and answer that the request is cancelled, the response carrying the code; other phones' requests do not change. When this phone has no request under this invite—it never sent one, it has already cancelled it, the invite has expired or been revoked, or the API has not seen this code—the API only answers that the request is cancelled, and changes nothing. IF the API keeps an approved handover of this phone under this code (SHARING-173.2), even after the invite has expired or been revoked, or this code is a valid invite's code and this phone is a member phone of that invite's group, THEN the API SHALL refuse it, with the reason already a member, and change nothing: its request has already been approved, there is nothing to cancel, and the mobile app asks for the result instead (SHARING-143.2). A malformed cancellation is first refused as SHARING-118.1 says.
 
 #### Scenario: cancelling
 
@@ -2668,9 +2668,9 @@ WHEN a registered phone sends the request that cancels a request, the API SHALL 
 - **WHEN** after code A has expired, Taylor's phone sends the request that cancels a request under code A
 - **THEN** the API answers that the request is cancelled, and changes nothing
 
-### Requirement: SHARING-118.1 A request to the request API is malformed
+### Requirement: SHARING-118.1 A request of the request API is malformed
 
-IF a request to the request API is malformed, THEN the API SHALL refuse it, with the reason invalid body: the code is not 16 bytes written in base64url; the URL carries a query; the body for sending a request is not a JSON object with exactly one field, `request`, or `request` is not 41 to 65,536 bytes written in lowercase hexadecimal; or the request that cancels a request carries a body.
+IF a request of the request API is malformed, THEN the API SHALL refuse it, with the reason invalid body: the code is not 16 bytes written in base64url; the URL carries a query; the body for sending a request is not a JSON object with exactly one field, `request`, or `request` is not 41 to 65,536 bytes written in lowercase hexadecimal; or the request that cancels a request carries a body.
 
 #### Scenario: the code's form
 
@@ -2679,7 +2679,7 @@ IF a request to the request API is malformed, THEN the API SHALL refuse it, with
 
 #### Scenario: the body for sending a request
 
-- **WHEN** Casey's phone sends a request under code A, with the body: 0 bytes, `{}`, a body that also carries `"name":"Casey"`, an array, text that is not JSON; `request` being a number, uppercase hexadecimal, an odd number of characters, 40 bytes or 65,537 bytes
+- **WHEN** Casey's phone sends a request under code A, with the body: 0 bytes, `{}`, an extra `"name":"Casey"`, an array, or text that is not JSON; `request` is a number, uppercase hexadecimal, an odd number of characters, 40 bytes or 65,537 bytes
 - **THEN** each is refused, with the reason invalid body; code A has no request, and "Casey" cannot be found in the database
 
 #### Scenario: carrying a query
@@ -2692,9 +2692,9 @@ IF a request to the request API is malformed, THEN the API SHALL refuse it, with
 - **WHEN** Casey's phone has sent request P under code A, then sends the request that cancels a request, with the body `{}`
 - **THEN** it is refused, with the reason invalid body; there is still exactly one copy of request P in the database
 
-### Requirement: SHARING-119.1 The reason when a request to the request API has more than one problem
+### Requirement: SHARING-119.1 The reason when a request of the request API has more than one problem
 
-IF a request to the request API has more than one problem that would get it refused, THEN the API SHALL report the reason that comes first in this order: the checks on signed requests (SHARING-31.2); invalid body for its form (SHARING-118.1); no such invite (SHARING-114.1); already a member (SHARING-115.1); requests full (SHARING-116.1). A request refused for a reason other than the checks on signed requests has already passed those checks: it counts toward the device's request count (SHARING-37.1), and when sent again as it is, it is a replayed request (SHARING-36.1); apart from that, every invite and every request is the same as before the API received it.
+IF a request of the request API has more than one problem that would get it refused, THEN the API SHALL report the reason that comes first in this order: the checks on signed requests (SHARING-31.2); invalid body for its form (SHARING-118.1); no such invite (SHARING-114.1); already a member (SHARING-115.1); requests full (SHARING-116.1). A request refused for a reason other than the checks on signed requests has already passed those checks: it counts toward this device's request count (SHARING-37.1), and when sent again as it is, it is a replayed request (SHARING-36.1); apart from that, every invite and every request is the same as before the API received it.
 
 #### Scenario: unsigned or unregistered
 
@@ -2754,7 +2754,7 @@ WHEN a member phone revokes a valid invite (SHARING-82.1), the API SHALL no long
 - **WHEN** code A's invite was created at T and already has 20 requests; at T+604,800,000, Taylor's phone creates an invite with code B, and Casey's phone sends request P under code B
 - **THEN** the API answers that the request is sent
 
-### Requirement: SHARING-122.2 The same path with another method is not a request to the request API
+### Requirement: SHARING-122.2 The same path with another method is not a request of the request API
 
 IF a signed request goes to `/invites/<code>/request` with a method other than `PUT`, `DELETE` or `GET`, THEN the API SHALL treat it as a request whose path has no route, answer not found, and change no request. The same holds for `HEAD`: it is not asking for the result (SHARING-183.1), and the API has no request that reads a request's content for the requesting phone either.
 
@@ -2765,7 +2765,7 @@ IF a signed request goes to `/invites/<code>/request` with a method other than `
 
 ### Requirement: SHARING-123.1 A malformed link cannot be used
 
-IF Join Group opens for a malformed invite link — the link's code is not 16 bytes written in base64url, or the link's secret is not 32 bytes written in base64url, for example when only the part before `#` was copied — THEN the mobile app SHALL make Join Group's content only "This invite link can't be used. Ask the person who sent it to send it again.", make no network request, create no device identity, and keep the local data and the secure store as they were before the link was received.
+IF Join Group opens for a malformed invite link—the link's code is not 16 bytes written in base64url, or the link's secret is not 32 bytes written in base64url, for example when only the part before `#` was copied—THEN the mobile app SHALL make Join Group's content only "This invite link can't be used. Ask the person who sent it to send it again.", make no network request, create no device identity, and keep the local data and the secure store as they were before the link was received.
 
 #### Scenario: no part after `#`
 
