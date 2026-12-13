@@ -4663,1569 +4663,1569 @@ IF the size of the events in an upload request that this group does not have yet
 - **WHEN** next, Casey's phone (also a member phone) uploads an event of 41 bytes; Taylor's phone uploads the events with sequence numbers 160 and 161 again with other content, then uploads the event with sequence number 161 together with a new event of 41 bytes, then downloads from cursor 160, and uploads an event of 65,536 bytes in Tokyo
 - **THEN** Casey's phone's request is refused with the reason group full; the request uploading again gets sequence numbers 160 and 161; the request carrying the new event is refused with the reason group full; the download gets the event with sequence number 161 as usual; Tokyo's event is stored, with sequence number 1
 
-### Requirement: SYNC-57.3 依 cursor 下載一頁
+### Requirement: SYNC-57.3 Downloading a page by cursor
 
-WHEN 成員手機用 cursor 下載一個群組的事件，而請求沒有被 SYNC-59.1 拒絕，cursor 不比群組清到的序號小（SYNC-136.2），群組也不是需要換鑰匙而 cursor 等於群組最新的序號（sharing 的 SHARING-256.1），the API SHALL 回傳一頁：這個群組序號比 cursor 大的事件，從 cursor 的下一個序號起依序號排列、中間不跳過，取到 100 個，或取到下一個事件會讓這一頁的事件大小加起來超過 262,144 bytes 為止；每個事件帶著事件 ID、序號、上傳的裝置 ID、鑰匙世代、收到時間和存下時的內容；並說明這一頁之後這個群組還有沒有事件。每支成員手機拿到的都一樣，自己上傳的事件也在內。回應帶著 `Cache-Control: no-store`，所以同一個 cursor 再問一次，拿到的是那時群組有的事件。
+WHEN a member phone downloads a group's events with a cursor, the request is not refused by SYNC-59.1, the cursor is no smaller than the sequence number the group is cleared to (SYNC-136.2), and it is not the case that the group needs a key rotation and the cursor equals the group's latest sequence number (sharing's SHARING-256.1), the API SHALL return a page: this group's events whose sequence number is greater than the cursor, in the order of their sequence numbers from the sequence number after the cursor, with no gap, taking them until there are 100, or until the next event would make the sizes of this page's events add up to more than 262,144 bytes; each event carrying its event ID, sequence number, the uploader's device ID, key epoch, received time and the content as it was stored; and saying whether this group has more events after this page. Every member phone gets the same, the events it uploaded itself included. The response carries `Cache-Control: no-store`, so when the same cursor is asked again, what comes back is the events the group has then.
 
-#### Scenario: 五個事件
+#### Scenario: five events
 
-- **WHEN** Brisbane 有五個事件，Taylor 的手機從 cursor 0、3、4、5 下載
-- **THEN** 分別得到序號 1 到 5 的事件、4 和 5、5，和沒有事件的一頁（200）；四頁都說明之後沒有事件了
+- **WHEN** Brisbane has five events, and Taylor's phone downloads from cursors 0, 3, 4 and 5
+- **THEN** it gets, respectively, the events with sequence numbers 1 to 5, 4 and 5, 5, and a page with no events (200); all four pages say there are no more events after them
 
-#### Scenario: 沒有事件的群組
+#### Scenario: a group with no events
 
-- **WHEN** Brisbane 沒有事件，Taylor 的手機從 cursor 0 下載
-- **THEN** 得到沒有事件的一頁，之後沒有事件了
+- **WHEN** Brisbane has no events, and Taylor's phone downloads from cursor 0
+- **THEN** it gets a page with no events, with no more events after it
 
-#### Scenario: 一頁最多 100 個事件
+#### Scenario: at most 100 events a page
 
-- **WHEN** Brisbane 有 250 個 50 bytes 的事件，Taylor 的手機從 cursor 0、100、200、150、149 下載
-- **THEN** 分別得到序號 1 到 100、101 到 200、201 到 250、151 到 250、150 到 249 的事件；第一、二、五頁說明之後還有事件，第三、四頁說明沒有了
+- **WHEN** Brisbane has 250 events of 50 bytes, and Taylor's phone downloads from cursors 0, 100, 200, 150 and 149
+- **THEN** it gets, respectively, the events with sequence numbers 1 to 100, 101 to 200, 201 to 250, 151 to 250 and 150 to 249; the first, second and fifth pages say there are more events after them, and the third and fourth say there are none
 
-#### Scenario: 一頁最多 262,144 bytes
+#### Scenario: at most 262,144 bytes a page
 
-- **WHEN** Brisbane 有五個 65,536 bytes 的事件，Taylor 的手機從 cursor 0 和 4 下載
-- **THEN** 先得到前四個，剛好 262,144 bytes，之後還有事件；再得到第五個，之後沒有了
+- **WHEN** Brisbane has five events of 65,536 bytes, and Taylor's phone downloads from cursors 0 and 4
+- **THEN** it first gets the first four, exactly 262,144 bytes, with more events after them; then it gets the fifth, with none after it
 
-#### Scenario: 大小從 cursor 之後算起
+#### Scenario: the size counts from after the cursor
 
-- **WHEN** Brisbane 的七個事件大小依序是 41、65,536、65,536、65,536、65,495、41 和 41 bytes，Taylor 的手機從 cursor 0、1、5 下載
-- **THEN** 分別得到序號 1 到 5 的事件（剛好 262,144 bytes）、2 到 6（也剛好 262,144 bytes）、6 和 7；前兩頁說明之後還有事件，第三頁說明沒有了
+- **WHEN** the sizes of Brisbane's seven events are, in order, 41, 65,536, 65,536, 65,536, 65,495, 41 and 41 bytes, and Taylor's phone downloads from cursors 0, 1 and 5
+- **THEN** it gets, respectively, the events with sequence numbers 1 to 5 (exactly 262,144 bytes), 2 to 6 (also exactly 262,144 bytes), and 6 and 7; the first two pages say there are more events after them, and the third says there are none
 
-#### Scenario: 只有這個群組的事件
+#### Scenario: only this group's events
 
-- **WHEN** Brisbane 有兩個事件，Tokyo 有三個
-- **THEN** 從 cursor 0 下載 Brisbane 得到它的兩個；從 cursor 2 下載 Tokyo 得到它的第三個
+- **WHEN** Brisbane has two events, and Tokyo has three
+- **THEN** downloading Brisbane from cursor 0 gets its two; downloading Tokyo from cursor 2 gets its third
 
-#### Scenario: 每支成員手機拿到的都一樣
+#### Scenario: every member phone gets the same
 
-- **WHEN** Taylor 的手機在 T 上傳了 A、B，Casey 的手機（也是成員手機）在 T+2,000 上傳了 C、D，兩支手機各從 cursor 0 下載
-- **THEN** 兩支都得到 A、B、C、D，帶著的東西也都一樣
+- **WHEN** Taylor's phone uploaded A and B at T, Casey's phone (also a member phone) uploaded C and D at T+2,000, and the two phones each download from cursor 0
+- **THEN** the two phones each get A, B, C and D, with everything the events carry also the same
 
-#### Scenario: 同一個 cursor 再問一次
+#### Scenario: asking again with the same cursor
 
-- **WHEN** Brisbane 有兩個事件，Taylor 的手機從 cursor 2 下載；之後 Brisbane 多了第三個事件，它再從 cursor 2 下載一次
-- **THEN** 第一次得到沒有事件的一頁，第二次得到第三個事件；回應的 `Cache-Control` 是 `no-store`
+- **WHEN** Brisbane has two events, and Taylor's phone downloads from cursor 2; after that, Brisbane gains its third event, and Taylor's phone downloads from cursor 2 again
+- **THEN** the first time it gets a page with no events, and the second time it gets the third event; the response's `Cache-Control` is `no-store`
 
-#### Scenario: 需要換鑰匙的群組
+#### Scenario: a group that needs a key rotation
 
-- **WHEN** Brisbane 有三個事件，Casey 的手機（也是成員手機）退出了；Taylor 的手機從 cursor 2 和 cursor 3 下載
-- **THEN** cursor 2 得到序號 3 的事件，之後沒有事件了；cursor 3 被拒絕，原因是需要換鑰匙，不是沒有事件的一頁
+- **WHEN** Brisbane has three events, and Casey's phone (also a member phone) has left; Taylor's phone downloads from cursor 2 and cursor 3
+- **THEN** cursor 2 gets the event with sequence number 3, with no more events after it; cursor 3 is refused with the reason key rotation needed, not a page with no events
 
-### Requirement: SYNC-58.1 記下手機的進度
+### Requirement: SYNC-58.1 Recording a phone's progress
 
-WHEN 成員手機下載並得到一頁，沒有事件的一頁也算，the API SHALL 記下這支手機在這個群組的進度：請求帶的 cursor 和這時 API 的時間，蓋掉之前記的，cursor 比之前記的小也一樣；每支成員手機在每個群組各記各的。記下的是請求帶的 cursor，不是回傳的那一頁：手機把一頁存好之後，下一次請求帶的 cursor 才算數。上傳和被拒絕的下載都不改進度；需要快照的回答不是拒絕，它也記下進度（SYNC-136.2）。
+WHEN a member phone downloads and gets a page, a page with no events included, the API SHALL record this phone's progress in this group: the cursor the request carries and the API's time then, overwriting what it recorded before, also when the cursor is smaller than the one recorded before; each member phone's progress is recorded separately in each group. What is recorded is the cursor the request carries, not the page returned: only after the phone has stored a page does the cursor its next request carries count. Uploads and refused downloads do not change the progress; the answer that a snapshot is needed is not a refusal, and it records the progress too (SYNC-136.2).
 
-#### Scenario: 記下 cursor 和時間
+#### Scenario: records the cursor and the time
 
-- **WHEN** Brisbane 有五個事件，Taylor 的手機在 T+1,000 從 cursor 3 下載，得到序號 4 和 5 的事件
-- **THEN** 資料庫裡 Taylor 的手機在 Brisbane 的進度是 cursor 3 和時間 1794983521000，不是 cursor 5
+- **WHEN** Brisbane has five events, and Taylor's phone downloads from cursor 3 at T+1,000, getting the events with sequence numbers 4 and 5
+- **THEN** in the database, Taylor's phone's progress in Brisbane is cursor 3 and time 1794983521000, not cursor 5
 
-#### Scenario: 新的蓋掉舊的
+#### Scenario: the new overwrites the old
 
-- **WHEN** 接著它在 T+2,000 從 cursor 5 下載，在 T+3,000 從 cursor 2 下載
-- **THEN** 進度先是 cursor 5 和 T+2,000，之後是 cursor 2 和 T+3,000；每次都只留最新的那一筆
+- **WHEN** next, it downloads from cursor 5 at T+2,000, and from cursor 2 at T+3,000
+- **THEN** the progress is first cursor 5 and T+2,000, then cursor 2 and T+3,000; each time only the latest one is kept
 
-#### Scenario: 沒有事件的一頁
+#### Scenario: a page with no events
 
-- **WHEN** Brisbane 沒有事件，Taylor 的手機在 T+1,000 從 cursor 0 下載
-- **THEN** 進度是 cursor 0 和 T+1,000
+- **WHEN** Brisbane has no events, and Taylor's phone downloads from cursor 0 at T+1,000
+- **THEN** the progress is cursor 0 and T+1,000
 
-#### Scenario: 各記各的
+#### Scenario: each recorded separately
 
-- **WHEN** Brisbane 有五個事件，Tokyo 有兩個；Taylor 的手機在 T+1,000 從 cursor 4 下載 Brisbane，Casey 的手機（也是 Brisbane 的成員手機）在 T+2,000 從 cursor 1 下載 Brisbane，Taylor 的手機在 T+3,000 從 cursor 2 下載 Tokyo
-- **THEN** 三筆進度都在：Taylor 的手機在 Brisbane 是 cursor 4 和 T+1,000，Casey 的手機在 Brisbane 是 cursor 1 和 T+2,000，Taylor 的手機在 Tokyo 是 cursor 2 和 T+3,000
+- **WHEN** Brisbane has five events, and Tokyo has two; Taylor's phone downloads Brisbane from cursor 4 at T+1,000, Casey's phone (also a member phone of Brisbane) downloads Brisbane from cursor 1 at T+2,000, and Taylor's phone downloads Tokyo from cursor 2 at T+3,000
+- **THEN** all three progress records are there: Taylor's phone in Brisbane is cursor 4 and T+1,000, Casey's phone in Brisbane is cursor 1 and T+2,000, and Taylor's phone in Tokyo is cursor 2 and T+3,000
 
-#### Scenario: 上傳和被拒絕的下載
+#### Scenario: uploads and refused downloads
 
-- **WHEN** Brisbane 有五個事件，Taylor 的手機的進度是 cursor 3 和 T+1,000；它在 T+2,000 上傳一個事件，在 T+3,000 送兩個被拒絕的下載：從 cursor 7，和沒有帶 cursor
-- **THEN** 進度仍是 cursor 3 和 T+1,000
+- **WHEN** Brisbane has five events, and Taylor's phone's progress is cursor 3 and T+1,000; at T+2,000 it uploads an event, and at T+3,000 it sends two downloads that are refused: one from cursor 7, and one carrying no cursor
+- **THEN** the progress is still cursor 3 and T+1,000
 
-### Requirement: SYNC-59.1 下載的請求寫得不對
+### Requirement: SYNC-59.1 A download request is malformed
 
-IF 下載的請求的查詢不是剛好一個 `after`，它的值不是 0 到 9,007,199,254,740,991 之間的整數的十進位寫法（沒有正負號、小數點、多餘的 0 和 `%` 的寫法），或這個 cursor 比群組最新的序號大，THEN the API SHALL 拒絕，原因是內容不對，不記下進度。
+IF a download request's query is not exactly one `after`, its value is not an integer between 0 and 9,007,199,254,740,991 written in decimal (with no sign, decimal point, extra 0 or `%` form), or this cursor is greater than the group's latest sequence number, THEN the API SHALL refuse it with the reason invalid body, and not record the progress.
 
-#### Scenario: 查詢的寫法
+#### Scenario: the query's form
 
-- **WHEN** Brisbane 有三個事件，Taylor 的手機下載時沒有查詢，或查詢是 `after=`、`after=-1`、`after=1.5`、`after=01`、`after=00`、`after=1e0`、`after=0x1`、`after=abc`、`after=%31`、`after=9007199254740992`、`cursor=1`、`After=1`、`after=1&limit=5`、`limit=5&after=1`、`after=1&after=1`、`after=1&` 或 `limit=5`
-- **THEN** 都被拒絕，原因是內容不對（400）；查詢是 `after=1` 時照常得到一頁
+- **WHEN** Brisbane has three events, and Taylor's phone downloads with no query, or with the query `after=`, `after=-1`, `after=1.5`, `after=01`, `after=00`, `after=1e0`, `after=0x1`, `after=abc`, `after=%31`, `after=9007199254740992`, `cursor=1`, `After=1`, `after=1&limit=5`, `limit=5&after=1`, `after=1&after=1`, `after=1&` or `limit=5`
+- **THEN** each is refused with the reason invalid body (400); with the query `after=1`, it gets a page as usual
 
-#### Scenario: 比群組最新的序號大
+#### Scenario: greater than the group's latest sequence number
 
-- **WHEN** Brisbane 有三個事件，Taylor 的手機從 cursor 4 和 9007199254740991 下載，再從 cursor 3 下載
-- **THEN** 前兩個被拒絕，原因是內容不對；cursor 3 得到沒有事件的一頁
+- **WHEN** Brisbane has three events, and Taylor's phone downloads from cursors 4 and 9007199254740991, then from cursor 3
+- **THEN** the first two are refused with the reason invalid body; cursor 3 gets a page with no events
 
-#### Scenario: 沒有事件的群組
+#### Scenario: a group with no events
 
-- **WHEN** Brisbane 沒有事件，Taylor 的手機從 cursor 1 下載，再從 cursor 0 下載
-- **THEN** 前者被拒絕，原因是內容不對；後者得到沒有事件的一頁
+- **WHEN** Brisbane has no events, and Taylor's phone downloads from cursor 1, then from cursor 0
+- **THEN** the former is refused with the reason invalid body; the latter gets a page with no events
 
-#### Scenario: 事件存下之後
+#### Scenario: after an event is stored
 
-- **WHEN** Brisbane 有三個事件時，從 cursor 4 下載被拒絕；之後第四個事件存下
-- **THEN** 從 cursor 4 下載得到沒有事件的一頁，從 cursor 3 下載得到第四個事件
+- **WHEN** at a time Brisbane has three events, a download from cursor 4 is refused; after that, the fourth event is stored
+- **THEN** downloading from cursor 4 gets a page with no events, and downloading from cursor 3 gets the fourth event
 
-### Requirement: SYNC-60.3 請求有不只一個問題時的原因
+### Requirement: SYNC-60.3 The reason when a request has more than one problem
 
-IF 事件 API 的請求有不只一個會讓它被拒絕的問題，THEN the API SHALL 回報這個順序裡最前面的原因：sharing 對簽名的請求的檢查；寫法上的內容不對，也就是群組 ID、建立群組時帶的內容、上傳的內容和下載的查詢的寫法，以及建立群組或上傳時多帶的查詢（SYNC-48.1、SYNC-54.1、SYNC-59.1、SYNC-64.1）；不是成員（SYNC-47.2、SYNC-49.3）；建立太多群組（SYNC-378.1）；cursor 比群組最新的序號大的內容不對（SYNC-59.1）；需要換鑰匙（sharing 的 SHARING-256.1）；鑰匙世代（SYNC-55.1）；群組滿了（SYNC-56.1）。被 sharing 的檢查以外的原因拒絕的請求，已經通過 sharing 的檢查：它算進這支裝置的請求數（SHARING-37.1），原樣再送一次是重送（SHARING-36.1）。
+IF a request of the event API has more than one problem that would make it refused, THEN the API SHALL report the earliest reason in this order: sharing's checks on signed requests; invalid body for its form, that is, the form of the group ID, of the body carried when creating a group, of the upload's body and of the download's query, and an extra query carried when creating a group or uploading (SYNC-48.1, SYNC-54.1, SYNC-59.1, SYNC-64.1); not a member (SYNC-47.2, SYNC-49.3); too many groups (SYNC-378.1); invalid body for a cursor greater than the group's latest sequence number (SYNC-59.1); key rotation needed (sharing's SHARING-256.1); key epoch (SYNC-55.1); group full (SYNC-56.1). A request refused for a reason other than sharing's checks has already passed sharing's checks: it counts toward this device's request count (SHARING-37.1), and sent again as it is, it is replayed (SHARING-36.1).
 
-#### Scenario: 沒簽名或沒註冊
+#### Scenario: no signature, or not registered
 
-- **WHEN** 建立 Brisbane、上傳到 Brisbane 和下載 Brisbane 的請求，沒帶簽名的四個欄位，或由還沒註冊的手機簽名
-- **THEN** 六個請求都被拒絕，原因是簽名，資料庫不變；由成員手機 Taylor 的手機簽名時，三個請求都照常處理
+- **WHEN** the requests that create Brisbane, upload to Brisbane and download Brisbane carry none of the four fields of a signed request, or are signed by a phone that is not registered yet
+- **THEN** all six requests are refused with the reason signature, and the database is unchanged; when they are signed by Taylor's phone, a member phone, all three requests are handled as usual
 
-#### Scenario: 寫法先於是不是成員
+#### Scenario: the form before whether it is a member
 
-- **WHEN** Casey 的手機不是 Brisbane 的成員手機，它上傳沒有事件的內容、下載時沒有帶查詢、建立 Brisbane 時帶了 `{}`
-- **THEN** 三個請求都被拒絕，原因是內容不對，和成員手機 Taylor 的手機送同樣的請求時一樣
+- **WHEN** Casey's phone is not a member phone of Brisbane, and it uploads a body with no events, downloads with no query, and creates Brisbane carrying `{}`
+- **THEN** all three requests are refused with the reason invalid body, the same as when Taylor's phone, a member phone, sends the same requests
 
-#### Scenario: 寫法先於建立太多群組
+#### Scenario: the form before too many groups
 
-- **WHEN** Taylor 的手機在 T 建立了五個群組；它在 T+1,000 送建立一個新的群組的請求，內容是 `{}`，再送一個網址帶了 `?name=Osaka` 的，最後送一個不帶內容也不帶查詢的
-- **THEN** 前兩個被拒絕，原因是內容不對（400）；最後一個被拒絕，原因是建立太多群組（429）；最後一個原樣再送一次，被拒絕，原因是重送
+- **WHEN** Taylor's phone created five groups at T; at T+1,000 it sends a request that creates a new group, with the body `{}`, then one whose URL carries `?name=Osaka`, and lastly one carrying neither a body nor a query
+- **THEN** the first two are refused with the reason invalid body (400); the last one is refused with the reason too many groups (429); when the last one is sent again as it is, it is refused with the reason replayed
 
-#### Scenario: 是不是成員先於鑰匙世代和 cursor 的大小
+#### Scenario: whether it is a member before the key epoch and the cursor's size
 
-- **WHEN** Brisbane 有兩個事件，Casey 的手機不是成員手機，它用鑰匙世代 2 上傳一個新事件，再從 cursor 3 下載
-- **THEN** 兩個請求都被拒絕，原因是不是成員；Taylor 的手機送同樣的兩個請求時，原因分別是鑰匙世代和內容不對
+- **WHEN** Brisbane has two events, and Casey's phone is not a member phone; it uploads a new event under key epoch 2, then downloads from cursor 3
+- **THEN** the two requests are each refused with the reason not a member; when Taylor's phone sends the same two requests, the reasons are key epoch and invalid body respectively
 
-#### Scenario: 鑰匙世代先於群組滿了
+#### Scenario: the key epoch before group full
 
-- **WHEN** Brisbane 存著的事件剛好是 10,485,760 bytes，Taylor 的手機用鑰匙世代 2 上傳一個 41 bytes 的新事件
-- **THEN** 被拒絕，原因是鑰匙世代，不是群組滿了
+- **WHEN** the events Brisbane stores are exactly 10,485,760 bytes, and Taylor's phone uploads a new event of 41 bytes under key epoch 2
+- **THEN** it is refused with the reason key epoch, not group full
 
-#### Scenario: 被拒絕的請求用掉了 nonce
+#### Scenario: a refused request has used up its nonce
 
-- **WHEN** Casey 的手機不是 Brisbane 的成員手機，它下載 Brisbane 被拒絕，原因是不是成員，之後同一個請求原樣再送一次
-- **THEN** 第二次被拒絕，原因是重送
+- **WHEN** Casey's phone is not a member phone of Brisbane, its download of Brisbane is refused with the reason not a member, and then the same request is sent again as it is
+- **THEN** it is refused the second time, with the reason replayed
 
-#### Scenario: 被拒絕的請求算進請求數
+#### Scenario: a refused request counts toward the request count
 
-- **WHEN** Casey 的手機在 T 註冊，它接著在 T 送的 59 個下載 Brisbane 的請求都因為不是成員被拒絕，然後再送一個
-- **THEN** 這一個被拒絕，原因是請求太多，要等 60,000 毫秒
+- **WHEN** Casey's phone registers at T, the 59 requests downloading Brisbane that it then sends at T are all refused with the reason not a member, and then it sends one more
+- **THEN** this one is refused with the reason too many requests, saying to wait 60,000 milliseconds
 
-#### Scenario: 需要換鑰匙排在 cursor 的大小之後，鑰匙世代和群組滿了之前
+#### Scenario: key rotation needed comes after the cursor's size, and before the key epoch and group full
 
-- **WHEN** Brisbane 存著的事件剛好是 10,485,760 bytes，Casey 的手機（也是成員手機）退出了；Taylor 的手機用鑰匙世代 2 上傳一個 41 bytes 的新事件，再從比群組最新的序號大 1 的 cursor 下載
-- **THEN** 上傳被拒絕，原因是需要換鑰匙，不是鑰匙世代，也不是群組滿了；下載被拒絕，原因是內容不對
+- **WHEN** the events Brisbane stores are exactly 10,485,760 bytes, and Casey's phone (also a member phone) has left; Taylor's phone uploads a new event of 41 bytes under key epoch 2, then downloads from the cursor that is the group's latest sequence number plus 1
+- **THEN** the upload is refused with the reason key rotation needed, neither key epoch nor group full; the download is refused with the reason invalid body
 
-### Requirement: SYNC-61.6 關於一個群組，API 只存外圍資訊
+### Requirement: SYNC-61.6 About a group, the API stores only peripheral information
 
-The API SHALL 關於一個群組的同步只存下面這些（邀請、申請、交接、鑰匙的 box 和換機是 sharing 另外說的：SHARING-186.1、SHARING-263.1、SHARING-306.1、SHARING-329.2）：群組 ID、成員手機的裝置 ID、被接手和被換機取代的手機的裝置 ID 和是哪一種（sharing 的 SHARING-306.1、SHARING-317.1）、現在的鑰匙世代、它需不需要換鑰匙、群組最新的序號、群組存著的事件的大小、每支成員手機的進度、它是不是在等快照和最後一次記成是的時間（SYNC-162.1），每個事件的事件 ID、內容、上傳的裝置 ID、鑰匙世代、大小、序號和收到時間，以及它存著的每份快照的快照 ID、上傳的裝置 ID、收件的裝置 ID、鑰匙世代、涵蓋的序號、塊數、開始的時間和每一塊的編號、內容和大小；請求的其他標頭、被拒絕的上傳帶的內容、群組已經有的事件再上傳時帶來的不同內容、被拒絕的分塊帶的內容，和快照已經有的那一塊再上傳時帶來的不同內容都不存。刪除了的快照，內容不留在資料庫裡。
+The API SHALL store only these about a group's sync (invites, requests, handovers, key boxes and moves are covered separately by sharing: SHARING-186.1, SHARING-263.1, SHARING-306.1, SHARING-329.2): the group ID; the member phones' device IDs; the device IDs of the phones taken over and of those replaced by moving to a new phone, and which kind each one is (sharing's SHARING-306.1, SHARING-317.1); the current key epoch and whether the group needs a key rotation; the group's latest sequence number; the size of the events the group stores; each member phone's progress, whether it is waiting for a snapshot and the last time it was recorded as waiting (SYNC-162.1); each event's event ID, content, uploader's device ID, key epoch, size, sequence number and received time; and, for each snapshot it stores, the snapshot ID, the uploader's device ID, the recipient device ID, the key epoch, the sequence number it covers, the chunk count, the start time, and each chunk's number, content and size. The requests' other headers, the body a refused upload carries, the different content an event the group already has brings when uploaded again, the content a refused chunk carries, and the different content a chunk the snapshot already has brings when uploaded again are not stored. A deleted snapshot's content does not stay in the database.
 
-#### Scenario: 建立、上傳和下載之後的資料庫
+#### Scenario: the database after creating, uploading and downloading
 
-- **WHEN** Taylor 的手機建立 Brisbane、上傳兩個內容不同的事件、再下載，三個請求都帶著 `User-Agent: TaylorsPhone/1.0` 和 `X-Group-Name: Brisbane-Trip`
-- **THEN** 資料庫裡找得到兩個事件的內容，存的份數一樣；找不到 `TaylorsPhone` 和 `Brisbane-Trip`
+- **WHEN** Taylor's phone creates Brisbane, uploads two events with different content, then downloads, the three requests all carrying `User-Agent: TaylorsPhone/1.0` and `X-Group-Name: Brisbane-Trip`
+- **THEN** the content of the two events can be found in the database, each stored in the same number of copies; `TaylorsPhone` and `Brisbane-Trip` cannot be found
 
-#### Scenario: 沒有存下的內容
+#### Scenario: content not stored
 
-- **WHEN** Brisbane 有事件 A；Taylor 的手機用 A 的事件 ID 和別的內容再上傳，Casey 的手機（不是成員手機）上傳一個事件，Taylor 的手機用鑰匙世代 2 上傳一個事件
-- **THEN** 資料庫裡 A 原本的內容還是一樣多份；這三個請求帶來的內容都找不到，不論是原始的 bytes、十六進位還是 Base64
+- **WHEN** Brisbane has event A; Taylor's phone uploads again with A's event ID and other content, Casey's phone (not a member phone) uploads an event, and Taylor's phone uploads an event under key epoch 2
+- **THEN** the database still has as many copies of A's original content as before; none of the content these three requests brought can be found, whether as raw bytes, hexadecimal or Base64
 
-#### Scenario: 快照的分塊
+#### Scenario: a snapshot's chunks
 
-- **WHEN** Taylor 的手機上傳 S，三個請求都帶著 `X-Group-Name: Brisbane-Trip`；再用別的內容重傳 S 的第 1 塊；Casey 的手機不是 Brisbane 的成員手機時上傳另一份快照的第 0 塊；Taylor 的手機用鑰匙世代 2 上傳又一份快照的第 0 塊
-- **THEN** 資料庫裡找得到 S 三塊的內容，各一份；找不到 `Brisbane-Trip`，後三個請求帶來的內容也都找不到，不論是原始的 bytes、十六進位還是 Base64
+- **WHEN** Taylor's phone uploads S, the three requests all carrying `X-Group-Name: Brisbane-Trip`; then it uploads S's first chunk again with other content; Casey's phone, when it is not a member phone of Brisbane, uploads the zeroth chunk of another snapshot; and Taylor's phone uploads the zeroth chunk of yet another snapshot under key epoch 2
+- **THEN** the content of S's three chunks can be found in the database, one copy each; `Brisbane-Trip` cannot be found, nor can any of the content the last three requests brought, whether as raw bytes, hexadecimal or Base64
 
-#### Scenario: 刪除了的快照
+#### Scenario: a deleted snapshot
 
-- **WHEN** 接著 Casey 的手機成為成員手機，從 cursor 0 下載 Brisbane 的事件（SYNC-111.1）
-- **THEN** 資料庫裡找不到 S 任何一塊的內容
+- **WHEN** next, Casey's phone becomes a member phone, and downloads Brisbane's events from cursor 0 (SYNC-111.1)
+- **THEN** the content of none of S's chunks can be found in the database
 
-#### Scenario: 被換機取代的手機
+#### Scenario: a phone replaced by moving to a new phone
 
-- **WHEN** 一支新手機完成了 Casey 的手機的換機，請求帶著 `User-Agent: NewPhone/1.0`
-- **THEN** 資料庫裡同時帶著 Brisbane 的群組 ID 和 Casey 的手機的裝置 ID 的只有一列，那一列裡沒有新手機的裝置 ID；找不到 `NewPhone`
+- **WHEN** a new phone has finished Casey's phone's move, the request carrying `User-Agent: NewPhone/1.0`
+- **THEN** in the database, only one row carries Brisbane's group ID together with Casey's phone's device ID, and that row has no device ID of the new phone; `NewPhone` cannot be found
 
-### Requirement: SYNC-62.3 事件 API 的回應和拒絕的判定
+### Requirement: SYNC-62.3 Judging the event API's responses and refusals
 
-The domain package SHALL 判定一個值是不是事件 API 的某一種回應，手機 app 用這些判定檢查 API 的回應：建立好了的回應、上傳的回應、下載的一頁，和事件 API 自己的拒絕。值剛好有那一種回應的欄位和型別、沒有別的東西時才是：建立好了的回應是一個群組 ID；上傳的回應是一串項目，每項是一個事件 ID 和它的序號；一頁是一串事件和「之後還有沒有事件」，每個事件有事件 ID、序號、上傳的裝置 ID、鑰匙世代、收到時間和內容，事件的序號一個接一個遞增；拒絕是它的原因，原因是鑰匙世代時另外帶著群組現在的鑰匙世代，原因是建立太多群組時另外帶著要等的毫秒數，是 1 到 86,400,000 之間的整數（SYNC-378.1），原因是需要換鑰匙時另外帶著這個群組現在每一支成員手機的裝置 ID（sharing 的 SHARING-256.1）：1 到 20 個不重複的裝置 ID，由小到大（字元逐一比較）。群組 ID、事件 ID 和裝置 ID 是小寫的第 4 版 UUID，序號和鑰匙世代是 1 到 9,007,199,254,740,991 之間的整數，收到時間是 0 到 9,007,199,254,740,991 之間的整數，內容是 41 到 65,536 bytes 的小寫十六進位寫法，「之後還有沒有事件」是布林值。
+The domain package SHALL judge whether a value is a given kind of response of the event API, and the mobile app checks the API's responses with these judgings: the response that the group is created, the upload's response, a download's page, and the event API's own refusals. A value is one only when it has exactly the fields and types of that kind of response, and nothing else: the response that the group is created is a group ID; the upload's response is a list of items, each an event ID and its sequence number; a page is a list of events and "whether there are more events after it", each event having an event ID, sequence number, uploader's device ID, key epoch, received time and content, and the events' sequence numbers increasing one after another; a refusal is its reason, which, when the reason is key epoch, also carries the group's current key epoch, when the reason is too many groups, also carries the number of milliseconds to wait, an integer between 1 and 86,400,000 (SYNC-378.1), and when the reason is key rotation needed, also carries the device ID of every current member phone of this group (sharing's SHARING-256.1): 1 to 20 distinct device IDs, in ascending order (compared character by character). Group IDs, event IDs and device IDs are lowercase version 4 UUIDs, sequence numbers and key epochs are integers between 1 and 9,007,199,254,740,991, the received time is an integer between 0 and 9,007,199,254,740,991, the content is 41 to 65,536 bytes written in lowercase hexadecimal, and "whether there are more events after it" is a boolean.
 
-#### Scenario: 建立好了的回應
+#### Scenario: the response that the group is created
 
-- **WHEN** 值只帶群組 ID `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`；或它多帶名稱或鑰匙世代，群組 ID 的欄位叫別的名字，群組 ID 的寫法不對，或不是物件
-- **THEN** 前者是，其他都不是
+- **WHEN** the value carries only the group ID `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`; or it also carries a name or a key epoch, the group ID's field has another name, the group ID is malformed, or it is not an object
+- **THEN** the former is one; none of the others is
 
-#### Scenario: 上傳的回應
+#### Scenario: the upload's response
 
-- **WHEN** 值是一串各帶事件 ID 和序號的項目，序號是 1，是 7 和 2，或是 9007199254740991；或那一串是空的
-- **THEN** 都是：這個判定不看有幾項，也不看序號的順序
+- **WHEN** the value is a list of items each carrying an event ID and a sequence number, with the sequence number 1, with 7 and 2, or with 9007199254740991; or that list is empty
+- **THEN** each is one: this judging looks neither at how many items there are nor at the order of the sequence numbers
 
-#### Scenario: 不是上傳的回應
+#### Scenario: not an upload's response
 
-- **WHEN** 值不是物件，那一串不是陣列，多帶「之後還有沒有事件」，某一項是空值、少了事件 ID 或序號、多帶內容，事件 ID 的寫法不對，或序號是 0、-1、1.5、9007199254740992 或文字 `1`
-- **THEN** 都不是
+- **WHEN** the value is not an object, the list is not an array, it also carries "whether there are more events after it", an item is null, lacks the event ID or the sequence number, or carries extra content, the event ID is malformed, or the sequence number is 0, -1, 1.5, 9007199254740992 or the text `1`
+- **THEN** none is one
 
-#### Scenario: 一頁
+#### Scenario: a page
 
-- **WHEN** 值是沒有事件的一頁，之後還有或沒有事件；一個事件的一頁；兩個事件、序號是 41 和 42 的一頁；或事件的序號是 9007199254740991、鑰匙世代是 2、收到時間是 0、內容是 41 bytes 或 65,536 bytes
-- **THEN** 都是
+- **WHEN** the value is a page with no events, with or without more events after it; a page of one event; a page of two events, with sequence numbers 41 and 42; or a page whose event has the sequence number 9007199254740991, key epoch 2, received time 0, or content of 41 bytes or 65,536 bytes
+- **THEN** each is one
 
-#### Scenario: 序號要一個接一個
+#### Scenario: sequence numbers must follow one after another
 
-- **WHEN** 一頁的兩個事件序號是 41 和 43，42 和 41，或 41 和 41
-- **THEN** 都不是
+- **WHEN** the two events of a page have the sequence numbers 41 and 43, 42 and 41, or 41 and 41
+- **THEN** none is one
 
-#### Scenario: 不是一頁
+#### Scenario: not a page
 
-- **WHEN** 值不是物件，少了事件或「之後還有沒有事件」，多帶 cursor，事件不是陣列，「之後還有沒有事件」是文字、數字或空值；或某個事件是空值，少了六項的任何一項，多帶群組 ID 或大小，事件 ID 或裝置 ID 的寫法不對，序號或鑰匙世代是 0、1.5 或文字，收到時間是 -1、1.5、9007199254740992 或文字，內容是空的文字、40 bytes、大寫的或 65,537 bytes
-- **THEN** 都不是
+- **WHEN** the value is not an object, lacks the events or "whether there are more events after it", carries an extra cursor, the events are not an array, or "whether there are more events after it" is text, a number or null; or an event is null, lacks any one of the six items, carries an extra group ID or size, the event ID or device ID is malformed, the sequence number or key epoch is 0, 1.5 or text, the received time is -1, 1.5, 9007199254740992 or text, or the content is empty text, 40 bytes, uppercase or 65,537 bytes
+- **THEN** none is one
 
-#### Scenario: 拒絕
+#### Scenario: a refusal
 
-- **WHEN** 值是原因為不是成員的拒絕、原因為群組滿了的拒絕，原因為鑰匙世代、帶著鑰匙世代 1 或 9007199254740991 的拒絕，原因為需要換鑰匙、帶著一個或二十個由小到大的裝置 ID 的拒絕，或原因為建立太多群組、帶著要等的毫秒數 1、86390000 或 86400000 的拒絕
-- **THEN** 都是；五種原因的狀態碼分別是 403、413、409、409 和 429
+- **WHEN** the value is a refusal with the reason not a member, a refusal with the reason group full, a refusal with the reason key epoch carrying key epoch 1 or 9007199254740991, a refusal with the reason key rotation needed carrying one or twenty device IDs in ascending order, or a refusal with the reason too many groups carrying 1, 86390000 or 86400000 as the milliseconds to wait
+- **THEN** each is one; the status codes of the five reasons are 403, 413, 409, 409 and 429 respectively
 
-#### Scenario: 建立太多群組的拒絕寫得不對
+#### Scenario: a malformed refusal with the reason too many groups
 
-- **WHEN** 原因為建立太多群組的拒絕沒帶要等的毫秒數，或帶的是 0、-1、1.5、86400001 或文字 `1000`；或另外多帶鑰匙世代
-- **THEN** 都不是
+- **WHEN** a refusal with the reason too many groups carries no milliseconds to wait, or carries 0, -1, 1.5, 86400001 or the text `1000`; or it carries an extra key epoch
+- **THEN** none is one
 
-#### Scenario: 需要換鑰匙的拒絕寫得不對
+#### Scenario: a malformed refusal with the reason key rotation needed
 
-- **WHEN** 原因為需要換鑰匙的拒絕沒帶裝置 ID；帶的是空的陣列、二十一個、有重複的、沒有由小到大排的，或有一個不是小寫的第 4 版 UUID；或另外多帶鑰匙世代
-- **THEN** 都不是
+- **WHEN** a refusal with the reason key rotation needed carries no device IDs; carries an empty array, twenty-one device IDs, ones with a repeat, ones not in ascending order, or ones of which one is not a lowercase version 4 UUID; or it carries an extra key epoch
+- **THEN** none is one
 
-#### Scenario: 不是事件 API 的拒絕
+#### Scenario: not a refusal of the event API
 
-- **WHEN** 原因為鑰匙世代的拒絕沒帶鑰匙世代，或帶的是 0、1.5 或文字；原因為不是成員或群組滿了的拒絕多帶一項；原因是 sharing 的簽名、時鐘或內容不對；原因的大小寫不同或後面多一個空白；或值不是物件
-- **THEN** 都不是
+- **WHEN** a refusal with the reason key epoch carries no key epoch, or carries 0, 1.5 or text; a refusal with the reason not a member or group full carries an extra item; the reason is sharing's signature, clock or invalid body; the reason differs in case or has an extra space after it; or the value is not an object
+- **THEN** none is one
 
-### Requirement: SYNC-63.1 同樣的路徑配上別的方法，不是事件 API 的請求
+### Requirement: SYNC-63.1 The same path with another method is not a request of the event API
 
-IF 簽名的請求打 `/groups/<群組 ID>` 而方法不是 `PUT`，或打 `/groups/<群組 ID>/events` 而方法不是 `POST` 或 `GET`，THEN the API SHALL 把它當成路徑沒有路由的請求，回答找不到，不建立群組、不存事件，也不記下進度。`HEAD` 也一樣：它不是下載。
+IF a signed request goes to `/groups/<group ID>` with a method other than `PUT`, or to `/groups/<group ID>/events` with a method other than `POST` or `GET`, THEN the API SHALL treat it as a request whose path has no route, answer not found, create no group, store no event, and not record the progress. The same holds for `HEAD`: it is not a download.
 
-#### Scenario: HEAD 不是下載
+#### Scenario: HEAD is not a download
 
-- **WHEN** Brisbane 有三個事件，Taylor 的手機的進度是 cursor 1 和 T+1,000；它在 T+2,000 送 `HEAD /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/events?after=2`
-- **THEN** API 回答找不到（404）；進度仍是 cursor 1 和 T+1,000
+- **WHEN** Brisbane has three events, and Taylor's phone's progress is cursor 1 and T+1,000; at T+2,000 it sends `HEAD /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/events?after=2`
+- **THEN** the API answers not found (404); the progress is still cursor 1 and T+1,000
 
-#### Scenario: 別的方法
+#### Scenario: other methods
 
-- **WHEN** Brisbane 有兩個事件，Taylor 的手機對 `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` 送 `GET`、帶著上傳的內容的 `POST`、`DELETE` 和 `PATCH`，對 `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/events` 送帶著上傳的內容的 `PUT` 和 `PATCH`，和有或沒有查詢的 `DELETE`
-- **THEN** 八個請求都得到找不到（404）；Brisbane 和它的兩個事件都和之前一樣
+- **WHEN** Brisbane has two events, and Taylor's phone sends to `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` a `GET`, a `POST` carrying an upload's body, a `DELETE` and a `PATCH`, and to `/groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/events` a `PUT` and a `PATCH` carrying an upload's body, and a `DELETE` with or without a query
+- **THEN** all eight requests get not found (404); Brisbane and its two events are all as they were before
 
-### Requirement: SYNC-64.1 建立群組和上傳的請求不帶查詢
+### Requirement: SYNC-64.1 Requests that create a group or upload carry no query
 
-IF 建立群組或上傳的請求的網址帶了查詢，THEN the API SHALL 拒絕，原因是內容不對，不建立群組，也不存事件。這是寫法上的內容不對（SYNC-60.3），所以不是成員手機的手機送來時，原因也是內容不對。所以名稱也放不進網址裡。
+IF the URL of a request that creates a group or uploads carries a query, THEN the API SHALL refuse it with the reason invalid body, and neither create the group nor store the events. This is invalid body for its form (SYNC-60.3), so when a phone that is not a member phone sends it, the reason is also invalid body. So a name cannot be put in the URL either.
 
-#### Scenario: 建立群組時帶了查詢
+#### Scenario: a query when creating a group
 
-- **WHEN** Brisbane 還沒有建立，Taylor 的手機送 `PUT /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8?name=Brisbane`、同一個路徑加上 `?x`，或加上 `?after=0`，都沒有內容
-- **THEN** 都被拒絕，原因是內容不對（400）；沒有建立群組；之後不帶查詢再送，就建立好了
+- **WHEN** Brisbane has not been created yet, and Taylor's phone sends `PUT /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8?name=Brisbane`, the same path with `?x` added, or with `?after=0` added, each with no body
+- **THEN** each is refused with the reason invalid body (400); no group is created; sent again afterwards without a query, it is created
 
-#### Scenario: 成員手機再建立時帶了查詢
+#### Scenario: a query when a member phone creates again
 
-- **WHEN** Taylor 的手機是 Brisbane 的成員手機，送 `PUT /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8?name=Brisbane`
-- **THEN** 被拒絕，原因是內容不對，群組不變
+- **WHEN** Taylor's phone is a member phone of Brisbane, and sends `PUT /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8?name=Brisbane`
+- **THEN** it is refused with the reason invalid body, and the group is unchanged
 
-#### Scenario: 上傳時帶了查詢
+#### Scenario: a query when uploading
 
-- **WHEN** Taylor 的手機送 `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/events?after=0`、同一個路徑加上 `?epoch=1`，或加上 `?x`，內容都是上傳事件 A 的內容
-- **THEN** 都被拒絕，原因是內容不對，A 沒有存下；之後不帶查詢再送，A 存下，序號是 1
+- **WHEN** Taylor's phone sends `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/events?after=0`, the same path with `?epoch=1` added, or with `?x` added, each with the body that uploads event A
+- **THEN** each is refused with the reason invalid body, and A is not stored; sent again afterwards without a query, A is stored, with sequence number 1
 
-#### Scenario: 不是成員手機的手機
+#### Scenario: a phone that is not a member phone
 
-- **WHEN** Casey 的手機不是 Brisbane 的成員手機，送 `PUT /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8?x`，和帶著上傳的內容的 `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/events?x`
-- **THEN** 兩個請求都被拒絕，原因是內容不對，不是不是成員
+- **WHEN** Casey's phone is not a member phone of Brisbane, and sends `PUT /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8?x`, and a `POST /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/events?x` carrying an upload's body
+- **THEN** the two requests are each refused with the reason invalid body, not with the reason not a member
 
-### Requirement: SYNC-134.3 清除刪掉每支成員手機都有了的事件
+### Requirement: SYNC-134.3 The cleanup deletes the events every member phone has
 
-WHEN 清除執行，the API SHALL 在每個群組刪掉每支成員手機都有了的事件，也就是序號不比這個群組任何一支成員手機的進度的 cursor 大的事件；只要有一支成員手機還沒有進度，這條規則在這個群組就一個都不刪。有手機同意了、還沒完成、還沒過期的換機（sharing 的 SHARING-368.1、SHARING-313.2）列著這個群組時，它那一項的 cursor 也算一支成員手機的進度：新手機完成換機之後從那裡接著下載（sharing 的 SHARING-314.2），所以序號比它大的事件留著；完成過的、過期的和還沒有手機同意的換機不算。看的是清除當下 API 記著的進度，也就是每支手機最近一次下載帶的 cursor（SYNC-58.1），不是它拿到過的那一頁：手機把一頁存好、再下載一次之後，那一頁的事件才算它有了。沒有東西可以刪時，清除什麼都不改。
+WHEN the cleanup runs, the API SHALL delete in each group the events every member phone has, that is, the events whose sequence number is no greater than the cursor of the progress of any member phone of this group; as long as one member phone has no progress yet, this rule deletes none in this group. When a move that a phone has approved and that has neither finished nor expired (sharing's SHARING-368.1, SHARING-313.2) lists this group, the cursor of its item also counts as a member phone's progress: after finishing the move, the new phone continues downloading from there (sharing's SHARING-314.2), so the events with a sequence number greater than it stay; finished moves, expired moves and moves no phone has approved yet do not count. What is looked at is the progress the API records at the moment of the cleanup, that is, the cursor each phone's latest download carried (SYNC-58.1), not the page it has got: only after the phone stores a page and downloads again do that page's events count as ones it has. When there is nothing to delete, the cleanup changes nothing.
 
-#### Scenario: 兩支手機都有了
+#### Scenario: the two phones both have them
 
-- **WHEN** Taylor 的手機上傳了 A、B、C，兩支手機各從 cursor 3 下載；清除
-- **THEN** 三個事件都刪了：資料庫裡找不到它們的內容；兩支手機從 cursor 3 下載仍得到沒有事件的一頁，從 cursor 0、1、2 下載得到需要快照的回答
+- **WHEN** Taylor's phone uploaded A, B and C, and the two phones each downloaded from cursor 3; the cleanup runs
+- **THEN** the three events are all deleted: their content cannot be found in the database; the two phones downloading from cursor 3 still get a page with no events, and downloading from cursors 0, 1 and 2 gets the answer that a snapshot is needed
 
-#### Scenario: 只刪到最慢的那一支
+#### Scenario: deletes only up to the slowest one
 
-- **WHEN** Brisbane 有五個事件，Taylor 的手機的進度是 cursor 5，Casey 的手機的進度是 cursor 2；清除
-- **THEN** 序號 1、2 的事件刪了；Casey 的手機從 cursor 2 下載得到序號 3、4、5 的事件，和清除之前一模一樣
+- **WHEN** Brisbane has five events, Taylor's phone's progress is cursor 5, and Casey's phone's progress is cursor 2; the cleanup runs
+- **THEN** the events with sequence numbers 1 and 2 are deleted; Casey's phone downloading from cursor 2 gets the events with sequence numbers 3, 4 and 5, exactly the same as before the cleanup
 
-#### Scenario: 拿到一頁還不算有了
+#### Scenario: getting a page does not yet count as having them
 
-- **WHEN** Brisbane 有三個事件，兩支手機各從 cursor 0 下載，都得到這三個事件；清除；之後兩支手機各從 cursor 3 下載，再清除
-- **THEN** 第一次清除一個都沒有刪；第二次三個都刪了
+- **WHEN** Brisbane has three events, and the two phones each download from cursor 0, each getting these three events; the cleanup runs; afterwards the two phones each download from cursor 3, then the cleanup runs again
+- **THEN** the first cleanup deletes none; the second deletes all three
 
-#### Scenario: 自己上傳的事件
+#### Scenario: events it uploaded itself
 
-- **WHEN** Taylor 的手機從 cursor 0 下載之後上傳了 A；Casey 的手機的進度是 cursor 1；清除
-- **THEN** A 還在：上傳不改進度，Taylor 的手機的進度仍是 cursor 0
+- **WHEN** Taylor's phone uploads A after downloading from cursor 0; Casey's phone's progress is cursor 1; the cleanup runs
+- **THEN** A is still there: uploading does not change progress, and Taylor's phone's progress is still cursor 0
 
-#### Scenario: 還沒有進度的成員手機
+#### Scenario: a member phone with no progress yet
 
-- **WHEN** Brisbane 有三個事件，Taylor 的手機的進度是 cursor 3，Casey 的手機從來沒有下載過；清除
-- **THEN** 一個都沒有刪
+- **WHEN** Brisbane has three events, Taylor's phone's progress is cursor 3, and Casey's phone has never downloaded; the cleanup runs
+- **THEN** none is deleted
 
-#### Scenario: 只有一支成員手機的群組
+#### Scenario: a group with only one member phone
 
-- **WHEN** Brisbane 只有 Taylor 的手機這一支成員手機，它上傳了 A、B，再從 cursor 2 下載；清除
-- **THEN** A、B 都刪了
+- **WHEN** Brisbane's only member phone is Taylor's phone, which uploaded A and B, then downloaded from cursor 2; the cleanup runs
+- **THEN** A and B are each deleted
 
-#### Scenario: 進度變小了
+#### Scenario: the progress goes down
 
-- **WHEN** Brisbane 有五個事件，兩支手機的進度都是 cursor 5；之後 Taylor 的手機從 cursor 2 下載；清除
-- **THEN** 只刪了序號 1、2 的事件；Taylor 的手機從 cursor 2 下載仍得到序號 3、4、5 的事件
+- **WHEN** Brisbane has five events, and each of the two phones' progress is cursor 5; afterwards Taylor's phone downloads from cursor 2; the cleanup runs
+- **THEN** only the events with sequence numbers 1 and 2 are deleted; Taylor's phone downloading from cursor 2 still gets the events with sequence numbers 3, 4 and 5
 
-#### Scenario: 每個群組各算各的
+#### Scenario: each group counts its own
 
-- **WHEN** Taylor 的手機也建立了 Tokyo，Brisbane 和 Tokyo 各有兩個事件；兩支手機在 Brisbane 的進度都是 cursor 2，Taylor 的手機在 Tokyo 的進度是 cursor 0；清除
-- **THEN** Brisbane 的兩個事件刪了，Tokyo 的兩個都還在
+- **WHEN** Taylor's phone also created Tokyo, and Brisbane and Tokyo each have two events; each of the two phones' progress in Brisbane is cursor 2, and Taylor's phone's progress in Tokyo is cursor 0; the cleanup runs
+- **THEN** Brisbane's two events are deleted, and Tokyo's two are still there
 
-#### Scenario: 再清除一次
+#### Scenario: cleanup again
 
-- **WHEN** 清除刪了 Brisbane 的事件之後，用同一個時間再清除兩次
-- **THEN** 資料庫和第一次清除之後一模一樣
+- **WHEN** after the cleanup deleted Brisbane's events, the cleanup runs again two times, using the same time
+- **THEN** the database is exactly the same as after the first cleanup
 
-#### Scenario: 同意了、還沒完成的換機
+#### Scenario: a move approved and not yet finished
 
-- **WHEN** Brisbane 有五個事件，兩支手機的進度都是 cursor 5；一支新手機在 T 開始一個換機，Casey 的手機在 T 同意了它，列的 Brisbane 的 cursor 是 2；在 T+1,000 清除
-- **THEN** 只刪了序號 1、2 的事件
+- **WHEN** Brisbane has five events, and each of the two phones' progress is cursor 5; a new phone starts a move at T, Casey's phone approves it at T, and the cursor it lists for Brisbane is 2; cleanup at T+1,000
+- **THEN** only the events with sequence numbers 1 and 2 are deleted
 
-#### Scenario: 換機完成之後照新手機的進度
+#### Scenario: after the move finishes, the new phone's progress counts
 
-- **WHEN** 接著那支新手機完成那個換機，帶著一個事件，它的序號是 6；新手機從 cursor 2 下載，得到序號 3 到 6 的事件，再從 cursor 5 下載；清除
-- **THEN** 序號 1 到 5 的事件都刪了，序號 6 的還在
+- **WHEN** next, that new phone finishes that move, carrying one event, whose sequence number is 6; the new phone downloads from cursor 2, getting the events with sequence numbers 3 to 6, then downloads from cursor 5; the cleanup runs
+- **THEN** the events with sequence numbers 1 to 5 are all deleted, and the one with sequence number 6 is still there
 
-#### Scenario: 過期的換機不算
+#### Scenario: an expired move does not count
 
-- **WHEN** Brisbane 有五個事件，兩支手機的進度都是 cursor 5；一支新手機在 T 開始一個換機，Casey 的手機在 T 同意了它，列的 Brisbane 的 cursor 是 2；在 T+3,599,999 清除，在 T+3,600,000 再清除
-- **THEN** 第一次只刪了序號 1、2 的事件；第二次五個都刪了
+- **WHEN** Brisbane has five events, and each of the two phones' progress is cursor 5; a new phone starts a move at T, Casey's phone approves it at T, and the cursor it lists for Brisbane is 2; cleanup at T+3,599,999, and cleanup again at T+3,600,000
+- **THEN** the first time, only the events with sequence numbers 1 and 2 are deleted; the second time, all five are deleted
 
-### Requirement: SYNC-135.1 清除刪掉收到超過 30 天的事件
+### Requirement: SYNC-135.1 The cleanup deletes the events received more than 30 days ago
 
-WHEN 清除執行，the API SHALL 在每個群組刪掉收到時間比清除用的 API 的時間早超過 2,592,000,000 毫秒（30 天）的事件，連同這個群組序號比其中任何一個小的事件，不管成員手機有沒有它們；收到剛好滿 2,592,000,000 毫秒的事件不因為這條規則被刪。這條規則和 SYNC-134.3 各自算出刪到哪個序號，清除刪到比較大的那一個。
+WHEN the cleanup runs, the API SHALL delete in each group the events whose received time is earlier than the API's time the cleanup uses by more than 2,592,000,000 milliseconds (30 days), together with this group's events whose sequence number is smaller than that of any one of them, whether or not the member phones have them; an event received exactly 2,592,000,000 milliseconds before is not deleted because of this rule. This rule and SYNC-134.3 each work out which sequence number to delete up to, and the cleanup deletes up to the greater one.
 
-#### Scenario: 沒有手機拿過
+#### Scenario: no phone has got them
 
-- **WHEN** Taylor 的手機在 T 上傳了 A、B，沒有手機下載過；在 T+2,592,000,001 清除
-- **THEN** A、B 都刪了，資料庫裡找不到它們的內容
+- **WHEN** Taylor's phone uploaded A and B at T, and no phone has downloaded; cleanup at T+2,592,000,001
+- **THEN** A and B are each deleted, and their content cannot be found in the database
 
-#### Scenario: 剛好 30 天
+#### Scenario: exactly 30 days
 
-- **WHEN** 同樣的 A、B，在 T+2,592,000,000 清除
-- **THEN** 都還在
+- **WHEN** with the same A and B, cleanup at T+2,592,000,000
+- **THEN** they are still there
 
-#### Scenario: 只刪超過 30 天的
+#### Scenario: deletes only those received more than 30 days ago
 
-- **WHEN** A 在 T 上傳，B 在 T+D 上傳，C 在 T+2D 上傳，沒有手機下載過；在 T+31D 清除
-- **THEN** 只有 A 刪了：B 收到剛好滿 30 天，還在
+- **WHEN** A is uploaded at T, B at T+D and C at T+2D, and no phone has downloaded; cleanup at T+31D
+- **THEN** only A is deleted: B was received exactly 30 days before, and is still there
 
-#### Scenario: 序號比較小的一起刪
+#### Scenario: those with smaller sequence numbers are deleted with it
 
-- **WHEN** A 在 API 的時間是 T+5,000 時上傳，序號是 1；B 在 API 的時間是 T 時上傳，序號是 2；在 T+2,592,000,001 清除
-- **THEN** 兩個都刪了：B 超過 30 天；A 還差 4,999 毫秒，但它的序號比 B 小
+- **WHEN** A is uploaded when the API's time is T+5,000, with sequence number 1; B is uploaded when the API's time is T, with sequence number 2; cleanup at T+2,592,000,001
+- **THEN** the two are deleted: B is more than 30 days old; A is still 4,999 milliseconds short, but its sequence number is smaller than B's
 
-#### Scenario: 落後的手機
+#### Scenario: a phone that has fallen behind
 
-- **WHEN** Brisbane 有三個事件，Taylor 的手機的進度是 cursor 3，Casey 的手機的進度是 cursor 1；在 T+2,592,000,001 清除
-- **THEN** 三個都刪了；Casey 的手機從 cursor 1 下載得到需要快照的回答
+- **WHEN** Brisbane has three events, Taylor's phone's progress is cursor 3, and Casey's phone's progress is cursor 1; cleanup at T+2,592,000,001
+- **THEN** all three are deleted; Casey's phone downloading from cursor 1 gets the answer that a snapshot is needed
 
-#### Scenario: 兩條規則，刪到比較大的序號
+#### Scenario: two rules, deleting up to the greater sequence number
 
-- **WHEN** A 在 T 上傳，B、C、D、E 在 T+2D 上傳；在 T+31D 清除，清除之前兩支手機的進度都是 cursor 3，或都是 cursor 0
-- **THEN** 進度都是 cursor 3 時，序號 1、2、3 的事件刪了，4、5 還在；進度都是 cursor 0 時，只有 A 刪了
+- **WHEN** A is uploaded at T, and B, C, D and E at T+2D; cleanup at T+31D, the progress of each of the two phones before the cleanup being cursor 3, or each being cursor 0
+- **THEN** when each progress is cursor 3, the events with sequence numbers 1, 2 and 3 are deleted, and 4 and 5 are still there; when each progress is cursor 0, only A is deleted
 
-### Requirement: SYNC-136.2 cursor 比群組清到的序號小時回答需要快照
+### Requirement: SYNC-136.2 Answers that a snapshot is needed when the cursor is less than the sequence number the group is cleared to
 
-IF 成員手機下載時帶的 cursor 比這個群組清到的序號小，而請求沒有被 SYNC-59.1 拒絕，也不是該照 SYNC-171.1 回答從這裡接著的時候，THEN the API SHALL 回答需要快照，不回傳一頁，沒有事件的一頁也不回：狀態碼是 410，內容通過 SYNC-137.1 的判定，回應帶著 `Cache-Control: no-store`；並記下這支手機在這個群組的進度，和得到一頁時一樣是請求帶的 cursor 和這時 API 的時間（SYNC-58.1），所以這個 cursor 之後還存著的事件，不會因為每支手機都有了而被刪（SYNC-134.3）。cursor 等於群組清到的序號時不是這種情況：照 SYNC-57.3 回傳一頁，後面沒有事件時是沒有事件的一頁。
+IF the cursor a member phone's download carries is less than the sequence number this group is cleared to, and the request is not refused by SYNC-59.1 and is not a case for answering to continue from here as SYNC-171.1 says, THEN the API SHALL answer that a snapshot is needed, returning no page, not even a page with no events: the status code is 410, the body passes SYNC-137.1's judging, and the response carries `Cache-Control: no-store`; and record this phone's progress in this group, as for getting a page, as the cursor the request carries and the API's time then (SYNC-58.1), so the events still stored after this cursor are not deleted for every phone having them (SYNC-134.3). A cursor equal to the sequence number the group is cleared to is not this case: a page is returned as SYNC-57.3 says, a page with no events if there are no events after it.
 
-#### Scenario: 落後的手機
+#### Scenario: a phone that has fallen behind
 
-- **WHEN** Brisbane 的五個事件在 T+2,592,000,001 的清除裡都刪了；Casey 的手機送 `GET /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/events?after=2`
-- **THEN** API 回答需要快照（410），內容是 `{"error":"snapshot-needed"}`，標頭有 `Cache-Control: no-store`；不是沒有事件的一頁
+- **WHEN** Brisbane's five events were all deleted in the cleanup at T+2,592,000,001; Casey's phone sends `GET /groups/9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8/events?after=2`
+- **THEN** the API answers that a snapshot is needed (410), with the body `{"error":"snapshot-needed"}` and the header `Cache-Control: no-store`; it is not a page with no events
 
-#### Scenario: 清到的序號前後
+#### Scenario: around the sequence number the group is cleared to
 
-- **WHEN** Brisbane 有五個事件，清到的序號是 3；Taylor 的手機從 cursor 0、1、2、3、4、5、6 下載
-- **THEN** cursor 0、1、2 得到需要快照的回答；cursor 3 得到序號 4、5 的事件，cursor 4 得到序號 5 的事件，cursor 5 得到沒有事件的一頁；cursor 6 被拒絕，原因是內容不對（SYNC-59.1）
+- **WHEN** Brisbane has five events, and the sequence number it is cleared to is 3; Taylor's phone downloads from cursors 0, 1, 2, 3, 4, 5 and 6
+- **THEN** cursors 0, 1 and 2 get the answer that a snapshot is needed; cursor 3 gets the events with sequence numbers 4 and 5, cursor 4 gets the event with sequence number 5, and cursor 5 gets a page with no events; cursor 6 is refused with the reason invalid body (SYNC-59.1)
 
-#### Scenario: 事件全部刪掉的群組
+#### Scenario: a group whose events are all deleted
 
-- **WHEN** Brisbane 的五個事件都刪了；Taylor 的手機從 cursor 5 和 cursor 4 下載
-- **THEN** cursor 5 得到沒有事件的一頁；cursor 4 得到需要快照的回答
+- **WHEN** Brisbane's five events are all deleted; Taylor's phone downloads from cursor 5 and from cursor 4
+- **THEN** cursor 5 gets a page with no events; cursor 4 gets the answer that a snapshot is needed
 
-#### Scenario: 再問一次
+#### Scenario: asking again
 
-- **WHEN** Brisbane 的五個事件都刪了，Casey 的手機從 cursor 2 下載三次
-- **THEN** 三次都得到需要快照的回答
+- **WHEN** Brisbane's five events are all deleted, and Casey's phone downloads from cursor 2 three times
+- **THEN** each of the three times gets the answer that a snapshot is needed
 
-#### Scenario: 記下進度
+#### Scenario: recording the progress
 
-- **WHEN** Brisbane 有五個事件，兩支手機各從 cursor 5 下載，清除刪了這五個事件；Taylor 的手機再上傳 F、G，序號是 6、7，兩支手機在 T+2,000 各從 cursor 7 下載；之後 Casey 的手機在 T+9,000 從 cursor 2 下載
-- **THEN** 得到需要快照的回答；資料庫裡 Casey 的手機在 Brisbane 的進度是 cursor 2 和時間 1794983529000，不再是 cursor 7
+- **WHEN** Brisbane has five events, the two phones each download from cursor 5, and the cleanup deletes these five events; Taylor's phone then uploads F and G, with sequence numbers 6 and 7, and the two phones each download from cursor 7 at T+2,000; afterwards Casey's phone downloads from cursor 2 at T+9,000
+- **THEN** it gets the answer that a snapshot is needed; in the database, Casey's phone's progress in Brisbane is cursor 2 and time 1794983529000, no longer cursor 7
 
-#### Scenario: 之後的事件替它留著
+#### Scenario: the later events are kept for it
 
-- **WHEN** 接著清除
-- **THEN** F、G 都還在：Casey 的手機的進度是 cursor 2，所以它們不算每支手機都有了；Casey 的手機從 cursor 5 下載得到 F、G
+- **WHEN** next, the cleanup runs
+- **THEN** F and G are still there: Casey's phone's progress is cursor 2, so they do not count as every phone having them; Casey's phone downloading from cursor 5 gets F and G
 
-#### Scenario: 不是成員手機的手機
+#### Scenario: a phone that is not a member phone
 
-- **WHEN** Brisbane 的事件都刪了，Tokyo 還沒有建立；另一支註冊過、不是成員手機的手機從 cursor 0 下載 Brisbane 和 Tokyo
-- **THEN** 兩個請求都被拒絕，原因是不是成員（SYNC-49.3），得到的回應一模一樣
+- **WHEN** Brisbane's events are all deleted, and Tokyo has not been created yet; another phone, registered and not a member phone, downloads Brisbane and Tokyo from cursor 0
+- **THEN** the two requests are each refused with the reason not a member (SYNC-49.3), and get exactly the same responses
 
-#### Scenario: 寫法不對的下載
+#### Scenario: a malformed download
 
-- **WHEN** Brisbane 的五個事件都刪了，Casey 的手機的進度是 cursor 5；它下載時查詢是 `after=01`，或沒有查詢
-- **THEN** 都被拒絕，原因是內容不對；它的進度仍是 cursor 5
+- **WHEN** Brisbane's five events are all deleted, and Casey's phone's progress is cursor 5; its download has the query `after=01`, or no query
+- **THEN** each is refused with the reason invalid body; its progress is still cursor 5
 
-### Requirement: SYNC-137.1 需要快照的回答的判定
+### Requirement: SYNC-137.1 Judging the answer that a snapshot is needed
 
-The domain package SHALL 判定一個值是不是需要快照的回答的內容：值剛好只有原因一項、原因是 `snapshot-needed` 時才是；這種回答的狀態碼是 410。它不是事件 API 的拒絕，也不是一頁：SYNC-62.3 的判定都不收它。
+The domain package SHALL judge whether a value is the body of the answer that a snapshot is needed: a value is one only when it has exactly one item, the reason, and the reason is `snapshot-needed`; the status code of this answer is 410. It is not a refusal of the event API, nor a page: SYNC-62.3's judging accepts it as neither.
 
-#### Scenario: 是需要快照的回答
+#### Scenario: is the answer that a snapshot is needed
 
-- **WHEN** 值是 `{"error":"snapshot-needed"}`
-- **THEN** 是；它的狀態碼是 410
+- **WHEN** the value is `{"error":"snapshot-needed"}`
+- **THEN** it is one; its status code is 410
 
-#### Scenario: 不是需要快照的回答
+#### Scenario: not the answer that a snapshot is needed
 
-- **WHEN** 值多帶一項，例如清到的序號、cursor 或群組 ID；原因是 `Snapshot-Needed`、後面多一個空白的 `snapshot-needed `、`not-a-member`、`group-full`、`request`，或不是文字；沒有原因；或值是空的物件、空值、文字 `snapshot-needed`、陣列或數字
-- **THEN** 都不是
+- **WHEN** the value carries an extra item, such as the sequence number the group is cleared to, a cursor or a group ID; the reason is `Snapshot-Needed`, `snapshot-needed ` with one extra space at the end, `not-a-member`, `group-full`, `request`, or not text; there is no reason; or the value is an empty object, null, the text `snapshot-needed`, an array or a number
+- **THEN** none is one
 
-#### Scenario: 不是拒絕，也不是一頁
+#### Scenario: not a refusal, nor a page
 
-- **WHEN** 把 `{"error":"snapshot-needed"}` 交給事件 API 的拒絕的判定和一頁的判定（SYNC-62.3）
-- **THEN** 都不是
+- **WHEN** `{"error":"snapshot-needed"}` is given to the judging of the event API's refusals and the judging of a page (SYNC-62.3)
+- **THEN** it is neither
 
-### Requirement: SYNC-138.1 清除讓出群組的空間，序號不重給
+### Requirement: SYNC-138.1 The cleanup frees a group's space, and sequence numbers are not given again
 
-WHEN 清除刪掉一個群組的事件，the API SHALL 讓它們的大小不再算進群組存著的事件的大小，所以之後的上傳照 SYNC-56.1 算空間時只算還存著的事件；群組最新的序號不變，之後上傳的事件接著它拿序號，刪掉的事件的序號不再給別的事件。
+WHEN the cleanup deletes a group's events, the API SHALL no longer count their sizes in the size of the events the group stores, so later uploads count only the events still stored when working out the space as SYNC-56.1 says; the group's latest sequence number does not change, events uploaded later take sequence numbers following it, and the sequence numbers of deleted events are not given to other events.
 
-#### Scenario: 存滿的群組清出空間
+#### Scenario: a full group clears space
 
-- **WHEN** Brisbane 只有 Taylor 的手機這一支成員手機，存著 160 個 65,536 bytes 的事件，剛好 10,485,760 bytes，再上傳一個 41 bytes 的事件被拒絕，原因是群組滿了；Taylor 的手機從 cursor 2 下載，清除；之後它依序送三個上傳請求：三個 65,536 bytes 的事件；兩個 65,536 bytes 的事件；一個 41 bytes 的事件
-- **THEN** 清除刪了序號 1、2 的事件，讓出 131,072 bytes：第一個請求被拒絕，原因是群組滿了；第二個存下，序號是 161、162，群組又剛好存著 10,485,760 bytes；第三個被拒絕，原因是群組滿了
+- **WHEN** Brisbane's only member phone is Taylor's phone, and it stores 160 events of 65,536 bytes, exactly 10,485,760 bytes; uploading one more event of 41 bytes is refused with the reason group full; Taylor's phone downloads from cursor 2, and the cleanup runs; afterwards it sends three upload requests, in order: three events of 65,536 bytes; two events of 65,536 bytes; one event of 41 bytes
+- **THEN** the cleanup deletes the events with sequence numbers 1 and 2, freeing 131,072 bytes: the first request is refused with the reason group full; the second is stored, with sequence numbers 161 and 162, and the group again stores exactly 10,485,760 bytes; the third is refused with the reason group full
 
-#### Scenario: 序號接著給
+#### Scenario: sequence numbers continue
 
-- **WHEN** Brisbane 的三個事件都刪了，Taylor 的手機上傳 D
-- **THEN** D 的序號是 4；從 cursor 3 下載得到 D
+- **WHEN** Brisbane's three events are all deleted, and Taylor's phone uploads D
+- **THEN** D's sequence number is 4; downloading from cursor 3 gets D
 
-### Requirement: SYNC-139.1 清除刪掉的事件再上傳時是新的事件
+### Requirement: SYNC-139.1 An event the cleanup deleted is a new event when uploaded again
 
-WHEN 上傳的請求裡有清除已經刪掉的事件的事件 ID，the API SHALL 把它當成這個群組還沒有的事件：照 SYNC-50.1 給它群組的下一個序號，存下這次的內容，記下這次上傳的裝置 ID、鑰匙世代和收到時間，也照 SYNC-55.1 和 SYNC-56.1 檢查；群組還存著的事件仍照 SYNC-51.1 只存一次。API 不記得刪掉的事件。
+WHEN an upload request has the event ID of an event the cleanup has already deleted, the API SHALL treat it as an event this group does not have yet: give it the group's next sequence number as SYNC-50.1 says, store this time's content, record the uploader's device ID, the key epoch and the received time of this upload, and also check it as SYNC-55.1 and SYNC-56.1 say; the events the group still stores are still stored only once as SYNC-51.1 says. The API does not remember deleted events.
 
-#### Scenario: 刪掉之後再上傳
+#### Scenario: uploaded again after being deleted
 
-- **WHEN** Taylor 的手機在 T 上傳的 A 序號是 1，被清除刪了；Casey 的手機在 T+5,000 用 A 的事件 ID 和別的內容上傳
-- **THEN** API 回答序號 2；從 cursor 1 下載得到它，帶著這次的內容、Casey 的手機的裝置 ID 和收到時間 1794983525000
+- **WHEN** A, uploaded by Taylor's phone at T, has sequence number 1 and was deleted by the cleanup; Casey's phone uploads with A's event ID and other content at T+5,000
+- **THEN** the API answers with sequence number 2; downloading from cursor 1 gets it, carrying this time's content, Casey's phone's device ID and received time 1794983525000
 
-#### Scenario: 有刪了的，也有還在的
+#### Scenario: some deleted, some still there
 
-- **WHEN** Brisbane 有 A、B、C，清到的序號是 2；一個請求依序上傳 C、A、D
-- **THEN** 回答的序號依序是 3、4、5
+- **WHEN** Brisbane has A, B and C, and the sequence number it is cleared to is 2; one request uploads C, A and D, in order
+- **THEN** the sequence numbers answered are, in order, 3, 4 and 5
 
-#### Scenario: 鑰匙世代照新的事件檢查
+#### Scenario: the key epoch is checked as for a new event
 
-- **WHEN** A 被清除刪了之後，Taylor 的手機用鑰匙世代 2 再上傳 A
-- **THEN** 被拒絕，原因是鑰匙世代，回應說群組現在的鑰匙世代是 1
+- **WHEN** after A is deleted by the cleanup, Taylor's phone uploads A again under key epoch 2
+- **THEN** it is refused with the reason key epoch, and the response says the group's current key epoch is 1
 
-### Requirement: SYNC-140.1 清除和請求同時進行
+### Requirement: SYNC-140.1 The cleanup runs at the same time as requests
 
-The API SHALL 讓清除和上傳、下載同時進行時，每個請求得到的回答都是清除在它之前做完、或在它之後才開始時會得到的一種：下載得到的是從 cursor 的下一個序號開始、中間沒有缺號的一頁，或需要快照的回答，不會是從更後面的序號開始的一頁，cursor 之後的事件被刪掉時也不會是沒有事件的一頁；上傳的事件照常拿到群組的下一個序號，一個接一個；幾個清除同時執行時，每個事件的大小只從群組存著的事件的大小扣掉一次。
+The API SHALL, when the cleanup runs at the same time as uploads and downloads, give each request an answer it would get if the cleanup had been done before it or started only after it: a download gets a page starting from the sequence number after the cursor, with no gap, or the answer that a snapshot is needed, never a page starting from a later sequence number, nor a page with no events when the events after the cursor are deleted; uploaded events get the group's next sequence numbers as usual, one after another; when several cleanups run at the same time, each event's size is subtracted from the size of the events the group stores only once.
 
-#### Scenario: 兩個清除、三支下載的手機和一支上傳的手機
+#### Scenario: two cleanups, three downloading phones and one uploading phone
 
-- **WHEN** Taylor 的手機、Casey 的手機和另外兩支手機都是 Brisbane 的成員手機，各把請求送到自己的一個 API，四個 API 連同一個真的 PostgreSQL，各有自己的連線，像 Workers 上每個請求那樣；連續 20 輪，每一輪 Taylor 的手機先上傳五個事件，接著同時進行：另外三支手機各接連下載十二次，cursor 是這一輪上傳之前群組最新的序號，每三次裡有一次是它加 2；Taylor 的手機再上傳三個事件；第一個下載得到回答之後，兩個清除同時開始，用的時間都比這些事件的收到時間晚 31 天，每一輪比上一輪晚 1 毫秒開始，到 3 毫秒為止再從 0 起
-- **THEN** 每個下載得到的不是需要快照的回答，就是從它的 cursor 的下一個序號開始、中間沒有缺號的一頁，沒有一個得到沒有事件的一頁，兩種回答都有；每一輪的八個事件依序拿到群組接下來的八個序號；20 輪之後再清除一次，Taylor 的手機還能上傳剛好 10,485,760 bytes 的事件，再多一個 41 bytes 的事件就被拒絕，原因是群組滿了
+- **WHEN** Taylor's phone, Casey's phone and two other phones are all member phones of Brisbane, each sending its requests to an API of its own, the four APIs connected to the same real PostgreSQL, each with its own connection, as each request on Workers has; for 20 rounds in a row, in each round Taylor's phone first uploads five events, and then these run at the same time: the three other phones each download twelve times one after another, the cursor being the group's latest sequence number before this round's upload, and one in every three times being it plus 2; Taylor's phone uploads three more events; after the first download gets its answer, two cleanups start at the same time, each using a time 31 days later than these events' received time, starting 1 millisecond later each round than in the previous round, and starting from 0 again after reaching 3 milliseconds
+- **THEN** each download gets either the answer that a snapshot is needed or a page starting from the sequence number after its cursor, with no gap; none gets a page with no events, and the two kinds of answer both occur; the eight events of each round get the group's next eight sequence numbers in order; after the 20 rounds, cleanup again, and Taylor's phone can still upload events of exactly 10,485,760 bytes, and one more event of 41 bytes is refused with the reason group full
 
-### Requirement: SYNC-141.6 清除不移除沒有交接的手機，也不改群組的其他東西
+### Requirement: SYNC-141.6 The cleanup does not remove phones without a handover, nor change anything else of the group
 
-The API SHALL 讓清除只刪 SYNC-134.3、SYNC-135.1、SYNC-142.1 到 SYNC-144.1、SYNC-147.1、SYNC-148.1、SYNC-151.1、SYNC-321.2、SYNC-322.2 和 SYNC-379.1 說的東西，只把 SYNC-152.1 說的手機當成退出：除了那一條說的，註冊過的裝置和它的公開金鑰、群組、它的成員手機、被接手和被換機取代的手機的紀錄、鑰匙世代、群組需不需要換鑰匙、群組最新的序號和每支成員手機的進度都不因為清除而變，不管一支手機多久沒有同步；所以 API 沒有存著交接的成員手機，也就是建立群組的、下載過事件的和完成換機的手機，很久沒有同步仍是成員手機，它簽名的請求照常通過檢查，可以照常上傳。
+The API SHALL make the cleanup delete only what SYNC-134.3, SYNC-135.1, SYNC-142.1 to SYNC-144.1, SYNC-147.1, SYNC-148.1, SYNC-151.1, SYNC-321.2, SYNC-322.2 and SYNC-379.1 say, and treat as having left only the phones SYNC-152.1 says: apart from what that requirement says, registered devices and their public keys, groups and their member phones, the records of phones taken over and of phones replaced by moving to a new phone, key epochs, whether a group needs a key rotation, groups' latest sequence numbers and each member phone's progress do not change because of the cleanup, however long a phone has not synced; so a member phone for which the API stores no handover, that is, the phone that created the group, a phone that downloaded events and a phone that finished a move, is still a member phone after not syncing for a long time, the requests it signs pass the checks as usual, and it can upload as usual.
 
-#### Scenario: 一年沒有同步的手機
+#### Scenario: a phone that has not synced for a year
 
-- **WHEN** Casey 的手機在 T 從 cursor 0 下載之後不再送請求；Taylor 的手機在 T+364D 上傳 A；在 T+365D 清除；之後 Casey 的手機上傳 B，再從 cursor 0 下載
-- **THEN** 清除之後，資料庫裡 Casey 的手機的公開金鑰還在，它在 Brisbane 的進度仍是 cursor 0 和時間 T；B 存下，序號是 2；下載得到 A 和 B
+- **WHEN** Casey's phone sends no more requests after downloading from cursor 0 at T; Taylor's phone uploads A at T+364D; cleanup at T+365D; afterwards Casey's phone uploads B, then downloads from cursor 0
+- **THEN** after the cleanup, Casey's phone's public key is still in the database, and its progress in Brisbane is still cursor 0 and time T; B is stored, with sequence number 2; the download gets A and B
 
-#### Scenario: 被換機取代的手機的紀錄
+#### Scenario: the record of a phone replaced by moving to a new phone
 
-- **WHEN** 一支新手機在 T 完成了 Casey 的手機的換機；在 T+365D 清除；之後 Casey 的手機從 cursor 0 下載 Brisbane
-- **THEN** 被拒絕，原因是不是成員，回應仍有 `x-replaced: transfer`；Brisbane 仍需要換鑰匙
+- **WHEN** a new phone finished Casey's phone's move at T; cleanup at T+365D; afterwards Casey's phone downloads Brisbane from cursor 0
+- **THEN** it is refused with the reason not a member, the response still having `x-replaced: transfer`; Brisbane still needs a key rotation
 
-#### Scenario: 群組的鑰匙世代和序號
+#### Scenario: the group's key epoch and sequence numbers
 
-- **WHEN** Brisbane 的三個事件在 T+31D 的清除裡都刪了；之後 Taylor 的手機用鑰匙世代 2 上傳一個事件，再用鑰匙世代 1 上傳它
-- **THEN** 前一次被拒絕，原因是鑰匙世代，回應說群組現在的鑰匙世代是 1；後一次存下，序號是 4
+- **WHEN** Brisbane's three events were all deleted in the cleanup at T+31D; afterwards Taylor's phone uploads an event under key epoch 2, then uploads it under key epoch 1
+- **THEN** the former is refused with the reason key epoch, and the response says the group's current key epoch is 1; the latter is stored, with sequence number 4
 
-### Requirement: SYNC-142.1 清除刪掉過期的邀請的名片
+### Requirement: SYNC-142.1 The cleanup deletes the cards of expired invites
 
-WHEN 清除執行，the API SHALL 刪掉每個已經到期的邀請的名片和名片的 cursor，也就是到期時間不比清除用的 API 的時間晚的邀請（sharing）；邀請的代號、群組、時間和有沒有被撤回都留著，所以它的代號仍是 API 見過的，不能再用（SHARING-80.1）。還沒到期的邀請不變。
+WHEN the cleanup runs, the API SHALL delete the card and the card's cursor of every invite that has expired, that is, every invite whose expiry time is no later than the API's time the cleanup uses (sharing); the invite's code, group, times and whether it was revoked all stay, so its code is still one the API has seen, and cannot be used again (SHARING-80.1). Invites that have not expired do not change.
 
-#### Scenario: 過期的邀請
+#### Scenario: an expired invite
 
-- **WHEN** Taylor 的手機在 T 用代號 A 和名片 X 建立了 Brisbane 的邀請，它的到期時間是 T+604,800,000；在 T+604,799,999 清除，再在 T+604,800,000 清除
-- **THEN** 第一次清除之後，資料庫裡還找得到名片 X；第二次之後找不到，不論是原始的 bytes、十六進位還是 Base64
+- **WHEN** Taylor's phone created Brisbane's invite with code A and card X at T, its expiry time being T+604,800,000; cleanup at T+604,799,999, and cleanup again at T+604,800,000
+- **THEN** after the first cleanup, card X can still be found in the database; after the second, it cannot be found, whether as raw bytes, hexadecimal or Base64
 
-#### Scenario: 代號仍不能再用
+#### Scenario: the code still cannot be used again
 
-- **WHEN** 接著 API 的時間是 T+604,800,000，Taylor 的手機用代號 A 建立邀請，再用代號 B 建立邀請
-- **THEN** 前者被拒絕，原因是沒有這個邀請；後者建立好了
+- **WHEN** next, with the API's time at T+604,800,000, Taylor's phone creates an invite with code A, then creates an invite with code B
+- **THEN** the former is refused with the reason no such invite; the latter is created
 
-#### Scenario: 還沒到期的邀請
+#### Scenario: an invite that has not expired
 
-- **WHEN** Brisbane 有 T 建立的代號 A、名片 X 的邀請，Casey 的手機建立的 Tokyo 有 T+3D 建立的代號 B、名片 Y 的邀請；在 T+7D 清除；API 的時間是 T+7D 時，Taylor 的手機讀代號 B
-- **THEN** 資料庫裡找不到名片 X；讀代號 B 得到名片 Y，到期時間仍是 T+10D
+- **WHEN** Brisbane has an invite created at T with code A and card X, and Tokyo, which Casey's phone created, has an invite created at T+3D with code B and card Y; cleanup at T+7D; with the API's time at T+7D, Taylor's phone reads code B
+- **THEN** card X cannot be found in the database; reading code B gets card Y, with the expiry time still T+10D
 
-### Requirement: SYNC-151.1 清除刪掉過期的邀請的加入申請
+### Requirement: SYNC-151.1 The cleanup deletes the join requests of expired invites
 
-WHEN 清除執行，the API SHALL 刪掉每個已經到期的邀請底下的每一個加入申請（sharing 的 SHARING-112.1），也就是到期時間不比清除用的 API 的時間晚的邀請，不看它的名片還在不在；刪掉的申請，內容不留在資料庫裡。還沒到期的邀請的申請不變。
+WHEN the cleanup runs, the API SHALL delete every join request under every invite that has expired (sharing's SHARING-112.1), that is, every invite whose expiry time is no later than the API's time the cleanup uses, whether or not its card is still there; the content of a deleted request does not stay in the database. The requests of invites that have not expired do not change.
 
-#### Scenario: 過期的邀請的申請
+#### Scenario: the requests of an expired invite
 
-- **WHEN** Taylor 的手機在 T 用代號 A 建立了 Brisbane 的邀請，它的到期時間是 T+604,800,000；Casey 的手機在 T、另一支手機在 T+1D 各在代號 A 送出了申請 P 和 Q；在 T+604,799,999 清除，再在 T+604,800,000 清除
-- **THEN** 第一次清除之後，資料庫裡還找得到 P 和 Q；第二次之後都找不到，不論是原始的 bytes、十六進位還是 Base64
+- **WHEN** Taylor's phone created Brisbane's invite with code A at T, its expiry time being T+604,800,000; Casey's phone at T and another phone at T+1D sent requests P and Q, respectively, under code A; cleanup at T+604,799,999, and cleanup again at T+604,800,000
+- **THEN** after the first cleanup, P and Q can still be found in the database; after the second, neither can be found, whether as raw bytes, hexadecimal or Base64
 
-#### Scenario: 還沒到期的邀請的申請
+#### Scenario: the requests of an invite that has not expired
 
-- **WHEN** Brisbane 有 T 建立的代號 A 的邀請，Casey 的手機在它底下送出了申請 P；Casey 的手機建立的 Tokyo 有 T+3D 建立的代號 B 的邀請，Taylor 的手機在它底下送出了申請 Q；在 T+7D 清除
-- **THEN** 資料庫裡找不到 P，還找得到 Q
+- **WHEN** Brisbane has an invite created at T with code A, under which Casey's phone sent request P; Tokyo, which Casey's phone created, has an invite created at T+3D with code B, under which Taylor's phone sent request Q; cleanup at T+7D
+- **THEN** P cannot be found in the database, and Q can still be found
 
-#### Scenario: 過期之後群組建立了新的邀請
+#### Scenario: the group created a new invite after the expiry
 
-- **WHEN** 代號 A 的邀請在 T 建立，Casey 的手機在它底下送出了申請 P；在 T+604,800,000，Taylor 的手機用代號 B 建立 Brisbane 的邀請，Casey 的手機在代號 B 送出申請 Q；在 T+604,800,000 清除
-- **THEN** 資料庫裡找不到 P，還找得到 Q
+- **WHEN** the invite with code A was created at T, and Casey's phone sent request P under it; at T+604,800,000, Taylor's phone creates Brisbane's invite with code B, and Casey's phone sends request Q under code B; cleanup at T+604,800,000
+- **THEN** P cannot be found in the database, and Q can still be found
 
-### Requirement: SYNC-152.1 清除把同意了卻超過 30 天沒有下載過事件的手機當成退出
+### Requirement: SYNC-152.1 The cleanup treats a phone that was approved but has downloaded no events for more than 30 days as having left
 
-WHEN 清除執行，the API SHALL 讓每一支符合這兩項的成員手機不再是那個群組的成員手機，做的事和它自己送了退出的請求一樣（sharing 的 SHARING-254.1、SHARING-255.1）：API 還存著它在這個群組的交接，也就是它被同意或被同意接手之後，還沒有下載這個群組的事件並得到一頁（sharing 的 SHARING-185.1）；而且它在這個群組的進度的時間，比清除當下 API 的時間早超過 2,592,000,000 毫秒（30 天），剛好 30 天的不算。它的進度的時間是它被同意的時間（sharing 的 SHARING-173.2），之後它的下載得到需要快照或從這裡接著的回答時，是那時 API 的時間（SYNC-136.2、SYNC-171.1）；問結果和問快照都不改它。和退出一樣：它的進度、它是不是在等快照、給它的快照、給它的鑰匙的 box 和它的交接都不再存著；群組還有別的成員手機時記成需要換鑰匙，鑰匙世代不變；它是群組最後一支成員手機時刪除群組。之後它和退出的手機一樣對待（sharing 的 SHARING-257.1）：它對這個群組的每個請求都被拒絕，原因是不是成員，回應不帶 `x-replaced`；它的裝置身分和它在別的群組的成員手機資格都不變；它可以用新的邀請再申請。清除先做這件事，再算每支成員手機都有了的事件（SYNC-134.3），所以這一次清除就不再算它的進度；它同意了、還沒完成的換機從此作廢（sharing 的 SHARING-313.2），那個換機的 cursor 到它過期為止仍照 SYNC-134.3 算。它的下載和清除同時到時，結果是清除在那個下載之前做完、或在它之後才開始時的那一種：它得到一頁而仍是成員手機，或它已經不是成員手機而下載被拒絕。API 沒有存著交接的成員手機不因此移除（SYNC-141.6）。
+WHEN the cleanup runs, the API SHALL make every member phone that meets these two conditions no longer a member phone of that group, doing what it does when that phone itself sends the leave request (sharing's SHARING-254.1, SHARING-255.1): the API still keeps its handover in this group, that is, after it was approved or approved to take over, it has not yet downloaded this group's events and got a page (sharing's SHARING-185.1); and the time of its progress in this group is earlier than the API's time at the moment of the cleanup by more than 2,592,000,000 milliseconds (30 days), exactly 30 days not counting. The time of its progress is the time it was approved (sharing's SHARING-173.2), and, once a later download of it gets the answer that a snapshot is needed or the answer to continue from here, the API's time then (SYNC-136.2, SYNC-171.1); asking for the result and asking whether there is a snapshot do not change it. As with leaving: its progress, whether it is waiting for a snapshot, the snapshot for it, the key boxes for it and its handover are no longer kept; when the group has other member phones, the group is recorded as needing a key rotation, and the key epoch does not change; when it is the group's last member phone, the group is deleted. After that it is treated as a phone that has left (sharing's SHARING-257.1): each of its requests to this group is refused with the reason not a member, the response not carrying `x-replaced`; its device identity and its being a member phone of other groups do not change; it can send a request again with a new invite. The cleanup does this first, and then works out the events every member phone has (SYNC-134.3), so this same cleanup no longer counts its progress; a move it approved that has not finished becomes stale from then on (sharing's SHARING-313.2), and that move's cursor is still counted as SYNC-134.3 says until the move expires. When its download and the cleanup arrive together, the result is the one there would be if the cleanup finished before that download or started only after it: it gets a page and is still a member phone, or it is no longer a member phone and the download is refused. Member phones whose handover the API does not keep are not removed because of this (SYNC-141.6).
 
-#### Scenario: 超過 30 天
+#### Scenario: more than 30 days
 
-- **WHEN** Taylor 的手機在 T 同意 Casey，Casey 的手機之後沒有送過請求；在 T+2,592,000,000 清除，再在 T+2,592,000,001 清除；之後 API 的時間是 T+2,592,000,001
-- **THEN** 第一次之後 Casey 的手機仍是 Brisbane 的成員手機，問代號 A 的結果仍得到同意了；第二次之後它不是：資料庫裡找不到 B 和 K，不論是原始的 bytes、十六進位還是 Base64；它下載 Brisbane 被拒絕，原因是不是成員，回應沒有 `x-replaced`；它問代號 A 的結果被拒絕，原因是沒有這個邀請；Taylor 的手機上傳一個事件被拒絕，原因是需要換鑰匙，回應列的成員手機只有它自己
+- **WHEN** Taylor's phone approves Casey at T, and Casey's phone sends no request after that; cleanup at T+2,592,000,000, then at T+2,592,000,001; after that, the API's time is T+2,592,000,001
+- **THEN** after the first, Casey's phone is still a member phone of Brisbane, and asking for the result of code A still gets that it is approved; after the second it is not: B and K cannot be found in the database, whether as raw bytes, hexadecimal or Base64; its download of Brisbane is refused with the reason not a member, the response without `x-replaced`; its asking for the result of code A is refused with the reason no such invite; Taylor's phone uploading an event is refused with the reason key rotation needed, and the only member phone the response lists is Taylor's phone itself
 
-#### Scenario: 給它的快照和鑰匙的 box
+#### Scenario: the snapshot and the key box for it
 
-- **WHEN** Dana 的手機也是 Brisbane 的成員手機；Taylor 的手機在 T 同意 Casey；API 的時間是 T+10D 時，Taylor 的手機替 Casey 的手機上傳完整的快照 S2，再移除 Dana，換鑰匙的請求有給 Casey 的手機的 box BC 和給它自己的 box BT；在 T+30D+1 清除
-- **THEN** 資料庫裡找不到 S2 的任何一塊和 BC；BT 仍剛好一份
+- **WHEN** Dana's phone is also a member phone of Brisbane; Taylor's phone approves Casey at T; at the API's time T+10D, Taylor's phone uploads the complete snapshot S2 for Casey's phone, then removes Dana, the key rotation request carrying the box BC for Casey's phone and the box BT for Taylor's phone itself; cleanup at T+30D+1
+- **THEN** neither any chunk of S2 nor BC can be found in the database; there is still exactly one copy of BT
 
-#### Scenario: 之後下載過、得到需要快照的回答
+#### Scenario: downloaded later, getting the answer that a snapshot is needed
 
-- **WHEN** Brisbane 有事件 A，S 涵蓋的序號是 1；Taylor 的手機在 T 用 cursor 1 同意 Casey，再下載到 cursor 2；清除，A 刪了；API 的時間是 T+20D 時，Casey 的手機從 cursor 0 下載，得到需要快照的回答；在 T+30D+1 清除，S 刪了；API 的時間是 T+40D 時，Casey 的手機問快照，被拒絕，原因是沒有快照；在 T+50D 清除，再在 T+50D+1 清除
-- **THEN** 三次清除裡，前兩次之後 Casey 的手機問代號 A 的結果都得到同意了；第三次之後它下載 Brisbane 被拒絕，原因是不是成員
+- **WHEN** Brisbane has event A, and the sequence number S covers is 1; Taylor's phone approves Casey with cursor 1 at T, then downloads to cursor 2; the cleanup runs, and A is deleted; at the API's time T+20D, Casey's phone downloads from cursor 0 and gets the answer that a snapshot is needed; cleanup at T+30D+1, and S is deleted; at the API's time T+40D, Casey's phone asks whether there is a snapshot and is refused with the reason no snapshot; cleanup at T+50D, then at T+50D+1
+- **THEN** of the three cleanups, after each of the first two, Casey's phone asking for the result of code A gets that it is approved; after the third, its download of Brisbane is refused with the reason not a member
 
-#### Scenario: 下載過事件的手機
+#### Scenario: a phone that has downloaded events
 
-- **WHEN** Taylor 的手機在 T 同意 Casey；Casey 的手機在 T 從 cursor 0 下載 Brisbane，得到一頁，之後不再送請求；在 T+365D 清除；之後 API 的時間是 T+365D，Casey 的手機從 cursor 1 下載 Brisbane，Taylor 的手機上傳一個事件
-- **THEN** 下載得到沒有事件的一頁；上傳的事件存下，序號是 2
+- **WHEN** Taylor's phone approves Casey at T; Casey's phone downloads Brisbane from cursor 0 at T, gets a page, and sends no more requests after that; cleanup at T+365D; after that, at the API's time T+365D, Casey's phone downloads Brisbane from cursor 1, and Taylor's phone uploads an event
+- **THEN** the download gets a page with no events; the uploaded event is stored, with sequence number 2
 
-#### Scenario: 被同意接手的手機
+#### Scenario: a phone approved to take over
 
-- **WHEN** Dana 的手機也是 Brisbane 的成員手機；Taylor 的手機在 T 同意 Casey 的手機接手 Dana 的手機；在 T+30D+1 清除；之後 Casey 的手機和 Dana 的手機各從 cursor 0 下載 Brisbane
-- **THEN** 都被拒絕，原因是不是成員；Casey 的手機得到的回應沒有 `x-replaced`，Dana 的手機得到的仍有 `x-replaced: takeover`
+- **WHEN** Dana's phone is also a member phone of Brisbane; at T, Taylor's phone approves Casey's phone taking over Dana's phone; cleanup at T+30D+1; after that, Casey's phone and Dana's phone each download Brisbane from cursor 0
+- **THEN** each is refused with the reason not a member; the response Casey's phone gets has no `x-replaced`, and the one Dana's phone gets still has `x-replaced: takeover`
 
-#### Scenario: 最後一支成員手機
+#### Scenario: the last member phone
 
-- **WHEN** Taylor 的手機在 T 同意 Casey，再退出 Brisbane；在 T+30D+1 清除；之後 API 的時間是 T+30D+1，另一支註冊過的手機建立 Brisbane，上傳一個事件，再用代號 A 建立邀請
-- **THEN** 清除之後資料庫裡找不到 E 和 B；群組建立好了，那個事件的序號是 1，鑰匙世代是 1；建立邀請被拒絕，原因是沒有這個邀請
+- **WHEN** Taylor's phone approves Casey at T, then leaves Brisbane; cleanup at T+30D+1; after that, at the API's time T+30D+1, another registered phone creates Brisbane, uploads an event, then creates an invite with code A
+- **THEN** after the cleanup, E and B cannot be found in the database; the group is created, that event's sequence number is 1, and the key epoch is 1; creating the invite is refused with the reason no such invite
 
-#### Scenario: 這一次清除就不算它的進度
+#### Scenario: this same cleanup does not count its progress
 
-- **WHEN** Taylor 的手機在 T 同意 Casey；API 的時間是 T+10D 時，Taylor 的手機上傳事件 F，再下載到 cursor 2；在 T+30D+1 清除
-- **THEN** E 和 F 都刪了
+- **WHEN** Taylor's phone approves Casey at T; at the API's time T+10D, Taylor's phone uploads event F, then downloads to cursor 2; cleanup at T+30D+1
+- **THEN** E and F are deleted
 
-#### Scenario: 它的第一個下載和清除同時到
+#### Scenario: its first download and the cleanup arrive together
 
-- **WHEN** 連續 3 輪，每一輪有 8 個群組，各由一支手機建立，各有另一支手機被它同意、還沒下載過；第 r 輪的在 T+rD 同意，r 從 0 起；每支被同意的手機把請求送到自己的一個 API，八個 API 連同一個真的 PostgreSQL，各有自己的連線，像 Workers 上每個請求那樣；每一輪 API 的時間是 T+rD+30D+1，同時進行：這一輪的每支被同意的手機接連下載自己的群組三次，從 cursor 0 開始，得到一頁就從那一頁最後的序號接著；第一支馬上開始，第二到第七支一支比一支晚幾毫秒開始，第八支等一個清除做完才開始；第一支得到第一個回答之後，兩個清除用 T+rD+30D+1 開始，第二個晚 2 毫秒
-- **THEN** 兩個清除都做完；每支手機的三個下載，不是都得到一頁，就是都被拒絕、原因是不是成員，沒有別的回答；都得到一頁的，第一頁剛好是同意它的請求帶的那個事件，它仍是成員手機，在 T+365D 再清除之後也還是；都被拒絕的不再是成員手機；兩種手機都至少有 3 支
+- **WHEN** for 3 rounds in a row, each round has 8 groups, each created by one phone, each with another phone that this phone approved and that has not downloaded yet; those of round r are approved at T+rD, r starting from 0; each approved phone sends its requests to an API of its own, the eight APIs connected to the same real PostgreSQL, each with its own connection, as each request on Workers has; in each round, at the API's time T+rD+30D+1, these happen at the same time: each approved phone of this round downloads its own group three times one after another, starting from cursor 0, and on getting a page continuing from that page's last sequence number; the first starts at once, the second to the seventh each start a few milliseconds later than the one before, and the eighth starts only after a cleanup is done; after the first gets its first answer, two cleanups start with T+rD+30D+1, the second 2 milliseconds later
+- **THEN** the two cleanups are both done; the three downloads of each phone either all get a page or are all refused with the reason not a member, with no other answer; for a phone whose downloads all get a page, the first page is exactly the event the request approving it carried, and it is still a member phone, and still is after the cleanup runs again at T+365D; a phone whose downloads are all refused is no longer a member phone; each of the two kinds of phones has at least 3
 
-#### Scenario: 它在別的群組
+#### Scenario: it is in another group
 
-- **WHEN** Casey 的手機建立了 Tokyo；Taylor 的手機在 T 同意 Casey；在 T+30D+1 清除；之後 Casey 的手機從 cursor 0 下載 Tokyo
-- **THEN** 得到一頁；資料庫裡 Casey 的手機的公開金鑰還在
+- **WHEN** Casey's phone created Tokyo; Taylor's phone approves Casey at T; cleanup at T+30D+1; after that, Casey's phone downloads Tokyo from cursor 0
+- **THEN** it gets a page; Casey's phone's public key is still in the database
 
-### Requirement: SYNC-143.1 清除刪掉用不到的請求紀錄
+### Requirement: SYNC-143.1 The cleanup deletes request records no longer needed
 
-WHEN 清除執行，the API SHALL 刪掉 sharing 替通過檢查的請求留的紀錄裡，通過檢查的時間比清除用的 API 的時間早超過 600,000 毫秒的那些，也就是那些請求的 nonce 和時間（SHARING-42.2）；通過檢查剛好滿 600,000 毫秒或還不到的都留著。600,000 毫秒是請求時間可以離 API 的時間的兩倍（SHARING-35.1），刪掉的紀錄不會再讓任何請求被當成重送，也不算進請求數，所以重送和請求太多的檢查（SHARING-36.1、SHARING-37.1）的結果不因為清除而不同。
+WHEN the cleanup runs, the API SHALL delete, among the records sharing keeps for requests that passed the checks, those whose time of passing the checks is earlier than the API's time the cleanup uses by more than 600,000 milliseconds, that is, those requests' nonces and times (SHARING-42.2); those that passed the checks exactly 600,000 milliseconds earlier and those that passed them more recently are all kept. 600,000 milliseconds is two times how far a request time may be from the API's time (SHARING-35.1); a deleted record can no longer make any request be treated as replayed, and does not count toward the request count either, so the results of the replayed and too many requests checks (SHARING-36.1, SHARING-37.1) do not differ because of the cleanup.
 
-#### Scenario: 超過 600,000 毫秒
+#### Scenario: more than 600,000 milliseconds
 
-- **WHEN** API 的時間是 T 時，Taylor 的手機送兩個簽名的 `GET /no-such-route`，一個的請求時間是 T，一個是 T-300,000，都通過檢查；在 T+600,000 清除，再在 T+600,001 清除
-- **THEN** 第一次清除之後，資料庫裡還找得到這兩個請求的 nonce：看的是通過檢查的時間，不是請求時間；第二次之後都找不到
+- **WHEN** at the API's time T, Taylor's phone sends two signed `GET /no-such-route`, one with request time T and one with T-300,000, and each passes the checks; cleanup at T+600,000, then at T+600,001
+- **THEN** after the first cleanup, the nonces of the two requests can still be found in the database: what counts is the time they passed the checks, not the request time; after the second, neither can be found
 
-#### Scenario: 還會被當成重送的請求
+#### Scenario: a request that would still be treated as replayed
 
-- **WHEN** API 的時間是 T 時，Taylor 的手機送一個請求時間是 T+300,000 的請求，通過檢查；在 T+600,000 清除；API 的時間是 T+600,000 時，同一個請求原樣再送一次
-- **THEN** 被拒絕，原因是重送
+- **WHEN** at the API's time T, Taylor's phone sends a request whose request time is T+300,000, and it passes the checks; cleanup at T+600,000; at the API's time T+600,000, the same request is sent again as it is
+- **THEN** it is refused with the reason replayed
 
-#### Scenario: 紀錄刪掉之後原樣再送
+#### Scenario: sent again as it is after the record is deleted
 
-- **WHEN** 接著在 T+600,001 清除；API 的時間是 T+600,001 時，同一個請求原樣再送一次
-- **THEN** 被拒絕，原因是時鐘：它的請求時間離 API 的時間已經超過 300,000 毫秒
+- **WHEN** next, cleanup at T+600,001; at the API's time T+600,001, the same request is sent again as it is
+- **THEN** it is refused with the reason clock: its request time is already more than 300,000 milliseconds from the API's time
 
-#### Scenario: 請求數
+#### Scenario: the request count
 
-- **WHEN** Taylor 的手機在 T 有 60 個請求通過檢查；在 T+59,999 清除；API 的時間是 T+59,999 時，它再送一個請求
-- **THEN** 被拒絕，原因是請求太多，要等 1 毫秒
+- **WHEN** 60 requests of Taylor's phone pass the checks at T; cleanup at T+59,999; at the API's time T+59,999, it sends one more request
+- **THEN** it is refused with the reason too many requests, with 1 millisecond to wait
 
-### Requirement: SYNC-144.1 清除刪掉用不到的註冊紀錄
+### Requirement: SYNC-144.1 The cleanup deletes registration records no longer needed
 
-WHEN 清除執行，the API SHALL 刪掉註冊已經滿 3,600,000 毫秒的裝置的註冊紀錄，也就是它註冊時 IP 加了金鑰的雜湊和註冊的時間（SHARING-42.2）；裝置 ID 和公開金鑰留著。註冊還不滿 3,600,000 毫秒的註冊紀錄留著，所以註冊太多的檢查（SHARING-41.1）的結果不因為清除而不同。
+WHEN the cleanup runs, the API SHALL delete the registration record of each device whose registration is already a full 3,600,000 milliseconds old, that is, the keyed hash of its IP when it registered and the time it registered (SHARING-42.2); the device ID and public key are kept. Registration records of registrations fewer than 3,600,000 milliseconds old are kept, so the result of the too many registrations check (SHARING-41.1) does not differ because of the cleanup.
 
-#### Scenario: 註冊滿一小時
+#### Scenario: a registration a full hour old
 
-- **WHEN** Casey 的手機在 T 從 `203.0.113.7` 註冊；在 T+3,599,999 清除，再在 T+3,600,000 清除
-- **THEN** 第一次清除之後，資料庫裡還找得到 `203.0.113.7` 加了金鑰的雜湊；第二次之後找不到；Casey 的手機的裝置 ID 和公開金鑰還在，它簽的 `GET /no-such-route` 通過檢查
+- **WHEN** Casey's phone registers from `203.0.113.7` at T; cleanup at T+3,599,999, then at T+3,600,000
+- **THEN** after the first cleanup, the keyed hash of `203.0.113.7` can still be found in the database; after the second it cannot; Casey's phone's device ID and public key are still there, and a `GET /no-such-route` it signs passes the checks
 
-#### Scenario: 一小時內的註冊照算
+#### Scenario: registrations within an hour still count
 
-- **WHEN** `198.51.100.20` 在 T 註冊了 30 支新的裝置；在 T+3,599,999 清除；API 的時間是 T+3,599,999 時，同一個 IP 再註冊一支新的裝置
-- **THEN** 被拒絕，原因是註冊太多
+- **WHEN** `198.51.100.20` registered 30 new devices at T; cleanup at T+3,599,999; at the API's time T+3,599,999, the same IP registers one more new device
+- **THEN** it is refused with the reason too many registrations
 
-#### Scenario: 註冊紀錄刪掉之後再註冊
+#### Scenario: registering again after the registration record is deleted
 
-- **WHEN** Casey 的手機的註冊紀錄刪掉之後，它在 T+3,600,000 用同一把公開金鑰再註冊一次
-- **THEN** API 回答註冊好了；它不是新的裝置，資料庫裡仍找不到 `203.0.113.7` 加了金鑰的雜湊
+- **WHEN** after Casey's phone's registration record is deleted, it registers again at T+3,600,000 with the same public key
+- **THEN** the API answers that it is registered; it is not a new device, and the keyed hash of `203.0.113.7` still cannot be found in the database
 
-### Requirement: SYNC-379.1 清除刪掉滿 24 小時的建立群組的紀錄
+### Requirement: SYNC-379.1 The cleanup deletes group creation records 24 hours old
 
-WHEN 清除執行，the API SHALL 刪掉記下的時間比清除用的 API 的時間早 86,400,000 毫秒或更久的每一筆建立群組的紀錄（SYNC-378.1）；還不滿 86,400,000 毫秒的都留著。滿 86,400,000 毫秒的紀錄已經不算進建立太多群組的檢查，所以這個檢查的結果不因為清除而不同。
+WHEN the cleanup runs, the API SHALL delete every group creation record (SYNC-378.1) whose recorded time is earlier than the API's time the cleanup uses by 86,400,000 milliseconds or longer; those fewer than 86,400,000 milliseconds old are all kept. A record a full 86,400,000 milliseconds old no longer counts toward the too many groups check, so the result of that check does not differ because of the cleanup.
 
-#### Scenario: 滿 24 小時
+#### Scenario: a full 24 hours
 
-- **WHEN** Taylor 的手機在 T+5,000 建立 Tokyo，在 T+6,000 退出 Tokyo，Tokyo 就刪除了（sharing 的 SHARING-255.1）；在 T+86,404,999 清除，再在 T+86,405,000 清除
-- **THEN** 第一次清除之後，資料庫裡還有 Taylor 的手機建立 Tokyo 之後才有的值；第二次之後沒有了
+- **WHEN** Taylor's phone creates Tokyo at T+5,000 and leaves Tokyo at T+6,000, so Tokyo is deleted (sharing's SHARING-255.1); cleanup at T+86,404,999, then at T+86,405,000
+- **THEN** after the first cleanup, the database still has the values that appeared only after Taylor's phone created Tokyo; after the second it no longer has them
 
-#### Scenario: 24 小時內的照算
+#### Scenario: those within 24 hours still count
 
-- **WHEN** Taylor 的手機在 T 建立了五個群組；在 T+86,399,999 清除；API 的時間是 T+86,399,999 時，它再建立一個新的群組；接著在 T+86,400,000 清除，API 的時間是 T+86,400,000 時，它用同一個群組 ID 再送一次
-- **THEN** 前一次被拒絕，原因是建立太多群組，要等 1 毫秒；後一次建立好了
+- **WHEN** Taylor's phone created five groups at T; cleanup at T+86,399,999; at the API's time T+86,399,999, it creates one more new group; next, cleanup at T+86,400,000, and at the API's time T+86,400,000, it sends that request again with the same group ID
+- **THEN** the earlier one is refused with the reason too many groups, with 1 millisecond to wait; the later one is created
 
-### Requirement: SYNC-147.1 清除刪掉接不上事件的快照
+### Requirement: SYNC-147.1 The cleanup deletes snapshots that do not connect to the events
 
-WHEN 清除執行，the API SHALL 在每個群組刪掉涵蓋的序號比這個群組清到的序號小的每一份快照和它的每一塊，完整不完整、給哪一支手機的都一樣：收件的手機匯入它之後要從涵蓋的序號接著下載，得到的會是需要快照的回答（SYNC-136.2），所以這份快照用不上了。看的是這次清除刪完事件之後群組清到的序號，所以讓一份快照接不上的那一次清除就把它刪掉。涵蓋的序號等於或大於群組清到的序號的快照，不因為這條規則被刪。
+WHEN the cleanup runs, the API SHALL delete, in each group, every snapshot whose covered sequence number is less than the sequence number this group is cleared to, with every chunk of it, whether it is complete or not and whichever phone it is for: after the recipient phone imports it, it would continue downloading from the covered sequence number and get the answer that a snapshot is needed (SYNC-136.2), so this snapshot is of no use any more. What counts is the sequence number the group is cleared to after this cleanup has deleted the events, so the cleanup that makes a snapshot stop connecting deletes it. A snapshot whose covered sequence number is equal to or greater than the sequence number the group is cleared to is not deleted because of this rule.
 
-#### Scenario: 涵蓋的序號前後
+#### Scenario: before and after the covered sequence number
 
-- **WHEN** Brisbane 有五個事件；Taylor 的手機上傳三份快照，各給一支註冊過、還不是成員手機的手機，涵蓋的序號分別是 2、3、5；Taylor 的手機和 Casey 的手機各從 cursor 3 下載；清除
-- **THEN** Brisbane 清到的序號是 3；涵蓋的序號是 2 的那一份刪了，另外兩份都還在。三支收件的手機之後成為成員手機：第一支問有沒有快照，被拒絕，原因是沒有快照，用那一份的快照 ID 下載第 0 塊也一樣；另外兩支各問到自己的那一份，下載到的每一塊和上傳的一模一樣
+- **WHEN** Brisbane has five events; Taylor's phone uploads three snapshots, each for a registered phone that is not yet a member phone, covering sequence numbers 2, 3 and 5 respectively; Taylor's phone and Casey's phone each download from cursor 3; the cleanup runs
+- **THEN** the sequence number Brisbane is cleared to is 3; the one covering sequence number 2 is deleted, and the other two are still there. The three recipient phones then become member phones: the first, asking whether there is a snapshot, is refused with the reason no snapshot, and so is downloading the zeroth chunk with that snapshot's snapshot ID; the other two each get their own snapshot when they ask, and every chunk they download is exactly the same as the one uploaded
 
-#### Scenario: 還不完整的快照
+#### Scenario: a snapshot not yet complete
 
-- **WHEN** Brisbane 有五個事件，兩支手機各從 cursor 3 下載；之後 Taylor 的手機只上傳了 S 的第 0 塊，S 涵蓋的序號是 2；清除；Taylor 的手機再上傳 S 的第 1 塊
-- **THEN** S 刪了；第 1 塊被拒絕，原因是沒有快照（SYNC-104.1）
+- **WHEN** Brisbane has five events, and two phones each download from cursor 3; after that, Taylor's phone has uploaded only S's zeroth chunk, the sequence number S covers being 2; the cleanup runs; Taylor's phone then uploads S's first chunk
+- **THEN** S is deleted; the first chunk is refused with the reason no snapshot (SYNC-104.1)
 
-#### Scenario: 30 天的規則讓它接不上
+#### Scenario: the 30-day rule makes it stop connecting
 
-- **WHEN** Brisbane 有五個事件，沒有手機下載過；Taylor 的手機在 T+29D 上傳 S，涵蓋的序號是 3；在 T+2,592,000,000 清除，再在 T+2,592,000,001 清除
-- **THEN** 第一次清除之後，五個事件和 S 都還在；第二次清除刪了五個事件，同一次也刪了 S：Casey 的手機問有沒有快照，被拒絕，原因是沒有快照
+- **WHEN** Brisbane has five events, which no phone has downloaded; Taylor's phone uploads S at T+29D, covering sequence number 3; cleanup at T+2,592,000,000, then at T+2,592,000,001
+- **THEN** after the first cleanup, the five events and S are all still there; the second cleanup deletes the five events, and the same cleanup also deletes S: Casey's phone, asking whether there is a snapshot, is refused with the reason no snapshot
 
-#### Scenario: 清除之後才上傳的快照
+#### Scenario: a snapshot uploaded only after the cleanup
 
-- **WHEN** Brisbane 的五個事件都刪了；之後 Taylor 的手機上傳 S，涵蓋的序號是 3；再清除
-- **THEN** S 的三塊都回答存好了；清除之後 S 刪了
+- **WHEN** Brisbane's five events are all deleted; after that, Taylor's phone uploads S, covering sequence number 3; then the cleanup runs
+- **THEN** S's three chunks each get the answer that it is stored; after the cleanup, S is deleted
 
-#### Scenario: 每個群組各看各的
+#### Scenario: each group on its own
 
-- **WHEN** Taylor 的手機也建立了 Tokyo，Casey 的手機也是它的成員手機；Brisbane 和 Tokyo 各有兩個事件，兩支手機在 Brisbane 各從 cursor 2 下載，在 Tokyo 沒有下載過；之後 Taylor 的手機在兩個群組各上傳一份給 Casey 的手機的快照，涵蓋的序號都是 1；清除
-- **THEN** Brisbane 的那一份刪了；Tokyo 的那一份還在，Casey 的手機在 Tokyo 問得到它
+- **WHEN** Taylor's phone also created Tokyo, and Casey's phone is also a member phone of it; Brisbane and Tokyo each have two events, and the two phones each download from cursor 2 in Brisbane and have not downloaded in Tokyo; after that, Taylor's phone uploads in each of the two groups a snapshot for Casey's phone, each covering sequence number 1; the cleanup runs
+- **THEN** the one in Brisbane is deleted; the one in Tokyo is still there, and Casey's phone gets it when it asks in Tokyo
 
-### Requirement: SYNC-148.1 清除刪掉開始超過 30 天的快照
+### Requirement: SYNC-148.1 The cleanup deletes snapshots started more than 30 days ago
 
-WHEN 清除執行，the API SHALL 刪掉開始的時間比清除用的 API 的時間早超過 2,592,000,000 毫秒（30 天）的每一份快照和它的每一塊，完整不完整、收件的手機下載過它的分塊沒有都一樣；開始剛好滿 2,592,000,000 毫秒的快照不因為這條規則被刪。快照開始的時間是 API 開始它時（SYNC-101.1）API 的時間：之後存下的分塊和再送到的第 0 塊（SYNC-102.1）都不改它，換掉它的那一份快照有自己的開始時間。清除刪掉的快照，不論是因為這條規則還是 SYNC-147.1，它的分塊都不再算進群組存著的快照的大小（SYNC-107.1）。
+WHEN the cleanup runs, the API SHALL delete every snapshot whose start time is earlier than the API's time the cleanup uses by more than 2,592,000,000 milliseconds (30 days), with every chunk of it, whether it is complete or not and whether or not the recipient phone has downloaded its chunks; a snapshot started exactly a full 2,592,000,000 milliseconds earlier is not deleted because of this rule. A snapshot's start time is the API's time when the API started it (SYNC-101.1): neither the chunks stored after that nor a zeroth chunk arriving again (SYNC-102.1) change it, and the snapshot that replaces it has a start time of its own. A snapshot the cleanup deletes, whether because of this rule or SYNC-147.1, no longer has its chunks counted toward the size of the snapshots the group stores (SYNC-107.1).
 
-#### Scenario: 超過 30 天
+#### Scenario: more than 30 days
 
-- **WHEN** Taylor 的手機在 T 上傳 S；在 T+2,592,000,000 清除，再在 T+2,592,000,001 清除
-- **THEN** 第一次清除之後 S 還在，Casey 的手機問得到它；第二次之後 S 刪了，Casey 的手機問有沒有快照，被拒絕，原因是沒有快照
+- **WHEN** Taylor's phone uploads S at T; cleanup at T+2,592,000,000, then at T+2,592,000,001
+- **THEN** after the first cleanup S is still there, and Casey's phone gets it when it asks; after the second, S is deleted, and Casey's phone, asking whether there is a snapshot, is refused with the reason no snapshot
 
-#### Scenario: 從開始的那一刻算
+#### Scenario: counted from the moment it started
 
-- **WHEN** Taylor 的手機在 T 上傳 S 的第 0 塊，在 T+5D 上傳第 1、2 塊，在 T+6D 用別的內容再上傳第 0 塊；在 T+2,592,000,000 清除，再在 T+2,592,000,001 清除
-- **THEN** 四個上傳都回答存好了；第一次清除之後 S 還在，第二次之後 S 刪了：它在 T 開始
+- **WHEN** Taylor's phone uploads S's zeroth chunk at T, uploads the first chunk and chunk 2 at T+5D, and uploads the zeroth chunk again with other content at T+6D; cleanup at T+2,592,000,000, then at T+2,592,000,001
+- **THEN** the four uploads each get the answer that it is stored; after the first cleanup S is still there, and after the second S is deleted: it started at T
 
-#### Scenario: 換掉它的那一份
+#### Scenario: the one that replaces it
 
-- **WHEN** Taylor 的手機在 T 上傳 S，在 T+10D 上傳 S2，S2 也是給 Casey 的手機的；在 T+2,592,000,001 清除，在 T+40D 清除，再在 T+40D+1 清除
-- **THEN** 前兩次清除之後 S2 都還在；第三次之後 S2 刪了
+- **WHEN** Taylor's phone uploads S at T and S2 at T+10D, S2 also being for Casey's phone; cleanup at T+2,592,000,001, at T+40D, and then at T+40D+1
+- **THEN** after each of the first two cleanups, S2 is still there; after the third, S2 is deleted
 
-#### Scenario: 還不完整的，和下載過的
+#### Scenario: one not yet complete, and one downloaded
 
-- **WHEN** Taylor 的手機在 T 只上傳了 S 的第 0 塊，另外上傳了給自己的 S2，並把 S2 的三塊都下載了；在 T+2,592,000,001 清除
-- **THEN** 兩份都刪了
+- **WHEN** at T, Taylor's phone has uploaded only S's zeroth chunk, has also uploaded S2 for itself, and has downloaded all three chunks of S2; cleanup at T+2,592,000,001
+- **THEN** the two are both deleted
 
-#### Scenario: 各算各的
+#### Scenario: each counted separately
 
-- **WHEN** Taylor 的手機在 T 上傳 S；Casey 的手機在 T+D 上傳給 Taylor 的手機的 S2；Taylor 的手機建立 Tokyo，在 T+D 上傳 Tokyo 給自己的 S3；在 T+2,592,000,001 清除
-- **THEN** S 刪了；S2 和 S3 都還在
+- **WHEN** Taylor's phone uploads S at T; Casey's phone uploads S2 for Taylor's phone at T+D; Taylor's phone creates Tokyo, and uploads S3 of Tokyo for itself at T+D; cleanup at T+2,592,000,001
+- **THEN** S is deleted; S2 and S3 are still there
 
-#### Scenario: 讓出快照的空間
+#### Scenario: freeing up snapshot space
 
-- **WHEN** 另一支手機也是 Brisbane 的成員手機。Taylor 的手機在 T+60,000 開始給 Casey 的手機的 S，共 64 塊，加起來 16,777,175 bytes，在 T+180,000 上傳給自己的 S2 的第 0 塊，41 bytes，這時 Brisbane 存著的快照剛好是 16,777,216 bytes；它上傳給另一支手機的 S3 的第 0 塊，41 bytes；在 T+60,000+2,592,000,001 清除；再上傳 S3 的第 0 塊，這次是 262,144 bytes
-- **THEN** 清除之前那一塊被拒絕，原因是快照存滿了；清除刪了 S，S2 還在；清除之後那一塊存下
+- **WHEN** another phone is also a member phone of Brisbane. Taylor's phone starts S for Casey's phone at T+60,000, 64 chunks in all, 16,777,175 bytes added up, and at T+180,000 uploads the zeroth chunk of S2 for itself, 41 bytes, at which point the snapshots Brisbane stores are exactly 16,777,216 bytes; it uploads the zeroth chunk of S3 for the other phone, 41 bytes; cleanup at T+60,000+2,592,000,001; it uploads S3's zeroth chunk again, this time 262,144 bytes
+- **THEN** before the cleanup, that chunk is refused with the reason snapshots full; the cleanup deletes S, and S2 is still there; after the cleanup, that chunk is stored
 
-### Requirement: SYNC-145.2 Workers 上由 Cron 觸發清除
+### Requirement: SYNC-145.2 On Workers, Cron triggers the cleanup
 
-WHEN Cloudflare 照 Cron 的排程觸發 Workers 的入口檔，the API SHALL 用這個環境的資料庫和這時 API 的時間執行一次清除，也就是入口檔被呼叫時的時間，不是 Cloudflare 排定這次觸發的時間；清除做完，這次觸發才算結束；清除沒有做完時，這次觸發以錯誤結束，所以 Cloudflare 的紀錄上看得出它失敗了。只有 Workers 的入口檔知道 Cron：清除只拿資料庫和時間，在 Node 上直接呼叫時做的事一模一樣。
+WHEN Cloudflare triggers the Workers entry file on the Cron schedule, the API SHALL run the cleanup once with this environment's database and the API's time at that moment, that is, the time the entry file is called, not the time Cloudflare scheduled this trigger for; this trigger counts as ended only once the cleanup is done; when the cleanup is not done, this trigger ends with an error, so Cloudflare's log shows that it failed. Only the Workers entry file knows about Cron: the cleanup takes only the database and the time, and does exactly the same as when called directly on Node.
 
-#### Scenario: Cron 觸發
+#### Scenario: a Cron trigger
 
-- **WHEN** Brisbane 有 31 天前收到的事件 A 和 29 天前收到的事件 B，序號是 1、2，沒有手機下載過；測試照 Cloudflare 觸發 Cron 的方式呼叫 Workers 的入口檔，交給它的資料庫是測試的資料庫，排定的時間是兩天前
-- **THEN** 呼叫結束時 A 已經刪了，B 還在：從 cursor 0 下載得到需要快照的回答，從 cursor 1 下載得到 B。照排定的時間算，A 才收到 29 天，不會被刪
+- **WHEN** Brisbane has event A, received 31 days ago, and event B, received 29 days ago, with sequence numbers 1 and 2, which no phone has downloaded; the test calls the Workers entry file the way Cloudflare triggers Cron, the database it gives being the test's database, and the scheduled time two days ago
+- **THEN** when the call ends, A has been deleted and B is still there: downloading from cursor 0 gets the answer that a snapshot is needed, and downloading from cursor 1 gets B. Counted from the scheduled time, A was received only 29 days before, and would not be deleted
 
-#### Scenario: 連不上資料庫
+#### Scenario: cannot connect to the database
 
-- **WHEN** 同樣的呼叫，交給它的資料庫連不上
-- **THEN** 呼叫以錯誤結束
+- **WHEN** the same call, with a database given to it that cannot be connected to
+- **THEN** the call ends with an error
 
-### Requirement: SYNC-146.1 (manual) staging 和 production 每天清除一次
+### Requirement: SYNC-146.1 (manual) Staging and production run the cleanup once a day
 
-WHILE API 部署在 Cloudflare Workers 的 staging 或 production，the API SHALL 每天由 Cron 觸發一次清除。
+WHILE the API is deployed to staging or production on Cloudflare Workers, the API SHALL have the cleanup triggered by Cron once a day.
 
-#### Scenario: 部署之後的 Cron 紀錄
+#### Scenario: the Cron log after deploying
 
-- **WHEN** staging 的 Worker 帶著 Cron 的設定部署超過一天
-- **THEN** Cloudflare 儀表板上這個 Worker 的 Cron 觸發紀錄，在過去 24 小時有一次，結果是成功；production 的 Worker 也一樣
+- **WHEN** staging's Worker has been deployed with the Cron settings for more than one day
+- **THEN** on the Cloudflare dashboard, this Worker's log of Cron triggers has one in the past 24 hours, whose result is success; the same holds for production's Worker
 
-### Requirement: SYNC-162.1 一頁的回應列出要快照的成員手機
+### Requirement: SYNC-162.1 A page's response lists the member phones that need a snapshot
 
-The API SHALL 記著每支成員手機在每個群組是不是在等快照，和最後一次記成是的時間：回答它的下載需要快照或從這裡接著時（SYNC-136.2、SYNC-171.1），和拒絕它問有沒有快照的請求、原因是沒有快照時（SYNC-108.2），記成是，時間是這時 API 的時間；回傳它一頁時（SYNC-57.3）記成不是；別的請求和清除都不改它，回答它有快照的也不改。沒有快照的回答不記進度（SYNC-58.1）。WHEN API 回傳一頁，the API SHALL 在回應的標頭 `x-snapshot-needed-by` 列出這個群組這時要快照的成員手機，值是它們的裝置 ID 照 SYNC-163.1 寫成的一行。要快照的，是送請求的手機以外、符合這三項的每一支成員手機：API 記著它在等快照；記成是的時間不比這時 API 的時間早超過 2,592,000,000 毫秒（30 天），剛好 30 天的仍列出；而且這個群組沒有替它存著接得上的快照，也就是涵蓋的序號不比群組清到的序號小的完整快照。它們依記成是的時間從早到晚列出，時間相同時依裝置 ID 從小到大（SYNC-1.1 比裝置 ID 的比法）。沒有要快照的成員手機時，回應不帶這個標頭；需要快照的回答、從這裡接著的回答、拒絕，以及上傳和快照 API 的回應都不帶它。
+The API SHALL record, for each member phone in each group, whether it is waiting for a snapshot, and the last time it was recorded as waiting: when the API answers its download that a snapshot is needed or to continue from here (SYNC-136.2, SYNC-171.1), and when the API refuses its request asking whether there is a snapshot with the reason no snapshot (SYNC-108.2), it is recorded as waiting, with the API's time at that moment as the time; when the API returns it a page (SYNC-57.3), it is recorded as not waiting; other requests and the cleanup do not change it, nor does answering that there is a snapshot for it. The answer that there is no snapshot does not record progress (SYNC-58.1). WHEN the API returns a page, the API SHALL list in the response's header `x-snapshot-needed-by` the member phones of this group that need a snapshot at that moment, the value being their device IDs written as one line as SYNC-163.1 says. The member phones that need a snapshot are each member phone, other than the phone that sent the request, that meets these three conditions: the API records that it is waiting for a snapshot; the time it was recorded as waiting is not earlier than the API's time at that moment by more than 2,592,000,000 milliseconds (30 days), exactly 30 days still being listed; and this group stores no snapshot that connects for it, that is, a complete snapshot whose covered sequence number is no smaller than the sequence number the group is cleared to. They are listed by the time they were recorded as waiting, from earliest to latest, and, when the times are the same, by device ID in ascending order (the way SYNC-1.1 compares device IDs). When no member phone needs a snapshot, the response does not carry this header; the answer that a snapshot is needed, the answer to continue from here, refusals, and the responses of uploads and of the snapshot API do not carry it either.
 
-#### Scenario: 一支手機在等
+#### Scenario: one phone waiting
 
-- **WHEN** Brisbane 的五個事件在 T+2,592,000,001 的清除裡都刪了；API 的時間是 T+31D 時，Casey 的手機從 cursor 2 下載，Taylor 的手機再從 cursor 5 下載
-- **THEN** Casey 的手機得到需要快照的回答，回應沒有 `x-snapshot-needed-by`；Taylor 的手機得到沒有事件的一頁，回應的 `x-snapshot-needed-by` 是 Casey 的手機的裝置 ID
+- **WHEN** Brisbane's five events were all deleted in the cleanup at T+2,592,000,001; at the API's time T+31D, Casey's phone downloads from cursor 2, then Taylor's phone downloads from cursor 5
+- **THEN** Casey's phone gets the answer that a snapshot is needed, the response without `x-snapshot-needed-by`; Taylor's phone gets a page with no events, the response's `x-snapshot-needed-by` being Casey's phone's device ID
 
-#### Scenario: 沒有手機在等
+#### Scenario: no phone waiting
 
-- **WHEN** Brisbane 有三個事件，兩支手機各從 cursor 0 下載
-- **THEN** 兩個回應都沒有 `x-snapshot-needed-by`
+- **WHEN** Brisbane has three events, and two phones each download from cursor 0
+- **THEN** neither of the two responses has `x-snapshot-needed-by`
 
-#### Scenario: 得到一頁之後不再列出
+#### Scenario: no longer listed after getting a page
 
-- **WHEN** Casey 的手機在等快照，Brisbane 清到的序號是 5；Casey 的手機從 cursor 5 下載，Taylor 的手機再從 cursor 5 下載
-- **THEN** Casey 的手機得到沒有事件的一頁；Taylor 的手機的回應沒有 `x-snapshot-needed-by`
+- **WHEN** Casey's phone is waiting for a snapshot, and the sequence number Brisbane is cleared to is 5; Casey's phone downloads from cursor 5, then Taylor's phone downloads from cursor 5
+- **THEN** Casey's phone gets a page with no events; Taylor's phone's response has no `x-snapshot-needed-by`
 
-#### Scenario: 接得上的快照
+#### Scenario: a snapshot that connects
 
-- **WHEN** Casey 的手機在等快照，Brisbane 清到的序號是 5；Taylor 的手機上傳給它的 S，涵蓋的序號是 5，每上傳一塊之後從 cursor 5 下載一次
-- **THEN** 前兩次下載的回應都列出 Casey 的手機；第三次，S 完整了，回應沒有 `x-snapshot-needed-by`
+- **WHEN** Casey's phone is waiting for a snapshot, and the sequence number Brisbane is cleared to is 5; Taylor's phone uploads S for it, covering sequence number 5, downloading from cursor 5 once after each chunk it uploads
+- **THEN** the responses to the first two downloads each list Casey's phone; at the third, S is complete, and the response has no `x-snapshot-needed-by`
 
-#### Scenario: 接不上的快照
+#### Scenario: a snapshot that does not connect
 
-- **WHEN** Casey 的手機在等快照，Brisbane 清到的序號是 5；Taylor 的手機上傳給它的 S，涵蓋的序號是 4，再從 cursor 5 下載；之後 Casey 的手機問有沒有快照，得到 S，Taylor 的手機再下載一次
-- **THEN** 兩個回應都列出 Casey 的手機：回答它有快照不改它在等
+- **WHEN** Casey's phone is waiting for a snapshot, and the sequence number Brisbane is cleared to is 5; Taylor's phone uploads S for it, covering sequence number 4, then downloads from cursor 5; after that, Casey's phone asks whether there is a snapshot and gets S, and Taylor's phone downloads again
+- **THEN** the two responses each list Casey's phone: answering that there is a snapshot for it does not change that it is waiting
 
-#### Scenario: 超過 30 天
+#### Scenario: more than 30 days
 
-- **WHEN** Casey 的手機在 T+31D 從 cursor 2 下載，得到需要快照的回答；Taylor 的手機在 T+61D 和 T+61D+1 各從 cursor 5 下載；Casey 的手機在 T+61D+1 再從 cursor 2 下載，Taylor 的手機再下載一次
-- **THEN** Taylor 的手機的三個回應，第一個列出 Casey 的手機，第二個沒有 `x-snapshot-needed-by`，第三個又列出它
+- **WHEN** Casey's phone downloads from cursor 2 at T+31D and gets the answer that a snapshot is needed; Taylor's phone downloads from cursor 5 at T+61D and at T+61D+1; Casey's phone downloads from cursor 2 again at T+61D+1, then Taylor's phone downloads again
+- **THEN** of Taylor's phone's three responses, the first lists Casey's phone, the second has no `x-snapshot-needed-by`, and the third lists it again
 
-#### Scenario: 兩支手機在等
+#### Scenario: two phones waiting
 
-- **WHEN** 另一支手機也是 Brisbane 的成員手機，Brisbane 清到的序號是 5；另一支手機在 T+31D 從 cursor 0 下載，Casey 的手機在 T+31D+1,000 從 cursor 2 下載，Taylor 的手機再從 cursor 5 下載
-- **THEN** `x-snapshot-needed-by` 依序是另一支手機和 Casey 的手機的裝置 ID，以一個逗號相連；兩支手機在同一個時間下載時，裝置 ID 比較小的在前
+- **WHEN** another phone is also a member phone of Brisbane, and the sequence number Brisbane is cleared to is 5; the other phone downloads from cursor 0 at T+31D, Casey's phone downloads from cursor 2 at T+31D+1,000, then Taylor's phone downloads from cursor 5
+- **THEN** `x-snapshot-needed-by` is the device IDs of the other phone and Casey's phone, in that order, joined by one comma; when the two phones download at the same time, the smaller device ID comes first
 
-#### Scenario: 上傳、被拒絕的下載和清除不改它
+#### Scenario: uploads, refused downloads and the cleanup do not change it
 
-- **WHEN** Casey 的手機在等快照；之後它上傳一個事件，從比群組最新的序號大的 cursor 下載而被拒絕，再清除一次；Taylor 的手機下載
-- **THEN** 回應仍列出 Casey 的手機
+- **WHEN** Casey's phone is waiting for a snapshot; after that, it uploads an event, downloads from a cursor greater than the group's latest sequence number and is refused, then the cleanup runs once; Taylor's phone downloads
+- **THEN** the response still lists Casey's phone
 
-#### Scenario: 每個群組各看各的
+#### Scenario: each group on its own
 
-- **WHEN** Casey 的手機在 Brisbane 在等快照；Taylor 的手機建立了 Tokyo，Casey 的手機也是它的成員手機；Taylor 的手機下載 Tokyo
-- **THEN** 回應沒有 `x-snapshot-needed-by`
+- **WHEN** Casey's phone is waiting for a snapshot in Brisbane; Taylor's phone created Tokyo, and Casey's phone is also a member phone of it; Taylor's phone downloads Tokyo
+- **THEN** the response has no `x-snapshot-needed-by`
 
-#### Scenario: 還沒有進度的成員手機
+#### Scenario: a member phone with no progress yet
 
-- **WHEN** Brisbane 的五個事件都刪了，Casey 的手機從來沒有下載過；Taylor 的手機從 cursor 5 下載
-- **THEN** 回應沒有 `x-snapshot-needed-by`
+- **WHEN** Brisbane's five events are all deleted, and Casey's phone has never downloaded; Taylor's phone downloads from cursor 5
+- **THEN** the response has no `x-snapshot-needed-by`
 
-#### Scenario: 問有沒有快照，被回答沒有
+#### Scenario: asking whether there is a snapshot, and being answered that there is none
 
-- **WHEN** Brisbane 有三個事件，沒有清除過，也沒有快照；Casey 的手機從來沒有下載過。Taylor 的手機從 cursor 3 下載，Casey 的手機問有沒有快照，Taylor 的手機再下載一次；之後 Casey 的手機從 cursor 3 下載，Taylor 的手機再下載一次
-- **THEN** Casey 的手機問的時候被拒絕，原因是沒有快照；Taylor 的手機的三個回應，只有第二個有 `x-snapshot-needed-by`，是 Casey 的手機的裝置 ID
+- **WHEN** Brisbane has three events, no cleanup has run, and there is no snapshot; Casey's phone has never downloaded. Taylor's phone downloads from cursor 3, Casey's phone asks whether there is a snapshot, and Taylor's phone downloads again; after that, Casey's phone downloads from cursor 3, and Taylor's phone downloads again
+- **THEN** when Casey's phone asks, it is refused with the reason no snapshot; of Taylor's phone's three responses, only the second has `x-snapshot-needed-by`, which is Casey's phone's device ID
 
-#### Scenario: 被回答有快照的不算在等
+#### Scenario: a phone answered that there is a snapshot does not count as waiting
 
-- **WHEN** Brisbane 有三個事件；Taylor 的手機上傳了給 Casey 的手機的 S，涵蓋的序號是 3，Casey 的手機問有沒有快照。之後 Taylor 的手機上傳給它的 S2 的第 0 塊，S 被換掉了（SYNC-101.1），再從 cursor 3 下載；Casey 的手機再問一次，Taylor 的手機再下載一次
-- **THEN** Casey 的手機第一次問得到 S，Taylor 的手機的回應沒有 `x-snapshot-needed-by`；第二次問被拒絕，原因是沒有快照，Taylor 的手機的回應列出 Casey 的手機
+- **WHEN** Brisbane has three events; Taylor's phone has uploaded S for Casey's phone, covering sequence number 3, and Casey's phone asks whether there is a snapshot. After that, Taylor's phone uploads the zeroth chunk of S2 for it, so S is replaced (SYNC-101.1), then downloads from cursor 3; Casey's phone asks again, and Taylor's phone downloads again
+- **THEN** the first time Casey's phone asks, it gets S, and Taylor's phone's response has no `x-snapshot-needed-by`; the second time it asks, it is refused with the reason no snapshot, and Taylor's phone's response lists Casey's phone
 
-#### Scenario: 問有沒有快照的也依記成是的時間
+#### Scenario: those asking whether there is a snapshot are also listed by the time they were recorded as waiting
 
-- **WHEN** 另一支手機也是 Brisbane 的成員手機，Brisbane 沒有事件，也沒有快照；Casey 的手機在 T+1,000、另一支手機在 T+2,000 各問有沒有快照。Taylor 的手機在 T+2,000、T+30D+1,000 和 T+30D+1,001 各從 cursor 0 下載；Casey 的手機在 T+30D+1,001 再問一次，Taylor 的手機再下載一次
-- **THEN** Taylor 的手機的四個回應的 `x-snapshot-needed-by`：前兩個依序是 Casey 的手機和另一支手機，第三個只有另一支手機，第四個依序是另一支手機和 Casey 的手機
+- **WHEN** another phone is also a member phone of Brisbane, and Brisbane has no events and no snapshot; Casey's phone at T+1,000 and the other phone at T+2,000 each ask whether there is a snapshot. Taylor's phone downloads from cursor 0 at T+2,000, at T+30D+1,000 and at T+30D+1,001; Casey's phone asks again at T+30D+1,001, then Taylor's phone downloads again
+- **THEN** the `x-snapshot-needed-by` of Taylor's phone's four responses: the first two are Casey's phone and the other phone, in that order; the third is only the other phone; the fourth is the other phone and Casey's phone, in that order
 
-#### Scenario: 沒有快照的回答不記進度
+#### Scenario: the answer that there is no snapshot does not record progress
 
-- **WHEN** Brisbane 有三個事件；Casey 的手機在 T+1,000 從 cursor 2 下載，在 T+2,000 問有沒有快照，被拒絕，原因是沒有快照
-- **THEN** 資料庫裡它在 Brisbane 的進度仍是 cursor 2 和時間 T+1,000
+- **WHEN** Brisbane has three events; Casey's phone downloads from cursor 2 at T+1,000, and at T+2,000 asks whether there is a snapshot and is refused with the reason no snapshot
+- **THEN** its progress in Brisbane in the database is still cursor 2 and time T+1,000
 
-### Requirement: SYNC-163.1 `x-snapshot-needed-by` 的寫法和讀法
+### Requirement: SYNC-163.1 The form of `x-snapshot-needed-by` and how it is read
 
-The domain package SHALL 寫出和讀出 `x-snapshot-needed-by` 這個標頭的值，the API 和手機 app 用同一份：交來的是一個以上、彼此都不相同的小寫第 4 版 UUID 時，寫出的是它們依交來的順序以一個逗號相連的一行，沒有空白，交來的不是這樣時丟出錯誤；讀的時候，值是這樣的一行時回報這些裝置 ID，順序不變，沒有這個標頭或值是別的任何寫法時，回報一個都沒有，不挑出其中寫對的那幾個。
+The domain package SHALL write and read the value of the header `x-snapshot-needed-by`, the API and the mobile app using the same copy: when what is given is one or more lowercase version 4 UUIDs, all different from each other, what it writes is one line of them in the order given, joined by one comma, with no spaces, and when what is given is not that, it throws an error; when reading, when the value is such a line it reports these device IDs, in unchanged order, and when there is no such header or the value is in any other form, it reports none, not picking out the well-formed ones in it.
 
-#### Scenario: 一個和幾個
+#### Scenario: one and several
 
-- **WHEN** 值是 `7c9e6679-7425-40de-944b-e07fc1f90ae7`；或是 `7c9e6679-7425-40de-944b-e07fc1f90ae7,4b1d7a52-6f0e-4c83-9a2b-5d3e8f7c1a90`
-- **THEN** 回報一個和兩個裝置 ID，順序不變；把這些裝置 ID 交去寫出，得到的就是原本的那一行
+- **WHEN** the value is `7c9e6679-7425-40de-944b-e07fc1f90ae7`; or `7c9e6679-7425-40de-944b-e07fc1f90ae7,4b1d7a52-6f0e-4c83-9a2b-5d3e8f7c1a90`
+- **THEN** one device ID and two device IDs are reported, in unchanged order; giving these device IDs to be written gives exactly the original line
 
-#### Scenario: 沒有標頭
+#### Scenario: no header
 
-- **WHEN** 回應沒有這個標頭，值是空值或沒有值
-- **THEN** 回報一個都沒有
+- **WHEN** the response does not have this header: the value is null or undefined
+- **THEN** none is reported
 
-#### Scenario: 別的寫法
+#### Scenario: other forms
 
-- **WHEN** 值是空的文字；逗號後面有一個空白；結尾多一個逗號；兩個相同的裝置 ID；裝置 ID 是大寫的、第 1 版的或少一個字元的；一個寫對、另一個寫錯；`none`；或不是文字
-- **THEN** 都回報一個都沒有
+- **WHEN** the value is empty text; has a space after a comma; has an extra comma at the end; has two identical device IDs; has a device ID that is uppercase, version 1 or one character short; has one well-formed and the other malformed; is `none`; or is not text
+- **THEN** none is reported in each case
 
-#### Scenario: 寫不出來的
+#### Scenario: those that cannot be written
 
-- **WHEN** 交去寫出的是空的一串、兩個相同的裝置 ID，或大寫的裝置 ID
-- **THEN** 都丟出錯誤
+- **WHEN** what is given to be written is an empty list, two identical device IDs, or an uppercase device ID
+- **THEN** an error is thrown in each case
 
-### Requirement: SYNC-171.1 沒有成員手機做得出快照時，回答從這裡接著
+### Requirement: SYNC-171.1 Answers to continue from here when no member phone can make a snapshot
 
-IF 成員手機下載時帶的 cursor 比這個群組清到的序號小，請求沒有被 SYNC-59.1 拒絕，而這三項都成立：這個群組沒有替任何一支成員手機存著涵蓋的序號比這個 cursor 大的完整快照，給送請求的這支手機的也算；這個群組別的每一支成員手機，API 都記著它在等快照（SYNC-162.1）；它們每一支不是沒有進度，就是進度的 cursor 不比這個 cursor 大（SYNC-58.1），THEN the API SHALL 不回答需要快照（SYNC-136.2），改回答從這裡接著，不回傳一頁：狀態碼是 410，內容通過 SYNC-172.1 的判定，帶著這個群組清到的序號，回應帶著 `Cache-Control: no-store`；並和需要快照的回答一樣，記下這支手機的進度是請求帶的 cursor 和這時 API 的時間（SYNC-58.1），也記下它在等快照（SYNC-162.1）。只有一支成員手機的群組沒有別的成員手機，所以它落後、群組又沒有那樣的快照時，得到的就是這個回答。這三項都成立時，別的成員手機從 API 拿到的事件都不比這支手機多：它們要的快照只有這支手機做得出來，而補得上這支手機缺的事件的快照，沒有一支做得出來。有一項不成立時照 SYNC-136.2 回答需要快照：不在等快照的成員手機，從來沒有下載過的也算，可能有這支手機沒有的事件；進度的 cursor 比較大的也是；那樣的快照，收件的手機可能已經匯入了，是給這支手機的就該先匯入。在等快照卻沒有進度的成員手機，是問過有沒有快照、被回答沒有（SYNC-108.2），卻從來沒有下載過的：它手上有的，只可能來自那之後替它存的快照，那份快照還存著時第一項不成立。這三項看的是同一個時刻的群組：API 在記下這支手機的進度和它在等快照的同一個資料庫 transaction 裡判斷，所以別的請求和清除同時進行時（SYNC-140.1），回答根據的不是一半之前、一半之後的樣子。
+IF the cursor a member phone's download carries is less than the sequence number this group is cleared to, the request is not refused by SYNC-59.1, and these three all hold: this group stores, for no member phone, a complete snapshot whose covered sequence number is greater than this cursor, one for the phone sending the request included; for every other member phone of this group, the API records that it is waiting for a snapshot (SYNC-162.1); and each of them either has no progress, or has progress whose cursor is no greater than this cursor (SYNC-58.1), THEN the API SHALL not answer that a snapshot is needed (SYNC-136.2), and answer to continue from here instead, returning no page: status code 410, a body that passes SYNC-172.1's judging and carries the sequence number this group is cleared to, and the response carrying `Cache-Control: no-store`; and, as with the answer that a snapshot is needed, record this phone's progress as the cursor the request carries and the API's time then (SYNC-58.1), and also record that it is waiting for a snapshot (SYNC-162.1). A group with only one member phone has no other member phone, so when that phone falls behind and the group has no such snapshot, this is the answer it gets. When these three all hold, none of the other member phones has got more events from the API than this phone: only this phone can make the snapshots they need, and none of them can make a snapshot that fills in the events this phone lacks. When any one of them does not hold, the API answers that a snapshot is needed as SYNC-136.2 says: a member phone that is not waiting for a snapshot, one that has never downloaded included, may have events this phone does not have; so may one whose progress's cursor is greater; such a snapshot the recipient phone may already have imported, and one for this phone should be imported first. A member phone that is waiting for a snapshot but has no progress is one that asked whether there is a snapshot and was answered that there is none (SYNC-108.2), but has never downloaded: what it holds can only come from a snapshot stored for it after that, and while that snapshot is still stored, the first condition does not hold. The three look at the group at one moment: the API checks them in the same database transaction in which it records this phone's progress and that it is waiting for a snapshot, so when other requests and the cleanup run at the same time (SYNC-140.1), the answer is not based on a state half before and half after.
 
-#### Scenario: 只有一支成員手機的群組
+#### Scenario: a group with only one member phone
 
-- **WHEN** Brisbane 只有 Taylor 的手機這一支成員手機，五個事件都刪了；它從 cursor 2 下載，再從 cursor 5 下載
-- **THEN** 前者得到從這裡接著的回答（410），內容是 `{"error":"continue","after":5}`，標頭有 `Cache-Control: no-store`，沒有 `x-snapshot-needed-by`；後者得到沒有事件的一頁
+- **WHEN** Brisbane has only Taylor's phone as a member phone, and its five events have all been deleted; Taylor's phone downloads from cursor 2, then from cursor 5
+- **THEN** the former gets the answer to continue from here (410), whose body is `{"error":"continue","after":5}`, with `Cache-Control: no-store` in its headers and no `x-snapshot-needed-by`; the latter gets a page with no events
 
-#### Scenario: 另一支手機不在等快照
+#### Scenario: the other phone is not waiting for a snapshot
 
-- **WHEN** Brisbane 的五個事件都刪了；Casey 的手機從來沒有下載過，Taylor 的手機從 cursor 2 下載；之後 Casey 的手機從 cursor 5 下載，Taylor 的手機再從 cursor 2 下載
-- **THEN** Taylor 的手機兩次都得到需要快照的回答，不是從這裡接著
+- **WHEN** Brisbane's five events have all been deleted; Casey's phone has never downloaded, and Taylor's phone downloads from cursor 2; after that, Casey's phone downloads from cursor 5, and Taylor's phone downloads from cursor 2 again
+- **THEN** each of the two times, Taylor's phone gets the answer that a snapshot is needed, not the answer to continue from here
 
-#### Scenario: 每支手機都在等，cursor 最大的接著
+#### Scenario: every phone is waiting, and the one with the greatest cursor continues
 
-- **WHEN** Brisbane 的五個事件都刪了；Casey 的手機從 cursor 2 下載，Taylor 的手機從 cursor 3 下載，Casey 的手機再從 cursor 2 下載
-- **THEN** Casey 的手機兩次都得到需要快照的回答；Taylor 的手機得到從這裡接著的回答，帶著 5
+- **WHEN** Brisbane's five events have all been deleted; Casey's phone downloads from cursor 2, Taylor's phone downloads from cursor 3, and Casey's phone downloads from cursor 2 again
+- **THEN** each of the two times, Casey's phone gets the answer that a snapshot is needed; Taylor's phone gets the answer to continue from here, carrying 5
 
-#### Scenario: cursor 一樣大
+#### Scenario: the same cursor
 
-- **WHEN** Brisbane 的五個事件都刪了；Casey 的手機和 Taylor 的手機先後從 cursor 3 下載，再各下載一次
-- **THEN** 第一個回答是需要快照，那時 Taylor 的手機還不在等；之後的三個都是從這裡接著，帶著 5
+- **WHEN** Brisbane's five events have all been deleted; Casey's phone and Taylor's phone download from cursor 3, one after the other, then each downloads again
+- **THEN** the first answer is that a snapshot is needed, as Taylor's phone is not waiting yet at that time; the three after it are all to continue from here, carrying 5
 
-#### Scenario: 接著之後
+#### Scenario: after continuing
 
-- **WHEN** Brisbane 的五個事件都刪了，Casey 的手機從 cursor 2 下載過；Taylor 的手機從 cursor 3 下載，得到從這裡接著的回答，再從 cursor 5 下載；Casey 的手機再從 cursor 2 下載
-- **THEN** Taylor 的手機得到沒有事件的一頁，回應的 `x-snapshot-needed-by` 是 Casey 的手機的裝置 ID；Casey 的手機得到需要快照的回答：Taylor 的手機不在等了
+- **WHEN** Brisbane's five events have all been deleted, and Casey's phone has downloaded from cursor 2; Taylor's phone downloads from cursor 3, gets the answer to continue from here, then downloads from cursor 5; Casey's phone downloads from cursor 2 again
+- **THEN** Taylor's phone gets a page with no events, whose response's `x-snapshot-needed-by` is Casey's phone's device ID; Casey's phone gets the answer that a snapshot is needed: Taylor's phone is no longer waiting
 
-#### Scenario: 三支成員手機
+#### Scenario: three member phones
 
-- **WHEN** 另一支手機也是 Brisbane 的成員手機，五個事件都刪了；Casey 的手機從 cursor 2 下載，Taylor 的手機從 cursor 3 下載；另一支手機從 cursor 1 下載，Taylor 的手機再從 cursor 3 下載
-- **THEN** Taylor 的手機先得到需要快照的回答，因為另一支手機不在等；另一支手機得到需要快照的回答；Taylor 的手機第二次得到從這裡接著
+- **WHEN** another phone is also a member phone of Brisbane, and the five events have all been deleted; Casey's phone downloads from cursor 2, and Taylor's phone from cursor 3; that other phone downloads from cursor 1, and Taylor's phone downloads from cursor 3 again
+- **THEN** Taylor's phone first gets the answer that a snapshot is needed, because that other phone is not waiting; that other phone gets the answer that a snapshot is needed; the second time, Taylor's phone gets the answer to continue from here
 
-#### Scenario: 群組替別支成員手機存著的快照
+#### Scenario: a snapshot the group stores for another member phone
 
-- **WHEN** Brisbane 的五個事件都刪了，Casey 的手機從 cursor 2 下載過；Brisbane 替它存著完整的快照，涵蓋的序號是 4；Taylor 的手機從 cursor 3 下載，再從 cursor 4 下載。那份快照只上傳了第 0、1 塊時，Taylor 的手機從 cursor 3 下載
-- **THEN** 完整的那一份在時，cursor 3 得到需要快照的回答：Casey 的手機可能已經匯入它；cursor 4 得到從這裡接著。還不完整的那一份不算，cursor 3 得到從這裡接著
+- **WHEN** Brisbane's five events have all been deleted, and Casey's phone has downloaded from cursor 2; Brisbane stores a complete snapshot for it, covering sequence number 4; Taylor's phone downloads from cursor 3, then from cursor 4. When only the zeroth chunk and chunk 1 of that snapshot have been uploaded, Taylor's phone downloads from cursor 3
+- **THEN** with the complete one there, cursor 3 gets the answer that a snapshot is needed: Casey's phone may already have imported it; cursor 4 gets the answer to continue from here. The one not yet complete does not count, and cursor 3 gets the answer to continue from here
 
-#### Scenario: 給自己的快照先匯入
+#### Scenario: a snapshot for itself is imported first
 
-- **WHEN** Brisbane 的五個事件都刪了，Casey 的手機從 cursor 2 下載過；Brisbane 替 Taylor 的手機存著完整的快照，涵蓋的序號是 4；Taylor 的手機從 cursor 3 下載，再從 cursor 4 下載
-- **THEN** cursor 3 得到需要快照的回答；cursor 4 得到從這裡接著，帶著 5
+- **WHEN** Brisbane's five events have all been deleted, and Casey's phone has downloaded from cursor 2; Brisbane stores a complete snapshot for Taylor's phone, covering sequence number 4; Taylor's phone downloads from cursor 3, then from cursor 4
+- **THEN** cursor 3 gets the answer that a snapshot is needed; cursor 4 gets the answer to continue from here, carrying 5
 
-#### Scenario: 在等快照、還沒有進度的成員手機
+#### Scenario: a member phone waiting for a snapshot with no progress yet
 
-- **WHEN** Brisbane 的五個事件都刪了；Casey 的手機從來沒有下載過，它問有沒有快照，被回答沒有；Taylor 的手機從 cursor 3 下載
-- **THEN** 得到從這裡接著的回答
+- **WHEN** Brisbane's five events have all been deleted; Casey's phone has never downloaded, and it asked whether there is a snapshot and was answered that there is none; Taylor's phone downloads from cursor 3
+- **THEN** the download gets the answer to continue from here
 
-#### Scenario: 記下進度，也記下它在等快照
+#### Scenario: recording the progress, and that it is waiting for a snapshot
 
-- **WHEN** Brisbane 只有 Taylor 的手機這一支成員手機，五個事件都刪了；它在 T+31D+9,000 從 cursor 2 下載。之後 Casey 的手機成為成員手機，在 T+31D+10,000 從 cursor 5 下載
-- **THEN** 資料庫裡 Taylor 的手機在 Brisbane 的進度是 cursor 2 和時間 T+31D+9,000；Casey 的手機的回應列出 Taylor 的手機
+- **WHEN** Brisbane has only Taylor's phone as a member phone, and its five events have all been deleted; Taylor's phone downloads from cursor 2 at T+31D+9,000. After that, Casey's phone becomes a member phone, and downloads from cursor 5 at T+31D+10,000
+- **THEN** in the database, Taylor's phone's progress in Brisbane is cursor 2 and the time T+31D+9,000; the response to Casey's phone lists Taylor's phone
 
-#### Scenario: 清到的序號後面還有事件
+#### Scenario: events after the sequence number the group is cleared to
 
-- **WHEN** Brisbane 只有 Taylor 的手機這一支成員手機；它在 T 上傳三個事件，在 T+2D 再上傳兩個，序號是 4、5；在 T+2,592,000,001 清除，前三個刪了，後兩個還在。API 的時間是 T+31D 時，它從 cursor 1 下載，再從 cursor 3 下載
-- **THEN** 前者得到從這裡接著的回答，帶著 3，是群組清到的序號，不是群組最新的序號；後者得到序號 4、5 的事件
+- **WHEN** Brisbane has only Taylor's phone as a member phone; Taylor's phone uploads three events at T, and two more at T+2D, with sequence numbers 4 and 5; the cleanup at T+2,592,000,001 deletes the first three, and the last two are still there. When the API's time is T+31D, Taylor's phone downloads from cursor 1, then from cursor 3
+- **THEN** the former gets the answer to continue from here, carrying 3, the sequence number the group is cleared to, not the group's latest sequence number; the latter gets the events with sequence numbers 4 and 5
 
-#### Scenario: 超過 30 天沒有再下載的成員手機仍算在等
+#### Scenario: a member phone that has not downloaded again for more than 30 days still counts as waiting
 
-- **WHEN** Brisbane 的五個事件都刪了；Casey 的手機在 T+31D 從 cursor 2 下載，得到需要快照的回答，之後沒有再下載；Taylor 的手機在 T+61D+1 從 cursor 3 下載，再從 cursor 5 下載
-- **THEN** 前者得到從這裡接著的回答，帶著 5；後者得到沒有事件的一頁，回應沒有 `x-snapshot-needed-by`：Casey 的手機不再被列出（SYNC-162.1），仍算在等快照
+- **WHEN** Brisbane's five events have all been deleted; Casey's phone downloads from cursor 2 at T+31D, gets the answer that a snapshot is needed, and does not download again after that; Taylor's phone downloads from cursor 3 at T+61D+1, then from cursor 5
+- **THEN** the former gets the answer to continue from here, carrying 5; the latter gets a page with no events, whose response has no `x-snapshot-needed-by`: Casey's phone is no longer listed (SYNC-162.1), and still counts as waiting for a snapshot
 
-#### Scenario: 被拒絕的請求
+#### Scenario: refused requests
 
-- **WHEN** Brisbane 只有 Taylor 的手機這一支成員手機，五個事件都刪了；它從 cursor 6 下載；另一支註冊過、不是成員手機的手機從 cursor 2 下載
-- **THEN** 前者被拒絕，原因是內容不對（SYNC-59.1）；後者被拒絕，原因是不是成員（SYNC-49.3）
+- **WHEN** Brisbane has only Taylor's phone as a member phone, and its five events have all been deleted; Taylor's phone downloads from cursor 6; another phone, registered and not a member phone, downloads from cursor 2
+- **THEN** the former is refused with the reason invalid body (SYNC-59.1); the latter is refused with the reason not a member (SYNC-49.3)
 
-#### Scenario: 每個群組各看各的
+#### Scenario: each group on its own
 
-- **WHEN** Brisbane 的五個事件都刪了，Casey 的手機不在等快照；Taylor 的手機建立了 Tokyo，只有它是 Tokyo 的成員手機，Tokyo 的兩個事件也都刪了；Taylor 的手機從 cursor 1 下載 Tokyo，從 cursor 2 下載 Brisbane
-- **THEN** Tokyo 的回答是從這裡接著，帶著 2；Brisbane 的回答是需要快照
+- **WHEN** Brisbane's five events have all been deleted, and Casey's phone is not waiting for a snapshot; Taylor's phone created Tokyo and is its only member phone, and Tokyo's two events have also been deleted; Taylor's phone downloads Tokyo from cursor 1, and Brisbane from cursor 2
+- **THEN** Tokyo's answer is to continue from here, carrying 2; Brisbane's answer is that a snapshot is needed
 
-### Requirement: SYNC-172.1 從這裡接著的回答的判定
+### Requirement: SYNC-172.1 Judging the answer to continue from here
 
-The domain package SHALL 判定一個值是不是從這裡接著的回答的內容：值剛好只有原因和序號兩項，原因是 `continue`，序號是 1 到 9,007,199,254,740,991 之間的整數時才是；這種回答的狀態碼是 410。它不是需要快照的回答（SYNC-137.1），不是事件 API 的拒絕，也不是一頁：SYNC-62.3 和 SYNC-137.1 的判定都不收它，這個判定也不收需要快照的回答。
+The domain package SHALL judge whether a value is the body of the answer to continue from here: a value is one only when it has exactly two items, the reason and the sequence number, the reason being `continue` and the sequence number an integer between 1 and 9,007,199,254,740,991; the status code of this answer is 410. It is not the answer that a snapshot is needed (SYNC-137.1), not a refusal of the event API, and not a page: neither SYNC-62.3's judging nor SYNC-137.1's accepts it, and this judging does not accept the answer that a snapshot is needed either.
 
-#### Scenario: 是從這裡接著的回答
+#### Scenario: is the answer to continue from here
 
-- **WHEN** 值是 `{"error":"continue","after":5}`，或序號是 1 或 9,007,199,254,740,991
-- **THEN** 是；它的狀態碼是 410
+- **WHEN** the value is `{"error":"continue","after":5}`, or the sequence number is 1 or 9,007,199,254,740,991
+- **THEN** it is one; its status code is 410
 
-#### Scenario: 不是從這裡接著的回答
+#### Scenario: not the answer to continue from here
 
-- **WHEN** 值沒有序號，或多帶一項，例如群組 ID；序號是 0、-1、1.5、9,007,199,254,740,992、文字 `5` 或空值；原因是 `Continue`、後面多一個空白的 `continue `、`snapshot-needed`，或不是文字；或值是空的物件、空值、文字 `continue`、陣列或數字
-- **THEN** 都不是
+- **WHEN** the value has no sequence number, or carries an extra item, for example a group ID; the sequence number is 0, -1, 1.5, 9,007,199,254,740,992, the text `5` or null; the reason is `Continue`, `continue ` with an extra space after it, `snapshot-needed`, or not text; or the value is an empty object, null, the text `continue`, an array or a number
+- **THEN** none is one
 
-#### Scenario: 不是需要快照的回答、拒絕或一頁
+#### Scenario: not the answer that a snapshot is needed, a refusal or a page
 
-- **WHEN** 把 `{"error":"continue","after":5}` 交給需要快照的回答的判定（SYNC-137.1）、事件 API 的拒絕的判定和一頁的判定（SYNC-62.3）；把 `{"error":"snapshot-needed"}` 交給這個判定
-- **THEN** 都不是
+- **WHEN** `{"error":"continue","after":5}` is given to the judging of the answer that a snapshot is needed (SYNC-137.1), the judging of the event API's refusals and the judging of a page (SYNC-62.3); `{"error":"snapshot-needed"}` is given to this judging
+- **THEN** none is one
 
-### Requirement: SYNC-65.1 時間戳記的裝置 ID 不是上傳的裝置時不套用
+### Requirement: SYNC-65.1 An event whose stamp's device ID is not the uploading device's is not applied
 
-IF 事件的時間戳記的裝置 ID 和上傳它的裝置 ID 不是一模一樣的文字，THEN the domain package SHALL 判定它不套用，原因是裝置。只看事件自己的時間戳記：單位根據的版本可以是任何裝置的。沒有外層資訊時不檢查這一條。
+IF the device ID of an event's stamp and the device ID that uploaded it are not exactly the same text, THEN the domain package SHALL judge it not applied; the reason is the device. Only the event's own stamp is looked at: the version a unit is based on can be any device's. When there is no envelope, this rule is not checked.
 
-#### Scenario: 冒用別的裝置
+#### Scenario: impersonating another device
 
-- **WHEN** 上傳的裝置 ID 是 `phone-b`，事件的時間戳記是 `2000/0/phone-a`
-- **THEN** 不套用，原因是裝置
+- **WHEN** the event is uploaded with the device ID `phone-b`, and its stamp is `2000/0/phone-a`
+- **THEN** it is not applied; the reason is the device
 
-#### Scenario: 自己的裝置
+#### Scenario: its own device
 
-- **WHEN** 上傳的裝置 ID 是 `phone-b`，事件的時間戳記是 `2000/0/phone-b`
-- **THEN** 可以套用
+- **WHEN** the event is uploaded with the device ID `phone-b`, and its stamp is `2000/0/phone-b`
+- **THEN** it can be applied
 
-#### Scenario: 寫法要一模一樣
+#### Scenario: the form must be exactly the same
 
-- **WHEN** 上傳的裝置 ID 是 `phone-b`，事件的時間戳記的裝置 ID 是 `Phone-B`、`phone-b2` 或 `phone-`
-- **THEN** 都不套用，原因是裝置
+- **WHEN** the event is uploaded with the device ID `phone-b`, and its stamp's device ID is `Phone-B`, `phone-b2` or `phone-`
+- **THEN** none is applied; the reason is the device
 
-#### Scenario: 根據的版本是別的裝置的
+#### Scenario: the version it is based on is another device's
 
-- **WHEN** 上傳的裝置 ID 是 `phone-b`，事件在 `3000/0/phone-b` 改 Dinner 的標題，根據的版本是 `1000/0/phone-a`
-- **THEN** 可以套用
+- **WHEN** an event uploaded with the device ID `phone-b` changes Dinner's title at `3000/0/phone-b`, and the version it is based on is `1000/0/phone-a`
+- **THEN** it can be applied
 
-#### Scenario: 永久刪除的事件
+#### Scenario: an event that permanently deletes
 
-- **WHEN** 上傳的裝置 ID 是 `phone-b`，永久刪除 Dinner 的事件的時間戳記是 `2000/0/phone-a`
-- **THEN** 不套用，原因是裝置
+- **WHEN** the event that permanently deletes Dinner is uploaded with the device ID `phone-b`, and its stamp is `2000/0/phone-a`
+- **THEN** it is not applied; the reason is the device
 
-#### Scenario: 還沒送出的修改
+#### Scenario: a change not sent yet
 
-- **WHEN** 手機判定自己還沒送出的修改，沒有外層資訊
-- **THEN** 可以套用
+- **WHEN** the phone judges its own change not sent yet, and there is no envelope
+- **THEN** it can be applied
 
-### Requirement: SYNC-66.1 群組鑰匙是 secure store 裡的項目
+### Requirement: SYNC-66.1 A group key is an entry in the secure store
 
-The mobile app SHALL 把 secure store 裡名稱是 `group-key.<群組 ID>.<鑰匙世代的十進位寫法>` 的項目，當成那個共同帳本那個鑰匙世代的群組鑰匙：值是 64 個小寫十六進位字元，也就是 32 bytes；沒有這個項目，或它的值不是這樣寫的，這支手機就沒有那個世代的群組鑰匙。
+The mobile app SHALL treat the entry in the secure store named `group-key.<group ID>.<key epoch written in decimal>` as the group key of that shared ledger for that key epoch: its value is 64 lowercase hexadecimal characters, that is, 32 bytes; when there is no such entry, or its value is not written this way, this phone has no group key for that epoch.
 
-#### Scenario: 有鑰匙
+#### Scenario: the key is there
 
-- **WHEN** Taylor 的手機的 secure store 裡有 `group-key.<Brisbane 的群組 ID>.1`，值是 64 個小寫十六進位字元；它新增 Dinner 之後同步
-- **THEN** 上傳的內容用這 32 bytes 解得開（SYNC-67.1）
+- **WHEN** Taylor's phone's secure store has `group-key.<Brisbane's group ID>.1`, whose value is 64 lowercase hexadecimal characters; Taylor's phone adds Dinner, then syncs
+- **THEN** the uploaded content can be decrypted with these 32 bytes (SYNC-67.1)
 
-#### Scenario: 值的寫法不對
+#### Scenario: a malformed value
 
-- **WHEN** 那個項目的值是 62 個十六進位字元、大寫的十六進位，或文字 `not a key`
-- **THEN** 這支手機沒有那個世代的群組鑰匙：同步時不上傳（SYNC-95.1）
+- **WHEN** that entry's value is 62 hexadecimal characters, uppercase hexadecimal, or the text `not a key`
+- **THEN** this phone has no group key for that epoch: it does not upload when syncing (SYNC-95.1)
 
-#### Scenario: 別的共同帳本的鑰匙
+#### Scenario: another shared ledger's key
 
-- **WHEN** secure store 裡只有 `group-key.<Tokyo 的群組 ID>.1`，Taylor 的手機在 Brisbane 新增 Dinner 之後同步
-- **THEN** 不上傳，Dinner 的事件仍待上傳
+- **WHEN** the secure store has only `group-key.<Tokyo's group ID>.1`, and Taylor's phone adds Dinner in Brisbane, then syncs
+- **THEN** it does not upload, and Dinner's event is still waiting to upload
 
-### Requirement: SYNC-67.1 事件用群組鑰匙加密之後才上傳
+### Requirement: SYNC-67.1 Events are uploaded only after being encrypted with the group key
 
-WHEN 手機 app 上傳事件，the mobile app SHALL 讓請求裡每個事件的內容是這個事件的密文（SHARING-1.1），請求的鑰匙世代是這支手機在這個共同帳本的鑰匙世代（SYNC-94.1）：鑰匙是這個共同帳本那個世代的群組鑰匙；明文是事件的內容寫成 JSON（`JSON.stringify`，沒有多餘的空白）的 UTF-8 編碼；nonce 是 `expo-crypto` 的 `getRandomValues` 或 `getRandomBytesAsync` 給的 24 bytes，每加密一次換一個，同一個事件再上傳時也換；附加資料是五行 ASCII 文字以換行（`0x0a`）相連、最後一行後面沒有換行的 bytes，依序是 `shared-expense/event/v1`、群組 ID、事件 ID、上傳這個請求的裝置 ID，也就是這支手機的裝置身分的裝置 ID（sharing），和鑰匙世代的十進位寫法。事件的內容只以密文離開手機。
+WHEN the mobile app uploads events, the mobile app SHALL make each event's content in the request this event's ciphertext (SHARING-1.1), and the request's key epoch this phone's key epoch in this shared ledger (SYNC-94.1): the key is the group key of that epoch of this shared ledger; the plaintext is the UTF-8 encoding of the event's content written as JSON (`JSON.stringify`, with no extra spaces); the nonce is 24 bytes that `expo-crypto`'s `getRandomValues` or `getRandomBytesAsync` gives, a new one for each encryption, also when the same event is uploaded again; the associated data is the bytes of five lines of ASCII text joined by newlines (`0x0a`), with no newline after the last line, which are, in order, `shared-expense/event/v1`, the group ID, the event ID, the device ID that uploads this request, that is, the device ID of this phone's device identity (sharing), and the key epoch written in decimal. An event's content leaves the phone only as ciphertext.
 
-#### Scenario: 別支手機解得開
+#### Scenario: another phone can decrypt it
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步
-- **THEN** 上傳的請求的鑰匙世代是 1；用 Brisbane 鑰匙世代 1 的群組鑰匙，和 `shared-expense/event/v1`、Brisbane 的群組 ID、這個事件的事件 ID、A、`1` 這五行附加資料，解開 API 存下的內容，得到的就是 Dinner 的事件的 JSON；內容的 bytes 數是這段 JSON 的 bytes 數加 41
+- **WHEN** Taylor's phone adds Dinner, then syncs
+- **THEN** the upload request's key epoch is 1; decrypting the content the API stores with the group key of Brisbane's key epoch 1 and the five lines of associated data `shared-expense/event/v1`, Brisbane's group ID, this event's event ID, A and `1` gives exactly the JSON of Dinner's event; the content's number of bytes is that JSON's number of bytes plus 41
 
-#### Scenario: 還款的事件
+#### Scenario: a repayment's event
 
-- **WHEN** Taylor 的手機記下一筆還款之後同步
-- **THEN** 用 Brisbane 鑰匙世代 1 的群組鑰匙和這個事件的五行附加資料，解開 API 存下的內容，得到的就是這筆還款的第一個事件的 JSON（SYNC-421.1）；API 存下的內容裡找不到付款的人和收款的人的成員 ID（SYNC-428.1）
+- **WHEN** Taylor's phone records a repayment, then syncs
+- **THEN** decrypting the content the API stores with the group key of Brisbane's key epoch 1 and this event's five lines of associated data gives exactly the JSON of this repayment's first event (SYNC-421.1); the member IDs of the payer and the receiver cannot be found in the content the API stores (SYNC-428.1)
 
-#### Scenario: ASCII 以外的文字
+#### Scenario: text other than ASCII
 
-- **WHEN** Taylor 的手機新增標題是「晚餐 🍜🧡」、備註是「Café ½ ₩ — naïve」的支出之後同步，Casey 的手機再同步
-- **THEN** API 上那個事件解開之後，就是這個事件的 JSON 的 UTF-8 編碼，一個 byte 都不差；Casey 的手機上這筆支出的標題和備註也一字不差，兩支手機的 Brisbane 一模一樣
+- **WHEN** Taylor's phone adds an expense titled "晚餐 🍜🧡" with the note "Café ½ ₩ — naïve", then syncs, and Casey's phone syncs after that
+- **THEN** that event on the API, once decrypted, is the UTF-8 encoding of this event's JSON, byte for byte; on Casey's phone, this expense's title and note are also exactly the same, character for character, and Brisbane is exactly the same on the two phones
 
-#### Scenario: 附加資料差一項就解不開
+#### Scenario: one item of the associated data different, and it cannot be decrypted
 
-- **WHEN** 解開時，附加資料的群組 ID 換成 Tokyo 的、事件 ID 換成另一個事件的、裝置 ID 換成 B、鑰匙世代換成 `2`，或最後多一個換行
-- **THEN** 都解不開
+- **WHEN** at decryption, the associated data's group ID is replaced with Tokyo's, the event ID with another event's, the device ID with B, or the key epoch with `2`, or there is an extra newline at the end
+- **THEN** none can be decrypted
 
-#### Scenario: 每次加密都換 nonce
+#### Scenario: a new nonce for each encryption
 
-- **WHEN** Taylor 的手機上傳三個事件，回應在路上丟了，下一次同步再上傳一次
-- **THEN** 六份密文的 nonce 都不同，都是 `expo-crypto` 的 `getRandomValues` 或 `getRandomBytesAsync` 給的，沒有用到 `getRandomBytes`
+- **WHEN** Taylor's phone uploads three events, the response is lost on the way, and the next sync uploads them again
+- **THEN** the nonces of the six ciphertexts all differ, and all are given by `expo-crypto`'s `getRandomValues` or `getRandomBytesAsync`; `getRandomBytes` is not used
 
-#### Scenario: 這支手機的鑰匙世代
+#### Scenario: this phone's key epoch
 
-- **WHEN** API 上 Brisbane 的鑰匙世代是 2，替 Taylor 的手機存下了鑰匙世代 2 的群組鑰匙，它也還有鑰匙世代 1 的；新增 Dinner 之後同步
-- **THEN** 上傳的請求的鑰匙世代是 2；內容用鑰匙世代 2 的鑰匙和最後一行是 `2` 的附加資料解得開，用鑰匙世代 1 的解不開
+- **WHEN** Brisbane's key epoch on the API is 2, the group key of key epoch 2 is stored for Taylor's phone, and it still has key epoch 1's too; it adds Dinner, then syncs
+- **THEN** the upload request's key epoch is 2; the content can be decrypted with key epoch 2's key and associated data whose last line is `2`, and cannot be decrypted with key epoch 1's
 
-#### Scenario: 內容只以密文離開手機
+#### Scenario: content leaves the phone only as ciphertext
 
-- **WHEN** Taylor 的手機新增標題是「Zanzibar ferry」、備註是「Stone Town pier」的支出之後同步
-- **THEN** 在手機送出的每個請求的網址、標頭和內容裡，和 API 的資料庫裡，都找不到「Zanzibar」和「Stone Town」，不論是原文、十六進位還是 Base64
+- **WHEN** Taylor's phone adds an expense titled "Zanzibar ferry" with the note "Stone Town pier", then syncs
+- **THEN** "Zanzibar" and "Stone Town" cannot be found in the URL, headers or body of any request the phone sends, nor in the API's database, whether as the original text, hexadecimal or Base64
 
-### Requirement: SYNC-68.3 同步一個共同帳本時先下載，再上傳，上傳之後再下載
+### Requirement: SYNC-68.3 Syncing a shared ledger downloads first, then uploads, and downloads again after the upload
 
-WHEN 手機 app 同步一個共同帳本，the mobile app SHALL 先下載這個共同帳本的事件（SYNC-69.2）——它等著完成換機時，先照 sharing 的 SHARING-355.2 送完成換機的請求，API 回答換機好了才下載，不然這次同步到此結束——下載完了才上傳它待上傳的事件（SYNC-76.1），沒有待上傳的事件時不送上傳的請求；上傳得到 API 確認之後再下載一次（SYNC-160.2），之後不再下載，也不再上傳事件；這些都做完了，最後一個得到一頁的下載的回應又列出要快照的成員手機時，替它們上傳快照（SYNC-166.1），這次同步才結束；只同步這一個共同帳本：別的共同帳本待上傳的事件、個人的資料和還不是共同帳本的群組都不送出；除了時間戳記的檢查連別的共同帳本的待上傳事件一起做（SYNC-84.1），也都不改。
+WHEN the mobile app syncs a shared ledger, the mobile app SHALL first download this shared ledger's events (SYNC-69.2)—when it is waiting for the move to finish, it first sends the finish request as sharing's SHARING-355.2 says, and downloads only once the API answers that the move is done, and otherwise this sync ends there—and only after the download is done upload its events waiting to upload (SYNC-76.1), sending no upload request when there are no events waiting to upload; once the upload is confirmed by the API, download once more (SYNC-160.2), after which it neither downloads again nor uploads events again; when all of this is done and the response of the last download that got a page also listed member phones that need a snapshot, it uploads snapshots for them (SYNC-166.1), and only then does this sync end; it syncs only this one shared ledger: other shared ledgers' events waiting to upload, personal data and groups that are not yet shared ledgers are not sent, and apart from the stamp check, which is done together with other shared ledgers' events waiting to upload (SYNC-84.1), none of them is changed either.
 
-#### Scenario: 有待上傳的事件
+#### Scenario: with events waiting to upload
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步
-- **THEN** API 依序收到這支手機對 Brisbane 的下載（after=0）、上傳和下載（after=0），沒有別的請求；Dinner 的事件存在 API 上，序號是 1，手機上沒有待上傳的事件
+- **WHEN** Taylor's phone adds Dinner, then syncs
+- **THEN** the API receives, in order, this phone's download (after=0), upload and download (after=0) for Brisbane, and no other request; Dinner's event is stored on the API, with sequence number 1, and the phone has no events waiting to upload
 
-#### Scenario: 沒有待上傳的事件
+#### Scenario: no events waiting to upload
 
-- **WHEN** Taylor 的手機沒有待上傳的事件，同步
-- **THEN** API 只收到一個下載的請求
+- **WHEN** Taylor's phone has no events waiting to upload, and syncs
+- **THEN** the API receives only one download request
 
-#### Scenario: 別人的修改先下來
+#### Scenario: others' changes come down first
 
-- **WHEN** Casey 的手機上傳了 Lunch；Taylor 的手機新增 Dinner 之後同步
-- **THEN** Taylor 的手機先下載到 Lunch 並套用，再上傳 Dinner：Dinner 的序號是 2，Taylor 的手機的 Brisbane 有 Lunch 和 Dinner
+- **WHEN** Casey's phone has uploaded Lunch; Taylor's phone adds Dinner, then syncs
+- **THEN** Taylor's phone first downloads Lunch and applies it, then uploads Dinner: Dinner's sequence number is 2, and Taylor's phone's Brisbane has Lunch and Dinner
 
-#### Scenario: 只同步這一個共同帳本
+#### Scenario: syncing only this one shared ledger
 
-- **WHEN** Taylor 的手機上 Brisbane 和 Tokyo 都是共同帳本，各有一個待上傳的事件，另有一筆個人支出；同步 Brisbane
-- **THEN** API 只收到對 Brisbane 的請求；Tokyo 的事件仍待上傳
+- **WHEN** on Taylor's phone, Brisbane and Tokyo are shared ledgers, each with one event waiting to upload, and there is also a personal expense; Brisbane is synced
+- **THEN** the API receives only requests for Brisbane; Tokyo's event is still waiting to upload
 
-### Requirement: SYNC-69.2 從 cursor 一頁一頁下載
+### Requirement: SYNC-69.2 Downloads page by page from the cursor
 
-WHEN 手機 app 下載一個共同帳本的事件，the mobile app SHALL 用這支手機在這個共同帳本的 cursor 下載一頁，把這一頁的事件依序號套用（SYNC-28.3），交去套用的是 API 給每個事件的事件 ID、上傳的裝置 ID 和收到時間，和解開的內容（SYNC-72.1），再把 cursor 移到這一頁最後一個事件的序號；這一頁說之後還有事件時，用新的 cursor 再下載，直到一頁說之後沒有事件、或一頁沒有事件為止。沒有事件的一頁不移動 cursor，它說之後還有事件時下載也到此為止，接著照常上傳（它的請求帶的不是存下那一刻的 cursor 時照 SYNC-71.4 結束這次同步）：照它說的再下載，會用同一個 cursor 一直問下去。這支手機自己上傳的事件也會下載到：可以套用的照 SYNC-28.3 算進收到的結果，本機資料已經合併過它時紀錄不變，SYNC-96.1 的情況另外換時間戳記；不套用的照 SYNC-350.1 和 SYNC-351.1 記下並退回。
+WHEN the mobile app downloads a shared ledger's events, the mobile app SHALL download a page with this phone's cursor in this shared ledger, apply this page's events in the order of their sequence numbers (SYNC-28.3), what is given to be applied being the event ID, the uploader's device ID and the received time the API gives for each event, and the decrypted content (SYNC-72.1), then move the cursor to the sequence number of this page's last event; when this page says there are more events after it, download again with the new cursor, until a page says there are no events after it, or a page has no events. A page with no events does not move the cursor, and when it says there are more events after it, the download also stops there, and the upload follows as usual (when its request did not carry the cursor as of the moment it is stored, this sync ends as SYNC-71.4 says): downloading again as it says would keep asking with the same cursor forever. This phone also downloads the events it uploaded itself: those that can be applied count in the received result as SYNC-28.3 says, the record does not change when the local data has already merged one, and in SYNC-96.1's case the stamp is changed as well; those not applied are recorded and rolled back as SYNC-350.1 and SYNC-351.1 say.
 
-#### Scenario: 一頁
+#### Scenario: a page
 
-- **WHEN** Casey 的手機上傳了 Lunch 的第一個事件和把它的標題改成「Brunch」的事件；Taylor 的手機同步兩次
-- **THEN** 第一次的下載是 after=0，之後 Taylor 的手機的 Brisbane 有 Brunch；第二次的下載是 after=2
+- **WHEN** Casey's phone has uploaded Lunch's first event and the event changing its title to "Brunch"; Taylor's phone syncs two times
+- **THEN** the first sync's download is after=0, after which Taylor's phone's Brisbane has Brunch; the second sync's download is after=2
 
-#### Scenario: 好幾頁
+#### Scenario: several pages
 
-- **WHEN** Casey 的手機上傳了 250 筆支出的第一個事件；Taylor 的手機同步兩次
-- **THEN** 第一次同步的下載依序是 after=0、after=100 和 after=200，之後 Taylor 的手機的 Brisbane 有這 250 筆支出；第二次的下載是 after=250
+- **WHEN** Casey's phone has uploaded the first events of 250 expenses; Taylor's phone syncs two times
+- **THEN** the first sync's downloads are, in order, after=0, after=100 and after=200, after which Taylor's phone's Brisbane has these 250 expenses; the second sync's download is after=250
 
-#### Scenario: 剛好兩頁
+#### Scenario: exactly two pages
 
-- **WHEN** Casey 的手機上傳了 200 筆支出的第一個事件；Taylor 的手機同步
-- **THEN** 下載依序是 after=0 和 after=100：第二頁說之後沒有事件了，沒有第三個請求
+- **WHEN** Casey's phone has uploaded the first events of 200 expenses; Taylor's phone syncs
+- **THEN** the downloads are, in order, after=0 and after=100: the second page says there are no more events after it, and there is no third request
 
-#### Scenario: 自己上傳的事件
+#### Scenario: events it uploaded itself
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步兩次
-- **THEN** 第一次同步上傳之後的下載是 after=0，下載到自己的事件：Brisbane 的群組、成員、分類和支出都和上傳之前一樣，Dinner 只有一筆，沒有待上傳的事件，沒有不套用的紀錄；第二次同步的下載是 after=1
+- **WHEN** Taylor's phone adds Dinner, then syncs two times
+- **THEN** the download after the first sync's upload is after=0, and downloads its own event: Brisbane's group, members, categories and expenses are all the same as before the upload, there is only one Dinner, there are no events waiting to upload, and there are no records events not applied leave; the second sync's download is after=1
 
-#### Scenario: 沒有新的事件
+#### Scenario: no new events
 
-- **WHEN** Taylor 的手機的 cursor 是 2，Brisbane 沒有新的事件，連續同步三次
-- **THEN** 三次的下載都是 after=2
+- **WHEN** Taylor's phone's cursor is 2, Brisbane has no new events, and Taylor's phone syncs three times in a row
+- **THEN** the three downloads are all after=2
 
-#### Scenario: 沒有事件的一頁說之後還有事件
+#### Scenario: a page with no events says there are more events after it
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步，下載得到的回應是沒有事件的一頁，卻說之後還有事件
-- **THEN** 手機沒有照它說的再下載：上傳之前的下載只有 after=0 的那一個；Dinner 的事件上傳了
+- **WHEN** Taylor's phone adds Dinner, then syncs, and the download's response is a page with no events that still says there are more events after it
+- **THEN** the phone does not download again as it says: the only download before the upload is the one with after=0; Dinner's event is uploaded
 
-#### Scenario: 用 API 給的上傳的裝置 ID 判定
+#### Scenario: judging with the uploader's device ID the API gives
 
-- **WHEN** Casey 的手機上傳了 Lunch 的第一個事件，它的時間戳記的裝置 ID 卻是 A；Taylor 的手機同步
-- **THEN** Taylor 的手機沒有 Lunch，留下一筆不套用的紀錄，原因是裝置，上傳的裝置 ID 是 B
+- **WHEN** Casey's phone has uploaded Lunch's first event, yet the device ID of its stamp is A; Taylor's phone syncs
+- **THEN** Taylor's phone has no Lunch, and the event leaves a record: the reason is the device, and the uploader's device ID is B
 
-#### Scenario: 用 API 給的收到時間判定
+#### Scenario: judging with the received time the API gives
 
-- **WHEN** API 的時間是 T+60000 時，Casey 的手機上傳了 Lunch 的第一個事件，時間戳記是 `T+720000/0/B`，比收到時間晚 11 分鐘；一天之後，手機的時鐘和 API 的時間都是 T+86,460,000，Taylor 的手機才同步
-- **THEN** Taylor 的手機沒有 Lunch，留下一筆不套用的紀錄，原因是時鐘，收到時間是 T+60000
+- **WHEN** at the API's time T+60000, Casey's phone uploads Lunch's first event, with the stamp `T+720000/0/B`, 11 minutes later than its received time; a day later, with the phone's clock and the API's time at T+86,460,000, Taylor's phone only then syncs
+- **THEN** Taylor's phone has no Lunch, and the event leaves a record: the reason is the clock, and the received time is T+60000
 
-### Requirement: SYNC-70.1 一頁的事件和 cursor 一起存下
+### Requirement: SYNC-70.1 A page's events and the cursor are stored together
 
-WHEN 手機 app 套用下載的一頁，the mobile app SHALL 在同一個 SQLite transaction 裡存下這一頁套用的結果（SYNC-28.3）和新的 cursor：其中任何一筆存不進去，或 app 在存好之前被結束，這一頁就一個事件都沒有套用，cursor 也沒有動，之後再同步時從原本的 cursor 下載；存好之後重新啟動 app，cursor 和套用的結果都還在。所以每個事件都會套用到，每筆紀錄只有一份。
+WHEN the mobile app applies a downloaded page, the mobile app SHALL store the result of applying this page (SYNC-28.3) and the new cursor in the same SQLite transaction: if any one of them cannot be saved, or the app is ended before saving finishes, not one event of this page is applied and the cursor does not move either, and a later sync downloads from the original cursor; when the app is relaunched after saving, the cursor and the result of applying are still there. So every event gets applied, and each record has only one copy.
 
-#### Scenario: 存到一半失敗
+#### Scenario: saving fails partway
 
-- **WHEN** Casey 的手機上傳了 Lunch 的第一個事件、Taxi 的第一個事件和把 Brisbane 改名為「Brissie」的事件；Taylor 的手機同步時，不論套用這一頁的哪一筆寫入失敗
-- **THEN** Taylor 的手機的本機資料和同步之前一樣：沒有 Lunch 和 Taxi，群組仍叫 Brisbane；恢復之後再同步，下載是 after=0，三個事件都套用了，Lunch 和 Taxi 各只有一筆；再同步一次，下載是 after=3
+- **WHEN** Casey's phone uploaded Lunch's first event, Taxi's first event and the event renaming Brisbane "Brissie"; while Taylor's phone syncs, writing any one record of applying this page fails, whichever it is
+- **THEN** Taylor's phone's local data is the same as before the sync: there is neither Lunch nor Taxi, and the group is still called Brisbane; after recovery it syncs again, the download is after=0, the three events are all applied, and there is only one each of Lunch and Taxi; on syncing again, the download is after=3
 
-#### Scenario: 下載到一半被結束
+#### Scenario: the app ended in the middle of a download
 
-- **WHEN** Casey 的手機上傳了 250 筆支出的第一個事件；Taylor 的手機同步時，存好第一頁之後 app 就被結束，第二頁的回應沒有收到；重新啟動 app 之後再同步
-- **THEN** 這次的下載依序是 after=100 和 after=200，之後 Taylor 的手機的 Brisbane 有這 250 筆支出，每筆只有一份
+- **WHEN** Casey's phone uploaded the first events of 250 expenses; while Taylor's phone syncs, the app is ended right after the first page is stored, and the response for the second page is not received; after the app is relaunched, it syncs again
+- **THEN** this time the downloads are, in order, after=100 and after=200, after which Taylor's phone's Brisbane has these 250 expenses, with only one copy of each
 
-#### Scenario: 重新啟動之後
+#### Scenario: after relaunching
 
-- **WHEN** Taylor 的手機下載並套用了三個事件之後重新啟動 app，再同步
-- **THEN** 下載是 after=3
+- **WHEN** Taylor's phone downloads and applies three events, then the app is relaunched, and it syncs again
+- **THEN** the download is after=3
 
-### Requirement: SYNC-71.4 回應不是 cursor 之後的一頁時不套用
+### Requirement: SYNC-71.4 Does not apply a response that is not the page after the cursor
 
-IF 下載的請求沒有得到回應，API 的回應不是一頁（狀態碼 200 和通過 SYNC-62.3 判定的內容），這一頁第一個事件的序號不是 cursor 的下一個，或這一頁沒有事件，而它的請求帶的不是 cursor，THEN the mobile app SHALL 不套用這個回應裡的任何事件，不移動 cursor，結束這次同步，不上傳；待上傳的事件都留著，之後再試。API 的回應是不是成員的拒絕時（SYNC-62.3），這次同步一樣到此為止、不上傳，但共同帳本成為唯讀副本，之後不再同步（SYNC-300.1）；是需要換鑰匙的拒絕時，這次同步到此為止，之後手機 app 替群組換鑰匙，再同步（sharing 的 SHARING-275.1）。只有同步開頭的下載得到需要快照的回答或從這裡接著的回答時不到此為止：手機 app 照 SYNC-164.1 補上資料，或照 SYNC-173.1 移動 cursor 再接著同步。比的是存下這一頁的那一刻本機資料裡的 cursor，在存下這一頁的同一個 SQLite transaction 裡比，所以請求送出之後本機資料換過時也不會存錯：沒有事件的一頁沒有自己的序號，比的是它的請求帶的 cursor，所以匯入把 cursor 換掉之後才送到的空的一頁不記上次同步的時間（SYNC-313.1），這次同步也不接著上傳匯入的資料裡待上傳的事件。
+IF the download request gets no response, the API's response is not a page (status code 200 and a body that passes SYNC-62.3's judging), the sequence number of this page's first event is not the one after the cursor, or this page has no events and what its request carried is not the cursor, THEN the mobile app SHALL apply none of the events in this response, not move the cursor, end this sync and not upload; the events waiting to upload are all kept, to be tried again later. When the API's response is a refusal with the reason not a member (SYNC-62.3), this sync likewise stops here and does not upload, but the shared ledger becomes a read-only copy and no longer syncs afterwards (SYNC-300.1); when it is a refusal with the reason key rotation needed, this sync stops here, after which the mobile app rotates the group's key and syncs again (sharing's SHARING-275.1). Only when a download at the start of the sync gets the answer that a snapshot is needed or the answer to continue from here does the sync not stop here: the mobile app fills in its data as SYNC-164.1 says, or moves the cursor as SYNC-173.1 says and goes on syncing. What is compared is the cursor in the local data at the moment this page is stored, compared in the same SQLite transaction that stores this page, so nothing is stored wrongly even when the local data has been switched after the request was sent: a page with no events has no sequence number of its own, so what is compared is the cursor its request carried, and an empty page that arrives only after an import has replaced the cursor therefore does not record the last sync time (SYNC-313.1), and this sync does not go on to upload the events waiting to upload in the imported data either.
 
-#### Scenario: 沒有網路
+#### Scenario: no network
 
-- **WHEN** Taylor 的手機新增 Dinner 之後，在沒有網路時同步；網路恢復之後再同步
-- **THEN** 第一次沒有送出上傳的請求，Dinner 的事件仍待上傳，本機資料不變；第二次依序下載和上傳，Dinner 的事件存在 API 上
+- **WHEN** Taylor's phone adds Dinner, then syncs with no network; after the network is back, it syncs again
+- **THEN** the first time, no upload request is sent, Dinner's event is still waiting to upload, and the local data is unchanged; the second time, it downloads and uploads in order, and Dinner's event is stored on the API
 
-#### Scenario: 回應不是一頁
+#### Scenario: the response is not a page
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步，API 對下載回應狀態碼 200 和 `{}`、`{"events":[],"more":"no"}`、`{"events":[]}` 或 `not json`，或回應 500、404
-- **THEN** 都沒有送出上傳的請求，Dinner 的事件仍待上傳；下一次同步的下載仍是 after=0
+- **WHEN** Taylor's phone syncs after adding Dinner, and the API responds to the download with status code 200 and `{}`, `{"events":[],"more":"no"}`, `{"events":[]}` or `not json`, or responds 500 or 404
+- **THEN** in each case no upload request is sent, and Dinner's event is still waiting to upload; the next sync's download is still after=0
 
-#### Scenario: 被 API 拒絕
+#### Scenario: refused by the API
 
-- **WHEN** API 因為不是成員拒絕 Taylor 的手機的下載
-- **THEN** 沒有送出上傳的請求，待上傳的事件都留著；Brisbane 成為唯讀副本，之後的同步不替它送請求（SYNC-300.1）
+- **WHEN** the API refuses Taylor's phone's download with the reason not a member
+- **THEN** no upload request is sent, and the events waiting to upload are all kept; Brisbane becomes a read-only copy, and later syncs send no requests for it (SYNC-300.1)
 
-#### Scenario: 狀態碼 410，內容卻不是需要快照的回答
+#### Scenario: status code 410, but the body is not the answer that a snapshot is needed
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步，API 對下載回應狀態碼 410 和 `{}`、`{"error":"snapshot-needed","sequence":5}`、`{"error":"gone"}` 或 `not json`；或回應狀態碼 200 和 `{"error":"snapshot-needed"}`
-- **THEN** 都不是需要快照的回答（SYNC-137.1），也不是一頁：手機沒有問 API 有沒有快照，沒有送出上傳的請求，Dinner 的事件仍待上傳，本機資料和同步之前一模一樣
+- **WHEN** Taylor's phone syncs after adding Dinner, and the API responds to the download with status code 410 and `{}`, `{"error":"snapshot-needed","sequence":5}`, `{"error":"gone"}` or `not json`; or responds with status code 200 and `{"error":"snapshot-needed"}`
+- **THEN** none of these is the answer that a snapshot is needed (SYNC-137.1), nor a page: the phone does not ask the API whether there is a snapshot, no upload request is sent, Dinner's event is still waiting to upload, and the local data is exactly the same as before the sync
 
-#### Scenario: 不是從 cursor 的下一個開始
+#### Scenario: not starting from the one after the cursor
 
-- **WHEN** Taylor 的手機的 cursor 是 0，API 回應的一頁只有一個序號是 2 的事件，它的內容是 Lunch 的第一個事件的密文
-- **THEN** Taylor 的手機沒有 Lunch，下一次同步的下載仍是 after=0
+- **WHEN** Taylor's phone's cursor is 0, and the page the API responds with has only one event, whose sequence number is 2 and whose content is the ciphertext of Lunch's first event
+- **THEN** Taylor's phone does not have Lunch, and the next sync's download is still after=0
 
-#### Scenario: 超過 65,536 bytes 的事件
+#### Scenario: an event of more than 65,536 bytes
 
-- **WHEN** API 回應的內容裡，序號 1 的事件是 Lunch 的第一個事件的密文，序號 2 的事件的內容是 65,537 bytes
-- **THEN** 這個回應不是一頁（SYNC-62.3），所以整個不套用：Taylor 的手機沒有 Lunch，下一次同步的下載仍是 after=0
+- **WHEN** in the body of the API's response, the event with sequence number 1 is the ciphertext of Lunch's first event, and the content of the event with sequence number 2 is 65,537 bytes
+- **THEN** this response is not a page (SYNC-62.3), so none of it is applied: Taylor's phone does not have Lunch, and the next sync's download is still after=0
 
-#### Scenario: 回應送到之前本機資料換了
+#### Scenario: the local data was switched before the response arrived
 
-- **WHEN** Taylor 的手機的 cursor 是 0 時留下本機資料的複本；Casey 的手機上傳了 Lunch，Taylor 的手機同步，cursor 是 1；Casey 的手機再上傳 Taxi，Taylor 的手機同步，下載（after=1）的回應送到的那一刻，把那份複本當成匯出檔匯入（backup），本機資料的 cursor 回到 0
-- **THEN** 這一頁從序號 2 開始，不是 cursor 的下一個，所以不套用：Taylor 的手機沒有 Lunch 也沒有 Taxi；再同步，下載是 after=0，之後 Lunch 和 Taxi 都有，各一份
+- **WHEN** Taylor's phone keeps a copy of the local data while its cursor is 0; Casey's phone uploaded Lunch, Taylor's phone syncs, and the cursor is 1; Casey's phone then uploads Taxi, Taylor's phone syncs, and at the moment the response to the download (after=1) arrives, that copy is imported as an export file (backup), and the local data's cursor goes back to 0
+- **THEN** this page starts from sequence number 2, which is not the one after the cursor, so it is not applied: Taylor's phone has neither Lunch nor Taxi; on syncing again, the download is after=0, after which it has Lunch and Taxi, one copy of each
 
-#### Scenario: 沒有事件的一頁送到之前本機資料換了
+#### Scenario: the local data was switched before a page with no events arrived
 
-- **WHEN** Taylor 的手機新增 Dinner，在 cursor 是 0 時留下本機資料的複本，之後同步，cursor 是 1；再同步，下載（after=1）得到沒有事件的一頁，它送到的那一刻，把那份複本當成匯出檔匯入，本機資料的 cursor 回到 0，Dinner 的事件又待上傳
-- **THEN** 這一頁回答的不是 cursor，所以這次同步到此為止：沒有上傳的請求，Brisbane 上次同步的時間是複本裡的；下一次同步的下載是 after=0
+- **WHEN** Taylor's phone adds Dinner, keeps a copy of the local data while the cursor is 0, then syncs, and the cursor is 1; it syncs again, and the download (after=1) gets a page with no events; at the moment that page arrives, that copy is imported as an export file, the local data's cursor goes back to 0, and Dinner's event is waiting to upload again
+- **THEN** what this page answers is not the cursor, so this sync stops here: there is no upload request, and Brisbane's last sync time is the one in the copy; the next sync's download is after=0
 
-### Requirement: SYNC-72.1 解不開的事件當成空的內容來判定
+### Requirement: SYNC-72.1 An event that cannot be decrypted is judged as having empty content
 
-IF 下載的事件，這支手機有它的鑰匙世代的群組鑰匙，卻解不開它的內容（SHARING-3.1），或解開的明文不是 UTF-8 的 JSON，THEN the mobile app SHALL 把它當成內容是空值的事件交去套用，所以它不套用，原因是結構，留下的紀錄的內容是空值（SYNC-31.2）；cursor 照樣往前，排在它後面的事件照常套用。解開一個事件用的是它的鑰匙世代的群組鑰匙和 SYNC-67.1 的附加資料，其中的事件 ID、裝置 ID 和鑰匙世代是 API 給這個事件的事件 ID、上傳的裝置 ID 和鑰匙世代。
+IF this phone has the group key of a downloaded event's key epoch but cannot decrypt its content (SHARING-3.1), or the decrypted plaintext is not UTF-8 JSON, THEN the mobile app SHALL give it to be applied as an event whose content is null, so it is not applied, the reason is the structure, and the record it leaves has null content (SYNC-31.2); the cursor moves forward all the same, and the events after it are applied as usual. Decrypting an event uses the group key of its key epoch and SYNC-67.1's associated data, in which the event ID, device ID and key epoch are the event ID, the uploader's device ID and the key epoch the API gives for this event.
 
-#### Scenario: 解不開
+#### Scenario: cannot be decrypted
 
-- **WHEN** Casey 的手機依序上傳四個事件：Lunch 的第一個事件的密文改掉最後一個 byte 的；用另一把鑰匙加密的；加密時附加資料用了別的事件 ID 的；最後是好好加密的 Taxi 的第一個事件。Taylor 的手機同步
-- **THEN** Taylor 的手機的 Brisbane 有 Taxi，沒有 Lunch；留下三筆不套用的紀錄，原因都是結構，內容都是空值，各帶著事件 ID、B 和收到時間；下一次同步的下載是 after=4
+- **WHEN** Casey's phone uploads four events, in order: the ciphertext of Lunch's first event with its last byte changed; one encrypted with another key; one encrypted with another event ID in its associated data; and last, Taxi's first event, properly encrypted. Taylor's phone syncs
+- **THEN** Taylor's phone's Brisbane has Taxi and does not have Lunch; three records are added to the records events not applied leave, the reason for each being the structure and the content of each null, each carrying its event ID, B and its received time; the next sync's download is after=4
 
-#### Scenario: 用別支手機的裝置 ID 加密
+#### Scenario: encrypted with another phone's device ID
 
-- **WHEN** 一個事件加密時附加資料的裝置 ID 是 A，卻由 Casey 的手機上傳
-- **THEN** Taylor 的手機解不開它：不套用，原因是結構
+- **WHEN** an event is encrypted with device ID A in its associated data, but uploaded by Casey's phone
+- **THEN** Taylor's phone cannot decrypt it: it is not applied, and the reason is the structure
 
-#### Scenario: 明文不是 JSON
+#### Scenario: the plaintext is not JSON
 
-- **WHEN** Casey 的手機上傳的事件，明文是 `hello`，或是不是 UTF-8 的兩個 bytes `fffe`
-- **THEN** 都不套用，原因是結構，紀錄的內容是空值
+- **WHEN** the plaintext of an event Casey's phone uploads is `hello`, or the two bytes `fffe`, which are not UTF-8
+- **THEN** none is applied, the reason is the structure, and the record's content is null
 
-#### Scenario: 明文是 JSON，卻不是事件
+#### Scenario: the plaintext is JSON, but not an event
 
-- **WHEN** Casey 的手機上傳的事件，明文是 `[1,2]`
-- **THEN** 不套用，原因是結構，紀錄的內容是 `[1,2]`（SYNC-31.2）
+- **WHEN** the plaintext of an event Casey's phone uploads is `[1,2]`
+- **THEN** it is not applied, the reason is the structure, and the record's content is `[1,2]` (SYNC-31.2)
 
-### Requirement: SYNC-73.1 沒有那個鑰匙世代的群組鑰匙時停在那個事件
+### Requirement: SYNC-73.1 Stops at the event when there is no group key of its key epoch
 
-IF 下載的一頁裡，有事件的鑰匙世代是這支手機沒有群組鑰匙的，而它的密文是這支手機認得的格式版本（不認得時照 SYNC-74.1），THEN the mobile app SHALL 照常套用它前面的事件，把 cursor 移到它的前一個序號，不套用它和它後面的事件，不留下不套用的紀錄，這次同步不再下載，接著照常上傳；之後手機有了那個世代的群組鑰匙，同步時就從這個 cursor 接著套用。
+IF a downloaded page has an event whose key epoch is one this phone has no group key for, and its ciphertext is in a format version this phone supports (when it does not, SYNC-74.1 applies), THEN the mobile app SHALL apply the events before it as usual, move the cursor to the sequence number before it, not apply it and the events after it, add nothing to the records events not applied leave, download no more in this sync, and then upload as usual; once the phone later has the group key of that epoch, a sync goes on applying from this cursor.
 
-#### Scenario: 還沒拿到新的鑰匙
+#### Scenario: has not got the new key yet
 
-- **WHEN** Casey 的手機用鑰匙世代 1 上傳了 Lunch；之後 API 上 Brisbane 的鑰匙世代是 2，Casey 的手機有鑰匙世代 2 的群組鑰匙，用它上傳了 Taxi 和 Coffee；Taylor 的手機只有鑰匙世代 1 的群組鑰匙，同步兩次
-- **THEN** Taylor 的手機的 Brisbane 有 Lunch，沒有 Taxi 和 Coffee，沒有不套用的紀錄；第一次只有一個下載（after=0），第二次的下載是 after=1
+- **WHEN** Casey's phone uploaded Lunch with key epoch 1; after that, Brisbane's key epoch on the API is 2, and Casey's phone has the group key of key epoch 2 and uses it to upload Taxi and Coffee; Taylor's phone has only the group key of key epoch 1, and syncs two times
+- **THEN** Taylor's phone's Brisbane has Lunch, has neither Taxi nor Coffee, and there are no records events not applied leave; the first time there is only one download (after=0), and the second time the download is after=1
 
-#### Scenario: 拿到之後
+#### Scenario: after getting it
 
-- **WHEN** 接著替 Taylor 的手機存下 Brisbane 鑰匙世代 2 的群組鑰匙，再同步兩次
-- **THEN** 前一次的下載是 after=1，之後 Taylor 的手機的 Brisbane 有 Taxi 和 Coffee；後一次的下載是 after=3
+- **WHEN** next, Brisbane's group key of key epoch 2 is stored for Taylor's phone, and it syncs two times again
+- **THEN** the earlier sync's download is after=1, after which Taylor's phone's Brisbane has Taxi and Coffee; the later one's download is after=3
 
-#### Scenario: 停下的時候照常上傳
+#### Scenario: uploads as usual when it stops
 
-- **WHEN** API 上 Brisbane 的鑰匙世代是 2；Casey 的手機先前用鑰匙世代 1 上傳了 Lunch；Taylor 的手機只有鑰匙世代 2 的群組鑰匙，新增 Dinner 之後同步
-- **THEN** Taylor 的手機沒有 Lunch，下一次同步的下載仍是 after=0；Dinner 的事件上傳了，序號是 2
+- **WHEN** Brisbane's key epoch on the API is 2; Casey's phone earlier uploaded Lunch with key epoch 1; Taylor's phone has only the group key of key epoch 2, and syncs after adding Dinner
+- **THEN** Taylor's phone does not have Lunch, and the next sync's download is still after=0; Dinner's event is uploaded, with sequence number 2
 
-### Requirement: SYNC-74.1 遇到不認得格式版本的事件時停在那裡
+### Requirement: SYNC-74.1 Stops there on meeting an event with an unsupported format version
 
-IF 下載的一頁裡，有事件的密文是這支手機不認得的格式版本（SHARING-4.2），或它解開的內容被判定為不認得格式版本（SYNC-3.1），THEN the mobile app SHALL 照常套用它前面的事件，把 cursor 移到它的前一個序號，不套用它和它後面的事件，不留下不套用的紀錄，這次同步不再下載，接著照常上傳；這個共同帳本照常記帳，別的共同帳本照常同步。之後每次同步都從這個 cursor 再下載，所以 app 更新到認得這個格式版本之後，就從這裡接著套用，不漏掉也不重複。密文的格式版本不必解開就看得到，所以這支手機沒有那個事件的鑰匙世代的群組鑰匙時，也照這一條。
+IF a downloaded page has an event whose ciphertext is in a format version this phone does not support (SHARING-4.2), or whose decrypted content is judged to be an unsupported format version (SYNC-3.1), THEN the mobile app SHALL apply the events before it as usual, move the cursor to the sequence number before it, not apply it and the events after it, add nothing to the records events not applied leave, download no more in this sync, and then upload as usual; expenses can be recorded in this shared ledger as usual, and other shared ledgers sync as usual. Every later sync downloads again from this cursor, so once the app is updated to support this format version, it goes on applying from here, missing nothing and repeating nothing. A ciphertext's format version can be seen without decrypting it, so this requirement applies also when this phone does not have the group key of that event's key epoch.
 
-#### Scenario: 格式版本 2 的事件
+#### Scenario: an event of format version 2
 
-- **WHEN** Casey 的手機依序上傳 Lunch 的第一個事件、一個格式版本是 2 的事件和 Taxi 的第一個事件；Taylor 的手機新增 Dinner 之後同步兩次
-- **THEN** Taylor 的手機的 Brisbane 有 Lunch 和 Dinner，沒有 Taxi，沒有不套用的紀錄；Dinner 的事件上傳了，序號是 4；第一次同步的下載是 after=0 和上傳之後的 after=1，第二次同步只有一個下載，是 after=1
+- **WHEN** Casey's phone uploads, in order, Lunch's first event, an event whose format version is 2, and Taxi's first event; Taylor's phone syncs two times after adding Dinner
+- **THEN** Taylor's phone's Brisbane has Lunch and Dinner, does not have Taxi, and there are no records events not applied leave; Dinner's event is uploaded, with sequence number 4; the first sync's downloads are after=0 and, after the upload, after=1, and the second sync has only one download, after=1
 
-#### Scenario: 密文的格式版本
+#### Scenario: the ciphertext's format version
 
-- **WHEN** Casey 的手機上傳的事件，內容的第一個 byte 是 `02`，後面接著 Taxi 的第一個事件；Taylor 的手機同步
-- **THEN** Taylor 的手機沒有 Taxi，沒有不套用的紀錄，下一次同步的下載仍是 after=0
+- **WHEN** the first byte of the content of an event Casey's phone uploads is `02`, followed by Taxi's first event; Taylor's phone syncs
+- **THEN** Taylor's phone does not have Taxi, there are no records events not applied leave, and the next sync's download is still after=0
 
-#### Scenario: 密文的格式版本不認得，也沒有那個鑰匙世代的群組鑰匙
+#### Scenario: the ciphertext's format version is unsupported, and there is no group key of that key epoch either
 
-- **WHEN** Casey 的手機上傳了 Lunch 的第一個事件，Brisbane 接著有一個鑰匙世代 2 的事件，內容的第一個 byte 是 `02`；Taylor 的手機只有鑰匙世代 1 的群組鑰匙，回到 app 之後打開 Brisbane 的畫面
-- **THEN** Brisbane 有 Lunch；畫面的提示是等 app 更新的那句話（SYNC-75.2）
+- **WHEN** Casey's phone uploaded Lunch's first event, and Brisbane then has an event of key epoch 2 whose content's first byte is `02`; Taylor's phone has only the group key of key epoch 1, and Brisbane's screen is opened after it comes back to the app
+- **THEN** Brisbane has Lunch; the message on the screen is the sentence about waiting for an app update (SYNC-75.2)
 
-#### Scenario: 照常記帳
+#### Scenario: bookkeeping as usual
 
-- **WHEN** Taylor 的手機停在格式版本 2 的事件之後，新增 Coffee 並同步
-- **THEN** Coffee 存下了，它的事件也上傳了
+- **WHEN** Taylor's phone, after stopping at the event of format version 2, adds Coffee and syncs
+- **THEN** Coffee is stored, and its event is uploaded too
 
-#### Scenario: 別的共同帳本
+#### Scenario: another shared ledger
 
-- **WHEN** Taylor 的手機上 Tokyo 也是共同帳本，Casey 的手機在 Tokyo 上傳了 Sushi；Brisbane 停在格式版本 2 的事件時同步 Tokyo
-- **THEN** Taylor 的手機的 Tokyo 有 Sushi
+- **WHEN** Tokyo is also a shared ledger on Taylor's phone, and Casey's phone uploaded Sushi in Tokyo; Tokyo is synced while Brisbane is stopped at the event of format version 2
+- **THEN** Taylor's phone's Tokyo has Sushi
 
-### Requirement: SYNC-75.2 等 app 更新的共同帳本在畫面上提示
+### Requirement: SYNC-75.2 A shared ledger waiting for an app update shows a message on its screen
 
-WHILE 一個共同帳本最近一次下載停在不認得格式版本的事件（SYNC-74.1），the mobile app SHALL 在它的畫面的提示裡（groups 的 GROUPS-177.1）顯示一行「This group has changes from a newer version of the app. Update the app to see them.」，封存的共同帳本顯示在唯讀的提示（GROUPS-55.3）上面，重新啟動 app 之後、還沒再同步之前也顯示；一次同步下載到沒有事件為止都沒有再遇到不認得的格式版本，就不再顯示。別的群組的畫面不顯示這句話。
+WHILE a shared ledger's latest download stopped at an event with an unsupported format version (SYNC-74.1), the mobile app SHALL show one line, "This group has changes from a newer version of the app. Update the app to see them.", in the messages on its screen (groups' GROUPS-177.1), above the read-only message (GROUPS-55.3) on an archived shared ledger, and also after the app is relaunched and before it syncs again; once a sync has downloaded until there are no more events without meeting an unsupported format version again, it no longer shows it. Other groups' screens do not show this sentence.
 
-#### Scenario: 顯示
+#### Scenario: shown
 
-- **WHEN** Taylor 的手機的 Brisbane 停在格式版本 2 的事件，打開 Brisbane 的畫面
-- **THEN** Brisbane 的畫面的提示是「This group has changes from a newer version of the app. Update the app to see them.」
+- **WHEN** Taylor's phone's Brisbane is stopped at the event of format version 2, and Brisbane's screen is opened
+- **THEN** the message on Brisbane's screen is "This group has changes from a newer version of the app. Update the app to see them."
 
-#### Scenario: 別的群組
+#### Scenario: another group
 
-- **WHEN** 接著打開 Tokyo 的畫面
-- **THEN** 沒有這句話
+- **WHEN** Tokyo's screen is opened next
+- **THEN** there is no such sentence
 
-#### Scenario: 重新啟動之後
+#### Scenario: after relaunching
 
-- **WHEN** 沒有網路時重新啟動 app，打開 Brisbane 的畫面
-- **THEN** 仍有這句話
+- **WHEN** the app is relaunched with no network, and Brisbane's screen is opened
+- **THEN** this sentence is still there
 
-#### Scenario: 封存的共同帳本
+#### Scenario: an archived shared ledger
 
-- **WHEN** 封存 Brisbane 之後，從 Archived Groups 打開它的畫面
-- **THEN** 提示由上而下是這句話、「Archived group. Expenses and allocations are read-only.」和「Restore Group」按鈕
+- **WHEN** after Brisbane is archived, its screen is opened from Archived Groups
+- **THEN** the messages, from top to bottom, are this sentence, "Archived group. Expenses and allocations are read-only." and the "Restore Group" button
 
-#### Scenario: 不再停下之後
+#### Scenario: once it no longer stops
 
-- **WHEN** 之後的一次同步，從這個 cursor 下載到的都是認得的事件
-- **THEN** Brisbane 的畫面不再有這句話
+- **WHEN** the events a later sync downloads from this cursor are all in format versions this phone supports
+- **THEN** Brisbane's screen no longer has this sentence
 
-#### Scenario: 平常
+#### Scenario: ordinarily
 
-- **WHEN** Brisbane 同步時沒有遇到不認得的格式版本；Tokyo 不是共同帳本
-- **THEN** 兩個群組的畫面都沒有這句話
+- **WHEN** Brisbane meets no unsupported format version when it syncs; Tokyo is not a shared ledger
+- **THEN** neither of the two groups' screens has this sentence
 
-#### Scenario: 只是沒有那個鑰匙世代的群組鑰匙
+#### Scenario: only without the group key of that key epoch
 
-- **WHEN** Casey 的手機上傳了 Lunch 的第一個事件，Brisbane 接著有一個鑰匙世代 2 的事件，密文是這支手機認得的格式版本；Taylor 的手機只有鑰匙世代 1 的群組鑰匙，回到 app 之後打開 Brisbane 的畫面
-- **THEN** Brisbane 有 Lunch，沒有這句話：它停在那個事件是因為沒有鑰匙（SYNC-73.1）
+- **WHEN** Casey's phone uploaded Lunch's first event, and Brisbane then has an event of key epoch 2 whose ciphertext is in a format version this phone supports; Taylor's phone has only the group key of key epoch 1, and Brisbane's screen is opened after it comes back to the app
+- **THEN** Brisbane has Lunch, and there is no such sentence: it stopped at that event because it has no key (SYNC-73.1)
 
-### Requirement: SYNC-76.1 依寫下的先後分批上傳
+### Requirement: SYNC-76.1 Uploads in batches in the order they were written
 
-WHEN 手機 app 上傳一個共同帳本待上傳的事件，the mobile app SHALL 依它們寫下的先後上傳，前一個請求得到 API 確認才送下一個：一個請求最多 100 個事件，請求的內容最多 1,048,576 bytes（SHARING-48.2），每個請求都依序裝到再多裝一個事件就會超過其中一個上限為止。
+WHEN the mobile app uploads a shared ledger's events waiting to upload, the mobile app SHALL upload them in the order they were written, sending the next request only after the API confirms the previous one: one request carries at most 100 events, and a request's body is at most 1,048,576 bytes (SHARING-48.2); each request is filled in order until one more event would go over one of these limits.
 
-#### Scenario: 順序
+#### Scenario: the order
 
-- **WHEN** Taylor 的手機新增 Dinner、把標題改成「Supper」、把它移到垃圾桶再還原，然後同步
-- **THEN** 一個上傳的請求帶著四個事件，順序是寫下的先後；API 給它們的序號是 1 到 4
+- **WHEN** Taylor's phone adds Dinner, changes its title to "Supper", moves it to the trash and restores it, then syncs
+- **THEN** one upload request carries four events, in the order they were written; the sequence numbers the API gives them are 1 to 4
 
-#### Scenario: 250 個事件
+#### Scenario: 250 events
 
-- **WHEN** Taylor 的手機有 250 個待上傳的事件，同步
-- **THEN** 依序送出三個上傳的請求，各帶 100、100 和 50 個事件；API 上這 250 個事件的序號是 1 到 250，順序是寫下的先後
+- **WHEN** Taylor's phone has 250 events waiting to upload, and syncs
+- **THEN** three upload requests are sent in order, carrying 100, 100 and 50 events respectively; on the API, the sequence numbers of these 250 events are 1 to 250, in the order they were written
 
-#### Scenario: 剛好 100 個事件
+#### Scenario: exactly 100 events
 
-- **WHEN** Taylor 的手機有 100 個待上傳的事件，同步
-- **THEN** 只送出一個上傳的請求
+- **WHEN** Taylor's phone has 100 events waiting to upload, and syncs
+- **THEN** only one upload request is sent
 
-#### Scenario: 很大的事件
+#### Scenario: large events
 
-- **WHEN** Taylor 的手機有 8 個待上傳的事件，大小都是 65,536 bytes，同步
-- **THEN** 依序送出兩個上傳的請求，各帶前 7 個和第 8 個事件，兩個請求的內容都不超過 1,048,576 bytes；API 上有這 8 個事件
+- **WHEN** Taylor's phone has 8 events waiting to upload, each 65,536 bytes in size, and syncs
+- **THEN** two upload requests are sent in order, carrying the first 7 events and the 8th event respectively, and the bodies of the two requests are each no more than 1,048,576 bytes; the API has these 8 events
 
-### Requirement: SYNC-77.1 API 確認之後才刪掉待上傳的事件
+### Requirement: SYNC-77.1 Deletes events waiting to upload only after the API confirms
 
-WHEN API 確認一個上傳，the mobile app SHALL 把這個請求裡的事件從待上傳的事件裡刪掉，其他的都不動；沒有得到確認的事件都留著，順序不變，再上傳時事件 ID 和內容都和原本一樣，所以 API 還存著、手機卻沒有收到回應的事件，再上傳時只得到原本的序號（SYNC-51.1），不會多存一份；API 的清除在這之前已經刪掉它時，它存成新的事件（SYNC-139.1），每支手機再收到它一次：合併過它的手機再合併一次，結果不變（SYNC-17.1）；它上一次因為收到時間不套用時（SYNC-9.1），這一次照新的收到時間判定，每支手機的判定仍然一樣。
+WHEN the API confirms an upload, the mobile app SHALL delete the events in this request from the events waiting to upload, leaving all the others untouched; the events not confirmed are all kept, in the same order, and when uploaded again their event IDs and content are the same as before, so an event the API still stores although the phone received no response for it gets only its original sequence number when uploaded again (SYNC-51.1), and no extra copy is stored; when the API's cleanup has already deleted it before then, it is stored as a new event (SYNC-139.1), and every phone receives it once more: a phone that has merged it merges it again, with the result unchanged (SYNC-17.1); when it was not applied last time because of its received time (SYNC-9.1), this time it is judged by its new received time, and every phone still judges it the same way.
 
-#### Scenario: 得到確認
+#### Scenario: confirmed
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步，API 確認了上傳
-- **THEN** Taylor 的手機沒有待上傳的事件
+- **WHEN** Taylor's phone syncs after adding Dinner, and the API confirms the upload
+- **THEN** Taylor's phone has no events waiting to upload
 
-#### Scenario: 回應在路上丟了
+#### Scenario: the response is lost on the way
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步，API 存下了 Dinner 的事件，回應卻沒有送到；之後再同步
-- **THEN** 第一次同步之後 Dinner 的事件仍待上傳，事件 ID 和內容都不變；第二次同步再上傳它，API 回答序號 1，Brisbane 仍只有一個事件，之後沒有待上傳的事件
+- **WHEN** Taylor's phone syncs after adding Dinner, and the API stores Dinner's event, but the response does not arrive; it then syncs again
+- **THEN** after the first sync, Dinner's event is still waiting to upload, its event ID and content unchanged; the second sync uploads it again, the API answers with sequence number 1, Brisbane still has only one event, and afterwards there are no events waiting to upload
 
-#### Scenario: 前一批確認了，後一批沒有
+#### Scenario: the earlier batch is confirmed, the later one is not
 
-- **WHEN** Taylor 的手機有 250 個待上傳的事件，同步時第二個上傳的請求沒有得到回應；之後再同步
-- **THEN** 第一次同步之後，待上傳的是原本的第 101 到第 250 個，順序不變；第二次同步之後，API 上這 250 個事件的序號是 1 到 250，每個只有一份
+- **WHEN** Taylor's phone has 250 events waiting to upload, and while it syncs, the second upload request gets no response; it then syncs again
+- **THEN** after the first sync, what is waiting to upload is the original 101st to 250th events, in the same order; after the second sync, the sequence numbers of these 250 events on the API are 1 to 250, with only one copy of each
 
-#### Scenario: 回應不是確認
+#### Scenario: the response is not a confirmation
 
-- **WHEN** API 對上傳回應狀態碼 200，內容卻是 `{}`、`{"events":[]}`，或列的事件 ID 不是請求裡的
-- **THEN** 請求裡的事件都仍待上傳
+- **WHEN** the API responds to the upload with status code 200, but the body is `{}`, `{"events":[]}`, or lists event IDs that are not those in the request
+- **THEN** the events in the request are all still waiting to upload
 
-### Requirement: SYNC-78.2 上傳沒有得到確認時保留待上傳的事件
+### Requirement: SYNC-78.2 Keeps the events waiting to upload when the upload is not confirmed
 
-IF 上傳的請求沒有得到回應，或 API 的回應不是確認，也不是鑰匙世代的拒絕（SYNC-79.1），THEN the mobile app SHALL 保留這個請求裡的事件和排在後面的待上傳事件，結束這次同步，之後再試：沒有網路、API 要求等待（請求太多，照 SHARING-28.1 等過一次再送仍被拒絕）、群組滿了（SYNC-82.1）和別的任何回應都一樣。這次同步已經套用的下載和已經得到確認的上傳都算數；本機資料不因此改變，共同帳本照常記帳。有三種情況待上傳的事件一樣留著，之後卻不是照常再試：API 的回應是不是成員的拒絕時，共同帳本成為唯讀副本，之後不再同步（SYNC-300.1）；這支手機授權失效（SHARING-29.1）時，同步不發出任何網路請求，共同帳本成為唯讀副本（SYNC-301.1）；API 的回應是需要換鑰匙的拒絕時，同步結束之後手機 app 替群組換鑰匙，再同步，用新的鑰匙世代上傳（sharing 的 SHARING-275.1）。
+IF the upload request gets no response, or the API's response is neither a confirmation nor a refusal with the reason key epoch (SYNC-79.1), THEN the mobile app SHALL keep the events in this request and the events waiting to upload after them, end this sync, and try again later: no network, the API asking to wait (too many requests, still refused after waiting once and sending again as SHARING-28.1 says), the group being full (SYNC-82.1) and any other response are all handled the same way. The downloads this sync has already applied and the uploads already confirmed all count; the local data does not change because of it, and expenses can be recorded in the shared ledger as usual. In three cases the events waiting to upload are kept all the same, but are not then tried again as usual: when the API's response is a refusal with the reason not a member, the shared ledger becomes a read-only copy and no longer syncs afterwards (SYNC-300.1); when this phone's authorization has lapsed (SHARING-29.1), the sync sends no network request, and the shared ledger becomes a read-only copy (SYNC-301.1); when the API's response is a refusal with the reason key rotation needed, after the sync ends the mobile app rotates the group's key, syncs again, and uploads with the new key epoch (sharing's SHARING-275.1).
 
-#### Scenario: 上傳時沒有網路
+#### Scenario: no network while uploading
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步，下載成功之後網路斷了；網路恢復之後再同步
-- **THEN** 第一次同步之後 Dinner 的事件仍待上傳；第二次上傳了它
+- **WHEN** Taylor's phone syncs after adding Dinner, and the network drops after the download succeeds; after the network is back, it syncs again
+- **THEN** after the first sync, Dinner's event is still waiting to upload; the second uploads it
 
-#### Scenario: API 要求等待
+#### Scenario: the API asks to wait
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步，API 對上傳回答請求太多、要等 0 毫秒，對再送的那一次又回答請求太多、要等 30,000 毫秒
-- **THEN** 手機沒有再送第三次，這次同步結束，Dinner 的事件仍待上傳；下一次同步上傳了它
+- **WHEN** Taylor's phone syncs after adding Dinner, and the API answers the upload with too many requests, saying to wait 0 milliseconds, and answers the retry with too many requests again, saying to wait 30,000 milliseconds
+- **THEN** the phone does not send it the third time, this sync ends, and Dinner's event is still waiting to upload; the next sync uploads it
 
-#### Scenario: 別的回應
+#### Scenario: other responses
 
-- **WHEN** API 對 Taylor 的手機的上傳回答不是成員（403），或回應 500、404，或回應 200 和 `oops`
-- **THEN** Dinner 的事件都仍待上傳，支出清單仍有 Dinner；回答不是成員時 Brisbane 成為唯讀副本（SYNC-300.1），其他時候之後再試
+- **WHEN** the API answers Taylor's phone's upload with not a member (403), or responds 500 or 404, or responds 200 and `oops`
+- **THEN** in each case Dinner's event is still waiting to upload, and the expense list still has Dinner; when the answer is not a member, Brisbane becomes a read-only copy (SYNC-300.1), and otherwise it tries again later
 
-#### Scenario: 授權失效
+#### Scenario: lapsed authorization
 
-- **WHEN** Taylor 的手機的 secure store 裡沒有它的 seed，新增 Dinner 之後同步
-- **THEN** 沒有發出任何網路請求，Dinner 存下了，它的事件仍待上傳；Brisbane 成為唯讀副本（SYNC-301.1）
+- **WHEN** Taylor's phone's secure store does not have its seed, and it syncs after adding Dinner
+- **THEN** no network request is sent, Dinner is stored, and its event is still waiting to upload; Brisbane becomes a read-only copy (SYNC-301.1)
 
-#### Scenario: 之後照常記帳
+#### Scenario: bookkeeping as usual afterwards
 
-- **WHEN** Taylor 的手機的上傳沒有得到回應之後，再新增 Lunch，網路恢復之後同步
-- **THEN** Dinner 和 Lunch 的事件依寫下的先後上傳，序號是 1 和 2
+- **WHEN** after Taylor's phone's upload gets no response, it adds Lunch, and syncs after the network is back
+- **THEN** the events of Dinner and Lunch are uploaded in the order they were written, with sequence numbers 1 and 2
 
-### Requirement: SYNC-79.1 鑰匙世代被拒絕時用那個世代的鑰匙重新加密
+### Requirement: SYNC-79.1 Re-encrypts with that epoch's key when the key epoch is refused
 
-IF API 因為鑰匙世代拒絕一個上傳，THEN the mobile app SHALL 在這支手機有 API 說的那個世代的群組鑰匙時，用它重新加密這個請求裡的事件，在這次同步裡用那個鑰匙世代再上傳一次，事件 ID、事件的內容和順序都不變；沒有那把鑰匙時，保留這些事件，結束這次同步，等手機有了那個世代的群組鑰匙，之後再試。同一個請求在一次同步裡只這樣重送一次。
+IF the API refuses an upload with the reason key epoch, THEN the mobile app SHALL, when this phone has the group key of the epoch the API names, re-encrypt the events in this request with it and upload them again in this sync under that key epoch, with the event IDs, the events' content and their order unchanged; when it does not have that key, keep these events, end this sync, and try again later, once the phone has the group key of that epoch. In one sync, the same request is sent again this way only once.
 
-#### Scenario: 還沒有新的鑰匙
+#### Scenario: no new key yet
 
-- **WHEN** API 上 Brisbane 的鑰匙世代是 2，Taylor 的手機只有鑰匙世代 1 的群組鑰匙，新增 Dinner 和 Lunch 之後同步
-- **THEN** 上傳被拒絕，原因是鑰匙世代；手機沒有再送，兩個事件仍待上傳，事件 ID 不變，支出清單仍有 Dinner 和 Lunch
+- **WHEN** Brisbane's key epoch on the API is 2, Taylor's phone has only the group key of key epoch 1, and it adds Dinner and Lunch and then syncs
+- **THEN** the upload is refused with the reason key epoch; the phone does not send it again, the two events are still waiting to upload, with their event IDs unchanged, and the expense list still has Dinner and Lunch
 
-#### Scenario: 拿到新的鑰匙之後
+#### Scenario: after getting the new key
 
-- **WHEN** 接著替 Taylor 的手機存下 Brisbane 鑰匙世代 2 的群組鑰匙，再同步
-- **THEN** 上傳的請求的鑰匙世代是 2，兩個事件依原本的順序存在 API 上，各只有一份；用鑰匙世代 2 的鑰匙解開，內容和原本待上傳的一樣
+- **WHEN** next, the group key of Brisbane's key epoch 2 is stored for Taylor's phone, and it syncs again
+- **THEN** the upload request's key epoch is 2, and the two events are stored on the API in their original order, one copy each; decrypted with the key of key epoch 2, their content is the same as that of the events that were waiting to upload
 
-#### Scenario: 手機已經有 API 說的那一把
+#### Scenario: the phone already has the one the API names
 
-- **WHEN** API 上 Brisbane 的鑰匙世代是 2，Taylor 的手機有鑰匙世代 1、2 和 3 的群組鑰匙，新增 Dinner 之後同步
-- **THEN** 第一個上傳的請求說鑰匙世代 3，被拒絕；手機接著送第二個，說鑰匙世代 2，Dinner 的事件存下了，用鑰匙世代 2 的鑰匙解得開；沒有第三個上傳的請求
+- **WHEN** Brisbane's key epoch on the API is 2, Taylor's phone has the group keys of key epochs 1, 2 and 3, and it adds Dinner and then syncs
+- **THEN** the first upload request names key epoch 3 and is refused; the phone then sends the second, naming key epoch 2, and Dinner's event is stored, and can be decrypted with the key of key epoch 2; there is no third upload request
 
-#### Scenario: 重送還是被拒絕
+#### Scenario: the retry is still refused
 
-- **WHEN** Taylor 的手機有鑰匙世代 1、2 和 3 的群組鑰匙，API 對第一個上傳回答鑰匙世代是 2，對重送的那一個回答鑰匙世代是 3
-- **THEN** 手機沒有再送，Dinner 的事件仍待上傳
+- **WHEN** Taylor's phone has the group keys of key epochs 1, 2 and 3, and the API answers the first upload that the key epoch is 2, and the retry that the key epoch is 3
+- **THEN** the phone does not send it again, and Dinner's event is still waiting to upload
 
-### Requirement: SYNC-160.2 上傳得到確認之後，在同一次同步裡再下載一次
+### Requirement: SYNC-160.2 Downloads again in the same sync after an upload is confirmed
 
-WHEN 一次同步的上傳結束，不論是都傳完了還是中途停下（SYNC-78.2、SYNC-79.1、SYNC-82.1），而這次同步至少有一個上傳得到 API 確認（SYNC-77.1），the mobile app SHALL 在這次同步結束之前再下載：照 SYNC-69.2 從 cursor 一頁一頁下載到沒有下一頁為止，每一頁照 SYNC-70.1 套用並和 cursor 一起存下，所以這支手機的 cursor 涵蓋它這次上傳的事件，下一次同步的下載帶的就是這個 cursor；下載完了，這次同步不再下載，也不再上傳事件，只剩替要快照的成員手機上傳快照（SYNC-166.1），做完就結束；這時才存下的變更，上傳快照的時候存下的也算，等下一次同步（SYNC-90.1）。這次同步沒有上傳得到確認時，不送這個下載；上傳是因為 API 回答不是成員而停下時也不送：共同帳本這時已經是唯讀副本（SYNC-300.1）。IF 上傳之後的下載沒有得到回應，或 API 的回應不是一頁，需要快照的回答和從這裡接著的回答也算（SYNC-136.2、SYNC-171.1），THEN the mobile app SHALL 不套用這個回應，不移動 cursor，結束這次同步，不上傳快照：已經得到確認的上傳都算數，那些事件不再上傳，之後的同步照常從 cursor 下載。API 對上傳之後的下載的回應是不是成員的拒絕時（SYNC-62.3），這次同步一樣到此結束、不上傳快照，已經得到確認的上傳一樣算數，但共同帳本成為唯讀副本，之後不再同步（SYNC-300.1）。
+WHEN a sync's upload ends, whether it uploaded everything or stopped partway (SYNC-78.2, SYNC-79.1, SYNC-82.1), and at least one upload in this sync was confirmed by the API (SYNC-77.1), the mobile app SHALL download again before this sync ends: download page by page from the cursor as SYNC-69.2 says, until there is no next page, applying each page as SYNC-70.1 says and storing it together with the cursor, so this phone's cursor covers the events it uploaded in this sync, and the next sync's download carries this cursor; once that download is done, this sync downloads no more and uploads no more events, and only uploading snapshots for the member phones that need a snapshot (SYNC-166.1) remains, after which it ends; changes stored only at this point, those stored while snapshots are uploaded included, wait for the next sync (SYNC-90.1). When no upload in this sync was confirmed, it does not send this download; nor does it when the upload stopped because the API answered not a member: the shared ledger is then already a read-only copy (SYNC-300.1). IF the download after the upload gets no response, or the API's response is not a page, the answer that a snapshot is needed and the answer to continue from here included (SYNC-136.2, SYNC-171.1), THEN the mobile app SHALL not apply this response, not move the cursor, end this sync and not upload snapshots: the uploads already confirmed all count, those events are not uploaded again, and later syncs download from the cursor as usual. When the API's response to the download after the upload is a refusal with the reason not a member (SYNC-62.3), this sync likewise ends here without uploading snapshots, and the uploads already confirmed likewise count, but the shared ledger becomes a read-only copy and no longer syncs afterwards (SYNC-300.1).
 
-#### Scenario: 上傳之後
+#### Scenario: after an upload
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步兩次
-- **THEN** 第一次同步，API 依序收到下載（after=0）、上傳和下載（after=0）；第二次同步只有一個下載，是 after=1，沒有上傳
+- **WHEN** Taylor's phone adds Dinner and then syncs two times
+- **THEN** in the first sync, the API receives, in order, a download (after=0), an upload and a download (after=0); the second sync has only one download, after=1, and no upload
 
-#### Scenario: 沒有上傳
+#### Scenario: no upload
 
-- **WHEN** Taylor 的手機沒有待上傳的事件，同步
-- **THEN** API 只收到一個下載的請求
+- **WHEN** Taylor's phone has no events waiting to upload, and syncs
+- **THEN** the API receives only one download request
 
-#### Scenario: 上傳沒有得到確認
+#### Scenario: the upload is not confirmed
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步，上傳的回應在路上丟了；或 API 因為群組滿了拒絕這個上傳
-- **THEN** 這次同步沒有再下載：API 只收到一個下載和一個上傳
+- **WHEN** Taylor's phone adds Dinner and then syncs, and the upload's response is lost on the way; or the API refuses this upload with the reason group full
+- **THEN** this sync does not download again: the API receives only one download and one upload
 
-#### Scenario: 別支手機的事件夾在中間
+#### Scenario: another phone's event in between
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步，它開頭的下載的回應送到的那一刻，Casey 的手機上傳了 Lunch
-- **THEN** Dinner 的序號是 2；上傳之後的下載是 after=0，帶回 Lunch 和 Dinner 的事件：Taylor 的手機有 Lunch，Dinner 只有一筆；下一次同步的下載是 after=2
+- **WHEN** Taylor's phone adds Dinner and then syncs, and at the moment the response to its download at the start arrives, Casey's phone uploads Lunch
+- **THEN** Dinner's sequence number is 2; the download after the upload is after=0, and brings back Lunch's and Dinner's events: Taylor's phone has Lunch, and only one Dinner; the next sync's download is after=2
 
-#### Scenario: 分批上傳
+#### Scenario: uploading in batches
 
-- **WHEN** Taylor 的手機有 250 個待上傳的事件，同步兩次
-- **THEN** 第一次同步的三個上傳之後，下載依序是 after=0、after=100 和 after=200；第二次同步的下載是 after=250
+- **WHEN** Taylor's phone has 250 events waiting to upload, and syncs two times
+- **THEN** after the first sync's three uploads, the downloads are, in order, after=0, after=100 and after=200; the second sync's download is after=250
 
-#### Scenario: 前一批確認了，後一批沒有
+#### Scenario: the earlier batch is confirmed, the later one is not
 
-- **WHEN** Taylor 的手機有 250 個待上傳的事件，同步時第二個上傳的請求沒有送到 API
-- **THEN** 這次同步仍再下載一次，是 after=0，帶回前 100 個事件；下一次同步開頭的下載是 after=100
+- **WHEN** Taylor's phone has 250 events waiting to upload, and during the sync the second upload request does not reach the API
+- **THEN** this sync still downloads again, after=0, bringing back the first 100 events; the next sync's download at the start is after=100
 
-#### Scenario: 上傳之後的下載沒有得到回應
+#### Scenario: the download after the upload gets no response
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步，上傳得到確認之後網路斷了；網路恢復之後再同步兩次
-- **THEN** 第一次同步之後，Dinner 的事件不是待上傳的事件；之後的兩次同步都沒有上傳，下載依序是 after=0 和 after=1；API 上 Dinner 的事件只有一個
+- **WHEN** Taylor's phone adds Dinner and then syncs, and after the upload is confirmed the network drops; once the network is back, it syncs again two times
+- **THEN** after the first sync, Dinner's event is not an event waiting to upload; the two syncs after it have no upload, and their downloads are, in order, after=0 and after=1; the API has only one event of Dinner
 
-#### Scenario: 上傳之後的下載得到的不是一頁
+#### Scenario: the download after the upload gets something other than a page
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步，API 對上傳之後的下載回應 500、狀態碼 200 和 `{}`、狀態碼 410 和 `{"error":"snapshot-needed"}`，或狀態碼 410 和 `{"error":"continue","after":5}`
-- **THEN** 這次同步都到此結束，沒有別的請求；Dinner 的事件不是待上傳的事件，下一次同步開頭的下載仍是 after=0
+- **WHEN** Taylor's phone adds Dinner and then syncs, and the API responds to the download after the upload with 500; status code 200 and `{}`; status code 410 and `{"error":"snapshot-needed"}`; or status code 410 and `{"error":"continue","after":5}`
+- **THEN** in each case this sync ends here, with no other request; Dinner's event is not an event waiting to upload, and the next sync's download at the start is still after=0
 
-#### Scenario: 上傳之後的下載被拒絕，原因是不是成員
+#### Scenario: the download after the upload is refused with the reason not a member
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步，API 確認了上傳，對上傳之後的下載回答不是成員；之後再同步
-- **THEN** 第一次同步到此結束，Dinner 的事件不是待上傳的事件；Brisbane 成為唯讀副本，之後的同步不替它送請求（SYNC-300.1）
+- **WHEN** Taylor's phone adds Dinner and then syncs, and the API confirms the upload and answers not a member to the download after the upload; afterwards it syncs again
+- **THEN** the first sync ends here, and Dinner's event is not an event waiting to upload; Brisbane becomes a read-only copy, and later syncs send no request for it (SYNC-300.1)
 
-#### Scenario: 後一批上傳被拒絕，原因是不是成員
+#### Scenario: the later batch's upload is refused with the reason not a member
 
-- **WHEN** Taylor 的手機有 250 個待上傳的事件，同步時 API 確認了第一個上傳，對第二個回答不是成員；之後再同步
-- **THEN** 第一次同步沒有再下載：API 只收到一個下載和兩個上傳；Brisbane 成為唯讀副本，後 150 個事件仍是待上傳的事件，之後的同步不替它送請求
+- **WHEN** Taylor's phone has 250 events waiting to upload, and during the sync the API confirms the first upload and answers not a member to the second; afterwards it syncs again
+- **THEN** the first sync does not download again: the API receives only one download and two uploads; Brisbane becomes a read-only copy, the last 150 events are still events waiting to upload, and later syncs send no request for it
 
-#### Scenario: 上傳之後的下載進行時存下的變更
+#### Scenario: a change stored while the download after the upload is in progress
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步，上傳之後的下載的回應送到的那一刻存下了 Lunch；之後再同步
-- **THEN** 第一次同步只有一個上傳，帶著 Dinner 的事件；Lunch 的事件在第二次同步上傳
+- **WHEN** Taylor's phone adds Dinner and then syncs, and Lunch is stored at the moment the response to the download after the upload arrives; afterwards it syncs again
+- **THEN** the first sync has only one upload, carrying Dinner's event; Lunch's event is uploaded in the second sync
 
-#### Scenario: 停在不認得格式版本的事件前面
+#### Scenario: stopping before an event with an unsupported format version
 
-- **WHEN** Casey 的手機上傳了一個格式版本是 2 的事件；Taylor 的手機新增 Dinner 之後同步兩次
-- **THEN** Dinner 的事件上傳了，序號是 2；上傳之後的下載也停在那個事件前面（SYNC-74.1）：三個下載都是 after=0，第二次同步沒有上傳
+- **WHEN** Casey's phone has uploaded an event whose format version is 2; Taylor's phone adds Dinner and then syncs two times
+- **THEN** Dinner's event is uploaded, with sequence number 2; the download after the upload also stops before that event (SYNC-74.1): the three downloads are all after=0, and the second sync has no upload
 
-#### Scenario: 上傳之後 31 天沒有同步
+#### Scenario: no sync for 31 days after an upload
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步；之後 31 天兩支手機都沒有同步，手機的時鐘和 API 的時間都是 T+60000+31D，清除刪掉了 Dinner 的事件（SYNC-135.1）；Taylor 的手機再同步
-- **THEN** 它的下載是 after=1，得到的是一頁（200），不是需要快照的回答；Casey 的手機沒有同步過，它的下載（after=0）得到需要快照的回答
+- **WHEN** Taylor's phone adds Dinner and then syncs; for 31 days after that, neither of the two phones syncs, the phones' clocks and the API's time are all T+60000+31D, and the cleanup has deleted Dinner's event (SYNC-135.1); Taylor's phone syncs again
+- **THEN** its download is after=1, and gets a page (200), not the answer that a snapshot is needed; Casey's phone has never synced, and its download (after=0) gets the answer that a snapshot is needed
 
-### Requirement: SYNC-161.1 API 確認過的事件留到 cursor 涵蓋它
+### Requirement: SYNC-161.1 Events the API has confirmed are kept until the cursor covers them
 
-WHEN API 確認一個上傳（SYNC-77.1），the mobile app SHALL 繼續記著這個請求裡 API 回答的序號比這支手機在這個共同帳本的 cursor 大的事件，連同它的事件 ID、內容和寫下的先後：它們不再是待上傳的事件，不再上傳，也不擋快照（SYNC-115.1）。WHEN 手機 app 存下帶著其中一個事件的一頁，也就是那一頁有一個事件的事件 ID 是它的、上傳的裝置是這支手機，the mobile app SHALL 在存下這一頁的同一個 SQLite transaction 裡不再記著它：cursor 涵蓋它了。IF 在那之前這支手機匯入了這個共同帳本的快照（SYNC-124.2），或照 API 的回答把 cursor 移到別的序號（SYNC-173.1），THEN the mobile app SHALL 在同一個 SQLite transaction 裡讓它還記著的這些事件變回待上傳的事件，事件 ID 和內容都不變，算是檢查過的（SYNC-84.1），依寫下的先後排在原本待上傳的事件前面，之後照常上傳：API 還存著的只得到原本的序號（SYNC-51.1），清除刪掉的存成新的事件（SYNC-139.1），每支手機再合併一次，結果不變（SYNC-17.1）。所以這支手機寫下的變更，不會因為 API 在別支手機拿到之前清掉它的事件，而只留在這支手機上。重新啟動 app 之後它記著的還在。
+WHEN the API confirms an upload (SYNC-77.1), the mobile app SHALL keep recording those events in this request whose sequence number the API answered is greater than this phone's cursor in this shared ledger, together with their event IDs, content and the order they were written in: they are no longer events waiting to upload, are not uploaded again, and do not block snapshots (SYNC-115.1). WHEN the mobile app stores a page carrying one of these events, that is, the page has an event whose event ID is that event's and whose uploader is this phone, the mobile app SHALL stop recording it in the same SQLite transaction that stores this page: the cursor covers it now. IF, before that, this phone has imported a snapshot of this shared ledger (SYNC-124.2), or moved the cursor to another sequence number as the API answered (SYNC-173.1), THEN the mobile app SHALL, in the same SQLite transaction, turn these events it still records back into events waiting to upload, with event IDs and content unchanged, counted as checked (SYNC-84.1), placed in the order they were written before the events that were already waiting to upload, and uploaded later as usual: those the API still stores get only their original sequence numbers (SYNC-51.1), those the cleanup deleted are stored as new events (SYNC-139.1), and each phone merges them again, with the result unchanged (SYNC-17.1). So the changes this phone wrote are not left only on this phone because the API cleared their events before another phone got them. What it records is still there after the app is relaunched.
 
-#### Scenario: cursor 涵蓋了就不再記著
+#### Scenario: no longer recorded once the cursor covers it
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步，Casey 的手機也同步；之後 Casey 的手機上傳給 Taylor 的手機的快照，Taylor 的手機匯入它，再同步
-- **THEN** 上傳之後的下載帶回了 Dinner 的事件，手機不再記著它：匯入之後 Taylor 的手機沒有待上傳的事件，之後的同步只有一個下載（after=1），API 上 Dinner 的事件只有一個
+- **WHEN** Taylor's phone adds Dinner and then syncs, and Casey's phone syncs too; afterwards Casey's phone uploads a snapshot for Taylor's phone, and Taylor's phone imports it and syncs again
+- **THEN** the download after the upload brought back Dinner's event, and the phone no longer records it: after the import Taylor's phone has no events waiting to upload, the sync after that has only one download (after=1), and the API has only one event of Dinner
 
-#### Scenario: 匯入快照時變回待上傳的事件
+#### Scenario: turned back into an event waiting to upload when a snapshot is imported
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步，上傳得到確認，上傳之後的下載沒有得到回應；Casey 的手機同步，再上傳給 Taylor 的手機的快照，Taylor 的手機匯入它，再同步
-- **THEN** 匯入之前 Taylor 的手機沒有待上傳的事件；匯入之後 Dinner 的事件又是待上傳的事件，事件 ID 和內容和原本上傳的一樣。之後的同步，API 依序收到下載（after=1）、上傳和下載（after=1）；API 還存著 Dinner 的事件，所以它仍只有一個，序號是 1。這之後再匯入一份快照，Taylor 的手機沒有待上傳的事件
+- **WHEN** Taylor's phone adds Dinner and then syncs, the upload is confirmed, and the download after the upload gets no response; Casey's phone syncs, then uploads a snapshot for Taylor's phone, and Taylor's phone imports it and syncs again
+- **THEN** before the import Taylor's phone has no events waiting to upload; after the import Dinner's event is an event waiting to upload again, with the same event ID and content as when it was uploaded. In the sync after that, the API receives, in order, a download (after=1), an upload and a download (after=1); the API still stores Dinner's event, so it still has only one, with sequence number 1. When another snapshot is imported after this, Taylor's phone has no events waiting to upload
 
-#### Scenario: 下一次同步的下載帶回它
+#### Scenario: the next sync's download brings it back
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步，上傳得到確認，上傳之後的下載沒有得到回應；它再同步，Casey 的手機也同步；之後 Casey 的手機上傳給它的快照，它匯入
-- **THEN** 第二次同步的下載（after=0）帶回了 Dinner 的事件；匯入之後 Taylor 的手機沒有待上傳的事件
+- **WHEN** Taylor's phone adds Dinner and then syncs, the upload is confirmed, and the download after the upload gets no response; it syncs again, and Casey's phone syncs too; afterwards Casey's phone uploads a snapshot for it, and it imports the snapshot
+- **THEN** the second sync's download (after=0) brought back Dinner's event; after the import Taylor's phone has no events waiting to upload
 
-#### Scenario: 不擋快照，重新啟動之後還記著
+#### Scenario: does not block snapshots, and is still recorded after a relaunch
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步，上傳得到確認，上傳之後的下載沒有得到回應；它替新手機上傳快照，再重新啟動 app；Casey 的手機同步，上傳給 Taylor 的手機的快照，Taylor 的手機匯入它
-- **THEN** 給新手機的快照上傳好了，涵蓋的序號是 0，紀錄裡有 Dinner；重新啟動之後 Taylor 的手機沒有待上傳的事件；匯入之後 Dinner 的事件又是待上傳的事件
+- **WHEN** Taylor's phone adds Dinner and then syncs, the upload is confirmed, and the download after the upload gets no response; it uploads a snapshot for the new phone, and then the app is relaunched; Casey's phone syncs and uploads a snapshot for Taylor's phone, and Taylor's phone imports it
+- **THEN** the snapshot for the new phone is uploaded, covering sequence number 0, and its records include Dinner; after the relaunch Taylor's phone has no events waiting to upload; after the import Dinner's event is an event waiting to upload again
 
-#### Scenario: 只有帶回來的那些不再記著，變回去時排在前面
+#### Scenario: only those brought back are no longer recorded, and those turned back go first
 
-- **WHEN** Taylor 的手機有 250 個待上傳的事件，同步；三個上傳都得到確認，上傳之後的下載第一頁存下了，第二頁的請求沒有得到回應，cursor 是 100。它再存下一個變更；Casey 的手機同步，上傳給 Taylor 的手機的快照，Taylor 的手機匯入它
-- **THEN** 匯入之前 Taylor 的手機待上傳的事件只有後來存下的那一個；匯入之後是原本的第 101 到第 250 個事件，照寫下的先後，後面才是後來存下的那一個。它再同步，API 上 Brisbane 有 251 個事件，Taylor 的手機沒有待上傳的事件
+- **WHEN** Taylor's phone has 250 events waiting to upload, and syncs; all three uploads are confirmed, the first page of the download after the upload is stored, the request for the second page gets no response, and the cursor is 100. It then stores one more change; Casey's phone syncs and uploads a snapshot for Taylor's phone, and Taylor's phone imports it
+- **THEN** before the import, the only event Taylor's phone has waiting to upload is the one stored later; after the import they are the original 101st to 250th events, in the order they were written, followed by the one stored later. It syncs again, after which Brisbane has 251 events on the API, and Taylor's phone has no events waiting to upload
 
-#### Scenario: 變回去的事件不再檢查時間戳記
+#### Scenario: an event turned back does not have its stamp checked again
 
-- **WHEN** Taylor 的手機的時鐘是 T+60000+300000 時新增 Dinner，之後時鐘回到 T+60000；它同步，上傳得到確認，上傳之後的下載沒有得到回應。Casey 的手機同步，上傳給 Taylor 的手機的快照；Taylor 的手機的時鐘是 T+59999 時匯入它，再同步
-- **THEN** 第一次上傳時 Dinner 的事件的時間戳記剛好超前 300,000 毫秒，沒有換掉（SYNC-84.1）；匯入之後它又是待上傳的事件，這時它超前 300,001 毫秒，再上傳時時間戳記仍是原本那一個，內容和第一次上傳的一樣
+- **WHEN** Taylor's phone adds Dinner while its clock is T+60000+300000, after which the clock goes back to T+60000; it syncs, the upload is confirmed, and the download after the upload gets no response. Casey's phone syncs and uploads a snapshot for Taylor's phone; Taylor's phone imports it while its clock is T+59999, and syncs again
+- **THEN** at the first upload, the stamp of Dinner's event is exactly 300,000 milliseconds ahead, and is not replaced (SYNC-84.1); after the import it is an event waiting to upload again, now 300,001 milliseconds ahead, and when it is uploaded again its stamp is still the original one, and its content is the same as at the first upload
 
-#### Scenario: 事件被清掉之後
+#### Scenario: after the event is cleared
 
-- **WHEN** Taylor 的手機新增 Dinner 之後同步，上傳得到確認，上傳之後的下載沒有得到回應；Casey 的手機同步。31 天之後，手機的時鐘和 API 的時間都是 T+60000+31D，清除刪掉了 Dinner 的事件；Taylor 的手機同步，Casey 的手機同步，Taylor 的手機再同步
-- **THEN** Taylor 的手機最後一次同步，API 依序收到下載（after=0）、問有沒有快照的請求、下載第 0 塊的請求、下載（after=1）、上傳和下載（after=1）：上傳的是 Dinner 的事件，API 把它存成新的事件，序號是 2。之後兩支手機都同步，Brisbane 一模一樣，Dinner 只有一筆，都沒有待上傳的事件
+- **WHEN** Taylor's phone adds Dinner and then syncs, the upload is confirmed, and the download after the upload gets no response; Casey's phone syncs. 31 days later, the phones' clocks and the API's time are all T+60000+31D, and the cleanup has deleted Dinner's event; Taylor's phone syncs, Casey's phone syncs, and Taylor's phone syncs again
+- **THEN** in Taylor's phone's last sync, the API receives, in order, a download (after=0), the request asking whether there is a snapshot, the request downloading the zeroth chunk, a download (after=1), an upload and a download (after=1): what is uploaded is Dinner's event, which the API stores as a new event, with sequence number 2. After that the two phones both sync, Brisbane is exactly the same on each, with only one Dinner, and neither has events waiting to upload
 
-### Requirement: SYNC-80.2 邀請的單位
+### Requirement: SYNC-80.2 The units of an invite
 
-The domain package SHALL 讓邀請只有「連結」一個單位，它的值是邀請連結 `#` 後面的字串和邀請的到期時間（sharing）；邀請可以被永久刪除，撤回邀請就是永久刪除它（SYNC-13.1）。WHEN 事件的時間戳記和紀錄裡連結的時間戳記相同（SYNC-19.2），the domain package SHALL 依序比到期時間、字串，留下比較大的那個值。IF 邀請的事件不合規定，THEN the domain package SHALL 判定它不套用，原因是結構：紀錄的 ID 是邀請的代號，也就是 16 bytes 寫成沒有 `=` 的 base64url 的那 22 個字元；字串是 32 bytes 寫成沒有 `=` 的 base64url 的那 43 個字元；到期時間是 0 到 9,007,199,254,740,991 之間的整數。
+The domain package SHALL give an invite only one unit, "link", whose value is the secret after `#` in the invite link and the invite's expiry time (sharing); an invite can be permanently deleted, and revoking an invite is permanently deleting it (SYNC-13.1). WHEN an event's stamp is the same as the stamp of the link unit in the record (SYNC-19.2), the domain package SHALL compare the expiry time, then the secret, in that order, and keep the greater value. IF an event of an invite breaks the rules, THEN the domain package SHALL judge that it is not applied; the reason is the structure: the record's ID is an invite code, that is, the 22 characters of 16 bytes written in base64url without `=`; the secret is the 43 characters of 32 bytes written in base64url without `=`; the expiry time is an integer between 0 and 9,007,199,254,740,991.
 
-#### Scenario: 合法的邀請
+#### Scenario: a valid invite
 
-- **WHEN** 判定邀請的第一個事件：紀錄的 ID 是 `3q2-7wEjRWeJq83vEjRWeA`，連結的值是字串 `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` 和到期時間 1795588320000；或永久刪除這個邀請的事件
-- **THEN** 都可以套用
+- **WHEN** the first event of an invite is judged, the record's ID being `3q2-7wEjRWeJq83vEjRWeA`, and the link's value the secret `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` and the expiry time 1795588320000; or an event permanently deleting this invite is judged
+- **THEN** each can be applied
 
-#### Scenario: 代號
+#### Scenario: the code
 
-- **WHEN** 紀錄的 ID 是 21 個字元的 `3q2-7wEjRWeJq83vEjRWe`、帶 `=` 的 `3q2-7wEjRWeJq83vEjRWeA==`、用 `+` 的 `3q2+7wEjRWeJq83vEjRWeA`，或最後一個字元不是 16 bytes 寫得出來的 `3q2-7wEjRWeJq83vEjRWeB`；永久刪除的事件帶著這些 ID 時也一樣
-- **THEN** 不套用，原因是結構
+- **WHEN** the record's ID is `3q2-7wEjRWeJq83vEjRWe`, 21 characters; `3q2-7wEjRWeJq83vEjRWeA==`, with `=`; `3q2+7wEjRWeJq83vEjRWeA`, using `+`; or `3q2-7wEjRWeJq83vEjRWeB`, whose last character is not one that 16 bytes written this way can end with; likewise when an event that permanently deletes carries these IDs
+- **THEN** it is not applied; the reason is the structure
 
-#### Scenario: 字串
+#### Scenario: the secret
 
-- **WHEN** 字串少一個字元、多一個字元、最後一個字元換成 32 bytes 寫不出來的 `9`、帶 `=`，或是數字 7
-- **THEN** 不套用，原因是結構
+- **WHEN** the secret is one character short, one character too many, has its last character replaced by `9`, which 32 bytes written this way cannot end with, has `=`, or is the number 7
+- **THEN** it is not applied; the reason is the structure
 
-#### Scenario: 到期時間
+#### Scenario: the expiry time
 
-- **WHEN** 到期時間是 -1、1.5、9007199254740992 或文字 `1795588320000`；連結的值少了到期時間，或多帶一項
-- **THEN** 不套用，原因是結構；到期時間是 0 或 9007199254740991 時可以套用
+- **WHEN** the expiry time is -1, 1.5, 9007199254740992 or the text `1795588320000`; the link's value lacks the expiry time, or carries an extra item
+- **THEN** it is not applied; the reason is the structure; when the expiry time is 0 or 9007199254740991, it can be applied
 
-#### Scenario: 合併
+#### Scenario: merging
 
-- **WHEN** 合併邀請的第一個事件
-- **THEN** 這筆紀錄有可以顯示的內容：那個字串和到期時間（SYNC-16.3）
+- **WHEN** the first event of an invite is merged
+- **THEN** the record has content to show: that secret and expiry time (SYNC-16.3)
 
-#### Scenario: 撤回之後
+#### Scenario: after revoking
 
-- **WHEN** 合併邀請的第一個事件和永久刪除它的事件，不論先後，再合併一個時間戳記更晚、改它的連結的事件
-- **THEN** 這筆紀錄只剩刪除紀錄，沒有可以顯示的內容
+- **WHEN** the first event of an invite and the event permanently deleting it are merged, in either order, and then an event with a later stamp that changes its link is merged
+- **THEN** the record is only a tombstone, and there is no content to show
 
-#### Scenario: 時間戳記相同
+#### Scenario: the same stamp
 
-- **WHEN** 時間戳記相同的兩個事件，把連結改成到期時間 1795588320000、字串 `aAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`，和到期時間 1795588320001、字串 `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`；改成到期時間相同、字串是 `ZAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` 和 `aAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`，各用兩種順序合併
-- **THEN** 留下的分別是到期時間 1795588320001 的那個值，和字串以 `a` 開頭的那個值，時間戳記不變
+- **WHEN** two events with the same stamp change the link to the expiry time 1795588320000 with the secret `aAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, and to the expiry time 1795588320001 with the secret `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`; to the same expiry time with the secrets `ZAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` and `aAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`; each merged in the two orders
+- **THEN** the values kept are, respectively, the one with the expiry time 1795588320001 and the one whose secret starts with `a`, with the stamp unchanged
 
-### Requirement: SYNC-81.1 套用邀請的事件
+### Requirement: SYNC-81.1 Applying an invite's events
 
-WHEN 套用共同帳本的邀請的事件，the mobile app SHALL 讓這支手機存著的這個共同帳本的邀請是合併的結果：連結這個單位到了、沒有被永久刪除的邀請，存著它的代號、`#` 後面的字串和到期時間；被永久刪除的邀請不再存著。Invite 正顯示的邀請被永久刪除時，Invite 關閉，回到 Members。IF 邀請的事件的代號，在本機資料裡是別的共同帳本的邀請的代號，THEN the mobile app SHALL 不改那個邀請，也不在這個共同帳本存下或刪掉任何邀請；排在它後面的事件照常套用。情境沿用 sharing 的手機 app 情境（SHARING-90.1 到 111.1）。
+WHEN an invite's events of a shared ledger are applied, the mobile app SHALL make the invites this phone stores for this shared ledger the merged result: for an invite whose link unit has arrived and that has not been permanently deleted, it stores its code, the secret after `#` and the expiry time; an invite that has been permanently deleted is no longer stored. When the invite Invite is showing is permanently deleted, Invite closes, and Members shows again. IF the code of an invite's event is, in the local data, the code of an invite of another shared ledger, THEN the mobile app SHALL not change that invite, nor store or delete any invite in this shared ledger; the events after it are applied as usual. These scenarios follow sharing's mobile app scenarios (SHARING-90.1 to 111.1).
 
-#### Scenario: 別支手機建立的邀請
+#### Scenario: an invite another phone created
 
-- **WHEN** Brisbane 是共同帳本，這支手機沒有存著它的邀請；套用別支手機建立邀請的事件，代號是 `AAECAwQFBgcICQoLDA0ODw`，字串是 `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`，到期時間是 T+604,800,000；然後在 Brisbane 的 Members 按「Invite with Link」
-- **THEN** Invite 顯示 `https://api.example.test/i/AAECAwQFBgcICQoLDA0ODw#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` 和「Expires Nov 25, 2026」；API 沒有收到建立邀請的請求；重新啟動 app 之後再打開，仍是這條連結
+- **WHEN** Brisbane is a shared ledger, and this phone stores no invite for it; another phone's event creating an invite is applied, with the code `AAECAwQFBgcICQoLDA0ODw`, the secret `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` and the expiry time T+604,800,000; then "Invite with Link" is tapped on Brisbane's Members
+- **THEN** Invite shows `https://api.example.test/i/AAECAwQFBgcICQoLDA0ODw#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` and "Expires Nov 25, 2026"; the API receives no request that creates an invite; when Invite is opened again after the app is relaunched, it is still this link
 
-#### Scenario: 別支手機撤回
+#### Scenario: another phone revokes
 
-- **WHEN** Brisbane 存著這支手機建立的邀請，Invite 已經關閉；套用別支手機永久刪除這個邀請的事件，再按「Invite with Link」
-- **THEN** API 收到建立邀請的請求，代號是新的；Invite 顯示新的連結
+- **WHEN** Brisbane stores an invite this phone created, and Invite is already closed; another phone's event permanently deleting this invite is applied, and then "Invite with Link" is tapped
+- **THEN** the API receives a request that creates an invite, with a new code; Invite shows the new link
 
-#### Scenario: Invite 開著時被撤回
+#### Scenario: revoked while Invite is open
 
-- **WHEN** Invite 正顯示 Brisbane 的邀請時，套用別支手機永久刪除這個邀請的事件
-- **THEN** Invite 關閉，顯示 Members；API 沒有收到請求
+- **WHEN** while Invite is showing Brisbane's invite, another phone's event permanently deleting this invite is applied
+- **THEN** Invite closes, and Members shows; the API receives no request
 
-#### Scenario: 同一個事件再收到
+#### Scenario: the same event received again
 
-- **WHEN** 套用別支手機建立邀請的事件兩次，或套用這支手機自己建立邀請時寫的事件
-- **THEN** 存著的邀請不變，Invite 顯示的連結不變
+- **WHEN** another phone's event creating an invite is applied two times, or the event this phone itself wrote when creating an invite is applied
+- **THEN** the stored invite does not change, and the link Invite shows does not change
 
-#### Scenario: 別的共同帳本的代號
+#### Scenario: another shared ledger's code
 
-- **WHEN** Brisbane 和 Tokyo 都是共同帳本，Tokyo 存著這支手機建立的邀請，Brisbane 沒有邀請；在 Brisbane 套用一個代號和 Tokyo 的邀請相同、字串不同的建立邀請的事件，再套用永久刪除這個代號的事件
-- **THEN** Tokyo 的 Invite 仍顯示它原本的連結；在 Brisbane 按「Invite with Link」時，API 收到建立邀請的請求，代號是新的
+- **WHEN** Brisbane and Tokyo are both shared ledgers, Tokyo stores an invite this phone created, and Brisbane has no invite; in Brisbane, an event creating an invite with the same code as Tokyo's invite and a different secret is applied, and then an event permanently deleting this code is applied
+- **THEN** Tokyo's Invite still shows its original link; when "Invite with Link" is tapped for Brisbane, the API receives a request that creates an invite, with a new code
 
-### Requirement: SYNC-82.1 群組滿了時保留待上傳的事件
+### Requirement: SYNC-82.1 Keeps the events waiting to upload when the group is full
 
-IF API 因為群組滿了拒絕一個上傳，THEN the mobile app SHALL 保留這個請求裡的事件和排在後面的待上傳事件，結束這次同步；之後每次同步照常下載，再試著上傳；這個共同帳本照常記帳，本機資料不因此改變。
+IF the API refuses an upload with the reason group full, THEN the mobile app SHALL keep the events in this request and the events waiting to upload after them, and end this sync; every later sync downloads as usual and tries uploading again; this shared ledger is used for bookkeeping as usual, and the local data does not change because of this.
 
-#### Scenario: 滿了
+#### Scenario: full
 
-- **WHEN** API 上 Brisbane 存著的事件只差 100 bytes 就到上限；Taylor 的手機新增 Dinner 之後同步，再新增 Lunch
-- **THEN** 上傳被拒絕，原因是群組滿了；Dinner 的事件仍待上傳，Lunch 也存下了，支出清單有 Dinner 和 Lunch
+- **WHEN** the events Brisbane stores on the API are only 100 bytes short of the limit; Taylor's phone adds Dinner and then syncs, and then adds Lunch
+- **THEN** the upload is refused with the reason group full; Dinner's event is still waiting to upload, Lunch is stored too, and the expense list has Dinner and Lunch
 
-#### Scenario: 之後每次同步都再試
+#### Scenario: every later sync tries again
 
-- **WHEN** 接著 Casey 的手機趁 Brisbane 一度有空間時上傳了 Taxi，之後 Brisbane 又滿了；Taylor 的手機再同步
-- **THEN** 這次同步下載並套用了 Taxi，再送出一個上傳的請求，帶著 Dinner 和 Lunch 的事件，又被拒絕；兩個事件仍待上傳
+- **WHEN** next, Casey's phone uploads Taxi at a time when Brisbane has space, after which Brisbane is full again; Taylor's phone syncs again
+- **THEN** this sync downloads and applies Taxi, then sends an upload request carrying Dinner's and Lunch's events, which is refused again; the two events are still waiting to upload
 
-#### Scenario: 有空間之後
+#### Scenario: once there is space
 
-- **WHEN** API 上 Brisbane 又有空間之後，Taylor 的手機同步
-- **THEN** Dinner 和 Lunch 的事件依寫下的先後存在 API 上，手機上沒有待上傳的事件
+- **WHEN** once Brisbane has space again on the API, Taylor's phone syncs
+- **THEN** Dinner's and Lunch's events are stored on the API in the order they were written, and the phone has no events waiting to upload
 
-### Requirement: SYNC-83.2 群組滿了的共同帳本在畫面上提示
+### Requirement: SYNC-83.2 A shared ledger whose group is full shows a message on its screen
 
-WHILE 一個共同帳本最近一次上傳是因為群組滿了被拒絕（SYNC-82.1），the mobile app SHALL 在它的畫面的提示裡（groups 的 GROUPS-177.1）顯示一行「This group has reached its storage limit. New changes stay on this phone until there is room.」，位置和 SYNC-75.2 的那句話一樣，兩句都要顯示時這一句在下面，重新啟動 app 之後、還沒再同步之前也顯示；這個共同帳本的一個上傳得到 API 確認之後就不再顯示。別的群組的畫面不顯示這句話。
+WHILE a shared ledger's latest upload was refused with the reason group full (SYNC-82.1), the mobile app SHALL show a line, "This group has reached its storage limit. New changes stay on this phone until there is room.", in the messages on its screen (groups' GROUPS-177.1), in the same place as the sentence of SYNC-75.2, this one below it when the two sentences both need to show, and also after the app is relaunched, before it syncs again; once an upload of this shared ledger is confirmed by the API, it no longer shows. Other groups' screens do not show this sentence.
 
-#### Scenario: 顯示
+#### Scenario: shown
 
-- **WHEN** Taylor 的手機在 Brisbane 的上傳因為群組滿了被拒絕，打開 Brisbane 的畫面
-- **THEN** Brisbane 的畫面的提示是「This group has reached its storage limit. New changes stay on this phone until there is room.」；Tokyo 的畫面沒有這句話
+- **WHEN** Taylor's phone's upload in Brisbane is refused with the reason group full, and Brisbane's screen is opened
+- **THEN** the message on Brisbane's screen is "This group has reached its storage limit. New changes stay on this phone until there is room."; Tokyo's screen does not have this sentence
 
-#### Scenario: 重新啟動之後
+#### Scenario: after relaunching
 
-- **WHEN** 沒有網路時重新啟動 app，打開 Brisbane 的畫面
-- **THEN** 仍有這句話
+- **WHEN** the app is relaunched with no network, and Brisbane's screen is opened
+- **THEN** the sentence is still there
 
-#### Scenario: 上傳成功之後
+#### Scenario: after an upload succeeds
 
-- **WHEN** API 上 Brisbane 又有空間，同步之後上傳得到確認
-- **THEN** Brisbane 的畫面不再有這句話
+- **WHEN** Brisbane has space again on the API, and after a sync the upload is confirmed
+- **THEN** Brisbane's screen no longer has this sentence
 
-#### Scenario: 兩句都要顯示
+#### Scenario: the two sentences both need to show
 
-- **WHEN** Brisbane 停在格式版本 2 的事件，上傳也因為群組滿了被拒絕
-- **THEN** 提示由上而下是 SYNC-75.2 的那句話和這句話
+- **WHEN** Brisbane has stopped at an event of format version 2, and its upload is also refused with the reason group full
+- **THEN** from top to bottom, the messages are the sentence of SYNC-75.2 and this sentence
 
 ### Requirement: SYNC-84.1 送出之前檢查待上傳事件的時間戳記
 
