@@ -2295,10 +2295,20 @@ WHEN 使用者在共同帳本的 Edit Category 按 Save 存下分類（CATEGORIE
 - **WHEN** Brisbane 還不是共同帳本時打開 Shopping 的 Edit Category，表單開著時 Brisbane 在 T 變成共同帳本，再套用 `T+30000/0/phone-b` 把 Shopping 改名為「Groceries」的事件；然後選 `#43A047`，按 Save
 - **THEN** 寫出的事件 `T+60000/0/phone-a` 只帶顏色 `#43A047`，沒有根據的版本；存著的名稱是「Groceries」，紀錄裡名稱的時間戳記仍是 `T+30000/0/phone-b`
 
+#### Scenario: 表單開著時群組才變成共同帳本，使用者只改名稱
+
+- **WHEN** Brisbane 還不是共同帳本時打開 Shopping 的 Edit Category，表單開著時 Brisbane 在 T 變成共同帳本，再套用 `T+30000/0/phone-b` 把 Shopping 改用 `#00ACC1` 的事件；然後把名稱改成「Groceries」，按 Save
+- **THEN** 寫出的事件 `T+60000/0/phone-a` 只帶名稱「Groceries」，沒有根據的版本；存著的顏色是 `#00ACC1`，紀錄裡顏色的時間戳記仍是 `T+30000/0/phone-b`
+
 #### Scenario: 分類清單開著時別支手機給了同一個名稱
 
 - **WHEN** 打開 Brisbane 的 Group Categories，這時套用 `T+30000/0/phone-b` 把 Shopping 的名稱改成「Shopping」的事件，紀錄裡名稱的時間戳記成了 `T+30000/0/phone-b`；再打開 Shopping 的 Edit Category，表單開著時又套用 `T+30000/1/phone-b` 把名稱改成「Shopping」的事件；然後把名稱改成「Groceries」，按 Save
 - **THEN** 寫出的事件只帶名稱「Groceries」，根據的版本是打開表單時的 `T+30000/0/phone-b`
+
+#### Scenario: 分類清單開著時別支手機給了同一個顏色
+
+- **WHEN** 打開 Brisbane 的 Group Categories，這時套用 `T+30000/0/phone-b` 把 Shopping 的顏色改成 `#FBC02D` 的事件，紀錄裡顏色的時間戳記成了 `T+30000/0/phone-b`；再打開 Shopping 的 Edit Category，表單開著時又套用 `T+30000/1/phone-b` 把顏色改成 `#FBC02D` 的事件；然後選 `#43A047`，按 Save
+- **THEN** 寫出的事件只帶顏色 `#43A047`，根據的版本是打開表單時的 `T+30000/0/phone-b`
 
 #### Scenario: 表單開著時別支手機改名並封存
 
