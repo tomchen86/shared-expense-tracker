@@ -169,3 +169,9 @@ export async function revealPlacedExpense(tx: SqlExecutor, expense: Expense) {
       await clearListFilter(tx, spaceId);
   }
 }
+
+/** Called inside the transaction that records or restores a repayment (LEDGER-352.1, LEDGER-381.1). */
+export async function revealPlacedRepayment(tx: SqlExecutor, spaceId: string) {
+  if (hasFilter(await readListFilter(tx, spaceId)))
+    await clearListFilter(tx, spaceId);
+}
