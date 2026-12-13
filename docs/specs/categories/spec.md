@@ -241,9 +241,9 @@ The mobile app SHALL let the name field accept at most 50 characters, and disabl
 - **WHEN** 51 "a" characters are typed into the name field one at a time
 - **THEN** the field holds only 50 "a" characters
 
-### Requirement: CATEGORIES-11.2 Add or Save saves the category
+### Requirement: CATEGORIES-11.3 Add or Save saves the category
 
-WHEN the user taps Add or Save and the name is not a duplicate of the name of one of the scope's other categories, the mobile app SHALL save the trimmed name and the selected color in the local data, close the form, and show the saved category in the list; tapping Add or Save again before saving finishes does not save again.
+WHEN the user taps Add or Save and CATEGORIES-12.3 does not point out the name as a duplicate, the mobile app SHALL save the trimmed name and the selected color in the local data, close the form, and show the category as saved in the list; tapping Add or Save again before saving finishes does not save again. In a shared ledger, Save saves only the name or color the user changed from what Edit Category opened with, and leaves the other as it is stored at that moment (sync's SYNC-476.1).
 
 #### Scenario: add
 
@@ -275,9 +275,14 @@ WHEN the user taps Add or Save and the name is not a duplicate of the name of on
 - **WHEN** Shopping is renamed "gym" on Brisbane's Group Categories, and Save is tapped, while Manage Categories has "Gym"
 - **THEN** the form closes, and the third row is "gym", not counted as a duplicate
 
-### Requirement: CATEGORIES-12.2 A duplicate name is pointed out under the name field
+#### Scenario: another phone renames the category while Edit Category is open
 
-IF the name is a duplicate of the name of one of the scope's other categories (CATEGORIES-4.1) when Add or Save is tapped, THEN the mobile app SHALL not save, not close the form and show no alert, but show "A category with this name already exists." under the name field and have the screen reader read it out, until the name is changed.
+- **WHEN** Brisbane is a shared ledger, Shopping's "Edit Category" is open on Brisbane's Group Categories, this phone applies another phone's event that renames Shopping "Groceries", and then "Select color #43A047" is tapped and Save is tapped
+- **THEN** the form closes, and the third row is "Groceries" with a `#43A047` dot
+
+### Requirement: CATEGORIES-12.3 A duplicate name is pointed out under the name field
+
+IF the name is a duplicate of the name of one of the scope's other categories (CATEGORIES-4.1) when Add is tapped, or when Save is tapped and the user changed the name from what Edit Category opened with, THEN the mobile app SHALL not save, not close the form and show no alert, but show "A category with this name already exists." under the name field and have the screen reader read it out, until the name is changed. Whether the user changed the name is decided by comparing it, trimmed, with the trimmed name the form opened with, so a change of case alone is a change (CATEGORIES-11.3). A name left as Edit Category opened with is not checked: in a shared ledger, another phone's event can give another category that name while the form is open (sync's SYNC-39.2), and Save does not save the name (sync's SYNC-476.1).
 
 #### Scenario: adding a category of the same name
 
@@ -303,6 +308,16 @@ IF the name is a duplicate of the name of one of the scope's other categories (C
 
 - **WHEN** after "Gym" was archived, Shopping is renamed "gym", and Save is tapped
 - **THEN** the form stays open and shows this sentence; after Cancel Shopping has not changed, and Gym is still under "ARCHIVED"
+
+#### Scenario: a change of case alone, to a name another phone gave another category
+
+- **WHEN** Brisbane is a shared ledger, Shopping's "Edit Category" is open on Brisbane's Group Categories, this phone applies another phone's event that renames Travel "shopping", and then Shopping is renamed "SHOPPING" and Save is tapped
+- **THEN** the form stays open and shows this sentence, and nothing is saved
+
+#### Scenario: another phone gives another category the name Edit Category opened with
+
+- **WHEN** Brisbane is a shared ledger, Shopping's "Edit Category" is open on Brisbane's Group Categories, this phone applies another phone's event that renames Travel "SHOPPING", and then "Select color #43A047" is tapped and Save is tapped
+- **THEN** the form closes, the third row is "Shopping" with a `#43A047` dot, and Travel's row is "SHOPPING"
 
 ### Requirement: CATEGORIES-13.3 No adding once every palette color is used
 
@@ -1307,7 +1322,7 @@ WHEN the category form opens, the mobile app SHALL mark as selected the icon but
 
 ### Requirement: CATEGORIES-68.2 Add or Save saves the icon selected in the form, unless it is the one the form opened with
 
-WHEN the user taps Add or Save and the category is saved (CATEGORIES-11.2), the mobile app SHALL save in the same write the icon selected in the form as the category's chosen icon, unless the selection is the one the form opened with (CATEGORIES-67.1): the icon of the selected icon button, or no chosen icon when "Automatic icon" is selected. When the selection is the one the form opened with, the save leaves the chosen icon as it is at that moment: a "New Category" left on "Automatic icon" is saved with no chosen icon; an icon the app does not offer, for which none of the 41 buttons is selected, stays; and so does an icon that another phone's event gave the category while the form was open (sync's SYNC-474.2), which the open form does not show. Only this category of this scope changes, as with its name and color (CATEGORIES-31.1), the chosen icon is kept after a relaunch, and neither Cancel (CATEGORIES-15.1) nor a save that fails (CATEGORIES-16.1) saves it.
+WHEN the user taps Add or Save and the category is saved (CATEGORIES-11.3), the mobile app SHALL save in the same write the icon selected in the form as the category's chosen icon, unless the selection is the one the form opened with (CATEGORIES-67.1): the icon of the selected icon button, or no chosen icon when "Automatic icon" is selected. When the selection is the one the form opened with, the save leaves the chosen icon as it is at that moment: a "New Category" left on "Automatic icon" is saved with no chosen icon; an icon the app does not offer, for which none of the 41 buttons is selected, stays; and so does an icon that another phone's event gave the category while the form was open (sync's SYNC-474.2), which the open form does not show. Only this category of this scope changes, as with its name and color (CATEGORIES-31.1), the chosen icon is kept after a relaunch, and neither Cancel (CATEGORIES-15.1) nor a save that fails (CATEGORIES-16.1) saves it.
 
 #### Scenario: adding with an icon
 

@@ -3868,7 +3868,7 @@ WHEN the user taps "+ Add New Category" in the category list, the mobile app SHA
 #### Scenario: the same name
 
 - **WHEN** "shopping" is typed from "+ Add New Category", and Add is tapped
-- **THEN** New Category is still open, and below the name field is "A category with this name already exists." (CATEGORIES-12.2)
+- **THEN** New Category is still open, and below the name field is "A category with this name already exists." (CATEGORIES-12.3)
 
 #### Scenario: canceling
 

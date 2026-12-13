@@ -161,7 +161,7 @@ async function keptUnits(id: string) {
 
 // SYNC-472.3: the events a choice writes
 
-test('[SYNC-472.3] [SYNC-38.2] writes the icon of a new category in an event of its own, after a first event that holds no icon, with no base', async () => {
+test('[SYNC-472.3] [SYNC-38.3] writes the icon of a new category in an event of its own, after a first event that holds no icon, with no base', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
 
@@ -202,7 +202,7 @@ test('[SYNC-472.3] writes no icon for a category added with Automatic selected',
   expect(await keptUnits(gym.id)).not.toHaveProperty('icon');
 });
 
-test('[SYNC-472.3] [SYNC-38.2] writes each change of an icon alone, based on the stamp the icon had, and null for Automatic', async () => {
+test('[SYNC-472.3] [SYNC-38.3] writes each change of an icon alone, based on the stamp the icon had, and null for Automatic', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const shopping = await categoryOf('Brisbane', 'Shopping');

@@ -828,7 +828,7 @@ test('[CATEGORIES-10.1] keeps 50 characters when 51 are typed into the name', as
   expect(nameField()).toHaveDisplayValue('a'.repeat(50), AS_TYPED);
 });
 
-test('[CATEGORIES-11.2] adds the trimmed name in the selected color and closes the form', async () => {
+test('[CATEGORIES-11.3] adds the trimmed name in the selected color and closes the form', async () => {
   await openManageCategories();
   await openNewCategory();
   await fireEvent.changeText(nameField(), ' Gym ');
@@ -840,7 +840,7 @@ test('[CATEGORIES-11.2] adds the trimmed name in the selected color and closes t
   expect(categoryList()).toEqual([...DEFAULTS, ['Gym', '#C62828']]);
 });
 
-test('[CATEGORIES-11.2] renames and recolors a default category', async () => {
+test('[CATEGORIES-11.3] renames and recolors a default category', async () => {
   await openManageCategories();
 
   await editCategory('Shopping', 'Groceries', '#43A047');
@@ -848,7 +848,7 @@ test('[CATEGORIES-11.2] renames and recolors a default category', async () => {
   expect(categoryList()).toEqual(replacing(2, ['Groceries', '#43A047']));
 });
 
-test("[CATEGORIES-11.2] saves a change of letter case to the category's own name", async () => {
+test("[CATEGORIES-11.3] saves a change of letter case to the category's own name", async () => {
   await openManageCategories();
   await openCategory('Shopping');
   await fireEvent.changeText(nameField(), 'SHOPPING');
@@ -859,7 +859,7 @@ test("[CATEGORIES-11.2] saves a change of letter case to the category's own name
   expect(categoryList()).toEqual(replacing(2, ['SHOPPING', '#FBC02D']));
 });
 
-test('[CATEGORIES-11.2] adds one category when Add is pressed twice before the save finishes', async () => {
+test('[CATEGORIES-11.3] adds one category when Add is pressed twice before the save finishes', async () => {
   await openManageCategories();
   await openNewCategory();
   await fireEvent.changeText(nameField(), 'Gym');
@@ -878,7 +878,7 @@ test('[CATEGORIES-11.2] adds one category when Add is pressed twice before the s
 });
 
 test.each(["Tokyo's Group Categories", MANAGE_CATEGORIES])(
-  "[CATEGORIES-11.2] adds a category in %s with the name of Brisbane's category",
+  "[CATEGORIES-11.3] adds a category in %s with the name of Brisbane's category",
   async (where) => {
     const groups = await createGroups('Brisbane', 'Tokyo');
     await openGroupCategories(groups.Brisbane);
@@ -895,7 +895,7 @@ test.each(["Tokyo's Group Categories", MANAGE_CATEGORIES])(
   },
 );
 
-test("[CATEGORIES-11.2] renames Brisbane's Shopping to the name of a personal category", async () => {
+test("[CATEGORIES-11.3] renames Brisbane's Shopping to the name of a personal category", async () => {
   const groups = await createGroups('Brisbane');
   await reopenManageCategories();
   await addCategory('Gym', '#43A047');
@@ -906,7 +906,7 @@ test("[CATEGORIES-11.2] renames Brisbane's Shopping to the name of a personal ca
   expect(categoryList()).toEqual(replacing(2, ['gym', '#FBC02D']));
 });
 
-test('[CATEGORIES-12.2] keeps New Category open and says below the name that the name exists', async () => {
+test('[CATEGORIES-12.3] keeps New Category open and says below the name that the name exists', async () => {
   await openManageCategories();
   await openNewCategory();
   await fireEvent.changeText(nameField(), 'food & dining');
@@ -928,7 +928,7 @@ test('[CATEGORIES-12.2] keeps New Category open and says below the name that the
   expect(categoryList()).toEqual(DEFAULTS);
 });
 
-test("[CATEGORIES-12.2] keeps Edit Category open when the name is another category's", async () => {
+test("[CATEGORIES-12.3] keeps Edit Category open when the name is another category's", async () => {
   await openManageCategories();
   await openCategory('Shopping');
   await fireEvent.changeText(nameField(), ' travel ');
@@ -943,7 +943,7 @@ test("[CATEGORIES-12.2] keeps Edit Category open when the name is another catego
   expect(categoryList()).toEqual(DEFAULTS);
 });
 
-test('[CATEGORIES-12.2] stops saying the name exists once the name is edited', async () => {
+test('[CATEGORIES-12.3] stops saying the name exists once the name is edited', async () => {
   await openManageCategories();
   await openNewCategory();
   await fireEvent.changeText(nameField(), 'food & dining');
@@ -1706,7 +1706,7 @@ test("[CATEGORIES-9.3] keeps an archived category's color in use when editing", 
   );
 });
 
-test("[CATEGORIES-12.2] says the name exists when it is an archived category's", async () => {
+test("[CATEGORIES-12.3] says the name exists when it is an archived category's", async () => {
   running = await openManageCategories();
   await addCategory('Gym');
   await spendOn('Gym');
@@ -1723,7 +1723,7 @@ test("[CATEGORIES-12.2] says the name exists when it is an archived category's",
   expect(sections()).toEqual({ active: DEFAULTS, archived: [GYM] });
 });
 
-test("[CATEGORIES-12.2] keeps Edit Category open when the name is an archived category's", async () => {
+test("[CATEGORIES-12.3] keeps Edit Category open when the name is an archived category's", async () => {
   running = await openManageCategories();
   await addCategory('Gym');
   await spendOn('Gym');

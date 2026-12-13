@@ -29,17 +29,18 @@ import {
   isUncategorizedCategory,
   listCategories,
   moveAndArchiveCategory,
-  readOpenedIcon,
+  readOpened,
   setCategoryArchived,
   updateCategory,
   type Category,
-  type OpenedIcon,
+  type OpenedCategory,
 } from './repository';
 import { fontSizes } from '../ui/sizes';
 
-/** The open category form. Edit Category keeps what it opened with of the icon. */
+/** The open category form. Edit Category keeps what it opened with. */
 type FormState =
-  { kind: 'add' } | { kind: 'edit'; category: Category; opened: OpenedIcon };
+  | { kind: 'add' }
+  | { kind: 'edit'; category: Category; opened: OpenedCategory };
 
 /** What the category form saves. */
 type SavedCategory = Parameters<CategoryFormProps['onSave']>[0];
@@ -150,16 +151,22 @@ export function ManageCategoriesScreen({
   }
 
   /**
-   * Opens Edit Category on `listed`, with the icon as it is stored at that moment. What the
-   * list read can be older: an applied event that changes a category's record and not its
-   * row, as one that gives the icon it has a later stamp does, tells no screen (SYNC-472.3).
+   * Opens Edit Category on `listed`, with the name, the color and the icon as they are
+   * stored at that moment. What the list read can be older: an applied event that changes a
+   * category's record and not its row, as one that gives the name or the icon it has a later
+   * stamp does, tells no screen (SYNC-476.1, SYNC-472.3).
    */
   function openEdit(listed: Category) {
-    void readOpenedIcon(database, listed.id).then(
+    void readOpened(database, listed).then(
       (opened) =>
         setFormState({
           kind: 'edit',
-          category: { ...listed, icon: opened.icon },
+          category: {
+            ...listed,
+            name: opened.name,
+            color: opened.color,
+            icon: opened.icon,
+          },
           opened,
         }),
       setError,
@@ -191,15 +198,17 @@ export function ManageCategoriesScreen({
   async function save(input: SavedCategory) {
     if (formState?.kind === 'edit') {
       const editingId = formState.category.id;
-      // The icon is saved against what the form opened with (CATEGORIES-68.2).
+      // The name, the color and the icon are each saved against what the form opened with
+      // (SYNC-476.1, CATEGORIES-68.2).
       const saved = await updateCategory(database, {
         id: editingId,
         name: input.name,
         color: input.color,
         spaceId: formState.category.spaceId,
+        opened: formState.opened,
         icon: { selected: input.icon, opened: formState.opened },
       });
-      // As stored: with the icon another phone gave while the form was open.
+      // As stored: with what another phone gave while the form was open.
       setCategories((current) =>
         current.map((category) =>
           category.id === editingId ? saved : category,
