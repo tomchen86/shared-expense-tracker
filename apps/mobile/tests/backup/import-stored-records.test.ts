@@ -3,10 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CREATE_EXPORT_TABLE, EXPORT_TABLE } from '../../src/backup/export';
 import { importData, readExportFile } from '../../src/backup/import';
-import {
-  listCategories,
-  readOpenedIcon,
-} from '../../src/categories/repository';
+import { listCategories, readOpened } from '../../src/categories/repository';
 import { ensureLocalIdentity } from '../../src/shell/identity';
 import { appMigrations } from '../../src/shell/migrations';
 import { initializeDatabase, type Database } from '../../src/storage';
@@ -113,6 +110,16 @@ const flightsRecord = (icon: string) =>
   `"color":${unit('#00ACC1')},"archived":${unit(false)},"icon":${icon}}}`;
 
 /** More IDs than one call takes as arguments. */
+/** What a form that opens on Flights reads of its icon. */
+async function flightsOpenedIcon() {
+  const { icon, iconStamp } = await readOpened(phone, {
+    id: FLIGHTS,
+    name: 'Flights',
+    color: '#43A047',
+  });
+  return { icon, iconStamp };
+}
+
 const manyIds = () => Array.from({ length: 130_000 }, (_, at) => `e${at}`);
 
 beforeEach(async () => {
@@ -176,7 +183,7 @@ test('lists the categories of an imported file whose category record writes the 
     { id: FLIGHTS, name: 'Flights', icon: PLANE },
   ]);
   expect(await listCategories(phone)).toHaveLength(1);
-  expect(await readOpenedIcon(phone, FLIGHTS)).toEqual({
+  expect(await flightsOpenedIcon()).toEqual({
     icon: PLANE,
     iconStamp: stamp,
   });
@@ -203,6 +210,6 @@ test.each([
     const [flights, ...others] = await listCategories(phone);
     expect(others).toEqual([]);
     expect(flights).toMatchObject({ id: FLIGHTS, icon: PLANE });
-    expect(await readOpenedIcon(phone, FLIGHTS)).toEqual({ icon: PLANE });
+    expect(await flightsOpenedIcon()).toEqual({ icon: PLANE });
   },
 );

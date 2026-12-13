@@ -28,6 +28,7 @@ const ALREADY_EXISTS = 'A category with this name already exists.';
 const ALL_COLORS_USED = 'All category colors are already in use.';
 
 export interface CategoryFormProps {
+  /** The category Edit Category opened with, which stays the same while the form is open. */
   editingCategory: Category | null;
   otherCategories: readonly Category[];
   onCancel: () => void;
@@ -101,7 +102,14 @@ export function CategoryForm({
     const color = chosenColor.current;
     if (!trimmed || !color) return;
 
-    const problem = categoryNameProblem(trimmed, otherCategories);
+    // A name left as Edit Category opened with is not checked against the other categories:
+    // another phone can give one of them that name while the form is open, and Save does
+    // not save the name then (CATEGORIES-12.3).
+    const unchanged = editingCategory?.name.trim() === trimmed;
+    const problem = categoryNameProblem(
+      trimmed,
+      unchanged ? [] : otherCategories,
+    );
     if (problem === 'duplicate') {
       setDuplicateError(true);
       AccessibilityInfo.announceForAccessibility(ALREADY_EXISTS);

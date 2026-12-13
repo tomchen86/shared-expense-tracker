@@ -130,7 +130,7 @@ module.exports = {
     // the app closed.
     './apps/mobile/src/ledger/trash-provider.tsx': { branches: 93.54 },
     './apps/mobile/src/categories/merged-category.ts': { branches: 100 },
-    './apps/mobile/src/categories/repository.ts': { branches: 92.72 },
+    './apps/mobile/src/categories/repository.ts': { branches: 95.65 },
     './apps/mobile/src/groups/index.ts': { branches: 82.69 },
     // Device identity and signed requests: what lets a phone reach the API that a shared
     // ledger syncs through, and what the API checks before it takes anything (ADR-0015,
@@ -237,7 +237,7 @@ module.exports = {
     './apps/mobile/src/sync/unsent-repayments.ts': { branches: 88.88 },
     './apps/mobile/src/groups/read-only-copy-alert.ts': { branches: 100 },
     './apps/mobile/src/groups/group-name-screen.tsx': { branches: 91.66 },
-    './apps/mobile/src/categories/category-form.tsx': { branches: 90.56 },
+    './apps/mobile/src/categories/category-form.tsx': { branches: 90.9 },
     // Moving a phone from a QR code the new phone shows (ADR-0050, ADR-0051): the pairing
     // code, the digits and the bundle, the API's transfers and the rules of their room,
     // the Node room, the two sides of the move on the phone, the request that finishes
